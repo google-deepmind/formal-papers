@@ -36,7 +36,7 @@ namespace TauCeti
 /-! ### 1. Weight-0 Weak Jacobi Forms and Expansions -/
 
 /-- Convergent weak Jacobi Fourier expansion supported on $n \ge 0$. -/
-def IsWeakJacobiExpansion (φ : ℍ → ℂ → ℂ) (c : ℕ → ℤ → ℂ) : Prop :=
+@[expose] def IsWeakJacobiExpansion (φ : ℍ → ℂ → ℂ) (c : ℕ → ℤ → ℂ) : Prop :=
   ∃ f : ℕ → ℂ → ℂ,
     (∀ (n : ℕ) (z : ℂ),
       HasSum (fun l : ℤ ↦ c n l * Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (l : ℂ) * z))
@@ -61,7 +61,7 @@ theorem isWeakJacobiExpansion_const (a : ℂ) :
         0 (fun n hn ↦ by simp [hn]) using 1; simp
 
 /-- Holomorphic weight-$0$, index-$m$ weak Jacobi forms on $\mathbb{H} \times \mathbb{C}$. -/
-def IsWeakJacobiFormZero (m : ℕ) (φ : ℍ → ℂ → ℂ) : Prop :=
+@[expose] def IsWeakJacobiFormZero (m : ℕ) (φ : ℍ → ℂ → ℂ) : Prop :=
   (∀ z : ℂ, DifferentiableOn ℂ (fun τ : ℂ ↦ φ (UpperHalfPlane.ofComplex τ) z) {τ : ℂ | 0 < τ.im}) ∧
   (∀ τ : ℍ, Differentiable ℂ (φ τ)) ∧
   (∀ (γ : SL(2, ℤ)) (τ : ℍ) (z : ℂ),
@@ -150,7 +150,7 @@ theorem exists_not_isWeakJacobiFormZero (m : ℕ) : ∃ φ : ℍ → ℂ → ℂ
 /-! ### 2. General Weight-`k` Weak Jacobi Forms and Uniqueness of Fourier Coefficients -/
 
 /-- Holomorphic weak Jacobi forms of integer weight $k$ and index $m$. -/
-def IsWeakJacobiForm (k : ℤ) (m : ℕ) (φ : ℍ → ℂ → ℂ) : Prop :=
+@[expose] def IsWeakJacobiForm (k : ℤ) (m : ℕ) (φ : ℍ → ℂ → ℂ) : Prop :=
   (∀ z : ℂ, DifferentiableOn ℂ (fun τ : ℂ ↦ φ (UpperHalfPlane.ofComplex τ) z) {τ : ℂ | 0 < τ.im}) ∧
   (∀ τ : ℍ, Differentiable ℂ (φ τ)) ∧
   (∀ (γ : SL(2, ℤ)) (τ : ℍ) (z : ℂ),
@@ -241,7 +241,7 @@ private lemma eq_of_hasSum_exp_int {f : ℂ → ℂ} {c₁ c₂ : ℤ → ℂ}
       exact (ht.eventually (gt_mem_nhds zero_lt_one)).mono fun _ h ↦ h.le
     refine Summable.of_norm_bounded_eventually (g := fun n : ℕ ↦ Real.exp (-(2 * π) * n)) ?_ ?_
     · have : (fun n : ℕ ↦ Real.exp (-(2 * π) * n)) = fun n : ℕ ↦ (Real.exp (-(2 * π))) ^ n := by
-        ext n; rw [← Real.exp_nat_mul]; congr 1; ring
+        ext n; rw [← Real.exp_natCast_mul]; congr 1; ring
       rw [this]
       exact summable_geometric_of_lt_one (Real.exp_nonneg _)
         (Real.exp_lt_one_iff.mpr (by linarith [Real.pi_pos]))
@@ -272,7 +272,7 @@ private lemma eq_of_hasSum_exp_int {f : ℂ → ℂ} {c₁ c₂ : ℤ → ℂ}
       (g := fun n : ℕ ↦ Real.exp (-(2 * π) * (n + 1))) ?_ ?_
     · have : (fun n : ℕ ↦ Real.exp (-(2 * π) * (n + 1))) =
           fun n : ℕ ↦ Real.exp (-(2 * π)) * (Real.exp (-(2 * π))) ^ n := by
-        ext n; rw [← Real.exp_nat_mul, ← Real.exp_add]; congr 1; ring
+        ext n; rw [← Real.exp_natCast_mul, ← Real.exp_add]; congr 1; ring
       rw [this]
       exact (summable_geometric_of_lt_one (Real.exp_nonneg _)
         (Real.exp_lt_one_iff.mpr (by linarith [Real.pi_pos]))).mul_left _
@@ -371,41 +371,42 @@ theorem IsWeakJacobiExpansion.unique {φ : ℍ → ℂ → ℂ} {c₁ c₂ : ℕ
 
 /-- Canonical `ℂ`-linear Fourier coefficient map on `weakJacobiSubmodule m`. -/
 noncomputable def weakJacobiCoeffMap (m : ℕ) : weakJacobiSubmodule m →ₗ[ℂ] (ℕ → ℤ → ℂ) where
-  toFun φ := Classical.choose φ.2.2.2.2.2
+  toFun φ := Classical.choose φ.property.2.2.2.2
   map_add' φ₁ φ₂ := by
-    have h₁ : IsWeakJacobiExpansion φ₁.1 (Classical.choose φ₁.2.2.2.2.2) :=
-      Classical.choose_spec φ₁.2.2.2.2.2
-    have h₂ : IsWeakJacobiExpansion φ₂.1 (Classical.choose φ₂.2.2.2.2.2) :=
-      Classical.choose_spec φ₂.2.2.2.2.2
-    have hsum : IsWeakJacobiExpansion (φ₁ + φ₂).1
-        (Classical.choose (φ₁ + φ₂).2.2.2.2.2) := Classical.choose_spec (φ₁ + φ₂).2.2.2.2.2
+    have h₁ : IsWeakJacobiExpansion φ₁.val (Classical.choose φ₁.property.2.2.2.2) :=
+      Classical.choose_spec φ₁.property.2.2.2.2
+    have h₂ : IsWeakJacobiExpansion φ₂.val (Classical.choose φ₂.property.2.2.2.2) :=
+      Classical.choose_spec φ₂.property.2.2.2.2
+    have hsum : IsWeakJacobiExpansion (φ₁ + φ₂).val
+        (Classical.choose (φ₁ + φ₂).property.2.2.2.2) :=
+          Classical.choose_spec (φ₁ + φ₂).property.2.2.2.2
     obtain ⟨f₁, hf₁, hq₁⟩ := h₁
     obtain ⟨f₂, hf₂, hq₂⟩ := h₂
-    have hsum' : IsWeakJacobiExpansion (φ₁ + φ₂).1
-        (Classical.choose φ₁.2.2.2.2.2 + Classical.choose φ₂.2.2.2.2.2) :=
+    have hsum' : IsWeakJacobiExpansion (φ₁ + φ₂).val
+        (Classical.choose φ₁.property.2.2.2.2 + Classical.choose φ₂.property.2.2.2.2) :=
       ⟨fun n z ↦ f₁ n z + f₂ n z,
         fun n z ↦ by simpa [add_mul] using (hf₁ n z).add (hf₂ n z),
         fun τ z ↦ by simpa [add_mul] using (hq₁ τ z).add (hq₂ τ z)⟩
     exact hsum.unique hsum'
   map_smul' a φ := by
-    have h : IsWeakJacobiExpansion φ.1 (Classical.choose φ.2.2.2.2.2) :=
-      Classical.choose_spec φ.2.2.2.2.2
-    have hsm : IsWeakJacobiExpansion (a • φ).1 (Classical.choose (a • φ).2.2.2.2.2) :=
-      Classical.choose_spec (a • φ).2.2.2.2.2
+    have h : IsWeakJacobiExpansion φ.val (Classical.choose φ.property.2.2.2.2) :=
+      Classical.choose_spec φ.property.2.2.2.2
+    have hsm : IsWeakJacobiExpansion (a • φ).val (Classical.choose (a • φ).property.2.2.2.2) :=
+      Classical.choose_spec (a • φ).property.2.2.2.2
     obtain ⟨f, hf, hq⟩ := h
-    have hsm' : IsWeakJacobiExpansion (a • φ).1 (a • Classical.choose φ.2.2.2.2.2) :=
+    have hsm' : IsWeakJacobiExpansion (a • φ).val (a • Classical.choose φ.property.2.2.2.2) :=
       ⟨fun n z ↦ a * f n z,
         fun n z ↦ by simpa [mul_assoc] using (hf n z).mul_left a,
         fun τ z ↦ by simpa [mul_assoc] using (hq τ z).mul_left a⟩
     exact hsm.unique hsm'
 
 theorem isWeakJacobiExpansion_weakJacobiCoeffMap {m : ℕ} (φ : weakJacobiSubmodule m) :
-    IsWeakJacobiExpansion φ.1 (weakJacobiCoeffMap m φ) :=
-  Classical.choose_spec φ.2.2.2.2.2
+    IsWeakJacobiExpansion φ.val (weakJacobiCoeffMap m φ) :=
+  Classical.choose_spec φ.property.2.2.2.2
 
 /-- Any weak Jacobi expansion of `φ ∈ weakJacobiSubmodule m` agrees with `weakJacobiCoeffMap`. -/
 theorem weakJacobiCoeffMap_eq {m : ℕ} (φ : weakJacobiSubmodule m) {c : ℕ → ℤ → ℂ}
-    (hc : IsWeakJacobiExpansion φ.1 c) :
+    (hc : IsWeakJacobiExpansion φ.val c) :
     weakJacobiCoeffMap m φ = c :=
   (isWeakJacobiExpansion_weakJacobiCoeffMap φ).unique hc
 
@@ -414,7 +415,7 @@ theorem weakJacobiCoeffMap_eq {m : ℕ} (φ : weakJacobiSubmodule m) {c : ℕ �
 /-- A function `φ : ℍ → ℂ → ℂ` has a *nice* weak Jacobi series with coefficients `c` if each
 `q^n`-coefficient is a finite Laurent polynomial in `y = e^{2π i z}`, its `ℓ¹`-norms grow at most
 exponentially in `n`, and the `q`-series converges to `φ τ z` everywhere on `ℍ × ℂ`. -/
-def HasJacobiSeries (φ : ℍ → ℂ → ℂ) (c : ℕ → ℤ → ℂ) : Prop :=
+@[expose] def HasJacobiSeries (φ : ℍ → ℂ → ℂ) (c : ℕ → ℤ → ℂ) : Prop :=
   (∃ B : ℕ → ℕ, (∀ n l, B n < l.natAbs → c n l = 0) ∧
     ∃ C R : ℝ, 0 ≤ C ∧ 1 ≤ R ∧
       ∀ n : ℕ, ∑ l ∈ Finset.Icc (-(B n : ℤ)) (B n : ℤ), ‖c n l‖ ≤ C * R ^ n) ∧
@@ -1233,7 +1234,7 @@ theorem hasJacobiSeries_tprod_one_sub_pow_mul (u : ℂ) (hu : ‖u‖ ≤ 1) (s 
         fun l ↦ by split_ifs <;> simp
       simp_rw [this, Finset.sum_ite_eq, hmem, ite_true]
     rw [hite, show -(u * exp (2 * π * I * (s : ℂ) * z)) = (-u) * exp (2 * π * I * (s : ℂ) * z) by
-        ring, mul_pow, ← Complex.exp_nat_mul]
+        ring, mul_pow, ← exp_natCast_mul]
     congr 2; push_cast; ring
 
 /-- Even part in `s = e^{π i τ}`: for a `q`-series built from products in `s` (`s ^ 2 = 𝕢 1 τ`),

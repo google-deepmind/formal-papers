@@ -3,7 +3,18 @@ module
 public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 public import TauCeti.Probability.Distributions.Exponential.Basic
 public import TauCeti.Probability.Distributions.Relations
-public import TauCeti.Probability.StochasticOrder
+public import TauCeti.Probability.StochasticOrder.Basic
+public import TauCeti.Probability.StochasticOrder.Conditional
+public import TauCeti.Probability.StochasticOrder.Coupling
+public import TauCeti.Probability.StochasticOrder.Density
+public import TauCeti.Probability.StochasticOrder.Dispersive
+public import TauCeti.Probability.StochasticOrder.HazardRate
+public import TauCeti.Probability.StochasticOrder.Integral
+public import TauCeti.Probability.StochasticOrder.LikelihoodRatio
+public import TauCeti.Probability.StochasticOrder.Mixture
+public import TauCeti.Probability.StochasticOrder.Sequential
+public import TauCeti.Probability.StochasticOrder.UpperSets
+public import TauCeti.Probability.StochasticOrder.WeakLimit
 
 import TauCeti.Probability.Distributions.Minimum
 
@@ -20,6 +31,12 @@ built on `ProbabilityTheory.cdf` and `TauCeti`'s hazard, stochastic-order, and e
 - `ProbabilityTheory.rmst`, `ProbabilityTheory.meanResidualLife`: RMST and mean residual life.
 - `ProbabilityTheory.IsNBU`, `ProbabilityTheory.IsNWU`: NBU and NWU aging classes on `Measure ℝ`.
 - `ProbabilityTheory.twoExpMixture`: two-rate exponential mixture (`IsNWU` and `¬ IsNBU`).
+
+## References
+
+* Aida Calviño, *Inference for a Step-Stress Model With Type-II and Progressive Type-II
+  Censoring and Lognormally Distributed Lifetimes*, arXiv:2005.06860 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -863,8 +880,8 @@ private theorem survivalFun_twoExpMixture_sub_mul {s t : ℝ} (hs : 0 ≤ s) (ht
         Real.exp (-s) * Real.exp (-t) * (1 - Real.exp (-s)) * (1 - Real.exp (-t)) / 4 := by
   rw [survivalFun_twoExpMixture_of_nonneg hs, survivalFun_twoExpMixture_of_nonneg ht,
     survivalFun_twoExpMixture_of_nonneg (add_nonneg hs ht)]
-  have husq : Real.exp (-2 * s) = Real.exp (-s) ^ 2 := by rw [← Real.exp_nat_mul]; congr 1; ring
-  have hvsq : Real.exp (-2 * t) = Real.exp (-t) ^ 2 := by rw [← Real.exp_nat_mul]; congr 1; ring
+  have husq : Real.exp (-2 * s) = Real.exp (-s) ^ 2 := by rw [← Real.exp_natCast_mul]; congr 1; ring
+  have hvsq : Real.exp (-2 * t) = Real.exp (-t) ^ 2 := by rw [← Real.exp_natCast_mul]; congr 1; ring
   have huv : Real.exp (-(s + t)) = Real.exp (-s) * Real.exp (-t) := by rw [neg_add, Real.exp_add]
   have huv2 : Real.exp (-2 * (s + t)) = Real.exp (-s) ^ 2 * Real.exp (-t) ^ 2 := by
     rw [show -2 * (s + t) = -2 * s + -2 * t by ring, Real.exp_add, husq, hvsq]

@@ -6,6 +6,7 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Analysis.PositiveDefinite.Aronszajn
+public import PaperLib.Analysis.PositiveDefinite.KernelMeanEmbedding
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.MeasureTheory.VectorMeasure.Decomposition.Jordan
@@ -48,6 +49,11 @@ real inner-product spaces.
   `MeasureTheory.SignedMeasure.isCharacteristicKernel_translationInvariant_iff_support_eq_univ`:
   spectral quadratic-form identity and full-support characterization of characteristic continuous
   bounded translation-invariant kernels on nontrivial finite-dimensional real inner-product spaces.
+
+## References
+
+* Zoltán Szabó, Bharath K. Sriperumbudur, *Characteristic and Universal Tensor Product Kernels*,
+  arXiv:1708.08157 (2018) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -235,9 +241,10 @@ lemma isCharacteristicKernel_def (k : X → X → ℝ) :
       ∀ s : SignedMeasure X, isZeroMass s → s ≠ 0 → 0 < kernelQuadForm k s :=
   Iff.rfl
 
-/-- A kernel `k : X → X → ℝ` is *$c_0$-universal* (strictly integrally positive-definite on all
-finite signed measures) if $\iint k(x, x')\,\mathrm{d}s(x)\,\mathrm{d}s(x') > 0$ for every nonzero
-$s \in \mathscr{M}_b(X)$. -/
+/-- A kernel `k : X → X → ℝ` is *$c_0$-universal* in the signed-measure sense (strictly integrally
+positive-definite on all finite signed measures) if
+$\iint k(x, x')\,\mathrm{d}s(x)\,\mathrm{d}s(x') > 0$ for every nonzero $s \in \mathscr{M}_b(X)$
+(distinct from the topological $C_0$-density predicate `PositiveDefinite.IsC0DenseKernel`). -/
 def IsC0UniversalKernel (k : X → X → ℝ) : Prop :=
   IsFIspdKernel k Set.univ
 
@@ -256,64 +263,18 @@ section RKHSBridge
 variable {X : Type*} [MeasurableSpace X]
 
 /-- Kernel mean embedding $\mu_k(s) \in H$ of a finite signed measure `s` into a real scalar RKHS
-`H` with reproducing kernel `k`. -/
+`H` with reproducing kernel `k`, factored via `RKHS.meanEmbedding` over the Jordan decomposition
+$s = s^+ - s^-$. -/
 @[expose] noncomputable def rkhsMeanEmbed (H : Type*) [NormedAddCommGroup H] [InnerProductSpace ℝ H]
     [CompleteSpace H] [RKHS ℝ H X ℝ] (s : SignedMeasure X) : H :=
   let j := s.toJordanDecomposition
-  (∫ x, RKHS.kerFun H x 1 ∂j.posPart) - (∫ x, RKHS.kerFun H x 1 ∂j.negPart)
+  RKHS.meanEmbedding H j.posPart - RKHS.meanEmbedding H j.negPart
 
 lemma rkhsMeanEmbed_def (H : Type*) [NormedAddCommGroup H] [InnerProductSpace ℝ H]
     [CompleteSpace H] [RKHS ℝ H X ℝ] (s : SignedMeasure X) :
     rkhsMeanEmbed H s =
       let j := s.toJordanDecomposition
       (∫ x, RKHS.kerFun H x 1 ∂j.posPart) - (∫ x, RKHS.kerFun H x 1 ∂j.negPart) := rfl
-
-private lemma integrable_kerFun_of_bounded {H : Type*} [NormedAddCommGroup H]
-    [InnerProductSpace ℝ H] [CompleteSpace H] [RKHS ℝ H X ℝ] {k : X → X → ℝ}
-    (hker : ∀ x y, RKHS.kernel H x y 1 = k x y)
-    (hsm : StronglyMeasurable fun x : X ↦ RKHS.kerFun H x 1)
-    {C : ℝ} (hbdd : ∀ x y, |k x y| ≤ C) (μ : Measure X) [IsFiniteMeasure μ] :
-    Integrable (fun x : X ↦ RKHS.kerFun H x 1) μ := by
-  rcases isEmpty_or_nonempty X with hX | ⟨⟨x₀⟩⟩
-  · have hμ : μ = 0 := Subsingleton.elim _ _
-    rw [hμ]
-    exact integrable_zero_measure
-  · have hC0 : 0 ≤ C := le_trans (abs_nonneg _) (hbdd x₀ x₀)
-    refine Integrable.of_bound hsm.aestronglyMeasurable (Real.sqrt C) ?_
-    filter_upwards with x
-    have hsq : ‖RKHS.kerFun H x 1‖ ^ 2 ≤ C := by
-      have hinner : ‖RKHS.kerFun H x 1‖ ^ 2 = k x x := by
-        rw [← real_inner_self_eq_norm_sq, ← RKHS.kernel_inner, hker]
-        simp
-      rw [hinner]
-      exact le_trans (le_abs_self _) (hbdd x x)
-    exact Real.le_sqrt_of_sq_le hsq
-
-private lemma inner_integral_kerFun_eq {H : Type*} [NormedAddCommGroup H]
-    [InnerProductSpace ℝ H] [CompleteSpace H] [RKHS ℝ H X ℝ] {k : X → X → ℝ}
-    (hker : ∀ x y, RKHS.kernel H x y 1 = k x y)
-    (hsm : StronglyMeasurable fun x : X ↦ RKHS.kerFun H x 1)
-    {C : ℝ} (hbdd : ∀ x y, |k x y| ≤ C) (μ ν : Measure X) [IsFiniteMeasure μ] [IsFiniteMeasure ν] :
-    ⟪∫ x, RKHS.kerFun H x 1 ∂μ, ∫ y, RKHS.kerFun H y 1 ∂ν⟫_ℝ =
-      ∫ x, ∫ y, k x y ∂ν ∂μ := by
-  have hintμ := integrable_kerFun_of_bounded hker hsm hbdd μ
-  have hintν := integrable_kerFun_of_bounded hker hsm hbdd ν
-  have h1 : ⟪∫ x, RKHS.kerFun H x 1 ∂μ, ∫ y, RKHS.kerFun H y 1 ∂ν⟫_ℝ =
-      ∫ x, ⟪RKHS.kerFun H x 1, ∫ y, RKHS.kerFun H y 1 ∂ν⟫_ℝ ∂μ := by
-    rw [real_inner_comm]
-    have hc := (innerSL ℝ (∫ y, RKHS.kerFun H y 1 ∂ν)).integral_comp_comm hintμ
-    simpa [real_inner_comm] using hc.symm
-  rw [h1]
-  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-  have h2 : ⟪RKHS.kerFun H x 1, ∫ y, RKHS.kerFun H y 1 ∂ν⟫_ℝ =
-      ∫ y, ⟪RKHS.kerFun H x 1, RKHS.kerFun H y 1⟫_ℝ ∂ν :=
-    ((innerSL ℝ (RKHS.kerFun H x 1)).integral_comp_comm hintν).symm
-  dsimp only
-  rw [h2]
-  refine integral_congr_ae (ae_of_all _ fun y ↦ ?_)
-  dsimp only
-  rw [real_inner_comm, ← RKHS.kernel_inner, hker]
-  simp
 
 /-- **RKHS norm-squared identity.** For any bounded kernel `k` represented by a scalar RKHS `H`
 whose feature map $x \mapsto k(\cdot, x)$ is strongly measurable, the signed-measure kernel
@@ -326,18 +287,33 @@ theorem kernelQuadForm_eq_norm_rkhsMeanEmbed_sq {H : Type*} [NormedAddCommGroup 
     {C : ℝ} (hbdd : ∀ x y, |k x y| ≤ C) (s : SignedMeasure X) :
     kernelQuadForm k s = ‖rkhsMeanEmbed H s‖ ^ 2 := by
   set j := s.toJordanDecomposition
-  set u := ∫ x, RKHS.kerFun H x 1 ∂j.posPart
-  set v := ∫ x, RKHS.kerFun H x 1 ∂j.negPart
-  rw [rkhsMeanEmbed_def, ← real_inner_self_eq_norm_sq]
-  change (∫ x, ∫ x', k x x' ∂j.posPart ∂j.posPart) -
-    (∫ x, ∫ x', k x x' ∂j.negPart ∂j.posPart) -
-    (∫ x, ∫ x', k x x' ∂j.posPart ∂j.negPart) +
-    (∫ x, ∫ x', k x x' ∂j.negPart ∂j.negPart) = ⟪u - v, u - v⟫_ℝ
-  rw [inner_sub_left, inner_sub_right, inner_sub_right,
-    inner_integral_kerFun_eq hker hsm hbdd j.posPart j.posPart,
-    inner_integral_kerFun_eq hker hsm hbdd j.posPart j.negPart,
-    inner_integral_kerFun_eq hker hsm hbdd j.negPart j.posPart,
-    inner_integral_kerFun_eq hker hsm hbdd j.negPart j.negPart]
+  have hsm' : StronglyMeasurable (RKHS.featureMap H) := by
+    rw [show RKHS.featureMap H = fun x ↦ RKHS.kerFun H x 1 from funext (RKHS.featureMap_def H)]
+    exact hsm
+  have hbdd_diag : ∀ x : X, RKHS.kernel H x x 1 ≤ C := fun x ↦ by
+    rw [hker x x]
+    exact le_trans (le_abs_self _) (hbdd x x)
+  have hp : Integrable (RKHS.featureMap H) j.posPart :=
+    RKHS.integrable_featureMap_of_bounded hsm' hbdd_diag j.posPart
+  have hn : Integrable (RKHS.featureMap H) j.negPart :=
+    RKHS.integrable_featureMap_of_bounded hsm' hbdd_diag j.negPart
+  have hsymm : ∀ x y : X, k x y = k y x := fun x y ↦ by
+    rw [← hker x y, ← hker y x, ← RKHS.featureMap_inner_featureMap,
+      ← RKHS.featureMap_inner_featureMap, real_inner_comm]
+  have hinner (μ ν : Measure X) (hμ : Integrable (RKHS.featureMap H) μ)
+      (hν : Integrable (RKHS.featureMap H) ν) :
+      ⟪RKHS.meanEmbedding H μ, RKHS.meanEmbedding H ν⟫_ℝ = ∫ y, ∫ x, k y x ∂μ ∂ν := by
+    rw [RKHS.inner_meanEmbedding_eq_double_integral hμ hν]
+    refine integral_congr_ae (ae_of_all _ fun y ↦ integral_congr_ae (ae_of_all _ fun x ↦ ?_))
+    dsimp only
+    rw [hker x y, hsymm x y]
+  set u := RKHS.meanEmbedding H j.posPart
+  set v := RKHS.meanEmbedding H j.negPart
+  change kernelQuadForm k s = ‖u - v‖ ^ 2
+  rw [← real_inner_self_eq_norm_sq, inner_sub_left, inner_sub_right, inner_sub_right,
+    hinner j.posPart j.posPart hp hp, hinner j.posPart j.negPart hp hn,
+    hinner j.negPart j.posPart hn hp, hinner j.negPart j.negPart hn hn, kernelQuadForm_def]
+  dsimp only [j]
   ring
 
 /-- Equivalence between `IsFIspdKernel k ℱ` and injectivity of the RKHS kernel mean embedding

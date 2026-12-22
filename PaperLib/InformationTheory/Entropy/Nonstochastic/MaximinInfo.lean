@@ -64,6 +64,11 @@ for $\varepsilon$-non-stochastically identifiable channels:
   `PaperLib.InformationTheory.singleLetterZeroErrorCap`,
   `PaperLib.InformationTheory.singleLetterZeroErrorCap_le_sup_maximalGuessingLeakage`,
   `PaperLib.InformationTheory.singleLetterZeroErrorCap_le_of_identifiable`.
+
+## References
+
+* Ni Ding, Farhad Farokhi, *Measuring Information Leakage in Non-stochastic Brute-Force
+  Guessing*, arXiv:2107.01113 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -158,18 +163,18 @@ theorem overlapConnected_trans {X : Ω → α} {Y : Ω → β} {x₁ x₂ x₃ :
   rcases h₁₂ with ⟨n₁, y₁, hy₁, hx₁, hx₂_left, hchain₁⟩
   rcases h₂₃ with ⟨n₂, y₂, hy₂, hx₂_right, hx₃, hchain₂⟩
   let y : Fin (n₁ + n₂ + 1 + 1) → β := fun i ↦
-    if hi : i.1 ≤ n₁ then y₁ ⟨i.1, Nat.lt_succ_of_le hi⟩
-    else y₂ ⟨i.1 - (n₁ + 1), by omega⟩
+    if hi : i.val ≤ n₁ then y₁ ⟨i.val, Nat.lt_succ_of_le hi⟩
+    else y₂ ⟨i.val - (n₁ + 1), by omega⟩
   refine ⟨n₁ + n₂ + 1, y, fun i ↦ ?_, ?_, ?_, fun i ↦ ?_⟩
   · dsimp only [y]
     split_ifs
     · exact hy₁ _
     · exact hy₂ _
-  · have h0 : (0 : Fin (n₁ + n₂ + 2)).1 ≤ n₁ := Nat.zero_le n₁
+  · have h0 : (0 : Fin (n₁ + n₂ + 2)).val ≤ n₁ := Nat.zero_le n₁
     dsimp only [y]
     rw [dite_eq_left h0]
     exact hx₁
-  · have hlast : ¬ (⟨n₁ + n₂ + 1, Nat.lt_succ_self _⟩ : Fin (n₁ + n₂ + 2)).1 ≤ n₁ := by
+  · have hlast : ¬ (⟨n₁ + n₂ + 1, Nat.lt_succ_self _⟩ : Fin (n₁ + n₂ + 2)).val ≤ n₁ := by
       dsimp only
       omega
     dsimp only [y]
@@ -181,37 +186,37 @@ theorem overlapConnected_trans {X : Ω → α} {Y : Ω → β} {x₁ x₂ x₃ :
       omega
     rw [hidx]
     exact hx₃
-  · rcases lt_trichotomy i.1 n₁ with hlt | heq | hgt
-    · have h1 : i.castSucc.1 ≤ n₁ := by rw [Fin.val_castSucc]; exact hlt.le
-      have h2 : i.succ.1 ≤ n₁ := by simp; omega
+  · rcases lt_trichotomy i.val n₁ with hlt | heq | hgt
+    · have h1 : i.castSucc.val ≤ n₁ := by rw [Fin.val_castSucc]; exact hlt.le
+      have h2 : i.succ.val ≤ n₁ := by simp; omega
       dsimp only [y]
       rw [dite_eq_left h1, dite_eq_left h2]
-      let j : Fin n₁ := ⟨i.1, hlt⟩
-      have hj1 : (⟨i.castSucc.1, Nat.lt_succ_of_le h1⟩ : Fin (n₁ + 1)) = j.castSucc := by
+      let j : Fin n₁ := ⟨i.val, hlt⟩
+      have hj1 : (⟨i.castSucc.val, Nat.lt_succ_of_le h1⟩ : Fin (n₁ + 1)) = j.castSucc := by
         ext; simp [j, Fin.val_castSucc]
-      have hj2 : (⟨i.succ.1, Nat.lt_succ_of_le h2⟩ : Fin (n₁ + 1)) = j.succ := by
+      have hj2 : (⟨i.succ.val, Nat.lt_succ_of_le h2⟩ : Fin (n₁ + 1)) = j.succ := by
         ext; simp [j]
       rw [hj1, hj2]
       exact hchain₁ j
-    · have h1 : i.castSucc.1 ≤ n₁ := by rw [Fin.val_castSucc]; exact heq.le
-      have h2 : ¬ i.succ.1 ≤ n₁ := by simp; omega
+    · have h1 : i.castSucc.val ≤ n₁ := by rw [Fin.val_castSucc]; exact heq.le
+      have h2 : ¬ i.succ.val ≤ n₁ := by simp; omega
       dsimp only [y]
       rw [dite_eq_left h1, dite_eq_right h2]
-      have hj1 : (⟨i.castSucc.1, Nat.lt_succ_of_le h1⟩ : Fin (n₁ + 1)) =
+      have hj1 : (⟨i.castSucc.val, Nat.lt_succ_of_le h1⟩ : Fin (n₁ + 1)) =
           ⟨n₁, Nat.lt_succ_self n₁⟩ := by
         ext; simp [Fin.val_castSucc, heq]
-      have hj2 : (⟨i.succ.1 - (n₁ + 1), by omega⟩ : Fin (n₂ + 1)) = 0 := by
+      have hj2 : (⟨i.succ.val - (n₁ + 1), by omega⟩ : Fin (n₂ + 1)) = 0 := by
         ext; simp [heq]
       rw [hj1, hj2]
       exact ⟨x₂, hx₂_left, hx₂_right⟩
-    · have h1 : ¬ i.castSucc.1 ≤ n₁ := by rw [Fin.val_castSucc]; omega
-      have h2 : ¬ i.succ.1 ≤ n₁ := by simp; omega
+    · have h1 : ¬ i.castSucc.val ≤ n₁ := by rw [Fin.val_castSucc]; omega
+      have h2 : ¬ i.succ.val ≤ n₁ := by simp; omega
       dsimp only [y]
       rw [dite_eq_right h1, dite_eq_right h2]
-      let j : Fin n₂ := ⟨i.1 - (n₁ + 1), by omega⟩
-      have hj1 : (⟨i.castSucc.1 - (n₁ + 1), by omega⟩ : Fin (n₂ + 1)) = j.castSucc := by
+      let j : Fin n₂ := ⟨i.val - (n₁ + 1), by omega⟩
+      have hj1 : (⟨i.castSucc.val - (n₁ + 1), by omega⟩ : Fin (n₂ + 1)) = j.castSucc := by
         ext; simp [j, Fin.val_castSucc]
-      have hj2 : (⟨i.succ.1 - (n₁ + 1), by omega⟩ : Fin (n₂ + 1)) = j.succ := by
+      have hj2 : (⟨i.succ.val - (n₁ + 1), by omega⟩ : Fin (n₂ + 1)) = j.succ := by
         ext; simp [j]; omega
       rw [hj1, hj2]
       exact hchain₂ j
@@ -401,43 +406,43 @@ private lemma overlapConnected_swap_of_mem_condRange {X : Ω → α} {Y : Ω →
     exact ⟨w, ⟨ω₁, hz1, hy1⟩, ⟨ω₂, hz2, hy2⟩⟩
   choose w hw using hmem_pair
   let ySeq : Fin (m + 2) → β := fun i ↦
-    if h0 : i.1 = 0 then y₀
-    else if hm : i.1 ≤ m then w ⟨i.1 - 1, by omega⟩
+    if h0 : i.val = 0 then y₀
+    else if hm : i.val ≤ m then w ⟨i.val - 1, by omega⟩
     else y
   have hz_cast : ∀ k : Fin (m + 1), z k ∈ condRange X Y (ySeq k.castSucc) := by
     intro k
     dsimp only [ySeq]
-    by_cases hk0 : k.1 = 0
-    · have hk0' : k.castSucc.1 = 0 := by rw [Fin.val_castSucc]; exact hk0
+    by_cases hk0 : k.val = 0
+    · have hk0' : k.castSucc.val = 0 := by rw [Fin.val_castSucc]; exact hk0
       rw [dite_eq_left hk0']
       have hk_eq : k = 0 := Fin.ext hk0
       rw [hk_eq]
       rcases (mem_condRange Y X (z 0) y₀).mp hy₀ with ⟨ω, hyω, hzω⟩
       exact ⟨ω, hzω, hyω⟩
-    · have hk0' : k.castSucc.1 ≠ 0 := by rw [Fin.val_castSucc]; exact hk0
-      have hkm' : k.castSucc.1 ≤ m := by rw [Fin.val_castSucc]; omega
+    · have hk0' : k.castSucc.val ≠ 0 := by rw [Fin.val_castSucc]; exact hk0
+      have hkm' : k.castSucc.val ≤ m := by rw [Fin.val_castSucc]; omega
       rw [dite_eq_right hk0', dite_eq_left hkm']
       let j : Fin m := Fin.pred k (fun h ↦ hk0 (congrArg Fin.val h))
-      have hidx : (⟨k.castSucc.1 - 1, by omega⟩ : Fin m) = j := by
+      have hidx : (⟨k.castSucc.val - 1, by omega⟩ : Fin m) = j := by
         ext; simp [j, Fin.val_castSucc]
       rw [hidx, ← Fin.succ_pred k (fun h ↦ hk0 (congrArg Fin.val h))]
       exact (hw j).2
   have hz_succ : ∀ k : Fin (m + 1), z k ∈ condRange X Y (ySeq k.succ) := by
     intro k
     dsimp only [ySeq]
-    have hk0' : k.succ.1 ≠ 0 := by simp
+    have hk0' : k.succ.val ≠ 0 := by simp
     rw [dite_eq_right hk0']
-    by_cases hkm : k.1 = m
-    · have hkm' : ¬ k.succ.1 ≤ m := by simp; omega
+    by_cases hkm : k.val = m
+    · have hkm' : ¬ k.succ.val ≤ m := by simp; omega
       rw [dite_eq_right hkm']
       have hk_eq : k = ⟨m, Nat.lt_succ_self m⟩ := Fin.ext hkm
       rw [hk_eq]
       rcases (mem_condRange Y X (z ⟨m, Nat.lt_succ_self m⟩) y).mp hy with ⟨ω, hyω, hzω⟩
       exact ⟨ω, hzω, hyω⟩
-    · have hkm' : k.succ.1 ≤ m := by simp; omega
+    · have hkm' : k.succ.val ≤ m := by simp; omega
       rw [dite_eq_left hkm']
       let j : Fin m := Fin.castPred k (fun h ↦ hkm (congrArg Fin.val h))
-      have hidx : (⟨k.succ.1 - 1, by omega⟩ : Fin m) = j := by
+      have hidx : (⟨k.succ.val - 1, by omega⟩ : Fin m) = j := by
         ext; simp [j]
       rw [hidx, ← Fin.castSucc_castPred k (fun h ↦ hkm (congrArg Fin.val h))]
       exact (hw j).1
@@ -445,20 +450,20 @@ private lemma overlapConnected_swap_of_mem_condRange {X : Ω → α} {Y : Ω →
   · dsimp only [ySeq]
     split_ifs with h0 hm
     · exact (condRange_nonempty_iff X Y y₀).mp ⟨x₀, hx₀⟩
-    · exact (condRange_nonempty_iff X Y (w ⟨i.1 - 1, by omega⟩)).mp ⟨_, (hw _).1⟩
+    · exact (condRange_nonempty_iff X Y (w ⟨i.val - 1, by omega⟩)).mp ⟨_, (hw _).1⟩
     · exact (condRange_nonempty_iff X Y y).mp ⟨x, hx⟩
-  · have h0 : (0 : Fin (m + 2)).1 = 0 := rfl
+  · have h0 : (0 : Fin (m + 2)).val = 0 := rfl
     dsimp only [ySeq]
     rw [dite_eq_left h0]
     exact hx₀
-  · have hlast1 : (⟨m + 1, Nat.lt_succ_self (m + 1)⟩ : Fin (m + 2)).1 ≠ 0 := by
+  · have hlast1 : (⟨m + 1, Nat.lt_succ_self (m + 1)⟩ : Fin (m + 2)).val ≠ 0 := by
       dsimp only; omega
-    have hlast2 : ¬ (⟨m + 1, Nat.lt_succ_self (m + 1)⟩ : Fin (m + 2)).1 ≤ m := by
+    have hlast2 : ¬ (⟨m + 1, Nat.lt_succ_self (m + 1)⟩ : Fin (m + 2)).val ≤ m := by
       dsimp only; omega
     dsimp only [ySeq]
     rw [dite_eq_right hlast1, dite_eq_right hlast2]
     exact hx
-  · exact ⟨z ⟨i.1, i.isLt⟩, hz_cast ⟨i.1, i.isLt⟩, hz_succ ⟨i.1, i.isLt⟩⟩
+  · exact ⟨z ⟨i.val, i.isLt⟩, hz_cast ⟨i.val, i.isLt⟩, hz_succ ⟨i.val, i.isLt⟩⟩
 
 private lemma overlapDual_overlapClass (X : Ω → α) (Y : Ω → β) (ω₀ : Ω) :
     {y ∈ marginalRange Y | condRange X Y y ⊆ overlapClass X Y (X ω₀)} =
@@ -481,23 +486,23 @@ block $\mathcal{A}$ to $\{y \in \llbracket Y \rrbracket :
 def overlapPartitionEquiv (X : Ω → α) (Y : Ω → β) :
     overlapPartition X Y ≃ overlapPartition Y X where
   toFun A := ⟨{y ∈ marginalRange Y | condRange X Y y ⊆ (A : Set α)}, by
-    rcases (mem_overlapPartition X Y A).mp A.2 with ⟨x, hx, hA⟩
+    rcases (mem_overlapPartition X Y A).mp A.property with ⟨x, hx, hA⟩
     rcases (mem_marginalRange X x).mp hx with ⟨ω₀, rfl⟩
     rw [hA, overlapDual_overlapClass]
     exact ⟨Y ω₀, ⟨ω₀, rfl⟩, rfl⟩⟩
   invFun B := ⟨{x ∈ marginalRange X | condRange Y X x ⊆ (B : Set β)}, by
-    rcases (mem_overlapPartition Y X B).mp B.2 with ⟨y, hy, hB⟩
+    rcases (mem_overlapPartition Y X B).mp B.property with ⟨y, hy, hB⟩
     rcases (mem_marginalRange Y y).mp hy with ⟨ω₀, rfl⟩
     rw [hB, overlapDual_overlapClass]
     exact ⟨X ω₀, ⟨ω₀, rfl⟩, rfl⟩⟩
   left_inv A := by
     ext x
-    rcases (mem_overlapPartition X Y A).mp A.2 with ⟨x₀, hx₀, hA⟩
+    rcases (mem_overlapPartition X Y A).mp A.property with ⟨x₀, hx₀, hA⟩
     rcases (mem_marginalRange X x₀).mp hx₀ with ⟨ω₀, rfl⟩
     simp only [hA, overlapDual_overlapClass]
   right_inv B := by
     ext y
-    rcases (mem_overlapPartition Y X B).mp B.2 with ⟨y₀, hy₀, hB⟩
+    rcases (mem_overlapPartition Y X B).mp B.property with ⟨y₀, hy₀, hB⟩
     rcases (mem_marginalRange Y y₀).mp hy₀ with ⟨ω₀, rfl⟩
     simp only [hB, overlapDual_overlapClass]
 
@@ -519,11 +524,11 @@ lemma overlapPartitionEquiv_symm_apply (X : Ω → α) (Y : Ω → β) (B : over
 lemma overlapPartitionEquiv_def (X : Ω → α) (Y : Ω → β) :
     overlapPartitionEquiv X Y =
       { toFun := fun A ↦ ⟨{y ∈ marginalRange Y | condRange X Y y ⊆ (A : Set α)}, by
-          have h := (overlapPartitionEquiv X Y A).2
+          have h := (overlapPartitionEquiv X Y A).property
           rw [overlapPartitionEquiv_apply] at h
           exact h⟩
         invFun := fun B ↦ ⟨{x ∈ marginalRange X | condRange Y X x ⊆ (B : Set β)}, by
-          have h := ((overlapPartitionEquiv X Y).symm B).2
+          have h := ((overlapPartitionEquiv X Y).symm B).property
           rw [overlapPartitionEquiv_symm_apply] at h
           exact h⟩
         left_inv := fun A ↦ by

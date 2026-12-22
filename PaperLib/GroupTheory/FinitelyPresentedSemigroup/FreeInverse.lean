@@ -36,6 +36,11 @@ Schein's positive semigroup presentation of $FI_1$, and `FreeInverseSemigroup Un
   `InverseSemigroup.MonogenicFreeInverse.freeInverseUnitMulEquiv`,
   `InverseSemigroup.MonogenicFreeInverse.liftEquiv`: Schein's semigroup presentation of $FI_1$,
   universal isomorphism $FI(\{*\}) \cong FI_1$, and monogenic universal property.
+
+## References
+
+* Jung Won Cho, Nik Ruskuc, *On Finite Presentability of Subsemigroups of the Monogenic Free
+  Inverse Semigroup*, arXiv:2404.05244 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -328,7 +333,7 @@ theorem evalSignedWord_wagnerSemigroupCon (f : α → S) :
 def lift (f : α → S) : FreeInverseSemigroup α →ₙ* S where
   toFun q := Con.liftOn q (evalSignedWord f) fun _ _ hab ↦
     evalSignedWord_wagnerSemigroupCon f hab
-  map_mul' q₁ q₂ := Quotient.inductionOn₂' q₁ q₂ fun w₁ w₂ ↦ map_mul (evalSignedWord f) w₁ w₂
+  map_mul' q₁ q₂ := Quotient.inductionOn₂ q₁ q₂ fun w₁ w₂ ↦ map_mul (evalSignedWord f) w₁ w₂
 @[simp, grind =] theorem lift_mk (f : α → S) (w : FreeSemigroup (α × Bool)) :
     lift f (mk w) = evalSignedWord f w := rfl
 @[simp, grind =] theorem lift_of (f : α → S) (a : α) : lift f (of a) = f a := rfl
@@ -672,9 +677,9 @@ def idempotentOrderIso :
     have := e.val.add_pos; simp only [Prod.mk.injEq] at h; omega⟩
   invFun q :=
     let p := OrderDual.ofDual q
-    have hpos : 0 < p.1.1 + p.1.2 := by
-      by_contra h0; exact p.2 (Prod.ext (by omega) (by omega))
-    ⟨idem p.1.1 p.1.2 hpos, isIdempotentElem_idem _ _ hpos⟩
+    have hpos : 0 < p.val.1 + p.val.2 := by
+      by_contra h0; exact p.property (Prod.ext (by omega) (by omega))
+    ⟨idem p.val.1 p.val.2 hpos, isIdempotentElem_idem _ _ hpos⟩
   left_inv e := Semigroup.IdempotentPoset.ext <| MonogenicFreeInverse.ext rfl
     (isIdempotentElem_iff_p_eq_zero.mp e.isIdempotent).symm rfl
   right_inv q := by rcases OrderDual.ofDual q with ⟨⟨_, _⟩, _⟩; rfl
@@ -695,11 +700,11 @@ def idempotentOrderIso :
 
 @[simp, grind =] lemma ofDual_idempotentOrderIso_apply
     (e : Semigroup.IdempotentPoset MonogenicFreeInverse) :
-    (OrderDual.ofDual (idempotentOrderIso e)).1 = (e.val.a, e.val.b) := rfl
+    (OrderDual.ofDual (idempotentOrderIso e)).val = (e.val.a, e.val.b) := rfl
 @[simp, grind =] lemma idempotentOrderIso_symm_val (q : ({p : ℕ × ℕ // p ≠ (0, 0)})ᵒᵈ) :
     (idempotentOrderIso.symm q).val =
-      idem (OrderDual.ofDual q).1.1 (OrderDual.ofDual q).1.2 (by
-        by_contra h0; exact (OrderDual.ofDual q).2 (Prod.ext (by omega) (by omega))) := rfl
+      idem (OrderDual.ofDual q).val.1 (OrderDual.ofDual q).val.2 (by
+        by_contra h0; exact (OrderDual.ofDual q).property (Prod.ext (by omega) (by omega))) := rfl
 
 /-- Green's $\mathcal{D}$-relation on `MonogenicFreeInverse` is characterized by equality of span
 length `x.a + x.b = y.a + y.b`. -/
@@ -734,14 +739,14 @@ lemma dClass_def (n : ℕ) : dClass n = {x | x.a + x.b = n} := rfl
 /-- Every `dClass n` in `MonogenicFreeInverse` is finite. -/
 theorem finite_dClass (n : ℕ) : (dClass n).Finite := by
   let enc : dClass n → Fin (n + 1) × Fin (2 * n + 1) := fun x ↦
-    have hx : x.1.a + x.1.b = n := x.2
-    have h1 := x.1.neg_a_le; have h2 := x.1.le_b
-    (⟨x.1.a, by omega⟩, ⟨(x.1.p + (n : ℤ)).toNat, by omega⟩)
+    have hx : x.val.a + x.val.b = n := x.property
+    have h1 := x.val.neg_a_le; have h2 := x.val.le_b
+    (⟨x.val.a, by omega⟩, ⟨(x.val.p + (n : ℤ)).toNat, by omega⟩)
   have henc : Function.Injective enc := fun x y h ↦ by
-    have hxa : x.1.a + x.1.b = n := x.2; have hya : y.1.a + y.1.b = n := y.2
-    have hx1 := x.1.neg_a_le; have hy1 := y.1.neg_a_le
-    have ha : x.1.a = y.1.a := congrArg (fun p ↦ p.1.1) h
-    have hp : (x.1.p + (n : ℤ)).toNat = (y.1.p + (n : ℤ)).toNat := congrArg (fun p ↦ p.2.1) h
+    have hxa : x.val.a + x.val.b = n := x.property; have hya : y.val.a + y.val.b = n := y.property
+    have hx1 := x.val.neg_a_le; have hy1 := y.val.neg_a_le
+    have ha : x.val.a = y.val.a := congrArg (fun p ↦ p.1.val) h
+    have hp : (x.val.p + (n : ℤ)).toNat = (y.val.p + (n : ℤ)).toNat := congrArg (fun p ↦ p.2.val) h
     exact Subtype.ext (MonogenicFreeInverse.ext ha (by omega) (by omega))
   exact Set.finite_coe_iff.mp (Finite.of_injective enc henc)
 

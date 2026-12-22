@@ -47,6 +47,11 @@ equivalence `K^b(proj-A) ≌ K^b(proj-B)` following the Rickard–Keller tilting
 * `TauCeti.rickardKeller_derivedEquivalence_of_tilting_proof`: pure-proof in Lean with standard
   axioms of
   `TauCeti.rickardKeller_derivedEquivalence_of_tilting`.
+
+## References
+
+* Yanbo Li, Zeren Zheng, *Derivations and Hochschild cohomology of zigzag algebras*,
+  arXiv:2303.00349 (2023) (source licensed under CC BY 4.0).
 -/
 
 open CategoryTheory CategoryTheory.Limits CategoryTheory.Pretriangulated
@@ -262,10 +267,10 @@ private theorem truncSubmodule_dgId_mem (X : CochainComplex V ℤ) :
 private noncomputable def truncComplexD (X : CochainComplex V ℤ) {n m : ℤ} (h : n + 1 = m) :
     ModuleCat.of R (truncSubmodule R X n) ⟶ ModuleCat.of R (truncSubmodule R X m) :=
   ModuleCat.ofHom
-    { toFun := fun f ↦ ⟨((dgHomComplex R X X).d n m).hom f.1,
-        truncSubmodule_d_mem R X h f.2⟩
-      map_add' := fun f g ↦ Subtype.ext (map_add _ f.1 g.1)
-      map_smul' := fun r f ↦ Subtype.ext (map_smul _ r f.1) }
+    { toFun := fun f ↦ ⟨((dgHomComplex R X X).d n m).hom f.val,
+        truncSubmodule_d_mem R X h f.property⟩
+      map_add' := fun f g ↦ Subtype.ext (map_add _ f.val g.val)
+      map_smul' := fun r f ↦ Subtype.ext (map_smul _ r f.val) }
 
 private noncomputable def truncComplex (X : CochainComplex V ℤ) :
     CochainComplex (ModuleCat.{v} R) ℤ where
@@ -282,13 +287,13 @@ private noncomputable def truncComplex (X : CochainComplex V ℤ) :
       hij', hjk', ↓reduceDIte, truncComplexD, ModuleCat.hom_ofHom, LinearMap.coe_mk, AddHom.coe_mk,
       ModuleCat.hom_zero, LinearMap.zero_apply, Submodule.coe_zero]
     have hdd := HomologicalComplex.d_comp_d (dgHomComplex R X X) i j k
-    have := congrArg (fun φ ↦ ModuleCat.Hom.hom φ f.1) hdd
+    have := congrArg (fun φ ↦ ModuleCat.Hom.hom φ f.val) hdd
     simpa only [ModuleCat.hom_comp, LinearMap.coe_comp, Function.comp_apply,
       ModuleCat.hom_zero, LinearMap.zero_apply] using this
 
 private theorem truncComplex_d_apply (X : CochainComplex V ℤ) {i j : ℤ} (h : i + 1 = j)
     (f : (truncComplex R X).X i) :
-    (((truncComplex R X).d i j).hom f).1 = ((dgHomComplex R X X).d i j).hom f.1 := by
+    (((truncComplex R X).d i j).hom f).val = ((dgHomComplex R X X).d i j).hom f.val := by
   have hd : (truncComplex R X).d i j = truncComplexD R X h := by
     change (if h' : i + 1 = j then truncComplexD R X h' else 0) = truncComplexD R X h
     simp [h]
@@ -296,14 +301,14 @@ private theorem truncComplex_d_apply (X : CochainComplex V ℤ) {i j : ℤ} (h :
   rfl
 
 private theorem truncSubmodule_zero_mem_dgCycles (X : CochainComplex V ℤ)
-    (z : truncSubmodule R X 0) : z.1 ∈ dgCycles R X X := by
+    (z : truncSubmodule R X 0) : z.val ∈ dgCycles R X X := by
   rw [mem_dgCycles]
-  have hmem := z.2
+  have hmem := z.property
   unfold truncSubmodule at hmem
   simpa only [lt_irrefl, ↓reduceIte, LinearMap.mem_ker] using hmem
 
 private theorem submodule_add_zsmul_val {M : Type*} [AddCommGroup M] [Module R M]
-    (S : Submodule R M) (z : ℤˣ) (a b : S) : (a + z • b : S).1 = a.1 + z • b.1 := by
+    (S : Submodule R M) (z : ℤˣ) (a b : S) : (a + z • b : S).val = a.val + z • b.val := by
   rw [Submodule.coe_add, Units.smul_def, ← Int.cast_smul_eq_zsmul R, SetLike.val_smul,
     Int.cast_smul_eq_zsmul, ← Units.smul_def]
 
@@ -315,38 +320,39 @@ private noncomputable def truncEndDGCategoryData (X : CochainComplex V ℤ) :
   hom _ _ := truncComplex R X
   comp _ _ _ h :=
     { toFun := fun f ↦
-        { toFun := fun g ↦ ⟨dgComp R f.1 g.1 h, truncSubmodule_dgComp_mem R X h f.2 g.2⟩
-          map_add' := fun g₁ g₂ ↦ Subtype.ext (dgComp_add R f.1 g₁.1 g₂.1 h)
-          map_smul' := fun r g ↦ Subtype.ext (dgComp_smul R r f.1 g.1 h) }
-      map_add' := fun f₁ f₂ ↦ LinearMap.ext fun g ↦ Subtype.ext (add_dgComp R f₁.1 f₂.1 g.1 h)
-      map_smul' := fun r f ↦ LinearMap.ext fun g ↦ Subtype.ext (smul_dgComp R r f.1 g.1 h) }
+        { toFun := fun g ↦ ⟨dgComp R f.val g.val h, truncSubmodule_dgComp_mem R X h f.property
+            g.property⟩
+          map_add' := fun g₁ g₂ ↦ Subtype.ext (dgComp_add R f.val g₁.val g₂.val h)
+          map_smul' := fun r g ↦ Subtype.ext (dgComp_smul R r f.val g.val h) }
+      map_add' := fun f₁ f₂ ↦ LinearMap.ext fun g ↦ Subtype.ext (add_dgComp R f₁.val f₂.val g.val h)
+      map_smul' := fun r f ↦ LinearMap.ext fun g ↦ Subtype.ext (smul_dgComp R r f.val g.val h) }
   id _ := ⟨dgId R X, truncSubmodule_dgId_mem R X⟩
   d_comp {_ _ _ p q n} h f g := by
     apply Subtype.ext
     refine (truncComplex_d_apply R X rfl _).trans ?_
-    refine (dgDifferential_dgComp R f.1 g.1 h).trans ?_
+    refine (dgDifferential_dgComp R f.val g.val h).trans ?_
     refine Eq.trans ?_ (submodule_add_zsmul_val R (truncSubmodule R X (n + 1)) p.negOnePow _ _).symm
-    change dgComp R (((dgHomComplex R X X).d p (p + 1)).hom f.1) g.1 _ +
-        p.negOnePow • dgComp R f.1 (((dgHomComplex R X X).d q (q + 1)).hom g.1) _ =
-      dgComp R ((((truncComplex R X).d p (p + 1)).hom f).1) g.1 _ +
-        p.negOnePow • dgComp R f.1 ((((truncComplex R X).d q (q + 1)).hom g).1) _
+    change dgComp R (((dgHomComplex R X X).d p (p + 1)).hom f.val) g.val _ +
+        p.negOnePow • dgComp R f.val (((dgHomComplex R X X).d q (q + 1)).hom g.val) _ =
+      dgComp R ((((truncComplex R X).d p (p + 1)).hom f).val) g.val _ +
+        p.negOnePow • dgComp R f.val ((((truncComplex R X).d q (q + 1)).hom g).val) _
     rw [truncComplex_d_apply R X rfl, truncComplex_d_apply R X rfl]
-  comp_assoc hpq hqr h f g k := Subtype.ext (dgComp_assoc R f.1 g.1 k.1 hpq hqr h)
-  id_comp g := Subtype.ext (dgId_dgComp R g.1)
-  comp_id f := Subtype.ext (dgComp_dgId R f.1)
+  comp_assoc hpq hqr h f g k := Subtype.ext (dgComp_assoc R f.val g.val k.val hpq hqr h)
+  id_comp g := Subtype.ext (dgId_dgComp R g.val)
+  comp_id f := Subtype.ext (dgComp_dgId R f.val)
 
 private noncomputable instance instDGCategoryTruncEndDGObj (X : CochainComplex V ℤ) :
     DGCategory R (TruncEndDGObj X) :=
   (truncEndDGCategoryData R X).toDGCategory
 
 private theorem trunc_dgId_val (X : CochainComplex V ℤ) (x : TruncEndDGObj X) :
-    (dgId R x : truncSubmodule R X 0).1 = dgId R X := by
+    (dgId R x : truncSubmodule R X 0).val = dgId R X := by
   rw [(truncEndDGCategoryData R X).dgId_toDGCategory]
   rfl
 
 private theorem trunc_dgComp_val (X : CochainComplex V ℤ) {p q n : ℤ} {x y z : TruncEndDGObj X}
     (f : DGHom R p x y) (g : DGHom R q y z) (h : p + q = n) :
-    (dgComp R f g h : truncSubmodule R X n).1 = dgComp R f.1 g.1 h := by
+    (dgComp R f g h : truncSubmodule R X n).val = dgComp R f.val g.val h := by
   rw [(truncEndDGCategoryData R X).dgComp_toDGCategory]
   rfl
 
@@ -432,7 +438,7 @@ private theorem isQuasiFullyFaithful_ιTrunc [HasZeroObject V] [HasBinaryBiprodu
       (ShortComplex.isIso_homologyMap_of_isIso_cyclesMap_of_epi hCycIso hEpi1)
   · have hSub1 : Subsingleton (((truncComplex R X).sc' (n - 1) n (n + 1)).X₂) := by
       refine ⟨fun a b ↦ Subtype.ext ?_⟩
-      have ha := a.2; have hb := b.2
+      have ha := a.property; have hb := b.property
       unfold truncSubmodule at ha hb
       have h1 : ¬ n < 0 := by omega
       have h2 : n ≠ 0 := by omega
@@ -490,7 +496,7 @@ private noncomputable def h0EndDGCategoryData (T : HomotopyCategory.Bounded V) :
   hom _ _ := h0EndComplex R T
   comp _ _ _ h :=
     { toFun := fun f ↦
-        { toFun := fun g ↦ ⟨f.1 ≫ g.1, degZeroSubmodule_comp_mem R T h f.2 g.2⟩
+        { toFun := fun g ↦ ⟨f.val ≫ g.val, degZeroSubmodule_comp_mem R T h f.property g.property⟩
           map_add' := fun g₁ g₂ ↦ Subtype.ext (Preadditive.comp_add _ _ _ _ _ _)
           map_smul' := fun r g ↦ Subtype.ext (Linear.comp_smul _ _ _ _ _ _) }
       map_add' := fun f₁ f₂ ↦ LinearMap.ext fun g ↦ Subtype.ext (Preadditive.add_comp _ _ _ _ _ _)
@@ -500,9 +506,9 @@ private noncomputable def h0EndDGCategoryData (T : HomotopyCategory.Bounded V) :
     have h0 : ∀ {a b : ℤ} (x : (h0EndComplex R T).X a), ((h0EndComplex R T).d a b).hom x = 0 :=
       fun _ ↦ rfl
     rw [h0, h0, h0, map_zero, LinearMap.zero_apply, map_zero, smul_zero, add_zero]
-  comp_assoc _ _ _ f g k := Subtype.ext (Category.assoc f.1 g.1 k.1)
-  id_comp g := Subtype.ext (Category.id_comp g.1)
-  comp_id f := Subtype.ext (Category.comp_id f.1)
+  comp_assoc _ _ _ f g k := Subtype.ext (Category.assoc f.val g.val k.val)
+  id_comp g := Subtype.ext (Category.id_comp g.val)
+  comp_id f := Subtype.ext (Category.comp_id f.val)
 
 private noncomputable instance instDGCategoryH0EndDGObj (T : HomotopyCategory.Bounded V) :
     DGCategory R (H0EndDGObj T) :=
@@ -510,14 +516,14 @@ private noncomputable instance instDGCategoryH0EndDGObj (T : HomotopyCategory.Bo
 
 omit [HasZeroObject V] [HasBinaryBiproducts V] in
 private theorem h0End_dgId_val (T : HomotopyCategory.Bounded V) (x : H0EndDGObj T) :
-    (dgId R x : degZeroSubmodule R T 0).1 = 𝟙 T := by
+    (dgId R x : degZeroSubmodule R T 0).val = 𝟙 T := by
   rw [(h0EndDGCategoryData R T).dgId_toDGCategory]
   rfl
 
 omit [HasZeroObject V] [HasBinaryBiproducts V] in
 private theorem h0End_dgComp_val (T : HomotopyCategory.Bounded V) {p q n : ℤ}
     {x y z : H0EndDGObj T} (f : DGHom R p x y) (g : DGHom R q y z) (h : p + q = n) :
-    (dgComp R f g h : degZeroSubmodule R T n).1 = f.1 ≫ g.1 := by
+    (dgComp R f g h : degZeroSubmodule R T n).val = f.val ≫ g.val := by
   rw [(h0EndDGCategoryData R T).dgComp_toDGCategory]
   rfl
 
@@ -530,7 +536,7 @@ private noncomputable def πTruncZero (T : HomotopyCategory.Bounded V) :
     ⟨ObjectProperty.homMk
         (e.inv ≫ (HomotopyCategory.quotient V (.up ℤ)).map
           ((cochainHomLinearEquivDGCycles R X X).symm
-            ⟨z.1, truncSubmodule_zero_mem_dgCycles R X z⟩) ≫ e.hom),
+            ⟨z.val, truncSubmodule_zero_mem_dgCycles R X z⟩) ≫ e.hom),
       by unfold degZeroSubmodule; simp⟩
   map_add' z₁ z₂ := by
     let X := HomotopyCategory.Bounded.rep T
@@ -540,13 +546,13 @@ private noncomputable def πTruncZero (T : HomotopyCategory.Bounded V) :
     apply InducedCategory.hom_ext
     change e.inv ≫ (HomotopyCategory.quotient V (.up ℤ)).map
         ((cochainHomLinearEquivDGCycles R X X).symm
-          ⟨(z₁ + z₂).1, truncSubmodule_zero_mem_dgCycles R X (z₁ + z₂)⟩) ≫ e.hom =
+          ⟨(z₁ + z₂).val, truncSubmodule_zero_mem_dgCycles R X (z₁ + z₂)⟩) ≫ e.hom =
       ((ObjectProperty.homMk (e.inv ≫ (HomotopyCategory.quotient V (.up ℤ)).map
           ((cochainHomLinearEquivDGCycles R X X).symm
-            ⟨z₁.1, truncSubmodule_zero_mem_dgCycles R X z₁⟩) ≫ e.hom) : T ⟶ T) +
+            ⟨z₁.val, truncSubmodule_zero_mem_dgCycles R X z₁⟩) ≫ e.hom) : T ⟶ T) +
         ObjectProperty.homMk (e.inv ≫ (HomotopyCategory.quotient V (.up ℤ)).map
           ((cochainHomLinearEquivDGCycles R X X).symm
-            ⟨z₂.1, truncSubmodule_zero_mem_dgCycles R X z₂⟩) ≫ e.hom)).hom
+            ⟨z₂.val, truncSubmodule_zero_mem_dgCycles R X z₂⟩) ≫ e.hom)).hom
     rw [fullSubcat_add_hom, ObjectProperty.homMk_hom, ObjectProperty.homMk_hom,
       ← Preadditive.comp_add, ← Preadditive.add_comp, ← CategoryTheory.Functor.map_add, ← map_add]
     rfl
@@ -558,10 +564,10 @@ private noncomputable def πTruncZero (T : HomotopyCategory.Bounded V) :
     apply InducedCategory.hom_ext
     change e.inv ≫ (HomotopyCategory.quotient V (.up ℤ)).map
         ((cochainHomLinearEquivDGCycles R X X).symm
-          ⟨(r • z).1, truncSubmodule_zero_mem_dgCycles R X (r • z)⟩) ≫ e.hom =
+          ⟨(r • z).val, truncSubmodule_zero_mem_dgCycles R X (r • z)⟩) ≫ e.hom =
       (r • (ObjectProperty.homMk (e.inv ≫ (HomotopyCategory.quotient V (.up ℤ)).map
           ((cochainHomLinearEquivDGCycles R X X).symm
-            ⟨z.1, truncSubmodule_zero_mem_dgCycles R X z⟩) ≫ e.hom) : T ⟶ T)).hom
+            ⟨z.val, truncSubmodule_zero_mem_dgCycles R X z⟩) ≫ e.hom) : T ⟶ T)).hom
     rw [fullSubcat_smul_hom, ObjectProperty.homMk_hom,
       ← Linear.comp_smul, ← Linear.smul_comp, ← Functor.Linear.map_smul, ← map_smul]
     rfl
@@ -609,15 +615,15 @@ private noncomputable def πTrunc (T : HomotopyCategory.Bounded V) :
         apply InducedCategory.hom_ext
         have hq : (HomotopyCategory.quotient V (.up ℤ)).map
             ((cochainHomLinearEquivDGCycles R X X).symm
-              ⟨d0.1, truncSubmodule_zero_mem_dgCycles R X d0⟩) = 0 := by
+              ⟨d0.val, truncSubmodule_zero_mem_dgCycles R X d0⟩) = 0 := by
           rw [HomotopyCategory.quotient_map_eq_zero_iff]
           rw [← cochainHomLinearEquivDGCycles_sub_mem_dgBoundaries_iff R]
           simp only [map_zero, Submodule.coe_zero, sub_zero, LinearEquiv.apply_symm_apply]
           rw [mem_dgBoundaries]
-          exact ⟨f.1, (truncComplex_d_apply R X rfl f).symm⟩
+          exact ⟨f.val, (truncComplex_d_apply R X rfl f).symm⟩
         change e.inv ≫ (HomotopyCategory.quotient V (.up ℤ)).map
           ((cochainHomLinearEquivDGCycles R X X).symm
-            ⟨d0.1, truncSubmodule_zero_mem_dgCycles R X d0⟩) ≫ e.hom = (0 : T ⟶ T).hom
+            ⟨d0.val, truncSubmodule_zero_mem_dgCycles R X d0⟩) ≫ e.hom = (0 : T ⟶ T).hom
         rw [hq, zero_comp, comp_zero, fullSubcat_zero_hom]
       · exact πTruncMap_of_ne_zero R T h0 _)
     (map_dgId := fun x ↦ by
@@ -629,16 +635,16 @@ private noncomputable def πTrunc (T : HomotopyCategory.Bounded V) :
       rw [h0End_dgId_val]
       apply InducedCategory.hom_ext
       let id0 : truncSubmodule R X 0 := dgId R x
-      have hidVal : id0.1 = dgId R X := trunc_dgId_val R X x
+      have hidVal : id0.val = dgId R X := trunc_dgId_val R X x
       have hid : (cochainHomLinearEquivDGCycles R X X).symm
-          ⟨id0.1, truncSubmodule_zero_mem_dgCycles R X id0⟩ = 𝟙 X := by
+          ⟨id0.val, truncSubmodule_zero_mem_dgCycles R X id0⟩ = 𝟙 X := by
         apply (cochainHomLinearEquivDGCycles R X X).injective
         apply Subtype.ext
         rw [LinearEquiv.apply_symm_apply, hidVal]
         exact (cochainHomLinearEquivDGCycles_id R X).symm
       change e.inv ≫ (HomotopyCategory.quotient V (.up ℤ)).map
         ((cochainHomLinearEquivDGCycles R X X).symm
-          ⟨id0.1, truncSubmodule_zero_mem_dgCycles R X id0⟩) ≫ e.hom = 𝟙 T.obj
+          ⟨id0.val, truncSubmodule_zero_mem_dgCycles R X id0⟩) ≫ e.hom = 𝟙 T.obj
       rw [hid, CategoryTheory.Functor.map_id, Category.id_comp, Iso.inv_hom_id])
     (map_dgComp := fun {_ _ _ p q n} f g h ↦ by
       let X := HomotopyCategory.Bounded.rep T
@@ -655,22 +661,24 @@ private noncomputable def πTrunc (T : HomotopyCategory.Bounded V) :
           let fg : truncSubmodule R X 0 := dgComp R f g h
           change e.inv ≫ (HomotopyCategory.quotient V (.up ℤ)).map
               ((cochainHomLinearEquivDGCycles R X X).symm
-                ⟨fg.1, truncSubmodule_zero_mem_dgCycles R X fg⟩) ≫ e.hom =
+                ⟨fg.val, truncSubmodule_zero_mem_dgCycles R X fg⟩) ≫ e.hom =
             (e.inv ≫ (HomotopyCategory.quotient V (.up ℤ)).map _ ≫ e.hom) ≫
               (e.inv ≫ (HomotopyCategory.quotient V (.up ℤ)).map _ ≫ e.hom)
           simp only [Category.assoc, Iso.hom_inv_id_assoc, ← CategoryTheory.Functor.map_comp_assoc]
           congr 3
           apply (cochainHomLinearEquivDGCycles R X X).injective
           apply Subtype.ext
-          rw [LinearEquiv.apply_symm_apply, ← dgCompZero_cochainHomLinearEquivDGCycles,
+          rw [LinearEquiv.apply_symm_apply, cochainHomLinearEquivDGCycles_apply_coe,
+            ← dgCompZero_ofHom, ← cochainHomLinearEquivDGCycles_apply_coe,
+            ← cochainHomLinearEquivDGCycles_apply_coe,
             LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply,
-            show fg.1 = dgComp R f.1 g.1 h from trunc_dgComp_val R X f g h]
-          exact (dgCompZero_def R f.1 g.1).symm
+            show fg.val = dgComp R f.val g.val h from trunc_dgComp_val R X f g h]
+          exact (dgCompZero_def R f.val g.val).symm
         · have hq : q ≠ 0 := by omega
           rw [πTruncMap_of_ne_zero R T hp, πTruncMap_of_ne_zero R T hq, zero_dgComp]
           by_cases hpg : 0 < p
-          · have hf0 : f.1 = 0 := by
-              have hmem := f.2
+          · have hf0 : f.val = 0 := by
+              have hmem := f.property
               unfold truncSubmodule at hmem
               have h1 : ¬ p < 0 := by omega
               simpa only [h1, hp, ↓reduceIte, Submodule.mem_bot] using hmem
@@ -680,8 +688,8 @@ private noncomputable def πTrunc (T : HomotopyCategory.Bounded V) :
               rfl
             rw [hcomp0, map_zero]
           · have hqg : 0 < q := by omega
-            have hg0 : g.1 = 0 := by
-              have hmem := g.2
+            have hg0 : g.val = 0 := by
+              have hmem := g.property
               unfold truncSubmodule at hmem
               have h1 : ¬ q < 0 := by omega
               simpa only [h1, hq, ↓reduceIte, Submodule.mem_bot] using hmem
@@ -711,9 +719,9 @@ private theorem isQuasiFullyFaithful_πTrunc (T : HomotopyCategory.Bounded V)
   · have hEx1 : ((truncComplex R X).sc' (n - 1) n (n + 1)).Exact := by
       rw [ShortComplex.moduleCat_exact_iff]
       intro z hz
-      have hz' : ((dgHomComplex R X X).d n (n + 1)).hom z.1 = 0 :=
+      have hz' : ((dgHomComplex R X X).d n (n + 1)).hom z.val = 0 :=
         (truncComplex_d_apply R X rfl z).symm.trans (congrArg Subtype.val hz)
-      obtain ⟨h, hh⟩ := pretilting_dgHom_exact R T hT (by omega) z.1 hz'
+      obtain ⟨h, hh⟩ := pretilting_dgHom_exact R T hT (by omega) z.val hz'
       refine ⟨⟨h, by unfold truncSubmodule; simp [show n - 1 < 0 by omega]⟩, ?_⟩
       apply Subtype.ext
       exact (truncComplex_d_apply R X (by omega) _).trans hh
@@ -721,7 +729,7 @@ private theorem isQuasiFullyFaithful_πTrunc (T : HomotopyCategory.Bounded V)
       (ShortComplex.exact_iff_isZero_homology _).mp hEx1
     have hSub2 : Subsingleton (((h0EndComplex R T).sc' (n - 1) n (n + 1)).X₂) := by
       refine ⟨fun a b ↦ Subtype.ext ?_⟩
-      have ha := a.2; have hb := b.2
+      have ha := a.property; have hb := b.property
       unfold degZeroSubmodule at ha hb
       have hne : n ≠ 0 := by omega
       simp only [hne, ↓reduceIte, Submodule.mem_bot] at ha hb
@@ -732,7 +740,7 @@ private theorem isQuasiFullyFaithful_πTrunc (T : HomotopyCategory.Bounded V)
   · have hg1 : ((truncComplex R X).sc' ((0 : ℤ) - 1) 0 (0 + 1)).g = 0 := by
       ext z
       apply Subtype.ext
-      have hmem := (((truncComplex R X).d 0 (0 + 1)).hom z).2
+      have hmem := (((truncComplex R X).d 0 (0 + 1)).hom z).property
       unfold truncSubmodule at hmem
       simp only [show ¬ ((0 : ℤ) + 1) < 0 by omega, show ((0 : ℤ) + 1) ≠ 0 by omega,
         ↓reduceIte, Submodule.mem_bot] at hmem
@@ -741,15 +749,15 @@ private theorem isQuasiFullyFaithful_πTrunc (T : HomotopyCategory.Bounded V)
     constructor
     · rw [ShortComplex.moduleCat_exact_iff]
       intro z hz
-      have hz0 : (πTruncZero R T z).1.hom = 0 := by
-        have h1 : (πTruncMap R T 0 z).1 = 0 := congrArg Subtype.val hz
+      have hz0 : (πTruncZero R T z).val.hom = 0 := by
+        have h1 : (πTruncMap R T 0 z).val = 0 := congrArg Subtype.val hz
         rw [πTruncMap_zero] at h1
         exact congrArg InducedCategory.Hom.hom h1
-      have hcyc : z.1 ∈ dgCycles R X X := truncSubmodule_zero_mem_dgCycles R X z
+      have hcyc : z.val ∈ dgCycles R X X := truncSubmodule_zero_mem_dgCycles R X z
       have hmap0 : (HomotopyCategory.quotient V (.up ℤ)).map
-          ((cochainHomLinearEquivDGCycles R X X).symm ⟨z.1, hcyc⟩) = 0 := by
+          ((cochainHomLinearEquivDGCycles R X X).symm ⟨z.val, hcyc⟩) = 0 := by
         change e.inv ≫ (HomotopyCategory.quotient V (.up ℤ)).map
-          ((cochainHomLinearEquivDGCycles R X X).symm ⟨z.1, hcyc⟩) ≫ e.hom = 0 at hz0
+          ((cochainHomLinearEquivDGCycles R X X).symm ⟨z.val, hcyc⟩) ≫ e.hom = 0 at hz0
         exact (cancel_epi e.inv).mp ((cancel_mono e.hom).mp (by simpa [Category.assoc] using hz0))
       have hH := (HomotopyCategory.quotient_map_eq_zero_iff _).mp hmap0
       have hbd := (cochainHomLinearEquivDGCycles_sub_mem_dgBoundaries_iff R _ 0).mpr hH
@@ -761,26 +769,27 @@ private theorem isQuasiFullyFaithful_πTrunc (T : HomotopyCategory.Bounded V)
     · rw [ModuleCat.epi_iff_surjective]
       intro y
       obtain ⟨u, hu⟩ := (HomotopyCategory.quotient V (.up ℤ)).map_surjective
-        (e.hom ≫ y.1.hom ≫ e.inv)
+        (e.hom ≫ y.val.hom ≫ e.inv)
       let zcyc := cochainHomLinearEquivDGCycles R X X u
-      have hzmem : zcyc.1 ∈ truncSubmodule R X 0 := by
+      have hzmem : zcyc.val ∈ truncSubmodule R X 0 := by
         unfold truncSubmodule
-        simpa only [lt_irrefl, ↓reduceIte, LinearMap.mem_ker] using (mem_dgCycles R).mp zcyc.2
-      let z0 : DGHom R 0 (⟨⟩ : TruncEndDGObj X) ⟨⟩ := ⟨zcyc.1, hzmem⟩
+        simpa only [lt_irrefl, ↓reduceIte, LinearMap.mem_ker] using
+            (mem_dgCycles R).mp zcyc.property
+      let z0 : DGHom R 0 (⟨⟩ : TruncEndDGObj X) ⟨⟩ := ⟨zcyc.val, hzmem⟩
       refine ⟨z0, ?_⟩
       change πTruncMap R T 0 z0 = y
       rw [πTruncMap_zero]
       apply Subtype.ext
       apply InducedCategory.hom_ext
       simp only [πTruncZero, LinearMap.coe_mk, AddHom.coe_mk, ObjectProperty.homMk_hom]
-      have hsymm : (cochainHomLinearEquivDGCycles R X X).symm ⟨zcyc.1, zcyc.2⟩ = u :=
+      have hsymm : (cochainHomLinearEquivDGCycles R X X).symm ⟨zcyc.val, zcyc.property⟩ = u :=
         (cochainHomLinearEquivDGCycles R X X).symm_apply_apply u
-      change e.inv ≫ (HomotopyCategory.quotient V (.up ℤ)).map _ ≫ e.hom = y.1.hom
+      change e.inv ≫ (HomotopyCategory.quotient V (.up ℤ)).map _ ≫ e.hom = y.val.hom
       rw [hsymm, hu]
       simp
   · have hSub1 : Subsingleton (((truncComplex R X).sc' (n - 1) n (n + 1)).X₂) := by
       refine ⟨fun a b ↦ Subtype.ext ?_⟩
-      have ha := a.2; have hb := b.2
+      have ha := a.property; have hb := b.property
       unfold truncSubmodule at ha hb
       have h1 : ¬ n < 0 := by omega
       have h2 : n ≠ 0 := by omega
@@ -788,7 +797,7 @@ private theorem isQuasiFullyFaithful_πTrunc (T : HomotopyCategory.Bounded V)
       rw [ha, hb]
     have hSub2 : Subsingleton (((h0EndComplex R T).sc' (n - 1) n (n + 1)).X₂) := by
       refine ⟨fun a b ↦ Subtype.ext ?_⟩
-      have ha := a.2; have hb := b.2
+      have ha := a.property; have hb := b.property
       unfold degZeroSubmodule at ha hb
       have h2 : n ≠ 0 := by omega
       simp only [h2, ↓reduceIte, Submodule.mem_bot] at ha hb
@@ -822,13 +831,13 @@ private noncomputable def jAZero
     (Cochain.ofHom
       ((CochainComplex.singleFunctor (finiteProjectiveModules (End T)ᵐᵒᵖ).FullSubcategory 0).map
         (ObjectProperty.homMk
-          (ModuleCat.ofHom (LinearMap.mulRight (End T)ᵐᵒᵖ (MulOpposite.op (End.of f.1)))))) :
+          (ModuleCat.ofHom (LinearMap.mulRight (End T)ᵐᵒᵖ (MulOpposite.op (End.of f.val)))))) :
       ModuleCat.of R _)
   map_add' f g := by
     have hmul :
-        LinearMap.mulRight (End T)ᵐᵒᵖ (MulOpposite.op (End.of (f + g).1)) =
-          LinearMap.mulRight (End T)ᵐᵒᵖ (MulOpposite.op (End.of f.1)) +
-            LinearMap.mulRight (End T)ᵐᵒᵖ (MulOpposite.op (End.of g.1)) := by
+        LinearMap.mulRight (End T)ᵐᵒᵖ (MulOpposite.op (End.of (f + g).val)) =
+          LinearMap.mulRight (End T)ᵐᵒᵖ (MulOpposite.op (End.of f.val)) +
+            LinearMap.mulRight (End T)ᵐᵒᵖ (MulOpposite.op (End.of g.val)) := by
       refine LinearMap.ext fun x ↦ ?_
       simp [LinearMap.mulRight_apply, mul_add]
     change Cochain.ofHom _ = Cochain.ofHom _ + Cochain.ofHom _
@@ -851,8 +860,8 @@ private noncomputable def jAZero
     apply ModuleCat.hom_ext
     rw [ObjectProperty.homMk_hom, ObjectProperty.homMk_hom, ModuleCat.hom_smul]
     refine LinearMap.ext fun (x : (End T)ᵐᵒᵖ) ↦ ?_
-    change x * MulOpposite.op (End.of (r • f).1) =
-      (algebraMap R (End T)ᵐᵒᵖ r) * (x * MulOpposite.op (End.of f.1))
+    change x * MulOpposite.op (End.of (r • f).val) =
+      (algebraMap R (End T)ᵐᵒᵖ r) * (x * MulOpposite.op (End.of f.val))
     rw [← mul_assoc, Algebra.commutes, mul_assoc, ← Algebra.smul_def]
     rfl
 
@@ -905,13 +914,13 @@ private theorem jA_map_dgId
   let Y := (CochainComplex.singleFunctor V_A 0).obj (finiteProjectiveRegularObj A')
   rw [jAMap_zero, dgId_linearHomComplex]
   let id0 : degZeroSubmodule R T 0 := dgId R x
-  have h1 : LinearMap.mulRight A' (MulOpposite.op (End.of id0.1)) = LinearMap.id := by
-    rw [show id0.1 = 𝟙 T from h0End_dgId_val R T x]
+  have h1 : LinearMap.mulRight A' (MulOpposite.op (End.of id0.val)) = LinearMap.id := by
+    rw [show id0.val = 𝟙 T from h0End_dgId_val R T x]
     refine LinearMap.ext fun a ↦ ?_
     simp
   change Cochain.ofHom ((CochainComplex.singleFunctor V_A 0).map
       (ObjectProperty.homMk (ModuleCat.ofHom (LinearMap.mulRight A'
-        (MulOpposite.op (End.of id0.1)))))) =
+        (MulOpposite.op (End.of id0.val)))))) =
     Cochain.ofHom (𝟙 Y)
   rw [← CategoryTheory.Functor.map_id]
   congr 1
@@ -936,20 +945,20 @@ private theorem jA_map_dgComp
       let fg : degZeroSubmodule R T 0 := dgComp R f g h
       let φf : finiteProjectiveRegularObj A' ⟶ finiteProjectiveRegularObj A' :=
         ObjectProperty.homMk
-          (ModuleCat.ofHom (LinearMap.mulRight A' (MulOpposite.op (End.of f.1))))
+          (ModuleCat.ofHom (LinearMap.mulRight A' (MulOpposite.op (End.of f.val))))
       let φg : finiteProjectiveRegularObj A' ⟶ finiteProjectiveRegularObj A' :=
         ObjectProperty.homMk
-          (ModuleCat.ofHom (LinearMap.mulRight A' (MulOpposite.op (End.of g.1))))
+          (ModuleCat.ofHom (LinearMap.mulRight A' (MulOpposite.op (End.of g.val))))
       let φfg : finiteProjectiveRegularObj A' ⟶ finiteProjectiveRegularObj A' :=
         ObjectProperty.homMk
-          (ModuleCat.ofHom (LinearMap.mulRight A' (MulOpposite.op (End.of fg.1))))
+          (ModuleCat.ofHom (LinearMap.mulRight A' (MulOpposite.op (End.of fg.val))))
       have hφ : φfg = φf ≫ φg := by
         apply InducedCategory.hom_ext
         apply ModuleCat.hom_ext
         refine LinearMap.ext fun (a : A') ↦ ?_
-        change a * MulOpposite.op (End.of fg.1) =
-          (a * MulOpposite.op (End.of f.1)) * MulOpposite.op (End.of g.1)
-        rw [show fg.1 = f.1 ≫ g.1 from h0End_dgComp_val R T f g h, mul_assoc]
+        change a * MulOpposite.op (End.of fg.val) =
+          (a * MulOpposite.op (End.of f.val)) * MulOpposite.op (End.of g.val)
+        rw [show fg.val = f.val ≫ g.val from h0End_dgComp_val R T f g h, mul_assoc]
         rfl
       have hL : jAZero R T fg =
           (Cochain.ofHom ((CochainComplex.singleFunctor V_A 0).map φfg) : Cochain _ _ 0) := rfl
@@ -961,8 +970,8 @@ private theorem jA_map_dgComp
       rw [hL, hRf, hRg, ← Cochain.ofHom_comp, ← CategoryTheory.Functor.map_comp, hφ]
     · have hq : q ≠ 0 := by omega
       rw [jAMap_of_ne_zero R T hp, jAMap_of_ne_zero R T hq, zero_dgComp]
-      have hf0 : f.1 = 0 := by
-        have hmem := f.2
+      have hf0 : f.val = 0 := by
+        have hmem := f.property
         unfold degZeroSubmodule at hmem
         simpa only [hp, ↓reduceIte, Submodule.mem_bot] using hmem
       have hcomp0 : dgComp R f g h = 0 := by
@@ -1016,19 +1025,19 @@ private theorem isQuasiFullyFaithful_jA
         have hv : ((jAZero R T f : Cochain Y Y 0).v 0 0 (add_zero 0)) =
             ((CochainComplex.singleFunctor V_A 0).map
               (ObjectProperty.homMk
-                (ModuleCat.ofHom (LinearMap.mulRight A' (MulOpposite.op (End.of f.1)))))).f 0 :=
+                (ModuleCat.ofHom (LinearMap.mulRight A' (MulOpposite.op (End.of f.val)))))).f 0 :=
           Cochain.ofHom_v _ 0
         have he : e0.inv ≫ ((jAZero R T f : Cochain Y Y 0).v 0 0 (add_zero 0)) ≫ e0.hom =
             ObjectProperty.homMk
-              (ModuleCat.ofHom (LinearMap.mulRight A' (MulOpposite.op (End.of f.1)))) := by
+              (ModuleCat.ofHom (LinearMap.mulRight A' (MulOpposite.op (End.of f.val)))) := by
           rw [hv, HomologicalComplex.single_map_f_self]
           change e0.inv ≫ (e0.hom ≫ _ ≫ e0.inv) ≫ e0.hom = _
           simp
           rfl
         change ((e0.inv ≫ (jAZero R T f : Cochain Y Y 0).v 0 0 (add_zero 0) ≫ e0.hom).hom.hom
-          (1 : A')).unop.asHom = f.1
+          (1 : A')).unop.asHom = f.val
         rw [he]
-        change (MulOpposite.unop ((1 : A') * MulOpposite.op (End.of f.1))).asHom = f.1
+        change (MulOpposite.unop ((1 : A') * MulOpposite.op (End.of f.val))).asHom = f.val
         simp
       · intro c
         change jAMap R T 0 (inv0 c) = c
@@ -1059,7 +1068,7 @@ private theorem isQuasiFullyFaithful_jA
         · exact (HomologicalComplex.isZero_single_obj_X (.up ℤ) 0 P_A p hp).eq_of_src _ _
     · have hSub1 : Subsingleton (DGHom R n (⟨⟩ : H0EndDGObj T) ⟨⟩) := by
         refine ⟨fun a b ↦ Subtype.ext ?_⟩
-        have ha := a.2; have hb := b.2
+        have ha := a.property; have hb := b.property
         unfold degZeroSubmodule at ha hb
         simp only [hn, ↓reduceIte, Submodule.mem_bot] at ha hb
         rw [ha, hb]
@@ -1219,7 +1228,7 @@ private noncomputable def derivedMoritaEquivalence_of_tilting_general
   have hT' : IsTilting T' := isTilting_equivalence_functor_obj_aux eB.eqv hT
   let eEnd : (End T)ᵐᵒᵖ ≃ₐ[R] (End T')ᵐᵒᵖ :=
     AlgEquiv.op (AlgEquiv.ofBijective (eB.eqv.functor.mapEndAlgHom R T)
-      (eB.eqv.functor.mapEndAlgHom_bijective R T
+      ((eB.eqv.functor.mapEndAlgHom_bijective_iff R T).mpr
         ⟨eB.eqv.functor.map_injective, eB.eqv.functor.map_surjective⟩))
   let _ : Algebra R' B' := ULift.algebra' R B'
   let E' : DerivedMoritaEquivalence R' (End T')ᵐᵒᵖ B' :=

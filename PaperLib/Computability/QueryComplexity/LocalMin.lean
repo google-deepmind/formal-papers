@@ -234,8 +234,8 @@ lemma finsetArgmin_def [LinearOrder β] {S : Finset V} (hS : S.Nonempty) (resp :
 
 /-- The underlying vertex of `QueryComplexity.finsetArgmin` belongs to $S$. -/
 lemma finsetArgmin_mem [LinearOrder β] {S : Finset V} (hS : S.Nonempty) (resp : S → β) :
-    (finsetArgmin hS resp).1 ∈ S :=
-  (finsetArgmin hS resp).2
+    (finsetArgmin hS resp).val ∈ S :=
+  (finsetArgmin hS resp).property
 
 /-- `QueryComplexity.finsetArgmin` achieves a value at most $\rho(y)$ for every $y \in S$. -/
 lemma finsetArgmin_le [LinearOrder β] {S : Finset V} (hS : S.Nonempty) (resp : S → β) (y : S) :
@@ -281,52 +281,53 @@ lemma extendFromFinset_notMem (B : Finset V) (val₀ : β) (resp : B → β)
 agrees with $f$ on every vertex $w \in B$. -/
 lemma extendFromFinset_restr_eq_of_mem (B : Finset V) (val₀ : β) (f : V → β)
     {w : V} (hw : w ∈ B) :
-    extendFromFinset B val₀ (fun x : B ↦ f x.1) w = f w := by
+    extendFromFinset B val₀ (fun x : B ↦ f x.val) w = f w := by
   simp [extendFromFinset, hw]
 
 /-- Combine oracle responses on $Q$ and $B$ into an oracle response on $Q \cup B$. -/
 def combineResp {Q B : Finset V} (respQ : Q → β) (respB : B → β) :
     (Q ∪ B : Finset V) → β :=
   fun x ↦
-    if hx : x.1 ∈ Q then
-      respQ ⟨x.1, hx⟩
+    if hx : x.val ∈ Q then
+      respQ ⟨x.val, hx⟩
     else
-      respB ⟨x.1, (Finset.mem_union.mp x.2).resolve_left hx⟩
+      respB ⟨x.val, (Finset.mem_union.mp x.property).resolve_left hx⟩
 
 /-- Definitional equality for `QueryComplexity.combineResp`. -/
 lemma combineResp_def {Q B : Finset V} (respQ : Q → β) (respB : B → β) :
     combineResp respQ respB =
       fun x ↦
-        if hx : x.1 ∈ Q then
-          respQ ⟨x.1, hx⟩
+        if hx : x.val ∈ Q then
+          respQ ⟨x.val, hx⟩
         else
-          respB ⟨x.1, (Finset.mem_union.mp x.2).resolve_left hx⟩ :=
+          respB ⟨x.val, (Finset.mem_union.mp x.property).resolve_left hx⟩ :=
   rfl
 
 /-- On a vertex $x \in Q \cup B$ belonging to $Q$, `QueryComplexity.combineResp` evaluates to the
 first local response. -/
 @[simp, grind =]
 lemma combineResp_apply_of_mem {Q B : Finset V} (respQ : Q → β) (respB : B → β)
-    (x : (Q ∪ B : Finset V)) (hx : x.1 ∈ Q) :
-    combineResp respQ respB x = respQ ⟨x.1, hx⟩ := by
+    (x : (Q ∪ B : Finset V)) (hx : x.val ∈ Q) :
+    combineResp respQ respB x = respQ ⟨x.val, hx⟩ := by
   simp [combineResp, hx]
 
 /-- On a vertex $x \in Q \cup B$ outside $Q$, `QueryComplexity.combineResp` evaluates to the second
 local response. -/
 @[simp, grind =]
 lemma combineResp_apply_of_notMem {Q B : Finset V} (respQ : Q → β)
-    (respB : B → β) (x : (Q ∪ B : Finset V)) (hx : x.1 ∉ Q) :
-    combineResp respQ respB x = respB ⟨x.1, (Finset.mem_union.mp x.2).resolve_left hx⟩ := by
+    (respB : B → β) (x : (Q ∪ B : Finset V)) (hx : x.val ∉ Q) :
+    combineResp respQ respB x =
+      respB ⟨x.val, (Finset.mem_union.mp x.property).resolve_left hx⟩ := by
   simp [combineResp, hx]
 
 /-- When both arguments are restrictions of $f : V \to \beta$, `QueryComplexity.combineResp`
 equals the restriction of $f$ to $Q \cup B$. -/
 @[simp]
 lemma combineResp_eval {Q B : Finset V} (f : V → β) :
-    combineResp (fun x : Q ↦ f x.1) (fun x : B ↦ f x.1) =
-      (fun x : (Q ∪ B : Finset V) ↦ f x.1) := by
+    combineResp (fun x : Q ↦ f x.val) (fun x : B ↦ f x.val) =
+      (fun x : (Q ∪ B : Finset V) ↦ f x.val) := by
   ext x
-  by_cases hx : x.1 ∈ Q
+  by_cases hx : x.val ∈ Q
   · rw [combineResp_apply_of_mem _ _ x hx]
   · rw [combineResp_apply_of_notMem _ _ x hx]
 
@@ -344,17 +345,17 @@ variable {V β : Type*} [Fintype V]
 enumeration index. -/
 noncomputable def finsetLexKey {S : Finset V} (resp : S → β) (x : S) :
     β ×ₗ Fin (Fintype.card V) :=
-  toLex (resp x, Fintype.equivFin V x.1)
+  toLex (resp x, Fintype.equivFin V x.val)
 
 /-- Definitional equality for `QueryComplexity.finsetLexKey`. -/
 lemma finsetLexKey_def {S : Finset V} (resp : S → β) :
-    finsetLexKey resp = fun x ↦ toLex (resp x, Fintype.equivFin V x.1) :=
+    finsetLexKey resp = fun x ↦ toLex (resp x, Fintype.equivFin V x.val) :=
   rfl
 
 /-- Pointwise evaluation of `QueryComplexity.finsetLexKey`. -/
 @[simp, grind =]
 lemma finsetLexKey_apply {S : Finset V} (resp : S → β) (x : S) :
-    finsetLexKey resp x = toLex (resp x, Fintype.equivFin V x.1) :=
+    finsetLexKey resp x = toLex (resp x, Fintype.equivFin V x.val) :=
   rfl
 
 /-- `QueryComplexity.finsetLexKey` is injective on $S$. -/
@@ -362,9 +363,9 @@ lemma finsetLexKey_injective {S : Finset V} (resp : S → β) :
     Function.Injective (finsetLexKey resp) := by
   intro x y hxy
   rw [finsetLexKey_apply, finsetLexKey_apply] at hxy
-  have hpair : (resp x, Fintype.equivFin V x.1) = (resp y, Fintype.equivFin V y.1) :=
+  have hpair : (resp x, Fintype.equivFin V x.val) = (resp y, Fintype.equivFin V y.val) :=
     congrArg ofLex hxy
-  have hfin : Fintype.equivFin V x.1 = Fintype.equivFin V y.1 :=
+  have hfin : Fintype.equivFin V x.val = Fintype.equivFin V y.val :=
     congrArg Prod.snd hpair
   exact Subtype.ext ((Fintype.equivFin V).injective hfin)
 
@@ -406,23 +407,23 @@ lemma eq_lexSubtypeMin_iff [LinearOrder β] {S : Finset V} (hS : S.Nonempty)
 /-- Vertex in $S$ minimizing $f : V \to \beta$ under lexicographic tie-breaking. -/
 noncomputable def lexFinsetMin [LinearOrder β] {S : Finset V} (hS : S.Nonempty)
     (f : V → β) : V :=
-  (lexSubtypeMin hS (fun x : S ↦ f x.1)).1
+  (lexSubtypeMin hS (fun x : S ↦ f x.val)).val
 
 /-- Definitional equality for `QueryComplexity.lexFinsetMin`. -/
 lemma lexFinsetMin_def [LinearOrder β] {S : Finset V} (hS : S.Nonempty) (f : V → β) :
-    lexFinsetMin hS f = (lexSubtypeMin hS (fun x : S ↦ f x.1)).1 :=
+    lexFinsetMin hS f = (lexSubtypeMin hS (fun x : S ↦ f x.val)).val :=
   rfl
 
 /-- The vertex `QueryComplexity.lexFinsetMin` belongs to $S$. -/
 lemma lexFinsetMin_mem [LinearOrder β] {S : Finset V} (hS : S.Nonempty) (f : V → β) :
     lexFinsetMin hS f ∈ S :=
-  (lexSubtypeMin hS (fun x : S ↦ f x.1)).2
+  (lexSubtypeMin hS (fun x : S ↦ f x.val)).property
 
 /-- The vertex `QueryComplexity.lexFinsetMin` has value at most $f(v)$ for every $v \in S$. -/
 lemma le_of_mem_lexFinsetMin [LinearOrder β] {S : Finset V} (hS : S.Nonempty)
     (f : V → β) {v : V} (hv : v ∈ S) :
     f (lexFinsetMin hS f) ≤ f v :=
-  resp_lexSubtypeMin_le hS (fun x : S ↦ f x.1) ⟨v, hv⟩
+  resp_lexSubtypeMin_le hS (fun x : S ↦ f x.val) ⟨v, hv⟩
 
 /-- Restriction property of the lexicographic minimum: if $S \subseteq T$ and the lexicographic
 minimum of $f$ over $T$ belongs to $S$, then it is also the lexicographic minimum of $f$ over
@@ -430,11 +431,11 @@ $S$. -/
 lemma lexFinsetMin_subset_eq [LinearOrder β] {S T : Finset V} (hS : S.Nonempty)
     (hT : T.Nonempty) (hsub : S ⊆ T) (f : V → β) (hmem : lexFinsetMin hT f ∈ S) :
     lexFinsetMin hS f = lexFinsetMin hT f := by
-  set xT := lexSubtypeMin hT (fun x : T ↦ f x.1)
-  have hxS : (⟨xT.1, hmem⟩ : S) = lexSubtypeMin hS (fun x : S ↦ f x.1) := by
+  set xT := lexSubtypeMin hT (fun x : T ↦ f x.val)
+  have hxS : (⟨xT.val, hmem⟩ : S) = lexSubtypeMin hS (fun x : S ↦ f x.val) := by
     rw [eq_lexSubtypeMin_iff]
     intro y
-    exact finsetLexKey_lexSubtypeMin_le hT (fun x : T ↦ f x.1) ⟨y.1, hsub y.2⟩
+    exact finsetLexKey_lexSubtypeMin_le hT (fun x : T ↦ f x.val) ⟨y.val, hsub y.property⟩
   exact (congrArg Subtype.val hxS).symm
 
 /-- When updating $Q$ to $Q \cup B$, the new lexicographic minimum belongs to

@@ -52,6 +52,12 @@ intervals.
 * P. Bettiol and C. Mariconda, *A Du Bois--Reymond convex inclusion for non-autonomous problems of
   the Calculus of Variations and regularity of minimizers*, Appl. Math. Optim. 83 (2021),
   2083--2107.
+
+## References
+
+* Piernicola Bettiol, Carlo Mariconda, *Uniform boundedness for the optimal controls of a
+  discontinuous, non-convex Bolza problem*, arXiv:2201.06158 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -485,33 +491,33 @@ section McShaneExtension
 \mathbb{R}$ from a subset $G \subseteq \mathbb{R}$:
 $p(s) := \sup_{r \in G} \bigl(\alpha(r) - |\Psi(s) - \Psi(r)|\bigr)$. -/
 def mcshaneAcExtension (α : ℝ → EReal) (Ψ : ℝ → ℝ) (G : Set ℝ) (s : ℝ) : ℝ :=
-  ⨆ r : G, ((α r.1).toReal - |Ψ s - Ψ r.1|)
+  ⨆ r : G, ((α r.val).toReal - |Ψ s - Ψ r.val|)
 
 /-- Definitional unfolding of `OptimalControl.mcshaneAcExtension`. -/
 theorem mcshaneAcExtension_def (α : ℝ → EReal) (Ψ : ℝ → ℝ) (G : Set ℝ) (s : ℝ) :
-    mcshaneAcExtension α Ψ G s = ⨆ r : G, ((α r.1).toReal - |Ψ s - Ψ r.1|) := by rfl
+    mcshaneAcExtension α Ψ G s = ⨆ r : G, ((α r.val).toReal - |Ψ s - Ψ r.val|) := by rfl
 
 /-- Upper boundedness of the McShane–Whitney supremand family under compatibility between
 $\alpha$ and $\beta$ relative to $|\Psi(r) - \Psi(s)|$. -/
 theorem bddAbove_mcshaneAcExtension {α β : ℝ → EReal} {Ψ : ℝ → ℝ} {G : Set ℝ}
     (hG_ne : G.Nonempty)
     (hcompat : ∀ r ∈ G, ∀ s ∈ G, (α r).toReal - (β s).toReal ≤ |Ψ r - Ψ s|) (s : ℝ) :
-    BddAbove (Set.range fun r : G ↦ (α r.1).toReal - |Ψ s - Ψ r.1|) := by
+    BddAbove (Set.range fun r : G ↦ (α r.val).toReal - |Ψ s - Ψ r.val|) := by
   obtain ⟨r₀, hr₀⟩ := hG_ne
   refine ⟨(β r₀).toReal + |Ψ s - Ψ r₀|, ?_⟩
   rintro _ ⟨r, rfl⟩
-  have h1 := hcompat r.1 r.2 r₀ hr₀
-  have htri : |Ψ r.1 - Ψ r₀| ≤ |Ψ s - Ψ r.1| + |Ψ s - Ψ r₀| := by
-    calc |Ψ r.1 - Ψ r₀| = |(Ψ r.1 - Ψ s) + (Ψ s - Ψ r₀)| := by ring_nf
-      _ ≤ |Ψ r.1 - Ψ s| + |Ψ s - Ψ r₀| := abs_add_le _ _
-      _ = |Ψ s - Ψ r.1| + |Ψ s - Ψ r₀| := by rw [abs_sub_comm]
+  have h1 := hcompat r.val r.property r₀ hr₀
+  have htri : |Ψ r.val - Ψ r₀| ≤ |Ψ s - Ψ r.val| + |Ψ s - Ψ r₀| := by
+    calc |Ψ r.val - Ψ r₀| = |(Ψ r.val - Ψ s) + (Ψ s - Ψ r₀)| := by ring_nf
+      _ ≤ |Ψ r.val - Ψ s| + |Ψ s - Ψ r₀| := abs_add_le _ _
+      _ = |Ψ s - Ψ r.val| + |Ψ s - Ψ r₀| := by rw [abs_sub_comm]
   linarith
 
 /-- Variation bound: $|p(s_1) - p(s_2)| \le |\Psi(s_1) - \Psi(s_2)|$ everywhere on $\mathbb{R}$
 for `OptimalControl.mcshaneAcExtension`. -/
 theorem abs_mcshaneAcExtension_sub_le {α : ℝ → EReal} {Ψ : ℝ → ℝ} {G : Set ℝ}
     (hG_ne : G.Nonempty)
-    (hbdd : ∀ s : ℝ, BddAbove (Set.range fun r : G ↦ (α r.1).toReal - |Ψ s - Ψ r.1|))
+    (hbdd : ∀ s : ℝ, BddAbove (Set.range fun r : G ↦ (α r.val).toReal - |Ψ s - Ψ r.val|))
     (s₁ s₂ : ℝ) :
     |mcshaneAcExtension α Ψ G s₁ - mcshaneAcExtension α Ψ G s₂| ≤ |Ψ s₁ - Ψ s₂| := by
   have : Nonempty G := hG_ne.to_subtype
@@ -519,19 +525,19 @@ theorem abs_mcshaneAcExtension_sub_le {α : ℝ → EReal} {Ψ : ℝ → ℝ} {G
       mcshaneAcExtension α Ψ G a - mcshaneAcExtension α Ψ G b ≤ |Ψ a - Ψ b| := by
     intro a b
     refine sub_le_iff_le_add.mpr (ciSup_le fun r ↦ ?_)
-    have htri : |Ψ b - Ψ r.1| ≤ |Ψ a - Ψ r.1| + |Ψ a - Ψ b| := by
-      calc |Ψ b - Ψ r.1| = |(Ψ b - Ψ a) + (Ψ a - Ψ r.1)| := by ring_nf
-        _ ≤ |Ψ b - Ψ a| + |Ψ a - Ψ r.1| := abs_add_le _ _
-        _ = |Ψ a - Ψ b| + |Ψ a - Ψ r.1| := by rw [abs_sub_comm]
-        _ = |Ψ a - Ψ r.1| + |Ψ a - Ψ b| := add_comm _ _
-    have hr_le : (α r.1).toReal - |Ψ b - Ψ r.1| ≤ mcshaneAcExtension α Ψ G b :=
+    have htri : |Ψ b - Ψ r.val| ≤ |Ψ a - Ψ r.val| + |Ψ a - Ψ b| := by
+      calc |Ψ b - Ψ r.val| = |(Ψ b - Ψ a) + (Ψ a - Ψ r.val)| := by ring_nf
+        _ ≤ |Ψ b - Ψ a| + |Ψ a - Ψ r.val| := abs_add_le _ _
+        _ = |Ψ a - Ψ b| + |Ψ a - Ψ r.val| := by rw [abs_sub_comm]
+        _ = |Ψ a - Ψ r.val| + |Ψ a - Ψ b| := add_comm _ _
+    have hr_le : (α r.val).toReal - |Ψ b - Ψ r.val| ≤ mcshaneAcExtension α Ψ G b :=
       le_ciSup (hbdd b) r
     linarith
   exact abs_le.mpr ⟨by linarith [hle s₂ s₁, abs_sub_comm (Ψ s₁) (Ψ s₂)], hle s₁ s₂⟩
 
 /-- Pointwise lower bound $\alpha(s) \le p(s)$ for $s \in G$. -/
 theorem le_mcshaneAcExtension_of_mem {α : ℝ → EReal} {Ψ : ℝ → ℝ} {G : Set ℝ}
-    (hbdd : ∀ s : ℝ, BddAbove (Set.range fun r : G ↦ (α r.1).toReal - |Ψ s - Ψ r.1|))
+    (hbdd : ∀ s : ℝ, BddAbove (Set.range fun r : G ↦ (α r.val).toReal - |Ψ s - Ψ r.val|))
     (hα_fin : ∀ r ∈ G, α r ≠ ⊥ ∧ α r ≠ ⊤) {s : ℝ} (hs : s ∈ G) :
     α s ≤ (mcshaneAcExtension α Ψ G s : EReal) := by
   have hcoe := (EReal.coe_toReal (hα_fin s hs).2 (hα_fin s hs).1).symm
@@ -550,7 +556,7 @@ theorem mcshaneAcExtension_le_of_mem {α β : ℝ → EReal} {Ψ : ℝ → ℝ} 
   have hcoe := (EReal.coe_toReal (hβ_fin s hs).2 (hβ_fin s hs).1).symm
   rw [hcoe, EReal.coe_le_coe_iff]
   refine ciSup_le fun r ↦ ?_
-  have h1 := hcompat r.1 r.2 s hs
+  have h1 := hcompat r.val r.property s hs
   rw [abs_sub_comm] at h1
   linarith
 
@@ -588,7 +594,7 @@ theorem memW11_and_ae_abs_deriv_le_of_mcshaneAcExtension {t T : ℝ}
     have hc := hcompat r hr s hs
     rw [heq, abs_sub_comm] at hc
     exact hc
-  have hbdd : ∀ s : ℝ, BddAbove (Set.range fun r : G ↦ (α r.1).toReal - |Ψ s - Ψ r.1|) :=
+  have hbdd : ∀ s : ℝ, BddAbove (Set.range fun r : G ↦ (α r.val).toReal - |Ψ s - Ψ r.val|) :=
     bddAbove_mcshaneAcExtension hG_ne hcompat'
   have hvar : ∀ s₁ s₂ : ℝ, |p s₁ - p s₂| ≤ |Ψ s₁ - Ψ s₂| :=
     abs_mcshaneAcExtension_sub_le hG_ne hbdd

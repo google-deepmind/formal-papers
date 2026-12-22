@@ -30,6 +30,11 @@ extraspecial isoclinism theorem for finite groups of prime conjugate type $(p, 1
 * `Group.sylow_sup_center_eq_top_of_hasConjugateType_prime`,
   `Group.exists_sylow_sup_center_eq_top_of_hasConjugateType_prime`,
   `Group.exists_isExtraspecialPGroup_isIsoclinic_of_hasConjugateType_prime`.
+
+## References
+
+* Sekhar Jyoti Baishya, *On groups with same number of centralizers*, arXiv:2305.17621 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -86,21 +91,21 @@ private lemma ofMul_mk_eq_zero_iff {p : ℕ} [Fact p.Prime] {E : Type*} [Group E
   let _ := hE.commGroupQuotientCenter
   let _ := hE.moduleZModAdditiveQuotientCenter
   let B : LinearMap.BilinForm (ZMod p) (Additive (E ⧸ Subgroup.center E)) :=
-    hE.commutatorForm z₀.2 hz₀
-  have hB_sep : B.SeparatingLeft := (hE.nondegenerate_commutatorForm z₀.2 hz₀).1
+    hE.commutatorForm z₀.property hz₀
+  have hB_sep : B.SeparatingLeft := (hE.nondegenerate_commutatorForm z₀.property hz₀).1
   refine ⟨fun h0 ↦ Subgroup.mem_center_iff.mpr fun y ↦ ?_, fun hxZ ↦ ?_⟩
   · have hBy : B (Additive.ofMul (x : E ⧸ Subgroup.center E))
         (Additive.ofMul (y : E ⧸ Subgroup.center E)) = 0 := by
       rw [h0, map_zero, LinearMap.zero_apply]
     have hcomm : ⁅x, y⁆ = 1 := by
-      simpa [ZMod.val_zero, pow_zero] using (hE.commutatorForm_eq_iff z₀.2 hz₀ x y 0).mp hBy
+      simpa [ZMod.val_zero, pow_zero] using (hE.commutatorForm_eq_iff z₀.property hz₀ x y 0).mp hBy
     exact (commutatorElement_eq_one_iff_mul_comm.mp hcomm).symm
   · refine hB_sep _ fun w ↦ ?_
     obtain ⟨y, hy⟩ := QuotientGroup.mk_surjective (Additive.toMul w)
     have hw : w = Additive.ofMul (y : E ⧸ Subgroup.center E) :=
       (ofMul_toMul w).symm.trans (congrArg Additive.ofMul hy.symm)
     rw [hw]
-    exact (hE.commutatorForm_eq_iff z₀.2 hz₀ x y 0).mpr
+    exact (hE.commutatorForm_eq_iff z₀.property hz₀ x y 0).mpr
       (by rw [ZMod.val_zero, pow_zero, commutatorElement_eq_one_iff_mul_comm]
           exact (Subgroup.mem_center_iff.mp hxZ y).symm)
 
@@ -123,7 +128,7 @@ private lemma centralizer_eq_iff_exists_smul {p : ℕ} [Fact p.Prime] {E : Type*
   let _ := hE.commGroupQuotientCenter
   let _ := hE.moduleZModAdditiveQuotientCenter
   let B : LinearMap.BilinForm (ZMod p) (Additive (E ⧸ Subgroup.center E)) :=
-    hE.commutatorForm z₀.2 hz₀
+    hE.commutatorForm z₀.property hz₀
   have hvx_ne : Additive.ofMul (x : E ⧸ Subgroup.center E) ≠ 0 :=
     mt (hE.ofMul_mk_eq_zero_iff x).mp hx
   have hB_inj : Function.Injective B := by
@@ -131,14 +136,14 @@ private lemma centralizer_eq_iff_exists_smul {p : ℕ} [Fact p.Prime] {E : Type*
     have hsub : B u₁ - B u₂ = 0 := sub_eq_zero.mpr hu
     rw [← B.map_sub] at hsub
     exact (@sub_eq_zero _ (@Additive.addCommGroup _ hE.commGroupQuotientCenter).toAddGroup _ _).mp
-      ((hE.nondegenerate_commutatorForm z₀.2 hz₀).1 _ fun w ↦ LinearMap.congr_fun hsub w)
+      ((hE.nondegenerate_commutatorForm z₀.property hz₀).1 _ fun w ↦ LinearMap.congr_fun hsub w)
   have hBx_ne : B (Additive.ofMul (x : E ⧸ Subgroup.center E)) ≠ 0 :=
     fun h0 ↦ hvx_ne (hB_inj (h0.trans (map_zero B).symm))
   have hmem_ker_iff : ∀ a g : E,
       Additive.ofMul (g : E ⧸ Subgroup.center E) ∈
         LinearMap.ker (B (Additive.ofMul (a : E ⧸ Subgroup.center E))) ↔
         g ∈ Subgroup.centralizer ({a} : Set E) := fun a g ↦ by
-    rw [LinearMap.mem_ker, hE.commutatorForm_eq_iff z₀.2 hz₀, ZMod.val_zero, pow_zero,
+    rw [LinearMap.mem_ker, hE.commutatorForm_eq_iff z₀.property hz₀, ZMod.val_zero, pow_zero,
       commutatorElement_eq_one_iff_mul_comm, Subgroup.mem_centralizer_singleton_iff, eq_comm,
       commute_iff_eq]
   have hC_iff_ker : Subgroup.centralizer ({x} : Set E) = Subgroup.centralizer ({y} : Set E) ↔
@@ -233,8 +238,9 @@ theorem hasCentralizerCount {p : ℕ} [Fact p.Prime] {E : Type*} [Group E]
   have hrep_notZ : ∀ v : V, v ≠ 0 → rep v ∉ Subgroup.center E := fun v hv hmem ↦
     hv ((hrep_mk v).symm.trans ((hE.ofMul_mk_eq_zero_iff (rep v)).mpr hmem))
   let ψ : {v : V // v ≠ 0} → S := fun v ↦
-    ⟨Subgroup.centralizer ({rep v.1} : Set E), ⟨rep v.1, rfl⟩, fun htop ↦
-      hrep_notZ v.1 v.2 ((Subgroup.centralizer_eq_top_iff_subset.mp htop) (Set.mem_singleton _))⟩
+    ⟨Subgroup.centralizer ({rep v.val} : Set E), ⟨rep v.val, rfl⟩, fun htop ↦
+      hrep_notZ v.val v.property ((Subgroup.centralizer_eq_top_iff_subset.mp htop)
+          (Set.mem_singleton _))⟩
   have hψ_surj : Function.Surjective ψ := by
     rintro ⟨C, ⟨x, rfl⟩, hne⟩
     have hxZ : x ∉ Subgroup.center E := fun hmem ↦ hne (Subgroup.centralizer_eq_top_iff_subset.mpr
@@ -246,26 +252,28 @@ theorem hasCentralizerCount {p : ℕ} [Fact p.Prime] {E : Type*} [Group E]
     exact (hE.centralizer_eq_iff_exists_smul (hrep_notZ vx hvx)).mpr
       ⟨1, one_ne_zero, by rw [one_smul, hrep_mk]⟩
   have hψ_eq_iff : ∀ u₁ u₂ : {v : V // v ≠ 0},
-      ψ u₁ = ψ u₂ ↔ ∃ c : ZMod p, c ≠ 0 ∧ u₂.1 = c • u₁.1 := fun u₁ u₂ ↦ by
+      ψ u₁ = ψ u₂ ↔ ∃ c : ZMod p, c ≠ 0 ∧ u₂.val = c • u₁.val := fun u₁ u₂ ↦ by
     rw [Subtype.ext_iff]
-    change Subgroup.centralizer ({rep u₁.1} : Set E) = Subgroup.centralizer ({rep u₂.1} : Set E) ↔ _
-    have hiff := hE.centralizer_eq_iff_exists_smul (hrep_notZ u₁.1 u₁.2) (y := rep u₂.1)
+    change Subgroup.centralizer ({rep u₁.val} : Set E) =
+        Subgroup.centralizer ({rep u₂.val} : Set E) ↔ _
+    have hiff := hE.centralizer_eq_iff_exists_smul (hrep_notZ u₁.val u₁.property) (y := rep u₂.val)
     dsimp only at hiff
     rw [hiff, hrep_mk, hrep_mk]
   have hfiber : ∀ C : S, (Finset.univ.filter fun u : {v : V // v ≠ 0} ↦ ψ u = C).card = p - 1 := by
     intro C
     obtain ⟨u₀, hu₀⟩ := hψ_surj C
     let toF : {c : ZMod p // c ≠ 0} → {u : {v : V // v ≠ 0} // ψ u = C} :=
-      fun c ↦ ⟨⟨c.1 • u₀.1, smul_ne_zero c.2 u₀.2⟩,
-        ((hψ_eq_iff u₀ ⟨c.1 • u₀.1, smul_ne_zero c.2 u₀.2⟩).mpr ⟨c.1, c.2, rfl⟩).symm.trans hu₀⟩
+      fun c ↦ ⟨⟨c.val • u₀.val, smul_ne_zero c.property u₀.property⟩,
+        ((hψ_eq_iff u₀ ⟨c.val • u₀.val, smul_ne_zero c.property u₀.property⟩).mpr ⟨c.val,
+            c.property, rfl⟩).symm.trans hu₀⟩
     have hbij : Function.Bijective toF := by
       refine ⟨fun c₁ c₂ h ↦ Subtype.ext ?_, fun u ↦ ?_⟩
-      · have hval : c₁.1 • u₀.1 = c₂.1 • u₀.1 := congrArg (fun x ↦ x.1.1) h
-        have hsub : (c₁.1 - c₂.1) • u₀.1 = 0 := by
+      · have hval : c₁.val • u₀.val = c₂.val • u₀.val := congrArg (fun x ↦ x.val.val) h
+        have hsub : (c₁.val - c₂.val) • u₀.val = 0 := by
           rw [sub_smul, hval]
           exact @sub_self _ (@Additive.addCommGroup _ hE.commGroupQuotientCenter).toAddGroup _
-        exact sub_eq_zero.mp ((smul_eq_zero.mp hsub).resolve_right u₀.2)
-      · obtain ⟨c, hc, hcu⟩ := (hψ_eq_iff u₀ u.1).mp (hu₀.trans u.2.symm)
+        exact sub_eq_zero.mp ((smul_eq_zero.mp hsub).resolve_right u₀.property)
+      · obtain ⟨c, hc, hcu⟩ := (hψ_eq_iff u₀ u.val).mp (hu₀.trans u.property.symm)
         exact ⟨⟨c, hc⟩, Subtype.ext (Subtype.ext hcu.symm)⟩
     rw [← Fintype.card_subtype, ← Fintype.card_congr (Equiv.ofBijective toF hbij),
       card_subtype_ne, ZMod.card]
@@ -380,11 +388,11 @@ private lemma eq_top_of_forall_exists_conj_mem {G : Type*} [Group G] [Finite G]
     Finset.univ.filter fun x : G ↦ (q.out)⁻¹ * x * q.out ∈ K ∧ x ≠ 1
   have hcard_conj : ∀ q : G ⧸ K, (conjSet q).card = Nat.card K - 1 := fun q ↦ by
     let e : {k : K // k ≠ 1} ≃ {x : G // (q.out)⁻¹ * x * q.out ∈ K ∧ x ≠ 1} :=
-      { toFun := fun k ↦ ⟨q.out * k.1.1 * (q.out)⁻¹,
-          ⟨by simp [mul_assoc, k.1.2], fun h1 ↦ k.2 <| Subtype.ext <| by
+      { toFun := fun k ↦ ⟨q.out * k.val.val * (q.out)⁻¹,
+          ⟨by simp [mul_assoc, k.val.property], fun h1 ↦ k.property <| Subtype.ext <| by
             have h2 := congrArg (fun t ↦ (q.out)⁻¹ * t * q.out) h1
             simpa [mul_assoc] using h2⟩⟩
-        invFun := fun x ↦ ⟨⟨(q.out)⁻¹ * x.1 * q.out, x.2.1⟩, fun h1 ↦ x.2.2 <| by
+        invFun := fun x ↦ ⟨⟨(q.out)⁻¹ * x.val * q.out, x.property.1⟩, fun h1 ↦ x.property.2 <| by
           have h2 := congrArg (fun t ↦ q.out * t * (q.out)⁻¹) (congrArg Subtype.val h1)
           simpa [mul_assoc] using h2⟩
         left_inv := fun k ↦ Subtype.ext (Subtype.ext (by simp [mul_assoc]))
@@ -487,7 +495,7 @@ theorem sylow_sup_center_eq_top_of_hasConjugateType_prime {G : Type*} [Group G]
           · exact R₀.not_dvd_index h2
         exact Subgroup.eq_of_le_of_card_ge hRS (by rw [hk, hk1, mul_one])
       have hS_le_C : S.toSubgroup ≤ C := by
-        rw [← hR_eq_S]; rintro _ ⟨a, _, rfl⟩; exact a.2
+        rw [← hR_eq_S]; rintro _ ⟨a, _, rfl⟩; exact a.property
       obtain ⟨g, hg⟩ := MulAction.exists_smul_eq G Q S
       refine ⟨g, Subgroup.mem_centralizer_iff.mpr fun a ha ↦ ?_⟩
       have hconj_mem : g * a * g⁻¹ ∈ C := by
@@ -624,7 +632,7 @@ private lemma natCard_center_eq_prime_of_hasConjugateType {E : Type*} [Group E] 
     by_contra h; push Not at h
     exact hEtype.2.1 ⟨⟨fun a b ↦ (Subgroup.mem_center_iff.mp (h a) b).symm⟩⟩
   have hI_top : (I x₀).map (Subgroup.center E).subtype = Subgroup.center E := by
-    refine le_antisymm (by rintro _ ⟨z, _, rfl⟩; exact z.2) ?_
+    refine le_antisymm (by rintro _ ⟨z, _, rfl⟩; exact z.property) ?_
     conv_lhs => rw [← hcomm_eq_Z]
     rw [_root_.commutator_def, Subgroup.commutator_le]
     intro g _ y _

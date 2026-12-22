@@ -81,6 +81,9 @@ critical points.
 * J. D. Lee, I. Panageas, G. Piliouras, M. Simchowitz, M. I. Jordan, and B. Recht,
   *First-Order Methods Almost Always Avoid Strict Saddle Points*, *Math. Program.* 176 (2019),
   311–337, doi:10.1007/s10107-019-01374-3.
+* Ronald Katende, Henry Kasumba, *Curvature-Adaptive Perturbation and Subspace Descent for
+  Robust Saddle Point Escape in High-Dimensional Optimization*, arXiv:2409.12604 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

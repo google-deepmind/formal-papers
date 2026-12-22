@@ -336,18 +336,18 @@ private lemma bernoulliHomMeasure_real_disintegrate_set {ι : Type*} (p : unitIn
 /-- Base-level conditioning formula ($m = N$) for `orientedSliceReachProb`. -/
 theorem orientedSliceReachProb_base (p : unitInterval) (N : ℕ) {U : Finset (ℕ × ℕ)}
     (hU : U ⊆ orientedLevelFinset N) : orientedSliceReachProb p N U =
-      ∫ σ, (if ∃ u : orientedLevelFinset N, u.1 ∈ U ∧ σ u = true then (1 : ℝ) else 0)
+      ∫ σ, (if ∃ u : orientedLevelFinset N, u.val ∈ U ∧ σ u = true then (1 : ℝ) else 0)
         ∂bernoulliHomMeasure (orientedLevelFinset N) p := by
   let S : Set (ℕ × ℕ) := (orientedLevelFinset N : Set (ℕ × ℕ))
   rw [orientedSliceReachProb_def, orientedQuadMeasure_def,
     bernoulliHomMeasure_real_disintegrate_set p S (measurableSet_orientedSliceReachEvent N U)]
   refine integral_congr_ae (ae_of_all _ fun σ ↦ ?_); dsimp only
-  by_cases hex : ∃ u : orientedLevelFinset N, u.1 ∈ U ∧ σ u = true
+  by_cases hex : ∃ u : orientedLevelFinset N, u.val ∈ U ∧ σ u = true
   · rw [show {τ : (Sᶜ : Set (ℕ × ℕ)) → Bool |
         (splitSetMeasurableEquiv S).symm (σ, τ) ∈ orientedSliceReachEvent N U} = Set.univ from
       Set.eq_univ_of_forall fun τ ↦ let ⟨u, huU, hσu⟩ := hex
-        ⟨u.1, huU, u.1, mem_orientedLevelFinset_iff.mp u.2,
-          .refl (by rw [splitSetMeasurableEquiv_symm_apply_of_mem S (σ, τ) u.2]; exact hσu)⟩,
+        ⟨u.val, huU, u.val, mem_orientedLevelFinset_iff.mp u.property,
+          .refl (by rw [splitSetMeasurableEquiv_symm_apply_of_mem S (σ, τ) u.property]; exact hσu)⟩,
       probReal_univ]; simp [hex]
   · rw [show {τ : (Sᶜ : Set (ℕ × ℕ)) → Bool |
         (splitSetMeasurableEquiv S).symm (σ, τ) ∈ orientedSliceReachEvent N U} = ∅ from
@@ -364,7 +364,7 @@ theorem orientedSliceReachProb_succ (p : unitInterval) {m N : ℕ} (hmN : m < N)
     {U : Finset (ℕ × ℕ)} (hU : U ⊆ orientedLevelFinset m) :
     orientedSliceReachProb p N U = ∫ σ, orientedSliceReachProb p N
       ((orientedLevelFinset (m + 1)).filter fun z' ↦
-        ∃ u : orientedLevelFinset m, u.1 ∈ U ∧ σ u = true ∧ OrientedQuadStep u.1 z')
+        ∃ u : orientedLevelFinset m, u.val ∈ U ∧ σ u = true ∧ OrientedQuadStep u.val z')
       ∂bernoulliHomMeasure (orientedLevelFinset m) p := by
   let S : Set (ℕ × ℕ) := (orientedLevelFinset m : Set (ℕ × ℕ))
   have hmS := measurableSet_orientedSliceReachEvent N U
@@ -372,9 +372,9 @@ theorem orientedSliceReachProb_succ (p : unitInterval) {m N : ℕ} (hmN : m < N)
     bernoulliHomMeasure_real_disintegrate_set p S hmS]
   refine integral_congr_ae (ae_of_all _ fun σ ↦ ?_); dsimp only
   let U' : Finset (ℕ × ℕ) := (orientedLevelFinset (m + 1)).filter fun z' ↦
-    ∃ u : orientedLevelFinset m, u.1 ∈ U ∧ σ u = true ∧ OrientedQuadStep u.1 z'
+    ∃ u : orientedLevelFinset m, u.val ∈ U ∧ σ u = true ∧ OrientedQuadStep u.val z'
   have hproj : Measurable ((Sᶜ : Set (ℕ × ℕ)).domRestrict : ((ℕ × ℕ) → Bool) → _) :=
-    Measurable.of_eval fun i : (Sᶜ : Set (ℕ × ℕ)) ↦ measurable_pi_apply i.1
+    Measurable.of_eval fun i : (Sᶜ : Set (ℕ × ℕ)) ↦ measurable_pi_apply i.val
   let B : Set ((Sᶜ : Set (ℕ × ℕ)) → Bool) :=
     {τ | (splitSetMeasurableEquiv S).symm (σ, τ) ∈ orientedSliceReachEvent N U}
   have hnot_S : ∀ {z : ℕ × ℕ}, m + 1 ≤ z.1 + z.2 → z ∉ S := fun hz hzS ↦ by
@@ -884,7 +884,7 @@ private lemma bernoulliHomMeasure_real_finset_eq (p : unitInterval) (S : Finset 
       (if b then (p : ℝ) else 1 - (p : ℝ)) ^ S.card := by
   let S_set : Set (ℕ × ℕ) := (S : Set (ℕ × ℕ)); let _ : Fintype S_set := S.fintypeCoeSort
   have hm : Measurable (S_set.domRestrict : ((ℕ × ℕ) → Bool) → S_set → Bool) :=
-    Measurable.of_eval fun i : S_set ↦ measurable_pi_apply i.1
+    Measurable.of_eval fun i : S_set ↦ measurable_pi_apply i.val
   rw [show {ω : (ℕ × ℕ) → Bool | ∀ z ∈ S, ω z = b} =
       S_set.domRestrict ⁻¹' ({fun _ : S_set ↦ b} : Set (S_set → Bool)) by
       ext; simp [S_set, funext_iff],
@@ -924,7 +924,7 @@ theorem orientedTheta_eq_zero_of_lt_half {p : unitInterval} (hp : (p : ℝ) < 1 
   have hle_n : ∀ n : ℕ, orientedTheta p ≤ (p : ℝ) * (2 * (p : ℝ)) ^ n := fun n ↦
     (measureReal_mono (orientedInfEvent_eq_iInter ▸ Set.iInter_subset orientedLevelEvent n)
       (measure_ne_top _ _)).trans (orientedQuadMeasure_real_orientedLevelEvent_le p n)
-  have htend := (tendsto_pow_atTop_nhds_zero_of_lt_one (by linarith [p.2.1])
+  have htend := (tendsto_pow_atTop_nhds_zero_of_lt_one (by linarith [p.property.1])
     (by linarith : 2 * (p : ℝ) < 1)).const_mul (p : ℝ); rw [mul_zero] at htend
   exact le_antisymm (le_of_tendsto_of_tendsto tendsto_const_nhds htend
     (Filter.Eventually.of_forall hle_n)) measureReal_nonneg
@@ -935,7 +935,7 @@ theorem orientedTheta_eq_zero_of_lt_half {p : unitInterval} (hp : (p : ℝ) < 1 
 
 private lemma bddAbove_orientedSubcritSet :
     BddAbove ((Subtype.val : unitInterval → ℝ) '' {p : unitInterval | orientedTheta p = 0}) :=
-  ⟨1, by rintro _ ⟨q, _, rfl⟩; exact q.2.2⟩
+  ⟨1, by rintro _ ⟨q, _, rfl⟩; exact q.property.2⟩
 
 /-- **Subcritical critical lower bound**: $1 / 2 \le p_c^{\mathrm{op}}$. -/
 theorem half_le_orientedCritProb : (1 : ℝ) / 2 ≤ orientedCritProb := by
@@ -947,7 +947,7 @@ theorem half_le_orientedCritProb : (1 : ℝ) / 2 ≤ orientedCritProb := by
     ⟨q, orientedTheta_eq_zero_of_lt_half (by dsimp [q, q_val]; linarith), rfl⟩
   dsimp [q_val] at hq; linarith
 
-private def stepDir (d : Fin 4) (u : ℤ × ℤ) : ℤ × ℤ := match d.1 with
+private def stepDir (d : Fin 4) (u : ℤ × ℤ) : ℤ × ℤ := match d.val with
   | 0 => (u.1 + 1, u.2) | 1 => (u.1 - 1, u.2) | 2 => (u.1, u.2 + 1) | _ => (u.1, u.2 - 1)
 
 private def walkFromSteps : ℤ × ℤ → List (Fin 4) → List (ℤ × ℤ)
@@ -1000,7 +1000,7 @@ theorem ncard_anchorDualContours_le (k : ℕ) : (anchorDualContours k).ncard ≤
 /-- Summability of $\sum_{m = 0}^\infty (16 \sqrt{1 - p})^{m + 2}$ for $p \in (255 / 256, 1]$. -/
 theorem summable_orientedPeierlsSeries {p : unitInterval} (hp : (255 : ℝ) / 256 < (p : ℝ)) :
     Summable (fun m : ℕ ↦ (16 * Real.sqrt (1 - (p : ℝ))) ^ (m + 2)) := by
-  have hsqrt : Real.sqrt (1 - (p : ℝ)) < 1 / 16 := (Real.sqrt_lt_sqrt (sub_nonneg.mpr p.2.2)
+  have hsqrt : Real.sqrt (1 - (p : ℝ)) < 1 / 16 := (Real.sqrt_lt_sqrt (sub_nonneg.mpr p.property.2)
     (show 1 - (p : ℝ) < (1 / 16 : ℝ) ^ 2 by linarith)).trans_eq (Real.sqrt_sq (by norm_num))
   exact (summable_nat_add_iff 2).mpr
     (summable_geometric_of_lt_one (mul_nonneg (by norm_num) (Real.sqrt_nonneg _)) (by linarith))
@@ -1012,7 +1012,8 @@ theorem one_sub_orientedTheta_le_tsum {p : unitInterval} (hp : (255 : ℝ) / 256
       (1 - (p : ℝ)) + (1 / 4 : ℝ) * ∑' m : ℕ, (16 * Real.sqrt (1 - (p : ℝ))) ^ (m + 2) := by
   classical
   let μ := orientedQuadMeasure p; let q : ℝ := 1 - (p : ℝ)
-  have hq0 : 0 ≤ q := sub_nonneg.mpr p.2.2; have hq1 : q ≤ 1 := by dsimp [q]; linarith [p.2.1]
+  have hq0 : 0 ≤ q := sub_nonneg.mpr p.property.2; have hq1 : q ≤ 1 := by
+      dsimp [q]; linarith [p.property.1]
   let closedEv (S : Finset (ℕ × ℕ)) : Set ((ℕ × ℕ) → Bool) := {ω | ∀ z ∈ S, ω z = false}
   let rowEv (m : ℕ) : Set ((ℕ × ℕ) → Bool) :=
     ⋃ c ∈ anchorDualContours (m + 2), closedEv (contourClosedSites c)

@@ -46,6 +46,8 @@ algebra results proved strictly under standard Lean axioms:
   Sankhyā **8** (1947), 107–166.
 * S. Ball, M. Lavrauw, *Arcs in finite projective spaces*,
   EMS Surv. Math. Sci. **6** (2019), 133–172.
+* Sam Adriaensen, Simeon Ball, *On additive MDS codes with linear projections*, arXiv:2209.09767
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

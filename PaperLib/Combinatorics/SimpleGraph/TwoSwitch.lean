@@ -62,6 +62,11 @@ switches or `2`-opt rewirings) on simple graphs:
   `SimpleGraph.sum_edgeFinset_mul_fin4_witness`,
   `SimpleGraph.not_reflTransGen_adjTwoSwitch_fin4_witness`: `[Nontrivial]` concrete witnesses on
   `Fin 4`.
+
+## References
+
+* David Ellison, Bertrand Jouve, Lewi Stone, *Switching checkerboards in (0,1)-matrices*,
+  arXiv:2212.07706 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -715,7 +720,7 @@ private lemma exists_sorted_target_neighborFinset {V : Type*} [Fintype V] [Decid
   let W := {w : V // w ≠ v}
   let m := Fintype.card W
   let e : W ≃ Fin m := Fintype.equivFin W
-  let degW : Fin m → ℕ := fun a ↦ G.degree (e.symm a).1
+  let degW : Fin m → ℕ := fun a ↦ G.degree (e.symm a).val
   let σ : Equiv.Perm (Fin m) := Tuple.sortDesc degW
   have hm : m + 1 = Fintype.card V := by
     have hle : 1 ≤ Fintype.card V := Fintype.card_pos_iff.mpr ⟨v⟩
@@ -726,27 +731,27 @@ private lemma exists_sorted_target_neighborFinset {V : Type*} [Fintype V] [Decid
   have hd_le : G.degree v ≤ m := by
     have hlt := G.degree_lt_card_verts v
     omega
-  let emb : Fin (G.degree v) → V := fun j ↦ (e.symm (σ (Fin.castLE hd_le j))).1
+  let emb : Fin (G.degree v) → V := fun j ↦ (e.symm (σ (Fin.castLE hd_le j))).val
   have hemb_inj : Function.Injective emb := fun a b hab ↦
     Fin.castLE_injective hd_le (σ.injective (e.symm.injective (Subtype.val_injective hab)))
   let S : Finset V := Finset.univ.image emb
   refine ⟨S, ?_, ?_, ?_⟩
   · intro y hy
     rcases Finset.mem_image.mp hy with ⟨j, _, rfl⟩
-    exact Finset.mem_erase.mpr ⟨(e.symm (σ (Fin.castLE hd_le j))).2, Finset.mem_univ _⟩
+    exact Finset.mem_erase.mpr ⟨(e.symm (σ (Fin.castLE hd_le j))).property, Finset.mem_univ _⟩
   · rw [Finset.card_image_of_injective _ hemb_inj, Finset.card_fin]
   · intro y hy x hx
     rcases Finset.mem_image.mp hy with ⟨j, _, rfl⟩
     rw [Finset.mem_sdiff, Finset.mem_erase] at hx
     rcases hx with ⟨⟨hxv, _⟩, hxS⟩
     let q : Fin m := σ.symm (e ⟨x, hxv⟩)
-    have hxq : (e.symm (σ q)).1 = x := by simp [q]
+    have hxq : (e.symm (σ q)).val = x := by simp [q]
     have hdq : G.degree v ≤ q.val := by
       by_contra hlt
       push Not at hlt
       apply hxS
       refine Finset.mem_image.mpr ⟨⟨q.val, hlt⟩, Finset.mem_univ _, ?_⟩
-      change (e.symm (σ (Fin.castLE hd_le ⟨q.val, hlt⟩))).1 = x
+      change (e.symm (σ (Fin.castLE hd_le ⟨q.val, hlt⟩))).val = x
       simpa [Fin.castLE] using hxq
     have hle : Fin.castLE hd_le j ≤ q := by change (j : ℕ) ≤ q.val; omega
     have hdeg_x : G.degree x = degW (σ q) := by
@@ -775,10 +780,10 @@ private lemma align_neighborFinset_aux {V : Type*} [Fintype V] [DecidableEq V]
       rw [← heq, mem_neighborFinset]
     · have hcardN : #(G'.neighborFinset v) = #S := by
         rw [card_neighborFinset_eq_degree, hG'deg v, hS_card]
-      have hN_sdiff : (G'.neighborFinset v \ S).Nonempty := Finset.nonempty_iff_ne_empty.mpr
+      have hN_sdiff : (G'.neighborFinset v \ S).Nonempty := Finset.ne_empty_iff_nonempty.mp
         fun hmt ↦ heq (Finset.eq_of_subset_of_card_le
           (Finset.sdiff_eq_empty_iff_subset.mp hmt) hcardN.ge)
-      have hS_sdiff : (S \ G'.neighborFinset v).Nonempty := Finset.nonempty_iff_ne_empty.mpr
+      have hS_sdiff : (S \ G'.neighborFinset v).Nonempty := Finset.ne_empty_iff_nonempty.mp
         fun hmt ↦ heq (Finset.eq_of_subset_of_card_le
           (Finset.sdiff_eq_empty_iff_subset.mp hmt) hcardN.le).symm
       rcases hN_sdiff with ⟨x, hx⟩
@@ -820,7 +825,7 @@ private lemma align_neighborFinset_aux {V : Type*} [Fintype V] [DecidableEq V]
             Finset.card_erase_of_mem hv_mem_Nx, card_neighborFinset_eq_degree,
             card_neighborFinset_eq_degree]
           omega
-      have hAB_sdiff : (A \ B).Nonempty := Finset.nonempty_iff_ne_empty.mpr fun hmt ↦ by
+      have hAB_sdiff : (A \ B).Nonempty := Finset.ne_empty_iff_nonempty.mp fun hmt ↦ by
         have hle := Finset.card_le_card (Finset.sdiff_eq_empty_iff_subset.mp hmt)
         omega
       rcases hAB_sdiff with ⟨z, hz⟩
@@ -866,23 +871,23 @@ private lemma align_neighborFinset_aux {V : Type*} [Fintype V] [DecidableEq V]
 private lemma degree_induce_ne {V : Type*} [Fintype V] [DecidableEq V]
     (A : SimpleGraph V) [DecidableRel A.Adj] {v : V} (w : {w : V // w ≠ v}) :
     (A.induce {x : V | x ≠ v}).degree w =
-      if A.Adj v w.1 then A.degree w.1 - 1 else A.degree w.1 := by
+      if A.Adj v w.val then A.degree w.val - 1 else A.degree w.val := by
   classical
   have himg : ((A.induce {x : V | x ≠ v}).neighborFinset w).map (Function.Embedding.subtype _) =
-      (A.neighborFinset w.1).erase v := by
+      (A.neighborFinset w.val).erase v := by
     ext u
     simp only [Finset.mem_map, mem_neighborFinset, comap_adj,
       Function.Embedding.coe_subtype, Finset.mem_erase]
-    exact ⟨fun ⟨a, hwa, hau⟩ ↦ ⟨hau ▸ a.2, hau ▸ hwa⟩,
+    exact ⟨fun ⟨a, hwa, hau⟩ ↦ ⟨hau ▸ a.property, hau ▸ hwa⟩,
       fun ⟨huv, hwu⟩ ↦ ⟨⟨u, huv⟩, hwu, rfl⟩⟩
   have hcard_map : #((A.induce {x : V | x ≠ v}).neighborFinset w) =
-      #((A.neighborFinset w.1).erase v) := by
+      #((A.neighborFinset w.val).erase v) := by
     rw [← himg, Finset.card_map]
   rw [← card_neighborFinset_eq_degree, hcard_map]
-  by_cases hvw : A.Adj v w.1
-  · simp [hvw, Finset.card_erase_of_mem ((mem_neighborFinset A w.1 v).mpr hvw.symm)]
-  · have hv_not : v ∉ A.neighborFinset w.1 := fun hm ↦
-      hvw ((mem_neighborFinset A w.1 v).mp hm).symm
+  by_cases hvw : A.Adj v w.val
+  · simp [hvw, Finset.card_erase_of_mem ((mem_neighborFinset A w.val v).mpr hvw.symm)]
+  · have hv_not : v ∉ A.neighborFinset w.val := fun hm ↦
+      hvw ((mem_neighborFinset A w.val v).mp hm).symm
     simp [hvw, Finset.erase_eq_of_notMem hv_not]
 
 private lemma reflTransGen_adjTwoSwitch_of_card_eq :
@@ -923,8 +928,8 @@ private lemma reflTransGen_adjTwoSwitch_of_card_eq :
         omega
       have hdeg' : ∀ w : W, G₁'.degree w = H₁'.degree w := fun w ↦ by
         dsimp only [G₁', H₁']
-        rw [degree_induce_ne G₁ w, degree_induce_ne H₁ w, hG₁deg w.1, hH₁deg w.1]
-        have hiff : G₁.Adj v w.1 ↔ H₁.Adj v w.1 := by rw [hG₁_adj w.1, hH₁_adj w.1]
+        rw [degree_induce_ne G₁ w, degree_induce_ne H₁ w, hG₁deg w.val, hH₁deg w.val]
+        have hiff : G₁.Adj v w.val ↔ H₁.Adj v w.val := by rw [hG₁_adj w.val, hH₁_adj w.val]
         simp only [hiff]
       have hG₁'H₁' : Relation.ReflTransGen AdjTwoSwitch G₁' H₁' :=
         ih (Fintype.card W) hW_card rfl hdeg'
@@ -940,9 +945,9 @@ private lemma reflTransGen_adjTwoSwitch_of_card_eq :
           · exact hab
         · intro hab
           by_cases ha : a = v
-          · exact Or.inr ⟨hab, fun ⟨x, _, _, hx, _⟩ ↦ x.2 (hx.trans ha)⟩
+          · exact Or.inr ⟨hab, fun ⟨x, _, _, hx, _⟩ ↦ x.property (hx.trans ha)⟩
           · by_cases hb : b = v
-            · exact Or.inr ⟨hab, fun ⟨_, y, _, _, hy⟩ ↦ y.2 (hy.trans hb)⟩
+            · exact Or.inr ⟨hab, fun ⟨_, y, _, _, hy⟩ ↦ y.property (hy.trans hb)⟩
             · exact Or.inl ⟨⟨a, ha⟩, ⟨b, hb⟩, hab, rfl, rfl⟩
       have hH₁_eq : H₁'.map f ⊔ K = H₁ := by
         ext a b
@@ -957,10 +962,10 @@ private lemma reflTransGen_adjTwoSwitch_of_card_eq :
               · exact False.elim (hnot ⟨⟨a, ha⟩, ⟨b, hb⟩, hab, rfl, rfl⟩)
         · intro hab
           by_cases ha : a = v
-          · refine Or.inr ⟨?_, fun ⟨x, _, _, hx, _⟩ ↦ x.2 (hx.trans ha)⟩
+          · refine Or.inr ⟨?_, fun ⟨x, _, _, hx, _⟩ ↦ x.property (hx.trans ha)⟩
             subst ha; exact (hG₁_adj b).mpr ((hH₁_adj b).mp hab)
           · by_cases hb : b = v
-            · refine Or.inr ⟨?_, fun ⟨_, y, _, _, hy⟩ ↦ y.2 (hy.trans hb)⟩
+            · refine Or.inr ⟨?_, fun ⟨_, y, _, _, hy⟩ ↦ y.property (hy.trans hb)⟩
               subst hb; exact ((hG₁_adj a).mpr ((hH₁_adj a).mp hab.symm)).symm
             · exact Or.inl ⟨⟨a, ha⟩, ⟨b, hb⟩, hab, rfl, rfl⟩
       have hG₁H₁ : Relation.ReflTransGen AdjTwoSwitch G₁ H₁ := by

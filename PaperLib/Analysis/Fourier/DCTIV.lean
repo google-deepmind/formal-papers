@@ -57,6 +57,8 @@ results are proved unconditionally under standard Lean axioms.
 * G. Strang, *The Discrete Cosine Transform*, SIAM Review **41** (1999), no. 1, 135–147.
 * V. Britanak, P. C. Yip, and K. R. Rao, *Discrete Cosine and Sine Transforms: General Properties,
   Fast Algorithms and Integer Approximations*, Academic Press, 2007, Ch. 2.
+* Yifeng Xiong, Fan Liu, *SNR-Adaptive Ranging Waveform Design Based on Ziv-Zakai Bound
+  Optimization*, arXiv:2310.02963 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 

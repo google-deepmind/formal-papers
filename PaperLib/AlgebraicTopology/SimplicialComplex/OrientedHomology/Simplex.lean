@@ -46,6 +46,11 @@ requires `[DecidableEq ι]`.
   `AbstractSimplicialComplex.orientedSimplex_top_fin_three_rotate_eq`,
   `AbstractSimplicialComplex.orientedSimplex_top_fin_three_swap_isOpposite`: concrete witnesses on
   `Fin 1` and `Fin 3`.
+
+## References
+
+* Sanjay Mishra, *Simplicial Homology Groups*, arXiv:2511.03326 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -440,38 +445,38 @@ structure OrientedSimplex (K : AbstractSimplicialComplex ι) (p : ℕ) where
   /-- The underlying `p`-dimensional face of `K`. -/
   face : K.RealizationCell p
   /-- The orientation of the vertex set of `face`. -/
-  orient : SimplexOrientation face.1.1 p
+  orient : SimplexOrientation face.val.val p
 
 namespace OrientedSimplex
 
 private lemma orient_eq_of_eq {K : AbstractSimplicialComplex ι} {p : ℕ} {c : K.RealizationCell p}
-    {ω₁ ω₂ : SimplexOrientation c.1.1 p}
+    {ω₁ ω₂ : SimplexOrientation c.val.val p}
     (h : (⟨c, ω₁⟩ : K.OrientedSimplex p) = ⟨c, ω₂⟩) : ω₁ = ω₂ := by
   injection h
 
 /-- Construct an oriented `p`-simplex from a cell `c` and a vertex ordering `o` of `c`. -/
 def ofOrdering (K : AbstractSimplicialComplex ι) {p : ℕ} (c : K.RealizationCell p)
-    (o : SimplexOrdering c.1.1 p) : K.OrientedSimplex p where
+    (o : SimplexOrdering c.val.val p) : K.OrientedSimplex p where
   face := c
   orient := SimplexOrientation.mk o
 
 /-- Definitional equation for `OrientedSimplex.ofOrdering`. -/
 theorem ofOrdering_def (K : AbstractSimplicialComplex ι) {p : ℕ} (c : K.RealizationCell p)
-    (o : SimplexOrdering c.1.1 p) : ofOrdering K c o = ⟨c, SimplexOrientation.mk o⟩ := rfl
+    (o : SimplexOrdering c.val.val p) : ofOrdering K c o = ⟨c, SimplexOrientation.mk o⟩ := rfl
 
 /-- The underlying cell of `ofOrdering K c o` is `c`. -/
 @[simp, grind =]
 theorem ofOrdering_face (K : AbstractSimplicialComplex ι) {p : ℕ} (c : K.RealizationCell p)
-    (o : SimplexOrdering c.1.1 p) : (ofOrdering K c o).face = c := rfl
+    (o : SimplexOrdering c.val.val p) : (ofOrdering K c o).face = c := rfl
 
 /-- The orientation of `ofOrdering K c o` is `SimplexOrientation.mk o`. -/
 @[simp, grind =]
 theorem ofOrdering_orient (K : AbstractSimplicialComplex ι) {p : ℕ} (c : K.RealizationCell p)
-    (o : SimplexOrdering c.1.1 p) : (ofOrdering K c o).orient = SimplexOrientation.mk o := rfl
+    (o : SimplexOrdering c.val.val p) : (ofOrdering K c o).orient = SimplexOrientation.mk o := rfl
 
 /-- Permuting the ordering of `ofOrdering` by an even permutation preserves the oriented simplex. -/
 theorem ofOrdering_permute_of_mem_alternatingGroup (K : AbstractSimplicialComplex ι) {p : ℕ}
-    (c : K.RealizationCell p) (o : SimplexOrdering c.1.1 p) {f : Equiv.Perm (Fin (p + 1))}
+    (c : K.RealizationCell p) (o : SimplexOrdering c.val.val p) {f : Equiv.Perm (Fin (p + 1))}
     (hf : f ∈ alternatingGroup (Fin (p + 1))) :
     ofOrdering K c (o.permute f) = ofOrdering K c o := by
   simp [ofOrdering_def, SimplexOrientation.mk_permute_of_mem_alternatingGroup o hf]
@@ -480,21 +485,21 @@ theorem ofOrdering_permute_of_mem_alternatingGroup (K : AbstractSimplicialComple
 orientation-equivalent. -/
 @[simp, grind =]
 theorem ofOrdering_eq_ofOrdering_iff (K : AbstractSimplicialComplex ι) {p : ℕ}
-    (c : K.RealizationCell p) (o₁ o₂ : SimplexOrdering c.1.1 p) :
+    (c : K.RealizationCell p) (o₁ o₂ : SimplexOrdering c.val.val p) :
     ofOrdering K c o₁ = ofOrdering K c o₂ ↔ o₁.Equiv o₂ :=
   ⟨fun h ↦ SimplexOrientation.mk_eq_mk_iff.mp (orient_eq_of_eq h),
    fun h ↦ by simp [ofOrdering_def, SimplexOrientation.mk_eq_mk_iff.mpr h]⟩
 
 /-- Every oriented `p`-simplex arises from some vertex ordering of its underlying cell. -/
 theorem exists_ofOrdering {K : AbstractSimplicialComplex ι} {p : ℕ} (σ : K.OrientedSimplex p) :
-    ∃ o : SimplexOrdering σ.face.1.1 p, ofOrdering K σ.face o = σ := by
+    ∃ o : SimplexOrdering σ.face.val.val p, ofOrdering K σ.face o = σ := by
   obtain ⟨c, ω⟩ := σ
   obtain ⟨o, rfl⟩ := SimplexOrientation.mk_surjective ω
   exact ⟨o, rfl⟩
 
 private lemma exists_mem_alternatingGroup_of_ofOrdering_eq {K : AbstractSimplicialComplex ι}
-    {p : ℕ} {c₁ c₂ : K.RealizationCell p} {o₁ : SimplexOrdering c₁.1.1 p}
-    {o₂ : SimplexOrdering c₂.1.1 p} (h : ofOrdering K c₁ o₁ = ofOrdering K c₂ o₂) :
+    {p : ℕ} {c₁ c₂ : K.RealizationCell p} {o₁ : SimplexOrdering c₁.val.val p}
+    {o₂ : SimplexOrdering c₂.val.val p} (h : ofOrdering K c₁ o₁ = ofOrdering K c₂ o₂) :
     ∃ f ∈ alternatingGroup (Fin (p + 1)), ∀ i, (o₁ (f i) : ι) = (o₂ i : ι) := by
   have hface : c₁ = c₂ := congrArg OrientedSimplex.face h
   subst hface
@@ -505,7 +510,8 @@ private lemma exists_mem_alternatingGroup_of_ofOrdering_eq {K : AbstractSimplici
     (congrFun (congrArg DFunLike.coe (SimplexOrdering.permute_permBetween o₁ o₂)) i)
 
 private lemma ofOrdering_eq_ofOrdering_of_comp {K : AbstractSimplicialComplex ι} {p : ℕ}
-    {c₁ c₂ : K.RealizationCell p} {o₁ : SimplexOrdering c₁.1.1 p} {o₂ : SimplexOrdering c₂.1.1 p}
+    {c₁ c₂ : K.RealizationCell p} {o₁ : SimplexOrdering c₁.val.val p}
+      {o₂ : SimplexOrdering c₂.val.val p}
     (hc : c₁ = c₂) {f : Equiv.Perm (Fin (p + 1))} (hf : f ∈ alternatingGroup (Fin (p + 1)))
     (hcomp : ∀ i, (o₁ (f i) : ι) = (o₂ i : ι)) :
     ofOrdering K c₁ o₁ = ofOrdering K c₂ o₂ := by
@@ -530,7 +536,7 @@ theorem ofMap_def (K : AbstractSimplicialComplex ι) {p : ℕ} (g : Fin (p + 1) 
 /-- The underlying finite vertex set of `OrientedSimplex.ofMap K g hK` is `Finset.univ.map g`. -/
 @[simp, grind =]
 theorem ofMap_face_val (K : AbstractSimplicialComplex ι) {p : ℕ} (g : Fin (p + 1) ↪ ι)
-    (hK : Finset.univ.map g ∈ K) : (ofMap K g hK).face.1.1 = Finset.univ.map g := rfl
+    (hK : Finset.univ.map g ∈ K) : (ofMap K g hK).face.val.val = Finset.univ.map g := rfl
 
 private lemma map_comp_perm_eq {p : ℕ} (g : Fin (p + 1) ↪ ι) (f : Equiv.Perm (Fin (p + 1))) :
     Finset.univ.map (f.toEmbedding.trans g) = Finset.univ.map g := by
@@ -592,7 +598,7 @@ theorem ofTuple_def [DecidableEq ι] (K : AbstractSimplicialComplex ι) {p : ℕ
 @[simp, grind =]
 theorem ofTuple_face [DecidableEq ι] (K : AbstractSimplicialComplex ι) {p : ℕ}
     (g : Fin (p + 1) → ι) (hg : Function.Injective g) (hK : Finset.univ.image g ∈ K) :
-    (ofTuple K g hg hK).face.1.1 = Finset.univ.image g :=
+    (ofTuple K g hg hK).face.val.val = Finset.univ.image g :=
   Finset.map_eq_image ⟨g, hg⟩ Finset.univ
 
 /-- Reindexing an injective tuple by an even permutation yields the same oriented simplex. -/
@@ -713,7 +719,7 @@ theorem isOpposite_iff_eq_opposite {K : AbstractSimplicialComplex ι} {p : ℕ} 
 
 /-- Reversing an `ofOrdering` simplex swaps the first two positions of the vertex ordering. -/
 theorem opposite_ofOrdering (K : AbstractSimplicialComplex ι) {p : ℕ} (hp : 1 ≤ p)
-    (c : K.RealizationCell p) (o : SimplexOrdering c.1.1 p) :
+    (c : K.RealizationCell p) (o : SimplexOrdering c.val.val p) :
     (ofOrdering K c o).opposite hp =
       ofOrdering K c (o.permute (Equiv.swap ⟨0, by omega⟩ ⟨1, by omega⟩)) := rfl
 
@@ -775,43 +781,43 @@ theorem faceDeleteEmbedding_apply {p : ℕ} {s : Finset ι} (o : SimplexOrdering
 
 /-- Deleting the `i`-th vertex from an ordering of a `(p + 1)`-cell yields a `p`-face of `K`. -/
 theorem mem_faceDelete (K : AbstractSimplicialComplex ι) {p : ℕ}
-    (c : K.RealizationCell (p + 1)) (o : SimplexOrdering c.1.1 (p + 1)) (i : Fin (p + 2)) :
+    (c : K.RealizationCell (p + 1)) (o : SimplexOrdering c.val.val (p + 1)) (i : Fin (p + 2)) :
     Finset.univ.map (faceDeleteEmbedding o i) ∈ K :=
-  K.isRelLowerSet_faces.mem_of_le c.1.2
+  K.isRelLowerSet_faces.mem_of_le c.val.property
     (fun _ hx ↦ by
       obtain ⟨j, -, rfl⟩ := Finset.mem_map.mp hx
-      exact (o (i.succAbove j)).2)
+      exact (o (i.succAbove j)).property)
     (Finset.univ_nonempty.map (f := faceDeleteEmbedding o i))
 
 /-- The codimension-one oriented `p`-simplex obtained by deleting the `i`-th vertex of an ordering
 `o` of a `(p + 1)`-cell `c`, defined order-free and without `[DecidableEq ι]` via `Finset.map`. -/
 noncomputable def faceDelete (K : AbstractSimplicialComplex ι) {p : ℕ}
-    (c : K.RealizationCell (p + 1)) (o : SimplexOrdering c.1.1 (p + 1)) (i : Fin (p + 2)) :
+    (c : K.RealizationCell (p + 1)) (o : SimplexOrdering c.val.val (p + 1)) (i : Fin (p + 2)) :
     K.OrientedSimplex p :=
   ofMap K (faceDeleteEmbedding o i) (mem_faceDelete K c o i)
 
 /-- Definitional unfolding of `OrientedSimplex.faceDelete`. -/
 theorem faceDelete_def (K : AbstractSimplicialComplex ι) {p : ℕ}
-    (c : K.RealizationCell (p + 1)) (o : SimplexOrdering c.1.1 (p + 1)) (i : Fin (p + 2)) :
+    (c : K.RealizationCell (p + 1)) (o : SimplexOrdering c.val.val (p + 1)) (i : Fin (p + 2)) :
     faceDelete K c o i = ofMap K (faceDeleteEmbedding o i) (mem_faceDelete K c o i) := rfl
 
 /-- The underlying vertex set of `faceDelete K c o i` is the `Finset.map` image of the remaining
 vertices. -/
 @[simp, grind =]
 theorem faceDelete_face_val (K : AbstractSimplicialComplex ι) {p : ℕ}
-    (c : K.RealizationCell (p + 1)) (o : SimplexOrdering c.1.1 (p + 1)) (i : Fin (p + 2)) :
-    (faceDelete K c o i).face.1.1 = Finset.univ.map (faceDeleteEmbedding o i) := rfl
+    (c : K.RealizationCell (p + 1)) (o : SimplexOrdering c.val.val (p + 1)) (i : Fin (p + 2)) :
+    (faceDelete K c o i).face.val.val = Finset.univ.map (faceDeleteEmbedding o i) := rfl
 
 /-- A vertex belongs to the face of `faceDelete K c o i` if and only if it belongs to `c` and
 differs from the deleted vertex `o i`. -/
 theorem mem_faceDelete_face_iff (K : AbstractSimplicialComplex ι) {p : ℕ}
-    (c : K.RealizationCell (p + 1)) (o : SimplexOrdering c.1.1 (p + 1)) (i : Fin (p + 2))
+    (c : K.RealizationCell (p + 1)) (o : SimplexOrdering c.val.val (p + 1)) (i : Fin (p + 2))
     (x : ι) :
-    x ∈ (faceDelete K c o i).face.1.1 ↔ x ∈ c.1.1 ∧ x ≠ (o i : ι) := by
+    x ∈ (faceDelete K c o i).face.val.val ↔ x ∈ c.val.val ∧ x ≠ (o i : ι) := by
   rw [faceDelete_face_val, Finset.mem_map]
   constructor
   · rintro ⟨j, -, rfl⟩
-    exact ⟨(o (i.succAbove j)).2, fun h ↦ Fin.succAbove_ne i j (o.injective (Subtype.ext h))⟩
+    exact ⟨(o (i.succAbove j)).property, fun h ↦ Fin.succAbove_ne i j (o.injective (Subtype.ext h))⟩
   · rintro ⟨hx, hne⟩
     have hki : o.symm ⟨x, hx⟩ ≠ i := fun hk ↦ by
       apply hne
@@ -822,8 +828,8 @@ theorem mem_faceDelete_face_iff (K : AbstractSimplicialComplex ι) {p : ℕ}
 /-- When `[DecidableEq ι]` is in scope, the vertex set of `faceDelete K c o i` equals `c` with
 the deleted vertex `o i` erased. -/
 theorem faceDelete_val_eq_erase [DecidableEq ι] (K : AbstractSimplicialComplex ι) {p : ℕ}
-    (c : K.RealizationCell (p + 1)) (o : SimplexOrdering c.1.1 (p + 1)) (i : Fin (p + 2)) :
-    (faceDelete K c o i).face.1.1 = c.1.1.erase (o i : ι) := by
+    (c : K.RealizationCell (p + 1)) (o : SimplexOrdering c.val.val (p + 1)) (i : Fin (p + 2)) :
+    (faceDelete K c o i).face.val.val = c.val.val.erase (o i : ι) := by
   ext x; rw [mem_faceDelete_face_iff, Finset.mem_erase, and_comm]
 
 /-- Deleting the `i`-th vertex from an embedding-induced cell agrees with `ofMap` on the skipped
@@ -838,7 +844,7 @@ theorem faceDelete_ofMap (K : AbstractSimplicialComplex ι) {p : ℕ}
 
 /-- The image of the deleted tuple is a face of `K`. -/
 theorem mem_faceDelete_image [DecidableEq ι] (K : AbstractSimplicialComplex ι) {p : ℕ}
-    (c : K.RealizationCell (p + 1)) (o : SimplexOrdering c.1.1 (p + 1)) (i : Fin (p + 2)) :
+    (c : K.RealizationCell (p + 1)) (o : SimplexOrdering c.val.val (p + 1)) (i : Fin (p + 2)) :
     Finset.univ.image (fun j ↦ (o (i.succAbove j) : ι)) ∈ K := by
   change Finset.univ.image (faceDeleteEmbedding o i) ∈ K
   rw [← Finset.map_eq_image (faceDeleteEmbedding o i) Finset.univ]
@@ -846,7 +852,7 @@ theorem mem_faceDelete_image [DecidableEq ι] (K : AbstractSimplicialComplex ι)
 
 /-- Express `faceDelete K c o i` directly as an `ofTuple` oriented `p`-simplex. -/
 theorem faceDelete_ofTuple [DecidableEq ι] (K : AbstractSimplicialComplex ι) {p : ℕ}
-    (c : K.RealizationCell (p + 1)) (o : SimplexOrdering c.1.1 (p + 1)) (i : Fin (p + 2)) :
+    (c : K.RealizationCell (p + 1)) (o : SimplexOrdering c.val.val (p + 1)) (i : Fin (p + 2)) :
     faceDelete K c o i =
       ofTuple K (fun j ↦ (o (i.succAbove j) : ι))
         (Subtype.val_injective.comp (o.injective.comp Fin.succAbove_right_injective))
@@ -855,7 +861,7 @@ theorem faceDelete_ofTuple [DecidableEq ι] (K : AbstractSimplicialComplex ι) {
 /-- Deleting the `i`-th vertex of an ordering that realizes a tuple `g` yields `ofTuple` on
 `g ∘ i.succAbove`. -/
 theorem faceDelete_ofTuple_of_eq [DecidableEq ι] (K : AbstractSimplicialComplex ι) {p : ℕ}
-    {c : K.RealizationCell (p + 1)} {o : SimplexOrdering c.1.1 (p + 1)}
+    {c : K.RealizationCell (p + 1)} {o : SimplexOrdering c.val.val (p + 1)}
     {g : Fin (p + 2) → ι} (hg : Function.Injective g) (hgo : ∀ j, (o j : ι) = g j)
     (i : Fin (p + 2)) (hKi : Finset.univ.image (g ∘ i.succAbove) ∈ K) :
     faceDelete K c o i =
@@ -866,7 +872,7 @@ theorem faceDelete_ofTuple_of_eq [DecidableEq ι] (K : AbstractSimplicialComplex
 /-- When `K.RealizationCell p` is finite, `K.OrientedSimplex p` is finite. -/
 instance instFinite {K : AbstractSimplicialComplex ι} {p : ℕ} [Finite (K.RealizationCell p)] :
     Finite (K.OrientedSimplex p) :=
-  Finite.of_equiv (Σ c : K.RealizationCell p, SimplexOrientation c.1.1 p)
+  Finite.of_equiv (Σ c : K.RealizationCell p, SimplexOrientation c.val.val p)
     { toFun := fun ⟨c, ω⟩ ↦ ⟨c, ω⟩
       invFun := fun ⟨c, ω⟩ ↦ ⟨c, ω⟩
       left_inv := fun ⟨_, _⟩ ↦ rfl

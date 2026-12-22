@@ -16,6 +16,8 @@ components of the order unit `A.unit`, and the band ($M$-)projections `A.mProj`.
   Lecture Notes in Mathematics **1547**, Springer, 1993.
 - H. E. Lacey, *The Isometric Theory of Classical Banach Spaces*, Grundlehren **208**,
   Springer, 1974.
+* Abraham Rueda Zoca, *A characterisation of $L_1$-preduals in terms of extending Lipschitz
+  maps*, arXiv:2104.06738 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -505,48 +507,51 @@ lemma DualAMSpace.isComp_sub {p q : StrongDual ℝ E} (hp : A.isComp p) (hq : A.
 @[expose] def DualAMSpace.compUnit : A.Comp := ⟨A.unit, A.isComp_unit⟩
 
 /-- Boolean complement `A.unit - p` in `A.Comp`. -/
-@[expose] def DualAMSpace.compCompl (p : A.Comp) : A.Comp := ⟨A.unit - p.1, A.isComp_compl p.2⟩
+@[expose] def DualAMSpace.compCompl (p : A.Comp) : A.Comp :=
+  ⟨A.unit - p.val, A.isComp_compl p.property⟩
 
 /-- Boolean meet `inf p q` in `A.Comp`. -/
-@[expose] def DualAMSpace.compInf (p q : A.Comp) : A.Comp := ⟨A.inf p.1 q.1, A.isComp_inf p.2 q.2⟩
+@[expose] def DualAMSpace.compInf (p q : A.Comp) : A.Comp :=
+  ⟨A.inf p.val q.val, A.isComp_inf p.property q.property⟩
 
 /-- Boolean join `sup p q` in `A.Comp`. -/
-@[expose] def DualAMSpace.compSup (p q : A.Comp) : A.Comp := ⟨A.sup p.1 q.1, A.isComp_sup p.2 q.2⟩
+@[expose] def DualAMSpace.compSup (p q : A.Comp) : A.Comp :=
+  ⟨A.sup p.val q.val, A.isComp_sup p.property q.property⟩
 
 @[simp]
-lemma DualAMSpace.compZero_val : (A.compZero).1 = 0 := rfl
+lemma DualAMSpace.compZero_val : (A.compZero).val = 0 := rfl
 
 @[simp]
-lemma DualAMSpace.compUnit_val : (A.compUnit).1 = A.unit := rfl
+lemma DualAMSpace.compUnit_val : (A.compUnit).val = A.unit := rfl
 
-lemma DualAMSpace.comp_norm_le_one (p : A.Comp) : ‖p.1‖ ≤ 1 := by
-  rw [A.norm_le_iff_of_nonneg p.2.1 zero_le_one, one_smul]
-  exact p.2.2.1
+lemma DualAMSpace.comp_norm_le_one (p : A.Comp) : ‖p.val‖ ≤ 1 := by
+  rw [A.norm_le_iff_of_nonneg p.property.1 zero_le_one, one_smul]
+  exact p.property.2.1
 
-lemma DualAMSpace.comp_norm_eq_one {p : A.Comp} (hp : p.1 ≠ 0) : ‖p.1‖ = 1 := by
+lemma DualAMSpace.comp_norm_eq_one {p : A.Comp} (hp : p.val ≠ 0) : ‖p.val‖ = 1 := by
   refine _root_.le_antisymm (A.comp_norm_le_one p) ?_
   by_contra hlt
   push Not at hlt
-  set r := ‖p.1‖
-  have hr_nn : 0 ≤ r := norm_nonneg p.1
+  set r := ‖p.val‖
+  have hr_nn : 0 ≤ r := norm_nonneg p.val
   have h1mr : 0 < 1 - r := sub_pos.mpr hlt
-  have hp_le_re : A.le p.1 (r • A.unit) := (A.norm_le_iff_of_nonneg p.2.1 hr_nn).mp le_rfl
-  have h1mr_e : A.le ((1 - r) • A.unit) (A.unit - p.1) := by
+  have hp_le_re : A.le p.val (r • A.unit) := (A.norm_le_iff_of_nonneg p.property.1 hr_nn).mp le_rfl
+  have h1mr_e : A.le ((1 - r) • A.unit) (A.unit - p.val) := by
     have h1 := A.le_add_left (A.le_neg hp_le_re) A.unit
     have heq1 : A.unit + -(r • A.unit) = (1 - r) • A.unit := by module
-    have heq2 : A.unit + -p.1 = A.unit - p.1 := by module
+    have heq2 : A.unit + -p.val = A.unit - p.val := by module
     rwa [heq1, heq2] at h1
-  have h1mr_p : A.le ((1 - r) • p.1) (A.unit - p.1) :=
-    A.le_trans (A.le_smul h1mr.le p.2.2.1) h1mr_e
-  have h1mr_p_le : A.le ((1 - r) • p.1) p.1 := by
+  have h1mr_p : A.le ((1 - r) • p.val) (A.unit - p.val) :=
+    A.le_trans (A.le_smul h1mr.le p.property.2.1) h1mr_e
+  have h1mr_p_le : A.le ((1 - r) • p.val) p.val := by
     rw [A.le_iff_sub_nonneg]
-    have heq : p.1 - (1 - r) • p.1 = r • p.1 := by module
+    have heq : p.val - (1 - r) • p.val = r • p.val := by module
     rw [heq]
-    simpa only [smul_zero] using A.le_smul hr_nn p.2.1
-  have hzero : (1 - r) • p.1 = 0 := by
-    refine A.le_antisymm ?_ (by simpa only [smul_zero] using A.le_smul h1mr.le p.2.1)
+    simpa only [smul_zero] using A.le_smul hr_nn p.property.1
+  have hzero : (1 - r) • p.val = 0 := by
+    refine A.le_antisymm ?_ (by simpa only [smul_zero] using A.le_smul h1mr.le p.property.1)
     have := A.le_inf h1mr_p_le h1mr_p
-    rwa [p.2.2.2] at this
+    rwa [p.property.2.2] at this
   exact hp ((smul_eq_zero.mp hzero).resolve_left h1mr.ne')
 
 end Components
@@ -557,10 +562,10 @@ variable (A : DualAMSpace E)
 
 private lemma mProjPos_exists (p : A.Comp) (u : StrongDual ℝ E) :
     ∃ s : StrongDual ℝ E,
-      (∀ n : ℕ, A.le (A.inf u ((n : ℝ) • p.1)) s) ∧
-      ∀ v, (∀ n : ℕ, A.le (A.inf u ((n : ℝ) • p.1)) v) → A.le s v := by
-  let S : Set (StrongDual ℝ E) := { w | ∃ n : ℕ, w = A.inf u ((n : ℝ) • p.1) }
-  have h0 : A.inf u ((0 : ℕ) • p.1) ∈ S := ⟨0, by simp⟩
+      (∀ n : ℕ, A.le (A.inf u ((n : ℝ) • p.val)) s) ∧
+      ∀ v, (∀ n : ℕ, A.le (A.inf u ((n : ℝ) • p.val)) v) → A.le s v := by
+  let S : Set (StrongDual ℝ E) := { w | ∃ n : ℕ, w = A.inf u ((n : ℝ) • p.val) }
+  have h0 : A.inf u ((0 : ℕ) • p.val) ∈ S := ⟨0, by simp⟩
   have hub : ∀ w ∈ S, A.le w u := by rintro _ ⟨n, rfl⟩; exact A.inf_le_left _ _
   obtain ⟨s, hs1, hs2⟩ := A.exists_sSup h0 hub
   refine ⟨s, fun n ↦ hs1 _ ⟨n, rfl⟩, fun v hv ↦ hs2 v ?_⟩
@@ -571,11 +576,11 @@ private noncomputable def mProjPos (p : A.Comp) (u : StrongDual ℝ E) : StrongD
   Classical.choose (mProjPos_exists A p u)
 
 private lemma mProjPos_le_bound (p : A.Comp) (u : StrongDual ℝ E) (n : ℕ) :
-    A.le (A.inf u ((n : ℝ) • p.1)) (mProjPos A p u) :=
+    A.le (A.inf u ((n : ℝ) • p.val)) (mProjPos A p u) :=
   (Classical.choose_spec (mProjPos_exists A p u)).1 n
 
 private lemma mProjPos_lub (p : A.Comp) {u v : StrongDual ℝ E}
-    (hv : ∀ n : ℕ, A.le (A.inf u ((n : ℝ) • p.1)) v) : A.le (mProjPos A p u) v :=
+    (hv : ∀ n : ℕ, A.le (A.inf u ((n : ℝ) • p.val)) v) : A.le (mProjPos A p u) v :=
   (Classical.choose_spec (mProjPos_exists A p u)).2 v hv
 
 private lemma mProjPos_nonneg (p : A.Comp) {u : StrongDual ℝ E} (hu : A.le 0 u) :
@@ -594,25 +599,25 @@ private lemma mProjPos_mono (p : A.Comp) {u v : StrongDual ℝ E}
 
 private lemma mProjPos_add_compl (p : A.Comp) {u : StrongDual ℝ E} (hu : A.le 0 u) :
     mProjPos A p u + mProjPos A (A.compCompl p) u = u := by
-  have hcp0 : A.le 0 (A.unit - p.1) := (A.isComp_compl p.2).1
+  have hcp0 : A.le 0 (A.unit - p.val) := (A.isComp_compl p.property).1
   have hpair : ∀ n : ℕ,
-      A.inf u ((n : ℝ) • p.1) + A.inf u ((n : ℝ) • (A.unit - p.1)) =
+      A.inf u ((n : ℝ) • p.val) + A.inf u ((n : ℝ) • (A.unit - p.val)) =
         A.inf u ((n : ℝ) • A.unit) := by
     intro n
-    have hdisj : A.inf ((n : ℝ) • p.1) ((n : ℝ) • (A.unit - p.1)) = 0 := by
-      rw [A.inf_smul (Nat.cast_nonneg n) p.1 (A.unit - p.1), p.2.2.2, smul_zero]
-    have hdisj2 : A.inf (A.inf u ((n : ℝ) • p.1)) (A.inf u ((n : ℝ) • (A.unit - p.1))) = 0 := by
+    have hdisj : A.inf ((n : ℝ) • p.val) ((n : ℝ) • (A.unit - p.val)) = 0 := by
+      rw [A.inf_smul (Nat.cast_nonneg n) p.val (A.unit - p.val), p.property.2.2, smul_zero]
+    have hdisj2 : A.inf (A.inf u ((n : ℝ) • p.val)) (A.inf u ((n : ℝ) • (A.unit - p.val))) = 0 := by
       refine A.le_antisymm ?_
         (A.le_inf (A.le_inf hu
-          (by simpa only [smul_zero] using A.le_smul (Nat.cast_nonneg n) p.2.1))
+          (by simpa only [smul_zero] using A.le_smul (Nat.cast_nonneg n) p.property.1))
           (A.le_inf hu (by simpa only [smul_zero] using A.le_smul (Nat.cast_nonneg n) hcp0)))
       exact A.le_trans (A.inf_mono (A.inf_le_right _ _) (A.inf_le_right _ _))
         (by rw [hdisj]; exact A.le_refl 0)
-    have hsum := A.sup_add_inf (A.inf u ((n : ℝ) • p.1)) (A.inf u ((n : ℝ) • (A.unit - p.1)))
+    have hsum := A.sup_add_inf (A.inf u ((n : ℝ) • p.val)) (A.inf u ((n : ℝ) • (A.unit - p.val)))
     rw [hdisj2, add_zero] at hsum
     rw [← hsum, ← A.inf_sup_distrib]
-    have hsup : A.sup ((n : ℝ) • p.1) ((n : ℝ) • (A.unit - p.1)) = (n : ℝ) • A.unit := by
-      have h := A.sup_add_inf ((n : ℝ) • p.1) ((n : ℝ) • (A.unit - p.1))
+    have hsup : A.sup ((n : ℝ) • p.val) ((n : ℝ) • (A.unit - p.val)) = (n : ℝ) • A.unit := by
+      have h := A.sup_add_inf ((n : ℝ) • p.val) ((n : ℝ) • (A.unit - p.val))
       rw [hdisj, add_zero, ← smul_add, add_sub_cancel] at h
       exact h
     rw [hsup]
@@ -623,15 +628,15 @@ private lemma mProjPos_add_compl (p : A.Comp) {u : StrongDual ℝ E} (hu : A.le 
     refine (A.le_sub_iff).mp (mProjPos_lub A (A.compCompl p) fun k ↦ ?_)
     refine (A.le_sub_iff).mpr ?_
     let N := max m k
-    have hm : A.le ((m : ℝ) • p.1) ((N : ℝ) • p.1) := by
+    have hm : A.le ((m : ℝ) • p.val) ((N : ℝ) • p.val) := by
       rw [A.le_iff_sub_nonneg, ← sub_smul]
       have hle : (m : ℝ) ≤ (N : ℝ) := by exact_mod_cast le_max_left m k
-      simpa only [smul_zero] using A.le_smul (sub_nonneg.mpr hle) p.2.1
-    have hk : A.le ((k : ℝ) • (A.unit - p.1)) ((N : ℝ) • (A.unit - p.1)) := by
+      simpa only [smul_zero] using A.le_smul (sub_nonneg.mpr hle) p.property.1
+    have hk : A.le ((k : ℝ) • (A.unit - p.val)) ((N : ℝ) • (A.unit - p.val)) := by
       rw [A.le_iff_sub_nonneg, ← sub_smul]
       have hle : (k : ℝ) ≤ (N : ℝ) := by exact_mod_cast le_max_right m k
       simpa only [smul_zero] using A.le_smul (sub_nonneg.mpr hle) hcp0
-    change A.le (A.inf u ((k : ℝ) • (A.unit - p.1)) + A.inf u ((m : ℝ) • p.1)) u
+    change A.le (A.inf u ((k : ℝ) • (A.unit - p.val)) + A.inf u ((m : ℝ) • p.val)) u
     rw [add_comm]
     exact A.le_trans (A.le_add (A.inf_mono (A.le_refl u) hm) (A.inf_mono (A.le_refl u) hk))
       (by rw [hpair N]; exact A.inf_le_left _ _)
@@ -648,8 +653,8 @@ private lemma mProjPos_add (p : A.Comp) {u v : StrongDual ℝ E} (hu : A.le 0 u)
   have hsub : ∀ q : A.Comp, A.le (mProjPos A q (u + v)) (mProjPos A q u + mProjPos A q v) := by
     intro q
     refine mProjPos_lub A q fun n ↦ ?_
-    have hq : A.le 0 ((n : ℝ) • q.1) := by
-      simpa only [smul_zero] using A.le_smul (Nat.cast_nonneg n) q.2.1
+    have hq : A.le 0 ((n : ℝ) • q.val) := by
+      simpa only [smul_zero] using A.le_smul (Nat.cast_nonneg n) q.property.1
     exact A.le_trans (A.inf_add_le hu hv hq)
       (A.le_add (mProjPos_le_bound A q u n) (mProjPos_le_bound A q v n))
   have h1 := hsub p
@@ -691,19 +696,19 @@ private lemma mProjPos_smul (p : A.Comp) {c : ℝ} (hc : 0 ≤ c) {u : StrongDua
     · refine mProjPos_lub A p fun n ↦ ?_
       obtain ⟨k, hk⟩ := exists_nat_ge ((n : ℝ) / c)
       have hnk : (n : ℝ) ≤ c * (k : ℝ) := (div_le_iff₀' hcpos).mp hk
-      have hle : A.le ((n : ℝ) • p.1) (c • ((k : ℝ) • p.1)) := by
+      have hle : A.le ((n : ℝ) • p.val) (c • ((k : ℝ) • p.val)) := by
         rw [smul_smul, A.le_iff_sub_nonneg, ← sub_smul]
-        simpa only [smul_zero] using A.le_smul (sub_nonneg.mpr hnk) p.2.1
+        simpa only [smul_zero] using A.le_smul (sub_nonneg.mpr hnk) p.property.1
       refine A.le_trans (A.inf_mono (A.le_refl _) hle) ?_
       rw [A.inf_smul hc]
       exact A.le_smul hc (mProjPos_le_bound A p u k)
     · have hinv : A.le (mProjPos A p u) (c⁻¹ • mProjPos A p (c • u)) := by
         refine mProjPos_lub A p fun n ↦ ?_
         obtain ⟨k, hk⟩ := exists_nat_ge (c * (n : ℝ))
-        have hle : A.le ((c * (n : ℝ)) • p.1) ((k : ℝ) • p.1) := by
+        have hle : A.le ((c * (n : ℝ)) • p.val) ((k : ℝ) • p.val) := by
           rw [A.le_iff_sub_nonneg, ← sub_smul]
-          simpa only [smul_zero] using A.le_smul (sub_nonneg.mpr hk) p.2.1
-        have hstep : A.le (c • A.inf u ((n : ℝ) • p.1)) (mProjPos A p (c • u)) := by
+          simpa only [smul_zero] using A.le_smul (sub_nonneg.mpr hk) p.property.1
+        have hstep : A.le (c • A.inf u ((n : ℝ) • p.val)) (mProjPos A p (c • u)) := by
           rw [← A.inf_smul hc, smul_smul]
           exact A.le_trans (A.inf_mono (A.le_refl _) hle) (mProjPos_le_bound A p (c • u) k)
         simpa only [inv_smul_smul₀ hcpos.ne'] using A.le_smul (inv_nonneg.mpr hc) hstep
@@ -711,7 +716,7 @@ private lemma mProjPos_smul (p : A.Comp) {c : ℝ} (hc : 0 ≤ c) {u : StrongDua
 
 private lemma mProjPos_disjoint_compl (p : A.Comp) {u : StrongDual ℝ E} (hu : A.le 0 u) :
     A.inf (mProjPos A p u) (mProjPos A (A.compCompl p) u) = 0 := by
-  have hcp0 : A.le 0 (A.unit - p.1) := (A.isComp_compl p.2).1
+  have hcp0 : A.le 0 (A.unit - p.val) := (A.isComp_compl p.property).1
   have h1 := mProjPos_nonneg A p hu
   have h2 := mProjPos_nonneg A (A.compCompl p) hu
   refine A.le_antisymm ?_ (A.le_inf h1 h2)
@@ -722,47 +727,47 @@ private lemma mProjPos_disjoint_compl (p : A.Comp) {u : StrongDual ℝ E} (hu : 
   have hstep : A.le (mProjPos A p u) (mProjPos A p u - w) := by
     refine mProjPos_lub A p fun n ↦ ?_
     refine A.le_sub_iff.mpr ?_
-    have hdisj : A.inf (A.inf u ((n : ℝ) • p.1)) w = 0 := by
+    have hdisj : A.inf (A.inf u ((n : ℝ) • p.val)) w = 0 := by
       refine A.le_antisymm ?_
         (A.le_inf (A.le_inf hu
-          (by simpa only [smul_zero] using A.le_smul (Nat.cast_nonneg n) p.2.1))
+          (by simpa only [smul_zero] using A.le_smul (Nat.cast_nonneg n) p.property.1))
           hw0)
-      have hwq_ub : A.le (A.inf (A.inf u ((n : ℝ) • p.1)) w)
-          (A.inf ((n : ℝ) • p.1) (mProjPos A (A.compCompl p) u)) :=
+      have hwq_ub : A.le (A.inf (A.inf u ((n : ℝ) • p.val)) w)
+          (A.inf ((n : ℝ) • p.val) (mProjPos A (A.compCompl p) u)) :=
         A.inf_mono (A.inf_le_right _ _) hwq
       obtain ⟨M, hM⟩ := exists_nat_ge ‖u‖
       have huM : A.le u ((M : ℝ) • A.unit) :=
         (A.norm_le_iff_of_nonneg hu (Nat.cast_nonneg M)).mp hM
-      have hqM : A.le (mProjPos A (A.compCompl p) u) ((M : ℝ) • (A.unit - p.1)) := by
+      have hqM : A.le (mProjPos A (A.compCompl p) u) ((M : ℝ) • (A.unit - p.val)) := by
         refine mProjPos_lub A (A.compCompl p) fun k ↦ ?_
-        change A.le (A.inf u ((k : ℝ) • (A.unit - p.1))) ((M : ℝ) • (A.unit - p.1))
-        have hle1 : A.le (A.inf u ((k : ℝ) • (A.unit - p.1)))
-            (A.inf ((M : ℝ) • A.unit) ((k : ℝ) • (A.unit - p.1))) :=
+        change A.le (A.inf u ((k : ℝ) • (A.unit - p.val))) ((M : ℝ) • (A.unit - p.val))
+        have hle1 : A.le (A.inf u ((k : ℝ) • (A.unit - p.val)))
+            (A.inf ((M : ℝ) • A.unit) ((k : ℝ) • (A.unit - p.val))) :=
           A.inf_mono huM (A.le_refl _)
-        have hdisj_p : A.inf ((M : ℝ) • p.1) ((k : ℝ) • (A.unit - p.1)) = 0 := by
-          have h0 := A.inf_smul_eq_zero p.2.1 hcp0 p.2.2.2 (Nat.cast_nonneg k)
+        have hdisj_p : A.inf ((M : ℝ) • p.val) ((k : ℝ) • (A.unit - p.val)) = 0 := by
+          have h0 := A.inf_smul_eq_zero p.property.1 hcp0 p.property.2.2 (Nat.cast_nonneg k)
           rw [A.inf_comm] at h0 ⊢
           exact A.inf_smul_eq_zero
             (by simpa only [smul_zero] using A.le_smul (Nat.cast_nonneg k) hcp0)
-            p.2.1 h0 (Nat.cast_nonneg M)
-        have hsplit : (M : ℝ) • A.unit = (M : ℝ) • p.1 + (M : ℝ) • (A.unit - p.1) := by
+            p.property.1 h0 (Nat.cast_nonneg M)
+        have hsplit : (M : ℝ) • A.unit = (M : ℝ) • p.val + (M : ℝ) • (A.unit - p.val) := by
           rw [← smul_add, add_sub_cancel]
         rw [hsplit] at hle1
         have hle2 := A.inf_add_le
-          (by simpa only [smul_zero] using A.le_smul (Nat.cast_nonneg M) p.2.1)
+          (by simpa only [smul_zero] using A.le_smul (Nat.cast_nonneg M) p.property.1)
           (by simpa only [smul_zero] using A.le_smul (Nat.cast_nonneg M) hcp0)
           (by simpa only [smul_zero] using A.le_smul (Nat.cast_nonneg k) hcp0)
         rw [hdisj_p, zero_add] at hle2
         exact A.le_trans hle1 (A.le_trans hle2 (A.inf_le_left _ _))
-      have hdisj_nm : A.inf ((n : ℝ) • p.1) ((M : ℝ) • (A.unit - p.1)) = 0 := by
-        have h0 := A.inf_smul_eq_zero p.2.1 hcp0 p.2.2.2 (Nat.cast_nonneg M)
+      have hdisj_nm : A.inf ((n : ℝ) • p.val) ((M : ℝ) • (A.unit - p.val)) = 0 := by
+        have h0 := A.inf_smul_eq_zero p.property.1 hcp0 p.property.2.2 (Nat.cast_nonneg M)
         rw [A.inf_comm] at h0 ⊢
         exact A.inf_smul_eq_zero
           (by simpa only [smul_zero] using A.le_smul (Nat.cast_nonneg M) hcp0)
-          p.2.1 h0 (Nat.cast_nonneg n)
+          p.property.1 h0 (Nat.cast_nonneg n)
       exact A.le_trans hwq_ub (A.le_trans (A.inf_mono (A.le_refl _) hqM)
         (by rw [hdisj_nm]; exact A.le_refl 0))
-    have hsup := A.sup_add_inf (A.inf u ((n : ℝ) • p.1)) w
+    have hsup := A.sup_add_inf (A.inf u ((n : ℝ) • p.val)) w
     rw [hdisj, add_zero] at hsup
     rw [← hsup]
     exact A.sup_le (mProjPos_le_bound A p u n) hwp
@@ -774,32 +779,33 @@ private lemma mProjPos_disjoint_compl (p : A.Comp) {u : StrongDual ℝ E} (hu : 
 
 private lemma mProjPos_le_smul_comp (p : A.Comp) {u : StrongDual ℝ E}
     {M : ℝ} (hM : 0 ≤ M) (huM : A.le u (M • A.unit)) :
-    A.le (mProjPos A p u) (M • p.1) := by
-  have hcp0 : A.le 0 (A.unit - p.1) := (A.isComp_compl p.2).1
+    A.le (mProjPos A p u) (M • p.val) := by
+  have hcp0 : A.le 0 (A.unit - p.val) := (A.isComp_compl p.property).1
   refine mProjPos_lub A p fun n ↦ ?_
-  have hle1 : A.le (A.inf u ((n : ℝ) • p.1)) (A.inf (M • A.unit) ((n : ℝ) • p.1)) :=
+  have hle1 : A.le (A.inf u ((n : ℝ) • p.val)) (A.inf (M • A.unit) ((n : ℝ) • p.val)) :=
     A.inf_mono huM (A.le_refl _)
-  have hsplit : M • A.unit = M • p.1 + M • (A.unit - p.1) := by rw [← smul_add, add_sub_cancel]
+  have hsplit : M • A.unit = M • p.val + M • (A.unit - p.val) := by rw [← smul_add, add_sub_cancel]
   rw [hsplit] at hle1
-  have hdisj : A.inf (M • (A.unit - p.1)) ((n : ℝ) • p.1) = 0 := by
-    have h0 := A.inf_smul_eq_zero hcp0 p.2.1 (by rw [A.inf_comm]; exact p.2.2.2)
+  have hdisj : A.inf (M • (A.unit - p.val)) ((n : ℝ) • p.val) = 0 := by
+    have h0 := A.inf_smul_eq_zero hcp0 p.property.1 (by rw [A.inf_comm]; exact p.property.2.2)
       (Nat.cast_nonneg n)
     rw [A.inf_comm] at h0 ⊢
-    exact A.inf_smul_eq_zero (by simpa only [smul_zero] using A.le_smul (Nat.cast_nonneg n) p.2.1)
+    exact A.inf_smul_eq_zero
+      (by simpa only [smul_zero] using A.le_smul (Nat.cast_nonneg n) p.property.1)
       hcp0 h0 hM
   have hle2 := A.inf_add_le
-    (by simpa only [smul_zero] using A.le_smul hM p.2.1)
+    (by simpa only [smul_zero] using A.le_smul hM p.property.1)
     (by simpa only [smul_zero] using A.le_smul hM hcp0)
-    (by simpa only [smul_zero] using A.le_smul (Nat.cast_nonneg n) p.2.1)
+    (by simpa only [smul_zero] using A.le_smul (Nat.cast_nonneg n) p.property.1)
   rw [hdisj, add_zero] at hle2
   exact A.le_trans hle1 (A.le_trans hle2 (A.inf_le_left _ _))
 
-private lemma mProjPos_unit (p : A.Comp) : mProjPos A p A.unit = p.1 := by
+private lemma mProjPos_unit (p : A.Comp) : mProjPos A p A.unit = p.val := by
   refine A.le_antisymm (by
     simpa only [one_smul] using mProjPos_le_smul_comp A p zero_le_one
       (by rw [one_smul]; exact A.le_refl _)) ?_
   have h := mProjPos_le_bound A p A.unit 1
-  simpa only [Nat.cast_one, one_smul, A.inf_eq_right p.2.2.1] using h
+  simpa only [Nat.cast_one, one_smul, A.inf_eq_right p.property.2.1] using h
 
 private lemma mProjPos_comp (p q : A.Comp) {u : StrongDual ℝ E} (hu : A.le 0 u) :
     mProjPos A p (mProjPos A q u) = mProjPos A (A.compInf p q) u := by
@@ -808,30 +814,31 @@ private lemma mProjPos_comp (p q : A.Comp) {u : StrongDual ℝ E} (hu : A.le 0 u
     obtain ⟨M, hM⟩ := exists_nat_ge ‖u‖
     have huM : A.le u ((M : ℝ) • A.unit) :=
       (A.norm_le_iff_of_nonneg hu (Nat.cast_nonneg M)).mp hM
-    have hqM : A.le (mProjPos A q u) ((M : ℝ) • q.1) :=
+    have hqM : A.le (mProjPos A q u) ((M : ℝ) • q.val) :=
       mProjPos_le_smul_comp A q (Nat.cast_nonneg M) huM
     let N := max n M
     have hnN_le : (n : ℝ) ≤ (N : ℝ) := by exact_mod_cast le_max_left n M
-    have hnN : A.le ((n : ℝ) • p.1) ((N : ℝ) • p.1) := by
+    have hnN : A.le ((n : ℝ) • p.val) ((N : ℝ) • p.val) := by
       rw [A.le_iff_sub_nonneg, ← sub_smul]
-      simpa only [smul_zero] using A.le_smul (sub_nonneg.mpr hnN_le) p.2.1
+      simpa only [smul_zero] using A.le_smul (sub_nonneg.mpr hnN_le) p.property.1
     have hMN_le : (M : ℝ) ≤ (N : ℝ) := by exact_mod_cast le_max_right n M
-    have hMN : A.le ((M : ℝ) • q.1) ((N : ℝ) • q.1) := by
+    have hMN : A.le ((M : ℝ) • q.val) ((N : ℝ) • q.val) := by
       rw [A.le_iff_sub_nonneg, ← sub_smul]
-      simpa only [smul_zero] using A.le_smul (sub_nonneg.mpr hMN_le) q.2.1
-    have h1 : A.le (A.inf (mProjPos A q u) ((n : ℝ) • p.1))
-        (A.inf u ((N : ℝ) • A.inf p.1 q.1)) := by
+      simpa only [smul_zero] using A.le_smul (sub_nonneg.mpr hMN_le) q.property.1
+    have h1 : A.le (A.inf (mProjPos A q u) ((n : ℝ) • p.val))
+        (A.inf u ((N : ℝ) • A.inf p.val q.val)) := by
       rw [← A.inf_smul (Nat.cast_nonneg N)]
       refine A.le_inf (A.le_trans (A.inf_le_left _ _) (mProjPos_le_self A q u)) ?_
       exact A.le_inf (A.le_trans (A.inf_le_right _ _) hnN)
         (A.le_trans (A.inf_le_left _ _) (A.le_trans hqM hMN))
     exact A.le_trans h1 (mProjPos_le_bound A (A.compInf p q) u N)
   · refine mProjPos_lub A (A.compInf p q) fun n ↦ ?_
-    have hle1 : A.le (A.inf u ((n : ℝ) • A.inf p.1 q.1)) (mProjPos A q u) :=
-      A.le_trans (A.inf_mono (A.le_refl u) (A.le_smul (Nat.cast_nonneg n) (A.inf_le_right p.1 q.1)))
+    have hle1 : A.le (A.inf u ((n : ℝ) • A.inf p.val q.val)) (mProjPos A q u) :=
+      A.le_trans
+        (A.inf_mono (A.le_refl u) (A.le_smul (Nat.cast_nonneg n) (A.inf_le_right p.val q.val)))
         (mProjPos_le_bound A q u n)
-    have hle2 : A.le (A.inf u ((n : ℝ) • A.inf p.1 q.1)) ((n : ℝ) • p.1) :=
-      A.le_trans (A.inf_le_right _ _) (A.le_smul (Nat.cast_nonneg n) (A.inf_le_left p.1 q.1))
+    have hle2 : A.le (A.inf u ((n : ℝ) • A.inf p.val q.val)) ((n : ℝ) • p.val) :=
+      A.le_trans (A.inf_le_right _ _) (A.le_smul (Nat.cast_nonneg n) (A.inf_le_left p.val q.val))
     exact A.le_trans (A.le_inf hle1 hle2) (mProjPos_le_bound A p (mProjPos A q u) n)
 
 private lemma mProjPos_eq_of_diff (p : A.Comp) {a b c d : StrongDual ℝ E}
@@ -998,15 +1005,15 @@ lemma DualAMSpace.mProj_le_of_nonneg (p : A.Comp) {u : StrongDual ℝ E} (hu : A
   exact mProjPos_le_self A p u
 
 lemma DualAMSpace.mProj_eq_zero_of_inf_zero (p : A.Comp) {u : StrongDual ℝ E}
-    (hu : A.le 0 u) (h : A.inf u p.1 = 0) : A.mProj p u = 0 := by
+    (hu : A.le 0 u) (h : A.inf u p.val = 0) : A.mProj p u = 0 := by
   change mProjFun A p u = 0
   rw [mProjFun_of_nonneg A p hu]
   refine A.le_antisymm (mProjPos_lub A p fun n ↦ ?_) (mProjPos_nonneg A p hu)
-  rw [A.inf_nsmul_eq_zero hu p.2.1 h n]
+  rw [A.inf_nsmul_eq_zero hu p.property.1 h n]
   exact A.le_refl 0
 
-lemma DualAMSpace.mProj_unit (p : A.Comp) : A.mProj p A.unit = p.1 := by
-  change mProjFun A p A.unit = p.1
+lemma DualAMSpace.mProj_unit (p : A.Comp) : A.mProj p A.unit = p.val := by
+  change mProjFun A p A.unit = p.val
   rw [mProjFun_of_nonneg A p A.zero_le_unit, mProjPos_unit]
 
 lemma DualAMSpace.mProj_comp (p q : A.Comp) (u : StrongDual ℝ E) :
@@ -1022,7 +1029,7 @@ lemma DualAMSpace.mProj_comp (p q : A.Comp) (u : StrongDual ℝ E) :
 lemma DualAMSpace.mProj_idem (p : A.Comp) (u : StrongDual ℝ E) :
     A.mProj p (A.mProj p u) = A.mProj p u := by
   rw [A.mProj_comp]
-  have hpp : A.compInf p p = p := Subtype.ext (A.inf_self p.1)
+  have hpp : A.compInf p p = p := Subtype.ext (A.inf_self p.val)
   rw [hpp]
 
 lemma DualAMSpace.mProj_zero (u : StrongDual ℝ E) : A.mProj A.compZero u = 0 := by
@@ -1042,33 +1049,33 @@ lemma DualAMSpace.mProj_unit_comp (u : StrongDual ℝ E) : A.mProj A.compUnit u 
   rw [hcompl, A.mProj_zero, add_zero] at h
   exact h
 
-lemma DualAMSpace.mProj_apply_comp (p q : A.Comp) : A.mProj p q.1 = A.inf p.1 q.1 := by
+lemma DualAMSpace.mProj_apply_comp (p q : A.Comp) : A.mProj p q.val = A.inf p.val q.val := by
   conv_lhs => rw [← A.mProj_unit q]
   rw [A.mProj_comp, A.mProj_unit]
   rfl
 
-lemma DualAMSpace.mProj_of_disjoint {p q : A.Comp} (h : A.inf p.1 q.1 = 0)
+lemma DualAMSpace.mProj_of_disjoint {p q : A.Comp} (h : A.inf p.val q.val = 0)
     (u : StrongDual ℝ E) : A.mProj p (A.mProj q u) = 0 := by
   rw [A.mProj_comp]
   have h0 : A.compInf p q = A.compZero := Subtype.ext h
   rw [h0, A.mProj_zero]
 
-lemma DualAMSpace.mProj_add_of_disjoint {p q : A.Comp} (h : A.inf p.1 q.1 = 0)
+lemma DualAMSpace.mProj_add_of_disjoint {p q : A.Comp} (h : A.inf p.val q.val = 0)
     (u : StrongDual ℝ E) :
     A.mProj (A.compSup p q) u = A.mProj p u + A.mProj q u := by
-  have hle_p : A.le p.1 (A.sup p.1 q.1) := A.le_sup_left _ _
-  have hle_q : A.le q.1 (A.sup p.1 q.1) := A.le_sup_right _ _
-  have hsup_eq : A.sup p.1 q.1 = p.1 + q.1 := by
-    have := A.sup_add_inf p.1 q.1
+  have hle_p : A.le p.val (A.sup p.val q.val) := A.le_sup_left _ _
+  have hle_q : A.le q.val (A.sup p.val q.val) := A.le_sup_right _ _
+  have hsup_eq : A.sup p.val q.val = p.val + q.val := by
+    have := A.sup_add_inf p.val q.val
     rw [h, add_zero] at this; exact this
   have hcompl_eq : A.compInf (A.compCompl p) (A.compSup p q) = q := by
     apply Subtype.ext
-    change A.inf (A.unit - p.1) (A.sup p.1 q.1) = q.1
-    rw [A.inf_sup_distrib, A.inf_comm (A.unit - p.1) p.1, p.2.2.2]
-    have hq_le : A.le q.1 (A.unit - p.1) := by
+    change A.inf (A.unit - p.val) (A.sup p.val q.val) = q.val
+    rw [A.inf_sup_distrib, A.inf_comm (A.unit - p.val) p.val, p.property.2.2]
+    have hq_le : A.le q.val (A.unit - p.val) := by
       rw [A.le_sub_iff, add_comm, ← hsup_eq]
-      exact (A.compSup p q).2.2.1
-    rw [A.inf_eq_right hq_le, A.sup_eq_right q.2.1]
+      exact (A.compSup p q).property.2.1
+    rw [A.inf_eq_right hq_le, A.sup_eq_right q.property.1]
   have h1 := A.mProj_add_compl p (A.mProj (A.compSup p q) u)
   rw [A.mProj_comp, A.mProj_comp, hcompl_eq] at h1
   have h2 : A.compInf p (A.compSup p q) = p := Subtype.ext (A.inf_eq_left hle_p)

@@ -36,6 +36,11 @@ and conductance halve, giving exponential $\ell^2(\pi)$ variance and total-varia
   `ProbabilityTheory.Kernel.bottleneckRatio_stdLazyKernel_cycleKernel_two`,
   `ProbabilityTheory.Kernel.spectralGap_stdLazyKernel_cycleKernel_two`: non-vacuity and
   upper-Cheeger sharpness witnesses ($\gamma = 2 = 2\,\Phi_*$) on `Fin 2`.
+
+## References
+
+* Youngwoo Kwon, Qian Qin, Guanyang Wang, Yuchen Wei, *A phase transition in sampling from
+  Restricted Boltzmann Machines*, arXiv:2410.08423 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -695,23 +700,6 @@ theorem IsReversible.stationaryVar_iterate_stdLazyKernel_le_of_bottleneckRatio
     have h0 : ∀ g : S → ℝ, stationaryVar π g = 0 := fun g ↦
       le_antisymm (hex g) (stationaryVar_nonneg π g)
     rw [h0, h0, mul_zero]
-
-private lemma IsReversible.pow {T : Type*} [Countable T] [MeasurableSpace T]
-    [MeasurableSingletonClass T] {κ : Kernel T T} {π : Measure T}
-    (hrev : κ.IsReversible π) (n : ℕ) :
-    (κ ^ n).IsReversible π := by
-  induction n with
-  | zero => rw [pow_zero, Kernel.one_def]; exact isReversible_id π
-  | succ k ih =>
-    rw [isReversible_iff_singleton]; intro x y
-    rw [Nat.add_comm k 1, pow_add_apply_singleton κ 1 k x y, pow_one,
-      Nat.add_comm 1 k, pow_add_apply_singleton κ k 1 y x, pow_one,
-      ← ENNReal.tsum_mul_left, ← ENNReal.tsum_mul_left]
-    refine tsum_congr fun z ↦ ?_
-    calc π {x} * (κ x {z} * (κ ^ k) z {y})
-        = (π {x} * κ x {z}) * (κ ^ k) z {y} := by ring
-      _ = (π {z} * (κ ^ k) z {y}) * κ z {x} := by rw [isReversible_iff_singleton.mp hrev x z]; ring
-      _ = π {y} * ((κ ^ k) y {z} * κ z {x}) := by rw [isReversible_iff_singleton.mp ih z y]; ring
 
 /-- Total-variation spectral-gap mixing bound for $x \in S$ with $\pi_{\mathbb{R}}(\{x\}) > 0$:
 $\mathrm{d}_{\mathrm{TV}}(\kappa_{\mathrm{lazy}}^n(x, \cdot), \pi) \le

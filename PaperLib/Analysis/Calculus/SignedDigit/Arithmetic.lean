@@ -68,6 +68,8 @@ correctness with respect to `PaperLib.Real.evalSignedDigit` and closure of the c
   Logical Methods in Computer Science **7** (2011), no. 1, DOI: `10.2168/lmcs-7(1:8)2011`.
 - R. M. Dudley, *Real Analysis and Probability*, Cambridge University Press, 2002,
   DOI: `10.1017/cbo9780511755347`.
+* Franziskus Wiesnet, Nils Köpp, *Limits of real numbers in the binary signed digit
+  representation*, arXiv:2103.15702 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

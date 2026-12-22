@@ -25,6 +25,11 @@ axioms only):
    `O((√m + √n)^p)` moment bounds for all `p > 0`.
 3. Borel-measurable row-orthogonalization `C * rowOrthoFactor hmn C = [rowOrthoLeft hmn C | 0]`.
 4. Non-degenerate concrete `1 × 2` witness `!![3, 4]`.
+
+## References
+
+* Christian E. Häggblom, *Gaussian Critical-Threshold Instability in Real Phase Retrieval*,
+  arXiv:2609.28198 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

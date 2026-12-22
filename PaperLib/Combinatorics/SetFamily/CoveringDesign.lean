@@ -41,6 +41,11 @@ hypergraphs:
   `Finset.sum_powerset_bernoulliSubsetWeight_mul_card`
 - `Finset.exists_covering_subset_card_le`, `Finset.coveringNumber_le`
 - `Finset.coveringNumber_self_eq_one`, `Finset.coveringNumber_fin_three_two_one`
+
+## References
+
+* Ching-Fang Li, Mary Wootters, *Improved Bounds on Access-Redundancy Tradeoffs in Quantized
+  Linear Computations*, arXiv:2508.00183 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -327,12 +332,12 @@ private lemma exists_subset_covering_card_le_bernoulli_expectation {α β : Type
     U.filter fun S ↦ ∀ T ∈ F, ¬cov S T
   let extra (F : Finset β) : Finset β :=
     (uncovered F).attach.image fun S ↦
-      (hex_v S.1 (mem_filter.mp S.2).1).choose
+      (hex_v S.val (mem_filter.mp S.property).1).choose
   let repaired (F : Finset β) : Finset β := F ∪ extra F
   have hrepaired_sub : ∀ F ∈ B.powerset, repaired F ⊆ B := fun F hF ↦ by
     refine union_subset (mem_powerset.mp hF) fun T hT ↦ ?_
     rcases mem_image.mp hT with ⟨S, _, rfl⟩
-    exact (hex_v S.1 (mem_filter.mp S.2).1).choose_spec.1
+    exact (hex_v S.val (mem_filter.mp S.property).1).choose_spec.1
   have hrepaired_cov : ∀ F ∈ B.powerset, ∀ S ∈ U, ∃ T ∈ repaired F, cov S T := fun F _ S hS ↦ by
     by_cases hcov : ∃ T ∈ F, cov S T
     · rcases hcov with ⟨T, hTF, hST⟩
@@ -437,7 +442,7 @@ theorem exists_covering_subset_card_le {α β : Type*} (U : Finset α) (B : Fins
         linarith
       calc (1 - p) ^ d
           ≤ (Real.exp (-p)) ^ d := pow_le_pow_left₀ (sub_nonneg.mpr hp1) h1p_le_exp d
-        _ = Real.exp ((d : ℝ) * (-p)) := (Real.exp_nat_mul (-p) d).symm
+        _ = Real.exp ((d : ℝ) * (-p)) := (Real.exp_natCast_mul d (-p)).symm
         _ = Real.exp (-Real.log K) := by
             congr 1
             dsimp [p]

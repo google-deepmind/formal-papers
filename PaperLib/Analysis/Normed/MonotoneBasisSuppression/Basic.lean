@@ -436,7 +436,8 @@ theorem exists_unconditionalSchauderBasis_nnnormProjBound_gt
     simp only [sub_apply, ContinuousLinearMap.id_apply,
       ContinuousLinearMap.smulRight_apply, smul_apply, smul_eq_mul]
     abel
-  let e : X ≃L[ℝ] X := ContinuousLinearEquiv.equivOfInverse T S hST hTS
+  let e : X ≃L[ℝ] X := ContinuousLinearEquiv.ofContinuousLinearMap T S
+    (ContinuousLinearMap.ext hTS) (ContinuousLinearMap.ext hST)
   let b' : UnconditionalSchauderBasis ℕ ℝ X := b.map e
   refine ⟨b', ?_⟩
   have hb'_1 : b' 1 = b 1 + t • b 0 := by

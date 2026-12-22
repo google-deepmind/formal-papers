@@ -78,6 +78,8 @@ denotes `Matrix.loopExponentMatrix a`, and $\mathrm{rev}$ denotes `Fin.rev` / `F
   **393** (1993), 377–391.
 - M. Krawitz, *FJRW rings and Landau–Ginzburg mirror symmetry*, PhD thesis, University of Michigan,
   2010.
+* Alexander Belavin, Vladimir Belavin, Gleb Koshevoy, *Periods of the multiple
+  Berglund–Hübsch–Krawitz mirrors*, arXiv:2012.03320 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -102,16 +104,16 @@ theorem isCanonicalExponentTuple_comp_rev_iff {n : ℕ} (a : Fin n → ℕ) :
 /-- The $n \times n$ **atomic chain exponent matrix** $C(a)$ with entries
 $C(a)_{i, j} = a_i \delta_{i, j} + \delta_{i + 1, j}$. -/
 def chainExponentMatrix {n : ℕ} (a : Fin n → ℕ) : Matrix (Fin n) (Fin n) ℕ :=
-  of fun i j ↦ (if i = j then a i else 0) + (if i.1 + 1 = j.1 then 1 else 0)
+  of fun i j ↦ (if i = j then a i else 0) + (if i.val + 1 = j.val then 1 else 0)
 
 /-- Definitional matrix formula for `Matrix.chainExponentMatrix`. -/
 theorem chainExponentMatrix_def {n : ℕ} (a : Fin n → ℕ) : chainExponentMatrix a =
-    of fun i j ↦ (if i = j then a i else 0) + (if i.1 + 1 = j.1 then 1 else 0) := by rfl
+    of fun i j ↦ (if i = j then a i else 0) + (if i.val + 1 = j.val then 1 else 0) := by rfl
 
 /-- Entry formula for `Matrix.chainExponentMatrix`. -/
 @[simp, grind =] theorem chainExponentMatrix_apply {n : ℕ} (a : Fin n → ℕ) (i j : Fin n) :
     chainExponentMatrix a i j =
-      (if i = j then a i else 0) + (if i.1 + 1 = j.1 then 1 else 0) := by rfl
+      (if i = j then a i else 0) + (if i.val + 1 = j.val then 1 else 0) := by rfl
 
 private lemma prod_erase_pair_eq {ι M : Type*} [Fintype ι] [CommMonoid M] {i j : ι} (hij : j ≠ i)
     (f : ι → M) (h0 : ∀ k : ι, k ≠ i → k ≠ j → f k = 1) : (∏ k : ι, f k) = f i * f j := by
@@ -131,7 +133,7 @@ private lemma sum_erase_pair_eq {ι M : Type*} [Fintype ι] [AddCommMonoid M] {i
       (Finset.mem_erase.mp hk).1, add_zero]
 
 private lemma chainExponentMatrix_eq_zero_of_ne {n : ℕ} (a : Fin n → ℕ) {i j : Fin n}
-    (hij : i ≠ j) (hsup : i.1 + 1 ≠ j.1) : chainExponentMatrix a i j = 0 := by simp [hij, hsup]
+    (hij : i ≠ j) (hsup : i.val + 1 ≠ j.val) : chainExponentMatrix a i j = 0 := by simp [hij, hsup]
 
 /-- Explicit monomial expansion of $W_{C(a)}$:
 $W_{C(a)} = \sum_{i = 0}^{n - 2} X_i^{a_i} X_{i + 1} + X_{n - 1}^{a_{n - 1}}$ (for $n = m + 1$). -/
@@ -154,7 +156,7 @@ theorem invertiblePoly_chainExponentMatrix {R : Type*} [CommSemiring R] {m : ℕ
           ite_eq_left (by rw [Fin.val_castSucc, Fin.val_succ]), zero_add], pow_one]
   · rw [Finset.prod_eq_single (Fin.last m) (fun j _ hjl ↦ by
       rw [chainExponentMatrix_eq_zero_of_ne a hjl.symm
-        (by rw [Fin.val_last]; have := j.2; omega), pow_zero])
+        (by rw [Fin.val_last]; have := j.isLt; omega), pow_zero])
       (fun h ↦ False.elim (h (Finset.mem_univ _))),
       show chainExponentMatrix a (Fin.last m) (Fin.last m) = a (Fin.last m) by simp]
 
@@ -164,8 +166,8 @@ theorem invertiblePoly_chainExponentMatrix {R : Type*} [CommSemiring R] {m : ℕ
   rw [det_of_isUpperTriangular]
   · exact Finset.prod_congr rfl fun i _ ↦ by simp
   · intro i j hij
-    have hlt : j.1 < i.1 := hij
-    simp [chainExponentMatrix, show i ≠ j from ne_of_gt hij, show i.1 + 1 ≠ j.1 by omega]
+    have hlt : j.val < i.val := hij
+    simp [chainExponentMatrix, show i ≠ j from ne_of_gt hij, show i.val + 1 ≠ j.val by omega]
 
 /-- Exponential lower bound $\det C(a)_{\mathbb{Z}} \ge 2^n$ for canonical $a_i \ge 2$. -/
 theorem det_chainExponentMatrix_ge_two_pow {n : ℕ} {a : Fin n → ℕ} (ha : ∀ i : Fin n, 2 ≤ a i) :
@@ -183,33 +185,35 @@ theorem isNonsingularExponent_chainExponentMatrix_iff {n : ℕ} (a : Fin n → �
 /-- The $n \times n$ **atomic loop exponent matrix** $L(a)$ with entries
 $L(a)_{i, j} = a_i \delta_{i, j} + \delta_{(i + 1) \bmod n, j}$. -/
 def loopExponentMatrix {n : ℕ} (a : Fin n → ℕ) : Matrix (Fin n) (Fin n) ℕ :=
-  of fun i j ↦ (if i = j then a i else 0) + (if (i.1 + 1) % n = j.1 then 1 else 0)
+  of fun i j ↦ (if i = j then a i else 0) + (if (i.val + 1) % n = j.val then 1 else 0)
 
 /-- Definitional matrix formula for `Matrix.loopExponentMatrix`. -/
 theorem loopExponentMatrix_def {n : ℕ} (a : Fin n → ℕ) : loopExponentMatrix a =
-    of fun i j ↦ (if i = j then a i else 0) + (if (i.1 + 1) % n = j.1 then 1 else 0) := by rfl
+    of fun i j ↦ (if i = j then a i else 0) + (if (i.val + 1) % n = j.val then 1 else 0) := by rfl
 
 /-- Entry formula for `Matrix.loopExponentMatrix`. -/
 @[simp, grind =] theorem loopExponentMatrix_apply {n : ℕ} (a : Fin n → ℕ) (i j : Fin n) :
     loopExponentMatrix a i j =
-      (if i = j then a i else 0) + (if (i.1 + 1) % n = j.1 then 1 else 0) := by rfl
+      (if i = j then a i else 0) + (if (i.val + 1) % n = j.val then 1 else 0) := by rfl
 
 private lemma coe_finRotate_mod {n : ℕ} (hn : 0 < n) (i : Fin n) :
-    (finRotate n i).1 = (i.1 + 1) % n := by
+    (finRotate n i).val = (i.val + 1) % n := by
   cases n with
   | zero => omega
   | succ m =>
     rw [coe_finRotate]
     by_cases hlast : i = Fin.last m
     · subst hlast; simp
-    · simp [hlast, Nat.mod_eq_of_lt (show i.1 + 1 < m + 1 by have := Fin.val_lt_last hlast; omega)]
+    · simp [hlast, Nat.mod_eq_of_lt
+        (show i.val + 1 < m + 1 by have := Fin.val_lt_last hlast; omega)]
 
 private lemma finRotate_ne_self {n : ℕ} (hn : 2 ≤ n) (i : Fin n) : finRotate n i ≠ i :=
-  Equiv.Perm.mem_support.mp (by rw [support_finRotate_of_le hn]; exact Finset.mem_univ i)
+  Equiv.Perm.mem_supportFinset_iff.mp
+    (by rw [supportFinset_finRotate_of_le hn]; exact Finset.mem_univ i)
 
 private lemma loopExponentMatrix_diag {n : ℕ} (hn : 2 ≤ n) (a : Fin n → ℕ) (i : Fin n) :
     loopExponentMatrix a i i = a i := by
-  have hmod : (i.1 + 1) % n ≠ i.1 := by
+  have hmod : (i.val + 1) % n ≠ i.val := by
     rw [← coe_finRotate_mod (by omega) i]; exact fun h ↦ finRotate_ne_self hn i (Fin.ext h)
   simp [hmod]
 
@@ -220,7 +224,7 @@ private lemma loopExponentMatrix_finRotate {n : ℕ} (hn : 2 ≤ n) (a : Fin n �
 
 private lemma loopExponentMatrix_eq_zero_of_ne {n : ℕ} (hn : 2 ≤ n) (a : Fin n → ℕ) {i j : Fin n}
     (hij : j ≠ i) (hrot : j ≠ finRotate n i) : loopExponentMatrix a i j = 0 := by
-  have hmod : (i.1 + 1) % n ≠ j.1 := by
+  have hmod : (i.val + 1) % n ≠ j.val := by
     rw [← coe_finRotate_mod (by omega) i]; exact fun h ↦ hrot (Fin.ext h.symm)
   simp [hij.symm, hmod]
 
@@ -319,14 +323,15 @@ theorem rationalWeight_chainExponentMatrix_mem_Ioo {n : ℕ} {a : Fin n → ℕ}
       rationalWeight (chainExponentMatrix a) j < 1 := by
   have hns : IsNonsingularExponent (chainExponentMatrix a) :=
     (isNonsingularExponent_chainExponentMatrix_iff a).mpr fun i ↦ by have := ha i; omega
-  have hstep : ∀ d : ℕ, ∀ k : Fin n, n - 1 - k.1 = d →
+  have hstep : ∀ d : ℕ, ∀ k : Fin n, n - 1 - k.val = d →
       0 < rationalWeight (chainExponentMatrix a) k ∧
         rationalWeight (chainExponentMatrix a) k < 1 := fun d ↦ by
     induction d with
     | zero =>
       intro k hk
       have hrow := hns.sum_mul_rationalWeight k
-      rw [Finset.sum_eq_single k (fun m _ hmk ↦ by simp [hmk.symm, show k.1 + 1 ≠ m.1 by omega])
+      rw [Finset.sum_eq_single k
+        (fun m _ hmk ↦ by simp [hmk.symm, show k.val + 1 ≠ m.val by omega])
         (fun h ↦ False.elim (h (Finset.mem_univ k)))] at hrow
       simp only [chainExponentMatrix_apply, ↓reduceIte, Nat.add_eq_left, one_ne_zero, add_zero]
         at hrow
@@ -334,19 +339,19 @@ theorem rationalWeight_chainExponentMatrix_mem_Ioo {n : ℕ} {a : Fin n → ℕ}
       exact ⟨by nlinarith, by nlinarith⟩
     | succ d ih =>
       intro k hk
-      let k1 : Fin n := ⟨k.1 + 1, by omega⟩
+      let k1 : Fin n := ⟨k.val + 1, by omega⟩
       have hk1_ne : k1 ≠ k := fun h ↦ by have := congrArg Fin.val h; dsimp [k1] at this; omega
       rcases ih k1 (by dsimp [k1]; omega) with ⟨hq1_pos, hq1_lt⟩
       have hrow := hns.sum_mul_rationalWeight k
       rw [sum_erase_pair_eq hk1_ne _ fun m hmk hmk1 ↦ by
-        simp [hmk.symm, show k.1 + 1 ≠ m.1 from fun h ↦ hmk1 (Fin.ext h.symm)]] at hrow
+        simp [hmk.symm, show k.val + 1 ≠ m.val from fun h ↦ hmk1 (Fin.ext h.symm)]] at hrow
       rw [show chainExponentMatrix a k k = a k by simp,
         show chainExponentMatrix a k k1 = 1 by
           rw [chainExponentMatrix_apply, ite_eq_right hk1_ne.symm, ite_eq_left rfl, zero_add],
         Nat.cast_one, one_mul] at hrow
       have hak2 : (2 : ℚ) ≤ (a k : ℚ) := by exact_mod_cast ha k
       exact ⟨by nlinarith, by nlinarith⟩
-  exact hstep (n - 1 - j.1) j rfl
+  exact hstep (n - 1 - j.val) j rfl
 
 /-- Canonical chain matrices ($a_i \ge 2$) satisfy `Matrix.HasPositiveRationalWeights`. -/
 theorem hasPositiveRationalWeights_chainExponentMatrix {n : ℕ} {a : Fin n → ℕ}
@@ -419,13 +424,13 @@ theorem reindex_revPerm_loopExponentMatrix_transpose {n : ℕ} (a : Fin n → �
   ext i j; simp only [reindex_apply, submatrix_apply, Fin.revPerm_symm, Fin.revPerm_apply,
     transpose_apply, loopExponentMatrix_apply, Function.comp_apply]
   have heq_diag : (j.rev = i.rev) ↔ (i = j) := ⟨fun h ↦ Fin.rev_injective h.symm, fun h ↦ h ▸ rfl⟩
-  have heq_sup : (((j.rev).1 + 1) % n = (i.rev).1) ↔ ((i.1 + 1) % n = j.1) := by
+  have heq_sup : (((j.rev).val + 1) % n = (i.rev).val) ↔ ((i.val + 1) % n = j.val) := by
     simp only [Fin.val_rev]
-    have hmj : (n - (j.1 + 1) + 1) % n = if j.1 = 0 then 0 else n - j.1 := by
+    have hmj : (n - (j.val + 1) + 1) % n = if j.val = 0 then 0 else n - j.val := by
       split_ifs with hj0
-      · rw [show n - (j.1 + 1) + 1 = n by omega, Nat.mod_self]
+      · rw [show n - (j.val + 1) + 1 = n by omega, Nat.mod_self]
       · rw [Nat.mod_eq_of_lt (by omega)]; omega
-    have hmi : (i.1 + 1) % n = if i.1 + 1 = n then 0 else i.1 + 1 := by
+    have hmi : (i.val + 1) % n = if i.val + 1 = n then 0 else i.val + 1 := by
       split_ifs with hi_last
       · rw [hi_last, Nat.mod_self]
       · exact Nat.mod_eq_of_lt (by omega)
@@ -439,7 +444,8 @@ theorem reindex_revPerm_chainExponentMatrix_transpose {n : ℕ} (a : Fin n → �
   ext i j; simp only [reindex_apply, submatrix_apply, Fin.revPerm_symm, Fin.revPerm_apply,
     transpose_apply, chainExponentMatrix_apply, Function.comp_apply]
   have heq_diag : (j.rev = i.rev) ↔ (i = j) := ⟨fun h ↦ Fin.rev_injective h.symm, fun h ↦ h ▸ rfl⟩
-  have heq_sup : ((j.rev).1 + 1 = (i.rev).1) ↔ (i.1 + 1 = j.1) := by simp only [Fin.val_rev]; omega
+  have heq_sup : ((j.rev).val + 1 = (i.rev).val) ↔ (i.val + 1 = j.val) := by
+    simp only [Fin.val_rev]; omega
   rw [if_congr heq_diag rfl rfl, if_congr heq_sup rfl rfl]; by_cases hij : i = j <;> simp [hij]
 
 private lemma eval_pderiv_zero_of_diag_ge_two {ι R : Type*} [Fintype ι] [CommSemiring R]
@@ -508,50 +514,50 @@ private lemma isolated_crit_fromBlocks_iff {ι₁ ι₂ K : Type*} [Fintype ι�
 private lemma eval_pderiv_chainExponentMatrix {K : Type*} [Field K] {n : ℕ}
     (a : Fin n → ℕ) (x : Fin n → K) (j : Fin n) :
     (MvPolynomial.pderiv j (MvPolynomial.invertiblePoly K (chainExponentMatrix a))).eval x =
-      (a j : K) * x j ^ (a j - 1) * (if h : j.1 + 1 < n then x ⟨j.1 + 1, h⟩ else 1) +
-        (if hj : 0 < j.1 then x ⟨j.1 - 1, by omega⟩ ^ a ⟨j.1 - 1, by omega⟩ else 0) := by
+      (a j : K) * x j ^ (a j - 1) * (if h : j.val + 1 < n then x ⟨j.val + 1, h⟩ else 1) +
+        (if hj : 0 < j.val then x ⟨j.val - 1, by omega⟩ ^ a ⟨j.val - 1, by omega⟩ else 0) := by
   rw [MvPolynomial.pderiv_invertiblePoly, map_sum]
   have row_j :
       (MvPolynomial.C (chainExponentMatrix a j j : K) *
         ((MvPolynomial.X j : MvPolynomial (Fin n) K) ^ (chainExponentMatrix a j j - 1) *
           ∏ k ∈ Finset.univ.erase j,
             (MvPolynomial.X k : MvPolynomial (Fin n) K) ^ chainExponentMatrix a j k)).eval x =
-      (a j : K) * x j ^ (a j - 1) * (if h : j.1 + 1 < n then x ⟨j.1 + 1, h⟩ else 1) := by
+      (a j : K) * x j ^ (a j - 1) * (if h : j.val + 1 < n then x ⟨j.val + 1, h⟩ else 1) := by
     have hdiag : chainExponentMatrix a j j = a j := by simp
     rw [hdiag, map_mul, map_mul, MvPolynomial.eval_C, map_pow, MvPolynomial.eval_X, map_prod,
       mul_assoc]; congr 2
-    by_cases hlt : j.1 + 1 < n
+    by_cases hlt : j.val + 1 < n
     · rw [dite_eq_left hlt]
-      let j1 : Fin n := ⟨j.1 + 1, hlt⟩
+      let j1 : Fin n := ⟨j.val + 1, hlt⟩
       have hj1_ne : j1 ≠ j := fun h ↦ by have := congrArg Fin.val h; dsimp [j1] at this; omega
       rw [Finset.prod_eq_single j1
         (fun k hk hkj1 ↦ by simp [(Finset.mem_erase.mp hk).1.symm,
-          show j.1 + 1 ≠ k.1 from fun h ↦ hkj1 (Fin.ext h.symm)])
+          show j.val + 1 ≠ k.val from fun h ↦ hkj1 (Fin.ext h.symm)])
         (fun hnot ↦ False.elim (hnot (Finset.mem_erase.mpr ⟨hj1_ne, Finset.mem_univ j1⟩)))]
       rw [show chainExponentMatrix a j j1 = 1 by
         rw [chainExponentMatrix_apply, ite_eq_right hj1_ne.symm, ite_eq_left rfl, zero_add],
         pow_one, MvPolynomial.eval_X]
     · rw [dite_eq_right hlt]; exact Finset.prod_eq_one fun k hk ↦ by
-        simp [(Finset.mem_erase.mp hk).1.symm, show j.1 + 1 ≠ k.1 by omega]
-  by_cases hj0 : 0 < j.1
+        simp [(Finset.mem_erase.mp hk).1.symm, show j.val + 1 ≠ k.val by omega]
+  by_cases hj0 : 0 < j.val
   · rw [dite_eq_left hj0]
-    let jp : Fin n := ⟨j.1 - 1, by omega⟩
+    let jp : Fin n := ⟨j.val - 1, by omega⟩
     have hjp_ne : jp ≠ j := fun h ↦ by have := congrArg Fin.val h; dsimp [jp] at this; omega
     rw [sum_erase_pair_eq hjp_ne _ fun i hij hijp ↦ by
       have h0 : chainExponentMatrix a i j = 0 := by
-        simp [hij, show i.1 + 1 ≠ j.1 from fun h ↦ hijp (Fin.ext (by dsimp [jp]; omega))]
+        simp [hij, show i.val + 1 ≠ j.val from fun h ↦ hijp (Fin.ext (by dsimp [jp]; omega))]
       rw [h0, Nat.cast_zero, map_zero, zero_mul, map_zero], row_j]; congr 1
     have hsup : chainExponentMatrix a jp j = 1 := by
       rw [chainExponentMatrix_apply, ite_eq_right hjp_ne, ite_eq_left (by dsimp [jp]; omega),
         zero_add]
     rw [hsup, Nat.cast_one, map_one, one_mul, Nat.sub_self, pow_zero, one_mul, map_prod,
       Finset.prod_eq_single jp
-        (fun k hk hkjp ↦ by simp [hkjp.symm, show jp.1 + 1 ≠ k.1 from
+        (fun k hk hkjp ↦ by simp [hkjp.symm, show jp.val + 1 ≠ k.val from
           fun h ↦ (Finset.mem_erase.mp hk).1 (Fin.ext (by dsimp [jp] at h; omega))])
         (fun hnot ↦ False.elim (hnot (Finset.mem_erase.mpr ⟨hjp_ne, Finset.mem_univ jp⟩)))]
     rw [show chainExponentMatrix a jp jp = a jp by simp, map_pow, MvPolynomial.eval_X]
   · rw [dite_eq_right hj0, add_zero, Finset.sum_eq_single j (fun i _ hij ↦ by
-      rw [show chainExponentMatrix a i j = 0 by simp [hij, show i.1 + 1 ≠ j.1 by omega],
+      rw [show chainExponentMatrix a i j = 0 by simp [hij, show i.val + 1 ≠ j.val by omega],
         Nat.cast_zero, map_zero, zero_mul, map_zero])
       (fun hnot ↦ False.elim (hnot (Finset.mem_univ j)))]; exact row_j
 
@@ -572,13 +578,13 @@ theorem isolated_crit_chainExponentMatrix_iff {K : Type*} [Field K] [IsAlgClosed
       (Finset.univ.filter fun k : Fin n ↦ (a k : K) = 0) Fin.val
       ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hai0⟩⟩
     have har0 : (a r : K) = 0 := (Finset.mem_filter.mp hr_mem).2
-    have hgt_ne : ∀ k : Fin n, r.1 < k.1 → (a k : K) ≠ 0 := fun k hrk hk0 ↦ by
+    have hgt_ne : ∀ k : Fin n, r.val < k.val → (a k : K) ≠ 0 := fun k hrk hk0 ↦ by
       have hle := hr_max k (Finset.mem_filter.mpr ⟨Finset.mem_univ k, hk0⟩); omega
-    have hex : ∀ m : ℕ, m ≤ n - r.1 →
+    have hex : ∀ m : ℕ, m ≤ n - r.val →
         ∃ y : Fin n → K,
-          (∀ k : Fin n, k.1 < n - m → y k = 0) ∧
-          (∀ k : Fin n, n - m ≤ k.1 → y k ≠ 0) ∧
-          (∀ j : Fin n, n - m < j.1 →
+          (∀ k : Fin n, k.val < n - m → y k = 0) ∧
+          (∀ k : Fin n, n - m ≤ k.val → y k ≠ 0) ∧
+          (∀ j : Fin n, n - m < j.val →
             (MvPolynomial.pderiv j (MvPolynomial.invertiblePoly K (chainExponentMatrix a))).eval y
               = 0) := fun m hm ↦ by
       induction m with
@@ -594,20 +600,20 @@ theorem isolated_crit_chainExponentMatrix_iff {K : Type*} [Field K] [IsAlgClosed
           · simp [show k = idx from Fin.ext (by dsimp [idx]; omega)]
         · let idx1 : Fin n := ⟨n - m, by omega⟩
           let rhs : K := -(a idx1 : K) * y idx1 ^ (a idx1 - 1) *
-            (if h : idx1.1 + 1 < n then y ⟨idx1.1 + 1, h⟩ else 1)
+            (if h : idx1.val + 1 < n then y ⟨idx1.val + 1, h⟩ else 1)
           have hrhs_ne : rhs ≠ 0 := by
             refine mul_ne_zero
               (mul_ne_zero (neg_ne_zero.mpr (hgt_ne idx1 (by dsimp [idx1]; omega)))
                 (pow_ne_zero _ (hynz idx1 (le_refl _)))) ?_
             split_ifs with h
-            · exact hynz ⟨idx1.1 + 1, h⟩ (by dsimp [idx1]; omega)
+            · exact hynz ⟨idx1.val + 1, h⟩ (by dsimp [idx1]; omega)
             · exact one_ne_zero
           obtain ⟨z, hz⟩ := IsAlgClosed.exists_pow_nat_eq rhs
             (show 0 < a idx by have := ha idx; omega)
           have hz_ne : z ≠ 0 :=
             fun h0 ↦ hrhs_ne (by rw [← hz, h0, zero_pow (by have := ha idx; omega)])
           let y' : Fin n → K := fun k ↦ if k = idx then z else y k
-          have hy'_abv : ∀ k : Fin n, n - m ≤ k.1 → y' k = y k := fun k hk ↦ by
+          have hy'_abv : ∀ k : Fin n, n - m ≤ k.val → y' k = y k := fun k hk ↦ by
             simp [y', show k ≠ idx from fun h ↦ by subst h; dsimp [idx] at hk; omega]
           refine ⟨y', fun k hk ↦ ?_, fun k hk ↦ ?_, fun j hj ↦ ?_⟩
           · simp only [y',
@@ -615,68 +621,68 @@ theorem isolated_crit_chainExponentMatrix_iff {K : Type*} [Field K] [IsAlgClosed
             exact hy0 k (by omega)
           · by_cases hk_eq : k = idx
             · simp [y', hk_eq, hz_ne]
-            · have hk_ge : n - m ≤ k.1 := by
-                have hne : k.1 ≠ idx.1 := fun h ↦ hk_eq (Fin.ext h); dsimp [idx] at hne; omega
+            · have hk_ge : n - m ≤ k.val := by
+                have hne : k.val ≠ idx.val := fun h ↦ hk_eq (Fin.ext h); dsimp [idx] at hne; omega
               rw [hy'_abv k hk_ge]; exact hynz k hk_ge
           · by_cases hj_eq : j = idx1
             · subst hj_eq
               rw [eval_pderiv_chainExponentMatrix,
-                dite_eq_left (show 0 < idx1.1 by dsimp [idx1]; omega)]
-              have hprev : (⟨idx1.1 - 1, by omega⟩ : Fin n) = idx :=
+                dite_eq_left (show 0 < idx1.val by dsimp [idx1]; omega)]
+              have hprev : (⟨idx1.val - 1, by omega⟩ : Fin n) = idx :=
                 Fin.ext (by dsimp [idx, idx1]; omega)
               rw [hprev, show y' idx = z by simp [y'], hy'_abv idx1 (le_refl _)]
-              have hy'_next : (if h : idx1.1 + 1 < n then y' ⟨idx1.1 + 1, h⟩ else 1) =
-                  (if h : idx1.1 + 1 < n then y ⟨idx1.1 + 1, h⟩ else 1) := by
+              have hy'_next : (if h : idx1.val + 1 < n then y' ⟨idx1.val + 1, h⟩ else 1) =
+                  (if h : idx1.val + 1 < n then y ⟨idx1.val + 1, h⟩ else 1) := by
                 split_ifs with h
-                · exact hy'_abv ⟨idx1.1 + 1, h⟩ (by dsimp [idx1]; omega)
+                · exact hy'_abv ⟨idx1.val + 1, h⟩ (by dsimp [idx1]; omega)
                 · rfl
               rw [hy'_next, hz]; dsimp [rhs]; ring
-            · have hj_gt : n - m < j.1 := by
-                have hne : j.1 ≠ idx1.1 := fun h ↦ hj_eq (Fin.ext h)
+            · have hj_gt : n - m < j.val := by
+                have hne : j.val ≠ idx1.val := fun h ↦ hj_eq (Fin.ext h)
                 dsimp [idx, idx1] at hj hne; omega
               rw [← hypd j hj_gt, eval_pderiv_chainExponentMatrix, eval_pderiv_chainExponentMatrix,
-                dite_eq_left (by omega : 0 < j.1), dite_eq_left (by omega : 0 < j.1),
-                hy'_abv j (by omega), hy'_abv ⟨j.1 - 1, by omega⟩ (by dsimp; omega)]
+                dite_eq_left (by omega : 0 < j.val), dite_eq_left (by omega : 0 < j.val),
+                hy'_abv j (by omega), hy'_abv ⟨j.val - 1, by omega⟩ (by dsimp; omega)]
               congr 2; split_ifs with h
-              · exact hy'_abv ⟨j.1 + 1, h⟩ (by dsimp; omega)
+              · exact hy'_abv ⟨j.val + 1, h⟩ (by dsimp; omega)
               · rfl
-    obtain ⟨y, hy0, hynz, hypd⟩ := hex (n - r.1) (le_refl _)
-    rw [show n - (n - r.1) = r.1 by omega] at hy0 hynz hypd
+    obtain ⟨y, hy0, hynz, hypd⟩ := hex (n - r.val) (le_refl _)
+    rw [show n - (n - r.val) = r.val by omega] at hy0 hynz hypd
     refine hynz r (le_refl _) (congrFun (hiso y fun j ↦ ?_) r)
-    by_cases hjle : j.1 ≤ r.1
+    by_cases hjle : j.val ≤ r.val
     · rw [eval_pderiv_chainExponentMatrix]
       have hfirst : (a j : K) * y j ^ (a j - 1) *
-          (if h : j.1 + 1 < n then y ⟨j.1 + 1, h⟩ else 1) = 0 := by
-        by_cases hjlt : j.1 < r.1
+          (if h : j.val + 1 < n then y ⟨j.val + 1, h⟩ else 1) = 0 := by
+        by_cases hjlt : j.val < r.val
         · rw [hy0 j hjlt, zero_pow (by have := ha j; omega), mul_zero, zero_mul]
         · rw [show j = r from Fin.ext (by omega), har0, zero_mul, zero_mul]
       rw [hfirst, zero_add]; split_ifs with hj0
-      · rw [hy0 ⟨j.1 - 1, by omega⟩ (by dsimp; omega),
-          zero_pow (by have := ha ⟨j.1 - 1, by omega⟩; omega)]
+      · rw [hy0 ⟨j.val - 1, by omega⟩ (by dsimp; omega),
+          zero_pow (by have := ha ⟨j.val - 1, by omega⟩; omega)]
       · rfl
     · exact hypd j (by omega)
-  · have hzero : ∀ m : ℕ, ∀ k : Fin n, k.1 = m → x k = 0 := fun m ↦
+  · have hzero : ∀ m : ℕ, ∀ k : Fin n, k.val = m → x k = 0 := fun m ↦
       Nat.strongRecOn m fun m ih k hkm ↦ by
         subst hkm; by_contra hxk
-        have hxk_prev : (if hj : 0 < k.1 then x ⟨k.1 - 1, by omega⟩ ^ a ⟨k.1 - 1, by omega⟩
+        have hxk_prev : (if hj : 0 < k.val then x ⟨k.val - 1, by omega⟩ ^ a ⟨k.val - 1, by omega⟩
             else 0) = 0 := by
           split_ifs with hk0
-          · rw [ih (k.1 - 1) (by omega) ⟨k.1 - 1, by omega⟩ rfl,
-              zero_pow (by have := ha ⟨k.1 - 1, by omega⟩; omega)]
+          · rw [ih (k.val - 1) (by omega) ⟨k.val - 1, by omega⟩ rfl,
+              zero_pow (by have := ha ⟨k.val - 1, by omega⟩; omega)]
           · rfl
         have hpd_k := hx k; rw [eval_pderiv_chainExponentMatrix, hxk_prev, add_zero] at hpd_k
         have hfac : (a k : K) * x k ^ (a k - 1) ≠ 0 := mul_ne_zero (hane k) (pow_ne_zero _ hxk)
-        by_cases hlt : k.1 + 1 < n
+        by_cases hlt : k.val + 1 < n
         · rw [dite_eq_left hlt] at hpd_k
-          let k1 : Fin n := ⟨k.1 + 1, hlt⟩
+          let k1 : Fin n := ⟨k.val + 1, hlt⟩
           have hxk1 : x k1 = 0 := (mul_eq_zero.mp hpd_k).resolve_left hfac
           have hpd_k1 := hx k1
           rw [eval_pderiv_chainExponentMatrix, hxk1, zero_pow (by have := ha k1; omega), mul_zero,
-            zero_mul, zero_add, dite_eq_left (show 0 < k1.1 by dsimp [k1]; omega)] at hpd_k1
-          rw [show (⟨k1.1 - 1, by omega⟩ : Fin n) = k from Fin.ext (by dsimp [k1])] at hpd_k1
+            zero_mul, zero_add, dite_eq_left (show 0 < k1.val by dsimp [k1]; omega)] at hpd_k1
+          rw [show (⟨k1.val - 1, by omega⟩ : Fin n) = k from Fin.ext (by dsimp [k1])] at hpd_k1
           exact hxk (eq_zero_of_pow_eq_zero hpd_k1)
         · rw [dite_eq_right hlt, mul_one] at hpd_k; exact hfac hpd_k
-    ext i; exact hzero i.1 i rfl
+    ext i; exact hzero i.val i rfl
 
 private lemma eval_pderiv_loopExponentMatrix {K : Type*} [Field K] {n : ℕ}
     (hn : 2 ≤ n) (a : Fin n → ℕ) (x : Fin n → K) (j : Fin n) :
@@ -740,27 +746,27 @@ private lemma exists_loop_torus_weights {K : Type*} [Field K] {n : ℕ} (hn : 2 
       neg_neg, one_pow]
   have ha_ne : ∀ i : Fin n, -(a i : K) ≠ 0 := fun i hi0 ↦ one_ne_zero
     (hprod_neg ▸ Finset.prod_eq_zero (Finset.mem_univ i) hi0)
-  let s : Fin n → Finset (Fin n) := fun k ↦ Finset.univ.filter fun r : Fin n ↦ r.1 ≤ k.1
+  let s : Fin n → Finset (Fin n) := fun k ↦ Finset.univ.filter fun r : Fin n ↦ r.val ≤ k.val
   let mval : Fin n → K := fun k ↦ ∏ r ∈ s k, (-(a r : K))⁻¹
   refine ⟨mval, fun k ↦ Finset.prod_ne_zero_iff.mpr fun r _ ↦ inv_ne_zero (ha_ne r), fun j ↦ ?_⟩
   have hne_aj : (a j : K) ≠ 0 := neg_ne_zero.mp (ha_ne j)
-  by_cases hj0 : j.1 = 0
+  by_cases hj0 : j.val = 0
   · have hrot : finRotate n ⟨n - 1, by omega⟩ = j := Fin.ext (by
       rw [coe_finRotate_mod (by omega)]; dsimp; rw [show n - 1 + 1 = n by omega, Nat.mod_self, hj0])
-    have hjp_last : ((finRotate n).symm j).1 = n - 1 := by rw [← hrot, Equiv.symm_apply_apply]
+    have hjp_last : ((finRotate n).symm j).val = n - 1 := by rw [← hrot, Equiv.symm_apply_apply]
     have hs0 : s j = {j} := by
       ext r; simp only [s, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
       exact ⟨fun h ↦ Fin.ext (by omega), fun h ↦ by subst h; exact le_refl _⟩
     have hsl : s ((finRotate n).symm j) = Finset.univ := by
       ext r; simp only [s, Finset.mem_filter, Finset.mem_univ, true_and, hjp_last, iff_true]
-      have := r.2; omega
+      have := r.isLt; omega
     rw [show mval j = (-(a j : K))⁻¹ by dsimp [mval]; rw [hs0, Finset.prod_singleton],
       show mval ((finRotate n).symm j) = 1 by
         dsimp [mval]; rw [hsl, Finset.prod_inv_distrib, hprod_neg, inv_one]]
     field_simp [hne_aj]; ring
-  · have hrot : finRotate n ⟨j.1 - 1, by omega⟩ = j := Fin.ext (by
+  · have hrot : finRotate n ⟨j.val - 1, by omega⟩ = j := Fin.ext (by
       rw [coe_finRotate_mod (by omega)]; dsimp; rw [Nat.mod_eq_of_lt (by omega)]; omega)
-    have hjp_val : ((finRotate n).symm j).1 = j.1 - 1 := by
+    have hjp_val : ((finRotate n).symm j).val = j.val - 1 := by
       have hsymm := congrArg (finRotate n).symm hrot
       rw [Equiv.symm_apply_apply] at hsymm; rw [← hsymm]
     have hsj : s j = insert j (s ((finRotate n).symm j)) := by

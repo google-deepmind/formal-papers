@@ -272,7 +272,7 @@ theorem exists_dist3_subset {H : SimpleGraph β} [DecidableRel H.Adj] {Δ : ℕ}
     have hpos : 0 < (Δ + 1) ^ 2 := by positivity
     have hlt : #forb < #A := by nlinarith
     have hne : (A \ forb).Nonempty := by
-      rw [nonempty_iff_ne_empty]
+      rw [← ne_empty_iff_nonempty]
       intro hemp
       have hsub := sdiff_eq_empty_iff_subset.1 hemp
       have := card_le_card hsub
@@ -314,7 +314,7 @@ private lemma exists_buffer_step {H : SimpleGraph β} [DecidableRel H.Adj] {Δ :
       have hpos3 : 0 < (Δ + 1) ^ 3 := by positivity
       nlinarith
     have hne : (W \ forb).Nonempty := by
-      rw [nonempty_iff_ne_empty]
+      rw [← ne_empty_iff_nonempty]
       intro hemp
       have := card_le_card (sdiff_eq_empty_iff_subset.1 hemp)
       omega
@@ -373,12 +373,12 @@ theorem exists_buffer_family {r Δ : ℕ} {H : SimpleGraph β} [DecidableRel H.A
       (∀ b₁ ∈ B, ∀ b₂ ∈ B, b₁ ≠ b₂ → b₂ ∉ H.closedBall3 b₁) := by
   suffices h : ∀ k : ℕ, k ≤ r →
       ∃ B : Finset β,
-        (∀ b ∈ B, ∃ i : Fin r, i.1 < k ∧ b ∈ W i) ∧
-        (∀ i : Fin r, i.1 < k → #(B ∩ W i) = m i) ∧
+        (∀ b ∈ B, ∃ i : Fin r, i.val < k ∧ b ∈ W i) ∧
+        (∀ i : Fin r, i.val < k → #(B ∩ W i) = m i) ∧
         (∀ b ∈ B, ∀ s ∈ S, b ∉ H.closedBall2 s) ∧
         (∀ b₁ ∈ B, ∀ b₂ ∈ B, b₁ ≠ b₂ → b₂ ∉ H.closedBall3 b₁) by
     obtain ⟨B, hBW, hBm, hBS, hBB⟩ := h r le_rfl
-    refine ⟨B, fun b hb ↦ ?_, fun i ↦ hBm i i.2, hBS, hBB⟩
+    refine ⟨B, fun b hb ↦ ?_, fun i ↦ hBm i i.isLt, hBS, hBB⟩
     rcases hBW b hb with ⟨i, _, hbi⟩
     exact mem_biUnion.2 ⟨i, mem_univ i, hbi⟩
   intro k hk
@@ -389,8 +389,8 @@ theorem exists_buffer_family {r Δ : ℕ} {H : SimpleGraph β} [DecidableRel H.A
   | succ k ih =>
     obtain ⟨B, hBW, hBm, hBS, hBB⟩ := ih (by omega)
     let i₀ : Fin r := ⟨k, hk⟩
-    have hB_card : #B = ∑ i ∈ univ.filter (fun j : Fin r ↦ j.1 < k), m i := by
-      have hdecomp : B = (univ.filter (fun j : Fin r ↦ j.1 < k)).biUnion (fun j ↦ B ∩ W j) := by
+    have hB_card : #B = ∑ i ∈ univ.filter (fun j : Fin r ↦ j.val < k), m i := by
+      have hdecomp : B = (univ.filter (fun j : Fin r ↦ j.val < k)).biUnion (fun j ↦ B ∩ W j) := by
         ext b
         simp only [mem_biUnion, mem_filter, mem_univ, true_and, mem_inter]
         exact ⟨fun hb ↦ let ⟨j, hj, hbj⟩ := hBW b hb; ⟨j, hj, hb, hbj⟩,
@@ -402,7 +402,7 @@ theorem exists_buffer_family {r Δ : ℕ} {H : SimpleGraph β} [DecidableRel H.A
         exact Disjoint.mono inter_subset_right inter_subset_right (hWdisj j₁ j₂ hne)
     have hsum_le : #B + m i₀ ≤ ∑ j : Fin r, m j := by
       rw [hB_card]
-      have hnotmem : i₀ ∉ univ.filter (fun j : Fin r ↦ j.1 < k) := by simp [i₀]
+      have hnotmem : i₀ ∉ univ.filter (fun j : Fin r ↦ j.val < k) := by simp [i₀]
       rw [add_comm, ← sum_insert hnotmem]
       exact sum_le_univ_sum_of_nonneg fun _ ↦ Nat.zero_le _
     have hcap_i₀ : #S * (Δ + 1) ^ 2 + (#B + m i₀) * (Δ + 1) ^ 3 ≤ #(W i₀) :=
@@ -422,7 +422,7 @@ theorem exists_buffer_family {r Δ : ℕ} {H : SimpleGraph β} [DecidableRel H.A
         exact ⟨j, by omega, hbj⟩
       · exact ⟨i₀, by simp [i₀], hdiffW (mem_sdiff.2 ⟨hb, hbB⟩)⟩
     · intro i hi
-      by_cases hik : i.1 < k
+      by_cases hik : i.val < k
       · have hine : i ≠ i₀ := fun heq ↦ by rw [heq] at hik; exact Nat.lt_irrefl k hik
         have heq : B' ∩ W i = B ∩ W i := by
           ext b
@@ -576,33 +576,33 @@ theorem exists_copy_restricted_of_complete_hall {α β : Type*}
     ∃ φ : H.Copy G, (∀ u : β, φ u ∈ V (c u)) ∧ ∀ u ∈ S, φ u ∈ T u := by
   classical
   have hpart : ∀ i : Fin r, ∃ f : {u : β // c u = i} ↪ V i,
-      ∀ u : {u : β // c u = i}, u.1 ∈ S → (f u).1 ∈ T u.1 := by
+      ∀ u : {u : β // c u = i}, u.val ∈ S → (f u).val ∈ T u.val := by
     intro i
     let Si := S.filter fun u ↦ c u = i
     have hHall : ∀ X : Finset {u : β // u ∈ Si},
-        #X ≤ #(X.biUnion fun u ↦ T u.1) := by
+        #X ≤ #(X.biUnion fun u ↦ T u.val) := by
       intro X
       rcases X.eq_empty_or_nonempty with rfl | ⟨u₀, hu₀⟩
       · simp
-      · have hu₀S : u₀.1 ∈ S := (mem_filter.1 u₀.2).1
-        have hcu₀ : c u₀.1 = i := (mem_filter.1 u₀.2).2
+      · have hu₀S : u₀.val ∈ S := (mem_filter.1 u₀.property).1
+        have hcu₀ : c u₀.val = i := (mem_filter.1 u₀.property).2
         have hXle : #X ≤ #Si := by
           have : #X ≤ Fintype.card {u : β // u ∈ Si} := card_le_univ X
           simpa using this
-        have hSile : #Si ≤ #(T u₀.1) := by
-          simpa [Si, hcu₀] using (hT u₀.1 hu₀S).2
+        have hSile : #Si ≤ #(T u₀.val) := by
+          simpa [Si, hcu₀] using (hT u₀.val hu₀S).2
         exact (hXle.trans hSile).trans
-          (card_le_card (subset_biUnion_of_mem (fun u : {u : β // u ∈ Si} ↦ T u.1) hu₀))
+          (card_le_card (subset_biUnion_of_mem (fun u : {u : β // u ∈ Si} ↦ T u.val) hu₀))
     obtain ⟨g, hginj, hgT⟩ := (Finset.all_card_le_biUnion_card_iff_existsInjective'
-      (fun u : {u : β // u ∈ Si} ↦ T u.1)).1 hHall
+      (fun u : {u : β // u ∈ Si} ↦ T u.val)).1 hHall
     let Wi := univ.filter fun u : β ↦ c u = i
     let img := univ.image g
     have himgV : img ⊆ V i := by
       intro a ha
       rcases mem_image.1 ha with ⟨u, _, rfl⟩
-      have huS : u.1 ∈ S := (mem_filter.1 u.2).1
-      have hcu : c u.1 = i := (mem_filter.1 u.2).2
-      exact hcu ▸ (hT u.1 huS).1 (hgT u)
+      have huS : u.val ∈ S := (mem_filter.1 u.property).1
+      have hcu : c u.val = i := (mem_filter.1 u.property).2
+      exact hcu ▸ (hT u.val huS).1 (hgT u)
     have hSiWi : Si ⊆ Wi := fun u hu ↦ mem_filter.2 ⟨mem_univ _, (mem_filter.1 hu).2⟩
     have hrem : #(Wi \ Si) ≤ #(V i \ img) := by
       rw [card_sdiff_of_subset hSiWi, card_sdiff_of_subset himgV,
@@ -613,32 +613,32 @@ theorem exists_copy_restricted_of_complete_hall {α β : Type*}
       Function.Embedding.nonempty_of_card_le
         (by rw [Fintype.card_coe, Fintype.card_coe]; exact hrem)
     let fFun : {u : β // c u = i} → V i := fun u ↦
-      if hu : u.1 ∈ Si then
-        ⟨g ⟨u.1, hu⟩, himgV (mem_image_of_mem g (mem_univ _))⟩
+      if hu : u.val ∈ Si then
+        ⟨g ⟨u.val, hu⟩, himgV (mem_image_of_mem g (mem_univ _))⟩
       else
-        let y := e ⟨u.1, mem_sdiff.2 ⟨mem_filter.2 ⟨mem_univ _, u.2⟩, hu⟩⟩
-        ⟨y.1, (mem_sdiff.1 y.2).1⟩
+        let y := e ⟨u.val, mem_sdiff.2 ⟨mem_filter.2 ⟨mem_univ _, u.property⟩, hu⟩⟩
+        ⟨y.val, (mem_sdiff.1 y.property).1⟩
     have hf_inj : Function.Injective fFun := by
       intro u v huv
       apply Subtype.ext
       have hval := congrArg Subtype.val huv
-      by_cases hu : u.1 ∈ Si <;> by_cases hv : v.1 ∈ Si
+      by_cases hu : u.val ∈ Si <;> by_cases hv : v.val ∈ Si
       · simp only [fFun, hu, hv, ↓reduceDIte] at hval
         exact congrArg (Subtype.val : {x : β // x ∈ Si} → β) (hginj hval)
       · simp only [fFun, hu, hv, ↓reduceDIte] at hval
-        exact absurd (hval ▸ mem_image_of_mem g (mem_univ (⟨u.1, hu⟩ : {x : β // x ∈ Si})))
-          (mem_sdiff.1 (e _).2).2
+        exact absurd (hval ▸ mem_image_of_mem g (mem_univ (⟨u.val, hu⟩ : {x : β // x ∈ Si})))
+          (mem_sdiff.1 (e _).property).2
       · simp only [fFun, hu, hv, ↓reduceDIte] at hval
-        exact absurd (hval.symm ▸ mem_image_of_mem g (mem_univ (⟨v.1, hv⟩ : {x : β // x ∈ Si})))
-          (mem_sdiff.1 (e _).2).2
+        exact absurd (hval.symm ▸ mem_image_of_mem g (mem_univ (⟨v.val, hv⟩ : {x : β // x ∈ Si})))
+          (mem_sdiff.1 (e _).property).2
       · simp only [fFun, hu, hv, ↓reduceDIte] at hval
         exact congrArg (Subtype.val : ↥(Wi \ Si) → β) (e.injective (Subtype.ext hval))
     refine ⟨⟨fFun, hf_inj⟩, fun u huS ↦ ?_⟩
-    have huSi : u.1 ∈ Si := mem_filter.2 ⟨huS, u.2⟩
-    simpa [fFun, huSi] using hgT ⟨u.1, huSi⟩
+    have huSi : u.val ∈ Si := mem_filter.2 ⟨huS, u.property⟩
+    simpa [fFun, huSi] using hgT ⟨u.val, huSi⟩
   choose f hfT using hpart
-  let φFun : β → α := fun u ↦ (f (c u) ⟨u, rfl⟩).1
-  have hφV : ∀ u : β, φFun u ∈ V (c u) := fun u ↦ (f (c u) ⟨u, rfl⟩).2
+  let φFun : β → α := fun u ↦ (f (c u) ⟨u, rfl⟩).val
+  have hφV : ∀ u : β, φFun u ∈ V (c u) := fun u ↦ (f (c u) ⟨u, rfl⟩).property
   have hφ_inj : Function.Injective φFun := by
     intro u v huv
     have hc : c u = c v := by
@@ -649,8 +649,8 @@ theorem exists_copy_restricted_of_complete_hall {α β : Type*}
     have hsub : (⟨u, hi⟩ : {w : β // c w = i}) = ⟨v, hj⟩ := by
       apply (f i).injective
       apply Subtype.ext
-      have h1 : φFun u = (f i ⟨u, hi⟩).1 := by cases hi; rfl
-      have h2 : φFun v = (f i ⟨v, hj⟩).1 := by cases hj; rfl
+      have h1 : φFun u = (f i ⟨u, hi⟩).val := by cases hi; rfl
+      have h2 : φFun v = (f i ⟨v, hj⟩).val := by cases hj; rfl
       rw [← h1, ← h2, huv]
     exact congrArg Subtype.val hsub
   refine ⟨⟨⟨φFun, fun {u v} huv ↦ hcomp (c u) (c v) (c.map_rel huv)

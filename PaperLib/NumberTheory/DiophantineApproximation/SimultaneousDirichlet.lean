@@ -34,6 +34,11 @@ $|q \alpha_i - l_i| < 1/N$ simultaneously for all $i \in \iota$.
 - `Real.exists_nat_int_abs_sub_mul_sub_lt`: simultaneous rational approximation
   $|(\alpha_i - \alpha_j) - (l_i - l_j)/q| < 1/(N q)$ to all pairwise differences with
   $1 \le q \le (2N)^{|\iota|}$.
+
+## References
+
+* Chaitanya Gupta, Anthony J. Short, *Recurrence Time for Finite Quantum Systems*,
+  arXiv:2604.14995 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -14,6 +14,11 @@ of `FreezingDynamics` and independent simple random walks on `ℤ^d`, yielding t
 second-moment upper bound `𝔼[s_t(0)^2] ≤ K + K^2` under any initial configuration `η₀ ≤ K` and
 uniform nearest-neighbor instruction stacks on a box of radius `2 * t` and stack depth
 `M ≥ |B_t| * K * t`. All proofs are purely finite-combinatorial under standard Lean axioms.
+
+## References
+
+* Lionel Levine, Vittoria Silvestri, *Universality Conjectures for Activated Random Walk*,
+  arXiv:2306.01698 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -414,9 +419,9 @@ variable {d N t M : ℕ} {initPos : Fin N → Fin d → ℤ}
 private def lPartialSlot (hinit : ∀ i, initPos i ∈ latticeBox d t) (hNM : N * t ≤ M)
     (stepOf : ℕ → Fin N → (Fin d → ℤ) → ℕ → Fin d × Bool) :
     (Fin N × Fin t) → Option (BoxSlot d t M) := fun p ↦
-  if hact : (lRun initPos stepOf p.2.1).frz p.1 = false then
-    some (⟨(lRun initPos stepOf p.2.1).pos p.1, lRun_pos_mem_box hinit stepOf p.2.2.le p.1⟩,
-      ⟨lSlot (lRun initPos stepOf p.2.1) p.1, lSlot_lt_M hinit hNM stepOf p.2.2 hact⟩)
+  if hact : (lRun initPos stepOf p.2.val).frz p.1 = false then
+    some (⟨(lRun initPos stepOf p.2.val).pos p.1, lRun_pos_mem_box hinit stepOf p.2.isLt.le p.1⟩,
+      ⟨lSlot (lRun initPos stepOf p.2.val) p.1, lSlot_lt_M hinit hNM stepOf p.2.isLt hact⟩)
   else none
 
 private lemma lPartialSlot_inj (hinit : ∀ i, initPos i ∈ latticeBox d t) (hNM : N * t ≤ M)
@@ -427,15 +432,15 @@ private lemma lPartialSlot_inj (hinit : ∀ i, initPos i ∈ latticeBox d t) (hN
   unfold lPartialSlot at h1 h2; split_ifs at h1 with hact₁; split_ifs at h2 with hact₂
   have hEq := Option.some.inj (h1.trans h2.symm)
   rcases lRun_slot_inj initPos stepOf hact₁ hact₂
-    (congrArg (fun u : BoxSlot d t M ↦ u.1.1) hEq)
-    (congrArg (fun u : BoxSlot d t M ↦ u.2.1) hEq) with ⟨hi, hs⟩
+    (congrArg (fun u : BoxSlot d t M ↦ u.1.val) hEq)
+    (congrArg (fun u : BoxSlot d t M ↦ u.2.val) hEq) with ⟨hi, hs⟩
   exact Prod.ext hi (Fin.ext hs)
 
 private lemma lPartialSlot_eq_of_run_eq (hinit : ∀ i, initPos i ∈ latticeBox d t) (hNM : N * t ≤ M)
     {step₁ step₂ : ℕ → Fin N → (Fin d → ℤ) → ℕ → Fin d × Bool}
     (h : ∀ s ≤ t, lRun initPos step₁ s = lRun initPos step₂ s) :
     lPartialSlot hinit hNM step₁ = lPartialSlot hinit hNM step₂ := by
-  funext ⟨i, s⟩; have hst := h s.1 s.2.le; unfold lPartialSlot; simp only [hst]
+  funext ⟨i, s⟩; have hst := h s.val s.isLt.le; unfold lPartialSlot; simp only [hst]
 
 private def wStepOf [NeZero d] (W : WalkSpace d N t) :
     ℕ → Fin N → (Fin d → ℤ) → ℕ → Fin d × Bool :=
@@ -515,7 +520,8 @@ private lemma wRun_pos_eq_of_unfrozen {d N t : ℕ} [NeZero d] (initPos : Fin N 
     (W : WalkSpace d N t) (i : Fin N) :
     ∀ s (hs : s ≤ t), (lRun initPos (wStepOf W) s).frz i = false →
       (lRun initPos (wStepOf W) s).pos i =
-        initPos i + ∑ r : Fin s, latticeSignedBasis d (W (i, ⟨r.1, lt_of_lt_of_le r.2 hs⟩)) := by
+        initPos i + ∑ r : Fin s, latticeSignedBasis d (W
+            (i, ⟨r.val, lt_of_lt_of_le r.isLt hs⟩)) := by
   intro s hs; induction s with
   | zero => intro _; simp [lRun, lInit]
   | succ s ih =>
@@ -663,13 +669,13 @@ theorem avg_freezingUnsettled_sq_le (d : ℕ) [NeZero d] (t K M : ℕ)
   classical
   let ηBox : (Fin d → ℤ) → ℕ := fun z ↦ if z ∈ latticeBox d t then η₀ z else 0
   simp_rw [fun D ↦ freezingUnsettled_truncBox_eq d η₀ (extendBoxDir d t M D) t]
-  let PIdx := Σ x : ↥(latticeBox d t), Fin (η₀ x.1); set N := Fintype.card PIdx
+  let PIdx := Σ x : ↥(latticeBox d t), Fin (η₀ x.val); set N := Fintype.card PIdx
   let eP : Fin N ≃ PIdx := (Fintype.equivFin PIdx).symm
-  let initPos : Fin N → Fin d → ℤ := fun i ↦ (eP i).1.1
-  have hinit : ∀ i : Fin N, initPos i ∈ latticeBox d t := fun i ↦ (eP i).1.2
+  let initPos : Fin N → Fin d → ℤ := fun i ↦ (eP i).1.val
+  have hinit : ∀ i : Fin N, initPos i ∈ latticeBox d t := fun i ↦ (eP i).1.property
   have hNM : N * t ≤ M := (Nat.mul_le_mul_right t (calc
-    N = ∑ x : ↥(latticeBox d t), η₀ x.1 := by simp [N, PIdx]
-    _ ≤ ∑ _x : ↥(latticeBox d t), K := Finset.sum_le_sum fun x _ ↦ hηK x.1
+    N = ∑ x : ↥(latticeBox d t), η₀ x.val := by simp [N, PIdx]
+    _ ≤ ∑ _x : ↥(latticeBox d t), K := Finset.sum_le_sum fun x _ ↦ hηK x.val
     _ = (latticeBox d t).card * K := by simp)).trans hM
   have hηBox : ∀ x : Fin d → ℤ,
       (Finset.univ.filter fun i : Fin N ↦ initPos i = x).card = ηBox x := fun x ↦ by
@@ -706,8 +712,8 @@ theorem avg_freezingUnsettled_sq_le (d : ℕ) [NeZero d] (t K M : ℕ)
   have hp0 : ∀ x, 0 ≤ hitProb d t x := fun _ ↦
     div_nonneg (Finset.sum_nonneg fun _ _ ↦ by split_ifs <;> positivity) (Nat.cast_nonneg _)
   have hS_le : ∑ i : Fin N, hitProb d t (initPos i) ≤ (K : ℝ) := calc
-    _ = ∑ q : PIdx, hitProb d t q.1.1 := Fintype.sum_equiv eP _ _ fun _ ↦ rfl
-    _ = ∑ x : ↥(latticeBox d t), (η₀ x.1 : ℝ) * hitProb d t x.1 := by
+    _ = ∑ q : PIdx, hitProb d t q.1.val := Fintype.sum_equiv eP _ _ fun _ ↦ rfl
+    _ = ∑ x : ↥(latticeBox d t), (η₀ x.val : ℝ) * hitProb d t x.val := by
         rw [Fintype.sum_sigma]; simp [Finset.sum_const, nsmul_eq_mul]
     _ = ∑ x ∈ latticeBox d t, (η₀ x : ℝ) * hitProb d t x :=
         Finset.sum_coe_sort (latticeBox d t) (fun x ↦ (η₀ x : ℝ) * hitProb d t x)

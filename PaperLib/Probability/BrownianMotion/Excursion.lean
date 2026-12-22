@@ -42,6 +42,11 @@ Borel-measurable canonical rational-interval minimizer index:
   `ProbabilityTheory.excursionMinIdx_injOn_disjoint`,
   `ProbabilityTheory.excursionMinIdx_injOn_strictMono`,
   `ProbabilityTheory.exists_stdBrownianExcursionMeasure_witness`.
+
+## References
+
+* Valentin Féray, Kelvin Rivera-Lopez, *The permuton limit of random recursive separable
+  permutations*, arXiv:2306.04278 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -153,7 +158,8 @@ private lemma vervaatTransform_eq_sub_of_le {γ : C(unitInterval, ℝ)} (h0 : γ
   have hle' : (unitIntervalArgmin (vervaatPin γ) : ℝ) + (t : ℝ) ≤ 1 := by simpa only [hτ] using hle
   rw [vervaatTransform_apply, dite_eq_left_of_eq_true (eq_true hle'), hp_app, hp_app]
   have harg : (⟨(unitIntervalArgmin (vervaatPin γ) : ℝ) + (t : ℝ),
-      add_nonneg (unitIntervalArgmin (vervaatPin γ)).2.1 t.2.1, hle'⟩ : unitInterval) = w := by
+      add_nonneg (unitIntervalArgmin
+          (vervaatPin γ)).property.1 t.property.1, hle'⟩ : unitInterval) = w := by
     ext; simpa only [hτ] using hw.symm
   rw [harg, hτ]
 
@@ -170,7 +176,8 @@ private lemma vervaatTransform_eq_sub_of_gt {γ : C(unitInterval, ℝ)} (h0 : γ
   rw [vervaatTransform_apply, dite_eq_right_of_eq_false (eq_false hgt'), hp_app, hp_app]
   have harg : (⟨(unitIntervalArgmin (vervaatPin γ) : ℝ) + (t : ℝ) - 1,
       sub_nonneg.mpr (not_le.mp hgt').le,
-      by linarith [(unitIntervalArgmin (vervaatPin γ)).2.2, t.2.2]⟩ : unitInterval) = w := by
+      by linarith [(unitIntervalArgmin
+          (vervaatPin γ)).property.2, t.property.2]⟩ : unitInterval) = w := by
     ext; simpa only [hτ] using hw.symm
   rw [harg, hτ]
 
@@ -248,8 +255,9 @@ private lemma ae_nowhere_monotone_stdBrownianExcursion :
   let Q := {r : ℚ × ℚ // 0 ≤ r.1 ∧ r.1 < r.2 ∧ r.2 ≤ 1}
   have hsingle : ∀ r : Q, ∀ᵐ (e : C(unitInterval, ℝ))
       ∂(vervaatExcursionMeasure : Measure C(unitInterval, ℝ)),
-      ¬ MonotoneOn e (Set.Icc (projRat r.1.1) (projRat r.1.2)) ∧
-      ¬ AntitoneOn e (Set.Icc (projRat r.1.1) (projRat r.1.2)) := fun ⟨⟨p, q⟩, hp0, hpq, hq1⟩ ↦ by
+      ¬ MonotoneOn e (Set.Icc (projRat r.val.1) (projRat r.val.2)) ∧
+      ¬ AntitoneOn e (Set.Icc (projRat r.val.1) (projRat r.val.2)) :=
+          fun ⟨⟨p, q⟩, hp0, hpq, hq1⟩ ↦ by
     dsimp only at hp0 hpq hq1 ⊢
     have hmeas_pq : MeasurableSet {e : C(unitInterval, ℝ) |
         ¬ MonotoneOn e (Set.Icc (projRat p) (projRat q)) ∧
@@ -305,7 +313,7 @@ private lemma ae_nowhere_monotone_stdBrownianExcursion :
         ⟨Subtype.coe_le_coe.mp (by rw [hp_coe]; change (p : ℝ) ≤ (w : ℝ) - τ; linarith),
          Subtype.coe_le_coe.mp (by rw [hq_coe]; change (w : ℝ) - τ ≤ (q : ℝ); linarith)⟩
       have hle1 : (unitIntervalArgmin γ : ℝ) + (t : ℝ) ≤ 1 := by
-        change τ + ((w : ℝ) - τ) ≤ 1; linarith [w.2.2]
+        change τ + ((w : ℝ) - τ) ≤ 1; linarith [w.property.2]
       exact ⟨t, ht_mem, rfl,
         vervaatTransform_eq_sub_of_le h0 h1 hle1 (by change (w : ℝ) = τ + ((w : ℝ) - τ); ring)⟩
     · obtain ⟨u₁, hu_gt, hu_lt⟩ := exists_rat_btwn
@@ -324,7 +332,7 @@ private lemma ae_nowhere_monotone_stdBrownianExcursion :
         ⟨Subtype.coe_le_coe.mp (by rw [hp_coe]; change (p : ℝ) ≤ (w : ℝ) - (τ - 1); linarith),
          Subtype.coe_le_coe.mp (by rw [hq_coe]; change (w : ℝ) - (τ - 1) ≤ (q : ℝ); linarith)⟩
       have hnot : ¬ (unitIntervalArgmin γ : ℝ) + (t : ℝ) ≤ 1 := by
-        change ¬ τ + ((w : ℝ) - (τ - 1)) ≤ 1; linarith [w.2.1]
+        change ¬ τ + ((w : ℝ) - (τ - 1)) ≤ 1; linarith [w.property.1]
       exact ⟨t, ht_mem, rfl,
         vervaatTransform_eq_sub_of_gt h0 h1 hnot
           (by change (w : ℝ) = τ + ((w : ℝ) - (τ - 1)) - 1; ring)⟩
@@ -339,8 +347,8 @@ private lemma ae_interior_rat_stdBrownianExcursion :
   let Q := {r : ℚ × ℚ // 0 < r.1 ∧ r.1 < r.2 ∧ r.2 < 1}
   have hsingle : ∀ r : Q, ∀ᵐ (e : C(unitInterval, ℝ))
       ∂(vervaatExcursionMeasure : Measure C(unitInterval, ℝ)),
-      sInf (e '' Set.Icc (projRat r.1.1) (projRat r.1.2)) < e (projRat r.1.1) ∧
-      sInf (e '' Set.Icc (projRat r.1.1) (projRat r.1.2)) < e (projRat r.1.2) :=
+      sInf (e '' Set.Icc (projRat r.val.1) (projRat r.val.2)) < e (projRat r.val.1) ∧
+      sInf (e '' Set.Icc (projRat r.val.1) (projRat r.val.2)) < e (projRat r.val.2) :=
     fun ⟨⟨p, q⟩, hp0, hpq, hq1⟩ ↦ by
       dsimp only at hp0 hpq hq1 ⊢
       have hL := ae_not_min_at_rat_left_stdBrownianExcursion hp0 hpq hq1
@@ -367,8 +375,8 @@ private lemma ae_distinct_rat_stdBrownianExcursion :
     q.2.1 ≤ q.2.2 ∧ q.2.2 < 1}
   have hsingle_b : ∀ r : Q, ∀ᵐ (γ : C(unitInterval, ℝ))
       ∂(stdBrownianBridgeMeasure : Measure C(unitInterval, ℝ)),
-      sInf (γ '' Set.Icc (projRat r.1.1.1) (projRat r.1.1.2)) ≠
-        sInf (γ '' Set.Icc (projRat r.1.2.1) (projRat r.1.2.2)) :=
+      sInf (γ '' Set.Icc (projRat r.val.1.1) (projRat r.val.1.2)) ≠
+        sInf (γ '' Set.Icc (projRat r.val.2.1) (projRat r.val.2.2)) :=
     fun ⟨⟨⟨u₁, v₁⟩, ⟨u₂, v₂⟩⟩, hu₁, huv₁, h12, huv₂, hv₂⟩ ↦ by
       dsimp only at hu₁ huv₁ h12 huv₂ hv₂ ⊢
       exact ae_distinct_interval_min_stdBrownianBridge
@@ -388,8 +396,8 @@ private lemma ae_distinct_rat_stdBrownianExcursion :
     exact hγ ⟨((u₁, v₁), (u₂, v₂)), hu₁, huv₁, h12, huv₂, hv₂⟩
   have hsingle : ∀ r : Q, ∀ᵐ (e : C(unitInterval, ℝ))
       ∂(vervaatExcursionMeasure : Measure C(unitInterval, ℝ)),
-      sInf (e '' Set.Icc (projRat r.1.1.1) (projRat r.1.1.2)) ≠
-        sInf (e '' Set.Icc (projRat r.1.2.1) (projRat r.1.2.2)) :=
+      sInf (e '' Set.Icc (projRat r.val.1.1) (projRat r.val.1.2)) ≠
+        sInf (e '' Set.Icc (projRat r.val.2.1) (projRat r.val.2.2)) :=
     fun ⟨⟨⟨p₁, q₁⟩, ⟨p₂, q₂⟩⟩, hp₁, hpq₁, h12, hpq₂, hq₂⟩ ↦ by
       dsimp only at hp₁ hpq₁ h12 hpq₂ hq₂ ⊢
       rcases eq_or_lt_of_le hpq₁ with rfl | hpq₁'
@@ -488,7 +496,7 @@ private lemma ae_distinct_rat_stdBrownianExcursion :
                 simp only [θ, show τ + (m : ℝ) ≤ 1 by linarith, ↓reduceIte]
               have hA : max (τ + (a : ℝ)) 0 < θ m := by
                 rw [hθ_eq]; exact max_lt (by linarith [show (a : ℝ) < m from hm.1])
-                  (by linarith [hτ_posR, m.2.1])
+                  (by linarith [hτ_posR, m.property.1])
               have hB : θ m < min (τ + (b : ℝ)) 1 := by
                 rw [hθ_eq]; exact lt_min (by linarith [show (m : ℝ) < b from hm.2]) (by linarith)
               obtain ⟨u, v, hu0, huv, hv1', hθuv, hu1, hv2⟩ :=
@@ -500,8 +508,8 @@ private lemma ae_distinct_rat_stdBrownianExcursion :
                     ← coe_projRat (hu0.le.trans huv.le) hv1'.le]
                   exact ⟨hw.1, hw.2⟩
                 let t : unitInterval := ⟨(w : ℝ) - τ,
-                  by linarith [(le_max_left (τ + (a : ℝ)) 0).trans_lt hu1, a.2.1],
-                  by linarith [hv2.trans_le (min_le_left (τ + (b : ℝ)) 1), b.2.2]⟩
+                  by linarith [(le_max_left (τ + (a : ℝ)) 0).trans_lt hu1, a.property.1],
+                  by linarith [hv2.trans_le (min_le_left (τ + (b : ℝ)) 1), b.property.2]⟩
                 have ht_mem : t ∈ Set.Icc a b :=
                   ⟨Subtype.coe_le_coe.mp (by
                     change (a : ℝ) ≤ (w : ℝ) - τ
@@ -510,7 +518,7 @@ private lemma ae_distinct_rat_stdBrownianExcursion :
                     change (w : ℝ) - τ ≤ (b : ℝ)
                     linarith [hv2.trans_le (min_le_left (τ + (b : ℝ)) 1)])⟩
                 have hle_t : (unitIntervalArgmin γ : ℝ) + (t : ℝ) ≤ 1 := by
-                  change τ + ((w : ℝ) - τ) ≤ 1; linarith [w.2.2]
+                  change τ + ((w : ℝ) - τ) ≤ 1; linarith [w.property.2]
                 exact ⟨t, ht_mem, vervaatTransform_eq_sub_of_le h0 h1 hle_t
                   (by change (w : ℝ) = τ + ((w : ℝ) - τ); ring)⟩
               · refine ⟨⟨Subtype.coe_le_coe.mp (by
@@ -525,7 +533,7 @@ private lemma ae_distinct_rat_stdBrownianExcursion :
                 rw [hθ_eq]; exact max_lt (by linarith [show (a : ℝ) < m from hm.1]) (by linarith)
               have hB : θ m < min (τ + (b : ℝ) - 1) 1 := by
                 rw [hθ_eq]; exact lt_min (by linarith [show (m : ℝ) < b from hm.2])
-                  (by linarith [hτ_lt1R, m.2.2])
+                  (by linarith [hτ_lt1R, m.property.2])
               obtain ⟨u, v, hu0, huv, hv1', hθuv, hu1, hv2⟩ :=
                 hpick_sub (le_max_right _ _) hA hB (min_le_right _ _)
               refine ⟨u, v, hu0, huv, hv1', hθuv, fun w hw ↦ ?_,
@@ -535,8 +543,8 @@ private lemma ae_distinct_rat_stdBrownianExcursion :
                     ← coe_projRat (hu0.le.trans huv.le) hv1'.le]
                   exact ⟨hw.1, hw.2⟩
                 let t : unitInterval := ⟨(w : ℝ) + 1 - τ,
-                  by linarith [(le_max_left (τ + (a : ℝ) - 1) 0).trans_lt hu1, a.2.1],
-                  by linarith [hv2.trans_le (min_le_left (τ + (b : ℝ) - 1) 1), b.2.2]⟩
+                  by linarith [(le_max_left (τ + (a : ℝ) - 1) 0).trans_lt hu1, a.property.1],
+                  by linarith [hv2.trans_le (min_le_left (τ + (b : ℝ) - 1) 1), b.property.2]⟩
                 have ht_mem : t ∈ Set.Icc a b :=
                   ⟨Subtype.coe_le_coe.mp (by
                     change (a : ℝ) ≤ (w : ℝ) + 1 - τ
@@ -850,7 +858,7 @@ private lemma ae_interior_endpoint_stdBrownianExcursion :
             change (Set.projIcc (0 : ℝ) 1 zero_le_one (θ x) : ℝ) = _
             rw [Set.coe_projIcc, min_eq_right (hθx_eq ▸ hθx_Ioo.2.le),
               max_eq_right (hθx_eq ▸ hθx_Ioo.1.le), hθx_eq]
-          obtain ⟨w, hw, hmin_w⟩ := sInf_image_Icc_mem γ (show u₀ ≤ 1 from u₀.2.2)
+          obtain ⟨w, hw, hmin_w⟩ := sInf_image_Icc_mem γ (show u₀ ≤ 1 from u₀.property.2)
           have hw_lt1 : ∃ w' ∈ Set.Ico u₀ 1, γ w' < γ u₀ := by
             rcases eq_or_lt_of_le hw.2 with hw1 | hw1
             · obtain ⟨w', hw'_ge, hw'_1, hneg⟩ :=
@@ -860,8 +868,8 @@ private lemma ae_interior_endpoint_stdBrownianExcursion :
             · exact ⟨w, ⟨hw.1, hw1⟩, hmin_w ▸ h_one_x⟩
           obtain ⟨w', hw', hlt'⟩ := hw_lt1
           let s : unitInterval := ⟨(w' : ℝ) - τ,
-            by linarith [show (u₀ : ℝ) ≤ w' from hw'.1, hu₀_coe, x.2.1],
-            by linarith [show (w' : ℝ) < 1 from hw'.2, hwrap.2, y.2.2]⟩
+            by linarith [show (u₀ : ℝ) ≤ w' from hw'.1, hu₀_coe, x.property.1],
+            by linarith [show (w' : ℝ) < 1 from hw'.2, hwrap.2, y.property.2]⟩
           have hs_mem : s ∈ Set.Icc x y :=
             ⟨Subtype.coe_le_coe.mp (by
               change (x : ℝ) ≤ (w' : ℝ) - τ; linarith [show (u₀ : ℝ) ≤ w' from hw'.1, hu₀_coe]),
@@ -869,7 +877,7 @@ private lemma ae_interior_endpoint_stdBrownianExcursion :
               change (w' : ℝ) - τ ≤ (y : ℝ); linarith [show (w' : ℝ) < 1 from hw'.2, hwrap.2])⟩
           have hes : e s = γ w' - γ (unitIntervalArgmin γ) :=
             vervaatTransform_eq_sub_of_le h0 h1
-              (by change τ + ((w' : ℝ) - τ) ≤ 1; linarith [w'.2.2])
+              (by change τ + ((w' : ℝ) - τ) ≤ 1; linarith [w'.property.2])
               (by change (w' : ℝ) = τ + ((w' : ℝ) - τ); ring)
           have hex : e x = γ u₀ - γ (unitIntervalArgmin γ) :=
             vervaatTransform_eq_sub_of_le h0 h1 (by linarith [hwrap.1]) hu₀_coe
@@ -884,7 +892,8 @@ private lemma ae_interior_endpoint_stdBrownianExcursion :
             change (Set.projIcc (0 : ℝ) 1 zero_le_one (θ y) : ℝ) = _
             rw [Set.coe_projIcc, min_eq_right (hθy_eq ▸ hθy_Ioo.2.le),
               max_eq_right (hθy_eq ▸ hθy_Ioo.1.le), hθy_eq]
-          obtain ⟨w, hw, hmin_w⟩ := sInf_image_Icc_mem γ (show (0 : unitInterval) ≤ u₀ from u₀.2.1)
+          obtain ⟨w, hw, hmin_w⟩ :=
+              sInf_image_Icc_mem γ (show (0 : unitInterval) ≤ u₀ from u₀.property.1)
           have hw_gt0 : ∃ w' ∈ Set.Ioc 0 u₀, γ w' < γ u₀ := by
             rcases eq_or_lt_of_le hw.1 with hw0 | hw0
             · obtain ⟨w', hw'_0, hw'_le, hneg⟩ :=
@@ -894,8 +903,8 @@ private lemma ae_interior_endpoint_stdBrownianExcursion :
             · exact ⟨w, ⟨hw0, hw.2⟩, hmin_w ▸ h_one_y⟩
           obtain ⟨w', hw', hlt'⟩ := hw_gt0
           let s : unitInterval := ⟨(w' : ℝ) + 1 - τ,
-            by linarith [show (0 : ℝ) < w' from hw'.1, hwrap.1, x.2.1],
-            by linarith [show (w' : ℝ) ≤ u₀ from hw'.2, hu₀_coe, y.2.2]⟩
+            by linarith [show (0 : ℝ) < w' from hw'.1, hwrap.1, x.property.1],
+            by linarith [show (w' : ℝ) ≤ u₀ from hw'.2, hu₀_coe, y.property.2]⟩
           have hs_mem : s ∈ Set.Icc x y :=
             ⟨Subtype.coe_le_coe.mp (by
               change (x : ℝ) ≤ (w' : ℝ) + 1 - τ; linarith [show (0 : ℝ) < w' from hw'.1, hwrap.1]),
@@ -944,8 +953,8 @@ private lemma ae_interior_endpoint_stdBrownianExcursion :
               ⟨v₁, ⟨hγ_int.1.le, le_rfl⟩, rfl⟩)
             fun heq ↦ (hγ_int.2 v₁ ⟨hγ_int.1.le, le_rfl⟩ (heq.symm.trans hw₀_min)).2.false
           let s₀ : unitInterval := ⟨(w₀ : ℝ) - shift,
-            by linarith [show (u₁ : ℝ) ≤ w₀ from hw₀_mem.1, hu₁_coe, x.2.1],
-            by linarith [show (w₀ : ℝ) ≤ v₁ from hw₀_mem.2, hv₁_coe, y.2.2]⟩
+            by linarith [show (u₁ : ℝ) ≤ w₀ from hw₀_mem.1, hu₁_coe, x.property.1],
+            by linarith [show (w₀ : ℝ) ≤ v₁ from hw₀_mem.2, hv₁_coe, y.property.2]⟩
           have hs₀_mem : s₀ ∈ Set.Icc x y :=
             ⟨Subtype.coe_le_coe.mp (by
               change (x : ℝ) ≤ (w₀ : ℝ) - shift
@@ -965,14 +974,14 @@ private lemma ae_interior_endpoint_stdBrownianExcursion :
           have hp2_le : τ + p.2 ≤ 1 := by linarith [hy_coe ▸ le_max_right p.1 p.2]
           refine h_nowrap τ (by simp only [θ, hp1_le, ↓reduceIte]; ring)
             (by simp only [θ, hp2_le, ↓reduceIte]; ring)
-            (by linarith [hτ_posR, x.2.1]) (by linarith) fun u hu w hw ↦ ?_
+            (by linarith [hτ_posR, x.property.1]) (by linarith) fun u hu w hw ↦ ?_
           exact vervaatTransform_eq_sub_of_le h0 h1
             (by linarith [show (u : ℝ) ≤ y from hu.2]) (by linarith)
         · have hp1_gt : ¬ τ + p.1 ≤ 1 := by linarith [hx_coe ▸ min_le_left p.1 p.2]
           have hp2_gt : ¬ τ + p.2 ≤ 1 := by linarith [hx_coe ▸ min_le_right p.1 p.2]
           refine h_nowrap (τ - 1) (by simp only [θ, hp1_gt, ↓reduceIte]; ring)
             (by simp only [θ, hp2_gt, ↓reduceIte]; ring)
-            (by linarith) (by linarith [hτ_lt1R, y.2.2]) fun u hu w hw ↦ ?_
+            (by linarith) (by linarith [hτ_lt1R, y.property.2]) fun u hu w hw ↦ ?_
           exact vervaatTransform_eq_sub_of_gt h0 h1
             (by linarith [show (x : ℝ) ≤ u from hu.1]) (by linarith)
     exact ⟨hp1_Ioo, hp2_Ioo, hne, hpair.1, hpair.2⟩
@@ -1035,12 +1044,12 @@ theorem ae_interior_min_stdBrownianExcursion :
     obtain ⟨s₁, hs₁u, hs₁v⟩ := exists_rat_btwn (Subtype.coe_lt_coe.mpr huv)
     obtain ⟨r₂, hr₂s, hr₂v⟩ := exists_rat_btwn hs₁v
     obtain ⟨s₂, hs₂v, hs₂y⟩ := exists_rat_btwn (Subtype.coe_lt_coe.mpr hv_Ioo.2)
-    have hr₁0 : 0 < r₁ := (Rat.cast_pos (K := ℝ)).mp (x.2.1.trans_lt hr₁x)
+    have hr₁0 : 0 < r₁ := (Rat.cast_pos (K := ℝ)).mp (x.property.1.trans_lt hr₁x)
     have hr₁s₁ : r₁ ≤ s₁ := (Rat.cast_le (K := ℝ)).mp (hr₁u.le.trans hs₁u.le)
     have hs₁r₂ : s₁ < r₂ := (Rat.cast_lt (K := ℝ)).mp hr₂s
     have hr₂s₂ : r₂ ≤ s₂ := (Rat.cast_le (K := ℝ)).mp (hr₂v.le.trans hs₂v.le)
     have hs₂1 : s₂ < 1 :=
-      (Rat.cast_lt (K := ℝ)).mp ((hs₂y.trans_le y.2.2).trans_eq Rat.cast_one.symm)
+      (Rat.cast_lt (K := ℝ)).mp ((hs₂y.trans_le y.property.2).trans_eq Rat.cast_one.symm)
     have hr₁_coe : (projRat r₁ : ℝ) = (r₁ : ℝ) :=
       coe_projRat hr₁0.le (hr₁s₁.trans (hs₁r₂.le.trans (hr₂s₂.trans hs₂1.le)))
     have hs₁_coe : (projRat s₁ : ℝ) = (s₁ : ℝ) :=
@@ -1111,9 +1120,10 @@ theorem exists_ratIntervalPair_btwn {a m b : unitInterval} (ham : a < m) (hmb : 
       m < (ratIntervalPair k).2 ∧ (ratIntervalPair k).2 < b := by
   obtain ⟨p, hap, hpm⟩ := exists_rat_btwn (Subtype.coe_lt_coe.mpr ham)
   obtain ⟨q, hmq, hqb⟩ := exists_rat_btwn (Subtype.coe_lt_coe.mpr hmb)
-  have hp0 : 0 ≤ p := (Rat.cast_nonneg (K := ℝ)).mp (a.2.1.trans hap.le)
+  have hp0 : 0 ≤ p := (Rat.cast_nonneg (K := ℝ)).mp (a.property.1.trans hap.le)
   have hpq : p < q := (Rat.cast_lt (K := ℝ)).mp (hpm.trans hmq)
-  have hq1 : q ≤ 1 := (Rat.cast_le (K := ℝ)).mp ((hqb.le.trans b.2.2).trans_eq Rat.cast_one.symm)
+  have hq1 : q ≤ 1 := (Rat.cast_le (K :=
+      ℝ)).mp ((hqb.le.trans b.property.2).trans_eq Rat.cast_one.symm)
   obtain ⟨k, hk⟩ := exists_ratIntervalPair_eq hp0 hpq hq1
   refine ⟨k, ?_⟩
   rw [hk]
@@ -1249,9 +1259,10 @@ theorem excursionMinIdx_ne_of_ne {e : C(unitInterval, ℝ)} (he : IsGoodExcursio
     obtain ⟨s₁, hs₁x, hs₁y⟩ := exists_rat_btwn (Subtype.coe_lt_coe.mpr hxy)
     obtain ⟨r₂, hr₂s, hr₂y⟩ := exists_rat_btwn hs₁y
     obtain ⟨s₂, hs₂y, hs₂R⟩ := exists_rat_btwn (Subtype.coe_lt_coe.mpr hyR)
-    have hr₁0 : 0 < r₁ := (Rat.cast_pos (K := ℝ)).mp ((ratIntervalPair k).1.2.1.trans_lt hr₁1)
+    have hr₁0 : 0 < r₁ := (Rat.cast_pos (K :=
+        ℝ)).mp ((ratIntervalPair k).1.property.1.trans_lt hr₁1)
     have hs₂1 : s₂ < 1 := (Rat.cast_lt (K := ℝ)).mp
-      ((hs₂R.trans_le (ratIntervalPair k).2.2.2).trans_eq Rat.cast_one.symm)
+      ((hs₂R.trans_le (ratIntervalPair k).2.property.2).trans_eq Rat.cast_one.symm)
     have hr₁s₁ : r₁ ≤ s₁ := (Rat.cast_le (K := ℝ)).mp (hr₁2.le.trans hs₁x.le)
     have hs₁r₂ : s₁ < r₂ := (Rat.cast_lt (K := ℝ)).mp hr₂s
     have hr₂s₂ : r₂ ≤ s₂ := (Rat.cast_le (K := ℝ)).mp (hr₂y.le.trans hs₂y.le)
@@ -1335,9 +1346,9 @@ theorem exists_stdBrownianExcursionMeasure_witness :
       ∀ t : unitInterval, 0 ≤ e t := by
     refine ae_isGoodExcursionPath_stdBrownianExcursion.mono fun e he t ↦ ?_
     obtain ⟨h0, h1, hpos, _⟩ := (isGoodExcursionPath_iff e).mp he
-    rcases eq_or_lt_of_le t.2.1 with ht0 | ht0
+    rcases eq_or_lt_of_le t.property.1 with ht0 | ht0
     · rw [show t = 0 from Subtype.ext ht0.symm, h0]
-    · rcases eq_or_lt_of_le t.2.2 with ht1 | ht1
+    · rcases eq_or_lt_of_le t.property.2 with ht1 | ht1
       · rw [show t = 1 from Subtype.ext ht1, h1]
       · exact (hpos t ⟨ht0, ht1⟩).le
   have hbot : ∀ᵐ (e : C(unitInterval, ℝ))

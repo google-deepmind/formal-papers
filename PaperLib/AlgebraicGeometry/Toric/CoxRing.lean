@@ -196,14 +196,14 @@ theorem complRayExponent_def (Φ : Fan i) (σ : Φ.cones) :
 /-- `Φ.complRayExponent σ` vanishes at every ray `ρ` contained in `σ`. -/
 theorem complRayExponent_apply_of_le (Φ : Fan i) {σ : Φ.cones} {ρ : Φ.Ray} (hρ : ρ.toCone ≤ σ) :
     Φ.complRayExponent σ ρ = 0 := by
-  rw [complRayExponent_def, Finset.sum_apply']
+  rw [complRayExponent_def, sum_apply]
   refine Finset.sum_eq_zero fun ν hν ↦ Finsupp.single_eq_of_ne ?_
   rintro rfl; exact (Φ.mem_complRayFinset σ ρ).1 hν hρ
 
 /-- `Φ.complRayExponent σ` equals `1` at every ray `ρ` not contained in `σ`. -/
 theorem complRayExponent_apply_of_not_le (Φ : Fan i) {σ : Φ.cones} {ρ : Φ.Ray}
     (hρ : ¬ ρ.toCone ≤ σ) : Φ.complRayExponent σ ρ = 1 := by
-  rw [complRayExponent_def, Finset.sum_apply', Finset.sum_eq_single ρ]
+  rw [complRayExponent_def, sum_apply, Finset.sum_eq_single ρ]
   · simp
   · exact fun _ _ hν ↦ Finsupp.single_eq_of_ne hν.symm
   · exact fun hnot ↦ (hnot ((Φ.mem_complRayFinset σ ρ).2 hρ)).elim
@@ -256,7 +256,8 @@ theorem coxConeMonomial_pow (Φ : Fan i) (R : Type*) [CommSemiring R] (σ : Φ.c
 @[simp] theorem coeff_coxConeMonomial (Φ : Fan i) (R : Type*) [CommSemiring R]
     [DecidableEq (Φ.Ray →₀ ℕ)] (σ : Φ.cones) (a : Φ.Ray →₀ ℕ) :
     (Φ.coxConeMonomial R σ).coeff a = if Φ.complRayExponent σ = a then 1 else 0 := by
-  rw [Φ.coxConeMonomial_eq_monomial R σ, MvPolynomial.coeff_monomial]; congr 1
+  rw [Φ.coxConeMonomial_eq_monomial R σ, MvPolynomial.coeff_monomial]
+  congr 1; exact propext eq_comm
 
 /-- Over `[Nontrivial R]`, the support of `Φ.coxConeMonomial R σ` is `{Φ.complRayExponent σ}`. -/
 @[simp] theorem support_coxConeMonomial (Φ : Fan i) (R : Type*) [CommSemiring R] [Nontrivial R]
@@ -394,7 +395,7 @@ theorem coxConeMonomial_eq_one_iff (Φ : Fan i) (R : Type*) [CommSemiring R] [No
     (σ : Φ.cones) : Φ.coxConeMonomial R σ = 1 ↔ ∀ ρ : Φ.Ray, ρ.toCone ≤ σ := by
   rw [Φ.coxConeMonomial_eq_monomial R σ, ← MvPolynomial.C_1, ← MvPolynomial.monomial_zero',
     MvPolynomial.monomial_eq_monomial_iff]
-  simp only [one_ne_zero, and_false, or_false, and_true, DFunLike.ext_iff, Finsupp.coe_zero,
+  simp only [one_ne_zero, and_false, or_false, and_true, DFunLike.ext_iff, FunLike.coe_zero,
     Pi.zero_apply]
   refine forall_congr' fun ρ ↦ ?_
   by_cases hρ : ρ.toCone ≤ σ
@@ -450,7 +451,8 @@ theorem coneRayFinset_injective (Φ : Fan i) : Function.Injective Φ.coneRayFins
     Φ.coneRayFinset ρ.toCone = {ρ} := by
   ext ν; simp only [mem_coneRayFinset, Finset.mem_singleton]
   refine ⟨fun hle ↦ ?_, fun h ↦ h ▸ le_rfl⟩
-  have hface : ν.toCone.1.IsFaceOf ρ.toCone.1 := Φ.isFaceOf_of_le ρ.toCone.2 ν.toCone.2 hle
+  have hface : ν.toCone.val.IsFaceOf ρ.toCone.val :=
+      Φ.isFaceOf_of_le ρ.toCone.property ν.toCone.property hle
   rw [Φ.toCone_eq_hull_rayGenerator ρ] at hface
   rcases hface.eq_bot_or_eq_of_hull_singleton (i (Φ.rayGenerator ρ)) with hbot | heq
   · exact (Ray.toCone_ne_bot Φ ν hbot).elim
@@ -460,13 +462,13 @@ theorem coneRayFinset_injective (Φ : Fan i) : Function.Injective Φ.coneRayFins
 theorem empty_mem_range_coneRayFinset (Φ : Fan i) [Nonempty Φ.cones] :
     (∅ : Finset Φ.Ray) ∈ Set.range Φ.coneRayFinset := by
   obtain ⟨σ₀⟩ := ‹Nonempty Φ.cones›
-  refine ⟨⟨⊥, Φ.bot_mem σ₀.2⟩, Finset.ext fun ρ ↦ ?_⟩
+  refine ⟨⟨⊥, Φ.bot_mem σ₀.property⟩, Finset.ext fun ρ ↦ ?_⟩
   simp only [mem_coneRayFinset, Finset.notMem_empty, iff_false]
   exact fun hle ↦ Ray.toCone_ne_bot Φ ρ (le_bot_iff.1 (Subtype.coe_le_coe.2 hle))
 
 /-- For simplicial `σ`, any `J ⊆ Φ.coneRayFinset σ` equals `Φ.coneRayFinset τ` for some `τ ≤ σ`. -/
 theorem exists_cone_coneRayFinset_eq_of_subset {Φ : Fan i} {σ : Φ.cones}
-    (hσ : σ.1.IsSimplicial) {J : Finset Φ.Ray} (hJ : J ⊆ Φ.coneRayFinset σ) :
+    (hσ : σ.val.IsSimplicial) {J : Finset Φ.Ray} (hJ : J ⊆ Φ.coneRayFinset σ) :
     ∃ τ : Φ.cones, τ ≤ σ ∧ Φ.coneRayFinset τ = J := by
   obtain ⟨τ, hτσ, hray⟩ := Φ.exists_cone_rays_eq (S := (J : Set Φ.Ray)) hσ
     fun ρ hρ ↦ (Φ.mem_coneRayFinset σ ρ).1 (hJ hρ)
@@ -477,7 +479,8 @@ noncomputable def rayLowerSet (Φ : Fan i) (hsim : ∀ σ ∈ Φ.cones, σ.IsSim
     LowerSet (Finset Φ.Ray) where
   carrier := Set.range Φ.coneRayFinset
   lower' := fun _ _ hJK ⟨σ, hσ⟩ ↦ by
-    subst hσ; obtain ⟨τ, _, rfl⟩ := exists_cone_coneRayFinset_eq_of_subset (hsim σ.1 σ.2) hJK
+    subst hσ; obtain ⟨τ, _, rfl⟩ :=
+        exists_cone_coneRayFinset_eq_of_subset (hsim σ.val σ.property) hJK
     exact ⟨τ, rfl⟩
 
 /-- Membership in `Φ.rayLowerSet hsim` holds iff `J` is the ray set of some cone of `Φ`. -/
@@ -491,7 +494,8 @@ noncomputable def raySimplicialComplex (Φ : Fan i) (hsim : ∀ σ ∈ Φ.cones,
   isRelLowerSet_faces := by
     rintro J ⟨hJne, σ, rfl⟩
     refine ⟨hJne, fun K hKJ hKne ↦ ⟨hKne, ?_⟩⟩
-    obtain ⟨τ, _, rfl⟩ := exists_cone_coneRayFinset_eq_of_subset (hsim σ.1 σ.2) hKJ; exact ⟨τ, rfl⟩
+    obtain ⟨τ, _, rfl⟩ :=
+        exists_cone_coneRayFinset_eq_of_subset (hsim σ.val σ.property) hKJ; exact ⟨τ, rfl⟩
   singleton_mem ρ := ⟨Finset.singleton_nonempty ρ, ρ.toCone, Φ.coneRayFinset_toCone ρ⟩
 
 /-- Membership in `Φ.raySimplicialComplex hsim` holds iff `J` is nonempty and equals `σ(1)` for
@@ -511,7 +515,8 @@ theorem exists_complRayFinset_subset_iff_sdiff_mem {Φ : Fan i}
     have hsub : Finset.univ \ J ⊆ Φ.coneRayFinset σ := fun ρ hρ ↦ by
       rw [Finset.mem_sdiff] at hρ; rw [mem_coneRayFinset]
       by_contra hnot; exact hρ.2 (hσ ((Φ.mem_complRayFinset σ ρ).2 hnot))
-    obtain ⟨τ, _, hτ⟩ := exists_cone_coneRayFinset_eq_of_subset (hsim σ.1 σ.2) hsub; exact ⟨τ, hτ⟩
+    obtain ⟨τ, _, hτ⟩ :=
+        exists_cone_coneRayFinset_eq_of_subset (hsim σ.val σ.property) hsub; exact ⟨τ, hτ⟩
   · rintro ⟨σ, hσ⟩; refine ⟨σ, fun ρ hρ ↦ ?_⟩; by_contra hnotJ
     have hmem : ρ ∈ Φ.coneRayFinset σ := hσ ▸ Finset.mem_sdiff.2 ⟨Finset.mem_univ ρ, hnotJ⟩
     exact (Φ.mem_complRayFinset σ ρ).1 hρ ((Φ.mem_coneRayFinset σ ρ).1 hmem)
@@ -631,23 +636,23 @@ theorem isLocalization_away_coxChart (Φ : Fan i) (R : Type*) [CommSemiring R] (
     | single u r =>
       classical
       let F := Fintype.ofFinite Φ.Ray
-      let n : ℕ := Finset.univ.sup fun ρ : Φ.Ray ↦ (-u.1 ρ).toNat
+      let n : ℕ := Finset.univ.sup fun ρ : Φ.Ray ↦ (-u.val ρ).toNat
       let a : Φ.Ray →₀ ℕ :=
-        Finsupp.equivFunOnFinite.symm fun ρ ↦ (u.1 ρ + n * (Φ.complRayExponent σ ρ : ℤ)).toNat
+        Finsupp.equivFunOnFinite.symm fun ρ ↦ (u.val ρ + n * (Φ.complRayExponent σ ρ : ℤ)).toNat
       refine ⟨n, MvPolynomial.monomial a r, ?_⟩
       rw [← map_pow, halg, halg, Φ.coxConeMonomial_pow R σ n, Φ.toCoxChartAlgHom_monomial,
         Φ.toCoxChartAlgHom_monomial, AddMonoidAlgebra.single_mul_single, mul_one]
       congr 1; apply Subtype.ext; ext ρ
       simp only [AddSubmonoid.coe_add, coe_toCoxChartSubmonoid, coxDivisorHom_apply,
-        Finsupp.coe_add, Finsupp.coe_nsmul, Pi.add_apply, Pi.smul_apply, nsmul_eq_mul]
-      have ha : (a ρ : ℤ) = u.1 ρ + n * (Φ.complRayExponent σ ρ : ℤ) := by
-        have happ : a ρ = (u.1 ρ + n * (Φ.complRayExponent σ ρ : ℤ)).toNat := by simp [a]
+        FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, nsmul_eq_mul]
+      have ha : (a ρ : ℤ) = u.val ρ + n * (Φ.complRayExponent σ ρ : ℤ) := by
+        have happ : a ρ = (u.val ρ + n * (Φ.complRayExponent σ ρ : ℤ)).toNat := by simp [a]
         rw [happ]; apply Int.toNat_of_nonneg
         by_cases hρ : ρ.toCone ≤ σ
-        · have h0 := u.2 ρ hρ; positivity
+        · have h0 := u.property ρ hρ; positivity
         · have h1 : Φ.complRayExponent σ ρ = 1 := Φ.complRayExponent_apply_of_not_le hρ
-          have hle : (-u.1 ρ).toNat ≤ n :=
-            Finset.le_sup (f := fun ν : Φ.Ray ↦ (-u.1 ν).toNat) (Finset.mem_univ ρ)
+          have hle : (-u.val ρ).toNat ≤ n :=
+            Finset.le_sup (f := fun ν : Φ.Ray ↦ (-u.val ν).toNat) (Finset.mem_univ ρ)
           rw [h1]; push_cast; omega
       push_cast; exact ha.symm
   · rw [halg, halg, toCoxChartAlgHom_def, AddMonoidAlgebra.mapDomainAlgHom_apply,
@@ -700,7 +705,7 @@ theorem coxChartDegreeHom_def (Φ : Fan i) (σ : Φ.cones) :
 
 /-- Evaluation of `Φ.coxChartDegreeHom σ` on an element `u : Φ.coxChartSubmonoid σ`. -/
 @[simp, grind =] theorem coxChartDegreeHom_apply (Φ : Fan i) (σ : Φ.cones)
-    (u : Φ.coxChartSubmonoid σ) : Φ.coxChartDegreeHom σ u = Φ.toToricClassGroup u.1 := (rfl)
+    (u : Φ.coxChartSubmonoid σ) : Φ.coxChartDegreeHom σ u = Φ.toToricClassGroup u.val := (rfl)
 
 /-- `Φ.coxChartDegreeHom σ` extends `Φ.coxDegreeHom` along `Φ.toCoxChartSubmonoid σ`. -/
 theorem coxChartDegreeHom_toCoxChartSubmonoid (Φ : Fan i) (σ : Φ.cones)
@@ -721,32 +726,32 @@ lies in `Φ.principalDivisorHom.range`. -/
 @[grind =] theorem mem_coxChartDegreeZeroSubalgebra_iff (Φ : Fan i) {R : Type*}
     [CommSemiring R] {σ : Φ.cones} {x : AddMonoidAlgebra R (Φ.coxChartSubmonoid σ)} :
     x ∈ Φ.coxChartDegreeZeroSubalgebra R σ ↔
-      ∀ u ∈ x.coeff.support, u.1 ∈ Φ.principalDivisorHom.range := by
+      ∀ u ∈ x.coeff.support, u.val ∈ Φ.principalDivisorHom.range := by
   change (∀ u ∈ x.coeff.support, Φ.coxChartDegreeHom σ u = 0) ↔ _
   exact forall₂_congr fun u _ ↦ by rw [coxChartDegreeHom_apply, Φ.toToricClassGroup_eq_zero_iff]
 
 /-- Principal divisor embedding `dualSemigroup Φ.lattice σ.1 →+ Φ.coxChartSubmonoid σ`. -/
 noncomputable def dualSemigroupToCoxChartHom (Φ : Fan i) (σ : Φ.cones) :
-    dualSemigroup Φ.lattice σ.1 →+ Φ.coxChartSubmonoid σ where
-  toFun m := ⟨Φ.principalDivisorHom m.1, fun ρ hρ ↦ by
+    dualSemigroup Φ.lattice σ.val →+ Φ.coxChartSubmonoid σ where
+  toFun m := ⟨Φ.principalDivisorHom m.val, fun ρ hρ ↦ by
     rw [Φ.principalDivisorHom_apply]
-    exact (Φ.mem_dualSemigroup_iff_rayGenerator σ m.1).1 m.2 ρ hρ⟩
+    exact (Φ.mem_dualSemigroup_iff_rayGenerator σ m.val).1 m.property ρ hρ⟩
   map_zero' := Subtype.ext (map_zero _)
-  map_add' m₁ m₂ := Subtype.ext (map_add _ m₁.1 m₂.1)
+  map_add' m₁ m₂ := Subtype.ext (map_add _ m₁.val m₂.val)
 
 /-- Underlying divisor of `Φ.dualSemigroupToCoxChartHom σ m` is `Φ.principalDivisorHom m.1`. -/
 @[simp, grind =] theorem coe_dualSemigroupToCoxChartHom (Φ : Fan i) (σ : Φ.cones)
-    (m : dualSemigroup Φ.lattice σ.1) :
-    (Φ.dualSemigroupToCoxChartHom σ m : Φ.Ray →₀ ℤ) = Φ.principalDivisorHom m.1 := (rfl)
+    (m : dualSemigroup Φ.lattice σ.val) :
+    (Φ.dualSemigroupToCoxChartHom σ m : Φ.Ray →₀ ℤ) = Φ.principalDivisorHom m.val := (rfl)
 
 /-- Principal character divisors in `Φ.coxChartSubmonoid σ` have class-group degree zero. -/
 theorem coxChartDegreeHom_dualSemigroupToCoxChartHom (Φ : Fan i) (σ : Φ.cones)
-    (m : dualSemigroup Φ.lattice σ.1) :
+    (m : dualSemigroup Φ.lattice σ.val) :
     Φ.coxChartDegreeHom σ (Φ.dualSemigroupToCoxChartHom σ m) = 0 := by simp
 
 /-- Every character monomial `single (dualSemigroupToCoxChartHom σ m) r` has degree zero. -/
 theorem single_dualSemigroupToCoxChartHom_mem (Φ : Fan i) (R : Type*) [CommSemiring R]
-    (σ : Φ.cones) (m : dualSemigroup Φ.lattice σ.1) (r : R) :
+    (σ : Φ.cones) (m : dualSemigroup Φ.lattice σ.val) (r : R) :
     AddMonoidAlgebra.single (Φ.dualSemigroupToCoxChartHom σ m) r ∈
       Φ.coxChartDegreeZeroSubalgebra R σ := by
   change AddMonoidAlgebra.single (Φ.dualSemigroupToCoxChartHom σ m) r ∈
@@ -757,7 +762,7 @@ theorem single_dualSemigroupToCoxChartHom_mem (Φ : Fan i) (R : Type*) [CommSemi
 /-- Canonical `R`-algebra map `R[S_σ] →ₐ[R] Φ.coxChartDegreeZeroSubalgebra R σ`. -/
 noncomputable def dualSemigroupToCoxChartAlgHom (Φ : Fan i) (R : Type*) [CommSemiring R]
     (σ : Φ.cones) :
-    AddMonoidAlgebra R (dualSemigroup Φ.lattice σ.1) →ₐ[R]
+    AddMonoidAlgebra R (dualSemigroup Φ.lattice σ.val) →ₐ[R]
       Φ.coxChartDegreeZeroSubalgebra R σ :=
   (AddMonoidAlgebra.mapDomainAlgHom R R (Φ.dualSemigroupToCoxChartHom σ)).codRestrict
     (Φ.coxChartDegreeZeroSubalgebra R σ) fun x ↦ by
@@ -770,46 +775,46 @@ noncomputable def dualSemigroupToCoxChartAlgHom (Φ : Fan i) (R : Type*) [CommSe
 
 /-- Underlying Laurent-algebra element of `Φ.dualSemigroupToCoxChartAlgHom R σ x`. -/
 theorem dualSemigroupToCoxChartAlgHom_def (Φ : Fan i) (R : Type*) [CommSemiring R] (σ : Φ.cones)
-    (x : AddMonoidAlgebra R (dualSemigroup Φ.lattice σ.1)) :
+    (x : AddMonoidAlgebra R (dualSemigroup Φ.lattice σ.val)) :
     (Φ.dualSemigroupToCoxChartAlgHom R σ x : AddMonoidAlgebra R (Φ.coxChartSubmonoid σ)) =
       AddMonoidAlgebra.mapDomain (Φ.dualSemigroupToCoxChartHom σ) x := (rfl)
 
 /-- Action of `Φ.dualSemigroupToCoxChartAlgHom R σ` on a single monomial `single m r`. -/
 @[simp, grind =] theorem coe_dualSemigroupToCoxChartAlgHom_single (Φ : Fan i) (R : Type*)
-    [CommSemiring R] (σ : Φ.cones) (m : dualSemigroup Φ.lattice σ.1) (r : R) :
+    [CommSemiring R] (σ : Φ.cones) (m : dualSemigroup Φ.lattice σ.val) (r : R) :
     (Φ.dualSemigroupToCoxChartAlgHom R σ (AddMonoidAlgebra.single m r) :
         AddMonoidAlgebra R (Φ.coxChartSubmonoid σ)) =
       AddMonoidAlgebra.single (Φ.dualSemigroupToCoxChartHom σ m) r :=
   AddMonoidAlgebra.mapDomain_single
 
 private noncomputable def invDualChar (Φ : Fan i) (σ : Φ.cones) (u : Φ.coxChartSubmonoid σ) :
-    dualSemigroup Φ.lattice σ.1 := by
+    dualSemigroup Φ.lattice σ.val := by
   classical
-  exact if h : u.1 ∈ Φ.principalDivisorHom.range then
+  exact if h : u.val ∈ Φ.principalDivisorHom.range then
     ⟨h.choose, (Φ.mem_dualSemigroup_iff_rayGenerator σ h.choose).2 fun ρ hρ ↦ by
-      have hm := h.choose_spec; have hρ' := u.2 ρ hρ
+      have hm := h.choose_spec; have hρ' := u.property ρ hρ
       rwa [← hm, Φ.principalDivisorHom_apply] at hρ'⟩
   else 0
 
 private theorem dualSemigroupToCoxChartHom_invDualChar (Φ : Fan i) (σ : Φ.cones)
-    {u : Φ.coxChartSubmonoid σ} (hu : u.1 ∈ Φ.principalDivisorHom.range) :
+    {u : Φ.coxChartSubmonoid σ} (hu : u.val ∈ Φ.principalDivisorHom.range) :
     Φ.dualSemigroupToCoxChartHom σ (Φ.invDualChar σ u) = u := by
   classical rw [invDualChar, dite_eq_left hu]; exact Subtype.ext hu.choose_spec
 
 private theorem invDualChar_dualSemigroupToCoxChartHom {Φ : Fan i} (hspan : Φ.HasSpanningRays)
-    (σ : Φ.cones) (m : dualSemigroup Φ.lattice σ.1) :
+    (σ : Φ.cones) (m : dualSemigroup Φ.lattice σ.val) :
     Φ.invDualChar σ (Φ.dualSemigroupToCoxChartHom σ m) = m :=
   Subtype.ext <| ((Φ.principalDivisorHom_injective_iff).2 hspan) <| congrArg Subtype.val <|
-    Φ.dualSemigroupToCoxChartHom_invDualChar σ (u := Φ.dualSemigroupToCoxChartHom σ m) ⟨m.1, rfl⟩
+    Φ.dualSemigroupToCoxChartHom_invDualChar σ (u := Φ.dualSemigroupToCoxChartHom σ m) ⟨m.val, rfl⟩
 
 /-- When `Φ.HasSpanningRays`, `R[S_σ]` is `R`-isomorphic to `Φ.coxChartDegreeZeroSubalgebra R σ`. -/
 noncomputable def dualSemigroupCoxChartAlgEquiv {Φ : Fan i} (hspan : Φ.HasSpanningRays)
     (R : Type*) [CommSemiring R] (σ : Φ.cones) :
-    AddMonoidAlgebra R (dualSemigroup Φ.lattice σ.1) ≃ₐ[R]
+    AddMonoidAlgebra R (dualSemigroup Φ.lattice σ.val) ≃ₐ[R]
       Φ.coxChartDegreeZeroSubalgebra R σ :=
   let fwd := Φ.dualSemigroupToCoxChartAlgHom R σ
   { toFun := fwd
-    invFun := fun y ↦ AddMonoidAlgebra.mapDomain (Φ.invDualChar σ) y.1
+    invFun := fun y ↦ AddMonoidAlgebra.mapDomain (Φ.invDualChar σ) y.val
     left_inv := fun x ↦ by
       let g := AddMonoidAlgebra.mapDomainLinearMap R R (Φ.invDualChar σ)
       change g (AddMonoidAlgebra.mapDomainAlgHom R R (Φ.dualSemigroupToCoxChartHom σ) x) = x
@@ -838,12 +843,12 @@ noncomputable def dualSemigroupCoxChartAlgEquiv {Φ : Fan i} (hspan : Φ.HasSpan
         Φ.dualSemigroupToCoxChartHom_invDualChar σ (hy' u hu)]
     map_mul' := fwd.map_mul'
     map_add' := fwd.map_add'
-    commutes' := fwd.commutes' }
+    map_smul' := map_smul fwd }
 
 /-- Forward action of `dualSemigroupCoxChartAlgEquiv` on a single character monomial. -/
 @[simp, grind =] theorem coe_dualSemigroupCoxChartAlgEquiv_single {Φ : Fan i}
     (hspan : Φ.HasSpanningRays) (R : Type*) [CommSemiring R] (σ : Φ.cones)
-    (m : dualSemigroup Φ.lattice σ.1) (r : R) :
+    (m : dualSemigroup Φ.lattice σ.val) (r : R) :
     (dualSemigroupCoxChartAlgEquiv hspan R σ (AddMonoidAlgebra.single m r) :
         AddMonoidAlgebra R (Φ.coxChartSubmonoid σ)) =
       AddMonoidAlgebra.single (Φ.dualSemigroupToCoxChartHom σ m) r :=
@@ -852,7 +857,7 @@ noncomputable def dualSemigroupCoxChartAlgEquiv {Φ : Fan i} (hspan : Φ.HasSpan
 /-- Inverse action of `dualSemigroupCoxChartAlgEquiv` on a single character monomial. -/
 @[simp, grind =] theorem dualSemigroupCoxChartAlgEquiv_symm_single {Φ : Fan i}
     (hspan : Φ.HasSpanningRays) (R : Type*) [CommSemiring R] (σ : Φ.cones)
-    (m : dualSemigroup Φ.lattice σ.1) (r : R) :
+    (m : dualSemigroup Φ.lattice σ.val) (r : R) :
     (dualSemigroupCoxChartAlgEquiv hspan R σ).symm
         ⟨AddMonoidAlgebra.single (Φ.dualSemigroupToCoxChartHom σ m) r,
           Φ.single_dualSemigroupToCoxChartHom_mem R σ m r⟩ =
@@ -883,29 +888,29 @@ noncomputable def localizationCoxChartDegreeZeroSubalgebra (Φ : Fan i) (R : Typ
 `Localization.Away (Φ.coxConeMonomial R σ)`. -/
 noncomputable def dualSemigroupLocalizationCoxChartAlgEquiv {Φ : Fan i}
     (hspan : Φ.HasSpanningRays) (R : Type*) [CommSemiring R] (σ : Φ.cones) :
-    AddMonoidAlgebra R (dualSemigroup Φ.lattice σ.1) ≃ₐ[R]
+    AddMonoidAlgebra R (dualSemigroup Φ.lattice σ.val) ≃ₐ[R]
       Φ.localizationCoxChartDegreeZeroSubalgebra R σ :=
   let e := Φ.localizationAwayCoxConeMonomialAlgEquiv R σ
   let f : Φ.coxChartDegreeZeroSubalgebra R σ →ₐ[R]
       Φ.localizationCoxChartDegreeZeroSubalgebra R σ :=
     (e.symm.toAlgHom.comp (Φ.coxChartDegreeZeroSubalgebra R σ).val).codRestrict
       (Φ.localizationCoxChartDegreeZeroSubalgebra R σ) fun y ↦ by
-        change e (e.symm y.1) ∈ Φ.coxChartDegreeZeroSubalgebra R σ
-        rw [e.apply_symm_apply]; exact y.2
+        change e (e.symm y.val) ∈ Φ.coxChartDegreeZeroSubalgebra R σ
+        rw [e.apply_symm_apply]; exact y.property
   (dualSemigroupCoxChartAlgEquiv hspan R σ).trans
     { toFun := f
-      invFun := fun z ↦ ⟨e z.1, z.2⟩
-      left_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1)
-      right_inv := fun z ↦ Subtype.ext (e.symm_apply_apply z.1)
+      invFun := fun z ↦ ⟨e z.val, z.property⟩
+      left_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val)
+      right_inv := fun z ↦ Subtype.ext (e.symm_apply_apply z.val)
       map_mul' := f.map_mul'
       map_add' := f.map_add'
-      commutes' := f.commutes' }
+      map_smul' := map_smul f }
 
 /-- Compatibility of `dualSemigroupLocalizationCoxChartAlgEquiv` with
 `localizationAwayCoxConeMonomialAlgEquiv` and `dualSemigroupCoxChartAlgEquiv`. -/
 @[simp] theorem localizationAwayCoxConeMonomialAlgEquiv_dualSemigroupLocalizationCoxChartAlgEquiv
     {Φ : Fan i} (hspan : Φ.HasSpanningRays) (R : Type*) [CommSemiring R] (σ : Φ.cones)
-    (x : AddMonoidAlgebra R (dualSemigroup Φ.lattice σ.1)) :
+    (x : AddMonoidAlgebra R (dualSemigroup Φ.lattice σ.val)) :
     Φ.localizationAwayCoxConeMonomialAlgEquiv R σ
         (dualSemigroupLocalizationCoxChartAlgEquiv hspan R σ x :
           Localization.Away (Φ.coxConeMonomial R σ)) =
@@ -929,12 +934,12 @@ private theorem neg_one_notMem_affineRayCone : -(1 : Fin 1 → ℝ) ∉ affineRa
   rw [mem_affineRayCone_iff]; norm_num
 
 private theorem one_mem_projectiveLinePosRay :
-    (1 : Fin 1 → ℝ) ∈ projectiveLinePosRay.toCone.1 := by
+    (1 : Fin 1 → ℝ) ∈ projectiveLinePosRay.toCone.val := by
   rw [← intCast_finOne_one, ← rayGenerator_projectiveLinePosRay]
   exact projectiveLineFan.rayGenerator_mem projectiveLinePosRay
 
 private theorem neg_one_mem_projectiveLineNegRay :
-    -(1 : Fin 1 → ℝ) ∈ projectiveLineNegRay.toCone.1 := by
+    -(1 : Fin 1 → ℝ) ∈ projectiveLineNegRay.toCone.val := by
   rw [← intCast_finOne_one, ← map_neg, ← rayGenerator_projectiveLineNegRay]
   exact projectiveLineFan.rayGenerator_mem projectiveLineNegRay
 
@@ -1010,7 +1015,7 @@ theorem coxIrrelevantIdeal_projectiveLineFan_int_ne_top :
 @[simp] theorem coxIrrelevantIdeal_affineRayFan (R : Type*) [CommSemiring R] :
     affineRayFan.coxIrrelevantIdeal R = ⊤ := by
   rw [affineRayFan.coxIrrelevantIdeal_eq_top_iff R]
-  exact Or.inr ⟨affineRayFanMaxCone, fun ρ ↦ (mem_affineRayFan_cones.1 ρ.toCone.2).le⟩
+  exact Or.inr ⟨affineRayFanMaxCone, fun ρ ↦ (mem_affineRayFan_cones.1 ρ.toCone.property).le⟩
 
 /-- Concrete `[Nontrivial ℤ]` positive witness: `affineRayFan.coxIrrelevantIdeal ℤ = ⊤`. -/
 theorem coxIrrelevantIdeal_affineRayFan_int_eq_top :

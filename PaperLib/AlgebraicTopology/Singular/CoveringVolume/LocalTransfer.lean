@@ -102,27 +102,29 @@ theorem exists_open_transfer_singularHomologyπ_eq {p : C(M, N)}
   have hUo : IsOpen U := hpV_open.isOpenEmbedding_subtypeVal.isOpenMap _ hpre_open
   have hxU : x ∈ U := ⟨xV, by simp [htriv_x], rfl⟩
   let sV : C(V, U) :=
-    { toFun := fun v ↦ ⟨(e.symm (v, i₀)).1, e.symm (v, i₀), by simp, rfl⟩
+    { toFun := fun v ↦ ⟨(e.symm (v, i₀)).val, e.symm (v, i₀), by simp, rfl⟩
       continuous_toFun :=
-        (continuous_subtype_val.comp
+        (continuous_subtypeVal.comp
           (e.continuous_invFun.comp (continuous_id.prodMk continuous_const))).subtype_mk _ }
-  have huV : ∀ u : U, p u.1 ∈ V := fun u ↦ by obtain ⟨w, _, hwu⟩ := u.2; exact hwu ▸ w.2
-  have hsV_left : ∀ u : U, sV ⟨p u.1, huV u⟩ = u := by
+  have huV : ∀ u : U, p u.val ∈ V := fun u ↦ by
+    obtain ⟨w, _, hwu⟩ := u.property
+    exact hwu ▸ w.property
+  have hsV_left : ∀ u : U, sV ⟨p u.val, huV u⟩ = u := by
     rintro ⟨z, ⟨w, hw, rfl⟩⟩
     apply Subtype.ext
     have hw_snd : (e w).2 = i₀ := by simpa using hw
-    have hw_eq : (⟨p w.1, w.2⟩, i₀) = e w := Prod.ext (Subtype.ext (he w).symm) hw_snd.symm
-    change (e.symm (⟨p w.1, w.2⟩, i₀)).1 = w.1
+    have hw_eq : (⟨p w.val, w.property⟩, i₀) = e w := Prod.ext (Subtype.ext (he w).symm) hw_snd.symm
+    change (e.symm (⟨p w.val, w.property⟩, i₀)).val = w.val
     rw [hw_eq, Homeomorph.symm_apply_apply]
-  have hsV_right : ∀ v : V, p (sV v).1 = v.1 := fun v ↦ by
+  have hsV_right : ∀ v : V, p (sV v).val = v.val := fun v ↦ by
     have hv := he (e.symm (v, i₀))
     rwa [Homeomorph.apply_symm_apply, eq_comm] at hv
   let homeoUV : U ≃ₜ V :=
-    { toFun := fun u ↦ ⟨p u.1, huV u⟩
+    { toFun := fun u ↦ ⟨p u.val, huV u⟩
       invFun := sV
       left_inv := hsV_left
       right_inv := fun v ↦ Subtype.ext (hsV_right v)
-      continuous_toFun := (p.continuous.comp continuous_subtype_val).subtype_mk _
+      continuous_toFun := (p.continuous.comp continuous_subtypeVal).subtype_mk _
       continuous_invFun := sV.continuous }
   have hpU : IsOpenEmbedding (p ∘ (Subtype.val : U → M)) :=
     hVo.isOpenEmbedding_subtypeVal.comp homeoUV.isOpenEmbedding
@@ -158,8 +160,8 @@ theorem exists_open_transfer_singularHomologyπ_eq {p : C(M, N)}
       isIso_homologyMap_smallSingularChainι R (X := TopCat.of N) cov hcov_open hcov_univ n
     apply (cancel_epi ιSmall).1
     let sMap : TopCat.of V ⟶ TopCat.of U := TopCat.ofHom sV
-    let jU : TopCat.of U ⟶ TopCat.of M := TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩
-    let jV : TopCat.of V ⟶ TopCat.of N := TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩
+    let jU : TopCat.of U ⟶ TopCat.of M := TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩
+    let jV : TopCat.of V ⟶ TopCat.of N := TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩
     have hsV_maps : Set.MapsTo sMap
         (Subtype.val ⁻¹' ({p x}ᶜ : Set N) : Set (TopCat.of V))
         ({⟨x, hxU⟩}ᶜ : Set (TopCat.of U)) := by
@@ -386,7 +388,7 @@ theorem exists_open_transfer_singularHomologyπ_eq {p : C(M, N)}
           refine ⟨0, ?_⟩
           rintro v ⟨t, rfl⟩
           rw [mem_preimage, TopPair.ofSubsetMap_fst_apply jV hjV_maps]
-          exact ((TopCat.of V).toSSetObjEquiv (Opposite.op ⦋m⦌) σV t).2
+          exact ((TopCat.of V).toSSetObjEquiv (Opposite.op ⦋m⦌) σV t).property
         let σV_res :
             ((TopPair.toSSetPair.obj PV).restrict (PV.smallSingularSubcomplex covV)).right _⦋m⦌ :=
           ⟨σV_pair, hσV_mem⟩
@@ -493,7 +495,7 @@ theorem exists_open_transfer_singularHomologyπ_eq {p : C(M, N)}
             rw [TauCeti.TopCat.toSSetObjEquiv_toSSet_map_app] at hpt
             change p ((TopCat.of M).toSSetObjEquiv (Opposite.op ⦋m⦌) τ t) = _ at hpt
             rw [hpt, ← hσV, TauCeti.TopCat.toSSetObjEquiv_toSSet_map_app]
-            exact ((TopCat.of V).toSSetObjEquiv (Opposite.op ⦋m⦌) σV t).2
+            exact ((TopCat.of V).toSSetObjEquiv (Opposite.op ⦋m⦌) σV t).property
           let τV : C(Convexity.StdSimplex ℝ (Fin (m + 1)), p ⁻¹' V) :=
             ⟨fun t ↦ ⟨(TopCat.of M).toSSetObjEquiv (Opposite.op ⦋m⦌) τ t, hp_in_V t⟩,
               ((TopCat.of M).toSSetObjEquiv (Opposite.op ⦋m⦌) τ).continuous.subtype_mk _⟩
@@ -512,12 +514,12 @@ theorem exists_open_transfer_singularHomologyπ_eq {p : C(M, N)}
           apply hne
           apply ((TopCat.of M).toSSetObjEquiv (Opposite.op ⦋m⦌)).injective
           ext t
-          have ht_eq : τV t = e.symm (⟨p (τV t).1, hp_in_V t⟩, i₀) := by
+          have ht_eq : τV t = e.symm (⟨p (τV t).val, hp_in_V t⟩, i₀) := by
             apply e.injective
             rw [e.apply_symm_apply]
             exact Prod.ext (Subtype.ext (he (τV t))) ((hconst t).trans hsheet_s)
           have hp_eq_σV :
-              (⟨p (τV t).1, hp_in_V t⟩ : V) =
+              (⟨p (τV t).val, hp_in_V t⟩ : V) =
                 (TopCat.of V).toSSetObjEquiv (Opposite.op ⦋m⦌) σV t := by
             apply Subtype.ext
             have hpt := congrArg (fun u ↦ (TopCat.of N).toSSetObjEquiv (Opposite.op ⦋m⦌) u t) hpτ
@@ -527,7 +529,7 @@ theorem exists_open_transfer_singularHomologyπ_eq {p : C(M, N)}
           rw [hp_eq_σV] at hval
           have hτ₀_app :
               (TopCat.of M).toSSetObjEquiv (Opposite.op ⦋m⦌) τ₀ t =
-                (e.symm ((TopCat.of V).toSSetObjEquiv (Opposite.op ⦋m⦌) σV t, i₀)).1 := by
+                (e.symm ((TopCat.of V).toSSetObjEquiv (Opposite.op ⦋m⦌) σV t, i₀)).val := by
             simp only [τ₀, sMap, jU, TopCat.toSSet.map_comp, NatTrans.comp_app_apply]
             rfl
           exact hval.trans hτ₀_app.symm

@@ -4,6 +4,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import PaperLib.Analysis.Complex.ThreeCircles
 public import TauCeti.Analysis.Complex.Wirtinger.Basic
 
 import Mathlib.Analysis.Calculus.ContDiff.Operations
@@ -11,20 +12,21 @@ import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.Topology.MetricSpace.Bounded
 
 /-!
 # Domain and Annular $C^{\kappa,\alpha}$ Hölder Spaces
 
-This module defines open and symmetric annuli in $\mathbb{C}$, polar and Wirtinger differential
-operators, the polar-to-Wirtinger identities and mixed-partial commutativity, and the domain and
-annular $C^{\kappa,\alpha}$ Hölder spaces and norms, building directly on `TauCeti.wirtingerDeriv`
-and `TauCeti.conjWirtingerDeriv`.
+This module defines origin-centered open and symmetric annuli in $\mathbb{C}$ (factored onto the
+canonical concentric annulus `Complex.openAnnulusAt` from `PaperLib.Analysis.Complex.ThreeCircles`),
+polar and Wirtinger differential operators, the polar-to-Wirtinger identities and mixed-partial
+commutativity, and the domain and annular $C^{\kappa,\alpha}$ Hölder spaces and norms, building
+directly on `TauCeti.wirtingerDeriv` and `TauCeti.conjWirtingerDeriv`.
 
 ## Main declarations
 
-* `Complex.openAnnulus`, `Complex.symmAnnulus`: canonical open annulus `{z | r < ‖z‖ ∧ ‖z‖ < R}`
-  and symmetric shrinking annulus `openAnnulus (exp (-δ)) (exp δ)`.
+* `Complex.openAnnulus`, `Complex.openAnnulus_eq_openAnnulusAt`, `Complex.symmAnnulus`:
+  origin-centered open annulus `Complex.openAnnulusAt 0 r R` (`{z | r < ‖z‖ ∧ ‖z‖ < R}`) and
+  symmetric shrinking annulus `openAnnulus (exp (-δ)) (exp δ)`.
 * `Complex.polarAngularDeriv`, `Complex.polarRadialDeriv`, `Complex.wirtingerPartial`,
   `Complex.wirtingerConjPartial`, `Complex.iteratedWirtinger`, `Complex.iteratedPolar`: first-order
   and iterated polar and Wirtinger differential operators.
@@ -38,9 +40,14 @@ and `TauCeti.conjWirtingerDeriv`.
 * `Complex.domainSupNorm`, `Complex.domainHolderSeminorm`, `Complex.domainHolderSeminorm_mul_le`,
   `Complex.IsDomainCkHolder`, `Complex.domainCkHolderNorm`, `Complex.IsAnnulusCkHolder`,
   `Complex.annulusCkHolderNorm`: domain and annular $C^{\kappa,\alpha}$ Hölder spaces and norms.
+
+## References
+
+* Lennart Aljoscha Hübner, *Asymptotics of Weighted Bergman Polynomials under Finite
+  Regularity*, arXiv:2610.24693 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -51,43 +58,46 @@ namespace Complex
 
 /-! ### 1. Open and Symmetric Annuli -/
 
-/-- The canonical open annulus `{z : ℂ | r < ‖z‖ ∧ ‖z‖ < R}` centered at the origin. -/
-def openAnnulus (r R : ℝ) : Set ℂ :=
-  {z : ℂ | r < ‖z‖ ∧ ‖z‖ < R}
+/-- The canonical open annulus `{z : ℂ | r < ‖z‖ ∧ ‖z‖ < R}` centered at the origin, defined as
+`Complex.openAnnulusAt 0 r R`. -/
+@[expose] def openAnnulus (r R : ℝ) : Set ℂ :=
+  openAnnulusAt 0 r R
 
-/-- Definitional equation for `Complex.openAnnulus`. -/
-theorem openAnnulus_def (r R : ℝ) : openAnnulus r R = {z : ℂ | r < ‖z‖ ∧ ‖z‖ < R} := by rfl
+/-- Definitional bridge identifying `Complex.openAnnulus r R` with `Complex.openAnnulusAt 0 r R`. -/
+theorem openAnnulus_eq_openAnnulusAt (r R : ℝ) : openAnnulus r R = openAnnulusAt 0 r R := rfl
+
+/-- Set-builder characterization of `Complex.openAnnulus`. -/
+theorem openAnnulus_def (r R : ℝ) : openAnnulus r R = {z : ℂ | r < ‖z‖ ∧ ‖z‖ < R} := by
+  ext z; simp [openAnnulus]
 
 @[simp, grind =] theorem mem_openAnnulus {r R : ℝ} {z : ℂ} :
-    z ∈ openAnnulus r R ↔ r < ‖z‖ ∧ ‖z‖ < R := by rfl
+    z ∈ openAnnulus r R ↔ r < ‖z‖ ∧ ‖z‖ < R := by
+  simp [openAnnulus]
 
 /-- `openAnnulus r R` is open in `ℂ`. -/
 theorem isOpen_openAnnulus (r R : ℝ) : IsOpen (openAnnulus r R) :=
-  (isOpen_lt continuous_const continuous_norm).inter (isOpen_lt continuous_norm continuous_const)
+  isOpen_openAnnulusAt 0 r R
 
 /-- Points in `openAnnulus r R` (`0 ≤ r`) are nonzero. -/
 theorem ne_zero_of_mem_openAnnulus {r R : ℝ} (hr : 0 ≤ r) {z : ℂ} (hz : z ∈ openAnnulus r R) :
-    z ≠ 0 := by
-  intro h0; subst h0; simp only [mem_openAnnulus, norm_zero] at hz; linarith
+    z ≠ 0 :=
+  ne_of_mem_openAnnulusAt hr hz
 
 /-- Monotonicity of `openAnnulus` in the inner and outer radii. -/
 theorem openAnnulus_mono {r₁ r₂ R₁ R₂ : ℝ} (hr : r₂ ≤ r₁) (hR : R₁ ≤ R₂) :
-    openAnnulus r₁ R₁ ⊆ openAnnulus r₂ R₂ := fun _ hz ↦
-  ⟨lt_of_le_of_lt hr hz.1, lt_of_lt_of_le hz.2 hR⟩
+    openAnnulus r₁ R₁ ⊆ openAnnulus r₂ R₂ :=
+  openAnnulusAt_mono hr hR
 
 /-- `openAnnulus r R` is nonempty whenever `0 ≤ r < R`. -/
-theorem openAnnulus_nonempty {r R : ℝ} (hr : 0 ≤ r) (h : r < R) : (openAnnulus r R).Nonempty := by
-  refine ⟨(((r + R) / 2 : ℝ) : ℂ), ?_⟩
-  rw [mem_openAnnulus, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (by linarith)]
-  exact ⟨by linarith, by linarith⟩
+theorem openAnnulus_nonempty {r R : ℝ} (hr : 0 ≤ r) (h : r < R) : (openAnnulus r R).Nonempty :=
+  openAnnulusAt_nonempty hr h
 
 /-- `openAnnulus r R` is bounded. -/
 theorem isBounded_openAnnulus (r R : ℝ) : Bornology.IsBounded (openAnnulus r R) :=
-  (Metric.isBounded_ball (x := (0 : ℂ)) (r := R)).subset fun z hz ↦ by
-    simpa [Metric.mem_ball, dist_zero_right] using hz.2
+  isBounded_openAnnulusAt 0 r R
 
 /-- The symmetric shrinking annulus `openAnnulus (exp (-δ)) (exp δ)`. -/
-def symmAnnulus (δ : ℝ) : Set ℂ :=
+@[expose] def symmAnnulus (δ : ℝ) : Set ℂ :=
   openAnnulus (Real.exp (-δ)) (Real.exp δ)
 
 /-- Definitional equation for `Complex.symmAnnulus`. -/
@@ -95,7 +105,8 @@ theorem symmAnnulus_def (δ : ℝ) : symmAnnulus δ = openAnnulus (Real.exp (-δ
   rfl
 
 @[simp, grind =] theorem mem_symmAnnulus {δ : ℝ} {z : ℂ} :
-    z ∈ symmAnnulus δ ↔ Real.exp (-δ) < ‖z‖ ∧ ‖z‖ < Real.exp δ := by rfl
+    z ∈ symmAnnulus δ ↔ Real.exp (-δ) < ‖z‖ ∧ ‖z‖ < Real.exp δ := by
+  simp [symmAnnulus]
 
 /-- `symmAnnulus δ` is open in `ℂ`. -/
 theorem isOpen_symmAnnulus (δ : ℝ) : IsOpen (symmAnnulus δ) :=
@@ -107,10 +118,9 @@ theorem ne_zero_of_mem_symmAnnulus {δ : ℝ} {z : ℂ} (hz : z ∈ symmAnnulus 
 
 /-- For `δ > 0`, the unit circle `Metric.sphere 0 1` is contained in `symmAnnulus δ`. -/
 theorem sphere_one_subset_symmAnnulus {δ : ℝ} (hδ : 0 < δ) :
-    Metric.sphere (0 : ℂ) 1 ⊆ symmAnnulus δ := fun z hz ↦ by
-  rw [Metric.mem_sphere, dist_zero_right] at hz
-  rw [mem_symmAnnulus, hz]
-  exact ⟨Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr hδ), Real.one_lt_exp_iff.mpr hδ⟩
+    Metric.sphere (0 : ℂ) 1 ⊆ symmAnnulus δ :=
+  sphere_subset_openAnnulusAt
+    ⟨Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr hδ), Real.one_lt_exp_iff.mpr hδ⟩
 
 /-- For `δ > 0`, `symmAnnulus δ` is nonempty (contains `1`). -/
 theorem symmAnnulus_nonempty {δ : ℝ} (hδ : 0 < δ) : (symmAnnulus δ).Nonempty :=
@@ -123,7 +133,7 @@ theorem symmAnnulus_mono {δ₁ δ₂ : ℝ} (h : δ₁ ≤ δ₂) : symmAnnulus
 /-! ### 2. Polar and Wirtinger Derivatives -/
 
 /-- Polar angular derivative `D_τ f (z) = d/dθ |_{θ = 0} f (z * exp (I * θ))`. -/
-def polarAngularDeriv (f : ℂ → ℂ) (z : ℂ) : ℂ :=
+@[expose] def polarAngularDeriv (f : ℂ → ℂ) (z : ℂ) : ℂ :=
   deriv (fun θ : ℝ ↦ f (z * Complex.exp (Complex.I * θ))) 0
 
 /-- Function-level definitional equation for `Complex.polarAngularDeriv`. -/
@@ -135,7 +145,7 @@ theorem polarAngularDeriv_def (f : ℂ → ℂ) :
     polarAngularDeriv f z = deriv (fun θ : ℝ ↦ f (z * Complex.exp (Complex.I * θ))) 0 := by rfl
 
 /-- Polar radial derivative `D_ρ f (z) = d/dt |_{t = 0} f ((‖z‖ + t) * (z / ‖z‖))`. -/
-def polarRadialDeriv (f : ℂ → ℂ) (z : ℂ) : ℂ :=
+@[expose] def polarRadialDeriv (f : ℂ → ℂ) (z : ℂ) : ℂ :=
   deriv (fun t : ℝ ↦ f (((‖z‖ + t : ℝ) : ℂ) * (z / (‖z‖ : ℂ)))) 0
 
 /-- Function-level definitional equation for `Complex.polarRadialDeriv`. -/
@@ -148,7 +158,7 @@ theorem polarRadialDeriv_def (f : ℂ → ℂ) :
   rfl
 
 /-- Scalar holomorphic Wirtinger derivative `∂f(z) = TauCeti.wirtingerDeriv f z 1`. -/
-def wirtingerPartial (f : ℂ → ℂ) (z : ℂ) : ℂ :=
+@[expose] def wirtingerPartial (f : ℂ → ℂ) (z : ℂ) : ℂ :=
   TauCeti.wirtingerDeriv f z 1
 
 /-- Function-level definitional equation for `Complex.wirtingerPartial`. -/
@@ -159,7 +169,7 @@ theorem wirtingerPartial_def (f : ℂ → ℂ) :
     wirtingerPartial f z = TauCeti.wirtingerDeriv f z 1 := by rfl
 
 /-- Scalar antiholomorphic Wirtinger derivative `∂̄f(z) = TauCeti.conjWirtingerDeriv f z 1`. -/
-def wirtingerConjPartial (f : ℂ → ℂ) (z : ℂ) : ℂ :=
+@[expose] def wirtingerConjPartial (f : ℂ → ℂ) (z : ℂ) : ℂ :=
   TauCeti.conjWirtingerDeriv f z 1
 
 /-- Function-level definitional equation for `Complex.wirtingerConjPartial`. -/
@@ -170,7 +180,7 @@ theorem wirtingerConjPartial_def (f : ℂ → ℂ) :
     wirtingerConjPartial f z = TauCeti.conjWirtingerDeriv f z 1 := by rfl
 
 /-- Iterated Wirtinger differential operator `∂^m ∂̄^n f`. -/
-def iteratedWirtinger (m n : ℕ) (f : ℂ → ℂ) : ℂ → ℂ :=
+@[expose] def iteratedWirtinger (m n : ℕ) (f : ℂ → ℂ) : ℂ → ℂ :=
   (wirtingerPartial^[m]) ((wirtingerConjPartial^[n]) f)
 
 /-- Definitional equation for `Complex.iteratedWirtinger`. -/
@@ -189,7 +199,7 @@ theorem iteratedWirtinger_zero_succ (n : ℕ) (f : ℂ → ℂ) :
   rw [iteratedWirtinger_def, iteratedWirtinger_def]; simp [Function.iterate_succ_apply']
 
 /-- Iterated polar differential operator `D_ρ^m D_τ^n f`. -/
-def iteratedPolar (m n : ℕ) (f : ℂ → ℂ) : ℂ → ℂ :=
+@[expose] def iteratedPolar (m n : ℕ) (f : ℂ → ℂ) : ℂ → ℂ :=
   (polarRadialDeriv^[m]) ((polarAngularDeriv^[n]) f)
 
 /-- Definitional equation for `Complex.iteratedPolar`. -/
@@ -661,7 +671,7 @@ theorem polarRadialDeriv_polarAngularDeriv_comm {f : ℂ → ℂ} {z : ℂ}
 /-! ### 3. Domain and Annular $C^{\kappa,\alpha}$ Hölder Spaces -/
 
 /-- Supremum norm of `f : ℂ → ℂ` on a subset `U ⊆ ℂ`. -/
-def domainSupNorm (U : Set ℂ) (f : ℂ → ℂ) : ℝ :=
+@[expose] def domainSupNorm (U : Set ℂ) (f : ℂ → ℂ) : ℝ :=
   sSup ((fun z : ℂ ↦ ‖f z‖) '' U)
 
 /-- Definitional equation for `Complex.domainSupNorm`. -/
@@ -738,7 +748,7 @@ theorem domainSupNorm_mul_le {U : Set ℂ} {f g : ℂ → ℂ}
       (norm_nonneg _) (domainSupNorm_nonneg U f)
 
 /-- The `α`-Hölder seminorm of `f : ℂ → ℂ` on a subset `U ⊆ ℂ`. -/
-def domainHolderSeminorm (α : ℝ) (U : Set ℂ) (f : ℂ → ℂ) : ℝ :=
+@[expose] def domainHolderSeminorm (α : ℝ) (U : Set ℂ) (f : ℂ → ℂ) : ℝ :=
   sSup {r : ℝ | ∃ z ∈ U, ∃ w ∈ U, z ≠ w ∧ r = ‖f z - f w‖ / ‖z - w‖ ^ α}
 
 /-- Definitional equation for `Complex.domainHolderSeminorm`. -/
@@ -837,7 +847,7 @@ theorem domainHolderSeminorm_mul_le {α : ℝ} {U : Set ℂ} {f g : ℂ → ℂ}
 coordinates): `f` is `C^κ` on `U`, all iterated Wirtinger derivatives `iteratedWirtinger m n f`
 with `m + n ≤ κ` are bounded on `U`, and those with `m + n = κ` satisfy a uniform `α`-Hölder bound
 on `U`. -/
-def IsDomainCkHolder (κ : ℕ) (α : ℝ) (U : Set ℂ) (f : ℂ → ℂ) : Prop :=
+@[expose] def IsDomainCkHolder (κ : ℕ) (α : ℝ) (U : Set ℂ) (f : ℂ → ℂ) : Prop :=
   ContDiffOn ℝ κ f U ∧
     (∀ m n : ℕ, m + n ≤ κ → BddAbove ((fun z : ℂ ↦ ‖iteratedWirtinger m n f z‖) '' U)) ∧
     (∀ m n : ℕ, m + n = κ → ∃ C : ℝ, 0 ≤ C ∧ ∀ z ∈ U, ∀ w ∈ U,
@@ -852,7 +862,7 @@ def IsDomainCkHolder (κ : ℕ) (α : ℝ) (U : Set ℂ) (f : ℂ → ℂ) : Pro
 
 /-- Total Wirtinger `C^{κ,α}(U)` norm on `U ⊆ ℂ`:
 `∑_{s=0}^{κ} ∑_{m+n=s} ‖∂^m ∂̄^n f‖_{∞,U} + ∑_{m+n=κ} [∂^m ∂̄^n f]_{U,α}`. -/
-def domainCkHolderNorm (κ : ℕ) (α : ℝ) (U : Set ℂ) (f : ℂ → ℂ) : ℝ :=
+@[expose] def domainCkHolderNorm (κ : ℕ) (α : ℝ) (U : Set ℂ) (f : ℂ → ℂ) : ℝ :=
   (∑ s ∈ Finset.range (κ + 1),
       ∑ p ∈ Finset.antidiagonal s, domainSupNorm U (iteratedWirtinger p.1 p.2 f)) +
     ∑ p ∈ Finset.antidiagonal κ, domainHolderSeminorm α U (iteratedWirtinger p.1 p.2 f)
@@ -903,7 +913,7 @@ theorem domainHolderSeminorm_iteratedWirtinger_le {κ m n : ℕ} (hmn : m + n = 
 /-- Predicate that `f : ℂ → ℂ` belongs to the annular polar Hölder space `C^{κ,α}(𝒜)`:
 `f` is `C^κ` on `𝒜`, all iterated polar derivatives `iteratedPolar m n f` (`m + n ≤ κ`) are
 bounded on `𝒜`, and those with `m + n = κ` satisfy a uniform `α`-Hölder bound on `𝒜`. -/
-def IsAnnulusCkHolder (κ : ℕ) (α : ℝ) (𝒜 : Set ℂ) (f : ℂ → ℂ) : Prop :=
+@[expose] def IsAnnulusCkHolder (κ : ℕ) (α : ℝ) (𝒜 : Set ℂ) (f : ℂ → ℂ) : Prop :=
   ContDiffOn ℝ κ f 𝒜 ∧
     (∀ m n : ℕ, m + n ≤ κ → BddAbove ((fun z : ℂ ↦ ‖iteratedPolar m n f z‖) '' 𝒜)) ∧
     (∀ m n : ℕ, m + n = κ → ∃ C : ℝ, 0 ≤ C ∧ ∀ z ∈ 𝒜, ∀ w ∈ 𝒜,
@@ -918,7 +928,7 @@ def IsAnnulusCkHolder (κ : ℕ) (α : ℝ) (𝒜 : Set ℂ) (f : ℂ → ℂ) :
 
 /-- Total annular polar `C^{κ,α}(𝒜)` norm on `𝒜 ⊆ ℂ`:
 `∑_{s=0}^{κ} ∑_{m+n=s} ‖D_ρ^m D_τ^n f‖_{∞,𝒜} + ∑_{m+n=κ} [D_ρ^m D_τ^n f]_{𝒜,α}`. -/
-def annulusCkHolderNorm (κ : ℕ) (α : ℝ) (𝒜 : Set ℂ) (f : ℂ → ℂ) : ℝ :=
+@[expose] def annulusCkHolderNorm (κ : ℕ) (α : ℝ) (𝒜 : Set ℂ) (f : ℂ → ℂ) : ℝ :=
   (∑ s ∈ Finset.range (κ + 1),
       ∑ p ∈ Finset.antidiagonal s, domainSupNorm 𝒜 (iteratedPolar p.1 p.2 f)) +
     ∑ p ∈ Finset.antidiagonal κ, domainHolderSeminorm α 𝒜 (iteratedPolar p.1 p.2 f)

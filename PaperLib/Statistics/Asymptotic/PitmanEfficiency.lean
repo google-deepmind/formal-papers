@@ -159,9 +159,9 @@ private lemma tendstoInDistribution_of_hasLaw {ι : Type*} {l : Filter ι}
   have hcomp := hX.continuous_comp hg
   have _ : IsProbabilityMeasure (ν.map (g ∘ id)) :=
     (Measure.isProbabilityMeasure_map_iff hg.measurable.aemeasurable).mpr inferInstance
-  have hpm : (⟨ν.map (g ∘ id), inferInstance⟩ : ProbabilityMeasure F) =
-      ⟨μ.map id, inferInstance⟩ := ProbabilityMeasure.toMeasure_injective <| by
-    simpa only [ProbabilityMeasure.coe_mk, Function.comp_id, Measure.map_id] using hlaw.map_eq
+  have hpm : (ν.map (g ∘ id)).toProbabilityMeasure = (μ.map id).toProbabilityMeasure :=
+    (Measure.toProbabilityMeasure_inj _ _).mpr <| by
+      simpa only [Function.comp_id, Measure.map_id] using hlaw.map_eq
   exact ⟨hcomp.forall_aemeasurable, aemeasurable_id, hpm ▸ hcomp.tendsto⟩
 
 private lemma integral_eval_pi {α : Type*} [MeasurableSpace α] {μ : Measure α}
@@ -227,7 +227,7 @@ private lemma map_toLp_one_gaussianReal (m : ℝ) (v : ℝ≥0) :
       multivariateGaussian (WithLp.toLp 2 ![m]) (Matrix.of ![![(v : ℝ)]]) := by
   have hlaw : (multivariateGaussian (WithLp.toLp 2 ![m]) (Matrix.of ![![(v : ℝ)]])).map
       (fun z : EuclideanSpace ℝ (Fin 1) ↦ z 0) = gaussianReal m v :=
-    (hasLaw_eval_zero_multivariateGaussian_one m v.2).map_eq
+    (hasLaw_eval_zero_multivariateGaussian_one m v.val_nonneg).map_eq
   rw [← hlaw, Measure.map_map continuous_toLp_one.measurable
       (PiLp.continuous_apply 2 (fun _ : Fin 1 ↦ ℝ) 0).measurable,
     show (fun t : ℝ ↦ (WithLp.toLp 2 ![t] : EuclideanSpace ℝ (Fin 1))) ∘
@@ -346,10 +346,10 @@ private lemma tendstoInDistribution_score_pi (hω_meas : AEMeasurable ω μ)
               ((inv_mul_lt_iff₀ hn_pos).mpr ((div_lt_iff₀ hε).mp hn_gt)).le
       exact setIntegral_measure_zero _ (by simpa only [not_not] using ae_iff.mp hzero)
   have hindep (n : ℕ) : iIndepFun ((Finset.range n).restrict (X n)) (P₀ n) := by
-    let emb : Finset.range n → Fin n := fun j ↦ ⟨j.1, Finset.mem_range.mp j.2⟩
+    let emb : Finset.range n → Fin n := fun j ↦ ⟨j.val, Finset.mem_range.mp j.property⟩
     rw [show (Finset.range n).restrict (X n) = fun j x ↦
         (fun (i : Fin n) (y : Fin n → α) ↦ (√(n : ℝ))⁻¹ * ω (y i)) (emb j) x by
-      ext j x; simp [X, emb, Finset.mem_range.mp j.2]]
+      ext j x; simp [X, emb, Finset.mem_range.mp j.property]]
     exact iIndepFun.precomp (g := emb) (fun _ _ hab ↦ Subtype.ext (congrArg Fin.val hab))
       (iIndepFun_pi (μ := fun _ : Fin n ↦ μ) (X := fun (_ : Fin n) a ↦ (√(n : ℝ))⁻¹ * ω a)
         (fun _ ↦ hω_meas.const_mul _))
@@ -713,9 +713,9 @@ theorem tendsto_measureReal_gt_of_tendstoInDistribution_gaussianReal
   have hv : v ≠ 0 := NNReal.coe_ne_zero.mp (sq_pos_of_pos hσ).ne'
   have _ : NullSingletonClass (gaussianReal μ v) := nullSingletonClass_gaussianReal hv
   have hcdf : Tendsto (fun i ↦ cdf ((Q i).map (T i)) c) l (𝓝 (cdf (gaussianReal μ v) c)) := by
-    simpa only [ProbabilityMeasure.coe_mk, Measure.map_id] using
-      ProbabilityMeasure.tendsto_cdf_of_tendsto_of_continuousAt hT.tendsto (by
-        simpa only [ProbabilityMeasure.coe_mk, Measure.map_id] using
+    simpa only [Measure.map_id] using
+      hT.tendsto_cdf_of_continuousAt (by
+        simpa only [Measure.map_id] using
           (Measure.continuous_cdf_of_noAtoms (gaussianReal μ v)).continuousAt)
   refine ((show cdf (gaussianReal μ v) c = cdf (gaussianReal 0 1) ((c - μ) / σ) by
       rw [TauCeti.Probability.cdf_gaussianReal_eq_cdf_zero_one μ hv c]; simp [v, hσ.le]) ▸

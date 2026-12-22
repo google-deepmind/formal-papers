@@ -44,6 +44,11 @@ and uniqueness of absolutely continuous invariant probability measures:
   `MeasureTheory.eq_withDensity_of_measurePreserving_of_perronFrobenius`.
 * `MeasureTheory.isMarkovOp_boolAverage`, `MeasureTheory.exists_lowerBound_boolAverage`,
   `MeasureTheory.not_isMarkovOp_two_smul_bool`.
+
+## References
+
+* Émilie Charlier, Célia Cisternino, Karma Dajani, *Dynamical behavior of alternate base
+  expansions*, arXiv:2102.08627 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

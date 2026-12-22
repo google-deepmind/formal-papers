@@ -38,6 +38,12 @@ divisibility (`PseudoMVAlgebra.IsDivisible`), and unique extraction of roots
     `UnitIntervalPseudoMV.exists_nontrivial_not_hasUniqueRoots`,
     `UnitIntervalPseudoMV.exists_distinct_partialTwoNSMul_eq_one`, and
     `exists_nontrivial_not_hasUniqueRoots`).
+
+## References
+
+* Anatolij Dvurečenskij, Omid Zahiri, *Representation and Embedding of Pseudo MV-algebras with
+  Square Roots I. Strict Square Roots*, arXiv:2306.04623 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

@@ -40,6 +40,12 @@ exponential kernels $(\exp(x_i y_j))$, and nontrivial `Fin 2` / `Fin 3` witnesse
 * Witnesses: `Matrix.exists_isTotallyPositive_finTwo`,
   `Matrix.exists_isTotallyNonneg_not_isTotallyPositive_finTwo`,
   `Matrix.exists_isTotallyPositiveOfOrder_two_not_three_finThree`
+
+## References
+
+* Projesh Nath Choudhury, *Characterizing total positivity: Single vector tests via linear
+  complementarity, sign non‐reversal and variation diminution*, arXiv:2103.05624 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -442,27 +448,29 @@ theorem det_submatrix_mul_eq_sum_powersetCard {ι κ R : Type*} [CommRing R] {p 
     (rows : Fin k → ι) (cols : Fin k → κ) :
     ((A * B).submatrix rows cols).det =
       ∑ s : {s : Finset (Fin p) // s.card = k},
-        (A.submatrix rows (s.1.orderEmbOfFin s.2)).det *
-          (B.submatrix (s.1.orderEmbOfFin s.2) cols).det := by
+        (A.submatrix rows (s.val.orderEmbOfFin s.property)).det *
+          (B.submatrix (s.val.orderEmbOfFin s.property) cols).det := by
   let x : Fin k → Fin p → R := fun i r ↦ A (rows i) r
   let y : Fin k → Fin p → R := fun j r ↦ B r (cols j)
   have hmul : (A * B).submatrix rows cols = Matrix.of x * (Matrix.of y)ᵀ := by
     ext i j; simp [x, y, Matrix.mul_apply]
   rw [hmul, TauCeti.det_mul_transpose_eq_sum_plucker_mul x y]
   let e : Set.powersetCard (Fin p) k ≃ {s : Finset (Fin p) // s.card = k} :=
-    ⟨fun s ↦ ⟨s.1, Set.powersetCard.card_eq s⟩, fun s ↦ ⟨s.1, by simp [Set.powersetCard]⟩,
+    ⟨fun s ↦ ⟨s.val, Set.powersetCard.card_eq s⟩, fun s ↦ ⟨s.val, by simp [Set.powersetCard]⟩,
       fun _ ↦ rfl, fun _ ↦ rfl⟩
   refine Fintype.sum_equiv e _ _ fun s ↦ ?_
   have hemb : (Set.powersetCard.ofFinEmbEquiv.symm s : Fin k → Fin p) =
-      (e s).1.orderEmbOfFin (e s).2 := by
+      (e s).val.orderEmbOfFin (e s).property := by
     refine (Set.powersetCard.ofFinEmbEquiv.symm s).strictMono.eq_of_range_eq
-      ((e s).1.orderEmbOfFin (e s).2).strictMono ?_
+      ((e s).val.orderEmbOfFin (e s).property).strictMono ?_
     ext r; rw [Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem]
     simp [e, Finset.range_orderEmbOfFin]
-  have hA : TauCeti.plucker x s = (A.submatrix rows ((e s).1.orderEmbOfFin (e s).2)).det := by
+  have hA : TauCeti.plucker x s =
+      (A.submatrix rows ((e s).val.orderEmbOfFin (e s).property)).det := by
     rw [TauCeti.plucker_apply]
     exact congrArg Matrix.det (Matrix.ext fun i j ↦ by simp [x, hemb])
-  have hB : TauCeti.plucker y s = (B.submatrix ((e s).1.orderEmbOfFin (e s).2) cols).det := by
+  have hB : TauCeti.plucker y s =
+      (B.submatrix ((e s).val.orderEmbOfFin (e s).property) cols).det := by
     rw [TauCeti.plucker_apply, ← det_transpose]
     exact congrArg Matrix.det (Matrix.ext fun i j ↦ by simp [y, hemb])
   rw [hA, hB]
@@ -474,8 +482,8 @@ theorem IsTotallyNonnegRect.mul {p : ℕ} {A : Matrix ι (Fin p) R} {B : Matrix 
     (hA : A.IsTotallyNonnegRect) (hB : B.IsTotallyNonnegRect) : (A * B).IsTotallyNonnegRect := by
   intro k rows cols hrows hcols; rw [det_submatrix_mul_eq_sum_powersetCard]
   exact Finset.sum_nonneg fun s _ ↦
-    mul_nonneg (hA hrows (s.1.orderEmbOfFin s.2).strictMono)
-      (hB (s.1.orderEmbOfFin s.2).strictMono hcols)
+    mul_nonneg (hA hrows (s.val.orderEmbOfFin s.property).strictMono)
+      (hB (s.val.orderEmbOfFin s.property).strictMono hcols)
 
 theorem IsTotallyNonneg.mul {n : ℕ} {A B : Matrix (Fin n) (Fin n) R}
     (hA : A.IsTotallyNonneg) (hB : B.IsTotallyNonneg) : (A * B).IsTotallyNonneg :=
@@ -486,8 +494,8 @@ theorem IsTotallyNonnegOfOrder.mul {p r : ℕ} {A : Matrix ι (Fin p) R} {B : Ma
     (A * B).IsTotallyNonnegOfOrder r := by
   intro k hk rows cols hrows hcols; rw [det_submatrix_mul_eq_sum_powersetCard]
   exact Finset.sum_nonneg fun s _ ↦
-    mul_nonneg (hA hk hrows (s.1.orderEmbOfFin s.2).strictMono)
-      (hB hk (s.1.orderEmbOfFin s.2).strictMono hcols)
+    mul_nonneg (hA hk hrows (s.val.orderEmbOfFin s.property).strictMono)
+      (hB hk (s.val.orderEmbOfFin s.property).strictMono hcols)
 
 /-- If `r ≤ p`, the product of two matrices totally positive of order `r` is totally positive of
 order `r`. -/
@@ -499,8 +507,9 @@ theorem IsTotallyPositiveOfOrder.mul {p r : ℕ} {A : Matrix ι (Fin p) R} {B : 
   let s₀ : Finset (Fin p) := (Finset.univ : Finset (Fin k)).map
     ⟨Fin.castLE hkp, Fin.castLE_injective hkp⟩
   exact Finset.sum_pos (fun s _ ↦
-    mul_pos (hA hk hrows (s.1.orderEmbOfFin s.2).strictMono)
-      (hB hk (s.1.orderEmbOfFin s.2).strictMono hcols)) ⟨⟨s₀, by simp [s₀]⟩, Finset.mem_univ _⟩
+    mul_pos (hA hk hrows (s.val.orderEmbOfFin s.property).strictMono)
+      (hB hk (s.val.orderEmbOfFin s.property).strictMono hcols)) ⟨⟨s₀, by simp [s₀]⟩,
+          Finset.mem_univ _⟩
 
 /-- If `min m n ≤ p`, the product of totally positive `m × p` and `p × n` matrices is totally
 positive. -/
@@ -527,16 +536,16 @@ variable {m n : ℕ} {R : Type*}
 /-- The contiguous `k × k` submatrix of `A : Matrix (Fin m) (Fin n) R` starting at `(i₀, j₀)`. -/
 def contiguousSubmatrix (A : Matrix (Fin m) (Fin n) R) (k : ℕ) {i₀ j₀ : ℕ}
     (hi : i₀ + k ≤ m) (hj : j₀ + k ≤ n) : Matrix (Fin k) (Fin k) R :=
-  A.submatrix (fun a ↦ ⟨i₀ + a.1, by omega⟩) (fun b ↦ ⟨j₀ + b.1, by omega⟩)
+  A.submatrix (fun a ↦ ⟨i₀ + a.val, by omega⟩) (fun b ↦ ⟨j₀ + b.val, by omega⟩)
 
 theorem contiguousSubmatrix_def (A : Matrix (Fin m) (Fin n) R) (k : ℕ) {i₀ j₀ : ℕ}
     (hi : i₀ + k ≤ m) (hj : j₀ + k ≤ n) :
     A.contiguousSubmatrix k hi hj =
-      A.submatrix (fun a ↦ ⟨i₀ + a.1, by omega⟩) (fun b ↦ ⟨j₀ + b.1, by omega⟩) := rfl
+      A.submatrix (fun a ↦ ⟨i₀ + a.val, by omega⟩) (fun b ↦ ⟨j₀ + b.val, by omega⟩) := rfl
 
 @[simp, grind =] theorem contiguousSubmatrix_apply (A : Matrix (Fin m) (Fin n) R) (k : ℕ)
     {i₀ j₀ : ℕ} (hi : i₀ + k ≤ m) (hj : j₀ + k ≤ n) (a b : Fin k) :
-    A.contiguousSubmatrix k hi hj a b = A ⟨i₀ + a.1, by omega⟩ ⟨j₀ + b.1, by omega⟩ := rfl
+    A.contiguousSubmatrix k hi hj a b = A ⟨i₀ + a.val, by omega⟩ ⟨j₀ + b.val, by omega⟩ := rfl
 
 /-- Every contiguous `k × k` minor of `A` has strictly positive determinant. -/
 def HasPosContiguousMinors [CommRing R] [PartialOrder R] (A : Matrix (Fin m) (Fin n) R) : Prop :=
@@ -566,7 +575,7 @@ section PluckerThreeTerm
 private lemma det_appendSingleLastCol {R : Type*} [CommRing R] {t : ℕ}
     (C : Matrix (Fin (t + 1)) (Fin t) R) (p : Fin (t + 1)) :
     (Matrix.of fun i : Fin (t + 1) ↦ Fin.snoc (C i) (if i = p then (1 : R) else 0)).det =
-      (-1 : R) ^ (p.1 + t) * (C.submatrix p.succAbove id).det := by
+      (-1 : R) ^ (p.val + t) * (C.submatrix p.succAbove id).det := by
   let M : Matrix (Fin (t + 1)) (Fin (t + 1)) R :=
     Matrix.of fun i ↦ Fin.snoc (C i) (if i = p then (1 : R) else 0)
   change M.det = _
@@ -612,21 +621,21 @@ private lemma fekete_three_term_identity {R : Type*} [CommRing R] {s : ℕ}
     have hcast : j.castSucc.succ = j.succ.castSucc := (Fin.succ_castSucc j).symm
     change Fin.snoc (α := fun _ ↦ R) (B i.castSucc.succ) _ j.castSucc.succ = _
     rw [hcast, Fin.snoc_castSucc]
-  have hdetM : M.det = (-1 : R) ^ (q.1 + 1 + (s + 2)) * (B.submatrix p.succAbove id).det := by
+  have hdetM : M.det = (-1 : R) ^ (q.val + 1 + (s + 2)) * (B.submatrix p.succAbove id).det := by
     simpa [M, p] using det_appendSingleLastCol B p
   have hTL : M.submatrix (Fin.last (s + 2)).succAbove (Fin.last (s + 2)).succAbove =
       B.submatrix Fin.castSucc id := by ext i j; simp [M, Fin.succAbove_last, Fin.snoc_castSucc]
   have hBL : M.submatrix (0 : Fin (s + 3)).succAbove (Fin.last (s + 2)).succAbove =
       B.submatrix Fin.succ id := by ext i j; simp [M, Fin.succAbove_last, Fin.snoc_castSucc]
   have hBR : (M.submatrix (0 : Fin (s + 3)).succAbove (0 : Fin (s + 3)).succAbove).det =
-      (-1 : R) ^ (q.1 + (s + 1)) *
+      (-1 : R) ^ (q.val + (s + 1)) *
         ((B.submatrix Fin.succ Fin.succ).submatrix q.castSucc.succAbove id).det := by
     rw [show M.submatrix (0 : Fin (s + 3)).succAbove (0 : Fin (s + 3)).succAbove =
         M.submatrix Fin.succ (0 : Fin (s + 3)).succAbove from rfl,
       submatrix_appendSingle_dropFirstCol B p Fin.succ q.castSucc (fun _ ↦ by simp [p])]
     simpa using det_appendSingleLastCol (B.submatrix Fin.succ Fin.succ) q.castSucc
   have hTR : (M.submatrix (Fin.last (s + 2)).succAbove (0 : Fin (s + 3)).succAbove).det =
-      (-1 : R) ^ (q.1 + 1 + (s + 1)) *
+      (-1 : R) ^ (q.val + 1 + (s + 1)) *
         ((B.submatrix Fin.castSucc Fin.succ).submatrix q.succ.succAbove id).det := by
     rw [show M.submatrix (Fin.last (s + 2)).succAbove (0 : Fin (s + 3)).succAbove =
         M.submatrix Fin.castSucc (0 : Fin (s + 3)).succAbove by
@@ -635,15 +644,15 @@ private lemma fekete_three_term_identity {R : Type*} [CommRing R] {s : ℕ}
         (fun _ ↦ by simp [p, Fin.ext_iff])]
     simpa using det_appendSingleLastCol (B.submatrix Fin.castSucc Fin.succ) q.succ
   rw [hcore, hdetM, hTL, hBL, hBR, hTR] at hDJ
-  set σ : R := (-1 : R) ^ (q.1 + (s + 1))
+  set σ : R := (-1 : R) ^ (q.val + (s + 1))
   have hσ_sq : σ * σ = 1 := by
     dsimp [σ]; rw [← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow]
-  have h1 : (-1 : R) ^ (q.1 + 1 + (s + 2)) = σ := by
+  have h1 : (-1 : R) ^ (q.val + 1 + (s + 2)) = σ := by
     dsimp [σ]
-    rw [show q.1 + 1 + (s + 2) = q.1 + (s + 1) + 2 by omega, pow_add, neg_one_sq, mul_one]
-  have h2 : (-1 : R) ^ (q.1 + 1 + (s + 1)) = -σ := by
+    rw [show q.val + 1 + (s + 2) = q.val + (s + 1) + 2 by omega, pow_add, neg_one_sq, mul_one]
+  have h2 : (-1 : R) ^ (q.val + 1 + (s + 1)) = -σ := by
     dsimp [σ]
-    rw [show q.1 + 1 + (s + 1) = q.1 + (s + 1) + 1 by omega, pow_add, pow_one, mul_neg_one]
+    rw [show q.val + 1 + (s + 1) = q.val + (s + 1) + 1 by omega, pow_add, pow_one, mul_neg_one]
   rw [h1, h2] at hDJ
   have hmul := congrArg (σ * ·) hDJ
   calc (B.submatrix (fun i : Fin (s + 1) ↦ i.castSucc.succ) Fin.succ).det *
@@ -666,7 +675,8 @@ end PluckerThreeTerm
 section FeketeCriterion
 
 private lemma strictMono_fin_step_le {m k : ℕ} {f : Fin (k + 1) → Fin m} (hf : StrictMono f)
-    {a b : ℕ} (ha : a ≤ b) (hb : b ≤ k) : (f ⟨a, by omega⟩).1 + (b - a) ≤ (f ⟨b, by omega⟩).1 := by
+    {a b : ℕ} (ha : a ≤ b) (hb : b ≤ k) : (f ⟨a, by omega⟩).val + (b - a) ≤
+        (f ⟨b, by omega⟩).val := by
   obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le ha; rw [Nat.add_sub_cancel_left]
   induction d with
   | zero => simp
@@ -677,77 +687,78 @@ private lemma strictMono_fin_step_le {m k : ℕ} {f : Fin (k + 1) → Fin m} (hf
     exact Nat.le_trans (Nat.succ_le_succ h1) hlt
 
 private lemma exists_insert_strictMono {m s : ℕ} {rows : Fin (s + 2) → Fin m}
-    (hrows : StrictMono rows) (hspan : s + 1 < (rows (Fin.last (s + 1))).1 - (rows 0).1) :
+    (hrows : StrictMono rows) (hspan : s + 1 < (rows (Fin.last (s + 1))).val - (rows 0).val) :
     ∃ (rows' : Fin (s + 3) → Fin m) (q : Fin (s + 1)),
       StrictMono rows' ∧ rows' 0 = rows 0 ∧
       rows' (Fin.last (s + 2)) = rows (Fin.last (s + 1)) ∧
       rows' ∘ q.castSucc.succ.succAbove = rows := by
-  have hgap : ∃ a : Fin (s + 1), (rows a.castSucc).1 + 1 < (rows a.succ).1 := by
+  have hgap : ∃ a : Fin (s + 1), (rows a.castSucc).val + 1 < (rows a.succ).val := by
     by_contra hall; push Not at hall
-    have hle : ∀ t : ℕ, (ht : t ≤ s + 1) → (rows ⟨t, by omega⟩).1 ≤ (rows 0).1 + t := by
+    have hle : ∀ t : ℕ, (ht : t ≤ s + 1) → (rows ⟨t, by omega⟩).val ≤ (rows 0).val + t := by
       intro t ht; induction t with
       | zero => simp
       | succ t ih =>
         have hstep := hall ⟨t, by omega⟩; have hprev := ih (by omega)
-        change (rows ⟨t + 1, by omega⟩).1 ≤ (rows ⟨t, by omega⟩).1 + 1 at hstep; omega
+        change (rows ⟨t + 1, by omega⟩).val ≤ (rows ⟨t, by omega⟩).val + 1 at hstep; omega
     have hlast := hle (s + 1) le_rfl
-    change (rows (Fin.last (s + 1))).1 ≤ (rows 0).1 + (s + 1) at hlast; omega
+    change (rows (Fin.last (s + 1))).val ≤ (rows 0).val + (s + 1) at hlast; omega
   obtain ⟨q, hq⟩ := hgap
   let rows' : Fin (s + 3) → Fin m := fun i ↦
-    if hlt : i.1 < q.1 + 1 then rows ⟨i.1, by omega⟩
-    else if heq : i.1 = q.1 + 1 then ⟨(rows q.castSucc).1 + 1, by omega⟩
-    else rows ⟨i.1 - 1, by omega⟩
+    if hlt : i.val < q.val + 1 then rows ⟨i.val, by omega⟩
+    else if heq : i.val = q.val + 1 then ⟨(rows q.castSucc).val + 1, by omega⟩
+    else rows ⟨i.val - 1, by omega⟩
   have hmono : StrictMono rows' := fun i j hij ↦ by
-    have hval : i.1 < j.1 := hij
+    have hval : i.val < j.val := hij
     simp only [rows']
     split_ifs with hi1 hj1 hj2 hi2 hj3 hj4
-    · exact hrows (show (⟨i.1, _⟩ : Fin (s + 2)) < ⟨j.1, _⟩ from hval)
-    · have : (rows ⟨i.1, by omega⟩).1 ≤ (rows q.castSucc).1 :=
+    · exact hrows (show (⟨i.val, _⟩ : Fin (s + 2)) < ⟨j.val, _⟩ from hval)
+    · have : (rows ⟨i.val, by omega⟩).val ≤ (rows q.castSucc).val :=
         hrows.monotone (Nat.le_of_lt_succ hi1)
-      change (rows ⟨i.1, by omega⟩).1 < (rows q.castSucc).1 + 1; omega
-    · exact hrows (show (⟨i.1, _⟩ : Fin (s + 2)) < ⟨j.1 - 1, _⟩ by change i.1 < j.1 - 1; omega)
+      change (rows ⟨i.val, by omega⟩).val < (rows q.castSucc).val + 1; omega
+    · exact hrows (show (⟨i.val, _⟩ : Fin (s +
+        2)) < ⟨j.val - 1, _⟩ by change i.val < j.val - 1; omega)
     · omega
     · omega
-    · have := hrows.monotone (show q.succ ≤ (⟨j.1 - 1, by omega⟩ : Fin (s + 2)) by
-        change q.1 + 1 ≤ j.1 - 1; omega)
-      change (rows q.castSucc).1 + 1 < (rows ⟨j.1 - 1, by omega⟩).1; omega
+    · have := hrows.monotone (show q.succ ≤ (⟨j.val - 1, by omega⟩ : Fin (s + 2)) by
+        change q.val + 1 ≤ j.val - 1; omega)
+      change (rows q.castSucc).val + 1 < (rows ⟨j.val - 1, by omega⟩).val; omega
     · omega
     · omega
-    · exact hrows (show (⟨i.1 - 1, _⟩ : Fin (s + 2)) < ⟨j.1 - 1, _⟩ by
-        change i.1 - 1 < j.1 - 1; omega)
+    · exact hrows (show (⟨i.val - 1, _⟩ : Fin (s + 2)) < ⟨j.val - 1, _⟩ by
+        change i.val - 1 < j.val - 1; omega)
   refine ⟨rows', q, hmono, by simp [rows'], ?_, ?_⟩
   · simp only [rows', Fin.val_last]
     rw [dite_eq_right (by omega), dite_eq_right (by omega)]; rfl
   · ext i; simp only [Function.comp_apply, rows']
     by_cases hlt : i.castSucc < q.castSucc.succ
-    · have hval : i.1 < q.1 + 1 := hlt
+    · have hval : i.val < q.val + 1 := hlt
       rw [Fin.succAbove_of_castSucc_lt _ _ hlt]; simp [hval]
     · have hge : q.castSucc.succ ≤ i.castSucc := not_lt.mp hlt
       rw [Fin.succAbove_of_le_castSucc _ _ hge]
-      have hval : q.1 + 1 ≤ i.1 := hge
+      have hval : q.val + 1 ≤ i.val := hge
       rw [dite_eq_right (by simp; omega), dite_eq_right (by simp; omega)]; simp
 
 private lemma fekete_rows_step {m n s : ℕ} {A : Matrix (Fin m) (Fin n) ℝ}
     (hsmall : ∀ ⦃rows : Fin (s + 1) → Fin m⦄ ⦃j₀ : ℕ⦄ (hj : j₀ + (s + 1) ≤ n),
-      StrictMono rows → 0 < (A.submatrix rows (fun b : Fin (s + 1) ↦ ⟨j₀ + b.1, by omega⟩)).det)
+      StrictMono rows → 0 < (A.submatrix rows (fun b : Fin (s + 1) ↦ ⟨j₀ + b.val, by omega⟩)).det)
     (hcontig : ∀ ⦃i₀ j₀ : ℕ⦄ (hi : i₀ + (s + 2) ≤ m) (hj : j₀ + (s + 2) ≤ n),
       0 < (A.contiguousSubmatrix (s + 2) hi hj).det) :
     ∀ ⦃rows : Fin (s + 2) → Fin m⦄ ⦃j₀ : ℕ⦄ (hj : j₀ + (s + 2) ≤ n),
       StrictMono rows →
-        0 < (A.submatrix rows (fun b : Fin (s + 2) ↦ ⟨j₀ + b.1, by omega⟩)).det := by
+        0 < (A.submatrix rows (fun b : Fin (s + 2) ↦ ⟨j₀ + b.val, by omega⟩)).det := by
   have haux : ∀ (d : ℕ) ⦃rows : Fin (s + 2) → Fin m⦄ ⦃j₀ : ℕ⦄ (hj : j₀ + (s + 2) ≤ n),
-      StrictMono rows → (rows (Fin.last (s + 1))).1 - (rows 0).1 = d →
-      0 < (A.submatrix rows (fun b : Fin (s + 2) ↦ ⟨j₀ + b.1, by omega⟩)).det := by
+      StrictMono rows → (rows (Fin.last (s + 1))).val - (rows 0).val = d →
+      0 < (A.submatrix rows (fun b : Fin (s + 2) ↦ ⟨j₀ + b.val, by omega⟩)).det := by
     intro d
     induction d using Nat.strong_induction_on with
     | ind d ih =>
       intro rows j₀ hj hrows hspan
-      have hge : s + 1 ≤ (rows (Fin.last (s + 1))).1 - (rows 0).1 := by
+      have hge : s + 1 ≤ (rows (Fin.last (s + 1))).val - (rows 0).val := by
         have hstep := strictMono_fin_step_le hrows (Nat.zero_le (s + 1)) le_rfl
-        change (rows 0).1 + (s + 1 - 0) ≤ (rows (Fin.last (s + 1))).1 at hstep; omega
-      by_cases hgt : s + 1 < (rows (Fin.last (s + 1))).1 - (rows 0).1
+        change (rows 0).val + (s + 1 - 0) ≤ (rows (Fin.last (s + 1))).val at hstep; omega
+      by_cases hgt : s + 1 < (rows (Fin.last (s + 1))).val - (rows 0).val
       · obtain ⟨rows', q, hrows', h0', hlast', hcomp⟩ := exists_insert_strictMono hrows hgt
-        let cols : Fin (s + 2) → Fin n := fun b ↦ ⟨j₀ + b.1, by omega⟩
+        let cols : Fin (s + 2) → Fin n := fun b ↦ ⟨j₀ + b.val, by omega⟩
         let B : Matrix (Fin (s + 3)) (Fin (s + 2)) ℝ := A.submatrix rows' cols
         have hid := fekete_three_term_identity B q
         have hLHS2 : B.submatrix q.castSucc.succ.succAbove id = A.submatrix rows cols := by
@@ -756,7 +767,7 @@ private lemma fekete_rows_step {m n s : ℕ} {A : Matrix (Fin m) (Fin n) ℝ}
         have hsmall_B (f : Fin (s + 1) → Fin (s + 3)) (hf : StrictMono f) :
             0 < (B.submatrix f Fin.succ).det := by
           have hsub : B.submatrix f Fin.succ =
-              A.submatrix (rows' ∘ f) (fun b : Fin (s + 1) ↦ ⟨(j₀ + 1) + b.1, by omega⟩) := by
+              A.submatrix (rows' ∘ f) (fun b : Fin (s + 1) ↦ ⟨(j₀ + 1) + b.val, by omega⟩) := by
             ext i j; simp only [B, submatrix_apply, Function.comp_apply, cols]
             congr 1; ext; simp; omega
           rw [hsub]; exact hsmall (by omega) (hrows'.comp hf)
@@ -764,39 +775,39 @@ private lemma fekete_rows_step {m n s : ℕ} {A : Matrix (Fin m) (Fin n) ℝ}
         have hBR_pos := hsmall_B _ (Fin.strictMono_succ.comp q.castSucc.strictMono_succAbove)
         have hTR_pos := hsmall_B _ (Fin.strictMono_castSucc.comp q.succ.strictMono_succAbove)
         have hTL_pos : 0 < (B.submatrix Fin.castSucc id).det := by
-          have hlt_span : ((rows' ∘ Fin.castSucc) (Fin.last (s + 1))).1 -
-              ((rows' ∘ Fin.castSucc) 0).1 < d := by
+          have hlt_span : ((rows' ∘ Fin.castSucc) (Fin.last (s + 1))).val -
+              ((rows' ∘ Fin.castSucc) 0).val < d := by
             have hlt_last :
-                (rows' (Fin.last (s + 1)).castSucc).1 < (rows (Fin.last (s + 1))).1 := by
+                (rows' (Fin.last (s + 1)).castSucc).val < (rows (Fin.last (s + 1))).val := by
               rw [← hlast']; exact hrows' (show (Fin.last (s + 1)).castSucc < Fin.last (s + 2) by
                 change s + 1 < s + 2; omega)
-            have hle0 : (rows 0).1 ≤ (rows' (Fin.last (s + 1)).castSucc).1 := by
+            have hle0 : (rows 0).val ≤ (rows' (Fin.last (s + 1)).castSucc).val := by
               rw [← h0']; exact hrows'.monotone (Fin.zero_le _)
-            change (rows' (Fin.last (s + 1)).castSucc).1 - (rows' 0).1 < d
+            change (rows' (Fin.last (s + 1)).castSucc).val - (rows' 0).val < d
             rw [h0']; omega
           exact ih _ hlt_span hj (hrows'.comp Fin.strictMono_castSucc) rfl
         have hBL_pos : 0 < (B.submatrix Fin.succ id).det := by
-          have hlt_span : ((rows' ∘ Fin.succ) (Fin.last (s + 1))).1 -
-              ((rows' ∘ Fin.succ) 0).1 < d := by
-            have hgt0 : (rows 0).1 < (rows' (0 : Fin (s + 2)).succ).1 := by
+          have hlt_span : ((rows' ∘ Fin.succ) (Fin.last (s + 1))).val -
+              ((rows' ∘ Fin.succ) 0).val < d := by
+            have hgt0 : (rows 0).val < (rows' (0 : Fin (s + 2)).succ).val := by
               rw [← h0']; exact hrows' (Fin.succ_pos 0)
-            have hle_last : (rows' (0 : Fin (s + 2)).succ).1 ≤ (rows (Fin.last (s + 1))).1 := by
+            have hle_last : (rows' (0 : Fin (s + 2)).succ).val ≤ (rows (Fin.last (s + 1))).val := by
               rw [← hlast']; exact hrows'.monotone (Fin.le_last _)
-            change (rows' (Fin.last (s + 2))).1 - (rows' (0 : Fin (s + 2)).succ).1 < d
+            change (rows' (Fin.last (s + 2))).val - (rows' (0 : Fin (s + 2)).succ).val < d
             rw [hlast']; omega
           exact ih _ hlt_span hj (hrows'.comp Fin.strictMono_succ) rfl
         rw [hLHS2] at hid
         exact pos_of_mul_pos_right
           (hid ▸ add_pos (mul_pos hTL_pos hBR_pos) (mul_pos hBL_pos hTR_pos)) hcore_pos.le
-      · have hrows_eq : ∀ a : Fin (s + 2), (rows a).1 = (rows 0).1 + a.1 := fun a ↦ by
-          have h1 := strictMono_fin_step_le hrows (Nat.zero_le a.1) (by omega)
-          have h2 := strictMono_fin_step_le hrows (show a.1 ≤ s + 1 by omega) le_rfl
-          change (rows 0).1 + (a.1 - 0) ≤ (rows a).1 at h1
-          change (rows a).1 + (s + 1 - a.1) ≤ (rows (Fin.last (s + 1))).1 at h2; omega
-        have hi : (rows 0).1 + (s + 2) ≤ m := by
-          have := hrows_eq (Fin.last (s + 1)); have hlt := (rows (Fin.last (s + 1))).2
+      · have hrows_eq : ∀ a : Fin (s + 2), (rows a).val = (rows 0).val + a.val := fun a ↦ by
+          have h1 := strictMono_fin_step_le hrows (Nat.zero_le a.val) (by omega)
+          have h2 := strictMono_fin_step_le hrows (show a.val ≤ s + 1 by omega) le_rfl
+          change (rows 0).val + (a.val - 0) ≤ (rows a).val at h1
+          change (rows a).val + (s + 1 - a.val) ≤ (rows (Fin.last (s + 1))).val at h2; omega
+        have hi : (rows 0).val + (s + 2) ≤ m := by
+          have := hrows_eq (Fin.last (s + 1)); have hlt := (rows (Fin.last (s + 1))).isLt
           simp only [Fin.val_last] at this; omega
-        have hmat : A.submatrix rows (fun b : Fin (s + 2) ↦ ⟨j₀ + b.1, by omega⟩) =
+        have hmat : A.submatrix rows (fun b : Fin (s + 2) ↦ ⟨j₀ + b.val, by omega⟩) =
             A.contiguousSubmatrix (s + 2) hi hj := by
           ext a b; simp only [submatrix_apply, contiguousSubmatrix_apply]
           congr 1; ext; exact hrows_eq a
@@ -810,8 +821,8 @@ theorem isTotallyPositiveOfOrder_iff_hasPosContiguousMinorsOfOrder {m n : ℕ} (
     A.IsTotallyPositiveOfOrder r ↔ A.HasPosContiguousMinorsOfOrder r := by
   constructor
   · intro hA k hk i₀ j₀ hi hj; rw [contiguousSubmatrix_def]
-    exact hA hk (fun a b hab ↦ by change i₀ + a.1 < i₀ + b.1; omega)
-      (fun a b hab ↦ by change j₀ + a.1 < j₀ + b.1; omega)
+    exact hA hk (fun a b hab ↦ by change i₀ + a.val < i₀ + b.val; omega)
+      (fun a b hab ↦ by change j₀ + a.val < j₀ + b.val; omega)
   · intro hcontig
     induction r with
     | zero =>
@@ -824,39 +835,39 @@ theorem isTotallyPositiveOfOrder_iff_hasPosContiguousMinorsOfOrder {m n : ℕ} (
       · exact hprev (Nat.lt_succ_iff.mp hlt) hrows hcols
       · match r with
         | 0 =>
-          have hi : (rows 0).1 + 1 ≤ m := by omega
-          have hj : (cols 0).1 + 1 ≤ n := by omega
+          have hi : (rows 0).val + 1 ≤ m := by omega
+          have hj : (cols 0).val + 1 ≤ n := by omega
           have hmat : A.submatrix rows cols = A.contiguousSubmatrix 1 hi hj := by
             ext a b; fin_cases a; fin_cases b; simp [contiguousSubmatrix_apply]
           rw [hmat]; exact hcontig le_rfl hi hj
         | s + 1 =>
           have hstep1 := fekete_rows_step
             (fun _ j₀ _ hr' ↦ hprev le_rfl hr' (fun a b hab ↦ by
-              change j₀ + a.1 < j₀ + b.1; omega))
+              change j₀ + a.val < j₀ + b.val; omega))
             (fun _ _ hi hj ↦ hcontig le_rfl hi hj)
           let B : Matrix (Fin n) (Fin (s + 2)) ℝ := (A.submatrix rows id)ᵀ
           have hB_small : ∀ ⦃c' : Fin (s + 1) → Fin n⦄ ⦃i₀ : ℕ⦄ (hi : i₀ + (s + 1) ≤ s + 2),
               StrictMono c' →
-              0 < (B.submatrix c' (fun b : Fin (s + 1) ↦ ⟨i₀ + b.1, by omega⟩)).det := by
+              0 < (B.submatrix c' (fun b : Fin (s + 1) ↦ ⟨i₀ + b.val, by omega⟩)).det := by
             intro c' i₀ hi hc'; rw [← det_transpose]
-            have hsub : (B.submatrix c' (fun b : Fin (s + 1) ↦ ⟨i₀ + b.1, by omega⟩))ᵀ =
-                A.submatrix (fun b : Fin (s + 1) ↦ rows ⟨i₀ + b.1, by omega⟩) c' := by
+            have hsub : (B.submatrix c' (fun b : Fin (s + 1) ↦ ⟨i₀ + b.val, by omega⟩))ᵀ =
+                A.submatrix (fun b : Fin (s + 1) ↦ rows ⟨i₀ + b.val, by omega⟩) c' := by
               ext a b; simp [B]
             rw [hsub]
             exact hprev le_rfl (hrows.comp fun a b hab ↦ by
-              change i₀ + a.1 < i₀ + b.1; omega) hc'
+              change i₀ + a.val < i₀ + b.val; omega) hc'
           have hB_contig : ∀ ⦃j₀ i₀ : ℕ⦄ (hj : j₀ + (s + 2) ≤ n) (hi : i₀ + (s + 2) ≤ s + 2),
               0 < (B.contiguousSubmatrix (s + 2) hj hi).det := by
             intro j₀ i₀ hj hi; have hi0 : i₀ = 0 := by omega
             subst hi0; rw [← det_transpose]
             have hsub : (B.contiguousSubmatrix (s + 2) hj hi)ᵀ =
-                A.submatrix rows (fun b : Fin (s + 2) ↦ ⟨j₀ + b.1, by omega⟩) := by
+                A.submatrix rows (fun b : Fin (s + 2) ↦ ⟨j₀ + b.val, by omega⟩) := by
               ext a b; simp [B, contiguousSubmatrix_apply]
             rw [hsub]; exact hstep1 hj hrows
           have hres := fekete_rows_step hB_small hB_contig (rows := cols) (j₀ := 0)
             (by omega) hcols
           rw [← det_transpose] at hres
-          have hsub : (B.submatrix cols (fun b : Fin (s + 2) ↦ ⟨0 + b.1, by omega⟩))ᵀ =
+          have hsub : (B.submatrix cols (fun b : Fin (s + 2) ↦ ⟨0 + b.val, by omega⟩))ᵀ =
               A.submatrix rows cols := by ext a b; simp [B]
           rwa [hsub] at hres
 
@@ -887,7 +898,7 @@ section Witnesses
 positive, hence symmetric positive definite. -/
 theorem exists_isTotallyPositive_finTwo :
     ∃ A : Matrix (Fin 2) (Fin 2) ℝ, A.IsTotallyPositive ∧ A.PosDef := by
-  let x : Fin 2 → ℝ := fun i ↦ (i.1 : ℝ)
+  let x : Fin 2 → ℝ := fun i ↦ (i.val : ℝ)
   have hx : StrictMono x := fun i j hij ↦ Nat.cast_lt.mpr hij
   let A : Matrix (Fin 2) (Fin 2) ℝ := Matrix.of fun i j ↦ Real.exp (x i * x j)
   have hTP : A.IsTotallyPositive := isTotallyPositive_exp_mul hx hx
@@ -905,7 +916,7 @@ theorem exists_isTotallyPositiveOfOrder_two_not_three_finThree :
     ∃ A : Matrix (Fin 3) (Fin 3) ℝ,
       A.IsTotallyPositiveOfOrder 2 ∧ ¬ A.IsTotallyPositiveOfOrder 3 := by
   let A : Matrix (Fin 3) (Fin 3) ℝ := Matrix.of fun i j ↦
-    match i.1, j.1 with
+    match i.val, j.val with
     | 0, 0 => 3 | 0, 1 => 2 | 0, 2 => 1
     | 1, 0 => 2 | 1, 1 => 2 | 1, 2 => 2
     | 2, 0 => 1 | 2, 1 => 2 | _, _ => 3

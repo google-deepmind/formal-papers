@@ -252,7 +252,7 @@ theorem dwr_equal_space_collapse_galerkinSolution (hB : IsCoercive B) (W : Submo
     ContinuousLinearMap.weakResidual B ℓ (hB.galerkinSolution W ℓ)
       (hB.flip.galerkinSolution W J) = 0 := by
   rw [ContinuousLinearMap.weakResidual_apply,
-    hB.apply_galerkinSolution_eq W ℓ (hB.flip.galerkinSolution W J).2, sub_self]
+    hB.apply_galerkinSolution_eq W ℓ (hB.flip.galerkinSolution W J).property, sub_self]
 
 /-- Enriched-space Galerkin projector DWR residual on `W`. -/
 theorem weakResidual_galerkinSolution_sub_galerkinProjector (hB : IsCoercive B)

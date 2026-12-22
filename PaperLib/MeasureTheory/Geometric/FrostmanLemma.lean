@@ -44,6 +44,11 @@ negative sharpness witnesses.
 - `MeasureTheory.exists_frostmanMeasure_unitInterval_euclideanOne`,
   `MeasureTheory.not_exists_nonzero_frostmanMeasure_singleton_euclideanOne`: domain-authentic
   positive and negative sharpness witnesses on `EuclideanSpace ℝ (Fin 1)`.
+
+## References
+
+* Utsav Dewan, *Transference principles for divergence sets of dispersive equations and their
+  applications*, arXiv:2610.20480 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -451,9 +456,9 @@ private lemma dyadicUnitContent_le_approxMeasure_univ {n : ℕ} (hn : 0 < n) {α
     exact (Finset.finite_toSet _).biUnion fun _ _ ↦ finite_range _
   lift ℳ to Finset (UnitDyadicCube n) using hfin
   rw [tsum_fintype]
-  have hsum_eq : ∑ Q : (ℳ : Set (UnitDyadicCube n)), Q.1.weight α =
+  have hsum_eq : ∑ Q : (ℳ : Set (UnitDyadicCube n)), Q.val.weight α =
       ∑ Q ∈ ℳ, approxMeasure α K m Q.toSet := by
-    calc ∑ Q : (ℳ : Set (UnitDyadicCube n)), Q.1.weight α
+    calc ∑ Q : (ℳ : Set (UnitDyadicCube n)), Q.val.weight α
         = ∑ Q ∈ ℳ, Q.weight α := Finset.sum_coe_sort ℳ (fun Q ↦ Q.weight α)
       _ = ∑ Q ∈ ℳ, approxMeasure α K m Q.toSet :=
           Finset.sum_congr rfl fun Q hQ ↦ (hℳ𝒰 hQ).2.symm
@@ -787,10 +792,10 @@ private lemma dyadicUnitContent_inter_iUnion_ball_le {n : ℕ} {α : ℝ} (hα :
 private lemma exists_prefixSet_subset_open_of_compact {n : ℕ}
     {f : (ℕ → ℕ) → EuclideanSpace ℝ (Fin n)} (hf_cont : Continuous f)
     {bound : ℕ → ℕ} {b : ∀ k : ℕ, Fin k → ℕ}
-    (hb : ∀ (k : ℕ) (i : Fin k), b k i = bound i.1)
+    (hb : ∀ (k : ℕ) (i : Fin k), b k i = bound i.val)
     {V : Set (EuclideanSpace ℝ (Fin n))} (hV : IsOpen V)
     (hK : f '' {σ : ℕ → ℕ | ∀ i : ℕ, σ i ≤ bound i} ⊆ V) :
-    ∃ k : ℕ, f '' {σ : ℕ → ℕ | ∀ i : Fin k, σ i.1 ≤ b k i} ⊆ V := by
+    ∃ k : ℕ, f '' {σ : ℕ → ℕ | ∀ i : Fin k, σ i.val ≤ b k i} ⊆ V := by
   let Cset : Set (ℕ → ℕ) := {σ : ℕ → ℕ | ∀ i : ℕ, σ i ≤ bound i}
   have hC_comp : IsCompact Cset := by
     have hpi : Cset = Set.pi univ (fun i : ℕ ↦ Iic (bound i)) := by
@@ -813,14 +818,14 @@ private lemma exists_prefixSet_subset_open_of_compact {n : ℕ}
       omega
     rw [hτ i him]
     exact mem_of_mem_nhds (hU i)
-  choose mσ hmσ using fun σ : Cset ↦ hcyl σ.1 σ.2
-  let cyl : Cset → Set (ℕ → ℕ) := fun σ ↦ {τ : ℕ → ℕ | ∀ i < mσ σ, τ i = σ.1 i}
+  choose mσ hmσ using fun σ : Cset ↦ hcyl σ.val σ.property
+  let cyl : Cset → Set (ℕ → ℕ) := fun σ ↦ {τ : ℕ → ℕ | ∀ i < mσ σ, τ i = σ.val i}
   have hcyl_open : ∀ σ : Cset, IsOpen (cyl σ) := fun σ ↦ by
-    have heq : cyl σ = ⋂ i ∈ Finset.range (mσ σ), (fun τ : ℕ → ℕ ↦ τ i) ⁻¹' {σ.1 i} := by
+    have heq : cyl σ = ⋂ i ∈ Finset.range (mσ σ), (fun τ : ℕ → ℕ ↦ τ i) ⁻¹' {σ.val i} := by
       ext τ; simp [cyl]
     rw [heq]
     exact isOpen_biInter_finset fun i _ ↦
-      (isOpen_discrete {σ.1 i}).preimage (continuous_apply i)
+      (isOpen_discrete {σ.val i}).preimage (continuous_apply i)
   have hC_cov : Cset ⊆ ⋃ σ : Cset, cyl σ := fun σ hσ ↦
     mem_iUnion.mpr ⟨⟨σ, hσ⟩, fun _ _ ↦ rfl⟩
   obtain ⟨Fσ, hCFσ⟩ := hC_comp.elim_finite_subcover cyl hcyl_open hC_cov
@@ -1011,14 +1016,14 @@ private lemma exists_isCompact_subset_hausdorffMeasure_pos_of_analyticSet_subset
         ENNReal.div_pos hpos.ne' ENNReal.ofNat_ne_top, ?_⟩
       exact ENNReal.half_lt_self hpos.ne' htop
   let prefixSet : ∀ (k : ℕ), (Fin k → ℕ) → Set (ℕ → ℕ) :=
-    fun k b ↦ {σ : ℕ → ℕ | ∀ i : Fin k, σ i.1 ≤ b i}
+    fun k b ↦ {σ : ℕ → ℕ | ∀ i : Fin k, σ i.val ≤ b i}
   have hstep : ∀ (k : ℕ) (b : Fin k → ℕ),
       c < dyadicUnitContent n α (f '' prefixSet k b) →
       ∃ m : ℕ, c < dyadicUnitContent n α
-        (f '' {σ : ℕ → ℕ | (∀ i : Fin k, σ i.1 ≤ b i) ∧ σ k ≤ m}) := by
+        (f '' {σ : ℕ → ℕ | (∀ i : Fin k, σ i.val ≤ b i) ∧ σ k ≤ m}) := by
     intro k b hb
     let Am : ℕ → Set (EuclideanSpace ℝ (Fin n)) := fun m ↦
-      f '' {σ : ℕ → ℕ | (∀ i : Fin k, σ i.1 ≤ b i) ∧ σ k ≤ m}
+      f '' {σ : ℕ → ℕ | (∀ i : Fin k, σ i.val ≤ b i) ∧ σ k ≤ m}
     have hmono : Monotone Am := fun m₁ m₂ hm ↦
       image_mono fun σ hσ ↦ ⟨hσ.1, hσ.2.trans hm⟩
     have hsub_u : ∀ m, Am m ⊆ halfOpenUnitCube n := fun m _ ⟨σ, _, hfx⟩ ↦
@@ -1041,11 +1046,11 @@ private lemma exists_isCompact_subset_hausdorffMeasure_pos_of_analyticSet_subset
       ext y; simp [prefixSet]
     rwa [heq]⟩
   let nextB : ∀ k, P k → P (k + 1) := fun k pk ↦
-    let m := Classical.choose (hstep k pk.1 pk.2)
-    have hm := Classical.choose_spec (hstep k pk.1 pk.2)
-    ⟨Fin.snoc pk.1 m, by
-      have heq : prefixSet (k + 1) (Fin.snoc pk.1 m) =
-          {σ : ℕ → ℕ | (∀ i : Fin k, σ i.1 ≤ pk.1 i) ∧ σ k ≤ m} := by
+    let m := Classical.choose (hstep k pk.val pk.property)
+    have hm := Classical.choose_spec (hstep k pk.val pk.property)
+    ⟨Fin.snoc pk.val m, by
+      have heq : prefixSet (k + 1) (Fin.snoc pk.val m) =
+          {σ : ℕ → ℕ | (∀ i : Fin k, σ i.val ≤ pk.val i) ∧ σ k ≤ m} := by
         ext σ
         simp only [prefixSet, mem_ofPred_eq]
         constructor
@@ -1059,21 +1064,21 @@ private lemma exists_isCompact_subset_hausdorffMeasure_pos_of_analyticSet_subset
           · simpa [Fin.snoc_castSucc] using h1 i
       rwa [heq]⟩
   let B : ∀ k : ℕ, P k := fun k ↦ Nat.rec hB0 nextB k
-  have hB_compat : ∀ (k : ℕ) (i : Fin k), (B (k + 1)).1 i.castSucc = (B k).1 i := fun k i ↦ by
+  have hB_compat : ∀ (k : ℕ) (i : Fin k), (B (k + 1)).val i.castSucc = (B k).val i := fun k i ↦ by
     simp [B, nextB, Fin.snoc_castSucc]
   have hB_le : ∀ (k₁ k₂ : ℕ) (h : k₁ ≤ k₂) (i : Fin k₁),
-      (B k₂).1 ⟨i.1, lt_of_lt_of_le i.2 h⟩ = (B k₁).1 i := by
+      (B k₂).val ⟨i.val, lt_of_lt_of_le i.isLt h⟩ = (B k₁).val i := by
     intro k₁ k₂ h
     induction h with
     | refl => intro i; rfl
     | @step m hm ih =>
       intro i
-      have h1 := hB_compat m ⟨i.1, lt_of_lt_of_le i.2 hm⟩
+      have h1 := hB_compat m ⟨i.val, lt_of_lt_of_le i.isLt hm⟩
       exact h1.trans (ih i)
-  let bound : ℕ → ℕ := fun i ↦ (B (i + 1)).1 (Fin.last i)
-  have hB_eq_bound : ∀ (k : ℕ) (i : Fin k), (B k).1 i = bound i.1 := fun k i ↦ by
-    have h1 := hB_le (i.1 + 1) k i.2 (Fin.last i.1)
-    have hi : (⟨(Fin.last i.1 : ℕ), lt_of_lt_of_le (Fin.last i.1).2 i.2⟩ : Fin k) = i :=
+  let bound : ℕ → ℕ := fun i ↦ (B (i + 1)).val (Fin.last i)
+  have hB_eq_bound : ∀ (k : ℕ) (i : Fin k), (B k).val i = bound i.val := fun k i ↦ by
+    have h1 := hB_le (i.val + 1) k i.isLt (Fin.last i.val)
+    have hi : (⟨(Fin.last i.val : ℕ), lt_of_lt_of_le (Fin.last i.val).isLt i.isLt⟩ : Fin k) = i :=
       Fin.ext rfl
     rw [hi] at h1
     exact h1
@@ -1110,10 +1115,10 @@ private lemma exists_isCompact_subset_hausdorffMeasure_pos_of_analyticSet_subset
   let V : Set (EuclideanSpace ℝ (Fin n)) := ⋃ j ∈ J, Metric.ball (xb j) (rb j)
   have hV_open : IsOpen V := isOpen_biUnion fun _ _ ↦ Metric.isOpen_ball
   obtain ⟨k, hpref_sub_V⟩ := exists_prefixSet_subset_open_of_compact hf_cont hB_eq_bound hV_open hKJ
-  have hpref_sub_u : f '' prefixSet k (B k).1 ⊆ halfOpenUnitCube n :=
+  have hpref_sub_u : f '' prefixSet k (B k).val ⊆ halfOpenUnitCube n :=
     fun _ ⟨σ, _, hfx⟩ ↦ hfx ▸ hE_sub (hf_range ▸ mem_range_self σ)
   have hcontra : c < c := by
-    calc c < dyadicUnitContent n α (f '' prefixSet k (B k).1) := (B k).2
+    calc c < dyadicUnitContent n α (f '' prefixSet k (B k).val) := (B k).property
       _ ≤ dyadicUnitContent n α (halfOpenUnitCube n ∩ V) :=
           dyadicUnitContent_mono (subset_inter hpref_sub_u hpref_sub_V)
       _ ≤ ∑ j ∈ J, (5 : ℝ≥0∞) ^ n * ENNReal.ofReal (rb j) ^ α :=

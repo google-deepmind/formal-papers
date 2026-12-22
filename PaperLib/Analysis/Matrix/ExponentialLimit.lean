@@ -47,6 +47,8 @@ together with its specializations to `(1 + n⁻¹ • a) ^ n → exp a`,
   Section 6.2.
 - B. C. Hall, *Lie Groups, Lie Algebras, and Representations*, 2nd ed., Springer GTM 222, 2015,
   Chapter 2.
+* José Manuel Rodríguez Caballero, *Renormalized Wolfram model exhibiting non-relativistic
+  quantum behavior*, arXiv:2108.08300 (2021) (source licensed under CC0 1.0).
 -/
 
 public section

@@ -931,13 +931,13 @@ theorem exists_isSelective_of_continuum_eq_aleph_one (hCH : (𝔠 : Cardinal.{0}
   obtain ⟨e⟩ := Cardinal.eq.mp ((hcard.trans hCH).trans hout.symm)
   have hcnt : ∀ b : T, (Set.Iio b).Countable := fun b ↦ by
     have hcnt_ord : (Set.Iio (Ordinal.ToType.mk.symm b : Ordinal.{0})).Countable :=
-      Cardinal.countable_Iio_of_lt_omega_one (by simpa using (Ordinal.ToType.mk.symm b).2)
+      Cardinal.countable_Iio_of_lt_omega_one (by simpa using (Ordinal.ToType.mk.symm b).property)
     have : Countable (Set.Iio (Ordinal.ToType.mk.symm b : Ordinal.{0})) := hcnt_ord.to_subtype
     let emb : Set.Iio b → Set.Iio (Ordinal.ToType.mk.symm b : Ordinal.{0}) :=
-      fun x ↦ ⟨(Ordinal.ToType.mk.symm x.1 : Ordinal.{0}),
-        (Ordinal.ToType.mk.symm.lt_iff_lt).mpr x.2⟩
+      fun x ↦ ⟨(Ordinal.ToType.mk.symm x.val : Ordinal.{0}),
+        (Ordinal.ToType.mk.symm.lt_iff_lt).mpr x.property⟩
     have hinj : Function.Injective emb := fun x₁ x₂ hEq ↦ by
-      have hval : (emb x₁).1 = (emb x₂).1 := congrArg Subtype.val hEq
+      have hval : (emb x₁).val = (emb x₂).val := congrArg Subtype.val hEq
       exact Subtype.ext (Ordinal.ToType.mk.symm.injective (Subtype.ext hval))
     exact Set.countable_coe_iff.mp hinj.countable
   let GoodChainBelow (b : T) (fam : ∀ a : Set.Iio b, Set ℕ) : Prop :=
@@ -955,7 +955,7 @@ theorem exists_isSelective_of_continuum_eq_aleph_one (hCH : (𝔠 : Cardinal.{0}
       exact fun hfin ↦ hinf m ((hdiff_fin.union hfin).subset fun x hx ↦
         (em (x ∈ ⋂ a ∈ s, fam a)).symm.imp (fun hnot ↦ ⟨hx, hnot⟩) id)
   let step : ∀ (b : T), (∀ a < b, Set ℕ) → Set ℕ := fun b rec ↦
-    let fam : ∀ a : Set.Iio b, Set ℕ := fun a ↦ rec a.1 a.2
+    let fam : ∀ a : Set.Iio b, Set ℕ := fun a ↦ rec a.val a.property
     if hgood : GoodChainBelow b fam then
       let hpseudo := @exists_infinite_pseudointersection_of_countable (Set.Iio b)
         (hcnt b).to_subtype fam (hfin_inter hgood)
@@ -967,10 +967,10 @@ theorem exists_isSelective_of_continuum_eq_aleph_one (hCH : (𝔠 : Cardinal.{0}
       ((∃ c : ℕ, ∀ y ∈ X b, e.symm b y = c) ∨ Set.InjOn (e.symm b) (X b)) := fun b ↦
     wfT.induction (C := fun b ↦ (X b).Infinite ∧ (∀ a < b, (X b \ X a).Finite) ∧
       ((∃ c : ℕ, ∀ y ∈ X b, e.symm b y = c) ∨ Set.InjOn (e.symm b) (X b))) b fun b ih ↦ by
-      let fam : ∀ a : Set.Iio b, Set ℕ := fun a ↦ X a.1
-      have hgood : GoodChainBelow b fam := ⟨fun a ↦ (ih a.1 a.2).1, fun a₁ a₂ hle ↦ by
+      let fam : ∀ a : Set.Iio b, Set ℕ := fun a ↦ X a.val
+      have hgood : GoodChainBelow b fam := ⟨fun a ↦ (ih a.val a.property).1, fun a₁ a₂ hle ↦ by
         rcases lt_or_eq_of_le (Subtype.coe_le_coe.mpr hle) with hlt | hEq
-        · exact (ih a₂.1 a₂.2).2.1 a₁.1 hlt
+        · exact (ih a₂.val a₂.property).2.1 a₁.val hlt
         · simp [fam, hEq]⟩
       have hstep_b : X b = step b (fun a _ ↦ X a) := WellFounded.fix_eq wfT step b
       dsimp only [step] at hstep_b; rw [dite_eq_left hgood] at hstep_b

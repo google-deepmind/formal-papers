@@ -776,11 +776,12 @@ theorem exists_isMaximalProper_le_and_disjoint_ideal (I : _root_.Order.Ideal B)
   obtain ⟨I', hII', hI'max⟩ := PaperLib.Order.Ideal.exists_maximal_disjoint_filter I F hdisj
   have hI'prime : I'.IsPrime :=
     PaperLib.Order.Ideal.isPrime_of_maximal_disjoint_filter hI'max
-  let F' : _root_.Order.PFilter B := (_root_.Order.Ideal.primeComplEquiv B ⟨I', hI'prime⟩).1
+  let F' : _root_.Order.PFilter B := (_root_.Order.Ideal.primeComplEquiv B ⟨I', hI'prime⟩).val
   have hF'coe : (F' : Set B) = (I' : Set B)ᶜ :=
     _root_.Order.Ideal.coe_primeComplEquiv_apply ⟨I', hI'prime⟩
   refine ⟨F', fun x hxF ↦ ?_,
-    isMaximalProper_iff_isPrime.mpr (_root_.Order.Ideal.primeComplEquiv B ⟨I', hI'prime⟩).2, ?_⟩
+    isMaximalProper_iff_isPrime.mpr
+        (_root_.Order.Ideal.primeComplEquiv B ⟨I', hI'prime⟩).property, ?_⟩
   · change x ∈ (F' : Set B); rw [hF'coe]
     exact fun hxI' ↦ Set.disjoint_left.mp hI'max.prop hxI' hxF
   · rw [hF'coe]; exact Set.disjoint_compl_right_iff_subset.mpr hII'
@@ -812,10 +813,10 @@ theorem exists_isPrime_coe_eq_iff_exists_isPrime_ideal_coe_eq_compl {P : Type*} 
       ∃ I : _root_.Order.Ideal P, I.IsPrime ∧ (I : Set P) = Sᶜ := by
   refine ⟨fun ⟨F, hF, hFS⟩ ↦ ?_, fun ⟨I, hI, hIS⟩ ↦ ?_⟩
   · let p := (_root_.Order.Ideal.primeComplEquiv P).symm ⟨F, hF⟩
-    exact ⟨p.1, p.2, (_root_.Order.Ideal.coe_primeComplEquiv_symm_apply ⟨F, hF⟩).trans
+    exact ⟨p.val, p.property, (_root_.Order.Ideal.coe_primeComplEquiv_symm_apply ⟨F, hF⟩).trans
       (congrArg compl hFS)⟩
   · let p := _root_.Order.Ideal.primeComplEquiv P ⟨I, hI⟩
-    exact ⟨p.1, p.2, (_root_.Order.Ideal.coe_primeComplEquiv_apply ⟨I, hI⟩).trans <| by
+    exact ⟨p.val, p.property, (_root_.Order.Ideal.coe_primeComplEquiv_apply ⟨I, hI⟩).trans <| by
       rw [hIS, compl_compl]⟩
 
 end PFilter

@@ -309,7 +309,7 @@ theorem sum_univ_walshChar_eq (S : Finset (Fin n)) :
     (∑ x : Hypercube n, walshChar S x) = if S = ∅ then (2 : ℝ) ^ n else 0 := by
   split_ifs with hS
   · subst hS; simp
-  · obtain ⟨i, hi⟩ := Finset.nonempty_iff_ne_empty.mpr hS
+  · obtain ⟨i, hi⟩ := Finset.ne_empty_iff_nonempty.mp hS
     have hflip := (flipCoordEquiv i).sum_comp (walshChar S)
     simp only [flipCoordEquiv_apply, walshChar_flipCoord_of_mem hi,
       Finset.sum_neg_distrib] at hflip

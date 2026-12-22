@@ -47,6 +47,11 @@ witnesses on `Fin 3`, `Fin 2`, and `ℕ`.
   `Hypergraph.isolatedHypergraphFinTwo_edgeCoverNum`,
   `Hypergraph.finiteSubsetsOn_univ_nat_sUnion_eq_and_edgeCoverNum_eq_top`: concrete non-vacuity
   and separation witnesses on `Fin 3`, `Fin 2`, and `ℕ`.
+
+## References
+
+* Lawrence Ong, Badri N. Vellambi, *Very Pliable Index Coding*, arXiv:2205.02614 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -92,7 +97,7 @@ theorem edgeCoverNum_le_encard_vertexSet {H : Hypergraph V} (hcov : ⋃₀ E(H) 
   classical
   have hmem : ∀ v : V(H), ∃ e ∈ E(H), (v : V) ∈ e := by
     intro v
-    exact Set.mem_sUnion.mp (hcov.symm ▸ v.2)
+    exact Set.mem_sUnion.mp (hcov.symm ▸ v.property)
   let f : V(H) → Set V := fun v ↦ (hmem v).choose
   let K : Set (Set V) := Set.range f
   have hKcov : H.IsEdgeCover K := by
@@ -171,8 +176,8 @@ theorem edgeCoverNum_eq_zero_iff {H : Hypergraph V} : H.edgeCoverNum = 0 ↔ V(H
 /-- A hypergraph has extended edge-cover number at least `1` if and only if its vertex set is
 nonempty. -/
 theorem one_le_edgeCoverNum_iff {H : Hypergraph V} : 1 ≤ H.edgeCoverNum ↔ V(H).Nonempty := by
-  rw [Order.one_le_iff_pos, pos_iff_ne_zero, ne_eq, edgeCoverNum_eq_zero_iff,
-    Set.nonempty_iff_ne_empty]
+  rw [Order.one_le_iff_pos, pos_iff_ne_zero, ne_eq, edgeCoverNum_eq_zero_iff, ← ne_eq,
+    Set.ne_empty_iff_nonempty]
 
 end DefinitionAndBasic
 
@@ -364,7 +369,7 @@ theorem IsEdgeCover.isStronglyMinimalEdgeCover_of_encard_eq_edgeCoverNum {H : Hy
     exact Nat.cast_le.mpr (by
       rw [← Nat.cast_le (α := ℕ∞), hfin.cast_ncard_eq, hKfin.cast_ncard_eq]
       exact hle)
-  · have hMlt : #M < ℵ₀ := hfin.lt_aleph0
+  · have hMlt : #M < ℵ₀ := hfin.mk_lt_aleph0
     have hKge : ℵ₀ ≤ #K := Cardinal.aleph0_le_mk_iff.mpr hKinf.to_subtype
     exact hMlt.le.trans hKge
 

@@ -1,7 +1,7 @@
 module
 
+public import PaperLib.Probability.EmpiricalProcess.HalfspaceVC
 public import PaperLib.Probability.EmpiricalProcess.Shattering
-public import Mathlib.Analysis.Convex.Radon
 public import Mathlib.MeasureTheory.Constructions.Pi
 
 import PaperLib.Probability.Distributions.BinomialSampling
@@ -12,12 +12,14 @@ import TauCeti.Probability.Distributions.PoissonBinomial.Count
 
 Exact Vapnik–Chervonenkis shattering theory for open homogeneous linear halfspaces
 $\mathcal{H}_d^+ = \{\{x \in \mathbb{R}^d : \langle x, v \rangle > 0\} : v \in \mathbb{R}^d\}$
+(factored onto `ProbabilityTheory.openLinearHalfspaces` from `HalfspaceVC`)
 and distribution-free one-sided double-sample coordinate-swap symmetrization under standard Lean
 axioms:
 
 1. **Open homogeneous linear halfspaces (`ProbabilityTheory.openHalfspaces`)**:
-   definitional characterization, membership equivalence, and nonemptiness.
-2. **Sharp Vapnik–Chervonenkis dimension via Radon's theorem**:
+   realization as `WithLp.toLp 2`-preimages of `openLinearHalfspaces`, definitional
+   characterization, membership equivalence, and nonemptiness.
+2. **Sharp Vapnik–Chervonenkis dimension via preimage transfer from `HalfspaceVC`**:
    every $(d + 1)$-point subset $S \subseteq \mathbb{R}^d$ fails to be shattered by
    $\mathcal{H}_d^+$ (`ProbabilityTheory.hasVCDimLe_openHalfspaces`), every standard basis
    $\{e_0, \dots, e_{d - 1}\}$ is shattered
@@ -39,20 +41,28 @@ axioms:
 
 ## Main declarations
 
-- `ProbabilityTheory.openHalfspaces`, `ProbabilityTheory.openHalfspaces_def`,
+- `ProbabilityTheory.openHalfspaces`,
+  `ProbabilityTheory.openHalfspaces_eq_preimage_openLinearHalfspaces`,
+  `ProbabilityTheory.openHalfspaces_def`,
   `ProbabilityTheory.mem_openHalfspaces_iff`, `ProbabilityTheory.empty_mem_openHalfspaces`,
   `ProbabilityTheory.openHalfspaces_nonempty`: open homogeneous linear halfspace family in
   $\mathbb{R}^d$.
 - `ProbabilityTheory.hasVCDimLe_openHalfspaces`,
   `ProbabilityTheory.shattersSet_openHalfspaces_range_single`,
   `ProbabilityTheory.not_hasVCDimLe_openHalfspaces_sub_one`,
-  `ProbabilityTheory.hasVCDimLe_preimage`: Radon-partition VC-dimension upper bound,
+  `ProbabilityTheory.hasVCDimLe_preimage`: VC-dimension upper bound,
   standard-basis tightness, and preimage preservation of `ProbabilityTheory.HasVCDimLe`.
 - `ProbabilityTheory.one_sided_double_sample_symmetrization`: one-sided double-sample
   coordinate-swap symmetrization inequality.
 - `ProbabilityTheory.shattersSet_openHalfspaces_fin2`,
   `ProbabilityTheory.not_shattersSet_openHalfspaces_fin2_card_three`: explicit planar halfspace
   shattering separation.
+
+## References
+
+* Martina Mammarella, Victor Mirasierra, Matthias Lorenzen, Teodoro Alamo, Fabrizio Dabbene,
+  *Chance constrained sets approximation: A probabilistic scaling approach -- EXTENDED VERSION*,
+  arXiv:2101.06052 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -64,20 +74,52 @@ namespace ProbabilityTheory
 
 /-! ### 1. Open Homogeneous Linear Halfspaces -/
 
+private lemma inner_toLp_eq_dotProduct {d : ℕ} (v x : Fin d → ℝ) :
+    inner ℝ (WithLp.toLp 2 v) (WithLp.toLp 2 x) = dotProduct x v := by
+  rw [PiLp.inner_apply]
+  simp [dotProduct, mul_comm]
+
+private lemma inner_toLp_left_eq_dotProduct {d : ℕ} (w : EuclideanSpace ℝ (Fin d))
+    (x : Fin d → ℝ) :
+    inner ℝ w (WithLp.toLp 2 x) = dotProduct x w.ofLp := by
+  rw [PiLp.inner_apply]
+  simp [dotProduct]
+
 /-- The family $\mathcal{H}_d^+ = \{\{x \in \mathbb{R}^d : \langle x, v \rangle > 0\} :
-v \in \mathbb{R}^d\}$ of open homogeneous linear halfspaces in $\mathbb{R}^d$. -/
+v \in \mathbb{R}^d\}$ of open homogeneous linear halfspaces in $\mathbb{R}^d$, realized as
+preimages of `openLinearHalfspaces d` under `WithLp.toLp 2`. -/
 def openHalfspaces (d : ℕ) : Set (Set (Fin d → ℝ)) :=
-  {S | ∃ v : Fin d → ℝ, S = {x | 0 < dotProduct x v}}
+  (fun H ↦ WithLp.toLp 2 ⁻¹' H) '' openLinearHalfspaces d
+
+/-- Identification of `openHalfspaces d` as `WithLp.toLp 2`-preimages of `openLinearHalfspaces d`
+from `HalfspaceVC`. -/
+theorem openHalfspaces_eq_preimage_openLinearHalfspaces (d : ℕ) :
+    openHalfspaces d = (fun H ↦ WithLp.toLp 2 ⁻¹' H) '' openLinearHalfspaces d := by
+  rfl
 
 /-- Definitional expansion of `ProbabilityTheory.openHalfspaces`. -/
 theorem openHalfspaces_def (d : ℕ) :
     openHalfspaces d = {S | ∃ v : Fin d → ℝ, S = {x | 0 < dotProduct x v}} := by
-  rfl
+  ext S
+  simp only [openHalfspaces_eq_preimage_openLinearHalfspaces, mem_image,
+    mem_openLinearHalfspaces_iff, mem_ofPred_eq]
+  constructor
+  · rintro ⟨H, ⟨w, rfl⟩, rfl⟩
+    refine ⟨w.ofLp, ?_⟩
+    ext x
+    simp only [mem_preimage, mem_openLinearHalfspace_iff, mem_ofPred_eq,
+      inner_toLp_left_eq_dotProduct]
+  · rintro ⟨v, rfl⟩
+    refine ⟨openLinearHalfspace d (WithLp.toLp 2 v), ⟨WithLp.toLp 2 v, rfl⟩, ?_⟩
+    ext x
+    simp only [mem_preimage, mem_openLinearHalfspace_iff, mem_ofPred_eq,
+      inner_toLp_eq_dotProduct]
 
 /-- Membership characterization for `ProbabilityTheory.openHalfspaces`. -/
 @[simp, grind =]
 theorem mem_openHalfspaces_iff {d : ℕ} {S : Set (Fin d → ℝ)} :
     S ∈ openHalfspaces d ↔ ∃ v : Fin d → ℝ, S = {x | 0 < dotProduct x v} := by
+  rw [openHalfspaces_def]
   rfl
 
 /-- The empty set belongs to `ProbabilityTheory.openHalfspaces d` (realized by the zero normal
@@ -90,163 +132,6 @@ theorem openHalfspaces_nonempty (d : ℕ) : (openHalfspaces d).Nonempty :=
   ⟨∅, empty_mem_openHalfspaces d⟩
 
 /-! ### 2. Vapnik–Chervonenkis Dimension of Open Halfspaces and Preimages -/
-
-private lemma convex_openHalfspace {d : ℕ} (v : Fin d → ℝ) :
-    Convex ℝ {x : Fin d → ℝ | 0 < dotProduct x v} := by
-  intro x hx y hy a b ha hb hab
-  simp only [mem_ofPred_eq, add_dotProduct, smul_dotProduct, smul_eq_mul] at hx hy ⊢
-  rcases lt_or_eq_of_le ha with ha_pos | rfl
-  · exact add_pos_of_pos_of_nonneg (mul_pos ha_pos hx) (mul_nonneg hb hy.le)
-  · have hb1 : b = 1 := by linarith
-    rw [hb1]
-    linarith
-
-private lemma convex_closedNonposHalfspace {d : ℕ} (v : Fin d → ℝ) :
-    Convex ℝ {x : Fin d → ℝ | dotProduct x v ≤ 0} := by
-  intro x hx y hy a b ha hb _
-  simp only [mem_ofPred_eq, add_dotProduct, smul_dotProduct, smul_eq_mul] at hx hy ⊢
-  exact add_nonpos (mul_nonpos_of_nonneg_of_nonpos ha hx) (mul_nonpos_of_nonneg_of_nonpos hb hy)
-
-private lemma radon_halfspace_contradiction {d : ℕ} {S : Finset (Fin d → ℝ)}
-    (hshat : ShattersSet (openHalfspaces d) (S : Set (Fin d → ℝ)))
-    {A₀ B₀ : Finset ↥(insert (0 : Fin d → ℝ) S)} (hdisj : Disjoint A₀ B₀)
-    (hzA : (⟨0, Finset.mem_insert_self 0 S⟩ : ↥(insert (0 : Fin d → ℝ) S)) ∉ A₀)
-    {p : Fin d → ℝ}
-    (hpA : p ∈ convexHull ℝ (Subtype.val '' (A₀ : Set ↥(insert (0 : Fin d → ℝ) S))))
-    (hpB : p ∈ convexHull ℝ (Subtype.val '' (B₀ : Set ↥(insert (0 : Fin d → ℝ) S)))) :
-    False := by
-  let z₀ : ↥(insert (0 : Fin d → ℝ) S) := ⟨0, Finset.mem_insert_self 0 S⟩
-  let A : Set (Fin d → ℝ) := Subtype.val '' (A₀ : Set ↥(insert (0 : Fin d → ℝ) S))
-  have hA_sub : A ⊆ (S : Set (Fin d → ℝ)) := by
-    rintro x ⟨y, hyA, rfl⟩
-    have hy_ne : y ≠ z₀ := by
-      rintro rfl
-      exact hzA hyA
-    have hy_mem : y.1 = 0 ∨ y.1 ∈ S := Finset.mem_insert.mp y.2
-    rcases hy_mem with h0 | hyS
-    · exact (hy_ne (Subtype.ext h0)).elim
-    · exact Finset.mem_coe.mpr hyS
-  obtain ⟨C, hC_mem, hSC⟩ := shattersSet_iff.mp hshat hA_sub
-  obtain ⟨v, rfl⟩ := mem_openHalfspaces_iff.mp hC_mem
-  have hA_pos : A ⊆ {x : Fin d → ℝ | 0 < dotProduct x v} := by
-    intro x hxA
-    have hx_inter : x ∈ (S : Set (Fin d → ℝ)) ∩ {x : Fin d → ℝ | 0 < dotProduct x v} :=
-      hSC.symm ▸ hxA
-    exact hx_inter.2
-  have hB_nonpos : Subtype.val '' (B₀ : Set ↥(insert (0 : Fin d → ℝ) S)) ⊆
-      {x : Fin d → ℝ | dotProduct x v ≤ 0} := by
-    rintro x ⟨y, hyB, rfl⟩
-    by_cases hy0 : y = z₀
-    · rw [hy0]
-      simp [z₀]
-    · have hy_mem : y.1 = 0 ∨ y.1 ∈ S := Finset.mem_insert.mp y.2
-      have hyS : y.1 ∈ (S : Set (Fin d → ℝ)) := by
-        rcases hy_mem with h0 | hyS
-        · exact (hy0 (Subtype.ext h0)).elim
-        · exact Finset.mem_coe.mpr hyS
-      have hy_notA : y.1 ∉ A := by
-        rintro ⟨y', hy'A, hy'eq⟩
-        have hyy' : y' = y := Subtype.ext hy'eq
-        exact Finset.disjoint_left.mp hdisj (hyy' ▸ hy'A) hyB
-      have hy_not_inter : y.1 ∉ (S : Set (Fin d → ℝ)) ∩ {x : Fin d → ℝ | 0 < dotProduct x v} :=
-        hSC ▸ hy_notA
-      have hnot_pos : ¬ (0 < dotProduct y.1 v) := fun hpos ↦ hy_not_inter ⟨hyS, hpos⟩
-      exact le_of_not_gt hnot_pos
-  have hp_pos : 0 < dotProduct p v :=
-    convexHull_min hA_pos (convex_openHalfspace v) hpA
-  have hp_nonpos : dotProduct p v ≤ 0 :=
-    convexHull_min hB_nonpos (convex_closedNonposHalfspace v) hpB
-  linarith
-
-/-- **Vapnik–Chervonenkis dimension of open linear halfspaces via Radon's theorem**: for every
-$d \in \mathbb{N}$, $\mathcal{H}_d^+$ shatters no subset of $\mathbb{R}^d$ of cardinality
-$d + 1$. -/
-theorem hasVCDimLe_openHalfspaces (d : ℕ) : HasVCDimLe (openHalfspaces d) d := by
-  rw [hasVCDimLe_iff]
-  intro S hcard hshat
-  by_cases hz0 : (0 : Fin d → ℝ) ∈ S
-  · have h0_sub : ({0} : Set (Fin d → ℝ)) ⊆ (S : Set (Fin d → ℝ)) :=
-      singleton_subset_iff.mpr (Finset.mem_coe.mpr hz0)
-    obtain ⟨C, hC_mem, hSC⟩ := shattersSet_iff.mp hshat h0_sub
-    obtain ⟨v, rfl⟩ := mem_openHalfspaces_iff.mp hC_mem
-    have h0_in : (0 : Fin d → ℝ) ∈
-        (S : Set (Fin d → ℝ)) ∩ {x : Fin d → ℝ | 0 < dotProduct x v} := by
-      rw [hSC]
-      exact mem_singleton 0
-    have h0_lt : 0 < dotProduct (0 : Fin d → ℝ) v := h0_in.2
-    simp at h0_lt
-  · let S' : Finset (Fin d → ℝ) := insert 0 S
-    have hS'_card : Fintype.card S' = d + 2 := by
-      rw [Fintype.card_coe, Finset.card_insert_of_notMem hz0, hcard]
-    have hnot_aff : ¬ AffineIndependent ℝ (Subtype.val : S' → Fin d → ℝ) := by
-      intro haff
-      have hle := haff.card_le_finrank_succ
-      have hfin :
-          Module.finrank ℝ (vectorSpan ℝ (Set.range (Subtype.val : S' → Fin d → ℝ))) ≤ d :=
-        (Submodule.finrank_le _).trans_eq (Module.finrank_fin_fun ℝ)
-      omega
-    obtain ⟨A₀, p, hp1, hp2⟩ := Convex.radon_partition hnot_aff
-    classical
-    let A₁ : Finset S' := Finset.univ.filter (· ∈ A₀)
-    have hA₁_coe : (A₁ : Set S') = A₀ := by
-      ext x
-      simp [A₁]
-    have hp1' : p ∈ convexHull ℝ (Subtype.val '' (A₁ : Set S')) := hA₁_coe ▸ hp1
-    have hp2' : p ∈ convexHull ℝ (Subtype.val '' ((A₁ᶜ : Finset S') : Set S')) := by
-      rw [Finset.coe_compl, hA₁_coe]
-      exact hp2
-    let z₀ : S' := ⟨0, Finset.mem_insert_self 0 S⟩
-    by_cases hzA : z₀ ∈ A₁
-    · exact radon_halfspace_contradiction hshat disjoint_compl_left
-        (Finset.notMem_compl.mpr hzA) hp2' hp1'
-    · exact radon_halfspace_contradiction hshat disjoint_compl_right
-        hzA hp1' hp2'
-
-/-- **Standard-basis shattering by open halfspaces**: for every $d \in \mathbb{N}$,
-`openHalfspaces d` shatters the standard basis $\{e_i : i \in \mathrm{Fin}\,d\} \subseteq
-\mathbb{R}^d$. -/
-theorem shattersSet_openHalfspaces_range_single (d : ℕ) :
-    ShattersSet (openHalfspaces d) (Set.range fun i : Fin d ↦ Pi.single i (1 : ℝ)) := by
-  classical
-  rw [shattersSet_iff]
-  intro T hT
-  let v : Fin d → ℝ := fun i ↦ if Pi.single i (1 : ℝ) ∈ T then 1 else -1
-  refine ⟨{x | 0 < dotProduct x v}, mem_openHalfspaces_iff.mpr ⟨v, rfl⟩, ?_⟩
-  ext x
-  simp only [mem_inter_iff, mem_range, mem_ofPred_eq]
-  constructor
-  · rintro ⟨⟨i, rfl⟩, hpos⟩
-    rw [single_dotProduct, one_mul] at hpos
-    by_contra hxT
-    simp [v, hxT] at hpos
-    norm_num at hpos
-  · intro hxT
-    obtain ⟨i, rfl⟩ := hT hxT
-    refine ⟨⟨i, rfl⟩, ?_⟩
-    rw [single_dotProduct, one_mul]
-    simp [v, hxT]
-
-/-- **Sharpness of the halfspace VC-dimension bound**: for every $d \ge 1$,
-`openHalfspaces d` does not have VC dimension at most $d - 1$. -/
-theorem not_hasVCDimLe_openHalfspaces_sub_one {d : ℕ} (hd : 1 ≤ d) :
-    ¬ HasVCDimLe (openHalfspaces d) (d - 1) := by
-  classical
-  rw [hasVCDimLe_iff]
-  push Not
-  let S : Finset (Fin d → ℝ) := Finset.univ.image fun i : Fin d ↦ Pi.single i (1 : ℝ)
-  have hinj : Function.Injective (fun i : Fin d ↦ Pi.single i (1 : ℝ)) := by
-    intro i j hij
-    by_contra hne
-    have hval := congrFun hij i
-    dsimp only at hval
-    rw [Pi.single_eq_same, Pi.single_eq_of_ne hne] at hval
-    norm_num at hval
-  have hcard : S.card = d - 1 + 1 := by
-    rw [Finset.card_image_of_injective _ hinj, Finset.card_univ, Fintype.card_fin]
-    omega
-  have hcoe : (S : Set (Fin d → ℝ)) = Set.range fun i : Fin d ↦ Pi.single i (1 : ℝ) := by
-    simp [S]
-  exact ⟨S, hcard, hcoe ▸ shattersSet_openHalfspaces_range_single d⟩
 
 /-- **Preimage preservation of VC dimension**: if `HasVCDimLe 𝒞 d` and $\psi : \beta \to \alpha$
 is any map, then the preimage family $\{\psi^{-1}(C) : C \in \mathcal{C}\}$ also satisfies
@@ -281,6 +166,68 @@ theorem hasVCDimLe_preimage {α β : Type*} (ψ : β → α) {𝒞 : Set (Set α
     have hb_in : b ∈ (S : Set β) ∩ ψ ⁻¹' T := ⟨Finset.mem_coe.mpr hbS, haT⟩
     rw [← hSC] at hb_in
     exact ⟨haS, hb_in.2⟩
+
+/-- **Vapnik–Chervonenkis dimension of open linear halfspaces via `HalfspaceVC`**: for every
+$d \in \mathbb{N}$, $\mathcal{H}_d^+$ shatters no subset of $\mathbb{R}^d$ of cardinality
+$d + 1$. -/
+theorem hasVCDimLe_openHalfspaces (d : ℕ) : HasVCDimLe (openHalfspaces d) d := by
+  rw [openHalfspaces_eq_preimage_openLinearHalfspaces]
+  exact hasVCDimLe_preimage (WithLp.toLp 2) (hasVCDimLe_openLinearHalfspaces d)
+
+/-- **Standard-basis shattering by open halfspaces**: for every $d \in \mathbb{N}$,
+`openHalfspaces d` shatters the standard basis $\{e_i : i \in \mathrm{Fin}\,d\} \subseteq
+\mathbb{R}^d$. -/
+theorem shattersSet_openHalfspaces_range_single (d : ℕ) :
+    ShattersSet (openHalfspaces d) (Set.range fun i : Fin d ↦ Pi.single i (1 : ℝ)) := by
+  rw [shattersSet_iff]
+  intro T hT
+  have himg_sub : (WithLp.toLp 2 '' T) ⊆
+      (unitBasisFinset d : Set (EuclideanSpace ℝ (Fin d))) := by
+    rintro _ ⟨x, hxT, rfl⟩
+    obtain ⟨i, rfl⟩ := hT hxT
+    rw [coe_unitBasisFinset]
+    exact ⟨i, rfl⟩
+  obtain ⟨H, hH_mem, hSH⟩ :=
+    shattersSet_iff.mp (shattersSet_openLinearHalfspaces_unitBasis d) himg_sub
+  refine ⟨WithLp.toLp 2 ⁻¹' H, ⟨H, hH_mem, rfl⟩, ?_⟩
+  ext x
+  simp only [mem_inter_iff, mem_preimage, mem_range]
+  constructor
+  · rintro ⟨⟨i, rfl⟩, hxH⟩
+    have hxS : WithLp.toLp 2 (Pi.single i (1 : ℝ)) ∈
+        (unitBasisFinset d : Set (EuclideanSpace ℝ (Fin d))) :=
+      (coe_unitBasisFinset d).symm ▸ ⟨i, rfl⟩
+    have hx_img : WithLp.toLp 2 (Pi.single i (1 : ℝ)) ∈ WithLp.toLp 2 '' T :=
+      hSH ▸ ⟨hxS, hxH⟩
+    obtain ⟨y, hyT, hy_eq⟩ := hx_img
+    have heq : y = Pi.single i (1 : ℝ) := (WithLp.equiv 2 (Fin d → ℝ)).symm.injective hy_eq
+    exact heq ▸ hyT
+  · intro hxT
+    refine ⟨hT hxT, ?_⟩
+    have hx_img : WithLp.toLp 2 x ∈ WithLp.toLp 2 '' T := ⟨x, hxT, rfl⟩
+    exact (hSH.symm ▸ hx_img).2
+
+/-- **Sharpness of the halfspace VC-dimension bound**: for every $d \ge 1$,
+`openHalfspaces d` does not have VC dimension at most $d - 1$. -/
+theorem not_hasVCDimLe_openHalfspaces_sub_one {d : ℕ} (hd : 1 ≤ d) :
+    ¬ HasVCDimLe (openHalfspaces d) (d - 1) := by
+  classical
+  rw [hasVCDimLe_iff]
+  push Not
+  let S : Finset (Fin d → ℝ) := Finset.univ.image fun i : Fin d ↦ Pi.single i (1 : ℝ)
+  have hinj : Function.Injective (fun i : Fin d ↦ Pi.single i (1 : ℝ)) := by
+    intro i j hij
+    by_contra hne
+    have hval := congrFun hij i
+    dsimp only at hval
+    rw [Pi.single_eq_same, Pi.single_eq_of_ne hne] at hval
+    norm_num at hval
+  have hcard : S.card = d - 1 + 1 := by
+    rw [Finset.card_image_of_injective _ hinj, Finset.card_univ, Fintype.card_fin]
+    omega
+  have hcoe : (S : Set (Fin d → ℝ)) = Set.range fun i : Fin d ↦ Pi.single i (1 : ℝ) := by
+    simp [S]
+  exact ⟨S, hcard, hcoe ▸ shattersSet_openHalfspaces_range_single d⟩
 
 /-! ### 3. One-Sided Double-Sample Symmetrization via Coordinate Swaps -/
 
@@ -423,7 +370,7 @@ private lemma card_compat_swaps_le {N : ℕ} (in1 in2 : Fin N → Bool) (ε : �
       have hi2 := (Finset.mem_filter.mp hiA).2
       have hi3 := hboth i
       cases h1 : in1 i <;> cases h2 : in2 i <;> cases hsgn_i : sgn i <;> simp_all
-    let restrict : (Fin N → Bool) → (↥(Aᶜ) → Bool) := fun sgn i ↦ sgn i.1
+    let restrict : (Fin N → Bool) → (↥(Aᶜ) → Bool) := fun sgn i ↦ sgn i.val
     have hinj : Set.InjOn restrict (Finset.univ.filter Compat : Set (Fin N → Bool)) := by
       intro sgn₁ hsgn₁ sgn₂ hsgn₂ hreq
       ext i

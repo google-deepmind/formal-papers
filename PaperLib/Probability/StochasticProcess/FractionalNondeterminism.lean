@@ -38,6 +38,11 @@ sharpness witness showing that strong local nondeterminism fails at `H = 1`.
 * `ProbabilityTheory.not_strongLocalNondeterminism_one`,
   `ProbabilityTheory.not_fbmCov_strongLocalNondeterminism_one`: exact collinearity witness and
   refutation of strong local nondeterminism at the boundary exponent `H = 1`.
+
+## References
+
+* Cheuk Yin Lee, Samy Tindel, *On the Fourier dimension of fractional Brownian graphs*,
+  arXiv:2510.09818 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1173,7 +1178,7 @@ theorem fbmCov_strongLocalNondeterminism {H : ℝ} (hH0 : 0 < H) (hH1 : H < 1) :
       0 < t ⟨0, hn⟩ → StrictMono t → ∀ (a : Fin n → ℝ),
       (C ^ (n - 1) / (n : ℝ)) * ∑ k : Fin n, (∑ j ∈ Finset.Ici k, a j) ^ 2 *
         ((t k : ℝ) - if _hk : 0 < (k : ℕ) then
-          (t ⟨k.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.2⟩ : ℝ) else 0) ^ (2 * H) ≤
+          (t ⟨k.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.isLt⟩ : ℝ) else 0) ^ (2 * H) ≤
       ∑ i : Fin n, ∑ j : Fin n, a i * a j * fbmCov H (t i) (t j) := by
   let w : ℝ := harmonicWeight H
   have hw_pos : 0 < w := harmonicWeight_pos hH0 hH1
@@ -1199,11 +1204,11 @@ theorem fbmCov_strongLocalNondeterminism {H : ℝ} (hH0 : 0 < H) (hH1 : H < 1) :
   · have hterm_le : ∀ k : Fin n,
         C * ((∑ j ∈ Finset.Ici k, a j) ^ 2 *
           ((t k : ℝ) - if hk : 0 < (k : ℕ) then
-            (t ⟨k.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.2⟩ : ℝ) else 0) ^ (2 * H)) ≤
+            (t ⟨k.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.isLt⟩ : ℝ) else 0) ^ (2 * H)) ≤
         ∑ i : Fin n, ∑ j : Fin n, a i * a j * fbmCov H (t i) (t j) := by
       intro k
       let s₀ : ℝ := if hk : 0 < (k : ℕ) then
-        (t ⟨k.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.2⟩ : ℝ) else 0
+        (t ⟨k.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.isLt⟩ : ℝ) else 0
       let s₁ : ℝ := (t k : ℝ)
       have hs0 : 0 ≤ s₀ := by
         dsimp [s₀]; split_ifs with hk
@@ -1314,12 +1319,12 @@ theorem fbmCov_strongLocalNondeterminism {H : ℝ} (hH0 : 0 < H) (hH1 : H < 1) :
         (mul_nonneg (sq_nonneg _) (Real.rpow_nonneg hΔ_pos.le _))).trans hC₀_bound
     have hsum_le : C * ∑ k : Fin n, (∑ j ∈ Finset.Ici k, a j) ^ 2 *
           ((t k : ℝ) - if hk : 0 < (k : ℕ) then
-            (t ⟨k.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.2⟩ : ℝ) else 0) ^ (2 * H) ≤
+            (t ⟨k.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.isLt⟩ : ℝ) else 0) ^ (2 * H) ≤
         (n : ℝ) * ∑ i : Fin n, ∑ j : Fin n, a i * a j * fbmCov H (t i) (t j) := by
       rw [Finset.mul_sum]
       calc ∑ k : Fin n, C * ((∑ j ∈ Finset.Ici k, a j) ^ 2 *
               ((t k : ℝ) - if hk : 0 < (k : ℕ) then
-                (t ⟨k.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.2⟩ : ℝ) else 0) ^ (2 * H))
+                (t ⟨k.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.isLt⟩ : ℝ) else 0) ^ (2 * H))
           ≤ ∑ _k : Fin n, ∑ i : Fin n, ∑ j : Fin n, a i * a j * fbmCov H (t i) (t j) :=
             Finset.sum_le_sum fun k _ ↦ hterm_le k
         _ = (n : ℝ) * ∑ i : Fin n, ∑ j : Fin n, a i * a j * fbmCov H (t i) (t j) := by
@@ -1327,7 +1332,7 @@ theorem fbmCov_strongLocalNondeterminism {H : ℝ} (hH0 : 0 < H) (hH1 : H < 1) :
     have hn_pos : (0 : ℝ) < (n : ℝ) := by positivity
     have hdiv_n : (C / (n : ℝ)) * ∑ k : Fin n, (∑ j ∈ Finset.Ici k, a j) ^ 2 *
           ((t k : ℝ) - if hk : 0 < (k : ℕ) then
-            (t ⟨k.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.2⟩ : ℝ) else 0) ^ (2 * H) ≤
+            (t ⟨k.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.isLt⟩ : ℝ) else 0) ^ (2 * H) ≤
         ∑ i : Fin n, ∑ j : Fin n, a i * a j * fbmCov H (t i) (t j) := by
       have hdiv := div_le_div_of_nonneg_right hsum_le hn_pos.le
       rw [mul_div_cancel_left₀ _ hn_pos.ne'] at hdiv
@@ -1339,7 +1344,7 @@ theorem fbmCov_strongLocalNondeterminism {H : ℝ} (hH0 : 0 < H) (hH1 : H < 1) :
         _ = C := pow_one C
     have hsum_nonneg : 0 ≤ ∑ k : Fin n, (∑ j ∈ Finset.Ici k, a j) ^ 2 *
         ((t k : ℝ) - if hk : 0 < (k : ℕ) then
-          (t ⟨k.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.2⟩ : ℝ) else 0) ^ (2 * H) :=
+          (t ⟨k.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.isLt⟩ : ℝ) else 0) ^ (2 * H) :=
       Finset.sum_nonneg fun k _ ↦ mul_nonneg (sq_nonneg _) (Real.rpow_nonneg (by
         split_ifs with hk
         · exact sub_nonneg.mpr (NNReal.coe_le_coe.mpr (ht_mono.monotone
@@ -1361,7 +1366,7 @@ theorem IsFractionalBrownianMotion.exists_strongLocalNondeterminism_const
       0 < t ⟨0, hn⟩ → StrictMono t → ∀ (a : Fin n → ℝ),
       (C ^ (n - 1) / (n : ℝ)) * ∑ k : Fin n, (∑ j ∈ Finset.Ici k, a j) ^ 2 *
         ((t k : ℝ) - if _hk : 0 < (k : ℕ) then
-          (t ⟨k.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.2⟩ : ℝ) else 0) ^ (2 * H) ≤
+          (t ⟨k.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.isLt⟩ : ℝ) else 0) ^ (2 * H) ≤
       Var[fun ω ↦ ∑ j : Fin n, a j * B (t j) ω; P] := by
   obtain ⟨C, hC0, hC1, hbound⟩ := fbmCov_strongLocalNondeterminism hH0 hH1
   exact ⟨C, hC0, hC1, fun hn t ht0 ht a ↦
@@ -1396,7 +1401,7 @@ theorem not_fbmCov_strongLocalNondeterminism_one :
       0 < t ⟨0, hn⟩ → StrictMono t → ∀ (a : Fin n → ℝ),
       (C ^ (n - 1) / (n : ℝ)) * ∑ k : Fin n, (∑ j ∈ Finset.Ici k, a j) ^ 2 *
         ((t k : ℝ) - if _hk : 0 < (k : ℕ) then
-          (t ⟨k.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.2⟩ : ℝ) else 0) ^
+          (t ⟨k.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.isLt⟩ : ℝ) else 0) ^
           (2 * (1 : ℝ)) ≤
       ∑ i : Fin n, ∑ j : Fin n, a i * a j * fbmCov 1 (t i) (t j) := by
   rintro ⟨C, hC0, _, hbound⟩
@@ -1405,7 +1410,7 @@ theorem not_fbmCov_strongLocalNondeterminism_one :
   rw [hzero] at hineq
   have hterm1 : 0 < (∑ j ∈ Finset.Ici (1 : Fin 2), a j) ^ 2 *
       ((t 1 : ℝ) - if hk : 0 < ((1 : Fin 2) : ℕ) then
-        (t ⟨(1 : Fin 2).1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) (1 : Fin 2).2⟩ : ℝ)
+        (t ⟨(1 : Fin 2).val - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) (1 : Fin 2).isLt⟩ : ℝ)
         else 0) ^ (2 * (1 : ℝ)) := by
     have hdt : (0 : ℝ) < (t 1 : ℝ) - (t 0 : ℝ) :=
       sub_pos.mpr (NNReal.coe_lt_coe.mpr (ht_mono (by decide)))
@@ -1414,14 +1419,15 @@ theorem not_fbmCov_strongLocalNondeterminism_one :
     exact mul_pos (sq_pos_of_ne_zero ha1) (Real.rpow_pos_of_pos hdt 2)
   have hterm0 : 0 ≤ (∑ j ∈ Finset.Ici (0 : Fin 2), a j) ^ 2 *
       ((t 0 : ℝ) - if hk : 0 < ((0 : Fin 2) : ℕ) then
-        (t ⟨(0 : Fin 2).1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) (0 : Fin 2).2⟩ : ℝ)
+        (t ⟨(0 : Fin 2).val - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) (0 : Fin 2).isLt⟩ : ℝ)
         else 0) ^ (2 * (1 : ℝ)) := by
     simp only [Fin.coe_ofNat_eq_mod, Nat.zero_mod, lt_self_iff_false, ↓reduceDIte, sub_zero,
       mul_one]
     exact mul_nonneg (sq_nonneg _) (Real.rpow_nonneg (t 0).coe_nonneg 2)
   have hsum_pos : 0 < ∑ k : Fin 2, (∑ j ∈ Finset.Ici k, a j) ^ 2 *
       ((t k : ℝ) - if hk : 0 < (k : ℕ) then
-        (t ⟨k.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.2⟩ : ℝ) else 0) ^ (2 * (1 : ℝ)) := by
+        (t ⟨k.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.isLt⟩ : ℝ) else 0) ^ (2 *
+            (1 : ℝ)) := by
     rw [Fin.sum_univ_two]
     exact add_pos_of_nonneg_of_pos hterm0 hterm1
   have hcoeff_pos : 0 < C ^ (2 - 1) / (2 : ℝ) := div_pos (pow_pos hC0 _) two_pos

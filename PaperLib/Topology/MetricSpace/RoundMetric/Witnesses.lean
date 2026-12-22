@@ -37,6 +37,11 @@ ball convexity, strict ball convexity, strict convexity, roundness, and sleeknes
   `Metric.instIsSleekMetricSpaceRootTaxicabPlane`,
   `Metric.not_isStrictlyConvexLinearMetric_rootTaxicabPlane`,
   `Metric.not_isStrictlyBallConvexLinearMetric_rootTaxicabPlane`.
+
+## References
+
+* Jitender Singh, T. D. Narang, *Round and sleek subspaces of linear metric spaces and metric
+  spaces*, arXiv:2209.03101 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

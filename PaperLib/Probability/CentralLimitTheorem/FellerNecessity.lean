@@ -54,6 +54,13 @@ exponential bound and real cosine moment convergence.
   `ProbabilityTheory.exists_rademacher_pi_isLindebergArray_and_tendstoInDistribution_sum`: sharpness
   of uniform variance negligibility on `gaussianReal 0 1` and multi-summand joint non-vacuity on
   product Rademacher spaces.
+
+## References
+
+* Akim Adekpedjou, Aladji Babacar Niang, Chérif Mamadou Moctar Traoré, Gane samb Lo, *Central
+  limit theorems for associated possibly moving partial sums and application to the
+  non-stationary invariance principle*, arXiv:2108.10906 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -225,8 +232,8 @@ equivalent to mutual independence indexed by `Fin m`. -/
 theorem iIndepFun_restrict_range_iff_fin {Ω₀ E : Type*} {mΩ₀ : MeasurableSpace Ω₀}
     {mE : MeasurableSpace E} {μ : Measure Ω₀} {Z : ℕ → Ω₀ → E} {m : ℕ} :
     iIndepFun ((Finset.range m).restrict Z) μ ↔ iIndepFun (fun j : Fin m ↦ Z j) μ := by
-  let toFin : Finset.range m → Fin m := fun j ↦ ⟨j.1, Finset.mem_range.mp j.2⟩
-  let toRange : Fin m → Finset.range m := fun j ↦ ⟨j.1, Finset.mem_range.mpr j.2⟩
+  let toFin : Finset.range m → Fin m := fun j ↦ ⟨j.val, Finset.mem_range.mp j.property⟩
+  let toRange : Fin m → Finset.range m := fun j ↦ ⟨j.val, Finset.mem_range.mpr j.isLt⟩
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · exact h.precomp (g := toRange) fun a b hab ↦ Fin.ext (congrArg Subtype.val hab)
   · exact h.precomp (g := toFin) fun a b hab ↦ Subtype.ext (congrArg Fin.val hab)
@@ -690,7 +697,7 @@ theorem IsLindebergArray.tendstoInDistribution_sum_eventually {X : (n : ℕ) →
     · have hk_eq : k' n = 0 := ite_eq_right hn
       rw [hk_eq]
       have : Subsingleton (Finset.range 0) :=
-        ⟨fun a _ ↦ (Nat.not_lt_zero _ (Finset.mem_range.mp a.2)).elim⟩
+        ⟨fun a _ ↦ (Nat.not_lt_zero _ (Finset.mem_range.mp a.property)).elim⟩
       exact iIndepFun.of_subsingleton
   have hmean' : ∀ n, ∀ j < k' n, ∫ ω, X n j ω ∂P n = 0 := fun n j hj ↦ by
     by_cases hn : N ≤ n
@@ -805,8 +812,8 @@ theorem exists_gaussianReal_sum_tendstoInDistribution_not_isLindebergArray :
     ?_, not_isLindebergArray_id_gaussianReal⟩
   · have : Subsingleton (Finset.range 1) :=
       ⟨fun a b ↦ Subtype.ext (by
-        have ha := Finset.mem_range.mp a.2
-        have hb := Finset.mem_range.mp b.2
+        have ha := Finset.mem_range.mp a.property
+        have hb := Finset.mem_range.mp b.property
         omega)⟩
     exact iIndepFun.of_subsingleton
   · intro htend

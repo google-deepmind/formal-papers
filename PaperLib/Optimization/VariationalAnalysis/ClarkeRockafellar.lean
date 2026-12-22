@@ -43,6 +43,12 @@ regularity ($F$-regularity) for extended-real functionals on real normed spaces:
   `VariationalAnalysis.IsFrechetRegularAt.const_mul`,
   `VariationalAnalysis.IsFrechetRegularAt.add_real_const`,
   `VariationalAnalysis.IsFrechetRegularAt.sub_real_const`.
+
+## References
+
+* M. Ivanov, M. Konstantinov, N. Zlateva, *Subdifferential determination of a primal lower
+  regular function on a Banach space*, arXiv:2502.13466 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -228,13 +234,13 @@ theorem clarkeRockafellarEpsDirDeriv_def {E : Type*} [SeminormedAddCommGroup E] 
 $f^\circ(x; h) := \sup_{\varepsilon > 0} f^\circ_\varepsilon(x; h)$. -/
 noncomputable def clarkeRockafellarDirDeriv {E : Type*} [SeminormedAddCommGroup E]
     [NormedSpace ℝ E] (f : E → EReal) (x h : E) : EReal :=
-  ⨆ ε : {ε : ℝ // 0 < ε}, clarkeRockafellarEpsDirDeriv f x h ε.1
+  ⨆ ε : {ε : ℝ // 0 < ε}, clarkeRockafellarEpsDirDeriv f x h ε.val
 
 /-- Definitional unfolding of `clarkeRockafellarDirDeriv`. -/
 theorem clarkeRockafellarDirDeriv_def {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
     (f : E → EReal) (x h : E) :
     clarkeRockafellarDirDeriv f x h =
-      ⨆ ε : {ε : ℝ // 0 < ε}, clarkeRockafellarEpsDirDeriv f x h ε.1 := rfl
+      ⨆ ε : {ε : ℝ // 0 < ε}, clarkeRockafellarEpsDirDeriv f x h ε.val := rfl
 
 private lemma limsup_comp_le_of_tendsto_ereal {α β : Type*} {l : Filter α} {l' : Filter β}
     {Φ : α → β} (hΦ : Tendsto Φ l l') (g : β → EReal) :
@@ -276,7 +282,7 @@ private lemma clarkeRockafellarEpsDirDeriv_antitone {E : Type*} [SeminormedAddCo
 private lemma le_clarkeRockafellarDirDeriv {E : Type*} [SeminormedAddCommGroup E]
     [NormedSpace ℝ E] (f : E → EReal) (x h : E) {ε : ℝ} (hε : 0 < ε) :
     clarkeRockafellarEpsDirDeriv f x h ε ≤ clarkeRockafellarDirDeriv f x h :=
-  le_iSup (fun δ : {δ : ℝ // 0 < δ} ↦ clarkeRockafellarEpsDirDeriv f x h δ.1) ⟨ε, hε⟩
+  le_iSup (fun δ : {δ : ℝ // 0 < δ} ↦ clarkeRockafellarEpsDirDeriv f x h δ.val) ⟨ε, hε⟩
 
 private lemma ereal_div_coe_le_coe_iff {a : EReal} {r t : ℝ} (ht : 0 < t) :
     a / (t : EReal) ≤ (r : EReal) ↔ a ≤ ((t * r : ℝ) : EReal) := by
@@ -757,12 +763,12 @@ theorem clarkeRockafellarSubdiff_coe_eq_clarkeSubdiff {E : Type*} [SeminormedAdd
     mem_clarkeSubdiff_iff]
 
 /-- For a convex function $h : E \to \mathbb{R}$ continuous at $x$, `clarkeRockafellarSubdiff`
-coincides with the convex subdifferential `TauCeti.subdifferential (evalPairing E)`. -/
+coincides with the convex subdifferential `TauCeti.subdifferential (topDualPairing ℝ E).flip`. -/
 theorem clarkeRockafellarSubdiff_coe_eq_subdifferential_of_convexOn {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] {h : E → ℝ} {x : E}
     (hh_conv : ConvexOn ℝ Set.univ h) (hh_cont : ContinuousAt h x) :
     clarkeRockafellarSubdiff (fun z ↦ (h z : EReal)) x =
-      TauCeti.subdifferential (evalPairing E) (fun z ↦ (h z : EReal)) x :=
+      TauCeti.subdifferential (topDualPairing ℝ E).flip (fun z ↦ (h z : EReal)) x :=
   (clarkeRockafellarSubdiff_coe_eq_clarkeSubdiff
     (isLocallyLipschitzAt_of_convexOn_of_continuousAt hh_conv hh_cont)).trans
     (clarkeSubdiff_eq_subdifferential_of_convexOn hh_conv hh_cont)

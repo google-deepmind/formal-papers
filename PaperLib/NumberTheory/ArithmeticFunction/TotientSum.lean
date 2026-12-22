@@ -45,6 +45,12 @@ of Euler's totient function $\varphi(n)$ and its arithmetic-progression multiple
   `Nat.exists_totientMulPartialSum_ge`, `Nat.exists_sum_totient_mul_div_sq_bounds`,
   `Nat.exists_sum_totient_mul_div_rpow_of_lt`, `Nat.exists_sum_totient_mul_div_rpow_bounds`:
   coprime interval sum identity and unweighted/weighted bounds for $\varphi(Qn)$.
+
+## References
+
+* Valeria Banica, Daniel Eceizabarrena, Andrea R. Nahmod, Luis Vega, *Multifractality and
+  intermittency in the limit evolution of polygonal vortex filaments*, arXiv:2309.08114 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -72,11 +78,11 @@ theorem summable_moebius_div_sq :
 
 private lemma tsum_moebius_div_sq_fiber (n : ℕ) :
     (∑' z : (fun p : ℕ × ℕ ↦ p.1 * p.2) ⁻¹' {n},
-        ((μ z.1.1 : ℝ) / (z.1.1 : ℝ) ^ 2) * ((1 : ℝ) / (z.1.2 : ℝ) ^ 2)) =
+        ((μ z.val.1 : ℝ) / (z.val.1 : ℝ) ^ 2) * ((1 : ℝ) / (z.val.2 : ℝ) ^ 2)) =
       if n = 1 then 1 else 0 := by
   rcases eq_or_ne n 0 with rfl | hn0
   · have hzero : ∀ z : (fun p : ℕ × ℕ ↦ p.1 * p.2) ⁻¹' {0},
-        ((μ z.1.1 : ℝ) / (z.1.1 : ℝ) ^ 2) * ((1 : ℝ) / (z.1.2 : ℝ) ^ 2) = 0 := by
+        ((μ z.val.1 : ℝ) / (z.val.1 : ℝ) ^ 2) * ((1 : ℝ) / (z.val.2 : ℝ) ^ 2) = 0 := by
       rintro ⟨⟨a, b⟩, hab⟩
       simp only [Set.mem_preimage, Set.mem_singleton_iff, mul_eq_zero] at hab
       rcases hab with rfl | rfl <;> simp
@@ -88,10 +94,10 @@ private lemma tsum_moebius_div_sq_fiber (n : ℕ) :
       simp [Nat.mem_divisorsAntidiagonal, hn0]
     let e : (n.divisorsAntidiagonal : Set (ℕ × ℕ)) ≃
         ((fun p : ℕ × ℕ ↦ p.1 * p.2) ⁻¹' {n}) :=
-      ⟨fun z ↦ ⟨z.1, hbij ▸ z.2⟩, fun z ↦ ⟨z.1, hbij.symm ▸ z.2⟩,
+      ⟨fun z ↦ ⟨z.val, hbij ▸ z.property⟩, fun z ↦ ⟨z.val, hbij.symm ▸ z.property⟩,
         fun _ ↦ rfl, fun _ ↦ rfl⟩
     have htsum : (∑' z : (fun p : ℕ × ℕ ↦ p.1 * p.2) ⁻¹' {n},
-          ((μ z.1.1 : ℝ) / (z.1.1 : ℝ) ^ 2) * ((1 : ℝ) / (z.1.2 : ℝ) ^ 2)) =
+          ((μ z.val.1 : ℝ) / (z.val.1 : ℝ) ^ 2) * ((1 : ℝ) / (z.val.2 : ℝ) ^ 2)) =
         ∑ p ∈ n.divisorsAntidiagonal,
           ((μ p.1 : ℝ) / (p.1 : ℝ) ^ 2) * ((1 : ℝ) / (p.2 : ℝ) ^ 2) := by
       rw [← Finset.tsum_subtype' n.divisorsAntidiagonal
@@ -133,7 +139,7 @@ theorem hasSum_moebius_div_sq :
   have hprod : HasSum (fun z : ℕ × ℕ ↦ f z.1 * g z.2) ((∑' d, f d) * (∑' m, g m)) :=
     hf_norm.of_norm.hasSum.mul hg_norm.of_norm.hasSum hprod_sum
   have hfib : HasSum (fun n : ℕ ↦ ∑' z : (fun p : ℕ × ℕ ↦ p.1 * p.2) ⁻¹' {n},
-      f z.1.1 * g z.1.2) ((∑' d, f d) * (∑' m, g m)) :=
+      f z.val.1 * g z.val.2) ((∑' d, f d) * (∑' m, g m)) :=
     hprod.tsum_fiberwise (fun p : ℕ × ℕ ↦ p.1 * p.2)
   have hfib' : HasSum (fun n : ℕ ↦ if n = 1 then (1 : ℝ) else 0)
       ((∑' d, f d) * (∑' m, g m)) :=

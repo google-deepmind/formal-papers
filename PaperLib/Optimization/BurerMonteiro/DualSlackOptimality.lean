@@ -393,7 +393,8 @@ theorem bmDualSlack_ge_of_colRankDeficient {ι κ τ : Type*} [Fintype ι] [Deci
   have hker_pos : 0 < Module.finrank ℝ (LinearMap.ker Y.mulVecLin) := by
     have hadd := Y.mulVecLin.finrank_range_add_finrank_ker
     rw [Module.finrank_pi] at hadd
-    have hr_eq : Y.rank = Module.finrank ℝ (LinearMap.range Y.mulVecLin) := rfl
+    have hr_eq : Y.rank = Module.finrank ℝ (LinearMap.range Y.mulVecLin) :=
+      (Matrix.finrank_range_mulVecLin Y).symm
     omega
   have hker_ne_bot : LinearMap.ker Y.mulVecLin ≠ ⊥ := fun hbot ↦ by
     rw [hbot, finrank_bot] at hker_pos; exact lt_irrefl 0 hker_pos
@@ -578,8 +579,9 @@ theorem exists_colRankDeficient_globalMin_fin2 :
       ext i; fin_cases i <;> simp [Ymin, mulVec, dotProduct, Fin.sum_univ_two]
     have hne10 : (![(1 : ℝ), 0] : Fin 2 → ℝ) ≠ 0 := fun h ↦
       one_ne_zero (α := ℝ) (congr_fun h 0)
-    have hle : Ymin.rank ≤ 1 :=
-      (Submodule.finrank_mono hsub).trans (finrank_span_singleton hne10).le
+    have hle : Ymin.rank ≤ 1 := by
+      rw [← Matrix.finrank_range_mulVecLin Ymin]
+      exact (Submodule.finrank_mono hsub).trans (finrank_span_singleton hne10).le
     simpa using Nat.lt_of_le_of_lt hle (by decide : 1 < 2)
   have hYsad_rk : Ysad.rank < Fintype.card (Fin 2) := by
     have hsub : LinearMap.range Ysad.mulVecLin ≤
@@ -590,8 +592,9 @@ theorem exists_colRankDeficient_globalMin_fin2 :
       ext i; fin_cases i <;> simp [Ysad, mulVec, dotProduct, Fin.sum_univ_two]
     have hne01 : (![(0 : ℝ), 1] : Fin 2 → ℝ) ≠ 0 := fun h ↦
       one_ne_zero (α := ℝ) (congr_fun h 1)
-    have hle : Ysad.rank ≤ 1 :=
-      (Submodule.finrank_mono hsub).trans (finrank_span_singleton hne01).le
+    have hle : Ysad.rank ≤ 1 := by
+      rw [← Matrix.finrank_range_mulVecLin Ysad]
+      exact (Submodule.finrank_mono hsub).trans (finrank_span_singleton hne01).le
     simpa using Nat.lt_of_le_of_lt hle (by decide : 1 < 2)
   have hYmin_min : IsMinOn (bmObj C) (bmManifold A b (Fin 2)) Ymin := fun Y hY ↦ by
     have h0 := congr_fun (mem_bmManifold_iff.mp hY) 0

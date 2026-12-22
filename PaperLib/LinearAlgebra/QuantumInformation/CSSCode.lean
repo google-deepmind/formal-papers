@@ -63,6 +63,11 @@ $N$-qubit Hilbert spaces `QubitSpace N`, connecting classical binary linear code
   $2^{N - \dim C_X - \dim C_Z}$.
 - `QuantumInformation.finrank_cssCodeSpace_repetition_three`: concrete $[[3, 1]]$ bit-flip CSS
   code witness of dimension $2^1 = 2$.
+
+## References
+
+* Nicolas Delfosse, Gilles Zémor, *Correction of circuit faults in a stacked quantum memory
+  using rank-metric codes*, arXiv:2411.09173 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -287,7 +292,7 @@ private lemma prod_sign_eq_ite {N : ℕ} (z : Fin N → ZMod 2) (y : Fin N → B
 /-- Coordinate evaluation of $X(x)$ on any state $\psi \in \mathrm{QubitSpace}(N)$. -/
 lemma toEuclideanLin_pauliX_apply {N : ℕ} (x : Fin N → ZMod 2) (ψ : QubitSpace N)
     (a : Fin N → Bool) :
-    (Matrix.toEuclideanLin (pauliX x).1 ψ).ofLp a =
+    (Matrix.toEuclideanLin (pauliX x).val ψ).ofLp a =
       ψ.ofLp (fun i ↦ xor (decide (x i = 1)) (a i)) := by
   classical
   change (pauliNMat 0 (fun i ↦ decide (x i = 1)) (fun _ ↦ false) *ᵥ ψ.ofLp) a = _
@@ -320,7 +325,7 @@ lemma toEuclideanLin_pauliX_apply {N : ℕ} (x : Fin N → ZMod 2) (ψ : QubitSp
 
 /-- Action of $X(x)$ on a computational basis ket $|y\rangle$. -/
 theorem toEuclideanLin_pauliX_ket {N : ℕ} (x : Fin N → ZMod 2) (y : Fin N → Bool) :
-    Matrix.toEuclideanLin (pauliX x).1 (ket y) =
+    Matrix.toEuclideanLin (pauliX x).val (ket y) =
       ket (fun i ↦ xor (decide (x i = 1)) (y i)) := by
   ext a
   rw [toEuclideanLin_pauliX_apply, ket_apply, ket_apply]
@@ -342,7 +347,7 @@ theorem toEuclideanLin_pauliX_ket {N : ℕ} (x : Fin N → ZMod 2) (y : Fin N �
 /-- Coordinate evaluation of $Z(z)$ on any state $\psi \in \mathrm{QubitSpace}(N)$. -/
 lemma toEuclideanLin_pauliZ_apply {N : ℕ} (z : Fin N → ZMod 2) (ψ : QubitSpace N)
     (a : Fin N → Bool) :
-    (Matrix.toEuclideanLin (pauliZ z).1 ψ).ofLp a =
+    (Matrix.toEuclideanLin (pauliZ z).val ψ).ofLp a =
       (if z ⬝ᵥ (fun i ↦ if a i then (1 : ZMod 2) else 0) = 0 then (1 : ℂ) else -1) *
         ψ.ofLp a := by
   classical
@@ -371,7 +376,7 @@ lemma toEuclideanLin_pauliZ_apply {N : ℕ} (z : Fin N → ZMod 2) (ψ : QubitSp
 
 /-- Action of $Z(z)$ on a computational basis ket $|y\rangle$. -/
 theorem toEuclideanLin_pauliZ_ket {N : ℕ} (z : Fin N → ZMod 2) (y : Fin N → Bool) :
-    Matrix.toEuclideanLin (pauliZ z).1 (ket y) =
+    Matrix.toEuclideanLin (pauliZ z).val (ket y) =
       (if z ⬝ᵥ (fun i ↦ if y i then (1 : ZMod 2) else 0) = 0 then (1 : ℂ) else -1) •
         ket y := by
   ext a
@@ -446,8 +451,8 @@ noncomputable def cssCodeSpace {N : ℕ}
     (CX CZ : Submodule (ZMod 2) (Fin N → ZMod 2)) :
     Submodule ℂ (QubitSpace N) where
   carrier := {ψ : QubitSpace N |
-    (∀ x ∈ CX, Matrix.toEuclideanLin (pauliX x).1 ψ = ψ) ∧
-    (∀ z ∈ CZ, Matrix.toEuclideanLin (pauliZ z).1 ψ = ψ)}
+    (∀ x ∈ CX, Matrix.toEuclideanLin (pauliX x).val ψ = ψ) ∧
+    (∀ z ∈ CZ, Matrix.toEuclideanLin (pauliZ z).val ψ = ψ)}
   add_mem' {ψ₁ ψ₂} h₁ h₂ :=
     ⟨fun x hx ↦ by rw [map_add, h₁.1 x hx, h₂.1 x hx],
      fun z hz ↦ by rw [map_add, h₁.2 z hz, h₂.2 z hz]⟩
@@ -460,8 +465,8 @@ noncomputable def cssCodeSpace {N : ℕ}
 theorem mem_cssCodeSpace_iff {N : ℕ}
     {CX CZ : Submodule (ZMod 2) (Fin N → ZMod 2)} {ψ : QubitSpace N} :
     ψ ∈ cssCodeSpace CX CZ ↔
-      (∀ x ∈ CX, Matrix.toEuclideanLin (pauliX x).1 ψ = ψ) ∧
-      (∀ z ∈ CZ, Matrix.toEuclideanLin (pauliZ z).1 ψ = ψ) :=
+      (∀ x ∈ CX, Matrix.toEuclideanLin (pauliX x).val ψ = ψ) ∧
+      (∀ z ∈ CZ, Matrix.toEuclideanLin (pauliZ z).val ψ = ψ) :=
   Iff.rfl
 
 private lemma toEuclideanLin_mul_apply {N : ℕ}
@@ -477,7 +482,7 @@ element of `cssStabilizerGroup CX CZ` fixes $\psi$. -/
 theorem mem_cssCodeSpace_iff_forall_stabilizer {N : ℕ}
     {CX CZ : Submodule (ZMod 2) (Fin N → ZMod 2)} {ψ : QubitSpace N} :
     ψ ∈ cssCodeSpace CX CZ ↔
-      ∀ g ∈ cssStabilizerGroup CX CZ, Matrix.toEuclideanLin g.1 ψ = ψ := by
+      ∀ g ∈ cssStabilizerGroup CX CZ, Matrix.toEuclideanLin g.val ψ = ψ := by
   constructor
   · intro hψ g hg
     induction hg using Subgroup.closure_induction with
@@ -488,12 +493,12 @@ theorem mem_cssCodeSpace_iff_forall_stabilizer {N : ℕ}
     | one =>
       simp
     | mul a b _ _ iha ihb =>
-      change Matrix.toEuclideanLin (a.1 * b.1) ψ = ψ
+      change Matrix.toEuclideanLin (a.val * b.val) ψ = ψ
       rw [toEuclideanLin_mul_apply, ihb, iha]
     | inv a _ iha =>
-      have hinv : Matrix.toEuclideanLin (a⁻¹).1 (Matrix.toEuclideanLin a.1 ψ) = ψ := by
-        have hmul : Matrix.toEuclideanLin ((a⁻¹ * a).1) ψ = ψ := by simp
-        change Matrix.toEuclideanLin ((a⁻¹).1 * a.1) ψ = ψ at hmul
+      have hinv : Matrix.toEuclideanLin (a⁻¹).val (Matrix.toEuclideanLin a.val ψ) = ψ := by
+        have hmul : Matrix.toEuclideanLin ((a⁻¹ * a).val) ψ = ψ := by simp
+        change Matrix.toEuclideanLin ((a⁻¹).val * a.val) ψ = ψ at hmul
         rw [toEuclideanLin_mul_apply] at hmul
         exact hmul
       conv_rhs => rw [← hinv, iha]
@@ -582,7 +587,7 @@ noncomputable def cssLogicalKet {N : ℕ}
     (q : CSSLogicalIndex CX CZ) : QubitSpace N := by
   classical
   exact WithLp.toLp 2 fun b : Fin N → Bool ↦
-    if (fun i ↦ if b i then (1 : ZMod 2) else 0) - (Quotient.out q).1 ∈ CX then
+    if (fun i ↦ if b i then (1 : ZMod 2) else 0) - (Quotient.out q).val ∈ CX then
       Complex.ofReal ((Nat.card CX : ℝ) ^ (-(1 / 2 : ℝ)))
     else 0
 
@@ -599,10 +604,10 @@ private lemma cssLogicalKet_ofLp_eq {N : ℕ}
     (cssLogicalKet CX CZ q).ofLp b =
       by
         classical
-        exact if (fun i ↦ if b i then (1 : ZMod 2) else 0) - (Quotient.out q).1 ∈ CX then
+        exact if (fun i ↦ if b i then (1 : ZMod 2) else 0) - (Quotient.out q).val ∈ CX then
           Complex.ofReal ((Nat.card CX : ℝ) ^ (-(1 / 2 : ℝ))) else 0 := by
   classical
-  change (if (fun i ↦ if b i then (1 : ZMod 2) else 0) - (Quotient.out q).1 ∈ CX then
+  change (if (fun i ↦ if b i then (1 : ZMod 2) else 0) - (Quotient.out q).val ∈ CX then
       Complex.ofReal ((Nat.card CX : ℝ) ^ (-(1 / 2 : ℝ))) else 0) = _
   congr 1
 
@@ -612,7 +617,7 @@ private lemma cssLogicalKet_ofLp_eq_of_mk_eq {N : ℕ}
     (cssLogicalKet CX CZ (Submodule.Quotient.mk y)).ofLp b =
       by
         classical
-        exact if (fun i ↦ if b i then (1 : ZMod 2) else 0) - y.1 ∈ CX then
+        exact if (fun i ↦ if b i then (1 : ZMod 2) else 0) - y.val ∈ CX then
           Complex.ofReal ((Nat.card CX : ℝ) ^ (-(1 / 2 : ℝ))) else 0 := by
   classical
   rw [cssLogicalKet_ofLp_eq]
@@ -622,24 +627,24 @@ private lemma cssLogicalKet_ofLp_eq_of_mk_eq {N : ℕ}
       (Quotient.exact (Quotient.out_eq _))
   rw [Submodule.mem_comap, Submodule.coe_subtype, Submodule.coe_sub] at hrel
   have hiff : (fun i ↦ if b i then (1 : ZMod 2) else 0) -
-      (Quotient.out (Submodule.Quotient.mk (p := CX.comap CZ.euclideanDual.subtype) y)).1 ∈ CX ↔
-      (fun i ↦ if b i then (1 : ZMod 2) else 0) - y.1 ∈ CX := by
+      (Quotient.out (Submodule.Quotient.mk (p := CX.comap CZ.euclideanDual.subtype) y)).val ∈ CX ↔
+      (fun i ↦ if b i then (1 : ZMod 2) else 0) - y.val ∈ CX := by
     constructor
     · intro h
-      have heq : (fun i ↦ if b i then (1 : ZMod 2) else 0) - y.1 =
+      have heq : (fun i ↦ if b i then (1 : ZMod 2) else 0) - y.val =
           ((fun i ↦ if b i then (1 : ZMod 2) else 0) -
-            (Quotient.out (Submodule.Quotient.mk (p := CX.comap CZ.euclideanDual.subtype) y)).1) +
-            ((Quotient.out (Submodule.Quotient.mk (p := CX.comap CZ.euclideanDual.subtype) y)).1 -
-              y.1) := by abel
+            (Quotient.out (Submodule.Quotient.mk (p := CX.comap CZ.euclideanDual.subtype) y)).val) +
+            ((Quotient.out (Submodule.Quotient.mk (p := CX.comap CZ.euclideanDual.subtype) y)).val -
+              y.val) := by abel
       rw [heq]; exact CX.add_mem h hrel
     · intro h
       have heq : (fun i ↦ if b i then (1 : ZMod 2) else 0) -
-          (Quotient.out (Submodule.Quotient.mk (p := CX.comap CZ.euclideanDual.subtype) y)).1 =
-          ((fun i ↦ if b i then (1 : ZMod 2) else 0) - y.1) -
-            ((Quotient.out (Submodule.Quotient.mk (p := CX.comap CZ.euclideanDual.subtype) y)).1 -
-              y.1) := by abel
+          (Quotient.out (Submodule.Quotient.mk (p := CX.comap CZ.euclideanDual.subtype) y)).val =
+          ((fun i ↦ if b i then (1 : ZMod 2) else 0) - y.val) -
+            ((Quotient.out (Submodule.Quotient.mk (p := CX.comap CZ.euclideanDual.subtype) y)).val -
+              y.val) := by abel
       rw [heq]; exact CX.sub_mem h hrel
-  by_cases h : (fun i ↦ if b i then (1 : ZMod 2) else 0) - y.1 ∈ CX
+  by_cases h : (fun i ↦ if b i then (1 : ZMod 2) else 0) - y.val ∈ CX
   · simp [h, hiff.mpr h]
   · simp [h, mt hiff.mp h]
 
@@ -654,38 +659,38 @@ theorem cssLogicalKet_mem_cssCodeSpace {N : ℕ}
   refine ⟨fun x hx a ↦ ?_, fun a ha ↦ ?_⟩
   · rw [cssLogicalKet_ofLp_eq, cssLogicalKet_ofLp_eq]
     have hvec1 : (fun i ↦ if decide (a i + x i = 1) then (1 : ZMod 2) else 0) -
-        (Quotient.out q).1 =
-        ((fun i ↦ if decide (a i = 1) then (1 : ZMod 2) else 0) - (Quotient.out q).1) + x := by
+        (Quotient.out q).val =
+        ((fun i ↦ if decide (a i = 1) then (1 : ZMod 2) else 0) - (Quotient.out q).val) + x := by
       funext i
       simp only [Pi.sub_apply, Pi.add_apply, ite_decide_eq_one]
       abel
-    by_cases hm : (fun i ↦ if decide (a i = 1) then (1 : ZMod 2) else 0) - (Quotient.out q).1 ∈ CX
+    by_cases hm : (fun i ↦ if decide (a i = 1) then (1 : ZMod 2) else 0) - (Quotient.out q).val ∈ CX
     · have hm' : (fun i ↦ if decide (a i + x i = 1) then (1 : ZMod 2) else 0) -
-          (Quotient.out q).1 ∈ CX := hvec1 ▸ CX.add_mem hm hx
+          (Quotient.out q).val ∈ CX := hvec1 ▸ CX.add_mem hm hx
       simp only [hm, hm', ↓reduceIte]
     · have hm' : (fun i ↦ if decide (a i + x i = 1) then (1 : ZMod 2) else 0) -
-          (Quotient.out q).1 ∉ CX := by
+          (Quotient.out q).val ∉ CX := by
         intro hmem
         have hback : (fun i ↦ if decide (a i = 1) then (1 : ZMod 2) else 0) -
-            (Quotient.out q).1 =
+            (Quotient.out q).val =
             ((fun i ↦ if decide (a i + x i = 1) then (1 : ZMod 2) else 0) -
-              (Quotient.out q).1) - x := by
+              (Quotient.out q).val) - x := by
           rw [hvec1]; abel
         exact hm (hback ▸ CX.sub_mem hmem hx)
       simp only [hm, hm', ↓reduceIte]
   · rw [cssLogicalKet_ofLp_eq]
     have hnot : (fun i ↦ if decide (a i = 1) then (1 : ZMod 2) else 0) -
-        (Quotient.out q).1 ∉ CX := by
+        (Quotient.out q).val ∉ CX := by
       intro hmem
       apply ha
       have ha_eq : a =
-          ((fun i ↦ if decide (a i = 1) then (1 : ZMod 2) else 0) - (Quotient.out q).1) +
-            (Quotient.out q).1 := by
+          ((fun i ↦ if decide (a i = 1) then (1 : ZMod 2) else 0) - (Quotient.out q).val) +
+            (Quotient.out q).val := by
         funext i
         simp only [Pi.add_apply, Pi.sub_apply, ite_decide_eq_one]
         abel
       rw [ha_eq]
-      exact CZ.euclideanDual.add_mem (hOrth hmem) (Quotient.out q).2
+      exact CZ.euclideanDual.add_mem (hOrth hmem) (Quotient.out q).property
     simp only [hnot, ↓reduceIte]
 
 /-- The logical coset basis states `cssLogicalKet CX CZ q` are orthonormal in `QubitSpace N`. -/
@@ -700,7 +705,7 @@ theorem orthonormal_cssLogicalKet {N : ℕ}
   rw [PiLp.inner_apply]
   by_cases hq : q₁ = q₂
   · subst hq
-    let y := (Quotient.out q₁).1
+    let y := (Quotient.out q₁).val
     have hterm : ∀ b : Fin N → Bool,
         ⟪(cssLogicalKet CX CZ q₁).ofLp b, (cssLogicalKet CX CZ q₁).ofLp b⟫_ℂ =
           if (fun i ↦ if b i then (1 : ZMod 2) else 0) - y ∈ CX then
@@ -715,13 +720,14 @@ theorem orthonormal_cssLogicalKet {N : ℕ}
     rw [Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const, nsmul_eq_mul,
       cssCosetNorm_sq]
     let e : CX ≃ {b : Fin N → Bool // (fun i ↦ if b i then (1 : ZMod 2) else 0) - y ∈ CX} :=
-      { toFun := fun x ↦ ⟨fun i ↦ decide (y i + x.1 i = 1), by
-          have hd : (fun i ↦ if decide (y i + x.1 i = 1) then (1 : ZMod 2) else 0) - y = x.1 := by
+      { toFun := fun x ↦ ⟨fun i ↦ decide (y i + x.val i = 1), by
+          have hd : (fun i ↦ if decide (y i + x.val i = 1) then (1 : ZMod 2) else 0) - y =
+              x.val := by
             funext i
             simp only [Pi.sub_apply, ite_decide_eq_one]
             abel
-          rw [hd]; exact x.2⟩
-        invFun := fun b ↦ ⟨(fun i ↦ if b.1 i then (1 : ZMod 2) else 0) - y, b.2⟩
+          rw [hd]; exact x.property⟩
+        invFun := fun b ↦ ⟨(fun i ↦ if b.val i then (1 : ZMod 2) else 0) - y, b.property⟩
         left_inv := fun x ↦ by
           ext i
           simp only [Pi.sub_apply, ite_decide_eq_one]
@@ -740,15 +746,15 @@ theorem orthonormal_cssLogicalKet {N : ℕ}
     exact mul_inv_cancel₀ hne
   · simp only [hq, ↓reduceIte]
     refine Finset.sum_eq_zero fun b _ ↦ ?_
-    by_cases hm₁ : (fun i ↦ if b i then (1 : ZMod 2) else 0) - (Quotient.out q₁).1 ∈ CX
-    · have hm₂ : (fun i ↦ if b i then (1 : ZMod 2) else 0) - (Quotient.out q₂).1 ∉ CX := by
+    by_cases hm₁ : (fun i ↦ if b i then (1 : ZMod 2) else 0) - (Quotient.out q₁).val ∈ CX
+    · have hm₂ : (fun i ↦ if b i then (1 : ZMod 2) else 0) - (Quotient.out q₂).val ∉ CX := by
         intro hm₂
         apply hq
         have hdiff : Quotient.out q₁ - Quotient.out q₂ ∈ CX.comap CZ.euclideanDual.subtype := by
           rw [Submodule.mem_comap, Submodule.coe_subtype, Submodule.coe_sub]
-          have heq : (Quotient.out q₁).1 - (Quotient.out q₂).1 =
-              ((fun i ↦ if b i then (1 : ZMod 2) else 0) - (Quotient.out q₂).1) -
-                ((fun i ↦ if b i then (1 : ZMod 2) else 0) - (Quotient.out q₁).1) := by abel
+          have heq : (Quotient.out q₁).val - (Quotient.out q₂).val =
+              ((fun i ↦ if b i then (1 : ZMod 2) else 0) - (Quotient.out q₂).val) -
+                ((fun i ↦ if b i then (1 : ZMod 2) else 0) - (Quotient.out q₁).val) := by abel
           rw [heq]; exact CX.sub_mem hm₂ hm₁
         calc q₁ = Submodule.Quotient.mk (Quotient.out q₁) := (Quotient.out_eq q₁).symm
           _ = Submodule.Quotient.mk (Quotient.out q₂) :=
@@ -779,7 +785,7 @@ private noncomputable def cssCosetBasis {N : ℕ}
     have hψ_amp := mem_cssCodeSpace_iff_ofLp.mp hψ
     have hdecomp : ψ = ∑ q : CSSLogicalIndex CX CZ,
         (Complex.ofReal ((Nat.card CX : ℝ) ^ (1 / 2 : ℝ)) *
-          ψ.ofLp (fun i ↦ decide ((Quotient.out q).1 i = 1))) • cssLogicalKet CX CZ q := by
+          ψ.ofLp (fun i ↦ decide ((Quotient.out q).val i = 1))) • cssLogicalKet CX CZ q := by
       ext b
       rw [WithLp.ofLp_sum, Finset.sum_apply]
       let a : Fin N → ZMod 2 := fun i ↦ if b i then 1 else 0
@@ -789,7 +795,7 @@ private noncomputable def cssCosetBasis {N : ℕ}
       · let q₀ : CSSLogicalIndex CX CZ := Submodule.Quotient.mk ⟨a, ha_dual⟩
         have hsingle : ∀ q : CSSLogicalIndex CX CZ,
             ((Complex.ofReal ((Nat.card CX : ℝ) ^ (1 / 2 : ℝ)) *
-              ψ.ofLp (fun i ↦ decide ((Quotient.out q).1 i = 1))) •
+              ψ.ofLp (fun i ↦ decide ((Quotient.out q).val i = 1))) •
                 cssLogicalKet CX CZ q).ofLp b =
               if q = q₀ then ψ.ofLp b else 0 := by
           intro q
@@ -800,15 +806,15 @@ private noncomputable def cssCosetBasis {N : ℕ}
             rw [cssLogicalKet_ofLp_eq_of_mk_eq]
             have hzero : a - a ∈ CX := by simp
             simp only [a, hzero, ↓reduceIte]
-            have hrel : (Quotient.out q₀).1 - a ∈ CX := by
+            have hrel : (Quotient.out q₀).val - a ∈ CX := by
               have hqrel := (Submodule.quotientRel_def (CX.comap CZ.euclideanDual.subtype)).mp
                 (Quotient.exact (Quotient.out_eq q₀))
               rwa [Submodule.mem_comap, Submodule.coe_subtype, Submodule.coe_sub] at hqrel
-            have hconst : ψ.ofLp (fun i ↦ decide ((Quotient.out q₀).1 i = 1)) = ψ.ofLp b := by
-              have hadd : (Quotient.out q₀).1 = a + ((Quotient.out q₀).1 - a) := by abel
+            have hconst : ψ.ofLp (fun i ↦ decide ((Quotient.out q₀).val i = 1)) = ψ.ofLp b := by
+              have hadd : (Quotient.out q₀).val = a + ((Quotient.out q₀).val - a) := by abel
               have happ := hψ_amp.1 _ hrel a
-              have hfun : (fun i ↦ decide (a i + ((Quotient.out q₀).1 - a) i = 1)) =
-                  (fun i ↦ decide ((Quotient.out q₀).1 i = 1)) := by
+              have hfun : (fun i ↦ decide (a i + ((Quotient.out q₀).val - a) i = 1)) =
+                  (fun i ↦ decide ((Quotient.out q₀).val i = 1)) := by
                 funext i
                 rw [congrFun hadd i]
                 rfl
@@ -826,12 +832,12 @@ private noncomputable def cssCosetBasis {N : ℕ}
                   Complex.ofReal ((Nat.card CX : ℝ) ^ (-(1 / 2 : ℝ)))) * ψ.ofLp b := by ring
               _ = ψ.ofLp b := by rw [hcancel, one_mul]
           · simp only [hqq₀, ↓reduceIte]
-            have hnot_mem : a - (Quotient.out q).1 ∉ CX := by
+            have hnot_mem : a - (Quotient.out q).val ∉ CX := by
               intro hmem
               apply hqq₀
               have hdiff : Quotient.out q - ⟨a, ha_dual⟩ ∈ CX.comap CZ.euclideanDual.subtype := by
                 rw [Submodule.mem_comap, Submodule.coe_subtype, Submodule.coe_sub]
-                have heq : (Quotient.out q).1 - a = -(a - (Quotient.out q).1) := by abel
+                have heq : (Quotient.out q).val - a = -(a - (Quotient.out q).val) := by abel
                 rw [heq]; exact CX.neg_mem hmem
               calc q = Submodule.Quotient.mk (Quotient.out q) := (Quotient.out_eq q).symm
                 _ = q₀ := Quotient.sound
@@ -845,11 +851,11 @@ private noncomputable def cssCosetBasis {N : ℕ}
         symm
         refine Finset.sum_eq_zero fun q _ ↦ ?_
         rw [PiLp.smul_apply, smul_eq_mul]
-        have hnot_mem : a - (Quotient.out q).1 ∉ CX := by
+        have hnot_mem : a - (Quotient.out q).val ∉ CX := by
           intro hmem
           apply ha_dual
-          have heq : a = (a - (Quotient.out q).1) + (Quotient.out q).1 := by abel
-          rw [heq]; exact CZ.euclideanDual.add_mem (hOrth hmem) (Quotient.out q).2
+          have heq : a = (a - (Quotient.out q).val) + (Quotient.out q).val := by abel
+          rw [heq]; exact CZ.euclideanDual.add_mem (hOrth hmem) (Quotient.out q).property
         have h0 : (cssLogicalKet CX CZ q).ofLp (fun i ↦ decide (a i = 1)) = 0 := by
           rw [cssLogicalKet_ofLp_eq]
           simp_rw [ite_decide_eq_one]
@@ -857,7 +863,7 @@ private noncomputable def cssCosetBasis {N : ℕ}
         rw [h0, mul_zero]
     have hsub : (⟨ψ, hψ⟩ : cssCodeSpace CX CZ) = ∑ q : CSSLogicalIndex CX CZ,
         (Complex.ofReal ((Nat.card CX : ℝ) ^ (1 / 2 : ℝ)) *
-          ψ.ofLp (fun i ↦ decide ((Quotient.out q).1 i = 1))) • v q := by
+          ψ.ofLp (fun i ↦ decide ((Quotient.out q).val i = 1))) • v q := by
       ext1
       rw [Submodule.coe_sum]
       simp_rw [Submodule.coe_smul]

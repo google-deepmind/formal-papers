@@ -4,7 +4,18 @@ public import PaperLib.Statistics.InferentialModel.Basic
 public import Mathlib.Probability.CDF
 public import TauCeti.MeasureTheory.OptimalTransport.Coupling
 
-import TauCeti.Probability.StochasticOrder
+import TauCeti.Probability.StochasticOrder.Basic
+import TauCeti.Probability.StochasticOrder.Conditional
+import TauCeti.Probability.StochasticOrder.Coupling
+import TauCeti.Probability.StochasticOrder.Density
+import TauCeti.Probability.StochasticOrder.Dispersive
+import TauCeti.Probability.StochasticOrder.HazardRate
+import TauCeti.Probability.StochasticOrder.Integral
+import TauCeti.Probability.StochasticOrder.LikelihoodRatio
+import TauCeti.Probability.StochasticOrder.Mixture
+import TauCeti.Probability.StochasticOrder.Sequential
+import TauCeti.Probability.StochasticOrder.UpperSets
+import TauCeti.Probability.StochasticOrder.WeakLimit
 
 /-!
 # Stochastic-Dominance Efficiency, Simple Assertions, and Intersection-Hull Reduction
@@ -56,7 +67,7 @@ This module develops efficiency, optimality, and focal-set reduction theory for 
 
 ## Source correspondence
 
-- `\label{def:im_efficiency_and_simple_assertions}` — `ProbabilityTheory.StochasticallyLe`,
+- — `ProbabilityTheory.StochasticallyLe`,
   `ProbabilityTheory.StochasticallyLe.cdf_le`, `ProbabilityTheory.stochasticallyLe_iff_cdf_le`,
   `ProbabilityTheory.exists_isCoupling_ae_fst_le_snd_iff_stochasticallyLe`,
   `ProbabilityTheory.IsAtLeastAsEfficient`,
@@ -64,16 +75,16 @@ This module develops efficiency, optimality, and focal-set reduction theory for 
   `ProbabilityTheory.IsAtLeastAsEfficient.cdf_belief_le`,
   `ProbabilityTheory.IsAtLeastAsEfficient.measureReal_Iic_belief_le`,
   `ProbabilityTheory.IsOptimalPRS`, `ProbabilityTheory.IsSimpleAssertion`
-- `\label{thm:optimal_simple_assertion}` —
+- —
   `ProbabilityTheory.isAtLeastAsEfficient_of_forall_belief_le`,
   `ProbabilityTheory.cdf_belief_le_of_forall_belief_le`,
   `ProbabilityTheory.isSimpleAssertion_of_range_aEvent_subset`,
   `ProbabilityTheory.belief_eq_measureReal_of_range_aEvent_subset`,
   `ProbabilityTheory.isOptimalPRS_of_range_aEvent_subset`
-- `\label{def:intersection_hulls_and_generated_assertions}` — `ProbabilityTheory.aEventHull`,
+- — `ProbabilityTheory.aEventHull`,
   `ProbabilityTheory.aEventHullClosure`, `ProbabilityTheory.interHull`,
   `ProbabilityTheory.IsGeneratedAssertion`
-- `\label{thm:intersection_reduction}` — `ProbabilityTheory.subset_aEventHull`,
+- — `ProbabilityTheory.subset_aEventHull`,
   `ProbabilityTheory.aEventHull_subset_of_subset`, `ProbabilityTheory.aEventHull_mono`,
   `ProbabilityTheory.aEventHull_aEvent`, `ProbabilityTheory.aEventHull_idem`,
   `ProbabilityTheory.subset_interHull`, `ProbabilityTheory.interHull_mono`,

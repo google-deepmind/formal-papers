@@ -58,6 +58,8 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
 * H. H. Bauschke and P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*, 2nd ed., CMS Books in Mathematics, Springer, Cham, 2017, ISBN 978-3-319-48310-8,
   doi:10.1007/978-3-319-48311-5.
+* Changchi Huang, Jigen Peng, Yuchao Tang, *Hölder property of the resolvent of a monotone
+  operator in Banach spaces*, arXiv:2510.03774 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

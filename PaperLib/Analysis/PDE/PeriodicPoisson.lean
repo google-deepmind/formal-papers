@@ -18,6 +18,7 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Fourier.Torus.Decay
+import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 import TauCeti.Analysis.Fourier.Torus.Smooth
 
 /-!
@@ -47,6 +48,11 @@ proved under standard Lean axioms.
 - **Parametric smoothness and time differentiation**: `PeriodicPDE.contDiffOn_poissonInv_param`,
   `PeriodicPDE.derivWithin_poissonInv_param`, `PeriodicPDE.contDiffOn_poissonInvVec_param`,
   `PeriodicPDE.derivWithin_poissonInvVec_param`.
+
+## References
+
+* Tao Tao, Liqun Zhang, *On The Continuous Periodic Weak Solutions Of Boussinesq Equations*,
+  arXiv:1511.03448 (2015) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -683,13 +689,13 @@ private lemma hasFDerivWithinAt_tsum_convex {α E G : Type*}
   have hsum' : Summable fun i ↦ f' i x₀ := Summable.of_norm_bounded hu fun i ↦ hf' i x₀ hx₀
   rw [hasFDerivWithinAt_iff_isLittleO, Asymptotics.isLittleO_iff]
   intro c hc
-  obtain ⟨S, hS⟩ : ∃ S : Finset α, ∑' i : {i // i ∉ S}, u i.1 < c / 4 := by
+  obtain ⟨S, hS⟩ : ∃ S : Finset α, ∑' i : {i // i ∉ S}, u i.val < c / 4 := by
     obtain ⟨S, hS⟩ := hu.vanishing (Metric.ball_mem_nhds (0 : ℝ) (show 0 < c / 8 by positivity))
-    refine ⟨S, (Real.tsum_le_of_sum_le (fun i : {i // i ∉ S} ↦ hu_nn i.1) fun T ↦ ?_).trans_lt
+    refine ⟨S, (Real.tsum_le_of_sum_le (fun i : {i // i ∉ S} ↦ hu_nn i.val) fun T ↦ ?_).trans_lt
       (by linarith : c / 8 < c / 4)⟩
     have hdisj : Disjoint (T.map ⟨Subtype.val, Subtype.val_injective⟩) S :=
       Finset.disjoint_left.mpr fun a ha ↦ by
-        obtain ⟨b, _, rfl⟩ := Finset.mem_map.mp ha; exact b.2
+        obtain ⟨b, _, rfl⟩ := Finset.mem_map.mp ha; exact b.property
     have hball := hS _ hdisj
     rw [Metric.mem_ball, dist_zero_right, Real.norm_of_nonneg
         (Finset.sum_nonneg fun a _ ↦ hu_nn a), Finset.sum_map] at hball
@@ -712,24 +718,24 @@ private lemma hasFDerivWithinAt_tsum_convex {α E G : Type*}
       (hs.norm_image_sub_le_of_norm_hasFDerivWithin_le (hf i) (hf' i) hx₀ hx)
       (((f' i x₀).le_opNorm (x - x₀)).trans
         (mul_le_mul_of_nonneg_right (hf' i x₀ hx₀) (norm_nonneg _)))).trans_eq (by ring))
-  have htail_u : Summable (fun i : {i // i ∉ S} ↦ 2 * u i.1 * ‖x - x₀‖) :=
+  have htail_u : Summable (fun i : {i // i ∉ S} ↦ 2 * u i.val * ‖x - x₀‖) :=
     ((hu.subtype _).mul_left 2).mul_right ‖x - x₀‖
-  have htail_n : Summable (fun i : {i // i ∉ S} ↦ ‖R i.1‖) :=
-    htail_u.of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun i ↦ hR_le i.1
-  have htail_le : ‖∑' i : {i // i ∉ S}, R i.1‖ ≤ c / 2 * ‖x - x₀‖ := by
+  have htail_n : Summable (fun i : {i // i ∉ S} ↦ ‖R i.val‖) :=
+    htail_u.of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun i ↦ hR_le i.val
+  have htail_le : ‖∑' i : {i // i ∉ S}, R i.val‖ ≤ c / 2 * ‖x - x₀‖ := by
     refine (norm_tsum_le_tsum_norm htail_n).trans ?_
-    have h1 : ∑' i : {i // i ∉ S}, ‖R i.1‖ ≤ ∑' i : {i // i ∉ S}, 2 * u i.1 * ‖x - x₀‖ :=
-      htail_n.tsum_le_tsum (fun i ↦ hR_le i.1) htail_u
-    have h2 : ∑' i : {i // i ∉ S}, 2 * u i.1 * ‖x - x₀‖ =
-        (2 * ∑' i : {i // i ∉ S}, u i.1) * ‖x - x₀‖ := by
+    have h1 : ∑' i : {i // i ∉ S}, ‖R i.val‖ ≤ ∑' i : {i // i ∉ S}, 2 * u i.val * ‖x - x₀‖ :=
+      htail_n.tsum_le_tsum (fun i ↦ hR_le i.val) htail_u
+    have h2 : ∑' i : {i // i ∉ S}, 2 * u i.val * ‖x - x₀‖ =
+        (2 * ∑' i : {i // i ∉ S}, u i.val) * ‖x - x₀‖ := by
       rw [tsum_mul_right, tsum_mul_left]
-    have h3 : (2 * ∑' i : {i // i ∉ S}, u i.1) * ‖x - x₀‖ ≤ c / 2 * ‖x - x₀‖ := by
+    have h3 : (2 * ∑' i : {i // i ∉ S}, u i.val) * ‖x - x₀‖ ≤ c / 2 * ‖x - x₀‖ := by
       gcongr; linarith
     exact h1.trans (h2 ▸ h3)
   have hsum_R := hR_sum.summable.sum_add_tsum_subtype_compl S
   have hdiff_eq : (∑' i, f i x) - (∑' i, f i x₀) - (∑' i, f' i x₀) (x - x₀) =
       ((∑ i ∈ S, f i x) - (∑ i ∈ S, f i x₀) - (∑ i ∈ S, f' i x₀) (x - x₀)) +
-        ∑' i : {i // i ∉ S}, R i.1 := by
+        ∑' i : {i // i ∉ S}, R i.val := by
     rw [← hR_sum.tsum_eq, ← hS_eq]; exact hsum_R.symm
   rw [hdiff_eq]
   exact (norm_add_le _ _).trans ((add_le_add hxS htail_le).trans_eq (by ring))
@@ -806,12 +812,12 @@ private lemma contDiffOn_integral_torus_param {a b : ℝ} (hab : a < b) {F : Tor
   let μS : Measure S := Measure.comap (Subtype.val : S → Fin d → ℝ) volume
   have hFinS : IsFiniteMeasure μS := ⟨by
     rw [Measure.comap_apply Subtype.val Subtype.val_injective
-      (fun t ht ↦ (MeasurableEmbedding.subtype_coe hS_meas).measurableSet_image.mpr ht)
+      (fun t ht ↦ (MeasurableEmbedding.subtypeVal hS_meas).measurableSet_image.mpr ht)
       volume MeasurableSet.univ, Set.image_univ, Subtype.range_coe]
     exact hS_comp.measure_lt_top⟩
-  let ιS : S → EuclideanSpace ℝ (Fin d) := fun y ↦ WithLp.toLp 2 y.1
+  let ιS : S → EuclideanSpace ℝ (Fin d) := fun y ↦ WithLp.toLp 2 y.val
   have hιS : Continuous ιS :=
-    (EuclideanSpace.equiv (Fin d) ℝ).symm.continuous.comp continuous_subtype_val
+    (EuclideanSpace.equiv (Fin d) ℝ).symm.continuous.comp continuous_subtypeVal
   let G : ℝ × EuclideanSpace ℝ (Fin d) → ℂ := fun p ↦ F (toTorus d p.2) p.1
   have hG : ContDiffOn ℝ ∞ G (Set.Icc a b ×ˢ Set.univ) :=
     hF.comp (ContDiff.contDiffOn (contDiff_snd.prodMk contDiff_fst))
@@ -951,7 +957,7 @@ private lemma exists_sup_bound_param {a b : ℝ} {F : Torus d → ℝ → ℂ}
   refine ⟨max M 0, le_max_right _ _, fun x t ht ↦ ?_⟩
   have hxS : torusRepr x ∈ S := ⟨fun i ↦ (AddCircle.equivIco (2 * Real.pi) 0 (x i) : ℝ),
     fun i _ ↦ by
-      have hm := (AddCircle.equivIco (2 * Real.pi) 0 (x i)).2
+      have hm := (AddCircle.equivIco (2 * Real.pi) 0 (x i)).property
       simp only [Set.mem_Ico, zero_add] at hm; exact ⟨hm.1, hm.2.le⟩,
     by ext i; simp [torusRepr_apply]⟩
   have hb := hM (torusRepr x, t) ⟨hxS, ht⟩
@@ -1075,7 +1081,7 @@ private lemma contDiffOn_poissonInvC_param {a b : ℝ} (hab : a < b) {F : Torus 
         C * ((1 + ‖k‖) ^ (Fintype.card (Fin d) + 1))⁻¹ := fun m ↦ by
     let K := m + Fintype.card (Fin d) + 1
     choose B hB_nn hB using fun j : Fin (m + 1) ↦
-      norm_iteratedDerivWithin_poissonCoeff_le hab hF j.1 K
+      norm_iteratedDerivWithin_poissonCoeff_le hab hF j.val K
     let Mmax : ℝ := ∑ j : Fin (m + 1), B j
     have hMmax_nn : 0 ≤ Mmax := Finset.sum_nonneg fun j _ ↦ hB_nn j
     refine ⟨(2 ^ m : ℝ) * Mmax * (1 + Real.sqrt d) ^ m, by positivity, fun k q hq ↦ ?_⟩
@@ -1122,7 +1128,7 @@ private lemma contDiffOn_poissonInvC_param {a b : ℝ} (hab : a < b) {F : Torus 
           (isPeriodicSmooth_oscExp k)).comp contDiff_fst).contDiffAt.of_le
           (by exact_mod_cast le_top)) hq]
       calc ‖iteratedFDeriv ℝ j (lift (oscExp k) ∘ Prod.fst) q‖
-          ≤ ‖iteratedFDeriv ℝ j (lift (oscExp k)) q.1‖ := TauCeti.norm_iteratedFDeriv_comp_fst_le q
+          = ‖iteratedFDeriv ℝ j (lift (oscExp k)) q.1‖ := Prod.norm_iteratedFDeriv_comp_fst q
         _ ≤ derivSeminorm j (oscExp k) :=
             norm_iteratedFDeriv_le_derivSeminorm ((isPeriodicSmooth_oscExp k).contDiff j) q.1
         _ ≤ ‖freqVec k‖ ^ j := derivSeminorm_oscExp_le k j
@@ -1159,7 +1165,8 @@ private lemma contDiffOn_poissonInvC_param {a b : ℝ} (hab : a < b) {F : Torus 
     (fun k ↦ ((contDiffOn_poissonCoeff_param hab hF k).comp contDiff_snd.contDiffOn
       fun _ (hq : _ ∈ Set.univ ×ˢ Set.Icc a b) ↦ hq.2).mul
       ((((isPeriodicSmooth_iff _).mp (isPeriodicSmooth_oscExp k)).comp contDiff_fst).contDiffOn))
-    (fun m ↦ TauCeti.summable_pi_int_inv_one_add_norm_pow.mul_left (C m)) hC
+    (fun m ↦
+      (TauCeti.summable_pi_int_one_add_norm_pow_inv (Nat.lt_succ_self _)).mul_left (C m)) hC
 
 /-- Smoothness on `Torus d × [a, b]` is preserved by the periodic Poisson inverse `poissonInv`. -/
 theorem contDiffOn_poissonInv_param {a b : ℝ} (hab : a < b) {F : Torus d → ℝ → ℝ}
@@ -1199,9 +1206,11 @@ theorem derivWithin_poissonInv_param {a b : ℝ} (hab : a < b) {F : Torus d → 
   choose C _ hC using hdec
   have hit1 := iteratedFDerivWithin_tsum_convex (convex_Icc a b) (uniqueDiffOn_Icc hab)
     (fun k ↦ (contDiffOn_poissonCoeff_param hab hFc k).mul contDiffOn_const)
-    (fun m ↦ TauCeti.summable_pi_int_inv_one_add_norm_pow.mul_left (C m)) hC 1 ht
+    (fun m ↦
+      (TauCeti.summable_pi_int_one_add_norm_pow_inv (Nat.lt_succ_self _)).mul_left (C m)) hC 1 ht
   have hsum1 : Summable fun k : Fin d → ℤ ↦ iteratedFDerivWithin ℝ 1 (g k) (Set.Icc a b) t :=
-    Summable.of_norm_bounded (TauCeti.summable_pi_int_inv_one_add_norm_pow.mul_left (C 1))
+    Summable.of_norm_bounded
+      ((TauCeti.summable_pi_int_one_add_norm_pow_inv (Nat.lt_succ_self _)).mul_left (C 1))
       fun k ↦ hC 1 k t ht
   have hdw_C : derivWithin (fun s ↦ poissonInvC (fun y ↦ Fc y s) x) (Set.Icc a b) t =
       ∑' k : Fin d → ℤ, derivWithin (g k) (Set.Icc a b) t := by

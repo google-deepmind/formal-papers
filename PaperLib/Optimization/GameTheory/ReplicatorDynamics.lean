@@ -56,6 +56,12 @@ differential pullback of `Finset.univ.softmax` trajectories onto the replicator 
 - `GameTheory.hasDerivWithinAt_softmax_replicator`, `GameTheory.hasDerivAt_softmax_replicator`
 - `GameTheory.replicatorField_antiCoordination_uniform`,
   `GameTheory.not_replicatorField_antiCoordination_three_quarters`
+
+## References
+
+* Julian Barreiro-Gomez, Jorge I. Poveda, *Recurrent Neural Network ODE Output for
+  Classification Problems Follows the Replicator Dynamics*, arXiv:2312.03304 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

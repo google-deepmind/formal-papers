@@ -35,6 +35,12 @@ axioms.
 * `LinearPMap.posDefSqrt_dampedInv_comm`, `LinearPMap.posDefSqrt_cfcSqrt_dampedInv_comm`:
   commutation of `posDefSqrt A` with `dampedInv A c` and `CFC.sqrt (dampedInv A c)` on
   `D(A^{1/2})`.
+
+## References
+
+* Nana Dikhaminjia, Jemal Rogava, Mikheil Tsiklauri, *Parallel Type Decomposition Scheme for
+  Quasi-Linear Abstract Hyperbolic Equation*, arXiv:2202.12381 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -85,11 +91,11 @@ variable [CompleteSpace H]
 set of `A`. -/
 theorem neg_inv_mem_resolventSet {A : H →ₗ.[𝕜] H} {α c : ℝ}
     (hA : IsSelfAdjoint A) (hA_lb : A.HasLowerBound α) (hα : 0 ≤ α) (hc : 0 < c) :
-    (-c⁻¹ : 𝕜) ∈ A.resolventSet := by
+    (-c⁻¹ : 𝕜) ∈ A.continuousResolventSet := by
   have hpos : 0 < α - (-c⁻¹) := by
     have : 0 < c⁻¹ := inv_pos.mpr hc
     linarith
-  refine hA.mem_resolventSet_of_norm_le hpos fun x ↦ ?_
+  refine hA.mem_continuousResolventSet_of_norm_le hpos fun x ↦ ?_
   rw [norm_sub_rev]
   simpa using hA_lb.mul_norm_le_norm_sub_smul (-c⁻¹) x
 

@@ -53,6 +53,11 @@ invertibility theory in `PaperLib.LinearAlgebra.Determinant.Cauchy`:
   `Matrix.inv_cauchySubMatrix`
 * `Matrix.inv_cauchyMatrix_fin_two`, `Matrix.inv_cauchyMatrix_rat_two`,
   `Matrix.inv_cauchySubMatrix_rat_two`
+
+## References
+
+* Qing Liu, *A novel multi-step method for the partial pole assignment in symmetric quadratic
+  pencil with time delay*, arXiv:2307.00582 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

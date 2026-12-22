@@ -52,6 +52,11 @@ Euclidean space `EuclideanSpace ℝ σ` (`[Fintype σ]`):
   `MvPolynomial.inv_factorial_smul_iteratedFDeriv_const_eq_sum`,
   `MvPolynomial.eq_sum_partialDerivFun_add_integral_iteratedFDeriv`,
   `MvPolynomial.norm_sub_sum_partialDerivFun_le`
+
+## References
+
+* Wen Qi Zhang, *Revisiting Positive Exponent power weighted Stein-Weiss inequalities in $L^1$*,
+  arXiv:2610.11048 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -136,13 +141,13 @@ theorem exists_add_single_of_mem_multiIndexDegEqFinset {d : ℕ} {α : σ →₀
     omega
   have hadd : (α - Finsupp.single i 1) + Finsupp.single i 1 = α := by
     ext j
-    simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
+    simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
     split_ifs with hj
     · subst hj; omega
     · omega
   refine ⟨i, α - Finsupp.single i 1, mem_multiIndexDegEqFinset.mpr ?_, hadd⟩
   have h2 := congrArg (fun γ : σ →₀ ℕ ↦ ∑ j, γ j) hadd
-  simp only [Finsupp.add_apply, Finset.sum_add_distrib] at h2
+  simp only [add_apply, Finset.sum_add_distrib] at h2
   have hs1 : ∑ j : σ, Finsupp.single i 1 j = 1 := by
     simp [Finsupp.single_apply]
   rw [hs1, hsum] at h2
@@ -217,7 +222,7 @@ private lemma basisDirList_add_perm (σ : Type*) [Fintype σ] (α β : σ →₀
   induction (Finset.univ : Finset σ).toList with
   | nil => simp
   | cons j js ih =>
-    simp only [List.map_cons, List.sum_cons, Finsupp.add_apply] at ih ⊢
+    simp only [List.map_cons, List.sum_cons, add_apply] at ih ⊢
     by_cases h : coordVec σ j = v
     · simp only [h, ↓reduceIte]; omega
     · simp only [h, ↓reduceIte]; omega
@@ -413,7 +418,7 @@ theorem partialDerivFun_add_of_isOpen' {n : ℕ∞ω} {f : EuclideanSpace ℝ σ
     partialDerivFun (α + β) f x = partialDerivFun α (partialDerivFun β f) x := by
   have hlen : ((basisDirList σ (α + β)).length : ℕ∞ω) ≤ n := by
     rw [basisDirList_length]
-    simpa [Finsupp.add_apply, Finset.sum_add_distrib] using hdeg
+    simpa [add_apply, Finset.sum_add_distrib] using hdeg
   rw [partialDerivFun_def, iteratedFDerivAlong_perm_eq_of_isOpen (basisDirList_add_perm σ α β)
     hs hf hlen hx, TauCeti.iteratedFDerivAlong_append]
   rfl
@@ -527,7 +532,7 @@ theorem diffFunOp_add (P Q : MvPolynomial σ ℝ) (f : EuclideanSpace ℝ σ →
     sum_coeff_smul_partialDerivFun_eq_of_subset Q Finset.subset_union_right f x,
     ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun α _ ↦ ?_
-  rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, add_smul]
+  rw [AddMonoidAlgebra.coeff_add, add_apply, add_smul]
 
 /-- `diffFunOp` preserves real scalar multiplication in the polynomial argument. -/
 theorem diffFunOp_smul (c : ℝ) (P : MvPolynomial σ ℝ) (f : EuclideanSpace ℝ σ → F)
@@ -537,7 +542,7 @@ theorem diffFunOp_smul (c : ℝ) (P : MvPolynomial σ ℝ) (f : EuclideanSpace �
   rw [sum_coeff_smul_partialDerivFun_eq_of_subset (c • P) support_smul f x,
     diffFunOp_def, Finset.smul_sum]
   refine Finset.sum_congr rfl fun α _ ↦ ?_
-  rw [coeff_smul, smul_eq_mul, smul_smul]
+  rw [AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul, smul_smul]
 
 /-- `diffFunOp` preserves negation in the polynomial argument. -/
 @[simp, grind =]
@@ -773,7 +778,7 @@ private lemma partialDerivFun_monomial_coord_mul_of_isOpen {n : ℕ∞ω} (d : �
       ext j
       have hle := Finset.single_le_sum (f := fun r ↦ α r) (fun _ _ ↦ Nat.zero_le _)
         (Finset.mem_univ j)
-      simp only [Finsupp.coe_zero, Pi.zero_apply]
+      simp only [FunLike.coe_zero, Pi.zero_apply]
       omega
     subst hα0; simp
   | succ d ih =>
@@ -826,12 +831,12 @@ private lemma partialDerivFun_monomial_coord_mul_of_isOpen {n : ℕ∞ω} (d : �
         simp only [↓reduceIte, add_zero]
     · have hsub_eq : (β - Finsupp.single i 1 : σ →₀ ℕ) + Finsupp.single i 1 = β := by
         ext j
-        simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
+        simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
         split_ifs with hj <;> [subst hj; skip] <;> omega
       have hsum_sub : ∑ j, (β - Finsupp.single i 1 : σ →₀ ℕ) j + 1 = d := by
         have h := congrArg (fun γ : σ →₀ ℕ ↦ ∑ j, γ j) hsub_eq
         have hs1 : ∑ j : σ, Finsupp.single i 1 j = 1 := by simp [Finsupp.single_apply]
-        simp only [Finsupp.add_apply, Finset.sum_add_distrib, hs1, hβ_sum] at h
+        simp only [add_apply, Finset.sum_add_distrib, hs1, hβ_sum] at h
         exact h
       have hsub_diff : DifferentiableAt ℝ (partialDerivFun (β - Finsupp.single i 1) f) x :=
         ((hf.partialDerivFun hs (β - Finsupp.single i 1)
@@ -844,26 +849,26 @@ private lemma partialDerivFun_monomial_coord_mul_of_isOpen {n : ℕ∞ω} (d : �
       have h1_diff : DifferentiableAt ℝ
           (fun y : EuclideanSpace ℝ σ ↦ y i • partialDerivFun β f y) x :=
         hproj_diff.smul hβ_diff
-      rw [fderiv_add h1_diff (hsub_diff.const_smul _)]
-      simp only [add_apply]
-      rw [hfirst, fderiv_const_smul hsub_diff]
-      simp only [smul_apply]
+      rw [fderiv_add h1_diff (hsub_diff.const_smul _), add_apply, hfirst,
+        fderiv_const_smul hsub_diff, smul_apply]
       rw [← partialDerivFun_add_single_of_isOpen hf hs (β - Finsupp.single i 1) k
         (le_trans (by exact_mod_cast
           (show ∑ j, (β - Finsupp.single i 1 : σ →₀ ℕ) j + 1 ≤ d + 1 by omega)) hdeg) hx]
       have hαi_ne : α i ≠ 0 := by
         have := congrArg (· i) hα_eq
-        simp only [Finsupp.add_apply] at this
+        simp only [add_apply] at this
         omega
       have hcomm : (β - Finsupp.single i 1 : σ →₀ ℕ) + Finsupp.single k 1 =
           α - Finsupp.single i 1 := by
         ext j
         have hval := congrArg (· j) hα_eq
-        simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply] at hval ⊢
-        by_cases hij : i = j
+        simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_apply] at hval ⊢
+        by_cases hij : j = i
         · subst hij
-          by_cases hkj : k = i <;> simp only [hkj, ↓reduceIte] at hval ⊢ <;> omega
-        · by_cases hkj : k = j <;> simp only [hij, hkj, ↓reduceIte] at hval ⊢ <;> omega
+          simp only [↓reduceIte]
+          omega
+        · simp only [hij, ↓reduceIte]
+          omega
       rw [hcomm, hα_eq]
       simp only [hαi_ne, ↓reduceIte]
       by_cases hik : i = k
@@ -872,7 +877,7 @@ private lemma partialDerivFun_monomial_coord_mul_of_isOpen {n : ℕ∞ω} (d : �
         have hsub_eq' : α - Finsupp.single i 1 = β := by rw [← hα_eq]; simp
         have hαi_val : (α i : ℝ) = (β i : ℝ) + 1 := by
           have := congrArg (· i) hα_eq
-          simp only [Finsupp.add_apply, Finsupp.single_eq_same] at this
+          simp only [add_apply, Finsupp.single_eq_same] at this
           exact_mod_cast this.symm
         rw [hs1, hsub_eq', hαi_val, add_smul, one_smul]
         abel
@@ -880,7 +885,7 @@ private lemma partialDerivFun_monomial_coord_mul_of_isOpen {n : ℕ∞ω} (d : �
           simp [EuclideanSpace.single, hik]
         have hαi_val : (α i : ℝ) = (β i : ℝ) := by
           have := congrArg (· i) hα_eq
-          simp only [Finsupp.add_apply, Finsupp.single_eq_of_ne hik, add_zero] at this
+          simp only [add_apply, Finsupp.single_eq_of_ne hik, add_zero] at this
           exact_mod_cast this.symm
         rw [hs0, zero_smul, zero_add, hαi_val]
 

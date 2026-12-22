@@ -22,6 +22,11 @@ space $V$, every two-coloring of $\mathbb{R}^3$ contains a monochromatic isometr
 * `EuclideanSpace.affineTriangle_twoColorRamsey_finThree`
 * `EuclideanSpace.hasRamseyArrow_obtuseTriangle_finThree_witness`
 * `EuclideanSpace.not_hasRamseyArrow_equilateral_finTwo_witness`
+
+## References
+
+* Panna Gehér, Arsenii Sagdeev, Géza Tóth, *Canonical theorems in geometric Ramsey theory*,
+  arXiv:2404.11454 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1064,7 +1069,8 @@ theorem not_hasRamseyArrow_equilateral_finTwo_witness :
   have hh2 : h ^ 2 = 3 / 4 := by dsimp only [h]; rw [div_pow, h3]; norm_num
   let col : EuclideanSpace ℝ (Fin 2) → Fin 2 :=
     fun x ↦ if Even (Int.floor (x 1 / h)) then 0 else 1
-  refine ⟨col, fun A' ⟨f, _, hf_iso⟩ ⟨c₀, hc₀⟩ ↦ ?_⟩
+  refine ⟨col, fun A' hcopy ⟨c₀, hc₀⟩ ↦ ?_⟩
+  obtain ⟨f, _, hf_iso⟩ := Metric.isIsometricCopy_iff.mp hcopy
   let p₀ : EuclideanSpace ℝ (Fin 2) := !₂[(0 : ℝ), 0]
   let p₁ : EuclideanSpace ℝ (Fin 2) := !₂[1, 0]
   let p₂ : EuclideanSpace ℝ (Fin 2) := !₂[1 / 2, h]
@@ -1078,9 +1084,9 @@ theorem not_hasRamseyArrow_equilateral_finTwo_witness :
     (sq_eq_sq₀ dist_nonneg zero_le_one).mp (by rw [hd_finTwo]; linarith [hh2])
   have hp12 : dist p₁ p₂ = 1 :=
     (sq_eq_sq₀ dist_nonneg zero_le_one).mp (by rw [hd_finTwo]; linarith [hh2])
-  let q₀ := (f ⟨p₀, by simp [p₀]⟩).1
-  let q₁ := (f ⟨p₁, by simp [p₁]⟩).1
-  let q₂ := (f ⟨p₂, by simp [p₂]⟩).1
+  let q₀ := (f ⟨p₀, by simp [p₀]⟩).val
+  let q₁ := (f ⟨p₁, by simp [p₁]⟩).val
+  let q₂ := (f ⟨p₂, by simp [p₂]⟩).val
   have hq01 : dist q₀ q₁ = 1 := by
     simpa [q₀, q₁, Subtype.dist_eq, hp01] using
       hf_iso.dist_eq ⟨p₀, by simp [p₀]⟩ ⟨p₁, by simp [p₁]⟩
@@ -1109,11 +1115,11 @@ theorem not_hasRamseyArrow_equilateral_finTwo_witness :
     by_cases hx : Even (Int.floor (x 1 / h)) <;>
       by_cases hy : Even (Int.floor (y 1 / h)) <;> simp [hx, hy] at hxy ⊢
   have hc01 : col q₀ = col q₁ :=
-    (hc₀ q₀ (f ⟨p₀, by simp [p₀]⟩).2).trans (hc₀ q₁ (f ⟨p₁, by simp [p₁]⟩).2).symm
+    (hc₀ q₀ (f ⟨p₀, by simp [p₀]⟩).property).trans (hc₀ q₁ (f ⟨p₁, by simp [p₁]⟩).property).symm
   have hc12 : col q₁ = col q₂ :=
-    (hc₀ q₁ (f ⟨p₁, by simp [p₁]⟩).2).trans (hc₀ q₂ (f ⟨p₂, by simp [p₂]⟩).2).symm
+    (hc₀ q₁ (f ⟨p₁, by simp [p₁]⟩).property).trans (hc₀ q₂ (f ⟨p₂, by simp [p₂]⟩).property).symm
   have hc20 : col q₂ = col q₀ :=
-    (hc₀ q₂ (f ⟨p₂, by simp [p₂]⟩).2).trans (hc₀ q₀ (f ⟨p₀, by simp [p₀]⟩).2).symm
+    (hc₀ q₂ (f ⟨p₂, by simp [p₂]⟩).property).trans (hc₀ q₀ (f ⟨p₀, by simp [p₀]⟩).property).symm
   obtain ⟨hp01_m, hk10, hk01, hlt1, hgt1⟩ := strip_pair_bounds hh_pos hh2 (hcol_ev q₀ q₁ hc01)
     (by linarith [sq_nonneg (q₁ 0 - q₀ 0), hsq_pair q₀ q₁ hq01])
   obtain ⟨hp12_m, hk21, hk12, hlt2, hgt2⟩ := strip_pair_bounds hh_pos hh2 (hcol_ev q₁ q₂ hc12)

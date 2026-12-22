@@ -13,7 +13,8 @@ import TauCeti.Analysis.Complex.Pompeiu.Pointwise
 import TauCeti.Analysis.Complex.Wirtinger.Beurling.Cauchy
 import TauCeti.Analysis.Complex.Wirtinger.Weyl
 import TauCeti.Analysis.Sobolev.WeakDeriv.Classical
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.Topology.Covering.Clopen
 import TauCeti.Topology.Covering.Proper
@@ -208,7 +209,7 @@ theorem memLp_exp_cauchyTransform_sub_one {p : ℝ≥0} (hp2 : (2 : ℝ≥0) < p
     have hp_ne0 : (p : ℝ≥0∞) ≠ 0 := (zero_lt_one.trans hp1).ne'
     obtain ⟨Mf, hMf⟩ := (isCompact_closedBall (0 : ℂ) R₁).exists_bound_of_continuousOn
       hf_cont.continuousOn
-    rw [memLp_iff,
+    rw [memLp_iff_eLpNorm_of_ne_zero hp_ne0,
       eLpNorm_indicator_eq_eLpNorm_restrict isClosed_closedBall.measurableSet.nullMeasurableSet]
     have hle : eLpNorm f (p : ℝ≥0∞) (volume.restrict (closedBall (0 : ℂ) R₁)) ≤
         eLpNorm (fun _ : ℂ ↦ max Mf 0) (p : ℝ≥0∞) (volume.restrict (closedBall (0 : ℂ) R₁)) := by

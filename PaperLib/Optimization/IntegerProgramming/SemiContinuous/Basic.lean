@@ -76,6 +76,9 @@ Reusable optimization infrastructure for semi-continuous real variables
   SIAM Review 57 (2015), 3–57, DOI: 10.1137/130915303.
 - R. G. Jeroslow and J. K. Lowe, *Modelling with integer variables*,
   Mathematical Programming Studies 22 (1984), 167–184, DOI: 10.1007/bfb0121015.
+* Katrin Halbig, Alexander Hoen, Ambros Gleixner, Jakob Witzig, Dieter Weninger, *A diving
+  heuristic for mixed-integer problems with unbounded semi-continuous variables*,
+  arXiv:2403.19411 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

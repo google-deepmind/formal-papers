@@ -45,6 +45,11 @@ which becomes an $R$-algebra isomorphism `toMatrixAlgEquiv` whenever `2` is inve
 * `QuaternionAlgebra.HybridNumber.toMatrix`, `QuaternionAlgebra.HybridNumber.toMatrixAlgEquiv`,
   `QuaternionAlgebra.HybridNumber.det_toMatrix`, `QuaternionAlgebra.HybridNumber.trace_toMatrix`:
   canonical $2 \times 2$ matrix representation and splitting isomorphism when `2` is invertible.
+
+## References
+
+* Selime Beyza Özçevik, Abdullah Dertli, Savaş Karaahmetoğlu, *Fibonacci-Lucas Spinors Obtained
+  from Hybrid Numbers*, arXiv:2406.15393 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

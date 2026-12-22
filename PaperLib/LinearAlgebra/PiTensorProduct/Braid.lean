@@ -172,7 +172,7 @@ theorem mem_jSlots_iff {m : ℕ} (P : Composition m) (j : Fin P.length) (p : P.S
 
 /-- Complementary slot type indexing all pairs `(r, q)` with `r ≠ j`. -/
 abbrev ComplSlotIndex {m : ℕ} (P : Composition m) (j : Fin P.length) : Type :=
-  Σ r : ({j}ᶜ : Set (Fin P.length)), Fin (P.blocksFun r.1)
+  Σ r : ({j}ᶜ : Set (Fin P.length)), Fin (P.blocksFun r.val)
 
 /-- Slot bijection `Q.SlotIndex ≃ P.SlotIndex` induced by a block-size-preserving bijection
 `e : Fin Q.length ≃ Fin P.length`. -/
@@ -195,15 +195,15 @@ def reorderComplSlotEquiv {m m' : ℕ} {P : Composition m} {Q : Composition m'}
     (e : Fin Q.length ≃ Fin P.length) (he : ∀ j, P.blocksFun (e j) = Q.blocksFun j)
     (j : Fin Q.length) :
     Q.ComplSlotIndex j ≃ P.ComplSlotIndex (e j) :=
-  Equiv.sigmaCongr (e.subtypeEquiv fun _ ↦ by simp) fun r ↦ finCongr (he r.1).symm
+  Equiv.sigmaCongr (e.subtypeEquiv fun _ ↦ by simp) fun r ↦ finCongr (he r.val).symm
 
 /-- Evaluation of `Composition.reorderComplSlotEquiv` on `⟨r, q⟩`. -/
 @[simp, grind =]
 theorem reorderComplSlotEquiv_apply {m m' : ℕ} {P : Composition m} {Q : Composition m'}
     (e : Fin Q.length ≃ Fin P.length) (he : ∀ j, P.blocksFun (e j) = Q.blocksFun j)
-    (j : Fin Q.length) (r : ({j}ᶜ : Set (Fin Q.length))) (q : Fin (Q.blocksFun r.1)) :
+    (j : Fin Q.length) (r : ({j}ᶜ : Set (Fin Q.length))) (q : Fin (Q.blocksFun r.val)) :
     reorderComplSlotEquiv e he j ⟨r, q⟩ =
-      ⟨(e.subtypeEquiv fun _ ↦ by simp) r, finCongr (he r.1).symm q⟩ :=
+      ⟨(e.subtypeEquiv fun _ ↦ by simp) r, finCongr (he r.val).symm q⟩ :=
   rfl
 
 /-- Canonical bijection between `Fin (P.blocksFun i)` and the `i`-th fiber
@@ -211,7 +211,7 @@ theorem reorderComplSlotEquiv_apply {m m' : ℕ} {P : Composition m} {Q : Compos
 def blockFiberEquiv {m : ℕ} (P : Composition m) (i : Fin P.length) :
     Fin (P.blocksFun i) ≃ {p : P.SlotIndex // p.1 = i} where
   toFun r := ⟨⟨i, r⟩, rfl⟩
-  invFun p := p.2 ▸ p.1.2
+  invFun p := p.property ▸ p.val.2
   left_inv _ := rfl
   right_inv := by rintro ⟨⟨_, _⟩, rfl⟩; rfl
 
@@ -447,13 +447,13 @@ theorem subsetInsertEquiv_tmul_tprod {ι : Type*} {M : ι → Type*}
 /-- Bijection splitting a dependent sum `Σ r : κ, δ r` into the `j`-block `δ j` and the
 complementary blocks `Σ r : ({j}ᶜ : Set κ), δ r.1`. -/
 def sigmaBlockSplitEquiv {κ : Type*} [DecidableEq κ] (δ : κ → Type*) (j : κ) :
-    (Σ r : κ, δ r) ≃ δ j ⊕ (Σ r : ({j}ᶜ : Set κ), δ r.1) where
+    (Σ r : κ, δ r) ≃ δ j ⊕ (Σ r : ({j}ᶜ : Set κ), δ r.val) where
   toFun p :=
     if h : p.1 = j then .inl (h ▸ p.2)
     else .inr ⟨⟨p.1, Set.mem_compl_singleton_iff.mpr h⟩, p.2⟩
   invFun
     | .inl i => ⟨j, i⟩
-    | .inr p => ⟨p.1.1, p.2⟩
+    | .inr p => ⟨p.1.val, p.2⟩
   left_inv := by
     rintro ⟨r, i⟩
     by_cases h : r = j
@@ -491,8 +491,8 @@ theorem sigmaBlockSplitEquiv_symm_inl {κ : Type*} [DecidableEq κ] (δ : κ →
 /-- Evaluation of `(PiTensorProduct.sigmaBlockSplitEquiv δ j).symm` on `Sum.inr p`. -/
 @[simp, grind =]
 theorem sigmaBlockSplitEquiv_symm_inr {κ : Type*} [DecidableEq κ] (δ : κ → Type*) (j : κ)
-    (p : Σ r : ({j}ᶜ : Set κ), δ r.1) :
-    (sigmaBlockSplitEquiv δ j).symm (.inr p) = ⟨p.1.1, p.2⟩ :=
+    (p : Σ r : ({j}ᶜ : Set κ), δ r.val) :
+    (sigmaBlockSplitEquiv δ j).symm (.inr p) = ⟨p.1.val, p.2⟩ :=
   rfl
 
 variable (R) in
@@ -501,7 +501,7 @@ variable (R) in
 noncomputable def blockInsertEquiv {κ : Type*} [DecidableEq κ] {δ : κ → Type*}
     (W : (Σ r : κ, δ r) → Type*) [∀ p, AddCommMonoid (W p)] [∀ p, Module R (W p)] (j : κ) :
     (⨂[R] i : δ j, W ⟨j, i⟩) ⊗[R]
-      (⨂[R] p : (Σ r : ({j}ᶜ : Set κ), δ r.1), W ⟨p.1.1, p.2⟩) ≃ₗ[R]
+      (⨂[R] p : (Σ r : ({j}ᶜ : Set κ), δ r.val), W ⟨p.1.val, p.2⟩) ≃ₗ[R]
       ⨂[R] p : (Σ r : κ, δ r), W p :=
   (tmulEquivDep R (fun x ↦ W ((sigmaBlockSplitEquiv δ j).symm x))).trans
     (reindex R W (sigmaBlockSplitEquiv δ j)).symm
@@ -522,7 +522,7 @@ theorem blockInsertEquiv_symm_tprod {κ : Type*} [DecidableEq κ] {δ : κ → T
     (j : κ) (w : ∀ p : (Σ r : κ, δ r), W p) :
     (blockInsertEquiv R W j).symm (⨂ₜ[R] p, w p) =
       (⨂ₜ[R] i : δ j, w ⟨j, i⟩) ⊗ₜ[R]
-        (⨂ₜ[R] p : (Σ r : ({j}ᶜ : Set κ), δ r.1), w ⟨p.1.1, p.2⟩) := by
+        (⨂ₜ[R] p : (Σ r : ({j}ᶜ : Set κ), δ r.val), w ⟨p.1.val, p.2⟩) := by
   have h1 : (reindex R W (sigmaBlockSplitEquiv δ j)) (⨂ₜ[R] p, w p) =
       ⨂ₜ[R] x, w ((sigmaBlockSplitEquiv δ j).symm x) :=
     reindex_tprod (sigmaBlockSplitEquiv δ j) w
@@ -537,7 +537,7 @@ theorem blockInsertEquiv_symm_tprod {κ : Type*} [DecidableEq κ] {δ : κ → T
 theorem blockInsertEquiv_tmul_tprod {κ : Type*} [DecidableEq κ] {δ : κ → Type*}
     {W : (Σ r : κ, δ r) → Type*} [∀ p, AddCommMonoid (W p)] [∀ p, Module R (W p)]
     (j : κ) (a : ∀ i : δ j, W ⟨j, i⟩)
-    (b : ∀ p : (Σ r : ({j}ᶜ : Set κ), δ r.1), W ⟨p.1.1, p.2⟩) :
+    (b : ∀ p : (Σ r : ({j}ᶜ : Set κ), δ r.val), W ⟨p.1.val, p.2⟩) :
     blockInsertEquiv R W j ((⨂ₜ[R] i : δ j, a i) ⊗ₜ[R] (⨂ₜ[R] p, b p)) =
       ⨂ₜ[R] p,
         (if h : p.1 = j then
@@ -561,7 +561,7 @@ theorem blockInsertEquiv_self_tmul_tprod {κ : Type*} [DecidableEq κ] {δ : κ 
     (j : κ) (w : ∀ p : (Σ r : κ, δ r), W p) :
     blockInsertEquiv R W j
       ((⨂ₜ[R] i : δ j, w ⟨j, i⟩) ⊗ₜ[R]
-        (⨂ₜ[R] p : (Σ r : ({j}ᶜ : Set κ), δ r.1), w ⟨p.1.1, p.2⟩)) =
+        (⨂ₜ[R] p : (Σ r : ({j}ᶜ : Set κ), δ r.val), w ⟨p.1.val, p.2⟩)) =
       ⨂ₜ[R] p, w p := by
   rw [← blockInsertEquiv_symm_tprod j w, LinearEquiv.apply_symm_apply]
 
@@ -574,8 +574,8 @@ theorem blockInsertEquiv_symm_sigmaEquiv_tprod {κ : Type*} [Finite κ] [Decidab
     (blockInsertEquiv R W j).symm
         (sigmaEquiv (R := R) (M := fun r i ↦ W ⟨r, i⟩) (tprod R fun r ↦ tprod R (w r))) =
       (tprod R (w j)) ⊗ₜ[R]
-        sigmaEquiv (R := R) (M := fun (r : ({j}ᶜ : Set κ)) (i : δ r.1) ↦ W ⟨r.1, i⟩)
-          (tprod R fun r : ({j}ᶜ : Set κ) ↦ tprod R (w r.1)) := by
+        sigmaEquiv (R := R) (M := fun (r : ({j}ᶜ : Set κ)) (i : δ r.val) ↦ W ⟨r.val, i⟩)
+          (tprod R fun r : ({j}ᶜ : Set κ) ↦ tprod R (w r.val)) := by
   rw [sigmaEquiv_tprod, blockInsertEquiv_symm_tprod, sigmaEquiv_tprod]
 
 /-- Equivalence-level compatibility between `PiTensorProduct.blockInsertEquiv`,
@@ -587,10 +587,10 @@ theorem sigmaEquiv_trans_blockInsertEquiv_symm {κ : Type*} [Finite κ] [Decidab
     (sigmaEquiv (R := R) (M := fun r i ↦ W ⟨r, i⟩)).trans (blockInsertEquiv R W j).symm =
       (singleSlotInsertEquiv R (fun r : κ ↦ ⨂[R] i : δ r, W ⟨r, i⟩) j).symm.trans
         (LinearEquiv.lTensor (⨂[R] i : δ j, W ⟨j, i⟩)
-          (sigmaEquiv (R := R) (M := fun (r : ({j}ᶜ : Set κ)) (i : δ r.1) ↦ W ⟨r.1, i⟩))) := by
+          (sigmaEquiv (R := R) (M := fun (r : ({j}ᶜ : Set κ)) (i : δ r.val) ↦ W ⟨r.val, i⟩))) := by
   apply LinearEquiv.toLinearMap_injective
   refine ext_sigma_tprod fun w ↦ ?_
-  simp only [LinearEquiv.coe_coe, LinearEquiv.trans_apply,
+  simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
     blockInsertEquiv_symm_sigmaEquiv_tprod, singleSlotInsertEquiv_symm_tprod,
     LinearEquiv.lTensor_tmul]
 
@@ -714,7 +714,7 @@ theorem mem_dualAnnihilator_mapEquiv_predualEquiv_iff {K V W : Type*} [Field K]
   · rw [← Module.apply_predualEquiv]
     exact h (Module.predualEquiv ϕ w) (Submodule.mem_map_of_mem hw)
   · rcases Submodule.mem_map.mp hv with ⟨w, hw, rfl⟩
-    rw [LinearEquiv.coe_coe, Module.apply_predualEquiv]
+    rw [LinearEquiv.coe_toLinearMap, Module.apply_predualEquiv]
     exact h w hw
 
 variable (R : Type*) [CommSemiring R]

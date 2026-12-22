@@ -38,6 +38,8 @@ $\bigcap_{\psi \in \mathcal{D}_{m,n}} V_{m,n}(\psi) \subseteq \mathbf{Bad}^{\bm{
   **15** (1955), no. 1, 84–112, doi:10.4064/sm-15-1-84-112.
 * W. M. Schmidt, *Diophantine Approximation*, Lecture Notes in Mathematics, Springer, 1980,
   doi:10.1007/bfb0087376.
+* Bing Li, Bo Wang, *Ramírez's problems and fibers on well approximable set of systems of affine
+  forms*, arXiv:2504.02583 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

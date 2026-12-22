@@ -43,6 +43,12 @@ orthogonal-polynomial properties:
   `Zernike.eval_radialPoly_eq_integral_chebyshevU`,
   `Zernike.radialPoly_eq_polynomial_zernikeRadial`,
   `Zernike.eval_radialPoly_eq_real_radialZernikePoly`.
+
+## References
+
+* Patrice Koehl, Stephan Tillmann, *An Edge-Based Formulation for the Exact Computation of
+  High-Order Zernike Moments of 2D Shapes and Images*, arXiv:2607.11158 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

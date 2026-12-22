@@ -58,6 +58,11 @@ This module constructs `freeBraidedBracket`, `nicholsBraidedBracket`, and
   `NicholsAlgebra.not_finite_nicholsBraidedLieAlgebra_of_diag_eq_one_of_mutualBraiding_ne_one`,
   `NicholsAlgebra.diag_ne_one_of_connected_of_finite_nicholsBraidedLieAlgebra`,
   `NicholsAlgebra.rankOneTrivial_nicholsBraidedLie_finite_and_nichols_infinite`
+
+## References
+
+* Zhengtang Tan, Shouchuan Zhang, *Classification of quasi-affine Generalized Dynkin Diagrams
+  with Rank 3 and Rank 2*, arXiv:2406.12867 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -514,8 +519,8 @@ private theorem submodule_finite_of_injective_alg {A B : Type*}
   have hL₂_fg : L₂.FG := Module.Finite.iff_fg.mp hfin
   have hmap_fg : (Submodule.map φ L₁).FG := Submodule.FG.of_le hL₂_fg hle
   rcases Submodule.fg_def.mp hmap_fg with ⟨S, hS_fin, hS_span⟩
-  have hmemS : ∀ y : S, ∃ x ∈ L₁, φ x = y.1 := fun y ↦
-    Submodule.mem_map.mp (hS_span ▸ Submodule.subset_span y.2)
+  have hmemS : ∀ y : S, ∃ x ∈ L₁, φ x = y.val := fun y ↦
+    Submodule.mem_map.mp (hS_span ▸ Submodule.subset_span y.property)
   choose g hg_mem hg_eq using hmemS
   have _ : Finite S := hS_fin.to_subtype
   refine Module.Finite.iff_fg.mpr (Submodule.fg_def.mpr ⟨Set.range g, Set.finite_range g, ?_⟩)
@@ -534,7 +539,7 @@ private theorem submodule_finite_of_injective_alg {A B : Type*}
         exact ⟨g ⟨z, hz⟩, ⟨⟨z, hz⟩, rfl⟩, hg_eq ⟨z, hz⟩⟩
       · rintro ⟨_, ⟨y, rfl⟩, rfl⟩
         rw [hg_eq y]
-        exact y.2
+        exact y.property
     rw [hspan_eq, ← Submodule.map_span] at hφx
     rcases hφx with ⟨x', hx', hφeq⟩
     rwa [← hφ hφeq]
@@ -616,7 +621,7 @@ theorem not_finite_nicholsBraidedLieAlgebra_of_diag_eq_one_of_mutualBraiding_ne_
     apply hli_amb
     have hval := congrArg Subtype.val heq
     simpa [Finsupp.linearCombination_apply, Finsupp.sum] using hval
-  have _ : Finite ℕ := Cardinal.lt_aleph0_iff_finite.mp hli.lt_aleph0_of_finite
+  have _ : Finite ℕ := Cardinal.mk_lt_aleph0_iff.mp hli.lt_aleph0_of_finite
   exact Set.infinite_univ (Set.finite_univ (α := ℕ))
 
 /-- On a nontrivial connected generalized Dynkin graph in characteristic zero,

@@ -652,7 +652,7 @@ theorem isKerIsomorphism_of_isInvertible (e : X ≃L[ℝ] X) {P₁ P₂ : X →L
     change P₂ (e v) = 0
     have h1 := DFunLike.congr_fun hcomm (v : X)
     change e (P₁ v) = P₂ (e v) at h1
-    have hv : P₁ v = 0 := v.2
+    have hv : P₁ v = 0 := v.property
     rw [← h1, hv, map_zero]
   have hinv : ∀ w : LinearMap.ker (P₂ : X →ₗ[ℝ] X),
       e.symm w ∈ LinearMap.ker (P₁ : X →ₗ[ℝ] X) := by
@@ -662,7 +662,7 @@ theorem isKerIsomorphism_of_isInvertible (e : X ≃L[ℝ] X) {P₁ P₂ : X →L
     have h1 := DFunLike.congr_fun hcomm (e.symm w)
     change e (P₁ (e.symm w)) = P₂ (e (e.symm w)) at h1
     rw [e.apply_symm_apply] at h1
-    have hw : P₂ w = 0 := w.2
+    have hw : P₂ w = 0 := w.property
     rw [hw] at h1
     exact e.injective (by simpa using h1)
   let fwd : LinearMap.ker (P₁ : X →ₗ[ℝ] X) →L[ℝ] LinearMap.ker (P₂ : X →ₗ[ℝ] X) :=
@@ -671,13 +671,9 @@ theorem isKerIsomorphism_of_isInvertible (e : X ≃L[ℝ] X) {P₁ P₂ : X →L
   let bwd : LinearMap.ker (P₂ : X →ₗ[ℝ] X) →L[ℝ] LinearMap.ker (P₁ : X →ₗ[ℝ] X) :=
     ((e.symm : X →L[ℝ] X).comp (LinearMap.ker (P₂ : X →ₗ[ℝ] X)).subtypeL).codRestrict
       (LinearMap.ker (P₁ : X →ₗ[ℝ] X)) hinv
-  refine ⟨ContinuousLinearEquiv.equivOfInverse fwd bwd ?_ ?_, fun v ↦ rfl⟩
-  · intro v
-    ext
-    exact e.symm_apply_apply (v : X)
-  · intro w
-    ext
-    exact e.apply_symm_apply (w : X)
+  refine ⟨ContinuousLinearEquiv.ofContinuousLinearMap fwd bwd
+    (ContinuousLinearMap.ext fun w ↦ Subtype.ext (e.apply_symm_apply (w : X)))
+    (ContinuousLinearMap.ext fun v ↦ Subtype.ext (e.symm_apply_apply (v : X))), fun v ↦ rfl⟩
 
 /-- The backward evolution operator `Φ_A(m, k) (Id - P_k)` for `m ≤ k`, obtained by inverting the
 kernel restriction `Φ_A(k, m)|_{ker P_m} : ker P_m ≃L[ℝ] ker P_k` on the range `ker P_k` of
@@ -1294,7 +1290,7 @@ theorem exists_hasDiscreteMuDichotomyWith_real :
     simp
   · intro _ _
     refine ⟨ContinuousLinearEquiv.refl ℝ _, fun v ↦ ?_⟩
-    have hv : (v : ℝ) = 0 := v.2
+    have hv : (v : ℝ) = 0 := v.property
     change (v : ℝ) = ((1 / 2 : ℝ) • ContinuousLinearMap.id ℝ ℝ) (v : ℝ)
     simp [hv]
   · intro m k _hk hkm
@@ -1306,7 +1302,7 @@ theorem exists_hasDiscreteMuDichotomyWith_real :
     have hpow : (1 / 2 : ℝ) ^ (m - k) = Real.exp (-(Real.log 2 * ((m - k : ℕ) : ℝ))) := by
       have hhalf : (1 / 2 : ℝ) = Real.exp (-Real.log 2) := by
         rw [Real.exp_neg, Real.exp_log (by norm_num), one_div]
-      rw [hhalf, ← Real.exp_nat_mul]
+      rw [hhalf, ← Real.exp_natCast_mul]
       congr 1
       ring
     rw [hpow, Nat.cast_sub hkm]
@@ -1323,7 +1319,7 @@ theorem exists_hasDiscreteMuDichotomyWith_real :
       symm
       refine eq_discreteEvolBack_of_comp hmk hidem ?_ ?_ ?_
       · refine ⟨ContinuousLinearEquiv.refl ℝ _, fun v ↦ ?_⟩
-        have hv : (v : ℝ) = 0 := v.2
+        have hv : (v : ℝ) = 0 := v.property
         change (v : ℝ) = discreteEvol
           (fun _ : ℕ ↦ (1 / 2 : ℝ) • ContinuousLinearMap.id ℝ ℝ) k m (v : ℝ)
         rw [hv, map_zero]

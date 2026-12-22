@@ -48,6 +48,12 @@ criteria for discrete-time affine linear parameter-varying (AF-LPV) state-space 
   `Dynamics.AffineLPV.isReachable_iff_extendedReachRank`,
   `Dynamics.AffineLPV.extendedObsMatrix`, `Dynamics.AffineLPV.extendedObsRank`,
   `Dynamics.AffineLPV.isObservable_iff_extendedObsRank`.
+
+## References
+
+* Mihály Petreczky, Ziad Alkhoury, Guillaume Mercère, *On the equivalence between functionally
+  affine LPV state-space representations and LFT models*, arXiv:2505.14993 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -104,7 +110,7 @@ theorem exists_dual_points_of_linearIndependent {α P K : Type*} [Field K]
   have hcard : Fintype.card b = Fintype.card α := by
     rw [← Module.finrank_eq_card_basis B₀, Module.finrank_fintype_fun_eq_card K]
   let e : α ≃ b := (Fintype.equivOfCardEq hcard).symm
-  have hpts_ex : ∀ r : α, ∃ p : P, E p = (e r).1 := fun r ↦ hb_sub (e r).2
+  have hpts_ex : ∀ r : α, ∃ p : P, E p = (e r).val := fun r ↦ hb_sub (e r).property
   choose pts hpts using hpts_ex
   have hli_pts : LinearIndependent K (fun r ↦ E (pts r)) := by
     have heq : (fun r ↦ E (pts r)) = ((↑) : b → (α → K)) ∘ e := funext hpts
@@ -937,7 +943,7 @@ private lemma span_cols_extendedReachMatrix_eq (sys : AffineLPV P ι X U Y K) (N
 theorem AffineLPV.extendedReachRank_eq_finrank_reachSubmodule [Fintype ι]
     (sys : AffineLPV P ι X U Y K) :
     sys.extendedReachRank = Module.finrank K sys.reachSubmodule := by
-  rw [extendedReachRank_def, Matrix.rank_eq_finrank_span_cols,
+  rw [extendedReachRank_def, ← Matrix.finrank_span_range_col,
     span_cols_extendedReachMatrix_eq, reachSubmoduleUpTo_dim]
 
 /-- Full-rank characterization of reachability:
@@ -1009,7 +1015,7 @@ private lemma ker_extendedObsMatrix_eq (sys : AffineLPV P ι X U Y K) (N : ℕ) 
 `sys.extendedObsRank + Module.finrank K sys.unobsSubmodule = sys.dim`. -/
 theorem AffineLPV.extendedObsRank_add_finrank_unobsSubmodule (sys : AffineLPV P ι X U Y K) :
     sys.extendedObsRank + Module.finrank K sys.unobsSubmodule = sys.dim := by
-  rw [extendedObsRank_def, Matrix.rank_eq_finrank_span_cols, ← Matrix.range_mulVecLin,
+  rw [extendedObsRank_def, ← Matrix.finrank_span_range_col, ← Matrix.range_mulVecLin,
     ← sys.unobsSubmoduleUpTo_dim, ← ker_extendedObsMatrix_eq sys sys.dim,
     LinearMap.finrank_range_add_finrank_ker, Module.finrank_fintype_fun_eq_card K, dim_def]
 

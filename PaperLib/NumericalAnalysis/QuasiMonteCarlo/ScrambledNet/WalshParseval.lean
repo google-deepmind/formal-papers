@@ -34,6 +34,11 @@ scrambled digital nets (`QMC.scrambledQMC`, `QMC.hasSum_variance_scrambledQMC`,
 - `QMC.variance_scrambledQMC_hammersley2D_walsh_cancel`,
   `QMC.variance_scrambledQMC_hammersley2D_walsh_pos`: non-vacuous variance cancellation and
   positive-variance witnesses on the 2D Hammersley net.
+
+## References
+
+* Yang Liu, *Integrability of weak mixed first-order derivatives and convergence rates of
+  scrambled digital nets*, arXiv:2502.02266 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -541,7 +546,7 @@ theorem orthogonal_span_walshMultiLp_eq_bot {b s : ℕ} (hb : 1 < b) :
     | iUnion g g_disj g_meas ih =>
       rw [integral_iUnion g_meas g_disj hf_int.integrableOn]
       simp [ih]
-  exact Lp.ext ((Lp.ae_eq_zero_of_forall_setIntegral_eq_zero f two_ne_zero ENNReal.ofNat_ne_top
+  exact Lp.ext ((Lp.ae_eq_zero_of_forall_setIntegral_eq_zero f ENNReal.ofNat_ne_top
     (fun _ _ _ ↦ hf_int.integrableOn) (fun S hS _ ↦ h_all S hS)).trans
     (Lp.coeFn_zero ℂ 2 ν).symm)
 

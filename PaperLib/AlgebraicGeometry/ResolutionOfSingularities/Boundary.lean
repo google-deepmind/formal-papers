@@ -5,9 +5,11 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 
 import PaperLib.AlgebraicGeometry.Blowup.CenterAlgebra
 import TauCeti.Algebra.Regular.SMul
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.SchematicDensity
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Stalk
 import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 import TauCeti.RingTheory.Localization.Ideal
+import TauCeti.RingTheory.MvPolynomial.Ideal
 import TauCeti.RingTheory.RingHom.Quotient
 
 /-!
@@ -57,7 +59,7 @@ equipped with its reduced induced closed subscheme structure.
   and factor splitting of effective Cartier divisors.
 * `AlgebraicGeometry.Scheme.IdealSheafData.IsNormalCrossings.of_isIso`,
   `AlgebraicGeometry.Scheme.IdealSheafData.isNormalCrossings_comap_iff_of_isIso`,
-  `AlgebraicGeometry.Scheme.IdealSheafData.IsNormalCrossings`:
+  `PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings`:
   `radical_of_isEffectiveCartier_of_le_radical`, `smooth_irreducibleComponent`:
   isomorphism invariance, subdivisor radical stability, and component smoothness for algebraic
   normal crossings divisors.
@@ -136,27 +138,6 @@ end ExceptionalLocus
 
 section DensityObstructions
 
-private lemma dense_support_compl_of_isEffectiveCartier {X : Scheme.{u}}
-    {D : X.IdealSheafData} (hD : D.IsEffectiveCartier) :
-    Dense (D.support.compl : Set X) := by
-  refine dense_iff_inter_open.mpr fun W hW ⟨x, hxW⟩ ↦ ?_
-  obtain ⟨U, hUW, hxU, a, ha, hUa⟩ := hD.exists_eq_span_singleton_le ⟨W, hW⟩ hxW
-  have hU : IsAffineOpen U.1 := U.2
-  have hnt : Nontrivial Γ(X, U) := RingHom.domain_nontrivial (X.presheaf.germ U.1 x hxU).hom
-  have hnot_nil : a ∉ nilradical Γ(X, U) := fun ⟨n, hn⟩ ↦ by
-    have hn0 : a ^ n = 0 := hn
-    exact zero_ne_one ((ha.pow n) (by
-      simp only [smul_eq_mul, hn0, zero_mul] : a ^ n • (0 : Γ(X, U)) = a ^ n • 1))
-  rw [nilradical_eq_sInf, Ideal.mem_sInf] at hnot_nil
-  push Not at hnot_nil
-  obtain ⟨p, hp, hap⟩ := hnot_nil
-  let q : PrimeSpectrum Γ(X, U) := ⟨p, hp⟩
-  refine ⟨hU.fromSpec q, hUW (hU.range_fromSpec.le ⟨q, rfl⟩), fun hmem ↦ hap ?_⟩
-  have hmem' : q ∈ PrimeSpectrum.zeroLocus (D.ideal U : Set Γ(X, U)) :=
-    (Set.ext_iff.mp (D.fromSpec_preimage_support hU) q).mp hmem
-  rwa [PrimeSpectrum.mem_zeroLocus, hUa, SetLike.coe_subset_coe,
-    Ideal.span_singleton_le_iff_mem] at hmem'
-
 /-- If `f : Y ⟶ X` is a desingularization of `X`, then `X.regularLocus` is dense in `X`. -/
 theorem IsDesingularization.dense_regularLocus {Y X : Scheme.{u}} (f : Y ⟶ X)
     [IsDesingularization f] : Dense X.regularLocus :=
@@ -182,8 +163,7 @@ theorem not_admitsStrongResolution_of_regularLocus_eq_empty {X : Scheme.{u}} [No
 theorem IsPrincipalization.dense_support_compl {X Y : Scheme.{u}} (I : X.IdealSheafData)
     (f : Y ⟶ X) [IsPrincipalization I f] : Dense (I.support.compl : Set X) := by
   have hdY : Dense ((I.comap f).support.compl : Set Y) :=
-    dense_support_compl_of_isEffectiveCartier
-      (IsPrincipalization.isEffectiveCartier_comap (I := I) (f := f))
+    (IsPrincipalization.isEffectiveCartier_comap (I := I) (f := f)).dense_support_compl
   refine dense_iff_inter_open.mpr fun U hU hUne ↦ ?_
   obtain ⟨_, hxU, y, rfl⟩ := (IsDominant.denseRange (f := f)).inter_open_nonempty U hU hUne
   obtain ⟨y', hy'U, hy'c⟩ := hdY.inter_open_nonempty (f ⁻¹' U) (hU.preimage f.continuous) ⟨y, hxU⟩
@@ -216,14 +196,14 @@ theorem Scheme.IdealSheafData.isEffectiveCartier_comap_of_isBirational {Y X : Sc
     [IsReduced Y] {D : X.IdealSheafData} (hD : D.IsEffectiveCartier) (f : Y ⟶ X)
     [hf : IsBirational f] : (D.comap f).IsEffectiveCartier := by
   have hdY : Dense (f ⁻¹ᵁ D.support.compl : Set Y) :=
-    hf.dense_preimage (dense_support_compl_of_isEffectiveCartier hD)
+    hf.dense_preimage hD.dense_support_compl
   rw [Scheme.IdealSheafData.isEffectiveCartier_iff]
   intro y
   obtain ⟨U, hfyU, a, -, hUa⟩ := (Scheme.IdealSheafData.isEffectiveCartier_iff D).mp hD (f y)
   obtain ⟨_, ⟨V, hV, rfl⟩, hyV, hVU⟩ :=
-    Y.isBasis_affineOpens.exists_subset_of_mem_open hfyU (f ⁻¹ᵁ U.1).isOpen
+    Y.isBasis_affineOpens.exists_subset_of_mem_open hfyU (f ⁻¹ᵁ U.val).isOpen
   let V' : Y.affineOpens := ⟨V, hV⟩
-  let b : Γ(Y, V') := f.appLE U.1 V'.1 hVU a
+  let b : Γ(Y, V') := f.appLE U.val V'.val hVU a
   refine ⟨V', hyV, b, fun r₁ r₂ hr ↦ ?_,
     by rw [D.ideal_comap_of_le f U V' hVU, hUa, Ideal.map_span, Set.image_singleton]⟩
   have hbr : b * (r₁ - r₂) = 0 := by dsimp only [smul_eq_mul] at hr; linear_combination hr
@@ -231,7 +211,7 @@ theorem Scheme.IdealSheafData.isEffectiveCartier_comap_of_isBirational {Y X : Sc
   refine eq_zero_of_basicOpen_eq_bot (r₁ - r₂) (eq_bot_iff.mpr fun z hz ↦ ?_)
   obtain ⟨z', hz'r, hz'c⟩ :=
     hdY.inter_open_nonempty (Y.basicOpen (r₁ - r₂) : Set Y) (Y.basicOpen (r₁ - r₂)).isOpen ⟨z, hz⟩
-  have hz'V : z' ∈ V'.1 := Y.basicOpen_le (r₁ - r₂) hz'r
+  have hz'V : z' ∈ V'.val := Y.basicOpen_le (r₁ - r₂) hz'r
   have hfz'a : f z' ∈ X.basicOpen a := by
     by_contra hna
     apply hz'c
@@ -241,12 +221,12 @@ theorem Scheme.IdealSheafData.isEffectiveCartier_comap_of_isBirational {Y X : Sc
     obtain ⟨q, rfl⟩ := Ideal.mem_span_singleton.mp hs
     exact hna ((Scheme.basicOpen_mul X a q ▸ hqs).1)
   have hz'b : z' ∈ Y.basicOpen b := by
-    change z' ∈ Y.basicOpen (Y.presheaf.map (homOfLE hVU).op (f.app U.1 a))
-    rw [Scheme.basicOpen_res Y (f.app U.1 a) (homOfLE hVU).op, ← Scheme.preimage_basicOpen]
+    change z' ∈ Y.basicOpen (Y.presheaf.map (homOfLE hVU).op (f.app U.val a))
+    rw [Scheme.basicOpen_res Y (f.app U.val a) (homOfLE hVU).op, ← Scheme.preimage_basicOpen]
     exact ⟨hz'V, hfz'a⟩
   have hmem0 : z' ∈ Y.basicOpen (0 : Γ(Y, V')) := hbr ▸ (Scheme.basicOpen_mul Y b (r₁ - r₂)).symm ▸
     ⟨hz'b, hz'r⟩
-  exact (Scheme.basicOpen_zero Y V'.1 ▸ hmem0).elim
+  exact (Scheme.basicOpen_zero Y V'.val ▸ hmem0).elim
 
 /-- **Factor splitting of effective Cartier divisors (left)**: on any scheme `X`, if a product
 `I * J` of ideal sheaves is an effective Cartier divisor, then `I` is an effective Cartier divisor.
@@ -260,7 +240,7 @@ product `I * J` of ideal sheaves is an effective Cartier divisor, then `J` is an
 divisor. -/
 theorem Scheme.IdealSheafData.isEffectiveCartier_of_mul_right {X : Scheme.{u}}
     {I J : X.IdealSheafData} (hIJ : (I * J).IsEffectiveCartier) : J.IsEffectiveCartier :=
-  Scheme.IdealSheafData.isEffectiveCartier_of_mul_left (mul_comm I J ▸ hIJ)
+  hIJ.of_mul_right
 
 end EffectiveCartier
 
@@ -322,76 +302,34 @@ private lemma exists_associated_prod_pow_of_dvd_prod_pow {R ι : Type*} [CommRin
         (Finset.prod_congr rfl fun i hi ↦
           by rw [Function.update_of_ne (by rintro rfl; exact has hi)])))
 
-private lemma isRadical_span_singleton_of_dvd {R : Type*} [CommRing R] [IsDomain R]
-    {a b : R} (hb : b ≠ 0) (hab : a ∣ b) (hrad : (Ideal.span {b}).IsRadical) :
-    (Ideal.span {a}).IsRadical := by
-  obtain ⟨c, rfl⟩ := hab
-  intro z ⟨k, hk⟩
-  rw [Ideal.mem_span_singleton] at hk ⊢
-  cases k with
-  | zero => exact (pow_zero z ▸ hk).trans (one_dvd z)
-  | succ n =>
-    obtain ⟨q, hq⟩ := hk
-    have hmul : a * c ∣ (z * c) ^ (n + 1) := ⟨q * c ^ n, by rw [mul_pow, hq, pow_succ']; ring⟩
-    obtain ⟨r, hr⟩ := Ideal.mem_span_singleton.mp (hrad ⟨n + 1, Ideal.mem_span_singleton.mpr hmul⟩)
-    exact ⟨r, mul_right_cancel₀ (right_ne_zero_of_mul hb) (by linear_combination hr)⟩
-
-private noncomputable def mvPolynomialQuotientXEquiv (K : Type u) [Field K] {n : ℕ} (k : Fin n) :
-    (MvPolynomial (Fin n) K ⧸ Ideal.span {MvPolynomial.X (R := K) k}) ≃ₐ[K]
-      MvPolynomial {j : Fin n // j ≠ k} K := by
-  classical
-  let J : Ideal (MvPolynomial (Fin n) K) := Ideal.span {MvPolynomial.X k}
-  let π : MvPolynomial (Fin n) K →ₐ[K] MvPolynomial {j : Fin n // j ≠ k} K :=
-    MvPolynomial.aeval fun j ↦ if h : j = k then 0 else MvPolynomial.X ⟨j, h⟩
-  let ι : MvPolynomial {j : Fin n // j ≠ k} K →ₐ[K] MvPolynomial (Fin n) K :=
-    MvPolynomial.rename Subtype.val
-  have hπι : π.comp ι = AlgHom.id K _ := MvPolynomial.algHom_ext fun j ↦ by
-    change π (MvPolynomial.rename Subtype.val (MvPolynomial.X j)) = MvPolynomial.X j
-    rw [MvPolynomial.rename_X]; dsimp only [π]; rw [MvPolynomial.aeval_X]
-    simp only [j.2, ↓reduceDIte, Subtype.coe_eta]
-  have hq : (Ideal.Quotient.mkₐ K J).comp (ι.comp π) = Ideal.Quotient.mkₐ K J :=
-    MvPolynomial.algHom_ext fun j ↦ by
-      change Ideal.Quotient.mk J (ι (π (MvPolynomial.X j))) = Ideal.Quotient.mk J (MvPolynomial.X j)
-      dsimp only [π]; rw [MvPolynomial.aeval_X]
-      split_ifs with h
-      · subst h; rw [map_zero]
-        exact (Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton_self _)).symm
-      · dsimp only [ι]; rw [MvPolynomial.rename_X]
-  have hker : RingHom.ker π.toRingHom = J := by
-    refine le_antisymm (fun p hp ↦ Ideal.Quotient.eq_zero_iff_mem.mp ?_)
-      ((Ideal.span_singleton_le_iff_mem _).mpr (by
-        change π (MvPolynomial.X k) = 0; dsimp only [π]; rw [MvPolynomial.aeval_X]; simp))
-    have h1 := AlgHom.congr_fun hq p
-    have hp0 : π p = 0 := hp
-    simp only [AlgHom.comp_apply, hp0, map_zero, Ideal.Quotient.mkₐ_eq_mk] at h1
-    exact h1.symm
-  exact (Ideal.quotientEquivAlgOfEq K hker.symm).trans
-    (Ideal.quotientKerAlgEquivOfSurjective fun p ↦ ⟨ι p, AlgHom.congr_fun hπι p⟩)
-
 private lemma smooth_quotient_coord {K R : Type u} [Field K] [CommRing R] {σ : K →+* R}
     {I : Ideal R} (c : AlgebraicChart K σ I) (k : Fin c.n) :
     ((Ideal.Quotient.mk (Ideal.span {c.coord (MvPolynomial.X k)})).comp σ).Smooth := by
-  let J : Ideal (MvPolynomial (Fin c.n) K) := Ideal.span {MvPolynomial.X k}
+  let J : Ideal (MvPolynomial (Fin c.n) K) :=
+    Ideal.span ((MvPolynomial.X : Fin c.n → MvPolynomial (Fin c.n) K) '' {k})
   let t : R := c.coord (MvPolynomial.X k)
-  let eA := mvPolynomialQuotientXEquiv K k
+  let eA := MvPolynomial.quotientSpanXImageEquiv K ({k} : Set (Fin c.n))
   let eR : (R ⧸ J.map c.coord) ≃+* (R ⧸ Ideal.span {t}) :=
-    (Ideal.quotientEquivAlgOfEq R (by rw [Ideal.map_span, Set.image_singleton])).toRingEquiv
-  let ψ : MvPolynomial {j : Fin c.n // j ≠ k} K →+* (R ⧸ Ideal.span {t}) :=
+    (Ideal.quotientEquivAlgOfEq R
+      (by simp only [J, Ideal.map_span, Set.image_singleton, t])).toRingEquiv
+  let ψ : MvPolynomial {j : Fin c.n // j ∉ ({k} : Set (Fin c.n))} K →+* (R ⧸ Ideal.span {t}) :=
     (eR.toRingHom.comp (Ideal.quotientMap (J.map c.coord) c.coord Ideal.le_comap_map)).comp
       eA.symm.toRingEquiv.toRingHom
   have hψ_et : ψ.Etale :=
     RingHom.Etale.respectsIso.2 _ eA.symm.toRingEquiv <|
       RingHom.Etale.respectsIso.1 _ eR <|
         RingHom.Etale.isStableUnderBaseChange.quotientMap c.coord J c.etale
-  have hC_sm : (MvPolynomial.C : K →+* MvPolynomial {j : Fin c.n // j ≠ k} K).Smooth :=
+  have hC_sm :
+      (MvPolynomial.C :
+        K →+* MvPolynomial {j : Fin c.n // j ∉ ({k} : Set (Fin c.n))} K).Smooth :=
     RingHom.smooth_algebraMap.mpr inferInstance
   have hcomp : ψ.comp MvPolynomial.C = (Ideal.Quotient.mk (Ideal.span {t})).comp σ := by
     ext a
-    have heA : eA.symm (MvPolynomial.C a) = Ideal.Quotient.mk J (MvPolynomial.C a) :=
-      eA.injective (by rw [eA.apply_symm_apply]; exact (eA.commutes a).symm)
     change eR (Ideal.quotientMap (J.map c.coord) c.coord Ideal.le_comap_map
       (eA.symm (MvPolynomial.C a))) = Ideal.Quotient.mk (Ideal.span {t}) (σ a)
-    rw [heA, Ideal.quotientMap_mk, c.coord_C]; rfl
+    rw [MvPolynomial.quotientSpanXImageEquiv_symm_apply, MvPolynomial.rename_C,
+      Ideal.quotientMap_mk, c.coord_C]
+    rfl
   rw [← hcomp]
   exact RingHom.Smooth.comp hC_sm
     (RingHom.etale_iff_isStandardSmoothOfRelativeDimension_zero.mp hψ_et).isStandardSmooth.smooth
@@ -477,10 +415,19 @@ and `D.comap f` is an algebraic normal crossings divisor over `K`, then `D` is a
 crossings divisor over `K`. -/
 theorem Scheme.IdealSheafData.IsNormalCrossings.of_isIso {X Y : Scheme.{u}}
     [Scheme.Over X (Spec (.of K))] [Scheme.Over Y (Spec (.of K))] {D : Y.IdealSheafData}
-    {f : X ⟶ Y} [f.IsOver (Spec (.of K))] [IsIso f] (hD : (D.comap f).IsNormalCrossings K) :
-    D.IsNormalCrossings K := by
+    {f :
+      X ⟶
+      Y} [f.IsOver
+      (Spec
+      (.of
+      K))] [IsIso f] (hD : (PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings K
+        (D.comap f))) :
+    (PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings K D) := by
   have : (inv f).IsOver (Spec (.of K)) := ⟨by rw [IsIso.inv_comp_eq, CategoryTheory.comp_over]⟩
-  have h := hD.comap_of_isOpenImmersion (inv f)
+  have
+    h :=
+      _root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings.comap_of_etale
+      hD (inv f)
   rwa [← Scheme.IdealSheafData.comap_comp, IsIso.inv_hom_id, Scheme.IdealSheafData.comap_id] at h
 
 /-- **Isomorphism invariance of normal crossings**: for an isomorphism `f : X ⟶ Y` of `K`-schemes,
@@ -488,22 +435,25 @@ theorem Scheme.IdealSheafData.IsNormalCrossings.of_isIso {X Y : Scheme.{u}}
 theorem Scheme.IdealSheafData.isNormalCrossings_comap_iff_of_isIso {X Y : Scheme.{u}}
     [Scheme.Over X (Spec (.of K))] [Scheme.Over Y (Spec (.of K))] {D : Y.IdealSheafData}
     (f : X ⟶ Y) [f.IsOver (Spec (.of K))] [IsIso f] :
-    (D.comap f).IsNormalCrossings K ↔ D.IsNormalCrossings K :=
-  ⟨Scheme.IdealSheafData.IsNormalCrossings.of_isIso, fun h ↦ h.comap_of_isOpenImmersion f⟩
+    (PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings K (D.comap f)) ↔
+      (PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings K D) :=
+  ⟨Scheme.IdealSheafData.IsNormalCrossings.of_isIso, fun h ↦
+    _root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings.comap_of_etale
+      h f⟩
 
 private lemma mem_basicOpen_of_notMem_primeIdealOf {X : Scheme.{u}} {U : X.affineOpens}
-    {x : X} (hxU : x ∈ U.1) {s : Γ(X, U)} (hs : s ∉ (U.2.primeIdealOf ⟨x, hxU⟩).asIdeal) :
+    {x : X} (hxU : x ∈ U.val) {s : Γ(X, U)} (hs : s ∉ (U.property.primeIdealOf ⟨x, hxU⟩).asIdeal) :
     x ∈ X.basicOpen s := by
   let _ := TopCat.Presheaf.algebra_section_stalk X.presheaf ⟨x, hxU⟩
-  have := U.2.isLocalization_stalk ⟨x, hxU⟩
+  have := U.property.isLocalization_stalk ⟨x, hxU⟩
   exact (X.mem_basicOpen s x hxU).mpr
     ((IsLocalization.AtPrime.isUnit_to_map_iff (X.presheaf.stalk x)
-      (U.2.primeIdealOf ⟨x, hxU⟩).asIdeal s).mpr hs)
+      (U.property.primeIdealOf ⟨x, hxU⟩).asIdeal s).mpr hs)
 
 private lemma res_comp_baseRing_appLE {X : Scheme.{u}} [X.Over (Spec (.of K))]
     {U : X.affineOpens} (s : Γ(X, U)) :
     (X.presheaf.map (homOfLE (X.basicOpen_le s)).op).hom.comp
-      (((Scheme.ΓSpecIso (.of K)).inv ≫ (X ↘ Spec (.of K)).appLE ⊤ U.1 le_top).hom) =
+      (((Scheme.ΓSpecIso (.of K)).inv ≫ (X ↘ Spec (.of K)).appLE ⊤ U.val le_top).hom) =
     (((Scheme.ΓSpecIso (.of K)).inv ≫
       (X ↘ Spec (.of K)).appLE ⊤ (X.basicOpen s) le_top).hom) := by
   rw [← X.baseRingToStructurePresheaf_app_eq_appLE K,
@@ -529,8 +479,10 @@ private lemma exists_subprod_radical_map_atPrime {R : Type u} [CommRing R] {σ :
     · exact Or.inl (IsLocalization.map_units RP (⟨_, hiP⟩ : P.primeCompl))
   obtain ⟨m, hm⟩ := hle (c.mem_ideal_iff.mpr dvd_rfl)
   rw [Ideal.mem_span_singleton] at hm
+  have hgen : c.generator = ∏ i : Fin c.r, c.coord (MvPolynomial.X (Fin.castLE c.le i)) := by
+    simp only [c.generator_eq_prod, c.boundaryCoord_def]
   have hdvd : loc g ∣ (∏ i : Fin c.r, xf i) ^ m := by
-    rw [← map_prod, ← c.generator_eq_prod, ← map_pow]
+    rw [← map_prod, ← hgen, ← map_pow]
     exact map_dvd loc hm
   obtain ⟨e, he⟩ := exists_associated_prod_pow_of_dvd_prod_pow xf Finset.univ hxf m (loc g) hdvd
   let S : Finset (Fin c.r) := Finset.univ.filter fun i ↦ 0 < e i
@@ -546,10 +498,11 @@ private lemma exists_subprod_radical_map_atPrime {R : Type u} [CommRing R] {σ :
       ← Ideal.radical_eq_iff, ← IsLocalization.map_radical P.primeCompl RP I,
       Ideal.radical_eq_iff.mpr c.isRadical]
   have hpS_dvd_gen : loc pS ∣ loc c.generator := by
-    rw [c.generator_eq_prod, map_prod, map_prod]
+    rw [hgen, map_prod, map_prod]
     exact Finset.prod_dvd_prod_of_subset _ _ _ (Finset.subset_univ S)
   have hpS_rad : (Ideal.span {loc pS}).IsRadical :=
-    isRadical_span_singleton_of_dvd hgen_ne hpS_dvd_gen hgen_rad_loc
+    isRadical_iff_span_singleton.mp ((isRadical_iff_span_singleton.mpr hgen_rad_loc).of_dvd hgen_ne
+      hpS_dvd_gen)
   have hprod_eq : (∏ i : Fin c.r, xf i ^ e i) = ∏ i ∈ S, xf i ^ e i := by
     symm
     refine Finset.prod_subset (Finset.subset_univ S) fun i _ hiS ↦ ?_
@@ -576,15 +529,16 @@ divisor over `K`, `B` is an effective Cartier divisor, and `D ≤ B.radical` (me
 `Supp(B) ⊆ Supp(D)`), then `B.radical` is an algebraic normal crossings divisor over `K`. -/
 theorem Scheme.IdealSheafData.IsNormalCrossings.radical_of_isEffectiveCartier_of_le_radical
     {X : Scheme.{u}} [X.Over (Spec (.of K))] {D B : X.IdealSheafData}
-    (hD : D.IsNormalCrossings K) (hB : B.IsEffectiveCartier) (hle : D ≤ B.radical) :
-    B.radical.IsNormalCrossings K := by
+    (hD : (PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings K D))
+      (hB : B.IsEffectiveCartier) (hle : D ≤ B.radical) :
+    (PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings K B.radical) := by
   classical
   have : IsRegular X := hD.isRegular
-  rw [Scheme.IdealSheafData.isNormalCrossings_iff]
+  rw [PaperLib.AlgebraicGeometry.ResolutionOfSingularities.isNormalCrossings_iff]
   intro x
   obtain ⟨U₀, hxU₀, g₀, -, hBg₀⟩ := (Scheme.IdealSheafData.isEffectiveCartier_iff B).mp hB x
-  obtain ⟨U, hUU₀, hxU, ⟨c⟩⟩ := hD.exists_algebraicChart_le U₀.1 hxU₀
-  have hU : IsAffineOpen U.1 := U.2
+  obtain ⟨U, hUU₀, hxU, ⟨c⟩⟩ := hD.exists_algebraicChart_le U₀.val hxU₀
+  have hU : IsAffineOpen U.val := U.property
   have : IsNoetherianRing Γ(X, U) := IsLocallyNoetherian.component_noetherian U
   let g : Γ(X, U) := X.presheaf.map (homOfLE hUU₀).op g₀
   have hBg : B.ideal U = Ideal.span {g} := by
@@ -609,7 +563,7 @@ theorem Scheme.IdealSheafData.IsNormalCrossings.radical_of_isEffectiveCartier_of
   let s : Γ(X, U) := s₁ * s₂
   have hsP : s ∉ P := fun h ↦ (hPprime.mem_or_mem h).elim hs₁P hs₂P
   let U' : X.affineOpens := X.affineBasicOpen s
-  have hxU' : x ∈ U'.1 := mem_basicOpen_of_notMem_primeIdealOf hxU hsP
+  have hxU' : x ∈ U'.val := mem_basicOpen_of_notMem_primeIdealOf hxU hsP
   let res := (X.presheaf.map (homOfLE (X.basicOpen_le s)).op).hom
   have : IsLocalization.Away s Γ(X, X.basicOpen s) := hU.isLocalization_basicOpen s
   have hres_s : IsUnit (res s) := IsLocalization.Away.algebraMap_isUnit (S := Γ(X, X.basicOpen s)) s
@@ -689,7 +643,7 @@ private lemma ker_subschemeι_vanishingIdeal_comp {X : Scheme.{u}} {D : X.IdealS
     refine le_antisymm (fun x hx ↦ ?_) (fun x hx ↦ j.range_subset_ker_support (hrange.symm ▸ hx))
     by_contra hnx
     obtain ⟨_, ⟨U, hU, rfl⟩, hxU, hUZ⟩ :=
-      X.isBasis_affineOpens.exists_subset_of_mem_open hnx ZX.2.isOpen_compl
+      X.isBasis_affineOpens.exists_subset_of_mem_open hnx ZX.isClosed'.isOpen_compl
     have hemp : j ⁻¹ᵁ U = ⊥ := eq_bot_iff.mpr fun w hw ↦
       hUZ hw (show j w ∈ (ZX : Set X) from hrange ▸ ⟨w, rfl⟩)
     have h1 : (1 : Γ(X, U)) ∈ j.ker.ideal ⟨U, hU⟩ := by
@@ -706,12 +660,12 @@ private lemma ker_subschemeι_vanishingIdeal_comp {X : Scheme.{u}} {D : X.IdealS
 private lemma isPrime_and_minimal_vanishingIdeal_of_irreducibleComponent {X : Scheme.{u}}
     {D : X.IdealSheafData} {Z : Set D.subscheme} (hZ : Z ∈ irreducibleComponents D.subscheme)
     (ZX : Closeds X) (hZX : (ZX : Set X) = D.subschemeι '' Z)
-    (U : X.affineOpens) {x : X} (hxZ : x ∈ (ZX : Set X)) (hxU : x ∈ U.1) :
+    (U : X.affineOpens) {x : X} (hxZ : x ∈ (ZX : Set X)) (hxU : x ∈ U.val) :
     let q : Ideal Γ(X, U) := (Scheme.IdealSheafData.vanishingIdeal ZX).ideal U
-    q.IsPrime ∧ q ≤ (U.2.primeIdealOf ⟨x, hxU⟩).asIdeal ∧ D.ideal U ≤ q ∧
+    q.IsPrime ∧ q ≤ (U.property.primeIdealOf ⟨x, hxU⟩).asIdeal ∧ D.ideal U ≤ q ∧
       ∀ q' : Ideal Γ(X, U), q'.IsPrime → D.ideal U ≤ q' → q' ≤ q → q' = q := by
   intro q
-  have hU : IsAffineOpen U.1 := U.2
+  have hU : IsAffineOpen U.val := U.property
   have hZX_irred : IsIrreducible (ZX : Set X) :=
     hZX ▸ hZ.1.image _ D.subschemeι.continuous.continuousOn
   have hZX_sub_D : (ZX : Set X) ⊆ (D.support : Set X) := by
@@ -756,7 +710,7 @@ private lemma isPrime_and_minimal_vanishingIdeal_of_irreducibleComponent {X : Sc
   have hη'_mem_D : η' ∈ (D.support : Set X) :=
     (Set.ext_iff.mp (D.fromSpec_preimage_support hU) p').mpr
       ((PrimeSpectrum.mem_zeroLocus p' (D.ideal U : Set Γ(X, U))).mpr hDq')
-  have hZU_sub : (ZX : Set X) ∩ U.1 ⊆ closure {η'} := by
+  have hZU_sub : (ZX : Set X) ∩ U.val ⊆ closure {η'} := by
     rintro y ⟨hyZ, hyU⟩
     let p := hU.primeIdealOf ⟨y, hyU⟩
     have hpS' : p ∈ S := by change hU.fromSpec p ∈ (ZX : Set X); rwa [hU.fromSpec_primeIdealOf]
@@ -766,14 +720,14 @@ private lemma isPrime_and_minimal_vanishingIdeal_of_irreducibleComponent {X : Sc
       have h := ((PrimeSpectrum.le_iff_specializes p' p).mp hq'p).map hU.fromSpec.continuous
       rwa [hU.fromSpec_primeIdealOf] at h
     exact hspecX.mem_closure
-  have hdense : (ZX : Set X) ⊆ closure ((ZX : Set X) ∩ U.1) := fun y hyZ ↦
+  have hdense : (ZX : Set X) ⊆ closure ((ZX : Set X) ∩ U.val) := fun y hyZ ↦
     mem_closure_iff.mpr fun V hV hyV ↦
-      let ⟨w, hwZ, hwV, hwU⟩ := hZX_irred.2 V U.1 hV U.1.isOpen ⟨y, hyZ, hyV⟩ ⟨x, hxZ, hxU⟩
+      let ⟨w, hwZ, hwV, hwU⟩ := hZX_irred.2 V U.val hV U.val.isOpen ⟨y, hyZ, hyV⟩ ⟨x, hxZ, hxU⟩
       ⟨w, hwV, hwZ, hwU⟩
   have hWeq : closure {η'} = (ZX : Set X) :=
     hZX_max (closure {η'}) isIrreducible_singleton.closure
       (hdense.trans (closure_minimal hZU_sub isClosed_closure))
-      (D.support.2.closure_subset_iff.mpr (Set.singleton_subset_iff.mpr hη'_mem_D))
+      (D.support.isClosed'.closure_subset_iff.mpr (Set.singleton_subset_iff.mpr hη'_mem_D))
   have hη'_Z : η' ∈ (ZX : Set X) := hWeq ▸ subset_closure (Set.mem_singleton η')
   exact le_antisymm hq'q (hq_eq ▸ fun a ha ↦ (PrimeSpectrum.mem_vanishingIdeal S a).mp ha _ hη'_Z)
 
@@ -782,7 +736,8 @@ private lemma isPrime_and_minimal_vanishingIdeal_of_irreducibleComponent {X : Sc
 `Spec (.of K)`. -/
 theorem Scheme.IdealSheafData.IsNormalCrossings.smooth_irreducibleComponent
     {X : Scheme.{u}} [X.Over (Spec (.of K))] {D : X.IdealSheafData}
-    (hD : D.IsNormalCrossings K) (Z : Set D.subscheme)
+    (hD : (PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings K D))
+      (Z : Set D.subscheme)
     (hZ : Z ∈ irreducibleComponents D.subscheme) :
     Smooth ((Scheme.IdealSheafData.vanishingIdeal
       ⟨Z, isClosed_of_mem_irreducibleComponents Z hZ⟩).subscheme ↘ Spec (.of K)) := by
@@ -791,13 +746,18 @@ theorem Scheme.IdealSheafData.IsNormalCrossings.smooth_irreducibleComponent
   let IZ : D.subscheme.IdealSheafData := Scheme.IdealSheafData.vanishingIdeal Zc
   let j : IZ.subscheme ⟶ X := IZ.subschemeι ≫ D.subschemeι
   have hj_over : j ≫ X ↘ Spec (.of K) = IZ.subscheme ↘ Spec (.of K) := rfl
-  let ZX : Closeds X := ⟨D.subschemeι '' Z, D.subschemeι.isClosedEmbedding.isClosedMap Z Zc.2⟩
+  let ZX : Closeds X :=
+      ⟨D.subschemeι '' Z, D.subschemeι.isClosedEmbedding.isClosedMap Z Zc.isClosed'⟩
   obtain ⟨hrange_j, hj_ker⟩ := ker_subschemeι_vanishingIdeal_comp Zc ZX rfl
-  have hloc : ∀ z : IZ.subscheme, ∃ W : IZ.subscheme.affineOpens, z ∈ W.1 ∧
-      ((IZ.subscheme ↘ Spec (.of K)).appLE ⊤ W.1 le_top).hom.Smooth := fun z ↦ by
+  have hloc : ∀ z : IZ.subscheme, ∃ W : IZ.subscheme.affineOpens, z ∈ W.val ∧
+      ((IZ.subscheme ↘ Spec (.of K)).appLE ⊤ W.val le_top).hom.Smooth := fun z ↦ by
     let x : X := j z
-    obtain ⟨U, hxU, ⟨c⟩⟩ := (Scheme.IdealSheafData.isNormalCrossings_iff K D).mp hD x
-    have hU : IsAffineOpen U.1 := U.2
+    obtain
+      ⟨U,
+      hxU,
+      ⟨c⟩⟩
+      := (PaperLib.AlgebraicGeometry.ResolutionOfSingularities.isNormalCrossings_iff K D).mp hD x
+    have hU : IsAffineOpen U.val := U.property
     have : IsNoetherianRing Γ(X, U) := IsLocallyNoetherian.component_noetherian U
     let P : Ideal Γ(X, U) := (hU.primeIdealOf ⟨x, hxU⟩).asIdeal
     let RP := Localization.AtPrime P
@@ -806,8 +766,10 @@ theorem Scheme.IdealSheafData.IsNormalCrossings.smooth_irreducibleComponent
     have hxZ : x ∈ (ZX : Set X) := hrange_j ▸ ⟨z, rfl⟩
     obtain ⟨hq_prime, hq_le_P, hD_le_q, hq_min⟩ :=
       isPrime_and_minimal_vanishingIdeal_of_irreducibleComponent hZ ZX rfl U hxZ hxU
+    have hgen : c.generator = ∏ i : Fin c.r, c.coord (MvPolynomial.X (Fin.castLE c.le i)) := by
+      simp only [c.generator_eq_prod, c.boundaryCoord_def]
     have hgen_q : ∏ i : Fin c.r, c.coord (MvPolynomial.X (Fin.castLE c.le i)) ∈ q := by
-      rw [← c.generator_eq_prod]; exact hD_le_q (c.mem_ideal_iff.mpr dvd_rfl)
+      rw [← hgen]; exact hD_le_q (c.mem_ideal_iff.mpr dvd_rfl)
     obtain ⟨i₀, _, hi₀q⟩ := hq_prime.prod_mem_iff.mp hgen_q
     let t₀ : Γ(X, U) := c.coord (MvPolynomial.X (Fin.castLE c.le i₀))
     have hprime_t₀ : (Ideal.span {loc t₀}).IsPrime :=
@@ -816,7 +778,7 @@ theorem Scheme.IdealSheafData.IsNormalCrossings.smooth_irreducibleComponent
     let q' : Ideal Γ(X, U) := (Ideal.span {loc t₀}).comap loc
     have hDq' : D.ideal U ≤ q' := by
       rw [c.ideal_eq_span_generator, Ideal.span_singleton_le_iff_mem, Ideal.mem_comap,
-        Ideal.mem_span_singleton, c.generator_eq_prod, map_prod]
+        Ideal.mem_span_singleton, hgen, map_prod]
       exact Finset.dvd_prod_of_mem _ (Finset.mem_univ i₀)
     have hq'_le_q : q' ≤ q := fun a ha ↦ by
       have ha' : loc a ∈ q.map loc :=
@@ -832,7 +794,7 @@ theorem Scheme.IdealSheafData.IsNormalCrossings.smooth_irreducibleComponent
     obtain ⟨s, hsP, hs_le⟩ := Ideal.exists_notMem_smul_le_span_singleton_of_map_le (P := P) RP
       (IsNoetherian.noetherian q) hq_loc.le
     let U' : X.affineOpens := X.affineBasicOpen s
-    have hxU' : x ∈ U'.1 := mem_basicOpen_of_notMem_primeIdealOf hxU hsP
+    have hxU' : x ∈ U'.val := mem_basicOpen_of_notMem_primeIdealOf hxU hsP
     let res := (X.presheaf.map (homOfLE (X.basicOpen_le s)).op).hom
     have : IsLocalization.Away s Γ(X, X.basicOpen s) := hU.isLocalization_basicOpen s
     have hq'_ideal : j.ker.ideal U' = Ideal.span {res t₀} := by
@@ -846,22 +808,22 @@ theorem Scheme.IdealSheafData.IsNormalCrossings.smooth_irreducibleComponent
           (X ↘ Spec (.of K)).appLE ⊤ (X.basicOpen s) le_top).hom)).Smooth := by
       rw [← res_comp_baseRing_appLE s, ← RingHom.comp_assoc]
       exact smooth_quotient_coord (c.map res het (D.map_ideal_basicOpen U s)) (Fin.castLE c.le i₀)
-    let W : IZ.subscheme.affineOpens := ⟨j ⁻¹ᵁ X.basicOpen s, U'.2.preimage j⟩
+    let W : IZ.subscheme.affineOpens := ⟨j ⁻¹ᵁ X.basicOpen s, U'.property.preimage j⟩
     have hsurj_j : Function.Surjective (j.app (X.basicOpen s)).hom :=
-      j.app_surjective (X.basicOpen s) U'.2
+      j.app_surjective (X.basicOpen s) U'.property
     have hker_j : RingHom.ker (j.app (X.basicOpen s)).hom = Ideal.span {res t₀} :=
       (j.ker_apply U').symm.trans hq'_ideal
     let eW : (Γ(X, X.basicOpen s) ⧸ Ideal.span {res t₀}) ≃+* Γ(IZ.subscheme, W) :=
       (Ideal.quotientEquivAlgOfEq Γ(X, X.basicOpen s) hker_j.symm).toRingEquiv.trans
         (RingHom.quotientKerEquivOfSurjective hsurj_j)
     let eK := (Scheme.ΓSpecIso (.of K)).commRingCatIsoToRingEquiv
-    have happ_eq : ((IZ.subscheme ↘ Spec (.of K)).appLE ⊤ W.1 le_top).hom =
+    have happ_eq : ((IZ.subscheme ↘ Spec (.of K)).appLE ⊤ W.val le_top).hom =
         eW.toRingHom.comp (((Ideal.Quotient.mk (Ideal.span {res t₀})).comp
           (((Scheme.ΓSpecIso (.of K)).inv ≫
             (X ↘ Spec (.of K)).appLE ⊤ (X.basicOpen s) le_top).hom)).comp
           eK.toRingHom) := by
       ext a
-      have h1 : (IZ.subscheme ↘ Spec (.of K)).appLE ⊤ W.1 le_top =
+      have h1 : (IZ.subscheme ↘ Spec (.of K)).appLE ⊤ W.val le_top =
           (X ↘ Spec (.of K)).appLE ⊤ (X.basicOpen s) le_top ≫ j.app (X.basicOpen s) := by
         rw [← hj_over]
         dsimp only [Scheme.Hom.appLE, W]

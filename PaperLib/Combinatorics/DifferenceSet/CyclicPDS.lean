@@ -44,6 +44,11 @@ dichotomy (`PaperLib.Finset.IsRegularMulPDS.isTypeIIMulPDS_of_pdsDiscriminant_ne
   `Finset.pdsDiscriminant_paleyFive_eq`, `Finset.isTypeIIPDS_zmod_five_erase_zero`:
   active `[Nontrivial]` Type II witness in `ZMod 6`, Paley `ZMod 5` non-Type-II witness,
   and sharpness witness for `k < v - 1`.
+
+## References
+
+* Mojtaba Jazaeri, *Neumaier Cayley graphs*, arXiv:2308.11572 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -218,7 +223,7 @@ private lemma exists_int_sum_zmodChar_of_image_nsmul {v : ℕ} [NeZero v] {S : F
   have : FiniteDimensional ℚ K := IsCyclotomicExtension.finiteDimensional {v} ℚ K
   let α : K := ∑ x ∈ S, (zmodChar y (Multiplicative.ofAdd x) : K)
   have hirr := Polynomial.cyclotomic.irreducible_rat (n := v) (NeZero.pos v)
-  have hfix : α ∈ IntermediateField.fixedField (⊤ : Subgroup (K ≃ₐ[ℚ] K)) := by
+  have hfix : α ∈ IntermediateField.fixedField (F := ℚ) (E := K) ⊤ := by
     rw [IntermediateField.mem_fixedField_iff]; intro σ _
     let u : (ZMod v)ˣ := IsCyclotomicExtension.autEquivPow K hirr σ
     let t : ℕ := (u : ZMod v).val
@@ -842,7 +847,7 @@ private lemma cyclic_typeII_composite_step_const {v k l m p e a w s : ℕ} [NeZe
     have hdisj : Set.PairwiseDisjoint ↑(Finset.range (e + 1)) B := by
       have hfacp : ∀ t q : ℕ, ¬ p ∣ q → (p ^ t * q).factorization p = t := fun t q hnq ↦ by
         have hq0 : q ≠ 0 := fun h0 ↦ hnq (h0 ▸ dvd_zero p)
-        rw [Nat.factorization_mul (pow_pos hp.pos t).ne' hq0, Finsupp.coe_add, Pi.add_apply,
+        rw [Nat.factorization_mul (pow_pos hp.pos t).ne' hq0, FunLike.coe_add, Pi.add_apply,
           hp.factorization_pow, Finsupp.single_eq_same,
           Nat.factorization_eq_zero_of_not_dvd hnq, add_zero]
       intro t₁ _ t₂ _ hne; rw [Function.onFun, Finset.disjoint_left]

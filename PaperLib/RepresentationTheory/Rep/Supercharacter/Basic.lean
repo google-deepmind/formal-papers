@@ -333,24 +333,24 @@ section PartitionHelpers
 
 private theorem sum_eq_sum_partition {α : Type*} [Fintype α]
     {P : Set (Set α)} (hP : Setoid.IsPartition P) [Fintype P]
-    (f : α → ℂ) (c : P → ℂ) (hconst : ∀ K : P, ∀ x ∈ K.1, f x = c K) :
-    ∑ x : α, f x = ∑ K : P, (Nat.card K.1 : ℂ) * c K := by
+    (f : α → ℂ) (c : P → ℂ) (hconst : ∀ K : P, ∀ x ∈ K.val, f x = c K) :
+    ∑ x : α, f x = ∑ K : P, (Nat.card K.val : ℂ) * c K := by
   classical
   let φ : α → P := fun x ↦ ⟨(hP.2 x).choose, (hP.2 x).choose_spec.1.1⟩
-  have hφ : ∀ x : α, ∀ K : P, φ x = K ↔ x ∈ K.1 := fun x K ↦
+  have hφ : ∀ x : α, ∀ K : P, φ x = K ↔ x ∈ K.val := fun x K ↦
     ⟨fun h ↦ h ▸ (hP.2 x).choose_spec.1.2,
-     fun hx ↦ Subtype.ext ((hP.2 x).unique (hP.2 x).choose_spec.1 ⟨K.2, hx⟩)⟩
+     fun hx ↦ Subtype.ext ((hP.2 x).unique (hP.2 x).choose_spec.1 ⟨K.property, hx⟩)⟩
   rw [← Finset.sum_fiberwise_of_maps_to (t := Finset.univ) (g := φ) (fun _ _ ↦ Finset.mem_univ _)]
   refine Finset.sum_congr rfl fun K _ ↦ ?_
-  have hfilt : (Finset.univ.filter fun x : α ↦ φ x = K) = Finset.univ.filter (· ∈ K.1) := by
+  have hfilt : (Finset.univ.filter fun x : α ↦ φ x = K) = Finset.univ.filter (· ∈ K.val) := by
     ext x; simp [hφ]
   rw [hfilt]
   calc
-    ∑ x ∈ Finset.univ.filter (· ∈ K.1), f x
-      = ∑ _x ∈ Finset.univ.filter (· ∈ K.1), c K :=
+    ∑ x ∈ Finset.univ.filter (· ∈ K.val), f x
+      = ∑ _x ∈ Finset.univ.filter (· ∈ K.val), c K :=
         Finset.sum_congr rfl fun x hx ↦ hconst K x (Finset.mem_filter.mp hx).2
-    _ = ((Finset.univ.filter (· ∈ K.1)).card : ℂ) * c K := by rw [Finset.sum_const, nsmul_eq_mul]
-    _ = (Nat.card K.1 : ℂ) * c K := by
+    _ = ((Finset.univ.filter (· ∈ K.val)).card : ℂ) * c K := by rw [Finset.sum_const, nsmul_eq_mul]
+    _ = (Nat.card K.val : ℂ) * c K := by
         congr 2; rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
 
 private def partitionFunctions {α : Type*} (P : Set (Set α)) : Submodule ℂ (α → ℂ) where
@@ -364,7 +364,7 @@ private def partitionFunctions {α : Type*} (P : Set (Set α)) : Submodule ℂ (
 private noncomputable def partitionFunctionsEquiv {α : Type*} {P : Set (Set α)}
     (hP : Setoid.IsPartition P) :
     partitionFunctions P ≃ₗ[ℂ] (P → ℂ) where
-  toFun f K := f.1 (Setoid.nonempty_of_mem_partition hP K.2).some
+  toFun f K := f.val (Setoid.nonempty_of_mem_partition hP K.property).some
   invFun c :=
     ⟨fun x ↦ c ⟨(hP.2 x).choose, (hP.2 x).choose_spec.1.1⟩, fun K hK x hx y hy ↦ by
       have h1 : (hP.2 x).choose = K := (hP.2 x).unique (hP.2 x).choose_spec.1 ⟨hK, hx⟩
@@ -375,11 +375,11 @@ private noncomputable def partitionFunctionsEquiv {α : Type*} {P : Set (Set α)
   left_inv f := by
     ext x
     have hK := (hP.2 x).choose_spec.1
-    exact f.2 _ hK.1 _ (Setoid.nonempty_of_mem_partition hP hK.1).some_mem x hK.2
+    exact f.property _ hK.1 _ (Setoid.nonempty_of_mem_partition hP hK.1).some_mem x hK.2
   right_inv c := by
     ext K
-    have hmem := (Setoid.nonempty_of_mem_partition hP K.2).some_mem
-    have heq := (hP.2 _).unique (hP.2 _).choose_spec.1 ⟨K.2, hmem⟩
+    have hmem := (Setoid.nonempty_of_mem_partition hP K.property).some_mem
+    have heq := (hP.2 _).unique (hP.2 _).choose_spec.1 ⟨K.property, hmem⟩
     exact congrArg c (Subtype.ext heq)
 
 private theorem isPartition_pair_compl {α : Type*} {s : Set α}
@@ -474,14 +474,14 @@ theorem supercharNormSq_pos_of_mem (𝒯 : SupercharacterTheory G)
 /-- The constant value of the supercharacter `σ_X` on the superclass `K`. -/
 noncomputable def evalSupercharacter (𝒯 : SupercharacterTheory G)
     (X : 𝒯.supercharBlocks) (K : 𝒯.superclasses) : ℂ :=
-  supercharacter X.1 (𝒯.nonempty_of_mem_superclasses K.2).some
+  supercharacter X.val (𝒯.nonempty_of_mem_superclasses K.property).some
 
 /-- Evaluating `evalSupercharacter X K` agrees with `supercharacter X.1 g` for every `g ∈ K.1`. -/
 theorem evalSupercharacter_eq_of_mem (𝒯 : SupercharacterTheory G)
-    (X : 𝒯.supercharBlocks) (K : 𝒯.superclasses) {g : G} (hg : g ∈ K.1) :
-    𝒯.evalSupercharacter X K = supercharacter X.1 g :=
-  𝒯.constant_on_superclasses X.1 X.2 K.1 K.2 _
-    (𝒯.nonempty_of_mem_superclasses K.2).some_mem g hg
+    (X : 𝒯.supercharBlocks) (K : 𝒯.superclasses) {g : G} (hg : g ∈ K.val) :
+    𝒯.evalSupercharacter X K = supercharacter X.val g :=
+  𝒯.constant_on_superclasses X.val X.property K.val K.property _
+    (𝒯.nonempty_of_mem_superclasses K.property).some_mem g hg
 
 /-! ### Supercharacter table, unitary rescaling, and orthogonality -/
 
@@ -499,24 +499,24 @@ theorem table_apply (𝒯 : SupercharacterTheory G)
 /-- The diagonal right rescaling matrix `diag(√|K|)` on superclasses. -/
 noncomputable def rightMultiplier (𝒯 : SupercharacterTheory G) :
     Matrix 𝒯.superclasses 𝒯.superclasses ℂ :=
-  Matrix.diagonal fun K ↦ (Real.sqrt (Nat.card K.1 : ℝ) : ℂ)
+  Matrix.diagonal fun K ↦ (Real.sqrt (Nat.card K.val : ℝ) : ℂ)
 
 /-- Definitional formula for `SupercharacterTheory.rightMultiplier`. -/
 theorem rightMultiplier_def (𝒯 : SupercharacterTheory G) :
     𝒯.rightMultiplier = Matrix.diagonal fun K : 𝒯.superclasses ↦
-      (Real.sqrt (Nat.card K.1 : ℝ) : ℂ) :=
+      (Real.sqrt (Nat.card K.val : ℝ) : ℂ) :=
   (rfl)
 
 /-- The diagonal left rescaling matrix `diag((√|G| · √‖X‖₂²)⁻¹)` on supercharacter blocks. -/
 noncomputable def leftMultiplier (𝒯 : SupercharacterTheory G) :
     Matrix 𝒯.supercharBlocks 𝒯.supercharBlocks ℂ :=
   Matrix.diagonal fun X ↦
-    ((Real.sqrt (Nat.card G : ℝ) * Real.sqrt (supercharNormSq X.1))⁻¹ : ℂ)
+    ((Real.sqrt (Nat.card G : ℝ) * Real.sqrt (supercharNormSq X.val))⁻¹ : ℂ)
 
 /-- Definitional formula for `SupercharacterTheory.leftMultiplier`. -/
 theorem leftMultiplier_def (𝒯 : SupercharacterTheory G) :
     𝒯.leftMultiplier = Matrix.diagonal fun X : 𝒯.supercharBlocks ↦
-      ((Real.sqrt (Nat.card G : ℝ) * Real.sqrt (supercharNormSq X.1))⁻¹ : ℂ) :=
+      ((Real.sqrt (Nat.card G : ℝ) * Real.sqrt (supercharNormSq X.val))⁻¹ : ℂ) :=
   (rfl)
 
 /-- The **unitarily rescaled supercharacter table**
@@ -525,15 +525,15 @@ theorem leftMultiplier_def (𝒯 : SupercharacterTheory G) :
 noncomputable def unitaryTable (𝒯 : SupercharacterTheory G) :
     Matrix 𝒯.supercharBlocks 𝒯.superclasses ℂ :=
   Matrix.of fun X K ↦
-    ((Real.sqrt (Nat.card G : ℝ) * Real.sqrt (supercharNormSq X.1))⁻¹ : ℂ) *
-      𝒯.evalSupercharacter X K * (Real.sqrt (Nat.card K.1 : ℝ) : ℂ)
+    ((Real.sqrt (Nat.card G : ℝ) * Real.sqrt (supercharNormSq X.val))⁻¹ : ℂ) *
+      𝒯.evalSupercharacter X K * (Real.sqrt (Nat.card K.val : ℝ) : ℂ)
 
 @[simp]
 theorem unitaryTable_apply (𝒯 : SupercharacterTheory G)
     (X : 𝒯.supercharBlocks) (K : 𝒯.superclasses) :
     𝒯.unitaryTable X K =
-      ((Real.sqrt (Nat.card G : ℝ) * Real.sqrt (supercharNormSq X.1))⁻¹ : ℂ) *
-        𝒯.evalSupercharacter X K * (Real.sqrt (Nat.card K.1 : ℝ) : ℂ) :=
+      ((Real.sqrt (Nat.card G : ℝ) * Real.sqrt (supercharNormSq X.val))⁻¹ : ℂ) *
+        𝒯.evalSupercharacter X K * (Real.sqrt (Nat.card K.val : ℝ) : ℂ) :=
   (rfl)
 
 /-- The unitarily rescaled supercharacter table factors as
@@ -550,32 +550,33 @@ theorem row_orthogonality (𝒯 : SupercharacterTheory G)
     [Fintype 𝒯.superclasses] [DecidableEq 𝒯.supercharBlocks]
     (X Y : 𝒯.supercharBlocks) :
     (Nat.card G : ℂ)⁻¹ *
-        ∑ K : 𝒯.superclasses, (Nat.card K.1 : ℂ) *
+        ∑ K : 𝒯.superclasses, (Nat.card K.val : ℂ) *
           𝒯.evalSupercharacter X K * starRingEnd ℂ (𝒯.evalSupercharacter Y K) =
-      if X = Y then (supercharNormSq X.1 : ℂ) else 0 := by
+      if X = Y then (supercharNormSq X.val : ℂ) else 0 := by
   let _ : Fintype G := Fintype.ofFinite G
-  have hsum : ∑ g : G, supercharacter X.1 g * starRingEnd ℂ (supercharacter Y.1 g) =
-      ∑ K : 𝒯.superclasses, (Nat.card K.1 : ℂ) *
+  have hsum : ∑ g : G, supercharacter X.val g * starRingEnd ℂ (supercharacter Y.val g) =
+      ∑ K : 𝒯.superclasses, (Nat.card K.val : ℂ) *
         (𝒯.evalSupercharacter X K * starRingEnd ℂ (𝒯.evalSupercharacter Y K)) :=
     sum_eq_sum_partition 𝒯.isPartition_superclasses
-      (fun g ↦ supercharacter X.1 g * starRingEnd ℂ (supercharacter Y.1 g))
+      (fun g ↦ supercharacter X.val g * starRingEnd ℂ (supercharacter Y.val g))
       (fun K ↦ 𝒯.evalSupercharacter X K * starRingEnd ℂ (𝒯.evalSupercharacter Y K))
       (fun K g hg ↦ by
         rw [𝒯.evalSupercharacter_eq_of_mem X K hg, 𝒯.evalSupercharacter_eq_of_mem Y K hg])
   have hrewrite :
-      ∑ K : 𝒯.superclasses, (Nat.card K.1 : ℂ) *
+      ∑ K : 𝒯.superclasses, (Nat.card K.val : ℂ) *
           𝒯.evalSupercharacter X K * starRingEnd ℂ (𝒯.evalSupercharacter Y K) =
-        ∑ g : G, supercharacter X.1 g * starRingEnd ℂ (supercharacter Y.1 g) := by
+        ∑ g : G, supercharacter X.val g * starRingEnd ℂ (supercharacter Y.val g) := by
     rw [hsum]
     exact Finset.sum_congr rfl fun K _ ↦ mul_assoc _ _ _
   rw [hrewrite]
   by_cases hXY : X = Y
   · subst hXY
     rw [ite_eq_left rfl]
-    exact card_inv_mul_sum_supercharacter_mul_conj_self X.1
+    exact card_inv_mul_sum_supercharacter_mul_conj_self X.val
   · rw [ite_eq_right hXY]
-    have hdisj : Disjoint X.1 Y.1 :=
-      𝒯.isPartition_supercharBlocks.pairwiseDisjoint X.2 Y.2 fun h ↦ hXY (Subtype.ext h)
+    have hdisj : Disjoint X.val Y.val :=
+      𝒯.isPartition_supercharBlocks.pairwiseDisjoint X.property Y.property fun h ↦
+        hXY (Subtype.ext h)
     exact card_inv_mul_sum_supercharacter_mul_conj_disjoint hdisj
 
 /-- **Right unitarity of the rescaled supercharacter table**: `U * Uᴴ = 1`. -/
@@ -589,14 +590,14 @@ theorem unitaryTable_mul_conjTranspose (𝒯 : SupercharacterTheory G)
     exact_mod_cast Real.mul_self_sqrt (Nat.cast_nonneg (Nat.card G))
   have hterm : ∀ K : 𝒯.superclasses,
       𝒯.unitaryTable X K * 𝒯.unitaryTableᴴ K Y =
-        ((Real.sqrt (supercharNormSq X.1) : ℂ) * (Real.sqrt (supercharNormSq Y.1) : ℂ))⁻¹ *
+        ((Real.sqrt (supercharNormSq X.val) : ℂ) * (Real.sqrt (supercharNormSq Y.val) : ℂ))⁻¹ *
           ((Nat.card G : ℂ)⁻¹ *
-            ((Nat.card K.1 : ℂ) * 𝒯.evalSupercharacter X K *
+            ((Nat.card K.val : ℂ) * 𝒯.evalSupercharacter X K *
               starRingEnd ℂ (𝒯.evalSupercharacter Y K))) := by
     intro K
-    have hsqrtK : (Real.sqrt (Nat.card K.1 : ℝ) : ℂ) * (Real.sqrt (Nat.card K.1 : ℝ) : ℂ) =
-        (Nat.card K.1 : ℂ) := by
-      exact_mod_cast Real.mul_self_sqrt (Nat.cast_nonneg (Nat.card K.1))
+    have hsqrtK : (Real.sqrt (Nat.card K.val : ℝ) : ℂ) * (Real.sqrt (Nat.card K.val : ℝ) : ℂ) =
+        (Nat.card K.val : ℂ) := by
+      exact_mod_cast Real.mul_self_sqrt (Nat.cast_nonneg (Nat.card K.val))
     simp only [Matrix.conjTranspose_apply, unitaryTable_apply, star_mul', Complex.star_def,
       map_inv₀, map_mul, Complex.conj_ofReal]
     rw [← hsqrtG, ← hsqrtK, mul_inv, mul_inv, mul_inv, mul_inv]
@@ -606,11 +607,11 @@ theorem unitaryTable_mul_conjTranspose (𝒯 : SupercharacterTheory G)
   by_cases hXY : X = Y
   · subst hXY
     rw [ite_eq_left rfl, ite_eq_left rfl]
-    have hsq : (Real.sqrt (supercharNormSq X.1) : ℂ) * (Real.sqrt (supercharNormSq X.1) : ℂ) =
-        (supercharNormSq X.1 : ℂ) := by
-      exact_mod_cast Real.mul_self_sqrt (𝒯.supercharNormSq_pos_of_mem X.2).le
+    have hsq : (Real.sqrt (supercharNormSq X.val) : ℂ) * (Real.sqrt (supercharNormSq X.val) : ℂ) =
+        (supercharNormSq X.val : ℂ) := by
+      exact_mod_cast Real.mul_self_sqrt (𝒯.supercharNormSq_pos_of_mem X.property).le
     rw [hsq]
-    exact inv_mul_cancel₀ (Complex.ofReal_ne_zero.mpr (𝒯.supercharNormSq_pos_of_mem X.2).ne')
+    exact inv_mul_cancel₀ (Complex.ofReal_ne_zero.mpr (𝒯.supercharNormSq_pos_of_mem X.property).ne')
   · rw [ite_eq_right hXY, ite_eq_right hXY, mul_zero]
 
 /-- **Left unitarity of the rescaled supercharacter table**: `Uᴴ * U = 1`. -/
@@ -628,10 +629,11 @@ theorem conjTranspose_mul_unitaryTable (𝒯 : SupercharacterTheory G)
 theorem column_orthogonality_weighted (𝒯 : SupercharacterTheory G)
     [Fintype 𝒯.supercharBlocks] [DecidableEq 𝒯.superclasses]
     (K L : 𝒯.superclasses) :
-    (((Real.sqrt (Nat.card K.1 : ℝ) * Real.sqrt (Nat.card L.1 : ℝ) / (Nat.card G : ℝ)) : ℝ) : ℂ) *
+    (((Real.sqrt (Nat.card K.val : ℝ) * Real.sqrt (Nat.card L.val : ℝ) / (Nat.card G : ℝ)) : ℝ)
+      : ℂ) *
         ∑ X : 𝒯.supercharBlocks,
           𝒯.evalSupercharacter X K * starRingEnd ℂ (𝒯.evalSupercharacter X L) /
-            (supercharNormSq X.1 : ℂ) =
+            (supercharNormSq X.val : ℂ) =
       if K = L then 1 else 0 := by
   have hLK := congrFun (congrFun 𝒯.conjTranspose_mul_unitaryTable L) K
   rw [Matrix.mul_apply, Matrix.one_apply] at hLK
@@ -640,14 +642,14 @@ theorem column_orthogonality_weighted (𝒯 : SupercharacterTheory G)
     exact_mod_cast Real.mul_self_sqrt (Nat.cast_nonneg (Nat.card G))
   have hterm : ∀ X : 𝒯.supercharBlocks,
       𝒯.unitaryTableᴴ L X * 𝒯.unitaryTable X K =
-        (((Real.sqrt (Nat.card K.1 : ℝ) * Real.sqrt (Nat.card L.1 : ℝ) /
+        (((Real.sqrt (Nat.card K.val : ℝ) * Real.sqrt (Nat.card L.val : ℝ) /
             (Nat.card G : ℝ)) : ℝ) : ℂ) *
           (𝒯.evalSupercharacter X K * starRingEnd ℂ (𝒯.evalSupercharacter X L) /
-            (supercharNormSq X.1 : ℂ)) := by
+            (supercharNormSq X.val : ℂ)) := by
     intro X
-    have hsqX : (Real.sqrt (supercharNormSq X.1) : ℂ) * (Real.sqrt (supercharNormSq X.1) : ℂ) =
-        (supercharNormSq X.1 : ℂ) := by
-      exact_mod_cast Real.mul_self_sqrt (𝒯.supercharNormSq_pos_of_mem X.2).le
+    have hsqX : (Real.sqrt (supercharNormSq X.val) : ℂ) * (Real.sqrt (supercharNormSq X.val) : ℂ) =
+        (supercharNormSq X.val : ℂ) := by
+      exact_mod_cast Real.mul_self_sqrt (𝒯.supercharNormSq_pos_of_mem X.property).le
     simp only [Matrix.conjTranspose_apply, unitaryTable_apply, star_mul', Complex.star_def,
       map_inv₀, map_mul, Complex.conj_ofReal, Complex.ofReal_div, Complex.ofReal_mul,
       Complex.ofReal_natCast]
@@ -663,38 +665,38 @@ theorem column_orthogonality (𝒯 : SupercharacterTheory G)
     (K L : 𝒯.superclasses) :
     ∑ X : 𝒯.supercharBlocks,
         𝒯.evalSupercharacter X K * starRingEnd ℂ (𝒯.evalSupercharacter X L) /
-          (supercharNormSq X.1 : ℂ) =
-      if K = L then (Nat.card G : ℂ) / (Nat.card K.1 : ℂ) else 0 := by
+          (supercharNormSq X.val : ℂ) =
+      if K = L then (Nat.card G : ℂ) / (Nat.card K.val : ℂ) else 0 := by
   have hw := 𝒯.column_orthogonality_weighted K L
-  have hKpos : (0 : ℝ) < Real.sqrt (Nat.card K.1 : ℝ) :=
-    Real.sqrt_pos.mpr (Nat.cast_pos.mpr (𝒯.card_superclass_pos K.2))
-  have hLpos : (0 : ℝ) < Real.sqrt (Nat.card L.1 : ℝ) :=
-    Real.sqrt_pos.mpr (Nat.cast_pos.mpr (𝒯.card_superclass_pos L.2))
+  have hKpos : (0 : ℝ) < Real.sqrt (Nat.card K.val : ℝ) :=
+    Real.sqrt_pos.mpr (Nat.cast_pos.mpr (𝒯.card_superclass_pos K.property))
+  have hLpos : (0 : ℝ) < Real.sqrt (Nat.card L.val : ℝ) :=
+    Real.sqrt_pos.mpr (Nat.cast_pos.mpr (𝒯.card_superclass_pos L.property))
   have hGpos : (0 : ℝ) < (Nat.card G : ℝ) := Nat.cast_pos.mpr Nat.card_pos
   have hcne :
-      (((Real.sqrt (Nat.card K.1 : ℝ) * Real.sqrt (Nat.card L.1 : ℝ) /
+      (((Real.sqrt (Nat.card K.val : ℝ) * Real.sqrt (Nat.card L.val : ℝ) /
         (Nat.card G : ℝ)) : ℝ) : ℂ) ≠ 0 :=
     Complex.ofReal_ne_zero.mpr (div_pos (mul_pos hKpos hLpos) hGpos).ne'
   by_cases hKL : K = L
   · subst hKL
     rw [ite_eq_left rfl] at hw ⊢
-    have hsqK : Real.sqrt (Nat.card K.1 : ℝ) * Real.sqrt (Nat.card K.1 : ℝ) =
-        (Nat.card K.1 : ℝ) := Real.mul_self_sqrt (Nat.cast_nonneg _)
+    have hsqK : Real.sqrt (Nat.card K.val : ℝ) * Real.sqrt (Nat.card K.val : ℝ) =
+        (Nat.card K.val : ℝ) := Real.mul_self_sqrt (Nat.cast_nonneg _)
     rw [hsqK, Complex.ofReal_div, Complex.ofReal_natCast, Complex.ofReal_natCast] at hw
-    have hKcast : (Nat.card K.1 : ℂ) ≠ 0 :=
-      Nat.cast_ne_zero.mpr (𝒯.card_superclass_pos K.2).ne'
+    have hKcast : (Nat.card K.val : ℂ) ≠ 0 :=
+      Nat.cast_ne_zero.mpr (𝒯.card_superclass_pos K.property).ne'
     have hGcast : (Nat.card G : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
     calc
       ∑ X : 𝒯.supercharBlocks,
           𝒯.evalSupercharacter X K * starRingEnd ℂ (𝒯.evalSupercharacter X K) /
-            (supercharNormSq X.1 : ℂ)
-        = ((Nat.card G : ℂ) / (Nat.card K.1 : ℂ)) *
-            (((Nat.card K.1 : ℂ) / (Nat.card G : ℂ)) *
+            (supercharNormSq X.val : ℂ)
+        = ((Nat.card G : ℂ) / (Nat.card K.val : ℂ)) *
+            (((Nat.card K.val : ℂ) / (Nat.card G : ℂ)) *
               ∑ X : 𝒯.supercharBlocks,
                 𝒯.evalSupercharacter X K * starRingEnd ℂ (𝒯.evalSupercharacter X K) /
-                  (supercharNormSq X.1 : ℂ)) := by
+                  (supercharNormSq X.val : ℂ)) := by
           field_simp [hKcast, hGcast]
-      _ = (Nat.card G : ℂ) / (Nat.card K.1 : ℂ) := by rw [hw, mul_one]
+      _ = (Nat.card G : ℂ) / (Nat.card K.val : ℂ) := by rw [hw, mul_one]
   · rw [ite_eq_right hKL] at hw ⊢
     exact (mul_eq_zero.mp hw).resolve_left hcne
 
@@ -712,36 +714,37 @@ theorem mem_superclassFunctions_iff (𝒯 : SupercharacterTheory G) {f : G → �
 /-- Every block supercharacter is a superclass function. -/
 theorem supercharacter_mem_superclassFunctions (𝒯 : SupercharacterTheory G)
     (X : 𝒯.supercharBlocks) :
-    supercharacter X.1 ∈ 𝒯.superclassFunctions :=
-  𝒯.constant_on_superclasses X.1 X.2
+    supercharacter X.val ∈ 𝒯.superclassFunctions :=
+  𝒯.constant_on_superclasses X.val X.property
 
 /-- The supercharacters of `𝒯` are linearly independent in `G → ℂ`. -/
 theorem linearIndependent_supercharacter (𝒯 : SupercharacterTheory G) :
-    LinearIndependent ℂ (fun X : 𝒯.supercharBlocks ↦ supercharacter X.1) := by
+    LinearIndependent ℂ (fun X : 𝒯.supercharBlocks ↦ supercharacter X.val) := by
   let _ : Fintype G := Fintype.ofFinite G
   let _ : Fintype 𝒯.supercharBlocks := Fintype.ofFinite 𝒯.supercharBlocks
   rw [Fintype.linearIndependent_iff]
   intro c hc Y
   have hzero :
       (Nat.card G : ℂ)⁻¹ *
-        ∑ g : G, (∑ X : 𝒯.supercharBlocks, c X • supercharacter X.1) g *
-          starRingEnd ℂ (supercharacter Y.1 g) = 0 := by
+        ∑ g : G, (∑ X : 𝒯.supercharBlocks, c X • supercharacter X.val) g *
+          starRingEnd ℂ (supercharacter Y.val g) = 0 := by
     rw [hc]; simp
-  have hpt : ∀ g : G, (∑ X : 𝒯.supercharBlocks, c X • supercharacter X.1) g *
-      starRingEnd ℂ (supercharacter Y.1 g) =
+  have hpt : ∀ g : G, (∑ X : 𝒯.supercharBlocks, c X • supercharacter X.val) g *
+      starRingEnd ℂ (supercharacter Y.val g) =
       ∑ X : 𝒯.supercharBlocks,
-        c X * (supercharacter X.1 g * starRingEnd ℂ (supercharacter Y.1 g)) := fun g ↦ by
+        c X * (supercharacter X.val g * starRingEnd ℂ (supercharacter Y.val g)) := fun g ↦ by
     rw [Finset.sum_apply, Finset.sum_mul]
     exact Finset.sum_congr rfl fun X _ ↦ by simp [mul_assoc]
   simp_rw [hpt] at hzero
   rw [Finset.sum_comm, Finset.mul_sum, Finset.sum_eq_single Y] at hzero
   · rw [← Finset.mul_sum, ← mul_assoc, mul_comm (Nat.card G : ℂ)⁻¹, mul_assoc,
-      card_inv_mul_sum_supercharacter_mul_conj_self Y.1] at hzero
+      card_inv_mul_sum_supercharacter_mul_conj_self Y.val] at hzero
     exact (mul_eq_zero.mp hzero).resolve_right
-      (Complex.ofReal_ne_zero.mpr (𝒯.supercharNormSq_pos_of_mem Y.2).ne')
+      (Complex.ofReal_ne_zero.mpr (𝒯.supercharNormSq_pos_of_mem Y.property).ne')
   · intro X _ hXY
-    have hdisj : Disjoint X.1 Y.1 :=
-      𝒯.isPartition_supercharBlocks.pairwiseDisjoint X.2 Y.2 fun h ↦ hXY (Subtype.ext h)
+    have hdisj : Disjoint X.val Y.val :=
+      𝒯.isPartition_supercharBlocks.pairwiseDisjoint X.property Y.property fun h ↦
+        hXY (Subtype.ext h)
     rw [← Finset.mul_sum, ← mul_assoc, mul_comm (Nat.card G : ℂ)⁻¹, mul_assoc,
       card_inv_mul_sum_supercharacter_mul_conj_disjoint hdisj, mul_zero]
   · intro hY
@@ -755,17 +758,17 @@ noncomputable def superclassFunctionsEquiv (𝒯 : SupercharacterTheory G) :
 
 /-- Evaluating `superclassFunctionsEquiv f` at a superclass `K` returns `f g` for any `g ∈ K`. -/
 theorem superclassFunctionsEquiv_apply_of_mem (𝒯 : SupercharacterTheory G)
-    (f : 𝒯.superclassFunctions) (K : 𝒯.superclasses) {g : G} (hg : g ∈ K.1) :
-    𝒯.superclassFunctionsEquiv f K = f.1 g :=
-  f.2 K.1 K.2 _ (𝒯.nonempty_of_mem_superclasses K.2).some_mem g hg
+    (f : 𝒯.superclassFunctions) (K : 𝒯.superclasses) {g : G} (hg : g ∈ K.val) :
+    𝒯.superclassFunctionsEquiv f K = f.val g :=
+  f.property K.val K.property _ (𝒯.nonempty_of_mem_superclasses K.property).some_mem g hg
 
 /-- Evaluating `superclassFunctionsEquiv.symm c` at `g ∈ K` returns `c K`. -/
 theorem superclassFunctionsEquiv_symm_apply_of_mem (𝒯 : SupercharacterTheory G)
-    (c : 𝒯.superclasses → ℂ) (K : 𝒯.superclasses) {g : G} (hg : g ∈ K.1) :
-    (𝒯.superclassFunctionsEquiv.symm c).1 g = c K := by
-  have heq : (𝒯.isPartition_superclasses.2 g).choose = K.1 :=
+    (c : 𝒯.superclasses → ℂ) (K : 𝒯.superclasses) {g : G} (hg : g ∈ K.val) :
+    (𝒯.superclassFunctionsEquiv.symm c).val g = c K := by
+  have heq : (𝒯.isPartition_superclasses.2 g).choose = K.val :=
     (𝒯.isPartition_superclasses.2 g).unique
-      (𝒯.isPartition_superclasses.2 g).choose_spec.1 ⟨K.2, hg⟩
+      (𝒯.isPartition_superclasses.2 g).choose_spec.1 ⟨K.property, hg⟩
   exact congrArg c (Subtype.ext heq)
 
 /-- The dimension of the space of superclass functions equals the number of superclasses. -/
@@ -780,7 +783,7 @@ noncomputable def basisSupercharacter (𝒯 : SupercharacterTheory G) :
     Module.Basis 𝒯.supercharBlocks ℂ 𝒯.superclassFunctions :=
   let _ : Fintype 𝒯.supercharBlocks := Fintype.ofFinite 𝒯.supercharBlocks
   basisOfLinearIndependentOfCardEqFinrank'
-    (fun X : 𝒯.supercharBlocks ↦ ⟨supercharacter X.1, 𝒯.supercharacter_mem_superclassFunctions X⟩)
+    (fun X : 𝒯.supercharBlocks ↦ ⟨supercharacter X.val, 𝒯.supercharacter_mem_superclassFunctions X⟩)
     (LinearIndependent.of_comp 𝒯.superclassFunctions.subtype 𝒯.linearIndependent_supercharacter)
     ((Nat.card_eq_fintype_card.symm.trans 𝒯.card_supercharBlocks_eq_card_superclasses).trans
       𝒯.finrank_superclassFunctions.symm)
@@ -788,10 +791,10 @@ noncomputable def basisSupercharacter (𝒯 : SupercharacterTheory G) :
 @[simp]
 theorem basisSupercharacter_apply (𝒯 : SupercharacterTheory G)
     (X : 𝒯.supercharBlocks) (g : G) :
-    (𝒯.basisSupercharacter X).1 g = supercharacter X.1 g := by
+    (𝒯.basisSupercharacter X).val g = supercharacter X.val g := by
   let _ : Fintype 𝒯.supercharBlocks := Fintype.ofFinite 𝒯.supercharBlocks
   have h : ⇑𝒯.basisSupercharacter = fun Y : 𝒯.supercharBlocks ↦
-      (⟨supercharacter Y.1, 𝒯.supercharacter_mem_superclassFunctions Y⟩ :
+      (⟨supercharacter Y.val, 𝒯.supercharacter_mem_superclassFunctions Y⟩ :
         𝒯.superclassFunctions) := by
     unfold basisSupercharacter
     exact coe_basisOfLinearIndependentOfCardEqFinrank' _ _ _
@@ -802,9 +805,10 @@ supercharacters of `𝒯`. -/
 theorem existsUnique_supercharacter_expansion (𝒯 : SupercharacterTheory G)
     [Fintype 𝒯.supercharBlocks] {f : G → ℂ} (hf : f ∈ 𝒯.superclassFunctions) :
     ∃! c : 𝒯.supercharBlocks → ℂ,
-      ∀ g : G, f g = ∑ X : 𝒯.supercharBlocks, c X * supercharacter X.1 g := by
+      ∀ g : G, f g = ∑ X : 𝒯.supercharBlocks, c X * supercharacter X.val g := by
   let b := 𝒯.basisSupercharacter
-  have hrepr : ∀ g : G, f g = ∑ X : 𝒯.supercharBlocks, b.repr ⟨f, hf⟩ X * supercharacter X.1 g := by
+  have hrepr : ∀ g : G, f g =
+    ∑ X : 𝒯.supercharBlocks, b.repr ⟨f, hf⟩ X * supercharacter X.val g := by
     intro g
     have hsum : ∑ X : 𝒯.supercharBlocks, b.repr ⟨f, hf⟩ X • b X = ⟨f, hf⟩ := b.sum_repr ⟨f, hf⟩
     have hg := congrFun (congrArg Subtype.val hsum) g
@@ -812,7 +816,7 @@ theorem existsUnique_supercharacter_expansion (𝒯 : SupercharacterTheory G)
       b, basisSupercharacter_apply] at hg
     exact hg.symm
   refine ⟨fun X ↦ b.repr ⟨f, hf⟩ X, hrepr, fun c hc ↦ ?_⟩
-  have hlin : ∑ X : 𝒯.supercharBlocks, (c X - b.repr ⟨f, hf⟩ X) • supercharacter X.1 = 0 := by
+  have hlin : ∑ X : 𝒯.supercharBlocks, (c X - b.repr ⟨f, hf⟩ X) • supercharacter X.val = 0 := by
     ext g
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply, sub_mul,
       Finset.sum_sub_distrib, ← hc g, ← hrepr g, sub_self]
@@ -864,11 +868,11 @@ theorem singleton_trivial_mem_supercharBlocks (𝒯 : SupercharacterTheory G)
   let blk : Fin (Nat.card (ConjClasses G)) → 𝒯.supercharBlocks :=
     fun i ↦ ⟨(𝒯.isPartition_supercharBlocks.2 i).choose,
       (𝒯.isPartition_supercharBlocks.2 i).choose_spec.1.1⟩
-  have hblk_mem : ∀ i, i ∈ (blk i).1 :=
+  have hblk_mem : ∀ i, i ∈ (blk i).val :=
     fun i ↦ (𝒯.isPartition_supercharBlocks.2 i).choose_spec.1.2
-  have hblk_eq : ∀ i (X : 𝒯.supercharBlocks), i ∈ X.1 → blk i = X := fun i X hiX ↦
+  have hblk_eq : ∀ i (X : 𝒯.supercharBlocks), i ∈ X.val → blk i = X := fun i X hiX ↦
     Subtype.ext ((𝒯.isPartition_supercharBlocks.2 i).unique
-      (𝒯.isPartition_supercharBlocks.2 i).choose_spec.1 ⟨X.2, hiX⟩)
+      (𝒯.isPartition_supercharBlocks.2 i).choose_spec.1 ⟨X.property, hiX⟩)
   have hlin : ∑ i : Fin (Nat.card (ConjClasses G)),
       (c (blk i) * (characterDegree ℂ i : ℂ) - if i = i₀ then 1 else 0) •
         irreducibleCharacter ℂ i = 0 := by
@@ -880,7 +884,7 @@ theorem singleton_trivial_mem_supercharBlocks (𝒯 : SupercharacterTheory G)
       (fun _ _ ↦ Finset.mem_univ _)]
     refine Finset.sum_congr rfl fun X _ ↦ ?_
     rw [supercharacter_def, Finset.mul_sum]
-    have hfilt : Finset.univ.filter (fun i ↦ blk i = X) = X.1.toFinset := by
+    have hfilt : Finset.univ.filter (fun i ↦ blk i = X) = X.val.toFinset := by
       ext i
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Set.mem_toFinset]
       exact ⟨fun h ↦ h ▸ hblk_mem i, hblk_eq i X⟩
@@ -1108,35 +1112,35 @@ theorem singleton_one_mem_superclasses (𝒜 : AndreSupercharacterTheory G) :
   rwa [← hK₁_eq]
 
 private theorem linearIndependent_multCharacter (𝒜 : AndreSupercharacterTheory G) :
-    LinearIndependent ℂ (fun m : 𝒜.supercharMults ↦ multCharacter m.1) := by
+    LinearIndependent ℂ (fun m : 𝒜.supercharMults ↦ multCharacter m.val) := by
   let _ : Fintype 𝒜.supercharMults := Fintype.ofFinite 𝒜.supercharMults
   rw [Fintype.linearIndependent_iff]
   intro c hc m₀
-  obtain ⟨i₀, hi₀⟩ := 𝒜.nonempty_support_of_mem m₀.1 m₀.2
+  obtain ⟨i₀, hi₀⟩ := 𝒜.nonempty_support_of_mem m₀.val m₀.property
   have hlin : ∑ i : Fin (Nat.card (ConjClasses G)),
-      (∑ m : 𝒜.supercharMults, c m * (m.1 i : ℂ)) • irreducibleCharacter ℂ i = 0 := by
+      (∑ m : 𝒜.supercharMults, c m * (m.val i : ℂ)) • irreducibleCharacter ℂ i = 0 := by
     ext g
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply]
     calc
       ∑ i : Fin (Nat.card (ConjClasses G)),
-          (∑ m : 𝒜.supercharMults, c m * (m.1 i : ℂ)) * irreducibleCharacter ℂ i g
+          (∑ m : 𝒜.supercharMults, c m * (m.val i : ℂ)) * irreducibleCharacter ℂ i g
         = ∑ m : 𝒜.supercharMults,
             c m * ∑ i : Fin (Nat.card (ConjClasses G)),
-              (m.1 i : ℂ) * irreducibleCharacter ℂ i g := by
+              (m.val i : ℂ) * irreducibleCharacter ℂ i g := by
           simp_rw [Finset.sum_mul, Finset.mul_sum]
           rw [Finset.sum_comm]
           exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ mul_assoc _ _ _
-      _ = (∑ m : 𝒜.supercharMults, c m • multCharacter m.1) g := by simp [multCharacter_def]
+      _ = (∑ m : 𝒜.supercharMults, c m • multCharacter m.val) g := by simp [multCharacter_def]
       _ = 0 := by rw [hc]; rfl
   have hi₀_eq := Fintype.linearIndependent_iff.mp
     (linearIndependent_irreducibleCharacter (k := ℂ)) _ hlin i₀
   rw [Finset.sum_eq_single m₀] at hi₀_eq
   · exact (mul_eq_zero.mp hi₀_eq).resolve_right (Nat.cast_ne_zero.mpr hi₀.ne')
   · intro m _ hmm₀
-    have hmi₀ : m.1 i₀ = 0 := by
+    have hmi₀ : m.val i₀ = 0 := by
       by_contra hne
       exact hmm₀ (Subtype.ext ((𝒜.existsUnique_mem_pos i₀).unique
-        ⟨m.2, Nat.pos_of_ne_zero hne⟩ ⟨m₀.2, hi₀⟩))
+        ⟨m.property, Nat.pos_of_ne_zero hne⟩ ⟨m₀.property, hi₀⟩))
     simp [hmi₀]
   · intro hm₀
     exact absurd (Finset.mem_univ m₀) hm₀
@@ -1158,15 +1162,16 @@ theorem exists_pos_mul_supercharacter (𝒜 : AndreSupercharacterTheory G)
     simp
   let b : Module.Basis 𝒜.supercharMults ℂ (partitionFunctions 𝒜.superclasses) :=
     basisOfLinearIndependentOfCardEqFinrank'
-      (fun n : 𝒜.supercharMults ↦ ⟨multCharacter n.1, 𝒜.constant_on_superclasses n.1 n.2⟩)
+      (fun n : 𝒜.supercharMults ↦ ⟨multCharacter n.val,
+        𝒜.constant_on_superclasses n.val n.property⟩)
       (LinearIndependent.of_comp (partitionFunctions 𝒜.superclasses).subtype
         𝒜.linearIndependent_multCharacter)
       ((Nat.card_eq_fintype_card.symm.trans 𝒜.card_supercharMults_eq_card_superclasses).trans
         hfinrank.symm)
-  have hb_apply : ∀ (n : 𝒜.supercharMults) (g : G), (b n).1 g = multCharacter n.1 g := by
+  have hb_apply : ∀ (n : 𝒜.supercharMults) (g : G), (b n).val g = multCharacter n.val g := by
     intro n g
     have hb : ⇑b = fun k : 𝒜.supercharMults ↦
-        (⟨multCharacter k.1, 𝒜.constant_on_superclasses k.1 k.2⟩ :
+        (⟨multCharacter k.val, 𝒜.constant_on_superclasses k.val k.property⟩ :
           partitionFunctions 𝒜.superclasses) :=
       coe_basisOfLinearIndependentOfCardEqFinrank' _ _ _
     exact congrFun (congrArg Subtype.val (congrFun hb n)) g
@@ -1185,14 +1190,14 @@ theorem exists_pos_mul_supercharacter (𝒜 : AndreSupercharacterTheory G)
       simp [hg1, hh1]
   let c : 𝒜.supercharMults → ℂ := fun n ↦ b.repr ⟨_, huniv_mem⟩ n
   have hexp : ∀ g : G, supercharacter (Set.univ : Set (Fin (Nat.card (ConjClasses G)))) g =
-      ∑ n : 𝒜.supercharMults, c n * multCharacter n.1 g := by
+      ∑ n : 𝒜.supercharMults, c n * multCharacter n.val g := by
     intro g
     have hsum : ∑ n : 𝒜.supercharMults, c n • b n = ⟨_, huniv_mem⟩ := b.sum_repr ⟨_, huniv_mem⟩
     have hg := congrFun (congrArg Subtype.val hsum) g
     simpa [Submodule.coe_sum, SetLike.val_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
       hb_apply] using hg.symm
   have hlin : ∑ i : Fin (Nat.card (ConjClasses G)),
-      ((∑ n : 𝒜.supercharMults, c n * (n.1 i : ℂ)) - (characterDegree ℂ i : ℂ)) •
+      ((∑ n : 𝒜.supercharMults, c n * (n.val i : ℂ)) - (characterDegree ℂ i : ℂ)) •
         irreducibleCharacter ℂ i = 0 := by
     ext g
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply, sub_mul,
@@ -1200,8 +1205,8 @@ theorem exists_pos_mul_supercharacter (𝒜 : AndreSupercharacterTheory G)
     rw [sub_eq_zero]
     calc
       ∑ i : Fin (Nat.card (ConjClasses G)),
-          (∑ n : 𝒜.supercharMults, c n * (n.1 i : ℂ)) * irreducibleCharacter ℂ i g
-        = ∑ n : 𝒜.supercharMults, c n * multCharacter n.1 g := by
+          (∑ n : 𝒜.supercharMults, c n * (n.val i : ℂ)) * irreducibleCharacter ℂ i g
+        = ∑ n : 𝒜.supercharMults, c n * multCharacter n.val g := by
           simp_rw [multCharacter_def, Finset.sum_mul, Finset.mul_sum]
           rw [Finset.sum_comm]
           exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ mul_assoc _ _ _
@@ -1219,10 +1224,10 @@ theorem exists_pos_mul_supercharacter (𝒜 : AndreSupercharacterTheory G)
     rw [Finset.sum_eq_single m'] at hi
     · exact hi
     · intro n _ hnm
-      have hni : n.1 i = 0 := by
+      have hni : n.val i = 0 := by
         by_contra hne
         exact hnm (Subtype.ext ((𝒜.existsUnique_mem_pos i).unique
-          ⟨n.2, Nat.pos_of_ne_zero hne⟩ ⟨hm, hmi⟩))
+          ⟨n.property, Nat.pos_of_ne_zero hne⟩ ⟨hm, hmi⟩))
       simp [hni]
     · intro hnm
       exact absurd (Finset.mem_univ m') hnm
@@ -1316,7 +1321,7 @@ noncomputable def minimal (G : Type*) [Group G] [Finite G] : SupercharacterTheor
   superclasses := Set.range fun C : ConjClasses G ↦ C.carrier
   isPartition_supercharBlocks := by
     refine ⟨?_, fun i ↦ ?_⟩
-    · rintro ⟨i, hi⟩; exact Set.singleton_ne_empty i hi
+    · rintro ⟨i, hi⟩; exact (Set.singleton_nonempty i).ne_empty hi
     · refine ⟨{i}, ⟨⟨i, rfl⟩, Set.mem_singleton i⟩, ?_⟩
       rintro _ ⟨⟨j, rfl⟩, hij⟩; rw [Set.mem_singleton_iff.mp hij]
   isPartition_superclasses := by

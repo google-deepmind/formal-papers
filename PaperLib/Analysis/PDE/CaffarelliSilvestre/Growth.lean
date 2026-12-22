@@ -461,11 +461,8 @@ theorem eq_of_tendsto_evalEuclidean_sub_zero [NeZero d] {p q : MvPolynomial (Fin
     have hP : Tendsto (fun t : ℝ ↦ P.eval t) atTop (𝓝 0) :=
       (hr_lim.comp (tendsto_add_smul_comap_norm_atTop 0 hx)).congr fun t ↦ by
         simp [P, eval_polyAlongLine]
-    obtain ⟨hlc, hdeg⟩ := Polynomial.tendsto_nhds_iff.mp hP
     have hP0 : P = 0 := by
-      rw [Polynomial.eq_C_of_degree_le_zero hdeg,
-        ← Polynomial.natDegree_eq_zero_iff_degree_le_zero.mpr hdeg,
-        ← Polynomial.leadingCoeff, hlc, map_zero]
+      simpa using Polynomial.tendsto_atTop_nhds_iff.mp hP
     simpa [P, hP0] using (eval_polyAlongLine 0 x r 1).symm
   refine evalEuclidean_injective (funext fun x ↦ ?_)
   by_cases hx : x = 0

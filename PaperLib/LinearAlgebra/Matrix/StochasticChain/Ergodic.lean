@@ -66,6 +66,12 @@ probability evolutions $\psi(t + 1)^\top Q(t) = \psi(t)^\top$:
   `PaperLib.Matrix.not_isErgodicChain_const_one_fin2`,
   `PaperLib.Matrix.isAbsProbSeq_const_one`,
   `PaperLib.Matrix.not_existsUnique_isAbsProbSeq_const_one_fin2`.
+
+## References
+
+* Rohit Parasnis, Ashwin Verma, Massimo Franceschetti, Behrouz Touri, *A Random Adaptation
+  Perspective on Distributed Averaging*, arXiv:2206.12709 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section

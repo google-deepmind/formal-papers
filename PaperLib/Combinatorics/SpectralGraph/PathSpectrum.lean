@@ -8,7 +8,10 @@ public import PaperLib.Combinatorics.QuantumWalk.ContinuousWalk
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 
 import Mathlib.NumberTheory.Real.Irrational
-import TauCeti.Combinatorics.SimpleGraph.PathGraph
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 
 /-!
 # Spectral Decomposition, Projections, State Transfer, and Fractional Revival on Path Graphs
@@ -18,7 +21,7 @@ spectral projections, vertex eigenvalue supports, and canonical continuous-time 
 transfer / proper fractional revival theorems for finite path graphs `SimpleGraph.pathGraph n`
 (and the four-cycle `SimpleGraph.cycleGraph 4`) under standard Lean axioms.
 
-For every `n : ℕ` and `j : Fin n`, the adjacency eigenvalue
+For every `n: ℕ` and `j: Fin n`, the adjacency eigenvalue
 `pathEigenvalue n j = 2 * cos ((j + 1) π / (n + 1))` is simple with normalized Euclidean
 sine eigenvector `pathSinVec n j` having entries
 `sqrt (2 / (n + 1)) * sin ((j + 1) (k + 1) π / (n + 1))`. These eigenvectors assemble into the
@@ -63,17 +66,22 @@ projection vanishing criteria.
 
 ## Source correspondence
 
-- `\label{def:specgraph_path_eigenmodes}`, `\label{thm:specgraph_path_eigenbasis}`:
+-:
   `pathEigenvalue`, `pathSinVec`, `pathEigenbasis`, and their monotonicity, eigenvector, and
   orthonormality theorems (Brouwer & Haemers, *Spectra of Graphs*, Springer, 2012, §1.4.4).
-- `\label{thm:specgraph_path_projections}`: eigenspace dimensions, characteristic polynomial
+- eigenspace dimensions, characteristic polynomial
   roots, `spectralProj_pathEigenvalue_apply`, vertex-reversal reflection parity,
   `pathEigenvalue_mem_eigenvalueSupport_iff`, and difference-of-vertices projection vanishing.
-- `\label{thm:specgraph_small_paths_cycles}`: perfect state transfer on `pathGraph 3` and
+- perfect state transfer on `pathGraph 3` and
   `cycleGraph 4`, proper fractional revival on `pathGraph 4`, and impossibility of perfect state
   transfer on `pathGraph 4` and `pathGraph 5` (Christandl et al., *Phys. Rev. Lett.* 92,
   187902, 2004; Godsil, *Discrete Math.* 312, 2012, 129–147; Chan et al., *J. Combin. Theory
   Ser. A* 164, 2019, 36–64).
+
+## References
+
+* Hiranmoy Pal, Sarojini Mohapatra, *Quantum pair state transfer on isomorphic branches*,
+  arXiv:2402.07078 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -87,37 +95,37 @@ namespace SimpleGraph
 section PathEigenbasis
 
 private lemma pathAngle_pos {n : ℕ} (j : Fin n) :
-    0 < ((j.1 : ℝ) + 1) * Real.pi / ((n : ℝ) + 1) := by
-  have hj : 0 < (j.1 : ℝ) + 1 := by positivity
+    0 < ((j.val : ℝ) + 1) * Real.pi / ((n : ℝ) + 1) := by
+  have hj : 0 < (j.val : ℝ) + 1 := by positivity
   have hn : 0 < (n : ℝ) + 1 := by positivity
   exact div_pos (mul_pos hj Real.pi_pos) hn
 
 private lemma pathAngle_lt_pi {n : ℕ} (j : Fin n) :
-    ((j.1 : ℝ) + 1) * Real.pi / ((n : ℝ) + 1) < Real.pi := by
+    ((j.val : ℝ) + 1) * Real.pi / ((n : ℝ) + 1) < Real.pi := by
   have hn : 0 < (n : ℝ) + 1 := by positivity
   rw [div_lt_iff₀ hn]
-  have hj : (j.1 : ℝ) + 1 < (n : ℝ) + 1 := by exact_mod_cast Nat.succ_lt_succ j.isLt
+  have hj : (j.val : ℝ) + 1 < (n : ℝ) + 1 := by exact_mod_cast Nat.succ_lt_succ j.isLt
   nlinarith [Real.pi_pos]
 
 private lemma pathAngle_mem_Icc {n : ℕ} (j : Fin n) :
-    ((j.1 : ℝ) + 1) * Real.pi / ((n : ℝ) + 1) ∈ Set.Icc 0 Real.pi :=
+    ((j.val : ℝ) + 1) * Real.pi / ((n : ℝ) + 1) ∈ Set.Icc 0 Real.pi :=
   ⟨(pathAngle_pos j).le, (pathAngle_lt_pi j).le⟩
 
 /-- The `j`-th adjacency eigenvalue `2 * cos ((j + 1) π / (n + 1))` of `SimpleGraph.pathGraph n`,
 indexed in strictly decreasing order by `j : Fin n`. -/
 noncomputable def pathEigenvalue (n : ℕ) (j : Fin n) : ℝ :=
-  2 * Real.cos (((j.1 : ℝ) + 1) * Real.pi / ((n : ℝ) + 1))
+  2 * Real.cos (((j.val : ℝ) + 1) * Real.pi / ((n : ℝ) + 1))
 
 /-- Definitional expansion of `SimpleGraph.pathEigenvalue`. -/
 theorem pathEigenvalue_def (n : ℕ) :
     pathEigenvalue n =
-      fun j : Fin n ↦ 2 * Real.cos (((j.1 : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)) := by
+      fun j : Fin n ↦ 2 * Real.cos (((j.val : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)) := by
   rfl
 
 /-- Evaluation of `SimpleGraph.pathEigenvalue` at `j : Fin n`. -/
 @[simp, grind =]
 theorem pathEigenvalue_apply (n : ℕ) (j : Fin n) :
-    pathEigenvalue n j = 2 * Real.cos (((j.1 : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)) := by
+    pathEigenvalue n j = 2 * Real.cos (((j.val : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)) := by
   rfl
 
 /-- `SimpleGraph.pathEigenvalue n` is strictly decreasing on `Fin n`. -/
@@ -126,8 +134,8 @@ theorem strictAnti_pathEigenvalue (n : ℕ) : StrictAnti (pathEigenvalue n) := b
   simp only [pathEigenvalue_apply]
   have hn : 0 < (n : ℝ) + 1 := by positivity
   have hlt :
-      ((i.1 : ℝ) + 1) * Real.pi / ((n : ℝ) + 1) <
-        ((j.1 : ℝ) + 1) * Real.pi / ((n : ℝ) + 1) :=
+      ((i.val : ℝ) + 1) * Real.pi / ((n : ℝ) + 1) <
+        ((j.val : ℝ) + 1) * Real.pi / ((n : ℝ) + 1) :=
     div_lt_div_of_pos_right
       (mul_lt_mul_of_pos_right (by exact_mod_cast Nat.succ_lt_succ hij) Real.pi_pos) hn
   linarith [Real.strictAntiOn_cos (pathAngle_mem_Icc i) (pathAngle_mem_Icc j) hlt]
@@ -166,11 +174,11 @@ theorem pathEigenvalue_rev (n : ℕ) (j : Fin n) :
     pathEigenvalue n j.rev = -pathEigenvalue n j := by
   simp only [pathEigenvalue_apply, Fin.val_rev]
   have hn : ((n : ℝ) + 1) ≠ 0 := by positivity
-  have hrev : ((n - (j.1 + 1) : ℕ) : ℝ) + 1 = ((n : ℝ) + 1) - ((j.1 : ℝ) + 1) := by
+  have hrev : ((n - (j.val + 1) : ℕ) : ℝ) + 1 = ((n : ℝ) + 1) - ((j.val : ℝ) + 1) := by
     rw [Nat.cast_sub j.isLt]; push_cast; ring
   have harg :
-      (((n - (j.1 + 1) : ℕ) : ℝ) + 1) * Real.pi / ((n : ℝ) + 1) =
-        Real.pi - ((j.1 : ℝ) + 1) * Real.pi / ((n : ℝ) + 1) := by
+      (((n - (j.val + 1) : ℕ) : ℝ) + 1) * Real.pi / ((n : ℝ) + 1) =
+        Real.pi - ((j.val : ℝ) + 1) * Real.pi / ((n : ℝ) + 1) := by
     rw [hrev]; field_simp [hn]
   rw [harg, Real.cos_pi_sub]; ring
 
@@ -179,14 +187,14 @@ coordinate `sqrt (2 / (n + 1)) * sin ((j + 1) (k + 1) π / (n + 1))`. -/
 noncomputable def pathSinVec (n : ℕ) (j : Fin n) : EuclideanSpace ℝ (Fin n) :=
   WithLp.toLp 2 fun k : Fin n ↦
     Real.sqrt (2 / ((n : ℝ) + 1)) *
-      Real.sin (((j.1 : ℝ) + 1) * ((k.1 : ℝ) + 1) * Real.pi / ((n : ℝ) + 1))
+      Real.sin (((j.val : ℝ) + 1) * ((k.val : ℝ) + 1) * Real.pi / ((n : ℝ) + 1))
 
 /-- Definitional expansion of `SimpleGraph.pathSinVec`. -/
 theorem pathSinVec_def (n : ℕ) (j : Fin n) :
     pathSinVec n j =
       WithLp.toLp 2 fun k : Fin n ↦
         Real.sqrt (2 / ((n : ℝ) + 1)) *
-          Real.sin (((j.1 : ℝ) + 1) * ((k.1 : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)) := by
+          Real.sin (((j.val : ℝ) + 1) * ((k.val : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)) := by
   rfl
 
 /-- Coordinate evaluation of `SimpleGraph.pathSinVec` at `k : Fin n`. -/
@@ -194,59 +202,59 @@ theorem pathSinVec_def (n : ℕ) (j : Fin n) :
 theorem pathSinVec_apply (n : ℕ) (j k : Fin n) :
     pathSinVec n j k =
       Real.sqrt (2 / ((n : ℝ) + 1)) *
-        Real.sin (((j.1 : ℝ) + 1) * ((k.1 : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)) := by
+        Real.sin (((j.val : ℝ) + 1) * ((k.val : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)) := by
   rfl
 
 private lemma sin_pathAngle_rev (n : ℕ) (j k : Fin n) :
-    Real.sin (((j.1 : ℝ) + 1) * ((k.rev.1 : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)) =
-      (-1 : ℝ) ^ j.1 *
-        Real.sin (((j.1 : ℝ) + 1) * ((k.1 : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)) := by
+    Real.sin (((j.val : ℝ) + 1) * ((k.rev.val : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)) =
+      (-1 : ℝ) ^ j.val *
+        Real.sin (((j.val : ℝ) + 1) * ((k.val : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)) := by
   simp only [Fin.val_rev]
   have hn : ((n : ℝ) + 1) ≠ 0 := by positivity
-  have hrev : ((n - (k.1 + 1) : ℕ) : ℝ) + 1 = ((n : ℝ) + 1) - ((k.1 : ℝ) + 1) := by
+  have hrev : ((n - (k.val + 1) : ℕ) : ℝ) + 1 = ((n : ℝ) + 1) - ((k.val : ℝ) + 1) := by
     rw [Nat.cast_sub k.isLt]; push_cast; ring
   have harg :
-      ((j.1 : ℝ) + 1) * (((n - (k.1 + 1) : ℕ) : ℝ) + 1) * Real.pi / ((n : ℝ) + 1) =
-        ((j.1 + 1 : ℕ) : ℝ) * Real.pi -
-          ((j.1 : ℝ) + 1) * ((k.1 : ℝ) + 1) * Real.pi / ((n : ℝ) + 1) := by
+      ((j.val : ℝ) + 1) * (((n - (k.val + 1) : ℕ) : ℝ) + 1) * Real.pi / ((n : ℝ) + 1) =
+        ((j.val + 1 : ℕ) : ℝ) * Real.pi -
+          ((j.val : ℝ) + 1) * ((k.val : ℝ) + 1) * Real.pi / ((n : ℝ) + 1) := by
     rw [hrev]; push_cast; field_simp [hn]
   rw [harg, Real.sin_sub, Real.sin_nat_mul_pi, zero_mul, zero_sub, Real.cos_nat_mul_pi, pow_succ]
   ring
 
 /-- Reversing the vertex coordinate `k ↦ k.rev` multiplies `pathSinVec n j k` by `(-1) ^ j.1`. -/
 theorem pathSinVec_rev (n : ℕ) (j k : Fin n) :
-    pathSinVec n j k.rev = (-1 : ℝ) ^ j.1 * pathSinVec n j k := by
+    pathSinVec n j k.rev = (-1 : ℝ) ^ j.val * pathSinVec n j k := by
   simp only [pathSinVec_apply, sin_pathAngle_rev]; ring
 
 /-- Action of `(pathGraph n).adjMatrix ℝ` on a vector `u : Fin n → ℝ` at coordinate `k : Fin n`. -/
 theorem adjMatrix_mulVec_pathGraph_apply {n : ℕ} (u : Fin n → ℝ) (k : Fin n) :
     ((pathGraph n).adjMatrix ℝ *ᵥ u) k =
-      (if hk0 : 0 < k.1 then u ⟨k.1 - 1, by omega⟩ else 0) +
-        (if hk1 : k.1 + 1 < n then u ⟨k.1 + 1, hk1⟩ else 0) := by
+      (if hk0 : 0 < k.val then u ⟨k.val - 1, by omega⟩ else 0) +
+        (if hk1 : k.val + 1 < n then u ⟨k.val + 1, hk1⟩ else 0) := by
   rw [Matrix.mulVec, dotProduct]
   have hsplit (m : Fin n) :
       (pathGraph n).adjMatrix ℝ k m * u m =
-        (if m.1 + 1 = k.1 then u m else 0) + (if k.1 + 1 = m.1 then u m else 0) := by
+        (if m.val + 1 = k.val then u m else 0) + (if k.val + 1 = m.val then u m else 0) := by
     simp only [adjMatrix_apply, pathGraph_adj]
-    by_cases h1 : m.1 + 1 = k.1
-    · simp [h1, show ¬ k.1 + 1 = m.1 by omega]
-    · by_cases h2 : k.1 + 1 = m.1 <;> simp [h1, h2]
+    by_cases h1 : m.val + 1 = k.val
+    · simp [h1, show ¬ k.val + 1 = m.val by omega]
+    · by_cases h2 : k.val + 1 = m.val <;> simp [h1, h2]
   simp_rw [hsplit]; rw [Finset.sum_add_distrib]
   congr 1
   · split_ifs with hk0
-    · rw [Finset.sum_eq_single ⟨k.1 - 1, by omega⟩]
+    · rw [Finset.sum_eq_single ⟨k.val - 1, by omega⟩]
       · simp [Nat.sub_add_cancel hk0]
       · intro m _ hm
         exact ite_eq_right_iff.mpr fun heq ↦ absurd (Fin.ext (by dsimp; omega)) hm
       · exact fun hnot ↦ absurd (Finset.mem_univ _) hnot
-    · exact Finset.sum_eq_zero fun m _ ↦ by simp [show m.1 + 1 ≠ k.1 by omega]
+    · exact Finset.sum_eq_zero fun m _ ↦ by simp [show m.val + 1 ≠ k.val by omega]
   · split_ifs with hk1
-    · rw [Finset.sum_eq_single ⟨k.1 + 1, hk1⟩]
+    · rw [Finset.sum_eq_single ⟨k.val + 1, hk1⟩]
       · simp
       · intro m _ hm
         exact ite_eq_right_iff.mpr fun heq ↦ absurd (Fin.ext (by dsimp; omega)) hm
       · exact fun hnot ↦ absurd (Finset.mem_univ _) hnot
-    · exact Finset.sum_eq_zero fun m _ ↦ by simp [show k.1 + 1 ≠ m.1 by omega]
+    · exact Finset.sum_eq_zero fun m _ ↦ by simp [show k.val + 1 ≠ m.val by omega]
 
 /-- **Adjacency eigenvector equation for `pathGraph n`**: `pathSinVec n j` is an eigenvector of
 `(pathGraph n).adjMatrix ℝ` with eigenvalue `pathEigenvalue n j`. -/
@@ -256,36 +264,37 @@ theorem adjMatrix_mulVec_pathSinVec (n : ℕ) (j : Fin n) :
   rw [adjMatrix_mulVec_pathGraph_apply, Pi.smul_apply, smul_eq_mul, pathEigenvalue_apply,
     pathSinVec_apply]
   set c : ℝ := Real.sqrt (2 / ((n : ℝ) + 1))
-  set θ : ℝ := ((j.1 : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)
-  have hangle (m : ℝ) : ((j.1 : ℝ) + 1) * m * Real.pi / ((n : ℝ) + 1) = m * θ := by
+  set θ : ℝ := ((j.val : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)
+  have hangle (m : ℝ) : ((j.val : ℝ) + 1) * m * Real.pi / ((n : ℝ) + 1) = m * θ := by
     dsimp [θ]; ring
   have hleft :
-      (if hk0 : 0 < k.1 then pathSinVec n j ⟨k.1 - 1, by omega⟩ else 0) =
-        c * Real.sin ((k.1 : ℝ) * θ) := by
+      (if hk0 : 0 < k.val then pathSinVec n j ⟨k.val - 1, by omega⟩ else 0) =
+        c * Real.sin ((k.val : ℝ) * θ) := by
     split_ifs with hk0
     · simp only [pathSinVec_apply]
-      have hsub : ((k.1 - 1 : ℕ) : ℝ) + 1 = (k.1 : ℝ) := by exact_mod_cast Nat.sub_add_cancel hk0
+      have hsub : ((k.val - 1 : ℕ) : ℝ) + 1 = (k.val : ℝ) := by
+          exact_mod_cast Nat.sub_add_cancel hk0
       rw [hsub, hangle]
-    · simp [show k.1 = 0 by omega]
+    · simp [show k.val = 0 by omega]
   have hright :
-      (if hk1 : k.1 + 1 < n then pathSinVec n j ⟨k.1 + 1, hk1⟩ else 0) =
-        c * Real.sin (((k.1 : ℝ) + 2) * θ) := by
+      (if hk1 : k.val + 1 < n then pathSinVec n j ⟨k.val + 1, hk1⟩ else 0) =
+        c * Real.sin (((k.val : ℝ) + 2) * θ) := by
     split_ifs with hk1
     · simp only [pathSinVec_apply]
-      have hadd : ((k.1 + 1 : ℕ) : ℝ) + 1 = (k.1 : ℝ) + 2 := by push_cast; ring
+      have hadd : ((k.val + 1 : ℕ) : ℝ) + 1 = (k.val : ℝ) + 2 := by push_cast; ring
       rw [hadd, hangle]
-    · have hk1' : k.1 + 1 = n := by omega
+    · have hk1' : k.val + 1 = n := by omega
       have hn : ((n : ℝ) + 1) ≠ 0 := by positivity
-      have harg : ((k.1 : ℝ) + 2) * θ = ((j.1 + 1 : ℕ) : ℝ) * Real.pi := by
-        have hkR : (k.1 : ℝ) + 2 = (n : ℝ) + 1 := by exact_mod_cast congrArg (· + 1) hk1'
+      have harg : ((k.val : ℝ) + 2) * θ = ((j.val + 1 : ℕ) : ℝ) * Real.pi := by
+        have hkR : (k.val : ℝ) + 2 = (n : ℝ) + 1 := by exact_mod_cast congrArg (· + 1) hk1'
         rw [hkR]; dsimp [θ]; push_cast; field_simp [hn]
       rw [harg, Real.sin_nat_mul_pi, mul_zero]
-  rw [hleft, hright, hangle ((k.1 : ℝ) + 1)]
+  rw [hleft, hright, hangle ((k.val : ℝ) + 1)]
   have htrig :
-      Real.sin ((k.1 : ℝ) * θ) + Real.sin (((k.1 : ℝ) + 2) * θ) =
-        2 * Real.cos θ * Real.sin (((k.1 : ℝ) + 1) * θ) := by
-    rw [show (k.1 : ℝ) * θ = ((k.1 : ℝ) + 1) * θ - θ by ring,
-      show ((k.1 : ℝ) + 2) * θ = ((k.1 : ℝ) + 1) * θ + θ by ring,
+      Real.sin ((k.val : ℝ) * θ) + Real.sin (((k.val : ℝ) + 2) * θ) =
+        2 * Real.cos θ * Real.sin (((k.val : ℝ) + 1) * θ) := by
+    rw [show (k.val : ℝ) * θ = ((k.val : ℝ) + 1) * θ - θ by ring,
+      show ((k.val : ℝ) + 2) * θ = ((k.val : ℝ) + 1) * θ + θ by ring,
       Real.sin_sub, Real.sin_add]
     ring
   linear_combination c * htrig
@@ -299,9 +308,9 @@ theorem pathSinVec_mem_adjEuclideanEigenspace (n : ℕ) (j : Fin n) :
 `∑ k : Fin n, sin (((j + 1) (k + 1) π) / (n + 1)) ^ 2 = (n + 1) / 2`. -/
 theorem sum_sin_sq_pathGraph (n : ℕ) (j : Fin n) :
     ∑ k : Fin n,
-        Real.sin (((j.1 : ℝ) + 1) * ((k.1 : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)) ^ 2 =
+        Real.sin (((j.val : ℝ) + 1) * ((k.val : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)) ^ 2 =
       ((n : ℝ) + 1) / 2 := by
-  set φ : ℝ := 2 * ((j.1 : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)
+  set φ : ℝ := 2 * ((j.val : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)
   have hn_ne : ((n : ℝ) + 1) ≠ 0 := by positivity
   have hcos_sum : ∑ m ∈ Finset.range (n + 1), Real.cos ((m : ℝ) * φ) = 0 := by
     let ζ : ℂ := Complex.exp ((φ : ℂ) * Complex.I)
@@ -309,7 +318,7 @@ theorem sum_sin_sq_pathGraph (n : ℕ) (j : Fin n) :
     have hφ_lt : φ < 2 * Real.pi := by
       dsimp [φ]
       rw [div_lt_iff₀ (by positivity : 0 < (n : ℝ) + 1)]
-      have hj : (j.1 : ℝ) + 1 < (n : ℝ) + 1 := by exact_mod_cast Nat.succ_lt_succ j.isLt
+      have hj : (j.val : ℝ) + 1 < (n : ℝ) + 1 := by exact_mod_cast Nat.succ_lt_succ j.isLt
       nlinarith [Real.pi_pos]
     have hζ_ne : ζ ≠ 1 := fun h1 ↦ by
       rw [Complex.exp_eq_one_iff] at h1
@@ -324,10 +333,10 @@ theorem sum_sin_sq_pathGraph (n : ℕ) (j : Fin n) :
       have hq2 : q < 1 := by exact_mod_cast (by nlinarith [Real.pi_pos] : (q : ℝ) < 1)
       omega
     have hpow : ζ ^ (n + 1) = 1 := by
-      dsimp [ζ]; rw [← Complex.exp_nat_mul]
+      dsimp [ζ]; rw [← Complex.exp_natCast_mul]
       have hexp :
           ((n + 1 : ℕ) : ℂ) * ((φ : ℂ) * Complex.I) =
-            (((j.1 + 1 : ℕ) : ℤ) : ℂ) * (2 * Real.pi * Complex.I) := by
+            (((j.val + 1 : ℕ) : ℤ) : ℂ) * (2 * Real.pi * Complex.I) := by
         have hnC : ((n : ℂ) + 1) ≠ 0 := by exact_mod_cast hn_ne
         dsimp [φ]; push_cast; field_simp [hnC]
       rw [hexp, Complex.exp_int_mul_two_pi_mul_I]
@@ -338,26 +347,26 @@ theorem sum_sin_sq_pathGraph (n : ℕ) (j : Fin n) :
     rw [← hre]
     refine Finset.sum_congr rfl fun m _ ↦ ?_
     dsimp [ζ]
-    rw [← Complex.exp_nat_mul,
+    rw [← Complex.exp_natCast_mul,
       show (m : ℂ) * ((φ : ℂ) * Complex.I) = (((m : ℝ) * φ : ℝ) : ℂ) * Complex.I by
         push_cast; ring,
       Complex.exp_ofReal_mul_I_re]
   have hshift :
       ∑ m ∈ Finset.range (n + 1),
-          Real.sin (((j.1 : ℝ) + 1) * (m : ℝ) * Real.pi / ((n : ℝ) + 1)) ^ 2 =
+          Real.sin (((j.val : ℝ) + 1) * (m : ℝ) * Real.pi / ((n : ℝ) + 1)) ^ 2 =
         ∑ k : Fin n,
-          Real.sin (((j.1 : ℝ) + 1) * ((k.1 : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)) ^ 2 := by
+          Real.sin (((j.val : ℝ) + 1) * ((k.val : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)) ^ 2 := by
     rw [Finset.sum_range_succ',
       Fin.sum_univ_eq_sum_range (fun k : ℕ ↦
-        Real.sin (((j.1 : ℝ) + 1) * ((k : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)) ^ 2)]
+        Real.sin (((j.val : ℝ) + 1) * ((k : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)) ^ 2)]
     simp
   rw [← hshift]
   have hsin_sq (m : ℕ) :
-      Real.sin (((j.1 : ℝ) + 1) * (m : ℝ) * Real.pi / ((n : ℝ) + 1)) ^ 2 =
+      Real.sin (((j.val : ℝ) + 1) * (m : ℝ) * Real.pi / ((n : ℝ) + 1)) ^ 2 =
         1 / 2 - Real.cos ((m : ℝ) * φ) / 2 := by
-    have hc := Real.cos_two_mul' (((j.1 : ℝ) + 1) * (m : ℝ) * Real.pi / ((n : ℝ) + 1))
-    have h1 := Real.sin_sq_add_cos_sq (((j.1 : ℝ) + 1) * (m : ℝ) * Real.pi / ((n : ℝ) + 1))
-    rw [show 2 * (((j.1 : ℝ) + 1) * (m : ℝ) * Real.pi / ((n : ℝ) + 1)) = (m : ℝ) * φ by
+    have hc := Real.cos_two_mul' (((j.val : ℝ) + 1) * (m : ℝ) * Real.pi / ((n : ℝ) + 1))
+    have h1 := Real.sin_sq_add_cos_sq (((j.val : ℝ) + 1) * (m : ℝ) * Real.pi / ((n : ℝ) + 1))
+    rw [show 2 * (((j.val : ℝ) + 1) * (m : ℝ) * Real.pi / ((n : ℝ) + 1)) = (m : ℝ) * φ by
       dsimp [φ]; ring] at hc
     linarith
   simp_rw [hsin_sq]
@@ -378,13 +387,13 @@ theorem orthonormal_pathSinVec (n : ℕ) : Orthonormal ℝ (pathSinVec n) := by
       Real.mul_self_sqrt (by positivity)
     have hterm (k : Fin n) :
         Real.sqrt (2 / ((n : ℝ) + 1)) *
-            Real.sin (((i.1 : ℝ) + 1) * ((k.1 : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)) *
+            Real.sin (((i.val : ℝ) + 1) * ((k.val : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)) *
           (Real.sqrt (2 / ((n : ℝ) + 1)) *
-            Real.sin (((i.1 : ℝ) + 1) * ((k.1 : ℝ) + 1) * Real.pi / ((n : ℝ) + 1))) =
+            Real.sin (((i.val : ℝ) + 1) * ((k.val : ℝ) + 1) * Real.pi / ((n : ℝ) + 1))) =
           (2 / ((n : ℝ) + 1)) *
-            Real.sin (((i.1 : ℝ) + 1) * ((k.1 : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)) ^ 2 := by
+            Real.sin (((i.val : ℝ) + 1) * ((k.val : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)) ^ 2 := by
       linear_combination
-        Real.sin (((i.1 : ℝ) + 1) * ((k.1 : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)) ^ 2 * hsq
+        Real.sin (((i.val : ℝ) + 1) * ((k.val : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)) ^ 2 * hsq
     simp_rw [hterm, ← Finset.mul_sum, sum_sin_sq_pathGraph]
     have hn : ((n : ℝ) + 1) ≠ 0 := by positivity
     field_simp [hn]
@@ -532,8 +541,8 @@ at `pathEigenvalue n j`. -/
 theorem spectralProj_pathEigenvalue_apply (n : ℕ) (j u v : Fin n) :
     (pathGraph n).spectralProj (pathEigenvalue n j) u v =
       (2 / ((n : ℝ) + 1)) *
-        Real.sin (((j.1 : ℝ) + 1) * ((u.1 : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)) *
-        Real.sin (((j.1 : ℝ) + 1) * ((v.1 : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)) := by
+        Real.sin (((j.val : ℝ) + 1) * ((u.val : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)) *
+        Real.sin (((j.val : ℝ) + 1) * ((v.val : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)) := by
   have hne : (⇑(pathSinVec n j) : Fin n → ℝ) ≠ 0 := fun h0 ↦ by
     have hdot := dotProduct_pathSinVec n j j; simp [h0] at hdot
   rw [(pathGraph n).spectralProj_apply_of_finrank_eq_one
@@ -544,8 +553,8 @@ theorem spectralProj_pathEigenvalue_apply (n : ℕ) (j u v : Fin n) :
   have hsq : Real.sqrt (2 / ((n : ℝ) + 1)) * Real.sqrt (2 / ((n : ℝ) + 1)) = 2 / ((n : ℝ) + 1) :=
     Real.mul_self_sqrt (by positivity)
   linear_combination
-    Real.sin (((j.1 : ℝ) + 1) * ((u.1 : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)) *
-      Real.sin (((j.1 : ℝ) + 1) * ((v.1 : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)) * hsq
+    Real.sin (((j.val : ℝ) + 1) * ((u.val : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)) *
+      Real.sin (((j.val : ℝ) + 1) * ((v.val : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)) * hsq
 
 /-- Outside `Set.range (pathEigenvalue n)`, `(pathGraph n).spectralProj θ` vanishes. -/
 theorem spectralProj_pathGraph_eq_zero_of_notMem_range {n : ℕ} {θ : ℝ}
@@ -558,7 +567,7 @@ theorem spectralProj_pathGraph_eq_zero_of_notMem_range {n : ℕ} {θ : ℝ}
 replacing `v` by `v.rev` multiplies the entry by `(-1) ^ j.1`. -/
 theorem spectralProj_pathEigenvalue_rev_right (n : ℕ) (j u v : Fin n) :
     (pathGraph n).spectralProj (pathEigenvalue n j) u v.rev =
-      (-1 : ℝ) ^ j.1 * (pathGraph n).spectralProj (pathEigenvalue n j) u v := by
+      (-1 : ℝ) ^ j.val * (pathGraph n).spectralProj (pathEigenvalue n j) u v := by
   rw [spectralProj_pathEigenvalue_apply, spectralProj_pathEigenvalue_apply, sin_pathAngle_rev]
   ring
 
@@ -566,7 +575,7 @@ theorem spectralProj_pathEigenvalue_rev_right (n : ℕ) (j u v : Fin n) :
 `E_j(u, u.rev) = (-1) ^ j.1 * E_j(u, u)`. -/
 theorem spectralProj_pathEigenvalue_self_rev (n : ℕ) (j u : Fin n) :
     (pathGraph n).spectralProj (pathEigenvalue n j) u u.rev =
-      (-1 : ℝ) ^ j.1 * (pathGraph n).spectralProj (pathEigenvalue n j) u u :=
+      (-1 : ℝ) ^ j.val * (pathGraph n).spectralProj (pathEigenvalue n j) u u :=
   spectralProj_pathEigenvalue_rev_right n j u u
 
 /-- Reversing the eigenvalue index `j ↦ j.rev` preserves diagonal entries of `spectralProj`. -/
@@ -574,27 +583,27 @@ theorem spectralProj_pathEigenvalue_rev_diag (n : ℕ) (j u : Fin n) :
     (pathGraph n).spectralProj (pathEigenvalue n j.rev) u u =
       (pathGraph n).spectralProj (pathEigenvalue n j) u u := by
   have hmul (a b : Fin n) :
-      ((a.1 : ℝ) + 1) * ((b.1 : ℝ) + 1) * Real.pi / ((n : ℝ) + 1) =
-        ((b.1 : ℝ) + 1) * ((a.1 : ℝ) + 1) * Real.pi / ((n : ℝ) + 1) := by ring
+      ((a.val : ℝ) + 1) * ((b.val : ℝ) + 1) * Real.pi / ((n : ℝ) + 1) =
+        ((b.val : ℝ) + 1) * ((a.val : ℝ) + 1) * Real.pi / ((n : ℝ) + 1) := by ring
   rw [spectralProj_pathEigenvalue_apply, spectralProj_pathEigenvalue_apply, hmul j.rev u,
     sin_pathAngle_rev, hmul u j]
-  have hsign : ((-1 : ℝ) ^ u.1) ^ 2 = 1 := by simp [← pow_mul]
+  have hsign : ((-1 : ℝ) ^ u.val) ^ 2 = 1 := by simp [← pow_mul]
   linear_combination
     (2 / ((n : ℝ) + 1) *
-      Real.sin (((j.1 : ℝ) + 1) * ((u.1 : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)) *
-      Real.sin (((j.1 : ℝ) + 1) * ((u.1 : ℝ) + 1) * Real.pi / ((n : ℝ) + 1))) * hsign
+      Real.sin (((j.val : ℝ) + 1) * ((u.val : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)) *
+      Real.sin (((j.val : ℝ) + 1) * ((u.val : ℝ) + 1) * Real.pi / ((n : ℝ) + 1))) * hsign
 
 /-- Arithmetic divisibility criterion for vertex eigenvalue support in `pathGraph n`:
 `pathEigenvalue n j ∈ (pathGraph n).eigenvalueSupport u ↔ ¬ (n + 1) ∣ (j.1 + 1) * (u.1 + 1)`. -/
 theorem pathEigenvalue_mem_eigenvalueSupport_iff (n : ℕ) (j u : Fin n) :
     pathEigenvalue n j ∈ (pathGraph n).eigenvalueSupport u ↔
-      ¬ (n + 1) ∣ (j.1 + 1) * (u.1 + 1) := by
+      ¬ (n + 1) ∣ (j.val + 1) * (u.val + 1) := by
   rw [(pathGraph n).mem_eigenvalueSupport_iff_spectralProj_diag_ne_zero,
     spectralProj_pathEigenvalue_apply]
   refine not_congr ?_
   have hc_ne : (2 / ((n : ℝ) + 1)) ≠ 0 := by positivity
   have hn_ne : ((n : ℝ) + 1) ≠ 0 := by positivity
-  set s := Real.sin (((j.1 : ℝ) + 1) * ((u.1 : ℝ) + 1) * Real.pi / ((n : ℝ) + 1))
+  set s := Real.sin (((j.val : ℝ) + 1) * ((u.val : ℝ) + 1) * Real.pi / ((n : ℝ) + 1))
   have hzero_iff : 2 / ((n : ℝ) + 1) * s * s = 0 ↔ s = 0 :=
     ⟨fun h ↦ (mul_eq_zero.mp h).elim (fun hs ↦ (mul_eq_zero.mp hs).resolve_left hc_ne) id,
       fun hs ↦ by simp [hs]⟩
@@ -602,18 +611,18 @@ theorem pathEigenvalue_mem_eigenvalueSupport_iff (n : ℕ) (j u : Fin n) :
   constructor
   · rintro ⟨k, hk⟩
     have hmul : (k : ℝ) * ((n : ℝ) + 1) * Real.pi =
-        ((j.1 : ℝ) + 1) * ((u.1 : ℝ) + 1) * Real.pi := by
+        ((j.val : ℝ) + 1) * ((u.val : ℝ) + 1) * Real.pi := by
       have h1 := congrArg (· * ((n : ℝ) + 1)) hk
       rw [div_mul_cancel₀ _ hn_ne] at h1
       linarith
-    have hreal : (k : ℝ) * ((n : ℝ) + 1) = ((j.1 : ℝ) + 1) * ((u.1 : ℝ) + 1) :=
+    have hreal : (k : ℝ) * ((n : ℝ) + 1) = ((j.val : ℝ) + 1) * ((u.val : ℝ) + 1) :=
       mul_right_cancel₀ Real.pi_ne_zero hmul
-    have hint : ((n + 1 : ℕ) : ℤ) * k = (((j.1 + 1) * (u.1 + 1) : ℕ) : ℤ) := by
-      exact_mod_cast (by linarith : ((n : ℝ) + 1) * (k : ℝ) = ((j.1 : ℝ) + 1) * ((u.1 : ℝ) + 1))
+    have hint : ((n + 1 : ℕ) : ℤ) * k = (((j.val + 1) * (u.val + 1) : ℕ) : ℤ) := by
+      exact_mod_cast (by linarith : ((n : ℝ) + 1) * (k : ℝ) = ((j.val : ℝ) + 1) * ((u.val : ℝ) + 1))
     exact Int.natCast_dvd_natCast.mp ⟨k, hint.symm⟩
   · rintro ⟨q, hq⟩
     refine ⟨(q : ℤ), ?_⟩
-    have hqR : ((j.1 : ℝ) + 1) * ((u.1 : ℝ) + 1) = ((n : ℝ) + 1) * (q : ℝ) := by
+    have hqR : ((j.val : ℝ) + 1) * ((u.val : ℝ) + 1) = ((n : ℝ) + 1) * (q : ℝ) := by
       exact_mod_cast hq
     rw [hqR]; push_cast; field_simp [hn_ne]
 
@@ -640,8 +649,8 @@ theorem eigenvalueSupport_pathGraph_zero {n : ℕ} (hn : 0 < n) :
 values at `u` and `v`. -/
 theorem spectralProj_pathEigenvalue_mulVec_sub_single_eq_zero_iff (n : ℕ) (j u v : Fin n) :
     (pathGraph n).spectralProj (pathEigenvalue n j) *ᵥ (Pi.single u 1 - Pi.single v 1) = 0 ↔
-      Real.sin (((j.1 : ℝ) + 1) * ((u.1 : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)) =
-        Real.sin (((j.1 : ℝ) + 1) * ((v.1 : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)) := by
+      Real.sin (((j.val : ℝ) + 1) * ((u.val : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)) =
+        Real.sin (((j.val : ℝ) + 1) * ((v.val : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)) := by
   constructor
   · intro h
     have hw0 := congrFun h ⟨0, j.pos⟩
@@ -650,12 +659,12 @@ theorem spectralProj_pathEigenvalue_mulVec_sub_single_eq_zero_iff (n : ℕ) (j u
       spectralProj_pathEigenvalue_apply, spectralProj_pathEigenvalue_apply] at hw0
     simp only [Nat.cast_zero, zero_add, mul_one] at hw0
     have hc_ne : (2 / ((n : ℝ) + 1)) ≠ 0 := by positivity
-    have hsin0_ne : Real.sin (((j.1 : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)) ≠ 0 :=
+    have hsin0_ne : Real.sin (((j.val : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)) ≠ 0 :=
       (Real.sin_pos_of_pos_of_lt_pi (pathAngle_pos j) (pathAngle_lt_pi j)).ne'
     have hfac :
-        (2 / ((n : ℝ) + 1)) * Real.sin (((j.1 : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)) *
-          (Real.sin (((j.1 : ℝ) + 1) * ((u.1 : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)) -
-            Real.sin (((j.1 : ℝ) + 1) * ((v.1 : ℝ) + 1) * Real.pi / ((n : ℝ) + 1))) = 0 := by
+        (2 / ((n : ℝ) + 1)) * Real.sin (((j.val : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)) *
+          (Real.sin (((j.val : ℝ) + 1) * ((u.val : ℝ) + 1) * Real.pi / ((n : ℝ) + 1)) -
+            Real.sin (((j.val : ℝ) + 1) * ((v.val : ℝ) + 1) * Real.pi / ((n : ℝ) + 1))) = 0 := by
       linarith
     exact sub_eq_zero.mp ((mul_eq_zero.mp hfac).resolve_left (mul_ne_zero hc_ne hsin0_ne))
   · intro hsin

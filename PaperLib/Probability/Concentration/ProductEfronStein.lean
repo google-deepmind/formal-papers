@@ -67,6 +67,8 @@ finite product spaces `Fin M → α` equipped with heterogeneous coordinate weig
 * S. Boucheron, G. Lugosi, and P. Massart, *Concentration Inequalities: A Nonasymptotic Theory
   of Independence*, Oxford University Press, 2013, Chapter 3 (Theorem 3.1),
   ISBN `978-0-19-953525-5`.
+* Yoël Perreau, *On the embeddability of countably branching bundle graphs into dual spaces*,
+  arXiv:2104.10494 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

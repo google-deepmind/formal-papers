@@ -1,7 +1,11 @@
 module
 
 public import PaperLib.Analysis.Sobolev.Rellich
-public import TauCeti.Analysis.Fourier.L2Multiplier
+public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
+public import TauCeti.Analysis.Fourier.L2Multiplier.DilationLimit
+public import TauCeti.Analysis.Fourier.L2Multiplier.L1
+public import TauCeti.Analysis.Fourier.L2Multiplier.Operator
+public import TauCeti.Analysis.Fourier.L2Multiplier.SquareIntegrableSymbol
 
 import TauCeti.MeasureTheory.Function.Lp.Star
 
@@ -46,6 +50,11 @@ finite-dimensional real inner product space $E$:
   `TauCeti.PDE.fourier_toComplexLp_plateCosOp_ae_eq`,
   `TauCeti.PDE.fourier_toComplexLp_plateSincOp_ae_eq`,
   `TauCeti.PDE.fourier_toComplexLp_plateSinOp_ae_eq`.
+
+## References
+
+* Ryo Ikehata, *L^{2}-blowup estimates of the plate equation*, arXiv:2112.07142 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -141,8 +150,8 @@ private lemma fourier_star_eq (h : Lp ℂ 2 (volume : Measure E)) :
   let φbar : 𝓢(E, ℂ) := φ.postcompCLM (Complex.conjCLE : ℂ →L[ℝ] ℂ)
   have hstar_φ : star (φ.toLp 2 (volume : Measure E)) = φbar.toLp 2 volume := by
     refine Lp.ext ?_
-    filter_upwards [Lp.coeFn_star (φ.toLp 2 (volume : Measure E)), φ.coeFn_toLp 2 volume,
-      φbar.coeFn_toLp 2 volume] with x h1 h2 h3
+    filter_upwards [Lp.coeFn_star (φ.toLp 2 (volume : Measure E)), φ.coeFn_toLp two_ne_zero volume,
+      φbar.coeFn_toLp two_ne_zero volume] with x h1 h2 h3
     rw [h1, Pi.star_apply, h2, h3, SchwartzMap.postcompCLM_apply]
     rfl
   have hpt (ξ : E) : 𝓕 φbar ξ = star (𝓕 φ (-ξ)) := by
@@ -155,10 +164,11 @@ private lemma fourier_star_eq (h : Lp ℂ 2 (volume : Measure E)) :
     rfl
   rw [SchwartzMap.toLpCLM_apply, hstar_φ, SchwartzMap.toLp_fourier_eq, SchwartzMap.toLp_fourier_eq]
   refine Lp.ext ?_
-  filter_upwards [(𝓕 φbar).coeFn_toLp 2 volume, Lp.coeFn_star (negLp ((𝓕 φ).toLp 2 volume)),
+  filter_upwards [(𝓕 φbar).coeFn_toLp two_ne_zero volume,
+    Lp.coeFn_star (negLp ((𝓕 φ).toLp 2 volume)),
     coeFn_negLp ((𝓕 φ).toLp 2 volume),
     (Measure.measurePreserving_neg (volume : Measure E)).quasiMeasurePreserving.ae_eq_comp
-      ((𝓕 φ).coeFn_toLp 2 volume)] with ξ h1 h2 h3 h4
+      ((𝓕 φ).coeFn_toLp two_ne_zero volume)] with ξ h1 h2 h3 h4
   dsimp only [Function.comp_apply] at h4
   rw [h1, h2, Pi.star_apply, h3, h4, hpt]
 

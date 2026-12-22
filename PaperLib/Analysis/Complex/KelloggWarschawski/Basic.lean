@@ -410,14 +410,14 @@ private lemma global_holder_iteratedDeriv_inv_aux {γ : ℝ → ℂ} {k : ℕ} {
           exact mul_le_mul_of_nonneg_left hmul (Nat.cast_nonneg _)
         classical
         choose Cj hCj0 hCj using hterm
-        refine ⟨∑ j ∈ (Finset.range (m + 1)).attach, Cj j.1 j.2,
-          Finset.sum_nonneg fun j _ ↦ hCj0 j.1 j.2, fun s t ↦ ?_⟩
+        refine ⟨∑ j ∈ (Finset.range (m + 1)).attach, Cj j.val j.property,
+          Finset.sum_nonneg fun j _ ↦ hCj0 j.val j.property, fun s t ↦ ?_⟩
         simp only [S, ← Finset.sum_sub_distrib, Finset.sum_mul]
         calc ‖∑ j ∈ Finset.range (m + 1), _‖
             ≤ ∑ j ∈ Finset.range (m + 1), ‖_‖ := norm_sum_le _ _
           _ = ∑ j ∈ (Finset.range (m + 1)).attach, ‖_‖ := (Finset.sum_attach _ _).symm
-          _ ≤ ∑ j ∈ (Finset.range (m + 1)).attach, Cj j.1 j.2 * |s - t| ^ α :=
-              Finset.sum_le_sum fun j _ ↦ hCj j.1 j.2 s t
+          _ ≤ ∑ j ∈ (Finset.range (m + 1)).attach, Cj j.val j.property * |s - t| ^ α :=
+              Finset.sum_le_sum fun j _ ↦ hCj j.val j.property s t
       have hS_bdd : ∃ MS : ℝ, 0 ≤ MS ∧ ∀ t : ℝ, ‖S t‖ ≤ MS := by
         have hSc : Continuous S := continuous_finset_sum_aux (Finset.range (m + 1)) fun j hj ↦
           (continuous_const.mul ((contDiff_nat_iff_iteratedDeriv.mp hinv_cd).1 j

@@ -54,6 +54,8 @@ upper bounds for box-free subsets:
   183–190.
 - T. Kővári, V. T. Sós, and P. Turán, *On a problem of K. Zarankiewicz*, Colloq. Math. **3**
   (1954), 50–57.
+* Alexey Gordeev, *Combinatorial Nullstellensatz and Tur\'an numbers of complete $r$-partite
+  $r$-uniform hypergraphs*, arXiv:2307.04447 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -190,7 +192,7 @@ theorem partPreserving_isEmbed_completeMultipartite_iff {r : ℕ} {α : Fin r �
     rw [containsPartiteBox_iff] at hbox
     rcases hbox with ⟨A, hcard, hmem⟩
     let eqv : ∀ i : Fin r, Fin (s i) ≃ A i := fun i ↦ (A i).equivFinOfCardEq (hcard i) |>.symm
-    let φ : (Σ i : Fin r, Fin (s i)) → (Σ i : Fin r, α i) := fun p ↦ ⟨p.1, (eqv p.1 p.2).1⟩
+    let φ : (Σ i : Fin r, Fin (s i)) → (Σ i : Fin r, α i) := fun p ↦ ⟨p.1, (eqv p.1 p.2).val⟩
     refine ⟨φ, isEmbed_iff.mpr ⟨?_, isHom_iff.mpr fun e he ↦ ?_⟩, fun _ _ ↦ rfl⟩
     · rintro ⟨i₁, j₁⟩ ⟨i₂, j₂⟩ h
       injection h with hi hval
@@ -198,8 +200,8 @@ theorem partPreserving_isEmbed_completeMultipartite_iff {r : ℕ} {α : Fin r �
       have hsub : (eqv i₁ j₁ : α i₁) = (eqv i₁ j₂ : α i₁) := eq_of_heq hval
       exact Sigma.ext rfl (heq_of_eq ((eqv i₁).injective (Subtype.ext hsub)))
     · rcases (mem_completeMultipartite_edges_iff s).mp he with ⟨g, rfl⟩
-      let g' : (i : Fin r) → α i := fun i ↦ (eqv i (g i)).1
-      have hg'E : g' ∈ E := hmem g' fun i ↦ (eqv i (g i)).2
+      let g' : (i : Fin r) → α i := fun i ↦ (eqv i (g i)).val
+      have hg'E : g' ∈ E := hmem g' fun i ↦ (eqv i (g i)).property
       rw [Finset.image_image, mem_partiteHypergraph_edges_iff]
       exact ⟨g', hg'E, rfl⟩
 
@@ -261,7 +263,7 @@ private lemma fst_const_of_isEmbed_completeMultipartite {r : ℕ} {α : Fin r �
   · exact absurd hS hj₂
 
 private lemma fin_val_congr {ι : Type*} {s : ι → ℕ} (g : (k : ι) → Fin (s k))
-    {a b : ι} (h : a = b) : (g a).1 = (g b).1 := by
+    {a b : ι} (h : a = b) : (g a).val = (g b).val := by
   subst h; rfl
 
 /-- **Equicardinal unlabelled embedding equivalence**: when all part sizes are equal and positive
@@ -599,7 +601,7 @@ private lemma card_not_injective_le {A B : Type*} [Fintype A] [DecidableEq A]
   have hSp_card : ∀ p ∈ Pairs, (Sp p).card ≤ (Fintype.card B) ^ (Fintype.card A - 1) := by
     intro p hp
     rw [mem_filter] at hp
-    let rest (φ : A → B) : {x : A // x ≠ p.2} → B := fun x ↦ φ x.1
+    let rest (φ : A → B) : {x : A // x ≠ p.2} → B := fun x ↦ φ x.val
     have hinj : Set.InjOn rest (Sp p) := by
       intro φ₁ hφ₁ φ₂ hφ₂ h
       rw [mem_coe, mem_filter] at hφ₁ hφ₂
@@ -911,7 +913,7 @@ theorem exists_card_le_of_not_containsPartiteBox_last
         ∀ (E : Finset ((i : Fin r) → α i)),
         ¬ ContainsPartiteBox (E : Set ((i : Fin r) → α i)) s →
         (#E : ℝ) ≤
-          C * (n : ℝ) ^ ((r : ℝ) - 1 / ∏ i : Fin (r - 1), (s ⟨i.1, by omega⟩ : ℝ)) := by
+          C * (n : ℝ) ^ ((r : ℝ) - 1 / ∏ i : Fin (r - 1), (s ⟨i.val, by omega⟩ : ℝ)) := by
   obtain ⟨m, rfl⟩ : ∃ m, r = m + 1 := ⟨r - 1, by omega⟩
   let t : Fin m → ℕ := fun i ↦ s i.castSucc
   have ht : ∀ i, 0 < t i := fun i ↦ hs i.castSucc
@@ -925,7 +927,7 @@ theorem exists_card_le_of_not_containsPartiteBox_last
     positivity
   let C : ℝ := C_base ^ ((1 : ℝ) / (P : ℝ))
   refine ⟨C, by positivity, fun n α _ hcard E hfree ↦ ?_⟩
-  have hprod_eq : (∏ i : Fin ((m + 1) - 1), (s ⟨i.1, by omega⟩ : ℝ)) = (P : ℝ) := by
+  have hprod_eq : (∏ i : Fin ((m + 1) - 1), (s ⟨i.val, by omega⟩ : ℝ)) = (P : ℝ) := by
     simp only [P, t, Nat.cast_prod]
     rfl
   rw [hprod_eq]
@@ -999,9 +1001,9 @@ theorem exists_card_le_of_not_containsPartiteBox
   have hs' : ∀ i, 0 < s' i := fun i ↦ hs (σ i)
   obtain ⟨C, hC, hlast⟩ := exists_card_le_of_not_containsPartiteBox_last hr s' hs'
   have hprod_eq :
-      (∏ i : Fin ((m + 1) - 1), (s' ⟨i.1, by omega⟩ : ℝ)) =
+      (∏ i : Fin ((m + 1) - 1), (s' ⟨i.val, by omega⟩ : ℝ)) =
         ∏ j ∈ Finset.univ.erase k, (s j : ℝ) := by
-    calc (∏ i : Fin ((m + 1) - 1), (s' ⟨i.1, by omega⟩ : ℝ))
+    calc (∏ i : Fin ((m + 1) - 1), (s' ⟨i.val, by omega⟩ : ℝ))
         = ∏ i : Fin m, (s' i.castSucc : ℝ) := rfl
       _ = ∏ i ∈ Finset.univ.erase (Fin.last m), (s (σ i) : ℝ) :=
           (prod_erase_fin_last (fun i ↦ (s (σ i) : ℝ))).symm
@@ -1121,11 +1123,11 @@ theorem exists_embeds_not_containsPartiteBox_witness :
     decide
   · rw [embeds_completeMultipartite_iff]
     let φ : (Σ i : Fin 2, Fin (![2, 3] i)) → (Σ i : Fin 2, Fin 3)
-      | ⟨0, j⟩ => ⟨1, ⟨j.1, Nat.lt_trans j.2 (by decide)⟩⟩
+      | ⟨0, j⟩ => ⟨1, ⟨j.val, Nat.lt_trans j.isLt (by decide)⟩⟩
       | ⟨1, j⟩ => ⟨0, j⟩
     refine ⟨φ, ?_, ?_⟩
     · rintro ⟨⟨_ | _ | _, _⟩, j₁⟩ ⟨⟨_ | _ | _, _⟩, j₂⟩ h
-      · have hv := congrArg (fun p : Σ i : Fin 2, Fin 3 ↦ p.2.1) h
+      · have hv := congrArg (fun p : Σ i : Fin 2, Fin 3 ↦ p.2.val) h
         dsimp only [φ] at hv
         exact Sigma.ext rfl (heq_of_eq (Fin.ext hv))
       · have hf := congrArg Sigma.fst h; simp [φ] at hf
@@ -1138,11 +1140,11 @@ theorem exists_embeds_not_containsPartiteBox_witness :
       · omega
     · intro g
       let h : Fin 2 → Fin 3 :=
-        ![Fin.cast rfl (g 1), ⟨(g 0).1, Nat.lt_trans (g 0).2 (by decide)⟩]
+        ![Fin.cast rfl (g 1), ⟨(g 0).val, Nat.lt_trans (g 0).isLt (by decide)⟩]
       have hhE : h ∈ E := by
         refine mem_filter.mpr ⟨mem_univ _, ?_⟩
-        have hmem01 : ∀ k : Fin 3, k.1 < 2 → k ∈ ({0, 1} : Finset (Fin 3)) := by decide
-        exact hmem01 (h 1) (g 0).2
+        have hmem01 : ∀ k : Fin 3, k.val < 2 → k ∈ ({0, 1} : Finset (Fin 3)) := by decide
+        exact hmem01 (h 1) (g 0).isLt
       rw [mem_partiteHypergraph_edges_iff]
       refine ⟨h, hhE, Finset.ext fun x ↦ ?_⟩
       simp only [mem_image, mem_univ, true_and]

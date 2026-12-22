@@ -40,6 +40,11 @@ under pairwise independence, and atomless versus atomic witnesses for finite-sub
   `ProbabilityTheory.exists_nontrivial_isGlivenkoCantelliAlong_separation`,
   `ProbabilityTheory.exists_nontrivial_glivenkoCantelli_separation`: Blum–DeHardt Glivenko–Cantelli
   theorem, atomless failure for `finiteIndicatorClass`, and `[Nontrivial]` separation witnesses.
+
+## References
+
+* Katerina Papagiannouli, *A Lepskiĭ-type stopping rule for the covariance estimation of
+  multi-dimensional Lévy processes*, arXiv:2011.12697 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -256,13 +261,13 @@ theorem bracketingNumber_le_card {P : Measure α} {ε : ℝ} {ℱ : Set (α → 
   by_contra hne
   have hone : (1 : ℕ∞) ≤ bracketingNumber P ε ℱ := by
     rw [bracketingNumber_def]; refine le_sInf fun _ ⟨B, hB, hEq⟩ ↦ hEq ▸ Nat.cast_le.mpr
-      (Nat.succ_le_of_lt (hB.nonempty_of_nonempty (nonempty_iff_ne_empty.mpr hne)).card_pos)
+      (Nat.succ_le_of_lt (hB.nonempty_of_nonempty (ne_empty_iff_nonempty.mp hne)).card_pos)
   exact absurd (hone.trans_eq h0) (by simp)
 
 /-- `bracketingNumber P ε ℱ` is strictly positive iff $\mathcal{F}$ is nonempty. -/
 theorem bracketingNumber_pos_iff {P : Measure α} {ε : ℝ} {ℱ : Set (α → ℝ)} :
     0 < bracketingNumber P ε ℱ ↔ ℱ.Nonempty := by
-  rw [pos_iff_ne_zero, ne_eq, bracketingNumber_eq_zero_iff, nonempty_iff_ne_empty]
+  rw [pos_iff_ne_zero, ne_eq, bracketingNumber_eq_zero_iff, ← ne_empty_iff_nonempty]
 
 /-- `bracketingNumber P ε ℱ ≠ ⊤` iff a finite $L^1(P)$ $\varepsilon$-bracketing cover exists. -/
 theorem bracketingNumber_ne_top_iff {P : Measure α} {ε : ℝ} {ℱ : Set (α → ℝ)} :
@@ -947,7 +952,7 @@ theorem not_isBracketingCover_finiteIndicatorClass {α : Type*} [MeasurableSpace
     have hone_le : (1 : ℝ) ≤ ∫ z, p.2 z ∂P := by
       simpa using integral_mono (integrable_const (1 : ℝ)) hpu_int hall
     linarith [integral_sub hpu_int hpl_int]
-  let F_star : Finset α := B'.attach.image fun p ↦ Classical.choose (hex_lt p.1 p.2)
+  let F_star : Finset α := B'.attach.image fun p ↦ Classical.choose (hex_lt p.val p.property)
   obtain ⟨p, hpB, hp_cov⟩ := hB_cov _ (indicator_mem_finiteIndicatorClass F_star)
   have hpB' : p ∈ B' := Finset.mem_filter.mpr ⟨hpB, F_star, hp_cov⟩
   let z_p : α := Classical.choose (hex_lt p hpB')

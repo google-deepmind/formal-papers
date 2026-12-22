@@ -498,11 +498,11 @@ theorem ofVertex_ne_root (hT : G.IsTree) {v₀ v : V} (hv : v ≠ v₀) :
 /-- The lower endpoint vertex of a point in `Metric.TreeRealization hT v₀` (`v₀` for the root,
 and `v` for a point on the parent edge of `v ≠ v₀`). -/
 def vert {hT : G.IsTree} {v₀ : V} (x : TreeRealization hT v₀) : V :=
-  match x with | none => v₀ | some (v, _) => v.1
+  match x with | none => v₀ | some (v, _) => v.val
 
 /-- Definitional unfolding of `Metric.TreeRealization.vert`. -/
 theorem vert_def {hT : G.IsTree} {v₀ : V} (x : TreeRealization hT v₀) :
-    x.vert = match x with | none => v₀ | some (v, _) => v.1 := rfl
+    x.vert = match x with | none => v₀ | some (v, _) => v.val := rfl
 
 /-- The lower endpoint vertex of `root hT v₀` is `v₀`. -/
 @[simp]
@@ -522,11 +522,11 @@ theorem vert_ofVertex (hT : G.IsTree) (v₀ v : V) : (ofVertex hT v₀ v).vert =
 
 /-- Radial depth (distance from `root hT v₀`) of a point in `Metric.TreeRealization hT v₀`. -/
 noncomputable def depth {hT : G.IsTree} {v₀ : V} (x : TreeRealization hT v₀) : ℝ :=
-  match x with | none => 0 | some (v, t) => (G.dist v₀ v.1 : ℝ) - 1 + t.1
+  match x with | none => 0 | some (v, t) => (G.dist v₀ v.val : ℝ) - 1 + t.val
 
 /-- Definitional unfolding of `Metric.TreeRealization.depth`. -/
 theorem depth_def {hT : G.IsTree} {v₀ : V} (x : TreeRealization hT v₀) :
-    x.depth = match x with | none => 0 | some (v, t) => (G.dist v₀ v.1 : ℝ) - 1 + t.1 := rfl
+    x.depth = match x with | none => 0 | some (v, t) => (G.dist v₀ v.val : ℝ) - 1 + t.val := rfl
 
 /-- The radial depth of `root hT v₀` is `0`. -/
 @[simp]
@@ -536,13 +536,13 @@ theorem depth_root (hT : G.IsTree) (v₀ : V) : (root hT v₀).depth = 0 := rfl
 @[simp]
 theorem depth_edgePt (hT : G.IsTree) {v₀ : V} (v : V) (hv : v ≠ v₀)
     (t : Set.Ioc (0 : ℝ) 1) :
-    (edgePt hT v hv t).depth = (G.dist v₀ v : ℝ) - 1 + t.1 := rfl
+    (edgePt hT v hv t).depth = (G.dist v₀ v : ℝ) - 1 + t.val := rfl
 
 /-- The depth of every point in `Metric.TreeRealization hT v₀` is nonnegative. -/
 theorem depth_nonneg {hT : G.IsTree} {v₀ : V} (x : TreeRealization hT v₀) : 0 ≤ x.depth := by
   rcases x with _ | ⟨⟨v, hv⟩, t⟩
   · exact le_rfl
-  · change 0 ≤ (G.dist v₀ v : ℝ) - 1 + t.1; linarith [one_le_dist_of_ne hT hv, t.2.1]
+  · change 0 ≤ (G.dist v₀ v : ℝ) - 1 + t.val; linarith [one_le_dist_of_ne hT hv, t.property.1]
 
 /-- The depth of `ofVertex hT v₀ v` equals `(G.dist v₀ v : ℝ)`. -/
 @[simp]
@@ -556,7 +556,7 @@ private lemma depth_le_dist_vert {hT : G.IsTree} {v₀ : V} (x : TreeRealization
     x.depth ≤ (G.dist v₀ x.vert : ℝ) := by
   rcases x with _ | ⟨⟨v, _⟩, t⟩
   · change (0 : ℝ) ≤ (G.dist v₀ v₀ : ℝ); simp
-  · change (G.dist v₀ v : ℝ) - 1 + t.1 ≤ (G.dist v₀ v : ℝ); linarith [t.2.2]
+  · change (G.dist v₀ v : ℝ) - 1 + t.val ≤ (G.dist v₀ v : ℝ); linarith [t.property.2]
 
 /-- Rooted path-overlap (Gromov product based at `root hT v₀`) of two points in
 `Metric.TreeRealization hT v₀`. -/
@@ -640,22 +640,24 @@ noncomputable instance instMetricSpaceTreeRealization (hT : G.IsTree) (v₀ : V)
       rw [this, TreeRealization.overlap_eq_min_commonDepth]; exact min_le_right _ _
     rcases x with _ | ⟨⟨u, hu⟩, r⟩ <;> rcases y with _ | ⟨⟨w, hw⟩, s⟩
     · rfl
-    · change (0 : ℝ) = (G.dist v₀ w : ℝ) - 1 + s.1 at hdx
-      linarith [one_le_dist_of_ne hT hw, s.2.1]
-    · change (G.dist v₀ u : ℝ) - 1 + r.1 = (0 : ℝ) at hdx
-      linarith [one_le_dist_of_ne hT hu, r.2.1]
-    · change (G.dist v₀ u : ℝ) - 1 + r.1 = (G.dist v₀ w : ℝ) - 1 + s.1 at hdx
+    · change (0 : ℝ) = (G.dist v₀ w : ℝ) - 1 + s.val at hdx
+      linarith [one_le_dist_of_ne hT hw, s.property.1]
+    · change (G.dist v₀ u : ℝ) - 1 + r.val = (0 : ℝ) at hdx
+      linarith [one_le_dist_of_ne hT hu, r.property.1]
+    · change (G.dist v₀ u : ℝ) - 1 + r.val = (G.dist v₀ w : ℝ) - 1 + s.val at hdx
       have hduw : G.dist v₀ u = G.dist v₀ w := by
-        have hlt1 : (G.dist v₀ u : ℝ) < (G.dist v₀ w : ℝ) + 1 := by linarith [r.2.1, s.2.2]
-        have hlt2 : (G.dist v₀ w : ℝ) < (G.dist v₀ u : ℝ) + 1 := by linarith [s.2.1, r.2.2]
+        have hlt1 : (G.dist v₀ u : ℝ) < (G.dist v₀ w : ℝ) + 1 := by
+            linarith [r.property.1, s.property.2]
+        have hlt2 : (G.dist v₀ w : ℝ) < (G.dist v₀ u : ℝ) + 1 := by
+            linarith [s.property.1, r.property.2]
         have : G.dist v₀ u < G.dist v₀ w + 1 := by exact_mod_cast hlt1
         have : G.dist v₀ w < G.dist v₀ u + 1 := by exact_mod_cast hlt2
         omega
       have hrs : r = s := Subtype.ext (by rw [hduw] at hdx; linarith)
       have hm_ge : G.dist v₀ u ≤ treeCommonDepth hT v₀ u w := by
         have hlt_m : (G.dist v₀ u : ℝ) < (treeCommonDepth hT v₀ u w : ℝ) + 1 := by
-          change (G.dist v₀ u : ℝ) - 1 + r.1 ≤ (treeCommonDepth hT v₀ u w : ℝ) at hov
-          linarith [r.2.1]
+          change (G.dist v₀ u : ℝ) - 1 + r.val ≤ (treeCommonDepth hT v₀ u w : ℝ) at hov
+          linarith [r.property.1]
         have : G.dist v₀ u < treeCommonDepth hT v₀ u w + 1 := by exact_mod_cast hlt_m
         omega
       obtain ⟨_, _, hget⟩ := (le_treeCommonDepth_iff hT v₀ u w (G.dist v₀ u)).mp hm_ge
@@ -772,17 +774,17 @@ private lemma treeRay_self_depth (hT : G.IsTree) {v₀ : V} (x : TreeRealization
   · change treeRay hT v₀ v₀ 0 = TreeRealization.root hT v₀; simp [treeRay]
   · have h1 : 1 ≤ G.dist v₀ u := hT.connected.pos_dist_of_ne hu.symm
     have h1R : (1 : ℝ) ≤ (G.dist v₀ u : ℝ) := by exact_mod_cast h1
-    have hpos : 0 < (G.dist v₀ u : ℝ) - 1 + r.1 := by linarith [r.2.1]
-    have hle : (G.dist v₀ u : ℝ) - 1 + r.1 ≤ (G.dist v₀ u : ℝ) := by linarith [r.2.2]
-    have hceil : ⌈(G.dist v₀ u : ℝ) - 1 + r.1⌉₊ = G.dist v₀ u := by
+    have hpos : 0 < (G.dist v₀ u : ℝ) - 1 + r.val := by linarith [r.property.1]
+    have hle : (G.dist v₀ u : ℝ) - 1 + r.val ≤ (G.dist v₀ u : ℝ) := by linarith [r.property.2]
+    have hceil : ⌈(G.dist v₀ u : ℝ) - 1 + r.val⌉₊ = G.dist v₀ u := by
       refine le_antisymm (Nat.ceil_le.mpr hle) ?_
-      have hlt : ((G.dist v₀ u - 1 : ℕ) : ℝ) < (G.dist v₀ u : ℝ) - 1 + r.1 := by
-        rw [Nat.cast_sub h1, Nat.cast_one]; linarith [r.2.1]
-      have : G.dist v₀ u - 1 < ⌈(G.dist v₀ u : ℝ) - 1 + r.1⌉₊ := Nat.lt_ceil.mpr hlt
+      have hlt : ((G.dist v₀ u - 1 : ℕ) : ℝ) < (G.dist v₀ u : ℝ) - 1 + r.val := by
+        rw [Nat.cast_sub h1, Nat.cast_one]; linarith [r.property.1]
+      have : G.dist v₀ u - 1 < ⌈(G.dist v₀ u : ℝ) - 1 + r.val⌉₊ := Nat.lt_ceil.mpr hlt
       omega
-    have hcond : 0 < (G.dist v₀ u : ℝ) - 1 + r.1 ∧
-        (G.dist v₀ u : ℝ) - 1 + r.1 ≤ (G.dist v₀ u : ℝ) := ⟨hpos, hle⟩
-    change treeRay hT v₀ u ((G.dist v₀ u : ℝ) - 1 + r.1) = TreeRealization.edgePt hT u hu r
+    have hcond : 0 < (G.dist v₀ u : ℝ) - 1 + r.val ∧
+        (G.dist v₀ u : ℝ) - 1 + r.val ≤ (G.dist v₀ u : ℝ) := ⟨hpos, hle⟩
+    change treeRay hT v₀ u ((G.dist v₀ u : ℝ) - 1 + r.val) = TreeRealization.edgePt hT u hu r
     simp only [treeRay, hcond, and_self, ↓reduceDIte, TreeRealization.edgePt_def]
     congr 1
     refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)

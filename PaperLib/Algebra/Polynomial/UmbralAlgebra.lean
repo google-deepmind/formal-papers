@@ -46,6 +46,11 @@ univariate polynomials over a field `K` of characteristic zero:
   `Polynomial.Rota.apply_rotaMul_leibniz`, `Polynomial.Rota.truncUmbral`,
   `Polynomial.Rota.truncUmbral_derivative`: Rota's umbral transfer equivalence, `*`-product
   Leibniz rule, and `PowerSeries` truncation bridge.
+
+## References
+
+* Miguel A. Rodríguez, Piergiulio Tempesta, *A new discretization of the Euler equation via the
+  finite operator theory*, arXiv:2507.05040 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -799,7 +804,7 @@ theorem truncUmbral_def {h : K} (hh : h ≠ 0) {Q : Module.End K K[X]}
 theorem truncUmbral_apply {h : K} (hh : h ≠ 0) {Q : Module.End K K[X]}
     (hQ : IsDeltaOperator h Q) (n : ℕ) (f : PowerSeries K) :
     truncUmbral hh hQ n f = ∑ k ∈ Finset.range n, PowerSeries.coeff k f • basicPoly hh hQ k := by
-  rw [truncUmbral_def, LinearMap.comp_apply, LinearEquiv.coe_coe, PowerSeries.trunc_apply,
+  rw [truncUmbral_def, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, PowerSeries.trunc_apply,
     Nat.Ico_zero_eq_range, map_sum]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [umbralEquiv_apply, Polynomial.sum_monomial_index (PowerSeries.coeff k f)
@@ -818,7 +823,7 @@ theorem truncUmbral_mul_of_natDegree_add_lt {h : K} (hh : h ≠ 0) {Q : Module.E
     (hQ : IsDeltaOperator h Q) {p q : K[X]} {n : ℕ} (hn : p.natDegree + q.natDegree < n) :
     truncUmbral hh hQ n ((p : PowerSeries K) * (q : PowerSeries K)) =
       rotaMul hh hQ (umbralEquiv hh hQ p) (umbralEquiv hh hQ q) := by
-  rw [truncUmbral_def, LinearMap.comp_apply, LinearEquiv.coe_coe, ← Polynomial.coe_mul,
+  rw [truncUmbral_def, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ← Polynomial.coe_mul,
     PowerSeries.trunc_coe_eq_self ((Polynomial.natDegree_mul_le).trans_lt hn),
     umbralEquiv_mul]
 

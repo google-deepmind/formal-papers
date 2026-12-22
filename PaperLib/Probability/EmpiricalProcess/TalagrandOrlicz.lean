@@ -166,43 +166,43 @@ end OrliczComparison
 section IteratedHoffmannJorgensen
 private lemma sum_fin_split_block {n : ℕ} {E : Type*} [AddCommGroup E] (g : Fin n → E)
     {k m : ℕ} (hkm : k ≤ m) :
-    (∑ i : Fin n with i.1 < m, g i) =
-      (∑ i : Fin n with i.1 < k, g i) + (∑ i : Fin n with k ≤ i.1 ∧ i.1 < m, g i) := by
-  have hsub : Finset.univ.filter (fun i : Fin n ↦ i.1 < k) ⊆
-      Finset.univ.filter (fun i : Fin n ↦ i.1 < m) := fun i hi ↦ by
+    (∑ i : Fin n with i.val < m, g i) =
+      (∑ i : Fin n with i.val < k, g i) + (∑ i : Fin n with k ≤ i.val ∧ i.val < m, g i) := by
+  have hsub : Finset.univ.filter (fun i : Fin n ↦ i.val < k) ⊆
+      Finset.univ.filter (fun i : Fin n ↦ i.val < m) := fun i hi ↦ by
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢; omega
   rw [← Finset.sum_sdiff hsub, add_comm]; congr 2; ext i
   simp only [Finset.mem_sdiff, Finset.mem_filter, Finset.mem_univ, true_and]; omega
 
 private lemma sum_fin_prefix_succ {n : ℕ} {E : Type*} [AddCommGroup E] (g : Fin n → E) (i : Fin n) :
-    (∑ j : Fin n with j.1 < i.1 + 1, g j) = (∑ j : Fin n with j.1 < i.1, g j) + g i := by
-  rw [sum_fin_split_block g (Nat.le_succ i.1),
-    show Finset.univ.filter (fun j : Fin n ↦ i.1 ≤ j.1 ∧ j.1 < i.1 + 1) = {i} by
+    (∑ j : Fin n with j.val < i.val + 1, g j) = (∑ j : Fin n with j.val < i.val, g j) + g i := by
+  rw [sum_fin_split_block g (Nat.le_succ i.val),
+    show Finset.univ.filter (fun j : Fin n ↦ i.val ≤ j.val ∧ j.val < i.val + 1) = {i} by
       ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
       exact ⟨fun ⟨h1, h2⟩ ↦ Fin.ext (by omega), fun h ↦ by subst h; omega⟩, Finset.sum_singleton]
 
 private lemma sum_fin_shift_block {n j j' m' : ℕ} {E : Type*} [AddCommGroup E] (g : Fin n → E) :
-    (∑ i : Fin (n - j) with j' ≤ i.1 ∧ i.1 < m', g ⟨j + i.1, by omega⟩) =
-      ∑ i : Fin n with j + j' ≤ i.1 ∧ i.1 < j + m', g i :=
-  Finset.sum_nbij (fun i : Fin (n - j) ↦ (⟨j + i.1, by omega⟩ : Fin n))
+    (∑ i : Fin (n - j) with j' ≤ i.val ∧ i.val < m', g ⟨j + i.val, by omega⟩) =
+      ∑ i : Fin n with j + j' ≤ i.val ∧ i.val < j + m', g i :=
+  Finset.sum_nbij (fun i : Fin (n - j) ↦ (⟨j + i.val, by omega⟩ : Fin n))
     (fun i hi ↦ by simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢; omega)
     (fun _ _ _ _ h ↦ Fin.ext (by have := congrArg Fin.val h; dsimp at this; omega))
     (fun i hi ↦ by
       simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hi
-      exact ⟨⟨i.1 - j, by omega⟩, by simp; omega, Fin.ext (by dsimp; omega)⟩) (fun _ _ ↦ rfl)
+      exact ⟨⟨i.val - j, by omega⟩, by simp; omega, Fin.ext (by dsimp; omega)⟩) (fun _ _ ↦ rfl)
 
 private lemma continuous_filtered_blockSum {n : ℕ} {E : Type*} [SeminormedAddCommGroup E]
     (p : Fin n → Prop) [DecidablePred p] (q : Fin n → Prop) [DecidablePred q] :
     Continuous fun y : Finset.univ.filter p → E ↦
-      ∑ i : Finset.univ.filter p, if q i.1 then y i else 0 :=
+      ∑ i : Finset.univ.filter p, if q i.val then y i else 0 :=
   continuous_finsetSum _ fun i _ ↦ by
-    by_cases h : q i.1 <;> [simpa [h] using continuous_apply i; simpa [h] using continuous_const]
+    by_cases h : q i.val <;> [simpa [h] using continuous_apply i; simpa [h] using continuous_const]
 
 private lemma sum_filter_ite_lt {n : ℕ} {E : Type*} [AddCommGroup E] (p : Fin n → Prop)
     [DecidablePred p] (m : ℕ) (g : Fin n → E) :
-    (∑ i : Finset.univ.filter p, if i.1.1 < m then g i.1 else 0) =
-      ∑ i : Fin n with p i ∧ i.1 < m, g i := by
-  rw [Finset.sum_coe_sort (Finset.univ.filter p) (fun i ↦ if i.1 < m then g i else 0),
+    (∑ i : Finset.univ.filter p, if i.val.val < m then g i.val else 0) =
+      ∑ i : Fin n with p i ∧ i.val < m, g i := by
+  rw [Finset.sum_coe_sort (Finset.univ.filter p) (fun i ↦ if i.val < m then g i else 0),
     ← Finset.sum_filter]
   exact Finset.sum_congr (by ext i; simp) fun _ _ ↦ rfl
 
@@ -229,7 +229,7 @@ private lemma measureReal_maxPartialNorm_gt_mul_le_block_pow {Ω E : Type*} [Mea
       (∀ i ω, ‖X i ω‖ ≤ a) →
       μ.real {ω : Ω | (q : ℝ) * (2 * t + a) < maxPartialNorm X ω} ≤
         (μ.real {ω : Ω | ∃ j m, j ≤ m ∧ m ≤ n ∧
-          2 * t < ‖∑ i : Fin n with j ≤ i.1 ∧ i.1 < m, X i ω‖}) ^ q := by
+          2 * t < ‖∑ i : Fin n with j ≤ i.val ∧ i.val < m, X i ω‖}) ^ q := by
   classical
   intro q; induction q with
   | zero =>
@@ -237,27 +237,27 @@ private lemma measureReal_maxPartialNorm_gt_mul_le_block_pow {Ω E : Type*} [Mea
   | succ q ih =>
     intro n X hX hind hbdd; have := hind.isProbabilityMeasure
     let Eblk (m : ℕ) (Z : Fin m → Ω → E) : Set Ω :=
-      {ω | ∃ j k, j ≤ k ∧ k ≤ m ∧ 2 * t < ‖∑ i : Fin m with j ≤ i.1 ∧ i.1 < k, Z i ω‖}
-    let A (j : ℕ) : Set Ω := {ω | (∀ m < j, ‖∑ i : Fin n with i.1 < m, X i ω‖ ≤ 2 * t) ∧
-      2 * t < ‖∑ i : Fin n with i.1 < j, X i ω‖}
-    let Y (j : ℕ) : Fin (n - j) → Ω → E := fun i ω ↦ X ⟨j + i.1, by omega⟩ ω
+      {ω | ∃ j k, j ≤ k ∧ k ≤ m ∧ 2 * t < ‖∑ i : Fin m with j ≤ i.val ∧ i.val < k, Z i ω‖}
+    let A (j : ℕ) : Set Ω := {ω | (∀ m < j, ‖∑ i : Fin n with i.val < m, X i ω‖ ≤ 2 * t) ∧
+      2 * t < ‖∑ i : Fin n with i.val < j, X i ω‖}
+    let Y (j : ℕ) : Fin (n - j) → Ω → E := fun i ω ↦ X ⟨j + i.val, by omega⟩ ω
     let B (j : ℕ) : Set Ω := {ω | (q : ℝ) * (2 * t + a) < maxPartialNorm (Y j) ω}
     let bSum {p : Fin n → Prop} [DecidablePred p] (m : ℕ) (y : Finset.univ.filter p → E) : E :=
-      ∑ i : Finset.univ.filter p, if i.1.1 < m then y i else 0
+      ∑ i : Finset.univ.filter p, if i.val.val < m then y i else 0
     have hb_cont (p : Fin n → Prop) [DecidablePred p] (m : ℕ) : Continuous (bSum (p := p) m) :=
-      continuous_filtered_blockSum p (fun i ↦ i.1 < m)
-    have hA_factor (j : ℕ) : ∃ SA : Set (Finset.univ.filter (fun i : Fin n ↦ i.1 < j) → E),
+      continuous_filtered_blockSum p (fun i ↦ i.val < m)
+    have hA_factor (j : ℕ) : ∃ SA : Set (Finset.univ.filter (fun i : Fin n ↦ i.val < j) → E),
         MeasurableSet SA ∧
-        A j = (fun ω (i : Finset.univ.filter fun i : Fin n ↦ i.1 < j) ↦ X i.1 ω) ⁻¹' SA := by
+        A j = (fun ω (i : Finset.univ.filter fun i : Fin n ↦ i.val < j) ↦ X i.val ω) ⁻¹' SA := by
       refine ⟨(⋂ m ∈ Finset.range j, {y | ‖bSum m y‖ ≤ 2 * t}) ∩ {y | 2 * t < ‖bSum j y‖},
         (Finset.measurableSet_biInter _ fun m _ ↦
           (isClosed_le (continuous_norm.comp (hb_cont _ m)) continuous_const).measurableSet).inter
           (isOpen_lt continuous_const (continuous_norm.comp (hb_cont _ j))).measurableSet, ?_⟩
       ext ω; simp only [A, mem_preimage, mem_inter_iff, mem_iInter, Finset.mem_range, mem_ofPred_eq]
       have hb (m : ℕ) (hm : m ≤ j) :
-          bSum m (fun i : Finset.univ.filter (fun i : Fin n ↦ i.1 < j) ↦ X i.1 ω) =
-            ∑ i : Fin n with i.1 < m, X i ω := by
-        dsimp only [bSum]; rw [sum_filter_ite_lt (fun i : Fin n ↦ i.1 < j) m (fun i ↦ X i ω)]
+          bSum m (fun i : Finset.univ.filter (fun i : Fin n ↦ i.val < j) ↦ X i.val ω) =
+            ∑ i : Fin n with i.val < m, X i ω := by
+        dsimp only [bSum]; rw [sum_filter_ite_lt (fun i : Fin n ↦ i.val < j) m (fun i ↦ X i ω)]
         refine Finset.sum_congr ?_ fun _ _ ↦ rfl
         ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
         exact ⟨fun h ↦ h.2, fun h ↦ ⟨lt_of_lt_of_le h hm, h⟩⟩
@@ -265,9 +265,9 @@ private lemma measureReal_maxPartialNorm_gt_mul_le_block_pow {Ω E : Type*} [Mea
           by rw [hb j le_rfl]; exact h2⟩,
         fun ⟨h1, h2⟩ ↦ ⟨fun m hm ↦ by rw [← hb m hm.le]; exact h1 m hm,
           by rw [← hb j le_rfl]; exact h2⟩⟩
-    have hB_factor (j : ℕ) : ∃ SB : Set (Finset.univ.filter (fun i : Fin n ↦ ¬ i.1 < j) → E),
+    have hB_factor (j : ℕ) : ∃ SB : Set (Finset.univ.filter (fun i : Fin n ↦ ¬ i.val < j) → E),
         MeasurableSet SB ∧
-        B j = (fun ω (i : Finset.univ.filter fun i : Fin n ↦ ¬ i.1 < j) ↦ X i.1 ω) ⁻¹' SB := by
+        B j = (fun ω (i : Finset.univ.filter fun i : Fin n ↦ ¬ i.val < j) ↦ X i.val ω) ⁻¹' SB := by
       refine ⟨⋃ k ∈ Finset.range (n - j + 1), {y | (q : ℝ) * (2 * t + a) < ‖bSum (j + k) y‖},
         Finset.measurableSet_biUnion _ fun k _ ↦
           (isOpen_lt continuous_const (continuous_norm.comp (hb_cont _ (j + k)))).measurableSet,
@@ -275,10 +275,10 @@ private lemma measureReal_maxPartialNorm_gt_mul_le_block_pow {Ω E : Type*} [Mea
       ext ω; simp only [B, lt_maxPartialNorm_iff, mem_preimage, mem_iUnion, Finset.mem_range,
         Nat.lt_succ_iff, Set.mem_ofPred_eq, exists_prop]
       refine exists_congr fun k ↦ and_congr_right fun _ ↦ ?_
-      rw [show bSum (j + k) (fun i : Finset.univ.filter (fun i : Fin n ↦ ¬ i.1 < j) ↦ X i.1 ω) =
-          ∑ i : Fin (n - j) with i.1 < k, Y j i ω by
+      rw [show bSum (j + k) (fun i : Finset.univ.filter (fun i : Fin n ↦ ¬ i.val < j) ↦ X i.val ω) =
+          ∑ i : Fin (n - j) with i.val < k, Y j i ω by
         dsimp only [bSum, Y]
-        rw [sum_filter_ite_lt (fun i : Fin n ↦ ¬ i.1 < j) (j + k) (fun i ↦ X i ω)]
+        rw [sum_filter_ite_lt (fun i : Fin n ↦ ¬ i.val < j) (j + k) (fun i ↦ X i ω)]
         have hsh := sum_fin_shift_block (n := n) (j := j) (j' := 0) (m' := k) (fun i ↦ X i ω)
         simp only [Nat.zero_le, true_and, add_zero] at hsh
         exact (Finset.sum_congr (by
@@ -287,19 +287,19 @@ private lemma measureReal_maxPartialNorm_gt_mul_le_block_pow {Ω E : Type*} [Mea
     have hsub : {ω : Ω | ((q + 1 : ℕ) : ℝ) * (2 * t + a) < maxPartialNorm X ω} ⊆
         ⋃ j ∈ Finset.range (n + 1), A j ∩ B j := fun ω hω ↦ by
       obtain ⟨k, hkn, hkgt⟩ := lt_maxPartialNorm_iff.mp hω
-      have hex : ∃ m, m ≤ n ∧ 2 * t < ‖∑ i : Fin n with i.1 < m, X i ω‖ :=
+      have hex : ∃ m, m ≤ n ∧ 2 * t < ‖∑ i : Fin n with i.val < m, X i ω‖ :=
         ⟨k, hkn, lt_of_le_of_lt (by push_cast; nlinarith) hkgt⟩
       set j : ℕ := Nat.find hex; have hj_spec := Nat.find_spec hex
-      have hj_min : ∀ m < j, ‖∑ i : Fin n with i.1 < m, X i ω‖ ≤ 2 * t := fun m hm ↦ by
+      have hj_min : ∀ m < j, ‖∑ i : Fin n with i.val < m, X i ω‖ ≤ 2 * t := fun m hm ↦ by
         have h := Nat.find_min hex hm; push Not at h; exact h (hm.le.trans hj_spec.1)
       have hj_pos : 0 < j := Nat.pos_of_ne_zero fun hj0 ↦ by
-        have h := hj_spec.2; change 2 * t < ‖∑ i : Fin n with i.1 < j, X i ω‖ at h
+        have h := hj_spec.2; change 2 * t < ‖∑ i : Fin n with i.val < j, X i ω‖ at h
         rw [hj0] at h; simp at h; linarith
       let i₀ : Fin n := ⟨j - 1, by omega⟩
-      have hi₀ : i₀.1 = j - 1 := rfl
-      have hSj_le : ‖∑ i : Fin n with i.1 < j, X i ω‖ ≤ 2 * t + a := by
-        rw [show j = i₀.1 + 1 by omega, sum_fin_prefix_succ (fun i ↦ X i ω) i₀]
-        exact (norm_add_le _ _).trans (add_le_add (hj_min i₀.1 (by omega)) (hbdd i₀ ω))
+      have hi₀ : i₀.val = j - 1 := rfl
+      have hSj_le : ‖∑ i : Fin n with i.val < j, X i ω‖ ≤ 2 * t + a := by
+        rw [show j = i₀.val + 1 by omega, sum_fin_prefix_succ (fun i ↦ X i ω) i₀]
+        exact (norm_add_le _ _).trans (add_le_add (hj_min i₀.val (by omega)) (hbdd i₀ ω))
       have hjk : j < k := lt_of_not_ge fun hkj ↦ by
         rcases lt_or_eq_of_le hkj with hlt | rfl
         · have := hj_min k hlt; push_cast at hkgt; nlinarith
@@ -308,15 +308,15 @@ private lemma measureReal_maxPartialNorm_gt_mul_le_block_pow {Ω E : Type*} [Mea
         ⟨hj_min, hj_spec.2⟩, lt_maxPartialNorm_iff.mpr ⟨k - j, by omega, ?_⟩⟩
       have hsh := sum_fin_shift_block (n := n) (j := j) (j' := 0) (m' := k - j) (fun i ↦ X i ω)
       simp only [Nat.zero_le, true_and, add_zero, show j + (k - j) = k by omega] at hsh
-      have htri := norm_add_le ((∑ i : Fin n with i.1 < k, X i ω) -
-        ∑ i : Fin n with i.1 < j, X i ω) (∑ i : Fin n with i.1 < j, X i ω)
+      have htri := norm_add_le ((∑ i : Fin n with i.val < k, X i ω) -
+        ∑ i : Fin n with i.val < j, X i ω) (∑ i : Fin n with i.val < j, X i ω)
       rw [sub_add_cancel] at htri
-      rw [show (∑ i : Fin (n - j) with i.1 < k - j, Y j i ω) =
-          (∑ i : Fin n with i.1 < k, X i ω) - ∑ i : Fin n with i.1 < j, X i ω by
+      rw [show (∑ i : Fin (n - j) with i.val < k - j, Y j i ω) =
+          (∑ i : Fin n with i.val < k, X i ω) - ∑ i : Fin n with i.val < j, X i ω by
         rw [hsh, sum_fin_split_block (fun i ↦ X i ω) hjk.le]; abel]
       push_cast at hkgt; linarith
     have hB_le (j : ℕ) (hj : j ≤ n) : μ.real (B j) ≤ (μ.real (Eblk n X)) ^ q := by
-      let sh : Fin (n - j) → Fin n := fun i ↦ ⟨j + i.1, by omega⟩
+      let sh : Fin (n - j) → Fin n := fun i ↦ ⟨j + i.val, by omega⟩
       have hindY : iIndepFun (Y j) μ := hind.precomp (g := sh) fun _ _ h ↦ Fin.ext <| by
         have hv := congrArg Fin.val h; dsimp only [sh] at hv; omega
       refine (ih (n - j) (Y j) (fun i ↦ hX _) hindY (fun i ω ↦ hbdd _ ω)).trans
@@ -326,7 +326,7 @@ private lemma measureReal_maxPartialNorm_gt_mul_le_block_pow {Ω E : Type*} [Mea
             rwa [← sum_fin_shift_block (n := n) (j := j) (fun i ↦ X i ω)]⟩) q)
     have hA_meas (j : ℕ) : MeasurableSet (A j) := by
       obtain ⟨SA, hSA_m, hSA_eq⟩ := hA_factor j
-      rw [hSA_eq]; exact hSA_m.preimage (Measurable.of_eval fun i ↦ hX i.1)
+      rw [hSA_eq]; exact hSA_m.preimage (Measurable.of_eval fun i ↦ hX i.val)
     calc μ.real {ω : Ω | ((q + 1 : ℕ) : ℝ) * (2 * t + a) < maxPartialNorm X ω}
         ≤ μ.real (⋃ j ∈ Finset.range (n + 1), A j ∩ B j) :=
           measureReal_mono hsub (measure_ne_top μ _)
@@ -373,12 +373,12 @@ theorem measureReal_maxPartialNorm_gt_mul_le_pow {n : ℕ} {Ω E : Type*} [Measu
   refine (measureReal_maxPartialNorm_gt_mul_le_block_pow ha ht q n X' hX'_meas hind' hX'_bdd).trans
     (pow_le_pow_left₀ measureReal_nonneg (measureReal_mono fun ω hω ↦ ?_) q)
   obtain ⟨j, m, hjm, hmn, hgt⟩ := mem_ofPred.mp hω
-  rw [show ∑ i : Fin n with j ≤ i.1 ∧ i.1 < m, X' i ω =
-      (∑ i : Fin n with i.1 < m, X' i ω) - ∑ i : Fin n with i.1 < j, X' i ω by
+  rw [show ∑ i : Fin n with j ≤ i.val ∧ i.val < m, X' i ω =
+      (∑ i : Fin n with i.val < m, X' i ω) - ∑ i : Fin n with i.val < j, X' i ω by
     rw [sum_fin_split_block (fun i ↦ X' i ω) hjm]; abel] at hgt
   have hm1 := norm_sum_lt_le_maxPartialNorm X' ω hmn
   have hm2 := norm_sum_lt_le_maxPartialNorm X' ω (hjm.trans hmn)
-  have htri := norm_sub_le (∑ i : Fin n with i.1 < m, X' i ω) (∑ i : Fin n with i.1 < j, X' i ω)
+  have htri := norm_sub_le (∑ i : Fin n with i.val < m, X' i ω) (∑ i : Fin n with i.val < j, X' i ω)
   exact show t < maxPartialNorm X' ω by linarith
 
 private noncomputable def boundedOrliczConst : ℝ :=
@@ -453,7 +453,7 @@ private lemma bounded_maxPartialNorm_psiOrliczNorm_one_le {n : ℕ} {Ω E : Type
             (measureReal_mono hsub).trans (measureReal_maxPartialNorm_gt_mul_le_pow hV_ae hind ha
               (fun i ↦ Eventually.of_forall (hbdd i)) ht_pos.le q)
         _ ≤ (Real.exp (-1)) ^ q := pow_le_pow_left₀ measureReal_nonneg hmarkov q
-        _ = Real.exp (-(q : ℝ)) := by rw [← Real.exp_nat_mul]; congr 1; ring
+        _ = Real.exp (-(q : ℝ)) := by rw [← Real.exp_natCast_mul]; congr 1; ring
         _ ≤ Real.exp (1 - u / (3 * t)) := Real.exp_le_exp.mpr (by linarith)
         _ = Real.exp 1 * Real.exp (-((u / (3 * t)) ^ (1 : ℝ))) := by
             rw [Real.rpow_one, ← Real.exp_add, sub_eq_add_neg]
@@ -1157,7 +1157,7 @@ theorem partialSup_eq_iSup_abs_sum {n : ℕ} {ι Ω S : Type*}
     (f : ι → S → ℝ) (X : Fin n → Ω → S) (ω : Ω) :
     partialSup f X n ω = ⨆ j : ι, |∑ i : Fin n, f j (X i ω)| := by
   rw [partialSup_def]
-  exact congrArg iSup (funext fun j ↦ by rw [Finset.filter_true_of_mem fun i _ ↦ i.2])
+  exact congrArg iSup (funext fun j ↦ by rw [Finset.filter_true_of_mem fun i _ ↦ i.isLt])
 
 /-- `maxSingleSup f X ω` equals $\sup_{i < n} \sup_{j \in \iota} |f_j(X_i(\omega))|$ for every
 $n \in \mathbb{N}$. -/
@@ -1194,7 +1194,7 @@ private lemma exists_empirical_exhaustion {n : ℕ} {ι Ω S : Type*} [Countable
     {f : ι → S → ℝ} {X : Fin n → Ω → S}
     (hbdd : ∀ i : Fin n, ∀ᵐ ω ∂μ, BddAbove (range fun j : ι ↦ |f j (X i ω)|)) :
     ∃ s : ℕ → Finset ι,
-      let Y (m : ℕ) : Fin n → Ω → (s m → ℝ) := fun i ω j ↦ f j.1 (X i ω)
+      let Y (m : ℕ) : Fin n → Ω → (s m → ℝ) := fun i ω j ↦ f j.val (X i ω)
       ∀ᵐ ω ∂μ, (∀ m, maxPartialNorm (Y m) ω ≤ maxPartialSup f X ω) ∧
         (∀ m, ‖∑ i : Fin n, Y m i ω‖ ≤ partialSup f X n ω) ∧
         (∀ m, maxSingleNorm (Y m) ω ≤ maxSingleSup f X ω) ∧
@@ -1216,18 +1216,19 @@ private lemma exists_empirical_exhaustion {n : ℕ} {ι Ω S : Type*} [Countable
             (Finset.mem_image_of_mem e (Finset.mem_range.mpr (Nat.lt_succ_self m)))⟩⟩
   refine ⟨s, ?_⟩; intro Y
   have hcsup {g : ι → ℝ} (hg_nn : ∀ j, 0 ≤ g j) (hbg : BddAbove (range g)) :
-      (∀ m, (⨆ j : s m, g j.1) ≤ ⨆ j : ι, g j) ∧ Monotone (fun m ↦ ⨆ j : s m, g j.1) ∧
-        Tendsto (fun m ↦ ⨆ j : s m, g j.1) atTop (𝓝 (⨆ j : ι, g j)) := by
-    have hb (m : ℕ) : BddAbove (range fun j : s m ↦ g j.1) :=
-      hbg.imp fun C hC _ ⟨j, hj⟩ ↦ hj ▸ hC ⟨j.1, rfl⟩
-    have hle (m : ℕ) : (⨆ j : s m, g j.1) ≤ ⨆ j : ι, g j :=
-      Real.iSup_le (fun j ↦ le_ciSup hbg j.1) (Real.iSup_nonneg hg_nn)
-    have hm : Monotone (fun m ↦ ⨆ j : s m, g j.1) := fun _ _ h₁₂ ↦ Real.iSup_le
-      (fun j ↦ le_ciSup (hb _) ⟨j.1, hs_mono h₁₂ j.2⟩) (Real.iSup_nonneg fun j ↦ hg_nn j.1)
+      (∀ m, (⨆ j : s m, g j.val) ≤ ⨆ j : ι, g j) ∧ Monotone (fun m ↦ ⨆ j : s m, g j.val) ∧
+        Tendsto (fun m ↦ ⨆ j : s m, g j.val) atTop (𝓝 (⨆ j : ι, g j)) := by
+    have hb (m : ℕ) : BddAbove (range fun j : s m ↦ g j.val) :=
+      hbg.imp fun C hC _ ⟨j, hj⟩ ↦ hj ▸ hC ⟨j.val, rfl⟩
+    have hle (m : ℕ) : (⨆ j : s m, g j.val) ≤ ⨆ j : ι, g j :=
+      Real.iSup_le (fun j ↦ le_ciSup hbg j.val) (Real.iSup_nonneg hg_nn)
+    have hm : Monotone (fun m ↦ ⨆ j : s m, g j.val) := fun _ _ h₁₂ ↦ Real.iSup_le
+      (fun j ↦ le_ciSup (hb _) ⟨j.val, hs_mono h₁₂ j.property⟩)
+          (Real.iSup_nonneg fun j ↦ hg_nn j.val)
     refine ⟨hle, hm, Metric.tendsto_atTop.mpr fun ε hε ↦ ?_⟩
     cases isEmpty_or_nonempty ι with
     | inl _ => exact ⟨0, fun m _ ↦ by
-        have : IsEmpty (s m) := ⟨fun j ↦ isEmptyElim j.1⟩; simp [hε]⟩
+        have : IsEmpty (s m) := ⟨fun j ↦ isEmptyElim j.val⟩; simp [hε]⟩
     | inr _ =>
       obtain ⟨_, ⟨j₀, rfl⟩, hj₀⟩ := exists_lt_of_lt_csSup (range_nonempty g) (sub_lt_self _ hε)
       obtain ⟨m₀, hm₀⟩ := mem_iUnion.mp (hs_cov.symm ▸ mem_univ j₀)
@@ -1236,19 +1237,19 @@ private lemma exists_empirical_exhaustion {n : ℕ} {ι Ω S : Type*} [Countable
       have hj_le := (le_ciSup (hb m₀) ⟨j₀, Finset.mem_coe.mp hm₀⟩).trans (hm hm_ge)
       have : ⨆ j : ι, g j = sSup (range g) := rfl; linarith
   filter_upwards [ae_all_iff.mpr hbdd] with ω hω
-  have hnorm_pref (m k : ℕ) : ‖∑ i : Fin n with i.1 < k, Y m i ω‖ =
-      ⨆ j : s m, |∑ i : Fin n with i.1 < k, f j.1 (X i ω)| := by
+  have hnorm_pref (m k : ℕ) : ‖∑ i : Fin n with i.val < k, Y m i ω‖ =
+      ⨆ j : s m, |∑ i : Fin n with i.val < k, f j.val (X i ω)| := by
     rw [norm_pi_finset_eq_iSup_abs]
     exact congrArg iSup (funext fun j ↦ by simp [Y, Finset.sum_apply])
   have hpart (k : ℕ) := hcsup (fun _ ↦ abs_nonneg _) (by
     choose C hC using fun i : Fin n ↦ hω i
-    exact ⟨∑ i : Fin n with i.1 < k, C i, fun _ ⟨j, hj⟩ ↦ hj ▸
+    exact ⟨∑ i : Fin n with i.val < k, C i, fun _ ⟨j, hj⟩ ↦ hj ▸
       (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ hC i ⟨j, rfl⟩)⟩)
   have hfull : (∀ m, ‖∑ i : Fin n, Y m i ω‖ ≤ partialSup f X n ω) ∧
       Monotone (fun m ↦ ‖∑ i : Fin n, Y m i ω‖) ∧
       Tendsto (fun m ↦ ‖∑ i : Fin n, Y m i ω‖) atTop (𝓝 (partialSup f X n ω)) := by
-    simp_rw [show ∀ m, ‖∑ i : Fin n, Y m i ω‖ = ‖∑ i : Fin n with i.1 < n, Y m i ω‖ from
-      fun m ↦ by rw [Finset.filter_true_of_mem fun i _ ↦ i.2], hnorm_pref, partialSup_def]
+    simp_rw [show ∀ m, ‖∑ i : Fin n, Y m i ω‖ = ‖∑ i : Fin n with i.val < n, Y m i ω‖ from
+      fun m ↦ by rw [Finset.filter_true_of_mem fun i _ ↦ i.isLt], hnorm_pref, partialSup_def]
     exact hpart n
   have hmax_le (m : ℕ) : maxPartialNorm (Y m) ω ≤ maxPartialSup f X ω :=
     maxPartialNorm_le_iff.mpr fun k hk ↦ (hnorm_pref m k).trans_le (((hpart k).1 m).trans (by
@@ -1266,7 +1267,7 @@ private lemma exists_empirical_exhaustion {n : ℕ} {ι Ω S : Type*} [Countable
   obtain ⟨m₀, hm₀⟩ := Metric.tendsto_atTop.mp
     (by simpa [hnorm_pref, partialSup_def] using (hpart k₀).2.2) ε hε
   refine ⟨m₀, fun m hm ↦ ?_⟩
-  have hge : ‖∑ i : Fin n with i.1 < k₀, Y m i ω‖ ≤ maxPartialNorm (Y m) ω :=
+  have hge : ‖∑ i : Fin n with i.val < k₀, Y m i ω‖ ≤ maxPartialNorm (Y m) ω :=
     norm_sum_lt_le_maxPartialNorm (Y m) ω (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk₀))
   have h2 := hm₀ m hm; rw [Real.dist_eq, abs_lt] at h2; rw [hnorm_pref] at hge
   rw [Real.dist_eq, abs_of_nonpos (sub_nonpos.mpr (hmax_le m)), maxPartialSup_def, heq,
@@ -1303,11 +1304,11 @@ private lemma empirical_transfer_orlicz {α K : ℝ} {n : ℕ} {ι Ω S : Type*}
   have hG_int : Integrable G μ := ((hmem.integrable hα0 (aemeasurable_maxSingleSup hf
     hX).aestronglyMeasurable).const_mul (n : ℝ)).mono' hG_meas (hG_le.mono fun ω hω ↦ by
       rw [Real.norm_of_nonneg (hG_nn ω)]; exact hω)
-  let Y (m : ℕ) : Fin n → Ω → (s m → ℝ) := fun i ω j ↦ f j.1 (X i ω)
+  let Y (m : ℕ) : Fin n → Ω → (s m → ℝ) := fun i ω j ↦ f j.val (X i ω)
   have hprop := hGm_mono s Y
     (hae.mono fun _ h ↦ ⟨h.1, h.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2.1, h.2.2.2.2.2.2⟩)
-  have hφ (m : ℕ) : Measurable (fun (x : S) (j : s m) ↦ f j.1 x) :=
-    Measurable.of_eval fun j ↦ hf j.1
+  have hφ (m : ℕ) : Measurable (fun (x : S) (j : s m) ↦ f j.val x) :=
+    Measurable.of_eval fun j ↦ hf j.val
   have hY_ae (m : ℕ) (i : Fin n) : AEMeasurable (Y m i) μ := (hφ m).comp_aemeasurable (hX i)
   set B : ℝ := K * (∫ ω, G ω ∂μ + psiOrliczNorm α (maxSingleSup f X) μ)
   have hB_nn : 0 ≤ B :=
@@ -1322,7 +1323,7 @@ private lemma empirical_transfer_orlicz {α K : ℝ} {n : ℕ} {ι Ω S : Type*}
       have hGm_int : Integrable (hGm (s m) (Y m)) μ := hG_int.mono' (hGm_meas (s m) (Y m) (hY_ae m))
         (hprop.mono fun ω hω ↦ by rw [Real.norm_of_nonneg (hGm_nn (s m) (Y m) ω)]; exact hω.1 m)
       have ⟨hmem_m, hnorm_m⟩ := hGm_orlicz (s m) (Y m) (hY_ae m)
-        (hind.comp (fun (_ : Fin n) (x : S) (j : s m) ↦ f j.1 x) fun _ ↦ hφ m)
+        (hind.comp (fun (_ : Fin n) (x : S) (j : s m) ↦ f j.val x) fun _ ↦ hφ m)
         (ne_top_of_le_ne_top hmem (eOrliczPsiNorm_mono_ae hα0 hsing_le))
       rw [← ENNReal.ofReal_toReal hmem_m]
       exact ENNReal.ofReal_le_ofReal (hnorm_m.trans (mul_le_mul_of_nonneg_left (add_le_add

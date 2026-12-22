@@ -3,6 +3,7 @@ module
 public import PaperLib.Analysis.InnerProductSpace.FiniteFrame
 public import PaperLib.Analysis.SeipSamplingInterpolation.HilbertFrame
 
+import Mathlib.Algebra.Order.Group.Indicator
 import Mathlib.Analysis.InnerProductSpace.Rayleigh
 import Mathlib.Analysis.SpecificLimits.Basic
 
@@ -575,7 +576,7 @@ theorem IsBesselFamily.tsum_weightedUnionFamily {v : ι → H} {B : ℝ} (hv : I
   set g : ι → ℝ := fun i ↦ if i ∈ S₀ then f i else γ i * f i
   have hterm : ∀ j : ↥(S₀ ∪ S₁), ‖⟪weightedUnionFamily 𝕜 v S₀ S₁ γ j, x⟫_𝕜‖ ^ 2 = g j :=
     fun j ↦ by
-      rcases j.2 with hj₀ | hj₁
+      rcases j.property with hj₀ | hj₁
       · simp [g, f, hj₀]
       · rw [weightedUnionFamily_of_mem_right v hdisj γ hj₁]
         simp [g, hdisj.notMem_of_mem_right hj₁, inner_smul_left, norm_mul, mul_pow,
@@ -601,8 +602,9 @@ theorem IsBesselFamily.tsum_weightedUnionFamily {v : ι → H} {B : ℝ} (hv : I
 private lemma summable_weighted_subtype {v : ι → H} {B : ℝ} (hv : IsBesselFamily 𝕜 v B)
     {S₁ : Set ι} {γ : ι → ℝ} (hγ₀ : ∀ j ∈ S₁, 0 ≤ γ j) (hγ₁ : ∀ j ∈ S₁, γ j ≤ 1) (x : H) :
     Summable (fun j : S₁ ↦ γ j * ‖⟪v j, x⟫_𝕜‖ ^ 2) :=
-  Summable.of_nonneg_of_le (fun j ↦ mul_nonneg (hγ₀ (j : ι) j.2) (sq_nonneg _))
-    (fun j ↦ mul_le_of_le_one_left (sq_nonneg _) (hγ₁ (j : ι) j.2)) ((hv.subtype S₁).summable x)
+  Summable.of_nonneg_of_le (fun j ↦ mul_nonneg (hγ₀ (j : ι) j.property) (sq_nonneg _))
+    (fun j ↦ mul_le_of_le_one_left (sq_nonneg _) (hγ₁ (j : ι) j.property))
+        ((hv.subtype S₁).summable x)
 
 private lemma tsum_weightedUnionFamily_le_union {v : ι → H} {B : ℝ} (hv : IsBesselFamily 𝕜 v B)
     {S₀ S₁ : Set ι} (hdisj : Disjoint S₀ S₁) {γ : ι → ℝ} (hγ₀ : ∀ j ∈ S₁, 0 ≤ γ j)
@@ -612,7 +614,7 @@ private lemma tsum_weightedUnionFamily_le_union {v : ι → H} {B : ℝ} (hv : I
   rw [hv.tsum_weightedUnionFamily hdisj hγ₀ hγ₁ x,
     tsum_subtype_disjoint_union (hv.summable x) hdisj]
   linarith [(summable_weighted_subtype hv hγ₀ hγ₁ x).tsum_le_tsum
-    (fun (j : S₁) ↦ mul_le_of_le_one_left (sq_nonneg _) (hγ₁ (j : ι) j.2))
+    (fun (j : S₁) ↦ mul_le_of_le_one_left (sq_nonneg _) (hγ₁ (j : ι) j.property))
     ((hv.subtype S₁).summable x)]
 
 /-- For `0 ≤ γ ≤ 1` on `S₁` and `Disjoint S₀ S₁`, `weightedUnionFamily 𝕜 v S₀ S₁ γ` is a
@@ -624,7 +626,7 @@ theorem IsBesselFamily.isBesselFamily_weightedUnionFamily {v : ι → H} {B : �
   refine isBesselFamily_iff.mpr ⟨hv.nonneg, fun x ↦ ⟨?_, ?_⟩⟩
   · refine Summable.of_nonneg_of_le (fun _ ↦ sq_nonneg _) (fun j ↦ ?_)
       ((hv.subtype (S₀ ∪ S₁)).summable x)
-    rcases j.2 with hj₀ | hj₁
+    rcases j.property with hj₀ | hj₁
     · simp [hj₀]
     · rw [weightedUnionFamily_of_mem_right v hdisj γ hj₁]
       simp only [inner_smul_left, RCLike.conj_ofReal, norm_mul, RCLike.norm_ofReal, mul_pow,
@@ -691,7 +693,7 @@ theorem IsBesselFamily.optimalLowerBound_lt_weightedUnionFamily {v : ι → H} {
     have hS1_ge : γ_min * (∑' j : S₁, ‖⟪v j, u⟫_𝕜‖ ^ 2) ≤ ∑' j : S₁, γ j * ‖⟪v j, u⟫_𝕜‖ ^ 2 := by
       rw [← tsum_mul_left]
       exact (((hv.subtype S₁).summable u).mul_left γ_min).tsum_le_tsum
-        (fun j ↦ mul_le_mul_of_nonneg_right (Finset.inf'_le _ (hfin.mem_toFinset.mpr j.2))
+        (fun j ↦ mul_le_mul_of_nonneg_right (Finset.inf'_le _ (hfin.mem_toFinset.mpr j.property))
           (sq_nonneg _)) (summable_weighted_subtype hv hγ₀ hγ₁ u)
     have hQ0 : A₀ ≤ ∑' j : S₀, ‖⟪v j, u⟫_𝕜‖ ^ 2 := optimalLowerBound_le_tsum 𝕜 _ hu
     have hQ01 : A₁ ≤ (∑' j : S₀, ‖⟪v j, u⟫_𝕜‖ ^ 2) + ∑' j : S₁, ‖⟪v j, u⟫_𝕜‖ ^ 2 :=
@@ -720,12 +722,13 @@ theorem IsBesselFamily.optimalLowerBound_weightedUnionFamily_lt_optimalUpperBoun
       field_simp [hnorm_pos.ne']
     exact hinner ▸ sq_pos_of_pos hnorm_pos
   have hsum_diff : Summable (fun j : S₁ ↦ (1 - γ j) * ‖⟪v j, u₀⟫_𝕜‖ ^ 2) :=
-    Summable.of_nonneg_of_le (fun j ↦ mul_nonneg (sub_nonneg.mpr (hγ₁ (j : ι) j.2)) (sq_nonneg _))
-      (fun j ↦ mul_le_of_le_one_left (sq_nonneg _) (by linarith [hγ₀ (j : ι) j.2]))
+    Summable.of_nonneg_of_le (fun j ↦ mul_nonneg (sub_nonneg.mpr (hγ₁ (j : ι) j.property))
+        (sq_nonneg _))
+      (fun j ↦ mul_le_of_le_one_left (sq_nonneg _) (by linarith [hγ₀ (j : ι) j.property]))
       ((hv.subtype S₁).summable u₀)
   have hdiff_pos : 0 < ∑' j : S₁, (1 - γ j) * ‖⟪v j, u₀⟫_𝕜‖ ^ 2 :=
     (mul_pos (sub_pos.mpr hγ_lt) hf_j0).trans_le (hsum_diff.le_tsum (⟨j₀, hj₀⟩ : S₁) fun j _ ↦
-      mul_nonneg (sub_nonneg.mpr (hγ₁ (j : ι) j.2)) (sq_nonneg _))
+      mul_nonneg (sub_nonneg.mpr (hγ₁ (j : ι) j.property)) (sq_nonneg _))
   have hsplit_S1 : (∑' j : S₁, ‖⟪v j, u₀⟫_𝕜‖ ^ 2) =
       (∑' j : S₁, γ j * ‖⟪v j, u₀⟫_𝕜‖ ^ 2) + ∑' j : S₁, (1 - γ j) * ‖⟪v j, u₀⟫_𝕜‖ ^ 2 := by
     rw [← (summable_weighted_subtype hv hγ₀ hγ₁ u₀).tsum_add hsum_diff]; congr 1 with j; ring

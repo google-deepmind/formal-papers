@@ -37,6 +37,11 @@ and the weak Hardy–Ramanujan asymptotic `log p(n) ~ π √(2n / 3)` via Chebys
   `Nat.Partition.tendsto_log_card_partition_floor_div`,
   `Nat.Partition.tendsto_log_card_partition_floor_mul_div`: weak Hardy–Ramanujan log-asymptotics.
 * `Nat.Partition.logAsymptotic_nonvacuity_witness`: concrete non-vacuity witness.
+
+## References
+
+* Asaf Cohen Antonir, Asaf Shapira, *Exact Limit Theorems for Restricted Integer Partitions*,
+  arXiv:2104.02692 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -233,7 +238,7 @@ theorem log_boltzmannZ {t : ℝ} (ht : 0 < t) :
     have hg' : HasSum (fun k : ℕ ↦ (Real.exp (-t * (k + 1))) ^ (m + 1))
         (Real.exp (-t * ((m : ℝ) + 1)) / (1 - Real.exp (-t * ((m : ℝ) + 1)))) := by
       refine hg.congr_fun fun k ↦ ?_
-      rw [← Real.exp_nat_mul, ← Real.exp_nat_mul, ← Real.exp_add]
+      rw [← Real.exp_natCast_mul, ← Real.exp_natCast_mul, ← Real.exp_add]
       congr 1; push_cast; ring
     have hdiv := hg'.div_const ((m : ℝ) + 1)
     rw [hdiv.tsum_eq]
@@ -318,7 +323,7 @@ private lemma lintegral_neg_log_one_sub_exp_neg :
       exact Real.exp_lt_one_iff.mpr (by linarith [Set.mem_Ioi.mp hx]))
     have hser' : HasSum (fun m : ℕ ↦ Real.exp (-(((m : ℝ) + 1) * x)) / ((m : ℝ) + 1))
         (-Real.log (1 - Real.exp (-x))) := hser.congr_fun fun m ↦ by
-      rw [← Real.exp_nat_mul]; push_cast; ring_nf
+      rw [← Real.exp_natCast_mul]; push_cast; ring_nf
     rw [← hser'.tsum_eq, ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity) hser'.summable]
   have hsumm_sq : Summable (fun m : ℕ ↦ (1 : ℝ) / ((m : ℝ) + 1) ^ 2) :=
     (hasSum_zeta_two.summable.comp_injective Nat.succ_injective).congr fun _ ↦ by simp

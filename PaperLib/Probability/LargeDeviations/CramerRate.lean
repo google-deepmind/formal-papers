@@ -4,14 +4,19 @@ public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.Probability.Distributions.Bernoulli
 public import Mathlib.Probability.Distributions.Cauchy
+public import Mathlib.Probability.Distributions.Exponential
 public import Mathlib.Probability.Distributions.Gaussian.Real
+public import Mathlib.Probability.Moments.Variance
 public import Mathlib.Algebra.Group.Pointwise.Set.Basic
+public import TauCeti.Probability.Distributions.Poisson.Basic
 public import TauCeti.Probability.LargeDeviations.Basic
 
+import Mathlib.Probability.Moments.MGFAnalytic
 import Mathlib.Probability.Moments.Tilted
 import TauCeti.InformationTheory.KullbackLeibler.Finite
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 import TauCeti.Probability.Distributions.Cauchy.Basic
+import TauCeti.Probability.Distributions.Exponential.Basic
 
 /-!
 # The Univariate Cramér Rate Function: Convexity, Semicontinuity, and Closed Forms
@@ -19,7 +24,8 @@ import TauCeti.Probability.Distributions.Cauchy.Basic
 Univariate Legendre–Fenchel Cramér rate functions (`cramerRate`, `cramerRatePos`, `cramerRateNeg`),
 law invariance, affine transformations, convexity, lower semicontinuity, vanishing and monotonicity
 around the expectation, coercivity and good-rate characterization under interior exponential
-moments, and explicit Gaussian, Bernoulli, and Cauchy closed forms with separation witnesses.
+moments, local quadratic expansion around the mean, and explicit Gaussian, Bernoulli, Poisson,
+Exponential, and Cauchy closed forms with separation witnesses.
 
 ## Main declarations
 
@@ -38,19 +44,33 @@ moments, and explicit Gaussian, Bernoulli, and Cauchy closed forms with separati
 - `ProbabilityTheory.mem_interior_integrableExpSet_zero_iff`,
   `ProbabilityTheory.exists_linear_le_cramerRate`,
   `ProbabilityTheory.isGoodRateFunction_cramerRate`,
-  `ProbabilityTheory.cramerRate_pos_of_ne_integral`, `ProbabilityTheory.cramerRate_eq_zero_iff`.
+  `ProbabilityTheory.cramerRate_pos_of_ne_integral`, `ProbabilityTheory.cramerRate_eq_zero_iff`,
+  `ProbabilityTheory.cramerRate_deriv_cgf_of_mem_interior`,
+  `ProbabilityTheory.cramerRate_local_quadratic_cov`.
 - `ProbabilityTheory.cramerRate_id_gaussianReal`,
   `ProbabilityTheory.cramerRate_id_bernoulliMeasure_zero`,
   `ProbabilityTheory.cramerRate_id_bernoulliMeasure_one`,
   `ProbabilityTheory.cramerRate_id_bernoulliMeasure_mem_Icc`,
   `ProbabilityTheory.cramerRate_id_bernoulliMeasure_of_notMem_Icc`,
   `ProbabilityTheory.cramerRate_id_bernoulliMeasure`,
+  `ProbabilityTheory.cramerRate_poisson_of_pos`, `ProbabilityTheory.cramerRate_poisson_zero`,
+  `ProbabilityTheory.cramerRate_poisson_of_neg`, `ProbabilityTheory.cramerRate_poisson`,
+  `ProbabilityTheory.cramerRate_exponential`,
   `ProbabilityTheory.cramerRate_id_cauchyMeasure_eq_zero`,
   `ProbabilityTheory.not_isGoodRateFunction_cramerRate_cauchyMeasure`,
   `ProbabilityTheory.exists_isGoodRateFunction_and_not_isGoodRateFunction_cramerRate`.
+
+## References
+
+* Amir Dembo, Ofer Zeitouni, *Large Deviations Techniques and Applications*, Springer (1998),
+  DOI: 10.1007/978-1-4612-5320-4.
+* Paul Dupuis, Richard S. Ellis, *A Weak Convergence Approach to the Theory of Large Deviations*,
+  Wiley (1997), DOI: 10.1002/9781118165904.
+* Ralph Tyrrell Rockafellar, *Convex Analysis*, Princeton University Press (1970),
+  DOI: 10.1515/9781400873173.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -67,15 +87,15 @@ variable {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω']
 
 /-- The **Cramér rate function** $I_X(x) = \sup_{t \in \mathcal{D}_X} (t x - \Lambda_X(t))$ of `X`
 under `μ`, valued in `ℝ≥0∞`. -/
-def cramerRate (X : Ω → ℝ) (μ : Measure Ω) (x : ℝ) : ℝ≥0∞ :=
+@[expose] def cramerRate (X : Ω → ℝ) (μ : Measure Ω) (x : ℝ) : ℝ≥0∞ :=
   sSup ((fun t ↦ ENNReal.ofReal (t * x - cgf X μ t)) '' integrableExpSet X μ)
 
 /-- The **right one-sided Cramér rate function** over `integrableExpSet X μ ∩ Ici 0`. -/
-def cramerRatePos (X : Ω → ℝ) (μ : Measure Ω) (x : ℝ) : ℝ≥0∞ :=
+@[expose] def cramerRatePos (X : Ω → ℝ) (μ : Measure Ω) (x : ℝ) : ℝ≥0∞ :=
   sSup ((fun t ↦ ENNReal.ofReal (t * x - cgf X μ t)) '' (integrableExpSet X μ ∩ Ici 0))
 
 /-- The **left one-sided Cramér rate function** over `integrableExpSet X μ ∩ Iic 0`. -/
-def cramerRateNeg (X : Ω → ℝ) (μ : Measure Ω) (x : ℝ) : ℝ≥0∞ :=
+@[expose] def cramerRateNeg (X : Ω → ℝ) (μ : Measure Ω) (x : ℝ) : ℝ≥0∞ :=
   sSup ((fun t ↦ ENNReal.ofReal (t * x - cgf X μ t)) '' (integrableExpSet X μ ∩ Iic 0))
 
 /-- Definitional expansion of `cramerRate`. -/
@@ -486,6 +506,220 @@ theorem cramerRate_eq_zero_iff [IsProbabilityMeasure μ]
   ⟨fun h ↦ by_contra fun hx ↦ (cramerRate_pos_of_ne_integral h0 hx).ne' h,
     fun h ↦ h ▸ cramerRate_integral_eq_zero (integrable_of_mem_interior_integrableExpSet h0)⟩
 
+/-- At `x = deriv (cgf X μ) t` with `t ∈ interior (integrableExpSet X μ)`, `cramerRate X μ x`
+evaluates to `ENNReal.ofReal (t * deriv (cgf X μ) t - cgf X μ t)`. -/
+theorem cramerRate_deriv_cgf_of_mem_interior [IsProbabilityMeasure μ]
+    {t : ℝ} (ht : t ∈ interior (integrableExpSet X μ)) :
+    cramerRate X μ (deriv (cgf X μ) t) =
+      ENNReal.ofReal (t * deriv (cgf X μ) t - cgf X μ t) := by
+  have ht_mem : t ∈ integrableExpSet X μ := interior_subset ht
+  set x : ℝ := deriv (cgf X μ) t
+  refine le_antisymm ?_ (by rw [cramerRate_def]; exact le_sSup ⟨t, ht_mem, rfl⟩)
+  rw [cramerRate_def]
+  refine sSup_le ?_
+  rintro _ ⟨s, hs_mem, rfl⟩
+  refine ENNReal.ofReal_le_ofReal ?_
+  have hs_int : Integrable (fun ω ↦ Real.exp (s * X ω)) μ := hs_mem
+  have ht_int : Integrable (fun ω ↦ Real.exp (t * X ω)) μ := ht_mem
+  set ν : Measure Ω := μ.tilted (t * X ·)
+  have hν_prob : IsProbabilityMeasure ν :=
+    isProbabilityMeasure_tilted (μ := μ) (f := fun ω ↦ t * X ω) ht_int
+  have hX_int_ν : Integrable X ν := (memLp_tilted_mul ht 1).integrable le_rfl
+  have hmean_ν : ν[X] = x := integral_tilted_mul_self ht
+  have hexp_int_ν : Integrable (fun ω ↦ Real.exp ((s - t) * X ω)) ν := by
+    rw [integrable_tilted_iff ht_int]
+    have hmul_eq : (fun ω ↦ Real.exp (t * X ω) • Real.exp ((s - t) * X ω)) =
+        fun ω ↦ Real.exp (s * X ω) := by
+      ext ω; rw [smul_eq_mul, ← Real.exp_add]; congr 1; ring
+    exact hmul_eq ▸ hs_int
+  have hjensen : (s - t) * ν[X] ≤ cgf X ν (s - t) :=
+    mul_integral_le_cgf hX_int_ν hexp_int_ν
+  have hcgf_ν : cgf X ν (s - t) = cgf X μ s - cgf X μ t := by
+    rw [cgf, cgf, cgf]
+    have hmgf_t_pos : 0 < mgf X μ t := mgf_pos ht_int
+    have hmgf_s_pos : 0 < mgf X μ s := mgf_pos hs_int
+    have hmgf_eq : mgf X ν (s - t) = mgf X μ s / mgf X μ t := by
+      rw [mgf, mgf, mgf, integral_tilted]
+      simp_rw [smul_eq_mul, div_mul_eq_mul_div, ← Real.exp_add]
+      have hring : ∀ ω, t * X ω + (s - t) * X ω = s * X ω := fun ω ↦ by ring
+      simp_rw [hring, integral_div]
+    rw [hmgf_eq, Real.log_div hmgf_s_pos.ne' hmgf_t_pos.ne']
+  rw [hmean_ν, hcgf_ν] at hjensen
+  linarith
+
+/-- **Local quadratic expansion of Cramér's rate function around the mean.**
+If `0 ∈ interior (integrableExpSet X μ)` and `0 < Var[X; μ]` under a probability measure `μ`, then
+`(cramerRate X μ x).toReal / (x - μ[X])^2 → 1 / (2 * Var[X; μ])` as `x → μ[X]`, `x ≠ μ[X]`. -/
+theorem cramerRate_local_quadratic_cov [IsProbabilityMeasure μ]
+    (h0 : 0 ∈ interior (integrableExpSet X μ)) (hvar : 0 < Var[X; μ]) :
+    Tendsto (fun x : ℝ ↦ (cramerRate X μ x).toReal / (x - μ[X]) ^ 2)
+      (𝓝[≠] μ[X]) (𝓝 (1 / (2 * Var[X; μ]))) := by
+  set Λ : ℝ → ℝ := cgf X μ
+  set m : ℝ := μ[X]
+  set v : ℝ := Var[X; μ]
+  have hΛ0 : Λ 0 = 0 := cgf_zero
+  have hderiv0 : deriv Λ 0 = m := by
+    dsimp [Λ, m]; rw [deriv_cgf_zero h0, probReal_univ, div_one]
+  have hvar0 : iteratedDeriv 2 Λ 0 = v := by
+    have h1 := variance_tilted_mul h0
+    have hzero_fun : (fun ω ↦ (0 : ℝ) * X ω) = 0 := by ext ω; simp
+    rw [hzero_fun, MeasureTheory.tilted_zero] at h1
+    exact h1.symm
+  have hΛ_an : AnalyticOnNhd ℝ Λ (interior (integrableExpSet X μ)) := analyticOnNhd_cgf
+  have hdΛ_an : AnalyticOnNhd ℝ (deriv Λ) (interior (integrableExpSet X μ)) :=
+    fun t ht ↦ (hΛ_an t ht).deriv
+  have hd2Λ_an : AnalyticOnNhd ℝ (iteratedDeriv 2 Λ) (interior (integrableExpSet X μ)) :=
+    fun t ht ↦ by
+      have : iteratedDeriv 2 Λ = deriv (deriv Λ) := by
+        ext u; rw [iteratedDeriv_succ, iteratedDeriv_one]
+      rw [this]; exact (hdΛ_an t ht).deriv
+  have hd2_cont0 : ContinuousAt (iteratedDeriv 2 Λ) 0 := (hd2Λ_an 0 h0).continuousAt
+  obtain ⟨δ₁, hδ₁_pos, hδ₁_sub⟩ := Metric.isOpen_iff.1 isOpen_interior 0 h0
+  obtain ⟨δ₂, hδ₂_pos, hδ₂_pos2⟩ :=
+    Metric.eventually_nhds_iff.1 (hd2_cont0.eventually (lt_mem_nhds (hvar0.symm ▸ hvar)))
+  set δ : ℝ := min (δ₁ / 2) (δ₂ / 2)
+  have hδ_pos : 0 < δ := lt_min (half_pos hδ₁_pos) (half_pos hδ₂_pos)
+  have hIcc_sub : Set.Icc (-δ) δ ⊆ interior (integrableExpSet X μ) := fun t ht ↦
+    hδ₁_sub (by
+      rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_lt]
+      have hδ1 : δ < δ₁ := (min_le_left _ _).trans_lt (half_lt_self hδ₁_pos)
+      exact ⟨by linarith [ht.1], by linarith [ht.2]⟩)
+  have hIcc_pos : ∀ t ∈ Set.Icc (-δ) δ, 0 < iteratedDeriv 2 Λ t := fun t ht ↦
+    hδ₂_pos2 (by
+      rw [Real.dist_eq, sub_zero]
+      have hδ2 : δ < δ₂ := (min_le_right _ _).trans_lt (half_lt_self hδ₂_pos)
+      rw [abs_lt]; exact ⟨by linarith [ht.1], by linarith [ht.2]⟩)
+  have hdΛ_hasDeriv : ∀ t ∈ Set.Icc (-δ) δ, HasDerivAt (deriv Λ) (iteratedDeriv 2 Λ t) t :=
+    fun t ht ↦ by
+      have hdiff : DifferentiableAt ℝ (deriv Λ) t := (hdΛ_an t (hIcc_sub ht)).differentiableAt
+      have heq : deriv (deriv Λ) t = iteratedDeriv 2 Λ t := by
+        rw [iteratedDeriv_succ, iteratedDeriv_one]
+      exact heq ▸ hdiff.hasDerivAt
+  have hdΛ_cont : ContinuousOn (deriv Λ) (Set.Icc (-δ) δ) :=
+    fun t ht ↦ (hdΛ_an t (hIcc_sub ht)).continuousAt.continuousWithinAt
+  have hdΛ_strictMono : StrictMonoOn (deriv Λ) (Set.Icc (-δ) δ) :=
+    strictMonoOn_of_deriv_pos (convex_Icc (-δ) δ) hdΛ_cont fun t ht ↦ by
+      have ht_icc : t ∈ Set.Icc (-δ) δ := interior_subset ht
+      rw [(hdΛ_hasDeriv t ht_icc).deriv]
+      exact hIcc_pos t ht_icc
+  let g : ℝ → ℝ := fun t ↦ t * deriv Λ t - Λ t
+  have hg0 : g 0 = 0 := by simp [g, hΛ0]
+  have hg_hasDeriv : ∀ t ∈ Set.Icc (-δ) δ, HasDerivAt g (t * iteratedDeriv 2 Λ t) t :=
+    fun t ht ↦ by
+      have h1 : HasDerivAt (fun s ↦ s * deriv Λ s)
+          (1 * deriv Λ t + t * iteratedDeriv 2 Λ t) t :=
+        (hasDerivAt_id t).mul (hdΛ_hasDeriv t ht)
+      have h2 : HasDerivAt Λ (deriv Λ t) t := (hΛ_an t (hIcc_sub ht)).differentiableAt.hasDerivAt
+      convert h1.sub h2 using 1; ring
+  have hnum_lim : Tendsto (fun t : ℝ ↦ g t / t ^ 2) (𝓝[≠] 0) (𝓝 (v / 2)) := by
+    rw [Metric.tendsto_nhdsWithin_nhds]
+    intro ε hε
+    obtain ⟨ρ, hρ_pos, hρ⟩ := Metric.tendsto_nhds_nhds.1 (hd2_cont0.div_const 2) ε hε
+    refine ⟨min δ ρ, lt_min hδ_pos hρ_pos, fun t ht_ne ht_dist ↦ ?_⟩
+    have ht_abs : |t| < min δ ρ := by simpa [Real.dist_eq] using ht_dist
+    have ht_lt_δ : |t| < δ := lt_of_lt_of_le ht_abs (min_le_left _ _)
+    have ht_lt_ρ : |t| < ρ := lt_of_lt_of_le ht_abs (min_le_right _ _)
+    have hgt_eq : ∃ u, |u| < |t| ∧ g t / t ^ 2 = iteratedDeriv 2 Λ u / 2 := by
+      have hsq_ne : t ^ 2 ≠ 0 := pow_ne_zero 2 ht_ne
+      rcases lt_or_gt_of_ne ht_ne with ht_neg | ht_pos
+      · have hsub : Set.Icc t 0 ⊆ Set.Icc (-δ) δ := fun u hu ↦
+          ⟨by linarith [hu.1, (abs_lt.1 ht_lt_δ).1], by linarith [hu.2, hδ_pos]⟩
+        obtain ⟨u, hu_mem, hu_eq⟩ := exists_ratio_hasDerivAt_eq_ratio_slope g
+          (fun u ↦ u * iteratedDeriv 2 Λ u) ht_neg
+          (fun u hu ↦ (hg_hasDeriv u (hsub hu)).continuousAt.continuousWithinAt)
+          (fun u hu ↦ hg_hasDeriv u (hsub (Set.Ioo_subset_Icc_self hu)))
+          (fun s ↦ s ^ 2) (fun u ↦ 2 * u) (continuous_pow 2).continuousOn
+          (fun u _ ↦ by simpa using hasDerivAt_pow 2 u)
+        refine ⟨u, by rw [abs_of_neg hu_mem.2, abs_of_neg ht_neg]; linarith [hu_mem.1], ?_⟩
+        rw [hg0] at hu_eq
+        have hcancel : g t * 2 = t ^ 2 * iteratedDeriv 2 Λ u :=
+          mul_right_cancel₀ hu_mem.2.ne (by linarith [hu_eq])
+        rw [div_eq_div_iff hsq_ne two_ne_zero]; exact hcancel.trans (mul_comm _ _)
+      · have hsub : Set.Icc 0 t ⊆ Set.Icc (-δ) δ := fun u hu ↦
+          ⟨by linarith [hu.1, hδ_pos], by linarith [hu.2, (abs_lt.1 ht_lt_δ).2]⟩
+        obtain ⟨u, hu_mem, hu_eq⟩ := exists_ratio_hasDerivAt_eq_ratio_slope g
+          (fun u ↦ u * iteratedDeriv 2 Λ u) ht_pos
+          (fun u hu ↦ (hg_hasDeriv u (hsub hu)).continuousAt.continuousWithinAt)
+          (fun u hu ↦ hg_hasDeriv u (hsub (Set.Ioo_subset_Icc_self hu)))
+          (fun s ↦ s ^ 2) (fun u ↦ 2 * u) (continuous_pow 2).continuousOn
+          (fun u _ ↦ by simpa using hasDerivAt_pow 2 u)
+        refine ⟨u, by rw [abs_of_pos hu_mem.1, abs_of_pos ht_pos]; exact hu_mem.2, ?_⟩
+        rw [hg0] at hu_eq
+        have hcancel : g t * 2 = t ^ 2 * iteratedDeriv 2 Λ u :=
+          mul_right_cancel₀ hu_mem.1.ne' (by linarith [hu_eq])
+        rw [div_eq_div_iff hsq_ne two_ne_zero]; exact hcancel.trans (mul_comm _ _)
+    obtain ⟨u, hu_lt, hgu⟩ := hgt_eq
+    rw [hgu, ← hvar0]
+    exact hρ (by rw [Real.dist_eq, sub_zero]; exact lt_trans hu_lt ht_lt_ρ)
+  have hden_lim : Tendsto (fun t : ℝ ↦ ((deriv Λ t - m) / t) ^ 2) (𝓝[≠] 0) (𝓝 (v ^ 2)) := by
+    have hslope : Tendsto (fun t : ℝ ↦ (deriv Λ t - m) / t) (𝓝[≠] 0) (𝓝 v) := by
+      have h1 := (hdΛ_hasDeriv 0 ⟨by linarith, by linarith⟩).tendsto_slope_zero
+      simpa [hderiv0, hvar0, smul_eq_mul, div_eq_inv_mul] using h1
+    exact hslope.pow 2
+  have hquot_t : Tendsto (fun t : ℝ ↦ g t / (deriv Λ t - m) ^ 2) (𝓝[≠] 0)
+      (𝓝 (1 / (2 * v))) := by
+    have h1 : Tendsto (fun t : ℝ ↦ (g t / t ^ 2) / ((deriv Λ t - m) / t) ^ 2) (𝓝[≠] 0)
+        (𝓝 ((v / 2) / v ^ 2)) :=
+      hnum_lim.div hden_lim (pow_ne_zero 2 hvar.ne')
+    have hv_eq : (v / 2) / v ^ 2 = 1 / (2 * v) := by field_simp [hvar.ne']
+    rw [hv_eq] at h1
+    refine h1.congr' ?_
+    filter_upwards [self_mem_nhdsWithin] with t ht
+    rw [div_pow, div_div_div_cancel_right₀ (pow_ne_zero 2 ht)]
+  rw [Metric.tendsto_nhdsWithin_nhds]
+  intro ε hε
+  obtain ⟨η, hη_pos, hη⟩ := Metric.tendsto_nhdsWithin_nhds.1 hquot_t ε hε
+  set ρ : ℝ := min δ η
+  have hρ_pos : 0 < ρ := lt_min hδ_pos hη_pos
+  have hρ_le_δ : ρ ≤ δ := min_le_left _ _
+  have hlo : deriv Λ (-ρ) < m := by
+    rw [← hderiv0]
+    exact hdΛ_strictMono ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ (by linarith)
+  have hhi : m < deriv Λ ρ := by
+    rw [← hderiv0]
+    exact hdΛ_strictMono ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ hρ_pos
+  set r : ℝ := min (m - deriv Λ (-ρ)) (deriv Λ ρ - m)
+  have hr_pos : 0 < r := lt_min (sub_pos.2 hlo) (sub_pos.2 hhi)
+  refine ⟨r, hr_pos, fun x hx_ne hx_dist ↦ ?_⟩
+  have hx_abs : |x - m| < r := by simpa [Real.dist_eq] using hx_dist
+  have hx_mem : x ∈ Set.Icc (deriv Λ (-ρ)) (deriv Λ ρ) := by
+    have h1 := (abs_lt.1 hx_abs).1
+    have h2 := (abs_lt.1 hx_abs).2
+    have hr1 : r ≤ m - deriv Λ (-ρ) := min_le_left _ _
+    have hr2 : r ≤ deriv Λ ρ - m := min_le_right _ _
+    exact ⟨by linarith, by linarith⟩
+  have hsub_ρ : Set.Icc (-ρ) ρ ⊆ Set.Icc (-δ) δ :=
+    Set.Icc_subset_Icc (by linarith) hρ_le_δ
+  obtain ⟨t, ht_mem, ht_eq⟩ := intermediate_value_Icc (by linarith : -ρ ≤ ρ)
+    (hdΛ_cont.mono hsub_ρ) hx_mem
+  have ht_ne : t ≠ 0 := by
+    intro ht0; apply hx_ne; rw [← ht_eq, ht0, hderiv0]; rfl
+  have ht_lt_ρ : |t| < ρ := by
+    rw [abs_lt]
+    have hx_gt : deriv Λ (-ρ) < deriv Λ t := by
+      rw [ht_eq]; linarith [(abs_lt.1 hx_abs).1, min_le_left (m - deriv Λ (-ρ)) (deriv Λ ρ - m)]
+    have hx_lt : deriv Λ t < deriv Λ ρ := by
+      rw [ht_eq]; linarith [(abs_lt.1 hx_abs).2, min_le_right (m - deriv Λ (-ρ)) (deriv Λ ρ - m)]
+    constructor
+    · by_contra hle; push Not at hle
+      have hteq : t = -ρ := le_antisymm hle ht_mem.1
+      rw [hteq] at hx_gt; exact lt_irrefl _ hx_gt
+    · by_contra hge; push Not at hge
+      have hteq : t = ρ := le_antisymm ht_mem.2 hge
+      rw [hteq] at hx_lt; exact lt_irrefl _ hx_lt
+  have hrate_eq : (cramerRate X μ x).toReal = g t := by
+    rw [← ht_eq, cramerRate_deriv_cgf_of_mem_interior (hIcc_sub (hsub_ρ ht_mem))]
+    have hg_pos : 0 < g t := by
+      have h1 := cramerRate_pos_of_ne_integral h0 (x := deriv Λ t) (by rwa [ht_eq])
+      rw [cramerRate_deriv_cgf_of_mem_interior (hIcc_sub (hsub_ρ ht_mem)),
+        ENNReal.ofReal_pos] at h1
+      exact h1
+    exact ENNReal.toReal_ofReal hg_pos.le
+  rw [hrate_eq, ← ht_eq]
+  exact hη ht_ne (by
+    rw [Real.dist_eq, sub_zero]
+    exact lt_of_lt_of_le ht_lt_ρ (min_le_right _ _))
+
 end Properties
 
 /-! ### Explicit Gaussian, Bernoulli, and Cauchy rate functions -/
@@ -659,6 +893,154 @@ theorem cramerRate_id_bernoulliMeasure {p : unitInterval}
   · exact cramerRate_id_bernoulliMeasure_mem_Icc hp0 hp1 hx
   · exact cramerRate_id_bernoulliMeasure_of_notMem_Icc p hx
 
+/-- **Poisson Cramér rate for `x > 0`.** For rate `r > 0`, the Cramér rate of `Po(ℝ, r)` at
+`x > 0` equals `ENNReal.ofReal (x * Real.log (x / r) - x + r)`. -/
+theorem cramerRate_poisson_of_pos {r : ℝ≥0} (hr : 0 < r) {x : ℝ} (hx : 0 < x) :
+    cramerRate id Po(ℝ, r) x = ENNReal.ofReal (x * Real.log (x / (r : ℝ)) - x + (r : ℝ)) := by
+  have hr_pos : (0 : ℝ) < (r : ℝ) := NNReal.coe_pos.2 hr
+  have hdom : integrableExpSet (id : ℝ → ℝ) Po(ℝ, r) = Set.univ :=
+    integrableExpSet_id_map_cast_poissonMeasure r
+  have hcgf : ∀ t : ℝ, cgf (id : ℝ → ℝ) Po(ℝ, r) t = (r : ℝ) * (Real.exp t - 1) :=
+    fun t ↦ congrFun (cgf_id_map_cast_poissonMeasure r) t
+  rw [cramerRate_def, hdom]
+  refine le_antisymm ?_ ?_
+  · refine sSup_le ?_
+    rintro _ ⟨t, _, rfl⟩
+    refine ENNReal.ofReal_le_ofReal ?_
+    rw [hcgf t]
+    set u : ℝ := Real.exp t / (x / (r : ℝ))
+    have hu_pos : 0 < u := div_pos (Real.exp_pos t) (div_pos hx hr_pos)
+    have hlog : Real.log u ≤ u - 1 := Real.log_le_sub_one_of_pos hu_pos
+    have hlog_eq : Real.log u = t - Real.log (x / (r : ℝ)) := by
+      dsimp [u]
+      rw [Real.log_div (Real.exp_pos t).ne' (div_pos hx hr_pos).ne', Real.log_exp]
+    have hmul : x * (t - Real.log (x / (r : ℝ))) ≤ x * (u - 1) :=
+      mul_le_mul_of_nonneg_left (hlog_eq ▸ hlog) hx.le
+    have hxu : x * u = (r : ℝ) * Real.exp t := by
+      dsimp [u]; field_simp [hx.ne', hr_pos.ne']
+    nlinarith
+  · refine le_sSup ⟨Real.log (x / (r : ℝ)), Set.mem_univ _, ?_⟩
+    dsimp only
+    rw [hcgf, Real.exp_log (div_pos hx hr_pos)]
+    congr 1; field_simp [hr_pos.ne']; ring
+
+/-- **Poisson Cramér rate at `x = 0`.** For any `r : ℝ≥0`, `cramerRate id Po(ℝ, r) 0 = r`. -/
+theorem cramerRate_poisson_zero (r : ℝ≥0) :
+    cramerRate id Po(ℝ, r) 0 = ENNReal.ofReal (r : ℝ) := by
+  have hdom : integrableExpSet (id : ℝ → ℝ) Po(ℝ, r) = Set.univ :=
+    integrableExpSet_id_map_cast_poissonMeasure r
+  have hcgf : ∀ t : ℝ, cgf (id : ℝ → ℝ) Po(ℝ, r) t = (r : ℝ) * (Real.exp t - 1) :=
+    fun t ↦ congrFun (cgf_id_map_cast_poissonMeasure r) t
+  rw [cramerRate_def, hdom]
+  refine le_antisymm ?_ ?_
+  · refine sSup_le ?_
+    rintro _ ⟨t, _, rfl⟩
+    refine ENNReal.ofReal_le_ofReal ?_
+    rw [mul_zero, zero_sub, hcgf t]
+    nlinarith [Real.exp_pos t, r.coe_nonneg]
+  · refine ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
+    rcases eq_or_lt_of_le r.coe_nonneg with hr0 | hr_pos
+    · rw [← hr0, ENNReal.ofReal_zero]; exact zero_le
+    · have hε_pos : (0 : ℝ) < (ε : ℝ) := NNReal.coe_pos.2 hε
+      set t : ℝ := Real.log ((ε : ℝ) / (r : ℝ))
+      have hmem : ENNReal.ofReal (t * 0 - cgf (id : ℝ → ℝ) Po(ℝ, r) t) ≤
+          sSup ((fun s : ℝ ↦ ENNReal.ofReal (s * 0 - cgf (id : ℝ → ℝ) Po(ℝ, r) s)) ''
+            Set.univ) :=
+        le_sSup ⟨t, Set.mem_univ t, rfl⟩
+      have hval : t * 0 - cgf (id : ℝ → ℝ) Po(ℝ, r) t = (r : ℝ) - (ε : ℝ) := by
+        rw [mul_zero, zero_sub, hcgf t]
+        dsimp [t]; rw [Real.exp_log (div_pos hε_pos hr_pos)]
+        field_simp [hr_pos.ne']; ring
+      rw [hval] at hmem
+      calc ENNReal.ofReal (r : ℝ)
+          _ = ENNReal.ofReal (((r : ℝ) - (ε : ℝ)) + (ε : ℝ)) := by ring_nf
+          _ ≤ ENNReal.ofReal ((r : ℝ) - (ε : ℝ)) + ENNReal.ofReal (ε : ℝ) :=
+              ENNReal.ofReal_add_le
+          _ ≤ sSup ((fun s : ℝ ↦ ENNReal.ofReal (s * 0 - cgf (id : ℝ → ℝ) Po(ℝ, r) s)) ''
+                Set.univ) + (ε : ℝ≥0∞) := by
+              rw [ENNReal.ofReal_coe_nnreal]; exact add_le_add_left hmem _
+
+/-- **Poisson Cramér rate for `x < 0`.** Since `Po(ℝ, r)` is supported on `[0, ∞)`, its Cramér
+rate equals `∞` at every `x < 0`. -/
+theorem cramerRate_poisson_of_neg (r : ℝ≥0) {x : ℝ} (hx : x < 0) :
+    cramerRate id Po(ℝ, r) x = ∞ := by
+  have hdom : integrableExpSet (id : ℝ → ℝ) Po(ℝ, r) = Set.univ :=
+    integrableExpSet_id_map_cast_poissonMeasure r
+  have hcgf : ∀ t : ℝ, cgf (id : ℝ → ℝ) Po(ℝ, r) t = (r : ℝ) * (Real.exp t - 1) :=
+    fun t ↦ congrFun (cgf_id_map_cast_poissonMeasure r) t
+  rw [cramerRate_def, hdom, eq_top_iff]
+  refine le_of_forall_lt fun b hb ↦ ?_
+  lift b to ℝ≥0 using ne_top_of_lt hb
+  set t : ℝ := -(((b : ℝ) + 1) / (-x))
+  have hnegx : 0 < -x := neg_pos.2 hx
+  have ht_nonpos : t ≤ 0 := neg_nonpos.2 (div_nonneg (by positivity) hnegx.le)
+  have hexp_le : Real.exp t ≤ 1 := Real.exp_le_one_iff.2 ht_nonpos
+  have hcgf_le : cgf (id : ℝ → ℝ) Po(ℝ, r) t ≤ 0 := by
+    rw [hcgf t]; nlinarith [r.coe_nonneg]
+  have htx : t * x = (b : ℝ) + 1 := by
+    dsimp [t]; field_simp [hx.ne, hnegx.ne']
+  have hlt : (b : ℝ≥0∞) < ENNReal.ofReal (t * x - cgf (id : ℝ → ℝ) Po(ℝ, r) t) := by
+    rw [← ENNReal.ofReal_coe_nnreal,
+      ENNReal.ofReal_lt_ofReal_iff (by linarith [b.coe_nonneg])]
+    linarith
+  exact hlt.trans_le (le_sSup ⟨t, Set.mem_univ t, rfl⟩)
+
+/-- **Full closed-form Poisson Cramér rate** for `r > 0`. -/
+theorem cramerRate_poisson {r : ℝ≥0} (hr : 0 < r) (x : ℝ) :
+    cramerRate id Po(ℝ, r) x =
+      if 0 < x then ENNReal.ofReal (x * Real.log (x / (r : ℝ)) - x + (r : ℝ))
+      else if x = 0 then ENNReal.ofReal (r : ℝ) else ∞ := by
+  split_ifs with hpos hzero
+  · exact cramerRate_poisson_of_pos hr hpos
+  · rw [hzero]; exact cramerRate_poisson_zero r
+  · exact cramerRate_poisson_of_neg r (lt_of_le_of_ne (not_lt.1 hpos) hzero)
+
+/-- **Closed-form Exponential Cramér rate** for rate `r > 0`. -/
+theorem cramerRate_exponential {r : ℝ} (hr : 0 < r) (x : ℝ) :
+    cramerRate id (expMeasure r) x =
+      if 0 < x then ENNReal.ofReal (r * x - 1 - Real.log (r * x)) else ∞ := by
+  rw [cramerRate_def, integrableExpSet_id_expMeasure hr]
+  split_ifs with hx
+  · refine le_antisymm ?_ ?_
+    · refine sSup_le ?_
+      rintro _ ⟨t, ht : t < r, rfl⟩
+      refine ENNReal.ofReal_le_ofReal ?_
+      have hrt : 0 < r - t := sub_pos.mpr ht
+      rw [cgf_id_expMeasure hr ht]
+      set u : ℝ := (r - t) * x
+      have hu_pos : 0 < u := mul_pos hrt hx
+      have hlog : Real.log u ≤ u - 1 := Real.log_le_sub_one_of_pos hu_pos
+      have hlog_eq : Real.log (r / (r - t)) = Real.log (r * x) - Real.log u := by
+        rw [show r / (r - t) = (r * x) / u by dsimp [u]; field_simp [hx.ne', hrt.ne'],
+          Real.log_div (mul_pos hr hx).ne' hu_pos.ne']
+      have htx : t * x = r * x - u := by dsimp [u]; ring
+      linarith
+    · refine le_sSup ⟨r - x⁻¹, sub_lt_self r (inv_pos.mpr hx), ?_⟩
+      dsimp only
+      have hsub : r - (r - x⁻¹) = x⁻¹ := by ring
+      rw [cgf_id_expMeasure hr (sub_lt_self r (inv_pos.mpr hx)), hsub, div_inv_eq_mul]
+      congr 1; field_simp [hx.ne']
+  · rw [eq_top_iff]
+    refine le_of_forall_lt fun b hb ↦ ?_
+    lift b to ℝ≥0 using ne_top_of_lt hb
+    set t : ℝ := r * (1 - Real.exp ((b : ℝ) + 1))
+    have hexp_gt : 1 < Real.exp ((b : ℝ) + 1) :=
+      Real.one_lt_exp_iff.mpr (by linarith [b.coe_nonneg])
+    have ht_neg : t < 0 := mul_neg_of_pos_of_neg hr (sub_neg.mpr hexp_gt)
+    have ht_lt : t < r := ht_neg.trans hr
+    have hsub : r - t = r * Real.exp ((b : ℝ) + 1) := by dsimp [t]; ring
+    have hcgf : cgf (id : ℝ → ℝ) (expMeasure r) t = -((b : ℝ) + 1) := by
+      rw [cgf_id_expMeasure hr ht_lt, hsub,
+        show r / (r * Real.exp ((b : ℝ) + 1)) = (Real.exp ((b : ℝ) + 1))⁻¹ by
+          field_simp [hr.ne'],
+        Real.log_inv, Real.log_exp]
+    have htx_nonneg : 0 ≤ t * x := mul_nonneg_of_nonpos_of_nonpos ht_neg.le (not_lt.1 hx)
+    have hlt : (b : ℝ≥0∞) < ENNReal.ofReal (t * x - cgf (id : ℝ → ℝ) (expMeasure r) t) := by
+      rw [← ENNReal.ofReal_coe_nnreal,
+        ENNReal.ofReal_lt_ofReal_iff (by linarith [b.coe_nonneg])]
+      linarith
+    exact hlt.trans_le (le_sSup ⟨t, ht_lt, rfl⟩)
+
 /-- Whenever `integrableExpSet X μ = {0}`, `cramerRate X μ` vanishes identically. -/
 theorem cramerRate_eq_zero_of_integrableExpSet_eq_singleton_zero {Ω : Type*} [MeasurableSpace Ω]
     {μ : Measure Ω} [IsProbabilityMeasure μ] {X : Ω → ℝ}
@@ -693,6 +1075,22 @@ theorem exists_isGoodRateFunction_and_not_isGoodRateFunction_cramerRate :
   ⟨⟨gaussianReal 0 1, inferInstance, isGoodRateFunction_cramerRate (by simp)⟩,
     ⟨cauchyMeasure 0 1, inferInstance,
       not_isGoodRateFunction_cramerRate_cauchyMeasure 0 one_ne_zero⟩⟩
+
+/-- Non-vacuity witness for `cramerRate_local_quadratic_cov` on the unit-rate Poisson law
+`Po(ℝ, 1)`. -/
+example :
+    Tendsto (fun x : ℝ ↦ (cramerRate id Po(ℝ, (1 : ℝ≥0)) x).toReal / (x - 1) ^ 2)
+      (𝓝[≠] (1 : ℝ)) (𝓝 (1 / 2 : ℝ)) := by
+  have h0 : (0 : ℝ) ∈ interior (integrableExpSet (id : ℝ → ℝ) Po(ℝ, (1 : ℝ≥0))) := by
+    have hdom : integrableExpSet (id : ℝ → ℝ) Po(ℝ, (1 : ℝ≥0)) = Set.univ :=
+      integrableExpSet_id_map_cast_poissonMeasure (1 : ℝ≥0)
+    rw [hdom, interior_univ]; trivial
+  have hmean : (Po(ℝ, (1 : ℝ≥0)))[id] = 1 := by
+    simp [integral_id_map_cast_poissonMeasure]
+  have hvar : Var[id; Po(ℝ, (1 : ℝ≥0))] = 1 := by
+    simp [variance_id_map_cast_poissonMeasure]
+  have hres := cramerRate_local_quadratic_cov h0 (by rw [hvar]; norm_num)
+  simpa [hmean, hvar] using hres
 
 end Examples
 

@@ -6,7 +6,8 @@ Authors: The PaperLib contributors
 module
 
 public import TauCeti.Analysis.BoundedVariation.Convex
-public import TauCeti.Analysis.BoundedVariation.Isoperimetric
+public import TauCeti.Analysis.BoundedVariation.Isoperimetric.Basic
+public import TauCeti.Analysis.BoundedVariation.Isoperimetric.Frontier
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Convex.SpecificFunctions.Pow
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
@@ -43,6 +44,11 @@ of finite perimeter in `EuclideanSpace ℝ (Fin n)` (`2 ≤ n`).
   `PaperLib.Geometry.MeasureTheory.exists_median_setIntegral_abs_sub_le_of_isBounded`:
   bounded-smooth median BV-Poincaré inequalities on sets of finite positive volume and finite
   perimeter.
+
+## References
+
+* Vincenzo Amato, Luca Barbato, *On the stability of the annulus for the torsion of multiply
+  connected domains*, arXiv:2506.07592 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -175,10 +181,10 @@ private lemma exists_smooth_level_interpolation [FiniteDimensional ℝ E] {g : E
   have hβ_sm : ContDiff ℝ (⊤ : ℕ∞) β :=
     Real.smoothTransition.contDiff.comp (contDiff_const.mul (hg_top.sub contDiff_const))
   set χ : 𝓓((⊤ : Opens E), E) := ψ - φ
-  let Θ : 𝓓((⊤ : Opens E), E) := φ + smulLeftCLM hβ_sm χ
+  let Θ : 𝓓((⊤ : Opens E), E) := φ + smulLeftCLM (⊤ : Opens E) E ⊤ β χ
   refine ⟨Θ, fun x ↦ ?_, fun x ↦ ?_⟩
   · have hΘx : Θ x = (1 - β x) • φ x + β x • ψ x := by
-      simp only [Θ, χ, _root_.add_apply, coe_smulLeftCLM]
+      simp only [Θ, _root_.add_apply, smulLeftCLM_apply hβ_sm]
       change φ x + β x • (ψ x - φ x) = (1 - β x) • φ x + β x • ψ x; module
     rw [hΘx, ← mem_closedBall_zero_iff]
     exact convex_closedBall (0 : E) 1 (mem_closedBall_zero_iff.2 (hφ x))
@@ -194,7 +200,7 @@ private lemma exists_smooth_level_interpolation [FiniteDimensional ℝ E] {g : E
     have hdiv : divergenceCLM Θ x = (1 - β x) * divergenceCLM φ x + β x * divergenceCLM ψ x +
         fderiv ℝ β x (ψ x - φ x) := by
       simp only [Θ, map_add, _root_.add_apply]
-      rw [divergenceCLM_apply (smulLeftCLM hβ_sm χ), coe_smulLeftCLM]
+      rw [divergenceCLM_apply (smulLeftCLM (⊤ : Opens E) E ⊤ β χ), smulLeftCLM_apply hβ_sm]
       change divergenceCLM φ x + LinearMap.trace ℝ E (fderiv ℝ (fun y ↦ β y • χ y) x : E →ₗ[ℝ] E) =
         _
       rw [trace_fderiv_smul hβd.differentiableAt (χ.contDiff.differentiable (by simp) x),
@@ -604,7 +610,7 @@ private lemma integral_levelCutKernel_hyperplane {E : Type*} [NormedAddCommGroup
   have hprod_meas : Measurable (Function.uncurry fun (y : (ℝ ∙ e)ᗮ) (τ : ℝ) ↦
       s'.indicator (fun x ↦ ENNReal.ofReal (levelCutKernel g k r x)) ((y : E) + τ • e)) :=
     (hker_meas.indicator hs'_meas).comp
-      ((continuous_subtype_val.comp continuous_fst).add
+      ((continuous_subtypeVal.comp continuous_fst).add
         (continuous_snd.smul continuous_const)).measurable
   have hlhs_enn : ENNReal.ofReal (∫ x in s, levelCutKernel g k r x) =
       ∫⁻ τ : ℝ, ENNReal.ofReal (2 * w τ * σ τ) := by
@@ -619,7 +625,7 @@ private lemma integral_levelCutKernel_hyperplane {E : Type*} [NormedAddCommGroup
     filter_upwards [ae_lt_top hσE_meas (hσE_lint.trans_lt hs_lt).ne] with τ hτ
     let Sτ : Set (ℝ ∙ e)ᗮ := {y | (y : E) + τ • e ∈ s'}
     have hSτ_meas : MeasurableSet Sτ :=
-      hs'_meas.preimage (continuous_subtype_val.add continuous_const).measurable
+      hs'_meas.preimage (continuous_subtypeVal.add continuous_const).measurable
     have hline (y : (ℝ ∙ e)ᗮ) :
         s'.indicator (fun x ↦ ENNReal.ofReal (levelCutKernel g k r x)) ((y : E) + τ • e) =
           Sτ.indicator (fun _ ↦ ENNReal.ofReal (2 * w τ)) y := by

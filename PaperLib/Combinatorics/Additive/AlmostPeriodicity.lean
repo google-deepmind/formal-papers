@@ -65,6 +65,8 @@ axioms:
   sparse sets*, Forum Math. Sigma 4 (2016), e5, Theorems 3.2 and 5.4.
 * T. F. Bloom and O. Sisask, *The Kelley–Meka bounds for sets free of three-term arithmetic
   progressions*, Essential Number Theory 2 (2023), no. 1, 15–44, Theorem 17.
+* Michael Jaber, Shachar Lovett, Anthony Ostuni, *Strong Bounds for Skew-Corner-Free Sets*,
+  arXiv:2404.07380 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

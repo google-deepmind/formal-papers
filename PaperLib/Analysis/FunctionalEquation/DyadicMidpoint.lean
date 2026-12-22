@@ -53,6 +53,11 @@ witnesses.
   `Real.not_summable_two_pow_mul_sub_of_ne`:
   explicit positive witness, continuous non-differentiable kernel sharpness counterexample, and
   first-order tangency obstruction witness.
+
+## References
+
+* Léonard Dekens, Florian Lavigne, *Front propagation of a sexual population with evolution of
+  dispersion: a formal analysis*, arXiv:2105.02523 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

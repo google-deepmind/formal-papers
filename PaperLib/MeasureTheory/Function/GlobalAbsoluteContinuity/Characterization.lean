@@ -42,6 +42,11 @@ satisfies $f' \in L^1_G(\mathbb{I})$ (`MeasureTheory.MemFiniteMeasureIntegrableO
   sufficient criteria, global fundamental theorem of calculus and indefinite-integral
   construction from $L^1_G(I)$, and concrete separation benchmarks (`Real.sin`, $x^2$, and
   $\sin(x^2)$).
+
+## References
+
+* Gourav Banerjee, *Necessary And Sufficient Characterization Of Absolutely Continuous Functions
+  Defined Over Unbounded Intervals*, arXiv:2510.20843 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -109,9 +114,10 @@ theorem LocallyAbsolutelyContinuousOn.ae_differentiableAt_of_finiteDimensional
     {f : ℝ → E} {I : Set ℝ} (hI : I.OrdConnected) (hf : LocallyAbsolutelyContinuousOn f I) :
     ∀ᵐ x ∂volume.restrict I, DifferentiableAt ℝ f x := by
   let P := {r : ℚ × ℚ // (r.1 : ℝ) ≤ r.2 ∧ Icc (r.1 : ℝ) r.2 ⊆ I}
-  have hP : ∀ r : P, ∀ᵐ x, x ∈ Icc (r.1.1 : ℝ) r.1.2 → DifferentiableAt ℝ f x := fun r ↦ by
-    have hAC := locallyAbsolutelyContinuousOn_iff.mp hf r.2.1 r.2.2
-    simpa only [uIcc_of_le r.2.1] using hAC.boundedVariationOn'.ae_differentiableAt_of_mem_uIcc
+  have hP : ∀ r : P, ∀ᵐ x, x ∈ Icc (r.val.1 : ℝ) r.val.2 → DifferentiableAt ℝ f x := fun r ↦ by
+    have hAC := locallyAbsolutelyContinuousOn_iff.mp hf r.property.1 r.property.2
+    simpa only [uIcc_of_le r.property.1] using
+        hAC.boundedVariationOn'.ae_differentiableAt_of_mem_uIcc
   have hae_not_bdy : ∀ᵐ x, x ∉ I \ interior I :=
     measure_eq_zero_iff_ae_notMem.mp (volume_sdiff_interior_of_ordConnected hI)
   rw [ae_restrict_iff' hI.measurableSet]
@@ -215,30 +221,30 @@ private lemma list_lintegral_enorm_deriv_le_one {f : ℝ → ℝ} {I : Set ℝ}
   have hP_ne : ∀ i : Fin xs.length, Nonempty (P i) := fun i ↦
     ⟨(0, ⟨fun _ ↦ a i, monotone_const, fun _ ↦ ⟨le_rfl, (hab i).1.le⟩⟩)⟩
   let g : ∀ i : Fin xs.length, P i → ℝ≥0∞ := fun _ p ↦
-    ∑ k ∈ Finset.range p.1, edist (f (p.2.1 (k + 1))) (f (p.2.1 k))
+    ∑ k ∈ Finset.range p.1, edist (f (p.2.val (k + 1))) (f (p.2.val k))
   have hev : ∀ i : Fin xs.length, eVariationOn f (Icc (a i) (b i)) = ⨆ x : P i, g i x := fun _ ↦
     rfl
   simp_rw [hev]
   refine (sum_iSup_le_iSup_sum Finset.univ g).trans (iSup_le fun p ↦ ?_)
   let n : Fin xs.length → ℕ := fun i ↦ (p i).1
-  let u : Fin xs.length → ℕ → ℝ := fun i ↦ (p i).2.1
-  have hu_mono : ∀ i, Monotone (u i) := fun i ↦ (p i).2.2.1
-  have hu_mem : ∀ i k, u i k ∈ Icc (a i) (b i) := fun i k ↦ (p i).2.2.2 k
+  let u : Fin xs.length → ℕ → ℝ := fun i ↦ (p i).2.val
+  have hu_mono : ∀ i, Monotone (u i) := fun i ↦ (p i).2.property.1
+  have hu_mem : ∀ i k, u i k ∈ Icc (a i) (b i) := fun i k ↦ (p i).2.property.2 k
   let S : Finset ((i : Fin xs.length) × ℕ) := Finset.univ.sigma (fun i ↦ Finset.range (n i))
   let e : Fin S.card ≃ S := S.equivFin.symm
   let x : ℕ → ℝ :=
-    fun t ↦ if ht : t < S.card then u (e ⟨t, ht⟩).1.1 (e ⟨t, ht⟩).1.2 else a ⟨0, hm_pos⟩
+    fun t ↦ if ht : t < S.card then u (e ⟨t, ht⟩).val.1 (e ⟨t, ht⟩).val.2 else a ⟨0, hm_pos⟩
   let y : ℕ → ℝ :=
-    fun t ↦ if ht : t < S.card then u (e ⟨t, ht⟩).1.1 ((e ⟨t, ht⟩).1.2 + 1) else a ⟨0, hm_pos⟩
+    fun t ↦ if ht : t < S.card then u (e ⟨t, ht⟩).val.1 ((e ⟨t, ht⟩).val.2 + 1) else a ⟨0, hm_pos⟩
   have hmem_I : ∀ t < S.card, x t ∈ I ∧ y t ∈ I := fun t ht ↦ by
-    have hsub := hI.out (hab (e ⟨t, ht⟩).1.1).2.1 (hab (e ⟨t, ht⟩).1.1).2.2
+    have hsub := hI.out (hab (e ⟨t, ht⟩).val.1).2.1 (hab (e ⟨t, ht⟩).val.1).2.2
     simp only [x, y, ht, ↓reduceDIte]
     exact ⟨hsub (hu_mem _ _), hsub (hu_mem _ _)⟩
   have hIoo_disj : (univ : Set (Fin xs.length)).PairwiseDisjoint (fun i ↦ Ioo (a i) (b i)) := by
     intro i _ j _ hij
     rcases lt_or_gt_of_ne hij with hlt | hgt
-    · exact (List.pairwise_iff_getElem.mp hxs_disj) i.1 j.1 i.isLt j.isLt hlt
-    · exact ((List.pairwise_iff_getElem.mp hxs_disj) j.1 i.1 j.isLt i.isLt hgt).symm
+    · exact (List.pairwise_iff_getElem.mp hxs_disj) i.val j.val i.isLt j.isLt hlt
+    · exact ((List.pairwise_iff_getElem.mp hxs_disj) j.val i.val j.isLt i.isLt hgt).symm
   have hIoc_disj := pairwiseDisjoint_Ioc_of_Ioo hIoo_disj
   have hdisj_uIoc :
       Set.PairwiseDisjoint (↑(Finset.range S.card) : Set ℕ) (fun t ↦ Set.uIoc (x t) (y t)) := by
@@ -247,25 +253,27 @@ private lemma list_lintegral_enorm_deriv_le_one {f : ℝ → ℝ} {I : Set ℝ}
     have ht₂' := Finset.mem_range.mp ht₂
     let z₁ := e ⟨t₁, ht₁'⟩
     let z₂ := e ⟨t₂, ht₂'⟩
-    have hz_ne : z₁.1 ≠ z₂.1 := fun heq ↦
+    have hz_ne : z₁.val ≠ z₂.val := fun heq ↦
       hne (congrArg Fin.val (e.injective (Subtype.ext heq)))
-    have hsub₁ : uIoc (x t₁) (y t₁) = Ioc (u z₁.1.1 z₁.1.2) (u z₁.1.1 (z₁.1.2 + 1)) := by
-      simp only [x, y, ht₁', ↓reduceDIte, z₁]; exact uIoc_of_le (hu_mono z₁.1.1 (Nat.le_succ _))
-    have hsub₂ : uIoc (x t₂) (y t₂) = Ioc (u z₂.1.1 z₂.1.2) (u z₂.1.1 (z₂.1.2 + 1)) := by
-      simp only [x, y, ht₂', ↓reduceDIte, z₂]; exact uIoc_of_le (hu_mono z₂.1.1 (Nat.le_succ _))
+    have hsub₁ : uIoc (x t₁) (y t₁) = Ioc (u z₁.val.1 z₁.val.2) (u z₁.val.1 (z₁.val.2 + 1)) := by
+      simp only [x, y, ht₁', ↓reduceDIte, z₁]; exact uIoc_of_le (hu_mono z₁.val.1 (Nat.le_succ _))
+    have hsub₂ : uIoc (x t₂) (y t₂) = Ioc (u z₂.val.1 z₂.val.2) (u z₂.val.1 (z₂.val.2 + 1)) := by
+      simp only [x, y, ht₂', ↓reduceDIte, z₂]; exact uIoc_of_le (hu_mono z₂.val.1 (Nat.le_succ _))
     dsimp only [Function.onFun]
     rw [hsub₁, hsub₂]
-    by_cases hi_eq : z₁.1.1 = z₂.1.1
-    · have hk_ne : z₁.1.2 ≠ z₂.1.2 := fun hk ↦ hz_ne (Sigma.ext hi_eq (heq_of_eq hk))
+    by_cases hi_eq : z₁.val.1 = z₂.val.1
+    · have hk_ne : z₁.val.2 ≠ z₂.val.2 := fun hk ↦ hz_ne (Sigma.ext hi_eq (heq_of_eq hk))
       rw [← hi_eq]
       rcases lt_or_gt_of_ne hk_ne with hlt | hgt
       · refine Set.disjoint_left.mpr fun w hw₁ hw₂ ↦ ?_
-        linarith [hw₁.2, hw₂.1, hu_mono z₁.1.1 (Nat.succ_le_of_lt hlt)]
+        linarith [hw₁.2, hw₂.1, hu_mono z₁.val.1 (Nat.succ_le_of_lt hlt)]
       · refine Set.disjoint_left.mpr fun w hw₁ hw₂ ↦ ?_
-        linarith [hw₁.1, hw₂.2, hu_mono z₁.1.1 (Nat.succ_le_of_lt hgt)]
-    · have hinc₁ : Ioc (u z₁.1.1 z₁.1.2) (u z₁.1.1 (z₁.1.2 + 1)) ⊆ Ioc (a z₁.1.1) (b z₁.1.1) :=
+        linarith [hw₁.1, hw₂.2, hu_mono z₁.val.1 (Nat.succ_le_of_lt hgt)]
+    · have hinc₁ : Ioc (u z₁.val.1 z₁.val.2) (u z₁.val.1 (z₁.val.2 +
+        1)) ⊆ Ioc (a z₁.val.1) (b z₁.val.1) :=
         fun _ hw ↦ ⟨(hu_mem _ _).1.trans_lt hw.1, hw.2.trans (hu_mem _ _).2⟩
-      have hinc₂ : Ioc (u z₂.1.1 z₂.1.2) (u z₂.1.1 (z₂.1.2 + 1)) ⊆ Ioc (a z₂.1.1) (b z₂.1.1) :=
+      have hinc₂ : Ioc (u z₂.val.1 z₂.val.2) (u z₂.val.1 (z₂.val.2 +
+          1)) ⊆ Ioc (a z₂.val.1) (b z₂.val.1) :=
         fun _ hw ↦ ⟨(hu_mem _ _).1.trans_lt hw.1, hw.2.trans (hu_mem _ _).2⟩
       exact (hIoc_disj (mem_univ _) (mem_univ _) hi_eq).mono hinc₁ hinc₂
   have hsum_len :
@@ -275,8 +283,8 @@ private lemma list_lintegral_enorm_deriv_le_one {f : ℝ → ℝ} {I : Set ℝ}
           ∑ q ∈ S, (u q.1 (q.2 + 1) - u q.1 q.2) := by
       rw [← Fin.sum_univ_eq_sum_range]
       calc
-        ∑ t : Fin S.card, dist (x t.1) (y t.1)
-          = ∑ q : S, (u q.1.1 (q.1.2 + 1) - u q.1.1 q.1.2) := by
+        ∑ t : Fin S.card, dist (x t.val) (y t.val)
+          = ∑ q : S, (u q.val.1 (q.val.2 + 1) - u q.val.1 q.val.2) := by
             refine Fintype.sum_equiv e _ _ fun t ↦ ?_
             simp only [x, y, t.isLt, ↓reduceDIte, Fin.eta, Real.dist_eq]
             rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr (hu_mono _ (Nat.le_succ _)))]
@@ -292,8 +300,8 @@ private lemma list_lintegral_enorm_deriv_le_one {f : ℝ → ℝ} {I : Set ℝ}
         ENNReal.ofReal (∑ t ∈ Finset.range S.card, dist (f (x t)) (f (y t))) := by
     rw [ENNReal.ofReal_sum_of_nonneg (fun _ _ ↦ dist_nonneg), ← Fin.sum_univ_eq_sum_range]
     have h1 :
-        ∑ t : Fin S.card, ENNReal.ofReal (dist (f (x t.1)) (f (y t.1))) =
-          ∑ q : S, edist (f (u q.1.1 (q.1.2 + 1))) (f (u q.1.1 q.1.2)) := by
+        ∑ t : Fin S.card, ENNReal.ofReal (dist (f (x t.val)) (f (y t.val))) =
+          ∑ q : S, edist (f (u q.val.1 (q.val.2 + 1))) (f (u q.val.1 q.val.2)) := by
       refine Fintype.sum_equiv e _ _ fun t ↦ ?_
       simp only [x, y, t.isLt, ↓reduceDIte, Fin.eta, ← edist_dist]
       rw [edist_comm]
@@ -590,14 +598,14 @@ private lemma lintegral_enorm_deriv_lt_top_of_isOpen {f : ℝ → ℝ} {I U : Se
      sSup (C : Set ℝ) - (sSup (C : Set ℝ) - sInf (C : Set ℝ)) / ((k : ℝ) + 3))
   have hsh_sub : ∀ (C : S) k, Ioo (shrink C k).1 (shrink C k).2 ⊆ (C : Set ℝ) := by
     intro C k w hw
-    obtain ⟨_, _, _, hC_eq, hlt⟩ := hS_spec C.1 C.2
+    obtain ⟨_, _, _, hC_eq, hlt⟩ := hS_spec C.val C.property
     have hdiv_pos : 0 < (sSup (C : Set ℝ) - sInf (C : Set ℝ)) / ((k : ℝ) + 3) :=
       div_pos (sub_pos.mpr hlt) (by positivity)
     rw [hC_eq, mem_Ioo]
     exact ⟨(lt_add_of_pos_right _ hdiv_pos).trans hw.1, hw.2.trans (sub_lt_self _ hdiv_pos)⟩
   have hsh_mono : ∀ C : S, Monotone (fun k ↦ Ioo (shrink C k).1 (shrink C k).2) := by
     intro C k₁ k₂ hk
-    obtain ⟨_, _, _, _, hlt⟩ := hS_spec C.1 C.2
+    obtain ⟨_, _, _, _, hlt⟩ := hS_spec C.val C.property
     have hdiv :
         (sSup (C : Set ℝ) - sInf (C : Set ℝ)) / ((k₂ : ℝ) + 3) ≤
           (sSup (C : Set ℝ) - sInf (C : Set ℝ)) / ((k₁ : ℝ) + 3) :=
@@ -605,7 +613,7 @@ private lemma lintegral_enorm_deriv_lt_top_of_isOpen {f : ℝ → ℝ} {I U : Se
     exact Ioo_subset_Ioo (by linarith) (by linarith)
   have hsh_union : ∀ C : S, (⋃ k : ℕ, Ioo (shrink C k).1 (shrink C k).2) = (C : Set ℝ) := by
     intro C
-    obtain ⟨_, _, _, hC_eq, hlt⟩ := hS_spec C.1 C.2
+    obtain ⟨_, _, _, hC_eq, hlt⟩ := hS_spec C.val C.property
     conv_rhs => rw [hC_eq]
     ext t
     simp only [mem_iUnion, mem_Ioo]
@@ -649,7 +657,7 @@ private lemma lintegral_enorm_deriv_lt_top_of_isOpen {f : ℝ → ℝ} {I U : Se
   refine iSup_le fun k ↦ ?_
   choose subl hsub_mem hsub_in hsub_disj hsub_small hsub_len hsub_int using
     fun C : S ↦ by
-      obtain ⟨_, _, hCU, hC_eq, hlt⟩ := hS_spec C.1 C.2
+      obtain ⟨_, _, hCU, hC_eq, hlt⟩ := hS_spec C.val C.property
       have hdiv_pos : 0 < (sSup (C : Set ℝ) - sInf (C : Set ℝ)) / ((k : ℝ) + 3) :=
         div_pos (sub_pos.mpr hlt) (by positivity)
       have h2div : 2 * ((sSup (C : Set ℝ) - sInf (C : Set ℝ)) / ((k : ℝ) + 3)) <
@@ -687,7 +695,7 @@ private lemma lintegral_enorm_deriv_lt_top_of_isOpen {f : ℝ → ℝ} {I U : Se
       refine s.nodup_toList.imp ?_
       intro C₁ C₂ hne p hp q hq
       have hC_disj : Disjoint (C₁ : Set ℝ) (C₂ : Set ℝ) :=
-        hS_disj C₁.2 C₂.2 (Subtype.coe_ne_coe.mpr hne)
+        hS_disj C₁.property C₂.property (Subtype.coe_ne_coe.mpr hne)
       exact hC_disj.mono ((hsub_in C₁ p hp).trans (hsh_sub C₁ k))
         ((hsub_in C₂ q hq).trans (hsh_sub C₂ k))
   have hL_sum_int :
@@ -705,26 +713,26 @@ private lemma lintegral_enorm_deriv_lt_top_of_isOpen {f : ℝ → ℝ} {I U : Se
         ∑ C ∈ s, ((shrink C k).2 - (shrink C k).1) ≤
           ∑ C ∈ s, (sSup (C : Set ℝ) - sInf (C : Set ℝ)) :=
       Finset.sum_le_sum fun C _ ↦ by
-        obtain ⟨_, _, _, _, hlt⟩ := hS_spec C.1 C.2
+        obtain ⟨_, _, _, _, hlt⟩ := hS_spec C.val C.property
         have hpos : 0 ≤ (sSup (C : Set ℝ) - sInf (C : Set ℝ)) / ((k : ℝ) + 3) :=
           div_nonneg (sub_nonneg.mpr hlt.le) (by positivity)
         dsimp only [shrink]
         linarith
     have hvol_sum : ENNReal.ofReal (∑ C ∈ s, (sSup (C : Set ℝ) - sInf (C : Set ℝ))) ≤ volume U := by
       have hnonneg : ∀ C ∈ s, 0 ≤ sSup (C : Set ℝ) - sInf (C : Set ℝ) := fun C _ ↦
-        sub_nonneg.mpr (hS_spec C.1 C.2).2.2.2.2.le
+        sub_nonneg.mpr (hS_spec C.val C.property).2.2.2.2.le
       rw [ENNReal.ofReal_sum_of_nonneg hnonneg]
       have hvol_eq : ∑ C ∈ s, ENNReal.ofReal (sSup (C : Set ℝ) - sInf (C : Set ℝ)) =
           ∑ C ∈ s, volume (C : Set ℝ) := by
         refine Finset.sum_congr rfl fun C _ ↦ ?_
-        have hC_eq := (hS_spec C.1 C.2).2.2.2.1
+        have hC_eq := (hS_spec C.val C.property).2.2.2.1
         conv_rhs => rw [hC_eq, Real.volume_Ioo]
       rw [hvol_eq, ← measure_biUnion_finset]
-      · exact measure_mono (iUnion₂_subset fun C _ ↦ (hS_spec C.1 C.2).2.2.1)
+      · exact measure_mono (iUnion₂_subset fun C _ ↦ (hS_spec C.val C.property).2.2.1)
       · intro C₁ _ C₂ _ hne
-        exact hS_disj C₁.2 C₂.2 (Subtype.coe_ne_coe.mpr hne)
+        exact hS_disj C₁.property C₂.property (Subtype.coe_ne_coe.mpr hne)
       · intro C _
-        exact (hS_spec C.1 C.2).1.measurableSet
+        exact (hS_spec C.val C.property).1.measurableSet
     have hle_U : (L.map (fun p ↦ p.2 - p.1)).sum ≤ (volume U).toReal :=
       hsum1 ▸ hsum2.trans ((ENNReal.ofReal_le_iff_le_toReal hU_fin.ne).mp hvol_sum)
     have hlt_B :
@@ -1333,16 +1341,16 @@ theorem absolutelyContinuousOn_intervalIntegral {g : ℝ → ℝ} {I : Set ℝ}
       exact Icc_subset_Icc (min_le_right _ _) (le_max_right _ _))
   have hae_deriv : deriv F =ᵐ[volume.restrict I] g := by
     let P := {r : ℚ × ℚ // (r.1 : ℝ) ≤ r.2 ∧ Icc (r.1 : ℝ) r.2 ⊆ I}
-    have hP : ∀ r : P, ∀ᵐ x, x ∈ Icc (r.1.1 : ℝ) r.1.2 → deriv F x = g x := fun r ↦ by
-      let p := min a (r.1.1 : ℝ)
-      let q := max a (r.1.2 : ℝ)
+    have hP : ∀ r : P, ∀ᵐ x, x ∈ Icc (r.val.1 : ℝ) r.val.2 → deriv F x = g x := fun r ↦ by
+      let p := min a (r.val.1 : ℝ)
+      let q := max a (r.val.2 : ℝ)
       have hpq : p ≤ q := (min_le_left a _).trans (le_max_left a _)
       have hIcc_fin : volume (Icc p q) < ∞ := by rw [Real.volume_Icc]; exact ENNReal.ofReal_lt_top
       have hint_pq : IntervalIntegrable g volume p q :=
         (intervalIntegrable_iff_integrableOn_Icc_of_le hpq).mpr
           (hg.integrableOn measurableSet_Icc
-            (hI.out (min_rec' (· ∈ I) ha (r.2.2 ⟨le_rfl, r.2.1⟩))
-              (max_rec' (· ∈ I) ha (r.2.2 ⟨r.2.1, le_rfl⟩))) hIcc_fin)
+            (hI.out (min_rec' (· ∈ I) ha (r.property.2 ⟨le_rfl, r.property.1⟩))
+              (max_rec' (· ∈ I) ha (r.property.2 ⟨r.property.1, le_rfl⟩))) hIcc_fin)
       have ha_mem : a ∈ uIcc p q := by
         rw [uIcc_of_le hpq]; exact ⟨min_le_left a _, le_max_left a _⟩
       filter_upwards [IntervalIntegrable.ae_hasDerivAt_integral hint_pq] with x hx hx_mem

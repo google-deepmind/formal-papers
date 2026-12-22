@@ -32,7 +32,8 @@ import TauCeti.Algebra.AlgebraicGroup.Representation.Normal.LinearlyReductive
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CommHopfAlgCat
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Faithful
-import TauCeti.Algebra.Coalgebra.Comodule.Fixed
+import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
+import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Functor
 import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Exact
 import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
 import TauCeti.Algebra.Coalgebra.Convolution
@@ -49,6 +50,11 @@ envelope (Zariski closure inside `GL_N`), establishes the lattice isomorphism be
 subobjects and `G`-subrepresentations, and proves under standard Lean axioms that any finite-type
 affine algebraic group over an algebraically closed field of characteristic zero admitting a
 faithful completely reducible representation is linearly reductive.
+
+## References
+
+* Hongsheng Hu, *On exterior powers of reflection representations*, arXiv:2306.16946 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -84,7 +90,7 @@ private theorem eq_zero_of_forall_rid_lTensor_eq_zero
         simp only [e, LinearEquiv.trans_apply, LinearEquiv.rTensor_tmul,
           _root_.TensorProduct.finsuppScalarLeft_apply_tmul_apply, map_smul, smul_eq_mul,
           LinearMap.lTensor_tmul, _root_.TensorProduct.rid_tmul, Module.Basis.coord_apply, mul_comm]
-    | add _ _ hz₁ hz₂ => simp only [map_add, Finsupp.coe_add, Pi.add_apply, hz₁, hz₂]
+    | add _ _ hz₁ hz₂ => simp only [map_add, FunLike.coe_add, Pi.add_apply, hz₁, hz₂]
   rw [hcomm x, hx i, map_zero]
 
 /-- If two families of linear functionals separate points on `E` and `F` respectively, then their
@@ -201,7 +207,8 @@ noncomputable def vanishingHopfIdeal (τ : Representation k G (Fin N → k)) :
       let A := GeneralLinear.coordinateHopfAlgebra k N
       let I := vanishingIdeal τ
       let q : A →ₐ[k] A ⧸ I := Ideal.Quotient.mkₐ k I
-      have hker_q : RingHom.ker q = I := by ext x; simp [q, Ideal.Quotient.eq_zero_iff_mem]
+      have hker_q : RingHom.ker (RingHomClass.toRingHom q) = I := by
+        ext x; simp [q]
       have hker := AlgHom.ker_tensorProduct_map_eq_leftTensorIdeal_sup_rightTensorIdeal q q
         Ideal.Quotient.mk_surjective Ideal.Quotient.mk_surjective
       rw [hker_q] at hker; rw [← hker, RingHom.mem_ker]
@@ -231,6 +238,9 @@ noncomputable def vanishingHopfIdeal (τ : Representation k G (Fin N → k)) :
               AlgHom.toLinearMap_apply, LinearMap.mul'_apply, Algebra.TensorProduct.lift_tmul,
               q, Ideal.Quotient.mkₐ_eq_mk, hp_mk]
         | add _ _ hz₁ hz₂ => simp only [map_add, hz₁, hz₂]
+      change LinearMap.mul' k k
+        (_root_.TensorProduct.map (p g).toLinearMap (p h).toLinearMap
+          (Algebra.TensorProduct.map q q (_root_.CoalgebraStruct.comul f))) = 0
       rw [hpair, ← AlgHom.convMul_apply, ← map_mul]
       exact (mem_vanishingIdeal_iff τ).mp hf (g * h))
     (fun f hf ↦ by
@@ -638,7 +648,7 @@ theorem isCompletelyReducible_identityComponent_of_isCompletelyReducible
   obtain ⟨f, hf, hsum⟩ := Subcomodule.mem_sSup.mp (hcr ▸ Subcomodule.mem_top m)
   rw [← hsum]
   exact Submodule.sum_mem (sSup {T : Subcomodule k H0 M | IsAtom T}).toSubmodule
-    fun S _ ↦ hS_le S.1 S.2 (hf S)
+    fun S _ ↦ hS_le S.val S.property (hf S)
 
 /-- **Characteristic-zero linear reductivity criterion**: a finite-type affine algebraic group
 over an algebraically closed field of characteristic zero that admits a faithful completely
@@ -678,12 +688,12 @@ theorem isLinearlyReductive_of_faithful_isCompletelyReducible_of_charZero
     hInorm.exists_surjective_hom_weightSpaceOneSubcomodule hLR0 f.hom hf
   have hy_w : (y : M₂) ∈ hInorm.weightSpaceOneSubcomodule M₂ := by
     rw [hInorm.mem_weightSpaceOneSubcomodule, Comodule.mem_fixedSubcomodule.mp y.property]; simp
-  obtain ⟨x₀', hx₀'⟩ := ha_surj ⟨y.1, hy_w⟩
-  let x₀ : M₁ := x₀'.1
-  have hfx₀ : f.hom x₀ = y.1 := by simpa [x₀, ha_eq] using congrArg Subtype.val hx₀'
+  obtain ⟨x₀', hx₀'⟩ := ha_surj ⟨y.val, hy_w⟩
+  let x₀ : M₁ := x₀'.val
+  have hfx₀ : f.hom x₀ = y.val := by simpa [x₀, ha_eq] using congrArg Subtype.val hx₀'
   have hx₀_fixed : ∀ n : TauCeti.CommHopfAlgCat.quotientPointsSubgroup H.obj I
-      (CommAlgCat.of k k), Comodule.basePointsRepresentation (H := H) M₁ n.1 x₀ = x₀ := by
-    have hq := (hInorm.mem_weightSpaceOneSubcomodule (V := M₁)).mp x₀'.2
+      (CommAlgCat.of k k), Comodule.basePointsRepresentation (H := H) M₁ n.val x₀ = x₀ := by
+    have hq := (hInorm.mem_weightSpaceOneSubcomodule (V := M₁)).mp x₀'.property
     have hmem := HopfIdeal.mem_basePointFixedSubmodule_of_quotient_coact_eq_tmul_one I x₀ (by
       rw [_root_.CommHopfAlgCat.mkQuotient_toLinearMap]; exact hq)
     exact (HopfIdeal.mem_basePointFixedSubmodule I x₀).mp hmem
@@ -727,16 +737,16 @@ theorem isLinearlyReductive_of_faithful_isCompletelyReducible_of_charZero
   rw [Comodule.Hom.fixedMap_apply]
   simp only [x, map_smul, map_sum]
   have hterm : ∀ q : Γ,
-      f.hom (Comodule.basePointsRepresentation (H := H) M₁ (sec q) x₀) = y.1 := fun q ↦ by
+      f.hom (Comodule.basePointsRepresentation (H := H) M₁ (sec q) x₀) = y.val := fun q ↦ by
     calc f.hom (Comodule.basePointsRepresentation (H := H) M₁ (sec q) x₀)
         = Comodule.basePointsRepresentation (H := H) M₂ (sec q) (f.hom x₀) :=
             hom_basePointsRepresentation f.hom (sec q) x₀
-      _ = Comodule.basePointsRepresentation (H := H) M₂ (sec q) y.1 := by rw [hfx₀]
-      _ = y.1 := Comodule.basePointsRepresentation_eq_of_coact_eq_tmul_one y.1
+      _ = Comodule.basePointsRepresentation (H := H) M₂ (sec q) y.val := by rw [hfx₀]
+      _ = y.val := Comodule.basePointsRepresentation_eq_of_coact_eq_tmul_one y.val
             (Comodule.mem_fixedSubcomodule.mp y.property) (sec q)
   have hsum : ∑ q : Γ, f.hom (Comodule.basePointsRepresentation (H := H) M₁ (sec q) x₀) =
-      ∑ _q : Γ, y.1 := Finset.sum_congr rfl fun q _ ↦ hterm q
-  trans ((Fintype.card Γ : k)⁻¹ • ∑ _q : Γ, y.1)
+      ∑ _q : Γ, y.val := Finset.sum_congr rfl fun q _ ↦ hterm q
+  trans ((Fintype.card Γ : k)⁻¹ • ∑ _q : Γ, y.val)
   · exact congrArg ((Fintype.card Γ : k)⁻¹ • ·) hsum
   · rw [Finset.sum_const, Finset.card_univ, ← Nat.cast_smul_eq_nsmul k, smul_smul,
       inv_mul_cancel₀ hcard_ne, one_smul]

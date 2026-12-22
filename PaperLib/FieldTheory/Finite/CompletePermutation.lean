@@ -84,6 +84,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   2014, `doi:10.1016/j.ffa.2014.01.011`.
 - B. Wu and D. Lin, *On constructing complete permutation polynomials over finite fields of even
   characteristic*, Discrete Applied Mathematics, 2014, `doi:10.1016/j.dam.2014.11.008`.
+* S. Rajagopal, P. Vanchinathan, *Higher Level Completeness for Permutation Polynomials*,
+  arXiv:2310.12466 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

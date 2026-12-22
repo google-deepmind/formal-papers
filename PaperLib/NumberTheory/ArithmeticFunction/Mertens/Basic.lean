@@ -62,6 +62,11 @@ Every theorem in this module is proved unconditionally under standard Lean axiom
   `PaperLib.ArithmeticFunction.MertensIteratedLogGrowth.unbounded_and_not_mertensConjecture`:
   open iterated-logarithm growth conjecture, little-$o$ equivalence, monotonicity, and conditional
   refutation of `MertensConjecture` for $\theta > 0$.
+
+## References
+
+* Seungki Kim, Phong Q. Nguyen, *On counterexamples to the Mertens conjecture*, arXiv:2502.21021
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

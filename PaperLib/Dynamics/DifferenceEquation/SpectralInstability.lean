@@ -62,6 +62,12 @@ matrices, and establishes general nonlinear spectral instability (Lyapunov's fir
   `Dynamics.not_isDiscreteLyapunovStable_centerUnstableMap`,
   `Dynamics.not_isDiscreteLyapunovStable_unstableTwoStepDelay`,
   `Dynamics.isDiscreteLyapunovStable_quarterTurnMap_sharp`.
+
+## References
+
+* Christopher J. Greyson-Gaito, Sabrina H. Streipert, Gail S. K. Wolkowicz, *Adding a
+  fecundity-survival trade-off to a discrete population model with maturation delay*,
+  arXiv:2507.18765 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -80,15 +86,15 @@ variable {α : Type*}
 /-- State-space shift embedding of an $m$-step delay step operator
 `F : (Fin m → α) → α`, mapping `(x₀, …, x_{m-1})` to `(x₁, …, x_{m-1}, F x)`. -/
 def delayStateMap {m : ℕ} (F : (Fin m → α) → α) (x : Fin m → α) : Fin m → α :=
-  fun i ↦ if h : i.1 + 1 < m then x ⟨i.1 + 1, h⟩ else F x
+  fun i ↦ if h : i.val + 1 < m then x ⟨i.val + 1, h⟩ else F x
 
 /-- Definitional characterization of `Dynamics.delayStateMap`. -/
 theorem delayStateMap_def {m : ℕ} (F : (Fin m → α) → α) :
-    delayStateMap F = fun x i ↦ if h : i.1 + 1 < m then x ⟨i.1 + 1, h⟩ else F x := rfl
+    delayStateMap F = fun x i ↦ if h : i.val + 1 < m then x ⟨i.val + 1, h⟩ else F x := rfl
 
 /-- Coordinatewise evaluation formula for `Dynamics.delayStateMap`. -/
 theorem delayStateMap_apply {m : ℕ} (F : (Fin m → α) → α) (x : Fin m → α) (i : Fin m) :
-    delayStateMap F x i = if h : i.1 + 1 < m then x ⟨i.1 + 1, h⟩ else F x := rfl
+    delayStateMap F x i = if h : i.val + 1 < m then x ⟨i.val + 1, h⟩ else F x := rfl
 
 /-- On non-final coordinates `i.castSucc`, `delayStateMap F x` shifts forward to `x i.succ`. -/
 @[simp, grind =]
@@ -106,16 +112,16 @@ theorem delayStateMap_apply_last {τ : ℕ} (F : (Fin (τ + 1) → α) → α) (
 /-- Iterates of `delayStateMap F` recover shifted windows of `delayOrbit F init`. -/
 theorem iterate_delayStateMap_eq_delayOrbit {m : ℕ} (F : (Fin m → α) → α)
     (init : Fin m → α) (n : ℕ) (i : Fin m) :
-    (delayStateMap F)^[n] init i = delayOrbit F init (n + i.1) := by
+    (delayStateMap F)^[n] init i = delayOrbit F init (n + i.val) := by
   induction n generalizing i with
   | zero =>
     simp only [Function.iterate_zero, id_eq, zero_add]; exact (delayOrbit_lt F init i.isLt).symm
   | succ n ih =>
     rw [Function.iterate_succ_apply', delayStateMap_apply]
     split_ifs with h
-    · have hidx : n + 1 + i.1 = n + (⟨i.1 + 1, h⟩ : Fin m).1 := by simp only; omega
-      rw [ih ⟨i.1 + 1, h⟩, hidx]
-    · have hidx : n + 1 + i.1 = n + m := by omega
+    · have hidx : n + 1 + i.val = n + (⟨i.val + 1, h⟩ : Fin m).val := by simp only; omega
+      rw [ih ⟨i.val + 1, h⟩, hidx]
+    · have hidx : n + 1 + i.val = n + m := by omega
       rw [hidx, delayOrbit_add]; congr 1; ext j; exact ih j
 
 /-- A constant state `fun _ ↦ c` is fixed by `delayStateMap F` iff `F (fun _ ↦ c) = c`. -/
@@ -129,7 +135,7 @@ theorem continuous_delayStateMap [TopologicalSpace α] {m : ℕ} {F : (Fin m →
     (hF : Continuous F) : Continuous (delayStateMap F) := by
   refine continuous_pi fun i ↦ ?_; simp only [delayStateMap_apply]
   split_ifs with h
-  · exact continuous_apply (⟨i.1 + 1, h⟩ : Fin m)
+  · exact continuous_apply (⟨i.val + 1, h⟩ : Fin m)
   · exact hF
 
 /-- Pointwise continuity of `F` at `x` implies pointwise continuity of `delayStateMap F` at `x`. -/
@@ -137,7 +143,7 @@ theorem continuousAt_delayStateMap [TopologicalSpace α] {m : ℕ} {F : (Fin m �
     {x : Fin m → α} (hF : ContinuousAt F x) : ContinuousAt (delayStateMap F) x := by
   refine continuousAt_pi.mpr fun i ↦ ?_; simp only [delayStateMap_apply]
   split_ifs with h
-  · exact (continuous_apply (⟨i.1 + 1, h⟩ : Fin m)).continuousAt
+  · exact (continuous_apply (⟨i.val + 1, h⟩ : Fin m)).continuousAt
   · exact hF
 
 end DelayStateMap
@@ -211,7 +217,7 @@ ring `R`, every `τ : ℕ`, and every `c : Fin (τ + 1) → R`,
 `(delayRowCompanionMatrix c).charpoly = X ^ (τ + 1) - ∑ i : Fin (τ + 1), C (c i) * X ^ i.1`. -/
 theorem delayRowCompanionMatrix_charpoly {τ : ℕ} (c : Fin (τ + 1) → R) :
     (delayRowCompanionMatrix c).charpoly =
-      X ^ (τ + 1) - ∑ i : Fin (τ + 1), C (c i) * X ^ i.1 := by
+      X ^ (τ + 1) - ∑ i : Fin (τ + 1), C (c i) * X ^ i.val := by
   induction τ with
   | zero =>
     rw [charpoly, det_fin_one, charmatrix_apply_eq,
@@ -219,9 +225,9 @@ theorem delayRowCompanionMatrix_charpoly {τ : ℕ} (c : Fin (τ + 1) → R) :
   | succ τ ih =>
     let M := delayRowCompanionMatrix c
     rw [charpoly, det_succ_column_zero, Fin.sum_univ_succ]
-    have h0 : (-1 : R[X]) ^ (0 : Fin (τ + 2)).1 * M.charmatrix 0 0 *
+    have h0 : (-1 : R[X]) ^ (0 : Fin (τ + 2)).val * M.charmatrix 0 0 *
         (M.charmatrix.submatrix (0 : Fin (τ + 2)).succAbove Fin.succ).det =
-          X * (X ^ (τ + 1) - ∑ i : Fin (τ + 1), C (Fin.tail c i) * X ^ i.1) := by
+          X * (X ^ (τ + 1) - ∑ i : Fin (τ + 1), C (Fin.tail c i) * X ^ i.val) := by
       have h00 : M 0 0 = 0 := by
         change delayRowCompanionMatrix c (0 : Fin (τ + 1)).castSucc 0 = 0
         rw [delayRowCompanionMatrix_castSucc, ite_eq_right (Fin.succ_ne_zero _)]
@@ -229,11 +235,11 @@ theorem delayRowCompanionMatrix_charpoly {τ : ℕ} (c : Fin (τ + 1) → R) :
         Fin.succAbove_zero, charmatrix_delayRowCompanionMatrix_submatrix_succ, ← charpoly,
         ih (Fin.tail c)]
     have htail : ∑ j : Fin (τ + 1),
-        (-1 : R[X]) ^ j.succ.1 * M.charmatrix j.succ 0 *
+        (-1 : R[X]) ^ j.succ.val * M.charmatrix j.succ 0 *
           (M.charmatrix.submatrix j.succ.succAbove Fin.succ).det = -C (c 0) := by
       rw [Fin.sum_univ_castSucc]
       have hmid : ∑ k : Fin τ,
-          (-1 : R[X]) ^ k.castSucc.succ.1 * M.charmatrix k.castSucc.succ 0 *
+          (-1 : R[X]) ^ k.castSucc.succ.val * M.charmatrix k.castSucc.succ 0 *
             (M.charmatrix.submatrix k.castSucc.succ.succAbove Fin.succ).det = 0 := by
         refine Finset.sum_eq_zero fun k _ ↦ ?_
         have hcm : M.charmatrix k.castSucc.succ 0 = 0 := by
@@ -245,7 +251,7 @@ theorem delayRowCompanionMatrix_charpoly {τ : ℕ} (c : Fin (τ + 1) → R) :
         rw [hcm, mul_zero, zero_mul]
       have htri : (M.charmatrix.submatrix Fin.castSucc Fin.succ).IsLowerTriangular := by
         intro r s hrs
-        have hlt : r.1 < s.1 := hrs
+        have hlt : r.val < s.val := hrs
         have hne_diag : r.castSucc ≠ s.succ := fun h ↦ by
           have hv := congrArg Fin.val h; simp only [Fin.val_castSucc, Fin.val_succ] at hv; omega
         rw [Matrix.submatrix_apply, charmatrix_apply_ne _ _ _ hne_diag]
@@ -267,8 +273,8 @@ theorem delayRowCompanionMatrix_charpoly {τ : ℕ} (c : Fin (τ + 1) → R) :
         hdet_last, mul_comm _ (-C (c 0)), mul_assoc, ← mul_pow, neg_one_mul, neg_neg, one_pow,
         mul_one]
     rw [h0, htail, mul_sub, Finset.mul_sum, ← pow_succ',
-      show ∑ i : Fin (τ + 1), X * (C (Fin.tail c i) * X ^ i.1) =
-          ∑ i : Fin (τ + 1), C (c i.succ) * X ^ i.succ.1 from
+      show ∑ i : Fin (τ + 1), X * (C (Fin.tail c i) * X ^ i.val) =
+          ∑ i : Fin (τ + 1), C (c i.succ) * X ^ i.succ.val from
         Finset.sum_congr rfl fun i _ ↦ by rw [Fin.tail, Fin.val_succ, pow_succ]; ring]
     conv_rhs => rw [Fin.sum_univ_succ, Fin.val_zero, pow_zero, mul_one]
     ring
@@ -280,16 +286,16 @@ theorem delayRowCompanionMatrix_twoTerm_charpoly {τ : ℕ} (a b : R) :
       X ^ (τ + 1) - C a * X ^ τ - C b := by
   let e₀ : Fin (τ + 1) → R := Pi.single 0 1; let eτ : Fin (τ + 1) → R := Pi.single (Fin.last τ) 1
   rw [delayRowCompanionMatrix_charpoly]
-  have hsplit : ∑ i : Fin (τ + 1), C ((b • e₀ + a • eτ) i) * X ^ i.1 =
-      (∑ i : Fin (τ + 1), C (b * e₀ i) * X ^ i.1) +
-        ∑ i : Fin (τ + 1), C (a * eτ i) * X ^ i.1 := by
+  have hsplit : ∑ i : Fin (τ + 1), C ((b • e₀ + a • eτ) i) * X ^ i.val =
+      (∑ i : Fin (τ + 1), C (b * e₀ i) * X ^ i.val) +
+        ∑ i : Fin (τ + 1), C (a * eτ i) * X ^ i.val := by
     rw [← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun i _ ↦ by
       simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, map_add, add_mul]
-  have hs0 : ∑ i : Fin (τ + 1), C (b * e₀ i) * X ^ i.1 = C b :=
+  have hs0 : ∑ i : Fin (τ + 1), C (b * e₀ i) * X ^ i.val = C b :=
     (Finset.sum_eq_single 0 (fun i _ hi ↦ by simp [e₀, hi])
       (fun h0 ↦ absurd (Finset.mem_univ 0) h0)).trans (by simp [e₀])
-  have hs1 : ∑ i : Fin (τ + 1), C (a * eτ i) * X ^ i.1 = C a * X ^ τ :=
+  have hs1 : ∑ i : Fin (τ + 1), C (a * eτ i) * X ^ i.val = C a * X ^ τ :=
     (Finset.sum_eq_single (Fin.last τ) (fun i _ hi ↦ by simp [eτ, hi])
       (fun hl ↦ absurd (Finset.mem_univ (Fin.last τ)) hl)).trans (by simp [eτ])
   rw [hsplit, hs0, hs1]; ring
@@ -307,17 +313,17 @@ theorem isSchurStable_delayRowCompanionMatrix_of_sum_abs_lt_one {τ : ℕ} {c : 
   rw [delayRowCompanionMatrix_charpoly, map_sub, map_pow, aeval_X, map_sum, sub_eq_zero] at hz
   by_contra! hge
   have hz_pos : 0 < ‖z‖ := zero_lt_one.trans_le hge
-  have hpow_le : ∀ i : Fin (τ + 1), ‖z‖ ^ i.1 ≤ ‖z‖ ^ τ := fun i ↦
+  have hpow_le : ∀ i : Fin (τ + 1), ‖z‖ ^ i.val ≤ ‖z‖ ^ τ := fun i ↦
     pow_le_pow_right₀ hge (Nat.le_of_lt_succ i.isLt)
   have hpow_le_succ : ‖z‖ ^ τ ≤ ‖z‖ ^ (τ + 1) := pow_le_pow_right₀ hge (Nat.le_succ τ)
   have hbound : ‖z‖ ^ (τ + 1) ≤ (∑ i : Fin (τ + 1), |c i|) * ‖z‖ ^ τ := by
     calc ‖z‖ ^ (τ + 1) = ‖z ^ (τ + 1)‖ := (norm_pow z (τ + 1)).symm
-      _ = ‖∑ i : Fin (τ + 1), (c i : ℂ) * z ^ i.1‖ := by
+      _ = ‖∑ i : Fin (τ + 1), (c i : ℂ) * z ^ i.val‖ := by
           congr 1; rw [hz]
           exact Finset.sum_congr rfl fun i _ ↦ by
             simp only [map_mul, aeval_C, map_pow, aeval_X, Complex.coe_algebraMap]
-      _ ≤ ∑ i : Fin (τ + 1), ‖(c i : ℂ) * z ^ i.1‖ := norm_sum_le _ _
-      _ = ∑ i : Fin (τ + 1), |c i| * ‖z‖ ^ i.1 := Finset.sum_congr rfl fun i _ ↦ by
+      _ ≤ ∑ i : Fin (τ + 1), ‖(c i : ℂ) * z ^ i.val‖ := norm_sum_le _ _
+      _ = ∑ i : Fin (τ + 1), |c i| * ‖z‖ ^ i.val := Finset.sum_congr rfl fun i _ ↦ by
           rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, norm_pow]
       _ ≤ ∑ i : Fin (τ + 1), |c i| * ‖z‖ ^ τ :=
           Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_left (hpow_le i) (abs_nonneg (c i))
@@ -1168,8 +1174,8 @@ theorem not_isDiscreteLyapunovStable_of_fderiv_eigenvalue_norm_gt_one
   have hchar_eq : J.charpoly = (fderiv ℝ f xstar).toLinearMap.charpoly := by
     have hconj : e.toLinearEquiv.conj (fderiv ℝ f xstar).toLinearMap = Lg.toLinearMap := by
       ext w; simp [Lg, LinearEquiv.conj_apply]
-    calc J.charpoly = (Matrix.toLin' J).charpoly := (Matrix.charpoly_toLin' J).symm
-      _ = Lg.toLinearMap.charpoly := by rw [Matrix.toLin'_toMatrix']
+    calc J.charpoly = (Matrix.mulVecLin J).charpoly := (Matrix.charpoly_mulVecLin J).symm
+      _ = Lg.toLinearMap.charpoly := by rw [LinearMap.mulVecLin_toMatrix']
       _ = (e.toLinearEquiv.conj (fderiv ℝ f xstar).toLinearMap).charpoly := by rw [hconj]
       _ = (fderiv ℝ f xstar).toLinearMap.charpoly := LinearEquiv.charpoly_conj _ _
   obtain ⟨μ, hμ_root, hμ⟩ := heig
@@ -1185,7 +1191,7 @@ theorem not_isDiscreteLyapunovStable_delayStateMap_of_charpoly_root_norm_gt_one 
     {F : (Fin (τ + 1) → ℝ) → ℝ} {xstar : ℝ} {L : (Fin (τ + 1) → ℝ) →L[ℝ] ℝ}
     (hfix : F (fun _ ↦ xstar) = xstar) (hF : HasFDerivAt F L (fun _ ↦ xstar))
     (hroot : ∃ μ : ℂ, Polynomial.aeval μ
-      (X ^ (τ + 1) - ∑ i : Fin (τ + 1), C (L (Pi.single i 1)) * X ^ i.1) = 0 ∧ 1 < ‖μ‖) :
+      (X ^ (τ + 1) - ∑ i : Fin (τ + 1), C (L (Pi.single i 1)) * X ^ i.val) = 0 ∧ 1 < ‖μ‖) :
     ¬ IsDiscreteLyapunovStable (delayStateMap F) (fun _ ↦ xstar) := by
   let c : Fin (τ + 1) → ℝ := fun i ↦ L (Pi.single i 1)
   obtain ⟨μ, hμ_root, hμ⟩ := hroot
@@ -1363,9 +1369,9 @@ theorem not_isDiscreteLyapunovStable_centerUnstableMap :
       (fderiv ℝ centerUnstableMap 0).toLinearMap.charpoly = 0 := by
     have hdiag : J = Matrix.diagonal ![1, (-3 / 2 : ℝ)] := by
       ext i j; fin_cases i <;> fin_cases j <;> simp [J]
-    have hfd : (fderiv ℝ centerUnstableMap 0).toLinearMap = Matrix.toLin' J := by
+    have hfd : (fderiv ℝ centerUnstableMap 0).toLinearMap = Matrix.mulVecLin J := by
       rw [hf.fderiv]; rfl
-    rw [hfd, Matrix.charpoly_toLin', hdiag, Matrix.charpoly_diagonal, Fin.prod_univ_two]; simp
+    rw [hfd, Matrix.charpoly_mulVecLin, hdiag, Matrix.charpoly_diagonal, Fin.prod_univ_two]; simp
   refine not_isDiscreteLyapunovStable_of_fderiv_eigenvalue_norm_gt_one
     (by ext i; fin_cases i <;> simp [centerUnstableMap]) hf.differentiableAt
     ⟨((-3 / 2 : ℝ) : ℂ), hroot, by rw [Complex.norm_real, Real.norm_eq_abs]; norm_num⟩
@@ -1398,7 +1404,7 @@ theorem not_isDiscreteLyapunovStable_unstableTwoStepDelay :
   have h7 : (√7 : ℝ) ^ 2 = 7 := Real.sq_sqrt (by norm_num)
   have h7c : (√7 : ℂ) ^ 2 = 7 := by exact_mod_cast h7
   have hμ_root : Polynomial.aeval μ
-      (X ^ (1 + 1) - ∑ i : Fin (1 + 1), C (L (Pi.single i 1)) * X ^ i.1) = 0 := by
+      (X ^ (1 + 1) - ∑ i : Fin (1 + 1), C (L (Pi.single i 1)) * X ^ i.val) = 0 := by
     rw [Fin.sum_univ_two, show L (Pi.single 0 1) = -2 by simp [L, p₀, p₁],
       show L (Pi.single 1 1) = 1 by simp [L, p₀, p₁]]
     simp only [Fin.val_zero, pow_zero, mul_one, Fin.val_one, pow_one, C_1, one_mul, map_sub,

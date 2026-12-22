@@ -54,6 +54,11 @@ Artinian Gorenstein linkage colengths, and provides `[Nontrivial]` witnesses ove
   `Ideal.not_isNormalIdeal_span_two_zmod_eight`,
   `Ideal.isLeftRegular_mk_one_normalFiltration_span_two_int`,
   `Ideal.normalReductionNumber_span_two_int`, `Ideal.not_isGoodIdeal_span_two_int`.
+
+## References
+
+* Tomohiro Okuma, Kei-ichi Watanabe, Ken-ichi Yoshida, *Gorensteinness for normal tangent cones
+  of elliptic ideals*, arXiv:2302.07991 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -107,7 +112,7 @@ theorem isTorsionBySet_gradedPiece (F : ℕ → Ideal R) [hF : IsMulFiltration F
     Module.IsTorsionBySet R (GradedPiece F n) (F 1) := fun x ⟨r, hr⟩ ↦ by
   obtain ⟨y, rfl⟩ := gradedMk_surjective F n x
   rw [← map_smul, gradedMk_eq_zero_iff]
-  exact Nat.add_comm n 1 ▸ hF.mul_le 1 n (Ideal.mul_mem_mul hr y.2)
+  exact Nat.add_comm n 1 ▸ hF.mul_le 1 n (Ideal.mul_mem_mul hr y.property)
 
 /-- Canonical `R ⧸ F 1`-module structure on `GradedPiece F n`. -/
 noncomputable instance instModuleQuotientGradedPiece (F : ℕ → Ideal R) [IsMulFiltration F]
@@ -128,7 +133,7 @@ private lemma range_mkQ_comp_subtype (F : ℕ → Ideal R) (n : ℕ) :
   simp only [LinearMap.mem_range, LinearMap.comp_apply, Submodule.subtype_apply,
     AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk, Submodule.restrictScalars_mem,
     Ideal.mem_map_iff_of_surjective _ Ideal.Quotient.mk_surjective]
-  exact ⟨fun ⟨x, hx⟩ ↦ ⟨x.1, x.2, hx⟩, fun ⟨y, hy, hyr⟩ ↦ ⟨⟨y, hy⟩, hyr⟩⟩
+  exact ⟨fun ⟨x, hx⟩ ↦ ⟨x.val, x.property, hx⟩, fun ⟨y, hy, hyr⟩ ↦ ⟨⟨y, hy⟩, hyr⟩⟩
 
 /-- Canonical `R`-linear equivalence `GradedPiece F n ≃ₗ[R] ↥((F n).map (mk (F (n + 1))))`. -/
 noncomputable def gradedPieceEquivMapMk (F : ℕ → Ideal R) (n : ℕ) :
@@ -139,12 +144,13 @@ noncomputable def gradedPieceEquivMapMk (F : ℕ → Ideal R) (n : ℕ) :
 
 @[simp] lemma gradedPieceEquivMapMk_gradedMk (F : ℕ → Ideal R) (n : ℕ)
     (x : ↥(F n)) : (gradedPieceEquivMapMk F n (gradedMk F n x) : R ⧸ F (n + 1)) =
-      Ideal.Quotient.mk (F (n + 1)) x.1 := (rfl)
+      Ideal.Quotient.mk (F (n + 1)) x.val := (rfl)
 
 @[simp] lemma gradedPieceEquivMapMk_symm_mk (F : ℕ → Ideal R) (n : ℕ)
-    (x : ↥(F n)) (hx : Ideal.Quotient.mk (F (n + 1)) x.1 ∈ (F n).map (Ideal.Quotient.mk (F (n + 1)))
-      := Ideal.mem_map_of_mem _ x.2) :
-    (gradedPieceEquivMapMk F n).symm ⟨Ideal.Quotient.mk (F (n + 1)) x.1, hx⟩ = gradedMk F n x :=
+    (x : ↥(F n))
+    (hx : Ideal.Quotient.mk (F (n + 1)) x.val ∈ (F n).map (Ideal.Quotient.mk (F (n + 1))) :=
+      Ideal.mem_map_of_mem _ x.property) :
+    (gradedPieceEquivMapMk F n).symm ⟨Ideal.Quotient.mk (F (n + 1)) x.val, hx⟩ = gradedMk F n x :=
   (gradedPieceEquivMapMk F n).injective (Subtype.ext (by simp))
 
 /-- Stepwise length additivity `length (GradedPiece F n) + length (R ⧸ F n) =
@@ -157,7 +163,8 @@ theorem length_gradedPiece_add_length_quotient (F : ℕ → Ideal R) [hF : IsMul
 
 private noncomputable def gradedPreMul (F : ℕ → Ideal R) [hF : IsMulFiltration F] (i j : ℕ) :
     ↥(F i) →ₗ[R] ↥(F j) →ₗ[R] GradedPiece F (i + j) :=
-  (LinearMap.mk₂ R (fun x y ↦ ⟨(x : R) * y, hF.mul_le i j (Ideal.mul_mem_mul x.2 y.2)⟩)
+  (LinearMap.mk₂ R (fun x y ↦
+      ⟨(x : R) * y, hF.mul_le i j (Ideal.mul_mem_mul x.property y.property)⟩)
     (fun _ _ _ ↦ Subtype.ext (add_mul _ _ _)) (fun _ _ _ ↦ Subtype.ext (smul_mul_assoc _ _ _))
     (fun _ _ _ ↦ Subtype.ext (mul_add _ _ _))
     (fun _ _ _ ↦ Subtype.ext (mul_smul_comm _ _ _))).compr₂ (gradedMk F (i + j))
@@ -166,12 +173,13 @@ private lemma gradedPreMul_ker_left (F : ℕ → Ideal R) [hF : IsMulFiltration 
     Submodule.comap (F i).subtype (F (i + 1)) ≤ (gradedPreMul F i j).ker := fun x hx ↦ by
   rw [Submodule.mem_comap, Submodule.subtype_apply] at hx; rw [LinearMap.mem_ker]; ext y
   exact (gradedMk_eq_zero_iff F (i + j) _).mpr
-    (Nat.add_right_comm i 1 j ▸ hF.mul_le (i + 1) j (Ideal.mul_mem_mul hx y.2))
+    (Nat.add_right_comm i 1 j ▸ hF.mul_le (i + 1) j (Ideal.mul_mem_mul hx y.property))
 
 private lemma gradedPreMul_ker_right (F : ℕ → Ideal R) [hF : IsMulFiltration F] (i j : ℕ) :
     Submodule.comap (F j).subtype (F (j + 1)) ≤ (gradedPreMul F i j).flip.ker := fun y hy ↦ by
   rw [Submodule.mem_comap, Submodule.subtype_apply] at hy; rw [LinearMap.mem_ker]; ext x
-  exact (gradedMk_eq_zero_iff F (i + j) _).mpr (hF.mul_le i (j + 1) (Ideal.mul_mem_mul x.2 hy))
+  exact (gradedMk_eq_zero_iff F (i + j) _).mpr
+    (hF.mul_le i (j + 1) (Ideal.mul_mem_mul x.property hy))
 
 /-- Homogeneous multiplication on the graded pieces of a multiplicative filtration `F`. -/
 noncomputable def gradedMul (F : ℕ → Ideal R) [IsMulFiltration F] (i j : ℕ) :
@@ -180,7 +188,8 @@ noncomputable def gradedMul (F : ℕ → Ideal R) [IsMulFiltration F] (i j : ℕ
 
 @[simp] theorem gradedMul_mk (F : ℕ → Ideal R) [hF : IsMulFiltration F] (i j : ℕ) (x : ↥(F i))
     (y : ↥(F j)) : gradedMul F i j (gradedMk F i x) (gradedMk F j y) =
-      gradedMk F (i + j) ⟨(x : R) * y, hF.mul_le i j (Ideal.mul_mem_mul x.2 y.2)⟩ :=
+      gradedMk F (i + j)
+        ⟨(x : R) * y, hF.mul_le i j (Ideal.mul_mem_mul x.property y.property)⟩ :=
   LinearMap.liftQ₂_mk (gradedPreMul_ker_left F i j) (gradedPreMul_ker_right F i j) x y
 
 private lemma gradedMul_mk_eq_cast {F : ℕ → Ideal R} [IsMulFiltration F] {i j k : ℕ}
@@ -464,7 +473,7 @@ noncomputable def gradeZeroSubringEquivQuotient (F : ℕ → Ideal R) [IsMulFilt
     (R ⧸ F 1) ≃+* ↥(DirectSum.summand R (GradedPiece F) 0) :=
   (gradedPieceZeroRingEquiv F).trans
     { toFun := fun z ↦ ⟨DirectSum.of (GradedPiece F) 0 z, DirectSum.of_mem_summand 0 z⟩
-      invFun := fun y ↦ y.1 0
+      invFun := fun y ↦ y.val 0
       left_inv := fun z ↦ DirectSum.of_eq_same 0 z
       right_inv := fun ⟨_, hy⟩ ↦ Subtype.ext <| by
         obtain ⟨z, rfl⟩ := DirectSum.mem_summand.mp hy
@@ -482,7 +491,8 @@ private noncomputable def gradedPieceMapOfEq {F₁ F₂ : ℕ → Ideal R}
   Submodule.mapQ _ _ (LinearEquiv.ofEq _ _ (h n)).toLinearMap fun _ hx ↦ (h (n + 1)) ▸ hx
 
 private lemma gradedPieceMapOfEq_mk {F₁ F₂ : ℕ → Ideal R} (h : ∀ n : ℕ, F₁ n = F₂ n) (n : ℕ)
-    (x : ↥(F₁ n)) : gradedPieceMapOfEq h n (gradedMk F₁ n x) = gradedMk F₂ n ⟨x.1, h n ▸ x.2⟩ :=
+    (x : ↥(F₁ n)) :
+    gradedPieceMapOfEq h n (gradedMk F₁ n x) = gradedMk F₂ n ⟨x.val, h n ▸ x.property⟩ :=
   Submodule.mapQ_apply _ _ _ x
 
 private noncomputable def associatedGradedAlgHomOfEq {F₁ F₂ : ℕ → Ideal R} [IsMulFiltration F₁]
@@ -502,7 +512,7 @@ private noncomputable def associatedGradedAlgHomOfEq {F₁ F₂ : ℕ → Ideal 
 private lemma associatedGradedAlgHomOfEq_of {F₁ F₂ : ℕ → Ideal R} [IsMulFiltration F₁]
     [IsMulFiltration F₂] (h : ∀ n : ℕ, F₁ n = F₂ n) (n : ℕ) (x : ↥(F₁ n)) :
     associatedGradedAlgHomOfEq h (DirectSum.of (GradedPiece F₁) n (gradedMk F₁ n x)) =
-      DirectSum.of (GradedPiece F₂) n (gradedMk F₂ n ⟨x.1, h n ▸ x.2⟩) :=
+      DirectSum.of (GradedPiece F₂) n (gradedMk F₂ n ⟨x.val, h n ▸ x.property⟩) :=
   (DirectSum.toAddMonoid_of (fun i ↦ ((DirectSum.lof R ℕ (GradedPiece F₂) i).comp
     (gradedPieceMapOfEq h i)).toAddMonoidHom) n (gradedMk F₁ n x)).trans
     (by rw [LinearMap.toAddMonoidHom_coe, LinearMap.comp_apply, gradedPieceMapOfEq_mk,
@@ -569,7 +579,8 @@ private noncomputable def powPieceFromHom (I : Ideal R) (n : ℕ) :
       exact hx
 
 private lemma powPieceFromHom_mk (I : Ideal R) (n : ℕ) (x : ↥(I ^ n)) :
-    powPieceFromHom I n (Submodule.Quotient.mk x) = AssociatedGraded.mk (I ^ ·) n x.1 x.2 :=
+    powPieceFromHom I n (Submodule.Quotient.mk x) =
+      AssociatedGraded.mk (I ^ ·) n x.val x.property :=
   Submodule.liftQ_apply _ _ x
 
 private noncomputable def associatedGradedPowFromHom (I : Ideal R) :
@@ -584,11 +595,11 @@ private noncomputable def associatedGradedPowFromHom (I : Ideal R) :
       obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective (p := _) y
       rw [Ideal.gradedGMul_mul, Ideal.gradedMul_mk, powPieceFromHom_mk, powPieceFromHom_mk,
         powPieceFromHom_mk]
-      exact (AssociatedGraded.mk_mul_mk (I ^ ·) x.2 y.2).symm
+      exact (AssociatedGraded.mk_mul_mk (I ^ ·) x.property y.property).symm
 
 private lemma associatedGradedPowFromHom_of (I : Ideal R) (n : ℕ) (x : ↥(I ^ n)) :
     associatedGradedPowFromHom I (DirectSum.of I.GradedPiece n (Submodule.Quotient.mk x)) =
-      AssociatedGraded.mk (I ^ ·) n x.1 x.2 :=
+      AssociatedGraded.mk (I ^ ·) n x.val x.property :=
   (DirectSum.toAddMonoid_of (fun i ↦ (powPieceFromHom I i).toAddMonoidHom) n
     (Submodule.Quotient.mk x)).trans (powPieceFromHom_mk I n x)
 
@@ -611,7 +622,7 @@ noncomputable def associatedGradedPowAlgEquiv (I : Ideal R) :
 
 @[simp] lemma associatedGradedPowAlgEquiv_symm_mk (I : Ideal R) (n : ℕ) (x : ↥(I ^ n)) :
     (associatedGradedPowAlgEquiv I).symm (Ideal.AssociatedGraded.mk I n x) =
-      AssociatedGraded.mk (I ^ ·) n x.1 x.2 := by
+      AssociatedGraded.mk (I ^ ·) n x.val x.property := by
   rw [Ideal.AssociatedGraded.mk_apply]; exact associatedGradedPowFromHom_of I n x
 
 end AssociatedGraded
@@ -764,7 +775,7 @@ private lemma isIntegral_monomial_of_homog (I : Ideal R) {d m : ℕ} {x : R} {a 
     IsIntegral (reesAlgebra I) (Polynomial.monomial d x) := by
   let c : ℕ → reesAlgebra I := fun i ↦
     ⟨Polynomial.monomial (d * (m - i)) (a i), reesAlgebra.monomial_mem.mpr (ha i)⟩
-  let b : Fin m → reesAlgebra I := fun i ↦ c i.1
+  let b : Fin m → reesAlgebra I := fun i ↦ c i.val
   refine ⟨Polynomial.X ^ m + ∑ i : Fin m, Polynomial.C (b i) * Polynomial.X ^ (i : ℕ),
     Polynomial.monic_X_pow_add (Polynomial.degree_sum_fin_lt b), ?_⟩
   rw [Polynomial.eval₂_add, Polynomial.eval₂_X_pow, Polynomial.eval₂_finsetSum,
@@ -789,7 +800,7 @@ private lemma monomial_mem_integralClosure_reesAlgebra {I : Ideal R} {k : ℕ} {
   simp only [one_mul] at hsum
   exact isIntegral_monomial_of_homog I (d := k) (m := P.natDegree)
     (a := fun i ↦ (P.coeff i : R[X]).coeff (P.natDegree - i))
-    (fun i ↦ by rw [pow_mul]; exact (P.coeff i).2 (P.natDegree - i)) hsum
+    (fun i ↦ by rw [pow_mul]; exact (P.coeff i).property (P.natDegree - i)) hsum
 
 /-- For every ideal `I : Ideal R`, `I.normalFiltration` is a multiplicative ideal filtration. -/
 instance instIsMulFiltrationNormalFiltration (I : Ideal R) :
@@ -804,7 +815,7 @@ instance instIsMulFiltrationNormalFiltration (I : Ideal R) :
     exact (mem_integralClosureIdeal_iff (I ^ (k + l)) (x * y)).mpr <|
       isIntegral_monomial_of_homog (I ^ (k + l)) (d := 1) (m := Q.natDegree)
         (a := fun i ↦ (Q.coeff i : R[X]).coeff ((k + l) * (Q.natDegree - i)))
-        (fun i ↦ by rw [one_mul, ← pow_mul]; exact (Q.coeff i).2 _) hsum
+        (fun i ↦ by rw [one_mul, ← pow_mul]; exact (Q.coeff i).property _) hsum
 
 /-- Normal tangent cone `\overline{G}(I) = AssociatedGraded I.normalFiltration`. -/
 abbrev NormalTangentCone (I : Ideal R) : Type _ :=
@@ -827,8 +838,9 @@ noncomputable def normalTangentConeAlgEquivAssociatedGraded (I : Ideal R) (hN : 
 @[simp] lemma normalTangentConeAlgEquivAssociatedGraded_symm_mk (I : Ideal R) (hN : I.IsNormalIdeal)
     (n : ℕ) (x : ↥(I ^ n)) :
     (I.normalTangentConeAlgEquivAssociatedGraded hN).symm (Ideal.AssociatedGraded.mk I n x) =
-      IsMulFiltration.AssociatedGraded.mk I.normalFiltration n x.1
-        (I.pow_le_normalFiltration n x.2) := by simp [normalTangentConeAlgEquivAssociatedGraded]
+      IsMulFiltration.AssociatedGraded.mk I.normalFiltration n x.val
+        (I.pow_le_normalFiltration n x.property) := by
+  simp [normalTangentConeAlgEquivAssociatedGraded]
 
 end NormalFiltration
 

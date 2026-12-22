@@ -48,6 +48,11 @@ $H_\kappa$) over `ZFSet.{u}`, together with the family $\mathcal{S}$
   `ZFSet.IsElemSubmodelIn.inter_hereditarilyLt_aleph_one_mem_of_mem`,
   `ZFSet.exists_club_countable_isWOElemSubmodelIn`, `ZFSet.exists_isWOElemSubmodelIn_of_countable`,
   `ZFSet.exists_mem_countableElemSubmodels_of_countable`.
+
+## References
+
+* Mohammad Golshani, Rouholah Hoseini Naveh, *Adding Abraham clubs and $\alpha$-properness*,
+  arXiv:2409.09697 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -158,20 +163,20 @@ theorem HCarrier.relMap_woSymb {κ : Cardinal.{u}} {wo : ↥(H_ κ) → ↥(H_ �
 def HCarrier.equivSubstructure (κ : Cardinal.{u}) (wo : ↥(H_ κ) → ↥(H_ κ) → Prop) :
     HCarrier κ wo ≃ ↥((H_ κ).toSubstructure) where
   toFun x := ⟨x.val, mem_toSubstructure_iff.mpr x.mem⟩
-  invFun x := ⟨x.1, mem_toSubstructure_iff.mp x.2⟩
+  invFun x := ⟨x.val, mem_toSubstructure_iff.mp x.property⟩
   left_inv x := by cases x; rfl
   right_inv x := by cases x; rfl
 
 @[simp, grind =]
 theorem HCarrier.equivSubstructure_apply {κ : Cardinal.{u}}
     {wo : ↥(H_ κ) → ↥(H_ κ) → Prop} (x : HCarrier κ wo) :
-    (HCarrier.equivSubstructure κ wo x).1 = x.val :=
+    (HCarrier.equivSubstructure κ wo x).val = x.val :=
   rfl
 
 @[simp, grind =]
 theorem HCarrier.equivSubstructure_symm_apply {κ : Cardinal.{u}}
     {wo : ↥(H_ κ) → ↥(H_ κ) → Prop} (x : ↥((H_ κ).toSubstructure)) :
-    ((HCarrier.equivSubstructure κ wo).symm x).val = x.1 :=
+    ((HCarrier.equivSubstructure κ wo).symm x).val = x.val :=
   rfl
 
 /-- The `Language.setTheoryWO`-substructure of `HCarrier κ wo` carved out by `N : Set ZFSet.{u}`. -/
@@ -189,18 +194,18 @@ theorem HCarrier.mem_substructure_iff {κ : Cardinal.{u}} {wo : ↥(H_ κ) → �
 /-- The `Language.setTheory`-substructure of `↥((H_ κ).toSubstructure)` carved out by `N`. -/
 def hereditarilySubstructure (κ : Cardinal.{u}) (N : Set ZFSet.{u}) :
     Language.setTheory.Substructure ↥((H_ κ).toSubstructure) where
-  carrier := {x : ↥((H_ κ).toSubstructure) | x.1 ∈ N}
+  carrier := {x : ↥((H_ κ).toSubstructure) | x.val ∈ N}
   fun_mem {_} f := isEmptyElim f
 
 theorem hereditarilySubstructure_def (κ : Cardinal.{u}) (N : Set ZFSet.{u}) :
     hereditarilySubstructure κ N =
-      ⟨{x : ↥((H_ κ).toSubstructure) | x.1 ∈ N}, fun {_} f ↦ isEmptyElim f⟩ :=
+      ⟨{x : ↥((H_ κ).toSubstructure) | x.val ∈ N}, fun {_} f ↦ isEmptyElim f⟩ :=
   rfl
 
 @[simp, grind =]
 theorem mem_hereditarilySubstructure_iff {κ : Cardinal.{u}} {N : Set ZFSet.{u}}
     {x : ↥((H_ κ).toSubstructure)} :
-    x ∈ hereditarilySubstructure κ N ↔ x.1 ∈ N :=
+    x ∈ hereditarilySubstructure κ N ↔ x.val ∈ N :=
   Iff.rfl
 
 /-- `IsElemSubmodelIn κ N` asserts that `N ⊆ H_ κ` and `(N, ∈)` is an elementary
@@ -257,7 +262,8 @@ theorem IsWOElemSubmodelIn.isElemSubmodelIn {κ : Cardinal.{u}}
   let _ : Language.setTheory.Structure (HCarrier κ wo) := LHom.setTheoryToWO.reduct _
   let e := hCarrierReductEquiv κ wo
   let x' : Fin n → HCarrier.substructure κ wo N := fun i ↦
-    ⟨e.symm (x i).1, by dsimp [e, hCarrierReductEquiv, HCarrier.equivSubstructure]; exact (x i).2⟩
+    ⟨e.symm (x i).val, by dsimp [e, hCarrierReductEquiv, HCarrier.equivSubstructure]; exact
+        (x i).property⟩
   let φ' : Language.setTheoryWO.BoundedFormula Empty (n + 1) :=
     LHom.setTheoryToWO.onBoundedFormula φ
   have hreal_iff : ∀ (xs : Fin n → HCarrier κ wo) (b : HCarrier κ wo),
@@ -271,7 +277,7 @@ theorem IsWOElemSubmodelIn.isElemSubmodelIn {κ : Cardinal.{u}}
     rw [Fin.comp_snoc, Subsingleton.elim (e ∘ Empty.elim) Empty.elim] at hmap
     exact hmap.symm
   have hx_eq : (e ∘ Subtype.val ∘ x') = (Subtype.val ∘ x) :=
-    funext fun i ↦ e.apply_symm_apply (x i).1
+    funext fun i ↦ e.apply_symm_apply (x i).val
   have ha' : φ'.Realize Empty.elim (Fin.snoc (Subtype.val ∘ x') (e.symm a)) := by
     rw [hreal_iff, hx_eq, e.apply_symm_apply]
     exact hφ
@@ -285,10 +291,11 @@ theorem IsWOElemSubmodelIn.isElemSubmodelIn {κ : Cardinal.{u}}
     BoundedFormula.realize_ex.mp ((E.subtype.map_boundedFormula φ'.ex Empty.elim x').mp hexE)
   have hc' := (E.subtype.map_boundedFormula φ' Empty.elim (Fin.snoc x' c)).mpr hc
   rw [Fin.comp_snoc, Subsingleton.elim (E.subtype ∘ Empty.elim) Empty.elim] at hc'
-  have hc_real : φ.Realize Empty.elim (Fin.snoc (Subtype.val ∘ x) (e c.1)) := by
-    have hsub := (hreal_iff (Subtype.val ∘ x') c.1).mp hc'
+  have hc_real : φ.Realize Empty.elim (Fin.snoc (Subtype.val ∘ x) (e c.val)) := by
+    have hsub := (hreal_iff (Subtype.val ∘ x') c.val).mp hc'
     rwa [hx_eq] at hsub
-  refine ⟨⟨e c.1, by dsimp [e, hCarrierReductEquiv, HCarrier.equivSubstructure]; exact c.2⟩, ?_⟩
+  refine ⟨⟨e c.val, by dsimp [e, hCarrierReductEquiv, HCarrier.equivSubstructure]; exact
+      c.property⟩, ?_⟩
   rw [Subsingleton.elim default Empty.elim]
   exact hc_real
 
@@ -309,13 +316,13 @@ private def fEq {n : ℕ} (i j : Fin n) : Language.setTheory.BoundedFormula Empt
 
 private lemma realize_fMem_H {κ : Cardinal.{u}} (v : Empty → ↥((H_ κ).toSubstructure))
     {n : ℕ} (xs : Fin n → ↥((H_ κ).toSubstructure)) (i j : Fin n) :
-    (fMem i j).Realize v xs ↔ (xs i).1 ∈ (xs j).1 := by
+    (fMem i j).Realize v xs ↔ (xs i).val ∈ (xs j).val := by
   simp only [fMem, BoundedFormula.realize_rel₂, vRel]
   rfl
 
 private lemma realize_fEq_H {κ : Cardinal.{u}} (v : Empty → ↥((H_ κ).toSubstructure))
     {n : ℕ} (xs : Fin n → ↥((H_ κ).toSubstructure)) (i j : Fin n) :
-    (fEq i j).Realize v xs ↔ (xs i).1 = (xs j).1 := by
+    (fEq i j).Realize v xs ↔ (xs i).val = (xs j).val := by
   simp only [fEq, vRel, BoundedFormula.realize_bdEqual, Term.realize_var, Sum.elim_inr,
     Subtype.ext_iff]
 
@@ -325,15 +332,15 @@ private def fIsEmpty {n : ℕ} (i : Fin n) : Language.setTheory.BoundedFormula E
 
 private lemma realize_fIsEmpty {κ : Cardinal.{u}} (v : Empty → ↥((H_ κ).toSubstructure))
     {n : ℕ} (xs : Fin n → ↥((H_ κ).toSubstructure)) (i : Fin n) :
-    (fIsEmpty i).Realize v xs ↔ (xs i).1 = ∅ := by
+    (fIsEmpty i).Realize v xs ↔ (xs i).val = ∅ := by
   have htr : ZFSet.IsTransitiveClass (H_ κ : Set ZFSet.{u}) :=
     (isTransitive_hereditarilyLt κ).isTransitiveClass
   simp only [fIsEmpty, BoundedFormula.realize_all, BoundedFormula.realize_not,
     realize_fMem_H, Fin.snoc_last, Fin.snoc_castSucc]
-  have hmem : (xs i).1 ∈ (H_ κ : Set ZFSet.{u}) := mem_toSubstructure_iff.mp (xs i).2
+  have hmem : (xs i).val ∈ (H_ κ : Set ZFSet.{u}) := mem_toSubstructure_iff.mp (xs i).property
   rw [← ZFSet.IsTransitiveClass.forall_mem_notMem_iff_eq_empty (M := (H_ κ : Set ZFSet.{u})) hmem]
   exact ⟨fun h w hw ↦ h ⟨w, mem_toSubstructure_iff.mpr hw⟩,
-    fun h y ↦ h y.1 (mem_toSubstructure_iff.mp y.2)⟩
+    fun h y ↦ h y.val (mem_toSubstructure_iff.mp y.property)⟩
 
 /-- Formula expressing `xs k = {xs i, xs j}` inside `H_ κ`. -/
 private def fIsUpair {n : ℕ} (i j k : Fin n) : Language.setTheory.BoundedFormula Empty n :=
@@ -342,18 +349,18 @@ private def fIsUpair {n : ℕ} (i j k : Fin n) : Language.setTheory.BoundedFormu
 
 private lemma realize_fIsUpair {κ : Cardinal.{u}} (v : Empty → ↥((H_ κ).toSubstructure))
     {n : ℕ} (xs : Fin n → ↥((H_ κ).toSubstructure)) (i j k : Fin n) :
-    (fIsUpair i j k).Realize v xs ↔ (xs k).1 = {(xs i).1, (xs j).1} := by
+    (fIsUpair i j k).Realize v xs ↔ (xs k).val = {(xs i).val, (xs j).val} := by
   have htr : ZFSet.IsTransitiveClass (H_ κ : Set ZFSet.{u}) :=
     (isTransitive_hereditarilyLt κ).isTransitiveClass
   simp only [fIsUpair, BoundedFormula.realize_all, BoundedFormula.realize_iff,
     BoundedFormula.realize_sup, realize_fMem_H, realize_fEq_H, Fin.snoc_last, Fin.snoc_castSucc]
   have h1 := ZFSet.IsTransitiveClass.forall_mem_iff_eq_or_eq_iff_eq_pair
     (M := (H_ κ : Set ZFSet.{u}))
-    (mem_toSubstructure_iff.mp (xs i).2) (mem_toSubstructure_iff.mp (xs j).2)
-    (mem_toSubstructure_iff.mp (xs k).2)
+    (mem_toSubstructure_iff.mp (xs i).property) (mem_toSubstructure_iff.mp (xs j).property)
+    (mem_toSubstructure_iff.mp (xs k).property)
   rw [← h1]
   exact ⟨fun h w hw ↦ h ⟨w, mem_toSubstructure_iff.mpr hw⟩,
-    fun h w ↦ h w.1 (mem_toSubstructure_iff.mp w.2)⟩
+    fun h w ↦ h w.val (mem_toSubstructure_iff.mp w.property)⟩
 
 /-- Formula expressing `xs k = ZFSet.pair (xs i) (xs j)` inside `H_ κ`. -/
 private def fIsPair {n : ℕ} (i j k : Fin n) : Language.setTheory.BoundedFormula Empty n :=
@@ -364,7 +371,7 @@ private def fIsPair {n : ℕ} (i j k : Fin n) : Language.setTheory.BoundedFormul
 private lemma realize_fIsPair {κ : Cardinal.{u}} (hκ : Cardinal.aleph0 ≤ κ)
     (v : Empty → ↥((H_ κ).toSubstructure))
     {n : ℕ} (xs : Fin n → ↥((H_ κ).toSubstructure)) (i j k : Fin n) :
-    (fIsPair i j k).Realize v xs ↔ (xs k).1 = ZFSet.pair (xs i).1 (xs j).1 := by
+    (fIsPair i j k).Realize v xs ↔ (xs k).val = ZFSet.pair (xs i).val (xs j).val := by
   simp only [fIsPair, BoundedFormula.realize_ex, BoundedFormula.realize_inf, realize_fIsUpair,
     Fin.snoc_castSucc, Fin.snoc_last]
   constructor
@@ -372,10 +379,10 @@ private lemma realize_fIsPair {κ : Cardinal.{u}} (hκ : Cardinal.aleph0 ≤ κ)
     rw [hk, ha, hb, ZFSet.pair_eq_singleton]
     rfl
   · intro hk
-    have hi : (xs i).1 ∈ H_ κ := mem_toSubstructure_iff.mp (xs i).2
-    have hj : (xs j).1 ∈ H_ κ := mem_toSubstructure_iff.mp (xs j).2
-    refine ⟨⟨{(xs i).1}, mem_toSubstructure_iff.mpr (singleton_mem_hereditarilyLt hκ hi)⟩,
-      ⟨{(xs i).1, (xs j).1}, mem_toSubstructure_iff.mpr (upair_mem_hereditarilyLt hκ hi hj)⟩,
+    have hi : (xs i).val ∈ H_ κ := mem_toSubstructure_iff.mp (xs i).property
+    have hj : (xs j).val ∈ H_ κ := mem_toSubstructure_iff.mp (xs j).property
+    refine ⟨⟨{(xs i).val}, mem_toSubstructure_iff.mpr (singleton_mem_hereditarilyLt hκ hi)⟩,
+      ⟨{(xs i).val, (xs j).val}, mem_toSubstructure_iff.mpr (upair_mem_hereditarilyLt hκ hi hj)⟩,
       ⟨?_, rfl⟩, ?_⟩
     · simp [ZFSet.pair_eq_singleton]
     · simp [hk, ZFSet.pair]
@@ -387,7 +394,7 @@ private def fIsSucc {n : ℕ} (i k : Fin n) : Language.setTheory.BoundedFormula 
 
 private lemma realize_fIsSucc {κ : Cardinal.{u}} (v : Empty → ↥((H_ κ).toSubstructure))
     {n : ℕ} (xs : Fin n → ↥((H_ κ).toSubstructure)) (i k : Fin n) :
-    (fIsSucc i k).Realize v xs ↔ (xs k).1 = insert (xs i).1 (xs i).1 := by
+    (fIsSucc i k).Realize v xs ↔ (xs k).val = insert (xs i).val (xs i).val := by
   have htr : ZFSet.IsTransitiveClass (H_ κ : Set ZFSet.{u}) :=
     (isTransitive_hereditarilyLt κ).isTransitiveClass
   simp only [fIsSucc, BoundedFormula.realize_all, BoundedFormula.realize_iff,
@@ -398,12 +405,12 @@ private lemma realize_fIsSucc {κ : Cardinal.{u}} (v : Empty → ↥((H_ κ).toS
     rw [mem_insert_iff]
     refine ⟨fun hz ↦ ?_, fun hz ↦ ?_⟩
     · have hzH : z ∈ (H_ κ : Set ZFSet.{u}) :=
-        htr.mem_of_mem (mem_toSubstructure_iff.mp (xs k).2) hz
+        htr.mem_of_mem (mem_toSubstructure_iff.mp (xs k).property) hz
       exact (h ⟨z, mem_toSubstructure_iff.mpr hzH⟩).1 hz
     · rcases hz with rfl | hz
       · exact (h (xs i)).2 (Or.inl rfl)
       · have hzH : z ∈ (H_ κ : Set ZFSet.{u}) :=
-          htr.mem_of_mem (mem_toSubstructure_iff.mp (xs i).2) hz
+          htr.mem_of_mem (mem_toSubstructure_iff.mp (xs i).property) hz
         exact (h ⟨z, mem_toSubstructure_iff.mpr hzH⟩).2 (Or.inr hz)
   · rintro hk w
     rw [hk, mem_insert_iff]
@@ -416,17 +423,18 @@ private def fIsTrans {n : ℕ} (i : Fin n) : Language.setTheory.BoundedFormula E
 
 private lemma realize_fIsTrans {κ : Cardinal.{u}} (v : Empty → ↥((H_ κ).toSubstructure))
     {n : ℕ} (xs : Fin n → ↥((H_ κ).toSubstructure)) (i : Fin n) :
-    (fIsTrans i).Realize v xs ↔ (xs i).1.IsTransitive := by
+    (fIsTrans i).Realize v xs ↔ (xs i).val.IsTransitive := by
   have htr : ZFSet.IsTransitiveClass (H_ κ : Set ZFSet.{u}) :=
     (isTransitive_hereditarilyLt κ).isTransitiveClass
   simp only [fIsTrans, BoundedFormula.realize_all, BoundedFormula.realize_imp,
     realize_fMem_H, Fin.snoc_last, Fin.snoc_castSucc]
   rw [← ZFSet.IsTransitiveClass.forall_mem_imp_forall_mem_iff_isTransitive
-    (M := (H_ κ : Set ZFSet.{u})) (mem_toSubstructure_iff.mp (xs i).2)]
+    (M := (H_ κ : Set ZFSet.{u})) (mem_toSubstructure_iff.mp (xs i).property)]
   exact ⟨fun H y hy hyx w hw hwy ↦
       H ⟨y, mem_toSubstructure_iff.mpr hy⟩ hyx ⟨w, mem_toSubstructure_iff.mpr hw⟩ hwy,
     fun H y hyx w hwy ↦
-      H y.1 (mem_toSubstructure_iff.mp y.2) hyx w.1 (mem_toSubstructure_iff.mp w.2) hwy⟩
+      H y.val (mem_toSubstructure_iff.mp y.property) hyx w.val
+          (mem_toSubstructure_iff.mp w.property) hwy⟩
 
 /-- Formula expressing `(xs i).1.IsOrdinal` inside `H_ κ`. -/
 private def fIsOrdinal {n : ℕ} (i : Fin n) : Language.setTheory.BoundedFormula Empty n :=
@@ -440,23 +448,24 @@ private def fIsOrdinal {n : ℕ} (i : Fin n) : Language.setTheory.BoundedFormula
 
 private lemma realize_fIsOrdinal {κ : Cardinal.{u}} (v : Empty → ↥((H_ κ).toSubstructure))
     {n : ℕ} (xs : Fin n → ↥((H_ κ).toSubstructure)) (i : Fin n) :
-    (fIsOrdinal i).Realize v xs ↔ (xs i).1.IsOrdinal := by
+    (fIsOrdinal i).Realize v xs ↔ (xs i).val.IsOrdinal := by
   have htr : ZFSet.IsTransitiveClass (H_ κ : Set ZFSet.{u}) :=
     (isTransitive_hereditarilyLt κ).isTransitiveClass
   simp only [fIsOrdinal, BoundedFormula.realize_inf, realize_fIsTrans,
     BoundedFormula.realize_all, BoundedFormula.realize_imp, realize_fMem_H,
     Fin.snoc_last, Fin.snoc_castSucc]
   have h1 := ZFSet.IsTransitiveClass.relativized_isOrdinal_iff_isOrdinal
-    (M := (H_ κ : Set ZFSet.{u})) (mem_toSubstructure_iff.mp (xs i).2)
+    (M := (H_ κ : Set ZFSet.{u})) (mem_toSubstructure_iff.mp (xs i).property)
   rw [ZFSet.IsTransitiveClass.forall_mem_imp_forall_mem_iff_isTransitive
-    (M := (H_ κ : Set ZFSet.{u})) (mem_toSubstructure_iff.mp (xs i).2)] at h1
+    (M := (H_ κ : Set ZFSet.{u})) (mem_toSubstructure_iff.mp (xs i).property)] at h1
   rw [← h1]
   refine and_congr Iff.rfl ⟨fun H a ha hax b hb hbx c hc hcx hab hbc ↦ ?_,
     fun H a hax b hbx c hcx hab hbc ↦ ?_⟩
   · exact H ⟨a, mem_toSubstructure_iff.mpr ha⟩ hax ⟨b, mem_toSubstructure_iff.mpr hb⟩ hbx
       ⟨c, mem_toSubstructure_iff.mpr hc⟩ hcx hab hbc
-  · exact H a.1 (mem_toSubstructure_iff.mp a.2) hax b.1 (mem_toSubstructure_iff.mp b.2) hbx
-      c.1 (mem_toSubstructure_iff.mp c.2) hcx hab hbc
+  · exact H a.val (mem_toSubstructure_iff.mp a.property) hax b.val
+      (mem_toSubstructure_iff.mp b.property) hbx
+      c.val (mem_toSubstructure_iff.mp c.property) hcx hab hbc
 
 /-- Formula expressing `(xs i).1 = Ordinal.omega0.toZFSet` inside `H_ κ` (the least nonzero limit
 ordinal). -/
@@ -474,7 +483,7 @@ private def fIsOmega {n : ℕ} (i : Fin n) : Language.setTheory.BoundedFormula E
 private lemma realize_fIsOmega {κ : Cardinal.{u}} (hκ : Cardinal.aleph0 < κ)
     (v : Empty → ↥((H_ κ).toSubstructure))
     {n : ℕ} (xs : Fin n → ↥((H_ κ).toSubstructure)) (i : Fin n) :
-    (fIsOmega i).Realize v xs ↔ (xs i).1 = Ordinal.omega0.toZFSet := by
+    (fIsOmega i).Realize v xs ↔ (xs i).val = Ordinal.omega0.toZFSet := by
   have htr : ZFSet.IsTransitiveClass (H_ κ : Set ZFSet.{u}) :=
     (isTransitive_hereditarilyLt κ).isTransitiveClass
   have hω_mem : Ordinal.omega0.toZFSet ∈ H_ κ := by
@@ -488,9 +497,9 @@ private lemma realize_fIsOmega {κ : Cardinal.{u}} (hκ : Cardinal.aleph0 < κ)
   constructor
   · rintro ⟨⟨⟨hord, ⟨z, hz, hz0⟩⟩, hsucc⟩, hstep⟩
     obtain ⟨o, ho_eq⟩ := isOrdinal_iff_mem_range_toZFSet.mp hord
-    have ho_eq' : (xs i).1 = o.toZFSet := ho_eq.symm
+    have ho_eq' : (xs i).val = o.toZFSet := ho_eq.symm
     have ho_pos : 0 < o := by
-      have hz' : z.1 ∈ o.toZFSet := ho_eq' ▸ hz
+      have hz' : z.val ∈ o.toZFSet := ho_eq' ▸ hz
       obtain ⟨α, hα, hαeq⟩ := Ordinal.mem_toZFSet_iff.mp hz'
       have hα0 : α = 0 := Ordinal.toZFSet_injective (by rw [hαeq, hz0, Ordinal.toZFSet_zero])
       exact hα0 ▸ hα
@@ -504,13 +513,13 @@ private lemma realize_fIsOmega {κ : Cardinal.{u}} (hκ : Cardinal.aleph0 < κ)
           have hkH : (k : Ordinal.{u}).toZFSet ∈ H_ κ :=
             htr.mem_of_mem hω_mem
               (Ordinal.toZFSet_mem_toZFSet_iff.mpr (Ordinal.natCast_lt_omega0 k))
-          have hkx : (k : Ordinal.{u}).toZFSet ∈ (xs i).1 :=
+          have hkx : (k : Ordinal.{u}).toZFSet ∈ (xs i).val :=
             ho_eq' ▸ Ordinal.toZFSet_mem_toZFSet_iff.mpr ih
           obtain ⟨s, hs, hseq⟩ :=
             hsucc ⟨(k : Ordinal.{u}).toZFSet, mem_toSubstructure_iff.mpr hkH⟩ hkx
-          have hs' : s.1 ∈ o.toZFSet := ho_eq' ▸ hs
+          have hs' : s.val ∈ o.toZFSet := ho_eq' ▸ hs
           obtain ⟨β, hβo, hβeq⟩ := Ordinal.mem_toZFSet_iff.mp hs'
-          have hsucc_eq : s.1 = ((k + 1 : ℕ) : Ordinal.{u}).toZFSet := by
+          have hsucc_eq : s.val = ((k + 1 : ℕ) : Ordinal.{u}).toZFSet := by
             rw [hseq, Nat.cast_add_one, Ordinal.toZFSet_add_one]
           have hk1 : ((k + 1 : ℕ) : Ordinal.{u}) = β :=
             Ordinal.toZFSet_injective (hsucc_eq.symm.trans hβeq.symm)
@@ -519,14 +528,14 @@ private lemma realize_fIsOmega {κ : Cardinal.{u}} (hκ : Cardinal.aleph0 < κ)
       exact (lt_irrefl o) (hk ▸ hsucc_lt k)
     have ho_le : o ≤ Ordinal.omega0 := by
       refine le_of_not_gt fun hlt ↦ ?_
-      have hω_in : Ordinal.omega0.toZFSet ∈ (xs i).1 :=
+      have hω_in : Ordinal.omega0.toZFSet ∈ (xs i).val :=
         ho_eq' ▸ Ordinal.toZFSet_mem_toZFSet_iff.mpr hlt
       rcases hstep ⟨Ordinal.omega0.toZFSet, mem_toSubstructure_iff.mpr hω_mem⟩ hω_in with
         h0 | ⟨y, hy, hy_eq⟩
       · exact Ordinal.omega0_pos.ne'
           (Ordinal.toZFSet_injective (h0.trans Ordinal.toZFSet_zero.symm))
       · dsimp only at hy_eq
-        have hy' : y.1 ∈ o.toZFSet := ho_eq' ▸ hy
+        have hy' : y.val ∈ o.toZFSet := ho_eq' ▸ hy
         obtain ⟨β, _, hβeq⟩ := Ordinal.mem_toZFSet_iff.mp hy'
         have hβ_succ : β + 1 = Ordinal.omega0 := by
           apply Ordinal.toZFSet_injective
@@ -537,7 +546,7 @@ private lemma realize_fIsOmega {κ : Cardinal.{u}} (hκ : Cardinal.aleph0 < κ)
     rw [ho_eq', le_antisymm ho_le ho_lim]
   · intro heq
     have h0H : (∅ : ZFSet.{u}) ∈ H_ κ := empty_mem_hereditarilyLt hκ.le
-    have h0_mem : (∅ : ZFSet.{u}) ∈ (xs i).1 := by
+    have h0_mem : (∅ : ZFSet.{u}) ∈ (xs i).val := by
       rw [heq, ← Ordinal.toZFSet_zero]
       exact Ordinal.toZFSet_mem_toZFSet_iff.mpr Ordinal.omega0_pos
     refine ⟨⟨⟨heq ▸ isOrdinal_toZFSet _, ⟨⟨∅, mem_toSubstructure_iff.mpr h0H⟩, h0_mem, rfl⟩⟩,
@@ -589,9 +598,9 @@ theorem IsElemSubmodelIn.mem_of_unique_formula {κ : Cardinal.{u}} {N : ZFSet.{u
     BoundedFormula.realize_ex.mp ((E.subtype.map_boundedFormula φ.ex Empty.elim xsE).mp hexE)
   have hc' := (E.subtype.map_boundedFormula φ Empty.elim (Fin.snoc xsE c)).mpr hc
   rw [Fin.comp_snoc, Subsingleton.elim (E.subtype ∘ Empty.elim) Empty.elim] at hc'
-  have hceq := huniq c.1 hc'
-  have hc_eq : c.1.1 = y := congrArg Subtype.val hceq
-  exact hc_eq ▸ c.2
+  have hceq := huniq c.val hc'
+  have hc_eq : c.val.val = y := congrArg Subtype.val hceq
+  exact hc_eq ▸ c.property
 
 end SetTheoryFormulas
 
@@ -722,12 +731,12 @@ private def fIsFunc {n : ℕ} (i j k : Fin n) : Language.setTheory.BoundedFormul
 private lemma realize_fIsFunc {κ : Cardinal.{u}} (hκ : Cardinal.aleph0 ≤ κ)
     (v : Empty → ↥((H_ κ).toSubstructure))
     {n : ℕ} (xs : Fin n → ↥((H_ κ).toSubstructure)) (i j k : Fin n) :
-    (fIsFunc i j k).Realize v xs ↔ IsFunc (xs i).1 (xs j).1 (xs k).1 := by
+    (fIsFunc i j k).Realize v xs ↔ IsFunc (xs i).val (xs j).val (xs k).val := by
   have htr : ZFSet.IsTransitiveClass (H_ κ : Set ZFSet.{u}) :=
     (isTransitive_hereditarilyLt κ).isTransitiveClass
-  have hiH : (xs i).1 ∈ H_ κ := mem_toSubstructure_iff.mp (xs i).2
-  have hjH : (xs j).1 ∈ H_ κ := mem_toSubstructure_iff.mp (xs j).2
-  have hkH : (xs k).1 ∈ H_ κ := mem_toSubstructure_iff.mp (xs k).2
+  have hiH : (xs i).val ∈ H_ κ := mem_toSubstructure_iff.mp (xs i).property
+  have hjH : (xs j).val ∈ H_ κ := mem_toSubstructure_iff.mp (xs j).property
+  have hkH : (xs k).val ∈ H_ κ := mem_toSubstructure_iff.mp (xs k).property
   simp only [fIsFunc, BoundedFormula.realize_inf, BoundedFormula.realize_all,
     BoundedFormula.realize_imp, BoundedFormula.realize_ex, realize_fMem_H, realize_fEq_H,
     realize_fIsPair hκ, Fin.snoc_last, Fin.snoc_castSucc]
@@ -736,11 +745,11 @@ private lemma realize_fIsFunc {κ : Cardinal.{u}} (hκ : Cardinal.aleph0 ≤ κ)
     refine ⟨fun p hp ↦ ?_, fun a ha ↦ ?_⟩
     · have hpH : p ∈ H_ κ := htr.mem_of_mem hkH hp
       obtain ⟨a, b, ⟨⟨ha, hb⟩, hpeq⟩⟩ := hsub ⟨p, mem_toSubstructure_iff.mpr hpH⟩ hp
-      change p = pair a.1 b.1 at hpeq
+      change p = pair a.val b.val at hpeq
       exact hpeq ▸ pair_mem_prod.mpr ⟨ha, hb⟩
     · have haH : a ∈ H_ κ := htr.mem_of_mem hiH ha
       obtain ⟨b, ⟨_, c, hceq, hc⟩, huniq⟩ := htot ⟨a, mem_toSubstructure_iff.mpr haH⟩ ha
-      refine ⟨b.1, by dsimp only; rw [← hceq]; exact hc, fun b' hb' ↦ ?_⟩
+      refine ⟨b.val, by dsimp only; rw [← hceq]; exact hc, fun b' hb' ↦ ?_⟩
       have hb'H : b' ∈ H_ κ :=
         htr.mem_of_mem (htr.mem_of_mem hkH hb') (mem_insert_of_mem _ (mem_singleton.mpr rfl)) |>
           fun h ↦ htr.mem_of_mem h (mem_insert_of_mem _ (mem_singleton.mpr rfl))
@@ -753,14 +762,14 @@ private lemma realize_fIsFunc {κ : Cardinal.{u}} (hκ : Cardinal.aleph0 ≤ κ)
       exact ⟨⟨a, mem_toSubstructure_iff.mpr (htr.mem_of_mem hiH ha)⟩,
         ⟨b, mem_toSubstructure_iff.mpr (htr.mem_of_mem hjH hb)⟩,
         ⟨⟨ha, hb⟩, hpeq⟩⟩
-    · obtain ⟨b, hpb, hbuniq⟩ := htot a.1 ha
+    · obtain ⟨b, hpb, hbuniq⟩ := htot a.val ha
       have hb_mem := (pair_mem_prod.mp (hsub hpb)).2
       have hbH : b ∈ H_ κ := htr.mem_of_mem hjH hb_mem
-      have haH : a.1 ∈ H_ κ := mem_toSubstructure_iff.mp a.2
-      have hpairH : pair a.1 b ∈ H_ κ := kuratowskiPair_mem_hereditarilyLt hκ haH hbH
+      have haH : a.val ∈ H_ κ := mem_toSubstructure_iff.mp a.property
+      have hpairH : pair a.val b ∈ H_ κ := kuratowskiPair_mem_hereditarilyLt hκ haH hbH
       refine ⟨⟨b, mem_toSubstructure_iff.mpr hbH⟩,
-        ⟨hb_mem, ⟨pair a.1 b, mem_toSubstructure_iff.mpr hpairH⟩, rfl, hpb⟩,
-        fun b' ⟨c, hceq, hcmem⟩ ↦ hbuniq b'.1 (by dsimp only; rw [← hceq]; exact hcmem)⟩
+        ⟨hb_mem, ⟨pair a.val b, mem_toSubstructure_iff.mpr hpairH⟩, rfl, hpb⟩,
+        fun b' ⟨c, hceq, hcmem⟩ ↦ hbuniq b'.val (by dsimp only; rw [← hceq]; exact hcmem)⟩
 
 /-- Formula expressing `IsZFSurjection (xs i) (xs j) (xs k)` inside `H_ κ`. -/
 private def fIsSurj {n : ℕ} (i j k : Fin n) : Language.setTheory.BoundedFormula Empty n :=
@@ -775,12 +784,12 @@ private lemma realize_fIsSurj {κ : Cardinal.{u}} (hκ : Cardinal.aleph0 ≤ κ)
     (v : Empty → ↥((H_ κ).toSubstructure))
     {n : ℕ} (xs : Fin n → ↥((H_ κ).toSubstructure)) (i j k : Fin n) :
     (fIsSurj i j k).Realize v xs ↔
-      IsFunc (xs i).1 (xs j).1 (xs k).1 ∧
-        ∀ b ∈ (xs j).1, ∃ a ∈ (xs i).1, pair a b ∈ (xs k).1 := by
+      IsFunc (xs i).val (xs j).val (xs k).val ∧
+        ∀ b ∈ (xs j).val, ∃ a ∈ (xs i).val, pair a b ∈ (xs k).val := by
   have htr : ZFSet.IsTransitiveClass (H_ κ : Set ZFSet.{u}) :=
     (isTransitive_hereditarilyLt κ).isTransitiveClass
-  have hiH : (xs i).1 ∈ H_ κ := mem_toSubstructure_iff.mp (xs i).2
-  have hjH : (xs j).1 ∈ H_ κ := mem_toSubstructure_iff.mp (xs j).2
+  have hiH : (xs i).val ∈ H_ κ := mem_toSubstructure_iff.mp (xs i).property
+  have hjH : (xs j).val ∈ H_ κ := mem_toSubstructure_iff.mp (xs j).property
   simp only [fIsSurj, BoundedFormula.realize_inf, realize_fIsFunc hκ,
     BoundedFormula.realize_all, BoundedFormula.realize_imp, BoundedFormula.realize_ex,
     realize_fMem_H, realize_fIsPair hκ, Fin.snoc_last, Fin.snoc_castSucc]
@@ -788,12 +797,12 @@ private lemma realize_fIsSurj {κ : Cardinal.{u}} (hκ : Cardinal.aleph0 ≤ κ)
   · have hbH : b ∈ H_ κ := htr.mem_of_mem hjH hb
     obtain ⟨a, ha, p, hpeq, hpk⟩ := h ⟨b, mem_toSubstructure_iff.mpr hbH⟩ hb
     dsimp only at hpeq
-    exact ⟨a.1, ha, hpeq ▸ hpk⟩
-  · obtain ⟨a, ha, hpk⟩ := h b.1 hb
+    exact ⟨a.val, ha, hpeq ▸ hpk⟩
+  · obtain ⟨a, ha, hpk⟩ := h b.val hb
     have haH : a ∈ H_ κ := htr.mem_of_mem hiH ha
-    have hpH : pair a b.1 ∈ H_ κ :=
-      kuratowskiPair_mem_hereditarilyLt hκ haH (mem_toSubstructure_iff.mp b.2)
-    exact ⟨⟨a, mem_toSubstructure_iff.mpr haH⟩, ha, ⟨pair a b.1, mem_toSubstructure_iff.mpr hpH⟩,
+    have hpH : pair a b.val ∈ H_ κ :=
+      kuratowskiPair_mem_hereditarilyLt hκ haH (mem_toSubstructure_iff.mp b.property)
+    exact ⟨⟨a, mem_toSubstructure_iff.mpr haH⟩, ha, ⟨pair a b.val, mem_toSubstructure_iff.mpr hpH⟩,
       rfl, hpk⟩
 
 /-- Formula expressing `IsZFInjection (xs i) (xs j) (xs k)` inside `H_ κ`. -/
@@ -813,11 +822,11 @@ private def fIsInj {n : ℕ} (i j k : Fin n) : Language.setTheory.BoundedFormula
 private lemma realize_fIsInj {κ : Cardinal.{u}} (hκ : Cardinal.aleph0 ≤ κ)
     (v : Empty → ↥((H_ κ).toSubstructure))
     {n : ℕ} (xs : Fin n → ↥((H_ κ).toSubstructure)) (i j k : Fin n) :
-    (fIsInj i j k).Realize v xs ↔ IsZFInjection (xs i).1 (xs j).1 (xs k).1 := by
+    (fIsInj i j k).Realize v xs ↔ IsZFInjection (xs i).val (xs j).val (xs k).val := by
   have htr : ZFSet.IsTransitiveClass (H_ κ : Set ZFSet.{u}) :=
     (isTransitive_hereditarilyLt κ).isTransitiveClass
-  have hiH : (xs i).1 ∈ H_ κ := mem_toSubstructure_iff.mp (xs i).2
-  have hjH : (xs j).1 ∈ H_ κ := mem_toSubstructure_iff.mp (xs j).2
+  have hiH : (xs i).val ∈ H_ κ := mem_toSubstructure_iff.mp (xs i).property
+  have hjH : (xs j).val ∈ H_ κ := mem_toSubstructure_iff.mp (xs j).property
   simp only [fIsInj, BoundedFormula.realize_inf, realize_fIsFunc hκ, isZFInjection_iff,
     BoundedFormula.realize_all, BoundedFormula.realize_imp, BoundedFormula.realize_ex,
     realize_fMem_H, realize_fEq_H, realize_fIsPair hκ, Fin.snoc_last, Fin.snoc_castSucc]
@@ -826,7 +835,7 @@ private lemma realize_fIsInj {κ : Cardinal.{u}} (hκ : Cardinal.aleph0 ≤ κ)
     refine ⟨hfunc, fun a₁ ha₁ a₂ ha₂ b hp₁ hp₂ ↦ ?_⟩
     have ha₁H : a₁ ∈ H_ κ := htr.mem_of_mem hiH ha₁
     have ha₂H : a₂ ∈ H_ κ := htr.mem_of_mem hiH ha₂
-    have hb_mem : b ∈ (xs j).1 := (pair_mem_prod.mp (hfunc.1 hp₁)).2
+    have hb_mem : b ∈ (xs j).val := (pair_mem_prod.mp (hfunc.1 hp₁)).2
     have hbH : b ∈ H_ κ := htr.mem_of_mem hjH hb_mem
     have hp₁H : pair a₁ b ∈ H_ κ := kuratowskiPair_mem_hereditarilyLt hκ ha₁H hbH
     have hp₂H : pair a₂ b ∈ H_ κ := kuratowskiPair_mem_hereditarilyLt hκ ha₂H hbH
@@ -837,7 +846,7 @@ private lemma realize_fIsInj {κ : Cardinal.{u}} (hκ : Cardinal.aleph0 ≤ κ)
       ⟨⟨pair a₂ b, mem_toSubstructure_iff.mpr hp₂H⟩, rfl, hp₂⟩
   · rintro ⟨hfunc, hinj⟩
     refine ⟨hfunc, fun a₁ ha₁ a₂ ha₂ b _ ⟨p₁, hp₁eq, hp₁⟩ ⟨p₂, hp₂eq, hp₂⟩ ↦ ?_⟩
-    exact hinj a₁.1 ha₁ a₂.1 ha₂ b.1 (hp₁eq ▸ hp₁) (hp₂eq ▸ hp₂)
+    exact hinj a₁.val ha₁ a₂.val ha₂ b.val (hp₁eq ▸ hp₁) (hp₂eq ▸ hp₂)
 
 /-- The collection $\mathcal{S}$ of countable elementary submodels of `(H_ ℵ₁, ∈)`. -/
 def countableElemSubmodels : Set ZFSet.{u} :=
@@ -929,12 +938,12 @@ theorem isTransitive_of_mem_countableElemSubmodels {M : ZFSet.{u}}
   obtain ⟨hfunc', hsurj'⟩ := hc'
   obtain ⟨a, haω, hap⟩ := hsurj' y hyx
   have haM : a ∈ M := hMelem.omega_subset h1.le haω
-  have hcM : c.1.1 ∈ M := c.2
+  have hcM : c.val.val ∈ M := c.property
   have hyH : y ∈ H_ (Cardinal.aleph 1) :=
     ((isTransitive_hereditarilyLt (Cardinal.aleph 1)).mem_trans hyx hxH)
   let φy : Language.setTheory.BoundedFormula Empty (2 + 1) :=
     ∃' (fIsPair 0 2 3 ⊓ fMem 3 1)
-  refine hMelem.mem_of_unique_formula φy ![a, c.1.1]
+  refine hMelem.mem_of_unique_formula φy ![a, c.val.val]
     (Fin.cases haM (Fin.cases hcM fun i ↦ i.elim0)) hyH ?_ ?_
   · simp only [φy, BoundedFormula.realize_ex, BoundedFormula.realize_inf, realize_fMem_H]
     refine ⟨⟨pair a y, mem_toSubstructure_iff.mpr
@@ -960,23 +969,23 @@ private def fIsHereditarilyCountable {n : ℕ} (i : Fin n) :
 private lemma realize_fIsHereditarilyCountable {κ : Cardinal.{u}} (hκ : Cardinal.aleph 1 ≤ κ)
     (v : Empty → ↥((H_ κ).toSubstructure))
     {n : ℕ} (xs : Fin n → ↥((H_ κ).toSubstructure)) (i : Fin n) :
-    (fIsHereditarilyCountable i).Realize v xs ↔ (xs i).1 ∈ H_ (Cardinal.aleph 1) := by
+    (fIsHereditarilyCountable i).Realize v xs ↔ (xs i).val ∈ H_ (Cardinal.aleph 1) := by
   have hωκ : Cardinal.aleph0 < κ := Cardinal.aleph0_lt_aleph_one.trans_le hκ
   simp only [fIsHereditarilyCountable, BoundedFormula.realize_ex, BoundedFormula.realize_inf,
     realize_fIsTrans, realize_fMem_H, realize_fIsOmega hωκ, realize_fIsInj hωκ.le,
     Fin.snoc_last, Fin.snoc_castSucc]
   constructor
   · rintro ⟨T, ⟨hTtr, hxT⟩, ωSet, hωeq, f, hfinj⟩
-    have hsub : (xs i).1.transitiveClosure ⊆ T.1 :=
+    have hsub : (xs i).val.transitiveClosure ⊆ T.val :=
       (transitiveClosure_subset_iff hTtr).mpr (hTtr.subset_of_mem hxT)
-    have hcard : T.1.card ≤ ℵ₀ := by
+    have hcard : T.val.card ≤ ℵ₀ := by
       have h := card_le_of_isZFInjection hfinj
       rwa [hωeq, Ordinal.card_toZFSet, Ordinal.card_omega0] at h
     exact mem_hereditarilyLt_iff.mpr
       ((card_mono hsub).trans_lt (hcard.trans_lt Cardinal.aleph0_lt_aleph_one))
   · intro hx
-    let T : ZFSet.{u} := ({(xs i).1} : ZFSet.{u}).transitiveClosure
-    have hsing : ({(xs i).1} : ZFSet.{u}) ∈ H_ (Cardinal.aleph 1) :=
+    let T : ZFSet.{u} := ({(xs i).val} : ZFSet.{u}).transitiveClosure
+    have hsing : ({(xs i).val} : ZFSet.{u}) ∈ H_ (Cardinal.aleph 1) :=
       singleton_mem_hereditarilyLt Cardinal.aleph0_lt_aleph_one.le hx
     have hT_card : T.card < Cardinal.aleph 1 := mem_hereditarilyLt_iff.mp hsing
     have hTH1 : T ∈ H_ (Cardinal.aleph 1) := by
@@ -990,7 +999,7 @@ private lemma realize_fIsHereditarilyCountable {κ : Cardinal.{u}} (hκ : Cardin
     obtain ⟨g⟩ := (Cardinal.le_def _ _).mp hmk
     let f : ZFSet.{u} :=
       (T.prod Ordinal.omega0.toZFSet).sep fun p ↦
-        ∃ a : T, p = ZFSet.pair a.1 ((g a).down : Ordinal.{u}).toZFSet
+        ∃ a : T, p = ZFSet.pair a.val ((g a).down : Ordinal.{u}).toZFSet
     have hω1 : Ordinal.omega0.toZFSet ∈ H_ (Cardinal.aleph 1) := by
       rw [mem_hereditarilyLt_iff, transitiveClosure_toZFSet, Ordinal.card_toZFSet,
         Ordinal.card_omega0]
@@ -1032,8 +1041,8 @@ private lemma realize_relativizeToHC {κ : Cardinal.{u}} (hκ : Cardinal.aleph 1
       (xs : Fin k → ↥((H_ (Cardinal.aleph 1)).toSubstructure)),
       φ.Realize Empty.elim xs ↔
         (relativizeToHC φ).Realize Empty.elim
-          (fun i ↦ (⟨(xs i).1, mem_toSubstructure_iff.mpr
-            (hereditarilyLt_mono hκ (mem_toSubstructure_iff.mp (xs i).2))⟩ :
+          (fun i ↦ (⟨(xs i).val, mem_toSubstructure_iff.mpr
+            (hereditarilyLt_mono hκ (mem_toSubstructure_iff.mp (xs i).property))⟩ :
             ↥((H_ κ).toSubstructure)))
   | _, .falsum, _ => Iff.rfl
   | _, .equal t₁ t₂, xs => by
@@ -1044,13 +1053,13 @@ private lemma realize_relativizeToHC {κ : Cardinal.{u}} (hκ : Cardinal.aleph 1
         rcases x₁ with e₁ | i₁; · exact e₁.elim
         rcases x₂ with e₂ | i₂; · exact e₂.elim
         change ((xs i₁) = (xs i₂)) ↔
-          ((⟨(xs i₁).1, mem_toSubstructure_iff.mpr
-            (hereditarilyLt_mono hκ (mem_toSubstructure_iff.mp (xs i₁).2))⟩ :
+          ((⟨(xs i₁).val, mem_toSubstructure_iff.mpr
+            (hereditarilyLt_mono hκ (mem_toSubstructure_iff.mp (xs i₁).property))⟩ :
             ↥((H_ κ).toSubstructure)) =
-           ⟨(xs i₂).1, mem_toSubstructure_iff.mpr
-            (hereditarilyLt_mono hκ (mem_toSubstructure_iff.mp (xs i₂).2))⟩)
-        exact ⟨fun h ↦ Subtype.ext (congrArg (fun z ↦ z.1) h),
-          fun h ↦ Subtype.ext (congrArg (fun z ↦ z.1) h)⟩
+           ⟨(xs i₂).val, mem_toSubstructure_iff.mpr
+            (hereditarilyLt_mono hκ (mem_toSubstructure_iff.mp (xs i₂).property))⟩)
+        exact ⟨fun h ↦ Subtype.ext (congrArg (fun z ↦ z.val) h),
+          fun h ↦ Subtype.ext (congrArg (fun z ↦ z.val) h)⟩
       | func f _ => exact isEmptyElim f
     | func f _ => exact isEmptyElim f
   | _, .rel R ts, xs => by
@@ -1061,14 +1070,14 @@ private lemma realize_relativizeToHC {κ : Cardinal.{u}} (hκ : Cardinal.aleph 1
       | func f _ => exact isEmptyElim f
     obtain ⟨i₀, hi₀⟩ := ht 0
     obtain ⟨i₁, hi₁⟩ := ht 1
-    change (((ts 0).realize (Sum.elim Empty.elim xs)).1 ∈
-        ((ts 1).realize (Sum.elim Empty.elim xs)).1) ↔
-      (((ts 0).realize (Sum.elim Empty.elim fun i ↦ (⟨(xs i).1, mem_toSubstructure_iff.mpr
-          (hereditarilyLt_mono hκ (mem_toSubstructure_iff.mp (xs i).2))⟩ :
-          ↥((H_ κ).toSubstructure)))).1 ∈
-       ((ts 1).realize (Sum.elim Empty.elim fun i ↦ (⟨(xs i).1, mem_toSubstructure_iff.mpr
-          (hereditarilyLt_mono hκ (mem_toSubstructure_iff.mp (xs i).2))⟩ :
-          ↥((H_ κ).toSubstructure)))).1)
+    change (((ts 0).realize (Sum.elim Empty.elim xs)).val ∈
+        ((ts 1).realize (Sum.elim Empty.elim xs)).val) ↔
+      (((ts 0).realize (Sum.elim Empty.elim fun i ↦ (⟨(xs i).val, mem_toSubstructure_iff.mpr
+          (hereditarilyLt_mono hκ (mem_toSubstructure_iff.mp (xs i).property))⟩ :
+          ↥((H_ κ).toSubstructure)))).val ∈
+       ((ts 1).realize (Sum.elim Empty.elim fun i ↦ (⟨(xs i).val, mem_toSubstructure_iff.mpr
+          (hereditarilyLt_mono hκ (mem_toSubstructure_iff.mp (xs i).property))⟩ :
+          ↥((H_ κ).toSubstructure)))).val)
     simp only [hi₀, hi₁, Term.realize_var, Sum.elim_inr]
   | _, .imp φ₁ φ₂, xs => by
     simp only [relativizeToHC, BoundedFormula.realize_imp]
@@ -1078,32 +1087,32 @@ private lemma realize_relativizeToHC {κ : Cardinal.{u}} (hκ : Cardinal.aleph 1
       realize_fIsHereditarilyCountable hκ, Fin.snoc_last]
     constructor
     · intro h a ha
-      have ha1 : a.1 ∈ H_ (Cardinal.aleph 1) := ha
+      have ha1 : a.val ∈ H_ (Cardinal.aleph 1) := ha
       let a1 : ↥((H_ (Cardinal.aleph 1)).toSubstructure) :=
-        ⟨a.1, mem_toSubstructure_iff.mpr ha1⟩
+        ⟨a.val, mem_toSubstructure_iff.mpr ha1⟩
       let xs1 : Fin (k + 1) → ↥((H_ (Cardinal.aleph 1)).toSubstructure) := Fin.snoc xs a1
       have hih := (realize_relativizeToHC hκ φ xs1).mp (h a1)
-      have hvec : Fin.snoc (fun i ↦ (⟨(xs i).1, mem_toSubstructure_iff.mpr
-            (hereditarilyLt_mono hκ (mem_toSubstructure_iff.mp (xs i).2))⟩ :
+      have hvec : Fin.snoc (fun i ↦ (⟨(xs i).val, mem_toSubstructure_iff.mpr
+            (hereditarilyLt_mono hκ (mem_toSubstructure_iff.mp (xs i).property))⟩ :
             ↥((H_ κ).toSubstructure))) a =
-          (fun i ↦ (⟨(xs1 i).1, mem_toSubstructure_iff.mpr
-            (hereditarilyLt_mono hκ (mem_toSubstructure_iff.mp (xs1 i).2))⟩ :
+          (fun i ↦ (⟨(xs1 i).val, mem_toSubstructure_iff.mpr
+            (hereditarilyLt_mono hκ (mem_toSubstructure_iff.mp (xs1 i).property))⟩ :
             ↥((H_ κ).toSubstructure))) :=
         funext (Fin.lastCases (by simp [xs1, a1]) (fun j' ↦ by simp [xs1]))
       rw [hvec]
       exact hih
     · intro h a
-      have haH1 : a.1 ∈ H_ (Cardinal.aleph 1) := mem_toSubstructure_iff.mp a.2
-      have haκ : a.1 ∈ H_ κ := hereditarilyLt_mono hκ haH1
-      let aκ : ↥((H_ κ).toSubstructure) := ⟨a.1, mem_toSubstructure_iff.mpr haκ⟩
+      have haH1 : a.val ∈ H_ (Cardinal.aleph 1) := mem_toSubstructure_iff.mp a.property
+      have haκ : a.val ∈ H_ κ := hereditarilyLt_mono hκ haH1
+      let aκ : ↥((H_ κ).toSubstructure) := ⟨a.val, mem_toSubstructure_iff.mpr haκ⟩
       have h1 := h aκ haH1
       let xs1 : Fin (k + 1) → ↥((H_ (Cardinal.aleph 1)).toSubstructure) := Fin.snoc xs a
       refine (realize_relativizeToHC hκ φ xs1).mpr ?_
-      have hvec : Fin.snoc (fun i ↦ (⟨(xs i).1, mem_toSubstructure_iff.mpr
-            (hereditarilyLt_mono hκ (mem_toSubstructure_iff.mp (xs i).2))⟩ :
+      have hvec : Fin.snoc (fun i ↦ (⟨(xs i).val, mem_toSubstructure_iff.mpr
+            (hereditarilyLt_mono hκ (mem_toSubstructure_iff.mp (xs i).property))⟩ :
             ↥((H_ κ).toSubstructure))) aκ =
-          (fun i ↦ (⟨(xs1 i).1, mem_toSubstructure_iff.mpr
-            (hereditarilyLt_mono hκ (mem_toSubstructure_iff.mp (xs1 i).2))⟩ :
+          (fun i ↦ (⟨(xs1 i).val, mem_toSubstructure_iff.mpr
+            (hereditarilyLt_mono hκ (mem_toSubstructure_iff.mp (xs1 i).property))⟩ :
             ↥((H_ κ).toSubstructure))) :=
         funext (Fin.lastCases (by simp [xs1, aκ]) (fun j' ↦ by simp [xs1]))
       rw [← hvec]
@@ -1122,21 +1131,22 @@ theorem IsElemSubmodelIn.hereditarilyLt_aleph_one_inter {lam : Cardinal.{u}}
   let ψ : Language.setTheory.BoundedFormula Empty (n + 1) :=
     fIsHereditarilyCountable (Fin.last n) ⊓ relativizeToHC φ
   let xE : Fin n → E := fun i ↦
-    ⟨⟨(x i).1.1, mem_toSubstructure_iff.mpr
-      (hereditarilyLt_mono hlam (mem_toSubstructure_iff.mp (x i).1.2))⟩,
-      (mem_inter.mp (x i).2).1⟩
+    ⟨⟨(x i).val.val, mem_toSubstructure_iff.mpr
+      (hereditarilyLt_mono hlam (mem_toSubstructure_iff.mp (x i).val.property))⟩,
+      (mem_inter.mp (x i).property).1⟩
   let aκ : ↥((H_ lam).toSubstructure) :=
-    ⟨a.1, mem_toSubstructure_iff.mpr (hereditarilyLt_mono hlam (mem_toSubstructure_iff.mp a.2))⟩
+    ⟨a.val, mem_toSubstructure_iff.mpr (hereditarilyLt_mono hlam
+        (mem_toSubstructure_iff.mp a.property))⟩
   let xs1 : Fin (n + 1) → ↥((H_ (Cardinal.aleph 1)).toSubstructure) :=
     Fin.snoc (Subtype.val ∘ x) a
   have hreal_a : ψ.Realize Empty.elim (Fin.snoc (E.subtype ∘ xE) aκ) := by
     rw [BoundedFormula.realize_inf]
     refine ⟨?_, ?_⟩
-    · simp [realize_fIsHereditarilyCountable hlam, aκ, mem_toSubstructure_iff.mp a.2]
+    · simp [realize_fIsHereditarilyCountable hlam, aκ, mem_toSubstructure_iff.mp a.property]
     · have h1 := (realize_relativizeToHC hlam φ xs1).mp hφ
       have hvec : Fin.snoc (E.subtype ∘ xE) aκ =
-          (fun i ↦ (⟨(xs1 i).1, mem_toSubstructure_iff.mpr
-            (hereditarilyLt_mono hlam (mem_toSubstructure_iff.mp (xs1 i).2))⟩ :
+          (fun i ↦ (⟨(xs1 i).val, mem_toSubstructure_iff.mpr
+            (hereditarilyLt_mono hlam (mem_toSubstructure_iff.mp (xs1 i).property))⟩ :
             ↥((H_ lam).toSubstructure))) :=
         funext (Fin.lastCases (by simp [xs1, aκ]) (fun j' ↦ by simp [xs1, xE, E]))
       rw [hvec]
@@ -1153,15 +1163,15 @@ theorem IsElemSubmodelIn.hereditarilyLt_aleph_one_inter {lam : Cardinal.{u}}
   obtain ⟨hcH1, hcφ⟩ := hc'
   rw [realize_fIsHereditarilyCountable hlam, Fin.snoc_last] at hcH1
   let c' : hereditarilySubstructure (Cardinal.aleph 1) ((N ∩ H_ (Cardinal.aleph 1) : ZFSet.{u})) :=
-    ⟨⟨c.1.1, mem_toSubstructure_iff.mpr hcH1⟩, mem_inter.mpr ⟨c.2, hcH1⟩⟩
+    ⟨⟨c.val.val, mem_toSubstructure_iff.mpr hcH1⟩, mem_inter.mpr ⟨c.property, hcH1⟩⟩
   let xs2 : Fin (n + 1) → ↥((H_ (Cardinal.aleph 1)).toSubstructure) :=
-    Fin.snoc (Subtype.val ∘ x) c'.1
+    Fin.snoc (Subtype.val ∘ x) c'.val
   refine ⟨c', ?_⟩
   rw [Subsingleton.elim default Empty.elim]
   refine (realize_relativizeToHC hlam φ xs2).mpr ?_
   have hvec : Fin.snoc (E.subtype ∘ xE) (E.subtype c) =
-      (fun i ↦ (⟨(xs2 i).1, mem_toSubstructure_iff.mpr
-        (hereditarilyLt_mono hlam (mem_toSubstructure_iff.mp (xs2 i).2))⟩ :
+      (fun i ↦ (⟨(xs2 i).val, mem_toSubstructure_iff.mpr
+        (hereditarilyLt_mono hlam (mem_toSubstructure_iff.mp (xs2 i).property))⟩ :
         ↥((H_ lam).toSubstructure))) :=
     funext (Fin.lastCases (by simp [xs2, c']) (fun j' ↦ by simp [xs2, xE, E]))
   rw [← hvec]
@@ -1198,7 +1208,7 @@ theorem IsElemSubmodelIn.inter_hereditarilyLt_aleph_one_mem_of_mem {lam : Cardin
       ext z
       constructor
       · intro hz
-        have hzH : z ∈ H_ lam := htr.mem_of_mem (mem_toSubstructure_iff.mp y'.2) hz
+        have hzH : z ∈ H_ lam := htr.mem_of_mem (mem_toSubstructure_iff.mp y'.property) hz
         exact mem_inter.mpr ((hy' ⟨z, mem_toSubstructure_iff.mpr hzH⟩).1 hz)
       · intro hz
         obtain ⟨hzN₁, hzH1⟩ := mem_inter.mp hz
@@ -1322,7 +1332,7 @@ theorem ordHeight_toZFSet_mem_of_mem {A B : ZFSet.{u}} (hA : A ∈ countableElem
     constructor
     · intro hz
       have hzH : z ∈ H_ (Cardinal.aleph 1) :=
-        htr.mem_of_mem (mem_toSubstructure_iff.mp y'.2) hz
+        htr.mem_of_mem (mem_toSubstructure_iff.mp y'.property) hz
       obtain ⟨hzA, hzord⟩ := (hy' ⟨z, mem_toSubstructure_iff.mpr hzH⟩).1 hz
       obtain ⟨α, rfl⟩ := isOrdinal_iff_mem_range_toZFSet.mp hzord
       exact Ordinal.toZFSet_mem_toZFSet_iff.mpr
@@ -1402,7 +1412,7 @@ theorem exists_club_countable_isWOElemSubmodelIn {κ : Cardinal.{u}} (hκ : 0 < 
     (wo : ↥(H_ κ) → ↥(H_ κ) → Prop) :
     ∃ 𝒞 : Set (Set.CountableSubset (HCarrier κ wo)),
       Set.CountableSubset.IsClub 𝒞 ∧
-      ∀ Z ∈ 𝒞, let N : ZFSet.{u} := ZFSet.range fun x : Z ↦ x.1.val
+      ∀ Z ∈ 𝒞, let N : ZFSet.{u} := ZFSet.range fun x : Z ↦ x.val.val
         N.card ≤ ℵ₀ ∧ IsWOElemSubmodelIn κ wo N ∧ ∀ x : HCarrier κ wo, x.val ∈ N ↔ x ∈ Z := by
   classical
   have : Nonempty (HCarrier κ wo) := ⟨⟨∅, empty_mem_hereditarilyLt_iff.mpr hκ⟩⟩
@@ -1414,24 +1424,24 @@ theorem exists_club_countable_isWOElemSubmodelIn {κ : Cardinal.{u}} (hκ : 0 < 
       Set.countable_iUnion fun _ ↦ Set.countable_iUnion fun _ ↦ Set.countable_range _⟩
   refine ⟨Set.CountableSubset.skolemClosedSet h, Set.CountableSubset.isClub_skolemClosedSet h,
     fun Z hZ ↦ ?_⟩
-  let N : ZFSet.{u} := ZFSet.range fun x : Z ↦ x.1.val
+  let N : ZFSet.{u} := ZFSet.range fun x : Z ↦ x.val.val
   have hmem_iff : ∀ x : HCarrier κ wo, x.val ∈ N ↔ x ∈ Z := fun x ↦
-    ⟨fun h ↦ let ⟨y, hy⟩ := mem_range.mp h; (HCarrier.ext hy.symm) ▸ y.2,
+    ⟨fun h ↦ let ⟨y, hy⟩ := mem_range.mp h; (HCarrier.ext hy.symm) ▸ y.property,
      fun hx ↦ mem_range.mpr ⟨⟨x, hx⟩, rfl⟩⟩
-  have hNsub : N ⊆ H_ κ := fun _ hy ↦ let ⟨x, hx⟩ := mem_range.mp hy; hx ▸ x.1.mem
+  have hNsub : N ⊆ H_ κ := fun _ hy ↦ let ⟨x, hx⟩ := mem_range.mp hy; hx ▸ x.val.mem
   have hNcard : N.card ≤ ℵ₀ := by
-    have hNset : (N : Set ZFSet.{u}) = Set.range fun x : Z ↦ x.1.val := by ext y; simp [N]
-    have : Countable N := (hNset ▸ Set.countable_range fun x : Z ↦ x.1.val).to_subtype
+    have hNset : (N : Set ZFSet.{u}) = Set.range fun x : Z ↦ x.val.val := by ext y; simp [N]
+    have : Countable N := (hNset ▸ Set.countable_range fun x : Z ↦ x.val.val).to_subtype
     have hmk : #↥(N : Set ZFSet.{u}) = Cardinal.lift.{u + 1, u} N.card :=
       ZFSet.cardinalMk_coe_sort
     rw [← Cardinal.lift_le.{u + 1, u}, ← hmk, Cardinal.lift_aleph0]
     exact Cardinal.mk_le_aleph0_iff.mpr this
   have hElem : (HCarrier.substructure κ wo N).IsElementary := by
     refine Substructure.isElementary_of_exists _ fun n φ x a hφ ↦ ?_
-    let u : List (HCarrier κ wo) := List.ofFn fun i : Fin n ↦ (x i).1
+    let u : List (HCarrier κ wo) := List.ofFn fun i : Fin n ↦ (x i).val
     have hu_len : u.length = n := List.length_ofFn
     have hu_mem : ∀ y ∈ u, y ∈ Z := fun y hy ↦ by
-      obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hy; exact (hmem_iff (x i).1).mp (x i).2
+      obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hy; exact (hmem_iff (x i).val).mp (x i).property
     let w : HCarrier κ wo := Classical.epsilon fun b : HCarrier κ wo ↦
       φ.Realize default (Fin.snoc (fun i : Fin n ↦ u.get (i.cast hu_len.symm)) b)
     have hwZ : w ∈ Z := hZ u hu_mem (Set.mem_iUnion.mpr ⟨n, Set.mem_iUnion.mpr ⟨hu_len, ⟨φ, rfl⟩⟩⟩)
@@ -1456,7 +1466,7 @@ theorem exists_isWOElemSubmodelIn_of_countable {κ : Cardinal.{u}} (hκ : 0 < κ
     ⟨{x : HCarrier κ wo | x.val ∈ S}, hS_cnt.preimage fun x y hxy ↦ HCarrier.ext hxy⟩
   obtain ⟨Z, hZ_mem, hZ₀⟩ := h𝒞_club.isCofinal Z₀
   obtain ⟨hcard, hElem, hmem_iff⟩ := h𝒞_sub Z hZ_mem
-  refine ⟨ZFSet.range fun x : Z ↦ x.1.val, fun y hyS ↦ ?_, hcard, hElem⟩
+  refine ⟨ZFSet.range fun x : Z ↦ x.val.val, fun y hyS ↦ ?_, hcard, hElem⟩
   exact (hmem_iff ⟨y, hS_sub hyS⟩).mpr (hZ₀ hyS)
 
 /-- For any countable subset `S ⊆ H_ ℵ₁`, there exists `M ∈ countableElemSubmodels` containing

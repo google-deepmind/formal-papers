@@ -72,6 +72,9 @@ All results are proved under standard Lean axioms.
   `doi:10.1007/978-3-540-34514-5`.
 - Donald L. Cohn, *Measure Theory*, 2nd ed., Birkhäuser, Springer New York, 2013,
   `doi:10.1007/978-1-4614-6956-8`.
+* Jun Tanaka, Peter F. McLoughlin, *Construction of A Lattice on the completion space of an
+  algebra and an isomorphism to its Caratheodory Extension*, arXiv:0806.2940 (2008) (source
+  licensed under CC BY 3.0).
 -/
 
 public section

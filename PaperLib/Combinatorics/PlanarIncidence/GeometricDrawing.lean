@@ -39,6 +39,11 @@ convex parabola drawings, two-parallel-lines bipartite drawings, and concrete wi
   `SimpleGraph.isGeneralPositionDrawing_completeBipartiteGraph_fin2_twoLine`,
   `SimpleGraph.exists_completeBipartiteGraph_fin2_twoLine_witness`,
   `SimpleGraph.exists_collinear_incident_edgesCross`.
+
+## References
+
+* Alberto Espuny Díaz, António Girão, Bertille Granet, Gal Kronenberg, *On $2$-factors of
+  Hamiltonian graphs*, arXiv:2605.11288 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

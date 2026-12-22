@@ -206,26 +206,26 @@ theorem LieQuotient.exists_limit_of_right_equicont {K_L : Set M.L} {K_int : ∀ 
     (hf_supp : ∀ᶠ n in (ultraFilter : Filter ℕ), ∀ x : seq.G n, x ∉ K_int n → f n x = 0)
     (hf_equi : ∀ ε : ℝ, 0 < ε → ∃ (W : Set M.L) (Z : ∀ n, Set (seq.G n)),
       W ∈ 𝓝 (1 : M.L) ∧
-      (∀ g : M.liftSubgroup, M.projL g ∈ W → g.1.1 ∈ ultraSet Z) ∧
+      (∀ g : M.liftSubgroup, M.projL g ∈ W → g.val.val ∈ ultraSet Z) ∧
       (∀ᶠ n in (ultraFilter : Filter ℕ), ∀ x : seq.G n, ∀ z ∈ Z n,
         |f n (x * z) - f n x| ≤ ε)) :
     ∃ F_lim : M.L → ℝ,
       Continuous F_lim ∧ (∀ y : M.L, |F_lim y| ≤ M_bd) ∧
       (∀ y : M.L, y ∉ K_L → F_lim y = 0) ∧
-      (∀ (g : M.liftSubgroup) (xg : ∀ n, seq.G n), UltraGroup.mk xg = g.1.1 →
+      (∀ (g : M.liftSubgroup) (xg : ∀ n, seq.G n), UltraGroup.mk xg = g.val.val →
         Tendsto (fun n ↦ f n (xg n)) (ultraFilter : Filter ℕ) (𝓝 (F_lim (M.projL g)))) := by
   classical
   let g₀ : M.L → M.liftSubgroup := fun y ↦ Classical.choose (M.projL_surjective y)
   have hg₀ : ∀ y : M.L, M.projL (g₀ y) = y := fun y ↦ Classical.choose_spec (M.projL_surjective y)
-  let x₀ : M.L → ∀ n, seq.G n := fun y ↦ Classical.choose (UltraGroup.mk_surjective (g₀ y).1.1)
-  have hx₀ : ∀ y : M.L, UltraGroup.mk (x₀ y) = (g₀ y).1.1 :=
-    fun y ↦ Classical.choose_spec (UltraGroup.mk_surjective (g₀ y).1.1)
+  let x₀ : M.L → ∀ n, seq.G n := fun y ↦ Classical.choose (UltraGroup.mk_surjective (g₀ y).val.val)
+  have hx₀ : ∀ y : M.L, UltraGroup.mk (x₀ y) = (g₀ y).val.val :=
+    fun y ↦ Classical.choose_spec (UltraGroup.mk_surjective (g₀ y).val.val)
   have hpt : ∀ y : M.L, ∃ v ∈ Set.Icc (-M_bd) M_bd,
       Tendsto (fun n ↦ f n (x₀ y n)) (ultraFilter : Filter ℕ) (𝓝 v) := fun y ↦
     exists_tendsto_ultraFilter_of_isCompact isCompact_Icc
       (hf_bdd.mono fun n hn ↦ abs_le.mp (hn (x₀ y n)))
   choose F_lim hF_mem hF_lim using hpt
-  have hF_conv : ∀ (g : M.liftSubgroup) (xg : ∀ n, seq.G n), UltraGroup.mk xg = g.1.1 →
+  have hF_conv : ∀ (g : M.liftSubgroup) (xg : ∀ n, seq.G n), UltraGroup.mk xg = g.val.val →
       Tendsto (fun n ↦ f n (xg n)) (ultraFilter : Filter ℕ) (𝓝 (F_lim (M.projL g))) := by
     intro g xg hxg
     rw [Metric.tendsto_nhds]
@@ -233,11 +233,11 @@ theorem LieQuotient.exists_limit_of_right_equicont {K_L : Set M.L} {K_int : ∀ 
     set y : M.L := M.projL g
     obtain ⟨W, Z, hW, hZin, hZbd⟩ := hf_equi (ε / 2) (by linarith)
     let zn : ∀ n, seq.G n := fun n ↦ (x₀ y n)⁻¹ * xg n
-    have hzn_eq : UltraGroup.mk zn = ((g₀ y)⁻¹ * g).1.1 := by
-      change (UltraGroup.mk (x₀ y))⁻¹ * UltraGroup.mk xg = (g₀ y).1.1⁻¹ * g.1.1
+    have hzn_eq : UltraGroup.mk zn = ((g₀ y)⁻¹ * g).val.val := by
+      change (UltraGroup.mk (x₀ y))⁻¹ * UltraGroup.mk xg = (g₀ y).val.val⁻¹ * g.val.val
       rw [hx₀ y, hxg]
     have hzn_Z : ∀ᶠ n in (ultraFilter : Filter ℕ), zn n ∈ Z n := by
-      have hmem : ((g₀ y)⁻¹ * g).1.1 ∈ ultraSet Z := hZin ((g₀ y)⁻¹ * g) (by
+      have hmem : ((g₀ y)⁻¹ * g).val.val ∈ ultraSet Z := hZin ((g₀ y)⁻¹ * g) (by
         rw [map_mul, map_inv, hg₀ y, inv_mul_cancel]; exact mem_of_mem_nhds hW)
       rwa [← hzn_eq, mem_ultraSet_mk] at hmem
     have hbase := (Metric.tendsto_nhds.mp (hF_lim y)) (ε / 2) (by linarith)
@@ -272,12 +272,12 @@ theorem LieQuotient.exists_limit_of_right_equicont {K_L : Set M.L} {K_int : ∀ 
     rw [Real.dist_eq]
     set w : M.L := y₀⁻¹ * y
     have hzw_Z : ∀ᶠ n in (ultraFilter : Filter ℕ), x₀ w n ∈ Z n := by
-      have hmem : (g₀ w).1.1 ∈ ultraSet Z := hZin (g₀ w) (by rw [hg₀ w]; exact hy)
+      have hmem : (g₀ w).val.val ∈ ultraSet Z := hZin (g₀ w) (by rw [hg₀ w]; exact hy)
       rwa [← hx₀ w, mem_ultraSet_mk] at hmem
     have hlim_prod : Tendsto (fun n ↦ f n (x₀ y₀ n * x₀ w n)) (ultraFilter : Filter ℕ)
         (𝓝 (F_lim y)) := by
       have h := hF_conv (g₀ y₀ * g₀ w) (fun n ↦ x₀ y₀ n * x₀ w n)
-        (by change UltraGroup.mk (x₀ y₀) * UltraGroup.mk (x₀ w) = (g₀ y₀).1.1 * (g₀ w).1.1
+        (by change UltraGroup.mk (x₀ y₀) * UltraGroup.mk (x₀ w) = (g₀ y₀).val.val * (g₀ w).val.val
             rw [hx₀ y₀, hx₀ w])
       rwa [map_mul, hg₀ y₀, hg₀ w, mul_inv_cancel_left] at h
     have hle : |F_lim y - F_lim y₀| ≤ ε / 2 :=
@@ -292,7 +292,7 @@ theorem LieQuotient.eventually_forall_abs_le_of_limit_eq_zero {K_int : ∀ n, Se
       ∃ (hg_bd : g ∈ seq.boundedSubgroup), seq.proj ⟨g, hg_bd⟩ ∈ M.G₀)
     {f : ∀ n, seq.G n → ℝ}
     (hf_supp : ∀ᶠ n in (ultraFilter : Filter ℕ), ∀ x : seq.G n, x ∉ K_int n → f n x = 0)
-    (hf_zero : ∀ (g : M.liftSubgroup) (xg : ∀ n, seq.G n), UltraGroup.mk xg = g.1.1 →
+    (hf_zero : ∀ (g : M.liftSubgroup) (xg : ∀ n, seq.G n), UltraGroup.mk xg = g.val.val →
       Tendsto (fun n ↦ f n (xg n)) (ultraFilter : Filter ℕ) (𝓝 0))
     {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ n in (ultraFilter : Filter ℕ), ∀ x : seq.G n, |f n x| ≤ ε := by
@@ -317,12 +317,12 @@ theorem LieQuotient.eventually_forall_abs_le_of_limit_eq_zero {K_int : ∀ n, Se
 /-- Uniform closeness of `u n ((b n ^ j)⁻¹ * xg n)` to `u_lim (M.projL g)` over `j ≤ M_step n`
 whenever all intermediate powers `b n ^ (j n)` project to `1` in `M.L`. -/
 theorem LieQuotient.eventually_forall_le_abs_sub_le {u : ∀ n, seq.G n → ℝ} {u_lim : M.L → ℝ}
-    (hu_conv : ∀ (g : M.liftSubgroup) (xg : ∀ n, seq.G n), UltraGroup.mk xg = g.1.1 →
+    (hu_conv : ∀ (g : M.liftSubgroup) (xg : ∀ n, seq.G n), UltraGroup.mk xg = g.val.val →
       Tendsto (fun n ↦ u n (xg n)) (ultraFilter : Filter ℕ) (𝓝 (u_lim (M.projL g))))
     {b : ∀ n, seq.G n} {M_step : ℕ → ℕ}
     (hpow_one : ∀ j : ℕ → ℕ, (∀ᶠ n in (ultraFilter : Filter ℕ), j n ≤ M_step n) →
-      ∃ h : M.liftSubgroup, UltraGroup.mk (fun n ↦ b n ^ j n) = h.1.1 ∧ M.projL h = 1)
-    (g : M.liftSubgroup) (xg : ∀ n, seq.G n) (hxg : UltraGroup.mk xg = g.1.1)
+      ∃ h : M.liftSubgroup, UltraGroup.mk (fun n ↦ b n ^ j n) = h.val.val ∧ M.projL h = 1)
+    (g : M.liftSubgroup) (xg : ∀ n, seq.G n) (hxg : UltraGroup.mk xg = g.val.val)
     {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ n in (ultraFilter : Filter ℕ), ∀ j : ℕ, j ≤ M_step n →
       |u n ((b n ^ j)⁻¹ * xg n) - u_lim (M.projL g)| ≤ ε := by
@@ -341,7 +341,7 @@ theorem LieQuotient.eventually_forall_le_abs_sub_le {u : ∀ n, seq.G n → ℝ}
     hneg.mono fun n h ↦ by simp only [jn, dite_eq_left h]; exact h.choose_spec.2
   obtain ⟨hc, hceq, hc1⟩ := hpow_one jn hjn_le
   have hconv := hu_conv (hc⁻¹ * g) (fun n ↦ (b n ^ jn n)⁻¹ * xg n) (by
-    change (UltraGroup.mk (fun n ↦ b n ^ jn n))⁻¹ * UltraGroup.mk xg = hc.1.1⁻¹ * g.1.1
+    change (UltraGroup.mk (fun n ↦ b n ^ jn n))⁻¹ * UltraGroup.mk xg = hc.val.val⁻¹ * g.val.val
     rw [hceq, hxg])
   rw [map_mul, map_inv, hc1, inv_one, one_mul] at hconv
   have hlt := (Metric.tendsto_nhds.mp hconv) ε hε
@@ -427,7 +427,7 @@ theorem LieSandwich.mem_Uout_pow_of_mem_ultraSet_B_pow (k : ℕ) :
 and projects to `1` in `M.L`. -/
 theorem LieSandwich.projL_eq_one_of_tendsto_escapeNorm {x : ∀ n, seq.G n}
     (hlim : Tendsto (fun n ↦ escapeNorm (S.B n) (x n)) (ultraFilter : Filter ℕ) (𝓝 0)) :
-    ∃ g : M.liftSubgroup, UltraGroup.mk x = g.1.1 ∧ M.projL g = 1 := by
+    ∃ g : M.liftSubgroup, UltraGroup.mk x = g.val.val ∧ M.projL g = 1 := by
   have hpow_B : ∀ k : ℕ, ∀ᶠ n in (ultraFilter : Filter ℕ), x n ^ k ∈ S.B n := fun k ↦ by
     have hlt := (Metric.tendsto_nhds.mp hlim) (1 / ((k + 1 : ℕ) : ℝ)) (by positivity)
     refine (S.B_props.and hlt).mono fun n ⟨⟨_, h1B, _⟩, hlt_n⟩ ↦ ?_
@@ -439,17 +439,17 @@ theorem LieSandwich.projL_eq_one_of_tendsto_escapeNorm {x : ∀ n, seq.G n}
   let g : M.liftSubgroup := ⟨⟨UltraGroup.mk x, hbd⟩, hG₀⟩
   refine ⟨g, rfl, ?_⟩
   have hpow_Uout : ∀ k : ℕ, (M.projL g) ^ k ∈ S.Uout := fun k ↦ by
-    have hmem : (g ^ k).1.1 ∈ ultraSet S.B := by
-      have heq : UltraGroup.mk (fun n ↦ x n ^ k) = (g ^ k).1.1 := by
+    have hmem : (g ^ k).val.val ∈ ultraSet S.B := by
+      have heq : UltraGroup.mk (fun n ↦ x n ^ k) = (g ^ k).val.val := by
         induction k with
         | zero => exact Quotient.sound (Filter.Eventually.of_forall fun _ ↦ pow_zero _)
         | succ m ih =>
-          have h1 : (g ^ (m + 1)).1.1 = (g ^ m).1.1 * g.1.1 := by simp [pow_succ]
+          have h1 : (g ^ (m + 1)).val.val = (g ^ m).val.val * g.val.val := by simp [pow_succ]
           rw [h1, ← ih]
           exact Quotient.sound (Filter.Eventually.of_forall fun _ ↦ pow_succ _ m)
       exact heq ▸ hpow_B k
-    obtain ⟨hbd', hG₀', hU⟩ := S.mem_Uout_of_mem_ultraSet_B (g ^ k).1.1 hmem
-    have heq : (⟨⟨(g ^ k).1.1, hbd'⟩, hG₀'⟩ : M.liftSubgroup) = g ^ k :=
+    obtain ⟨hbd', hG₀', hU⟩ := S.mem_Uout_of_mem_ultraSet_B (g ^ k).val.val hmem
+    have heq : (⟨⟨(g ^ k).val.val, hbd'⟩, hG₀'⟩ : M.liftSubgroup) = g ^ k :=
       Subtype.ext (Subtype.ext rfl)
     rw [heq, map_pow] at hU
     exact hU
@@ -468,7 +468,7 @@ theorem LieSandwich.projL_eq_one_of_tendsto_escapeNorm {x : ∀ n, seq.G n}
 `M.L`. -/
 theorem LieSandwich.exists_escapeNorm_lt_imp_mem {W_L : Set M.L} {W_int : ∀ n, Set (seq.G n)}
     (hWL : W_L ∈ 𝓝 (1 : M.L))
-    (hWin : ∀ g : M.liftSubgroup, M.projL g ∈ W_L → g.1.1 ∈ ultraSet W_int) :
+    (hWin : ∀ g : M.liftSubgroup, M.projL g ∈ W_L → g.val.val ∈ ultraSet W_int) :
     ∃ η : ℝ, 0 < η ∧ ∀ᶠ n in (ultraFilter : Filter ℕ),
       ∀ g : seq.G n, escapeNorm (S.B n) g < η → g ∈ W_int n := by
   classical
@@ -509,7 +509,7 @@ theorem LieSandwich.exists_escapeNorm_lt_imp_mem {W_L : Set M.L} {W_int : ∀ n,
 /-- Uniform escape-norm comparability against any internal neighborhood of `1`. -/
 theorem LieSandwich.exists_escapeNorm_le_mul {W_L : Set M.L} {W_int : ∀ n, Set (seq.G n)}
     (hWL : W_L ∈ 𝓝 (1 : M.L))
-    (hWin : ∀ g : M.liftSubgroup, M.projL g ∈ W_L → g.1.1 ∈ ultraSet W_int) :
+    (hWin : ∀ g : M.liftSubgroup, M.projL g ∈ W_L → g.val.val ∈ ultraSet W_int) :
     ∃ C : ℝ, 1 ≤ C ∧ ∀ᶠ n in (ultraFilter : Filter ℕ),
       ∀ g : seq.G n, escapeNorm (W_int n) g ≤ C * escapeNorm (S.B n) g := by
   obtain ⟨η, hηpos, hη⟩ := S.exists_escapeNorm_lt_imp_mem hWL hWin
@@ -554,7 +554,7 @@ theorem LieSandwich.exists_escapeNorm_le_mul {W_L : Set M.L} {W_int : ∀ n, Set
 /-- Lower cardinality density bound for any internal neighborhood of `1` relative to `S.B n`. -/
 theorem LieSandwich.exists_ncard_ge_of_nhds_one {W_L : Set M.L} {E : ∀ n, Set (seq.G n)}
     (hWL : W_L ∈ 𝓝 (1 : M.L)) (hEfin : ∀ᶠ n in (ultraFilter : Filter ℕ), (E n).Finite)
-    (hEin : ∀ g : M.liftSubgroup, M.projL g ∈ W_L → g.1.1 ∈ ultraSet E) :
+    (hEin : ∀ g : M.liftSubgroup, M.projL g ∈ W_L → g.val.val ∈ ultraSet E) :
     ∃ c : ℝ, 0 < c ∧ ∀ᶠ n in (ultraFilter : Filter ℕ),
       c * ((S.B n).ncard : ℝ) ≤ ((E n).ncard : ℝ) := by
   classical
@@ -566,17 +566,17 @@ theorem LieSandwich.exists_ncard_ge_of_nhds_one {W_L : Set M.L} {E : ∀ n, Set 
   let lift : M.L → M.liftSubgroup := fun y ↦ Classical.choose (M.projL_surjective y)
   have hlift : ∀ y : M.L, M.projL (lift y) = y :=
     fun y ↦ Classical.choose_spec (M.projL_surjective y)
-  let F : Finset seq.boundedSubgroup := s.image (fun y ↦ (lift y).1)
-  have hcov : ultraSet S.B ⊆ ⋃ x ∈ F, x.1 • ultraSet E := fun g hg ↦ by
+  let F : Finset seq.boundedSubgroup := s.image (fun y ↦ (lift y).val)
+  have hcov : ultraSet S.B ⊆ ⋃ x ∈ F, x.val • ultraSet E := fun g hg ↦ by
     obtain ⟨hbd, hG₀, hmem⟩ := S.mem_Uout_of_mem_ultraSet_B g hg
     obtain ⟨y, hys, w, hwW₀, hwy⟩ := Set.mem_iUnion₂.mp (hs hmem)
-    refine Set.mem_iUnion₂.mpr ⟨(lift y).1, Finset.mem_image_of_mem _ hys, ?_⟩
+    refine Set.mem_iUnion₂.mpr ⟨(lift y).val, Finset.mem_image_of_mem _ hys, ?_⟩
     let gg : M.liftSubgroup := ⟨⟨g, hbd⟩, hG₀⟩
-    have hdiff : ((lift y)⁻¹ * gg).1.1 ∈ ultraSet E := by
+    have hdiff : ((lift y)⁻¹ * gg).val.val ∈ ultraSet E := by
       refine hEin ((lift y)⁻¹ * gg) ?_
       rw [map_mul, map_inv, hlift y, ← hwy, inv_mul_cancel_left]
       exact hW₀W hwW₀
-    exact ⟨((lift y)⁻¹ * gg).1.1, hdiff, by change (lift y).1.1 * ((lift y).1.1⁻¹ * g) = g; group⟩
+    exact ⟨((lift y)⁻¹ * gg).val.val, hdiff, mul_inv_cancel_left (lift y).val.val g⟩
   have hcard := LieQuotient.exists_ncard_le_of_finset_cover
     (S.B_props.mono fun _ h ↦ h.1) hEfin hcov
   let C : ℝ := (F.card : ℝ) + 1
@@ -596,7 +596,7 @@ theorem LieSandwich.exists_lower_pos_conv_bump {K_φ : Set M.L} (hKφc : IsCompa
       (∀ᶠ n in (ultraFilter : Filter ℕ), ∀ x, x ∉ S.B n → φ n x = 0) ∧
       (∀ ε : ℝ, 0 < ε → ∃ (W : Set M.L) (Z : ∀ n, Set (seq.G n)),
         W ∈ 𝓝 (1 : M.L) ∧
-        (∀ g : M.liftSubgroup, M.projL g ∈ W → g.1.1 ∈ ultraSet Z) ∧
+        (∀ g : M.liftSubgroup, M.projL g ∈ W → g.val.val ∈ ultraSet Z) ∧
         (∀ᶠ n in (ultraFilter : Filter ℕ), ∀ x : seq.G n, ∀ z ∈ Z n,
           |φ n (x * z) - φ n x| ≤ ε)) ∧
       (∀ᶠ n in (ultraFilter : Filter ℕ), ∀ E : Finset (seq.G n),
@@ -850,7 +850,7 @@ theorem LieSandwich.exists_escape_sum_bound {seq : ApproxSeq} {M : LieQuotient s
   obtain ⟨hw_bd, hw_G₀, -⟩ := S.mem_Uout_pow_of_mem_ultraSet_B_pow 2 _ hw_u2
   let gw : M.liftSubgroup := ⟨⟨UltraGroup.mk (fun n ↦ (w n).prod), hw_bd⟩, hw_G₀⟩
   have hgw_ne1 : M.projL gw ≠ 1 := fun h1 ↦ by
-    have hmem : gw.1.1 ∈ ultraSet S.B :=
+    have hmem : gw.val.val ∈ ultraSet S.B :=
       S.mem_ultraSet_B_of_mem_Uin gw (h1 ▸ mem_of_mem_nhds S.Uin_mem_nhds)
     obtain ⟨n, hB, hnotB⟩ := (hmem.and (hw_all.mono fun _ h ↦ h.2.2.2.1)).exists
     exact hnotB hB
@@ -893,7 +893,7 @@ theorem LieSandwich.exists_escape_sum_bound {seq : ApproxSeq} {M : LieQuotient s
     (hf_props.and hφ_supp).mono fun n ⟨⟨_, _, hfs, _⟩, hφs⟩ x hx ↦
       finRightConv_eq_zero_of_not_mem _ _ hfs hφs (by rwa [← pow_succ])
   have hF_equi : ∀ ε : ℝ, 0 < ε → ∃ (W : Set M.L) (Z : ∀ n, Set (seq.G n)),
-      W ∈ 𝓝 (1 : M.L) ∧ (∀ g : M.liftSubgroup, M.projL g ∈ W → g.1.1 ∈ ultraSet Z) ∧
+      W ∈ 𝓝 (1 : M.L) ∧ (∀ g : M.liftSubgroup, M.projL g ∈ W → g.val.val ∈ ultraSet Z) ∧
       (∀ᶠ n in (ultraFilter : Filter ℕ), ∀ x : seq.G n, ∀ z ∈ Z n,
         |F n (x * z) - F n x| ≤ ε) := fun ε hε ↦ by
     obtain ⟨W, Z, hW, hZin, hZbd⟩ := hφ_equi (ε / C₂) (by positivity)
@@ -1014,7 +1014,7 @@ theorem LieSandwich.exists_escape_sum_bound {seq : ApproxSeq} {M : LieQuotient s
       rw [hueq x]
       exact finRightConv_eq_zero_of_not_mem _ _ hvs hφs (by rwa [← pow_succ])
   have hu_equi : ∀ ε : ℝ, 0 < ε → ∃ (W : Set M.L) (Z : ∀ n, Set (seq.G n)),
-      W ∈ 𝓝 (1 : M.L) ∧ (∀ g : M.liftSubgroup, M.projL g ∈ W → g.1.1 ∈ ultraSet Z) ∧
+      W ∈ 𝓝 (1 : M.L) ∧ (∀ g : M.liftSubgroup, M.projL g ∈ W → g.val.val ∈ ultraSet Z) ∧
       (∀ᶠ n in (ultraFilter : Filter ℕ), ∀ x : seq.G n, ∀ z ∈ Z n,
         |u n (x * z) - u n x| ≤ ε) := fun ε hε ↦ by
     obtain ⟨W, Z, hW, hZin, hZbd⟩ := hφ_equi (ε / C₃) (by positivity)
@@ -1035,7 +1035,7 @@ theorem LieSandwich.exists_escape_sum_bound {seq : ApproxSeq} {M : LieQuotient s
   -- Prove `u_lim y = 0` for all `y : M.L` by telescoping `M_step n = ⌊E n / η n (b n)⌋₊` steps.
   let M_step : ℕ → ℕ := fun n ↦ Nat.floor (E n / η n (b n))
   have hpow_one : ∀ j : ℕ → ℕ, (∀ᶠ n in (ultraFilter : Filter ℕ), j n ≤ M_step n) →
-      ∃ h : M.liftSubgroup, UltraGroup.mk (fun n ↦ b n ^ j n) = h.1.1 ∧ M.projL h = 1 := by
+      ∃ h : M.liftSubgroup, UltraGroup.mk (fun n ↦ b n ^ j n) = h.val.val ∧ M.projL h = 1 := by
     intro j hj
     refine S.projL_eq_one_of_tendsto_escapeNorm ?_
     rw [Metric.tendsto_nhds]
@@ -1064,7 +1064,7 @@ theorem LieSandwich.exists_escape_sum_bound {seq : ApproxSeq} {M : LieQuotient s
   have hulim_zero : ∀ y : M.L, u_lim y = 0 := fun y ↦ by
     by_contra hne
     obtain ⟨gy, hgy⟩ := M.projL_surjective y
-    obtain ⟨xy, hxy⟩ := UltraGroup.mk_surjective gy.1.1
+    obtain ⟨xy, hxy⟩ := UltraGroup.mk_surjective gy.val.val
     let ε : ℝ := |u_lim y| / 4
     have hε : 0 < ε := by positivity
     have hu_unif := M.eventually_forall_le_abs_sub_le hulim_conv hpow_one gy xy hxy hε
@@ -1140,7 +1140,7 @@ theorem LieSandwich.exists_escape_sum_bound {seq : ApproxSeq} {M : LieQuotient s
   -- Deduce `M.projL gw ∈ leftStabilizer F_lim = ⊥`, contradicting `hgw_ne1`.
   have hstab : M.projL gw ∈ leftStabilizer F_lim := fun y ↦ by
     obtain ⟨gy, hgy⟩ := M.projL_surjective y
-    obtain ⟨xy, hxy⟩ := UltraGroup.mk_surjective gy.1.1
+    obtain ⟨xy, hxy⟩ := UltraGroup.mk_surjective gy.val.val
     refine eq_of_abs_sub_le_all fun ε hε ↦ ?_
     have hu_small := M.eventually_forall_abs_le_of_limit_eq_zero
       (fun g hg ↦ by
@@ -1187,7 +1187,7 @@ theorem LieSandwich.exists_escape_sum_bound {seq : ApproxSeq} {M : LieQuotient s
           _ = ε := div_mul_cancel₀ ε (ne_of_gt hEpos)
       exact (abs_left_translate_sub_le hFb (w n).prod (xy n)).trans hprod_le
     have hlim1 := hFlim_conv (gw⁻¹ * gy) (fun n ↦ (w n).prod⁻¹ * xy n) (by
-      change (UltraGroup.mk (fun n ↦ (w n).prod))⁻¹ * UltraGroup.mk xy = gw.1.1⁻¹ * gy.1.1
+      change (UltraGroup.mk (fun n ↦ (w n).prod))⁻¹ * UltraGroup.mk xy = gw.val.val⁻¹ * gy.val.val
       rw [hxy])
     rw [map_mul, map_inv, hgy] at hlim1
     have hlim2 := hFlim_conv gy xy hxy

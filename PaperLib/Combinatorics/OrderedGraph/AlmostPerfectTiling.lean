@@ -154,13 +154,14 @@ private lemma orderedCopy_orderedCompleteMultipartite_of_sets {k n : ℕ} (G : S
     rcases eq_or_lt_of_le (monotone_intervalPart s huv.le) with hEq | hlt
     · have hpu := (intervalPart_eq_iff s u (intervalPart s u)).mp rfl
       have hpv := (intervalPart_eq_iff s v (intervalPart s v)).mp rfl
-      have hidx_lt : ((intervalSigmaEquiv s).symm u).2.1 < ((intervalSigmaEquiv s).symm v).2.1 := by
-        change u.1 - intervalPrefixSum s (intervalPart s u) <
-          v.1 - intervalPrefixSum s (intervalPart s v)
-        have : u.1 < v.1 := huv; rw [hEq] at hpu ⊢; omega
+      have hidx_lt : ((intervalSigmaEquiv s).symm u).2.val <
+          ((intervalSigmaEquiv s).symm v).2.val := by
+        change u.val - intervalPrefixSum s (intervalPart s u) <
+          v.val - intervalPrefixSum s (intervalPart s v)
+        have : u.val < v.val := huv; rw [hEq] at hpu ⊢; omega
       have hcast : ∀ {i j : Fin k} (hij : i = j) (a : Fin (s i)),
           (V i).orderEmbOfFin (hcard i) a =
-            (V j).orderEmbOfFin (hcard j) ⟨a.1, hij ▸ a.isLt⟩ := by rintro i _ rfl _; rfl
+            (V j).orderEmbOfFin (hcard j) ⟨a.val, hij ▸ a.isLt⟩ := by rintro i _ rfl _; rfl
       have hEq_fst : ((intervalSigmaEquiv s).symm u).1 = ((intervalSigmaEquiv s).symm v).1 := by
         simpa using hEq
       dsimp only [emb]; rw [hcast hEq_fst ((intervalSigmaEquiv s).symm u).2]
@@ -327,7 +328,7 @@ theorem exists_propOrderedTiling_of_isSimpleBottlegraph {h k : ℕ} {H : SimpleG
       rw [hT_card, Nat.cast_mul, Nat.cast_sub ht_ge_k]; field_simp [ht_pos.ne']
     refine ⟨ℳ_T, hℳ_T_til, hℳ_T_sub.trans hA_sub, ?_⟩
     rw [hfactor, hℳ_T_cov, Nat.cast_mul]
-  choose F hF_til hF_sub hF_cov using fun T : {T // T ∈ ℬ} ↦ hper_T T.1 T.2
+  choose F hF_til hF_sub hF_cov using fun T : {T // T ∈ ℬ} ↦ hper_T T.val T.property
   let F' : Finset (Fin n) → Finset (Finset (Fin n)) := fun T ↦ if hT : T ∈ ℬ then F ⟨T, hT⟩ else ∅
   have hF'_til : ∀ T ∈ ℬ, H.IsOrderedTiling G (F' T) := fun T hT ↦ by
     dsimp only [F']; rw [dite_eq_left hT]; exact hF_til ⟨T, hT⟩
@@ -364,23 +365,23 @@ private lemma exists_isOrderedTiling_of_eq_bot {h : ℕ} (hh : 1 ≤ h) (H : Sim
   classical
   subst hbot; let q : ℕ := n / h; have hqh : q * h ≤ n := Nat.div_mul_le_self n h
   let f : Fin q → OrderedCopy (⊥ : SimpleGraph (Fin h)) G := fun k ↦
-    OrderedCopy.ofStrictMono (fun i : Fin h ↦ ⟨k.1 * h + i.1, by
-        have hk : (k.1 + 1) * h ≤ q * h := Nat.mul_le_mul_right h k.2
-        have hi : i.1 < h := i.2
-        have hadd : k.1 * h + h = (k.1 + 1) * h := by ring
+    OrderedCopy.ofStrictMono (fun i : Fin h ↦ ⟨k.val * h + i.val, by
+        have hk : (k.val + 1) * h ≤ q * h := Nat.mul_le_mul_right h k.isLt
+        have hi : i.val < h := i.isLt
+        have hadd : k.val * h + h = (k.val + 1) * h := by ring
         omega⟩)
-      (fun i₁ i₂ hlt ↦ Fin.lt_def.mpr (by have : i₁.1 < i₂.1 := hlt; dsimp only; omega))
+      (fun i₁ i₂ hlt ↦ Fin.lt_def.mpr (by have : i₁.val < i₂.val := hlt; dsimp only; omega))
       (fun h ↦ h.elim)
   let blk : Fin q → Finset (Fin n) := fun k ↦ Finset.univ.image (f k)
   have hblk_disj : Pairwise fun k₁ k₂ : Fin q ↦ Disjoint (blk k₁) (blk k₂) := fun k₁ k₂ hne ↦ by
     refine Finset.disjoint_left.mpr fun v hv₁ hv₂ ↦ ?_
     rcases mem_image.mp hv₁ with ⟨i₁, -, rfl⟩; rcases mem_image.mp hv₂ with ⟨i₂, -, hEq⟩
-    have hval : k₂.1 * h + i₂.1 = k₁.1 * h + i₁.1 := congrArg Fin.val hEq
-    have hdiv₁ : (h * k₁.1 + i₁.1) / h = k₁.1 := by
-      rw [Nat.mul_add_div hh, Nat.div_eq_of_lt i₁.2, add_zero]
-    have hdiv₂ : (h * k₂.1 + i₂.1) / h = k₂.1 := by
-      rw [Nat.mul_add_div hh, Nat.div_eq_of_lt i₂.2, add_zero]
-    rw [mul_comm k₂.1 h, mul_comm k₁.1 h] at hval
+    have hval : k₂.val * h + i₂.val = k₁.val * h + i₁.val := congrArg Fin.val hEq
+    have hdiv₁ : (h * k₁.val + i₁.val) / h = k₁.val := by
+      rw [Nat.mul_add_div hh, Nat.div_eq_of_lt i₁.isLt, add_zero]
+    have hdiv₂ : (h * k₂.val + i₂.val) / h = k₂.val := by
+      rw [Nat.mul_add_div hh, Nat.div_eq_of_lt i₂.isLt, add_zero]
+    rw [mul_comm k₂.val h, mul_comm k₁.val h] at hval
     exact hne (Fin.ext (by rw [← hdiv₁, ← hdiv₂, hval]))
   refine ⟨Finset.univ.image blk,
     isOrderedTiling_iff.mpr ⟨fun S hS T hT hST ↦ ?_, fun S hS ↦ ?_⟩, ?_⟩
@@ -396,13 +397,14 @@ private lemma exists_isOrderedTiling_of_eq_bot {h : ℕ} (hh : 1 ≤ h) (H : Sim
     simp_rw [hcard]; rw [sum_const, card_univ, Fintype.card_fin, smul_eq_mul]
 
 private def apexPad {n : ℕ} (G : SimpleGraph (Fin n)) (u : ℕ) : SimpleGraph (Fin (n + u)) where
-  Adj i j := if hi : i.1 < n then if hj : j.1 < n then G.Adj ⟨i.1, hi⟩ ⟨j.1, hj⟩ else True
-    else if _ : j.1 < n then True else i ≠ j
+  Adj i j := if hi : i.val < n then if hj : j.val < n then G.Adj ⟨i.val, hi⟩ ⟨j.val, hj⟩ else True
+    else if _ : j.val < n then True else i ≠ j
   symm.symm i j h := by
-    by_cases hi : i.1 < n <;> by_cases hj : j.1 < n <;> simp only [hi, hj, ↓reduceDIte] at h ⊢ <;>
+    by_cases hi : i.val < n <;> by_cases hj : j.val < n <;> simp only [hi, hj, ↓reduceDIte] at h ⊢
+        <;>
       exact h.symm
   loopless.irrefl i h := by
-    by_cases hi : i.1 < n
+    by_cases hi : i.val < n
     · simp only [hi, ↓reduceDIte] at h; exact G.loopless.irrefl _ h
     · simp only [hi, ↓reduceDIte, ne_eq, not_true_eq_false] at h
 
@@ -415,23 +417,23 @@ private lemma minDegree_apexPad_ge {n : ℕ} (hn : 1 ≤ n) (G : SimpleGraph (Fi
   have hne : Nonempty (Fin (n + u)) := Fin.pos_iff_nonempty.mp (by omega)
   obtain ⟨i, hi_min⟩ := (apexPad G u).exists_minimal_degree_vertex
   rw [hi_min, ← (apexPad G u).card_neighborFinset_eq_degree]
-  by_cases hi : i.1 < n
-  · let i₀ : Fin n := ⟨i.1, hi⟩
+  by_cases hi : i.val < n
+  · let i₀ : Fin n := ⟨i.val, hi⟩
     let origNbrs := (G.neighborFinset i₀).image (Fin.castAdd u)
     let apexNbrs := (Finset.univ : Finset (Fin u)).image (Fin.natAdd n)
     have hdisj : Disjoint origNbrs apexNbrs := Finset.disjoint_left.mpr fun v hv₁ hv₂ ↦ by
       rcases mem_image.mp hv₁ with ⟨a, -, rfl⟩; rcases mem_image.mp hv₂ with ⟨b, -, hEq⟩
-      have hval : n + b.1 = a.1 := congrArg Fin.val hEq; have := a.isLt; omega
+      have hval : n + b.val = a.val := congrArg Fin.val hEq; have := a.isLt; omega
     have hsub : origNbrs ∪ apexNbrs ⊆ (apexPad G u).neighborFinset i := fun v hv ↦ by
       rw [mem_neighborFinset]
       rcases mem_union.mp hv with hv₁ | hv₂
       · rcases mem_image.mp hv₁ with ⟨a, ha, rfl⟩
-        change (if hi' : i.1 < n then if hj' : (Fin.castAdd u a).1 < n then _ else True else _)
-        rw [dite_eq_left hi, dite_eq_left (show (Fin.castAdd u a).1 < n from a.isLt)]
+        change (if hi' : i.val < n then if hj' : (Fin.castAdd u a).val < n then _ else True else _)
+        rw [dite_eq_left hi, dite_eq_left (show (Fin.castAdd u a).val < n from a.isLt)]
         exact (G.mem_neighborFinset i₀ a).mp ha
       · rcases mem_image.mp hv₂ with ⟨b, -, rfl⟩
-        change (if hi' : i.1 < n then if hj' : (Fin.natAdd n b).1 < n then _ else True else _)
-        rw [dite_eq_left hi, dite_eq_right (show ¬ (Fin.natAdd n b).1 < n by simp)]; trivial
+        change (if hi' : i.val < n then if hj' : (Fin.natAdd n b).val < n then _ else True else _)
+        rw [dite_eq_left hi, dite_eq_right (show ¬ (Fin.natAdd n b).val < n by simp)]; trivial
     calc G.minDegree + u ≤ G.degree i₀ + u := Nat.add_le_add_right (G.minDegree_le_degree i₀) u
       _ = #(origNbrs ∪ apexNbrs) := by
           rw [card_union_of_disjoint hdisj, card_image_of_injective _ (Fin.castAdd_injective n u),
@@ -440,9 +442,9 @@ private lemma minDegree_apexPad_ge {n : ℕ} (hn : 1 ≤ n) (G : SimpleGraph (Fi
       _ ≤ #((apexPad G u).neighborFinset i) := card_le_card hsub
   · have hsub : Finset.univ.erase i ⊆ (apexPad G u).neighborFinset i := fun j hj ↦ by
       rw [mem_neighborFinset]
-      change (if hi' : i.1 < n then _ else if hj' : j.1 < n then True else i ≠ j)
+      change (if hi' : i.val < n then _ else if hj' : j.val < n then True else i ≠ j)
       rw [dite_eq_right hi]
-      by_cases hj_lt : j.1 < n
+      by_cases hj_lt : j.val < n
       · rw [dite_eq_left hj_lt]; trivial
       · rw [dite_eq_right hj_lt]; exact (mem_erase.mp hj).1.symm
     have : Nonempty (Fin n) := Fin.pos_iff_nonempty.mp hn
@@ -459,21 +461,22 @@ private lemma restrict_tiling_from_apexPad {h n u : ℕ} {H : SimpleGraph (Fin h
       #(ℳ'.biUnion id) ≤ #(ℳ.biUnion id) + u * h := by
   classical
   rcases isOrderedTiling_iff.mp hℳ' with ⟨hdisj', hcopy'⟩
-  let good := ℳ'.filter fun S ↦ ∀ v ∈ S, v.1 < n
-  let bad := ℳ'.filter fun S ↦ ¬ ∀ v ∈ S, v.1 < n
+  let good := ℳ'.filter fun S ↦ ∀ v ∈ S, v.val < n
+  let bad := ℳ'.filter fun S ↦ ¬ ∀ v ∈ S, v.val < n
   have hbad_card : #bad ≤ u := by
-    have hex : ∀ S : {S // S ∈ bad}, ∃ v ∈ S.1, n ≤ v.1 := fun S ↦ by
-      have hnot := (mem_filter.mp S.2).2; push Not at hnot; exact hnot
+    have hex : ∀ S : {S // S ∈ bad}, ∃ v ∈ S.val, n ≤ v.val := fun S ↦ by
+      have hnot := (mem_filter.mp S.property).2; push Not at hnot; exact hnot
     choose pick hpick_mem hpick_ge using hex
     let toApex : {S // S ∈ bad} → Fin u := fun S ↦
-      ⟨(pick S).1 - n, by have := (pick S).isLt; have := hpick_ge S; omega⟩
+      ⟨(pick S).val - n, by have := (pick S).isLt; have := hpick_ge S; omega⟩
     have hinj : Injective toApex := fun S₁ S₂ hEq ↦ by
-      have hval : (pick S₁).1 - n = (pick S₂).1 - n := congrArg Fin.val hEq
+      have hval : (pick S₁).val - n = (pick S₂).val - n := congrArg Fin.val hEq
       have := hpick_ge S₁; have := hpick_ge S₂
       have hpEq : pick S₁ = pick S₂ := Fin.ext (by omega)
       by_contra hne
       exact Finset.disjoint_left.mp
-        (hdisj' (mem_of_mem_filter _ S₁.2) (mem_of_mem_filter _ S₂.2) (Subtype.ext_iff.ne.mp hne))
+        (hdisj' (mem_of_mem_filter _ S₁.property) (mem_of_mem_filter _ S₂.property)
+            (Subtype.ext_iff.ne.mp hne))
         (hpick_mem S₁) (hpEq ▸ hpick_mem S₂)
     simpa [Fintype.card_coe, Fintype.card_fin] using Fintype.card_le_of_injective toApex hinj
   have hbad_verts : #(bad.biUnion id) ≤ u * h := by
@@ -487,7 +490,7 @@ private lemma restrict_tiling_from_apexPad {h n u : ℕ} {H : SimpleGraph (Fin h
   have hpre_img : ∀ S ∈ good, (pre S).image (Fin.castAdd u) = S := fun S hS ↦ by
     ext x; simp only [mem_image, mem_filter, mem_univ, true_and, pre]
     exact ⟨fun ⟨v, hvS, hEq⟩ ↦ hEq ▸ hvS,
-      fun hxS ↦ ⟨⟨x.1, (mem_filter.mp hS).2 x hxS⟩, hxS, Fin.ext rfl⟩⟩
+      fun hxS ↦ ⟨⟨x.val, (mem_filter.mp hS).2 x hxS⟩, hxS, Fin.ext rfl⟩⟩
   let ℳ : Finset (Finset (Fin n)) := good.image pre
   have hℳ_til : H.IsOrderedTiling G ℳ := by
     refine isOrderedTiling_iff.mpr ⟨fun A hA B hB hne ↦ ?_, fun A hA ↦ ?_⟩
@@ -497,21 +500,21 @@ private lemma restrict_tiling_from_apexPad {h n u : ℕ} {H : SimpleGraph (Fin h
         (mem_filter.mp hvS).2 (mem_filter.mp hvT).2
     · rcases mem_image.mp hA with ⟨S, hS, rfl⟩
       rcases spansOrderedCopy_iff.mp (hcopy' S (mem_of_mem_filter S hS)) with ⟨f, hf⟩
-      have hfw_lt : ∀ w : Fin h, (f w).1 < n := fun w ↦
+      have hfw_lt : ∀ w : Fin h, (f w).val < n := fun w ↦
         (mem_filter.mp hS).2 (f w) (mem_coe.mp (hf ▸ Set.mem_range_self w))
       let f₀ : OrderedCopy H G :=
-        OrderedCopy.ofStrictMono (fun w : Fin h ↦ ⟨(f w).1, hfw_lt w⟩)
+        OrderedCopy.ofStrictMono (fun w : Fin h ↦ ⟨(f w).val, hfw_lt w⟩)
           (fun _ _ hlt ↦ f.strictMono hlt)
           (fun {w₁ w₂} hadj ↦ by
             have hadj' := f.map_adj hadj
-            change (if hi' : (f w₁).1 < n then if hj' : (f w₂).1 < n then _ else True
+            change (if hi' : (f w₁).val < n then if hj' : (f w₂).val < n then _ else True
               else _) at hadj'
             rwa [dite_eq_left (hfw_lt w₁), dite_eq_left (hfw_lt w₂)] at hadj')
       refine spansOrderedCopy_iff.mpr ⟨f₀, ?_⟩
       ext v; simp only [Set.mem_range, mem_coe, mem_filter, mem_univ, true_and, pre]
       exact ⟨fun ⟨w, hw⟩ ↦ hw ▸ mem_coe.mp (hf ▸ Set.mem_range_self w),
         fun hvS ↦ let ⟨w, hw⟩ := hf.symm ▸ mem_coe.mpr hvS
-          ⟨w, Fin.ext (show (f₀ w).1 = v.1 from congrArg (@Fin.val (n + u)) hw)⟩⟩
+          ⟨w, Fin.ext (show (f₀ w).val = v.val from congrArg (@Fin.val (n + u)) hw)⟩⟩
   have hgood_card : #(good.biUnion id) = #(ℳ.biUnion id) := by
     have himg_bi : (ℳ.biUnion id).image (Fin.castAdd u) = good.biUnion id := by
       ext x; simp only [mem_image, mem_biUnion, id_eq, ℳ]
@@ -521,7 +524,7 @@ private lemma restrict_tiling_from_apexPad {h n u : ℕ} {H : SimpleGraph (Fin h
       exact ⟨v, ⟨pre S, ⟨S, hS, rfl⟩, hv⟩, rfl⟩
     rw [← himg_bi, card_image_of_injective _ (Fin.castAdd_injective n u)]
   have hsub_gb : ℳ' ⊆ good ∪ bad := fun S hS ↦
-    if h : ∀ v ∈ S, v.1 < n then mem_union_left _ (mem_filter.mpr ⟨hS, h⟩)
+    if h : ∀ v ∈ S, v.val < n then mem_union_left _ (mem_filter.mpr ⟨hS, h⟩)
     else mem_union_right _ (mem_filter.mpr ⟨hS, h⟩)
   refine ⟨ℳ, hℳ_til, ?_⟩
   calc #(ℳ'.biUnion id)

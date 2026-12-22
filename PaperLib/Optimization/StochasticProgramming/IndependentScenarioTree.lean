@@ -40,6 +40,12 @@ recourse matrix systems, extending `PaperLib.Optimization.StochasticProgramming.
 - **Block-separable matrices**: `blockTriangular_mulVec_eq_iff`,
   `blockSeparable_mulVec_eq_iff`, `blockTriangular_mulVec_le_iff`,
   `blockSeparable_mulVec_le_iff`.
+
+## References
+
+* Si Zhang, Paul Mingzheng Tang, Hoong Chuin Lau, *A Nurse Staffing and Scheduling Problem with
+  Bounded Flexibility and Demand Uncertainty*, arXiv:2505.22124 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -58,7 +64,7 @@ variable {H : ℕ} {Ξ : Fin H → Type u}
 alphabets `Ξ : Fin H → Type u`, represented as a dependent tuple of realizations for stages
 `0, ..., k - 1`. -/
 abbrev ScenarioNode (Ξ : Fin H → Type u) (k : ℕ) (hk : k ≤ H) : Type u :=
-  ∀ i : Fin k, Ξ ⟨i.1, Nat.lt_of_lt_of_le i.2 hk⟩
+  ∀ i : Fin k, Ξ ⟨i.val, Nat.lt_of_lt_of_le i.isLt hk⟩
 
 /-- The unique root node at depth `0` of the scenario tree. -/
 def scenarioRoot (Ξ : Fin H → Type u) : ScenarioNode Ξ 0 (Nat.zero_le H) :=
@@ -98,12 +104,12 @@ depth-`k + 1` child node. -/
 def scenarioAppend {k : ℕ} {hk : k + 1 ≤ H}
     (ω : ScenarioNode Ξ k (Nat.le_of_succ_le hk)) (ξ : Ξ ⟨k, hk⟩) :
     ScenarioNode Ξ (k + 1) hk :=
-  Fin.snoc (α := fun i : Fin (k + 1) ↦ Ξ ⟨i.1, Nat.lt_of_lt_of_le i.2 hk⟩) ω ξ
+  Fin.snoc (α := fun i : Fin (k + 1) ↦ Ξ ⟨i.val, Nat.lt_of_lt_of_le i.isLt hk⟩) ω ξ
 
 lemma scenarioAppend_def {k : ℕ} {hk : k + 1 ≤ H}
     (ω : ScenarioNode Ξ k (Nat.le_of_succ_le hk)) (ξ : Ξ ⟨k, hk⟩) :
     scenarioAppend (hk := hk) ω ξ =
-      Fin.snoc (α := fun i : Fin (k + 1) ↦ Ξ ⟨i.1, Nat.lt_of_lt_of_le i.2 hk⟩) ω ξ := rfl
+      Fin.snoc (α := fun i : Fin (k + 1) ↦ Ξ ⟨i.val, Nat.lt_of_lt_of_le i.isLt hk⟩) ω ξ := rfl
 
 @[simp, grind =] lemma scenarioAppend_castSucc {k : ℕ} {hk : k + 1 ≤ H}
     (ω : ScenarioNode Ξ k (Nat.le_of_succ_le hk)) (ξ : Ξ ⟨k, hk⟩) (i : Fin k) :
@@ -152,15 +158,15 @@ def scenarioEquivSucc (Ξ : Fin H → Type u) (k : ℕ) (hk : k + 1 ≤ H) :
 /-- Independent product probability `∏ i, pBar _ (ω i)` of a depth-`k` scenario node `ω`. -/
 def scenarioProb (pBar : (h : Fin H) → Ξ h → ℝ) {k : ℕ} {hk : k ≤ H}
     (ω : ScenarioNode Ξ k hk) : ℝ :=
-  ∏ i : Fin k, pBar ⟨i.1, Nat.lt_of_lt_of_le i.2 hk⟩ (ω i)
+  ∏ i : Fin k, pBar ⟨i.val, Nat.lt_of_lt_of_le i.isLt hk⟩ (ω i)
 
 lemma scenarioProb_def (pBar : (h : Fin H) → Ξ h → ℝ) {k : ℕ} {hk : k ≤ H}
     (ω : ScenarioNode Ξ k hk) :
-    scenarioProb pBar ω = ∏ i : Fin k, pBar ⟨i.1, Nat.lt_of_lt_of_le i.2 hk⟩ (ω i) := rfl
+    scenarioProb pBar ω = ∏ i : Fin k, pBar ⟨i.val, Nat.lt_of_lt_of_le i.isLt hk⟩ (ω i) := rfl
 
 @[simp, grind =] lemma scenarioProb_apply (pBar : (h : Fin H) → Ξ h → ℝ) {k : ℕ} {hk : k ≤ H}
     (ω : ScenarioNode Ξ k hk) :
-    scenarioProb pBar ω = ∏ i : Fin k, pBar ⟨i.1, Nat.lt_of_lt_of_le i.2 hk⟩ (ω i) := rfl
+    scenarioProb pBar ω = ∏ i : Fin k, pBar ⟨i.val, Nat.lt_of_lt_of_le i.isLt hk⟩ (ω i) := rfl
 
 /-- Nonnegativity of `scenarioProb` whenever all stage weights are nonnegative. -/
 theorem scenarioProb_nonneg {pBar : (h : Fin H) → Ξ h → ℝ} (hp : ∀ h ξ, 0 ≤ pBar h ξ)

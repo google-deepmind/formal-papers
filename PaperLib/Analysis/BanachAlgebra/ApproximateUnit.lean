@@ -37,6 +37,11 @@ unit satisfies `a * uᵢ → a` (`Tendsto (a * ·) l (𝓝 a)`).
 * `NormedRing.exists_hasContractiveRight_and_not_hasBoundedLeft`,
   `NormedRing.exists_hasContractiveLeft_and_not_hasBoundedRight`,
   `NormedRing.exists_hasBounded_and_not_hasContractive`
+
+## References
+
+* Charalampos Magiatis, *Ideals with approximate unit in semicrossed products*, arXiv:2301.04380
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -427,15 +432,15 @@ private lemma exists_net_tendsto_filter_of_eventually_norm_le {l : Filter A} [hl
   let Λ : Type u := OrderDual {s : Set A // s ∈ l ∧ s ⊆ E}
   let _ : Nonempty Λ := ⟨OrderDual.toDual ⟨E, hb, Set.Subset.rfl⟩⟩
   have _ : IsDirectedOrder Λ := ⟨fun s t ↦
-    ⟨OrderDual.toDual ⟨(OrderDual.ofDual s).1 ∩ (OrderDual.ofDual t).1,
-      inter_mem (OrderDual.ofDual s).2.1 (OrderDual.ofDual t).2.1,
-      Set.inter_subset_left.trans (OrderDual.ofDual s).2.2⟩,
+    ⟨OrderDual.toDual ⟨(OrderDual.ofDual s).val ∩ (OrderDual.ofDual t).val,
+      inter_mem (OrderDual.ofDual s).property.1 (OrderDual.ofDual t).property.1,
+      Set.inter_subset_left.trans (OrderDual.ofDual s).property.2⟩,
       Set.inter_subset_left, Set.inter_subset_right⟩⟩
-  let u : Λ → A := fun s ↦ (hl.nonempty_of_mem (OrderDual.ofDual s).2.1).choose
-  have hu : ∀ s : Λ, u s ∈ (OrderDual.ofDual s).1 :=
-    fun s ↦ (hl.nonempty_of_mem (OrderDual.ofDual s).2.1).choose_spec
+  let u : Λ → A := fun s ↦ (hl.nonempty_of_mem (OrderDual.ofDual s).property.1).choose
+  have hu : ∀ s : Λ, u s ∈ (OrderDual.ofDual s).val :=
+    fun s ↦ (hl.nonempty_of_mem (OrderDual.ofDual s).property.1).choose_spec
   refine ⟨Λ, inferInstance, inferInstance, inferInstance, u,
-    fun s ↦ (OrderDual.ofDual s).2.2 (hu s), fun U hU ↦ ?_⟩
+    fun s ↦ (OrderDual.ofDual s).property.2 (hu s), fun U hU ↦ ?_⟩
   rw [mem_map, mem_atTop_sets]
   exact ⟨OrderDual.toDual ⟨U ∩ E, inter_mem hU hb, Set.inter_subset_right⟩,
     fun s hs ↦ (hs (hu s)).1⟩
@@ -924,10 +929,10 @@ noncomputable def vanishingSubalgebraLinearIsometryEquiv {X : Type*} [Topologica
     fun x hx ↦ PaperLib.ZeroAtInftyContinuousMap.extendZero_apply_of_notMem hK.isOpen_compl f
       (by simpa using hx)
   have hex (g : ↥(vanishingSubalgebra K)) :
-      ∃ f, PaperLib.ZeroAtInftyContinuousMap.extendZero hK.isOpen_compl f = g.1 := by
-    change g.1 ∈ Set.range (PaperLib.ZeroAtInftyContinuousMap.extendZero hK.isOpen_compl)
+      ∃ f, PaperLib.ZeroAtInftyContinuousMap.extendZero hK.isOpen_compl f = g.val := by
+    change g.val ∈ Set.range (PaperLib.ZeroAtInftyContinuousMap.extendZero hK.isOpen_compl)
     rw [PaperLib.ZeroAtInftyContinuousMap.range_extendZero hK.isOpen_compl]
-    exact fun x hx ↦ g.2 x (by simpa using hx)
+    exact fun x hx ↦ g.property x (by simpa using hx)
   exact
     { toFun := fun f ↦ ⟨PaperLib.ZeroAtInftyContinuousMap.extendZero hK.isOpen_compl f, hmem f⟩
       invFun := fun g ↦ (hex g).choose
@@ -972,9 +977,9 @@ theorem exists_net_contractiveApproximateUnit_vanishing {X : Type u} [Topologica
   obtain ⟨Λ, hne, hpre, hdir, u, hnorm, htl, htr⟩ :=
     hasContractiveApproximateUnit_vanishingSubalgebra hK
   let f₀ f hf : ↥(vanishingSubalgebra K) := ⟨f, hf⟩
-  exact ⟨Λ, hne, hpre, hdir, fun i ↦ (u i).1, fun i x hx ↦ (u i).2 x hx, hnorm, fun f hf ↦
-    ⟨(continuous_subtype_val.tendsto _).comp (htl (f₀ f hf)),
-      (continuous_subtype_val.tendsto _).comp (htr (f₀ f hf))⟩⟩
+  exact ⟨Λ, hne, hpre, hdir, fun i ↦ (u i).val, fun i x hx ↦ (u i).property x hx, hnorm, fun f hf ↦
+    ⟨(continuous_subtypeVal.tendsto _).comp (htl (f₀ f hf)),
+      (continuous_subtypeVal.tendsto _).comp (htr (f₀ f hf))⟩⟩
 
 end ZeroAtInftyContinuousMap
 
@@ -1069,11 +1074,12 @@ theorem exists_hasContractiveRight_and_not_hasBoundedLeft :
   refine ⟨finTwoRightColSubalgebra, HasContractiveRightApproximateUnit.of_net (fun _ : Unit ↦ e₁₁)
     (fun _ ↦ by simpa [e₁₁] using (norm_matrix_unit_eq_one 1).le) (fun a ↦ by
       have h : a * e₁₁ = a := by
-        ext i j; fin_cases i <;> fin_cases j <;> simp [e₁₁, CStarMatrix.mul_apply, a.2.1, a.2.2]
+        ext i j; fin_cases i <;> fin_cases j <;> simp [e₁₁, CStarMatrix.mul_apply, a.property.1,
+            a.property.2]
       simpa only [h] using tendsto_const_nhds), fun ⟨Λ, _, _, _, u, _, _, _, ht⟩ ↦
     not_tendsto_of_norm_sub_ge zero_lt_one (f := fun i ↦ u i * e₀₁) (a := e₀₁) (fun i ↦ by
       have h0 : u i * e₀₁ = 0 := by ext r s; fin_cases r <;> fin_cases s <;>
-        simp [e₀₁, CStarMatrix.mul_apply, Fin.sum_univ_two, (u i).2.1, (u i).2.2]
+        simp [e₀₁, CStarMatrix.mul_apply, Fin.sum_univ_two, (u i).property.1, (u i).property.2]
       rw [h0, zero_sub, norm_neg]; exact norm_single_zero_one_ge_one) (ht e₀₁)⟩
 
 /-- `finTwoTopRowSubalgebra` has a contractive left approx unit and no bounded right one. -/
@@ -1087,11 +1093,12 @@ theorem exists_hasContractiveLeft_and_not_hasBoundedRight :
   refine ⟨finTwoTopRowSubalgebra, HasContractiveLeftApproximateUnit.of_net (fun _ : Unit ↦ e₀₀)
     (fun _ ↦ by simpa [e₀₀] using (norm_matrix_unit_eq_one 0).le) (fun a ↦ by
       have h : e₀₀ * a = a := by
-        ext i j; fin_cases i <;> fin_cases j <;> simp [e₀₀, CStarMatrix.mul_apply, a.2.1, a.2.2]
+        ext i j; fin_cases i <;> fin_cases j <;> simp [e₀₀, CStarMatrix.mul_apply, a.property.1,
+            a.property.2]
       simpa only [h] using tendsto_const_nhds), fun ⟨Λ, _, _, _, u, _, _, _, ht⟩ ↦
     not_tendsto_of_norm_sub_ge zero_lt_one (f := fun i ↦ e₀₁ * u i) (a := e₀₁) (fun i ↦ by
       have h0 : e₀₁ * u i = 0 := by ext r s; fin_cases r <;> fin_cases s <;>
-        simp [e₀₁, CStarMatrix.mul_apply, Fin.sum_univ_two, (u i).2.1, (u i).2.2]
+        simp [e₀₁, CStarMatrix.mul_apply, Fin.sum_univ_two, (u i).property.1, (u i).property.2]
       rw [h0, zero_sub, norm_neg]; exact norm_single_zero_one_ge_one) (ht e₀₁)⟩
 
 /-- `finTwoIdempotentSubalgebra` has a bounded two-sided approximate unit and no contractive
@@ -1102,9 +1109,9 @@ theorem exists_hasBounded_and_not_hasContractive :
         ¬ HasContractiveLeftApproximateUnit S ∧ ¬ HasContractiveRightApproximateUnit S := by
   let e : ↥finTwoIdempotentSubalgebra := ⟨finTwoIdemMat, ⟨1, by simp⟩⟩
   have hunit (a : ↥finTwoIdempotentSubalgebra) : e * a = a ∧ a * e = a := by
-    obtain ⟨c, hc⟩ := a.2; refine ⟨Subtype.ext ?_, Subtype.ext ?_⟩
-    · change finTwoIdemMat * a.1 = a.1; rw [hc, mul_smul_comm, finTwoIdemMat_mul_self]
-    · change a.1 * finTwoIdemMat = a.1; rw [hc, smul_mul_assoc, finTwoIdemMat_mul_self]
+    obtain ⟨c, hc⟩ := a.property; refine ⟨Subtype.ext ?_, Subtype.ext ?_⟩
+    · change finTwoIdemMat * a.val = a.val; rw [hc, mul_smul_comm, finTwoIdemMat_mul_self]
+    · change a.val * finTwoIdemMat = a.val; rw [hc, smul_mul_assoc, finTwoIdemMat_mul_self]
   have hbound : HasBoundedApproximateUnit ↥finTwoIdempotentSubalgebra :=
     HasBoundedApproximateUnit.of_net (fun _ : Unit ↦ e) (r := 2) zero_lt_two
       (fun _ ↦ by change ‖finTwoIdemMat‖ ≤ 2; rw [norm_finTwoIdemMat]

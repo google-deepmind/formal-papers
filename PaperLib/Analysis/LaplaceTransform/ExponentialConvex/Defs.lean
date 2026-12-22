@@ -30,6 +30,11 @@ $(0, \infty)$.
   `isExponentiallyConvexOnIoi_of_eq_twoSidedLaplace`: complex two-sided Laplace transform,
   representing locally finite Borel measures on $\mathbb{R}$, and continuity and exponential
   convexity of represented functions.
+
+## References
+
+* João Fontinha, Jorge Buescu, Jaouen Ramalho, *Laplace measure transitions and ghosts for
+  meromorphic functions*, arXiv:2604.04162 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

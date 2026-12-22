@@ -33,6 +33,11 @@ evaluation and concrete small-rank row checks for $B_2$ and $B_3$.
 - `SignedPerm.eulerianB_three_one`, `SignedPerm.eulerianB_three_two`,
   `SignedPerm.typeB_eulerian_witness_two`, `SignedPerm.typeB_eulerian_witness_three`: concrete
   evaluations $(1, 6, 1)$ on $B_2$ and $(1, 23, 23, 1)$ on $B_3$.
+
+## References
+
+* Eli Bagno, David Garber, *Type-B analogue of Bell numbers using Rota's Umbral calculus
+  approach*, arXiv:2406.16393 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

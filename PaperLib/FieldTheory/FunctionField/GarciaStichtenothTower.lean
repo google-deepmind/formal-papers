@@ -151,7 +151,7 @@ theorem card_traceKernel {K : Type u} [Field K] [Fintype K] {r : ℕ}
   have : ExpChar K p := ExpChar.prime hp
   have hK : Nat.card K = (p ^ m) ^ 2 := by rw [Nat.card_eq_fintype_card, hr, hr_eq]
   have h0 : (0 : K) ^ p ^ m = 0 := zero_pow (pow_pos (expChar_pos K p) m).ne'
-  have hcard := TauCeti.FiniteField.natCard_pow_add_self_eq hK h0
+  have hcard := TauCeti.FiniteField.natCard_pow_add_self_eq (pow_ne_zero m hp.ne_zero) hK h0
   rw [← hr_eq] at hcard
   rw [← Nat.card_eq_fintype_card]
   convert hcard using 1
@@ -181,12 +181,12 @@ theorem additivePolynomial_traceKernel {K : Type u} [Field K] [Fintype K] {r : �
         AddSubgroup.natDegree_additivePolynomial, card_traceKernel hr]
   refine Polynomial.eq_of_degree_sub_lt_of_eval_index_eq (s := Finset.univ)
     (v := ((↑) : traceKernel K hr → K)) Subtype.val_injective.injOn hdeg_lt fun c _ ↦ ?_
-  have h0 := AddSubgroup.aeval_additivePolynomial_algebraMap (A := K) (traceKernel K hr) c.2
+  have h0 := AddSubgroup.aeval_additivePolynomial_algebraMap (A := K) (traceKernel K hr) c.property
   simp only [Algebra.algebraMap_self, RingHom.id_apply] at h0
   change aeval (c : K) (traceKernel K hr).additivePolynomial = aeval (c : K) (X ^ r + X)
   rw [h0]
   simp only [map_add, map_pow, aeval_X]
-  exact ((mem_traceKernel_iff hr c.1).mp c.2).symm
+  exact ((mem_traceKernel_iff hr c.val).mp c.property).symm
 
 end FiniteTraceKernel
 
@@ -356,13 +356,13 @@ theorem fullField_isScalarTower_ambient {K : Type u} [Field K] {r m n : ℕ} (hm
 
 /-- The `j`-th canonical generator `x_j` viewed as an element of `fullField K r n`. -/
 noncomputable def gen (K : Type u) [Field K] (r n : ℕ) (j : Fin (n + 1)) : fullField K r n :=
-  ⟨towerGen K r j.1, by
+  ⟨towerGen K r j.val, by
     rw [fullField_def]
-    exact IntermediateField.subset_adjoin K _ ⟨j.1, Nat.le_of_lt_succ j.2, rfl⟩⟩
+    exact IntermediateField.subset_adjoin K _ ⟨j.val, Nat.le_of_lt_succ j.isLt, rfl⟩⟩
 
 @[simp]
 theorem coe_gen (K : Type u) [Field K] (r n : ℕ) (j : Fin (n + 1)) :
-    (gen K r n j : Ambient K) = towerGen K r j.1 := by
+    (gen K r n j : Ambient K) = towerGen K r j.val := by
   rw [gen]
 
 @[simp]
@@ -464,17 +464,17 @@ noncomputable def fullFieldTraceKernel (K : Type u) [Field K] [Fintype K] {r : �
 noncomputable def fullFieldTraceKernelEquiv (K : Type u) [Field K] [Fintype K] {r : ℕ}
     (hr : Fintype.card K = r ^ 2) (n : ℕ) :
     traceKernel K hr ≃ fullFieldTraceKernel K hr n where
-  toFun c := ⟨algebraMap K (fullField K r n) c.1, ⟨c.1, c.2, rfl⟩⟩
-  invFun x := ⟨Classical.choose x.2, (Classical.choose_spec x.2).1⟩
+  toFun c := ⟨algebraMap K (fullField K r n) c.val, ⟨c.val, c.property, rfl⟩⟩
+  invFun x := ⟨Classical.choose x.property, (Classical.choose_spec x.property).1⟩
   left_inv c := by
     apply Subtype.ext
     exact (RingHom.injective (algebraMap K (fullField K r n)))
-      (Classical.choose_spec (⟨c.1, c.2, rfl⟩ :
+      (Classical.choose_spec (⟨c.val, c.property, rfl⟩ :
         ∃ a ∈ traceKernel K hr, algebraMap K (fullField K r n) a =
-          algebraMap K (fullField K r n) c.1)).2
+          algebraMap K (fullField K r n) c.val)).2
   right_inv x := by
     apply Subtype.ext
-    exact (Classical.choose_spec x.2).2
+    exact (Classical.choose_spec x.property).2
 
 theorem card_fullFieldTraceKernel (K : Type u) [Field K] [Fintype K] {r : ℕ}
     (hr : Fintype.card K = r ^ 2) (n : ℕ) [Fintype (fullFieldTraceKernel K hr n)] :
@@ -488,10 +488,10 @@ theorem additivePolynomial_fullFieldTraceKernel (K : Type u) [Field K] [Fintype 
   classical
   rw [AddSubgroup.additivePolynomial_eq_prod]
   rw [← Fintype.prod_equiv (fullFieldTraceKernelEquiv K hr n)
-    (fun c : traceKernel K hr ↦ X - C (algebraMap K (fullField K r n) c.1))
+    (fun c : traceKernel K hr ↦ X - C (algebraMap K (fullField K r n) c.val))
     (fun v : fullFieldTraceKernel K hr n ↦ X - C (v : fullField K r n))
     fun c ↦ rfl]
-  have hprod : ∏ c : traceKernel K hr, (X - C (algebraMap K (fullField K r n) c.1)) =
+  have hprod : ∏ c : traceKernel K hr, (X - C (algebraMap K (fullField K r n) c.val)) =
       (∏ c : traceKernel K hr, (X - C (c : K))).map (algebraMap K (fullField K r n)) := by
     rw [Polynomial.map_prod]
     refine Finset.prod_congr rfl fun c _ ↦ ?_
@@ -1070,18 +1070,19 @@ theorem isTotallyRamified_fullFieldInftyPlace_succ (K : Type u) [Field K] [Finty
 /-- At `fullFieldInftyPlace K hr n`, the `j`-th generator `x_j` has order `-(r ^ (n - j))`. -/
 theorem ord_fullFieldInftyPlace_gen (K : Type u) [Field K] [Fintype K] {r : ℕ}
     (hr : Fintype.card K = r ^ 2) {n : ℕ} (j : Fin (n + 1)) :
-    (fullFieldInftyPlace K hr n).ord (gen K r n j) = -(r ^ (n - j.1) : ℤ) := by
-  have hjle : j.1 ≤ n := Nat.le_of_lt_succ j.2
-  have hind : ∀ k : ℕ, (hk : j.1 ≤ k) →
-      (fullFieldInftyPlace K hr k).ord (gen K r k ⟨j.1, Nat.lt_succ_of_le hk⟩) =
-        -(r ^ (k - j.1) : ℤ) := by
+    (fullFieldInftyPlace K hr n).ord (gen K r n j) = -(r ^ (n - j.val) : ℤ) := by
+  have hjle : j.val ≤ n := Nat.le_of_lt_succ j.isLt
+  have hind : ∀ k : ℕ, (hk : j.val ≤ k) →
+      (fullFieldInftyPlace K hr k).ord (gen K r k ⟨j.val, Nat.lt_succ_of_le hk⟩) =
+        -(r ^ (k - j.val) : ℤ) := by
     intro k hk
     induction k, hk using Nat.le_induction with
     | base =>
-      have hlast : (⟨j.1, Nat.lt_succ_of_le (le_refl j.1)⟩ : Fin (j.1 + 1)) = Fin.last j.1 :=
+      have hlast : (⟨j.val, Nat.lt_succ_of_le (le_refl j.val)⟩ : Fin (j.val + 1)) =
+        Fin.last j.val :=
         Fin.ext rfl
       rw [hlast, Nat.sub_self, pow_zero]
-      exact ord_fullFieldInftyPlace_gen_last K hr j.1
+      exact ord_fullFieldInftyPlace_gen_last K hr j.val
     | @succ m hm ih =>
       let _ := fullFieldAlgebra (K := K) (r := r) (Nat.le_succ m)
       have : Algebra.IsIntegral (fullField K r m) (fullField K r (m + 1)) :=
@@ -1095,9 +1096,9 @@ theorem ord_fullFieldInftyPlace_gen (K : Type u) [Field K] [Fintype K] {r : ℕ}
         rw [TauCeti.Place.isTotallyRamified_iff] at htot
         rw [htot]
         exact fullField_succ_finrank K hr m
-      have hcast : gen K r (m + 1) ⟨j.1, Nat.lt_succ_of_le (Nat.le_succ_of_le hm)⟩ =
+      have hcast : gen K r (m + 1) ⟨j.val, Nat.lt_succ_of_le (Nat.le_succ_of_le hm)⟩ =
           algebraMap (fullField K r m) (fullField K r (m + 1))
-            (gen K r m ⟨j.1, Nat.lt_succ_of_le hm⟩) := by
+            (gen K r m ⟨j.val, Nat.lt_succ_of_le hm⟩) := by
         simp [gen_castSucc]
       have hres : (fullFieldInftyPlace K hr (m + 1)).restrict K (fullField K r m) =
           fullFieldInftyPlace K hr m := restrict_fullFieldInftyPlace K hr (Nat.le_succ m)

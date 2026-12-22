@@ -45,6 +45,8 @@ $\alpha \to 1$ Rényi-to-Shannon limit.
   18 (2003), no. 2–4, 117–126, `doi:10.1023/a:1021364413257`.
 - S. Wehner and A. Winter, *Entropic uncertainty relations—a survey*, New J. Phys. 12 (2010),
   025009, `doi:10.1088/1367-2630/12/2/025009`.
+* K. Mahesh Krishna, *Functional Deutsch Uncertainty Principle*, arXiv:2309.00266 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

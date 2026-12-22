@@ -51,6 +51,12 @@ existence for globally bounded $L^1$-Lipschitz Carathéodory vector fields on re
   `ODE.IsGlobalCaratheodoryField.norm_nonautFlow_sub_le`,
   `ODE.IsGlobalCaratheodoryField.continuous_nonautFlow_state`,
   `ODE.IsGlobalCaratheodoryField.continuousOn_nonautFlow_prod`.
+
+## References
+
+* Nicholas Karris, Evangelos A. Nikitopoulos, Ioannis G. Kevrekidis, Seungjoon Lee, Alexander
+  Cloninger, *Using Linearized Optimal Transport to Predict the Evolution of Stochastic Particle
+  Systems*, arXiv:2408.01857 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

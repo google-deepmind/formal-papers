@@ -1,7 +1,7 @@
 module
 
 public import PaperLib.Probability.RandomWalk.LatticeWalk.Basic
-public import TauCeti.Analysis.SpecialFunctions.BesselI
+public import TauCeti.Analysis.SpecialFunctions.Bessel.I
 
 import PaperLib.Probability.RandomWalk.PolyaDimension
 
@@ -414,14 +414,14 @@ private lemma latticeWalk_pow_real_mul_pow_div_factorial (d : ℕ) [NeZero d] (t
     (x : Fin d → ℤ) :
     (t ^ n / (n.factorial : ℝ)) * ((latticeWalk d ^ n) 0).real {x} =
       ∑' k : {k : Fin d → ℕ // ∑ j : Fin d, k j = n},
-        ∏ j : Fin d, (((t / (d : ℝ)) ^ (k.1 j) / ((k.1 j).factorial : ℝ)) *
-          ((latticeWalk 1 ^ (k.1 j)) 0).real {fun _ ↦ x j}) := by
+        ∏ j : Fin d, (((t / (d : ℝ)) ^ (k.val j) / ((k.val j).factorial : ℝ)) *
+          ((latticeWalk 1 ^ (k.val j)) 0).real {fun _ ↦ x j}) := by
   classical
   let p1 : ℕ → ℤ → ℝ := fun m z ↦ ((latticeWalk 1 ^ m) 0).real {fun _ ↦ z}
   let F : (Fin d → ℕ) → ℝ := fun k ↦
     ∏ j : Fin d, ((t / (d : ℝ)) ^ (k j) / ((k j)! : ℝ)) * p1 (k j) (x j)
   change (t ^ n / (n.factorial : ℝ)) * ((latticeWalk d ^ n) 0).real {x} =
-    ∑' k : {k : Fin d → ℕ // ∑ j : Fin d, k j = n}, F k.1
+    ∑' k : {k : Fin d → ℕ // ∑ j : Fin d, k j = n}, F k.val
   let S : Finset (Fin d → ℕ) := (Finset.univ : Finset (Fin n → Fin d)).image coordProfile
   have hmem_S (k : Fin d → ℕ) : k ∈ S ↔ ∑ j : Fin d, k j = n := by
     refine ⟨fun hk ↦ ?_, fun hsum ↦ ?_⟩
@@ -433,7 +433,7 @@ private lemma latticeWalk_pow_real_mul_pow_div_factorial (d : ℕ) [NeZero d] (t
       exact Finset.mem_image.mpr ⟨f, Finset.mem_univ _, (Finset.mem_filter.mp hf).2⟩
   let e : ↥S ≃ {k : Fin d → ℕ // ∑ j : Fin d, k j = n} := Equiv.subtypeEquivRight hmem_S
   rw [← e.tsum_eq, tsum_fintype, Finset.univ_eq_attach,
-    show ∑ k ∈ S.attach, F (e k).1 = ∑ k ∈ S, F k by simpa [e] using Finset.sum_attach S F,
+    show ∑ k ∈ S.attach, F (e k).val = ∑ k ∈ S, F k by simpa [e] using Finset.sum_attach S F,
     latticeWalk_pow_real_eq_avg_coordProfile]
   have hfiber : ∑ f : Fin n → Fin d, ∏ j : Fin d, p1 (coordProfile f j) (x j) =
       ∑ k ∈ S, (#{f : Fin n → Fin d | coordProfile f = k} : ℝ) *
@@ -485,9 +485,9 @@ theorem hasSum_contSrw_latticeWalk (d : ℕ) [NeZero d] (t : ℝ) (x : Fin d →
   let σ : (Σ n : ℕ, {k : Fin d → ℕ // ∑ j : Fin d, k j = n}) ≃ (Fin d → ℕ) :=
     Equiv.sigmaFiberEquiv (fun k : Fin d → ℕ ↦ ∑ j : Fin d, k j)
   have hsigma_sum : Summable fun p : Σ n : ℕ, {k : Fin d → ℕ // ∑ j : Fin d, k j = n} ↦
-      ∏ j : Fin d, a j (p.2.1 j) := σ.summable_iff.mpr hpi_norm.of_norm
+      ∏ j : Fin d, a j (p.2.val j) := σ.summable_iff.mpr hpi_norm.of_norm
   have hfiber_sum (n : ℕ) :
-      HasSum (fun k : {k : Fin d → ℕ // ∑ j : Fin d, k j = n} ↦ ∏ j : Fin d, a j (k.1 j))
+      HasSum (fun k : {k : Fin d → ℕ // ∑ j : Fin d, k j = n} ↦ ∏ j : Fin d, a j (k.val j))
         ((t ^ n / (n.factorial : ℝ)) * ((latticeWalk d ^ n) 0).real {x}) := by
     rw [latticeWalk_pow_real_mul_pow_div_factorial d t n x]
     exact (hsigma_sum.sigma_factor n).hasSum
@@ -670,7 +670,8 @@ theorem contSrw1D_le_exp_chernoff {s : ℝ} (hs : 0 ≤ s) (k : ℤ) (lam : ℝ)
       fun r ↦ ?_
     dsimp only [a, b]
     rw [show Real.exp (lam * (n : ℝ)) = Real.exp lam ^ (r + n) * Real.exp (-lam) ^ r by
-        rw [← Real.exp_nat_mul, ← Real.exp_nat_mul, ← Real.exp_add]; congr 1; push_cast; ring,
+        rw [← Real.exp_natCast_mul, ← Real.exp_natCast_mul, ← Real.exp_add]; congr 1; push_cast;
+            ring,
       show (s / 2) ^ (2 * r + n) = (s / 2) ^ (r + n) * (s / 2) ^ r by
         rw [← pow_add]; congr 1; omega,
       mul_div_right_comm, mul_div_right_comm, mul_pow, mul_pow]

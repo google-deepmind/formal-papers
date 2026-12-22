@@ -31,6 +31,12 @@ component `optimalInfluenceScore J I₀_mat Δ` plus an asymptotically independe
   directional differentiability of `ψ` along the local rate `r`.
 * `ProbabilityTheory.existsUnique_hajek_convolution_of_hasFDerivAt`: Fréchet-differentiable
   specialization of `ProbabilityTheory.existsUnique_hajek_convolution`.
+
+## References
+
+* Frederic J. N. Jorgensen, Steven G. Johnson, *Fundamental Bounds and Efficient Estimation for
+  Dead-Time-Constrained Event Detection, with Application to Single-Photon Lidar*,
+  arXiv:2605.23210 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -115,9 +121,8 @@ private lemma subseq_tilted_limit_eq_M
       (fun k ↦ P (φ k) θ₀) μ_joint := by
     refine ⟨fun k ↦ (hW_meas_base (φ k)).prodMk (hLAN.aemeasurable_score_base (φ k)),
       aemeasurable_id, ?_⟩
-    have hid : (⟨μ_joint.map id, inferInstance⟩ :
-        ProbabilityMeasure (EuclideanSpace ℝ K₀ × EuclideanSpace ℝ I₀)) = μ_pm :=
-      ProbabilityMeasure.toMeasure_injective Measure.map_id
+    have hid : (μ_joint.map id).toProbabilityMeasure = μ_pm :=
+      ProbabilityMeasure.toMeasure_injective (by simp [μ_joint])
     rw [hid]; exact hμ_lim
   have hΔ_marg : μ_joint.map Prod.snd = multivariateGaussian 0 I₀_mat := by
     have hsnd1 := hJoint_sub.continuous_comp (g := Prod.snd) continuous_snd
@@ -457,9 +462,8 @@ theorem existsUnique_hajek_convolution
       atTop (id : EuclideanSpace ℝ K₀ × EuclideanSpace ℝ K₀ →
         EuclideanSpace ℝ K₀ × EuclideanSpace ℝ K₀)
       (fun n ↦ P n θ₀) ((multivariateGaussian 0 S_eff).prod ν) := by
-    have hpm : (⟨μ_target.map (Ψ_pair ∘ id), inferInstance⟩ :
-        ProbabilityMeasure (EuclideanSpace ℝ K₀ × EuclideanSpace ℝ K₀)) =
-        ⟨((multivariateGaussian 0 S_eff).prod ν).map id, inferInstance⟩ :=
+    have hpm : (μ_target.map (Ψ_pair ∘ id)).toProbabilityMeasure =
+        (((multivariateGaussian 0 S_eff).prod ν).map id).toProbabilityMeasure :=
       ProbabilityMeasure.toMeasure_injective
         (by simpa [Function.comp_id, Measure.map_id] using htarget_map)
     exact ⟨hΨ_dist.forall_aemeasurable, aemeasurable_id, hpm ▸ hΨ_dist.tendsto⟩

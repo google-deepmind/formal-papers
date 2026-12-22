@@ -3,8 +3,10 @@ module
 public import PaperLib.Combinatorics.Analytic.Hayman
 public import PaperLib.Combinatorics.Analytic.LagrangeRadius
 public import Mathlib.RingTheory.PowerSeries.Expand
+public import TauCeti.RingTheory.PowerSeries.Cartier
 
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
@@ -17,27 +19,27 @@ import TauCeti.RingTheory.PowerSeries.Restricted
 # Coefficient Periodicity, Deperiodization, and the Otter–Meir–Moon Theorem
 
 This module formalizes the coefficient period $Q_\psi = \gcd\{n \ge 1 : [X^n] \psi \ne 0\}$ of a
-formal power series, deperiodization $\psi(X) = \psi_1(X^{Q_\psi})$, the transformation laws for
-Hayman's tilted mean and tilted variance under deperiodization, complex analyticity and
-derivatives on open discs, and the Otter–Meir–Moon asymptotic formula for the coefficients
-$A_n = [X^n] g(X)$ of the solution to Lagrange's equation $g(X) = X \psi(g(X))$ at the apex $\tau$
-($m_\psi(\tau) = 1$).
+formal power series, deperiodization $\psi(X) = \psi_1(X^{Q_\psi})$ via the residue-zero Cartier
+operator `PowerSeries.cartier`, the transformation laws for Hayman's tilted mean and tilted
+variance under Cartier deperiodization, complex analyticity and derivatives on open discs, and the
+Otter–Meir–Moon asymptotic formula for the coefficients $A_n = [X^n] g(X)$ of the solution to
+Lagrange's equation $g(X) = X \psi(g(X))$ at the apex $\tau$ ($m_\psi(\tau) = 1$).
 
 ## Main declarations
 
-* Coefficient periodicity and deperiodization:
+* Coefficient periodicity and Cartier deperiodization:
   `PowerSeries.coeffPeriod`, `PowerSeries.coeffPeriod_def`, `PowerSeries.coeffPeriod_eq_zero_iff`,
   `PowerSeries.coeffPeriod_pos_iff`, `PowerSeries.coeffPeriod_dvd_of_coeff_ne_zero`,
   `PowerSeries.dvd_coeffPeriod`, `PowerSeries.exists_finset_gcd_eq_coeffPeriod`,
-  `PowerSeries.eventually_finset_Icc_gcd_eq_coeffPeriod`, `PowerSeries.deperiodize`,
-  `PowerSeries.deperiodize_def`, `PowerSeries.coeff_deperiodize`,
-  `PowerSeries.expand_deperiodize_coeffPeriod`, `PowerSeries.coeffPeriod_deperiodize_eq_one`,
-  `PowerSeries.hasTwoPosCoeffs_deperiodize_coeffPeriod`.
-* Analyticity, derivatives, and cumulant scaling under deperiodization:
-  `PowerSeries.OnOpenDisc.deperiodize`, `PowerSeries.OnOpenDisc.analyticOnNhd_evalAt`,
-  `PowerSeries.OnOpenDisc.hasDerivAt_evalAt_complex`, `PowerSeries.evalAt_deperiodize_pow`,
-  `PowerSeries.evalAt_deperiodize_pow_real`, `PowerSeries.tiltedMean_deperiodize_pow`,
-  `PowerSeries.tiltedVar_deperiodize_pow`.
+  `PowerSeries.eventually_finset_Icc_gcd_eq_coeffPeriod`,
+  `PowerSeries.expand_cartier_coeffPeriod`, `PowerSeries.coeffPeriod_cartier_coeffPeriod_eq_one`,
+  `PowerSeries.hasTwoPosCoeffs_cartier_coeffPeriod`.
+* Analyticity, derivatives, and cumulant scaling under Cartier deperiodization:
+  `PowerSeries.OnOpenDisc.cartier`, `PowerSeries.OnOpenDisc.analyticOnNhd_evalAt`,
+  `PowerSeries.OnOpenDisc.hasDerivAt_evalAt_complex`, `PowerSeries.evalAt_cartier_coeffPeriod_pow`,
+  `PowerSeries.evalAt_cartier_coeffPeriod_pow_real`,
+  `PowerSeries.tiltedMean_cartier_coeffPeriod_pow`,
+  `PowerSeries.tiltedVar_cartier_coeffPeriod_pow`.
 * Otter–Meir–Moon asymptotic formula:
   `PowerSeries.coeff_lagrangeSeries_eq_zero_of_not_dvd`,
   `PowerSeries.coeff_lagrangeSeries_eq_zero_of_not_modEq`,
@@ -48,6 +50,11 @@ $A_n = [X^n] g(X)$ of the solution to Lagrange's equation $g(X) = X \psi(g(X))$ 
   `PowerSeries.coeffPeriod_one_add_X_sq`, `PowerSeries.coeffPeriod_one_add_X_pow_two`,
   `PowerSeries.isEquivalent_coeff_lagrangeSeries_one_add_X`,
   `PowerSeries.isEquivalent_coeff_lagrangeSeries_one_add_X_sq`.
+
+## References
+
+* Víctor J. Maciá, *Galton-Watson processes, simple varieties of trees and Khinchin families*,
+  arXiv:2506.18370 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -214,134 +221,94 @@ theorem eventually_finset_Icc_gcd_eq_coeffPeriod {f : R⟦X⟧} (hf : 0 < f.coef
 
 end CoeffPeriod
 
-section Deperiodize
-
-variable {R : Type*} [Semiring R]
-
-/-- **Deperiodization** of a formal power series `f : R⟦X⟧` by stride `q : ℕ`:
-`deperiodize f q := ∑' n, ([X^{q*n}] f) X^n`. -/
-noncomputable def deperiodize (f : R⟦X⟧) (q : ℕ) : R⟦X⟧ :=
-  PowerSeries.mk fun n ↦ coeff (q * n) f
-
-/-- Unfolding formula for `PowerSeries.deperiodize`. -/
-theorem deperiodize_def (f : R⟦X⟧) (q : ℕ) :
-    f.deperiodize q = PowerSeries.mk fun n ↦ coeff (q * n) f :=
-  (rfl)
-
-/-- Coefficient evaluation for `PowerSeries.deperiodize`. -/
-@[simp, grind =]
-theorem coeff_deperiodize (f : R⟦X⟧) (q n : ℕ) :
-    coeff n (f.deperiodize q) = coeff (q * n) f :=
-  coeff_mk n _
-
-/-- The constant coefficient of `f.deperiodize q` equals `constantCoeff f`. -/
-@[simp, grind =]
-theorem constantCoeff_deperiodize (f : R⟦X⟧) (q : ℕ) :
-    constantCoeff (f.deperiodize q) = constantCoeff f := by
-  rw [← coeff_zero_eq_constantCoeff_apply, coeff_deperiodize, mul_zero,
-    coeff_zero_eq_constantCoeff_apply]
-
-end Deperiodize
-
-/-- Expanding `f.deperiodize f.coeffPeriod` by `f.coeffPeriod` recovers `f` whenever
+/-- Expanding `cartier R f.coeffPeriod 0 f` by `f.coeffPeriod` recovers `f` whenever
 `0 < f.coeffPeriod`. -/
-theorem expand_deperiodize_coeffPeriod {R : Type*} [CommRing R] (f : R⟦X⟧)
+theorem expand_cartier_coeffPeriod {R : Type*} [CommRing R] (f : R⟦X⟧)
     (hf : 0 < f.coeffPeriod) :
-    PowerSeries.expand f.coeffPeriod hf.ne' (f.deperiodize f.coeffPeriod) = f := by
-  ext n
-  rw [coeff_expand]
-  split_ifs with hdvd
-  · obtain ⟨k, rfl⟩ := hdvd
-    rw [coeff_deperiodize, Nat.mul_div_cancel_left _ hf]
-  · by_cases hn0 : n = 0
-    · exact absurd (hn0 ▸ dvd_zero _) hdvd
+    PowerSeries.expand f.coeffPeriod hf.ne' (cartier R f.coeffPeriod 0 f) = f :=
+  expand_cartier_zero_of_coeff_eq_zero f.coeffPeriod hf.ne' fun n hn ↦ by
+    by_cases hn0 : n = 0
+    · exact absurd (hn0 ▸ dvd_zero _) hn
     · by_contra hne
-      exact hdvd (coeffPeriod_dvd_of_coeff_ne_zero f (Nat.pos_of_ne_zero hn0) (Ne.symm hne))
+      exact hn (coeffPeriod_dvd_of_coeff_ne_zero f (Nat.pos_of_ne_zero hn0) hne)
 
-/-- Deperiodizing `f` by its positive period `f.coeffPeriod` produces a series of period `1`. -/
+/-- Applying `cartier R f.coeffPeriod 0` to `f` with positive period `f.coeffPeriod` produces a
+series of period `1`. -/
 @[simp]
-theorem coeffPeriod_deperiodize_eq_one {R : Type*} [Semiring R] (f : R⟦X⟧)
+theorem coeffPeriod_cartier_coeffPeriod_eq_one {R : Type*} [Semiring R] (f : R⟦X⟧)
     (hf : 0 < f.coeffPeriod) :
-    (f.deperiodize f.coeffPeriod).coeffPeriod = 1 := by
-  obtain ⟨n₀, hn₀, hcn₀⟩ := (coeffPeriod_pos_iff f).mp hf
-  obtain ⟨k₀, hk₀⟩ := coeffPeriod_dvd_of_coeff_ne_zero f hn₀ hcn₀
-  have hk₀_pos : 1 ≤ k₀ := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hk₀; omega
-  have h1_le : 1 ≤ (f.deperiodize f.coeffPeriod).coeffPeriod :=
-    (coeffPeriod_pos_iff _).mpr ⟨k₀, hk₀_pos, by rw [coeff_deperiodize, ← hk₀]; exact hcn₀⟩
-  have hdvd_one : (f.deperiodize f.coeffPeriod).coeffPeriod ∣ 1 := by
-    have hmul : (f.deperiodize f.coeffPeriod).coeffPeriod * f.coeffPeriod ∣ f.coeffPeriod :=
+    (cartier R f.coeffPeriod 0 f).coeffPeriod = 1 := by
+  have hdvd_one : (cartier R f.coeffPeriod 0 f).coeffPeriod ∣ 1 := by
+    have hmul : (cartier R f.coeffPeriod 0 f).coeffPeriod * f.coeffPeriod ∣ f.coeffPeriod :=
       dvd_coeffPeriod fun n hn hcn ↦ by
         by_cases hdn : f.coeffPeriod ∣ n
         · obtain ⟨k, rfl⟩ := hdn
           have hk_pos : 1 ≤ k := Nat.pos_of_ne_zero fun hk0 ↦ by simp [hk0] at hn
-          have hdvd_k := coeffPeriod_dvd_of_coeff_ne_zero (f.deperiodize f.coeffPeriod) hk_pos
-            (by rwa [coeff_deperiodize])
+          have hdvd_k := coeffPeriod_dvd_of_coeff_ne_zero (cartier R f.coeffPeriod 0 f) hk_pos
+            (by rwa [coeff_cartier, add_zero])
           rcases hdvd_k with ⟨t, ht⟩
           exact ⟨t, by rw [ht]; ring⟩
         · exact absurd (coeffPeriod_dvd_of_coeff_ne_zero f hn hcn) hdn
     rcases hmul with ⟨t, ht⟩
-    have ht_eq : f.coeffPeriod * (t * (f.deperiodize f.coeffPeriod).coeffPeriod) =
+    have ht_eq : f.coeffPeriod * (t * (cartier R f.coeffPeriod 0 f).coeffPeriod) =
         f.coeffPeriod * 1 := by
-      calc f.coeffPeriod * (t * (f.deperiodize f.coeffPeriod).coeffPeriod)
-          = (f.deperiodize f.coeffPeriod).coeffPeriod * f.coeffPeriod * t := by ring
+      calc f.coeffPeriod * (t * (cartier R f.coeffPeriod 0 f).coeffPeriod)
+          = (cartier R f.coeffPeriod 0 f).coeffPeriod * f.coeffPeriod * t := by ring
         _ = f.coeffPeriod * 1 := by rw [← ht, mul_one]
-    have h1 : t * (f.deperiodize f.coeffPeriod).coeffPeriod = 1 :=
+    have h1 : t * (cartier R f.coeffPeriod 0 f).coeffPeriod = 1 :=
       mul_left_cancel₀ hf.ne' ht_eq
     exact ⟨t, by rw [mul_comm, h1]⟩
   exact Nat.dvd_antisymm hdvd_one (one_dvd _)
 
-/-- Nonnegative coefficients are preserved under `PowerSeries.deperiodize`. -/
-instance instHasNonnegCoeffsDeperiodize {R : Type*} [Semiring R] [LE R]
-    (f : R⟦X⟧) [HasNonnegCoeffs f] (q : ℕ) : HasNonnegCoeffs (f.deperiodize q) := by
+/-- Nonnegative coefficients are preserved under `PowerSeries.cartier`. -/
+instance instHasNonnegCoeffsCartier {R : Type*} [Semiring R] [LE R]
+    (f : R⟦X⟧) [HasNonnegCoeffs f] (q r : ℕ) : HasNonnegCoeffs (cartier R q r f) := by
   rw [hasNonnegCoeffs_iff]
   intro n
-  rw [coeff_deperiodize]
-  exact coeff_nonneg f (q * n)
+  rw [coeff_cartier]
+  exact coeff_nonneg f (q * n + r)
 
 /-- If `f` has nonnegative coefficients, `0 < coeff 0 f`, and `0 < f.coeffPeriod`, then
-`f.deperiodize f.coeffPeriod` has at least two positive coefficients. -/
-theorem hasTwoPosCoeffs_deperiodize_coeffPeriod {R : Type*} [Semiring R] [PartialOrder R]
+`cartier R f.coeffPeriod 0 f` has at least two positive coefficients. -/
+theorem hasTwoPosCoeffs_cartier_coeffPeriod {R : Type*} [Semiring R] [PartialOrder R]
     {f : R⟦X⟧} [HasNonnegCoeffs f] (h0 : 0 < coeff 0 f) (hf : 0 < f.coeffPeriod) :
-    HasTwoPosCoeffs (f.deperiodize f.coeffPeriod) := by
+    HasTwoPosCoeffs (cartier R f.coeffPeriod 0 f) := by
   obtain ⟨n₀, hn₀, hcn₀⟩ := (coeffPeriod_pos_iff f).mp hf
   obtain ⟨k₀, hk₀⟩ := coeffPeriod_dvd_of_coeff_ne_zero f hn₀ hcn₀
   have hk₀_pos : 0 < k₀ := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hk₀; omega
   rw [hasTwoPosCoeffs_iff]
   refine ⟨inferInstance, 0, k₀, hk₀_pos.ne, by simpa using h0, ?_⟩
-  rw [coeff_deperiodize, ← hk₀]
+  rw [coeff_cartier, add_zero, ← hk₀]
   exact lt_of_le_of_ne (coeff_nonneg f n₀) hcn₀.symm
 
-section DeperiodizeAnalytic
+section CartierAnalytic
 
-/-- If `f : ℝ⟦X⟧` lies on the open disc of radius `R₀` (`0 < R₀`) and `1 ≤ q`, then
-`f.deperiodize q` lies on the open disc of radius `R₀ ^ q`. -/
-theorem OnOpenDisc.deperiodize {f : ℝ⟦X⟧} {R₀ : ℝ} (hR₀ : 0 < R₀) (hf : f.OnOpenDisc R₀)
-    {q : ℕ} (hq : 1 ≤ q) : (f.deperiodize q).OnOpenDisc (R₀ ^ q) := by
+/-- If `f : R⟦X⟧` lies on the open disc of radius `R₀` (`0 < R₀`) and `0 < q`, then
+`cartier R q r f` lies on the open disc of radius `R₀ ^ q`. -/
+theorem OnOpenDisc.cartier {R : Type*} [NormedRing R] {f : R⟦X⟧} {R₀ : ℝ}
+    (hf : f.OnOpenDisc R₀) (hR₀ : 0 < R₀) {q : ℕ} (hq : 0 < q) (r : ℕ) :
+    (PowerSeries.cartier R q r f).OnOpenDisc (R₀ ^ q) := by
   rw [onOpenDisc_iff]
-  intro r hr0 hr
-  rw [isRestricted_iff']
-  have hr_pos : 0 < ‖r‖ := by rwa [Real.norm_of_nonneg hr0.le]
-  let s : ℝ := ‖r‖ ^ ((q : ℝ)⁻¹)
-  have hs_pos : 0 < s := Real.rpow_pos_of_pos hr_pos _
-  have hs_pow : s ^ q = ‖r‖ := by
-    dsimp only [s]
-    rw [← Real.rpow_natCast, ← Real.rpow_mul hr_pos.le,
-      inv_mul_cancel₀ (Nat.cast_ne_zero.mpr (by omega)), Real.rpow_one]
-  have hsR : |s| < R₀ := by
-    rw [abs_of_pos hs_pos]
-    by_contra hle
-    push Not at hle
-    have hpow := pow_le_pow_left₀ hR₀.le hle q
-    rw [hs_pow, Real.norm_of_nonneg hr0.le] at hpow
-    linarith
-  have hf_sub := ((isRestricted_iff' s f).mp (hf.isRestricted hsR)).comp
-    (Filter.tendsto_atTop_atTop.mpr fun b ↦ ⟨b, fun n hn ↦ by
-      nlinarith⟩ : Filter.Tendsto (fun n : ℕ ↦ q * n) atTop atTop)
-  refine hf_sub.congr fun n ↦ ?_
+  intro s hs0 hsR
+  let t : ℝ := s ^ ((q : ℝ)⁻¹)
+  have ht_pos : 0 < t := Real.rpow_pos_of_pos hs0 _
+  have htq : t ^ q = s := by
+    dsimp only [t]
+    rw [← Real.rpow_natCast, ← Real.rpow_mul hs0.le,
+      inv_mul_cancel₀ (Nat.cast_ne_zero.mpr hq.ne'), Real.rpow_one]
+  have hrest := onOpenDisc_iff.mp hf t ht_pos
+    (lt_of_pow_lt_pow_left₀ q hR₀.le (htq.trans_lt hsR))
+  rw [isRestricted_iff'] at hrest ⊢
+  have hcomp := (hrest.comp (Filter.tendsto_atTop_atTop.mpr fun b ↦
+    ⟨b, fun n hn ↦ (hn.trans (Nat.le_mul_of_pos_left n hq)).trans (Nat.le_add_right _ r)⟩)
+    ).mul_const ((t ^ r)⁻¹)
+  rw [zero_mul] at hcomp
+  refine hcomp.congr fun n ↦ ?_
   dsimp only [Function.comp_apply]
-  rw [coeff_deperiodize, pow_mul, hs_pow, Real.norm_of_nonneg hr0.le]
+  rw [coeff_cartier, pow_add, pow_mul, htq, mul_assoc, mul_assoc,
+    mul_inv_cancel₀ (pow_ne_zero r ht_pos.ne'), mul_one]
 
-private lemma tsum_deperiodize_mul_pow {f : ℝ⟦X⟧} {R₀ : ℝ} (hf : f.OnOpenDisc R₀)
+private lemma tsum_cartier_zero_mul_pow {f : ℝ⟦X⟧} {R₀ : ℝ} (hf : f.OnOpenDisc R₀)
     {q : ℕ} (hq : 1 ≤ q) (hq_div : ∀ n : ℕ, 1 ≤ n → coeff n f ≠ 0 → q ∣ n)
     {z : ℂ} (hz : ‖z‖ < R₀) :
     ∑' n : ℕ, ((coeff (q * n) f : ℝ) : ℂ) * (z ^ q) ^ n = f.evalAt z := by
@@ -361,41 +328,41 @@ private lemma tsum_deperiodize_mul_pow {f : ℝ⟦X⟧} {R₀ : ℝ} (hf : f.OnO
   refine tsum_congr fun n ↦ ?_
   rw [Algebra.smul_def, Complex.coe_algebraMap, ← pow_mul]
 
-/-- Evaluating `(f.deperiodize f.coeffPeriod)` at `z ^ f.coeffPeriod` recovers `f.evalAt z` on
+/-- Evaluating `cartier ℝ f.coeffPeriod 0 f` at `z ^ f.coeffPeriod` recovers `f.evalAt z` on
 the open disc `‖z‖ < R₀`. -/
-theorem evalAt_deperiodize_pow {f : ℝ⟦X⟧} {R₀ : ℝ} (hR₀ : 0 < R₀) (hf : f.OnOpenDisc R₀)
+theorem evalAt_cartier_coeffPeriod_pow {f : ℝ⟦X⟧} {R₀ : ℝ} (hR₀ : 0 < R₀) (hf : f.OnOpenDisc R₀)
     (hQ : 0 < f.coeffPeriod) {z : ℂ} (hz : ‖z‖ < R₀) :
-    (f.deperiodize f.coeffPeriod).evalAt (z ^ f.coeffPeriod) = f.evalAt z := by
+    (cartier ℝ f.coeffPeriod 0 f).evalAt (z ^ f.coeffPeriod) = f.evalAt z := by
   have hnorm : ‖z ^ f.coeffPeriod‖ < R₀ ^ f.coeffPeriod := by
     rw [norm_pow]
     exact pow_lt_pow_left₀ hz (norm_nonneg z) hQ.ne'
-  rw [((hf.deperiodize hR₀ hQ).hasSum_evalAt hnorm).tsum_eq.symm]
-  simpa only [Algebra.smul_def, Complex.coe_algebraMap, coeff_deperiodize] using
-    tsum_deperiodize_mul_pow hf hQ (fun _ hn hcn ↦ coeffPeriod_dvd_of_coeff_ne_zero f hn hcn) hz
+  rw [((hf.cartier hR₀ hQ 0).hasSum_evalAt hnorm).tsum_eq.symm]
+  simpa only [Algebra.smul_def, Complex.coe_algebraMap, coeff_cartier, add_zero] using
+    tsum_cartier_zero_mul_pow hf hQ (fun _ hn hcn ↦ coeffPeriod_dvd_of_coeff_ne_zero f hn hcn) hz
 
-/-- Real evaluation form of `PowerSeries.evalAt_deperiodize_pow`. -/
-theorem evalAt_deperiodize_pow_real {f : ℝ⟦X⟧} {R₀ : ℝ} (hR₀ : 0 < R₀) (hf : f.OnOpenDisc R₀)
-    (hQ : 0 < f.coeffPeriod) {r : ℝ} (hr : |r| < R₀) :
-    (f.deperiodize f.coeffPeriod).evalAt (r ^ f.coeffPeriod) = f.evalAt r := by
-  have hc := evalAt_deperiodize_pow hR₀ hf hQ (z := (r : ℂ)) (by simpa using hr)
+/-- Real evaluation form of `PowerSeries.evalAt_cartier_coeffPeriod_pow`. -/
+theorem evalAt_cartier_coeffPeriod_pow_real {f : ℝ⟦X⟧} {R₀ : ℝ} (hR₀ : 0 < R₀)
+    (hf : f.OnOpenDisc R₀) (hQ : 0 < f.coeffPeriod) {r : ℝ} (hr : |r| < R₀) :
+    (cartier ℝ f.coeffPeriod 0 f).evalAt (r ^ f.coeffPeriod) = f.evalAt r := by
+  have hc := evalAt_cartier_coeffPeriod_pow hR₀ hf hQ (z := (r : ℂ)) (by simpa using hr)
   rw [← Complex.ofReal_pow, evalAt_complex_ofReal, evalAt_complex_ofReal] at hc
   exact Complex.ofReal_inj.mp hc
 
-/-- Tilted-mean scaling under deperiodization:
-`(f.deperiodize f.coeffPeriod).tiltedMean (r ^ f.coeffPeriod) = f.tiltedMean r / f.coeffPeriod`. -/
-theorem tiltedMean_deperiodize_pow {f : ℝ⟦X⟧} {R₀ : ℝ} (hR₀ : 0 < R₀) (hf : f.OnOpenDisc R₀)
-    (hQ : 0 < f.coeffPeriod) {r : ℝ} (hr0 : 0 < r) (hr : r < R₀) :
-    (f.deperiodize f.coeffPeriod).tiltedMean (r ^ f.coeffPeriod) =
+/-- Tilted-mean scaling under Cartier deperiodization:
+`(cartier ℝ f.coeffPeriod 0 f).tiltedMean (r ^ f.coeffPeriod) = f.tiltedMean r / f.coeffPeriod`. -/
+theorem tiltedMean_cartier_coeffPeriod_pow {f : ℝ⟦X⟧} {R₀ : ℝ} (hR₀ : 0 < R₀)
+    (hf : f.OnOpenDisc R₀) (hQ : 0 < f.coeffPeriod) {r : ℝ} (hr0 : 0 < r) (hr : r < R₀) :
+    (cartier ℝ f.coeffPeriod 0 f).tiltedMean (r ^ f.coeffPeriod) =
       f.tiltedMean r / f.coeffPeriod := by
   set Q := f.coeffPeriod
   have hr_abs : |r| < R₀ := by rwa [abs_of_pos hr0]
   have hQ_pos : (0 : ℝ) < Q := Nat.cast_pos.mpr hQ
   have hpow_pos : 0 < r ^ Q := pow_pos hr0 Q
   have hpow_lt : r ^ Q < R₀ ^ Q := pow_lt_pow_left₀ hr hr0.le hQ.ne'
-  have hf₁ := hf.deperiodize hR₀ hQ
+  have hf₁ := hf.cartier hR₀ hQ 0
   have h1 := (hf₁.hasSum_mul_evalAt_derivative (by rwa [abs_of_pos hpow_pos])).mul_left (Q : ℝ)
   have h2 := hf.hasSum_mul_evalAt_derivative hr_abs
-  have heq : (Q : ℝ) * (r ^ Q * (d⁄dX (f.deperiodize Q)).evalAt (r ^ Q)) =
+  have heq : (Q : ℝ) * (r ^ Q * (d⁄dX (cartier ℝ Q 0 f)).evalAt (r ^ Q)) =
       r * (d⁄dX f).evalAt r := by
     have hinj : Function.Injective (fun n : ℕ ↦ Q * n) := fun a b h ↦ mul_left_cancel₀ hQ.ne' h
     have hzero : Function.support (fun m : ℕ ↦ (m : ℝ) * coeff m f * r ^ m) ⊆
@@ -409,29 +376,29 @@ theorem tiltedMean_deperiodize_pow {f : ℝ⟦X⟧} {R₀ : ℝ} (hR₀ : 0 < R�
         exact ⟨k, hk.symm⟩
     rw [← h1.tsum_eq, ← h2.tsum_eq, ← hinj.tsum_eq hzero]
     refine tsum_congr fun n ↦ ?_
-    rw [coeff_deperiodize, ← pow_mul, Nat.cast_mul]
+    rw [coeff_cartier, add_zero, ← pow_mul, Nat.cast_mul]
     ring
-  rw [tiltedMean_def, tiltedMean_def, evalAt_deperiodize_pow_real hR₀ hf hQ hr_abs,
+  rw [tiltedMean_def, tiltedMean_def, evalAt_cartier_coeffPeriod_pow_real hR₀ hf hQ hr_abs,
     ← heq, div_right_comm, mul_div_cancel_left₀ _ hQ_pos.ne']
 
-/-- Tilted-variance scaling under deperiodization:
-`(f.deperiodize f.coeffPeriod).tiltedVar (r ^ f.coeffPeriod) =`
+/-- Tilted-variance scaling under Cartier deperiodization:
+`(cartier ℝ f.coeffPeriod 0 f).tiltedVar (r ^ f.coeffPeriod) =`
 `f.tiltedVar r / f.coeffPeriod ^ 2`. -/
-theorem tiltedVar_deperiodize_pow {f : ℝ⟦X⟧} {R₀ : ℝ} (hR₀ : 0 < R₀) (hf : f.OnOpenDisc R₀)
-    (hQ : 0 < f.coeffPeriod) {r : ℝ} (hr0 : 0 < r) (hr : r < R₀) :
-    (f.deperiodize f.coeffPeriod).tiltedVar (r ^ f.coeffPeriod) =
+theorem tiltedVar_cartier_coeffPeriod_pow {f : ℝ⟦X⟧} {R₀ : ℝ} (hR₀ : 0 < R₀)
+    (hf : f.OnOpenDisc R₀) (hQ : 0 < f.coeffPeriod) {r : ℝ} (hr0 : 0 < r) (hr : r < R₀) :
+    (cartier ℝ f.coeffPeriod 0 f).tiltedVar (r ^ f.coeffPeriod) =
       f.tiltedVar r / (f.coeffPeriod : ℝ) ^ 2 := by
   set Q := f.coeffPeriod
   have hr_abs : |r| < R₀ := by rwa [abs_of_pos hr0]
   have hQ_pos : (0 : ℝ) < Q := Nat.cast_pos.mpr hQ
   have hpow_pos : 0 < r ^ Q := pow_pos hr0 Q
   have hpow_lt : r ^ Q < R₀ ^ Q := pow_lt_pow_left₀ hr hr0.le hQ.ne'
-  have hf₁ := hf.deperiodize hR₀ hQ
+  have hf₁ := hf.cartier hR₀ hQ 0
   have h1 := (hf₁.hasSum_sq_mul_evalAt_derivative (by rwa [abs_of_pos hpow_pos])).mul_left
     ((Q : ℝ) ^ 2)
   have h2 := hf.hasSum_sq_mul_evalAt_derivative hr_abs
-  have heq : (Q : ℝ) ^ 2 * ((r ^ Q) ^ 2 * (d⁄dX (d⁄dX (f.deperiodize Q))).evalAt (r ^ Q) +
-      r ^ Q * (d⁄dX (f.deperiodize Q)).evalAt (r ^ Q)) =
+  have heq : (Q : ℝ) ^ 2 * ((r ^ Q) ^ 2 * (d⁄dX (d⁄dX (cartier ℝ Q 0 f))).evalAt (r ^ Q) +
+      r ^ Q * (d⁄dX (cartier ℝ Q 0 f)).evalAt (r ^ Q)) =
       r ^ 2 * (d⁄dX (d⁄dX f)).evalAt r + r * (d⁄dX f).evalAt r := by
     have hinj : Function.Injective (fun n : ℕ ↦ Q * n) := fun a b h ↦ mul_left_cancel₀ hQ.ne' h
     have hzero : Function.support (fun m : ℕ ↦ (m : ℝ) ^ 2 * coeff m f * r ^ m) ⊆
@@ -445,13 +412,13 @@ theorem tiltedVar_deperiodize_pow {f : ℝ⟦X⟧} {R₀ : ℝ} (hR₀ : 0 < R�
         exact ⟨k, hk.symm⟩
     rw [← h1.tsum_eq, ← h2.tsum_eq, ← hinj.tsum_eq hzero]
     refine tsum_congr fun n ↦ ?_
-    rw [coeff_deperiodize, ← pow_mul, Nat.cast_mul]
+    rw [coeff_cartier, add_zero, ← pow_mul, Nat.cast_mul]
     ring
-  rw [tiltedVar_def, tiltedVar_def, tiltedMean_deperiodize_pow hR₀ hf hQ hr0 hr,
-    evalAt_deperiodize_pow_real hR₀ hf hQ hr_abs, div_pow, ← heq, sub_div, div_right_comm,
+  rw [tiltedVar_def, tiltedVar_def, tiltedMean_cartier_coeffPeriod_pow hR₀ hf hQ hr0 hr,
+    evalAt_cartier_coeffPeriod_pow_real hR₀ hf hQ hr_abs, div_pow, ← heq, sub_div, div_right_comm,
     mul_div_cancel_left₀ _ (pow_ne_zero 2 hQ_pos.ne')]
 
-end DeperiodizeAnalytic
+end CartierAnalytic
 
 /-! ### Local Logarithmic Expansion and Minor-Arc Estimates for Otter–Meir–Moon -/
 
@@ -514,7 +481,7 @@ private lemma ofReal_le_radius_of_onOpenDisc {f : ℝ⟦X⟧} {R₀ : ℝ} (hR�
     exact (ENNReal.ofReal_lt_ofReal_iff hR₀).mp hr
   have hres : f.IsRestricted (r : ℝ) :=
     hf.isRestricted (by simpa only [abs_of_nonneg r.coe_nonneg] using hr_lt)
-  simpa [Real.eNorm_eq_ofReal r.2] using le_radius_of_isRestricted hres
+  simpa [Real.eNorm_eq_ofReal r.val_nonneg] using le_radius_of_isRestricted hres
 
 /-- Complex analyticity of `PowerSeries.evalAt` on `Metric.ball 0 R₀` for `f : ℝ⟦X⟧` satisfying
 `f.OnOpenDisc R₀` (`0 < R₀`). -/
@@ -577,11 +544,11 @@ private lemma coeff_lagrangeSeries_mul_add_one {R : Type*} [CommRing R] [Algebra
     (ψ : R⟦X⟧) (hψ₀ : IsUnit (constantCoeff ψ)) (hQ : 0 < ψ.coeffPeriod) (m : ℕ) :
     coeff (ψ.coeffPeriod * m + 1) (lagrangeSeries ψ hψ₀) =
       algebraMap ℚ R (1 / (ψ.coeffPeriod * m + 1 : ℚ)) *
-        coeff m ((ψ.deperiodize ψ.coeffPeriod) ^ (ψ.coeffPeriod * m + 1)) := by
+        coeff m ((cartier R ψ.coeffPeriod 0 ψ) ^ (ψ.coeffPeriod * m + 1)) := by
   have hpow : ψ ^ (ψ.coeffPeriod * m + 1) =
-      (PowerSeries.expand ψ.coeffPeriod hQ.ne' (ψ.deperiodize ψ.coeffPeriod)) ^
+      (PowerSeries.expand ψ.coeffPeriod hQ.ne' (cartier R ψ.coeffPeriod 0 ψ)) ^
         (ψ.coeffPeriod * m + 1) := by
-    rw [expand_deperiodize_coeffPeriod ψ hQ]
+    rw [expand_cartier_coeffPeriod ψ hQ]
   rw [coeff_succ_lagrangeSeries, hpow, ← map_pow, coeff_expand,
     ite_eq_left (dvd_mul_right _ _), Nat.mul_div_cancel_left _ hQ]
   push_cast
@@ -602,7 +569,8 @@ private lemma cexp_I_mul_gcd_eq_one {θ : ℝ} :
         exact_mod_cast (Nat.div_add_mod b a).symm
       have hpow : Complex.exp (Complex.I * (a : ℂ) * ((b / a : ℕ) : ℂ) * θ) = 1 := by
         rw [show Complex.I * (a : ℂ) * ((b / a : ℕ) : ℂ) * θ =
-          ((b / a : ℕ) : ℂ) * (Complex.I * (a : ℂ) * θ) by ring, Complex.exp_nat_mul, ha, one_pow]
+          ((b / a : ℕ) : ℂ) * (Complex.I *
+              (a : ℂ) * θ) by ring, Complex.exp_natCast_mul, ha, one_pow]
       have hmod_eq : Complex.exp (Complex.I * ((b % a : ℕ) : ℂ) * θ) = 1 := by
         have hsum : Complex.I * (b : ℂ) * θ =
             Complex.I * (a : ℂ) * ((b / a : ℕ) : ℂ) * θ +
@@ -641,7 +609,7 @@ private lemma norm_evalAt_complex_lt_of_coeffPeriod_eq_one {f : ℝ⟦X⟧} [Has
     have hcn : 0 < coeff n f := lt_of_le_of_ne (coeff_nonneg f n) (hsmem n hn).2.symm
     have hpow_ne : z ^ 0 / (‖z‖ : ℂ) ^ 0 ≠ z ^ n / (‖z‖ : ℂ) ^ n := by
       have hr0C : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hr0.ne'
-      rw [hznorm, pow_zero, pow_zero, div_one, mul_pow, ← Complex.exp_nat_mul]
+      rw [hznorm, pow_zero, pow_zero, div_one, mul_pow, ← Complex.exp_natCast_mul]
       have hdiv : ((r : ℂ) ^ n * Complex.exp ((n : ℂ) * (Complex.I * (θ : ℂ)))) / (r : ℂ) ^ n =
           Complex.exp (Complex.I * (n : ℂ) * θ) := by
         rw [mul_div_cancel_left₀ _ (pow_ne_zero n hr0C)]
@@ -962,8 +930,8 @@ theorem coeff_lagrangeSeries_eq_zero_of_not_dvd {R : Type*} [CommRing R] [Algebr
     {m : ℕ} (hm : ¬ ψ.coeffPeriod ∣ m) :
     coeff (m + 1) (lagrangeSeries ψ hψ₀) = 0 := by
   have hpow : ψ ^ (m + 1) =
-      (PowerSeries.expand ψ.coeffPeriod hQ.ne' (ψ.deperiodize ψ.coeffPeriod)) ^ (m + 1) := by
-    rw [expand_deperiodize_coeffPeriod ψ hQ]
+      (PowerSeries.expand ψ.coeffPeriod hQ.ne' (cartier R ψ.coeffPeriod 0 ψ)) ^ (m + 1) := by
+    rw [expand_cartier_coeffPeriod ψ hQ]
   rw [coeff_succ_lagrangeSeries, hpow, ← map_pow, coeff_expand, ite_eq_right hm, mul_zero]
 
 /-- **Coefficient vanishing off `n ≡ 1 [MOD Q_ψ]`**: if `0 < ψ.coeffPeriod` and either `n = 0` or
@@ -1016,10 +984,10 @@ theorem isEquivalent_coeff_lagrangeSeries_subseq {ψ : ℝ⟦X⟧} [HasNonnegCoe
   have hψτ_pos : 0 < ψ.evalAt τ := evalAt_pos_of_hasTwoPosCoeffs hψ_disc hτ0 hτR₀
   have hvarτ_pos : 0 < ψ.tiltedVar τ := tiltedVar_pos_of_hasTwoPosCoeffs hψ_disc hτ0 hτR₀
   set Q : ℕ := ψ.coeffPeriod
-  set ψ₁ : ℝ⟦X⟧ := ψ.deperiodize Q
-  have hψ₁_nonneg : HasNonnegCoeffs ψ₁ := instHasNonnegCoeffsDeperiodize ψ Q
-  have hψ₁_two : HasTwoPosCoeffs ψ₁ := hasTwoPosCoeffs_deperiodize_coeffPeriod h0 hQ
-  have hψ₁_Q : ψ₁.coeffPeriod = 1 := coeffPeriod_deperiodize_eq_one ψ hQ
+  set ψ₁ : ℝ⟦X⟧ := cartier ℝ Q 0 ψ
+  have hψ₁_nonneg : HasNonnegCoeffs ψ₁ := instHasNonnegCoeffsCartier ψ Q 0
+  have hψ₁_two : HasTwoPosCoeffs ψ₁ := hasTwoPosCoeffs_cartier_coeffPeriod h0 hQ
+  have hψ₁_Q : ψ₁.coeffPeriod = 1 := coeffPeriod_cartier_coeffPeriod_eq_one ψ hQ
   have hψ₁_0 : 0 < coeff 0 ψ₁ := by simpa [ψ₁] using h0
   set R₁ : ℝ := R₀ ^ Q
   set r₀ : ℝ := τ ^ Q
@@ -1027,14 +995,14 @@ theorem isEquivalent_coeff_lagrangeSeries_subseq {ψ : ℝ⟦X⟧} [HasNonnegCoe
   have hr₀0 : 0 < r₀ := pow_pos hτ0 Q
   have hr₀R₁ : r₀ < R₁ := pow_lt_pow_left₀ hτR₀ hτ0.le hQ.ne'
   have hr₀_abs : |r₀| < R₁ := by rwa [abs_of_pos hr₀0]
-  have hψ₁_disc : ψ₁.OnOpenDisc R₁ := hψ_disc.deperiodize hR₀_pos hQ
+  have hψ₁_disc : ψ₁.OnOpenDisc R₁ := hψ_disc.cartier hR₀_pos hQ 0
   have hψ₁_r₀_pos : 0 < ψ₁.evalAt r₀ := by
-    rw [evalAt_deperiodize_pow_real hR₀_pos hψ_disc hQ (by rwa [abs_of_pos hτ0])]
+    rw [evalAt_cartier_coeffPeriod_pow_real hR₀_pos hψ_disc hQ (by rwa [abs_of_pos hτ0])]
     exact hψτ_pos
   have hmean₁ : ψ₁.tiltedMean r₀ = 1 / Q := by
-    rw [tiltedMean_deperiodize_pow hR₀_pos hψ_disc hQ hτ0 hτR₀, hmean]
+    rw [tiltedMean_cartier_coeffPeriod_pow hR₀_pos hψ_disc hQ hτ0 hτR₀, hmean]
   have hvar₁_eq : ψ₁.tiltedVar r₀ = ψ.tiltedVar τ / (Q : ℝ) ^ 2 :=
-    tiltedVar_deperiodize_pow hR₀_pos hψ_disc hQ hτ0 hτR₀
+    tiltedVar_cartier_coeffPeriod_pow hR₀_pos hψ_disc hQ hτ0 hτR₀
   have hvar₁_pos : 0 < ψ₁.tiltedVar r₀ := by rw [hvar₁_eq]; positivity
   let N : ℕ → ℕ := fun m ↦ Q * m + 1
   let f : ℕ → ℝ⟦X⟧ := fun m ↦ ψ₁ ^ (N m)
@@ -1103,7 +1071,7 @@ theorem isEquivalent_coeff_lagrangeSeries_subseq {ψ : ℝ⟦X⟧} [HasNonnegCoe
         evalAt_pow_real_of_onOpenDisc hψ₁_disc hr₀_abs (N m),
         tiltedMean_pow_real hψ₁_disc hr₀_abs hψ₁_r₀_pos.ne' (N m),
         tiltedVar_pow_real hψ₁_disc hr₀0 hr₀R₁ hψ₁_r₀_pos.ne' (N m), heq, mul_pow,
-        Complex.ofReal_pow, ← Complex.exp_nat_mul]
+        Complex.ofReal_pow, ← Complex.exp_natCast_mul]
       have hne : ((ψ₁.evalAt r₀ : ℝ) : ℂ) ^ N m *
           Complex.exp (((N m : ℕ) : ℂ) * (Complex.I * (θ : ℂ) * (ψ₁.tiltedMean r₀ : ℂ) -
             (θ : ℂ) ^ 2 * (ψ₁.tiltedVar r₀ : ℂ) / 2)) ≠ 0 :=
@@ -1224,7 +1192,7 @@ theorem isEquivalent_coeff_lagrangeSeries_subseq {ψ : ℝ⟦X⟧} [HasNonnegCoe
         nlinarith [sq_nonneg θ, hre_le, hM₃_mul, hcub]
       have hpow_le : (‖ψ₁.evalAt ((r₀ : ℂ) * Complex.exp (Complex.I * θ))‖ / ψ₁.evalAt r₀) ^ N m ≤
           Real.exp (-(ψ₁.tiltedVar r₀ / 4) * ((N m : ℕ) : ℝ) ^ (1 / 5 : ℝ)) := by
-        rw [hratio_u, ← Real.exp_nat_mul]
+        rw [hratio_u, ← Real.exp_natCast_mul]
         refine Real.exp_le_exp.mpr ?_
         have h1 : ((N m : ℕ) : ℝ) * (-(ψ₁.tiltedVar r₀ * θ ^ 2 / 2) + err.re) ≤
             ((N m : ℕ) : ℝ) * (-(ψ₁.tiltedVar r₀ / 4) * θ ^ 2) :=
@@ -1284,7 +1252,7 @@ theorem isEquivalent_coeff_lagrangeSeries_subseq {ψ : ℝ⟦X⟧} [HasNonnegCoe
   · filter_upwards with m
     dsimp only [Pi.mul_apply, f, N]
     rw [evalAt_pow_real_of_onOpenDisc hψ₁_disc hr₀_abs (Q * m + 1),
-      evalAt_deperiodize_pow_real hR₀_pos hψ_disc hQ (by rwa [abs_of_pos hτ0]),
+      evalAt_cartier_coeffPeriod_pow_real hR₀_pos hψ_disc hQ (by rwa [abs_of_pos hτ0]),
       tiltedVar_pow_real hψ₁_disc hr₀0 hr₀R₁ hψ₁_r₀_pos.ne' (Q * m + 1), hvar₁_eq]
     have hN_pos : (0 : ℝ) < ((Q * m + 1 : ℕ) : ℝ) := by positivity
     have hQ_pos : (0 : ℝ) < (Q : ℝ) := Nat.cast_pos.mpr hQ

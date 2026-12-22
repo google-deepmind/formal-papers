@@ -74,6 +74,12 @@ properties of generated Young measures:
 - `MeasureTheory.isTightMapSeq_rademacherWave_restrict_Icc`,
   `MeasureTheory.not_isTightMapSeq_const_nat`,
   `MeasureTheory.not_exists_subseq_youngMeasure_const_nat`
+
+## References
+
+* Abhishek Chaudhary, Ujjwal Koley, Emil Wiedemann, *Dissipative measure-valued solutions and
+  weak-strong uniqueness for the Euler alignment system*, arXiv:2412.09590 (2024) (source
+  licensed under CC0 1.0).
 -/
 
 open Filter Function Set Topology CompactlySupportedContinuousMap ProbabilityTheory
@@ -326,9 +332,9 @@ private lemma exists_cc_exhaustion_isOpen {E : Type*} [TopologicalSpace E] [T2Sp
         ∀ z, ψ z ∈ Icc (0 : ℝ) 1 := by
     intro m
     have hKc : IsCompact ((Subtype.val : U → E) '' K m) :=
-      (K.isCompact m).image continuous_subtype_val
+      (K.isCompact m).image continuous_subtypeVal
     have hKsub : (Subtype.val : U → E) '' K m ⊆ U := by
-      rintro _ ⟨y, _, rfl⟩; exact y.2
+      rintro _ ⟨y, _, rfl⟩; exact y.property
     exact exists_cc_cutoff_of_isCompact_subset_isOpen hKc hU hKsub
   choose ψ hψ1 hψsupp hψ01 using hstep
   refine ⟨ψ, hψ01, hψsupp, fun z hz ↦ ?_⟩

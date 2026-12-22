@@ -25,13 +25,13 @@ scalar convex function `f`:
 1. **Spectral convex enclosure**: for Hermitian `A` with `spectrum ℝ A ⊆ I` and convex `I ⊆ ℝ`,
    every Rayleigh quotient `RCLike.re ⟪u, A.toEuclideanLin u⟫_𝕜` at a unit vector `u` lies in `I`;
    hence the set `{A | A.IsHermitian ∧ spectrum ℝ A ⊆ I}` is convex.
-2. **Peierls' inequality**: for convex `f : ℝ → ℝ` on `I` with `spectrum ℝ A ⊆ I`, every unit
+2. **Peierls' inequality**: for convex `f: ℝ → ℝ` on `I` with `spectrum ℝ A ⊆ I`, every unit
    vector `u` satisfies
    `f (RCLike.re ⟪u, A.toEuclideanLin u⟫_𝕜) ≤ RCLike.re ⟪u, (cfc f A).toEuclideanLin u⟫_𝕜`,
    and for any orthonormal basis `(b k)` of `EuclideanSpace 𝕜 m`,
    `∑ k, f (RCLike.re ⟪b k, A.toEuclideanLin (b k)⟫_𝕜) ≤ RCLike.re (cfc f A).trace`.
 3. **Carlen's Theorem 2.10**: `A ↦ RCLike.re (cfc f A).trace` is convex on
-   `{A : Matrix m m 𝕜 | A.IsHermitian ∧ spectrum ℝ A ⊆ I}` whenever `ConvexOn ℝ I f`. Specializing
+   `{A: Matrix m m 𝕜 | A.IsHermitian ∧ spectrum ℝ A ⊆ I}` whenever `ConvexOn ℝ I f`. Specializing
    to `I = Set.Icc 0 1` yields convexity on the density matrices `{ρ | ρ.IsDensityMatrix}`. We
    also record polynomial and second-derivative (`f'' ≥ 0` on `(a, b)`) bridge lemmas.
 4. **Non-vacuity and sharpness witnesses on `Fin 2`**: explicit non-commuting `2 × 2` density
@@ -64,26 +64,31 @@ scalar convex function `f`:
 
 ## Source correspondence
 
-- `\label{sec:an-matrix-trace-convexity}`: overall section.
-- `\label{lem:an-matrix-spectral-enclosure}`: `trace_eq_sum_inner`, `re_trace_eq_sum_inner`,
+- overall section.
+- `trace_eq_sum_inner`, `re_trace_eq_sum_inner`,
   `IsHermitian.re_inner_cfc_eq_sum`, `IsHermitian.re_inner_toEuclideanLin_eq_sum_eigenvalues`,
   `IsHermitian.re_inner_mem_of_spectrum_subset`, `IsHermitian.spectrum_convex_combo_subset`,
   `convex_setOf_isHermitian_spectrum_subset`.
-- `\label{thm:an-matrix-peierls}`: `IsHermitian.peierls_inequality`,
+- `IsHermitian.peierls_inequality`,
   `IsHermitian.re_inner_cfc_ge_of_convexOn`, `IsHermitian.re_inner_cfc_le_of_concaveOn`,
   `IsHermitian.re_trace_cfc_eq_sum_inner`, `IsHermitian.sum_re_inner_le_re_trace_cfc`,
   `IsHermitian.sum_re_diag_le_re_trace_cfc`.
-- `\label{thm:an-matrix-carlen-convex}`: `convexOn_re_trace_cfc`,
+- `convexOn_re_trace_cfc`,
   `convexOn_re_trace_cfc_univ`, `convexOn_trace_cfc_real`, `concaveOn_re_trace_cfc`.
-- `\label{prop:an-matrix-density-poly-deriv2}`:
+-
   `PosSemidef.spectrum_subset_Icc_of_re_trace_le`,
   `IsDensityMatrix.spectrum_subset_Icc_zero_one`, `convexOn_re_trace_cfc_isDensityMatrix`,
   `re_trace_cfc_pow_eq_re_trace_pow`, `re_trace_cfc_const_mul_pow_eq`,
   `re_trace_cfc_polynomial_eq`, `convexOn_Icc_of_deriv2_nonneg`,
   `convexOn_Icc_of_hasDerivAt2_nonneg`.
-- `\label{prop:an-matrix-trace-convexity-witnesses}`:
+-
   `convexOn_cubic_sub_half_cube_Icc`, `trace_convexity_density_witness_fin_two`,
   `not_convexOn_trace_cfc_cubic_fin_two`.
+
+## References
+
+* Youle Wang, Guangxi Li, Xin Wang, *Variational quantum Gibbs state preparation with a
+  truncated Taylor series*, arXiv:2005.08797 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

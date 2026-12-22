@@ -177,8 +177,8 @@ private theorem normAbs_sum_le_archFactor_mul {ι : Type*} (v : Place E) (s : Fi
     simp only [archFactor, normAbs_inr]
     set α : ℝ := (w.mult : ℝ) / (Module.finrank ℚ E : ℝ)
     have hα : 0 < α := div_pos (Nat.cast_pos.mpr w.mult_pos) hEpos
-    have hsum : w.1 (∑ i ∈ s, f i) ≤ max 1 (s.card : ℝ) * B ^ α⁻¹ := by
-      calc w.1 (∑ i ∈ s, f i) ≤ ∑ i ∈ s, w.1 (f i) := w.1.sum_le s f
+    have hsum : w.val (∑ i ∈ s, f i) ≤ max 1 (s.card : ℝ) * B ^ α⁻¹ := by
+      calc w.val (∑ i ∈ s, f i) ≤ ∑ i ∈ s, w.val (f i) := w.val.sum_le s f
         _ ≤ ∑ _i ∈ s, B ^ α⁻¹ := Finset.sum_le_sum fun i hi ↦ by
             have h1 := Real.rpow_le_rpow (normAbs_nonneg _ _) (hf i hi) (inv_nonneg.mpr hα.le)
             rw [normAbs_inr, ← Real.rpow_mul (apply_nonneg w _),
@@ -187,9 +187,9 @@ private theorem normAbs_sum_le_archFactor_mul {ι : Type*} (v : Place E) (s : Fi
         _ = (s.card : ℝ) * B ^ α⁻¹ := by simp
         _ ≤ max 1 (s.card : ℝ) * B ^ α⁻¹ :=
             mul_le_mul_of_nonneg_right (le_max_right _ _) (Real.rpow_nonneg hB _)
-    calc (w.1 (∑ i ∈ s, f i)) ^ α
+    calc (w.val (∑ i ∈ s, f i)) ^ α
         ≤ (max 1 (s.card : ℝ) * B ^ α⁻¹) ^ α :=
-          Real.rpow_le_rpow (apply_nonneg w.1 _) hsum hα.le
+          Real.rpow_le_rpow (apply_nonneg w.val _) hsum hα.le
       _ = (max 1 (s.card : ℝ)) ^ α * (B ^ α⁻¹) ^ α :=
           Real.mul_rpow (by positivity) (Real.rpow_nonneg hB _)
       _ = (max 1 (s.card : ℝ)) ^ α * B := by
@@ -262,7 +262,7 @@ def extDualForms {K : Type*} [Field K] {n : ℕ} (L : Place K → Fin n → Fin 
 /-- The `p`-th exterior weight function `extWeights w p v i = ∑ a ∈ s_i, w v a`. -/
 def extWeights {K : Type*} [Field K] {n : ℕ} (w : Place K → Fin n → ℝ) (p : ℕ) :
     Place K → Fin (n.choose p) → ℝ :=
-  fun v i ↦ ∑ a ∈ (extEquiv n p i).1, w v a
+  fun v i ↦ ∑ a ∈ (extEquiv n p i).val, w v a
 
 /-- Height threshold `1024 * n ^ 6 * 4 ^ n` for the Plücker dual-gap reduction. -/
 def essExtThreshold (n : ℕ) : ℝ :=
@@ -280,7 +280,7 @@ theorem extDualForms_def {K : Type*} [Field K] {n : ℕ} (L : Place K → Fin n 
 
 theorem extWeights_def {K : Type*} [Field K] {n : ℕ} (w : Place K → Fin n → ℝ) (p : ℕ)
     (v : Place K) (i : Fin (n.choose p)) :
-    extWeights w p v i = ∑ a ∈ (extEquiv n p i).1, w v a := by
+    extWeights w p v i = ∑ a ∈ (extEquiv n p i).val, w v a := by
   rfl
 
 theorem essExtThreshold_def (n : ℕ) :
@@ -417,7 +417,7 @@ theorem finsum_ciSup_extWeights_le {K : Type*} [Field K] {n p : ℕ} (hpn : p �
   have hfin_a' : HasFiniteSupport (fun v : Place K ↦ (1 / 2 : ℝ) * ∑ a : Fin n, |w v a|) :=
     hw.subset fun v hv h0 ↦ hv (by simp [h0])
   have hle := finsum_le_finsum hfin_sup (hfin_s'.add hfin_a') fun v ↦ ciSup_le fun i ↦ calc
-    extWeights w p v i ≤ ∑ a ∈ (extEquiv n p i).1, ((1 / 2 : ℝ) * (w v a + |w v a|)) :=
+    extWeights w p v i ≤ ∑ a ∈ (extEquiv n p i).val, ((1 / 2 : ℝ) * (w v a + |w v a|)) :=
         Finset.sum_le_sum fun a _ ↦ by linarith [le_abs_self (w v a)]
     _ ≤ ∑ a : Fin n, ((1 / 2 : ℝ) * (w v a + |w v a|)) :=
         Finset.sum_le_univ_sum_of_nonneg fun a ↦ by linarith [neg_le_abs (w v a)]
@@ -445,7 +445,7 @@ theorem twistedHeight_extBasis_le {n p : ℕ} (hpn : p ≤ n)
     {Q : ℝ} (hQ : 0 < Q) {u : Fin n → Fin n → E} (hu : LinearIndependent E u)
     (I : Fin (n.choose p)) :
     twistedHeight (extForms L p) (extWeights w p) Q (extPowMatrix (p := p) (Matrix.of u) I) ≤
-      (p.factorial : ℝ) * ∏ a ∈ (extEquiv n p I).1, twistedHeight L w Q (u a) := by
+      (p.factorial : ℝ) * ∏ a ∈ (extEquiv n p I).val, twistedHeight L w Q (u a) := by
   classical
   let _ : Nonempty (Fin (n.choose p)) := ⟨⟨0, Nat.choose_pos hpn⟩⟩
   have hUunit : IsUnit (Matrix.of u).det :=
@@ -453,19 +453,19 @@ theorem twistedHeight_extBasis_le {n p : ℕ} (hpn : p ≤ n)
   have hUI_ne : extPowMatrix (p := p) (Matrix.of u) I ≠ 0 :=
     (Matrix.linearIndependent_row_iff_isUnit.mpr
       ((Matrix.isUnit_iff_isUnit_det _).mpr (isUnit_det_extPowMatrix hUunit))).ne_zero I
-  set eI := (extEquiv n p I).1.orderEmbOfFin (extEquiv n p I).2
-  have hImgI : Finset.univ.image (eI : Fin p → Fin n) = (extEquiv n p I).1 := by
+  set eI := (extEquiv n p I).val.orderEmbOfFin (extEquiv n p I).property
+  have hImgI : Finset.univ.image (eI : Fin p → Fin n) = (extEquiv n p I).val := by
     ext x; simp only [Finset.mem_image, Finset.mem_univ, true_and]
     rw [← Set.mem_range, Finset.range_orderEmbOfFin, Finset.mem_coe]
   have hloc : ∀ v : Place E,
       twistedLocalHeight (extForms L p) (extWeights w p) Q v
           (extPowMatrix (p := p) (Matrix.of u) I) ≤
         archFactor (E := E) (p.factorial : ℝ) v *
-          ∏ a ∈ (extEquiv n p I).1, twistedLocalHeight L w Q v (u a) := fun v ↦ by
+          ∏ a ∈ (extEquiv n p I).val, twistedLocalHeight L w Q v (u a) := fun v ↦ by
     rw [twistedLocalHeight_def]
     refine ciSup_le fun J ↦ ?_
-    set eJ := (extEquiv n p J).1.orderEmbOfFin (extEquiv n p J).2
-    have hImgJ : Finset.univ.image (eJ : Fin p → Fin n) = (extEquiv n p J).1 := by
+    set eJ := (extEquiv n p J).val.orderEmbOfFin (extEquiv n p J).property
+    have hImgJ : Finset.univ.image (eJ : Fin p → Fin n) = (extEquiv n p J).val := by
       ext x; simp only [Finset.mem_image, Finset.mem_univ, true_and]
       rw [← Set.mem_range, Finset.range_orderEmbOfFin, Finset.mem_coe]
     have hdot : extForms L p v J ⬝ᵥ extPowMatrix (p := p) (Matrix.of u) I =
@@ -477,7 +477,7 @@ theorem twistedHeight_extBasis_le {n p : ℕ} (hpn : p ≤ n)
       rw [h1, ← extPowMatrix_transpose, ← extPowMatrix_mul, extPowMatrix_apply]
       congr 1
     rw [hdot]
-    let B : ℝ := (∏ a ∈ (extEquiv n p I).1, twistedLocalHeight L w Q v (u a)) *
+    let B : ℝ := (∏ a ∈ (extEquiv n p I).val, twistedLocalHeight L w Q v (u a)) *
       Q ^ (extWeights w p v J)
     have hB_nn : 0 ≤ B := mul_nonneg
       (Finset.prod_nonneg fun a _ ↦ twistedLocalHeight_nonneg hQ.le _ _)
@@ -485,14 +485,14 @@ theorem twistedHeight_extBasis_le {n p : ℕ} (hpn : p ≤ n)
     have hperm : ∀ σ : Equiv.Perm (Fin p),
         normAbs v (∏ b : Fin p, L v (eJ (σ b)) ⬝ᵥ u (eI b)) ≤ B := fun σ ↦ by
       have hprod_I : ∏ b : Fin p, twistedLocalHeight L w Q v (u (eI b)) =
-          ∏ a ∈ (extEquiv n p I).1, twistedLocalHeight L w Q v (u a) := by
+          ∏ a ∈ (extEquiv n p I).val, twistedLocalHeight L w Q v (u a) := by
         rw [← hImgI, Finset.prod_image (fun _ _ _ _ h ↦ eI.injective h)]
       have hsum_w : ∑ b : Fin p, w v (eJ (σ b)) = extWeights w p v J := by
         rw [Equiv.sum_comp σ (fun a ↦ w v (eJ a)), extWeights_def, ← hImgJ,
           Finset.sum_image (fun _ _ _ _ h ↦ eJ.injective h)]
       have hmul : normAbs v (∏ b : Fin p, L v (eJ (σ b)) ⬝ᵥ u (eI b)) *
           Q ^ (-extWeights w p v J) ≤
-          ∏ a ∈ (extEquiv n p I).1, twistedLocalHeight L w Q v (u a) := by
+          ∏ a ∈ (extEquiv n p I).val, twistedLocalHeight L w Q v (u a) := by
         rw [map_prod, ← hsum_w, ← Finset.sum_neg_distrib, Real.rpow_sum_of_pos hQ,
           ← Finset.prod_mul_distrib, ← hprod_I]
         exact Finset.prod_le_prod₀
@@ -512,24 +512,24 @@ theorem twistedHeight_extBasis_le {n p : ℕ} (hpn : p ≤ n)
         ≤ (archFactor (E := E) (p.factorial : ℝ) v * B) * Q ^ (-extWeights w p v J) :=
           mul_le_mul_of_nonneg_right hdet (Real.rpow_nonneg hQ.le _)
       _ = archFactor (E := E) (p.factorial : ℝ) v *
-            ∏ a ∈ (extEquiv n p I).1, twistedLocalHeight L w Q v (u a) := by
+            ∏ a ∈ (extEquiv n p I).val, twistedLocalHeight L w Q v (u a) := by
           simp only [B, mul_assoc]
           rw [← Real.rpow_add hQ, add_neg_cancel, Real.rpow_zero, mul_one]
   have hfinL := hasFiniteMulSupport_twistedLocalHeight (Q := Q)
     (linearIndependent_extForms hL p) (finite_range_extForms hLfin p)
     (hasFiniteSupport_extWeights hw p) hUI_ne
-  have hfinU : ∀ a ∈ (extEquiv n p I).1,
+  have hfinU : ∀ a ∈ (extEquiv n p I).val,
       HasFiniteMulSupport (fun v : Place E ↦ twistedLocalHeight L w Q v (u a)) :=
     fun a _ ↦ hasFiniteMulSupport_twistedLocalHeight hL hLfin hw (hu.ne_zero a)
   rw [twistedHeight_of_ne_zero hUI_ne]
   calc ∏ᶠ v : Place E, twistedLocalHeight (extForms L p) (extWeights w p) Q v
           (extPowMatrix (p := p) (Matrix.of u) I)
       ≤ ∏ᶠ v : Place E, (archFactor (E := E) (p.factorial : ℝ) v *
-          ∏ a ∈ (extEquiv n p I).1, twistedLocalHeight L w Q v (u a)) :=
+          ∏ a ∈ (extEquiv n p I).val, twistedLocalHeight L w Q v (u a)) :=
         finprod_le_finprod₀ hfinL (fun v ↦ twistedLocalHeight_nonneg hQ.le _ _)
           (hasFiniteMulSupport_mul_fun (hasFiniteMulSupport_archFactor _)
             (hasFiniteMulSupport_finset_prod _ _ hfinU)) hloc
-    _ = (p.factorial : ℝ) * ∏ a ∈ (extEquiv n p I).1, twistedHeight L w Q (u a) := by
+    _ = (p.factorial : ℝ) * ∏ a ∈ (extEquiv n p I).val, twistedHeight L w Q (u a) := by
         rw [finprod_mul_distrib (hasFiniteMulSupport_archFactor _)
           (hasFiniteMulSupport_finset_prod _ _ hfinU),
           finprod_archFactor (Nat.cast_pos.mpr (Nat.factorial_pos p)),
@@ -620,7 +620,7 @@ theorem twistedHeight_dualBasis_le {n p : ℕ} (hp1 : 1 ≤ p) (hpn : p < n)
       simp only [Matrix.submatrix_apply, Equiv.symm_apply_apply] at h
       exact h.symm
     rw [hadj_eq, Matrix.adjugate_fin_succ_eq_det_submatrix, map_mul,
-      show normAbs v ((-1 : E) ^ ((eN J).1 + (eN I).1)) = 1 by
+      show normAbs v ((-1 : E) ^ ((eN J).val + (eN I).val)) = 1 by
         rw [map_pow, normAbs_neg, map_one, one_pow], one_mul]
     let rowIdx : Fin (n.choose p - 1) → Fin (n.choose p) := fun a ↦ eN.symm ((eN J).succAbove a)
     let colIdx : Fin (n.choose p - 1) → Fin (n.choose p) := fun b ↦ eN.symm ((eN I).succAbove b)

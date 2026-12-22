@@ -7,6 +7,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import PaperLib.NumberTheory.ExponentialSum.KusminLandau
 import PaperLib.NumberTheory.ExponentialSum.VanDerCorput
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Topology.Order.IntermediateValue
@@ -52,6 +53,12 @@ $q \ge 0$:
   `CircleMethod.not_pos_le_abs_iteratedDeriv_const_on_Ioo`,
   `CircleMethod.norm_sum_Ioc_two_mul_stdExp_const`: quadratic ($q = 0$) and cubic ($q = 1$)
   specializations and constant-phase non-applicability witnesses.
+
+## References
+
+* Jean-Marc Deshouillers, Mehdi Hassani, Mohammad Nasiri-Zare, *On a question of Luca and
+  Schinzel over Segal-Piatetski-Shapiro sequences*, arXiv:2104.11701 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

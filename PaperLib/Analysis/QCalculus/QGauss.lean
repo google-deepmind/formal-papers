@@ -102,7 +102,7 @@ theorem qPochhammer_eq_sum_qBinom (z q : R) (n : ℕ) :
   induction n generalizing z with
   | zero => simp
   | succ n ih =>
-    rw [TauCeti.qPochhammer_succ_left, ih (z * q), sub_mul, one_mul, Finset.mul_sum]
+    rw [TauCeti.qPochhammer_succ', ih (z * q), sub_mul, one_mul, Finset.mul_sum]
     have hsplit : (∑ k ∈ Finset.range (n + 1 + 1),
           (-1 : R) ^ k * q ^ (k.choose 2) * QAnalogue.qBinom q (n + 1) k * z ^ k) =
         (∑ k ∈ Finset.range (n + 1), (-1 : R) ^ (k + 1) * q ^ ((k + 1).choose 2) *
@@ -308,7 +308,7 @@ private lemma qPochhammer_inv_pow_succ_mul_pow {q : K} (hq : q ≠ 0) (n k : ℕ
       (1 - (q ^ n)⁻¹ * q ^ k) - (1 - q ^ (k + 1)) := by
     rw [pow_succ' q k, pow_succ q n]
     field_simp [hq, pow_ne_zero n hq]; ring
-  rw [TauCeti.qPochhammer_succ_left ((q ^ (n + 1))⁻¹) q k, hshift,
+  rw [TauCeti.qPochhammer_succ' ((q ^ (n + 1))⁻¹) q k, hshift,
     TauCeti.qPochhammer_succ ((q ^ n)⁻¹) q k]
   calc (1 - (q ^ (n + 1))⁻¹) * TauCeti.qPochhammer ((q ^ n)⁻¹) q k * q ^ (k + 1)
       = ((1 - (q ^ (n + 1))⁻¹) * q ^ (k + 1)) * TauCeti.qPochhammer ((q ^ n)⁻¹) q k := by ring
@@ -342,7 +342,7 @@ theorem sum_qChuVandermonde_right {q : K} (hq : q ≠ 0) (b c : K) {n : ℕ}
   | succ n ih =>
     have hqn' := qPochhammer_ne_zero_of_le (Nat.le_succ n) hqn
     have hcn' := qPochhammer_ne_zero_of_le (Nat.le_succ n) hcn
-    have hcl := TauCeti.qPochhammer_succ_left c q n
+    have hcl := TauCeti.qPochhammer_succ' c q n
     have hcr := TauCeti.qPochhammer_succ c q n
     have hc1 : 1 - c ≠ 0 := left_ne_zero_of_mul (hcl ▸ hcn)
     have hcq : TauCeti.qPochhammer (c * q) q n ≠ 0 := right_ne_zero_of_mul (hcl ▸ hcn)
@@ -369,9 +369,9 @@ theorem sum_qChuVandermonde_right {q : K} (hq : q ≠ 0) (b c : K) {n : ℕ}
         right_ne_zero_of_mul (by rwa [TauCeti.qPochhammer_succ, ← pow_succ'] at hqk1)
       have h1q' : 1 - q * q ^ k ≠ 0 := by rwa [← pow_succ']
       have hckq : TauCeti.qPochhammer (c * q) q k ≠ 0 := right_ne_zero_of_mul
-        (TauCeti.qPochhammer_succ_left c q k ▸ qPochhammer_ne_zero_of_le hk1 hcn)
-      rw [qPochhammer_inv_pow_succ_step hq n k, TauCeti.qPochhammer_succ_left b q k,
-        TauCeti.qPochhammer_succ_left c q k, TauCeti.qPochhammer_succ q q k, ← pow_succ' q k,
+        (TauCeti.qPochhammer_succ' c q k ▸ qPochhammer_ne_zero_of_le hk1 hcn)
+      rw [qPochhammer_inv_pow_succ_step hq n k, TauCeti.qPochhammer_succ' b q k,
+        TauCeti.qPochhammer_succ' c q k, TauCeti.qPochhammer_succ q q k, ← pow_succ' q k,
         pow_succ q n, pow_succ q k]
       field_simp [hq, pow_ne_zero n hq, hqk, h1q, h1q', hc1, hckq]
     have hprod_q : (∏ j ∈ Finset.range n, (b * q - c * q * q ^ j)) =
@@ -406,7 +406,7 @@ theorem sum_qChuVandermonde {q b c : K} (hq : q ≠ 0) (hb : b ≠ 0) {n : ℕ}
   | succ n ih =>
     have hqn' := qPochhammer_ne_zero_of_le (Nat.le_succ n) hqn
     have hcn' := qPochhammer_ne_zero_of_le (Nat.le_succ n) hcn
-    have hcl := TauCeti.qPochhammer_succ_left c q n
+    have hcl := TauCeti.qPochhammer_succ' c q n
     have hcr := TauCeti.qPochhammer_succ c q n
     have hc1 : 1 - c ≠ 0 := left_ne_zero_of_mul (hcl ▸ hcn)
     have hcq : TauCeti.qPochhammer (c * q) q n ≠ 0 := right_ne_zero_of_mul (hcl ▸ hcn)
@@ -435,7 +435,7 @@ theorem sum_qChuVandermonde {q b c : K} (hq : q ≠ 0) (hb : b ≠ 0) {n : ℕ}
       have h1q : 1 - q ^ (k + 1) ≠ 0 :=
         right_ne_zero_of_mul (by rwa [TauCeti.qPochhammer_succ, ← pow_succ'] at hqk1)
       have hckq : TauCeti.qPochhammer (c * q) q k ≠ 0 := right_ne_zero_of_mul
-        (TauCeti.qPochhammer_succ_left c q k ▸ qPochhammer_ne_zero_of_le hk1 hcn)
+        (TauCeti.qPochhammer_succ' c q k ▸ qPochhammer_ne_zero_of_le hk1 hcn)
       rw [show c * q * q ^ n / (b * q) = c * q ^ n / b by field_simp [hq, hb],
         show (c * q ^ (n + 1) / b) ^ (k + 1) = q ^ (k + 1) * (c * q ^ n / b) ^ (k + 1) by
           rw [← mul_pow, pow_succ q n]; congr 1; ring]
@@ -446,8 +446,8 @@ theorem sum_qChuVandermonde {q b c : K} (hq : q ≠ 0) (hb : b ≠ 0) {n : ℕ}
               TauCeti.qPochhammer b q (k + 1) /
               (TauCeti.qPochhammer q q (k + 1) * TauCeti.qPochhammer c q (k + 1)) *
               (c * q ^ n / b) ^ (k + 1) by ring,
-        qPochhammer_inv_pow_succ_mul_pow hq n k, TauCeti.qPochhammer_succ_left b q k,
-        TauCeti.qPochhammer_succ_left c q k, TauCeti.qPochhammer_succ q q k, ← pow_succ' q k,
+        qPochhammer_inv_pow_succ_mul_pow hq n k, TauCeti.qPochhammer_succ' b q k,
+        TauCeti.qPochhammer_succ' c q k, TauCeti.qPochhammer_succ q q k, ← pow_succ' q k,
         pow_succ' (c * q ^ n / b) k]
       field_simp [hqk, h1q, hc1, hckq]
     rw [hsplit, sub_add_eq_add_sub, qChu_shift_sum hq b c (c * q ^ n / b) n, ih hb hqn' hcn',
@@ -486,9 +486,9 @@ theorem sum_qChuVandermonde_inv_one_sub {q Q : K} {m : ℕ}
       simp only [zero_mul, sub_zero, mul_one, TauCeti.qPochhammer_zero_left, div_one]
       have hfin := sum_qBinomial_finite Q hQm; rw [div_self hQm] at hfin
       exact (Finset.sum_congr rfl fun j _ ↦ by rw [pow_add Q]; ring).trans hfin
-    · have h1q : 1 - q ≠ 0 := left_ne_zero_of_mul (TauCeti.qPochhammer_succ_left q Q m ▸ hqQ)
+    · have h1q : 1 - q ≠ 0 := left_ne_zero_of_mul (TauCeti.qPochhammer_succ' q Q m ▸ hqQ)
       have hqQm : TauCeti.qPochhammer (q * Q) Q m ≠ 0 :=
-        right_ne_zero_of_mul (TauCeti.qPochhammer_succ_left q Q m ▸ hqQ)
+        right_ne_zero_of_mul (TauCeti.qPochhammer_succ' q Q m ▸ hqQ)
       have hcv' : (∑ j ∈ Finset.range (m + 1),
             TauCeti.qPochhammer ((Q ^ m)⁻¹) Q j * TauCeti.qPochhammer q Q j /
               (TauCeti.qPochhammer Q Q j * TauCeti.qPochhammer (q * Q) Q j) * (Q ^ (m + 1)) ^ j) =
@@ -512,14 +512,14 @@ theorem sum_qChuVandermonde_inv_one_sub {q Q : K} {m : ℕ}
               qPochhammer_ne_zero_of_le (Nat.succ_le_succ hjm) hqQ)
             have hrat : TauCeti.qPochhammer q Q j =
                 (1 - q) * TauCeti.qPochhammer (q * Q) Q j / (1 - q * Q ^ j) := eq_div_of_mul_eq
-              h1qj (by rw [← TauCeti.qPochhammer_succ, TauCeti.qPochhammer_succ_left])
+              h1qj (by rw [← TauCeti.qPochhammer_succ, TauCeti.qPochhammer_succ'])
             rw [qPochhammer_inv_pow_eq hQ0 hjm hQmj, hrat, pow_succ Q m, mul_pow, ← pow_mul,
               pow_add Q]
             field_simp [hQm, hQj, hQmj, hqQj, h1q, h1qj, pow_ne_zero (m * j) hQ0]
         _ = TauCeti.qPochhammer Q Q m / TauCeti.qPochhammer (q * Q) Q m /
               ((1 - q) * TauCeti.qPochhammer Q Q m) := hdiv
         _ = 1 / TauCeti.qPochhammer q Q (m + 1) := by
-            rw [TauCeti.qPochhammer_succ_left]; field_simp [hQm, h1q, hqQm]
+            rw [TauCeti.qPochhammer_succ']; field_simp [hQm, h1q, hqQm]
 
 end FiniteIdentitiesField
 

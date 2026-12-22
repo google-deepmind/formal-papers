@@ -15,6 +15,11 @@ Extends `PaperLib.Probability.BranchingProcess.MultitypeSubstitution` from finit
 summability (`countableOffspringMeanMatrix`, `tsum` expectations, PGF/Laplace factorizations,
 second central moments, `L^1`/`L^2` propagation, tower laws, variance bound, canonical process
 realization, and infinite-support `Fin 2 × ℕ` witnesses).
+
+## References
+
+* Jung-Chao Ban, Jyy-I Hong, Cheng-Yu Tsai, Yu-Liang Wu, *Projected Spread Models*,
+  arXiv:2501.01091 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1212,11 +1217,11 @@ private lemma map_canonicalSubstStep_eq_countable {ι : Type*} [Fintype ι]
       have hind_sum : (fun ω ↦ ∑ r ∈ Finset.range (n a), Z a r ω) ⟂ᵢ[μ]
           (fun ω ↦ ∑ i ∈ s, ∑ r ∈ Finset.range (n i), Z i r ω) := by
         rw [show (fun ω ↦ ∑ r ∈ Finset.range (n a), Z a r ω) =
-            (fun f : S → (ι → ℕ) ↦ ∑ q : S, f q) ∘ (fun ω (q : S) ↦ Z q.1.1 q.1.2 ω) by
+            (fun f : S → (ι → ℕ) ↦ ∑ q : S, f q) ∘ (fun ω (q : S) ↦ Z q.val.1 q.val.2 ω) by
               ext ω j; simp only [Function.comp_apply, Finset.sum_apply]
               rw [Finset.sum_coe_sort S (fun q ↦ Z q.1 q.2 ω j), Finset.sum_map]; rfl,
           show (fun ω ↦ ∑ i ∈ s, ∑ r ∈ Finset.range (n i), Z i r ω) =
-            (fun f : T → (ι → ℕ) ↦ ∑ q : T, f q) ∘ (fun ω (q : T) ↦ Z q.1.1 q.1.2 ω) by
+            (fun f : T → (ι → ℕ) ↦ ∑ q : T, f q) ∘ (fun ω (q : T) ↦ Z q.val.1 q.val.2 ω) by
               ext ω j; simp only [Function.comp_apply, Finset.sum_apply]
               rw [Finset.sum_coe_sort T (fun q ↦ Z q.1 q.2 ω j)]; dsimp only [T]
               rw [Finset.sum_biUnion fun i _ j' _ hij ↦ Finset.disjoint_left.mpr fun q hqi hqj ↦ by
@@ -1342,7 +1347,7 @@ private def fin2CountableProbs : ∀ _ : Fin 2, PMF ℕ
   | 1 => geomWitnessPMF (1 / 3) (by norm_num)
 
 private def fin2CountableOffspring (i : Fin 2) (k : ℕ) (j : Fin 2) : ℕ :=
-  if i.1 = 0 then (if j.1 = 0 then k + 1 else 1) else (if j.1 = 0 then 1 else 2 * k + 1)
+  if i.val = 0 then (if j.val = 0 then k + 1 else 1) else (if j.val = 0 then 1 else 2 * k + 1)
 
 private lemma nontrivial_canonicalSubstSample_fin2_nat :
     Nontrivial (CanonicalSubstSample (Fin 2) (fun _ ↦ ℕ)) :=

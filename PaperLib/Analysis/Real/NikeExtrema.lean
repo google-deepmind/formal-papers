@@ -57,6 +57,12 @@ down to `k = 0`:
 * `Real.nike_witness_quadratic`, `Real.second_nike_witness_cubic`,
   `Real.nike_sharpness_order_one`, `Real.second_nike_sharpness_right_deriv`: concrete polynomial
   non-vacuity and sharpness witnesses verified under standard Lean axioms.
+
+## References
+
+* Bojan Banjac, Branko Malesevic, Milos Micovic, Bojana Mihailovic, Milica Savatovic, *The best
+  possible constants approach for Wilker-Cusa-Huygens inequalities via stratification*,
+  arXiv:2404.05733 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

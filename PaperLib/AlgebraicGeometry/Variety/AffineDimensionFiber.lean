@@ -36,6 +36,11 @@ in a single fiber.
 * `AlgebraicGeometry.ringKrullDim_le_of_finite_fibers_irreducible`: coordinate-ring Krull
   dimension lower bound for finite-fiber polynomial maps on nonempty basic open subsets of
   irreducible affine varieties.
+
+## References
+
+* Riccardo Camerlo, Carla Massaza, *Reducibility by polynomial functions*, arXiv:2301.12771
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -283,9 +288,9 @@ private lemma exists_integral_noether_away
   have hg_spec (k : Fin d) :
       g (MvPolynomial.X k) = IsLocalization.mk' B_F (g_num k) (g_den_sub k) :=
     (IsLocalization.mk'_surjective M₀ (g (MvPolynomial.X k))).choose_spec.symm
-  let g_den (k : Fin d) : A := (g_den_sub k).2.choose
-  have hg_den_mem (k : Fin d) : g_den k ∈ S₀ ∧ φ (g_den k) = (g_den_sub k).1 :=
-    (g_den_sub k).2.choose_spec
+  let g_den (k : Fin d) : A := (g_den_sub k).property.choose
+  have hg_den_mem (k : Fin d) : g_den k ∈ S₀ ∧ φ (g_den k) = (g_den_sub k).val :=
+    (g_den_sub k).property.choose_spec
   let _ : Algebra (MvPolynomial (Fin d) F) B_F := g.toRingHom.toAlgebra
   have _ : Algebra.IsIntegral (MvPolynomial (Fin d) F) B_F := ⟨hg_int⟩
   have hP_int (s : Fin nB) : ∃ P : Polynomial (MvPolynomial (Fin d) F), P.Monic ∧
@@ -303,15 +308,15 @@ private lemma exists_integral_noether_away
   obtain ⟨v₀, q₀, hq₀_ne, hu₀_eq⟩ := exists_nonvanishing_multiple_of_isDomain_of_isIntegral
     (R := MvPolynomial (Fin d) F) (S := B_F) h_u₀_ne
   obtain ⟨⟨v_num, v_den_sub⟩, hv_eq⟩ := IsLocalization.mk'_surjective M₀ v₀
-  let v_den : A := v_den_sub.2.choose
-  have hv_den_mem : v_den ∈ S₀ ∧ φ v_den = v_den_sub.1 := v_den_sub.2.choose_spec
+  let v_den : A := v_den_sub.property.choose
+  have hv_den_mem : v_den ∈ S₀ ∧ φ v_den = v_den_sub.val := v_den_sub.property.choose_spec
   obtain ⟨α₀, hα₀⟩ : ∃ α₀ : Fin d →₀ ℕ, q₀.coeff α₀ ≠ 0 := by
     by_contra hall; push Not at hall
     exact hq₀_ne (MvPolynomial.ext q₀ 0 fun α ↦ by simpa using hall α)
   let pA (r : F) := (IsLocalization.mk'_surjective S₀ r).choose
-  let denA (r : F) : A := (pA r).2.1
+  let denA (r : F) : A := (pA r).2.val
   let numA (r : F) : A := (pA r).1
-  have hdenA_mem (r : F) : denA r ∈ S₀ := (pA r).2.2
+  have hdenA_mem (r : F) : denA r ∈ S₀ := (pA r).2.property
   have hr_eq (r : F) : r = IsLocalization.mk' F (numA r) ⟨denA r, hdenA_mem r⟩ :=
     (IsLocalization.mk'_surjective S₀ r).choose_spec.symm
   let c_q₀ : A := ∏ α ∈ q₀.support, denA (q₀.coeff α)
@@ -342,7 +347,7 @@ private lemma exists_integral_noether_away
     have hz' : IsLocalization.lift (M := Submonoid.powers c)
         (g := algebraMap A F)
         (fun y : Submonoid.powers c ↦ by
-          obtain ⟨n, hn⟩ := y.2
+          obtain ⟨n, hn⟩ := y.property
           rw [← hn, map_pow]
           exact hunit_F.pow n)
         (IsLocalization.mk' A' a m) = 0 := hz
@@ -359,7 +364,7 @@ private lemma exists_integral_noether_away
     have hz' : IsLocalization.lift (M := Submonoid.powers (φ c))
         (g := algebraMap B B_F)
         (fun y : Submonoid.powers (φ c) ↦ by
-          obtain ⟨n, hn⟩ := y.2
+          obtain ⟨n, hn⟩ := y.property
           rw [← hn, map_pow]
           exact hunit_BF.pow n)
         (IsLocalization.mk' B' b m) = 0 := hz
@@ -380,19 +385,20 @@ private lemma exists_integral_noether_away
     exact (Units.mul_inv hunit_BF.unit).symm
   let liftCoeff (q : MvPolynomial (Fin d) F)
       (hq : ∀ α ∈ q.support, denA (q.coeff α) ∣ c) : MvPolynomial (Fin d) A' :=
-    ∑ α ∈ q.support.attach, MvPolynomial.monomial α.1
-      (algebraMap A A' (numA (q.coeff α.1) * (hq α.1 α.2).choose) * IsLocalization.Away.invSelf c)
+    ∑ α ∈ q.support.attach, MvPolynomial.monomial α.val
+      (algebraMap A A' (numA (q.coeff α.val) *
+          (hq α.val α.property).choose) * IsLocalization.Away.invSelf c)
   have h_liftCoeff (q : MvPolynomial (Fin d) F)
       (hq : ∀ α ∈ q.support, denA (q.coeff α) ∣ c) : (liftCoeff q hq).map ι_A' = q := by
     rw [map_sum]; conv_rhs => rw [q.as_sum]
     rw [← Finset.sum_attach q.support fun α ↦ MvPolynomial.monomial α (q.coeff α)]
     refine Finset.sum_congr rfl fun α _ ↦ ?_; rw [MvPolynomial.map_monomial]; congr 1
-    exact liftDivC_spec hc_ne (q.coeff α.1) (numA (q.coeff α.1)) (denA (q.coeff α.1))
-      (hdenA_mem _) (hq α.1 α.2) (hr_eq _)
+    exact liftDivC_spec hc_ne (q.coeff α.val) (numA (q.coeff α.val)) (denA (q.coeff α.val))
+      (hdenA_mem _) (hq α.val α.property) (hr_eq _)
   let _ : Algebra A' B' := φ'.toRingHom.toAlgebra
-  let lift_BF (b : B) (s : M₀) {a : A} (ha : φ a = s.1) (hdvd : a ∣ c) : B' :=
+  let lift_BF (b : B) (s : M₀) {a : A} (ha : φ a = s.val) (hdvd : a ∣ c) : B' :=
     algebraMap B B' (b * φ hdvd.choose) * IsLocalization.Away.invSelf (φ c)
-  have h_lift_BF (b : B) (s : M₀) {a : A} (ha : φ a = s.1) (hdvd : a ∣ c) :
+  have h_lift_BF (b : B) (s : M₀) {a : A} (ha : φ a = s.val) (hdvd : a ∣ c) :
       ι_B' (lift_BF b s ha hdvd) = IsLocalization.mk' B_F b s := by
     apply (IsLocalization.map_units B_F s).mul_right_cancel
     rw [IsLocalization.mk'_spec, ← ha]
@@ -522,8 +528,8 @@ private lemma exists_integral_noether_away
       exact heq ▸ isIntegral_algebraMap
     intro z
     obtain ⟨⟨b, m⟩, rfl⟩ := IsLocalization.mk'_surjective (Submonoid.powers (φ c)) z
-    obtain ⟨n, hn⟩ := m.2
-    have hn' : φ c ^ n = m.1 := hn
+    obtain ⟨n, hn⟩ := m.property
+    have hn' : φ c ^ n = m.val := hn
     have hz_eq : IsLocalization.mk' B' b m =
         algebraMap B B' b * IsLocalization.Away.invSelf (S := B') (φ c) ^ n := by
       apply ((IsLocalization.Away.algebraMap_isUnit (S := B') (φ c)).pow n).mul_right_cancel
@@ -615,14 +621,16 @@ theorem ringKrullDim_le_of_finite_fibers_irreducible
       rw [← hcl_U₀, closure_affineZariski_eq_zariskiClosure]
       exact MvPolynomial.zariskiClosure_le_zeroLocus_iff.2 hsub
     exact (MvPolynomial.le_zeroLocus_iff_le_vanishingIdeal.1 hC_sub) (Ideal.subset_span rfl)
+  have hφ_mem : ∀ q ∈ I, ((Ideal.Quotient.mkₐ K J).comp (MvPolynomial.aeval p)) q = 0 := by
+    intro q hq
+    change Ideal.Quotient.mk J (MvPolynomial.aeval p q) = 0
+    rw [Ideal.Quotient.eq_zero_iff_mem, hJ_eq_U₀, MvPolynomial.mem_vanishingIdeal_iff]
+    intro x hx
+    have hcomp := DFunLike.congr_fun (MvPolynomial.comp_aeval (R := K) p (MvPolynomial.aeval x)) q
+    change MvPolynomial.aeval x (MvPolynomial.aeval p q) = MvPolynomial.aeval (f x) q at hcomp
+    exact hcomp ▸ (MvPolynomial.mem_vanishingIdeal_iff.1 hq) (f x) (Set.mem_image_of_mem f hx)
   let φ : A →ₐ[K] B :=
-    Ideal.Quotient.liftₐ I ((Ideal.Quotient.mkₐ K J).comp (MvPolynomial.aeval p)) fun q hq ↦ by
-      change Ideal.Quotient.mk J (MvPolynomial.aeval p q) = 0
-      rw [Ideal.Quotient.eq_zero_iff_mem, hJ_eq_U₀, MvPolynomial.mem_vanishingIdeal_iff]
-      intro x hx
-      have hcomp := DFunLike.congr_fun (MvPolynomial.comp_aeval (R := K) p (MvPolynomial.aeval x)) q
-      change MvPolynomial.aeval x (MvPolynomial.aeval p q) = MvPolynomial.aeval (f x) q at hcomp
-      exact hcomp ▸ hq (f x) ⟨x, hx, rfl⟩
+    Ideal.Quotient.liftₐ I ((Ideal.Quotient.mkₐ K J).comp (MvPolynomial.aeval p)) hφ_mem
   have hφ_inj : Function.Injective φ := by
     rw [injective_iff_map_eq_zero]; intro a ha; obtain ⟨q, rfl⟩ := Ideal.Quotient.mk_surjective a
     change Ideal.Quotient.mk J (MvPolynomial.aeval p q) = 0 at ha
@@ -737,9 +745,9 @@ theorem ringKrullDim_le_of_finite_fibers_irreducible
       change MvPolynomial.aeval x (p j) = f x_base j
       rw [hx_aeval (p j)]
       have hφ_j : Ideal.Quotient.mk J (p j) = φ (Ideal.Quotient.mk I (MvPolynomial.X j)) := by
-        change _ = Ideal.Quotient.liftₐ I _ _ (Ideal.Quotient.mk I (MvPolynomial.X j))
-        rw [Ideal.Quotient.liftₐ_apply]
-        simp
+        change Ideal.Quotient.mk J (p j) =
+          Ideal.Quotient.mk J (MvPolynomial.aeval p (MvPolynomial.X j))
+        rw [MvPolynomial.aeval_X]
       rw [hφ_j]
       dsimp only [A', B'] at *
       rw [← hg'_A, hψ_comp]
@@ -756,10 +764,10 @@ theorem ringKrullDim_le_of_finite_fibers_irreducible
   choose x_of hx_of ψ_of hψ_x hψ_g using hpoint
   have hfin_F : Finite F_set := by
     refine @Finite.of_injective F_set ↥(U₀ ∩ f ⁻¹' {f x_base}) (hfin (f x_base)).to_subtype
-      (fun t ↦ ⟨x_of t.1 t.2, hx_of t.1 t.2⟩) ?_
+      (fun t ↦ ⟨x_of t.val t.property, hx_of t.val t.property⟩) ?_
     intro ⟨t₁, ht₁⟩ ⟨t₂, ht₂⟩ heq
     have hxeq : x_of t₁ ht₁ = x_of t₂ ht₂ :=
-      congrArg (fun z : ↥(U₀ ∩ f ⁻¹' {f x_base}) ↦ z.1) heq
+      congrArg (fun z : ↥(U₀ ∩ f ⁻¹' {f x_base}) ↦ z.val) heq
     have hψ_eq : ψ_of t₁ ht₁ = ψ_of t₂ ht₂ := by
       ext1
       refine Ideal.Quotient.algHom_ext K (MvPolynomial.algHom_ext fun s ↦ ?_)

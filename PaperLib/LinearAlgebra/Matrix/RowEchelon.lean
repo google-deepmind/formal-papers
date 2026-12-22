@@ -55,6 +55,9 @@ row-echelon matrices over arbitrary division rings.
 
 - Carl D. Meyer, *Matrix Analysis and Applied Linear Algebra*, SIAM, 2000.
 - Richard P. Stanley, *Enumerative Combinatorics, Volume 1*, Cambridge University Press, 1997.
+* Shalosh B. Ekhad, Doron Zeilberger, *Implementing and Experimenting with the Calabi-Wilf
+  algorithm for random selection of a subspace over a finite field*, arXiv:2310.18153 (2023)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -426,7 +429,7 @@ private lemma span_range_revRowCol_eq_map (B : Matrix (Fin k) (Fin n) F) :
       (_root_.Submodule.span F (Set.range B)).map
         (LinearEquiv.funCongrLeft F F Fin.revPerm).toLinearMap := by
   rw [_root_.Submodule.map_span]; congr 1; ext v
-  simp only [Set.mem_image, LinearEquiv.coe_coe, LinearEquiv.funCongrLeft_apply]
+  simp only [Set.mem_image, LinearEquiv.coe_toLinearMap, LinearEquiv.funCongrLeft_apply]
   refine ⟨fun ⟨i, hi⟩ ↦ ⟨B i.rev, ⟨i.rev, rfl⟩, hi ▸ funext fun j ↦ by simp⟩, ?_⟩
   rintro ⟨_, ⟨i, rfl⟩, rfl⟩
   exact ⟨i.rev, funext fun j ↦ by simp⟩
@@ -540,27 +543,31 @@ noncomputable def reducedRowEchelonEquivSubspace :
     {A : Matrix (Fin k) (Fin n) F // A.IsReducedRowEchelon ∧ ∀ i, A i ≠ 0} ≃
       {W : _root_.Submodule F (Fin n → F) // Module.finrank F W = k} where
   toFun A :=
-    ⟨_root_.Submodule.span F (Set.range A.1),
-      IsReducedRowEchelon.finrank_span_range A.2.1 A.2.2⟩
+    ⟨_root_.Submodule.span F (Set.range A.val),
+      IsReducedRowEchelon.finrank_span_range A.property.1 A.property.2⟩
   invFun W :=
-    ⟨(PaperLib.Submodule.existsUnique_isReducedRowEchelon_of_finrank_eq W.2).exists.choose,
-      (PaperLib.Submodule.existsUnique_isReducedRowEchelon_of_finrank_eq W.2).exists.choose_spec.1⟩
+    ⟨(PaperLib.Submodule.existsUnique_isReducedRowEchelon_of_finrank_eq W.property).exists.choose,
+      (PaperLib.Submodule.existsUnique_isReducedRowEchelon_of_finrank_eq
+          W.property).exists.choose_spec.1⟩
   left_inv A := by
     have hs := (PaperLib.Submodule.existsUnique_isReducedRowEchelon_of_finrank_eq
-      (IsReducedRowEchelon.finrank_span_range A.2.1 A.2.2)).exists.choose_spec
-    exact Subtype.ext (IsReducedRowEchelon.eq_of_span_range_eq hs.1.1 A.2.1 hs.1.2 A.2.2 hs.2)
+      (IsReducedRowEchelon.finrank_span_range A.property.1 A.property.2)).exists.choose_spec
+    exact Subtype.ext (IsReducedRowEchelon.eq_of_span_range_eq hs.1.1 A.property.1 hs.1.2
+        A.property.2 hs.2)
   right_inv W := Subtype.ext
-    (PaperLib.Submodule.existsUnique_isReducedRowEchelon_of_finrank_eq W.2).exists.choose_spec.2
+    (PaperLib.Submodule.existsUnique_isReducedRowEchelon_of_finrank_eq
+        W.property).exists.choose_spec.2
 
 @[simp] theorem reducedRowEchelonEquivSubspace_apply
     (A : {A : Matrix (Fin k) (Fin n) F // A.IsReducedRowEchelon ∧ ∀ i, A i ≠ 0}) :
     reducedRowEchelonEquivSubspace F k n A =
-      ⟨_root_.Submodule.span F (Set.range A.1),
-        IsReducedRowEchelon.finrank_span_range A.2.1 A.2.2⟩ := by rfl
+      ⟨_root_.Submodule.span F (Set.range A.val),
+        IsReducedRowEchelon.finrank_span_range A.property.1 A.property.2⟩ := by rfl
 
 @[simp] theorem span_range_reducedRowEchelonEquivSubspace_symm_apply
     (W : {W : _root_.Submodule F (Fin n → F) // Module.finrank F W = k}) :
-    _root_.Submodule.span F (Set.range ((reducedRowEchelonEquivSubspace F k n).symm W).1) = W.1 :=
+    _root_.Submodule.span F (Set.range ((reducedRowEchelonEquivSubspace F k n).symm W).val) =
+        W.val :=
   congr_arg Subtype.val ((reducedRowEchelonEquivSubspace F k n).apply_symm_apply W)
 
 /-- Canonical bijection between `Fin k × Fin n` trailing reduced row-echelon matrices over `F` with
@@ -568,28 +575,31 @@ no zero rows and `k`-dimensional left subspaces of `Fin n → F`. -/
 noncomputable def trailingReducedRowEchelonEquivSubspace :
     {B : Matrix (Fin k) (Fin n) F // IsTrailingReducedRowEchelon B ∧ ∀ i, B i ≠ 0} ≃
       {W : _root_.Submodule F (Fin n → F) // Module.finrank F W = k} where
-  toFun B := ⟨_root_.Submodule.span F (Set.range B.1), B.2.1.finrank_span_range B.2.2⟩
+  toFun B := ⟨_root_.Submodule.span F
+      (Set.range B.val), B.property.1.finrank_span_range B.property.2⟩
   invFun W :=
-    ⟨(PaperLib.Submodule.existsUnique_isTrailingReducedRowEchelon_of_finrank_eq W.2).exists.choose,
+    ⟨(PaperLib.Submodule.existsUnique_isTrailingReducedRowEchelon_of_finrank_eq
+        W.property).exists.choose,
       (PaperLib.Submodule.existsUnique_isTrailingReducedRowEchelon_of_finrank_eq
-        W.2).exists.choose_spec.1⟩
+        W.property).exists.choose_spec.1⟩
   left_inv B := by
     have hs := (PaperLib.Submodule.existsUnique_isTrailingReducedRowEchelon_of_finrank_eq
-      (B.2.1.finrank_span_range B.2.2)).exists.choose_spec
-    exact Subtype.ext (hs.1.1.eq_of_span_range_eq B.2.1 hs.1.2 B.2.2 hs.2)
+      (B.property.1.finrank_span_range B.property.2)).exists.choose_spec
+    exact Subtype.ext (hs.1.1.eq_of_span_range_eq B.property.1 hs.1.2 B.property.2 hs.2)
   right_inv W := Subtype.ext
     (PaperLib.Submodule.existsUnique_isTrailingReducedRowEchelon_of_finrank_eq
-      W.2).exists.choose_spec.2
+      W.property).exists.choose_spec.2
 
 @[simp] theorem trailingReducedRowEchelonEquivSubspace_apply
     (B : {B : Matrix (Fin k) (Fin n) F // IsTrailingReducedRowEchelon B ∧ ∀ i, B i ≠ 0}) :
     trailingReducedRowEchelonEquivSubspace F k n B =
-      ⟨_root_.Submodule.span F (Set.range B.1), B.2.1.finrank_span_range B.2.2⟩ := by rfl
+      ⟨_root_.Submodule.span F
+          (Set.range B.val), B.property.1.finrank_span_range B.property.2⟩ := by rfl
 
 @[simp] theorem span_range_trailingReducedRowEchelonEquivSubspace_symm_apply
     (W : {W : _root_.Submodule F (Fin n → F) // Module.finrank F W = k}) :
     _root_.Submodule.span F
-      (Set.range ((trailingReducedRowEchelonEquivSubspace F k n).symm W).1) = W.1 :=
+      (Set.range ((trailingReducedRowEchelonEquivSubspace F k n).symm W).val) = W.val :=
   congr_arg Subtype.val ((trailingReducedRowEchelonEquivSubspace F k n).apply_symm_apply W)
 
 end GrassmannianEquiv
@@ -603,7 +613,7 @@ theorem reducedRowEchelonEquivSubspace_symm_apply_eq_iff
     (W : {W : _root_.Submodule F (Fin n → F) // Module.finrank F W = k})
     (A : {A : Matrix (Fin k) (Fin n) F // A.IsReducedRowEchelon ∧ ∀ i, A i ≠ 0}) :
     (reducedRowEchelonEquivSubspace F k n).symm W = A ↔
-      _root_.Submodule.span F (Set.range A.1) = W.1 := by
+      _root_.Submodule.span F (Set.range A.val) = W.val := by
   rw [Equiv.symm_apply_eq, Subtype.ext_iff, reducedRowEchelonEquivSubspace_apply, eq_comm]
 
 /-- Characterization of `(PaperLib.Matrix.trailingReducedRowEchelonEquivSubspace F k n).symm W = B`.
@@ -612,7 +622,7 @@ theorem trailingReducedRowEchelonEquivSubspace_symm_apply_eq_iff
     (W : {W : _root_.Submodule F (Fin n → F) // Module.finrank F W = k})
     (B : {B : Matrix (Fin k) (Fin n) F // IsTrailingReducedRowEchelon B ∧ ∀ i, B i ≠ 0}) :
     (trailingReducedRowEchelonEquivSubspace F k n).symm W = B ↔
-      _root_.Submodule.span F (Set.range B.1) = W.1 := by
+      _root_.Submodule.span F (Set.range B.val) = W.val := by
   rw [Equiv.symm_apply_eq, Subtype.ext_iff, trailingReducedRowEchelonEquivSubspace_apply, eq_comm]
 
 end GrassmannianEquivIff
@@ -897,53 +907,57 @@ noncomputable def trailingReducedRowEchelonSuccEquiv (F : Type*) [DivisionRing F
           {M : Matrix (Fin (k + 1)) (Fin n) F //
             IsTrailingReducedRowEchelon M ∧ ∀ i, M i ≠ 0}) where
   toFun B :=
-    @dite _ (IsTrailingEntry B.1 0 0) (Classical.propDecidable _)
-      (fun h ↦ Sum.inl ⟨B.1.submatrix Fin.succ Fin.succ,
-        B.2.1.submatrix_succ_succ_of_isTrailingEntry_zero_zero B.2.2 h⟩)
-      (fun h ↦ Sum.inr (fun i ↦ B.1 i 0, ⟨B.1.submatrix id Fin.succ,
-        B.2.1.submatrix_id_succ_of_not_isTrailingEntry_zero_zero B.2.2 h⟩))
+    @dite _ (IsTrailingEntry B.val 0 0) (Classical.propDecidable _)
+      (fun h ↦ Sum.inl ⟨B.val.submatrix Fin.succ Fin.succ,
+        B.property.1.submatrix_succ_succ_of_isTrailingEntry_zero_zero B.property.2 h⟩)
+      (fun h ↦ Sum.inr (fun i ↦ B.val i 0, ⟨B.val.submatrix id Fin.succ,
+        B.property.1.submatrix_id_succ_of_not_isTrailingEntry_zero_zero B.property.2 h⟩))
   invFun
-    | Sum.inl M => ⟨pivotBorder M.1, (isTrailingReducedRowEchelon_pivotBorder_iff M.1).mpr M.2⟩
-    | Sum.inr p => ⟨consCol p.1 p.2.1, isTrailingReducedRowEchelon_consCol p.2.2.1 p.2.2.2⟩
+    | Sum.inl M => ⟨pivotBorder M.val,
+        (isTrailingReducedRowEchelon_pivotBorder_iff M.val).mpr M.property⟩
+    | Sum.inr p => ⟨consCol p.1 p.2.val, isTrailingReducedRowEchelon_consCol p.2.property.1
+        p.2.property.2⟩
   left_inv B := by
     classical dsimp only; split_ifs with h
-    · exact Subtype.ext (B.2.1.eq_pivotBorder_of_isTrailingEntry_zero_zero h).symm
-    · exact Subtype.ext (consCol_eq_self B.1)
+    · exact Subtype.ext (B.property.1.eq_pivotBorder_of_isTrailingEntry_zero_zero h).symm
+    · exact Subtype.ext (consCol_eq_self B.val)
   right_inv
     | Sum.inl M => by
-        dsimp only; rw [dite_eq_left (isTrailingEntry_pivotBorder_zero_zero M.1)]
-        exact congr_arg Sum.inl (Subtype.ext (submatrix_succ_succ_pivotBorder M.1))
+        dsimp only; rw [dite_eq_left (isTrailingEntry_pivotBorder_zero_zero M.val)]
+        exact congr_arg Sum.inl (Subtype.ext (submatrix_succ_succ_pivotBorder M.val))
     | Sum.inr ⟨v, M⟩ => by
-        dsimp only; rw [dite_eq_right (not_isTrailingEntry_consCol_zero_zero M.2.2)]; simp
+        dsimp only; rw [dite_eq_right (not_isTrailingEntry_consCol_zero_zero M.property.2)]; simp
 
 @[simp] theorem trailingReducedRowEchelonSuccEquiv_symm_inl (F : Type*) [DivisionRing F] (k n : ℕ)
     (M : {M : Matrix (Fin k) (Fin n) F // IsTrailingReducedRowEchelon M ∧ ∀ i, M i ≠ 0}) :
     (trailingReducedRowEchelonSuccEquiv F k n).symm (Sum.inl M) =
-      ⟨pivotBorder M.1, (isTrailingReducedRowEchelon_pivotBorder_iff M.1).mpr M.2⟩ := by rfl
+      ⟨pivotBorder M.val, (isTrailingReducedRowEchelon_pivotBorder_iff M.val).mpr M.property⟩ :=
+          by rfl
 
 @[simp] theorem trailingReducedRowEchelonSuccEquiv_symm_inr (F : Type*) [DivisionRing F] (k n : ℕ)
     (p : (Fin (k + 1) → F) ×
       {M : Matrix (Fin (k + 1)) (Fin n) F // IsTrailingReducedRowEchelon M ∧ ∀ i, M i ≠ 0}) :
     (trailingReducedRowEchelonSuccEquiv F k n).symm (Sum.inr p) =
-      ⟨consCol p.1 p.2.1, isTrailingReducedRowEchelon_consCol p.2.2.1 p.2.2.2⟩ := by rfl
+      ⟨consCol p.1 p.2.val, isTrailingReducedRowEchelon_consCol p.2.property.1 p.2.property.2⟩ :=
+          by rfl
 
 /-- Evaluation of `PaperLib.Matrix.trailingReducedRowEchelonSuccEquiv` when
 `IsTrailingEntry B.1 0 0`. -/
 theorem trailingReducedRowEchelonSuccEquiv_apply_of_isTrailingEntry {F : Type*} [DivisionRing F]
     {k n : ℕ} (B : {B : Matrix (Fin (k + 1)) (Fin (n + 1)) F //
-      IsTrailingReducedRowEchelon B ∧ ∀ i, B i ≠ 0}) (h : IsTrailingEntry B.1 0 0) :
-    trailingReducedRowEchelonSuccEquiv F k n B = Sum.inl ⟨B.1.submatrix Fin.succ Fin.succ,
-      B.2.1.submatrix_succ_succ_of_isTrailingEntry_zero_zero B.2.2 h⟩ := by
+      IsTrailingReducedRowEchelon B ∧ ∀ i, B i ≠ 0}) (h : IsTrailingEntry B.val 0 0) :
+    trailingReducedRowEchelonSuccEquiv F k n B = Sum.inl ⟨B.val.submatrix Fin.succ Fin.succ,
+      B.property.1.submatrix_succ_succ_of_isTrailingEntry_zero_zero B.property.2 h⟩ := by
   classical rw [trailingReducedRowEchelonSuccEquiv]; exact dite_eq_left h
 
 /-- Evaluation of `PaperLib.Matrix.trailingReducedRowEchelonSuccEquiv` when
 `¬ IsTrailingEntry B.1 0 0`. -/
 theorem trailingReducedRowEchelonSuccEquiv_apply_of_not_isTrailingEntry {F : Type*}
     [DivisionRing F] {k n : ℕ} (B : {B : Matrix (Fin (k + 1)) (Fin (n + 1)) F //
-      IsTrailingReducedRowEchelon B ∧ ∀ i, B i ≠ 0}) (h : ¬ IsTrailingEntry B.1 0 0) :
-    trailingReducedRowEchelonSuccEquiv F k n B = Sum.inr (fun i ↦ B.1 i 0,
-      ⟨B.1.submatrix id Fin.succ,
-        B.2.1.submatrix_id_succ_of_not_isTrailingEntry_zero_zero B.2.2 h⟩) := by
+      IsTrailingReducedRowEchelon B ∧ ∀ i, B i ≠ 0}) (h : ¬ IsTrailingEntry B.val 0 0) :
+    trailingReducedRowEchelonSuccEquiv F k n B = Sum.inr (fun i ↦ B.val i 0,
+      ⟨B.val.submatrix id Fin.succ,
+        B.property.1.submatrix_id_succ_of_not_isTrailingEntry_zero_zero B.property.2 h⟩) := by
   classical rw [trailingReducedRowEchelonSuccEquiv]; exact dite_eq_right h
 
 /-- Over a finite division ring `F`, the number of `Fin k × Fin n` trailing reduced row-echelon

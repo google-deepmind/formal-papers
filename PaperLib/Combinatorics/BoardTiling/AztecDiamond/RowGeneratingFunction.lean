@@ -27,6 +27,11 @@ recurrence, and universal subtraction-free bilinear Cassini/exchange identity.
   three-term linear recurrences.
 * `Combinatorics.rowPyramidGenFun_mul_sub_two_eq`: universal bilinear Cassini/exchange identity
   over any commutative semiring, matching the Kronecker cluster exchange relation.
+
+## References
+
+* Grace Zhang, *Stable Cluster Variables*, arXiv:1810.03699 (2018) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -87,13 +92,13 @@ theorem map_rowPyramidGenFun {R S F : Type*} [CommSemiring R] [CommSemiring S]
 private def initRow {n : ℕ} (P : RowPyramidPartition (n + 2)) : RowPyramidPartition (n + 1) where
   whiteRemoved := Finset.univ.filter fun x : Fin (n + 1) ↦ x.castSucc ∈ P.whiteRemoved
   blackRemoved := Finset.univ.filter fun i : Fin n ↦
-    (⟨i.1, by omega⟩ : Fin (n + 1)) ∈ P.blackRemoved
+    (⟨i.val, by omega⟩ : Fin (n + 1)) ∈ P.blackRemoved
   is_stable i hi := by
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
-    exact P.is_stable ⟨i.1, by omega⟩ hi
+    exact P.is_stable ⟨i.val, by omega⟩ hi
 
 private def finCastBlack (n : ℕ) : Fin n ↪ Fin (n + 1) :=
-  ⟨fun i ↦ ⟨i.1, by omega⟩, fun _ _ h ↦ Fin.ext (by simpa only [Fin.mk.injEq] using h)⟩
+  ⟨fun i ↦ ⟨i.val, by omega⟩, fun _ _ h ↦ Fin.ext (by simpa only [Fin.mk.injEq] using h)⟩
 
 private lemma last_notMem_map_castSucc {n : ℕ} (S : Finset (Fin (n + 1))) :
     Fin.last (n + 1) ∉ S.map ⟨Fin.castSucc, Fin.castSucc_injective _⟩ := by
@@ -107,7 +112,7 @@ private lemma last_notMem_map_black {n : ℕ} (S : Finset (Fin n)) :
     Fin.last n ∉ S.map (finCastBlack n) := by
   simp only [Finset.mem_map, not_exists, not_and]
   intro i _ hi
-  exact Nat.ne_of_lt i.2 (congrArg Fin.val hi)
+  exact Nat.ne_of_lt i.isLt (congrArg Fin.val hi)
 
 private def liftRow {n : ℕ} (Q : RowPyramidPartition (n + 1)) (bW bB : Bool)
     (hb : bB = true → bW = true ∧ Fin.last n ∈ Q.whiteRemoved) :
@@ -127,7 +132,7 @@ private def liftRow {n : ℕ} (Q : RowPyramidPartition (n + 1)) (bW bB : Bool)
         exact ⟨Or.inr ⟨Fin.last n, hQ, rfl⟩,
           Or.inl (Finset.mem_singleton.mpr (Fin.ext (by simp)))⟩
     · have hst := Q.is_stable j hj
-      exact ⟨Or.inr ⟨⟨j.1, by omega⟩, hst.1, rfl⟩, Or.inr ⟨⟨j.1 + 1, by omega⟩, hst.2, rfl⟩⟩
+      exact ⟨Or.inr ⟨⟨j.val, by omega⟩, hst.1, rfl⟩, Or.inr ⟨⟨j.val + 1, by omega⟩, hst.2, rfl⟩⟩
 
 private lemma initRow_liftRow {n : ℕ} (Q : RowPyramidPartition (n + 1)) (bW bB : Bool) (hb) :
     initRow (liftRow Q bW bB hb) = Q := by
@@ -140,8 +145,8 @@ private lemma initRow_liftRow {n : ℕ} (Q : RowPyramidPartition (n + 1)) (bW bB
       false_or, Finset.mem_map, Function.Embedding.coeFn_mk, (Fin.castSucc_injective _).eq_iff,
       exists_eq_right]
   · have hne : finCastBlack n x ≠ Fin.last n :=
-      fun h ↦ Nat.ne_of_lt x.2 (congrArg Fin.val h)
-    have heq : (⟨x.1, by omega⟩ : Fin (n + 1)) = finCastBlack n x := rfl
+      fun h ↦ Nat.ne_of_lt x.isLt (congrArg Fin.val h)
+    have heq : (⟨x.val, by omega⟩ : Fin (n + 1)) = finCastBlack n x := rfl
     cases bB <;> simp only [initRow, liftRow, Bool.false_eq_true, ↓reduceIte, Finset.mem_filter,
       Finset.mem_univ, true_and, Finset.mem_union, Finset.mem_singleton, Finset.notMem_empty, heq,
       hne, false_or, Finset.mem_map, (finCastBlack n).injective.eq_iff, exists_eq_right]
@@ -174,9 +179,9 @@ private def rowSplitEquiv (n : ℕ) :
           cases bW <;> simp only [liftRow, Bool.false_eq_true, ↓reduceIte, Finset.mem_union,
             Finset.mem_singleton, Finset.notMem_empty, last_notMem_map_castSucc, or_false,
             true_iff, false_iff] at hw_iff ⊢ <;> exact hw_iff
-        · have hlt : x.1 < n + 1 := by
-            have hne : x.1 ≠ n + 1 := fun hv ↦ hx (Fin.ext hv); omega
-          have hxc : (⟨x.1, hlt⟩ : Fin (n + 1)).castSucc = x := Fin.ext rfl
+        · have hlt : x.val < n + 1 := by
+            have hne : x.val ≠ n + 1 := fun hv ↦ hx (Fin.ext hv); omega
+          have hxc : (⟨x.val, hlt⟩ : Fin (n + 1)).castSucc = x := Fin.ext rfl
           rw [← hxc]
           cases bW <;> simp only [liftRow, initRow, Bool.false_eq_true, ↓reduceIte,
             Finset.mem_union, Finset.mem_singleton, Finset.notMem_empty, hxc ▸ hx, false_or,
@@ -187,9 +192,9 @@ private def rowSplitEquiv (n : ℕ) :
           cases bB <;> simp only [liftRow, Bool.false_eq_true, ↓reduceIte, Finset.mem_union,
             Finset.mem_singleton, Finset.notMem_empty, last_notMem_map_black (n := n), or_false,
             true_iff, false_iff] at hb_iff ⊢ <;> exact hb_iff
-        · have hlt : x.1 < n := by
-            have hne : x.1 ≠ n := fun hv ↦ hx (Fin.ext hv); omega
-          have hxc : finCastBlack n ⟨x.1, hlt⟩ = x := Fin.ext rfl
+        · have hlt : x.val < n := by
+            have hne : x.val ≠ n := fun hv ↦ hx (Fin.ext hv); omega
+          have hxc : finCastBlack n ⟨x.val, hlt⟩ = x := Fin.ext rfl
           rw [← hxc]
           cases bB <;> simp only [liftRow, initRow, Bool.false_eq_true, ↓reduceIte,
             Finset.mem_union, Finset.mem_singleton, Finset.notMem_empty, hxc ▸ hx, false_or,
@@ -303,8 +308,8 @@ theorem rowPyramidGenFun_add_two_eq {R : Type*} [CommSemiring R] (n : ℕ) (y₀
             Fin.last n ∈ Q.whiteRemoved),
           y₀ ^ Q.whiteRemoved.card * y₁ ^ Q.blackRemoved.card := by
       rw [Finset.mul_sum]
-      refine Finset.sum_bij (fun q _ ↦ q.1)
-        (fun q _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, q.2⟩)
+      refine Finset.sum_bij (fun q _ ↦ q.val)
+        (fun q _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, q.property⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun Q hQ ↦ ⟨⟨Q, (Finset.mem_filter.mp hQ).2⟩, Finset.mem_univ _, rfl⟩)
         fun ⟨Q, hQ⟩ _ ↦ ?_

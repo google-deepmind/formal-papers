@@ -91,6 +91,11 @@ simple graphs on arbitrary (finite or infinite) vertex types, building on
   `SimpleGraph.barbellTriangleGraph`, `SimpleGraph.barbellTriangleGraph_adj`,
   `SimpleGraph.isCyclicallySeparable_barbellTriangleGraph`,
   `SimpleGraph.cyclicVertexConnectivity_barbellTriangleGraph`.
+
+## References
+
+* Ramesh Prasad Panda, Papi Ray, *Characterizing finite groups whose order supergraphs satisfy a
+  connectivity condition*, arXiv:2501.12307 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -238,7 +243,7 @@ theorem Preconnected.one_le_cyclicVertexConnectivity (h : G.Preconnected) :
   refine hS.not_preconnected_induce_compl ?_
   rw [Set.compl_empty]
   exact fun x y ↦ by
-    obtain ⟨p⟩ := h x.1 y.1
+    obtain ⟨p⟩ := h x.val y.val
     exact ⟨p.induce Set.univ fun _ _ ↦ trivial⟩
 
 /-- For every simple graph `G`, ordinary vertex connectivity is at most cyclic vertex
@@ -291,10 +296,10 @@ theorem exists_isCyclicVertexCutset_encard_eq [Finite V] (h : G.IsCyclicallySepa
 
 private def isoInduceCompl {H : SimpleGraph W} (e : G ≃g H) (S : Set V) :
     G.induce Sᶜ ≃g H.induce (e '' S)ᶜ where
-  toFun x := ⟨e x.1, fun ⟨_, hu, hux⟩ ↦ x.2 (e.injective hux ▸ hu)⟩
-  invFun y := ⟨e.symm y.1, fun h ↦ y.2 ⟨e.symm y.1, h, e.apply_symm_apply y.1⟩⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
+  toFun x := ⟨e x.val, fun ⟨_, hu, hux⟩ ↦ x.property (e.injective hux ▸ hu)⟩
+  invFun y := ⟨e.symm y.val, fun h ↦ y.property ⟨e.symm y.val, h, e.apply_symm_apply y.val⟩⟩
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
   map_rel_iff' := e.map_adj_iff
 
 namespace Iso
@@ -388,7 +393,7 @@ theorem IsCyclicVertexCutset.six_le_encard_compl {S : Set V} (hS : G.IsCyclicVer
     exact hnr ((c₁.reachable_of_mem_support c₁.start_mem_support hx).trans
       (c₂.reachable_of_mem_support hy c₂.end_mem_support))
   have hsub : A₁ ∪ A₂ ⊆ Sᶜ := by
-    rintro _ (⟨x, -, rfl⟩ | ⟨x, -, rfl⟩) <;> exact x.2
+    rintro _ (⟨x, -, rfl⟩ | ⟨x, -, rfl⟩) <;> exact x.property
   calc (6 : ℕ∞) = 3 + 3 := rfl
     _ ≤ A₁.encard + A₂.encard := add_le_add h1 h2
     _ = (A₁ ∪ A₂).encard := (Set.encard_union_eq hdisj).symm
@@ -479,16 +484,16 @@ theorem isCyclicVertexCutset_compl_union_of_cliques {A B : Set V}
   refine ⟨embA u₀, embB v₀, cA.map embA.toHom, cB.map embB.toHom,
     hcA.map embA.injective, hcB.map embB.injective, ?_⟩
   rintro ⟨p⟩
-  have hstay : ∀ {x y : ↑((A ∪ B)ᶜ)ᶜ}, (G.induce ((A ∪ B)ᶜ)ᶜ).Walk x y → x.1 ∈ A → y.1 ∈ A := by
+  have hstay : ∀ {x y : ↑((A ∪ B)ᶜ)ᶜ}, (G.induce ((A ∪ B)ᶜ)ᶜ).Walk x y → x.val ∈ A → y.val ∈ A := by
     intro x y q
     induction q with
     | nil => exact id
     | @cons x y z hxy _ ih =>
       intro hxA
-      rcases (by simpa using y.2 : y.1 ∈ A ∨ y.1 ∈ B) with hyA | hyB
+      rcases (by simpa using y.property : y.val ∈ A ∨ y.val ∈ B) with hyA | hyB
       · exact ih hyA
-      · exact (hno x.1 hxA y.1 hyB hxy).elim
-  exact Set.disjoint_left.1 hdisj (hstay p u₀.2) v₀.2
+      · exact (hno x.val hxA y.val hyB hxy).elim
+  exact Set.disjoint_left.1 hdisj (hstay p u₀.property) v₀.property
 
 /-- Two disjoint anti-complete cliques of size at least `3` certify that `G` is cyclically
 separable. -/
@@ -510,7 +515,7 @@ theorem subset_of_not_preconnected_induce_compl_of_universal {U S : Set V}
   have hreach : ∀ x : ↑Sᶜ, (G.induce Sᶜ).Reachable u₀ x := fun x ↦ by
     obtain rfl | hne := eq_or_ne u₀ x
     · exact .rfl
-    · exact Adj.reachable (hU u hu x.1 (Subtype.coe_ne_coe.2 hne))
+    · exact Adj.reachable (hU u hu x.val (Subtype.coe_ne_coe.2 hne))
   exact hnp fun x y ↦ (hreach x).symm.trans (hreach y)
 
 /-- Deleting a set `U` of universal (dominating) vertices preserves and reflects cyclic
@@ -598,15 +603,15 @@ theorem isCyclicallySeparable_iff_of_antiComplete_clique_cover {ι : Type*} {P :
     isCyclicallySeparable_of_antiComplete_cliques (hcl i) (hcl j) hi hj (hdisj hij)
       (hanti i j hij)⟩
   obtain ⟨u, v, c₁, c₂, hc₁, hc₂, hnr⟩ := isCyclicVertexCutset_iff_exists_cycles.1 hS
-  obtain ⟨i, hui⟩ := Set.mem_iUnion.1 (hcover.symm ▸ Set.mem_univ u.1)
-  obtain ⟨j, hvj⟩ := Set.mem_iUnion.1 (hcover.symm ▸ Set.mem_univ v.1)
+  obtain ⟨i, hui⟩ := Set.mem_iUnion.1 (hcover.symm ▸ Set.mem_univ u.val)
+  obtain ⟨j, hvj⟩ := Set.mem_iUnion.1 (hcover.symm ▸ Set.mem_univ v.val)
   have hadj_stay : ∀ {k : ι} {x y : V}, x ∈ P k → G.Adj x y → y ∈ P k := fun {k x y} hx hxy ↦ by
     obtain ⟨m, hym⟩ := Set.mem_iUnion.1 (hcover.symm ▸ Set.mem_univ y)
     by_contra hne
     have hkm : k ≠ m := fun heq ↦ hne (heq ▸ hym)
     exact hanti k m hkm x hx y hym hxy
   have hwalk_stay : ∀ {k : ι} {a b : ↑Sᶜ} (q : (G.induce Sᶜ).Walk a b),
-      a.1 ∈ P k → ∀ z ∈ q.support, z.1 ∈ P k := by
+      a.val ∈ P k → ∀ z ∈ q.support, z.val ∈ P k := by
     intro k a b q
     induction q with
     | nil =>
@@ -644,14 +649,14 @@ theorem not_isCyclicallySeparable_of_four_clique_chain {A₁ A₂ A₃ A₄ : Se
     ¬ G.IsCyclicallySeparable := by
   rintro ⟨S, hS⟩
   obtain ⟨u, v, c₁, c₂, hc₁, hc₂, hnr⟩ := isCyclicVertexCutset_iff_exists_cycles.1 hS
-  by_cases h2 : ∃ b₂ : ↑Sᶜ, b₂.1 ∈ A₂
-  · by_cases h3 : ∃ b₃ : ↑Sᶜ, b₃.1 ∈ A₃
+  by_cases h2 : ∃ b₂ : ↑Sᶜ, b₂.val ∈ A₂
+  · by_cases h3 : ∃ b₃ : ↑Sᶜ, b₃.val ∈ A₃
     · obtain ⟨b₂, hb₂⟩ := h2
       obtain ⟨b₃, hb₃⟩ := h3
       have hb23 : (G.induce Sᶜ).Reachable b₂ b₃ :=
         reachable_of_isClique (G.isClique_preimage_induce hcl23) (Or.inl hb₂) (Or.inr hb₃)
       have hall : ∀ z : ↑Sᶜ, (G.induce Sᶜ).Reachable z b₂ := fun z ↦ by
-        have hz : z.1 ∈ A₁ ∪ A₂ ∪ A₃ ∪ A₄ := hcov.symm ▸ Set.mem_univ z.1
+        have hz : z.val ∈ A₁ ∪ A₂ ∪ A₃ ∪ A₄ := hcov.symm ▸ Set.mem_univ z.val
         rcases hz with ((hz1 | hz2) | hz3) | hz4
         · exact reachable_of_isClique (G.isClique_preimage_induce hcl12) (Or.inl hz1) (Or.inr hb₂)
         · exact reachable_of_isClique (G.isClique_preimage_induce hcl12) (Or.inr hz2) (Or.inr hb₂)
@@ -664,7 +669,7 @@ theorem not_isCyclicallySeparable_of_four_clique_chain {A₁ A₂ A₃ A₄ : Se
       have hcov' : Subtype.val ⁻¹' A₄ ∪ Subtype.val ⁻¹' (A₁ ∪ A₂) = (Set.univ : Set ↑Sᶜ) := by
         ext z
         simp only [Set.mem_union, Set.mem_preimage, Set.mem_univ, iff_true]
-        have hz : z.1 ∈ A₁ ∪ A₂ ∪ A₃ ∪ A₄ := hcov.symm ▸ Set.mem_univ z.1
+        have hz : z.val ∈ A₁ ∪ A₂ ∪ A₃ ∪ A₄ := hcov.symm ▸ Set.mem_univ z.val
         rcases hz with (hz12 | hz3) | hz4
         · exact Or.inr hz12
         · exact (h3 z hz3).elim
@@ -678,7 +683,7 @@ theorem not_isCyclicallySeparable_of_four_clique_chain {A₁ A₂ A₃ A₄ : Se
     have hcov' : Subtype.val ⁻¹' A₁ ∪ Subtype.val ⁻¹' (A₃ ∪ A₄) = (Set.univ : Set ↑Sᶜ) := by
       ext z
       simp only [Set.mem_union, Set.mem_preimage, Set.mem_univ, iff_true]
-      have hz : z.1 ∈ A₁ ∪ A₂ ∪ A₃ ∪ A₄ := hcov.symm ▸ Set.mem_univ z.1
+      have hz : z.val ∈ A₁ ∪ A₂ ∪ A₃ ∪ A₄ := hcov.symm ▸ Set.mem_univ z.val
       rcases hz with ((hz1 | hz2) | hz3) | hz4
       · exact Or.inl hz1
       · exact (h2 z hz2).elim
@@ -705,14 +710,14 @@ theorem cyclicVertexConnectivity_cycleGraph_six :
 /-- Two vertex-disjoint triangles `{0, 1, 2}` and `{3, 4, 5}` on `Fin 6`, witnessing the sharpness
 of the minimum-order bound `6 ≤ ENat.card V` for cyclically separable graphs. -/
 def twoDisjointTrianglesGraph : SimpleGraph (Fin 6) where
-  Adj u v := u ≠ v ∧ ((u.1 < 3 ∧ v.1 < 3) ∨ (3 ≤ u.1 ∧ 3 ≤ v.1))
+  Adj u v := u ≠ v ∧ ((u.val < 3 ∧ v.val < 3) ∨ (3 ≤ u.val ∧ 3 ≤ v.val))
   symm := ⟨fun _ _ ⟨hne, h⟩ ↦ ⟨hne.symm, h.imp (fun p ↦ ⟨p.2, p.1⟩) (fun p ↦ ⟨p.2, p.1⟩)⟩⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
 
 @[simp, grind =]
 theorem twoDisjointTrianglesGraph_adj {u v : Fin 6} :
     twoDisjointTrianglesGraph.Adj u v ↔
-      u ≠ v ∧ ((u.1 < 3 ∧ v.1 < 3) ∨ (3 ≤ u.1 ∧ 3 ≤ v.1)) :=
+      u ≠ v ∧ ((u.val < 3 ∧ v.val < 3) ∨ (3 ≤ u.val ∧ 3 ≤ v.val)) :=
   Iff.rfl
 
 /-- Adjacency in `twoDisjointTrianglesGraph` is decidable. -/
@@ -782,7 +787,7 @@ and `{4, 5, 6}` joined through the central cut-vertex `3` via edges `{2, 3}` and
 connected cyclically separable simple graph. -/
 def barbellTriangleGraph : SimpleGraph (Fin 7) where
   Adj u v :=
-    u ≠ v ∧ ((u.1 ≤ 2 ∧ v.1 ≤ 2) ∨ (4 ≤ u.1 ∧ 4 ≤ v.1) ∨
+    u ≠ v ∧ ((u.val ≤ 2 ∧ v.val ≤ 2) ∨ (4 ≤ u.val ∧ 4 ≤ v.val) ∨
       (u = 2 ∧ v = 3) ∨ (u = 3 ∧ v = 2) ∨ (u = 3 ∧ v = 4) ∨ (u = 4 ∧ v = 3))
   symm := ⟨by intro u v h; grind⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
@@ -790,7 +795,7 @@ def barbellTriangleGraph : SimpleGraph (Fin 7) where
 @[simp, grind =]
 theorem barbellTriangleGraph_adj {u v : Fin 7} :
     barbellTriangleGraph.Adj u v ↔
-      u ≠ v ∧ ((u.1 ≤ 2 ∧ v.1 ≤ 2) ∨ (4 ≤ u.1 ∧ 4 ≤ v.1) ∨
+      u ≠ v ∧ ((u.val ≤ 2 ∧ v.val ≤ 2) ∨ (4 ≤ u.val ∧ 4 ≤ v.val) ∨
         (u = 2 ∧ v = 3) ∨ (u = 3 ∧ v = 2) ∨ (u = 3 ∧ v = 4) ∨ (u = 4 ∧ v = 3)) :=
   Iff.rfl
 

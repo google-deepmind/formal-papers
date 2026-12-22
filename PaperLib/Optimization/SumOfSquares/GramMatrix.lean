@@ -263,40 +263,40 @@ variable {σ : Type*} [Fintype σ]
 /-- The monomial basis evaluation vector `v_d(x) : BoundedDegreeIndex σ d → ℝ` sending a
 multi-index `α` to `∏ i : σ, x i ^ α.1 i`. -/
 noncomputable def monomialVec (d : ℕ) (x : σ → ℝ) : BoundedDegreeIndex σ d → ℝ :=
-  fun α ↦ ∏ i : σ, x i ^ α.1 i
+  fun α ↦ ∏ i : σ, x i ^ α.val i
 
 /-- Definitional formula for `Optimization.SumOfSquares.monomialVec`. -/
 theorem monomialVec_def (d : ℕ) (x : σ → ℝ) :
-    monomialVec d x = fun α ↦ ∏ i : σ, x i ^ α.1 i := rfl
+    monomialVec d x = fun α ↦ ∏ i : σ, x i ^ α.val i := rfl
 
 /-- Component evaluation formula for `Optimization.SumOfSquares.monomialVec`. -/
 @[simp, grind =] lemma monomialVec_apply (d : ℕ) (x : σ → ℝ) (α : BoundedDegreeIndex σ d) :
-    monomialVec d x α = ∏ i : σ, x i ^ α.1 i := rfl
+    monomialVec d x α = ∏ i : σ, x i ^ α.val i := rfl
 
 /-- Evaluating the monomial `X^α` at `x` equals the `α`-th entry of `monomialVec d x`. -/
 theorem eval_monomial_eq_monomialVec {d : ℕ} (x : σ → ℝ) (α : BoundedDegreeIndex σ d) :
-    eval x (monomial α.1 (1 : ℝ)) = monomialVec d x α := by
+    eval x (monomial α.val (1 : ℝ)) = monomialVec d x α := by
   rw [eval_monomial, one_mul, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _)]
   rfl
 
 /-- Product of two entries of `monomialVec d x` equals evaluation of `X^(α + β)` at `x`. -/
 theorem monomialVec_mul_monomialVec {d : ℕ} (x : σ → ℝ) (α β : BoundedDegreeIndex σ d) :
-    monomialVec d x α * monomialVec d x β = eval x (monomial (α.1 + β.1) (1 : ℝ)) := by
+    monomialVec d x α * monomialVec d x β = eval x (monomial (α.val + β.val) (1 : ℝ)) := by
   rw [eval_monomial, one_mul, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
     monomialVec_apply, monomialVec_apply, ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
-  rw [Finsupp.coe_add, Pi.add_apply, pow_add]
+  rw [FunLike.coe_add, Pi.add_apply, pow_add]
 
 /-- The polynomial `∑ α, ∑ β, C (Q α β) * monomial (α + β) 1` associated to a Gram matrix
 `Q : Matrix (BoundedDegreeIndex σ d) (BoundedDegreeIndex σ d) ℝ`. -/
 noncomputable def gramPoly {d : ℕ}
     (Q : Matrix (BoundedDegreeIndex σ d) (BoundedDegreeIndex σ d) ℝ) : MvPolynomial σ ℝ :=
-  ∑ α, ∑ β, C (Q α β) * monomial (α.1 + β.1) 1
+  ∑ α, ∑ β, C (Q α β) * monomial (α.val + β.val) 1
 
 /-- Definitional formula for `Optimization.SumOfSquares.gramPoly`. -/
 theorem gramPoly_def {d : ℕ}
     (Q : Matrix (BoundedDegreeIndex σ d) (BoundedDegreeIndex σ d) ℝ) :
-    gramPoly Q = ∑ α, ∑ β, C (Q α β) * monomial (α.1 + β.1) 1 := rfl
+    gramPoly Q = ∑ α, ∑ β, C (Q α β) * monomial (α.val + β.val) 1 := rfl
 
 /-- The Gram polynomial of the zero matrix is `0`. -/
 @[simp] theorem gramPoly_zero (d : ℕ) :
@@ -332,7 +332,7 @@ theorem gramPoly_sum {ι : Type*} {d : ℕ} (s : Finset ι)
     gramPoly Qᵀ = gramPoly Q := by
   simp only [gramPoly_def, Matrix.transpose_apply]
   rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun α _ ↦ Finset.sum_congr rfl fun β _ ↦ by rw [add_comm β.1 α.1]
+  exact Finset.sum_congr rfl fun α _ ↦ Finset.sum_congr rfl fun β _ ↦ by rw [add_comm β.val α.val]
 
 /-- Every Gram polynomial `gramPoly Q` of half-degree `d` has total degree at most `2 * d`. -/
 theorem gramPoly_totalDegree_le {d : ℕ}
@@ -341,14 +341,14 @@ theorem gramPoly_totalDegree_le {d : ℕ}
   rw [gramPoly_def]
   refine totalDegree_finset_sum_le Finset.univ _ fun α _ ↦
     totalDegree_finset_sum_le Finset.univ _ fun β _ ↦ ?_
-  calc (C (Q α β) * monomial (α.1 + β.1) (1 : ℝ)).totalDegree
+  calc (C (Q α β) * monomial (α.val + β.val) (1 : ℝ)).totalDegree
       ≤ (C (Q α β) : MvPolynomial σ ℝ).totalDegree +
-          (monomial (α.1 + β.1) (1 : ℝ)).totalDegree := totalDegree_mul _ _
-    _ ≤ 0 + (α.1 + β.1).degree := by
+          (monomial (α.val + β.val) (1 : ℝ)).totalDegree := totalDegree_mul _ _
+    _ ≤ 0 + (α.val + β.val).degree := by
         rw [totalDegree_C]
-        exact Nat.add_le_add_left (totalDegree_monomial_le (α.1 + β.1) 1) 0
-    _ = α.1.degree + β.1.degree := by rw [zero_add, map_add]
-    _ ≤ d + d := Nat.add_le_add α.2 β.2
+        exact Nat.add_le_add_left (totalDegree_monomial_le (α.val + β.val) 1) 0
+    _ = α.val.degree + β.val.degree := by rw [zero_add, map_add]
+    _ ≤ d + d := Nat.add_le_add α.property β.property
     _ = 2 * d := (two_mul d).symm
 
 /-- Pointwise evaluation of `gramPoly Q` equals the quadratic form
@@ -364,20 +364,20 @@ theorem eval_gramPoly {d : ℕ}
 /-- The Gram polynomial of a rank-one outer product `c cᵀ` equals the square of the polynomial
 with coefficient vector `c`. -/
 theorem gramPoly_vecMulVec {d : ℕ} (c : BoundedDegreeIndex σ d → ℝ) :
-    gramPoly (Matrix.vecMulVec c c) = (∑ α, C (c α) * monomial α.1 1) ^ 2 := by
+    gramPoly (Matrix.vecMulVec c c) = (∑ α, C (c α) * monomial α.val 1) ^ 2 := by
   rw [gramPoly_def, sq, Finset.sum_mul]
   refine Finset.sum_congr rfl fun α _ ↦ ?_
   rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun β _ ↦ ?_
   simp only [Matrix.vecMulVec_apply, map_mul]
-  calc C (c α) * C (c β) * monomial (α.1 + β.1) (1 : ℝ)
-      = C (c α) * C (c β) * (monomial α.1 1 * monomial β.1 1) := by
+  calc C (c α) * C (c β) * monomial (α.val + β.val) (1 : ℝ)
+      = C (c α) * C (c β) * (monomial α.val 1 * monomial β.val 1) := by
           rw [monomial_mul_monomial, one_mul]
-    _ = C (c α) * monomial α.1 1 * (C (c β) * monomial β.1 1) := by ring
+    _ = C (c α) * monomial α.val 1 * (C (c β) * monomial β.val 1) := by ring
 
 private lemma eq_sum_boundedDegreeIndex_of_totalDegree_le {d : ℕ} {h : MvPolynomial σ ℝ}
     (hh : h.totalDegree ≤ d) :
-    h = ∑ α : BoundedDegreeIndex σ d, C (h.coeff α.1) * monomial α.1 1 := by
+    h = ∑ α : BoundedDegreeIndex σ d, C (h.coeff α.val) * monomial α.val 1 := by
   classical
   have hsub : h.support ⊆
       (Finset.univ : Finset (BoundedDegreeIndex σ d)).map ⟨Subtype.val, Subtype.val_injective⟩ := by
@@ -389,23 +389,23 @@ private lemma eq_sum_boundedDegreeIndex_of_totalDegree_le {d : ℕ} {h : MvPolyn
           ⟨Subtype.val, Subtype.val_injective⟩, monomial s (h.coeff s) := by
         refine Finset.sum_subset hsub fun s _ hs ↦ ?_
         rw [notMem_support_iff.mp hs, monomial_zero]
-    _ = ∑ α : BoundedDegreeIndex σ d, monomial α.1 (h.coeff α.1) := by
+    _ = ∑ α : BoundedDegreeIndex σ d, monomial α.val (h.coeff α.val) := by
         rw [Finset.sum_map]
         rfl
-    _ = ∑ α : BoundedDegreeIndex σ d, C (h.coeff α.1) * monomial α.1 1 := by
+    _ = ∑ α : BoundedDegreeIndex σ d, C (h.coeff α.val) * monomial α.val 1 := by
         refine Finset.sum_congr rfl fun α _ ↦ ?_
         rw [C_mul_monomial, mul_one]
 
 private lemma totalDegree_sum_boundedDegreeIndex_le {d : ℕ} (c : BoundedDegreeIndex σ d → ℝ) :
-    (∑ α : BoundedDegreeIndex σ d, C (c α) * monomial α.1 (1 : ℝ)).totalDegree ≤ d := by
+    (∑ α : BoundedDegreeIndex σ d, C (c α) * monomial α.val (1 : ℝ)).totalDegree ≤ d := by
   refine totalDegree_finset_sum_le Finset.univ _ fun α _ ↦ ?_
-  calc (C (c α) * monomial α.1 (1 : ℝ)).totalDegree
-      ≤ (C (c α) : MvPolynomial σ ℝ).totalDegree + (monomial α.1 (1 : ℝ)).totalDegree :=
+  calc (C (c α) * monomial α.val (1 : ℝ)).totalDegree
+      ≤ (C (c α) : MvPolynomial σ ℝ).totalDegree + (monomial α.val (1 : ℝ)).totalDegree :=
         totalDegree_mul _ _
-    _ ≤ 0 + α.1.degree := by
+    _ ≤ 0 + α.val.degree := by
         rw [totalDegree_C]
-        exact Nat.add_le_add_left (totalDegree_monomial_le α.1 1) 0
-    _ ≤ d := by simpa only [zero_add] using α.2
+        exact Nat.add_le_add_left (totalDegree_monomial_le α.val 1) 0
+    _ ≤ d := by simpa only [zero_add] using α.property
 
 private lemma posSemidef_sum {ι n : Type*} {s : Finset ι}
     {A : ι → Matrix n n ℝ} (hA : ∀ i ∈ s, (A i).PosSemidef) :
@@ -432,7 +432,7 @@ theorem isBoundedDegreeSOS_tfae {d : ℕ} (p : MvPolynomial σ ℝ) :
        ∃ Q ∈ ProperCone.psdCone (BoundedDegreeIndex σ d), gramPoly Q.toMatrix = p] := by
   tfae_have 1 → 2 := by
     rintro ⟨k, h, hdeg, rfl⟩
-    let c : Fin k → BoundedDegreeIndex σ d → ℝ := fun j α ↦ (h j).coeff α.1
+    let c : Fin k → BoundedDegreeIndex σ d → ℝ := fun j α ↦ (h j).coeff α.val
     refine ⟨∑ j : Fin k, Matrix.vecMulVec (c j) (c j),
       posSemidef_sum fun j _ ↦ ?_, ?_⟩
     · simpa only [star_trivial] using Matrix.posSemidef_vecMulVec_self_star (c j)
@@ -466,7 +466,7 @@ theorem isBoundedDegreeSOS_tfae {d : ℕ} (p : MvPolynomial σ ℝ) :
       rw [Matrix.vecMulVec_apply, hR_symm α γ]
     let e := Fintype.equivFin (BoundedDegreeIndex σ d)
     refine ⟨Fintype.card (BoundedDegreeIndex σ d),
-      fun j ↦ ∑ α : BoundedDegreeIndex σ d, C (R (e.symm j) α) * monomial α.1 1,
+      fun j ↦ ∑ α : BoundedDegreeIndex σ d, C (R (e.symm j) α) * monomial α.val 1,
       fun j ↦ totalDegree_sum_boundedDegreeIndex_le _, ?_⟩
     rw [hQ_eq, gramPoly_sum]
     conv_lhs =>
@@ -509,22 +509,22 @@ variable {σ : Type*}
 functional `L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ`, with `(α, β)`-entry `L (X^(α + β))`. -/
 noncomputable def momentMatrix (d : ℕ) (L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ) :
     Matrix (BoundedDegreeIndex σ d) (BoundedDegreeIndex σ d) ℝ :=
-  Matrix.of fun α β ↦ L (monomial (α.1 + β.1) 1)
+  Matrix.of fun α β ↦ L (monomial (α.val + β.val) 1)
 
 /-- Definitional formula for `Optimization.SumOfSquares.momentMatrix`. -/
 theorem momentMatrix_def (d : ℕ) (L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ) :
-    momentMatrix d L = Matrix.of fun α β ↦ L (monomial (α.1 + β.1) 1) := rfl
+    momentMatrix d L = Matrix.of fun α β ↦ L (monomial (α.val + β.val) 1) := rfl
 
 /-- Entry `(α, β)` of `Optimization.SumOfSquares.momentMatrix d L`. -/
 @[simp, grind =] lemma momentMatrix_apply (d : ℕ) (L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ)
     (α β : BoundedDegreeIndex σ d) :
-    momentMatrix d L α β = L (monomial (α.1 + β.1) 1) := rfl
+    momentMatrix d L α β = L (monomial (α.val + β.val) 1) := rfl
 
 /-- Every truncated moment matrix `momentMatrix d L` is symmetric. -/
 theorem momentMatrix_isSymm (d : ℕ) (L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ) :
     (momentMatrix d L).IsSymm := by
   ext α β
-  simp only [Matrix.transpose_apply, momentMatrix_apply, add_comm β.1 α.1]
+  simp only [Matrix.transpose_apply, momentMatrix_apply, add_comm β.val α.val]
 
 /-- Every truncated moment matrix `momentMatrix d L` is Hermitian (real symmetric). -/
 theorem momentMatrix_isHermitian (d : ℕ) (L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ) :
@@ -562,7 +562,7 @@ theorem rieszLinearMap_gramPoly_eq_trace_mul {d : ℕ}
   refine Finset.sum_congr rfl fun α _ ↦ ?_
   rw [Matrix.diag_apply, Matrix.mul_apply, map_sum]
   refine Finset.sum_congr rfl fun β _ ↦ ?_
-  rw [← smul_eq_C_mul, map_smul, smul_eq_mul, momentMatrix_apply, add_comm β.1 α.1]
+  rw [← smul_eq_C_mul, map_smul, smul_eq_mul, momentMatrix_apply, add_comm β.val α.val]
 
 /-- Frobenius inner-product form of Riesz duality in `Matrix.SymmFrobenius`: for symmetric `Q`,
 `L (gramPoly Q.toMatrix)` equals the Frobenius inner product of `Q` with the symmetric moment
@@ -580,12 +580,12 @@ theorem rieszLinearMap_gramPoly_eq_inner_momentMatrix {d : ℕ}
 theorem dotProduct_momentMatrix_mulVec {d : ℕ} (L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ)
     (c : BoundedDegreeIndex σ d → ℝ) :
     dotProduct c ((momentMatrix d L).mulVec c) =
-      L ((∑ α, C (c α) * monomial α.1 1) ^ 2) := by
+      L ((∑ α, C (c α) * monomial α.val 1) ^ 2) := by
   rw [← gramPoly_vecMulVec, rieszLinearMap_gramPoly_eq_trace_mul, Matrix.trace]
   simp only [Matrix.diag_apply, Matrix.mul_apply, Matrix.vecMulVec_apply, dotProduct,
     Matrix.mulVec, Finset.mul_sum]
   refine Finset.sum_congr rfl fun α _ ↦ Finset.sum_congr rfl fun β _ ↦ ?_
-  rw [momentMatrix_apply, momentMatrix_apply, add_comm β.1 α.1]
+  rw [momentMatrix_apply, momentMatrix_apply, add_comm β.val α.val]
   ring
 
 /-- The truncated moment matrix of the point-evaluation functional `MvPolynomial.aeval x` is the

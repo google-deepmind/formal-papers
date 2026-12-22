@@ -62,6 +62,9 @@ $(n^2 + 3n + 3)$-point fifth-degree minimal-type Gaussian cubature rule of Lu an
 * A. H. Stroud and D. Secrest, *Gaussian Quadrature Formulas*, Prentice-Hall, 1966.
 * P. J. Davis and P. Rabinowitz, *Methods of Numerical Integration*, 2nd ed., Academic Press, 1984.
   DOI: `10.1016/C2013-0-10566-1`.
+* Martin Bubel, Jochen Schmid, Maximilian Carmesin, Volodymyr Kozachynskyi, Erik Esche, et al.,
+  *Cubature-based uncertainty estimation for nonlinear regression models*, arXiv:2409.08756
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -84,10 +87,10 @@ $$a^{(i)}_k = \begin{cases}
 \end{cases}$$ -/
 def regularSimplexVertex (n : ℕ) (i : Fin (n + 1)) : EuclideanSpace ℝ (Fin n) :=
   WithLp.toLp 2 fun k : Fin n ↦
-    if k.1 < i.1 then
-      -√(((n : ℝ) + 1) / ((n : ℝ) * ((n : ℝ) - (k.1 : ℝ) + 1) * ((n : ℝ) - (k.1 : ℝ))))
-    else if k.1 = i.1 then
-      √(((n : ℝ) + 1) * ((n : ℝ) - (i.1 : ℝ)) / ((n : ℝ) * ((n : ℝ) - (i.1 : ℝ) + 1)))
+    if k.val < i.val then
+      -√(((n : ℝ) + 1) / ((n : ℝ) * ((n : ℝ) - (k.val : ℝ) + 1) * ((n : ℝ) - (k.val : ℝ))))
+    else if k.val = i.val then
+      √(((n : ℝ) + 1) * ((n : ℝ) - (i.val : ℝ)) / ((n : ℝ) * ((n : ℝ) - (i.val : ℝ) + 1)))
     else
       0
 
@@ -95,10 +98,10 @@ def regularSimplexVertex (n : ℕ) (i : Fin (n + 1)) : EuclideanSpace ℝ (Fin n
 theorem regularSimplexVertex_def (n : ℕ) (i : Fin (n + 1)) :
     regularSimplexVertex n i =
       WithLp.toLp 2 fun k : Fin n ↦
-        if k.1 < i.1 then
-          -√(((n : ℝ) + 1) / ((n : ℝ) * ((n : ℝ) - (k.1 : ℝ) + 1) * ((n : ℝ) - (k.1 : ℝ))))
-        else if k.1 = i.1 then
-          √(((n : ℝ) + 1) * ((n : ℝ) - (i.1 : ℝ)) / ((n : ℝ) * ((n : ℝ) - (i.1 : ℝ) + 1)))
+        if k.val < i.val then
+          -√(((n : ℝ) + 1) / ((n : ℝ) * ((n : ℝ) - (k.val : ℝ) + 1) * ((n : ℝ) - (k.val : ℝ))))
+        else if k.val = i.val then
+          √(((n : ℝ) + 1) * ((n : ℝ) - (i.val : ℝ)) / ((n : ℝ) * ((n : ℝ) - (i.val : ℝ) + 1)))
         else
           0 := by
   rfl
@@ -106,10 +109,10 @@ theorem regularSimplexVertex_def (n : ℕ) (i : Fin (n + 1)) :
 /-- Coordinate evaluation of `PaperLib.Quadrature.regularSimplexVertex`. -/
 theorem regularSimplexVertex_apply (n : ℕ) (i : Fin (n + 1)) (k : Fin n) :
     regularSimplexVertex n i k =
-      if k.1 < i.1 then
-        -√(((n : ℝ) + 1) / ((n : ℝ) * ((n : ℝ) - (k.1 : ℝ) + 1) * ((n : ℝ) - (k.1 : ℝ))))
-      else if k.1 = i.1 then
-        √(((n : ℝ) + 1) * ((n : ℝ) - (i.1 : ℝ)) / ((n : ℝ) * ((n : ℝ) - (i.1 : ℝ) + 1)))
+      if k.val < i.val then
+        -√(((n : ℝ) + 1) / ((n : ℝ) * ((n : ℝ) - (k.val : ℝ) + 1) * ((n : ℝ) - (k.val : ℝ))))
+      else if k.val = i.val then
+        √(((n : ℝ) + 1) * ((n : ℝ) - (i.val : ℝ)) / ((n : ℝ) * ((n : ℝ) - (i.val : ℝ) + 1)))
       else
         0 := by
   rfl
@@ -137,18 +140,18 @@ private lemma simplex_sum_cancel {n d : ℝ} (hn : 0 < n) (hd : 0 < d) :
 
 private lemma card_fin_succ_gt (n : ℕ) : ∀ (k : ℕ) (_hk : k < n),
     ((Finset.univ.erase (⟨k, Nat.lt_succ_of_lt ‹k < n›⟩ : Fin (n + 1))).filter
-      fun i : Fin (n + 1) ↦ k < i.1).card = n - k
+      fun i : Fin (n + 1) ↦ k < i.val).card = n - k
   | k, hk => by
     let e : Fin (n - k) ≃
         { i : Fin (n + 1) //
           i ∈ (Finset.univ.erase (⟨k, Nat.lt_succ_of_lt hk⟩ : Fin (n + 1))).filter
-            fun i : Fin (n + 1) ↦ k < i.1 } :=
-      { toFun := fun j ↦ ⟨⟨k + 1 + j.1, by omega⟩, by
+            fun i : Fin (n + 1) ↦ k < i.val } :=
+      { toFun := fun j ↦ ⟨⟨k + 1 + j.val, by omega⟩, by
           simp only [Finset.mem_filter, Finset.mem_erase, Finset.mem_univ, and_true, ne_eq,
             Fin.ext_iff]
           omega⟩
-        invFun := fun i ↦ ⟨i.1.1 - (k + 1), by
-          have hi := i.2
+        invFun := fun i ↦ ⟨i.val.val - (k + 1), by
+          have hi := i.property
           simp only [Finset.mem_filter, Finset.mem_erase, Finset.mem_univ, and_true] at hi
           omega⟩
         left_inv := fun j ↦ by ext; simp
@@ -172,33 +175,34 @@ theorem sum_regularSimplexVertex (n : ℕ) (hn : 1 ≤ n) :
     ∑ i : Fin (n + 1), regularSimplexVertex n i = 0 := by
   ext k
   rw [PiLp.zero_apply]
-  let k₀ : Fin (n + 1) := ⟨k.1, Nat.lt_succ_of_lt k.2⟩
+  let k₀ : Fin (n + 1) := ⟨k.val, Nat.lt_succ_of_lt k.isLt⟩
   rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ k₀), PiLp.add_apply,
     euclideanSpace_sum_apply]
   have hdiag : regularSimplexVertex n k₀ k =
-      √(((n : ℝ) + 1) * ((n : ℝ) - (k.1 : ℝ)) / ((n : ℝ) * ((n : ℝ) - (k.1 : ℝ) + 1))) := by
+      √(((n : ℝ) + 1) * ((n : ℝ) - (k.val : ℝ)) / ((n : ℝ) * ((n : ℝ) - (k.val : ℝ) + 1))) := by
     rw [regularSimplexVertex_apply]
     simp [k₀]
   have hoff : ∑ i ∈ Finset.univ.erase k₀, regularSimplexVertex n i k =
-      ((n - k.1 : ℕ) : ℝ) *
-        (-√(((n : ℝ) + 1) / ((n : ℝ) * ((n : ℝ) - (k.1 : ℝ) + 1) * ((n : ℝ) - (k.1 : ℝ))))) := by
+      ((n - k.val : ℕ) : ℝ) *
+        (-√(((n : ℝ) + 1) / ((n : ℝ) * ((n : ℝ) - (k.val : ℝ) +
+          1) * ((n : ℝ) - (k.val : ℝ))))) := by
     have hcongr : ∀ i ∈ Finset.univ.erase k₀, regularSimplexVertex n i k =
-        if k.1 < i.1 then
-          -√(((n : ℝ) + 1) / ((n : ℝ) * ((n : ℝ) - (k.1 : ℝ) + 1) * ((n : ℝ) - (k.1 : ℝ))))
+        if k.val < i.val then
+          -√(((n : ℝ) + 1) / ((n : ℝ) * ((n : ℝ) - (k.val : ℝ) + 1) * ((n : ℝ) - (k.val : ℝ))))
         else 0 := by
       intro i hi
-      have hne : k.1 ≠ i.1 := by
+      have hne : k.val ≠ i.val := by
         intro h
         apply Finset.ne_of_mem_erase hi
         ext
         exact h.symm
       simp [regularSimplexVertex_apply, hne]
     rw [Finset.sum_congr rfl hcongr, ← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul,
-      card_fin_succ_gt n k.1 k.2]
-  rw [hdiag, hoff, Nat.cast_sub k.2.le, add_comm]
+      card_fin_succ_gt n k.val k.isLt]
+  rw [hdiag, hoff, Nat.cast_sub k.isLt.le, add_comm]
   have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast hn
-  have hd_pos : (0 : ℝ) < (n : ℝ) - (k.1 : ℝ) := by
-    have hk : (k.1 : ℝ) < (n : ℝ) := Nat.cast_lt.mpr k.2
+  have hd_pos : (0 : ℝ) < (n : ℝ) - (k.val : ℝ) := by
+    have hk : (k.val : ℝ) < (n : ℝ) := Nat.cast_lt.mpr k.isLt
     linarith
   exact simplex_sum_cancel hn_pos hd_pos
 
@@ -224,8 +228,8 @@ private lemma sum_simplex_telescoping (n m : ℕ) (hn : 1 ≤ n) (hm : m ≤ n) 
 
 private lemma fin_sum_eq_range (n : ℕ) (f : Fin n → ℝ) :
     ∑ k : Fin n, f k = ∑ k ∈ Finset.range n, if hk : k < n then f ⟨k, hk⟩ else 0 := by
-  refine Finset.sum_bij (fun (k : Fin n) _ ↦ k.1) ?_ ?_ ?_ ?_
-  · intro k _; exact Finset.mem_range.mpr k.2
+  refine Finset.sum_bij (fun (k : Fin n) _ ↦ k.val) ?_ ?_ ?_ ?_
+  · intro k _; exact Finset.mem_range.mpr k.isLt
   · intro k₁ _ k₂ _ h; exact Fin.ext h
   · intro m hm
     refine ⟨⟨m, Finset.mem_range.mp hm⟩, Finset.mem_univ _, rfl⟩
@@ -237,15 +241,15 @@ theorem norm_sq_regularSimplexVertex (n : ℕ) (hn : 1 ≤ n) (i : Fin (n + 1)) 
     ‖regularSimplexVertex n i‖ ^ 2 = 1 := by
   rw [EuclideanSpace.real_norm_sq_eq, fin_sum_eq_range]
   have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast hn
-  rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ i.2) with hi | hi
-  · have hsplit : n = i.1 + 1 + (n - (i.1 + 1)) := by omega
-    have hrange : Finset.range n = Finset.range (i.1 + 1 + (n - (i.1 + 1))) :=
+  rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ i.isLt) with hi | hi
+  · have hsplit : n = i.val + 1 + (n - (i.val + 1)) := by omega
+    have hrange : Finset.range n = Finset.range (i.val + 1 + (n - (i.val + 1))) :=
       congrArg Finset.range hsplit
     rw [hrange, Finset.sum_range_add, Finset.sum_range_add, Finset.sum_range_one]
-    have hlt : ∑ k ∈ Finset.range i.1,
+    have hlt : ∑ k ∈ Finset.range i.val,
         (if hk : k < n then regularSimplexVertex n i ⟨k, hk⟩ ^ 2 else 0) =
-        ((n : ℝ) + 1) / ((n : ℝ) * ((n : ℝ) - (i.1 : ℝ) + 1)) - 1 / (n : ℝ) := by
-      rw [← sum_simplex_telescoping n i.1 hn hi.le]
+        ((n : ℝ) + 1) / ((n : ℝ) * ((n : ℝ) - (i.val : ℝ) + 1)) - 1 / (n : ℝ) := by
+      rw [← sum_simplex_telescoping n i.val hn hi.le]
       refine Finset.sum_congr rfl fun k hk ↦ ?_
       rw [Finset.mem_range] at hk
       have hkn : k < n := hk.trans hi
@@ -257,29 +261,29 @@ theorem norm_sq_regularSimplexVertex (n : ℕ) (hn : 1 ≤ n) (i : Fin (n + 1)) 
         have : 0 < (n : ℝ) - (k : ℝ) + 1 := by linarith
         positivity
       exact Real.sq_sqrt hnonneg
-    have heq : (if hk : i.1 + 0 < n then regularSimplexVertex n i ⟨i.1 + 0, hk⟩ ^ 2 else 0) =
-        ((n : ℝ) + 1) * ((n : ℝ) - (i.1 : ℝ)) / ((n : ℝ) * ((n : ℝ) - (i.1 : ℝ) + 1)) := by
+    have heq : (if hk : i.val + 0 < n then regularSimplexVertex n i ⟨i.val + 0, hk⟩ ^ 2 else 0) =
+        ((n : ℝ) + 1) * ((n : ℝ) - (i.val : ℝ)) / ((n : ℝ) * ((n : ℝ) - (i.val : ℝ) + 1)) := by
       simp only [add_zero, hi, ↓reduceDIte, regularSimplexVertex_apply, lt_self_iff_false,
         ↓reduceIte]
-      have hnonneg : 0 ≤ ((n : ℝ) + 1) * ((n : ℝ) - (i.1 : ℝ)) /
-          ((n : ℝ) * ((n : ℝ) - (i.1 : ℝ) + 1)) := by
-        have hi' : (i.1 : ℝ) < (n : ℝ) := Nat.cast_lt.mpr hi
-        have : 0 < (n : ℝ) - (i.1 : ℝ) := by linarith
-        have : 0 < (n : ℝ) - (i.1 : ℝ) + 1 := by linarith
+      have hnonneg : 0 ≤ ((n : ℝ) + 1) * ((n : ℝ) - (i.val : ℝ)) /
+          ((n : ℝ) * ((n : ℝ) - (i.val : ℝ) + 1)) := by
+        have hi' : (i.val : ℝ) < (n : ℝ) := Nat.cast_lt.mpr hi
+        have : 0 < (n : ℝ) - (i.val : ℝ) := by linarith
+        have : 0 < (n : ℝ) - (i.val : ℝ) + 1 := by linarith
         positivity
       exact Real.sq_sqrt hnonneg
-    have hgt : ∑ k ∈ Finset.range (n - (i.1 + 1)),
-        (if hk : i.1 + 1 + k < n then
-          regularSimplexVertex n i ⟨i.1 + 1 + k, hk⟩ ^ 2 else 0) = 0 := by
+    have hgt : ∑ k ∈ Finset.range (n - (i.val + 1)),
+        (if hk : i.val + 1 + k < n then
+          regularSimplexVertex n i ⟨i.val + 1 + k, hk⟩ ^ 2 else 0) = 0 := by
       refine Finset.sum_eq_zero fun k _ ↦ ?_
       split_ifs with hkn
-      · have h1 : ¬ (i.1 + 1 + k < i.1) := by omega
-        have h2 : ¬ (i.1 + 1 + k = i.1) := by omega
+      · have h1 : ¬ (i.val + 1 + k < i.val) := by omega
+        have h2 : ¬ (i.val + 1 + k = i.val) := by omega
         simp [regularSimplexVertex_apply, h1, h2]
       · rfl
     rw [hlt, heq, hgt, add_zero]
-    have hi' : (i.1 : ℝ) < (n : ℝ) := Nat.cast_lt.mpr hi
-    have hd1 : (n : ℝ) - (i.1 : ℝ) + 1 ≠ 0 := by linarith
+    have hi' : (i.val : ℝ) < (n : ℝ) := Nat.cast_lt.mpr hi
+    have hd1 : (n : ℝ) - (i.val : ℝ) + 1 ≠ 0 := by linarith
     have hn_ne : (n : ℝ) ≠ 0 := hn_pos.ne'
     field_simp
     ring
@@ -289,7 +293,7 @@ theorem norm_sq_regularSimplexVertex (n : ℕ) (hn : 1 ≤ n) (i : Fin (n + 1)) 
       rw [← sum_simplex_telescoping n n hn le_rfl]
       refine Finset.sum_congr rfl fun k hk ↦ ?_
       rw [Finset.mem_range] at hk
-      have hki : k < i.1 := by omega
+      have hki : k < i.val := by omega
       simp only [hk, ↓reduceDIte, regularSimplexVertex_apply, hki, ↓reduceIte, neg_sq]
       have hnonneg : 0 ≤ ((n : ℝ) + 1) /
           ((n : ℝ) * ((n : ℝ) - (k : ℝ) + 1) * ((n : ℝ) - (k : ℝ))) := by
@@ -307,21 +311,21 @@ private lemma inner_regularSimplexVertex_of_lt (n : ℕ) (hn : 1 ≤ n)
     {i j : Fin (n + 1)} (hij : i < j) :
     ⟪regularSimplexVertex n i, regularSimplexVertex n j⟫_ℝ = -(1 / (n : ℝ)) := by
   rw [PiLp.inner_apply, fin_sum_eq_range]
-  have hi : i.1 < n := by omega
-  have hsplit : n = i.1 + 1 + (n - (i.1 + 1)) := by omega
-  have hrange : Finset.range n = Finset.range (i.1 + 1 + (n - (i.1 + 1))) :=
+  have hi : i.val < n := by omega
+  have hsplit : n = i.val + 1 + (n - (i.val + 1)) := by omega
+  have hrange : Finset.range n = Finset.range (i.val + 1 + (n - (i.val + 1))) :=
     congrArg Finset.range hsplit
   rw [hrange, Finset.sum_range_add, Finset.sum_range_add, Finset.sum_range_one]
-  have hlt : ∑ k ∈ Finset.range i.1,
+  have hlt : ∑ k ∈ Finset.range i.val,
       (if hk : k < n then
         ⟪regularSimplexVertex n i ⟨k, hk⟩, regularSimplexVertex n j ⟨k, hk⟩⟫_ℝ
       else 0) =
-      ((n : ℝ) + 1) / ((n : ℝ) * ((n : ℝ) - (i.1 : ℝ) + 1)) - 1 / (n : ℝ) := by
-    rw [← sum_simplex_telescoping n i.1 hn hi.le]
+      ((n : ℝ) + 1) / ((n : ℝ) * ((n : ℝ) - (i.val : ℝ) + 1)) - 1 / (n : ℝ) := by
+    rw [← sum_simplex_telescoping n i.val hn hi.le]
     refine Finset.sum_congr rfl fun k hk ↦ ?_
     rw [Finset.mem_range] at hk
     have hkn : k < n := hk.trans hi
-    have hkj : k < j.1 := hk.trans hij
+    have hkj : k < j.val := hk.trans hij
     simp only [hkn, ↓reduceDIte, RCLike.inner_apply, conj_trivial, regularSimplexVertex_apply, hk,
       hkj, ↓reduceIte, neg_mul_neg]
     have hnonneg : 0 ≤ ((n : ℝ) + 1) /
@@ -331,46 +335,47 @@ private lemma inner_regularSimplexVertex_of_lt (n : ℕ) (hn : 1 ≤ n)
       have : 0 < (n : ℝ) - (k : ℝ) + 1 := by linarith
       positivity
     exact Real.mul_self_sqrt hnonneg
-  have heq : (if hk : i.1 + 0 < n then
-      ⟪regularSimplexVertex n i ⟨i.1 + 0, hk⟩,
-        regularSimplexVertex n j ⟨i.1 + 0, hk⟩⟫_ℝ else 0) =
-      -(((n : ℝ) + 1) / ((n : ℝ) * ((n : ℝ) - (i.1 : ℝ) + 1))) := by
-    have hij' : i.1 < j.1 := hij
+  have heq : (if hk : i.val + 0 < n then
+      ⟪regularSimplexVertex n i ⟨i.val + 0, hk⟩,
+        regularSimplexVertex n j ⟨i.val + 0, hk⟩⟫_ℝ else 0) =
+      -(((n : ℝ) + 1) / ((n : ℝ) * ((n : ℝ) - (i.val : ℝ) + 1))) := by
+    have hij' : i.val < j.val := hij
     simp only [add_zero, hi, ↓reduceDIte, RCLike.inner_apply, conj_trivial,
       regularSimplexVertex_apply, lt_self_iff_false, ↓reduceIte, hij']
     have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast hn
     have hn_ne : (n : ℝ) ≠ 0 := hn_pos.ne'
-    have hi' : (i.1 : ℝ) < (n : ℝ) := Nat.cast_lt.mpr hi
-    have hd : 0 < (n : ℝ) - (i.1 : ℝ) := by linarith
-    have hd_ne : (n : ℝ) - (i.1 : ℝ) ≠ 0 := hd.ne'
-    have hd1 : 0 < (n : ℝ) - (i.1 : ℝ) + 1 := by linarith
-    have hd1_ne : (n : ℝ) - (i.1 : ℝ) + 1 ≠ 0 := hd1.ne'
-    have hc : 0 ≤ ((n : ℝ) + 1) / ((n : ℝ) * ((n : ℝ) - (i.1 : ℝ) + 1)) := by positivity
-    have hA : ((n : ℝ) + 1) / ((n : ℝ) * ((n : ℝ) - (i.1 : ℝ) + 1) * ((n : ℝ) - (i.1 : ℝ))) =
-        (((n : ℝ) + 1) / ((n : ℝ) * ((n : ℝ) - (i.1 : ℝ) + 1))) * (1 / ((n : ℝ) - (i.1 : ℝ))) := by
+    have hi' : (i.val : ℝ) < (n : ℝ) := Nat.cast_lt.mpr hi
+    have hd : 0 < (n : ℝ) - (i.val : ℝ) := by linarith
+    have hd_ne : (n : ℝ) - (i.val : ℝ) ≠ 0 := hd.ne'
+    have hd1 : 0 < (n : ℝ) - (i.val : ℝ) + 1 := by linarith
+    have hd1_ne : (n : ℝ) - (i.val : ℝ) + 1 ≠ 0 := hd1.ne'
+    have hc : 0 ≤ ((n : ℝ) + 1) / ((n : ℝ) * ((n : ℝ) - (i.val : ℝ) + 1)) := by positivity
+    have hA : ((n : ℝ) + 1) / ((n : ℝ) * ((n : ℝ) - (i.val : ℝ) + 1) * ((n : ℝ) - (i.val : ℝ))) =
+        (((n : ℝ) + 1) / ((n : ℝ) * ((n : ℝ) - (i.val : ℝ) +
+          1))) * (1 / ((n : ℝ) - (i.val : ℝ))) := by
       field_simp
-    have hB : ((n : ℝ) + 1) * ((n : ℝ) - (i.1 : ℝ)) / ((n : ℝ) * ((n : ℝ) - (i.1 : ℝ) + 1)) =
-        (((n : ℝ) + 1) / ((n : ℝ) * ((n : ℝ) - (i.1 : ℝ) + 1))) * ((n : ℝ) - (i.1 : ℝ)) := by
+    have hB : ((n : ℝ) + 1) * ((n : ℝ) - (i.val : ℝ)) / ((n : ℝ) * ((n : ℝ) - (i.val : ℝ) + 1)) =
+        (((n : ℝ) + 1) / ((n : ℝ) * ((n : ℝ) - (i.val : ℝ) + 1))) * ((n : ℝ) - (i.val : ℝ)) := by
       field_simp
     rw [hA, hB, Real.sqrt_mul hc, Real.sqrt_mul hc, one_div, Real.sqrt_inv]
-    have hsqrt_ne : √((n : ℝ) - (i.1 : ℝ)) ≠ 0 := (Real.sqrt_pos.mpr hd).ne'
-    calc (-(√(((n : ℝ) + 1) / ((n : ℝ) * ((n : ℝ) - (i.1 : ℝ) + 1))) *
-            (√((n : ℝ) - (i.1 : ℝ)))⁻¹)) *
-          (√(((n : ℝ) + 1) / ((n : ℝ) * ((n : ℝ) - (i.1 : ℝ) + 1))) *
-            √((n : ℝ) - (i.1 : ℝ)))
-      _ = -(√(((n : ℝ) + 1) / ((n : ℝ) * ((n : ℝ) - (i.1 : ℝ) + 1))) *
-            √(((n : ℝ) + 1) / ((n : ℝ) * ((n : ℝ) - (i.1 : ℝ) + 1)))) := by
+    have hsqrt_ne : √((n : ℝ) - (i.val : ℝ)) ≠ 0 := (Real.sqrt_pos.mpr hd).ne'
+    calc (-(√(((n : ℝ) + 1) / ((n : ℝ) * ((n : ℝ) - (i.val : ℝ) + 1))) *
+            (√((n : ℝ) - (i.val : ℝ)))⁻¹)) *
+          (√(((n : ℝ) + 1) / ((n : ℝ) * ((n : ℝ) - (i.val : ℝ) + 1))) *
+            √((n : ℝ) - (i.val : ℝ)))
+      _ = -(√(((n : ℝ) + 1) / ((n : ℝ) * ((n : ℝ) - (i.val : ℝ) + 1))) *
+            √(((n : ℝ) + 1) / ((n : ℝ) * ((n : ℝ) - (i.val : ℝ) + 1)))) := by
           field_simp
-      _ = -(((n : ℝ) + 1) / ((n : ℝ) * ((n : ℝ) - (i.1 : ℝ) + 1))) := by
+      _ = -(((n : ℝ) + 1) / ((n : ℝ) * ((n : ℝ) - (i.val : ℝ) + 1))) := by
           rw [Real.mul_self_sqrt hc]
-  have hgt : ∑ k ∈ Finset.range (n - (i.1 + 1)),
-      (if hk : i.1 + 1 + k < n then
-        ⟪regularSimplexVertex n i ⟨i.1 + 1 + k, hk⟩,
-          regularSimplexVertex n j ⟨i.1 + 1 + k, hk⟩⟫_ℝ else 0) = 0 := by
+  have hgt : ∑ k ∈ Finset.range (n - (i.val + 1)),
+      (if hk : i.val + 1 + k < n then
+        ⟪regularSimplexVertex n i ⟨i.val + 1 + k, hk⟩,
+          regularSimplexVertex n j ⟨i.val + 1 + k, hk⟩⟫_ℝ else 0) = 0 := by
     refine Finset.sum_eq_zero fun k _ ↦ ?_
     split_ifs with hkn
-    · have h1 : ¬ (i.1 + 1 + k < i.1) := by omega
-      have h2 : ¬ (i.1 + 1 + k = i.1) := by omega
+    · have h1 : ¬ (i.val + 1 + k < i.val) := by omega
+      have h2 : ¬ (i.val + 1 + k = i.val) := by omega
       simp [RCLike.inner_apply, regularSimplexVertex_apply, h1, h2]
     · rfl
   rw [hlt, heq, hgt]
@@ -391,30 +396,30 @@ private lemma sum_regularSimplexVertex_coord_mul (n : ℕ) (hn : 1 ≤ n) (k l :
       if k = l then ((n : ℝ) + 1) / (n : ℝ) else 0 := by
   split_ifs with hkl
   · subst hkl
-    let k₀ : Fin (n + 1) := ⟨k.1, Nat.lt_succ_of_lt k.2⟩
+    let k₀ : Fin (n + 1) := ⟨k.val, Nat.lt_succ_of_lt k.isLt⟩
     rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ k₀)]
     have hdiag : regularSimplexVertex n k₀ k * regularSimplexVertex n k₀ k =
-        ((n : ℝ) + 1) * ((n : ℝ) - (k.1 : ℝ)) / ((n : ℝ) * ((n : ℝ) - (k.1 : ℝ) + 1)) := by
+        ((n : ℝ) + 1) * ((n : ℝ) - (k.val : ℝ)) / ((n : ℝ) * ((n : ℝ) - (k.val : ℝ) + 1)) := by
       simp only [k₀, regularSimplexVertex_apply, lt_self_iff_false, ↓reduceIte]
-      have hnonneg : 0 ≤ ((n : ℝ) + 1) * ((n : ℝ) - (k.1 : ℝ)) /
-          ((n : ℝ) * ((n : ℝ) - (k.1 : ℝ) + 1)) := by
+      have hnonneg : 0 ≤ ((n : ℝ) + 1) * ((n : ℝ) - (k.val : ℝ)) /
+          ((n : ℝ) * ((n : ℝ) - (k.val : ℝ) + 1)) := by
         have : (0 : ℝ) < (n : ℝ) := by exact_mod_cast hn
-        have hk' : (k.1 : ℝ) < (n : ℝ) := Nat.cast_lt.mpr k.2
-        have : 0 < (n : ℝ) - (k.1 : ℝ) := by linarith
-        have : 0 < (n : ℝ) - (k.1 : ℝ) + 1 := by linarith
+        have hk' : (k.val : ℝ) < (n : ℝ) := Nat.cast_lt.mpr k.isLt
+        have : 0 < (n : ℝ) - (k.val : ℝ) := by linarith
+        have : 0 < (n : ℝ) - (k.val : ℝ) + 1 := by linarith
         positivity
       exact Real.mul_self_sqrt hnonneg
     have hoff : ∑ i ∈ Finset.univ.erase k₀,
         regularSimplexVertex n i k * regularSimplexVertex n i k =
-        ((n - k.1 : ℕ) : ℝ) *
-          (((n : ℝ) + 1) / ((n : ℝ) * ((n : ℝ) - (k.1 : ℝ) + 1) * ((n : ℝ) - (k.1 : ℝ)))) := by
+        ((n - k.val : ℕ) : ℝ) *
+          (((n : ℝ) + 1) / ((n : ℝ) * ((n : ℝ) - (k.val : ℝ) + 1) * ((n : ℝ) - (k.val : ℝ)))) := by
       have hcongr : ∀ i ∈ Finset.univ.erase k₀,
           regularSimplexVertex n i k * regularSimplexVertex n i k =
-            if k.1 < i.1 then
-              ((n : ℝ) + 1) / ((n : ℝ) * ((n : ℝ) - (k.1 : ℝ) + 1) * ((n : ℝ) - (k.1 : ℝ)))
+            if k.val < i.val then
+              ((n : ℝ) + 1) / ((n : ℝ) * ((n : ℝ) - (k.val : ℝ) + 1) * ((n : ℝ) - (k.val : ℝ)))
             else 0 := by
         intro i hi
-        have hne : k.1 ≠ i.1 := by
+        have hne : k.val ≠ i.val := by
           intro h
           apply Finset.ne_of_mem_erase hi
           ext
@@ -422,42 +427,42 @@ private lemma sum_regularSimplexVertex_coord_mul (n : ℕ) (hn : 1 ≤ n) (k l :
         split_ifs with hlt
         · simp only [regularSimplexVertex_apply, hlt, ↓reduceIte, neg_mul_neg]
           have hnonneg : 0 ≤ ((n : ℝ) + 1) /
-              ((n : ℝ) * ((n : ℝ) - (k.1 : ℝ) + 1) * ((n : ℝ) - (k.1 : ℝ))) := by
+              ((n : ℝ) * ((n : ℝ) - (k.val : ℝ) + 1) * ((n : ℝ) - (k.val : ℝ))) := by
             have : (0 : ℝ) < (n : ℝ) := by exact_mod_cast hn
-            have hk' : (k.1 : ℝ) < (n : ℝ) := Nat.cast_lt.mpr k.2
-            have : 0 < (n : ℝ) - (k.1 : ℝ) := by linarith
-            have : 0 < (n : ℝ) - (k.1 : ℝ) + 1 := by linarith
+            have hk' : (k.val : ℝ) < (n : ℝ) := Nat.cast_lt.mpr k.isLt
+            have : 0 < (n : ℝ) - (k.val : ℝ) := by linarith
+            have : 0 < (n : ℝ) - (k.val : ℝ) + 1 := by linarith
             positivity
           exact Real.mul_self_sqrt hnonneg
         · simp [regularSimplexVertex_apply, hlt, hne]
       rw [Finset.sum_congr rfl hcongr, ← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul,
-        card_fin_succ_gt n k.1 k.2]
-    rw [hdiag, hoff, Nat.cast_sub k.2.le]
+        card_fin_succ_gt n k.val k.isLt]
+    rw [hdiag, hoff, Nat.cast_sub k.isLt.le]
     have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast hn
-    have hk' : (k.1 : ℝ) < (n : ℝ) := Nat.cast_lt.mpr k.2
-    have hd : (n : ℝ) - (k.1 : ℝ) ≠ 0 := by linarith
-    have hd1 : (n : ℝ) - (k.1 : ℝ) + 1 ≠ 0 := by linarith
+    have hk' : (k.val : ℝ) < (n : ℝ) := Nat.cast_lt.mpr k.isLt
+    have hd : (n : ℝ) - (k.val : ℝ) ≠ 0 := by linarith
+    have hd1 : (n : ℝ) - (k.val : ℝ) + 1 ≠ 0 := by linarith
     have hn_ne : (n : ℝ) ≠ 0 := hn_pos.ne'
     field_simp
-  · suffices h : ∀ a b : Fin n, a.1 < b.1 →
+  · suffices h : ∀ a b : Fin n, a.val < b.val →
         ∑ i : Fin (n + 1), regularSimplexVertex n i a * regularSimplexVertex n i b = 0 by
-      rcases lt_trichotomy k.1 l.1 with hlt | heq | hgt
+      rcases lt_trichotomy k.val l.val with hlt | heq | hgt
       · exact h k l hlt
       · exact (hkl (Fin.ext heq)).elim
       · simp_rw [mul_comm (regularSimplexVertex n _ k)]
         exact h l k hgt
     intro a b hab
     let c : ℝ :=
-      -√(((n : ℝ) + 1) / ((n : ℝ) * ((n : ℝ) - (a.1 : ℝ) + 1) * ((n : ℝ) - (a.1 : ℝ))))
+      -√(((n : ℝ) + 1) / ((n : ℝ) * ((n : ℝ) - (a.val : ℝ) + 1) * ((n : ℝ) - (a.val : ℝ))))
     have hfactor : ∀ i : Fin (n + 1),
         regularSimplexVertex n i a * regularSimplexVertex n i b =
           c * regularSimplexVertex n i b := by
       intro i
-      by_cases hbi : i.1 < b.1
-      · have h1 : ¬ (b.1 < i.1) := by omega
-        have h2 : ¬ (b.1 = i.1) := by omega
+      by_cases hbi : i.val < b.val
+      · have h1 : ¬ (b.val < i.val) := by omega
+        have h2 : ¬ (b.val = i.val) := by omega
         simp [regularSimplexVertex_apply, h1, h2]
-      · have hai : a.1 < i.1 := by omega
+      · have hai : a.val < i.val := by omega
         simp [regularSimplexVertex_apply, hai, c]
     simp_rw [hfactor, ← Finset.mul_sum]
     have hsum_b : ∑ i : Fin (n + 1), regularSimplexVertex n i b = 0 := by
@@ -513,7 +518,7 @@ abbrev LuDarmofalIdx (n : ℕ) : Type :=
 
 private lemma two_mul_sum_lower_triangle (n : ℕ) (f : Fin (n + 1) → Fin (n + 1) → ℝ)
     (hf : ∀ i j, f i j = f j i) :
-    2 * ∑ p : { p : Fin (n + 1) × Fin (n + 1) // p.2 < p.1 }, f p.1.1 p.1.2 =
+    2 * ∑ p : { p : Fin (n + 1) × Fin (n + 1) // p.2 < p.1 }, f p.val.1 p.val.2 =
       (∑ i : Fin (n + 1), ∑ j : Fin (n + 1), f i j) - ∑ i : Fin (n + 1), f i i := by
   let sLt : Finset (Fin (n + 1) × Fin (n + 1)) :=
     Finset.univ.filter fun p : Fin (n + 1) × Fin (n + 1) ↦ p.2 < p.1
@@ -543,7 +548,7 @@ private lemma two_mul_sum_lower_triangle (n : ℕ) (f : Fin (n + 1) → Fin (n +
       ∑ p ∈ (Finset.univ : Finset (Fin (n + 1) × Fin (n + 1))), f p.1 p.2 :=
     (Fintype.sum_prod_type fun p : Fin (n + 1) × Fin (n + 1) ↦ f p.1 p.2).symm
   have hsum_lt : ∑ p ∈ sLt, f p.1 p.2 =
-      ∑ p : { p : Fin (n + 1) × Fin (n + 1) // p.2 < p.1 }, f p.1.1 p.1.2 := by
+      ∑ p : { p : Fin (n + 1) × Fin (n + 1) // p.2 < p.1 }, f p.val.1 p.val.2 := by
     rw [← Finset.sum_subtype sLt (fun _ ↦ by simp [sLt])
       (fun p : Fin (n + 1) × Fin (n + 1) ↦ f p.1 p.2)]
   have hsum_gt : ∑ p ∈ sGt, f p.1 p.2 = ∑ p ∈ sLt, f p.1 p.2 := by
@@ -644,8 +649,8 @@ def luDarmofalRule (n : ℕ) (σ : ℝ) : CubatureRule (Fin n) (LuDarmofalIdx n)
         if b then luDarmofalDelta n σ • regularSimplexVertex n i
         else -(luDarmofalDelta n σ • regularSimplexVertex n i)
     | some (Sum.inr (p, b)) =>
-        if b then luDarmofalDelta n σ • luDarmofalEdgeDir n p.1.1 p.1.2
-        else -(luDarmofalDelta n σ • luDarmofalEdgeDir n p.1.1 p.1.2)
+        if b then luDarmofalDelta n σ • luDarmofalEdgeDir n p.val.1 p.val.2
+        else -(luDarmofalDelta n σ • luDarmofalEdgeDir n p.val.1 p.val.2)
   weights
     | none => luDarmofalWeight0 n
     | some (Sum.inl _) => luDarmofalWeight1 n
@@ -660,8 +665,8 @@ theorem luDarmofalRule_def (n : ℕ) (σ : ℝ) :
               if b then luDarmofalDelta n σ • regularSimplexVertex n i
               else -(luDarmofalDelta n σ • regularSimplexVertex n i)
           | some (Sum.inr (p, b)) =>
-              if b then luDarmofalDelta n σ • luDarmofalEdgeDir n p.1.1 p.1.2
-              else -(luDarmofalDelta n σ • luDarmofalEdgeDir n p.1.1 p.1.2)
+              if b then luDarmofalDelta n σ • luDarmofalEdgeDir n p.val.1 p.val.2
+              else -(luDarmofalDelta n σ • luDarmofalEdgeDir n p.val.1 p.val.2)
         weights := fun
           | none => luDarmofalWeight0 n
           | some (Sum.inl _) => luDarmofalWeight1 n
@@ -687,8 +692,8 @@ theorem luDarmofalRule_nodes_inl (n : ℕ) (σ : ℝ) (i : Fin (n + 1)) (b : Boo
 theorem luDarmofalRule_nodes_inr (n : ℕ) (σ : ℝ)
     (p : { p : Fin (n + 1) × Fin (n + 1) // p.2 < p.1 }) (b : Bool) :
     (luDarmofalRule n σ).nodes (some (Sum.inr (p, b))) =
-      if b then luDarmofalDelta n σ • luDarmofalEdgeDir n p.1.1 p.1.2
-      else -(luDarmofalDelta n σ • luDarmofalEdgeDir n p.1.1 p.1.2) := by
+      if b then luDarmofalDelta n σ • luDarmofalEdgeDir n p.val.1 p.val.2
+      else -(luDarmofalDelta n σ • luDarmofalEdgeDir n p.val.1 p.val.2) := by
   rfl
 
 /-- The center weight of `PaperLib.Quadrature.luDarmofalRule` is `luDarmofalWeight0 n`. -/
@@ -759,7 +764,7 @@ theorem isCentrallySymmetric_luDarmofalRule (n : ℕ) (σ : ℝ) :
 private lemma sum_lower_triangle_simplex_inner_sq (n : ℕ) (hn : 1 ≤ n)
     (u : EuclideanSpace ℝ (Fin n)) :
     ∑ p : { p : Fin (n + 1) × Fin (n + 1) // p.2 < p.1 },
-      (⟪u, regularSimplexVertex n p.1.1⟫_ℝ + ⟪u, regularSimplexVertex n p.1.2⟫_ℝ) ^ 2 =
+      (⟪u, regularSimplexVertex n p.val.1⟫_ℝ + ⟪u, regularSimplexVertex n p.val.2⟫_ℝ) ^ 2 =
       ((n : ℝ) - 1) * ∑ i : Fin (n + 1), ⟪u, regularSimplexVertex n i⟫_ℝ ^ 2 := by
   let s : Fin (n + 1) → ℝ := fun i ↦ ⟪u, regularSimplexVertex n i⟫_ℝ
   have hs0 : ∑ i : Fin (n + 1), s i = 0 := by
@@ -787,7 +792,7 @@ private lemma sum_lower_triangle_simplex_inner_sq (n : ℕ) (hn : 1 ≤ n)
 private lemma sum_lower_triangle_simplex_inner_pow_four (n : ℕ) (hn : 1 ≤ n)
     (u : EuclideanSpace ℝ (Fin n)) :
     ∑ p : { p : Fin (n + 1) × Fin (n + 1) // p.2 < p.1 },
-      (⟪u, regularSimplexVertex n p.1.1⟫_ℝ + ⟪u, regularSimplexVertex n p.1.2⟫_ℝ) ^ 4 =
+      (⟪u, regularSimplexVertex n p.val.1⟫_ℝ + ⟪u, regularSimplexVertex n p.val.2⟫_ℝ) ^ 4 =
       ((n : ℝ) - 7) * ∑ i : Fin (n + 1), ⟪u, regularSimplexVertex n i⟫_ℝ ^ 4 +
         3 * (∑ i : Fin (n + 1), ⟪u, regularSimplexVertex n i⟫_ℝ ^ 2) ^ 2 := by
   let s : Fin (n + 1) → ℝ := fun i ↦ ⟪u, regularSimplexVertex n i⟫_ℝ
@@ -848,15 +853,15 @@ private lemma luDarmofalRule_eval_inner_sq (n : ℕ) (hn : 2 ≤ n) (σ : ℝ)
     ring
   have he : ∀ p : { p : Fin (n + 1) × Fin (n + 1) // p.2 < p.1 },
       luDarmofalWeight2 n *
-          (luDarmofalDelta n σ * ⟪luDarmofalEdgeDir n p.1.1 p.1.2, u⟫_ℝ) ^ 2 +
+          (luDarmofalDelta n σ * ⟪luDarmofalEdgeDir n p.val.1 p.val.2, u⟫_ℝ) ^ 2 +
         luDarmofalWeight2 n *
-          (luDarmofalDelta n σ * ⟪luDarmofalEdgeDir n p.1.1 p.1.2, u⟫_ℝ) ^ 2 =
+          (luDarmofalDelta n σ * ⟪luDarmofalEdgeDir n p.val.1 p.val.2, u⟫_ℝ) ^ 2 =
         (2 * luDarmofalWeight2 n * luDarmofalDelta n σ ^ 2 * ((n : ℝ) / (2 * ((n : ℝ) - 1)))) *
-          (⟪u, regularSimplexVertex n p.1.1⟫_ℝ + ⟪u, regularSimplexVertex n p.1.2⟫_ℝ) ^ 2 := by
+          (⟪u, regularSimplexVertex n p.val.1⟫_ℝ + ⟪u, regularSimplexVertex n p.val.2⟫_ℝ) ^ 2 := by
     intro p
     rw [luDarmofalEdgeDir_def, inner_smul_left, RCLike.conj_to_real, inner_add_left,
-      real_inner_comm (regularSimplexVertex n p.1.1) u,
-      real_inner_comm (regularSimplexVertex n p.1.2) u, mul_pow, mul_pow,
+      real_inner_comm (regularSimplexVertex n p.val.1) u,
+      real_inner_comm (regularSimplexVertex n p.val.2) u, mul_pow, mul_pow,
       Real.sq_sqrt (by positivity)]
     ring
   simp_rw [hv, he, ← Finset.mul_sum, sum_inner_sq_regularSimplexVertex n hn1 u,
@@ -896,16 +901,16 @@ private lemma luDarmofalRule_eval_inner_pow_four (n : ℕ) (hn : 2 ≤ n) (σ : 
     ring
   have he : ∀ p : { p : Fin (n + 1) × Fin (n + 1) // p.2 < p.1 },
       luDarmofalWeight2 n *
-          (luDarmofalDelta n σ * ⟪luDarmofalEdgeDir n p.1.1 p.1.2, u⟫_ℝ) ^ 4 +
+          (luDarmofalDelta n σ * ⟪luDarmofalEdgeDir n p.val.1 p.val.2, u⟫_ℝ) ^ 4 +
         luDarmofalWeight2 n *
-          (luDarmofalDelta n σ * ⟪luDarmofalEdgeDir n p.1.1 p.1.2, u⟫_ℝ) ^ 4 =
+          (luDarmofalDelta n σ * ⟪luDarmofalEdgeDir n p.val.1 p.val.2, u⟫_ℝ) ^ 4 =
         (2 * luDarmofalWeight2 n * luDarmofalDelta n σ ^ 4 *
             ((n : ℝ) / (2 * ((n : ℝ) - 1))) ^ 2) *
-          (⟪u, regularSimplexVertex n p.1.1⟫_ℝ + ⟪u, regularSimplexVertex n p.1.2⟫_ℝ) ^ 4 := by
+          (⟪u, regularSimplexVertex n p.val.1⟫_ℝ + ⟪u, regularSimplexVertex n p.val.2⟫_ℝ) ^ 4 := by
     intro p
     rw [luDarmofalEdgeDir_def, inner_smul_left, RCLike.conj_to_real, inner_add_left,
-      real_inner_comm (regularSimplexVertex n p.1.1) u,
-      real_inner_comm (regularSimplexVertex n p.1.2) u, mul_pow, mul_pow,
+      real_inner_comm (regularSimplexVertex n p.val.1) u,
+      real_inner_comm (regularSimplexVertex n p.val.2) u, mul_pow, mul_pow,
       show √((n : ℝ) / (2 * ((n : ℝ) - 1))) ^ 4 =
         (√((n : ℝ) / (2 * ((n : ℝ) - 1))) ^ 2) ^ 2 by ring,
       Real.sq_sqrt (by positivity)]
@@ -1033,9 +1038,9 @@ theorem not_isExactOfDegree_six_luDarmofalRule :
       norm_num
     have hsum_e : ∑ p : { p : Fin 3 × Fin 3 // p.2 < p.1 },
         ((1 / 72 : ℝ) *
-            (2 * (regularSimplexVertex 2 p.1.1 0 + regularSimplexVertex 2 p.1.2 0)) ^ 6 +
+            (2 * (regularSimplexVertex 2 p.val.1 0 + regularSimplexVertex 2 p.val.2 0)) ^ 6 +
           (1 / 72 : ℝ) *
-            (2 * (regularSimplexVertex 2 p.1.1 0 + regularSimplexVertex 2 p.1.2 0)) ^ 6) =
+            (2 * (regularSimplexVertex 2 p.val.1 0 + regularSimplexVertex 2 p.val.2 0)) ^ 6) =
         11 / 6 := by
       rw [← Finset.sum_subtype (Finset.univ.filter fun p : Fin 3 × Fin 3 ↦ p.2 < p.1)
         (fun _ ↦ by simp)

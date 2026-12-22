@@ -21,6 +21,11 @@ groups, correlations and polarities, and tactical/symmetric degree regularity on
   sharp equality `IsTactical.card_points_eq_iff`, and `ProjectivePlane.instIsSymmetricConfig`.
 - `Configuration.CyclicLine`, `Configuration.fanoPolarity`: cyclic difference configurations and
   concrete `[Nontrivial]` witnesses on `ZMod 4`, `ZMod 7`, and `Fin 3` / `Fin 2`.
+
+## References
+
+* Ryan McCulloch, *Incidence Gain Graphs and Generalized Quadrangles*, arXiv:2502.01805 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -96,12 +101,16 @@ lemma PartialLinear.eq_of_ne_line [PartialLinear P L] {p₁ p₂ : P} {l₁ l₂
 /-- Through two distinct points in a partial linear configuration there is at most one line. -/
 lemma PartialLinear.subsingleton_linesThrough [PartialLinear P L] {p₁ p₂ : P} (hne : p₁ ≠ p₂) :
     Subsingleton {l : L // p₁ ∈ l ∧ p₂ ∈ l} :=
-  ⟨fun l₁ l₂ ↦ Subtype.ext (PartialLinear.eq_of_ne_point hne l₁.2.1 l₁.2.2 l₂.2.1 l₂.2.2)⟩
+  ⟨fun l₁ l₂ ↦
+    Subtype.ext
+    (PartialLinear.eq_of_ne_point hne l₁.property.1 l₁.property.2 l₂.property.1 l₂.property.2)⟩
 
 /-- On two distinct lines in a partial linear configuration there is at most one common point. -/
 lemma PartialLinear.subsingleton_pointsOn [PartialLinear P L] {l₁ l₂ : L} (hne : l₁ ≠ l₂) :
     Subsingleton {p : P // p ∈ l₁ ∧ p ∈ l₂} :=
-  ⟨fun p₁ p₂ ↦ Subtype.ext (PartialLinear.eq_of_ne_line hne p₁.2.1 p₂.2.1 p₁.2.2 p₂.2.2)⟩
+  ⟨fun p₁ p₂ ↦
+    Subtype.ext
+    (PartialLinear.eq_of_ne_line hne p₁.property.1 p₂.property.1 p₁.property.2 p₂.property.2)⟩
 
 /-- Every `Configuration.Nondegenerate` configuration is partial linear. -/
 instance instPartialLinearOfNondegenerate [Nondegenerate P L] : PartialLinear P L where
@@ -266,36 +275,36 @@ lemma dual_def (e : Iso P₁ L₁ P₂ L₂) :
 /-- Equivalence between lines through `p` and lines through `e.pointEquiv p`. -/
 def linesThroughEquiv (e : Iso P₁ L₁ P₂ L₂) (p : P₁) :
     {l : L₁ // p ∈ l} ≃ {l : L₂ // e.pointEquiv p ∈ l} :=
-  ⟨fun l ↦ ⟨e.lineEquiv l.1, e.mem_iff.mpr l.2⟩,
-    fun l ↦ ⟨e.lineEquiv.symm l.1, e.pointEquiv_mem_iff.mp l.2⟩,
-    fun l ↦ Subtype.ext (e.lineEquiv.symm_apply_apply l.1),
-    fun l ↦ Subtype.ext (e.lineEquiv.apply_symm_apply l.1)⟩
+  ⟨fun l ↦ ⟨e.lineEquiv l.val, e.mem_iff.mpr l.property⟩,
+    fun l ↦ ⟨e.lineEquiv.symm l.val, e.pointEquiv_mem_iff.mp l.property⟩,
+    fun l ↦ Subtype.ext (e.lineEquiv.symm_apply_apply l.val),
+    fun l ↦ Subtype.ext (e.lineEquiv.apply_symm_apply l.val)⟩
 
 /-- Underlying line of `e.linesThroughEquiv p l` is `e.lineEquiv l.1`. -/
 @[simp, grind =] lemma coe_linesThroughEquiv (e : Iso P₁ L₁ P₂ L₂) (p : P₁)
-    (l : {l : L₁ // p ∈ l}) : (e.linesThroughEquiv p l : L₂) = e.lineEquiv l.1 := rfl
+    (l : {l : L₁ // p ∈ l}) : (e.linesThroughEquiv p l : L₂) = e.lineEquiv l.val := rfl
 
 /-- Underlying line of `(e.linesThroughEquiv p).symm l` is `e.lineEquiv.symm l.1`. -/
 @[simp, grind =] lemma coe_linesThroughEquiv_symm (e : Iso P₁ L₁ P₂ L₂) (p : P₁)
     (l : {l : L₂ // e.pointEquiv p ∈ l}) :
-    ((e.linesThroughEquiv p).symm l : L₁) = e.lineEquiv.symm l.1 := rfl
+    ((e.linesThroughEquiv p).symm l : L₁) = e.lineEquiv.symm l.val := rfl
 
 /-- Equivalence between points on `l` and points on `e.lineEquiv l`. -/
 def pointsOnEquiv (e : Iso P₁ L₁ P₂ L₂) (l : L₁) :
     {p : P₁ // p ∈ l} ≃ {p : P₂ // p ∈ e.lineEquiv l} :=
-  ⟨fun p ↦ ⟨e.pointEquiv p.1, e.mem_iff.mpr p.2⟩,
-    fun p ↦ ⟨e.pointEquiv.symm p.1, e.mem_lineEquiv_iff.mp p.2⟩,
-    fun p ↦ Subtype.ext (e.pointEquiv.symm_apply_apply p.1),
-    fun p ↦ Subtype.ext (e.pointEquiv.apply_symm_apply p.1)⟩
+  ⟨fun p ↦ ⟨e.pointEquiv p.val, e.mem_iff.mpr p.property⟩,
+    fun p ↦ ⟨e.pointEquiv.symm p.val, e.mem_lineEquiv_iff.mp p.property⟩,
+    fun p ↦ Subtype.ext (e.pointEquiv.symm_apply_apply p.val),
+    fun p ↦ Subtype.ext (e.pointEquiv.apply_symm_apply p.val)⟩
 
 /-- Underlying point of `e.pointsOnEquiv l p` is `e.pointEquiv p.1`. -/
 @[simp, grind =] lemma coe_pointsOnEquiv (e : Iso P₁ L₁ P₂ L₂) (l : L₁)
-    (p : {p : P₁ // p ∈ l}) : (e.pointsOnEquiv l p : P₂) = e.pointEquiv p.1 := rfl
+    (p : {p : P₁ // p ∈ l}) : (e.pointsOnEquiv l p : P₂) = e.pointEquiv p.val := rfl
 
 /-- Underlying point of `(e.pointsOnEquiv l).symm p` is `e.pointEquiv.symm p.1`. -/
 @[simp, grind =] lemma coe_pointsOnEquiv_symm (e : Iso P₁ L₁ P₂ L₂) (l : L₁)
     (p : {p : P₂ // p ∈ e.lineEquiv l}) :
-    ((e.pointsOnEquiv l).symm p : P₁) = e.pointEquiv.symm p.1 := rfl
+    ((e.pointsOnEquiv l).symm p : P₁) = e.pointEquiv.symm p.val := rfl
 
 /-- Incidence isomorphisms preserve point degrees (`Configuration.lineCount`). -/
 @[simp, grind =] lemma lineCount_eq (e : Iso P₁ L₁ P₂ L₂) (p : P₁) :
@@ -572,19 +581,19 @@ lemma IsPolarity.isAbsolutePoint_lineEquiv_iff {π : Iso P L (Dual L) (Dual P)}
 /-- Explicit bijection between absolute points and absolute lines induced by a polarity. -/
 def IsPolarity.absoluteEquiv {π : Iso P L (Dual L) (Dual P)} (hπ : IsPolarity π) :
     {p : P // IsAbsolutePoint π p} ≃ {l : L // IsAbsoluteLine π l} :=
-  ⟨fun p ↦ ⟨Dual.ofDual (π.pointEquiv p.1), hπ.isAbsoluteLine_pointEquiv_iff.mpr p.2⟩,
-    fun l ↦ ⟨Dual.ofDual (π.lineEquiv l.1), hπ.isAbsolutePoint_lineEquiv_iff.mpr l.2⟩,
-    fun p ↦ Subtype.ext (hπ p.1), fun l ↦ Subtype.ext (hπ.pointEquiv_lineEquiv l.1)⟩
+  ⟨fun p ↦ ⟨Dual.ofDual (π.pointEquiv p.val), hπ.isAbsoluteLine_pointEquiv_iff.mpr p.property⟩,
+    fun l ↦ ⟨Dual.ofDual (π.lineEquiv l.val), hπ.isAbsolutePoint_lineEquiv_iff.mpr l.property⟩,
+    fun p ↦ Subtype.ext (hπ p.val), fun l ↦ Subtype.ext (hπ.pointEquiv_lineEquiv l.val)⟩
 
 /-- Underlying line of `hπ.absoluteEquiv p` is `Dual.ofDual (π.pointEquiv p.1)`. -/
 @[simp, grind =] lemma IsPolarity.coe_absoluteEquiv {π : Iso P L (Dual L) (Dual P)}
     (hπ : IsPolarity π) (p : {p : P // IsAbsolutePoint π p}) :
-    (hπ.absoluteEquiv p : L) = Dual.ofDual (π.pointEquiv p.1) := rfl
+    (hπ.absoluteEquiv p : L) = Dual.ofDual (π.pointEquiv p.val) := rfl
 
 /-- Underlying point of `hπ.absoluteEquiv.symm l` is `Dual.ofDual (π.lineEquiv l.1)`. -/
 @[simp, grind =] lemma IsPolarity.coe_absoluteEquiv_symm {π : Iso P L (Dual L) (Dual P)}
     (hπ : IsPolarity π) (l : {l : L // IsAbsoluteLine π l}) :
-    (hπ.absoluteEquiv.symm l : P) = Dual.ofDual (π.lineEquiv l.1) := rfl
+    (hπ.absoluteEquiv.symm l : P) = Dual.ofDual (π.lineEquiv l.val) := rfl
 
 /-- In a partial linear configuration equipped with a polarity `π`, every absolute line `l`
 contains a unique absolute point, namely its pole `π.lineEquiv l`. -/
@@ -788,11 +797,11 @@ theorem IsTactical.one_le_lineDegree_of_one_le_pointDegree [Finite P] [Finite L]
   exact Nat.pos_of_mul_pos_left hpos
 
 private noncomputable def incidentOtherPointsEquiv [PartialLinear P L] (p₀ : P) :
-    (Σ l : {l : L // p₀ ∈ l}, {p : P // p ∈ l.1 ∧ p ≠ p₀}) ≃
+    (Σ l : {l : L // p₀ ∈ l}, {p : P // p ∈ l.val ∧ p ≠ p₀}) ≃
       {p : P // p ≠ p₀ ∧ ∃ l : L, p₀ ∈ l ∧ p ∈ l} where
-  toFun x := ⟨x.2.1, x.2.2.2, x.1.1, x.1.2, x.2.2.1⟩
-  invFun y := ⟨⟨Classical.choose y.2.2, (Classical.choose_spec y.2.2).1⟩,
-    y.1, (Classical.choose_spec y.2.2).2, y.2.1⟩
+  toFun x := ⟨x.2.val, x.2.property.2, x.1.val, x.1.property, x.2.property.1⟩
+  invFun y := ⟨⟨Classical.choose y.property.2, (Classical.choose_spec y.property.2).1⟩,
+    y.val, (Classical.choose_spec y.property.2).2, y.property.1⟩
   left_inv := by
     rintro ⟨⟨l, hl₀⟩, p, hpl, hpne⟩
     have hspec := Classical.choose_spec (⟨l, hl₀, hpl⟩ : ∃ l' : L, p₀ ∈ l' ∧ p ∈ l')
@@ -807,8 +816,8 @@ private lemma card_otherPointsOnLine [Finite P] (p₀ : P) {l : L} (hl : p₀ �
   cases nonempty_fintype P
   simp only [pointCount, Nat.card_eq_fintype_card]
   rw [← Fintype.card_congr (Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ l) (· ≠ p₀)),
-    Fintype.card_subtype_compl fun x : {p : P // p ∈ l} ↦ x.1 = p₀]
-  have h1 : Fintype.card {x : {p : P // p ∈ l} // x.1 = p₀} = 1 := by
+    Fintype.card_subtype_compl fun x : {p : P // p ∈ l} ↦ x.val = p₀]
+  have h1 : Fintype.card {x : {p : P // p ∈ l} // x.val = p₀} = 1 := by
     convert Fintype.card_subtype_eq (⟨p₀, hl⟩ : {p : P // p ∈ l}) using 2
     simp [Subtype.ext_iff]
   rw [h1]
@@ -820,9 +829,9 @@ private lemma card_collinearOtherPoints [Finite P] [Finite L] [PartialLinear P L
   cases nonempty_fintype P; cases nonempty_fintype L
   rw [← Nat.card_congr (incidentOtherPointsEquiv p₀)]
   simp only [Nat.card_eq_fintype_card, Fintype.card_sigma]
-  have hfib : ∀ l : {l : L // p₀ ∈ l}, Fintype.card {p : P // p ∈ l.1 ∧ p ≠ p₀} = k - 1 := fun l ↦
-    by rw [← Nat.card_eq_fintype_card, card_otherPointsOnLine p₀ l.2,
-      IsLineRegular.pointCount_eq (P := P) (k := k) l.1]
+  have hfib : ∀ l : {l : L // p₀ ∈ l}, Fintype.card {p : P // p ∈ l.val ∧ p ≠ p₀} = k - 1 := fun l ↦
+    by rw [← Nat.card_eq_fintype_card, card_otherPointsOnLine p₀ l.property,
+      IsLineRegular.pointCount_eq (P := P) (k := k) l.val]
   simp_rw [hfib, Finset.sum_const, Finset.card_univ, smul_eq_mul]
   rw [← Nat.card_eq_fintype_card, ← lineCount, IsPointRegular.lineCount_eq (L := L) (r := r) p₀]
 
@@ -985,13 +994,13 @@ instance instDecidableMem (n : ℕ) (D : Finset (ZMod n)) (p : ZMod n)
 /-- Equivalence between lines through `p` in `CyclicLine n D` and elements of `D`. -/
 def linesThroughEquiv {n : ℕ} (D : Finset (ZMod n)) (p : ZMod n) :
     {l : CyclicLine n D // p ∈ l} ≃ {d : ZMod n // d ∈ D} :=
-  ⟨fun l ↦ ⟨p - l.1.shift, l.2⟩, fun d ↦ ⟨⟨p - d.1⟩, by simp [d.2]⟩,
+  ⟨fun l ↦ ⟨p - l.val.shift, l.property⟩, fun d ↦ ⟨⟨p - d.val⟩, by simp [d.property]⟩,
     fun l ↦ by ext; simp, fun d ↦ by ext; simp⟩
 
 /-- Equivalence between points on `l : CyclicLine n D` and elements of `D`. -/
 def pointsOnEquiv {n : ℕ} (D : Finset (ZMod n)) (l : CyclicLine n D) :
     {p : ZMod n // p ∈ l} ≃ {d : ZMod n // d ∈ D} :=
-  ⟨fun p ↦ ⟨p.1 - l.shift, p.2⟩, fun d ↦ ⟨d.1 + l.shift, by simp [d.2]⟩,
+  ⟨fun p ↦ ⟨p.val - l.shift, p.property⟩, fun d ↦ ⟨d.val + l.shift, by simp [d.property]⟩,
     fun p ↦ by ext; simp, fun d ↦ by ext; simp⟩
 
 /-- Every point `p : ZMod n` (`[NeZero n]`) lies on `D.card` lines of `CyclicLine n D`. -/

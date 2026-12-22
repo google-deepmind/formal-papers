@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import Mathlib.Topology.PartitionOfUnity
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.MeasureTheory.Measure.WithDensity
+import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Conj
 
 /-!
 # Spectral Pair Momentum Extensions, Fourier Uniqueness, and $L^1 \cap L^2$ Approximation
@@ -39,6 +40,11 @@ $\Omega \subseteq \mathbb{R}^d$:
 * `MeasureTheory.isCommutingMomentumExtension_of_hasSpectralPairMeasure`
 * `MeasureTheory.ae_eq_zero_of_forall_integral_expChar_mul_eq_zero`
 * `MeasureTheory.exists_cc_approx_l1_l2`
+
+## References
+
+* Piyali Chakraborty, Dorin Ervin Dutkay, *Some Plancherel identities for unbounded subsets of
+  $\mathbb R$ in duality*, arXiv:2510.23754 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -114,23 +120,6 @@ private lemma fourier_lineDeriv_single_eq {φ : EuclideanSpace ℝ (Fin d) → �
   rw [h1, hibp, h2]
   field_simp [hc_ne]
 
-private lemma unitaryConj_resolvent_apply {H₀ H₁ : Type*} [NormedAddCommGroup H₀]
-    [InnerProductSpace ℂ H₀] [CompleteSpace H₀] [NormedAddCommGroup H₁]
-    [InnerProductSpace ℂ H₁] [CompleteSpace H₁] (U : H₀ ≃ₗᵢ[ℂ] H₁)
-    {A : H₀ →ₗ.[ℂ] H₀} (hA : IsSelfAdjoint A) {z : ℂ} (hz : z.im ≠ 0) (x : H₁) :
-    (LinearPMap.unitaryConj U A).resolvent z x = U (A.resolvent z (U.symm x)) := by
-  have hresA := hA.mem_resolventSet_of_im_ne_zero hz
-  have hresB := (LinearPMap.isSelfAdjoint_unitaryConj (U := U) hA).mem_resolventSet_of_im_ne_zero hz
-  let y : H₀ := A.resolvent z (U.symm x)
-  have hy_dom : y ∈ A.domain := LinearPMap.resolvent_mem_domain hresA (U.symm x)
-  have hUy_dom : U y ∈ (LinearPMap.unitaryConj U A).domain :=
-    LinearPMap.map_mem_unitaryConj_domain U A ⟨y, hy_dom⟩
-  have hsub : z • U y - LinearPMap.unitaryConj U A ⟨U y, hUy_dom⟩ = x := by
-    rw [LinearPMap.unitaryConj_apply_map U A ⟨y, hy_dom⟩, ← map_smul, ← map_sub,
-      LinearPMap.smul_sub_apply_resolvent hresA (U.symm x), U.apply_symm_apply]
-  have happ := LinearPMap.resolvent_smul_sub_apply hresB ⟨U y, hUy_dom⟩
-  rwa [hsub] at happ
-
 private lemma momentumOp_testFn_data {Ω : Set (EuclideanSpace ℝ (Fin d))} (hopen : IsOpen Ω)
     (j : Fin d) (u : Lp ℂ 2 (volume.restrict Ω)) (hu : u ∈ (coreMomentumOp Ω j).domain) :
     ∃ (φ dφ : EuclideanSpace ℝ (Fin d) → ℂ)
@@ -184,10 +173,12 @@ theorem isCommutingMomentumExtension_of_hasSpectralPairMeasure
     (hopen : IsOpen Ω) (hpair : HasSpectralPairMeasure Ω μ) :
     HasMomentumExtensionProperty Ω := by
   let F : Lp ℂ 2 (volume.restrict Ω) ≃ₗᵢ[ℂ] Lp ℂ 2 μ := spectralPairFourierEquiv hpair
+  let eF : Lp ℂ 2 μ ≃L[ℂ] Lp ℂ 2 (volume.restrict Ω) := F.symm
+  let eFl : Lp ℂ 2 μ ≃ₗ[ℂ] Lp ℂ 2 (volume.restrict Ω) := eF
   let M : Fin d → Lp ℂ 2 μ →ₗ.[ℂ] Lp ℂ 2 μ :=
     fun j ↦ l2MultOp μ (fun ξ : EuclideanSpace ℝ (Fin d) ↦ (ξ j : ℂ))
   let H : Fin d → Lp ℂ 2 (volume.restrict Ω) →ₗ.[ℂ] Lp ℂ 2 (volume.restrict Ω) :=
-    fun j ↦ LinearPMap.unitaryConj F.symm (M j)
+    fun j ↦ (M j).conj eFl
   have hM_meas (j : Fin d) : AEMeasurable (fun ξ : EuclideanSpace ℝ (Fin d) ↦ (ξ j : ℂ)) μ :=
     (Complex.continuous_ofReal.comp (PiLp.continuous_apply 2 _ j)).aemeasurable
   have hM_sa (j : Fin d) : IsSelfAdjoint (M j) :=
@@ -211,13 +202,13 @@ theorem isCommutingMomentumExtension_of_hasSpectralPairMeasure
       rw [hcu_eq]
       exact (coeFn_spectralPairFourierEquiv_of_integrableOn hpair hdφ_int hdφ_mem).trans
         (by rw [hind_dφ])
-    rw [LinearPMap.mem_unitaryConj_domain_iff, LinearIsometryEquiv.symm_symm, l2MultOp_domain,
-      mem_l2MultOpDomain_iff]
+    rw [LinearPMap.mem_conj_domain_iff, l2MultOp_domain, mem_l2MultOpDomain_iff]
+    change MemLp (fun x ↦ (x j : ℂ) * (F u : _ → ℂ) x) 2 μ
     refine (Lp.memLp (F (coreMomentumOp Ω j ⟨u, hu⟩))).ae_eq ?_
     filter_upwards [hFcu_ae, hFu_ae] with ξ h1 h2
     rw [h1, h2, hfour ξ]
   · obtain ⟨φ, dφ, _, _, hφ_int, hφ_mem, hdφ_int, hdφ_mem, hφ_supp, hdφ_supp, hu_eq, hcu_eq,
-      hfour⟩ := momentumOp_testFn_data hopen j (u : _) u.2
+      hfour⟩ := momentumOp_testFn_data hopen j (u : _) u.property
     have hind_φ : Ω.indicator φ = φ := indicator_eq_self.mpr
       fun x hx ↦ hφ_supp (subset_tsupport φ hx)
     have hind_dφ : Ω.indicator dφ = dφ := indicator_eq_self.mpr
@@ -230,28 +221,27 @@ theorem isCommutingMomentumExtension_of_hasSpectralPairMeasure
       rw [hcu_eq]
       exact (coeFn_spectralPairFourierEquiv_of_integrableOn hpair hdφ_int hdφ_mem).trans
         (by rw [hind_dφ])
-    have hv_dom : F (v : _) ∈ (M j).domain :=
-      (LinearPMap.mem_unitaryConj_domain_iff (U := F.symm) (A := M j)).mp v.2
+    have hv_dom : F (v : _) ∈ (M j).domain := LinearPMap.mem_conj_domain_iff.mp v.property
     have hMv : M j ⟨F (v : _), hv_dom⟩ = F (coreMomentumOp Ω j u) := by
       apply Lp.ext
       filter_upwards [l2MultOp_apply_ae μ _ ⟨F (v : _), hv_dom⟩, hFcu_ae, hFu_ae] with ξ h1 h2 h3
       rw [h1, h2, hfour ξ]
       exact congrArg (fun w : Lp ℂ 2 (volume.restrict Ω) ↦ (F w : _ → ℂ) ξ) huv ▸ by rw [h3]
-    change coreMomentumOp Ω j u = LinearPMap.unitaryConj F.symm (M j) v
-    rw [LinearPMap.unitaryConj_apply]
-    have hMeq : M j ⟨F.symm.symm (v : _),
-        (LinearPMap.mem_unitaryConj_domain_iff (U := F.symm) (A := M j)).mp v.2⟩ =
+    change coreMomentumOp Ω j u = (M j).conj eFl v
+    rw [LinearPMap.conj_apply]
+    have hMeq : M j ⟨eFl.symm (v : _), LinearPMap.mem_conj_domain_iff.mp v.property⟩ =
         F (coreMomentumOp Ω j u) :=
       (congrArg (M j) (Subtype.ext rfl)).trans hMv
-    rw [hMeq, F.symm_apply_apply]
+    rw [hMeq]
+    exact (F.symm_apply_apply _).symm
   · refine ((LinearPMap.stronglyCommute_tfae (hH_sa j) (hH_sa k)).out 1 5).mpr fun z w hz hw ↦ ?_
-    ext f; simp only [mul_apply_eq_comp, H]
-    rw [unitaryConj_resolvent_apply F.symm (hM_sa k) hw,
-      unitaryConj_resolvent_apply F.symm (hM_sa j) hz,
-      unitaryConj_resolvent_apply F.symm (hM_sa j) hz,
-      unitaryConj_resolvent_apply F.symm (hM_sa k) hw,
-      F.symm.symm_apply_apply, F.symm.symm_apply_apply]
-    refine Lp.ext_iff.mp (congrArg F.symm (Lp.ext ?_))
+    ext f
+    simp only [mul_apply_eq_comp, H, eFl,
+      LinearPMap.resolvent_conj eF ((hM_sa j).mem_continuousResolventSet_of_im_ne_zero hz),
+      LinearPMap.resolvent_conj eF ((hM_sa k).mem_continuousResolventSet_of_im_ne_zero hw),
+      ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+      ContinuousLinearEquiv.symm_apply_apply]
+    refine Lp.ext_iff.mp (congrArg eF (Lp.ext ?_))
     have hreal (i : Fin d) : ∀ᵐ ξ ∂μ, ((ξ i : ℂ)).im = 0 :=
       Eventually.of_forall fun _ ↦ Complex.ofReal_im _
     filter_upwards [l2MultOp_resolvent_apply_ae (hM_meas j) (hreal j) hz

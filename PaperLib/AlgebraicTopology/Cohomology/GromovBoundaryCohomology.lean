@@ -292,7 +292,7 @@ noncomputable def gromovBoundaryMap {L C : ℝ} {f : X → Y}
     (hf : IsQuasiIsometricEmbedding L C f) (oX : X) (oY : Y) :
     GromovBoundary oX → GromovBoundary oY :=
   Quotient.lift
-    (fun u ↦ GromovBoundary.mk (f ∘ u.1) (hf.isGromovSeq_comp oX oY u.2))
+    (fun u ↦ GromovBoundary.mk (f ∘ u.val) (hf.isGromovSeq_comp oX oY u.property))
     (fun _ _ h ↦ (GromovBoundary.mk_eq_mk_iff _ _).mpr (hf.gromovSeqEquiv_comp oX oY h))
 
 @[simp, grind =]
@@ -954,8 +954,8 @@ noncomputable def gromovCompactificationRealHomeomorph :
             · rfl
             · exact absurd rfl h
           · have habs : |2 * (t : ℝ) - 1| < 1 := by
-              have ht_pos : 0 < (t : ℝ) := lt_of_le_of_ne t.2.1 (Ne.symm ht0)
-              have ht_lt : (t : ℝ) < 1 := lt_of_le_of_ne t.2.2 ht1
+              have ht_pos : 0 < (t : ℝ) := lt_of_le_of_ne t.property.1 (Ne.symm ht0)
+              have ht_lt : (t : ℝ) < 1 := lt_of_le_of_ne t.property.2 ht1
               exact abs_lt.mpr ⟨by linarith, by linarith⟩
             have h1m : 0 < 1 - |2 * (t : ℝ) - 1| := sub_pos.mpr habs
             have hinv : invFun t =

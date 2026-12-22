@@ -39,6 +39,8 @@ are proved unconditionally under standard Lean axioms (`propext`, `Classical.cho
   Applications **20**, Cambridge University Press, 1997, doi:10.1017/CBO9780511525926.
 * K. Ireland and M. Rosen, *A Classical Introduction to Modern Number Theory*, 2nd ed., Graduate
   Texts in Mathematics **84**, Springer, 1990, doi:10.1007/978-1-4757-2103-4.
+* Štefan Gyürki, *An infinite family of intransitive directed strongly regular graphs with rank
+  6 Weisfeiler--Leman closure*, arXiv:2609.25282 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

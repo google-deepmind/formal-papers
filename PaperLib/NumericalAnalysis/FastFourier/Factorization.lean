@@ -5,7 +5,7 @@ public import PaperLib.Analysis.Fourier.RectangularDFT
 public import Mathlib.Analysis.Fourier.ZMod
 
 import Mathlib.RingTheory.ZMod.UnitsCyclic
-import TauCeti.Data.ZMod.Count
+import TauCeti.Data.ZMod.FinEquiv
 
 /-!
 # Fast Fourier Transform Factorizations: Cooley–Tukey, Good–Thomas, Rader, and Bluestein
@@ -59,6 +59,11 @@ transform `ZMod.dft` on $\mathbb{Z}/N\mathbb{Z}$, built directly on Mathlib's `Z
   `FastFourier.dft_primeFactor_two_three`, `FastFourier.raderGenFive`,
   `FastFourier.raderGenFive_generates`, `FastFourier.dft_rader_five`,
   `FastFourier.dft_bluestein_three_eight`.
+
+## References
+
+* Steven G. Johnson, Matteo Frigo, *Implementing FFTs in Practice*, arXiv:2602.23525 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -96,7 +101,7 @@ theorem omega_ne_zero (N : ℕ) : omega N ≠ 0 :=
 /-- Natural power formula $\omega_N^k = \exp(-2\pi i k / N)$. -/
 theorem omega_pow (N k : ℕ) :
     omega N ^ k = Complex.exp (-2 * Real.pi * Complex.I * (k : ℂ) / (N : ℂ)) := by
-  rw [omega_def, ← Complex.exp_nat_mul]
+  rw [omega_def, ← Complex.exp_natCast_mul]
   congr 1
   ring
 

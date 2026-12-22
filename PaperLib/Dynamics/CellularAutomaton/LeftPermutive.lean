@@ -41,6 +41,11 @@ rightmost differing negative coordinate.
   left-permutive on `Bool`.
 * `Dynamics.not_eq_of_eq_on_nonneg_of_centralTrace_eq_const`: sharpness witness showing triangular
   uniqueness fails without left permutivity (constant false rule on `Bool`).
+
+## References
+
+* David L. Condrey, *Finite Configurations Cannot Generate a Constant Trace in Rule 30*,
+  arXiv:2609.09431 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -109,11 +114,11 @@ theorem radiusOneCA_def {A : Type*} (τ : A → A → A → A) :
 theorem radiusOneCA_apply {A : Type*} (τ : A → A → A → A) (x : ℤ → A) (i : ℤ) :
     radiusOneCA τ x i = τ (x (i - 1)) (x i) (x (i + 1)) := by
   simp only [radiusOneCA, twoSidedCA_apply, radiusOneRule_apply, twoSidedWindow_apply]
-  have h0 : i - (1 : ℕ) + ((0 : Fin (2 * 1 + 1)).1 : ℤ) = i - 1 := by
+  have h0 : i - (1 : ℕ) + ((0 : Fin (2 * 1 + 1)).val : ℤ) = i - 1 := by
     change i - 1 + 0 = i - 1; omega
-  have h1 : i - (1 : ℕ) + ((1 : Fin (2 * 1 + 1)).1 : ℤ) = i := by
+  have h1 : i - (1 : ℕ) + ((1 : Fin (2 * 1 + 1)).val : ℤ) = i := by
     change i - 1 + 1 = i; omega
-  have h2 : i - (1 : ℕ) + ((2 : Fin (2 * 1 + 1)).1 : ℤ) = i + 1 := by
+  have h2 : i - (1 : ℕ) + ((2 : Fin (2 * 1 + 1)).val : ℤ) = i + 1 := by
     change i - 1 + 2 = i + 1; omega
   rw [h0, h1, h2]
 

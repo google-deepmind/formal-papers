@@ -56,6 +56,11 @@ $$S_{w, \mu}(q) = \sum_{\eta \vdash d} K_{\eta, w} K_{\eta, \mu}(q), \qquad
 - `SymmetricFunction.schillingInv_swap_counterexample`,
   `SymmetricFunction.schillingMultitableauPoly_perm_witness`:
   concrete order-vs-inversion benchmark and row-order invariance witness on $(1, 2)$ vs. $(2, 1)$.
+
+## References
+
+* Kenny Lau, Ken Ono, *Modularity of Point Counts for the Curves $X^a=Y^b$: New
+  Rogers--Ramanujan Identities*, arXiv:2608.05480 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -499,23 +504,23 @@ private theorem monotone_fin2_iff_lt_card {n : ℕ} {t : Fin n → Fin 2} (ht : 
 `0`-count vectors `u ≤ L`. -/
 def oneRowMultitableauEquiv {r : ℕ} (L : Fin r → ℕ) :
     OneRowMultitableau L ≃ OneRowCountVec L where
-  toFun T := ⟨fun p ↦ (Finset.univ.filter fun c : Fin (L p) ↦ T.1 p c = 0).card,
+  toFun T := ⟨fun p ↦ (Finset.univ.filter fun c : Fin (L p) ↦ T.val p c = 0).card,
     fun p ↦ (Finset.card_filter_le _ _).trans_eq (Fintype.card_fin (L p))⟩
-  invFun u := ⟨fun p c ↦ if (c : ℕ) < u.1 p then 0 else 1, fun p a b hab ↦ by
+  invFun u := ⟨fun p c ↦ if (c : ℕ) < u.val p then 0 else 1, fun p a b hab ↦ by
     dsimp only; split_ifs with ha hb hb
     · exact le_rfl
     · exact Fin.zero_le _
     · exact absurd (lt_of_le_of_lt (Fin.le_iff_val_le_val.mp hab) hb) ha
     · exact le_rfl⟩
   left_inv T := by
-    ext p c; have h0 := monotone_fin2_iff_lt_card (T.2 p) c
-    by_cases hc : (c : ℕ) < (Finset.univ.filter fun x : Fin (L p) ↦ T.1 p x = 0).card
+    ext p c; have h0 := monotone_fin2_iff_lt_card (T.property p) c
+    by_cases hc : (c : ℕ) < (Finset.univ.filter fun x : Fin (L p) ↦ T.val p x = 0).card
     · simp [hc, h0.mpr hc]
-    · have : T.1 p c ≠ 0 := fun h ↦ hc (h0.mp h)
-      have := (T.1 p c).isLt; simp [hc, show (T.1 p c : ℕ) = 1 by omega]
+    · have : T.val p c ≠ 0 := fun h ↦ hc (h0.mp h)
+      have := (T.val p c).isLt; simp [hc, show (T.val p c : ℕ) = 1 by omega]
   right_inv u := by
     ext p; simp only [ite_eq_left_iff, one_ne_zero, imp_false, Decidable.not_not]
-    exact card_fin_lt (L p) (u.1 p) (u.2 p)
+    exact card_fin_lt (L p) (u.val p) (u.property p)
 
 /-- Cell-level pairwise Schilling inversion count between two one-row `{0, 1}`-tableaux `t₁, t₂`. -/
 def schillingCellPairInv {L₁ L₂ : ℕ} (t₁ : Fin L₁ → Fin 2) (t₂ : Fin L₂ → Fin 2) : ℕ :=
@@ -617,20 +622,20 @@ theorem schillingInv_def {r : ℕ} (L u : Fin r → ℕ) :
 
 /-- Cell-level total Schilling inversion statistic on `T : OneRowMultitableau L`. -/
 def schillingCellInv {r : ℕ} {L : Fin r → ℕ} (T : OneRowMultitableau L) : ℕ :=
-  ∑ p₁ : Fin r, ∑ p₂ : Fin r, if p₁ < p₂ then schillingCellPairInv (T.1 p₁) (T.1 p₂) else 0
+  ∑ p₁ : Fin r, ∑ p₂ : Fin r, if p₁ < p₂ then schillingCellPairInv (T.val p₁) (T.val p₂) else 0
 
 /-- Explicit sum formula for `schillingCellInv`. -/
 theorem schillingCellInv_def {r : ℕ} {L : Fin r → ℕ} (T : OneRowMultitableau L) :
     schillingCellInv T =
       ∑ p₁ : Fin r, ∑ p₂ : Fin r,
-        if p₁ < p₂ then schillingCellPairInv (T.1 p₁) (T.1 p₂) else 0 := by rfl
+        if p₁ < p₂ then schillingCellPairInv (T.val p₁) (T.val p₂) else 0 := by rfl
 
 /-- Agreement of cell-level and `0`-count total Schilling inversion statistics. -/
 @[simp] theorem schillingCellInv_eq_schillingInv {r : ℕ} {L : Fin r → ℕ}
     (T : OneRowMultitableau L) :
-    schillingCellInv T = schillingInv L (oneRowMultitableauEquiv L T).1 := by
+    schillingCellInv T = schillingInv L (oneRowMultitableauEquiv L T).val := by
   exact Finset.sum_congr rfl fun p₁ _ ↦ Finset.sum_congr rfl fun p₂ _ ↦ by
-    split_ifs; · exact schillingCellPairInv_eq_schillingPairInv (T.2 p₁) (T.2 p₂)
+    split_ifs; · exact schillingCellPairInv_eq_schillingPairInv (T.property p₁) (T.property p₂)
     · rfl
 
 /-- Row-weight normalizer $n(L) = \sum_{p_1 < p_2} \min(L_{p_1}, L_{p_2})$ on row lengths `L`. -/
@@ -723,11 +728,11 @@ theorem schillingMultitableauPoly_eq_sum_schillingCountFinset {r : ℕ} (L : Fin
 theorem schillingMultitableauPoly_eq_sum_oneRowMultitableau {r : ℕ} (L : Fin r → ℕ) (M : ℕ) :
     schillingMultitableauPoly L M =
       ∑ T ∈ Finset.univ.filter
-          (fun T : OneRowMultitableau L ↦ ∑ p, (oneRowMultitableauEquiv L T).1 p = M),
+          (fun T : OneRowMultitableau L ↦ ∑ p, (oneRowMultitableauEquiv L T).val p = M),
         Polynomial.X ^ schillingCellInv T := by
-  exact (Finset.sum_bij (fun T _ ↦ (oneRowMultitableauEquiv L T).1)
+  exact (Finset.sum_bij (fun T _ ↦ (oneRowMultitableauEquiv L T).val)
     (fun T hT ↦ mem_schillingCountFinset.mpr
-      ⟨(oneRowMultitableauEquiv L T).2, (Finset.mem_filter.mp hT).2⟩)
+      ⟨(oneRowMultitableauEquiv L T).property, (Finset.mem_filter.mp hT).2⟩)
     (fun _ _ _ _ h ↦ (oneRowMultitableauEquiv L).injective (Subtype.ext h))
     (fun u hu ↦ let ⟨huL, hus⟩ := mem_schillingCountFinset.mp hu
       ⟨(oneRowMultitableauEquiv L).symm ⟨u, huL⟩,
@@ -1031,29 +1036,30 @@ theorem schillingRowWeight_eq_of_filter_ne_zero_eq {r₁ r₂ : ℕ} {L₁ : Fin
 private def hlCoinvFilling_equiv_oneRow (Y : YoungDiagram) :
     TauCeti.HLCoinvFilling 2 Y ≃
       OneRowMultitableau (fun j : Fin (Y.colLen 0) ↦ Y.rowLen (Fin.rev j)) where
-  toFun σ := ⟨fun j c ↦ ⟨1 - (σ.1 (Fin.rev j) c : ℕ), by omega⟩,
+  toFun σ := ⟨fun j c ↦ ⟨1 - (σ.val (Fin.rev j) c : ℕ), by omega⟩,
     fun j a b hab ↦ Fin.mk_le_mk.mpr
-      (Nat.sub_le_sub_left (Fin.le_iff_val_le_val.mp (σ.2 (Fin.rev j) hab)) 1)⟩
-  invFun T := ⟨fun j c ↦ ⟨1 - (T.1 (Fin.rev j)
+      (Nat.sub_le_sub_left (Fin.le_iff_val_le_val.mp (σ.property (Fin.rev j) hab)) 1)⟩
+  invFun T := ⟨fun j c ↦ ⟨1 - (T.val (Fin.rev j)
       (c.cast (congrArg Y.rowLen (congrArg Fin.val (Fin.rev_rev j).symm))) : ℕ), by omega⟩,
     fun j a b hab ↦ Fin.mk_le_mk.mpr (Nat.sub_le_sub_left
-      (Fin.le_iff_val_le_val.mp (T.2 (Fin.rev j) (Fin.mk_le_mk.mpr (Fin.le_iff_val_le_val.mp hab))))
+      (Fin.le_iff_val_le_val.mp (T.property (Fin.rev j) (Fin.mk_le_mk.mpr
+          (Fin.le_iff_val_le_val.mp hab))))
       1)⟩
   left_inv σ := Subtype.ext <| funext fun j ↦ funext fun c ↦ Fin.ext (by
     dsimp only
     have heq : ∀ j' (hj : j' = j) c',
-        (σ.1 j' c' : ℕ) = (σ.1 j (c'.cast (congrArg Y.rowLen (congrArg Fin.val hj))) : ℕ) := by
+        (σ.val j' c' : ℕ) = (σ.val j (c'.cast (congrArg Y.rowLen (congrArg Fin.val hj))) : ℕ) := by
       rintro j' rfl c'; rfl
     rw [heq (Fin.rev (Fin.rev j)) (Fin.rev_rev j)]
-    have hlt := (σ.1 j c).isLt; simp; omega)
+    have hlt := (σ.val j c).isLt; simp; omega)
   right_inv T := Subtype.ext <| funext fun j ↦ funext fun c ↦ Fin.ext (by
     dsimp only
     have heq : ∀ j' (hj : j' = j) c',
-        (T.1 j' c' : ℕ) =
-          (T.1 j (c'.cast (congrArg (fun k : Fin (Y.colLen 0) ↦ Y.rowLen (Fin.rev k)) hj)) : ℕ) :=
+        (T.val j' c' : ℕ) =
+          (T.val j (c'.cast (congrArg (fun k : Fin (Y.colLen 0) ↦ Y.rowLen (Fin.rev k)) hj)) : ℕ) :=
       by rintro j' rfl c'; rfl
     rw [heq (Fin.rev (Fin.rev j)) (Fin.rev_rev j)]
-    have hlt := (T.1 j c).isLt; simp; omega)
+    have hlt := (T.val j c).isLt; simp; omega)
 
 private def hlCoinvFilling_row_count_equiv (Y : YoungDiagram) :
     TauCeti.HLCoinvFilling 2 Y ≃
@@ -1064,10 +1070,10 @@ private def hlCoinvFilling_row_count_equiv (Y : YoungDiagram) :
 private theorem hlInv_eq_schillingInv_rev (Y : YoungDiagram) (σ : TauCeti.HLCoinvFilling 2 Y) :
     TauCeti.hlInv σ =
       schillingInv (fun j : Fin (Y.colLen 0) ↦ Y.rowLen (Fin.rev j))
-        (hlCoinvFilling_row_count_equiv Y σ).1 := by
+        (hlCoinvFilling_row_count_equiv Y σ).val := by
   let L : Fin (Y.colLen 0) → ℕ := fun j ↦ Y.rowLen (Fin.rev j)
   let T := hlCoinvFilling_equiv_oneRow Y σ
-  change TauCeti.hlInv σ = schillingInv L (oneRowMultitableauEquiv L T).1
+  change TauCeti.hlInv σ = schillingInv L (oneRowMultitableauEquiv L T).val
   rw [← schillingCellInv_eq_schillingInv T, TauCeti.hlInv_def, schillingCellInv_def,
     ← Equiv.sum_comp Fin.revPerm]
   conv_lhs => arg 2; ext j₂; rw [← Equiv.sum_comp Fin.revPerm]
@@ -1079,47 +1085,47 @@ private theorem hlInv_eq_schillingInv_rev (Y : YoungDiagram) (σ : TauCeti.HLCoi
     have hleL : L p₁ ≤ L p₂ := Y.rowLen_anti _ _ (Fin.rev_le_rev.mpr hp.le)
     rw [schillingCellPairInv_def, min_eq_left hleL]
     let A := (Finset.range (L p₁)).filter fun c ↦
-      ∃ (h₁ : c < L p₁) (h₂ : c < L p₂), T.1 p₁ ⟨c, h₁⟩ = 1 ∧ T.1 p₂ ⟨c, h₂⟩ = 0
+      ∃ (h₁ : c < L p₁) (h₂ : c < L p₂), T.val p₁ ⟨c, h₁⟩ = 1 ∧ T.val p₂ ⟨c, h₂⟩ = 0
     let B := (Finset.range (L p₂)).filter fun c ↦
-      ∃ (h₁ : c + 1 < L p₁) (h₂ : c < L p₂), T.1 p₁ ⟨c + 1, h₁⟩ = 0 ∧ T.1 p₂ ⟨c, h₂⟩ = 1
+      ∃ (h₁ : c + 1 < L p₁) (h₂ : c < L p₂), T.val p₁ ⟨c + 1, h₁⟩ = 0 ∧ T.val p₂ ⟨c, h₂⟩ = 1
     have hAB_disj : Disjoint A (B.image (· + 1)) := Finset.disjoint_left.mpr fun r hr1 hr2 ↦ by
       rcases Finset.mem_image.mp hr2 with ⟨c, hc, rfl⟩
       rcases (Finset.mem_filter.mp hr1).2 with ⟨h₁, _, hT1, _⟩
       rcases (Finset.mem_filter.mp hc).2 with ⟨h₁', _, hT1', _⟩
-      have : T.1 p₁ ⟨c + 1, h₁⟩ = T.1 p₁ ⟨c + 1, h₁'⟩ := rfl
+      have : T.val p₁ ⟨c + 1, h₁⟩ = T.val p₁ ⟨c + 1, h₁'⟩ := rfl
       rw [this, hT1'] at hT1; exact absurd hT1 (by decide)
     rw [← Finset.card_image_of_injective B (fun _ _ h ↦ Nat.succ.inj h),
       ← Finset.card_union_of_disjoint hAB_disj]
     congr 1; ext r
     simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_range, Finset.mem_image, A, B]
     have hTσ : ∀ (p : Fin (Y.colLen 0)) (c : Fin (L p)),
-        (T.1 p c = 0 ↔ σ.1 (Fin.rev p) c = 1) ∧ (T.1 p c = 1 ↔ σ.1 (Fin.rev p) c = 0) :=
+        (T.val p c = 0 ↔ σ.val (Fin.rev p) c = 1) ∧ (T.val p c = 1 ↔ σ.val (Fin.rev p) c = 0) :=
       fun p c ↦ by
-        have hlt := (σ.1 (Fin.rev p) c).isLt
+        have hlt := (σ.val (Fin.rev p) c).isLt
         dsimp [T, hlCoinvFilling_equiv_oneRow]
         simp only [Fin.ext_iff, Fin.val_zero, Fin.val_one]; omega
     constructor
     · rintro ⟨hr, hnot⟩
-      by_cases h1 : σ.1 (Fin.rev p₁) ⟨r, hr⟩ = 0
-      · have h2 : σ.1 (Fin.rev p₂) ⟨r, hr.trans_le hleL⟩ = 1 := by
+      by_cases h1 : σ.val (Fin.rev p₁) ⟨r, hr⟩ = 0
+      · have h2 : σ.val (Fin.rev p₂) ⟨r, hr.trans_le hleL⟩ = 1 := by
           by_contra h20
-          have h20' : σ.1 (Fin.rev p₂) ⟨r, hr.trans_le hleL⟩ = 0 :=
-            Fin.ext (by have := (σ.1 (Fin.rev p₂) ⟨r, hr.trans_le hleL⟩).isLt; omega)
+          have h20' : σ.val (Fin.rev p₂) ⟨r, hr.trans_le hleL⟩ = 0 :=
+            Fin.ext (by have := (σ.val (Fin.rev p₂) ⟨r, hr.trans_le hleL⟩).isLt; omega)
           exact hnot ⟨hr, by simp [h1, h20'], fun _ ↦ by rw [h1]; exact Fin.zero_le _⟩
         exact Or.inl ⟨hr, hr, hr.trans_le hleL, (hTσ p₁ ⟨r, hr⟩).2.mpr h1,
           (hTσ p₂ ⟨r, hr.trans_le hleL⟩).1.mpr h2⟩
-      · have h11 : σ.1 (Fin.rev p₁) ⟨r, hr⟩ = 1 :=
-          Fin.ext (by have := (σ.1 (Fin.rev p₁) ⟨r, hr⟩).isLt; omega)
-        have hle_any : σ.1 (Fin.rev p₂) ⟨r, hr.trans_le hleL⟩ ≤ σ.1 (Fin.rev p₁) ⟨r, hr⟩ := by
+      · have h11 : σ.val (Fin.rev p₁) ⟨r, hr⟩ = 1 :=
+          Fin.ext (by have := (σ.val (Fin.rev p₁) ⟨r, hr⟩).isLt; omega)
+        have hle_any : σ.val (Fin.rev p₂) ⟨r, hr.trans_le hleL⟩ ≤ σ.val (Fin.rev p₁) ⟨r, hr⟩ := by
           rw [h11]; exact Fin.le_iff_val_le_val.mpr
-            (by have := (σ.1 (Fin.rev p₂) ⟨r, hr.trans_le hleL⟩).isLt; omega)
+            (by have := (σ.val (Fin.rev p₂) ⟨r, hr.trans_le hleL⟩).isLt; omega)
         have hr0 : 0 < r := by
           by_contra hr0'; exact hnot ⟨hr, hle_any, fun h ↦ absurd h hr0'⟩
         have hr' : r - 1 < L p₂ := (Nat.sub_lt hr0 Nat.one_pos).trans (hr.trans_le hleL)
-        have h20 : σ.1 (Fin.rev p₂) ⟨r - 1, hr'⟩ = 0 := by
+        have h20 : σ.val (Fin.rev p₂) ⟨r - 1, hr'⟩ = 0 := by
           by_contra h21
-          have h21' : σ.1 (Fin.rev p₂) ⟨r - 1, hr'⟩ = 1 :=
-            Fin.ext (by have := (σ.1 (Fin.rev p₂) ⟨r - 1, hr'⟩).isLt; omega)
+          have h21' : σ.val (Fin.rev p₂) ⟨r - 1, hr'⟩ = 1 :=
+            Fin.ext (by have := (σ.val (Fin.rev p₂) ⟨r - 1, hr'⟩).isLt; omega)
           exact hnot ⟨hr, hle_any, fun _ ↦ by simp [h11, h21']⟩
         refine Or.inr ⟨r - 1, ⟨hr', by rwa [Nat.sub_add_cancel hr0], hr',
           (hTσ p₁ ⟨r - 1 + 1, by rwa [Nat.sub_add_cancel hr0]⟩).1.mpr
@@ -1130,7 +1136,7 @@ private theorem hlInv_eq_schillingInv_rev (Y : YoungDiagram) (σ : TauCeti.HLCoi
         rw [(hTσ p₁ ⟨r, h₁⟩).2.mp hT1, (hTσ p₂ ⟨r, h₂⟩).1.mp hT2] at hle
         exact absurd hle (by decide)
       · refine ⟨hc1, fun ⟨_, _, hadj⟩ ↦ ?_⟩
-        have hsub : σ.1 (Fin.rev p₁) ⟨c + 1, hc1⟩ ≤ σ.1 (Fin.rev p₂) ⟨c, hc2⟩ :=
+        have hsub : σ.val (Fin.rev p₁) ⟨c + 1, hc1⟩ ≤ σ.val (Fin.rev p₂) ⟨c, hc2⟩ :=
           hadj (Nat.succ_pos c)
         rw [(hTσ p₁ ⟨c + 1, hc1⟩).1.mp hT1, (hTσ p₂ ⟨c, hc2⟩).2.mp hT2] at hsub
         exact absurd hsub (by decide)
@@ -1215,30 +1221,30 @@ theorem modifiedQSupernomial_pairContent_eq_schillingMultitableauPoly {d r : ℕ
     have hcoeff_prod : ∀ σ : TauCeti.HLCoinvFilling 2 Y,
         ((MvPolynomial.C ((Polynomial.X : ℤ[X]) ^ TauCeti.hlInv σ) *
           ∏ j : Fin (Y.colLen 0), ∏ c : Fin (Y.rowLen j),
-            (MvPolynomial.X (σ.1 j c) : MvPolynomial (Fin 2) ℤ[X])).coeff w) =
-        if ∑ j : Fin (Y.colLen 0), (hlCoinvFilling_row_count_equiv Y σ).1 j = M then
+            (MvPolynomial.X (σ.val j c) : MvPolynomial (Fin 2) ℤ[X])).coeff w) =
+        if ∑ j : Fin (Y.colLen 0), (hlCoinvFilling_row_count_equiv Y σ).val j = M then
           (Polynomial.X : ℤ[X]) ^ TauCeti.hlInv σ else 0 := fun σ ↦ by
-      let exp := ∑ j : Fin (Y.colLen 0), ∑ c : Fin (Y.rowLen j), Finsupp.single (σ.1 j c) 1
+      let exp := ∑ j : Fin (Y.colLen 0), ∑ c : Fin (Y.rowLen j), Finsupp.single (σ.val j c) 1
       have hprod_mono : (∏ j : Fin (Y.colLen 0), ∏ c : Fin (Y.rowLen j),
-          (MvPolynomial.X (σ.1 j c) : MvPolynomial (Fin 2) ℤ[X])) =
+          (MvPolynomial.X (σ.val j c) : MvPolynomial (Fin 2) ℤ[X])) =
           MvPolynomial.monomial exp 1 := by
         have hinner : ∀ j : Fin (Y.colLen 0),
             (∏ c : Fin (Y.rowLen j),
-              (MvPolynomial.X (σ.1 j c) : MvPolynomial (Fin 2) ℤ[X])) =
-              MvPolynomial.monomial (∑ c : Fin (Y.rowLen j), Finsupp.single (σ.1 j c) 1) 1 :=
+              (MvPolynomial.X (σ.val j c) : MvPolynomial (Fin 2) ℤ[X])) =
+              MvPolynomial.monomial (∑ c : Fin (Y.rowLen j), Finsupp.single (σ.val j c) 1) 1 :=
           fun j ↦ (MvPolynomial.monomial_sum_one _ _).symm
         rw [Finset.prod_congr rfl (fun j _ ↦ hinner j), MvPolynomial.monomial_sum_one]
       rw [hprod_mono, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_monomial]
       have hexp_eval : ∀ k : Fin 2, exp k =
-          ∑ j : Fin (Y.colLen 0), ∑ c : Fin (Y.rowLen j), if σ.1 j c = k then 1 else 0 :=
-        fun k ↦ by simp only [exp, Finset.sum_apply', Finsupp.single_apply]
-      have hexp1 : exp 1 = ∑ j : Fin (Y.colLen 0), (hlCoinvFilling_row_count_equiv Y σ).1 j := by
+          ∑ j : Fin (Y.colLen 0), ∑ c : Fin (Y.rowLen j), if σ.val j c = k then 1 else 0 :=
+        fun k ↦ by simp only [exp, sum_apply, Finsupp.single_apply, @eq_comm _ k]
+      have hexp1 : exp 1 = ∑ j : Fin (Y.colLen 0), (hlCoinvFilling_row_count_equiv Y σ).val j := by
         rw [hexp_eval 1, ← Equiv.sum_comp Fin.revPerm]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
         dsimp [hlCoinvFilling_row_count_equiv, hlCoinvFilling_equiv_oneRow, oneRowMultitableauEquiv]
         rw [Finset.card_filter]
         refine Finset.sum_congr rfl fun c _ ↦ ?_
-        have hlt := (σ.1 (Fin.rev j) c).isLt
+        have hlt := (σ.val (Fin.rev j) c).isLt
         dsimp [Fin.revPerm]
         simp only [Fin.ext_iff, Fin.val_zero, Fin.val_one]; split_ifs <;> omega
       have hexp_tot : exp 0 + exp 1 = d := by
@@ -1247,32 +1253,32 @@ theorem modifiedQSupernomial_pairContent_eq_schillingMultitableauPoly {d r : ℕ
           refine Finset.sum_congr rfl fun j _ ↦ ?_
           rw [← Finset.sum_add_distrib]
           have h1 : ∀ c : Fin (Y.rowLen j),
-              (if σ.1 j c = 0 then 1 else 0) + (if σ.1 j c = 1 then 1 else 0) = 1 := fun c ↦ by
-            have := (σ.1 j c).isLt
-            by_cases h : σ.1 j c = 0
+              (if σ.val j c = 0 then 1 else 0) + (if σ.val j c = 1 then 1 else 0) = 1 := fun c ↦ by
+            have := (σ.val j c).isLt
+            by_cases h : σ.val j c = 0
             · simp [h]
-            · simp [show σ.1 j c = 1 from Fin.ext (by omega)]
+            · simp [show σ.val j c = 1 from Fin.ext (by omega)]
           simp_rw [h1, Finset.sum_const, Finset.card_fin, smul_eq_mul, mul_one]
         have hcard : ∑ j : Fin (Y.colLen 0), Y.rowLen j = d := by
           rw [Fin.sum_univ_eq_sum_range, ← YoungDiagram.card_eq_sum_range_rowLen Y le_rfl]
           exact YoungDiagram.card_ofPartition μ
         omega
       have hdeg_eq : exp = w ↔
-          ∑ j : Fin (Y.colLen 0), (hlCoinvFilling_row_count_equiv Y σ).1 j = M :=
+          ∑ j : Fin (Y.colLen 0), (hlCoinvFilling_row_count_equiv Y σ).val j = M :=
         ⟨fun heq ↦ by rw [← hexp1, heq]; simp [w],
           fun hM1 ↦ by
             rw [hexp1, hM1] at hexp_tot
             ext i; fin_cases i <;> simp [w, hexp1, hM1]; omega⟩
       split_ifs with h1 h2 h2
       · simp
-      · exact absurd (hdeg_eq.mp h1) h2
-      · exact absurd (hdeg_eq.mpr h2) h1
+      · exact absurd (hdeg_eq.mp h1.symm) h2
+      · exact absurd (hdeg_eq.mpr h2).symm h1
       · simp
     simp_rw [hcoeff_prod]
     rw [← Finset.sum_filter, schillingMultitableauPoly_eq_sum_schillingCountFinset]
-    exact Finset.sum_bij (fun σ _ ↦ (hlCoinvFilling_row_count_equiv Y σ).1)
+    exact Finset.sum_bij (fun σ _ ↦ (hlCoinvFilling_row_count_equiv Y σ).val)
       (fun σ hσ ↦ mem_schillingCountFinset.mpr
-        ⟨(hlCoinvFilling_row_count_equiv Y σ).2, (Finset.mem_filter.mp hσ).2⟩)
+        ⟨(hlCoinvFilling_row_count_equiv Y σ).property, (Finset.mem_filter.mp hσ).2⟩)
       (fun _ _ _ _ h ↦ (hlCoinvFilling_row_count_equiv Y).injective (Subtype.ext h))
       (fun u hu ↦ let ⟨huL, hus⟩ := mem_schillingCountFinset.mp hu
         ⟨(hlCoinvFilling_row_count_equiv Y).symm ⟨u, huL⟩,

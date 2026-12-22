@@ -41,11 +41,8 @@ Lean axioms that whenever `D` satisfies the strict Rédei-type direction bound
 
 ## Main declarations
 
-* `Projectivization.affineLine`: the affine line `{w : V | w - v ∈ P.submodule}` through `v : V`
-  in direction `P : ℙ F V`.
-* `Projectivization.HasAffineLineMultiplicityDvd`, `Projectivization.IsMaxAffineDirectionPrimePow`:
-  divisibility of all affine-line intersection sizes along determined directions and maximality of
-  the prime-power exponent `e`.
+* `Projectivization.IsMaxAffineDirectionPrimePow`:
+  maximality of the prime-power exponent `e` for `HasAffineLineMultiplicityDvd`.
 * `Projectivization.storme_sziklai_line_multiplicity`: Storme–Sziklai (2001, Theorem 9) theorem on
   non-determined directions (`ncard = 1`) and `1 ≤ e`, `e ∣ h` for the maximal prime-power
   multiplicity exponent `e`.
@@ -62,94 +59,28 @@ Lean axioms that whenever `D` satisfies the strict Rédei-type direction bound
   `Projectivization.exists_not_affineSubspace_maxPrimePow_one_galoisField_two_three`:
   planar (`n = 2`) base case, characteristic-`2` (`q = 2`) affine-subspace closure, and
   hypothesis-sharpness counterexamples.
+
+## References
+
+* Olga Polverino, Paolo Santonastaso, John Sheekey, Ferdinando Zullo, *Divisible linear rank
+  metric codes*, arXiv:2211.08180 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped LinearAlgebra.Projectivization
 
 namespace Projectivization
 
-/-! ### 1. Affine Lines by Projective Direction and Multiplicity Predicates -/
+/-! ### 1. Maximal Affine-Direction Prime-Power Exponent -/
 
 section AffineLineDefs
 
 variable (F : Type*) [Field F] {V : Type*} [AddCommGroup V] [Module F V]
 
-/-- The affine line in `V` passing through `v : V` in the projective direction `P : ℙ F V`,
-defined canonically as the coset `{w : V | w - v ∈ P.submodule}`. -/
-def affineLine (v : V) (P : ℙ F V) : Set V :=
-  {w : V | w - v ∈ P.submodule}
-
-/-- Definitional unfolding of `Projectivization.affineLine`. -/
-theorem affineLine_def (v : V) (P : ℙ F V) :
-    affineLine F v P = {w : V | w - v ∈ P.submodule} := rfl
-
-/-- Membership characterization for `Projectivization.affineLine`. -/
-@[scoped simp]
-theorem mem_affineLine_iff {v w : V} {P : ℙ F V} :
-    w ∈ affineLine F v P ↔ w - v ∈ P.submodule := Iff.rfl
-
-/-- Parameterization of `affineLine F v (mk F u hu)` as `{v + c • u | c : F}`. -/
-theorem mem_affineLine_mk_iff {v w u : V} (hu : u ≠ 0) :
-    w ∈ affineLine F v (mk F u hu) ↔ ∃ c : F, v + c • u = w := by
-  rw [mem_affineLine_iff, submodule_mk, Submodule.mem_span_singleton]
-  refine exists_congr fun c ↦ ?_
-  constructor
-  · intro hc
-    rw [hc, add_sub_cancel]
-  · intro hc
-    rw [← hc, add_sub_cancel_left]
-
-/-- Every affine line contains its basepoint `v`. -/
-theorem self_mem_affineLine (v : V) (P : ℙ F V) : v ∈ affineLine F v P := by
-  rw [mem_affineLine_iff, sub_self]
-  exact P.submodule.zero_mem
-
-/-- Moving the basepoint along `affineLine F v P` leaves the affine line unchanged. -/
-theorem affineLine_eq_of_mem {v v' : V} {P : ℙ F V} (hv' : v' ∈ affineLine F v P) :
-    affineLine F v' P = affineLine F v P := by
-  ext w
-  simp only [mem_affineLine_iff]
-  rw [mem_affineLine_iff] at hv'
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have hadd := P.submodule.add_mem h hv'
-    rwa [sub_add_sub_cancel] at hadd
-  · have hsub := P.submodule.sub_mem h hv'
-    rwa [sub_sub_sub_cancel_right] at hsub
-
-/-- Distinct parallel affine lines in direction `P` are disjoint. -/
-theorem disjoint_affineLine_of_ne {v₁ v₂ : V} {P : ℙ F V}
-    (hne : affineLine F v₁ P ≠ affineLine F v₂ P) :
-    Disjoint (affineLine F v₁ P) (affineLine F v₂ P) := by
-  rw [Set.disjoint_left]
-  intro w hw₁ hw₂
-  exact hne ((affineLine_eq_of_mem F hw₁).symm.trans (affineLine_eq_of_mem F hw₂))
-
-/-- A direction `P : ℙ F V` is not in `affineDirectionSet F S` iff every affine line in direction
-`P` meets `S` in at most one point. -/
-theorem ncard_inter_affineLine_le_one_iff_notMem [Finite V] {S : Set V} {P : ℙ F V} :
-    (∀ v : V, (S ∩ affineLine F v P).ncard ≤ 1) ↔ P ∉ affineDirectionSet F S :=
-  LinearAlgebra.LinearSet.AffineSliceCount.ncard_inter_coset_le_one_iff_notMem
-
-/-- `HasAffineLineMultiplicityDvd F s S` holds when every affine line in a direction
-`P ∈ affineDirectionSet F S` intersects `S` in a number of points divisible by `s`. -/
-def HasAffineLineMultiplicityDvd (s : ℕ) (S : Set V) : Prop :=
-  ∀ P ∈ affineDirectionSet F S, ∀ v : V, s ∣ (S ∩ affineLine F v P).ncard
-
-/-- Definitional unfolding of `Projectivization.HasAffineLineMultiplicityDvd`. -/
-theorem hasAffineLineMultiplicityDvd_def (s : ℕ) (S : Set V) :
-    HasAffineLineMultiplicityDvd F s S =
-      ∀ P ∈ affineDirectionSet F S, ∀ v : V, s ∣ (S ∩ affineLine F v P).ncard := rfl
-
-/-- Membership/quantifier equivalence for `Projectivization.HasAffineLineMultiplicityDvd`. -/
-@[scoped simp]
-theorem hasAffineLineMultiplicityDvd_iff {s : ℕ} {S : Set V} :
-    HasAffineLineMultiplicityDvd F s S ↔
-      ∀ P ∈ affineDirectionSet F S, ∀ v : V, s ∣ (S ∩ affineLine F v P).ncard := Iff.rfl
-
 /-- `IsMaxAffineDirectionPrimePow F e S` states that `e` is the largest natural number such that
 `ringChar F ^ e` divides every affine line intersection count along `affineDirectionSet F S`. -/
+@[expose]
 def IsMaxAffineDirectionPrimePow (e : ℕ) (S : Set V) : Prop :=
   HasAffineLineMultiplicityDvd F (ringChar F ^ e) S ∧
     ∀ e' : ℕ, HasAffineLineMultiplicityDvd F (ringChar F ^ e') S → e' ≤ e
@@ -161,7 +92,6 @@ theorem isMaxAffineDirectionPrimePow_def (e : ℕ) (S : Set V) :
         ∀ e' : ℕ, HasAffineLineMultiplicityDvd F (ringChar F ^ e') S → e' ≤ e) := rfl
 
 /-- Conjunction equivalence for `Projectivization.IsMaxAffineDirectionPrimePow`. -/
-@[scoped simp]
 theorem isMaxAffineDirectionPrimePow_iff {e : ℕ} {S : Set V} :
     IsMaxAffineDirectionPrimePow F e S ↔
       HasAffineLineMultiplicityDvd F (ringChar F ^ e) S ∧
@@ -247,8 +177,7 @@ theorem storme_sziklai_line_multiplicity
       ∀ v : V, (S ∩ affineLine F v P).ncard = 1) ∧
     ∃ e : ℕ, IsMaxAffineDirectionPrimePow F e S ∧
       1 ≤ e ∧ ∃ h : ℕ, Nat.card F = ringChar F ^ h ∧ e ∣ h := by
-  refine ⟨fun P hP v ↦
-    LinearAlgebra.LinearSet.AffineSliceCount.ncard_inter_coset_eq_one_of_notMem hS hP v, ?_⟩
+  refine ⟨fun P hP v ↦ ncard_inter_affineLine_eq_one_of_notMem hS hP v, ?_⟩
   obtain ⟨hDne, hp_dvd⟩ :=
     LinearAlgebra.LinearSet.WeightRedeiProj.hasAffineLineMultiplicityDvd_ringChar_of_direction_bound
       hn hS hD
@@ -361,7 +290,7 @@ theorem storme_sziklai_isLinearOver_frobeniusPow
       intro h0
       rw [h0, finrank_bot] at hUpos
       omega
-    exact Set.nonempty_iff_ne_empty.mpr (mt linearSet_eq_empty_iff.mp hne_bot)
+    exact Set.ne_empty_iff_nonempty.mp (mt linearSet_eq_empty_iff.mp hne_bot)
   obtain ⟨P₀, hP₀⟩ := hUne
   have hwP₀_pos : 0 < linearSetWeight E U P₀ := by
     by_contra h0
@@ -460,13 +389,13 @@ theorem storme_sziklai_isLinearOver_frobeniusPow
         · subst ha0
           rw [inv_zero, zero_smul]
           exact U.zero_mem
-        · let fU : U → U := fun x ↦ ⟨a • x.1, ha x.1 x.2⟩
+        · let fU : U → U := fun x ↦ ⟨a • x.val, ha x.val x.property⟩
           have hfU_inj : Function.Injective fU := fun x₁ x₂ h ↦
             Subtype.ext (smul_right_injective V ha0 (congrArg Subtype.val h))
           obtain ⟨y, hy⟩ := Finite.surjective_of_injective hfU_inj ⟨u, hu⟩
-          have hay : a • y.1 = u := congrArg Subtype.val hy
+          have hay : a • y.val = u := congrArg Subtype.val hy
           rw [← hay, inv_smul_smul₀ ha0]
-          exact y.2 }
+          exact y.property }
   have hK_le_L : ∀ c ∈ K, c ∈ L := by
     intro c hc u hu
     have huW : u ∈ W := by
@@ -535,7 +464,7 @@ theorem storme_sziklai_planar_graph {F : Type*} [Field F] [Finite F]
   have : Finite (ℙ F (F × F)) := by
     have : FiniteDimensional F (F × F) := inferInstance
     exact Finite.of_surjective
-      (fun u : {v : F × F // v ≠ 0} ↦ mk F u.1 u.2)
+      (fun u : {v : F × F // v ≠ 0} ↦ mk F u.val u.property)
       fun P ↦ ⟨⟨P.rep, P.rep_ne_zero⟩, P.mk_rep⟩
   set S : Set (F × F) := {P : F × F | P.2 = f P.1}
   have hinj_slope : Function.Injective
@@ -962,14 +891,14 @@ theorem hasAffineLineMultiplicityDvd_coordPlaneZMod3 :
       Set.inter_eq_right.mpr fun w hw ↦ by
         have hadd := H₀.add_mem (hle hw) hv
         rwa [sub_add_cancel] at hadd
-    let φ : P₀.submodule → Fin 3 → ZMod 3 := fun x ↦ x.1 + v
+    let φ : P₀.submodule → Fin 3 → ZMod 3 := fun x ↦ x.val + v
     have hφ_inj : Function.Injective φ := fun a b h ↦ Subtype.ext (add_right_cancel h)
     have hrange : Set.range φ = affineLine (ZMod 3) v P₀ := by
       ext w
       simp only [Set.mem_range, mem_affineLine_iff, φ]
       exact ⟨fun ⟨x, hx⟩ ↦ by
         rw [← hx, add_sub_cancel_right]
-        exact x.2, fun hw ↦ ⟨⟨w - v, hw⟩, sub_add_cancel w v⟩⟩
+        exact x.property, fun hw ↦ ⟨⟨w - v, hw⟩, sub_add_cancel w v⟩⟩
     rw [hinter, ← hrange, Set.ncard_range_of_injective hφ_inj,
       Module.natCard_eq_pow_finrank (K := ZMod 3), P₀.finrank_submodule, Nat.card_zmod, pow_one]
   · have hemp : (H₀ : Set (Fin 3 → ZMod 3)) ∩ affineLine (ZMod 3) v P₀ = ∅ :=

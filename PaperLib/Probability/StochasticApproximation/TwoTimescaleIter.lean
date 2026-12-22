@@ -35,6 +35,11 @@ slow-timescale contraction error bounds for coupled two-timescale stochastic app
 * `ProbabilityTheory.norm_fixedPoint_sub_le`,
   `ProbabilityTheory.norm_saDetIter_sub_fixedPoint_le`.
 * `ProbabilityTheory.abs_saSlowIter_sub_root_le`.
+
+## References
+
+* Shaan Ul Haque, Vivek Borkar, *Concentration bounds for SSP Q-learning for average cost MDPs*,
+  arXiv:2206.03328 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

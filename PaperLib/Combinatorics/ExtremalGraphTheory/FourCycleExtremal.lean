@@ -1,15 +1,16 @@
 module
 
-public import PaperLib.Combinatorics.ErdosHajnal.KleitmanWinston
+public import PaperLib.Combinatorics.ExtremalGraphTheory.PolarityGraph
 public import PaperLib.Combinatorics.SmallUnitDistance.PlanarObstruction
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
+public import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 public import Mathlib.Data.ZMod.Basic
 
+import PaperLib.Combinatorics.ErdosHajnal.KleitmanWinston
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
-import Mathlib.NumberTheory.PrimeCounting
-import TauCeti.NumberTheory.ArithmeticDirichletSeries.Prime.PrimeIdealTheorem
-import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import Mathlib.LinearAlgebra.Matrix.DotProduct
+import Mathlib.NumberTheory.LSeries.WeakPNT
 
 /-!
 # Extremal Number and Kleitman–Winston Enumeration of Four-Cycle-Free Graphs
@@ -24,10 +25,13 @@ under standard Lean axioms on canonical Mathlib `SimpleGraph` carriers:
 2. **Exact extremal asymptotics $\mathrm{ex}(n, C_4) = (\frac{1}{2} + o(1)) n^{3/2}$**:
    - Reiman's upper bound $\mathrm{ex}(n, C_4) \le \frac{n}{4}(1 + \sqrt{4n - 3})$ via
      `SimpleGraph.extremalNumber_completeBipartiteGraph_two_le_reiman`.
-   - The Erdős–Rényi polarity graph on the $p^2 + p + 1$ points of $\mathrm{PG}(2, \mathbb{F}_p)$
-     for prime $p$, proved $C_4$-free with at least $p(p^2 + p + 1) / 2$ edges.
-   - Prime-gap bridging from the Prime Ideal Theorem over $\mathbb{Q}$
-     (`TauCeti.primeCount_univ_isEquivalent_div_log`), establishing
+   - The Erdős–Rényi polarity graph on `Unit ⊕ ZMod p ⊕ (ZMod p × ZMod p)` for prime `p`,
+     bridged via an explicit graph isomorphism `SimpleGraph.erdosRenyiPolarityGraphIso` to
+     `SimpleGraph.projectivePolarityGraph (ZMod p)` on `ℙ (ZMod p) (Fin 3 → ZMod p)` from
+     `PaperLib.Combinatorics.ExtremalGraphTheory.PolarityGraph`, deriving $C_4$-freeness and
+     having at least $p(p^2 + p + 1) / 2$ edges.
+   - Prime-gap bridging from Mathlib's Prime Number Theorem
+     (`Nat.eventually_exists_prime_mem_Ioc_sub`), establishing
      $\mathrm{ex}(n, C_4) / n^{3/2} \to 1/2$.
 3. **Kleitman–Winston enumeration bound for $C_4$-free graphs**:
    defining `SimpleGraph.c4FreeSubgraphs G` and proving
@@ -45,6 +49,7 @@ under standard Lean axioms on canonical Mathlib `SimpleGraph` carriers:
 - `SimpleGraph.extremalNumber_cycleGraph_four_le_reiman`
 - `SimpleGraph.extremalNumber_cycleGraph_four_le_half_rpow_add`
 - `SimpleGraph.erdosRenyiPolarityGraph`, `SimpleGraph.erdosRenyiPolarityGraph_def`
+- `SimpleGraph.erdosRenyiPolarityGraphIso`
 - `SimpleGraph.free_cycleGraph_four_erdosRenyiPolarityGraph`
 - `SimpleGraph.card_edgeFinset_erdosRenyiPolarityGraph_ge`
 - `SimpleGraph.extremalNumber_cycleGraph_four_ge_of_prime`
@@ -70,17 +75,15 @@ namespace SimpleGraph
 
 section CycleFourIso
 
-private def cycleFourToK22Equiv : Fin 4 ≃ Fin 2 ⊕ Fin 2 where
-  toFun | 0 => .inl 0 | 1 => .inr 0 | 2 => .inl 1 | 3 => .inr 1
-  invFun | .inl 0 => 0 | .inr 0 => 1 | .inl 1 => 2 | .inr 1 => 3
-  left_inv x := by fin_cases x <;> rfl
-  right_inv | .inl 0 => rfl | .inl 1 => rfl | .inr 0 => rfl | .inr 1 => rfl
-
 /-- Explicit graph isomorphism $C_4 \simeq_g K_{2, 2}$ sending even vertices of `cycleGraph 4` to
 the left part and odd vertices to the right part of `completeBipartiteGraph (Fin 2) (Fin 2)`. -/
-def cycleGraphFourIsoCompleteBipartiteTwoTwo :
+@[expose] def cycleGraphFourIsoCompleteBipartiteTwoTwo :
     cycleGraph 4 ≃g completeBipartiteGraph (Fin 2) (Fin 2) where
-  toEquiv := cycleFourToK22Equiv
+  toEquiv :=
+    { toFun := fun | 0 => .inl 0 | 1 => .inr 0 | 2 => .inl 1 | 3 => .inr 1
+      invFun := fun | .inl 0 => 0 | .inr 0 => 1 | .inl 1 => 2 | .inr 1 => 3
+      left_inv := fun x ↦ by fin_cases x <;> rfl
+      right_inv := fun | .inl 0 => rfl | .inl 1 => rfl | .inr 0 => rfl | .inr 1 => rfl }
   map_rel_iff' {a b} := by
     fin_cases a <;> fin_cases b <;>
       rw [completeBipartiteGraph_adj, cycleGraph_adj] <;> decide
@@ -166,6 +169,8 @@ end CycleFourIso
 
 section ErdosRenyiPolarity
 
+open scoped LinearAlgebra.Projectivization Matrix
+
 /-- Normalized homogeneous coordinate triple in $\mathbb{F}_p^3$ for a point of the projective
 plane model `Unit ⊕ ZMod p ⊕ (ZMod p × ZMod p)`. -/
 @[expose] def projCoord {p : ℕ} :
@@ -178,69 +183,6 @@ plane model `Unit ⊕ ZMod p ⊕ (ZMod p × ZMod p)`. -/
 @[expose] def projDot {p : ℕ} (a b : ZMod p × ZMod p × ZMod p) : ZMod p :=
   a.1 * b.1 + a.2.1 * b.2.1 + a.2.2 * b.2.2
 
-private lemma projDot_comm {p : ℕ} (a b : ZMod p × ZMod p × ZMod p) :
-    projDot a b = projDot b a := by simp only [projDot, mul_comm]
-
-private lemma projCoord_ne_zero {p : ℕ} [Fact p.Prime]
-    (x : Unit ⊕ ZMod p ⊕ (ZMod p × ZMod p)) : projCoord x ≠ (0, 0, 0) := by
-  rcases x with ⟨⟩ | y | ⟨a, b⟩ <;> simp [projCoord]
-
-private lemma projCoord_eq_of_smul {p : ℕ} [Fact p.Prime]
-    {x y : Unit ⊕ ZMod p ⊕ (ZMod p × ZMod p)} {c : ZMod p} (hc : c ≠ 0)
-    (h0 : (projCoord x).1 = c * (projCoord y).1)
-    (h1 : (projCoord x).2.1 = c * (projCoord y).2.1)
-    (h2 : (projCoord x).2.2 = c * (projCoord y).2.2) : x = y := by
-  rcases x with ⟨⟩ | x1 | ⟨x1, x2⟩ <;> rcases y with ⟨⟩ | y1 | ⟨y1, y2⟩ <;>
-    simp only [projCoord, mul_zero, mul_one] at h0 h1 h2
-  · rfl
-  · exact absurd h1.symm hc
-  · exact absurd h0.symm hc
-  · exact absurd h1 one_ne_zero
-  · rw [← h1, one_mul] at h2; exact congrArg (Sum.inr ∘ Sum.inl) h2
-  · exact absurd h0.symm hc
-  · exact absurd h0 one_ne_zero
-  · exact absurd h0 one_ne_zero
-  · rw [← h0, one_mul] at h1 h2; exact congrArg (Sum.inr ∘ Sum.inr) (Prod.ext h1 h2)
-
-private lemma exists_smul_of_minors_zero {K : Type*} [Field K] {a₀ a₁ a₂ b₀ b₁ b₂ : K}
-    (ha : (a₀, a₁, a₂) ≠ (0, 0, 0)) (hb : (b₀, b₁, b₂) ≠ (0, 0, 0))
-    (m01 : a₀ * b₁ = a₁ * b₀) (m02 : a₀ * b₂ = a₂ * b₀) (m12 : a₁ * b₂ = a₂ * b₁) :
-    ∃ c : K, c ≠ 0 ∧ a₀ = c * b₀ ∧ a₁ = c * b₁ ∧ a₂ = c * b₂ := by
-  by_cases hb0 : b₀ ≠ 0
-  · refine ⟨a₀ / b₀, ?_, (div_mul_cancel₀ _ hb0).symm,
-      by field_simp [hb0]; linear_combination -m01,
-      by field_simp [hb0]; linear_combination -m02⟩
-    intro hc0
-    have ha0 : a₀ = 0 := by
-      have := congrArg (· * b₀) hc0; rwa [div_mul_cancel₀ _ hb0, zero_mul] at this
-    have ha1 : a₁ = 0 := (mul_eq_zero.mp (by linear_combination -m01 + b₁ * ha0)).resolve_right hb0
-    have ha2 : a₂ = 0 := (mul_eq_zero.mp (by linear_combination -m02 + b₂ * ha0)).resolve_right hb0
-    exact ha (by simp [ha0, ha1, ha2])
-  · push Not at hb0
-    by_cases hb1 : b₁ ≠ 0
-    · have ha0 : a₀ = 0 :=
-        (mul_eq_zero.mp (by linear_combination m01 + a₁ * hb0)).resolve_right hb1
-      refine ⟨a₁ / b₁, ?_, by rw [hb0, mul_zero, ha0], (div_mul_cancel₀ _ hb1).symm,
-        by field_simp [hb1]; linear_combination -m12⟩
-      intro hc0
-      have ha1 : a₁ = 0 := by
-        have := congrArg (· * b₁) hc0; rwa [div_mul_cancel₀ _ hb1, zero_mul] at this
-      have ha2 : a₂ = 0 :=
-        (mul_eq_zero.mp (by linear_combination -m12 + b₂ * ha1)).resolve_right hb1
-      exact ha (by simp [ha0, ha1, ha2])
-    · push Not at hb1
-      have hb2 : b₂ ≠ 0 := fun h ↦ hb (by simp [hb0, hb1, h])
-      have ha0 : a₀ = 0 :=
-        (mul_eq_zero.mp (by linear_combination m02 + a₂ * hb0)).resolve_right hb2
-      have ha1 : a₁ = 0 :=
-        (mul_eq_zero.mp (by linear_combination m12 + a₂ * hb1)).resolve_right hb2
-      refine ⟨a₂ / b₂, ?_, by rw [hb0, mul_zero, ha0], by rw [hb1, mul_zero, ha1],
-        (div_mul_cancel₀ _ hb2).symm⟩
-      intro hc0
-      have ha2 : a₂ = 0 := by
-        have := congrArg (· * b₂) hc0; rwa [div_mul_cancel₀ _ hb2, zero_mul] at this
-      exact ha (by simp [ha0, ha1, ha2])
-
 /-- The **Erdős–Rényi polarity graph** over $\mathbb{Z}/p\mathbb{Z}$ (primarily used for prime $p$):
 its vertex set is the canonical model `Unit ⊕ ZMod p ⊕ (ZMod p × ZMod p)` of
 $\mathrm{PG}(2, \mathbb{F}_p)$, and two distinct points are adjacent iff their coordinate vectors
@@ -248,14 +190,14 @@ are orthogonal under `projDot`. -/
 @[expose] def erdosRenyiPolarityGraph (p : ℕ) :
     SimpleGraph (Unit ⊕ ZMod p ⊕ (ZMod p × ZMod p)) where
   Adj u v := u ≠ v ∧ projDot (projCoord u) (projCoord v) = 0
-  symm := ⟨fun _ _ h ↦ ⟨h.1.symm, by rw [projDot_comm]; exact h.2⟩⟩
+  symm := ⟨fun _ _ h ↦ ⟨h.1.symm, by simp only [projDot, mul_comm]; exact h.2⟩⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
 
 /-- Definitional expansion of `SimpleGraph.erdosRenyiPolarityGraph`. -/
 theorem erdosRenyiPolarityGraph_def (p : ℕ) :
     erdosRenyiPolarityGraph p =
       { Adj := fun u v ↦ u ≠ v ∧ projDot (projCoord u) (projCoord v) = 0
-        symm := ⟨fun _ _ h ↦ ⟨h.1.symm, by rw [projDot_comm]; exact h.2⟩⟩
+        symm := ⟨fun _ _ h ↦ ⟨h.1.symm, by simp only [projDot, mul_comm]; exact h.2⟩⟩
         loopless := ⟨fun _ h ↦ h.1 rfl⟩ } := rfl
 
 /-- Adjacency characterization in `SimpleGraph.erdosRenyiPolarityGraph`. -/
@@ -270,189 +212,137 @@ instance instDecidableRelErdosRenyiPolarityGraphAdj (p : ℕ) :
     DecidableRel (erdosRenyiPolarityGraph p).Adj := fun u v ↦ by
   rw [erdosRenyiPolarityGraph_adj]; infer_instance
 
-private lemma card_vertex_erdosRenyiPolarityGraph (p : ℕ) [Fact p.Prime] :
-    Fintype.card (Unit ⊕ ZMod p ⊕ (ZMod p × ZMod p)) = p ^ 2 + p + 1 := by
-  simp only [Fintype.card_sum, Fintype.card_unit, Fintype.card_prod, ZMod.card]; ring
+private def projCoordVec {p : ℕ} :
+    Unit ⊕ ZMod p ⊕ (ZMod p × ZMod p) → Fin 3 → ZMod p
+  | .inl () => ![0, 0, 1]
+  | .inr (.inl x) => ![0, 1, x]
+  | .inr (.inr (x, y)) => ![1, x, y]
 
-private lemma cross_prod_unique {p : ℕ} [Fact p.Prime]
-    {u v w₁ w₂ : Unit ⊕ ZMod p ⊕ (ZMod p × ZMod p)} (huv : u ≠ v)
-    (hu1 : projDot (projCoord u) (projCoord w₁) = 0)
-    (hv1 : projDot (projCoord v) (projCoord w₁) = 0)
-    (hu2 : projDot (projCoord u) (projCoord w₂) = 0)
-    (hv2 : projDot (projCoord v) (projCoord w₂) = 0) : w₁ = w₂ := by
-  rcases hcu : projCoord u with ⟨a₀, a₁, a₂⟩
-  rcases hcv : projCoord v with ⟨b₀, b₁, b₂⟩
-  rcases hcw1 : projCoord w₁ with ⟨x₀, x₁, x₂⟩
-  rcases hcw2 : projCoord w₂ with ⟨y₀, y₁, y₂⟩
-  rw [hcu, hcw1, projDot] at hu1; rw [hcv, hcw1, projDot] at hv1
-  rw [hcu, hcw2, projDot] at hu2; rw [hcv, hcw2, projDot] at hv2
-  set d₀ := a₁ * b₂ - a₂ * b₁; set d₁ := a₂ * b₀ - a₀ * b₂; set d₂ := a₀ * b₁ - a₁ * b₀
-  have hd_ne : (d₀, d₁, d₂) ≠ (0, 0, 0) := by
-    intro hd0; simp only [Prod.mk.injEq] at hd0
-    obtain ⟨c, hc, h0, h1, h2⟩ := exists_smul_of_minors_zero
-      (hcu ▸ projCoord_ne_zero u) (hcv ▸ projCoord_ne_zero v)
-      (sub_eq_zero.mp hd0.2.2) (by linear_combination -hd0.2.1) (sub_eq_zero.mp hd0.1)
-    exact huv (projCoord_eq_of_smul hc (by rw [hcu, hcv]; exact h0)
-      (by rw [hcu, hcv]; exact h1) (by rw [hcu, hcv]; exact h2))
-  obtain ⟨c₁, hc₁, hx0, hx1, hx2⟩ := exists_smul_of_minors_zero
-    (hcw1 ▸ projCoord_ne_zero w₁) hd_ne
-    (by dsimp only [d₀, d₁]; linear_combination -b₂ * hu1 + a₂ * hv1)
-    (by dsimp only [d₀, d₂]; linear_combination b₁ * hu1 - a₁ * hv1)
-    (by dsimp only [d₁, d₂]; linear_combination -b₀ * hu1 + a₀ * hv1)
-  obtain ⟨c₂, hc₂, hy0, hy1, hy2⟩ := exists_smul_of_minors_zero
-    (hcw2 ▸ projCoord_ne_zero w₂) hd_ne
-    (by dsimp only [d₀, d₁]; linear_combination -b₂ * hu2 + a₂ * hv2)
-    (by dsimp only [d₀, d₂]; linear_combination b₁ * hu2 - a₁ * hv2)
-    (by dsimp only [d₁, d₂]; linear_combination -b₀ * hu2 + a₀ * hv2)
-  refine projCoord_eq_of_smul (div_ne_zero hc₁ hc₂) ?_ ?_ ?_
-  · rw [hcw1, hcw2]; change x₀ = (c₁ / c₂) * y₀; rw [hx0, hy0]; field_simp [hc₂]
-  · rw [hcw1, hcw2]; change x₁ = (c₁ / c₂) * y₁; rw [hx1, hy1]; field_simp [hc₂]
-  · rw [hcw1, hcw2]; change x₂ = (c₁ / c₂) * y₂; rw [hx2, hy2]; field_simp [hc₂]
+private lemma projCoordVec_ne_zero {p : ℕ} [Fact p.Prime]
+    (u : Unit ⊕ ZMod p ⊕ (ZMod p × ZMod p)) : projCoordVec u ≠ 0 := by
+  intro h
+  rcases u with ⟨⟩ | x | ⟨x, y⟩
+  · exact one_ne_zero (congrFun h 2)
+  · exact one_ne_zero (congrFun h 1)
+  · exact one_ne_zero (congrFun h 0)
+
+private lemma projCoordVec_dotProduct {p : ℕ}
+    (u v : Unit ⊕ ZMod p ⊕ (ZMod p × ZMod p)) :
+    projCoordVec u ⬝ᵥ projCoordVec v = projDot (projCoord u) (projCoord v) := by
+  rcases u with ⟨⟩ | x | ⟨x, y⟩ <;> rcases v with ⟨⟩ | x' | ⟨x', y'⟩ <;>
+    simp [projCoordVec, projCoord, projDot]; ring
+
+private def projToPg2Fun {p : ℕ} [Fact p.Prime] (v : Fin 3 → ZMod p) :
+    Unit ⊕ ZMod p ⊕ (ZMod p × ZMod p) :=
+  if v 0 ≠ 0 then .inr (.inr (v 1 / v 0, v 2 / v 0))
+  else if v 1 ≠ 0 then .inr (.inl (v 2 / v 1))
+  else .inl ()
+
+private lemma projToPg2Fun_smul {p : ℕ} [Fact p.Prime]
+    (a b : {v : Fin 3 → ZMod p // v ≠ 0}) (t : ZMod p) (hab : a.val = t • b.val) :
+    projToPg2Fun a.val = projToPg2Fun b.val := by
+  have ht : t ≠ 0 := fun ht0 ↦ a.property (by rw [hab, ht0, zero_smul])
+  have h0 : a.val 0 = t * b.val 0 := congrFun hab 0
+  have h1 : a.val 1 = t * b.val 1 := congrFun hab 1
+  have h2 : a.val 2 = t * b.val 2 := congrFun hab 2
+  dsimp only [projToPg2Fun]
+  by_cases hb0 : b.val 0 = 0
+  · have ha0 : a.val 0 = 0 := by rw [h0, hb0, mul_zero]
+    simp only [ha0, hb0, ne_eq, not_true_eq_false, ↓reduceIte]
+    by_cases hb1 : b.val 1 = 0
+    · have ha1 : a.val 1 = 0 := by rw [h1, hb1, mul_zero]
+      simp [ha1, hb1]
+    · have ha1 : a.val 1 ≠ 0 := by rw [h1]; exact mul_ne_zero ht hb1
+      simp only [ha1, hb1, not_false_eq_true, ↓reduceIte]
+      rw [h1, h2, mul_div_mul_left _ _ ht]
+  · have ha0 : a.val 0 ≠ 0 := by rw [h0]; exact mul_ne_zero ht hb0
+    simp only [ha0, hb0, ne_eq, not_false_eq_true, ↓reduceIte]
+    rw [h0, h1, h2, mul_div_mul_left _ _ ht, mul_div_mul_left _ _ ht]
+
+private noncomputable def pg2EquivProjectivization (p : ℕ) [Fact p.Prime] :
+    Unit ⊕ ZMod p ⊕ (ZMod p × ZMod p) ≃ ℙ (ZMod p) (Fin 3 → ZMod p) where
+  toFun u := Projectivization.mk (ZMod p) (projCoordVec u) (projCoordVec_ne_zero u)
+  invFun := Projectivization.lift (fun v ↦ projToPg2Fun v.val) projToPg2Fun_smul
+  left_inv u := by
+    rw [Projectivization.lift_mk]
+    rcases u with ⟨⟩ | x | ⟨x, y⟩ <;> simp [projToPg2Fun, projCoordVec]
+  right_inv q := by
+    induction q using Projectivization.ind with | h v hv =>
+    rw [Projectivization.lift_mk]
+    dsimp only [projToPg2Fun]
+    by_cases hv0 : v 0 ≠ 0
+    · simp only [hv0, ne_eq, not_false_eq_true, ↓reduceIte]
+      rw [Projectivization.mk_eq_mk_iff']
+      refine ⟨(v 0)⁻¹, ?_⟩
+      ext i
+      fin_cases i <;> simp [projCoordVec, div_eq_inv_mul, hv0]
+    · push Not at hv0
+      simp only [hv0, ne_eq, not_true_eq_false, ↓reduceIte]
+      by_cases hv1 : v 1 ≠ 0
+      · simp only [hv1, not_false_eq_true, ↓reduceIte]
+        rw [Projectivization.mk_eq_mk_iff']
+        refine ⟨(v 1)⁻¹, ?_⟩
+        ext i
+        fin_cases i <;> simp [projCoordVec, hv0, div_eq_inv_mul, hv1]
+      · push Not at hv1
+        have hv2 : v 2 ≠ 0 := fun h2 ↦ hv (funext fun i ↦ by fin_cases i <;> assumption)
+        simp only [hv1, not_true_eq_false, ↓reduceIte]
+        rw [Projectivization.mk_eq_mk_iff']
+        refine ⟨(v 2)⁻¹, ?_⟩
+        ext i
+        fin_cases i <;> simp [projCoordVec, hv0, hv1, inv_mul_cancel₀ hv2]
+
+/-- Explicit graph isomorphism between `erdosRenyiPolarityGraph p` on
+`Unit ⊕ ZMod p ⊕ (ZMod p × ZMod p)` and the canonical projective polarity graph
+`projectivePolarityGraph (ZMod p)` on `ℙ (ZMod p) (Fin 3 → ZMod p)` for every prime `p`. -/
+noncomputable def erdosRenyiPolarityGraphIso (p : ℕ) [Fact p.Prime] :
+    erdosRenyiPolarityGraph p ≃g projectivePolarityGraph (ZMod p) where
+  toEquiv := pg2EquivProjectivization p
+  map_rel_iff' {u v} := by
+    dsimp [pg2EquivProjectivization]
+    rw [projectivePolarityGraph_adj_mk, erdosRenyiPolarityGraph_adj, projCoordVec_dotProduct]
+    constructor
+    · rintro ⟨hne, hdot⟩
+      exact ⟨fun h ↦ hne (by rw [h]), hdot⟩
+    · rintro ⟨hne, hdot⟩
+      refine ⟨fun h ↦ hne ?_, hdot⟩
+      exact (pg2EquivProjectivization p).injective h
+
+/-- Action of `erdosRenyiPolarityGraphIso` on any point of `Unit ⊕ ZMod p ⊕ (ZMod p × ZMod p)`. -/
+theorem erdosRenyiPolarityGraphIso_apply (p : ℕ) [Fact p.Prime]
+    (u : Unit ⊕ ZMod p ⊕ (ZMod p × ZMod p)) :
+    erdosRenyiPolarityGraphIso p u =
+      Projectivization.mk (ZMod p)
+        ![(projCoord u).1, (projCoord u).2.1, (projCoord u).2.2]
+        (by rcases u with ⟨⟩ | x | ⟨x, y⟩ <;> intro h <;>
+          [exact one_ne_zero (congrFun h 2); exact one_ne_zero (congrFun h 1);
+           exact one_ne_zero (congrFun h 0)]) := by
+  rcases u with ⟨⟩ | x | ⟨x, y⟩ <;> rfl
 
 /-- The Erdős–Rényi polarity graph `erdosRenyiPolarityGraph p` is $C_4$-free for every prime `p`. -/
 theorem free_cycleGraph_four_erdosRenyiPolarityGraph (p : ℕ) [Fact p.Prime] :
-    (cycleGraph 4).Free (erdosRenyiPolarityGraph p) := by
-  rw [free_cycleGraph_four_iff_card_commonNeighbors_le_one]
-  intro u v huv
-  rw [Finset.card_le_one]
-  intro w₁ hw₁ w₂ hw₂
-  simp only [Finset.mem_inter, mem_neighborFinset, erdosRenyiPolarityGraph_adj] at hw₁ hw₂
-  exact cross_prod_unique huv hw₁.1.2 hw₁.2.2 hw₂.1.2 hw₂.2.2
-
-/-- Counting the $p + 1$ points of $\mathrm{PG}(2, \mathbb{F}_p)$ orthogonal to `u` via the
-bijection between nonzero vectors of the 2-plane `u^⊥` and `(ZMod p)ˣ × PG(u^⊥)`:
-the map `(c, v) ↦ c • projCoord v` injects `Units (ZMod p) × {v | u · v = 0}` onto the
-`p ^ 2 - 1` nonzero solutions of `a₀ z₀ + a₁ z₁ + a₂ z₂ = 0` in `(ZMod p)³`. -/
-private lemma card_orth_erdosRenyiPolarityGraph (p : ℕ) [Fact p.Prime]
-    (u : Unit ⊕ ZMod p ⊕ (ZMod p × ZMod p)) :
-    (Finset.univ.filter fun v ↦ projDot (projCoord u) (projCoord v) = 0).card = p + 1 := by
-  set S := Finset.univ.filter fun v ↦ projDot (projCoord u) (projCoord v) = 0
-  set H := Finset.univ.filter fun w : ZMod p × ZMod p × ZMod p ↦
-    projDot (projCoord u) w = 0 ∧ w ≠ (0, 0, 0)
-  have hH_card : H.card = p ^ 2 - 1 := by
-    -- The hyperplane `{w | projDot (projCoord u) w = 0}` has `p^2` elements (parametrized by the
-    -- two free coordinates); deleting `(0, 0, 0)` leaves `p^2 - 1`.
-    set P := Finset.univ.filter fun w : ZMod p × ZMod p × ZMod p ↦ projDot (projCoord u) w = 0
-    have hP_card : P.card = p ^ 2 := by
-      rcases u with ⟨⟩ | x | ⟨x, y⟩
-      · have heq : P = Finset.univ.image
-            (fun ab : ZMod p × ZMod p ↦ (ab.1, ab.2, (0 : ZMod p))) := by
-          ext ⟨w0, w1, w2⟩
-          simp only [P, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image,
-            Prod.exists, Prod.mk.injEq, projDot, projCoord, zero_mul, zero_add, one_mul]
-          exact ⟨fun h ↦ ⟨w0, w1, rfl, rfl, h.symm⟩, by rintro ⟨a, b, rfl, rfl, rfl⟩; rfl⟩
-        rw [heq, Finset.card_image_of_injective _ (fun ⟨a1, b1⟩ ⟨a2, b2⟩ h ↦ by
-          simp only [Prod.mk.injEq] at h; exact Prod.ext h.1 h.2.1)]
-        simp [ZMod.card, sq]
-      · have heq : P = Finset.univ.image
-            (fun ab : ZMod p × ZMod p ↦ (ab.1, -(x * ab.2), ab.2)) := by
-          ext ⟨w0, w1, w2⟩
-          simp only [P, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image,
-            Prod.exists, Prod.mk.injEq, projDot, projCoord, zero_mul, zero_add, one_mul]
-          exact ⟨fun h ↦ ⟨w0, w2, rfl, (eq_neg_of_add_eq_zero_left h).symm, rfl⟩,
-            by rintro ⟨a, b, _, rfl, rfl⟩; ring⟩
-        rw [heq, Finset.card_image_of_injective _ (fun ⟨a1, b1⟩ ⟨a2, b2⟩ h ↦ by
-          simp only [Prod.mk.injEq] at h; exact Prod.ext h.1 h.2.2)]
-        simp [ZMod.card, sq]
-      · have heq : P = Finset.univ.image
-            (fun ab : ZMod p × ZMod p ↦ (-(x * ab.1 + y * ab.2), ab.1, ab.2)) := by
-          ext ⟨w0, w1, w2⟩
-          simp only [P, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image,
-            Prod.exists, Prod.mk.injEq, projDot, projCoord, one_mul]
-          exact ⟨fun h ↦ ⟨w1, w2, by linear_combination -h, rfl, rfl⟩,
-            by rintro ⟨a, b, rfl, rfl, rfl⟩; ring⟩
-        rw [heq, Finset.card_image_of_injective _ (fun ⟨a1, b1⟩ ⟨a2, b2⟩ h ↦ by
-          simp only [Prod.mk.injEq] at h; exact Prod.ext h.2.1 h.2.2)]
-        simp [ZMod.card, sq]
-    have hH_eq : H = P.erase (0, 0, 0) := by ext w; simp [H, P, and_comm]
-    have h0_mem : (0, 0, 0) ∈ P := by
-      simp only [P, Finset.mem_filter, Finset.mem_univ, true_and]
-      simp [projDot]
-    rw [hH_eq, Finset.card_erase_of_mem h0_mem, hP_card]
-  have hbij : ((Finset.univ : Finset (ZMod p)ˣ) ×ˢ S).card = H.card := by
-    refine Finset.card_bij (fun cv _ ↦ ((cv.1 : ZMod p) * (projCoord cv.2).1,
-        (cv.1 : ZMod p) * (projCoord cv.2).2.1, (cv.1 : ZMod p) * (projCoord cv.2).2.2))
-      (fun ⟨c, v⟩ hcv ↦ ?_) (fun ⟨c₁, v₁⟩ _ ⟨c₂, v₂⟩ _ heq ↦ ?_) (fun ⟨w0, w1, w2⟩ hw ↦ ?_)
-    · simp only [Finset.mem_product, Finset.mem_univ, true_and, S, Finset.mem_filter] at hcv
-      simp only [H, Finset.mem_filter, Finset.mem_univ, true_and]
-      refine ⟨by dsimp only [projDot] at hcv ⊢; linear_combination (c : ZMod p) * hcv, fun h0 ↦ ?_⟩
-      simp only [Prod.mk.injEq] at h0
-      exact projCoord_ne_zero v (Prod.ext ((mul_eq_zero.mp h0.1).resolve_left c.ne_zero)
-        (Prod.ext ((mul_eq_zero.mp h0.2.1).resolve_left c.ne_zero)
-          ((mul_eq_zero.mp h0.2.2).resolve_left c.ne_zero)))
-    · simp only [Prod.mk.injEq] at heq
-      have hv : v₁ = v₂ := projCoord_eq_of_smul (div_ne_zero c₂.ne_zero c₁.ne_zero)
-        (by rw [div_mul_eq_mul_div, ← heq.1, mul_div_cancel_left₀ _ c₁.ne_zero])
-        (by rw [div_mul_eq_mul_div, ← heq.2.1, mul_div_cancel_left₀ _ c₁.ne_zero])
-        (by rw [div_mul_eq_mul_div, ← heq.2.2, mul_div_cancel_left₀ _ c₁.ne_zero])
-      subst hv
-      have hc : (c₁ : ZMod p) = (c₂ : ZMod p) := by
-        rcases v₁ with ⟨⟩ | x | ⟨x, y⟩ <;> simp only [projCoord, mul_one] at heq
-        · exact heq.2.2
-        · exact heq.2.1
-        · exact heq.1
-      exact Prod.ext (Units.ext hc) rfl
-    · simp only [H, Finset.mem_filter, Finset.mem_univ, true_and] at hw
-      by_cases hw0 : w0 ≠ 0
-      · refine ⟨(Units.mk0 w0 hw0, .inr (.inr (w1 / w0, w2 / w0))), ?_, ?_⟩
-        · simp only [Finset.mem_product, Finset.mem_univ, true_and, S, Finset.mem_filter]
-          have : projDot (projCoord u) (projCoord (.inr (.inr (w1 / w0, w2 / w0)))) =
-              projDot (projCoord u) (w0, w1, w2) / w0 := by
-            dsimp only [projDot, projCoord]; field_simp [hw0]
-          rw [this, hw.1, zero_div]
-        · simp [projCoord, mul_div_cancel₀ _ hw0]
-      · push Not at hw0
-        by_cases hw1 : w1 ≠ 0
-        · refine ⟨(Units.mk0 w1 hw1, .inr (.inl (w2 / w1))), ?_, ?_⟩
-          · simp only [Finset.mem_product, Finset.mem_univ, true_and, S, Finset.mem_filter]
-            have : projDot (projCoord u) (projCoord (.inr (.inl (w2 / w1)))) =
-                projDot (projCoord u) (w0, w1, w2) / w1 := by
-              dsimp only [projDot, projCoord]; rw [hw0]; field_simp [hw1]; ring
-            rw [this, hw.1, zero_div]
-          · simp [projCoord, hw0, mul_div_cancel₀ _ hw1]
-        · push Not at hw1
-          have hw2 : w2 ≠ 0 := fun h ↦ hw.2 (by simp [hw0, hw1, h])
-          refine ⟨(Units.mk0 w2 hw2, .inl ()), ?_, ?_⟩
-          · simp only [Finset.mem_product, Finset.mem_univ, true_and, S, Finset.mem_filter]
-            have : projDot (projCoord u) (projCoord (.inl ())) =
-                projDot (projCoord u) (w0, w1, w2) / w2 := by
-              dsimp only [projDot, projCoord]; rw [hw0, hw1]; field_simp [hw2]; ring
-            rw [this, hw.1, zero_div]
-          · simp [projCoord, hw0, hw1]
-  rw [Finset.card_product, Finset.card_univ, ZMod.card_units_eq_totient,
-    Nat.totient_prime Fact.out, hH_card] at hbij
-  have hp2 : 2 ≤ p := (Fact.out : Nat.Prime p).two_le
-  have hmul : (p - 1) * S.card = (p - 1) * (p + 1) := by
-    rw [hbij]; zify [show 1 ≤ p by omega, show 1 ≤ p ^ 2 by nlinarith]; ring
-  exact Nat.eq_of_mul_eq_mul_left (by omega) hmul
+    (cycleGraph 4).Free (erdosRenyiPolarityGraph p) :=
+  (free_congr Iso.refl (erdosRenyiPolarityGraphIso p).symm).mp
+    (free_cycleGraph_four_projectivePolarityGraph (ZMod p))
 
 /-- Every vertex of `erdosRenyiPolarityGraph p` has degree at least `p`. -/
 theorem degree_erdosRenyiPolarityGraph_ge (p : ℕ) [Fact p.Prime]
     (u : Unit ⊕ ZMod p ⊕ (ZMod p × ZMod p)) : p ≤ (erdosRenyiPolarityGraph p).degree u := by
-  let S := Finset.univ.filter fun v ↦ projDot (projCoord u) (projCoord v) = 0
-  have hS_card : S.card = p + 1 := card_orth_erdosRenyiPolarityGraph p u
-  have hN_eq : (erdosRenyiPolarityGraph p).neighborFinset u = S.erase u := by
-    ext v
-    simp only [mem_neighborFinset, erdosRenyiPolarityGraph_adj, S, Finset.mem_erase,
-      Finset.mem_filter, Finset.mem_univ, true_and, ne_comm]
-  rw [← card_neighborFinset_eq_degree, hN_eq]
-  have hle : S.card - 1 ≤ (S.erase u).card := Finset.pred_card_le_card_erase
-  omega
+  classical
+  let iso := erdosRenyiPolarityGraphIso p
+  have hdeg : (projectivePolarityGraph (ZMod p)).degree (iso u) =
+      (erdosRenyiPolarityGraph p).degree u := iso.degree_eq u
+  rw [← hdeg]
+  simpa [ZMod.card] using card_le_degree_projectivePolarityGraph (ZMod p) (iso u)
 
 /-- Handshaking lower bound on the edge count of `erdosRenyiPolarityGraph p`:
 `p * (p ^ 2 + p + 1) / 2 ≤ |E(erdosRenyiPolarityGraph p)|`. -/
 theorem card_edgeFinset_erdosRenyiPolarityGraph_ge (p : ℕ) [Fact p.Prime] :
     p * (p ^ 2 + p + 1) / 2 ≤ (erdosRenyiPolarityGraph p).edgeFinset.card := by
-  have hsum := (erdosRenyiPolarityGraph p).sum_degrees_eq_twice_card_edges
-  have hge : p * (p ^ 2 + p + 1) ≤
-      ∑ u : Unit ⊕ ZMod p ⊕ (ZMod p × ZMod p), (erdosRenyiPolarityGraph p).degree u := by
-    calc p * (p ^ 2 + p + 1)
-        = ∑ _u : Unit ⊕ ZMod p ⊕ (ZMod p × ZMod p), p := by
-            rw [Finset.sum_const, Finset.card_univ, card_vertex_erdosRenyiPolarityGraph,
-              smul_eq_mul, mul_comm]
-      _ ≤ ∑ u : Unit ⊕ ZMod p ⊕ (ZMod p × ZMod p), (erdosRenyiPolarityGraph p).degree u :=
-          Finset.sum_le_sum fun u _ ↦ degree_erdosRenyiPolarityGraph_ge p u
-  omega
+  classical
+  have hedge := (erdosRenyiPolarityGraphIso p).card_edgeFinset_eq
+  rw [hedge]
+  simpa [ZMod.card] using card_edgeFinset_projectivePolarityGraph_ge (ZMod p)
 
 /-- Lower bound on `ex(n, C_4)` from any prime `p` with `p ^ 2 + p + 1 ≤ n`:
 `p * (p ^ 2 + p + 1) / 2 ≤ extremalNumber n (cycleGraph 4)`. -/
@@ -460,10 +350,11 @@ theorem extremalNumber_cycleGraph_four_ge_of_prime {p n : ℕ} [Fact p.Prime]
     (hpn : p ^ 2 + p + 1 ≤ n) :
     p * (p ^ 2 + p + 1) / 2 ≤ extremalNumber n (cycleGraph 4) := by
   classical
-  let V := Unit ⊕ ZMod p ⊕ (ZMod p × ZMod p)
-  have hcard : Fintype.card V = p ^ 2 + p + 1 := card_vertex_erdosRenyiPolarityGraph p
+  let V := ℙ (ZMod p) (Fin 3 → ZMod p)
+  have hcard : Fintype.card V = p ^ 2 + p + 1 := by
+    rw [card_projectivePolarityGraph, ZMod.card]
   let f : V ↪ Fin n := (Fintype.equivFinOfCardEq hcard).toEmbedding.trans (Fin.castLEEmb hpn)
-  let G : SimpleGraph (Fin n) := (erdosRenyiPolarityGraph p).map f
+  let G : SimpleGraph (Fin n) := (projectivePolarityGraph (ZMod p)).map f
   have hfree : (cycleGraph 4).Free G := by
     rintro ⟨c⟩
     have himg : ∀ i : Fin 4, ∃ v : V, f v = c i := fun i ↦ by
@@ -471,7 +362,7 @@ theorem extremalNumber_cycleGraph_four_ge_of_prime {p n : ℕ} [Fact p.Prime]
       obtain ⟨_, u, _, _, hu, _⟩ := c.toHom.map_adj hadj_i
       exact ⟨u, hu⟩
     choose g hg using himg
-    exact free_cycleGraph_four_erdosRenyiPolarityGraph p ⟨{
+    exact free_cycleGraph_four_projectivePolarityGraph (ZMod p) ⟨{
       toHom := {
         toFun := g
         map_rel' := fun {i j} hadj ↦ by
@@ -480,113 +371,15 @@ theorem extremalNumber_cycleGraph_four_ge_of_prime {p n : ℕ} [Fact p.Prime]
           exact huv }
       injective' := fun i j hij ↦ c.injective (by
         change c i = c j; rw [← hg i, ← hg j]; exact congrArg f hij) }⟩
-  have hedges : (erdosRenyiPolarityGraph p).edgeFinset.card ≤ G.edgeFinset.card := by
-    rw [← (erdosRenyiPolarityGraph p).card_edgeSet, ← G.card_edgeSet]
+  have hedges : (projectivePolarityGraph (ZMod p)).edgeFinset.card ≤ G.edgeFinset.card := by
+    rw [← (projectivePolarityGraph (ZMod p)).card_edgeSet, ← G.card_edgeSet]
     exact Fintype.card_le_of_injective _
-      (Embedding.map f (erdosRenyiPolarityGraph p)).mapEdgeSet.injective
+      (Embedding.map f (projectivePolarityGraph (ZMod p))).mapEdgeSet.injective
   have hex : G.edgeFinset.card ≤ extremalNumber n (cycleGraph 4) := by
     simpa [Fintype.card_fin] using card_edgeFinset_le_extremalNumber hfree
-  exact (card_edgeFinset_erdosRenyiPolarityGraph_ge p).trans (hedges.trans hex)
-
-open scoped NumberField in
-private lemma tendsto_primeCounting_floor_div_log :
-    Tendsto (fun u : ℝ ↦ (Nat.primeCounting ⌊u⌋₊ : ℝ) / (u / Real.log u)) atTop (𝓝 1) := by
-  have heq : TauCeti.primeCount ℚ Set.univ = fun u : ℝ ↦ (Nat.primeCounting ⌊u⌋₊ : ℝ) := by
-    ext u
-    have hinj : Function.Injective (Rat.HeightOneSpectrum.natGenerator (R := 𝓞 ℚ)) :=
-      fun v w h ↦ IsDedekindDomain.HeightOneSpectrum.ext <| by
-        rw [Rat.HeightOneSpectrum.asIdeal_eq_span_natGenerator,
-          Rat.HeightOneSpectrum.asIdeal_eq_span_natGenerator, h]
-    have himg : (TauCeti.primesLE ℚ u).image Rat.HeightOneSpectrum.natGenerator =
-        (Finset.range (⌊u⌋₊ + 1)).filter Nat.Prime := by
-      ext p
-      simp only [Finset.mem_image, TauCeti.mem_normLE, Finset.mem_filter, Finset.mem_range,
-        Nat.lt_succ_iff]
-      refine ⟨fun ⟨v, hv, hgen⟩ ↦ ?_, fun ⟨hp_le, hp⟩ ↦ ?_⟩
-      · subst hgen; rw [Rat.HeightOneSpectrum.absNorm_asIdeal] at hv
-        exact ⟨Nat.le_floor hv, Rat.HeightOneSpectrum.prime_natGenerator v⟩
-      · have hp2 : 2 ≤ p := hp.two_le
-        have hu0 : 0 ≤ u := by
-          by_contra! hneg; rw [Nat.floor_of_nonpos hneg.le] at hp_le; omega
-        obtain ⟨v, hv⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq hp
-        exact ⟨v, hv ▸ (Nat.cast_le.mpr hp_le).trans (Nat.floor_le hu0),
-          Rat.HeightOneSpectrum.absNorm_asIdeal v ▸ hv⟩
-    rw [TauCeti.primeCount_apply, Set.indicator_univ]
-    simp only [Pi.one_apply, Finset.sum_const, nsmul_eq_mul, mul_one]
-    rw [← Finset.card_image_of_injective _ hinj, himg]
-    have hcount : ((Finset.range (⌊u⌋₊ + 1)).filter Nat.Prime).card = Nat.primeCounting ⌊u⌋₊ := by
-      rw [Nat.primeCounting, Nat.primeCounting', Nat.count_eq_card_filter_range]
-    rw [hcount]
-  have hne : ∀ᶠ u : ℝ in atTop, u / Real.log u ≠ 0 :=
-    (eventually_ge_atTop (2 : ℝ)).mono fun u hu ↦
-      (_root_.div_pos (by linarith) (Real.log_pos (by linarith))).ne'
-  have hequiv := TauCeti.primeCount_univ_isEquivalent_div_log ℚ
-  rwa [heq, Asymptotics.isEquivalent_iff_tendsto_one hne] at hequiv
-
-private lemma exists_prime_in_ratio_interval {c : ℝ} (hc0 : 0 < c) (hc1 : c < 1) :
-    ∀ᶠ x : ℝ in atTop, ∃ p : ℕ, Nat.Prime p ∧ c * x < (p : ℝ) ∧ (p : ℝ) ≤ x := by
-  have hPNT := tendsto_primeCounting_floor_div_log
-  have hPNTc : Tendsto (fun x : ℝ ↦ (Nat.primeCounting ⌊c * x⌋₊ : ℝ) / ((c * x) / Real.log (c * x)))
-      atTop (𝓝 1) := hPNT.comp (tendsto_id.const_mul_atTop hc0)
-  have hlog_ratio : Tendsto (fun x : ℝ ↦ Real.log x / Real.log (c * x)) atTop (𝓝 1) := by
-    have hinv : Tendsto (fun x : ℝ ↦ Real.log c * (Real.log x)⁻¹ + 1)
-        atTop (𝓝 (Real.log c * 0 + 1)) :=
-      ((tendsto_inv_atTop_zero.comp Real.tendsto_log_atTop).const_mul (Real.log c)).add
-        tendsto_const_nhds
-    rw [mul_zero, zero_add] at hinv
-    have hinv2 := hinv.inv₀ one_ne_zero; rw [inv_one] at hinv2
-    refine hinv2.congr' ?_
-    filter_upwards [eventually_ge_atTop (max 2 (2 / c))] with x hx
-    have hx2 : 2 ≤ x := (le_max_left _ _).trans hx
-    have hcx2 : 2 ≤ c * x := by
-      have hmul := mul_le_mul_of_nonneg_left ((le_max_right _ _).trans hx) hc0.le
-      rwa [mul_div_cancel₀ _ hc0.ne'] at hmul
-    have hlogx : Real.log x ≠ 0 := (Real.log_pos (by linarith)).ne'
-    rw [Real.log_mul hc0.ne' (by linarith)]; field_simp [hlogx]
-  have hc_term : Tendsto (fun x : ℝ ↦ (Nat.primeCounting ⌊c * x⌋₊ : ℝ) / (x / Real.log x))
-      atTop (𝓝 c) := by
-    have hprod := (hPNTc.mul hlog_ratio).const_mul c; simp only [mul_one] at hprod
-    refine hprod.congr' ?_
-    filter_upwards [eventually_ge_atTop (max 2 (2 / c))] with x hx
-    have hx2 : 2 ≤ x := (le_max_left _ _).trans hx
-    have hcx2 : 2 ≤ c * x := by
-      have hmul := mul_le_mul_of_nonneg_left ((le_max_right _ _).trans hx) hc0.le
-      rwa [mul_div_cancel₀ _ hc0.ne'] at hmul
-    have hx0 : x ≠ 0 := by linarith
-    have hlogx : Real.log x ≠ 0 := (Real.log_pos (by linarith)).ne'
-    have hlogcx : Real.log (c * x) ≠ 0 := (Real.log_pos (by linarith)).ne'
-    field_simp [hc0.ne', hx0, hlogx, hlogcx]
-  have hdiff : Tendsto
-      (fun x : ℝ ↦ ((Nat.primeCounting ⌊x⌋₊ : ℝ) - (Nat.primeCounting ⌊c * x⌋₊ : ℝ)) /
-        (x / Real.log x)) atTop (𝓝 (1 - c)) :=
-    (hPNT.sub hc_term).congr fun x ↦ (sub_div _ _ _).symm
-  filter_upwards [eventually_ge_atTop (max 2 (2 / c)),
-    hdiff.eventually (lt_mem_nhds (sub_pos.mpr hc1))] with x hx hdiff_pos
-  have hx2 : 2 ≤ x := (le_max_left _ _).trans hx
-  have hquot_pos : 0 < x / Real.log x := _root_.div_pos (by linarith) (Real.log_pos (by linarith))
-  have hnum_pos : (0 : ℝ) < (Nat.primeCounting ⌊x⌋₊ : ℝ) - (Nat.primeCounting ⌊c * x⌋₊ : ℝ) := by
-    have := mul_pos hdiff_pos hquot_pos; rwa [div_mul_cancel₀ _ hquot_pos.ne'] at this
-  have hlt_nat : Nat.primeCounting ⌊c * x⌋₊ < Nat.primeCounting ⌊x⌋₊ := by
-    exact_mod_cast sub_pos.mp hnum_pos
-  have hsub_pos : 0 < ((Ioc ⌊c * x⌋₊ ⌊x⌋₊).filter Nat.Prime).card := by
-    have hle : ⌊c * x⌋₊ ≤ ⌊x⌋₊ := Nat.floor_le_floor (by nlinarith)
-    have hset : (Ioc ⌊c * x⌋₊ ⌊x⌋₊).filter Nat.Prime =
-        (Finset.range (⌊x⌋₊ + 1)).filter Nat.Prime \
-          (Finset.range (⌊c * x⌋₊ + 1)).filter Nat.Prime := by
-      ext p; simp only [Finset.mem_filter, Finset.mem_Ioc, Finset.mem_sdiff, Finset.mem_range,
-        Nat.lt_succ_iff]; grind
-    rw [hset, Finset.card_sdiff_of_subset
-      (Finset.filter_subset_filter _ (Finset.range_mono (Nat.succ_le_succ hle)))]
-    have hc1' : ((Finset.range (⌊x⌋₊ + 1)).filter Nat.Prime).card = Nat.primeCounting ⌊x⌋₊ := by
-      rw [Nat.primeCounting, Nat.primeCounting', Nat.count_eq_card_filter_range]
-    have hc2' : ((Finset.range (⌊c * x⌋₊ + 1)).filter Nat.Prime).card =
-        Nat.primeCounting ⌊c * x⌋₊ := by
-      rw [Nat.primeCounting, Nat.primeCounting', Nat.count_eq_card_filter_range]
-    rw [hc1', hc2']; omega
-  obtain ⟨p, hp⟩ := Finset.card_pos.mp hsub_pos
-  rw [Finset.mem_filter, Finset.mem_Ioc] at hp
-  exact ⟨p, hp.2, (Nat.floor_lt (by positivity)).mp hp.1.1,
-    (Nat.le_floor_iff (by linarith)).mp hp.1.2⟩
+  have hge : p * (p ^ 2 + p + 1) / 2 ≤ (projectivePolarityGraph (ZMod p)).edgeFinset.card := by
+    simpa [ZMod.card] using card_edgeFinset_projectivePolarityGraph_ge (ZMod p)
+  exact hge.trans (hedges.trans hex)
 
 /-- **Exact $C_4$ Turán Asymptotic Theorem** (Erdős–Rényi, Brown, Reiman):
 $$\lim_{n \to \infty} \frac{\mathrm{ex}(n, C_4)}{n^{3/2}} = \frac{1}{2}.$$ -/
@@ -624,11 +417,9 @@ theorem tendsto_extremalNumber_cycleGraph_four_div_rpow :
     set δ : ℝ := min (ε / 4) (1 / 8)
     have hδ0 : 0 < δ := by positivity
     have hδ_lt : δ < 1 / 2 := lt_of_le_of_lt (min_le_right _ _) (by norm_num)
-    set c : ℝ := 1 - δ
     have hx_atTop : Tendsto (fun n : ℕ ↦ Real.sqrt (n : ℝ) - 1) atTop atTop := by
       simpa [sub_eq_add_neg] using hsqrt_atTop.atTop_add (tendsto_const_nhds (x := (-1 : ℝ)))
-    have hprimes := hx_atTop.eventually
-      (exists_prime_in_ratio_interval (by linarith : 0 < c) (by linarith : c < 1))
+    have hprimes := hx_atTop.eventually (Nat.eventually_exists_prime_mem_Ioc_sub hδ0)
     filter_upwards [eventually_ge_atTop 16, hprimes, hsqrt_atTop.eventually_ge_atTop (4 / δ)]
       with n hn16 ⟨p, hp_prime, hp_lo, hp_hi⟩ hsq_big
     have : Fact p.Prime := ⟨hp_prime⟩
@@ -650,8 +441,7 @@ theorem tendsto_extremalNumber_cycleGraph_four_div_rpow :
     have h4 : (4 : ℝ) ≤ δ * Real.sqrt (n : ℝ) := by
       have := mul_le_mul_of_nonneg_left hsq_big hδ0.le
       rwa [mul_div_cancel₀ _ hδ0.ne'] at this
-    have hp_ge_sq : (1 - 2 * δ) * Real.sqrt (n : ℝ) ≤ (p : ℝ) := by
-      dsimp only [c] at hp_lo; nlinarith
+    have hp_ge_sq : (1 - 2 * δ) * Real.sqrt (n : ℝ) ≤ (p : ℝ) := by nlinarith
     have hrpow_eq : (n : ℝ) ^ ((3 : ℝ) / 2) = Real.sqrt (n : ℝ) ^ 3 := by
       rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul hn_pos.le]; norm_num
     have hrpow_pos : (0 : ℝ) < (n : ℝ) ^ ((3 : ℝ) / 2) := Real.rpow_pos_of_pos hn_pos _
@@ -854,7 +644,7 @@ private lemma exists_high_degree_in_distTwoGraph {W : Type*} [Fintype W]
       exact div_le_div_of_nonneg_right h2 (by positivity)
     exact h3.trans (h1.trans hE_real)
   have hE_sum_deg : E_ord.card =
-      ∑ u ∈ U.attach, ((H.induce (U : Set W)).neighborSet ⟨u.1, u.2⟩).ncard := by
+      ∑ u ∈ U.attach, ((H.induce (U : Set W)).neighborSet ⟨u.val, u.property⟩).ncard := by
     have h1 : E_ord.card = ∑ u ∈ U, (U.filter fun v ↦ H.Adj u v).card := by
       have h2 : E_ord = U.biUnion
           (fun u ↦ (U.filter fun v ↦ H.Adj u v).image (fun v ↦ (u, v))) := by
@@ -883,9 +673,9 @@ private lemma exists_high_degree_in_distTwoGraph {W : Type*} [Fintype W]
   have hsum_lt : (E_ord.card : ℝ) <
       (U.card : ℝ) * (((d - 1 : ℕ) : ℝ) ^ 2 / (2 * (Fintype.card W : ℝ)) * (U.card : ℝ)) := by
     rw [hE_sum_deg, Nat.cast_sum]
-    calc ∑ u ∈ U.attach, (((H.induce (U : Set W)).neighborSet ⟨u.1, u.2⟩).ncard : ℝ)
+    calc ∑ u ∈ U.attach, (((H.induce (U : Set W)).neighborSet ⟨u.val, u.property⟩).ncard : ℝ)
         < ∑ _u ∈ U.attach, (((d - 1 : ℕ) : ℝ) ^ 2 / (2 * (Fintype.card W : ℝ)) * (U.card : ℝ)) :=
-          Finset.sum_lt_sum_of_nonempty hU_nonempty fun u _ ↦ hall ⟨u.1, u.2⟩
+          Finset.sum_lt_sum_of_nonempty hU_nonempty fun u _ ↦ hall ⟨u.val, u.property⟩
       _ = (U.card : ℝ) * (((d - 1 : ℕ) : ℝ) ^ 2 / (2 * (Fintype.card W : ℝ)) * (U.card : ℝ)) := by
           rw [Finset.sum_const, Finset.card_attach, nsmul_eq_mul]
   linarith
@@ -912,7 +702,7 @@ private lemma choose_le_exp_mul_div_pow {m k : ℕ} (hk : 1 ≤ k) :
       (fun i _ ↦ by positivity) (Finset.mem_range.mpr (Nat.lt_succ_self k))).trans
       (Real.sum_le_exp_of_nonneg (Nat.cast_nonneg k) (k + 1))
   have h3 : (k : ℝ) ^ k ≤ (k.factorial : ℝ) * (Real.exp 1) ^ k := by
-    rw [← Real.exp_nat_mul, mul_one, mul_comm]
+    rw [← Real.exp_natCast_mul, mul_one, mul_comm]
     exact (div_le_iff₀ (Nat.cast_pos.mpr (Nat.factorial_pos k))).mp h2
   rw [div_pow, mul_pow, le_div_iff₀ (pow_pos hk_pos k)]
   calc (m.choose k : ℝ) * (k : ℝ) ^ k
@@ -940,7 +730,7 @@ private lemma indepSetCount_distTwoGraph_le_exp_sqrt {W : Type*} [Fintype W]
       have h2_le_exp : (2 : ℝ) ^ N ≤ Real.exp (N : ℝ) := by
         calc (2 : ℝ) ^ N ≤ (Real.exp 1) ^ N :=
               pow_le_pow_left₀ (by norm_num) (by linarith [Real.add_one_le_exp (1 : ℝ)]) N
-          _ = Real.exp (N : ℝ) := by rw [← Real.exp_nat_mul, mul_one]
+          _ = Real.exp (N : ℝ) := by rw [← Real.exp_natCast_mul, mul_one]
       have hN_r : (N : ℝ) ≤ 27 := by exact_mod_cast hN_le
       exact htriv.trans (h2_le_exp.trans (Real.exp_le_exp.mpr (by linarith)))
     · have htriv : ((distTwoGraph I').nIndepSetCount d : ℝ) ≤ ((N : ℝ) + 1) ^ d := by
@@ -1135,7 +925,7 @@ private lemma indepSetCount_distTwoGraph_le_exp_sqrt {W : Type*} [Fintype W]
           have h2 : (1 / 4 : ℝ) ≤ Real.exp (-1) := by
             calc (1 / 4 : ℝ) = (1 / 2 : ℝ) ^ 2 := by norm_num
               _ ≤ Real.exp (-1 / 2) ^ 2 := pow_le_pow_left₀ (by norm_num) h1 2
-              _ = Real.exp (-1) := by rw [← Real.exp_nat_mul]; norm_num
+              _ = Real.exp (-1) := by rw [← Real.exp_natCast_mul]; norm_num
           rw [Real.exp_neg] at h2
           have h3 := mul_le_mul_of_nonneg_right h2 (Real.exp_pos 1).le
           rw [inv_mul_cancel₀ (Real.exp_pos 1).ne'] at h3
@@ -1450,7 +1240,7 @@ theorem card_c4FreeSubgraphs_top_fin_four_lt :
     have hcard_e : Fintype.card (⊤ : SimpleGraph (Fin 4)).edgeSet = 6 := by
       rw [card_edgeSet]; decide
     have hequiv : SimpleGraph (Fin 4) ≃ ((⊤ : SimpleGraph (Fin 4)).edgeSet → Bool) :=
-      { toFun := fun G e ↦ decide (e.1 ∈ G.edgeSet)
+      { toFun := fun G e ↦ decide (e.val ∈ G.edgeSet)
         invFun := fun f ↦ SimpleGraph.fromEdgeSet {e | ∃ h : e ∈ (⊤ : SimpleGraph (Fin 4)).edgeSet,
           f ⟨e, h⟩ = true}
         left_inv := fun G ↦ by

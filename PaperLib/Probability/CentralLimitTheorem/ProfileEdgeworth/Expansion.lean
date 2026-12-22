@@ -39,6 +39,11 @@ horizontal complex strips:
   `ProbabilityTheory.bilateralLatticeLaplace_poissonLatticeProfile`,
   `ProbabilityTheory.kms_exp_poissonLatticeProfile_expansion`: non-vacuity benchmark on the
   unnormalized Poisson lattice profile.
+
+## References
+
+* Emmanuel Kammerer, *Depth profile of depth-weighted trees with bounded weights*,
+  arXiv:2607.05366 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -811,7 +816,7 @@ theorem kms_lattice_edgeworth_expansion_iSup {μ : ℕ → ℤ → ℝ} {w : ℕ
           kmsEdgeworthTerm φ W_inf (w n) (β : ℝ) r k| ≤ B := fun k β ↦ by
       dsimp only [B]
       rw [le_div_iff₀' hrpow_pos]
-      exact hbd k β.1 β.2
+      exact hbd k β.val β.property
     have hsup_le : (⨆ (k : ℤ) (β : K),
         |Real.exp ((β : ℝ) * k - w n * (φ (β : ℂ)).re) * μ n k -
           kmsEdgeworthTerm φ W_inf (w n) (β : ℝ) r k|) ≤ B :=
@@ -938,7 +943,7 @@ theorem bilateralLatticeLaplace_poissonLatticeProfile (w : ℝ) (z : ℂ) :
   have hterm : ∀ m : ℕ,
       (poissonLatticeProfile w (m : ℤ) : ℂ) * Complex.exp (z * ((m : ℤ) : ℂ)) =
         ((w : ℂ) * Complex.exp z) ^ m / (m.factorial : ℂ) := fun m ↦ by
-    rw [poissonLatticeProfile_natCast, Int.cast_natCast, mul_comm z, Complex.exp_nat_mul]
+    rw [poissonLatticeProfile_natCast, Int.cast_natCast, mul_comm z, Complex.exp_natCast_mul]
     push_cast
     rw [mul_pow, div_mul_eq_mul_div]
   simp_rw [hterm]
@@ -966,7 +971,7 @@ theorem kms_exp_poissonLatticeProfile_expansion (r : ℕ) {B : ℝ}
     · refine (Real.summable_pow_div_factorial (((n : ℝ) + 1) * Real.exp β)).congr fun m ↦ ?_
       rw [Function.comp_apply, poissonLatticeProfile_natCast,
         abs_of_nonneg (by positivity : 0 ≤ ((n : ℝ) + 1) ^ m / (m.factorial : ℝ)),
-        Int.cast_natCast, mul_comm β, Real.exp_nat_mul, mul_pow, div_mul_eq_mul_div]
+        Int.cast_natCast, mul_comm β, Real.exp_natCast_mul, mul_pow, div_mul_eq_mul_div]
   · intro L _ _ ε hε
     refine Filter.Eventually.of_forall fun n z _ ↦ ?_
     rw [bilateralLatticeLaplace_poissonLatticeProfile, ← Complex.exp_add,

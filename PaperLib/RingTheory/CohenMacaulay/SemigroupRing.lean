@@ -50,6 +50,11 @@ non-Cohen–Macaulay witnesses.
   `AddMonoidAlgebra.isCohenMacaulay_veroneseQuadricSubmonoid`,
   `AffineAddMonoid.quarticSubmonoid`, `AddMonoidAlgebra.not_isCohenMacaulay_quarticSubmonoid`:
   concrete Cohen–Macaulay witnesses and Macaulay's non-Cohen–Macaulay quartic curve semigroup.
+
+## References
+
+* I. García-Marco, R. Tapia-Ramos, A. Vigneron-Tenorio, *A note on strong affine semigroups*,
+  arXiv:2606.28420 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -323,14 +328,14 @@ private lemma simplicialAlgHom_injective {k : Type u} [Field k] {p : ℕ}
   have hmap : simplicialAlgHom k e (∑ d ∈ P.support, MvPolynomial.monomial d (P.coeff d)) =
       ∑ d ∈ P.support, simplicialAlgHom k e (MvPolynomial.monomial d (P.coeff d)) :=
     map_sum (simplicialAlgHom k e) _ _
-  rw [hmap, coeff_sum, Finsupp.coe_finsetSum, Finset.sum_apply,
-    AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hcoeff
+  rw [hmap, coeff_sum, FunLike.coe_sum, Finset.sum_apply,
+    AddMonoidAlgebra.coeff_zero, zero_apply] at hcoeff
   simp only [simplicialAlgHom_monomial, coeff_single, Finsupp.single_apply] at hcoeff
   by_cases hd₀ : d₀ ∈ P.support
   · rw [Finset.sum_eq_single d₀
-      (fun d _ hd ↦ ite_eq_right_iff.mpr fun heq ↦ absurd (hφ heq) hd)
+      (fun d _ hd ↦ ite_eq_right_iff.mpr fun heq ↦ absurd (hφ heq.symm) hd)
       (fun h ↦ absurd hd₀ h)] at hcoeff
-    simp only [↓reduceIte] at hcoeff
+    rw [ite_eq_left rfl] at hcoeff
     simpa using hcoeff
   · exact (not_not.mp (MvPolynomial.mem_support_iff.not.mp hd₀)).trans (by simp)
 
@@ -581,20 +586,20 @@ theorem mem_mrange_grothendieckOf_of_isCohenMacaulay {k : Type u} [Field k] {p :
   rw [Submodule.mem_smul_pointwise_iff_exists] at hmem_span
   obtain ⟨w, _, hw⟩ := hmem_span
   obtain ⟨⟨f, u⟩, rfl⟩ := IsLocalization.mk'_surjective 𝔪.primeCompl w
-  have hu_notMem : u.1 ∉ 𝔪 := u.2
-  have hloc_eq : φ (u.1 * single sᵢ (1 : k)) = φ (single (e i) (1 : k) * f) := by
-    calc φ (u.1 * single sᵢ (1 : k))
-        = φ u.1 * φ (single sᵢ (1 : k)) := map_mul _ _ _
-      _ = φ u.1 * (xᵢ * IsLocalization.mk' L f u) := by rw [← hw, smul_eq_mul]
-      _ = xᵢ * (φ u.1 * IsLocalization.mk' L f u) := by ring
+  have hu_notMem : u.val ∉ 𝔪 := u.property
+  have hloc_eq : φ (u.val * single sᵢ (1 : k)) = φ (single (e i) (1 : k) * f) := by
+    calc φ (u.val * single sᵢ (1 : k))
+        = φ u.val * φ (single sᵢ (1 : k)) := map_mul _ _ _
+      _ = φ u.val * (xᵢ * IsLocalization.mk' L f u) := by rw [← hw, smul_eq_mul]
+      _ = xᵢ * (φ u.val * IsLocalization.mk' L f u) := by ring
       _ = xᵢ * φ f := by rw [IsLocalization.mul_mk'_eq_mk'_of_mul,
           IsLocalization.mk'_mul_cancel_left]
       _ = φ (single (e i) (1 : k) * f) := (map_mul _ _ _).symm
-  have hring_eq : u.1 * single sᵢ (1 : k) = single (e i) (1 : k) * f :=
+  have hring_eq : u.val * single sᵢ (1 : k) = single (e i) (1 : k) * f :=
     IsLocalization.injective L (𝔪.primeCompl_le_nonZeroDivisors) hloc_eq
-  have hcoeff_lhs : (u.1 * single sᵢ (1 : k)).coeff sᵢ = u.1.coeff 0 := by
+  have hcoeff_lhs : (u.val * single sᵢ (1 : k)).coeff sᵢ = u.val.coeff 0 := by
     rw [coeff_mul_single_eq_coeff_mul (0 : S) (fun m _ ↦ by simp), mul_one]
-  have hu0 : u.1.coeff 0 ≠ 0 := by
+  have hu0 : u.val.coeff 0 ≠ 0 := by
     intro h0
     exact hu_notMem (mem_pointedMaximalIdeal_iff.mpr h0)
   have hcoeff_rhs : (single (e i) (1 : k) * f).coeff sᵢ ≠ 0 := by
@@ -613,9 +618,9 @@ theorem mem_mrange_grothendieckOf_of_isCohenMacaulay {k : Type u} [Field k] {p :
   exact add_right_cancel hsum
 
 private lemma grothendieck_mk_eq_sub {S : Type*} [AddCommMonoid S] (a b : (⊤ : AddSubmonoid S)) :
-    AddLocalization.mk a.1 b =
-      Algebra.GrothendieckAddGroup.of a.1 - Algebra.GrothendieckAddGroup.of b.1 := by
-  change AddLocalization.mk a.1 b = AddLocalization.mk a.1 0 - AddLocalization.mk b.1 0
+    AddLocalization.mk a.val b =
+      Algebra.GrothendieckAddGroup.of a.val - Algebra.GrothendieckAddGroup.of b.val := by
+  change AddLocalization.mk a.val b = AddLocalization.mk a.val 0 - AddLocalization.mk b.val 0
   rw [Algebra.GrothendieckAddGroup.mk_sub_mk]
   simp only [ZeroMemClass.coe_zero, add_zero, zero_add]
 
@@ -632,16 +637,16 @@ theorem mem_of_mem_add_of_isCohenMacaulay {k : Type u} [Field k] {p : ℕ}
     (hCM : TauCeti.Ring.IsCohenMacaulay (AddMonoidAlgebra k S))
     {i j : Fin p} (hij : i ≠ j) (z : Fin p → ℤ)
     (hz : z ∈ AddSubgroup.closure (AffineAddMonoid.castIntHom p '' (S : Set (Fin p → ℕ))))
-    (hzi : z + AffineAddMonoid.castIntHom p (e i).1 ∈
+    (hzi : z + AffineAddMonoid.castIntHom p (e i).val ∈
       AffineAddMonoid.castIntHom p '' (S : Set (Fin p → ℕ)))
-    (hzj : z + AffineAddMonoid.castIntHom p (e j).1 ∈
+    (hzj : z + AffineAddMonoid.castIntHom p (e j).val ∈
       AffineAddMonoid.castIntHom p '' (S : Set (Fin p → ℕ))) :
     z ∈ AffineAddMonoid.castIntHom p '' (S : Set (Fin p → ℕ)) := by
   let ι : S →+ (Fin p → ℤ) := (AffineAddMonoid.castIntHom p).comp S.subtype
   have hι : Function.Injective ι :=
     (AffineAddMonoid.castIntHom_injective p).comp S.subtype_injective
   let L : Algebra.GrothendieckAddGroup S →+ (Fin p → ℤ) := Algebra.GrothendieckAddGroup.lift ι
-  have hL_of (s : S) : L (Algebra.GrothendieckAddGroup.of s) = AffineAddMonoid.castIntHom p s.1 :=
+  have hL_of (s : S) : L (Algebra.GrothendieckAddGroup.of s) = AffineAddMonoid.castIntHom p s.val :=
     DFunLike.congr_fun
       ((Algebra.GrothendieckAddGroup.lift (M := S) (G := Fin p → ℤ)).symm_apply_apply ι) s
   have hL_inj : Function.Injective L := by
@@ -651,11 +656,11 @@ theorem mem_of_mem_add_of_isCohenMacaulay {k : Type u} [Field k] {p : ℕ}
     rcases ab with ⟨a, b⟩
     have hmk := grothendieck_mk_eq_sub ⟨a, trivial⟩ b
     have h0 : L (Algebra.GrothendieckAddGroup.of a) -
-        L (Algebra.GrothendieckAddGroup.of b.1) = 0 := by
+        L (Algebra.GrothendieckAddGroup.of b.val) = 0 := by
       simpa [hmk, map_sub] using hx
-    have hab : ι a = ι b.1 := by
-      change AffineAddMonoid.castIntHom p a.1 = AffineAddMonoid.castIntHom p b.1.1
-      rw [← hL_of a, ← hL_of b.1]
+    have hab : ι a = ι b.val := by
+      change AffineAddMonoid.castIntHom p a.val = AffineAddMonoid.castIntHom p b.val.val
+      rw [← hL_of a, ← hL_of b.val]
       exact sub_eq_zero.mp h0
     have heq := hι hab
     rw [hmk, heq, sub_self]
@@ -667,8 +672,8 @@ theorem mem_of_mem_add_of_isCohenMacaulay {k : Type u} [Field k] {p : ℕ}
       rcases ab with ⟨a, b⟩
       rw [grothendieck_mk_eq_sub ⟨a, trivial⟩ b, map_sub, hL_of, hL_of]
       exact AddSubgroup.sub_mem _
-        (AddSubgroup.subset_closure ⟨a.1, a.2, rfl⟩)
-        (AddSubgroup.subset_closure ⟨b.1.1, b.1.2, rfl⟩)
+        (AddSubgroup.subset_closure ⟨a.val, a.property, rfl⟩)
+        (AddSubgroup.subset_closure ⟨b.val.val, b.val.property, rfl⟩)
     · rintro _ ⟨s, hs, rfl⟩
       exact ⟨Algebra.GrothendieckAddGroup.of ⟨s, hs⟩, hL_of ⟨s, hs⟩⟩
   obtain ⟨z₀, hz₀⟩ := hrange.symm.le hz
@@ -684,7 +689,7 @@ theorem mem_of_mem_add_of_isCohenMacaulay {k : Type u} [Field k] {p : ℕ}
     rw [hL_of, map_add, hL_of, hz₀, hbj]
   obtain ⟨s, hs⟩ :=
     mem_mrange_grothendieckOf_of_isCohenMacaulay S hS e h_indep h_span hCM hij z₀ hz₀i hz₀j
-  refine ⟨s.1, s.2, ?_⟩
+  refine ⟨s.val, s.property, ?_⟩
   rw [← hz₀, ← hs, hL_of]
 
 end AddMonoidAlgebra
@@ -825,7 +830,7 @@ theorem isCohenMacaulay_veroneseQuadricSubmonoid (k : Type u) [Field k] :
     ext d
     have hsum : g (c 0) + g (c 1) * single δ (1 : k) = 0 := by
       simpa [v, Fin.sum_univ_two, hsmul] using hc
-    let tgt : S := ⟨![2 * d 0 + a.1, 2 * d 1 + a.1],
+    let tgt : S := ⟨![2 * d 0 + a.val, 2 * d 1 + a.val],
       (mem_veroneseQuadricSubmonoid_iff _).mpr (by dsimp; omega)⟩
     have hc0_sum : g (c 0) =
         ∑ d' ∈ (c 0).support, g (MvPolynomial.monomial d' ((c 0).coeff d')) := by
@@ -834,7 +839,7 @@ theorem isCohenMacaulay_veroneseQuadricSubmonoid (k : Type u) [Field k] :
         ∑ d' ∈ (c 1).support, g (MvPolynomial.monomial d' ((c 1).coeff d')) := by
       rw [← map_sum, ← (c 1).as_sum]
     have h0 : (g (c 0)).coeff tgt = if a = 0 then (c 0).coeff d else 0 := by
-      rw [hc0_sum, coeff_sum, Finsupp.coe_finsetSum, Finset.sum_apply]
+      rw [hc0_sum, coeff_sum, FunLike.coe_sum, Finset.sum_apply]
       have hterm (d' : Fin 2 →₀ ℕ) :
           (g (MvPolynomial.monomial d' ((c 0).coeff d'))).coeff tgt =
             if d' = d ∧ a = 0 then (c 0).coeff d' else 0 := by
@@ -871,7 +876,7 @@ theorem isCohenMacaulay_veroneseQuadricSubmonoid (k : Type u) [Field k] :
       · simp
     have h1 :
         (g (c 1) * single δ (1 : k)).coeff tgt = if a = 1 then (c 1).coeff d else 0 := by
-      rw [hc1_sum, Finset.sum_mul, coeff_sum, Finsupp.coe_finsetSum, Finset.sum_apply]
+      rw [hc1_sum, Finset.sum_mul, coeff_sum, FunLike.coe_sum, Finset.sum_apply]
       have hterm (d' : Fin 2 →₀ ℕ) :
           (g (MvPolynomial.monomial d' ((c 1).coeff d')) * single δ (1 : k)).coeff tgt =
             if d' = d ∧ a = 1 then (c 1).coeff d' else 0 := by
@@ -907,7 +912,7 @@ theorem isCohenMacaulay_veroneseQuadricSubmonoid (k : Type u) [Field k] :
         · rfl
         · exact (not_not.mp (MvPolynomial.mem_support_iff.not.mp hd)).symm
     have hc_tgt := congr_arg (fun f : AddMonoidAlgebra k S ↦ f.coeff tgt) hsum
-    rw [coeff_add, Finsupp.add_apply, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply,
+    rw [coeff_add, add_apply, AddMonoidAlgebra.coeff_zero, zero_apply,
       h0, h1] at hc_tgt
     rcases (by omega : a = 0 ∨ a = 1) with rfl | rfl <;> simpa using hc_tgt
   have hsp : ⊤ ≤ Submodule.span (MvPolynomial (Fin 2) k) (Set.range v) := by
@@ -918,13 +923,13 @@ theorem isCohenMacaulay_veroneseQuadricSubmonoid (k : Type u) [Field k] :
       | zero => exact Submodule.zero_mem _
       | add y z hy hz => exact Submodule.add_mem _ hy hz
       | single s r =>
-        have hs := (mem_veroneseQuadricSubmonoid_iff s.1).mp s.2
+        have hs := (mem_veroneseQuadricSubmonoid_iff s.val).mp s.property
         have hpar :
-            (s.1 0 % 2 = 0 ∧ s.1 1 % 2 = 0) ∨ (s.1 0 % 2 = 1 ∧ s.1 1 % 2 = 1) := by omega
-        let d : Fin 2 →₀ ℕ := Finsupp.onFinset Finset.univ ![s.1 0 / 2, s.1 1 / 2]
+            (s.val 0 % 2 = 0 ∧ s.val 1 % 2 = 0) ∨ (s.val 0 % 2 = 1 ∧ s.val 1 % 2 = 1) := by omega
+        let d : Fin 2 →₀ ℕ := Finsupp.onFinset Finset.univ ![s.val 0 / 2, s.val 1 / 2]
           (fun _ _ ↦ Finset.mem_univ _)
-        have hd0 : d 0 = s.1 0 / 2 := rfl
-        have hd1 : d 1 = s.1 1 / 2 := rfl
+        have hd0 : d 0 = s.val 0 / 2 := rfl
+        have hd1 : d 1 = s.val 1 / 2 := rfl
         rcases hpar with ⟨h0, h1⟩ | ⟨h0, h1⟩
         · have heq : s = ⟨![2 * d 0, 2 * d 1],
               (mem_veroneseQuadricSubmonoid_iff _).mpr (by simp)⟩ := by
@@ -1011,7 +1016,7 @@ theorem not_isCohenMacaulay_quarticSubmonoid (k : Type u) [Field k] :
   have h_span : ∀ s : S, ∃ N : ℕ, 0 < N ∧ N • s ∈ AddSubmonoid.closure (Set.range e) := by
     intro s
     refine ⟨4, by decide, ?_⟩
-    have h4 : ∀ x ∈ S, ∃ m₀ m₁ : ℕ, 4 • x = m₀ • (e 0).1 + m₁ • (e 1).1 := by
+    have h4 : ∀ x ∈ S, ∃ m₀ m₁ : ℕ, 4 • x = m₀ • (e 0).val + m₁ • (e 1).val := by
       intro x hx
       induction hx using AddSubmonoid.closure_induction with
       | mem g hg =>
@@ -1030,7 +1035,7 @@ theorem not_isCohenMacaulay_quarticSubmonoid (k : Type u) [Field k] :
         refine ⟨a₀ + b₀, a₁ + b₁, ?_⟩
         rw [smul_add, ha', hb', add_smul, add_smul]
         abel
-    obtain ⟨m₀, m₁, hm⟩ := h4 s.1 s.2
+    obtain ⟨m₀, m₁, hm⟩ := h4 s.val s.property
     have hs_eq : 4 • s = m₀ • e 0 + m₁ • e 1 := Subtype.ext hm
     rw [hs_eq]
     exact AddSubmonoid.add_mem _

@@ -46,6 +46,11 @@ jointly exchangeable and jointly dissociated, inherit conull structural loci (`I
 - `ProbabilityTheory.offDiagConstTensor`,
   `ProbabilityTheory.exists_jointlyExchangeableTensor_and_jointlyDissociatedTensor`,
   `ProbabilityTheory.exists_jointlyExchangeableTensor_and_not_jointlyDissociatedTensor`.
+
+## References
+
+* Pandelis Dodos, Konstantinos Tyros, *Anticoncentration and Berry–Esseen bounds for random
+  tensors*, arXiv:2205.00708 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -360,8 +365,8 @@ private lemma indepFun_restrict_map_tensorFinRestrict
   let liftCube (S : Finset (Fin N)) :
       (↥(Fintype.piFinset fun _ : Fin d ↦ S.map Fin.valEmbedding) → α) →
         (↥(Fintype.piFinset fun _ : Fin d ↦ S) → α) :=
-    fun z q ↦ z ⟨fun r ↦ (q.1 r : ℕ), Fintype.mem_piFinset.2 fun r ↦
-      Finset.mem_map_of_mem Fin.valEmbedding (Fintype.mem_piFinset.1 q.2 r)⟩
+    fun z q ↦ z ⟨fun r ↦ (q.val r : ℕ), Fintype.mem_piFinset.2 fun r ↦
+      Finset.mem_map_of_mem Fin.valEmbedding (Fintype.mem_piFinset.1 q.property r)⟩
   rw [indepFun_map_iff_comp (measurable_tensorFinRestrict N).aemeasurable
     (Finset.measurable_restrict _).aemeasurable (Finset.measurable_restrict _).aemeasurable]
   exact hind.comp (φ := liftCube K) (ψ := liftCube L)
@@ -532,7 +537,7 @@ private theorem JointlyExchangeableTensor.condExp_restrict_inter_tensorTail
       tensorTailFamily (fun i (y : (Fin d → ℕ) → α) ↦ y i) n
     exact (Measurable.of_eval fun q ↦ measurable_tensorTailFamily_of_le
       (X := fun i (y : (Fin d → ℕ) → α) ↦ y i)
-      (fun r ↦ hσJ n (q.1 r) (Fintype.mem_piFinset.mp q.2 r)) :
+      (fun r ↦ hσJ n (q.val r) (Fintype.mem_piFinset.mp q.property r)) :
       Measurable fun y : (Fin d → ℕ) → α ↦ rJ (tensorReindex (σ n) y)) ht
   have key := MeasureTheory.condExp_inter_ae_eq_mul_iInf (μ := ρ)
     (tensorTailFamily_antitone (fun i (y : (Fin d → ℕ) → α) ↦ y i))

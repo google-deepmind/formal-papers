@@ -180,20 +180,20 @@ theorem planarMap_twoSum {V : Type*} [Finite V] {H : SimpleGraph V} {V₁ V₂ :
   let F : Y := Sum.inr e₂p
   have hFB : F ≠ B := fun h ↦ rot_ne_self_of_two_conn h2₂ M₂ e₂p ((Sum.inr.inj h).symm)
   have hED : E ≠ D := fun h ↦ rot_ne_self_of_two_conn h2₂ M₂ e₂m ((Sum.inr.inj h).symm)
-  have hFE : F ≠ E := fun h ↦ hpq (congrArg (fun d : G₂.Dart ↦ d.fst.1) (Sum.inr.inj h))
+  have hFE : F ≠ E := fun h ↦ hpq (congrArg (fun d : G₂.Dart ↦ d.fst.val) (Sum.inr.inj h))
   have hAC : A ≠ C := fun h ↦ hpq (by
-    have h1 : αn.fst.1 = p := congrArg Subtype.val (M₁.rot_fst e₁p)
-    exact h1.symm.trans (congrArg (fun d : G₁.Dart ↦ d.fst.1) (Sum.inl.inj h)))
+    have h1 : αn.fst.val = p := congrArg Subtype.val (M₁.rot_fst e₁p)
+    exact h1.symm.trans (congrArg (fun d : G₁.Dart ↦ d.fst.val) (Sum.inl.inj h)))
   have hBD : B ≠ D := fun h ↦ hpq (by
-    have h1 : βn.fst.1 = p := congrArg Subtype.val (M₂.rot_fst e₂p)
-    have h2 : δv.fst.1 = q := congrArg Subtype.val (M₂.rot_fst e₂m)
-    exact h1.symm.trans ((congrArg (fun d : G₂.Dart ↦ d.fst.1) (Sum.inr.inj h)).trans h2))
+    have h1 : βn.fst.val = p := congrArg Subtype.val (M₂.rot_fst e₂p)
+    have h2 : δv.fst.val = q := congrArg Subtype.val (M₂.rot_fst e₂m)
+    exact h1.symm.trans ((congrArg (fun d : G₂.Dart ↦ d.fst.val) (Sum.inr.inj h)).trans h2))
   have hBE : B ≠ E := fun h ↦ hpq (by
-    have h1 : βn.fst.1 = p := congrArg Subtype.val (M₂.rot_fst e₂p)
-    exact h1.symm.trans (congrArg (fun d : G₂.Dart ↦ d.fst.1) (Sum.inr.inj h)))
+    have h1 : βn.fst.val = p := congrArg Subtype.val (M₂.rot_fst e₂p)
+    exact h1.symm.trans (congrArg (fun d : G₂.Dart ↦ d.fst.val) (Sum.inr.inj h)))
   have hFD : F ≠ D := fun h ↦ hpq (by
-    have h2 : δv.fst.1 = q := congrArg Subtype.val (M₂.rot_fst e₂m)
-    exact (congrArg (fun d : G₂.Dart ↦ d.fst.1) (Sum.inr.inj h)).trans h2)
+    have h2 : δv.fst.val = q := congrArg Subtype.val (M₂.rot_fst e₂m)
+    exact (congrArg (fun d : G₂.Dart ↦ d.fst.val) (Sum.inr.inj h)).trans h2)
   let ρ₀ : Perm Y := M₁.rot.sumCongr M₂.rot
   let α₀ : Perm Y := G₁.dartSymmPerm.sumCongr G₂.dartSymmPerm
   let ρ₁ : Perm Y := Equiv.swap F B * ρ₀
@@ -263,7 +263,8 @@ theorem planarMap_twoSum {V : Type*} [Finite V] {H : SimpleGraph V} {V₁ V₂ :
   have horb_ρ₃ : TauCeti.orbitCount ρ₃ + 1 = TauCeti.orbitCount ρ₂ :=
     TauCeti.orbitCount_swap_mul_add_one_of_not_sameCycle hnot_ρ₂
   have hnot_ρ₃ : ¬ ρ₃.SameCycle C D := fun ⟨k, hk⟩ ↦ by
-    let IsInlQ : Y → Prop := fun y ↦ match y with | Sum.inl d => d.fst.1 = q | Sum.inr _ => False
+    let IsInlQ : Y → Prop := fun y ↦
+      match y with | Sum.inl d => d.fst.val = q | Sum.inr _ => False
     have hpres : ∀ y, IsInlQ (ρ₃ y) ↔ IsInlQ y := fun y ↦ by
       rcases y with d | d
       · have h1 : ρ₁ (Sum.inl d) = Sum.inl (M₁.rot d) := by
@@ -277,9 +278,9 @@ theorem planarMap_twoSum {V : Type*} [Finite V] {H : SimpleGraph V} {V₁ V₂ :
         rw [h3]
         by_cases hA : Sum.inl (M₁.rot d) = A
         · rw [hA, Equiv.swap_apply_left]
-          have hfp : d.fst.1 = p :=
+          have hfp : d.fst.val = p :=
             (congrArg Subtype.val (M₁.rot_fst d)).symm.trans
-              ((congrArg (fun z : G₁.Dart ↦ z.fst.1) (Sum.inl.inj hA)).trans
+              ((congrArg (fun z : G₁.Dart ↦ z.fst.val) (Sum.inl.inj hA)).trans
                 (congrArg Subtype.val (M₁.rot_fst e₁p)))
           simp [IsInlQ, B, hfp, hpq]
         · rw [Equiv.swap_apply_of_ne_of_ne hA Sum.inl_ne_inr]
@@ -304,7 +305,7 @@ theorem planarMap_twoSum {V : Type*} [Finite V] {H : SimpleGraph V} {V₁ V₂ :
         simp only [ρ₃, Perm.mul_apply, hd₂']
         by_cases hB' : Sum.inr d₂ = B
         · rw [hB', Equiv.swap_apply_right]
-          have hfp : αn.fst.1 = p := congrArg Subtype.val (M₁.rot_fst e₁p)
+          have hfp : αn.fst.val = p := congrArg Subtype.val (M₁.rot_fst e₁p)
           simp [IsInlQ, A, hfp, hpq]
         · rw [Equiv.swap_apply_of_ne_of_ne Sum.inr_ne_inl hB']
     have hC_q : IsInlQ C := by simp [IsInlQ, C, e₁m, e₁p, q₁]
@@ -510,25 +511,25 @@ theorem planarMap_twoSum {V : Type*} [Finite V] {H : SimpleGraph V} {V₁ V₂ :
             fun heq ↦ h (by
               have he : (⟨(⟨d.fst, h₂.1⟩, ⟨d.snd, h₂.2⟩), d.adj⟩ : G₂.Dart) = e₂p :=
                 Sum.inr.inj heq
-              have hf : d.fst = p := congrArg (fun z : G₂.Dart ↦ z.fst.1) he
-              have hs : d.snd = q := congrArg (fun z : G₂.Dart ↦ z.snd.1) he
+              have hf : d.fst = p := congrArg (fun z : G₂.Dart ↦ z.fst.val) he
+              have hs : d.snd = q := congrArg (fun z : G₂.Dart ↦ z.snd.val) he
               exact ⟨hf ▸ hp_in.1, hs ▸ hq_in.1⟩),
             fun heq ↦ h (by
               have he : (⟨(⟨d.fst, h₂.1⟩, ⟨d.snd, h₂.2⟩), d.adj⟩ : G₂.Dart) = e₂m :=
                 Sum.inr.inj heq
-              have hf : d.fst = q := congrArg (fun z : G₂.Dart ↦ z.fst.1) he
-              have hs : d.snd = p := congrArg (fun z : G₂.Dart ↦ z.snd.1) he
+              have hf : d.fst = q := congrArg (fun z : G₂.Dart ↦ z.fst.val) he
+              have hs : d.snd = p := congrArg (fun z : G₂.Dart ↦ z.snd.val) he
               exact ⟨hf ▸ hq_in.1, hs ▸ hp_in.1⟩)⟩
       left_inv := fun ⟨y, hy⟩ ↦ by
         rcases y with d | d
         · simp
         · have hnmem : ¬ ((dartIncl H V₂ d).fst ∈ V₁ ∧ (dartIncl H V₂ d).snd ∈ V₁) := by
             rintro ⟨h1, h2⟩
-            have hpq1 : d.fst.1 = p ∨ d.fst.1 = q := by
-              have hmem : d.fst.1 ∈ ({p, q} : Set V) := hinter ▸ ⟨h1, d.fst.2⟩
+            have hpq1 : d.fst.val = p ∨ d.fst.val = q := by
+              have hmem : d.fst.val ∈ ({p, q} : Set V) := hinter ▸ ⟨h1, d.fst.property⟩
               simpa using hmem
-            have hpq2 : d.snd.1 = p ∨ d.snd.1 = q := by
-              have hmem : d.snd.1 ∈ ({p, q} : Set V) := hinter ▸ ⟨h2, d.snd.2⟩
+            have hpq2 : d.snd.val = p ∨ d.snd.val = q := by
+              have hmem : d.snd.val ∈ ({p, q} : Set V) := hinter ▸ ⟨h2, d.snd.property⟩
               simpa using hmem
             rcases hpq1 with hf | hf <;> rcases hpq2 with hs | hs
             · exact d.adj.ne (Subtype.ext (hf.trans hs.symm))
@@ -565,7 +566,7 @@ theorem planarMap_twoSum {V : Type*} [Finite V] {H : SimpleGraph V} {V₁ V₂ :
     calc eDart (α_new.subtypePerm hPα (eDart.symm ⟨(u, v), huv⟩))
         = (eDart (eDart.symm ⟨(u, v), huv⟩)).symm := hsymm_X _
       _ = (⟨(u, v), huv⟩ : H.Dart).symm := by rw [eDart.apply_symm_apply]
-  let toVtx : Y → V := fun y ↦ match y with | Sum.inl d => d.fst.1 | Sum.inr d => d.fst.1
+  let toVtx : Y → V := fun y ↦ match y with | Sum.inl d => d.fst.val | Sum.inr d => d.fst.val
   have hρ_vtx : ∀ y, toVtx (ρ_new y) = toVtx y := fun y ↦ by
     have hswap_vtx : ∀ {a b : Y}, toVtx a = toVtx b →
         ∀ y', toVtx (Equiv.swap a b y') = toVtx y' := fun {a b} hab y' ↦ by
@@ -592,18 +593,19 @@ theorem planarMap_twoSum {V : Type*} [Finite V] {H : SimpleGraph V} {V₁ V₂ :
       _ = toVtx (ρ₁ y) := hv2 _
       _ = toVtx (ρ₀ y) := hv1 _
       _ = toVtx y := hv0
-  have heDart_fst : ∀ x : X, (eDart x).fst = toVtx x.1 := fun ⟨y, _⟩ ↦ by
+  have heDart_fst : ∀ x : X, (eDart x).fst = toVtx x.val := fun ⟨y, _⟩ ↦ by
     rcases y with d | d <;> rfl
   let rotH : Perm H.Dart := eDart.permCongr (ρ_new.subtypePerm hPρ)
   have hrotH_fst : ∀ d : H.Dart, (rotH d).fst = d.fst := fun d ↦ by
     change (eDart (ρ_new.subtypePerm hPρ (eDart.symm d))).fst = d.fst
-    rw [heDart_fst, show (ρ_new.subtypePerm hPρ (eDart.symm d)).1 = ρ_new (eDart.symm d).1 from rfl,
+    rw [heDart_fst,
+      show (ρ_new.subtypePerm hPρ (eDart.symm d)).val = ρ_new (eDart.symm d).val from rfl,
       hρ_vtx, ← heDart_fst, eDart.apply_symm_apply]
   have hsameH : ∀ d₁ d₂ : H.Dart, d₁.fst = d₂.fst → rotH.SameCycle d₁ d₂ := by
     intro d₁ d₂ hfst
     let x₁ := eDart.symm d₁
     let x₂ := eDart.symm d₂
-    have hv_eq : toVtx x₁.1 = toVtx x₂.1 := by
+    have hv_eq : toVtx x₁.val = toVtx x₂.val := by
       rw [← heDart_fst x₁, ← heDart_fst x₂, eDart.apply_symm_apply, eDart.apply_symm_apply, hfst]
     have hsc_ρ_all : ∀ a b : Y, P a → P b → toVtx a = toVtx b → ρ_new.SameCycle a b := by
       have hsub₁ : ∀ {u v : Y}, ρ₀.SameCycle u v → u ≠ F → v ≠ F → ρ₁.SameCycle u v :=
@@ -640,7 +642,7 @@ theorem planarMap_twoSum {V : Type*} [Finite V] {H : SimpleGraph V} {V₁ V₂ :
       rcases a with da | da <;> rcases b with db | db
       · exact h_same _ _ ha hb (Or.inl ⟨da, db, rfl, rfl, Subtype.ext hab⟩)
       · dsimp only [toVtx] at hab
-        have hinter_ab : da.fst.1 ∈ V₁ ∩ V₂ := ⟨da.fst.2, hab ▸ db.fst.2⟩
+        have hinter_ab : da.fst.val ∈ V₁ ∩ V₂ := ⟨da.fst.property, hab ▸ db.fst.property⟩
         rw [hinter, Set.mem_insert_iff, Set.mem_singleton_iff] at hinter_ab
         rcases hinter_ab with hp | hq
         · have h1 : ρ_new.SameCycle (Sum.inl da) A :=
@@ -661,7 +663,7 @@ theorem planarMap_twoSum {V : Type*} [Finite V] {H : SimpleGraph V} {V₁ V₂ :
                 (M₂.rot_fst e₂m)).trans (hab.symm.trans hq).symm)⟩)
           exact h1.trans (hCD_new.trans h2)
       · dsimp only [toVtx] at hab
-        have hinter_ab : db.fst.1 ∈ V₁ ∩ V₂ := ⟨db.fst.2, hab.symm ▸ da.fst.2⟩
+        have hinter_ab : db.fst.val ∈ V₁ ∩ V₂ := ⟨db.fst.property, hab.symm ▸ da.fst.property⟩
         rw [hinter, Set.mem_insert_iff, Set.mem_singleton_iff] at hinter_ab
         rcases hinter_ab with hp | hq
         · have h1 : ρ_new.SameCycle (Sum.inr da) B :=
@@ -682,9 +684,10 @@ theorem planarMap_twoSum {V : Type*} [Finite V] {H : SimpleGraph V} {V₁ V₂ :
               (Or.inl ⟨e₁m, db, rfl, rfl, Subtype.ext hq.symm⟩)
           exact h1.trans (hCD_new.symm.trans h2)
       · exact h_same _ _ ha hb (Or.inr ⟨da, db, rfl, rfl, Subtype.ext hab⟩)
-    obtain ⟨k, hk⟩ := hsc_ρ_all x₁.1 x₂.1 x₁.2 x₂.2 hv_eq
+    obtain ⟨k, hk⟩ := hsc_ρ_all x₁.val x₂.val x₁.property x₂.property hv_eq
     refine ⟨k, ?_⟩
-    have hsub_pow : ∀ m : ℤ, ((ρ_new.subtypePerm hPρ ^ m) x₁).1 = (ρ_new ^ m) x₁.1 := fun m ↦ by
+    have hsub_pow : ∀ m : ℤ, ((ρ_new.subtypePerm hPρ ^ m) x₁).val = (ρ_new ^ m) x₁.val :=
+      fun m ↦ by
       induction m using Int.induction_on with
       | zero => simp
       | succ m ih =>
@@ -732,9 +735,9 @@ private lemma exists_planarMap_top_of_card_three {V : Type*} [Finite V]
       · exact SimpleGraph.Adj.reachable (fun h ↦ hab (Subtype.ext h))) hv_ne
   let e₃ : ((completeGraph (Fin 4)).induce ({(3 : Fin 4)}ᶜ : Set (Fin 4))) ≃g
       completeGraph (Fin 3) :=
-    { toFun := fun x ↦ ⟨x.1.1, by
-        have hlt := x.1.isLt
-        have hne : x.1.1 ≠ 3 := fun h ↦ x.2 (Fin.ext h)
+    { toFun := fun x ↦ ⟨x.val.val, by
+        have hlt := x.val.isLt
+        have hne : x.val.val ≠ 3 := fun h ↦ x.property (Fin.ext h)
         omega⟩
       invFun := fun i ↦ ⟨i.castSucc, fun h ↦ by
         have hval := congrArg Fin.val h
@@ -976,33 +979,33 @@ theorem exists_planarMap_supergraph_of_isWagnerPlanar_twoConnected {V : Type*} [
         have hH1_iso : H₁ ≃g H_sum.induce V₁ :=
           { toEquiv := Equiv.refl V₁
             map_rel_iff' := fun {a b} ↦ by
-              change H_sum.Adj a.1 b.1 ↔ H₁.Adj a b
+              change H_sum.Adj a.val b.val ↔ H₁.Adj a b
               constructor
               · rintro (⟨ha, hb, hadj⟩ | ⟨ha, hb, hadj⟩)
                 · exact hadj
-                · have ha_pq : a.1 ∈ ({p, q} : Set W) := hinter ▸ ⟨a.2, ha⟩
-                  have hb_pq : b.1 ∈ ({p, q} : Set W) := hinter ▸ ⟨b.2, hb⟩
+                · have ha_pq : a.val ∈ ({p, q} : Set W) := hinter ▸ ⟨a.property, ha⟩
+                  have hb_pq : b.val ∈ ({p, q} : Set W) := hinter ▸ ⟨b.property, hb⟩
                   rcases ha_pq with hap | haq <;> rcases hb_pq with hbp | hbq
                   · exact (hadj.ne (Subtype.ext (hap.trans hbp.symm))).elim
-                  · exact hGH₁ (show G'.Adj a.1 b.1 from hap ▸ hbq ▸ hadj_pq')
-                  · exact hGH₁ (show G'.Adj a.1 b.1 from haq ▸ hbp ▸ hadj_pq'.symm)
+                  · exact hGH₁ (show G'.Adj a.val b.val from hap ▸ hbq ▸ hadj_pq')
+                  · exact hGH₁ (show G'.Adj a.val b.val from haq ▸ hbp ▸ hadj_pq'.symm)
                   · exact (hadj.ne (Subtype.ext (haq.trans hbq.symm))).elim
-              · exact fun h ↦ Or.inl ⟨a.2, b.2, h⟩ }
+              · exact fun h ↦ Or.inl ⟨a.property, b.property, h⟩ }
         have hH2_iso : H₂ ≃g H_sum.induce V₂ :=
           { toEquiv := Equiv.refl V₂
             map_rel_iff' := fun {a b} ↦ by
-              change H_sum.Adj a.1 b.1 ↔ H₂.Adj a b
+              change H_sum.Adj a.val b.val ↔ H₂.Adj a b
               constructor
               · rintro (⟨ha, hb, hadj⟩ | ⟨ha, hb, hadj⟩)
-                · have ha_pq : a.1 ∈ ({p, q} : Set W) := hinter ▸ ⟨ha, a.2⟩
-                  have hb_pq : b.1 ∈ ({p, q} : Set W) := hinter ▸ ⟨hb, b.2⟩
+                · have ha_pq : a.val ∈ ({p, q} : Set W) := hinter ▸ ⟨ha, a.property⟩
+                  have hb_pq : b.val ∈ ({p, q} : Set W) := hinter ▸ ⟨hb, b.property⟩
                   rcases ha_pq with hap | haq <;> rcases hb_pq with hbp | hbq
                   · exact (hadj.ne (Subtype.ext (hap.trans hbp.symm))).elim
-                  · exact hGH₂ (show G'.Adj a.1 b.1 from hap ▸ hbq ▸ hadj_pq')
-                  · exact hGH₂ (show G'.Adj a.1 b.1 from haq ▸ hbp ▸ hadj_pq'.symm)
+                  · exact hGH₂ (show G'.Adj a.val b.val from hap ▸ hbq ▸ hadj_pq')
+                  · exact hGH₂ (show G'.Adj a.val b.val from haq ▸ hbp ▸ hadj_pq'.symm)
                   · exact (hadj.ne (Subtype.ext (haq.trans hbq.symm))).elim
                 · exact hadj
-              · exact fun h ↦ Or.inr ⟨a.2, b.2, h⟩ }
+              · exact fun h ↦ Or.inr ⟨a.property, b.property, h⟩ }
         have hM_sum := planarMap_twoSum hpq hadj_pq_sum hinter hadj_sub_sum
           ((Iso.isVertexConnected_iff hH2_iso).mpr h2H₂) (M₁.ofIso hH1_iso) (M₂.ofIso hH2_iso)
         exact ⟨H_sum, (le_addEdgeGraph G p q).trans hG'_le,
@@ -1036,7 +1039,7 @@ theorem exists_planarMap_twoSum_fin4 :
         | 1 => ⟨v1, hS ▸ Set.mem_insert_of_mem _ (Set.mem_insert _ _)⟩
         | 2 => ⟨v2, hS ▸ Set.mem_insert_of_mem _ (Set.mem_insert_of_mem _ rfl)⟩
       have hinj : Function.Injective f := fun i j hij ↦ by
-        have hv : (f i).1 = (f j).1 := congrArg Subtype.val hij
+        have hv : (f i).val = (f j).val := congrArg Subtype.val hij
         fin_cases i <;> fin_cases j
         exacts [rfl, absurd hv h01, absurd hv h02, absurd hv.symm h01, rfl, absurd hv h12,
           absurd hv.symm h02, absurd hv.symm h12, rfl]

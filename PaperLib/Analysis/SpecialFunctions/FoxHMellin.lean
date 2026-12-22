@@ -6,7 +6,14 @@ public import Mathlib.Data.Fin.VecNotation
 
 import PaperLib.Analysis.SpecialFunctions.VerticalStirling
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Archimedean
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Bounds
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.ExponentialMellin
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Integrability
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.MellinShift
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.RealFactor
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Values
 
 /-!
 # Fox H-Function via Mellin–Barnes Contour Inversion
@@ -62,25 +69,25 @@ namespace Complex
 /-- The Mellin–Barnes Gamma-ratio kernel $\mathcal{H}^{m,n}_{p,q}(s)$ of the Fox $H$-function. -/
 noncomputable def foxHMellinIntegrand (m n : ℕ) {p q : ℕ} (a : Fin p → ℂ × ℝ) (b : Fin q → ℂ × ℝ)
     (s : ℂ) : ℂ :=
-  ((∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ j.1 < m),
+  ((∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ j.val < m),
       Complex.Gamma ((b j).1 + ((b j).2 : ℂ) * s)) *
-    (∏ i ∈ Finset.univ.filter (fun i : Fin p ↦ i.1 < n),
+    (∏ i ∈ Finset.univ.filter (fun i : Fin p ↦ i.val < n),
       Complex.Gamma (1 - (a i).1 - ((a i).2 : ℂ) * s))) /
-  ((∏ i ∈ Finset.univ.filter (fun i : Fin p ↦ n ≤ i.1),
+  ((∏ i ∈ Finset.univ.filter (fun i : Fin p ↦ n ≤ i.val),
       Complex.Gamma ((a i).1 + ((a i).2 : ℂ) * s)) *
-    (∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ m ≤ j.1),
+    (∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ m ≤ j.val),
       Complex.Gamma (1 - (b j).1 - ((b j).2 : ℂ) * s)))
 
 /-- Unapplied function-level unfolding of `Complex.foxHMellinIntegrand`. -/
 theorem foxHMellinIntegrand_def (m n : ℕ) {p q : ℕ} (a : Fin p → ℂ × ℝ) (b : Fin q → ℂ × ℝ) :
     foxHMellinIntegrand m n a b = fun s : ℂ ↦
-      ((∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ j.1 < m),
+      ((∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ j.val < m),
           Complex.Gamma ((b j).1 + ((b j).2 : ℂ) * s)) *
-        (∏ i ∈ Finset.univ.filter (fun i : Fin p ↦ i.1 < n),
+        (∏ i ∈ Finset.univ.filter (fun i : Fin p ↦ i.val < n),
           Complex.Gamma (1 - (a i).1 - ((a i).2 : ℂ) * s))) /
-      ((∏ i ∈ Finset.univ.filter (fun i : Fin p ↦ n ≤ i.1),
+      ((∏ i ∈ Finset.univ.filter (fun i : Fin p ↦ n ≤ i.val),
           Complex.Gamma ((a i).1 + ((a i).2 : ℂ) * s)) *
-        (∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ m ≤ j.1),
+        (∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ m ≤ j.val),
           Complex.Gamma (1 - (b j).1 - ((b j).2 : ℂ) * s))) := by rfl
 
 /-- Pointwise unfolding of `Complex.foxHMellinIntegrand`. -/
@@ -88,13 +95,13 @@ theorem foxHMellinIntegrand_def (m n : ℕ) {p q : ℕ} (a : Fin p → ℂ × �
 theorem foxHMellinIntegrand_apply (m n : ℕ) {p q : ℕ} (a : Fin p → ℂ × ℝ) (b : Fin q → ℂ × ℝ)
     (s : ℂ) :
     foxHMellinIntegrand m n a b s =
-      ((∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ j.1 < m),
+      ((∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ j.val < m),
           Complex.Gamma ((b j).1 + ((b j).2 : ℂ) * s)) *
-        (∏ i ∈ Finset.univ.filter (fun i : Fin p ↦ i.1 < n),
+        (∏ i ∈ Finset.univ.filter (fun i : Fin p ↦ i.val < n),
           Complex.Gamma (1 - (a i).1 - ((a i).2 : ℂ) * s))) /
-      ((∏ i ∈ Finset.univ.filter (fun i : Fin p ↦ n ≤ i.1),
+      ((∏ i ∈ Finset.univ.filter (fun i : Fin p ↦ n ≤ i.val),
           Complex.Gamma ((a i).1 + ((a i).2 : ℂ) * s)) *
-        (∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ m ≤ j.1),
+        (∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ m ≤ j.val),
           Complex.Gamma (1 - (b j).1 - ((b j).2 : ℂ) * s))) := by rfl
 
 /-- The Fox $H$-function $H^{m,n}_{p,q}(z)$ along the vertical Mellin–Barnes line
@@ -151,8 +158,8 @@ theorem eq_foxHMellin_of_foxHMellinIntegrand_eq {σ z : ℝ} {m n p q m' n' p' q
 /-- For $(m, n, p, q) = (1, 0, 0, 1)$ and $b = ((0, 1))$, the Fox $H$-kernel is $\Gamma(s)$. -/
 theorem foxHMellinIntegrand_one_zero_zero_one (s : ℂ) :
     foxHMellinIntegrand 1 0 ![] ![(0, 1)] s = Complex.Gamma s := by
-  have hlt : Finset.univ.filter (fun j : Fin 1 ↦ j.1 < 1) = {0} := by decide
-  have hge : Finset.univ.filter (fun j : Fin 1 ↦ 1 ≤ j.1) = ∅ := by decide
+  have hlt : Finset.univ.filter (fun j : Fin 1 ↦ j.val < 1) = {0} := by decide
+  have hge : Finset.univ.filter (fun j : Fin 1 ↦ 1 ≤ j.val) = ∅ := by decide
   rw [foxHMellinIntegrand_apply, hlt, hge]; simp
 
 /-- Classical exponential specialization $H^{1,0}_{0,1}[z \mid - ; (0, 1)] = \mathrm{e}^{-z}$ for
@@ -181,8 +188,8 @@ theorem foxHMellinIntegrand_neg (m n : ℕ) {p q : ℕ} (a : Fin p → ℂ × �
   have h4 : ∀ i : Fin p, 1 - (1 - (a i).1) - -(((a i).2 : ℂ) * s) = (a i).1 + ((a i).2 : ℂ) * s :=
     fun _ ↦ by ring
   simp_rw [h1, h2, h3, h4]
-  rw [mul_comm (∏ i ∈ Finset.univ.filter (fun i : Fin p ↦ i.1 < n), _),
-    mul_comm (∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ m ≤ j.1), _)]
+  rw [mul_comm (∏ i ∈ Finset.univ.filter (fun i : Fin p ↦ i.val < n), _),
+    mul_comm (∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ m ≤ j.val), _)]
 
 /-- Argument inversion identity $H^{m,n}_{p,q}(z^{-1}) = H^{n,m}_{q,p}(z)$ for $z > 0$, mapping
 the vertical contour $\mathrm{Re}(s) = \sigma$ to $\mathrm{Re}(s) = -\sigma$. -/
@@ -276,29 +283,29 @@ theorem rpow_mul_foxHMellin (σ γ : ℝ) (m n : ℕ) {p q : ℕ} (a : Fin p →
 /-! ### Parameter Cancellation Reductions -/
 
 private lemma prod_filter_succ_lt {α : Type*} [CommMonoid α] {p n : ℕ} (f : Fin (p + 1) → α) :
-    ∏ i ∈ Finset.univ.filter (fun i : Fin (p + 1) ↦ i.1 < n + 1), f i =
-      f 0 * ∏ i ∈ Finset.univ.filter (fun i : Fin p ↦ i.1 < n), f i.succ := by
+    ∏ i ∈ Finset.univ.filter (fun i : Fin (p + 1) ↦ i.val < n + 1), f i =
+      f 0 * ∏ i ∈ Finset.univ.filter (fun i : Fin p ↦ i.val < n), f i.succ := by
   simp only [Finset.prod_filter, Fin.prod_univ_succ, Fin.val_zero, Nat.zero_lt_succ, ↓reduceIte,
     Fin.val_succ, add_lt_add_iff_right]
 
 private lemma prod_filter_succ_ge {α : Type*} [CommMonoid α] {p n : ℕ} (f : Fin (p + 1) → α) :
-    ∏ i ∈ Finset.univ.filter (fun i : Fin (p + 1) ↦ n + 1 ≤ i.1), f i =
-      ∏ i ∈ Finset.univ.filter (fun i : Fin p ↦ n ≤ i.1), f i.succ := by
+    ∏ i ∈ Finset.univ.filter (fun i : Fin (p + 1) ↦ n + 1 ≤ i.val), f i =
+      ∏ i ∈ Finset.univ.filter (fun i : Fin p ↦ n ≤ i.val), f i.succ := by
   have h0 : ¬ (n + 1 ≤ 0) := by omega
   simp only [Finset.prod_filter, Fin.prod_univ_succ, Fin.val_zero, h0, ↓reduceIte, one_mul,
     Fin.val_succ, add_le_add_iff_right]
 
 private lemma prod_filter_castSucc_lt {α : Type*} [CommMonoid α] {q m : ℕ} (hm : m ≤ q)
     (f : Fin (q + 1) → α) :
-    ∏ j ∈ Finset.univ.filter (fun j : Fin (q + 1) ↦ j.1 < m), f j =
-      ∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ j.1 < m), f j.castSucc := by
+    ∏ j ∈ Finset.univ.filter (fun j : Fin (q + 1) ↦ j.val < m), f j =
+      ∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ j.val < m), f j.castSucc := by
   simp only [Finset.prod_filter, Fin.prod_univ_castSucc, Fin.val_castSucc, Fin.val_last,
     not_lt_of_ge hm, ↓reduceIte, mul_one]
 
 private lemma prod_filter_castSucc_ge {α : Type*} [CommMonoid α] {q m : ℕ} (hm : m ≤ q)
     (f : Fin (q + 1) → α) :
-    ∏ j ∈ Finset.univ.filter (fun j : Fin (q + 1) ↦ m ≤ j.1), f j =
-      (∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ m ≤ j.1), f j.castSucc) * f (Fin.last q) := by
+    ∏ j ∈ Finset.univ.filter (fun j : Fin (q + 1) ↦ m ≤ j.val), f j =
+      (∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ m ≤ j.val), f j.castSucc) * f (Fin.last q) := by
   simp only [Finset.prod_filter, Fin.prod_univ_castSucc, Fin.val_castSucc, Fin.val_last, hm,
     ↓reduceIte]
 
@@ -390,10 +397,10 @@ theorem foxHMellinIntegrand_three_zero_one_three (a₁ b₁ b₂ b₃ : ℂ) (α
     foxHMellinIntegrand 3 0 ![(a₁, α)] ![(b₁, α), (b₂, 1), (b₃, 1)] s =
       (Complex.Gamma (b₁ + (α : ℂ) * s) * Complex.Gamma (b₂ + s) * Complex.Gamma (b₃ + s)) /
         Complex.Gamma (a₁ + (α : ℂ) * s) := by
-  have hb_lt : Finset.univ.filter (fun j : Fin 3 ↦ j.1 < 3) = Finset.univ := by decide
-  have hb_ge : Finset.univ.filter (fun j : Fin 3 ↦ 3 ≤ j.1) = ∅ := by decide
-  have ha_lt : Finset.univ.filter (fun i : Fin 1 ↦ i.1 < 0) = ∅ := by decide
-  have ha_ge : Finset.univ.filter (fun i : Fin 1 ↦ 0 ≤ i.1) = Finset.univ := by decide
+  have hb_lt : Finset.univ.filter (fun j : Fin 3 ↦ j.val < 3) = Finset.univ := by decide
+  have hb_ge : Finset.univ.filter (fun j : Fin 3 ↦ 3 ≤ j.val) = ∅ := by decide
+  have ha_lt : Finset.univ.filter (fun i : Fin 1 ↦ i.val < 0) = ∅ := by decide
+  have ha_ge : Finset.univ.filter (fun i : Fin 1 ↦ 0 ≤ i.val) = Finset.univ := by decide
   rw [foxHMellinIntegrand_apply, hb_lt, hb_ge, ha_lt, ha_ge, Fin.prod_univ_three]
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons,
     Matrix.head_cons, Finset.prod_empty, mul_one, Fin.prod_univ_one, ofReal_one, one_mul]

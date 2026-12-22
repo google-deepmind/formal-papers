@@ -28,6 +28,11 @@ cycle-modulo-boundary quotient interface `LieAlgebra.tripleMultiplierQuotEquiv` 
 * `LieAlgebra.tripleMultiplierQuotEquiv`, `LieAlgebra.tripleMultiplierMk`,
   `LieAlgebra.tripleMultiplierMk_eq_homologyπ`: explicit `2`-cycle-modulo-`2`-boundary quotient
   interface for `TripleMultiplier R L I J`.
+
+## References
+
+* Peyman Niroomand, Francesco G. Russo, *Estimations of the low dimensional homology of Lie
+  algebras with large abelian ideals*, arXiv:1302.6728 (2013) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -96,7 +101,7 @@ variable {R L I J}
 `ceChainDiff R L n w.1`. -/
 @[simp, grind =]
 theorem coe_tripleChainDiff (n : ℕ) (w : tripleChainSubmodule R L I J (n + 1)) :
-    (tripleChainDiff R L I J n w : ⋀[R]^n L) = ceChainDiff R L n w.1 := by
+    (tripleChainDiff R L I J n w : ⋀[R]^n L) = ceChainDiff R L n w.val := by
   rfl
 
 /-- In degree zero, `tripleChainDiff R L I J 0` vanishes identically. -/
@@ -185,19 +190,19 @@ variable (R : Type uR) [CommRing R] (L : Type uL) [LieRing L] [LieAlgebra R L]
   (I J : LieIdeal R L)
 
 private noncomputable def tripleTwoSpan : Submodule R (⋀[R]^2 L) :=
-  Submodule.span R {w | ∃ (z : ↥(I ⊓ J)) (x : L), w = exteriorPower.ιMulti R 2 ![z.1, x]} ⊔
-    Submodule.span R {w | ∃ (a : I) (b : J), w = exteriorPower.ιMulti R 2 ![a.1, b.1]}
+  Submodule.span R {w | ∃ (z : ↥(I ⊓ J)) (x : L), w = exteriorPower.ιMulti R 2 ![z.val, x]} ⊔
+    Submodule.span R {w | ∃ (a : I) (b : J), w = exteriorPower.ιMulti R 2 ![a.val, b.val]}
 
 private lemma tripleTwoSpan_le : tripleTwoSpan R L I J ≤ tripleChainSubmodule R L I J 2 := by
   refine sup_le ?_ ?_ <;> rw [Submodule.span_le]
   · rintro _ ⟨z, x, rfl⟩
     rw [SetLike.mem_coe, mem_tripleChainSubmodule_iff, exteriorPower.map_apply_ιMulti,
       exteriorPower.map_apply_ιMulti]
-    have hzI : I.mkQ z.1 = 0 := I.mkQ_eq_zero.mpr z.2.1
-    have hzJ : J.mkQ z.1 = 0 := J.mkQ_eq_zero.mpr z.2.2
-    have hI : I.mkQ.toLinearMap ∘ ![z.1, x] = ![0, I.mkQ x] := by
+    have hzI : I.mkQ z.val = 0 := I.mkQ_eq_zero.mpr z.property.1
+    have hzJ : J.mkQ z.val = 0 := J.mkQ_eq_zero.mpr z.property.2
+    have hI : I.mkQ.toLinearMap ∘ ![z.val, x] = ![0, I.mkQ x] := by
       ext i; fin_cases i <;> simp [hzI]
-    have hJ : J.mkQ.toLinearMap ∘ ![z.1, x] = ![0, J.mkQ x] := by
+    have hJ : J.mkQ.toLinearMap ∘ ![z.val, x] = ![0, J.mkQ x] := by
       ext i; fin_cases i <;> simp [hzJ]
     rw [hI, hJ]
     exact ⟨(exteriorPower.ιMulti R 2).map_coord_zero 0 rfl,
@@ -205,11 +210,11 @@ private lemma tripleTwoSpan_le : tripleTwoSpan R L I J ≤ tripleChainSubmodule 
   · rintro _ ⟨a, b, rfl⟩
     rw [SetLike.mem_coe, mem_tripleChainSubmodule_iff, exteriorPower.map_apply_ιMulti,
       exteriorPower.map_apply_ιMulti]
-    have ha : I.mkQ a.1 = 0 := I.mkQ_eq_zero.mpr a.2
-    have hb : J.mkQ b.1 = 0 := J.mkQ_eq_zero.mpr b.2
-    have hI : I.mkQ.toLinearMap ∘ ![a.1, b.1] = ![0, I.mkQ b.1] := by
+    have ha : I.mkQ a.val = 0 := I.mkQ_eq_zero.mpr a.property
+    have hb : J.mkQ b.val = 0 := J.mkQ_eq_zero.mpr b.property
+    have hI : I.mkQ.toLinearMap ∘ ![a.val, b.val] = ![0, I.mkQ b.val] := by
       ext i; fin_cases i <;> simp [ha]
-    have hJ : J.mkQ.toLinearMap ∘ ![a.1, b.1] = ![J.mkQ a.1, 0] := by
+    have hJ : J.mkQ.toLinearMap ∘ ![a.val, b.val] = ![J.mkQ a.val, 0] := by
       ext i; fin_cases i <;> simp [hb]
     rw [hI, hJ]
     exact ⟨(exteriorPower.ιMulti R 2).map_coord_zero 0 rfl,
@@ -240,9 +245,9 @@ theorem tripleChainSubmodule_two_eq_span {V₁ V₂ V₃ : Submodule R L}
     (hL_compl : IsCompl (I.toSubmodule ⊔ J.toSubmodule) V₃) :
     tripleChainSubmodule R L I J 2 =
       Submodule.span R
-          {w | ∃ (z : ↥(I ⊓ J)) (x : L), w = exteriorPower.ιMulti R 2 ![z.1, x]} ⊔
+          {w | ∃ (z : ↥(I ⊓ J)) (x : L), w = exteriorPower.ιMulti R 2 ![z.val, x]} ⊔
         Submodule.span R
-          {w | ∃ (a : I) (b : J), w = exteriorPower.ιMulti R 2 ![a.1, b.1]} := by
+          {w | ∃ (a : I) (b : J), w = exteriorPower.ιMulti R 2 ![a.val, b.val]} := by
   refine le_antisymm ?_ (tripleTwoSpan_le R L I J)
   have hV₁_le : V₁ ≤ I.toSubmodule := hI_sup ▸ le_sup_right
   have hV₂_le : V₂ ≤ J.toSubmodule := hJ_sup ▸ le_sup_right
@@ -531,7 +536,7 @@ private noncomputable def tripleChainSubmoduleOneEquiv :
 
 private theorem coe_tripleChainSubmoduleOneEquiv (w : tripleChainSubmodule R L I J 1) :
     ((tripleChainSubmoduleOneEquiv R L I J w : (I ⊓ J).toSubmodule) : L) =
-      exteriorPower.oneEquiv R L w.1 := by
+      exteriorPower.oneEquiv R L w.val := by
   rfl
 
 private theorem map_tripleChainSubmoduleOneEquiv_range
@@ -544,32 +549,32 @@ private theorem map_tripleChainSubmoduleOneEquiv_range
   · rintro _ ⟨_, ⟨w, rfl⟩, rfl⟩
     rw [Submodule.mem_comap, Submodule.coe_subtype, LinearEquiv.coe_toLinearMap,
       coe_tripleChainSubmoduleOneEquiv, coe_tripleChainDiff]
-    have hw : w.1 ∈ tripleTwoSpan R L I J := hspan2 ▸ w.2
+    have hw : w.val ∈ tripleTwoSpan R L I J := hspan2 ▸ w.property
     obtain ⟨u₁, hu₁, u₂, hu₂, hu_eq⟩ := Submodule.mem_sup.mp hw
     rw [← hu_eq, map_add, map_add]
     have hspan1 : ∀ u ∈ Submodule.span R
-        {t | ∃ (z : ↥(I ⊓ J)) (x : L), t = exteriorPower.ιMulti R 2 ![z.1, x]},
+        {t | ∃ (z : ↥(I ⊓ J)) (x : L), t = exteriorPower.ιMulti R 2 ![z.val, x]},
         exteriorPower.oneEquiv R L (ceChainDiff R L 1 u) ∈ ⁅(⊤ : LieIdeal R L), I ⊓ J⁆ := by
       intro u hu
       induction hu using Submodule.span_induction with
       | mem _ hx =>
         rcases hx with ⟨z, x, rfl⟩
         rw [ceChainDiff_one_ιMulti, exteriorPower.oneEquiv_ιMulti]
-        change ⁅z.1, x⁆ ∈ ⁅(⊤ : LieIdeal R L), I ⊓ J⁆
+        change ⁅z.val, x⁆ ∈ ⁅(⊤ : LieIdeal R L), I ⊓ J⁆
         rw [← lie_skew]
-        exact neg_mem (LieSubmodule.lie_mem_lie (LieSubmodule.mem_top x) z.2)
+        exact neg_mem (LieSubmodule.lie_mem_lie (LieSubmodule.mem_top x) z.property)
       | zero => simp
       | add _ _ _ _ ha hb => rw [map_add, map_add]; exact Submodule.add_mem _ ha hb
       | smul r _ _ ha => rw [map_smul, map_smul]; exact Submodule.smul_mem _ r ha
     have hspan2' : ∀ u ∈ Submodule.span R
-        {t | ∃ (a : I) (b : J), t = exteriorPower.ιMulti R 2 ![a.1, b.1]},
+        {t | ∃ (a : I) (b : J), t = exteriorPower.ιMulti R 2 ![a.val, b.val]},
         exteriorPower.oneEquiv R L (ceChainDiff R L 1 u) ∈ ⁅I, J⁆ := by
       intro u hu
       induction hu using Submodule.span_induction with
       | mem _ hx =>
         rcases hx with ⟨a, b, rfl⟩
         rw [ceChainDiff_one_ιMulti, exteriorPower.oneEquiv_ιMulti]
-        exact LieSubmodule.lie_mem_lie a.2 b.2
+        exact LieSubmodule.lie_mem_lie a.property b.property
       | zero => simp
       | add _ _ _ _ ha hb => rw [map_add, map_add]; exact Submodule.add_mem _ ha hb
       | smul r _ _ ha => rw [map_smul, map_smul]; exact Submodule.smul_mem _ r ha
@@ -581,7 +586,7 @@ private theorem map_tripleChainSubmoduleOneEquiv_range
     obtain ⟨y₁, hy₁, y₂, hy₂, hy_eq⟩ := hy
     have hy₁_span :
         ∃ w₁ : tripleChainSubmodule R L I J 2,
-          exteriorPower.oneEquiv R L (ceChainDiff R L 1 w₁.1) = y₁ := by
+          exteriorPower.oneEquiv R L (ceChainDiff R L 1 w₁.val) = y₁ := by
       rw [← LieSubmodule.mem_toSubmodule, LieSubmodule.lieIdeal_oper_eq_linear_span'] at hy₁
       have hgen : ∀ t ∈ ({⁅x, z⁆ | (x ∈ (⊤ : LieIdeal R L)) (z ∈ I ⊓ J)} : Set L),
           t ∈ Submodule.map ((exteriorPower.oneEquiv R L).toLinearMap.comp
@@ -599,7 +604,7 @@ private theorem map_tripleChainSubmoduleOneEquiv_range
       exact ⟨w₁, hw₁⟩
     have hy₂_span :
         ∃ w₂ : tripleChainSubmodule R L I J 2,
-          exteriorPower.oneEquiv R L (ceChainDiff R L 1 w₂.1) = y₂ := by
+          exteriorPower.oneEquiv R L (ceChainDiff R L 1 w₂.val) = y₂ := by
       rw [← LieSubmodule.mem_toSubmodule, LieSubmodule.lieIdeal_oper_eq_linear_span'] at hy₂
       have hgen : ∀ t ∈ ({⁅a, b⁆ | (a ∈ I) (b ∈ J)} : Set L),
           t ∈ Submodule.map ((exteriorPower.oneEquiv R L).toLinearMap.comp
@@ -617,7 +622,7 @@ private theorem map_tripleChainSubmoduleOneEquiv_range
     obtain ⟨w₂, hw₂⟩ := hy₂_span
     refine ⟨tripleChainDiff R L I J 1 (w₁ + w₂), LinearMap.mem_range_self _ (w₁ + w₂),
       Subtype.ext ?_⟩
-    change exteriorPower.oneEquiv R L (ceChainDiff R L 1 (w₁ + w₂).1) = y.1
+    change exteriorPower.oneEquiv R L (ceChainDiff R L 1 (w₁ + w₂).val) = y.val
     rw [Submodule.coe_add, map_add, map_add, hw₁, hw₂, hy_eq]
 
 /-- Under a compatible `R`-module splitting, first triple homology `H₁(K_•(L, I, J))` is
@@ -685,7 +690,7 @@ variable {R L I J}
 `tripleMultiplierMk`. -/
 theorem tripleMultiplierQuotEquiv_mk (w : LinearMap.ker (tripleChainDiff R L I J 1)) :
     tripleMultiplierQuotEquiv R L I J (Submodule.Quotient.mk w) =
-      tripleMultiplierMk R L I J w.1 (LinearMap.mem_ker.mp w.2) := by
+      tripleMultiplierMk R L I J w.val (LinearMap.mem_ker.mp w.property) := by
   rfl
 
 /-- Applying `(tripleMultiplierQuotEquiv R L I J).symm` to `tripleMultiplierMk R L I J w hw`
@@ -794,7 +799,7 @@ theorem tripleMultiplierMk_eq_homologyπ (w : tripleChainSubmodule R L I J 2)
     congrArg (· (ShortComplex.cyclesMap (tripleShortComplexIso R L I J 1).hom cyc))
       (ModuleCat.hom_ext_iff.mp S.π_moduleCatCyclesIso_hom)
   have h4 : (S.moduleCatCyclesIso.hom
-        (ShortComplex.cyclesMap (tripleShortComplexIso R L I J 1).hom cyc)).1 = w := by
+        (ShortComplex.cyclesMap (tripleShortComplexIso R L I J 1).hom cyc)).val = w := by
     have h4' := (congrArg (· (ShortComplex.cyclesMap (tripleShortComplexIso R L I J 1).hom cyc))
       (ModuleCat.hom_ext_iff.mp S.moduleCatCyclesIso_hom_i)).trans
       ((congrArg (· cyc) (ModuleCat.hom_ext_iff.mp
@@ -818,9 +823,9 @@ variable (k : Type uR) [Field k] (L : Type uL) [LieRing L] [LieAlgebra k L]
 theorem tripleChainSubmodule_two_eq_span_of_field :
     tripleChainSubmodule k L I J 2 =
       Submodule.span k
-          {w | ∃ (z : ↥(I ⊓ J)) (x : L), w = exteriorPower.ιMulti k 2 ![z.1, x]} ⊔
+          {w | ∃ (z : ↥(I ⊓ J)) (x : L), w = exteriorPower.ιMulti k 2 ![z.val, x]} ⊔
         Submodule.span k
-          {w | ∃ (a : I) (b : J), w = exteriorPower.ιMulti k 2 ![a.1, b.1]} := by
+          {w | ∃ (a : I) (b : J), w = exteriorPower.ιMulti k 2 ![a.val, b.val]} := by
   let S₁ : Submodule k I := (I ⊓ J).toSubmodule.comap I.toSubmodule.subtype
   obtain ⟨W₁, hW₁⟩ := Submodule.exists_isCompl S₁
   let V₁ : Submodule k L := W₁.map I.toSubmodule.subtype
@@ -870,9 +875,9 @@ theorem tripleHomologyOneEquivOfField_homologyπ
     (c : (tripleChainComplex k L I J).cycles 1) :
     tripleHomologyOneEquivOfField k L I J ((tripleChainComplex k L I J).homologyπ 1 c) =
       Submodule.Quotient.mk
-        ⟨exteriorPower.oneEquiv k L ((tripleChainComplex k L I J).iCycles 1 c).1,
+        ⟨exteriorPower.oneEquiv k L ((tripleChainComplex k L I J).iCycles 1 c).val,
           (tripleChainSubmodule_one_eq_comap k L I J).le
-            ((tripleChainComplex k L I J).iCycles 1 c).2⟩ := by
+            ((tripleChainComplex k L I J).iCycles 1 c).property⟩ := by
   let S := tripleScConcrete k L I J 0
   have h1 : ((tripleChainComplex k L I J).isoHomologyι 1 0 (by simp)
         (tripleChainComplex_d_one_zero k L I J)).hom

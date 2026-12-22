@@ -40,6 +40,12 @@ Srebro–Shraibman entrywise $\ell_\infty$ low-rank matrix factorization theorem
 * `Matrix.srebroShraibmanRank`, `Matrix.srebroShraibmanRank_def`,
   `Matrix.srebroShraibmanRank_apply`, `Matrix.exists_rank_le_linfNorm_mul_transpose_sub_le`,
   `Matrix.exists_strict_rank_lt_srebroShraibman_witness`
+
+## References
+
+* Stanislav Budzinskiy, *When big data actually are low-rank, or entrywise approximation of
+  certain function-generated matrices*, arXiv:2407.03250 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -545,7 +551,7 @@ private lemma measureReal_bilinear_unit_gt_le_exp
     have hsplit :
         Real.exp (-t * ((r : ℝ) * (ρ + ε))) * mgf S (jlGaussianMatrixMeasure r m) t =
         (mgf f rowLaw t * Real.exp (-t * ρ) * Real.exp (-t * ε)) ^ r := by
-      rw [hmgf_S, mul_pow, mul_pow, ← Real.exp_nat_mul, ← Real.exp_nat_mul]
+      rw [hmgf_S, mul_pow, mul_pow, ← Real.exp_natCast_mul, ← Real.exp_natCast_mul]
       calc
         Real.exp (-t * ((r : ℝ) * (ρ + ε))) * (mgf f rowLaw t) ^ r =
             (mgf f rowLaw t) ^ r *
@@ -585,7 +591,7 @@ private lemma measureReal_bilinear_unit_gt_le_exp
           (Real.exp (-(ε - Real.log (1 + ε)) / 2)) ^ r :=
         pow_le_pow_left₀ hfactor_nonneg hfactor_le r
       _ = Real.exp (-(r : ℝ) * (ε - Real.log (1 + ε)) / 2) := by
-        rw [← Real.exp_nat_mul]
+        rw [← Real.exp_natCast_mul]
         congr 1
         ring
   exact htail.trans hstep

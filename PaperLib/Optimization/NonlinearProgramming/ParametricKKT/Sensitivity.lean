@@ -30,6 +30,11 @@ Parametric nonlinear programming sensitivity theory built on
 - `Optimization.ParametricNonlinearProgram.exists_kkt_sensitivity_of_licq_ssosc_sc`.
 - `Optimization.exists_parametric_kkt_sensitivity_witness_fin2`,
   `Optimization.exists_parametric_kkt_nondiff_without_strict_compl_fin2`.
+
+## References
+
+* Zawadi Mdoe, Dinesh Krishnamoorthy, Johannes Jäschke, *Stability Properties of the Adaptive
+  Horizon Multi-Stage MPC*, arXiv:2305.19448 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -46,7 +51,7 @@ section SensitivityHelpers
 private lemma sum_subtype_eq_sum_all {ι M : Type*} [AddCommMonoid M] [Module ℝ M] [Fintype ι]
     (S : Set ι) [DecidablePred fun j : ι ↦ j ∈ S] (c : ι → ℝ) (v : ι → M)
     (hzero : ∀ j, j ∉ S → c j = 0) :
-    (∑ j : {j : ι // j ∈ S}, c j.1 • v j.1) = ∑ j : ι, c j • v j := by
+    (∑ j : {j : ι // j ∈ S}, c j.val • v j.val) = ∑ j : ι, c j • v j := by
   have hi : ∑ j ∈ Finset.univ.filter (fun j : ι ↦ j ∉ S), c j • v j = 0 :=
     Finset.sum_eq_zero fun j hj ↦ by rw [hzero j (Finset.mem_filter.1 hj).2, zero_smul]
   rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun j : ι ↦ j ∈ S), hi, add_zero]
@@ -136,9 +141,9 @@ private lemma kkt_sensitivity_deriv_system (Q : ParametricNonlinearProgram E P �
     (hkkt : (Q.atParam p₀).IsKKTPoint w₀ μ₀ lam₀)
     {zStar : P → E × (ιEq → ℝ) × ({j : ιIneq // j ∈ (Q.atParam p₀).activeSet w₀} → ℝ)}
     {ext : ({j : ιIneq // j ∈ (Q.atParam p₀).activeSet w₀} → ℝ) →L[ℝ] (ιIneq → ℝ)}
-    (hext_act : ∀ v (a : {j : ιIneq // j ∈ (Q.atParam p₀).activeSet w₀}), ext v a.1 = v a)
+    (hext_act : ∀ v (a : {j : ιIneq // j ∈ (Q.atParam p₀).activeSet w₀}), ext v a.val = v a)
     (hext_off : ∀ v j, j ∉ (Q.atParam p₀).activeSet w₀ → ext v j = 0)
-    (hzStar_p₀ : zStar p₀ = (w₀, μ₀, fun a ↦ lam₀ a.1)) (hz_diff : DifferentiableAt ℝ zStar p₀)
+    (hzStar_p₀ : zStar p₀ = (w₀, μ₀, fun a ↦ lam₀ a.val)) (hz_diff : DifferentiableAt ℝ zStar p₀)
     (hsol_ev : ∀ᶠ p in 𝓝 p₀, Q.activeKKTMap Subtype.val (zStar p, p) = 0) (dp : P) :
     let wStar : P → E := fun p ↦ (zStar p).1
     let muStar : P → ιEq → ℝ := fun p ↦ (zStar p).2.1
@@ -156,9 +161,9 @@ private lemma kkt_sensitivity_deriv_system (Q : ParametricNonlinearProgram E P �
   intro wStar muStar lamStar
   let A := {j : ιIneq // j ∈ (Q.atParam p₀).activeSet w₀}
   let W := StrongDual ℝ E × (ιEq → ℝ) × (A → ℝ)
-  let lamA₀ : A → ℝ := fun a ↦ lam₀ a.1
+  let lamA₀ : A → ℝ := fun a ↦ lam₀ a.val
   let z₀ : E × (ιEq → ℝ) × (A → ℝ) := (w₀, μ₀, lamA₀)
-  have hSens := Q.activeKKTMap_sensitivity_eq_zero Subtype.val hf hEq (fun a ↦ hIneq a.1)
+  have hSens := Q.activeKKTMap_sensitivity_eq_zero Subtype.val hf hEq (fun a ↦ hIneq a.val)
     hzStar_p₀ hz_diff hsol_ev
   have hD2_fst : fderiv ℝ (fun p ↦ (Q.activeKKTMap Subtype.val (z₀, p)).1) p₀ =
       fderiv ℝ (fun p ↦ fderiv ℝ (fun w ↦ (Q.atParam p).lagrangian w μ₀ lam₀) w₀) p₀ := by
@@ -174,7 +179,7 @@ private lemma kkt_sensitivity_deriv_system (Q : ParametricNonlinearProgram E P �
       ((contDiffAt_partial_w hp.1).differentiableAt (by norm_num))
       (fun i ↦ (contDiffAt_partial_w (hp.2.1 i)).differentiableAt (by norm_num))
       (fun j ↦ (contDiffAt_partial_w (hp.2.2 j)).differentiableAt (by norm_num))
-    have hsum_lam : ∑ a : A, lamA₀ a • fderiv ℝ ((Q.atParam p).ineqCon a.1) w₀ =
+    have hsum_lam : ∑ a : A, lamA₀ a • fderiv ℝ ((Q.atParam p).ineqCon a.val) w₀ =
         ∑ j : ιIneq, lam₀ j • fderiv ℝ ((Q.atParam p).ineqCon j) w₀ :=
       sum_subtype_eq_sum_all ((Q.atParam p₀).activeSet w₀) lam₀
         (fun j ↦ fderiv ℝ ((Q.atParam p).ineqCon j) w₀)
@@ -182,7 +187,7 @@ private lemma kkt_sensitivity_deriv_system (Q : ParametricNonlinearProgram E P �
     dsimp only [z₀]; rw [activeKKTMap_apply, hsum_lam, hfd_lag]
   have hD2_diff : DifferentiableAt ℝ (fun p ↦ Q.activeKKTMap Subtype.val (z₀, p)) p₀ :=
     (HasFDerivAt.comp (g := Q.activeKKTMap Subtype.val) (f := fun p ↦ (z₀, p)) p₀
-      ((Q.activeKKTMap_contDiffAt Subtype.val hf hEq (fun a ↦ hIneq a.1)).differentiableAt
+      ((Q.activeKKTMap_contDiffAt Subtype.val hf hEq (fun a ↦ hIneq a.val)).differentiableAt
         one_ne_zero).hasFDerivAt
       ((hasFDerivAt_const z₀ p₀).prodMk (hasFDerivAt_id p₀))).differentiableAt
   let fstZ := ContinuousLinearMap.fst ℝ E ((ιEq → ℝ) × (A → ℝ))
@@ -222,16 +227,16 @@ private lemma kkt_sensitivity_deriv_system (Q : ParametricNonlinearProgram E P �
         fun p ↦ Q.eqCon i (w₀, p) := by ext p; simp [z₀, fstM, sndW]
     rw [heq] at h1; exact congr_arg (fun L : P →L[ℝ] ℝ ↦ L dp) h1.symm
   have hD2_3 : (fderiv ℝ (fun p ↦ Q.activeKKTMap Subtype.val (z₀, p)) p₀ dp).2.2 =
-      fun a ↦ fderiv ℝ (fun p ↦ Q.ineqCon a.1 (w₀, p)) p₀ dp := by
+      fun a ↦ fderiv ℝ (fun p ↦ Q.ineqCon a.val (w₀, p)) p₀ dp := by
     ext a
     have h1 := (((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : A ↦ ℝ) a).comp
       (sndM.comp sndW)).hasFDerivAt.comp p₀ hD2_diff.hasFDerivAt).fderiv
     have heq : (⇑((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : A ↦ ℝ) a).comp
         (sndM.comp sndW)) ∘ fun p ↦ Q.activeKKTMap Subtype.val (z₀, p)) =
-        fun p ↦ Q.ineqCon a.1 (w₀, p) := by ext p; simp [z₀, sndM, sndW]
+        fun p ↦ Q.ineqCon a.val (w₀, p) := by ext p; simp [z₀, sndM, sndW]
     rw [heq] at h1; exact congr_arg (fun L : P →L[ℝ] ℝ ↦ L dp) h1.symm
   have hsum_dlam : ∑ a : A, (fderiv ℝ zStar p₀ dp).2.2 a •
-        fderiv ℝ ((Q.atParam p₀).ineqCon a.1) w₀ =
+        fderiv ℝ ((Q.atParam p₀).ineqCon a.val) w₀ =
       ∑ j : ιIneq, fderiv ℝ lamStar p₀ dp j • fderiv ℝ ((Q.atParam p₀).ineqCon j) w₀ := by
     rw [← sum_subtype_eq_sum_all ((Q.atParam p₀).activeSet w₀) (fderiv ℝ lamStar p₀ dp)
       (fun j ↦ fderiv ℝ ((Q.atParam p₀).ineqCon j) w₀) hlam_off_d]
@@ -242,7 +247,7 @@ private lemma kkt_sensitivity_deriv_system (Q : ParametricNonlinearProgram E P �
   · have h1 := congr_arg Prod.fst hev
     change ((Q.atParam p₀).lagrangianSecondDeriv w₀ μ₀ lam₀ (fderiv ℝ wStar p₀ dp) -
         (∑ i : ιEq, fderiv ℝ muStar p₀ dp i • fderiv ℝ ((Q.atParam p₀).eqCon i) w₀) -
-        (∑ a : A, (fderiv ℝ zStar p₀ dp).2.2 a • fderiv ℝ ((Q.atParam p₀).ineqCon a.1) w₀)) +
+        (∑ a : A, (fderiv ℝ zStar p₀ dp).2.2 a • fderiv ℝ ((Q.atParam p₀).ineqCon a.val) w₀)) +
         (fderiv ℝ (fun p ↦ Q.activeKKTMap Subtype.val ((w₀, μ₀, lamA₀), p)) p₀ dp).1 = 0 at h1
     rw [hsum_dlam, hD2_1] at h1; exact h1
   · have h2 := congr_fun (congr_arg (fun w : W ↦ w.2.1) hev) i
@@ -323,16 +328,16 @@ theorem exists_kkt_sensitivity_of_licq_ssosc_sc (Q : ParametricNonlinearProgram 
   let A := {j : ιIneq // j ∈ (Q.atParam p₀).activeSet w₀}
   let Z := E × (ιEq → ℝ) × (A → ℝ)
   let W := StrongDual ℝ E × (ιEq → ℝ) × (A → ℝ)
-  let lamA₀ : A → ℝ := fun a ↦ lam₀ a.1
+  let lamA₀ : A → ℝ := fun a ↦ lam₀ a.val
   let z₀ : Z := (w₀, μ₀, lamA₀)
   let G_pz : P × Z → W := fun pz ↦ Q.activeKKTMap Subtype.val (pz.2, pz.1)
   have hG_cd : ContDiffAt ℝ 1 G_pz (p₀, z₀) :=
-    (Q.activeKKTMap_contDiffAt Subtype.val hf hEq (fun a ↦ hIneq a.1)).comp (p₀, z₀)
+    (Q.activeKKTMap_contDiffAt Subtype.val hf hEq (fun a ↦ hIneq a.val)).comp (p₀, z₀)
       (contDiffAt_snd.prodMk contDiffAt_fst)
   have hG₀ : G_pz (p₀, z₀) = 0 := by
     have hfeas := ((Q.atParam p₀).isFeasible_iff w₀).1
       (((Q.atParam p₀).isKKTPoint_iff w₀ μ₀ lam₀).1 hkkt).1
-    have hsum_lam : ∑ a : A, lamA₀ a • fderiv ℝ ((Q.atParam p₀).ineqCon a.1) w₀ =
+    have hsum_lam : ∑ a : A, lamA₀ a • fderiv ℝ ((Q.atParam p₀).ineqCon a.val) w₀ =
         ∑ j : ιIneq, lam₀ j • fderiv ℝ ((Q.atParam p₀).ineqCon j) w₀ :=
       sum_subtype_eq_sum_all ((Q.atParam p₀).activeSet w₀) lam₀
         (fun j ↦ fderiv ℝ ((Q.atParam p₀).ineqCon j) w₀)
@@ -340,7 +345,7 @@ theorem exists_kkt_sensitivity_of_licq_ssosc_sc (Q : ParametricNonlinearProgram 
     dsimp only [G_pz, z₀]; rw [activeKKTMap_apply]
     exact Prod.ext (by rw [hsum_lam]; exact hkkt.stationarity)
       (Prod.ext (funext fun i ↦ hfeas.1 i)
-        (funext fun a ↦ ((Q.atParam p₀).mem_activeSet_iff).1 a.2))
+        (funext fun a ↦ ((Q.atParam p₀).mem_activeSet_iff).1 a.property))
   have hDF_eq : fderiv ℝ G_pz (p₀, z₀) ∘L .inr ℝ P Z =
       fderiv ℝ (fun z ↦ Q.activeKKTMap Subtype.val (z, p₀)) z₀ :=
     ((hG_cd.differentiableAt one_ne_zero).hasFDerivAt.comp z₀
@@ -382,7 +387,7 @@ theorem exists_kkt_sensitivity_of_licq_ssosc_sc (Q : ParametricNonlinearProgram 
     Q.exists_nhds_unique_isKKTPoint Subtype.val Subtype.val_injective hf hEq hIneq
       Subtype.range_coe hlicq hkkt hstrict (fun _ ↦ rfl)
       (wStar := wStar) (muStar := muStar) (lamStar := lamStar) (fun _ ↦ rfl) (fun _ ↦ rfl)
-      (fun p a ↦ by dsimp [lamStar, ext]; simp [a.2])
+      (fun p a ↦ by dsimp [lamStar, ext]; simp [a.property])
       (fun p j hj ↦ by dsimp [lamStar, ext]; simp [hj]) heqv
   obtain ⟨V, hV_sub, hV_open, hw₀_V⟩ := mem_nhds_iff.1 hV₁
   have hsol_ev : ∀ᶠ p in 𝓝 p₀, Q.activeKKTMap Subtype.val (zStar p, p) = 0 := by
@@ -409,7 +414,7 @@ theorem exists_kkt_sensitivity_of_licq_ssosc_sc (Q : ParametricNonlinearProgram 
       have ha_cont : ContinuousAt (fun z : Z ↦ z.2.2 a) z₀ :=
         ((continuous_apply a).comp (continuous_snd.comp continuous_snd)).continuousAt
       exact (ha_cont.tendsto.comp (hzStar_p₀ ▸ hz_cd.continuousAt.tendsto)).eventually
-        (Ioi_mem_nhds (hstrict.pos a.2))
+        (Ioi_mem_nhds (hstrict.pos a.property))
   have hcd2_ev : ∀ᶠ p in 𝓝 p₀, ContDiffAt ℝ 2 Q.obj (wStar p, p) ∧
       (∀ i, ContDiffAt ℝ 2 (Q.eqCon i) (wStar p, p)) ∧
       (∀ j, ContDiffAt ℝ 2 (Q.ineqCon j) (wStar p, p)) :=
@@ -460,7 +465,7 @@ theorem exists_kkt_sensitivity_of_licq_ssosc_sc (Q : ParametricNonlinearProgram 
     fun p hp ↦ (hU_sub hp).2.2.2.2.1.differentiableWithinAt,
     hw_fd, hmu_fd, hlam_fd, fun p hp ↦ ?_, ?_,
     Q.kkt_sensitivity_deriv_system hf hEq hIneq hkkt
-      (fun v a ↦ by dsimp [ext]; simp [a.2]) (fun v j hj ↦ by dsimp [ext]; simp [hj])
+      (fun v a ↦ by dsimp [ext]; simp [a.property]) (fun v j hj ↦ by dsimp [ext]; simp [hj])
       hzStar_p₀ (hz_cd.differentiableAt one_ne_zero) hsol_ev, hEnv⟩
   · obtain ⟨hpU₁, hwV, _, _, _, hsol_p, hinact, hactp, hlicqp, hssoscp_imp,
       hf2p, hEq2p, hIneq2p⟩ := hU_sub hp
@@ -486,11 +491,12 @@ theorem exists_kkt_sensitivity_of_licq_ssosc_sc (Q : ParametricNonlinearProgram 
         · rw [atParam_ineqCon, show Q.ineqCon j (wStar p, p) = 0 from
             congr_fun (congr_arg (fun w ↦ w.2.2) hsol_p) ⟨j, hj⟩, mul_zero]
         · rw [hlam_off j hj, zero_mul]
-      · have hsum_lam : ∑ a : A, (zStar p).2.2 a • fderiv ℝ ((Q.atParam p).ineqCon a.1) (wStar p) =
+      · have hsum_lam : ∑ a : A, (zStar p).2.2 a • fderiv ℝ ((Q.atParam p).ineqCon a.val)
+          (wStar p) =
             ∑ j : ιIneq, lamStar p j • fderiv ℝ ((Q.atParam p).ineqCon j) (wStar p) := by
           rw [← sum_subtype_eq_sum_all ((Q.atParam p₀).activeSet w₀) (lamStar p)
             (fun j ↦ fderiv ℝ ((Q.atParam p).ineqCon j) (wStar p)) hlam_off]
-          exact Finset.sum_congr rfl fun a _ ↦ by dsimp [lamStar, ext]; simp [a.2]
+          exact Finset.sum_congr rfl fun a _ ↦ by dsimp [lamStar, ext]; simp [a.property]
         have hstat := congr_arg Prod.fst hsol_p; rw [hsum_lam] at hstat; exact hstat
     have hsc_p : (Q.atParam p).HasStrictComplementarity (wStar p) (lamStar p) := fun j hj ↦ by
       rw [hact_eq] at hj; dsimp [lamStar, ext]; simpa [hj] using hactp ⟨j, hj⟩

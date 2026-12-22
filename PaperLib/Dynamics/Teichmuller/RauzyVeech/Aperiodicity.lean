@@ -32,6 +32,11 @@ golden-mean witnesses on `Fin 2`.
   `Dynamics.exists_fin_two_golden_pos_cocycle`,
   `Dynamics.exists_fin_two_isInfinitelyRauzyInducible_and_not`: canonical `Fin 2` swap permutation
   and `[Nontrivial]` golden-mean positive cocycle and inducibility witnesses.
+
+## References
+
+* Przemysław Berk, Frank Trujillo, *On the ergodicity of infinite antisymmetric extensions of
+  symmetric IETs*, arXiv:2304.01868 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -72,42 +77,43 @@ theorem sum_ietMeasureVec (π : PermPair 𝒜) {ℓ : 𝒜 → ℝ} (hℓ : ∀ 
 /-- Restricted interval exchange map `T_{(π, λ)} : J(λ) → J(λ)` on the subtype `ietInterval ℓ`
 for nonnegative length vectors `ℓ`. -/
 noncomputable def ietRestrictedMap (π : PermPair 𝒜) {ℓ : 𝒜 → ℝ} (hℓ : ∀ α, 0 ≤ ℓ α) :
-    ietInterval ℓ → ietInterval ℓ := fun x ↦ ⟨ietMap π ℓ x.1, (bijOn_ietMap π hℓ).mapsTo x.2⟩
+    ietInterval ℓ → ietInterval ℓ :=
+        fun x ↦ ⟨ietMap π ℓ x.val, (bijOn_ietMap π hℓ).mapsTo x.property⟩
 
 /-- Definitional formula for `Dynamics.ietRestrictedMap`. -/
 lemma ietRestrictedMap_def (π : PermPair 𝒜) {ℓ : 𝒜 → ℝ} (hℓ : ∀ α, 0 ≤ ℓ α) :
-    ietRestrictedMap π hℓ = fun x ↦ ⟨ietMap π ℓ x.1, (bijOn_ietMap π hℓ).mapsTo x.2⟩ := rfl
+    ietRestrictedMap π hℓ = fun x ↦ ⟨ietMap π ℓ x.val, (bijOn_ietMap π hℓ).mapsTo x.property⟩ := rfl
 
 /-- Underlying real value of `ietRestrictedMap π hℓ x`. -/
 @[simp, grind =] lemma coe_ietRestrictedMap_apply (π : PermPair 𝒜) {ℓ : 𝒜 → ℝ}
     (hℓ : ∀ α, 0 ≤ ℓ α) (x : ietInterval ℓ) :
-    (ietRestrictedMap π hℓ x : ℝ) = ietMap π ℓ x.1 := rfl
+    (ietRestrictedMap π hℓ x : ℝ) = ietMap π ℓ x.val := rfl
 
 /-- `ietRestrictedMap π hℓ` is Borel measurable on `ietInterval ℓ`. -/
 lemma measurable_ietRestrictedMap (π : PermPair 𝒜) {ℓ : 𝒜 → ℝ} (hℓ : ∀ α, 0 ≤ ℓ α) :
     Measurable (ietRestrictedMap π hℓ) :=
-  ((measurable_ietMap π hℓ).comp measurable_subtype_coe).subtype_mk
+  ((measurable_ietMap π hℓ).comp measurable_subtypeVal).subtype_mk
 
 /-- The subtype inclusion `Subtype.val : ietInterval ℓ → ℝ` is a measurable embedding. -/
 theorem measurableEmbedding_subtype_ietInterval (ℓ : 𝒜 → ℝ) :
     MeasurableEmbedding (Subtype.val : ietInterval ℓ → ℝ) :=
-  MeasurableEmbedding.subtype_coe (measurableSet_ietInterval ℓ)
+  MeasurableEmbedding.subtypeVal (measurableSet_ietInterval ℓ)
 
 /-- Pushing a measure on `ietInterval ℓ` preserved by `ietRestrictedMap π hℓ` forward along
 `Subtype.val` yields a measure on `ℝ` preserved by `ietMap π ℓ`. -/
 theorem map_subtype_measurePreserving {π : PermPair 𝒜} {ℓ : 𝒜 → ℝ} (hℓ : ∀ α, 0 ≤ ℓ α)
     {ν : Measure (ietInterval ℓ)} (hmp : MeasurePreserving (ietRestrictedMap π hℓ) ν ν) :
     MeasurePreserving (ietMap π ℓ) (ν.map Subtype.val) (ν.map Subtype.val) :=
-  (MeasurePreserving.mk measurable_subtype_coe rfl).of_semiconj hmp (fun _ ↦ rfl)
+  (MeasurePreserving.mk measurable_subtypeVal rfl).of_semiconj hmp (fun _ ↦ rfl)
     (measurable_ietMap π hℓ)
 
 /-- Any measure on `ietInterval ℓ` pushed forward along `Subtype.val` assigns measure zero to
 `(ietInterval ℓ)ᶜ`. -/
 theorem map_subtype_compl_eq_zero (ℓ : 𝒜 → ℝ) (ν : Measure (ietInterval ℓ)) :
     (ν.map Subtype.val) (ietInterval ℓ)ᶜ = 0 := by
-  rw [Measure.map_apply measurable_subtype_coe (measurableSet_ietInterval ℓ).compl]
+  rw [Measure.map_apply measurable_subtypeVal (measurableSet_ietInterval ℓ).compl]
   have hemp : (Subtype.val : ietInterval ℓ → ℝ) ⁻¹' (ietInterval ℓ)ᶜ = ∅ := by
-    ext x; exact ⟨fun h ↦ h x.2, False.elim⟩
+    ext x; exact ⟨fun h ↦ h x.property, False.elim⟩
   rw [hemp, measure_empty]
 
 /-- Restricted preimages under `ietMap π ℓ` preserve invariant measures supported on `J(λ)`. -/

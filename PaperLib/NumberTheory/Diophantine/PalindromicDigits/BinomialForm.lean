@@ -42,6 +42,11 @@ concrete witnesses.
   bounds and sufficient numerical conditions for $2^n$ to have binomial form in base $2^x - 1$.
 - `PaperLib.Nat.isBinomialFormInBase_three_sixteen`,
   `PaperLib.Nat.not_isBinomialFormInBase_four_four`: concrete positive and negative witnesses.
+
+## References
+
+* Donald L. Kreher, Douglas R. Stinson, *On min-base palindromic representations of powers of
+  2*, arXiv:2401.07351 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -35,6 +35,11 @@ number of sign changes. All proofs use only standard Lean axioms.
 - `posCFSum`, `posCFSum_zero_left`, `posCFSum_step`, `posCFSum_sub_eq`, `posCFSum_evenCFVal`
 - Concrete witnesses `evenCFVal_one_neg_one`, `signChanges_one_neg_one`, `posCFSum_two_three`,
   `evenCFVal_one_one`, `signChanges_one_one`, `posCFSum_two_five`
+
+## References
+
+* Masaaki Suzuki, Anh T. Tran, *Genera and crossing numbers of $2$-bridge knots*,
+  arXiv:2204.09238 (2022) (source licensed under CC BY 4.0).
 -/
 
 namespace KnotTheory.TwoBridge
@@ -494,20 +499,22 @@ noncomputable def evenCFEquiv :
     EvenCFList ≃ { r : ℚ // |r| < 1 ∧ Odd r.den ∧ Even r.num } :=
   Equiv.ofBijective
     (fun L : EvenCFList ↦
-      ⟨evenCFVal L.1, evenCFVal_abs_lt_one L.2.2, evenCFVal_parity_of_even L.2.1 L.2.2⟩)
-    ⟨fun L₁ L₂ h ↦ Subtype.ext <| evenCFVal_injective L₁.2.2 L₂.2.2 (congrArg Subtype.val h),
+      ⟨evenCFVal L.val, evenCFVal_abs_lt_one L.property.2,
+        evenCFVal_parity_of_even L.property.1 L.property.2⟩)
+    ⟨fun L₁ L₂ h ↦
+        Subtype.ext <| evenCFVal_injective L₁.property.2 L₂.property.2 (congrArg Subtype.val h),
       fun ⟨r, habs, hden, hnum⟩ ↦ by
         obtain ⟨L, heven, hL, hval⟩ := exists_evenCFVal_eq habs hden hnum
         exact ⟨⟨L, heven, hL⟩, Subtype.ext hval⟩⟩
 
 /-- Forward evaluation of `evenCFEquiv`. -/
 @[simp, grind =] lemma evenCFEquiv_apply (L : EvenCFList) :
-    (evenCFEquiv L).1 = evenCFVal L.1 := by rfl
+    (evenCFEquiv L).val = evenCFVal L.val := by rfl
 
 /-- Evaluating `evenCFVal` on the inverse image of `evenCFEquiv` recovers the rational slope. -/
 @[simp, grind =] lemma evenCFVal_evenCFEquiv_symm
     (r : { r : ℚ // |r| < 1 ∧ Odd r.den ∧ Even r.num }) :
-    evenCFVal (evenCFEquiv.symm r).1 = r.1 :=
+    evenCFVal (evenCFEquiv.symm r).val = r.val :=
   congrArg Subtype.val (evenCFEquiv.apply_symm_apply r)
 
 end EvenCF

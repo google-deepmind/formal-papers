@@ -685,7 +685,8 @@ theorem sectorMeanValue_exp_neg_truncated_witness :
       rw [← ENNReal.ofReal_mul (sq_nonneg _)]
       refine ENNReal.ofReal_le_ofReal ?_
       dsimp only [h]
-      rw [Complex.norm_exp, Complex.neg_re, Complex.ofReal_re, ← Real.exp_nat_mul, Nat.cast_ofNat]
+      rw [Complex.norm_exp, Complex.neg_re, Complex.ofReal_re, ← Real.exp_natCast_mul,
+          Nat.cast_ofNat]
       exact mul_le_mul (Real.exp_le_exp.mpr (by linarith [ht.2]))
         (inv_anti₀ (lt_trans zero_lt_one ht.1) ht.2.le) (by norm_num) (Real.exp_nonneg _)
     have hpos : 0 < ENNReal.ofReal (Real.exp (-4) * 2⁻¹) * volume (Set.Ioo (1 : ℝ) 2) := by
@@ -712,7 +713,7 @@ theorem sectorMeanValue_exp_neg_truncated_witness :
             refine mul_le_mul' (ENNReal.ofReal_le_ofReal ?_)
               (ENNReal.ofReal_le_ofReal (inv_anti₀ hδ_pos ht.le))
             dsimp only [h]
-            rw [Complex.norm_exp, Complex.neg_re, re_ofReal_mul_exp_mul_I, ← Real.exp_nat_mul,
+            rw [Complex.norm_exp, Complex.neg_re, re_ofReal_mul_exp_mul_I, ← Real.exp_natCast_mul,
               Nat.cast_ofNat]
             exact Real.exp_le_exp.mpr (by nlinarith)
         _ ≤ (∫⁻ t in Set.Ioi (0 : ℝ), ENNReal.ofReal (Real.exp (-t)) ∂volume) *
@@ -775,7 +776,7 @@ theorem sectorMeanValue_mul_exp_neg_witness :
       refine ENNReal.ofReal_le_ofReal ?_
       dsimp only [h]
       rw [norm_mul, norm_real, Real.norm_of_nonneg ht0.le, Complex.norm_exp, Complex.neg_re,
-        Complex.ofReal_re, mul_pow, ← Real.exp_nat_mul, Nat.cast_ofNat]
+        Complex.ofReal_re, mul_pow, ← Real.exp_natCast_mul, Nat.cast_ofNat]
       have hsimp : t ^ 2 * Real.exp (2 * -t) * t⁻¹ = t * Real.exp (-2 * t) := by
         field_simp [ht0.ne']
       rw [hsimp]
@@ -810,7 +811,7 @@ theorem sectorMeanValue_mul_exp_neg_witness :
               rw [norm_mul, norm_real, Real.norm_of_nonneg ht0.le, Complex.norm_exp_ofReal_mul_I,
                 mul_one]
             rw [norm_mul, hnorm_ray, Complex.norm_exp, Complex.neg_re, re_ofReal_mul_exp_mul_I,
-              mul_pow, ← Real.exp_nat_mul, Nat.cast_ofNat]
+              mul_pow, ← Real.exp_natCast_mul, Nat.cast_ofNat]
             have hsimp : t ^ 2 * Real.exp (2 * -(t * Real.cos s)) * t⁻¹ =
                 t * Real.exp (-(2 * Real.cos s * t)) := by
               field_simp [ht0.ne']

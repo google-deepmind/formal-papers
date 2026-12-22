@@ -64,6 +64,9 @@ All results are proved under standard Lean axioms.
   87–106, DOI `10.5169/seals-60414`.
 * P. Scholze, *Perfectoid spaces*, Publ. Math. Inst. Hautes Études Sci. **116** (2012), 245–313,
   DOI `10.1007/s10240-012-0042-x`.
+* Gessica Alecci, Ihsane Hadeg, Franziska Jahnke, Margarete Ketelsen, Isabella Negrini,
+  *Definability via the tilting correspondence*, arXiv:2605.23466 (2026) (source licensed under
+  CC BY 4.0).
 
 ## Tags
 
@@ -141,7 +144,7 @@ private theorem pow_char_eq_embDomain_map {p : ℕ} [Fact p.Prime] [CharP k p] (
     intro seq hanti _
     have hanti' : StrictAnti (fun n ↦ (seq n : Γ)) := fun m n hmn ↦ hanti hmn
     exact (Set.isWF_iff_no_descending_seq.mp x.isPWO_support.isWF)
-      (fun n ↦ (seq n : Γ)) hanti' (fun n ↦ (seq n).2)
+      (fun n ↦ (seq n : Γ)) hanti' (fun n ↦ (seq n).property)
   let tupSet : Set (Fin p → S) := {t | ∑ i : Fin p, (t i : Γ) = g}
   have hanti_tup : IsAntichain (· ≤ ·) tupSet := by
     intro t₁ ht₁ t₂ ht₂ hne hle
@@ -164,7 +167,7 @@ private theorem pow_char_eq_embDomain_map {p : ℕ} [Fact p.Prime] [CharP k p] (
     obtain ⟨t, _, ht⟩ := ha
     rw [Finset.mem_image] at ht
     obtain ⟨i, _, rfl⟩ := ht
-    exact (t i).2
+    exact (t i).property
   have hA_complete : ∀ (u : Fin p → Γ), (∀ i, u i ∈ x.support) → ∑ i, u i = g →
       ∀ i, u i ∈ A := by
     intro u hu hsum i
@@ -318,7 +321,7 @@ private theorem pow_char_eq_embDomain_map {p : ℕ} [Fact p.Prime] [CharP k p] (
     have hmap_single : HahnSeries.mapRingHom (frobenius k p) (HahnSeries.single a (x.coeff a)) =
         HahnSeries.single a ((x.coeff a) ^ p) := by
       ext c
-      simp [HahnSeries.coeff_single, frobenius_def, zero_pow hp_pos.ne']
+      simp [HahnSeries.coeff_single, frobenius_def]
     rw [hmap_single]
     change HahnSeries.single (p • a) ((x.coeff a) ^ p) =
       HahnSeries.embDomain
@@ -851,13 +854,14 @@ and `(HahnSeries.valuation Γ k).valuationSubring`. -/
 noncomputable def valuationSubringEquiv :
     _root_.PerfectoidField.valuationSubring (RankOneHahn Γ k) ≃+*
       (_root_.HahnSeries.valuation Γ k).valuationSubring :=
-  { toFun := fun x ↦ ⟨x.1.toHahn, by
-      have h := (mem_valuationSubring_iff_orderTop x.1).mp x.2
-      exact (_root_.HahnSeries.nonnegSubringRingEquivValuationSubring Γ k ⟨x.1.toHahn, h⟩).2⟩
-    invFun := fun y ↦ ⟨ofHahn y.1, by
-      have h : y.1 ∈ _root_.HahnSeries.nonnegSubring Γ k :=
-        ((_root_.HahnSeries.nonnegSubringRingEquivValuationSubring Γ k).symm y).2
-      exact (mem_valuationSubring_iff_orderTop (ofHahn y.1)).mpr h⟩
+  { toFun := fun x ↦ ⟨x.val.toHahn, by
+      have h := (mem_valuationSubring_iff_orderTop x.val).mp x.property
+      exact (_root_.HahnSeries.nonnegSubringRingEquivValuationSubring Γ k ⟨x.val.toHahn,
+          h⟩).property⟩
+    invFun := fun y ↦ ⟨ofHahn y.val, by
+      have h : y.val ∈ _root_.HahnSeries.nonnegSubring Γ k :=
+        ((_root_.HahnSeries.nonnegSubringRingEquivValuationSubring Γ k).symm y).property
+      exact (mem_valuationSubring_iff_orderTop (ofHahn y.val)).mpr h⟩
     left_inv := fun _ ↦ rfl
     right_inv := fun _ ↦ rfl
     map_mul' := fun _ _ ↦ rfl
@@ -867,12 +871,12 @@ noncomputable def valuationSubringEquiv :
 @[simp] theorem valuationSubringEquiv_apply
     (x : _root_.PerfectoidField.valuationSubring (RankOneHahn Γ k)) :
     ((valuationSubringEquiv x : (_root_.HahnSeries.valuation Γ k).valuationSubring) : k⟦Γ⟧) =
-      x.1.toHahn := by rfl
+      x.val.toHahn := by rfl
 
 /-- Underlying Hahn series of `valuationSubringEquiv.symm y`. -/
 @[simp] theorem valuationSubringEquiv_symm_apply
     (y : (_root_.HahnSeries.valuation Γ k).valuationSubring) :
-    ((valuationSubringEquiv.symm y : RankOneHahn Γ k)).toHahn = y.1 := by rfl
+    ((valuationSubringEquiv.symm y : RankOneHahn Γ k)).toHahn = y.val := by rfl
 
 /-- Canonical residue field isomorphism
 `ResidueField (_root_.PerfectoidField.valuationSubring (RankOneHahn Γ k)) ≃+* k`. -/
@@ -886,7 +890,7 @@ noncomputable def residueFieldEquiv :
 /-- Evaluation of `residueFieldEquiv` on a residue class. -/
 @[simp] theorem residueFieldEquiv_residue
     (x : _root_.PerfectoidField.valuationSubring (RankOneHahn Γ k)) :
-    residueFieldEquiv (IsLocalRing.residue _ x) = x.1.toHahn.coeff 0 := by rfl
+    residueFieldEquiv (IsLocalRing.residue _ x) = x.val.toHahn.coeff 0 := by rfl
 
 /-- Evaluation of the inverse of `residueFieldEquiv` at `c : k`. -/
 theorem residueFieldEquiv_symm_apply (c : k) :
@@ -1046,13 +1050,13 @@ theorem exists_int_div_pow_zInvP {p : ℕ} [Fact p.Prime] (x : ZInvP p) :
       rw [h₁, h₂, pow_add, div_mul_div_comm]
       push_cast
       rfl
-  exact hcl x.1 x.2
+  exact hcl x.val x.property
 
 /-- `ZInvP p` is `p`-divisible as an additive group. -/
 theorem exists_nsmul_eq_zInvP {p : ℕ} [Fact p.Prime] (g : ZInvP p) :
     ∃ h : ZInvP p, p • h = g := by
-  refine ⟨⟨(p : ℚ)⁻¹ * g.1, mul_mem (inv_natCast_mem_zInvP p) g.2⟩, Subtype.ext ?_⟩
-  change (p : ℚ) * ((p : ℚ)⁻¹ * g.1) = g.1
+  refine ⟨⟨(p : ℚ)⁻¹ * g.val, mul_mem (inv_natCast_mem_zInvP p) g.property⟩, Subtype.ext ?_⟩
+  change (p : ℚ) * ((p : ℚ)⁻¹ * g.val) = g.val
   rw [← mul_assoc, mul_inv_cancel₀ (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero), one_mul]
 
 instance instIsPerfectoidFieldZInvP {p : ℕ} [Fact p.Prime] {k : Type*} [Field k] [CharP k p]
@@ -1079,7 +1083,7 @@ theorem exists_prime_ne_not_nsmul_zInvP {p : ℕ} [Fact p.Prime] {x : ZInvP p} (
   rintro ⟨y, hy⟩
   obtain ⟨b, m, hb⟩ := exists_int_div_pow_zInvP y
   have hrat : ((q : ℚ) * b) / (p : ℚ) ^ m = (a : ℚ) / (p : ℚ) ^ k := by
-    have h1 : (q • y : ZInvP p).1 = x.1 := congrArg Subtype.val hy
+    have h1 : (q • y : ZInvP p).val = x.val := congrArg Subtype.val hy
     simpa [nsmul_eq_mul, hb, ha, mul_div_assoc'] using h1
   have hclear : (q : ℚ) * (b : ℚ) * (p : ℚ) ^ k = (a : ℚ) * (p : ℚ) ^ m :=
     (div_eq_div_iff (pow_ne_zero m hp0) (pow_ne_zero k hp0)).mp hrat

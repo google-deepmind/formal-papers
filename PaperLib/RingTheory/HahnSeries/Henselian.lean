@@ -16,27 +16,27 @@ countable-cofinality hypotheses on `Γ`, deduces the Henselian local ring charac
 `nonnegSubring Γ R`, lifts coprime monic factorizations and `n`-th roots of principal units, and
 constructs non-archimedean and non-Hausdorff separating witnesses:
 
-- **Taylor perturbation and single-monomial Newton step** (`\label{lem:hahn_newton_step}`):
+- **Taylor perturbation and single-monomial Newton step**:
   `HahnSeries.eval_sub_mem_posOrderIdeal_of_mem_posOrderIdeal`,
   `HahnSeries.constantCoeffRingHom_eval_add_of_mem_posOrderIdeal`,
   `HahnSeries.isUnit_eval_derivative_add_of_mem_posOrderIdeal`, `HahnSeries.newtonStep`, and
   `HahnSeries.orderTop_eval_add_newtonStep_gt`.
 - **Transfinite Hensel's lemma for `(nonnegSubring Γ R, posOrderIdeal Γ R)`**
-  (`\label{thm:hahn_henselian_pair}`(a)):
+  ( (a)):
   `HahnSeries.isUnit_quotientMk_posOrderIdeal_iff`,
   `HahnSeries.existsUnique_isRoot_and_sub_mem_posOrderIdeal`, and
   `HahnSeries.instHenselianRingNonnegSubring`.
-- **Henselian local ring criterion** (`\label{thm:hahn_henselian_pair}`(b)):
+- **Henselian local ring criterion** ( (b)):
   `HahnSeries.henselianLocalRing_nonnegSubring_iff`,
   `HahnSeries.instHenselianLocalRingNonnegSubring`, and
   `HahnSeries.henselianLocalRing_nonnegSubring_of_field`.
 - **Coprime monic factorizations and `n`-th roots of principal units**
-  (`\label{thm:hahn_henselian_pair}`(c)):
+  ( (c)):
   `HahnSeries.existsUnique_monic_mul_eq_of_map_constantCoeffRingHom`,
   `HahnSeries.exists_monic_mul_eq_of_map_constantCoeffRingHom`,
   `HahnSeries.existsUnique_pow_eq_and_sub_one_mem_posOrderIdeal`, and
   `HahnSeries.existsUnique_pow_eq_of_orderTop_sub_one_pos`.
-- **Non-archimedean and non-adic-separation witnesses** (`\label{rem:hahn_witnesses}`(b)):
+- **Non-archimedean and non-adic-separation witnesses** ( (b)):
   rank-2 lexicographic powers on `Lex (ℤ × ℤ)`
   (`HahnSeries.henselianLocalRing_nonnegSubring_lex_int_rat`,
   `HahnSeries.orderTop_single_lex_zero_one_pow_lt`) and idempotence / failure of `IsHausdorff` for
@@ -143,14 +143,15 @@ noncomputable def newtonStep (P : (nonnegSubring Γ R)[X]) (z : nonnegSubring Γ
     nonnegSubring Γ R :=
   ⟨single ((P.eval z : nonnegSubring Γ R) : R⟦Γ⟧).order
       (-c * ((P.eval z : nonnegSubring Γ R) : R⟦Γ⟧).leadingCoeff),
-    single_mem_nonnegSubring (zero_le_orderTop_iff.mp (mem_nonnegSubring_iff.mp (P.eval z).2)) _⟩
+    single_mem_nonnegSubring (zero_le_orderTop_iff.mp (mem_nonnegSubring_iff.mp
+        (P.eval z).property)) _⟩
 
 /-- Definitional unfolding of `newtonStep`. -/
 theorem newtonStep_def (P : (nonnegSubring Γ R)[X]) (z : nonnegSubring Γ R) (c : R) :
     newtonStep P z c =
       ⟨single ((P.eval z : nonnegSubring Γ R) : R⟦Γ⟧).order
           (-c * ((P.eval z : nonnegSubring Γ R) : R⟦Γ⟧).leadingCoeff),
-        (newtonStep P z c).2⟩ := rfl
+        (newtonStep P z c).property⟩ := rfl
 
 /-- Underlying Hahn series of `newtonStep P z c`. -/
 @[simp, grind =] theorem coe_newtonStep (P : (nonnegSubring Γ R)[X]) (z : nonnegSubring Γ R)
@@ -219,7 +220,7 @@ theorem orderTop_eval_add_newtonStep_gt {P : (nonnegSubring Γ R)[X]} {a₀ y : 
   have h2g : (g : WithTop Γ) < ((g + g : Γ) : WithTop Γ) :=
     WithTop.coe_lt_coe.mpr (lt_add_of_pos_right g hg_pos)
   have h_sq_ord : (g : WithTop Γ) < ((Q * δ ^ 2 : nonnegSubring Γ R) : R⟦Γ⟧).orderTop := by
-    have hQ0 : (0 : WithTop Γ) ≤ (Q : R⟦Γ⟧).orderTop := mem_nonnegSubring_iff.mp Q.2
+    have hQ0 : (0 : WithTop Γ) ≤ (Q : R⟦Γ⟧).orderTop := mem_nonnegSubring_iff.mp Q.property
     have hδ2 : ((g + g : Γ) : WithTop Γ) ≤ ((δ ^ 2 : nonnegSubring Γ R) : R⟦Γ⟧).orderTop := by
       rw [Subring.coe_pow, sq]
       exact (WithTop.coe_add g g ▸ add_le_add hδ_ord hδ_ord).trans orderTop_add_le_mul
@@ -279,7 +280,7 @@ private lemma coeff_eval_add_eq_of_forall_le_coeff_eq (P : (nonnegSubring Γ R)[
     rw [hy₂, ← hQ]
     ring
   have hR₁_ord : (g : WithTop Γ) < ((R₁ * η : nonnegSubring Γ R) : R⟦Γ⟧).orderTop := by
-    have h0 : (0 : WithTop Γ) ≤ (R₁ : R⟦Γ⟧).orderTop := mem_nonnegSubring_iff.mp R₁.2
+    have h0 : (0 : WithTop Γ) ≤ (R₁ : R⟦Γ⟧).orderTop := mem_nonnegSubring_iff.mp R₁.property
     calc (g : WithTop Γ) < 0 + (η : R⟦Γ⟧).orderTop := by rwa [zero_add]
       _ ≤ (R₁ : R⟦Γ⟧).orderTop + (η : R⟦Γ⟧).orderTop := add_le_add_left h0 _
       _ ≤ ((R₁ * η : nonnegSubring Γ R) : R⟦Γ⟧).orderTop := orderTop_add_le_mul
@@ -815,7 +816,7 @@ theorem posOrderIdeal_rat_rat_sq :
       rwa [← order_eq_orderTop_of_ne_zero hx_ne, ← WithTop.coe_zero, WithTop.coe_lt_coe]
         at hpos_top
     set g : ℚ := (x : ℚ⟦ℚ⟧).order
-    have hg2 : 0 < g / 2 := half_pos hg_pos
+    have hg2 : 0 < g / 2 := by linarith
     let a : nonnegSubring ℚ ℚ := ⟨single (g / 2) 1, single_mem_nonnegSubring hg2.le 1⟩
     have ha_mem : a ∈ posOrderIdeal ℚ ℚ := single_mem_posOrderIdeal hg2 1
     have hshift_nonneg : single (-(g / 2)) (1 : ℚ) * (x : ℚ⟦ℚ⟧) ∈ nonnegSubring ℚ ℚ := by

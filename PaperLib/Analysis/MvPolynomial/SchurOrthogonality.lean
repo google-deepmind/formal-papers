@@ -2,40 +2,40 @@ module
 
 public import PaperLib.Analysis.MvPolynomial.ReflectionSubspace
 public import TauCeti.Geometry.Euclidean.Volume.OrthogonalGroup
+public import TauCeti.RepresentationTheory.Compact.Haar
 
 import Mathlib.Analysis.InnerProductSpace.Spectrum
 import Mathlib.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.InnerProductSpace.LinearIsometry
 import TauCeti.MeasureTheory.Measure.Haar.Unique
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 
 /-!
-# Orthogonal Group Haar Probability Measure and Spherical Harmonic Schur Orthogonality
+# Spherical Harmonic Schur Orthogonality under the Orthogonal Group Haar Probability Measure
 
-Normalizes `TauCeti.orthogonalGroupMeasure` to the Haar probability measure
-`MvPolynomial.orthogonalGroupProbMeasure` on `Matrix.orthogonalGroup (Fin d) ℝ`, proves that
-evaluation on the last basis vector pushes it forward to `uniformSphereMeasure`, establishes
-joint continuity of sphere reflections and spherical harmonic pullback inner products, proves
-`O(d)`-irreducibility of real spherical harmonics, and deduces Klartag's Schur orthogonality
-identity on `sphericalHarmonicLpSubmodule (Fin d) k`.
+Establishes that evaluation on the last basis vector pushes forward `TauCeti.haarProb` on
+`Matrix.orthogonalGroup (Fin (n + 1)) ℝ` to `uniformSphereMeasure`, proves joint continuity of
+sphere reflections and spherical harmonic pullback inner products, proves `O(d)`-irreducibility
+of real spherical harmonics, and deduces Klartag's Schur orthogonality identity on
+`sphericalHarmonicLpSubmodule (Fin d) k`.
 
 ## Main declarations
 
-* `MvPolynomial.orthogonalGroupProbMeasure`: normalized Haar probability measure on
-  `Matrix.orthogonalGroup (Fin n) ℝ`, with probability, Haar, left/right, and inversion invariance
-  instances.
-* `MvPolynomial.map_orthogonalGroupLastColumn_orthogonalGroupProbMeasure`,
-  `MvPolynomial.measurePreserving_orthogonalGroupLastColumn`: orbit-map pushforward to
-  `uniformSphereMeasure`.
-* `MvPolynomial.orthogonalGroupToLinearIsometryEquiv`: bridge from `Matrix.orthogonalGroup` to
-  `EuclideanSpace ℝ (Fin d) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin d)` (with `_one`, `_mul`, and `_inv`
-  group-homomorphism `@[simp]` lemmas).
+* `MvPolynomial.map_orthogonalGroupLastColumn_haarProb`,
+  `MvPolynomial.measurePreserving_orthogonalGroupLastColumn`: orbit-map pushforward from
+  `TauCeti.haarProb (Matrix.orthogonalGroup (Fin (n + 1)) ℝ)` to `uniformSphereMeasure`.
 * `MvPolynomial.continuous_sphereReflectionEquiv_uncurry`,
   `MvPolynomial.continuous_sq_norm_reflectionAvgLp_toLp`,
   `MvPolynomial.continuous_inner_spherePullbackHarmonicEquiv`: joint continuity lemmas for sphere
   reflections and spherical harmonic pullbacks.
-* `MvPolynomial.integral_sq_inner_orthogonalGroupProbMeasure`: Klartag's Schur orthogonality
-  identity on `sphericalHarmonicLpSubmodule (Fin d) k`.
+* `MvPolynomial.integral_sq_inner_haarProb`: Klartag's Schur orthogonality identity on
+  `sphericalHarmonicLpSubmodule (Fin d) k` over
+  `TauCeti.haarProb (Matrix.orthogonalGroup (Fin d) ℝ)`.
 -/
 
 @[expose] public section
@@ -47,19 +47,9 @@ open scoped ENNReal RealInnerProductSpace
 
 namespace MvPolynomial
 
-/-! ### Section 1: Normalized Haar probability measure on `O(n)` and orbit-map pushforward -/
+/-! ### Section 1: Orbit-map pushforward of Haar probability measure on `O(n)` -/
 
 section OrthogonalGroupProb
-
-/-- Normalized Haar probability measure on `Matrix.orthogonalGroup (Fin n) ℝ`, obtained by
-rescaling `TauCeti.orthogonalGroupMeasure n` by its inverse total mass. -/
-def orthogonalGroupProbMeasure (n : ℕ) : Measure (Matrix.orthogonalGroup (Fin n) ℝ) :=
-  (TauCeti.orthogonalGroupMeasure n Set.univ)⁻¹ • TauCeti.orthogonalGroupMeasure n
-
-/-- Definitional unfolding of `orthogonalGroupProbMeasure`. -/
-theorem orthogonalGroupProbMeasure_def (n : ℕ) :
-    orthogonalGroupProbMeasure n =
-      (TauCeti.orthogonalGroupMeasure n Set.univ)⁻¹ • TauCeti.orthogonalGroupMeasure n := rfl
 
 private lemma orthogonalGroupMeasure_univ_ne_zero (n : ℕ) :
     TauCeti.orthogonalGroupMeasure n Set.univ ≠ 0 := by
@@ -68,101 +58,43 @@ private lemma orthogonalGroupMeasure_univ_ne_zero (n : ℕ) :
   rw [TauCeti.orthogonalGroupVolume_def, Measure.real_def, h, ENNReal.toReal_zero] at hpos
   exact lt_irrefl 0 hpos
 
-/-- `orthogonalGroupProbMeasure n` is a probability measure for every `n : ℕ`. -/
-instance instIsProbabilityMeasureOrthogonalGroupProbMeasure (n : ℕ) :
-    IsProbabilityMeasure (orthogonalGroupProbMeasure n) where
-  measure_univ := by
-    rw [orthogonalGroupProbMeasure_def, smul_apply, smul_eq_mul]
-    exact ENNReal.inv_mul_cancel (orthogonalGroupMeasure_univ_ne_zero n) (measure_ne_top _ _)
-
-/-- `orthogonalGroupProbMeasure n` is left-invariant. -/
-instance instIsMulLeftInvariantOrthogonalGroupProbMeasure (n : ℕ) :
-    (orthogonalGroupProbMeasure n).IsMulLeftInvariant := by
-  rw [orthogonalGroupProbMeasure_def]; infer_instance
-
-/-- `orthogonalGroupProbMeasure n` is a Haar measure on `Matrix.orthogonalGroup (Fin n) ℝ`. -/
-instance instIsHaarMeasureOrthogonalGroupProbMeasure (n : ℕ) :
-    (orthogonalGroupProbMeasure n).IsHaarMeasure := by
-  rw [orthogonalGroupProbMeasure_def]
-  exact Measure.IsHaarMeasure.smul (TauCeti.orthogonalGroupMeasure n)
-    (ENNReal.inv_ne_zero.mpr (measure_ne_top _ _))
-    (ENNReal.inv_ne_top.mpr (orthogonalGroupMeasure_univ_ne_zero n))
-
-/-- `orthogonalGroupProbMeasure n` is right-invariant. -/
-instance instIsMulRightInvariantOrthogonalGroupProbMeasure (n : ℕ) :
-    (orthogonalGroupProbMeasure n).IsMulRightInvariant :=
-  Measure.isMulRightInvariant_of_isHaarMeasure_of_isFiniteMeasure _
-
-/-- `orthogonalGroupProbMeasure n` is inversion-invariant. -/
-instance instIsInvInvariantOrthogonalGroupProbMeasure (n : ℕ) :
-    (orthogonalGroupProbMeasure n).IsInvInvariant :=
-  Measure.isInvInvariant_of_isHaarMeasure_of_isFiniteMeasure _
-
-/-- Orbit-map pushforward: the pushforward of `orthogonalGroupProbMeasure (n + 1)` under
+/-- Orbit-map pushforward: the pushforward of `TauCeti.haarProb` on `O(n + 1)` under
 `TauCeti.orthogonalGroupLastColumn n` (`g ↦ g e_n`) is
 `uniformSphereMeasure (EuclideanSpace ℝ (Fin (n + 1)))`. -/
-theorem map_orthogonalGroupLastColumn_orthogonalGroupProbMeasure (n : ℕ) :
-    (orthogonalGroupProbMeasure (n + 1)).map (TauCeti.orthogonalGroupLastColumn n) =
+theorem map_orthogonalGroupLastColumn_haarProb (n : ℕ) :
+    (TauCeti.haarProb (Matrix.orthogonalGroup (Fin (n + 1)) ℝ)).map
+        (TauCeti.orthogonalGroupLastColumn n) =
       uniformSphereMeasure (EuclideanSpace ℝ (Fin (n + 1))) := by
+  let μ : Measure (Matrix.orthogonalGroup (Fin (n + 1)) ℝ) :=
+    (TauCeti.orthogonalGroupMeasure (n + 1) Set.univ)⁻¹ • TauCeti.orthogonalGroupMeasure (n + 1)
+  have hμ_univ : μ Set.univ = 1 := by
+    simp only [μ, smul_apply, smul_eq_mul]
+    exact ENNReal.inv_mul_cancel (orthogonalGroupMeasure_univ_ne_zero (n + 1)) (measure_ne_top _ _)
+  have hμ_eq : μ = TauCeti.haarProb (Matrix.orthogonalGroup (Fin (n + 1)) ℝ) :=
+    Measure.isMulLeftInvariant_eq_of_measure_univ_eq μ _ (by rw [hμ_univ, measure_univ])
   have hS_ne_zero : (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).toSphere Set.univ ≠ 0 := by
     intro h
     have h0 : TauCeti.orthogonalGroupMeasure (n + 1) Set.univ = 0 := by
       rw [TauCeti.orthogonalGroupMeasure_univ_succ, h, zero_mul]
     exact orthogonalGroupMeasure_univ_ne_zero (n + 1) h0
-  rw [orthogonalGroupProbMeasure_def,
-    Measure.map_smul _ (TauCeti.continuous_orthogonalGroupLastColumn n).measurable.aemeasurable,
+  rw [← hμ_eq]
+  dsimp only [μ]
+  rw [Measure.map_smul _ (TauCeti.continuous_orthogonalGroupLastColumn n).measurable.aemeasurable,
     TauCeti.map_orthogonalGroupLastColumn_orthogonalGroupMeasure, smul_smul,
-    TauCeti.orthogonalGroupMeasure_univ_succ, ENNReal.mul_inv (Or.inl hS_ne_zero)
-      (Or.inl (measure_ne_top _ _)),
-    mul_assoc, ENNReal.inv_mul_cancel (orthogonalGroupMeasure_univ_ne_zero n) (measure_ne_top _ _),
+    TauCeti.orthogonalGroupMeasure_univ_succ,
+    ENNReal.mul_inv (Or.inl hS_ne_zero) (Or.inl (measure_ne_top _ _)),
+    mul_assoc,
+    ENNReal.inv_mul_cancel (orthogonalGroupMeasure_univ_ne_zero n) (measure_ne_top _ _),
     mul_one, ← uniformSphereMeasure_def]
 
 /-- `TauCeti.orthogonalGroupLastColumn n` is measure-preserving from
-`orthogonalGroupProbMeasure (n + 1)` to `uniformSphereMeasure`. -/
+`TauCeti.haarProb (Matrix.orthogonalGroup (Fin (n + 1)) ℝ)` to `uniformSphereMeasure`. -/
 theorem measurePreserving_orthogonalGroupLastColumn (n : ℕ) :
     MeasurePreserving (TauCeti.orthogonalGroupLastColumn n)
-      (orthogonalGroupProbMeasure (n + 1))
+      (TauCeti.haarProb (Matrix.orthogonalGroup (Fin (n + 1)) ℝ))
       (uniformSphereMeasure (EuclideanSpace ℝ (Fin (n + 1)))) :=
   ⟨(TauCeti.continuous_orthogonalGroupLastColumn n).measurable,
-    map_orthogonalGroupLastColumn_orthogonalGroupProbMeasure n⟩
-
-/-- Bridge converting `g : Matrix.orthogonalGroup (Fin d) ℝ` to a linear isometry equivalence
-of `EuclideanSpace ℝ (Fin d)`. -/
-def orthogonalGroupToLinearIsometryEquiv {d : ℕ} (g : Matrix.orthogonalGroup (Fin d) ℝ) :
-    EuclideanSpace ℝ (Fin d) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin d) :=
-  Matrix.UnitaryGroup.toLinearIsometryEquiv g
-
-/-- Definitional unfolding of `orthogonalGroupToLinearIsometryEquiv`. -/
-theorem orthogonalGroupToLinearIsometryEquiv_def {d : ℕ}
-    (g : Matrix.orthogonalGroup (Fin d) ℝ) :
-    orthogonalGroupToLinearIsometryEquiv g = Matrix.UnitaryGroup.toLinearIsometryEquiv g := rfl
-
-/-- `orthogonalGroupToLinearIsometryEquiv` sends the identity matrix `1` in `O(d)` to the
-identity linear isometry equivalence. -/
-@[simp, grind =]
-theorem orthogonalGroupToLinearIsometryEquiv_one {d : ℕ} :
-    orthogonalGroupToLinearIsometryEquiv (1 : Matrix.orthogonalGroup (Fin d) ℝ) =
-      LinearIsometryEquiv.refl ℝ (EuclideanSpace ℝ (Fin d)) := by
-  ext1 x
-  simp [orthogonalGroupToLinearIsometryEquiv_def]
-
-/-- `orthogonalGroupToLinearIsometryEquiv` sends a product `g * h` in `O(d)` to the composition
-`g ∘ h` of the induced linear isometry equivalences. -/
-@[simp, grind =]
-theorem orthogonalGroupToLinearIsometryEquiv_mul {d : ℕ}
-    (g h : Matrix.orthogonalGroup (Fin d) ℝ) :
-    orthogonalGroupToLinearIsometryEquiv (g * h) =
-      (orthogonalGroupToLinearIsometryEquiv h).trans (orthogonalGroupToLinearIsometryEquiv g) := by
-  ext1 x
-  exact Matrix.UnitaryGroup.toLinearIsometryEquiv_mul_apply g h x
-
-/-- `orthogonalGroupToLinearIsometryEquiv` sends an inverse `g⁻¹` in `O(d)` to the inverse
-linear isometry equivalence `(orthogonalGroupToLinearIsometryEquiv g).symm`. -/
-@[simp, grind =]
-theorem orthogonalGroupToLinearIsometryEquiv_inv {d : ℕ} (g : Matrix.orthogonalGroup (Fin d) ℝ) :
-    orthogonalGroupToLinearIsometryEquiv g⁻¹ = (orthogonalGroupToLinearIsometryEquiv g).symm := by
-  ext1 x
-  exact Matrix.UnitaryGroup.toLinearIsometryEquiv_inv_apply g x
+    map_orthogonalGroupLastColumn_haarProb n⟩
 
 end OrthogonalGroupProb
 
@@ -227,30 +159,30 @@ private lemma continuous_integral_of_continuous_uncurry {X Y : Type*}
 /-- Joint continuity of `(u, θ) ↦ sphereReflectionEquiv u.1 θ` on `S^{d-1} × S^{d-1}`. -/
 theorem continuous_sphereReflectionEquiv_uncurry {d : ℕ} :
     Continuous fun p : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 ×
-        sphere (0 : EuclideanSpace ℝ (Fin d)) 1 ↦ sphereReflectionEquiv p.1.1 p.2 := by
+        sphere (0 : EuclideanSpace ℝ (Fin d)) 1 ↦ sphereReflectionEquiv p.1.val p.2 := by
   refine Continuous.subtype_mk ?_ _
   have hform : (fun p : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 ×
       sphere (0 : EuclideanSpace ℝ (Fin d)) 1 ↦
-      ((sphereReflectionEquiv p.1.1).toEquiv.1 p.2 : EuclideanSpace ℝ (Fin d))) =
-      fun p ↦ p.2.1 - (2 * ⟪p.1.1, p.2.1⟫) • p.1.1 := by
+      ((sphereReflectionEquiv p.1.val).toEquiv.toFun p.2 : EuclideanSpace ℝ (Fin d))) =
+      fun p ↦ p.2.val - (2 * ⟪p.1.val, p.2.val⟫) • p.1.val := by
     funext p
-    change (sphereReflectionEquiv p.1.1 p.2 : EuclideanSpace ℝ (Fin d)) = _
+    change (sphereReflectionEquiv p.1.val p.2 : EuclideanSpace ℝ (Fin d)) = _
     rw [coe_sphereReflectionEquiv_apply, Submodule.reflection_orthogonal_apply,
       Submodule.reflection_singleton_apply, norm_eq_of_mem_sphere p.1]
     simp only [neg_sub, two_smul, ← add_smul]
     congr 2; push_cast; ring
   rw [hform]
   have h1 : Continuous fun p : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 ×
-      sphere (0 : EuclideanSpace ℝ (Fin d)) 1 ↦ p.1.1 :=
-    continuous_subtype_val.comp continuous_fst
+      sphere (0 : EuclideanSpace ℝ (Fin d)) 1 ↦ p.1.val :=
+    continuous_subtypeVal.comp continuous_fst
   have h2 : Continuous fun p : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 ×
-      sphere (0 : EuclideanSpace ℝ (Fin d)) 1 ↦ p.2.1 :=
-    continuous_subtype_val.comp continuous_snd
+      sphere (0 : EuclideanSpace ℝ (Fin d)) 1 ↦ p.2.val :=
+    continuous_subtypeVal.comp continuous_snd
   have hscalar : Continuous fun p : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 ×
-      sphere (0 : EuclideanSpace ℝ (Fin d)) 1 ↦ 2 * ⟪p.1.1, p.2.1⟫ :=
+      sphere (0 : EuclideanSpace ℝ (Fin d)) 1 ↦ 2 * ⟪p.1.val, p.2.val⟫ :=
     continuous_const.mul (h1.inner h2)
   have hprod : Continuous fun p : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 ×
-      sphere (0 : EuclideanSpace ℝ (Fin d)) 1 ↦ (2 * ⟪p.1.1, p.2.1⟫) • p.1.1 :=
+      sphere (0 : EuclideanSpace ℝ (Fin d)) 1 ↦ (2 * ⟪p.1.val, p.2.val⟫) • p.1.val :=
     hscalar.smul h1
   exact h2.sub hprod
 
@@ -258,28 +190,28 @@ theorem continuous_sphereReflectionEquiv_uncurry {d : ℕ} :
 theorem continuous_sq_norm_reflectionAvgLp_toLp {d : ℕ} [NeZero d]
     (Y : C(sphere (0 : EuclideanSpace ℝ (Fin d)) 1, ℝ)) :
     Continuous fun u : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 ↦
-      ‖reflectionAvgLpCLM u.1
+      ‖reflectionAvgLpCLM u.val
         (ContinuousMap.toLp 2 (uniformSphereMeasure (EuclideanSpace ℝ (Fin d))) ℝ Y)‖ ^ 2 := by
   let σd := uniformSphereMeasure (EuclideanSpace ℝ (Fin d))
   let F : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 →
       sphere (0 : EuclideanSpace ℝ (Fin d)) 1 → ℝ :=
-    fun u θ ↦ (reflectionAvg u.1 Y θ) ^ 2
+    fun u θ ↦ (reflectionAvg u.val Y θ) ^ 2
   have hnorm_sq (u : sphere (0 : EuclideanSpace ℝ (Fin d)) 1) :
-      ‖reflectionAvgLpCLM u.1 (ContinuousMap.toLp 2 σd ℝ Y)‖ ^ 2 = ∫ θ, F u θ ∂σd := by
+      ‖reflectionAvgLpCLM u.val (ContinuousMap.toLp 2 σd ℝ Y)‖ ^ 2 = ∫ θ, F u θ ∂σd := by
     rw [reflectionAvgLpCLM_toLp, ← real_inner_self_eq_norm_sq, L2.inner_def]
     refine integral_congr_ae ?_
-    filter_upwards [(reflectionAvg u.1 Y).coeFn_toLp (p := 2) (𝕜 := ℝ) σd] with θ hθ
+    filter_upwards [(reflectionAvg u.val Y).coeFn_toLp (p := 2) (𝕜 := ℝ) σd] with θ hθ
     rw [hθ, RCLike.inner_apply, starRingEnd_apply, star_trivial, ← sq]
   have hjoint : Continuous fun p : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 ×
       sphere (0 : EuclideanSpace ℝ (Fin d)) 1 ↦ F p.1 p.2 := by
     have h1 : Continuous fun p : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 ×
         sphere (0 : EuclideanSpace ℝ (Fin d)) 1 ↦ Y p.2 := Y.continuous.comp continuous_snd
     have h2 : Continuous fun p : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 ×
-        sphere (0 : EuclideanSpace ℝ (Fin d)) 1 ↦ Y (sphereReflectionEquiv p.1.1 p.2) :=
+        sphere (0 : EuclideanSpace ℝ (Fin d)) 1 ↦ Y (sphereReflectionEquiv p.1.val p.2) :=
       Y.continuous.comp (continuous_sphereReflectionEquiv_uncurry (d := d))
     have havg : Continuous fun p : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 ×
-        sphere (0 : EuclideanSpace ℝ (Fin d)) 1 ↦ reflectionAvg p.1.1 Y p.2 :=
-      ((h1.add h2).div_const 2).congr fun p ↦ (reflectionAvg_apply p.1.1 Y p.2).symm
+        sphere (0 : EuclideanSpace ℝ (Fin d)) 1 ↦ reflectionAvg p.1.val Y p.2 :=
+      ((h1.add h2).div_const 2).congr fun p ↦ (reflectionAvg_apply p.1.val Y p.2).symm
     exact havg.pow 2
   exact (continuous_integral_of_continuous_uncurry σd F hjoint).congr fun u ↦ (hnorm_sq u).symm
 
@@ -287,25 +219,26 @@ theorem continuous_sq_norm_reflectionAvgLp_toLp {d : ℕ} [NeZero d]
 theorem continuous_inner_spherePullbackHarmonicEquiv {d k : ℕ} [NeZero d]
     (f h : sphericalHarmonicLpSubmodule (Fin d) k) :
     Continuous fun g : Matrix.orthogonalGroup (Fin d) ℝ ↦
-      ⟪spherePullbackHarmonicEquiv (orthogonalGroupToLinearIsometryEquiv g) k f, h⟫ := by
+      ⟪spherePullbackHarmonicEquiv (Matrix.UnitaryGroup.toLinearIsometryEquiv g) k f, h⟫ := by
   have : Nonempty (Fin d) := ⟨⟨0, NeZero.pos d⟩⟩
   obtain ⟨Yf, hYf⟩ := (sphericalHarmonicEquivLp k).surjective f
   obtain ⟨Yh, hYh⟩ := (sphericalHarmonicEquivLp k).surjective h
   let σd := uniformSphereMeasure (EuclideanSpace ℝ (Fin d))
-  let Ff : C(sphere (0 : EuclideanSpace ℝ (Fin d)) 1, ℝ) := Yf.1
-  let Fh : C(sphere (0 : EuclideanSpace ℝ (Fin d)) 1, ℝ) := Yh.1
+  let Ff : C(sphere (0 : EuclideanSpace ℝ (Fin d)) 1, ℝ) := Yf.val
+  let Fh : C(sphere (0 : EuclideanSpace ℝ (Fin d)) 1, ℝ) := Yh.val
   let K : Matrix.orthogonalGroup (Fin d) ℝ → sphere (0 : EuclideanSpace ℝ (Fin d)) 1 → ℝ :=
-    fun g θ ↦ Ff ((orthogonalGroupToLinearIsometryEquiv g).unitSphereEquiv θ) * Fh θ
+    fun g θ ↦ Ff ((Matrix.UnitaryGroup.toLinearIsometryEquiv g).unitSphereEquiv θ) * Fh θ
   have heq (g : Matrix.orthogonalGroup (Fin d) ℝ) :
-      ⟪spherePullbackHarmonicEquiv (orthogonalGroupToLinearIsometryEquiv g) k f, h⟫ =
+      ⟪spherePullbackHarmonicEquiv (Matrix.UnitaryGroup.toLinearIsometryEquiv g) k f, h⟫ =
         ∫ θ, K g θ ∂σd := by
     rw [← hYf, ← hYh, Submodule.coe_inner, coe_spherePullbackHarmonicEquiv_apply,
       coe_sphericalHarmonicEquivLp_apply, coe_sphericalHarmonicEquivLp_apply, spherePullbackLp_toLp,
       L2.inner_def]
     refine integral_congr_ae ?_
-    filter_upwards [(spherePullback (orthogonalGroupToLinearIsometryEquiv g) Ff).coeFn_toLp
-        (p := 2) (𝕜 := ℝ) σd,
-      Fh.coeFn_toLp (p := 2) (𝕜 := ℝ) σd] with θ h1 h2
+    filter_upwards
+      [(spherePullback (Matrix.UnitaryGroup.toLinearIsometryEquiv g) Ff).coeFn_toLp
+          (p := 2) (𝕜 := ℝ) σd,
+        Fh.coeFn_toLp (p := 2) (𝕜 := ℝ) σd] with θ h1 h2
     rw [h1, h2, spherePullback_apply, RCLike.inner_apply, starRingEnd_apply, star_trivial, mul_comm]
   have hjoint : Continuous fun p : Matrix.orthogonalGroup (Fin d) ℝ ×
       sphere (0 : EuclideanSpace ℝ (Fin d)) 1 ↦ K p.1 p.2 :=
@@ -713,9 +646,9 @@ private lemma harmonic_orthogonal_zonal_contradiction {d k : ℕ} [NeZero d]
       spherePullbackHarmonicEquiv U k f2 = f2) : False := by
   have : Nonempty (Fin d) := ⟨⟨0, NeZero.pos d⟩⟩
   let e0 : EuclideanSpace ℝ (Fin d) := EuclideanSpace.single ⟨0, NeZero.pos d⟩ 1
-  rcases mem_sphericalHarmonicSubmodule_iff.mp ((sphericalHarmonicEquivLp k).symm f1).2 with
+  rcases mem_sphericalHarmonicSubmodule_iff.mp ((sphericalHarmonicEquivLp k).symm f1).property with
     ⟨p1, hp1, hp1_eq⟩
-  rcases mem_sphericalHarmonicSubmodule_iff.mp ((sphericalHarmonicEquivLp k).symm f2).2 with
+  rcases mem_sphericalHarmonicSubmodule_iff.mp ((sphericalHarmonicEquivLp k).symm f2).property with
     ⟨p2, hp2, hp2_eq⟩
   have hinv_poly {f : sphericalHarmonicLpSubmodule (Fin d) k} {p : MvPolynomial (Fin d) ℝ}
       (hp : p ∈ harmonicSubmodule (Fin d) ℝ k)
@@ -735,8 +668,14 @@ private lemma harmonic_orthogonal_zonal_contradiction {d k : ℕ} [NeZero d]
     rcases eq_or_ne x 0 with rfl | hx
     · simp
     · have hUx : U x ≠ 0 := by simpa using hx
-      have h1 := (mem_harmonicSubmodule_iff.mp hp).1.eval_eq_norm_pow_mul_sphereEval hx
-      have h2 := (mem_harmonicSubmodule_iff.mp hp).1.eval_eq_norm_pow_mul_sphereEval hUx
+      have h1 : eval (fun i ↦ x i) p = ‖x‖ ^ k * sphereEval p
+          ⟨‖x‖⁻¹ • x, mem_sphere_zero_iff_norm.mpr (norm_smul_inv_norm hx)⟩ := by
+        simpa using
+          (mem_harmonicSubmodule_iff.mp hp).1.eval_algebraMap_eq_norm_pow_smul_sphereEval hx
+      have h2 : eval (fun i ↦ (U x) i) p = ‖U x‖ ^ k * sphereEval p
+          ⟨‖U x‖⁻¹ • U x, mem_sphere_zero_iff_norm.mpr (norm_smul_inv_norm hUx)⟩ := by
+        simpa using
+          (mem_harmonicSubmodule_iff.mp hp).1.eval_algebraMap_eq_norm_pow_smul_sphereEval hUx
       have hnorm : ‖U x‖ = ‖x‖ := U.norm_map x
       have hu_eq : (⟨‖U x‖⁻¹ • U x, mem_sphere_zero_iff_norm.mpr (norm_smul_inv_norm hUx)⟩ :
           sphere (0 : EuclideanSpace ℝ (Fin d)) 1) =
@@ -892,80 +831,92 @@ private lemma real_inner_integral_left {G E : Type*} [MeasurableSpace G] {μ : M
 
 private lemma spherePullbackHarmonicEquiv_inv {d : ℕ} (k : ℕ)
     (g : Matrix.orthogonalGroup (Fin d) ℝ) :
-    spherePullbackHarmonicEquiv (orthogonalGroupToLinearIsometryEquiv g⁻¹) k =
-      (spherePullbackHarmonicEquiv (orthogonalGroupToLinearIsometryEquiv g) k).symm := by
+    spherePullbackHarmonicEquiv (Matrix.UnitaryGroup.toLinearIsometryEquiv g⁻¹) k =
+      (spherePullbackHarmonicEquiv (Matrix.UnitaryGroup.toLinearIsometryEquiv g) k).symm := by
   ext1 v; apply Subtype.ext
-  change spherePullbackLp (orthogonalGroupToLinearIsometryEquiv g⁻¹) v.1 =
-    spherePullbackLp (orthogonalGroupToLinearIsometryEquiv g).symm v.1
-  rw [orthogonalGroupToLinearIsometryEquiv_inv]
+  change spherePullbackLp (Matrix.UnitaryGroup.toLinearIsometryEquiv g⁻¹) v.val =
+    spherePullbackLp (Matrix.UnitaryGroup.toLinearIsometryEquiv g).symm v.val
+  refine congrArg (fun U ↦ spherePullbackLp U v.val) ?_
+  ext1 x
+  exact Matrix.UnitaryGroup.toLinearIsometryEquiv_inv_apply g x
 
 private lemma spherePullbackHarmonicEquiv_comp_mul {d : ℕ} (k : ℕ)
     (a b : Matrix.orthogonalGroup (Fin d) ℝ) (z : sphericalHarmonicLpSubmodule (Fin d) k) :
-    spherePullbackHarmonicEquiv (orthogonalGroupToLinearIsometryEquiv a) k
-        (spherePullbackHarmonicEquiv (orthogonalGroupToLinearIsometryEquiv b) k z) =
-      spherePullbackHarmonicEquiv (orthogonalGroupToLinearIsometryEquiv (b * a)) k z := by
+    spherePullbackHarmonicEquiv (Matrix.UnitaryGroup.toLinearIsometryEquiv a) k
+        (spherePullbackHarmonicEquiv (Matrix.UnitaryGroup.toLinearIsometryEquiv b) k z) =
+      spherePullbackHarmonicEquiv (Matrix.UnitaryGroup.toLinearIsometryEquiv (b * a)) k z := by
   apply Subtype.ext
-  change spherePullbackLp (orthogonalGroupToLinearIsometryEquiv a)
-      (spherePullbackLp (orthogonalGroupToLinearIsometryEquiv b) z.1) =
-    spherePullbackLp (orthogonalGroupToLinearIsometryEquiv (b * a)) z.1
-  rw [spherePullbackLp_comp_apply, orthogonalGroupToLinearIsometryEquiv_mul]
+  change spherePullbackLp (Matrix.UnitaryGroup.toLinearIsometryEquiv a)
+      (spherePullbackLp (Matrix.UnitaryGroup.toLinearIsometryEquiv b) z.val) =
+    spherePullbackLp (Matrix.UnitaryGroup.toLinearIsometryEquiv (b * a)) z.val
+  rw [spherePullbackLp_comp_apply]
+  refine congrArg (fun U ↦ spherePullbackLp U z.val) ?_
+  ext1 x
+  exact (Matrix.UnitaryGroup.toLinearIsometryEquiv_mul_apply b a x).symm
 
 private lemma schur_averaging_op_comm {d : ℕ} (k : ℕ)
     (h : sphericalHarmonicLpSubmodule (Fin d) k)
     (T : sphericalHarmonicLpSubmodule (Fin d) k →L[ℝ] sphericalHarmonicLpSubmodule (Fin d) k)
     (hT_inner : ∀ v w, ⟪T v, w⟫ = ∫ g : Matrix.orthogonalGroup (Fin d) ℝ,
-      ⟪spherePullbackHarmonicEquiv (orthogonalGroupToLinearIsometryEquiv g) k v, h⟫ *
-        ⟪spherePullbackHarmonicEquiv (orthogonalGroupToLinearIsometryEquiv g) k w, h⟫
-          ∂orthogonalGroupProbMeasure d)
+      ⟪spherePullbackHarmonicEquiv (Matrix.UnitaryGroup.toLinearIsometryEquiv g) k v, h⟫ *
+        ⟪spherePullbackHarmonicEquiv (Matrix.UnitaryGroup.toLinearIsometryEquiv g) k w, h⟫
+          ∂TauCeti.haarProb (Matrix.orthogonalGroup (Fin d) ℝ))
     (U : EuclideanSpace ℝ (Fin d) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin d))
     (v : sphericalHarmonicLpSubmodule (Fin d) k) :
     T (spherePullbackHarmonicEquiv U k v) = spherePullbackHarmonicEquiv U k (T v) := by
-  obtain ⟨g0_u, hg0⟩ := Matrix.UnitaryGroup.toLinearIsometryEquiv_surjective U
-  let g0 : Matrix.orthogonalGroup (Fin d) ℝ := g0_u
-  have hU_eq : U = orthogonalGroupToLinearIsometryEquiv g0 := by
-    rw [orthogonalGroupToLinearIsometryEquiv_def, hg0]
+  let g0 : Matrix.orthogonalGroup (Fin d) ℝ := Matrix.UnitaryGroup.ofLinearIsometryEquiv U
+  have hU_eq : U = Matrix.UnitaryGroup.toLinearIsometryEquiv g0 :=
+    (Matrix.UnitaryGroup.toLinearIsometryEquiv_ofLinearIsometryEquiv U).symm
   rw [hU_eq]
   refine ext_inner_right ℝ fun w ↦ ?_
   have h1 := hT_inner (spherePullbackHarmonicEquiv
-    (orthogonalGroupToLinearIsometryEquiv g0) k v) w
-  have h2 : ⟪spherePullbackHarmonicEquiv (orthogonalGroupToLinearIsometryEquiv g0) k (T v), w⟫ =
-      ⟪T v, spherePullbackHarmonicEquiv (orthogonalGroupToLinearIsometryEquiv g0⁻¹) k w⟫ := by
+    (Matrix.UnitaryGroup.toLinearIsometryEquiv g0) k v) w
+  have h2 :
+      ⟪spherePullbackHarmonicEquiv (Matrix.UnitaryGroup.toLinearIsometryEquiv g0) k (T v), w⟫ =
+      ⟪T v,
+        spherePullbackHarmonicEquiv (Matrix.UnitaryGroup.toLinearIsometryEquiv g0⁻¹) k w⟫ := by
     rw [spherePullbackHarmonicEquiv_inv k g0]
     exact inner_linearIsometryEquiv_left _ (T v) w
   rw [h1, h2, hT_inner v _]
-  have hshift := MeasureTheory.integral_mul_left_eq_self (μ := orthogonalGroupProbMeasure d)
+  have hshift := MeasureTheory.integral_mul_left_eq_self
+    (μ := TauCeti.haarProb (Matrix.orthogonalGroup (Fin d) ℝ))
     (fun g : Matrix.orthogonalGroup (Fin d) ℝ ↦
-      ⟪spherePullbackHarmonicEquiv (orthogonalGroupToLinearIsometryEquiv g) k v, h⟫ *
-        ⟪spherePullbackHarmonicEquiv (orthogonalGroupToLinearIsometryEquiv (g0⁻¹ * g)) k w, h⟫)
+      ⟪spherePullbackHarmonicEquiv (Matrix.UnitaryGroup.toLinearIsometryEquiv g) k v, h⟫ *
+        ⟪spherePullbackHarmonicEquiv
+          (Matrix.UnitaryGroup.toLinearIsometryEquiv (g0⁻¹ * g)) k w, h⟫)
     g0
   have hl : (∫ g : Matrix.orthogonalGroup (Fin d) ℝ,
-        ⟪spherePullbackHarmonicEquiv (orthogonalGroupToLinearIsometryEquiv g) k
-            (spherePullbackHarmonicEquiv (orthogonalGroupToLinearIsometryEquiv g0) k v), h⟫ *
-          ⟪spherePullbackHarmonicEquiv (orthogonalGroupToLinearIsometryEquiv g) k w, h⟫
-            ∂orthogonalGroupProbMeasure d) =
+        ⟪spherePullbackHarmonicEquiv (Matrix.UnitaryGroup.toLinearIsometryEquiv g) k
+            (spherePullbackHarmonicEquiv
+              (Matrix.UnitaryGroup.toLinearIsometryEquiv g0) k v), h⟫ *
+          ⟪spherePullbackHarmonicEquiv (Matrix.UnitaryGroup.toLinearIsometryEquiv g) k w, h⟫
+            ∂TauCeti.haarProb (Matrix.orthogonalGroup (Fin d) ℝ)) =
       ∫ g : Matrix.orthogonalGroup (Fin d) ℝ,
-        ⟪spherePullbackHarmonicEquiv (orthogonalGroupToLinearIsometryEquiv (g0 * g)) k v, h⟫ *
+        ⟪spherePullbackHarmonicEquiv
+            (Matrix.UnitaryGroup.toLinearIsometryEquiv (g0 * g)) k v, h⟫ *
           ⟪spherePullbackHarmonicEquiv
-            (orthogonalGroupToLinearIsometryEquiv (g0⁻¹ * (g0 * g))) k w, h⟫
-            ∂orthogonalGroupProbMeasure d :=
+            (Matrix.UnitaryGroup.toLinearIsometryEquiv (g0⁻¹ * (g0 * g))) k w, h⟫
+            ∂TauCeti.haarProb (Matrix.orthogonalGroup (Fin d) ℝ) :=
     integral_congr_ae (ae_of_all _ fun g ↦
       congrArg₂ (· * ·)
         (congrArg (⟪·, h⟫) (spherePullbackHarmonicEquiv_comp_mul k g g0 v))
         (congrArg (fun x ↦ ⟪spherePullbackHarmonicEquiv
-          (orthogonalGroupToLinearIsometryEquiv x) k w, h⟫)
+          (Matrix.UnitaryGroup.toLinearIsometryEquiv x) k w, h⟫)
           (by rw [← mul_assoc, inv_mul_cancel, one_mul])))
   have hr : (∫ g : Matrix.orthogonalGroup (Fin d) ℝ,
-        ⟪spherePullbackHarmonicEquiv (orthogonalGroupToLinearIsometryEquiv g) k v, h⟫ *
-          ⟪spherePullbackHarmonicEquiv (orthogonalGroupToLinearIsometryEquiv (g0⁻¹ * g)) k w, h⟫
-            ∂orthogonalGroupProbMeasure d) =
+        ⟪spherePullbackHarmonicEquiv (Matrix.UnitaryGroup.toLinearIsometryEquiv g) k v, h⟫ *
+          ⟪spherePullbackHarmonicEquiv
+            (Matrix.UnitaryGroup.toLinearIsometryEquiv (g0⁻¹ * g)) k w, h⟫
+            ∂TauCeti.haarProb (Matrix.orthogonalGroup (Fin d) ℝ)) =
       ∫ g : Matrix.orthogonalGroup (Fin d) ℝ,
-        ⟪spherePullbackHarmonicEquiv (orthogonalGroupToLinearIsometryEquiv g) k v, h⟫ *
-          ⟪spherePullbackHarmonicEquiv (orthogonalGroupToLinearIsometryEquiv g) k
-            (spherePullbackHarmonicEquiv (orthogonalGroupToLinearIsometryEquiv g0⁻¹) k w), h⟫
-            ∂orthogonalGroupProbMeasure d :=
+        ⟪spherePullbackHarmonicEquiv (Matrix.UnitaryGroup.toLinearIsometryEquiv g) k v, h⟫ *
+          ⟪spherePullbackHarmonicEquiv (Matrix.UnitaryGroup.toLinearIsometryEquiv g) k
+            (spherePullbackHarmonicEquiv
+              (Matrix.UnitaryGroup.toLinearIsometryEquiv g0⁻¹) k w), h⟫
+            ∂TauCeti.haarProb (Matrix.orthogonalGroup (Fin d) ℝ) :=
     integral_congr_ae (ae_of_all _ fun g ↦
       congrArg (⟪spherePullbackHarmonicEquiv
-        (orthogonalGroupToLinearIsometryEquiv g) k v, h⟫ * ·)
+        (Matrix.UnitaryGroup.toLinearIsometryEquiv g) k v, h⟫ * ·)
         (congrArg (⟪·, h⟫) (spherePullbackHarmonicEquiv_comp_mul k g g0⁻¹ w).symm))
   exact hl.trans (hshift.trans hr)
 
@@ -973,17 +924,18 @@ private lemma exists_schur_averaging_op {d : ℕ} [NeZero d] (k : ℕ)
     (h : sphericalHarmonicLpSubmodule (Fin d) k) :
     ∃ T : sphericalHarmonicLpSubmodule (Fin d) k →L[ℝ] sphericalHarmonicLpSubmodule (Fin d) k,
       ∀ v w, ⟪T v, w⟫ = ∫ g : Matrix.orthogonalGroup (Fin d) ℝ,
-        ⟪spherePullbackHarmonicEquiv (orthogonalGroupToLinearIsometryEquiv g) k v, h⟫ *
-          ⟪spherePullbackHarmonicEquiv (orthogonalGroupToLinearIsometryEquiv g) k w, h⟫
-            ∂orthogonalGroupProbMeasure d := by
+        ⟪spherePullbackHarmonicEquiv (Matrix.UnitaryGroup.toLinearIsometryEquiv g) k v, h⟫ *
+          ⟪spherePullbackHarmonicEquiv (Matrix.UnitaryGroup.toLinearIsometryEquiv g) k w, h⟫
+            ∂TauCeti.haarProb (Matrix.orthogonalGroup (Fin d) ℝ) := by
   have : Nonempty (Fin d) := ⟨⟨0, NeZero.pos d⟩⟩
   let V := sphericalHarmonicLpSubmodule (Fin d) k
   let b := stdOrthonormalBasis ℝ V
   let ρ (g : Matrix.orthogonalGroup (Fin d) ℝ) : V ≃ₗᵢ[ℝ] V :=
-    spherePullbackHarmonicEquiv (orthogonalGroupToLinearIsometryEquiv g) k
+    spherePullbackHarmonicEquiv (Matrix.UnitaryGroup.toLinearIsometryEquiv g) k
   have hinner_inv (g : Matrix.orthogonalGroup (Fin d) ℝ) (v : V) :
       ⟪v, ρ g⁻¹ h⟫ = ⟪ρ g v, h⟫ := by
-    change ⟪v, spherePullbackHarmonicEquiv (orthogonalGroupToLinearIsometryEquiv g⁻¹) k h⟫ = _
+    change
+      ⟪v, spherePullbackHarmonicEquiv (Matrix.UnitaryGroup.toLinearIsometryEquiv g⁻¹) k h⟫ = _
     rw [spherePullbackHarmonicEquiv_inv k g, ← inner_linearIsometryEquiv_left (ρ g) v h]
   have hcont_inner (v : V) : Continuous fun g : Matrix.orthogonalGroup (Fin d) ℝ ↦ ⟪ρ g v, h⟫ :=
     continuous_inner_spherePullbackHarmonicEquiv v h
@@ -1006,11 +958,11 @@ private lemma exists_schur_averaging_op {d : ℕ} [NeZero d] (k : ℕ)
         exact ((hcont_inner (b j)).smul continuous_const).add ih
     exact hsum_cont Finset.univ
   have hint_T (v : V) : Integrable (fun g : Matrix.orthogonalGroup (Fin d) ℝ ↦
-      ⟪ρ g v, h⟫ • ρ g⁻¹ h) (orthogonalGroupProbMeasure d) :=
+      ⟪ρ g v, h⟫ • ρ g⁻¹ h) (TauCeti.haarProb (Matrix.orthogonalGroup (Fin d) ℝ)) :=
     ((hcont_inner v).smul hcont_inv).integrable_of_hasCompactSupport (.of_compactSpace _)
   refine ⟨LinearMap.toContinuousLinearMap
       { toFun := fun v ↦ ∫ g : Matrix.orthogonalGroup (Fin d) ℝ,
-          ⟪ρ g v, h⟫ • ρ g⁻¹ h ∂orthogonalGroupProbMeasure d
+          ⟪ρ g v, h⟫ • ρ g⁻¹ h ∂TauCeti.haarProb (Matrix.orthogonalGroup (Fin d) ℝ)
         map_add' := fun v₁ v₂ ↦ by
           simp_rw [map_add, inner_add_left, add_smul]
           exact integral_add (hint_T v₁) (hint_T v₂)
@@ -1023,7 +975,7 @@ private lemma exists_schur_averaging_op {d : ℕ} [NeZero d] (k : ℕ)
           simpa only [RingHom.id_apply, hfun] using
             integral_smul r (fun g : Matrix.orthogonalGroup (Fin d) ℝ ↦
               ⟪ρ g v, h⟫ • ρ g⁻¹ h) }, fun v w ↦ ?_⟩
-  change ⟪∫ g, ⟪ρ g v, h⟫ • ρ g⁻¹ h ∂orthogonalGroupProbMeasure d, w⟫ = _
+  change ⟪∫ g, ⟪ρ g v, h⟫ • ρ g⁻¹ h ∂TauCeti.haarProb (Matrix.orthogonalGroup (Fin d) ℝ), w⟫ = _
   rw [real_inner_integral_left (hint_T v) w]
   refine integral_congr_ae (ae_of_all _ fun g ↦ ?_)
   have hs : ⟪⟪ρ g v, h⟫ • ρ g⁻¹ h, w⟫ = ⟪ρ g v, h⟫ * ⟪ρ g⁻¹ h, w⟫ :=
@@ -1041,14 +993,14 @@ private lemma sum_sq_inner_orthonormalBasis_real {E ι : Type*} [Fintype ι]
 
 /-- **Klartag's Schur orthogonality identity on spherical harmonics**: for `d ≥ 1`, `k : ℕ`, and
 `f, h ∈ sphericalHarmonicLpSubmodule (Fin d) k`,
-`(dim S_k) * ∫ g, ⟪spherePullbackHarmonicEquiv (orthogonalGroupToLinearIsometryEquiv g) k f, h⟫²
-  ∂μ_O = ‖f‖² * ‖h‖²`. -/
-theorem integral_sq_inner_orthogonalGroupProbMeasure {d : ℕ} [NeZero d] (k : ℕ)
+`(dim S_k) * ∫ g, ⟪spherePullbackHarmonicEquiv (Matrix.UnitaryGroup.toLinearIsometryEquiv g) k f,
+  h⟫² ∂(TauCeti.haarProb (Matrix.orthogonalGroup (Fin d) ℝ)) = ‖f‖² * ‖h‖²`. -/
+theorem integral_sq_inner_haarProb {d : ℕ} [NeZero d] (k : ℕ)
     (f h : sphericalHarmonicLpSubmodule (Fin d) k) :
     (Module.finrank ℝ (sphericalHarmonicSubmodule (Fin d) k) : ℝ) *
       ∫ g : Matrix.orthogonalGroup (Fin d) ℝ,
-        ⟪spherePullbackHarmonicEquiv (orthogonalGroupToLinearIsometryEquiv g) k f, h⟫ ^ 2
-          ∂orthogonalGroupProbMeasure d = ‖f‖ ^ 2 * ‖h‖ ^ 2 := by
+        ⟪spherePullbackHarmonicEquiv (Matrix.UnitaryGroup.toLinearIsometryEquiv g) k f, h⟫ ^ 2
+          ∂TauCeti.haarProb (Matrix.orthogonalGroup (Fin d) ℝ) = ‖f‖ ^ 2 * ‖h‖ ^ 2 := by
   have : Nonempty (Fin d) := ⟨⟨0, NeZero.pos d⟩⟩
   obtain ⟨T, hT_inner⟩ := exists_schur_averaging_op k h
   have hTsym : T.toLinearMap.IsSymmetric := fun v w ↦ by
@@ -1067,27 +1019,32 @@ theorem integral_sq_inner_orthogonalGroupProbMeasure {d : ℕ} [NeZero d] (k : �
     simp_rw [hterm, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
   have htrace2 : ∑ j, ⟪T (b j), b j⟫ = ‖h‖ ^ 2 := by
     simp_rw [hT_inner]
-    have hsum_int := (MeasureTheory.integral_finsetSum (μ := orthogonalGroupProbMeasure d)
+    have hsum_int := (MeasureTheory.integral_finsetSum
+      (μ := TauCeti.haarProb (Matrix.orthogonalGroup (Fin d) ℝ))
       Finset.univ (f := fun j g ↦
-        ⟪spherePullbackHarmonicEquiv (orthogonalGroupToLinearIsometryEquiv g) k (b j), h⟫ *
-          ⟪spherePullbackHarmonicEquiv (orthogonalGroupToLinearIsometryEquiv g) k (b j), h⟫)
+        ⟪spherePullbackHarmonicEquiv
+            (Matrix.UnitaryGroup.toLinearIsometryEquiv g) k (b j), h⟫ *
+          ⟪spherePullbackHarmonicEquiv
+            (Matrix.UnitaryGroup.toLinearIsometryEquiv g) k (b j), h⟫)
       fun j _ ↦ ((continuous_inner_spherePullbackHarmonicEquiv (b j) h).mul
         (continuous_inner_spherePullbackHarmonicEquiv (b j) h)).integrable_of_hasCompactSupport
         (.of_compactSpace _)).symm
     rw [hsum_int]
     have hpt (g : Matrix.orthogonalGroup (Fin d) ℝ) :
-        ∑ j, ⟪spherePullbackHarmonicEquiv (orthogonalGroupToLinearIsometryEquiv g) k (b j), h⟫ *
-          ⟪spherePullbackHarmonicEquiv (orthogonalGroupToLinearIsometryEquiv g) k (b j), h⟫ =
+        ∑ j, ⟪spherePullbackHarmonicEquiv
+            (Matrix.UnitaryGroup.toLinearIsometryEquiv g) k (b j), h⟫ *
+          ⟪spherePullbackHarmonicEquiv
+            (Matrix.UnitaryGroup.toLinearIsometryEquiv g) k (b j), h⟫ =
             ‖h‖ ^ 2 :=
       sum_sq_inner_orthonormalBasis_real b
-        (spherePullbackHarmonicEquiv (orthogonalGroupToLinearIsometryEquiv g) k) h
+        (spherePullbackHarmonicEquiv (Matrix.UnitaryGroup.toLinearIsometryEquiv g) k) h
     simp_rw [hpt, integral_const, probReal_univ, one_smul]
   have hdim_eq : Module.finrank ℝ (sphericalHarmonicLpSubmodule (Fin d) k) =
       Module.finrank ℝ (sphericalHarmonicSubmodule (Fin d) k) :=
     (sphericalHarmonicEquivLp (σ := Fin d) k).symm.finrank_eq
   have hTf : ∫ g : Matrix.orthogonalGroup (Fin d) ℝ,
-      ⟪spherePullbackHarmonicEquiv (orthogonalGroupToLinearIsometryEquiv g) k f, h⟫ ^ 2
-        ∂orthogonalGroupProbMeasure d = c * ‖f‖ ^ 2 := by
+      ⟪spherePullbackHarmonicEquiv (Matrix.UnitaryGroup.toLinearIsometryEquiv g) k f, h⟫ ^ 2
+        ∂TauCeti.haarProb (Matrix.orthogonalGroup (Fin d) ℝ) = c * ‖f‖ ^ 2 := by
     have h1 := hT_inner f f
     simp_rw [sq] at h1 ⊢
     rw [← h1, hc f]

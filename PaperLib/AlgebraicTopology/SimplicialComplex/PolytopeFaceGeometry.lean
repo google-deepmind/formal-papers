@@ -32,7 +32,8 @@ supporting the Bruggesser--Mani combinatorial ball/sphere theorem and polytopal 
 - H. Bruggesser and P. Mani, *Shellable decompositions of cells and spheres*, Math. Scand. 29
   (1971), 197--205.
 - C. P. Rourke and B. J. Sanderson, *Introduction to Piecewise-Linear Topology*, Springer, 1972.
--/
+* Karim Adiprasito, Zuzana Patáková, *A higher-dimensional version of Fáry's theorem*,
+  arXiv:2404.12265 (2024) (CC BY 4.0). -/
 
 open Finset Set Topology TauCeti PreAbstractSimplicialComplex
 
@@ -141,17 +142,17 @@ theorem faceOrderComplex_image_eq_map {E F : Type*} [DecidableEq (Set F)]
   · rintro ⟨hτne, hτsub, hτch⟩
     have hpre : ∀ y ∈ τ, ∃ x ∈ 𝒞, φ x = y := fun y hy ↦ hτsub hy
     choose inv hinvC hinv_eq using hpre
-    let σ : Finset (Set E) := τ.attach.image fun y ↦ inv y.1 y.2
+    let σ : Finset (Set E) := τ.attach.image fun y ↦ inv y.val y.property
     refine ⟨σ, ⟨?_, ?_, ?_⟩, ?_⟩
     · exact (Finset.attach_nonempty_iff.mpr hτne).image _
     · intro x hx
       obtain ⟨y, -, rfl⟩ := Finset.mem_image.mp hx
-      exact hinvC y.1 y.2
+      exact hinvC y.val y.property
     · intro x₁ hx₁ x₂ hx₂ hne
       obtain ⟨y₁, -, rfl⟩ := Finset.mem_image.mp hx₁
       obtain ⟨y₂, -, rfl⟩ := Finset.mem_image.mp hx₂
-      have hyne : y₁.1 ≠ y₂.1 := fun heq ↦ hne (hφ_inj (by rw [hinv_eq, hinv_eq, heq]))
-      rcases hτch y₁.2 y₂.2 hyne with h | h
+      have hyne : y₁.val ≠ y₂.val := fun heq ↦ hne (hφ_inj (by rw [hinv_eq, hinv_eq, heq]))
+      rcases hτch y₁.property y₂.property hyne with h | h
       · exact Or.inl ((hφ_sub _ _).mpr (by rw [hinv_eq, hinv_eq]; exact h))
       · exact Or.inr ((hφ_sub _ _).mpr (by rw [hinv_eq, hinv_eq]; exact h))
     · ext y
@@ -454,13 +455,13 @@ theorem exists_irredundantPresentation {E : Type*} [NormedAddCommGroup E] [Norme
     ι := {i : Fin m // i ∈ T}
     fintype := inferInstance
     decEq := inferInstance
-    g := fun i ↦ g₀ i.1
+    g := fun i ↦ g₀ i.val
     eq_poly := by rw [hTP]; ext x; simp
     interiorPt := p₀
-    interior_strict := fun i ↦ hp₀s i.1 i.2
+    interior_strict := fun i ↦ hp₀s i.val i.property
     irredundant := fun i ↦ by
-      obtain ⟨y, hy1, hy2⟩ := hTirred i.1 i.2
-      exact ⟨y, fun j hj ↦ hy1 j.1 j.2 (fun h ↦ hj (Subtype.ext h)), hy2⟩
+      obtain ⟨y, hy1, hy2⟩ := hTirred i.val i.property
+      exact ⟨y, fun j hj ↦ hy1 j.val j.property (fun h ↦ hj (Subtype.ext h)), hy2⟩
   }⟩
 
 namespace IrredundantPresentation
@@ -574,9 +575,9 @@ theorem affineSpan_facet_eq_zeroLocus (i : π.ι) :
   refine Subset.antisymm hsub fun x hx ↦ ?_
   have hU : IsOpen {y : E | ∀ j : π.ι, j ≠ i → π.g j y < 0} := by
     have heq : {y : E | ∀ j : π.ι, j ≠ i → π.g j y < 0} =
-        ⋂ j : {j : π.ι // j ≠ i}, {y : E | π.g j.1 y < 0} := by ext y; simp
+        ⋂ j : {j : π.ι // j ≠ i}, {y : E | π.g j.val y < 0} := by ext y; simp
     rw [heq]
-    exact isOpen_iInter_of_finite fun j ↦ isOpen_lt (π.g j.1).continuous continuous_const
+    exact isOpen_iInter_of_finite fun j ↦ isOpen_lt (π.g j.val).continuous continuous_const
   have hzU : z ∈ {y : E | ∀ j : π.ι, j ≠ i → π.g j y < 0} := hstrict
   have hcont : Continuous (fun t : ℝ ↦ AffineMap.lineMap z x t) := by
     simp only [AffineMap.lineMap_apply_module]
@@ -722,9 +723,9 @@ theorem direction_affineSpan_face_eq_iInter_ker [FiniteDimensional ℝ E] {G : S
         (fun h0 ↦ hj ((π.active_eq_of_mem_intrinsicInterior hG hx j).mp h0))
     have hU : IsOpen {y : E | ∀ j : π.ι, j ∉ π.activeFacets G → π.g j y < 0} := by
       have heq : {y : E | ∀ j : π.ι, j ∉ π.activeFacets G → π.g j y < 0} =
-          ⋂ j : {j : π.ι // j ∉ π.activeFacets G}, {y : E | π.g j.1 y < 0} := by ext y; simp
+          ⋂ j : {j : π.ι // j ∉ π.activeFacets G}, {y : E | π.g j.val y < 0} := by ext y; simp
       rw [heq]
-      exact isOpen_iInter_of_finite fun j ↦ isOpen_lt (π.g j.1).continuous continuous_const
+      exact isOpen_iInter_of_finite fun j ↦ isOpen_lt (π.g j.val).continuous continuous_const
     have hcont : Continuous (fun t : ℝ ↦ t • v +ᵥ x) := by
       simp only [vadd_eq_add]
       fun_prop
@@ -765,7 +766,7 @@ theorem card_activeFacets_ridge [FiniteDimensional ℝ E] {R : Set E} (hR : R �
   obtain ⟨x, hx⟩ := (_root_.intrinsicInterior_nonempty hRconv).mpr hR.2
   have hge2 : 2 ≤ (π.activeFacets R).card := by
     let φ : E →ₗ[ℝ] (π.activeFacets R → ℝ) :=
-      LinearMap.pi fun i ↦ (π.g i.1).linear
+      LinearMap.pi fun i ↦ (π.g i.val).linear
     have hker : LinearMap.ker φ = (affineSpan ℝ R).direction := by
       rw [π.direction_affineSpan_face_eq_iInter_ker hR]
       ext v
@@ -1145,9 +1146,9 @@ theorem exists_mixed_ridge_superset [FiniteDimensional ℝ E] {Ipos Ineg : Set �
           linarith
         have hU : IsOpen {y : E | ∀ m : π.ι, m ∉ π.activeFacets F → π.g m y < 0} := by
           have heq : {y : E | ∀ m : π.ι, m ∉ π.activeFacets F → π.g m y < 0} =
-              ⋂ m : {m : π.ι // m ∉ π.activeFacets F}, {y : E | π.g m.1 y < 0} := by ext y; simp
+              ⋂ m : {m : π.ι // m ∉ π.activeFacets F}, {y : E | π.g m.val y < 0} := by ext y; simp
           rw [heq]
-          exact isOpen_iInter_of_finite fun m ↦ isOpen_lt (π.g m.1).continuous continuous_const
+          exact isOpen_iInter_of_finite fun m ↦ isOpen_lt (π.g m.val).continuous continuous_const
         have hcont_ray : Continuous (fun t : ℝ ↦ t • v +ᵥ x) := by
           simp only [vadd_eq_add]
           fun_prop
@@ -1241,10 +1242,10 @@ theorem exists_mem_open_avoiding_affine {E : Type*} [NormedAddCommGroup E]
       · exact hpT b hbT
     · push Not at hap
       obtain ⟨y, hy⟩ := hne a (Finset.mem_insert_self a T)
-      let V : Set E := U ∩ ⋂ b : {b : α // b ∈ T}, {z : E | h b.1 z ≠ 0}
+      let V : Set E := U ∩ ⋂ b : {b : α // b ∈ T}, {z : E | h b.val z ≠ 0}
       have hVopen : IsOpen V := hUopen.inter <|
-        isOpen_iInter_of_finite fun b ↦ isOpen_ne_fun (h b.1).continuous continuous_const
-      have hpV : p ∈ V := ⟨hpU, Set.mem_iInter.mpr fun b ↦ hpT b.1 b.2⟩
+        isOpen_iInter_of_finite fun b ↦ isOpen_ne_fun (h b.val).continuous continuous_const
+      have hpV : p ∈ V := ⟨hpU, Set.mem_iInter.mpr fun b ↦ hpT b.val b.property⟩
       have hcont : Continuous (fun t : ℝ ↦ AffineMap.lineMap p y t) := by
         simp only [AffineMap.lineMap_apply_module]
         fun_prop
@@ -1320,27 +1321,27 @@ theorem exists_subspace_translate_fullDim {E : Type*} [NormedAddCommGroup E]
   have hQ'int : (interior Q').Nonempty := by
     obtain ⟨y, hyU, hyeq⟩ := hx₀int
     have hopen_pre : IsOpen ((fun w : W ↦ (⟨ι w, by
-        have hw : (w : E) ∈ (affineSpan ℝ Q).direction := w.2
+        have hw : (w : E) ∈ (affineSpan ℝ Q).direction := w.property
         have := AffineSubspace.vadd_mem_of_mem_direction hw hx₀span
         rwa [vadd_eq_add] at this⟩ : affineSpan ℝ Q)) ⁻¹'
         (interior ((↑) ⁻¹' Q : Set (affineSpan ℝ Q)))) := by
       refine isOpen_interior.preimage ?_
       refine Continuous.subtype_mk ?_ _
-      exact (continuous_subtype_val).add continuous_const
+      exact (continuous_subtypeVal).add continuous_const
     have h0_mem : (0 : W) ∈ (fun w : W ↦ (⟨ι w, by
-        have hw : (w : E) ∈ (affineSpan ℝ Q).direction := w.2
+        have hw : (w : E) ∈ (affineSpan ℝ Q).direction := w.property
         have := AffineSubspace.vadd_mem_of_mem_direction hw hx₀span
         rwa [vadd_eq_add] at this⟩ : affineSpan ℝ Q)) ⁻¹'
         (interior ((↑) ⁻¹' Q : Set (affineSpan ℝ Q))) := by
       change (⟨(0 : E) + x₀, _⟩ : affineSpan ℝ Q) ∈ interior ((↑) ⁻¹' Q : Set (affineSpan ℝ Q))
       have heq_y : (⟨(0 : E) + x₀, by
-          have := AffineSubspace.vadd_mem_of_mem_direction (0 : W).2 hx₀span
+          have := AffineSubspace.vadd_mem_of_mem_direction (0 : W).property hx₀span
           rwa [vadd_eq_add] at this⟩ : affineSpan ℝ Q) = y := by
         ext; simp [hyeq]
       rw [heq_y]
       exact hyU
     have hsub_Q' : (fun w : W ↦ (⟨ι w, by
-        have hw : (w : E) ∈ (affineSpan ℝ Q).direction := w.2
+        have hw : (w : E) ∈ (affineSpan ℝ Q).direction := w.property
         have := AffineSubspace.vadd_mem_of_mem_direction hw hx₀span
         rwa [vadd_eq_add] at this⟩ : affineSpan ℝ Q)) ⁻¹'
         (interior ((↑) ⁻¹' Q : Set (affineSpan ℝ Q))) ⊆ Q' := fun _ hw ↦

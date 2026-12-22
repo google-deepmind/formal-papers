@@ -11,6 +11,7 @@ import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Convolution
 import Mathlib.Analysis.SpecialFunctions.PolarCoord
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
@@ -37,6 +38,11 @@ Lean with standard axioms.
   `Complex.IsPlurisubharmonicOn.tendsto_planarRadialMollify`:
   monotone decreasing approximation of real-valued planar subharmonic functions by smooth
   subharmonic functions.
+
+## References
+
+* Adi Glücksam, Leticia Pardo-Simón, *Simply Connected Wandering Domains of Small Order Entire
+  Functions*, arXiv:2511.23343 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -61,6 +61,8 @@ and concrete `ZMod 3` witnesses.
 - J. W. P. Hirschfeld, *Projective Geometries over Finite Fields*, Oxford Univ. Press, 1998,
   `doi:10.1093/oso/9780198502951.001.0001`.
 - P. Dembowski, *Finite Geometries*, Springer, 1968, `doi:10.1007/978-3-642-62012-6`.
+* Benedek Kovács, *A superlinear improvement on line-free sets in $\mathbb{F}_p^3$*,
+  arXiv:2605.23437 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -487,7 +489,7 @@ theorem card_inter_affinePlane_ge_of_isBlockingSet_two {F : Type*} [Field F] [Fi
     { toFun := fun y ↦ (e y : Fin 3 → F) +ᵥ p₀
       linear := l
       map_vadd' := fun p v ↦ by
-        simp only [l, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
+        simp only [l, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
           Submodule.coe_subtype, map_add, Submodule.coe_add, vadd_eq_add]
         abel }
   have hf_inj : Function.Injective f :=
@@ -499,7 +501,7 @@ theorem card_inter_affinePlane_ge_of_isBlockingSet_two {F : Type*} [Field F] [Fi
       ext x; simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and, BP]
       constructor
       · rintro ⟨y, hyB, rfl⟩
-        exact ⟨hyB, AffineSubspace.vadd_mem_of_mem_direction (e y).2 hp₀⟩
+        exact ⟨hyB, AffineSubspace.vadd_mem_of_mem_direction (e y).property hp₀⟩
       · rintro ⟨hxB, hxP⟩
         have hdir : x -ᵥ p₀ ∈ P.direction := AffineSubspace.vsub_mem_direction hxP hp₀
         let y : Fin 2 → F := e.symm ⟨x -ᵥ p₀, hdir⟩

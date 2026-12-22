@@ -50,6 +50,12 @@ set-partition integer/linear programming formulation:
   `Optimization.CBPPPacking.toKggIntegralSol`, `Optimization.IsKggIntegralSol.toPacking`,
   `Optimization.sum_weights_div_capacity_le_kggObj`, `Optimization.l1Bound_le_kggRelax`.
 - `Optimization.cbpp_fin2_witness`.
+
+## References
+
+* Renan F. F. da Silva, Yulle G. F. Borges, Rafael C. S. Schouery, *Fast Neighborhood Search
+  Heuristics for the Colored Bin Packing Problem*, arXiv:2310.04471 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

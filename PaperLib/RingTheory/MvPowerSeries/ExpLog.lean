@@ -67,6 +67,11 @@ partial differential equations, and formal binomial power calculus over commutat
 * `MvPowerSeries.formalBinom_half_X_add_X_sq`,
   `MvPowerSeries.formalBinom_half_X_add_X_notMem_range_coe`: concrete witness exhibiting a genuine
   non-polynomial formal power series square root of `1 + X 0 + X 1` over `ℚ`.
+
+## References
+
+* Ann du Crest de Villeneuve, *From the Adler--Moser polynomials to the polynomial tau functions
+  of KdV*, arXiv:1709.05632 (2017) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -113,7 +118,7 @@ theorem hasSubst_taylorSubst : HasSubst (taylorSubst σ R) := by
     (HasSubst.X.comp_injective Sum.inr_injective)
 
 private theorem sumAlgEquiv_subst_taylorSubst_coe (P : MvPolynomial σ R) :
-    sumAlgEquiv R σ σ (subst (taylorSubst σ R) (P : MvPowerSeries σ R)) =
+    sumAlgEquiv R R σ σ (subst (taylorSubst σ R) (P : MvPowerSeries σ R)) =
       ((MvPolynomial.map (MvPolynomial.coeToMvPowerSeries.ringHom (σ := σ) (R := R))
         (MvPolynomial.taylor (MvPolynomial.X : σ → MvPolynomial σ R)
           (MvPolynomial.map MvPolynomial.C P))) :
@@ -124,7 +129,7 @@ private theorem sumAlgEquiv_subst_taylorSubst_coe (P : MvPolynomial σ R) :
     simp only [MvPolynomial.aeval_C, algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply,
       MvPolynomial.map_C, MvPolynomial.taylor_C, MvPolynomial.coeToMvPowerSeries.ringHom_apply,
       MvPolynomial.coe_C]
-    simpa [algebraMap_apply] using (sumAlgEquiv R σ σ).commutes r
+    simp
   | add p q hp hq =>
     simp [hp, hq]
   | mul_X p i hp =>
@@ -154,7 +159,7 @@ theorem coeff_subst_taylorSubst_swap (f : MvPowerSeries σ R) (a b : σ →₀ �
     have hsub : subst (taylorSubst σ R) (P : MvPowerSeries σ R) =
         m.prod fun i k ↦ taylorSubst σ R i ^ k := by
       rw [subst_coe, MvPolynomial.aeval_monomial, map_one, one_mul]
-    rw [← hsub, ← coeff_coeff_sumAlgEquiv, sumAlgEquiv_subst_taylorSubst_coe,
+    rw [← hsub, ← coeff_coeff_sumAlgEquiv (R := R), sumAlgEquiv_subst_taylorSubst_coe,
       MvPolynomial.coeff_coe, MvPolynomial.coeff_map, MvPolynomial.coeff_taylor_X_map_C,
       MvPolynomial.coeToMvPowerSeries.ringHom_apply, ← hasseDeriv_coe]
     simp [P]
@@ -186,7 +191,7 @@ theorem coeff_subst_taylorSubst_eq_prod_choose_mul (f : MvPowerSeries σ R) (a b
 `hasseDeriv b f`. -/
 @[simp]
 theorem coeff_sumAlgEquiv_subst_taylorSubst (f : MvPowerSeries σ R) (b : σ →₀ ℕ) :
-    coeff b (sumAlgEquiv R σ σ (subst (taylorSubst σ R) f)) = hasseDeriv b f := by
+    coeff b (sumAlgEquiv R R σ σ (subst (taylorSubst σ R) f)) = hasseDeriv b f := by
   ext a
   rw [coeff_coeff_sumAlgEquiv, coeff_subst_taylorSubst_swap]
 
@@ -194,7 +199,7 @@ theorem coeff_sumAlgEquiv_subst_taylorSubst (f : MvPowerSeries σ R) (b : σ →
 `MvPowerSeries.sumAlgEquiv` still yields `hasseDeriv b f` as the `b`-th outer coefficient. -/
 theorem coeff_sumAlgEquiv_rename_sumComm_subst_taylorSubst
     (f : MvPowerSeries σ R) (b : σ →₀ ℕ) :
-    coeff b (sumAlgEquiv R σ σ (rename (Equiv.sumComm σ σ) (subst (taylorSubst σ R) f))) =
+    coeff b (sumAlgEquiv R R σ σ (rename (Equiv.sumComm σ σ) (subst (taylorSubst σ R) f))) =
       hasseDeriv b f := by
   rw [subst_taylorSubst_swap, coeff_sumAlgEquiv_subst_taylorSubst]
 
@@ -461,11 +466,11 @@ private theorem formalExp_X0_add_X1 :
         apply hpne
         have hp1 : p.1 0 = d 0 := by
           have := DFunLike.congr_fun hp 0
-          rw [Finsupp.add_apply, h2, Finsupp.single_eq_of_ne (by decide), add_zero] at this
+          rw [add_apply, h2, Finsupp.single_eq_of_ne (by decide), add_zero] at this
           exact this
         have hp2 : p.2 1 = d 1 := by
           have := DFunLike.congr_fun hp 1
-          rw [Finsupp.add_apply, h1, Finsupp.single_eq_of_ne (by decide), zero_add] at this
+          rw [add_apply, h1, Finsupp.single_eq_of_ne (by decide), zero_add] at this
           exact this
         exact Prod.ext (by rw [h1, hp1]) (by rw [h2, hp2])
       · exact mul_zero _
@@ -565,15 +570,15 @@ def formalExpMulEquiv :
   toFun f :=
     ⟨⟨formalExp (f.toAdd : MvPowerSeries σ A),
       formalExp (-(f.toAdd : MvPowerSeries σ A)),
-      formalExp_mul_neg_self f.toAdd.2,
-      formalExp_neg_mul_self f.toAdd.2⟩,
-      constantCoeff_formalExp f.toAdd.2⟩
+      formalExp_mul_neg_self f.toAdd.property,
+      formalExp_neg_mul_self f.toAdd.property⟩,
+      constantCoeff_formalExp f.toAdd.property⟩
   invFun u :=
     .ofAdd ⟨formalLog ((u : (MvPowerSeries σ A)ˣ) : MvPowerSeries σ A),
-      constantCoeff_formalLog u.2⟩
-  left_inv f := Subtype.ext (formalLog_formalExp f.toAdd.2)
-  right_inv u := Subtype.ext (Units.ext (formalExp_formalLog u.2))
-  map_mul' f g := Subtype.ext (Units.ext (formalExp_add f.toAdd.2 g.toAdd.2))
+      constantCoeff_formalLog u.property⟩
+  left_inv f := Subtype.ext (formalLog_formalExp f.toAdd.property)
+  right_inv u := Subtype.ext (Units.ext (formalExp_formalLog u.property))
+  map_mul' f g := Subtype.ext (Units.ext (formalExp_add f.toAdd.property g.toAdd.property))
 
 /-- Underlying power series of `formalExpMulEquiv σ A f` is `formalExp f.toAdd`. -/
 @[simp, grind =]

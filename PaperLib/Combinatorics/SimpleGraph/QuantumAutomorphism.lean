@@ -73,6 +73,11 @@ quantum automorphisms of simple graphs (Bichon 2003, Banica 2005, Voigt 2023):
   `SimpleGraph.not_hasQuantumSymmetry_of_card_le_three`,
   `SimpleGraph.not_hasQuantumSymmetry_completeGraph_fin_three`,
   `SimpleGraph.hasQuantumSymmetry_completeGraph_fin_four`.
+
+## References
+
+* Husam Ismaeel, *Rado's Graph has no Quantum Symmetry*, arXiv:2511.17536 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -120,7 +125,8 @@ theorem isQuantumPermutation_def (u : X → X → (H →L[𝕜] H)) :
         (ContinuousLinearMap.toPointwiseConvergenceCLM 𝕜 (.id 𝕜) H H 1)) ∧
       (∀ x {y₁ y₂}, y₁ ≠ y₂ → u x y₁ * u x y₂ = 0) ∧
       (∀ {x₁ x₂} y, x₁ ≠ x₂ → u x₁ y * u x₂ y = 0) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5⟩, fun ⟨h1, h2, h3, h4, h5⟩ ↦ ⟨h1, h2, h3, h4, h5⟩⟩
+  ⟨fun h ↦ ⟨h.isStarProjection, h.row_hasSum, h.col_hasSum, h.row_ortho, h.col_ortho⟩, fun ⟨h1, h2,
+    h3, h4, h5⟩ ↦ ⟨h1, h2, h3, h4, h5⟩⟩
 
 omit [CompleteSpace H] in
 private lemma hasSum_toPointwiseCLM_iff {ι : Type*} (f : ι → H →L[𝕜] H) (g : H →L[𝕜] H) :
@@ -626,7 +632,7 @@ theorem isQuantumAutomorphism_def (G : SimpleGraph V) (u : V → V → (H →L[�
     G.IsQuantumAutomorphism u ↔
       IsQuantumPermutation u ∧
         ∀ x₁ x₂ y₁ y₂, ¬ (G.Adj x₁ x₂ ↔ G.Adj y₁ y₂) → u x₁ y₁ * u x₂ y₂ = 0 :=
-  ⟨fun h ↦ ⟨h.1, h.2⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩⟩
+  ⟨fun h ↦ ⟨h.toIsQuantumPermutation, h.adj_compat⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩⟩
 
 namespace IsQuantumAutomorphism
 

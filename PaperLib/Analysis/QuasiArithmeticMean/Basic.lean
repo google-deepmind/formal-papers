@@ -76,6 +76,11 @@ and continuity-set transfer.
   `Real.upperSemicontinuousAt_of_genQuasiArithMean_le`,
   `Real.continuousAt_iff_of_genQuasiArithMean_le`,
   `Real.setOf_continuousAt_eq_of_genQuasiArithMean_le`.
+
+## References
+
+* Zsolt Páles, Paweł Pasteczka, *Hölder- and Minkowski-type inequalities for generalized
+  quasi-arithmetic means*, arXiv:2511.05411 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -823,7 +828,7 @@ private lemma tendsto_nhdsLT_lscEnvelope_univ (hI : IsOpen I) {f : I → ℝ} (h
     obtain ⟨a₀, ha₀⟩ := exists_lt_of_isOpen hI x
     have hbdd : BddAbove (f '' Iio x) := ⟨f x, by rintro _ ⟨u, hu, rfl⟩; exact hf hu.le⟩
     obtain ⟨_, ⟨u, hux : u < x, rfl⟩, hau⟩ := (lt_csSup_iff hbdd ⟨f a₀, a₀, ha₀, rfl⟩).mp ha
-    filter_upwards [nhdsWithin_le_nhds ((isOpen_Ioi.preimage continuous_subtype_val).mem_nhds hux)]
+    filter_upwards [nhdsWithin_le_nhds ((isOpen_Ioi.preimage continuous_subtypeVal).mem_nhds hux)]
       with w (hwu : u < w)
     exact hau.trans_le (hf hwu.le)
   · filter_upwards [self_mem_nhdsWithin] with w (hwx : w < x)
@@ -838,7 +843,7 @@ private lemma tendsto_nhdsGT_uscEnvelope_univ (hI : IsOpen I) {f : I → ℝ} (h
     obtain ⟨b₀, hb₀⟩ := exists_gt_of_isOpen hI x
     have hbdd : BddBelow (f '' Ioi x) := ⟨f x, by rintro _ ⟨v, hv, rfl⟩; exact hf hv.le⟩
     obtain ⟨_, ⟨v, hxv : x < v, rfl⟩, hvb⟩ := (csInf_lt_iff hbdd ⟨f b₀, b₀, hb₀, rfl⟩).mp hb
-    filter_upwards [nhdsWithin_le_nhds ((isOpen_Iio.preimage continuous_subtype_val).mem_nhds hxv)]
+    filter_upwards [nhdsWithin_le_nhds ((isOpen_Iio.preimage continuous_subtypeVal).mem_nhds hxv)]
       with w (hwv : w < v)
     exact (hf hwv.le).trans_lt hvb
 

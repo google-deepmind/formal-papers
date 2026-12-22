@@ -31,6 +31,11 @@ positive and negative benchmarks on `Fin 3 → ℚ`.
 - `Polymatroid.exists_ofSubspaces_rat_three_indep`,
   `Polymatroid.exists_ofSubspaces_rat_three_dep_pairwise_indep`: concrete realizable subspace
   benchmarks on `Fin 3 → ℚ`.
+
+## References
+
+* Vladislav Pokidkin, *Combinatorics behind discriminants of polynomial systems*,
+  arXiv:2509.02963 (2025) (source licensed under CC BY 4.0).
 -/
 
 open Set Function Set.Notation
@@ -156,8 +161,10 @@ theorem ofSubspaces_contract {E I : Set α} (hE : E.Finite) (L : α → Submodul
   have hrange : LinearMap.range f = W_X.map W_I.mkQ := by
     rw [LinearMap.range_comp, Submodule.range_subtype]
   have hker_equiv : ↥(LinearMap.ker f) ≃ₗ[K] ↥(W_X ⊓ W_I) :=
-    { toFun := fun x ↦ ⟨x.1.1, x.1.2, (Submodule.Quotient.mk_eq_zero W_I).mp x.2⟩
-      invFun := fun y ↦ ⟨⟨y.1, y.2.1⟩, (Submodule.Quotient.mk_eq_zero W_I).mpr y.2.2⟩
+    { toFun := fun x ↦ ⟨x.val.val, x.val.property,
+        (Submodule.Quotient.mk_eq_zero W_I).mp x.property⟩
+      invFun := fun y ↦ ⟨⟨y.val, y.property.1⟩,
+          (Submodule.Quotient.mk_eq_zero W_I).mpr y.property.2⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_add' := fun _ _ ↦ rfl
@@ -191,7 +198,7 @@ theorem ofSubspaces_inducedMatroid_indep_iff_exists_linearIndependent {E I : Set
     (hE : E.Finite) (L : α → Submodule K V) (hL : ∀ i ∈ E, FiniteDimensional K (L i))
     (hIE : I ⊆ E) :
     (ofSubspaces E hE L hL).inducedMatroid.Indep I ↔
-      ∃ v : I → V, (∀ i : I, v i ∈ L i.1) ∧ LinearIndependent K v := by
+      ∃ v : I → V, (∀ i : I, v i ∈ L i.val) ∧ LinearIndependent K v := by
   classical
   rw [inducedMatroid_indep_iff_ncard_le_rk, ofSubspaces_ground, and_iff_right hIE]
   have hIfin : I.Finite := hE.subset hIE
@@ -199,10 +206,10 @@ theorem ofSubspaces_inducedMatroid_indep_iff_exists_linearIndependent {E I : Set
   · have : Finite I := hIfin.to_subtype
     have hIcard : (univ : Set I).ncard = I.ncard := by
       rw [← ncard_image_of_injective univ Subtype.val_injective, Subtype.coe_image_univ]
-    let b : ∀ i : I, Module.Basis (Fin (Module.finrank K (L i.1))) K (L i.1) := fun i ↦
-      let _ : FiniteDimensional K (L i.1) := hL i.1 (hIE i.2)
-      Module.finBasis K (L i.1)
-    let W := Σ i : I, Fin (Module.finrank K (L i.1))
+    let b : ∀ i : I, Module.Basis (Fin (Module.finrank K (L i.val))) K (L i.val) := fun i ↦
+      let _ : FiniteDimensional K (L i.val) := hL i.val (hIE i.property)
+      Module.finBasis K (L i.val)
+    let W := Σ i : I, Fin (Module.finrank K (L i.val))
     let u : W → V := fun p ↦ (b p.1 p.2 : V)
     let M₁ : Matroid W :=
       Matroid.ofSubmodularRank finite_univ (fun X ↦ (Sigma.fst '' X).ncard)
@@ -234,8 +241,8 @@ theorem ofSubspaces_inducedMatroid_indep_iff_exists_linearIndependent {E I : Set
       have hspan_le : (⨆ a ∈ J, L a) ≤ Submodule.span K (u '' ((univ \ X) ∩ univ)) := by
         refine iSup₂_le fun a haJ ↦ ?_
         obtain ⟨i, ⟨_, hiA⟩, rfl⟩ := haJ
-        have hbi : L i.1 = Submodule.span K (range fun k ↦ (b i k : V)) := by
-          have h1 := congr_arg (Submodule.map (L i.1).subtype) (b i).span_eq
+        have hbi : L i.val = Submodule.span K (range fun k ↦ (b i k : V)) := by
+          have h1 := congr_arg (Submodule.map (L i.val).subtype) (b i).span_eq
           rw [Submodule.map_span, Submodule.map_top, Submodule.range_subtype,
             ← image_univ, ← image_comp, image_univ] at h1
           exact h1.symm
@@ -252,12 +259,12 @@ theorem ofSubspaces_inducedMatroid_indep_iff_exists_linearIndependent {E I : Set
       exact eq_of_subset_of_ncard_le (subset_univ _) (by omega) (toFinite _)
     have hex : ∀ i : I, ∃ p ∈ S, p.1 = i := fun i ↦ by rw [← mem_image, hSimg]; trivial
     let g : I → S := fun i ↦ ⟨Classical.choose (hex i), (Classical.choose_spec (hex i)).1⟩
-    have hgfst : ∀ i : I, (g i).1.1 = i := fun i ↦ (Classical.choose_spec (hex i)).2
-    have hg_inj : Injective g := LeftInverse.injective (g := fun q : S ↦ q.1.1) hgfst
-    have hS₂_li : LinearIndependent K (fun q : S ↦ u q.1) :=
+    have hgfst : ∀ i : I, (g i).val.1 = i := fun i ↦ (Classical.choose_spec (hex i)).2
+    have hg_inj : Injective g := LeftInverse.injective (g := fun q : S ↦ q.val.1) hgfst
+    have hS₂_li : LinearIndependent K (fun q : S ↦ u q.val) :=
       (Matroid.vectorMatroid_indep_iff.mp hS₂).2
-    refine ⟨fun i ↦ u (g i).1, fun i ↦ ?_, hS₂_li.comp g hg_inj⟩
-    have hmem : u (g i).1 ∈ L (g i).1.1.1 := (b (g i).1.1 (g i).1.2).2
+    refine ⟨fun i ↦ u (g i).val, fun i ↦ ?_, hS₂_li.comp g hg_inj⟩
+    have hmem : u (g i).val ∈ L (g i).val.1.val := (b (g i).val.1 (g i).val.2).property
     rwa [hgfst i] at hmem
   · have hJE : J ⊆ E := hJI.trans hIE
     have hJfin : J.Finite := hE.subset hJE
@@ -266,8 +273,8 @@ theorem ofSubspaces_inducedMatroid_indep_iff_exists_linearIndependent {E I : Set
     have : FiniteDimensional K U_J :=
       finiteDimensional_biSup_of_finite hJfin L fun j hj ↦ hL j (hJE hj)
     let w : J → U_J := fun j ↦
-      ⟨v ⟨j.1, hJI j.2⟩, Submodule.mem_iSup_of_mem j.1 <|
-        Submodule.mem_iSup_of_mem j.2 (hvL ⟨j.1, hJI j.2⟩)⟩
+      ⟨v ⟨j.val, hJI j.property⟩, Submodule.mem_iSup_of_mem j.val <|
+        Submodule.mem_iSup_of_mem j.property (hvL ⟨j.val, hJI j.property⟩)⟩
     have hw_li : LinearIndependent K w :=
       LinearIndependent.of_comp U_J.subtype
         (hli.comp (Set.inclusion hJI) (Set.inclusion_injective hJI))
@@ -527,7 +534,7 @@ theorem exists_ofSubspaces_rat_three_dep_pairwise_indep :
         hgi, zero_smul, zero_add]
       exact Finset.sum_bij (fun k hk ↦ ⟨k, trivial, (Finset.mem_erase.mp hk).1⟩)
         (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Subtype.mk.inj h)
-        (fun c _ ↦ ⟨c.val, Finset.mem_erase.mpr ⟨c.2.2, Finset.mem_univ _⟩, rfl⟩)
+        (fun c _ ↦ ⟨c.val, Finset.mem_erase.mpr ⟨c.property.2, Finset.mem_univ _⟩, rfl⟩)
         (fun k hk ↦ by simp [g', (Finset.mem_erase.mp hk).1])
     have hg' : ∑ k : Fin 3, g' k • w k = 0 := hsum_eq.trans hg
     have hc0 : g' 0 + g' 2 = 0 := by

@@ -248,14 +248,14 @@ private lemma hilbertFunction_eq_of_veroneseHom_mem_iff {M d t : ℕ}
   let φt : homogeneousSubmodule (Fin (TauCeti.veroneseDim M d)) K t →ₗ[K]
       GradedQuotient J (d * t) :=
     { toFun := fun g ↦ mkGradedQuotient J (d * t)
-        ⟨veroneseHom K M d g.1,
+        ⟨veroneseHom K M d g.val,
           (mem_homogeneousSubmodule (d * t) _).mpr
-            (isHomogeneous_veroneseHom ((mem_homogeneousSubmodule t _).mp g.2))⟩
+            (isHomogeneous_veroneseHom ((mem_homogeneousSubmodule t _).mp g.property))⟩
       map_add' := fun _ _ ↦ by rw [← map_add]; congr 1; ext; simp
       map_smul' := fun _ _ ↦ by rw [RingHom.id_apply, ← map_smul]; congr 1; ext; simp }
   have hsurj : Function.Surjective φt := fun y ↦ by
     obtain ⟨f, rfl⟩ := mkGradedQuotient_surjective J (d * t) y
-    obtain ⟨G, hG, hEq⟩ := veroneseHom_surjective_homogeneous K M d t f.1 f.2
+    obtain ⟨G, hG, hEq⟩ := veroneseHom_surjective_homogeneous K M d t f.val f.property
     exact ⟨⟨G, hG⟩, by simp [φt, hEq]⟩
   have hker : LinearMap.ker φt = idealHomogeneousSubmodule I' t := by
     ext ⟨G, hG⟩

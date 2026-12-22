@@ -54,6 +54,8 @@ set $\Omega$ (`|\Omega| \ge 2`), together with the boundary counterexample when 
 * M. Chan, *The distinguishing number of the direct product and wreath product action*,
   J. Algebraic Combin. (2006), `doi:10.1007/s10801-006-0006-7`.
 * H. Wielandt, *Finite Permutation Groups*, Academic Press (1964), `ISBN 978-0-12-749650-4`.
+* Coen del Valle, *A character theoretic formula for base size*, arXiv:2409.15153 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -102,7 +104,7 @@ theorem isDistinguishingPartition_singletons {ι : Type*} (P : Subgroup (Equiv.P
     IsDistinguishingPartition P (Set.range fun i : ι ↦ ({i} : Set ι)) := by
   refine ⟨⟨?_, ?_⟩, ?_⟩
   · rintro ⟨i, hi⟩
-    exact Set.singleton_ne_empty i hi
+    exact (Set.singleton_nonempty i).ne_empty hi
   · intro a
     refine ⟨{a}, ⟨⟨a, rfl⟩, Set.mem_singleton a⟩, ?_⟩
     rintro B ⟨⟨b, rfl⟩, hab⟩
@@ -154,7 +156,7 @@ theorem distinguishingNumber_mono {ι : Type*} [Finite ι]
     distinguishingNumber P ≤ distinguishingNumber Q := by
   obtain ⟨S, ⟨hpart, hstab⟩, hcard⟩ := (isLeast_distinguishingNumber Q).1
   refine (isLeast_distinguishingNumber P).2 ⟨S, ⟨hpart, fun σ hσ ↦ ?_⟩, hcard⟩
-  have hQ := hstab ⟨σ.1, hPQ σ.2⟩ hσ
+  have hQ := hstab ⟨σ.val, hPQ σ.property⟩ hσ
   exact Subtype.ext (congr_arg (Subtype.val : Q → Equiv.Perm ι) hQ)
 
 /-- The distinguishing number of the full symmetric group `⊤ ≤ Equiv.Perm ι` on a finite type `ι`
@@ -169,7 +171,7 @@ theorem distinguishingNumber_top (ι : Type*) [Finite ι] :
   -- every part of `S` setwise and contradicts `hstab`.
   have hsing : ∀ B ∈ S, ∃ x : ι, B = {x} := by
     intro B hB
-    have hB_ne : B.Nonempty := Set.nonempty_iff_ne_empty.mpr fun h0 ↦ hne_empty (h0 ▸ hB)
+    have hB_ne : B.Nonempty := Set.ne_empty_iff_nonempty.mp fun h0 ↦ hne_empty (h0 ▸ hB)
     obtain ⟨x, hx⟩ := hB_ne
     refine ⟨x, Set.eq_singleton_iff_unique_mem.mpr ⟨hx, fun y hy ↦ ?_⟩⟩
     by_contra hyx
@@ -250,8 +252,8 @@ theorem wreathSubgroup_top (G ι : Type*) [Group G] :
 def permSubgroupWreathProductMulEquiv (G : Type*) [Group G] {ι : Type*}
     (P : Subgroup (Equiv.Perm ι)) :
     PermSubgroupWreathProduct G ι P ≃* wreathSubgroup G P where
-  toFun w := ⟨⟨w.left, w.right.1⟩, w.right.2⟩
-  invFun w := ⟨w.1.left, ⟨w.1.right, w.2⟩⟩
+  toFun w := ⟨⟨w.left, w.right.val⟩, w.right.property⟩
+  invFun w := ⟨w.val.left, ⟨w.val.right, w.property⟩⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_mul' _ _ := Subtype.ext <| by ext <;> simp [Subgroup.smul_def]
@@ -267,7 +269,7 @@ theorem permSubgroupWreathProductMulEquiv_apply_coe_left (G : Type*) [Group G] {
 theorem permSubgroupWreathProductMulEquiv_apply_coe_right (G : Type*) [Group G] {ι : Type*}
     (P : Subgroup (Equiv.Perm ι)) (w : PermSubgroupWreathProduct G ι P) :
     ((permSubgroupWreathProductMulEquiv G P w : wreathSubgroup G P) : WreathProduct G ι).right =
-      w.right.1 :=
+      w.right.val :=
   rfl
 
 /-- Faithfulness of the product action of `wreathSubgroup G P` on `ι → Ω` whenever `Ω` has at least
@@ -287,9 +289,9 @@ theorem natCard_mul_regularOrbitCount_le_succ (G Ω : Type*) [Group G] [MulActio
   cases nonempty_fintype Ω
   let R := regularOrbits G Ω l
   let _ : Fintype R := Fintype.ofFinite R
-  have hex : ∀ r : R, ∃ f : Fin l → Ω, IsRegularTuple G f ∧ ⟦f⟧ = r.1 := by
+  have hex : ∀ r : R, ∃ f : Fin l → Ω, IsRegularTuple G f ∧ ⟦f⟧ = r.val := by
     rintro ⟨q, hq⟩
-    induction q using Quotient.inductionOn' with
+    induction q using Quotient.inductionOn with
     | h f => exact ⟨f, (mk_mem_regularOrbits_iff f).mp hq, rfl⟩
   choose rep hrep_reg hrep_mk using hex
   let ψ : Ω × R → Fin (l + 1) → Ω := fun ⟨ω, r⟩ ↦ Fin.snoc (rep r) ω
@@ -394,7 +396,7 @@ theorem exists_isRegularTuple_wreathSubgroup_iff {G Ω ι : Type*} [Group G] [Mu
       -- Step 2: Fibers of the regular-orbit coloring form a `P`-distinguishing partition of `ι`.
       let c : ι → regularOrbits G Ω l :=
         fun i ↦ ⟨⟦y i⟧, (mk_mem_regularOrbits_iff (y i)).mpr (hy_reg i)⟩
-      let S : Set (Set ι) := Set.range fun r : Set.range c ↦ c ⁻¹' {r.1}
+      let S : Set (Set ι) := Set.range fun r : Set.range c ↦ c ⁻¹' {r.val}
       have hpart : Setoid.IsPartition S := by
         refine ⟨?_, ?_⟩
         · rintro ⟨⟨r, i, rfl⟩, hempty⟩
@@ -426,8 +428,8 @@ theorem exists_isRegularTuple_wreathSubgroup_iff {G Ω ι : Type*} [Group G] [Mu
           obtain ⟨g, hg⟩ := Quotient.exact' hmk.symm
           exact ⟨g, hg⟩
         choose f hf using horb
-        let w : WreathProduct G ι := ⟨f, σ.1⟩
-        have hw_mem : w ∈ wreathSubgroup G P := σ.2
+        let w : WreathProduct G ι := ⟨f, σ.val⟩
+        have hw_mem : w ∈ wreathSubgroup G P := σ.property
         have hw_fix : ∀ j : Fin l, (⟨w, hw_mem⟩ : ↥(wreathSubgroup G P)) • x j = x j := by
           intro j
           funext i
@@ -441,7 +443,7 @@ theorem exists_isRegularTuple_wreathSubgroup_iff {G Ω ι : Type*} [Group G] [Mu
           let _ : Fintype (Set.range c) := Fintype.ofFinite _
           rw [← Nat.card_coe_set_eq, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
           exact Fintype.card_le_of_surjective
-            (fun r : Set.range c ↦ (⟨c ⁻¹' {r.1}, ⟨r, rfl⟩⟩ : S))
+            (fun r : Set.range c ↦ (⟨c ⁻¹' {r.val}, ⟨r, rfl⟩⟩ : S))
             fun ⟨_, r, hr⟩ ↦ ⟨r, Subtype.ext hr⟩
         have h2 : Nat.card (Set.range c) ≤ regularOrbitCount G Ω l := by
           rw [regularOrbitCount_def]
@@ -461,13 +463,13 @@ theorem exists_isRegularTuple_wreathSubgroup_iff {G Ω ι : Type*} [Group G] [Mu
           rw [regularOrbitCount_def, Nat.card_eq_fintype_card]
         omega
       obtain ⟨emb, hemb_inj⟩ := Function.Embedding.nonempty_of_card_le hcard_le
-      have hex_rep : ∀ B : S, ∃ u : Fin l → Ω, IsRegularTuple G u ∧ ⟦u⟧ = (emb B).1 := by
+      have hex_rep : ∀ B : S, ∃ u : Fin l → Ω, IsRegularTuple G u ∧ ⟦u⟧ = (emb B).val := by
         intro B
         rcases emb B with ⟨q, hq⟩
-        induction q using Quotient.inductionOn' with
+        induction q using Quotient.inductionOn with
         | h u => exact ⟨u, (mk_mem_regularOrbits_iff u).mp hq, rfl⟩
       choose u hu_reg hu_mk using hex_rep
-      have hex_part : ∀ i : ι, ∃ B : S, i ∈ B.1 := fun i ↦ by
+      have hex_part : ∀ i : ι, ∃ B : S, i ∈ B.val := fun i ↦ by
         obtain ⟨B, ⟨hB, hiB⟩, -⟩ := huniq i
         exact ⟨⟨B, hB⟩, hiB⟩
       choose partOf hpartOf using hex_part
@@ -481,7 +483,7 @@ theorem exists_isRegularTuple_wreathSubgroup_iff {G Ω ι : Type*} [Group G] [Mu
         have hsmul : f i • u (partOf (σ⁻¹ i)) = u (partOf i) := by
           funext j
           exact congr_fun (hfix j) i
-        have hmk : (emb (partOf i)).1 = (emb (partOf (σ⁻¹ i))).1 := by
+        have hmk : (emb (partOf i)).val = (emb (partOf (σ⁻¹ i))).val := by
           rw [← hu_mk (partOf i), ← hu_mk (partOf (σ⁻¹ i))]
           exact Quotient.sound' ⟨f i, hsmul⟩
         exact hemb_inj (Subtype.ext hmk.symm)
@@ -490,7 +492,7 @@ theorem exists_isRegularTuple_wreathSubgroup_iff {G Ω ι : Type*} [Group G] [Mu
         have hpart_characterize : ∀ i : ι, i ∈ B ↔ partOf i = ⟨B, hB⟩ := by
           intro i
           refine ⟨fun hiB ↦ Subtype.ext ?_, fun hpi ↦ ?_⟩
-          · exact (huniq i).unique ⟨(partOf i).2, hpartOf i⟩ ⟨hB, hiB⟩
+          · exact (huniq i).unique ⟨(partOf i).property, hpartOf i⟩ ⟨hB, hiB⟩
           · have h := hpartOf i
             rw [hpi] at h
             exact h
@@ -663,13 +665,13 @@ theorem baseSize_wreathBaseSubgroup_eq {G Ω ι : Type*} [Group G] [MulAction G 
     refine ⟨fun ⟨X, hX⟩ ↦ ⟨fun j ↦ X j i₀, ?_⟩, fun ⟨Y, hY⟩ ↦ ⟨fun j _ ↦ Y j, ?_⟩⟩
     · rw [isRegularTuple_iff_forall_smul_eq]
       intro σ hσ
-      let f : ι → G := Pi.mulSingle (M := fun _ : ι ↦ G) i₀ σ.1
+      let f : ι → G := Pi.mulSingle (M := fun _ : ι ↦ G) i₀ σ.val
       let w : WreathProduct G ι := SemidirectProduct.inl f
       have hw_mem : w ∈ wreathBaseSubgroup H ι := by
         rw [mem_wreathBaseSubgroup_iff]
         refine ⟨rfl, fun i ↦ ?_⟩
         by_cases hii₀ : i = i₀
-        · subst hii₀; simp [w, f, σ.2]
+        · subst hii₀; simp [w, f, σ.property]
         · simp [w, f, hii₀, H.one_mem]
       have hw_fix : ∀ j : Fin l, (⟨w, hw_mem⟩ : ↥(wreathBaseSubgroup H ι)) • X j = X j := by
         intro j
@@ -706,7 +708,7 @@ theorem baseSize_antitone_subgroup {W Ω : Type*} [Group W] [MulAction W Ω]
   have hfH : IsRegularTuple ↥H f := by
     rw [isRegularTuple_iff_forall_smul_eq]
     intro h hh
-    have hg1 := (isRegularTuple_iff_forall_smul_eq ↥K f).mp hfK ⟨h.1, hHK h.2⟩ hh
+    have hg1 := (isRegularTuple_iff_forall_smul_eq ↥K f).mp hfK ⟨h.val, hHK h.property⟩ hh
     exact Subtype.ext (congr_arg (Subtype.val : K → W) hg1)
   exact baseSize_le_of_isRegularTuple (G := ↥H) hfH
 

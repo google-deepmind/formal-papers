@@ -697,7 +697,7 @@ theorem exists_linearMap_johnsonLindenstrauss {M n k : ℕ} (hM : 2 ≤ M) {η :
     refine (Real.exp_le_exp.mpr h1).trans_eq ?_
     rw [Real.exp_neg,
       show (2 : ℝ) * Real.log (M : ℝ) = ((2 : ℕ) : ℝ) * Real.log (M : ℝ) by norm_num,
-      Real.exp_nat_mul, Real.exp_log hM_pos]
+      Real.exp_natCast_mul, Real.exp_log hM_pos]
   let badAll : Set (Fin k → Fin n → ℝ) :=
     {G | ∃ i j : Fin M,
       ‖gaussianProjectionLinearMap G (x i) - gaussianProjectionLinearMap G (x j)‖ ^ 2 <

@@ -35,6 +35,11 @@ holomorphic nor anti-holomorphic, developed under standard Lean axioms.
   `Complex.bidiscConjSecond_isometry_not_holomorphic_or_antiholomorphic`: partial-conjugation map
   `(z, w) ↦ (z, conj w)` on `bidiscOpens` as a smooth bijective Kobayashi distance and metric
   isometry that is neither holomorphic nor anti-holomorphic.
+
+## References
+
+* Anand Chavan, *Rigidity of Kobayashi isometries of a class of 2-dimensional Lempert
+  manifolds*, arXiv:2509.05480 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -59,13 +64,13 @@ theorem invariantDists_unitBallOpens (z w : unitBallOpens ℂ) :
       ENNReal.ofReal (hyperbolicDist (z : ℂ) (w : ℂ)) := by
   have hlow : ENNReal.ofReal (hyperbolicDist (z : ℂ) (w : ℂ)) ≤
       caratheodoryPoincareDist ℂ (unitBallOpens ℂ) z w :=
-    le_caratheodoryPoincareDist z w (contMDiff_subtype_val.mdifferentiable one_ne_zero)
-      fun p ↦ mem_ball_zero_iff.mpr (mem_unitBallOpens.mp p.2)
+    le_caratheodoryPoincareDist z w (contMDiff_subtypeVal.mdifferentiable one_ne_zero)
+      fun p ↦ mem_ball_zero_iff.mpr (mem_unitBallOpens.mp p.property)
   obtain ⟨φ, hφ_disc, hval, -⟩ := exists_holomorphicDisc_lift_opens_deriv
     (U := unitBallOpens ℂ) ⟨0, zero_mem_unitBallOpens ℂ⟩ differentiableOn_id
     fun ζ hζ ↦ mem_unitBallOpens.mpr hζ
-  have hz_lt : ‖(z : ℂ)‖ < 1 := mem_unitBallOpens.mp z.2
-  have hw_lt : ‖(w : ℂ)‖ < 1 := mem_unitBallOpens.mp w.2
+  have hz_lt : ‖(z : ℂ)‖ < 1 := mem_unitBallOpens.mp z.property
+  have hw_lt : ‖(w : ℂ)‖ < 1 := mem_unitBallOpens.mp w.property
   have hφz : φ (z : ℂ) = z := Subtype.ext (hval (z : ℂ) hz_lt)
   have hφw : φ (w : ℂ) = w := Subtype.ext (hval (w : ℂ) hw_lt)
   have hupp : lempertFun ℂ (unitBallOpens ℂ) z w ≤
@@ -88,7 +93,7 @@ theorem invariantMetrics_unitBallOpens (p : unitBallOpens ℂ)
     kobayashiRoyden ℂ (unitBallOpens ℂ) p X =
       ‖tangentSpaceCastModel 𝓘(ℂ, ℂ) p X‖ / (1 - ‖(p : ℂ)‖ ^ 2) := by
   set v : ℂ := tangentSpaceCastModel 𝓘(ℂ, ℂ) p X
-  have hp_lt : ‖(p : ℂ)‖ < 1 := mem_unitBallOpens.mp p.2
+  have hp_lt : ‖(p : ℂ)‖ < 1 := mem_unitBallOpens.mp p.property
   have hden_pos : 0 < 1 - ‖(p : ℂ)‖ ^ 2 := one_sub_sq_norm_pos_of_norm_lt_one hp_lt
   have hle_γ_κ := caratheodoryReiffen_le_kobayashiRoyden (E := ℂ) (M := unitBallOpens ℂ) p X
   have hlow_γ : ‖v‖ / (1 - ‖(p : ℂ)‖ ^ 2) ≤ caratheodoryReiffen ℂ (unitBallOpens ℂ) p X := by
@@ -103,11 +108,11 @@ theorem invariantMetrics_unitBallOpens (p : unitBallOpens ℂ)
       exact hv_eq ▸ h
     have hF_md : MDifferentiable 𝓘(ℂ, ℂ) 𝓘(ℂ, ℂ) F := fun z ↦
       (((differentiableOn_unitDiscMoebiusFormula_of_norm_lt_one hp_lt).differentiableAt
-        (isOpen_ball.mem_nhds (mem_ball_zero_iff.mpr (mem_unitBallOpens.mp z.2)))
-        ).mdifferentiableAt).comp z (contMDiff_subtype_val.mdifferentiable one_ne_zero z)
+        (isOpen_ball.mem_nhds (mem_ball_zero_iff.mpr (mem_unitBallOpens.mp z.property)))
+        ).mdifferentiableAt).comp z (contMDiff_subtypeVal.mdifferentiable one_ne_zero z)
     have hF_maps : ∀ z : unitBallOpens ℂ, F z ∈ Metric.ball (0 : ℂ) 1 := fun z ↦
       mapsTo_ball_unitDiscMoebiusFormula_of_norm_lt_one hp_lt
-        (mem_ball_zero_iff.mpr (mem_unitBallOpens.mp z.2))
+        (mem_ball_zero_iff.mpr (mem_unitBallOpens.mp z.property))
     have hmv : mvfderiv 𝓘(ℂ, ℂ) F p X = (1 / (1 - conj (p : ℂ) * (p : ℂ))) * v := by
       have h1 : mvfderiv 𝓘(ℂ, ℂ) F p X =
           mvfderiv 𝓘(ℂ, ℂ) Mφ (p : ℂ)
@@ -196,8 +201,8 @@ theorem unitBallOpens_connected_hyperbolic_not_product :
     have heq0 : hyperbolicDist (z : ℂ) (w : ℂ) = 0 :=
       le_antisymm h0 (hyperbolicDist_nonneg _ _)
     exact Subtype.ext ((hyperbolicDist_eq_zero_iff_of_mem_ball
-      (mem_ball_zero_iff.mpr (mem_unitBallOpens.mp z.2))
-      (mem_ball_zero_iff.mpr (mem_unitBallOpens.mp w.2))).mp heq0)
+      (mem_ball_zero_iff.mpr (mem_unitBallOpens.mp z.property))
+      (mem_ball_zero_iff.mpr (mem_unitBallOpens.mp w.property))).mp heq0)
   have : Nonempty (unitBallOpens ℂ) := ⟨⟨0, zero_mem_unitBallOpens ℂ⟩⟩
   exact ⟨hconn, hhyp, not_isBiholomorphicToProduct_of_finrank_le_one (by simp)⟩
 
@@ -216,7 +221,7 @@ theorem holomorphic_or_antiholomorphic_of_isKobayashiDistIsometry_unitBallOpens
   have hg_maps : MapsTo g (Metric.ball (0 : ℂ) 1) (Metric.ball (0 : ℂ) 1) := fun z hz ↦ by
     have hz' : ‖z‖ < 1 := mem_ball_zero_iff.mp hz
     rw [hg_val z hz']
-    exact mem_ball_zero_iff.mpr (mem_unitBallOpens.mp (f ⟨z, mem_unitBallOpens.mpr hz'⟩).2)
+    exact mem_ball_zero_iff.mpr (mem_unitBallOpens.mp (f ⟨z, mem_unitBallOpens.mpr hz'⟩).property)
   have hg_iso : ∀ z ∈ Metric.ball (0 : ℂ) 1, ∀ w ∈ Metric.ball (0 : ℂ) 1,
       hyperbolicDist (g z) (g w) = hyperbolicDist z w := fun z hz w hw ↦ by
     have hz' : ‖z‖ < 1 := mem_ball_zero_iff.mp hz
@@ -241,11 +246,11 @@ theorem holomorphic_or_antiholomorphic_of_isKobayashiDistIsometry_unitBallOpens
       (differentiableOn_const u).mul (differentiableOn_unitDiscMoebiusFormula_of_norm_lt_one hb)
     have heq : (Subtype.val : unitBallOpens ℂ → ℂ) ∘ f = φ ∘ Subtype.val := by
       ext y
-      have hy : ‖(y : ℂ)‖ < 1 := mem_unitBallOpens.mp y.2
+      have hy : ‖(y : ℂ)‖ < 1 := mem_unitBallOpens.mp y.property
       exact (hg_val (y : ℂ) hy).symm.trans (hholo (mem_ball_zero_iff.mpr hy))
     rw [heq, Manifold.mdifferentiableAt_comp_subtype_val_iff]
     exact (hφ_diff.differentiableAt (isOpen_ball.mem_nhds
-      (mem_ball_zero_iff.mpr (mem_unitBallOpens.mp x.2)))).mdifferentiableAt
+      (mem_ball_zero_iff.mpr (mem_unitBallOpens.mp x.property)))).mdifferentiableAt
   · right
     rw [isAntiholomorphic_iff]
     intro x
@@ -259,7 +264,7 @@ theorem holomorphic_or_antiholomorphic_of_isKobayashiDistIsometry_unitBallOpens
           (hanti (mem_ball_zero_iff.mpr (mem_unitBallOpens.mp hy)))
     rw [isAntiholomorphicAt_opens_iff hev]
     have hx_conj : conj (x : ℂ) ∈ Metric.ball (0 : ℂ) 1 := by
-      rw [mem_ball_zero_iff, _root_.Complex.norm_conj]; exact mem_unitBallOpens.mp x.2
+      rw [mem_ball_zero_iff, _root_.Complex.norm_conj]; exact mem_unitBallOpens.mp x.property
     have hφ_at : DifferentiableAt ℂ φ (conj (x : ℂ)) :=
       hφ_diff.differentiableAt (isOpen_ball.mem_nhds hx_conj)
     have hψ_fderiv : HasFDerivAt ψ
@@ -305,13 +310,13 @@ private lemma exists_bidisc_moebius_disc (p : bidiscOpens) {c₁ c₂ : ℂ}
     (hc₁ : ‖c₁‖ ≤ 1) (hc₂ : ‖c₂‖ ≤ 1) :
     ∃ φ ∈ holomorphicDiscs (ℂ × ℂ) bidiscOpens, φ 0 = p ∧
       (∀ ζ : ℂ, ‖ζ‖ < 1 →
-        (φ ζ : ℂ × ℂ) = ((c₁ * ζ - (-p.1.1)) / (1 - conj (-p.1.1) * (c₁ * ζ)),
-          (c₂ * ζ - (-p.1.2)) / (1 - conj (-p.1.2) * (c₂ * ζ)))) ∧
+        (φ ζ : ℂ × ℂ) = ((c₁ * ζ - (-p.val.1)) / (1 - conj (-p.val.1) * (c₁ * ζ)),
+          (c₂ * ζ - (-p.val.2)) / (1 - conj (-p.val.2) * (c₂ * ζ)))) ∧
       tangentSpaceCastModel 𝓘(ℂ, ℂ × ℂ) (φ 0) (holomorphicDiscDeriv (ℂ × ℂ) bidiscOpens φ) =
-        (((1 - ‖p.1.1‖ ^ 2 : ℝ) : ℂ) * c₁, ((1 - ‖p.1.2‖ ^ 2 : ℝ) : ℂ) * c₂) := by
-  have hp := mem_bidiscOpens_iff.mp p.2
-  let M₁ : ℂ → ℂ := fun z ↦ (z - (-p.1.1)) / (1 - conj (-p.1.1) * z)
-  let M₂ : ℂ → ℂ := fun w ↦ (w - (-p.1.2)) / (1 - conj (-p.1.2) * w)
+        (((1 - ‖p.val.1‖ ^ 2 : ℝ) : ℂ) * c₁, ((1 - ‖p.val.2‖ ^ 2 : ℝ) : ℂ) * c₂) := by
+  have hp := mem_bidiscOpens_iff.mp p.property
+  let M₁ : ℂ → ℂ := fun z ↦ (z - (-p.val.1)) / (1 - conj (-p.val.1) * z)
+  let M₂ : ℂ → ℂ := fun w ↦ (w - (-p.val.2)) / (1 - conj (-p.val.2) * w)
   let G : ℂ → ℂ × ℂ := fun ζ ↦ (M₁ (c₁ * ζ), M₂ (c₂ * ζ))
   have hm_lt : ∀ {c ζ : ℂ}, ‖c‖ ≤ 1 → ‖ζ‖ < 1 → ‖c * ζ‖ < 1 := fun {c ζ} hc hζ ↦
     (norm_mul c ζ).trans_lt ((mul_le_of_le_one_left (norm_nonneg ζ) hc).trans_lt hζ)
@@ -342,12 +347,12 @@ private lemma exists_bidisc_moebius_disc (p : bidiscOpens) {c₁ c₂ : ℂ}
       simp
     exact heq ▸ h
   have hG_d0 : HasDerivAt G
-      (((1 - ‖p.1.1‖ ^ 2 : ℝ) : ℂ) * c₁, ((1 - ‖p.1.2‖ ^ 2 : ℝ) : ℂ) * c₂) 0 := by
-    have hd1 : HasDerivAt (fun ζ ↦ M₁ (c₁ * ζ)) (((1 - ‖p.1.1‖ ^ 2 : ℝ) : ℂ) * c₁) 0 :=
-      (by rw [mul_zero]; exact hMd p.1.1 : HasDerivAt M₁ _ (c₁ * 0)).comp (0 : ℂ)
+      (((1 - ‖p.val.1‖ ^ 2 : ℝ) : ℂ) * c₁, ((1 - ‖p.val.2‖ ^ 2 : ℝ) : ℂ) * c₂) 0 := by
+    have hd1 : HasDerivAt (fun ζ ↦ M₁ (c₁ * ζ)) (((1 - ‖p.val.1‖ ^ 2 : ℝ) : ℂ) * c₁) 0 :=
+      (by rw [mul_zero]; exact hMd p.val.1 : HasDerivAt M₁ _ (c₁ * 0)).comp (0 : ℂ)
         (by simpa using (hasDerivAt_id (0 : ℂ)).const_mul c₁)
-    have hd2 : HasDerivAt (fun ζ ↦ M₂ (c₂ * ζ)) (((1 - ‖p.1.2‖ ^ 2 : ℝ) : ℂ) * c₂) 0 :=
-      (by rw [mul_zero]; exact hMd p.1.2 : HasDerivAt M₂ _ (c₂ * 0)).comp (0 : ℂ)
+    have hd2 : HasDerivAt (fun ζ ↦ M₂ (c₂ * ζ)) (((1 - ‖p.val.2‖ ^ 2 : ℝ) : ℂ) * c₂) 0 :=
+      (by rw [mul_zero]; exact hMd p.val.2 : HasDerivAt M₂ _ (c₂ * 0)).comp (0 : ℂ)
         (by simpa using (hasDerivAt_id (0 : ℂ)).const_mul c₂)
     exact hd1.prodMk hd2
   exact ⟨φ, hφ_disc, hφ0, hval, hderiv_φ.trans hG_d0.deriv⟩
@@ -356,60 +361,60 @@ private lemma exists_bidisc_moebius_disc (p : bidiscOpens) {c₁ c₂ : ℂ}
 the bidisc `bidiscOpens`. -/
 theorem invariantDists_bidiscOpens (p q : bidiscOpens) :
     caratheodoryPoincareDist (ℂ × ℂ) bidiscOpens p q =
-      max (ENNReal.ofReal (hyperbolicDist p.1.1 q.1.1))
-        (ENNReal.ofReal (hyperbolicDist p.1.2 q.1.2)) ∧
+      max (ENNReal.ofReal (hyperbolicDist p.val.1 q.val.1))
+        (ENNReal.ofReal (hyperbolicDist p.val.2 q.val.2)) ∧
     kobayashiManifoldDist (ℂ × ℂ) bidiscOpens p q =
-      max (ENNReal.ofReal (hyperbolicDist p.1.1 q.1.1))
-        (ENNReal.ofReal (hyperbolicDist p.1.2 q.1.2)) ∧
+      max (ENNReal.ofReal (hyperbolicDist p.val.1 q.val.1))
+        (ENNReal.ofReal (hyperbolicDist p.val.2 q.val.2)) ∧
     lempertFun (ℂ × ℂ) bidiscOpens p q =
-      max (ENNReal.ofReal (hyperbolicDist p.1.1 q.1.1))
-        (ENNReal.ofReal (hyperbolicDist p.1.2 q.1.2)) := by
-  have hp := mem_bidiscOpens_iff.mp p.2
-  have hq := mem_bidiscOpens_iff.mp q.2
-  have hπ₁_md : MDifferentiable 𝓘(ℂ, ℂ × ℂ) 𝓘(ℂ, ℂ) (fun x : bidiscOpens ↦ x.1.1) :=
+      max (ENNReal.ofReal (hyperbolicDist p.val.1 q.val.1))
+        (ENNReal.ofReal (hyperbolicDist p.val.2 q.val.2)) := by
+  have hp := mem_bidiscOpens_iff.mp p.property
+  have hq := mem_bidiscOpens_iff.mp q.property
+  have hπ₁_md : MDifferentiable 𝓘(ℂ, ℂ × ℂ) 𝓘(ℂ, ℂ) (fun x : bidiscOpens ↦ x.val.1) :=
     ((ContinuousLinearMap.fst ℂ ℂ ℂ).contDiff.contMDiff.mdifferentiable one_ne_zero).comp
-      (contMDiff_subtype_val.mdifferentiable one_ne_zero)
-  have hπ₂_md : MDifferentiable 𝓘(ℂ, ℂ × ℂ) 𝓘(ℂ, ℂ) (fun x : bidiscOpens ↦ x.1.2) :=
+      (contMDiff_subtypeVal.mdifferentiable one_ne_zero)
+  have hπ₂_md : MDifferentiable 𝓘(ℂ, ℂ × ℂ) 𝓘(ℂ, ℂ) (fun x : bidiscOpens ↦ x.val.2) :=
     ((ContinuousLinearMap.snd ℂ ℂ ℂ).contDiff.contMDiff.mdifferentiable one_ne_zero).comp
-      (contMDiff_subtype_val.mdifferentiable one_ne_zero)
-  have hlow : max (ENNReal.ofReal (hyperbolicDist p.1.1 q.1.1))
-        (ENNReal.ofReal (hyperbolicDist p.1.2 q.1.2)) ≤
+      (contMDiff_subtypeVal.mdifferentiable one_ne_zero)
+  have hlow : max (ENNReal.ofReal (hyperbolicDist p.val.1 q.val.1))
+        (ENNReal.ofReal (hyperbolicDist p.val.2 q.val.2)) ≤
       caratheodoryPoincareDist (ℂ × ℂ) bidiscOpens p q :=
     max_le
       (le_caratheodoryPoincareDist p q hπ₁_md fun x ↦
-        mem_ball_zero_iff.mpr (mem_bidiscOpens_iff.mp x.2).1)
+        mem_ball_zero_iff.mpr (mem_bidiscOpens_iff.mp x.property).1)
       (le_caratheodoryPoincareDist p q hπ₂_md fun x ↦
-        mem_ball_zero_iff.mpr (mem_bidiscOpens_iff.mp x.2).2)
-  let a₁ : ℂ := (q.1.1 - p.1.1) / (1 - conj p.1.1 * q.1.1)
-  let a₂ : ℂ := (q.1.2 - p.1.2) / (1 - conj p.1.2 * q.1.2)
+        mem_ball_zero_iff.mpr (mem_bidiscOpens_iff.mp x.property).2)
+  let a₁ : ℂ := (q.val.1 - p.val.1) / (1 - conj p.val.1 * q.val.1)
+  let a₂ : ℂ := (q.val.2 - p.val.2) / (1 - conj p.val.2 * q.val.2)
   have ha₁_lt : ‖a₁‖ < 1 := mem_ball_zero_iff.mp
     (mapsTo_ball_unitDiscMoebiusFormula_of_norm_lt_one hp.1 (mem_ball_zero_iff.mpr hq.1))
   have ha₂_lt : ‖a₂‖ < 1 := mem_ball_zero_iff.mp
     (mapsTo_ball_unitDiscMoebiusFormula_of_norm_lt_one hp.2 (mem_ball_zero_iff.mpr hq.2))
-  have hd₁ : hyperbolicDist p.1.1 q.1.1 = Real.artanh ‖a₁‖ := by
+  have hd₁ : hyperbolicDist p.val.1 q.val.1 = Real.artanh ‖a₁‖ := by
     rw [hyperbolicDist_comm, hyperbolicDist_def, pseudoHyperbolicExpr_def]
-  have hd₂ : hyperbolicDist p.1.2 q.1.2 = Real.artanh ‖a₂‖ := by
+  have hd₂ : hyperbolicDist p.val.2 q.val.2 = Real.artanh ‖a₂‖ := by
     rw [hyperbolicDist_comm, hyperbolicDist_def, pseudoHyperbolicExpr_def]
   let r : ℝ := max ‖a₁‖ ‖a₂‖
   have hr_nn : 0 ≤ r := le_max_of_le_left (norm_nonneg a₁)
   have hr_lt1 : r < 1 := max_lt ha₁_lt ha₂_lt
   have hupp : lempertFun (ℂ × ℂ) bidiscOpens p q ≤
-      max (ENNReal.ofReal (hyperbolicDist p.1.1 q.1.1))
-        (ENNReal.ofReal (hyperbolicDist p.1.2 q.1.2)) := by
+      max (ENNReal.ofReal (hyperbolicDist p.val.1 q.val.1))
+        (ENNReal.ofReal (hyperbolicDist p.val.2 q.val.2)) := by
     rcases hr_nn.eq_or_lt with hr0 | hr_pos
     · have ha₁0 : a₁ = 0 := norm_eq_zero.mp (le_antisymm ((le_max_left _ _).trans_eq hr0.symm)
         (norm_nonneg _))
       have ha₂0 : a₂ = 0 := norm_eq_zero.mp (le_antisymm ((le_max_right _ _).trans_eq hr0.symm)
         (norm_nonneg _))
-      have hpq1 : q.1.1 = p.1.1 := by
+      have hpq1 : q.val.1 = p.val.1 := by
         have h := leftInvOn_unitDiscMoebiusFormula_of_norm_lt_one hp.1
           (mem_ball_zero_iff.mpr hq.1)
-        dsimp only at h; change (a₁ - (-p.1.1)) / (1 - conj (-p.1.1) * a₁) = q.1.1 at h
+        dsimp only at h; change (a₁ - (-p.val.1)) / (1 - conj (-p.val.1) * a₁) = q.val.1 at h
         rw [ha₁0] at h; simpa using h.symm
-      have hpq2 : q.1.2 = p.1.2 := by
+      have hpq2 : q.val.2 = p.val.2 := by
         have h := leftInvOn_unitDiscMoebiusFormula_of_norm_lt_one hp.2
           (mem_ball_zero_iff.mpr hq.2)
-        dsimp only at h; change (a₂ - (-p.1.2)) / (1 - conj (-p.1.2) * a₂) = q.1.2 at h
+        dsimp only at h; change (a₂ - (-p.val.2)) / (1 - conj (-p.val.2) * a₂) = q.val.2 at h
         rw [ha₂0] at h; simpa using h.symm
       have hpq : q = p := Subtype.ext (Prod.ext hpq1 hpq2)
       subst hpq; simp
@@ -450,25 +455,25 @@ theorem invariantDists_bidiscOpens (p q : bidiscOpens) :
 theorem invariantMetrics_bidiscOpens (p : bidiscOpens)
     (X : TangentSpace 𝓘(ℂ, ℂ × ℂ) p) :
     caratheodoryReiffen (ℂ × ℂ) bidiscOpens p X =
-      max (‖(tangentSpaceCastModel 𝓘(ℂ, ℂ × ℂ) p X).1‖ / (1 - ‖p.1.1‖ ^ 2))
-        (‖(tangentSpaceCastModel 𝓘(ℂ, ℂ × ℂ) p X).2‖ / (1 - ‖p.1.2‖ ^ 2)) ∧
+      max (‖(tangentSpaceCastModel 𝓘(ℂ, ℂ × ℂ) p X).1‖ / (1 - ‖p.val.1‖ ^ 2))
+        (‖(tangentSpaceCastModel 𝓘(ℂ, ℂ × ℂ) p X).2‖ / (1 - ‖p.val.2‖ ^ 2)) ∧
     kobayashiRoyden (ℂ × ℂ) bidiscOpens p X =
-      max (‖(tangentSpaceCastModel 𝓘(ℂ, ℂ × ℂ) p X).1‖ / (1 - ‖p.1.1‖ ^ 2))
-        (‖(tangentSpaceCastModel 𝓘(ℂ, ℂ × ℂ) p X).2‖ / (1 - ‖p.1.2‖ ^ 2)) := by
+      max (‖(tangentSpaceCastModel 𝓘(ℂ, ℂ × ℂ) p X).1‖ / (1 - ‖p.val.1‖ ^ 2))
+        (‖(tangentSpaceCastModel 𝓘(ℂ, ℂ × ℂ) p X).2‖ / (1 - ‖p.val.2‖ ^ 2)) := by
   set v : ℂ × ℂ := tangentSpaceCastModel 𝓘(ℂ, ℂ × ℂ) p X
-  have hp := mem_bidiscOpens_iff.mp p.2
-  have hd1_pos : 0 < 1 - ‖p.1.1‖ ^ 2 := one_sub_sq_norm_pos_of_norm_lt_one hp.1
-  have hd2_pos : 0 < 1 - ‖p.1.2‖ ^ 2 := one_sub_sq_norm_pos_of_norm_lt_one hp.2
+  have hp := mem_bidiscOpens_iff.mp p.property
+  have hd1_pos : 0 < 1 - ‖p.val.1‖ ^ 2 := one_sub_sq_norm_pos_of_norm_lt_one hp.1
+  have hd2_pos : 0 < 1 - ‖p.val.2‖ ^ 2 := one_sub_sq_norm_pos_of_norm_lt_one hp.2
   have hle_γ_κ := caratheodoryReiffen_le_kobayashiRoyden (E := ℂ × ℂ) (M := bidiscOpens) p X
   have hproj_md : ∀ (L : (ℂ × ℂ) →L[ℂ] ℂ)
-      (hL : ∀ x : bidiscOpens, ‖L x.1‖ < 1),
-      let pr : bidiscOpens → unitBallOpens ℂ := fun x ↦ ⟨L x.1, mem_unitBallOpens.mpr (hL x)⟩
+      (hL : ∀ x : bidiscOpens, ‖L x.val‖ < 1),
+      let pr : bidiscOpens → unitBallOpens ℂ := fun x ↦ ⟨L x.val, mem_unitBallOpens.mpr (hL x)⟩
       MDifferentiable 𝓘(ℂ, ℂ × ℂ) 𝓘(ℂ, ℂ) pr ∧
         tangentSpaceCastModel 𝓘(ℂ, ℂ) (pr p) (mfderiv 𝓘(ℂ, ℂ × ℂ) 𝓘(ℂ, ℂ) pr p X) = L v := by
     intro L hL pr
     refine ⟨fun x ↦ Manifold.mdifferentiableAt_subtype_val_comp_iff.mp
       ((L.contDiff.contMDiff.mdifferentiable one_ne_zero).comp
-        (contMDiff_subtype_val.mdifferentiable one_ne_zero) x), ?_⟩
+        (contMDiff_subtypeVal.mdifferentiable one_ne_zero) x), ?_⟩
     have h1 := (Manifold.mfderiv_subtype_val_comp_apply (I := 𝓘(ℂ, ℂ)) (J := 𝓘(ℂ, ℂ × ℂ))
       (f := pr) (x := p) X).symm
     have h2 := Manifold.mfderiv_comp_subtype_val_apply (I := 𝓘(ℂ, ℂ)) (J := 𝓘(ℂ, ℂ × ℂ))
@@ -477,17 +482,17 @@ theorem invariantMetrics_bidiscOpens (p : bidiscOpens)
       rw [mfderiv_eq_fderiv, L.fderiv]; rfl
     exact (h1.trans h2).trans h3
   obtain ⟨hproj₁_md, hmfd₁⟩ := hproj_md (ContinuousLinearMap.fst ℂ ℂ ℂ)
-    fun x ↦ (mem_bidiscOpens_iff.mp x.2).1
+    fun x ↦ (mem_bidiscOpens_iff.mp x.property).1
   obtain ⟨hproj₂_md, hmfd₂⟩ := hproj_md (ContinuousLinearMap.snd ℂ ℂ ℂ)
-    fun x ↦ (mem_bidiscOpens_iff.mp x.2).2
-  have hlow_γ : max (‖v.1‖ / (1 - ‖p.1.1‖ ^ 2)) (‖v.2‖ / (1 - ‖p.1.2‖ ^ 2)) ≤
+    fun x ↦ (mem_bidiscOpens_iff.mp x.property).2
+  have hlow_γ : max (‖v.1‖ / (1 - ‖p.val.1‖ ^ 2)) (‖v.2‖ / (1 - ‖p.val.2‖ ^ 2)) ≤
       caratheodoryReiffen (ℂ × ℂ) bidiscOpens p X := by
     refine max_le ?_ ?_
     · have hc := caratheodoryReiffen_map_le hproj₁_md p X
       rwa [(invariantMetrics_unitBallOpens _ _).1, hmfd₁] at hc
     · have hc := caratheodoryReiffen_map_le hproj₂_md p X
       rwa [(invariantMetrics_unitBallOpens _ _).1, hmfd₂] at hc
-  let R : ℝ := max (‖v.1‖ / (1 - ‖p.1.1‖ ^ 2)) (‖v.2‖ / (1 - ‖p.1.2‖ ^ 2))
+  let R : ℝ := max (‖v.1‖ / (1 - ‖p.val.1‖ ^ 2)) (‖v.2‖ / (1 - ‖p.val.2‖ ^ 2))
   have hR_nn : 0 ≤ R := le_max_of_le_left (by positivity)
   have hupp_κ : kobayashiRoyden (ℂ × ℂ) bidiscOpens p X ≤ R := by
     rcases hR_nn.eq_or_lt with hR0 | hR_pos
@@ -499,8 +504,8 @@ theorem invariantMetrics_bidiscOpens (p : bidiscOpens)
           simpa using this) (norm_nonneg _))
       have hX0 : X = 0 := (tangentSpaceCastModel 𝓘(ℂ, ℂ × ℂ) p).injective (Prod.ext hv1 hv2)
       rw [hX0, kobayashiRoyden_zero_vec, ← hR0]
-    · let d₁ : ℂ := ((1 - ‖p.1.1‖ ^ 2 : ℝ) : ℂ)
-      let d₂ : ℂ := ((1 - ‖p.1.2‖ ^ 2 : ℝ) : ℂ)
+    · let d₁ : ℂ := ((1 - ‖p.val.1‖ ^ 2 : ℝ) : ℂ)
+      let d₂ : ℂ := ((1 - ‖p.val.2‖ ^ 2 : ℝ) : ℂ)
       have hd₁_ne : d₁ ≠ 0 := _root_.Complex.ofReal_ne_zero.mpr hd1_pos.ne'
       have hd₂_ne : d₂ ≠ 0 := _root_.Complex.ofReal_ne_zero.mpr hd2_pos.ne'
       have hR_ne : (R : ℂ) ≠ 0 := _root_.Complex.ofReal_ne_zero.mpr hR_pos.ne'
@@ -570,14 +575,14 @@ theorem isLempertManifold_bidiscOpens : IsLempertManifold (ℂ × ℂ) bidiscOpe
 
 /-- Partial-conjugation map `(z, w) ↦ (z, conj w)` on the bidisc `bidiscOpens`. -/
 def bidiscConjSecond (p : bidiscOpens) : bidiscOpens :=
-  ⟨(p.1.1, conj p.1.2), by
-    obtain ⟨h1, h2⟩ := mem_bidiscOpens_iff.mp p.2
+  ⟨(p.val.1, conj p.val.2), by
+    obtain ⟨h1, h2⟩ := mem_bidiscOpens_iff.mp p.property
     exact mem_bidiscOpens_iff.mpr ⟨h1, by rwa [_root_.Complex.norm_conj]⟩⟩
 
 /-- Coordinate coercion of `Complex.bidiscConjSecond`. -/
 @[simp, grind =]
 theorem coe_bidiscConjSecond (p : bidiscOpens) :
-    (bidiscConjSecond p : ℂ × ℂ) = (p.1.1, conj p.1.2) := by
+    (bidiscConjSecond p : ℂ × ℂ) = (p.val.1, conj p.val.2) := by
   rfl
 
 /-- **Bidisc sharpness and counterexample theorem**:
@@ -606,12 +611,12 @@ theorem bidiscConjSecond_isometry_not_holomorphic_or_antiholomorphic :
     rw [isKobayashiHyperbolic_iff]
     intro p q h0
     rw [(invariantDists_bidiscOpens p q).2.1] at h0
-    have hp := mem_bidiscOpens_iff.mp p.2
-    have hq := mem_bidiscOpens_iff.mp q.2
-    have hd1 : hyperbolicDist p.1.1 q.1.1 = 0 := le_antisymm (ENNReal.ofReal_eq_zero.mp
-      (le_zero_iff.mp ((le_max_left _ _).trans_eq h0))) (hyperbolicDist_nonneg _ _)
-    have hd2 : hyperbolicDist p.1.2 q.1.2 = 0 := le_antisymm (ENNReal.ofReal_eq_zero.mp
-      (le_zero_iff.mp ((le_max_right _ _).trans_eq h0))) (hyperbolicDist_nonneg _ _)
+    have hp := mem_bidiscOpens_iff.mp p.property
+    have hq := mem_bidiscOpens_iff.mp q.property
+    have hd1 : hyperbolicDist p.val.1 q.val.1 = 0 := le_antisymm (ENNReal.ofReal_eq_zero.mp
+      (nonpos_iff_eq_zero.mp ((le_max_left _ _).trans_eq h0))) (hyperbolicDist_nonneg _ _)
+    have hd2 : hyperbolicDist p.val.2 q.val.2 = 0 := le_antisymm (ENNReal.ofReal_eq_zero.mp
+      (nonpos_iff_eq_zero.mp ((le_max_right _ _).trans_eq h0))) (hyperbolicDist_nonneg _ _)
     exact Subtype.ext (Prod.ext
       ((hyperbolicDist_eq_zero_iff_of_mem_ball (mem_ball_zero_iff.mpr hp.1)
         (mem_ball_zero_iff.mpr hq.1)).mp hd1)
@@ -624,23 +629,24 @@ theorem bidiscConjSecond_isometry_not_holomorphic_or_antiholomorphic :
       inferInstance, inferInstance, inferInstance, by simp, by simp, ⟨?_⟩⟩
     exact
       { toEquiv :=
-          { toFun := fun p ↦ (⟨p.1.1, mem_unitBallOpens.mpr (mem_bidiscOpens_iff.mp p.2).1⟩,
-              ⟨p.1.2, mem_unitBallOpens.mpr (mem_bidiscOpens_iff.mp p.2).2⟩)
-            invFun := fun q ↦ ⟨(q.1.1, q.2.1), mem_bidiscOpens_iff.mpr
-              ⟨mem_unitBallOpens.mp q.1.2, mem_unitBallOpens.mp q.2.2⟩⟩
+          { toFun := fun p ↦ (⟨p.val.1, mem_unitBallOpens.mpr
+              (mem_bidiscOpens_iff.mp p.property).1⟩,
+              ⟨p.val.2, mem_unitBallOpens.mpr (mem_bidiscOpens_iff.mp p.property).2⟩)
+            invFun := fun q ↦ ⟨(q.1.val, q.2.val), mem_bidiscOpens_iff.mpr
+              ⟨mem_unitBallOpens.mp q.1.property, mem_unitBallOpens.mp q.2.property⟩⟩
             left_inv := fun p ↦ by ext <;> rfl
             right_inv := fun q ↦ by ext <;> rfl }
         contMDiff_toFun := by
           refine ContMDiff.prodMk ?_ ?_
           · rw [← ContMDiff.subtypeVal_comp_iff (unitBallOpens ℂ)]
-            exact ((ContinuousLinearMap.fst ℂ ℂ ℂ).contDiff.contMDiff).comp contMDiff_subtype_val
+            exact ((ContinuousLinearMap.fst ℂ ℂ ℂ).contDiff.contMDiff).comp contMDiff_subtypeVal
           · rw [← ContMDiff.subtypeVal_comp_iff (unitBallOpens ℂ)]
-            exact ((ContinuousLinearMap.snd ℂ ℂ ℂ).contDiff.contMDiff).comp contMDiff_subtype_val
+            exact ((ContinuousLinearMap.snd ℂ ℂ ℂ).contDiff.contMDiff).comp contMDiff_subtypeVal
         contMDiff_invFun := by
           rw [← ContMDiff.subtypeVal_comp_iff bidiscOpens]
-          exact ((contMDiff_subtype_val (I := 𝓘(ℂ, ℂ))).comp
+          exact ((contMDiff_subtypeVal (I := 𝓘(ℂ, ℂ))).comp
             (contMDiff_fst (I := 𝓘(ℂ, ℂ)) (J := 𝓘(ℂ, ℂ)))).prodMk_space
-            ((contMDiff_subtype_val (I := 𝓘(ℂ, ℂ))).comp
+            ((contMDiff_subtypeVal (I := 𝓘(ℂ, ℂ))).comp
               (contMDiff_snd (I := 𝓘(ℂ, ℂ)) (J := 𝓘(ℂ, ℂ)))) }
   have hinv : Function.Involutive bidiscConjSecond := fun p ↦ by ext <;> simp
   let L : (ℂ × ℂ) →L[ℝ] (ℂ × ℂ) :=
@@ -651,7 +657,7 @@ theorem bidiscConjSecond_isometry_not_holomorphic_or_antiholomorphic :
     rw [← ContMDiff.subtypeVal_comp_iff bidiscOpens]
     have heq : (Subtype.val : bidiscOpens → ℂ × ℂ) ∘ bidiscConjSecond = L ∘ Subtype.val := by
       ext p <;> simp [hL_apply]
-    rw [heq]; exact L.contDiff.contMDiff.comp contMDiff_subtype_val
+    rw [heq]; exact L.contDiff.contMDiff.comp contMDiff_subtypeVal
   have hdist_isom : IsKobayashiDistIsometry (ℂ × ℂ) bidiscOpens (ℂ × ℂ) bidiscOpens
       bidiscConjSecond := by
     rw [isKobayashiDistIsometry_iff]

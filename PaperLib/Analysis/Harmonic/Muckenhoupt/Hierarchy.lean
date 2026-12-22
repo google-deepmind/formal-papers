@@ -379,7 +379,7 @@ theorem IsMuckenhouptA1With.muckenhouptApChar_le {μ : Measure X} {K : ℝ≥0} 
   · simp [hA0]
   obtain ⟨y₀, hy₀K, hy₀w⟩ := ((h.2 x r hr h0 htop).and (ae_restrict_of_ae h.1)).exists
   have hAtop : A ≠ ∞ := (hy₀K.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hy₀w.2)).ne
-  have hK0 : (K : ℝ≥0∞) ≠ 0 := fun hzero ↦ hA0 (le_zero_iff.mp (by simpa [hzero] using hy₀K))
+  have hK0 : (K : ℝ≥0∞) ≠ 0 := fun hzero ↦ hA0 (nonpos_iff_eq_zero.mp (by simpa [hzero] using hy₀K))
   have hae_inv : ∀ᵐ y ∂μ.restrict B, w y ^ s ≤ (K : ℝ≥0∞) ^ (1 / (p - 1)) * A ^ s := by
     filter_upwards [h.2 x r hr h0 htop] with y hy
     simpa [s, neg_div] using rpow_le_rpow_neg_mul_of_le_mul hK0 ENNReal.coe_ne_top hy hs_neg
@@ -485,7 +485,8 @@ theorem muckenhouptApChar_mul_rpow_one_sub_le {μ : Measure X} {K₁ K₂ : ℝ�
     ((ae_restrict_of_ae hw₁.1).mono fun _ hx ↦ hx.1)).ne'
   obtain ⟨y₁, hy₁K, hy₁w⟩ := ((hw₁.2 x r hr h0 htop).and (ae_restrict_of_ae hw₁.1)).exists
   have hA₁top : A₁ ≠ ∞ := (hy₁K.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hy₁w.2)).ne
-  have hK₁0 : (K₁ : ℝ≥0∞) ≠ 0 := fun hzero ↦ hA₁0 (le_zero_iff.mp (by simpa [hzero] using hy₁K))
+  have hK₁0 : (K₁ : ℝ≥0∞) ≠ 0 :=
+      fun hzero ↦ hA₁0 (nonpos_iff_eq_zero.mp (by simpa [hzero] using hy₁K))
   obtain ⟨y₂, hy₂K, hy₂w⟩ := ((hw₂.2 x r hr h0 htop).and (ae_restrict_of_ae hw₂.1)).exists
   have hA₂top : A₂ ≠ ∞ := (hy₂K.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hy₂w.2)).ne
   set C₁ : ℝ≥0∞ := (K₁ : ℝ≥0∞) ^ (1 / (p - 1)) * A₁ ^ s
@@ -503,10 +504,11 @@ theorem muckenhouptApChar_mul_rpow_one_sub_le {μ : Measure X} {K₁ K₂ : ℝ�
       rpow_le_rpow_neg_mul_of_le_mul hK₁0 ENNReal.coe_ne_top hy₁ hs_neg) (w₂ y)
   rcases eq_or_ne A₂ 0 with hA₂0 | hA₂0
   · have hzero₂ : ⨍⁻ y in ball x r, (w₁ y * w₂ y ^ (1 - p)) ^ (-1 / (p - 1)) ∂μ = 0 :=
-      le_zero_iff.mp (by simpa [B, s, hA₂0] using havg₂)
+      nonpos_iff_eq_zero.mp (by simpa [B, s, hA₂0] using havg₂)
     rw [hzero₂, ENNReal.zero_rpow_of_pos hp1, mul_zero]
     exact zero_le
-  have hK₂0 : (K₂ : ℝ≥0∞) ≠ 0 := fun hzero ↦ hA₂0 (le_zero_iff.mp (by simpa [hzero] using hy₂K))
+  have hK₂0 : (K₂ : ℝ≥0∞) ≠ 0 :=
+      fun hzero ↦ hA₂0 (nonpos_iff_eq_zero.mp (by simpa [hzero] using hy₂K))
   set C₂ : ℝ≥0∞ := (K₂ : ℝ≥0∞) ^ (p - 1) * A₂ ^ (1 - p)
   have hC₂top : C₂ ≠ ∞ := ENNReal.mul_ne_top
     (ENNReal.rpow_ne_top_of_nonneg hp1.le ENNReal.coe_ne_top)

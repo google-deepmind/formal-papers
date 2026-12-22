@@ -40,6 +40,11 @@ $d \ge 3$ under standard Lean axioms:
   `Module.End.LeonardSys.fundConst_eq_of_associated`,
   `Module.End.LeonardSys.invVal_eq_of_associated`,
   `Module.End.FormsLeonardPair.fundConst`, `Module.End.FormsLeonardPair.invVal`.
+
+## References
+
+* Kazumasa Nomura, Paul Terwilliger, *Compatibility and companions for Leonard pairs*,
+  arXiv:2112.13326 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -346,10 +351,10 @@ private lemma splitLowerBidiag_mul_splitTransMat (θ : Fin (d + 1) → K) :
   ext k j; rw [splitLowerBidiag_mul_apply, mul_splitLowerBidiag_apply, Function.comp_apply]
   by_cases hj : (j : ℕ) < d
   · simp only [hj, ↓reduceDIte]; rcases k with ⟨_ | k', hk'⟩
-    · simp only [show ¬ 1 ≤ (⟨0, hk'⟩ : Fin (d + 1)).1 by simp, ↓reduceDIte, add_zero,
+    · simp only [show ¬ 1 ≤ (⟨0, hk'⟩ : Fin (d + 1)).val by simp, ↓reduceDIte, add_zero,
         splitTransMat_apply, show (⟨0, hk'⟩ : Fin (d + 1)) = 0 from rfl, Fin.val_zero]
       rw [splitTransCoeff_zero_succ θ j.isLt]; ring
-    · simp only [show 1 ≤ (⟨k' + 1, hk'⟩ : Fin (d + 1)).1 by simp, ↓reduceDIte,
+    · simp only [show 1 ≤ (⟨k' + 1, hk'⟩ : Fin (d + 1)).val by simp, ↓reduceDIte,
         splitTransMat_apply, Nat.add_sub_cancel, splitTransCoeff_succ_succ θ hk' j.isLt]; ring
   · have hj_eq : (j : ℕ) = d := by have := j.isLt; omega
     have hrev_j : Fin.rev j = 0 := Fin.ext (by simp [Fin.val_rev, hj_eq])
@@ -379,12 +384,12 @@ private lemma splitLowerBidiag_mul_splitTransMat (θ : Fin (d + 1) → K) :
     have h0 : splitTransCoeff θ k (d + 1) = 0 := by
       have := k.isLt; simpa [show d - (d - (k : ℕ)) = k by omega] using hstep (d - k) (by omega)
     rcases k with ⟨_ | k', hk'⟩
-    · simp only [show ¬ 1 ≤ (⟨0, hk'⟩ : Fin (d + 1)).1 by simp, ↓reduceDIte, add_zero,
+    · simp only [show ¬ 1 ≤ (⟨0, hk'⟩ : Fin (d + 1)).val by simp, ↓reduceDIte, add_zero,
         splitTransMat_apply, hj_eq, show (⟨0, hk'⟩ : Fin (d + 1)) = 0 from rfl]; ring
     · have h0' := splitTransCoeff_succ_succ θ hk' (Nat.lt_succ_self d)
       rw [h0, show (⟨d, Nat.lt_succ_self d⟩ : Fin (d + 1)) = j from Fin.ext hj_eq.symm, hrev_j]
         at h0'
-      simp only [show 1 ≤ (⟨k' + 1, hk'⟩ : Fin (d + 1)).1 by simp, ↓reduceDIte,
+      simp only [show 1 ≤ (⟨k' + 1, hk'⟩ : Fin (d + 1)).val by simp, ↓reduceDIte,
         splitTransMat_apply, Nat.add_sub_cancel, hj_eq]; linear_combination -h0'
 
 private lemma isStandardOrdering_of_admissible_splitBidiag {P : ParamArray K d}

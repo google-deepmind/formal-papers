@@ -4,6 +4,7 @@ public import PaperLib.Analysis.MvPolynomial.MarkovBernstein.Univariate
 public import PaperLib.NumericalAnalysis.Approximation.BernsteinEllipse
 
 import PaperLib.Analysis.Polynomial.Markov
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.RootsExtrema
@@ -50,6 +51,12 @@ trigonometric Szegő--Bernstein and Ehlich--Zeller inequalities, with sharpness 
   `chebyshevZeroPoints_four_sharp_T_two`, `not_exists_const_chebyshevZeroPoints_self`,
   `chebyshevExtremaPoints_one_insufficient_witness`,
   `trig_chebyshevExtremaPoints_two_sharp_failure_sin`: sharpness and failure witnesses.
+
+## References
+
+* Leokadia Bialas-Ciez, Dimitri Jordan Kenne, Alvise Sommariva, Marco Vianello, *Chebyshev
+  admissible meshes and Lebesgue constants of complex polynomial projections*, arXiv:2311.06511
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -873,7 +880,7 @@ theorem szego_bernstein_trig {ν : ℕ} {M : ℝ} {f : ℝ → ℝ}
       Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X]
     refine Finset.sum_congr rfl fun k hk ↦ ?_
     have hkν := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-    rw [← Complex.exp_nat_mul, ← Complex.exp_nat_mul, Complex.cos, Complex.sin,
+    rw [← Complex.exp_natCast_mul, ← Complex.exp_natCast_mul, Complex.cos, Complex.sin,
       show ↑(ν + k) * (Complex.I * ↑θ) = Complex.I * ↑ν * ↑θ + ↑k * ↑θ * Complex.I by
         push_cast; ring,
       show ↑(ν - k) * (Complex.I * ↑θ) = Complex.I * ↑ν * ↑θ + -↑k * ↑θ * Complex.I by

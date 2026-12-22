@@ -62,6 +62,11 @@ theorems under standard Lean axioms:
 - `PaperLib.Nat.exists_periodic_log_divisorChainCount_sub_mainTerm`,
   `PaperLib.Nat.exists_periodic_log_divisorChainCount_expanded`,
   `PaperLib.Nat.exists_periodic_log_divisorChainCount_sub_isBigO`.
+
+## References
+
+* Noah Lebowitz-Lockard, *On a theorem of Erdős and Loxton*, arXiv:2504.03446 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

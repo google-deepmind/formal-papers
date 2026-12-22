@@ -23,15 +23,15 @@ matrices of order $2(q + 1)$ under standard Lean axioms:
    `typeOneMatrix_mul_transpose_eq_ite`.
 2. **SDS Hadamard construction (`Matrix.sdsHadamardMatrix`)**: the bordered block matrix on
    `Bool × OnePoint G`, full entrywise `@[simp, grind =]` API, pair-difference-family bridge
-   `Finset.isDifferenceFamily_pair_iff`, and Hadamard theorems
+   `Finset.isSuppDifferenceFamily_pair_iff`, and Hadamard theorems
    `Matrix.isHadamard_sdsHadamardMatrix` and
-   `Finset.IsDifferenceFamily.isHadamard_sdsHadamardMatrix` for `2 * (2 * m + 2)` (including
+   `Finset.IsSuppDifferenceFamily.isHadamard_sdsHadamardMatrix` for `2 * (2 * m + 2)` (including
    $m = 0$).
 3. **Quartic cyclotomic cosets and Szekeres (1969) SDS theorem (`FiniteField.quarticCoset`)**:
    partition of $F^\times$ into four cosets of size $(q - 1)/4$ when $q \equiv 5 \pmod{8}$,
    multiplicative coset action, negation shift $-C_i = C_{i+2}$, Euler's quartic criterion, square
    characterization `C_0 ∪ C_2`, Szekeres's SDS theorem
-   `FiniteField.isDifferenceFamily_quarticCoset_union`, and the resulting Hadamard matrix
+   `FiniteField.isSuppDifferenceFamily_quarticCoset_union`, and the resulting Hadamard matrix
    `FiniteField.isHadamard_sdsHadamardMatrix_quarticCoset`.
 4. **Base-case and sharpness witnesses**: order-$4$ empty witness on `ZMod 1` ($m = 0$),
    order-$12$ Szekeres witness on `ZMod 5` with `ω = 2`, and a negative sharpness witness on
@@ -42,10 +42,11 @@ matrices of order $2(q + 1)$ under standard Lean axioms:
 - `Finset.typeOneMatrix`, `Finset.typeOneMatrix_def`, `Finset.typeOneMatrix_apply`,
   `Finset.typeOneMatrix_eq_neg_gsIncidenceMatrix`, `Finset.isPmOne_typeOneMatrix`,
   `Finset.typeOneMatrix_commute`, `Finset.typeOneMatrix_mul_transpose_apply`,
-  `Finset.typeOneMatrix_mul_transpose_eq_ite`, `Finset.isDifferenceFamily_pair_iff`: Type-$1$
+  `Finset.typeOneMatrix_mul_transpose_eq_ite`, `Finset.isSuppDifferenceFamily_pair_iff`: Type-$1$
   group-developed incidence matrices and pair SDS bridge.
 - `Matrix.sdsHadamardMatrix`, `Matrix.sdsHadamardMatrix_def`, `Matrix.isPmOne_sdsHadamardMatrix`,
-  `Matrix.isHadamard_sdsHadamardMatrix`, `Finset.IsDifferenceFamily.isHadamard_sdsHadamardMatrix`:
+  `Matrix.isHadamard_sdsHadamardMatrix`,
+  `Finset.IsSuppDifferenceFamily.isHadamard_sdsHadamardMatrix`:
   the Szekeres/SDS bordered Hadamard construction and sufficiency theorem.
 - `FiniteField.quarticCoset`, `FiniteField.quarticCoset_def`, `FiniteField.mem_quarticCoset_iff`,
   `FiniteField.zero_notMem_quarticCoset`, `FiniteField.card_quarticCoset`,
@@ -54,13 +55,18 @@ matrices of order $2(q + 1)$ under standard Lean axioms:
   `FiniteField.neg_mem_quarticCoset_iff`, `FiniteField.mem_quarticCoset_iff_pow_eq_one`,
   `FiniteField.quarticCoset_zero_eq_filter_pow`, `FiniteField.quarticCoset_two_eq_filter_pow`,
   `FiniteField.isSquare_iff_mem_quarticCoset_zero_or_two`,
-  `FiniteField.isDifferenceFamily_quarticCoset_union`,
+  `FiniteField.isSuppDifferenceFamily_quarticCoset_union`,
   `FiniteField.isHadamard_sdsHadamardMatrix_quarticCoset`: quartic cyclotomic cosets and
   Szekeres's (1969) SDS and Hadamard construction for $q \equiv 5 \pmod{8}$.
 - `Matrix.isHadamard_sdsHadamardMatrix_empty_zmod_one`,
   `FiniteField.isHadamard_sdsHadamardMatrix_zmod_five`,
   `Matrix.not_isHadamard_sdsHadamardMatrix_non_sds`: order-$4$, order-$12$, and negative sharpness
   witnesses.
+
+## References
+
+* Makoto Araya, Masaaki Harada, Koji Momihara, *Hadamard matrices related to a certain series of
+  ternary self-dual codes*, arXiv:2205.15498 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -176,12 +182,12 @@ private lemma typeOneMatrix_transpose_mul_eq_mul_transpose (D : Finset G) :
 end TypeOneAbelian
 
 /-- Characterization of a two-block supplementary difference family on `Fin 2`. -/
-theorem isDifferenceFamily_pair_iff {G : Type*} [AddGroup G] [Fintype G] [DecidableEq G]
+theorem isSuppDifferenceFamily_pair_iff {G : Type*} [AddGroup G] [Fintype G] [DecidableEq G]
     {v k lam : ℕ} {D₁ D₂ : Finset G} :
-    IsDifferenceFamily v (fun _ : Fin 2 ↦ k) lam ![D₁, D₂] ↔
+    IsSuppDifferenceFamily v (fun _ : Fin 2 ↦ k) lam ![D₁, D₂] ↔
       Fintype.card G = v ∧ #D₁ = k ∧ #D₂ = k ∧
         ∀ g : G, g ≠ 0 → addDiffCount D₁ D₁ g + addDiffCount D₂ D₂ g = lam := by
-  simp only [isDifferenceFamily_iff, Fin.forall_fin_two, Fin.sum_univ_two, Matrix.cons_val_zero,
+  simp only [isSuppDifferenceFamily_iff, Fin.forall_fin_two, Fin.sum_univ_two, Matrix.cons_val_zero,
     Matrix.cons_val_one, Matrix.cons_val_fin_one]
   tauto
 
@@ -496,11 +502,11 @@ namespace Finset
 
 /-- A supplementary `(2 * m + 1; m, m; m - 1)` difference family `![D₁, D₂]` over a finite abelian
 group `G` yields an integer Hadamard matrix `Matrix.sdsHadamardMatrix D₁ D₂`. -/
-theorem IsDifferenceFamily.isHadamard_sdsHadamardMatrix {G : Type*} [AddCommGroup G] [Fintype G]
+theorem IsSuppDifferenceFamily.isHadamard_sdsHadamardMatrix {G : Type*} [AddCommGroup G] [Fintype G]
     [DecidableEq G] {m : ℕ} {D₁ D₂ : Finset G}
-    (hX : IsDifferenceFamily (2 * m + 1) (fun _ : Fin 2 ↦ m) (m - 1) ![D₁, D₂]) :
+    (hX : IsSuppDifferenceFamily (2 * m + 1) (fun _ : Fin 2 ↦ m) (m - 1) ![D₁, D₂]) :
     (Matrix.sdsHadamardMatrix D₁ D₂).IsHadamard := by
-  obtain ⟨hG, hD₁, hD₂, hdiff⟩ := isDifferenceFamily_pair_iff.mp hX
+  obtain ⟨hG, hD₁, hD₂, hdiff⟩ := isSuppDifferenceFamily_pair_iff.mp hX
   exact Matrix.isHadamard_sdsHadamardMatrix hG hD₁ hD₂ hdiff
 
 end Finset
@@ -963,9 +969,9 @@ private lemma addDiffCount_quarticUnion_of_not_isSquare {ω : F} (hF : Fintype.c
 `Fintype.card F % 8 = 5` and primitive root `ω` of order `card F - 1`, for every `i : ZMod 4`, the
 pair `![C_i ∪ C_{i+1}, C_{i+1} ∪ C_{i+2}]` of unions of consecutive quartic cosets is a
 `(q; (q - 1) / 2, (q - 1) / 2; (q - 3) / 2)` supplementary difference family in `F`. -/
-theorem isDifferenceFamily_quarticCoset_union {ω : F} (hF : Fintype.card F % 8 = 5)
+theorem isSuppDifferenceFamily_quarticCoset_union {ω : F} (hF : Fintype.card F % 8 = 5)
     (hω : IsPrimitiveRoot ω (Fintype.card F - 1)) (i : ZMod 4) :
-    Finset.IsDifferenceFamily (Fintype.card F) (fun _ : Fin 2 ↦ (Fintype.card F - 1) / 2)
+    Finset.IsSuppDifferenceFamily (Fintype.card F) (fun _ : Fin 2 ↦ (Fintype.card F - 1) / 2)
       ((Fintype.card F - 3) / 2)
       ![quarticCoset ω i ∪ quarticCoset ω (i + 1),
         quarticCoset ω (i + 1) ∪ quarticCoset ω (i + 2)] := by
@@ -1052,7 +1058,7 @@ theorem isDifferenceFamily_quarticCoset_union {ω : F} (hF : Fintype.card F % 8 
   have hval : Finset.addDiffCount S S 1 + Finset.addDiffCount S S ω =
       (Fintype.card F - 3) / 2 :=
     Nat.eq_of_mul_eq_mul_left (by omega : 0 < Fintype.card F - 1) hsum
-  exact Finset.isDifferenceFamily_pair_iff.mpr
+  exact Finset.isSuppDifferenceFamily_pair_iff.mpr
     ⟨rfl, hcard1, hcard2, fun d hd ↦ (hconst d hd).trans hval⟩
 
 /-- **Szekeres (1969) Hadamard Construction**: for any finite field `F` with
@@ -1065,7 +1071,7 @@ theorem isHadamard_sdsHadamardMatrix_quarticCoset {ω : F} (hF : Fintype.card F 
     (Matrix.sdsHadamardMatrix
       (quarticCoset ω i ∪ quarticCoset ω (i + 1))
       (quarticCoset ω (i + 1) ∪ quarticCoset ω (i + 2))).IsHadamard := by
-  have hdf := isDifferenceFamily_quarticCoset_union hF hω i
+  have hdf := isSuppDifferenceFamily_quarticCoset_union hF hω i
   have hq : Fintype.card F = 2 * ((Fintype.card F - 1) / 2) + 1 := by omega
   have hlam : (Fintype.card F - 3) / 2 = (Fintype.card F - 1) / 2 - 1 := by omega
   rw [hlam] at hdf

@@ -37,6 +37,12 @@ operator norms inside `namespace Matrix`:
 * `Matrix.l2_opNorm_vecMulVec_star`, `Matrix.l2_opNorm_smul_vecMulVec_star`.
 * `Matrix.hermiteLoewner_witness_fin_two`,
   `Matrix.not_hermiteLoewner_interp_at_eigenvalue_witness_fin_two`.
+
+## References
+
+* Quirin Aumann, Steffen W. R. Werner, *Adaptive choice of near-optimal expansion points for
+  interpolation-based structure-preserving model reduction*, arXiv:2305.10806 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

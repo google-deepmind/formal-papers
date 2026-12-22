@@ -51,6 +51,12 @@ All declarations live in `PaperLib.Combinatorics.IntervalGraph`:
   `PaperLib.Combinatorics.IntervalGraph.IsIntervalGraph.isCircularArcGraph`,
   `IsCircularArcGraph.exists_dominating_induce_iso_cycleGraph_diam_le`,
   `PaperLib.Combinatorics.IntervalGraph.IsCircularArcGraph.exists_dominating_cycle_diam_le`.
+
+## References
+
+* L. Sunil Chandran, Anita Das, Deepak Rajendraprasad, Nithin M. Varma, *Rainbow Connection
+  Number and Connected Dominating Sets*, arXiv:1010.2296 (2010) (source licensed under CC BY
+  3.0).
 -/
 
 public section
@@ -400,14 +406,14 @@ private lemma isKRainbowConnected_of_clique_cover {m : ℕ} {S : Fin m → Set V
   classical
   let colorSet : Sym2 V → Finset (Fin m) :=
     fun q ↦ Finset.univ.filter fun i : Fin m ↦ ∀ w ∈ q, w ∈ S i
-  have hcolor_ne : ∀ e : H.edgeSet, (colorSet e.1).Nonempty := by
+  have hcolor_ne : ∀ e : H.edgeSet, (colorSet e.val).Nonempty := by
     rintro ⟨q, hq⟩; induction q using Sym2.ind with
     | _ a b =>
       obtain ⟨_, i, ha, hb⟩ := (hH_adj a b).mp (H.mem_edgeSet.mp hq)
       exact ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i,
         fun w hw ↦ (Sym2.mem_iff.mp hw).elim (fun h ↦ h ▸ ha) (fun h ↦ h ▸ hb)⟩⟩
-  let c : H.EdgeLabeling (Fin m) := fun e ↦ (colorSet e.1).min' (hcolor_ne e)
-  have hc_mem : ∀ (e : H.edgeSet) {w : V}, w ∈ e.1 → w ∈ S (c e) := fun e _ hw ↦
+  let c : H.EdgeLabeling (Fin m) := fun e ↦ (colorSet e.val).min' (hcolor_ne e)
+  have hc_mem : ∀ (e : H.edgeSet) {w : V}, w ∈ e.val → w ∈ S (c e) := fun e _ hw ↦
     (Finset.mem_filter.mp (Finset.min'_mem _ (hcolor_ne e))).2 _ hw
   have hR_rainbow : ∀ {u v : V} (R : H.Walk u v), R.length = H.dist u v → R.IsRainbow c := by
     intro u v R hR; induction R with
@@ -942,7 +948,7 @@ private lemma isIntervalGraph_of_two_arc_cover_no_common_neighbor
     · exact Or.inl (Or.inr ⟨hw1, hw2, h2⟩)
     · refine Or.inr (Or.inr ⟨hw1, hw2, ?_, h2⟩)
       by_contra h1; exact hno_tri w hw1 hw2
-        ⟨⟨hw1, Set.nonempty_iff_ne_empty.mpr h1⟩, ⟨hw2, Set.nonempty_iff_ne_empty.mpr h2⟩⟩
+        ⟨⟨hw1, Set.ne_empty_iff_nonempty.mp h1⟩, ⟨hw2, Set.ne_empty_iff_nonempty.mp h2⟩⟩
   have hI₁_sub : ∀ w ∈ V₁, I w ⊆ Set.Ioo r₂ (r₂ + 1) := fun w hw ↦ by
     rw [hIV₁ w hw]; rintro _ ⟨z, hz, rfl⟩; exact e₂.map_target (hV₁_tgt w hw hz)
   have hI₂_sub : ∀ w ∈ V₂, I w ⊆ Set.Ioo (r₂ + 2) (r₂ + 3) := fun w hw ↦ by
@@ -1097,7 +1103,7 @@ private lemma exists_cut_circle_intervals_of_min_cover [Finite V] {a b : V → �
       (∀ x ∈ Set.Icc r₀ (r₀ + 1), (x : AddCircle (1 : ℝ)) ∈ liftedArc (a v₀) (b v₀) ↔
         x ∈ Set.Icc r₀ b₀ ∪ Set.Icc c₀ (r₀ + 1)) ∧
       (∀ t, ∀ x ∈ Set.Icc r₀ (r₀ + 1),
-        (x : AddCircle (1 : ℝ)) ∈ liftedArc (a (uFin t).1) (b (uFin t).1) ↔
+        (x : AddCircle (1 : ℝ)) ∈ liftedArc (a (uFin t).val) (b (uFin t).val) ↔
           x ∈ Set.Icc (α t) (β t)) := by
   classical
   have : Fintype V := Fintype.ofFinite V
@@ -1125,7 +1131,7 @@ private lemma exists_cut_circle_intervals_of_min_cover [Finite V] {a b : V → �
   let C' := C₀.erase v₀
   have hC'_card : C'.card = k - 1 := by rw [Finset.card_erase_of_mem hv₀, hcard]
   have hu_int : ∀ u : C', ∃ ab : ℝ × ℝ, r₀ < ab.1 ∧ ab.1 ≤ ab.2 ∧ ab.2 < r₀ + 1 ∧
-      ∀ x ∈ Set.Icc r₀ (r₀ + 1), (x : AddCircle (1 : ℝ)) ∈ B u.1 ↔ x ∈ Set.Icc ab.1 ab.2 := by
+      ∀ x ∈ Set.Icc r₀ (r₀ + 1), (x : AddCircle (1 : ℝ)) ∈ B u.val ↔ x ∈ Set.Icc ab.1 ab.2 := by
     intro ⟨u, hu⟩; obtain ⟨hu_ne, hu_mem⟩ := Finset.mem_erase.mp hu
     obtain ⟨α₀, β₀, h1, h2, h3, h4⟩ :=
       liftedArc_preimage_Icc_of_notMem (hab u).1 (hO₀_disj u hu_mem hu_ne _ hq₀_O)
@@ -1134,8 +1140,8 @@ private lemma exists_cut_circle_intervals_of_min_cover [Finite V] {a b : V → �
   let α₀ : C' → ℝ := fun u ↦ (ab u).1; let β₀ : C' → ℝ := fun u ↦ (ab u).2
   have hpriv_pt : ∀ u : C', ∃ xu : ℝ, b₀ < xu ∧ xu < c₀ ∧ xu ∈ Set.Icc (α₀ u) (β₀ u) ∧
       ∀ w : C', w ≠ u → xu ∉ Set.Icc (α₀ w) (β₀ w) := fun u ↦ by
-    obtain ⟨hu_ne, hu_mem⟩ := Finset.mem_erase.mp u.2
-    obtain ⟨Ou, _, ⟨pu, hpu_Ou⟩, hOu_sub, hOu_disj⟩ := hpriv u.1 hu_mem
+    obtain ⟨hu_ne, hu_mem⟩ := Finset.mem_erase.mp u.property
+    obtain ⟨Ou, _, ⟨pu, hpu_Ou⟩, hOu_sub, hOu_disj⟩ := hpriv u.val hu_mem
     let e := AddCircle.openPartialHomeomorphCoe (1 : ℝ) r₀
     have hpu_tgt : pu ∈ e.target := fun heq ↦
       hOu_disj v₀ hv₀ hu_ne.symm pu hpu_Ou (heq ▸ hO₀_sub hq₀_O)
@@ -1147,7 +1153,7 @@ private lemma exists_cut_circle_intervals_of_min_cover [Finite V] {a b : V → �
     refine ⟨xu, by by_contra! h; exact hxu_not_v₀ (Or.inl ⟨hxu_Icc.1, h⟩),
       by by_contra! h; exact hxu_not_v₀ (Or.inr ⟨h, hxu_Icc.2⟩),
       ((hab_spec u).2.2.2 xu hxu_Icc).mp (hxu_coe ▸ hOu_sub hpu_Ou), fun w hwu hmem ↦
-      hOu_disj w.1 (Finset.mem_erase.mp w.2).2 (Subtype.coe_ne_coe.mpr hwu) pu hpu_Ou
+      hOu_disj w.val (Finset.mem_erase.mp w.property).2 (Subtype.coe_ne_coe.mpr hwu) pu hpu_Ou
         (hxu_coe ▸ ((hab_spec w).2.2.2 xu hxu_Icc).mpr hmem)⟩
   choose xp hxp using hpriv_pt
   have hα_inj : Function.Injective α₀ := fun u w heq ↦ by
@@ -1157,7 +1163,7 @@ private lemma exists_cut_circle_intervals_of_min_cover [Finite V] {a b : V → �
   let Aset : Finset ℝ := Finset.univ.image α₀; have hAset_card : Aset.card = k - 1 := by
     rw [Finset.card_image_of_injective _ hα_inj, Finset.card_univ, Fintype.card_coe, hC'_card]
   let ordIso : Fin (k - 1) ≃o Aset := Aset.orderIsoOfFin hAset_card
-  choose u₀ hu₀ using fun t : Fin (k - 1) ↦ Finset.mem_image.mp (ordIso t).2
+  choose u₀ hu₀ using fun t : Fin (k - 1) ↦ Finset.mem_image.mp (ordIso t).property
   have hu₀_inj : Function.Injective u₀ := fun t₁ t₂ heq ↦
     ordIso.injective (Subtype.ext ((hu₀ t₁).2.symm.trans ((congrArg α₀ heq).trans (hu₀ t₂).2)))
   have hu₀_bij : Function.Bijective u₀ := (Fintype.bijective_iff_injective_and_card u₀).mpr
@@ -1173,8 +1179,8 @@ private lemma exists_cut_circle_intervals_of_min_cover [Finite V] {a b : V → �
     exact (hxp (u₀ t₂)).2.2.2 (u₀ t₁) (hu₀_inj.ne hlt.ne)
       ⟨by linarith [(hxp (u₀ t₂)).2.2.1.1], hge.trans (hxp (u₀ t₁)).2.2.1.2⟩
   let eqv : C' ≃ {v // v ∈ C₀ ∧ v ≠ v₀} :=
-    ⟨fun u ↦ ⟨u.1, (Finset.mem_erase.mp u.2).2, (Finset.mem_erase.mp u.2).1⟩,
-      fun u ↦ ⟨u.1, Finset.mem_erase.mpr ⟨u.2.2, u.2.1⟩⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨fun u ↦ ⟨u.val, (Finset.mem_erase.mp u.property).2, (Finset.mem_erase.mp u.property).1⟩,
+      fun u ↦ ⟨u.val, Finset.mem_erase.mpr ⟨u.property.2, u.property.1⟩⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   exact ⟨v₀, hv₀, r₀, b₀, c₀, eqv ∘ u₀, α₀ ∘ u₀, β₀ ∘ u₀, xp ∘ u₀, hr₀_b₀, hb₀_c₀, hc₀_r₀1,
     hO₀_sub hq₀_O, eqv.bijective.comp hu₀_bij, hα_mono, hβ_mono, hx_mono,
     fun t ↦ ⟨(hab_spec (u₀ t)).1, (hab_spec (u₀ t)).2.1, (hab_spec (u₀ t)).2.2.1⟩,
@@ -1198,12 +1204,12 @@ private lemma induce_iso_cycleGraph_and_diam_le_of_min_cover [Finite V] {a b : V
     hα_mono, hβ_mono, hx_mono, hab_t, hxp, hv₀_iff, hu_iff⟩ :=
     exists_cut_circle_intervals_of_min_cover hab hk hcard hcover hmin
   let cycMap : Fin k → {v // v ∈ (C₀ : Set V)} := fun i ↦
-    if i.val = 0 then ⟨v₀, hv₀⟩ else ⟨(uFin ⟨i.val - 1, by omega⟩).1, (uFin _).2.1⟩
+    if i.val = 0 then ⟨v₀, hv₀⟩ else ⟨(uFin ⟨i.val - 1, by omega⟩).val, (uFin _).property.1⟩
   have hcyc_inj : Function.Injective cycMap := fun i j hij ↦ by
     have hval := congrArg Subtype.val hij; by_cases hi : i.val = 0 <;> by_cases hj : j.val = 0
     · exact Fin.ext (hi.trans hj.symm)
-    · simp only [cycMap, hi, hj, ↓reduceIte] at hval; exact ((uFin _).2.2 hval.symm).elim
-    · simp only [cycMap, hi, hj, ↓reduceIte] at hval; exact ((uFin _).2.2 hval).elim
+    · simp only [cycMap, hi, hj, ↓reduceIte] at hval; exact ((uFin _).property.2 hval.symm).elim
+    · simp only [cycMap, hi, hj, ↓reduceIte] at hval; exact ((uFin _).property.2 hval).elim
     · simp only [cycMap, hi, hj, ↓reduceIte] at hval
       have := congrArg Fin.val (huFin_bij.1 (Subtype.ext hval))
       dsimp at this; exact Fin.ext (by omega)
@@ -1237,7 +1243,7 @@ private lemma induce_iso_cycleGraph_and_diam_le_of_min_cover [Finite V] {a b : V
     rcases le_or_gt t.val t₁.val with hle | hgt
     · linarith [ht.2, hβ_mono.monotone (show t ≤ t₁ from Fin.le_def.mpr hle)]
     · linarith [ht.1, hα_mono.monotone (show t₂ ≤ t from Fin.le_def.mpr (by omega))]
-  have hadj_0 : ∀ t : Fin (k - 1), G.Adj v₀ (uFin t).1 ↔ t.val = 0 ∨ t.val = k - 2 := fun t ↦ by
+  have hadj_0 : ∀ t : Fin (k - 1), G.Adj v₀ (uFin t).val ↔ t.val = 0 ∨ t.val = k - 2 := fun t ↦ by
     refine ⟨?_, fun h ↦ h.elim (fun ht0 ↦ ?_) fun htl ↦ ?_⟩
     · rintro ⟨-, q, hqv₀, hqut⟩
       have hq_mem : q ∈ liftedArc r₀ (r₀ + 1) := by rw [liftedArc_add_one]; trivial
@@ -1250,16 +1256,16 @@ private lemma induce_iso_cycleGraph_and_diam_le_of_min_cover [Finite V] {a b : V
         exact (hxp tl).2.2.2 t hp.ne ⟨(hxp t).2.2.1.1.trans (hx_mono hp).le,
           by linarith [(hxp tl).2.1, hxr.1, hx_ut.2]⟩
     · rw [show t = t0 from Fin.ext ht0]
-      exact ⟨(uFin t0).2.2.symm, (b₀ : AddCircle (1 : ℝ)),
+      exact ⟨(uFin t0).property.2.symm, (b₀ : AddCircle (1 : ℝ)),
         (hv₀_iff b₀ ⟨hr₀_b₀.le, by linarith⟩).mpr (Or.inl ⟨hr₀_b₀.le, le_rfl⟩),
         (hu_iff t0 b₀ ⟨hr₀_b₀.le, by linarith⟩).mpr ⟨hα0_le, (hxp t0).1.le.trans (hxp t0).2.2.1.2⟩⟩
     · rw [show t = tl from Fin.ext htl]
-      exact ⟨(uFin tl).2.2.symm, (c₀ : AddCircle (1 : ℝ)),
+      exact ⟨(uFin tl).property.2.symm, (c₀ : AddCircle (1 : ℝ)),
         (hv₀_iff c₀ ⟨by linarith, hc₀_r₀1.le⟩).mpr (Or.inr ⟨le_rfl, hc₀_r₀1.le⟩),
         (hu_iff tl c₀ ⟨by linarith, hc₀_r₀1.le⟩).mpr
           ⟨(hxp tl).2.2.1.1.trans (hxp tl).2.1.le, hc₀_le_βl⟩⟩
   have hadj_ts : ∀ t₁ t₂ : Fin (k - 1), t₁.val < t₂.val →
-      (G.Adj (uFin t₁).1 (uFin t₂).1 ↔ t₂.val = t₁.val + 1) := fun t₁ t₂ hlt ↦ by
+      (G.Adj (uFin t₁).val (uFin t₂).val ↔ t₂.val = t₁.val + 1) := fun t₁ t₂ hlt ↦ by
     refine ⟨?_, fun h12 ↦ ?_⟩
     · rintro ⟨-, q, hq1, hq2⟩
       have hq_mem : q ∈ liftedArc r₀ (r₀ + 1) := by rw [liftedArc_add_one]; trivial
@@ -1283,7 +1289,7 @@ private lemma induce_iso_cycleGraph_and_diam_le_of_min_cover [Finite V] {a b : V
         rw [comap_adj, Function.Embedding.coe_subtype, Equiv.ofBijective_apply,
           Equiv.ofBijective_apply, cycleGraph_adj']
         have hstep : ∀ a' b' : Fin k, a'.val < b'.val →
-            (G.Adj (cycMap a').1 (cycMap b').1 ↔ b'.val = a'.val + 1 ∨
+            (G.Adj (cycMap a').val (cycMap b').val ↔ b'.val = a'.val + 1 ∨
               (a'.val = 0 ∧ b'.val = k - 1)) := fun a' b' hab_lt ↦ by
           have ha_lt := a'.isLt; have hb_lt := b'.isLt; by_cases ha0 : a'.val = 0
           · have hb0 : b'.val ≠ 0 := by omega
@@ -1313,25 +1319,25 @@ private lemma induce_iso_cycleGraph_and_diam_le_of_min_cover [Finite V] {a b : V
   rcases eq_or_lt_of_le hk with rfl | hk4
   · exact (show 3 / 2 = 1 by rfl).trans_le (by omega)
   have : Nonempty V := ⟨v₀⟩; let tj : Fin (k - 1) := ⟨k / 2 - 1, by omega⟩
-  suffices hdist_ge : k / 2 ≤ G.dist v₀ (uFin tj).1 from
+  suffices hdist_ge : k / 2 ≤ G.dist v₀ (uFin tj).val from
     hdist_ge.trans (G.dist_le_diam (connected_iff_ediam_ne_top.mp hconn))
-  by_contra! hd_lt; set d := G.dist v₀ (uFin tj).1
-  have hnot_adj_0j : ¬ G.Adj v₀ (uFin tj).1 := by rw [hadj_0]; dsimp [tj]; omega
+  by_contra! hd_lt; set d := G.dist v₀ (uFin tj).val
+  have hnot_adj_0j : ¬ G.Adj v₀ (uFin tj).val := by rw [hadj_0]; dsimp [tj]; omega
   have hb₀_lt_αj : b₀ < α tj := by
     by_contra! hle
-    exact hnot_adj_0j ⟨(uFin tj).2.2.symm, (b₀ : AddCircle (1 : ℝ)),
+    exact hnot_adj_0j ⟨(uFin tj).property.2.symm, (b₀ : AddCircle (1 : ℝ)),
       (hv₀_iff b₀ ⟨hr₀_b₀.le, by linarith⟩).mpr (Or.inl ⟨hr₀_b₀.le, le_rfl⟩),
       (hu_iff tj b₀ ⟨hr₀_b₀.le, by linarith⟩).mpr ⟨hle, (hxp tj).1.le.trans (hxp tj).2.2.1.2⟩⟩
   have hβj_lt_c₀ : β tj < c₀ := by
     by_contra! hge
-    exact hnot_adj_0j ⟨(uFin tj).2.2.symm, (c₀ : AddCircle (1 : ℝ)),
+    exact hnot_adj_0j ⟨(uFin tj).property.2.symm, (c₀ : AddCircle (1 : ℝ)),
       (hv₀_iff c₀ ⟨by linarith, hc₀_r₀1.le⟩).mpr (Or.inr ⟨le_rfl, hc₀_r₀1.le⟩),
       (hu_iff tj c₀ ⟨by linarith, hc₀_r₀1.le⟩).mpr ⟨(hxp tj).2.2.1.1.trans (hxp tj).2.1.le, hge⟩⟩
-  obtain ⟨P, hP_len⟩ := (hconn v₀ (uFin tj).1).exists_walk_length_eq_dist
+  obtain ⟨P, hP_len⟩ := (hconn v₀ (uFin tj).val).exists_walk_length_eq_dist
   let Pset : Finset V := P.support.toFinset; have hP_card : Pset.card ≤ d + 1 :=
     (List.toFinset_card_le _).trans_eq (P.length_support.trans (by rw [hP_len]))
   have hv₀_P : v₀ ∈ Pset := List.mem_toFinset.mpr P.start_mem_support
-  have hcj_P : (uFin tj).1 ∈ Pset := List.mem_toFinset.mpr P.end_mem_support
+  have hcj_P : (uFin tj).val ∈ Pset := List.mem_toFinset.mpr P.end_mem_support
   let UP : Set (AddCircle (1 : ℝ)) := ⋃ w ∈ Pset, B w
   have hUP_conn : IsConnected UP := (show UP = ⋃ w ∈ P.support, B w by ext; simp [UP, Pset]) ▸
     isConnected_biUnion_support_of_walk (fun v ↦ isConnected_liftedArc (hab v).1) P
@@ -1346,7 +1352,7 @@ private lemma induce_iso_cycleGraph_and_diam_le_of_min_cover [Finite V] {a b : V
       ⟨hs₁.2, by linarith [hs₂.1, hs₂.2, hc₀_r₀1, hr₀_b₀, hs₁.1]⟩
     have hr_src : r₀ + 1 ∈ Set.Ioo s₁ (s₁ + 1) :=
       ⟨by linarith [hs₁.2, hαβ, hs₂.1, hs₂.2, hc₀_r₀1], by linarith [hr₀_b₀, hs₁.1]⟩
-    have hα_UP : (α tj : AddCircle (1 : ℝ)) ∈ UP := Set.mem_iUnion₂.mpr ⟨(uFin tj).1, hcj_P,
+    have hα_UP : (α tj : AddCircle (1 : ℝ)) ∈ UP := Set.mem_iUnion₂.mpr ⟨(uFin tj).val, hcj_P,
       (hu_iff tj (α tj) ⟨by linarith, by linarith⟩).mpr ⟨le_rfl, hαβ⟩⟩
     have hr_UP : ((r₀ + 1 : ℝ) : AddCircle (1 : ℝ)) ∈ UP := Set.mem_iUnion₂.mpr ⟨v₀, hv₀_P, by
       rwa [AddCircle.coe_add_period]⟩
@@ -1355,9 +1361,9 @@ private lemma induce_iso_cycleGraph_and_diam_le_of_min_cover [Finite V] {a b : V
     have hzeq : (s₂ : AddCircle (1 : ℝ)) = z := by rw [← hzs₂]; exact e₁.right_inv (hUP_tgt hzUP)
     exact hs₂_not (hzeq ▸ hzUP)
   let Rset : Finset V := (Finset.Ico 0 tj.val).attach.image fun t ↦
-    (uFin ⟨t.1, by have := (Finset.mem_Ico.mp t.2).2; omega⟩).1
+    (uFin ⟨t.val, by have := (Finset.mem_Ico.mp t.property).2; omega⟩).val
   let Lset : Finset V := (Finset.Ico (tj.val + 1) (k - 1)).attach.image fun t ↦
-    (uFin ⟨t.1, (Finset.mem_Ico.mp t.2).2⟩).1
+    (uFin ⟨t.val, (Finset.mem_Ico.mp t.property).2⟩).val
   have hR_card : Rset.card ≤ k / 2 - 1 := Finset.card_image_le.trans_eq (by simp [tj])
   have hL_card : Lset.card ≤ k - 1 - k / 2 := Finset.card_image_le.trans_eq (by simp [tj]; omega)
   have hBase : ∀ x ∈ Set.Icc r₀ (r₀ + 1), x ∉ Set.Ioo b₀ (α tj) → x ∉ Set.Ioo (β tj) c₀ →
@@ -1366,7 +1372,7 @@ private lemma induce_iso_cycleGraph_and_diam_le_of_min_cover [Finite V] {a b : V
     · exact Set.mem_iUnion₂.mpr ⟨v₀, hv₀_P, (hv₀_iff x hxIcc).mpr (Or.inl ⟨hxIcc.1, hx1⟩)⟩
     by_cases hx3 : x ≤ β tj
     · have : α tj ≤ x := by by_contra! h; exact hn1 ⟨by linarith, h⟩
-      exact Set.mem_iUnion₂.mpr ⟨(uFin tj).1, hcj_P, (hu_iff tj x hxIcc).mpr ⟨this, hx3⟩⟩
+      exact Set.mem_iUnion₂.mpr ⟨(uFin tj).val, hcj_P, (hu_iff tj x hxIcc).mpr ⟨this, hx3⟩⟩
     have : c₀ ≤ x := by by_contra! h; exact hn2 ⟨by linarith, h⟩
     exact Set.mem_iUnion₂.mpr ⟨v₀, hv₀_P, (hv₀_iff x hxIcc).mpr (Or.inr ⟨this, hxIcc.2⟩)⟩
   have hS₁_R : ∀ x ∈ Set.Ioo b₀ (α tj), ∃ w ∈ Rset, (x : AddCircle (1 : ℝ)) ∈ B w :=
@@ -1376,7 +1382,7 @@ private lemma induce_iso_cycleGraph_and_diam_le_of_min_cover [Finite V] {a b : V
         by_contra! hge
         linarith [ht.1, hx.2, hα_mono.monotone (show tj ≤ t from Fin.le_def.mpr hge)]
       have ht_mem : t.val ∈ Finset.Ico 0 tj.val := Finset.mem_Ico.mpr ⟨Nat.zero_le _, ht_lt⟩
-      exact ⟨(uFin t).1, Finset.mem_image.mpr ⟨⟨t.val, ht_mem⟩, Finset.mem_attach _ _, rfl⟩,
+      exact ⟨(uFin t).val, Finset.mem_image.mpr ⟨⟨t.val, ht_mem⟩, Finset.mem_attach _ _, rfl⟩,
         (hu_iff t x ⟨by linarith [hx.1], by linarith [hx.2, (hab_t tj).2.1]⟩).mpr ht⟩
   have hS₂_L : ∀ x ∈ Set.Ioo (β tj) c₀, ∃ w ∈ Lset, (x : AddCircle (1 : ℝ)) ∈ B w :=
     fun x hx ↦ by
@@ -1385,7 +1391,7 @@ private lemma induce_iso_cycleGraph_and_diam_le_of_min_cover [Finite V] {a b : V
         by_contra! hle
         linarith [ht.2, hx.1, hβ_mono.monotone (show t ≤ tj from Fin.le_def.mpr hle)]
       have ht_mem : t.val ∈ Finset.Ico (tj.val + 1) (k - 1) := Finset.mem_Ico.mpr ⟨by omega, t.isLt⟩
-      exact ⟨(uFin t).1, Finset.mem_image.mpr ⟨⟨t.val, ht_mem⟩, Finset.mem_attach _ _, rfl⟩,
+      exact ⟨(uFin t).val, Finset.mem_image.mpr ⟨⟨t.val, ht_mem⟩, Finset.mem_attach _ _, rfl⟩,
         (hu_iff t x ⟨by linarith [hx.1, (hab_t tj).2.1], by linarith [hx.2]⟩).mpr ht⟩
   have hcov_mk : ∀ (E : Finset V), (∀ x ∈ Set.Ioo b₀ (α tj), ∃ w ∈ Pset ∪ E, ↑x ∈ B w) →
       (∀ x ∈ Set.Ioo (β tj) c₀, ∃ w ∈ Pset ∪ E, ↑x ∈ B w) → (⋃ w ∈ Pset ∪ E, B w) = Set.univ :=
@@ -1479,6 +1485,6 @@ theorem IsCircularArcGraph.exists_dominating_cycle_diam_le [Finite V] {G : Simpl
     IsCircularArcGraph.exists_dominating_induce_iso_cycleGraph_diam_le hCA hnotI
   let emb := SimpleGraph.Embedding.induce (G := G) (C : Set V); let f := emb.toHom.comp e.toHom
   refine ⟨k, hk, C, f, emb.injective.comp e.injective, fun v ↦ ?_, hdom, hdiam⟩
-  exact ⟨fun hv ↦ ⟨e.symm ⟨v, hv⟩, by simp [f, emb]⟩, fun ⟨i, hfi⟩ ↦ hfi ▸ (e i).2⟩
+  exact ⟨fun hv ↦ ⟨e.symm ⟨v, hv⟩, by simp [f, emb]⟩, fun ⟨i, hfi⟩ ↦ hfi ▸ (e i).property⟩
 end DominatingCycle
 end PaperLib.Combinatorics.IntervalGraph

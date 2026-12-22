@@ -3,7 +3,8 @@ module
 public import PaperLib.Analysis.NonlinearKineticDecoupling.TransportMollification
 
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 
 /-!
 # DiPerna–Lions Renormalization of Weak Transport Solutions

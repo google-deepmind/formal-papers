@@ -65,6 +65,11 @@ Ser. B 9 (2022):
   `Nat.Partition.HookLengthGammaLimitConjecture`,
   `Nat.Partition.hookLengthGammaLimitConjecture_iff_integral`,
   `Nat.Partition.hookDivCDF_tendsto_of_neg`, `Nat.Partition.exists_tendsto_hookDivLattice`.
+
+## References
+
+* Hannah Lang, Hamilton Wan, Nancy Xu, *Distributions of hook lengths divisible by two or
+  three*, arXiv:2207.06486 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -190,7 +195,7 @@ theorem hookDivCount_eq_sum_card_pQuotient {t : ℕ} (ht : 1 ≤ t) (μ : YoungD
   set ν := (pCoreQuotientEquiv t ht μ).2
   set c := μ.pAbacusCharge t ht
   have hmem (r : Fin t) (z : ℤ) :
-      (t : ℤ) * (z + c r) + (r.1 : ℤ) ∈ Set.range μ.intBetaNumber ↔
+      (t : ℤ) * (z + c r) + (r.val : ℤ) ∈ Set.range μ.intBetaNumber ↔
         z ∈ Set.range (ν r).intBetaNumber := by
     rw [Set.mem_range, ← mem_abacusRunner_iff,
       abacusRunner_eq_shiftedBetaSet_pCoreQuotientEquiv t ht μ r, mem_shiftedBetaSet_iff,
@@ -198,19 +203,19 @@ theorem hookDivCount_eq_sum_card_pQuotient {t : ℕ} (ht : 1 ≤ t) (μ : YoungD
     exact ⟨fun ⟨k, hk⟩ ↦ ⟨k, by linarith⟩, fun ⟨k, hk⟩ ↦ ⟨k, by linarith⟩⟩
   have hequiv : (Σ r : Fin t, hookDivGapSet 1 (ν r)) ≃ hookDivGapSet t μ :=
     Equiv.ofBijective
-      (fun x ↦ ⟨((t : ℤ) * (x.2.1.1 + c x.1) + (x.1.1 : ℤ), x.2.1.2),
-        (hmem x.1 x.2.1.1).mpr x.2.2.1, x.2.2.2.1, fun hsub ↦ x.2.2.2.2 <| by
-          have hrew : (t : ℤ) * (x.2.1.1 + c x.1) + (x.1.1 : ℤ) - (t : ℤ) * (x.2.1.2 : ℤ) =
-              (t : ℤ) * ((x.2.1.1 - (x.2.1.2 : ℤ)) + c x.1) + (x.1.1 : ℤ) := by ring
-          simpa [one_mul] using (hmem x.1 (x.2.1.1 - (x.2.1.2 : ℤ))).mp (hrew ▸ hsub)⟩)
+      (fun x ↦ ⟨((t : ℤ) * (x.2.val.1 + c x.1) + (x.1.val : ℤ), x.2.val.2),
+        (hmem x.1 x.2.val.1).mpr x.2.property.1, x.2.property.2.1, fun hsub ↦ x.2.property.2.2 <| by
+          have hrew : (t : ℤ) * (x.2.val.1 + c x.1) + (x.1.val : ℤ) - (t : ℤ) * (x.2.val.2 : ℤ) =
+              (t : ℤ) * ((x.2.val.1 - (x.2.val.2 : ℤ)) + c x.1) + (x.1.val : ℤ) := by ring
+          simpa [one_mul] using (hmem x.1 (x.2.val.1 - (x.2.val.2 : ℤ))).mp (hrew ▸ hsub)⟩)
       ⟨fun ⟨r₁, ⟨⟨q₁, m₁⟩, h₁⟩⟩ ⟨r₂, ⟨⟨q₂, m₂⟩, h₂⟩⟩ heq ↦ by
-        have hfst := congrArg (fun y : hookDivGapSet t μ ↦ y.1.1) heq
-        have hsnd : m₁ = m₂ := congrArg (fun y : hookDivGapSet t μ ↦ y.1.2) heq
+        have hfst := congrArg (fun y : hookDivGapSet t μ ↦ y.val.1) heq
+        have hsnd : m₁ = m₂ := congrArg (fun y : hookDivGapSet t μ ↦ y.val.2) heq
         dsimp only at hfst hsnd; subst hsnd
         have hmod := congrArg (· % (t : ℤ)) hfst
         rw [Int.mul_add_emod_self_left, Int.mul_add_emod_self_left,
-          Int.emod_eq_of_lt (Int.natCast_nonneg _) (Int.ofNat_lt.mpr r₁.2),
-          Int.emod_eq_of_lt (Int.natCast_nonneg _) (Int.ofNat_lt.mpr r₂.2)] at hmod
+          Int.emod_eq_of_lt (Int.natCast_nonneg _) (Int.ofNat_lt.mpr r₁.isLt),
+          Int.emod_eq_of_lt (Int.natCast_nonneg _) (Int.ofNat_lt.mpr r₂.isLt)] at hmod
         obtain rfl : r₁ = r₂ := Fin.ext (Int.ofNat.inj hmod)
         have hq : q₁ = q₂ := by
           have := mul_left_cancel₀ (by omega : (t : ℤ) ≠ 0)
@@ -223,13 +228,13 @@ theorem hookDivCount_eq_sum_card_pQuotient {t : ℕ} (ht : 1 ≤ t) (μ : YoungD
           have := Int.emod_lt_of_pos b (by omega : (0 : ℤ) < t); omega
         let r : Fin t := ⟨(b % (t : ℤ)).toNat, hr_lt⟩
         let q : ℤ := b / (t : ℤ) - c r
-        have hb_eq : (t : ℤ) * (q + c r) + (r.1 : ℤ) = b := by
+        have hb_eq : (t : ℤ) * (q + c r) + (r.val : ℤ) = b := by
           dsimp only [q, r]
           rw [sub_add_cancel, Int.toNat_of_nonneg hr_nn]
           exact Int.mul_ediv_add_emod b (t : ℤ)
         refine ⟨⟨r, ⟨(q, m), (hmem r q).mp (hb_eq.symm ▸ hb), hm1, fun hsub ↦ hnot ?_⟩⟩,
           Subtype.ext (Prod.ext hb_eq rfl)⟩
-        have hrew : b - (t : ℤ) * (m : ℤ) = (t : ℤ) * ((q - (m : ℤ)) + c r) + (r.1 : ℤ) := by
+        have hrew : b - (t : ℤ) * (m : ℤ) = (t : ℤ) * ((q - (m : ℤ)) + c r) + (r.val : ℤ) := by
           rw [← hb_eq]; ring
         exact hrew ▸ (hmem r (q - (m : ℤ))).mpr (by simpa [one_mul] using hsub)⟩
   have : ∀ r : Fin t, Finite (hookDivGapSet 1 (ν r)) :=
@@ -257,11 +262,11 @@ private theorem finite_tuple_sum_card :
     ∀ (d k : ℕ), Finite {ν : Fin d → YoungDiagram // ∑ r : Fin d, (ν r).card = k}
   | 0, _ => Finite.of_injective (fun _ ↦ ()) fun _ _ _ ↦ Subtype.ext (funext fun r ↦ Fin.elim0 r)
   | d + 1, k => by
-    have : ∀ ab : Finset.antidiagonal k, Finite ({μ : YoungDiagram // μ.card = ab.1.1} ×
-        {ν : Fin d → YoungDiagram // ∑ r : Fin d, (ν r).card = ab.1.2}) := fun ab ↦ by
-      have : Finite {μ : YoungDiagram // μ.card = ab.1.1} :=
+    have : ∀ ab : Finset.antidiagonal k, Finite ({μ : YoungDiagram // μ.card = ab.val.1} ×
+        {ν : Fin d → YoungDiagram // ∑ r : Fin d, (ν r).card = ab.val.2}) := fun ab ↦ by
+      have : Finite {μ : YoungDiagram // μ.card = ab.val.1} :=
         Finite.of_equiv _ equivPartition.symm
-      have := finite_tuple_sum_card d ab.1.2
+      have := finite_tuple_sum_card d ab.val.2
       infer_instance
     exact Finite.of_equiv _ (tupleSumCardStepEquiv d k).symm
 
@@ -283,9 +288,9 @@ theorem natCard_tuple_sum_card_eq_weightedPartitionCount :
   | d + 1, m => by
     have hfin_yd (a : ℕ) : Finite {μ : YoungDiagram // μ.card = a} :=
       Finite.of_equiv _ equivPartition.symm
-    have : ∀ ab : Finset.antidiagonal m, Finite ({μ : YoungDiagram // μ.card = ab.1.1} ×
-        {ν : Fin d → YoungDiagram // ∑ r : Fin d, (ν r).card = ab.1.2}) := fun ab ↦ by
-      have := hfin_yd ab.1.1; have := finite_tuple_sum_card d ab.1.2; infer_instance
+    have : ∀ ab : Finset.antidiagonal m, Finite ({μ : YoungDiagram // μ.card = ab.val.1} ×
+        {ν : Fin d → YoungDiagram // ∑ r : Fin d, (ν r).card = ab.val.2}) := fun ab ↦ by
+      have := hfin_yd ab.val.1; have := finite_tuple_sum_card d ab.val.2; infer_instance
     rw [Nat.card_congr (tupleSumCardStepEquiv d m), Nat.card_sigma,
       Finset.sum_coe_sort (Finset.antidiagonal m) (fun ab ↦
         Nat.card ({μ : YoungDiagram // μ.card = ab.1} ×
@@ -409,7 +414,7 @@ theorem numPartitionsWithHookDivCount_eq {t : ℕ} (ht : 1 ≤ t) (m n : ℕ) :
         left_inv := fun ⟨_, _⟩ ↦ Subtype.ext YoungDiagram.toPartition_ofPartition
         right_inv := fun ⟨_, hc, _⟩ ↦ Subtype.ext (YoungDiagram.ofPartition_toPartition hc) }
     let e₂ : {μ : YoungDiagram // μ.card = n ∧ μ.hookDivCount t = m} ≃
-        {μ₀ : {μ : YoungDiagram // μ.IsCore t} // μ₀.1.card = n - t * m} ×
+        {μ₀ : {μ : YoungDiagram // μ.IsCore t} // μ₀.val.card = n - t * m} ×
           {ν : Fin t → YoungDiagram // ∑ r : Fin t, (ν r).card = m} :=
       { toFun := fun ⟨μ, hc, hd⟩ ↦
           let hsum : ∑ r : Fin t, ((YoungDiagram.pCoreQuotientEquiv t ht μ).2 r).card = m :=
@@ -431,7 +436,7 @@ theorem numPartitionsWithHookDivCount_eq {t : ℕ} (ht : 1 ≤ t) (m n : ℕ) :
           have heq := (YoungDiagram.pCoreQuotientEquiv t ht).apply_symm_apply (μ₀, ν)
           exact Prod.ext (Subtype.ext (congrArg Prod.fst heq))
             (Subtype.ext (congrArg Prod.snd heq)) }
-    have : Finite {μ₀ : {μ : YoungDiagram // μ.IsCore t} // μ₀.1.card = n - t * m} :=
+    have : Finite {μ₀ : {μ : YoungDiagram // μ.IsCore t} // μ₀.val.card = n - t * m} :=
       Finite.of_equiv _ (YoungDiagram.coreCardEquivPartition t (n - t * m)).symm
     have := YoungDiagram.finite_tuple_sum_card t m
     rw [numPartitionsWithHookDivCount_def, ← Fintype.card_subtype, ← Nat.card_eq_fintype_card,
@@ -685,29 +690,29 @@ private theorem mayaCutoff_interleave_three_rays (c : Fin 3 → ℤ) {M B : ℤ}
         (Abacus.interleaveRunners 3 (fun r ↦ (⊥ : YoungDiagram).shiftedBetaSet (c r)))
         (3 * M) (3 * B + 2) =
       (Finset.univ.sigma fun r : Fin 3 ↦ Finset.Icc M (c r)).image
-        (fun rq ↦ 3 * rq.2 + (rq.1.1 : ℤ)) := by
+        (fun rq ↦ 3 * rq.2 + (rq.1.val : ℤ)) := by
   ext x
   simp only [Abacus.mem_mayaCutoffFinset, Abacus.mem_interleaveRunners_iff,
     YoungDiagram.shiftedBetaSet_bot, Set.mem_ofPred_eq, Finset.mem_image, Finset.mem_sigma,
     Finset.mem_univ, Finset.mem_Icc, true_and]
   refine ⟨?_, ?_⟩
   · rintro ⟨⟨hxM, _⟩, ⟨r, q, hqc, hx⟩⟩; subst hx
-    have : (r.1 : ℤ) < 3 := Int.ofNat_lt.mpr r.2
+    have : (r.val : ℤ) < 3 := Int.ofNat_lt.mpr r.isLt
     have hqM : M ≤ q := by omega
     exact ⟨⟨r, q⟩, ⟨hqM, hqc⟩, rfl⟩
   · rintro ⟨⟨r, q⟩, ⟨hqM, hqc⟩, hx⟩
     dsimp only at hqM hqc hx; subst hx
-    have : (r.1 : ℤ) < 3 := Int.ofNat_lt.mpr r.2
+    have : (r.val : ℤ) < 3 := Int.ofNat_lt.mpr r.isLt
     have := hB r
     exact ⟨⟨by omega, by omega⟩, ⟨r, q, hqc, rfl⟩⟩
 
 private theorem mul_three_add_fin_sigma_inj :
-    Function.Injective (fun rq : Σ _ : Fin 3, ℤ ↦ 3 * rq.2 + (rq.1.1 : ℤ)) := by
+    Function.Injective (fun rq : Σ _ : Fin 3, ℤ ↦ 3 * rq.2 + (rq.1.val : ℤ)) := by
   rintro ⟨r₁, q₁⟩ ⟨r₂, q₂⟩ h
   dsimp only at h
-  have : (r₁.1 : ℤ) < 3 := Int.ofNat_lt.mpr r₁.2
-  have : (r₂.1 : ℤ) < 3 := Int.ofNat_lt.mpr r₂.2
-  have h1 : r₁.1 = r₂.1 := by omega
+  have : (r₁.val : ℤ) < 3 := Int.ofNat_lt.mpr r₁.isLt
+  have : (r₂.val : ℤ) < 3 := Int.ofNat_lt.mpr r₂.isLt
+  have h1 : r₁.val = r₂.val := by omega
   have h2 : q₁ = q₂ := by omega
   exact Sigma.ext (Fin.ext h1) (heq_of_eq h2)
 
@@ -719,7 +724,7 @@ private theorem three_core_charge_sum_and_card (c : Fin 3 → ℤ) {c₀ : ℤ} 
         (μ.card : ℤ) =
           3 * ((c 1 + 1) ^ 2 + (c 1 + 1) * (c 2 + 1) + (c 2 + 1) ^ 2) -
             2 * (c 1 + 1) - (c 2 + 1)) := by
-  let cbot : Fin 3 → ℤ := fun r ↦ if r.1 = 0 then 0 else -1
+  let cbot : Fin 3 → ℤ := fun r ↦ if r.val = 0 then 0 else -1
   have hbotS : (⊥ : YoungDiagram).shiftedBetaSet 0 =
       Abacus.interleaveRunners 3 (fun r ↦ (⊥ : YoungDiagram).shiftedBetaSet (cbot r)) := by
     ext x
@@ -827,20 +832,20 @@ private theorem three_core_charge_sum_and_card (c : Fin 3 → ℤ) {c₀ : ℤ} 
 
 private noncomputable def threeCoreChargeEquiv : {μ : YoungDiagram // μ.IsCore 3} ≃ ℤ × ℤ :=
   Equiv.ofBijective
-    (fun μ ↦ (μ.1.pAbacusCharge 3 (by decide) 1 + 1, μ.1.pAbacusCharge 3 (by decide) 2 + 1))
+    (fun μ ↦ (μ.val.pAbacusCharge 3 (by decide) 1 + 1, μ.val.pAbacusCharge 3 (by decide) 2 + 1))
     ⟨fun μ₁ μ₂ heq ↦ by
-      set c₁ := μ₁.1.pAbacusCharge 3 (by decide)
-      set c₂ := μ₂.1.pAbacusCharge 3 (by decide)
-      have hS₁ : μ₁.1.shiftedBetaSet 0 =
+      set c₁ := μ₁.val.pAbacusCharge 3 (by decide)
+      set c₂ := μ₂.val.pAbacusCharge 3 (by decide)
+      have hS₁ : μ₁.val.shiftedBetaSet 0 =
           Abacus.interleaveRunners 3 (fun r ↦ (⊥ : YoungDiagram).shiftedBetaSet (c₁ r)) := by
-        rw [← Abacus.interleaveRunners_abacusRunner (by decide : 1 ≤ 3) μ₁.1]
+        rw [← Abacus.interleaveRunners_abacusRunner (by decide : 1 ≤ 3) μ₁.val]
         congr 1; funext r
-        exact YoungDiagram.abacusRunner_eq_shiftedBetaSet_bot_of_isCore 3 (by decide) μ₁.2 r
-      have hS₂ : μ₂.1.shiftedBetaSet 0 =
+        exact YoungDiagram.abacusRunner_eq_shiftedBetaSet_bot_of_isCore 3 (by decide) μ₁.property r
+      have hS₂ : μ₂.val.shiftedBetaSet 0 =
           Abacus.interleaveRunners 3 (fun r ↦ (⊥ : YoungDiagram).shiftedBetaSet (c₂ r)) := by
-        rw [← Abacus.interleaveRunners_abacusRunner (by decide : 1 ≤ 3) μ₂.1]
+        rw [← Abacus.interleaveRunners_abacusRunner (by decide : 1 ≤ 3) μ₂.val]
         congr 1; funext r
-        exact YoungDiagram.abacusRunner_eq_shiftedBetaSet_bot_of_isCore 3 (by decide) μ₂.2 r
+        exact YoungDiagram.abacusRunner_eq_shiftedBetaSet_bot_of_isCore 3 (by decide) μ₂.property r
       have hc₁ := (three_core_charge_sum_and_card c₁ hS₁).1
       have hc₂ := (three_core_charge_sum_and_card c₂ hS₂).1
       have h1 : c₁ 1 + 1 = c₂ 1 + 1 := congrArg Prod.fst heq
@@ -856,7 +861,7 @@ private noncomputable def threeCoreChargeEquiv : {μ : YoungDiagram // μ.IsCore
       exact Subtype.ext (YoungDiagram.shiftedBetaSet_inj.mp hS₁).2,
     fun ⟨d₁, d₂⟩ ↦ by
       let c : Fin 3 → ℤ :=
-        fun r ↦ if r.1 = 0 then -(d₁ + d₂) else if r.1 = 1 then d₁ - 1 else d₂ - 1
+        fun r ↦ if r.val = 0 then -(d₁ + d₂) else if r.val = 1 then d₁ - 1 else d₂ - 1
       obtain ⟨⟨c₀, μ⟩, hS, _⟩ := Abacus.IsMayaSet.existsUnique_shiftedBetaSet
         (Abacus.isMayaSet_interleaveRunners (by decide : 1 ≤ 3)
           fun r ↦ Abacus.isMayaSet_shiftedBetaSet (c r) ⊥)
@@ -865,14 +870,14 @@ private noncomputable def threeCoreChargeEquiv : {μ : YoungDiagram // μ.IsCore
         have hsum := (three_core_charge_sum_and_card c hS).1
         dsimp [c] at hsum; omega
       subst hc₀
-      have hrun : ∀ r : Fin 3, μ.abacusRunner 3 r.1 = (⊥ : YoungDiagram).shiftedBetaSet (c r) :=
+      have hrun : ∀ r : Fin 3, μ.abacusRunner 3 r.val = (⊥ : YoungDiagram).shiftedBetaSet (c r) :=
         fun r ↦ by
           ext q
           rw [YoungDiagram.mem_abacusRunner_iff, ← Set.mem_range,
             ← YoungDiagram.shiftedBetaSet_zero, hS, Abacus.mem_interleaveRunners_iff]
           refine ⟨fun ⟨r', q', hq', heq⟩ ↦ ?_, fun hq ↦ ⟨r, q, hq, rfl⟩⟩
-          have : (r'.1 : ℤ) < 3 := Int.ofNat_lt.mpr r'.2
-          have : (r.1 : ℤ) < 3 := Int.ofNat_lt.mpr r.2
+          have : (r'.val : ℤ) < 3 := Int.ofNat_lt.mpr r'.isLt
+          have : (r.val : ℤ) < 3 := Int.ofNat_lt.mpr r.isLt
           have hr_eq : r' = r := Fin.ext (by omega)
           subst hr_eq
           obtain rfl : q' = q := by omega
@@ -889,16 +894,16 @@ private noncomputable def threeCoreChargeEquiv : {μ : YoungDiagram // μ.IsCore
       dsimp only; rw [hc_eq 1, hc_eq 2]; dsimp [c]; ext <;> omega⟩
 
 private theorem card_eq_of_threeCoreChargeEquiv (μ : {μ : YoungDiagram // μ.IsCore 3}) :
-    (μ.1.card : ℤ) =
+    (μ.val.card : ℤ) =
       3 * ((threeCoreChargeEquiv μ).1 ^ 2 +
         (threeCoreChargeEquiv μ).1 * (threeCoreChargeEquiv μ).2 +
         (threeCoreChargeEquiv μ).2 ^ 2) -
         2 * (threeCoreChargeEquiv μ).1 - (threeCoreChargeEquiv μ).2 := by
-  have hS : μ.1.shiftedBetaSet 0 = Abacus.interleaveRunners 3
-      (fun r ↦ (⊥ : YoungDiagram).shiftedBetaSet (μ.1.pAbacusCharge 3 (by decide) r)) := by
-    rw [← Abacus.interleaveRunners_abacusRunner (by decide : 1 ≤ 3) μ.1]
+  have hS : μ.val.shiftedBetaSet 0 = Abacus.interleaveRunners 3
+      (fun r ↦ (⊥ : YoungDiagram).shiftedBetaSet (μ.val.pAbacusCharge 3 (by decide) r)) := by
+    rw [← Abacus.interleaveRunners_abacusRunner (by decide : 1 ≤ 3) μ.val]
     congr 1; funext r
-    exact YoungDiagram.abacusRunner_eq_shiftedBetaSet_bot_of_isCore 3 (by decide) μ.2 r
+    exact YoungDiagram.abacusRunner_eq_shiftedBetaSet_bot_of_isCore 3 (by decide) μ.property r
   exact (three_core_charge_sum_and_card _ hS).2 rfl
 
 private def eisensteinRot : Fin 6 → ℤ × ℤ → ℤ × ℤ
@@ -936,13 +941,13 @@ theorem numPCorePartitions_three_eq_sum_legendreSym (k : ℕ) :
   let S₁ : Finset (ℤ × ℤ) :=
     (f₀.reprShell (3 * k + 1)).filter fun v ↦ v.1 % 3 = 1 ∧ v.2 % 3 = 0
   have hS₁_card : S₁.card = numPCorePartitions 3 k := by
-    have heq_sub : {μ : {μ : YoungDiagram // μ.IsCore 3} // μ.1.card = k} ≃ {v // v ∈ S₁} :=
+    have heq_sub : {μ : {μ : YoungDiagram // μ.IsCore 3} // μ.val.card = k} ≃ {v // v ∈ S₁} :=
       Equiv.ofBijective
         (fun μ ↦
-          let d := threeCoreChargeEquiv μ.1
+          let d := threeCoreChargeEquiv μ.val
           ⟨(1 - 3 * d.1, -3 * d.2), Finset.mem_filter.mpr ⟨(hmem_shell _).mpr <| by
-            have hc := card_eq_of_threeCoreChargeEquiv μ.1
-            rw [μ.2] at hc; dsimp only [d]
+            have hc := card_eq_of_threeCoreChargeEquiv μ.val
+            rw [μ.property] at hc; dsimp only [d]
             linarith [show (1 - 3 * d.1) ^ 2 + (1 - 3 * d.1) * (-3 * d.2) + (-3 * d.2) ^ 2 =
               3 * (3 * (d.1 ^ 2 + d.1 * d.2 + d.2 ^ 2) - 2 * d.1 - d.2) + 1 by ring],
             by omega, by omega⟩⟩)
@@ -957,7 +962,7 @@ theorem numPCorePartitions_three_eq_sum_legendreSym (k : ℕ) :
           have hx_eq : x = 1 - 3 * d₁ := by omega
           have hy_eq : y = -3 * d₂ := by omega
           let μ₀ := threeCoreChargeEquiv.symm (d₁, d₂)
-          have hμ_card : (μ₀.1.card : ℤ) = (k : ℤ) := by
+          have hμ_card : (μ₀.val.card : ℤ) = (k : ℤ) := by
             have hc := card_eq_of_threeCoreChargeEquiv μ₀
             rw [Equiv.apply_symm_apply] at hc; rw [hx_eq, hy_eq] at hev
             linarith [show (1 - 3 * d₁) ^ 2 + (1 - 3 * d₁) * (-3 * d₂) + (-3 * d₂) ^ 2 =
@@ -979,7 +984,7 @@ theorem numPCorePartitions_three_eq_sum_legendreSym (k : ℕ) :
       obtain ⟨_, hx₂, hy₂⟩ := Finset.mem_filter.mp (Finset.mem_product.mp h₂).2
       dsimp only at hx₁ hy₁ hx₂ hy₂ heq
       have hp := Prod.mk.inj heq
-      obtain ⟨hi, rfl, rfl⟩ : i₁.1 = i₂.1 ∧ x₁ = x₂ ∧ y₁ = y₂ := by
+      obtain ⟨hi, rfl, rfl⟩ : i₁.val = i₂.val ∧ x₁ = x₂ ∧ y₁ = y₂ := by
         fin_cases i₁ <;> fin_cases i₂ <;> dsimp only [eisensteinRot] at hp ⊢ <;> omega
       exact Prod.ext (Fin.ext hi) rfl
     · have hev := (hmem_shell (u, w)).mp huw
@@ -1028,7 +1033,7 @@ private theorem legendreThreeConv_mul_of_coprime {m n : ℕ} (hmn : m.Coprime n)
     legendreThreeConv (m * n) = legendreThreeConv m * legendreThreeConv n := by
   rw [legendreThreeConv, legendreThreeConv, legendreThreeConv, Nat.Coprime.divisors_mul hmn,
     Finset.sum_map]
-  change (∑ x ∈ (m.divisors ×ˢ n.divisors).attach, legendreSym 3 ↑(x.1.1 * x.1.2)) = _
+  change (∑ x ∈ (m.divisors ×ˢ n.divisors).attach, legendreSym 3 ↑(x.val.1 * x.val.2)) = _
   rw [Finset.sum_attach (m.divisors ×ˢ n.divisors) (fun p : ℕ × ℕ ↦ legendreSym 3 ↑(p.1 * p.2)),
     Finset.sum_product, Finset.sum_mul]
   refine Finset.sum_congr rfl fun a _ ↦ ?_
@@ -1048,7 +1053,7 @@ private theorem legendreThreeConv_prime_pow {p : ℕ} (hp : p.Prime) (e : ℕ) :
     | succ i ih => rw [pow_succ, Nat.cast_mul, legendreSym.mul, ih, pow_succ]
   simp_rw [hpow]
   have hmod : legendreSym 3 (p : ℤ) = legendreSym 3 ((p % 3 : ℕ) : ℤ) := by
-    rw [legendreSym.mod 3 (p : ℤ), ← Int.natCast_mod]
+    rw [legendreSym.mod 3 (p : ℤ), ← Int.natCast_emod]
   rcases (by omega : p % 3 = 0 ∨ p % 3 = 1 ∨ p % 3 = 2) with h0 | h1 | h2
   · rw [hmod, h0]
     simp only [Nat.cast_zero, legendreSym.at_zero, show ¬ (0 = 1) by decide,
@@ -1473,7 +1478,7 @@ theorem numPCorePartitions_three_and_hookDiv_witnesses :
     refine ⟨2, Nat.prime_two, by decide, 0, ?_⟩
     have : (10 : ℕ) = 2 * 5 := by decide
     rw [show 3 * 3 + 1 = 10 by decide, this, Nat.factorization_mul (by decide) (by decide),
-      Finsupp.add_apply, Nat.Prime.factorization_self Nat.prime_two,
+      add_apply, Nat.Prime.factorization_self Nat.prime_two,
       Nat.factorization_eq_zero_of_not_dvd (by decide)]; rfl
   · rw [numPartitionsWithHookDivCount_eq (by decide : 1 ≤ 2) 1 3, ite_eq_left (by decide),
       show 3 - 2 * 1 = 1 by decide, numPCorePartitions_one (by decide),

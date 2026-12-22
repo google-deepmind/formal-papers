@@ -32,6 +32,11 @@ Borel ideals in `MvPolynomial (Fin (n + 1)) K`:
    formalizes the Bonanzinga–Eliahou conjecture that `gotzmannThreshold (single 1 d)` is a
    polynomial in `d` of degree `2 ^ (m - 1)` with leading coefficient `1 / 2 ^ (2 ^ (m - 1) - 1)`,
    together with the asymptotic ratio corollary.
+
+## References
+
+* Vittoria Bonanzinga, Shalom Eliahou, *On the Gotzmann threshold of monomials*,
+  arXiv:2403.09497 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -202,7 +207,7 @@ theorem isGotzmannMonomial_single_last (K : Type*) [Field K] (n d : ℕ) :
 /-- Adding an arbitrary exponent tuple preserves strict lexicographic order. -/
 theorem toLex_add_right_lt_iff {N : ℕ} (u v w : Fin N →₀ ℕ) :
     toLex (u + w) < toLex (v + w) ↔ toLex u < toLex v := by
-  simp only [Finsupp.Lex.lt_iff, ofLex_toLex, Finsupp.add_apply]; constructor
+  simp only [Finsupp.Lex.lt_iff, ofLex_toLex, add_apply]; constructor
   · rintro ⟨i, hi_eq, hi_lt⟩
     exact ⟨i, fun j hj ↦ Nat.add_right_cancel (hi_eq j hj), Nat.lt_of_add_lt_add_right hi_lt⟩
   · rintro ⟨i, hi_eq, hi_lt⟩
@@ -270,10 +275,10 @@ private lemma lexCost_add_single_last_pred {n : ℕ} {w : Fin (n + 1) →₀ ℕ
       rcases eq_or_ne i (Fin.last n) with rfl | hi
       · have hm'_ne : Fin.last n ≠ m' :=
           (Fin.lt_def.mpr (by dsimp only [m']; omega) : m' < Fin.last n).ne'
-        simp only [Finsupp.add_apply, Finsupp.tsub_apply, e_n, hlast, Finsupp.single_eq_same,
+        simp only [add_apply, Finsupp.tsub_apply, e_n, hlast, Finsupp.single_eq_same,
           Finsupp.single_eq_of_ne hm'_ne]
         omega
-      · simp only [Finsupp.add_apply, Finsupp.tsub_apply, e_n, hlast, Finsupp.single_eq_of_ne hi]
+      · simp only [add_apply, Finsupp.tsub_apply, e_n, hlast, Finsupp.single_eq_of_ne hi]
         omega
     rw [← hpred_we, lexCost_lexPred hwe_ne, hlv_we, show m = Fin.last n from hlast]
     ext j; rw [prefixSum_single]; split_ifs with hj
@@ -294,7 +299,7 @@ private lemma lexCost_add_single_last_pred {n : ℕ} {w : Fin (n + 1) →₀ ℕ
       have hpos := apply_lastVarIdx_pos hy_ne
       have hw0 := apply_eq_zero_of_lastVarIdx_lt (lt_trans hm_lt_qr hlt)
       dsimp only [y] at hpos
-      rw [Finsupp.add_apply, hw0, Finsupp.single_eq_of_ne hlt.ne'] at hpos
+      rw [add_apply, hw0, Finsupp.single_eq_of_ne hlt.ne'] at hpos
       omega
     have hy_step : ∀ r < s, lexPred (y r) = y (r + 1) ∧
         y r ≠ Finsupp.single 0 (y r).degree := fun r hr ↦ by
@@ -307,7 +312,7 @@ private lemma lexCost_add_single_last_pred {n : ℕ} {w : Fin (n + 1) →₀ ℕ
         simp [y, Finsupp.single_eq_of_ne hqr0] at h
       have hyr_val : y r (q r) = 1 := by
         dsimp only [y]
-        rw [Finsupp.add_apply, apply_eq_zero_of_lastVarIdx_lt hm_lt_qr, Finsupp.single_eq_same]
+        rw [add_apply, apply_eq_zero_of_lastVarIdx_lt hm_lt_qr, Finsupp.single_eq_same]
       have hpred_yr : lexPred (y r) = y (r + 1) := by
         have hqr1 : (⟨(q r).val - 1,
             Nat.lt_of_le_of_lt (Nat.sub_le _ 1) (q r).isLt⟩ : Fin (n + 1)) = q (r + 1) :=
@@ -350,7 +355,7 @@ private lemma lexCost_add_single_last_pred {n : ℕ} {w : Fin (n + 1) →₀ ℕ
         have := congrArg (fun f : Fin (n + 1) →₀ ℕ ↦ f m) h0; simp at this
       have hpos := apply_lastVarIdx_pos hne'
       have hw0 := apply_eq_zero_of_lastVarIdx_lt hlt
-      rw [Finsupp.add_apply, hw0, Finsupp.single_eq_of_ne hlt.ne'] at hpos
+      rw [add_apply, hw0, Finsupp.single_eq_of_ne hlt.ne'] at hpos
       omega
     have hys_ne : y s ≠ Finsupp.single 0 (y s).degree := fun h0 ↦ by
       have h := congrArg (fun f : Fin (n + 1) →₀ ℕ ↦ f m) h0
@@ -364,14 +369,14 @@ private lemma lexCost_add_single_last_pred {n : ℕ} {w : Fin (n + 1) →₀ ℕ
       rw [hm'_eq]
       ext i
       rcases eq_or_ne i m with rfl | him
-      · simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same, e_n,
+      · simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same, e_n,
           Finsupp.single_eq_of_ne hm_lt.ne]
         omega
       · rcases eq_or_ne i (Fin.last n) with rfl | hil
-        · simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same,
+        · simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same,
             Finsupp.single_eq_of_ne hm_lt.ne', e_n]
           omega
-        · simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_of_ne him,
+        · simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_eq_of_ne him,
             Finsupp.single_eq_of_ne hil, e_n]
           omega
     have hy0_eq : y 0 = w + e_n := by
@@ -384,7 +389,7 @@ private lemma lexCost_add_single_last_pred {n : ℕ} {w : Fin (n + 1) →₀ ℕ
         (hpred_ys ▸ le_of_lt (lt_lexPred hys_ne)),
       hy_cost s le_rfl, ← hpred_ys, lexCost_lexPred hys_ne, hlv_ys]
     ext j
-    simp only [Finsupp.add_apply, Finsupp.coe_finsetSum, Finset.sum_apply, prefixSum_single]
+    simp only [add_apply, FunLike.coe_sum, Finset.sum_apply, prefixSum_single]
     split_ifs with hmj
     · rcases eq_or_lt_of_le hmj with rfl | hmj_lt
       · rw [Finsupp.single_eq_same, sum_eq_zero fun r hr ↦ Finsupp.single_eq_of_ne ?_, zero_add]
@@ -525,7 +530,7 @@ private lemma exists_le_degree_of_le {N : ℕ} (t : ℕ) {b : Fin N →₀ ℕ} 
     obtain ⟨j, hj⟩ := Finsupp.support_nonempty_iff.mpr hne
     have hjb : 1 ≤ b j := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hj)
     have hadd : b - Finsupp.single j 1 + Finsupp.single j 1 = b := by
-      ext i; simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
+      ext i; simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
       split_ifs with h <;> subst_vars <;> omega
     have hb'_deg : (b - Finsupp.single j 1).degree + 1 = b.degree := by
       have h := congrArg Finsupp.degree hadd; rwa [map_add, Finsupp.degree_single] at h
@@ -598,13 +603,13 @@ theorem exists_isGotzmannMonomial_add_single_last (K : Type*) [Field K] {n : ℕ
               map_add, (mem_borelExpFinset.mp hg₀).1, hw'_deg]; omega
           · have hps_v : prefixSum v i = prefixSum u i := by
               dsimp only [v]
-              rw [prefixSum_add, Finsupp.add_apply, prefixSum_single,
+              rw [prefixSum_add, add_apply, prefixSum_single,
                 ite_eq_right hi.not_ge, add_zero]
             rw [hps_v]
             exact ((mem_borelExpFinset.mp hg₀).2 i).trans
               (prefixSum_mono (fun j ↦ Nat.le_add_right _ _) i)
         · have h1 := hw'_le i; rw [Finsupp.tsub_apply] at h1
-          have h2 := hgle i; simp only [Finsupp.add_apply]; omega
+          have h2 := hgle i; simp only [add_apply]; omega
       · intro hnot ⟨g, hg, hgle⟩
         have hg_mem : monomial g (1 : ℚ) ∈ I :=
           hJ_le_I (hJ_span ▸ Ideal.subset_span ⟨g, hg, rfl⟩)
@@ -771,7 +776,7 @@ theorem gotzmannThreshold_single_one_two :
             by simp [u₀]⟩)⟩, fun hle ↦ ?_⟩
         have h1 := hle.2 1
         rw [show u₀ = Finsupp.single 1 2 from rfl, prefixSum_single,
-          prefixSum_add, Finsupp.add_apply, prefixSum_single, prefixSum_single] at h1
+          prefixSum_add, add_apply, prefixSum_single, prefixSum_single] at h1
         simp at h1
     have hmg_u0 : mgMonomial u₀ = Finsupp.single 2 1 := by
       rw [mgMonomial_def, hgap, maxgenExp_singleton]

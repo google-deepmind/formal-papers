@@ -60,6 +60,11 @@ realized via `MulOpposite` so that multiplication follows diagram order
   `Semigroup.exists_greenR_and_not_greenL_singularEndOp_fin2`,
   `Semigroup.exists_greenR_and_not_greenL_moduleEndOp_fin2`,
   `Semigroup.exists_greenL_and_not_greenR_moduleEndOp_fin2`: `[Nontrivial]` separation witnesses.
+
+## References
+
+* P. A. Azeef Muhammed, Gracinda M. S. Gomes, *Left reductive regular semigroups*,
+  arXiv:2501.06676 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -229,9 +234,9 @@ von Neumann regular. -/
 theorem isRegular_singularEndOp (X : Type*) [Finite X] : IsRegular (singularEndOp X) := by
   classical
   intro a
-  let α : X → X := a.1.unop
+  let α : X → X := a.val.unop
   have ha_mem : MulOpposite.op α ∈ singularEndOp X := by
-    change a.1 ∈ singularEndOp X; exact a.2
+    change a.val ∈ singularEndOp X; exact a.property
   have hnbij : ¬ Function.Bijective α := mem_singularEndOp_iff_not_bijective.mp ha_mem
   have hnsurj : ¬ Function.Surjective α := fun hsurj ↦
     hnbij (Finite.surjective_iff_bijective.mp hsurj)
@@ -261,10 +266,10 @@ section LinearEndomorphismGeneral
 variable {K V : Type*} [DivisionRing K] [AddCommGroup V] [Module K V]
 
 private lemma exists_linear_section_to_range (α : Module.End K V) :
-    ∃ σ : LinearMap.range α →ₗ[K] V, ∀ y : LinearMap.range α, α (σ y) = y.1 := by
+    ∃ σ : LinearMap.range α →ₗ[K] V, ∀ y : LinearMap.range α, α (σ y) = y.val := by
   obtain ⟨C, hC⟩ := Submodule.exists_isCompl (LinearMap.ker α)
   let α₀ : C →ₗ[K] LinearMap.range α :=
-    (α.domRestrict C).codRestrict (LinearMap.range α) (fun x ↦ ⟨x.1, rfl⟩)
+    (α.domRestrict C).codRestrict (LinearMap.range α) (fun x ↦ ⟨x.val, rfl⟩)
   have hinj : Function.Injective α₀ := (LinearMap.ker_eq_bot).mp <| by
     rw [Submodule.eq_bot_iff]
     rintro ⟨c, hcC⟩ hker
@@ -422,9 +427,9 @@ finite-dimensional vector space `V` over a division ring `K` is von Neumann regu
 theorem isRegular_singularModuleEndOp (K V : Type*) [DivisionRing K] [AddCommGroup V] [Module K V]
     [FiniteDimensional K V] : IsRegular (singularModuleEndOp K V) := by
   intro a
-  let α : Module.End K V := a.1.unop
+  let α : Module.End K V := a.val.unop
   have ha_mem : MulOpposite.op α ∈ singularModuleEndOp K V := by
-    change a.1 ∈ singularModuleEndOp K V; exact a.2
+    change a.val ∈ singularModuleEndOp K V; exact a.property
   have hnbij : ¬ Function.Bijective α := mem_singularModuleEndOp_iff_not_bijective.mp ha_mem
   have hrange_ne : LinearMap.range α ≠ ⊤ := fun htop ↦ by
     have hsurj : Function.Surjective α := LinearMap.range_eq_top.mp htop
@@ -476,7 +481,7 @@ theorem nontrivial_singularEndOp_fin2 : Nontrivial (singularEndOp (Fin 2)) := by
     ⟨MulOpposite.op fin2Const1,
       mem_singularEndOp_iff_not_bijective.mpr fin2Const1_not_bijective⟩, fun h ↦ ?_⟩⟩
   have h01 : (0 : Fin 2) = 1 :=
-    congrArg (fun γ : singularEndOp (Fin 2) ↦ γ.1.unop 0) h
+    congrArg (fun γ : singularEndOp (Fin 2) ↦ γ.val.unop 0) h
   exact absurd h01 (by decide)
 
 /-- In `(Function.End (Fin 2))ᵐᵒᵖ`, constant maps `0` and `1` are `GreenR`-related while failing
@@ -507,7 +512,7 @@ theorem exists_greenR_and_not_greenL_singularEndOp_fin2 :
   have hba : b * a = a := Subtype.ext (MulOpposite.unop_injective (funext fun _ ↦ rfl))
   refine ⟨a, b, ⟨hba ▸ greenRLE_mul_right b a, hab ▸ greenRLE_mul_right a b⟩, fun hL ↦ ?_⟩
   let ι : singularEndOp (Fin 2) →ₙ* (Function.End (Fin 2))ᵐᵒᵖ := ⟨Subtype.val, fun _ _ ↦ rfl⟩
-  have hL' : GreenL a.1 b.1 := hL.map ι
+  have hL' : GreenL a.val b.val := hL.map ι
   rw [endOp_greenL_iff_range_eq] at hL'
   have h0 : (0 : Fin 2) ∈ Set.range fin2Const1 := hL' ▸ ⟨0, rfl⟩
   obtain ⟨_, hx⟩ := h0

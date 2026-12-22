@@ -38,6 +38,12 @@ a concrete `[Nontrivial]` witness on `ZMod 125`.
   nilpotent-power ideal chains and characteristic divisibility bounds.
 * `Ideal.zmod_125_cnc_chain_witness`: concrete `[Nontrivial]` 3-step CNC-chain witness on
   `ZMod 125`.
+
+## References
+
+* Fernanda D. de Melo Hernández, Cesar A. Hernández Melo, Horacio Tapia-Recillas, *About
+  quadratic residues in a class of rings*, arXiv:2207.04002 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -224,16 +230,16 @@ an exponent `t ≥ 2` with `N ⟨i, _⟩ ^ t ≤ N ⟨i + 1, _⟩`. -/
 def IsNilChain {k : ℕ} (N : Fin k → Ideal R) : Prop :=
   2 ≤ k ∧
     (∃ h : 0 < k, N ⟨k - 1, Nat.sub_lt h Nat.zero_lt_one⟩ = ⊥) ∧
-    (∀ i : Fin (k - 1), N ⟨i.1 + 1, by omega⟩ ≤ N ⟨i.1, by omega⟩) ∧
-    (∀ i : Fin (k - 1), ∃ t ≥ 2, N ⟨i.1, by omega⟩ ^ t ≤ N ⟨i.1 + 1, by omega⟩)
+    (∀ i : Fin (k - 1), N ⟨i.val + 1, by omega⟩ ≤ N ⟨i.val, by omega⟩) ∧
+    (∀ i : Fin (k - 1), ∃ t ≥ 2, N ⟨i.val, by omega⟩ ^ t ≤ N ⟨i.val + 1, by omega⟩)
 
 /-- Definitional expansion of `Ideal.IsNilChain N`. -/
 theorem isNilChain_def {k : ℕ} (N : Fin k → Ideal R) :
     IsNilChain N =
       (2 ≤ k ∧
         (∃ h : 0 < k, N ⟨k - 1, Nat.sub_lt h Nat.zero_lt_one⟩ = ⊥) ∧
-        (∀ i : Fin (k - 1), N ⟨i.1 + 1, by omega⟩ ≤ N ⟨i.1, by omega⟩) ∧
-        (∀ i : Fin (k - 1), ∃ t ≥ 2, N ⟨i.1, by omega⟩ ^ t ≤ N ⟨i.1 + 1, by omega⟩)) := by
+        (∀ i : Fin (k - 1), N ⟨i.val + 1, by omega⟩ ≤ N ⟨i.val, by omega⟩) ∧
+        (∀ i : Fin (k - 1), ∃ t ≥ 2, N ⟨i.val, by omega⟩ ^ t ≤ N ⟨i.val + 1, by omega⟩)) := by
   rfl
 
 /-- Characterization of `Ideal.IsNilChain N`. -/
@@ -242,29 +248,29 @@ theorem isNilChain_iff {k : ℕ} {N : Fin k → Ideal R} :
     IsNilChain N ↔
       2 ≤ k ∧
         (∃ h : 0 < k, N ⟨k - 1, Nat.sub_lt h Nat.zero_lt_one⟩ = ⊥) ∧
-        (∀ i : Fin (k - 1), N ⟨i.1 + 1, by omega⟩ ≤ N ⟨i.1, by omega⟩) ∧
-        (∀ i : Fin (k - 1), ∃ t ≥ 2, N ⟨i.1, by omega⟩ ^ t ≤ N ⟨i.1 + 1, by omega⟩) := by
+        (∀ i : Fin (k - 1), N ⟨i.val + 1, by omega⟩ ≤ N ⟨i.val, by omega⟩) ∧
+        (∀ i : Fin (k - 1), ∃ t ≥ 2, N ⟨i.val, by omega⟩ ^ t ≤ N ⟨i.val + 1, by omega⟩) := by
   rfl
 
 private lemma isNilChain_add_le {k : ℕ} {N : Fin k → Ideal R} (hN : IsNilChain N) (a : Fin k) :
-    ∀ m : ℕ, ∀ hm : a.1 + m < k, N ⟨a.1 + m, hm⟩ ≤ N a
+    ∀ m : ℕ, ∀ hm : a.val + m < k, N ⟨a.val + m, hm⟩ ≤ N a
   | 0, hm => by
-    have ha : (⟨a.1 + 0, hm⟩ : Fin k) = a := Fin.ext rfl
+    have ha : (⟨a.val + 0, hm⟩ : Fin k) = a := Fin.ext rfl
     rw [ha]
   | m + 1, hm => by
-    have hm' : a.1 + m < k := by omega
-    have hstep : N ⟨a.1 + m + 1, hm⟩ ≤ N ⟨a.1 + m, hm'⟩ := hN.2.2.1 ⟨a.1 + m, by omega⟩
+    have hm' : a.val + m < k := by omega
+    have hstep : N ⟨a.val + m + 1, hm⟩ ≤ N ⟨a.val + m, hm'⟩ := hN.2.2.1 ⟨a.val + m, by omega⟩
     exact hstep.trans (isNilChain_add_le hN a m hm')
 
 /-- A nil chain `N : Fin k → Ideal R` is antitone (`a ≤ b → N b ≤ N a`). -/
 theorem IsNilChain.antitone {k : ℕ} {N : Fin k → Ideal R} (hN : IsNilChain N) : Antitone N := by
   intro a b hab
-  have ha_lt : a.1 < k := a.isLt
-  have hb_lt : b.1 < k := b.isLt
-  have hm : a.1 + (b.1 - a.1) < k := by omega
-  have hb : b = ⟨a.1 + (b.1 - a.1), hm⟩ := Fin.ext (by dsimp; omega)
+  have ha_lt : a.val < k := a.isLt
+  have hb_lt : b.val < k := b.isLt
+  have hm : a.val + (b.val - a.val) < k := by omega
+  have hb : b = ⟨a.val + (b.val - a.val), hm⟩ := Fin.ext (by dsimp; omega)
   rw [hb]
-  exact isNilChain_add_le hN a (b.1 - a.1) hm
+  exact isNilChain_add_le hN a (b.val - a.val) hm
 
 private lemma ideal_pow_mul_of_ne_zero (I : Ideal R) {t : ℕ} (ht : t ≠ 0) :
     ∀ m : ℕ, I ^ (t * m) = (I ^ t) ^ m
@@ -273,18 +279,18 @@ private lemma ideal_pow_mul_of_ne_zero (I : Ideal R) {t : ℕ} (ht : t ≠ 0) :
     rw [Nat.mul_succ, Submodule.pow_add I ht, ideal_pow_mul_of_ne_zero I ht m, Submodule.pow_succ]
 
 private lemma isNilpotent_of_sub_eq {k : ℕ} {N : Fin k → Ideal R} (hN : IsNilChain N) :
-    ∀ d : ℕ, ∀ i : Fin k, (k - 1) - i.1 = d → IsNilpotent (N i)
+    ∀ d : ℕ, ∀ i : Fin k, (k - 1) - i.val = d → IsNilpotent (N i)
   | 0, i, hi => by
     obtain ⟨hk_pos, hbot⟩ := hN.2.1
-    have hi_lt : i.1 < k := i.isLt
+    have hi_lt : i.val < k := i.isLt
     have hik : i = ⟨k - 1, Nat.sub_lt hk_pos Nat.zero_lt_one⟩ := Fin.ext (by dsimp; omega)
     rw [hik, hbot]
     exact ⟨1, by simp⟩
   | d + 1, i, hi => by
-    have hi_lt : i.1 < k - 1 := by omega
-    let i' : Fin k := ⟨i.1 + 1, by omega⟩
+    have hi_lt : i.val < k - 1 := by omega
+    let i' : Fin k := ⟨i.val + 1, by omega⟩
     obtain ⟨m, hm⟩ := isNilpotent_of_sub_eq hN d i' (by dsimp [i']; omega)
-    obtain ⟨t, ht, hpow⟩ := hN.2.2.2 ⟨i.1, hi_lt⟩
+    obtain ⟨t, ht, hpow⟩ := hN.2.2.2 ⟨i.val, hi_lt⟩
     refine ⟨t * m, ?_⟩
     rw [Ideal.zero_eq_bot] at hm ⊢
     rw [ideal_pow_mul_of_ne_zero (N i) (by omega : t ≠ 0), ← le_bot_iff, ← hm]
@@ -293,7 +299,7 @@ private lemma isNilpotent_of_sub_eq {k : ℕ} {N : Fin k → Ideal R} (hN : IsNi
 /-- Every ideal `N i` in a nil chain `N : Fin k → Ideal R` is nilpotent. -/
 theorem IsNilChain.isNilpotent_apply {k : ℕ} {N : Fin k → Ideal R} (hN : IsNilChain N) (i : Fin k) :
     IsNilpotent (N i) :=
-  isNilpotent_of_sub_eq hN ((k - 1) - i.1) i rfl
+  isNilpotent_of_sub_eq hN ((k - 1) - i.val) i rfl
 
 /-- Every ideal `N i` in a nil chain `N : Fin k → Ideal R` is nil (`Ideal.IsNil (N i)`). -/
 theorem IsNilChain.isNil_apply {k : ℕ} {N : Fin k → Ideal R} (hN : IsNilChain N) (i : Fin k) :
@@ -308,9 +314,9 @@ def IsCNCChain {k : ℕ} (N : Fin k → Ideal R) : Prop :=
   IsNilChain N ∧
     ∀ i : Fin (k - 1),
       ∃ s ≥ 1,
-        (∀ x ∈ N ⟨i.1, by omega⟩, s • x ∈ N ⟨i.1 + 1, by omega⟩) ∧
+        (∀ x ∈ N ⟨i.val, by omega⟩, s • x ∈ N ⟨i.val + 1, by omega⟩) ∧
           ∀ p, p.Prime → p ∣ s →
-            Ideal.relNilpotencyClass (N ⟨i.1, by omega⟩) (N ⟨i.1 + 1, by omega⟩) ≤ p
+            Ideal.relNilpotencyClass (N ⟨i.val, by omega⟩) (N ⟨i.val + 1, by omega⟩) ≤ p
 
 /-- Definitional expansion of `Ideal.IsCNCChain N`. -/
 theorem isCNCChain_def {k : ℕ} (N : Fin k → Ideal R) :
@@ -318,9 +324,9 @@ theorem isCNCChain_def {k : ℕ} (N : Fin k → Ideal R) :
       (IsNilChain N ∧
         ∀ i : Fin (k - 1),
           ∃ s ≥ 1,
-            (∀ x ∈ N ⟨i.1, by omega⟩, s • x ∈ N ⟨i.1 + 1, by omega⟩) ∧
+            (∀ x ∈ N ⟨i.val, by omega⟩, s • x ∈ N ⟨i.val + 1, by omega⟩) ∧
               ∀ p, p.Prime → p ∣ s →
-                Ideal.relNilpotencyClass (N ⟨i.1, by omega⟩) (N ⟨i.1 + 1, by omega⟩) ≤ p) := by
+                Ideal.relNilpotencyClass (N ⟨i.val, by omega⟩) (N ⟨i.val + 1, by omega⟩) ≤ p) := by
   rfl
 
 /-- Characterization of `Ideal.IsCNCChain N`. -/
@@ -330,20 +336,20 @@ theorem isCNCChain_iff {k : ℕ} {N : Fin k → Ideal R} :
       IsNilChain N ∧
         ∀ i : Fin (k - 1),
           ∃ s ≥ 1,
-            (∀ x ∈ N ⟨i.1, by omega⟩, s • x ∈ N ⟨i.1 + 1, by omega⟩) ∧
+            (∀ x ∈ N ⟨i.val, by omega⟩, s • x ∈ N ⟨i.val + 1, by omega⟩) ∧
               ∀ p, p.Prime → p ∣ s →
-                Ideal.relNilpotencyClass (N ⟨i.1, by omega⟩) (N ⟨i.1 + 1, by omega⟩) ≤ p := by
+                Ideal.relNilpotencyClass (N ⟨i.val, by omega⟩) (N ⟨i.val + 1, by omega⟩) ≤ p := by
   rfl
 
 /-- Product of the relative characteristics `∏ i : Fin (k - 1), (N_i).relChar N_{i+1}` along a
 chain of ideals `N : Fin k → Ideal R`. -/
 noncomputable def chainCharProd {k : ℕ} (N : Fin k → Ideal R) : ℕ :=
-  ∏ i : Fin (k - 1), Ideal.relChar (N ⟨i.1, by omega⟩) (N ⟨i.1 + 1, by omega⟩)
+  ∏ i : Fin (k - 1), Ideal.relChar (N ⟨i.val, by omega⟩) (N ⟨i.val + 1, by omega⟩)
 
 /-- Definitional expansion of `Ideal.chainCharProd N`. -/
 theorem chainCharProd_def {k : ℕ} (N : Fin k → Ideal R) :
     chainCharProd N =
-      ∏ i : Fin (k - 1), Ideal.relChar (N ⟨i.1, by omega⟩) (N ⟨i.1 + 1, by omega⟩) := by
+      ∏ i : Fin (k - 1), Ideal.relChar (N ⟨i.val, by omega⟩) (N ⟨i.val + 1, by omega⟩) := by
   rfl
 
 end IdealChains
@@ -358,17 +364,17 @@ variable {R : Type*} [Semiring R]
 
 /-- The ideal-power chain `i ↦ N ^ (i.1 + 1)` of length `k` associated to an ideal `N`. -/
 def powChain (N : Ideal R) (k : ℕ) : Fin k → Ideal R :=
-  fun i ↦ N ^ (i.1 + 1)
+  fun i ↦ N ^ (i.val + 1)
 
 /-- Definitional expansion of `Ideal.powChain N k`. -/
 theorem powChain_def (N : Ideal R) (k : ℕ) :
-    N.powChain k = fun i : Fin k ↦ N ^ (i.1 + 1) := by
+    N.powChain k = fun i : Fin k ↦ N ^ (i.val + 1) := by
   rfl
 
 /-- Evaluation of `Ideal.powChain N k` at index `i : Fin k`. -/
 @[simp]
 theorem powChain_apply (N : Ideal R) (k : ℕ) (i : Fin k) :
-    N.powChain k i = N ^ (i.1 + 1) := by
+    N.powChain k i = N ^ (i.val + 1) := by
   rfl
 
 /-- If `2 ≤ k` and `N ^ k = ⊥`, then `N.powChain k` is a nil chain (`Ideal.IsNilChain`). -/
@@ -376,10 +382,10 @@ theorem isNilChain_powChain {N : Ideal R} {k : ℕ} (hk : 2 ≤ k) (hNk : N ^ k 
     IsNilChain (N.powChain k) := by
   refine ⟨hk, ⟨by omega, ?_⟩, fun i ↦ ?_, fun i ↦ ⟨2, le_rfl, ?_⟩⟩
   · simp [Nat.sub_add_cancel (by omega : 1 ≤ k), hNk]
-  · have hi_lt : i.1 < k - 1 := i.isLt
+  · have hi_lt : i.val < k - 1 := i.isLt
     exact Ideal.pow_le_pow_right (by dsimp; omega)
   · dsimp [powChain]
-    rw [Submodule.pow_succ, Submodule.pow_one, ← Submodule.pow_add N (Nat.succ_ne_zero i.1)]
+    rw [Submodule.pow_succ, Submodule.pow_one, ← Submodule.pow_add N (Nat.succ_ne_zero i.val)]
     exact Ideal.pow_le_pow_right (by omega)
 
 private lemma nsmul_pow_eq_zero {N : Ideal R} {s : ℕ} (hsN : ∀ x ∈ N, s • x = 0) :
@@ -396,11 +402,11 @@ private lemma nsmul_pow_eq_zero {N : Ideal R} {s : ℕ} (hsN : ∀ x ∈ N, s �
     · rw [smul_add, hu, hv, add_zero]
 
 private lemma relNilpotencyClass_powChain_le (N : Ideal R) (k : ℕ) (i : Fin (k - 1)) :
-    Ideal.relNilpotencyClass ((N.powChain k) ⟨i.1, by omega⟩)
-      ((N.powChain k) ⟨i.1 + 1, by omega⟩) ≤ 2 := by
+    Ideal.relNilpotencyClass ((N.powChain k) ⟨i.val, by omega⟩)
+      ((N.powChain k) ⟨i.val + 1, by omega⟩) ≤ 2 := by
   refine relNilpotencyClass_le (le_rfl : 2 ≤ 2) ?_
   dsimp [powChain]
-  rw [Submodule.pow_succ, Submodule.pow_one, ← Submodule.pow_add N (Nat.succ_ne_zero i.1)]
+  rw [Submodule.pow_succ, Submodule.pow_one, ← Submodule.pow_add N (Nat.succ_ne_zero i.val)]
   exact Ideal.pow_le_pow_right (by omega)
 
 /-- If `2 ≤ k`, `N ^ k = ⊥`, `1 ≤ s`, and `∀ x ∈ N, s • x = 0`, then `N.powChain k` is a CNC
@@ -410,7 +416,7 @@ theorem isCNCChain_powChain {N : Ideal R} {k s : ℕ} (hk : 2 ≤ k) (hNk : N ^ 
     IsCNCChain (N.powChain k) := by
   refine ⟨isNilChain_powChain hk hNk, fun i ↦ ⟨s, hs, fun x hx ↦ ?_, fun p hp _ ↦ ?_⟩⟩
   · rw [powChain_apply] at hx ⊢
-    rw [nsmul_pow_eq_zero hsN (Nat.succ_pos i.1) hx]
+    rw [nsmul_pow_eq_zero hsN (Nat.succ_pos i.val) hx]
     exact Ideal.zero_mem _
   · exact (relNilpotencyClass_powChain_le N k i).trans hp.two_le
 
@@ -425,15 +431,15 @@ theorem chainCharProd_powChain_dvd {R : Type*} [Ring R] {N : Ideal R} {k s : ℕ
     chainCharProd (N.powChain k) ∣ s ^ (k - 1) := by
   rw [chainCharProd_def]
   have hdvd : ∀ i : Fin (k - 1),
-      ((N.powChain k) ⟨i.1, by omega⟩).relChar ((N.powChain k) ⟨i.1 + 1, by omega⟩) ∣ s := by
+      ((N.powChain k) ⟨i.val, by omega⟩).relChar ((N.powChain k) ⟨i.val + 1, by omega⟩) ∣ s := by
     intro i
     refine relChar_dvd_of_smul_mem fun x hx ↦ ?_
     rw [powChain_apply] at hx ⊢
-    rw [nsmul_pow_eq_zero hsN (Nat.succ_pos i.1) hx]
+    rw [nsmul_pow_eq_zero hsN (Nat.succ_pos i.val) hx]
     exact Ideal.zero_mem _
   calc
     ∏ i : Fin (k - 1),
-        ((N.powChain k) ⟨i.1, by omega⟩).relChar ((N.powChain k) ⟨i.1 + 1, by omega⟩)
+        ((N.powChain k) ⟨i.val, by omega⟩).relChar ((N.powChain k) ⟨i.val + 1, by omega⟩)
       ∣ ∏ _i : Fin (k - 1), s := Finset.prod_dvd_prod_of_dvd _ _ fun i _ ↦ hdvd i
     _ = s ^ (k - 1) := by simp
 
@@ -444,8 +450,8 @@ section CommRingPowChain
 variable {R : Type*} [CommRing R]
 
 private lemma smul_mem_powChain_of_natCast_mem {N : Ideal R} {k s : ℕ} (hsN : (s : R) ∈ N)
-    (i : Fin (k - 1)) {x : R} (hx : x ∈ (N.powChain k) ⟨i.1, by omega⟩) :
-    s • x ∈ (N.powChain k) ⟨i.1 + 1, by omega⟩ := by
+    (i : Fin (k - 1)) {x : R} (hx : x ∈ (N.powChain k) ⟨i.val, by omega⟩) :
+    s • x ∈ (N.powChain k) ⟨i.val + 1, by omega⟩ := by
   rw [powChain_apply] at hx ⊢
   rw [nsmul_eq_mul, mul_comm (s : R) x, Submodule.pow_succ]
   exact Ideal.mul_mem_mul hx hsN
@@ -465,7 +471,7 @@ theorem chainCharProd_powChain_dvd_of_natCast_mem {N : Ideal R} {k s : ℕ}
     (hsN : (s : R) ∈ N) :
     chainCharProd (N.powChain k) ∣ s ^ (k - 1) := by
   have hdvd : ∀ i : Fin (k - 1),
-      ((N.powChain k) ⟨i.1, by omega⟩).relChar ((N.powChain k) ⟨i.1 + 1, by omega⟩) ∣ s :=
+      ((N.powChain k) ⟨i.val, by omega⟩).relChar ((N.powChain k) ⟨i.val + 1, by omega⟩) ∣ s :=
     fun i ↦ relChar_dvd_of_smul_mem fun _ hx ↦ smul_mem_powChain_of_natCast_mem hsN i hx
   simpa [chainCharProd_def] using
     Finset.prod_dvd_prod_of_dvd _ _ fun i (_ : i ∈ Finset.univ) ↦ hdvd i
@@ -497,13 +503,13 @@ theorem zmod_125_cnc_chain_witness :
   have hcnc : IsCNCChain (N.powChain 3) :=
     isCNCChain_powChain_of_natCast_mem (by decide) hN3 (by decide) h5N
   have hstep : ∀ i : Fin (3 - 1),
-      ((N.powChain 3) ⟨i.1, by omega⟩).relChar ((N.powChain 3) ⟨i.1 + 1, by omega⟩) = 5 := by
+      ((N.powChain 3) ⟨i.val, by omega⟩).relChar ((N.powChain 3) ⟨i.val + 1, by omega⟩) = 5 := by
     intro i
-    have hsmul : ∀ x ∈ (N.powChain 3) ⟨i.1, by omega⟩,
-        (5 : ℕ) • x ∈ (N.powChain 3) ⟨i.1 + 1, by omega⟩ :=
+    have hsmul : ∀ x ∈ (N.powChain 3) ⟨i.val, by omega⟩,
+        (5 : ℕ) • x ∈ (N.powChain 3) ⟨i.val + 1, by omega⟩ :=
       fun _ hx ↦ smul_mem_powChain_of_natCast_mem h5N i hx
-    have hdvd : ((N.powChain 3) ⟨i.1, by omega⟩).relChar
-        ((N.powChain 3) ⟨i.1 + 1, by omega⟩) ∣ 5 :=
+    have hdvd : ((N.powChain 3) ⟨i.val, by omega⟩).relChar
+        ((N.powChain 3) ⟨i.val + 1, by omega⟩) ∣ 5 :=
       relChar_dvd_of_smul_mem hsmul
     rcases (Nat.dvd_prime Nat.prime_five).mp hdvd with h1 | h5
     · exfalso

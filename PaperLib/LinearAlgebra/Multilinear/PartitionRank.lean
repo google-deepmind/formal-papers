@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Algebra.Group.SymmetricMultilinear
+public import PaperLib.LinearAlgebra.PiTensorProduct.SliceRank
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 
@@ -13,8 +14,9 @@ import Mathlib.Tactic.IntervalCases
 # Partition Rank and Approximate Symmetry for Multilinear Forms
 
 This module develops Naslund's **partition rank** and **approximate symmetry** for multilinear
-forms `α : MultilinearMap R (fun _ : ι ↦ V) R`, together with the `k = 2` bilinear rank bridge,
-explicit `Fin 4` unpacking, and sharp `ZMod 2` witnesses.
+forms `α : MultilinearMap R (fun _ : ι ↦ V) R`, bridges multilinear partition rank onto
+`PiTensorProduct.coordPartitionRank` and `PiTensorProduct.partitionRank`, and provides the
+`k = 2` bilinear rank bridge, explicit `Fin 4` unpacking, and sharp `ZMod 2` witnesses.
 
 ## Main declarations
 
@@ -23,6 +25,13 @@ explicit `Fin 4` unpacking, and sharp `ZMod 2` witnesses.
   `MultilinearMap.partitionRank`, `MultilinearMap.HasPartitionRankLe.finrank_bound`,
   `MultilinearMap.exists_hasPartitionRankLe`: partition rank `1`, bounded rank, `partitionRank`,
   and finite-dimensional upper bounds.
+* `MultilinearMap.IsPartitionRankOne.isCoordPartitionRankAtMostOne`,
+  `MultilinearMap.HasPartitionRankLe.hasCoordPartitionRankAtMost`,
+  `MultilinearMap.coordPartitionRank_le_partitionRank`,
+  `MultilinearMap.isPartitionRankOne_basis_iff`, `MultilinearMap.hasPartitionRankLe_basis_iff`,
+  `MultilinearMap.partitionRank_eq_coordPartitionRank_of_basis`,
+  `MultilinearMap.partitionRank_eq_piTensorProduct_of_basis`:
+  bridges to `PiTensorProduct.coordPartitionRank` and `PiTensorProduct.partitionRank`.
 * `MultilinearMap.IsApproxSymmetric`, `MultilinearMap.isApproxSymmetric_zero_iff_isSymmetric`,
   `MultilinearMap.isApproxSymmetric_iff_partitionRank_le`,
   `MultilinearMap.isApproxSymmetric_of_closure_eq_top`: approximate symmetry and generator
@@ -32,9 +41,14 @@ explicit `Fin 4` unpacking, and sharp `ZMod 2` witnesses.
 * `MultilinearMap.dotProductFinTwo`, `MultilinearMap.partitionRank_dotProductFinTwo_zmod_two`,
   `MultilinearMap.isApproxSymmetric_asymBilinearFinTwo_zmod_two`,
   `MultilinearMap.exists_not_hasPartitionRankLe_fin_one`: `Fin 2 → ZMod 2` and `Fin 1` witnesses.
+
+## References
+
+* Luka Milićević, *Approximately Symmetric Forms Far From Being Exactly Symmetric*,
+  arXiv:2112.14755 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace MultilinearMap
 
@@ -44,11 +58,11 @@ section BipartiteHelpers
 
 private lemma update_restrict {ι V : Type*} {P : ι → Prop} [DecidableEq ι]
     [DecidableEq {j // P j}] (v : ι → V) {i : ι} (hi : P i) (z : V) :
-    (fun j : {j // P j} ↦ Function.update v i z j.1) =
-      Function.update (fun j : {j // P j} ↦ v j.1) ⟨i, hi⟩ z := by
+    (fun j : {j // P j} ↦ Function.update v i z j.val) =
+      Function.update (fun j : {j // P j} ↦ v j.val) ⟨i, hi⟩ z := by
   ext j; by_cases hj : j = ⟨i, hi⟩
   · subst hj; simp
-  · have hj' : j.1 ≠ i := fun h ↦ hj (Subtype.ext h); simp [hj, hj']
+  · have hj' : j.val ≠ i := fun h ↦ hj (Subtype.ext h); simp [hj, hj']
 
 private lemma sum_pad_lt {M : Type*} [AddCommMonoid M] {k m : ℕ} (hk : k ≤ m) (g : Fin k → M) :
     ∑ j : Fin m, (if hj : (j : ℕ) < k then g ⟨j, hj⟩ else 0) = ∑ i : Fin k, g i := by
@@ -58,9 +72,9 @@ private lemma sum_pad_lt {M : Type*} [AddCommMonoid M] {k m : ℕ} (hk : k ≤ m
       (if hj : (j : ℕ) < k then g ⟨j, hj⟩ else 0) = 0 :=
     Finset.sum_eq_zero fun j hj ↦ by simp [(Finset.mem_filter.mp hj).2]
   rw [hz, add_zero]
-  refine Finset.sum_bij (fun j hj ↦ ⟨j.1, (Finset.mem_filter.mp hj).2⟩)
+  refine Finset.sum_bij (fun j hj ↦ ⟨j.val, (Finset.mem_filter.mp hj).2⟩)
     (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Fin.ext (Fin.mk.inj h))
-    (fun i _ ↦ ⟨Fin.castLE hk i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.2⟩, rfl⟩)
+    (fun i _ ↦ ⟨Fin.castLE hk i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.isLt⟩, rfl⟩)
     fun j hj ↦ by simp [(Finset.mem_filter.mp hj).2]
 
 private lemma sum_smul_single {K : Type*} [Field K] {s : ℕ} (a : Fin s → K) :
@@ -77,27 +91,30 @@ section BipartiteProd
 variable {R ι V : Type*} [CommSemiring R] [AddCommMonoid V] [Module R V]
 
 /-- Product of `β` on `{i // i ∈ S}` and `γ` on `{i // i ∉ S}` along `S : Finset ι`. -/
-def bipartiteProd (S : Finset ι) (β : MultilinearMap (RingHom.id R) (fun _ : {i // i ∈ S} ↦ V) R)
+@[expose] def bipartiteProd (S : Finset ι)
+    (β : MultilinearMap (RingHom.id R) (fun _ : {i // i ∈ S} ↦ V) R)
     (γ : MultilinearMap (RingHom.id R) (fun _ : {i // i ∉ S} ↦ V) R) :
     MultilinearMap (RingHom.id R) (fun _ : ι ↦ V) R where
-  toFun v := β (fun i ↦ v i.1) * γ (fun i ↦ v i.1)
+  toFun v := β (fun i ↦ v i.val) * γ (fun i ↦ v i.val)
   map_update_add' {dec} v i x y := by
     classical
     by_cases hi : i ∈ S
-    · have hc : ∀ z : V, (fun j : {j // j ∉ S} ↦ Function.update v i z j.1) = fun j ↦ v j.1 :=
-        fun z ↦ funext fun j ↦ Function.update_of_ne (fun h ↦ j.2 (by rw [h]; exact hi)) z v
+    · have hc : ∀ z : V, (fun j : {j // j ∉ S} ↦ Function.update v i z j.val) = fun j ↦ v j.val :=
+        fun z ↦ funext fun j ↦ Function.update_of_ne (fun h ↦ j.property (by rw [h]; exact hi)) z v
       simp only [update_restrict (P := (· ∈ S)) v hi, hc, β.map_update_add, add_mul]
-    · have hc : ∀ z : V, (fun j : {j // j ∈ S} ↦ Function.update v i z j.1) = fun j ↦ v j.1 :=
-        fun z ↦ funext fun j ↦ Function.update_of_ne (fun h ↦ hi (by rw [← h]; exact j.2)) z v
+    · have hc : ∀ z : V, (fun j : {j // j ∈ S} ↦ Function.update v i z j.val) = fun j ↦ v j.val :=
+        fun z ↦ funext fun j ↦
+          Function.update_of_ne (fun h ↦ hi (by rw [← h]; exact j.property)) z v
       simp only [hc, update_restrict (P := (· ∉ S)) v hi, γ.map_update_add, mul_add]
   map_update_smul' {dec} v i c x := by
     classical
     by_cases hi : i ∈ S
-    · have hc : ∀ z : V, (fun j : {j // j ∉ S} ↦ Function.update v i z j.1) = fun j ↦ v j.1 :=
-        fun z ↦ funext fun j ↦ Function.update_of_ne (fun h ↦ j.2 (by rw [h]; exact hi)) z v
+    · have hc : ∀ z : V, (fun j : {j // j ∉ S} ↦ Function.update v i z j.val) = fun j ↦ v j.val :=
+        fun z ↦ funext fun j ↦ Function.update_of_ne (fun h ↦ j.property (by rw [h]; exact hi)) z v
       simp only [update_restrict (P := (· ∈ S)) v hi, hc, β.map_update_smul, smul_eq_mul, mul_assoc]
-    · have hc : ∀ z : V, (fun j : {j // j ∈ S} ↦ Function.update v i z j.1) = fun j ↦ v j.1 :=
-        fun z ↦ funext fun j ↦ Function.update_of_ne (fun h ↦ hi (by rw [← h]; exact j.2)) z v
+    · have hc : ∀ z : V, (fun j : {j // j ∈ S} ↦ Function.update v i z j.val) = fun j ↦ v j.val :=
+        fun z ↦ funext fun j ↦
+          Function.update_of_ne (fun h ↦ hi (by rw [← h]; exact j.property)) z v
       simp only [hc, update_restrict (P := (· ∉ S)) v hi, γ.map_update_smul, smul_eq_mul,
         mul_left_comm]
 
@@ -105,12 +122,12 @@ def bipartiteProd (S : Finset ι) (β : MultilinearMap (RingHom.id R) (fun _ : {
 theorem bipartiteProd_def (S : Finset ι)
     (β : MultilinearMap (RingHom.id R) (fun _ : {i // i ∈ S} ↦ V) R)
     (γ : MultilinearMap (RingHom.id R) (fun _ : {i // i ∉ S} ↦ V) R) :
-    (bipartiteProd S β γ : (ι → V) → R) = fun v ↦ β (fun i ↦ v i.1) * γ (fun i ↦ v i.1) := rfl
+    (bipartiteProd S β γ : (ι → V) → R) = fun v ↦ β (fun i ↦ v i.val) * γ (fun i ↦ v i.val) := rfl
 
 @[simp, grind =] theorem bipartiteProd_apply (S : Finset ι)
     (β : MultilinearMap (RingHom.id R) (fun _ : {i // i ∈ S} ↦ V) R)
     (γ : MultilinearMap (RingHom.id R) (fun _ : {i // i ∉ S} ↦ V) R) (v : ι → V) :
-    bipartiteProd S β γ v = β (fun i ↦ v i.1) * γ (fun i ↦ v i.1) := rfl
+    bipartiteProd S β γ v = β (fun i ↦ v i.val) * γ (fun i ↦ v i.val) := rfl
 
 @[simp] theorem bipartiteProd_zero_left (S : Finset ι)
     (γ : MultilinearMap (RingHom.id R) (fun _ : {i // i ∉ S} ↦ V) R) :
@@ -149,7 +166,7 @@ theorem bipartiteProd_compLinearMap {W : Type*} [AddCommMonoid W] [Module R W] (
     (β : MultilinearMap (RingHom.id R) (fun _ : {i // i ∈ S} ↦ V) R)
     (γ : MultilinearMap (RingHom.id R) (fun _ : {i // i ∉ S} ↦ V) R) (φ : ι → (W →ₗ[R] V)) :
     (bipartiteProd S β γ).compLinearMap φ =
-      bipartiteProd S (β.compLinearMap fun i ↦ φ i.1) (γ.compLinearMap fun i ↦ φ i.1) := rfl
+      bipartiteProd S (β.compLinearMap fun i ↦ φ i.val) (γ.compLinearMap fun i ↦ φ i.val) := rfl
 
 /-- Reindexing `MultilinearMap.bipartiteProd` along `e : ι ≃ ι'` yields a bipartite product along
 `S.map e.toEmbedding`. -/
@@ -186,7 +203,7 @@ section PartitionRankSemiring
 variable {R ι V : Type*} [CommSemiring R] [Fintype ι] [AddCommMonoid V] [Module R V]
 
 /-- `α` has **partition rank one** if it factors as `bipartiteProd S β γ` with `S, Sᶜ` nonempty. -/
-def IsPartitionRankOne (α : MultilinearMap (RingHom.id R) (fun _ : ι ↦ V) R) : Prop := by
+@[expose] def IsPartitionRankOne (α : MultilinearMap (RingHom.id R) (fun _ : ι ↦ V) R) : Prop := by
   classical
   exact ∃ (S : Finset ι), S.Nonempty ∧ Sᶜ.Nonempty ∧
     ∃ (β : MultilinearMap (RingHom.id R) (fun _ : {i // i ∈ S} ↦ V) R)
@@ -199,7 +216,7 @@ theorem isPartitionRankOne_def [DecidableEq ι]
       ∃ (β : MultilinearMap (RingHom.id R) (fun _ : {i // i ∈ S} ↦ V) R)
         (γ : MultilinearMap (RingHom.id R) (fun _ : {i // i ∉ S} ↦ V) R),
         α = bipartiteProd S β γ := by
-  classical simp only [IsPartitionRankOne, Finset.nonempty_iff_ne_empty, ne_eq,
+  classical simp only [IsPartitionRankOne, ← Finset.ne_empty_iff_nonempty, ne_eq,
     Finset.compl_eq_empty_iff]
 
 theorem isPartitionRankOne_iff (α : MultilinearMap (RingHom.id R) (fun _ : ι ↦ V) R) :
@@ -210,7 +227,8 @@ theorem isPartitionRankOne_iff (α : MultilinearMap (RingHom.id R) (fun _ : ι �
   classical simp [isPartitionRankOne_def, Finset.Nonempty]
 
 /-- `α` has **partition rank at most `m`** if it is a sum of `k ≤ m` partition-rank-one forms. -/
-def HasPartitionRankLe (α : MultilinearMap (RingHom.id R) (fun _ : ι ↦ V) R) (m : ℕ) : Prop :=
+@[expose] def HasPartitionRankLe
+    (α : MultilinearMap (RingHom.id R) (fun _ : ι ↦ V) R) (m : ℕ) : Prop :=
   ∃ (k : ℕ), k ≤ m ∧ ∃ (f : Fin k → MultilinearMap (RingHom.id R) (fun _ : ι ↦ V) R),
     (∀ i, (f i).IsPartitionRankOne) ∧ α = ∑ i, f i
 
@@ -220,7 +238,8 @@ theorem hasPartitionRankLe_def (α : MultilinearMap (RingHom.id R) (fun _ : ι �
       (∀ i, (f i).IsPartitionRankOne) ∧ α = ∑ i, f i := Iff.rfl
 
 /-- **Naslund's partition rank** of `α`: `sInf {m : ℕ | α.HasPartitionRankLe m}`. -/
-noncomputable def partitionRank (α : MultilinearMap (RingHom.id R) (fun _ : ι ↦ V) R) : ℕ :=
+@[expose] noncomputable def partitionRank
+    (α : MultilinearMap (RingHom.id R) (fun _ : ι ↦ V) R) : ℕ :=
   sInf {m : ℕ | α.HasPartitionRankLe m}
 
 theorem partitionRank_def (α : MultilinearMap (RingHom.id R) (fun _ : ι ↦ V) R) :
@@ -283,7 +302,7 @@ theorem IsPartitionRankOne.compLinearMap {W : Type*} [AddCommMonoid W] [Module R
     (φ : ι → (W →ₗ[R] V)) :
     (α.compLinearMap φ).IsPartitionRankOne := by
   rw [isPartitionRankOne_iff] at h ⊢; rcases h with ⟨S, hS, hSc, β, γ, rfl⟩
-  exact ⟨S, hS, hSc, β.compLinearMap fun i ↦ φ i.1, γ.compLinearMap fun i ↦ φ i.1, rfl⟩
+  exact ⟨S, hS, hSc, β.compLinearMap fun i ↦ φ i.val, γ.compLinearMap fun i ↦ φ i.val, rfl⟩
 
 /-- Precomposing with a family of linear maps preserves `MultilinearMap.HasPartitionRankLe`. -/
 theorem HasPartitionRankLe.compLinearMap {W : Type*} [AddCommMonoid W] [Module R W]
@@ -337,37 +356,156 @@ theorem hasPartitionRankLe_iff_fin (hι : 2 ≤ Fintype.card ι)
   refine ⟨fun j ↦ if hj : (j : ℕ) < k then f ⟨j, hj⟩ else 0, fun j ↦ ?_, (sum_pad_lt hk f).symm⟩
   by_cases hj : (j : ℕ) < k <;> simp [hj, hf, isPartitionRankOne_zero hι]
 
+private noncomputable def multilinearOfArray {R S κ V : Type*} [CommSemiring R] [Fintype S]
+    [AddCommMonoid V] [Module R V] [Fintype κ] (b : Module.Basis κ R V) (g : (S → κ) → R) :
+    MultilinearMap (RingHom.id R) (fun _ : S ↦ V) R := by
+  classical
+  exact ∑ x : S → κ, (MultilinearMap.mkPiRing R S (g x)).compLinearMap fun i ↦ b.coord (x i)
+
+private lemma multilinearOfArray_apply_basis {R S κ V : Type*} [CommSemiring R] [Fintype S]
+    [AddCommMonoid V] [Module R V] [Fintype κ] (b : Module.Basis κ R V) (g : (S → κ) → R)
+    (y : S → κ) : multilinearOfArray b g (fun i ↦ b (y i)) = g y := by
+  classical
+  unfold multilinearOfArray
+  simp only [sum_apply, compLinearMap_apply, mkPiRing_apply, smul_eq_mul,
+    Module.Basis.coord_apply]
+  rw [Finset.sum_eq_single y]
+  · simp
+  · intro x _ hxy
+    obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp hxy
+    have hprod : (∏ i : S, (b.repr (b (y i))) (x i)) = 0 :=
+      Finset.prod_eq_zero (Finset.mem_univ i₀)
+        (by rw [b.repr_self]; exact Finsupp.single_eq_of_ne hi₀)
+    rw [hprod, zero_mul]
+  · simp
+
+private lemma multilinear_ext_basis {R ι κ V : Type*} [CommSemiring R] [Finite ι]
+    [AddCommMonoid V] [Module R V] (b : Module.Basis κ R V)
+    {α₁ α₂ : MultilinearMap (RingHom.id R) (fun _ : ι ↦ V) R}
+    (h : ∀ x : ι → κ, α₁ (fun i ↦ b (x i)) = α₂ (fun i ↦ b (x i))) : α₁ = α₂ := by
+  classical
+  cases nonempty_fintype ι
+  have hl : PiTensorProduct.lift α₁ = PiTensorProduct.lift α₂ :=
+    (Basis.piTensorProduct fun _ : ι ↦ b).ext fun x ↦ by
+      simp only [Basis.piTensorProduct_apply, PiTensorProduct.lift.tprod]
+      exact h x
+  exact PiTensorProduct.lift.injective hl
+
+/-- Evaluating a partition-rank-one multilinear form along any `ι`-indexed family yields a
+coordinate partition-rank-one array. -/
+theorem IsPartitionRankOne.isCoordPartitionRankAtMostOne {κ : Type*} (f : ι → κ → V)
+    {α : MultilinearMap (RingHom.id R) (fun _ : ι ↦ V) R} (h : α.IsPartitionRankOne) :
+    PiTensorProduct.IsCoordPartitionRankAtMostOne R (fun _ : ι ↦ κ)
+      (fun x ↦ α (fun i ↦ f i (x i))) := by
+  classical
+  rw [isPartitionRankOne_iff] at h
+  rcases h with ⟨S, ⟨i₀, hi₀⟩, ⟨i₁, hi₁⟩, β, γ, rfl⟩
+  exact PiTensorProduct.isCoordPartitionRankAtMostOne_iff.mpr
+    ⟨(S : Set ι), ⟨i₀, hi₀⟩, ⟨i₁, hi₁⟩,
+      fun u ↦ β (fun i ↦ f i.val (u ⟨i.val, i.property⟩)),
+      fun v ↦ γ (fun i ↦ f i.val (v ⟨i.val, i.property⟩)), rfl⟩
+
+/-- Under `2 ≤ Fintype.card ι`, evaluating a bounded-partition-rank multilinear form along any
+`ι`-indexed family preserves the rank bound for coordinate partition rank. -/
+theorem HasPartitionRankLe.hasCoordPartitionRankAtMost (hι : 2 ≤ Fintype.card ι) {κ : Type*}
+    (f : ι → κ → V) {α : MultilinearMap (RingHom.id R) (fun _ : ι ↦ V) R} {m : ℕ}
+    (h : α.HasPartitionRankLe m) :
+    PiTensorProduct.HasCoordPartitionRankAtMost R (fun _ : ι ↦ κ) m
+      (fun x ↦ α (fun i ↦ f i (x i))) := by
+  rw [hasPartitionRankLe_iff_fin hι] at h
+  rcases h with ⟨g, hg, rfl⟩
+  exact PiTensorProduct.hasCoordPartitionRankAtMost_iff.mpr
+    ⟨fun a x ↦ g a (fun i ↦ f i (x i)), fun a ↦ (hg a).isCoordPartitionRankAtMostOne f,
+      by ext x; simp⟩
+
+/-- Under `2 ≤ Fintype.card ι`, coordinate partition rank of an evaluated multilinear form is at
+most its multilinear partition rank. -/
+theorem coordPartitionRank_le_partitionRank (hι : 2 ≤ Fintype.card ι) {κ : Type*}
+    (f : ι → κ → V) {α : MultilinearMap (RingHom.id R) (fun _ : ι ↦ V) R}
+    (h : ∃ n : ℕ, α.HasPartitionRankLe n) :
+    PiTensorProduct.coordPartitionRank R (fun _ : ι ↦ κ)
+      (fun x ↦ α (fun i ↦ f i (x i))) ≤ α.partitionRank := by
+  rw [PiTensorProduct.coordPartitionRank_def]
+  exact Nat.sInf_le ((Nat.sInf_mem (s := {m : ℕ | α.HasPartitionRankLe m})
+    h).hasCoordPartitionRankAtMost hι f)
+
+/-- With a finite basis `b : Module.Basis κ R V`, `α.IsPartitionRankOne` is equivalent to
+coordinate partition rank at most one on its basis array `x ↦ α (fun i ↦ b (x i))`. -/
+theorem isPartitionRankOne_basis_iff {κ : Type*} [Finite κ] (b : Module.Basis κ R V)
+    (α : MultilinearMap (RingHom.id R) (fun _ : ι ↦ V) R) :
+    α.IsPartitionRankOne ↔ PiTensorProduct.IsCoordPartitionRankAtMostOne R (fun _ : ι ↦ κ)
+      (fun x ↦ α (fun i ↦ b (x i))) := by
+  refine ⟨fun h ↦ h.isCoordPartitionRankAtMostOne (fun _ ↦ b), fun h ↦ ?_⟩
+  classical
+  have : Fintype κ := Fintype.ofFinite κ
+  rw [PiTensorProduct.isCoordPartitionRankAtMostOne_iff] at h
+  rcases h with ⟨S, ⟨i₀, hi₀⟩, ⟨i₁, hi₁⟩, u, v, huv⟩
+  let S₀ : Finset ι := Finset.univ.filter (· ∈ S)
+  have hS₀ : S₀.Nonempty := ⟨i₀, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi₀⟩⟩
+  have hSc₀ : ∃ i : ι, i ∉ S₀ := ⟨i₁, fun hmem ↦ hi₁ (Finset.mem_filter.mp hmem).2⟩
+  let u₀ : ({i // i ∈ S₀} → κ) → R := fun y ↦
+    u fun i ↦ y ⟨i.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.property⟩⟩
+  let v₀ : ({i // i ∉ S₀} → κ) → R := fun z ↦
+    v fun i ↦ z ⟨i.val, fun hmem ↦ i.property (Finset.mem_filter.mp hmem).2⟩
+  refine (isPartitionRankOne_iff α).mpr
+    ⟨S₀, hS₀, hSc₀, multilinearOfArray b u₀, multilinearOfArray b v₀,
+      multilinear_ext_basis b fun x ↦ ?_⟩
+  have hval := congrFun huv x
+  simp only [bipartiteProd_apply]
+  rw [multilinearOfArray_apply_basis b u₀ (fun i ↦ x i.val),
+    multilinearOfArray_apply_basis b v₀ (fun i ↦ x i.val)]
+  exact hval
+
+/-- With a finite basis `b : Module.Basis κ R V` and `2 ≤ Fintype.card ι`,
+`α.HasPartitionRankLe m` is equivalent to `PiTensorProduct.HasCoordPartitionRankAtMost`. -/
+theorem hasPartitionRankLe_basis_iff {κ : Type*} [Finite κ] (b : Module.Basis κ R V)
+    (hι : 2 ≤ Fintype.card ι) (α : MultilinearMap (RingHom.id R) (fun _ : ι ↦ V) R) (m : ℕ) :
+    α.HasPartitionRankLe m ↔ PiTensorProduct.HasCoordPartitionRankAtMost R (fun _ : ι ↦ κ) m
+      (fun x ↦ α (fun i ↦ b (x i))) := by
+  refine ⟨fun h ↦ h.hasCoordPartitionRankAtMost hι (fun _ ↦ b), fun h ↦ ?_⟩
+  classical
+  have : Fintype κ := Fintype.ofFinite κ
+  rw [PiTensorProduct.hasCoordPartitionRankAtMost_iff] at h
+  rcases h with ⟨g, hg, hsum⟩
+  let f : Fin m → MultilinearMap (RingHom.id R) (fun _ : ι ↦ V) R :=
+    fun a ↦ multilinearOfArray b (g a)
+  refine (hasPartitionRankLe_iff_fin hι α m).mpr ⟨f, fun a ↦ ?_, multilinear_ext_basis b fun x ↦ ?_⟩
+  · exact (isPartitionRankOne_basis_iff b (f a)).mpr
+      (by simpa [f, multilinearOfArray_apply_basis] using hg a)
+  · simp only [f, sum_apply, multilinearOfArray_apply_basis]
+    rw [← Finset.sum_apply]; exact (congrFun hsum x).symm
+
+/-- With a finite basis `b : Module.Basis κ R V` and `2 ≤ Fintype.card ι`, multilinear
+`partitionRank` coincides with `PiTensorProduct.coordPartitionRank` on its basis array. -/
+theorem partitionRank_eq_coordPartitionRank_of_basis {κ : Type*} [Finite κ]
+    (b : Module.Basis κ R V) (hι : 2 ≤ Fintype.card ι)
+    (α : MultilinearMap (RingHom.id R) (fun _ : ι ↦ V) R) :
+    α.partitionRank = PiTensorProduct.coordPartitionRank R (fun _ : ι ↦ κ)
+      (fun x ↦ α (fun i ↦ b (x i))) := by
+  simp only [partitionRank_def, PiTensorProduct.coordPartitionRank_def,
+    hasPartitionRankLe_basis_iff b hι α]
+
+/-- With a finite basis `b : Module.Basis κ R V` and `2 ≤ Fintype.card ι`, multilinear
+`partitionRank` coincides with `PiTensorProduct.partitionRank` via `PiTensorProduct.piFunEquiv`. -/
+theorem partitionRank_eq_piTensorProduct_of_basis {κ : Type*} [Finite κ]
+    (b : Module.Basis κ R V) (hι : 2 ≤ Fintype.card ι)
+    (α : MultilinearMap (RingHom.id R) (fun _ : ι ↦ V) R) :
+    α.partitionRank = PiTensorProduct.partitionRank R (fun _ : ι ↦ κ → R)
+      ((PiTensorProduct.piFunEquiv (R := R) (fun _ : ι ↦ κ)).symm fun x ↦ α (fun i ↦ b (x i))) :=
+  (partitionRank_eq_coordPartitionRank_of_basis b hι α).trans
+    (PiTensorProduct.partitionRank_piFunEquiv_symm _).symm
+
 /-- Basis upper bound: a finite `κ`-basis of `V` and `2 ≤ Fintype.card ι` give
 `α.HasPartitionRankLe (Fintype.card κ)`. -/
 theorem hasPartitionRankLe_card_of_basis {κ : Type*} [Fintype κ] (b : Module.Basis κ R V)
     (hι : 2 ≤ Fintype.card ι) (α : MultilinearMap (RingHom.id R) (fun _ : ι ↦ V) R) :
     α.HasPartitionRankLe (Fintype.card κ) := by
-  classical
-  obtain ⟨i₀, i₁, hne⟩ := Fintype.one_lt_card_iff.mp (lt_of_lt_of_le Nat.one_lt_two hι)
-  let S : Finset ι := {i₀}
-  have hS : S.Nonempty := ⟨i₀, Finset.mem_singleton_self i₀⟩
-  have hSc : Sᶜ.Nonempty := ⟨i₁, Finset.mem_compl.mpr (by simp [S, hne.symm])⟩
-  have : Subsingleton {i // i ∈ S} := ⟨fun x y ↦ Subtype.ext
-    ((Finset.mem_singleton.mp x.2).trans (Finset.mem_singleton.mp y.2).symm)⟩
-  let e : Fin (Fintype.card κ) ≃ κ := (Fintype.equivFin κ).symm
-  let f : Fin (Fintype.card κ) → MultilinearMap (RingHom.id R) (fun _ : ι ↦ V) R := fun a ↦
-    bipartiteProd S
-      (MultilinearMap.ofSubsingleton (.id R) V R ⟨i₀, Finset.mem_singleton_self i₀⟩ (b.coord (e a)))
-      (α.domDomRestrict (fun j ↦ j ∉ S) (fun _ ↦ b (e a)))
-  refine ⟨Fintype.card κ, le_rfl, f, fun a ↦ (isPartitionRankOne_def _).mpr ⟨S, hS, hSc, _, _, rfl⟩,
-    ?_⟩
-  ext v; rw [sum_apply]
-  have hterm : ∀ a : Fin (Fintype.card κ),
-      f a v = (α.toLinearMap v i₀) (b.coord (e a) (v i₀) • b (e a)) := fun a ↦ by
-    simp only [f, bipartiteProd_apply, ofSubsingleton_apply_apply, domDomRestrict_apply,
-      toLinearMap_apply, map_smul, smul_eq_mul]
-    congr 2; ext j; by_cases hj : j = i₀ <;> simp [S, hj]
-  simp_rw [hterm]
-  have hsum : ∑ a : Fin (Fintype.card κ),
-      (α.toLinearMap v i₀) ((b.coord (e a)) (v i₀) • b (e a)) =
-      ∑ k : κ, (α.toLinearMap v i₀) ((b.coord k) (v i₀) • b k) :=
-    Fintype.sum_equiv e _ _ fun _ ↦ rfl
-  rw [hsum, ← _root_.map_sum]; simp only [Module.Basis.coord_apply]; rw [b.sum_repr (v i₀)]; simp
+  obtain ⟨i₀, _, _⟩ := Fintype.one_lt_card_iff.mp (lt_of_lt_of_le Nat.one_lt_two hι)
+  have : Nontrivial ι := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
+  exact (hasPartitionRankLe_basis_iff b hι α _).mpr
+    (PiTensorProduct.coordPartitionRank_le_iff.mp
+      ((PiTensorProduct.coordPartitionRank_le_coordSliceRank hι _).trans
+        (PiTensorProduct.coordSliceRank_le_card i₀ _)))
 
 /-- Finite-free `Module.finrank` upper bound on partition rank. -/
 theorem HasPartitionRankLe.finrank_bound [StrongRankCondition R] [Module.Free R V]
@@ -522,13 +660,14 @@ variable {R ι V : Type*} [CommRing R] [Fintype ι] [AddCommMonoid V] [Module R 
 
 /-- A form `α` is **`d`-approximately symmetric** if `(α - α.domDomCongr σ)` has partition rank
 at most `d` for every permutation `σ : Equiv.Perm ι`. -/
-def IsApproxSymmetric (d : ℕ) (α : MultilinearMap (RingHom.id R) (fun _ : ι ↦ V) R) : Prop :=
+@[expose] def IsApproxSymmetric (d : ℕ)
+    (α : MultilinearMap (RingHom.id R) (fun _ : ι ↦ V) R) : Prop :=
   ∀ σ : Equiv.Perm ι, (α - α.domDomCongr σ).HasPartitionRankLe d
 
 theorem isApproxSymmetric_def (d : ℕ) (α : MultilinearMap (RingHom.id R) (fun _ : ι ↦ V) R) :
     α.IsApproxSymmetric d = ∀ σ : Equiv.Perm ι, (α - α.domDomCongr σ).HasPartitionRankLe d := rfl
 
-@[simp, grind =] theorem isApproxSymmetric_iff {d : ℕ}
+@[grind =] theorem isApproxSymmetric_iff {d : ℕ}
     {α : MultilinearMap (RingHom.id R) (fun _ : ι ↦ V) R} :
     α.IsApproxSymmetric d ↔ ∀ σ : Equiv.Perm ι, (α - α.domDomCongr σ).HasPartitionRankLe d :=
   Iff.rfl
@@ -669,11 +808,11 @@ private lemma finrank_range_le_iff_exists_sum_mul {K U V : Type*} [Field K]
   refine ⟨fun hrank ↦ ?_, fun ⟨u, v, hβ⟩ ↦ ?_⟩
   · let r := Module.finrank K (LinearMap.range β); let b := Module.finBasis K (LinearMap.range β)
     let u₀ : Fin r → U →ₗ[K] K := fun j ↦ (b.coord j).comp β.rangeRestrict
-    let v₀ : Fin r → V →ₗ[K] K := fun j ↦ (b j).1
-    refine ⟨fun i ↦ if hi : i.1 < r then u₀ ⟨i.1, hi⟩ else 0,
-      fun i ↦ if hi : i.1 < r then v₀ ⟨i.1, hi⟩ else 0, fun x y ↦ ?_⟩
-    have hsplit : (∑ i : Fin s, (if hi : i.1 < r then u₀ ⟨i.1, hi⟩ else 0) x *
-        (if hi : i.1 < r then v₀ ⟨i.1, hi⟩ else 0) y) = ∑ j : Fin r, u₀ j x * v₀ j y := by
+    let v₀ : Fin r → V →ₗ[K] K := fun j ↦ (b j).val
+    refine ⟨fun i ↦ if hi : i.val < r then u₀ ⟨i.val, hi⟩ else 0,
+      fun i ↦ if hi : i.val < r then v₀ ⟨i.val, hi⟩ else 0, fun x y ↦ ?_⟩
+    have hsplit : (∑ i : Fin s, (if hi : i.val < r then u₀ ⟨i.val, hi⟩ else 0) x *
+        (if hi : i.val < r then v₀ ⟨i.val, hi⟩ else 0) y) = ∑ j : Fin r, u₀ j x * v₀ j y := by
       convert sum_pad_lt hrank (fun j : Fin r ↦ u₀ j x * v₀ j y) using 2; split_ifs <;> simp
     have hs := congrArg (fun z : LinearMap.range β ↦ (z : V →ₗ[K] K) y)
       (b.sum_repr (β.rangeRestrict x))
@@ -720,11 +859,12 @@ private lemma finrank_range_eq_of_linearIndependent {K U V : Type*} [Field K]
 private lemma linearOfPredSingleton_spec {n : ℕ} {R V : Type*} [CommSemiring R] [AddCommMonoid V]
     [Module R V] {P : Fin n → Prop} {a : Fin n} (hP : ∀ i : Fin n, P i ↔ i = a)
     (δ : MultilinearMap (RingHom.id R) (fun _ : {i // P i} ↦ V) R) :
-    ∃ u : V →ₗ[R] R, ∀ v : Fin n → V, δ (fun i ↦ v i.1) = u (v a) := by
+    ∃ u : V →ₗ[R] R, ∀ v : Fin n → V, δ (fun i ↦ v i.val) = u (v a) := by
   have : Subsingleton {i : Fin n // P i} :=
-    ⟨fun x y ↦ Subtype.ext (((hP x.1).mp x.2).trans ((hP y.1).mp y.2).symm)⟩
+    ⟨fun x y ↦ Subtype.ext (((hP x.val).mp x.property).trans ((hP y.val).mp y.property).symm)⟩
   refine ⟨(MultilinearMap.ofSubsingleton (.id R) V R ⟨a, (hP a).mpr rfl⟩).symm δ, fun v ↦ ?_⟩
-  have hv : (fun i : {i : Fin n // P i} ↦ v i.1) = fun _ ↦ v a := by ext i; simp [(hP i.1).mp i.2]
+  have hv : (fun i : {i : Fin n // P i} ↦ v i.val) = fun _ ↦ v a := by
+    ext i; simp [(hP i.val).mp i.property]
   simp [hv]
 
 private lemma fin2_mem_iff (S : Finset (Fin 2)) {a b : Fin 2} (hab : a ≠ b) (ha : a ∈ S)
@@ -754,8 +894,8 @@ theorem isPartitionRankOne_fin_two_iff {R V : Type*} [CommSemiring R] [AddCommMo
     have h0 : (0 : Fin 2) ∈ S := Finset.mem_singleton_self 0
     have h1 : (1 : Fin 2) ∉ S := by simp [S]
     have : Subsingleton {i : Fin 2 // i ∈ S} := ⟨fun x y ↦ Subtype.ext
-      ((Finset.mem_singleton.mp x.2).trans (Finset.mem_singleton.mp y.2).symm)⟩
-    have hnot : ∀ x : {i : Fin 2 // i ∉ S}, x.1 = 1 := fun ⟨x, hx⟩ ↦ by
+      ((Finset.mem_singleton.mp x.property).trans (Finset.mem_singleton.mp y.property).symm)⟩
+    have hnot : ∀ x : {i : Fin 2 // i ∉ S}, x.val = 1 := fun ⟨x, hx⟩ ↦ by
       fin_cases x
       · simp [S] at hx
       · rfl
@@ -808,14 +948,14 @@ variable {R V : Type*} [CommSemiring R] [AddCommMonoid V] [Module R V]
 private lemma threeFormOfPredComplSingleton_spec {P : Fin 4 → Prop} {a : Fin 4}
     (hP : ∀ i : Fin 4, P i ↔ i ≠ a) (γ : MultilinearMap (RingHom.id R) (fun _ : {i // P i} ↦ V) R) :
     ∃ θ : MultilinearMap (RingHom.id R) (fun _ : Fin 3 ↦ V) R,
-      ∀ v : Fin 4 → V, γ (fun i ↦ v i.1) = θ (a.removeNth v) := by
+      ∀ v : Fin 4 → V, γ (fun i ↦ v i.val) = θ (a.removeNth v) := by
   classical
   let e : Fin 3 ≃ {i : Fin 4 // P i} := Equiv.ofBijective
     (fun j ↦ ⟨a.succAbove j, (hP _).mpr (Fin.succAbove_ne a j)⟩)
     ⟨fun _ _ h ↦ Fin.succAbove_right_injective (congrArg Subtype.val h), fun ⟨i, hi⟩ ↦ by
       obtain ⟨j, rfl⟩ := Fin.exists_succAbove_eq ((hP i).mp hi); exact ⟨j, rfl⟩⟩
   refine ⟨γ.domDomCongr e.symm, fun v ↦ ?_⟩
-  change γ (fun i ↦ v i.1) = γ (fun i ↦ a.removeNth v (e.symm i))
+  change γ (fun i ↦ v i.val) = γ (fun i ↦ a.removeNth v (e.symm i))
   congr 1; ext ⟨i, hi⟩
   have heq : a.succAbove (e.symm ⟨i, hi⟩) = i := congrArg Subtype.val (e.apply_symm_apply ⟨i, hi⟩)
   change v i = v (a.succAbove (e.symm ⟨i, hi⟩)); rw [heq]
@@ -823,7 +963,7 @@ private lemma threeFormOfPredComplSingleton_spec {P : Fin 4 → Prop} {a : Fin 4
 private lemma bilinOfPredPair_spec {P : Fin 4 → Prop} {a b : Fin 4} (hab : a ≠ b)
     (hP : ∀ i : Fin 4, P i ↔ i = a ∨ i = b)
     (δ : MultilinearMap (RingHom.id R) (fun _ : {i // P i} ↦ V) R) :
-    ∃ γ : V →ₗ[R] V →ₗ[R] R, ∀ v : Fin 4 → V, δ (fun i ↦ v i.1) = γ (v a) (v b) := by
+    ∃ γ : V →ₗ[R] V →ₗ[R] R, ∀ v : Fin 4 → V, δ (fun i ↦ v i.val) = γ (v a) (v b) := by
   classical
   let f : Fin 2 → {i : Fin 4 // P i} := fun j ↦
     if j = 0 then ⟨a, (hP a).mpr (Or.inl rfl)⟩ else ⟨b, (hP b).mpr (Or.inr rfl)⟩
@@ -835,7 +975,7 @@ private lemma bilinOfPredPair_spec {P : Fin 4 → Prop} {a b : Fin 4} (hab : a �
   let e : Fin 2 ≃ {i : Fin 4 // P i} := Equiv.ofBijective f ⟨hf_inj, hf_surj⟩
   refine ⟨(δ.domDomCongr e.symm).toBilinMap, fun v ↦ ?_⟩
   rw [toBilinMap_apply, domDomCongr_apply]; congr 1; ext ⟨i, hi⟩
-  have hval : (f (e.symm ⟨i, hi⟩)).1 = i := congrArg Subtype.val (e.apply_symm_apply ⟨i, hi⟩)
+  have hval : (f (e.symm ⟨i, hi⟩)).val = i := congrArg Subtype.val (e.apply_symm_apply ⟨i, hi⟩)
   obtain ⟨k, hk⟩ : ∃ k, e.symm ⟨i, hi⟩ = k := ⟨_, rfl⟩
   rw [hk]; fin_cases k <;> (simp [f, hk] at hval; simp [hval])
 
@@ -963,7 +1103,7 @@ section DotProduct
 variable (R : Type*) [CommSemiring R]
 
 /-- Standard dot-product two-variable multilinear form `(x, y) ↦ x 0 * y 0 + x 1 * y 1`. -/
-def dotProductFinTwo : MultilinearMap (RingHom.id R) (fun _ : Fin 2 ↦ Fin 2 → R) R :=
+@[expose] def dotProductFinTwo : MultilinearMap (RingHom.id R) (fun _ : Fin 2 ↦ Fin 2 → R) R :=
   MultilinearMap.mk' (fun v ↦ v 0 0 * v 1 0 + v 0 1 * v 1 1)
     (fun v i x y ↦ by fin_cases i <;> simp [add_mul, mul_add] <;> ring)
     (fun v i c x ↦ by fin_cases i <;> simp <;> ring)

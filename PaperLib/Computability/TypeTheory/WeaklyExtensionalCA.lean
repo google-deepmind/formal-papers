@@ -46,6 +46,11 @@ canonical term-model weakly extensional combinatory algebras `LambdaQuot C` (and
   `CombinatoryAlgebra.instIsWeaklyExtensionalLambdaQuot`,
   `CombinatoryAlgebra.LambdaQuot.not_forall_ext`: the $\lambda\beta c$ and $\lambda\beta$ quotient
   term models as nontrivial weakly extensional combinatory algebras failing full extensionality.
+
+## References
+
+* Herman Geuvers, *Non-Derivability Results in Polymorphic Dependent Type Theory*,
+  arXiv:2603.04014 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

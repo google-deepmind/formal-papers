@@ -57,6 +57,11 @@ $(1 - z)^{-s} \in A^p(\mathbb{D})$ for every $0 < p < \infty$.
   `Complex.DiskBergmanSpace.powerSubOneOfPos_apply_of_notMem`:
   sharp power-function membership $(1 - z)^{-s} \in A^p(\mathbb{D}) \iff p\,\mathrm{Re}(s) < 2$
   for all $0 < p < \infty$.
+
+## References
+
+* Iván Jiménez, Dragan Vukotić, *Non-normable spaces of analytic functions*, arXiv:2407.21212
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -707,7 +712,7 @@ theorem lintegral_diskAreaMeasure_eq_two_mul_lintegral_sq {g : ℂ → ℝ≥0�
         have hnorm : ‖circleMap 0 r θ‖ₑ = ENNReal.ofReal r := by
           rw [← ofReal_norm, norm_circleMap_zero, abs_of_pos hr0]
         have hsq : circleMap 0 r θ ^ 2 = circleMap 0 (r ^ 2) (2 * θ) := by
-          simp only [circleMap, zero_add, mul_pow, ← Complex.exp_nat_mul]
+          simp only [circleMap, zero_add, mul_pow, ← exp_natCast_mul]
           push_cast; ring_nf
         rw [hnorm, hsq, mul_comm]
       simp_rw [hpt]

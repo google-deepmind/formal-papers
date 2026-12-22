@@ -62,6 +62,12 @@ compactness.
 * Textbook references: G. B. Folland, *Real Analysis: Modern Techniques and Their Applications*,
   2nd ed., Wiley, 1999, Ch. 8; M. Berger, *Geometry I*, Springer, 1987, Ch. 9;
   I. Chavel, *Riemannian Geometry: A Modern Introduction*, 2nd ed., Cambridge, 2006, Ch. I.
+
+## References
+
+* Nan Chen, Quanling Deng, Samuel N. Stechmann, *Superfloe Parameterization with Physics
+  Constraints for Uncertainty Quantification of Sea Ice Floes*, arXiv:2105.13569 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -182,7 +188,7 @@ theorem periodicTorusLift_apply [Fact (0 < L)] (p : PeriodicTorus ι L) (i : ι)
 theorem periodicTorusLift_mem_Ioc [Fact (0 < L)] (p : PeriodicTorus ι L) (i : ι) :
     periodicTorusLift L p i ∈ Set.Ioc (-L / 2) (L / 2) := by
   have hmem : (AddCircle.equivIoc L (-L / 2) (p i) : ℝ) ∈ Set.Ioc (-L / 2) (-L / 2 + L) :=
-    (AddCircle.equivIoc L (-L / 2) (p i)).2
+    (AddCircle.equivIoc L (-L / 2) (p i)).property
   rw [periodicTorusLift_apply]
   exact ⟨hmem.1, by linarith [hmem.2]⟩
 
@@ -209,7 +215,7 @@ theorem periodicTorusLift_periodicTorusMk {L : ℝ} [Fact (0 < L)] {x : Euclidea
 theorem measurable_periodicTorusLift [Fact (0 < L)] :
     Measurable (periodicTorusLift (ι := ι) L) := by
   refine (WithLp.measurable_toLp 2 _).comp (measurable_pi_iff.mpr fun i ↦ ?_)
-  exact measurable_subtype_coe.comp <|
+  exact measurable_subtypeVal.comp <|
     (AddCircle.measurableEquivIoc L (-L / 2)).measurable.comp
       ((measurable_pi_apply i).comp (WithLp.measurable_ofLp 2 _))
 
@@ -695,14 +701,14 @@ private lemma periodicTorusLiftEmbedding [Countable ι] :
     (measurable_periodicTorusLift L).subtype_mk
   let e : PeriodicTorus ι L ≃ᵐ ↥Q :=
     { toFun := fun p ↦ ⟨periodicTorusLift L p, fun i ↦ periodicTorusLift_mem_Ioc L p i⟩
-      invFun := fun x ↦ periodicTorusMk L x.1
+      invFun := fun x ↦ periodicTorusMk L x.val
       left_inv := fun p ↦ periodicTorusMk_periodicTorusLift L p
-      right_inv := fun x ↦ Subtype.ext (periodicTorusLift_periodicTorusMk x.2)
+      right_inv := fun x ↦ Subtype.ext (periodicTorusLift_periodicTorusMk x.property)
       measurable_toFun := hm
-      measurable_invFun := (measurable_periodicTorusMk L).comp measurable_subtype_coe }
+      measurable_invFun := (measurable_periodicTorusMk L).comp measurable_subtypeVal }
   have hcomp : periodicTorusLift (ι := ι) L = Subtype.val ∘ e := rfl
   rw [hcomp]
-  exact (MeasurableEmbedding.subtype_coe (measurableSet_fundamentalBox L)).comp
+  exact (MeasurableEmbedding.subtypeVal (measurableSet_fundamentalBox L)).comp
     e.measurableEmbedding
 
 /-- For any subset `s` of the symmetric fundamental cube $(-L/2, L/2]^\iota$ (without requiring

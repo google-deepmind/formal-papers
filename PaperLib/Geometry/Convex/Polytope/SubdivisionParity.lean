@@ -57,6 +57,11 @@ space, built on `PaperLib.Analysis.PolyhedralBanach.Subdivision` and
   `Convex.zmodTwo_sum_boundary_subdivision_facets_eq_zero`.
 - `Convex.exists_subdivision_internal_and_boundary_ridge_fin_two`,
   `Convex.exists_zmodTwo_subdivision_facets_witness_fin_two`.
+
+## References
+
+* Hehui Wu, Ningyuan Yang, *A Chain-Level Borsuk--Ulam Obstruction Proof of Norine's
+  Antipodal-Coloring Conjecture*, arXiv:2607.19276 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

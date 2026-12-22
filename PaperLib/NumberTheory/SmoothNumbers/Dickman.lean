@@ -45,6 +45,11 @@ super-exponential factorial and exponential decay bounds, following:
 - `dickmanRho_le_inv_factorial_floor`, `dickmanRho_natCast_le_exp_div_pow`,
   `dickmanRho_le_exp_neg_mul_log_add_two_mul`: factorial and super-exponential decay bounds on
   $\rho$
+
+## References
+
+* Yuchen Ding, *On a conjecture on shifted primes with large prime factors*, arXiv:2208.11316
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -499,7 +504,7 @@ theorem dickmanRho_le_exp_neg_mul_log_add_two_mul {u : ℝ} (hu : 1 ≤ u) :
       (Real.exp 1 / (n : ℝ)) ^ n = Real.exp ((n : ℝ) - (n : ℝ) * Real.log (n : ℝ)) := by
     have hdiv : Real.exp 1 / (n : ℝ) = Real.exp (1 - Real.log (n : ℝ)) := by
       rw [Real.exp_sub, Real.exp_log hn_pos]
-    rw [hdiv, ← Real.exp_nat_mul]
+    rw [hdiv, ← Real.exp_natCast_mul]
     ring_nf
   have h1 : (u - (n : ℝ)) * Real.log u ≤ u - 1 :=
     (mul_le_of_le_one_left (Real.log_nonneg hu) hun1).trans (Real.log_le_sub_one_of_pos hu_pos)

@@ -410,14 +410,14 @@ theorem freeCumulant_eq_zero_of_map_mul {ψ : A → R} (hψ1 : ψ 1 = 1)
   have heq : freeCumulant ψ a s = c s := by
     refine freeCumulant_eq_of_forall_apply_prod_eq_sum_prod ψ a c (fun X _ _ ↦ ?_) hs_ne
     have hbot_term :
-        (∑ π : NoncrossingPartition X, ∏ C ∈ π.1.parts, c C) =
-          ∏ C ∈ (⊥ : NoncrossingPartition X).1.parts, c C := by
+        (∑ π : NoncrossingPartition X, ∏ C ∈ π.val.parts, c C) =
+          ∏ C ∈ (⊥ : NoncrossingPartition X).val.parts, c C := by
       refine sum_eq_single_of_mem ⊥ (mem_univ _) fun π _ hπbot ↦ ?_
-      have hnot : ¬ ∀ C ∈ π.1.parts, #C = 1 :=
+      have hnot : ¬ ∀ C ∈ π.val.parts, #C = 1 :=
         mt (fun h ↦ Subtype.ext (Finpartition.eq_bot_iff_forall_card_eq_one.2 h)) hπbot
       push Not at hnot
       obtain ⟨C, hC, hC1⟩ := hnot
-      have hC_ne : C ≠ ∅ := π.1.ne_empty hC
+      have hC_ne : C ≠ ∅ := π.val.ne_empty hC
       exact prod_eq_zero hC (by simp [c, hC1, hC_ne])
     have hprod_sort : (X.sort.map (ψ ∘ a)).prod = ∏ x ∈ X, ψ (a x) := by
       rw [← Multiset.prod_coe, ← Multiset.map_coe, sort_eq]

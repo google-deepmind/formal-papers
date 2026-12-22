@@ -42,6 +42,12 @@ bounded-interval Lamperti diffeomorphism from
 4. **Unmarked witnesses (under standard Lean axioms)**:
    `ProbabilityTheory.isLocHolderHessian_gaussian_fin_one` and
    `ProbabilityTheory.not_integrable_exp_two_integral_zero`.
+
+## References
+
+* Sebastian Builes, Jhoana P Romero-Leiton, Leon A. Valencia, *A comparative study of three
+  mathematical approaches applied to the reversal of AMR*, arXiv:2411.05235 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

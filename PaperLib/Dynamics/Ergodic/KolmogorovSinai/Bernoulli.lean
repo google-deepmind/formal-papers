@@ -30,6 +30,11 @@ metric entropy and one-sided generators.
 - `MeasureTheory.exists_nontrivial_kolmogorovSinaiEntropy_pos`,
   `MeasureTheory.exists_nontrivial_ne_id_kolmogorovSinaiEntropy_eq_zero`,
   `MeasureTheory.exists_nontrivial_isOneSidedGenerator_and_not`: `[Nontrivial]` witnesses.
+
+## References
+
+* Matias Alvarado, Nicolás Arévalo-Hurtado, *The Lyapunov spectrum for Schneider map on
+  $p\mathbb{Z}_p$*, arXiv:2601.05915 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -56,18 +61,18 @@ namespace Finpartition
 private lemma preimage_ofFibers {X Y κ : Type*} [Finite κ] (g : Y → κ) (f : X → Y) :
     (ofFibers g).preimage f = ofFibers (g ∘ f) := by
   ext B; simp only [mem_parts_preimage_iff, mem_ofFibers_parts, Function.comp_apply]
-  refine ⟨?_, fun ⟨x, h⟩ ↦ ⟨Set.nonempty_iff_ne_empty.mp ⟨x, h ▸ rfl⟩, _, ⟨f x, rfl⟩, h ▸ rfl⟩⟩
-  rintro ⟨hB, -, ⟨y, rfl⟩, rfl⟩; obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.mpr hB
+  refine ⟨?_, fun ⟨x, h⟩ ↦ ⟨Set.ne_empty_iff_nonempty.mpr ⟨x, h ▸ rfl⟩, _, ⟨f x, rfl⟩, h ▸ rfl⟩⟩
+  rintro ⟨hB, -, ⟨y, rfl⟩, rfl⟩; obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.mp hB
   exact ⟨x, by ext z; simp [show g (f x) = g y by simpa using hx]⟩
 
 private lemma ofFibers_inf {X κ₁ κ₂ : Type*} [Finite κ₁] [Finite κ₂] (g₁ : X → κ₁) (g₂ : X → κ₂) :
     ofFibers g₁ ⊓ ofFibers g₂ = ofFibers fun x ↦ (g₁ x, g₂ x) := by
   ext C; simp only [parts_inf, mem_erase, Set.bot_eq_empty, Finset.mem_image, mem_product,
     Prod.exists, mem_ofFibers_parts]
-  refine ⟨?_, fun ⟨x, h⟩ ↦ ⟨Set.nonempty_iff_ne_empty.mp ⟨x, h ▸ rfl⟩, _, _,
+  refine ⟨?_, fun ⟨x, h⟩ ↦ ⟨Set.ne_empty_iff_nonempty.mpr ⟨x, h ▸ rfl⟩, _, _,
     ⟨⟨x, rfl⟩, ⟨x, rfl⟩⟩, by rw [← h]; ext z; simp [Prod.ext_iff]⟩⟩
   rintro ⟨hC, -, -, ⟨⟨x₁, rfl⟩, ⟨x₂, rfl⟩⟩, rfl⟩
-  obtain ⟨x, hx₁, hx₂⟩ := Set.nonempty_iff_ne_empty.2 hC
+  obtain ⟨x, hx₁, hx₂⟩ := Set.ne_empty_iff_nonempty.mp hC
   exact ⟨x, by simp only [Set.mem_preimage, Set.mem_singleton_iff] at hx₁ hx₂; ext; simp [hx₁, hx₂]⟩
 
 private lemma ofFibers_comp_injective {X κ₁ κ₂ : Type*} [Finite κ₁] [Finite κ₂] {e : κ₁ → κ₂}
@@ -97,8 +102,8 @@ private lemma partitionEntropy_ofFibers {X κ : Type*} [MeasurableSpace X] [Fint
   have hparts : (Finpartition.ofFibers g).parts = (univ.image fun w : κ ↦ g ⁻¹' {w}).erase ∅ := by
     ext B; simp only [Finpartition.mem_ofFibers_parts, mem_erase, Finset.mem_image,
       mem_univ, true_and]
-    refine ⟨fun ⟨x, h⟩ ↦ ⟨Set.nonempty_iff_ne_empty.mp ⟨x, h ▸ rfl⟩, g x, h⟩, ?_⟩
-    rintro ⟨hB, w, rfl⟩; obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.mpr hB
+    refine ⟨fun ⟨x, h⟩ ↦ ⟨Set.ne_empty_iff_nonempty.mpr ⟨x, h ▸ rfl⟩, g x, h⟩, ?_⟩
+    rintro ⟨hB, w, rfl⟩; obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.mp hB
     exact ⟨x, by simpa using hx ▸ rfl⟩
   rw [partitionEntropy_def, hparts]; exact sum_erase_empty_image univ (fun w : κ ↦ g ⁻¹' {w})
     (fun _ _ _ _ hne ↦ (Set.disjoint_singleton.mpr hne).preimage g) _ (by simp)
@@ -129,7 +134,7 @@ private lemma dynamicalRefinement_coordZero_shift {A : Type*} [Finite A] [Nonemp
       Finpartition.ofFibers (prefixProj A n) := by induction n with
   | zero =>
     have huniv : (Set.univ : Set (ℕ → A)) ≠ ⊥ :=
-      Set.nonempty_iff_ne_empty.mp ⟨fun _ ↦ Classical.arbitrary A, Set.mem_univ _⟩
+      Set.ne_empty_iff_nonempty.mpr ⟨fun _ ↦ Classical.arbitrary A, Set.mem_univ _⟩
     ext B; rw [Finpartition.dynamicalRefinement_zero, Finpartition.parts_top huniv,
       mem_singleton, Finpartition.mem_ofFibers_parts]
     have h0 (ω₁ ω₂ : ℕ → A) : prefixProj A 0 ω₁ = prefixProj A 0 ω₂ := funext fun i ↦ i.elim0

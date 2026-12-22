@@ -36,6 +36,11 @@ fourth moments on $(\iota \to \mathrm{Bool}) \to \mathbb{R}$.
   `BooleanFunction.HasFourierDegreeLE.cubeExpect_pow_four_le_three_mul_sq`,
   `BooleanFunction.cubeExpect_fourierTruncProj_one_sq`,
   `BooleanFunction.cubeExpect_fourierTruncProj_one_pow_four`.
+
+## References
+
+* Aniruddha Biswas, Palash Sarkar, *Influence of a Set of Variables on a Boolean Function*,
+  arXiv:2107.08676 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -444,7 +449,7 @@ theorem cubeInner_walshChar [DecidableEq ι] (S T : Finset ι) :
     walshChar (symmDiff S T) from funext fun x ↦ (walshChar_symmDiff S T x).symm,
     cubeExpect_walshChar]
   have hiff : (symmDiff S T).Nonempty ↔ S ≠ T := by
-    rw [Finset.nonempty_iff_ne_empty, ne_eq]; exact not_iff_not.mpr symmDiff_eq_bot
+    rw [← Finset.ne_empty_iff_nonempty, ne_eq]; exact not_iff_not.mpr symmDiff_eq_bot
   by_cases hST : S = T <;> simp [hiff, hST]
 
 /-- Unnormalized character orthogonality over $\iota \to \mathrm{Bool}$. -/
@@ -605,7 +610,7 @@ theorem cubeVar_eq_sum_fourierCoeff_sq (f : Ω[ι] → ℝ) :
   rw [cubeVar_eq_sub, parseval,
     ← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ (∅ : Finset ι)), fourierCoeff_empty,
     add_sub_cancel_left]
-  refine Finset.sum_congr ?_ fun _ _ ↦ rfl; ext S; simp [Finset.nonempty_iff_ne_empty]
+  refine Finset.sum_congr ?_ fun _ _ ↦ rfl; ext S; simp
 
 /-- Homogeneous degree-$k$ Walsh–Fourier projection $f^{=k}$. -/
 def fourierLevelProj (k : ℕ) (f : Ω[ι] → ℝ) (x : Ω[ι]) : ℝ :=

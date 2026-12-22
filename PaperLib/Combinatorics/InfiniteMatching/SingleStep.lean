@@ -26,6 +26,11 @@ restrictions on either part.
 - `BipartiteGraph.exists_injective_adj_iff_isMuAdmissible_of_countable`,
   `BipartiteGraph.exists_isMatching_coversTop_univ_iff_isMuAdmissible_of_countable`: countable-$S$
   bipartite matching theorem.
+
+## References
+
+* J. Pascal Gollin, Attila Joó, *Matching variables to equations in infinite linear equation
+  systems*, arXiv:2211.12917 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -211,7 +216,7 @@ private lemma ord_sSup_le {s : Set Ordinal.{w}} {b : Ordinal.{w}} (h : ∀ x ∈
 
 private def cutSet {α : Ordinal.{w}} {I : Set (Set.Iio α)} {τ : Ordinal.{w + 1}}
     (π : Set.Iio τ ≃o ↥I) (β : Ordinal.{w}) : Set Ordinal.{w + 1} :=
-  {x | ∃ η : Set.Iio τ, (π η).1.1 < β ∧ x = η.1 + 1}
+  {x | ∃ η : Set.Iio τ, (π η).val.val < β ∧ x = η.val + 1}
 
 private noncomputable def cutOrd {α : Ordinal.{w}} {I : Set (Set.Iio α)} {τ : Ordinal.{w + 1}}
     (π : Set.Iio τ ≃o ↥I) (β : Ordinal.{w}) : Ordinal.{w + 1} :=
@@ -219,26 +224,26 @@ private noncomputable def cutOrd {α : Ordinal.{w}} {I : Set (Set.Iio α)} {τ :
 
 private lemma cutSet_bddAbove {α : Ordinal.{w}} {I : Set (Set.Iio α)} {τ : Ordinal.{w + 1}}
     (π : Set.Iio τ ≃o ↥I) (β : Ordinal.{w}) : BddAbove (cutSet π β) :=
-  ⟨τ, fun _ ⟨η, _, hx⟩ ↦ hx ▸ Order.add_one_le_of_lt η.2.out⟩
+  ⟨τ, fun _ ⟨η, _, hx⟩ ↦ hx ▸ Order.add_one_le_of_lt η.property.out⟩
 
 private lemma cutOrd_le {α : Ordinal.{w}} {I : Set (Set.Iio α)} {τ : Ordinal.{w + 1}}
     (π : Set.Iio τ ≃o ↥I) (β : Ordinal.{w}) : cutOrd π β ≤ τ :=
-  ord_sSup_le fun _ ⟨η, _, hx⟩ ↦ hx ▸ Order.add_one_le_of_lt η.2.out
+  ord_sSup_le fun _ ⟨η, _, hx⟩ ↦ hx ▸ Order.add_one_le_of_lt η.property.out
 
 private lemma lt_cutOrd_iff {α : Ordinal.{w}} {I : Set (Set.Iio α)} {τ : Ordinal.{w + 1}}
     (π : Set.Iio τ ≃o ↥I) (β : Ordinal.{w}) (ζ : Ordinal.{w + 1}) :
-    ζ < cutOrd π β ↔ ∃ hζ : ζ < τ, (π ⟨ζ, hζ⟩).1.1 < β := by
+    ζ < cutOrd π β ↔ ∃ hζ : ζ < τ, (π ⟨ζ, hζ⟩).val.val < β := by
   refine ⟨fun hlt ↦ ?_, fun ⟨hζ, hβ⟩ ↦
     (lt_add_one ζ).trans_le (le_csSup (cutSet_bddAbove π β) ⟨⟨ζ, hζ⟩, hβ, rfl⟩)⟩
   have hne : (cutSet π β).Nonempty := by
     by_contra hemp
     rw [Set.not_nonempty_iff_eq_empty] at hemp
     change ζ < sSup (cutSet π β) at hlt
-    rw [hemp, csSup_empty] at hlt
+    rw [hemp, sSup_empty] at hlt
     exact not_lt_bot hlt
   obtain ⟨_, ⟨η, hηβ, rfl⟩, hζη⟩ := (lt_csSup_iff (cutSet_bddAbove π β) hne).mp hlt
-  have hle : ζ ≤ η.1 := Order.lt_add_one_iff.mp hζη
-  have hζ : ζ < τ := lt_of_le_of_lt hle η.2.out
+  have hle : ζ ≤ η.val := Order.lt_add_one_iff.mp hζη
+  have hζ : ζ < τ := lt_of_le_of_lt hle η.property.out
   have hπ_le : π ⟨ζ, hζ⟩ ≤ π η := π.monotone (Subtype.mk_le_mk.mpr hle)
   exact ⟨hζ, lt_of_le_of_lt (Subtype.mk_le_mk.mp (Subtype.mk_le_mk.mp hπ_le)) hηβ⟩
 
@@ -258,40 +263,41 @@ private lemma cutOrd_mono {α : Ordinal.{w}} {I : Set (Set.Iio α)} {τ : Ordina
     exact ((lt_cutOrd_iff π β _).mpr ⟨hζ, lt_of_lt_of_le hζβ h⟩).false
 
 private lemma cutOrd_apply_val {α : Ordinal.{w}} {I : Set (Set.Iio α)} {τ : Ordinal.{w + 1}}
-    (π : Set.Iio τ ≃o ↥I) (η : Set.Iio τ) : cutOrd π (π η).1.1 = η.1 :=
+    (π : Set.Iio τ ≃o ↥I) (η : Set.Iio τ) : cutOrd π (π η).val.val = η.val :=
   ord_eq_of_forall_lt_iff fun ζ ↦ by
     rw [lt_cutOrd_iff]
     refine ⟨fun ⟨hζ, hlt⟩ ↦ ?_, fun hlt ↦ ?_⟩
     · have hπ : π ⟨ζ, hζ⟩ < π η := Subtype.mk_lt_mk.mpr (Subtype.mk_lt_mk.mpr hlt)
       exact Subtype.mk_lt_mk.mp (π.lt_iff_lt.mp hπ)
-    · have hζ : ζ < τ := hlt.trans η.2.out
+    · have hζ : ζ < τ := hlt.trans η.property.out
       have hπ : π ⟨ζ, hζ⟩ < π η := π.lt_iff_lt.mpr (Subtype.mk_lt_mk.mpr hlt)
       exact ⟨hζ, Subtype.mk_lt_mk.mp (Subtype.mk_lt_mk.mp hπ)⟩
 
 private lemma cutOrd_add_one_of_notMem {α : Ordinal.{w}} {I : Set (Set.Iio α)}
     {τ : Ordinal.{w + 1}} (π : Set.Iio τ ≃o ↥I) (δ : Set.Iio α) (hnot : δ ∉ I) :
-    cutOrd π (δ.1 + 1) = cutOrd π δ.1 :=
+    cutOrd π (δ.val + 1) = cutOrd π δ.val :=
   ord_eq_of_forall_lt_iff fun ζ ↦ by
     simp only [lt_cutOrd_iff]
-    refine ⟨fun ⟨hζ, hlt⟩ ↦ ⟨hζ, ?_⟩, fun ⟨hζ, hlt⟩ ↦ ⟨hζ, hlt.trans (lt_add_one δ.1)⟩⟩
+    refine ⟨fun ⟨hζ, hlt⟩ ↦ ⟨hζ, ?_⟩, fun ⟨hζ, hlt⟩ ↦ ⟨hζ, hlt.trans (lt_add_one δ.val)⟩⟩
     rcases (Order.lt_add_one_iff.mp hlt).lt_or_eq with h | hEq
     · exact h
-    · exact False.elim (hnot (Subtype.ext hEq ▸ (π ⟨ζ, hζ⟩).2))
+    · exact False.elim (hnot (Subtype.ext hEq ▸ (π ⟨ζ, hζ⟩).property))
 
 private lemma cutOrd_add_one_of_mem {α : Ordinal.{w}} {I : Set (Set.Iio α)}
     {τ : Ordinal.{w + 1}} (π : Set.Iio τ ≃o ↥I) (δ : Set.Iio α) (hmem : δ ∈ I) :
-    cutOrd π (δ.1 + 1) = (π.symm ⟨δ, hmem⟩).1 + 1 := by
+    cutOrd π (δ.val + 1) = (π.symm ⟨δ, hmem⟩).val + 1 := by
   let η₀ := π.symm ⟨δ, hmem⟩
-  have hπη₀ : (π η₀).1.1 = δ.1 := congrArg (fun x : ↥I ↦ x.1.1) (π.apply_symm_apply ⟨δ, hmem⟩)
+  have hπη₀ : (π η₀).val.val = δ.val :=
+      congrArg (fun x : ↥I ↦ x.val.val) (π.apply_symm_apply ⟨δ, hmem⟩)
   refine ord_eq_of_forall_lt_iff fun ζ ↦ ?_
   rw [lt_cutOrd_iff, Order.lt_add_one_iff]
   refine ⟨fun ⟨hζ, hlt⟩ ↦ ?_, fun hle ↦ ?_⟩
-  · have hle_δ : (π ⟨ζ, hζ⟩).1.1 ≤ (π η₀).1.1 := hπη₀.symm ▸ Order.lt_add_one_iff.mp hlt
+  · have hle_δ : (π ⟨ζ, hζ⟩).val.val ≤ (π η₀).val.val := hπη₀.symm ▸ Order.lt_add_one_iff.mp hlt
     have hπ : π ⟨ζ, hζ⟩ ≤ π η₀ := Subtype.mk_le_mk.mpr (Subtype.mk_le_mk.mpr hle_δ)
     exact Subtype.mk_le_mk.mp (π.le_iff_le.mp hπ)
-  · have hζ : ζ < τ := lt_of_le_of_lt hle η₀.2.out
+  · have hζ : ζ < τ := lt_of_le_of_lt hle η₀.property.out
     have hπ : π ⟨ζ, hζ⟩ ≤ π η₀ := π.le_iff_le.mpr (Subtype.mk_le_mk.mpr hle)
-    have hle_δ : (π ⟨ζ, hζ⟩).1.1 ≤ δ.1 :=
+    have hle_δ : (π ⟨ζ, hζ⟩).val.val ≤ δ.val :=
       hπη₀ ▸ Subtype.mk_le_mk.mp (Subtype.mk_le_mk.mp hπ)
     exact ⟨hζ, Order.lt_add_one_iff.mpr hle_δ⟩
 
@@ -304,31 +310,33 @@ private lemma isSaturated_subStr {S : Type u} {T : Type v} {G : BipartiteGraph S
     {S' : Set S} {T' : Set T} {α : Ordinal.{w}} {f : Set.Iio α → S ⊕ T}
     (hf_sat : G.IsSaturated f) {τ : Ordinal.{w + 1}}
     (π : Set.Iio τ ≃o ↥{ξ : Set.Iio α | memPartSet S' T' (f ξ)}) :
-    (G.induce S' T').IsSaturated (fun η : Set.Iio τ ↦ extractPartVal (f (π η).1) (π η).2) := by
+    (G.induce S' T').IsSaturated (fun η : Set.Iio τ ↦ extractPartVal (f (π η).val)
+        (π η).property) := by
   rw [isSaturated_def]
   intro η s' hs' t' ht'
-  have hf_val : f (π η).1 = Sum.inl s'.1 := by
+  have hf_val : f (π η).val = Sum.inl s'.val := by
     have h := congrArg (Sum.map Subtype.val Subtype.val) hs'
     rwa [map_extractPartVal] at h
-  have hadj : t'.1 ∈ G.topNeighborSet s'.1 := (induce_adj G S' T' s' t').mp ht'
-  obtain ⟨ζ₀, hζ₀⟩ := mem_botRange_iff.mp ((isSaturated_def G f).mp hf_sat (π η).1 s'.1 hf_val hadj)
+  have hadj : t'.val ∈ G.topNeighborSet s'.val := (induce_adj G S' T' s' t').mp ht'
+  obtain ⟨ζ₀, hζ₀⟩ :=
+      mem_botRange_iff.mp ((isSaturated_def G f).mp hf_sat (π η).val s'.val hf_val hadj)
   rw [restrictLe_apply] at hζ₀
-  let ξ₀ : Set.Iio α := ⟨ζ₀.1, ζ₀.2.out.trans (π η).1.2.out⟩
+  let ξ₀ : Set.Iio α := ⟨ζ₀.val, ζ₀.property.out.trans (π η).val.property.out⟩
   have hξ₀_mem : memPartSet S' T' (f ξ₀) := by
-    change memPartSet S' T' (f ⟨ζ₀.1, _⟩); rw [hζ₀]; exact t'.2
+    change memPartSet S' T' (f ⟨ζ₀.val, _⟩); rw [hζ₀]; exact t'.property
   let η₀ : Set.Iio τ := π.symm ⟨ξ₀, hξ₀_mem⟩
-  have hη₀_lt : η₀.1 < η.1 := by
+  have hη₀_lt : η₀.val < η.val := by
     have hlt_I : (⟨ξ₀, hξ₀_mem⟩ : ↥{ξ : Set.Iio α | memPartSet S' T' (f ξ)}) < π η :=
-      Subtype.mk_lt_mk.mpr (Subtype.mk_lt_mk.mpr ζ₀.2.out)
+      Subtype.mk_lt_mk.mpr (Subtype.mk_lt_mk.mpr ζ₀.property.out)
     exact Subtype.mk_lt_mk.mp (π.lt_iff_lt.mp ((π.apply_symm_apply ⟨ξ₀, hξ₀_mem⟩).symm ▸ hlt_I))
-  refine mem_botRange_iff.mpr ⟨⟨η₀.1, hη₀_lt⟩, ?_⟩
+  refine mem_botRange_iff.mpr ⟨⟨η₀.val, hη₀_lt⟩, ?_⟩
   rw [restrictLe_apply]
-  have hmap : Sum.map Subtype.val Subtype.val (extractPartVal (f (π η₀).1) (π η₀).2) =
-      Sum.inr t'.1 := by
+  have hmap : Sum.map Subtype.val Subtype.val (extractPartVal (f (π η₀).val) (π η₀).property) =
+      Sum.inr t'.val := by
     rw [map_extractPartVal]
-    have hπ₀ : (π η₀).1 = ξ₀ := congrArg Subtype.val (π.apply_symm_apply ⟨ξ₀, hξ₀_mem⟩)
+    have hπ₀ : (π η₀).val = ξ₀ := congrArg Subtype.val (π.apply_symm_apply ⟨ξ₀, hξ₀_mem⟩)
     rw [hπ₀]; exact hζ₀
-  rcases hex : extractPartVal (f (π η₀).1) (π η₀).2 with a | b
+  rcases hex : extractPartVal (f (π η₀).val) (π η₀).property with a | b
   · simp [hex] at hmap
   · simp only [hex, Sum.map_inr, Sum.inr.injEq] at hmap
     exact congrArg Sum.inr (Subtype.ext hmap)
@@ -337,22 +345,22 @@ private lemma subMargin_succ_step {S : Type u} {T : Type v} {S' : Set S} {T' : S
     {α : Ordinal.{w}} {f : Set.Iio α → S ⊕ T} {τ : Ordinal.{w + 1}}
     (π : Set.Iio τ ≃o ↥{ξ : Set.Iio α | memPartSet S' T' (f ξ)})
     (δ : Set.Iio α) (v : S' ⊕ T') (hfv : f δ = Sum.map Subtype.val Subtype.val v) :
-    ∃ (η₀ : Set.Iio τ) (hη_le : η₀.1 + 1 ≤ τ),
-      cutOrd π δ.1 = η₀.1 ∧
-      cutOrd π (δ.1 + 1) = η₀.1 + 1 ∧
-      restrictLe (fun η : Set.Iio τ ↦ extractPartVal (f (π η).1) (π η).2) hη_le
-        ⟨η₀.1, lt_add_one η₀.1⟩ = v := by
+    ∃ (η₀ : Set.Iio τ) (hη_le : η₀.val + 1 ≤ τ),
+      cutOrd π δ.val = η₀.val ∧
+      cutOrd π (δ.val + 1) = η₀.val + 1 ∧
+      restrictLe (fun η : Set.Iio τ ↦ extractPartVal (f (π η).val) (π η).property) hη_le
+        ⟨η₀.val, lt_add_one η₀.val⟩ = v := by
   have hmem : δ ∈ {ξ : Set.Iio α | memPartSet S' T' (f ξ)} := by
     change memPartSet S' T' (f δ); rw [hfv]; rcases v with ⟨_, hs⟩ | ⟨_, ht⟩ <;> assumption
   let η₀ := π.symm ⟨δ, hmem⟩
-  have hπ_val : (π η₀).1 = δ := congrArg Subtype.val (π.apply_symm_apply ⟨δ, hmem⟩)
-  have hcut_δ : cutOrd π δ.1 = η₀.1 := congrArg Subtype.val hπ_val ▸ cutOrd_apply_val π η₀
-  have hη_le : η₀.1 + 1 ≤ τ := Order.add_one_le_of_lt η₀.2.out
+  have hπ_val : (π η₀).val = δ := congrArg Subtype.val (π.apply_symm_apply ⟨δ, hmem⟩)
+  have hcut_δ : cutOrd π δ.val = η₀.val := congrArg Subtype.val hπ_val ▸ cutOrd_apply_val π η₀
+  have hη_le : η₀.val + 1 ≤ τ := Order.add_one_le_of_lt η₀.property.out
   refine ⟨η₀, hη_le, hcut_δ, cutOrd_add_one_of_mem π δ hmem, ?_⟩
   rw [restrictLe_apply]
-  have hEq_η : (⟨η₀.1, lt_of_lt_of_le (lt_add_one η₀.1) hη_le⟩ : Set.Iio τ) = η₀ := rfl
+  have hEq_η : (⟨η₀.val, lt_of_lt_of_le (lt_add_one η₀.val) hη_le⟩ : Set.Iio τ) = η₀ := rfl
   rw [hEq_η]
-  have hmap : Sum.map Subtype.val Subtype.val (extractPartVal (f (π η₀).1) (π η₀).2) =
+  have hmap : Sum.map Subtype.val Subtype.val (extractPartVal (f (π η₀).val) (π η₀).property) =
       Sum.map Subtype.val Subtype.val v := by
     rw [map_extractPartVal, hπ_val, hfv]
   exact (Subtype.val_injective.sumMap Subtype.val_injective) hmap
@@ -371,11 +379,11 @@ private lemma exists_subMargin {S : Type u} {T : Type v} {G : BipartiteGraph S T
         (∀ t ∈ T', f ⟨δ, lt_of_lt_of_le (lt_add_one δ) hδ1⟩ = Sum.inr t →
           a (δ + 1) = a δ + ((1 : ℤ) : EInt))) ∧
       (∀ (β : Ordinal.{w}), Order.IsSuccLimit β → β ≤ α →
-        a β ≤ ⨆ γ : Set.Iio β, ⨅ δ ∈ Set.Ici γ, a δ.1) := by
+        a β ≤ ⨆ γ : Set.Iio β, ⨅ δ ∈ Set.Ici γ, a δ.val) := by
   let I : Set (Set.Iio α) := {ξ | memPartSet S' T' (f ξ)}
   let τ : Ordinal.{w + 1} := Ordinal.type (· < · : ↥I → ↥I → Prop)
   let π : Set.Iio τ ≃o ↥I := OrderIso.ofRelIsoLT (Ordinal.enum (· < ·))
-  let F : Set.Iio τ → S' ⊕ T' := fun η ↦ extractPartVal (f (π η).1) (π η).2
+  let F : Set.Iio τ → S' ⊕ T' := fun η ↦ extractPartVal (f (π η).val) (π η).property
   have hF_inj : Function.Injective F := fun η₁ η₂ hEq ↦ by
     have hmap := congrArg (Sum.map Subtype.val Subtype.val) hEq
     rw [map_extractPartVal, map_extractPartVal] at hmap
@@ -401,12 +409,12 @@ private lemma exists_subMargin {S : Type u} {T : Type v} {G : BipartiteGraph S T
       dsimp only [a]
       rw [mu_restrictLe_congr F _ hη_le hcut_succ, mu_add_one_inr hlast,
         restrictLe_restrictLe, mu_restrictLe_congr F _ _ hcut_δ.symm]
-  · by_cases hstab : ∃ γ₀ : Set.Iio β, cutOrd π β ≤ cutOrd π γ₀.1
+  · by_cases hstab : ∃ γ₀ : Set.Iio β, cutOrd π β ≤ cutOrd π γ₀.val
     · obtain ⟨γ₀, hγ₀⟩ := hstab
       refine le_iSup_of_le γ₀ (le_iInf₂ fun δ (hδ : γ₀ ≤ δ) ↦ ?_)
-      have hEq : cutOrd π β = cutOrd π δ.1 :=
+      have hEq : cutOrd π β = cutOrd π δ.val :=
         le_antisymm (hγ₀.trans (cutOrd_mono π (Subtype.mk_le_mk.mp hδ)))
-          (cutOrd_mono π δ.2.out.le)
+          (cutOrd_mono π δ.property.out.le)
       exact (mu_restrictLe_congr F _ _ hEq).le
     · push Not at hstab
       have hlim_cut : Order.IsSuccLimit (cutOrd π β) := by
@@ -415,21 +423,21 @@ private lemma exists_subMargin {S : Type u} {T : Type v} {G : BipartiteGraph S T
         rw [Order.isSuccPrelimit_iff_succ_lt]
         intro ζ hζ
         obtain ⟨hζτ, hζβ⟩ := (lt_cutOrd_iff π β ζ).mp hζ
-        have hγ₁ : (π ⟨ζ, hζτ⟩).1.1 + 1 < β := hβ.add_one_lt hζβ
-        have hζ_lt : ζ < cutOrd π ((π ⟨ζ, hζτ⟩).1.1 + 1) :=
+        have hγ₁ : (π ⟨ζ, hζτ⟩).val.val + 1 < β := hβ.add_one_lt hζβ
+        have hζ_lt : ζ < cutOrd π ((π ⟨ζ, hζτ⟩).val.val + 1) :=
           (lt_cutOrd_iff π _ ζ).mpr ⟨hζτ, lt_add_one _⟩
         exact (Order.succ_le_of_lt hζ_lt).trans_lt (hstab ⟨_, hγ₁⟩)
       dsimp only [a]
       rw [mu_limit_eq_iSup_iInf hlim_cut]
       refine iSup_le fun η₀ ↦ ?_
-      obtain ⟨hη₀τ, hη₀β⟩ := (lt_cutOrd_iff π β η₀.1).mp η₀.2.out
-      let γ₀ : Set.Iio β := ⟨(π ⟨η₀.1, hη₀τ⟩).1.1, hη₀β⟩
-      have hcut_γ₀ : cutOrd π γ₀.1 = η₀.1 := cutOrd_apply_val π ⟨η₀.1, hη₀τ⟩
+      obtain ⟨hη₀τ, hη₀β⟩ := (lt_cutOrd_iff π β η₀.val).mp η₀.property.out
+      let γ₀ : Set.Iio β := ⟨(π ⟨η₀.val, hη₀τ⟩).val.val, hη₀β⟩
+      have hcut_γ₀ : cutOrd π γ₀.val = η₀.val := cutOrd_apply_val π ⟨η₀.val, hη₀τ⟩
       refine le_iSup_of_le γ₀ (le_iInf₂ fun δ (hδ : γ₀ ≤ δ) ↦ ?_)
-      have hδ_lt : cutOrd π δ.1 < cutOrd π β := hstab δ
-      have hη₀_le : η₀ ≤ ⟨cutOrd π δ.1, hδ_lt⟩ :=
+      have hδ_lt : cutOrd π δ.val < cutOrd π β := hstab δ
+      have hη₀_le : η₀ ≤ ⟨cutOrd π δ.val, hδ_lt⟩ :=
         Subtype.mk_le_mk.mpr (hcut_γ₀ ▸ cutOrd_mono π (Subtype.mk_le_mk.mp hδ))
-      exact (iInf₂_le ⟨cutOrd π δ.1, hδ_lt⟩ hη₀_le).trans_eq (by rw [restrictLe_restrictLe])
+      exact (iInf₂_le ⟨cutOrd π δ.val, hδ_lt⟩ hη₀_le).trans_eq (by rw [restrictLe_restrictLe])
 
 /-- **Half-Split Gluing Lemma** (complement form, generalized without cross-edge restrictions): if
 both `(G.induce S₁ T₁)` and `(G.induce S₁ᶜ T₁ᶜ)` are $\mu$-admissible, then `G` is
@@ -484,10 +492,10 @@ theorem IsMuAdmissible.of_compl {S : Type u} {T : Type v} {G : BipartiteGraph S 
       rw [mu_limit_eq_iSup_iInf hβ]
       refine eint_add_le_iSup_iInf (ha_nn β hβα) (hb_nn β hβα)
         (ha_lim β hβ hβα) (hb_lim β hβ hβα)
-        (fun γ ↦ ha_nn γ.1 (γ.2.out.le.trans hβα))
-        (fun γ ↦ hb_nn γ.1 (γ.2.out.le.trans hβα)) fun γ ↦ ?_
+        (fun γ ↦ ha_nn γ.val (γ.property.out.le.trans hβα))
+        (fun γ ↦ hb_nn γ.val (γ.property.out.le.trans hβα)) fun γ ↦ ?_
       rw [restrictLe_restrictLe]
-      exact ih γ.1 γ.2.out (γ.2.out.le.trans hβα)
+      exact ih γ.val γ.property.out (γ.property.out.le.trans hβα)
   have h0 : (0 : EInt) ≤ a α + b α := by
     simpa [eint_zero_add] using eint_add_le_add (ha_nn α le_rfl) (hb_nn α le_rfl)
   simpa using h0.trans (hmain α le_rfl)
@@ -554,25 +562,25 @@ private noncomputable def concatStr {X : Type*} {α β : Ordinal.{w}}
     (f : Set.Iio α → X) (g : Set.Iio β → X) : Set.Iio (α + β) → X :=
   fun ξ ↦ by
     classical
-    exact if h : ξ.1 < α then f ⟨ξ.1, h⟩
-      else g ⟨ξ.1 - α, (Ordinal.sub_lt_of_le (not_lt.mp h)).mpr ξ.2.out⟩
+    exact if h : ξ.val < α then f ⟨ξ.val, h⟩
+      else g ⟨ξ.val - α, (Ordinal.sub_lt_of_le (not_lt.mp h)).mpr ξ.property.out⟩
 
 private lemma concatStr_apply_lt {X : Type*} {α β : Ordinal.{w}}
-    (f : Set.Iio α → X) (g : Set.Iio β → X) {ξ : Set.Iio (α + β)} (h : ξ.1 < α) :
-    concatStr f g ξ = f ⟨ξ.1, h⟩ := by
+    (f : Set.Iio α → X) (g : Set.Iio β → X) {ξ : Set.Iio (α + β)} (h : ξ.val < α) :
+    concatStr f g ξ = f ⟨ξ.val, h⟩ := by
   unfold concatStr; simp only [h, ↓reduceDIte]
 
 private lemma concatStr_apply_not_lt {X : Type*} {α β : Ordinal.{w}}
-    (f : Set.Iio α → X) (g : Set.Iio β → X) {ξ : Set.Iio (α + β)} (h : ¬ ξ.1 < α) :
-    concatStr f g ξ = g ⟨ξ.1 - α, (Ordinal.sub_lt_of_le (not_lt.mp h)).mpr ξ.2.out⟩ := by
+    (f : Set.Iio α → X) (g : Set.Iio β → X) {ξ : Set.Iio (α + β)} (h : ¬ ξ.val < α) :
+    concatStr f g ξ = g ⟨ξ.val - α, (Ordinal.sub_lt_of_le (not_lt.mp h)).mpr ξ.property.out⟩ := by
   unfold concatStr; simp only [h, ↓reduceDIte]
 
 private lemma concatStr_apply_add {X : Type*} {α β : Ordinal.{w}}
     (f : Set.Iio α → X) (g : Set.Iio β → X) (η : Set.Iio β) :
-    concatStr f g ⟨α + η.1, (add_lt_add_iff_left α).mpr η.2.out⟩ = g η := by
-  have hnot : ¬ α + η.1 < α := not_lt_of_ge le_self_add
+    concatStr f g ⟨α + η.val, (add_lt_add_iff_left α).mpr η.property.out⟩ = g η := by
+  have hnot : ¬ α + η.val < α := not_lt_of_ge le_self_add
   rw [concatStr_apply_not_lt f g hnot]
-  congr 1; ext; exact Ordinal.add_sub_cancel α η.1
+  congr 1; ext; exact Ordinal.add_sub_cancel α η.val
 
 private lemma injective_concatStr {X : Type*} {α β : Ordinal.{w}}
     {f : Set.Iio α → X} {g : Set.Iio β → X}
@@ -580,7 +588,7 @@ private lemma injective_concatStr {X : Type*} {α β : Ordinal.{w}}
     (hdisj : ∀ ξ η, f ξ ≠ g η) :
     Function.Injective (concatStr f g) := by
   intro ξ₁ ξ₂ hEq
-  by_cases h₁ : ξ₁.1 < α <;> by_cases h₂ : ξ₂.1 < α
+  by_cases h₁ : ξ₁.val < α <;> by_cases h₂ : ξ₂.val < α
   · rw [concatStr_apply_lt f g h₁, concatStr_apply_lt f g h₂] at hEq
     exact Subtype.ext (Subtype.mk.inj (hf hEq))
   · rw [concatStr_apply_lt f g h₁, concatStr_apply_not_lt f g h₂] at hEq
@@ -596,7 +604,7 @@ private lemma injective_concatStr {X : Type*} {α β : Ordinal.{w}}
 private lemma restrictLe_concatStr_left {X : Type*} {α β : Ordinal.{w}}
     (f : Set.Iio α → X) (g : Set.Iio β → X) :
     restrictLe (concatStr f g) (le_self_add : α ≤ α + β) = f := by
-  ext ξ; exact concatStr_apply_lt f g ξ.2.out
+  ext ξ; exact concatStr_apply_lt f g ξ.property.out
 
 private lemma restrictLe_concatStr_add {X : Type*} {α β γ : Ordinal.{w}}
     (f : Set.Iio α → X) (g : Set.Iio β → X) (hγ : γ ≤ β) :
@@ -604,16 +612,17 @@ private lemma restrictLe_concatStr_add {X : Type*} {α β γ : Ordinal.{w}}
       concatStr f (restrictLe g hγ) := by
   ext ξ
   rw [restrictLe_apply]
-  let ξ' : Set.Iio (α + β) := ⟨ξ.1, lt_of_lt_of_le ξ.2.out ((add_le_add_iff_left α).mpr hγ)⟩
+  let ξ' : Set.Iio (α + β) :=
+      ⟨ξ.val, lt_of_lt_of_le ξ.property.out ((add_le_add_iff_left α).mpr hγ)⟩
   change concatStr f g ξ' = concatStr f (restrictLe g hγ) ξ
-  by_cases h : ξ.1 < α
+  by_cases h : ξ.val < α
   · rw [concatStr_apply_lt (ξ := ξ') f g h, concatStr_apply_lt f (restrictLe g hγ) h]
   · rw [concatStr_apply_not_lt (ξ := ξ') f g h,
       concatStr_apply_not_lt f (restrictLe g hγ) h, restrictLe_apply]
 
 private def iioEqIso {a b : Ordinal.{w}} (h : a = b) : Set.Iio a ≃o Set.Iio b where
-  toFun x := ⟨x.1, h ▸ x.2⟩
-  invFun y := ⟨y.1, h.symm ▸ y.2⟩
+  toFun x := ⟨x.val, h ▸ x.property⟩
+  invFun y := ⟨y.val, h.symm ▸ y.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
@@ -625,7 +634,7 @@ private lemma mu_concatStr_of_mu_eq_int {S : Type u} {T : Type v} {α β : Ordin
   induction β using Ordinal.limitRecOn with
   | zero =>
     have hcomp : concatStr f g ∘ iioEqIso (add_zero α).symm = f := by
-      ext ξ; simp only [Function.comp_apply, iioEqIso]; exact concatStr_apply_lt f g ξ.2.out
+      ext ξ; simp only [Function.comp_apply, iioEqIso]; exact concatStr_apply_lt f g ξ.property.out
     rw [← mu_comp_orderIso (concatStr f g) (iioEqIso (add_zero α).symm), hcomp, hf, mu_zero,
       eint_zero_add]
   | add_one γ ih =>
@@ -651,51 +660,51 @@ private lemma mu_concatStr_of_mu_eq_int {S : Type u} {T : Type v} {α β : Ordin
     have hβ0 : 0 < β := hβ.bot_lt
     have hne : Nonempty (Set.Iio β) := ⟨⟨0, hβ0⟩⟩
     have htail : ∀ η : Set.Iio β,
-        mu (restrictLe (concatStr f g) ((add_lt_add_iff_left α).mpr η.2.out).le) =
-          eintAddIntIso k (mu (restrictLe g η.2.out.le)) := fun η ↦ by
-      rw [restrictLe_concatStr_add f g η.2.out.le]
-      exact ih η.1 η.2.out (restrictLe g η.2.out.le)
+        mu (restrictLe (concatStr f g) ((add_lt_add_iff_left α).mpr η.property.out).le) =
+          eintAddIntIso k (mu (restrictLe g η.property.out.le)) := fun η ↦ by
+      rw [restrictLe_concatStr_add f g η.property.out.le]
+      exact ih η.val η.property.out (restrictLe g η.property.out.le)
     rw [mu_limit_eq_iSup_iInf hαβ, mu_limit_eq_iSup_iInf hβ]
     change _ = eintAddIntIso k _
     rw [(eintAddIntIso k).map_iSup]
     refine le_antisymm ?_ ?_
     · refine iSup_le fun γ ↦ ?_
-      by_cases hγα : γ.1 < α
+      by_cases hγα : γ.val < α
       · refine le_iSup_of_le ⟨0, hβ0⟩ ?_
         rw [(eintAddIntIso k).map_iInf]
         refine le_iInf fun η ↦ ?_
         rw [(eintAddIntIso k).map_iInf]
         refine le_iInf fun _ ↦ ?_
-        let δ : Set.Iio (α + β) := ⟨α + η.1, (add_lt_add_iff_left α).mpr η.2.out⟩
+        let δ : Set.Iio (α + β) := ⟨α + η.val, (add_lt_add_iff_left α).mpr η.property.out⟩
         have hγδ : γ ≤ δ := Subtype.mk_le_mk.mpr (hγα.le.trans le_self_add)
         exact (iInf₂_le δ hγδ).trans_eq (htail η)
-      · have hαγ : α ≤ γ.1 := not_lt.mp hγα
-        let η₀ : Set.Iio β := ⟨γ.1 - α, (Ordinal.sub_lt_of_le hαγ).mpr γ.2.out⟩
+      · have hαγ : α ≤ γ.val := not_lt.mp hγα
+        let η₀ : Set.Iio β := ⟨γ.val - α, (Ordinal.sub_lt_of_le hαγ).mpr γ.property.out⟩
         refine le_iSup_of_le η₀ ?_
         rw [(eintAddIntIso k).map_iInf]
         refine le_iInf fun η ↦ ?_
         rw [(eintAddIntIso k).map_iInf]
         refine le_iInf fun (hη : η₀ ≤ η) ↦ ?_
-        let δ : Set.Iio (α + β) := ⟨α + η.1, (add_lt_add_iff_left α).mpr η.2.out⟩
+        let δ : Set.Iio (α + β) := ⟨α + η.val, (add_lt_add_iff_left α).mpr η.property.out⟩
         have hγδ : γ ≤ δ := Subtype.mk_le_mk.mpr <| by
           rw [← Ordinal.add_sub_cancel_of_le hαγ]
           exact (add_le_add_iff_left α).mpr (Subtype.mk_le_mk.mp hη)
         exact (iInf₂_le δ hγδ).trans_eq (htail η)
     · refine iSup_le fun η₀ ↦ ?_
-      let γ₀ : Set.Iio (α + β) := ⟨α + η₀.1, (add_lt_add_iff_left α).mpr η₀.2.out⟩
+      let γ₀ : Set.Iio (α + β) := ⟨α + η₀.val, (add_lt_add_iff_left α).mpr η₀.property.out⟩
       refine le_iSup_of_le γ₀ ?_
       rw [(eintAddIntIso k).map_iInf]
       refine le_iInf₂ fun δ (hδ : γ₀ ≤ δ) ↦ ?_
-      have hαδ : α ≤ δ.1 := le_self_add.trans (Subtype.mk_le_mk.mp hδ)
-      let η : Set.Iio β := ⟨δ.1 - α, (Ordinal.sub_lt_of_le hαδ).mpr δ.2.out⟩
+      have hαδ : α ≤ δ.val := le_self_add.trans (Subtype.mk_le_mk.mp hδ)
+      let η : Set.Iio β := ⟨δ.val - α, (Ordinal.sub_lt_of_le hαδ).mpr δ.property.out⟩
       have hη₀_le : η₀ ≤ η := Subtype.mk_le_mk.mpr <| by
         have hle := Subtype.mk_le_mk.mp hδ
         rwa [Ordinal.le_sub_of_le hαδ]
-      have hδ_eq : α + η.1 = δ.1 := Ordinal.add_sub_cancel_of_le hαδ
-      have hmu_eq : mu (restrictLe (concatStr f g) δ.2.out.le) =
-          eintAddIntIso k (mu (restrictLe g η.2.out.le)) := by
-        rw [mu_restrictLe_congr (concatStr f g) δ.2.out.le
-          ((add_lt_add_iff_left α).mpr η.2.out).le hδ_eq.symm]
+      have hδ_eq : α + η.val = δ.val := Ordinal.add_sub_cancel_of_le hαδ
+      have hmu_eq : mu (restrictLe (concatStr f g) δ.property.out.le) =
+          eintAddIntIso k (mu (restrictLe g η.property.out.le)) := by
+        rw [mu_restrictLe_congr (concatStr f g) δ.property.out.le
+          ((add_lt_add_iff_left α).mpr η.property.out).le hδ_eq.symm]
         exact htail η
       exact ((iInf_le _ η).trans
         (by rw [(eintAddIntIso k).map_iInf]; exact iInf_le _ hη₀_le)).trans_eq hmu_eq.symm
@@ -726,8 +735,8 @@ private instance instPartialOrderTightPrefix {A : Type u} {T : Type v}
 private def emptyTightPrefix {A : Type u} {T : Type v} (H : BipartiteGraph A T) :
     TightPrefix H where
   len := 0
-  str ξ := False.elim (not_lt_bot ξ.2.out)
-  inj ξ := False.elim (not_lt_bot ξ.2.out)
+  str ξ := False.elim (not_lt_bot ξ.property.out)
+  inj ξ := False.elim (not_lt_bot ξ.property.out)
   sat := isSaturated_zero H _
   mu_zero := mu_zero _
 
@@ -752,41 +761,41 @@ private lemma exists_max_tightPrefix {A : Type u} {T : Type v} {H : BipartiteGra
   have hL_ne : L.Nonempty := hCne.image TightPrefix.len
   let αbar : Ordinal.{max u v} := sSup L
   have hp_le : ∀ p ∈ C, p.len ≤ αbar := fun p hp ↦ le_csSup hL_bdd ⟨p, hp, rfl⟩
-  have hex_p : ∀ ξ : Set.Iio αbar, ∃ p ∈ C, ξ.1 < p.len := fun ξ ↦ by
-    obtain ⟨_, ⟨p, hp, rfl⟩, hlt⟩ := (lt_csSup_iff hL_bdd hL_ne).mp ξ.2.out
+  have hex_p : ∀ ξ : Set.Iio αbar, ∃ p ∈ C, ξ.val < p.len := fun ξ ↦ by
+    obtain ⟨_, ⟨p, hp, rfl⟩, hlt⟩ := (lt_csSup_iff hL_bdd hL_ne).mp ξ.property.out
     exact ⟨p, hp, hlt⟩
   let pickP : Set.Iio αbar → TightPrefix H := fun ξ ↦ Classical.choose (hex_p ξ)
   have hpickP_mem : ∀ ξ, pickP ξ ∈ C := fun ξ ↦ (Classical.choose_spec (hex_p ξ)).1
-  have hpickP_lt : ∀ ξ : Set.Iio αbar, ξ.1 < (pickP ξ).len :=
+  have hpickP_lt : ∀ ξ : Set.Iio αbar, ξ.val < (pickP ξ).len :=
     fun ξ ↦ (Classical.choose_spec (hex_p ξ)).2
-  let hbar : Set.Iio αbar → A ⊕ T := fun ξ ↦ (pickP ξ).str ⟨ξ.1, hpickP_lt ξ⟩
+  let hbar : Set.Iio αbar → A ⊕ T := fun ξ ↦ (pickP ξ).str ⟨ξ.val, hpickP_lt ξ⟩
   have hcompat : ∀ (p : TightPrefix H) (hp : p ∈ C), restrictLe hbar (hp_le p hp) = p.str := by
     intro p hp; ext ξ; rw [restrictLe_apply]
-    let ξ' : Set.Iio αbar := ⟨ξ.1, lt_of_lt_of_le ξ.2.out (hp_le p hp)⟩
-    change (pickP ξ').str ⟨ξ.1, hpickP_lt ξ'⟩ = p.str ξ
+    let ξ' : Set.Iio αbar := ⟨ξ.val, lt_of_lt_of_le ξ.property.out (hp_le p hp)⟩
+    change (pickP ξ').str ⟨ξ.val, hpickP_lt ξ'⟩ = p.str ξ
     rcases hC.total hp (hpickP_mem ξ') with ⟨_, hrest⟩ | ⟨_, hrest⟩ <;>
       rw [← hrest, restrictLe_apply]
   have hbar_inj : Function.Injective hbar := by
     intro ξ₁ ξ₂ hEq
     rcases hC.total (hpickP_mem ξ₁) (hpickP_mem ξ₂) with ⟨hle, _⟩ | ⟨hle, _⟩
-    · have hlt₁ : ξ₁.1 < (pickP ξ₂).len := lt_of_lt_of_le (hpickP_lt ξ₁) hle
-      have hv₁ : hbar ξ₁ = (pickP ξ₂).str ⟨ξ₁.1, hlt₁⟩ := by
-        simpa [restrictLe_apply] using congrFun (hcompat (pickP ξ₂) (hpickP_mem ξ₂)) ⟨ξ₁.1, hlt₁⟩
+    · have hlt₁ : ξ₁.val < (pickP ξ₂).len := lt_of_lt_of_le (hpickP_lt ξ₁) hle
+      have hv₁ : hbar ξ₁ = (pickP ξ₂).str ⟨ξ₁.val, hlt₁⟩ := by
+        simpa [restrictLe_apply] using congrFun (hcompat (pickP ξ₂) (hpickP_mem ξ₂)) ⟨ξ₁.val, hlt₁⟩
       exact Subtype.ext (Subtype.mk.inj ((pickP ξ₂).inj (hv₁.symm.trans hEq)))
-    · have hlt₂ : ξ₂.1 < (pickP ξ₁).len := lt_of_lt_of_le (hpickP_lt ξ₂) hle
-      have hv₂ : hbar ξ₂ = (pickP ξ₁).str ⟨ξ₂.1, hlt₂⟩ := by
-        simpa [restrictLe_apply] using congrFun (hcompat (pickP ξ₁) (hpickP_mem ξ₁)) ⟨ξ₂.1, hlt₂⟩
+    · have hlt₂ : ξ₂.val < (pickP ξ₁).len := lt_of_lt_of_le (hpickP_lt ξ₂) hle
+      have hv₂ : hbar ξ₂ = (pickP ξ₁).str ⟨ξ₂.val, hlt₂⟩ := by
+        simpa [restrictLe_apply] using congrFun (hcompat (pickP ξ₁) (hpickP_mem ξ₁)) ⟨ξ₂.val, hlt₂⟩
       exact Subtype.ext (Subtype.mk.inj ((pickP ξ₁).inj (hEq.trans hv₂)))
   have hbar_sat : H.IsSaturated hbar := by
     rw [isSaturated_def]
     intro ξ a ha
     let p := pickP ξ
     have hp : p ∈ C := hpickP_mem ξ
-    have hξp : ξ.1 < p.len := hpickP_lt ξ
-    have hrest_ξ : restrictLe hbar ξ.2.out.le = restrictLe p.str hξp.le := by
+    have hξp : ξ.val < p.len := hpickP_lt ξ
+    have hrest_ξ : restrictLe hbar ξ.property.out.le = restrictLe p.str hξp.le := by
       rw [← restrictLe_restrictLe hbar (hp_le p hp) hξp.le, hcompat p hp]
     rw [hrest_ξ]
-    exact (isSaturated_def H p.str).mp p.sat ⟨ξ.1, hξp⟩ a ha
+    exact (isSaturated_def H p.str).mp p.sat ⟨ξ.val, hξp⟩ a ha
   have hbar_mu : mu hbar = 0 := by
     have h0_le : 0 ≤ mu hbar := hH.mu_nonneg hbar_inj hbar_sat
     by_cases hmax_mem : ∃ p ∈ C, αbar ≤ p.len
@@ -806,7 +815,7 @@ private lemma exists_max_tightPrefix {A : Type u} {T : Type v} {H : BipartiteGra
       refine le_antisymm ?_ h0_le
       rw [mu_limit_eq_iSup_iInf hlim]
       refine iSup_le fun γ ↦ ?_
-      obtain ⟨_, ⟨p, hp, rfl⟩, hγp⟩ := (lt_csSup_iff hL_bdd hL_ne).mp γ.2.out
+      obtain ⟨_, ⟨p, hp, rfl⟩, hγp⟩ := (lt_csSup_iff hL_bdd hL_ne).mp γ.property.out
       let β : Set.Iio αbar := ⟨p.len, hmax_mem p hp⟩
       exact (iInf₂_le β (Subtype.mk_le_mk.mpr hγp.le)).trans_eq (by rw [hcompat p hp, p.mu_zero])
   exact ⟨⟨αbar, hbar, hbar_inj, hbar_sat, hbar_mu⟩, fun p hp ↦ ⟨hp_le p hp, hcompat p hp⟩⟩
@@ -830,15 +839,15 @@ private lemma pos_margin_of_max_tightPrefix {A : Type u} {T : Type v} {H : Bipar
   have hc_sat : H.IsSaturated (concatStr m.str g') := by
     rw [isSaturated_def]
     intro ξ a ha t ht
-    by_cases hξ : ξ.1 < m.len
+    by_cases hξ : ξ.val < m.len
     · rw [concatStr_apply_lt m.str g' hξ] at ha
-      obtain ⟨η, hη⟩ := mem_botRange_iff.mp ((isSaturated_def H m.str).mp m.sat ⟨ξ.1, hξ⟩ a ha ht)
+      obtain ⟨η, hη⟩ := mem_botRange_iff.mp ((isSaturated_def H m.str).mp m.sat ⟨ξ.val, hξ⟩ a ha ht)
       rw [restrictLe_apply] at hη
       refine mem_botRange_iff.mpr ⟨η, ?_⟩
-      rw [restrictLe_apply, concatStr_apply_lt m.str g' (η.2.out.trans hξ)]
+      rw [restrictLe_apply, concatStr_apply_lt m.str g' (η.property.out.trans hξ)]
       exact hη
-    · have hmξ : m.len ≤ ξ.1 := not_lt.mp hξ
-      let η : Set.Iio β := ⟨ξ.1 - m.len, (Ordinal.sub_lt_of_le hmξ).mpr ξ.2.out⟩
+    · have hmξ : m.len ≤ ξ.val := not_lt.mp hξ
+      let η : Set.Iio β := ⟨ξ.val - m.len, (Ordinal.sub_lt_of_le hmξ).mpr ξ.property.out⟩
       rw [concatStr_apply_not_lt m.str g' hξ] at ha
       change g' η = Sum.inl a at ha
       rcases hgx : g η with ⟨a', ha'⟩ | ⟨t', ht'⟩
@@ -846,20 +855,20 @@ private lemma pos_margin_of_max_tightPrefix {A : Type u} {T : Type v} {H : Bipar
         subst ha
         by_cases ht_bot : t ∈ botRange m.str
         · obtain ⟨ζ, hζ⟩ := mem_botRange_iff.mp ht_bot
-          refine mem_botRange_iff.mpr ⟨⟨ζ.1, lt_of_lt_of_le ζ.2.out hmξ⟩, ?_⟩
-          rw [restrictLe_apply, concatStr_apply_lt m.str g' ζ.2.out]; exact hζ
+          refine mem_botRange_iff.mpr ⟨⟨ζ.val, lt_of_lt_of_le ζ.property.out hmξ⟩, ?_⟩
+          rw [restrictLe_apply, concatStr_apply_lt m.str g' ζ.property.out]; exact hζ
         · have hadj₂ : (⟨t, ht_bot⟩ : ↥(botRange m.str)ᶜ) ∈
               (H.induce (topRange m.str)ᶜ (botRange m.str)ᶜ).topNeighborSet ⟨a', ha'⟩ := ht
           obtain ⟨ζ, hζ⟩ := mem_botRange_iff.mp
             ((isSaturated_def _ g).mp hg_sat η ⟨a', ha'⟩ hgx hadj₂)
           rw [restrictLe_apply] at hζ
-          have hζ_lt : m.len + ζ.1 < ξ.1 := by
+          have hζ_lt : m.len + ζ.val < ξ.val := by
             conv_rhs => rw [← Ordinal.add_sub_cancel_of_le hmξ]
-            exact (add_lt_add_iff_left m.len).mpr ζ.2.out
-          refine mem_botRange_iff.mpr ⟨⟨m.len + ζ.1, hζ_lt⟩, ?_⟩
+            exact (add_lt_add_iff_left m.len).mpr ζ.property.out
+          refine mem_botRange_iff.mpr ⟨⟨m.len + ζ.val, hζ_lt⟩, ?_⟩
           rw [restrictLe_apply]
-          change concatStr m.str g' ⟨m.len + ζ.1, _⟩ = Sum.inr t
-          rw [concatStr_apply_add m.str g' ⟨ζ.1, ζ.2.out.trans η.2.out⟩]
+          change concatStr m.str g' ⟨m.len + ζ.val, _⟩ = Sum.inr t
+          rw [concatStr_apply_add m.str g' ⟨ζ.val, ζ.property.out.trans η.property.out⟩]
           simp [g', Function.comp_apply, hζ]
       · simp [g', Function.comp_apply, hgx] at ha
   have hmu_c : mu (concatStr m.str g') = mu g := by
@@ -881,7 +890,7 @@ private lemma isMuAdmissible_induce_compl_diff_singleton {A : Type u} {T : Type 
     (H.induce (topRange m.str)ᶜ ((botRange m.str)ᶜ \ {t₀})).IsMuAdmissible := by
   rw [isMuAdmissible_def]
   intro δ u hu_inj hu_sat
-  let incT : ↥((botRange m.str)ᶜ \ {t₀}) → ↥(botRange m.str)ᶜ := fun y ↦ ⟨y.1, y.2.1⟩
+  let incT : ↥((botRange m.str)ᶜ \ {t₀}) → ↥(botRange m.str)ᶜ := fun y ↦ ⟨y.val, y.property.1⟩
   let u' : Set.Iio δ → ↥(topRange m.str)ᶜ ⊕ ↥(botRange m.str)ᶜ := Sum.map id incT ∘ u
   let first : Set.Iio (1 : Ordinal.{max u v}) → ↥(topRange m.str)ᶜ ⊕ ↥(botRange m.str)ᶜ :=
     fun _ ↦ Sum.inr ⟨t₀, ht₀⟩
@@ -892,7 +901,8 @@ private lemma isMuAdmissible_induce_compl_diff_singleton {A : Type u} {T : Type 
     rw [← mu_comp_orderIso first e01, mu_add_one_inr hlast, mu_zero, eint_zero_add]
   have hutilde_inj : Function.Injective (concatStr first u') := by
     have hfirst_inj : Function.Injective first := fun ξ₁ ξ₂ _ ↦
-      Subtype.ext ((Order.lt_one_iff.mp ξ₁.2.out).trans (Order.lt_one_iff.mp ξ₂.2.out).symm)
+      Subtype.ext ((Order.lt_one_iff.mp ξ₁.property.out).trans
+          (Order.lt_one_iff.mp ξ₂.property.out).symm)
     have hu'_inj : Function.Injective u' :=
       (Function.injective_id.sumMap fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)).comp hu_inj
     exact injective_concatStr hfirst_inj hu'_inj fun _ η hEq ↦ by
@@ -905,32 +915,32 @@ private lemma isMuAdmissible_induce_compl_diff_singleton {A : Type u} {T : Type 
       (H.induce (topRange m.str)ᶜ (botRange m.str)ᶜ).IsSaturated (concatStr first u') := by
     rw [isSaturated_def]
     intro ξ a ha t ht
-    by_cases hξ : ξ.1 < 1
+    by_cases hξ : ξ.val < 1
     · rw [concatStr_apply_lt first u' hξ] at ha; nomatch ha
-    · have h1ξ : (1 : Ordinal.{max u v}) ≤ ξ.1 := not_lt.mp hξ
-      let η : Set.Iio δ := ⟨ξ.1 - 1, (Ordinal.sub_lt_of_le h1ξ).mpr ξ.2.out⟩
+    · have h1ξ : (1 : Ordinal.{max u v}) ≤ ξ.val := not_lt.mp hξ
+      let η : Set.Iio δ := ⟨ξ.val - 1, (Ordinal.sub_lt_of_le h1ξ).mpr ξ.property.out⟩
       rw [concatStr_apply_not_lt first u' hξ] at ha
       change u' η = Sum.inl a at ha
       rcases hux : u η with a' | b'
       · simp only [u', Function.comp_apply, hux, Sum.map_inl, id_eq, Sum.inl.injEq] at ha
         subst ha
-        by_cases htt₀ : t.1 = t₀
+        by_cases htt₀ : t.val = t₀
         · have ht_eq : t = ⟨t₀, ht₀⟩ := Subtype.ext htt₀
           subst ht_eq
           refine mem_botRange_iff.mpr ⟨⟨0, zero_lt_one.trans_le h1ξ⟩, ?_⟩
           rw [restrictLe_apply]
           exact concatStr_apply_lt first u' zero_lt_one
-        · have hadj' : (⟨t.1, t.2, htt₀⟩ : ↥((botRange m.str)ᶜ \ {t₀})) ∈
+        · have hadj' : (⟨t.val, t.property, htt₀⟩ : ↥((botRange m.str)ᶜ \ {t₀})) ∈
               (H.induce (topRange m.str)ᶜ ((botRange m.str)ᶜ \ {t₀})).topNeighborSet a' := ht
           obtain ⟨ζ, hζ⟩ := mem_botRange_iff.mp ((isSaturated_def _ u).mp hu_sat η a' hux hadj')
           rw [restrictLe_apply] at hζ
-          have hζ_lt : 1 + ζ.1 < ξ.1 := by
+          have hζ_lt : 1 + ζ.val < ξ.val := by
             conv_rhs => rw [← Ordinal.add_sub_cancel_of_le h1ξ]
-            exact (add_lt_add_iff_left 1).mpr ζ.2.out
-          refine mem_botRange_iff.mpr ⟨⟨1 + ζ.1, hζ_lt⟩, ?_⟩
+            exact (add_lt_add_iff_left 1).mpr ζ.property.out
+          refine mem_botRange_iff.mpr ⟨⟨1 + ζ.val, hζ_lt⟩, ?_⟩
           rw [restrictLe_apply]
-          change concatStr first u' ⟨1 + ζ.1, _⟩ = Sum.inr t
-          rw [concatStr_apply_add first u' ⟨ζ.1, ζ.2.out.trans η.2.out⟩]
+          change concatStr first u' ⟨1 + ζ.val, _⟩ = Sum.inr t
+          rw [concatStr_apply_add first u' ⟨ζ.val, ζ.property.out.trans η.property.out⟩]
           simp [u', incT, Function.comp_apply, hζ]
       · simp [u', Function.comp_apply, hux] at ha
   have h1_pos : (0 : Ordinal.{max u v}) < 1 + δ := zero_lt_one.trans_le le_self_add
@@ -977,7 +987,8 @@ theorem IsMuAdmissible.exists_adj_induce_compl_singleton {S : Type u} {T : Type 
         exact mem_botRange_iff.mpr ⟨η, by simp [mPush, restrictLe_apply, hη]⟩
       · simp [mPush, Function.comp_apply, hmx] at hs
     have hlastS_inj : Function.Injective lastS := fun ξ₁ ξ₂ _ ↦
-      Subtype.ext ((Order.lt_one_iff.mp ξ₁.2.out).trans (Order.lt_one_iff.mp ξ₂.2.out).symm)
+      Subtype.ext ((Order.lt_one_iff.mp ξ₁.property.out).trans
+          (Order.lt_one_iff.mp ξ₂.property.out).symm)
     have hfStar_inj : Function.Injective (concatStr mPush lastS) :=
       injective_concatStr hmPush_inj hlastS_inj fun ξ _ hEq ↦ by
         rcases hmx : m.str ξ with ⟨a, ha⟩ | t'
@@ -1003,20 +1014,21 @@ theorem IsMuAdmissible.exists_adj_induce_compl_singleton {S : Type u} {T : Type 
     isMuAdmissible_induce_compl_diff_singleton hH hm_max ht₀_compl
   refine ⟨t₀, ht₀_adj, ?_⟩
   let B := ({t₀}ᶜ : Set T)
-  let V₁ : Set B := {b | b.1 ∈ T₁}
+  let V₁ : Set B := {b | b.val ∈ T₁}
   have hIso₁ : (H.induce U₁ T₁).Iso ((G.induce A B).induce U₁ V₁) :=
     { topEquiv := Equiv.refl ↥U₁
       botEquiv :=
-        { toFun := fun t ↦ ⟨⟨t.1, fun h ↦ ht₀_compl (Set.mem_singleton_iff.mp h ▸ t.2)⟩, t.2⟩
-          invFun := fun b ↦ ⟨b.1.1, b.2⟩
+        { toFun := fun t ↦ ⟨⟨t.val, fun h ↦ ht₀_compl
+            (Set.mem_singleton_iff.mp h ▸ t.property)⟩, t.property⟩
+          invFun := fun b ↦ ⟨b.val.val, b.property⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
       map_rel_iff' := Iff.rfl }
   have hIso₂ : (H.induce U₁ᶜ (T₁ᶜ \ {t₀})).Iso ((G.induce A B).induce U₁ᶜ V₁ᶜ) :=
     { topEquiv := Equiv.refl ↥U₁ᶜ
       botEquiv :=
-        { toFun := fun t ↦ ⟨⟨t.1, t.2.2⟩, t.2.1⟩
-          invFun := fun b ↦ ⟨b.1.1, b.2, b.1.2⟩
+        { toFun := fun t ↦ ⟨⟨t.val, t.property.2⟩, t.property.1⟩
+          invFun := fun b ↦ ⟨b.val.val, b.property, b.val.property⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
       map_rel_iff' := Iff.rfl }
@@ -1032,19 +1044,21 @@ theorem IsMuAdmissible.exists_adj_induce_diff_singleton {S : Type u} {T : Type v
   obtain ⟨t', ht'_adj, ht'_adm⟩ := hG.exists_adj_induce_compl_singleton ⟨s₀, hs₀⟩
   let eIso :
       ((G.induce S' T').induce ({⟨s₀, hs₀⟩}ᶜ) ({t'}ᶜ)).Iso
-        (G.induce (S' \ {s₀}) (T' \ {t'.1})) :=
+        (G.induce (S' \ {s₀}) (T' \ {t'.val})) :=
     { topEquiv :=
-        { toFun := fun s ↦ ⟨s.1.1, s.1.2, fun h ↦ s.2 (Subtype.ext (Set.mem_singleton_iff.mp h))⟩
-          invFun := fun s ↦ ⟨⟨s.1, s.2.1⟩, fun h ↦ s.2.2 (congrArg Subtype.val h)⟩
+        { toFun := fun s ↦ ⟨s.val.val, s.val.property, fun h ↦ s.property (Subtype.ext
+            (Set.mem_singleton_iff.mp h))⟩
+          invFun := fun s ↦ ⟨⟨s.val, s.property.1⟩, fun h ↦ s.property.2 (congrArg Subtype.val h)⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
       botEquiv :=
-        { toFun := fun t ↦ ⟨t.1.1, t.1.2, fun h ↦ t.2 (Subtype.ext (Set.mem_singleton_iff.mp h))⟩
-          invFun := fun t ↦ ⟨⟨t.1, t.2.1⟩, fun h ↦ t.2.2 (congrArg Subtype.val h)⟩
+        { toFun := fun t ↦ ⟨t.val.val, t.val.property, fun h ↦ t.property (Subtype.ext
+            (Set.mem_singleton_iff.mp h))⟩
+          invFun := fun t ↦ ⟨⟨t.val, t.property.1⟩, fun h ↦ t.property.2 (congrArg Subtype.val h)⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
       map_rel_iff' := Iff.rfl }
-  exact ⟨t'.1, t'.2, ht'_adj, eIso.isMuAdmissible_iff.mp ht'_adm⟩
+  exact ⟨t'.val, t'.property, ht'_adj, eIso.isMuAdmissible_iff.mp ht'_adm⟩
 
 end SingleVertexStep
 
@@ -1055,40 +1069,41 @@ section CountableTop
 private lemma exists_injective_adj_induce_of_finite {S : Type u} {T : Type v}
     {G : BipartiteGraph S T} {S' : Set S} (hS' : S'.Finite) :
     ∀ {T' : Set T}, (G.induce S' T').IsMuAdmissible →
-      ∃ φ : S' → T', Function.Injective φ ∧ ∀ s : S', G.Adj s.1 (φ s).1 := by
+      ∃ φ : S' → T', Function.Injective φ ∧ ∀ s : S', G.Adj s.val (φ s).val := by
   refine Set.Finite.induction_on (motive := fun U _ ↦
     ∀ {T' : Set T}, (G.induce U T').IsMuAdmissible →
-      ∃ φ : U → T', Function.Injective φ ∧ ∀ s : U, G.Adj s.1 (φ s).1) S' hS' ?_ ?_
+      ∃ φ : U → T', Function.Injective φ ∧ ∀ s : U, G.Adj s.val (φ s).val) S' hS' ?_ ?_
   · intro T' _
-    exact ⟨fun s ↦ False.elim s.2, fun s ↦ False.elim s.2, fun s ↦ False.elim s.2⟩
+    exact ⟨fun s ↦ False.elim s.property, fun s ↦ False.elim s.property, fun s ↦ False.elim
+        s.property⟩
   · intro s₀ S₀ hs₀ _ ih T' hG'
     classical
     obtain ⟨t₀, ht₀, hadj₀, hadm₀⟩ :=
       hG'.exists_adj_induce_diff_singleton (Set.mem_insert s₀ S₀)
     rw [Set.insert_sdiff_self_of_notMem hs₀] at hadm₀
     obtain ⟨φ₀, hφ₀_inj, hφ₀_adj⟩ := ih hadm₀
-    have hmem_S₀ : ∀ {s : ↥(insert s₀ S₀)}, s.1 ≠ s₀ → s.1 ∈ S₀ := fun {s} hne ↦
-      (Set.mem_insert_iff.mp s.2).resolve_left hne
+    have hmem_S₀ : ∀ {s : ↥(insert s₀ S₀)}, s.val ≠ s₀ → s.val ∈ S₀ := fun {s} hne ↦
+      (Set.mem_insert_iff.mp s.property).resolve_left hne
     let φ : ↥(insert s₀ S₀) → T' := fun s ↦
-      if h : s.1 = s₀ then ⟨t₀, ht₀⟩
-      else ⟨(φ₀ ⟨s.1, hmem_S₀ h⟩).1, (φ₀ ⟨s.1, hmem_S₀ h⟩).2.1⟩
+      if h : s.val = s₀ then ⟨t₀, ht₀⟩
+      else ⟨(φ₀ ⟨s.val, hmem_S₀ h⟩).val, (φ₀ ⟨s.val, hmem_S₀ h⟩).property.1⟩
     refine ⟨φ, fun s₁ s₂ hEq ↦ ?_, fun s ↦ ?_⟩
     · dsimp only [φ] at hEq
       split_ifs at hEq with h₁ h₂ h₂
       · exact Subtype.ext (h₁.trans h₂.symm)
-      · exact False.elim ((φ₀ ⟨s₂.1, hmem_S₀ h₂⟩).2.2 (Subtype.mk.inj hEq).symm)
-      · exact False.elim ((φ₀ ⟨s₁.1, hmem_S₀ h₁⟩).2.2 (Subtype.mk.inj hEq))
+      · exact False.elim ((φ₀ ⟨s₂.val, hmem_S₀ h₂⟩).property.2 (Subtype.mk.inj hEq).symm)
+      · exact False.elim ((φ₀ ⟨s₁.val, hmem_S₀ h₁⟩).property.2 (Subtype.mk.inj hEq))
       · exact Subtype.ext (Subtype.mk.inj (hφ₀_inj (Subtype.ext (Subtype.mk.inj hEq))))
     · dsimp only [φ]
       split_ifs with h
       · rw [h]; exact hadj₀
-      · exact hφ₀_adj ⟨s.1, hmem_S₀ h⟩
+      · exact hφ₀_adj ⟨s.val, hmem_S₀ h⟩
 
 private structure NatStepState {S : Type u} {T : Type v}
     (G : BipartiteGraph S T) (e : ℕ ≃ S) (n : ℕ) where
   sel : Fin n → T
   inj : Function.Injective sel
-  adj : ∀ i : Fin n, G.Adj (e i.1) (sel i)
+  adj : ∀ i : Fin n, G.Adj (e i.val) (sel i)
   adm : (G.induce (Set.univ \ (e '' Set.Iio n)) (Set.univ \ Set.range sel)).IsMuAdmissible
 
 private noncomputable def natStepNext {S : Type u} {T : Type v}
@@ -1105,22 +1120,22 @@ private noncomputable def natStepNext {S : Type u} {T : Type v}
       (G.induce ((Set.univ \ (e '' Set.Iio n)) \ {e n})
         ((Set.univ \ Set.range st.sel) \ {t_n})).IsMuAdmissible :=
     (Classical.choose_spec hex).2.2
-  let sel' : Fin (n + 1) → T := fun i ↦ if h : i.1 < n then st.sel ⟨i.1, h⟩ else t_n
+  let sel' : Fin (n + 1) → T := fun i ↦ if h : i.val < n then st.sel ⟨i.val, h⟩ else t_n
   have hsel'_inj : Function.Injective sel' := by
     intro i₁ i₂ hEq
     dsimp only [sel'] at hEq
     split_ifs at hEq with h₁ h₂ h₂
     · exact Fin.ext (Fin.mk.inj (st.inj hEq))
-    · exact False.elim (ht_mem.2 ⟨⟨i₁.1, h₁⟩, hEq⟩)
-    · exact False.elim (ht_mem.2 ⟨⟨i₂.1, h₂⟩, hEq.symm⟩)
-    · have hi₁ : i₁.1 = n := by omega
-      have hi₂ : i₂.1 = n := by omega
+    · exact False.elim (ht_mem.2 ⟨⟨i₁.val, h₁⟩, hEq⟩)
+    · exact False.elim (ht_mem.2 ⟨⟨i₂.val, h₂⟩, hEq.symm⟩)
+    · have hi₁ : i₁.val = n := by omega
+      have hi₂ : i₂.val = n := by omega
       exact Fin.ext (hi₁.trans hi₂.symm)
-  have hsel'_adj : ∀ i : Fin (n + 1), G.Adj (e i.1) (sel' i) := fun i ↦ by
+  have hsel'_adj : ∀ i : Fin (n + 1), G.Adj (e i.val) (sel' i) := fun i ↦ by
     dsimp only [sel']
     split_ifs with h
-    · exact st.adj ⟨i.1, h⟩
-    · have hi : i.1 = n := by omega
+    · exact st.adj ⟨i.val, h⟩
+    · have hi : i.val = n := by omega
       rw [hi]; exact ht_adj
   have hS_eq : (Set.univ \ (e '' Set.Iio n)) \ {e n} = Set.univ \ (e '' Set.Iio (n + 1)) := by
     ext s; simp only [Set.mem_sdiff, Set.mem_univ, Set.mem_image, Set.mem_Iio,
@@ -1135,10 +1150,10 @@ private noncomputable def natStepNext {S : Type u} {T : Type v}
     refine ⟨fun ⟨h₁, h₂⟩ ⟨i, hi⟩ ↦ ?_, fun h ↦ ⟨fun ⟨i, hi⟩ ↦ ?_, fun ht ↦ ?_⟩⟩
     · dsimp only [sel'] at hi
       split_ifs at hi with hlt
-      · exact h₁ ⟨⟨i.1, hlt⟩, hi⟩
+      · exact h₁ ⟨⟨i.val, hlt⟩, hi⟩
       · exact h₂ hi.symm
-    · refine h ⟨⟨i.1, Nat.lt_succ_of_lt i.2⟩, ?_⟩
-      dsimp only [sel']; simp only [i.2, ↓reduceDIte]; exact hi
+    · refine h ⟨⟨i.val, Nat.lt_succ_of_lt i.isLt⟩, ?_⟩
+      dsimp only [sel']; simp only [i.isLt, ↓reduceDIte]; exact hi
     · refine h ⟨⟨n, Nat.lt_succ_self n⟩, ?_⟩
       dsimp only [sel']; simp only [Nat.lt_irrefl n, ↓reduceDIte]; exact ht.symm
   rw [hS_eq, hT_eq] at ht_adm
@@ -1161,7 +1176,7 @@ theorem exists_injective_adj_iff_isMuAdmissible_of_countable {S : Type u} {T : T
   rcases finite_or_infinite S with hfin | hinf
   · obtain ⟨φ', hφ'_inj, hφ'_adj⟩ :=
       exists_injective_adj_induce_of_finite (G := G) Set.finite_univ (hG.induce_univ Set.univ)
-    exact ⟨fun s ↦ (φ' ⟨s, trivial⟩).1,
+    exact ⟨fun s ↦ (φ' ⟨s, trivial⟩).val,
       fun s₁ s₂ hEq ↦ Subtype.mk.inj (hφ'_inj (Subtype.ext hEq)),
       fun s ↦ hφ'_adj ⟨s, trivial⟩⟩
   · obtain ⟨e⟩ : Nonempty (ℕ ≃ S) := nonempty_equiv_of_countable

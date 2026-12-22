@@ -57,9 +57,14 @@ All declarations in this module are proved under standard Lean axioms (`propext`
 * `Dynamics.IsPersistingSlowManifold`, `Dynamics.HasFastAttractingDecay`,
   `Dynamics.HasFastRepellingDecay`, `Dynamics.HasLocalInvariantFoliations`: Fenichel persistence,
   contraction, and local invariant foliation predicates.
+
+## References
+
+* Ludovic Righetti, Jonas Buchli, Auke J. Ijspeert, *Slow-fast dynamics of strongly coupled
+  adaptive frequency oscillators*, arXiv:2108.07423 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Dynamics
 
@@ -75,6 +80,7 @@ variable {Ef Es : Type*}
 
 /-- The fast-timescale rescaled vector field
 $p = (x, y) \mapsto (f(x, y, \epsilon), \epsilon g(x, y, \epsilon))$ on $E_f \times E_s$. -/
+@[expose]
 def slowFastRescale [SMul ℝ Es] (f : Ef → Es → ℝ → Ef) (g : Ef → Es → ℝ → Es) (ε : ℝ) :
     Ef × Es → Ef × Es :=
   fun p ↦ (f p.1 p.2 ε, ε • g p.1 p.2 ε)
@@ -93,6 +99,7 @@ lemma slowFastRescale_apply [SMul ℝ Es] (f : Ef → Es → ℝ → Ef) (g : Ef
 
 /-- The slow-timescale singular-perturbation vector field
 $p = (x, y) \mapsto (\epsilon^{-1} f(x, y, \epsilon), g(x, y, \epsilon))$ on $E_f \times E_s$. -/
+@[expose]
 noncomputable def slowFastField [SMul ℝ Ef] (f : Ef → Es → ℝ → Ef) (g : Ef → Es → ℝ → Es)
     (ε : ℝ) : Ef × Es → Ef × Es :=
   fun p ↦ (ε⁻¹ • f p.1 p.2 ε, g p.1 p.2 ε)
@@ -111,6 +118,7 @@ lemma slowFastField_apply [SMul ℝ Ef] (f : Ef → Es → ℝ → Ef) (g : Ef �
 
 /-- The partial graph $\{(h(y), y) \mid y \in V_s\} \subseteq E_f \times E_s$ of a map
 $h \colon E_s \to E_f$ restricted to $V_s \subseteq E_s$. -/
+@[expose]
 def partialGraphSet (Vs : Set Es) (h : Es → Ef) : Set (Ef × Es) :=
   {p : Ef × Es | p.2 ∈ Vs ∧ p.1 = h p.2}
 
@@ -133,6 +141,7 @@ variable {Ef Es : Type*} [TopologicalSpace Ef] [TopologicalSpace Es] [Zero Ef]
 
 /-- Predicate that $h_0 \colon E_s \to E_f$ defines a critical manifold over $U_s \subseteq E_s$
 inside open $U_f \subseteq E_f$ for the fast equation $f(x, y, 0) = 0$. -/
+@[expose]
 def IsSlowFastCriticalManifold (f : Ef → Es → ℝ → Ef) (Uf : Set Ef) (Us : Set Es)
     (h0 : Es → Ef) : Prop :=
   IsOpen Uf ∧ IsOpen Us ∧ (∀ y ∈ Us, h0 y ∈ Uf) ∧ ∀ y ∈ Us, f (h0 y) y 0 = 0
@@ -162,6 +171,7 @@ variable {Ef Es : Type*} [NormedAddCommGroup Ef] [NormedSpace ℝ Ef] [Topologic
 $y \in U_s$, $x \mapsto f(x, y, 0)$ is Fréchet differentiable at $h_0(y)$ and every
 $z \in \sigma_{\mathbb{C}}((\mathrm{d}_x f(h_0(y), y, 0))_{\mathbb{C}})$ satisfies
 $\mathrm{Re}(z) \neq 0$. -/
+@[expose]
 def IsNormallyHyperbolicFast (f : Ef → Es → ℝ → Ef) (Uf : Set Ef) (Us : Set Es)
     (h0 : Es → Ef) : Prop :=
   IsSlowFastCriticalManifold f Uf Us h0 ∧
@@ -189,6 +199,7 @@ lemma isNormallyHyperbolicFast_iff {f : Ef → Es → ℝ → Ef} {Uf : Set Ef} 
 
 /-- Predicate that the critical manifold $h_0$ over $U_s$ is fast-attracting: at every $y \in U_s$,
 all complexified eigenvalues of $\mathrm{d}_x f(h_0(y), y, 0)$ satisfy $\mathrm{Re}(z) < 0$. -/
+@[expose]
 def IsAttractingSlowFastCritical (f : Ef → Es → ℝ → Ef) (Uf : Set Ef) (Us : Set Es)
     (h0 : Es → Ef) : Prop :=
   IsSlowFastCriticalManifold f Uf Us h0 ∧
@@ -223,6 +234,7 @@ theorem IsAttractingSlowFastCritical.isNormallyHyperbolicFast {f : Ef → Es →
 
 /-- Predicate that the critical manifold $h_0$ over $U_s$ is fast-repelling: at every $y \in U_s$,
 all complexified eigenvalues of $\mathrm{d}_x f(h_0(y), y, 0)$ satisfy $\mathrm{Re}(z) > 0$. -/
+@[expose]
 def IsRepellingSlowFastCritical (f : Ef → Es → ℝ → Ef) (Uf : Set Ef) (Us : Set Es)
     (h0 : Es → Ef) : Prop :=
   IsSlowFastCriticalManifold f Uf Us h0 ∧
@@ -258,6 +270,7 @@ theorem IsRepellingSlowFastCritical.isNormallyHyperbolicFast {f : Ef → Es → 
 /-- Predicate that the normally hyperbolic critical manifold $h_0$ over $U_s$ is of saddle type:
 at every $y \in U_s$, $\mathrm{d}_x f(h_0(y), y, 0)$ possesses both eigenvalues with
 $\mathrm{Re}(z) < 0$ and eigenvalues with $\mathrm{Re}(z) > 0$. -/
+@[expose]
 def IsSaddleSlowFastCritical (f : Ef → Es → ℝ → Ef) (Uf : Set Ef) (Us : Set Es)
     (h0 : Es → Ef) : Prop :=
   IsNormallyHyperbolicFast f Uf Us h0 ∧
@@ -498,6 +511,7 @@ variable {Ef Es : Type*} [NormedAddCommGroup Ef] [NormedSpace ℝ Ef]
 $\epsilon\,\mathrm{d}_y h(y, \epsilon)[g(h(y, \epsilon), y, \epsilon)] -
 f(h(y, \epsilon), y, \epsilon)$
 for a candidate slow-manifold graph $h \colon E_s \times \mathbb{R} \to E_f$. -/
+@[expose]
 noncomputable def invarianceResidualPDE (f : Ef → Es → ℝ → Ef) (g : Ef → Es → ℝ → Es)
     (h : Es → ℝ → Ef) (y : Es) (ε : ℝ) : Ef :=
   ε • fderiv ℝ (fun y' ↦ h y' ε) y (g (h y ε) y ε) - f (h y ε) y ε
@@ -533,6 +547,7 @@ variable {Ef : Type*} [NormedAddCommGroup Ef] [NormedSpace ℝ Ef] [FiniteDimens
 
 /-- The continuous linear projection onto $S \le E$ along a complementary subspace $T \le E$
 with $E = S \oplus T$ in a finite-dimensional real normed space $E$. -/
+@[expose]
 noncomputable def projOfIsCompl {S T : Submodule ℝ Ef} (hc : IsCompl S T) : Ef →L[ℝ] Ef :=
   (S.subtype.comp (S.projectionOnto T hc)).toContinuousLinearMap
 
@@ -563,7 +578,7 @@ lemma projOfIsCompl_apply_of_mem_right {S T : Submodule ℝ Ef} (hc : IsCompl S 
 @[simp]
 lemma projOfIsCompl_mem {S T : Submodule ℝ Ef} (hc : IsCompl S T) (v : Ef) :
     projOfIsCompl hc v ∈ S :=
-  (S.projectionOnto T hc v).2
+  (S.projectionOnto T hc v).property
 
 end Projections
 
@@ -578,6 +593,7 @@ variable {Ef Es : Type*} [NormedAddCommGroup Ef] [NormedSpace ℝ Ef]
 persisting slow manifold graph around $h_0$ over an open neighborhood $K_s \subseteq V_s
 \subseteq U_s$ solving `Dynamics.invarianceResidualPDE` with uniform $O(|\epsilon|)$ proximity
 constant $C_0 \ge 0$. -/
+@[expose]
 def IsPersistingSlowManifold (f : Ef → Es → ℝ → Ef) (g : Ef → Es → ℝ → Es)
     (Uf : Set Ef) (Us Ks : Set Es) (I : Set ℝ) (h0 : Es → Ef) (r : ℕ)
     (Vs : Set Es) (ε₀ C₀ : ℝ) (h : Es → ℝ → Ef) : Prop :=
@@ -621,6 +637,7 @@ lemma isPersistingSlowManifold_iff {f : Ef → Es → ℝ → Ef} {g : Ef → Es
 /-- Predicate asserting uniform fast-time forward exponential contraction toward the graph
 $x = h(y, \epsilon)$ with rate $\mu > 0$, prefactor $C_{\mathrm{attr}} \ge 1$, and tubular
 radius $\delta > 0$. -/
+@[expose]
 def HasFastAttractingDecay (f : Ef → Es → ℝ → Ef) (g : Ef → Es → ℝ → Es)
     (Uf : Set Ef) (Vs : Set Es) (h : Es → ℝ → Ef) (ε₀ μ Cattr δ : ℝ) : Prop :=
   0 < μ ∧ 1 ≤ Cattr ∧ 0 < δ ∧
@@ -661,6 +678,7 @@ lemma hasFastAttractingDecay_iff {f : Ef → Es → ℝ → Ef} {g : Ef → Es �
 /-- Predicate asserting uniform fast-time backward exponential contraction toward the graph
 $x = h(y, \epsilon)$ with rate $\mu > 0$, prefactor $C_{\mathrm{attr}} \ge 1$, and tubular
 radius $\delta > 0$. -/
+@[expose]
 def HasFastRepellingDecay (f : Ef → Es → ℝ → Ef) (g : Ef → Es → ℝ → Es)
     (Uf : Set Ef) (Vs : Set Es) (h : Es → ℝ → Ef) (ε₀ μ Cattr δ : ℝ) : Prop :=
   0 < μ ∧ 1 ≤ Cattr ∧ 0 < δ ∧
@@ -703,6 +721,7 @@ manifold graphs $\sigma_s, \sigma_u$ around every basepoint $y_0 \in K_s$ and ev
 $L_{y_0}$-invariant spectral splitting $E_f = E_s^s \oplus E_s^u$, with invariance PDEs,
 $O(|\epsilon|)$ tangent alignment, and uniform exponential decay rate $\mu > 0$ and prefactor
 $C_{\mathrm{attr}} \ge 1$. -/
+@[expose]
 def HasLocalInvariantFoliations [FiniteDimensional ℝ Ef] (f : Ef → Es → ℝ → Ef)
     (g : Ef → Es → ℝ → Es) (Uf : Set Ef) (Vs Ks : Set Es) (h0 : Es → Ef)
     (h : Es → ℝ → Ef) (r : ℕ) (ε₀ μ Cattr : ℝ) : Prop :=

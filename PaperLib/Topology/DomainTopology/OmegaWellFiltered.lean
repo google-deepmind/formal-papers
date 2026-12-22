@@ -28,6 +28,11 @@ second-countable collapse theorems, and countability of standard $H$-completions
   `TopologicalSpace.SubsetSelection.Completion.secondCountableTopology`,
   `TopologicalSpace.SubsetSelection.Completion.firstCountableTopology_kfOmega`: second-countable
   collapse and countability of completions.
+
+## References
+
+* Hualin Miao, Xiaodong Jia, Ao Shen, Qingguo Li, *$\omega$-well-filtered spaces, revisited*,
+  arXiv:2409.01551 (2024) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -46,14 +51,15 @@ private lemma exists_antitone_cofinal_of_countable_filtered {X : Type*} {ℱ : S
   obtain ⟨e, he⟩ := hcnt.exists_eq_range hℱ.nonempty
   have hemem : ∀ n, e n ∈ ℱ := fun n ↦ he ▸ mem_range_self n
   have hstep : ∀ (n : ℕ) (S : {F : Set X // F ∈ ℱ}),
-      {T : {F : Set X // F ∈ ℱ} // T.1 ⊆ S.1 ∧ T.1 ⊆ e (n + 1)} := fun n S ↦
-    let hex := hℱ.directedOn S.1 S.2 (e (n + 1)) (hemem (n + 1))
+      {T : {F : Set X // F ∈ ℱ} // T.val ⊆ S.val ∧ T.val ⊆ e (n + 1)} := fun n S ↦
+    let hex := hℱ.directedOn S.val S.property (e (n + 1)) (hemem (n + 1))
     ⟨⟨hex.choose, hex.choose_spec.1⟩, hex.choose_spec.2⟩
-  let seq : ℕ → {F : Set X // F ∈ ℱ} := Nat.rec ⟨e 0, hemem 0⟩ fun n prev ↦ (hstep n prev).1
-  refine ⟨fun n ↦ (seq n).1, antitone_nat_of_succ_le fun n ↦ (hstep n (seq n)).2.1,
-    fun n ↦ (seq n).2, fun F hF ↦ ?_⟩
+  let seq : ℕ → {F : Set X // F ∈ ℱ} := Nat.rec ⟨e 0, hemem 0⟩ fun n prev ↦ (hstep n prev).val
+  refine ⟨fun n ↦ (seq n).val, antitone_nat_of_succ_le fun n ↦ (hstep n (seq n)).property.1,
+    fun n ↦ (seq n).property, fun F hF ↦ ?_⟩
   obtain ⟨n, rfl⟩ := he ▸ hF
-  cases n with | zero => exact ⟨0, Subset.rfl⟩ | succ m => exact ⟨m + 1, (hstep m (seq m)).2.2⟩
+  cases n with | zero => exact ⟨0, Subset.rfl⟩ | succ m => exact ⟨m +
+      1, (hstep m (seq m)).property.2⟩
 
 private lemma isFilteredFamily_range_of_antitone {X : Type*} {K : ℕ → Set X} (hK : Antitone K) :
     IsFilteredFamily (Set.range K) :=
@@ -620,19 +626,19 @@ theorem firstCountableTopology_kfOmega {X : Type u} [TopologicalSpace X] [T0Spac
   have hY_owf : IsOmegaWellFilteredSpace Y := by
     rw [isOmegaWellFilteredSpace_iff_forall_isKFOmegaSet]
     intro 𝒜 h𝒜
-    obtain ⟨A, hA⟩ := hZ_hsob (h𝒜.image continuous_subtype_val)
+    obtain ⟨A, hA⟩ := hZ_hsob (h𝒜.image continuous_subtypeVal)
     have hA_in_Y : A ∈ Y := by
       change (𝓝 A).IsCountablyGenerated
       obtain ⟨_, K, hKant, _, hAcl⟩ := isKFOmegaSet_iff_exists_antitone.mp h𝒜
       choose x hxcl hxK using fun n : ℕ ↦ hAcl.prop.2 (K n) (mem_range_self n)
-      have hx_sp : ∀ n : ℕ, A ⤳ (x n).1 := fun n ↦ specializes_iff_mem_closure.mpr <|
-        (hA.def ▸ image_closure_subset_closure_image continuous_subtype_val) ⟨x n, hxcl n, rfl⟩
+      have hx_sp : ∀ n : ℕ, A ⤳ (x n).val := fun n ↦ specializes_iff_mem_closure.mpr <|
+        (hA.def ▸ image_closure_subset_closure_image continuous_subtypeVal) ⟨x n, hxcl n, rfl⟩
       choose B hBprop hBbas using fun n : ℕ ↦
-        (@nhds_basis_opens Z _ (x n).1).exists_antitone_subbasis (h := (x n).2)
-      have h_event : ∀ U : Set Z, IsOpen U → A ∈ U → ∃ N : ℕ, ∀ n ≥ N, (x n).1 ∈ U := by
+        (@nhds_basis_opens Z _ (x n).val).exists_antitone_subbasis (h := (x n).property)
+      have h_event : ∀ U : Set Z, IsOpen U → A ∈ U → ∃ N : ℕ, ∀ n ≥ N, (x n).val ∈ U := by
         intro U hU hAU; by_contra! hnot
         have hhit : closure 𝒜 ∩ (Subtype.val ⁻¹' U)ᶜ ∈ hitCloseds (Set.range K) := by
-          refine ⟨isClosed_closure.inter (hU.preimage continuous_subtype_val).isClosed_compl, ?_⟩
+          refine ⟨isClosed_closure.inter (hU.preimage continuous_subtypeVal).isClosed_compl, ?_⟩
           rintro _ ⟨N, rfl⟩; obtain ⟨n, hNn, hnU⟩ := hnot N
           exact ⟨x n, ⟨hxcl n, hnU⟩, hKant hNn (hxK n)⟩
         have heq : closure 𝒜 ∩ (Subtype.val ⁻¹' U)ᶜ = closure 𝒜 :=
@@ -658,13 +664,13 @@ theorem firstCountableTopology_kfOmega {X : Type u} [TopologicalSpace X] [T0Spac
   let g : Z → Y := lift hY_hsob uY ((continuous_unit kfOmega).subtype_mk hunit_mem)
   have hcomp_id : Subtype.val ∘ g = id :=
     (eq_lift_of_comp_unit isIrreducible_kfOmega hZ_hsob (continuous_unit kfOmega)
-      (continuous_subtype_val.comp (continuous_lift hY_hsob uY _))
+      (continuous_subtypeVal.comp (continuous_lift hY_hsob uY _))
       (fun x ↦ congrArg Subtype.val (lift_unit hY_hsob uY _ x))).trans
       (eq_lift_of_comp_unit isIrreducible_kfOmega hZ_hsob (continuous_unit kfOmega)
         continuous_id (fun _ ↦ rfl)).symm
   refine ⟨fun A ↦ ?_⟩
-  have hAg : (g A).1 = A := congrFun hcomp_id A
-  exact hAg ▸ (g A).2
+  have hAg : (g A).val = A := congrFun hcomp_id A
+  exact hAg ▸ (g A).property
 
 end SubsetSelection.Completion
 

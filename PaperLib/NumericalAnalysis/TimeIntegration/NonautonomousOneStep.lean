@@ -44,18 +44,19 @@ iteration bridges, and concrete non-vacuity and sharpness witnesses.
   `NumericalAnalysis.norm_nonautonomousEulerStep_rollout_sub_exact_le_gronwallEnvelope`:
   consistency-plus-stability global convergence with local defect bound
   `C_loc * h ^ (p + 1) + h * η` and first-order specialization to non-autonomous explicit Euler.
-- `NumericalAnalysis.nonautonomousEuler_linear_timeVarying_witness`,
-  `NumericalAnalysis.hasStepLipschitzIncrement_eulerLinear`,
+- `NumericalAnalysis.hasStepLipschitzIncrement_eulerLinear`,
   `NumericalAnalysis.not_hasStepLipschitzIncrement_eulerLinear_zero`,
   `NumericalAnalysis.exists_hasStepLipschitzIncrement_and_not`,
-  `NumericalAnalysis.norm_nonautonomousRollout_eulerScaling_sub_eq`,
-  `NumericalAnalysis.exists_nonautonomousRollout_exp_growth_witness`,
-  `NumericalAnalysis.exists_nonautonomousRollout_unbounded_growth_witness`: positive time-varying
-  ODE convergence witness on `ℝ`, increment-Lipschitz sharpness witnesses on `[Nontrivial E]`,
-  and exact / asymptotic exponential growth sharpness witnesses for `Λ > 0`.
+  `NumericalAnalysis.norm_nonautonomousRollout_eulerScaling_sub_eq`: increment-Lipschitz sharpness
+  witnesses on `[Nontrivial E]` and exact exponential growth scaling identity.
+
+## References
+
+* Ryan H. Vogt, Sarah Strikwerda, *Solving Bang-Bang Problems Using The Immersed Interface
+  Method and Integer Programming*, arXiv:2104.08649 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace NumericalAnalysis
 
@@ -66,7 +67,7 @@ variable {E : Type*}
 
 /-- Non-autonomous step-indexed one-step rollout advancing `y₀ : E` via
 `y_{m+1} = Φ m h (y_m)` at step size `h : ℝ`. -/
-def nonautonomousRollout (Φ : ℕ → ℝ → E → E) (h : ℝ) (y₀ : E) : ℕ → E :=
+@[expose] def nonautonomousRollout (Φ : ℕ → ℝ → E → E) (h : ℝ) (y₀ : E) : ℕ → E :=
   Nat.rec y₀ (fun m y ↦ Φ m h y)
 
 /-- Definitional unfolding of `nonautonomousRollout`. -/
@@ -106,7 +107,8 @@ section IncrementModule
 variable {E : Type*} [AddCommGroup E] [Module ℝ E]
 
 /-- Step-indexed increment map `h⁻¹ • (Φ m h y - y)` for `h ≠ 0`, and `0` at `h = 0`. -/
-noncomputable def nonautonomousIncrement (Φ : ℕ → ℝ → E → E) (m : ℕ) (h : ℝ) (y : E) : E :=
+@[expose] noncomputable def nonautonomousIncrement (Φ : ℕ → ℝ → E → E) (m : ℕ) (h : ℝ) (y : E) :
+    E :=
   if h = 0 then 0 else h⁻¹ • (Φ m h y - y)
 
 /-- Definitional unfolding of `nonautonomousIncrement`. -/
@@ -148,7 +150,7 @@ variable [Module ℝ E]
 /-- A non-autonomous step family `Φ : ℕ → ℝ → E → E` has step-index Lipschitz increment constant
 `Λ` over steps `m < N` at step size `h` if every increment `nonautonomousIncrement Φ m h` (`m < N`)
 is `Λ`-Lipschitz. -/
-def HasStepLipschitzIncrement (Φ : ℕ → ℝ → E → E) (N : ℕ) (h Λ : ℝ) : Prop :=
+@[expose] def HasStepLipschitzIncrement (Φ : ℕ → ℝ → E → E) (N : ℕ) (h Λ : ℝ) : Prop :=
   ∀ m < N, ∀ u v : E,
     ‖nonautonomousIncrement Φ m h u - nonautonomousIncrement Φ m h v‖ ≤ Λ * ‖u - v‖
 
@@ -160,7 +162,7 @@ lemma hasStepLipschitzIncrement_def (Φ : ℕ → ℝ → E → E) (N : ℕ) (h 
 
 /-- Characterization of `HasStepLipschitzIncrement` via step-uniform Lipschitz bounds on
 `nonautonomousIncrement Φ m h` for `m < N`. -/
-@[simp, grind =] lemma hasStepLipschitzIncrement_iff {Φ : ℕ → ℝ → E → E} {N : ℕ} {h Λ : ℝ} :
+@[grind =] lemma hasStepLipschitzIncrement_iff {Φ : ℕ → ℝ → E → E} {N : ℕ} {h Λ : ℝ} :
     HasStepLipschitzIncrement Φ N h Λ ↔
       ∀ m < N, ∀ u v : E,
         ‖nonautonomousIncrement Φ m h u - nonautonomousIncrement Φ m h v‖ ≤ Λ * ‖u - v‖ :=
@@ -207,35 +209,6 @@ end NormedSpaceStep
 end IncrementLipschitz
 
 /-! ### Gautschi Stability of Non-Autonomous One-Step Methods -/
-
-section GronwallHelpers
-
-private lemma pow_one_add_mul_le_exp {h Λ : ℝ} (hh : 0 ≤ h) (hΛ : 0 ≤ Λ) (n : ℕ) :
-    (1 + h * Λ) ^ n ≤ Real.exp (Λ * (n * h)) := by
-  calc
-    (1 + h * Λ) ^ n ≤ (Real.exp (h * Λ)) ^ n :=
-      pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp (h * Λ)]) n
-    _ = Real.exp (Λ * (n * h)) := by rw [← Real.exp_nat_mul]; ring_nf
-
-private lemma mul_geom_sum_le_gronwallEnvelope {h Λ : ℝ} (hh : 0 ≤ h) (hΛ : 0 ≤ Λ) (n : ℕ) :
-    h * (∑ j ∈ Finset.range n, (1 + h * Λ) ^ j) ≤ gronwallEnvelope Λ (n * h) := by
-  rcases hΛ.eq_or_lt with rfl | hΛ_pos
-  · simp [mul_comm]
-  · rcases hh.eq_or_lt with rfl | hh_pos
-    · simp
-    · have hhΛ_pos : 0 < h * Λ := mul_pos hh_pos hΛ_pos
-      rw [geom_sum_eq (by linarith), gronwallEnvelope_of_ne_zero hΛ_pos.ne']
-      have hpow := pow_one_add_mul_le_exp hh hΛ n
-      have hident : h * (((1 + h * Λ) ^ n - 1) / (1 + h * Λ - 1)) =
-          ((1 + h * Λ) ^ n - 1) / Λ := by
-        have hne1 : h ≠ 0 := hh_pos.ne'
-        have hne2 : Λ ≠ 0 := hΛ_pos.ne'
-        field_simp
-        ring
-      rw [hident]
-      exact div_le_div_of_nonneg_right (by linarith) hΛ_pos.le
-
-end GronwallHelpers
 
 section NormedGroupStability
 variable {E : Type*} [NormedAddCommGroup E]
@@ -288,7 +261,7 @@ theorem norm_nonautonomousRollout_sub_le_gronwallEnvelope {Φ : ℕ → ℝ → 
     (hδ : ∀ m < n, ‖δ m‖ ≤ h * C_err) :
     ‖u n - v n‖ ≤ Real.exp (Λ * (n * h)) * ‖u₀ - v 0‖ + C_err * gronwallEnvelope Λ (n * h) := by
   have hgeom := norm_nonautonomousRollout_sub_le_geom_sum hh hΛ hu₀ hu hv hstab hδ
-  have hpow := pow_one_add_mul_le_exp hh hΛ n
+  have hpow := PaperLib.NumericalAnalysis.pow_one_add_mul_le_exp hh hΛ n
   calc
     ‖u n - v n‖
         ≤ (1 + h * Λ) ^ n * ‖u₀ - v 0‖ +
@@ -296,7 +269,8 @@ theorem norm_nonautonomousRollout_sub_le_gronwallEnvelope {Φ : ℕ → ℝ → 
           hgeom.trans_eq (by ring)
     _ ≤ Real.exp (Λ * (n * h)) * ‖u₀ - v 0‖ + C_err * gronwallEnvelope Λ (n * h) :=
       add_le_add (mul_le_mul_of_nonneg_right hpow (norm_nonneg _))
-        (mul_le_mul_of_nonneg_left (mul_geom_sum_le_gronwallEnvelope hh hΛ n) hC)
+        (mul_le_mul_of_nonneg_left
+          (PaperLib.NumericalAnalysis.mul_geom_sum_le_gronwallEnvelope hh hΛ n) hC)
 
 /-- Direct `nonautonomousRollout` specialization of `norm_nonautonomousRollout_sub_le_geom_sum`
 for an exact rollout compared against an additively perturbed sequence `v`. -/
@@ -438,8 +412,8 @@ variable {E : Type*} [AddCommMonoid E] [Module ℝ E]
 
 /-- Step-indexed explicit Euler one-step map `y + h • Ψ m y` for a step-indexed vector field
 family `Ψ : ℕ → E → E`. -/
-def nonautonomousEulerStep (Ψ : ℕ → E → E) (m : ℕ) (h : ℝ) (y : E) : E :=
-  y + h • Ψ m y
+@[expose] def nonautonomousEulerStep (Ψ : ℕ → E → E) (m : ℕ) (h : ℝ) (y : E) : E :=
+  forwardEulerStep (Ψ m) h y
 
 /-- Definitional unfolding of `nonautonomousEulerStep`. -/
 lemma nonautonomousEulerStep_def (Ψ : ℕ → E → E) (m : ℕ) (h : ℝ) :
@@ -534,7 +508,7 @@ of `y'(t) = y(t) + t`, `y(0) = 0` with `Ψ m y = y + m * h` and exact solution
 with `Λ = 1` on any horizon `N`, and for every `h ∈ (0, 1]` and `(n : ℝ) * h ≤ 1`,
 `‖nonautonomousRollout (nonautonomousEulerStep Ψ) h 0 n - (Real.exp (n * h) - n * h - 1)‖ ≤`
 `Real.exp 1 * h * gronwallEnvelope 1 (n * h)`. -/
-theorem nonautonomousEuler_linear_timeVarying_witness {h : ℝ} (hh : h ∈ Set.Ioc 0 1)
+private theorem nonautonomousEuler_linear_timeVarying_witness {h : ℝ} (hh : h ∈ Set.Ioc 0 1)
     (N : ℕ) {n : ℕ} (hn : (n : ℝ) * h ≤ 1) :
     let Ψ : ℕ → ℝ → ℝ := fun m y ↦ y + (m : ℝ) * h
     HasStepLipschitzIncrement (nonautonomousEulerStep Ψ) N h 1 ∧
@@ -624,7 +598,7 @@ theorem exists_hasStepLipschitzIncrement_and_not :
 `c < Real.exp (Λ * T)`, there exist `n ≥ 1`, step size `h = T / n > 0`, and distinct states
 `u₀ ≠ 0` such that the `HasStepLipschitzIncrement`-regular rollout exceeds `c * ‖u₀‖` at
 `n * h = T`. -/
-theorem exists_nonautonomousRollout_exp_growth_witness {Λ T c : ℝ} (hΛ : 0 < Λ) (hT : 0 < T)
+private theorem exists_nonautonomousRollout_exp_growth_witness {Λ T c : ℝ} (hΛ : 0 < Λ) (hT : 0 < T)
     (hc : c < Real.exp (Λ * T)) :
     ∃ (n : ℕ) (h : ℝ) (u₀ : E), 0 < n ∧ 0 < h ∧ (n : ℝ) * h = T ∧ u₀ ≠ 0 ∧
       HasStepLipschitzIncrement (nonautonomousEulerStep (fun _ (y : E) ↦ Λ • y)) n h Λ ∧
@@ -655,7 +629,8 @@ theorem exists_nonautonomousRollout_exp_growth_witness {Λ T c : ℝ} (hΛ : 0 <
 /-- Unbounded exponential growth witness when `Λ > 0`: at any fixed step size `h > 0` and
 `u₀ ≠ 0`, the rollout discrepancy for `Ψ m y = Λ • y` exceeds any prescribed bound `M : ℝ` for
 sufficiently large `n`. -/
-theorem exists_nonautonomousRollout_unbounded_growth_witness {Λ h M : ℝ} (hΛ : 0 < Λ) (hh : 0 < h) :
+private theorem exists_nonautonomousRollout_unbounded_growth_witness {Λ h M : ℝ} (hΛ : 0 < Λ)
+    (hh : 0 < h) :
     ∃ (u₀ : E) (n : ℕ), u₀ ≠ 0 ∧
       M < ‖nonautonomousRollout (nonautonomousEulerStep (fun _ (y : E) ↦ Λ • y)) h u₀ n -
         nonautonomousRollout (nonautonomousEulerStep (fun _ (y : E) ↦ Λ • y)) h 0 n‖ := by

@@ -17,7 +17,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Geometry.Manifold.Diffeomorph
 import TauCeti.Analysis.Complex.Conformal.Hurwitz
 import TauCeti.Analysis.Complex.Conformal.Inverse.Function
-import TauCeti.Analysis.Complex.Conformal.Montel.Basic
+import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
 import TauCeti.Analysis.Complex.Conformal.SchwarzPick.Rigidity
 import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
 
@@ -974,7 +974,7 @@ private lemma posStep_hyperbolic_absorb {h σ : ℂ → ℂ} {β : ℝ} {q : ℕ
       refine ⟨?_, ?_⟩
       · rw [Complex.im_ofReal_mul]
         exact mul_pos (pow_pos hβ_pos n) ((hσ_maps (hKsub hw)))
-      · rw [Complex.arg_real_mul (σ w) (pow_pos hβ_pos n), norm_mul, Complex.norm_real,
+      · rw [Complex.arg_ofReal_mul (pow_pos hβ_pos n) (σ w), norm_mul, Complex.norm_real,
           Real.norm_of_nonneg (pow_pos hβ_pos n).le]
         have h1 : M (π / min (σ w).arg (π - (σ w).arg)) ≤ C_M :=
           hζ₁_max (mem_image_of_mem σ hw)
@@ -1078,7 +1078,8 @@ private lemma exists_isFundamentalSet_uhp_hyperbolic {h f : ℂ → ℂ} {β α 
       obtain ⟨hζ_im, hζ_n⟩ := mem_uhpPolarSector_iff.mp hζ
       refine mem_uhpPolarSector_iff.mpr
         ⟨by rw [Complex.im_ofReal_mul]; exact mul_pos hβ_pos hζ_im, ?_⟩
-      rw [Complex.arg_real_mul ζ hβ_pos, norm_mul, Complex.norm_real, Real.norm_of_nonneg hβ_pos.le]
+      rw [Complex.arg_ofReal_mul hβ_pos ζ, norm_mul, Complex.norm_real,
+        Real.norm_of_nonneg hβ_pos.le]
       have hnorm_pos : 0 < ‖ζ‖ := norm_pos_iff.mpr fun h0 ↦ by simp [h0] at hζ_im
       exact hζ_n.trans (lt_mul_of_one_lt_left hnorm_pos hβ))
     (fun _ _ _ _ heq ↦ mul_left_cancel₀ (Complex.ofReal_ne_zero.mpr hβ_pos.ne') heq)

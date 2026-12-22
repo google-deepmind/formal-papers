@@ -115,9 +115,9 @@ private def adjoinUnitNormal {ι : Type*} [Fintype ι] {u : E} (hu : ‖u‖ = 1
     · simpa only [v, Sum.elim_inl, Sum.inl.injEq, Submodule.coe_inner] using
         orthonormal_iff_ite.mp b.orthonormal i j
     · simpa only [v, Sum.elim_inl, Sum.elim_inr, reduceCtorEq, ↓reduceIte] using
-        Submodule.inner_left_of_mem_orthogonal (Submodule.mem_span_singleton_self u) (b i).2
+        Submodule.inner_left_of_mem_orthogonal (Submodule.mem_span_singleton_self u) (b i).property
     · simpa only [v, Sum.elim_inr, Sum.elim_inl, reduceCtorEq, ↓reduceIte] using
-        Submodule.inner_right_of_mem_orthogonal (Submodule.mem_span_singleton_self u) (b j).2
+        Submodule.inner_right_of_mem_orthogonal (Submodule.mem_span_singleton_self u) (b j).property
     · simp only [v, Sum.elim_inr, ↓reduceIte, hu_inner]
   refine OrthonormalBasis.mk hv fun w _ ↦ ?_
   have hw_orth : w - ⟪w, u⟫ • u ∈ (ℝ ∙ u)ᗮ := by
@@ -174,22 +174,23 @@ private def basisTangentSubmoduleToOrthogonal {x : E}
     OrthonormalBasis ι ℝ (ℝ ∙ u)ᗮ :=
   let φ := tangentToModelIsometry x
   b.map
-    { toFun := fun z ↦ ⟨φ z.1, Submodule.mem_orthogonal_singleton_iff_inner_right.2
-        ((hD (φ z.1)).1 z.2)⟩
-      invFun := fun w ↦ ⟨φ.symm w.1, (hD (φ (φ.symm w.1))).2 <| by
-        rw [φ.apply_symm_apply]; exact Submodule.mem_orthogonal_singleton_iff_inner_right.1 w.2⟩
-      left_inv := fun z ↦ Subtype.ext (φ.symm_apply_apply z.1)
-      right_inv := fun w ↦ Subtype.ext (φ.apply_symm_apply w.1)
-      map_add' := fun z₁ z₂ ↦ Subtype.ext (φ.map_add z₁.1 z₂.1)
-      map_smul' := fun c z ↦ Subtype.ext (φ.map_smul c z.1)
-      norm_map' := fun z ↦ φ.norm_map z.1 }
+    { toFun := fun z ↦ ⟨φ z.val, Submodule.mem_orthogonal_singleton_iff_inner_right.2
+        ((hD (φ z.val)).1 z.property)⟩
+      invFun := fun w ↦ ⟨φ.symm w.val, (hD (φ (φ.symm w.val))).2 <| by
+        rw [φ.apply_symm_apply]; exact Submodule.mem_orthogonal_singleton_iff_inner_right.1
+            w.property⟩
+      left_inv := fun z ↦ Subtype.ext (φ.symm_apply_apply z.val)
+      right_inv := fun w ↦ Subtype.ext (φ.apply_symm_apply w.val)
+      map_add' := fun z₁ z₂ ↦ Subtype.ext (φ.map_add z₁.val z₂.val)
+      map_smul' := fun c z ↦ Subtype.ext (φ.map_smul c z.val)
+      norm_map' := fun z ↦ φ.norm_map z.val }
 
 private theorem basisTangentSubmoduleToOrthogonal_apply {x : E}
     {D : Submodule ℝ (TangentSpace 𝓘(ℝ, E) x)} {u : E}
     (hD : ∀ v : E, (v : TangentSpace 𝓘(ℝ, E) x) ∈ D ↔ ⟪u, v⟫ = 0)
     {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ D) (i : ι) :
     (basisTangentSubmoduleToOrthogonal hD b i : E) =
-      NormedSpace.fromTangentSpace x (b i).1 := rfl
+      NormedSpace.fromTangentSpace x (b i).val := rfl
 
 /-- Transport an orthonormal basis of `E` to `TangentSpace 𝓘(ℝ, E) x`. -/
 private def basisModelToTangent (x : E) {ι : Type*} [Fintype ι]
@@ -658,10 +659,10 @@ theorem shapeOpNormSq_eq_sum_sq {r : ℕ∞ω} {k : ℕ} {F : TauCeti.Foliation 
     (b : OrthonormalBasis ι ℝ (F.distribution x)) :
     shapeOpNormSq N x =
       ∑ i, ∑ j,
-        ⟪shapeOp N x (NormedSpace.fromTangentSpace x (b i).1),
-          NormedSpace.fromTangentSpace x (b j).1⟫ ^ 2 := by
+        ⟪shapeOp N x (NormedSpace.fromTangentSpace x (b i).val),
+          NormedSpace.fromTangentSpace x (b j).val⟫ ^ 2 := by
   let b' := basisTangentSubmoduleToOrthogonal (hFN x) b
-  let e : ι → E := fun i ↦ NormedSpace.fromTangentSpace x (b i).1
+  let e : ι → E := fun i ↦ NormedSpace.fromTangentSpace x (b i).val
   have hb'e (l : ι) : (b' l : E) = e l := basisTangentSubmoduleToOrthogonal_apply (hFN x) b l
   let B := adjoinUnitNormal (hN_unit x) b'
   rw [shapeOpNormSq_def, LinearMap.trace_eq_sum_inner _ B, Fintype.sum_sum_type]
@@ -679,7 +680,7 @@ theorem shapeOpNormSq_eq_sum_sq {r : ℕ∞ω} {k : ℕ} {F : TauCeti.Foliation 
       congrArg Subtype.val (b'.sum_repr' ⟨shapeOp N x (e i), hAbi_orth⟩).symm
   have he_mem (l : ι) : (e l : TangentSpace 𝓘(ℝ, E) x) ∈ F.distribution x :=
     (hFN x (e l)).2 <| Submodule.mem_orthogonal_singleton_iff_inner_right.1 <| by
-      rw [← hb'e l]; exact (b' l).2
+      rw [← hb'e l]; exact (b' l).property
   change ⟪e i, shapeOp N x (shapeOp N x (e i))⟫ = ∑ j, ⟪shapeOp N x (e i), e j⟫ ^ 2
   conv_lhs => rw [hrep, map_sum, inner_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -705,7 +706,7 @@ theorem shapeOpNormSq_eq_zero_iff {r : ℕ∞ω} {k : ℕ} {F : TauCeti.Foliatio
   let b := stdOrthonormalBasis ℝ (F.distribution x)
   let b' := basisTangentSubmoduleToOrthogonal (hFN x) b
   let e : Fin (Module.finrank ℝ (F.distribution x)) → E :=
-    fun i ↦ NormedSpace.fromTangentSpace x (b i).1
+    fun i ↦ NormedSpace.fromTangentSpace x (b i).val
   have hb'e (l : Fin (Module.finrank ℝ (F.distribution x))) : (b' l : E) = e l :=
     basisTangentSubmoduleToOrthogonal_apply (hFN x) b l
   rw [shapeOpNormSq_eq_sum_sq hFN hN hN_unit b]
@@ -734,7 +735,7 @@ theorem shapeOpNormSq_eq_zero_iff {r : ℕ∞ω} {k : ℕ} {F : TauCeti.Foliatio
     exact Finset.sum_eq_zero fun i _ ↦ Finset.sum_eq_zero fun j _ ↦ by
       have hmem : (e i : TangentSpace 𝓘(ℝ, E) x) ∈ F.distribution x :=
         (hFN x (e i)).2 <| Submodule.mem_orthogonal_singleton_iff_inner_right.1 <| by
-          rw [← hb'e i]; exact (b' i).2
+          rw [← hb'e i]; exact (b' i).property
       change ⟪shapeOp N x (e i), e j⟫ ^ 2 = 0
       rw [h0 (e i) hmem, inner_zero_left, zero_pow two_ne_zero]
 
@@ -751,7 +752,7 @@ theorem mul_sq_leafMeanCurvature_le_shapeOpNormSq {n : ℕ} (hn : 1 ≤ n) {r : 
     (n : ℝ) * (leafMeanCurvature N x) ^ 2 ≤ shapeOpNormSq N x := by
   let b := stdOrthonormalBasis ℝ (F.distribution x)
   let e : Fin (Module.finrank ℝ (F.distribution x)) → EuclideanSpace ℝ (Fin (n + 1)) :=
-    fun i ↦ NormedSpace.fromTangentSpace x (b i).1
+    fun i ↦ NormedSpace.fromTangentSpace x (b i).val
   have htr : (n : ℝ) * leafMeanCurvature N x = ∑ i, ⟪shapeOp N x (e i), e i⟫ := by
     rw [← tangentialTrace_shapeOp_eq_mul_leafMeanCurvature hn hN hN_unit,
       tangentialTrace_eq_sum_orthonormal (shapeOp N x) (hN_unit x)
@@ -782,7 +783,7 @@ theorem leafDiv_eq_foliatedDiv {D : Π y : E, Submodule ℝ (TangentSpace 𝓘(�
     (hN_unit : ‖N x‖ = 1) (hX : DifferentiableAt ℝ X x) :
     leafDiv N X x = foliatedDiv 𝓘(ℝ, E) D X x := by
   let b := stdOrthonormalBasis ℝ (D x)
-  let e : Fin (Module.finrank ℝ (D x)) → E := fun i ↦ NormedSpace.fromTangentSpace x (b i).1
+  let e : Fin (Module.finrank ℝ (D x)) → E := fun i ↦ NormedSpace.fromTangentSpace x (b i).val
   rw [leafDiv_def,
     tangentialTrace_eq_sum_orthonormal (fderiv ℝ X x) hN_unit
       (basisTangentSubmoduleToOrthogonal hDN b),
@@ -903,7 +904,8 @@ theorem isLeafConstant_iff_forall_fderiv_eq_zero {E : Type*} [NormedAddCommGroup
     exact hder1.unique ((hasDerivAt_const (0 : ℝ) (f x)).congr_of_eventuallyEq hfγ_ev)
   · intro hzero
     refine F.sameLeaf_le ⟨fun _ ↦ rfl, Eq.symm, Eq.trans⟩ fun x y hxy ↦ ?_
-    obtain ⟨γ, hγ, htan, rfl, rfl⟩ := TauCeti.Foliation.joinedByTangentCurve_iff.mp hxy
+    obtain ⟨γ, hpath, rfl, rfl⟩ := TauCeti.Foliation.joinedByTangentCurve_iff.mp hxy
+    obtain ⟨hγ, htan⟩ := TauCeti.Foliation.isLeafwisePath_iff.mp hpath
     have hdiff : DifferentiableOn ℝ γ (Icc 0 1) :=
       (contMDiffOn_iff_contDiffOn.1 hγ).differentiableOn one_ne_zero
     have hconst := constant_of_derivWithin_zero
@@ -1024,7 +1026,8 @@ theorem normalDeriv_leafMeanCurvature_constant_sign_on_leaf {r : ℕ∞ω} {k : 
     (contDiff_normalCurvatureVec (r := 2) (by norm_num; exact hN)).continuous
   have hcurve : ∀ x y, F.JoinedByTangentCurve x y → ∃ c > (0 : ℝ), g y = g x * c := by
     intro x y hxy
-    obtain ⟨γ, hγ, htan, rfl, rfl⟩ := TauCeti.Foliation.joinedByTangentCurve_iff.mp hxy
+    obtain ⟨γ, hpath, rfl, rfl⟩ := TauCeti.Foliation.joinedByTangentCurve_iff.mp hxy
+    obtain ⟨hγ, htan⟩ := TauCeti.Foliation.isLeafwisePath_iff.mp hpath
     have hγ1 : ContDiffOn ℝ 1 γ (Icc 0 1) := contMDiffOn_iff_contDiffOn.1 hγ
     have hdiff : DifferentiableOn ℝ γ (Icc 0 1) := hγ1.differentiableOn one_ne_zero
     let a : ℝ → ℝ := fun t ↦ ⟪normalCurvatureVec N (γ t), derivWithin γ (Icc 0 1) t⟫

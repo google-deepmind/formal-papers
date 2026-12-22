@@ -6,7 +6,7 @@ public import TauCeti.Probability.Distributions.InverseGamma.Basic
 import PaperLib.Analysis.SpecialFunctions.ModifiedBessel.Connection
 import PaperLib.Probability.Distributions.GeneralizedInverseGaussian
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
-import TauCeti.MeasureTheory.Measure.WithDensity
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Distributions.InverseGamma.Moments
 
 /-!
@@ -168,7 +168,7 @@ private lemma integral_inverseGammaMeasure_eq_setIntegral {α β : ℝ} {f : ℝ
   have heq : TauCeti.Probability.inverseGammaPDF α β =
       fun x ↦ ENNReal.ofReal (TauCeti.Probability.inverseGammaPDFReal α β x) :=
     funext (TauCeti.Probability.inverseGammaPDF_eq_ofReal α β)
-  rw [heq, TauCeti.Probability.integral_withDensity_ofReal
+  rw [heq, TauCeti.MeasureTheory.integral_withDensity_ofReal
       (TauCeti.Probability.measurable_inverseGammaPDFReal α β).aemeasurable
       (ae_of_all _ (TauCeti.Probability.inverseGammaPDFReal_nonneg α β)),
     ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := Ioi (0 : ℝ)) (fun x hx ↦ by
@@ -182,7 +182,7 @@ private lemma integrable_inverseGammaMeasure_iff_integrableOn {α β : ℝ} {f :
   have heq : TauCeti.Probability.inverseGammaPDF α β =
       fun x ↦ ENNReal.ofReal (TauCeti.Probability.inverseGammaPDFReal α β x) :=
     funext (TauCeti.Probability.inverseGammaPDF_eq_ofReal α β)
-  rw [heq, TauCeti.Probability.integrable_withDensity_ofReal_iff
+  rw [heq, TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
       (TauCeti.Probability.measurable_inverseGammaPDFReal α β).aemeasurable
       (ae_of_all _ (TauCeti.Probability.inverseGammaPDFReal_nonneg α β))]
   constructor

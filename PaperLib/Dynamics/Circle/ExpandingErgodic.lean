@@ -43,6 +43,11 @@ multiplication endomorphisms $E_m : \mathbb{S} \to \mathbb{S}$, $z \mapsto m \cd
   `Dynamics.irrational_of_denseRange_circleMulMap_iterate`: almost-everywhere orbit density on
   `UnitAddCircle` and $\mathbb{R}$, sharp $2 \le q$ characterization, explicit counterexamples for
   $q \le 1$, and irrationality of real points with dense expanding orbits.
+
+## References
+
+* Pierre-Alexandre Bazin, Ihor Pylaiev, Fred Tyrrell, *Bounded Exponential Sums with
+  Multiplicative Coefficients*, arXiv:2506.12845 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -91,7 +96,7 @@ private lemma coe_int_div_eq_coe_emod_div {m : ℕ} (hm : 1 ≤ m) (a : ℤ) :
   rw [ha_real, UnitAddCircle.coe_add_int]
 
 private lemma nsmul_eq_zero_iff_exists_fin {m : ℕ} (hm : 1 ≤ m) (x : UnitAddCircle) :
-    m • x = 0 ↔ ∃ k : Fin m, x = ((((k.1 : ℝ) / (m : ℝ)) : ℝ) : UnitAddCircle) := by
+    m • x = 0 ↔ ∃ k : Fin m, x = ((((k.val : ℝ) / (m : ℝ)) : ℝ) : UnitAddCircle) := by
   constructor
   · induction x using QuotientAddGroup.induction_on with
     | H rx =>
@@ -110,7 +115,7 @@ private lemma nsmul_eq_zero_iff_exists_fin {m : ℕ} (hm : 1 ≤ m) (x : UnitAdd
       refine ⟨⟨(a % (m : ℤ)).toNat, hr_lt⟩, ?_⟩
       rw [hrx, coe_int_div_eq_coe_emod_div hm a]
   · rintro ⟨k, rfl⟩
-    exact nsmul_coe_nat_div_eq_zero hm k.1
+    exact nsmul_coe_nat_div_eq_zero hm k.val
 
 /-- A subset $S \subseteq \mathbb{S}$ is measurable if and only if its preimage under the quotient
 projection $\mathbb{R} \to \mathbb{S}$ is measurable in $\mathbb{R}$. -/
@@ -118,7 +123,7 @@ theorem measurableSet_quotient_iff (S : Set UnitAddCircle) :
     MeasurableSet (((↑) : ℝ → UnitAddCircle) ⁻¹' S) ↔ MeasurableSet S := by
   refine ⟨fun h ↦ ?_, fun h ↦ AddCircle.measurable_mk' h⟩
   let e := AddCircle.measurableEquivIco (1 : ℝ) 0
-  have hsub : MeasurableSet (e.symm ⁻¹' S) := measurable_subtype_coe h
+  have hsub : MeasurableSet (e.symm ⁻¹' S) := measurable_subtypeVal h
   have hpre : e ⁻¹' (e.symm ⁻¹' S) = S := by
     ext x
     simp [e]
@@ -165,7 +170,7 @@ theorem finite_nsmul_eq_zero (m : ℕ) [NeZero m] :
     {x : UnitAddCircle | m • x = 0}.Finite := by
   have hm : 1 ≤ m := Nat.one_le_iff_ne_zero.mpr (NeZero.ne m)
   have hset : {x : UnitAddCircle | m • x = 0} =
-      Set.range (fun k : Fin m ↦ ((((k.1 : ℝ) / (m : ℝ)) : ℝ) : UnitAddCircle)) := by
+      Set.range (fun k : Fin m ↦ ((((k.val : ℝ) / (m : ℝ)) : ℝ) : UnitAddCircle)) := by
     ext x
     simp only [mem_ofPred_eq, mem_range, nsmul_eq_zero_iff_exists_fin hm, eq_comm]
   rw [hset]
@@ -247,7 +252,7 @@ $y = e(k / m) + x$ for some $k \in \mathrm{Fin}\, m$. -/
 theorem circleMulMap_eq_circleMulMap_iff_exists_fin {m : ℕ} (hm : 1 ≤ m)
     (x y : UnitAddCircle) :
     circleMulMap m x = circleMulMap m y ↔
-      ∃ k : Fin m, y = ((((k.1 : ℝ) / (m : ℝ)) : ℝ) : UnitAddCircle) + x := by
+      ∃ k : Fin m, y = ((((k.val : ℝ) / (m : ℝ)) : ℝ) : UnitAddCircle) + x := by
   rw [circleMulMap_eq_circleMulMap_iff_exists_int hm]
   constructor
   · rintro ⟨a, rfl⟩
@@ -257,7 +262,7 @@ theorem circleMulMap_eq_circleMulMap_iff_exists_fin {m : ℕ} (hm : 1 ≤ m)
     refine ⟨⟨(a % (m : ℤ)).toNat, by omega⟩, ?_⟩
     rw [UnitAddCircle.coe_int_div_eq_coe_emod_div hm a]
   · rintro ⟨k, rfl⟩
-    exact ⟨(k.1 : ℤ), by simp⟩
+    exact ⟨(k.val : ℤ), by simp⟩
 
 /-- For $m \ge 1$ and $A \subseteq \mathbb{S}$, the saturated preimage $E_m^{-1}(E_m(A))$ equals
 the union $\bigcup_{a \in \mathbb{Z}} (e(a / m) + A)$. -/
@@ -276,7 +281,7 @@ the finite union $\bigcup_{k : \mathrm{Fin}\, m} (e(k / m) + A)$. -/
 theorem preimage_circleMulMap_image_eq_iUnion_fin {m : ℕ} (hm : 1 ≤ m)
     (A : Set UnitAddCircle) :
     circleMulMap m ⁻¹' (circleMulMap m '' A) =
-      ⋃ k : Fin m, (((((k.1 : ℝ) / (m : ℝ)) : ℝ) : UnitAddCircle) +ᵥ A) := by
+      ⋃ k : Fin m, (((((k.val : ℝ) / (m : ℝ)) : ℝ) : UnitAddCircle) +ᵥ A) := by
   ext y; simp only [mem_preimage, mem_image, mem_iUnion, mem_vadd_set, vadd_eq_add]
   refine ⟨fun ⟨x, hx, hxy⟩ ↦ ?_, fun ⟨k, x, hx, hy⟩ ↦ ?_⟩
   · obtain ⟨k, rfl⟩ := (circleMulMap_eq_circleMulMap_iff_exists_fin hm x y).mp hxy
@@ -300,15 +305,15 @@ theorem measurableSet_image_circleMulMap {m : ℕ} (hm : 1 ≤ m)
 private lemma preimage_circleMulMap_image_iInter_eq_self {m : ℕ} (hm : 1 ≤ m)
     (W : Set UnitAddCircle) :
     let W₀ : Set UnitAddCircle :=
-      ⋂ k : Fin m, (fun x ↦ ((((k.1 : ℝ) / (m : ℝ)) : ℝ) : UnitAddCircle) + x) ⁻¹' W
+      ⋂ k : Fin m, (fun x ↦ ((((k.val : ℝ) / (m : ℝ)) : ℝ) : UnitAddCircle) + x) ⁻¹' W
     circleMulMap m ⁻¹' (circleMulMap m '' W₀) = W₀ := by
   intro W₀
   refine Subset.antisymm (fun y ⟨x, hx, hxy⟩ ↦ mem_iInter.mpr fun k ↦ ?_)
     (fun x hx ↦ ⟨x, hx, rfl⟩)
   obtain ⟨j, hj⟩ := (circleMulMap_eq_circleMulMap_iff_exists_fin hm x
-    (((((k.1 : ℝ) / (m : ℝ)) : ℝ) : UnitAddCircle) + y)).mp (by
+    (((((k.val : ℝ) / (m : ℝ)) : ℝ) : UnitAddCircle) + y)).mp (by
     rw [circleMulMap_add,
-      (circleMulMap_apply m _).trans (UnitAddCircle.nsmul_coe_nat_div_eq_zero hm k.1), zero_add]
+      (circleMulMap_apply m _).trans (UnitAddCircle.nsmul_coe_nat_div_eq_zero hm k.val), zero_add]
     exact hxy)
   rw [mem_preimage, hj]; exact mem_iInter.mp hx j
 
@@ -326,15 +331,15 @@ theorem volume_preimage_circleMulMap {m : ℕ} (hm : 1 ≤ m) (S : Set UnitAddCi
       _ = volume S := measure_toMeasurable S
   · let W : Set UnitAddCircle := toMeasurable volume (circleMulMap m ⁻¹' S)
     let W₀ : Set UnitAddCircle :=
-      ⋂ k : Fin m, (fun x ↦ ((((k.1 : ℝ) / (m : ℝ)) : ℝ) : UnitAddCircle) + x) ⁻¹' W
+      ⋂ k : Fin m, (fun x ↦ ((((k.val : ℝ) / (m : ℝ)) : ℝ) : UnitAddCircle) + x) ⁻¹' W
     have hW₀_meas : MeasurableSet W₀ :=
       MeasurableSet.iInter fun _ ↦ measurable_const_add _ (measurableSet_toMeasurable _ _)
     have hW₀_sub_W : W₀ ⊆ W := fun x hx ↦ by simpa using mem_iInter.mp hx ⟨0, hm⟩
     have hpre_sub : circleMulMap m ⁻¹' S ⊆ W₀ := fun x hx ↦ mem_iInter.mpr fun k ↦ by
       apply subset_toMeasurable volume (circleMulMap m ⁻¹' S)
-      change circleMulMap m (((((k.1 : ℝ) / (m : ℝ)) : ℝ) : UnitAddCircle) + x) ∈ S
+      change circleMulMap m (((((k.val : ℝ) / (m : ℝ)) : ℝ) : UnitAddCircle) + x) ∈ S
       rw [circleMulMap_add,
-        (circleMulMap_apply m _).trans (UnitAddCircle.nsmul_coe_nat_div_eq_zero hm k.1), zero_add]
+        (circleMulMap_apply m _).trans (UnitAddCircle.nsmul_coe_nat_div_eq_zero hm k.val), zero_add]
       exact hx
     have hS_sub : S ⊆ circleMulMap m '' W₀ := fun y hy ↦ by
       obtain ⟨x, rfl⟩ := surjective_circleMulMap hm y
@@ -585,7 +590,7 @@ theorem volume_compl_denseRange_circleMulMap_iterate_eq_zero {q : ℕ} (hq : 2 �
   let B := countableBasis UnitAddCircle
   have hB_basis : IsTopologicalBasis B := isBasis_countableBasis UnitAddCircle
   have hsub : {α : UnitAddCircle | ¬ DenseRange (fun k : ℕ ↦ (circleMulMap q)^[k] α)} ⊆
-      ⋃ u : B, {α : UnitAddCircle | ∀ k : ℕ, (circleMulMap q)^[k] α ∉ u.1} := by
+      ⋃ u : B, {α : UnitAddCircle | ∀ k : ℕ, (circleMulMap q)^[k] α ∉ u.val} := by
     intro α hα
     rw [mem_ofPred_eq, DenseRange, hB_basis.dense_iff] at hα
     push Not at hα
@@ -595,7 +600,7 @@ theorem volume_compl_denseRange_circleMulMap_iterate_eq_zero {q : ℕ} (hq : 2 �
     exact Set.eq_empty_iff_forall_notMem.mp hu_disj ((circleMulMap q)^[k] α) ⟨hk, ⟨k, rfl⟩⟩
   refine measure_mono_null hsub (measure_iUnion_null fun u ↦ ?_)
   exact volume_forall_circleMulMap_iterate_notMem_eq_zero hq
-    (isOpen_of_mem_countableBasis u.2) (nonempty_of_mem_countableBasis u.2)
+    (isOpen_of_mem_countableBasis u.property) (nonempty_of_mem_countableBasis u.property)
 
 /-- For every integer $q \ge 2$, the set of $\alpha \in \mathbb{S}$ whose forward orbit under
 `circleMulMap q` is dense in $\mathbb{S}$ has full Haar measure $1$. -/

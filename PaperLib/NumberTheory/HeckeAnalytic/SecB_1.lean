@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.LFunctions.Grossencharacter.Basic
 import PaperLib.NumberTheory.ClassFieldHecke.DirichletHeckeBridge
 import PaperLib.NumberTheory.ClassFieldHecke.HeckeContinuation
 import Mathlib.Analysis.Convex.Continuous
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.PoleClearedGrowth
 import TauCeti.NumberTheory.LFunctions.Data.RiemannZeta
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteComponent
 
@@ -79,6 +80,12 @@ meromorphic continuation and left-half-plane bounds for arbitrary unitary Hecke 
   `exists_uniform_convexity_bound_iteratedDeriv_dirichletLFunction`,
   and non-vacuity witnesses on `ℚ`, primitive Dirichlet characters mod `4`, and infinite-order
   unitary norm-power Hecke characters.
+
+## References
+
+* Adrian Barquero-Sanchez, Jack Heimrath, Bernd Sing, Nicolás Sirolli, Caylee Spivey, et al.,
+  *The distribution of $k$-free ideals in ray class groups*, arXiv:2608.13509 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -466,37 +473,6 @@ theorem rayClassLFunctionData_hasAtMostSimplePoleAtOne (χ : PrimitiveRayClassCh
       (hd.analyticAt 1).meromorphicOrderAt_nonneg
     exact le_trans (by decide : ((-1 : ℤ) : WithTop ℤ) ≤ (0 : WithTop ℤ)) h0
 
-private lemma toUnitaryIdealWeight_rayClass_inv {𝔪 : Modulus K} (χ : RayClassCharacter 𝔪) :
-    χ⁻¹.toUnitaryIdealWeight = χ.toUnitaryIdealWeight.conj := by
-  apply Subtype.ext
-  ext I
-  rw [RayClassCharacter.val_toUnitaryIdealWeight, UnitaryIdealWeight.val_conj,
-    MultiplicativeIdealWeight.conj_apply, RayClassCharacter.val_toUnitaryIdealWeight]
-  by_cases hI : Ideal.IsPrimeTo I 𝔪.support
-  · rw [RayClassCharacter.toMultiplicativeIdealWeight_apply_of_isPrimeTo _ hI,
-      RayClassCharacter.toMultiplicativeIdealWeight_apply_of_isPrimeTo _ hI]
-    let u₀ : ℂˣ := χ.onIdeals ⟨I, NumberFieldArithmetic.mem_integralIdealsAway_iff.mpr
-      (Ideal.isPrimeTo_iff.mp hI)⟩
-    have hgood : χ.toUnitaryIdealWeight.1.IsGood I :=
-      (MultiplicativeIdealWeight.apply_ne_zero_iff_isGood _ I).mp <| by
-        rw [RayClassCharacter.val_toUnitaryIdealWeight,
-          RayClassCharacter.toMultiplicativeIdealWeight_apply_of_isPrimeTo _ hI]
-        exact u₀.ne_zero
-    have hnorm : ‖(u₀ : ℂ)‖ = 1 := by
-      have h1 := χ.toUnitaryIdealWeight.norm_eq_one hgood
-      simpa [u₀, RayClassCharacter.toMultiplicativeIdealWeight_apply_of_isPrimeTo _ hI] using h1
-    have hmul : (u₀ : ℂ) *
-        (χ⁻¹.onIdeals ⟨I, NumberFieldArithmetic.mem_integralIdealsAway_iff.mpr
-        (Ideal.isPrimeTo_iff.mp hI)⟩ : ℂ) = 1 := by
-      dsimp only [u₀]
-      rw [← Units.val_mul]
-      simp [RayClassCharacter.onIdeals_apply]
-    have hconj_mul : (u₀ : ℂ) * conj (u₀ : ℂ) = 1 := by
-      rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, hnorm]; norm_num
-    exact mul_left_cancel₀ u₀.ne_zero (hmul.trans hconj_mul.symm)
-  · rw [RayClassCharacter.toMultiplicativeIdealWeight_apply_of_not_isPrimeTo _ hI,
-      RayClassCharacter.toMultiplicativeIdealWeight_apply_of_not_isPrimeTo _ hI, map_zero]
-
 /-- The dual uncompleted L-function of `rayClassLFunctionData χ` coincides globally with
 `heckeLFunctionC χ.character⁻¹`. -/
 theorem rayClassLFunctionData_dual_lFunction_eq_heckeLFunctionC_inv
@@ -509,7 +485,7 @@ theorem rayClassLFunctionData_dual_lFunction_eq_heckeLFunctionC_inv
       normCoeff K χ.character⁻¹.toUnitaryIdealWeight.toIdealArithmeticFunction := by
     ext n
     rw [AnalyticLFunctionData.dual_coeff, rayClassLFunctionData_coeff,
-      toUnitaryIdealWeight_rayClass_inv]
+      RayClassCharacter.toUnitaryIdealWeight_inv]
     change star (normCoeff K χ.character.toUnitaryIdealWeight.toIdealArithmeticFunction n) = _
     rw [← normCoeff_star_apply]
     congr 2; ext I; simp [UnitaryIdealWeight.toIdealArithmeticFunction_apply]
@@ -854,8 +830,7 @@ theorem unitaryWeight_eq_restrictAway_unitaryHeckeWeight
         exact (HeckeCharacter.conductorExponent_eq_zero_iff _ v).mp hnp_exp u hu
       have hmul := congrArg (fun ξ : HeckeCharacter K ↦ ξ.finiteComponent v u)
         (HeckeCharacter.unitaryPart_mul_normPow_shift χ.toHeckeCharacter)
-      rw [HeckeCharacter.finiteComponent_mul, ContinuousMonoidHom.mul_apply, hnp1, mul_one, hχ1]
-        at hmul
+      rw [HeckeCharacter.finiteComponent_mul, mul_apply, hnp1, mul_one, hχ1] at hmul
       exact hmul
     have : Finite (𝓞 K ⧸ v.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
     obtain ⟨u, hu⟩ := TauCeti.exists_isUniformizer (v.adicCompletion K)
@@ -874,12 +849,12 @@ theorem lFunctionC_eq_unitaryHeckeLFunction_mul_euler
       unitaryHeckeLFunction χ.toHeckeCharacter.unitaryPart
           (HeckeCharacter.shift_unitaryPart χ.toHeckeCharacter) (s - (χ.idealShift : ℂ)) *
         ∏ 𝔭 ∈ 𝔪.support, (1 - (unitaryHeckeWeight χ.toHeckeCharacter.unitaryPart
-            (HeckeCharacter.shift_unitaryPart χ.toHeckeCharacter)).1 𝔭.asIdeal *
+            (HeckeCharacter.shift_unitaryPart χ.toHeckeCharacter)).val 𝔭.asIdeal *
           (Ideal.absNorm 𝔭.asIdeal : ℂ) ^ ((χ.idealShift : ℂ) - s)) := by
   set ψ := χ.toHeckeCharacter.unitaryPart
   have hψ : ψ.shift = 0 := HeckeCharacter.shift_unitaryPart χ.toHeckeCharacter
   let E : ℂ → ℂ := fun z ↦ ∏ 𝔭 ∈ 𝔪.support,
-    (1 - (unitaryHeckeWeight ψ hψ).1 𝔭.asIdeal *
+    (1 - (unitaryHeckeWeight ψ hψ).val 𝔭.asIdeal *
       (Ideal.absNorm 𝔭.asIdeal : ℂ) ^ ((χ.idealShift : ℂ) - z))
   have hE_diff : Differentiable ℂ E := Differentiable.fun_finsetProd fun 𝔭 _ ↦ by
     have hne : (Ideal.absNorm 𝔭.asIdeal : ℂ) ≠ 0 :=
@@ -913,7 +888,7 @@ theorem lFunctionC_eq_unitaryHeckeLFunction_mul_euler
       UnitaryIdealWeight.toIdealArithmeticFunction_eq_val, UnitaryIdealWeight.val_restrictAway]
     have hsum := summable_idealTerm_of_unitary_of_one_lt_re (unitaryHeckeWeight ψ hψ) hz'
     rw [UnitaryIdealWeight.toIdealArithmeticFunction_eq_val] at hsum
-    rw [(unitaryHeckeWeight ψ hψ).1.LSeries_restrictAway 𝔪.support hsum]
+    rw [(unitaryHeckeWeight ψ hψ).val.LSeries_restrictAway 𝔪.support hsum]
     refine congrArg _ (Finset.prod_congr rfl fun 𝔭 _ ↦ ?_)
     rw [div_eq_mul_inv, ← Complex.cpow_neg, neg_sub]
   have hs' : s - (χ.idealShift : ℂ) ≠ 1 - Complex.I * (heckeAvgImShift ψ : ℂ) :=
@@ -927,11 +902,11 @@ private lemma grossencharacter_euler_rightBounded {𝔪 : Modulus K} (χ : Gross
     (σ₀ : ℝ) :
     ∃ M : ℝ, 0 < M ∧ ∀ s : ℂ, σ₀ ≤ s.re →
       ‖∏ 𝔭 ∈ 𝔪.support, (1 - (unitaryHeckeWeight χ.toHeckeCharacter.unitaryPart
-          (HeckeCharacter.shift_unitaryPart χ.toHeckeCharacter)).1 𝔭.asIdeal *
+          (HeckeCharacter.shift_unitaryPart χ.toHeckeCharacter)).val 𝔭.asIdeal *
         (Ideal.absNorm 𝔭.asIdeal : ℂ) ^ ((χ.idealShift : ℂ) - s))‖ ≤ M := by
   obtain ⟨M, hM, hbd⟩ := norm_euler_prod_le 𝔪.support
     (fun 𝔭 ↦ (unitaryHeckeWeight χ.toHeckeCharacter.unitaryPart
-        (HeckeCharacter.shift_unitaryPart χ.toHeckeCharacter)).1 𝔭.asIdeal)
+        (HeckeCharacter.shift_unitaryPart χ.toHeckeCharacter)).val 𝔭.asIdeal)
     (fun 𝔭 ↦ Ideal.absNorm 𝔭.asIdeal)
     (fun 𝔭 _ ↦ (unitaryHeckeWeight _ _).norm_le_one 𝔭.asIdeal)
     (fun 𝔭 _ ↦ Nat.pos_of_ne_zero ((Ideal.absNorm_eq_zero_iff (I := 𝔭.asIdeal)).not.mpr 𝔭.ne_bot))
@@ -947,7 +922,7 @@ private lemma differentiableOn_grossencharacter_large_im {𝔪 : Modulus K}
   set ψ := χ.toHeckeCharacter.unitaryPart
   have hψ : ψ.shift = 0 := HeckeCharacter.shift_unitaryPart χ.toHeckeCharacter
   let E : ℂ → ℂ := fun w ↦ ∏ 𝔭 ∈ 𝔪.support,
-    (1 - (unitaryHeckeWeight ψ hψ).1 𝔭.asIdeal *
+    (1 - (unitaryHeckeWeight ψ hψ).val 𝔭.asIdeal *
       (Ideal.absNorm 𝔭.asIdeal : ℂ) ^ ((χ.idealShift : ℂ) - w))
   have hE_diff : Differentiable ℂ E := Differentiable.fun_finsetProd fun 𝔭 _ ↦ by
     have hne : (Ideal.absNorm 𝔭.asIdeal : ℂ) ≠ 0 :=
@@ -1014,7 +989,7 @@ theorem lindelofMu_lFunctionC_le_of_mem_Icc
   have hψ : ψ.shift = 0 := HeckeCharacter.shift_unitaryPart χ.toHeckeCharacter
   have hcongr : lindelofMu χ.lFunctionC σ =
       lindelofMu (fun s ↦ unitaryHeckeLFunction ψ hψ s *
-        ∏ 𝔭 ∈ 𝔪.support, (1 - (unitaryHeckeWeight ψ hψ).1 𝔭.asIdeal *
+        ∏ 𝔭 ∈ 𝔪.support, (1 - (unitaryHeckeWeight ψ hψ).val 𝔭.asIdeal *
           (Ideal.absNorm 𝔭.asIdeal : ℂ) ^ ((χ.idealShift : ℂ) - s))) σ :=
     lindelofMu_congr ⟨|heckeAvgImShift ψ| + 1, by linarith [abs_nonneg (heckeAvgImShift ψ)],
       fun t ht ↦ by
@@ -1232,25 +1207,6 @@ private lemma dirichlet_euler_rightBounded {M N : ℕ} (χ : DirichletCharacter 
     (fun p _ ↦ DirichletCharacter.norm_le_one χ p)
     (fun _ hp ↦ (Nat.prime_of_mem_primeFactors hp).one_lt.le) (σ₀ := σ₀)
 
-private lemma hasVerticalStripGrowth_dirichlet_primitive {q : ℕ} [NeZero q]
-    (χ : DirichletCharacter ℂ q) (hprim : χ.IsPrimitive) :
-    TauCeti.HasVerticalStripGrowth χ.LFunction := by
-  by_cases hq : q = 1
-  · subst hq
-    rw [DirichletCharacter.LFunction_modOne_eq]
-    refine hasVerticalStripGrowth_congr_large_im
-      (riemannZetaData_hasAtMostSimplePoleAtOne.hasVerticalStripGrowth_lFunction
-        riemannZetaData_hasAverageCoefficientGrowth riemannZetaData_hasDirichletAgreement
-        riemannZetaData_hasMeromorphicContinuation riemannZetaData_hasFunctionalEquation
-        riemannZetaData_isFiniteOrder)
-      ⟨0, fun s hs ↦
-        (PaperLib.LSeries.riemannZetaData_lFunction_eq_of_ne_one (ne_one_of_pos_abs_im hs)).symm⟩
-  · have hq2 : 2 ≤ q := by have := NeZero.pos q; omega
-    have heq : χ.LFunction = heckeLFunctionC χ.toPrimitiveRayClassRat.character :=
-      funext fun s ↦ (DirichletCharacter.heckeLFunctionC_toPrimitiveRayClassRat hq2 hprim s).symm
-    rw [heq]
-    exact hasVerticalStripGrowth_heckeLFunctionC χ.toPrimitiveRayClassRat.character
-
 private lemma lindelofMu_dirichlet_primitive_le_of_mem_Icc {q : ℕ} [NeZero q]
     (χ : DirichletCharacter ℂ q) (hprim : χ.IsPrimitive) (σ : ℝ) (hσ : σ ∈ Set.Icc (0 : ℝ) 1) :
     lindelofMu χ.LFunction σ ≤ (1 - σ) / 2 := by
@@ -1264,20 +1220,6 @@ private lemma lindelofMu_dirichlet_primitive_le_of_mem_Icc {q : ℕ} [NeZero q]
     rw [heq]
     simpa only [Module.finrank_self, Nat.cast_one, one_mul] using
       lindelofMu_heckeLFunctionC_le_of_mem_Icc χ.toPrimitiveRayClassRat.character σ hσ
-
-private lemma hasVerticalStripGrowth_dirichletLFunction {N : ℕ} [NeZero N]
-    (χ : DirichletCharacter ℂ N) :
-    TauCeti.HasVerticalStripGrowth χ.LFunction := by
-  have : NeZero χ.conductor := ⟨χ.conductor_ne_zero⟩
-  refine hasVerticalStripGrowth_congr_large_im
-    (hasVerticalStripGrowth_mul_rightBounded
-      (hasVerticalStripGrowth_dirichlet_primitive χ.primitiveCharacter
-        χ.primitiveCharacter_isPrimitive)
-      (dirichlet_euler_rightBounded (N := N) χ.primitiveCharacter))
-    ⟨0, fun s hs ↦ ?_⟩
-  have hs1 : s ≠ 1 := ne_one_of_pos_abs_im hs
-  simpa only [DirichletCharacter.changeLevel_primitiveCharacter] using
-    DirichletCharacter.LFunction_changeLevel χ.conductor_dvd_level χ.primitiveCharacter (Or.inr hs1)
 
 private lemma differentiableOn_dirichletLFunction_large_im {N : ℕ} [NeZero N]
     (χ : DirichletCharacter ℂ N) (a : ℝ) :
@@ -1305,8 +1247,7 @@ theorem lindelofMu_dirichletLFunction_le_of_mem_Icc {N : ℕ} [NeZero N]
   obtain ⟨M, hM, hMbd⟩ := dirichlet_euler_rightBounded (N := N) χ.primitiveCharacter σ
   rw [hcongr]
   exact (lindelofMu_mul_rightBounded_le
-      (hasVerticalStripGrowth_dirichlet_primitive χ.primitiveCharacter
-        χ.primitiveCharacter_isPrimitive)
+      (DirichletCharacter.hasVerticalStripGrowth_LFunction χ.primitiveCharacter)
       ⟨M, hM, fun t ↦ hMbd _ (by simp)⟩).trans
     (lindelofMu_dirichlet_primitive_le_of_mem_Icc χ.primitiveCharacter
       χ.primitiveCharacter_isPrimitive σ hσ)
@@ -1320,7 +1261,7 @@ theorem exists_uniform_convexity_bound_dirichletLFunction {N : ℕ} [NeZero N]
         ‖χ.LFunction ((σ : ℂ) + (t : ℂ) * Complex.I)‖ ≤ C * |t| ^ ((1 - σ) / 2 + ε) := by
   obtain ⟨C, hC, T₀, hT₀, hbd⟩ := exists_uniform_strip_bound_lindelofMu
     (differentiableOn_dirichletLFunction_large_im χ (-1))
-    (strip_poly_of_vsg (hasVerticalStripGrowth_dirichletLFunction χ) (-1))
+    (strip_poly_of_vsg (DirichletCharacter.hasVerticalStripGrowth_LFunction χ) (-1))
     (by norm_num : (-1 : ℝ) < 0) (zero_le_one' ℝ) hε
   refine ⟨C, hC, T₀, hT₀, fun σ hσm t ht ↦ (hbd σ hσm t ht).trans ?_⟩
   exact mul_le_mul_of_nonneg_left
@@ -1359,7 +1300,7 @@ theorem exists_uniform_convexity_bound_iteratedDeriv_dirichletLFunction {N : ℕ
           C * |t| ^ ((1 - σ) / 2 + ε) := by
   obtain ⟨C, hC, T₀, hT₀, hbd⟩ := exists_uniform_strip_bound_iteratedDeriv_lindelofMu
     (differentiableOn_dirichletLFunction_large_im χ (-1))
-    (strip_poly_of_vsg (hasVerticalStripGrowth_dirichletLFunction χ) (-1))
+    (strip_poly_of_vsg (DirichletCharacter.hasVerticalStripGrowth_LFunction χ) (-1))
     k (by norm_num : (-1 : ℝ) < 0) (zero_le_one' ℝ) hε
   refine ⟨C, hC, T₀, hT₀, fun σ hσm t ht ↦ (hbd σ hσm t ht).trans ?_⟩
   exact mul_le_mul_of_nonneg_left

@@ -30,6 +30,11 @@ and invariance, binary weight (`FiniteField.binaryWeight`), univariate polynomia
   `FiniteField.IsQuadratic`, `FiniteField.quadDelta`, `FiniteField.quadDelta_add`,
   `FiniteField.isAPN_iff_quadDelta_eq_zero`, `FiniteField.isAPN_cube_galoisField_two_two`,
   `FiniteField.not_isAPN_sq_galoisField_two_two`.
+
+## References
+
+* Lijing Zheng, Haibin Kan, Yanjun Li, Jie Peng, Deng Tang, *Constructing new APN functions
+  through relative trace functions*, arXiv:2101.11535 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -143,7 +148,7 @@ theorem differentialUniformity_eq_zero_of_subsingleton [Add G] [Zero G] [Sub H]
     [Subsingleton G] (f : G → H) : differentialUniformity f = 0 := by
   rw [differentialUniformity_def, show {k : ℕ | ∃ a ≠ (0 : G), ∃ b : H, diffTableCount f a b = k}
     = ∅ from Set.eq_empty_iff_forall_notMem.mpr fun _ ⟨a, ha, _⟩ ↦ ha (Subsingleton.elim a 0),
-    csSup_empty, bot_eq_zero]
+    sSup_empty, bot_eq_zero]
 
 /-- In char `2`, any function on a nontrivial finite group has differential uniformity `≥ 2`. -/
 theorem two_le_differentialUniformity [AddCommGroup G] [Finite G] [Nontrivial G]

@@ -7,6 +7,8 @@ public import TauCeti.Analysis.CompletelyMonotone.Basic
 import PaperLib.Analysis.SpecialFunctions.MittagLefflerDecay
 import PaperLib.Analysis.SpecialFunctions.MittagLefflerSectorial
 import Mathlib.Analysis.SpecialFunctions.Gamma.BohrMollerup
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
+import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Probability.Moments.MGFAnalytic
 import TauCeti.Analysis.CompletelyMonotone.Bernstein.Power
@@ -35,7 +37,8 @@ functions $E_\alpha$ and $E_{\alpha, \beta}$ on the negative real half-line, fol
    $(0, \infty)$, with alternating derivative signs
    $(-1)^n \frac{\mathrm{d}^n}{\mathrm{d}t^n} E_\alpha(-t^\alpha) \ge 0$ for all $t > 0$.
 4. **Concrete positive and sharpness witnesses**: explicit verification at $(\alpha, \beta) =
-   (1, 1)$ and refutation at $(2, 1)$ and $(1, 1 / 2)$.
+   (1, 1)$, refutation at $(2, 1)$ and $(1, 1 / 2)$, and the $\alpha = 3$ boundary kernel
+   evaluation showing the failure of the cosine integral representation beyond $\alpha = 2$.
 
 ## Main declarations
 
@@ -54,8 +57,8 @@ functions $E_\alpha$ and $E_{\alpha, \beta}$ on the negative real half-line, fol
   $t \mapsto E_\alpha(-t^\alpha)$.
 * `Real.isCompletelyMonotone_mittagLeffler_one_one_neg`,
   `Real.not_isCompletelyMonotone_mittagLeffler_two_one_neg`,
-  `Real.not_isCompletelyMonotone_mittagLeffler_one_half_neg`: concrete positive and sharpness
-  witnesses.
+  `Real.not_isCompletelyMonotone_mittagLeffler_one_half_neg`,
+  `Real.integral_mittagLeffler_kernel_three_zero`: concrete positive and sharpness witnesses.
 
 ## References
 
@@ -65,6 +68,9 @@ functions $E_\alpha$ and $E_{\alpha, \beta}$ on the negative real half-line, fol
   Exposition. Math. 14 (1996), 3--16.
 * F. Mainardi and R. Gorenflo, *On Mittag-Leffler-type functions in fractional evolution
   processes*, J. Comput. Appl. Math. 118 (2000), 283--299.
+* Hanaa Zitane, Ali Boutoulout, Delfim F. M. Torres, *The Stability and Stabilization of
+  Infinite Dimensional Caputo-Time Fractional Differential Linear Systems*, arXiv:2003.03085
+  (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -348,13 +354,12 @@ private lemma measure_Icc_eq_zero_of_moment_bound {α β : ℝ} (hα : 1 < α) (
     let n : ℕ := d * k
     have hint_n : Integrable (fun p : ℝ≥0 ↦ (p : ℝ) ^ n * Real.exp (-(p : ℝ))) μ := by
       refine (integrable_const (n.factorial : ℝ)).mono'
-        ((continuous_subtype_val.pow n).mul
-          (Real.continuous_exp.comp continuous_subtype_val.neg)).aestronglyMeasurable
+        (Continuous.aestronglyMeasurable (by fun_prop))
         (ae_of_all _ fun p ↦ ?_)
       have hnn : 0 ≤ (p : ℝ) ^ n * Real.exp (-(p : ℝ)) :=
-        mul_nonneg (pow_nonneg p.2 n) (Real.exp_pos (-(p : ℝ))).le
+        mul_nonneg (pow_nonneg p.val_nonneg n) (Real.exp_pos (-(p : ℝ))).le
       rw [Real.norm_of_nonneg hnn]
-      have hfac := Real.pow_div_factorial_le_exp (p : ℝ) p.2 n
+      have hfac := Real.pow_div_factorial_le_exp (p : ℝ) p.val_nonneg n
       have hmul := (div_le_iff₀ (by positivity : (0 : ℝ) < (n.factorial : ℝ))).mp hfac
       rw [Real.exp_neg, ← div_eq_mul_inv, div_le_iff₀ (Real.exp_pos _)]
       linarith
@@ -366,10 +371,11 @@ private lemma measure_Icc_eq_zero_of_moment_bound {α β : ℝ} (hα : 1 < α) (
         _ ≤ ∫ p in Icc ε M, (p : ℝ) ^ n * Real.exp (-(p : ℝ)) ∂μ :=
             setIntegral_mono_on (integrableOn_const (measure_ne_top μ _)) hint_n.integrableOn
               measurableSet_Icc fun p hp ↦ mul_le_mul (pow_le_pow_left₀ hε_pos.le hp.1 n)
-                (Real.exp_le_exp.mpr (neg_le_neg hp.2)) (Real.exp_pos _).le (pow_nonneg p.2 n)
+                (Real.exp_le_exp.mpr (neg_le_neg hp.2)) (Real.exp_pos _).le
+                    (pow_nonneg p.val_nonneg n)
         _ ≤ ∫ p : ℝ≥0, (p : ℝ) ^ n * Real.exp (-(p : ℝ)) ∂μ :=
             setIntegral_le_integral hint_n (ae_of_all _ fun p ↦
-              mul_nonneg (pow_nonneg p.2 n) (Real.exp_pos _).le)
+              mul_nonneg (pow_nonneg p.val_nonneg n) (Real.exp_pos _).le)
     have hu_ge : (2 : ℝ) ≤ α * (n : ℝ) + β - ((n + k : ℕ) : ℝ) := by
       have hk_r : (2 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk2
       have h1 : (2 : ℝ) * (k : ℝ) ≤ (d : ℝ) * (α - 1) * (k : ℝ) := by nlinarith
@@ -534,7 +540,7 @@ private lemma le_of_isCompletelyMonotone_mittagLeffler_neg {α β : ℝ}
     have hpos : 0 < Real.Gamma (γ + 1) := Real.Gamma_pos_of_pos hγ1_pos
     nlinarith
   set L : ℝ := -(Real.Gamma γ)⁻¹
-  have hL_pos : 0 < L := neg_pos.mpr (inv_neg''.mpr hGγ_neg)
+  have hL_pos : 0 < L := neg_pos.mpr (inv_neg_iff.mpr hGγ_neg)
   obtain ⟨C, hC_pos, hbd⟩ := exists_abs_mittagLeffler_neg_le_div_one_add hα (by linarith) γ
   set x : ℝ := 2 * C / L
   have hx_pos : 0 < x := div_pos (by positivity) hL_pos
@@ -621,5 +627,70 @@ theorem not_isCompletelyMonotone_mittagLeffler_one_half_neg :
     ¬ TauCeti.IsCompletelyMonotone (fun x : ℝ ↦ mittagLeffler 1 (1 / 2) (-x)) := by
   rw [isCompletelyMonotone_mittagLeffler_neg_iff one_pos (by norm_num)]
   norm_num
+
+/-- Boundary kernel evaluation at $\alpha = 3$ and $x = 0$: the formal cosine integral evaluates
+to $-1/3 \neq 1 = E_3(0)$, illustrating that the cosine integral representation fails beyond
+$\alpha = 2$. -/
+theorem integral_mittagLeffler_kernel_three_zero :
+    (2 / Real.pi) * Real.sin (Real.pi * 3 / 2) *
+      ∫ t in Set.Ioi (0 : ℝ), t ^ ((3 : ℝ) - 1) /
+        (1 + 2 * t ^ (3 : ℝ) * Real.cos (Real.pi * 3 / 2) + t ^ (2 * (3 : ℝ))) = -(1 / 3) := by
+  have hsin : Real.sin (Real.pi * 3 / 2) = -1 := by
+    rw [show Real.pi * 3 / 2 = Real.pi / 2 + Real.pi by ring, Real.sin_add_pi, Real.sin_pi_div_two]
+  have hcos : Real.cos (Real.pi * 3 / 2) = 0 := by
+    rw [show Real.pi * 3 / 2 = Real.pi / 2 + Real.pi by ring, Real.cos_add_pi, Real.cos_pi_div_two,
+      neg_zero]
+  rw [hsin, hcos]
+  have hfun : EqOn
+      (fun t : ℝ ↦ t ^ ((3 : ℝ) - 1) / (1 + 2 * t ^ (3 : ℝ) * 0 + t ^ (2 * (3 : ℝ))))
+      (fun t : ℝ ↦ t ^ 2 / (1 + (t ^ 3) ^ 2)) (Ioi 0) := by
+    intro t ht
+    dsimp only
+    rw [mul_zero, add_zero, show (3 : ℝ) - 1 = (2 : ℕ) by norm_num, Real.rpow_natCast,
+      show 2 * (3 : ℝ) = (6 : ℕ) by norm_num, Real.rpow_natCast]
+    ring
+  rw [setIntegral_congr_fun measurableSet_Ioi hfun]
+  have hint : IntegrableOn (fun t : ℝ ↦ t ^ 2 / (1 + (t ^ 3) ^ 2)) (Ioi 0) := by
+    have hcont : ContinuousOn (fun t : ℝ ↦ t ^ 2 / (1 + (t ^ 3) ^ 2)) (Icc 0 1) := by
+      refine ContinuousOn.div (by fun_prop) (by fun_prop) fun t _ ↦ by positivity
+    have h1 : IntegrableOn (fun t : ℝ ↦ t ^ 2 / (1 + (t ^ 3) ^ 2)) (Ioc 0 1) :=
+      hcont.integrableOn_Icc.mono_set Ioc_subset_Icc_self
+    have h2 : IntegrableOn (fun t : ℝ ↦ t ^ 2 / (1 + (t ^ 3) ^ 2)) (Ioi 1) := by
+      refine (integrableOn_Ioi_rpow_of_lt (show (-4 : ℝ) < -1 by norm_num) zero_lt_one).mono'
+        (ContinuousOn.aestronglyMeasurable
+          (ContinuousOn.div (by fun_prop) (by fun_prop) fun t _ ↦ by positivity) measurableSet_Ioi)
+        ?_
+      filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
+      have ht1 : 1 < t := mem_Ioi.mp ht
+      have ht0 : 0 < t := by linarith
+      rw [Real.norm_of_nonneg (by positivity)]
+      calc t ^ 2 / (1 + (t ^ 3) ^ 2) ≤ t ^ 2 / (t ^ 3) ^ 2 := by
+            gcongr; linarith
+        _ = t ^ (-4 : ℝ) := by
+            rw [show (-4 : ℝ) = -((4 : ℕ) : ℝ) by norm_num, Real.rpow_neg ht0.le,
+              Real.rpow_natCast]
+            field_simp [ht0.ne']
+    rw [← Ioc_union_Ioi_eq_Ioi zero_le_one]
+    exact h1.union h2
+  have hval : (∫ t in Ioi (0 : ℝ), t ^ 2 / (1 + (t ^ 3) ^ 2)) = Real.pi / 6 := by
+    have hd : ∀ t ∈ Ioi (0 : ℝ),
+        HasDerivAt (fun x : ℝ ↦ (1 / 3) * Real.arctan (x ^ 3))
+          (t ^ 2 / (1 + (t ^ 3) ^ 2)) t := by
+      intro t _
+      have h1 := ((Real.hasDerivAt_arctan (t ^ 3)).comp t (hasDerivAt_pow 3 t)).const_mul (1 / 3)
+      refine h1.congr_deriv ?_
+      ring
+    have hlim : Tendsto (fun x : ℝ ↦ (1 / 3) * Real.arctan (x ^ 3)) atTop
+        (𝓝 ((1 / 3) * (Real.pi / 2))) :=
+      (tendsto_const_nhds.mul
+        ((Real.tendsto_arctan_atTop.mono_right nhdsWithin_le_nhds).comp
+          (tendsto_pow_atTop (by decide : 3 ≠ 0))))
+    have hftc := integral_Ioi_of_hasDerivAt_of_tendsto
+      (Continuous.continuousWithinAt (by fun_prop)) hd hint hlim
+    simp only [zero_pow (by decide : 3 ≠ 0), Real.arctan_zero, mul_zero, sub_zero] at hftc
+    linarith
+  rw [hval]
+  field_simp [Real.pi_ne_zero]
+  ring
 
 end Real

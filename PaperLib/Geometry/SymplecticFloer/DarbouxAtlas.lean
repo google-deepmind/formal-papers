@@ -471,21 +471,21 @@ theorem exists_darbouxAtlas [FiniteDimensional ℝ E'] [BoundarylessManifold I' 
   have hN : 0 < N := Finset.card_pos.mpr ht_ne
   let eqv : Fin N ≃ {x // x ∈ t} := (Fintype.equivFinOfCardEq (by simp [N])).symm
   let ψ : Fin N → PartialDiffeomorph I' 𝓘(ℝ, SymplSpace n) M (SymplSpace n) ∞ :=
-    fun i ↦ ψx (eqv i).1
-  let r : Fin N → ℝ := fun i ↦ rx (eqv i).1
-  have hr : ∀ i, 0 < r i := fun i ↦ hrx (eqv i).1
+    fun i ↦ ψx (eqv i).val
+  let r : Fin N → ℝ := fun i ↦ rx (eqv i).val
+  have hr : ∀ i, 0 < r i := fun i ↦ hrx (eqv i).val
   have hclosed : ∀ i, closedBall (0 : SymplSpace n) (4 * r i) ⊆ (ψ i).target :=
-    fun i ↦ hclx (eqv i).1
+    fun i ↦ hclx (eqv i).val
   have hcov : ∀ x : M, ∃ i, x ∈ (ψ i).source ∧ ‖ψ i x‖ < r i := by
     intro x
     obtain ⟨y, hy, hxy⟩ := mem_iUnion₂.mp (ht_cov (mem_univ x))
     refine ⟨eqv.symm ⟨y, hy⟩, ?_⟩
-    have heqv : (eqv (eqv.symm ⟨y, hy⟩)).1 = y :=
+    have heqv : (eqv (eqv.symm ⟨y, hy⟩)).val = y :=
       congrArg Subtype.val (eqv.apply_symm_apply ⟨y, hy⟩)
     simpa [ψ, r, Ux, heqv, mem_ball, dist_zero_right] using hxy
   have hpull : ∀ i, ∀ x ∈ (ψ i).source, ∀ v w : TangentSpace I' x,
       σ.eval₂ x v w = stdSympL2 n (mvfderiv I' (ψ i) x v) (mvfderiv I' (ψ i) x w) :=
-    fun i ↦ hpullx (eqv i).1
+    fun i ↦ hpullx (eqv i).val
   have htame_i : ∀ i : Fin N, ∃ c > 0, ∀ p ∈ closedBall (0 : SymplSpace n) (3 * r i),
       ∀ v : SymplSpace n, c * ‖v‖ ^ 2 ≤
         stdSympL2 n v (J.chartPushforward (ψ i).toOpenPartialHomeomorph p v) := fun i ↦
@@ -724,9 +724,9 @@ theorem complexAreaDensity_comp_affine (σ : SmoothTwoForm I' M)
           lam • (![mfderiv 𝓘(ℝ, ℂ) I' u (g w) (1 : ℂ), mfderiv 𝓘(ℝ, ℂ) I' u (g w) I] i) := by
     ext i
     fin_cases i <;> rfl
-  change σ.1 (u (g w))
+  change σ.val (u (g w))
       ![lam • mfderiv 𝓘(ℝ, ℂ) I' u (g w) (1 : ℂ), lam • mfderiv 𝓘(ℝ, ℂ) I' u (g w) I] =
-    lam ^ 2 * σ.1 (u (g w))
+    lam ^ 2 * σ.val (u (g w))
       ![mfderiv 𝓘(ℝ, ℂ) I' u (g w) (1 : ℂ), mfderiv 𝓘(ℝ, ℂ) I' u (g w) I]
   rw [hvec, ContinuousAlternatingMap.map_smul_univ]
   simp [sq]
@@ -882,7 +882,7 @@ theorem DarbouxAtlas.path_chart_capture (A : DarbouxAtlas σ J) (i : Fin A.N)
     exact hdist
   have hTbad_empty : Tbad = ∅ := by
     by_contra hne
-    obtain ⟨t₀, ht₀, hmin⟩ := hTbad_comp.exists_isMinOn (Set.nonempty_iff_ne_empty.mpr hne)
+    obtain ⟨t₀, ht₀, hmin⟩ := hTbad_comp.exists_isMinOn (Set.ne_empty_iff_nonempty.mp hne)
       continuousOn_id
     have ht₀_pos : 0 < t₀ := by
       rcases lt_or_eq_of_le ht₀.1.1 with hpos | heq

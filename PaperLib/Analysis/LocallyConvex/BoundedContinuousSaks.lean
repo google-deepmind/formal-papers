@@ -9,6 +9,7 @@ public import Mathlib.Topology.ContinuousMap.ZeroAtInfty
 public import Mathlib.Topology.MetricSpace.Polish
 public import Mathlib.Topology.UniformSpace.CompactConvergence
 
+import Mathlib.Algebra.Order.Group.Indicator
 import Mathlib.Topology.UrysohnsLemma
 
 /-!
@@ -45,6 +46,11 @@ standard Lean axioms.
   `LocallyConvex.isSemiReflexive_boundedContinuousSaks_mixed`,
   `LocallyConvex.isCSequential_boundedContinuousSaks_mixed_of_hemicompact`,
   `LocallyConvex.isCSequential_boundedContinuousSaks_mixed_of_polish`.
+
+## References
+
+* Karsten Kruse, Christian Seifert, *A note on the Lumer--Phillips theorem for bi-continuous
+  semigroups*, arXiv:2206.00887 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -182,11 +188,12 @@ theorem boundedCompactSupSeminorm_mono (𝕜 : Type u) [RCLike 𝕜] {Ω : Type 
 /-- The set of all compact-supremum seminorms on `Ω →ᵇ 𝕜`. -/
 def compactOpenSeminorms (𝕜 : Type u) [RCLike 𝕜] (Ω : Type v) [TopologicalSpace Ω] :
     Set (Seminorm 𝕜 (Ω →ᵇ 𝕜)) :=
-  Set.range fun K : {K : Set Ω // IsCompact K} ↦ boundedCompactSupSeminorm 𝕜 K.1 K.2
+  Set.range fun K : {K : Set Ω // IsCompact K} ↦ boundedCompactSupSeminorm 𝕜 K.val K.property
 
 theorem compactOpenSeminorms_def (𝕜 : Type u) [RCLike 𝕜] (Ω : Type v) [TopologicalSpace Ω] :
     compactOpenSeminorms 𝕜 Ω =
-      Set.range fun K : {K : Set Ω // IsCompact K} ↦ boundedCompactSupSeminorm 𝕜 K.1 K.2 := by rfl
+      Set.range fun K : {K : Set Ω // IsCompact K} ↦
+        boundedCompactSupSeminorm 𝕜 K.val K.property := by rfl
 
 theorem mem_compactOpenSeminorms_iff (𝕜 : Type u) [RCLike 𝕜] {Ω : Type v} [TopologicalSpace Ω]
     {p : Seminorm 𝕜 (Ω →ᵇ 𝕜)} :
@@ -210,7 +217,8 @@ theorem isNormingSeminormSystem_compactOpenSeminorms (𝕜 : Type u) [RCLike �
     (Ω : Type v) [TopologicalSpace Ω] :
     IsNormingSeminormSystem 𝕜 (compactOpenTopology 𝕜 Ω) (compactOpenSeminorms 𝕜 Ω) := by
   have hws : WithSeminorms (fun p : compactOpenSeminorms 𝕜 Ω ↦
-      p.1.comp (toWithLinTop 𝕜 (compactOpenTopology 𝕜 Ω)).symm.toLinearMap) := WithSeminorms.mk rfl
+      p.val.comp (toWithLinTop 𝕜 (compactOpenTopology 𝕜 Ω)).symm.toLinearMap) :=
+    WithSeminorms.mk rfl
   have hne : (compactOpenSeminorms 𝕜 Ω).Nonempty :=
     ⟨boundedCompactSupSeminorm 𝕜 ∅ isCompact_empty, ⟨⟨∅, isCompact_empty⟩, rfl⟩⟩
   have hdir : DirectedOn (· ≤ ·) (compactOpenSeminorms 𝕜 Ω) := by
@@ -235,12 +243,13 @@ theorem isNormingSeminormSystem_compactOpenSeminorms (𝕜 : Type u) [RCLike �
 
 private lemma finset_sup_compactOpen_le {𝕜 : Type u} [RCLike 𝕜] {Ω : Type v} [TopologicalSpace Ω]
     (t : Finset (compactOpenSeminorms 𝕜 Ω)) :
-    ∃ (K : Set Ω) (hK : IsCompact K), t.sup (fun p ↦ p.1) ≤ boundedCompactSupSeminorm 𝕜 K hK := by
+    ∃ (K : Set Ω) (hK : IsCompact K),
+      t.sup (fun p ↦ p.val) ≤ boundedCompactSupSeminorm 𝕜 K hK := by
   induction t using Finset.cons_induction with
   | empty => exact ⟨∅, isCompact_empty, by simp⟩
   | cons a t _ ih =>
     obtain ⟨K₁, hK₁, ht⟩ := ih
-    obtain ⟨K₂, hK₂, ha⟩ := (mem_compactOpenSeminorms_iff 𝕜).mp a.2
+    obtain ⟨K₂, hK₂, ha⟩ := (mem_compactOpenSeminorms_iff 𝕜).mp a.property
     refine ⟨K₂ ∪ K₁, hK₂.union hK₁, ?_⟩
     rw [Finset.sup_cons]
     exact sup_le (ha ▸ boundedCompactSupSeminorm_mono 𝕜 hK₂ (hK₂.union hK₁) subset_union_left)
@@ -250,8 +259,8 @@ private lemma finset_sup_compactOpen_apply {𝕜 : Type u} [RCLike 𝕜] {Ω : T
     [TopologicalSpace Ω] {υ : TopologicalSpace (Ω →ᵇ 𝕜)}
     (t : Finset (compactOpenSeminorms 𝕜 Ω)) (z : WithLinTop υ) :
     (t.sup (fun p : compactOpenSeminorms 𝕜 Ω ↦
-      p.1.comp (toWithLinTop 𝕜 υ).symm.toLinearMap)) z =
-      (t.sup fun p : compactOpenSeminorms 𝕜 Ω ↦ p.1)
+      p.val.comp (toWithLinTop 𝕜 υ).symm.toLinearMap)) z =
+      (t.sup fun p : compactOpenSeminorms 𝕜 Ω ↦ p.val)
         ((toWithLinTop 𝕜 υ).symm z) := by
   induction t using Finset.cons_induction with
   | empty => simp
@@ -509,7 +518,7 @@ theorem isSeminormSystem_strictSeminorms (𝕜 : Type u) [RCLike 𝕜]
     (Ω : Type v) [TopologicalSpace Ω] :
     IsSeminormSystem 𝕜 (strictTopology 𝕜 Ω) (strictSeminorms 𝕜 Ω) := by
   have hws : WithSeminorms (fun p : strictSeminorms 𝕜 Ω ↦
-      p.1.comp (toWithLinTop 𝕜 (strictTopology 𝕜 Ω)).symm.toLinearMap) := WithSeminorms.mk rfl
+      p.val.comp (toWithLinTop 𝕜 (strictTopology 𝕜 Ω)).symm.toLinearMap) := WithSeminorms.mk rfl
   refine isSeminormSystem_iff.mpr ⟨⟨strictSeminorm 𝕜 isVanishingWeight_zero,
       _, isVanishingWeight_zero, rfl⟩, ?_, hws⟩
   rintro _ ⟨ν₁, h₁, rfl⟩ _ ⟨ν₂, h₂, rfl⟩
@@ -531,13 +540,13 @@ theorem isNormingSeminormSystem_strictUnitSeminorms (𝕜 : Type u) [RCLike 𝕜
       strictSeminorm_le_of_le 𝕜 h₁ _ fun x ↦ le_max_left _ _,
       strictSeminorm_le_of_le 𝕜 h₂ _ fun x ↦ le_max_right _ _⟩
   have hws : WithSeminorms (fun p : strictUnitSeminorms 𝕜 Ω ↦
-      p.1.comp (toWithLinTop 𝕜 (strictTopology 𝕜 Ω)).symm.toLinearMap) := by
+      p.val.comp (toWithLinTop 𝕜 (strictTopology 𝕜 Ω)).symm.toLinearMap) := by
     refine (isSeminormSystem_strictSeminorms 𝕜 Ω).withSeminorms.congr ?_ ?_
     · intro p
-      rcases p.2 with ⟨ν, hν, _, hp⟩
-      exact ⟨{⟨p.1, ⟨ν, hν, hp⟩⟩}, 1, by simp⟩
+      rcases p.property with ⟨ν, hν, _, hp⟩
+      exact ⟨{⟨p.val, ⟨ν, hν, hp⟩⟩}, 1, by simp⟩
     · intro p
-      rcases p.2 with ⟨ν, hν, hp⟩
+      rcases p.property with ⟨ν, hν, hp⟩
       obtain ⟨M, hM⟩ := hν.2.1
       let C : ℝ≥0 := ⟨max M 1, le_trans zero_le_one (le_max_right M 1)⟩
       have hCpos : (0 : ℝ) < C := lt_of_lt_of_le zero_lt_one (le_max_right M 1)
@@ -638,7 +647,7 @@ private lemma strictTopology_eq_submixedTopologyOf_compactOpen (𝕜 : Type u) [
       LocallyConvex.submixedTopology 𝕜 (fun _ hp ↦ hΓ.le_norm_of_mem hp) :=
     (boundedContinuousSaks 𝕜 Ω).submixedTopologyOf_def hΓ
   have hcongr : WithSeminorms (fun p : strictSeminorms 𝕜 Ω ↦
-      p.1.comp (toWithLinTop 𝕜
+      p.val.comp (toWithLinTop 𝕜
         ((boundedContinuousSaks 𝕜 Ω).submixedTopologyOf hΓ)).symm.toLinearMap) := by
     rw [hsub_def]
     refine hws_sub.congr ?_ ?_
@@ -689,12 +698,13 @@ private lemma strictTopology_eq_submixedTopologyOf_compactOpen (𝕜 : Type u) [
     · rintro ⟨q, hq⟩
       obtain ⟨idx, rfl⟩ := (mem_submixedSeminorms_iff (𝕜 := 𝕜) _).mp hq
       let K : ℕ → Set Ω := fun n ↦ Classical.choose ((mem_compactOpenSeminorms_iff 𝕜).mp
-        (idx.seminormSeq n).2)
+        (idx.seminormSeq n).property)
       have hK_spec : ∀ n : ℕ, ∃ hK : IsCompact (K n),
-          boundedCompactSupSeminorm 𝕜 (K n) hK = (idx.seminormSeq n).1 := fun n ↦
-        Classical.choose_spec ((mem_compactOpenSeminorms_iff 𝕜).mp (idx.seminormSeq n).2)
+          boundedCompactSupSeminorm 𝕜 (K n) hK = (idx.seminormSeq n).val := fun n ↦
+        Classical.choose_spec ((mem_compactOpenSeminorms_iff 𝕜).mp (idx.seminormSeq n).property)
       have hK_cpt : ∀ n : ℕ, IsCompact (K n) := fun n ↦ (hK_spec n).1
-      have hK_eq : ∀ n : ℕ, boundedCompactSupSeminorm 𝕜 (K n) (hK_cpt n) = (idx.seminormSeq n).1 :=
+      have hK_eq : ∀ n : ℕ,
+          boundedCompactSupSeminorm 𝕜 (K n) (hK_cpt n) = (idx.seminormSeq n).val :=
         fun n ↦ (hK_spec n).2
       obtain ⟨N₁, hN₁⟩ := Metric.tendsto_atTop.mp idx.tendsto_weight 1 one_pos
       have hC_bdd : ∃ C : ℝ, 0 ≤ C ∧ ∀ n : ℕ, idx.weight n ≤ C := by
@@ -859,7 +869,7 @@ theorem isSeminormSystem_c0_strictTopology (𝕜 : Type u) [RCLike 𝕜]
       strictSeminorm_le_of_le 𝕜 _ _ fun x ↦ le_max_left _ _,
       strictSeminorm_le_of_le 𝕜 _ _ fun x ↦ le_max_right _ _⟩
   have hws : WithSeminorms (fun p : Γ ↦
-      p.1.comp (toWithLinTop 𝕜 (strictTopology 𝕜 Ω)).symm.toLinearMap) := by
+      p.val.comp (toWithLinTop 𝕜 (strictTopology 𝕜 Ω)).symm.toLinearMap) := by
     refine (isSeminormSystem_strictSeminorms 𝕜 Ω).withSeminorms.congr ?_ ?_
     · rintro ⟨_, ν, hν, rfl⟩
       exact ⟨{⟨strictSeminorm 𝕜 (isVanishingWeight_of_zeroAtInfty hν),
@@ -955,7 +965,7 @@ theorem completeSpace_boundedContinuousSaks_mixed (𝕜 : Type u) [RCLike 𝕜]
   let S := boundedContinuousSaks 𝕜 Ω
   change CompleteSpace S.Mixed
   have hws : WithSeminorms (fun p : compactOpenSeminorms 𝕜 Ω ↦
-      p.1.comp (toWithLinTop 𝕜 S.coarseTopology).symm.toLinearMap) := by
+      p.val.comp (toWithLinTop 𝕜 S.coarseTopology).symm.toLinearMap) := by
     rw [boundedContinuousSaks_coarseTopology]
     exact (isNormingSeminormSystem_compactOpenSeminorms 𝕜 Ω).isSeminormSystem.withSeminorms
   rw [S.completeSpace_mixed_iff_isComplete_closedBall]
@@ -1080,7 +1090,7 @@ private lemma isInducing_coe_compactOpen_discrete (𝕜 : Type u) [RCLike 𝕜]
       ⟨⟨{x}, isCompact_singleton⟩, rfl⟩⟩
     have hball : (toWithLinTop 𝕜 (compactOpenTopology 𝕜 Ω)) ⁻¹'
         (({p} : Finset (compactOpenSeminorms 𝕜 Ω)).sup (fun q ↦
-          q.1.comp (toWithLinTop 𝕜 (compactOpenTopology 𝕜 Ω)).symm.toLinearMap)).ball
+          q.val.comp (toWithLinTop 𝕜 (compactOpenTopology 𝕜 Ω)).symm.toLinearMap)).ball
           (toWithLinTop 𝕜 (compactOpenTopology 𝕜 Ω) f) ε ∈
         @nhds _ (compactOpenTopology 𝕜 Ω) f :=
       (hws.mem_nhds_iff (toWithLinTop 𝕜 (compactOpenTopology 𝕜 Ω) f) _).mpr ⟨{p}, ε, hε, Subset.rfl⟩
@@ -1300,19 +1310,20 @@ private lemma isCSequential_boundedContinuousSaks_mixed_of_completeMetric (𝕜 
             _ ≤ C * δ := mul_le_mul_of_nonneg_left hfn hC_pos.le
             _ = η 0 := by dsimp [δ, η]; field_simp [hC_pos.ne']; ring⟩
         fun k prev ↦
-          let N := Classical.choose (hstep prev.1 k prev.2.1 prev.2.2)
-          ⟨prev.1 ∩ ⋃ i ∈ Finset.range (N + 1), Metric.closedBall (d i) ((k + 1 : ℝ)⁻¹),
-            prev.2.1.inter (isClosed_biUnion_finset fun _ _ ↦ Metric.isClosed_closedBall),
-            Classical.choose_spec (hstep prev.1 k prev.2.1 prev.2.2)⟩
-    let F : ℕ → Set Ω := fun k ↦ (build k).1
-    have hF_closed : ∀ k, IsClosed (F k) := fun k ↦ (build k).2.1
+          let N := Classical.choose (hstep prev.val k prev.property.1 prev.property.2)
+          ⟨prev.val ∩ ⋃ i ∈ Finset.range (N + 1), Metric.closedBall (d i) ((k + 1 : ℝ)⁻¹),
+            prev.property.1.inter (isClosed_biUnion_finset fun _ _ ↦ Metric.isClosed_closedBall),
+            Classical.choose_spec (hstep prev.val k prev.property.1 prev.property.2)⟩
+    let F : ℕ → Set Ω := fun k ↦ (build k).val
+    have hF_closed : ∀ k, IsClosed (F k) := fun k ↦ (build k).property.1
     have hF_anti : Antitone F := antitone_nat_of_succ_le fun _ ↦ inter_subset_left
     have hF_prop : ∀ k (f : Ω →ᵇ 𝕜), ‖f‖ ≤ 1 → (∀ x ∈ F k, ‖f x‖ ≤ δ) → q₀ f ≤ η k :=
-      fun k ↦ (build k).2.2
+      fun k ↦ (build k).property.2
     have hF_cover : ∀ k : ℕ, ∃ N : ℕ,
         F (k + 1) ⊆ ⋃ i ∈ Finset.range (N + 1), Metric.closedBall (d i) ((k + 1 : ℝ)⁻¹) :=
-      fun k ↦ ⟨Classical.choose (hstep (build k).1 k (build k).2.1 (build k).2.2),
-        inter_subset_right⟩
+      fun k ↦
+        ⟨Classical.choose (hstep (build k).val k (build k).property.1 (build k).property.2),
+          inter_subset_right⟩
     let K : Set Ω := ⋂ k : ℕ, F k
     have hK_closed : IsClosed K := isClosed_iInter hF_closed
     have hK_tb : TotallyBounded K := Metric.totallyBounded_iff.mpr fun r hr ↦ by

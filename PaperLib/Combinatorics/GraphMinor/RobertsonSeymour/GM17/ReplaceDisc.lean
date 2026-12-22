@@ -30,7 +30,7 @@ variable {S : Type} [TopologicalSpace S]
   rintro x ⟨y, f', h1, -⟩
   obtain ⟨f, rfl, rfl⟩ := h
   let g : unitInterval ≃ₜ unitInterval := f'.trans f.symm
-  have hg : ∀ t, (f (g t)).1 = (f' t).1 := fun t => by simp [g]
+  have hg : ∀ t, (f (g t)).val = (f' t).val := fun t => by simp [g]
   rcases g.continuous.strictMono_of_inj g.injective with hm | ha
   · left
     obtain ⟨t, ht⟩ := g.surjective 0
@@ -58,7 +58,7 @@ theorem mem_closure_compl {Δ : Set S} {x : S} (hx : x ∈ discBd Δ) (hi : IsIn
     image_preimage_eq_of_subset fun y hy => by
       rw [Subtype.range_val]
       exact interior_subset (hsub hy)
-  exact hz ⟨_, hV.preimage continuous_subtype_val, hxV,
+  exact hz ⟨_, hV.preimage continuous_subtypeVal, hxV,
     ⟨(IsEmbedding.subtypeVal.homeomorphImage _).trans ((Homeomorph.setCongr h1).trans e)⟩⟩
 
 /-- The surface part of (7.4) of Graph Minors XVII, pages 180–181. -/
@@ -75,7 +75,7 @@ theorem normalIArcReplaceDisc : NormalIArcReplaceDiscPaintingStatement := by
   have hIΔ : I ⊆ Δ := fun z hz => (hmeet ▸ hz : z ∈ Δ ∩ bd S).1
   have hbdΔ : discBd Δ ⊆ Δ := by
     rintro _ ⟨z, -, rfl⟩
-    exact z.2
+    exact z.property
   have hside : ∀ c ∈ Γ.C, c ⊆ Δ ∨ c ⊆ Δᶜ := fun c hc => cell_side hc hnorm hΔ hnb
   have hFΔ : F ⊆ closure Δᶜ := by
     have h3 : F \ {n₁, n₂} ⊆ closure Δᶜ := fun x hx => by

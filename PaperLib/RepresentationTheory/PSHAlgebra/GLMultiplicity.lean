@@ -54,6 +54,11 @@ axioms.
 - `RepresentationTheory.PSHAlgebra.finrank_invariants_glLeftParabolic`,
   `RepresentationTheory.PSHAlgebra.invariants_glLeftParabolic_eq_bot_iff`: dimension formula and
   vanishing criterion for invariants under $P_{k, m-k}^{\mathrm{left}}$.
+
+## References
+
+* Ehud Meir, *The Image of Functor Morphing*, arXiv:2603.26368 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -73,40 +78,40 @@ open Polynomial
 private lemma isConj_gl_iff_aevalEquiv {F : Type u} [Field F] {n : ℕ}
     (g₁ g₂ : Matrix.GeneralLinearGroup (Fin n) F) :
     IsConj g₁ g₂ ↔
-      Nonempty (Module.AEval' (Matrix.toLin' g₁.1) ≃ₗ[F[X]]
-        Module.AEval' (Matrix.toLin' g₂.1)) := by
+      Nonempty (Module.AEval' g₁.val.mulVecLin ≃ₗ[F[X]]
+        Module.AEval' g₂.val.mulVecLin) := by
   constructor
   · intro h
     rcases isConj_iff.mp h with ⟨c, hc⟩
-    have hmul : c.1 * g₁.1 = g₂.1 * c.1 :=
+    have hmul : c.val * g₁.val = g₂.val * c.val :=
       congrArg Units.val (show c * g₁ = g₂ * c by rw [← hc]; group)
     let e : (Fin n → F) ≃ₗ[F] (Fin n → F) := (Matrix.GeneralLinearGroup.toLin c).toLinearEquiv
-    refine ⟨LinearEquiv.ofAEval (Matrix.toLin' g₁.1) (e.trans (Module.AEval'.of _)) fun v ↦ ?_⟩
-    change Module.AEval'.of (Matrix.toLin' g₂.1) (e (Matrix.toLin' g₁.1 v)) =
-      (X : F[X]) • Module.AEval'.of (Matrix.toLin' g₂.1) (e v)
+    refine ⟨LinearEquiv.ofAEval g₁.val.mulVecLin (e.trans (Module.AEval'.of _)) fun v ↦ ?_⟩
+    change Module.AEval'.of g₂.val.mulVecLin (e (g₁.val.mulVecLin v)) =
+      (X : F[X]) • Module.AEval'.of g₂.val.mulVecLin (e v)
     rw [Module.AEval'.X_smul_of]
     have hlin :
-        Matrix.toLin' c.1 ∘ₗ Matrix.toLin' g₁.1 = Matrix.toLin' g₂.1 ∘ₗ Matrix.toLin' c.1 := by
-      rw [← Matrix.toLin'_mul, ← Matrix.toLin'_mul, hmul]
-    exact congrArg (Module.AEval'.of (Matrix.toLin' g₂.1)) <| by
+        c.val.mulVecLin ∘ₗ g₁.val.mulVecLin = g₂.val.mulVecLin ∘ₗ c.val.mulVecLin := by
+      rw [← Matrix.mulVecLin_mul, ← Matrix.mulVecLin_mul, hmul]
+    exact congrArg (Module.AEval'.of g₂.val.mulVecLin) <| by
       simpa [e, Matrix.GeneralLinearGroup.toLin] using LinearMap.congr_fun hlin v
   · rintro ⟨ψ⟩
     let e : (Fin n → F) ≃ₗ[F] (Fin n → F) :=
-      (Module.AEval'.of (Matrix.toLin' g₁.1)).trans
-        ((ψ.restrictScalars F).trans (Module.AEval'.of (Matrix.toLin' g₂.1)).symm)
-    have hcomm : ∀ v : Fin n → F, e (Matrix.toLin' g₁.1 v) = Matrix.toLin' g₂.1 (e v) :=
+      (Module.AEval'.of g₁.val.mulVecLin).trans
+        ((ψ.restrictScalars F).trans (Module.AEval'.of g₂.val.mulVecLin).symm)
+    have hcomm : ∀ v : Fin n → F, e (g₁.val.mulVecLin v) = g₂.val.mulVecLin (e v) :=
       fun v ↦ by
-        change (Module.AEval'.of (Matrix.toLin' g₂.1)).symm
-            (ψ (Module.AEval'.of (Matrix.toLin' g₁.1) (Matrix.toLin' g₁.1 v))) =
-          Matrix.toLin' g₂.1 ((Module.AEval'.of (Matrix.toLin' g₂.1)).symm
-            (ψ (Module.AEval'.of (Matrix.toLin' g₁.1) v)))
+        change (Module.AEval'.of g₂.val.mulVecLin).symm
+            (ψ (Module.AEval'.of g₁.val.mulVecLin (g₁.val.mulVecLin v))) =
+          g₂.val.mulVecLin ((Module.AEval'.of g₂.val.mulVecLin).symm
+            (ψ (Module.AEval'.of g₁.val.mulVecLin v)))
         rw [← Module.AEval'.X_smul_of, map_smul, Module.AEval'.of_symm_X_smul]
     let c : Matrix.GeneralLinearGroup (Fin n) F :=
       Matrix.GeneralLinearGroup.toLin.symm (LinearMap.GeneralLinearGroup.ofLinearEquiv e)
-    have hc_val : Matrix.toLin' c.1 = e.toLinearMap :=
+    have hc_val : c.val.mulVecLin = e.toLinearMap :=
       congrArg Units.val (Matrix.GeneralLinearGroup.toLin.apply_symm_apply _)
-    have hcg : c * g₁ = g₂ * c := Units.ext <| Matrix.toLin'.injective <| by
-      rw [Units.val_mul, Units.val_mul, Matrix.toLin'_mul, Matrix.toLin'_mul, hc_val]
+    have hcg : c * g₁ = g₂ * c := Units.ext <| Matrix.mulVecLin_injective <| by
+      rw [Units.val_mul, Units.val_mul, Matrix.mulVecLin_mul, Matrix.mulVecLin_mul, hc_val]
       exact LinearMap.ext hcomm
     exact isConj_iff.mpr ⟨c, by rw [hcg]; group⟩
 
@@ -264,18 +269,21 @@ theorem isConj_glTranspose {F : Type u} [Field F] {n : ℕ}
     (g : Matrix.GeneralLinearGroup (Fin n) F) : IsConj g (glTranspose g) := by
   classical
   rw [isConj_gl_iff_aevalEquiv]
-  let M := Module.AEval' (Matrix.toLin' g.1)
+  let M := Module.AEval' g.val.mulVecLin
   have htor : Module.IsTorsion F[X] M := fun v ↦ by
-    refine ⟨⟨g.1.charpoly, mem_nonZeroDivisors_of_ne_zero (Matrix.charpoly_monic g.1).ne_zero⟩,
-      ?_⟩
-    apply (Module.AEval'.of (Matrix.toLin' g.1)).symm.injective
+    refine ⟨⟨g.val.charpoly,
+        mem_nonZeroDivisors_of_ne_zero (Matrix.charpoly_monic g.val).ne_zero⟩, ?_⟩
+    apply (Module.AEval'.of g.val.mulVecLin).symm.injective
     rw [map_zero]
-    change (Module.AEval'.of (Matrix.toLin' g.1)).symm (g.1.charpoly • v) = 0
+    change (Module.AEval'.of g.val.mulVecLin).symm (g.val.charpoly • v) = 0
     rw [Module.AEval.of_symm_smul]
-    have halg : aeval (Matrix.toLin' g.1) g.1.charpoly =
-        Matrix.toLinAlgEquiv' (aeval g.1 g.1.charpoly) :=
-      Polynomial.aeval_algHom_apply Matrix.toLinAlgEquiv'.toAlgHom g.1 g.1.charpoly
-    change (aeval (Matrix.toLin' g.1) g.1.charpoly) ((Module.AEval'.of _).symm v) = 0
+    have hlin : Matrix.toLinAlgEquiv'.toAlgHom g.val = g.val.mulVecLin :=
+      LinearMap.ext fun _ ↦ rfl
+    have halg : aeval g.val.mulVecLin g.val.charpoly =
+        Matrix.toLinAlgEquiv' (aeval g.val g.val.charpoly) := by
+      rw [← hlin]
+      exact Polynomial.aeval_algHom_apply Matrix.toLinAlgEquiv'.toAlgHom g.val g.val.charpoly
+    change (aeval g.val.mulVecLin g.val.charpoly) ((Module.AEval'.of _).symm v) = 0
     rw [halg, Matrix.aeval_self_charpoly, map_zero, LinearMap.zero_apply]
   obtain ⟨ι, _, p, hp, e, ⟨ψ⟩⟩ := Module.equiv_directSum_of_isTorsion (R := F[X]) (M := M) htor
   let q : ι → F[X] := fun i ↦ normalize (p i ^ e i)
@@ -305,13 +313,13 @@ theorem isConj_glTranspose {F : Type u} [Field F] {n : ℕ}
     LinearEquiv.ofBijective dotMap
       ⟨hdot_inj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
         Subspace.dual_finrank_eq.symm).mp hdot_inj⟩
-  let eTrans : Module.AEval' (Matrix.toLin' (glTranspose g).1) ≃ₗ[F[X]]
+  let eTrans : Module.AEval' (glTranspose g).val.mulVecLin ≃ₗ[F[X]]
       Module.AEval' (mulXLinear (F := F) M).dualMap :=
-    aevalEquivOfComm (eDot.trans (Module.AEval'.of (Matrix.toLin' g.1)).symm.dualMap) fun v ↦ by
+    aevalEquivOfComm (eDot.trans (Module.AEval'.of g.val.mulVecLin).symm.dualMap) fun v ↦ by
       ext m
-      change dotProduct (g.1ᵀ *ᵥ v) ((Module.AEval'.of (Matrix.toLin' g.1)).symm m) =
-        dotProduct v ((Module.AEval'.of (Matrix.toLin' g.1)).symm ((X : F[X]) • m))
-      rw [Module.AEval'.of_symm_X_smul, Matrix.toLin'_apply, Matrix.dotProduct_mulVec,
+      change dotProduct (g.valᵀ *ᵥ v) ((Module.AEval'.of g.val.mulVecLin).symm m) =
+        dotProduct v ((Module.AEval'.of g.val.mulVecLin).symm ((X : F[X]) • m))
+      rw [Module.AEval'.of_symm_X_smul, Matrix.mulVecLin_apply, Matrix.dotProduct_mulVec,
         Matrix.mulVec_transpose]
   exact ⟨eDual.trans eTrans.symm⟩
 
@@ -418,6 +426,12 @@ theorem unique_glZero (Fq : Type u) [Field Fq]
   rw [← TauCeti.SimpleClasses.classOf_repr ω]
   exact (TauCeti.SimpleClasses.classOf_eq_iff_nonempty_iso _ _).mpr hiso
 
+private lemma char_outerTensor {K : Type v} [Field K] {G₁ G₂ : Type*} [Monoid G₁] [Monoid G₂]
+    (V₁ : FDRep K G₁) (V₂ : FDRep K G₂) (p : G₁ × G₂) :
+    (outerTensor V₁ V₂).character p = V₁.character p.1 * V₂.character p.2 := by
+  rw [FDRep.character_of, Representation.char_externalTensor, ← FDRep.character_ρ,
+    ← FDRep.character_ρ]
+
 /-- Character formula for Harish-Chandra parabolic induction $R_{a,b}^{a+b}(V_1 \boxtimes V_2)$. -/
 lemma character_glParabolicInd (Fq : Type u) [Field Fq] [Fintype Fq]
     {K : Type v} [Field K] [CharZero K] {a b : ℕ}
@@ -438,7 +452,7 @@ lemma character_glParabolicInd (Fq : Type u) [Field Fq] [Fintype Fq]
   rw [glParabolicInd_def, TauCeti.character_ind hS]
   congr 1; refine Finset.sum_congr rfl fun x _ ↦ ?_
   split_ifs with h
-  · rw [FDRep.character_actionRes, FDRep.char_externalTensor]
+  · rw [FDRep.character_actionRes, char_outerTensor]
   · rfl
 
 /-- Character formula for Harish-Chandra parabolic restriction ${}^*R_{a,b}^{a+b}(W)$ as an
@@ -457,8 +471,8 @@ lemma character_glParabolicRes (Fq : Type u) [Field Fq] [Fintype Fq]
   let _ : Fintype U := Fintype.ofFinite U
   have hcardU : Nat.card U = (Fintype.card Fq) ^ (a * b) := by
     let eU : U ≃ glUnipotentRadical Fq a b :=
-      ⟨fun u ↦ ⟨u.1.1, u.2⟩,
-       fun u ↦ ⟨⟨u.1, glUnipotentRadical_le_glParabolic Fq a b u.2⟩, u.2⟩,
+      ⟨fun u ↦ ⟨u.val.val, u.property⟩,
+       fun u ↦ ⟨⟨u.val, glUnipotentRadical_le_glParabolic Fq a b u.property⟩, u.property⟩,
        fun _ ↦ rfl, fun _ ↦ rfl⟩
     rw [Nat.card_congr eU, card_glUnipotentRadical]
   have _ : Invertible (Fintype.card U : K) :=
@@ -468,12 +482,13 @@ lemma character_glParabolicRes (Fq : Type u) [Field Fq] [Fintype Fq]
   have hmem : ∀ w : W_P, (W_P.ρ l ∘ₗ Representation.averageMap ρU) w ∈
       Representation.invariants ρU := fun w ↦ by
     rw [Representation.mem_invariants]; intro u
-    have hconj : l⁻¹ * u.1 * l ∈ U := Subgroup.Normal.conj_mem' inferInstance u.1 u.2 l
-    have hu := (Representation.averageMap_invariant ρU w) ⟨l⁻¹ * u.1 * l, hconj⟩
-    change W_P.ρ (l⁻¹ * u.1 * l) (Representation.averageMap ρU w) =
+    have hconj : l⁻¹ * u.val * l ∈ U :=
+      Subgroup.Normal.conj_mem' inferInstance u.val u.property l
+    have hu := (Representation.averageMap_invariant ρU w) ⟨l⁻¹ * u.val * l, hconj⟩
+    change W_P.ρ (l⁻¹ * u.val * l) (Representation.averageMap ρU w) =
       Representation.averageMap ρU w at hu
-    have hmul : u.1 * l = l * (l⁻¹ * u.1 * l) := by group
-    change W_P.ρ u.1 (W_P.ρ l (Representation.averageMap ρU w)) =
+    have hmul : u.val * l = l * (l⁻¹ * u.val * l) := by group
+    change W_P.ρ u.val (W_P.ρ l (Representation.averageMap ρU w)) =
       W_P.ρ l (Representation.averageMap ρU w)
     rw [← mul_apply_eq_comp, ← map_mul, hmul, map_mul, mul_apply_eq_comp, hu]
   have hres : (glParabolicRes Fq W).ρ (uA, uD) =
@@ -483,7 +498,7 @@ lemma character_glParabolicRes (Fq : Type u) [Field Fq] [Fintype Fq]
     change W_P.ρ l v = W_P.ρ l (Representation.averageMap ρU v)
     rw [Representation.averageMap_id ρU v hv]
   have havg : W_P.ρ l ∘ₗ Representation.averageMap ρU =
-      (Nat.card U : K)⁻¹ • ∑ u : U, W_P.ρ (l * u.1) := by
+      (Nat.card U : K)⁻¹ • ∑ u : U, W_P.ρ (l * u.val) := by
     rw [Representation.averageMap_eq_invOf_card_smul_norm, Representation.norm,
       LinearMap.comp_smul, invOf_eq_inv, Fintype.card_eq_nat_card]
     congr 1
@@ -491,34 +506,35 @@ lemma character_glParabolicRes (Fq : Type u) [Field Fq] [Fintype Fq]
     simp only [LinearMap.comp_apply, LinearMap.sum_apply]
     rw [map_sum (W_P.ρ l) (fun u : U ↦ ρU u w) Finset.univ]
     refine Finset.sum_congr rfl fun u _ ↦ ?_
-    change W_P.ρ l (W_P.ρ u.1 w) = W_P.ρ (l * u.1) w
+    change W_P.ρ l (W_P.ρ u.val w) = W_P.ρ (l * u.val) w
     rw [map_mul, mul_apply_eq_comp]
   change LinearMap.trace K (Representation.invariants ρU)
     ((glParabolicRes Fq W).ρ (uA, uD)) = _
   rw [hres, LinearMap.trace_restrict_eq_of_forall_mem (Representation.invariants ρU) _ hmem,
     havg, map_smul, map_sum, smul_eq_mul, hcardU, Nat.cast_pow]
   congr 1
-  have hA : uA.1 * uA⁻¹.1 = 1 := uA.val_inv
-  have hA' : uA⁻¹.1 * uA.1 = 1 := uA.inv_val
+  have hA : uA.val * uA⁻¹.val = 1 := uA.val_inv
+  have hA' : uA⁻¹.val * uA.val = 1 := uA.inv_val
   let e : Matrix (Fin a) (Fin b) Fq ≃ U :=
     { toFun := fun X ↦
-        let u := glUnipotentEquiv Fq a b (uA⁻¹.1 * X)
-        ⟨⟨u.1, glUnipotentRadical_le_glParabolic Fq a b u.2⟩, u.2⟩
-      invFun := fun u ↦ uA.1 * (glUnipotentEquiv Fq a b).symm ⟨u.1.1, u.2⟩
+        let u := glUnipotentEquiv Fq a b (uA⁻¹.val * X)
+        ⟨⟨u.val, glUnipotentRadical_le_glParabolic Fq a b u.property⟩, u.property⟩
+      invFun := fun u ↦ uA.val * (glUnipotentEquiv Fq a b).symm ⟨u.val.val, u.property⟩
       left_inv := fun X ↦ by
-        change uA.1 * ((glUnipotentEquiv Fq a b).symm (glUnipotentEquiv Fq a b (uA⁻¹.1 * X))) = X
+        change uA.val *
+          ((glUnipotentEquiv Fq a b).symm (glUnipotentEquiv Fq a b (uA⁻¹.val * X))) = X
         rw [Equiv.symm_apply_apply, ← Matrix.mul_assoc, hA, Matrix.one_mul]
       right_inv := fun u ↦ by
         refine Subtype.ext (Subtype.ext ?_)
         dsimp only
-        have h := (glUnipotentEquiv Fq a b).apply_symm_apply ⟨u.1.1, u.2⟩
-        have hmul : uA⁻¹.1 * (uA.1 * (glUnipotentEquiv Fq a b).symm ⟨u.1.1, u.2⟩) =
-            (glUnipotentEquiv Fq a b).symm ⟨u.1.1, u.2⟩ := by
+        have h := (glUnipotentEquiv Fq a b).apply_symm_apply ⟨u.val.val, u.property⟩
+        have hmul : uA⁻¹.val * (uA.val * (glUnipotentEquiv Fq a b).symm ⟨u.val.val, u.property⟩) =
+            (glUnipotentEquiv Fq a b).symm ⟨u.val.val, u.property⟩ := by
           rw [← Matrix.mul_assoc, hA', Matrix.one_mul]
         exact congrArg Subtype.val (congrArg (glUnipotentEquiv Fq a b) hmul |>.trans h) }
   refine (Fintype.sum_equiv e _ _ fun X ↦ ?_).symm
   change W.character (upperBlockGL uA X uD) =
-    W.character (upperBlockGL uA 0 uD * upperBlockGL 1 (uA⁻¹.1 * X) 1)
+    W.character (upperBlockGL uA 0 uD * upperBlockGL 1 (uA⁻¹.val * X) 1)
   congr 1; symm
   rw [upperBlockGL_mul, mul_one, mul_one, Matrix.zero_mul, add_zero, ← Matrix.mul_assoc, hA,
     Matrix.one_mul]
@@ -605,7 +621,7 @@ theorem glMult_unit_left (Fq : Type u) [Field Fq] [Fintype Fq]
     fun _ _ j ↦ Fin.elim0 j
   have hcard : Nat.card (glParabolic Fq 0 b) =
       Nat.card (Matrix.GeneralLinearGroup (Fin (0 + b)) Fq) :=
-    Nat.card_congr ⟨fun x ↦ x.1, fun x ↦ ⟨x, htop x⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    Nat.card_congr ⟨fun x ↦ x.val, fun x ↦ ⟨x, htop x⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   have hproj : ∀ x : Matrix.GeneralLinearGroup (Fin (0 + b)) Fq,
       (glLeviProj Fq 0 b ⟨x, htop x⟩).2 = glCast (Nat.zero_add b) x := fun x ↦
     Units.ext <| by
@@ -764,31 +780,32 @@ lemma characterPairing_glParabolicInd (Fq : Type u) [Field Fq] [Fintype Fq]
     (Action.res (FGModuleCat K) (glLeviProj Fq m n)).obj (outerTensor A B)
   let cfL := TauCeti.ClassFunction.ofFDRep infAB
   have hfrob := TauCeti.frobenius_reciprocity_classFunction hm cfL cfφ
-  have hcoeL : cfL.1 = infAB.character := funext fun s ↦ TauCeti.ClassFunction.ofFDRep_apply _ s
+  have hcoeL : cfL.val = infAB.character :=
+    funext fun s ↦ TauCeti.ClassFunction.ofFDRep_apply _ s
   rw [hcoeL, Subgroup.indClassFun_ofFDRep_character] at hfrob
   have hinv_sum : ∑ g : Matrix.GeneralLinearGroup (Fin (m + n)) Fq,
         φ g * (glParabolicInd Fq A B).character g⁻¹ =
       ∑ g : Matrix.GeneralLinearGroup (Fin (m + n)) Fq,
-        (TauCeti.indFDRep infAB).character g * cfφ.1 g⁻¹ :=
+        (TauCeti.indFDRep infAB).character g * cfφ.val g⁻¹ :=
     Fintype.sum_equiv (Equiv.inv _) _ _ fun g ↦ by
       simp only [Equiv.inv_apply, inv_inv, glParabolicInd_def]
       exact mul_comm _ _
   rw [hinv_sum, hfrob]
   have hinv_sub : ∑ s : glParabolic Fq m n,
-        infAB.character s * cfφ.1 (s : Matrix.GeneralLinearGroup (Fin (m + n)) Fq)⁻¹ =
+        infAB.character s * cfφ.val (s : Matrix.GeneralLinearGroup (Fin (m + n)) Fq)⁻¹ =
       ∑ s : glParabolic Fq m n,
-        φ s.1 * (A.character (glLeviProj Fq m n s).1⁻¹ *
+        φ s.val * (A.character (glLeviProj Fq m n s).1⁻¹ *
           B.character (glLeviProj Fq m n s).2⁻¹) :=
     Fintype.sum_equiv (Equiv.inv (glParabolic Fq m n))
       (fun s : glParabolic Fq m n ↦
-        infAB.character s * cfφ.1 (s : Matrix.GeneralLinearGroup (Fin (m + n)) Fq)⁻¹)
+        infAB.character s * cfφ.val (s : Matrix.GeneralLinearGroup (Fin (m + n)) Fq)⁻¹)
       (fun s : glParabolic Fq m n ↦
-        φ s.1 * (A.character (glLeviProj Fq m n s).1⁻¹ *
+        φ s.val * (A.character (glLeviProj Fq m n s).1⁻¹ *
           B.character (glLeviProj Fq m n s).2⁻¹))
       fun s ↦ by
         dsimp only [infAB, cfφ]
         simp only [Equiv.inv_apply, Subgroup.coe_inv, map_inv, Prod.fst_inv, Prod.snd_inv,
-          inv_inv, FDRep.character_actionRes, FDRep.char_externalTensor]
+          inv_inv, FDRep.character_actionRes, char_outerTensor]
         exact mul_comm _ _
   rw [hinv_sub, card_glParabolic, Nat.cast_mul, Nat.cast_mul, Nat.cast_pow, mul_inv, mul_inv,
     ← Fintype.sum_equiv (glLeviUnipotentEquiv Fq m n) _ _ fun _ ↦ rfl, Fintype.sum_prod_type,
@@ -805,15 +822,15 @@ lemma characterPairing_glParabolicInd (Fq : Type u) [Field Fq] [Fintype Fq]
     congrArg Prod.fst ((glLeviUnipotentEquiv Fq m n).left_inv ((uA, uD), u))
   simp only [hproj, ← Finset.sum_mul, ← mul_assoc]
   congr 2
-  have hA : uA.1 * uA⁻¹.1 = 1 := uA.val_inv
-  have hA' : uA⁻¹.1 * uA.1 = 1 := uA.inv_val
+  have hA : uA.val * uA⁻¹.val = 1 := uA.val_inv
+  have hA' : uA⁻¹.val * uA.val = 1 := uA.inv_val
   let eU : Matrix (Fin m) (Fin n) Fq ≃ glUnipotentRadical Fq m n :=
-    ⟨fun X ↦ glUnipotentEquiv Fq m n (uA⁻¹.1 * X),
-     fun u ↦ uA.1 * (glUnipotentEquiv Fq m n).symm u,
+    ⟨fun X ↦ glUnipotentEquiv Fq m n (uA⁻¹.val * X),
+     fun u ↦ uA.val * (glUnipotentEquiv Fq m n).symm u,
      fun X ↦ by dsimp only; rw [Equiv.symm_apply_apply, ← Matrix.mul_assoc, hA, Matrix.one_mul],
      fun u ↦ by dsimp only; rw [← Matrix.mul_assoc, hA', Matrix.one_mul, Equiv.apply_symm_apply]⟩
   refine (Fintype.sum_equiv eU _ _ fun X ↦ ?_).symm
-  change φ (upperBlockGL uA X uD) = φ (upperBlockGL uA 0 uD * upperBlockGL 1 (uA⁻¹.1 * X) 1)
+  change φ (upperBlockGL uA X uD) = φ (upperBlockGL uA 0 uD * upperBlockGL 1 (uA⁻¹.val * X) 1)
   congr 1; symm; rw [upperBlockGL_mul, mul_one, mul_one, Matrix.zero_mul, add_zero,
     ← Matrix.mul_assoc, hA, Matrix.one_mul]
 
@@ -868,7 +885,7 @@ theorem glMult_assoc (Fq : Type u) [Field Fq] [Fintype Fq]
     have hch : (outerTensor I₁₂ ω₃.repr).character =
         ∑ τ : TauCeti.SimpleClasses (FDRep K (Matrix.GeneralLinearGroup (Fin (a + b)) Fq)),
           glMult Fq K ω₁ ω₂ τ • (outerTensor τ.repr ω₃.repr).character := funext fun p ↦ by
-      simp only [FDRep.char_externalTensor, character_eq_sum_simpleClasses I₁₂, Finset.sum_apply,
+      simp only [char_outerTensor, character_eq_sum_simpleClasses I₁₂, Finset.sum_apply,
         Pi.smul_apply, Finset.sum_mul, glMult_def]
       exact Finset.sum_congr rfl fun τ _ ↦ by simp only [nsmul_eq_mul]; ring
     simpa only [finrank_hom_glParabolicInd, glMult_def] using
@@ -880,7 +897,7 @@ theorem glMult_assoc (Fq : Type u) [Field Fq] [Fintype Fq]
     have hch : (outerTensor ω₁.repr I₂₃).character =
         ∑ τ : TauCeti.SimpleClasses (FDRep K (Matrix.GeneralLinearGroup (Fin (b + c)) Fq)),
           glMult Fq K ω₂ ω₃ τ • (outerTensor ω₁.repr τ.repr).character := funext fun p ↦ by
-      simp only [FDRep.char_externalTensor, character_eq_sum_simpleClasses I₂₃, Finset.sum_apply,
+      simp only [char_outerTensor, character_eq_sum_simpleClasses I₂₃, Finset.sum_apply,
         Pi.smul_apply, Finset.mul_sum, glMult_def]
       exact Finset.sum_congr rfl fun τ _ ↦ by simp only [nsmul_eq_mul]; ring
     simpa only [finrank_hom_glParabolicInd, glMult_def] using
@@ -947,7 +964,7 @@ theorem glMult_assoc (Fq : Type u) [Field Fq] [Fintype Fq]
         ← mul_assoc, mul_comm (ω₃.repr.character x₃⁻¹), mul_assoc]
       congr 1; rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun y _ ↦ ?_
-      rw [Prod.inv_mk, FDRep.char_externalTensor]; ring
+      rw [Prod.inv_mk, char_outerTensor]; ring
     simp_rw [hsl, Finset.mul_sum]
     conv_lhs => rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun x₁ _ ↦ ?_
@@ -991,7 +1008,7 @@ theorem glMult_assoc (Fq : Type u) [Field Fq] [Fintype Fq]
         ← mul_assoc, mul_comm (ω₁.repr.character x₁⁻¹), mul_assoc]
       congr 1; rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun z _ ↦ ?_
-      rw [Prod.inv_mk, FDRep.char_externalTensor]; ring
+      rw [Prod.inv_mk, char_outerTensor]; ring
     simp_rw [hsl, Finset.mul_sum]
     refine Finset.sum_congr rfl fun x₁ _ ↦ Finset.sum_congr rfl fun x₂ _ ↦
       Finset.sum_congr rfl fun x₃ _ ↦ ?_
@@ -1058,9 +1075,9 @@ theorem finrank_invariants_glLeftParabolic (Fq : Type u) [Field Fq] [Fintype Fq]
         (Representation.invariants (V'.ρ.comp (glLeftParabolic Fq k (m - k)).subtype)) := by
     let φ : glLeftParabolic Fq k (m - k) →*
         (glLeftParabolic Fq k (m - k)).map (glCast hkm).toMonoidHom :=
-      { toFun := fun g ↦ ⟨glCast hkm g.1, g.1, g.2, rfl⟩
+      { toFun := fun g ↦ ⟨glCast hkm g.val, g.val, g.property, rfl⟩
         map_one' := Subtype.ext (map_one _)
-        map_mul' := fun x y ↦ Subtype.ext (map_mul _ x.1 y.1) }
+        map_mul' := fun x y ↦ Subtype.ext (map_mul _ x.val y.val) }
     have hsurj : Function.Surjective φ := fun ⟨_, g, hg, rfl⟩ ↦ ⟨⟨g, hg⟩, rfl⟩
     have hsub := Representation.invariants_comp_of_surjective
       (V.ρ.comp ((glLeftParabolic Fq k (m - k)).map (glCast hkm).toMonoidHom).subtype) φ hsurj
@@ -1076,29 +1093,30 @@ theorem finrank_invariants_glLeftParabolic (Fq : Type u) [Field Fq] [Fintype Fq]
         Representation.invariants (V'.ρ.comp (glLeftParabolic Fq k (m - k)).subtype) ≃ₗ[K]
           Representation.invariants (R.ρ.comp (MonoidHom.inl _ _)) :=
       { toFun := fun v ↦
-          ⟨⟨v.1, fun u ↦ v.2 ⟨u.1.1, glUnipotentRadical_le_glLeftParabolic Fq k (m - k) u.2⟩⟩,
-           fun A ↦ Subtype.ext (v.2 (glLeftLeviInl Fq k (m - k) A))⟩
+          ⟨⟨v.val, fun u ↦ v.property
+              ⟨u.val.val, glUnipotentRadical_le_glLeftParabolic Fq k (m - k) u.property⟩⟩,
+           fun A ↦ Subtype.ext (v.property (glLeftLeviInl Fq k (m - k) A))⟩
         invFun := fun w ↦
           let w₀ : ↥(Representation.invariants
               (((glParabolic Fq k (m - k)).resFDRep V').ρ.comp
                 ((glUnipotentRadical Fq k (m - k)).subgroupOf
-                  (glParabolic Fq k (m - k))).subtype)) := w.1
-          let v₀ : V' := w₀.1
+                  (glParabolic Fq k (m - k))).subtype)) := w.val
+          let v₀ : V' := w₀.val
           ⟨v₀, fun p ↦ by
             let A := glLeftLeviProj Fq k (m - k) p
             let u : glLeftParabolic Fq k (m - k) := (glLeftLeviInl Fq k (m - k) A)⁻¹ * p
-            have hu : u.1 ∈ glUnipotentRadical Fq k (m - k) := by
+            have hu : u.val ∈ glUnipotentRadical Fq k (m - k) := by
               have hm : u ∈ (glLeftLeviProj Fq k (m - k)).ker := by
                 rw [MonoidHom.mem_ker, map_mul, map_inv, glLeftLeviProj_glLeftLeviInl,
                   inv_mul_cancel]
               rwa [ker_glLeftLeviProj Fq k (m - k), Subgroup.mem_subgroupOf] at hm
-            have hp : p.1 = (glLeftLeviInl Fq k (m - k) A).1 * u.1 :=
+            have hp : p.val = (glLeftLeviInl Fq k (m - k) A).val * u.val :=
               congrArg Subtype.val (show p = glLeftLeviInl Fq k (m - k) A * u by simp [u])
-            have hA : V'.ρ (glLeftLeviInl Fq k (m - k) A).1 v₀ = v₀ :=
-              congrArg Subtype.val (w.2 A)
-            have hu_inv : V'.ρ u.1 v₀ = v₀ :=
-              w₀.2 ⟨⟨u.1, glUnipotentRadical_le_glParabolic Fq k (m - k) hu⟩, hu⟩
-            change V'.ρ p.1 v₀ = v₀
+            have hA : V'.ρ (glLeftLeviInl Fq k (m - k) A).val v₀ = v₀ :=
+              congrArg Subtype.val (w.property A)
+            have hu_inv : V'.ρ u.val v₀ = v₀ :=
+              w₀.property ⟨⟨u.val, glUnipotentRadical_le_glParabolic Fq k (m - k) hu⟩, hu⟩
+            change V'.ρ p.val v₀ = v₀
             rw [hp, map_mul, mul_apply_eq_comp, hu_inv, hA]⟩
         left_inv := fun _ ↦ Subtype.ext rfl
         right_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
@@ -1145,7 +1163,7 @@ theorem finrank_invariants_glLeftParabolic (Fq : Type u) [Field Fq] [Fintype Fq]
         (TauCeti.SimpleClasses.classOf_eq_iff_nonempty_iso _ _).mpr ⟨eUW⟩
       rw [h1, h2, hcls]
     rw [nsmul_eq_mul, hmul, MonoidHom.inl_apply, congrFun (FDRep.char_iso eUW) (g, 1),
-      FDRep.char_externalTensor, FDRep.char_one]
+      char_outerTensor, FDRep.char_one]
     ring
   simp_rw [hRk]
   rw [Finset.sum_comm, Finset.mul_sum]
@@ -1171,13 +1189,11 @@ theorem finrank_invariants_glLeftParabolic (Fq : Type u) [Field Fq] [Fintype Fq]
       change Module.finrank K (outerTensor u₀.repr W.repr ⟶ glParabolicRes Fq V') = _
       rw [finrank_hom_glParabolicInd]
       have hiso := TauCeti.SimpleClasses.classOfReprIso oneK
-      let eExt : outerTensor u₀.repr W.repr ≅ outerTensor oneK W.repr :=
-        { hom := FDRep.externalTensorMap hiso.hom (𝟙 W.repr)
-          inv := FDRep.externalTensorMap hiso.inv (𝟙 W.repr)
-          hom_inv_id := by rw [← FDRep.externalTensorMap_comp, hiso.hom_inv_id, Category.id_comp,
-            FDRep.externalTensorMap_id]
-          inv_hom_id := by rw [← FDRep.externalTensorMap_comp, hiso.inv_hom_id, Category.id_comp,
-            FDRep.externalTensorMap_id] }
+      obtain ⟨f0⟩ := TauCeti.nonempty_fdRepIso_iff.mp ⟨hiso⟩
+      obtain ⟨eExt⟩ := TauCeti.nonempty_fdRepIso_iff.mpr
+        (⟨f0.externalTensor (Representation.Equiv.refl W.repr.ρ)⟩ :
+          Nonempty (Representation.Equiv (outerTensor u₀.repr W.repr).ρ
+            (outerTensor oneK W.repr).ρ))
       exact LinearEquiv.finrank_eq
         { toFun := fun f ↦ eExt.inv ≫ f
           map_add' := fun _ _ ↦ by simp

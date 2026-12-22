@@ -78,32 +78,34 @@ theorem IsLineWalshIntegralFor.mul_future_bounded_ae_eq
       (.of_forall fun p ↦ by split_ifs <;> norm_num)
   let M_Y := walshMulBddL2 hY_inf_prod
   let M_1 := walshMulBddL2 h1_inf_prod
-  have hMY_mem : ∀ u : P, M_Y u.1 ∈ P := fun u ↦ by
+  have hMY_mem : ∀ u : P, M_Y u.val ∈ P := fun u ↦ by
     have hpred := isLinePredictableWalshIntegrand_mul_future_bounded hs hYm hYinf
       (isLinePredictableWalshIntegrand_curry_coe u)
-    have heq : M_Y u.1 = hpred.memLp.toLp _ := by
+    have heq : M_Y u.val = hpred.memLp.toLp _ := by
       refine Lp.ext ?_
-      filter_upwards [walshMulBddL2_coeFn_ae hY_inf_prod u.1, hpred.memLp.coeFn_toLp] with p h1 h2
+      filter_upwards [walshMulBddL2_coeFn_ae hY_inf_prod u.val, hpred.memLp.coeFn_toLp] with p h1 h2
       rw [h1, h2]
-      change (if s < p.1.1 then Y p.2 else 0) * (u.1 : (ℝ × ℝ) × Ω → ℝ) p =
-        if s < p.1.1 then Y p.2 * (u.1 : (ℝ × ℝ) × Ω → ℝ) p else 0
+      change (if s < p.1.1 then Y p.2 else 0) * (u.val : (ℝ × ℝ) × Ω → ℝ) p =
+        if s < p.1.1 then Y p.2 * (u.val : (ℝ × ℝ) × Ω → ℝ) p else 0
       by_cases hp : s < p.1.1 <;> simp [hp]
     rw [heq]; exact hpred.choose_spec
-  have hM1_mem : ∀ u : P, M_1 u.1 ∈ P := fun u ↦ by
+  have hM1_mem : ∀ u : P, M_1 u.val ∈ P := fun u ↦ by
     have hpred := isLinePredictableWalshIntegrand_restrict_Ioi s
       (isLinePredictableWalshIntegrand_curry_coe u)
-    have heq : M_1 u.1 = hpred.memLp.toLp _ := by
+    have heq : M_1 u.val = hpred.memLp.toLp _ := by
       refine Lp.ext ?_
-      filter_upwards [walshMulBddL2_coeFn_ae h1_inf_prod u.1, hpred.memLp.coeFn_toLp] with p h1 h2
+      filter_upwards [walshMulBddL2_coeFn_ae h1_inf_prod u.val, hpred.memLp.coeFn_toLp] with p h1 h2
       rw [h1, h2]
-      change (if s < p.1.1 then (1 : ℝ) else 0) * (u.1 : (ℝ × ℝ) × Ω → ℝ) p =
-        if s < p.1.1 then (u.1 : (ℝ × ℝ) × Ω → ℝ) p else 0
+      change (if s < p.1.1 then (1 : ℝ) else 0) * (u.val : (ℝ × ℝ) × Ω → ℝ) p =
+        if s < p.1.1 then (u.val : (ℝ × ℝ) × Ω → ℝ) p else 0
       by_cases hp : s < p.1.1 <;> simp [hp]
     rw [heq]; exact hpred.choose_spec
   let TY : P →L[ℝ] P := ContinuousLinearMap.codRestrict (M_Y.comp P.subtypeL) P hMY_mem
   let T1 : P →L[ℝ] P := ContinuousLinearMap.codRestrict (M_1.comp P.subtypeL) P hM1_mem
-  have hTY_coe : ∀ u : P, (TY u : Lp ℝ 2 (ν.prod μ)) = walshMulBddL2 hY_inf_prod u.1 := fun _ ↦ rfl
-  have hT1_coe : ∀ u : P, (T1 u : Lp ℝ 2 (ν.prod μ)) = walshMulBddL2 h1_inf_prod u.1 := fun _ ↦ rfl
+  have hTY_coe : ∀ u : P, (TY u : Lp ℝ 2 (ν.prod μ)) = walshMulBddL2 hY_inf_prod u.val :=
+      fun _ ↦ rfl
+  have hT1_coe : ∀ u : P, (T1 u : Lp ℝ 2 (ν.prod μ)) = walshMulBddL2 h1_inf_prod u.val :=
+      fun _ ↦ rfl
   let L₁ : P →L[ℝ] Lp ℝ 2 μ := hJ.toLpIsometry.toContinuousLinearMap.comp TY
   let L₂ : P →L[ℝ] Lp ℝ 2 μ :=
     (walshMulBddL2 hYinf).comp (hJ.toLpIsometry.toContinuousLinearMap.comp T1)
@@ -274,7 +276,7 @@ theorem IsLineWalshIntegralFor.mul_future_bounded_ae_eq
       have hmem : ∀ v : Lp ℝ 2 (ν.prod μ), v ∈ lineWalshPredictableSubspace μ ℱ T →
           v ∈ closure (Submodule.span ℝ S : Set (Lp ℝ 2 (ν.prod μ))) := fun v hv ↦ by
         rw [lineWalshPredictableSubspace_def] at hv; exact hv
-      exact hmem u.1 u.2
+      exact hmem u.val u.property
     have hu_K : u ∈ K := by
       change u ∈ (K : Set P)
       rw [← hK_closed.closure_eq, Metric.mem_closure_iff]
@@ -289,7 +291,7 @@ theorem IsLineWalshIntegralFor.mul_future_bounded_ae_eq
   have hpred1 := isLinePredictableWalshIntegrand_restrict_Ioi s ⟨hH_lp, hH_mem⟩
   have hTY_u : TY u = ⟨hpredY.memLp.toLp _, hpredY.choose_spec⟩ := by
     apply Subtype.ext; rw [hTY_coe]; refine Lp.ext ?_
-    filter_upwards [walshMulBddL2_coeFn_ae hY_inf_prod u.1, hH_lp.coeFn_toLp,
+    filter_upwards [walshMulBddL2_coeFn_ae hY_inf_prod u.val, hH_lp.coeFn_toLp,
       hpredY.memLp.coeFn_toLp] with p hM h1 h2
     rw [hM, h1, h2]
     change (if s < p.1.1 then Y p.2 else 0) * H p.1 p.2 =
@@ -297,7 +299,7 @@ theorem IsLineWalshIntegralFor.mul_future_bounded_ae_eq
     by_cases hp : s < p.1.1 <;> simp [hp]
   have hT1_u : T1 u = ⟨hpred1.memLp.toLp _, hpred1.choose_spec⟩ := by
     apply Subtype.ext; rw [hT1_coe]; refine Lp.ext ?_
-    filter_upwards [walshMulBddL2_coeFn_ae h1_inf_prod u.1, hH_lp.coeFn_toLp,
+    filter_upwards [walshMulBddL2_coeFn_ae h1_inf_prod u.val, hH_lp.coeFn_toLp,
       hpred1.memLp.coeFn_toLp] with p hM h1 h2
     rw [hM, h1, h2]
     change (if s < p.1.1 then (1 : ℝ) else 0) * H p.1 p.2 =
@@ -551,19 +553,19 @@ theorem IsLineWalshIntegralFor.adapted_restrict (hJ : IsLineWalshIntegralFor μ 
     exact memLp_top_of_bound (measurable_const.ite hm measurable_const).aestronglyMeasurable 1
       (.of_forall fun p ↦ by split_ifs <;> norm_num)
   let M_t := walshMulBddL2 h1_inf
-  have hMt_mem : ∀ u : P, M_t u.1 ∈ P := fun u ↦ by
+  have hMt_mem : ∀ u : P, M_t u.val ∈ P := fun u ↦ by
     have hpred := isLinePredictableWalshIntegrand_restrict_Iic t
       (isLinePredictableWalshIntegrand_curry_coe u)
-    have heq : M_t u.1 = hpred.memLp.toLp _ := by
+    have heq : M_t u.val = hpred.memLp.toLp _ := by
       refine Lp.ext ?_
-      filter_upwards [walshMulBddL2_coeFn_ae h1_inf u.1, hpred.memLp.coeFn_toLp] with p h1 h2
+      filter_upwards [walshMulBddL2_coeFn_ae h1_inf u.val, hpred.memLp.coeFn_toLp] with p h1 h2
       rw [h1, h2]
-      change (if p.1.1 ≤ t then (1 : ℝ) else 0) * (u.1 : (ℝ × ℝ) × Ω → ℝ) p =
-        if p.1.1 ≤ t then (u.1 : (ℝ × ℝ) × Ω → ℝ) p else 0
+      change (if p.1.1 ≤ t then (1 : ℝ) else 0) * (u.val : (ℝ × ℝ) × Ω → ℝ) p =
+        if p.1.1 ≤ t then (u.val : (ℝ × ℝ) × Ω → ℝ) p else 0
       by_cases hp : p.1.1 ≤ t <;> simp [hp]
     rw [heq]; exact hpred.choose_spec
   let R_t : P →L[ℝ] P := ContinuousLinearMap.codRestrict (M_t.comp P.subtypeL) P hMt_mem
-  have hRt_coe : ∀ u : P, (R_t u : Lp ℝ 2 (ν.prod μ)) = walshMulBddL2 h1_inf u.1 := fun _ ↦ rfl
+  have hRt_coe : ∀ u : P, (R_t u : Lp ℝ 2 (ν.prod μ)) = walshMulBddL2 h1_inf u.val := fun _ ↦ rfl
   let L_t : P →L[ℝ] Lp ℝ 2 μ := hJ.toLpIsometry.toContinuousLinearMap.comp R_t
   let K : Submodule ℝ P := hAt_sub.comap L_t.toLinearMap
   have hK_closed : IsClosed (K : Set P) := hAt_closed.preimage L_t.continuous
@@ -660,7 +662,7 @@ theorem IsLineWalshIntegralFor.adapted_restrict (hJ : IsLineWalshIntegralFor μ 
     have hmem : ∀ v : Lp ℝ 2 (ν.prod μ), v ∈ lineWalshPredictableSubspace μ ℱ T →
         v ∈ closure (Submodule.span ℝ S : Set (Lp ℝ 2 (ν.prod μ))) := fun v hv ↦ by
       rw [lineWalshPredictableSubspace_def] at hv; exact hv
-    exact hmem u.1 u.2
+    exact hmem u.val u.property
   have hu_K : u ∈ K := by
     change u ∈ (K : Set P)
     rw [← hK_closed.closure_eq, Metric.mem_closure_iff]
@@ -672,7 +674,7 @@ theorem IsLineWalshIntegralFor.adapted_restrict (hJ : IsLineWalshIntegralFor μ 
   have hpred_t := isLinePredictableWalshIntegrand_restrict_Iic t ⟨hH_lp, hH_mem⟩
   have hRt_u : R_t u = ⟨hpred_t.memLp.toLp _, hpred_t.choose_spec⟩ := by
     apply Subtype.ext; rw [hRt_coe]; refine Lp.ext ?_
-    filter_upwards [walshMulBddL2_coeFn_ae h1_inf u.1, hH_lp.coeFn_toLp,
+    filter_upwards [walshMulBddL2_coeFn_ae h1_inf u.val, hH_lp.coeFn_toLp,
       hpred_t.memLp.coeFn_toLp] with p hM h1 h2
     rw [hM, h1, h2]
     change (if p.1.1 ≤ t then (1 : ℝ) else 0) * H p.1 p.2 = if p.1.1 ≤ t then H p.1 p.2 else 0

@@ -7,16 +7,15 @@ public import PaperLib.Algebra.NonAssoc.Novikov
 # Ideal Calculus, Variety Quotients, and Isomorphism Theorems for `NonAssocIdeal`
 
 Reusable subobject, ideal-multiplication, pushforward/pullback, Novikov variety inheritance,
-isomorphism, and correspondence API extending
-`PaperLib.Algebra.NonAssociative.FreeAnticommutative.Ideal`'s `PaperLib.NonAssocIdeal`:
+isomorphism, and correspondence API extending `NonAssocAlgebra.Ideal` (re-exported via
+`PaperLib.NonAssocIdeal`):
 
-1. **Subobject and Novikov inheritance**: `PaperLib.NonAssocIdeal.instNonUnitalSubringClass`,
-   `PaperLib.NonAssocIdeal.toNonUnitalSubalgebra`, `PaperLib.NonAssocIdeal.subtype`,
-   `PaperLib.NonAssocIdeal.inclusion`, `PaperLib.NonAssocIdeal.instLeftPreLieRing`,
-   `PaperLib.NonAssocIdeal.instLeftPreLieAlgebra`, `PaperLib.NonAssocIdeal.instLeftNovikovRing`,
-   `PaperLib.NonAssocIdeal.instLeftNovikovAlgebra`, `PaperLib.NonAssocIdeal.instRightPreLieRing`,
-   `PaperLib.NonAssocIdeal.instRightPreLieAlgebra`, `PaperLib.NonAssocIdeal.instRightNovikovRing`,
-   `PaperLib.NonAssocIdeal.instRightNovikovAlgebra`.
+1. **Subobject and Novikov inheritance**: `PaperLib.NonAssocIdeal.toNonUnitalSubalgebra`,
+   `PaperLib.NonAssocIdeal.subtype`, `PaperLib.NonAssocIdeal.inclusion`,
+   `PaperLib.NonAssocIdeal.instLeftPreLieRing`, `PaperLib.NonAssocIdeal.instLeftPreLieAlgebra`,
+   `PaperLib.NonAssocIdeal.instLeftNovikovRing`, `PaperLib.NonAssocIdeal.instLeftNovikovAlgebra`,
+   `PaperLib.NonAssocIdeal.instRightPreLieRing`, `PaperLib.NonAssocIdeal.instRightPreLieAlgebra`,
+   `PaperLib.NonAssocIdeal.instRightNovikovRing`, `PaperLib.NonAssocIdeal.instRightNovikovAlgebra`.
 2. **Lattice, multiplication, and functoriality**: `PaperLib.NonAssocIdeal.mem_sup`,
    `PaperLib.NonAssocIdeal.mem_sSup_of_directed`, `PaperLib.NonAssocIdeal.eq_bot_iff`,
    `PaperLib.NonAssocIdeal.eq_top_iff`, `PaperLib.NonAssocIdeal.instIsModularLattice`,
@@ -38,8 +37,7 @@ isomorphism, and correspondence API extending
 
 ## Main declarations
 
-- `PaperLib.NonAssocIdeal.instNonUnitalSubringClass`,
-  `PaperLib.NonAssocIdeal.toNonUnitalSubalgebra`, `PaperLib.NonAssocIdeal.subtype`,
+- `PaperLib.NonAssocIdeal.toNonUnitalSubalgebra`, `PaperLib.NonAssocIdeal.subtype`,
   `PaperLib.NonAssocIdeal.inclusion`, `PaperLib.NonAssocIdeal.instLeftPreLieRing`,
   `PaperLib.NonAssocIdeal.instLeftPreLieAlgebra`, `PaperLib.NonAssocIdeal.instLeftNovikovRing`,
   `PaperLib.NonAssocIdeal.instLeftNovikovAlgebra`.
@@ -63,9 +61,16 @@ isomorphism, and correspondence API extending
   `PaperLib.NonAssocIdeal.correspondenceOrderIsoOfSurjective`,
   `PaperLib.NonAssocIdeal.quotientOrderIsoIci`,
   `PaperLib.NonUnitalAlgEquiv.mapNonAssocIdeal`.
+
+## References
+
+* Alexander S. Panasenko, *The Kothe Radical in Novikov Algebras*, arXiv:2610.36903 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
+
+open scoped NonUnitalAlgEquiv
 
 namespace PaperLib
 
@@ -109,53 +114,39 @@ section SubobjectAndLattice
 
 variable {R A : Type*} [CommRing R] [NonUnitalNonAssocRing A] [Module R A]
 
-/-- `NonAssocIdeal R A` forms a `NonUnitalSubringClass` of `A`, compatible with
-`instAddSubgroupClass`. -/
-instance instNonUnitalSubringClass : NonUnitalSubringClass (NonAssocIdeal R A) A where
-  __ := instAddSubgroupClass
-  mul_mem {I _ b} ha _ := I.mul_mem_right b ha
-
-/-- Direct `Module R ↥I` instance on a two-sided ideal subtype, matching `SubmoduleClass.module`
-so typeclass synthesis does not traverse algebra-to-module coercions before `SubmoduleClass`. -/
-instance instModule (I : NonAssocIdeal R A) : Module R ↥I :=
-  SubmoduleClass.module I
-
 @[simp, grind =]
 theorem coe_mul_subtype (I : NonAssocIdeal R A) (x y : ↥I) :
     ((x * y : ↥I) : A) = (x : A) * (y : A) := rfl
 
 /-- `0` belongs to every two-sided ideal `I`. -/
-protected theorem zero_mem (I : NonAssocIdeal R A) : (0 : A) ∈ I := I.toSubmodule.zero_mem
+protected theorem zero_mem (I : NonAssocIdeal R A) : (0 : A) ∈ I :=
+  _root_.NonAssocAlgebra.Ideal.zero_mem I
 
 /-- Addition closure in a two-sided ideal `I`. -/
 protected theorem add_mem {I : NonAssocIdeal R A} {x y : A} (hx : x ∈ I) (hy : y ∈ I) :
-    x + y ∈ I := I.toSubmodule.add_mem hx hy
+    x + y ∈ I := _root_.NonAssocAlgebra.Ideal.add_mem hx hy
 
 /-- Negation closure in a two-sided ideal `I`. -/
 protected theorem neg_mem {I : NonAssocIdeal R A} {x : A} (hx : x ∈ I) : -x ∈ I :=
-  I.toSubmodule.neg_mem hx
+  _root_.NonAssocAlgebra.Ideal.neg_mem hx
 
 /-- Subtraction closure in a two-sided ideal `I`. -/
 protected theorem sub_mem {I : NonAssocIdeal R A} {x y : A} (hx : x ∈ I) (hy : y ∈ I) :
-    x - y ∈ I := I.toSubmodule.sub_mem hx hy
+    x - y ∈ I := _root_.NonAssocAlgebra.Ideal.sub_mem hx hy
 
 /-- Scalar closure in a two-sided ideal `I`. -/
 theorem smul_mem (I : NonAssocIdeal R A) (r : R) {x : A} (hx : x ∈ I) : r • x ∈ I :=
-  SMulMemClass.smul_mem r hx
+  _root_.NonAssocAlgebra.Ideal.smul_mem I r hx
 
 /-- View a `NonAssocIdeal R A` as a `NonUnitalSubalgebra R A`. -/
-@[expose] def toNonUnitalSubalgebra (I : NonAssocIdeal R A) : NonUnitalSubalgebra R A where
-  carrier := I
-  zero_mem' := I.zero_mem
-  add_mem' := I.add_mem
-  mul_mem' {_ _} hx _ := I.mul_mem_right _ hx
-  smul_mem' r {_} hx := I.smul_mem r hx
+abbrev toNonUnitalSubalgebra (I : NonAssocIdeal R A) : NonUnitalSubalgebra R A :=
+  _root_.NonAssocAlgebra.Ideal.toNonUnitalSubalgebra I
 
-@[simp, grind =]
+/-- Membership in `I.toNonUnitalSubalgebra` agrees with membership in `I`. -/
 theorem mem_toNonUnitalSubalgebra {I : NonAssocIdeal R A} {x : A} :
     x ∈ I.toNonUnitalSubalgebra ↔ x ∈ I := Iff.rfl
 
-@[simp]
+/-- Underlying set of `I.toNonUnitalSubalgebra` agrees with `I`. -/
 theorem coe_toNonUnitalSubalgebra (I : NonAssocIdeal R A) :
     (I.toNonUnitalSubalgebra : Set A) = I := rfl
 
@@ -167,14 +158,10 @@ theorem toNonUnitalSubalgebra_injective :
     rw [← mem_toNonUnitalSubalgebra, ← mem_toNonUnitalSubalgebra, h]
 
 /-- Canonical non-unital `R`-algebra embedding of a two-sided ideal `I` into `A`. -/
-@[expose] def subtype (I : NonAssocIdeal R A) : ↥I →ₙₐ[R] A where
-  toFun := (↑)
-  map_zero' := rfl
-  map_add' _ _ := rfl
-  map_mul' _ _ := rfl
-  map_smul' _ _ := rfl
+abbrev subtype (I : NonAssocIdeal R A) : ↥I →ₙₐ[R] A :=
+  _root_.NonAssocAlgebra.Ideal.subtype I
 
-@[simp, grind =]
+/-- Evaluation of `I.subtype` as subtype coercion. -/
 theorem subtype_apply (I : NonAssocIdeal R A) (x : ↥I) : I.subtype x = x := rfl
 
 @[simp]
@@ -217,23 +204,20 @@ theorem add_mem_sup {I J : NonAssocIdeal R A} {x y : A} (hx : x ∈ I) (hy : y �
   mem_sup.mpr ⟨x, hx, y, hy, rfl⟩
 
 /-- Membership in an indexed infimum `⨅ i, I i`. -/
-@[simp, grind =]
 theorem mem_iInf {ι : Sort*} {I : ι → NonAssocIdeal R A} {x : A} :
-    x ∈ ⨅ i, I i ↔ ∀ i, x ∈ I i := by
-  rw [← mem_toSubmodule, toSubmodule_iInf, Submodule.mem_iInf]
-  rfl
+    x ∈ ⨅ i, I i ↔ ∀ i, x ∈ I i := _root_.NonAssocAlgebra.Ideal.mem_iInf
 
 /-- Underlying set of `sInf S` is the intersection of the carriers in `S`. -/
 @[simp, norm_cast, grind =]
 theorem coe_sInf (S : Set (NonAssocIdeal R A)) :
     ((sInf S : NonAssocIdeal R A) : Set A) = ⋂ I ∈ S, (I : Set A) := by
-  ext x; simp [mem_sInf]
+  ext x; simp
 
 /-- Underlying set of an indexed infimum `⨅ i, I i`. -/
 @[simp, norm_cast, grind =]
 theorem coe_iInf {ι : Sort*} (I : ι → NonAssocIdeal R A) :
     ((⨅ i, I i : NonAssocIdeal R A) : Set A) = ⋂ i, (I i : Set A) := by
-  ext x; simp [mem_iInf]
+  ext x; simp
 
 /-- Directed suprema of two-sided ideals preserve set-theoretic unions. -/
 theorem mem_sSup_of_directed {S : Set (NonAssocIdeal R A)} (hne : S.Nonempty)
@@ -406,11 +390,11 @@ theorem comap_bot_eq_ker (f : A →ₙₐ[R] B) : (⊥ : NonAssocIdeal R B).coma
 
 @[simp, grind =]
 theorem comap_top (f : A →ₙₐ[R] B) : (⊤ : NonAssocIdeal R B).comap f = ⊤ := by
-  ext x; simp [mem_comap]
+  ext x; simp
 
 @[simp, grind =]
 theorem comap_inf (f : A →ₙₐ[R] B) (J₁ J₂ : NonAssocIdeal R B) :
-    (J₁ ⊓ J₂).comap f = J₁.comap f ⊓ J₂.comap f := by ext x; simp [mem_comap, mem_inf]
+    (J₁ ⊓ J₂).comap f = J₁.comap f ⊓ J₂.comap f := by ext x; simp
 
 @[simp]
 theorem comap_sInf (f : A →ₙₐ[R] B) (S : Set (NonAssocIdeal R B)) :
@@ -420,7 +404,7 @@ theorem comap_sInf (f : A →ₙₐ[R] B) (S : Set (NonAssocIdeal R B)) :
 
 @[simp, grind =]
 theorem comap_iInf {ι : Sort*} (f : A →ₙₐ[R] B) (J : ι → NonAssocIdeal R B) :
-    (⨅ i, J i).comap f = ⨅ i, (J i).comap f := by ext x; simp [mem_comap, mem_iInf]
+    (⨅ i, J i).comap f = ⨅ i, (J i).comap f := by ext x; simp
 
 /-- A non-unital `R`-algebra homomorphism is injective if and only if its kernel is `⊥`. -/
 theorem injective_iff_ker_eq_bot (f : A →ₙₐ[R] B) : Function.Injective f ↔ ker f = ⊥ := by
@@ -457,32 +441,19 @@ theorem map_bot (f : A →ₙₐ[R] B) : (⊥ : NonAssocIdeal R A).map f = ⊥ :
 theorem map_sup (f : A →ₙₐ[R] B) (I J : NonAssocIdeal R A) :
     (I ⊔ J).map f = I.map f ⊔ J.map f := (gc_map_comap f).l_sup
 
-private def imageIdeal (f : A →ₙₐ[R] B) (hf : Function.Surjective f) (I : NonAssocIdeal R A) :
-    NonAssocIdeal R B where
-  toSubmodule := I.toSubmodule.map (f : A →ₗ[R] B)
-  mul_mem_left' b {_} hx := by
-    obtain ⟨a, rfl⟩ := hf b
-    rcases Submodule.mem_map.mp hx with ⟨x, hxI, rfl⟩
-    exact Submodule.mem_map.mpr ⟨a * x, I.mul_mem_left a hxI, map_mul f a x⟩
-  mul_mem_right' {_} b hx := by
-    obtain ⟨a, rfl⟩ := hf b
-    rcases Submodule.mem_map.mp hx with ⟨x, hxI, rfl⟩
-    exact Submodule.mem_map.mpr ⟨x * a, I.mul_mem_right a hxI, map_mul f x a⟩
-
 /-- Under a surjective homomorphism `f`, `I.map f` has underlying set `f '' I`. -/
 theorem coe_map_of_surjective (f : A →ₙₐ[R] B) (hf : Function.Surjective f)
     (I : NonAssocIdeal R A) : ((I.map f : NonAssocIdeal R B) : Set B) = f '' I := by
-  have heq : I.map f = imageIdeal f hf I := by
+  have heq : I.map f = I.mapOfSurjective hf := by
     refine le_antisymm (span_le.mpr ?_) ?_
     · rintro _ ⟨x, hx, rfl⟩
-      exact Submodule.mem_map.mpr ⟨x, hx, rfl⟩
+      exact _root_.NonAssocAlgebra.Ideal.mem_mapOfSurjective.mpr ⟨x, hx, rfl⟩
     · intro y hy
-      rcases Submodule.mem_map.mp hy with ⟨x, hx, rfl⟩
+      rcases _root_.NonAssocAlgebra.Ideal.mem_mapOfSurjective.mp hy with ⟨x, hx, rfl⟩
       exact subset_span ⟨x, hx, rfl⟩
   rw [heq]
   ext y
-  change y ∈ I.toSubmodule.map (f : A →ₗ[R] B) ↔ y ∈ f '' I
-  exact Submodule.mem_map
+  exact _root_.NonAssocAlgebra.Ideal.mem_mapOfSurjective
 
 /-- Membership in `I.map f` for surjective `f` reduces to membership in `f '' I`. -/
 theorem mem_map_iff_of_surjective (f : A →ₙₐ[R] B) (hf : Function.Surjective f)
@@ -706,7 +677,7 @@ theorem quotientKerEquivOfSurjective_symm_apply (f : A →ₙₐ[R] B) (hf : Fun
 
 @[simp]
 theorem ker_rangeRestrict (f : A →ₙₐ[R] B) : ker f.rangeRestrict = ker f :=
-  SetLike.ext fun _ ↦ by simp [mem_ker, Subtype.ext_iff]
+  SetLike.ext fun _ ↦ by simp [Subtype.ext_iff]
 
 /-- **First Isomorphism Theorem**: for any `f : A →ₙₐ[R] B`, `A ⧸ ker f ≃ₙₐ[R] f.range`. -/
 noncomputable def quotientKerEquivRange (f : A →ₙₐ[R] B) : A ⧸ ker f ≃ₙₐ[R] f.range :=
@@ -807,7 +778,7 @@ theorem quotientInfEquivSupQuotient_mk (I J : NonAssocIdeal R A) (x : ↥I) :
 noncomputable def quotientComapEquivMap (I J : NonAssocIdeal R A) :
     ↥I ⧸ J.comap I.subtype ≃ₙₐ[R] ↥(I.map (Quotient.mk J)) :=
   let f : ↥I →ₙₐ[R] ↥(I.map (Quotient.mk J)) :=
-    { toFun := fun x ↦ ⟨Quotient.mk J x.1, subset_span ⟨x.1, x.2, rfl⟩⟩
+    { toFun := fun x ↦ ⟨Quotient.mk J x.val, subset_span ⟨x.val, x.property, rfl⟩⟩
       map_zero' := Subtype.ext (map_zero _)
       map_add' := fun _ _ ↦ Subtype.ext (map_add _ _ _)
       map_mul' := fun _ _ ↦ Subtype.ext (map_mul _ _ _)
@@ -853,19 +824,20 @@ theorem quotientQuotientEquivQuotient_symm_mk {I J : NonAssocIdeal R A} (h : I �
 of `B` along a surjective non-unital `R`-algebra homomorphism `f : A →ₙₐ[R] B`. -/
 def correspondenceOrderIsoOfSurjective {f : A →ₙₐ[R] B} (hf : Function.Surjective f) :
     {I : NonAssocIdeal R A // ker f ≤ I} ≃o NonAssocIdeal R B where
-  toFun I := I.1.map f
+  toFun I := I.val.map f
   invFun L := ⟨L.comap f, by rw [← comap_bot_eq_ker f]; exact comap_mono f bot_le⟩
-  left_inv I := Subtype.ext (comap_map_eq_self_of_ker_le f hf I.2)
+  left_inv I := Subtype.ext (comap_map_eq_self_of_ker_le f hf I.property)
   right_inv L := map_comap_of_surjective f hf L
-  map_rel_iff' {I J} := ⟨fun (h : I.1.map f ≤ J.1.map f) ↦ by
+  map_rel_iff' {I J} := ⟨fun (h : I.val.map f ≤ J.val.map f) ↦ by
     have h' := comap_mono f h
-    rwa [comap_map_eq_self_of_ker_le f hf I.2, comap_map_eq_self_of_ker_le f hf J.2] at h',
+    rwa [comap_map_eq_self_of_ker_le f hf I.property, comap_map_eq_self_of_ker_le f hf J.property]
+        at h',
     fun h ↦ map_mono f h⟩
 
 @[simp, grind =]
 theorem correspondenceOrderIsoOfSurjective_apply {f : A →ₙₐ[R] B}
     (hf : Function.Surjective f) (I : {I : NonAssocIdeal R A // ker f ≤ I}) :
-    correspondenceOrderIsoOfSurjective hf I = I.1.map f := by rfl
+    correspondenceOrderIsoOfSurjective hf I = I.val.map f := by rfl
 
 @[simp, grind =]
 theorem coe_correspondenceOrderIsoOfSurjective_symm_apply {f : A →ₙₐ[R] B}
@@ -876,10 +848,10 @@ theorem coe_correspondenceOrderIsoOfSurjective_symm_apply {f : A →ₙₐ[R] B}
 def quotientOrderIsoIci (I : NonAssocIdeal R A) : NonAssocIdeal R (A ⧸ I) ≃o Set.Ici I where
   toFun L := ⟨L.comap (Quotient.mk I), fun x hx ↦
     mem_comap.mpr ((Quotient.mk_eq_zero_iff.mpr hx).symm ▸ L.zero_mem)⟩
-  invFun J := J.1.map (Quotient.mk I)
+  invFun J := J.val.map (Quotient.mk I)
   left_inv L := map_comap_of_surjective (Quotient.mk I) (Quotient.mk_surjective I) L
   right_inv J := Subtype.ext <| comap_map_eq_self_of_ker_le (Quotient.mk I)
-    (Quotient.mk_surjective I) ((Quotient.ker_mk I).trans_le J.2)
+    (Quotient.mk_surjective I) ((Quotient.ker_mk I).trans_le J.property)
   map_rel_iff' {L₁ L₂} :=
     ⟨fun (h : L₁.comap (Quotient.mk I) ≤ L₂.comap (Quotient.mk I)) ↦ by
       rw [← map_comap_of_surjective (Quotient.mk I) (Quotient.mk_surjective I) L₁,
@@ -892,7 +864,7 @@ theorem coe_quotientOrderIsoIci_apply (I : NonAssocIdeal R A) (L : NonAssocIdeal
 
 @[simp, grind =]
 theorem quotientOrderIsoIci_symm_apply (I : NonAssocIdeal R A) (J : Set.Ici I) :
-    (quotientOrderIsoIci I).symm J = J.1.map (Quotient.mk I) := by rfl
+    (quotientOrderIsoIci I).symm J = J.val.map (Quotient.mk I) := by rfl
 
 theorem subsingleton_quotient_iff {I : NonAssocIdeal R A} : Subsingleton (A ⧸ I) ↔ I = ⊤ :=
   ⟨fun _ ↦ (NonAssocIdeal.eq_top_iff I).mpr fun x ↦
@@ -921,8 +893,8 @@ equivalence `e : A ≃ₙₐ[R] B`. -/
 def mapNonAssocIdeal (e : A ≃ₙₐ[R] B) : NonAssocIdeal R A ≃o NonAssocIdeal R B where
   toFun I := I.comap e.symm.toNonUnitalAlgHom
   invFun J := J.comap e.toNonUnitalAlgHom
-  left_inv I := SetLike.ext fun x ↦ by simp [NonAssocIdeal.mem_comap]
-  right_inv J := SetLike.ext fun y ↦ by simp [NonAssocIdeal.mem_comap]
+  left_inv I := SetLike.ext fun x ↦ by simp
+  right_inv J := SetLike.ext fun y ↦ by simp
   map_rel_iff' {I₁ I₂} := ⟨fun h x hx ↦ by
     have h' := h (show e x ∈ I₁.comap e.symm.toNonUnitalAlgHom by simpa using hx)
     simpa using h', fun h ↦ NonAssocIdeal.comap_mono _ h⟩

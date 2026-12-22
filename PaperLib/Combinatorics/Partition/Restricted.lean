@@ -49,6 +49,11 @@ quantitative Szekeres and Dixmier–Nicolas logarithmic asymptotics:
   `Nat.Partition.exists_le_log_restrictedCount_Icc_ceil_sqrt_floor_mul_uniform`,
   `Nat.Partition.exists_le_log_restrictedCount_Icc_ceil_sqrt_floor_mul`,
   `Nat.Partition.restricted_nonvacuity_witness`.
+
+## References
+
+* Asaf Cohen Antonir, Asaf Shapira, *Exact Limit Theorems for Restricted Integer Partitions*,
+  arXiv:2104.02692 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -309,21 +314,23 @@ theorem restrictedCount_le_pow_ncard {A : Set ℕ} (hA : (A \ {0}).Finite) (n : 
   let S : Finset ℕ := hA.toFinset
   have hScard : S.card = (A \ {0}).ncard := (Set.ncard_eq_toFinset_card (A \ {0}) hA).symm
   let g : {p : Nat.Partition n // ∀ a ∈ p.parts, a ∈ A} → (S → Fin (n + 1)) := fun p a ↦
-    ⟨p.1.parts.count a.1, by
-      have ha_pos : 1 ≤ a.1 := Nat.one_le_iff_ne_zero.mpr (hA.mem_toFinset.mp a.2).2
+    ⟨p.val.parts.count a.val, by
+      have ha_pos : 1 ≤ a.val := Nat.one_le_iff_ne_zero.mpr (hA.mem_toFinset.mp a.property).2
       obtain ⟨u, hu⟩ := Multiset.le_iff_exists_add.mp
-        (Multiset.le_count_iff_replicate_le.mp (le_refl (p.1.parts.count a.1)))
-      have hs := p.1.parts_sum
+        (Multiset.le_count_iff_replicate_le.mp (le_refl (p.val.parts.count a.val)))
+      have hs := p.val.parts_sum
       rw [hu, Multiset.sum_add, Multiset.sum_replicate, smul_eq_mul] at hs
-      have hc := Nat.le_mul_of_pos_right (p.1.parts.count a.1) ha_pos
+      have hc := Nat.le_mul_of_pos_right (p.val.parts.count a.val) ha_pos
       omega⟩
   have hinj : Function.Injective g := fun p₁ p₂ h ↦ by
     refine Subtype.ext (Nat.Partition.ext (Multiset.ext.mpr fun x ↦ ?_))
     by_cases hx : x ∈ S
     · exact congrArg Fin.val (congrFun h ⟨x, hx⟩)
     · have hxNot : x ∉ A \ {0} := fun hxA ↦ hx (hA.mem_toFinset.mpr hxA)
-      have hc1 := Multiset.count_eq_zero.mpr fun hxp ↦ hxNot ⟨p₁.2 x hxp, (p₁.1.parts_pos hxp).ne'⟩
-      have hc2 := Multiset.count_eq_zero.mpr fun hxp ↦ hxNot ⟨p₂.2 x hxp, (p₂.1.parts_pos hxp).ne'⟩
+      have hc1 := Multiset.count_eq_zero.mpr fun hxp ↦ hxNot ⟨p₁.property x hxp,
+          (p₁.val.parts_pos hxp).ne'⟩
+      have hc2 := Multiset.count_eq_zero.mpr fun hxp ↦ hxNot ⟨p₂.property x hxp,
+          (p₂.val.parts_pos hxp).ne'⟩
       rw [hc1, hc2]
   have hcard :
       restrictedCount A n = Fintype.card {p : Nat.Partition n // ∀ a ∈ p.parts, a ∈ A} := by
@@ -439,20 +446,20 @@ theorem ncard_weakCompositions_fin {ℓ : ℕ} (hℓ : 1 ≤ ℓ) (m : ℕ) :
     {x : Fin ℓ → ℕ | ∑ i, x i = m}.ncard = (m + ℓ - 1).choose (ℓ - 1) := by
   let e : Sym (Fin ℓ) m ≃ {x : Fin ℓ → ℕ // ∑ i, x i = m} :=
     { toFun := fun s ↦
-        ⟨fun i ↦ s.1.count i, by
-          calc ∑ i : Fin ℓ, s.1.count i
-              = ∑ i ∈ s.1.toFinset, s.1.count i :=
+        ⟨fun i ↦ s.val.count i, by
+          calc ∑ i : Fin ℓ, s.val.count i
+              = ∑ i ∈ s.val.toFinset, s.val.count i :=
                 (Finset.sum_subset (Finset.subset_univ _) fun i _ hi ↦
                   Multiset.count_eq_zero.mpr (Multiset.mem_toFinset.not.mp hi)).symm
-            _ = m := (Multiset.toFinset_sum_count_eq s.1).trans s.2⟩
-      invFun := fun x ↦ ⟨∑ i : Fin ℓ, Multiset.replicate (x.1 i) i, by
-        rw [Multiset.card_sum]; simpa using x.2⟩
+            _ = m := (Multiset.toFinset_sum_count_eq s.val).trans s.property⟩
+      invFun := fun x ↦ ⟨∑ i : Fin ℓ, Multiset.replicate (x.val i) i, by
+        rw [Multiset.card_sum]; simpa using x.property⟩
       left_inv := fun s ↦ by
         ext1; refine Multiset.ext.mpr fun i ↦ ?_
-        change (∑ j : Fin ℓ, Multiset.replicate (s.1.count j) j).count i = s.1.count i
+        change (∑ j : Fin ℓ, Multiset.replicate (s.val.count j) j).count i = s.val.count i
         rw [Multiset.count_sum']; simp [Multiset.count_replicate]
       right_inv := fun x ↦ by
-        ext i; change (∑ j : Fin ℓ, Multiset.replicate (x.1 j) j).count i = x.1 i
+        ext i; change (∑ j : Fin ℓ, Multiset.replicate (x.val j) j).count i = x.val i
         rw [Multiset.count_sum']; simp [Multiset.count_replicate] }
   have hcard : Nat.card {x : Fin ℓ → ℕ | ∑ i, x i = m} = Fintype.card (Sym (Fin ℓ) m) :=
     (Nat.card_congr e.symm).trans Nat.card_eq_fintype_card
@@ -526,7 +533,7 @@ $\binom{n - 1}{k - 1} \le k!\, p_k(n)$. -/
 theorem choose_le_factorial_mul_exactPartsCount {k n : ℕ} (hk : 1 ≤ k) (hn : 1 ≤ n) :
     (n - 1).choose (k - 1) ≤ k ! * exactPartsCount k n := by
   let P : Finset (Nat.Partition n) := Finset.univ.filter fun p ↦ p.parts.card = k
-  let rep : Nat.Partition n → (Fin k → ℕ) := fun p i ↦ (p.parts.sort (· ≤ ·)).getD i.1 0
+  let rep : Nat.Partition n → (Fin k → ℕ) := fun p i ↦ (p.parts.sort (· ≤ ·)).getD i.val 0
   let Φ : Nat.Partition n × Equiv.Perm (Fin k) → (Fin k → ℕ) := fun q ↦ rep q.1 ∘ q.2
   have hsub : posCompFinset k n ⊆ (P ×ˢ (Finset.univ : Finset (Equiv.Perm (Fin k)))).image Φ := by
     intro y hy
@@ -555,13 +562,13 @@ theorem factorial_mul_exactPartsCount_le_choose {k n : ℕ} (hk : 1 ≤ k) (hn :
     k ! * exactPartsCount k n ≤ (n + k.choose 2 - 1).choose (k - 1) := by
   let N := n + k.choose 2
   let P : Finset (Nat.Partition n) := Finset.univ.filter fun p ↦ p.parts.card = k
-  let μ : Nat.Partition n → (Fin k → ℕ) := fun p i ↦ (p.parts.sort (· ≤ ·)).getD i.1 0 + i.1
+  let μ : Nat.Partition n → (Fin k → ℕ) := fun p i ↦ (p.parts.sort (· ≤ ·)).getD i.val 0 + i.val
   let Ψ : Nat.Partition n × Equiv.Perm (Fin k) → (Fin k → ℕ) := fun q ↦ μ q.1 ∘ q.2
   have hstrict : ∀ p ∈ P, StrictMono (μ p) := fun p hp i j hij ↦ by
     have hp_card : (p.parts.sort (· ≤ ·)).length = k := by simpa [P] using hp
-    have hi : i.1 < (p.parts.sort (· ≤ ·)).length := hp_card ▸ i.2
-    have hj : j.1 < (p.parts.sort (· ≤ ·)).length := hp_card ▸ j.2
-    have hle := List.pairwise_iff_getElem.mp (Multiset.pairwise_sort p.parts (· ≤ ·)) i.1 j.1
+    have hi : i.val < (p.parts.sort (· ≤ ·)).length := hp_card ▸ i.isLt
+    have hj : j.val < (p.parts.sort (· ≤ ·)).length := hp_card ▸ j.isLt
+    have hle := List.pairwise_iff_getElem.mp (Multiset.pairwise_sort p.parts (· ≤ ·)) i.val j.val
       hi hj hij
     simp only [μ, hi, hj, List.getD_eq_getElem]
     exact Nat.add_lt_add_of_le_of_lt hle hij
@@ -571,17 +578,18 @@ theorem factorial_mul_exactPartsCount_le_choose {k n : ℕ} (hk : 1 ≤ k) (hn :
     have hp : p ∈ P := (Finset.mem_product.mp (Finset.mem_coe.mp hq)).1
     have hp_card : (p.parts.sort (· ≤ ·)).length = k := by simpa [P] using hp
     have hpos : ∀ i : Fin k, 1 ≤ μ p (σ i) := fun i ↦ by
-      have hσi : (σ i).1 < (p.parts.sort (· ≤ ·)).length := hp_card ▸ (σ i).2
+      have hσi : (σ i).val < (p.parts.sort (· ≤ ·)).length := hp_card ▸ (σ i).isLt
       have hp1 := p.parts_pos ((Multiset.mem_sort (· ≤ ·)).mp (List.getElem_mem hσi))
       simp only [μ, hσi, List.getD_eq_getElem]; omega
-    have h1 : (∑ i : Fin k, (p.parts.sort (· ≤ ·)).getD i.1 0) = n := by
-      calc (∑ i : Fin k, (p.parts.sort (· ≤ ·)).getD i.1 0)
-          = (List.ofFn fun i : Fin k ↦ (p.parts.sort (· ≤ ·)).getD i.1 0).sum := List.sum_ofFn.symm
+    have h1 : (∑ i : Fin k, (p.parts.sort (· ≤ ·)).getD i.val 0) = n := by
+      calc (∑ i : Fin k, (p.parts.sort (· ≤ ·)).getD i.val 0)
+          = (List.ofFn fun i : Fin k ↦ (p.parts.sort (· ≤ ·)).getD i.val 0).sum :=
+              List.sum_ofFn.symm
         _ = (p.parts.sort (· ≤ ·)).sum := by
             congr 1; refine List.ext_getElem (by simp [hp_card]) fun i _ hi₂ ↦ ?_
             rw [List.getElem_ofFn]; exact List.getD_eq_getElem _ _ hi₂
         _ = n := by rw [← Multiset.sum_coe, Multiset.sort_eq, p.parts_sum]
-    have h2 : (∑ i : Fin k, i.1) = k.choose 2 := by
+    have h2 : (∑ i : Fin k, i.val) = k.choose 2 := by
       rw [Fin.sum_univ_eq_sum_range (fun m ↦ m) k, Finset.sum_range_id, Nat.choose_two_right]
     have hsum_μ : ∑ i : Fin k, μ p i = N := by simp only [μ, Finset.sum_add_distrib, h1, h2, N]
     rw [coe_posCompFinset]
@@ -646,10 +654,10 @@ theorem restrictedCount_Icc_one_eq_exactPartsCount {k : ℕ} (hk : 1 ≤ k) (n :
   have hsub : n + k - k = n := Nat.add_sub_cancel n k
   let e := partitionWithPartEquiv hk (Nat.le_add_left k n)
   refine Finset.card_bij
-    (fun p _ ↦ (e.symm (Equiv.cast (congrArg Nat.Partition hsub.symm) p)).1)
+    (fun p _ ↦ (e.symm (Equiv.cast (congrArg Nat.Partition hsub.symm) p)).val)
     (fun p hp ↦ ?_) (fun p₁ _ p₂ _ h ↦ ?_) (fun q hq ↦ ?_)
   · rw [Finset.mem_filter] at hp ⊢
-    refine ⟨Finset.mem_univ _, (e.symm _).2, fun a ha ↦ ?_⟩
+    refine ⟨Finset.mem_univ _, (e.symm _).property, fun a ha ↦ ?_⟩
     rw [partitionWithPartEquiv_symm_apply_parts, TauCeti.parts_equivCast hsub.symm p,
       Multiset.mem_cons] at ha
     rcases ha with rfl | ha
@@ -677,9 +685,9 @@ theorem exactPartsCount_sub_le_restrictedCount_Icc {k d U n : ℕ} (hkd : k * d 
   have hsum_add : ∀ s : Multiset ℕ, (s.map (· + d)).sum = s.sum + s.card * d := fun s ↦
     Multiset.induction_on s (by simp) fun a s ih ↦ by simp [ih]; ring
   let f : {p : Nat.Partition (n - k * d) // p.parts.card = k} → Nat.Partition n := fun p ↦
-    ⟨p.1.parts.map (· + d), fun ha ↦ by
-      obtain ⟨b, hb, rfl⟩ := Multiset.mem_map.mp ha; exact Nat.add_pos_left (p.1.parts_pos hb) d,
-      by rw [hsum_add, p.1.parts_sum, p.2, Nat.sub_add_cancel hkd.le]⟩
+    ⟨p.val.parts.map (· + d), fun ha ↦ by
+      obtain ⟨b, hb, rfl⟩ := Multiset.mem_map.mp ha; exact Nat.add_pos_left (p.val.parts_pos hb) d,
+      by rw [hsum_add, p.val.parts_sum, p.property, Nat.sub_add_cancel hkd.le]⟩
   refine Finset.card_le_card_of_injOn
     (fun p ↦ if hp : p.parts.card = k then f ⟨p, hp⟩ else indiscrete n)
     (fun p hp ↦ ?_) (fun p₁ hp₁ p₂ hp₂ hEq ↦ ?_)
@@ -698,12 +706,12 @@ theorem exactPartsCount_sub_le_restrictedCount_Icc {k d U n : ℕ} (hkd : k * d 
 
 private lemma sum_count_mul_orderIso {B : Finset ℕ} {k n : ℕ} (e : Fin k ≃o B)
     (p : Nat.Partition n) (hpB : ∀ x ∈ p.parts, x ∈ B) :
-    ∑ i : Fin k, p.parts.count (e i).1 * (e i).1 = n := by
+    ∑ i : Fin k, p.parts.count (e i).val * (e i).val = n := by
   have hsub_fin : p.parts.toFinset ⊆ B := fun x hx ↦ hpB x (Multiset.mem_toFinset.mp hx)
-  calc ∑ i : Fin k, p.parts.count (e i).1 * (e i).1
-      = ∑ b : B, p.parts.count b.1 * b.1 :=
-        Fintype.sum_equiv e (fun i : Fin k ↦ p.parts.count (e i).1 * (e i).1)
-          (fun b : B ↦ p.parts.count b.1 * b.1) fun _ ↦ rfl
+  calc ∑ i : Fin k, p.parts.count (e i).val * (e i).val
+      = ∑ b : B, p.parts.count b.val * b.val :=
+        Fintype.sum_equiv e (fun i : Fin k ↦ p.parts.count (e i).val * (e i).val)
+          (fun b : B ↦ p.parts.count b.val * b.val) fun _ ↦ rfl
     _ = ∑ b ∈ B, p.parts.count b * b := B.sum_coe_sort fun b ↦ p.parts.count b * b
     _ = ∑ b ∈ p.parts.toFinset, p.parts.count b * b :=
         (Finset.sum_subset hsub_fin fun b _ hb ↦ by
@@ -724,10 +732,10 @@ theorem restrictedCount_le_restrictedCount_Icc_ncard {A : Set ℕ} (hA : (A \ {0
   · classical
     let k := B.card
     let e : Fin k ≃o B := B.orderIsoOfFin rfl
-    let a : Fin k → ℕ := fun i ↦ (e i).1
+    let a : Fin k → ℕ := fun i ↦ (e i).val
     have ha_pos : ∀ i : Fin k, 1 ≤ a i := fun i ↦
-      Nat.one_le_iff_ne_zero.mpr (hA.mem_toFinset.mp (e i).2).2
-    have ha_ge : ∀ i : Fin k, i.1 + 1 ≤ a i := by
+      Nat.one_le_iff_ne_zero.mpr (hA.mem_toFinset.mp (e i).property).2
+    have ha_ge : ∀ i : Fin k, i.val + 1 ≤ a i := by
       intro ⟨m, hm⟩
       induction m with
       | zero => exact ha_pos ⟨0, hm⟩
@@ -737,9 +745,9 @@ theorem restrictedCount_le_restrictedCount_Icc_ncard {A : Set ℕ} (hA : (A \ {0
             Nat.lt_succ_self m)
         have hih : m + 1 ≤ a ⟨m, Nat.lt_of_succ_lt hm⟩ := ih (Nat.lt_of_succ_lt hm)
         change m + 1 + 1 ≤ a ⟨m + 1, hm⟩; omega
-    let f : ℕ → ℕ := fun x ↦ if hx : x ∈ B then (e.symm ⟨x, hx⟩).1 + 1 else 0
-    have hfa : ∀ i : Fin k, f (a i) = i.1 + 1 := fun i ↦ by
-      have hx : a i ∈ B := (e i).2
+    let f : ℕ → ℕ := fun x ↦ if hx : x ∈ B then (e.symm ⟨x, hx⟩).val + 1 else 0
+    have hfa : ∀ i : Fin k, f (a i) = i.val + 1 := fun i ↦ by
+      have hx : a i ∈ B := (e i).property
       simp only [f, hx, ↓reduceDIte]
       rw [show (⟨a i, hx⟩ : B) = e i from Subtype.ext rfl, e.symm_apply_apply]
     have hf_le : ∀ x ∈ B, f x ≤ x := fun x hx ↦ by
@@ -749,13 +757,13 @@ theorem restrictedCount_le_restrictedCount_Icc_ncard {A : Set ℕ} (hA : (A \ {0
     have hf_Icc : ∀ x ∈ B, f x ∈ Set.Icc 1 k := fun x hx ↦ by
       let i := e.symm ⟨x, hx⟩
       rw [← show a i = x from congrArg Subtype.val (e.apply_symm_apply ⟨x, hx⟩), hfa i]
-      exact ⟨Nat.le_add_left 1 i.1, i.2⟩
-    have hf_inj_B : ∀ {x : ℕ} (hx : x ∈ B) (i : Fin k), f x = i.1 + 1 → x = a i :=
+      exact ⟨Nat.le_add_left 1 i.val, i.isLt⟩
+    have hf_inj_B : ∀ {x : ℕ} (hx : x ∈ B) (i : Fin k), f x = i.val + 1 → x = a i :=
       fun hx i hfx ↦ by
         simp only [f, hx, ↓reduceDIte] at hfx
         have hi : e.symm ⟨_, hx⟩ = i := Fin.ext (Nat.add_right_cancel hfx)
         simpa [a] using
-          congrArg (fun z : B ↦ z.1) (e.symm.injective (hi.trans (e.symm_apply_apply i).symm))
+          congrArg (fun z : B ↦ z.val) (e.symm.injective (hi.trans (e.symm_apply_apply i).symm))
     rw [restrictedCount_eq_card_filter, restrictedCount_eq_card_filter]
     let SA : Finset (Nat.Partition n) := Finset.univ.filter fun p ↦ ∀ x ∈ p.parts, x ∈ A
     let SI : Finset (Nat.Partition n) := Finset.univ.filter fun p ↦ ∀ x ∈ p.parts, x ∈ Set.Icc 1 k
@@ -788,17 +796,17 @@ theorem restrictedCount_le_restrictedCount_Icc_ncard {A : Set ℕ} (hA : (A \ {0
           p₁.parts.map f + Multiset.replicate (n - (p₁.parts.map f).sum) 1 =
             p₂.parts.map f + Multiset.replicate (n - (p₂.parts.map f).sum) 1 :=
         congrArg Nat.Partition.parts hEq
-      have hcount_gt : ∀ p (hp : p ∈ SA) (i : Fin k), 0 < i.1 →
-          (p.parts.map f + Multiset.replicate (n - (p.parts.map f).sum) 1).count (i.1 + 1) =
+      have hcount_gt : ∀ p (hp : p ∈ SA) (i : Fin k), 0 < i.val →
+          (p.parts.map f + Multiset.replicate (n - (p.parts.map f).sum) 1).count (i.val + 1) =
             p.parts.count (a i) := fun p hp i hi0 ↦ by
-        have hne1 : 1 ≠ i.1 + 1 := by omega
+        have hne1 : 1 ≠ i.val + 1 := by omega
         rw [Multiset.count_add, Multiset.count_replicate]
         simp only [hne1, ↓reduceIte, add_zero, Multiset.count_map]
-        have hfilt : p.parts.filter (fun x ↦ i.1 + 1 = f x) =
+        have hfilt : p.parts.filter (fun x ↦ i.val + 1 = f x) =
             p.parts.filter (fun x ↦ a i = x) := Multiset.filter_congr fun x hx ↦
           ⟨fun h ↦ (hf_inj_B (hpB p hp x hx) i h.symm).symm, fun h ↦ h ▸ (hfa i).symm⟩
         rw [hfilt, ← Multiset.count_eq_card_filter_eq]
-      have htail : ∀ i : Fin k, 0 < i.1 → p₁.parts.count (a i) = p₂.parts.count (a i) :=
+      have htail : ∀ i : Fin k, 0 < i.val → p₁.parts.count (a i) = p₂.parts.count (a i) :=
         fun i hi0 ↦ by rw [← hcount_gt p₁ hp₁' i hi0, ← hcount_gt p₂ hp₂' i hi0, hparts]
       let i₀ : Fin k := ⟨0, hk⟩
       have hsum₁ := (Finset.add_sum_erase Finset.univ (fun i : Fin k ↦ p₁.parts.count (a i) * a i)
@@ -815,7 +823,7 @@ theorem restrictedCount_le_restrictedCount_Icc_ncard {A : Set ℕ} (hA : (A \ {0
       by_cases hx : x ∈ B
       · let i := e.symm ⟨x, hx⟩
         rw [← show a i = x from congrArg Subtype.val (e.apply_symm_apply ⟨x, hx⟩)]
-        rcases Nat.eq_zero_or_pos i.1 with hi0 | hi0
+        rcases Nat.eq_zero_or_pos i.val with hi0 | hi0
         · rw [show i = i₀ from Fin.ext hi0, h0_eq]
         · exact htail i hi0
       · rw [Multiset.count_eq_zero.mpr fun hxp ↦ hx (hpB p₁ hp₁' x hxp),
@@ -851,7 +859,7 @@ private lemma two_lt_exp_one : (2 : ℝ) < Real.exp 1 := by
 private lemma pow_div_exp_le_factorial (k : ℕ) :
     ((k : ℝ) / Real.exp 1) ^ k ≤ (k ! : ℝ) := by
   have h := Real.pow_div_factorial_le_exp (x := (k : ℝ)) (Nat.cast_nonneg k) k
-  have hexp : Real.exp k = Real.exp 1 ^ k := by simp [← Real.exp_nat_mul]
+  have hexp : Real.exp k = Real.exp 1 ^ k := by simp [← Real.exp_natCast_mul]
   rw [hexp, div_le_iff₀ (by positivity)] at h
   rw [div_pow, div_le_iff₀ (by positivity)]; linarith
 
@@ -878,7 +886,7 @@ private lemma factorial_le_exp_mul_pow {k : ℕ} (hk : 1 ≤ k) :
       have hrhs : Real.exp (((m : ℝ) + 1) * Real.log (((m : ℝ) + 1) / m)) =
           (((m : ℝ) + 1) / m) ^ (m + 1) := by
         rw [show (m : ℝ) + 1 = ((m + 1 : ℕ) : ℝ) by push_cast; ring,
-          Real.exp_nat_mul, Real.exp_log hdiv2]
+          Real.exp_natCast_mul, Real.exp_log hdiv2]
       rwa [hrhs] at h
     have hstep : (m : ℝ) * ((m : ℝ) / Real.exp 1) ^ m ≤ (((m : ℝ) + 1) / Real.exp 1) ^ (m + 1) := by
       rw [div_pow, div_pow, le_div_iff₀ (by positivity)]

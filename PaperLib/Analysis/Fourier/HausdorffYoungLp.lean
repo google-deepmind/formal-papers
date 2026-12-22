@@ -53,6 +53,11 @@ modulation identities on `L^p(E)`.
   `MeasureTheory.fourierTransformLp_iteratedCoordDiff_ae`: translation and difference modulation
   formulas in `L^p(E)`.
 * `MeasureTheory.exists_nonzero_fourierTransformLp`: non-vacuity witness on `ℝ`.
+
+## References
+
+* J. Haddad, *New criteria on positive-definite distributions*, arXiv:2511.09281 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -79,15 +84,17 @@ private theorem schwartz_norm_fourier_toLp_le {p : ℝ≥0∞} [hp : Fact (1 ≤
     (φ : 𝓢(E, ℂ)) :
     ‖(SchwartzMap.toLpCLM ℂ (E := E) ℂ p.conjExponent volume) (𝓕 φ)‖ ≤
       1 * ‖(SchwartzMap.toLpCLM ℂ (E := E) ℂ p volume) φ‖ := by
+  have hp₀ : p ≠ 0 := (zero_lt_one.trans_le hp.out).ne'
+  have hq₀ : p.conjExponent ≠ 0 := (zero_lt_one.trans_le le_self_add).ne'
   rw [one_mul, SchwartzMap.toLpCLM_apply, SchwartzMap.toLpCLM_apply, Lp.norm_def, Lp.norm_def]
   have h1 : eLpNorm ((𝓕 φ).toLp p.conjExponent volume : E → ℂ) p.conjExponent volume =
       eLpNorm (𝓕 (φ : E → ℂ)) p.conjExponent volume := by
-    rw [eLpNorm_congr_ae (SchwartzMap.coeFn_toLp (𝓕 φ) p.conjExponent volume)]
+    rw [eLpNorm_congr_ae (SchwartzMap.coeFn_toLp (𝓕 φ) hq₀ volume)]
     exact eLpNorm_congr_ae (ae_of_all _ fun ξ ↦ congrFun (SchwartzMap.fourier_coe φ) ξ)
   have h2 : eLpNorm (φ.toLp p volume : E → ℂ) p volume = eLpNorm (φ : E → ℂ) p volume :=
-    eLpNorm_congr_ae (SchwartzMap.coeFn_toLp φ p volume)
+    eLpNorm_congr_ae (SchwartzMap.coeFn_toLp φ hp₀ volume)
   rw [h1, h2]
-  exact ENNReal.toReal_mono (φ.memLp p volume).eLpNorm_lt_top.ne
+  exact ENNReal.toReal_mono (φ.memLp p hp₀ volume).eLpNorm_lt_top.ne
     (φ.integrable.eLpNorm_fourier_le hp.out hp₂)
 
 private def schwartzRangeFourierCLM (p : ℝ≥0∞) [Fact (1 ≤ p)] (hp₂ : p ≤ 2) :
@@ -139,7 +146,7 @@ theorem fourierTransformLp_toLp_schwartz {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp�
     simp [Set.mem_range]
   let e := (SchwartzMap.toLpCLM ℂ (E := E) ℂ p volume).toLinearMap
   have hext := (schwartzRangeFourierCLM p hp₂).extend_eq hdense
-    isUniformEmbedding_subtype_val.isUniformInducing ⟨e φ, LinearMap.mem_range_self e φ⟩
+    isUniformEmbedding_subtypeVal.isUniformInducing ⟨e φ, LinearMap.mem_range_self e φ⟩
   have hval : schwartzRangeFourierCLM p hp₂ ⟨e φ, LinearMap.mem_range_self e φ⟩ =
       (𝓕 φ).toLp p.conjExponent volume := by
     dsimp only [schwartzRangeFourierCLM, LinearMap.mkContinuous_apply, LinearMap.comp_apply,
@@ -211,7 +218,7 @@ theorem fourierTransformLp_two_eq (f : Lp ℂ 2 (volume : Measure E)) :
 private theorem memLp_modulate (q : ℝ≥0∞) (h : E) (u : Lp ℂ q (volume : Measure E)) :
     MemLp (fun ξ ↦ (Real.fourierChar ⟪ξ, h⟫_ℝ : ℂ) * u ξ) q volume := by
   have hc : Continuous fun ξ : E ↦ (Real.fourierChar ⟪ξ, h⟫_ℝ : ℂ) :=
-    continuous_subtype_val.comp
+    continuous_subtypeVal.comp
       (Real.continuous_fourierChar.comp (continuous_id.inner continuous_const))
   refine MemLp.mono (Lp.memLp u)
     (hc.measurable.aestronglyMeasurable.mul (Lp.aestronglyMeasurable u))
@@ -248,10 +255,12 @@ private theorem coeFn_modulateLp (q : ℝ≥0∞) [Fact (1 ≤ q)] (h : E)
     (modulateLp q h u : E → ℂ) =ᵐ[volume] fun ξ ↦ (Real.fourierChar ⟪ξ, h⟫_ℝ : ℂ) * u ξ :=
   (memLp_modulate q h u).coeFn_toLp
 
-private theorem fourierTransformLp_translateLp {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp₂ : p ≤ 2) (h : E)
+private theorem fourierTransformLp_translateLp {p : ℝ≥0∞} [hp : Fact (1 ≤ p)] (hp₂ : p ≤ 2) (h : E)
     (u : Lp ℂ p (volume : Measure E)) :
     fourierTransformLp E p hp₂ (Measure.translateLp volume p h u) =
       modulateLp p.conjExponent h (fourierTransformLp E p hp₂ u) := by
+  have hp₀ : p ≠ 0 := (zero_lt_one.trans_le hp.out).ne'
+  have hq₀ : p.conjExponent ≠ 0 := (zero_lt_one.trans_le le_self_add).ne'
   have hp_ne_top : p ≠ ∞ := (hp₂.trans_lt ENNReal.ofNat_lt_top).ne
   have hdense : DenseRange (SchwartzMap.toLpCLM ℂ (E := E) ℂ p volume) :=
     SchwartzMap.denseRange_toLpCLM hp_ne_top
@@ -261,7 +270,7 @@ private theorem fourierTransformLp_translateLp {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (funext fun φ ↦ ?_)) u
   simp only [Function.comp_apply, SchwartzMap.toLpCLM_apply]
   have htr_mem : MemLp (fun x ↦ φ (x + h)) p volume :=
-    (φ.memLp p volume).comp_measurePreserving (measurePreserving_add_right volume h)
+    (φ.memLp p hp₀ volume).comp_measurePreserving (measurePreserving_add_right volume h)
   have htr_int : Integrable (fun x ↦ φ (x + h)) :=
     (measurePreserving_add_right volume h).integrable_comp_of_integrable φ.integrable
   have htr_eq : Measure.translateLp volume p h (φ.toLp p volume) =
@@ -270,7 +279,7 @@ private theorem fourierTransformLp_translateLp {p : ℝ≥0∞} [Fact (1 ≤ p)]
     have h1 := Measure.coeFn_translateLp h (φ.toLp p volume)
     have h2 : (fun x ↦ (φ.toLp p volume : E → ℂ) (x + h)) =ᵐ[volume] fun x ↦ φ (x + h) :=
       (measurePreserving_add_right volume h).quasiMeasurePreserving.ae_eq_comp
-        (SchwartzMap.coeFn_toLp φ p volume)
+        (SchwartzMap.coeFn_toLp φ hp₀ volume)
     exact h1.trans (h2.trans htr_mem.coeFn_toLp.symm)
   rw [htr_eq]
   refine Lp.ext ?_
@@ -279,7 +288,7 @@ private theorem fourierTransformLp_translateLp {p : ℝ≥0∞} [Fact (1 ≤ p)]
   have hRHS2 : (fourierTransformLp E p hp₂ (φ.toLp p volume) : E → ℂ) =ᵐ[volume]
       𝓕 (φ : E → ℂ) := by
     rw [fourierTransformLp_toLp_schwartz]
-    exact (SchwartzMap.coeFn_toLp (𝓕 φ) p.conjExponent volume).trans
+    exact (SchwartzMap.coeFn_toLp (𝓕 φ) hq₀ volume).trans
       (ae_of_all _ fun ξ ↦ congrFun (SchwartzMap.fourier_coe φ) ξ)
   have hshift : 𝓕 (fun x ↦ φ (x + h)) =
       fun ξ ↦ (Real.fourierChar ⟪ξ, h⟫_ℝ : ℂ) * 𝓕 (φ : E → ℂ) ξ := by

@@ -40,6 +40,11 @@ coordinate projection matrices and variable-subset restriction for multivariate 
   `MvPolynomial.isHomogeneous_restrictedSubform`,
   `MvPolynomial.rename_restrictedSubform_of_vars_subset`,
   `MvPolynomial.fischerBilin_rename_subtype`, `MvPolynomial.polarForm_rename_subtype`
+
+## References
+
+* Hua-Lin Huang, Lili Liao, Huajun Lu, Chi Zhang, *Harrison center and products of sums of
+  powers*, arXiv:2210.03401 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -239,10 +244,10 @@ theorem exists_eq_C_mul_X_pow_of_vars_subset_singleton [CommSemiring R]
                 hmem ((Finset.mem_singleton.mp (hsub_supp hx)) ▸ hx)
             rw [hset, Finset.sum_empty, Finsupp.notMem_support_iff.mp hmem]
         rw [← hdeg, hsum, Finsupp.single_eq_same]
-      · simp only [Finsupp.single_apply, Ne.symm hj, ↓reduceIte]
+      · simp only [Finsupp.single_apply, hj, ↓reduceIte]
         exact Finsupp.notMem_support_iff.mp fun hmem ↦
           hj (Finset.mem_singleton.mp (hsub_supp hmem))
-    exact hα hα_eq.symm
+    exact hα hα_eq
 
 end ProjDiag
 
@@ -356,7 +361,7 @@ theorem polarForm_rename_subtype [CommRing R] [Fintype σ] [DecidableEq σ] {s :
     simp only [map_mul, rename_C, rename_X]
     refine Finset.sum_bij (fun (i : ↥s) _ ↦ i) (fun _ _ ↦ Finset.mem_univ _)
       (fun _ _ _ _ h ↦ h) (fun i _ ↦ ⟨i, Finset.mem_attach _ _, rfl⟩) fun i _ ↦ ?_
-    simp [i.2]
+    simp [i.property]
   rw [polarForm_apply, polarForm_apply]
   congr 1
   simp_rw [hlin, ← map_prod]

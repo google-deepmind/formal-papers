@@ -18,6 +18,7 @@ import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.Calculus.BumpFunction.Normed
 import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 
 /-!
 # Smith Integral Representation and $L^p$ Korn Embedding on Star-Shaped Domains
@@ -35,6 +36,11 @@ smooth density and completeness of $W^{1, p}(U)$. All proofs rely only on standa
   \mathbb{R}^d$ when $\mathbb{A}$ is $\mathbb{C}$-elliptic and $1 < p < \infty$.
 * `PaperLib.OperatorBV.wap_korn_embedding_starShaped`: Korn-type embedding of $W^{\mathbb{A}, p}(U)$
   into coordinatewise $W^{1, p}(U)$ on bounded star-shaped domains for $1 < p < \infty$.
+
+## References
+
+* Pascal Steinke, *Inequalities for $\mathrm{BV}^{\mathbb{A}} $-Functions*, arXiv:2112.06019
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -776,8 +782,7 @@ theorem wap_korn_embedding_starShaped {d : ℕ} (hd : 0 < d) {V W : Type*}
         rw [h1, Pi.sub_apply, h2, h3, Pi.sub_apply, inner_sub_right]
       have hsub_grad : (TauCeti.W1p.gradient (Wn m - Wn n) : Euc d → Euc d) =ᵐ[μU]
           ∇ (fun x ↦ ⟪bV k, (v m - v n) x⟫_ℝ) := by
-        rw [TauCeti.W1p.gradient_sub]
-        filter_upwards [Lp.coeFn_sub (TauCeti.W1p.gradient (Wn m)) (TauCeti.W1p.gradient (Wn n)),
+        filter_upwards [TauCeti.W1p.gradient_sub_ae (Wn m) (Wn n),
           hWn_grad m, hWn_grad n] with x h1 h2 h3
         rw [h1, Pi.sub_apply, h2, h3]
         have heq : (fun z ↦ ⟪bV k, (v m - v n) z⟫_ℝ) =

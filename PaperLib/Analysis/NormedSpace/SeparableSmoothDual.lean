@@ -9,7 +9,8 @@ import Mathlib.Analysis.Normed.Operator.NNNorm
 import Mathlib.Topology.Algebra.Module.Basic
 import Mathlib.Topology.Algebra.Order.Archimedean
 import Mathlib.Topology.Metrizable.Basic
-import TauCeti.Analysis.Normed.Module.HahnBanach
+import TauCeti.Analysis.Normed.Module.HahnBanach.Basic
+import TauCeti.Analysis.Normed.Module.HahnBanach.Nonarchimedean
 
 /-!
 # Separable Reduction of Smoothness for Strong Duals
@@ -70,6 +71,11 @@ non-smoothness counterexample on `StrongDual 𝕜 (Fin 2 → 𝕜)`.
   `NormedSpace.not_isSmoothNorm_strongDual_pi_fin_two`,
   `NormedSpace.not_isGateauxSmoothNorm_strongDual_pi_fin_two`: concrete examples and
   counterexamples.
+
+## References
+
+* Mohammad Daher, *Caracterisation of Frechet differentiability norm for dual complex Banach
+  spaces*, arXiv:2403.16213 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

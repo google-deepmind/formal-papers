@@ -148,7 +148,7 @@ theorem exists_le_and_finrank_eq (a : Submodule F V) {h : ℕ}
     have hnotle : ¬ a ≤ w := fun haw ↦ by
       have := finrank_mono haw
       omega
-    obtain ⟨v, hva, hvw⟩ := IsConcreteLE.not_le_iff_exists.mp hnotle
+    obtain ⟨v, hva, hvw⟩ := not_le_iff_exists_mem_notMem.mp hnotle
     refine ⟨w ⊔ F ∙ v, sup_le hwa (span_le.mpr (Set.singleton_subset_iff.mpr hva)), ?_⟩
     rw [finrank_sup_span_singleton hvw, hdimw]
 
@@ -177,7 +177,7 @@ theorem exists_finrank_eq_add_and_inf_eq (a w : Submodule F V) (hwa : w ≤ a) {
       have hle := finrank_mono htop
       rw [finrank_top, hdim_sup] at hle
       omega
-    obtain ⟨v, -, hv⟩ := IsConcreteLE.not_le_iff_exists.mp hnot_top
+    obtain ⟨v, -, hv⟩ := not_le_iff_exists_mem_notMem.mp hnot_top
     have hvb : v ∉ b := fun h ↦ hv (mem_sup_left h)
     refine ⟨b ⊔ F ∙ v, ?_, (sup_span_singleton_inf_eq_of_notMem_sup hv).trans hba⟩
     rw [finrank_sup_span_singleton hvb, hdimb, add_assoc]

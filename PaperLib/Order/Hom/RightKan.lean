@@ -40,6 +40,11 @@ categorical bridge identifying this formula with Mathlib's `CategoryTheory.Funct
   `OrderHom.preorderRightKan_isRightKanExtension`,
   `OrderHom.preorderRightKan_hasPointwiseRightKanExtension`,
   `OrderHom.preorderRightKanIsoPointwiseRightKanExtension`.
+
+## References
+
+* David C. Norris, *Dose-Escalation Trial Protocols that Extend Naturally to Admit Titration*,
+  arXiv:2507.01370 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -53,36 +58,36 @@ variable {P L : Type*} [Preorder P] [CompleteLattice L]
 /-- Monotone rectification of an arbitrary map `F : A → L` on a subset `A : Set P` into a
 complete lattice `L`, sending `a' : A` to `⨅ a : {a : A // a'.1 ≤ a.1}, F a.1`. -/
 def rectify (A : Set P) (F : A → L) : A →o L where
-  toFun a' := ⨅ a : {a : A // a'.1 ≤ a.1}, F a.1
+  toFun a' := ⨅ a : {a : A // a'.val ≤ a.val}, F a.val
   monotone' _ _ h :=
-    le_iInf fun a ↦ iInf_le (fun b : {b : A // _ ≤ b.1} ↦ F b.1) ⟨a.1, h.trans a.2⟩
+    le_iInf fun a ↦ iInf_le (fun b : {b : A // _ ≤ b.val} ↦ F b.val) ⟨a.val, h.trans a.property⟩
 
 /-- Definitional unfolding of `OrderHom.rectify`. -/
 theorem rectify_def (A : Set P) (F : A → L) :
-    ⇑(rectify A F) = fun a' ↦ ⨅ a : {a : A // a'.1 ≤ a.1}, F a.1 :=
+    ⇑(rectify A F) = fun a' ↦ ⨅ a : {a : A // a'.val ≤ a.val}, F a.val :=
   rfl
 
 /-- Evaluation of `OrderHom.rectify` at a point `a' : A`. -/
 @[simp, grind =]
 theorem rectify_apply (A : Set P) (F : A → L) (a' : A) :
-    rectify A F a' = ⨅ a : {a : A // a'.1 ≤ a.1}, F a.1 :=
+    rectify A F a' = ⨅ a : {a : A // a'.val ≤ a.val}, F a.val :=
   rfl
 
 /-- Monotone rectification is pointwise bounded above by `F`. -/
 theorem rectify_le (A : Set P) (F : A → L) (a : A) : rectify A F a ≤ F a :=
-  iInf_le (fun b : {b : A // a.1 ≤ b.1} ↦ F b.1) ⟨a, le_rfl⟩
+  iInf_le (fun b : {b : A // a.val ≤ b.val} ↦ F b.val) ⟨a, le_rfl⟩
 
 /-- An element `y : L` lies below `OrderHom.rectify A F a'` if and only if it lies below `F a`
 for every `a : A` with `a'.1 ≤ a.1`. -/
 theorem le_rectify_iff (A : Set P) (F : A → L) {y : L} {a' : A} :
-    y ≤ rectify A F a' ↔ ∀ a : A, a'.1 ≤ a.1 → y ≤ F a :=
-  ⟨fun h a ha ↦ h.trans (iInf_le (fun b : {b : A // a'.1 ≤ b.1} ↦ F b.1) ⟨a, ha⟩),
-    fun h ↦ le_iInf fun a ↦ h a.1 a.2⟩
+    y ≤ rectify A F a' ↔ ∀ a : A, a'.val ≤ a.val → y ≤ F a :=
+  ⟨fun h a ha ↦ h.trans (iInf_le (fun b : {b : A // a'.val ≤ b.val} ↦ F b.val) ⟨a, ha⟩),
+    fun h ↦ le_iInf fun a ↦ h a.val a.property⟩
 
 /-- Any monotone function `F : A → L` satisfies `F a ≤ OrderHom.rectify A F a` for all `a : A`. -/
 theorem le_rectify_of_monotone (A : Set P) {F : A → L} (hF : Monotone F) (a : A) :
     F a ≤ rectify A F a :=
-  le_iInf fun b ↦ hF b.2
+  le_iInf fun b ↦ hF b.property
 
 /-- Monotone rectification fixes every bundled monotone map `F : A →o L`. -/
 @[simp]
@@ -97,32 +102,32 @@ theorem rectify_idempotent (A : Set P) (F : A → L) : rectify A (rectify A F) =
 /-- Pointwise right Kan extension of `F : A → L` along the inclusion `A ↪ P`, sending `p : P`
 to `⨅ a : {a : A // p ≤ a.1}, F a.1`. -/
 def preorderRightKan (A : Set P) (F : A → L) : P →o L where
-  toFun p := ⨅ a : {a : A // p ≤ a.1}, F a.1
+  toFun p := ⨅ a : {a : A // p ≤ a.val}, F a.val
   monotone' _ _ h :=
-    le_iInf fun a ↦ iInf_le (fun b : {b : A // _ ≤ b.1} ↦ F b.1) ⟨a.1, h.trans a.2⟩
+    le_iInf fun a ↦ iInf_le (fun b : {b : A // _ ≤ b.val} ↦ F b.val) ⟨a.val, h.trans a.property⟩
 
 /-- Definitional unfolding of `OrderHom.preorderRightKan`. -/
 theorem preorderRightKan_def (A : Set P) (F : A → L) :
-    ⇑(preorderRightKan A F) = fun p ↦ ⨅ a : {a : A // p ≤ a.1}, F a.1 :=
+    ⇑(preorderRightKan A F) = fun p ↦ ⨅ a : {a : A // p ≤ a.val}, F a.val :=
   rfl
 
 /-- Evaluation of `OrderHom.preorderRightKan` at a point `p : P`. -/
 @[simp, grind =]
 theorem preorderRightKan_apply (A : Set P) (F : A → L) (p : P) :
-    preorderRightKan A F p = ⨅ a : {a : A // p ≤ a.1}, F a.1 :=
+    preorderRightKan A F p = ⨅ a : {a : A // p ≤ a.val}, F a.val :=
   rfl
 
 /-- `OrderHom.preorderRightKan A F p` is bounded above by `F a` whenever `p ≤ a.1`. -/
-theorem preorderRightKan_le_of_le (A : Set P) (F : A → L) {p : P} {a : A} (h : p ≤ a.1) :
+theorem preorderRightKan_le_of_le (A : Set P) (F : A → L) {p : P} {a : A} (h : p ≤ a.val) :
     preorderRightKan A F p ≤ F a :=
-  iInf_le (fun b : {b : A // p ≤ b.1} ↦ F b.1) ⟨a, h⟩
+  iInf_le (fun b : {b : A // p ≤ b.val} ↦ F b.val) ⟨a, h⟩
 
 /-- Pointwise universal property of `OrderHom.preorderRightKan`: `y ≤ preorderRightKan A F p`
 if and only if `y ≤ F a` for all `a : A` with `p ≤ a.1`. -/
 theorem le_preorderRightKan_iff (A : Set P) (F : A → L) {y : L} {p : P} :
-    y ≤ preorderRightKan A F p ↔ ∀ a : A, p ≤ a.1 → y ≤ F a :=
+    y ≤ preorderRightKan A F p ↔ ∀ a : A, p ≤ a.val → y ≤ F a :=
   ⟨fun h _ ha ↦ h.trans (preorderRightKan_le_of_le A F ha),
-    fun h ↦ le_iInf fun a ↦ h a.1 a.2⟩
+    fun h ↦ le_iInf fun a ↦ h a.val a.property⟩
 
 /-- Replacing `F` by its monotone rectification `OrderHom.rectify A F` leaves
 `OrderHom.preorderRightKan` unchanged. -/
@@ -142,12 +147,12 @@ theorem preorderRightKan_rectify (A : Set P) (F : A → L) :
 
 /-- On `A`, `OrderHom.preorderRightKan A F` agrees with `OrderHom.rectify A F`. -/
 theorem preorderRightKan_eq_rectify_on (A : Set P) (F : A → L) (a : A) :
-    preorderRightKan A F a.1 = rectify A F a :=
+    preorderRightKan A F a.val = rectify A F a :=
   rfl
 
 /-- On `A`, `OrderHom.preorderRightKan A F` is pointwise bounded above by `F`. -/
 theorem preorderRightKan_le_on (A : Set P) (F : A → L) (a : A) :
-    preorderRightKan A F a.1 ≤ F a :=
+    preorderRightKan A F a.val ≤ F a :=
   preorderRightKan_le_of_le A F le_rfl
 
 /-- For a bundled monotone map `F : A →o L`, restricting `OrderHom.preorderRightKan A F` back to
@@ -156,14 +161,14 @@ theorem preorderRightKan_le_on (A : Set P) (F : A → L) (a : A) :
 theorem preorderRightKan_comp_subtype_val (A : Set P) (F : A →o L) :
     (preorderRightKan A F).comp (Subtype.val (· ∈ A)) = F := by
   ext a
-  change preorderRightKan A F a.1 = F a
+  change preorderRightKan A F a.val = F a
   rw [preorderRightKan_eq_rectify_on, rectify_eq_self]
 
 /-- Universal property of `OrderHom.preorderRightKan` for bundled monotone maps `E : P →o L`:
 `E ≤ preorderRightKan A F` if and only if `E a.1 ≤ F a` for all `a : A`. -/
 theorem hom_le_preorderRightKan_iff (A : Set P) (F : A → L) (E : P →o L) :
-    E ≤ preorderRightKan A F ↔ ∀ a : A, E a.1 ≤ F a := by
-  refine ⟨fun h a ↦ (h a.1).trans (preorderRightKan_le_on A F a), fun h p ↦ ?_⟩
+    E ≤ preorderRightKan A F ↔ ∀ a : A, E a.val ≤ F a := by
+  refine ⟨fun h a ↦ (h a.val).trans (preorderRightKan_le_on A F a), fun h p ↦ ?_⟩
   rw [le_preorderRightKan_iff]
   intro a hpa
   exact (E.monotone hpa).trans (h a)
@@ -200,13 +205,13 @@ def preorderRightKanIsPointwiseRightKanExtension (A : Set P) (F : A →o L) :
   have hrange :
       Set.range
           (StructuredArrow.proj p (Subtype.val (· ∈ A)).toFunctor ⋙ F.toFunctor).obj =
-        Set.range (fun a : {a : A // p ≤ a.1} ↦ F a.1) := by
+        Set.range (fun a : {a : A // p ≤ a.val} ↦ F a.val) := by
     ext y
     constructor
     · rintro ⟨g, rfl⟩
       exact ⟨⟨g.right, g.hom.le⟩, rfl⟩
     · rintro ⟨a, rfl⟩
-      exact ⟨StructuredArrow.mk (homOfLE a.2), rfl⟩
+      exact ⟨StructuredArrow.mk (homOfLE a.property), rfl⟩
   rw [hrange, ← preorderRightKan_apply A F p]
   exact isGLB_iInf
 

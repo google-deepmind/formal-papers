@@ -116,6 +116,8 @@ We develop the colimit and accessibility theory of `CategoricalPullback F₁ F�
   `doi:10.1090/conm/104`.
 - L. Positselski, *Notes on limits of accessible categories*, Cahiers de Topologie et Géométrie
   Différentielle Catégoriques (2023), `doi:10.48550/arxiv.2310.16773`.
+* Leonid Positselski, *The categories of corings and coalgebras over a ring are locally
+  countably presentable*, arXiv:2401.02928 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

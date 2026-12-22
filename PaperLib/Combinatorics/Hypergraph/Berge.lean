@@ -81,8 +81,8 @@ private def Iso.insertEdgeIso {k : ℕ} {V₁ V₂ : Type*} [DecidableEq V₁] [
 
 private def Iso.edgeEquiv {k : ℕ} {V₁ V₂ : Type*} {H₁ : UniformHypergraph k V₁}
     {H₂ : UniformHypergraph k V₂} (eH : H₁.Iso H₂) : H₁.edges ≃ H₂.edges where
-  toFun e := ⟨e.1.map eH.toEquiv.toEmbedding, eH.map_mem_edges_iff.mpr e.2⟩
-  invFun e := ⟨e.1.map eH.symm.toEquiv.toEmbedding, eH.symm.map_mem_edges_iff.mpr e.2⟩
+  toFun e := ⟨e.val.map eH.toEquiv.toEmbedding, eH.map_mem_edges_iff.mpr e.property⟩
+  invFun e := ⟨e.val.map eH.symm.toEquiv.toEmbedding, eH.symm.map_mem_edges_iff.mpr e.property⟩
   left_inv e := Subtype.ext (by
     dsimp; rw [Iso.symm_toEquiv, Finset.map_map]; ext v
     simp only [mem_map, Function.Embedding.trans_apply, Equiv.coe_toEmbedding]
@@ -117,11 +117,11 @@ private def graphIsoEdgeEquiv {W₁ W₂ : Type*} {F₁ : SimpleGraph W₁} {F�
   toFun := eF.toCopy.mapEdgeSet
   invFun := eF.symm.toCopy.mapEdgeSet
   left_inv e := Subtype.ext (by
-    change Sym2.map eF.symm (Sym2.map eF e.1) = e.1
+    change Sym2.map eF.symm (Sym2.map eF e.val) = e.val
     rw [Sym2.map_map, show (eF.symm ∘ eF : W₁ → W₁) = id from funext eF.symm_apply_apply,
       Sym2.map_id]; rfl)
   right_inv e := Subtype.ext (by
-    change Sym2.map eF (Sym2.map eF.symm e.1) = e.1
+    change Sym2.map eF (Sym2.map eF.symm e.val) = e.val
     rw [Sym2.map_map, show (eF ∘ eF.symm : W₂ → W₂) = id from funext eF.apply_symm_apply,
       Sym2.map_id]; rfl)
 
@@ -136,16 +136,16 @@ private noncomputable def edgeEquivInduceSupport {W : Type*} (F : SimpleGraph W)
 
 private def toHypergraphVertexEquiv {r : ℕ} {U : Type*} (G : UniformHypergraph r U) :
     V(G.toHypergraph) ≃ U where
-  toFun v := v.1
+  toFun v := v.val
   invFun u := ⟨u, G.toHypergraph_vertexSet ▸ Set.mem_univ u⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 private noncomputable def imageSubhypergraph {k : ℕ} {V α : Type*} [Fintype α]
     (H : UniformHypergraph k V) (f : α ↪ H.edges) : UniformHypergraph k V where
-  edges := by classical exact univ.image (fun a ↦ (f a).1)
+  edges := by classical exact univ.image (fun a ↦ (f a).val)
   edge_card _ hf := by
-    classical rcases mem_image.mp hf with ⟨a, _, rfl⟩; exact H.edge_card _ (f a).2
+    classical rcases mem_image.mp hf with ⟨a, _, rfl⟩; exact H.edge_card _ (f a).property
 
 end Helpers
 
@@ -164,7 +164,7 @@ injective vertex map `toVert : W ↪ V` together with an injective edge map
   /-- Injection assigning a distinct hyperedge of `H` to each edge of `F`. -/
   toEdge : F.edgeSet ↪ H.edges
   /-- Incidence preservation: if `w ∈ e`, then `toVert w ∈ toEdge e`. -/
-  mem_toEdge : ∀ (e : F.edgeSet) {w : W}, w ∈ e.1 → toVert w ∈ (toEdge e).1
+  mem_toEdge : ∀ (e : F.edgeSet) {w : W}, w ∈ e.val → toVert w ∈ (toEdge e).val
 
 /-- The set of **core vertices** `Set.range b.toVert` of a Berge copy `b : BergeCopy F H`. -/
 def BergeCopy.coreVerts {F : SimpleGraph W} {H : UniformHypergraph k V} (b : BergeCopy F H) :
@@ -186,15 +186,15 @@ theorem BergeCopy.ncard_coreVerts {F : SimpleGraph W} {H : UniformHypergraph k V
 def BergeCopy.mapEdgesSubset {F : SimpleGraph W} {H H' : UniformHypergraph k V}
     (b : BergeCopy F H) (hsub : H.edges ⊆ H'.edges) : BergeCopy F H' where
   toVert := b.toVert
-  toEdge := ⟨fun e ↦ ⟨(b.toEdge e).1, hsub (b.toEdge e).2⟩,
+  toEdge := ⟨fun e ↦ ⟨(b.toEdge e).val, hsub (b.toEdge e).property⟩,
     fun _ _ hEq ↦ b.toEdge.injective (Subtype.ext (Subtype.mk.inj hEq))⟩
   mem_toEdge e _ hw := b.mem_toEdge e hw
 
-/-- Push a Berge copy forward along a vertex embedding `f : V ↪ V'` into `H.mapEmb f`. -/
+/-- Push a Berge copy forward along a vertex embedding `f : V ↪ V'` into `H.map f`. -/
 def BergeCopy.mapEmb {F : SimpleGraph W} {H : UniformHypergraph k V}
-    (b : BergeCopy F H) (f : V ↪ V') : BergeCopy F (H.mapEmb f) where
+    (b : BergeCopy F H) (f : V ↪ V') : BergeCopy F (H.map f) where
   toVert := b.toVert.trans f
-  toEdge := ⟨fun e ↦ ⟨(b.toEdge e).1.map f, mem_mapEmb_edges_iff.mpr ⟨_, (b.toEdge e).2, rfl⟩⟩,
+  toEdge := ⟨fun e ↦ ⟨(b.toEdge e).val.map f, map_mem_map_edges.mpr (b.toEdge e).property⟩,
     fun _ _ hEq ↦ b.toEdge.injective (Subtype.ext (Finset.map_injective f (Subtype.mk.inj hEq)))⟩
   mem_toEdge e _ hw := mem_map.mpr ⟨b.toVert _, b.mem_toEdge e hw, rfl⟩
 
@@ -228,7 +228,7 @@ lemma ContainsBerge.mono_edges {H H' : UniformHypergraph k V} {F : SimpleGraph W
   let ⟨b⟩ := h; ⟨b.mapEdgesSubset hsub⟩
 
 lemma ContainsBerge.mapEmb {H : UniformHypergraph k V} {F : SimpleGraph W}
-    (h : H.ContainsBerge F) (f : V ↪ V') : (H.mapEmb f).ContainsBerge F :=
+    (h : H.ContainsBerge F) (f : V ↪ V') : (H.map f).ContainsBerge F :=
   let ⟨b⟩ := h; ⟨b.mapEmb f⟩
 
 lemma ContainsBerge.of_copy {H : UniformHypergraph k V} {F₁ : SimpleGraph W₁}
@@ -268,7 +268,7 @@ theorem Iso.isBergeFree_iff {H₁ : UniformHypergraph k V} {H₂ : UniformHyperg
 theorem isBergeFree_empty_of_ne_bot {F : SimpleGraph W} (hF : F ≠ ⊥) :
     (empty k V).IsBergeFree F := by
   rintro ⟨b⟩; rcases SimpleGraph.edgeSet_nonempty.mpr hF with ⟨e, he⟩
-  have hmem : (b.toEdge ⟨e, he⟩).1 ∈ (empty k V).edges := (b.toEdge ⟨e, he⟩).2
+  have hmem : (b.toEdge ⟨e, he⟩).val ∈ (empty k V).edges := (b.toEdge ⟨e, he⟩).property
   simp at hmem
 
 /-- `H` is an **exact Berge copy** of `F` if some `b : BergeCopy F H` has bijective `b.toEdge`. -/
@@ -317,10 +317,10 @@ theorem containsBerge_iff_exists_sub_isExactBerge [Finite W] {H : UniformHypergr
   have : Fintype F.edgeSet := Fintype.ofFinite _
   let H' := imageSubhypergraph H b.toEdge
   have hsub : H'.edges ⊆ H.edges := fun _ hf ↦ by
-    rcases mem_image.mp hf with ⟨e, _, rfl⟩; exact (b.toEdge e).2
+    rcases mem_image.mp hf with ⟨e, _, rfl⟩; exact (b.toEdge e).property
   let b' : BergeCopy F H' :=
     { toVert := b.toVert
-      toEdge := ⟨fun e ↦ ⟨(b.toEdge e).1, mem_image.mpr ⟨e, mem_univ e, rfl⟩⟩,
+      toEdge := ⟨fun e ↦ ⟨(b.toEdge e).val, mem_image.mpr ⟨e, mem_univ e, rfl⟩⟩,
         fun _ _ hEq ↦ b.toEdge.injective (Subtype.ext (Subtype.mk.inj hEq))⟩
       mem_toEdge := fun e _ hw ↦ b.mem_toEdge e hw }
   refine ⟨H', hsub, b', b'.toEdge.injective, fun ⟨_, hf⟩ ↦ ?_⟩
@@ -328,16 +328,16 @@ theorem containsBerge_iff_exists_sub_isExactBerge [Finite W] {H : UniformHypergr
 
 private def expansionEdge [DecidableEq W] (F : SimpleGraph W) (k : ℕ) (e : F.edgeSet) :
     Finset (W ⊕ F.edgeSet × Fin (k - 2)) :=
-  e.1.toFinset.map Function.Embedding.inl ∪
+  e.val.toFinset.map Function.Embedding.inl ∪
     univ.map ⟨fun i : Fin (k - 2) ↦ Sum.inr (e, i), fun _ _ h ↦ (Prod.ext_iff.mp (Sum.inr.inj h)).2⟩
 
 private lemma card_expansionEdge [DecidableEq W] {F : SimpleGraph W} {k : ℕ} (hk : 2 ≤ k)
     (e : F.edgeSet) : #(expansionEdge F k e) = k := by
-  have h2 : #e.1.toFinset = 2 := by
+  have h2 : #e.val.toFinset = 2 := by
     rcases e with ⟨e, he⟩
     refine Sym2.ind (fun u v huv ↦ ?_) e he
     rw [show s(u, v).toFinset = {u, v} by ext w; simp, card_pair (F.mem_edgeSet.mp huv).ne]
-  have hdisj : Disjoint (e.1.toFinset.map Function.Embedding.inl)
+  have hdisj : Disjoint (e.val.toFinset.map Function.Embedding.inl)
       (univ.map ⟨fun i : Fin (k - 2) ↦ Sum.inr (e, i),
         fun _ _ h ↦ (Prod.ext_iff.mp (Sum.inr.inj h)).2⟩) := by
     refine disjoint_left.mpr fun _ hx1 hx2 ↦ ?_
@@ -495,13 +495,15 @@ theorem containsBerge_induce_support_iff [Finite W] [Finite V] {H : UniformHyper
     omega
   rcases Function.Embedding.nonempty_of_card_le hcompl_le with ⟨rest⟩
   let toVert : W ↪ V :=
-    ⟨fun w ↦ if hw : w ∈ F.support then b.toVert ⟨w, hw⟩ else (rest ⟨w, hw⟩).1, by
+    ⟨fun w ↦ if hw : w ∈ F.support then b.toVert ⟨w, hw⟩ else (rest ⟨w, hw⟩).val, by
       intro w₁ w₂ hEq
       by_cases h1 : w₁ ∈ F.support <;> by_cases h2 : w₂ ∈ F.support
       · simp only [h1, h2, ↓reduceDIte] at hEq
         exact congrArg Subtype.val (b.toVert.injective hEq)
-      · simp only [h1, h2, ↓reduceDIte] at hEq; exact absurd ⟨⟨w₁, h1⟩, hEq⟩ (rest ⟨w₂, h2⟩).2
-      · simp only [h1, h2, ↓reduceDIte] at hEq; exact absurd ⟨⟨w₂, h2⟩, hEq.symm⟩ (rest ⟨w₁, h1⟩).2
+      · simp only [h1, h2, ↓reduceDIte] at hEq; exact absurd ⟨⟨w₁, h1⟩, hEq⟩
+          (rest ⟨w₂, h2⟩).property
+      · simp only [h1, h2, ↓reduceDIte] at hEq; exact absurd ⟨⟨w₂, h2⟩, hEq.symm⟩
+          (rest ⟨w₁, h1⟩).property
       · simp only [h1, h2, ↓reduceDIte] at hEq
         exact congrArg Subtype.val (rest.injective (Subtype.ext hEq))⟩
   let eEquiv := edgeEquivInduceSupport F
@@ -513,12 +515,12 @@ theorem containsBerge_induce_support_iff [Finite W] [Finite V] {H : UniformHyper
     rcases Sym2.mem_iff.mp hmem with rfl | rfl
     · exact (F.mem_edgeSet.mp huv).mem_support_left
     · exact (F.mem_edgeSet.mp huv).mem_support_right
-  have he_eq : Sym2.map Subtype.val (eEquiv.symm e).1 = e.1 :=
+  have he_eq : Sym2.map Subtype.val (eEquiv.symm e).val = e.val :=
     congrArg Subtype.val (eEquiv.apply_symm_apply e)
   rcases Sym2.mem_map.mp (he_eq.symm ▸ hw) with ⟨u, hu, huw⟩
   have htv : toVert w = b.toVert u := by
     rw [show u = ⟨w, hsupp⟩ from Subtype.ext huw]
-    change (if hw : w ∈ F.support then b.toVert ⟨w, hw⟩ else (rest ⟨w, hw⟩).1) = _
+    change (if hw : w ∈ F.support then b.toVert ⟨w, hw⟩ else (rest ⟨w, hw⟩).val) = _
     simp [hsupp]
   rw [htv]; exact b.mem_toEdge (eEquiv.symm e) hu
 
@@ -609,13 +611,13 @@ hypergraph `H : UniformHypergraph k V`: injective vertex and hyperedge maps pres
   /-- Injection assigning a distinct hyperedge of `H` to each hyperedge of `F`. -/
   toEdge : E(F) ↪ H.edges
   /-- Incidence preservation: if `w ∈ e`, then `toVert w ∈ toEdge e`. -/
-  mem_toEdge : ∀ (e : E(F)) (w : V(F)), w.1 ∈ e.1 → toVert w ∈ (toEdge e).1
+  mem_toEdge : ∀ (e : E(F)) (w : V(F)), w.val ∈ e.val → toVert w ∈ (toEdge e).val
 
 /-- Push a Berge hypergraph copy forward along an inclusion `H.edges ⊆ H'.edges`. -/
 def BergeHypergraphCopy.mapEdgesSubset {F : Hypergraph W} {H H' : UniformHypergraph k V}
     (b : BergeHypergraphCopy F H) (hsub : H.edges ⊆ H'.edges) : BergeHypergraphCopy F H' where
   toVert := b.toVert
-  toEdge := ⟨fun e ↦ ⟨(b.toEdge e).1, hsub (b.toEdge e).2⟩,
+  toEdge := ⟨fun e ↦ ⟨(b.toEdge e).val, hsub (b.toEdge e).property⟩,
     fun _ _ hEq ↦ b.toEdge.injective (Subtype.ext (Subtype.mk.inj hEq))⟩
   mem_toEdge e w hw := b.mem_toEdge e w hw
 
@@ -671,7 +673,7 @@ theorem Iso.isBergeHypergraphFree_iff {H₁ : UniformHypergraph k V} {H₂ : Uni
 theorem isBergeHypergraphFree_empty_of_edgeSet_nonempty {F : Hypergraph W}
     (hF : E(F).Nonempty) : (empty k V).IsBergeHypergraphFree F := by
   rintro ⟨b⟩; rcases hF with ⟨e, he⟩
-  have hmem : (b.toEdge ⟨e, he⟩).1 ∈ (empty k V).edges := (b.toEdge ⟨e, he⟩).2
+  have hmem : (b.toEdge ⟨e, he⟩).val ∈ (empty k V).edges := (b.toEdge ⟨e, he⟩).property
   simp at hmem
 
 /-- `H` is an **exact Berge hypergraph copy** of `F` if some `b : BergeHypergraphCopy F H` has
@@ -716,10 +718,10 @@ theorem containsBergeHypergraph_iff_exists_sub_isExactBergeHypergraph {H : Unifo
   have : Fintype E(F) := hE.fintype
   let H' := imageSubhypergraph H b.toEdge
   have hsub : H'.edges ⊆ H.edges := fun _ hf ↦ by
-    rcases mem_image.mp hf with ⟨e, _, rfl⟩; exact (b.toEdge e).2
+    rcases mem_image.mp hf with ⟨e, _, rfl⟩; exact (b.toEdge e).property
   let b' : BergeHypergraphCopy F H' :=
     { toVert := b.toVert
-      toEdge := ⟨fun e ↦ ⟨(b.toEdge e).1, mem_image.mpr ⟨e, mem_univ e, rfl⟩⟩,
+      toEdge := ⟨fun e ↦ ⟨(b.toEdge e).val, mem_image.mpr ⟨e, mem_univ e, rfl⟩⟩,
         fun _ _ hEq ↦ b.toEdge.injective (Subtype.ext (Subtype.mk.inj hEq))⟩
       mem_toEdge := fun e w hw ↦ b.mem_toEdge e w hw }
   refine ⟨H', hsub, b', b'.toEdge.injective, fun ⟨_, hf⟩ ↦ ?_⟩
@@ -838,7 +840,7 @@ private def BergeHypergraphCopy.mapIsoUniformPattern {r : ℕ} {F₁ : UniformHy
       fun _ _ hEq ↦ Subtype.ext (Set.image_injective.mpr eF.symm.injective
         (congrArg Subtype.val (b.toEdge.injective hEq)))⟩
   mem_toEdge := fun ⟨_, _⟩ w hw ↦
-    b.mem_toEdge _ ((toHypergraphVertexEquiv F₁).symm (eF.symm w.1))
+    b.mem_toEdge _ ((toHypergraphVertexEquiv F₁).symm (eF.symm w.val))
       (Set.mem_image_of_mem eF.symm hw)
 
 private lemma Iso.containsBergeHypergraph_toHypergraph_iff {r : ℕ}
@@ -882,13 +884,13 @@ private noncomputable def edgeSetEquivToUniformHypergraph [Fintype W] [Decidable
     (F : SimpleGraph W) [DecidableRel F.Adj] :
     F.edgeSet ≃ E(F.toUniformHypergraph.toHypergraph) :=
   Equiv.ofBijective
-    (fun e ↦ ⟨(e.1.toFinset : Set W), coe_mem_toHypergraph_edgeSet.mpr (by
+    (fun e ↦ ⟨(e.val.toFinset : Set W), coe_mem_toHypergraph_edgeSet.mpr (by
       rcases e with ⟨e, he⟩
       refine Sym2.ind (fun u v huv ↦ ?_) e he
       rw [show s(u, v).toFinset = {u, v} by ext w; simp]
       exact SimpleGraph.insert_mem_toUniformHypergraph_edges.mpr (F.mem_edgeSet.mp huv))⟩)
     ⟨fun e₁ e₂ hEq ↦ Subtype.ext (Sym2.ext fun w ↦ by
-        have hset : (e₁.1.toFinset : Set W) = (e₂.1.toFinset : Set W) := Subtype.mk.inj hEq
+        have hset : (e₁.val.toFinset : Set W) = (e₂.val.toFinset : Set W) := Subtype.mk.inj hEq
         simpa [Sym2.mem_toFinset] using congrFun (congrArg Membership.mem hset) w),
       fun ⟨_, hs⟩ ↦ by
         rw [F.toUniformHypergraph.toHypergraph_edgeSet] at hs
@@ -907,15 +909,15 @@ noncomputable def bergeHypergraphCopyToUniformHypergraphEquiv [Fintype W] [Decid
     { toVert := (toHypergraphVertexEquiv F.toUniformHypergraph).symm.toEmbedding.trans b.toVert
       toEdge := (edgeSetEquivToUniformHypergraph F).toEmbedding.trans b.toEdge
       mem_toEdge := fun e w hw ↦ by
-        have hw' : ((toHypergraphVertexEquiv F.toUniformHypergraph).symm w).1 ∈
-            (edgeSetEquivToUniformHypergraph F e).1 := by
-          change w ∈ (e.1.toFinset : Set W); exact Finset.mem_coe.mpr (Sym2.mem_toFinset.mpr hw)
+        have hw' : ((toHypergraphVertexEquiv F.toUniformHypergraph).symm w).val ∈
+            (edgeSetEquivToUniformHypergraph F e).val := by
+          change w ∈ (e.val.toFinset : Set W); exact Finset.mem_coe.mpr (Sym2.mem_toFinset.mpr hw)
         exact b.mem_toEdge (edgeSetEquivToUniformHypergraph F e) _ hw' }
   invFun b :=
     { toVert := (toHypergraphVertexEquiv F.toUniformHypergraph).toEmbedding.trans b.toVert
       toEdge := (edgeSetEquivToUniformHypergraph F).symm.toEmbedding.trans b.toEdge
       mem_toEdge := fun e w hw ↦ by
-        have hEq : (((edgeSetEquivToUniformHypergraph F).symm e).1.toFinset : Set W) = e.1 :=
+        have hEq : (((edgeSetEquivToUniformHypergraph F).symm e).val.toFinset : Set W) = e.val :=
           congrArg Subtype.val ((edgeSetEquivToUniformHypergraph F).apply_symm_apply e)
         exact b.mem_toEdge _ (Sym2.mem_toFinset.mp (Finset.mem_coe.mp (hEq.symm ▸ hw))) }
   left_inv b := by ext <;> simp

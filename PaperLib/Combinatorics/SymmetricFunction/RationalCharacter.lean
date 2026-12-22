@@ -70,6 +70,11 @@ indexed by Young diagrams inside the $n \times m$ box, from which we establish:
   `TauCeti.SymmetricFunction.univRational_ne_zero`,
   `TauCeti.SymmetricFunction.univRational_ones_one`,
   `TauCeti.SymmetricFunction.laurentBiSpecialization_univRationalBi_ones_one_ne_schurLaurent`
+
+## References
+
+* Seamus P. Albion, *Universal characters twisted by roots of unity*, arXiv:2212.07343 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -243,7 +248,7 @@ theorem univRationalBi_bot_left (mu : YoungDiagram) :
 theorem univRationalBi_bot_bot : univRationalBi R ⊥ ⊥ = 1 := by
   have hschur : DirectSum.of (fun k ↦ stableSymmetricSubmodule R k) (⊥ : YoungDiagram).card
       (stableSchur R (shapePartition ⊥)) = 1 := by
-    simpa using (of_stableSkewSchur_bot (R := R) ⊥).symm.trans (of_stableSkewSchur_self ⊥)
+    simp
   rw [univRationalBi_bot_right, hschur, map_one]
 
 /-- When $\mu = \bot$, `univRational R lam ⊥` equals $s_\lambda$. -/
@@ -498,9 +503,10 @@ private lemma strictMono_val_le {n m : ℕ} (g : Fin n ↪o Fin (n + m)) (q : Fi
 
 private lemma antitone_subsetRowLen {n m : ℕ} (s : {s : Finset (Fin (n + m)) // s.card = n}) :
     Antitone fun p : Fin n ↦
-      ((s.1.orderEmbOfFin s.2 (Fin.revPerm p) : Fin (n + m)) : ℕ) - (Fin.revPerm p : ℕ) := by
+      ((s.val.orderEmbOfFin s.property (Fin.revPerm p) : Fin (n +
+          m)) : ℕ) - (Fin.revPerm p : ℕ) := by
   intro p₁ p₂ hp
-  set g := s.1.orderEmbOfFin s.2
+  set g := s.val.orderEmbOfFin s.property
   have hrev : Fin.revPerm p₂ ≤ Fin.revPerm p₁ := by
     simp only [Fin.revPerm_apply, Fin.le_def, Fin.val_rev]
     have := Fin.le_def.mp hp; omega
@@ -513,7 +519,7 @@ private noncomputable def diagramOfSubset {n m : ℕ}
     (s : {s : Finset (Fin (n + m)) // s.card = n}) : YoungDiagram :=
   YoungDiagram.ofRowLensFin
     (fun p : Fin n ↦
-      ((s.1.orderEmbOfFin s.2 (Fin.revPerm p) : Fin (n + m)) : ℕ) - (Fin.revPerm p : ℕ))
+      ((s.val.orderEmbOfFin s.property (Fin.revPerm p) : Fin (n + m)) : ℕ) - (Fin.revPerm p : ℕ))
     (antitone_subsetRowLen s)
 
 private lemma colLen_diagramOfSubset_le {n m : ℕ}
@@ -525,11 +531,11 @@ private lemma rowLen_diagramOfSubset_le {n m : ℕ}
     (s : {s : Finset (Fin (n + m)) // s.card = n}) :
     (diagramOfSubset s).rowLen 0 ≤ m := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
-  · rw [YoungDiagram.rowLen_eq_zero_of_colLen_le (colLen_diagramOfSubset_le s)]; exact Nat.zero_le _
+  · rw [YoungDiagram.rowLen_eq_zero_iff.mpr (colLen_diagramOfSubset_le s)]; exact Nat.zero_le _
   · let p₀ : Fin n := ⟨0, hn⟩
     have hr : (diagramOfSubset s).rowLen 0 = (diagramOfSubset s).rowLen p₀ := rfl
     rw [hr, diagramOfSubset, YoungDiagram.rowLen_ofRowLensFin]
-    have hlt := (s.1.orderEmbOfFin s.2 (Fin.revPerm p₀)).isLt
+    have hlt := (s.val.orderEmbOfFin s.property (Fin.revPerm p₀)).isLt
     simp only [Fin.revPerm_apply, Fin.val_rev, p₀, zero_add] at hlt ⊢
     omega
 
@@ -537,7 +543,7 @@ private lemma boxShufflePerm_diagramOfSubset_castAdd {n m : ℕ}
     (s : {s : Finset (Fin (n + m)) // s.card = n}) (q : Fin n) :
     (diagramOfSubset s).boxShufflePerm (colLen_diagramOfSubset_le s)
         (rowLen_diagramOfSubset_le s) (Fin.castAdd m q) =
-      s.1.orderEmbOfFin s.2 q := by
+      s.val.orderEmbOfFin s.property q := by
   apply Fin.ext
   have hq := q.isLt
   have hidx : (⟨n - ((q : ℕ) + 1), by omega⟩ : Fin n) = Fin.revPerm q :=
@@ -549,7 +555,7 @@ private lemma boxShufflePerm_diagramOfSubset_castAdd {n m : ℕ}
     rw [← hidx]
   rw [hrow, diagramOfSubset, YoungDiagram.rowLen_ofRowLensFin, Fin.revPerm_apply,
     Fin.revPerm_apply, Fin.rev_rev]
-  have hle := strictMono_val_le (s.1.orderEmbOfFin s.2) q
+  have hle := strictMono_val_le (s.val.orderEmbOfFin s.property) q
   omega
 
 private lemma strictMono_boxShufflePerm_castAdd {n m : ℕ} {ν : YoungDiagram}
@@ -579,10 +585,10 @@ private lemma diagramOfSubset_subsetOfDiagram {n m : ℕ} {ν : YoungDiagram}
     (hn : ν.colLen 0 ≤ n) (hm : ν.rowLen 0 ≤ m) :
     diagramOfSubset (subsetOfDiagram n m ν) = ν := by
   have hcond : ν.colLen 0 ≤ n ∧ ν.rowLen 0 ≤ m := ⟨hn, hm⟩
-  have hval : (subsetOfDiagram n m ν).1 =
+  have hval : (subsetOfDiagram n m ν).val =
       Finset.univ.image fun q : Fin n ↦ ν.boxShufflePerm hn hm (Fin.castAdd m q) := by
     simp only [subsetOfDiagram, dite_eq_left hcond]
-  have huniq := Finset.orderEmbOfFin_unique (subsetOfDiagram n m ν).2
+  have huniq := Finset.orderEmbOfFin_unique (subsetOfDiagram n m ν).property
     (fun q : Fin n ↦ by rw [hval]; exact Finset.mem_image_of_mem _ (Finset.mem_univ q))
     (strictMono_boxShufflePerm_castAdd hn hm)
   refine YoungDiagram.rowLen_injective (funext fun i ↦ ?_)
@@ -596,14 +602,14 @@ private lemma diagramOfSubset_subsetOfDiagram {n m : ℕ} {ν : YoungDiagram}
       simp only [Fin.revPerm_apply, Fin.val_rev]; omega
     rw [hrev, Nat.add_sub_cancel]
   · rw [diagramOfSubset, YoungDiagram.rowLen_ofRowLensFin_eq_zero_of_le _ _ (Nat.not_lt.mp hi),
-      YoungDiagram.rowLen_eq_zero_of_colLen_le (hn.trans (Nat.not_lt.mp hi))]
+      YoungDiagram.rowLen_eq_zero_iff.mpr (hn.trans (Nat.not_lt.mp hi))]
 
 private lemma subsetOfDiagram_diagramOfSubset {n m : ℕ}
     (s : {s : Finset (Fin (n + m)) // s.card = n}) :
     subsetOfDiagram n m (diagramOfSubset s) = s := by
   have hcond : (diagramOfSubset s).colLen 0 ≤ n ∧ (diagramOfSubset s).rowLen 0 ≤ m :=
     ⟨colLen_diagramOfSubset_le s, rowLen_diagramOfSubset_le s⟩
-  have hval : (subsetOfDiagram n m (diagramOfSubset s)).1 =
+  have hval : (subsetOfDiagram n m (diagramOfSubset s)).val =
       Finset.univ.image fun q : Fin n ↦
         (diagramOfSubset s).boxShufflePerm hcond.1 hcond.2 (Fin.castAdd m q) := by
     simp only [subsetOfDiagram, dite_eq_left hcond]
@@ -611,7 +617,7 @@ private lemma subsetOfDiagram_diagramOfSubset {n m : ℕ}
   rw [hval]
   simp only [Finset.mem_image, Finset.mem_univ, true_and,
     boxShufflePerm_diagramOfSubset_castAdd]
-  conv_rhs => rw [← Finset.map_orderEmbOfFin_univ s.1 s.2]
+  conv_rhs => rw [← Finset.map_orderEmbOfFin_univ s.val s.property]
   simp only [Finset.mem_map, Finset.mem_univ, true_and, RelEmbedding.coe_toEmbedding]
 
 private noncomputable def boxShuffleSplitMap (n m : ℕ)
@@ -649,10 +655,10 @@ private lemma boxShuffleSplitMap_bijective (n m : ℕ) :
       ext y
       have hmem : ∀ (s : {s : Finset (Fin (n + m)) // s.card = n}) (τ : Equiv.Perm (Fin n))
           (ρ : Equiv.Perm (Fin m)),
-          y ∈ s.1 ↔ ∃ q : Fin n, boxShuffleSplitMap n m ((s, τ), ρ) (Fin.castAdd m q) = y := by
+          y ∈ s.val ↔ ∃ q : Fin n, boxShuffleSplitMap n m ((s, τ), ρ) (Fin.castAdd m q) = y := by
         intro s τ ρ
         simp_rw [boxShuffleSplitMap_castAdd, boxShufflePerm_diagramOfSubset_castAdd]
-        conv_lhs => rw [← Finset.map_orderEmbOfFin_univ s.1 s.2]
+        conv_lhs => rw [← Finset.map_orderEmbOfFin_univ s.val s.property]
         simp only [Finset.mem_map, Finset.mem_univ, true_and, RelEmbedding.coe_toEmbedding]
         exact ⟨fun ⟨p, hp⟩ ↦ ⟨τ.symm p, by simpa using hp⟩, fun ⟨q, hq⟩ ↦ ⟨τ q, hq⟩⟩
       rw [hmem s₁ τ₁ ρ₁, h, ← hmem s₂ τ₂ ρ₂]
@@ -1097,7 +1103,7 @@ private lemma laurentBiSpecialization_blockSubmatrix_eq (lam mu : YoungDiagram) 
   by_cases ha : (a : ℕ) < n
   · have hκa : rationalStaircase d lam mu a = (lam.rowLen a : ℤ) := by
       rw [rationalStaircase_apply,
-        YoungDiagram.rowLen_eq_zero_of_colLen_le (by omega : mu.colLen 0 ≤ d - 1 - (a : ℕ)),
+        YoungDiagram.rowLen_eq_zero_iff.mpr (by omega : mu.colLen 0 ≤ d - 1 - (a : ℕ)),
         Nat.cast_zero, sub_zero]
     rw [ite_eq_left ha, one_mul, hρ_lt ha, hκa]
     by_cases hb : (b : ℕ) < m
@@ -1121,7 +1127,7 @@ private lemma laurentBiSpecialization_blockSubmatrix_eq (lam mu : YoungDiagram) 
       rw [harg, ← hsymmLaurent_eq_toLaurentAlgHom_hsymmInt hgt]
   · have ha' : n ≤ (a : ℕ) := not_lt.mp ha
     have hκa : rationalStaircase d lam mu a = -(mu.rowLen (d - 1 - (a : ℕ)) : ℤ) := by
-      rw [rationalStaircase_apply, YoungDiagram.rowLen_eq_zero_of_colLen_le (hn.trans ha'),
+      rw [rationalStaircase_apply, YoungDiagram.rowLen_eq_zero_iff.mpr (hn.trans ha'),
         Nat.cast_zero, zero_sub]
     rw [ite_eq_right ha, hρ_ge ha']
     have hr_val : (Fin.revPerm (⟨(a : ℕ) - n, by omega⟩ : Fin m) : ℕ) = d - 1 - (a : ℕ) := by
@@ -1165,9 +1171,9 @@ theorem laurentBiSpecialization_univRationalBi (lam mu : YoungDiagram) {d : ℕ}
       schurLaurent d R (rationalStaircase d lam mu) := by
   rcases Nat.eq_zero_or_pos d with rfl | hd_pos
   · have hlam0 : lam = ⊥ := YoungDiagram.rowLen_injective (funext fun i ↦ by
-      rw [YoungDiagram.rowLen_eq_zero_of_colLen_le (by omega), YoungDiagram.rowLen_bot])
+      rw [YoungDiagram.rowLen_eq_zero_iff.mpr (by omega), YoungDiagram.rowLen_bot])
     have hmu0 : mu = ⊥ := YoungDiagram.rowLen_injective (funext fun i ↦ by
-      rw [YoungDiagram.rowLen_eq_zero_of_colLen_le (by omega), YoungDiagram.rowLen_bot])
+      rw [YoungDiagram.rowLen_eq_zero_iff.mpr (by omega), YoungDiagram.rowLen_bot])
     rw [hlam0, hmu0, univRationalBi_bot_bot, map_one, schurLaurent_eq_det_hsymmLaurent]
     exact Matrix.det_isEmpty.symm
   · let n := lam.colLen 0
@@ -1274,7 +1280,7 @@ theorem biSchurCoeff_shapePartition_univRationalBi (lam mu : YoungDiagram) :
       Finset.card_le_card (YoungDiagram.cells_subset_iff.mpr hle)
     have hdeg_ne : lam.card - ν.card ≠ lam.card := by omega
     rw [map_smul, biSchurCoeff_tmul, DirectSum.of_eq_of_ne _ _ _ hdeg_ne.symm, map_zero,
-      Finsupp.zero_apply, zero_mul, smul_zero]
+      _root_.zero_apply, zero_mul, smul_zero]
   · intro hnot
     exact absurd (Finset.mem_filter.mpr
       ⟨YoungDiagram.bot_mem_subdiagrams lam, by rw [transpose_bot_eq]; exact bot_le⟩) hnot
@@ -1355,7 +1361,7 @@ private lemma coeff_diagramSchurPoly_mul_rowLenWeight {N : ℕ} {lam mu : YoungD
         rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         have hmap := DFunLike.congr_fun (congrArg (Finsupp.mapDomain Fin.val) hpq) i
-        rwa [Finsupp.mapDomain_add, Finsupp.mapDomain_add, Finsupp.add_apply, Finsupp.add_apply,
+        rwa [Finsupp.mapDomain_add, Finsupp.mapDomain_add, _root_.add_apply, _root_.add_apply,
           congrFun (mapDomain_rowLenWeight hlam) i,
           congrFun (mapDomain_rowLenWeight hmu) i] at hmap
       omega

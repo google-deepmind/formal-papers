@@ -31,6 +31,11 @@ in orthomodular lattices the compatibility `commutant`, corner decomposition, an
 - `isSubalgebra_benzeneO6_four`, `not_isSubalgebra_benzeneO6_chain`,
   `closure_singleton_a_benzeneO6`, `mem_commutant_ortho_closedSubmodule_euclideanFin2`,
   `not_mem_commutant_diag_closedSubmodule_euclideanFin2`: concrete non-degenerate witnesses.
+
+## References
+
+* Joaquim Reizi Higuchi, *A Countable Three-Generated Orthomodular Lattice with No $σ$-Complete
+  Embedding*, arXiv:2610.14859 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -257,13 +262,16 @@ instance instBotCoe (S : Subalgebra L) : Bot S where bot := ⟨⊥, S.bot_mem⟩
 instance instTopCoe (S : Subalgebra L) : Top S where top := ⟨⊤, S.top_mem⟩
 
 /-- Induced binary join `⊔` on an ortholattice subalgebra. -/
-instance instSupCoe (S : Subalgebra L) : Max S where max a b := ⟨a ⊔ b, S.sup_mem a.2 b.2⟩
+instance instSupCoe (S : Subalgebra L) : Max S where
+  max a b := ⟨a ⊔ b, S.sup_mem a.property b.property⟩
 
 /-- Induced binary meet `⊓` on an ortholattice subalgebra. -/
-instance instInfCoe (S : Subalgebra L) : Min S where min a b := ⟨a ⊓ b, S.inf_mem a.2 b.2⟩
+instance instInfCoe (S : Subalgebra L) : Min S where
+  min a b := ⟨a ⊓ b, S.inf_mem a.property b.property⟩
 
 /-- Induced orthocomplementation `ᶜ` on an ortholattice subalgebra. -/
-instance instComplCoe (S : Subalgebra L) : Compl S where compl a := ⟨aᶜ, S.compl_mem a.2⟩
+instance instComplCoe (S : Subalgebra L) : Compl S where
+  compl a := ⟨aᶜ, S.compl_mem a.property⟩
 
 @[simp, norm_cast] lemma val_bot (S : Subalgebra L) : ((⊥ : S) : L) = ⊥ := rfl
 

@@ -47,6 +47,11 @@ sign signature `IsSignVec v` across the full Bourgain–Demeter range `2 ≤ p �
   `MeasureTheory.hasNonzeroGaussianCurvatureOnUnitCube_hpQuadForm`.
 * `MeasureTheory.hp_lp_decoupling`, `MeasureTheory.hp_lp_decoupling_toReal`.
 * `MeasureTheory.hp_lp_decoupling_saddle_r3`, `MeasureTheory.hp_lp_decoupling_saddle_witness`.
+
+## References
+
+* Changkeun Oh, *On decoupling and restriction estimates*, arXiv:2503.14276 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -542,7 +547,7 @@ private theorem freqProj_hpHorizCyl_sum_eq_self {m : ℕ} {v : Fin m → ℝ} {�
     (fun _ _ ↦ Finset.mem_attach _ _)
     (fun _ _ _ _ heq ↦ hpHorizCyl_inj hr0 (congrArg Subtype.val heq))
     (fun U _ ↦ by
-      rcases Finset.mem_image.mp U.2 with ⟨c, hc, hUc⟩
+      rcases Finset.mem_image.mp U.property with ⟨c, hc, hUc⟩
       exact ⟨c, hc, Subtype.ext hUc⟩)
     (fun _ _ ↦ rfl)).symm
 
@@ -891,7 +896,7 @@ private theorem retile_hpCoarseStrip_le {m : ℕ} (v : Fin m → ℝ) {p : ℝ} 
       ENNReal.ofReal ((C_strip : ℝ) * ((6 ^ m : ℕ) : ℝ) ^ (1 - 1 / p) *
         ((3 ^ m : ℕ) : ℝ) ^ (1 / p)) *
         (∑ θ ∈ (hpGridCollection v (hpHalfScaleExp m) R).attach,
-          eLpNorm (freqProj θ.1 (measurableSet_of_mem_hpGridCollection θ.2) F)
+          eLpNorm (freqProj θ.val (measurableSet_of_mem_hpGridCollection θ.property) F)
             (ENNReal.ofReal p) volume ^ p) ^ (1 / p) := by
   classical
   intro r 𝓣 I₀
@@ -904,19 +909,19 @@ private theorem retile_hpCoarseStrip_le {m : ℕ} (v : Fin m → ℝ) {p : ℝ} 
   let S_fn : EuclideanSpace ℝ (Fin m) → Set (EuclideanSpace ℝ (Fin (m + 1))) :=
     fun c ↦ hpCoordStrip I₀ (hpCoarseStripLo r c) (hpCoarseStripHi r c)
   let sub : EuclideanSpace ℝ (Fin m) → Finset {θ // θ ∈ 𝓥₀} :=
-    fun u ↦ 𝓥₀.attach.filter fun θ ↦ (S_fn u ∩ θ.1).Nonempty
+    fun u ↦ 𝓥₀.attach.filter fun θ ↦ (S_fn u ∩ θ.val).Nonempty
   have hM_bound : ∀ u ∈ 𝓣, (sub u).card ≤ 6 ^ m := by
     intro u _
     let J_M : Finset (Fin m → ℤ) := Fintype.piFinset fun i : Fin m ↦
       Finset.Icc ⌈4 * u i * r⁻¹ - 3⌉ ⌊4 * u i * r⁻¹ + 2⌋
-    have hinj : ∀ x ∈ sub u, ∀ y ∈ sub u, x.1 = y.1 → x = y :=
+    have hinj : ∀ x ∈ sub u, ∀ y ∈ sub u, x.val = y.val → x = y :=
       fun _ _ _ _ h ↦ Subtype.ext h
     have himg : (sub u).image Subtype.val ⊆
         J_M.image (hpGridPiece v (hpHalfScaleExp m) R) := by
       intro θ hθ
       rcases Finset.mem_image.mp hθ with ⟨θ', hθ', rfl⟩
       obtain ⟨_, ξ, hξS, hξθ⟩ := Finset.mem_filter.mp hθ'
-      obtain ⟨c₂, _, hθ_eq⟩ := (mem_hpGridCollection_iff hR_pos).mp θ'.2
+      obtain ⟨c₂, _, hθ_eq⟩ := (mem_hpGridCollection_iff hR_pos).mp θ'.property
       rw [hθ_eq] at hξθ ⊢
       refine Finset.mem_image.mpr ⟨c₂, Fintype.mem_piFinset.mpr fun i ↦ Finset.mem_Icc.mpr ?_, rfl⟩
       have hb₁ := mem_hpCoordStrip_iff.mp hξS i.castSucc
@@ -950,7 +955,7 @@ private theorem retile_hpCoarseStrip_le {m : ℕ} (v : Fin m → ℝ) {p : ℝ} 
       _ = 6 ^ m := by simp
   have hK_bound : ∀ θ ∈ 𝓥₀.attach, (𝓣.filter fun u ↦ θ ∈ sub u).card ≤ 3 ^ m := by
     intro θ _
-    obtain ⟨c₂, _, hθ_eq⟩ := (mem_hpGridCollection_iff hR_pos).mp θ.2
+    obtain ⟨c₂, _, hθ_eq⟩ := (mem_hpGridCollection_iff hR_pos).mp θ.property
     let t_fn : Fin m → ℝ := fun i ↦ ((c₂ i : ℝ) + 4 * r⁻¹) / 4
     let J_K : Finset (Fin m → ℤ) := Fintype.piFinset fun i : Fin m ↦
       Finset.Icc ⌈t_fn i - 1⌉ ⌊t_fn i + 1⌋
@@ -1001,9 +1006,9 @@ private theorem retile_hpCoarseStrip_le {m : ℕ} (v : Fin m → ℝ) {p : ℝ} 
       _ ≤ ∏ _i : Fin m, 3 :=
           Finset.prod_le_prod fun i _ ↦ card_Icc_ceil_sub_one_floor_add_one_le _
       _ = 3 ^ m := by simp
-  have hcov : ∀ u ∈ 𝓣, volume ((S_fn u ∩ hpNbhd v R⁻¹) \ ⋃ θ ∈ sub u, θ.1) = 0 := by
+  have hcov : ∀ u ∈ 𝓣, volume ((S_fn u ∩ hpNbhd v R⁻¹) \ ⋃ θ ∈ sub u, θ.val) = 0 := by
     intro u _
-    have hemp : (S_fn u ∩ hpNbhd v R⁻¹) \ (⋃ θ ∈ sub u, θ.1) = ∅ := by
+    have hemp : (S_fn u ∩ hpNbhd v R⁻¹) \ (⋃ θ ∈ sub u, θ.val) = ∅ := by
       refine Set.eq_empty_iff_forall_notMem.mpr fun ξ ⟨⟨hξS, hξE⟩, hnot⟩ ↦ hnot ?_
       rw [← hpGridCollection_biUnion_eq v (hpHalfScaleExp m) hR_pos] at hξE
       obtain ⟨θ₀, hθ₀, hξθ₀⟩ := Set.mem_iUnion₂.mp hξE
@@ -1014,9 +1019,9 @@ private theorem retile_hpCoarseStrip_le {m : ℕ} (v : Fin m → ℝ) {p : ℝ} 
     (hpCoarseStripLo r) (hpCoarseStripHi r) S_fn
     (fun c ↦ measurableSet_hpCoordStrip I₀ (hpCoarseStripLo r c) (hpCoarseStripHi r c))
     (fun _ _ ↦ by simp [S_fn]) 𝓥₀.attach Subtype.val
-    (fun θ ↦ measurableSet_of_mem_hpGridCollection θ.2) sub
+    (fun θ ↦ measurableSet_of_mem_hpGridCollection θ.property) sub
     (fun _ _ ↦ Finset.filter_subset _ _) hM_bound hK_bound
-    (fun _ _ θ₁ _ θ₂ _ hne ↦ volume_inter_eq_zero_of_ne_mem_hpGrid θ₁.2 θ₂.2
+    (fun _ _ θ₁ _ θ₂ _ hne ↦ volume_inter_eq_zero_of_ne_mem_hpGrid θ₁.property θ₂.property
       (fun heq ↦ hne (Subtype.ext heq))) hcov hF
 
 /-- **Unconditional Bourgain–Demeter $\ell^p(L^p)$ decoupling for the truncated hyperbolic
@@ -1034,7 +1039,7 @@ theorem hp_lp_decoupling {m : ℕ} (hm : 1 ≤ m) {v : Fin m → ℝ} (hv : IsSi
         eLpNorm F (ENNReal.ofReal p) volume ≤
           ENNReal.ofReal (C * R ^ ((1 / 2 : ℝ) * (m : ℝ) * (1 / 2 - 1 / p) + ε)) *
             (∑ θ ∈ (hpGridCollection v (hpHalfScaleExp m) R).attach,
-              eLpNorm (freqProj θ.1 (measurableSet_of_mem_hpGridCollection θ.2) F)
+              eLpNorm (freqProj θ.val (measurableSet_of_mem_hpGridCollection θ.property) F)
                 (ENNReal.ofReal p) volume ^ p) ^ (1 / p) := by
   have hm_pos : (0 : ℝ) < (m : ℝ) := Nat.cast_pos.mpr (by omega)
   have hp_pos : 0 < p := by linarith
@@ -1191,18 +1196,19 @@ theorem hp_lp_decoupling {m : ℕ} (hm : 1 ≤ m) {v : Fin m → ℝ} (hv : IsSi
     have hcomb : eLpNorm ⇑F q volume ≤
         ENNReal.ofReal (C_dec * δ ^ (-ε) * (𝓣.card : ℝ) ^ ((1 : ℝ) / 2 - 1 / p) * C_ret) *
           (∑ θ ∈ (hpGridCollection v (hpHalfScaleExp m) R).attach,
-            eLpNorm (freqProj θ.1 (measurableSet_of_mem_hpGridCollection θ.2) F) q volume ^ p) ^
+            eLpNorm (freqProj θ.val
+                (measurableSet_of_mem_hpGridCollection θ.property) F) q volume ^ p) ^
             (1 / p) := by
       calc eLpNorm ⇑F q volume
           ≤ ENNReal.ofReal (C_dec * δ ^ (-ε) * (𝓣.card : ℝ) ^ ((1 : ℝ) / 2 - 1 / p)) *
               (ENNReal.ofReal C_ret *
                 (∑ θ ∈ (hpGridCollection v (hpHalfScaleExp m) R).attach,
-                  eLpNorm (freqProj θ.1 (measurableSet_of_mem_hpGridCollection θ.2) F)
+                  eLpNorm (freqProj θ.val (measurableSet_of_mem_hpGridCollection θ.property) F)
                     q volume ^ p) ^ (1 / p)) :=
             hF_coarse.trans (mul_le_mul_right hret _)
         _ = ENNReal.ofReal (C_dec * δ ^ (-ε) * (𝓣.card : ℝ) ^ ((1 : ℝ) / 2 - 1 / p) * C_ret) *
               (∑ θ ∈ (hpGridCollection v (hpHalfScaleExp m) R).attach,
-                eLpNorm (freqProj θ.1 (measurableSet_of_mem_hpGridCollection θ.2) F)
+                eLpNorm (freqProj θ.val (measurableSet_of_mem_hpGridCollection θ.property) F)
                   q volume ^ p) ^ (1 / p) := by
             rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity)]
     refine hcomb.trans (mul_le_mul_left (ENNReal.ofReal_le_ofReal ?_) _)
@@ -1259,7 +1265,7 @@ theorem hp_lp_decoupling_toReal {m : ℕ} (hm : 1 ≤ m) {v : Fin m → ℝ} (hv
         (eLpNorm F (ENNReal.ofReal p) volume).toReal ≤
           C * R ^ ((1 / 2 : ℝ) * (m : ℝ) * (1 / 2 - 1 / p) + ε) *
             (∑ θ ∈ (hpGridCollection v (hpHalfScaleExp m) R).attach,
-              (eLpNorm (freqProj θ.1 (measurableSet_of_mem_hpGridCollection θ.2) F)
+              (eLpNorm (freqProj θ.val (measurableSet_of_mem_hpGridCollection θ.property) F)
                 (ENNReal.ofReal p) volume).toReal ^ p) ^ (1 / p) := by
   obtain ⟨C, hC_pos, hdec⟩ := hp_lp_decoupling hm hv hp2 hp_hi hε
   refine ⟨C, hC_pos, fun {R} hR F hF ↦ ?_⟩
@@ -1268,13 +1274,14 @@ theorem hp_lp_decoupling_toReal {m : ℕ} (hm : 1 ≤ m) {v : Fin m → ℝ} (hv
     rw [← ENNReal.ofReal_ofNat]
     exact ENNReal.ofReal_le_ofReal hp2
   have hfin : ∀ θ ∈ (hpGridCollection v (hpHalfScaleExp m) R).attach,
-      eLpNorm (freqProj θ.1 (measurableSet_of_mem_hpGridCollection θ.2) F)
+      eLpNorm (freqProj θ.val (measurableSet_of_mem_hpGridCollection θ.property) F)
         (ENNReal.ofReal p) volume ≠ ⊤ := by
     intro θ _
     exact (memLp_of_hasFourierSupport_isBounded_aux
-      (measurableSet_of_mem_hpGridCollection θ.2)
-      (isCompact_of_mem_hpGridCollection hv θ.2).isBounded hq2
-      (hasFourierSupport_freqProj θ.1 (measurableSet_of_mem_hpGridCollection θ.2) F)).eLpNorm_ne_top
+      (measurableSet_of_mem_hpGridCollection θ.property)
+      (isCompact_of_mem_hpGridCollection hv θ.property).isBounded hq2
+      (hasFourierSupport_freqProj θ.val
+          (measurableSet_of_mem_hpGridCollection θ.property) F)).eLpNorm_ne_top
   let K_R : ℝ := C * R ^ ((1 / 2 : ℝ) * (m : ℝ) * (1 / 2 - 1 / p) + ε)
   have hK_nn : 0 ≤ K_R := by
     dsimp [K_R]
@@ -1282,11 +1289,11 @@ theorem hp_lp_decoupling_toReal {m : ℕ} (hm : 1 ≤ m) {v : Fin m → ℝ} (hv
     positivity
   have hrhs_eq : ENNReal.ofReal K_R *
         (∑ θ ∈ (hpGridCollection v (hpHalfScaleExp m) R).attach,
-          eLpNorm (freqProj θ.1 (measurableSet_of_mem_hpGridCollection θ.2) F)
+          eLpNorm (freqProj θ.val (measurableSet_of_mem_hpGridCollection θ.property) F)
             (ENNReal.ofReal p) volume ^ p) ^ (1 / p) =
       ENNReal.ofReal (K_R *
         (∑ θ ∈ (hpGridCollection v (hpHalfScaleExp m) R).attach,
-          (eLpNorm (freqProj θ.1 (measurableSet_of_mem_hpGridCollection θ.2) F)
+          (eLpNorm (freqProj θ.val (measurableSet_of_mem_hpGridCollection θ.property) F)
             (ENNReal.ofReal p) volume).toReal ^ p) ^ (1 / p)) := by
     rw [ENNReal.ofReal_mul hK_nn,
       ← ENNReal.ofReal_rpow_of_nonneg
@@ -1313,7 +1320,7 @@ theorem hp_lp_decoupling_saddle_r3 {p ε : ℝ} (hp2 : 2 ≤ p) (hp4 : p ≤ 4) 
         eLpNorm F (ENNReal.ofReal p) volume ≤
           ENNReal.ofReal (C * R ^ (1 / 2 - 1 / p + ε)) *
             (∑ θ ∈ (hpGridCollection (![1, -1] : Fin 2 → ℝ) (hpHalfScaleExp 2) R).attach,
-              eLpNorm (freqProj θ.1 (measurableSet_of_mem_hpGridCollection θ.2) F)
+              eLpNorm (freqProj θ.val (measurableSet_of_mem_hpGridCollection θ.property) F)
                 (ENNReal.ofReal p) volume ^ p) ^ (1 / p) := by
   have hp_hi : p ≤ 2 + 4 / ((2 : ℕ) : ℝ) := by
     norm_num
@@ -1338,7 +1345,7 @@ theorem hp_lp_decoupling_saddle_witness :
       HasFourierSupport (hpNbhd v (16 : ℝ)⁻¹) F ∧
       0 < eLpNorm F (ENNReal.ofReal 4) volume ∧
       (∑ θ ∈ (hpGridCollection v (hpHalfScaleExp 2) 16).attach,
-          eLpNorm (freqProj θ.1 (measurableSet_of_mem_hpGridCollection θ.2) F)
+          eLpNorm (freqProj θ.val (measurableSet_of_mem_hpGridCollection θ.property) F)
             (ENNReal.ofReal 4) volume ^ (4 : ℝ)) ^ (1 / (4 : ℝ)) < ∞ := by
   intro v g F
   have hindef : ¬ HasDefiniteHessianOnUnitCube 2 (hpQuadForm v) := by
@@ -1356,7 +1363,7 @@ theorem hp_lp_decoupling_saddle_witness :
   have hF_ne : F ≠ 0 := by
     intro h0
     have hae : (g : EuclideanSpace ℝ (Fin 3) → ℂ) =ᵐ[volume] 0 := by
-      filter_upwards [g.coeFn_toLp 2 volume,
+      filter_upwards [g.coeFn_toLp (p := 2) two_ne_zero volume,
         Lp.coeFn_zero ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin 3)))] with x hx hz
       have hFx : ⇑(g.toLp 2 volume) x = ⇑F x := rfl
       rw [← hx, hFx, h0, hz]
@@ -1393,13 +1400,14 @@ theorem hp_lp_decoupling_saddle_witness :
     rw [← ENNReal.ofReal_ofNat]
     exact ENNReal.ofReal_le_ofReal (by norm_num)
   have hsum_lt : ∑ θ ∈ (hpGridCollection v (hpHalfScaleExp 2) 16).attach,
-      eLpNorm (freqProj θ.1 (measurableSet_of_mem_hpGridCollection θ.2) F)
+      eLpNorm (freqProj θ.val (measurableSet_of_mem_hpGridCollection θ.property) F)
         (ENNReal.ofReal 4) volume ^ (4 : ℝ) < ∞ := by
     refine ENNReal.sum_lt_top.mpr fun θ _ ↦ ENNReal.rpow_lt_top_of_nonneg (by positivity) ?_
     exact (memLp_of_hasFourierSupport_isBounded_aux
-      (measurableSet_of_mem_hpGridCollection θ.2)
-      (isCompact_of_mem_hpGridCollection isSignVec_saddle θ.2).isBounded hq2_4
-      (hasFourierSupport_freqProj θ.1 (measurableSet_of_mem_hpGridCollection θ.2) F)).eLpNorm_ne_top
+      (measurableSet_of_mem_hpGridCollection θ.property)
+      (isCompact_of_mem_hpGridCollection isSignVec_saddle θ.property).isBounded hq2_4
+      (hasFourierSupport_freqProj θ.val
+          (measurableSet_of_mem_hpGridCollection θ.property) F)).eLpNorm_ne_top
   exact ⟨hindef, hF_ne, hF_supp, hF_pos,
     ENNReal.rpow_lt_top_of_nonneg (by positivity) hsum_lt.ne⟩
 

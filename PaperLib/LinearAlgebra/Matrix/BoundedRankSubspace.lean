@@ -44,6 +44,11 @@ equivalent to a subspace of any rank-$2$ compression subspace, using standard Le
   `Matrix.not_areSubspaceEquiv_le_compression_of_skewThreeSubspace_rat`: separation witnesses
   showing that `skewThreeSubspace K 3` (and in particular over `ℚ`) is not equivalent to a
   subspace of any $(2, 0)$-, $(0, 2)$-, or $(1, 1)$-compression subspace.
+
+## References
+
+* Annika Holtrup, Jeroen Zuiddam, *Concise tensors with maximal symmetries*, arXiv:2609.17280
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -193,12 +198,12 @@ theorem rank_le_two_of_mem_skewThreeSubspace {K : Type*} [Field K] {n : ℕ}
     have hn : 3 ≤ n := by
       by_contra hlt
       have hcard : Fintype.card (Fin 3) ≤ Fintype.card (Fin n) :=
-        Fintype.card_le_of_injective r r.2
+        Fintype.card_le_of_injective r r.inj'
       simp only [Fintype.card_fin] at hcard; omega
     let pR := Equiv.ofBijective (fun k : Fin 3 ↦ (⟨(r k : ℕ), hrc.1 k⟩ : Fin 3))
-      (Finite.injective_iff_bijective.mp fun a b h ↦ r.2 (Fin.ext (Fin.mk.inj h)))
+      (Finite.injective_iff_bijective.mp fun a b h ↦ r.inj' (Fin.ext (Fin.mk.inj h)))
     let pC := Equiv.ofBijective (fun k : Fin 3 ↦ (⟨(c k : ℕ), hrc.2 k⟩ : Fin 3))
-      (Finite.injective_iff_bijective.mp fun a b h ↦ c.2 (Fin.ext (Fin.mk.inj h)))
+      (Finite.injective_iff_bijective.mp fun a b h ↦ c.inj' (Fin.ext (Fin.mk.inj h)))
     let M3 : Matrix (Fin 3) (Fin 3) K := M.submatrix (Fin.castLE hn) (Fin.castLE hn)
     have hsub : M.submatrix r c = (M3.submatrix pR id).submatrix id pC := by ext a b; rfl
     rw [hsub, Matrix.det_permute', Matrix.det_permute, Matrix.det_fin_three]
@@ -243,7 +248,7 @@ theorem finrank_skewThreeSubspace {K : Type*} [Field K] {n : ℕ} (hn : 3 ≤ n)
   let i1 : Fin n := ⟨1, by omega⟩
   let i2 : Fin n := ⟨2, by omega⟩
   let φ : skewThreeSubspace K n ≃ₗ[K] (Fin 3 → K) :=
-    { toFun := fun M ↦ ![M.1 i0 i1, M.1 i0 i2, M.1 i1 i2]
+    { toFun := fun M ↦ ![M.val i0 i1, M.val i0 i2, M.val i1 i2]
       map_add' := fun _ _ ↦ by ext k; fin_cases k <;> rfl
       map_smul' := fun _ _ ↦ by ext k; fin_cases k <;> rfl
       invFun := fun v ↦ ⟨skewThreeElem n v, skewThreeElem_mem n v⟩
@@ -269,22 +274,22 @@ theorem finrank_skewThreeSubspace {K : Type*} [Field K] {n : ℕ} (hn : 3 ≤ n)
 private def rectLeftRightEquiv {R : Type*} [CommRing R] {m n : ℕ}
     (P : Matrix.GeneralLinearGroup (Fin m) R) (Q : Matrix.GeneralLinearGroup (Fin n) R) :
     Matrix (Fin m) (Fin n) R ≃ₗ[R] Matrix (Fin m) (Fin n) R where
-  toFun M := P.1 * M * Q.1
+  toFun M := P.val * M * Q.val
   map_add' _ _ := by simp [Matrix.mul_add, Matrix.add_mul]
   map_smul' _ _ := by simp
-  invFun M := (P⁻¹).1 * M * (Q⁻¹).1
+  invFun M := (P⁻¹).val * M * (Q⁻¹).val
   left_inv M := by
-    calc (P⁻¹).1 * (P.1 * M * Q.1) * (Q⁻¹).1
-        = ((P⁻¹).1 * P.1) * M * (Q.1 * (Q⁻¹).1) := by simp [Matrix.mul_assoc]
+    calc (P⁻¹).val * (P.val * M * Q.val) * (Q⁻¹).val
+        = ((P⁻¹).val * P.val) * M * (Q.val * (Q⁻¹).val) := by simp [Matrix.mul_assoc]
       _ = M := by
-        rw [show (P⁻¹).1 * P.1 = 1 from Units.inv_mul P,
-          show Q.1 * (Q⁻¹).1 = 1 from Units.mul_inv Q, Matrix.one_mul, Matrix.mul_one]
+        rw [show (P⁻¹).val * P.val = 1 from Units.inv_mul P,
+          show Q.val * (Q⁻¹).val = 1 from Units.mul_inv Q, Matrix.one_mul, Matrix.mul_one]
   right_inv M := by
-    calc P.1 * ((P⁻¹).1 * M * (Q⁻¹).1) * Q.1
-        = (P.1 * (P⁻¹).1) * M * ((Q⁻¹).1 * Q.1) := by simp [Matrix.mul_assoc]
+    calc P.val * ((P⁻¹).val * M * (Q⁻¹).val) * Q.val
+        = (P.val * (P⁻¹).val) * M * ((Q⁻¹).val * Q.val) := by simp [Matrix.mul_assoc]
       _ = M := by
-        rw [show P.1 * (P⁻¹).1 = 1 from Units.mul_inv P,
-          show (Q⁻¹).1 * Q.1 = 1 from Units.inv_mul Q, Matrix.one_mul, Matrix.mul_one]
+        rw [show P.val * (P⁻¹).val = 1 from Units.mul_inv P,
+          show (Q⁻¹).val * Q.val = 1 from Units.inv_mul Q, Matrix.one_mul, Matrix.mul_one]
 
 /-- The `R`-linear automorphism `M ↦ P * M * Q` of `Matrix (Fin n) (Fin n) R` induced by
 `P, Q ∈ GL (Fin n) R`. -/
@@ -334,7 +339,7 @@ theorem AreSubspaceEquiv.refl {R : Type*} [CommRing R] {n : ℕ}
     (V : Submodule R (Matrix (Fin n) (Fin n) R)) : AreSubspaceEquiv V V := by
   refine ⟨1, 1, ?_⟩
   ext M
-  simp only [Submodule.mem_map, LinearEquiv.coe_coe, leftRightActionLinearEquiv_apply,
+  simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap, leftRightActionLinearEquiv_apply,
     Units.val_one, Matrix.one_mul, Matrix.mul_one, exists_eq_right]
 
 /-- `Matrix.AreSubspaceEquiv` is symmetric. -/
@@ -344,13 +349,13 @@ theorem AreSubspaceEquiv.symm {R : Type*} [CommRing R] {n : ℕ}
   rcases h with ⟨P, Q, rfl⟩
   refine ⟨P⁻¹, Q⁻¹, ?_⟩
   ext M
-  simp only [Submodule.mem_map, LinearEquiv.coe_coe, leftRightActionLinearEquiv_apply]
+  simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap, leftRightActionLinearEquiv_apply]
   constructor
   · intro hM
-    refine ⟨P.1 * M * Q.1, ⟨M, hM, rfl⟩, ?_⟩
+    refine ⟨P.val * M * Q.val, ⟨M, hM, rfl⟩, ?_⟩
     exact (leftRightActionLinearEquiv P Q).left_inv M
   · rintro ⟨_, ⟨N, hN, rfl⟩, rfl⟩
-    have hinv : (P⁻¹).1 * (P.1 * N * Q.1) * (Q⁻¹).1 = N :=
+    have hinv : (P⁻¹).val * (P.val * N * Q.val) * (Q⁻¹).val = N :=
       (leftRightActionLinearEquiv P Q).left_inv N
     rwa [hinv]
 
@@ -362,11 +367,11 @@ theorem AreSubspaceEquiv.trans {R : Type*} [CommRing R] {n : ℕ}
   rcases h2 with ⟨P₂, Q₂, rfl⟩
   refine ⟨P₂ * P₁, Q₁ * Q₂, ?_⟩
   ext M
-  simp only [Submodule.mem_map, LinearEquiv.coe_coe, leftRightActionLinearEquiv_apply,
+  simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap, leftRightActionLinearEquiv_apply,
     Units.val_mul]
   constructor
   · rintro ⟨_, ⟨A, hA, rfl⟩, rfl⟩; exact ⟨A, hA, by simp [Matrix.mul_assoc]⟩
-  · rintro ⟨A, hA, rfl⟩; exact ⟨P₁.1 * A * Q₁.1, ⟨A, hA, rfl⟩, by simp [Matrix.mul_assoc]⟩
+  · rintro ⟨A, hA, rfl⟩; exact ⟨P₁.val * A * Q₁.val, ⟨A, hA, rfl⟩, by simp [Matrix.mul_assoc]⟩
 
 /-- Left-right equivalent matrix subspaces have the same `Module.finrank`. -/
 theorem AreSubspaceEquiv.finrank_eq {K : Type*} [Field K] {n : ℕ}
@@ -381,7 +386,7 @@ theorem AreSubspaceEquiv.forall_rank_le {K : Type*} [Field K] {n r : ℕ}
     (hV : ∀ M ∈ V, M.rank ≤ r) : ∀ M ∈ W, M.rank ≤ r := by
   rcases h with ⟨P, Q, rfl⟩
   rintro _ ⟨M, hM, rfl⟩
-  simp only [LinearEquiv.coe_coe, leftRightActionLinearEquiv_apply]
+  simp only [LinearEquiv.coe_toLinearMap, leftRightActionLinearEquiv_apply]
   rw [Matrix.rank_mul_right_of_isUnit _ Q.isUnit, Matrix.rank_mul_left_of_isUnit P.isUnit]
   exact hV M hM
 
@@ -433,7 +438,7 @@ private lemma exists_rect_equiv_of_rank_le_one {K : Type*} [Field K] {m n : ℕ}
     refine ⟨P, Q, ?_⟩
     let W := V.map (rectLeftRightEquiv P Q).toLinearMap
     have hW_rank : ∀ A ∈ W, A.rank ≤ 1 := by
-      rintro _ ⟨M, hM, rfl⟩; change (P.1 * M * Q.1).rank ≤ 1
+      rintro _ ⟨M, hM, rfl⟩; change (P.val * M * Q.val).rank ≤ 1
       rw [Matrix.rank_mul_right_of_isUnit _ Q.isUnit, Matrix.rank_mul_left_of_isUnit P.isUnit]
       exact hrank M hM
     let E₀ : Matrix (Fin m) (Fin n) K := Matrix.rankNormalForm K m n 1
@@ -570,32 +575,32 @@ theorem not_areSubspaceEquiv_skewThreeSubspace_le_compression {K : Type*} [Field
     rcases hEq with ⟨P, Q, rfl⟩
     rintro _ ⟨A, hA, rfl⟩ hne
     have hAne : A ≠ 0 := fun h0 ↦ hne (by simp [h0])
-    simp only [LinearEquiv.coe_coe, leftRightActionLinearEquiv_apply]
+    simp only [LinearEquiv.coe_toLinearMap, leftRightActionLinearEquiv_apply]
     rw [Matrix.rank_mul_right_of_isUnit _ Q.isUnit, Matrix.rank_mul_left_of_isUnit P.isUnit]
     exact rank_eq_two_of_mem_skewThreeSubspace_of_ne_zero hA hAne
   rcases hEq with ⟨P, Q, hW_eq⟩
   refine ⟨?_, ?_, ?_⟩
   · intro hsub
-    have hu : (Pi.single (2 : Fin 3) (1 : K) ᵥ* P.1) ≠ 0 := fun h0 ↦ by
-      have h1 : (Pi.single (2 : Fin 3) (1 : K) ᵥ* P.1) ᵥ* (P⁻¹).1 = 0 := by
+    have hu : (Pi.single (2 : Fin 3) (1 : K) ᵥ* P.val) ≠ 0 := fun h0 ↦ by
+      have h1 : (Pi.single (2 : Fin 3) (1 : K) ᵥ* P.val) ᵥ* (P⁻¹).val = 0 := by
         rw [h0, Matrix.zero_vecMul]
-      rw [Matrix.vecMul_vecMul, show P.1 * (P⁻¹).1 = 1 from Units.mul_inv P,
+      rw [Matrix.vecMul_vecMul, show P.val * (P⁻¹).val = 1 from Units.mul_inv P,
         Matrix.vecMul_one] at h1
       have h2 := congrFun h1 (2 : Fin 3); simp at h2
     have hA_vecMul : ∀ A ∈ skewThreeSubspace K 3,
-        (Pi.single (2 : Fin 3) (1 : K) ᵥ* P.1) ᵥ* A = 0 := by
+        (Pi.single (2 : Fin 3) (1 : K) ᵥ* P.val) ᵥ* A = 0 := by
       intro A hA
-      have hM : P.1 * A * Q.1 ∈ compressionSubspace K 3 2 0 :=
+      have hM : P.val * A * Q.val ∈ compressionSubspace K 3 2 0 :=
         hsub (by rw [hW_eq]; exact ⟨A, hA, rfl⟩)
-      have hrow2 : Pi.single (2 : Fin 3) (1 : K) ᵥ* (P.1 * A * Q.1) = 0 := by
+      have hrow2 : Pi.single (2 : Fin 3) (1 : K) ᵥ* (P.val * A * Q.val) = 0 := by
         ext j
         simp [Matrix.vecMul, dotProduct, Pi.single_apply, hM 2 j (by simp) (Nat.zero_le _)]
       rw [← Matrix.vecMul_vecMul, ← Matrix.vecMul_vecMul] at hrow2
-      have hq := congrArg (fun v ↦ v ᵥ* (Q⁻¹).1) hrow2
-      rw [Matrix.vecMul_vecMul, show Q.1 * (Q⁻¹).1 = 1 from Units.mul_inv Q,
+      have hq := congrArg (fun v ↦ v ᵥ* (Q⁻¹).val) hrow2
+      rw [Matrix.vecMul_vecMul, show Q.val * (Q⁻¹).val = 1 from Units.mul_inv Q,
         Matrix.vecMul_one, Matrix.zero_vecMul] at hq
       exact hq
-    let u := Pi.single (2 : Fin 3) (1 : K) ᵥ* P.1
+    let u := Pi.single (2 : Fin 3) (1 : K) ᵥ* P.val
     have h01 := hA_vecMul _ (skewThreeElem_mem 3 ![1, 0, 0])
     have h02 := hA_vecMul _ (skewThreeElem_mem 3 ![0, 1, 0])
     have hu0 : u 0 = 0 := by
@@ -609,26 +614,26 @@ theorem not_areSubspaceEquiv_skewThreeSubspace_le_compression {K : Type*} [Field
       simpa [u, Matrix.vecMul, dotProduct, Fin.sum_univ_three, skewThreeElem] using this
     exact hu (funext fun i ↦ by fin_cases i <;> assumption)
   · intro hsub
-    have hv : (Q.1 *ᵥ Pi.single (2 : Fin 3) (1 : K)) ≠ 0 := fun h0 ↦ by
-      have h1 : (Q⁻¹).1 *ᵥ (Q.1 *ᵥ Pi.single (2 : Fin 3) (1 : K)) = 0 := by
+    have hv : (Q.val *ᵥ Pi.single (2 : Fin 3) (1 : K)) ≠ 0 := fun h0 ↦ by
+      have h1 : (Q⁻¹).val *ᵥ (Q.val *ᵥ Pi.single (2 : Fin 3) (1 : K)) = 0 := by
         rw [h0, Matrix.mulVec_zero]
-      rw [Matrix.mulVec_mulVec, show (Q⁻¹).1 * Q.1 = 1 from Units.inv_mul Q,
+      rw [Matrix.mulVec_mulVec, show (Q⁻¹).val * Q.val = 1 from Units.inv_mul Q,
         Matrix.one_mulVec] at h1
       have h2 := congrFun h1 (2 : Fin 3); simp at h2
     have hA_mulVec : ∀ A ∈ skewThreeSubspace K 3,
-        A *ᵥ (Q.1 *ᵥ Pi.single (2 : Fin 3) (1 : K)) = 0 := by
+        A *ᵥ (Q.val *ᵥ Pi.single (2 : Fin 3) (1 : K)) = 0 := by
       intro A hA
-      have hM : P.1 * A * Q.1 ∈ compressionSubspace K 3 0 2 :=
+      have hM : P.val * A * Q.val ∈ compressionSubspace K 3 0 2 :=
         hsub (by rw [hW_eq]; exact ⟨A, hA, rfl⟩)
-      have hcol2 : (P.1 * A * Q.1) *ᵥ Pi.single (2 : Fin 3) (1 : K) = 0 := by
+      have hcol2 : (P.val * A * Q.val) *ᵥ Pi.single (2 : Fin 3) (1 : K) = 0 := by
         ext i
         simp [Matrix.mulVec, dotProduct, Pi.single_apply, hM i 2 (Nat.zero_le _) (by simp)]
       rw [Matrix.mul_assoc, ← Matrix.mulVec_mulVec] at hcol2
-      have hp := congrArg (fun v ↦ (P⁻¹).1 *ᵥ v) hcol2
-      rw [Matrix.mulVec_mulVec, show (P⁻¹).1 * P.1 = 1 from Units.inv_mul P,
+      have hp := congrArg (fun v ↦ (P⁻¹).val *ᵥ v) hcol2
+      rw [Matrix.mulVec_mulVec, show (P⁻¹).val * P.val = 1 from Units.inv_mul P,
         Matrix.one_mulVec, Matrix.mulVec_zero, ← Matrix.mulVec_mulVec] at hp
       exact hp
-    let v := Q.1 *ᵥ Pi.single (2 : Fin 3) (1 : K)
+    let v := Q.val *ᵥ Pi.single (2 : Fin 3) (1 : K)
     have h01 := hA_mulVec _ (skewThreeElem_mem 3 ![1, 0, 0])
     have h02 := hA_mulVec _ (skewThreeElem_mem 3 ![0, 1, 0])
     have hv0 : v 0 = 0 := by
@@ -643,7 +648,7 @@ theorem not_areSubspaceEquiv_skewThreeSubspace_le_compression {K : Type*} [Field
     exact hv (funext fun i ↦ by fin_cases i <;> assumption)
   · intro hsub
     let φ : W →ₗ[K] (Fin 2 → K) :=
-      { toFun := fun M ↦ ![M.1 0 1, M.1 0 2]
+      { toFun := fun M ↦ ![M.val 0 1, M.val 0 2]
         map_add' := fun _ _ ↦ by ext k; fin_cases k <;> rfl
         map_smul' := fun _ _ ↦ by ext k; fin_cases k <;> rfl }
     have hker : LinearMap.ker φ ≠ ⊥ := by

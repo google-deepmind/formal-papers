@@ -343,27 +343,29 @@ private lemma card_parts_partitionOfSurj {n m : ℕ} {f : Fin n → Fin m}
 
 private noncomputable def surjFiberToFun {n m : ℕ}
     (P : Finpartition (Finset.univ : Finset (Fin n)))
-    (f : {f : {f : Fin n → Fin m // Function.Surjective f} // partitionOfSurj f.1 f.2 = P}) :
+    (f : {f : {f : Fin n →
+        Fin m // Function.Surjective f} // partitionOfSurj f.val f.property = P}) :
     Fin m ≃ P.parts :=
   Equiv.ofBijective
-    (fun j ↦ ⟨Finset.univ.filter (fun i ↦ f.1.1 i = j), by
-      rw [← congrArg Finpartition.parts f.2, parts_partitionOfSurj]
+    (fun j ↦ ⟨Finset.univ.filter (fun i ↦ f.val.val i = j), by
+      rw [← congrArg Finpartition.parts f.property, parts_partitionOfSurj]
       exact Finset.mem_image.mpr ⟨j, Finset.mem_univ _, rfl⟩⟩)
-    ⟨fun _ _ h ↦ fiber_injective_of_surjective f.1.2 (congrArg Subtype.val h), fun ⟨_, hB⟩ ↦ by
-      rw [← congrArg Finpartition.parts f.2, parts_partitionOfSurj] at hB
+    ⟨fun _ _ h ↦ fiber_injective_of_surjective f.val.property
+        (congrArg Subtype.val h), fun ⟨_, hB⟩ ↦ by
+      rw [← congrArg Finpartition.parts f.property, parts_partitionOfSurj] at hB
       rcases Finset.mem_image.mp hB with ⟨j, _, rfl⟩; exact ⟨j, rfl⟩⟩
 
 private noncomputable def surjFiberEquiv {n m : ℕ}
     (P : Finpartition (Finset.univ : Finset (Fin n))) :
-    {f : {f : Fin n → Fin m // Function.Surjective f} // partitionOfSurj f.1 f.2 = P} ≃
+    {f : {f : Fin n → Fin m // Function.Surjective f} // partitionOfSurj f.val f.property = P} ≃
       (Fin m ≃ P.parts) where
   toFun := surjFiberToFun P
   invFun e :=
     let g : Fin n → Fin m := fun i ↦ e.symm ⟨P.part i, P.part_mem.mpr (Finset.mem_univ i)⟩
     have hg : Function.Surjective g := fun j ↦ by
-      obtain ⟨i, hi⟩ := P.nonempty_of_mem_parts (e j).2
+      obtain ⟨i, hi⟩ := P.nonempty_of_mem_parts (e j).property
       have hsub : (⟨P.part i, P.part_mem.mpr (Finset.mem_univ i)⟩ : P.parts) = e j :=
-        Subtype.ext (P.part_eq_of_mem (e j).2 hi)
+        Subtype.ext (P.part_eq_of_mem (e j).property hi)
       exact ⟨i, by simp only [g, hsub, Equiv.symm_apply_apply]⟩
     have hP : partitionOfSurj g hg = P := by
       apply Finpartition.ext; rw [parts_partitionOfSurj]; ext B
@@ -371,32 +373,32 @@ private noncomputable def surjFiberEquiv {n m : ℕ}
       refine ⟨fun ⟨j, hj⟩ ↦ ?_, fun hB ↦ ⟨e.symm ⟨B, hB⟩, by
         ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, g, Equiv.symm_apply_eq,
           Equiv.apply_symm_apply, Subtype.mk.injEq]; exact P.part_eq_iff_mem hB⟩⟩
-      have hEq : Finset.univ.filter (fun i ↦ g i = j) = (e j).1 := by
+      have hEq : Finset.univ.filter (fun i ↦ g i = j) = (e j).val := by
         ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, g, Equiv.symm_apply_eq,
-          Subtype.ext_iff]; exact P.part_eq_iff_mem (e j).2
-      exact hj ▸ hEq ▸ (e j).2
+          Subtype.ext_iff]; exact P.part_eq_iff_mem (e j).property
+      exact hj ▸ hEq ▸ (e j).property
     ⟨⟨g, hg⟩, hP⟩
   left_inv f := by
     apply Subtype.ext; apply Subtype.ext; funext i; dsimp only
     apply (surjFiberToFun P f).injective; rw [Equiv.apply_symm_apply]
     apply Subtype.ext; dsimp only [surjFiberToFun, Equiv.ofBijective_apply]
-    have hmem : Finset.univ.filter (fun x ↦ f.1.1 x = f.1.1 i) ∈ P.parts := by
-      rw [← congrArg Finpartition.parts f.2, parts_partitionOfSurj]
-      exact Finset.mem_image.mpr ⟨f.1.1 i, Finset.mem_univ _, rfl⟩
+    have hmem : Finset.univ.filter (fun x ↦ f.val.val x = f.val.val i) ∈ P.parts := by
+      rw [← congrArg Finpartition.parts f.property, parts_partitionOfSurj]
+      exact Finset.mem_image.mpr ⟨f.val.val i, Finset.mem_univ _, rfl⟩
     exact P.part_eq_of_mem hmem (Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩)
   right_inv e := by
     apply Equiv.ext; intro j; apply Subtype.ext; ext x
     simp only [surjFiberToFun, Equiv.ofBijective_apply, Finset.mem_filter, Finset.mem_univ,
       true_and, Equiv.symm_apply_eq, Subtype.ext_iff]
-    exact P.part_eq_iff_mem (e j).2
+    exact P.part_eq_iff_mem (e j).property
 
 private lemma card_surj_fiber {n m : ℕ} (P : Finpartition (Finset.univ : Finset (Fin n)))
     (hPm : P.parts.card = m) :
     (Finset.univ.filter fun f : {f : Fin n → Fin m // Function.Surjective f} ↦
-        partitionOfSurj f.1 f.2 = P).card = m.factorial := by
+        partitionOfSurj f.val f.property = P).card = m.factorial := by
   classical
   rw [← Fintype.card_subtype (p := fun f : {f : Fin n → Fin m // Function.Surjective f} ↦
-    partitionOfSurj f.1 f.2 = P), Fintype.card_congr (surjFiberEquiv P)]
+    partitionOfSurj f.val f.property = P), Fintype.card_congr (surjFiberEquiv P)]
   have eP : Fin m ≃ P.parts := (Fintype.equivFinOfCardEq (by simpa using hPm)).symm
   rw [Fintype.card_congr (Equiv.equivCongr (Equiv.refl (Fin m)) eP.symm), Fintype.card_perm,
     Fintype.card_fin]
@@ -442,10 +444,10 @@ private lemma egfPowSeq_succ (a : ℕ → R) (m n : ℕ) :
           ∏ j : Fin (m + 1), a (Finset.univ.filter (fun i ↦ f i = j)).card) =
         egfPowSeq a m S.card * a (n - S.card) := fun S ↦ by
     let eS : {f : Fin n → Fin (m + 1) // pre f = S} ≃ (S → Fin m) :=
-      { toFun := fun f x ↦ ⟨(f.1 x.1).val, by
-          have hx : x.1 ∈ pre f.1 := by rw [f.2]; exact x.2
-          have hne : (f.1 x.1).val ≠ m := fun h ↦ (Finset.mem_filter.mp hx).2 (Fin.ext h)
-          have hlt := (f.1 x.1).isLt; omega⟩
+      { toFun := fun f x ↦ ⟨(f.val x.val).val, by
+          have hx : x.val ∈ pre f.val := by rw [f.property]; exact x.property
+          have hne : (f.val x.val).val ≠ m := fun h ↦ (Finset.mem_filter.mp hx).2 (Fin.ext h)
+          have hlt := (f.val x.val).isLt; omega⟩
         invFun := fun g ↦ ⟨fun i ↦ if hi : i ∈ S then (g ⟨i, hi⟩).castSucc else Fin.last m, by
           ext i; simp only [pre, Finset.mem_filter, Finset.mem_univ, true_and]
           split_ifs with hi
@@ -574,14 +576,16 @@ theorem factorial_smul_coeff_exp_subst_egf {a : ℕ → R} (ha0 : a 0 = 0) (n : 
       Finset.sum_subtype surjSet (p := fun f : Fin n → Fin m ↦ Function.Surjective f)
         (fun f ↦ by simp [surjSet]) _,
       ← Finset.sum_fiberwise_of_maps_to
-        (g := fun f : {f : Fin n → Fin m // Function.Surjective f} ↦ partitionOfSurj f.1 f.2)
+        (g := fun f : {f : Fin n →
+            Fin m // Function.Surjective f} ↦ partitionOfSurj f.val f.property)
         (t := Finset.univ.filter fun P : Finpartition (Finset.univ : Finset (Fin n)) ↦
           P.parts.card = m)
-        (fun f _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, card_parts_partitionOfSurj f.2⟩),
+        (fun f _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, card_parts_partitionOfSurj
+            f.property⟩),
       Finset.mul_sum]
     · refine Finset.sum_congr rfl fun P hP ↦ ?_
       rw [Finset.sum_congr rfl fun f hf ↦ by
-          rw [prod_partitionOfSurj a f.2, (Finset.mem_filter.mp hf).2],
+          rw [prod_partitionOfSurj a f.property, (Finset.mem_filter.mp hf).2],
         Finset.sum_const, card_surj_fiber P (Finset.mem_filter.mp hP).2, nsmul_eq_mul,
         ← mul_assoc, inv_factorial_mul_factorial, one_mul]
   calc

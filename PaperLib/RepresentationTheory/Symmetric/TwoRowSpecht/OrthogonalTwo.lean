@@ -22,6 +22,12 @@ orthogonal complement `(S^{(m - 2, 2)})^⊥` and the kernel characterization of 
 over an arbitrary field `F` (both `(2 : F) ≠ 0` and `(2 : F) = 0`), and proves explicit
 composition formulas for `ψ_{2, 1} ∘ ψ^↑_{1, 2}` and `ψ_{2, 0} ∘ ψ^↑_{1, 2}` over any
 commutative ring under standard Lean axioms.
+
+## References
+
+* Joshua E. Ducey, Colby J. Sherwood, *A representation-theoretic computation of the rank of
+  $1$-intersection incidence matrices: $2$-subsets vs. $n$-subsets*, arXiv:2205.04660 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -91,19 +97,19 @@ theorem tabloidForm_twoRowInclusionHom_eq_twoRowUpInclusionHom (R : Type*) [Comm
         twoRowInclusionHom_single, twoRowUpInclusionHom_single,
         twoRowPermutationModuleEquiv_single, twoRowPermutationModuleEquiv_single,
         permutationForm_single_right, permutationForm_single_left, mul_one, one_mul,
-        MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply,
-        MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+        MonoidAlgebra.coeff_sum, sum_apply,
+        MonoidAlgebra.coeff_sum, sum_apply]
       set S := twoRowTabloidEquivFinset m k hk q₁
       set T := twoRowTabloidEquivFinset m j hj q₂
       have hL : (∑ U : {U : Finset (Fin m) // U.card = j},
-          (if U.1 ⊆ S.1 then MonoidAlgebra.single U (1 : R) else 0).coeff T) =
-          if T.1 ⊆ S.1 then (1 : R) else 0 := by
+          (if U.val ⊆ S.val then MonoidAlgebra.single U (1 : R) else 0).coeff T) =
+          if T.val ⊆ S.val then (1 : R) else 0 := by
         rw [Fintype.sum_eq_single T]
         · split_ifs <;> simp
         · intro U hU; split_ifs <;> simp [hU]
       have hR : (∑ U : {U : Finset (Fin m) // U.card = k},
-          (if T.1 ⊆ U.1 then MonoidAlgebra.single U (1 : R) else 0).coeff S) =
-          if T.1 ⊆ S.1 then (1 : R) else 0 := by
+          (if T.val ⊆ U.val then MonoidAlgebra.single U (1 : R) else 0).coeff S) =
+          if T.val ⊆ S.val then (1 : R) else 0 := by
         rw [Fintype.sum_eq_single S]
         · split_ifs <;> simp
         · intro U hU; split_ifs <;> simp [hU]
@@ -142,7 +148,7 @@ private lemma twoRowUpInclusionHom_zero_allOnesPermVec (R : Type*) [CommRing R] 
         (1 : R) := by
     rw [allOnesPermVec_def R hm0, allOnesSubsetVec_def,
       Fintype.sum_eq_single (⟨∅, Finset.card_empty⟩ : {S : Finset (Fin m) // S.card = 0})
-        (fun T hT ↦ absurd (Subtype.ext (Finset.card_eq_zero.mp T.2)) hT)]
+        (fun T hT ↦ absurd (Subtype.ext (Finset.card_eq_zero.mp T.property)) hT)]
     exact twoRowPermutationModuleEquiv_symm_single R m 0 hm0 ⟨∅, Finset.card_empty⟩ 1
   rw [h0]
   change twoRowPermutationModuleEquiv R m k hk (twoRowUpInclusionHom R hm0 hk _) = _
@@ -207,7 +213,7 @@ private noncomputable def singletonSub {m : ℕ} (x : Fin m) :
 
 private lemma singletonSub_eq {m : ℕ} (S : {S : Finset (Fin m) // S.card = 1}) :
     ∃ x : Fin m, S = singletonSub x := by
-  obtain ⟨x, hx⟩ := Finset.card_eq_one.mp S.2; exact ⟨x, Subtype.ext hx⟩
+  obtain ⟨x, hx⟩ := Finset.card_eq_one.mp S.property; exact ⟨x, Subtype.ext hx⟩
 
 private lemma singletonSub_inj {m : ℕ} {x y : Fin m} :
     singletonSub x = singletonSub y ↔ x = y :=
@@ -230,47 +236,43 @@ private lemma coeff_twoRowUpInclusionHom_one_two (R : Type*) [CommRing R] {m : �
   induction g using MonoidAlgebra.induction_linear with
   | zero => simp
   | add g₁ g₂ h₁ h₂ =>
-    simp only [map_add, MonoidAlgebra.coeff_add, Finsupp.add_apply, h₁, h₂]; ring
+    simp only [map_add, MonoidAlgebra.coeff_add, add_apply, h₁, h₂]; ring
   | single q r =>
     have hs : MonoidAlgebra.single q r = r • MonoidAlgebra.single q (1 : R) := by
       rw [MonoidAlgebra.smul_single, smul_eq_mul, mul_one r]
     rw [hs]
-    simp only [map_smul, MonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul, ← mul_add]
+    simp only [map_smul, MonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul, ← mul_add]
     congr 1
     rw [twoRowUpInclusionHom_single, twoRowPermutationModuleEquiv_single,
-      MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+      MonoidAlgebra.coeff_sum, sum_apply]
     obtain ⟨x, hx⟩ := singletonSub_eq (twoRowTabloidEquivFinset m 1 hm1 q)
     rw [hx, Fintype.sum_eq_single (pairSub a b hab)]
     · simp only [singletonSub, pairSub, Finset.singleton_subset_iff, Finset.mem_insert,
         Finset.mem_singleton, MonoidAlgebra.coeff_single, Finsupp.single_apply]
-      have hxa : (⟨{x}, Finset.card_singleton x⟩ : {S : Finset (Fin m) // S.card = 1}) =
-          ⟨{a}, Finset.card_singleton a⟩ ↔ x = a := singletonSub_inj
-      have hxb : (⟨{x}, Finset.card_singleton x⟩ : {S : Finset (Fin m) // S.card = 1}) =
-          ⟨{b}, Finset.card_singleton b⟩ ↔ x = b := singletonSub_inj
       rcases eq_or_ne x a with rfl | hne_a
-      · simp [hxb, hab]
+      · simp [hab.symm]
       · rcases eq_or_ne x b with rfl | hne_b
-        · simp [hxa, hne_a]
-        · simp [hxa, hxb, hne_a, hne_b]
+        · simp [hne_a.symm]
+        · simp [hne_a, hne_b, hne_a.symm, hne_b.symm]
     · intro S hS; split_ifs <;> simp [hS]
 
 private def nextFin {m : ℕ} (hm : 2 ≤ m) (x : Fin m) : Fin m :=
-  ⟨(x.1 + 1) % m, Nat.mod_lt _ (by omega)⟩
+  ⟨(x.val + 1) % m, Nat.mod_lt _ (by omega)⟩
 
 private lemma ne_nextFin {m : ℕ} (hm : 2 ≤ m) (x : Fin m) : x ≠ nextFin hm x := by
   intro h
-  have hv : x.1 = (x.1 + 1) % m := congrArg Fin.val h
-  have hx := x.2
-  by_cases hlt : x.1 + 1 < m
+  have hv : x.val = (x.val + 1) % m := congrArg Fin.val h
+  have hx := x.isLt
+  by_cases hlt : x.val + 1 < m
   · rw [Nat.mod_eq_of_lt hlt] at hv; omega
   · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)] at hv; omega
 
 private lemma ne_nextFin_two {m : ℕ} (hm : 3 ≤ m) (x : Fin m) :
-    x ≠ ⟨(x.1 + 2) % m, Nat.mod_lt _ (by omega)⟩ := by
+    x ≠ ⟨(x.val + 2) % m, Nat.mod_lt _ (by omega)⟩ := by
   intro h
-  have hv : x.1 = (x.1 + 2) % m := congrArg Fin.val h
-  have hx := x.2
-  by_cases hlt : x.1 + 2 < m
+  have hv : x.val = (x.val + 2) % m := congrArg Fin.val h
+  have hx := x.isLt
+  by_cases hlt : x.val + 2 < m
   · rw [Nat.mod_eq_of_lt hlt] at hv; omega
   · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)] at hv; omega
 
@@ -284,7 +286,7 @@ private lemma eq_smul_allOnesPermVec_of_coeff_eq (R : Type*) [CommRing R] {m : �
   rw [map_smul, allOnesPermVec_def, LinearEquiv.apply_symm_apply]
   apply MonoidAlgebra.coeff_injective; ext S
   obtain ⟨x, rfl⟩ := singletonSub_eq S
-  rw [MonoidAlgebra.coeff_smul, Finsupp.smul_apply, allOnesSubsetVec_coeff, smul_eq_mul, mul_one c]
+  rw [MonoidAlgebra.coeff_smul, smul_apply, allOnesSubsetVec_coeff, smul_eq_mul, mul_one c]
   exact hc x
 
 /-- When `(2 : F) ≠ 0` and `4 ≤ m`, the upward inclusion map `ψ^↑_{1, 2}` is injective. -/
@@ -301,17 +303,17 @@ theorem twoRowUpInclusionHom_one_two_injective_of_two_ne_zero (F : Type*) [Field
     have hg0 : twoRowUpInclusionHom F hm1 hm2 g = 0 := hg
     have h0 := congrArg
       (fun v ↦ (twoRowPermutationModuleEquiv F m 2 hm2 v).coeff (pairSub a b hab)) hg0
-    rw [map_zero, MonoidAlgebra.coeff_zero, Finsupp.zero_apply] at h0
+    rw [map_zero, MonoidAlgebra.coeff_zero, zero_apply] at h0
     exact (coeff_twoRowUpInclusionHom_one_two F hm2 g hab).symm.trans h0
   apply (twoRowPermutationModuleEquiv F m 1 hm1).toLinearEquiv.injective
   rw [map_zero]; apply MonoidAlgebra.coeff_injective; ext S
   obtain ⟨a, rfl⟩ := singletonSub_eq S
-  rw [MonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+  rw [MonoidAlgebra.coeff_zero, zero_apply]
   let b : Fin m := nextFin (by omega) a
   let c : Fin m := nextFin (by omega) b
   have hab : a ≠ b := ne_nextFin (by omega) a
   have hbc : b ≠ c := ne_nextFin (by omega) b
-  have hc_val : c = ⟨(a.1 + 2) % m, Nat.mod_lt _ (by omega)⟩ := by
+  have hc_val : c = ⟨(a.val + 2) % m, Nat.mod_lt _ (by omega)⟩ := by
     apply Fin.ext
     dsimp only [c, b, nextFin]
     rw [Nat.mod_add_mod]
@@ -379,7 +381,7 @@ theorem ker_twoRowUpInclusionHom_one_two_eq_allOnes_of_charTwo (F : Type*) [Fiel
       · have hg0 : twoRowUpInclusionHom F hm1 hm2 g = 0 := hg
         have h0 := congrArg
           (fun v ↦ (twoRowPermutationModuleEquiv F m 2 hm2 v).coeff (pairSub x x₀ hne)) hg0
-        rw [map_zero, MonoidAlgebra.coeff_zero, Finsupp.zero_apply,
+        rw [map_zero, MonoidAlgebra.coeff_zero, zero_apply,
           coeff_twoRowUpInclusionHom_one_two F hm2 g hne] at h0
         have hadd := congrArg (· + c) h0
         dsimp only at hadd
@@ -567,7 +569,7 @@ theorem twoRowInclusionHom_one_zero_eq_tabloidForm_smul (R : Type*) [CommRing R]
     rw [allOnesPermVec_def, LinearEquiv.apply_symm_apply, allOnesSubsetVec_def]
     change twoRowPermutationModuleEquiv R m 0 hm0 (twoRowInclusionHom R hm1 hm0 _) = _
     rw [twoRowInclusionHom_single]
-    exact Finset.sum_congr rfl fun T _ ↦ by simp [Finset.card_eq_zero.mp T.2]
+    exact Finset.sum_congr rfl fun T _ ↦ by simp [Finset.card_eq_zero.mp T.property]
 
 /-- For `2 ≤ m`, the tabloid self-pairing of `𝟏_1` in `M^{(m - 1, 1)}` equals `(m : R)`. -/
 theorem tabloidForm_allOnes_allOnes_one (R : Type*) [CommRing R] {m : ℕ} (hm1 : 2 * 1 ≤ m) :
@@ -611,26 +613,26 @@ private lemma coeff_twoRowInclusionHom_two_one (R : Type*) [CommRing R] {m : ℕ
   induction v using MonoidAlgebra.induction_linear with
   | zero => simp
   | add v₁ v₂ h₁ h₂ =>
-    simp only [map_add, MonoidAlgebra.coeff_add, Finsupp.add_apply, Finset.sum_add_distrib, h₁, h₂]
+    simp only [map_add, MonoidAlgebra.coeff_add, add_apply, Finset.sum_add_distrib, h₁, h₂]
   | single q r =>
     have hs : MonoidAlgebra.single q r = r • MonoidAlgebra.single q (1 : R) := by
       rw [MonoidAlgebra.smul_single, smul_eq_mul, mul_one r]
-    rw [hs, map_smul, map_smul, map_smul, MonoidAlgebra.coeff_smul, Finsupp.smul_apply,
+    rw [hs, map_smul, map_smul, map_smul, MonoidAlgebra.coeff_smul, smul_apply,
       smul_eq_mul]
-    simp_rw [MonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul]
+    simp_rw [MonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul]
     rw [← Finset.mul_sum]; congr 1
     rw [twoRowInclusionHom_single, twoRowPermutationModuleEquiv_single,
-      MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply, Fintype.sum_eq_single (singletonSub x)
+      MonoidAlgebra.coeff_sum, sum_apply, Fintype.sum_eq_single (singletonSub x)
         (fun T hT ↦ by split_ifs <;> simp [hT])]
     set S := twoRowTabloidEquivFinset m 2 hm2 q
     simp only [MonoidAlgebra.coeff_single, Finsupp.single_apply, singletonSub,
       Finset.singleton_subset_iff]
-    by_cases hxS : x ∈ S.1
+    by_cases hxS : x ∈ S.val
     · rw [ite_eq_left_iff.mpr (fun h ↦ absurd hxS h), MonoidAlgebra.coeff_single,
         Finsupp.single_apply, ite_eq_left_iff.mpr (fun h ↦ absurd rfl h)]
       obtain ⟨y₀, hy₀⟩ := Finset.card_eq_one.mp
-        (show (S.1.erase x).card = 1 by rw [Finset.card_erase_of_mem hxS, S.2])
-      have hy₀_mem : y₀ ∈ S.1.erase x := by rw [hy₀]; exact Finset.mem_singleton_self y₀
+        (show (S.val.erase x).card = 1 by rw [Finset.card_erase_of_mem hxS, S.property])
+      have hy₀_mem : y₀ ∈ S.val.erase x := by rw [hy₀]; exact Finset.mem_singleton_self y₀
       have hy₀_ne : y₀ ≠ x := (Finset.mem_erase.mp hy₀_mem).1
       have hS_eq : S = pairSub x y₀ hy₀_ne.symm := Subtype.ext <| by
         rw [← Finset.insert_erase hxS, hy₀]; rfl
@@ -640,15 +642,15 @@ private lemma coeff_twoRowInclusionHom_two_one (R : Type*) [CommRing R] {m : ℕ
         have hyx : y ≠ x := (Finset.mem_erase.mp hy).1
         rw [dite_eq_right hyx.symm]
         refine ite_eq_right_iff.mpr fun hEq ↦ ?_
-        have hyS : y ∈ S.1 := by rw [hEq]; simp [pairSub]
-        have : y ∈ S.1.erase x := Finset.mem_erase.mpr ⟨hyx, hyS⟩
+        have hyS : y ∈ S.val := by rw [← hEq]; simp [pairSub]
+        have : y ∈ S.val.erase x := Finset.mem_erase.mpr ⟨hyx, hyS⟩
         rw [hy₀, Finset.mem_singleton] at this; exact absurd this hne
       · intro h; exact absurd (Finset.mem_erase.mpr ⟨hy₀_ne, Finset.mem_univ _⟩) h
-    · rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hxS), MonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+    · rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hxS), MonoidAlgebra.coeff_zero, zero_apply]
       symm; refine Finset.sum_eq_zero fun y hy ↦ ?_
       have hyx : y ≠ x := (Finset.mem_erase.mp hy).1
       rw [dite_eq_right hyx.symm]
-      exact ite_eq_right_iff.mpr fun hEq ↦ absurd (by rw [hEq]; simp [pairSub]) hxS
+      exact ite_eq_right_iff.mpr fun hEq ↦ absurd (by rw [← hEq]; simp [pairSub]) hxS
 
 /-- **Explicit composition formula `ψ_{2, 1} ∘ ψ^↑_{1, 2}`**: over any commutative ring `R` and
 `4 ≤ m`, `ψ_{2, 1}(ψ^↑_{1, 2}(g)) = (m - 2) • g + ⟨g, 𝟏_1⟩ • 𝟏_1`. -/
@@ -685,8 +687,8 @@ theorem twoRowInclusionHom_two_one_comp_upInclusion (R : Type*) [CommRing R] {m 
     · exact coeff_twoRowUpInclusionHom_one_two R hm2 g hxy
   rw [Finset.sum_congr rfl hsum, Finset.sum_add_distrib, Finset.sum_const,
     Finset.card_erase_of_mem (Finset.mem_univ x), Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
-    map_add, map_smul, map_smul, MonoidAlgebra.coeff_add, Finsupp.add_apply,
-    MonoidAlgebra.coeff_smul, MonoidAlgebra.coeff_smul, Finsupp.smul_apply, Finsupp.smul_apply,
+    map_add, map_smul, map_smul, MonoidAlgebra.coeff_add, add_apply,
+    MonoidAlgebra.coeff_smul, MonoidAlgebra.coeff_smul, smul_apply, smul_apply,
     tabloidForm_allOnes_one R hm1, allOnesPermVec_def, show twoRowPermutationModuleEquiv R m 1 hm1
       ((twoRowPermutationModuleEquiv R m 1 hm1).toLinearEquiv.symm (allOnesSubsetVec R m 1)) =
       allOnesSubsetVec R m 1 from
@@ -716,10 +718,10 @@ theorem twoRowInclusionHom_two_zero_comp_upInclusion (R : Type*) [CommRing R] {m
           allOnesPermVec R hm0 := fun v ↦ by
     apply (twoRowPermutationModuleEquiv R m 0 hm0).toLinearEquiv.injective
     apply MonoidAlgebra.coeff_injective; ext T
-    have hT : T = ⟨∅, Finset.card_empty⟩ := Subtype.ext (Finset.card_eq_zero.mp T.2)
+    have hT : T = ⟨∅, Finset.card_empty⟩ := Subtype.ext (Finset.card_eq_zero.mp T.property)
     subst hT
     rw [map_smul, allOnesPermVec_def R hm0, LinearEquiv.apply_symm_apply, MonoidAlgebra.coeff_smul,
-      Finsupp.smul_apply, allOnesSubsetVec_coeff, smul_eq_mul, mul_one]
+      smul_apply, allOnesSubsetVec_coeff, smul_eq_mul, mul_one]
     have h1 : ((twoRowPermutationModuleEquiv R m 0 hm0).toLinearEquiv
         (twoRowInclusionHom R hm2 hm0 v)).coeff ⟨∅, Finset.card_empty⟩ =
         tabloidForm (R := R) (Nat.Partition.twoRow m 0 hm0)
@@ -730,7 +732,7 @@ theorem twoRowInclusionHom_two_zero_comp_upInclusion (R : Type*) [CommRing R] {m
           allOnesSubsetVec R m 0 from
           (twoRowPermutationModuleEquiv R m 0 hm0).toLinearEquiv.apply_symm_apply _,
         allOnesSubsetVec_def, Fintype.sum_eq_single ⟨∅, Finset.card_empty⟩
-          (fun U hU ↦ absurd (Subtype.ext (Finset.card_eq_zero.mp U.2)) hU),
+          (fun U hU ↦ absurd (Subtype.ext (Finset.card_eq_zero.mp U.property)) hU),
         permutationForm_single_right, mul_one]; rfl
     rw [h1, tabloidForm_twoRowInclusionHom_eq_twoRowUpInclusionHom R hm2 hm0 v _,
       twoRowUpInclusionHom_zero_allOnesPermVec R hm2]

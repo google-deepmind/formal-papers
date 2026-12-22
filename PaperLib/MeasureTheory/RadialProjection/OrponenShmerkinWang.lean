@@ -74,6 +74,8 @@ two-set pillar under standard Lean axioms are proved privately in this module.
 - T. Orponen, P. Shmerkin, and H. Wang, *Kaufman and Falconer estimates for radial projections and
   a continuum version of Beck's theorem*, Geom. Funct. Anal. 34 (2024), no. 1, 164–201,
   DOI `10.1007/s00039-024-00660-3`, higher-dimensions section.
+* Paige Bright, Ben Lund, Thang Pham, *On a radial projection conjecture and pinned directions
+  in finite spaces*, arXiv:2311.05127 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -138,7 +140,7 @@ private theorem base_case_radialProj_twoSet_closedBall :
   have hproj_univ : EuclideanSpace.radialProjSet (0 : EuclideanSpace ℝ (Fin 2)) Y = univ := by
     ext u
     have hu1 : ‖(u : EuclideanSpace ℝ (Fin 2))‖ = 1 := by
-      have hmem := u.2
+      have hmem := u.property
       simp only [Metric.mem_sphere, dist_zero_right] at hmem
       exact hmem
     simp only [EuclideanSpace.mem_radialProjSet_iff, mem_univ, iff_true, Set.mem_sdiff,
@@ -425,17 +427,17 @@ private lemma hausdorffMeasure_eq_zero_iff_isSmallSphereBallCover {d : ℕ} {r :
         _ = η / (4 * (2 : ℝ) ^ (n + 1)) :=
             Real.rpow_inv_rpow (by positivity) hr.ne'
     let I : Set ℕ := {n | (t n).Nonempty}
-    choose xc hxc using fun n : I ↦ n.2
-    let ρ : I → ℝ := fun n ↦ (Metric.ediam (t n.1)).toReal + a n.1
+    choose xc hxc using fun n : I ↦ n.property
+    let ρ : I → ℝ := fun n ↦ (Metric.ediam (t n.val)).toReal + a n.val
     have hρ_pos : ∀ n : I, 0 < ρ n := fun n ↦ by
       dsimp only [ρ]
-      linarith [ENNReal.toReal_nonneg (a := Metric.ediam (t n.1)), ha_pos n.1]
+      linarith [ENNReal.toReal_nonneg (a := Metric.ediam (t n.val)), ha_pos n.val]
     have hρ_le : ∀ n : I, 2 * ρ n ≤ η := fun n ↦ by
-      have hd_le : (Metric.ediam (t n.1)).toReal ≤ η / 4 := by
-        have hmono := ENNReal.toReal_mono ENNReal.ofReal_ne_top (htdiam n.1)
+      have hd_le : (Metric.ediam (t n.val)).toReal ≤ η / 4 := by
+        have hmono := ENNReal.toReal_mono ENNReal.ofReal_ne_top (htdiam n.val)
         rwa [ENNReal.toReal_ofReal (by positivity)] at hmono
       dsimp only [ρ]
-      linarith [ha_le_quarter n.1]
+      linarith [ha_le_quarter n.val]
     have hS_sub : S ⊆ ⋃ n : I, Metric.ball (xc n) (ρ n) := by
       intro x hxS
       rcases mem_iUnion.mp (hSt hxS) with ⟨n, hxn⟩
@@ -451,17 +453,17 @@ private lemma hausdorffMeasure_eq_zero_iff_isSmallSphereBallCover {d : ℕ} {r :
     obtain ⟨F, hSF⟩ := hS.elim_finite_subcover (fun n : I ↦ Metric.ball (xc n) (ρ n))
       (fun _ ↦ Metric.isOpen_ball) hS_sub
     let e := F.equivFin
-    refine ⟨⋃ i : Fin F.card, Metric.ball (xc (e.symm i).1) (ρ (e.symm i).1),
-      ⟨F.card, fun i ↦ xc (e.symm i).1, fun i ↦ ρ (e.symm i).1,
+    refine ⟨⋃ i : Fin F.card, Metric.ball (xc (e.symm i).val) (ρ (e.symm i).val),
+      ⟨F.card, fun i ↦ xc (e.symm i).val, fun i ↦ ρ (e.symm i).val,
         fun i ↦ ⟨hρ_pos _, hρ_le _⟩, ?_, rfl⟩, ?_⟩
-    · rw [Fintype.sum_equiv e.symm _ (fun n : F ↦ (2 * ρ n.1) ^ r) (fun _ ↦ rfl),
+    · rw [Fintype.sum_equiv e.symm _ (fun n : F ↦ (2 * ρ n.val) ^ r) (fun _ ↦ rfl),
         Finset.univ_eq_attach, Finset.sum_attach F (fun n ↦ (2 * ρ n) ^ r)]
       have hterm : ∀ n ∈ F, (2 * ρ n) ^ r ≤
-          (4 : ℝ) ^ r * ((Metric.ediam (t n.1)).toReal) ^ r + (4 * a n.1) ^ r := fun n _ ↦ by
-        set u : ℝ := (Metric.ediam (t n.1)).toReal
-        set v : ℝ := a n.1
+          (4 : ℝ) ^ r * ((Metric.ediam (t n.val)).toReal) ^ r + (4 * a n.val) ^ r := fun n _ ↦ by
+        set u : ℝ := (Metric.ediam (t n.val)).toReal
+        set v : ℝ := a n.val
         have hu : 0 ≤ u := ENNReal.toReal_nonneg
-        have hv : 0 ≤ v := (ha_pos n.1).le
+        have hv : 0 ≤ v := (ha_pos n.val).le
         have h2 : 2 * (u + v) ≤ max (4 * u) (4 * v) := by
           rcases le_total u v with huv | hvu
           · exact le_trans (by linarith) (le_max_right _ _)
@@ -478,30 +480,30 @@ private lemma hausdorffMeasure_eq_zero_iff_isSmallSphereBallCover {d : ℕ} {r :
               rw [Real.mul_rpow (by norm_num) hu]
       have hsum_le := Finset.sum_le_sum hterm
       rw [Finset.sum_add_distrib, ← Finset.mul_sum] at hsum_le
-      have hF_diam : ∑ n ∈ F, ((Metric.ediam (t n.1)).toReal) ^ r < η / (2 * (4 : ℝ) ^ r) := by
-        have hF_enn : ENNReal.ofReal (∑ n ∈ F, ((Metric.ediam (t n.1)).toReal) ^ r) ≤
+      have hF_diam : ∑ n ∈ F, ((Metric.ediam (t n.val)).toReal) ^ r < η / (2 * (4 : ℝ) ^ r) := by
+        have hF_enn : ENNReal.ofReal (∑ n ∈ F, ((Metric.ediam (t n.val)).toReal) ^ r) ≤
             ∑' k, ⨆ (_ : (t k).Nonempty), Metric.ediam (t k) ^ r := by
           rw [ENNReal.ofReal_sum_of_nonneg (fun n _ ↦ Real.rpow_nonneg ENNReal.toReal_nonneg r)]
           let G : Finset ℕ := F.map ⟨Subtype.val, Subtype.val_injective⟩
-          have hG : ∑ n ∈ F, ENNReal.ofReal (((Metric.ediam (t n.1)).toReal) ^ r) =
+          have hG : ∑ n ∈ F, ENNReal.ofReal (((Metric.ediam (t n.val)).toReal) ^ r) =
               ∑ k ∈ G, ⨆ (_ : (t k).Nonempty), Metric.ediam (t k) ^ r := by
             rw [Finset.sum_map]
             refine Finset.sum_congr rfl fun n _ ↦ ?_
-            have hn : (t n.1).Nonempty := n.2
+            have hn : (t n.val).Nonempty := n.property
             simp only [Function.Embedding.coeFn_mk]
             rw [ciSup_pos hn]
-            have hne_top : Metric.ediam (t n.1) ≠ ⊤ :=
-              ((htdiam n.1).trans_lt ENNReal.ofReal_lt_top).ne
+            have hne_top : Metric.ediam (t n.val) ≠ ⊤ :=
+              ((htdiam n.val).trans_lt ENNReal.ofReal_lt_top).ne
             rw [← ENNReal.ofReal_rpow_of_nonneg ENNReal.toReal_nonneg hr.le,
               ENNReal.ofReal_toReal hne_top]
           rw [hG]
           exact CompleteLattice.summable.sum_le_tsum G (fun _ _ ↦ zero_le)
         exact (ENNReal.ofReal_lt_ofReal_iff hε_pos).mp (hF_enn.trans_lt htsum)
-      have hF_a : ∑ n ∈ F, (4 * a n.1) ^ r ≤ η / 4 := by
+      have hF_a : ∑ n ∈ F, (4 * a n.val) ^ r ≤ η / 4 := by
         let G : Finset ℕ := F.map ⟨Subtype.val, Subtype.val_injective⟩
-        have h1 : ∑ n ∈ F, (4 * a n.1) ^ r ≤ ∑ k ∈ G, η / (4 * (2 : ℝ) ^ (k + 1)) := by
+        have h1 : ∑ n ∈ F, (4 * a n.val) ^ r ≤ ∑ k ∈ G, η / (4 * (2 : ℝ) ^ (k + 1)) := by
           rw [Finset.sum_map]
-          exact Finset.sum_le_sum fun n _ ↦ ha_pow n.1
+          exact Finset.sum_le_sum fun n _ ↦ ha_pow n.val
         have hgeom : Summable (fun k : ℕ ↦ (η / 4) * ((1 / 2 : ℝ) ^ (k + 1))) :=
           ((summable_geometric_two).comp_injective (add_left_injective 1)).mul_left (η / 4)
         have h2 : ∑ k ∈ G, η / (4 * (2 : ℝ) ^ (k + 1)) ≤
@@ -524,7 +526,7 @@ private lemma hausdorffMeasure_eq_zero_iff_isSmallSphereBallCover {d : ℕ} {r :
             norm_num
           rw [hhalf, mul_one]
         exact h1.trans (h2.trans_eq h3)
-      have hmul : (4 : ℝ) ^ r * ∑ n ∈ F, ((Metric.ediam (t n.1)).toReal) ^ r < η / 2 := by
+      have hmul : (4 : ℝ) ^ r * ∑ n ∈ F, ((Metric.ediam (t n.val)).toReal) ^ r < η / 2 := by
         have hlt := mul_lt_mul_of_pos_left hF_diam h4r_pos
         have hsimp : (4 : ℝ) ^ r * (η / (2 * (4 : ℝ) ^ r)) = η / 2 := by
           field_simp [h4r_pos.ne']
@@ -552,7 +554,7 @@ private lemma hausdorffMeasure_eq_zero_iff_isSmallSphereBallCover {d : ℕ} {r :
     have hSt : S ⊆ ⋃ n, t n := by
       intro x hx
       rcases mem_iUnion.mp (hSU hx) with ⟨i, hi⟩
-      exact mem_iUnion.mpr ⟨i.1, by simp [t, i.2, hi]⟩
+      exact mem_iUnion.mpr ⟨i.val, by simp [t, i.isLt, hi]⟩
     have htdiam : ∀ n, Metric.ediam (t n) ≤ δ := fun n ↦ by
       by_cases h : n < N
       · simp only [t, h, ↓reduceDIte]
@@ -567,7 +569,7 @@ private lemma hausdorffMeasure_eq_zero_iff_isSmallSphereBallCover {d : ℕ} {r :
       rw [tsum_eq_sum (s := Finset.range N)]
       · rw [Finset.sum_range]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
-        simp [t, i.2]
+        simp [t, i.isLt]
       · intro n hn
         have hge : ¬ n < N := by simpa [Finset.mem_range] using hn
         simp [t, hge]

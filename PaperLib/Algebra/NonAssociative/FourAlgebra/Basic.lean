@@ -31,9 +31,16 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
   `FourAlgebra.sq_mul_mul_eq_zero_of_isUnit_cube_sub`, `FourAlgebra.sq_mul_mul_eq_zero`
 - `FourAlgebra.char3GuzzoCounterexampleMul`, `FourAlgebra.isFourAlgebra_char3GuzzoCounterexample`,
   `FourAlgebra.char3GuzzoCounterexample_witness_ne_zero`
+
+## References
+
+* G. Militaru, *Crossed products of 4-algebras. Applications*, arXiv:2204.09474 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
+
+open scoped NonUnitalAlgEquiv
 
 namespace FourAlgebra
 
@@ -90,8 +97,8 @@ theorem isFourAlgebra_congr {R A B : Type*} [NonUnitalNonAssocSemiring A]
 instance NonUnitalSubalgebra.instIsFourAlgebra {R A : Type*} [CommSemiring R]
     [NonUnitalNonAssocSemiring A] [Module R A] [IsFourAlgebra A]
     (S : NonUnitalSubalgebra R A) : IsFourAlgebra S where
-  mul_comm a b := Subtype.ext (IsFourAlgebra.mul_comm a.1 b.1)
-  sq_sq_zero a := Subtype.ext (IsFourAlgebra.sq_sq_zero a.1)
+  mul_comm a b := Subtype.ext (IsFourAlgebra.mul_comm a.val b.val)
+  sq_sq_zero a := Subtype.ext (IsFourAlgebra.sq_sq_zero a.val)
 
 end CoreClass
 

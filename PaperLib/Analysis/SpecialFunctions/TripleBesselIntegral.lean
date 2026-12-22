@@ -36,6 +36,12 @@ for orders `l₁ l₂ l₃ : ℤ` and positive frequencies `a₁ a₂ a₃ : ℝ
   `Real.integrableOn_tripleBesselGaussian`, `Real.tripleBesselIntegral`.
 * `Real.tendsto_tripleBesselPartial_of_nondegenerate`: improper integral convergence for positive
   non-collinear frequencies.
+
+## References
+
+* Djordje Bogdanović, Marija Dimitrijević Ćirić, Stefan Djordjević, Richard J. Szabo, *BV
+  quantization of $ϕ^3$-theory on $λ$-Minkowski space: Tree-level correlation functions*,
+  arXiv:2604.28114 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

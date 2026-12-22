@@ -96,6 +96,11 @@ coordinate sequences.
 * Literature: Yu. M. Kabanov and Ch. Stricker, *A teacher's note on no-arbitrage criteria*,
   Séminaire de Probabilités XXXV, Lecture Notes in Math. 1755, Springer, 2001, pp. 149–152,
   Lemma 2.
+
+## References
+
+* Lóránt Nagy, Miklós Rásonyi, *On the utility problem in a market where price impact is
+  transient*, arXiv:2511.12093 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -31,6 +31,11 @@ low-exponent regime $c \le v$.
 
 - `FiniteField.sum_cyclotomic_unionBound_lt_one`: the rational union-bound inequality
   $\sum_{b = 0}^{c - 1} \frac{\ell^{c - b - 1}(\ell - 1)}{d_b \, q^{\ell^b d_b}} < 1$.
+
+## References
+
+* Patrik Lundström, *An infinite completely normal basis theorem*, arXiv:2610.22247 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

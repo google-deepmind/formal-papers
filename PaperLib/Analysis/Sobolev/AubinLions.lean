@@ -324,7 +324,7 @@ private lemma exists_norm_le_add_norm_gelfandDual {ι : V →L[ℝ] H} (hι : Is
       have hvy : j₀ y v = 0 := by rw [hy]; rfl
       simpa [j₀] using hvy
     have hyy : ⟪(y : H), (y : H)⟫_ℝ = 0 :=
-      Submodule.mem_orthogonal_singleton_iff_inner_right.mp (hsub y.2)
+      Submodule.mem_orthogonal_singleton_iff_inner_right.mp (hsub y.property)
     ext
     exact inner_self_eq_zero.mp hyy
   obtain ⟨C, hC, hbound⟩ := hι₀.exists_norm_le_mul_norm_add_mul_norm (i := ι₀.toLinearMap) hj₀ hη

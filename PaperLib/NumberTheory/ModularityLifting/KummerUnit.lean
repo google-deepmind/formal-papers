@@ -138,12 +138,20 @@ private lemma kummerRawUnit_gal_eigenspace {p : ℕ} [hp : Fact p.Prime]
   have hact_f (b : (ZMod p)ˣ) :
       Units.map ((MulSemiringAction.toRingEquiv Gal(Kp/ℚ) (𝓞 Kp)
         (AlgEquiv.restrictNormalHom Kp σ)).toRingHom : 𝓞 Kp →* 𝓞 Kp) (f b) = f (a * b) := by
-    dsimp only [f, Kp]
-    rw [realUnitAct_comp, ← map_mul]
-    have hmul : σ * (galEquivZMod p K).symm b = (galEquivZMod p K).symm (a * b) := by
-      apply (galEquivZMod p K).injective
-      simp [a]
-    rw [hmul]
+    have hres :
+        AlgEquiv.restrictNormalHom Kp σ *
+          AlgEquiv.restrictNormalHom Kp ((galEquivZMod p K).symm b) =
+        AlgEquiv.restrictNormalHom Kp ((galEquivZMod p K).symm (a * b)) :=
+      (congrArg (· * AlgEquiv.restrictNormalHom Kp ((galEquivZMod p K).symm b))
+        (congrArg (AlgEquiv.restrictNormalHom Kp)
+          ((galEquivZMod p K).symm_apply_apply σ).symm)).trans <|
+      ((map_mul (AlgEquiv.restrictNormalHom Kp)
+        ((galEquivZMod p K).symm a) ((galEquivZMod p K).symm b)).symm).trans <|
+      congrArg (AlgEquiv.restrictNormalHom Kp) (map_mul (galEquivZMod p K).symm a b).symm
+    exact (realUnitAct_comp _ _ _).trans <|
+      congrArg (fun g : Gal(Kp/ℚ) ↦
+        Units.map ((MulSemiringAction.toRingEquiv Gal(Kp/ℚ) (𝓞 Kp) g).toRingHom : 𝓞 Kp →* 𝓞 Kp)
+          (cyclotomicUnit p hp3 (kummerPrimitiveRoot p))) hres
   have hf_mem (b : (ZMod p)ˣ) : f b ∈ cyclotomicUnitSubgroup p hp3 :=
     cyclotomicUnitSubgroup_gal_invariant hp3 _ (cyclotomicUnit_mem_cyclotomicUnitSubgroup hp3 _)
   have hdiff (c : (ZMod p)ˣ) :
@@ -213,8 +221,8 @@ private def kummerUnitOfI {p : ℕ} [Fact p.Prime] (m : Finset.Icc 2 ((p - 1) / 
   Units.mk0 ((m : ℕ) : ZMod p) (by
     intro h0
     have hdvd : p ∣ (m : ℕ) := (ZMod.natCast_eq_zero_iff _ _).mp h0
-    have hm1 : 2 ≤ (m : ℕ) := (Finset.mem_Icc.mp m.2).1
-    have hm2 : (m : ℕ) ≤ (p - 1) / 2 := (Finset.mem_Icc.mp m.2).2
+    have hm1 : 2 ≤ (m : ℕ) := (Finset.mem_Icc.mp m.property).1
+    have hm2 : (m : ℕ) ≤ (p - 1) / 2 := (Finset.mem_Icc.mp m.property).2
     have hle : p ≤ (m : ℕ) := Nat.le_of_dvd (by omega) hdvd
     omega)
 
@@ -241,12 +249,12 @@ private lemma cyclotomicUnit_basis_indep {p : ℕ} [hp : Fact p.Prime] (hp5 : 5 
     ext j; simp [coord]
   have hcoord_mul (u v : (𝓞 Kp)ˣ) : coord (u * v) = coord u + coord v := by
     ext j
-    simp only [coord, Pi.add_apply, QuotientGroup.mk_mul, ofMul_mul, map_add, Finsupp.add_apply,
+    simp only [coord, Pi.add_apply, QuotientGroup.mk_mul, ofMul_mul, map_add, add_apply,
       Int.cast_add]
   have hcoord_zpow (u : (𝓞 Kp)ˣ) (z : ℤ) : coord (u ^ z) = (z : ℚ) • coord u := by
     ext j
     simp only [coord, Pi.smul_apply, smul_eq_mul, QuotientGroup.mk_zpow, ofMul_zpow, map_zsmul,
-      Finsupp.coe_smul, Pi.smul_apply, Int.cast_mul]
+      FunLike.coe_smul, Pi.smul_apply, Int.cast_mul]
   have hcoord_pow (u : (𝓞 Kp)ˣ) (k : ℕ) : coord (u ^ k) = (k : ℚ) • coord u := by
     simpa [zpow_natCast] using hcoord_zpow u k
   have hcoord_torsion {u : (𝓞 Kp)ˣ} (hu : u ∈ NumberField.Units.torsion Kp) : coord u = 0 := by
@@ -369,7 +377,7 @@ private lemma cyclotomicUnit_basis_indep {p : ℕ} [hp : Fact p.Prime] (hp5 : 5 
           Finsupp.single_apply, Pi.single_apply]
         by_cases hij : i = j
         · subst hij; simp
-        · simp [hij, Ne.symm hij]
+        · simp [hij]
       rw [← hu_eq]
       have hsm : (N : ℚ)⁻¹ • ((N : ℚ) • coord u) = coord u := by
         rw [smul_smul, inv_mul_cancel₀ hN_ne, one_smul]
@@ -595,8 +603,8 @@ lemma kummerUnit_not_pow_cyclotomic {p : ℕ} [hp : Fact p.Prime] (hp3 : 3 ≤ p
     have hunitOfI_inj : Function.Injective unitOfI := by
       intro m₁ m₂ h
       have h1 : ((m₁ : ℕ) : ZMod p) = ((m₂ : ℕ) : ZMod p) := congrArg Units.val h
-      have hlt1 : (m₁ : ℕ) < p := by have := (Finset.mem_Icc.mp m₁.2).2; omega
-      have hlt2 : (m₂ : ℕ) < p := by have := (Finset.mem_Icc.mp m₂.2).2; omega
+      have hlt1 : (m₁ : ℕ) < p := by have := (Finset.mem_Icc.mp m₁.property).2; omega
+      have hlt2 : (m₂ : ℕ) < p := by have := (Finset.mem_Icc.mp m₂.property).2; omega
       have hv1 := ZMod.val_natCast_of_lt hlt1
       have hv2 := ZMod.val_natCast_of_lt hlt2
       exact Subtype.ext (by rw [← hv1, ← hv2, h1])
@@ -609,15 +617,15 @@ lemma kummerUnit_not_pow_cyclotomic {p : ℕ} [hp : Fact p.Prime] (hp3 : 3 ≤ p
       rcases Finset.mem_image.mp hx2 with ⟨m₂, _, heq⟩
       have hval1 : ((unitOfI m₁ : (ZMod p)ˣ) : ZMod p).val = (m₁ : ℕ) := by
         simp only [unitOfI, kummerUnitOfI_val]
-        exact ZMod.val_natCast_of_lt (by have := (Finset.mem_Icc.mp m₁.2).2; omega)
+        exact ZMod.val_natCast_of_lt (by have := (Finset.mem_Icc.mp m₁.property).2; omega)
       have hval2 : ((-unitOfI m₂ : (ZMod p)ˣ) : ZMod p).val = p - (m₂ : ℕ) := by
         rw [Units.val_neg, ZMod.neg_val,
           ite_eq_right_iff.mpr (fun h ↦ absurd h (unitOfI m₂).ne_zero)]
         simp only [unitOfI, kummerUnitOfI_val]
-        rw [ZMod.val_natCast_of_lt (by have := (Finset.mem_Icc.mp m₂.2).2; omega)]
+        rw [ZMod.val_natCast_of_lt (by have := (Finset.mem_Icc.mp m₂.property).2; omega)]
       have h12 : (m₁ : ℕ) = p - (m₂ : ℕ) := by rw [← hval1, ← heq, hval2]
-      have hm1 := (Finset.mem_Icc.mp m₁.2).2
-      have hm2 := (Finset.mem_Icc.mp m₂.2).2
+      have hm1 := (Finset.mem_Icc.mp m₁.property).2
+      have hm2 := (Finset.mem_Icc.mp m₂.property).2
       omega
     have hdisj_pm : Disjoint pm1S (posS ∪ negS) := by
       rw [Finset.disjoint_left]
@@ -631,15 +639,15 @@ lemma kummerUnit_not_pow_cyclotomic {p : ℕ} [hp : Fact p.Prime] (hp3 : 3 ≤ p
           simp [Units.val_neg, ZMod.neg_val, ZMod.val_one]
       rcases Finset.mem_union.mp hx2 with hx2 | hx2
       · rcases Finset.mem_image.mp hx2 with ⟨m, _, rfl⟩
-        have hm1 := (Finset.mem_Icc.mp m.2).1
-        have hm2 := (Finset.mem_Icc.mp m.2).2
+        have hm1 := (Finset.mem_Icc.mp m.property).1
+        have hm2 := (Finset.mem_Icc.mp m.property).2
         have hval : ((unitOfI m : (ZMod p)ˣ) : ZMod p).val = (m : ℕ) := by
           simp only [unitOfI, kummerUnitOfI_val]
           exact ZMod.val_natCast_of_lt (by omega)
         rw [hval] at hxval; omega
       · rcases Finset.mem_image.mp hx2 with ⟨m, _, rfl⟩
-        have hm1 := (Finset.mem_Icc.mp m.2).1
-        have hm2 := (Finset.mem_Icc.mp m.2).2
+        have hm1 := (Finset.mem_Icc.mp m.property).1
+        have hm2 := (Finset.mem_Icc.mp m.property).2
         have hval : ((-unitOfI m : (ZMod p)ˣ) : ZMod p).val = p - (m : ℕ) := by
           rw [Units.val_neg, ZMod.neg_val,
             ite_eq_right_iff.mpr (fun h ↦ absurd h (unitOfI m).ne_zero)]
@@ -834,7 +842,7 @@ theorem nontrivial_realUnitQuotEigenspace_of_kummerUnit_is_pow
   let ζ : K := IsCyclotomicExtension.zeta p ℚ K
   obtain ⟨β, hβ⟩ := hpow
   -- Step 1: Adjust `β` by a power of `ζ` so it lies in `K⁺`.
-  let τ : Gal(K/ℚ) := cyclotomicComplexConj p
+  let τ := cyclotomicComplexConj p
   have hβ_ne : β ≠ 0 := by
     intro h0
     rw [h0, zero_pow hp.out.ne_zero] at hβ
@@ -845,7 +853,7 @@ theorem nontrivial_realUnitQuotEigenspace_of_kummerUnit_is_pow
     exact hη_ne hβ
   have hτ_η : τ ((((kummerUnit p hp3 k : 𝓞 Kp) : Kp) : K)) =
       (((kummerUnit p hp3 k : 𝓞 Kp) : Kp) : K) := by
-    have hmem := ((kummerUnit p hp3 k : 𝓞 Kp) : Kp).2
+    have hmem := ((kummerUnit p hp3 k : 𝓞 Kp) : Kp).property
     rw [IntermediateField.mem_fixedField_iff] at hmem
     exact hmem τ (Subgroup.mem_zpowers τ)
   have hratio_pow : (τ β / β) ^ p = 1 := by
@@ -900,7 +908,7 @@ theorem nontrivial_realUnitQuotEigenspace_of_kummerUnit_is_pow
   let αKp : Kp := ⟨α, hα_mem⟩
   have hαKp_pow : αKp ^ p = ((kummerUnit p hp3 k : 𝓞 Kp) : Kp) := Subtype.ext hα_pow
   have hα_int : IsIntegral ℤ αKp :=
-    IsIntegral.of_pow hp.out.pos (hαKp_pow ▸ (kummerUnit p hp3 k : 𝓞 Kp).2)
+    IsIntegral.of_pow hp.out.pos (hαKp_pow ▸ (kummerUnit p hp3 k : 𝓞 Kp).property)
   have hα_inv_int : IsIntegral ℤ αKp⁻¹ := by
     have hpow_inv : (αKp⁻¹) ^ p = ((((kummerUnit p hp3 k)⁻¹ : (𝓞 Kp)ˣ) : 𝓞 Kp) : Kp) := by
       rw [inv_pow, hαKp_pow]
@@ -909,7 +917,7 @@ theorem nontrivial_realUnitQuotEigenspace_of_kummerUnit_is_pow
         rw [← map_mul, ← Units.val_mul, mul_inv_cancel, Units.val_one, map_one]
       exact (eq_inv_of_mul_eq_one_right h1).symm
     exact IsIntegral.of_pow hp.out.pos
-      (hpow_inv ▸ (((kummerUnit p hp3 k)⁻¹ : (𝓞 Kp)ˣ) : 𝓞 Kp).2)
+      (hpow_inv ▸ (((kummerUnit p hp3 k)⁻¹ : (𝓞 Kp)ˣ) : 𝓞 Kp).property)
   have hαKp_ne : αKp ≠ 0 := fun h ↦ hβ_ne (by
     have h0 : α = 0 := congrArg Subtype.val h
     have h1 := congrArg (· ^ p) h0

@@ -45,6 +45,11 @@ homogeneous assignings on regular chain groups (`Matroid.homCircuitAssigning`,
   `Matroid.IsProperAssigning.exists_nonempty_properHomChainSet`,
   `Matroid.assigningPoly_eq_zero_of_not_isProperAssigning`,
   `Matroid.properHomChainSet_eq_empty_of_not_isProperAssigning`.
+
+## References
+
+* Houshan Fu, *Polynomials counting group colorings in graphs*, arXiv:2409.12404 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -70,18 +75,18 @@ equals `1` if `α₀ C = 0` for every circuit `C ⊆ X`, and `0` otherwise. -/
 noncomputable def compatIndicator (M : Matroid α) (α₀ : CircuitAssigning M)
     (X : Set α) : ℤ := by
   classical
-  exact if (∀ C : {C : Set α // M.IsCircuit C}, C.1 ⊆ X → α₀ C = 0) then 1 else 0
+  exact if (∀ C : {C : Set α // M.IsCircuit C}, C.val ⊆ X → α₀ C = 0) then 1 else 0
 
 /-- Unfolded definition of `Matroid.compatIndicator`. -/
 theorem compatIndicator_def (M : Matroid α) (α₀ : CircuitAssigning M) (X : Set α) :
     compatIndicator M α₀ X =
-      @ite ℤ (∀ C : {C : Set α // M.IsCircuit C}, C.1 ⊆ X → α₀ C = 0)
+      @ite ℤ (∀ C : {C : Set α // M.IsCircuit C}, C.val ⊆ X → α₀ C = 0)
         (Classical.propDecidable _) 1 0 := by rfl
 
 /-- Characterization of `compatIndicator M α₀ X = 1`. -/
 @[simp]
 theorem compatIndicator_eq_one_iff (M : Matroid α) (α₀ : CircuitAssigning M) (X : Set α) :
-    compatIndicator M α₀ X = 1 ↔ ∀ C : {C : Set α // M.IsCircuit C}, C.1 ⊆ X → α₀ C = 0 := by
+    compatIndicator M α₀ X = 1 ↔ ∀ C : {C : Set α // M.IsCircuit C}, C.val ⊆ X → α₀ C = 0 := by
   classical
   rw [compatIndicator_def]; split_ifs with h
   · exact iff_of_true rfl h
@@ -90,7 +95,7 @@ theorem compatIndicator_eq_one_iff (M : Matroid α) (α₀ : CircuitAssigning M)
 /-- Characterization of `compatIndicator M α₀ X = 0`. -/
 @[simp]
 theorem compatIndicator_eq_zero_iff (M : Matroid α) (α₀ : CircuitAssigning M) (X : Set α) :
-    compatIndicator M α₀ X = 0 ↔ ∃ C : {C : Set α // M.IsCircuit C}, C.1 ⊆ X ∧ α₀ C ≠ 0 := by
+    compatIndicator M α₀ X = 0 ↔ ∃ C : {C : Set α // M.IsCircuit C}, C.val ⊆ X ∧ α₀ C ≠ 0 := by
   classical
   rw [compatIndicator_def]; split_ifs with h
   · exact iff_of_false one_ne_zero fun ⟨C, hCX, hne⟩ ↦ hne (h C hCX)
@@ -123,17 +128,17 @@ theorem compatIndicator_eq_one_of_subset {α₀ : CircuitAssigning M} (hXY : X �
 /-- Restriction of a circuit assigning `α₀` on `M` to the deletion `M ＼ {e}`. -/
 def deleteElemAssigning (M : Matroid α) (e : α) (α₀ : CircuitAssigning M) :
     CircuitAssigning (M ＼ {e}) :=
-  fun C ↦ α₀ ⟨C.1, C.2.of_delete⟩
+  fun C ↦ α₀ ⟨C.val, C.property.of_delete⟩
 
 /-- Unfolded definition of `Matroid.deleteElemAssigning`. -/
 theorem deleteElemAssigning_def (M : Matroid α) (e : α) (α₀ : CircuitAssigning M) :
-    deleteElemAssigning M e α₀ = fun C ↦ α₀ ⟨C.1, C.2.of_delete⟩ := by rfl
+    deleteElemAssigning M e α₀ = fun C ↦ α₀ ⟨C.val, C.property.of_delete⟩ := by rfl
 
 /-- Evaluation of `deleteElemAssigning` on a circuit of `M ＼ {e}`. -/
 @[simp]
 theorem deleteElemAssigning_apply (M : Matroid α) (e : α) (α₀ : CircuitAssigning M)
     (C : {C : Set α // (M ＼ {e}).IsCircuit C}) :
-    deleteElemAssigning M e α₀ C = α₀ ⟨C.1, C.2.of_delete⟩ := by rfl
+    deleteElemAssigning M e α₀ C = α₀ ⟨C.val, C.property.of_delete⟩ := by rfl
 
 private lemma isCircuit_insert_of_contractElem_not_isCircuit
     {C : Set α} (hC : (M ／ {e}).IsCircuit C) (hnot : ¬ M.IsCircuit C) :
@@ -152,30 +157,30 @@ private lemma isCircuit_insert_of_contractElem_not_isCircuit
 noncomputable def contractElemAssigning (M : Matroid α) (e : α) (α₀ : CircuitAssigning M) :
     CircuitAssigning (M ／ {e}) := by
   classical
-  exact fun C ↦ if h : M.IsCircuit C.1 then α₀ ⟨C.1, h⟩
-    else α₀ ⟨insert e C.1, isCircuit_insert_of_contractElem_not_isCircuit C.2 h⟩
+  exact fun C ↦ if h : M.IsCircuit C.val then α₀ ⟨C.val, h⟩
+    else α₀ ⟨insert e C.val, isCircuit_insert_of_contractElem_not_isCircuit C.property h⟩
 
 /-- Unfolded definition of `Matroid.contractElemAssigning`. -/
 theorem contractElemAssigning_def (M : Matroid α) (e : α) (α₀ : CircuitAssigning M)
     (C : {C : Set α // (M ／ {e}).IsCircuit C}) :
     contractElemAssigning M e α₀ C =
-      @dite (Fin 2) (M.IsCircuit C.1) (Classical.propDecidable _)
-        (fun h ↦ α₀ ⟨C.1, h⟩)
-        (fun h ↦ α₀ ⟨insert e C.1, by
-          obtain ⟨C', hC', hCC', hC'ss⟩ := C.2.exists_subset_isCircuit_of_contract
+      @dite (Fin 2) (M.IsCircuit C.val) (Classical.propDecidable _)
+        (fun h ↦ α₀ ⟨C.val, h⟩)
+        (fun h ↦ α₀ ⟨insert e C.val, by
+          obtain ⟨C', hC', hCC', hC'ss⟩ := C.property.exists_subset_isCircuit_of_contract
           have heC' : e ∈ C' := by
             by_contra he
             exact h ((Subset.antisymm (fun x hx ↦ (hC'ss hx).elim id
               fun hxe ↦ (he (hxe ▸ hx)).elim) hCC') ▸ hC')
           exact (Subset.antisymm (fun x hx ↦ (hC'ss hx).elim (fun hxC ↦ mem_insert_of_mem e hxC)
-            fun hxe ↦ hxe ▸ mem_insert e C.1) (insert_subset heC' hCC')) ▸ hC'⟩) := by
+            fun hxe ↦ hxe ▸ mem_insert e C.val) (insert_subset heC' hCC')) ▸ hC'⟩) := by
   rfl
 
 /-- Evaluation of `contractElemAssigning` when `C` is a circuit of `M`. -/
 @[simp]
 theorem contractElemAssigning_of_isCircuit (M : Matroid α) (e : α) (α₀ : CircuitAssigning M)
-    {C : {C : Set α // (M ／ {e}).IsCircuit C}} (h : M.IsCircuit C.1) :
-    contractElemAssigning M e α₀ C = α₀ ⟨C.1, h⟩ := by
+    {C : {C : Set α // (M ／ {e}).IsCircuit C}} (h : M.IsCircuit C.val) :
+    contractElemAssigning M e α₀ C = α₀ ⟨C.val, h⟩ := by
   classical
   rw [contractElemAssigning_def]; split_ifs; rfl
 
@@ -183,11 +188,11 @@ theorem contractElemAssigning_of_isCircuit (M : Matroid α) (e : α) (α₀ : Ci
 @[simp]
 theorem contractElemAssigning_of_insert_isCircuit (M : Matroid α) (e : α)
     (α₀ : CircuitAssigning M) {C : {C : Set α // (M ／ {e}).IsCircuit C}}
-    (h : M.IsCircuit (insert e C.1)) :
-    contractElemAssigning M e α₀ C = α₀ ⟨insert e C.1, h⟩ := by
+    (h : M.IsCircuit (insert e C.val)) :
+    contractElemAssigning M e α₀ C = α₀ ⟨insert e C.val, h⟩ := by
   classical
-  have hnot : ¬ M.IsCircuit C.1 := fun hC ↦ (C.2.subset_ground
-    (hC.eq_of_subset_isCircuit h (subset_insert e C.1) ▸ mem_insert e C.1)).2 rfl
+  have hnot : ¬ M.IsCircuit C.val := fun hC ↦ (C.property.subset_ground
+    (hC.eq_of_subset_isCircuit h (subset_insert e C.val) ▸ mem_insert e C.val)).2 rfl
   rw [contractElemAssigning_def]; split_ifs; rfl
 
 /-- Compatibility indicator on `S ⊆ M.E \ {e}` agrees between `M` and `M ＼ {e}`. -/
@@ -230,7 +235,7 @@ noncomputable def homCircuitAssigning {E : Set α} {N : AddSubgroup (α → ℤ)
     (ψ : N →+ A) : CircuitAssigning (chainGroupMatroid E N) := by
   classical
   exact fun C ↦
-    let hex := (hN.chainGroupMatroid_isCircuit_iff hE C.1).mp C.2
+    let hex := (hN.chainGroupMatroid_isCircuit_iff hE C.val).mp C.property
     if ψ ⟨Classical.choose hex, prim_mem (Classical.choose_spec hex).1⟩ = 0 then 0 else 1
 
 /-- Unfolded definition of `Matroid.homCircuitAssigning`. -/
@@ -239,9 +244,10 @@ theorem homCircuitAssigning_def {E : Set α} {N : AddSubgroup (α → ℤ)}
     (ψ : N →+ A) (C : {C : Set α // (chainGroupMatroid E N).IsCircuit C}) :
     homCircuitAssigning hN hE ψ C =
       @ite (Fin 2)
-        (ψ ⟨Classical.choose ((hN.chainGroupMatroid_isCircuit_iff hE C.1).mp C.2),
+        (ψ ⟨Classical.choose ((hN.chainGroupMatroid_isCircuit_iff hE C.val).mp C.property),
           (isElementaryChain_iff.mp (isPrimitiveChain_iff.mp
-            (Classical.choose_spec ((hN.chainGroupMatroid_isCircuit_iff hE C.1).mp C.2)).1).1).1⟩
+            (Classical.choose_spec
+                ((hN.chainGroupMatroid_isCircuit_iff hE C.val).mp C.property)).1).1).1⟩
           = 0)
         (Classical.propDecidable _) 0 1 := by rfl
 
@@ -256,11 +262,11 @@ only if `ψ` vanishes on any primitive chain `c ∈ N` having support `C`. -/
 theorem homCircuitAssigning_eq_zero_iff {E : Set α} {N : AddSubgroup (α → ℤ)}
     (hN : IsRegularChainGroup E N) (hE : E.Finite) {A : Type*} [AddCommGroup A]
     (ψ : N →+ A) (C : {C : Set α // (chainGroupMatroid E N).IsCircuit C})
-    {c : α → ℤ} (hc : IsPrimitiveChain N c) (hsupp : Function.support c = C.1) :
+    {c : α → ℤ} (hc : IsPrimitiveChain N c) (hsupp : Function.support c = C.val) :
     homCircuitAssigning hN hE ψ C = 0 ↔
       ψ ⟨c, (isElementaryChain_iff.mp (isPrimitiveChain_iff.mp hc).1).1⟩ = 0 := by
   classical
-  let hex := (hN.chainGroupMatroid_isCircuit_iff hE C.1).mp C.2
+  let hex := (hN.chainGroupMatroid_isCircuit_iff hE C.val).mp C.property
   let c₀ := Classical.choose hex
   have hc₀ := Classical.choose_spec hex
   have hvan : ψ ⟨c₀, prim_mem hc₀.1⟩ = 0 ↔ ψ ⟨c, prim_mem hc⟩ = 0 := by
@@ -277,7 +283,7 @@ theorem homCircuitAssigning_eq_zero_iff {E : Set α} {N : AddSubgroup (α → �
 theorem homCircuitAssigning_eq_one_iff {E : Set α} {N : AddSubgroup (α → ℤ)}
     (hN : IsRegularChainGroup E N) (hE : E.Finite) {A : Type*} [AddCommGroup A]
     (ψ : N →+ A) (C : {C : Set α // (chainGroupMatroid E N).IsCircuit C})
-    {c : α → ℤ} (hc : IsPrimitiveChain N c) (hsupp : Function.support c = C.1) :
+    {c : α → ℤ} (hc : IsPrimitiveChain N c) (hsupp : Function.support c = C.val) :
     homCircuitAssigning hN hE ψ C = 1 ↔
       ψ ⟨c, (isElementaryChain_iff.mp (isPrimitiveChain_iff.mp hc).1).1⟩ ≠ 0 := by
   have h0 := homCircuitAssigning_eq_zero_iff hN hE ψ C hc hsupp
@@ -290,7 +296,7 @@ theorem homCircuitAssigning_eq_one_iff {E : Set α} {N : AddSubgroup (α → ℤ
 theorem homCircuitAssigning_zero {E : Set α} {N : AddSubgroup (α → ℤ)}
     (hN : IsRegularChainGroup E N) (hE : E.Finite) (A : Type*) [AddCommGroup A] :
     homCircuitAssigning hN hE (0 : N →+ A) = 0 := by
-  funext C; obtain ⟨c, hc, hsupp⟩ := (hN.chainGroupMatroid_isCircuit_iff hE C.1).mp C.2
+  funext C; obtain ⟨c, hc, hsupp⟩ := (hN.chainGroupMatroid_isCircuit_iff hE C.val).mp C.property
   rw [Pi.zero_apply, homCircuitAssigning_eq_zero_iff hN hE (0 : N →+ A) C hc hsupp]; rfl
 
 /-- A circuit assigning `α₀` on `M : Matroid α` is *homogeneous* if `M` is realized by a finite
@@ -301,8 +307,8 @@ def IsHomogeneousAssigning (M : Matroid α) (α₀ : CircuitAssigning M) : Prop 
     (A : Type u) (_ : AddCommGroup A) (_ : Finite A) (ψ : N →+ A)
     (hM : chainGroupMatroid M.E N = M),
     ∀ C : {C : Set α // M.IsCircuit C},
-      homCircuitAssigning hN hE ψ ⟨C.1, (congr_arg (fun K : Matroid α ↦ K.IsCircuit C.1) hM).mpr
-        C.2⟩ = α₀ C
+      homCircuitAssigning hN hE ψ ⟨C.val, (congr_arg (fun K : Matroid α ↦ K.IsCircuit C.val) hM).mpr
+        C.property⟩ = α₀ C
 
 /-- Unfolded definition of `Matroid.IsHomogeneousAssigning`. -/
 theorem isHomogeneousAssigning_def (M : Matroid α) (α₀ : CircuitAssigning M) :
@@ -312,7 +318,8 @@ theorem isHomogeneousAssigning_def (M : Matroid α) (α₀ : CircuitAssigning M)
         (hM : chainGroupMatroid M.E N = M),
         ∀ C : {C : Set α // M.IsCircuit C},
           homCircuitAssigning hN hE ψ
-            ⟨C.1, (congr_arg (fun K : Matroid α ↦ K.IsCircuit C.1) hM).mpr C.2⟩ = α₀ C) := by
+            ⟨C.val, (congr_arg (fun K : Matroid α ↦ K.IsCircuit C.val) hM).mpr C.property⟩ =
+                α₀ C) := by
   rfl
 
 /-- Characterization of `Matroid.IsHomogeneousAssigning`. -/
@@ -323,7 +330,8 @@ theorem isHomogeneousAssigning_iff {M : Matroid α} {α₀ : CircuitAssigning M}
         (hM : chainGroupMatroid M.E N = M),
         ∀ C : {C : Set α // M.IsCircuit C},
           homCircuitAssigning hN hE ψ
-            ⟨C.1, (congr_arg (fun K : Matroid α ↦ K.IsCircuit C.1) hM).mpr C.2⟩ = α₀ C := Iff.rfl
+            ⟨C.val, (congr_arg (fun K : Matroid α ↦ K.IsCircuit C.val) hM).mpr C.property⟩ =
+                α₀ C := Iff.rfl
 
 /-- Universe-polymorphic constructor for `IsHomogeneousAssigning` from any finite additive abelian
 group `A : Type*` and homomorphism `ψ : N →+ A`, quotienting through `N ⧸ ψ.ker : Type u`. -/
@@ -332,7 +340,7 @@ theorem IsHomogeneousAssigning.of_hom_eq {E : Set α} {N : AddSubgroup (α → �
     (ψ : N →+ A) {M : Matroid α} (hM : chainGroupMatroid E N = M) {α₀ : CircuitAssigning M}
     (hα : ∀ C : {C : Set α // M.IsCircuit C},
       homCircuitAssigning hN hE ψ
-        ⟨C.1, (congr_arg (fun K : Matroid α ↦ K.IsCircuit C.1) hM).mpr C.2⟩ = α₀ C) :
+        ⟨C.val, (congr_arg (fun K : Matroid α ↦ K.IsCircuit C.val) hM).mpr C.property⟩ = α₀ C) :
     IsHomogeneousAssigning M α₀ := by
   obtain rfl : E = M.E := by rw [← hM, chainGroupMatroid_ground]
   let A' : Type u := N ⧸ ψ.ker
@@ -340,11 +348,11 @@ theorem IsHomogeneousAssigning.of_hom_eq {E : Set α} {N : AddSubgroup (α → �
     Finite.of_equiv _ (QuotientAddGroup.quotientKerEquivRange ψ).symm.toEquiv
   let φ : N →+ A' := QuotientAddGroup.mk' ψ.ker
   refine ⟨N, hN, hE, A', inferInstance, inferInstance, φ, hM, fun C ↦ ?_⟩
-  have hC' := isCircuit_cast hM C.2
+  have hC' := isCircuit_cast hM C.property
   rw [← hα C, fin2_eq_iff_eq_zero]
-  obtain ⟨c, hc, hsupp⟩ := (hN.chainGroupMatroid_isCircuit_iff hE C.1).mp hC'
-  rw [homCircuitAssigning_eq_zero_iff hN hE φ ⟨C.1, hC'⟩ hc hsupp,
-    homCircuitAssigning_eq_zero_iff hN hE ψ ⟨C.1, hC'⟩ hc hsupp,
+  obtain ⟨c, hc, hsupp⟩ := (hN.chainGroupMatroid_isCircuit_iff hE C.val).mp hC'
+  rw [homCircuitAssigning_eq_zero_iff hN hE φ ⟨C.val, hC'⟩ hc hsupp,
+    homCircuitAssigning_eq_zero_iff hN hE ψ ⟨C.val, hC'⟩ hc hsupp,
     ← AddMonoidHom.mem_ker (f := φ), QuotientAddGroup.ker_mk', AddMonoidHom.mem_ker]
 
 /-- Every `homCircuitAssigning` induced by a finite additive abelian group `A : Type*` in any
@@ -383,7 +391,7 @@ private lemma isPrimitiveChain_of_isCircuit {E : Set α} {N : AddSubgroup (α �
 
 private lemma isHomogeneousAssigning_congr {M₁ M₂ : Matroid α} (hM : M₁ = M₂)
     {α₁ : CircuitAssigning M₁} {α₂ : CircuitAssigning M₂}
-    (hα : ∀ C : {C : Set α // M₂.IsCircuit C}, α₁ ⟨C.1, isCircuit_cast hM C.2⟩ = α₂ C) :
+    (hα : ∀ C : {C : Set α // M₂.IsCircuit C}, α₁ ⟨C.val, isCircuit_cast hM C.property⟩ = α₂ C) :
     IsHomogeneousAssigning M₁ α₁ → IsHomogeneousAssigning M₂ α₂ := by
   subst hM; intro h; convert h using 1; exact (funext hα).symm
 
@@ -391,16 +399,16 @@ private noncomputable def contractElemChainGroupEquiv {E : Set α} {N : AddSubgr
     (hN : IsRegularChainGroup E N) (e : α) (heNL : ¬ (chainGroupMatroid E N).IsLoop e) :
     N ≃+ contractElemChainGroup E N e :=
   let toHom : N →+ contractElemChainGroup E N e :=
-    { toFun := fun f ↦ ⟨(E \ {e}).indicator f.1,
-        (mem_contractElemChainGroup_iff E N e _).mpr ⟨f.1, f.2, rfl⟩⟩
+    { toFun := fun f ↦ ⟨(E \ {e}).indicator f.val,
+        (mem_contractElemChainGroup_iff E N e _).mpr ⟨f.val, f.property, rfl⟩⟩
       map_zero' := Subtype.ext (by simp)
       map_add' := fun f g ↦ Subtype.ext <| funext fun x ↦ by
         by_cases hx : x ∈ E \ {e} <;> simp [hx] }
   AddEquiv.ofBijective toHom
     ⟨fun f₁ f₂ h ↦ by
-      have hsupp : Function.support (f₁.1 - f₂.1) ⊆ {e} := fun x hx ↦ by
+      have hsupp : Function.support (f₁.val - f₂.val) ⊆ {e} := fun x hx ↦ by
         by_contra hxe
-        have hxE : x ∈ E \ {e} := ⟨hN.support_subset (N.sub_mem f₁.2 f₂.2) hx, hxe⟩
+        have hxE : x ∈ E \ {e} := ⟨hN.support_subset (N.sub_mem f₁.property f₂.property) hx, hxe⟩
         have hx0 := congr_fun (congr_arg Subtype.val h) x
         simp only [toHom, AddMonoidHom.coe_mk, ZeroHom.coe_mk,
           Set.indicator_of_mem hxE] at hx0
@@ -409,16 +417,17 @@ private noncomputable def contractElemChainGroupEquiv {E : Set α} {N : AddSubgr
       · have heNL' : (chainGroupMatroid E N).IsNonloop e :=
           isNonloop_of_not_isLoop (by simpa [chainGroupMatroid_ground] using heE) heNL
         exact Subtype.ext <| sub_eq_zero.mp <|
-          ((chainGroupMatroid_indep_iff hN {e}).mp heNL'.indep).2 _ (N.sub_mem f₁.2 f₂.2) hsupp
+          ((chainGroupMatroid_indep_iff hN {e}).mp heNL'.indep).2 _
+              (N.sub_mem f₁.property f₂.property) hsupp
       · exact Subtype.ext <| sub_eq_zero.mp <| funext fun x ↦ Function.notMem_support.mp fun hx ↦
-          heE (hsupp hx ▸ hN.support_subset (N.sub_mem f₁.2 f₂.2) hx),
+          heE (hsupp hx ▸ hN.support_subset (N.sub_mem f₁.property f₂.property) hx),
     fun g ↦ by
-      obtain ⟨f, hf, hgf⟩ := (mem_contractElemChainGroup_iff E N e g.1).mp g.2
+      obtain ⟨f, hf, hgf⟩ := (mem_contractElemChainGroup_iff E N e g.val).mp g.property
       exact ⟨⟨f, hf⟩, Subtype.ext hgf.symm⟩⟩
 
 private lemma contractElemChainGroupEquiv_apply {E : Set α} {N : AddSubgroup (α → ℤ)}
     (hN : IsRegularChainGroup E N) (e : α) (heNL : ¬ (chainGroupMatroid E N).IsLoop e) (f : N) :
-    (contractElemChainGroupEquiv hN e heNL f).1 = (E \ {e}).indicator f.1 := rfl
+    (contractElemChainGroupEquiv hN e heNL f).val = (E \ {e}).indicator f.val := rfl
 
 private lemma support_sdiff_indicator_eq {E : Set α} {e : α} {f : α → ℤ}
     (hfE : Function.support f ⊆ E) :
@@ -443,64 +452,65 @@ theorem IsHomogeneousAssigning.deleteElem {M : Matroid α} {α₀ : CircuitAssig
   let ψ' : N' →+ A := ψ.comp (AddSubgroup.inclusion fun f hf ↦
     (mem_deleteElemChainGroup_iff N e f).mp hf |>.1)
   refine IsHomogeneousAssigning.of_hom_eq hN' hE.sdiff ψ' hM' fun C ↦ ?_
-  rw [fin2_eq_iff_eq_zero, deleteElemAssigning_apply, ← h_eq ⟨C.1, C.2.of_delete⟩]
-  have hC' := isCircuit_cast hM' C.2
-  have hCM := isCircuit_cast hM C.2.of_delete
-  obtain ⟨c, hc', hsupp⟩ := (hN'.chainGroupMatroid_isCircuit_iff hE.sdiff C.1).mp hC'
+  rw [fin2_eq_iff_eq_zero, deleteElemAssigning_apply, ← h_eq ⟨C.val, C.property.of_delete⟩]
+  have hC' := isCircuit_cast hM' C.property
+  have hCM := isCircuit_cast hM C.property.of_delete
+  obtain ⟨c, hc', hsupp⟩ := (hN'.chainGroupMatroid_isCircuit_iff hE.sdiff C.val).mp hC'
   have hc : IsPrimitiveChain N c :=
     isPrimitiveChain_of_isCircuit hN hCM ((mem_deleteElemChainGroup_iff N e c).mp (prim_mem hc')).1
       (prim_ne hc') hsupp (isPrimitiveChain_iff.mp hc').2
-  rw [homCircuitAssigning_eq_zero_iff hN' hE.sdiff ψ' ⟨C.1, hC'⟩ hc' hsupp,
-    homCircuitAssigning_eq_zero_iff hN hE ψ ⟨C.1, hCM⟩ hc hsupp]; rfl
+  rw [homCircuitAssigning_eq_zero_iff hN' hE.sdiff ψ' ⟨C.val, hC'⟩ hc' hsupp,
+    homCircuitAssigning_eq_zero_iff hN hE ψ ⟨C.val, hCM⟩ hc hsupp]; rfl
 
 private lemma contractElem_hom_eq {E : Set α} {N : AddSubgroup (α → ℤ)}
     (hN : IsRegularChainGroup E N) (hE : E.Finite) {A : Type*} [AddCommGroup A]
     (ψ : N →+ A) {M : Matroid α} (hM : chainGroupMatroid E N = M) {α₀ : CircuitAssigning M}
     (h_eq : ∀ C : {C : Set α // M.IsCircuit C},
-      homCircuitAssigning hN hE ψ ⟨C.1, isCircuit_cast hM C.2⟩ = α₀ C)
+      homCircuitAssigning hN hE ψ ⟨C.val, isCircuit_cast hM C.property⟩ = α₀ C)
     (e : α) (heLoop : ¬ M.IsLoop e) (C : {C : Set α // (M ／ {e}).IsCircuit C}) :
     homCircuitAssigning (hN.contractElem hE e) hE.sdiff
       (ψ.comp (contractElemChainGroupEquiv hN e (not_isLoop_cast hM heLoop)).symm.toAddMonoidHom)
-      ⟨C.1, isCircuit_cast ((hN.chainGroupMatroid_contractElem hE e).trans
-        (congr_arg (· ／ {e}) hM)) C.2⟩ = contractElemAssigning M e α₀ C := by
+      ⟨C.val, isCircuit_cast ((hN.chainGroupMatroid_contractElem hE e).trans
+        (congr_arg (· ／ {e}) hM)) C.property⟩ = contractElemAssigning M e α₀ C := by
   let Φ := contractElemChainGroupEquiv hN e (not_isLoop_cast hM heLoop)
   let ψ' : contractElemChainGroup E N e →+ A := ψ.comp Φ.symm.toAddMonoidHom
   let hN' := hN.contractElem hE e
   let hM' : chainGroupMatroid (E \ {e}) (contractElemChainGroup E N e) = M ／ {e} :=
     (hN.chainGroupMatroid_contractElem hE e).trans (congr_arg (· ／ {e}) hM)
   rw [fin2_eq_iff_eq_zero]
-  have heC : e ∉ C.1 := fun he ↦ (C.2.subset_ground he).2 rfl
-  have hC' := isCircuit_cast hM' C.2
-  by_cases hCM : M.IsCircuit C.1
-  · rw [contractElemAssigning_of_isCircuit M e α₀ hCM, ← h_eq ⟨C.1, hCM⟩]
-    obtain ⟨c, hc, hsupp⟩ := (hN.chainGroupMatroid_isCircuit_iff hE C.1).mp (isCircuit_cast hM hCM)
-    have hΦc : (Φ ⟨c, prim_mem hc⟩).1 = c := Set.indicator_eq_self.mpr fun x hx ↦
-      ⟨hN.support_subset (prim_mem hc) hx, fun h ↦ heC (hsupp ▸ h ▸ hx)⟩
-    have hc' : IsPrimitiveChain (contractElemChainGroup E N e) (Φ ⟨c, prim_mem hc⟩).1 :=
-      isPrimitiveChain_of_isCircuit hN' hC' (Φ ⟨c, prim_mem hc⟩).2
-        (hΦc.symm ▸ prim_ne hc) (hΦc.symm ▸ hsupp) (hΦc.symm ▸ (isPrimitiveChain_iff.mp hc).2)
-    rw [homCircuitAssigning_eq_zero_iff hN' hE.sdiff ψ' ⟨C.1, hC'⟩ hc' (hΦc.symm ▸ hsupp),
-      homCircuitAssigning_eq_zero_iff hN hE ψ ⟨C.1, isCircuit_cast hM hCM⟩ hc hsupp]; simp [ψ']
-  · have hCins : M.IsCircuit (insert e C.1) :=
-      isCircuit_insert_of_contractElem_not_isCircuit C.2 hCM
-    rw [contractElemAssigning_of_insert_isCircuit M e α₀ hCins, ← h_eq ⟨insert e C.1, hCins⟩]
+  have heC : e ∉ C.val := fun he ↦ (C.property.subset_ground he).2 rfl
+  have hC' := isCircuit_cast hM' C.property
+  by_cases hCM : M.IsCircuit C.val
+  · rw [contractElemAssigning_of_isCircuit M e α₀ hCM, ← h_eq ⟨C.val, hCM⟩]
     obtain ⟨c, hc, hsupp⟩ :=
-      (hN.chainGroupMatroid_isCircuit_iff hE (insert e C.1)).mp (isCircuit_cast hM hCins)
-    have hΦ_supp : Function.support (Φ ⟨c, prim_mem hc⟩).1 = C.1 := by
+        (hN.chainGroupMatroid_isCircuit_iff hE C.val).mp (isCircuit_cast hM hCM)
+    have hΦc : (Φ ⟨c, prim_mem hc⟩).val = c := Set.indicator_eq_self.mpr fun x hx ↦
+      ⟨hN.support_subset (prim_mem hc) hx, fun h ↦ heC (hsupp ▸ h ▸ hx)⟩
+    have hc' : IsPrimitiveChain (contractElemChainGroup E N e) (Φ ⟨c, prim_mem hc⟩).val :=
+      isPrimitiveChain_of_isCircuit hN' hC' (Φ ⟨c, prim_mem hc⟩).property
+        (hΦc.symm ▸ prim_ne hc) (hΦc.symm ▸ hsupp) (hΦc.symm ▸ (isPrimitiveChain_iff.mp hc).2)
+    rw [homCircuitAssigning_eq_zero_iff hN' hE.sdiff ψ' ⟨C.val, hC'⟩ hc' (hΦc.symm ▸ hsupp),
+      homCircuitAssigning_eq_zero_iff hN hE ψ ⟨C.val, isCircuit_cast hM hCM⟩ hc hsupp]; simp [ψ']
+  · have hCins : M.IsCircuit (insert e C.val) :=
+      isCircuit_insert_of_contractElem_not_isCircuit C.property hCM
+    rw [contractElemAssigning_of_insert_isCircuit M e α₀ hCins, ← h_eq ⟨insert e C.val, hCins⟩]
+    obtain ⟨c, hc, hsupp⟩ :=
+      (hN.chainGroupMatroid_isCircuit_iff hE (insert e C.val)).mp (isCircuit_cast hM hCins)
+    have hΦ_supp : Function.support (Φ ⟨c, prim_mem hc⟩).val = C.val := by
       rw [contractElemChainGroupEquiv_apply,
         support_sdiff_indicator_eq (hN.support_subset (prim_mem hc)),
         hsupp, insert_sdiff_self_of_notMem heC]
-    have hΦ_ne : (Φ ⟨c, prim_mem hc⟩).1 ≠ 0 := fun h0 ↦
-      C.2.nonempty.ne_empty
+    have hΦ_ne : (Φ ⟨c, prim_mem hc⟩).val ≠ 0 := fun h0 ↦
+      C.property.nonempty.ne_empty
         (hΦ_supp ▸ Function.support_zero (ι := α) (M := ℤ) ▸ congr_arg Function.support h0)
-    have hc' : IsPrimitiveChain (contractElemChainGroup E N e) (Φ ⟨c, prim_mem hc⟩).1 :=
-      isPrimitiveChain_of_isCircuit hN' hC' (Φ ⟨c, prim_mem hc⟩).2 hΦ_ne hΦ_supp fun x ↦ by
+    have hc' : IsPrimitiveChain (contractElemChainGroup E N e) (Φ ⟨c, prim_mem hc⟩).val :=
+      isPrimitiveChain_of_isCircuit hN' hC' (Φ ⟨c, prim_mem hc⟩).property hΦ_ne hΦ_supp fun x ↦ by
         by_cases hx : x ∈ E \ {e}
         · rw [contractElemChainGroupEquiv_apply, Set.indicator_of_mem hx]
           exact (isPrimitiveChain_iff.mp hc).2 x
         · rw [contractElemChainGroupEquiv_apply, Set.indicator_of_notMem hx]; left; rfl
-    rw [homCircuitAssigning_eq_zero_iff hN' hE.sdiff ψ' ⟨C.1, hC'⟩ hc' hΦ_supp,
-      homCircuitAssigning_eq_zero_iff hN hE ψ ⟨insert e C.1, isCircuit_cast hM hCins⟩ hc hsupp]
+    rw [homCircuitAssigning_eq_zero_iff hN' hE.sdiff ψ' ⟨C.val, hC'⟩ hc' hΦ_supp,
+      homCircuitAssigning_eq_zero_iff hN hE ψ ⟨insert e C.val, isCircuit_cast hM hCins⟩ hc hsupp]
     simp [ψ']
 
 /-- Element contraction preserves homogeneity of a circuit assigning. -/
@@ -512,7 +522,7 @@ theorem IsHomogeneousAssigning.contractElem {M : Matroid α} {α₀ : CircuitAss
       contract_eq_delete_of_subset_loops (singleton_subset_iff.mpr heLoop)
     refine isHomogeneousAssigning_congr hcon_del.symm (fun C ↦ ?_) (hα.deleteElem e)
     rw [deleteElemAssigning_apply, contractElemAssigning_of_isCircuit M e α₀
-      (isCircuit_cast hcon_del.symm C.2).of_delete]
+      (isCircuit_cast hcon_del.symm C.property).of_delete]
   · obtain ⟨N, hN, hE, A, _, _, ψ, hM, h_eq⟩ := hα
     exact IsHomogeneousAssigning.of_hom_eq (hN.contractElem hE e) hE.sdiff
       (ψ.comp (contractElemChainGroupEquiv hN e (not_isLoop_cast hM heLoop)).symm.toAddMonoidHom)
@@ -523,20 +533,20 @@ theorem IsHomogeneousAssigning.contractElem {M : Matroid α} {α₀ : CircuitAss
 satisfying `∑ᶠ e, f.1 e • g e = ψ f` for all `f ∈ N`. -/
 noncomputable def properHomChainSet (E : Set α) (N : AddSubgroup (α → ℤ))
     {A : Type*} [AddCommGroup A] (ψ : N →+ A) : Set (α → A) :=
-  {g : α → A | Function.support g = E ∧ ∀ f : N, (∑ᶠ e : α, f.1 e • g e) = ψ f}
+  {g : α → A | Function.support g = E ∧ ∀ f : N, (∑ᶠ e : α, f.val e • g e) = ψ f}
 
 /-- Unfolded definition of `Matroid.properHomChainSet`. -/
 theorem properHomChainSet_def (E : Set α) (N : AddSubgroup (α → ℤ))
     {A : Type*} [AddCommGroup A] (ψ : N →+ A) :
     properHomChainSet E N ψ =
-      {g : α → A | Function.support g = E ∧ ∀ f : N, (∑ᶠ e : α, f.1 e • g e) = ψ f} := by rfl
+      {g : α → A | Function.support g = E ∧ ∀ f : N, (∑ᶠ e : α, f.val e • g e) = ψ f} := by rfl
 
 /-- Membership characterization for `Matroid.properHomChainSet`. -/
 @[simp]
 theorem mem_properHomChainSet_iff (E : Set α) (N : AddSubgroup (α → ℤ))
     {A : Type*} [AddCommGroup A] (ψ : N →+ A) (g : α → A) :
     g ∈ properHomChainSet E N ψ ↔
-      Function.support g = E ∧ ∀ f : N, (∑ᶠ e : α, f.1 e • g e) = ψ f := Iff.rfl
+      Function.support g = E ∧ ∀ f : N, (∑ᶠ e : α, f.val e • g e) = ψ f := Iff.rfl
 
 /-- A circuit assigning `α₀` on `M` is *proper* if it is homogeneous and assigns `1` to every
 loop `{e}` of `M`. -/
@@ -568,13 +578,13 @@ variable {α : Type u}
 `α₀ : CircuitAssigning M`. -/
 noncomputable def assigningPoly (M : Matroid α) (α₀ : CircuitAssigning M) : Polynomial ℤ :=
   ∑ᶠ S : {S : Set α // S ⊆ M.E},
-    compatIndicator M α₀ S.1 • (-1 : Polynomial ℤ) ^ S.1.ncard * Polynomial.X ^ M.corank S.1
+    compatIndicator M α₀ S.val • (-1 : Polynomial ℤ) ^ S.val.ncard * Polynomial.X ^ M.corank S.val
 
 /-- Unfolded definition of `Matroid.assigningPoly`. -/
 theorem assigningPoly_def (M : Matroid α) (α₀ : CircuitAssigning M) :
     assigningPoly M α₀ = ∑ᶠ S : {S : Set α // S ⊆ M.E},
-      compatIndicator M α₀ S.1 • (-1 : Polynomial ℤ) ^ S.1.ncard *
-        Polynomial.X ^ M.corank S.1 := by rfl
+      compatIndicator M α₀ S.val • (-1 : Polynomial ℤ) ^ S.val.ncard *
+        Polynomial.X ^ M.corank S.val := by rfl
 
 private lemma assigningPoly_eq_finsum_powerset (M : Matroid α) (α₀ : CircuitAssigning M) :
     assigningPoly M α₀ = ∑ᶠ S ∈ 𝒫 M.E,
@@ -588,7 +598,7 @@ private lemma assigningPoly_eq_of_hom {E : Set α} {N : AddSubgroup (α → ℤ)
     (hN : IsRegularChainGroup E N) (hE : E.Finite) {A : Type*} [AddCommGroup A]
     (ψ : N →+ A) {M : Matroid α} (hM : chainGroupMatroid E N = M) {α₀ : CircuitAssigning M}
     (hα : ∀ C : {C : Set α // M.IsCircuit C},
-      homCircuitAssigning hN hE ψ ⟨C.1, hM ▸ C.2⟩ = α₀ C) :
+      homCircuitAssigning hN hE ψ ⟨C.val, hM ▸ C.property⟩ = α₀ C) :
     assigningPoly M α₀ = assigningPoly (chainGroupMatroid E N) (homCircuitAssigning hN hE ψ) := by
   subst hM; rw [show homCircuitAssigning hN hE ψ = α₀ from funext hα]
 
@@ -692,12 +702,12 @@ private lemma finsum_mem_ite_one_eq_ncard' {γ : Type*} {s : Set γ} (hs : s.Fin
 private lemma finite_fun_support_subset {E : Set α} (hE : E.Finite)
     {A : Type*} [Zero A] [Finite A] : {g : α → A | Function.support g ⊆ E}.Finite := by
   classical
-  let f : {g : α → A // Function.support g ⊆ E} → (E → A) := fun g x ↦ g.1 x.1
+  let f : {g : α → A // Function.support g ⊆ E} → (E → A) := fun g x ↦ g.val x.val
   have hinj : Function.Injective f := fun g₁ g₂ h ↦ Subtype.ext <| funext fun x ↦ by
     by_cases hx : x ∈ E
     · exact congr_fun h ⟨x, hx⟩
-    · rw [Function.notMem_support.mp fun hs ↦ hx (g₁.2 hs),
-        Function.notMem_support.mp fun hs ↦ hx (g₂.2 hs)]
+    · rw [Function.notMem_support.mp fun hs ↦ hx (g₁.property hs),
+        Function.notMem_support.mp fun hs ↦ hx (g₂.property hs)]
   have : Finite E := hE.to_subtype
   have : Finite {g : α → A // Function.support g ⊆ E} := Finite.of_injective f hinj
   exact Set.finite_coe_iff.mp inferInstance
@@ -719,11 +729,11 @@ private lemma reduced_matrix_vanish_on_subset
     (hB_S : (vectorMatroid ℚ (fun e i ↦ (U i e : ℚ)) E).IsBasis B_S S)
     (hB : (vectorMatroid ℚ (fun e i ↦ (U i e : ℚ)) E).IsBase B)
     (hBS : B_S ⊆ B) (hinter : B ∩ S = B_S)
-    {W : Matrix B α ℤ} (hW_off : ∀ b b' : B, b ≠ b' → W b b'.1 = 0)
+    {W : Matrix B α ℤ} (hW_off : ∀ b b' : B, b ≠ b' → W b b'.val = 0)
     (hfund_supp : ∀ j ∈ E \ B, Function.support (W.fundChain j) =
       (vectorMatroid ℚ (fun e i ↦ (U i e : ℚ)) E).fundCircuit j B) :
     (∀ j ∈ S \ B, Function.support (W.fundChain j) ⊆ S) ∧
-    (∀ b : B, b.1 ∉ B_S → ∀ x ∈ S, W b x = 0) := by
+    (∀ b : B, b.val ∉ B_S → ∀ x ∈ S, W b x = 0) := by
   let M := vectorMatroid ℚ (fun e i ↦ (U i e : ℚ)) E
   have hfund_sub : ∀ j ∈ S \ B, Function.support (W.fundChain j) ⊆ S := by
     intro j ⟨hjS, hjB⟩
@@ -736,12 +746,13 @@ private lemma reduced_matrix_vanish_on_subset
   refine ⟨hfund_sub, fun b hb x hxS ↦ ?_⟩
   by_cases hxB : x ∈ B
   · exact hW_off b ⟨x, hxB⟩ fun h ↦ hb (congr_arg Subtype.val h ▸ hinter ▸ ⟨hxB, hxS⟩)
-  · have h0 : W.fundChain x b.1 = 0 :=
-      Function.notMem_support.mp fun hs ↦ hb (hinter ▸ ⟨b.2, hfund_sub x ⟨hxS, hxB⟩ hs⟩)
-    rwa [Matrix.fundChain_of_mem W (fun (h : b.1 = x) ↦ hxB (h ▸ b.2)) b.2, neg_eq_zero] at h0
+  · have h0 : W.fundChain x b.val = 0 :=
+      Function.notMem_support.mp fun hs ↦ hb (hinter ▸ ⟨b.property, hfund_sub x ⟨hxS, hxB⟩ hs⟩)
+    rwa [Matrix.fundChain_of_mem W (fun (h : b.val =
+        x) ↦ hxB (h ▸ b.property)) b.property, neg_eq_zero] at h0
 
 private lemma subtype_finset_sum_apply {ι : Type*} (s : Finset ι) {N : AddSubgroup (α → ℤ)}
-    (f : ι → N) : (∑ i ∈ s, f i : N).1 = ∑ i ∈ s, (f i).1 := by
+    (f : ι → N) : (∑ i ∈ s, f i : N).val = ∑ i ∈ s, (f i).val := by
   classical
   induction s using Finset.induction_on with
   | empty => rfl
@@ -763,11 +774,11 @@ private lemma finsum_smul_eq_zero_of_disjoint {E S : Set α} {A : Type*} [AddCom
 private lemma solSet_ncard_eq {E S : Set α} {N : AddSubgroup (α → ℤ)}
     (hN : IsRegularChainGroup E N) (hE : E.Finite) (hSE : S ⊆ E)
     {A : Type*} [AddCommGroup A] [Finite A] (ψ : N →+ A) :
-    ({g : α → A | Function.support g ⊆ E \ S ∧ ∀ f : N, (∑ᶠ e : α, f.1 e • g e) = ψ f}.ncard :
+    ({g : α → A | Function.support g ⊆ E \ S ∧ ∀ f : N, (∑ᶠ e : α, f.val e • g e) = ψ f}.ncard :
       ℤ) = compatIndicator (chainGroupMatroid E N) (homCircuitAssigning hN hE ψ) S *
         (Nat.card A : ℤ) ^ (chainGroupMatroid E N).corank S := by
   classical
-  let solS := {g : α → A | Function.support g ⊆ E \ S ∧ ∀ f : N, (∑ᶠ e : α, f.1 e • g e) = ψ f}
+  let solS := {g : α → A | Function.support g ⊆ E \ S ∧ ∀ f : N, (∑ᶠ e : α, f.val e • g e) = ψ f}
   have hsol_fin : solS.Finite :=
     (finite_fun_support_subset hE).subset fun _ hg ↦ hg.1.trans sdiff_subset
   rcases compatIndicator_eq_zero_or_one (chainGroupMatroid E N) (homCircuitAssigning hN hE ψ) S
@@ -791,7 +802,7 @@ private lemma solSet_ncard_eq {E S : Set α} {N : AddSubgroup (α → ℤ)}
     obtain ⟨hfund_sub, hW_van⟩ :=
       reduced_matrix_vanish_on_subset hSE hB_S hB hBS hinter hW_off hfund_supp
     let : Fintype B := (hE.subset hB.subset_ground).fintype
-    let res : solS → (↥(B \ B_S) → A) := fun g x ↦ g.1 x.1
+    let res : solS → (↥(B \ B_S) → A) := fun g x ↦ g.val x.val
     have hres_inj : Function.Injective res := fun ⟨g₁, hg₁⟩ ⟨g₂, hg₂⟩ h ↦ Subtype.ext <|
       funext fun e ↦ sub_eq_zero.mp <| by
         let d : α → A := g₁ - g₂
@@ -819,7 +830,7 @@ private lemma solSet_ncard_eq {E S : Set α} {N : AddSubgroup (α → ℤ)}
     have hres_surj : Function.Surjective res := fun v ↦ by
       let g₀ : α → A := fun j ↦
         if hj : j ∈ (E \ S) \ B then ψ ⟨W.fundChain j, hfund_mem j ⟨hj.1.1, hj.2⟩⟩ else 0
-      let vFull : B → A := fun b ↦ if hb : b.1 ∈ B \ B_S then v ⟨b.1, hb⟩ else 0
+      let vFull : B → A := fun b ↦ if hb : b.val ∈ B \ B_S then v ⟨b.val, hb⟩ else 0
       let gh : α → A := fun e ↦ ∑ b : B, E.indicator (W b) e • vFull b
       have hg₀_supp : Function.support g₀ ⊆ E \ S := fun j hj ↦ by
         by_contra hjES; exact hj (dite_eq_right_iff.mpr fun h ↦ (hjES h.1).elim)
@@ -827,50 +838,50 @@ private lemma solSet_ncard_eq {E S : Set α} {N : AddSubgroup (α → ℤ)}
         by_contra heES; refine he (Finset.sum_eq_zero fun b _ ↦ ?_)
         by_cases heE : e ∈ E
         · have heS : e ∈ S := by by_contra h; exact heES ⟨heE, h⟩
-          by_cases hb : b.1 ∈ B \ B_S
+          by_cases hb : b.val ∈ B \ B_S
           · rw [Set.indicator_of_mem heE, hW_van b hb.2 e heS, zero_smul]
           · dsimp only [vFull]; rw [dite_eq_right_iff.mpr fun h ↦ (hb h).elim, smul_zero]
         · rw [Set.indicator_of_notMem heE, zero_smul]
-      have hg₀_eq : ∀ f : U.chainGroup E, (∑ᶠ e : α, f.1 e • g₀ e) = ψ f := fun ⟨f, hf⟩ ↦ by
+      have hg₀_eq : ∀ f : U.chainGroup E, (∑ᶠ e : α, f.val e • g₀ e) = ψ f := fun ⟨f, hf⟩ ↦ by
         have hEB : (E \ B).Finite := hE.sdiff
         let sEB := hEB.toFinset
         let c₀ : sEB → U.chainGroup E := fun j ↦
-          ⟨W.fundChain j.1, hfund_mem j.1 (hEB.mem_toFinset.mp j.2)⟩
-        have hf_sub : (⟨f, hf⟩ : U.chainGroup E) = ∑ j : sEB, f j.1 • c₀ j := by
+          ⟨W.fundChain j.val, hfund_mem j.val (hEB.mem_toFinset.mp j.property)⟩
+        have hf_sub : (⟨f, hf⟩ : U.chainGroup E) = ∑ j : sEB, f j.val • c₀ j := by
           apply Subtype.ext; rw [subtype_finset_sum_apply]
-          change f = ∑ j : sEB, f j.1 • W.fundChain j.1
+          change f = ∑ j : sEB, f j.val • W.fundChain j.val
           rw [Finset.sum_coe_sort sEB (fun j ↦ f j • W.fundChain j),
             ← finsum_mem_eq_finite_toFinset_sum _ hEB]
           exact hfund_basis f hf
-        have hterm : ∀ j : sEB, (∑ᶠ e : α, (c₀ j).1 e • g₀ e) = ψ (c₀ j) := fun j ↦ by
-          have hjEB := hEB.mem_toFinset.mp j.2
-          by_cases hjS : j.1 ∈ S
-          · rw [finsum_smul_eq_zero_of_disjoint (hfund_sub j.1 ⟨hjS, hjEB.2⟩) hg₀_supp,
-              hψ_van _ (c₀ j).2 (hfund_sub j.1 ⟨hjS, hjEB.2⟩)]
+        have hterm : ∀ j : sEB, (∑ᶠ e : α, (c₀ j).val e • g₀ e) = ψ (c₀ j) := fun j ↦ by
+          have hjEB := hEB.mem_toFinset.mp j.property
+          by_cases hjS : j.val ∈ S
+          · rw [finsum_smul_eq_zero_of_disjoint (hfund_sub j.val ⟨hjS, hjEB.2⟩) hg₀_supp,
+              hψ_van _ (c₀ j).property (hfund_sub j.val ⟨hjS, hjEB.2⟩)]
           · dsimp only [c₀]
-            rw [finsum_eq_single _ j.1 (fun e hne ↦ by
+            rw [finsum_eq_single _ j.val (fun e hne ↦ by
               by_cases heB : e ∈ B
               · dsimp only [g₀]; rw [dite_eq_right_iff.mpr fun h ↦ (h.2 heB).elim, smul_zero]
               · rw [Matrix.fundChain_of_notMem W hne heB, zero_smul]),
               Matrix.fundChain_self, one_smul]
             dsimp only [g₀]; split_ifs with h1; · rfl
             exact (h1 ⟨⟨hjEB.1, hjS⟩, hjEB.2⟩).elim
-        have hsum_apply : ∀ e : α, f e = ∑ j : sEB, f j.1 * (c₀ j).1 e := fun e ↦ by
+        have hsum_apply : ∀ e : α, f e = ∑ j : sEB, f j.val * (c₀ j).val e := fun e ↦ by
           simpa [subtype_finset_sum_apply, smul_eq_mul] using
             congr_fun (congr_arg Subtype.val hf_sub) e
         calc (∑ᶠ e : α, f e • g₀ e)
-            = ∑ᶠ e : α, ∑ j : sEB, (f j.1 • (c₀ j).1 e) • g₀ e := finsum_congr fun e ↦ by
+            = ∑ᶠ e : α, ∑ j : sEB, (f j.val • (c₀ j).val e) • g₀ e := finsum_congr fun e ↦ by
                 rw [hsum_apply e, Finset.sum_smul]
                 exact Finset.sum_congr rfl fun j _ ↦ by rw [smul_eq_mul]
-          _ = ∑ j : sEB, ∑ᶠ e : α, (f j.1 • (c₀ j).1 e) • g₀ e :=
+          _ = ∑ j : sEB, ∑ᶠ e : α, (f j.val • (c₀ j).val e) • g₀ e :=
                 (sum_finsum_comm Finset.univ _ fun j _ ↦
                   hasFiniteSupport_smul hE _ (hg₀_supp.trans sdiff_subset)).symm
-          _ = ∑ j : sEB, f j.1 • ∑ᶠ e : α, (c₀ j).1 e • g₀ e :=
+          _ = ∑ j : sEB, f j.val • ∑ᶠ e : α, (c₀ j).val e • g₀ e :=
                 Finset.sum_congr rfl fun j _ ↦ by
                   simpa [mul_smul] using (AddMonoidHom.map_finsum
-                    (zsmulAddGroupHom (f j.1) : A →+ A)
-                    (hasFiniteSupport_smul hE (c₀ j).1 (hg₀_supp.trans sdiff_subset))).symm
-          _ = ∑ j : sEB, f j.1 • ψ (c₀ j) := Finset.sum_congr rfl fun j _ ↦ by rw [hterm j]
+                    (zsmulAddGroupHom (f j.val) : A →+ A)
+                    (hasFiniteSupport_smul hE (c₀ j).val (hg₀_supp.trans sdiff_subset))).symm
+          _ = ∑ j : sEB, f j.val • ψ (c₀ j) := Finset.sum_congr rfl fun j _ ↦ by rw [hterm j]
           _ = ψ ⟨f, hf⟩ := by
                 conv_rhs => rw [hf_sub]
                 rw [map_sum]; exact Finset.sum_congr rfl fun j _ ↦ (map_zsmul ψ _ _).symm
@@ -888,19 +899,20 @@ private lemma solSet_ncard_eq {E S : Set α} {N : AddSubgroup (α → ℤ)}
         rw [← finsum_smul' (hfin b), hortho.2.2 f hf, zero_smul]
       refine ⟨⟨g₀ + gh, (Function.support_add g₀ gh).trans (union_subset hg₀_supp hgh_supp),
         fun f ↦ by simp_rw [Pi.add_apply, smul_add,
-          finsum_add_distrib (hasFiniteSupport_smul hE f.1 (hg₀_supp.trans sdiff_subset))
-            (hasFiniteSupport_smul hE f.1 (hgh_supp.trans sdiff_subset)),
-          hg₀_eq f, hgh_ortho f.1 f.2, add_zero]⟩, funext fun x ↦ ?_⟩
-      have hxE : x.1 ∈ E := hB.subset_ground x.2.1
-      have hg₀x : g₀ x.1 = 0 := dite_eq_right_iff.mpr fun h ↦ (h.2 x.2.1).elim
-      have hghx : gh x.1 = v x := by
+          finsum_add_distrib (hasFiniteSupport_smul hE f.val (hg₀_supp.trans sdiff_subset))
+            (hasFiniteSupport_smul hE f.val (hgh_supp.trans sdiff_subset)),
+          hg₀_eq f, hgh_ortho f.val f.property, add_zero]⟩, funext fun x ↦ ?_⟩
+      have hxE : x.val ∈ E := hB.subset_ground x.property.1
+      have hg₀x : g₀ x.val = 0 := dite_eq_right_iff.mpr fun h ↦ (h.2 x.property.1).elim
+      have hghx : gh x.val = v x := by
         dsimp only [gh]
-        rw [Finset.sum_eq_single ⟨x.1, x.2.1⟩
-          (fun b _ hne ↦ by rw [Set.indicator_of_mem hxE, hW_off b ⟨x.1, x.2.1⟩ hne, zero_smul])
+        rw [Finset.sum_eq_single ⟨x.val, x.property.1⟩
+          (fun b _ hne ↦ by rw [Set.indicator_of_mem hxE, hW_off b ⟨x.val, x.property.1⟩ hne,
+              zero_smul])
           (fun h ↦ (h (Finset.mem_univ _)).elim), Set.indicator_of_mem hxE, hW_diag, one_smul]
         dsimp only [vFull]; split_ifs with hx'; · rfl
-        exact (hx' x.2).elim
-      change g₀ x.1 + gh x.1 = v x; rw [hg₀x, zero_add, hghx]
+        exact (hx' x.property).elim
+      change g₀ x.val + gh x.val = v x; rw [hg₀x, zero_add, hghx]
     rw [← Nat.card_coe_set_eq solS, Nat.card_congr (Equiv.ofBijective res ⟨hres_inj, hres_surj⟩),
       Nat.card_fun, Nat.card_coe_set_eq (B \ B_S), hcard, hMeq]; simp
 
@@ -914,7 +926,7 @@ theorem assigningPoly_eval_eq_ncard_properHomChainSet {E : Set α} {N : AddSubgr
       ((properHomChainSet E N ψ).ncard : ℤ) := by
   classical
   let M := chainGroupMatroid E N; let α₀ := homCircuitAssigning hN hE ψ
-  let G := {g : α → A | Function.support g ⊆ E ∧ ∀ f : N, (∑ᶠ e : α, f.1 e • g e) = ψ f}
+  let G := {g : α → A | Function.support g ⊆ E ∧ ∀ f : N, (∑ᶠ e : α, f.val e • g e) = ψ f}
   have hG_fin : G.Finite := (finite_fun_support_subset hE).subset fun _ hg ↦ hg.1
   have hev : (assigningPoly M α₀).eval (Nat.card A : ℤ) =
       ∑ᶠ S ∈ 𝒫 E, (-1 : ℤ) ^ S.ncard *
@@ -929,7 +941,7 @@ theorem assigningPoly_eval_eq_ncard_properHomChainSet {E : Set α} {N : AddSubgr
         (if S ⊆ E \ Function.support g then (1 : ℤ) else 0) := by
     refine finsum_mem_congr rfl fun S hS ↦ ?_
     have hset : {g : α → A | Function.support g ⊆ E \ S ∧
-        ∀ f : N, (∑ᶠ e : α, f.1 e • g e) = ψ f} =
+        ∀ f : N, (∑ᶠ e : α, f.val e • g e) = ψ f} =
         {g ∈ G | S ⊆ E \ Function.support g} := by
       ext g; simp only [G, Set.mem_ofPred_eq, subset_sdiff]
       exact ⟨fun ⟨⟨hgE, hg_disj⟩, hg_eq⟩ ↦ ⟨⟨hgE, hg_eq⟩, hS, hg_disj.symm⟩,
@@ -970,20 +982,20 @@ theorem assigningPoly_eval_eq_ncard_properHomChainSet {E : Set α} {N : AddSubgr
 
 private lemma compatIndicator_congr_matroid {M₁ M₂ : Matroid α} (hM : M₁ = M₂)
     {α₁ : CircuitAssigning M₁} {α₂ : CircuitAssigning M₂}
-    (hα : ∀ C : {C : Set α // M₂.IsCircuit C}, α₁ ⟨C.1, isCircuit_cast hM C.2⟩ = α₂ C)
+    (hα : ∀ C : {C : Set α // M₂.IsCircuit C}, α₁ ⟨C.val, isCircuit_cast hM C.property⟩ = α₂ C)
     (S : Set α) : M₂.compatIndicator α₂ S = M₁.compatIndicator α₁ S := by
   subst hM; exact congr_arg (fun a ↦ M₁.compatIndicator a S) (funext hα).symm
 
 private lemma compatIndicator_insert_eq_of_circuit_vanish {M : Matroid α} {α₀ : CircuitAssigning M}
-    {e : α} {S : Set α} (hvan : ∀ C : {C : Set α // M.IsCircuit C}, C.1 ⊆ insert e S →
-      e ∈ C.1 → α₀ C = 0) :
+    {e : α} {S : Set α} (hvan : ∀ C : {C : Set α // M.IsCircuit C}, C.val ⊆ insert e S →
+      e ∈ C.val → α₀ C = 0) :
     compatIndicator M α₀ (insert e S) = compatIndicator M α₀ S := by
   rcases compatIndicator_eq_zero_or_one M α₀ S with h0 | h1
   · obtain ⟨C, hCS, hne⟩ := (compatIndicator_eq_zero_iff M α₀ S).mp h0
     rw [h0, (compatIndicator_eq_zero_iff M α₀ (insert e S)).mpr
       ⟨C, hCS.trans (subset_insert e S), hne⟩]
   · rw [h1, (compatIndicator_eq_one_iff M α₀ (insert e S)).mpr fun C hCS ↦ by
-      by_cases heC : e ∈ C.1
+      by_cases heC : e ∈ C.val
       · exact hvan C hCS heC
       · exact (compatIndicator_eq_one_iff M α₀ S).mp h1 C fun x hx ↦
           (hCS hx).resolve_left fun hxe ↦ heC (hxe ▸ hx)]
@@ -1029,7 +1041,8 @@ theorem IsColoop.assigningPoly_eq {M : Matroid α} [M.Finite] {e : α} (he : M.I
   refine finsum_mem_congr rfl fun S hS ↦ ?_
   have heS : e ∉ S := fun h ↦ (hS h).2 rfl
   have hci : compatIndicator M α₀ (insert e S) = compatIndicator M α₀ S :=
-    compatIndicator_insert_eq_of_circuit_vanish fun C _ heC ↦ (he.notMem_isCircuit C.2 heC).elim
+    compatIndicator_insert_eq_of_circuit_vanish fun C _ heC ↦
+        (he.notMem_isCircuit C.property heC).elim
   have hcr2 : M.corank (insert e S) = (M ＼ {e}).corank S := by
     rw [corank_def, corank_def, rk_insert_coloop_eq' he heS, ← he.deleteElem_rank_add_one_eq,
       delete_rk_eq, sdiff_singleton_eq_self heS]; omega
@@ -1062,7 +1075,7 @@ theorem IsLoop.assigningPoly_eq {M : Matroid α} [M.Finite] {e : α} (he : M.IsL
   · have hci : compatIndicator M α₀ (insert e S) = compatIndicator M α₀ S :=
       compatIndicator_insert_eq_of_circuit_vanish fun C _ heC ↦ by
         rw [show C = ⟨{e}, singleton_isCircuit.mpr he⟩ from Subtype.ext
-          ((singleton_isCircuit.mpr he).eq_of_subset_isCircuit C.2
+          ((singleton_isCircuit.mpr he).eq_of_subset_isCircuit C.property
             (singleton_subset_iff.mpr heC)).symm, h0]
     rw [hci, compatIndicator_deleteElem_eq M e α₀ heS, h0]
     simp only [Fin.coe_ofNat_eq_mod, Nat.zero_mod, Nat.cast_zero, zsmul_eq_mul]; ring
@@ -1101,16 +1114,16 @@ theorem compatIndicator_insert_eq_contractElem {M : Matroid α} {e : α}
         compatIndicator_homCircuitAssigning_eq_one_iff hN' hE.sdiff ψ' hS]
       refine ⟨fun h g hg hgS ↦ ?_, fun h f hf hfS ↦ ?_⟩
       · obtain ⟨f, hfg⟩ := Φ.surjective ⟨g, hg⟩
-        have hgs : g = (Φ f).1 := (congr_arg Subtype.val hfg).symm
-        have hfS : Function.support f.1 ⊆ insert e S := by
+        have hgs : g = (Φ f).val := (congr_arg Subtype.val hfg).symm
+        have hfS : Function.support f.val ⊆ insert e S := by
           rw [hgs, contractElemChainGroupEquiv_apply,
-            support_sdiff_indicator_eq (hN.support_subset f.2)] at hgS
+            support_sdiff_indicator_eq (hN.support_subset f.property)] at hgS
           exact sdiff_subset_iff.mp hgS
-        rw [← hfg]; simpa [ψ'] using h f.1 f.2 hfS
-      · have hΦS : Function.support (Φ ⟨f, hf⟩).1 ⊆ S := by
+        rw [← hfg]; simpa [ψ'] using h f.val f.property hfS
+      · have hΦS : Function.support (Φ ⟨f, hf⟩).val ⊆ S := by
           rw [contractElemChainGroupEquiv_apply, support_sdiff_indicator_eq (hN.support_subset hf)]
           exact fun x ⟨hx1, hx2⟩ ↦ (hfS hx1).resolve_left hx2
-        simpa [ψ'] using h (Φ ⟨f, hf⟩).1 (Φ ⟨f, hf⟩).2 hΦS
+        simpa [ψ'] using h (Φ ⟨f, hf⟩).val (Φ ⟨f, hf⟩).property hΦS
     have h_eq' :
         compatIndicator (chainGroupMatroid (M.E \ {e}) (contractElemChainGroup M.E N e))
           (homCircuitAssigning hN' hE.sdiff ψ') S =
@@ -1128,10 +1141,11 @@ theorem compatIndicator_insert_eq_contractElem {M : Matroid α} {e : α}
   · have hcon_self : M ／ {e} = M := contractElem_eq_self heE
     have hci : compatIndicator M α₀ (insert e S) = compatIndicator M α₀ S :=
       compatIndicator_insert_eq_of_circuit_vanish fun C _ heC ↦
-        (heE (C.2.subset_ground heC)).elim
+        (heE (C.property.subset_ground heC)).elim
     rw [hci]
     exact (compatIndicator_congr_matroid hcon_self.symm (fun C ↦ by
-      rw [contractElemAssigning_of_isCircuit M e α₀ (isCircuit_cast hcon_self.symm C.2)]) S).symm
+      rw [contractElemAssigning_of_isCircuit M e α₀
+          (isCircuit_cast hcon_self.symm C.property)]) S).symm
 
 /-- **Kochol (2024) Theorem 1 (Deletion–contraction)**: for a homogeneous assigning `α₀` on a
 finite matroid `M` and an ordinary element `e ∈ M.E`,
@@ -1173,7 +1187,7 @@ private lemma coeff_assigningPoly_of_proper {M : Matroid α} [M.Finite]
     change (compatIndicator M α₀ S • (-1 : Polynomial ℤ) ^ S.ncard *
       Polynomial.X ^ M.corank S).coeff d = 0
     by_cases hrk : M.rk S = 0
-    · obtain ⟨e, heS⟩ := nonempty_iff_ne_empty.mpr hSne
+    · obtain ⟨e, heS⟩ := ne_empty_iff_nonempty.mp hSne
       obtain ⟨B, hB⟩ := M.exists_isBasis S
       have hB0 : B = ∅ := (ncard_eq_zero (M.set_finite B (hB.subset.trans hB.subset_ground))).mp
         (hB.rk_eq_ncard.symm.trans hrk)
@@ -1236,7 +1250,7 @@ theorem IsProperAssigning.exists_nonempty_properHomChainSet {M : Matroid α} [M.
       (hM : chainGroupMatroid M.E N = M),
       (∀ C : {C : Set α // M.IsCircuit C},
         homCircuitAssigning hN hE ψ
-          ⟨C.1, (congr_arg (fun K : Matroid α ↦ K.IsCircuit C.1) hM).mpr C.2⟩ = α₀ C) ∧
+          ⟨C.val, (congr_arg (fun K : Matroid α ↦ K.IsCircuit C.val) hM).mpr C.property⟩ = α₀ C) ∧
       (properHomChainSet M.E N ψ).Nonempty := by
   obtain ⟨N, hN, hE, A₀, _, _, ψ₀, hM, h_eq⟩ := hp.1
   let p := assigningPoly M α₀; have hdeg := hp.natDegree_assigningPoly
@@ -1245,11 +1259,11 @@ theorem IsProperAssigning.exists_nonempty_properHomChainSet {M : Matroid α} [M.
   have hq_pos : 0 < B₀ := Nat.succ_pos _; have : NeZero B₀ := ⟨Nat.ne_of_gt hq_pos⟩
   let A : Type u := A₀ × ZMod B₀; let ψ : N →+ A := ψ₀.prod (0 : N →+ ZMod B₀)
   have hψ_eq : ∀ C : {C : Set α // M.IsCircuit C},
-      homCircuitAssigning hN hE ψ ⟨C.1, isCircuit_cast hM C.2⟩ = α₀ C := fun C ↦ by
-    rw [← h_eq C, fin2_eq_iff_eq_zero]; have hC' := isCircuit_cast hM C.2
-    obtain ⟨c, hc, hsupp⟩ := (hN.chainGroupMatroid_isCircuit_iff hE C.1).mp hC'
-    rw [homCircuitAssigning_eq_zero_iff hN hE ψ ⟨C.1, hC'⟩ hc hsupp,
-      homCircuitAssigning_eq_zero_iff hN hE ψ₀ ⟨C.1, hC'⟩ hc hsupp]
+      homCircuitAssigning hN hE ψ ⟨C.val, isCircuit_cast hM C.property⟩ = α₀ C := fun C ↦ by
+    rw [← h_eq C, fin2_eq_iff_eq_zero]; have hC' := isCircuit_cast hM C.property
+    obtain ⟨c, hc, hsupp⟩ := (hN.chainGroupMatroid_isCircuit_iff hE C.val).mp hC'
+    rw [homCircuitAssigning_eq_zero_iff hN hE ψ ⟨C.val, hC'⟩ hc hsupp,
+      homCircuitAssigning_eq_zero_iff hN hE ψ₀ ⟨C.val, hC'⟩ hc hsupp]
     change (ψ₀ ⟨c, _⟩, (0 : ZMod B₀)) = (0, 0) ↔ _; simp
   have hx_ge : B₀ ≤ Nat.card A := by
     rw [Nat.card_prod, Nat.card_zmod]; exact Nat.le_mul_of_pos_left B₀ Nat.card_pos

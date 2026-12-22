@@ -35,6 +35,11 @@ positive-half-line sharing probabilities.
   Poisson excursion hitting potentials with minimal nonnegative solution bounds.
 - `ProbabilityTheory.twoSidedErgodicPosProb`, `ProbabilityTheory.twoSidedBoundaryPosProb`:
   alternating-renewal and full boundary positive-half-line occupation probabilities.
+
+## References
+
+* Wentao Weng, Yang Yu, *Labor-right Protecting Dispatch of Meal Delivery Platforms*,
+  arXiv:2109.14156 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

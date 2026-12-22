@@ -69,6 +69,8 @@ over `Bool`.
   doi:10.1006/jsco.1998.0230.
 * C. C. Squier, *Word problems and a homological finiteness condition for monoids*, Journal of Pure
   and Applied Algebra, 1987, doi:10.1016/0022-4049(87)90129-0.
+* Islam Foniqi, *Twisted right-angled Artin groups*, arXiv:2407.06933 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

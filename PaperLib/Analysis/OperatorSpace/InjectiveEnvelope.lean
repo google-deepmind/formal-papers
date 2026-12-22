@@ -55,6 +55,11 @@ the injective envelope of a commutative unital C⋆-algebra:
   identification of `InjectiveEnvelope A`.
 - `CStarAlgebra.isInjectiveCStarAlgebra_complex`,
   `CStarAlgebra.not_isInjectiveCStarAlgebra_unitInterval`: positive and negative witnesses.
+
+## References
+
+* Vrej Zarikian, *A Generalization of Whyburn's Theorem, and Aperiodicity for Abelian
+  C*-Inclusions*, arXiv:2011.13460 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -73,20 +78,12 @@ private def cpComp {A B C : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [S
     [NonUnitalCStarAlgebra C] [PartialOrder C] [StarOrderedRing C]
     (ψ : B →CP C) (φ : A →CP B) : A →CP C where
   toLinearMap := ψ.toLinearMap.comp φ.toLinearMap
-  map_cstarMatrix_nonneg' _ X hX := by
-    have heq : X.map (ψ.toLinearMap.comp φ.toLinearMap) = (X.map φ).map ψ := by ext; rfl
-    rw [heq]; exact ψ.map_cstarMatrix_nonneg _ (φ.map_cstarMatrix_nonneg _ hX)
-
-private def cpOfStarAlgHom {A B : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
-    [CStarAlgebra B] [PartialOrder B] [StarOrderedRing B] (f : A →⋆ₐ[ℂ] B) : A →CP B where
-  toLinearMap := f.toLinearMap
-  map_cstarMatrix_nonneg' _ X hX := by
-    have heq : X.map f.toLinearMap = CStarMatrix.mapₙₐ f.toNonUnitalStarAlgHom X := by ext; rfl
-    rw [heq]; exact map_nonneg (CStarMatrix.mapₙₐ f.toNonUnitalStarAlgHom) hX
+  map_cstarMatrix_nonneg' _ X hX :=
+    show 0 ≤ (X.map φ).map ψ from ψ.map_cstarMatrix_nonneg _ (φ.map_cstarMatrix_nonneg _ hX)
 
 private lemma exists_preimage_range {A I₁ : Type*} [CStarAlgebra A] [CStarAlgebra I₁]
     (κ₁ : A →⋆ₐ[ℂ] I₁) (x : OperatorSubsystem.ofStarSubalgebra κ₁.range) :
-    ∃ a : A, κ₁ a = (x : I₁) := x.2
+    ∃ a : A, κ₁ a = (x : I₁) := x.property
 
 private def pushforwardRangeLinear {A I₁ I₂ : Type*} [CStarAlgebra A] [CStarAlgebra I₁]
     [CStarAlgebra I₂] {κ₁ : A →⋆ₐ[ℂ] I₁} (hκ₁ : Function.Injective κ₁) (κ₂ : A →⋆ₐ[ℂ] I₂) :
@@ -194,15 +191,16 @@ theorem IsInjectiveCStarAlgebra.extend_universe {I : Type u} [CStarAlgebra I] [P
   have hRπ (a : I) : R (π a) = a := by
     simpa [pushforwardRangeLinear_apply hπ_inj] using hR ⟨π a, ⟨a, rfl⟩⟩
   let φ_M : S.carrier →ₗ[ℂ] M :=
-    { toFun := fun x ↦ π (φ ⟨x.1, x.2⟩ : I)
+    { toFun := fun x ↦ π (φ ⟨x.val, x.property⟩ : I)
       map_add' := fun x y ↦ by
-        change π (φ (⟨x.1, x.2⟩ + ⟨y.1, y.2⟩) : I) = π (φ ⟨x.1, x.2⟩ : I) + π (φ ⟨y.1, y.2⟩ : I)
+        change π (φ (⟨x.val, x.property⟩ + ⟨y.val, y.property⟩) : I) =
+            π (φ ⟨x.val, x.property⟩ : I) + π (φ ⟨y.val, y.property⟩ : I)
         rw [map_add]; exact map_add π _ _
       map_smul' := fun c x ↦ by
-        change π (φ (c • ⟨x.1, x.2⟩) : I) = c • π (φ ⟨x.1, x.2⟩ : I)
+        change π (φ (c • ⟨x.val, x.property⟩) : I) = c • π (φ ⟨x.val, x.property⟩ : I)
         rw [map_smul]; exact map_smul π c _ }
   have hφ_M_cp : PaperLib.Submodule.IsCompletelyPositiveOn S.carrier φ_M := fun k X hX ↦ by
-    let X' : CStarMatrix (Fin k) (Fin k) S := X.map fun x ↦ ⟨x.1, x.2⟩
+    let X' : CStarMatrix (Fin k) (Fin k) S := X.map fun x ↦ ⟨x.val, x.property⟩
     have heq : X.map φ_M =
         CStarMatrix.mapₙₐ π.toNonUnitalStarAlgHom
           ((X'.map φ).map (⊤ : OperatorSubsystem I).subtype) := by ext; rfl
@@ -215,8 +213,8 @@ theorem IsInjectiveCStarAlgebra.extend_universe {I : Type u} [CStarAlgebra I] [P
     change R (π (φ 1 : I)) = 1
     have h1 : (φ 1 : I) = 1 := congrArg Subtype.val hφ1
     rw [h1, hRπ 1]
-  · change R (Ψ (⟨x.1, x.2⟩ : S.carrier)) = (φ x : I)
-    rw [hΨ ⟨x.1, x.2⟩]; exact hRπ (φ x : I)
+  · change R (Ψ (⟨x.val, x.property⟩ : S.carrier)) = (φ x : I)
+    rw [hΨ ⟨x.val, x.property⟩]; exact hRπ (φ x : I)
 
 /-- Any injective `⋆`-homomorphism `κ₁ : A →⋆ₐ[ℂ] I₁` and arbitrary `⋆`-homomorphism
 `κ₂ : A →⋆ₐ[ℂ] I₂` into an injective C⋆-algebra `I₂` admit a UCP intertwining map
@@ -253,7 +251,7 @@ theorem IsInjectiveCStarAlgebra.of_starAlgEquiv {I₁ : Type u} {I₂ : Type v}
     rw [heq]
     exact map_nonneg (CStarMatrix.mapₙₐ e.symm.toStarAlgHom.toNonUnitalStarAlgHom) (hφ_cp k X hX)
   obtain ⟨Φ₁, hΦ₁_one, hΦ₁⟩ := hI₁.extend_universe S ψ hψ1 hψ_cp
-  refine ⟨cpComp (cpOfStarAlgHom e.toStarAlgHom) Φ₁, ?_, fun x ↦ ?_⟩
+  refine ⟨cpComp (CompletelyPositiveMap.ofClass e.toStarAlgHom) Φ₁, ?_, fun x ↦ ?_⟩
   · change e (Φ₁ 1) = 1; rw [hΦ₁_one, map_one]
   · change e (Φ₁ (x : D)) = (φ x : I₂)
     rw [hΦ₁ x, LinearMap.comp_apply, OperatorSubsystem.coe_mapTop]
@@ -266,12 +264,12 @@ theorem isInjectiveCStarAlgebra_continuousLinearMap (H : Type u) [NormedAddCommG
     IsInjectiveCStarAlgebra (H →L[ℂ] H) := by
   intro D _ _ _ S φ hφ1 hφ_cp
   let φ_H : S.carrier →ₗ[ℂ] (H →L[ℂ] H) :=
-    { toFun := fun x ↦ (φ ⟨x.1, x.2⟩ : H →L[ℂ] H)
-      map_add' := fun x y ↦ congrArg Subtype.val (map_add φ ⟨x.1, x.2⟩ ⟨y.1, y.2⟩)
-      map_smul' := fun c x ↦ congrArg Subtype.val (map_smul φ c ⟨x.1, x.2⟩) }
+    { toFun := fun x ↦ (φ ⟨x.val, x.property⟩ : H →L[ℂ] H)
+      map_add' := fun x y ↦ congrArg Subtype.val (map_add φ ⟨x.val, x.property⟩ ⟨y.val, y.property⟩)
+      map_smul' := fun c x ↦ congrArg Subtype.val (map_smul φ c ⟨x.val, x.property⟩) }
   obtain ⟨Ψ, hΨ⟩ := PaperLib.Submodule.exists_cp_extension_hilbert S.carrier S.isOperatorSystem φ_H
-    fun k X hX ↦ hφ_cp k (X.map fun x ↦ ⟨x.1, x.2⟩) hX
-  exact ⟨Ψ, (hΨ ⟨1, S.one_mem'⟩).trans (congrArg Subtype.val hφ1), fun x ↦ hΨ ⟨x.1, x.2⟩⟩
+    fun k X hX ↦ hφ_cp k (X.map fun x ↦ ⟨x.val, x.property⟩) hX
+  exact ⟨Ψ, (hΨ ⟨1, S.one_mem'⟩).trans (congrArg Subtype.val hφ1), fun x ↦ hΨ ⟨x.val, x.property⟩⟩
 
 /-- Every Choi–Effros C⋆-algebra `P.ChoiEffros` of a unital completely positive idempotent `P` on
 `H →L[ℂ] H` is an injective C⋆-algebra. -/
@@ -459,17 +457,17 @@ private lemma exists_minimal_aProjection (π : A →⋆ₐ[ℂ] (H →L[ℂ] H))
     intro c hc hch y hy
     have _ : Nonempty c := ⟨⟨y, hy⟩⟩
     let F : c → Set (EndPW H) := fun Φ ↦
-      P ∩ ⋂ T : H →L[ℂ] H, {Ψ : EndPW H | ‖Ψ.toCLM T‖ ≤ ‖Φ.1.toCLM T‖}
+      P ∩ ⋂ T : H →L[ℂ] H, {Ψ : EndPW H | ‖Ψ.toCLM T‖ ≤ ‖Φ.val.toCLM T‖}
     have hF_closed (Φ : c) : IsClosed (F Φ) :=
       (isClosed_aProjectionsSet π).inter (isClosed_iInter fun T ↦ isClosed_normLeSet T _)
     have hF_compact (Φ : c) : IsCompact (F Φ) :=
       (isCompact_aProjectionsSet π).of_isClosed_subset (hF_closed Φ) Set.inter_subset_left
     have hF_nonempty (Φ : c) : (F Φ).Nonempty :=
-      ⟨Φ.1, hc Φ.2, Set.mem_iInter.mpr fun _ ↦ Set.mem_ofPred.mpr le_rfl⟩
+      ⟨Φ.val, hc Φ.property, Set.mem_iInter.mpr fun _ ↦ Set.mem_ofPred.mpr le_rfl⟩
     have hF_dir : Directed (· ⊇ ·) F := fun Φ₁ Φ₂ ↦ by
-      rcases eq_or_ne Φ₁.1 Φ₂.1 with heq | hne
+      rcases eq_or_ne Φ₁.val Φ₂.val with heq | hne
       · refine ⟨Φ₁, le_rfl, ?_⟩; rw [Subtype.ext heq]
-      · rcases hch Φ₁.2 Φ₂.2 hne with h12 | h21
+      · rcases hch Φ₁.property Φ₂.property hne with h12 | h21
         · refine ⟨Φ₂, fun Ψ hΨ ↦ ⟨hΨ.1, Set.mem_iInter.mpr fun T ↦ ?_⟩, le_rfl⟩
           exact Set.mem_ofPred.mpr ((Set.mem_ofPred.mp (Set.mem_iInter.mp hΨ.2 T)).trans (h12 T))
         · refine ⟨Φ₁, le_rfl, fun Ψ hΨ ↦ ⟨hΨ.1, Set.mem_iInter.mpr fun T ↦ ?_⟩⟩
@@ -635,7 +633,8 @@ private theorem exists_choiEffros_injectiveEnvelope_of_isometry
         rw [P.val_choiEffrosProj_apply, P.val_liftStarAlgHom_apply]; exact hfix_π a)
     change P.choiEffrosSubtype (θ (P.choiEffrosProj (π a))) = π a
     rw [hproj, hfix a, P.choiEffrosSubtype_apply]; exact P.val_liftStarAlgHom_apply π hfix_π a
-  let Ψ₀ : EndPW H := ContinuousLinearMapPointwiseUltraweak.ofCLM ψ.toContinuousLinearMap
+  let Ψ₀ : EndPW H := ContinuousLinearMapPointwiseUltraweak.ofCLM
+    (PaperLib.Analysis.OperatorSpace.toContinuousLinearMap ψ)
   have hΨ₀ : Ψ₀ ∈ aProjectionsSet π :=
     ⟨⟨⟨ψ.isCompleteContraction_of_map_one hψ1, ψ.map_cstarMatrix_nonneg'⟩,
       by rintro _ rfl; exact hψ1⟩, by rintro _ ⟨a, rfl⟩; exact hψ_rep a⟩
@@ -822,7 +821,7 @@ theorem IsInjectiveEnvelope.starAlgHom_unique {A : Type u} {I₁ : Type v} {I₂
     (h₁ : IsInjectiveEnvelope κ₁) (h₂ : IsInjectiveEnvelope κ₂)
     (f : I₁ →⋆ₐ[ℂ] I₂) (hf : ∀ a : A, f (κ₁ a) = κ₂ a) :
     f = (h₁.starAlgEquiv h₂).toStarAlgHom := by
-  ext x; exact h₁.eq_starAlgEquiv_of_ucp h₂ (cpOfStarAlgHom f) (map_one f) hf x
+  ext x; exact h₁.eq_starAlgEquiv_of_ucp h₂ (CompletelyPositiveMap.ofClass f) (map_one f) hf x
 
 /-- The inverse of `h₁.starAlgEquiv h₂` is `h₂.starAlgEquiv h₁`. -/
 @[simp, grind =] theorem IsInjectiveEnvelope.starAlgEquiv_symm

@@ -23,6 +23,11 @@ and sparse-regularity pairs in upper-uniform host graphs.
 - `PaperLib.SimpleGraph.sum_deg_eq_card_interedges`,
   `PaperLib.SimpleGraph.bernoulliWeight_sparseDensity_approx`,
   `PaperLib.SimpleGraph.exists_right_subsample`.
+
+## References
+
+* Yaping Mao, *The Erdős-Faudree Problems and the Isolate-Free Core*, arXiv:2604.16012 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -182,9 +187,9 @@ private lemma sum_bernoulliWeight_prod_inter {α : Type*} [DecidableEq α]
   have hps : ({x} : Finset α).powerset = {∅, {x}} := by
     ext B
     simp [subset_singleton_iff]
-  rw [hps, sum_pair (singleton_ne_empty x).symm, _root_.Finset.bernoulliWeight_empty_right,
-    _root_.Finset.bernoulliWeight_self, card_singleton, pow_one, pow_one,
-    ite_eq_right (notMem_empty x), ite_eq_left (mem_singleton_self x)]
+  rw [hps, sum_pair (singleton_nonempty x).ne_empty.symm,
+    _root_.Finset.bernoulliWeight_empty_right, _root_.Finset.bernoulliWeight_self, card_singleton,
+    pow_one, pow_one, ite_eq_right (notMem_empty x), ite_eq_left (mem_singleton_self x)]
   ring
 
 private lemma exp_le_one_add_add_two_sq {z : ℝ} (hz₁ : z ≤ 1 / 2) :
@@ -390,7 +395,7 @@ lemma Nat.choose_mul_pow_le {m q : ℕ} (hq : 1 ≤ q) {p : ℝ} (hp₀ : 0 ≤ 
   have hinv_fac : ((q.factorial : ℝ))⁻¹ ≤ (Real.exp 1 / (q : ℝ)) ^ q := by
     rw [div_pow, le_div_iff₀ (pow_pos hq_pos q), inv_mul_eq_div]
     exact (Real.pow_div_factorial_le_exp (q : ℝ) hq_pos.le q).trans_eq
-      (by rw [← Real.exp_nat_mul, mul_one])
+      (by rw [← Real.exp_natCast_mul, mul_one])
   calc (m.choose q : ℝ) * p ^ q
       ≤ ((m : ℝ) ^ q / (q.factorial : ℝ)) * p ^ q :=
         mul_le_mul_of_nonneg_right hchoose (pow_nonneg hp₀ q)
@@ -540,9 +545,9 @@ private lemma mul_sparseDensity_eq_interedges {V : Type*} (G : _root_.SimpleGrap
       simp [eq_empty_iff_forall_notMem.mpr fun _ hx ↦
         notMem_empty _ (G.mem_interedges_iff.mp hx).2.1, G.sparseDensity_empty_right]
     · have hU0 : (#U : ℝ) ≠ 0 :=
-        _root_.Nat.cast_ne_zero.mpr (card_ne_zero.mpr (nonempty_iff_ne_empty.mpr hU))
+        _root_.Nat.cast_ne_zero.mpr (card_ne_zero.mpr (ne_empty_iff_nonempty.mp hU))
       have hW0 : (#W : ℝ) ≠ 0 :=
-        _root_.Nat.cast_ne_zero.mpr (card_ne_zero.mpr (nonempty_iff_ne_empty.mpr hW))
+        _root_.Nat.cast_ne_zero.mpr (card_ne_zero.mpr (ne_empty_iff_nonempty.mp hW))
       rw [G.sparseDensity_def, _root_.SimpleGraph.edgeDensity_def, Rat.cast_div, Rat.cast_natCast,
         Rat.cast_mul, Rat.cast_natCast, Rat.cast_natCast]
       field_simp [hp.ne', hU0, hW0]

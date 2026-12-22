@@ -320,7 +320,7 @@ theorem dimH_le_lowerBoxDim (A : Set X) : dimH A ≤ lowerBoxDim A := by
     (lt_of_le_of_lt (htop ▸ hε_cov n) ENNReal.coe_lt_top).false
   let F : ℕ → Finset X := fun n ↦ (finite_minimalCover (ε := ε n) (A := A)).toFinset
   let ι : ℕ → Type _ := fun n ↦ {x : X // x ∈ F n}
-  let t : ∀ n : ℕ, ι n → Set X := fun n i ↦ closedBall i.1 (ε n : ℝ)
+  let t : ∀ n : ℕ, ι n → Set X := fun n i ↦ closedBall i.val (ε n : ℝ)
   let r : ℕ → ℝ≥0∞ := fun n ↦ 2 * (ε n : ℝ≥0∞)
   have hε_real_tendsto : Tendsto (fun n : ℕ ↦ (ε n : ℝ)) atTop (𝓝 0) :=
     squeeze_zero (fun n ↦ (ε n).coe_nonneg) (fun n ↦ by simpa using NNReal.coe_le_coe.mpr (hε_le n))
@@ -332,7 +332,7 @@ theorem dimH_le_lowerBoxDim (A : Set X) : dimH A ≤ lowerBoxDim A := by
     simpa only [r, mul_zero] using ENNReal.Tendsto.const_mul hε_enn (Or.inr ENNReal.ofNat_ne_top)
   have hmeas_le : μH[(d' : ℝ)] A ≤ liminf (fun n ↦ ∑ i : ι n, ediam (t n i) ^ (d' : ℝ)) atTop :=
     Measure.hausdorffMeasure_le_liminf_sum (d' : ℝ) A r hr_tendsto t
-      (Eventually.of_forall fun n i ↦ ediam_closedBall_le_two_mul i.1 (ε n))
+      (Eventually.of_forall fun n i ↦ ediam_closedBall_le_two_mul i.val (ε n))
       (Eventually.of_forall fun n a ha ↦ by
         rcases mem_iUnion₂.mp
           (isCover_iff_subset_iUnion_closedBall.mp (isCover_minimalCover (hcov_ne_top n)) ha)
@@ -361,7 +361,7 @@ theorem dimH_le_lowerBoxDim (A : Set X) : dimH A ≤ lowerBoxDim A := by
     calc
       ∑ i : ι n, ediam (t n i) ^ (d' : ℝ) ≤ ∑ _i : ι n, (r n) ^ (d' : ℝ) :=
         Finset.sum_le_sum fun i _ ↦
-          ENNReal.rpow_le_rpow (ediam_closedBall_le_two_mul i.1 (ε n)) d'.coe_nonneg
+          ENNReal.rpow_le_rpow (ediam_closedBall_le_two_mul i.val (ε n)) d'.coe_nonneg
       _ = ((F n).card : ℝ≥0∞) * (r n) ^ (d' : ℝ) := by
         rw [Finset.sum_const, Finset.card_univ, Fintype.card_coe, nsmul_eq_mul]
       _ = (coveringNumber (ε n) A : ℝ≥0∞) * (r n) ^ (d' : ℝ) := by rw [hcard_eq]

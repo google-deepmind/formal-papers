@@ -33,6 +33,11 @@ $\Gamma^{\mathrm{flat}}_{m, n}$.
   `Combinatorics.Grid.connected_flatRectGridGraph`, `Combinatorics.Grid.flatRectGridGraph_dist`,
   `Combinatorics.Grid.flatRectGridGraph_edist`: transported checkerboard $2$-coloring,
   bipartiteness, connectedness, and exact graph metric.
+
+## References
+
+* Viren Khandal, *Modeling the 15 Tile Puzzle Through the Lens of Group Theory*,
+  arXiv:2112.11634 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -103,44 +108,45 @@ lemma val_rectGridIsoFlat_apply {m n : ℕ} (u : Fin m × Fin n) :
 /-- Row coordinate formula $\lfloor p / n \rfloor$ for the inverse of
 `Combinatorics.Grid.rectGridIsoFlat`. -/
 lemma fst_rectGridIsoFlat_symm_apply {m n : ℕ} (p : Fin (m * n)) :
-    (((rectGridIsoFlat m n).symm p).1 : ℕ) = p.1 / n := by
+    (((rectGridIsoFlat m n).symm p).1 : ℕ) = p.val / n := by
   simp only [rectGridIsoFlat_symm_apply, finProdFinEquiv_symm_apply, Fin.coe_divNat]
 
 /-- Column coordinate formula $p \bmod n$ for the inverse of
 `Combinatorics.Grid.rectGridIsoFlat`. -/
 lemma snd_rectGridIsoFlat_symm_apply {m n : ℕ} (p : Fin (m * n)) :
-    (((rectGridIsoFlat m n).symm p).2 : ℕ) = p.1 % n := by
+    (((rectGridIsoFlat m n).symm p).2 : ℕ) = p.val % n := by
   simp only [rectGridIsoFlat_symm_apply, finProdFinEquiv_symm_apply, Fin.coe_modNat]
 
 /-- Quotient-remainder characterization of adjacency in `Combinatorics.Grid.flatRectGridGraph`. -/
 lemma flatRectGridGraph_adj_iff_div_mod {m n : ℕ} {p q : Fin (m * n)} :
     (flatRectGridGraph m n).Adj p q ↔
-      (p.1 / n = q.1 / n ∧ ((p.1 % n) + 1 = q.1 % n ∨ (q.1 % n) + 1 = p.1 % n)) ∨
-        (p.1 % n = q.1 % n ∧ ((p.1 / n) + 1 = q.1 / n ∨ (q.1 / n) + 1 = p.1 / n)) := by
+      (p.val / n = q.val / n ∧ ((p.val % n) + 1 = q.val % n ∨ (q.val % n) + 1 = p.val % n)) ∨
+        (p.val % n = q.val % n ∧ ((p.val / n) + 1 = q.val / n ∨ (q.val / n) + 1 = p.val / n)) := by
   rw [flatRectGridGraph_adj, rectGridDist_eq_one_iff]
   simp only [Fin.ext_iff, finProdFinEquiv_symm_apply, Fin.coe_divNat, Fin.coe_modNat]
 
 private lemma pos_right_of_fin_mul {m n : ℕ} (p : Fin (m * n)) : 0 < n := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
-  · exact False.elim (Nat.not_lt_zero p.1 (by simpa using p.2))
+  · exact False.elim (Nat.not_lt_zero p.val (by simpa using p.isLt))
   · exact hn
 
 private lemma offset_add_n_iff {m n : ℕ} (p q : Fin (m * n)) :
-    (p.1 / n + 1 = q.1 / n ∧ q.1 % n = p.1 % n) ↔ p.1 + n = q.1 := by
+    (p.val / n + 1 = q.val / n ∧ q.val % n = p.val % n) ↔ p.val + n = q.val := by
   have hn : 0 < n := pos_right_of_fin_mul p
-  have hp : n * (p.1 / n) + p.1 % n = p.1 := Nat.div_add_mod p.1 n
-  have hq : n * (q.1 / n) + q.1 % n = q.1 := Nat.div_add_mod q.1 n
+  have hp : n * (p.val / n) + p.val % n = p.val := Nat.div_add_mod p.val n
+  have hq : n * (q.val / n) + q.val % n = q.val := Nat.div_add_mod q.val n
   constructor
   · rintro ⟨hdiv, hmod⟩
-    have hmul : n * (q.1 / n) = n * (p.1 / n) + n := by rw [← hdiv, Nat.mul_add, Nat.mul_one]
+    have hmul : n * (q.val / n) = n * (p.val / n) + n := by rw [← hdiv, Nat.mul_add, Nat.mul_one]
     omega
   · intro hstep
-    exact ⟨by rw [← hstep, Nat.add_div_right p.1 hn], by rw [← hstep, Nat.add_mod_right]⟩
+    exact ⟨by rw [← hstep, Nat.add_div_right p.val hn], by rw [← hstep, Nat.add_mod_right]⟩
 
 private lemma same_row_succ_iff {m n : ℕ} (p q : Fin (m * n)) :
-    (q.1 / n = p.1 / n ∧ p.1 % n + 1 = q.1 % n) ↔ p.1 / n = q.1 / n ∧ p.1 + 1 = q.1 := by
-  have hp : n * (p.1 / n) + p.1 % n = p.1 := Nat.div_add_mod p.1 n
-  have hq : n * (q.1 / n) + q.1 % n = q.1 := Nat.div_add_mod q.1 n
+    (q.val / n = p.val / n ∧ p.val % n + 1 = q.val % n) ↔
+        p.val / n = q.val / n ∧ p.val + 1 = q.val := by
+  have hp : n * (p.val / n) + p.val % n = p.val := Nat.div_add_mod p.val n
+  have hq : n * (q.val / n) + q.val % n = q.val := Nat.div_add_mod q.val n
   constructor
   · rintro ⟨hdiv, hmod⟩
     refine ⟨hdiv.symm, ?_⟩
@@ -155,8 +161,8 @@ the same row ($\lfloor p / n \rfloor = \lfloor q / n \rfloor$) and differ by $1$
 $n$. -/
 theorem flatRectGridGraph_adj_iff_offset {m n : ℕ} {p q : Fin (m * n)} :
     (flatRectGridGraph m n).Adj p q ↔
-      (p.1 / n = q.1 / n ∧ (p.1 + 1 = q.1 ∨ q.1 + 1 = p.1)) ∨
-        (p.1 + n = q.1 ∨ q.1 + n = p.1) := by
+      (p.val / n = q.val / n ∧ (p.val + 1 = q.val ∨ q.val + 1 = p.val)) ∨
+        (p.val + n = q.val ∨ q.val + n = p.val) := by
   rw [flatRectGridGraph_adj_iff_div_mod]
   refine or_congr ?_ ?_
   · exact ⟨fun ⟨hd, h⟩ ↦ ⟨hd, h.imp
@@ -231,27 +237,27 @@ instance instDecidableIsFlatRightStep {m n : ℕ} (p q : Fin (m * n)) :
 
 /-- In row-major indexing, $(p, q)$ is an upward step if and only if $q + n = p$. -/
 lemma isFlatUpStep_iff_offset {m n : ℕ} {p q : Fin (m * n)} :
-    IsFlatUpStep p q ↔ q.1 + n = p.1 := by
+    IsFlatUpStep p q ↔ q.val + n = p.val := by
   simpa [isFlatUpStep_iff, isUpStep_iff, Fin.ext_iff, finProdFinEquiv_symm_apply, Fin.coe_divNat,
     Fin.coe_modNat, eq_comm] using offset_add_n_iff q p
 
 /-- In row-major indexing, $(p, q)$ is a downward step if and only if $p + n = q$. -/
 lemma isFlatDownStep_iff_offset {m n : ℕ} {p q : Fin (m * n)} :
-    IsFlatDownStep p q ↔ p.1 + n = q.1 := by
+    IsFlatDownStep p q ↔ p.val + n = q.val := by
   simpa [isFlatDownStep_iff, isDownStep_iff, Fin.ext_iff, finProdFinEquiv_symm_apply,
     Fin.coe_divNat, Fin.coe_modNat] using offset_add_n_iff p q
 
 /-- In row-major indexing, $(p, q)$ is a leftward step if and only if $\lfloor p / n \rfloor =
 \lfloor q / n \rfloor$ and $q + 1 = p$. -/
 lemma isFlatLeftStep_iff_offset {m n : ℕ} {p q : Fin (m * n)} :
-    IsFlatLeftStep p q ↔ p.1 / n = q.1 / n ∧ q.1 + 1 = p.1 := by
+    IsFlatLeftStep p q ↔ p.val / n = q.val / n ∧ q.val + 1 = p.val := by
   simpa [isFlatLeftStep_iff, isLeftStep_iff, Fin.ext_iff, finProdFinEquiv_symm_apply,
     Fin.coe_divNat, Fin.coe_modNat, eq_comm] using same_row_succ_iff q p
 
 /-- In row-major indexing, $(p, q)$ is a rightward step if and only if $\lfloor p / n \rfloor =
 \lfloor q / n \rfloor$ and $p + 1 = q$. -/
 lemma isFlatRightStep_iff_offset {m n : ℕ} {p q : Fin (m * n)} :
-    IsFlatRightStep p q ↔ p.1 / n = q.1 / n ∧ p.1 + 1 = q.1 := by
+    IsFlatRightStep p q ↔ p.val / n = q.val / n ∧ p.val + 1 = q.val := by
   simpa [isFlatRightStep_iff, isRightStep_iff, Fin.ext_iff, finProdFinEquiv_symm_apply,
     Fin.coe_divNat, Fin.coe_modNat] using same_row_succ_iff p q
 
@@ -430,24 +436,24 @@ theorem flat_walk_length_eq_stepCounts {m n : ℕ} {p q : Fin (m * n)}
 /-- Row-quotient displacement along a walk in `Combinatorics.Grid.flatRectGridGraph`. -/
 theorem div_add_flatDownStepCount_eq {m n : ℕ} {p q : Fin (m * n)}
     (w : (flatRectGridGraph m n).Walk p q) :
-    p.1 / n + flatDownStepCount w = q.1 / n + flatUpStepCount w := by
+    p.val / n + flatDownStepCount w = q.val / n + flatUpStepCount w := by
   simpa [flatDownStepCount_def, flatUpStepCount_def, fst_rectGridIsoFlat_symm_apply] using
     fst_add_downStepCount_eq (w.map (rectGridIsoFlat m n).symm.toHom)
 
 /-- Column-remainder displacement along a walk in `Combinatorics.Grid.flatRectGridGraph`. -/
 theorem mod_add_flatRightStepCount_eq {m n : ℕ} {p q : Fin (m * n)}
     (w : (flatRectGridGraph m n).Walk p q) :
-    p.1 % n + flatRightStepCount w = q.1 % n + flatLeftStepCount w := by
+    p.val % n + flatRightStepCount w = q.val % n + flatLeftStepCount w := by
   simpa [flatRightStepCount_def, flatLeftStepCount_def, snd_rectGridIsoFlat_symm_apply] using
     snd_add_rightStepCount_eq (w.map (rectGridIsoFlat m n).symm.toHom)
 
 /-- Row-major linear index displacement along a walk in `Combinatorics.Grid.flatRectGridGraph`. -/
 theorem val_add_flat_stepCounts_eq {m n : ℕ} {p q : Fin (m * n)}
     (w : (flatRectGridGraph m n).Walk p q) :
-    p.1 + n * flatDownStepCount w + flatRightStepCount w =
-      q.1 + n * flatUpStepCount w + flatLeftStepCount w := by
-  have hp : n * (p.1 / n) + p.1 % n = p.1 := Nat.div_add_mod p.1 n
-  have hq : n * (q.1 / n) + q.1 % n = q.1 := Nat.div_add_mod q.1 n
+    p.val + n * flatDownStepCount w + flatRightStepCount w =
+      q.val + n * flatUpStepCount w + flatLeftStepCount w := by
+  have hp : n * (p.val / n) + p.val % n = p.val := Nat.div_add_mod p.val n
+  have hq : n * (q.val / n) + q.val % n = q.val := Nat.div_add_mod q.val n
   have hdiv := congrArg (n * ·) (div_add_flatDownStepCount_eq w)
   have hmod := mod_add_flatRightStepCount_eq w
   rw [Nat.mul_add, Nat.mul_add] at hdiv

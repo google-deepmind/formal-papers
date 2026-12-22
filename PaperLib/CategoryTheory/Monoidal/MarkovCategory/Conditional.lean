@@ -77,6 +77,8 @@ axioms.
   Computer Science **961** (2023), 113896, doi:10.1016/j.tcs.2023.113896.
 * Olav Kallenberg, *Foundations of Modern Probability*, 3rd ed., Springer, Cham, 2021,
   doi:10.1007/978-3-030-61871-1.
+* Nathaniel Virgo, *Unifilar Machines and the Adjoint Structure of Bayesian Filtering*,
+  arXiv:2305.02826 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

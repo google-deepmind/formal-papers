@@ -55,6 +55,11 @@ letters, and proves graph-isomorphism invariance and rooted uniqueness of `d`-re
   `SimpleGraph.map_regenerationCount_pathLaw_eq_regularTree_three`,
   `SimpleGraph.measureReal_le_regenerationCount_eq_regularTree_three`,
   `SimpleGraph.measureReal_hasRegeneration_eq_regularTree_three`.
+
+## References
+
+* Imre Péter Tóth, *Lonely passenger problem: the more buses there are, the more lonely
+  passengers there will be*, arXiv:2501.05758 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -134,7 +139,7 @@ theorem edgeTraversalCount_comp_injective {V V' : Type*} {f : V → V'} (hf : Fu
 /-- An unordered pair `e` has traversal count `1` up to horizon `n` if and only if there exists a
 unique step index `i : Fin n` with `s(ω i.1, ω (i.1 + 1)) = e`. -/
 theorem edgeTraversalCount_eq_one_iff_existsUnique {V : Type*} (n : ℕ) (ω : ℕ → V) (e : Sym2 V) :
-    edgeTraversalCount n ω e = 1 ↔ ∃! i : Fin n, s(ω i.1, ω (i.1 + 1)) = e := by
+    edgeTraversalCount n ω e = 1 ↔ ∃! i : Fin n, s(ω i.val, ω (i.val + 1)) = e := by
   classical
   rw [edgeTraversalCount_def, Finset.card_eq_one]
   constructor
@@ -143,13 +148,13 @@ theorem edgeTraversalCount_eq_one_iff_existsUnique {V : Type*} (n : ℕ) (ω : �
       rw [hk]; exact Finset.mem_singleton_self k
     rw [Finset.mem_filter, Finset.mem_range, stepEdge_apply] at hmem
     refine ⟨⟨k, hmem.1⟩, hmem.2, fun j hj ↦ Fin.ext ?_⟩
-    have hjmem : j.1 ∈ (Finset.range n).filter (fun i ↦ stepEdge ω i = e) := by
-      rw [Finset.mem_filter, Finset.mem_range, stepEdge_apply]; exact ⟨j.2, hj⟩
+    have hjmem : j.val ∈ (Finset.range n).filter (fun i ↦ stepEdge ω i = e) := by
+      rw [Finset.mem_filter, Finset.mem_range, stepEdge_apply]; exact ⟨j.isLt, hj⟩
     rwa [hk, Finset.mem_singleton] at hjmem
   · rintro ⟨j, hj, hunique⟩
-    refine ⟨j.1, ?_⟩; ext k
+    refine ⟨j.val, ?_⟩; ext k
     rw [Finset.mem_filter, Finset.mem_range, stepEdge_apply, Finset.mem_singleton]
-    exact ⟨fun ⟨hk, hke⟩ ↦ congrArg Fin.val (hunique ⟨k, hk⟩ hke), fun h ↦ h ▸ ⟨j.2, hj⟩⟩
+    exact ⟨fun ⟨hk, hke⟩ ↦ congrArg Fin.val (hunique ⟨k, hk⟩ hke), fun h ↦ h ▸ ⟨j.isLt, hj⟩⟩
 
 /-- Finite set of undirected regeneration edges up to horizon `n`: unordered pairs traversed
 exactly once during steps `0, ..., n - 1`. -/
@@ -178,7 +183,7 @@ theorem mem_regenerationEdges_iff {V : Type*} {n : ℕ} {ω : ℕ → V} {e : Sy
 
 /-- Membership in `regenerationEdges n ω` is equivalent to unique traversal during `Fin n`. -/
 theorem mem_regenerationEdges_iff_existsUnique {V : Type*} {n : ℕ} {ω : ℕ → V} {e : Sym2 V} :
-    e ∈ regenerationEdges n ω ↔ ∃! i : Fin n, s(ω i.1, ω (i.1 + 1)) = e := by
+    e ∈ regenerationEdges n ω ↔ ∃! i : Fin n, s(ω i.val, ω (i.val + 1)) = e := by
   rw [mem_regenerationEdges_iff, edgeTraversalCount_eq_one_iff_existsUnique]
 
 @[simp]
@@ -209,8 +214,8 @@ theorem regenerationCount_zero {V : Type*} (ω : ℕ → V) : regenerationCount 
 theorem regenerationCount_one {V : Type*} (ω : ℕ → V) : regenerationCount 1 ω = 1 := by
   have heq : regenerationEdges 1 ω = {s(ω 0, ω 1)} := by
     ext e; rw [mem_regenerationEdges_iff_existsUnique, Finset.mem_singleton]
-    refine ⟨fun ⟨i, hi, _⟩ ↦ ?_, fun h ↦ h ▸ ⟨0, rfl, fun j _ ↦ Fin.ext (Nat.lt_one_iff.mp j.2)⟩⟩
-    have hi0 : i = 0 := Fin.ext (Nat.lt_one_iff.mp i.2)
+    refine ⟨fun ⟨i, hi, _⟩ ↦ ?_, fun h ↦ h ▸ ⟨0, rfl, fun j _ ↦ Fin.ext (Nat.lt_one_iff.mp j.isLt)⟩⟩
+    have hi0 : i = 0 := Fin.ext (Nat.lt_one_iff.mp i.isLt)
     subst hi0; exact hi.symm
   rw [regenerationCount_def, heq, Finset.card_singleton]
 
@@ -305,7 +310,7 @@ theorem hasRegeneration_iff_one_le_cast {V : Type*} {n : ℕ} {ω : ℕ → V} :
 
 @[simp, grind =]
 theorem hasRegeneration_iff_existsUnique {V : Type*} {n : ℕ} {ω : ℕ → V} :
-    HasRegeneration n ω ↔ ∃ e : Sym2 V, ∃! i : Fin n, s(ω i.1, ω (i.1 + 1)) = e := by
+    HasRegeneration n ω ↔ ∃ e : Sym2 V, ∃! i : Fin n, s(ω i.val, ω (i.val + 1)) = e := by
   rw [hasRegeneration_iff_pos, regenerationCount_def, Finset.card_pos]
   exact ⟨fun ⟨e, he⟩ ↦ ⟨e, mem_regenerationEdges_iff_existsUnique.mp he⟩,
     fun ⟨e, he⟩ ↦ ⟨e, mem_regenerationEdges_iff_existsUnique.mpr he⟩⟩
@@ -329,7 +334,7 @@ theorem measurable_regenerationCount {V : Type*} [MeasurableSpace V] [Measurable
   rcases isEmpty_or_nonempty V with hEmpty | hNe
   · intro s _; convert MeasurableSet.empty; exact Set.eq_empty_of_isEmpty _
   · obtain ⟨v₀⟩ := hNe
-    let proj : (ℕ → V) → (Fin (n + 1) → V) := fun ω k ↦ ω k.1
+    let proj : (ℕ → V) → (Fin (n + 1) → V) := fun ω k ↦ ω k.val
     let extW : (Fin (n + 1) → V) → (ℕ → V) :=
       fun w k ↦ if hk : k ≤ n then w ⟨k, Nat.lt_succ_of_le hk⟩ else v₀
     have hproj : Measurable proj := by fun_prop
@@ -435,7 +440,7 @@ def regularTreeNeighbors (d : ℕ) : ReducedTreeWord d → Finset (ReducedTreeWo
   | ⟨a :: w, hw⟩ =>
       insert (⟨w, (List.isChain_cons.mp hw).2⟩ : ReducedTreeWord d)
         (((Finset.univ : Finset (Fin d)).erase a).attach.image fun b ↦
-          (⟨b.1 :: a :: w, List.isChain_cons_cons.mpr ⟨(Finset.mem_erase.mp b.2).1, hw⟩⟩ :
+          (⟨b.val :: a :: w, List.isChain_cons_cons.mpr ⟨(Finset.mem_erase.mp b.property).1, hw⟩⟩ :
             ReducedTreeWord d))
 
 theorem mem_regularTreeNeighbors (d : ℕ) (u v : ReducedTreeWord d) :
@@ -480,7 +485,7 @@ theorem degree_regularTree (d : ℕ) (v : ReducedTreeWord d) :
   · simp only [regularTreeNeighbors]
     have hnotmem : (⟨w, (List.isChain_cons.mp hv).2⟩ : ReducedTreeWord d) ∉
         (((Finset.univ : Finset (Fin d)).erase a).attach.image fun b ↦
-          (⟨b.1 :: a :: w, List.isChain_cons_cons.mpr ⟨(Finset.mem_erase.mp b.2).1, hv⟩⟩ :
+          (⟨b.val :: a :: w, List.isChain_cons_cons.mpr ⟨(Finset.mem_erase.mp b.property).1, hv⟩⟩ :
             ReducedTreeWord d)) := by
       simp only [Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists]
       rintro ⟨b, _, hEq⟩
@@ -488,7 +493,7 @@ theorem degree_regularTree (d : ℕ) (v : ReducedTreeWord d) :
       simp only [List.length_cons] at hlen; omega
     rw [Finset.card_insert_of_notMem hnotmem, Finset.card_image_of_injective]
     · rw [Finset.card_attach, Finset.card_erase_of_mem (Finset.mem_univ a), Finset.card_fin]
-      have hd : 1 ≤ d := Nat.lt_of_le_of_lt (Nat.zero_le a.1) a.isLt
+      have hd : 1 ≤ d := Nat.lt_of_le_of_lt (Nat.zero_le a.val) a.isLt
       omega
     · intro b₁ b₂ h; exact Subtype.ext (List.cons.inj (congrArg ReducedTreeWord.word h)).1
 
@@ -629,11 +634,11 @@ theorem Iso.map_pathLaw_srwMatrix {V₁ V₂ : Type*}
         (κ := transitionKernelOfMatrix G₂.srwMatrix) hX).mpr ?_
       intro n w
       have hw : prefixLaw (pathLaw G₁.srwMatrix x₀) (fun k ω ↦ e (ω k)) (n + 1) {w} =
-          (pathLaw G₁.srwMatrix x₀) {ω | ∀ i : Fin (n + 1), e (ω i.1) = w i} :=
-        prefixLaw_singleton_eq_measure hX w
+          (pathLaw G₁.srwMatrix x₀) {ω | ∀ i : Fin (n + 1), e (ω i.val) = w i} :=
+        prefixLaw_singleton_eq_measure (fun i ↦ hX i.val) w
       rw [hw]
-      have hset : {ω : ℕ → V₁ | ∀ i : Fin (n + 1), e (ω i.1) = w i} =
-          {ω : ℕ → V₁ | ∀ i : Fin (n + 1), ω i.1 = e.symm (w i)} := by
+      have hset : {ω : ℕ → V₁ | ∀ i : Fin (n + 1), e (ω i.val) = w i} =
+          {ω : ℕ → V₁ | ∀ i : Fin (n + 1), ω i.val = e.symm (w i)} := by
         ext ω; simp only [Set.mem_ofPred_eq]
         exact forall_congr' fun i ↦ e.toEquiv.eq_symm_apply.symm
       rw [hset, pathLaw_cylinder_eq_prod hP₁ n x₀ (fun i ↦ e.symm (w i))]
@@ -713,16 +718,17 @@ private noncomputable def regularTreeChildStep {V : Type*} {G : SimpleGraph V} [
       Finset.card_erase_of_mem ((G.mem_neighborFinset u p).mpr hup), Finset.card_fin,
       G.card_neighborFinset_eq_degree, hreg u]
   have eL : {b : Fin d // b ≠ a} ≃ sL :=
-    { toFun := fun b ↦ ⟨b.1, Finset.mem_erase.mpr ⟨b.2, Finset.mem_univ b.1⟩⟩
-      invFun := fun b ↦ ⟨b.1, (Finset.mem_erase.mp b.2).1⟩
+    { toFun := fun b ↦ ⟨b.val, Finset.mem_erase.mpr ⟨b.property, Finset.mem_univ b.val⟩⟩
+      invFun := fun b ↦ ⟨b.val, (Finset.mem_erase.mp b.property).1⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   have eR : sR ≃ {z : V // G.Adj u z ∧ z ≠ p} :=
     { toFun := fun z ↦
-        ⟨z.1, (G.mem_neighborFinset u z.1).mp (Finset.mem_erase.mp z.2).2,
-          (Finset.mem_erase.mp z.2).1⟩
+        ⟨z.val, (G.mem_neighborFinset u z.val).mp (Finset.mem_erase.mp z.property).2,
+          (Finset.mem_erase.mp z.property).1⟩
       invFun := fun z ↦
-        ⟨z.1, Finset.mem_erase.mpr ⟨z.2.2, (G.mem_neighborFinset u z.1).mpr z.2.1⟩⟩
+        ⟨z.val, Finset.mem_erase.mpr ⟨z.property.2,
+            (G.mem_neighborFinset u z.val).mpr z.property.1⟩⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   exact (eL.trans (Fintype.equivOfCardEq hcard)).trans eR
@@ -733,23 +739,23 @@ private noncomputable def wordToEdge {V : Type*} {G : SimpleGraph V} [G.LocallyF
       {q : V × V // G.Adj q.1 q.2}
   | a, [], _ =>
       let z := regularTreeRootStep hreg x₀ a
-      ⟨(z.1, x₀), z.2.symm⟩
+      ⟨(z.val, x₀), z.property.symm⟩
   | a, b :: rest', hchain =>
       have hab : a ≠ b := (List.isChain_cons_cons.mp hchain).1
       have hrest : (b :: rest').IsChain (· ≠ ·) := (List.isChain_cons_cons.mp hchain).2
       let prev := wordToEdge hreg x₀ b rest' hrest
-      let z := regularTreeChildStep hreg prev.1.1 prev.1.2 prev.2 b ⟨a, hab⟩
-      ⟨(z.1, prev.1.1), z.2.1.symm⟩
+      let z := regularTreeChildStep hreg prev.val.1 prev.val.2 prev.property b ⟨a, hab⟩
+      ⟨(z.val, prev.val.1), z.property.1.symm⟩
 
 private noncomputable def wordToVert {V : Type*} {G : SimpleGraph V} [G.LocallyFinite] {d : ℕ}
     (hreg : G.IsRegularOfDegree d) (x₀ : V) : ReducedTreeWord d → V
   | ⟨[], _⟩ => x₀
-  | ⟨a :: rest, h⟩ => (wordToEdge hreg x₀ a rest h).1.1
+  | ⟨a :: rest, h⟩ => (wordToEdge hreg x₀ a rest h).val.1
 
 private theorem wordToEdge_snd {V : Type*} {G : SimpleGraph V} [G.LocallyFinite] {d : ℕ}
     (hreg : G.IsRegularOfDegree d) (x₀ : V) (u : ReducedTreeWord d) (a : Fin d)
     (h : (a :: u.word).IsChain (· ≠ ·)) :
-    (wordToEdge hreg x₀ a u.word h).1.2 = wordToVert hreg x₀ u := by
+    (wordToEdge hreg x₀ a u.word h).val.2 = wordToVert hreg x₀ u := by
   rcases u with ⟨_ | ⟨b, rest'⟩, _⟩ <;> rfl
 
 private theorem wordToVert_adj {V : Type*} {G : SimpleGraph V} [G.LocallyFinite] {d : ℕ}
@@ -758,10 +764,10 @@ private theorem wordToVert_adj {V : Type*} {G : SimpleGraph V} [G.LocallyFinite]
     G.Adj (wordToVert hreg x₀ u) (wordToVert hreg x₀ v) := by
   rcases huv with ⟨a, hv⟩ | ⟨a, hu⟩
   · rcases v with ⟨w, hw⟩; dsimp only at hv; subst hv
-    have hadj := (wordToEdge hreg x₀ a u.word hw).2
+    have hadj := (wordToEdge hreg x₀ a u.word hw).property
     rw [wordToEdge_snd hreg x₀ u a hw] at hadj; exact hadj.symm
   · rcases u with ⟨w, hw⟩; dsimp only at hu; subst hu
-    have hadj := (wordToEdge hreg x₀ a v.word hw).2
+    have hadj := (wordToEdge hreg x₀ a v.word hw).property
     rwa [wordToEdge_snd hreg x₀ v a hw] at hadj
 
 private theorem wordToVert_local_inj {V : Type*} {G : SimpleGraph V} [G.LocallyFinite] {d : ℕ}
@@ -779,7 +785,7 @@ private theorem wordToVert_local_inj {V : Type*} {G : SimpleGraph V} [G.LocallyF
     · simp at hv₁
     · simp at hv₁
   · let prev := wordToEdge hreg x₀ b rest hu
-    have hpar_val : prev.1.2 = wordToVert hreg x₀ ⟨rest, (List.isChain_cons.mp hu).2⟩ :=
+    have hpar_val : prev.val.2 = wordToVert hreg x₀ ⟨rest, (List.isChain_cons.mp hu).2⟩ :=
       wordToEdge_snd hreg x₀ ⟨rest, (List.isChain_cons.mp hu).2⟩ b hu
     rcases h₁ with ⟨a₁, hv₁⟩ | ⟨_, hv₁⟩ <;> rcases h₂ with ⟨a₂, hv₂⟩ | ⟨_, hv₂⟩
     · rcases v₁ with ⟨_, hw₁⟩; rcases v₂ with ⟨_, hw₂⟩
@@ -787,8 +793,9 @@ private theorem wordToVert_local_inj {V : Type*} {G : SimpleGraph V} [G.LocallyF
       have hab₁ : a₁ ≠ b := (List.isChain_cons_cons.mp hw₁).1
       have hab₂ : a₂ ≠ b := (List.isChain_cons_cons.mp hw₂).1
       have hchild :
-          regularTreeChildStep hreg prev.1.1 prev.1.2 prev.2 b ⟨a₁, hab₁⟩ =
-          regularTreeChildStep hreg prev.1.1 prev.1.2 prev.2 b ⟨a₂, hab₂⟩ := Subtype.ext heq
+          regularTreeChildStep hreg prev.val.1 prev.val.2 prev.property b ⟨a₁, hab₁⟩ =
+          regularTreeChildStep hreg prev.val.1 prev.val.2 prev.property b ⟨a₂, hab₂⟩ :=
+              Subtype.ext heq
       have ha : a₁ = a₂ :=
         congrArg Subtype.val ((regularTreeChildStep hreg _ _ _ b).injective hchild)
       subst ha; rfl
@@ -796,15 +803,15 @@ private theorem wordToVert_local_inj {V : Type*} {G : SimpleGraph V} [G.LocallyF
       have hv₂_eq : v₂ = ⟨rest, (List.isChain_cons.mp hu).2⟩ :=
         ReducedTreeWord.ext (List.cons.inj hv₂).2.symm
       subst hv₂_eq
-      have hne := (regularTreeChildStep hreg prev.1.1 prev.1.2 prev.2 b
-        ⟨a₁, (List.isChain_cons_cons.mp hw₁).1⟩).2.2
+      have hne := (regularTreeChildStep hreg prev.val.1 prev.val.2 prev.property b
+        ⟨a₁, (List.isChain_cons_cons.mp hw₁).1⟩).property.2
       exact (hne (heq.trans hpar_val.symm)).elim
     · rcases v₂ with ⟨_, hw₂⟩; dsimp only at hv₁ hv₂; subst hv₂
       have hv₁_eq : v₁ = ⟨rest, (List.isChain_cons.mp hu).2⟩ :=
         ReducedTreeWord.ext (List.cons.inj hv₁).2.symm
       subst hv₁_eq
-      have hne := (regularTreeChildStep hreg prev.1.1 prev.1.2 prev.2 b
-        ⟨a₂, (List.isChain_cons_cons.mp hw₂).1⟩).2.2
+      have hne := (regularTreeChildStep hreg prev.val.1 prev.val.2 prev.property b
+        ⟨a₂, (List.isChain_cons_cons.mp hw₂).1⟩).property.2
       exact (hne (heq.symm.trans hpar_val.symm)).elim
     · exact ReducedTreeWord.ext ((List.cons.inj hv₁).2.symm.trans (List.cons.inj hv₂).2)
 
@@ -817,14 +824,16 @@ private theorem wordToVert_local_surj {V : Type*} {G : SimpleGraph V} [G.Locally
     refine ⟨⟨[a], List.isChain_singleton a⟩, Or.inl ⟨a, rfl⟩, ?_⟩
     exact congrArg Subtype.val ((regularTreeRootStep hreg x₀).apply_symm_apply ⟨z, hz⟩)
   · let prev := wordToEdge hreg x₀ b rest hu
-    have hpar_val : prev.1.2 = wordToVert hreg x₀ ⟨rest, (List.isChain_cons.mp hu).2⟩ :=
+    have hpar_val : prev.val.2 = wordToVert hreg x₀ ⟨rest, (List.isChain_cons.mp hu).2⟩ :=
       wordToEdge_snd hreg x₀ ⟨rest, (List.isChain_cons.mp hu).2⟩ b hu
-    by_cases hzp : z = prev.1.2
+    by_cases hzp : z = prev.val.2
     · refine ⟨⟨rest, (List.isChain_cons.mp hu).2⟩, Or.inr ⟨b, rfl⟩, ?_⟩; rw [hzp, hpar_val]
-    · let a := (regularTreeChildStep hreg prev.1.1 prev.1.2 prev.2 b).symm ⟨z, hz, hzp⟩
-      refine ⟨⟨a.1 :: b :: rest, List.isChain_cons_cons.mpr ⟨a.2, hu⟩⟩, Or.inl ⟨a.1, rfl⟩, ?_⟩
+    · let a := (regularTreeChildStep hreg prev.val.1 prev.val.2 prev.property b).symm ⟨z, hz, hzp⟩
+      refine ⟨⟨a.val :: b :: rest, List.isChain_cons_cons.mpr ⟨a.property, hu⟩⟩, Or.inl ⟨a.val,
+          rfl⟩, ?_⟩
       exact congrArg Subtype.val
-        ((regularTreeChildStep hreg prev.1.1 prev.1.2 prev.2 b).apply_symm_apply ⟨z, hz, hzp⟩)
+        ((regularTreeChildStep hreg prev.val.1 prev.val.2 prev.property b).apply_symm_apply ⟨z,
+            hz, hzp⟩)
 
 private theorem isChain_edges_map_of_local_inj {V₁ V₂ : Type*}
     {T₁ : SimpleGraph V₁} {T₂ : SimpleGraph V₂} (φ : T₁ →g T₂)

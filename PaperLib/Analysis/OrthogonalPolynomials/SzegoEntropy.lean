@@ -38,6 +38,11 @@ everywhere nontangential and radial convergence to zero via Fatou's limit theore
 * `MeasureTheory.tendsto_szegoEntropy_nontangential_ae`,
   `MeasureTheory.tendsto_szegoEntropy_radial_ae`: almost everywhere nontangential and radial
   convergence of Szegő relative entropy to zero.
+
+## References
+
+* Roman Bessonov, *On rate of convergence for universality limits*, arXiv:2306.13722 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -49,7 +54,7 @@ open scoped ENNReal NNReal
 namespace MeasureTheory
 
 private lemma continuous_circle_coe : Continuous ((↑) : Circle → ℂ) :=
-  continuous_subtype_val
+  continuous_subtypeVal
 
 private lemma integrable_of_continuous_circle {E : Type*} [NormedAddCommGroup E]
     (μ : Measure Circle) [IsFiniteMeasure μ] {f : Circle → E} (hf : Continuous f) :
@@ -617,12 +622,13 @@ private lemma rnDeriv_circleDensityMeasure_ae {φ : ℂ → ℝ} (hφc : Continu
 theorem isSzegoMeasure_of_continuous_pos {φ : ℂ → ℝ} (hφc : Continuous φ)
     (hφ_pos : ∀ z ∈ Metric.sphere (0 : ℂ) 1, 0 < φ z) :
     IsSzegoMeasure (TauCeti.circleDensityMeasure φ) := by
-  have hφ_nonneg : ∀ ξ : Circle, 0 ≤ φ (ξ : ℂ) := fun ξ ↦ (hφ_pos _ ξ.2).le
+  have hφ_nonneg : ∀ ξ : Circle, 0 ≤ φ (ξ : ℂ) := fun ξ ↦ (hφ_pos _ ξ.property).le
   have hrn := rnDeriv_circleDensityMeasure_ae hφc hφ_nonneg
-  refine ⟨hrn.mono fun ξ hξ ↦ by rw [hξ, ENNReal.toReal_ofReal (hφ_nonneg ξ)]; exact hφ_pos _ ξ.2,
-    ?_⟩
+  refine ⟨hrn.mono fun ξ hξ ↦ ?_, ?_⟩
+  · rw [hξ, ENNReal.toReal_ofReal (hφ_nonneg ξ)]
+    exact hφ_pos _ ξ.property
   have hlog_cont : Continuous (fun ξ : Circle ↦ Real.log (φ (ξ : ℂ))) :=
-    Continuous.log (hφc.comp continuous_circle_coe) fun ξ ↦ (hφ_pos _ ξ.2).ne'
+    Continuous.log (hφc.comp continuous_circle_coe) fun ξ ↦ (hφ_pos _ ξ.property).ne'
   refine (integrable_of_continuous_circle circleLebesgueMeasure hlog_cont).congr ?_
   filter_upwards [hrn] with ξ hξ
   rw [hξ, ENNReal.toReal_ofReal (hφ_nonneg ξ)]
@@ -703,7 +709,7 @@ theorem szegoEntropy_poissonKernelMeasure {w z : ℂ} (hw : ‖w‖ < 1) (hz : �
         simpa [norm_mul, hξ, mul_one] using norm_sub_norm_le (1 : ℂ) (w * ξ)
       linarith
     exact div_pos (by nlinarith [norm_nonneg w]) (pow_pos hden 2)
-  have hφ_nonneg : ∀ ξ : Circle, 0 ≤ φ (ξ : ℂ) := fun ξ ↦ (hφ_pos _ ξ.2).le
+  have hφ_nonneg : ∀ ξ : Circle, 0 ≤ φ (ξ : ℂ) := fun ξ ↦ (hφ_pos _ ξ.property).le
   have hmeas_eq : TauCeti.circleDensityMeasure (fun ξ : ℂ ↦ (1 - ‖w‖ ^ 2) / ‖1 - w * ξ‖ ^ 2) =
       TauCeti.circleDensityMeasure φ := circleDensityMeasure_poissonKernel_eq hw
   have hne_one : ∀ u ∈ Metric.closedBall (0 : ℂ) 1, 1 - w * u ≠ 0 := fun u hu heq ↦ by

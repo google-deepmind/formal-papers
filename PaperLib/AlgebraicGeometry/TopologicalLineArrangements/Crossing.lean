@@ -38,6 +38,11 @@ homeomorphic to $\mathbb{RP}^2$ (`TopologicalSpace.IsCrossingPseudolineArrangeme
   `TopologicalSpace.not_isCrossingPseudolineArrangement_fanoArrangement`: crossing pseudoline
   arrangements on $\mathbb{RP}^2$-homeomorphic carriers and separation from the finite Fano plane
   arrangement over $\mathbb{F}_2$.
+
+## References
+
+* Lamar Chidiac, Winfried Hochstättler, *Independent Hyperplanes in Oriented Paving Matroids*,
+  arXiv:2101.12290 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -57,16 +62,16 @@ exists an open neighborhood `U` of `p` and a homeomorphism `φ : ↥U ≃ₜ (Fi
 def CrossesAt (L₁ L₂ : Set X) (p : X) : Prop :=
   ∃ (U : Set X) (_hU : IsOpen U) (hp : p ∈ U) (φ : ↥U ≃ₜ (Fin 2 → ℝ)),
     φ ⟨p, hp⟩ = 0 ∧
-      (∀ q : U, q.1 ∈ L₁ ↔ (φ q) 1 = 0) ∧
-      (∀ q : U, q.1 ∈ L₂ ↔ (φ q) 0 = 0)
+      (∀ q : U, q.val ∈ L₁ ↔ (φ q) 1 = 0) ∧
+      (∀ q : U, q.val ∈ L₂ ↔ (φ q) 0 = 0)
 
 /-- Definitional unfolding of `TopologicalSpace.CrossesAt`. -/
 lemma crossesAt_def (L₁ L₂ : Set X) (p : X) :
     CrossesAt L₁ L₂ p =
       (∃ (U : Set X) (_hU : IsOpen U) (hp : p ∈ U) (φ : ↥U ≃ₜ (Fin 2 → ℝ)),
         φ ⟨p, hp⟩ = 0 ∧
-          (∀ q : U, q.1 ∈ L₁ ↔ (φ q) 1 = 0) ∧
-          (∀ q : U, q.1 ∈ L₂ ↔ (φ q) 0 = 0)) := by
+          (∀ q : U, q.val ∈ L₁ ↔ (φ q) 1 = 0) ∧
+          (∀ q : U, q.val ∈ L₂ ↔ (φ q) 0 = 0)) := by
   rfl
 
 /-- Logical characterization of `TopologicalSpace.CrossesAt`. -/
@@ -75,8 +80,8 @@ lemma crossesAt_iff {L₁ L₂ : Set X} {p : X} :
     CrossesAt L₁ L₂ p ↔
       ∃ (U : Set X) (_hU : IsOpen U) (hp : p ∈ U) (φ : ↥U ≃ₜ (Fin 2 → ℝ)),
         φ ⟨p, hp⟩ = 0 ∧
-          (∀ q : U, q.1 ∈ L₁ ↔ (φ q) 1 = 0) ∧
-          (∀ q : U, q.1 ∈ L₂ ↔ (φ q) 0 = 0) :=
+          (∀ q : U, q.val ∈ L₁ ↔ (φ q) 1 = 0) ∧
+          (∀ q : U, q.val ∈ L₂ ↔ (φ q) 0 = 0) :=
   Iff.rfl
 
 /-- If `L₁` and `L₂` cross at `p`, then `p ∈ L₁`. -/
@@ -154,22 +159,22 @@ theorem not_crossesAt_tangent_axis_parabola :
         _ = δ := one_mul δ
         _ < r := hδ_lt_r
     · simpa [γ, abs_of_nonneg (sq_nonneg δ)] using hδsq_lt_r
-  let γ₀ : Icc (0 : ℝ) 1 → ↥U := fun t ↦ ⟨γ t.1, hγ_mem t.1 t.2⟩
+  let γ₀ : Icc (0 : ℝ) 1 → ↥U := fun t ↦ ⟨γ t.val, hγ_mem t.val t.property⟩
   have hγ_cont : Continuous γ :=
     continuous_pi fun i ↦ by fin_cases i <;> dsimp [γ] <;> fun_prop
   have hγ₀_cont : Continuous γ₀ :=
-    (hγ_cont.comp continuous_subtype_val).subtype_mk (fun t ↦ hγ_mem t.1 t.2)
+    (hγ_cont.comp continuous_subtypeVal).subtype_mk (fun t ↦ hγ_mem t.val t.property)
   let g : ℝ → ℝ := fun t ↦
     if ht : t ∈ Icc (0 : ℝ) 1 then (φ ⟨γ t, hγ_mem t ht⟩) 1 else 0
   have hg_cont : ContinuousOn g (Icc (0 : ℝ) 1) := by
     rw [continuousOn_iff_continuous_domRestrict]
     have hfun : (Icc (0 : ℝ) 1).domRestrict g = fun t : Icc (0 : ℝ) 1 ↦ (φ (γ₀ t)) 1 := by
       ext t
-      change (if ht : t.1 ∈ Icc (0 : ℝ) 1 then (φ ⟨γ t.1, hγ_mem t.1 ht⟩) 1 else 0) =
+      change (if ht : t.val ∈ Icc (0 : ℝ) 1 then (φ ⟨γ t.val, hγ_mem t.val ht⟩) 1 else 0) =
         (φ (γ₀ t)) 1
       split_ifs with ht
       · rfl
-      · exact False.elim (ht t.2)
+      · exact False.elim (ht t.property)
     rw [hfun]
     exact (continuous_apply 1).comp (φ.continuous.comp hγ₀_cont)
   have hg_ne : ∀ t ∈ Icc (0 : ℝ) 1, g t ≠ 0 := fun t ht ↦ by
@@ -194,19 +199,19 @@ theorem not_crossesAt_tangent_axis_parabola :
   let η : ℝ → Fin 2 → ℝ := fun t ↦ ![0, (1 - t) * (φ q₁) 1 + t * (φ q₂) 1]
   have hη_cont : Continuous η :=
     continuous_pi fun i ↦ by fin_cases i <;> dsimp [η] <;> fun_prop
-  let h : ℝ → ℝ := fun t ↦ (φ.symm (η t)).1 0
+  let h : ℝ → ℝ := fun t ↦ (φ.symm (η t)).val 0
   have hh_cont : ContinuousOn h (Icc (0 : ℝ) 1) :=
     ((continuous_apply 0).comp
-      (continuous_subtype_val.comp (φ.symm.continuous.comp hη_cont))).continuousOn
+      (continuous_subtypeVal.comp (φ.symm.continuous.comp hη_cont))).continuousOn
   have hh0 : h 0 < 0 := by
     have hη0 : η 0 = φ q₁ := by
       ext i
       fin_cases i
       · simp [η, hq₁_0]
       · simp [η]
-    have hq₁_val : (φ.symm (η 0)).1 = γ 0 := by
+    have hq₁_val : (φ.symm (η 0)).val = γ 0 := by
       rw [hη0, φ.symm_apply_apply]
-    change (φ.symm (η 0)).1 0 < 0
+    change (φ.symm (η 0)).val 0 < 0
     rw [hq₁_val]
     simp only [γ, mul_zero, zero_sub, neg_one_mul, Matrix.cons_val_zero]
     linarith
@@ -216,17 +221,17 @@ theorem not_crossesAt_tangent_axis_parabola :
       fin_cases i
       · simp [η, hq₂_0]
       · simp [η]
-    have hq₂_val : (φ.symm (η 1)).1 = γ 1 := by
+    have hq₂_val : (φ.symm (η 1)).val = γ 1 := by
       rw [hη1, φ.symm_apply_apply]
-    change 0 < (φ.symm (η 1)).1 0
+    change 0 < (φ.symm (η 1)).val 0
     rw [hq₂_val]
     simp only [γ, mul_one, Matrix.cons_val_zero]
     linarith
   obtain ⟨t, ht, hht⟩ := intermediate_value_Icc zero_le_one hh_cont ⟨hh0.le, hh1.le⟩
-  have hmemL₂ : (φ.symm (η t)).1 ∈ ({v : Fin 2 → ℝ | v 1 = v 0 ^ 2}) := by
+  have hmemL₂ : (φ.symm (η t)).val ∈ ({v : Fin 2 → ℝ | v 1 = v 0 ^ 2}) := by
     rw [hL₂ (φ.symm (η t)), φ.apply_symm_apply]
     rfl
-  have hnotL₁ : (φ.symm (η t)).1 ∉ ({v : Fin 2 → ℝ | v 1 = 0}) := by
+  have hnotL₁ : (φ.symm (η t)).val ∉ ({v : Fin 2 → ℝ | v 1 = 0}) := by
     rw [hL₁ (φ.symm (η t)), φ.apply_symm_apply]
     dsimp [η]
     rcases hsame with ⟨ha, hb⟩ | ⟨ha, hb⟩
@@ -247,7 +252,7 @@ theorem not_crossesAt_tangent_axis_parabola :
           linarith
       exact hneg.ne
   rw [mem_ofPred_eq] at hmemL₂ hnotL₁
-  have hval0 : h t = (φ.symm (η t)).1 0 := rfl
+  have hval0 : h t = (φ.symm (η t)).val 0 := rfl
   rw [← hval0, hht] at hmemL₂
   simp only [zero_pow (by decide : 2 ≠ 0)] at hmemL₂
   exact hnotL₁ hmemL₂
@@ -364,13 +369,13 @@ theorem crossesAt_image (h : X ≃ₜ Y) {L₁ L₂ : Set X} {p : X}
       (h.image U).symm_apply_apply ⟨p, hp⟩
     simpa [hsub] using hφ0
   · intro q
-    have hmem : q.1 ∈ h '' L₁ ↔ ((h.image U).symm q).1 ∈ L₁ := by
-      have hsymm : ((h.image U).symm q).1 = h.symm q.1 := rfl
+    have hmem : q.val ∈ h '' L₁ ↔ ((h.image U).symm q).val ∈ L₁ := by
+      have hsymm : ((h.image U).symm q).val = h.symm q.val := rfl
       rw [hsymm, h.symm_apply_mem_iff]
     simpa [hmem] using h1 ((h.image U).symm q)
   · intro q
-    have hmem : q.1 ∈ h '' L₂ ↔ ((h.image U).symm q).1 ∈ L₂ := by
-      have hsymm : ((h.image U).symm q).1 = h.symm q.1 := rfl
+    have hmem : q.val ∈ h '' L₂ ↔ ((h.image U).symm q).val ∈ L₂ := by
+      have hsymm : ((h.image U).symm q).val = h.symm q.val := rfl
       rw [hsymm, h.symm_apply_mem_iff]
     simpa [hmem] using h2 ((h.image U).symm q)
 
@@ -509,31 +514,31 @@ theorem crossesAt_orthogonalLine {v w : ℙ ℝ (Fin 3 → ℝ)} (hvw : v ≠ w)
     rw [hT.apply_symm_apply, ← he_src]
     exact e.map_target (by simp [e])
   let φ : ↥U ≃ₜ (Fin 2 → ℝ) :=
-    { toFun := fun q ↦ e (hT q.1)
+    { toFun := fun q ↦ e (hT q.val)
       invFun := fun z ↦ ⟨hT.symm (e.symm z), hinv_mem z⟩
       left_inv := fun q ↦ Subtype.ext (by
         dsimp only
-        rw [e.left_inv (he_src ▸ q.2), hT.symm_apply_apply])
+        rw [e.left_inv (he_src ▸ q.property), hT.symm_apply_apply])
       right_inv := fun z ↦ by
         dsimp only
         rw [hT.apply_symm_apply, e.right_inv (by simp [e])]
-      continuous_toFun := e.continuousOn.comp_continuous (hT.continuous.comp continuous_subtype_val)
-        (fun q ↦ he_src ▸ q.2)
+      continuous_toFun := e.continuousOn.comp_continuous (hT.continuous.comp continuous_subtypeVal)
+        (fun q ↦ he_src ▸ q.property)
       continuous_invFun := (hT.symm.continuous.comp
         (e.continuousOn_invFun.comp_continuous continuous_id
           (fun z ↦ by simp [e]))).subtype_mk hinv_mem }
-  have hφ_apply : ∀ q : ↥U, φ q = affineChart (K := ℝ) (2 : Fin 3) (hT q.1) := fun q ↦ by
+  have hφ_apply : ∀ q : ↥U, φ q = affineChart (K := ℝ) (2 : Fin 3) (hT q.val) := fun q ↦ by
     simp [φ, e]
   have hsucc0 : ((2 : Fin 3).succAbove 0 : Fin 3) = 0 := rfl
   have hsucc1 : ((2 : Fin 3).succAbove 1 : Fin 3) = 1 := rfl
   have hcoord : ∀ (q : ↥U) (j : Fin 2) (u : Fin 3 → ℝ) (hu : u ≠ 0),
       (∀ x : Fin 3 → ℝ, T x ((2 : Fin 3).succAbove j) = x ⬝ᵥ u) →
-      (q.1 ∈ orthogonalLine (mk ℝ u hu) ↔ (φ q) j = 0) := by
+      (q.val ∈ orthogonalLine (mk ℝ u hu) ↔ (φ q) j = 0) := by
     intro q j u hu hTu
-    let x := q.1.rep
-    have hx : x ≠ 0 := q.1.rep_ne_zero
-    have hq_eq : q.1 = mk ℝ x hx := q.1.mk_rep.symm
-    have hq_aff : hT (mk ℝ x hx) ∈ affineOpen (K := ℝ) (2 : Fin 3) := hq_eq ▸ q.2
+    let x := q.val.rep
+    have hx : x ≠ 0 := q.val.rep_ne_zero
+    have hq_eq : q.val = mk ℝ x hx := q.val.mk_rep.symm
+    have hq_aff : hT (mk ℝ x hx) ∈ affineOpen (K := ℝ) (2 : Fin 3) := hq_eq ▸ q.property
     rw [show hT (mk ℝ x hx) = mapHomeomorph T (mk ℝ x hx) from rfl, mapHomeomorph_mk,
       mk_mem_affineOpen_iff] at hq_aff
     have hx_c : T x 2 ≠ 0 := hq_aff

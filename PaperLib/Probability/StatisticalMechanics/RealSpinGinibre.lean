@@ -66,6 +66,11 @@ negation-invariant, compactly supported single-site measures `μ : ι → Measur
   `ProbabilityTheory.gksTiltMeasure_expect_ge_base`,
   `ProbabilityTheory.gksTiltMeasure_expect_ge_pi`.
 - `ProbabilityTheory.gks_realSpin_twoSite_witness`: nontrivial two-site ferromagnetic witness.
+
+## References
+
+* Tobias Schmidt, Mark Sellke, *On Anti-Confinement Estimates for Self-Repelling Random Walks*,
+  arXiv:2602.14497 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -934,7 +939,7 @@ private lemma IsGKSBasicFun.integral_nonneg {ν : Measure ℝ} [ν.IsNegInvarian
     rcases le_total 0 x with hx | hx
     · exact hg.nonneg_of_nonneg hx
     · rw [← heven x]; exact hg.nonneg_of_nonneg (neg_nonneg.mpr hx)
-  · rw [MeasureTheory.integral_eq_zero_of_odd hodd]
+  · rw [MeasureTheory.integral_eq_zero_of_odd (ae_of_all _ hodd)]
 
 /-- **First GKS inequality**: for a finite product `Measure.pi μ` of finite, negation-invariant,
 compactly supported measures on `ℝ`, every function `F` in the GKS cone has nonnegative integral

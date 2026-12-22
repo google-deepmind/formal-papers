@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use Formal Papers or PaperLib, please cite it using this metadata."
+type: software
+title: "Formal Papers: A Shared Lean 4 Library and Formalized Paper Corpus"
+authors:
+  - name: "The Formal Papers Authors"
+date-released: "2026-12-05"
+license: Apache-2.0
+repository-code: "https://github.com/google-deepmind/formal-papers"
+url: "https://github.com/google-deepmind/formal-papers"
+keywords:
+  - "Lean 4"
+  - "formal mathematics"
+  - "interactive theorem proving"
+  - "PaperLib"
+  - "Formal Papers"
+abstract: >-
+  Formal Papers is an open collection of machine-checked mathematical and
+  computer science formalizations in Lean 4, built on PaperLib, a shared
+  library of reusable definitions, structures, and theorems.

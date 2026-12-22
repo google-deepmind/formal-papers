@@ -29,6 +29,11 @@ countable matroid intersection and independent-base wave theorems.
   `Matroid.HasIntersectionProperty.of_countable_nearly`,
   `Matroid.exists_isBase_indep_iff_hasWaveCondition_of_countable_nearly`: countable finitary and
   nearly (co)finitary matroid intersection and independent-spanning theorems.
+
+## References
+
+* Attila Joó, *Proof of Nash-Williams' Intersection Conjecture for countable matroids*,
+  arXiv:1912.13253 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -439,7 +444,7 @@ theorem IsCircuit.exists_mem_fundCircuit_of_subset_closure [M.Finitary]
   | ind m ih =>
     intro D hD hDcl heD hcard
     have hDfin : (D \ I).Finite := hD.finite.sdiff
-    obtain ⟨g, hgD, hgI⟩ : (D \ I).Nonempty := nonempty_iff_ne_empty.mpr fun hemp ↦
+    obtain ⟨g, hgD, hgI⟩ : (D \ I).Nonempty := ne_empty_iff_nonempty.mp fun hemp ↦
       hD.not_indep (hI.subset (sdiff_eq_empty.mp hemp))
     by_cases heg : e ∈ M.fundCircuit g I
     · exact ⟨g, ⟨hgD, hgI⟩, heg⟩
@@ -693,35 +698,37 @@ private lemma exists_minimal_augmenting_seq (hcond : M.HasStrongWaveCondition N)
   classical
   let nextStep : {S : Set α // M.IsNiceFeasible N S} → {S : Set α // M.IsNiceFeasible N S} :=
     fun s ↦
-      if hex : ∃ P, M.IsAugmentingPath N s.1 P then
-        let hex_m : ∃ m : ℕ, ∃ (P : Set α) (hP : M.IsAugmentingPath N s.1 P),
+      if hex : ∃ P, M.IsAugmentingPath N s.val P then
+        let hex_m : ∃ m : ℕ, ∃ (P : Set α) (hP : M.IsAugmentingPath N s.val P),
             φ (augmentingPathStart hP) = m :=
           ⟨φ (augmentingPathStart hex.choose_spec), hex.choose, hex.choose_spec, rfl⟩
-        let hK := s.2.exists_superset_symmDiff_isNiceFeasible
+        let hK := s.property.exists_superset_symmDiff_isNiceFeasible
           (Nat.find_spec hex_m).choose_spec.choose
         ⟨hK.choose, hK.choose_spec.2.1⟩
       else s
   let seq : ℕ → {S : Set α // M.IsNiceFeasible N S} :=
     Nat.rec ⟨∅, IsNiceFeasible.empty hcond⟩ fun _ s ↦ nextStep s
-  by_cases hstop : ∃ n, ¬ ∃ P, M.IsAugmentingPath N (seq n).1 P
+  by_cases hstop : ∃ n, ¬ ∃ P, M.IsAugmentingPath N (seq n).val P
   · obtain ⟨n, hno⟩ := hstop
-    exact Or.inl ⟨(seq n).1, (seq n).2,
-      hcond.spanning_of_not_exists_isAugmentingPath (seq n).2.indep_left (seq n).2.indep_right hno⟩
+    exact Or.inl ⟨(seq n).val, (seq n).property,
+      hcond.spanning_of_not_exists_isAugmentingPath
+        (seq n).property.indep_left (seq n).property.indep_right hno⟩
   · push Not at hstop
-    let hex_m : ∀ n, ∃ m : ℕ, ∃ (P : Set α) (hP : M.IsAugmentingPath N (seq n).1 P),
+    let hex_m : ∀ n, ∃ m : ℕ, ∃ (P : Set α) (hP : M.IsAugmentingPath N (seq n).val P),
         φ (augmentingPathStart hP) = m := fun n ↦
       ⟨φ (augmentingPathStart (hstop n).choose_spec), (hstop n).choose, (hstop n).choose_spec, rfl⟩
     let P : ℕ → Set α := fun n ↦ (Nat.find_spec (hex_m n)).choose
-    let hP : ∀ n, M.IsAugmentingPath N (seq n).1 (P n) :=
+    let hP : ∀ n, M.IsAugmentingPath N (seq n).val (P n) :=
       fun n ↦ (Nat.find_spec (hex_m n)).choose_spec.choose
-    refine Or.inr ⟨fun n ↦ (seq n).1, P, fun n ↦ (seq n).2, hP, fun n Q hQ ↦ ?_, fun n ↦ ?_⟩
+    refine Or.inr ⟨fun n ↦ (seq n).val, P, fun n ↦ (seq n).property, hP, fun n Q hQ ↦ ?_,
+      fun n ↦ ?_⟩
     · rw [(Nat.find_spec (hex_m n)).choose_spec.choose_spec]
       exact Nat.find_min' (hex_m n) ⟨Q, hQ, rfl⟩
     · dsimp only
-      have hseq_succ : (seq (n + 1)).1 =
-          ((seq n).2.exists_superset_symmDiff_isNiceFeasible (hP n)).choose := by
-        change (nextStep (seq n)).1 = _; simp only [nextStep, hstop n, ↓reduceDIte]
-      have hch := ((seq n).2.exists_superset_symmDiff_isNiceFeasible (hP n)).choose_spec
+      have hseq_succ : (seq (n + 1)).val =
+          ((seq n).property.exists_superset_symmDiff_isNiceFeasible (hP n)).choose := by
+        change (nextStep (seq n)).val = _; simp only [nextStep, hstop n, ↓reduceDIte]
+      have hch := ((seq n).property.exists_superset_symmDiff_isNiceFeasible (hP n)).choose_spec
       rw [hseq_succ]; exact ⟨hch.1, hch.2.2⟩
 
 /-- **Joó's key spanning lemma**: if `M` and `N` are finitary matroids on a countable common ground
@@ -737,8 +744,8 @@ theorem HasStrongWaveCondition.exists_isNiceFeasible_mem_closure [M.Finitary] [N
     ⟨I, P, hI, hP, hP_min, hstep_spec⟩
   · exact ⟨I₀, hI₀, hsp.closure_eq.symm ▸ (hE ▸ he)⟩
   have hfin_lt : ∀ k : ℕ, {y ∈ M.E | φ y < k}.Finite := fun k ↦
-    Finite.of_injective (fun y : {y // y ∈ M.E ∧ φ y < k} ↦ (⟨φ y.1, y.2.2⟩ : Fin k))
-      fun a b hab ↦ Subtype.ext (hφ a.2.1 b.2.1 (congrArg Fin.val hab))
+    Finite.of_injective (fun y : {y // y ∈ M.E ∧ φ y < k} ↦ (⟨φ y.val, y.property.2⟩ : Fin k))
+      fun a b hab ↦ Subtype.ext (hφ a.property.1 b.property.1 (congrArg Fin.val hab))
   have hmono : Monotone (fun n ↦ N.closure (I n)) := monotone_nat_of_le_succ fun n ↦
     (N.closure_subset_closure (subset_insert _ _)).trans (hstep_spec n).2
   set U := ⋃ n, N.closure (I n)
@@ -750,39 +757,39 @@ theorem HasStrongWaveCondition.exists_isNiceFeasible_mem_closure [M.Finitary] [N
   by_contra hX_ne_emp
   obtain ⟨x₀, hx₀X, hx₀_nloop⟩ :=
     hcond.hasWaveCondition.exists_not_isLoop_of_compl_closure_nonempty hmono
-      (nonempty_iff_ne_empty.mpr hX_ne_emp)
-  have hnx_ex : ∀ x : ↑X, ∃ n, {y ∈ M.E \ X | φ y < φ x.1} ⊆ N.closure (I n) := fun x ↦
+      (ne_empty_iff_nonempty.mp hX_ne_emp)
+  have hnx_ex : ∀ x : ↑X, ∃ n, {y ∈ M.E \ X | φ y < φ x.val} ⊆ N.closure (I n) := fun x ↦
     exists_subset_of_finite_subset_iUnion_monotone
-      ((hfin_lt (φ x.1)).subset fun y hy ↦ ⟨hy.1.1, hy.2⟩) hmono
+      ((hfin_lt (φ x.val)).subset fun y hy ↦ ⟨hy.1.1, hy.2⟩) hmono
       (fun y hy ↦ by_contra fun hyU ↦ hy.1.2 ⟨hy.1.1, hyU⟩)
   choose nx hnx using hnx_ex
-  have hx_not_cl : ∀ (x : ↑X) (n : ℕ), x.1 ∈ M.E \ N.closure (I n) :=
-    fun x n ↦ ⟨x.2.1, fun hcl ↦ x.2.2 (mem_iUnion.mpr ⟨n, hcl⟩)⟩
+  have hx_not_cl : ∀ (x : ↑X) (n : ℕ), x.val ∈ M.E \ N.closure (I n) :=
+    fun x n ↦ ⟨x.property.1, fun hcl ↦ x.property.2 (mem_iUnion.mpr ⟨n, hcl⟩)⟩
   have hno_start : ∀ (x : ↑X) (n : ℕ), nx x ≤ n →
-      ¬ ∃ (Q : Set α) (hQ : M.IsAugmentingPath N (I n) Q), augmentingPathStart hQ = x.1 := by
+      ¬ ∃ (Q : Set α) (hQ : M.IsAugmentingPath N (I n) Q), augmentingPathStart hQ = x.val := by
     rintro x n hle ⟨Q, hQ, hstart⟩
     set s := augmentingPathStart (hP n)
     have hs_mem : s ∈ M.E \ N.closure (I n) := (augmentingPathStart_mem (hP n)).2
     have hs_cl1 : s ∈ N.closure (I (n + 1)) :=
       (hstep_spec n).2 (N.mem_closure_of_mem' (mem_insert _ _) (hE ▸ hs_mem.1))
     have hs_notX : s ∉ X := fun hsX ↦ hsX.2 (mem_iUnion.mpr ⟨n + 1, hs_cl1⟩)
-    have hs_ne : φ s ≠ φ x.1 := fun heq ↦ hs_notX (hφ hs_mem.1 x.2.1 heq ▸ x.2)
+    have hs_ne : φ s ≠ φ x.val := fun heq ↦ hs_notX (hφ hs_mem.1 x.property.1 heq ▸ x.property)
     exact hs_mem.2 (hmono hle (hnx x ⟨⟨hs_mem.1, hs_notX⟩,
       lt_of_le_of_ne (hstart ▸ hP_min n Q hQ) hs_ne⟩))
   have hstab : ∀ (x : ↑X) {m ℓ : ℕ}, nx x ≤ m → m ≤ ℓ →
-      I ℓ ∩ M.exchangeReachable N (I m) x.1 = I m ∩ M.exchangeReachable N (I m) x.1 ∧
-        (∀ u ∈ M.exchangeReachable N (I m) x.1 \ I m,
-          u ∈ M.closure (I m) ∧ M.fundCircuit u (I m) ⊆ M.exchangeReachable N (I m) x.1) ∧
-        M.exchangeReachable N (I m) x.1 ⊆ M.exchangeReachable N (I ℓ) x.1 := by
+      I ℓ ∩ M.exchangeReachable N (I m) x.val = I m ∩ M.exchangeReachable N (I m) x.val ∧
+        (∀ u ∈ M.exchangeReachable N (I m) x.val \ I m,
+          u ∈ M.closure (I m) ∧ M.fundCircuit u (I m) ⊆ M.exchangeReachable N (I m) x.val) ∧
+        M.exchangeReachable N (I m) x.val ⊆ M.exchangeReachable N (I ℓ) x.val := by
     intro x m ℓ hm hmℓ
     obtain ⟨h1, h2, -, h4⟩ := exchangeReachable_stabilize_of_le hE (fun k ↦ (hI k).indep_left)
       (fun k ↦ (hI k).indep_right) (fun k _ ↦ hP k) (fun k _ ↦ (hstep_spec k).1)
       (fun k _ ↦ hx_not_cl x k) (fun k hk ↦ hno_start x k hk) hm hmℓ
     exact ⟨h1, fun u hu ↦ ⟨(h2 u hu).1, (h2 u hu).2.2.2⟩, h4⟩
-  set W := ⋃ (x : ↑X) (m ≥ nx x), M.exchangeReachable N (I m) x.1
+  set W := ⋃ (x : ↑X) (m ≥ nx x), M.exchangeReachable N (I m) x.val
   set J := W ∩ {u : α | ∃ m₀, ∀ n ≥ m₀, u ∈ I n}
   have hWM : W ⊆ M.E := iUnion_subset fun x ↦ iUnion₂_subset fun m _ ↦
-    exchangeReachable_subset_ground M N (I m) x.1
+    exchangeReachable_subset_ground M N (I m) x.val
   have hWN : W ⊆ N.E := hWM.trans_eq hE
   have hXW : X ⊆ W := fun x hxX ↦ mem_iUnion.mpr ⟨⟨x, hxX⟩,
     mem_iUnion₂.mpr ⟨nx ⟨x, hxX⟩, le_rfl, mem_exchangeReachable_self hxX.1⟩⟩
@@ -795,7 +802,7 @@ theorem HasStrongWaveCondition.exists_isNiceFeasible_mem_closure [M.Finitary] [N
   have hJM : M.Indep J := indep_of_forall_finite_subset_indep J fun F hFJ hFfin ↦
     let ⟨m₀, hm₀⟩ := hJ_fin_sub hFfin hFJ; (hI m₀).indep_left.subset (hm₀ m₀ le_rfl)
   have hJ_cone_iff : ∀ (x : ↑X) {m : ℕ} (hm : nx x ≤ m) {u : α},
-      u ∈ M.exchangeReachable N (I m) x.1 → (u ∈ J ↔ u ∈ I m) := fun x {m} hm {u} huR ↦
+      u ∈ M.exchangeReachable N (I m) x.val → (u ∈ J ↔ u ∈ I m) := fun x {m} hm {u} huR ↦
     ⟨fun ⟨_, m₀, hm₀⟩ ↦
         ((hstab x hm (le_max_left m m₀)).1.subset ⟨hm₀ (max m m₀) (le_max_right m m₀), huR⟩).1,
       fun huIm ↦ ⟨mem_iUnion.mpr ⟨x, mem_iUnion₂.mpr ⟨m, hm, huR⟩⟩, m, fun n hn ↦
@@ -821,7 +828,7 @@ theorem HasStrongWaveCondition.exists_isNiceFeasible_mem_closure [M.Finitary] [N
     refine ⟨by_contra fun hnot_ind ↦ ?_, disjoint_sdiff_left.mono_right inter_subset_left⟩
     obtain ⟨C, hC_sub, hC⟩ := ((not_indep_iff (union_subset (inter_subset_left.trans hWN)
       hB₀.indep.subset_ground)).mp hnot_ind).exists_isCircuit_subset
-    obtain ⟨e₀, he₀C, he₀J⟩ : (C ∩ J).Nonempty := nonempty_iff_ne_empty.mpr fun hemp ↦
+    obtain ⟨e₀, he₀C, he₀J⟩ : (C ∩ J).Nonempty := ne_empty_iff_nonempty.mp fun hemp ↦
       hC.not_indep (hB₀.indep.subset fun z hzC ↦ (hC_sub hzC).elim
         (fun hzJ ↦ False.elim (eq_empty_iff_forall_notMem.mp hemp z ⟨hzC, hzJ⟩)) id)
     obtain ⟨x, hx⟩ := mem_iUnion.mp he₀J.1
@@ -836,7 +843,7 @@ theorem HasStrongWaveCondition.exists_isNiceFeasible_mem_closure [M.Finitary] [N
     have hn₁ : m₁ ≤ n := le_max_left _ _
     have hn₂ : m₂ ≤ n := (le_max_left m₂ m₃).trans (le_max_right _ _)
     have hn₃ : m₃ ≤ n := (le_max_right m₂ m₃).trans (le_max_right _ _)
-    have he₀Rn : e₀ ∈ M.exchangeReachable N (I n) x.1 := (hstab x hm₁ hn₁).2.2 he₀R₁
+    have he₀Rn : e₀ ∈ M.exchangeReachable N (I n) x.val := (hstab x hm₁ hn₁).2.2 he₀R₁
     have hCJ_In : C ∩ J ⊆ I n := hm₂ n hn₂
     have he₀In : e₀ ∈ I n := hCJ_In ⟨he₀C, he₀J⟩
     have hC_cl_In : C ⊆ N.closure (I n) := fun z hzC ↦ (em (z ∈ J)).elim
@@ -871,21 +878,23 @@ theorem HasStrongWaveCondition.exists_isBase_indep_of_countable_finitary [M.Fini
   · obtain ⟨e, he_eq⟩ := hcnt.exists_eq_range hne
     have he_mem : ∀ m, e m ∈ M.E := fun m ↦ he_eq ▸ mem_range_self m
     let step : ℕ → {S : Set α // M.IsNiceFeasible N S} → {S : Set α // M.IsNiceFeasible N S} :=
-      fun m s ↦ if hm : e m ∈ s.1 then s else
-        let hex := s.2.hasStrongWaveCondition_contract.exists_isNiceFeasible_mem_closure
-          (hcnt.mono sdiff_subset) (⟨he_mem m, hm⟩ : e m ∈ (M ／ s.1).E)
-        ⟨s.1 ∪ hex.choose, hex.choose_spec.1.union_of_contract s.2.indep_left s.2.indep_right⟩
+      fun m s ↦ if hm : e m ∈ s.val then s else
+        let hex := s.property.hasStrongWaveCondition_contract.exists_isNiceFeasible_mem_closure
+          (hcnt.mono sdiff_subset) (⟨he_mem m, hm⟩ : e m ∈ (M ／ s.val).E)
+        ⟨s.val ∪ hex.choose,
+          hex.choose_spec.1.union_of_contract s.property.indep_left s.property.indep_right⟩
     let seq : ℕ → {S // M.IsNiceFeasible N S} := Nat.rec ⟨∅, IsNiceFeasible.empty hcond⟩ step
     have hseq : ∃ S : ℕ → Set α, (∀ m, M.IsNiceFeasible N (S m)) ∧
         ∀ m, S m ⊆ S (m + 1) ∧ e m ∈ N.closure (S (m + 1)) := by
-      refine ⟨fun m ↦ (seq m).1, fun m ↦ (seq m).2, fun m ↦ ?_⟩
-      change (seq m).1 ⊆ (step m (seq m)).1 ∧ e m ∈ N.closure (step m (seq m)).1
-      by_cases hm : e m ∈ (seq m).1
+      refine ⟨fun m ↦ (seq m).val, fun m ↦ (seq m).property, fun m ↦ ?_⟩
+      change (seq m).val ⊆ (step m (seq m)).val ∧ e m ∈ N.closure (step m (seq m)).val
+      by_cases hm : e m ∈ (seq m).val
       · simp only [step, hm, ↓reduceDIte]
         exact ⟨Subset.rfl, N.mem_closure_of_mem' hm (hE ▸ he_mem m)⟩
       · simp only [step, hm, ↓reduceDIte]
-        have hcl := ((seq m).2.hasStrongWaveCondition_contract.exists_isNiceFeasible_mem_closure
-          (hcnt.mono sdiff_subset) (⟨he_mem m, hm⟩ : e m ∈ (M ／ (seq m).1).E)).choose_spec.2
+        let hsw := (seq m).property.hasStrongWaveCondition_contract
+        have hcl := (hsw.exists_isNiceFeasible_mem_closure
+          (hcnt.mono sdiff_subset) (⟨he_mem m, hm⟩ : e m ∈ (M ／ (seq m).val).E)).choose_spec.2
         rw [contract_closure_eq, union_comm] at hcl; exact ⟨subset_union_left, hcl.1⟩
     obtain ⟨S, hS, hS_step⟩ := hseq
     have hS_mono : Monotone S := monotone_nat_of_le_succ fun m ↦ (hS_step m).1

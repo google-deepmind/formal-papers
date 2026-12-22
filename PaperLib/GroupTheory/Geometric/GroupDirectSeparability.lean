@@ -237,9 +237,9 @@ theorem IsERF.prod {G : Type u} {H : Type v} [Group G] [Group H]
     have : (S.subgroupOf P).FiniteIndex := hmap_eq ▸
       Subgroup.FiniteIndex.map_of_surjective _ ((MonoidHom.fst G H).subgroupMap_surjective K)
     have : Finite (P ⧸ S.subgroupOf P) := Subgroup.finite_quotient_of_finiteIndex
-    let Q := { q : P ⧸ S.subgroupOf P // q.out.1 ∉ S }
-    have hLq : ∀ q : Q, ∃ Lq : Subgroup G, Lq.FiniteIndex ∧ S ≤ Lq ∧ q.1.out.1 ∉ Lq :=
-      fun q ↦ (Subgroup.isSeparable_iff S).mp (hG S) q.1.out.1 q.2
+    let Q := { q : P ⧸ S.subgroupOf P // q.out.val ∉ S }
+    have hLq : ∀ q : Q, ∃ Lq : Subgroup G, Lq.FiniteIndex ∧ S ≤ Lq ∧ q.val.out.val ∉ Lq :=
+      fun q ↦ (Subgroup.isSeparable_iff S).mp (hG S) q.val.out.val q.property
     choose L hL_fi hS_le hL_notMem using hLq
     let L₀ : Subgroup G := ⨅ q : Q, L q
     have := Subgroup.finiteIndex_iInf hL_fi
@@ -248,12 +248,12 @@ theorem IsERF.prod {G : Type u} {H : Type v} [Group G] [Group H]
       let q : P ⧸ S.subgroupOf P := QuotientGroup.mk ⟨x, hxP⟩
       have hrel' : (q.out⁻¹ * ⟨x, hxP⟩ : P) ∈ S.subgroupOf P :=
         QuotientGroup.eq.mp (Quotient.out_eq q)
-      have hrel : q.out.1⁻¹ * x ∈ S := hrel'
-      by_cases hqS : q.out.1 ∈ S
+      have hrel : q.out.val⁻¹ * x ∈ S := hrel'
+      by_cases hqS : q.out.val ∈ S
       · simpa only [mul_inv_cancel_left] using S.mul_mem hqS hrel
       · exfalso
         have hxLq := (Subgroup.mem_iInf.mp (L₀.normalCore_le hxN)) ⟨q, hqS⟩
-        have hqLq : q.out.1 ∈ L ⟨q, hqS⟩ := by
+        have hqLq : q.out.val ∈ L ⟨q, hqS⟩ := by
           have hmem := (L ⟨q, hqS⟩).mul_mem hxLq
             ((L ⟨q, hqS⟩).inv_mem (hS_le ⟨q, hqS⟩ hrel))
           simpa only [mul_inv_rev, inv_inv, mul_inv_cancel_left] using hmem
@@ -297,10 +297,10 @@ private lemma exists_fin_normal_dvd_of_orderOf_pos {G : Type u} [Group G] [Resid
     (a : G) (ha : 0 < orderOf a) :
     ∃ N : FiniteIndexNormalSubgroup G,
       ∀ r : ℤ, a ^ r ∈ N.toSubgroup → (orderOf a : ℤ) ∣ r := by
-  let I := { i : Fin (orderOf a) // 0 < i.1 }
-  have hNi : ∀ i : I, ∃ Ni : FiniteIndexNormalSubgroup G, a ^ i.1.1 ∉ Ni := fun i ↦
-    exists_finiteIndexNormalSubgroup_notMem (a ^ i.1.1)
-      (pow_ne_one_of_lt_orderOf i.2.ne' i.1.isLt)
+  let I := { i : Fin (orderOf a) // 0 < i.val }
+  have hNi : ∀ i : I, ∃ Ni : FiniteIndexNormalSubgroup G, a ^ i.val.val ∉ Ni := fun i ↦
+    exists_finiteIndexNormalSubgroup_notMem (a ^ i.val.val)
+      (pow_ne_one_of_lt_orderOf i.property.ne' i.val.isLt)
   choose Ni hNi using hNi
   let N₀ : Subgroup G := ⨅ i : I, (Ni i).toSubgroup
   have := Subgroup.finiteIndex_iInf fun i ↦ (Ni i).isFiniteIndex'
@@ -316,8 +316,8 @@ private lemma exists_fin_normal_dvd_of_orderOf_pos {G : Type u} [Group G] [Resid
     exact Int.ofNat_lt.mp hm_lt
   let i : I := ⟨⟨m.natAbs, hm_nat_lt⟩,
     Int.natAbs_pos.mpr fun h0 ↦ hdvd (Int.dvd_iff_emod_eq_zero.mpr h0)⟩
-  have ha_eq : a ^ i.1.1 = a ^ r := by
-    rw [← zpow_natCast, show (i.1.1 : ℤ) = m from Int.natAbs_of_nonneg hm0, zpow_mod_orderOf]
+  have ha_eq : a ^ i.val.val = a ^ r := by
+    rw [← zpow_natCast, show (i.val.val : ℤ) = m from Int.natAbs_of_nonneg hm0, zpow_mod_orderOf]
   exact hNi i (ha_eq ▸ Subgroup.mem_iInf.mp hr i)
 
 private lemma zpow_sub_mem_of_zpow_mul_eq {G : Type u} [Group G] {a n : G} {N : Subgroup G}

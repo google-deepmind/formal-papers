@@ -55,6 +55,11 @@ number field $K$ at nonzero integral level $\mathfrak{n} \subseteq \mathcal{O}_K
   `HilbertModular.finite_heckeCoset`, `HilbertModular.IsHeckeEigenformAt`
 - `HilbertModular.degeneracyLift`, `HilbertModular.oldformSubmodule`
 - `HilbertModular.subsingleton_weightTwoCuspForm_rat_top`
+
+## References
+
+* Narasimha Kumar, Satyabrat Sahoo, *On the solutions of $x^2= By^p+Cz^p$ and $2x^2= By^p+Cz^p$
+  over totally real fields*, arXiv:2301.09263 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -92,7 +97,7 @@ theorem isOpen_upperHalfProd (K : Type u) [Field K] [NumberField K] :
   exact isOpen_set_pi Set.finite_univ fun _ _ ↦ isOpen_lt continuous_const Complex.continuous_im
 
 private lemma map_gl_det_pos {K : Type u} [Field K] (g : GL (Fin 2) K)
-    (hg : ∀ σ : K →+* ℝ, 0 < σ (Matrix.det g.1)) (σ : K →+* ℝ) :
+    (hg : ∀ σ : K →+* ℝ, 0 < σ (Matrix.det g.val)) (σ : K →+* ℝ) :
     0 < (Matrix.GeneralLinearGroup.map σ g).det.val := by
   rw [Matrix.GeneralLinearGroup.map_det, Units.coe_map, RingHom.toMonoidHom_mk,
     Matrix.GeneralLinearGroup.val_det_apply]
@@ -101,49 +106,49 @@ private lemma map_gl_det_pos {K : Type u} [Field K] (g : GL (Fin 2) K)
 /-- Parallel weight-two Hilbert modular slash action of a totally positive determinant matrix
 `g ∈ GL_2(K)` on functions `(K →+* ℝ) → UpperHalfPlane → ℂ`. -/
 noncomputable def hilbertWeightTwoSlash {K : Type u} [Field K] [NumberField K]
-    (g : GL (Fin 2) K) (hg : ∀ σ : K →+* ℝ, 0 < σ (Matrix.det g.1))
+    (g : GL (Fin 2) K) (hg : ∀ σ : K →+* ℝ, 0 < σ (Matrix.det g.val))
     (f : ((K →+* ℝ) → UpperHalfPlane) → ℂ) (z : (K →+* ℝ) → UpperHalfPlane) : ℂ :=
   (∏ σ : K →+* ℝ,
-    ((σ (Matrix.det g.1) : ℂ) *
-      (((σ (g.1 1 0) : ℂ) * (z σ : ℂ) + (σ (g.1 1 1) : ℂ))⁻¹) ^ 2)) *
+    ((σ (Matrix.det g.val) : ℂ) *
+      (((σ (g.val 1 0) : ℂ) * (z σ : ℂ) + (σ (g.val 1 1) : ℂ))⁻¹) ^ 2)) *
     f (fun σ ↦ (⟨Matrix.GeneralLinearGroup.map σ g, map_gl_det_pos g hg σ⟩ :
       Matrix.GLPos (Fin 2) ℝ) • z σ)
 
 /-- Evaluation formula for `HilbertModular.hilbertWeightTwoSlash`. -/
 @[simp, grind =]
 theorem hilbertWeightTwoSlash_apply {K : Type u} [Field K] [NumberField K]
-    (g : GL (Fin 2) K) (hg : ∀ σ : K →+* ℝ, 0 < σ (Matrix.det g.1))
+    (g : GL (Fin 2) K) (hg : ∀ σ : K →+* ℝ, 0 < σ (Matrix.det g.val))
     (f : ((K →+* ℝ) → UpperHalfPlane) → ℂ) (z : (K →+* ℝ) → UpperHalfPlane) :
     hilbertWeightTwoSlash g hg f z =
       (∏ σ : K →+* ℝ,
-        ((σ (Matrix.det g.1) : ℂ) *
-          (((σ (g.1 1 0) : ℂ) * (z σ : ℂ) + (σ (g.1 1 1) : ℂ))⁻¹) ^ 2)) *
+        ((σ (Matrix.det g.val) : ℂ) *
+          (((σ (g.val 1 0) : ℂ) * (z σ : ℂ) + (σ (g.val 1 1) : ℂ))⁻¹) ^ 2)) *
         f (fun σ ↦ Matrix.GeneralLinearGroup.map σ g • z σ) := by
   rw [hilbertWeightTwoSlash]; rfl
 
 /-- Definitional formula for `HilbertModular.hilbertWeightTwoSlash`. -/
 theorem hilbertWeightTwoSlash_def {K : Type u} [Field K] [NumberField K]
-    (g : GL (Fin 2) K) (hg : ∀ σ : K →+* ℝ, 0 < σ (Matrix.det g.1))
+    (g : GL (Fin 2) K) (hg : ∀ σ : K →+* ℝ, 0 < σ (Matrix.det g.val))
     (f : ((K →+* ℝ) → UpperHalfPlane) → ℂ) :
     hilbertWeightTwoSlash g hg f = fun z ↦
       (∏ σ : K →+* ℝ,
-        ((σ (Matrix.det g.1) : ℂ) *
-          (((σ (g.1 1 0) : ℂ) * (z σ : ℂ) + (σ (g.1 1 1) : ℂ))⁻¹) ^ 2)) *
+        ((σ (Matrix.det g.val) : ℂ) *
+          (((σ (g.val 1 0) : ℂ) * (z σ : ℂ) + (σ (g.val 1 1) : ℂ))⁻¹) ^ 2)) *
         f (fun σ ↦ Matrix.GeneralLinearGroup.map σ g • z σ) :=
   funext (hilbertWeightTwoSlash_apply g hg f)
 
 /-- The identity matrix acts trivially under `HilbertModular.hilbertWeightTwoSlash`. -/
 theorem hilbertWeightTwoSlash_one {K : Type u} [Field K] [NumberField K]
-    (hg : ∀ σ : K →+* ℝ, 0 < σ (Matrix.det (1 : GL (Fin 2) K).1))
+    (hg : ∀ σ : K →+* ℝ, 0 < σ (Matrix.det (1 : GL (Fin 2) K).val))
     (f : ((K →+* ℝ) → UpperHalfPlane) → ℂ) (z : (K →+* ℝ) → UpperHalfPlane) :
     hilbertWeightTwoSlash (1 : GL (Fin 2) K) hg f z = f z := by
   simp [hilbertWeightTwoSlash_apply]
 
 /-- Cocycle identity for `HilbertModular.hilbertWeightTwoSlash`. -/
 theorem hilbertWeightTwoSlash_mul {K : Type u} [Field K] [NumberField K]
-    (g h : GL (Fin 2) K) (hg : ∀ σ : K →+* ℝ, 0 < σ (Matrix.det g.1))
-    (hh : ∀ σ : K →+* ℝ, 0 < σ (Matrix.det h.1))
-    (hgh : ∀ σ : K →+* ℝ, 0 < σ (Matrix.det (g * h).1))
+    (g h : GL (Fin 2) K) (hg : ∀ σ : K →+* ℝ, 0 < σ (Matrix.det g.val))
+    (hh : ∀ σ : K →+* ℝ, 0 < σ (Matrix.det h.val))
+    (hgh : ∀ σ : K →+* ℝ, 0 < σ (Matrix.det (g * h).val))
     (f : ((K →+* ℝ) → UpperHalfPlane) → ℂ) (z : (K →+* ℝ) → UpperHalfPlane) :
     hilbertWeightTwoSlash (g * h) hgh f z =
       hilbertWeightTwoSlash h hh (hilbertWeightTwoSlash g hg f) z := by
@@ -155,15 +160,15 @@ theorem hilbertWeightTwoSlash_mul {K : Type u} [Field K] [NumberField K]
   rw [hsmul]
   have hprod :
       (∏ σ : K →+* ℝ,
-        ((σ (Matrix.det (g * h).1) : ℂ) *
-          (((σ ((g * h).1 1 0) : ℂ) * (z σ : ℂ) + (σ ((g * h).1 1 1) : ℂ))⁻¹) ^ 2)) =
+        ((σ (Matrix.det (g * h).val) : ℂ) *
+          (((σ ((g * h).val 1 0) : ℂ) * (z σ : ℂ) + (σ ((g * h).val 1 1) : ℂ))⁻¹) ^ 2)) =
       (∏ σ : K →+* ℝ,
-        ((σ (Matrix.det h.1) : ℂ) *
-          (((σ (h.1 1 0) : ℂ) * (z σ : ℂ) + (σ (h.1 1 1) : ℂ))⁻¹) ^ 2)) *
+        ((σ (Matrix.det h.val) : ℂ) *
+          (((σ (h.val 1 0) : ℂ) * (z σ : ℂ) + (σ (h.val 1 1) : ℂ))⁻¹) ^ 2)) *
       (∏ σ : K →+* ℝ,
-        ((σ (Matrix.det g.1) : ℂ) *
-          (((σ (g.1 1 0) : ℂ) * ((Matrix.GeneralLinearGroup.map σ h • z σ : UpperHalfPlane) : ℂ)
-            + (σ (g.1 1 1) : ℂ))⁻¹) ^ 2)) := by
+        ((σ (Matrix.det g.val) : ℂ) *
+          (((σ (g.val 1 0) : ℂ) * ((Matrix.GeneralLinearGroup.map σ h • z σ : UpperHalfPlane) : ℂ)
+            + (σ (g.val 1 1) : ℂ))⁻¹) ^ 2)) := by
     rw [← Finset.prod_mul_distrib]
     refine Finset.prod_congr rfl fun σ _ ↦ ?_
     let gℝ : GL (Fin 2) ℝ := Matrix.GeneralLinearGroup.map σ g
@@ -174,19 +179,19 @@ theorem hilbertWeightTwoSlash_mul {K : Type u} [Field K] [NumberField K]
       intro hnot
       exact absurd (map_gl_det_pos h hh σ) hnot
     rw [hσh, ContinuousAlgEquiv.refl_apply, ← map_mul] at hcoc
-    have h10 : ((gℝ * hℝ).1 1 0) = σ ((g * h).1 1 0) := by
+    have h10 : ((gℝ * hℝ).val 1 0) = σ ((g * h).val 1 0) := by
       have hmul : gℝ * hℝ = Matrix.GeneralLinearGroup.map σ (g * h) := (map_mul _ g h).symm
       rw [hmul, Matrix.GeneralLinearGroup.map_apply]
-    have h11 : ((gℝ * hℝ).1 1 1) = σ ((g * h).1 1 1) := by
+    have h11 : ((gℝ * hℝ).val 1 1) = σ ((g * h).val 1 1) := by
       have hmul : gℝ * hℝ = Matrix.GeneralLinearGroup.map σ (g * h) := (map_mul _ g h).symm
       rw [hmul, Matrix.GeneralLinearGroup.map_apply]
     have hdenom :
-        ((σ ((g * h).1 1 0) : ℂ) * (z σ : ℂ) + (σ ((g * h).1 1 1) : ℂ)) =
-          ((σ (g.1 1 0) : ℂ) * ((hℝ • z σ : UpperHalfPlane) : ℂ) + (σ (g.1 1 1) : ℂ)) *
-          ((σ (h.1 1 0) : ℂ) * (z σ : ℂ) + (σ (h.1 1 1) : ℂ)) := by
+        ((σ ((g * h).val 1 0) : ℂ) * (z σ : ℂ) + (σ ((g * h).val 1 1) : ℂ)) =
+          ((σ (g.val 1 0) : ℂ) * ((hℝ • z σ : UpperHalfPlane) : ℂ) + (σ (g.val 1 1) : ℂ)) *
+          ((σ (h.val 1 0) : ℂ) * (z σ : ℂ) + (σ (h.val 1 1) : ℂ)) := by
       rw [← h10, ← h11]
       simpa [UpperHalfPlane.denom, gℝ, hℝ, Matrix.GeneralLinearGroup.map_apply] using hcoc
-    have hdet : σ (Matrix.det (g * h).1) = σ (Matrix.det g.1) * σ (Matrix.det h.1) := by
+    have hdet : σ (Matrix.det (g * h).val) = σ (Matrix.det g.val) * σ (Matrix.det h.val) := by
       rw [Units.val_mul, Matrix.det_mul, map_mul]
     rw [hdenom, hdet, Complex.ofReal_mul, mul_inv, mul_pow]
     ring
@@ -194,14 +199,14 @@ theorem hilbertWeightTwoSlash_mul {K : Type u} [Field K] [NumberField K]
 
 /-- The zero function is fixed by `HilbertModular.hilbertWeightTwoSlash`. -/
 theorem hilbertWeightTwoSlash_zero {K : Type u} [Field K] [NumberField K]
-    (g : GL (Fin 2) K) (hg : ∀ σ : K →+* ℝ, 0 < σ (Matrix.det g.1))
+    (g : GL (Fin 2) K) (hg : ∀ σ : K →+* ℝ, 0 < σ (Matrix.det g.val))
     (z : (K →+* ℝ) → UpperHalfPlane) :
     hilbertWeightTwoSlash g hg (0 : ((K →+* ℝ) → UpperHalfPlane) → ℂ) z = 0 := by
   simp [hilbertWeightTwoSlash_apply]
 
 /-- Additivity of `HilbertModular.hilbertWeightTwoSlash` in the function argument. -/
 theorem hilbertWeightTwoSlash_add {K : Type u} [Field K] [NumberField K]
-    (g : GL (Fin 2) K) (hg : ∀ σ : K →+* ℝ, 0 < σ (Matrix.det g.1))
+    (g : GL (Fin 2) K) (hg : ∀ σ : K →+* ℝ, 0 < σ (Matrix.det g.val))
     (f₁ f₂ : ((K →+* ℝ) → UpperHalfPlane) → ℂ) (z : (K →+* ℝ) → UpperHalfPlane) :
     hilbertWeightTwoSlash g hg (f₁ + f₂) z =
       hilbertWeightTwoSlash g hg f₁ z + hilbertWeightTwoSlash g hg f₂ z := by
@@ -209,14 +214,14 @@ theorem hilbertWeightTwoSlash_add {K : Type u} [Field K] [NumberField K]
 
 /-- Negation under `HilbertModular.hilbertWeightTwoSlash`. -/
 theorem hilbertWeightTwoSlash_neg {K : Type u} [Field K] [NumberField K]
-    (g : GL (Fin 2) K) (hg : ∀ σ : K →+* ℝ, 0 < σ (Matrix.det g.1))
+    (g : GL (Fin 2) K) (hg : ∀ σ : K →+* ℝ, 0 < σ (Matrix.det g.val))
     (f : ((K →+* ℝ) → UpperHalfPlane) → ℂ) (z : (K →+* ℝ) → UpperHalfPlane) :
     hilbertWeightTwoSlash g hg (-f) z = -hilbertWeightTwoSlash g hg f z := by
   simp only [hilbertWeightTwoSlash_apply, Pi.neg_apply, mul_neg]
 
 /-- Subtraction under `HilbertModular.hilbertWeightTwoSlash`. -/
 theorem hilbertWeightTwoSlash_sub {K : Type u} [Field K] [NumberField K]
-    (g : GL (Fin 2) K) (hg : ∀ σ : K →+* ℝ, 0 < σ (Matrix.det g.1))
+    (g : GL (Fin 2) K) (hg : ∀ σ : K →+* ℝ, 0 < σ (Matrix.det g.val))
     (f₁ f₂ : ((K →+* ℝ) → UpperHalfPlane) → ℂ) (z : (K →+* ℝ) → UpperHalfPlane) :
     hilbertWeightTwoSlash g hg (f₁ - f₂) z =
       hilbertWeightTwoSlash g hg f₁ z - hilbertWeightTwoSlash g hg f₂ z := by
@@ -224,7 +229,7 @@ theorem hilbertWeightTwoSlash_sub {K : Type u} [Field K] [NumberField K]
 
 /-- Scalar equivariance of `HilbertModular.hilbertWeightTwoSlash`. -/
 theorem hilbertWeightTwoSlash_smul {K : Type u} [Field K] [NumberField K]
-    (g : GL (Fin 2) K) (hg : ∀ σ : K →+* ℝ, 0 < σ (Matrix.det g.1))
+    (g : GL (Fin 2) K) (hg : ∀ σ : K →+* ℝ, 0 < σ (Matrix.det g.val))
     (c : ℂ) (f : ((K →+* ℝ) → UpperHalfPlane) → ℂ) (z : (K →+* ℝ) → UpperHalfPlane) :
     hilbertWeightTwoSlash g hg (c • f) z = c • hilbertWeightTwoSlash g hg f z := by
   simp only [hilbertWeightTwoSlash_apply, Pi.smul_apply, smul_eq_mul]; ring
@@ -248,18 +253,18 @@ structure WeightTwoCuspForm (K : Type u) [Field K] [NumberField K]
   /-- Weight-two congruence slash invariance with trivial central character on finite ideles. -/
   slash_invariant' :
     ∀ (𝔞 𝔞' 𝔠 : {I : FractionalIdeal (𝓞 K)⁰ K // I ≠ 0}) (g : GL (Fin 2) K)
-      (hg : ∀ σ : K →+* ℝ, 0 < σ (Matrix.det g.1)),
-      g.1 0 0 ∈ (𝔠.1)⁻¹ →
-      g.1 0 1 ∈ (𝔠.1 * 𝔞'.1)⁻¹ →
-      g.1 1 0 ∈ (n : FractionalIdeal (𝓞 K)⁰ K) * (𝔠.1)⁻¹ * 𝔞.1 →
-      g.1 1 1 ∈ (𝔠.1)⁻¹ * 𝔞.1 * (𝔞'.1)⁻¹ →
-      FractionalIdeal.spanSingleton (𝓞 K)⁰ (Matrix.det g.1) =
-        (𝔠.1)⁻¹ * (𝔠.1)⁻¹ * 𝔞.1 * (𝔞'.1)⁻¹ →
+      (hg : ∀ σ : K →+* ℝ, 0 < σ (Matrix.det g.val)),
+      g.val 0 0 ∈ (𝔠.val)⁻¹ →
+      g.val 0 1 ∈ (𝔠.val * 𝔞'.val)⁻¹ →
+      g.val 1 0 ∈ (n : FractionalIdeal (𝓞 K)⁰ K) * (𝔠.val)⁻¹ * 𝔞.val →
+      g.val 1 1 ∈ (𝔠.val)⁻¹ * 𝔞.val * (𝔞'.val)⁻¹ →
+      FractionalIdeal.spanSingleton (𝓞 K)⁰ (Matrix.det g.val) =
+        (𝔠.val)⁻¹ * (𝔠.val)⁻¹ * 𝔞.val * (𝔞'.val)⁻¹ →
       ∀ z, toFun 𝔞' z = hilbertWeightTwoSlash g hg (toFun 𝔞) z
   /-- Cuspidal vanishing at all cusps of every component. -/
   cuspidal' :
     ∀ (𝔞 : {I : FractionalIdeal (𝓞 K)⁰ K // I ≠ 0}) (g : GL (Fin 2) K)
-      (hg : ∀ σ : K →+* ℝ, 0 < σ (Matrix.det g.1)),
+      (hg : ∀ σ : K →+* ℝ, 0 < σ (Matrix.det g.val)),
       ∀ ε : ℝ, 0 < ε →
         ∃ A : ℝ, ∀ z : (K →+* ℝ) → UpperHalfPlane,
           (∀ σ : K →+* ℝ, A ≤ (z σ).im) → ‖hilbertWeightTwoSlash g hg (toFun 𝔞) z‖ ≤ ε
@@ -581,17 +586,17 @@ private lemma coeIdeal_mul_inv_le_self {K : Type u} [Field K] [NumberField K]
   rw [mul_assoc, mul_inv_cancel₀ hJ, mul_one]; exact FractionalIdeal.coeIdeal_le_one
 
 private lemma inv_det_mem_one {K : Type u} [Field K] [NumberField K] {g : GL (Fin 2) K}
-    (hdet : FractionalIdeal.spanSingleton (𝓞 K)⁰ (Matrix.det g.1) = 1) :
-    (Matrix.det g.1)⁻¹ ∈ (1 : FractionalIdeal (𝓞 K)⁰ K) := by
-  have hsp : FractionalIdeal.spanSingleton (𝓞 K)⁰ ((Matrix.det g.1)⁻¹) = 1 := by
+    (hdet : FractionalIdeal.spanSingleton (𝓞 K)⁰ (Matrix.det g.val) = 1) :
+    (Matrix.det g.val)⁻¹ ∈ (1 : FractionalIdeal (𝓞 K)⁰ K) := by
+  have hsp : FractionalIdeal.spanSingleton (𝓞 K)⁰ ((Matrix.det g.val)⁻¹) = 1 := by
     rw [map_inv₀, hdet, inv_one]
   rw [← hsp]; exact FractionalIdeal.mem_spanSingleton_self (𝓞 K)⁰ _
 
 private lemma gl_inv_entries {K : Type u} [Field K] (g : GL (Fin 2) K) :
-    let d := (Matrix.det g.1)⁻¹
-    (g⁻¹).1 0 0 = d * g.1 1 1 ∧ (g⁻¹).1 0 1 = d * (-g.1 0 1) ∧
-    (g⁻¹).1 1 0 = d * (-g.1 1 0) ∧ (g⁻¹).1 1 1 = d * g.1 0 0 := by
-  have hinv : (g⁻¹).1 = (g.1)⁻¹ := Matrix.GeneralLinearGroup.coe_inv g
+    let d := (Matrix.det g.val)⁻¹
+    (g⁻¹).val 0 0 = d * g.val 1 1 ∧ (g⁻¹).val 0 1 = d * (-g.val 0 1) ∧
+    (g⁻¹).val 1 0 = d * (-g.val 1 0) ∧ (g⁻¹).val 1 1 = d * g.val 0 0 := by
+  have hinv : (g⁻¹).val = (g.val)⁻¹ := Matrix.GeneralLinearGroup.coe_inv g
   rw [hinv, Matrix.inv_def, Matrix.adjugate_fin_two]
   refine ⟨?_, ?_, ?_, ?_⟩ <;> simp [Matrix.smul_apply, smul_eq_mul, Ring.inverse_eq_inv']
 
@@ -604,24 +609,24 @@ structure HeckeMatrix (K : Type u) [Field K] [NumberField K] (n : Ideal (𝓞 K)
   /-- The underlying `GL_2(K)` matrix. -/
   toGL : GL (Fin 2) K
   /-- Total positivity of the determinant at all real embeddings. -/
-  det_pos : ∀ σ : K →+* ℝ, 0 < σ (Matrix.det toGL.1)
+  det_pos : ∀ σ : K →+* ℝ, 0 < σ (Matrix.det toGL.val)
   /-- Integral top-left entry. -/
-  entry00_mem : toGL.1 0 0 ∈ (1 : FractionalIdeal (𝓞 K)⁰ K)
+  entry00_mem : toGL.val 0 0 ∈ (1 : FractionalIdeal (𝓞 K)⁰ K)
   /-- Top-right entry in `(q * 𝔞)⁻¹`. -/
-  entry01_mem : toGL.1 0 1 ∈ ((q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.1)⁻¹
+  entry01_mem : toGL.val 0 1 ∈ ((q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.val)⁻¹
   /-- Bottom-left entry in `n * 𝔞`. -/
-  entry10_mem : toGL.1 1 0 ∈ (n : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.1
+  entry10_mem : toGL.val 1 0 ∈ (n : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.val
   /-- Bottom-right entry in `q⁻¹`. -/
-  entry11_mem : toGL.1 1 1 ∈ (q.asIdeal : FractionalIdeal (𝓞 K)⁰ K)⁻¹
+  entry11_mem : toGL.val 1 1 ∈ (q.asIdeal : FractionalIdeal (𝓞 K)⁰ K)⁻¹
   /-- Unit determinant ideal. -/
-  spanSingleton_det_eq : FractionalIdeal.spanSingleton (𝓞 K)⁰ (Matrix.det toGL.1) = 1
+  spanSingleton_det_eq : FractionalIdeal.spanSingleton (𝓞 K)⁰ (Matrix.det toGL.val) = 1
 
 private def IsCongruenceGamma0 {K : Type u} [Field K] [NumberField K] (n : Ideal (𝓞 K))
     (𝔞 : {I : FractionalIdeal (𝓞 K)⁰ K // I ≠ 0}) (h : GL (Fin 2) K) : Prop :=
-  h.1 0 0 ∈ (1 : FractionalIdeal (𝓞 K)⁰ K) ∧ h.1 0 1 ∈ (𝔞.1)⁻¹ ∧
-  h.1 1 0 ∈ (n : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.1 ∧
-  h.1 1 1 ∈ (1 : FractionalIdeal (𝓞 K)⁰ K) ∧
-  FractionalIdeal.spanSingleton (𝓞 K)⁰ (Matrix.det h.1) = 1
+  h.val 0 0 ∈ (1 : FractionalIdeal (𝓞 K)⁰ K) ∧ h.val 0 1 ∈ (𝔞.val)⁻¹ ∧
+  h.val 1 0 ∈ (n : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.val ∧
+  h.val 1 1 ∈ (1 : FractionalIdeal (𝓞 K)⁰ K) ∧
+  FractionalIdeal.spanSingleton (𝓞 K)⁰ (Matrix.det h.val) = 1
 
 private lemma isCongruenceGamma0_one {K : Type u} [Field K] [NumberField K] (n : Ideal (𝓞 K))
     (𝔞 : {I : FractionalIdeal (𝓞 K)⁰ K // I ≠ 0}) : IsCongruenceGamma0 n 𝔞 1 :=
@@ -633,17 +638,17 @@ private lemma isCongruenceGamma0_mul {K : Type u} [Field K] [NumberField K] {n :
     (hg : IsCongruenceGamma0 n 𝔞 g) (hh : IsCongruenceGamma0 n 𝔞 h) :
     IsCongruenceGamma0 n 𝔞 (g * h) := by
   rcases hg with ⟨g00, g01, g10, g11, gdet⟩; rcases hh with ⟨h00, h01, h10, h11, hdet⟩
-  have hna := coeIdeal_mul_inv_le_self n 𝔞.2
+  have hna := coeIdeal_mul_inv_le_self n 𝔞.property
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · rw [Units.val_mul, Matrix.mul_apply, Fin.sum_univ_two]
     exact (1 : FractionalIdeal (𝓞 K)⁰ K).coeToSubmodule.add_mem
       (mul_mem_frac_of_mem_one g00 h00)
-      (mul_comm (g.1 0 1) (h.1 1 0) ▸ hna (FractionalIdeal.mul_mem_mul h10 g01))
+      (mul_comm (g.val 0 1) (h.val 1 0) ▸ hna (FractionalIdeal.mul_mem_mul h10 g01))
   · rw [Units.val_mul, Matrix.mul_apply, Fin.sum_univ_two]
-    exact (𝔞.1)⁻¹.coeToSubmodule.add_mem
+    exact (𝔞.val)⁻¹.coeToSubmodule.add_mem
       (mul_mem_frac_of_mem_one g00 h01) (mul_mem_frac_of_mem_one_right g01 h11)
   · rw [Units.val_mul, Matrix.mul_apply, Fin.sum_univ_two]
-    exact ((n : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.1).coeToSubmodule.add_mem
+    exact ((n : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.val).coeToSubmodule.add_mem
       (mul_mem_frac_of_mem_one_right g10 h00) (mul_mem_frac_of_mem_one g11 h10)
   · rw [Units.val_mul, Matrix.mul_apply, Fin.sum_univ_two]
     exact (1 : FractionalIdeal (𝓞 K)⁰ K).coeToSubmodule.add_mem
@@ -658,9 +663,9 @@ private lemma isCongruenceGamma0_inv {K : Type u} [Field K] [NumberField K] {n :
   obtain ⟨e00, e01, e10, e11⟩ := gl_inv_entries g
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · rw [e00]; exact mul_mem_frac_of_mem_one hd g11
-  · rw [e01]; exact mul_mem_frac_of_mem_one hd ((𝔞.1)⁻¹.coeToSubmodule.neg_mem g01)
+  · rw [e01]; exact mul_mem_frac_of_mem_one hd ((𝔞.val)⁻¹.coeToSubmodule.neg_mem g01)
   · rw [e10]; exact mul_mem_frac_of_mem_one hd
-      (((n : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.1).coeToSubmodule.neg_mem g10)
+      (((n : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.val).coeToSubmodule.neg_mem g10)
   · rw [e11]; exact mul_mem_frac_of_mem_one hd g00
   · rw [Matrix.GeneralLinearGroup.coe_inv, Matrix.det_nonsing_inv, Ring.inverse_eq_inv',
       map_inv₀, gdet, inv_one]
@@ -714,11 +719,11 @@ theorem HeckeCoset.mk_eq_mk_iff {K : Type u} [Field K] [NumberField K] {n : Idea
     {𝔞 : {I : FractionalIdeal (𝓞 K)⁰ K // I ≠ 0}}
     {q : IsDedekindDomain.HeightOneSpectrum (𝓞 K)} (g₁ g₂ : HeckeMatrix K n 𝔞 q) :
     HeckeCoset.mk g₁ = HeckeCoset.mk g₂ ↔
-      (g₁.toGL * g₂.toGL⁻¹).1 0 0 ∈ (1 : FractionalIdeal (𝓞 K)⁰ K) ∧
-      (g₁.toGL * g₂.toGL⁻¹).1 0 1 ∈ (𝔞.1)⁻¹ ∧
-      (g₁.toGL * g₂.toGL⁻¹).1 1 0 ∈ (n : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.1 ∧
-      (g₁.toGL * g₂.toGL⁻¹).1 1 1 ∈ (1 : FractionalIdeal (𝓞 K)⁰ K) ∧
-      FractionalIdeal.spanSingleton (𝓞 K)⁰ (Matrix.det (g₁.toGL * g₂.toGL⁻¹).1) = 1 :=
+      (g₁.toGL * g₂.toGL⁻¹).val 0 0 ∈ (1 : FractionalIdeal (𝓞 K)⁰ K) ∧
+      (g₁.toGL * g₂.toGL⁻¹).val 0 1 ∈ (𝔞.val)⁻¹ ∧
+      (g₁.toGL * g₂.toGL⁻¹).val 1 0 ∈ (n : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.val ∧
+      (g₁.toGL * g₂.toGL⁻¹).val 1 1 ∈ (1 : FractionalIdeal (𝓞 K)⁰ K) ∧
+      FractionalIdeal.spanSingleton (𝓞 K)⁰ (Matrix.det (g₁.toGL * g₂.toGL⁻¹).val) = 1 :=
   Quotient.eq (r := heckeSetoid K n 𝔞 q)
 
 private lemma hilbertWeightTwoSlash_eq_of_heckeRel {K : Type u} [Field K] [NumberField K]
@@ -730,24 +735,24 @@ private lemma hilbertWeightTwoSlash_eq_of_heckeRel {K : Type u} [Field K] [Numbe
     hilbertWeightTwoSlash g₁.toGL g₁.det_pos (f.toFun 𝔞) z =
       hilbertWeightTwoSlash g₂.toGL g₂.det_pos (f.toFun 𝔞) z := by
   let γ : GL (Fin 2) K := g₁.toGL * g₂.toGL⁻¹
-  have hγpos : ∀ σ : K →+* ℝ, 0 < σ (Matrix.det γ.1) := fun σ ↦ by
-    have hd : Matrix.det γ.1 = Matrix.det g₁.toGL.1 * (Matrix.det g₂.toGL.1)⁻¹ := by simp [γ]
+  have hγpos : ∀ σ : K →+* ℝ, 0 < σ (Matrix.det γ.val) := fun σ ↦ by
+    have hd : Matrix.det γ.val = Matrix.det g₁.toGL.val * (Matrix.det g₂.toGL.val)⁻¹ := by simp [γ]
     rw [hd, map_mul, map_inv₀]; exact mul_pos (g₁.det_pos σ) (inv_pos.mpr (g₂.det_pos σ))
   have hγ : IsCongruenceGamma0 n 𝔞 γ := hrel
   rcases hγ with ⟨h00, h01, h10, h11, hdet⟩
-  have h00' : γ.1 0 0 ∈ (⟨1, one_ne_zero⟩ : {I : FractionalIdeal (𝓞 K)⁰ K // I ≠ 0}).1⁻¹ := by
+  have h00' : γ.val 0 0 ∈ (⟨1, one_ne_zero⟩ : {I : FractionalIdeal (𝓞 K)⁰ K // I ≠ 0}).val⁻¹ := by
     rw [inv_one]; exact h00
-  have h01' : γ.1 0 1 ∈ ((⟨1, one_ne_zero⟩ : {I : FractionalIdeal (𝓞 K)⁰ K // I ≠ 0}).1 *
-      𝔞.1)⁻¹ := by
+  have h01' : γ.val 0 1 ∈ ((⟨1, one_ne_zero⟩ : {I : FractionalIdeal (𝓞 K)⁰ K // I ≠ 0}).val *
+      𝔞.val)⁻¹ := by
     rw [one_mul]; exact h01
-  have h10' : γ.1 1 0 ∈ (n : FractionalIdeal (𝓞 K)⁰ K) *
-      (⟨1, one_ne_zero⟩ : {I : FractionalIdeal (𝓞 K)⁰ K // I ≠ 0}).1⁻¹ * 𝔞.1 := by
+  have h10' : γ.val 1 0 ∈ (n : FractionalIdeal (𝓞 K)⁰ K) *
+      (⟨1, one_ne_zero⟩ : {I : FractionalIdeal (𝓞 K)⁰ K // I ≠ 0}).val⁻¹ * 𝔞.val := by
     rw [inv_one, mul_one]; exact h10
-  have h11' : γ.1 1 1 ∈ (1 : FractionalIdeal (𝓞 K)⁰ K)⁻¹ * 𝔞.1 * (𝔞.1)⁻¹ := by
-    rw [inv_one, one_mul, mul_inv_cancel₀ 𝔞.2]; exact h11
-  have hdet' : FractionalIdeal.spanSingleton (𝓞 K)⁰ (Matrix.det γ.1) =
-      (1 : FractionalIdeal (𝓞 K)⁰ K)⁻¹ * (1 : FractionalIdeal (𝓞 K)⁰ K)⁻¹ * 𝔞.1 * (𝔞.1)⁻¹ := by
-    rw [inv_one, one_mul, one_mul, mul_inv_cancel₀ 𝔞.2]; exact hdet
+  have h11' : γ.val 1 1 ∈ (1 : FractionalIdeal (𝓞 K)⁰ K)⁻¹ * 𝔞.val * (𝔞.val)⁻¹ := by
+    rw [inv_one, one_mul, mul_inv_cancel₀ 𝔞.property]; exact h11
+  have hdet' : FractionalIdeal.spanSingleton (𝓞 K)⁰ (Matrix.det γ.val) =
+      (1 : FractionalIdeal (𝓞 K)⁰ K)⁻¹ * (1 : FractionalIdeal (𝓞 K)⁰ K)⁻¹ * 𝔞.val * (𝔞.val)⁻¹ := by
+    rw [inv_one, one_mul, one_mul, mul_inv_cancel₀ 𝔞.property]; exact hdet
   have hinv : f.toFun 𝔞 = hilbertWeightTwoSlash γ hγpos (f.toFun 𝔞) := by
     ext1 w
     exact f.slash_invariant' 𝔞 𝔞 ⟨1, one_ne_zero⟩ γ hγpos h00' h01' h10' h11' hdet' w
@@ -786,9 +791,9 @@ private lemma absNorm_smul_mem_heckeAmbBot {K : Type u} [Field K] [NumberField K
     (𝔞 : {I : FractionalIdeal (𝓞 K)⁰ K // I ≠ 0})
     (q : IsDedekindDomain.HeightOneSpectrum (𝓞 K)) {x : K × K}
     (hx : x ∈ fracPairSubmodule (1 : FractionalIdeal (𝓞 K)⁰ K)
-      ((q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.1)⁻¹) :
+      ((q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.val)⁻¹) :
     (Ideal.absNorm q.asIdeal : ℤ) • x ∈
-      fracPairSubmodule (q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) (𝔞.1)⁻¹ := by
+      fracPairSubmodule (q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) (𝔞.val)⁻¹ := by
   have hnorm_mem : ((Ideal.absNorm q.asIdeal : ℤ) : K) ∈
       (q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) := by
     have hcoe : ((Ideal.absNorm q.asIdeal : ℕ) : K) ∈
@@ -796,7 +801,7 @@ private lemma absNorm_smul_mem_heckeAmbBot {K : Type u} [Field K] [NumberField K
       (FractionalIdeal.mem_coeIdeal (𝓞 K)⁰).mpr ⟨_, Ideal.absNorm_mem q.asIdeal, by norm_cast⟩
     simpa using hcoe
   have hqmul : (q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) *
-      ((q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.1)⁻¹ = (𝔞.1)⁻¹ := by
+      ((q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.val)⁻¹ = (𝔞.val)⁻¹ := by
     rw [mul_inv, ← mul_assoc,
       mul_inv_cancel₀ (FractionalIdeal.coeIdeal_ne_zero.mpr q.ne_bot), one_mul]
   refine ⟨?_, ?_⟩
@@ -809,48 +814,48 @@ private lemma finite_heckeAmbTop_quot {K : Type u} [Field K] [NumberField K]
     (𝔞 : {I : FractionalIdeal (𝓞 K)⁰ K // I ≠ 0})
     (q : IsDedekindDomain.HeightOneSpectrum (𝓞 K)) :
     Finite (fracPairSubmodule (1 : FractionalIdeal (𝓞 K)⁰ K)
-        ((q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.1)⁻¹ ⧸
-      (fracPairSubmodule (q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) (𝔞.1)⁻¹).comap
+        ((q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.val)⁻¹ ⧸
+      (fracPairSubmodule (q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) (𝔞.val)⁻¹).comap
         (fracPairSubmodule (1 : FractionalIdeal (𝓞 K)⁰ K)
-          ((q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.1)⁻¹).subtype) := by
+          ((q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.val)⁻¹).subtype) := by
   let ambTop := fracPairSubmodule (1 : FractionalIdeal (𝓞 K)⁰ K)
-    ((q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.1)⁻¹
-  let ambBot := fracPairSubmodule (q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) (𝔞.1)⁻¹
+    ((q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.val)⁻¹
+  let ambBot := fracPairSubmodule (q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) (𝔞.val)⁻¹
   let Q := ambTop ⧸ ambBot.comap ambTop.subtype
   let c : ℕ := Ideal.absNorm q.asIdeal
   have hc_ne : c ≠ 0 := (Ideal.absNorm_eq_zero_iff.not).mpr q.ne_bot
   have : NeZero c := ⟨hc_ne⟩
   let e : ambTop ≃ₗ[ℤ]
       ((1 : FractionalIdeal (𝓞 K)⁰ K) ×
-        (((q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.1)⁻¹ : FractionalIdeal (𝓞 K)⁰ K)) :=
-    { toFun := fun v ↦ (⟨v.1.1, v.2.1⟩, ⟨v.1.2, v.2.2⟩)
-      invFun := fun p ↦ ⟨(p.1.1, p.2.1), ⟨p.1.2, p.2.2⟩⟩
+        (((q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.val)⁻¹ : FractionalIdeal (𝓞 K)⁰ K)) :=
+    { toFun := fun v ↦ (⟨v.val.1, v.property.1⟩, ⟨v.val.2, v.property.2⟩)
+      invFun := fun p ↦ ⟨(p.1.val, p.2.val), ⟨p.1.property, p.2.property⟩⟩
       left_inv := fun ⟨_, _⟩ ↦ rfl
       right_inv := fun ⟨_, _⟩ ↦ rfl
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   have hfin : Module.Finite ℤ ambTop := Module.Finite.equiv e.symm
   obtain ⟨S, hS⟩ := hfin.fg_top
-  let φ : (S → ZMod c) → Q := fun a ↦ ∑ s : S, ((a s).val : ℤ) • Submodule.Quotient.mk s.1
+  let φ : (S → ZMod c) → Q := fun a ↦ ∑ s : S, ((a s).val : ℤ) • Submodule.Quotient.mk s.val
   refine Finite.of_surjective φ fun y ↦ ?_
   obtain ⟨m, rfl⟩ := Submodule.Quotient.mk_surjective _ y
   have hm_span : m ∈ Submodule.span ℤ (S : Set ambTop) := by rw [hS]; trivial
   obtain ⟨g, _, hg⟩ := Submodule.mem_span_finset.mp hm_span
-  refine ⟨fun s ↦ (g s.1 : ZMod c), ?_⟩
+  refine ⟨fun s ↦ (g s.val : ZMod c), ?_⟩
   have hc_kill : ∀ u : ambTop, (c : ℤ) • (Submodule.Quotient.mk u : Q) = 0 := fun u ↦ by
     rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
-    exact absNorm_smul_mem_heckeAmbBot 𝔞 q u.2
-  have hterm : ∀ s : S, (((g s.1 : ZMod c).val : ℤ) • (Submodule.Quotient.mk s.1 : Q)) =
-      (g s.1) • (Submodule.Quotient.mk s.1 : Q) := fun s ↦ by
-    have hmod : (((g s.1 : ZMod c).val : ℤ)) ≡ g s.1 [ZMOD c] := by
-      rw [ZMod.val_intCast]; exact Int.mod_modEq (g s.1) c
+    exact absNorm_smul_mem_heckeAmbBot 𝔞 q u.property
+  have hterm : ∀ s : S, (((g s.val : ZMod c).val : ℤ) • (Submodule.Quotient.mk s.val : Q)) =
+      (g s.val) • (Submodule.Quotient.mk s.val : Q) := fun s ↦ by
+    have hmod : (((g s.val : ZMod c).val : ℤ)) ≡ g s.val [ZMOD c] := by
+      rw [ZMod.val_intCast]; exact Int.mod_modEq (g s.val) c
     obtain ⟨k, hk⟩ := hmod.symm.dvd
-    have heq : (((g s.1 : ZMod c).val : ℤ)) = g s.1 + (c : ℤ) * k := by linarith
-    rw [heq, add_zsmul, mul_zsmul, zsmul_comm, hc_kill s.1, zsmul_zero, add_zero]
+    have heq : (((g s.val : ZMod c).val : ℤ)) = g s.val + (c : ℤ) * k := by linarith
+    rw [heq, add_zsmul, mul_zsmul, zsmul_comm, hc_kill s.val, zsmul_zero, add_zero]
   simp only [φ]
   calc
-    ∑ s : S, (((g s.1 : ZMod c).val : ℤ) • (Submodule.Quotient.mk s.1 : Q))
-        = ∑ s : S, (g s.1) • (Submodule.Quotient.mk s.1 : Q) :=
+    ∑ s : S, (((g s.val : ZMod c).val : ℤ) • (Submodule.Quotient.mk s.val : Q))
+        = ∑ s : S, (g s.val) • (Submodule.Quotient.mk s.val : Q) :=
       Finset.sum_congr rfl fun s _ ↦ hterm s
     _ = ∑ s ∈ S, (g s) • (Submodule.Quotient.mk s : Q) :=
       Finset.sum_coe_sort S fun s ↦ g s • (Submodule.Quotient.mk s : Q)
@@ -875,8 +880,8 @@ private lemma rowMul_cancel {K : Type u} [Field K] {A B : Matrix (Fin 2) (Fin 2)
 
 private noncomputable def rowMulLinearMap {K : Type u} [Field K] (g : GL (Fin 2) K) :
     (K × K) ≃ₗ[𝓞 K] (K × K) where
-  toFun v := (v.1 * g.1 0 0 + v.2 * g.1 1 0, v.1 * g.1 0 1 + v.2 * g.1 1 1)
-  invFun w := (w.1 * (g⁻¹).1 0 0 + w.2 * (g⁻¹).1 1 0, w.1 * (g⁻¹).1 0 1 + w.2 * (g⁻¹).1 1 1)
+  toFun v := (v.1 * g.val 0 0 + v.2 * g.val 1 0, v.1 * g.val 0 1 + v.2 * g.val 1 1)
+  invFun w := (w.1 * (g⁻¹).val 0 0 + w.2 * (g⁻¹).val 1 0, w.1 * (g⁻¹).val 0 1 + w.2 * (g⁻¹).val 1 1)
   map_add' u v := by ext <;> (simp only [Prod.fst_add, Prod.snd_add]; ring)
   map_smul' r v := by
     ext <;> (simp only [RingHom.id_apply, Prod.smul_fst, Prod.smul_snd, Algebra.smul_def]; ring)
@@ -893,83 +898,83 @@ private noncomputable def heckeLattice {K : Type u} [Field K] [NumberField K]
     {n : Ideal (𝓞 K)} {𝔞 : {I : FractionalIdeal (𝓞 K)⁰ K // I ≠ 0}}
     {q : IsDedekindDomain.HeightOneSpectrum (𝓞 K)} (g : HeckeMatrix K n 𝔞 q) :
     Submodule (𝓞 K) (K × K) :=
-  (fracPairSubmodule (1 : FractionalIdeal (𝓞 K)⁰ K) (𝔞.1)⁻¹).map
+  (fracPairSubmodule (1 : FractionalIdeal (𝓞 K)⁰ K) (𝔞.val)⁻¹).map
     (rowMulLinearMap g.toGL).toLinearMap
 
 private lemma heckeLattice_bounds {K : Type u} [Field K] [NumberField K]
     {n : Ideal (𝓞 K)} {𝔞 : {I : FractionalIdeal (𝓞 K)⁰ K // I ≠ 0}}
     {q : IsDedekindDomain.HeightOneSpectrum (𝓞 K)} (g : HeckeMatrix K n 𝔞 q) :
-    fracPairSubmodule (q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) (𝔞.1)⁻¹ ≤ heckeLattice g ∧
+    fracPairSubmodule (q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) (𝔞.val)⁻¹ ≤ heckeLattice g ∧
       heckeLattice g ≤ fracPairSubmodule (1 : FractionalIdeal (𝓞 K)⁰ K)
-        ((q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.1)⁻¹ := by
-  have hna := coeIdeal_mul_inv_le_self n 𝔞.2
-  have hqinv : (q.asIdeal : FractionalIdeal (𝓞 K)⁰ K)⁻¹ * (𝔞.1)⁻¹ =
-      ((q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.1)⁻¹ := by rw [mul_inv]
+        ((q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.val)⁻¹ := by
+  have hna := coeIdeal_mul_inv_le_self n 𝔞.property
+  have hqinv : (q.asIdeal : FractionalIdeal (𝓞 K)⁰ K)⁻¹ * (𝔞.val)⁻¹ =
+      ((q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.val)⁻¹ := by rw [mul_inv]
   constructor
   · intro w hw
     refine Submodule.mem_map.mpr ⟨(rowMulLinearMap g.toGL).symm w, ?_,
       (rowMulLinearMap g.toGL).apply_symm_apply w⟩
     obtain ⟨e00, e01, e10, e11⟩ := gl_inv_entries g.toGL
     have hd := inv_det_mem_one g.spanSingleton_det_eq
-    have hi00 : (g.toGL⁻¹).1 0 0 ∈ (q.asIdeal : FractionalIdeal (𝓞 K)⁰ K)⁻¹ := by
+    have hi00 : (g.toGL⁻¹).val 0 0 ∈ (q.asIdeal : FractionalIdeal (𝓞 K)⁰ K)⁻¹ := by
       rw [e00]; exact mul_mem_frac_of_mem_one hd g.entry11_mem
-    have hi01 : (g.toGL⁻¹).1 0 1 ∈ ((q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.1)⁻¹ := by
+    have hi01 : (g.toGL⁻¹).val 0 1 ∈ ((q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.val)⁻¹ := by
       rw [e01]; exact mul_mem_frac_of_mem_one hd
-        (((q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.1)⁻¹.coeToSubmodule.neg_mem g.entry01_mem)
-    have hi10 : (g.toGL⁻¹).1 1 0 ∈ (n : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.1 := by
+        (((q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.val)⁻¹.coeToSubmodule.neg_mem g.entry01_mem)
+    have hi10 : (g.toGL⁻¹).val 1 0 ∈ (n : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.val := by
       rw [e10]; exact mul_mem_frac_of_mem_one hd
-        (((n : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.1).coeToSubmodule.neg_mem g.entry10_mem)
-    have hi11 : (g.toGL⁻¹).1 1 1 ∈ (1 : FractionalIdeal (𝓞 K)⁰ K) := by
+        (((n : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.val).coeToSubmodule.neg_mem g.entry10_mem)
+    have hi11 : (g.toGL⁻¹).val 1 1 ∈ (1 : FractionalIdeal (𝓞 K)⁰ K) := by
       rw [e11]; exact mul_mem_frac_of_mem_one hd g.entry00_mem
     have hq_inv : (q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) *
         (q.asIdeal : FractionalIdeal (𝓞 K)⁰ K)⁻¹ = 1 :=
       mul_inv_cancel₀ (FractionalIdeal.coeIdeal_ne_zero.mpr q.ne_bot)
     have hqa_mul : (q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) *
-        ((q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.1)⁻¹ = (𝔞.1)⁻¹ := by
+        ((q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.val)⁻¹ = (𝔞.val)⁻¹ := by
       rw [← hqinv, ← mul_assoc, hq_inv, one_mul]
-    have hna_1 : (𝔞.1)⁻¹ * ((n : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.1) ≤ 1 := by
+    have hna_1 : (𝔞.val)⁻¹ * ((n : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.val) ≤ 1 := by
       rw [mul_comm]; exact hna
     refine ⟨?_, ?_⟩
-    · change w.1 * (g.toGL⁻¹).1 0 0 + w.2 * (g.toGL⁻¹).1 1 0 ∈ (1 : FractionalIdeal (𝓞 K)⁰ K)
+    · change w.1 * (g.toGL⁻¹).val 0 0 + w.2 * (g.toGL⁻¹).val 1 0 ∈ (1 : FractionalIdeal (𝓞 K)⁰ K)
       refine (1 : FractionalIdeal (𝓞 K)⁰ K).coeToSubmodule.add_mem ?_ ?_
       · rw [← hq_inv]; exact FractionalIdeal.mul_mem_mul hw.1 hi00
       · exact hna_1 (FractionalIdeal.mul_mem_mul hw.2 hi10)
-    · change w.1 * (g.toGL⁻¹).1 0 1 + w.2 * (g.toGL⁻¹).1 1 1 ∈ (𝔞.1)⁻¹
-      refine (𝔞.1)⁻¹.coeToSubmodule.add_mem ?_ ?_
+    · change w.1 * (g.toGL⁻¹).val 0 1 + w.2 * (g.toGL⁻¹).val 1 1 ∈ (𝔞.val)⁻¹
+      refine (𝔞.val)⁻¹.coeToSubmodule.add_mem ?_ ?_
       · rw [← hqa_mul]; exact FractionalIdeal.mul_mem_mul hw.1 hi01
       · exact mul_mem_frac_of_mem_one_right hw.2 hi11
   · intro w hw
     rcases Submodule.mem_map.mp hw with ⟨v, hv, rfl⟩
     refine ⟨?_, ?_⟩
-    · change v.1 * g.toGL.1 0 0 + v.2 * g.toGL.1 1 0 ∈ (1 : FractionalIdeal (𝓞 K)⁰ K)
+    · change v.1 * g.toGL.val 0 0 + v.2 * g.toGL.val 1 0 ∈ (1 : FractionalIdeal (𝓞 K)⁰ K)
       refine (1 : FractionalIdeal (𝓞 K)⁰ K).coeToSubmodule.add_mem ?_ ?_
       · exact mul_mem_frac_of_mem_one hv.1 g.entry00_mem
-      · exact hna (mul_comm v.2 (g.toGL.1 1 0) ▸
+      · exact hna (mul_comm v.2 (g.toGL.val 1 0) ▸
           FractionalIdeal.mul_mem_mul g.entry10_mem hv.2)
-    · change v.1 * g.toGL.1 0 1 + v.2 * g.toGL.1 1 1 ∈
-        ((q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.1)⁻¹
-      refine (((q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.1)⁻¹).coeToSubmodule.add_mem ?_ ?_
+    · change v.1 * g.toGL.val 0 1 + v.2 * g.toGL.val 1 1 ∈
+        ((q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.val)⁻¹
+      refine (((q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.val)⁻¹).coeToSubmodule.add_mem ?_ ?_
       · exact mul_mem_frac_of_mem_one hv.1 g.entry01_mem
       · rw [mul_comm v.2, ← hqinv]; exact FractionalIdeal.mul_mem_mul g.entry11_mem hv.2
 
 private lemma rowMul_heckeBaseModule_eq_of_gamma0 {K : Type u} [Field K] [NumberField K]
     {n : Ideal (𝓞 K)} {𝔞 : {I : FractionalIdeal (𝓞 K)⁰ K // I ≠ 0}}
     {γ : GL (Fin 2) K} (hγ : IsCongruenceGamma0 n 𝔞 γ) :
-    (fracPairSubmodule (1 : FractionalIdeal (𝓞 K)⁰ K) (𝔞.1)⁻¹).map
+    (fracPairSubmodule (1 : FractionalIdeal (𝓞 K)⁰ K) (𝔞.val)⁻¹).map
         (rowMulLinearMap γ).toLinearMap =
-      fracPairSubmodule (1 : FractionalIdeal (𝓞 K)⁰ K) (𝔞.1)⁻¹ := by
+      fracPairSubmodule (1 : FractionalIdeal (𝓞 K)⁰ K) (𝔞.val)⁻¹ := by
   have hmem : ∀ {δ : GL (Fin 2) K}, IsCongruenceGamma0 n 𝔞 δ →
-      ∀ v ∈ fracPairSubmodule (1 : FractionalIdeal (𝓞 K)⁰ K) (𝔞.1)⁻¹,
-        rowMulLinearMap δ v ∈ fracPairSubmodule (1 : FractionalIdeal (𝓞 K)⁰ K) (𝔞.1)⁻¹ := by
+      ∀ v ∈ fracPairSubmodule (1 : FractionalIdeal (𝓞 K)⁰ K) (𝔞.val)⁻¹,
+        rowMulLinearMap δ v ∈ fracPairSubmodule (1 : FractionalIdeal (𝓞 K)⁰ K) (𝔞.val)⁻¹ := by
     intro δ ⟨d00, d01, d10, d11, _⟩ v ⟨hv1, hv2⟩
-    have hna := coeIdeal_mul_inv_le_self n 𝔞.2
+    have hna := coeIdeal_mul_inv_le_self n 𝔞.property
     refine ⟨?_, ?_⟩
-    · change v.1 * δ.1 0 0 + v.2 * δ.1 1 0 ∈ (1 : FractionalIdeal (𝓞 K)⁰ K)
+    · change v.1 * δ.val 0 0 + v.2 * δ.val 1 0 ∈ (1 : FractionalIdeal (𝓞 K)⁰ K)
       exact (1 : FractionalIdeal (𝓞 K)⁰ K).coeToSubmodule.add_mem
         (mul_mem_frac_of_mem_one hv1 d00)
-        (hna (mul_comm v.2 (δ.1 1 0) ▸ FractionalIdeal.mul_mem_mul d10 hv2))
-    · change v.1 * δ.1 0 1 + v.2 * δ.1 1 1 ∈ (𝔞.1)⁻¹
-      exact (𝔞.1)⁻¹.coeToSubmodule.add_mem
+        (hna (mul_comm v.2 (δ.val 1 0) ▸ FractionalIdeal.mul_mem_mul d10 hv2))
+    · change v.1 * δ.val 0 1 + v.2 * δ.val 1 1 ∈ (𝔞.val)⁻¹
+      exact (𝔞.val)⁻¹.coeToSubmodule.add_mem
         (mul_mem_frac_of_mem_one hv1 d01) (mul_mem_frac_of_mem_one_right hv2 d11)
   apply le_antisymm
   · rintro _ ⟨v, hv, rfl⟩; exact hmem hγ v hv
@@ -997,59 +1002,59 @@ private lemma heckeRel_of_heckeLattice_eq {K : Type u} [Field K] [NumberField K]
     {g₁ g₂ : HeckeMatrix K n 𝔞 q} (hlat : heckeLattice g₁ = heckeLattice g₂) :
     heckeSetoid K n 𝔞 q g₁ g₂ := by
   let h : GL (Fin 2) K := g₁.toGL * g₂.toGL⁻¹
-  have hmap : (fracPairSubmodule (1 : FractionalIdeal (𝓞 K)⁰ K) (𝔞.1)⁻¹).map
+  have hmap : (fracPairSubmodule (1 : FractionalIdeal (𝓞 K)⁰ K) (𝔞.val)⁻¹).map
         (rowMulLinearMap h).toLinearMap =
-      fracPairSubmodule (1 : FractionalIdeal (𝓞 K)⁰ K) (𝔞.1)⁻¹ := by
+      fracPairSubmodule (1 : FractionalIdeal (𝓞 K)⁰ K) (𝔞.val)⁻¹ := by
     have h1 : g₁.toGL = h * g₂.toGL := by simp [h]
     have hcomp : (rowMulLinearMap g₁.toGL).toLinearMap =
         (rowMulLinearMap g₂.toGL).toLinearMap.comp (rowMulLinearMap h).toLinearMap :=
       LinearMap.ext fun v ↦ h1 ▸ rowMulLinearMap_comp h g₂.toGL v
-    have himg : ((fracPairSubmodule (1 : FractionalIdeal (𝓞 K)⁰ K) (𝔞.1)⁻¹).map
+    have himg : ((fracPairSubmodule (1 : FractionalIdeal (𝓞 K)⁰ K) (𝔞.val)⁻¹).map
           (rowMulLinearMap h).toLinearMap).map (rowMulLinearMap g₂.toGL).toLinearMap =
-        (fracPairSubmodule (1 : FractionalIdeal (𝓞 K)⁰ K) (𝔞.1)⁻¹).map
+        (fracPairSubmodule (1 : FractionalIdeal (𝓞 K)⁰ K) (𝔞.val)⁻¹).map
           (rowMulLinearMap g₂.toGL).toLinearMap := by
       rw [← Submodule.map_comp, ← hcomp]; exact hlat
     exact Submodule.map_injective_of_injective (rowMulLinearMap g₂.toGL).injective himg
-  have hv_mem : ∀ v ∈ fracPairSubmodule (1 : FractionalIdeal (𝓞 K)⁰ K) (𝔞.1)⁻¹,
-      rowMulLinearMap h v ∈ fracPairSubmodule (1 : FractionalIdeal (𝓞 K)⁰ K) (𝔞.1)⁻¹ := by
+  have hv_mem : ∀ v ∈ fracPairSubmodule (1 : FractionalIdeal (𝓞 K)⁰ K) (𝔞.val)⁻¹,
+      rowMulLinearMap h v ∈ fracPairSubmodule (1 : FractionalIdeal (𝓞 K)⁰ K) (𝔞.val)⁻¹ := by
     intro v hv; rw [← hmap]; exact Submodule.mem_map_of_mem hv
   have hrow0 := hv_mem (1, 0) ⟨FractionalIdeal.one_mem_one _, FractionalIdeal.zero_mem _⟩
-  have h00 : h.1 0 0 ∈ (1 : FractionalIdeal (𝓞 K)⁰ K) := by simpa [rowMulLinearMap] using hrow0.1
-  have h01 : h.1 0 1 ∈ (𝔞.1)⁻¹ := by simpa [rowMulLinearMap] using hrow0.2
-  have h10_a : h.1 1 0 ∈ 𝔞.1 := by
-    rw [← inv_inv 𝔞.1]
-    refine (FractionalIdeal.mem_inv_iff (inv_ne_zero 𝔞.2)).mpr fun y hy ↦ ?_
+  have h00 : h.val 0 0 ∈ (1 : FractionalIdeal (𝓞 K)⁰ K) := by simpa [rowMulLinearMap] using hrow0.1
+  have h01 : h.val 0 1 ∈ (𝔞.val)⁻¹ := by simpa [rowMulLinearMap] using hrow0.2
+  have h10_a : h.val 1 0 ∈ 𝔞.val := by
+    rw [← inv_inv 𝔞.val]
+    refine (FractionalIdeal.mem_inv_iff (inv_ne_zero 𝔞.property)).mpr fun y hy ↦ ?_
     have hy_mem := hv_mem (0, y) ⟨FractionalIdeal.zero_mem _, hy⟩
     simpa [rowMulLinearMap, mul_comm] using hy_mem.1
-  have h11 : h.1 1 1 ∈ (1 : FractionalIdeal (𝓞 K)⁰ K) := by
-    have hle1 : FractionalIdeal.spanSingleton (𝓞 K)⁰ (h.1 1 1) * (𝔞.1)⁻¹ ≤ (𝔞.1)⁻¹ :=
+  have h11 : h.val 1 1 ∈ (1 : FractionalIdeal (𝓞 K)⁰ K) := by
+    have hle1 : FractionalIdeal.spanSingleton (𝓞 K)⁰ (h.val 1 1) * (𝔞.val)⁻¹ ≤ (𝔞.val)⁻¹ :=
       FractionalIdeal.mul_le.mpr fun r hr y hy ↦ by
         rcases (FractionalIdeal.mem_spanSingleton (𝓞 K)⁰).mp hr with ⟨c, rfl⟩
         have hy_mem := hv_mem (0, y) ⟨FractionalIdeal.zero_mem _, hy⟩
-        have hcy : c • (y * h.1 1 1) ∈ (𝔞.1)⁻¹ :=
-          ((𝔞.1)⁻¹).coeToSubmodule.smul_mem c (by simpa [rowMulLinearMap] using hy_mem.2)
+        have hcy : c • (y * h.val 1 1) ∈ (𝔞.val)⁻¹ :=
+          ((𝔞.val)⁻¹).coeToSubmodule.smul_mem c (by simpa [rowMulLinearMap] using hy_mem.2)
         simpa [Algebra.smul_def, mul_assoc, mul_left_comm, mul_comm] using hcy
-    have hle2 := mul_le_mul_right hle1 𝔞.1
-    rw [mul_left_comm, mul_inv_cancel₀ 𝔞.2, mul_one] at hle2
+    have hle2 := mul_le_mul_right hle1 𝔞.val
+    rw [mul_left_comm, mul_inv_cancel₀ 𝔞.property, mul_one] at hle2
     exact FractionalIdeal.spanSingleton_le_iff_mem.mp hle2
-  have h10_nq : h.1 1 0 ∈ (n : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.1 *
+  have h10_nq : h.val 1 0 ∈ (n : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.val *
       (q.asIdeal : FractionalIdeal (𝓞 K)⁰ K)⁻¹ := by
     obtain ⟨e00, _, e10, _⟩ := gl_inv_entries g₂.toGL
     have hd := inv_det_mem_one g₂.spanSingleton_det_eq
-    have hi00 : (g₂.toGL⁻¹).1 0 0 ∈ (q.asIdeal : FractionalIdeal (𝓞 K)⁰ K)⁻¹ := by
+    have hi00 : (g₂.toGL⁻¹).val 0 0 ∈ (q.asIdeal : FractionalIdeal (𝓞 K)⁰ K)⁻¹ := by
       rw [e00]; exact mul_mem_frac_of_mem_one hd g₂.entry11_mem
-    have hi10 : (g₂.toGL⁻¹).1 1 0 ∈ (n : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.1 := by
+    have hi10 : (g₂.toGL⁻¹).val 1 0 ∈ (n : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.val := by
       rw [e10]; exact mul_mem_frac_of_mem_one hd
-        (((n : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.1).coeToSubmodule.neg_mem g₂.entry10_mem)
-    have hmul10 : h.1 1 0 =
-        g₁.toGL.1 1 0 * (g₂.toGL⁻¹).1 0 0 + g₁.toGL.1 1 1 * (g₂.toGL⁻¹).1 1 0 := by
-      change (g₁.toGL.1 * (g₂.toGL⁻¹).1) 1 0 = _; simp [Matrix.mul_apply, Fin.sum_univ_two]
+        (((n : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.val).coeToSubmodule.neg_mem g₂.entry10_mem)
+    have hmul10 : h.val 1 0 =
+        g₁.toGL.val 1 0 * (g₂.toGL⁻¹).val 0 0 + g₁.toGL.val 1 1 * (g₂.toGL⁻¹).val 1 0 := by
+      change (g₁.toGL.val * (g₂.toGL⁻¹).val) 1 0 = _; simp [Matrix.mul_apply, Fin.sum_univ_two]
     rw [hmul10]
-    refine ((n : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.1 *
+    refine ((n : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.val *
         (q.asIdeal : FractionalIdeal (𝓞 K)⁰ K)⁻¹).coeToSubmodule.add_mem ?_ ?_
     · exact FractionalIdeal.mul_mem_mul g₁.entry10_mem hi00
-    · rw [mul_comm (g₁.toGL.1 1 1)]; exact FractionalIdeal.mul_mem_mul hi10 g₁.entry11_mem
-  have h10 : h.1 1 0 ∈ (n : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.1 := by
+    · rw [mul_comm (g₁.toGL.val 1 1)]; exact FractionalIdeal.mul_mem_mul hi10 g₁.entry11_mem
+  have h10 : h.val 1 0 ∈ (n : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.val := by
     have hnotle : ¬ (n ≤ q.asIdeal) := fun hle ↦ hq (Ideal.dvd_iff_le.mpr hle)
     have hcop : IsCoprime q.asIdeal n := by
       rw [Ideal.isCoprime_iff_sup_eq]
@@ -1061,17 +1066,17 @@ private lemma heckeRel_of_heckeLattice_eq {K : Type u} [Field K] [NumberField K]
       (FractionalIdeal.mem_coeIdeal (𝓞 K)⁰).mpr ⟨u, hu, rfl⟩
     have hv' : (v : K) ∈ (n : FractionalIdeal (𝓞 K)⁰ K) :=
       (FractionalIdeal.mem_coeIdeal (𝓞 K)⁰).mpr ⟨v, hv, rfl⟩
-    have hxu : h.1 1 0 * (u : K) ∈ (n : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.1 := by
+    have hxu : h.val 1 0 * (u : K) ∈ (n : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.val := by
       have hmul := FractionalIdeal.mul_mem_mul h10_nq hu'
       rwa [mul_assoc,
         inv_mul_cancel₀ (FractionalIdeal.coeIdeal_ne_zero.mpr q.ne_bot), mul_one] at hmul
-    have hxv : h.1 1 0 * (v : K) ∈ (n : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.1 := by
-      rw [mul_comm (h.1 1 0) (v : K)]; exact FractionalIdeal.mul_mem_mul hv' h10_a
-    have hsum : h.1 1 0 * (u : K) + h.1 1 0 * (v : K) = h.1 1 0 := by
+    have hxv : h.val 1 0 * (v : K) ∈ (n : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.val := by
+      rw [mul_comm (h.val 1 0) (v : K)]; exact FractionalIdeal.mul_mem_mul hv' h10_a
+    have hsum : h.val 1 0 * (u : K) + h.val 1 0 * (v : K) = h.val 1 0 := by
       rw [← mul_add, ← map_add, huv, map_one, mul_one]
-    rw [← hsum]; exact ((n : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.1).coeToSubmodule.add_mem hxu hxv
-  have hdet : FractionalIdeal.spanSingleton (𝓞 K)⁰ (Matrix.det h.1) = 1 := by
-    have hd : Matrix.det h.1 = Matrix.det g₁.toGL.1 * (Matrix.det g₂.toGL.1)⁻¹ := by simp [h]
+    rw [← hsum]; exact ((n : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.val).coeToSubmodule.add_mem hxu hxv
+  have hdet : FractionalIdeal.spanSingleton (𝓞 K)⁰ (Matrix.det h.val) = 1 := by
+    have hd : Matrix.det h.val = Matrix.det g₁.toGL.val * (Matrix.det g₂.toGL.val)⁻¹ := by simp [h]
     rw [hd, map_mul, map_inv₀, g₁.spanSingleton_det_eq, g₂.spanSingleton_det_eq, inv_one, mul_one]
   exact ⟨h00, h01, h10, h11, hdet⟩
 
@@ -1081,8 +1086,8 @@ theorem finite_heckeCoset (K : Type u) [Field K] [NumberField K] (n : Ideal (�
     (q : IsDedekindDomain.HeightOneSpectrum (𝓞 K)) (hq : ¬ q.asIdeal ∣ n) :
     Finite (HeckeCoset K n 𝔞 q) := by
   let ambTop := fracPairSubmodule (1 : FractionalIdeal (𝓞 K)⁰ K)
-    ((q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.1)⁻¹
-  let ambBot := fracPairSubmodule (q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) (𝔞.1)⁻¹
+    ((q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.val)⁻¹
+  let ambBot := fracPairSubmodule (q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) (𝔞.val)⁻¹
   let Q := ambTop ⧸ ambBot.comap ambTop.subtype
   have : Finite Q := finite_heckeAmbTop_quot 𝔞 q
   let Φ : Quotient (heckeSetoid K n 𝔞 q) → Set Q :=
@@ -1146,8 +1151,8 @@ def IsHeckeEigenformAt {K : Type u} [Field K] [NumberField K] [NumberField.IsTot
     (hq : ¬ q.asIdeal ∣ n) (lam : ℂ) (f : WeightTwoCuspForm K n) : Prop :=
   ∀ (𝔞 : {I : FractionalIdeal (𝓞 K)⁰ K // I ≠ 0}) (z : (K →+* ℝ) → UpperHalfPlane),
     heckeOpApply q hq f 𝔞 z =
-      lam * f.toFun ⟨(q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.1,
-        mul_ne_zero (FractionalIdeal.coeIdeal_ne_zero.mpr q.ne_bot) 𝔞.2⟩ z
+      lam * f.toFun ⟨(q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.val,
+        mul_ne_zero (FractionalIdeal.coeIdeal_ne_zero.mpr q.ne_bot) 𝔞.property⟩ z
 
 /-- Definitional formula for `HilbertModular.IsHeckeEigenformAt`. -/
 theorem isHeckeEigenformAt_def {K : Type u} [Field K] [NumberField K]
@@ -1157,8 +1162,8 @@ theorem isHeckeEigenformAt_def {K : Type u} [Field K] [NumberField K]
     IsHeckeEigenformAt q hq lam f ↔
       ∀ (𝔞 : {I : FractionalIdeal (𝓞 K)⁰ K // I ≠ 0}) (z : (K →+* ℝ) → UpperHalfPlane),
         heckeOpApply q hq f 𝔞 z =
-          lam * f.toFun ⟨(q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.1,
-            mul_ne_zero (FractionalIdeal.coeIdeal_ne_zero.mpr q.ne_bot) 𝔞.2⟩ z := by
+          lam * f.toFun ⟨(q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.val,
+            mul_ne_zero (FractionalIdeal.coeIdeal_ne_zero.mpr q.ne_bot) 𝔞.property⟩ z := by
   rw [IsHeckeEigenformAt]
 
 /-- Unfolding characterization of `HilbertModular.IsHeckeEigenformAt`. -/
@@ -1170,8 +1175,8 @@ theorem isHeckeEigenformAt_iff {K : Type u} [Field K] [NumberField K]
     IsHeckeEigenformAt q hq lam f ↔
       ∀ (𝔞 : {I : FractionalIdeal (𝓞 K)⁰ K // I ≠ 0}) (z : (K →+* ℝ) → UpperHalfPlane),
         heckeOpApply q hq f 𝔞 z =
-          lam * f.toFun ⟨(q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.1,
-            mul_ne_zero (FractionalIdeal.coeIdeal_ne_zero.mpr q.ne_bot) 𝔞.2⟩ z := by
+          lam * f.toFun ⟨(q.asIdeal : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.val,
+            mul_ne_zero (FractionalIdeal.coeIdeal_ne_zero.mpr q.ne_bot) 𝔞.property⟩ z := by
   rw [isHeckeEigenformAt_def]
 
 end HeckeOperators
@@ -1185,52 +1190,53 @@ noncomputable def degeneracyLift {K : Type u} [Field K] [NumberField K]
     (_hm : m ≠ ⊥) (hd : d ≠ ⊥) (hdvd : d * m ∣ n) :
     WeightTwoCuspForm K m →ₗ[ℂ] WeightTwoCuspForm K n where
   toFun g :=
-    { toFun := fun 𝔞 z ↦ g.toFun ⟨(d : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.1,
-        mul_ne_zero (FractionalIdeal.coeIdeal_ne_zero.mpr hd) 𝔞.2⟩ z
-      holomorphic' := fun 𝔞 ↦ g.holomorphic' ⟨(d : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.1,
-        mul_ne_zero (FractionalIdeal.coeIdeal_ne_zero.mpr hd) 𝔞.2⟩
+    { toFun := fun 𝔞 z ↦ g.toFun ⟨(d : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.val,
+        mul_ne_zero (FractionalIdeal.coeIdeal_ne_zero.mpr hd) 𝔞.property⟩ z
+      holomorphic' := fun 𝔞 ↦ g.holomorphic' ⟨(d : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.val,
+        mul_ne_zero (FractionalIdeal.coeIdeal_ne_zero.mpr hd) 𝔞.property⟩
       slash_invariant' := fun 𝔞 𝔞' 𝔠 γ hγ h00 h01 h10 h11 hdet z ↦ by
         let 𝔞d : {I : FractionalIdeal (𝓞 K)⁰ K // I ≠ 0} :=
-          ⟨(d : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.1,
-            mul_ne_zero (FractionalIdeal.coeIdeal_ne_zero.mpr hd) 𝔞.2⟩
+          ⟨(d : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.val,
+            mul_ne_zero (FractionalIdeal.coeIdeal_ne_zero.mpr hd) 𝔞.property⟩
         let 𝔞'd : {I : FractionalIdeal (𝓞 K)⁰ K // I ≠ 0} :=
-          ⟨(d : FractionalIdeal (𝓞 K)⁰ K) * 𝔞'.1,
-            mul_ne_zero (FractionalIdeal.coeIdeal_ne_zero.mpr hd) 𝔞'.2⟩
+          ⟨(d : FractionalIdeal (𝓞 K)⁰ K) * 𝔞'.val,
+            mul_ne_zero (FractionalIdeal.coeIdeal_ne_zero.mpr hd) 𝔞'.property⟩
         have hd_frac_ne : (d : FractionalIdeal (𝓞 K)⁰ K) ≠ 0 :=
           FractionalIdeal.coeIdeal_ne_zero.mpr hd
         have hd_le_one : (d : FractionalIdeal (𝓞 K)⁰ K) ≤ 1 := FractionalIdeal.coeIdeal_le_one
-        have h01' : γ.1 0 1 ∈ (𝔠.1 * 𝔞'd.1)⁻¹ := by
-          have hle_a : (d : FractionalIdeal (𝓞 K)⁰ K) * 𝔞'.1 ≤ 𝔞'.1 :=
-            (mul_le_mul_left hd_le_one 𝔞'.1).trans_eq (one_mul _)
-          exact FractionalIdeal.inv_anti_mono (mul_ne_zero 𝔠.2 𝔞'd.2)
-            (mul_le_mul_right hle_a 𝔠.1) h01
-        have h10' : γ.1 1 0 ∈ (m : FractionalIdeal (𝓞 K)⁰ K) * (𝔠.1)⁻¹ * 𝔞d.1 := by
+        have h01' : γ.val 0 1 ∈ (𝔠.val * 𝔞'd.val)⁻¹ := by
+          have hle_a : (d : FractionalIdeal (𝓞 K)⁰ K) * 𝔞'.val ≤ 𝔞'.val :=
+            (mul_le_mul_left hd_le_one 𝔞'.val).trans_eq (one_mul _)
+          exact FractionalIdeal.inv_anti_mono (mul_ne_zero 𝔠.property 𝔞'd.property)
+            (mul_le_mul_right hle_a 𝔠.val) h01
+        have h10' : γ.val 1 0 ∈ (m : FractionalIdeal (𝓞 K)⁰ K) * (𝔠.val)⁻¹ * 𝔞d.val := by
           have hn_frac : (n : FractionalIdeal (𝓞 K)⁰ K) ≤
               (d : FractionalIdeal (𝓞 K)⁰ K) * (m : FractionalIdeal (𝓞 K)⁰ K) := by
             rw [← FractionalIdeal.coeIdeal_mul]
             exact (FractionalIdeal.coeIdeal_le_coeIdeal K).mpr (Ideal.dvd_iff_le.mp hdvd)
-          have h1 : (n : FractionalIdeal (𝓞 K)⁰ K) * (𝔠.1)⁻¹ * 𝔞.1 ≤
+          have h1 : (n : FractionalIdeal (𝓞 K)⁰ K) * (𝔠.val)⁻¹ * 𝔞.val ≤
               ((d : FractionalIdeal (𝓞 K)⁰ K) * (m : FractionalIdeal (𝓞 K)⁰ K)) *
-                (𝔠.1)⁻¹ * 𝔞.1 := by gcongr
-          have h2 : (n : FractionalIdeal (𝓞 K)⁰ K) * (𝔠.1)⁻¹ * 𝔞.1 ≤
-              (m : FractionalIdeal (𝓞 K)⁰ K) * (𝔠.1)⁻¹ * 𝔞d.1 := by
+                (𝔠.val)⁻¹ * 𝔞.val := by gcongr
+          have h2 : (n : FractionalIdeal (𝓞 K)⁰ K) * (𝔠.val)⁻¹ * 𝔞.val ≤
+              (m : FractionalIdeal (𝓞 K)⁰ K) * (𝔠.val)⁻¹ * 𝔞d.val := by
             simpa [𝔞d, mul_assoc, mul_left_comm, mul_comm] using h1
           exact h2 h10
-        have ha_eq : 𝔞d.1 * (𝔞'd.1)⁻¹ = 𝔞.1 * (𝔞'.1)⁻¹ := by
+        have ha_eq : 𝔞d.val * (𝔞'd.val)⁻¹ = 𝔞.val * (𝔞'.val)⁻¹ := by
           simp only [𝔞d, 𝔞'd, mul_inv]
-          rw [show (d : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.1 *
-              (((d : FractionalIdeal (𝓞 K)⁰ K))⁻¹ * (𝔞'.1)⁻¹) =
+          rw [show (d : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.val *
+              (((d : FractionalIdeal (𝓞 K)⁰ K))⁻¹ * (𝔞'.val)⁻¹) =
               ((d : FractionalIdeal (𝓞 K)⁰ K) *
-                ((d : FractionalIdeal (𝓞 K)⁰ K))⁻¹) * (𝔞.1 * (𝔞'.1)⁻¹) by ring,
+                ((d : FractionalIdeal (𝓞 K)⁰ K))⁻¹) * (𝔞.val * (𝔞'.val)⁻¹) by ring,
             mul_inv_cancel₀ hd_frac_ne, one_mul]
-        have h11' : γ.1 1 1 ∈ (𝔠.1)⁻¹ * 𝔞d.1 * (𝔞'd.1)⁻¹ := by
+        have h11' : γ.val 1 1 ∈ (𝔠.val)⁻¹ * 𝔞d.val * (𝔞'd.val)⁻¹ := by
           rw [mul_assoc, ha_eq, ← mul_assoc]; exact h11
-        have hdet' : FractionalIdeal.spanSingleton (𝓞 K)⁰ (Matrix.det γ.1) =
-            (𝔠.1)⁻¹ * (𝔠.1)⁻¹ * 𝔞d.1 * (𝔞'd.1)⁻¹ := by
-          rw [mul_assoc ((𝔠.1)⁻¹ * (𝔠.1)⁻¹), ha_eq, ← mul_assoc ((𝔠.1)⁻¹ * (𝔠.1)⁻¹)]; exact hdet
+        have hdet' : FractionalIdeal.spanSingleton (𝓞 K)⁰ (Matrix.det γ.val) =
+            (𝔠.val)⁻¹ * (𝔠.val)⁻¹ * 𝔞d.val * (𝔞'd.val)⁻¹ := by
+          rw [mul_assoc ((𝔠.val)⁻¹ * (𝔠.val)⁻¹), ha_eq,
+            ← mul_assoc ((𝔠.val)⁻¹ * (𝔠.val)⁻¹)]; exact hdet
         exact g.slash_invariant' 𝔞d 𝔞'd 𝔠 γ hγ h00 h01' h10' h11' hdet' z
-      cuspidal' := fun 𝔞 γ hγ ε hε ↦ g.cuspidal' ⟨(d : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.1,
-        mul_ne_zero (FractionalIdeal.coeIdeal_ne_zero.mpr hd) 𝔞.2⟩ γ hγ ε hε }
+      cuspidal' := fun 𝔞 γ hγ ε hε ↦ g.cuspidal' ⟨(d : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.val,
+        mul_ne_zero (FractionalIdeal.coeIdeal_ne_zero.mpr hd) 𝔞.property⟩ γ hγ ε hε }
   map_add' _ _ := WeightTwoCuspForm.ext fun _ _ ↦ rfl
   map_smul' _ _ := WeightTwoCuspForm.ext fun _ _ ↦ rfl
 
@@ -1242,8 +1248,8 @@ theorem degeneracyLift_apply {K : Type u} [Field K] [NumberField K]
     (g : WeightTwoCuspForm K m) (𝔞 : {I : FractionalIdeal (𝓞 K)⁰ K // I ≠ 0})
     (z : (K →+* ℝ) → UpperHalfPlane) :
     (degeneracyLift hm hd hdvd g).toFun 𝔞 z =
-      g.toFun ⟨(d : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.1,
-        mul_ne_zero (FractionalIdeal.coeIdeal_ne_zero.mpr hd) 𝔞.2⟩ z := by
+      g.toFun ⟨(d : FractionalIdeal (𝓞 K)⁰ K) * 𝔞.val,
+        mul_ne_zero (FractionalIdeal.coeIdeal_ne_zero.mpr hd) 𝔞.property⟩ z := by
   rw [degeneracyLift]; rfl
 
 /-- The submodule of oldforms in `HilbertModular.WeightTwoCuspForm K n`, spanned by the images
@@ -1252,16 +1258,17 @@ noncomputable def oldformSubmodule (K : Type u) [Field K] [NumberField K]
     [NumberField.IsTotallyReal K] (n : Ideal (𝓞 K)) :
     Submodule ℂ (WeightTwoCuspForm K n) :=
   ⨆ (m : {m : Ideal (𝓞 K) // m ≠ ⊥ ∧ m ∣ n ∧ m ≠ n})
-    (d : {d : Ideal (𝓞 K) // d ≠ ⊥ ∧ d * m.1 ∣ n}),
-    LinearMap.range (degeneracyLift m.2.1 d.2.1 d.2.2)
+    (d : {d : Ideal (𝓞 K) // d ≠ ⊥ ∧ d * m.val ∣ n}),
+    LinearMap.range (degeneracyLift m.property.1 d.property.1 d.property.2)
 
 /-- Definitional formula for `HilbertModular.oldformSubmodule`. -/
 theorem oldformSubmodule_def (K : Type u) [Field K] [NumberField K]
     [NumberField.IsTotallyReal K] (n : Ideal (𝓞 K)) :
     oldformSubmodule K n =
       ⨆ (m : {m : Ideal (𝓞 K) // m ≠ ⊥ ∧ m ∣ n ∧ m ≠ n})
-        (d : {d : Ideal (𝓞 K) // d ≠ ⊥ ∧ d * m.1 ∣ n}),
-        LinearMap.range (degeneracyLift m.2.1 d.2.1 d.2.2) := by rw [oldformSubmodule]
+        (d : {d : Ideal (𝓞 K) // d ≠ ⊥ ∧ d * m.val ∣ n}),
+        LinearMap.range (degeneracyLift m.property.1 d.property.1 d.property.2) := by
+          rw [oldformSubmodule]
 
 /-- At full level `⊤`, the oldform submodule is trivial (`⊥`). -/
 theorem oldformSubmodule_top (K : Type u) [Field K] [NumberField K]
@@ -1325,28 +1332,28 @@ private lemma ratTop_slash_invariant (f : WeightTwoCuspForm ℚ ⊤) (γ : SL(2,
       Matrix.SpecialLinearGroup.mapGL ℝ γ =
       fun τ : UpperHalfPlane ↦ f.toFun ⟨1, one_ne_zero⟩ (fun _ ↦ τ) := by
   let γℚ : GL (Fin 2) ℚ := Matrix.SpecialLinearGroup.mapGL ℚ γ
-  have hγℚ_det : Matrix.det γℚ.1 = 1 := by
+  have hγℚ_det : Matrix.det γℚ.val = 1 := by
     rw [show γℚ = Matrix.SpecialLinearGroup.mapGL ℚ γ from rfl,
       Matrix.SpecialLinearGroup.mapGL_coe_matrix]
-    change ((Int.castRingHom ℚ).mapMatrix γ.1).det = 1
+    change ((Int.castRingHom ℚ).mapMatrix γ.val).det = 1
     rw [← RingHom.map_det, γ.det_coe, map_one]
-  have hγℚ_pos : ∀ σ : ℚ →+* ℝ, 0 < σ (Matrix.det γℚ.1) := fun σ ↦ by
+  have hγℚ_pos : ∀ σ : ℚ →+* ℝ, 0 < σ (Matrix.det γℚ.val) := fun σ ↦ by
     rw [hγℚ_det, map_one]; exact zero_lt_one
   have hmem_int : ∀ z : ℤ, (z : ℚ) ∈ (1 : FractionalIdeal (𝓞 ℚ)⁰ ℚ) := fun z ↦
     (FractionalIdeal.mem_one_iff (𝓞 ℚ)⁰).mpr ⟨(z : 𝓞 ℚ), by simp⟩
-  have h00 : γℚ.1 0 0 ∈ (⟨1, one_ne_zero⟩ : {I : FractionalIdeal (𝓞 ℚ)⁰ ℚ // I ≠ 0}).1⁻¹ := by
+  have h00 : γℚ.val 0 0 ∈ (⟨1, one_ne_zero⟩ : {I : FractionalIdeal (𝓞 ℚ)⁰ ℚ // I ≠ 0}).val⁻¹ := by
     rw [inv_one]; simpa [γℚ, Matrix.SpecialLinearGroup.mapGL_coe_matrix] using hmem_int (γ 0 0)
-  have h01 : γℚ.1 0 1 ∈ ((1 : FractionalIdeal (𝓞 ℚ)⁰ ℚ) * 1)⁻¹ := by
+  have h01 : γℚ.val 0 1 ∈ ((1 : FractionalIdeal (𝓞 ℚ)⁰ ℚ) * 1)⁻¹ := by
     rw [mul_one, inv_one]
     simpa [γℚ, Matrix.SpecialLinearGroup.mapGL_coe_matrix] using hmem_int (γ 0 1)
-  have h10 : γℚ.1 1 0 ∈ ((⊤ : Ideal (𝓞 ℚ)) : FractionalIdeal (𝓞 ℚ)⁰ ℚ) *
+  have h10 : γℚ.val 1 0 ∈ ((⊤ : Ideal (𝓞 ℚ)) : FractionalIdeal (𝓞 ℚ)⁰ ℚ) *
       (1 : FractionalIdeal (𝓞 ℚ)⁰ ℚ)⁻¹ * 1 := by
     rw [FractionalIdeal.coeIdeal_top, inv_one, mul_one, mul_one]
     simpa [γℚ, Matrix.SpecialLinearGroup.mapGL_coe_matrix] using hmem_int (γ 1 0)
-  have h11 : γℚ.1 1 1 ∈ (1 : FractionalIdeal (𝓞 ℚ)⁰ ℚ)⁻¹ * 1 * 1⁻¹ := by
+  have h11 : γℚ.val 1 1 ∈ (1 : FractionalIdeal (𝓞 ℚ)⁰ ℚ)⁻¹ * 1 * 1⁻¹ := by
     rw [inv_one, mul_one, mul_one]
     simpa [γℚ, Matrix.SpecialLinearGroup.mapGL_coe_matrix] using hmem_int (γ 1 1)
-  have hdet : FractionalIdeal.spanSingleton (𝓞 ℚ)⁰ (Matrix.det γℚ.1) =
+  have hdet : FractionalIdeal.spanSingleton (𝓞 ℚ)⁰ (Matrix.det γℚ.val) =
       (1 : FractionalIdeal (𝓞 ℚ)⁰ ℚ)⁻¹ * (1 : FractionalIdeal (𝓞 ℚ)⁰ ℚ)⁻¹ * 1 * 1⁻¹ := by
     rw [hγℚ_det, map_one, inv_one, mul_one, mul_one, mul_one]
   ext τ
@@ -1358,14 +1365,14 @@ private lemma ratTop_slash_invariant (f : WeightTwoCuspForm ℚ ⊤) (γ : SL(2,
     simp [γℚ, Matrix.SpecialLinearGroup.mapGL_coe_matrix]
   have hprod_eq :
       (∏ σ : ℚ →+* ℝ,
-        ((σ (Matrix.det γℚ.1) : ℂ) *
-          (((σ (γℚ.1 1 0) : ℂ) * (τ : ℂ) + (σ (γℚ.1 1 1) : ℂ))⁻¹) ^ 2)) =
+        ((σ (Matrix.det γℚ.val) : ℂ) *
+          (((σ (γℚ.val 1 0) : ℂ) * (τ : ℂ) + (σ (γℚ.val 1 1) : ℂ))⁻¹) ^ 2)) =
         ((UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ : ℂ)) ^ (-2 : ℤ) := by
     have : Unique (ℚ →+* ℝ) := ⟨⟨Rat.castHom ℝ⟩, rat_realEmbedding_unique⟩
     rw [Fintype.prod_unique, rat_realEmbedding_unique default]
-    have h10' : (Rat.castHom ℝ) (γℚ.1 1 0) = (γ 1 0 : ℝ) := by
+    have h10' : (Rat.castHom ℝ) (γℚ.val 1 0) = (γ 1 0 : ℝ) := by
       simp [γℚ, Matrix.SpecialLinearGroup.mapGL_coe_matrix]
-    have h11' : (Rat.castHom ℝ) (γℚ.1 1 1) = (γ 1 1 : ℝ) := by
+    have h11' : (Rat.castHom ℝ) (γℚ.val 1 1) = (γ 1 1 : ℝ) := by
       simp [γℚ, Matrix.SpecialLinearGroup.mapGL_coe_matrix]
     rw [hγℚ_det, map_one, Complex.ofReal_one, one_mul, h10', h11']
     simp [UpperHalfPlane.denom, zpow_neg, inv_pow,
@@ -1417,31 +1424,31 @@ private lemma ratTop_eq_zero (f : WeightTwoCuspForm ℚ ⊤) : f = 0 := by
     rw [hz]
     exact congrArg (fun F : CuspForm 𝒮ℒ 2 ↦ F (z (Rat.castHom ℝ))) hcusp
   ext 𝔞 z
-  obtain ⟨q, hq_pos, hq_span⟩ := rat_fractionalIdeal_exists_pos_generator 𝔞.1 𝔞.2
+  obtain ⟨q, hq_pos, hq_span⟩ := rat_fractionalIdeal_exists_pos_generator 𝔞.val 𝔞.property
   have hq_ne : q ≠ 0 := hq_pos.ne'
   let M : Matrix (Fin 2) (Fin 2) ℚ := Matrix.of fun i j : Fin 2 ↦
     match i, j with | 0, 0 => 1 | 0, 1 => 0 | 1, 0 => 0 | 1, 1 => q⁻¹
   let g : GL (Fin 2) ℚ := Matrix.GeneralLinearGroup.mkOfDetNeZero M (by
     rw [Matrix.det_fin_two]; simp [M, hq_ne])
-  have hg_det : Matrix.det g.1 = q⁻¹ := by
+  have hg_det : Matrix.det g.val = q⁻¹ := by
     rw [Matrix.det_fin_two]
     change (1 : ℚ) * q⁻¹ - 0 * 0 = q⁻¹; ring
-  have hg_pos : ∀ σ : ℚ →+* ℝ, 0 < σ (Matrix.det g.1) := fun σ ↦ by
+  have hg_pos : ∀ σ : ℚ →+* ℝ, 0 < σ (Matrix.det g.val) := fun σ ↦ by
     rw [rat_realEmbedding_unique σ, hg_det, map_inv₀]
     simpa using inv_pos.mpr hq_pos
-  have h00 : g.1 0 0 ∈ (⟨1, one_ne_zero⟩ : {I : FractionalIdeal (𝓞 ℚ)⁰ ℚ // I ≠ 0}).1⁻¹ := by
+  have h00 : g.val 0 0 ∈ (⟨1, one_ne_zero⟩ : {I : FractionalIdeal (𝓞 ℚ)⁰ ℚ // I ≠ 0}).val⁻¹ := by
     change (1 : ℚ) ∈ _; rw [inv_one]; exact FractionalIdeal.one_mem_one _
-  have h01 : g.1 0 1 ∈ ((1 : FractionalIdeal (𝓞 ℚ)⁰ ℚ) * 𝔞.1)⁻¹ :=
+  have h01 : g.val 0 1 ∈ ((1 : FractionalIdeal (𝓞 ℚ)⁰ ℚ) * 𝔞.val)⁻¹ :=
     FractionalIdeal.zero_mem _
-  have h10 : g.1 1 0 ∈ ((⊤ : Ideal (𝓞 ℚ)) : FractionalIdeal (𝓞 ℚ)⁰ ℚ) *
+  have h10 : g.val 1 0 ∈ ((⊤ : Ideal (𝓞 ℚ)) : FractionalIdeal (𝓞 ℚ)⁰ ℚ) *
       (1 : FractionalIdeal (𝓞 ℚ)⁰ ℚ)⁻¹ * 1 :=
     FractionalIdeal.zero_mem _
-  have ha_inv : (𝔞.1)⁻¹ = FractionalIdeal.spanSingleton (𝓞 ℚ)⁰ q⁻¹ := by rw [← hq_span, map_inv₀]
-  have h11 : g.1 1 1 ∈ (1 : FractionalIdeal (𝓞 ℚ)⁰ ℚ)⁻¹ * 1 * (𝔞.1)⁻¹ := by
+  have ha_inv : (𝔞.val)⁻¹ = FractionalIdeal.spanSingleton (𝓞 ℚ)⁰ q⁻¹ := by rw [← hq_span, map_inv₀]
+  have h11 : g.val 1 1 ∈ (1 : FractionalIdeal (𝓞 ℚ)⁰ ℚ)⁻¹ * 1 * (𝔞.val)⁻¹ := by
     change q⁻¹ ∈ _; rw [inv_one, one_mul, one_mul, ha_inv]
     exact FractionalIdeal.mem_spanSingleton_self (𝓞 ℚ)⁰ q⁻¹
-  have hdet : FractionalIdeal.spanSingleton (𝓞 ℚ)⁰ (Matrix.det g.1) =
-      (1 : FractionalIdeal (𝓞 ℚ)⁰ ℚ)⁻¹ * (1 : FractionalIdeal (𝓞 ℚ)⁰ ℚ)⁻¹ * 1 * (𝔞.1)⁻¹ := by
+  have hdet : FractionalIdeal.spanSingleton (𝓞 ℚ)⁰ (Matrix.det g.val) =
+      (1 : FractionalIdeal (𝓞 ℚ)⁰ ℚ)⁻¹ * (1 : FractionalIdeal (𝓞 ℚ)⁰ ℚ)⁻¹ * 1 * (𝔞.val)⁻¹ := by
     rw [inv_one, one_mul, one_mul, one_mul, hg_det, ha_inv]
   have hinv := f.slash_invariant' ⟨1, one_ne_zero⟩ 𝔞 ⟨1, one_ne_zero⟩
     g hg_pos h00 h01 h10 h11 hdet z

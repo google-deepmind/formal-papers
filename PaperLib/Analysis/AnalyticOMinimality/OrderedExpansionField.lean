@@ -22,7 +22,7 @@ closure, embedding preservation, and definable positive rational powers `rootM` 
   models of universal consequences of `realExpansionTheory F` with `rootFunctionFamily ⊆ F`.
 -/
 
-@[expose] public section
+public section
 
 open FirstOrder FirstOrder.Language Structure
 
@@ -37,7 +37,8 @@ section RealExpansionCore
 variable {F : Real.FunctionFamily}
 
 /-- Interpretation of the built-in real constant symbol `r : ℝ` in a `realExpansion F`-structure. -/
-def dmmEmbed (F : Real.FunctionFamily) (M : Type w) [(realExpansion F).Structure M] (r : ℝ) : M :=
+@[expose] def dmmEmbed (F : Real.FunctionFamily) (M : Type w) [(realExpansion F).Structure M]
+    (r : ℝ) : M :=
   funMap (L := realExpansion F) (RealExpansionFunc.constSym r) Fin.elim0
 
 lemma realEmbed_def (F : Real.FunctionFamily) (M : Type w) [(realExpansion F).Structure M]
@@ -51,10 +52,10 @@ lemma nonempty_of_realExpansion (F : Real.FunctionFamily) (M : Type w)
     [(realExpansion F).Structure M] : Nonempty M :=
   ⟨dmmEmbed F M 0⟩
 
-private lemma isUniversal_alls {L : Language} {α : Type*} :
+private lemma isUniversal_alls_aux {L : Language} {α : Type*} :
     ∀ {n : ℕ} {φ : L.BoundedFormula α n}, φ.IsUniversal → φ.alls.IsUniversal
   | 0, _, h => h
-  | n + 1, φ, h => isUniversal_alls (n := n) (φ := φ.all) h.all
+  | n + 1, φ, h => isUniversal_alls_aux (n := n) (φ := φ.all) h.all
 
 /-- Transfer of any quantifier-free formula valid on `ℝ` to every model of
 `(realExpansionTheory F).universalConsequences`. -/
@@ -69,7 +70,7 @@ theorem realize_of_qf_real {M : Type w} [(realExpansion F).Structure M]
     convert hℝ y
   have hmem : φ.alls ∈ (realExpansionTheory F).universalConsequences := by
     rw [Theory.mem_universalConsequences]
-    refine ⟨isUniversal_alls hφ.isUniversal, fun N v xs ↦ ?_⟩
+    refine ⟨isUniversal_alls_aux hφ.isUniversal, fun N v xs ↦ ?_⟩
     rw [Subsingleton.elim v default, Subsingleton.elim xs Fin.elim0]
     exact N.is_model.realize_of_mem φ.alls hallℝ
   have hMalls : Sentence.Realize (M := M) φ.alls := hM.realize_of_mem φ.alls hmem
@@ -509,7 +510,7 @@ theorem with_orderedField_of_universal (hinv : ∀ n, Real.invFunctionFamily n �
   simpa only [BoundedFormula.realize_bdEqual, realize_tMul, realize_tConst, funMap_mulSym] using hq
 
 /-- Ring homomorphism `ℝ →+* M` induced by the built-in real constants `constSym r`. -/
-def dmmEmbedRingHom (F : Real.FunctionFamily) (M : Type w)
+@[expose] def dmmEmbedRingHom (F : Real.FunctionFamily) (M : Type w)
     [LinearOrder M] [Field M] [IsStrictOrderedRing M]
     [(realExpansion F).Structure M] [(realExpansion F).OrderedStructure M]
     [RealExpansionField F M] [M ⊨ (realExpansionTheory F).universalConsequences] : ℝ →+* M where
@@ -716,11 +717,11 @@ omit [M ⊨ (realExpansionTheory F).universalConsequences]
   [N ⊨ (realExpansionTheory F).universalConsequences] in
 lemma embedding_map_add {A : (realExpansion F).Substructure M}
     (f : A ↪[realExpansion F] N) (a b : A) :
-    f ⟨(a : M) + (b : M), substructure_add_mem A a.2 b.2⟩ = f a + f b := by
+    f ⟨(a : M) + (b : M), substructure_add_mem A a.property b.property⟩ = f a + f b := by
   have h := f.map_fun RealExpansionFunc.addSym ![a, b]
   have harg : (⇑f ∘ ![a, b]) = ![f a, f b] := by ext i; fin_cases i <;> rfl
   have hlhs : funMap (L := realExpansion F) RealExpansionFunc.addSym ![a, b] =
-      ⟨(a : M) + (b : M), substructure_add_mem A a.2 b.2⟩ := by
+      ⟨(a : M) + (b : M), substructure_add_mem A a.property b.property⟩ := by
     apply Subtype.ext
     change funMap (L := realExpansion F) RealExpansionFunc.addSym (fun i ↦ (![a, b] i : M)) = _
     have hcoe : (fun i : Fin 2 ↦ (![a, b] i : M)) = ![(a : M), (b : M)] := by
@@ -733,11 +734,11 @@ omit [M ⊨ (realExpansionTheory F).universalConsequences]
   [N ⊨ (realExpansionTheory F).universalConsequences] in
 lemma embedding_map_mul {A : (realExpansion F).Substructure M}
     (f : A ↪[realExpansion F] N) (a b : A) :
-    f ⟨(a : M) * (b : M), substructure_mul_mem A a.2 b.2⟩ = f a * f b := by
+    f ⟨(a : M) * (b : M), substructure_mul_mem A a.property b.property⟩ = f a * f b := by
   have h := f.map_fun RealExpansionFunc.mulSym ![a, b]
   have harg : (⇑f ∘ ![a, b]) = ![f a, f b] := by ext i; fin_cases i <;> rfl
   have hlhs : funMap (L := realExpansion F) RealExpansionFunc.mulSym ![a, b] =
-      ⟨(a : M) * (b : M), substructure_mul_mem A a.2 b.2⟩ := by
+      ⟨(a : M) * (b : M), substructure_mul_mem A a.property b.property⟩ := by
     apply Subtype.ext
     change funMap (L := realExpansion F) RealExpansionFunc.mulSym (fun i ↦ (![a, b] i : M)) = _
     have hcoe : (fun i : Fin 2 ↦ (![a, b] i : M)) = ![(a : M), (b : M)] := by
@@ -748,14 +749,14 @@ lemma embedding_map_mul {A : (realExpansion F).Substructure M}
 
 lemma embedding_map_neg {A : (realExpansion F).Substructure M}
     (f : A ↪[realExpansion F] N) (a : A) :
-    f ⟨-(a : M), substructure_neg_mem A a.2⟩ = -f a := by
+    f ⟨-(a : M), substructure_neg_mem A a.property⟩ = -f a := by
   have h := embedding_map_mul f ⟨dmmEmbed F M (-1), substructure_realEmbed_mem A (-1)⟩ a
   rw [embedding_map_realEmbed] at h
   have hrhs : dmmEmbed F N (-1) * f a = -f a := by
     rw [realEmbed_neg, realEmbed_one, neg_one_mul]
   have hlhs : (⟨dmmEmbed F M (-1) * (a : M),
-      substructure_mul_mem A (substructure_realEmbed_mem A (-1)) a.2⟩ : A) =
-      ⟨-(a : M), substructure_neg_mem A a.2⟩ := by
+      substructure_mul_mem A (substructure_realEmbed_mem A (-1)) a.property⟩ : A) =
+      ⟨-(a : M), substructure_neg_mem A a.property⟩ := by
     apply Subtype.ext
     dsimp only
     rw [realEmbed_neg, realEmbed_one, neg_one_mul]
@@ -763,23 +764,23 @@ lemma embedding_map_neg {A : (realExpansion F).Substructure M}
 
 lemma embedding_map_sub {A : (realExpansion F).Substructure M}
     (f : A ↪[realExpansion F] N) (a b : A) :
-    f ⟨(a : M) - (b : M), substructure_sub_mem A a.2 b.2⟩ = f a - f b := by
-  have h := embedding_map_add f a ⟨-(b : M), substructure_neg_mem A b.2⟩
+    f ⟨(a : M) - (b : M), substructure_sub_mem A a.property b.property⟩ = f a - f b := by
+  have h := embedding_map_add f a ⟨-(b : M), substructure_neg_mem A b.property⟩
   rw [embedding_map_neg] at h
   have hlhs : (⟨(a : M) + -(b : M),
-      substructure_add_mem A a.2 (substructure_neg_mem A b.2)⟩ : A) =
-      ⟨(a : M) - (b : M), substructure_sub_mem A a.2 b.2⟩ :=
+      substructure_add_mem A a.property (substructure_neg_mem A b.property)⟩ : A) =
+      ⟨(a : M) - (b : M), substructure_sub_mem A a.property b.property⟩ :=
     Subtype.ext (sub_eq_add_neg _ _).symm
   exact (congrArg f hlhs.symm).trans (h.trans (sub_eq_add_neg _ _).symm)
 
 lemma embedding_map_inv (hinv : Real.dmmInvFun ∈ F 1)
     {A : (realExpansion F).Substructure M} (f : A ↪[realExpansion F] N) (a : A) :
-    f ⟨(a : M)⁻¹, substructure_inv_mem hinv A a.2⟩ = (f a)⁻¹ := by
+    f ⟨(a : M)⁻¹, substructure_inv_mem hinv A a.property⟩ = (f a)⁻¹ := by
   have h := f.map_fun (RealExpansionFunc.familySym Real.dmmInvFun hinv) ![a]
   have harg : (⇑f ∘ ![a]) = ![f a] := by ext i; fin_cases i; rfl
   have hlhs : funMap (L := realExpansion F)
       (RealExpansionFunc.familySym Real.dmmInvFun hinv) ![a] =
-      ⟨(a : M)⁻¹, substructure_inv_mem hinv A a.2⟩ := by
+      ⟨(a : M)⁻¹, substructure_inv_mem hinv A a.property⟩ := by
     apply Subtype.ext
     change funMap (L := realExpansion F) _ (fun i ↦ (![a] i : M)) = _
     have hcoe : (fun i : Fin 1 ↦ (![a] i : M)) = ![(a : M)] := by ext i; fin_cases i; rfl
@@ -789,12 +790,12 @@ lemma embedding_map_inv (hinv : Real.dmmInvFun ∈ F 1)
 
 lemma embedding_map_div (hinv : Real.dmmInvFun ∈ F 1)
     {A : (realExpansion F).Substructure M} (f : A ↪[realExpansion F] N) (a b : A) :
-    f ⟨(a : M) / (b : M), substructure_div_mem hinv A a.2 b.2⟩ = f a / f b := by
-  have h := embedding_map_mul f a ⟨(b : M)⁻¹, substructure_inv_mem hinv A b.2⟩
+    f ⟨(a : M) / (b : M), substructure_div_mem hinv A a.property b.property⟩ = f a / f b := by
+  have h := embedding_map_mul f a ⟨(b : M)⁻¹, substructure_inv_mem hinv A b.property⟩
   rw [embedding_map_inv hinv] at h
   have hlhs : (⟨(a : M) * (b : M)⁻¹,
-      substructure_mul_mem A a.2 (substructure_inv_mem hinv A b.2)⟩ : A) =
-      ⟨(a : M) / (b : M), substructure_div_mem hinv A a.2 b.2⟩ :=
+      substructure_mul_mem A a.property (substructure_inv_mem hinv A b.property)⟩ : A) =
+      ⟨(a : M) / (b : M), substructure_div_mem hinv A a.property b.property⟩ :=
     Subtype.ext (div_eq_mul_inv _ _).symm
   exact (congrArg f hlhs.symm).trans (h.trans (div_eq_mul_inv _ _).symm)
 
@@ -823,7 +824,7 @@ lemma embedding_lt_iff {A : (realExpansion F).Substructure M}
 
 lemma embedding_map_abs {A : (realExpansion F).Substructure M}
     (f : A ↪[realExpansion F] N) (a : A) :
-    f ⟨|(a : M)|, substructure_abs_mem A a.2⟩ = |f a| := by
+    f ⟨|(a : M)|, substructure_abs_mem A a.property⟩ = |f a| := by
   rcases le_total 0 (a : M) with ha | ha
   · have hfa : 0 ≤ f a := by
       rw [← embedding_map_zero f, embedding_le_iff]; exact ha
@@ -841,6 +842,7 @@ end OrderedFieldTransfer
 /-! #### Definable Positive Rational Powers `rootM` and `rpowM` -/
 
 /-- The definable positive `(d + 1)`-th root function in `M`. -/
+@[expose]
 noncomputable def rootM (F : Real.FunctionFamily) (hroot : ∀ d : ℕ, Real.rootUnaryFun d ∈ F 1)
     {M : Type w} [(realExpansion F).Structure M] (d : ℕ) (x : M) : M :=
   funMap (L := realExpansion F) (RealExpansionFunc.familySym (Real.rootUnaryFun d) (hroot d)) ![x]
@@ -853,6 +855,7 @@ lemma rootM_def (hroot : ∀ d : ℕ, Real.rootUnaryFun d ∈ F 1) {M : Type w}
   rfl
 
 /-- Definable rational power `x ^ q` on positive elements of `M` via `rootM` and `zpow`. -/
+@[expose]
 noncomputable def rpowM (F : Real.FunctionFamily) (hroot : ∀ d : ℕ, Real.rootUnaryFun d ∈ F 1)
     {M : Type w} [Field M] [(realExpansion F).Structure M] (x : M) (q : ℚ) : M :=
   (rootM F hroot (q.den - 1) x) ^ q.num

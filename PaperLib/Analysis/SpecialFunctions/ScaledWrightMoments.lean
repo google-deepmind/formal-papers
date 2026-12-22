@@ -6,9 +6,12 @@ public import Mathlib.RingTheory.Binomial
 
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Calculus.SmoothSeries
+import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.SpecialFunctions.NonIntegrable
 import Mathlib.MeasureTheory.Function.JacobianOneDim
+import Mathlib.MeasureTheory.Integral.Gamma
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # Moments, Gamma-Laplace Series, and Transforms of the Scaled Wright Kernel
@@ -32,6 +35,12 @@ Laplace transforms in $s$ under standard Lean axioms.
 - `Real.integrableOn_cexp_mul_scaledWright`, `Real.integral_cexp_mul_scaledWright`,
   `Real.integrableOn_exp_mul_scaledWright`, `Real.integral_exp_mul_scaledWright`: complex and real
   Laplace transforms in $s$ in terms of the two-parameter Mittag-Leffler function.
+
+## References
+
+* Luciano Abadias, Edgardo Alvarez, Stiven Díaz, *Subordination principle, Wright functions and
+  large-time behaviour for the discrete in time fractional diffusion equation*, arXiv:2102.10105
+  (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -81,7 +90,8 @@ private lemma exp_mul_scaledWrightHankel_eq (α β t s : ℝ) {w : ℂ} (hw : |w
         Complex.exp ((t : ℂ) * Complex.exp w - (s : ℂ) * Complex.exp w ^ (α : ℂ))) =
       scaledWrightLogPolarIntegrand α β t s w := by
   dsimp only [scaledWrightLogPolarIntegrand]
-  rw [Complex.exp_cpow_of_abs_im_lt_pi hw, Complex.exp_cpow_of_abs_im_lt_pi hw,
+  rw [TauCeti.exp_cpow (abs_lt.mp hw).1 (abs_lt.mp hw).2.le,
+    TauCeti.exp_cpow (abs_lt.mp hw).1 (abs_lt.mp hw).2.le,
     ← Complex.exp_add, ← Complex.exp_add]; congr 1; ring
 
 private lemma norm_scaledWrightLogPolarIntegrand (α β t s r φ : ℝ) :
@@ -431,7 +441,10 @@ theorem integrableOn_cpow_mul_scaledWright {α β t : ℝ} {w : ℂ} (hα₀ : 0
     (ht : 0 < t) (hw : -1 < w.re) :
     IntegrableOn (fun s : ℝ ↦ (s : ℂ) ^ w * (scaledWright α β t s : ℂ)) (Ioi 0) := by
   obtain ⟨C, _, hC⟩ := exists_abs_scaledWright_le_exp_neg_mul hα₀ hα₁ β ht zero_lt_one
-  refine ((integrableOn_rpow_mul_exp_neg_mul hw zero_lt_one).const_mul C).mono'
+  have hint : IntegrableOn (fun s : ℝ ↦ s ^ w.re * Real.exp (-1 * s)) (Ioi 0) := by
+    simpa only [Real.rpow_one] using
+      integrableOn_rpow_mul_exp_neg_mul_rpow (p := 1) hw zero_lt_one zero_lt_one
+  refine (hint.const_mul C).mono'
     (((continuousOn_ofReal_cpow w).mul (Complex.continuous_ofReal.comp
       (contDiff_scaledWright_snd hα₁ β t).continuous).continuousOn).aestronglyMeasurable
       measurableSet_Ioi) ?_
@@ -489,9 +502,12 @@ theorem integral_cpow_mul_scaledWright {α β t : ℝ} {w : ℂ} (hα₀ : 0 < �
         exact setIntegral_congr_fun measurableSet_Ioi fun _ _ ↦ by dsimp only [seg]; ring,
       Complex.integral_cpow_mul_exp_neg_mul hw hq_re]
     dsimp only [A, B, q, μ']
-    rw [Complex.exp_cpow_of_abs_im_lt_pi (hαζ_im.trans_lt (by linarith [Real.pi_pos])),
+    have hαζ_lt : |((α : ℂ) * ζ).im| < π := hαζ_im.trans_lt (by linarith [Real.pi_pos])
+    rw [TauCeti.exp_cpow (abs_lt.mp hαζ_lt).1 (abs_lt.mp hαζ_lt).2.le,
       ← mul_assoc, mul_comm (A ζ), mul_assoc, ← Complex.exp_add]; congr 2; ring
-  have hs_int := Real.integrableOn_rpow_mul_exp_neg_mul hw hc₀
+  have hs_int : IntegrableOn (fun s : ℝ ↦ s ^ w.re * Real.exp (-c₀ * s)) (Ioi 0) := by
+    simpa only [Real.rpow_one] using
+      integrableOn_rpow_mul_exp_neg_mul_rpow (p := 1) hw zero_lt_one hc₀
   have hu_int := Real.integrableOn_exp_mul_sub_mul_exp (a := 0) hc₁
     (lt_of_lt_of_le zero_lt_one (le_max_left 1 (1 - β)))
   have hK_cont_gen : ∀ {X : Set ℝ} (g : ℝ → ℂ), Continuous g →
@@ -716,8 +732,11 @@ theorem integrableOn_cexp_mul_scaledWright {α t : ℝ} (hα₀ : 0 < α) (hα�
       (Ioi 0) := by
   obtain ⟨C, _, hC⟩ :=
     exists_abs_scaledWright_le_exp_neg_mul hα₀ hα₁ β ht (by positivity : 0 < |lam.re| + 1)
-  refine ((Real.integrableOn_rpow_mul_exp_neg_mul (γ := 0) (c := 1)
-      neg_one_lt_zero zero_lt_one).const_mul C).mono' (Continuous.aestronglyMeasurable
+  have hint : IntegrableOn (fun s : ℝ ↦ s ^ (0 : ℝ) * Real.exp (-1 * s)) (Ioi 0) := by
+    simpa only [Real.rpow_one] using
+      integrableOn_rpow_mul_exp_neg_mul_rpow (p := 1) (s := 0) neg_one_lt_zero zero_lt_one
+        zero_lt_one
+  refine (hint.const_mul C).mono' (Continuous.aestronglyMeasurable
     ((Complex.continuous_exp.comp (continuous_const.mul Complex.continuous_ofReal)).mul
       (Complex.continuous_ofReal.comp (contDiff_scaledWright_snd hα₁ β t).continuous))) ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs
@@ -768,11 +787,15 @@ theorem integral_cexp_mul_scaledWright {α t : ℝ} (hα₀ : 0 < α) (hα₁ : 
         (by ring)
     have hint_k : IntegrableOn (fun s : ℝ ↦ ‖term k s‖) (Ioi 0) :=
       ((integrableOn_cpow_mul_scaledWright hα₀ hα₁ ht (hre_gt k)).const_mul _).norm
-    refine (setIntegral_mono_on hint_k
-      ((Real.integrableOn_rpow_mul_exp_neg_mul hk_gt hM).const_mul _) measurableSet_Ioi
-      hpt_bd).trans ?_
-    rw [integral_const_mul, Real.integral_rpow_mul_exp_neg_mul hk_gt hM,
-      Real.Gamma_nat_eq_factorial]
+    have hint_M : IntegrableOn (fun s : ℝ ↦ s ^ (k : ℝ) * Real.exp (-M * s)) (Ioi 0) := by
+      simpa only [Real.rpow_one] using
+        integrableOn_rpow_mul_exp_neg_mul_rpow (p := 1) hk_gt zero_lt_one hM
+    refine (setIntegral_mono_on hint_k (hint_M.const_mul _) measurableSet_Ioi hpt_bd).trans ?_
+    have hval_M : (∫ s in Ioi (0 : ℝ), s ^ (k : ℝ) * Real.exp (-M * s)) =
+        M ^ (-((k : ℝ) + 1)) * Real.Gamma ((k : ℝ) + 1) := by
+      simpa only [Real.rpow_one, div_one, mul_one] using
+        integral_rpow_mul_exp_neg_mul_rpow (p := 1) zero_lt_one hk_gt hM
+    rw [integral_const_mul, hval_M, Real.Gamma_nat_eq_factorial]
     have hfac : (k.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr k.factorial_ne_zero
     have hMpow : M ^ (-((k : ℝ) + 1)) = M⁻¹ * (M⁻¹) ^ k := by
       rw [neg_add, Real.rpow_add hM, Real.rpow_neg_one, Real.rpow_neg hM.le,

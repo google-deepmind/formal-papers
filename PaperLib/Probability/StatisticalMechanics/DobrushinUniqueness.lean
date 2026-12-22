@@ -141,10 +141,10 @@ variable {I : Type*} {Ξ : I → Type*} [∀ k, MeasurableSpace (Ξ k)]
 with the pullback of the product $\sigma$-algebra under coordinate restriction to $\Delta$. -/
 theorem cylinderEvents_eq_comap_restrict (Δ : Set I) :
     cylinderEvents (X := Ξ) Δ =
-      MeasurableSpace.comap (fun (ξ : ∀ k, Ξ k) (k : Δ) ↦ ξ k.1) inferInstance := by
+      MeasurableSpace.comap (fun (ξ : ∀ k, Ξ k) (k : Δ) ↦ ξ k.val) inferInstance := by
   change (⨆ i ∈ Δ, MeasurableSpace.comap (fun σ : ∀ k, Ξ k ↦ σ i) inferInstance) =
-    MeasurableSpace.comap (fun (ξ : ∀ k, Ξ k) (k : Δ) ↦ ξ k.1)
-      (⨆ k : Δ, MeasurableSpace.comap (fun σ : ∀ j : Δ, Ξ j.1 ↦ σ k) inferInstance)
+    MeasurableSpace.comap (fun (ξ : ∀ k, Ξ k) (k : Δ) ↦ ξ k.val)
+      (⨆ k : Δ, MeasurableSpace.comap (fun σ : ∀ j : Δ, Ξ j.val ↦ σ k) inferInstance)
   rw [MeasurableSpace.comap_iSup, iSup_subtype']
   exact iSup_congr fun _ ↦ by rw [MeasurableSpace.comap_comp]; rfl
 
@@ -163,10 +163,10 @@ private lemma indicator_eq_of_cylinderEvents {Δ : Set I} {E : Set (∀ k, Ξ k)
     (hE : MeasurableSet[cylinderEvents Δ] E) {η ζ : ∀ k, Ξ k} (heq : ∀ k ∈ Δ, η k = ζ k) :
     E.indicator (1 : (∀ k, Ξ k) → ℝ) η = E.indicator (1 : (∀ k, Ξ k) → ℝ) ζ := by
   have hE' : MeasurableSet[MeasurableSpace.comap
-      (fun (ξ : ∀ k, Ξ k) (k : Δ) ↦ ξ k.1) inferInstance] E :=
+      (fun (ξ : ∀ k, Ξ k) (k : Δ) ↦ ξ k.val) inferInstance] E :=
     cylinderEvents_eq_comap_restrict (Ξ := Ξ) Δ ▸ hE
   obtain ⟨B, _, rfl⟩ := hE'
-  have hres : (fun k : Δ ↦ η k.1) = fun k : Δ ↦ ζ k.1 := funext fun k ↦ heq k.1 k.2
+  have hres : (fun k : Δ ↦ η k.val) = fun k : Δ ↦ ζ k.val := funext fun k ↦ heq k.val k.property
   exact indicator_const_eq_indicator_const (by simp [mem_preimage, hres])
 
 /-- Every $\mathcal{F}_\Lambda$-measurable event has a product-measurable real indicator. -/
@@ -186,7 +186,7 @@ theorem isUniformlyLocalOn_indicator_of_cylinderEvents {Λ : Finset I} {E : Set 
 /-- Pullback-measurable formulation of `isUniformlyLocalOn_indicator_of_cylinderEvents`. -/
 theorem isUniformlyLocalOn_indicator_of_comap_restrict {Λ : Finset I} {E : Set (∀ k, Ξ k)}
     (hE : MeasurableSet[MeasurableSpace.comap
-      (fun (ξ : ∀ k, Ξ k) (k : Λ) ↦ ξ k.1) inferInstance] E) (A : Set (∀ k, Ξ k)) :
+      (fun (ξ : ∀ k, Ξ k) (k : Λ) ↦ ξ k.val) inferInstance] E) (A : Set (∀ k, Ξ k)) :
     IsUniformlyLocalOn A (E.indicator (1 : (∀ k, Ξ k) → ℝ)) :=
   isUniformlyLocalOn_indicator_of_cylinderEvents
     ((cylinderEvents_eq_comap_restrict (Ξ := Ξ) (Λ : Set I)).symm ▸ hE) A
@@ -217,7 +217,7 @@ theorem siteOscOn_indicator_le_of_cylinderEvents {Λ : Finset I} {E : Set (∀ k
 the indicator of any event measurable with respect to the pullback $\sigma$-algebra on $\Lambda$. -/
 theorem indicator_cylinderEvents_props {Λ : Finset I} {E : Set (∀ k, Ξ k)}
     (hE : MeasurableSet[MeasurableSpace.comap
-      (fun (ξ : ∀ k, Ξ k) (k : Λ) ↦ ξ k.1) inferInstance] E) (A : Set (∀ k, Ξ k)) :
+      (fun (ξ : ∀ k, Ξ k) (k : Λ) ↦ ξ k.val) inferInstance] E) (A : Set (∀ k, Ξ k)) :
     (∀ ξ, |E.indicator (1 : (∀ k, Ξ k) → ℝ) ξ| ≤ 1) ∧
       Measurable (E.indicator (1 : (∀ k, Ξ k) → ℝ)) ∧
       IsUniformlyLocalOn A (E.indicator (1 : (∀ k, Ξ k) → ℝ)) ∧
@@ -257,7 +257,7 @@ theorem indicator_finset_pi_props {Λ : Finset I} {B : ∀ k, Set (Ξ k)}
       Summable ((Λ : Set I).indicator (1 : I → ℝ)) ∧
       ∑' j, (Λ : Set I).indicator (1 : I → ℝ) j = Λ.card := by
   have hmeas : MeasurableSet[MeasurableSpace.comap
-      (fun (ξ : ∀ k, Ξ k) (k : Λ) ↦ ξ k.1) inferInstance] ((Λ : Set I).pi B) :=
+      (fun (ξ : ∀ k, Ξ k) (k : Λ) ↦ ξ k.val) inferInstance] ((Λ : Set I).pi B) :=
     cylinderEvents_eq_comap_restrict (Ξ := Ξ) (Λ : Set I) ▸
       measurableSet_cylinderEvents_finset_pi hB
   exact ⟨by ext ξ; simp [Set.mem_pi], indicator_cylinderEvents_props hmeas A⟩

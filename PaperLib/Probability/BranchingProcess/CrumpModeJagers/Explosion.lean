@@ -36,6 +36,12 @@ including the asymptotic divergence regime `(M i / i) * p i → ∞`.
   `PaperLib.ProbabilityTheory.isExplosiveCMJ_of_summable_pow_sub`,
   `PaperLib.ProbabilityTheory.cmjLaw_cmjExplosionEvent_pos_of_tendsto_div_mul`,
   `PaperLib.ProbabilityTheory.isExplosiveCMJ_of_tendsto_div_mul`
+
+## References
+
+* Oleksii Galganov, Andrii Ilienko, *Explosion and non-explosion in pure birth
+  Crump--Mode--Jagers branching processes*, arXiv:2601.06850 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -214,12 +220,12 @@ private lemma exists_pos_lt_lintegral_Iic_lt_one {Pξ : Measure (Measure ℝ≥0
   exact ⟨sSeq k, hs_pos k, hs_lt k, hk⟩
 
 private def cmjCountLe (d : ℕ) (s : ℝ≥0) (ω : List ℕ → Measure ℝ≥0) : ℝ≥0∞ :=
-  ∑' u : {u : List ℕ // u.length ≤ d}, if clusterBirthTime ω u.1 ≤ (s : ℝ≥0∞) then 1 else 0
+  ∑' u : {u : List ℕ // u.length ≤ d}, if clusterBirthTime ω u.val ≤ (s : ℝ≥0∞) then 1 else 0
 
 @[fun_prop] private lemma measurable_cmjCountLe (d : ℕ) (s : ℝ≥0) :
     Measurable (cmjCountLe d s) := by
   refine Measurable.tsum fun u ↦ Measurable.ite ?_ measurable_const measurable_const
-  exact measurableSet_le (measurable_clusterBirthTime u.1) measurable_const
+  exact measurableSet_le (measurable_clusterBirthTime u.val) measurable_const
 
 private lemma cmjCountLe_zero (s : ℝ≥0) (ω : List ℕ → Measure ℝ≥0) :
     cmjCountLe 0 s ω = 1 := by
@@ -230,11 +236,11 @@ private lemma cmjCountLe_zero (s : ℝ≥0) (ω : List ℕ → Measure ℝ≥0) 
     exact False.elim (hne (Subtype.ext (List.eq_nil_of_length_eq_zero (Nat.eq_zero_of_le_zero hu))))
 
 private lemma tsum_list_depth_eq_nil_add_cmj (d : ℕ) (f : List ℕ → ℝ≥0∞) :
-    (∑' w : {w : List ℕ // w.length ≤ d + 1}, f w.1) =
-      f [] + ∑' i : ℕ, ∑' u : {u : List ℕ // u.length ≤ d}, f (u.1 ++ [i]) := by
+    (∑' w : {w : List ℕ // w.length ≤ d + 1}, f w.val) =
+      f [] + ∑' i : ℕ, ∑' u : {u : List ℕ // u.length ≤ d}, f (u.val ++ [i]) := by
   let w₀ : {w : List ℕ // w.length ≤ d + 1} := ⟨[], Nat.zero_le _⟩
   have h1 := (CompleteLattice.summable.tsum_add_tsum_compl (s := ({w₀} : Set _))
-    (f := fun w : {w : List ℕ // w.length ≤ d + 1} ↦ f w.1)
+    (f := fun w : {w : List ℕ // w.length ≤ d + 1} ↦ f w.val)
     CompleteLattice.summable).symm
   rw [h1]
   congr 1
@@ -261,7 +267,8 @@ private lemma tsum_list_depth_eq_nil_add_cmj (d : ℕ) (f : List ℕ → ℝ≥0
             have hr := congrArg List.reverse heq
             simpa using hr.symm }
     rw [← e.tsum_eq]
-    simpa [e] using tsum_prod (f := fun (i : ℕ) (u : {u : List ℕ // u.length ≤ d}) ↦ f (u.1 ++ [i]))
+    simpa [e] using tsum_prod (f :=
+        fun (i : ℕ) (u : {u : List ℕ // u.length ≤ d}) ↦ f (u.val ++ [i]))
 
 private lemma cmjCountLe_succ_le (d : ℕ) (s : ℝ≥0) (ω : List ℕ → Measure ℝ≥0) :
     cmjCountLe (d + 1) s ω ≤ 1 + ∑' i : ℕ,
@@ -273,10 +280,10 @@ private lemma cmjCountLe_succ_le (d : ℕ) (s : ℝ≥0) (ω : List ℕ → Meas
   refine add_le_add le_rfl (tsum_le_tsum fun i ↦ ?_)
   rw [cmjCountLe, ← ENNReal.tsum_mul_left]
   refine tsum_le_tsum fun u ↦ ?_
-  by_cases hsum : clusterBirthTime ω (u.1 ++ [i]) ≤ (s : ℝ≥0∞)
+  by_cases hsum : clusterBirthTime ω (u.val ++ [i]) ≤ (s : ℝ≥0∞)
   · rw [clusterBirthTime_append_singleton] at hsum
     have hi : (ω []).occurrenceTime i ≤ (s : ℝ≥0∞) := le_self_add.trans hsum
-    have hu : clusterBirthTime (clusterSubtree i ω) u.1 ≤ (s : ℝ≥0∞) := le_add_self.trans hsum
+    have hu : clusterBirthTime (clusterSubtree i ω) u.val ≤ (s : ℝ≥0∞) := le_add_self.trans hsum
     rw [clusterBirthTime_append_singleton]
     simp [hsum, hi, hu]
   · simp [hsum]
@@ -290,7 +297,7 @@ private lemma monotone_cmjCountLe (s : ℝ≥0) (ω : List ℕ → Measure ℝ�
   simpa only [cmjCountLe] using
     tsum_comp_le_tsum_of_injective hemb
       (fun u : {u : List ℕ // u.length ≤ d₂} ↦
-        if clusterBirthTime ω u.1 ≤ (s : ℝ≥0∞) then (1 : ℝ≥0∞) else 0)
+        if clusterBirthTime ω u.val ≤ (s : ℝ≥0∞) then (1 : ℝ≥0∞) else 0)
 
 private lemma iSup_cmjCountLe (s : ℝ≥0) (ω : List ℕ → Measure ℝ≥0) :
     (⨆ d : ℕ, cmjCountLe d s ω) = cmjPointMeasure ω (Iic s) := by
@@ -310,10 +317,10 @@ private lemma iSup_cmjCountLe (s : ℝ≥0) (ω : List ℕ → Measure ℝ≥0) 
         fun ⟨_, _⟩ ⟨_, _⟩ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
     calc ∑ u ∈ F, (if clusterBirthTime ω u ≤ (s : ℝ≥0∞) then (1 : ℝ≥0∞) else 0)
         = ∑ u ∈ F.attach.map emb,
-            (if clusterBirthTime ω u.1 ≤ (s : ℝ≥0∞) then (1 : ℝ≥0∞) else 0) := by
+            (if clusterBirthTime ω u.val ≤ (s : ℝ≥0∞) then (1 : ℝ≥0∞) else 0) := by
           rw [Finset.sum_map, ← F.sum_attach]; rfl
       _ ≤ ∑' u : {u : List ℕ // u.length ≤ d},
-            if clusterBirthTime ω u.1 ≤ (s : ℝ≥0∞) then (1 : ℝ≥0∞) else 0 :=
+            if clusterBirthTime ω u.val ≤ (s : ℝ≥0∞) then (1 : ℝ≥0∞) else 0 :=
           sum_le_tsum (F.attach.map emb)
 
 private lemma tsum_ite_add_one_le_le (x : ℝ≥0∞) :
@@ -956,9 +963,9 @@ theorem cmjLaw_cmjExplosionEvent_pos_of_tendsto_div_mul {Pξ : Measure (Measure 
   calc (1 - p i) ^ M i
       ≤ (Real.exp (-p i)) ^ M i :=
           pow_le_pow_left₀ hp_nonneg (by linarith [Real.add_one_le_exp (-p i)]) (M i)
-    _ = Real.exp (-((M i : ℝ) * p i)) := by rw [← Real.exp_nat_mul]; ring_nf
+    _ = Real.exp (-((M i : ℝ) * p i)) := by rw [← Real.exp_natCast_mul]; ring_nf
     _ ≤ Real.exp (-(i : ℝ)) := Real.exp_le_exp.mpr (neg_le_neg hprod_ge)
-    _ = (Real.exp (-1)) ^ i := by rw [← Real.exp_nat_mul]; ring_nf
+    _ = (Real.exp (-1)) ^ i := by rw [← Real.exp_natCast_mul]; ring_nf
 
 /-- Under almost surely infinite offspring, if `Summable (fun i ↦ (t i : ℝ))` and
 `((M i : ℝ) / (i : ℝ)) * Pξ.real {ν | M (i + 1) < ν (Iic (t i))} → ∞` as `i → ∞`, then

@@ -68,6 +68,12 @@ components on compact metrizable spaces:
   `MeasureTheory.exists_ergodic_clopen_generic_correspondence_of_upperBanachDensity_pos`,
   `MeasureTheory.IsFolnerGeneric.tendsto_folnerRelDensity_isClopen`,
   `MeasureTheory.exists_nontrivial_ergodic_clopen_generic_correspondence_int`.
+
+## References
+
+* Shisheng Li, Yong Su, *Solutions to several problems on infinite sumset configurations*,
+  arXiv:2610.39637 (2026) (source licensed under CC BY 4.0).
+* Related companion mechanization (arXiv:2610.39637): https://github.com/daizisheng/kmrr25.
 -/
 
 public section
@@ -431,8 +437,8 @@ theorem exists_vaddInvariantMeasure_integral_eq_of_tendsto_folnerSumAvg {Γ Y : 
     let evalDiff : ProbabilityMeasure Y → ℝ :=
       fun σ ↦ ∫ y, fShift y ∂(σ : Measure Y) - ∫ y, f y ∂(σ : Measure Y)
     have hcont : Continuous evalDiff :=
-      (ProbabilityMeasure.continuous_integral_continuousMap fShift).sub
-        (ProbabilityMeasure.continuous_integral_continuousMap f)
+      (ProbabilityMeasure.continuous_integral_of_compactSpace fShift).sub
+        (ProbabilityMeasure.continuous_integral_of_compactSpace f)
     have hcl_diff : MapClusterPt (evalDiff νStar) atTop (evalDiff ∘ νSeq) :=
       hcl.continuousAt_comp hcont.continuousAt
     have hlim_zero : Tendsto (evalDiff ∘ νSeq) atTop (𝓝 0) := by
@@ -461,7 +467,7 @@ theorem exists_vaddInvariantMeasure_integral_eq_of_tendsto_folnerSumAvg {Γ Y : 
     rw [← Measure.map_apply (continuous_const_vadd γ₀).measurable hs, hmap]⟩
   let evalF₀ : ProbabilityMeasure Y → ℝ := fun σ ↦ ∫ y, f₀ y ∂(σ : Measure Y)
   have hcl_f₀ : MapClusterPt (evalF₀ νStar) atTop (evalF₀ ∘ νSeq) :=
-    hcl.continuousAt_comp (ProbabilityMeasure.continuous_integral_continuousMap f₀).continuousAt
+    hcl.continuousAt_comp (ProbabilityMeasure.continuous_integral_of_compactSpace f₀).continuousAt
   have hlim_f₀ : Tendsto (evalF₀ ∘ νSeq) atTop (𝓝 c) :=
     hlim.congr fun N ↦ (integral_empiricalProbMeasure (hΦ.nonempty N) y₀ f₀).symm
   exact ⟨(νStar : Measure Y), νStar.prop, hinv, eq_of_mapClusterPt_and_tendsto hcl_f₀ hlim_f₀⟩
@@ -471,34 +477,36 @@ private noncomputable def nextMaxFace {Y : Type*} [TopologicalSpace Y] [CompactS
     (g : C(Y, ℝ)) (C : {S : Set (ProbabilityMeasure Y) // IsCompact S ∧ S.Nonempty}) :
     {S : Set (ProbabilityMeasure Y) // IsCompact S ∧ S.Nonempty} :=
   let φ : ProbabilityMeasure Y → ℝ := fun σ ↦ ∫ y, g y ∂(σ : Measure Y)
-  have hφ_cont : Continuous φ := ProbabilityMeasure.continuous_integral_continuousMap g
-  let σMax := (C.2.1.exists_isMaxOn C.2.2 hφ_cont.continuousOn).choose
-  have hσMax := (C.2.1.exists_isMaxOn C.2.2 hφ_cont.continuousOn).choose_spec
-  have hcl : IsClosed {σ ∈ C.1 | φ σ = φ σMax} :=
-    C.2.1.isClosed.inter (isClosed_eq hφ_cont continuous_const)
-  ⟨{σ ∈ C.1 | φ σ = φ σMax}, C.2.1.of_isClosed_subset hcl fun _ h ↦ h.1, ⟨σMax, hσMax.1, rfl⟩⟩
+  have hφ_cont : Continuous φ := ProbabilityMeasure.continuous_integral_of_compactSpace g
+  let σMax := (C.property.1.exists_isMaxOn C.property.2 hφ_cont.continuousOn).choose
+  have hσMax := (C.property.1.exists_isMaxOn C.property.2 hφ_cont.continuousOn).choose_spec
+  have hcl : IsClosed {σ ∈ C.val | φ σ = φ σMax} :=
+    C.property.1.isClosed.inter (isClosed_eq hφ_cont continuous_const)
+  ⟨{σ ∈ C.val | φ σ = φ σMax}, C.property.1.of_isClosed_subset hcl fun _ h ↦ h.1,
+    ⟨σMax, hσMax.1, rfl⟩⟩
 
 private lemma nextMaxFace_subset {Y : Type*} [TopologicalSpace Y] [CompactSpace Y]
     [TopologicalSpace.MetrizableSpace Y] [MeasurableSpace Y] [BorelSpace Y]
     (g : C(Y, ℝ)) (C : {S : Set (ProbabilityMeasure Y) // IsCompact S ∧ S.Nonempty}) :
-    (nextMaxFace g C).1 ⊆ C.1 := fun _ h ↦ h.1
+    (nextMaxFace g C).val ⊆ C.val := fun _ h ↦ h.1
 
 private lemma nextMaxFace_le_of_mem {Y : Type*} [TopologicalSpace Y] [CompactSpace Y]
     [TopologicalSpace.MetrizableSpace Y] [MeasurableSpace Y] [BorelSpace Y]
     (g : C(Y, ℝ)) (C : {S : Set (ProbabilityMeasure Y) // IsCompact S ∧ S.Nonempty})
-    {σ τ : ProbabilityMeasure Y} (hσ : σ ∈ (nextMaxFace g C).1) (hτ : τ ∈ C.1) :
+    {σ τ : ProbabilityMeasure Y} (hσ : σ ∈ (nextMaxFace g C).val) (hτ : τ ∈ C.val) :
     ∫ y, g y ∂(τ : Measure Y) ≤ ∫ y, g y ∂(σ : Measure Y) := by
   let φ : ProbabilityMeasure Y → ℝ := fun ρ ↦ ∫ y, g y ∂(ρ : Measure Y)
-  have hφ_cont : Continuous φ := ProbabilityMeasure.continuous_integral_continuousMap g
-  exact ((C.2.1.exists_isMaxOn C.2.2 hφ_cont.continuousOn).choose_spec.2 hτ).trans_eq hσ.2.symm
+  have hφ_cont : Continuous φ := ProbabilityMeasure.continuous_integral_of_compactSpace g
+  exact ((C.property.1.exists_isMaxOn C.property.2 hφ_cont.continuousOn).choose_spec.2
+    hτ).trans_eq hσ.2.symm
 
 private lemma nextMaxFace_extreme {Y : Type*} [TopologicalSpace Y] [CompactSpace Y]
     [TopologicalSpace.MetrizableSpace Y] [MeasurableSpace Y] [BorelSpace Y]
     (g : C(Y, ℝ)) (C : {S : Set (ProbabilityMeasure Y) // IsCompact S ∧ S.Nonempty})
-    {σ τ₁ τ₂ : ProbabilityMeasure Y} {t : ℝ≥0∞} (hσ : σ ∈ (nextMaxFace g C).1)
-    (hτ₁ : τ₁ ∈ C.1) (hτ₂ : τ₂ ∈ C.1) (ht : t ∈ Set.Ioo (0 : ℝ≥0∞) 1)
+    {σ τ₁ τ₂ : ProbabilityMeasure Y} {t : ℝ≥0∞} (hσ : σ ∈ (nextMaxFace g C).val)
+    (hτ₁ : τ₁ ∈ C.val) (hτ₂ : τ₂ ∈ C.val) (ht : t ∈ Set.Ioo (0 : ℝ≥0∞) 1)
     (hcomb : (σ : Measure Y) = t • (τ₁ : Measure Y) + (1 - t) • (τ₂ : Measure Y)) :
-    τ₁ ∈ (nextMaxFace g C).1 ∧ τ₂ ∈ (nextMaxFace g C).1 := by
+    τ₁ ∈ (nextMaxFace g C).val ∧ τ₂ ∈ (nextMaxFace g C).val := by
   have ht_top : t ≠ ⊤ := ht.2.ne_top
   have h1t_lt : 1 - t < ⊤ := tsub_le_self.trans_lt ENNReal.one_lt_top
   have hr_pos : 0 < t.toReal := ENNReal.toReal_pos ht.1.ne' ht_top
@@ -547,8 +555,8 @@ theorem exists_ergodicVAdd_integral_ge {Γ Y : Type*} [TopologicalSpace Y] [Comp
       ext σ; simp [InvProb, Fshift]
     rw [hset]
     exact isClosed_iInter fun γ ↦ isClosed_iInter fun F ↦ isClosed_eq
-      (ProbabilityMeasure.continuous_integral_continuousMap (Fshift γ F))
-      (ProbabilityMeasure.continuous_integral_continuousMap F)
+      (ProbabilityMeasure.continuous_integral_of_compactSpace (Fshift γ F))
+      (ProbabilityMeasure.continuous_integral_of_compactSpace F)
   have hInv_comp : IsCompact InvProb :=
     (isCompact_univ_probabilityMeasure Y).of_isClosed_subset hInv_closed fun _ _ ↦ Set.mem_univ _
   let σ₀ : ProbabilityMeasure Y := ⟨ν₀, inferInstance⟩
@@ -564,9 +572,9 @@ theorem exists_ergodicVAdd_integral_ge {Γ Y : Type*} [TopologicalSpace Y] [Comp
   let K : ℕ → {S : Set (ProbabilityMeasure Y) // IsCompact S ∧ S.Nonempty} :=
     fun m ↦ Nat.rec K₀ (fun n prev ↦ nextMaxFace (G n) prev) m
   obtain ⟨μStar, hμStar⟩ := IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed
-    (fun m ↦ (K m).1) (fun m ↦ nextMaxFace_subset (G m) (K m)) (fun m ↦ (K m).2.2)
-    (K 0).2.1 (fun m ↦ (K m).2.1.isClosed)
-  have hmem : ∀ m : ℕ, μStar ∈ (K m).1 := Set.mem_iInter.mp hμStar
+    (fun m ↦ (K m).val) (fun m ↦ nextMaxFace_subset (G m) (K m)) (fun m ↦ (K m).property.2)
+    (K 0).property.1 (fun m ↦ (K m).property.1.isClosed)
+  have hmem : ∀ m : ℕ, μStar ∈ (K m).val := Set.mem_iInter.mp hμStar
   have hge : ∫ y, f₀ y ∂ν₀ ≤ ∫ y, f₀ y ∂(μStar : Measure Y) :=
     nextMaxFace_le_of_mem f₀ K₀ (hmem 1) hσ₀
   have hmp_of_mem : ∀ {σ : ProbabilityMeasure Y}, σ ∈ InvProb →
@@ -582,17 +590,17 @@ theorem exists_ergodicVAdd_integral_ge {Γ Y : Type*} [TopologicalSpace Y] [Comp
     intro m₁ m₂ t hm₁ hm₂ hmp₁ hmp₂ ht hcomb
     let τ₁ : ProbabilityMeasure Y := ⟨m₁, hm₁⟩
     let τ₂ : ProbabilityMeasure Y := ⟨m₂, hm₂⟩
-    have hτ₁_0 : τ₁ ∈ (K 0).1 := fun γ F ↦ by
+    have hτ₁_0 : τ₁ ∈ (K 0).val := fun γ F ↦ by
       change ∫ y, F (γ +ᵥ y) ∂m₁ = ∫ y, F y ∂m₁
       have hmap : m₁.map (γ +ᵥ ·) = m₁ := (hmp₁ γ).map_eq
       rw [← integral_map (continuous_const_vadd γ).aemeasurable F.continuous.aestronglyMeasurable,
         hmap]
-    have hτ₂_0 : τ₂ ∈ (K 0).1 := fun γ F ↦ by
+    have hτ₂_0 : τ₂ ∈ (K 0).val := fun γ F ↦ by
       change ∫ y, F (γ +ᵥ y) ∂m₂ = ∫ y, F y ∂m₂
       have hmap : m₂.map (γ +ᵥ ·) = m₂ := (hmp₂ γ).map_eq
       rw [← integral_map (continuous_const_vadd γ).aemeasurable F.continuous.aestronglyMeasurable,
         hmap]
-    have hboth : ∀ m : ℕ, τ₁ ∈ (K m).1 ∧ τ₂ ∈ (K m).1 := fun m ↦ by
+    have hboth : ∀ m : ℕ, τ₁ ∈ (K m).val ∧ τ₂ ∈ (K m).val := fun m ↦ by
       induction m with
       | zero => exact ⟨hτ₁_0, hτ₂_0⟩
       | succ m ih => exact nextMaxFace_extreme (G m) (K m) (hmem (m + 1)) ih.1 ih.2 ht hcomb
@@ -746,15 +754,15 @@ theorem exists_ergodicVAdd_isFolnerGeneric_of_isClopen {Γ X : Type*} [AddCommGr
     refine MapsTo.closure ?_ (continuous_const_vadd γ)
     rintro _ ⟨δ, rfl⟩; exact ⟨γ + δ, add_vadd γ δ a⟩
   let actY : AddAction Γ Yset :=
-    { vadd := fun γ y ↦ ⟨γ +ᵥ y.1, hY_maps γ y.2⟩
-      zero_vadd := fun y ↦ Subtype.ext (zero_vadd Γ y.1)
-      add_vadd := fun γ₁ γ₂ y ↦ Subtype.ext (add_vadd γ₁ γ₂ y.1) }
+    { vadd := fun γ y ↦ ⟨γ +ᵥ y.val, hY_maps γ y.property⟩
+      zero_vadd := fun y ↦ Subtype.ext (zero_vadd Γ y.val)
+      add_vadd := fun γ₁ γ₂ y ↦ Subtype.ext (add_vadd γ₁ γ₂ y.val) }
   have hcontY : ContinuousConstVAdd Γ Yset :=
-    ⟨fun γ ↦ ((continuous_const_vadd γ).comp continuous_subtype_val).subtype_mk fun y ↦
-      hY_maps γ y.2⟩
+    ⟨fun γ ↦ ((continuous_const_vadd γ).comp continuous_subtypeVal).subtype_mk fun y ↦
+      hY_maps γ y.property⟩
   let y₀ : Yset := ⟨a, subset_closure ⟨0, zero_vadd Γ a⟩⟩
   let EY : Set Yset := Subtype.val ⁻¹' E
-  have hEY : IsClopen EY := hE.preimage continuous_subtype_val
+  have hEY : IsClopen EY := hE.preimage continuous_subtypeVal
   let indE : C(Yset, ℝ) := ⟨EY.indicator fun _ ↦ (1 : ℝ), continuous_indicator_one_of_isClopen hEY⟩
   have hlim_Y : Tendsto (fun N ↦ folnerSumAvg (Φ N) (fun γ ↦ indE (γ +ᵥ y₀))) atTop (𝓝 c) := by
     refine hlim.congr fun N ↦ ?_
@@ -776,7 +784,7 @@ theorem exists_ergodicVAdd_isFolnerGeneric_of_isClopen {Γ X : Type*} [AddCommGr
       (ENNReal.ofReal_toReal (measure_ne_top μY EY))
   obtain ⟨φ, hφ_mono, hae_gen⟩ := exists_subseq_ae_isFolnerGeneric μY hΦ
   obtain ⟨yStar, hyStar_gen⟩ := hae_gen.exists
-  let π : C(Yset, X) := ⟨Subtype.val, continuous_subtype_val⟩
+  let π : C(Yset, X) := ⟨Subtype.val, continuous_subtypeVal⟩
   let μ : Measure X := μY.map π
   have hμ_prob : IsProbabilityMeasure μ :=
     (Measure.isProbabilityMeasure_map_iff π.continuous.aemeasurable).mpr hμY_prob
@@ -784,7 +792,7 @@ theorem exists_ergodicVAdd_isFolnerGeneric_of_isClopen {Γ X : Type*} [AddCommGr
   have hμ_E : ENNReal.ofReal c ≤ μ E :=
     (Measure.map_apply π.continuous.measurable hE.isOpen.measurableSet : μ E = μY EY) ▸ hμY_EY
   obtain ⟨Ψ, hΨ_fol, ha_gen⟩ := exists_isFolnerSeq_isFolnerGeneric_of_mem_closure_orbit
-    (hΦ.comp hφ_mono) (hyStar_gen.map π fun _ ↦ rfl) yStar.2
+    (hΦ.comp hφ_mono) (hyStar_gen.map π fun _ ↦ rfl) yStar.property
   exact ⟨μ, Ψ, hμ_prob, hμ_erg, hμ_E, hΨ_fol, ha_gen⟩
 
 /-- **Ergodic Furstenberg correspondence principle with generic-point splicing**: for any countable

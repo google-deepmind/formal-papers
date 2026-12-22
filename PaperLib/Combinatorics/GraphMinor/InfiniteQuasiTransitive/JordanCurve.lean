@@ -38,6 +38,16 @@ Building on finite combinatorial maps from `CombinatorialMap.lean`, this module 
 * `SimpleGraph.CombMap.finrank_ker_boundaryMap`, `SimpleGraph.CombMap.linearIndependent_faceVec`
 * `SimpleGraph.CombMap.exists_jordanSide_of_mem_cycleSpace`
 * `SimpleGraph.CombMap.walkVec`, `SimpleGraph.CombMap.jordan_cycle_partition`
+
+## References
+
+* Diestel, R. (2017), Graph Theory (5th ed.), Springer (Ch. 4: planar graphs, Euler edge bounds,
+  cycle space, and Wagner's theorem) — missing classical textbook citation.
+* Mohar, B. & Thomassen, C. (2001), Graphs on Surfaces, Johns Hopkins University Press
+  (combinatorial maps, F_2 homology, and combinatorial Jordan curve duality) — missing classical
+  monograph citation.
+* Wagner, K. (1937), Über eine Eigenschaft der ebenen Komplexe, Math. Ann. 114, 570–590 —
+  foundational classical reference for K_5/K_{3,3} minor exclusion.
 -/
 
 @[expose] public section
@@ -64,7 +74,7 @@ lemma isSimple_iff (M : CombMap V D) :
 
 private lemma isSimple_deleteEdge (M : CombMap V D) (hS : M.IsSimple) (d : D) :
     (M.deleteEdge d).IsSimple :=
-  ⟨fun x ↦ hS.1 x.1, fun x y h1 h2 ↦ Subtype.ext (hS.2 x.1 y.1 h1 h2)⟩
+  ⟨fun x ↦ hS.1 x.val, fun x y h1 h2 ↦ Subtype.ext (hS.2 x.val y.val h1 h2)⟩
 
 private lemma isSimple_deleteIsoVertex (M : CombMap V D) (hS : M.IsSimple) (a : V)
     (ha : ∀ d, M.src d ≠ a) : (M.deleteIsoVertex a ha).IsSimple :=
@@ -154,7 +164,7 @@ private lemma face_card_ge_three (M : CombMap V D) (hS : M.IsSimple)
   let d₁ : P := ⟨M.φ d, M.faceOf_φ d⟩
   let d₂ : P := ⟨M.φ (M.φ d), by rw [M.faceOf_φ, M.faceOf_φ]⟩
   have h01 : d₀ ≠ d₁ := fun h ↦ hS.1 d (by
-    have h' : M.src d = M.src (M.φ d) := congrArg (fun x : P ↦ M.src x.1) h
+    have h' : M.src d = M.src (M.φ d) := congrArg (fun x : P ↦ M.src x.val) h
     rwa [M.src_φ] at h')
   have h12 : d₁ ≠ d₂ := fun h ↦ h01 (Subtype.ext (M.φ.injective (congrArg Subtype.val h)))
   have h02 : d₀ ≠ d₂ := fun h ↦ by
@@ -212,7 +222,7 @@ private lemma face_card_ge_four (M : CombMap V D) (hS : M.IsSimple)
 private lemma sum_face_card (M : CombMap V D) [Fintype M.Face] [DecidableEq M.Face] :
     ∑ f : M.Face, Fintype.card {d : D // M.faceOf d = f} = 2 * M.numEdges := by
   have heq : (Σ f : M.Face, {d : D // M.faceOf d = f}) ≃ D :=
-    ⟨fun p ↦ p.2.1, fun d ↦ ⟨M.faceOf d, ⟨d, rfl⟩⟩, by rintro ⟨_, ⟨_, rfl⟩⟩; rfl, fun _ ↦ rfl⟩
+    ⟨fun p ↦ p.2.val, fun d ↦ ⟨M.faceOf d, ⟨d, rfl⟩⟩, by rintro ⟨_, ⟨_, rfl⟩⟩; rfl, fun _ ↦ rfl⟩
   rw [← Fintype.card_sigma, Fintype.card_congr heq, M.two_mul_numEdges]
 
 private lemma card_pair_ne {α : Type*} [Fintype α] [DecidableEq α] :
@@ -220,7 +230,7 @@ private lemma card_pair_ne {α : Type*} [Fintype α] [DecidableEq α] :
   have hcomp := Fintype.card_subtype_compl (fun p : α × α ↦ p.1 = p.2)
   have hdiag : Fintype.card {p : α × α // p.1 = p.2} = Fintype.card α :=
     Fintype.card_congr
-      ⟨fun p ↦ p.1.1, fun a ↦ ⟨(a, a), rfl⟩,
+      ⟨fun p ↦ p.val.1, fun a ↦ ⟨(a, a), rfl⟩,
        fun ⟨⟨_, _⟩, h⟩ ↦ Subtype.ext (Prod.ext rfl h), fun _ ↦ rfl⟩
   rw [Fintype.card_prod, hdiag] at hcomp
   have hne : Fintype.card {p : α × α // p.1 ≠ p.2} =
@@ -244,7 +254,7 @@ theorem numEdges_le_three_mul_card_sub_six (M : CombMap V D) (hM : M.IsPlanar)
     by_cases hn3 : n = 3
     · have hle : Fintype.card {p : V₀ × V₀ // N.toSimpleGraph.Adj p.1 p.2} ≤
           Fintype.card {p : V₀ × V₀ // p.1 ≠ p.2} :=
-        Fintype.card_le_of_injective (fun p ↦ ⟨p.1, p.2.ne⟩) fun _ _ h ↦
+        Fintype.card_le_of_injective (fun p ↦ ⟨p.val, p.property.ne⟩) fun _ _ h ↦
           Subtype.ext (congrArg (Subtype.val : {p : V₀ × V₀ // p.1 ≠ p.2} → V₀ × V₀) h)
       have hne_card : Fintype.card {p : V₀ × V₀ // p.1 ≠ p.2} + Fintype.card V₀ =
           Fintype.card V₀ * Fintype.card V₀ := card_pair_ne
@@ -261,8 +271,8 @@ theorem numEdges_le_three_mul_card_sub_six (M : CombMap V D) (hM : M.IsPlanar)
       · push Not at hiso
         by_cases hdeg1 : ∃ d : D₀, N.σ d = d
         · rcases hdeg1 with ⟨d, hd⟩
-          have hv : ∀ x : {z : D₀ // z ≠ d ∧ z ≠ N.α d}, N.src x.1 ≠ N.src d := fun x hx ↦
-            x.2.1 (((N.sameCycle_σ_iff.mpr hx.symm).eq_of_left hd).symm)
+          have hv : ∀ x : {z : D₀ // z ≠ d ∧ z ≠ N.α d}, N.src x.val ≠ N.src d := fun x hx ↦
+            x.property.1 (((N.sameCycle_σ_iff.mpr hx.symm).eq_of_left hd).symm)
           let N₁ := N.deleteEdge d
           let N₂ := N₁.deleteIsoVertex (N.src d) hv
           have hV' := card_subtype_ne' (N.src d)
@@ -311,7 +321,7 @@ theorem numEdges_le_two_mul_card_sub_four (M : CombMap V D) (hM : M.IsPlanar)
       have hD := N.card_darts_of_isSimple hSimp
       have h2E := N.two_mul_numEdges
       let f : {p : V₀ × V₀ // N.toSimpleGraph.Adj p.1 p.2} → {p : V₀ × V₀ // p.1 ≠ p.2} :=
-        fun p ↦ ⟨p.1, p.2.ne⟩
+        fun p ↦ ⟨p.val, p.property.ne⟩
       have hf_inj : Function.Injective f := fun _ _ h ↦
         Subtype.ext (congrArg (Subtype.val : {p : V₀ × V₀ // p.1 ≠ p.2} → V₀ × V₀) h)
       have hne_card : Fintype.card {p : V₀ × V₀ // p.1 ≠ p.2} = 6 := by
@@ -339,7 +349,7 @@ theorem numEdges_le_two_mul_card_sub_four (M : CombMap V D) (hM : M.IsPlanar)
             (N.deleteIsoVertex a ha).toSimpleGraph.Adj x y →
             (N.deleteIsoVertex a ha).toSimpleGraph.Adj y z →
             ¬ (N.deleteIsoVertex a ha).toSimpleGraph.Adj z x := fun x y z h1 h2 h3 ↦
-          htf' x.1 y.1 z.1
+          htf' x.val y.val z.val
             ⟨fun h ↦ h1.1 (Subtype.ext h), h1.2.choose, congrArg Subtype.val h1.2.choose_spec.1,
               congrArg Subtype.val h1.2.choose_spec.2⟩
             ⟨fun h ↦ h2.1 (Subtype.ext h), h2.2.choose, congrArg Subtype.val h2.2.choose_spec.1,
@@ -352,14 +362,14 @@ theorem numEdges_le_two_mul_card_sub_four (M : CombMap V D) (hM : M.IsPlanar)
       · push Not at hiso
         by_cases hdeg1 : ∃ d : D₀, N.σ d = d
         · rcases hdeg1 with ⟨d, hd⟩
-          have hv : ∀ x : {z : D₀ // z ≠ d ∧ z ≠ N.α d}, N.src x.1 ≠ N.src d := fun x hx ↦
-            x.2.1 (((N.sameCycle_σ_iff.mpr hx.symm).eq_of_left hd).symm)
+          have hv : ∀ x : {z : D₀ // z ≠ d ∧ z ≠ N.α d}, N.src x.val ≠ N.src d := fun x hx ↦
+            x.property.1 (((N.sameCycle_σ_iff.mpr hx.symm).eq_of_left hd).symm)
           let N₁ := N.deleteEdge d
           let N₂ := N₁.deleteIsoVertex (N.src d) hv
           have htf2 : ∀ x y z : {t : V₀ // t ≠ N.src d},
               N₂.toSimpleGraph.Adj x y → N₂.toSimpleGraph.Adj y z →
               ¬ N₂.toSimpleGraph.Adj z x := fun x y z h1 h2 h3 ↦
-            htf' x.1 y.1 z.1
+            htf' x.val y.val z.val
               (N.toSimpleGraph_deleteEdge_le d ⟨fun h ↦ h1.1 (Subtype.ext h), h1.2.choose,
                 congrArg Subtype.val h1.2.choose_spec.1, congrArg Subtype.val h1.2.choose_spec.2⟩)
               (N.toSimpleGraph_deleteEdge_le d ⟨fun h ↦ h2.1 (Subtype.ext h), h2.2.choose,
@@ -448,11 +458,11 @@ theorem exists_isPlanar_of_isMinor [Fintype W] [DecidableEq W]
       have hex_adj : ∃ a ∈ B w₀, ∃ b ∈ B w₀, N.toSimpleGraph.Adj a b := by
         cases p with
         | nil => exact absurd rfl hxy
-        | @cons _ b _ hadj _ => exact ⟨x, hx, b.1, b.2, hadj⟩
+        | @cons _ b _ hadj _ => exact ⟨x, hx, b.val, b.property, hadj⟩
       rcases hex_adj with ⟨a, ha, b, hb, hab⟩
       rcases hab with ⟨hne, d, rfl, rfl⟩
       let N' := N.contractEdge d hne
-      let B' : W → Set {t : V₀ // t ≠ N.tgt d} := fun u₀ ↦ {t | t.1 ∈ B u₀}
+      let B' : W → Set {t : V₀ // t ≠ N.tgt d} := fun u₀ ↦ {t | t.val ∈ B u₀}
       have hB' : IsMinorModel H N'.toSimpleGraph B' := by
         refine ⟨?_, ?_, ?_, ?_⟩
         · intro u₀
@@ -469,13 +479,13 @@ theorem exists_isPlanar_of_isMinor [Fintype W] [DecidableEq W]
               have hzb : z ≠ N.tgt d := fun h ↦ Set.disjoint_left.mp (hB.disjoint huw) hz (h ▸ hb)
               exact ⟨⟨⟨z, hzb⟩, hz⟩⟩
           refine { nonempty := hne_u, preconnected := fun ⟨v₁, hv₁⟩ ⟨v₂, hv₂⟩ ↦ ?_ }
-          obtain ⟨q⟩ := (hB.connected u₀).preconnected ⟨v₁.1, hv₁⟩ ⟨v₂.1, hv₂⟩
-          let projB : B u₀ → B' u₀ := fun z ↦ ⟨N.contractVert d hne z.1, by
-            by_cases h : z.1 = N.tgt d
+          obtain ⟨q⟩ := (hB.connected u₀).preconnected ⟨v₁.val, hv₁⟩ ⟨v₂.val, hv₂⟩
+          let projB : B u₀ → B' u₀ := fun z ↦ ⟨N.contractVert d hne z.val, by
+            by_cases h : z.val = N.tgt d
             · have huw : u₀ = w₀ := by_contra fun hne' ↦
-                Set.disjoint_left.mp (hB.disjoint hne') z.2 (h ▸ hb)
+                Set.disjoint_left.mp (hB.disjoint hne') z.property (h ▸ hb)
               subst huw; rw [h, N.contractVert_tgt d hne]; exact ha
-            · rw [N.contractVert_of_ne d hne h]; exact z.2⟩
+            · rw [N.contractVert_of_ne d hne h]; exact z.property⟩
           have hmap : ∀ {z₁ z₂ : B u₀} (q : (N.toSimpleGraph.induce (B u₀)).Walk z₁ z₂),
               (N'.toSimpleGraph.induce (B' u₀)).Reachable (projB z₁) (projB z₂) := by
             intro z₁ z₂ q
@@ -484,29 +494,29 @@ theorem exists_isPlanar_of_isMinor [Fintype W] [DecidableEq W]
             | @cons p₁ p₂ p₃ hadj _ ihq =>
               refine Reachable.trans ?_ ihq
               rcases hadj with ⟨_, e, he1, he2⟩
-              change N.src e = p₁.1 at he1
-              change N.tgt e = p₂.1 at he2
+              change N.src e = p₁.val at he1
+              change N.tgt e = p₂.val at he2
               by_cases h1 : e = d
               · have hEq : projB p₁ = projB p₂ := Subtype.ext (by
-                  change N.contractVert d hne p₁.1 = N.contractVert d hne p₂.1
+                  change N.contractVert d hne p₁.val = N.contractVert d hne p₂.val
                   rw [← he1, ← he2, h1, N.contractVert_src, N.contractVert_tgt])
                 rw [hEq]
               · by_cases h2 : e = N.α d
                 · have hEq : projB p₁ = projB p₂ := Subtype.ext (by
-                    change N.contractVert d hne p₁.1 = N.contractVert d hne p₂.1
+                    change N.contractVert d hne p₁.val = N.contractVert d hne p₂.val
                     rw [← he1, ← he2, h2, N.src_α, N.tgt_α, N.contractVert_tgt, N.contractVert_src])
                   rw [hEq]
-                · by_cases hEq : N.contractVert d hne p₁.1 = N.contractVert d hne p₂.1
+                · by_cases hEq : N.contractVert d hne p₁.val = N.contractVert d hne p₂.val
                   · have hEq' : projB p₁ = projB p₂ := Subtype.ext hEq
                     rw [hEq']
                   · exact (show (N'.toSimpleGraph.induce (B' u₀)).Adj (projB p₁) (projB p₂) from
                       ⟨hEq, ⟨e, h1, h2⟩, congrArg (N.contractVert d hne) he1,
                         congrArg (N.contractVert d hne) he2⟩).reachable
           have hres := hmap q
-          have h1 : projB ⟨v₁.1, hv₁⟩ = ⟨v₁, hv₁⟩ := Subtype.ext (by
-            change N.contractVert d hne v₁.1 = v₁; exact N.contractVert_of_ne d hne v₁.2)
-          have h2 : projB ⟨v₂.1, hv₂⟩ = ⟨v₂, hv₂⟩ := Subtype.ext (by
-            change N.contractVert d hne v₂.1 = v₂; exact N.contractVert_of_ne d hne v₂.2)
+          have h1 : projB ⟨v₁.val, hv₁⟩ = ⟨v₁, hv₁⟩ := Subtype.ext (by
+            change N.contractVert d hne v₁.val = v₁; exact N.contractVert_of_ne d hne v₁.property)
+          have h2 : projB ⟨v₂.val, hv₂⟩ = ⟨v₂, hv₂⟩ := Subtype.ext (by
+            change N.contractVert d hne v₂.val = v₂; exact N.contractVert_of_ne d hne v₂.property)
           rwa [h1, h2] at hres
         · intro u₁ u₂ hu
           exact Set.disjoint_left.mpr fun t hv₁ hv₂ ↦ Set.disjoint_left.mp (hB.disjoint hu) hv₁ hv₂
@@ -596,7 +606,8 @@ private lemma card_adj_eq_of_graph_eq {α : Type*} [Fintype α] {G₁ G₂ : Sim
     [DecidableRel G₁.Adj] [DecidableRel G₂.Adj] (h : G₁ = G₂) :
     Fintype.card {p : α × α // G₁.Adj p.1 p.2} = Fintype.card {p : α × α // G₂.Adj p.1 p.2} :=
   Fintype.card_congr
-    ⟨fun p ↦ ⟨p.1, h ▸ p.2⟩, fun p ↦ ⟨p.1, h.symm ▸ p.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨fun p ↦ ⟨p.val, h ▸ p.property⟩, fun p ↦ ⟨p.val, h.symm ▸ p.property⟩, fun _ ↦ rfl, fun _ ↦
+        rfl⟩
 
 /-- Every planar combinatorial map has a Wagner-planar underlying simple graph (excludes both
 $K_5$ and $K_{3,3}$ as minors). -/
@@ -890,7 +901,7 @@ vectors are linearly independent over `ZMod 2`. -/
 theorem linearIndependent_faceVec (M : CombMap V D) (hconn : M.toSimpleGraph.Connected)
     (f_out : M.Face) :
     LinearIndependent (ZMod 2) (fun f : {f : M.Face // f ≠ f_out} ↦
-      (⟨M.faceVec f.1, M.faceVec_mem_ker_boundaryMap f.1⟩ : LinearMap.ker M.boundaryMap)) := by
+      (⟨M.faceVec f.val, M.faceVec_mem_ker_boundaryMap f.val⟩ : LinearMap.ker M.boundaryMap)) := by
   classical
   have _ : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   have _ : Finite M.Face := Quotient.finite _
@@ -902,13 +913,13 @@ theorem linearIndependent_faceVec (M : CombMap V D) (hconn : M.toSimpleGraph.Con
     have hval := congrArg Subtype.val hg
     simp only [ZeroMemClass.coe_zero, Submodule.coe_sum, SetLike.val_smul] at hval
     have h1 : ∑ f : M.Face, c f • M.faceVec f =
-        ∑ f : {f : M.Face // f ≠ f_out}, g f • M.faceVec f.1 := by
+        ∑ f : {f : M.Face // f ≠ f_out}, g f • M.faceVec f.val := by
       rw [← Finset.add_sum_erase _ _ (Finset.mem_univ f_out)]
       have h0 : c f_out • M.faceVec f_out = 0 := by simp [c]
       rw [h0, zero_add]
       refine Finset.sum_bij (fun f hf ↦ ⟨f, (Finset.mem_erase.mp hf).1⟩)
         (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-        (fun f _ ↦ ⟨f.1, Finset.mem_erase.mpr ⟨f.2, Finset.mem_univ _⟩, rfl⟩)
+        (fun f _ ↦ ⟨f.val, Finset.mem_erase.mpr ⟨f.property, Finset.mem_univ _⟩, rfl⟩)
         (fun f hf ↦ by simp [c, (Finset.mem_erase.mp hf).1])
     rw [h1, hval]
   have hα : ∀ d : D, c (M.faceOf d) = c (M.faceOf (M.α d)) := fun d ↦ by
@@ -948,7 +959,7 @@ theorem exists_jordanSide_of_mem_cycleSpace (M : CombMap V D)
   have hcard_eq : Fintype.card {f : M.Face // f ≠ f_out} =
       Module.finrank (ZMod 2) (LinearMap.ker M.boundaryMap) := by omega
   let b_fun : {f : M.Face // f ≠ f_out} → LinearMap.ker M.boundaryMap :=
-    fun f ↦ ⟨M.faceVec f.1, M.faceVec_mem_ker_boundaryMap f.1⟩
+    fun f ↦ ⟨M.faceVec f.val, M.faceVec_mem_ker_boundaryMap f.val⟩
   let B := basisOfLinearIndependentOfCardEqFinrank' b_fun
     (M.linearIndependent_faceVec hconn f_out) hcard_eq
   let g : {f : M.Face // f ≠ f_out} → ZMod 2 := fun f ↦ B.repr ⟨z, hz⟩ f
@@ -957,18 +968,18 @@ theorem exists_jordanSide_of_mem_cycleSpace (M : CombMap V D)
     have hrepr := B.sum_repr ⟨z, hz⟩
     have hval := congrArg Subtype.val hrepr
     simp only [Submodule.coe_sum, SetLike.val_smul] at hval
-    have hBi : ∀ i : {f : M.Face // f ≠ f_out}, (B i : M.Edge → ZMod 2) = M.faceVec i.1 := fun i ↦
+    have hBi : ∀ i : {f : M.Face // f ≠ f_out}, (B i : M.Edge → ZMod 2) = M.faceVec i.val := fun i ↦
       congrArg Subtype.val (congrFun (coe_basisOfLinearIndependentOfCardEqFinrank' b_fun
         (M.linearIndependent_faceVec hconn f_out) hcard_eq) i)
     simp only [hBi] at hval
     have h1 : ∑ f : M.Face, c f • M.faceVec f =
-        ∑ f : {f : M.Face // f ≠ f_out}, g f • M.faceVec f.1 := by
+        ∑ f : {f : M.Face // f ≠ f_out}, g f • M.faceVec f.val := by
       rw [← Finset.add_sum_erase _ _ (Finset.mem_univ f_out)]
       have h0 : c f_out • M.faceVec f_out = 0 := by simp [c]
       rw [h0, zero_add]
       refine Finset.sum_bij (fun f hf ↦ ⟨f, (Finset.mem_erase.mp hf).1⟩)
         (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-        (fun f _ ↦ ⟨f.1, Finset.mem_erase.mpr ⟨f.2, Finset.mem_univ _⟩, rfl⟩)
+        (fun f _ ↦ ⟨f.val, Finset.mem_erase.mpr ⟨f.property, Finset.mem_univ _⟩, rfl⟩)
         (fun f hf ↦ by simp [c, (Finset.mem_erase.mp hf).1])
     rw [h1]; exact hval
   refine ⟨{f : M.Face | c f = 1}, ⟨by simp [c], fun d ↦ ?_⟩, ?_⟩

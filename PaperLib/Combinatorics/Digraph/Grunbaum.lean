@@ -27,6 +27,11 @@ Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   anti-traceable if and only if it is isomorphic to none of `paleyTournament (ZMod 3)`,
   `rotationalTournament 2`, or `paleyTournament (ZMod 7)`.
 - `Digraph.antiTraceableThreshold_two`: `antiTraceableThreshold 2 = 8`.
+
+## References
+
+* Bin Chen, Stefanie Gerke, Gregory Gutin, Hui Lei, Heis Parker-Cox, et al., *On the
+  $k$-anti-traceability Conjecture*, arXiv:2403.19312 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

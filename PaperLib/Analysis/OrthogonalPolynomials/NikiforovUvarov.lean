@@ -44,6 +44,11 @@ differentiation identities for generalized Laguerre polynomials.
   `Polynomial.iteratedDeriv_cpow_mul_exp_neg_eq_genLaguerre`,
   `Polynomial.iteratedDeriv_affine_cpow_mul_exp_eq_genLaguerre`: pointwise derivative and
   complex analytic Rodrigues formulas for `Polynomial.genLaguerre ℂ μ n` on `Complex.slitPlane`.
+
+## References
+
+* Rahul Ghosh, *Non-hermitian Dirac Hamiltonian in the presence of local Fermi velocity*,
+  arXiv:2203.00939 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

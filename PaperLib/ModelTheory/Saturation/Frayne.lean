@@ -51,6 +51,11 @@ nontrivial positive and negative witnesses.
   `FirstOrder.Language.Substructure.exists_nontrivial_isExistentiallyClosed`,
   `FirstOrder.Language.Substructure.exists_nontrivial_not_isExistentiallyClosed`: nontrivial
   positive and negative witnesses on `Multiplicative ℤ` and its ultrapowers.
+
+## References
+
+* Isaac Goldbring, *A non-uniformly inner amenable group*, arXiv:2311.15409 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -89,12 +94,12 @@ theorem ElementarilyEquivalent.exists_ultrapower_elementaryEmbedding
     | succ k => exact isEmptyElim (x 0)
   · have hNE_N : Nonempty N := hMN.nonempty
     let I : Type (max u v w₁) := {Φ : Finset (L[[M]].Sentence) // ∀ φ ∈ Φ, M ⊨ φ}
-    have hN : ∀ Φ : I, ∃ v : M → N, ∀ φ ∈ Φ.1, (Formula.equivSentence.symm φ).Realize v := by
+    have hN : ∀ Φ : I, ∃ v : M → N, ∀ φ ∈ Φ.val, (Formula.equivSentence.symm φ).Realize v := by
       intro Φ
-      let ψ : L.Formula M := Formula.iInf fun φ : Φ.1 ↦ Formula.equivSentence.symm φ.1
+      let ψ : L.Formula M := Formula.iInf fun φ : Φ.val ↦ Formula.equivSentence.symm φ.val
       have hψM : ψ.Realize (id : M → M) := by
         rw [Formula.realize_iInf]
-        exact fun ⟨φ, hφ⟩ ↦ (Formula.realize_equivSentence_symm M φ id).mpr (Φ.2 φ hφ)
+        exact fun ⟨φ, hφ⟩ ↦ (Formula.realize_equivSentence_symm M φ id).mpr (Φ.property φ hφ)
       have hExM : ψ.exClosure.Realize M :=
         (Formula.exists_realize_equivSentence_iff_realize_exClosure (M := M) (φ := ψ)).mp
           ⟨id, (Formula.realize_equivSentence_symm M (Formula.equivSentence ψ) id).mp
@@ -107,11 +112,11 @@ theorem ElementarilyEquivalent.exists_ultrapower_elementaryEmbedding
       rw [Formula.realize_iInf] at hψN
       exact ⟨v, fun φ hφ ↦ hψN ⟨φ, hφ⟩⟩
     let c : I → M → N := fun Φ ↦ Classical.choose (hN Φ)
-    have hc : ∀ (Φ : I) (φ : L[[M]].Sentence), φ ∈ Φ.1 →
+    have hc : ∀ (Φ : I) (φ : L[[M]].Sentence), φ ∈ Φ.val →
         (Formula.equivSentence.symm φ).Realize (c Φ) :=
       fun Φ ↦ Classical.choose_spec (hN Φ)
     let T : Type (max u v w₁) := {σ : L[[M]].Sentence // M ⊨ σ}
-    let B : T → Set I := fun σ ↦ {Φ : I | σ.1 ∈ Φ.1}
+    let B : T → Set I := fun σ ↦ {Φ : I | σ.val ∈ Φ.val}
     have hFIP : Ultrafilter.HasFiniteIntersectionProperty (Set.range B) := by
       refine Ultrafilter.hasFiniteIntersectionProperty_range fun s ↦ ?_
       refine ⟨⟨s.image Subtype.val, fun φ hφ ↦ ?_⟩, ?_⟩
@@ -120,7 +125,7 @@ theorem ElementarilyEquivalent.exists_ultrapower_elementaryEmbedding
       · simp only [Set.mem_iInter, B, Set.mem_ofPred_eq]
         exact fun σ hσ ↦ Finset.mem_image_of_mem Subtype.val hσ
     obtain ⟨U, hU⟩ := hFIP.exists_ultrafilter
-    have hmemU : ∀ σ : L[[M]].Sentence, M ⊨ σ → {Φ : I | σ ∈ Φ.1} ∈ U := fun σ hσ ↦
+    have hmemU : ∀ σ : L[[M]].Sentence, M ⊨ σ → {Φ : I | σ ∈ Φ.val} ∈ U := fun σ hσ ↦
       hU _ ⟨⟨σ, hσ⟩, rfl⟩
     refine ⟨I, U, ⟨{
       toFun := fun m ↦ (fun Φ : I ↦ c Φ m : Ultrapower U N)
@@ -316,7 +321,7 @@ theorem isExistentiallyClosed_iff_sentence (S : L.Substructure M) :
     have hψ₁_qf : ψ₁.IsQF := BoundedFormula.isQF_mapTermRel (BoundedFormula.isQF_mapTermRel hψ)
     let e := Fintype.equivFin ψ₁.freeVarFinset
     let ψ₂ := ψ₁.restrictFreeVar e
-    let v : Fin (Fintype.card ψ₁.freeVarFinset) → S := fun i ↦ (e.symm i).1
+    let v : Fin (Fintype.card ψ₁.freeVarFinset) → S := fun i ↦ (e.symm i).val
     rw [Sentence.Realize, BoundedFormula.realize_exs] at hM ⊢
     obtain ⟨xs, hxs⟩ := hM
     have hxs' : ψ₂.Realize (S.subtype ∘ v) xs :=
@@ -353,7 +358,7 @@ theorem IsExistentiallyClosed.realize_formula_iff {S : L.Substructure M}
     classical
     let e := Fintype.equivFin ψ.freeVarFinset
     let ψ' := ψ.restrictFreeVar e
-    let v' : Fin (Fintype.card ψ.freeVarFinset) → S := fun i ↦ v (e.symm i).1
+    let v' : Fin (Fintype.card ψ.freeVarFinset) → S := fun i ↦ v (e.symm i).val
     have hxs' : ψ'.Realize (S.subtype ∘ v') xs :=
       (BoundedFormula.realize_restrictFreeVar (v := S.subtype ∘ v') (v' := S.subtype ∘ v)
         (fun a ↦ by simp [v'])).mpr hxs
@@ -611,9 +616,9 @@ def ultrapowerProdMulEquiv :
     (fun (f : I → G) (g : I → H) ↦ ((fun i ↦ (f i, g i)) : Ultrapower U (G × H)))
     fun _ _ _ _ h₁ h₂ ↦ Quotient.sound' <|
       (Filter.Eventually.and h₁ h₂).mono fun _ ⟨hf, hg⟩ ↦ Prod.ext hf hg
-  left_inv x := Quotient.inductionOn' x fun _ ↦ rfl
-  right_inv := fun ⟨x, y⟩ ↦ Quotient.inductionOn₂' x y fun _ _ ↦ rfl
-  map_mul' x y := Quotient.inductionOn₂' x y fun _ _ ↦ rfl
+  left_inv x := Quotient.inductionOn x fun _ ↦ rfl
+  right_inv := fun ⟨x, y⟩ ↦ Quotient.inductionOn₂ x y fun _ _ ↦ rfl
+  map_mul' x y := Quotient.inductionOn₂ x y fun _ _ ↦ rfl
 
 @[simp, grind =]
 theorem ultrapowerProdMulEquiv_apply (f : I → G × H) :
@@ -669,8 +674,8 @@ theorem substructureOfSubgroup_top : substructureOfSubgroup (⊤ : Subgroup G) =
 `Substructure.inducedStructure`). -/
 def substructureOfSubgroupEquiv (K : Subgroup G) :
     K ≃[Language.group] substructureOfSubgroup K where
-  toFun x := ⟨x.1, x.2⟩
-  invFun x := ⟨x.1, x.2⟩
+  toFun x := ⟨x.val, x.property⟩
+  invFun x := ⟨x.val, x.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_fun' {n} f xs := by
@@ -735,7 +740,7 @@ theorem monoidHomOfGroupLanguageHom_apply (f : H →[Language.group] G) (x : H) 
 `monoidHomOfGroupLanguageHom f` coincides with the language-homomorphism range `f.range`. -/
 theorem substructureOfSubgroup_range_monoidHomOfGroupLanguageHom (f : H →[Language.group] G) :
     substructureOfSubgroup (monoidHomOfGroupLanguageHom f).range = f.range := by
-  ext x; simp [mem_substructureOfSubgroup, MonoidHom.mem_range, Language.Hom.mem_range]
+  ext x; simp [mem_substructureOfSubgroup]
 
 end SubstructuresAndHomomorphisms
 

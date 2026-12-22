@@ -143,9 +143,9 @@ theorem RingEquiv.hasLeftAnnihilatorACC_iff (e : R ≃+* S) :
   have hsl_inv : ∀ y, sl_inv y = e.symm y := fun _ ↦ rfl
   let iso : {I : Submodule R R // IsLeftAnnihilatorIdeal R I} ≃o
       {J : Submodule S S // IsLeftAnnihilatorIdeal S J} :=
-    { toFun := fun I ↦ ⟨I.1.map sl, map_isLeftAnnihilatorIdeal_of_ringEquiv e sl hsl I.2⟩
+    { toFun := fun I ↦ ⟨I.val.map sl, map_isLeftAnnihilatorIdeal_of_ringEquiv e sl hsl I.property⟩
       invFun := fun J ↦
-        ⟨J.1.map sl_inv, map_isLeftAnnihilatorIdeal_of_ringEquiv e.symm sl_inv hsl_inv J.2⟩
+        ⟨J.val.map sl_inv, map_isLeftAnnihilatorIdeal_of_ringEquiv e.symm sl_inv hsl_inv J.property⟩
       left_inv := fun I ↦ Subtype.ext <| by
         ext x; simp only [Submodule.mem_map, hsl, hsl_inv]
         exact ⟨fun ⟨y, ⟨z, hz, hyz⟩, hyx⟩ ↦ by rwa [← hyx, ← hyz, e.symm_apply_apply],
@@ -408,7 +408,7 @@ theorem IsSemiprimeRing.exists_ne_zero_torsionOf_eq_sq (hsp : IsSemiprimeRing R)
     have hall : ∀ x ∈ K, IsNilpotent x := fun x hx ↦ by by_contra hnx; exact hnil ⟨x, hx, hnx⟩
     obtain ⟨b₀, hb₀K, hb₀0⟩ := (Submodule.ne_bot_iff K).mp hK
     let S : Set {I : Submodule R R // IsLeftAnnihilatorIdeal R I} :=
-      {I | ∃ b ∈ K, b ≠ 0 ∧ I.1 = Ideal.torsionOf R R b}
+      {I | ∃ b ∈ K, b ≠ 0 ∧ I.val = Ideal.torsionOf R R b}
     obtain ⟨I₀, ⟨b, hbK, hb0, hI₀⟩, hmax⟩ :=
       WellFounded.has_min hwf S ⟨⟨Ideal.torsionOf R R b₀, Ring.isLeftAnnihilatorIdeal_torsionOf b₀⟩,
         b₀, hb₀K, hb₀0, rfl⟩
@@ -451,7 +451,7 @@ theorem IsSemiprimeRing.exists_ne_zero_torsionOf_eq_sq (hsp : IsSemiprimeRing R)
       exact hmax I₁ ⟨u, K.smul_mem _ hbK, hk_min, rfl⟩ hlt
   obtain ⟨x, hxK, hnx⟩ := hnonnil
   let T : Set {I : Submodule R R // IsLeftAnnihilatorIdeal R I} :=
-    {I | ∃ m ≥ 1, I.1 = Ideal.torsionOf R R (x ^ m)}
+    {I | ∃ m ≥ 1, I.val = Ideal.torsionOf R R (x ^ m)}
   obtain ⟨J₀, ⟨m, hm1, hJ₀⟩, hJmax⟩ :=
     WellFounded.has_min hwf T ⟨⟨Ideal.torsionOf R R (x ^ 1),
       Ring.isLeftAnnihilatorIdeal_torsionOf _⟩, 1, le_rfl, rfl⟩

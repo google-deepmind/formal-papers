@@ -29,6 +29,11 @@ filtered inductive cardinality decomposition `Finpartition.card_isSigned_succ_fi
   `Finset.signedIcc (n + 1)` to `Finset.signedIcc n`.
 - `Finpartition.card_isSigned_succ_filter`: filtered cardinality splitting of signed partitions
   of `Finset.signedIcc (n + 1)` into singleton-pair extensions and block insertions.
+
+## References
+
+* Hasan Arslan, Nazmiye Alemdar, Mariam Zaarour, Hüseyin Altındiş, *On Bell numbers of type
+  $D$*, arXiv:2504.16522 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -98,8 +103,8 @@ def extendSignedPair {n : ℕ} (Q : Finpartition (Finset.signedIcc n)) :
         · exact huniq u ⟨huQ, hau⟩)
     (by
       simp only [Finset.mem_insert, not_or]
-      exact ⟨(Finset.singleton_ne_empty _).symm, (Finset.singleton_ne_empty _).symm,
-        Q.empty_notMem_parts⟩)
+      exact ⟨(Finset.singleton_nonempty _).ne_empty.symm,
+        (Finset.singleton_nonempty _).ne_empty.symm, Q.empty_notMem_parts⟩)
 
 /-- Parts characterization of `Finpartition.extendSignedPair`. -/
 theorem parts_extendSignedPair {n : ℕ} (Q : Finpartition (Finset.signedIcc n)) :
@@ -681,8 +686,9 @@ theorem card_isSigned_succ_filter (n : ℕ)
     #{P : Finpartition (Finset.signedIcc (n + 1)) | P.IsSigned ∧ Pred P} =
       #{Q : Finpartition (Finset.signedIcc n) | Q.IsSigned ∧ Pred (extendSignedPair Q)} +
         ∑ Q ∈ ({Q : Finpartition (Finset.signedIcc n) | Q.IsSigned} : Finset _).attach,
-          #{C ∈ Q.1.parts.attach |
-            Pred (extendSignedBlock Q.1 (Finset.mem_filter.mp Q.2).2 C.1 C.2)} := by
+          #{C ∈ Q.val.parts.attach |
+            Pred (extendSignedBlock Q.val (Finset.mem_filter.mp Q.property).2 C.val C.property)}
+              := by
   let m : ℤ := ((n + 1 : ℕ) : ℤ)
   let S₁ : Finset (Finpartition (Finset.signedIcc (n + 1))) :=
     {P : Finpartition (Finset.signedIcc (n + 1)) |
@@ -719,35 +725,39 @@ theorem card_isSigned_succ_filter (n : ℕ)
         restrict_extendSignedPair Q⟩
   have hcard₂ : #S₂ =
       ∑ Q ∈ ({Q : Finpartition (Finset.signedIcc n) | Q.IsSigned} : Finset _).attach,
-        #{C ∈ Q.1.parts.attach |
-          Pred (extendSignedBlock Q.1 (Finset.mem_filter.mp Q.2).2 C.1 C.2)} := by
+        #{C ∈ Q.val.parts.attach |
+          Pred (extendSignedBlock Q.val (Finset.mem_filter.mp Q.property).2 C.val C.property)} := by
     have hsig :
         #(Finset.sigma
             ({Q : Finpartition (Finset.signedIcc n) | Q.IsSigned} : Finset _).attach
-            fun Q ↦ {C ∈ Q.1.parts.attach |
-              Pred (extendSignedBlock Q.1 (Finset.mem_filter.mp Q.2).2 C.1 C.2)}) =
+            fun Q ↦ {C ∈ Q.val.parts.attach |
+              Pred (extendSignedBlock Q.val
+                (Finset.mem_filter.mp Q.property).2 C.val C.property)}) =
           ∑ Q ∈ ({Q : Finpartition (Finset.signedIcc n) | Q.IsSigned} : Finset _).attach,
-            #{C ∈ Q.1.parts.attach |
-              Pred (extendSignedBlock Q.1 (Finset.mem_filter.mp Q.2).2 C.1 C.2)} := by
+            #{C ∈ Q.val.parts.attach |
+              Pred (extendSignedBlock Q.val (Finset.mem_filter.mp Q.property).2 C.val C.property)}
+                := by
       rw [Finset.card_eq_sum_ones, Finset.sum_sigma]
       exact Finset.sum_congr rfl fun Q _ ↦ (Finset.card_eq_sum_ones _).symm
     rw [← hsig]
     symm
     refine Finset.card_bij
-      (fun x _ ↦ extendSignedBlock x.1.1 (Finset.mem_filter.mp x.1.2).2 x.2.1 x.2.2) ?_ ?_ ?_
+      (fun x _ ↦
+        extendSignedBlock x.1.val
+        (Finset.mem_filter.mp x.1.property).2 x.2.val x.2.property) ?_ ?_ ?_
     · intro x hx
       rcases Finset.mem_sigma.mp hx with ⟨_, hxC⟩
       have hpred := (Finset.mem_filter.mp hxC).2
-      have hCne : (x.2.1).Nonempty := x.1.1.nonempty_of_mem_parts x.2.2
+      have hCne : (x.2.val).Nonempty := x.1.val.nonempty_of_mem_parts x.2.property
       refine Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-        ⟨isSigned_extendSignedBlock (Finset.mem_filter.mp x.1.2).2 x.2.2, hpred⟩, ?_⟩
+        ⟨isSigned_extendSignedBlock (Finset.mem_filter.mp x.1.property).2 x.2.property, hpred⟩, ?_⟩
       rw [part_succ_inter_extendSignedBlock]
       exact hCne.ne_empty
     · intro x₁ _ x₂ _ heq
-      have hQeq : x₁.1.1 = x₂.1.1 := by
+      have hQeq : x₁.1.val = x₂.1.val := by
         have h := congrArg (fun P ↦ P.restrict (Finset.signedIcc_subset_succ n)) heq
         simpa only [restrict_extendSignedBlock] using h
-      have hCeq : x₁.2.1 = x₂.2.1 := by
+      have hCeq : x₁.2.val = x₂.2.val := by
         have h := congrArg (fun P ↦ P.part ((n + 1 : ℕ) : ℤ) ∩ Finset.signedIcc n) heq
         simpa only [part_succ_inter_extendSignedBlock] using h
       rcases x₁ with ⟨⟨Q₁, hQ₁⟩, ⟨C₁, hC₁⟩⟩
@@ -758,7 +768,7 @@ theorem card_isSigned_succ_filter (n : ℕ)
     · intro P hP
       rcases Finset.mem_filter.mp hP with ⟨_, ⟨hPsig, hPpred⟩, hne_emp⟩
       have hne : (P.part m ∩ Finset.signedIcc n).Nonempty :=
-        Finset.nonempty_iff_ne_empty.mpr hne_emp
+        Finset.ne_empty_iff_nonempty.mp hne_emp
       let Q := P.restrict (Finset.signedIcc_subset_succ n)
       have hQmem : Q ∈ ({Q : Finpartition (Finset.signedIcc n) | Q.IsSigned} : Finset _) :=
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, isSigned_restrict_signedIcc hPsig⟩

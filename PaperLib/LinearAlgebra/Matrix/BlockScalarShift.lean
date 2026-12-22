@@ -73,9 +73,9 @@ theorem blockStart_zero [NeZero k] (d : Fin k → ℕ) : blockStart d 0 = 0 := b
   simp [blockStart_def]
 
 /-- Advancing from block `i` to block `i + 1` adds `d i` to `blockStart d`. -/
-theorem blockStart_succ (d : Fin k → ℕ) {i : Fin k} (hi : i.1 + 1 < k) :
-    blockStart d ⟨i.1 + 1, hi⟩ = blockStart d i + d i := by
-  have hflt : Finset.univ.filter (· < (⟨i.1 + 1, hi⟩ : Fin k)) =
+theorem blockStart_succ (d : Fin k → ℕ) {i : Fin k} (hi : i.val + 1 < k) :
+    blockStart d ⟨i.val + 1, hi⟩ = blockStart d i + d i := by
+  have hflt : Finset.univ.filter (· < (⟨i.val + 1, hi⟩ : Fin k)) =
       insert i (Finset.univ.filter (· < i)) := by
     ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
       Fin.lt_def, Fin.ext_iff]; omega
@@ -89,7 +89,7 @@ theorem blockStart_add_le_sum (d : Fin k → ℕ) (i : Fin k) :
     _ ≤ ∑ j : Fin k, d j := Finset.sum_le_sum_of_subset (Finset.subset_univ _)
 
 /-- At the final block (`i.1 + 1 = k`), `blockStart d i + d i = ∑ j, d j`. -/
-theorem blockStart_add_eq_sum_of_last (d : Fin k → ℕ) {i : Fin k} (hi : i.1 + 1 = k) :
+theorem blockStart_add_eq_sum_of_last (d : Fin k → ℕ) {i : Fin k} (hi : i.val + 1 = k) :
     blockStart d i + d i = ∑ j : Fin k, d j := by
   have hcov : insert i (Finset.univ.filter (· < i)) = Finset.univ := by
     ext j; simp only [Finset.mem_insert, Finset.mem_filter, Finset.mem_univ, true_and, iff_true,
@@ -104,12 +104,12 @@ lemma blockIndexEquiv_def (d : Fin k → ℕ) : blockIndexEquiv d = finSigmaFinE
 
 @[simp, grind =]
 theorem val_blockIndexEquiv (d : Fin k → ℕ) (x : Σ i : Fin k, Fin (d i)) :
-    (blockIndexEquiv d x : ℕ) = blockStart d x.1 + x.2.1 := by
+    (blockIndexEquiv d x : ℕ) = blockStart d x.1 + x.2.val := by
   rw [blockIndexEquiv_def, finSigmaFinEquiv_apply, blockStart_def]; congr 1
-  refine Finset.sum_nbij (fun j : Fin x.1.1 ↦ Fin.castLE x.1.2.le j)
-    (fun j _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.2⟩)
+  refine Finset.sum_nbij (fun j : Fin x.1.val ↦ Fin.castLE x.1.isLt.le j)
+    (fun j _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.isLt⟩)
     (fun _ _ _ _ h ↦ Fin.ext (by simpa using congrArg Fin.val h))
-    (fun j hj ↦ ⟨⟨j.1, (Finset.mem_filter.mp hj).2⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+    (fun j hj ↦ ⟨⟨j.val, (Finset.mem_filter.mp hj).2⟩, Finset.mem_univ _, Fin.ext rfl⟩)
     (fun _ _ ↦ rfl)
 
 /-- Strict monotonicity across distinct blocks for `Matrix.BlockScalar.blockIndexEquiv`. -/
@@ -129,21 +129,21 @@ theorem blockIndexEquiv_lt_iff_of_fst_eq (d : Fin k → ℕ) (i : Fin k) (a b : 
     blockIndexEquiv d ⟨i, a⟩ < blockIndexEquiv d ⟨i, b⟩ ↔ a < b := by
   simp only [Fin.lt_def, val_blockIndexEquiv, Nat.add_lt_add_iff_left]
 
-private lemma val_finRotate_of_lt {N : ℕ} {x : Fin N} (hx : x.1 + 1 < N) :
-    (finRotate N x : ℕ) = x.1 + 1 := by
+private lemma val_finRotate_of_lt {N : ℕ} {x : Fin N} (hx : x.val + 1 < N) :
+    (finRotate N x : ℕ) = x.val + 1 := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : N ≠ 0)
-  exact congrArg Fin.val (finRotate_of_lt (n := m) (k := x.1) (by omega))
+  exact congrArg Fin.val (finRotate_of_lt (n := m) (k := x.val) (by omega))
 
-private lemma val_finRotate_of_eq {N : ℕ} {x : Fin N} (hx : x.1 + 1 = N) :
+private lemma val_finRotate_of_eq {N : ℕ} {x : Fin N} (hx : x.val + 1 = N) :
     (finRotate N x : ℕ) = 0 := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : N ≠ 0)
   rw [show x = Fin.last m from Fin.ext (by simp only [Fin.val_last]; omega), finRotate_last]; rfl
 
 /-- Within block `i`, `finRotate` advances `⟨i, a⟩` to `⟨i, a + 1⟩` whenever `a.1 + 1 < d i`. -/
 theorem finRotate_blockIndexEquiv_of_lt (d : Fin k → ℕ) (i : Fin k) {a : Fin (d i)}
-    (ha : a.1 + 1 < d i) :
+    (ha : a.val + 1 < d i) :
     finRotate (∑ j : Fin k, d j) (blockIndexEquiv d ⟨i, a⟩) =
-      blockIndexEquiv d ⟨i, ⟨a.1 + 1, ha⟩⟩ := by
+      blockIndexEquiv d ⟨i, ⟨a.val + 1, ha⟩⟩ := by
   have hle := blockStart_add_le_sum d i
   apply Fin.ext
   rw [val_finRotate_of_lt (by rw [val_blockIndexEquiv]; dsimp only; omega),
@@ -152,18 +152,18 @@ theorem finRotate_blockIndexEquiv_of_lt (d : Fin k → ℕ) (i : Fin k) {a : Fin
 /-- At the last element of block `i`, `finRotate` jumps to the first element of block
 `finRotate k i` when every block is nonempty. -/
 theorem finRotate_blockIndexEquiv_last {d : Fin k → ℕ} (hd : ∀ j : Fin k, 1 ≤ d j)
-    (i : Fin k) {a : Fin (d i)} (ha : a.1 + 1 = d i) :
+    (i : Fin k) {a : Fin (d i)} (ha : a.val + 1 = d i) :
     finRotate (∑ j : Fin k, d j) (blockIndexEquiv d ⟨i, a⟩) =
       blockIndexEquiv d ⟨finRotate k i, ⟨0, hd (finRotate k i)⟩⟩ := by
   apply Fin.ext
-  by_cases hi : i.1 + 1 < k
-  · have hrot : finRotate k i = ⟨i.1 + 1, hi⟩ := Fin.ext (val_finRotate_of_lt hi)
+  by_cases hi : i.val + 1 < k
+  · have hrot : finRotate k i = ⟨i.val + 1, hi⟩ := Fin.ext (val_finRotate_of_lt hi)
     have hsucc := blockStart_succ d hi
-    have hle := blockStart_add_le_sum d ⟨i.1 + 1, hi⟩
-    have hd1 := hd ⟨i.1 + 1, hi⟩
+    have hle := blockStart_add_le_sum d ⟨i.val + 1, hi⟩
+    have hd1 := hd ⟨i.val + 1, hi⟩
     rw [val_finRotate_of_lt (by rw [val_blockIndexEquiv]; dsimp only; omega),
       val_blockIndexEquiv, hrot, val_blockIndexEquiv, hsucc]; dsimp only; omega
-  · have hi_eq : i.1 + 1 = k := by omega
+  · have hi_eq : i.val + 1 = k := by omega
     have hlast_sum := blockStart_add_eq_sum_of_last d hi_eq
     have : NeZero k := ⟨by omega⟩
     have hrot0 : finRotate k i = 0 := Fin.ext (val_finRotate_of_eq hi_eq)
@@ -172,13 +172,13 @@ theorem finRotate_blockIndexEquiv_last {d : Fin k → ℕ} (hd : ∀ j : Fin k, 
 
 /-- Inverse `finRotate` steps back within block `i` when `0 < a.1`. -/
 theorem finRotate_symm_blockIndexEquiv_of_pos (d : Fin k → ℕ) (i : Fin k) {a : Fin (d i)}
-    (ha : 0 < a.1) :
+    (ha : 0 < a.val) :
     (finRotate (∑ j : Fin k, d j)).symm (blockIndexEquiv d ⟨i, a⟩) =
-      blockIndexEquiv d ⟨i, ⟨a.1 - 1, by omega⟩⟩ := by
+      blockIndexEquiv d ⟨i, ⟨a.val - 1, by omega⟩⟩ := by
   rw [Equiv.symm_apply_eq]
-  let a' : Fin (d i) := ⟨a.1 - 1, by omega⟩
-  have ha' : a'.1 + 1 < d i := by dsimp [a']; omega
-  have h1 : (⟨i, a⟩ : Σ j, Fin (d j)) = ⟨i, ⟨a'.1 + 1, ha'⟩⟩ :=
+  let a' : Fin (d i) := ⟨a.val - 1, by omega⟩
+  have ha' : a'.val + 1 < d i := by dsimp [a']; omega
+  have h1 : (⟨i, a⟩ : Σ j, Fin (d j)) = ⟨i, ⟨a'.val + 1, ha'⟩⟩ :=
     congrArg (Sigma.mk i) (Fin.ext (by dsimp [a']; omega))
   exact (congrArg (blockIndexEquiv d) h1).trans (finRotate_blockIndexEquiv_of_lt d i ha').symm
 
@@ -424,39 +424,41 @@ variable {E : Type*} [CommRing E] [StarRing E]
 /-- Reindexing isomorphism `GU_n(E) ≃* GU_m(E)` along `e : Fin n ≃ Fin m`. -/
 def reindexUnitaryMulEquiv (e : Fin n ≃ Fin m) :
     Matrix.unitaryGroup (Fin n) E ≃* Matrix.unitaryGroup (Fin m) E where
-  toFun g := ⟨Matrix.reindex e e g.1, by
-    rw [Matrix.mem_unitaryGroup_iff']; change (Matrix.reindex e e g.1)ᴴ * Matrix.reindex e e g.1 = 1
+  toFun g := ⟨Matrix.reindex e e g.val, by
+    rw [Matrix.mem_unitaryGroup_iff']; change
+        (Matrix.reindex e e g.val)ᴴ * Matrix.reindex e e g.val = 1
     rw [Matrix.conjTranspose_reindex]; simp only [Matrix.reindex_apply, Matrix.submatrix_mul_equiv]
-    have hg : g.1ᴴ * g.1 = 1 := g.2.1; rw [hg]; exact Matrix.submatrix_one_equiv e.symm⟩
-  invFun g := ⟨Matrix.reindex e.symm e.symm g.1, by
+    have hg : g.valᴴ * g.val = 1 := g.property.1; rw [hg]; exact Matrix.submatrix_one_equiv e.symm⟩
+  invFun g := ⟨Matrix.reindex e.symm e.symm g.val, by
     rw [Matrix.mem_unitaryGroup_iff']
-    change (Matrix.reindex e.symm e.symm g.1)ᴴ * Matrix.reindex e.symm e.symm g.1 = 1
+    change (Matrix.reindex e.symm e.symm g.val)ᴴ * Matrix.reindex e.symm e.symm g.val = 1
     rw [Matrix.conjTranspose_reindex]; simp only [Matrix.reindex_apply, Matrix.submatrix_mul_equiv]
-    have hg : g.1ᴴ * g.1 = 1 := g.2.1; rw [hg]; exact Matrix.submatrix_one_equiv e⟩
+    have hg : g.valᴴ * g.val = 1 := g.property.1; rw [hg]; exact Matrix.submatrix_one_equiv e⟩
   left_inv g := by ext i j; simp
   right_inv g := by ext i j; simp
   map_mul' _ _ := Subtype.ext (by simp [Matrix.reindex_apply, Matrix.submatrix_mul_equiv])
 
 @[simp, grind =]
 theorem coe_reindexUnitaryMulEquiv (e : Fin n ≃ Fin m) (g : Matrix.unitaryGroup (Fin n) E) :
-    (reindexUnitaryMulEquiv e g : Matrix (Fin m) (Fin m) E) = Matrix.reindex e e g.1 := rfl
+    (reindexUnitaryMulEquiv e g : Matrix (Fin m) (Fin m) E) = Matrix.reindex e e g.val := rfl
 
 /-- Multi-block diagonal embedding `(∀ i, GU_{d i}(E)) →* GU_n(E)`. -/
 def blockDiagUnitaryHom (e : (Σ i : Fin k, Fin (d i)) ≃ Fin n) :
     (∀ i : Fin k, Matrix.unitaryGroup (Fin (d i)) E) →* Matrix.unitaryGroup (Fin n) E where
-  toFun g := ⟨blockDiagMatrix e fun i ↦ (g i).1, by
+  toFun g := ⟨blockDiagMatrix e fun i ↦ (g i).val, by
     rw [Matrix.mem_unitaryGroup_iff']
-    change (blockDiagMatrix e fun i ↦ (g i).1)ᴴ * (blockDiagMatrix e fun i ↦ (g i).1) = 1
+    change (blockDiagMatrix e fun i ↦ (g i).val)ᴴ * (blockDiagMatrix e fun i ↦ (g i).val) = 1
     rw [blockDiagMatrix_conjTranspose, ← blockDiagMatrix_mul]
-    simpa only [show (fun i ↦ (g i).1ᴴ * (g i).1) = (1 : ∀ i, Matrix (Fin (d i)) (Fin (d i)) E)
-      from funext fun i ↦ (g i).2.1] using blockDiagMatrix_one e⟩
+    simpa only [show (fun i ↦ (g i).valᴴ * (g i).val) = (1 : ∀ i, Matrix (Fin (d i)) (Fin (d i)) E)
+      from funext fun i ↦ (g i).property.1] using blockDiagMatrix_one e⟩
   map_one' := Subtype.ext (blockDiagMatrix_one e)
   map_mul' _ _ := Subtype.ext (blockDiagMatrix_mul e _ _)
 
 @[simp, grind =]
 theorem coe_blockDiagUnitaryHom (e : (Σ i : Fin k, Fin (d i)) ≃ Fin n)
     (g : ∀ i : Fin k, Matrix.unitaryGroup (Fin (d i)) E) :
-    (blockDiagUnitaryHom e g : Matrix (Fin n) (Fin n) E) = blockDiagMatrix e fun i ↦ (g i).1 := rfl
+    (blockDiagUnitaryHom e g : Matrix (Fin n) (Fin n) E) =
+        blockDiagMatrix e fun i ↦ (g i).val := rfl
 
 /-- `Matrix.BlockScalar.blockDiagUnitaryHom e` is injective. -/
 theorem blockDiagUnitaryHom_injective (e : (Σ i : Fin k, Fin (d i)) ≃ Fin n) :
@@ -604,7 +606,7 @@ theorem mem_diagonalGLSubgroup_iff_offDiag_eq_zero {g : Matrix.GeneralLinearGrou
   refine ⟨fun ⟨v, hv⟩ i j hij ↦ by rw [← hv, coe_diagonalGL, Matrix.diagonal_apply_ne _ hij],
     fun hg ↦ ?_⟩
   have hmul (i : Fin m) : g i i * g⁻¹ i i = 1 := by
-    have hp : (g.1 * g⁻¹.1) i i = 1 := by rw [Units.mul_inv, Matrix.one_apply_eq]
+    have hp : (g.val * g⁻¹.val) i i = 1 := by rw [Units.mul_inv, Matrix.one_apply_eq]
     rw [Matrix.mul_apply,
       Finset.sum_eq_single i (fun k _ hki ↦ by rw [hg i k hki.symm, zero_mul]) (by simp)] at hp
     exact hp
@@ -648,7 +650,7 @@ theorem permGL_mul_apply (σ : Equiv.Perm (Fin n)) (M : Matrix.GeneralLinearGrou
     (i j : Fin n) :
     ((permGL R σ * M : Matrix.GeneralLinearGroup (Fin n) R) : Matrix (Fin n) (Fin n) R) i j =
       (M : Matrix (Fin n) (Fin n) R) (σ⁻¹ i) j := by
-  change ((σ⁻¹.toPEquiv.toMatrix : Matrix (Fin n) (Fin n) R) * M.1) i j = M.1 (σ⁻¹ i) j
+  change ((σ⁻¹.toPEquiv.toMatrix : Matrix (Fin n) (Fin n) R) * M.val) i j = M.val (σ⁻¹ i) j
   rw [PEquiv.toMatrix_toPEquiv_mul, Matrix.submatrix_apply, id_eq]
 
 /-- Right multiplication by `permGL R σ` permutes columns by `σ`. -/
@@ -657,7 +659,7 @@ theorem mul_permGL_apply (M : Matrix.GeneralLinearGroup (Fin n) R) (σ : Equiv.P
     (i j : Fin n) :
     ((M * permGL R σ : Matrix.GeneralLinearGroup (Fin n) R) : Matrix (Fin n) (Fin n) R) i j =
       (M : Matrix (Fin n) (Fin n) R) i (σ j) := by
-  change (M.1 * (σ⁻¹.toPEquiv.toMatrix : Matrix (Fin n) (Fin n) R)) i j = M.1 i (σ j)
+  change (M.val * (σ⁻¹.toPEquiv.toMatrix : Matrix (Fin n) (Fin n) R)) i j = M.val i (σ j)
   rw [PEquiv.mul_toMatrix_toPEquiv, Matrix.submatrix_apply, id_eq]; rfl
 
 end GLTorus
@@ -670,7 +672,7 @@ variable {m n : ℕ} {E : Type*} [CommRing E] [StarRing E]
 def diagonalUnitary : (Fin m → unitary E) →* Matrix.unitaryGroup (Fin m) E where
   toFun v := ⟨Matrix.diagonal fun i ↦ (v i : E), by
     rw [Matrix.diagonal_mem_unitary]
-    exact ⟨funext fun i ↦ (v i).2.1, funext fun i ↦ (v i).2.2⟩⟩
+    exact ⟨funext fun i ↦ (v i).property.1, funext fun i ↦ (v i).property.2⟩⟩
   map_one' := by ext i j; simp [Matrix.diagonal_apply, Matrix.one_apply]
   map_mul' _ _ := Subtype.ext (by simp [Matrix.diagonal_mul_diagonal])
 
@@ -747,7 +749,7 @@ theorem conj_inv_permGL_apply {R : Type*} [CommRing R] {n : ℕ} (σ : Equiv.Per
       Matrix (Fin n) (Fin n) R) i j = (M : Matrix (Fin n) (Fin n) R) (σ i) (σ j) := by
   have hinv : (((permGL R σ)⁻¹ : Matrix.GeneralLinearGroup (Fin n) R) :
       Matrix (Fin n) (Fin n) R) = Matrix.permMatrixHom (R := R) σ⁻¹ := by rw [← map_inv]; rfl
-  simp only [Units.val_mul, hinv, coe_permGL]; exact permMatrixHom_inv_mul_mul_apply σ M.1 i j
+  simp only [Units.val_mul, hinv, coe_permGL]; exact permMatrixHom_inv_mul_mul_apply σ M.val i j
 
 /-- Conjugating `M ∈ GL_n(R)` by `permGL R σ` permutes row and column indices by `σ⁻¹`. -/
 @[simp, grind =]
@@ -762,17 +764,17 @@ theorem conj_permGL_apply {R : Type*} [CommRing R] {n : ℕ} (σ : Equiv.Perm (F
 theorem conj_inv_permUnitary_apply {E : Type*} [CommRing E] [StarRing E] {n : ℕ}
     (σ : Equiv.Perm (Fin n)) (M : Matrix.unitaryGroup (Fin n) E) (i j : Fin n) :
     (((permUnitary E σ)⁻¹ * M * permUnitary E σ : Matrix.unitaryGroup (Fin n) E) :
-      Matrix (Fin n) (Fin n) E) i j = M.1 (σ i) (σ j) := by
+      Matrix (Fin n) (Fin n) E) i j = M.val (σ i) (σ j) := by
   have hinv : (((permUnitary E σ)⁻¹ : Matrix.unitaryGroup (Fin n) E) :
       Matrix (Fin n) (Fin n) E) = Matrix.permMatrixHom (R := E) σ⁻¹ := by rw [← map_inv]; rfl
   simp only [Matrix.UnitaryGroup.mul_val, hinv, coe_permUnitary]
-  exact permMatrixHom_inv_mul_mul_apply σ M.1 i j
+  exact permMatrixHom_inv_mul_mul_apply σ M.val i j
 
 private lemma diagonal_finRotate_blockIndexEquiv {α : Type*} [Zero α] {k : ℕ} {d : Fin k → ℕ}
     (hd : ∀ i : Fin k, 1 ≤ d i) (f : Fin k → α) (x y : Fin (∑ i : Fin k, d i)) :
     Matrix.diagonal (fun z ↦ f ((blockIndexEquiv d).symm z).1)
         (finRotate (∑ i : Fin k, d i) x) (finRotate (∑ i : Fin k, d i) y) =
-      Matrix.diagonal (fun z ↦ if ((blockIndexEquiv d).symm z).2.1 + 1 <
+      Matrix.diagonal (fun z ↦ if ((blockIndexEquiv d).symm z).2.val + 1 <
           d ((blockIndexEquiv d).symm z).1 then f ((blockIndexEquiv d).symm z).1
         else f (finRotate k ((blockIndexEquiv d).symm z).1)) x y := by
   simp only [Matrix.diagonal_apply, (finRotate (∑ r : Fin k, d r)).injective.eq_iff]
@@ -782,7 +784,7 @@ private lemma diagonal_finRotate_blockIndexEquiv {α : Type*} [Zero α] {k : ℕ
     generalize hp : (blockIndexEquiv d).symm (blockIndexEquiv d ⟨i, a⟩) = p
     have hpeq : p = ⟨i, a⟩ := hp.symm.trans ((blockIndexEquiv d).symm_apply_apply ⟨i, a⟩)
     subst hpeq
-    by_cases hlt : a.1 + 1 < d i
+    by_cases hlt : a.val + 1 < d i
     · simp only [hlt, ↓reduceIte, finRotate_blockIndexEquiv_of_lt d i hlt, Equiv.symm_apply_apply]
     · simp only [hlt, ↓reduceIte, finRotate_blockIndexEquiv_last hd i (a := a) (by omega),
         Equiv.symm_apply_apply]
@@ -797,7 +799,7 @@ theorem conj_inv_finRotate_blockScalarGLHom {R : Type*} [CommRing R] {k : ℕ} {
         blockScalarGLHom (blockIndexEquiv d) α *
         permGL R (finRotate (∑ i : Fin k, d i)) =
       blockDiagGLHom (blockIndexEquiv d) (fun i ↦
-        diagonalGL fun a : Fin (d i) ↦ if a.1 + 1 < d i then α i else α (finRotate k i)) := by
+        diagonalGL fun a : Fin (d i) ↦ if a.val + 1 < d i then α i else α (finRotate k i)) := by
   ext x y
   rw [conj_inv_permGL_apply, coe_blockScalarGLHom, coe_blockDiagGLHom]
   simp only [coe_diagonalGL, blockDiagMatrix_diagonal, apply_ite Units.val]
@@ -812,7 +814,8 @@ theorem conj_inv_finRotate_blockScalarUnitaryHom {E : Type*} [CommRing E] [StarR
         blockScalarUnitaryHom (blockIndexEquiv d) α *
         permUnitary E (finRotate (∑ i : Fin k, d i)) =
       blockDiagUnitaryHom (blockIndexEquiv d) (fun i ↦
-        diagonalUnitary fun a : Fin (d i) ↦ if a.1 + 1 < d i then α i else α (finRotate k i)) := by
+        diagonalUnitary fun a : Fin (d i) ↦ if a.val +
+            1 < d i then α i else α (finRotate k i)) := by
   ext x y
   rw [conj_inv_permUnitary_apply, coe_blockScalarUnitaryHom, coe_blockDiagUnitaryHom]
   simp only [coe_diagonalUnitary, blockDiagMatrix_diagonal, apply_ite Subtype.val]
@@ -821,7 +824,7 @@ theorem conj_inv_finRotate_blockScalarUnitaryHom {E : Type*} [CommRing E] [StarR
 private lemma finRotate_symm_ne_self_of_two_le {k : ℕ} (hk : 2 ≤ k) (i : Fin k) :
     (finRotate k).symm i ≠ i := fun h ↦ by
   have h1 := congrArg Fin.val ((Equiv.symm_apply_eq (finRotate k)).mp h)
-  by_cases hi : i.1 + 1 < k
+  by_cases hi : i.val + 1 < k
   · rw [val_finRotate_of_lt hi] at h1; omega
   · rw [val_finRotate_of_eq (by omega)] at h1; omega
 
@@ -852,7 +855,7 @@ private lemma offDiag_eq_zero_of_blockDiagMatrix_conj_finRotate {R : Type*} [Zer
     rwa [hrot_last, hrot_zero, blockDiagMatrix_apply_eq,
       blockDiagMatrix_apply_ne _ _ hji.symm] at h
   have hfin (c : Fin (d i)) : c = a₀ ∨ c = a₁ :=
-    (by omega : c.1 = 0 ∨ c.1 = 1).imp Fin.ext Fin.ext
+    (by omega : c.val = 0 ∨ c.val = 1).imp Fin.ext Fin.ext
   rcases hfin a with rfl | rfl <;> rcases hfin b with rfl | rfl
   · exact (hab rfl).elim
   · exact h01
@@ -899,16 +902,16 @@ theorem isDiagonal_of_blockDiagUnitary_and_conj_inv_finRotate {E : Type*} [CommR
       blockDiagUnitaryHom (blockIndexEquiv d) M') {i : Fin k} (hdi : d i = 2) :
     M i ∈ diagonalUnitarySubgroup (d i) E := by
   have hoff := offDiag_eq_zero_of_blockDiagMatrix_conj_finRotate hk hd
-    (fun r ↦ (M r).1) (fun r ↦ (M' r).1) (fun x y ↦ by
+    (fun r ↦ (M r).val) (fun r ↦ (M' r).val) (fun x y ↦ by
       simpa [conj_inv_permUnitary_apply, coe_blockDiagUnitaryHom] using
         congrFun (congrFun (congrArg Subtype.val hconj) x) y) hdi
-  have hu (a : Fin (d i)) : (M i).1 a a ∈ unitary E := by
-    have hmul := congrFun (congrFun (M i).2.2 a) a
+  have hu (a : Fin (d i)) : (M i).val a a ∈ unitary E := by
+    have hmul := congrFun (congrFun (M i).property.2 a) a
     simp only [Matrix.mul_apply, Matrix.star_apply, Matrix.one_apply_eq] at hmul
     rw [Finset.sum_eq_single a (fun b _ hba ↦ by rw [hoff a b hba.symm, zero_mul]) (by simp)]
       at hmul
     exact ⟨by rwa [mul_comm], hmul⟩
-  refine ⟨fun a ↦ ⟨(M i).1 a a, hu a⟩, ?_⟩
+  refine ⟨fun a ↦ ⟨(M i).val a a, hu a⟩, ?_⟩
   ext a b; by_cases hab : a = b
   · subst hab; simp
   · simp [hab, hoff a b hab]
@@ -928,45 +931,46 @@ theorem exists_conj_inf_diagonalGL_eq_center {F : Type*} [Field F] (m : ℕ) :
         Subgroup.center (Matrix.GeneralLinearGroup (Fin m) F) := by
   let U : Matrix (Fin m) (Fin m) F := Matrix.of fun i j ↦ if i ≤ j then 1 else 0
   let Uinv : Matrix (Fin m) (Fin m) F := Matrix.of fun i j ↦
-    if i = j then 1 else if i.1 + 1 = j.1 then -1 else 0
+    if i = j then 1 else if i.val + 1 = j.val then -1 else 0
   have hmul1 : U * Uinv = 1 := by
     ext i j; simp only [U, Uinv, Matrix.mul_apply, Matrix.of_apply, Matrix.one_apply]
-    by_cases hj0 : j.1 = 0
-    · rw [Finset.sum_eq_single j (fun k _ hkj ↦ by simp [hkj, show k.1 + 1 ≠ j.1 by omega])
+    by_cases hj0 : j.val = 0
+    · rw [Finset.sum_eq_single j (fun k _ hkj ↦ by simp [hkj, show k.val + 1 ≠ j.val by omega])
         (by simp)]
       simp [show i ≤ j ↔ i = j by rw [Fin.le_def, Fin.ext_iff]; omega]
-    · let j' : Fin m := ⟨j.1 - 1, by omega⟩
+    · let j' : Fin m := ⟨j.val - 1, by omega⟩
       have hj'_ne : j' ≠ j := fun h ↦ by have := congrArg Fin.val h; dsimp [j'] at this; omega
       rw [← Finset.sum_subset (s₁ := {j, j'}) (Finset.subset_univ _) (fun k _ hk ↦ by
         simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hk
-        simp [hk.1, show k.1 + 1 ≠ j.1 from fun h ↦ hk.2 (Fin.ext (by dsimp [j']; omega))]),
+        simp [hk.1, show k.val + 1 ≠ j.val from fun h ↦ hk.2 (Fin.ext (by dsimp [j']; omega))]),
         Finset.sum_pair hj'_ne.symm]
-      simp only [↓reduceIte, mul_one, hj'_ne, show j'.1 + 1 = j.1 by dsimp [j']; omega, mul_neg]
+      simp only [↓reduceIte, mul_one, hj'_ne, show j'.val + 1 = j.val by dsimp [j']; omega, mul_neg]
       by_cases hij : i = j
       · subst hij; simp [show ¬ (i ≤ j') by rw [Fin.le_def]; dsimp [j']; omega]
       · by_cases hilt : i ≤ j
         · simp [hij, hilt, show i ≤ j' by
-            rw [Fin.le_def] at hilt ⊢; have : i.1 ≠ j.1 := fun h ↦ hij (Fin.ext h)
+            rw [Fin.le_def] at hilt ⊢; have : i.val ≠ j.val := fun h ↦ hij (Fin.ext h)
             dsimp [j']; omega]
         · simp [hij, hilt, show ¬ (i ≤ j') by rw [Fin.le_def] at hilt ⊢; dsimp [j']; omega]
   have hmul2 : Uinv * U = 1 := by
     ext i j; simp only [U, Uinv, Matrix.mul_apply, Matrix.of_apply, Matrix.one_apply]
-    by_cases hi : i.1 + 1 < m
-    · let i' : Fin m := ⟨i.1 + 1, hi⟩
+    by_cases hi : i.val + 1 < m
+    · let i' : Fin m := ⟨i.val + 1, hi⟩
       have hi'_ne : i ≠ i' := fun h ↦ by have := congrArg Fin.val h; dsimp [i'] at this; omega
       rw [← Finset.sum_subset (s₁ := {i, i'}) (Finset.subset_univ _) (fun k _ hk ↦ by
         simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hk
-        simp [Ne.symm hk.1, show i.1 + 1 ≠ k.1 from fun h ↦ hk.2 (Fin.ext (by dsimp [i']; omega))]),
+        simp [Ne.symm hk.1, show i.val +
+            1 ≠ k.val from fun h ↦ hk.2 (Fin.ext (by dsimp [i']; omega))]),
         Finset.sum_pair hi'_ne]
-      simp only [↓reduceIte, one_mul, hi'_ne, show i.1 + 1 = i'.1 from rfl, neg_mul]
+      simp only [↓reduceIte, one_mul, hi'_ne, show i.val + 1 = i'.val from rfl, neg_mul]
       by_cases hij : i = j
       · subst hij; simp [show ¬ (i' ≤ i) by rw [Fin.le_def]; dsimp [i']; omega]
       · by_cases hilt : i ≤ j
         · simp [hij, hilt, show i' ≤ j by
-            rw [Fin.le_def] at hilt ⊢; have : i.1 ≠ j.1 := fun h ↦ hij (Fin.ext h)
+            rw [Fin.le_def] at hilt ⊢; have : i.val ≠ j.val := fun h ↦ hij (Fin.ext h)
             dsimp [i']; omega]
         · simp [hij, hilt, show ¬ (i' ≤ j) by rw [Fin.le_def] at hilt ⊢; dsimp [i']; omega]
-    · rw [Finset.sum_eq_single i (fun k _ hki ↦ by simp [hki.symm, show i.1 + 1 ≠ k.1 by omega])
+    · rw [Finset.sum_eq_single i (fun k _ hki ↦ by simp [hki.symm, show i.val + 1 ≠ k.val by omega])
         (by simp)]
       simp [show i ≤ j ↔ i = j by rw [Fin.le_def, Fin.ext_iff]; omega]
   let u : Matrix.GeneralLinearGroup (Fin m) F := Units.mk U Uinv hmul1 hmul2
@@ -1017,7 +1021,7 @@ def unitaryHouseholder (m : ℕ) (ω : unitary E) (hm : (m : E) ≠ 0) :
       simp [c, div_eq_mul_inv, star_natCast]
     have hrel : c + star c = (m : E) * (star c * c) := by
       rw [mul_comm (star c) c, hstar_c]; dsimp only [c]
-      have hω : (ω : E) * star (ω : E) = 1 := ω.2.2; field_simp [hm]; linear_combination -hω
+      have hω : (ω : E) * star (ω : E) = 1 := ω.property.2; field_simp [hm]; linear_combination -hω
     rw [Matrix.mem_unitaryGroup_iff']; ext i j
     simp only [Matrix.mul_apply, Matrix.star_apply, Matrix.of_apply, Matrix.one_apply, star_sub]
     have hterm (k : Fin m) :
@@ -1115,7 +1119,7 @@ theorem exists_conj_inf_diagonalUnitary_eq_center_of_natCast_ne_zero {m : ℕ} (
 /-- When `3 ≤ |Fix(star)|`, there exists `u ∈ GU_2(E)` with all four entries nonzero. -/
 theorem exists_unitaryTwo_all_entries_ne_zero
     (hq : 3 ≤ Nat.card ((starRingEnd E).eqLocusField (RingHom.id E))) :
-    ∃ u : Matrix.unitaryGroup (Fin 2) E, ∀ i j : Fin 2, u.1 i j ≠ 0 := by
+    ∃ u : Matrix.unitaryGroup (Fin 2) E, ∀ i j : Fin 2, u.val i j ≠ 0 := by
   classical
   let K := (starRingEnd E).eqLocusField (RingHom.id E); have : Fintype K := Fintype.ofFinite K
   have hKcard : 3 ≤ Nat.card K := hq
@@ -1238,17 +1242,18 @@ theorem exists_two_conj_inf_diagonalUnitary_eq_center {m : ℕ} (hm3 : 3 ≤ m) 
       have : u₁ * diagonalUnitary β₁ * u₁⁻¹ = diagonalUnitary α := hconj₁; rw [← this]; group
     have hcomm₂ : diagonalUnitary α * u₂ = u₂ * diagonalUnitary β₂ := by
       have : u₂ * diagonalUnitary β₂ * u₂⁻¹ = diagonalUnitary α := hconj₂; rw [← this]; group
-    obtain ⟨c₁, hc₁⟩ := hrestrict (fun a ↦ α ⟨a.1, by omega⟩) (fun a ↦ β₁ ⟨a.1, by omega⟩) (by
+    obtain ⟨c₁, hc₁⟩ := hrestrict (fun a ↦ α ⟨a.val, by omega⟩) (fun a ↦ β₁ ⟨a.val, by omega⟩) (by
       ext a b
-      have he1 (r : Fin (m - 1)) : e₁ ⟨0, r⟩ = ⟨r.1, by omega⟩ := Fin.ext (by simp [e₁, d₁])
+      have he1 (r : Fin (m - 1)) : e₁ ⟨0, r⟩ = ⟨r.val, by omega⟩ := Fin.ext (by simp [e₁, d₁])
       have h := congrFun (congrFun (congrArg Subtype.val hcomm₁) (e₁ ⟨0, a⟩)) (e₁ ⟨0, b⟩)
       simp only [Matrix.UnitaryGroup.mul_val, coe_diagonalUnitary, Matrix.diagonal_mul,
         Matrix.mul_diagonal, u₁, coe_blockDiagUnitaryHom] at h
-      rw [blockDiagMatrix_apply_eq e₁ (fun i ↦ (M₁ i).1) 0 a b] at h; simpa [he1, M₁] using h)
-    obtain ⟨c₂, hc₂⟩ := hrestrict (fun a ↦ α ⟨a.1 + 1, by omega⟩) (fun a ↦ β₂ ⟨a.1 + 1, by omega⟩)
+      rw [blockDiagMatrix_apply_eq e₁ (fun i ↦ (M₁ i).val) 0 a b] at h; simpa [he1, M₁] using h)
+    obtain ⟨c₂, hc₂⟩ :=
+        hrestrict (fun a ↦ α ⟨a.val + 1, by omega⟩) (fun a ↦ β₂ ⟨a.val + 1, by omega⟩)
       (by
         ext a b
-        have he2 (r : Fin (m - 1)) : e₂ ⟨1, r⟩ = ⟨r.1 + 1, by omega⟩ := by
+        have he2 (r : Fin (m - 1)) : e₂ ⟨1, r⟩ = ⟨r.val + 1, by omega⟩ := by
           apply Fin.ext
           have hst : blockStart d₂ 1 = 1 := by
             simpa [d₂] using blockStart_succ d₂ (i := 0) (by omega)
@@ -1256,18 +1261,18 @@ theorem exists_two_conj_inf_diagonalUnitary_eq_center {m : ℕ} (hm3 : 3 ≤ m) 
         have h := congrFun (congrFun (congrArg Subtype.val hcomm₂) (e₂ ⟨1, a⟩)) (e₂ ⟨1, b⟩)
         simp only [Matrix.UnitaryGroup.mul_val, coe_diagonalUnitary, Matrix.diagonal_mul,
           Matrix.mul_diagonal, u₂, coe_blockDiagUnitaryHom] at h
-        rw [blockDiagMatrix_apply_eq e₂ (fun i ↦ (M₂ i).1) 1 a b] at h; simpa [he2, M₂] using h)
+        rw [blockDiagMatrix_apply_eq e₂ (fun i ↦ (M₂ i).val) 1 a b] at h; simpa [he2, M₂] using h)
     have hc_eq : c₁ = c₂ := (hc₁ ⟨1, by omega⟩).symm.trans (hc₂ ⟨0, by omega⟩)
     refine ⟨c₁, ?_⟩; rw [← diagonalUnitary_const]; congr 1; funext i
-    by_cases hi : i.1 < m - 1
-    · exact (hc₁ ⟨i.1, hi⟩).symm
-    · have hsub : i.1 - 1 + 1 = i.1 := by omega
-      exact hc_eq.trans (by simpa [hsub] using (hc₂ ⟨i.1 - 1, by omega⟩).symm)
+    by_cases hi : i.val < m - 1
+    · exact (hc₁ ⟨i.val, hi⟩).symm
+    · have hsub : i.val - 1 + 1 = i.val := by omega
+      exact hc_eq.trans (by simpa [hsub] using (hc₂ ⟨i.val - 1, by omega⟩).symm)
 
 /-- When `(3 : E) ≠ 0` (in particular whenever `char E = 2`, including `q = 2`), there exists a
 `3 × 3` unitary matrix `u ∈ GU_3(E)` with all nine entries nonzero. -/
 theorem exists_unitaryThree_all_entries_ne_zero_of_natCast_three_ne_zero (h3 : (3 : E) ≠ 0) :
-    ∃ u : Matrix.unitaryGroup (Fin 3) E, ∀ i j : Fin 3, u.1 i j ≠ 0 := by
+    ∃ u : Matrix.unitaryGroup (Fin 3) E, ∀ i j : Fin 3, u.val i j ≠ 0 := by
   classical
   have hcard := SingerCycle.natCard_unitary_eq (E := E)
   have hq2 := FiniteField.IsQuadraticInvolution.one_lt_natCard_eqLocusField (σ := starRingEnd E)
@@ -1278,7 +1283,7 @@ theorem exists_unitaryThree_all_entries_ne_zero_of_natCast_three_ne_zero (h3 : (
         have : (3 : E) = 2 + 1 := by norm_num
         rw [this, h2zero, zero_add, sub_self]
       refine ⟨ω, fun h1 ↦ hω (Subtype.ext h1), fun h0 ↦ ?_⟩
-      rw [h13] at h0; have hmul := ω.2.2; rw [h0, zero_mul] at hmul; exact zero_ne_one hmul
+      rw [h13] at h0; have hmul := ω.property.2; rw [h0, zero_mul] at hmul; exact zero_ne_one hmul
     · have hq3 : 3 ≤ Nat.card ((starRingEnd E).eqLocusField (RingHom.id E)) := by
         by_contra hlt; exact h2zero (two_eq_zero_of_natCard_eqLocusField_eq_two (E := E) (by omega))
       have : Fintype (unitary E) := Fintype.ofFinite (unitary E)
@@ -1324,34 +1329,35 @@ theorem diagonalUnitarySubgroup_two_normal_of_card_two
   have hchar2 : (2 : E) = 0 := two_eq_zero_of_natCard_eqLocusField_eq_two (E := E) hq
   have hzero_of (x : E) (hx : x * star x = 0) : x = 0 := (mul_eq_zero.mp hx).elim id star_eq_zero.mp
   have hmonomial (u : Matrix.unitaryGroup (Fin 2) E) :
-      (u.1 0 1 = 0 ∧ u.1 1 0 = 0) ∨ (u.1 0 0 = 0 ∧ u.1 1 1 = 0) := by
-    have hrow0 := congrFun (congrFun u.2.2 0) 0; have hrow1 := congrFun (congrFun u.2.2 1) 1
-    have hcol0 := congrFun (congrFun u.2.1 0) 0
+      (u.val 0 1 = 0 ∧ u.val 1 0 = 0) ∨ (u.val 0 0 = 0 ∧ u.val 1 1 = 0) := by
+    have hrow0 := congrFun (congrFun u.property.2 0) 0; have hrow1 :=
+        congrFun (congrFun u.property.2 1) 1
+    have hcol0 := congrFun (congrFun u.property.1 0) 0
     simp only [Matrix.mul_apply, Fin.sum_univ_two, Matrix.star_apply, Matrix.one_apply_eq,
       Fin.isValue] at hrow0 hrow1 hcol0
-    rcases hnorm_mem (u.1 0 0) with h00 | h00 <;> rcases hnorm_mem (u.1 0 1) with h01 | h01
+    rcases hnorm_mem (u.val 0 0) with h00 | h00 <;> rcases hnorm_mem (u.val 0 1) with h01 | h01
     · rw [h00, h01, add_zero] at hrow0; exact (zero_ne_one hrow0).elim
     · right; have hu00 := hzero_of _ h00
-      have h10 : u.1 1 0 * star (u.1 1 0) = 1 := by simpa [hu00, mul_comm] using hcol0
-      refine ⟨hu00, (hnorm_mem (u.1 1 1)).elim (hzero_of _) fun h11 ↦ ?_⟩
+      have h10 : u.val 1 0 * star (u.val 1 0) = 1 := by simpa [hu00, mul_comm] using hcol0
+      refine ⟨hu00, (hnorm_mem (u.val 1 1)).elim (hzero_of _) fun h11 ↦ ?_⟩
       rw [h10, h11] at hrow1
       exact (zero_ne_one (hchar2 ▸ (by linear_combination hrow1 : (2 : E) = 1))).elim
     · left; have hu01 := hzero_of _ h01
-      refine ⟨hu01, (hnorm_mem (u.1 1 0)).elim (hzero_of _) fun h10 ↦ ?_⟩
-      rw [mul_comm (star (u.1 0 0)), h00, mul_comm (star (u.1 1 0)), h10] at hcol0
+      refine ⟨hu01, (hnorm_mem (u.val 1 0)).elim (hzero_of _) fun h10 ↦ ?_⟩
+      rw [mul_comm (star (u.val 0 0)), h00, mul_comm (star (u.val 1 0)), h10] at hcol0
       exact (zero_ne_one (hchar2 ▸ (by linear_combination hcol0 : (2 : E) = 1))).elim
     · rw [h00, h01] at hrow0
       exact (zero_ne_one (hchar2 ▸ (by linear_combination hrow0 : (2 : E) = 1))).elim
   refine ⟨⟨?_⟩, ?_⟩
   · rintro _ ⟨α, rfl⟩ u
-    have hinv_val : (u⁻¹ : Matrix.unitaryGroup (Fin 2) E).1 = u.1ᴴ := rfl
+    have hinv_val : (u⁻¹ : Matrix.unitaryGroup (Fin 2) E).val = u.valᴴ := rfl
     rcases hmonomial u with ⟨h01, h10⟩ | ⟨h00, h11⟩
-    · have hu00 : u.1 0 0 * star (u.1 0 0) = 1 := by
+    · have hu00 : u.val 0 0 * star (u.val 0 0) = 1 := by
         simpa [Matrix.mul_apply, Fin.sum_univ_two, Matrix.star_apply, h01] using
-          congrFun (congrFun u.2.2 0) 0
-      have hu11 : u.1 1 1 * star (u.1 1 1) = 1 := by
+          congrFun (congrFun u.property.2 0) 0
+      have hu11 : u.val 1 1 * star (u.val 1 1) = 1 := by
         simpa [Matrix.mul_apply, Fin.sum_univ_two, Matrix.star_apply, h10] using
-          congrFun (congrFun u.2.2 1) 1
+          congrFun (congrFun u.property.2 1) 1
       refine ⟨α, ?_⟩; ext i j
       fin_cases i <;> fin_cases j <;>
         simp only [Matrix.UnitaryGroup.mul_val, coe_diagonalUnitary, Matrix.mul_apply,
@@ -1360,12 +1366,12 @@ theorem diagonalUnitarySubgroup_two_normal_of_card_two
           star_zero, mul_zero, zero_mul, add_zero, zero_add]
       · linear_combination -(α 0 : E) * hu00
       · linear_combination -(α 1 : E) * hu11
-    · have hu01 : u.1 0 1 * star (u.1 0 1) = 1 := by
+    · have hu01 : u.val 0 1 * star (u.val 0 1) = 1 := by
         simpa [Matrix.mul_apply, Fin.sum_univ_two, Matrix.star_apply, h00] using
-          congrFun (congrFun u.2.2 0) 0
-      have hu10 : u.1 1 0 * star (u.1 1 0) = 1 := by
+          congrFun (congrFun u.property.2 0) 0
+      have hu10 : u.val 1 0 * star (u.val 1 0) = 1 := by
         simpa [Matrix.mul_apply, Fin.sum_univ_two, Matrix.star_apply, h11] using
-          congrFun (congrFun u.2.2 1) 1
+          congrFun (congrFun u.property.2 1) 1
       refine ⟨fun i ↦ α (Equiv.swap 0 1 i), ?_⟩; ext i j
       fin_cases i <;> fin_cases j <;>
         simp only [Matrix.UnitaryGroup.mul_val, coe_diagonalUnitary, Matrix.mul_apply,
@@ -1442,7 +1448,7 @@ theorem diagonalUnitarySubgroup_galoisField_two_two_witness :
         @diagonalUnitarySubgroup 2 (GaloisField 2 2) _ inst ≠
           Subgroup.center (@Matrix.unitaryGroup (Fin 2) _ _ (GaloisField 2 2) _ inst) ∧
         ∃ u : @Matrix.unitaryGroup (Fin 3) _ _ (GaloisField 2 2) _ inst,
-          ∀ i j : Fin 3, u.1 i j ≠ 0 := by
+          ∀ i j : Fin 3, u.val i j ≠ 0 := by
   let σ := iterateFrobenius (GaloisField 2 2) 2 1
   have hinv : FiniteField.IsQuadraticInvolution σ :=
     FiniteField.isQuadraticInvolution_frobenius_galoisField_two_two

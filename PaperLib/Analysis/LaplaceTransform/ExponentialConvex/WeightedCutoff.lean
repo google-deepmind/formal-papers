@@ -295,7 +295,7 @@ theorem exists_rpow_one_add_mul_exp_neg_le {δ : ℝ} (hδ : 0 < δ) (r : ℝ) :
     calc (1 + t) ^ k
       _ ≤ ((1 + 1 / c) * Real.exp (c * t)) ^ k := pow_le_pow_left₀ (by positivity) hlin_le k
       _ = (1 + 1 / c) ^ k * (Real.exp (c * t)) ^ k := mul_pow _ _ _
-      _ = (1 + 1 / c) ^ k * Real.exp ((k : ℝ) * (c * t)) := by rw [← Real.exp_nat_mul]
+      _ = (1 + 1 / c) ^ k * Real.exp ((k : ℝ) * (c * t)) := by rw [← Real.exp_natCast_mul]
   have hexp_decay : Real.exp ((k : ℝ) * (c * t)) * Real.exp (-δ * t) ≤ 1 := by
     rw [← Real.exp_add, Real.exp_le_one_iff]
     have hkc : (k : ℝ) * c ≤ δ / 2 := by

@@ -176,16 +176,16 @@ private lemma isMetacyclic_sylow_prod_of_not_dvd_left {G₁ G₂ : Type*} [Group
   have hφ_inj : Function.Injective φ := by
     rw [← MonoidHom.ker_eq_bot_iff, eq_bot_iff]
     intro x hx
-    have hx2 : x.1.2 = 1 := hx
+    have hx2 : x.val.2 = 1 := hx
     obtain ⟨k, hk⟩ := P.isPGroup x
-    have hpow1 : x.1.1 ^ p ^ k = 1 := by
-      have := congrArg (fun g : P ↦ g.1.1) hk
+    have hpow1 : x.val.1 ^ p ^ k = 1 := by
+      have := congrArg (fun g : P ↦ g.val.1) hk
       simpa using this
-    have hdvd_p : orderOf x.1.1 ∣ p ^ k := orderOf_dvd_of_pow_eq_one hpow1
-    have hdvd_c : orderOf x.1.1 ∣ Nat.card G₁ := orderOf_dvd_natCard x.1.1
+    have hdvd_p : orderOf x.val.1 ∣ p ^ k := orderOf_dvd_of_pow_eq_one hpow1
+    have hdvd_c : orderOf x.val.1 ∣ Nat.card G₁ := orderOf_dvd_natCard x.val.1
     have hcop_pk : Nat.Coprime (p ^ k) (Nat.card G₁) :=
       (hp.coprime_iff_not_dvd.mpr hndvd1).pow_left k
-    have hx1 : x.1.1 = 1 := orderOf_eq_one_iff.mp <|
+    have hx1 : x.val.1 = 1 := orderOf_eq_one_iff.mp <|
       Nat.eq_one_of_dvd_one (hcop_pk.gcd_eq_one ▸ Nat.dvd_gcd hdvd_p hdvd_c)
     exact Subtype.ext (Prod.ext hx1 hx2)
   have hP : HasMetacyclicSylowSubgroups P := HasMetacyclicSylowSubgroups.of_injective φ hφ_inj
@@ -307,7 +307,7 @@ instance instHasMetacyclicSylowSubgroupsPermFinFour :
       rw [Sylow.card_eq_multiplicity P₀, hcardS4]
       have hfac2 : (24 : ℕ).factorization 2 = 3 := by
         have h24 : (24 : ℕ) = 2 ^ 3 * 3 := by norm_num
-        rw [h24, Nat.factorization_mul (by norm_num) (by norm_num), Finsupp.coe_add, Pi.add_apply,
+        rw [h24, Nat.factorization_mul (by norm_num) (by norm_num), FunLike.coe_add, Pi.add_apply,
           Nat.Prime.factorization_pow Nat.prime_two, Finsupp.single_eq_same,
           Nat.Prime.factorization (by decide : Nat.Prime 3), Finsupp.single_eq_of_ne (by decide),
           add_zero]
@@ -323,7 +323,7 @@ instance instHasMetacyclicSylowSubgroupsPermFinFour :
     · subst hp3
       have hfac3 : (24 : ℕ).factorization 3 = 1 := by
         have h24 : (24 : ℕ) = 2 ^ 3 * 3 := by norm_num
-        rw [h24, Nat.factorization_mul (by norm_num) (by norm_num), Finsupp.coe_add, Pi.add_apply,
+        rw [h24, Nat.factorization_mul (by norm_num) (by norm_num), FunLike.coe_add, Pi.add_apply,
           Nat.Prime.factorization_pow Nat.prime_two, Finsupp.single_eq_of_ne (by decide),
           Nat.Prime.factorization (by decide : Nat.Prime 3), Finsupp.single_eq_same, zero_add]
       rw [hfac3, pow_one] at hcardP

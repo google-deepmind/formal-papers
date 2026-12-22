@@ -8,7 +8,11 @@ public import PaperLib.GroupTheory.FiniteSimpleGroup.OddOrder.Basic
 import PaperLib.GroupTheory.FiniteSimpleGroup.Classification
 import PaperLib.GroupTheory.LimitGroup.Baumslag
 import PaperLib.Meta.Megatheorem
-import TauCeti.GroupTheory.Solvable
+import TauCeti.GroupTheory.Solvable.Basic
+import TauCeti.GroupTheory.Solvable.Composition.Length
+import TauCeti.GroupTheory.Solvable.Composition.Series
+import TauCeti.GroupTheory.Solvable.DerivedLength
+import TauCeti.GroupTheory.Solvable.Radical
 
 /-!
 # The Feit–Thompson Odd Order Theorem, Minimal Simple Groups, and $N$-Groups
@@ -65,6 +69,23 @@ small odd-order solvability, minimal simple subquotient reduction, and local $N$
   `Group.exists_isHallPiSubgroup_and_le_of_isPiGroup_of_odd_natCard`,
   `Group.isSolvable_iff_quotient_of_odd_normal`,
   `Group.compositionMultiplicity_eq_quotient_of_odd_normal`.
+
+## References
+
+* Georges Gonthier et al. (2013), A Machine-Checked Proof of the Odd Order Theorem, ITP 2013 —
+  landmark Coq/SSReflect mechanization of the Feit-Thompson Odd Order Theorem omitted from
+  related formal work.
+* Walter Feit & John G. Thompson (1963), Solvability of groups of odd order, Pacific J. Math.
+  13(3) — described in annotations JSONL but with blank title/authors/year fields and missing ##
+  References docstring.
+* Standard finite group theory monographs (e.g., Gorenstein, Finite Groups; Aschbacher, Finite
+  Group Theory) — referenced only anonymously with blank bibliographic fields in annotations
+  JSONL.
+* Related mechanization: Coq/SSReflect (Mathematical Components): Georges Gonthier et al.
+  (2013), 'A Machine-Checked Proof of the Odd Order Theorem', ITP 2013.
+* Standard finite group theory monographs (e.g., Gorenstein, Finite Groups; Aschbacher, Finite
+  Group Theory) — referenced only anonymously with blank bibliographic fields in annotations
+  JSONL.
 -/
 
 @[expose] public section
@@ -118,7 +139,7 @@ theorem Group.tfae_feitThompsonOddOrderStatement :
   tfae_have 4 → 1 := fun h4 G _ _ hodd ↦ by
     by_contra hnsolv
     obtain ⟨K, H, hKH, hmin⟩ := Group.exists_isMinimalSimple_subquotient_of_not_isSolvable hnsolv
-    have := hKH.normal_subgroupOf
+    have := hKH.normal
     have heven : Even (Nat.card (↥H ⧸ K.subgroupOf H)) := @h4 (↥H ⧸ K.subgroupOf H) _ hmin
     have hdvd_H : Nat.card (↥H ⧸ K.subgroupOf H) ∣ Nat.card ↥H := by
       rw [← (K.subgroupOf H).index_eq_card]
@@ -315,7 +336,7 @@ theorem Group.compositionMultiplicity_alternatingGroup_fin_five_prod_zmod_three 
   let fst := MonoidHom.fst (alternatingGroup (Fin 5)) (Multiplicative (ZMod 3))
   let K : Subgroup E := fst.ker
   have eK : ↥K ≃* Multiplicative (ZMod 3) :=
-    ⟨⟨fun x ↦ x.1.2, fun z ↦ ⟨(1, z), rfl⟩, fun x ↦ Subtype.ext (Prod.ext x.2.symm rfl),
+    ⟨⟨fun x ↦ x.val.2, fun z ↦ ⟨(1, z), rfl⟩, fun x ↦ Subtype.ext (Prod.ext x.property.symm rfl),
       fun _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
   have hcardK : Nat.card ↥K = 3 :=
     (Nat.card_congr (eK.toEquiv.trans Multiplicative.toAdd)).trans (Nat.card_zmod 3)

@@ -3,7 +3,11 @@ module
 public import PaperLib.GroupTheory.FiniteSimpleGroup.Basic
 public import PaperLib.GroupTheory.FiniteSimpleGroup.JordanHolder
 
-import TauCeti.GroupTheory.Solvable
+import TauCeti.GroupTheory.Solvable.Basic
+import TauCeti.GroupTheory.Solvable.Composition.Length
+import TauCeti.GroupTheory.Solvable.Composition.Series
+import TauCeti.GroupTheory.Solvable.DerivedLength
+import TauCeti.GroupTheory.Solvable.Radical
 
 /-!
 # Semisimple Socles and Faithfulness Modulo the Solvable Radical
@@ -170,6 +174,12 @@ private theorem exists_mem_compositionMultiplicity_pos_of_sSup {H Q : Type*} [Gr
 
 section TrivialSolvableRadical
 
+private lemma isMinimalNormal_iff_paperLib {G : Type*} [Group G] {N : Subgroup G} :
+    N.IsMinimalNormal ↔ PaperLib.Subgroup.IsMinimalNormal N :=
+  ⟨fun h ↦ ⟨h.normal, h.ne_bot, fun _ hnorm hle ↦ h.eq_bot_or_eq hnorm hle⟩,
+    fun h ↦ Subgroup.isMinimalNormal_iff.mpr
+      ⟨h.normal, h.ne_bot, fun _ hle hnorm ↦ h.eq_bot_or_eq_self hnorm hle⟩⟩
+
 universe u
 
 variable {G : Type u} [Group G] [Finite G]
@@ -181,7 +191,7 @@ theorem PaperLib.Subgroup.IsMinimalNormal.not_isSolvable_of_solvableRadical_eq_b
     (hN : PaperLib.Subgroup.IsMinimalNormal N) :
     ¬ Group.IsSolvable N := fun hsolv ↦ by
   have := hN.normal
-  have hle : N ≤ Subgroup.solvableRadical G := Subgroup.le_solvableRadical_iff_of_normal.mpr hsolv
+  have hle : N ≤ Subgroup.solvableRadical G := (Subgroup.le_solvableRadical_iff N).mpr hsolv
   exact hN.ne_bot (le_bot_iff.mp (hsol ▸ hle))
 
 /-- In a finite group $G$ with $\mathrm{Sol}(G) = \bot$, every minimal normal subgroup $N$ is
@@ -220,7 +230,7 @@ theorem Subgroup.centralizer_socle_eq_bot_of_solvableRadical_eq_bot
   obtain ⟨M, hM, hMC⟩ := Subgroup.exists_isMinimalNormal_le_of_normal_of_ne_bot hne
   have hMS : M ≤ Subgroup.socle G := Subgroup.le_socle_of_isMinimalNormal hM
   have hcomm : IsMulCommutative M := .of_comm fun a b ↦ Subtype.ext <|
-    (Subgroup.mem_centralizer_iff.mp (hMC b.2)) a.1 (hMS a.2)
+    (Subgroup.mem_centralizer_iff.mp (hMC b.property)) a.val (hMS a.property)
   exact hM.not_isSolvable_of_solvableRadical_eq_bot hsol
     (Group.isSolvable_of_comm hcomm.is_comm.comm)
 
@@ -239,15 +249,15 @@ theorem Subgroup.commutator_socle_eq_self_of_solvableRadical_eq_bot
     (hsol : Subgroup.solvableRadical G = ⊥) :
     ⁅Subgroup.socle G, Subgroup.socle G⁆ = Subgroup.socle G := by
   refine le_antisymm (Subgroup.commutator_le_left _ _) (Subgroup.socle_le_iff.mpr fun N hN ↦ ?_)
+  have hN' : PaperLib.Subgroup.IsMinimalNormal N := isMinimalNormal_iff_paperLib.mp hN
   have hNtop :=
-    PaperLib.Subgroup.IsMinimalNormal.commutator_eq_top_of_solvableRadical_eq_bot hsol hN
+    PaperLib.Subgroup.IsMinimalNormal.commutator_eq_top_of_solvableRadical_eq_bot hsol hN'
   have hNN : ⁅N, N⁆ = N := by
     have hmap := congrArg (Subgroup.map N.subtype) hNtop
     rwa [_root_.commutator_def, Subgroup.map_commutator, Subgroup.map_top,
       Subgroup.range_subtype] at hmap
   rw [← hNN]
-  exact Subgroup.commutator_mono (Subgroup.le_socle_of_isMinimalNormal hN)
-    (Subgroup.le_socle_of_isMinimalNormal hN)
+  exact Subgroup.commutator_mono (Subgroup.le_socle hN) (Subgroup.le_socle hN)
 
 /-- In a finite group $G$ with $\mathrm{Sol}(G) = \bot$, the socle `↥(Subgroup.socle G)` is a
 perfect group (`_root_.commutator ↥(Subgroup.socle G) = ⊤`). -/
@@ -285,8 +295,12 @@ theorem Subgroup.isNonabelianSimple_of_compositionMultiplicity_socle_pos {Q : Ty
     (hsol : Subgroup.solvableRadical G = ⊥)
     (hpos : 0 < Group.compositionMultiplicity Q ↥(Subgroup.socle G)) :
     Finite Q ∧ Group.IsNonabelianSimple Q := by
-  obtain ⟨N, hN, hNpos⟩ := exists_mem_compositionMultiplicity_pos_of_sSup
-    {N : Subgroup G | PaperLib.Subgroup.IsMinimalNormal N} (fun _ h ↦ h.normal) hpos
+  have hpos' :
+      0 < Group.compositionMultiplicity Q ↥(sSup {N : Subgroup G | N.IsMinimalNormal}) := by
+    rwa [← Subgroup.socle_def]
+  obtain ⟨N, hN', hNpos⟩ := exists_mem_compositionMultiplicity_pos_of_sSup
+    {N : Subgroup G | N.IsMinimalNormal} (fun _ h ↦ h.normal) hpos'
+  have hN : PaperLib.Subgroup.IsMinimalNormal N := isMinimalNormal_iff_paperLib.mp hN'
   have : Group.IsCharacteristicallySimple N := hN.isCharacteristicallySimple
   obtain ⟨T, hT, _⟩ := Subgroup.exists_isMinimalNormal_le_of_normal_of_ne_bot (G := N)
     (K := ⊤) top_ne_bot
@@ -396,7 +410,7 @@ $\mathrm{Aut}(\mathrm{Soc}(\overline{G}))$ (and is nontrivial whenever $G$ is no
 theorem Subgroup.socleConjHom_quotient_solvableRadical_injective :
     Function.Injective (Subgroup.socleConjHom (G ⧸ Subgroup.solvableRadical G)) :=
   Subgroup.socleConjHom_injective_of_solvableRadical_eq_bot
-    Subgroup.solvableRadical_quotient_solvableRadical_eq_bot
+    Subgroup.solvableRadical_quotient_eq_bot
 
 end ModuloSolvableRadical
 
@@ -421,9 +435,9 @@ theorem Subgroup.solvableRadical_prod_alternatingGroup_fin_five :
   have hs₂ : Group.IsSolvable ↥(R.map f₂) :=
     Group.isSolvable_of_surjective (f₂.subgroupMap_surjective R)
   have hb₁ : R.map f₁ ≤ ⊥ := Subgroup.solvableRadical_alternatingGroup_fin_five ▸
-    (Subgroup.le_solvableRadical_iff_of_normal.mpr hs₁)
+    ((Subgroup.le_solvableRadical_iff (R.map f₁)).mpr hs₁)
   have hb₂ : R.map f₂ ≤ ⊥ := Subgroup.solvableRadical_alternatingGroup_fin_five ▸
-    (Subgroup.le_solvableRadical_iff_of_normal.mpr hs₂)
+    ((Subgroup.le_solvableRadical_iff (R.map f₂)).mpr hs₂)
   exact eq_bot_iff.mpr fun x hx ↦
     Prod.ext (Subgroup.mem_bot.mp (hb₁ (Subgroup.mem_map_of_mem f₁ hx)))
       (Subgroup.mem_bot.mp (hb₂ (Subgroup.mem_map_of_mem f₂ hx)))
@@ -474,13 +488,13 @@ theorem Subgroup.solvableRadical_alternatingGroup_fin_five_prod_zmod_two :
     have hs₁ : Group.IsSolvable ↥(R.map f₁) :=
       Group.isSolvable_of_surjective (f₁.subgroupMap_surjective R)
     have hb₁ : R.map f₁ ≤ ⊥ := Subgroup.solvableRadical_alternatingGroup_fin_five ▸
-      (Subgroup.le_solvableRadical_iff_of_normal.mpr hs₁)
+      ((Subgroup.le_solvableRadical_iff (R.map f₁)).mpr hs₁)
     exact fun x hx ↦ Subgroup.mem_bot.mp (hb₁ (Subgroup.mem_map_of_mem f₁ hx))
   · have hinj : Function.Injective (f₂.comp f₁.ker.subtype) := by
       rintro ⟨⟨a₁, b₁⟩, h₁⟩ ⟨⟨a₂, b₂⟩, h₂⟩ heq
       exact Subtype.ext (Prod.ext (h₁.trans h₂.symm) heq)
     have hsolv : Group.IsSolvable ↥f₁.ker := Group.isSolvable_of_isSolvable_injective hinj
-    exact Subgroup.le_solvableRadical_iff_of_normal.mpr hsolv
+    exact (Subgroup.le_solvableRadical_iff f₁.ker).mpr hsolv
 
 /-- Active non-solvable witness with nontrivial solvable radical:
 $\mathrm{Sol}(A_5 \times \mathrm{Multiplicative}(\mathbb{Z}/2\mathbb{Z})) \neq \bot$. -/

@@ -44,86 +44,96 @@ theorem exists_nonzero_equiv_orthogonal_subproj {M : VonNeumannAlgebra H}
       StarProjection.ProjLe a r ∧ StarProjection.ProjLe b r ∧ a * b = 0 ∧
       StarProjection.MurrayVonNeumannEquiv a b := by
   have hnot_all : ¬ ∀ p : M, IsStarProjection p → StarProjection.ProjLe p r →
-      centralSupport M p * centralSupport M (r - p) = 0 := by
+      PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M p
+        * PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M (r - p) = 0 := by
     intro hall
     have hr_ab : StarProjection.IsAbelianProjection r := by
       refine ⟨hr, fun x y ↦ ?_⟩
-      let C := cornerVonNeumannAlgebra M r.2 (M.isStarProjection_coe hr)
+      let C := cornerVonNeumannAlgebra M r.property (M.isStarProjection_coe hr)
       have hcomm_proj : ∀ q : C, IsStarProjection q →
-          ∀ c : C, Commute c.1 q.1 := fun q hq c ↦ by
-        let p : M := ⟨liftCornerOp r.1 q.1, q.2⟩
+          ∀ c : C, Commute c.val q.val := fun q hq c ↦ by
+        let p : M := ⟨liftCornerOp r.val q.val, q.property⟩
         have hp_proj : IsStarProjection p := by
-          have hq1 : IsStarProjection q.1 := C.isStarProjection_coe hq
+          have hq1 : IsStarProjection q.val := C.isStarProjection_coe hq
           refine ⟨?_, ?_⟩
           · apply Subtype.ext
-            change liftCornerOp r.1 q.1 * liftCornerOp r.1 q.1 = liftCornerOp r.1 q.1
+            change liftCornerOp r.val q.val * liftCornerOp r.val q.val = liftCornerOp r.val q.val
             rw [← liftCornerOp_mul, hq1.isIdempotentElem.eq]
           · rw [IsSelfAdjoint]
             apply Subtype.ext
-            change star (liftCornerOp r.1 q.1) = liftCornerOp r.1 q.1
+            change star (liftCornerOp r.val q.val) = liftCornerOp r.val q.val
             rw [← liftCornerOp_star, hq1.isSelfAdjoint.star_eq]
         have hp_le : StarProjection.ProjLe p r := by
           rw [StarProjection.projLe_iff]
           apply Subtype.ext
-          exact (mul_liftCornerOp_eq (M.isStarProjection_coe hr) q.1).2
-        have hdisj : centralSupport M p * centralSupport M (r - p) = 0 := hall p hp_proj hp_le
-        let z := centralSupport M p
+          exact (mul_liftCornerOp_eq (M.isStarProjection_coe hr) q.val).2
+        have hdisj : PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M p
+          * PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M (r - p) = 0 :=
+          hall p hp_proj hp_le
+        let z := PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M p
         have hz : StarProjection.IsCentralStarProjection z :=
           isCentralStarProjection_centralSupport M p
         have hz_rp : z * (r - p) = 0 := by
-          calc z * (r - p) = z * (centralSupport M (r - p) * (r - p)) := by
+          calc z * (r - p) = z * (PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M
+            (r - p) * (r - p)) := by
                 rw [mul_centralSupport_eq_self]
-            _ = (z * centralSupport M (r - p)) * (r - p) := by rw [mul_assoc]
+            _ = (z * PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M (r - p)) *
+              (r - p) := by rw [mul_assoc]
             _ = 0 := by rw [hdisj, zero_mul]
         have hp_eq : p = z * r := by
           calc p = z * p := (mul_centralSupport_eq_self M p).symm
             _ = z * p + z * (r - p) := by rw [hz_rp, add_zero]
             _ = z * (p + (r - p)) := by rw [mul_add]
             _ = z * r := by rw [add_sub_cancel]
-        have hcomm_lift : liftCornerOp r.1 c.1 * p.1 = p.1 * liftCornerOp r.1 c.1 := by
-          have hm := mul_liftCornerOp_eq (M.isStarProjection_coe hr) c.1
-          have hmc : ⟨liftCornerOp r.1 c.1, c.2⟩ * p = p * ⟨liftCornerOp r.1 c.1, c.2⟩ := by
+        have hcomm_lift : liftCornerOp r.val c.val * p.val = p.val * liftCornerOp r.val c.val := by
+          have hm := mul_liftCornerOp_eq (M.isStarProjection_coe hr) c.val
+          have hmc : ⟨liftCornerOp r.val c.val, c.property⟩ * p =
+              p * ⟨liftCornerOp r.val c.val, c.property⟩ := by
             apply Subtype.ext
             rw [hp_eq]
-            have hcz_val := congrArg Subtype.val (hz.mul_comm ⟨liftCornerOp r.1 c.1, c.2⟩)
+            have hcz_val :=
+                congrArg Subtype.val (hz.mul_comm ⟨liftCornerOp r.val c.val, c.property⟩)
             dsimp at hcz_val ⊢
-            calc liftCornerOp r.1 c.1 * (z.1 * r.1)
-                = (liftCornerOp r.1 c.1 * z.1) * r.1 := (mul_assoc _ _ _).symm
-              _ = (z.1 * liftCornerOp r.1 c.1) * r.1 := by rw [hcz_val.symm]
-              _ = z.1 * (liftCornerOp r.1 c.1 * r.1) := mul_assoc _ _ _
-              _ = z.1 * (r.1 * liftCornerOp r.1 c.1) := by rw [hm.2, hm.1]
-              _ = (z.1 * r.1) * liftCornerOp r.1 c.1 := (mul_assoc _ _ _).symm
+            calc liftCornerOp r.val c.val * (z.val * r.val)
+                = (liftCornerOp r.val c.val * z.val) * r.val := (mul_assoc _ _ _).symm
+              _ = (z.val * liftCornerOp r.val c.val) * r.val := by rw [hcz_val.symm]
+              _ = z.val * (liftCornerOp r.val c.val * r.val) := mul_assoc _ _ _
+              _ = z.val * (r.val * liftCornerOp r.val c.val) := by rw [hm.2, hm.1]
+              _ = (z.val * r.val) * liftCornerOp r.val c.val := (mul_assoc _ _ _).symm
           exact congrArg Subtype.val hmc
         rw [commute_iff_eq]
-        apply Function.LeftInverse.injective (compressOp_liftCornerOp r.1)
+        apply Function.LeftInverse.injective (compressOp_liftCornerOp r.val)
         rw [liftCornerOp_mul, liftCornerOp_mul]
         exact hcomm_lift
       have hcomm_C : ∀ c₁ c₂ : C, c₁ * c₂ = c₂ * c₁ := fun c₁ c₂ ↦ by
-        have hc₁ : c₁.1 ∈ C.commutant := commute_of_forall_starProjection fun q hq ↦
+        have hc₁ : c₁.val ∈ C.commutant := commute_of_forall_starProjection fun q hq ↦
           hcomm_proj q hq c₁
-        exact Subtype.ext ((mem_commutant_iff.mp hc₁ c₂.1 c₂.2).symm)
-      let cx : C := ⟨compressOp r.1 (r.1 * x.1 * r.1),
-        compressOp_mem_cornerVonNeumannAlgebra r.2 (M.isStarProjection_coe hr) (r * x * r).2⟩
-      let cy : C := ⟨compressOp r.1 (r.1 * y.1 * r.1),
-        compressOp_mem_cornerVonNeumannAlgebra r.2 (M.isStarProjection_coe hr) (r * y * r).2⟩
-      have hrr : r.1 * r.1 = r.1 := (M.isStarProjection_coe hr).isIdempotentElem.eq
-      have hcx : liftCornerOp r.1 cx.1 = r.1 * x.1 * r.1 := by
+        exact Subtype.ext ((mem_commutant_iff.mp hc₁ c₂.val c₂.property).symm)
+      let cx : C := ⟨compressOp r.val (r.val * x.val * r.val),
+        compressOp_mem_cornerVonNeumannAlgebra r.property (M.isStarProjection_coe hr)
+            (r * x * r).property⟩
+      let cy : C := ⟨compressOp r.val (r.val * y.val * r.val),
+        compressOp_mem_cornerVonNeumannAlgebra r.property (M.isStarProjection_coe hr)
+            (r * y * r).property⟩
+      have hrr : r.val * r.val = r.val := (M.isStarProjection_coe hr).isIdempotentElem.eq
+      have hcx : liftCornerOp r.val cx.val = r.val * x.val * r.val := by
         dsimp [cx]; rw [liftCornerOp_compressOp (M.isStarProjection_coe hr)]
-        rw [← mul_assoc r.1 (r.1 * x.1), ← mul_assoc r.1 r.1 x.1, hrr,
-          mul_assoc (r.1 * x.1) r.1 r.1, hrr]
-      have hcy : liftCornerOp r.1 cy.1 = r.1 * y.1 * r.1 := by
+        rw [← mul_assoc r.val (r.val * x.val), ← mul_assoc r.val r.val x.val, hrr,
+          mul_assoc (r.val * x.val) r.val r.val, hrr]
+      have hcy : liftCornerOp r.val cy.val = r.val * y.val * r.val := by
         dsimp [cy]; rw [liftCornerOp_compressOp (M.isStarProjection_coe hr)]
-        rw [← mul_assoc r.1 (r.1 * y.1), ← mul_assoc r.1 r.1 y.1, hrr,
-          mul_assoc (r.1 * y.1) r.1 r.1, hrr]
-      have hxy := congrArg (fun c : C ↦ liftCornerOp r.1 c.1) (hcomm_C cx cy)
-      change liftCornerOp r.1 (cx.1 * cy.1) = liftCornerOp r.1 (cy.1 * cx.1) at hxy
+        rw [← mul_assoc r.val (r.val * y.val), ← mul_assoc r.val r.val y.val, hrr,
+          mul_assoc (r.val * y.val) r.val r.val, hrr]
+      have hxy := congrArg (fun c : C ↦ liftCornerOp r.val c.val) (hcomm_C cx cy)
+      change liftCornerOp r.val (cx.val * cy.val) = liftCornerOp r.val (cy.val * cx.val) at hxy
       rw [liftCornerOp_mul, liftCornerOp_mul, hcx, hcy] at hxy
       apply Subtype.ext
       exact hxy
     exact hr0 (hno_ab r hr_ab)
   push Not at hnot_all
   obtain ⟨p, hp, hp_le, hw0⟩ := hnot_all
-  let w : M := centralSupport M p * centralSupport M (r - p)
+  let w : M := PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M p
+    * PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M (r - p)
   have hcp := isCentralStarProjection_centralSupport M p
   have hcrp := isCentralStarProjection_centralSupport M (r - p)
   have hw : StarProjection.IsCentralStarProjection w := isCentralStarProjection_mul' hcp hcrp
@@ -146,26 +156,37 @@ theorem exists_nonzero_equiv_orthogonal_subproj {M : VonNeumannAlgebra H}
       _ = (w * w) * 0 := by rw [mul_sub, hp.isIdempotentElem.eq, hp_le.mul_eq, sub_self]
       _ = 0 := mul_zero _
   obtain ⟨z, hz, hz1, hz2⟩ := generalized_projection_comparison M he₁ he₂
-  have hw_cs1 : centralSupport M e₁ = w := by
-    calc centralSupport M e₁ = w * centralSupport M p := centralSupport_mul_central M hw
-      _ = centralSupport M p * (centralSupport M (r - p) * centralSupport M p) := mul_assoc _ _ _
-      _ = centralSupport M p * (centralSupport M p * centralSupport M (r - p)) := by
+  have hw_cs1 : PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M e₁ = w := by
+    calc PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M e₁ = w
+      * PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M p :=
+      centralSupport_mul_central M hw
+      _ = PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M p *
+        (PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M (r - p)
+        * PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M p) := mul_assoc _ _ _
+      _ = PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M p *
+        (PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M p
+        * PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M (r - p)) := by
           rw [hcrp.mul_comm]
-      _ = (centralSupport M p * centralSupport M p) * centralSupport M (r - p) :=
+      _ = (PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M p
+        * PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M p)
+        * PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M (r - p) :=
           (mul_assoc _ _ _).symm
       _ = w := by rw [hcp.isStarProjection.isIdempotentElem.eq]
-  have hw_cs2 : centralSupport M e₂ = w := by
+  have hw_cs2 : PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M e₂ = w := by
     dsimp [e₂]; rw [centralSupport_mul_central M hw]
     dsimp [w]; rw [mul_assoc, hcrp.isStarProjection.isIdempotentElem.eq]
   have hdisj : z * e₁ ≠ 0 ∨ (1 - z) * e₂ ≠ 0 := by
     by_contra hboth
     push Not at hboth
-    have hc : ∀ x : M, centralSupport M x = 0 ↔ x = 0 := centralSupport_eq_zero_iff M
+    have hc : ∀ x : M, PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M x = 0 ↔ x
+      = 0 := PaperLib.Analysis.OperatorAlgebraClassification.centralSupport_eq_zero_iff M
     have hz_w : z * w = 0 := by
-      have hc0 : centralSupport M (z * e₁) = 0 := (hc _).mpr hboth.1
+      have hc0 : PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M (z * e₁) = 0 :=
+        (hc _).mpr hboth.1
       rwa [centralSupport_mul_central M hz, hw_cs1] at hc0
     have h1z_w : (1 - z) * w = 0 := by
-      have hc0 : centralSupport M ((1 - z) * e₂) = 0 := (hc _).mpr hboth.2
+      have hc0 : PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M ((1 - z) * e₂) = 0
+        := (hc _).mpr hboth.2
       rwa [centralSupport_mul_central M (isCentralStarProjection_one_sub' hz), hw_cs2] at hc0
     have hw_zero : w = 0 := by
       calc w = z * w + (1 - z) * w := by rw [← add_mul, add_sub_cancel, one_mul]
@@ -243,10 +264,10 @@ theorem exists_split_halves_of_no_abelian {M : VonNeumannAlgebra H}
   have hsum_le : ∀ x ∈ S, StarProjection.ProjLe (x.1 + x.2) e := fun x hx ↦ by
     rw [StarProjection.projLe_iff, add_mul, (hSP.1 x hx).2.2.2.2.1.mul_eq,
       (hSP.1 x hx).2.2.2.2.2.1.mul_eq]
-  let Q : M := projSupFamily (fun x : S ↦ x.1.1 + x.1.2)
+  let Q : M := projSupFamily (fun x : S ↦ x.val.1 + x.val.2)
   have hQ : IsStarProjection Q := isStarProjection_projSupFamily _
   have hQ_le : StarProjection.ProjLe Q e := projSupFamily_projLe
-    (fun x : S ↦ hsum_proj x.1 x.2) he (fun x ↦ hsum_le x.1 x.2)
+    (fun x : S ↦ hsum_proj x.val x.property) he (fun x ↦ hsum_le x.val x.property)
   let rem : M := e - Q
   have hrem : IsStarProjection rem := hQ_le.isStarProjection_sub hQ he
   have hrem_zero : rem = 0 := by
@@ -261,8 +282,8 @@ theorem exists_split_halves_of_no_abelian {M : VonNeumannAlgebra H}
     have hQ_rem : Q * rem = 0 := by
       dsimp [rem]; rw [mul_sub, hQ_le.mul_eq, hQ.isIdempotentElem.eq, sub_self]
     have hnot_mem : (a, b) ∉ S := fun hmem ↦ by
-      have hle := projLe_projSupFamily (fun x : S ↦ x.1.1 + x.1.2)
-        (fun x ↦ hsum_proj x.1 x.2) ⟨(a, b), hmem⟩
+      have hle := projLe_projSupFamily (fun x : S ↦ x.val.1 + x.val.2)
+        (fun x ↦ hsum_proj x.val x.property) ⟨(a, b), hmem⟩
       have ha_Q : StarProjection.ProjLe a Q := (StarProjection.projLe_iff.mpr <| by
         calc a * (a + b) = a * a + a * b := mul_add _ _ _
           _ = a := by rw [ha.isIdempotentElem.eq, hab, add_zero]).trans hle
@@ -279,8 +300,8 @@ theorem exists_split_halves_of_no_abelian {M : VonNeumannAlgebra H}
         · exact hSP.1 x hx
       · have horth_rem : ∀ y ∈ S, (a + b) * (y.1 + y.2) = 0 := fun y hy ↦ by
           have hy_Q : StarProjection.ProjLe (y.1 + y.2) Q :=
-            projLe_projSupFamily (fun x : S ↦ x.1.1 + x.1.2)
-              (fun x ↦ hsum_proj x.1 x.2) ⟨y, hy⟩
+            projLe_projSupFamily (fun x : S ↦ x.val.1 + x.val.2)
+              (fun x ↦ hsum_proj x.val x.property) ⟨y, hy⟩
           have hab_rem : StarProjection.ProjLe (a + b) rem := by
             rw [StarProjection.projLe_iff, add_mul, ha_rem.mul_eq, hb_rem.mul_eq]
           have hrem_Q : rem * Q = 0 :=
@@ -298,51 +319,52 @@ theorem exists_split_halves_of_no_abelian {M : VonNeumannAlgebra H}
         · exact hSP.2 hx hy hxy
     exact hnot_mem (hSmax hins (Set.subset_insert _ _) (Set.mem_insert _ _))
   have hQe : Q = e := (sub_eq_zero.mp hrem_zero).symm
-  have hhorth_S : ∀ x y : S, x ≠ y → (x.1.1 + x.1.2) * (y.1.1 + y.1.2) = 0 := fun x y hxy ↦
-    hSP.2 x.2 y.2 (fun h ↦ hxy (Subtype.ext h))
+  have hhorth_S : ∀ x y : S, x ≠ y → (x.val.1 + x.val.2) * (y.val.1 + y.val.2) = 0 := fun x y hxy ↦
+    hSP.2 x.property y.property (fun h ↦ hxy (Subtype.ext h))
   have hhas := hasSum_trace_projSupFamily_of_isUltraweakNormLimit hτ_ul hfaith
-    (fun x : S ↦ x.1.1 + x.1.2) (fun x ↦ hsum_proj x.1 x.2) hhorth_S
+    (fun x : S ↦ x.val.1 + x.val.2) (fun x ↦ hsum_proj x.val x.property) hhorth_S
   have hcnt : Countable S := by
-    have hsupp : Function.support (fun x : S ↦ (τ (x.1.1 + x.1.2)).re) = Set.univ := by
+    have hsupp : Function.support (fun x : S ↦ (τ (x.val.1 + x.val.2)).re) = Set.univ := by
       ext x; simp only [Function.mem_support, Set.mem_univ, iff_true]
-      have hx_proj := hsum_proj x.1 x.2
+      have hx_proj := hsum_proj x.val x.property
       have him := (positiveLinearMap_map_proj_nonneg_im_zero τ hx_proj).2
       intro h0
-      have hz : x.1.1 + x.1.2 = 0 := hfaith _ (by
+      have hz : x.val.1 + x.val.2 = 0 := hfaith _ (by
         rw [hx_proj.isSelfAdjoint.star_eq, hx_proj.isIdempotentElem.eq]
         exact Complex.ext h0 him)
-      have ha0 : x.1.1 = 0 := by
-        have hmul := congrArg (· * x.1.1) hz
-        rw [add_mul, (hSP.1 x.1 x.2).1.isIdempotentElem.eq,
-          StarProjection.mul_eq_zero_symm_of_isStarProjection (hSP.1 x.1 x.2).1 (hSP.1 x.1 x.2).2.1
-            (hSP.1 x.1 x.2).2.2.2.2.2.2.1, add_zero, zero_mul] at hmul
+      have ha0 : x.val.1 = 0 := by
+        have hmul := congrArg (· * x.val.1) hz
+        rw [add_mul, (hSP.1 x.val x.property).1.isIdempotentElem.eq,
+          StarProjection.mul_eq_zero_symm_of_isStarProjection (hSP.1 x.val x.property).1
+              (hSP.1 x.val x.property).2.1
+            (hSP.1 x.val x.property).2.2.2.2.2.2.1, add_zero, zero_mul] at hmul
         exact hmul
-      exact (hSP.1 x.1 x.2).2.2.1 ha0
+      exact (hSP.1 x.val x.property).2.2.1 ha0
     have hcnt_univ := hhas.summable.countable_support
     rw [hsupp] at hcnt_univ
     exact Set.countable_univ_iff.mp hcnt_univ
   obtain ⟨emb_fn, hemb_inj⟩ := Countable.exists_injective_nat S
   classical
-  let p : ℕ → M := fun n ↦ if h : ∃ s : S, emb_fn s = n then h.choose.1.1 else 0
-  let q : ℕ → M := fun n ↦ if h : ∃ s : S, emb_fn s = n then h.choose.1.2 else 0
+  let p : ℕ → M := fun n ↦ if h : ∃ s : S, emb_fn s = n then h.choose.val.1 else 0
+  let q : ℕ → M := fun n ↦ if h : ∃ s : S, emb_fn s = n then h.choose.val.2 else 0
   have hp_proj (n : ℕ) : IsStarProjection (p n) := by
     dsimp [p]; split_ifs with h
-    · exact (hSP.1 h.choose.1 h.choose.2).1
+    · exact (hSP.1 h.choose.val h.choose.property).1
     · exact IsStarProjection.zero M
   have hq_proj (n : ℕ) : IsStarProjection (q n) := by
     dsimp [q]; split_ifs with h
-    · exact (hSP.1 h.choose.1 h.choose.2).2.1
+    · exact (hSP.1 h.choose.val h.choose.property).2.1
     · exact IsStarProjection.zero M
   have hpq_sum_orth : ∀ i j : ℕ, i ≠ j → (p i + q i) * (p j + q j) = 0 := fun i j hij ↦ by
     dsimp [p, q]; split_ifs with hi hj
-    · refine hSP.2 hi.choose.2 hj.choose.2 fun heq ↦ hij ?_
+    · refine hSP.2 hi.choose.property hj.choose.property fun heq ↦ hij ?_
       rw [← hi.choose_spec, ← hj.choose_spec]; exact congrArg emb_fn (Subtype.ext heq)
     · simp
     · simp
     · simp
   have hpq_same : ∀ n : ℕ, p n * q n = 0 := fun n ↦ by
     dsimp [p, q]; split_ifs with h
-    · exact (hSP.1 h.choose.1 h.choose.2).2.2.2.2.2.2.1
+    · exact (hSP.1 h.choose.val h.choose.property).2.2.2.2.2.2.1
     · simp
   have hcross : ∀ m n : ℕ, p m * q n = 0 := fun m n ↦ by
     by_cases hmn : m = n
@@ -379,7 +401,7 @@ theorem exists_split_halves_of_no_abelian {M : VonNeumannAlgebra H}
       _ = 0 := by rw [hor, mul_zero, zero_mul]
   have hpq_eq : ∀ n : ℕ, StarProjection.MurrayVonNeumannEquiv (p n) (q n) := fun n ↦ by
     dsimp [p, q]; split_ifs with h
-    · exact (hSP.1 h.choose.1 h.choose.2).2.2.2.2.2.2.2
+    · exact (hSP.1 h.choose.val h.choose.property).2.2.2.2.2.2.2
     · exact ⟨0, by simp, by simp⟩
   let e₁ : M := projSupFamily p
   let e₂ : M := projSupFamily q
@@ -403,21 +425,21 @@ theorem exists_split_halves_of_no_abelian {M : VonNeumannAlgebra H}
     exact hmap.unique hasSum_zero
   have he_le₁ : StarProjection.ProjLe e₁ e := projSupFamily_projLe hp_proj he fun n ↦ by
     dsimp [p]; split_ifs with h
-    · exact (hSP.1 h.choose.1 h.choose.2).2.2.2.2.1
+    · exact (hSP.1 h.choose.val h.choose.property).2.2.2.2.1
     · rw [StarProjection.projLe_iff, zero_mul]
   have he_le₂ : StarProjection.ProjLe e₂ e := projSupFamily_projLe hq_proj he fun n ↦ by
     dsimp [q]; split_ifs with h
-    · exact (hSP.1 h.choose.1 h.choose.2).2.2.2.2.2.1
+    · exact (hSP.1 h.choose.val h.choose.property).2.2.2.2.2.1
     · rw [StarProjection.projLe_iff, zero_mul]
   have he_sum_proj : IsStarProjection (e₁ + e₂) := isStarProjection_add' he₁ he₂ he_orth
   have he_sum_le : StarProjection.ProjLe (e₁ + e₂) e := by
     rw [StarProjection.projLe_iff, add_mul, he_le₁.mul_eq, he_le₂.mul_eq]
   have hhas_p := hasSum_trace_projSupFamily_nat_of_isUltraweakNormLimit hτ_ul p hp_proj hp_orth
   have hhas_q := hasSum_trace_projSupFamily_nat_of_isUltraweakNormLimit hτ_ul q hq_proj hq_orth
-  have hp_emb : ∀ s : S, p (emb_fn s) = s.1.1 :=
-    fun s ↦ dite_emb_proj emb_fn hemb_inj (fun u : S ↦ u.1.1) s
-  have hq_emb : ∀ s : S, q (emb_fn s) = s.1.2 :=
-    fun s ↦ dite_emb_proj emb_fn hemb_inj (fun u : S ↦ u.1.2) s
+  have hp_emb : ∀ s : S, p (emb_fn s) = s.val.1 :=
+    fun s ↦ dite_emb_proj emb_fn hemb_inj (fun u : S ↦ u.val.1) s
+  have hq_emb : ∀ s : S, q (emb_fn s) = s.val.2 :=
+    fun s ↦ dite_emb_proj emb_fn hemb_inj (fun u : S ↦ u.val.2) s
   have hhas_nat_Q : HasSum (fun n : ℕ ↦ (τ (p n + q n)).re) (τ Q).re := by
     refine (hemb_inj.hasSum_iff (f := fun n ↦ (τ (p n + q n)).re) ?_).mp ?_
     · intro n hn
@@ -426,9 +448,9 @@ theorem exists_split_halves_of_no_abelian {M : VonNeumannAlgebra H}
       have hq0 : q n = 0 := dite_eq_right_of_eq_false (eq_false hnex)
       rw [hp0, hq0, add_zero, map_zero, Complex.zero_re]
     · have hcomp : ((fun n ↦ (τ (p n + q n)).re) ∘ emb_fn) =
-          fun s : S ↦ (τ (s.1.1 + s.1.2)).re := by
+          fun s : S ↦ (τ (s.val.1 + s.val.2)).re := by
         ext s
-        change (τ (p (emb_fn s) + q (emb_fn s))).re = (τ (s.1.1 + s.1.2)).re
+        change (τ (p (emb_fn s) + q (emb_fn s))).re = (τ (s.val.1 + s.val.2)).re
         rw [hp_emb s, hq_emb s]
       rw [hcomp]
       exact hhas
@@ -479,8 +501,8 @@ theorem exists_dyadic_partition_of_no_abelian {M : VonNeumannAlgebra H}
   | zero =>
     refine ⟨fun _ ↦ e, fun _ ↦ he,
       fun i j hij ↦ False.elim (hij (Fin.ext (by
-        have hi : i.1 < 1 := by simp
-        have hj : j.1 < 1 := by simp
+        have hi : i.val < 1 := by simp
+        have hj : j.val < 1 := by simp
         omega))),
       fun _ _ ↦ ⟨e, by rw [he.isSelfAdjoint.star_eq, he.isIdempotentElem.eq],
         by rw [he.isSelfAdjoint.star_eq, he.isIdempotentElem.eq]⟩,
@@ -636,35 +658,36 @@ theorem exists_equal_partition_of_no_abelian {M : VonNeumannAlgebra H}
       (∀ i j, StarProjection.MurrayVonNeumannEquiv (q i) (q j)) ∧
       ∑ i : Fin N, q i = e := by
   have hN_le : N ≤ 2 ^ N := Nat.lt_two_pow_self.le
-  let tail : Finset (Fin (2 ^ N)) := Finset.univ.filter fun j ↦ N ≤ j.1
-  let head : Finset (Fin (2 ^ N)) := Finset.univ.filter fun j ↦ j.1 < N
+  let tail : Finset (Fin (2 ^ N)) := Finset.univ.filter fun j ↦ N ≤ j.val
+  let head : Finset (Fin (2 ^ N)) := Finset.univ.filter fun j ↦ j.val < N
   let RemType := { r : M // IsStarProjection r }
   let nextRem : RemType → RemType := fun r ↦
-    let d := (exists_dyadic_partition_of_no_abelian hno_ab hτ_tr hfaith hτ_ul N r.2).choose
+    let d := (exists_dyadic_partition_of_no_abelian hno_ab hτ_tr hfaith hτ_ul N r.property).choose
     let hd :=
-      (exists_dyadic_partition_of_no_abelian hno_ab hτ_tr hfaith hτ_ul N r.2).choose_spec
+      (exists_dyadic_partition_of_no_abelian hno_ab hτ_tr hfaith hτ_ul N r.property).choose_spec
     ⟨∑ j ∈ tail, d j,
       isStarProjection_finset_sum tail d
         (fun j _ ↦ hd.1 j) (fun a _ b _ hab ↦ hd.2.1 a b hab)⟩
   let remSeq : ℕ → RemType := Nat.rec ⟨e, he⟩ fun _ prev ↦ nextRem prev
   let dAt (n : ℕ) : Fin (2 ^ N) → M :=
-    (exists_dyadic_partition_of_no_abelian hno_ab hτ_tr hfaith hτ_ul N (remSeq n).2).choose
+    (exists_dyadic_partition_of_no_abelian hno_ab hτ_tr hfaith hτ_ul N (remSeq n).property).choose
   have hdAt (n : ℕ) :=
-    (exists_dyadic_partition_of_no_abelian hno_ab hτ_tr hfaith hτ_ul N (remSeq n).2).choose_spec
-  let step (n : ℕ) (i : Fin N) : M := dAt n ⟨i.1, i.2.trans_le hN_le⟩
+    (exists_dyadic_partition_of_no_abelian hno_ab hτ_tr hfaith hτ_ul N
+        (remSeq n).property).choose_spec
+  let step (n : ℕ) (i : Fin N) : M := dAt n ⟨i.val, i.isLt.trans_le hN_le⟩
   have hstep_proj (n : ℕ) (i : Fin N) : IsStarProjection (step n i) := (hdAt n).1 _
   have hstep_eq (n : ℕ) (i j : Fin N) :
       StarProjection.MurrayVonNeumannEquiv (step n i) (step n j) := (hdAt n).2.2.1 _ _
   have hstep_le_rem (n : ℕ) (i : Fin N) :
-      StarProjection.ProjLe (step n i) (remSeq n).1 := by
+      StarProjection.ProjLe (step n i) (remSeq n).val := by
     rw [StarProjection.projLe_iff, ← (hdAt n).2.2.2, Finset.mul_sum]
-    rw [Finset.sum_eq_single ⟨i.1, i.2.trans_le hN_le⟩]
+    rw [Finset.sum_eq_single ⟨i.val, i.isLt.trans_le hN_le⟩]
     · exact ((hdAt n).1 _).isIdempotentElem.eq
     · intro b _ hb; exact (hdAt n).2.1 _ _ hb.symm
     · intro h; exact (h (Finset.mem_univ _)).elim
-  have hrem_next_le (n : ℕ) : StarProjection.ProjLe (remSeq (n + 1)).1 (remSeq n).1 := by
+  have hrem_next_le (n : ℕ) : StarProjection.ProjLe (remSeq (n + 1)).val (remSeq n).val := by
     rw [StarProjection.projLe_iff]
-    change (∑ j ∈ tail, dAt n j) * (remSeq n).1 = ∑ j ∈ tail, dAt n j
+    change (∑ j ∈ tail, dAt n j) * (remSeq n).val = ∑ j ∈ tail, dAt n j
     rw [← (hdAt n).2.2.2, Finset.sum_mul]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [Finset.mul_sum, Finset.sum_eq_single j]
@@ -672,36 +695,37 @@ theorem exists_equal_partition_of_no_abelian {M : VonNeumannAlgebra H}
     · intro b _ hb; exact (hdAt n).2.1 j b hb.symm
     · intro h; exact (h (Finset.mem_univ j)).elim
   have hrem_le_of_le : ∀ {m n : ℕ}, m ≤ n →
-      StarProjection.ProjLe (remSeq n).1 (remSeq m).1 := by
+      StarProjection.ProjLe (remSeq n).val (remSeq m).val := by
     intro m n hmn
     induction hmn with
-    | refl => exact StarProjection.projLe_refl (remSeq m).2
+    | refl => exact StarProjection.projLe_refl (remSeq m).property
     | step h ih => exact (hrem_next_le _).trans ih
-  have hrem_next_orth (n : ℕ) (i : Fin N) : (remSeq (n + 1)).1 * step n i = 0 := by
-    change (∑ j ∈ tail, dAt n j) * dAt n ⟨i.1, i.2.trans_le hN_le⟩ = 0
+  have hrem_next_orth (n : ℕ) (i : Fin N) : (remSeq (n + 1)).val * step n i = 0 := by
+    change (∑ j ∈ tail, dAt n j) * dAt n ⟨i.val, i.isLt.trans_le hN_le⟩ = 0
     rw [Finset.sum_mul]
     refine Finset.sum_eq_zero fun j hj ↦ (hdAt n).2.1 j _ fun heq ↦ ?_
-    have h1 : N ≤ j.1 := (Finset.mem_filter.mp hj).2
-    have h2 : j.1 = i.1 := congrArg Fin.val heq
+    have h1 : N ≤ j.val := (Finset.mem_filter.mp hj).2
+    have h2 : j.val = i.val := congrArg Fin.val heq
     omega
   have hstep_orth_diff : ∀ m n : ℕ, m ≠ n → ∀ i j : Fin N, step m i * step n j = 0 := by
     intro m n hmn i j
     rcases lt_or_gt_of_ne hmn with hlt | hgt
-    · have hle : StarProjection.ProjLe (step n j) (remSeq (m + 1)).1 :=
+    · have hle : StarProjection.ProjLe (step n j) (remSeq (m + 1)).val :=
         (hstep_le_rem n j).trans (hrem_le_of_le (Nat.succ_le_of_lt hlt))
-      have h1 : step m i * (remSeq (m + 1)).1 = 0 :=
-        StarProjection.mul_eq_zero_symm_of_isStarProjection (remSeq (m + 1)).2 (hstep_proj m i)
+      have h1 : step m i * (remSeq (m + 1)).val = 0 :=
+        StarProjection.mul_eq_zero_symm_of_isStarProjection (remSeq (m +
+            1)).property (hstep_proj m i)
           (hrem_next_orth m i)
       calc step m i * step n j
-          = step m i * ((remSeq (m + 1)).1 * step n j) := by
-              rw [hle.mul_eq_right (hstep_proj n j) (remSeq (m + 1)).2]
-        _ = (step m i * (remSeq (m + 1)).1) * step n j := by rw [mul_assoc]
+          = step m i * ((remSeq (m + 1)).val * step n j) := by
+              rw [hle.mul_eq_right (hstep_proj n j) (remSeq (m + 1)).property]
+        _ = (step m i * (remSeq (m + 1)).val) * step n j := by rw [mul_assoc]
         _ = 0 := by rw [h1, zero_mul]
-    · have hle : StarProjection.ProjLe (step m i) (remSeq (n + 1)).1 :=
+    · have hle : StarProjection.ProjLe (step m i) (remSeq (n + 1)).val :=
         (hstep_le_rem m i).trans (hrem_le_of_le (Nat.succ_le_of_lt hgt))
       calc step m i * step n j
-          = (step m i * (remSeq (n + 1)).1) * step n j := by rw [hle.mul_eq]
-        _ = step m i * ((remSeq (n + 1)).1 * step n j) := by rw [mul_assoc]
+          = (step m i * (remSeq (n + 1)).val) * step n j := by rw [hle.mul_eq]
+        _ = step m i * ((remSeq (n + 1)).val * step n j) := by rw [mul_assoc]
         _ = 0 := by rw [hrem_next_orth n j, mul_zero]
   have hstep_orth_same : ∀ n : ℕ, ∀ i j : Fin N, i ≠ j → step n i * step n j = 0 :=
     fun n i j hij ↦ (hdAt n).2.1 _ _ fun h ↦ hij (Fin.ext (by simpa using congrArg Fin.val h))
@@ -743,36 +767,36 @@ theorem exists_equal_partition_of_no_abelian {M : VonNeumannAlgebra H}
   have hsum_le_e : StarProjection.ProjLe (∑ i : Fin N, q i) e := by
     rw [StarProjection.projLe_iff, Finset.sum_mul]
     exact Finset.sum_congr rfl fun i _ ↦ (hq_le_e i).mul_eq
-  have hstep_decomp : ∀ n : ℕ, (remSeq (n + 1)).1 + ∑ i : Fin N, step n i = (remSeq n).1 := by
+  have hstep_decomp : ∀ n : ℕ, (remSeq (n + 1)).val + ∑ i : Fin N, step n i = (remSeq n).val := by
     intro n
     have hpart :
         (∑ j ∈ tail, dAt n j) + ∑ j ∈ head, dAt n j = ∑ j : Fin (2 ^ N), dAt n j := by
       have h := Finset.sum_filter_add_sum_filter_not (s := Finset.univ)
-        (p := fun j : Fin (2 ^ N) ↦ N ≤ j.1) (dAt n)
+        (p := fun j : Fin (2 ^ N) ↦ N ≤ j.val) (dAt n)
       simpa only [tail, head, not_le] using h
     have hhead : ∑ j ∈ head, dAt n j = ∑ i : Fin N, step n i :=
-      Finset.sum_bij (fun j hj ↦ (⟨j.1, (Finset.mem_filter.mp hj).2⟩ : Fin N))
+      Finset.sum_bij (fun j hj ↦ (⟨j.val, (Finset.mem_filter.mp hj).2⟩ : Fin N))
         (fun _ _ ↦ Finset.mem_univ _)
         (fun _ _ _ _ h ↦ Fin.ext (by simpa using congrArg Fin.val h))
-        (fun i _ ↦ ⟨⟨i.1, i.2.trans_le hN_le⟩,
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.2⟩, Fin.ext rfl⟩)
+        (fun i _ ↦ ⟨⟨i.val, i.isLt.trans_le hN_le⟩,
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.isLt⟩, Fin.ext rfl⟩)
         (fun _ _ ↦ rfl)
     rw [← hhead]
     exact hpart.trans (hdAt n).2.2.2
   have hrem_sum : ∀ K : ℕ,
-      (remSeq K).1 + ∑ n ∈ Finset.range K, ∑ i : Fin N, step n i = e := by
+      (remSeq K).val + ∑ n ∈ Finset.range K, ∑ i : Fin N, step n i = e := by
     intro K
     induction K with
     | zero => simp [remSeq]
     | succ K ih =>
-      rw [Finset.sum_range_succ, ← add_assoc, add_right_comm (remSeq (K + 1)).1 _ _,
+      rw [Finset.sum_range_succ, ← add_assoc, add_right_comm (remSeq (K + 1)).val _ _,
         hstep_decomp K, ih]
   let c : ℝ := 1 - (N : ℝ) / (2 ^ N : ℝ)
   have hc_nn : 0 ≤ c := by
     dsimp [c]; rw [sub_nonneg, div_le_one (by positivity)]; exact_mod_cast hN_le
   have hc_lt : c < 1 := by
     dsimp [c]; rw [sub_lt_self_iff]; positivity
-  have hrem_decay : ∀ n : ℕ, (τ (remSeq n).1).re = c ^ n * (τ e).re := by
+  have hrem_decay : ∀ n : ℕ, (τ (remSeq n).val).re = c ^ n * (τ e).re := by
     intro n
     induction n with
     | zero => simp [remSeq]
@@ -780,22 +804,22 @@ theorem exists_equal_partition_of_no_abelian {M : VonNeumannAlgebra H}
       let j0 : Fin (2 ^ N) := ⟨0, pow_pos (by decide) N⟩
       have hd_re : ∀ j : Fin (2 ^ N), (τ (dAt n j)).re = (τ (dAt n j0)).re := fun j ↦
         re_eq_of_murrayVonNeumannEquiv hτ_tr ((hdAt n).2.2.1 j j0)
-      have htot_re : (τ (remSeq n).1).re = (2 ^ N : ℝ) * (τ (dAt n j0)).re := by
+      have htot_re : (τ (remSeq n).val).re = (2 ^ N : ℝ) * (τ (dAt n j0)).re := by
         rw [← (hdAt n).2.2.2, map_sum, Complex.re_sum,
           Finset.sum_congr rfl fun j _ ↦ hd_re j]
         simp
       have hstep_re : (τ (∑ i : Fin N, step n i)).re = (N : ℝ) * (τ (dAt n j0)).re := by
         rw [map_sum, Complex.re_sum,
-          Finset.sum_congr rfl fun i _ ↦ hd_re ⟨i.1, i.2.trans_le hN_le⟩]
+          Finset.sum_congr rfl fun i _ ↦ hd_re ⟨i.val, i.isLt.trans_le hN_le⟩]
         simp
-      have hnext_re : (τ (remSeq (n + 1)).1).re + (τ (∑ i : Fin N, step n i)).re =
-          (τ (remSeq n).1).re := by
+      have hnext_re : (τ (remSeq (n + 1)).val).re + (τ (∑ i : Fin N, step n i)).re =
+          (τ (remSeq n).val).re := by
         rw [← Complex.add_re, ← map_add, hstep_decomp n]
-      have hval : (τ (remSeq (n + 1)).1).re = c * (τ (remSeq n).1).re := by
-        have h1 : (τ (remSeq (n + 1)).1).re =
-            (τ (remSeq n).1).re - (N : ℝ) * (τ (dAt n j0)).re := by linarith
+      have hval : (τ (remSeq (n + 1)).val).re = c * (τ (remSeq n).val).re := by
+        have h1 : (τ (remSeq (n + 1)).val).re =
+            (τ (remSeq n).val).re - (N : ℝ) * (τ (dAt n j0)).re := by linarith
         have h2 : (N : ℝ) * (τ (dAt n j0)).re =
-            ((N : ℝ) / (2 ^ N : ℝ)) * (τ (remSeq n).1).re := by
+            ((N : ℝ) / (2 ^ N : ℝ)) * (τ (remSeq n).val).re := by
           rw [htot_re]; field_simp
         rw [h1, h2]; dsimp [c]; ring
       rw [hval, ih, pow_succ]; ring
@@ -806,14 +830,14 @@ theorem exists_equal_partition_of_no_abelian {M : VonNeumannAlgebra H}
   have hhas_sum : HasSum (fun n : ℕ ↦ ∑ i : Fin N, (τ (step n i)).re)
       (∑ i : Fin N, (τ (q i)).re) :=
     hasSum_sum fun i _ ↦ hhas_i i
-  have hlim_rem : Tendsto (fun K : ℕ ↦ (τ (remSeq K).1).re) atTop (𝓝 0) := by
+  have hlim_rem : Tendsto (fun K : ℕ ↦ (τ (remSeq K).val).re) atTop (𝓝 0) := by
     simp_rw [hrem_decay]
     simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hc_nn hc_lt).mul_const (τ e).re
   have hlim_sum :
       Tendsto (fun K : ℕ ↦ ∑ n ∈ Finset.range K, ∑ i : Fin N, (τ (step n i)).re)
         atTop (𝓝 (τ e).re) := by
     have heq_seq : ∀ K : ℕ, (∑ n ∈ Finset.range K, ∑ i : Fin N, (τ (step n i)).re) =
-        (τ e).re - (τ (remSeq K).1).re := fun K ↦ by
+        (τ e).re - (τ (remSeq K).val).re := fun K ↦ by
       have h := congrArg (fun x : M ↦ (τ x).re) (hrem_sum K)
       simp only [map_add, map_sum, Complex.add_re, Complex.re_sum] at h
       linarith

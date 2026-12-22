@@ -44,6 +44,12 @@ standard Lean axioms, built on `MG1BusyTransform`, `PollaczekKhinchin`, and `Lin
   `ProbabilityTheory.serviceLaplace_mg1SojournLaw_self`.
 * `ProbabilityTheory.mg1_busyPeriod_expMeasure_witness`,
   `ProbabilityTheory.mg1_busyPeriod_dirac_witness`.
+
+## References
+
+* Yoshiaki Inoue, Michel Mandjes, Liron Ravner, *Structure-Aware Online Optimization of the Age
+  of Information with Unknown System Statistics*, arXiv:2610.13142 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -491,7 +497,8 @@ theorem serviceLaplace_mg1BusyPeriodLaw {μS : Measure ℝ} [IsProbabilityMeasur
     blockSigma_le _ (fun _ _ ↦ hX_meas _) _ (hlt_block n)
   have htau_ge_one (ω : mg1StepSpace) : ((1 : ℕ) : WithTop ℕ) ≤ τ ω := by
     change ((1 : ℕ) : WithTop ℕ) ≤ lindleyFirstReturnWalk (Z ω)
-    rw [lindleyFirstReturnWalk_def]; exact le_hittingAfter (n := 1) (Z ω)
+    rw [lindleyFirstReturnWalk_def]
+    exact Function.start_le_hittingAfter (fun n ↦ lindleyWait 0 (Z ω) (fun _ ↦ 0) n) {0} 1
   have heq_meas (m : ℕ) : MeasurableSet {ω : mg1StepSpace | τ ω = (m : WithTop ℕ)} := by
     cases m with
     | zero =>
@@ -624,7 +631,7 @@ theorem serviceLaplace_mg1BusyPeriodLaw {μS : Measure ℝ} [IsProbabilityMeasur
           have h2 : r_idx ≤ k + 1 := not_lt.mp (mt WithTop.coe_lt_coe.mpr hnot)
           exact WithTop.coe_inj.mpr (Nat.le_antisymm h2 (Nat.succ_le_of_lt h1))
     let πk (ω : mg1StepSpace) (i : Fin k) : ℝ × ℝ := ω i
-    have hπk_meas : Measurable πk := measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+    have hπk_meas : Measurable πk := measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
     let Pair (ω : mg1StepSpace) : (Fin k → ℝ × ℝ) × (ℝ × ℝ) := (πk ω, ω k)
     have hPair_meas : Measurable Pair := hπk_meas.prodMk (measurable_pi_apply k)
     have hPair_prod : P.map Pair = (P.map πk).prod (μS.prod (expMeasure lam)) := by
@@ -632,31 +639,32 @@ theorem serviceLaplace_mg1BusyPeriodLaw {μS : Measure ℝ} [IsProbabilityMeasur
         (measurable_pi_apply k).aemeasurable).mp (hX_indep.indepFun_prefix hX_meas k)
       rwa [hP_eval k] at hp
     let E_pre : Set (Fin k → ℝ × ℝ) :=
-      {q | ∀ j : Fin k, 0 < ∑ i : Fin k, (if i.1 ≤ j.1 then (q i).1 - (q i).2 else 0)}
+      {q | ∀ j : Fin k, 0 < ∑ i : Fin k, (if i.val ≤ j.val then (q i).1 - (q i).2 else 0)}
     have hE_meas : MeasurableSet E_pre := by
       rw [show E_pre = ⋂ j : Fin k, {q : Fin k → ℝ × ℝ | 0 < ∑ i : Fin k,
-          (if i.1 ≤ j.1 then (q i).1 - (q i).2 else 0)} by ext q; simp [E_pre]]
+          (if i.val ≤ j.val then (q i).1 - (q i).2 else 0)} by ext q; simp [E_pre]]
       refine MeasurableSet.iInter fun j ↦ measurableSet_lt measurable_const
         (Finset.measurable_sum _ fun i _ ↦ ?_)
-      by_cases hij : i.1 ≤ j.1 <;> simp only [hij, ↓reduceIte]
+      by_cases hij : i.val ≤ j.val <;> simp only [hij, ↓reduceIte]
       · exact (measurable_fst.comp (measurable_pi_apply i)).sub
           (measurable_snd.comp (measurable_pi_apply i))
       · exact measurable_const
     have hE_iff (ω : mg1StepSpace) : πk ω ∈ E_pre ↔ (k : WithTop ℕ) < τ ω := by
       rw [show τ ω = lindleyFirstReturnWalk (Z ω) from rfl, lt_lindleyFirstReturnWalk_iff]
       have hsum_eq (j : Fin k) :
-          (∑ i : Fin k, (if i.1 ≤ j.1 then (ω i).1 - (ω i).2 else 0)) =
-            walkPartialSum (j.1 + 1) (Z ω) := by
+          (∑ i : Fin k, (if i.val ≤ j.val then (ω i).1 - (ω i).2 else 0)) =
+            walkPartialSum (j.val + 1) (Z ω) := by
         rw [walkPartialSum_def,
-          Fin.sum_univ_eq_sum_range (fun n ↦ if n ≤ j.1 then (ω n).1 - (ω n).2 else 0) k,
-          ← Finset.sum_filter, show (Finset.range k).filter (fun n ↦ n ≤ j.1) =
-            Finset.range (j.1 + 1) by ext n; simp only [Finset.mem_filter, Finset.mem_range]; omega]
+          Fin.sum_univ_eq_sum_range (fun n ↦ if n ≤ j.val then (ω n).1 - (ω n).2 else 0) k,
+          ← Finset.sum_filter, show (Finset.range k).filter (fun n ↦ n ≤ j.val) =
+            Finset.range (j.val + 1) by
+              ext n; simp only [Finset.mem_filter, Finset.mem_range]; omega]
         rfl
       simp only [E_pre, Set.mem_ofPred_eq, πk, hsum_eq]
       exact ⟨fun h j hj ↦ by
         obtain ⟨hj1, _⟩ := Finset.mem_Icc.mp hj
         simpa [Nat.sub_add_cancel hj1] using h ⟨j - 1, by omega⟩,
-        fun h j ↦ h (j.1 + 1) (Finset.mem_Icc.mpr ⟨Nat.le_add_left 1 j.1, j.2⟩)⟩
+        fun h j ↦ h (j.val + 1) (Finset.mem_Icc.mpr ⟨Nat.le_add_left 1 j.val, j.isLt⟩)⟩
     let S_pre (q : Fin k → ℝ × ℝ) : ℝ := ∑ i : Fin k, ((q i).1 - (q i).2)
     let H_pre (q : Fin k → ℝ × ℝ) : ℝ := ∑ i : Fin k, (q i).1
     have hS_eq (ω : mg1StepSpace) : S_pre (πk ω) = walkPartialSum k (Z ω) := by
@@ -752,11 +760,12 @@ theorem serviceLaplace_mg1BusyPeriodLaw {μS : Measure ℝ} [IsProbabilityMeasur
     by_cases hqE : q ∈ E_pre
     · have hS_nn : 0 ≤ S_pre q := by
         rcases Nat.eq_zero_or_pos k with hk0 | hk_pos
-        · exact Finset.sum_nonneg fun i _ ↦ by have hi := i.2; omega
+        · exact Finset.sum_nonneg fun i _ ↦ by have hi := i.isLt; omega
         · have hj := hqE ⟨k - 1, Nat.sub_lt hk_pos Nat.one_pos⟩
-          have hsum_eq : (∑ i : Fin k, (if i.1 ≤ k - 1 then (q i).1 - (q i).2 else 0)) = S_pre q :=
+          have hsum_eq :
+              (∑ i : Fin k, (if i.val ≤ k - 1 then (q i).1 - (q i).2 else 0)) = S_pre q :=
             Finset.sum_congr rfl fun i _ ↦ ite_eq_left_iff.mpr fun h ↦
-              absurd (Nat.le_sub_one_of_lt i.2) h
+              absurd (Nat.le_sub_one_of_lt i.isLt) h
           linarith
       let U := S_pre q + u; have hU_nn : 0 ≤ U := add_nonneg hS_nn hu_nn
       have hintL : (∫ a, gL (q, (u, a)) ∂expMeasure lam) =

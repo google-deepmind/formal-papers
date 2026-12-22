@@ -109,7 +109,7 @@ private theorem isIntegral_two_mul_cos_pi_div (m : ℕ) :
     let ζ : ℂ := Complex.exp ((θ : ℂ) * Complex.I)
     have hm_ne : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hm
     have hpow : ζ ^ (2 * m) = 1 := by
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       have harg : ((2 * m : ℕ) : ℂ) * ((θ : ℂ) * Complex.I) = 2 * Real.pi * Complex.I := by
         simp only [θ, Nat.cast_mul, Nat.cast_ofNat, Complex.ofReal_div, Complex.ofReal_natCast]
         field_simp [hm_ne]
@@ -173,7 +173,7 @@ private theorem isTorsionFree_finsupp_of_subalgebra_real {I : Type*} (R : Subalg
   · right
     refine Finsupp.ext fun i ↦ ?_
     have hi := congrArg (fun f : I →₀ R ↦ f i) hnx
-    simp only [Finsupp.coe_smul, Pi.smul_apply, Finsupp.coe_zero, Pi.zero_apply] at hi
+    simp only [FunLike.coe_smul, Pi.smul_apply, FunLike.coe_zero, Pi.zero_apply] at hi
     exact (Module.isTorsionFree_iff_smul_eq_zero.mp hTF_R n (x i) hi).resolve_left hn
 
 end Helpers
@@ -266,15 +266,15 @@ theorem exists_finiteIndexNormalSubgroup_disjoint_and_le_index
   obtain ⟨H, hH⟩ := exists_finiteIndexNormalSubgroup_disjoint_finset (S ∪ D) h1F
   refine ⟨H, fun s hs ↦ hH s (Finset.mem_union_left D hs), ?_⟩
   have hFinQ : Finite (G ⧸ H.toSubgroup) := Subgroup.finite_quotient_of_finiteIndex
-  let q : T → G ⧸ H.toSubgroup := fun x ↦ (x.1 : G ⧸ H.toSubgroup)
+  let q : T → G ⧸ H.toSubgroup := fun x ↦ (x.val : G ⧸ H.toSubgroup)
   have hq : Function.Injective q := by
     intro x y hxy
     by_contra hne
-    have hval : x.1 ≠ y.1 := fun h ↦ hne (Subtype.ext h)
-    have hmemH : x.1⁻¹ * y.1 ∈ H.toSubgroup := QuotientGroup.eq.mp hxy
-    have hmemD : x.1⁻¹ * y.1 ∈ D :=
-      Finset.mem_image.mpr ⟨(x.1, y.1), Finset.mem_filter.mpr
-        ⟨Finset.mem_product.mpr ⟨x.2, y.2⟩, hval⟩, rfl⟩
+    have hval : x.val ≠ y.val := fun h ↦ hne (Subtype.ext h)
+    have hmemH : x.val⁻¹ * y.val ∈ H.toSubgroup := QuotientGroup.eq.mp hxy
+    have hmemD : x.val⁻¹ * y.val ∈ D :=
+      Finset.mem_image.mpr ⟨(x.val, y.val), Finset.mem_filter.mpr
+        ⟨Finset.mem_product.mpr ⟨x.property, y.property⟩, hval⟩, rfl⟩
     exact hH _ (Finset.mem_union_right S hmemD) hmemH
   have hle : Nat.card T ≤ Nat.card (G ⧸ H.toSubgroup) := Nat.card_le_card_of_injective q hq
   rw [Nat.card_eq_fintype_card, Fintype.card_coe, hT_card] at hle

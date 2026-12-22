@@ -53,6 +53,11 @@ corollary for meromorphic functions with finitely many poles and zeros.
   `Complex.isFiniteOrder_csin`, `Complex.infinite_zeros_csin`,
   `Complex.not_exists_polynomial_mul_cexp_csin`, `Complex.infinite_zeros_inv_Gamma`:
   positive and negative witnesses demonstrating sharpness of the order and finite-zero hypotheses.
+
+## References
+
+* Sebastian Eterović, Adele Padgett, *Some equations involving the gamma function*,
+  arXiv:2310.01658 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

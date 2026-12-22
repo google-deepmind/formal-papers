@@ -26,6 +26,12 @@ and `(-∞, 0)`, continuity, and differentiation with derivative `(1 - x ^ 2)⁻
   strict antitonicity, and bijections `(1, ∞) → (0, ∞)` and `(-∞, -1) → (-∞, 0)`.
 * `Real.continuousAt_arcoth`, `Real.hasDerivAt_arcoth`, `Real.differentiableAt_arcoth`,
   `Real.deriv_arcoth`, `HasDerivAt.arcoth`: continuity and calculus on `|x| > 1`.
+
+## References
+
+* Quinn T. Kolt, Steven J. Kilner, David L. Farnsworth, *A table of Legendre-transformation
+  pairs with methodologies for construction, authentication, and approximation of pairs*,
+  arXiv:2208.05043 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -105,9 +111,9 @@ theorem arcoth_coth {x : ℝ} (hx : x ≠ 0) : arcoth (coth x) = x := by
   have hc : 1 < |coth x| := by
     rcases lt_or_gt_of_ne hx with hlt | hgt
     · rw [abs_of_neg (coth_neg_of_neg hlt)]
-      linarith [coth_lt_neg_one_of_neg hlt]
+      linarith [coth_lt_neg_one hlt]
     · rw [abs_of_pos (coth_pos_of_pos hgt)]
-      exact one_lt_coth_of_pos hgt
+      exact coth_gt_one hgt
   rw [arcoth_eq_artanh_inv hc, coth_eq_inv_tanh, inv_inv, artanh_tanh]
 
 /-- Strict positivity `0 < arcoth x` for `1 < x`. -/
@@ -144,7 +150,7 @@ theorem bijOn_arcoth_Ioi : BijOn arcoth (Ioi 1) (Ioi 0) :=
     ⟨fun _ hx ↦ coth_arcoth ((mem_Ioi.mp hx).trans_le (le_abs_self _)),
       fun _ hy ↦ arcoth_coth (mem_Ioi.mp hy).ne'⟩
     (fun _ hx ↦ arcoth_pos hx)
-    (fun _ hy ↦ one_lt_coth_of_pos hy)
+    (fun _ hy ↦ coth_gt_one hy)
 
 /-- `Real.arcoth` maps `(-∞, -1)` bijectively onto `(-∞, 0)` with inverse `Real.coth`. -/
 theorem bijOn_arcoth_Iio : BijOn arcoth (Iio (-1)) (Iio 0) :=
@@ -154,7 +160,7 @@ theorem bijOn_arcoth_Iio : BijOn arcoth (Iio (-1)) (Iio 0) :=
         linarith [mem_Iio.mp hx]),
       fun _ hy ↦ arcoth_coth (mem_Iio.mp hy).ne⟩
     (fun _ hx ↦ arcoth_neg_of_lt_neg_one hx)
-    (fun _ hy ↦ coth_lt_neg_one_of_neg hy)
+    (fun _ hy ↦ coth_lt_neg_one hy)
 
 /-! ### Continuity and differentiation on `|x| > 1` -/
 

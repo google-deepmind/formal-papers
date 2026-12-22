@@ -24,6 +24,12 @@ same positive common difference `d : ℤ`, i.e.,
 
 * `Finset.card_add_eq_iff_same_step_arithProg`: equality characterization
   `#(A + B) = #A + #B - 1 ↔ ∃ a b d : ℤ, 0 < d ∧ ...` for `2 ≤ #A` and `2 ≤ #B`.
+
+## References
+
+* Ryann Cartor, Rafael G. L. D'Oliveira, Salim El Rouayheb, Daniel Heinlein, David Karpuk, et
+  al., *Secure Distributed Matrix Multiplication with Precomputation*, arXiv:2405.06121 (2026)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -99,7 +105,7 @@ private lemma image_Icc_arithProg_add {a b d m n : ℤ} (hm : 0 ≤ m) (hn : 0 �
 
 private lemma erase_nonempty_of_two_le {S : Finset ℤ} (hS : 2 ≤ #S) (x : ℤ) :
     (S.erase x).Nonempty := by
-  rw [Finset.nonempty_iff_ne_empty]
+  rw [← Finset.ne_empty_iff_nonempty]
   intro h_empty
   by_cases hx : x ∈ S
   · have hcard := Finset.card_erase_of_mem hx

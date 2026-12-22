@@ -58,6 +58,11 @@ hypercubes and hypercube tilings of `Fin n → ℝ` (with Lebesgue product measu
   `EuclideanGeometry.IsLatticeHypercubeTiling.isEquitransitive`,
   `EuclideanGeometry.BolcskeiConjectureAt`, `EuclideanGeometry.BolcskeiConjecture`,
   `EuclideanGeometry.standardUnitCubeTiling`.
+
+## References
+
+* Jakob Führer, *Filling space with hypercubes of two sizes -- The pythagorean tiling in higher
+  dimensions*, arXiv:2204.11529 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -271,7 +276,7 @@ theorem volume_closedHypercube_inter_eq_zero_iff {c₁ c₂ : Fin n → ℝ} {r�
   · intro hvol; rw [Set.disjoint_iff_inter_eq_empty]; by_contra hne
     have hpos : 0 < volume (openHypercube c₁ r₁ ∩ openHypercube c₂ r₂) :=
       ((isOpen_openHypercube c₁ r₁).inter (isOpen_openHypercube c₂ r₂)).measure_pos volume
-        (Set.nonempty_iff_ne_empty.mpr hne)
+        (Set.ne_empty_iff_nonempty.mp hne)
     exact hpos.not_ge ((measure_mono (Set.inter_subset_inter
       (openHypercube_subset_closedHypercube c₁ r₁)
       (openHypercube_subset_closedHypercube c₂ r₂))).trans_eq hvol)
@@ -1032,10 +1037,10 @@ theorem mem_matrixLattice_iff {B : Matrix (Fin n) (Fin n) ℝ} {x : Fin n → �
 
 private def matrixLinearEquiv {B : Matrix (Fin n) (Fin n) ℝ} (hB : B.det ≠ 0) :
     (Fin n → ℝ) ≃ₗ[ℝ] (Fin n → ℝ) :=
-  LinearMap.equivOfDetNeZero (Matrix.toLin' B) (by rwa [LinearMap.det_toLin'])
+  LinearMap.equivOfDetNeZero B.mulVecLin (by rwa [Matrix.det_mulVecLin])
 
 private lemma matrixLinearEquiv_apply {B : Matrix (Fin n) (Fin n) ℝ} (hB : B.det ≠ 0)
-    (x : Fin n → ℝ) : matrixLinearEquiv hB x = B *ᵥ x := Matrix.toLin'_apply B x
+    (x : Fin n → ℝ) : matrixLinearEquiv hB x = B *ᵥ x := Matrix.mulVecLin_apply B x
 
 private def matrixBasis {B : Matrix (Fin n) (Fin n) ℝ} (hB : B.det ≠ 0) :
     Module.Basis (Fin n) ℝ (Fin n → ℝ) :=
@@ -1093,8 +1098,8 @@ theorem volume_fundamentalDomain_matrixLattice (B : Matrix (Fin n) (Fin n) ℝ) 
     volume ((fun x ↦ B *ᵥ x) '' halfOpenCornerHypercube (0 : Fin n → ℝ) 1) =
       ENNReal.ofReal |B.det| := by
   have hlin : (fun x ↦ B *ᵥ x) '' halfOpenCornerHypercube (0 : Fin n → ℝ) 1 =
-      (Matrix.toLin' B) '' halfOpenCornerHypercube (0 : Fin n → ℝ) 1 := rfl
-  rw [hlin, Measure.addHaar_image_linearMap, LinearMap.det_toLin',
+      B.mulVecLin '' halfOpenCornerHypercube (0 : Fin n → ℝ) 1 := rfl
+  rw [hlin, Measure.addHaar_image_linearMap, Matrix.det_mulVecLin,
     volume_halfOpenCornerHypercube (0 : Fin n → ℝ) zero_le_one, one_pow, ENNReal.ofReal_one,
     mul_one]
 
@@ -1105,7 +1110,7 @@ private lemma measure_inter_eq_zero_of_measure_iUnion_eq_tsum {ι α : Type*} [C
     (hfin : (∑' i, μ (f i)) ≠ ⊤) (heq : μ (⋃ i, f i) = ∑' i, μ (f i))
     {i j : ι} (hij : i ≠ j) : μ (f i ∩ f j) = 0 := by
   classical
-  let R : Set α := ⋃ k : {k : ι // k ≠ i ∧ k ≠ j}, f k.1
+  let R : Set α := ⋃ k : {k : ι // k ≠ i ∧ k ≠ j}, f k.val
   have hUnion : (⋃ k, f k) = f i ∪ f j ∪ R := by
     ext x; simp only [Set.mem_iUnion, Set.mem_union, R]
     constructor
@@ -1118,26 +1123,26 @@ private lemma measure_inter_eq_zero_of_measure_iUnion_eq_tsum {ι α : Type*} [C
     · rintro ((h | h) | ⟨k, hk⟩)
       · exact ⟨i, h⟩
       · exact ⟨j, h⟩
-      · exact ⟨k.1, hk⟩
+      · exact ⟨k.val, hk⟩
   have hS2 : ∑' k, μ (f k) =
-      μ (f i) + μ (f j) + ∑' k : {k : ι // k ≠ i ∧ k ≠ j}, μ (f k.1) := by
+      μ (f i) + μ (f j) + ∑' k : {k : ι // k ≠ i ∧ k ≠ j}, μ (f k.val) := by
     let S2 : Finset ι := {i, j}
     have hsplit : ∑' k, μ (f k) =
-        (∑ k ∈ S2, μ (f k)) + ∑' k : ((S2 : Set ι)ᶜ : Set ι), μ (f k.1) :=
+        (∑ k ∈ S2, μ (f k)) + ∑' k : ((S2 : Set ι)ᶜ : Set ι), μ (f k.val) :=
       (sum_add_tsum_compl S2 fun k ↦ μ (f k)).symm
     rw [Finset.sum_pair hij] at hsplit
     refine hsplit.trans ?_; congr 1
     let e : {k : ι // k ∈ (S2 : Set ι)ᶜ} ≃ {k : ι // k ≠ i ∧ k ≠ j} :=
       Equiv.subtypeEquivRight fun k ↦ by
         simp [S2, Set.mem_compl_iff, not_or]
-    exact Equiv.tsum_eq e (fun k ↦ μ (f k.1))
+    exact Equiv.tsum_eq e (fun k ↦ μ (f k.val))
   have hle : μ (f i ∪ f j ∪ R) + μ (f i ∩ f j) ≤ ∑' k, μ (f k) := by
     calc μ (f i ∪ f j ∪ R) + μ (f i ∩ f j)
         ≤ (μ (f i ∪ f j) + μ R) + μ (f i ∩ f j) :=
           add_le_add_left (measure_union_le (f i ∪ f j) R) _
       _ = (μ (f i ∪ f j) + μ (f i ∩ f j)) + μ R := by ac_rfl
       _ = μ (f i) + μ (f j) + μ R := by rw [measure_union_add_inter (f i) (hf j)]
-      _ ≤ μ (f i) + μ (f j) + ∑' k : {k : ι // k ≠ i ∧ k ≠ j}, μ (f k.1) :=
+      _ ≤ μ (f i) + μ (f j) + ∑' k : {k : ι // k ≠ i ∧ k ≠ j}, μ (f k.val) :=
           add_le_add_right (measure_iUnion_le _) _
       _ = ∑' k, μ (f k) := hS2.symm
   rw [← hUnion, heq] at hle

@@ -74,6 +74,11 @@ strictly non-convex intersecting-union witnesses on `PaperLib.Geometry.Hyperboli
   `Metric.hyperboloidSpace_real_geodesicConvexHull_union_near_witness`:
   nontrivial witnesses on $\mathbb{R}$, `KleinBall (EuclideanSpace ℝ (Fin 2))`,
   `HyperboloidSpace (EuclideanSpace ℝ (Fin 2))`, and `HyperboloidSpace ℝ`.
+
+## References
+
+* Shih-Yu Chang, *Geometric Approach For Majorizing Measures on Hadamard Manifolds*,
+  arXiv:2208.03400 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -393,7 +398,7 @@ private lemma hyperboloidSpace_geodesicSegment_eq_pos_comb {x y : HyperboloidSpa
 preimage $\{p \in \mathrm{KleinBall}(E) \mid p.\mathrm{toBall}.1 \in W\}$ is geodesically convex
 in `PaperLib.Geometry.Hyperbolic.KleinBall E`. -/
 theorem isGeodesicallyConvex_preimage_toBall_of_convex {W : Set E} (hW : Convex ℝ W) :
-    IsGeodesicallyConvex {p : PaperLib.Geometry.Hyperbolic.KleinBall E | p.toBall.1 ∈ W} := by
+    IsGeodesicallyConvex {p : PaperLib.Geometry.Hyperbolic.KleinBall E | p.toBall.val ∈ W} := by
   rw [isGeodesicallyConvex_iff]; intro γ x y hγ hx hy t ht
   set e := PaperLib.Geometry.Hyperbolic.hyperboloidToKlein (E := E)
   obtain ⟨a, b, ha, hb, hcomb⟩ :=
@@ -409,20 +414,20 @@ theorem isGeodesicallyConvex_preimage_toBall_of_convex {W : Set E} (hW : Convex 
     simpa only [Function.comp_apply, Prod.snd_add, Prod.smul_snd] using congrArg Prod.snd hcomb
   have hspatial (z : PaperLib.Geometry.Hyperbolic.KleinBall E) :
       ((e.symm z).toHyperboloid : ℝ × E).2 =
-        ((e.symm z).toHyperboloid : ℝ × E).1 • z.toBall.1 := by
+        ((e.symm z).toHyperboloid : ℝ × E).1 • z.toBall.val := by
     have h := val_hyperboloidToKlein (e.symm z); rw [e.apply_symm_apply] at h
     rw [h, smul_smul, mul_inv_cancel₀ (e.symm z).time_pos.ne', one_smul]
-  have hpt_val : (γ t).toBall.1 =
+  have hpt_val : (γ t).toBall.val =
       ((pt.toHyperboloid : ℝ × E).1)⁻¹ • (pt.toHyperboloid : ℝ × E).2 := by
     have h := val_hyperboloidToKlein pt; rwa [e.apply_symm_apply] at h
   set α := a * (px.toHyperboloid : ℝ × E).1 / (pt.toHyperboloid : ℝ × E).1
   set β := b * (py.toHyperboloid : ℝ × E).1 / (pt.toHyperboloid : ℝ × E).1
   have hαβ : α + β = 1 := by simp only [α, β]; rw [← add_div, ← hfst, div_self ht_pos.ne']
-  have hval : (γ t).toBall.1 = α • x.toBall.1 + β • y.toBall.1 := by
+  have hval : (γ t).toBall.val = α • x.toBall.val + β • y.toBall.val := by
     rw [hpt_val, hsnd, hspatial x, hspatial y, smul_add, smul_smul, smul_smul, smul_smul,
       smul_smul]
     congr 2 <;> simp only [α, β] <;> ring
-  change (γ t).toBall.1 ∈ W; rw [hval]
+  change (γ t).toBall.val ∈ W; rw [hval]
   exact hW hx hy (div_nonneg (mul_nonneg ha hx_pos.le) ht_pos.le)
     (div_nonneg (mul_nonneg hb hy_pos.le) ht_pos.le) hαβ
 
@@ -432,15 +437,15 @@ radially scaled point $t \cdot p$ lies in $C$. -/
 theorem kleinBall_radial_mem_of_isGeodesicallyConvex {C : Set (KleinBall E)}
     (hC : IsGeodesicallyConvex C) (h0 : PaperLib.Geometry.Hyperbolic.KleinBall.origin ∈ C)
     {p : PaperLib.Geometry.Hyperbolic.KleinBall E} (hp : p ∈ C) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1)
-    (htp : t • p.toBall.1 ∈ ball (0 : E) 1) :
-    PaperLib.Geometry.Hyperbolic.KleinBall.ofBall ⟨t • p.toBall.1, htp⟩ ∈ C := by
-  by_cases hp0 : p.toBall.1 = 0
-  · have hEq : PaperLib.Geometry.Hyperbolic.KleinBall.ofBall ⟨t • p.toBall.1, htp⟩ =
+    (htp : t • p.toBall.val ∈ ball (0 : E) 1) :
+    PaperLib.Geometry.Hyperbolic.KleinBall.ofBall ⟨t • p.toBall.val, htp⟩ ∈ C := by
+  by_cases hp0 : p.toBall.val = 0
+  · have hEq : PaperLib.Geometry.Hyperbolic.KleinBall.ofBall ⟨t • p.toBall.val, htp⟩ =
         KleinBall.origin := by apply KleinBall.ext; simp [hp0]
     rwa [hEq]
-  set r := ‖p.toBall.1‖
+  set r := ‖p.toBall.val‖
   have hr_pos : 0 < r := norm_pos_iff.mpr hp0; have hr_lt : r < 1 := p.norm_lt_one
-  set e : E := r⁻¹ • p.toBall.1
+  set e : E := r⁻¹ • p.toBall.val
   have he : ‖e‖ = 1 := by
     simp only [e, norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos hr_pos]
     exact inv_mul_cancel₀ hr_pos.ne'
@@ -463,7 +468,7 @@ theorem kleinBall_radial_mem_of_isGeodesicallyConvex {C : Set (KleinBall E)}
   have hs : s ∈ Icc (0 : ℝ) 1 :=
     ⟨div_nonneg (Real.artanh_nonneg (mul_nonneg ht.1 hr_pos.le)) hL_pos.le,
       (div_le_one hL_pos).mpr hle_L⟩
-  have hγs_eq : γ s = PaperLib.Geometry.Hyperbolic.KleinBall.ofBall ⟨t • p.toBall.1, htp⟩ := by
+  have hγs_eq : γ s = PaperLib.Geometry.Hyperbolic.KleinBall.ofBall ⟨t • p.toBall.val, htp⟩ := by
     apply PaperLib.Geometry.Hyperbolic.KleinBall.ext
     have hlm : AffineMap.lineMap (0 : ℝ) L s = Real.artanh (t * r) := by
       rw [AffineMap.lineMap_apply_ring', sub_zero, add_zero]
@@ -544,28 +549,28 @@ theorem kleinBall_geodesicConvexHull_iUnion_near {ι : Sort*}
     by_contra h
     rw [not_nonempty_iff_eq_empty] at h; rw [h, geodesicConvexHull_empty] at hq; exact hq
   obtain ⟨_, hmem⟩ := hne_U; obtain ⟨i₀, _⟩ := mem_iUnion.mp hmem
-  by_cases hq0 : q.toBall.1 = 0
+  by_cases hq0 : q.toBall.val = 0
   · refine ⟨KleinBall.origin, mem_iUnion.mpr ⟨i₀, mem_iInter.mp h0 i₀⟩, ?_⟩
     have hqe : q = KleinBall.origin := KleinBall.ext hq0
     rw [hqe, dist_self]; exact Real.arsinh_nonneg_iff.mpr zero_le_one
-  let toE : PaperLib.Geometry.Hyperbolic.KleinBall E → E := fun p ↦ p.toBall.1
+  let toE : PaperLib.Geometry.Hyperbolic.KleinBall E → E := fun p ↦ p.toBall.val
   have hW_hull : geodesicConvexHull (⋃ i, V i) ⊆
-      {p : KleinBall E | p.toBall.1 ∈ convexHull ℝ (toE '' (⋃ i, V i))} :=
+      {p : KleinBall E | p.toBall.val ∈ convexHull ℝ (toE '' (⋃ i, V i))} :=
     geodesicConvexHull_min
       (fun p hp ↦ subset_convexHull ℝ _ (mem_image_of_mem toE hp))
       (isGeodesicallyConvex_preimage_toBall_of_convex (convex_convexHull ℝ _))
-  have hqW : q.toBall.1 ∈ convexHull ℝ (toE '' (⋃ i, V i)) := hW_hull hq
+  have hqW : q.toBall.val ∈ convexHull ℝ (toE '' (⋃ i, V i)) := hW_hull hq
   rw [_root_.convexHull_eq] at hqW
   obtain ⟨κ, s, lam, z, hlam_nn, hlam_sum, hz_mem, hcm⟩ := hqW
-  have hcm_eq : ∑ j ∈ s, lam j • z j = q.toBall.1 := by
+  have hcm_eq : ∑ j ∈ s, lam j • z j = q.toBall.val := by
     simpa only [Finset.centerMass, hlam_sum, inv_one, one_smul] using hcm
-  have hsum_inner : ∑ j ∈ s, lam j * ⟪q.toBall.1, z j⟫_ℝ = ‖q.toBall.1‖ ^ 2 := by
-    calc ∑ j ∈ s, lam j * ⟪q.toBall.1, z j⟫_ℝ
-        = ∑ j ∈ s, ⟪q.toBall.1, lam j • z j⟫_ℝ :=
+  have hsum_inner : ∑ j ∈ s, lam j * ⟪q.toBall.val, z j⟫_ℝ = ‖q.toBall.val‖ ^ 2 := by
+    calc ∑ j ∈ s, lam j * ⟪q.toBall.val, z j⟫_ℝ
+        = ∑ j ∈ s, ⟪q.toBall.val, lam j • z j⟫_ℝ :=
           Finset.sum_congr rfl fun j _ ↦ (real_inner_smul_right _ _ _).symm
-      _ = ⟪q.toBall.1, ∑ j ∈ s, lam j • z j⟫_ℝ := (inner_sum _ _ _).symm
-      _ = ‖q.toBall.1‖ ^ 2 := by rw [hcm_eq, real_inner_self_eq_norm_sq]
-  have hex : ∃ j ∈ s, ‖q.toBall.1‖ ^ 2 ≤ ⟪q.toBall.1, z j⟫_ℝ := by
+      _ = ⟪q.toBall.val, ∑ j ∈ s, lam j • z j⟫_ℝ := (inner_sum _ _ _).symm
+      _ = ‖q.toBall.val‖ ^ 2 := by rw [hcm_eq, real_inner_self_eq_norm_sq]
+  have hex : ∃ j ∈ s, ‖q.toBall.val‖ ^ 2 ≤ ⟪q.toBall.val, z j⟫_ℝ := by
     by_contra hall; push Not at hall
     have hs_pos : ∃ j ∈ s, 0 < lam j := by
       by_contra hnone; push Not at hnone
@@ -573,26 +578,26 @@ theorem kleinBall_geodesicConvexHull_iUnion_near {ι : Sort*}
         Finset.sum_eq_zero fun j hj ↦ le_antisymm (hnone j hj) (hlam_nn j hj)
       linarith
     obtain ⟨j₀, hj₀, hlam₀⟩ := hs_pos
-    have hlt_sum : ∑ j ∈ s, lam j * ⟪q.toBall.1, z j⟫_ℝ <
-        ∑ j ∈ s, lam j * ‖q.toBall.1‖ ^ 2 :=
+    have hlt_sum : ∑ j ∈ s, lam j * ⟪q.toBall.val, z j⟫_ℝ <
+        ∑ j ∈ s, lam j * ‖q.toBall.val‖ ^ 2 :=
       Finset.sum_lt_sum
         (fun j hj ↦ mul_le_mul_of_nonneg_left (hall j hj).le (hlam_nn j hj))
         ⟨j₀, hj₀, mul_lt_mul_of_pos_left (hall j₀ hj₀) hlam₀⟩
     rw [← Finset.sum_mul, hlam_sum, one_mul] at hlt_sum; linarith
   obtain ⟨j, hj, hinner⟩ := hex
   obtain ⟨p, hpU, hpz⟩ := hz_mem j hj; obtain ⟨i, hpi⟩ := mem_iUnion.mp hpU
-  rw [show z j = p.toBall.1 from hpz.symm] at hinner
-  have hp0 : p.toBall.1 ≠ 0 := by
+  rw [show z j = p.toBall.val from hpz.symm] at hinner
+  have hp0 : p.toBall.val ≠ 0 := by
     intro h0p; rw [h0p, inner_zero_right] at hinner
     linarith [sq_pos_of_pos (norm_pos_iff.mpr hq0)]
-  set t : ℝ := min 1 (⟪q.toBall.1, p.toBall.1⟫_ℝ / ‖p.toBall.1‖ ^ 2)
+  set t : ℝ := min 1 (⟪q.toBall.val, p.toBall.val⟫_ℝ / ‖p.toBall.val‖ ^ 2)
   have ht0 : 0 ≤ t := le_min zero_le_one
-    (div_nonneg ((sq_nonneg ‖q.toBall.1‖).trans hinner) (sq_nonneg _))
-  have htp_ball : t • p.toBall.1 ∈ ball (0 : E) 1 := by
+    (div_nonneg ((sq_nonneg ‖q.toBall.val‖).trans hinner) (sq_nonneg _))
+  have htp_ball : t • p.toBall.val ∈ ball (0 : E) 1 := by
     rw [mem_ball_zero_iff, norm_smul, Real.norm_eq_abs, abs_of_nonneg ht0]
-    nlinarith [p.norm_lt_one, norm_nonneg p.toBall.1, min_le_left (1 : ℝ)
-      (⟪q.toBall.1, p.toBall.1⟫_ℝ / ‖p.toBall.1‖ ^ 2)]
-  let w : KleinBall E := KleinBall.ofBall ⟨t • p.toBall.1, htp_ball⟩
+    nlinarith [p.norm_lt_one, norm_nonneg p.toBall.val, min_le_left (1 : ℝ)
+      (⟪q.toBall.val, p.toBall.val⟫_ℝ / ‖p.toBall.val‖ ^ 2)]
+  let w : KleinBall E := KleinBall.ofBall ⟨t • p.toBall.val, htp_ball⟩
   have hw_mem : w ∈ V i :=
     kleinBall_radial_mem_of_isGeodesicallyConvex (hV i) (mem_iInter.mp h0 i) hpi
       ⟨ht0, min_le_left _ _⟩ htp_ball
@@ -1269,8 +1274,8 @@ theorem ediam_geodesicConvexHull_pair_zero_two :
   ediam_geodesicConvexHull_eq ({0, 2} : Set ℝ)
 
 private def kleinOrthogAxis : Fin 2 → Set (KleinBall (EuclideanSpace ℝ (Fin 2)))
-  | 0 => {u | u.toBall.1 0 ∈ Icc (0 : ℝ) (1 / 2) ∧ u.toBall.1 1 = 0}
-  | 1 => {u | u.toBall.1 0 = 0 ∧ u.toBall.1 1 ∈ Icc (0 : ℝ) (1 / 2)}
+  | 0 => {u | u.toBall.val 0 ∈ Icc (0 : ℝ) (1 / 2) ∧ u.toBall.val 1 = 0}
+  | 1 => {u | u.toBall.val 0 = 0 ∧ u.toBall.val 1 ∈ Icc (0 : ℝ) (1 / 2)}
 
 private lemma norm_toLp_fin_two_sq (a b : ℝ) :
     ‖(WithLp.toLp 2 ![a, b] : EuclideanSpace ℝ (Fin 2))‖ ^ 2 = a ^ 2 + b ^ 2 := by
@@ -1282,13 +1287,13 @@ private lemma isGeodesicallyConvex_kleinOrthogAxis (i : Fin 2) :
   fin_cases i
   · change IsGeodesicallyConvex
       {u : PaperLib.Geometry.Hyperbolic.KleinBall (EuclideanSpace ℝ (Fin 2)) |
-        u.toBall.1 ∈ {x : EuclideanSpace ℝ (Fin 2) | x 0 ∈ Icc (0 : ℝ) (1 / 2) ∧ x 1 = 0}}
+        u.toBall.val ∈ {x : EuclideanSpace ℝ (Fin 2) | x 0 ∈ Icc (0 : ℝ) (1 / 2) ∧ x 1 = 0}}
     refine isGeodesicallyConvex_preimage_toBall_of_convex fun x hx y hy a b ha hb hab ↦ ?_
     simp only [mem_ofPred_eq, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul] at hx hy ⊢
     exact ⟨⟨by nlinarith [hx.1.1, hy.1.1], by nlinarith [hx.1.2, hy.1.2]⟩, by simp [hx.2, hy.2]⟩
   · change IsGeodesicallyConvex
       {u : PaperLib.Geometry.Hyperbolic.KleinBall (EuclideanSpace ℝ (Fin 2)) |
-        u.toBall.1 ∈ {x : EuclideanSpace ℝ (Fin 2) | x 0 = 0 ∧ x 1 ∈ Icc (0 : ℝ) (1 / 2)}}
+        u.toBall.val ∈ {x : EuclideanSpace ℝ (Fin 2) | x 0 = 0 ∧ x 1 ∈ Icc (0 : ℝ) (1 / 2)}}
     refine isGeodesicallyConvex_preimage_toBall_of_convex fun x hx y hy a b ha hb hab ↦ ?_
     simp only [mem_ofPred_eq, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul] at hx hy ⊢
     exact ⟨by simp [hx.1, hy.1], ⟨by nlinarith [hx.2.1, hy.2.1], by nlinarith [hx.2.2, hy.2.2]⟩⟩
@@ -1356,7 +1361,8 @@ theorem kleinBall_nonconvex_union_containment_witness :
       le_antisymm (by rwa [Real.cosh_zero]) (by rw [Real.cosh_zero]; exact Real.one_le_cosh _)).symm
   have hq_eq : q = e (HyperboloidSpace.midpoint (e.symm u₀) (e.symm u₁)) := by
     simpa [q, Function.comp_apply] using congrArg e hmid_h
-  have hval_q : q.toBall.1 = (WithLp.toLp 2 ![(1 / 4 : ℝ), 1 / 4] : EuclideanSpace ℝ (Fin 2)) := by
+  have hval_q : q.toBall.val =
+      (WithLp.toLp 2 ![(1 / 4 : ℝ), 1 / 4] : EuclideanSpace ℝ (Fin 2)) := by
     rw [hq_eq, val_hyperboloidToKlein, HyperboloidSpace.val_midpoint,
       TauCeti.hyperboloidNormalize_def]
     simp only [Prod.smul_fst, Prod.smul_snd, Prod.fst_add, Prod.snd_add, smul_eq_mul, smul_add]
@@ -1412,7 +1418,7 @@ the geodesic convex hull of their union is contained in the closed $\mathrm{arsi
 of their union. -/
 theorem hyperboloidSpace_real_geodesicConvexHull_union_near_witness :
     let V : Fin 2 → Set (PaperLib.Geometry.Hyperbolic.HyperboloidSpace ℝ) :=
-      fun i ↦ closedBall PaperLib.Geometry.Hyperbolic.HyperboloidSpace.origin (i.1 + 1 : ℝ)
+      fun i ↦ closedBall PaperLib.Geometry.Hyperbolic.HyperboloidSpace.origin (i.val + 1 : ℝ)
     geodesicConvexHull (⋃ i, V i) ⊆ cthickening (Real.arsinh 1) (⋃ i, V i) := by
   intro V
   let _ : TauCeti.IsCATZeroSpace (PaperLib.Geometry.Hyperbolic.HyperboloidSpace ℝ) :=

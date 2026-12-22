@@ -6,7 +6,9 @@ public import TauCeti.RingTheory.Polynomial.Hermite.Real
 
 import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.Analysis.SpecialFunctions.Hermite.Orthogonality
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 
 /-!
 # Gaussian `Lᵖ` Norms of Normalized Hermite Polynomials
@@ -185,8 +187,8 @@ theorem memLp_normHermite_gaussianReal (d : ℕ) {p : ℝ≥0∞} (hp : p ≠ �
     MemLp (normHermite d) p (gaussianReal 0 1) := by
   by_cases hp0 : p = 0
   · subst hp0
-    exact memLp_zero_iff_aestronglyMeasurable.mpr
-      (stronglyMeasurable_normHermite d).aestronglyMeasurable
+    exact memLp_zero_iff.mpr
+      ⟨(stronglyMeasurable_normHermite d).aestronglyMeasurable, measure_lt_top _ _⟩
   · rw [← integrable_norm_rpow_iff (stronglyMeasurable_normHermite d).aestronglyMeasurable hp0 hp]
     simpa only [Real.norm_eq_abs] using
       integrable_abs_normHermite_rpow_gaussianReal ENNReal.toReal_nonneg d
@@ -295,7 +297,7 @@ private lemma memLp_exp_shift_gaussianReal (t : ℝ) {p : ℝ≥0∞} (hp : p �
   have hcont : Continuous (fun x : ℝ ↦ Real.exp (t * x - t ^ 2 / 2)) := by fun_prop
   by_cases hp0 : p = 0
   · subst hp0
-    exact memLp_zero_iff_aestronglyMeasurable.mpr hcont.aestronglyMeasurable
+    exact memLp_zero_iff.mpr ⟨hcont.aestronglyMeasurable, measure_lt_top _ _⟩
   · rw [← integrable_norm_rpow_iff hcont.aestronglyMeasurable hp0 hp]
     have hfun : (fun x : ℝ ↦ ‖Real.exp (t * x - t ^ 2 / 2)‖ ^ p.toReal) =
         fun x : ℝ ↦ Real.exp (p.toReal * (t * x - t ^ 2 / 2)) := by
@@ -313,7 +315,7 @@ private lemma integrable_aeval_mul_exp_shift (p : ℤ[X]) (t : ℝ) :
     rw [Polynomial.eval_map, Polynomial.aeval_def, algebraMap_int_eq]
   have hp : MemLp (fun x : ℝ ↦ Polynomial.aeval x p) 2 (gaussianReal 0 1) := by
     rw [heq]
-    exact TauCeti.memLp_two_eval_gaussianReal 0 1 (p.map (Int.castRingHom ℝ))
+    exact TauCeti.memLp_eval_gaussianReal 0 1 (p.map (Int.castRingHom ℝ)) ENNReal.ofNat_ne_top
   exact hp.integrable_mul (memLp_exp_shift_gaussianReal (p := 2) t ENNReal.ofNat_ne_top)
 
 /-- Gaussian shift-exponential generating identity for the probabilists' Hermite polynomials:
@@ -506,7 +508,7 @@ theorem factorial_le_exp_mul_pow_div_exp {d : ℕ} (hd : 1 ≤ d) :
       calc ((k : ℝ) / ((k : ℝ) + 1)) ^ (k + 1)
         _ ≤ Real.exp (-(1 / ((k : ℝ) + 1))) ^ (k + 1) :=
           pow_le_pow_left₀ (div_nonneg hk_pos.le hk1_pos.le) hstep_base (k + 1)
-        _ = Real.exp (((k + 1 : ℕ) : ℝ) * (-(1 / ((k : ℝ) + 1)))) := by rw [← Real.exp_nat_mul]
+        _ = Real.exp (((k + 1 : ℕ) : ℝ) * (-(1 / ((k : ℝ) + 1)))) := by rw [← exp_natCast_mul]
         _ = Real.exp (-1) := by congr 1; push_cast; field_simp [hk1_pos.ne']
         _ = (Real.exp 1)⁻¹ := Real.exp_neg 1
     have he_le : Real.exp 1 ≤ (((k : ℝ) + 1) / (k : ℝ)) ^ (k + 1) := by
@@ -541,7 +543,7 @@ theorem rpow_div_sqrt_le_normHermiteLpNorm {q : ℝ} (hq : 1 < q) {d : ℕ} (hd 
   have he_pos : (0 : ℝ) < Real.exp 1 := Real.exp_pos 1
   have hfac_pos : (0 : ℝ) < (d.factorial : ℝ) := Nat.cast_pos.mpr d.factorial_pos
   have hpow_eq : (d : ℝ) ^ d * Real.exp (-(d : ℝ)) = ((d : ℝ) / Real.exp 1) ^ d := by
-    rw [div_pow, div_eq_mul_inv, ← inv_pow, ← Real.exp_neg, ← Real.exp_nat_mul]
+    rw [div_pow, div_eq_mul_inv, ← inv_pow, ← Real.exp_neg, ← exp_natCast_mul]
     simp
   have hratio :
       1 / (Real.exp 1 * (d : ℝ)) ≤ (d : ℝ) ^ d * Real.exp (-(d : ℝ)) / (d.factorial : ℝ) := by

@@ -710,7 +710,7 @@ theorem isWeightedZeroSumSeq_unitSet_prime_iff {p : ℕ} (hp : p.Prime) (hodd : 
       have hall_unit : ∀ i : Fin L.length, e L[i] ∈ unitSet (p ^ 1) := by
         intro i
         have hLi_ne : L[i] ≠ 0 := by
-          have hmem : L[i] ∈ L := List.getElem_mem i.2
+          have hmem : L[i] ∈ L := List.getElem_mem i.isLt
           simpa [L] using (List.mem_filter.mp hmem).2
         have hLi_unit : L[i] ∈ unitSet p := (mem_unitSet_prime_iff hp).mpr hLi_ne
         exact himg ▸ ⟨L[i], hLi_unit, rfl⟩

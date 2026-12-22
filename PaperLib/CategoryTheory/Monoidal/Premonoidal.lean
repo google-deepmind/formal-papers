@@ -95,6 +95,8 @@ Scoped in `CategoryTheory.BinoidalCategory`:
   **5**, Springer (1971), `doi:10.1007/978-1-4612-9839-7`.
 * Tom Leinster, *Higher Operads, Higher Categories*, London Mathematical Society Lecture Note
   Series **298**, Cambridge University Press (2004), `doi:10.1017/cbo9780511525896`.
+* James Hefford, Aleks Kissinger, *On the Pre- and Promonoidal Structure of Spacetime*,
+  arXiv:2206.09678 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -561,14 +563,14 @@ instance instCategoryCenter (C : Type u) [Category.{v} C] [BinoidalCategory C] :
     Category.{v} (Center C) where
   Hom X Y := { f : X.as ⟶ Y.as // IsCentral f }
   id X := ⟨𝟙 X.as, isCentral_id X.as⟩
-  comp f g := ⟨f.1 ≫ g.1, f.2.comp g.2⟩
+  comp f g := ⟨f.val ≫ g.val, f.property.comp g.property⟩
 
 /-- The center of a premonoidal category is canonically a monoidal category. -/
 instance instMonoidalCategoryCenter (C : Type u) [Category.{v} C] [PremonoidalCategory C] :
     MonoidalCategory (Center C) where
   tensorObj X Y := ⟨X.as ⊗ₚ Y.as⟩
-  whiskerLeft X _ _ g := ⟨X.as ⋉ g.1, g.2.whiskerL X.as⟩
-  whiskerRight f Y := ⟨f.1 ⋊ Y.as, f.2.whiskerR Y.as⟩
+  whiskerLeft X _ _ g := ⟨X.as ⋉ g.val, g.property.whiskerL X.as⟩
+  whiskerRight f Y := ⟨f.val ⋊ Y.as, f.property.whiskerR Y.as⟩
   tensorUnit := ⟨PremonoidalCategory.tensorUnit⟩
   associator X Y Z :=
     { hom := ⟨(PremonoidalCategory.associator X.as Y.as Z.as).hom,
@@ -597,10 +599,10 @@ instance instMonoidalCategoryCenter (C : Type u) [Category.{v} C] [PremonoidalCa
     rw [whiskerR_id, whiskerL_id, Category.id_comp]
   tensorHom_comp_tensorHom {X₁ Y₁ Z₁ X₂ Y₂ Z₂} f₁ f₂ g₁ g₂ := by
     apply Subtype.ext
-    change ((f₁.1 ⋊ X₂.as) ≫ (Y₁.as ⋉ f₂.1)) ≫ ((g₁.1 ⋊ Y₂.as) ≫ (Z₁.as ⋉ g₂.1)) =
-      ((f₁.1 ≫ g₁.1) ⋊ X₂.as) ≫ (Z₁.as ⋉ (f₂.1 ≫ g₂.1))
-    rw [whiskerR_comp, whiskerL_comp, Category.assoc, ← Category.assoc (Y₁.as ⋉ f₂.1),
-      f₂.2.right_comm g₁.1, Category.assoc, Category.assoc]
+    change ((f₁.val ⋊ X₂.as) ≫ (Y₁.as ⋉ f₂.val)) ≫ ((g₁.val ⋊ Y₂.as) ≫ (Z₁.as ⋉ g₂.val)) =
+      ((f₁.val ≫ g₁.val) ⋊ X₂.as) ≫ (Z₁.as ⋉ (f₂.val ≫ g₂.val))
+    rw [whiskerR_comp, whiskerL_comp, Category.assoc, ← Category.assoc (Y₁.as ⋉ f₂.val),
+      f₂.property.right_comm g₁.val, Category.assoc, Category.assoc]
   whiskerLeft_id X Y := Subtype.ext (whiskerL_id X.as Y.as)
   id_whiskerRight X Y := Subtype.ext (whiskerR_id X.as Y.as)
   associator_naturality {X₁ X₂ X₃ Y₁ Y₂ Y₃} f g h := by
@@ -608,8 +610,8 @@ instance instMonoidalCategoryCenter (C : Type u) [Category.{v} C] [PremonoidalCa
     dsimp [MonoidalCategory.tensorHom, CategoryStruct.comp]
     simp only [whiskerR_comp, whiskerL_comp, Category.assoc,
       PremonoidalCategory.associator_naturality]
-  leftUnitor_naturality f := Subtype.ext (PremonoidalCategory.leftUnitor_naturality f.1)
-  rightUnitor_naturality f := Subtype.ext (PremonoidalCategory.rightUnitor_naturality f.1)
+  leftUnitor_naturality f := Subtype.ext (PremonoidalCategory.leftUnitor_naturality f.val)
+  rightUnitor_naturality f := Subtype.ext (PremonoidalCategory.rightUnitor_naturality f.val)
   pentagon W X Y Z := Subtype.ext (PremonoidalCategory.pentagon W.as X.as Y.as Z.as)
   triangle X Y := Subtype.ext (PremonoidalCategory.triangle X.as Y.as)
 

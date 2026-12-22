@@ -31,6 +31,12 @@ internal chord), cyclic path-ring cycle merging, and alternating-cycle-factor si
   `Graph.IsAlternatingCycleFactor.exists_lt_of_pathRing`: merges a cyclic ring of pairwise
   vertex-disjoint alternating paths into a single alternating cycle and reduces the cycle count of
   an alternating cycle factor.
+
+## References
+
+* Alejandro Contreras-Balbuena, Hortensia Galeana-Sánchez, Ilan A. Goldfeder, *Alternating
+  Hamiltonian cycles in $2$-edge-colored multigraphs*, arXiv:1810.04372 (2018) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -1223,8 +1229,8 @@ theorem IsAlternatingCycleFactor.exists_lt_of_merge_fin {α : Type u} {β : Type
     rw [hV_eq t₁, hV_eq t₂]
     by_cases h₁ : (e t₁).val = i₀ <;> by_cases h₂ : (e t₂).val = i₀
     · exact (hval_ne (h₁.trans h₂.symm)).elim
-    · simp only [h₁, h₂, ↓reduceIte]; exact hM_disj (e t₂).val (e t₂).2 h₂
-    · simp only [h₁, h₂, ↓reduceIte]; exact (hM_disj (e t₁).val (e t₁).2 h₁).symm
+    · simp only [h₁, h₂, ↓reduceIte]; exact hM_disj (e t₂).val (e t₂).property h₂
+    · simp only [h₁, h₂, ↓reduceIte]; exact (hM_disj (e t₁).val (e t₁).property h₁).symm
     · simp only [h₁, h₂, ↓reduceIte]; exact hF_disj (e t₁).val (e t₂).val hval_ne
   · ext w
     simp only [Set.mem_iUnion]

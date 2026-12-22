@@ -12,7 +12,6 @@ public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.InfinityTyp
 
 import Mathlib.NumberTheory.NumberField.CanonicalEmbedding.Basic
 import TauCeti.NumberTheory.LocalField.Uniformizer
-import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.UnitCompatibility
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 
@@ -135,7 +134,7 @@ theorem coe_mk0_mem_idealsPrimeTo {χ : HeckeCharacter K} {I : Ideal (𝓞 K)}
   have hmem : I ∈ integralIdealsPrimeTo (finiteConductorModulus χ) :=
     Modulus.mem_integralIdealsPrimeTo.mpr hI
   have hhom := (NumberFieldArithmetic.integralIdealsAwayHom K
-    (finiteConductorModulus χ).support ⟨I, hmem⟩).2
+    (finiteConductorModulus χ).support ⟨I, hmem⟩).property
   convert hhom using 1
   apply Units.ext
   exact (NumberFieldArithmetic.coe_integralIdealsAwayHom
@@ -248,10 +247,10 @@ def unitaryHeckeWeight (χ : HeckeCharacter K) (hχ : χ.shift = 0) : UnitaryIde
 
 @[simp]
 theorem val_unitaryHeckeWeight (χ : HeckeCharacter K) (hχ : χ.shift = 0) :
-    (unitaryHeckeWeight χ hχ).1 = heckeMultiplicativeWeight χ := (rfl)
+    (unitaryHeckeWeight χ hχ).val = heckeMultiplicativeWeight χ := (rfl)
 
 theorem badPrimes_unitaryHeckeWeight (χ : HeckeCharacter K) (hχ : χ.shift = 0) :
-    (unitaryHeckeWeight χ hχ).1.badPrimes =
+    (unitaryHeckeWeight χ hχ).val.badPrimes =
       ((finiteConductorModulus χ).support : Set (HeightOneSpectrum (𝓞 K))) := by
   ext v
   simp only [MultiplicativeIdealWeight.mem_badPrimes, val_unitaryHeckeWeight,
@@ -284,22 +283,8 @@ theorem shift_mul_normPow_I_mul {χ : HeckeCharacter K} (hχ : χ.shift = 0) (t 
   simp
 
 theorem finiteConductor_normPow (s : ℂ) :
-    (HeckeCharacter.normPow K s).finiteConductor = ⊤ := by
-  rw [HeckeCharacter.finiteConductor_eq_top_iff]
-  intro v
-  rw [HeckeCharacter.conductorExponent_eq_zero_iff]
-  intro u hu
-  rw [HeightOneSpectrum.mem_unitFiltration_adicCompletion_iff] at hu
-  have hnorm1 : (ideleNorm (IdeleGroup.ofAdicCompletion (𝓞 K) K v u) : ℝ) = 1 := by
-    rw [coe_ideleNorm_ofAdicCompletion, FinitePlace.norm_adicCompletion_eq_absNorm_zpow v u.ne_zero]
-    have hlog : WithZero.log (Valued.v (u : v.adicCompletion K)) = 0 := by
-      rw [hu.1]; exact WithZero.log_one
-    rw [hlog, zpow_zero]
-  apply Units.ext
-  rw [HeckeCharacter.finiteComponent_apply, HeckeCharacter.normPow_apply,
-    IdeleClassGroup.ofAdicCompletion_apply, ideleClassNorm_mk]
-  change (((ideleNorm (IdeleGroup.ofAdicCompletion (𝓞 K) K v u) : ℝ) : ℂ) ^ s) = 1
-  rw [hnorm1, Complex.ofReal_one, Complex.one_cpow]
+    (HeckeCharacter.normPow K s).finiteConductor = ⊤ :=
+  HeckeCharacter.finiteConductor_normPow s
 
 theorem finiteConductor_mul_normPow (χ : HeckeCharacter K) (s : ℂ) :
     (χ * HeckeCharacter.normPow K s).finiteConductor = χ.finiteConductor := by
@@ -310,9 +295,7 @@ theorem finiteConductor_mul_normPow (χ : HeckeCharacter K) (s : ℂ) :
           ≤ max (χ.conductorExponent v) ((HeckeCharacter.normPow K s).conductorExponent v) :=
             HeckeCharacter.conductorExponent_mul_le _ _ v
         _ = χ.conductorExponent v := by
-            have h0 : (HeckeCharacter.normPow K s).conductorExponent v = 0 :=
-              (HeckeCharacter.finiteConductor_eq_top_iff _).mp (finiteConductor_normPow s) v
-            simp [h0]
+            simp [HeckeCharacter.conductorExponent_normPow]
     · have hinv : χ = (χ * HeckeCharacter.normPow K s) * HeckeCharacter.normPow K (-s) := by
         rw [mul_assoc, ← HeckeCharacter.normPow_add, add_neg_cancel, HeckeCharacter.normPow_zero,
           mul_one]
@@ -322,9 +305,7 @@ theorem finiteConductor_mul_normPow (χ : HeckeCharacter K) (s : ℂ) :
               ((HeckeCharacter.normPow K (-s)).conductorExponent v) :=
             HeckeCharacter.conductorExponent_mul_le _ _ v
         _ = (χ * HeckeCharacter.normPow K s).conductorExponent v := by
-            have h0 : (HeckeCharacter.normPow K (-s)).conductorExponent v = 0 :=
-              (HeckeCharacter.finiteConductor_eq_top_iff _).mp (finiteConductor_normPow (-s)) v
-            simp [h0]
+            simp [HeckeCharacter.conductorExponent_normPow]
   rw [HeckeCharacter.finiteConductor_def, HeckeCharacter.finiteConductor_def]
   simp_rw [heq]
 
@@ -351,7 +332,7 @@ theorem unitaryHeckeWeight_mul_normPow (χ : HeckeCharacter K) (hχ : χ.shift =
     have hu' := v.isUniformizer_iff_valued_eq_exp_neg_one.mp hu
     rw [heckeMultiplicativeWeight_apply_prime _ hv' u hu',
       heckeMultiplicativeWeight_apply_prime _ hv u hu',
-      HeckeCharacter.finiteComponent_mul, ContinuousMonoidHom.mul_apply, Units.val_mul]
+      HeckeCharacter.finiteComponent_mul, _root_.mul_apply, Units.val_mul]
     congr 1
     have harg : (v.asIdeal.absNorm : ℂ).arg ≠ Real.pi := by
       rw [Complex.natCast_arg]; exact Real.pi_ne_zero.symm
@@ -479,21 +460,21 @@ theorem sum_mult_eq_finrank :
   have hnat : (∑ w : InfinitePlace K, mult w) = Module.finrank ℚ K := by
     have hsplit := Fintype.sum_subtype_add_sum_subtype (fun w : InfinitePlace K ↦ w.IsReal)
       (fun w : InfinitePlace K ↦ mult w)
-    have hr : (∑ w : {w : InfinitePlace K // w.IsReal}, mult w.1) = nrRealPlaces K := by
-      have h1 : (∑ w : {w : InfinitePlace K // w.IsReal}, mult w.1) =
+    have hr : (∑ w : {w : InfinitePlace K // w.IsReal}, mult w.val) = nrRealPlaces K := by
+      have h1 : (∑ w : {w : InfinitePlace K // w.IsReal}, mult w.val) =
           ∑ _ : {w : InfinitePlace K // w.IsReal}, 1 :=
-        Finset.sum_congr rfl fun w _ ↦ by simp [mult, w.2]
+        Finset.sum_congr rfl fun w _ ↦ by simp [mult, w.property]
       rw [h1, Finset.sum_const, smul_eq_mul, mul_one, Finset.card_univ, nrRealPlaces]
-    have hc : (∑ w : {w : InfinitePlace K // ¬ w.IsReal}, mult w.1) = 2 * nrComplexPlaces K := by
-      have heq : (∑ w : {w : InfinitePlace K // ¬ w.IsReal}, mult w.1) =
-          ∑ w : {w : InfinitePlace K // w.IsComplex}, mult w.1 :=
+    have hc : (∑ w : {w : InfinitePlace K // ¬ w.IsReal}, mult w.val) = 2 * nrComplexPlaces K := by
+      have heq : (∑ w : {w : InfinitePlace K // ¬ w.IsReal}, mult w.val) =
+          ∑ w : {w : InfinitePlace K // w.IsComplex}, mult w.val :=
         Fintype.sum_equiv (Equiv.subtypeEquivRight fun w ↦ InfinitePlace.not_isReal_iff_isComplex)
           _ _ fun _ ↦ rfl
       rw [heq]
-      have h1 : (∑ w : {w : InfinitePlace K // w.IsComplex}, mult w.1) =
+      have h1 : (∑ w : {w : InfinitePlace K // w.IsComplex}, mult w.val) =
           ∑ _ : {w : InfinitePlace K // w.IsComplex}, 2 :=
         Finset.sum_congr rfl fun w _ ↦ by
-          simp [mult, InfinitePlace.not_isReal_iff_isComplex.mpr w.2]
+          simp [mult, InfinitePlace.not_isReal_iff_isComplex.mpr w.property]
       rw [h1, Finset.sum_const, smul_eq_mul, Finset.card_univ, nrComplexPlaces, mul_comm]
     rw [hr, hc] at hsplit
     rw [← hsplit, ← card_add_two_mul_card_eq_rank]
@@ -557,34 +538,36 @@ theorem prod_infiniteComponent_inv_eq_archChar {χ : HeckeCharacter K} (hχ : χ
   have hv (w : InfinitePlace K) : v w = -heckeRawIm χ w := by
     simp [v, heckeImagExp, havg]
   have hreal (w : {w : InfinitePlace K // w.IsReal}) :
-      ((χ.infiniteComponent w.1 (Units.map (algebraMap K w.1.Completion).toMonoidHom x) : ℂ)⁻¹) =
+      ((χ.infiniteComponent w.val (Units.map
+          (algebraMap K w.val.Completion).toMonoidHom x) : ℂ)⁻¹) =
         ((mixedEmbedding K (x : K)).1 w : ℂ) ^ (if p w then 1 else 0) *
-          (normAtPlace w.1 (mixedEmbedding K (x : K)) : ℂ) ^
-            (-(harmonicPlaceDeg p m w.1 : ℂ) + Complex.I * (mult w.1 : ℂ) * (v w.1 : ℂ)) := by
-    have htr : χ.infiniteComponent w.1 (Units.map (algebraMap K w.1.Completion).toMonoidHom x) =
-        χ.realComponent w (Units.map (InfinitePlace.embedding_of_isReal w.2).toMonoidHom x) := by
+          (normAtPlace w.val (mixedEmbedding K (x : K)) : ℂ) ^
+            (-(harmonicPlaceDeg p m w.val : ℂ) + Complex.I * (mult w.val : ℂ) * (v w.val : ℂ)) := by
+    have htr : χ.infiniteComponent w.val (Units.map (algebraMap K w.val.Completion).toMonoidHom x) =
+        χ.realComponent w (Units.map
+            (InfinitePlace.embedding_of_isReal w.property).toMonoidHom x) := by
       rw [HeckeCharacter.realComponent_apply]
       congr 1
-      apply (Units.mapContinuousMulEquiv (continuousMulEquivRealOfIsReal w.2)).injective
+      apply (Units.mapContinuousMulEquiv (continuousMulEquivRealOfIsReal w.property)).injective
       rw [ContinuousMulEquiv.apply_symm_apply]
       apply Units.ext
-      exact (continuousMulEquivRealOfIsReal_apply w.2 _).trans
+      exact (continuousMulEquivRealOfIsReal_apply w.property _).trans
         (by simp [AbsoluteValue.Completion.algebraMap_def, WithAbs.algebraMap_right_apply])
     rw [htr, HeckeCharacter.realComponent_eq, coe_realUnitsCharacter_apply]
-    set rx : ℝ := InfinitePlace.embedding_of_isReal w.2 (x : K)
+    set rx : ℝ := InfinitePlace.embedding_of_isReal w.property (x : K)
     have hrx_eq : (mixedEmbedding K (x : K)).1 w = rx := rfl
     have hrx0 : rx ≠ 0 := by
       simp [rx]
-    have hnorm_eq : normAtPlace w.1 (mixedEmbedding K (x : K)) = |rx| := by
-      rw [normAtPlace_apply_of_isReal w.2, hrx_eq, Real.norm_eq_abs]
-    have hexp : χ.infinityType.realExponent w = Complex.I * (heckeRawIm χ w.1 : ℂ) := by
+    have hnorm_eq : normAtPlace w.val (mixedEmbedding K (x : K)) = |rx| := by
+      rw [normAtPlace_apply_of_isReal w.property, hrx_eq, Real.norm_eq_abs]
+    have hexp : χ.infinityType.realExponent w = Complex.I * (heckeRawIm χ w.val : ℂ) := by
       apply Complex.ext
       · simp [hχ]
-      · simp [heckeRawIm, w.2]
-    have hmult : (mult w.1 : ℂ) = 1 := by simp [mult, w.2]
-    have hdeg : harmonicPlaceDeg p m w.1 = if p w then 1 else 0 :=
+      · simp [heckeRawIm, w.property]
+    have hmult : (mult w.val : ℂ) = 1 := by simp [mult, w.property]
+    have hdeg : harmonicPlaceDeg p m w.val = if p w then 1 else 0 :=
       harmonicPlaceDeg_isReal p m w
-    rw [hrx_eq, hnorm_eq, hdeg, hmult, hexp, hv w.1]
+    rw [hrx_eq, hnorm_eq, hdeg, hmult, hexp, hv w.val]
     simp only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
     have habs_pos : 0 < |rx| := abs_pos.mpr hrx0
     have habs0 : ((|rx| : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr habs_pos.ne'
@@ -621,34 +604,36 @@ theorem prod_infiniteComponent_inv_eq_archChar {χ : HeckeCharacter K} (hχ : χ
     rw [mul_comm (((|rx| : ℝ) : ℂ) ^ _), mul_assoc, ← Complex.cpow_add _ _ habs0]
     congr 2; push_cast; ring
   have hcomplex (w : {w : InfinitePlace K // w.IsComplex}) :
-      ((χ.infiniteComponent w.1 (Units.map (algebraMap K w.1.Completion).toMonoidHom x) : ℂ)⁻¹) =
+      ((χ.infiniteComponent w.val (Units.map
+          (algebraMap K w.val.Completion).toMonoidHom x) : ℂ)⁻¹) =
         (if 0 ≤ m w then ((mixedEmbedding K (x : K)).2 w) ^ (m w).natAbs
           else conj ((mixedEmbedding K (x : K)).2 w) ^ (m w).natAbs) *
-          (normAtPlace w.1 (mixedEmbedding K (x : K)) : ℂ) ^
-            (-(harmonicPlaceDeg p m w.1 : ℂ) + Complex.I * (mult w.1 : ℂ) * (v w.1 : ℂ)) := by
-    have htr : χ.infiniteComponent w.1 (Units.map (algebraMap K w.1.Completion).toMonoidHom x) =
-        χ.complexComponent w (Units.map w.1.embedding.toMonoidHom x) := by
+          (normAtPlace w.val (mixedEmbedding K (x : K)) : ℂ) ^
+            (-(harmonicPlaceDeg p m w.val : ℂ) + Complex.I * (mult w.val : ℂ) * (v w.val : ℂ)) := by
+    have htr : χ.infiniteComponent w.val (Units.map (algebraMap K w.val.Completion).toMonoidHom x) =
+        χ.complexComponent w (Units.map w.val.embedding.toMonoidHom x) := by
       rw [HeckeCharacter.complexComponent_apply]
       congr 1
-      apply (Units.mapContinuousMulEquiv (continuousMulEquivComplexOfIsComplex w.2)).injective
+      apply (Units.mapContinuousMulEquiv
+          (continuousMulEquivComplexOfIsComplex w.property)).injective
       rw [ContinuousMulEquiv.apply_symm_apply]
       apply Units.ext
-      exact (continuousMulEquivComplexOfIsComplex_apply w.2 _).trans
+      exact (continuousMulEquivComplexOfIsComplex_apply w.property _).trans
         (by simp [AbsoluteValue.Completion.algebraMap_def, WithAbs.algebraMap_right_apply])
     rw [htr, HeckeCharacter.complexComponent_eq, coe_complexUnitsCharacter_apply]
-    set z : ℂ := w.1.embedding (x : K)
+    set z : ℂ := w.val.embedding (x : K)
     have hz_eq : (mixedEmbedding K (x : K)).2 w = z := rfl
     have hz0 : z ≠ 0 := by simp [z]
-    have hnorm_eq : normAtPlace w.1 (mixedEmbedding K (x : K)) = ‖z‖ := by
-      rw [normAtPlace_apply_of_isComplex w.2, hz_eq]
-    have hnot_real : ¬ w.1.IsReal := InfinitePlace.not_isReal_iff_isComplex.mpr w.2
-    have hexp : χ.infinityType.complexExponent w = 2 * Complex.I * (heckeRawIm χ w.1 : ℂ) := by
+    have hnorm_eq : normAtPlace w.val (mixedEmbedding K (x : K)) = ‖z‖ := by
+      rw [normAtPlace_apply_of_isComplex w.property, hz_eq]
+    have hnot_real : ¬ w.val.IsReal := InfinitePlace.not_isReal_iff_isComplex.mpr w.property
+    have hexp : χ.infinityType.complexExponent w = 2 * Complex.I * (heckeRawIm χ w.val : ℂ) := by
       apply Complex.ext
       · simp [hχ]
       · simp [heckeRawIm, hnot_real]; ring
-    have hmult : (mult w.1 : ℂ) = 2 := by simp [mult, hnot_real]
-    have hdeg : harmonicPlaceDeg p m w.1 = (m w).natAbs := harmonicPlaceDeg_isComplex p m w
-    rw [hz_eq, hnorm_eq, hdeg, hmult, hexp, hv w.1]
+    have hmult : (mult w.val : ℂ) = 2 := by simp [mult, hnot_real]
+    have hdeg : harmonicPlaceDeg p m w.val = (m w).natAbs := harmonicPlaceDeg_isComplex p m w
+    rw [hz_eq, hnorm_eq, hdeg, hmult, hexp, hv w.val]
     simp only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
     have hnz : (‖z‖ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (norm_pos_iff.mpr hz0).ne'
     have hang : ((z / (‖z‖ : ℂ)) ^ (χ.infinityType.complexAngularFrequency w))⁻¹ =
@@ -687,8 +672,8 @@ theorem prod_infiniteComponent_inv_eq_archChar {χ : HeckeCharacter K} (hχ : χ
         (-(harmonicPlaceDeg p m w : ℂ) + Complex.I * (mult w : ℂ) * (v w : ℂ)))
   rw [← hsplit, archChar_def, harmonicPoly_def, ← hsplit_arch]
   have hcomp_eq (f : InfinitePlace K → ℂ) :
-      (∏ w : {w : InfinitePlace K // ¬ w.IsReal}, f w.1) =
-        ∏ w : {w : InfinitePlace K // w.IsComplex}, f w.1 :=
+      (∏ w : {w : InfinitePlace K // ¬ w.IsReal}, f w.val) =
+        ∏ w : {w : InfinitePlace K // w.IsComplex}, f w.val :=
     Fintype.prod_equiv (Equiv.subtypeEquivRight fun w ↦ InfinitePlace.not_isReal_iff_isComplex)
       _ _ fun _ ↦ rfl
   rw [hcomp_eq (fun w : InfinitePlace K ↦
@@ -697,24 +682,26 @@ theorem prod_infiniteComponent_inv_eq_archChar {χ : HeckeCharacter K} (hχ : χ
       (normAtPlace w (mixedEmbedding K (x : K)) : ℂ) ^
         (-(harmonicPlaceDeg p m w : ℂ) + Complex.I * (mult w : ℂ) * (v w : ℂ)))]
   have h1 : (∏ w : {w : InfinitePlace K // w.IsReal},
-      ((χ.infiniteComponent w.1 (Units.map (algebraMap K w.1.Completion).toMonoidHom x) : ℂ)⁻¹)) =
+      ((χ.infiniteComponent w.val (Units.map
+          (algebraMap K w.val.Completion).toMonoidHom x) : ℂ)⁻¹)) =
       (∏ w : {w : InfinitePlace K // w.IsReal},
         if p w then ((mixedEmbedding K (x : K)).1 w : ℂ) else 1) *
       ∏ w : {w : InfinitePlace K // w.IsReal},
-        (normAtPlace w.1 (mixedEmbedding K (x : K)) : ℂ) ^
-          (-(harmonicPlaceDeg p m w.1 : ℂ) + Complex.I * (mult w.1 : ℂ) * (v w.1 : ℂ)) := by
+        (normAtPlace w.val (mixedEmbedding K (x : K)) : ℂ) ^
+          (-(harmonicPlaceDeg p m w.val : ℂ) + Complex.I * (mult w.val : ℂ) * (v w.val : ℂ)) := by
     rw [← Finset.prod_mul_distrib]
     refine Finset.prod_congr rfl fun w _ ↦ ?_
     rw [hreal w]
     split_ifs <;> simp
   have h2 : (∏ w : {w : InfinitePlace K // w.IsComplex},
-      ((χ.infiniteComponent w.1 (Units.map (algebraMap K w.1.Completion).toMonoidHom x) : ℂ)⁻¹)) =
+      ((χ.infiniteComponent w.val (Units.map
+          (algebraMap K w.val.Completion).toMonoidHom x) : ℂ)⁻¹)) =
       (∏ w : {w : InfinitePlace K // w.IsComplex},
         if 0 ≤ m w then ((mixedEmbedding K (x : K)).2 w) ^ (m w).natAbs
         else conj ((mixedEmbedding K (x : K)).2 w) ^ (m w).natAbs) *
       ∏ w : {w : InfinitePlace K // w.IsComplex},
-        (normAtPlace w.1 (mixedEmbedding K (x : K)) : ℂ) ^
-          (-(harmonicPlaceDeg p m w.1 : ℂ) + Complex.I * (mult w.1 : ℂ) * (v w.1 : ℂ)) := by
+        (normAtPlace w.val (mixedEmbedding K (x : K)) : ℂ) ^
+          (-(harmonicPlaceDeg p m w.val : ℂ) + Complex.I * (mult w.val : ℂ) * (v w.val : ℂ)) := by
     rw [← Finset.prod_mul_distrib]
     exact Finset.prod_congr rfl fun w _ ↦ hcomplex w
   rw [h1, h2]

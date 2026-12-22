@@ -4,7 +4,14 @@ public import PaperLib.Analysis.SpecialFunctions.UpperIncompleteGamma
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-public import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical
+public import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Archimedean
+public import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
+public import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Bounds
+public import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.ExponentialMellin
+public import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Integrability
+public import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.MellinShift
+public import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.RealFactor
+public import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Values
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Basic
 
 import Mathlib.Analysis.Complex.ExponentialBounds
@@ -180,16 +187,16 @@ theorem mellinBarnesKernel_self_m_self_n (p q : ℕ) (a : Fin p → ℂ × ℝ)
     mellinBarnesKernel p q q p a b s =
       (∏ j : Fin q, Gamma ((b j).1 - ((b j).2 : ℂ) * s)) *
         (∏ i : Fin p, Gamma (1 - (a i).1 + ((a i).2 : ℂ) * s)) := by
-  rw [mellinBarnesKernel_def, Finset.filter_true_of_mem fun j _ ↦ j.2,
-    Finset.filter_true_of_mem fun i _ ↦ i.2,
-    Finset.filter_false_of_mem fun j _ ↦ not_le.2 j.2,
-    Finset.filter_false_of_mem fun i _ ↦ not_le.2 i.2]; simp
+  rw [mellinBarnesKernel_def, Finset.filter_true_of_mem fun j _ ↦ j.isLt,
+    Finset.filter_true_of_mem fun i _ ↦ i.isLt,
+    Finset.filter_false_of_mem fun j _ ↦ not_le.2 j.isLt,
+    Finset.filter_false_of_mem fun i _ ↦ not_le.2 i.isLt]; simp
 
 theorem mellinBarnesKernel_zero_one_one_zero (a : Fin 0 → ℂ × ℝ) (b : Fin 1 → ℂ × ℝ)
     (s : ℂ) :
     mellinBarnesKernel 0 1 1 0 a b s = Gamma ((b 0).1 - ((b 0).2 : ℂ) * s) := by
-  rw [mellinBarnesKernel_def, Finset.filter_true_of_mem fun j _ ↦ j.2,
-    Finset.filter_false_of_mem fun j _ ↦ not_le.2 j.2]; simp
+  rw [mellinBarnesKernel_def, Finset.filter_true_of_mem fun j _ ↦ j.isLt,
+    Finset.filter_false_of_mem fun j _ ↦ not_le.2 j.isLt]; simp
 
 @[simp]
 theorem mellinBarnesKernel_one_two_one_one (a : Fin 1 → ℂ × ℝ) (b : Fin 2 → ℂ × ℝ)
@@ -264,7 +271,7 @@ theorem ofReal_rpow_cpow {x : ℝ} (hx : 0 < x) (α : ℝ) (s : ℂ) :
 `0 < A` and `0 < x`. -/
 theorem ofReal_mul_rpow_cpow {A x : ℝ} (hA : 0 < A) (hx : 0 < x) (α : ℝ) (s : ℂ) :
     ((A * x ^ α : ℝ) : ℂ) ^ s = (A : ℂ) ^ s * (x : ℂ) ^ ((α : ℂ) * s) := by
-  rw [ofReal_mul, mul_cpow_ofReal_nonneg hA.le (rpow_nonneg hx.le α), ofReal_rpow_cpow hx α s]
+  rw [ofReal_mul, ofReal_mul_cpow hA.le, ofReal_rpow_cpow hx α s]
 
 /-- Argument-power scaling for `Complex.foxH`: for `0 < x` and `0 < k`,
 $$H_{p,q}^{m,n}\left[ x^k \,\middle|\, \begin{matrix} (a_i, A_i) \\ (b_j, B_j) \end{matrix}

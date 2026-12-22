@@ -6,7 +6,6 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Analysis.Sobolev.OneDimensionalHigher
-public import PaperLib.Analysis.Spectral.CompactCoercive
 public import PaperLib.Analysis.Spectral.VariationalInertia
 public import Mathlib.Analysis.InnerProductSpace.LaxMilgram
 public import Mathlib.Analysis.InnerProductSpace.l2Space
@@ -18,13 +17,13 @@ public import Mathlib.Order.Filter.AtTopBot.Defs
 public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.Order.ProjIcc
 public import Mathlib.Topology.Sets.Opens
+public import TauCeti.Analysis.InnerProductSpace.Variational.Spectrum
 public import TauCeti.Analysis.Sobolev.W1p.Basic
 public import TauCeti.Analysis.Sobolev.W1p.Interval.Representative
 public import TauCeti.Analysis.Sobolev.W1p.Interval.Trace
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 public import TauCeti.Analysis.Sobolev.Wkp.Basic
 
-import PaperLib.Analysis.Spectral.FormPerturbation
 import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
@@ -83,6 +82,12 @@ Foundational variational spectral theory for regular Sturm–Liouville operators
   `SturmLiouville.eigval_add_const`.
 * `SturmLiouville.exists_wkp_two_of_slBilinForm_eq`,
   `SturmLiouville.exists_norm_wkp_two_le_of_eigenpair`.
+
+## References
+
+* Y. Sh. Ilyasov, N. F. Valeev, *On an inverse spectral problem and a generalized Sturm's nodal
+  theorem for nonlinear boundary value problems*, arXiv:1809.00229 (2018) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -120,11 +125,11 @@ def energySubmodule (hab : a < b) (α β : ℝ) : Submodule ℝ (IntervalH1 a b)
       TauCeti.W1p.intervalRepresentativeL hab u ⟨b, right_mem_Icc.2 hab.le⟩ = 0)}
   zero_mem' := by simp
   add_mem' {u v} hu hv := by
-    simp only [Set.mem_ofPred_eq, map_add, ContinuousMap.add_apply] at hu hv ⊢
+    simp only [Set.mem_ofPred_eq, map_add, add_apply] at hu hv ⊢
     exact ⟨fun hα ↦ by rw [hu.1 hα, hv.1 hα, add_zero],
       fun hβ ↦ by rw [hu.2 hβ, hv.2 hβ, add_zero]⟩
   smul_mem' c {u} hu := by
-    simp only [Set.mem_ofPred_eq, map_smul, ContinuousMap.smul_apply, smul_eq_mul] at hu ⊢
+    simp only [Set.mem_ofPred_eq, map_smul, smul_apply, smul_eq_mul] at hu ⊢
     exact ⟨fun hα ↦ by rw [hu.1 hα, mul_zero], fun hβ ↦ by rw [hu.2 hβ, mul_zero]⟩
 
 @[simp, grind =]
@@ -169,13 +174,13 @@ theorem w1p0Submodule_le_energySubmodule (hab : a < b) (α β : ℝ) :
 
 /-- Canonical continuous embedding `J : V_{α,β}(a, b) →L[ℝ] L²(a, b)`. -/
 def energyValL (hab : a < b) (α β : ℝ) : EnergySpace hab α β →L[ℝ] IntervalL2 a b :=
-  (TauCeti.W1p.valueL (mu := MeasureTheory.volume) (Omega := IntervalDomain a b) (p := 2)).comp
+  (TauCeti.W1p.value (mu := MeasureTheory.volume) (Omega := IntervalDomain a b) (p := 2)).comp
     (energySubmodule hab α β).subtypeL
 
 @[simp, grind =]
 theorem energyValL_apply (hab : a < b) (α β : ℝ) (u : EnergySpace hab α β) :
     energyValL hab α β u = TauCeti.W1p.value (u : IntervalH1 a b) :=
-  TauCeti.W1p.valueL_apply (u : IntervalH1 a b)
+  rfl
 
 private theorem injective_energyValL (hab : a < b) (α β : ℝ) :
     Function.Injective (energyValL hab α β) :=
@@ -200,19 +205,19 @@ theorem denseRange_energyValL (hab : a < b) (α β : ℝ) : DenseRange (energyVa
   refine (TauCeti.W1p0.denseRange_valueL_two (mu := MeasureTheory.volume)
     (Omega := IntervalDomain a b)).mono ?_
   rintro _ ⟨u, rfl⟩
-  exact ⟨⟨u.1, w1p0Submodule_le_energySubmodule hab α β u.2⟩,
+  exact ⟨⟨u.val, w1p0Submodule_le_energySubmodule hab α β u.property⟩,
     by rw [energyValL_apply, TauCeti.W1p0.valueL_apply]⟩
 
 /-- `L²(a, b)` is infinite-dimensional whenever `a < b`. -/
 theorem not_finiteDimensional_intervalL2 (hab : a < b) :
     ¬ FiniteDimensional ℝ (IntervalL2 a b) := by
   intro hfin
-  have hinj : Function.Injective (TauCeti.W1p.valueL (mu := MeasureTheory.volume)
+  have hinj : Function.Injective (TauCeti.W1p.value (mu := MeasureTheory.volume)
       (Omega := IntervalDomain a b) (p := 2)) :=
-    fun _ _ h ↦ TauCeti.W1p.ext_value (by simpa only [TauCeti.W1p.valueL_apply] using h)
+    fun _ _ h ↦ TauCeti.W1p.ext_value h
   exact TauCeti.W1p.not_finiteDimensional (mu := MeasureTheory.volume)
     (Omega := IntervalDomain a b) (p := 2) (Set.nonempty_Ioo.mpr hab)
-    (Module.Finite.of_injective (TauCeti.W1p.valueL (mu := MeasureTheory.volume)
+    (Module.Finite.of_injective (TauCeti.W1p.value (mu := MeasureTheory.volume)
       (Omega := IntervalDomain a b) (p := 2)).toLinearMap hinj)
 
 /-- `EnergySpace hab α β` is infinite-dimensional whenever `a < b`. -/
@@ -266,17 +271,18 @@ theorem sq_intervalRepresentativeL_le_agmon (hab : a < b) (u : IntervalH1 a b)
     rw [IntegrableOn, ← MeasureTheory.restrict_Ioo_eq_restrict_Ioc]
     exact hi.congr (hval_ae.mono fun _ ht ↦ by dsimp only [Pi.mul_apply]; rw [ht])
   have hdiff_le : ∀ y : Set.Icc a b,
-      w x.1 ^ 2 ≤ w y.1 ^ 2 + 2 * ‖TauCeti.W1p.value u‖ * ‖TauCeti.W1p.gradient u‖ := fun y ↦ by
-    have hsub : Set.uIcc y.1 x.1 ⊆ Set.uIcc a b :=
-      Set.uIcc_subset_uIcc (Set.Icc_subset_uIcc y.2) (Set.Icc_subset_uIcc x.2)
+      w x.val ^ 2 ≤ w y.val ^ 2 + 2 * ‖TauCeti.W1p.value u‖ * ‖TauCeti.W1p.gradient u‖ := fun y ↦ by
+    have hsub : Set.uIcc y.val x.val ⊆ Set.uIcc a b :=
+      Set.uIcc_subset_uIcc (Set.Icc_subset_uIcc y.property) (Set.Icc_subset_uIcc x.property)
     have hibp := (hw_ac.mono hsub).integral_mul_deriv_eq_deriv_mul_of_ae_hasDerivAt
       (hw_ac.mono hsub)
       (hw_der.mono fun _ ht hmem ↦ ht (Set.uIoc_subset_uIoc_of_uIcc_subset_uIcc hsub hmem))
       (hw_der.mono fun _ ht hmem ↦ ht (Set.uIoc_subset_uIoc_of_uIcc_subset_uIcc hsub hmem))
-    have hcomm : ∫ t in y.1..x.1, TauCeti.W1p.gradient u t * w t =
-        ∫ t in y.1..x.1, w t * TauCeti.W1p.gradient u t :=
+    have hcomm : ∫ t in y.val..x.val, TauCeti.W1p.gradient u t * w t =
+        ∫ t in y.val..x.val, w t * TauCeti.W1p.gradient u t :=
       intervalIntegral.integral_congr fun _ _ ↦ mul_comm _ _
-    have hsq_eq : w x.1 ^ 2 - w y.1 ^ 2 = 2 * ∫ t in y.1..x.1, w t * TauCeti.W1p.gradient u t := by
+    have hsq_eq : w x.val ^ 2 - w y.val ^ 2 =
+        2 * ∫ t in y.val..x.val, w t * TauCeti.W1p.gradient u t := by
       linarith [hibp, hcomm]
     have hseg : ∀ {p q : ℝ}, p ≤ q → Set.Ioc p q ⊆ Set.Ioc a b →
         |∫ t in p..q, w t * TauCeti.W1p.gradient u t| ≤
@@ -288,13 +294,13 @@ theorem sq_intervalRepresentativeL_le_agmon (hab : a < b) (u : IntervalH1 a b)
       rw [← MeasureTheory.restrict_Ioo_eq_restrict_Ioc]
       exact MeasureTheory.integral_congr_ae
         (hval_ae.mono fun _ ht ↦ by dsimp only; rw [ht, abs_mul])
-    have habs_int : |∫ t in y.1..x.1, w t * TauCeti.W1p.gradient u t| ≤
+    have habs_int : |∫ t in y.val..x.val, w t * TauCeti.W1p.gradient u t| ≤
         ‖TauCeti.W1p.value u‖ * ‖TauCeti.W1p.gradient u‖ := by
       refine le_trans ?_ (integral_abs_mul_abs_le (TauCeti.W1p.value u) (TauCeti.W1p.gradient u))
-      rcases le_total y.1 x.1 with hyx | hxy
-      · exact hseg hyx (Set.Ioc_subset_Ioc y.2.1 x.2.2)
-      · rw [intervalIntegral.integral_symm x.1 y.1, abs_neg]
-        exact hseg hxy (Set.Ioc_subset_Ioc x.2.1 y.2.2)
+      rcases le_total y.val x.val with hyx | hxy
+      · exact hseg hyx (Set.Ioc_subset_Ioc y.property.1 x.property.2)
+      · rw [intervalIntegral.integral_symm x.val y.val, abs_neg]
+        exact hseg hxy (Set.Ioc_subset_Ioc x.property.1 y.property.2)
     linarith [(abs_le.mp habs_int).2]
   have hw_sq_int : IntegrableOn (fun y ↦ w y ^ 2) (Set.Ioo a b) MeasureTheory.volume :=
     (((TauCeti.W1p.intervalRepresentativeL hab u).continuous.comp continuous_projIcc).pow
@@ -303,14 +309,14 @@ theorem sq_intervalRepresentativeL_le_agmon (hab : a < b) (u : IntervalH1 a b)
       (fun _ : ℝ ↦ 2 * ‖TauCeti.W1p.value u‖ * ‖TauCeti.W1p.gradient u‖)
       (Set.Ioo a b) MeasureTheory.volume :=
     integrableOn_const (by simp : MeasureTheory.volume (Set.Ioo a b) ≠ ⊤)
-  have hint_mono : ∫ _ in Set.Ioo a b, w x.1 ^ 2 ≤
+  have hint_mono : ∫ _ in Set.Ioo a b, w x.val ^ 2 ≤
       ∫ y in Set.Ioo a b, (w y ^ 2 + 2 * ‖TauCeti.W1p.value u‖ * ‖TauCeti.W1p.gradient u‖) := by
     refine MeasureTheory.setIntegral_mono_on
       (integrableOn_const (by simp : MeasureTheory.volume (Set.Ioo a b) ≠ ⊤))
       (hw_sq_int.add hconst_int) measurableSet_Ioo fun y hy ↦ ?_
     simpa only [w, projIcc_of_mem hab.le (Set.Ioo_subset_Icc_self hy)] using
       hdiff_le ⟨y, Set.Ioo_subset_Icc_self hy⟩
-  have hlhs : ∫ _ in Set.Ioo a b, w x.1 ^ 2 = (b - a) * w x.1 ^ 2 := by
+  have hlhs : ∫ _ in Set.Ioo a b, w x.val ^ 2 = (b - a) * w x.val ^ 2 := by
     rw [MeasureTheory.setIntegral_const, Real.volume_real_Ioo_of_le hab.le, smul_eq_mul]
   have hw_sq_eq : ∫ y in Set.Ioo a b, w y ^ 2 = ‖TauCeti.W1p.value u‖ ^ 2 := by
     rw [← TauCeti.W1p.integral_value_sq_eq_norm_value_sq u]
@@ -321,9 +327,9 @@ theorem sq_intervalRepresentativeL_le_agmon (hab : a < b) (u : IntervalH1 a b)
     rw [MeasureTheory.integral_add hw_sq_int hconst_int, hw_sq_eq,
       MeasureTheory.setIntegral_const, Real.volume_real_Ioo_of_le hab.le, smul_eq_mul]
   have hba : 0 < b - a := sub_pos.2 hab
-  rw [show TauCeti.W1p.intervalRepresentativeL hab u x = w x.1 by
-    simp only [w, projIcc_of_mem hab.le x.2]]
-  calc w x.1 ^ 2 = (b - a)⁻¹ * ((b - a) * w x.1 ^ 2) := by
+  rw [show TauCeti.W1p.intervalRepresentativeL hab u x = w x.val by
+    simp only [w, projIcc_of_mem hab.le x.property]]
+  calc w x.val ^ 2 = (b - a)⁻¹ * ((b - a) * w x.val ^ 2) := by
         rw [← mul_assoc, inv_mul_cancel₀ hba.ne', one_mul]
     _ ≤ (b - a)⁻¹ * (‖TauCeti.W1p.value u‖ ^ 2 +
           (b - a) * (2 * ‖TauCeti.W1p.value u‖ * ‖TauCeti.W1p.gradient u‖)) :=
@@ -435,7 +441,7 @@ def potentialPairing (hab : a < b) (q : IntervalL2 a b) :
         q x * TauCeti.W1p.intervalRepresentativeL hab u (projIcc a b hab.le x) *
           TauCeti.W1p.intervalRepresentativeL hab v (projIcc a b hab.le x))
       (fun u₁ u₂ v ↦ by
-        simp only [map_add, ContinuousMap.coe_add, Pi.add_apply, add_mul, mul_add]
+        simp only [map_add, FunLike.coe_add, Pi.add_apply, add_mul, mul_add]
         exact MeasureTheory.integral_add
           (integrable_potential_prod hab q u₁ v) (integrable_potential_prod hab q u₂ v))
       (fun c u v ↦ by
@@ -444,10 +450,10 @@ def potentialPairing (hab : a < b) (q : IntervalL2 a b) :
             TauCeti.W1p.intervalRepresentativeL hab v (projIcc a b hab.le x)) =
             fun x ↦ c * (q x * TauCeti.W1p.intervalRepresentativeL hab u (projIcc a b hab.le x) *
               TauCeti.W1p.intervalRepresentativeL hab v (projIcc a b hab.le x)) := by
-          ext x; rw [map_smul, ContinuousMap.smul_apply, smul_eq_mul]; ring
+          ext x; rw [map_smul, smul_apply, smul_eq_mul]; ring
         rw [h, MeasureTheory.integral_const_mul, smul_eq_mul])
       (fun u v₁ v₂ ↦ by
-        simp only [map_add, ContinuousMap.coe_add, Pi.add_apply, mul_add]
+        simp only [map_add, FunLike.coe_add, Pi.add_apply, mul_add]
         exact MeasureTheory.integral_add
           (integrable_potential_prod hab q u v₁) (integrable_potential_prod hab q u v₂))
       (fun c u v ↦ by
@@ -456,7 +462,7 @@ def potentialPairing (hab : a < b) (q : IntervalL2 a b) :
             TauCeti.W1p.intervalRepresentativeL hab (c • v) (projIcc a b hab.le x)) =
             fun x ↦ c * (q x * TauCeti.W1p.intervalRepresentativeL hab u (projIcc a b hab.le x) *
               TauCeti.W1p.intervalRepresentativeL hab v (projIcc a b hab.le x)) := by
-          ext x; rw [map_smul, ContinuousMap.smul_apply, smul_eq_mul]; ring
+          ext x; rw [map_smul, smul_apply, smul_eq_mul]; ring
         rw [h, MeasureTheory.integral_const_mul, smul_eq_mul])
   B₀.mkContinuous₂ (repNormBound * repNormBound * Real.sqrt (b - a) * ‖q‖) fun u v ↦ by
     rw [Real.norm_eq_abs]
@@ -490,28 +496,16 @@ private theorem potentialPairing_apply (hab : a < b) (q : IntervalL2 a b) (u v :
       q x * TauCeti.W1p.intervalRepresentativeL hab u (projIcc a b hab.le x) *
         TauCeti.W1p.intervalRepresentativeL hab v (projIcc a b hab.le x) := rfl
 
-/-- Real inner product as an `ℝ`-bilinear continuous linear map `J →L[ℝ] J →L[ℝ] ℝ`. -/
-def realInnerBilin (J : Type*) [NormedAddCommGroup J] [InnerProductSpace ℝ J] :
-    J →L[ℝ] J →L[ℝ] ℝ where
-  toFun u := innerSL ℝ u
-  map_add' := (innerSL ℝ).map_add
-  map_smul' r u := by ext w; simp
-  cont := (innerSL ℝ).continuous
-
-@[simp, grind =]
-theorem realInnerBilin_apply {J : Type*} [NormedAddCommGroup J] [InnerProductSpace ℝ J]
-    (u v : J) : realInnerBilin J u v = ⟪u, v⟫_ℝ := rfl
-
 /-- The `L²(a, b)` inner product bilinear form `(u, v) ↦ ⟪u, v⟫_{L²(a, b)}` on `EnergySpace`. -/
 def l2InnerForm (hab : a < b) (α β : ℝ) :
     EnergySpace hab α β →L[ℝ] EnergySpace hab α β →L[ℝ] ℝ :=
-  (realInnerBilin (IntervalL2 a b)).bilinearComp (energyValL hab α β) (energyValL hab α β)
+  (innerSL ℝ).bilinearComp (energyValL hab α β) (energyValL hab α β)
 
 @[simp, grind =]
 theorem l2InnerForm_apply (hab : a < b) (α β : ℝ) (u v : EnergySpace hab α β) :
     l2InnerForm hab α β u v =
       ⟪TauCeti.W1p.value (u : IntervalH1 a b), TauCeti.W1p.value (v : IntervalH1 a b)⟫_ℝ := by
-  simp only [l2InnerForm, ContinuousLinearMap.bilinearComp_apply, realInnerBilin_apply,
+  simp only [l2InnerForm, ContinuousLinearMap.bilinearComp_apply, innerSL_apply_apply,
     energyValL_apply]
 
 private theorem l2InnerForm_isPosDefOn_top (hab : a < b) (α β : ℝ) :
@@ -523,19 +517,23 @@ private theorem l2InnerForm_isPosDefOn_top (hab : a < b) (α β : ℝ) :
 /-- The symmetric continuous Sturm–Liouville bilinear form `B_q` on `EnergySpace hab α β`. -/
 def slBilinForm (hab : a < b) (α β : ℝ) (q : IntervalL2 a b) :
     EnergySpace hab α β →L[ℝ] EnergySpace hab α β →L[ℝ] ℝ :=
-  ((realInnerBilin (IntervalL2 a b)).bilinearComp
-      (TauCeti.W1p.gradientL (mu := MeasureTheory.volume) (Omega := IntervalDomain a b) (p := 2))
-      (TauCeti.W1p.gradientL (mu := MeasureTheory.volume) (Omega := IntervalDomain a b) (p := 2)) +
+  (((innerSL ℝ).bilinearComp
+        (TauCeti.W1p.gradient (mu := MeasureTheory.volume) (Omega := IntervalDomain a b) (p := 2))
+        (TauCeti.W1p.gradient (mu := MeasureTheory.volume) (Omega := IntervalDomain a b) (p := 2)) :
+      IntervalH1 a b →L[ℝ] IntervalH1 a b →L[ℝ] ℝ) +
     boundaryPairing hab α β + potentialPairing hab q).bilinearComp
       (energySubmodule hab α β).subtypeL (energySubmodule hab α β).subtypeL
 
 theorem slBilinForm_def (hab : a < b) (α β : ℝ) (q : IntervalL2 a b) :
-    slBilinForm hab α β q = ((realInnerBilin (IntervalL2 a b)).bilinearComp
-        (TauCeti.W1p.gradientL (mu := MeasureTheory.volume) (Omega := IntervalDomain a b) (p := 2))
-        (TauCeti.W1p.gradientL (mu := MeasureTheory.volume)
-          (Omega := IntervalDomain a b) (p := 2)) +
-      boundaryPairing hab α β + potentialPairing hab q).bilinearComp
-        (energySubmodule hab α β).subtypeL (energySubmodule hab α β).subtypeL := rfl
+    slBilinForm hab α β q =
+      (((innerSL ℝ).bilinearComp
+            (TauCeti.W1p.gradient (mu := MeasureTheory.volume)
+              (Omega := IntervalDomain a b) (p := 2))
+            (TauCeti.W1p.gradient (mu := MeasureTheory.volume)
+              (Omega := IntervalDomain a b) (p := 2)) :
+          IntervalH1 a b →L[ℝ] IntervalH1 a b →L[ℝ] ℝ) +
+        boundaryPairing hab α β + potentialPairing hab q).bilinearComp
+          (energySubmodule hab α β).subtypeL (energySubmodule hab α β).subtypeL := rfl
 
 @[simp, grind =]
 theorem slBilinForm_apply (hab : a < b) (α β : ℝ) (q : IntervalL2 a b)
@@ -547,9 +545,8 @@ theorem slBilinForm_apply (hab : a < b) (α β : ℝ) (q : IntervalL2 a b)
               (projIcc a b hab.le x) *
             TauCeti.W1p.intervalRepresentativeL hab (v : IntervalH1 a b)
               (projIcc a b hab.le x) := by
-  simp only [slBilinForm, ContinuousLinearMap.bilinearComp_apply, add_apply,
-    realInnerBilin_apply, Submodule.coe_subtypeL, Submodule.coe_subtype, potentialPairing_apply]
-  rw [TauCeti.W1p.gradientL_apply, TauCeti.W1p.gradientL_apply]
+  simp only [slBilinForm, ContinuousLinearMap.bilinearComp_apply, add_apply, innerSL_apply_apply,
+    Submodule.coe_subtypeL, Submodule.coe_subtype, potentialPairing_apply]
 
 /-- Evaluation of `slBilinForm` written entirely as `L²(a, b)` integrals of weak derivatives and
 Sobolev values. -/
@@ -570,7 +567,7 @@ theorem slBilinForm_apply_eq_integral_value (hab : a < b) (α β : ℝ) (q : Int
         TauCeti.W1p.gradient (v : IntervalH1 a b) x := by
     rw [MeasureTheory.L2.inner_def]
     exact MeasureTheory.integral_congr_ae (Eventually.of_forall fun _ ↦ by
-      simp [RCLike.inner_apply, mul_comm])
+      dsimp only; rw [RCLike.inner_apply, RCLike.conj_to_real, mul_comm])
   have hp : (∫ x in Set.Ioo a b,
         q x * TauCeti.W1p.intervalRepresentativeL hab (u : IntervalH1 a b) (projIcc a b hab.le x) *
           TauCeti.W1p.intervalRepresentativeL hab (v : IntervalH1 a b) (projIcc a b hab.le x)) =
@@ -655,7 +652,7 @@ theorem half_norm_sq_le_slBilinForm_add_coerciveShift (hab : a < b) (α β : ℝ
   have hpot_abs : |∫ x in Set.Ioo a b, q x * ru x * ru x| ≤ Real.sqrt (b - a) * max R 0 * B_ag := by
     have h1 : |∫ x in Set.Ioo a b, q x * ru x * ru x| ≤ ∫ x in Set.Ioo a b, B_ag * |q x| := by
       refine MeasureTheory.abs_integral_le_integral_abs.trans (MeasureTheory.integral_mono_ae
-        (integrable_potential_prod hab q u.1 u.1).abs
+        (integrable_potential_prod hab q u.val u.val).abs
         (((MeasureTheory.Lp.memLp q).integrable one_le_two).abs.const_mul B_ag)
         (Eventually.of_forall fun x ↦ ?_))
       dsimp only
@@ -725,7 +722,7 @@ def spectralData (hab : a < b) (α β : ℝ) (q : IntervalL2 a b) :
         (slBilinForm hab α β q + coerciveShift a b α β ‖q‖ • l2InnerForm hab α β) (u n) v =
           kappa n * ⟪energyValL hab α β (u n), energyValL hab α β v⟫_ℝ) := by
   classical
-  have hex := IsCoercive.exists_hilbertBasis_nat_forall_apply_eq_smul_inner
+  have hex := IsCoercive.exists_hilbertBasis_nat_monotone
     (isCoercive_slBilinForm_add_coerciveShift hab α β q le_rfl)
     (isCompactOperator_energyValL hab α β) (denseRange_energyValL hab α β)
     (fun x y ↦ by
@@ -733,8 +730,8 @@ def spectralData (hab : a < b) (α β : ℝ) (q : IntervalL2 a b) :
       rw [slBilinForm_symm hab α β q x y, real_inner_comm])
     (not_finiteDimensional_intervalL2 hab)
   exact ⟨hex.choose, hex.choose_spec.choose, hex.choose_spec.choose_spec.choose,
-    hex.choose_spec.choose_spec.choose_spec.1, hex.choose_spec.choose_spec.choose_spec.2.1,
-    hex.choose_spec.choose_spec.choose_spec.2.2.1,
+    hex.choose_spec.choose_spec.choose_spec.2.2.1, hex.choose_spec.choose_spec.choose_spec.1,
+    hex.choose_spec.choose_spec.choose_spec.2.1,
     hex.choose_spec.choose_spec.choose_spec.2.2.2.1,
     hex.choose_spec.choose_spec.choose_spec.2.2.2.2.1⟩
 
@@ -855,17 +852,17 @@ theorem courantFischer_slBilinForm (hab : a < b) (α β : ℝ) (q : IntervalL2 a
     LinearMap.BilinForm.courantFischer (slBilinForm hab α β q).toBilinForm
       (l2InnerForm hab α β).toBilinForm ⊤ n = eigval hab α β q n := by
   refine LinearMap.BilinForm.courantFischer_eq_eigenvalue_of_b_orthonormal
-    (l2InnerForm_isPosDefOn_top hab α β) (e := fun i : Fin (n + 1) ↦ eigvec hab α β q i.1)
-    (μ := fun i : Fin (n + 1) ↦ eigval hab α β q i.1)
+    (l2InnerForm_isPosDefOn_top hab α β) (e := fun i : Fin (n + 1) ↦ eigvec hab α β q i.val)
+    (μ := fun i : Fin (n + 1) ↦ eigval hab α β q i.val)
     (fun _ _ hij ↦ monotone_eigval hab α β q hij)
     (fun i ↦ ⟨trivial, fun v _ ↦ by
       simp only [ContinuousLinearMap.toBilinForm_apply, l2InnerForm_apply, ← energyValL_apply]
-      exact slBilinForm_eigvec hab α β q i.1 v⟩)
+      exact slBilinForm_eigvec hab α β q i.val v⟩)
     (fun i j ↦ by
       simp only [ContinuousLinearMap.toBilinForm_apply, l2InnerForm_apply, ← energyValL_apply,
         ← eigenBasis_apply]
       simpa [Fin.ext_iff] using
-        orthonormal_inner_eq_ite (eigenBasis hab α β q).orthonormal i.1 j.1)
+        orthonormal_inner_eq_ite (eigenBasis hab α β q).orthonormal i.val j.val)
     (fun v _ hv ↦ ?_)
   simp only [ContinuousLinearMap.toBilinForm_apply, l2InnerForm_apply, real_inner_self_eq_norm_sq,
     ← energyValL_apply]
@@ -873,19 +870,48 @@ theorem courantFischer_slBilinForm (hab : a < b) (α β : ℝ) (q : IntervalL2 a
     simpa only [ContinuousLinearMap.toBilinForm_apply, l2InnerForm_apply, ← energyValL_apply,
       ← eigenBasis_apply, Fin.val_castSucc] using hv ⟨i, hi⟩
 
-private lemma nonempty_courantFischerSet_top (hab : a < b) (α β : ℝ)
-    (A B : LinearMap.BilinForm ℝ (EnergySpace hab α β)) (q₀ : IntervalL2 a b) (n : ℕ) :
-    (A.courantFischerSet B ⊤ n).Nonempty := by
-  let e : Fin (n + 1) → EnergySpace hab α β := fun i ↦ eigvec hab α β q₀ i.1
-  have hortho : Orthonormal ℝ (fun i : Fin (n + 1) ↦ energyValL hab α β (e i)) := by
-    have h := (eigenBasis hab α β q₀).orthonormal.comp (Fin.val : Fin (n + 1) → ℕ) Fin.val_injective
-    exact ⟨fun i ↦ by simpa [e, eigenBasis_apply] using h.1 i,
-      fun i j hij ↦ by simpa [e, eigenBasis_apply] using h.2 hij⟩
-  have hli : LinearIndependent ℝ e :=
-    hortho.linearIndependent.of_comp (energyValL hab α β).toLinearMap
-  let W : Submodule ℝ (EnergySpace hab α β) := Submodule.span ℝ (Set.range e)
-  exact ⟨A.subspaceRayleighSup B W, W, ⟨le_top, Module.Finite.span_of_finite ℝ (Set.finite_range e),
-    by rw [finrank_span_eq_card hli, Fintype.card_fin]⟩, rfl⟩
+private lemma exists_ne_zero_span_eigvec_ortho (hab : a < b) (α β : ℝ)
+    (q₁ q₂ : IntervalL2 a b) (n : ℕ) :
+    ∃ v : EnergySpace hab α β, 0 < ‖energyValL hab α β v‖ ^ 2 ∧
+      slBilinForm hab α β q₁ v v ≤ eigval hab α β q₁ n * ‖energyValL hab α β v‖ ^ 2 ∧
+      eigval hab α β q₂ n * ‖energyValL hab α β v‖ ^ 2 ≤ slBilinForm hab α β q₂ v v := by
+  let B := (l2InnerForm hab α β).toBilinForm
+  let e₁ : Fin (n + 1) → EnergySpace hab α β := fun i ↦ eigvec hab α β q₁ i.val
+  have hortho₁ : ∀ i j : Fin (n + 1), B (e₁ i) (e₁ j) = if i = j then 1 else 0 := fun i j ↦ by
+    simp only [B, e₁, ContinuousLinearMap.toBilinForm_apply, l2InnerForm_apply, ← energyValL_apply,
+      ← eigenBasis_apply]
+    simpa [Fin.ext_iff] using
+      orthonormal_inner_eq_ite (eigenBasis hab α β q₁).orthonormal i.val j.val
+  have he₁ : ∀ i : Fin (n + 1),
+      e₁ i ∈ (slBilinForm hab α β q₁).toBilinForm.genEigenspace B ⊤ (eigval hab α β q₁ i.val) :=
+    fun i ↦ ⟨trivial, fun v _ ↦ by
+      simp only [B, e₁, ContinuousLinearMap.toBilinForm_apply, l2InnerForm_apply,
+        ← energyValL_apply]
+      exact slBilinForm_eigvec hab α β q₁ i.val v⟩
+  let W₁ : Submodule ℝ (EnergySpace hab α β) := Submodule.span ℝ (Set.range e₁)
+  have hDim : Module.finrank ℝ W₁ = n + 1 := by
+    rw [finrank_span_eq_card (LinearMap.BilinForm.linearIndependent_of_b_orthonormal B hortho₁),
+      Fintype.card_fin]
+  obtain ⟨v, hvW, hvne, hvOrtho⟩ := LinearMap.BilinForm.exists_nonzero_ortho_of_lt_finrank B
+    (by omega : n < Module.finrank ℝ W₁) (fun i : Fin n ↦ eigvec hab α β q₂ i.val)
+  have hpos : 0 < ‖energyValL hab α β v‖ ^ 2 := by
+    have h := l2InnerForm_isPosDefOn_top hab α β v trivial hvne
+    simpa only [ContinuousLinearMap.toBilinForm_apply, l2InnerForm_apply,
+      real_inner_self_eq_norm_sq, ← energyValL_apply] using h
+  refine ⟨v, hpos, ?_, ?_⟩
+  · obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).mp hvW
+    have ha := LinearMap.BilinForm.apply_sum_smul_of_b_orthonormal_eigenvecs he₁ hortho₁ c
+    have hb := LinearMap.BilinForm.b_apply_sum_smul_of_b_orthonormal hortho₁ c
+    simp only [B, ContinuousLinearMap.toBilinForm_apply, l2InnerForm_apply,
+      real_inner_self_eq_norm_sq, ← energyValL_apply] at ha hb
+    rw [ha, hb, Finset.mul_sum]
+    refine Finset.sum_le_sum fun i _ ↦ ?_
+    have := mul_le_mul_of_nonneg_left
+      (monotone_eigval hab α β q₁ (Nat.le_of_lt_succ i.isLt)) (sq_nonneg (c i))
+    linarith
+  · exact eigval_mul_norm_sq_le_slBilinForm_of_ortho hab α β q₂ n v fun i hi ↦ by
+      simpa only [B, ContinuousLinearMap.toBilinForm_apply, l2InnerForm_apply, ← energyValL_apply,
+        ← eigenBasis_apply] using hvOrtho ⟨i, hi⟩
 
 private lemma bddBelow_slBilinForm_courantFischerSet (hab : a < b) (α β : ℝ)
     (q : IntervalL2 a b) (n : ℕ) :
@@ -903,8 +929,11 @@ private lemma bddBelow_slBilinForm_courantFischerSet (hab : a < b) (α β : ℝ)
     simp only [ContinuousLinearMap.toBilinForm_apply, l2InnerForm_apply,
       real_inner_self_eq_norm_sq, ← energyValL_apply]
     linarith [sq_nonneg ‖v‖]
-  exact hray.trans (LinearMap.BilinForm.le_subspaceRayleighSup_of_mem
-    ((l2InnerForm_isPosDefOn_top hab α β).mono le_top) hvW hvne)
+  have := hFinW
+  exact hray.trans (le_csSup
+    (LinearMap.BilinForm.bddAbove_subspaceRayleighSet_of_finite
+      ((l2InnerForm_isPosDefOn_top hab α β).mono le_top))
+    ⟨v, ⟨hvW, hvne⟩, rfl⟩)
 
 /-- **Continuity of eigenvalues on `L²(a, b)`**: for every `n ≥ 0`, the map
 `q ↦ eigval hab α β q n : L²(a, b) → ℝ` is continuous. -/
@@ -914,42 +943,20 @@ theorem continuous_eigval (hab : a < b) (α β : ℝ) (n : ℕ) :
   intro q₀
   let R : ℝ := ‖q₀‖ + 1
   let c₀ : ℝ := coerciveShift a b α β R
-  let B := (l2InnerForm hab α β).toBilinForm
-  let A : IntervalL2 a b → LinearMap.BilinForm ℝ (EnergySpace hab α β) :=
-    fun q ↦ (slBilinForm hab α β q).toBilinForm + c₀ • B
-  have hb₀ : B.IsPosDefOn ⊤ := l2InnerForm_isPosDefOn_top hab α β
-  have hne : ((A q₀).courantFischerSet B ⊤ n).Nonempty :=
-    nonempty_courantFischerSet_top hab α β (A q₀) B q₀ n
-  have hA_eq : ∀ q : IntervalL2 a b,
-      (A q).courantFischer B ⊤ n = eigval hab α β q n + c₀ := fun q ↦ by
-    rw [LinearMap.BilinForm.courantFischer_add_smul c₀ hb₀
-      (nonempty_courantFischerSet_top hab α β _ B q₀ n)
-      (bddBelow_slBilinForm_courantFischerSet hab α β q n), courantFischer_slBilinForm]
-  have hcoerc₀ := half_norm_sq_le_slBilinForm_add_coerciveShift hab α β q₀ (by linarith : ‖q₀‖ ≤ R)
-  have ha₀ : (A q₀).IsNonnegOn ⊤ := fun u _ ↦ by
-    have hu := hcoerc₀ u
-    simp only [A, B, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
-      ContinuousLinearMap.toBilinForm_apply, l2InnerForm_apply, real_inner_self_eq_norm_sq]
-    rw [energyValL_apply] at hu; linarith [sq_nonneg ‖u‖]
   let K : ℝ := Real.sqrt (b - a) * max 1 ((b - a)⁻¹ + 1)
   have hK_nn : 0 ≤ K := by positivity
+  have hcoerc₀ := half_norm_sq_le_slBilinForm_add_coerciveShift hab α β q₀ (by linarith : ‖q₀‖ ≤ R)
+  let δ : IntervalL2 a b → ℝ := fun q ↦ 2 * K * ‖q - q₀‖
   have hdiff : ∀ (q : IntervalL2 a b) (u : EnergySpace hab α β),
-      |A q u u - A q₀ u u| ≤ ‖q - q₀‖ * (K * ‖u‖ ^ 2) := fun q u ↦ by
+      |slBilinForm hab α β q u u - slBilinForm hab α β q₀ u u| ≤
+        δ q * (slBilinForm hab α β q₀ u u + c₀ * ‖energyValL hab α β u‖ ^ 2) := fun q u ↦ by
     set ru : ℝ → ℝ := fun x ↦
       TauCeti.W1p.intervalRepresentativeL hab (u : IntervalH1 a b) (projIcc a b hab.le x)
-    have hsub_eq : A q u u - A q₀ u u = ∫ x in Set.Ioo a b, (q x - q₀ x) * ru x ^ 2 := by
-      simp only [A, B, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
-        ContinuousLinearMap.toBilinForm_apply, slBilinForm_apply]
-      have hring : (⟪TauCeti.W1p.gradient (u : IntervalH1 a b),
-          TauCeti.W1p.gradient (u : IntervalH1 a b)⟫_ℝ + boundaryPairing hab α β u u +
-          ∫ x in Set.Ioo a b, q x * ru x * ru x) + c₀ * l2InnerForm hab α β u u -
-          ((⟪TauCeti.W1p.gradient (u : IntervalH1 a b),
-            TauCeti.W1p.gradient (u : IntervalH1 a b)⟫_ℝ + boundaryPairing hab α β u u +
-            ∫ x in Set.Ioo a b, q₀ x * ru x * ru x) + c₀ * l2InnerForm hab α β u u) =
-          (∫ x in Set.Ioo a b, q x * ru x * ru x) - ∫ x in Set.Ioo a b, q₀ x * ru x * ru x := by
-        ring
-      rw [hring, ← MeasureTheory.integral_sub (integrable_potential_prod hab q u.1 u.1)
-          (integrable_potential_prod hab q₀ u.1 u.1)]
+    have hsub_eq : slBilinForm hab α β q u u - slBilinForm hab α β q₀ u u =
+        ∫ x in Set.Ioo a b, (q x - q₀ x) * ru x ^ 2 := by
+      rw [slBilinForm_apply, slBilinForm_apply, add_sub_add_left_eq_sub,
+        ← MeasureTheory.integral_sub (integrable_potential_prod hab q u.val u.val)
+          (integrable_potential_prod hab q₀ u.val u.val)]
       exact MeasureTheory.integral_congr_ae (Eventually.of_forall fun _ ↦ by ring)
     have hag_u : ∀ x : Set.Icc a b,
         (TauCeti.W1p.intervalRepresentativeL hab (u : IntervalH1 a b) x) ^ 2 ≤
@@ -958,20 +965,18 @@ theorem continuous_eigval (hab : a < b) (α β : ℝ) (n : ℕ) :
       have hnorm_u := TauCeti.W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq (u : IntervalH1 a b)
       have hm1 : 1 ≤ max 1 ((b - a)⁻¹ + 1) := le_max_left _ _
       have hm2 : (b - a)⁻¹ + 1 ≤ max 1 ((b - a)⁻¹ + 1) := le_max_right _ _
-      have hle : 1 * ‖TauCeti.W1p.gradient (u : IntervalH1 a b)‖ ^ 2 + ((b - a)⁻¹ + 1⁻¹) *
-          ‖TauCeti.W1p.value (u : IntervalH1 a b)‖ ^ 2 ≤ max 1 ((b - a)⁻¹ + 1) *
-            ‖TauCeti.W1p.gradient (u : IntervalH1 a b)‖ ^ 2 + max 1 ((b - a)⁻¹ + 1) *
-              ‖TauCeti.W1p.value (u : IntervalH1 a b)‖ ^ 2 := by rw [inv_one]; gcongr
-      have heq : max 1 ((b - a)⁻¹ + 1) * ‖TauCeti.W1p.gradient (u : IntervalH1 a b)‖ ^ 2 +
-          max 1 ((b - a)⁻¹ + 1) * ‖TauCeti.W1p.value (u : IntervalH1 a b)‖ ^ 2 =
-          max 1 ((b - a)⁻¹ + 1) * ‖u‖ ^ 2 := by
-        change _ = _ * ‖(u : IntervalH1 a b)‖ ^ 2; rw [hnorm_u]; ring
-      linarith
+      calc _ ≤ 1 * ‖TauCeti.W1p.gradient (u : IntervalH1 a b)‖ ^ 2 + ((b - a)⁻¹ + 1⁻¹) *
+            ‖TauCeti.W1p.value (u : IntervalH1 a b)‖ ^ 2 := h1
+        _ ≤ max 1 ((b - a)⁻¹ + 1) * ‖TauCeti.W1p.gradient (u : IntervalH1 a b)‖ ^ 2 +
+            max 1 ((b - a)⁻¹ + 1) * ‖TauCeti.W1p.value (u : IntervalH1 a b)‖ ^ 2 := by
+          rw [inv_one]; gcongr
+        _ = max 1 ((b - a)⁻¹ + 1) * ‖u‖ ^ 2 := by
+          change _ = _ * ‖(u : IntervalH1 a b)‖ ^ 2; rw [hnorm_u]; ring
     have hmono : ∫ x in Set.Ioo a b, |(q x - q₀ x) * ru x ^ 2| ≤
         (max 1 ((b - a)⁻¹ + 1) * ‖u‖ ^ 2) * ∫ x in Set.Ioo a b, |(q - q₀) x| := by
       rw [← MeasureTheory.integral_const_mul]
-      refine MeasureTheory.integral_mono_ae (((integrable_potential_prod hab q u.1 u.1).sub
-        (integrable_potential_prod hab q₀ u.1 u.1)).abs.congr (Eventually.of_forall fun _ ↦ by
+      refine MeasureTheory.integral_mono_ae (((integrable_potential_prod hab q u.val u.val).sub
+        (integrable_potential_prod hab q₀ u.val u.val)).abs.congr (Eventually.of_forall fun _ ↦ by
           dsimp only [Pi.sub_apply]
           rw [show q _ * ru _ * ru _ - q₀ _ * ru _ * ru _ = (q _ - q₀ _) * ru _ ^ 2 by ring]))
         (((MeasureTheory.Lp.memLp (q - q₀)).integrable one_le_two).abs.const_mul
@@ -979,34 +984,47 @@ theorem continuous_eigval (hab : a < b) (α β : ℝ) (n : ℕ) :
       filter_upwards [MeasureTheory.Lp.coeFn_sub q q₀] with x hx
       rw [hx, Pi.sub_apply, abs_mul, abs_sq, mul_comm]
       exact mul_le_mul_of_nonneg_right (hag_u (projIcc a b hab.le x)) (abs_nonneg _)
-    calc |A q u u - A q₀ u u|
+    calc |slBilinForm hab α β q u u - slBilinForm hab α β q₀ u u|
         = |∫ x in Set.Ioo a b, (q x - q₀ x) * ru x ^ 2| := by rw [hsub_eq]
       _ ≤ ∫ x in Set.Ioo a b, |(q x - q₀ x) * ru x ^ 2| :=
           MeasureTheory.abs_integral_le_integral_abs
       _ ≤ max 1 ((b - a)⁻¹ + 1) * ‖u‖ ^ 2 * ∫ x in Set.Ioo a b, |(q - q₀) x| := hmono
       _ ≤ max 1 ((b - a)⁻¹ + 1) * ‖u‖ ^ 2 * (Real.sqrt (b - a) * ‖q - q₀‖) :=
           mul_le_mul_of_nonneg_left (integral_abs_le_sqrt_mul_norm hab (q - q₀)) (by positivity)
-      _ = ‖q - q₀‖ * (K * ‖u‖ ^ 2) := by dsimp only [K]; ring
-  have hlim_A : Filter.Tendsto (fun q : IntervalL2 a b ↦ (A q).courantFischer B ⊤ n)
-      (𝓝 q₀) (𝓝 ((A q₀).courantFischer B ⊤ n)) :=
-    LinearMap.BilinForm.tendsto_courantFischer_of_coercive_form_bounds
-      (δ := fun q : IntervalL2 a b ↦ ‖q - q₀‖) (q_a := fun u : EnergySpace hab α β ↦ K * ‖u‖ ^ 2)
-      (q_b := fun _ ↦ 0) (C_a := 2 * K) (C_b := 0)
-      (tendsto_iff_norm_sub_tendsto_zero.mp tendsto_id) (Eventually.of_forall fun _ ↦ norm_nonneg _)
-      ha₀ hb₀ hne (fun u _ ↦ by
-        have hu := hcoerc₀ u
-        simp only [A, B, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
-          ContinuousLinearMap.toBilinForm_apply, l2InnerForm_apply, real_inner_self_eq_norm_sq]
-        rw [energyValL_apply] at hu
-        exact (mul_le_mul_of_nonneg_left (by linarith :
-          ‖u‖ ^ 2 ≤ 2 * (slBilinForm hab α β q₀ u u +
-            c₀ * ‖TauCeti.W1p.value (u : IntervalH1 a b)‖ ^ 2)) hK_nn).trans_eq (by ring))
-      (fun _ _ ↦ by simp) (Eventually.of_forall fun q u _ ↦ ⟨hdiff q u, by simp⟩)
-  have hlim_sub : Filter.Tendsto (fun q : IntervalL2 a b ↦ (A q).courantFischer B ⊤ n - c₀)
-      (𝓝 q₀) (𝓝 ((A q₀).courantFischer B ⊤ n - c₀)) := hlim_A.sub tendsto_const_nhds
-  have hfn : (fun q : IntervalL2 a b ↦ (A q).courantFischer B ⊤ n - c₀) =
-      (fun q ↦ eigval hab α β q n) := funext fun q ↦ by rw [hA_eq q, add_sub_cancel_right]
-  rw [hfn, hA_eq q₀, add_sub_cancel_right] at hlim_sub; exact hlim_sub
+      _ = K * ‖q - q₀‖ * ‖u‖ ^ 2 := by dsimp only [K]; ring
+      _ ≤ K * ‖q - q₀‖ *
+            (2 * (slBilinForm hab α β q₀ u u + c₀ * ‖energyValL hab α β u‖ ^ 2)) :=
+          mul_le_mul_of_nonneg_left (by linarith [hcoerc₀ u]) (by positivity)
+      _ = δ q * (slBilinForm hab α β q₀ u u + c₀ * ‖energyValL hab α β u‖ ^ 2) := by
+          dsimp only [δ]; ring
+  have hδ_lim : Filter.Tendsto δ (𝓝 q₀) (𝓝 0) := by
+    simpa [δ] using (tendsto_iff_norm_sub_tendsto_zero.mp tendsto_id).const_mul (2 * K)
+  have hupper : ∀ q : IntervalL2 a b,
+      eigval hab α β q n + c₀ ≤ (1 + δ q) * (eigval hab α β q₀ n + c₀) := fun q ↦ by
+    obtain ⟨v, hpos, hv₀, hv⟩ := exists_ne_zero_span_eigvec_ortho hab α β q₀ q n
+    have hdv := (abs_le.mp (hdiff q v)).2
+    have h2 := mul_le_mul_of_nonneg_left (by linarith :
+      slBilinForm hab α β q₀ v v + c₀ * ‖energyValL hab α β v‖ ^ 2 ≤
+        (eigval hab α β q₀ n + c₀) * ‖energyValL hab α β v‖ ^ 2)
+      (by dsimp only [δ]; positivity : 0 ≤ 1 + δ q)
+    exact le_of_mul_le_mul_right (by linarith) hpos
+  have hlower : ∀ᶠ q in 𝓝 q₀,
+      (1 - δ q) * (eigval hab α β q₀ n + c₀) ≤ eigval hab α β q n + c₀ := by
+    filter_upwards [hδ_lim.eventually (Iic_mem_nhds zero_lt_one)] with q hδq
+    obtain ⟨w, hpos, hw, hw₀⟩ := exists_ne_zero_span_eigvec_ortho hab α β q q₀ n
+    have hdw := (abs_le.mp (hdiff q w)).1
+    have h2 := mul_le_mul_of_nonneg_left (by linarith :
+      (eigval hab α β q₀ n + c₀) * ‖energyValL hab α β w‖ ^ 2 ≤
+        slBilinForm hab α β q₀ w w + c₀ * ‖energyValL hab α β w‖ ^ 2) (sub_nonneg.mpr hδq)
+    exact le_of_mul_le_mul_right (by linarith) hpos
+  have hlim_shift : Filter.Tendsto (fun q ↦ eigval hab α β q n + c₀)
+      (𝓝 q₀) (𝓝 (eigval hab α β q₀ n + c₀)) :=
+    tendsto_of_tendsto_of_tendsto_of_le_of_le'
+      (by simpa using ((tendsto_const_nhds (x := (1 : ℝ))).sub hδ_lim).mul_const _)
+      (by simpa using ((tendsto_const_nhds (x := (1 : ℝ))).add hδ_lim).mul_const _)
+      hlower (Eventually.of_forall hupper)
+  change Filter.Tendsto (fun q ↦ eigval hab α β q n) (𝓝 q₀) (𝓝 (eigval hab α β q₀ n))
+  simpa [add_sub_cancel_right] using hlim_shift.sub (tendsto_const_nhds (x := c₀))
 
 /-- **Constant-potential eigenvalue shift**: adding a constant potential `c` on `(a, b)` shifts
 every Sturm–Liouville eigenvalue by `+ c`. -/
@@ -1016,45 +1034,37 @@ theorem eigval_add_const (hab : a < b) (α β : ℝ) (q : IntervalL2 a b) (c : �
       eigval hab α β q n + c := by
   let q_c : IntervalL2 a b :=
     MeasureTheory.Lp.const 2 (MeasureTheory.volume.restrict (Set.Ioo a b)) c
-  have hbilin : (slBilinForm hab α β (q + q_c)).toBilinForm =
-      (slBilinForm hab α β q).toBilinForm + c • (l2InnerForm hab α β).toBilinForm := by
-    ext u v
+  have hquad : ∀ u : EnergySpace hab α β,
+      slBilinForm hab α β (q + q_c) u u =
+        slBilinForm hab α β q u u + c * ‖energyValL hab α β u‖ ^ 2 := fun u ↦ by
     set ru : ℝ → ℝ := fun x ↦
       TauCeti.W1p.intervalRepresentativeL hab (u : IntervalH1 a b) (projIcc a b hab.le x)
-    set rv : ℝ → ℝ := fun x ↦
-      TauCeti.W1p.intervalRepresentativeL hab (v : IntervalH1 a b) (projIcc a b hab.le x)
-    simp only [LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
-      ContinuousLinearMap.toBilinForm_apply, slBilinForm_apply, l2InnerForm_apply]
-    have hint_c : Integrable (fun x ↦ c * (ru x * rv x))
+    have hint_c : Integrable (fun x ↦ c * (ru x * ru x))
         (MeasureTheory.volume.restrict (Set.Ioo a b)) :=
-      ((((MeasureTheory.Lp.memLp (TauCeti.W1p.value (u : IntervalH1 a b))).integrable_mul
-          (MeasureTheory.Lp.memLp (TauCeti.W1p.value (v : IntervalH1 a b)))).congr
-        (Eventually.of_forall fun _ ↦ rfl)).congr
-        (((TauCeti.W1p.value_ae_eq_intervalRepresentativeL hab (u : IntervalH1 a b)).mul
-          (TauCeti.W1p.value_ae_eq_intervalRepresentativeL hab (v : IntervalH1 a b))).mono
-          fun _ hx ↦ by dsimp only [ru, rv, Pi.mul_apply] at hx ⊢; exact hx)).const_mul c
-    have hcongr : (∫ x in Set.Ioo a b, (q + q_c) x * ru x * rv x) =
-        ∫ x in Set.Ioo a b, (q x * ru x * rv x + c * (ru x * rv x)) :=
+      (((MeasureTheory.Lp.memLp (TauCeti.W1p.value (u : IntervalH1 a b))).integrable_mul
+          (MeasureTheory.Lp.memLp (TauCeti.W1p.value (u : IntervalH1 a b)))).congr
+        ((TauCeti.W1p.value_ae_eq_intervalRepresentativeL hab (u : IntervalH1 a b)).mono
+          fun _ hx ↦ by dsimp only [ru, Pi.mul_apply] at hx ⊢; rw [hx])).const_mul c
+    have hcongr : (∫ x in Set.Ioo a b, (q + q_c) x * ru x * ru x) =
+        ∫ x in Set.Ioo a b, (q x * ru x * ru x + c * (ru x * ru x)) :=
       MeasureTheory.integral_congr_ae (by
         filter_upwards [MeasureTheory.Lp.coeFn_add q q_c,
           MeasureTheory.Lp.coeFn_const 2 (MeasureTheory.volume.restrict (Set.Ioo a b)) c]
           with _ hadd hc
         rw [hadd, Pi.add_apply, hc, Function.const_apply]; ring)
-    have hinner : c * ∫ x in Set.Ioo a b, ru x * rv x =
-        c * ⟪TauCeti.W1p.value (u : IntervalH1 a b),
-          TauCeti.W1p.value (v : IntervalH1 a b)⟫_ℝ := by
-      congr 1; rw [MeasureTheory.L2.inner_def]
-      exact MeasureTheory.integral_congr_ae (by
-        filter_upwards [TauCeti.W1p.value_ae_eq_intervalRepresentativeL hab (u : IntervalH1 a b),
-          TauCeti.W1p.value_ae_eq_intervalRepresentativeL hab (v : IntervalH1 a b)]
-          with _ hu hv
-        dsimp only [ru, rv]; rw [hu, hv]; simp [RCLike.inner_apply, mul_comm])
-    rw [hcongr, MeasureTheory.integral_add (integrable_potential_prod hab q u.1 v.1) hint_c,
-      MeasureTheory.integral_const_mul, hinner]; ring
-  rw [← courantFischer_slBilinForm hab α β (q + q_c) n, hbilin,
-    LinearMap.BilinForm.courantFischer_add_smul c (l2InnerForm_isPosDefOn_top hab α β)
-      (nonempty_courantFischerSet_top hab α β _ _ q n)
-      (bddBelow_slBilinForm_courantFischerSet hab α β q n), courantFischer_slBilinForm]
+    have hnorm : ∫ x in Set.Ioo a b, ru x * ru x = ‖energyValL hab α β u‖ ^ 2 := by
+      rw [energyValL_apply, ← TauCeti.W1p.integral_value_sq_eq_norm_value_sq (u : IntervalH1 a b)]
+      exact MeasureTheory.integral_congr_ae
+        ((TauCeti.W1p.value_ae_eq_intervalRepresentativeL hab (u : IntervalH1 a b)).mono
+          fun _ hu ↦ by dsimp only [ru]; rw [hu, sq])
+    rw [slBilinForm_apply, slBilinForm_apply, hcongr,
+      MeasureTheory.integral_add (integrable_potential_prod hab q u.val u.val) hint_c,
+      MeasureTheory.integral_const_mul, hnorm]; ring
+  refine le_antisymm ?_ ?_
+  · obtain ⟨v, hpos, hvq, hvc⟩ := exists_ne_zero_span_eigvec_ortho hab α β q (q + q_c) n
+    exact le_of_mul_le_mul_right (by rw [add_mul]; linarith [hquad v]) hpos
+  · obtain ⟨w, hpos, hwc, hwq⟩ := exists_ne_zero_span_eigvec_ortho hab α β (q + q_c) q n
+    exact le_of_mul_le_mul_right (by rw [add_mul]; linarith [hquad w]) hpos
 
 end SpectralSequenceSection
 
@@ -1121,15 +1131,15 @@ private lemma ibp_boundary_pairing (hab : a < b) (α β : ℝ) (q f : IntervalL2
     have hi_q : Integrable (fun x ↦ q x * TauCeti.W1p.value (u : IntervalH1 a b) x *
           TauCeti.W1p.value (v : IntervalH1 a b) x)
         (MeasureTheory.volume.restrict (Set.Ioo a b)) :=
-      (integrable_potential_prod hab q u.1 (v : IntervalH1 a b)).congr (by
-        filter_upwards [TauCeti.W1p.value_ae_eq_intervalRepresentativeL hab u.1,
+      (integrable_potential_prod hab q u.val (v : IntervalH1 a b)).congr (by
+        filter_upwards [TauCeti.W1p.value_ae_eq_intervalRepresentativeL hab u.val,
           TauCeti.W1p.value_ae_eq_intervalRepresentativeL hab (v : IntervalH1 a b)] with _ hu1 hv1
         rw [hu1, hv1])
     have hf_eq : ⟪f, energyValL hab α β v⟫_ℝ =
         ∫ x in Set.Ioo a b, f x * TauCeti.W1p.value (v : IntervalH1 a b) x := by
       rw [MeasureTheory.L2.inner_def]
-      exact MeasureTheory.integral_congr_ae
-        (Eventually.of_forall fun _ ↦ by simp [RCLike.inner_apply, mul_comm])
+      exact MeasureTheory.integral_congr_ae (Eventually.of_forall fun _ ↦ by
+        dsimp only; rw [energyValL_apply, RCLike.inner_apply, RCLike.conj_to_real, mul_comm])
     rw [← MeasureTheory.integral_neg, ← MeasureTheory.integral_add hi_sec_neg hi_q, hf_eq]
     refine MeasureTheory.integral_congr_ae (hw_pde.mono fun x hpde ↦ ?_)
     have hvu : TauCeti.Wkp.value 2 w x = TauCeti.W1p.value (u : IntervalH1 a b) x := by
@@ -1225,12 +1235,12 @@ theorem exists_wkp_two_of_slBilinForm_eq (hab : a < b) (α β : ℝ) (q f : Inte
       have hf_eq : ⟪f, energyValL hab α β v⟫_ℝ =
           ∫ x in Set.Ioo a b, f x * TauCeti.W1p.value (v : IntervalH1 a b) x := by
         rw [MeasureTheory.L2.inner_def]
-        exact MeasureTheory.integral_congr_ae
-          (Eventually.of_forall fun _ ↦ by simp [RCLike.inner_apply, mul_comm])
+        exact MeasureTheory.integral_congr_ae (Eventually.of_forall fun _ ↦ by
+          dsimp only; rw [energyValL_apply, RCLike.inner_apply, RCLike.conj_to_real, mul_comm])
       have hi1 : Integrable (fun x ↦ q x * rep_u x *
           TauCeti.W1p.intervalRepresentativeL hab (v : IntervalH1 a b) (projIcc a b hab.le x))
           (MeasureTheory.volume.restrict (Set.Ioo a b)) :=
-        integrable_potential_prod hab q u₁ v.1
+        integrable_potential_prod hab q u₁ v.val
       have hi2 : Integrable (fun x ↦ f x * TauCeti.W1p.value (v : IntervalH1 a b) x)
           (MeasureTheory.volume.restrict (Set.Ioo a b)) :=
         ((MeasureTheory.Lp.memLp f).integrable_mul
@@ -1260,7 +1270,7 @@ theorem exists_wkp_two_of_slBilinForm_eq (hab : a < b) (α β : ℝ) (q f : Inte
   have hibp_all := ibp_boundary_pairing hab α β q f u hu w hw_lo hw_pde
   refine ⟨w, hw_lo, hw_pde, ?_, ?_⟩
   · by_cases hα : Real.sin α = 0
-    · rw [energyRepL_apply, (mem_energySubmodule_iff hab α β u₁).mp u.2 |>.1 hα, hα]; ring
+    · rw [energyRepL_apply, (mem_energySubmodule_iff hab α β u₁).mp u.property |>.1 hα, hα]; ring
     · have htr := TauCeti.W1p.intervalTraceL_intervalLiftL (p := 2) hab (1, 0)
       rw [TauCeti.W1p.intervalTraceL_apply] at htr
       have htr' := Prod.mk.inj htr
@@ -1270,7 +1280,7 @@ theorem exists_wkp_two_of_slBilinForm_eq (hab : a < b) (α β : ℝ) (q f : Inte
       rw [htr'.1, htr'.2] at hibpA; split_ifs at hibpA
       all_goals exact mul_cos_add_mul_sin_eq_zero hα (by linarith)
   · by_cases hβ : Real.sin β = 0
-    · rw [energyRepL_apply, (mem_energySubmodule_iff hab α β u₁).mp u.2 |>.2 hβ, hβ]; ring
+    · rw [energyRepL_apply, (mem_energySubmodule_iff hab α β u₁).mp u.property |>.2 hβ, hβ]; ring
     · have htr := TauCeti.W1p.intervalTraceL_intervalLiftL (p := 2) hab (0, 1)
       rw [TauCeti.W1p.intervalTraceL_apply] at htr
       have htr' := Prod.mk.inj htr
@@ -1381,7 +1391,7 @@ private lemma slBilinForm_zero_neumann_eq
       (MeasureTheory.volume.restrict (Set.Ioo (0 : ℝ) Real.pi))).mono fun x hx ↦ by
         change (0 : IntervalL2 0 Real.pi) x * _ * _ = 0; rw [hx, Pi.zero_apply, zero_mul, zero_mul])
   rw [slBilinForm_apply_eq_integral_value, show boundaryPairing Real.pi_pos (Real.pi / 2)
-    (Real.pi / 2) w.1 w.1 = 0 by simp [boundaryPairing_apply]]
+    (Real.pi / 2) w.val w.val = 0 by simp [boundaryPairing_apply]]
   change _ + 0 + (∫ x in Set.Ioo (0 : ℝ) Real.pi, (0 : IntervalL2 0 Real.pi) x * _ * _) = _
   rw [hpot, add_zero, add_zero]
 
@@ -1424,7 +1434,7 @@ private theorem neumann_zero_eigenmode_witness :
     have hne : ‖U₀‖ ≠ 0 := fun h ↦ by
       have h0 : (0 : ℝ) ^ 2 = 0 := zero_pow two_ne_zero; rw [← h] at h0; linarith
     exact lt_of_le_of_ne (norm_nonneg U₀) hne.symm
-  refine ⟨U₀.2, hform, fun ⟨C, hC, hle⟩ ↦ ?_⟩
+  refine ⟨U₀.property, hform, fun ⟨C, hC, hle⟩ ↦ ?_⟩
   have hU₀ := hle U₀; rw [hform] at hU₀; linarith [mul_pos (mul_pos hC hnorm_pos) hnorm_pos]
 
 /-- **Sharpness witness on `(0, π)`**: for Neumann boundary conditions `α = β = π / 2` and zero

@@ -68,6 +68,8 @@ the canonical quadratic inf-envelope `TauCeti.quadInfEnvelope` (bridged to
   Mathematical Programming (2014), doi:10.1007/s10107-014-0809-6.
 - A. Bagirov, N. Karmitsa, and M. M. Mäkelä,
   *Introduction to Nonsmooth Optimization*, Springer (2014), doi:10.1007/978-3-319-08114-4.
+* Zilong Cui, Ran Gu, *Heuristic Bundle Upper Bound Based Polyhedral Bundle Method for
+  Semidefinite Programming*, arXiv:2510.12374 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

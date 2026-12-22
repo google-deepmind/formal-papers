@@ -63,6 +63,11 @@ $\lfloor \eta_n(\sigma)^{-1} \rfloor$:
   `floor_inv_eq_of_neg_bounds`, `floor_inv_eq_of_pos_bounds`, `floor_inv_eq_of_bounds`,
   `floor_inv_dirichletEtaRealTail_one_one`, `floor_inv_dirichletEtaRealTail_two_two`: strict
   telescoping comparisons, reciprocal floor enclosures, and benchmark evaluations.
+
+## References
+
+* Zhonghua Li, Lu Yan, *The reciprocals of tails of the alternating Riemann zeta function*,
+  arXiv:2106.10001 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

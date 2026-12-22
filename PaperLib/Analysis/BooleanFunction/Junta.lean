@@ -31,12 +31,12 @@ on $(\iota \to \mathrm{Bool}) \to \mathbb{R}$.
   `BooleanFunction.IsBoolValued.degree_one_defect_le_mul_tail`,
   `BooleanFunction.friedgut_kalai_naor`,
   `BooleanFunction.IsBoolValued.exists_isSignedDictatorOrConst_approx`: Friedgut–Kalai–Naor
-  degree-one stability theorem (`\label{thm:abf-fkn}`).
+  degree-one stability theorem.
 - `BooleanFunction.influentialCoords`, `BooleanFunction.card_influentialCoords_le`,
   `BooleanFunction.friedgutJuntaCoords`, `BooleanFunction.friedgutJunta`,
   `BooleanFunction.IsBoolValued.friedgutJunta_spec`, `BooleanFunction.friedgut_junta`:
   influence-threshold coordinate sets and Friedgut's junta approximation theorem
-  (`\label{thm:abf-friedgut-junta}`).
+.
 - `BooleanFunction.majThree`, `BooleanFunction.isBoolValued_majThree`,
   `BooleanFunction.sum_high_degree_fourierCoeff_sq_majThree`,
   `BooleanFunction.totalInf_majThree`: three-variable majority function and active non-vacuity
@@ -806,7 +806,8 @@ theorem totalInf_majThree : totalInf majThree = 3 / 2 := by
   have hw1 : fourierWeight 1 majThree = 3 / 4 := by
     have hsum := cubeExpect_fourierTruncProj_one_sq_add_tail majThree
     have he0 : fourierCoeff majThree ∅ = 0 := by
-      have hne : ∀ i : Fin 3, ({i} : Finset (Fin 3)) ≠ ∅ := fun i ↦ Finset.singleton_ne_empty i
+      have hne : ∀ i : Fin 3, ({i} : Finset (Fin 3)) ≠ ∅ :=
+        fun i ↦ (Finset.singleton_nonempty i).ne_empty
       rw [fourierCoeff_majThree]; simp [hne 0, hne 1, hne 2, Finset.univ_nonempty.ne_empty]
     rw [isBoolValued_majThree.cubeExpect_sq, cubeExpect_fourierTruncProj_one_sq,
       sum_high_degree_fourierCoeff_sq_majThree, he0] at hsum; linarith

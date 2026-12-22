@@ -87,6 +87,8 @@ closedness of conic linear images under trivial kernel intersection:
 - A. Cambini and L. Martein, *Generalized Convexity and Optimization*, Springer, 2009,
   DOI `10.1007/978-3-540-70876-6`.
 - D. T. Luc, *Theory of Vector Optimization*, Springer, 1989, DOI `10.1007/978-3-642-50280-4`.
+* Vu Trung Hieu, *Dimension in Polynomial Variational Inequalities*, arXiv:2001.09435 (2020)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -604,7 +606,7 @@ variable {E G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℝ G] [Complet
   zero_mem' := ⟨(_root_.ProperCone.innerDual (K : Set G)).zero_mem, inner_zero_left (g x)⟩
   smul_mem' c {a} ha := by
     simp only [Set.mem_ofPred_eq] at ha ⊢
-    exact ⟨(_root_.ProperCone.innerDual (K : Set G)).smul_mem ha.1 c.2,
+    exact ⟨(_root_.ProperCone.innerDual (K : Set G)).smul_mem ha.1 c.val_nonneg,
       by rw [← Nonneg.coe_smul, inner_smul_left, RCLike.conj_to_real, ha.2, mul_zero]⟩
   isClosed' :=
     (_root_.ProperCone.innerDual (K : Set G)).isClosed.inter
@@ -832,7 +834,7 @@ finite-dimensional and `ker T ∩ Q = {0}`. -/
   zero_mem' := ⟨0, Q.zero_mem, map_zero T⟩
   smul_mem' c _ := by
     rintro ⟨x, hx, rfl⟩
-    exact ⟨c.1 • x, Q.smul_mem hx c.2, map_smul T c.1 x⟩
+    exact ⟨c.val • x, Q.smul_mem hx c.val_nonneg, map_smul T c.val x⟩
   isClosed' := isClosed_image_of_ker_inter_eq_bot Q T hker
 
 /-- Definitional carrier equality for `PaperLib.ProperCone.imageOfKerEqBot`. -/
@@ -952,7 +954,7 @@ theorem strictlyQuasiconvexOn_log_one_add_norm_sq :
     simp only [smul_eq_mul] at hineq
     have hexp : Real.exp ((2 : ℕ) * Real.log 5) ≤ Real.exp (Real.log 2 + Real.log 10) :=
       Real.exp_le_exp.mpr (by push_cast; linarith)
-    rw [Real.exp_add, Real.exp_nat_mul, Real.exp_log (by norm_num),
+    rw [Real.exp_add, Real.exp_natCast_mul, Real.exp_log (by norm_num),
       Real.exp_log (by norm_num), Real.exp_log (by norm_num)] at hexp
     norm_num at hexp
 

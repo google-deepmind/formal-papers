@@ -26,6 +26,11 @@ and concrete `[Nontrivial]` witnesses on `ResiduatedLattice.IntRL`.
   `ResiduatedSemigroup.Iso.isoTopSubalgebra`.
 - `ResiduatedSemigroup.ULift.instResiduatedSemigroup`,
   `ResiduatedSemigroup.exists_nontrivial_subalgebra_and_iso`.
+
+## References
+
+* Szabolcs Mikulás, *Finite Model Properties for Residuated Semigroups*, arXiv:2211.11685 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -130,10 +135,10 @@ theorem mem_topSubalgebra (x : A) : x ∈ topSubalgebra A := trivial
 
 /-- Induced `ResiduatedSemigroup` structure on a subalgebra `S : Subalgebra A`. -/
 instance instResiduatedSemigroup (S : Subalgebra A) : ResiduatedSemigroup S where
-  mul x y := ⟨(x : A) * y, S.mul_mem x.2 y.2⟩
+  mul x y := ⟨(x : A) * y, S.mul_mem x.property y.property⟩
   mul_assoc x y z := Subtype.ext (mul_assoc (x : A) y z)
-  ldiv x y := ⟨ldiv (x : A) y, S.ldiv_mem x.2 y.2⟩
-  rdiv x y := ⟨rdiv (x : A) y, S.rdiv_mem x.2 y.2⟩
+  ldiv x y := ⟨ldiv (x : A) y, S.ldiv_mem x.property y.property⟩
+  rdiv x y := ⟨rdiv (x : A) y, S.rdiv_mem x.property y.property⟩
   mul_le_iff_le_rdiv x y z := mul_le_iff_le_rdiv (x : A) y z
   mul_le_iff_le_ldiv x y z := mul_le_iff_le_ldiv (x : A) y z
 
@@ -314,10 +319,10 @@ variable {A B C : Type*} [ResiduatedSemigroup A] [ResiduatedSemigroup B] [Residu
 
 /-- `EquivLike` instance on `ResiduatedSemigroup.Iso A B`. -/
 instance instEquivLike : EquivLike (Iso A B) A B where
-  coe e := e.1
-  inv e := e.1.symm
-  left_inv e := e.1.left_inv
-  right_inv e := e.1.right_inv
+  coe e := e.val
+  inv e := e.val.symm
+  left_inv e := e.val.left_inv
+  right_inv e := e.val.right_inv
   coe_injective' _ _ h _ := Subtype.ext (DFunLike.coe_injective h)
 
 /-- Construct a bundled isomorphism from an equivalence `e : A ≃ B` and `IsIso e`. -/
@@ -332,25 +337,26 @@ theorem mk_apply (e : A ≃ B) (he : IsIso e) (x : A) : mk e he x = e x := rfl
 theorem ext {e₁ e₂ : Iso A B} (h : ∀ x : A, e₁ x = e₂ x) : e₁ = e₂ := DFunLike.ext e₁ e₂ h
 
 /-- Underlying bijection `A ≃ B` of a bundled isomorphism. -/
-@[expose] def toEquiv (e : Iso A B) : A ≃ B := e.1
+@[expose] def toEquiv (e : Iso A B) : A ≃ B := e.val
 
 /-- Pointwise evaluation of `Iso.toEquiv`. -/
 @[simp]
 theorem toEquiv_apply (e : Iso A B) (x : A) : e.toEquiv x = e x := rfl
 
 /-- Inverse bundled isomorphism `Iso B A`. -/
-@[expose] def symm (e : Iso A B) : Iso B A := ⟨e.1.symm, e.2.symm⟩
+@[expose] def symm (e : Iso A B) : Iso B A := ⟨e.val.symm, e.property.symm⟩
 
 /-- Applying `e.symm` after `e` yields the original element. -/
 @[simp]
-theorem symm_apply_apply (e : Iso A B) (x : A) : e.symm (e x) = x := e.1.symm_apply_apply x
+theorem symm_apply_apply (e : Iso A B) (x : A) : e.symm (e x) = x := e.val.symm_apply_apply x
 
 /-- Applying `e` after `e.symm` yields the original element. -/
 @[simp]
-theorem apply_symm_apply (e : Iso A B) (y : B) : e (e.symm y) = y := e.1.apply_symm_apply y
+theorem apply_symm_apply (e : Iso A B) (y : B) : e (e.symm y) = y := e.val.apply_symm_apply y
 
 /-- Composition of bundled residuated semigroup isomorphisms. -/
-@[expose] def trans (e₁ : Iso A B) (e₂ : Iso B C) : Iso A C := ⟨e₁.1.trans e₂.1, e₁.2.trans e₂.2⟩
+@[expose] def trans (e₁ : Iso A B) (e₂ : Iso B C) : Iso A C :=
+    ⟨e₁.val.trans e₂.val, e₁.property.trans e₂.property⟩
 
 /-- Pointwise evaluation of `Iso.trans`. -/
 @[simp]
@@ -358,7 +364,7 @@ theorem trans_apply (e₁ : Iso A B) (e₂ : Iso B C) (x : A) : e₁.trans e₂ 
 
 /-- A bundled isomorphism preserves and reflects `≤`. -/
 @[simp]
-theorem map_le_iff (e : Iso A B) {x y : A} : e x ≤ e y ↔ x ≤ y := e.2.1 x y
+theorem map_le_iff (e : Iso A B) {x y : A} : e x ≤ e y ↔ x ≤ y := e.property.1 x y
 
 /-- A bundled isomorphism preserves and reflects `<`. -/
 @[simp]
@@ -367,15 +373,15 @@ theorem map_lt_iff (e : Iso A B) {x y : A} : e x < e y ↔ x < y :=
 
 /-- A bundled isomorphism preserves multiplication `*`. -/
 @[simp]
-theorem map_mul (e : Iso A B) (x y : A) : e (x * y) = e x * e y := e.2.2.1 x y
+theorem map_mul (e : Iso A B) (x y : A) : e (x * y) = e x * e y := e.property.2.1 x y
 
 /-- A bundled isomorphism preserves left division `ldiv`. -/
 @[simp]
-theorem map_ldiv (e : Iso A B) (x y : A) : e (ldiv x y) = ldiv (e x) (e y) := e.2.2.2.1 x y
+theorem map_ldiv (e : Iso A B) (x y : A) : e (ldiv x y) = ldiv (e x) (e y) := e.property.2.2.1 x y
 
 /-- A bundled isomorphism preserves right division `rdiv`. -/
 @[simp]
-theorem map_rdiv (e : Iso A B) (x y : A) : e (rdiv x y) = rdiv (e x) (e y) := e.2.2.2.2 x y
+theorem map_rdiv (e : Iso A B) (x y : A) : e (rdiv x y) = rdiv (e x) (e y) := e.property.2.2.2 x y
 
 /-- Isomorphic residuated semigroups have equivalent finiteness. -/
 theorem finite_iff (e : Iso A B) : Finite A ↔ Finite B := Equiv.finite_iff e.toEquiv
@@ -398,9 +404,9 @@ theorem mem_mapSubalgebra_iff (e : Iso A B) (S : Subalgebra A) (y : B) :
 /-- Restriction of `e : Iso A B` to an isomorphism between `S` and `e.mapSubalgebra S`. -/
 def subalgebraMapIso (e : Iso A B) (S : Subalgebra A) : Iso S (e.mapSubalgebra S) :=
   mk
-    { toFun := fun (x : S) ↦ ⟨e x, ⟨x, x.2, rfl⟩⟩
+    { toFun := fun (x : S) ↦ ⟨e x, ⟨x, x.property, rfl⟩⟩
       invFun := fun y ↦ ⟨e.symm y, by
-        rcases y.2 with ⟨x, hx, hxy⟩; rw [← hxy, e.symm_apply_apply]; exact hx⟩
+        rcases y.property with ⟨x, hx, hxy⟩; rw [← hxy, e.symm_apply_apply]; exact hx⟩
       left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x)
       right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y) }
     ⟨fun _ _ ↦ e.map_le_iff,
@@ -435,7 +441,7 @@ theorem isoTopSubalgebra_apply (x : A) :
 /-- Pointwise evaluation of `(Iso.isoTopSubalgebra A).symm`. -/
 @[simp]
 theorem isoTopSubalgebra_symm_apply (x : Subalgebra.topSubalgebra A) :
-    (isoTopSubalgebra A).symm x = x.1 :=
+    (isoTopSubalgebra A).symm x = x.val :=
   rfl
 
 end Basic
@@ -510,10 +516,10 @@ theorem exists_nontrivial_subalgebra_and_iso :
   have hNotMem : (⟨1⟩ : ResiduatedLattice.IntRL) ∉ S := by rintro ⟨k, hk⟩; dsimp at hk; omega
   let e : ResiduatedLattice.IntRL ≃ S :=
     { toFun := fun x ↦ ⟨⟨2 * x.val⟩, ⟨x.val, rfl⟩⟩
-      invFun := fun y ↦ ⟨y.1.val / 2⟩
+      invFun := fun y ↦ ⟨y.val.val / 2⟩
       left_inv := fun x ↦ ResiduatedLattice.IntRL.ext (by dsimp; omega)
       right_inv := fun y ↦ Subtype.ext (ResiduatedLattice.IntRL.ext (by
-        rcases y.2 with ⟨k, hk⟩; dsimp; omega)) }
+        rcases y.property with ⟨k, hk⟩; dsimp; omega)) }
   have he : IsIso e :=
     ⟨fun x y ↦ by change 2 * x.val ≤ 2 * y.val ↔ x.val ≤ y.val; omega,
      fun x y ↦ Subtype.ext (ResiduatedLattice.IntRL.ext (by

@@ -252,9 +252,9 @@ private lemma sum_ico_esymm_psum_eq_neg_antidiagonal (g k : ℕ) :
 private lemma newtonMvPolynomial_rec_le {g k : ℕ} (hk1 : 1 ≤ k) (hkg : k ≤ g) :
     TauCeti.newtonMvPolynomial R g k =
       (∑ i ∈ (Finset.Ico 1 k).attach,
-        (-1 : MvPolynomial (Fin g) R) ^ (i.1 + 1) *
-          MvPolynomial.X ⟨i.1 - 1, by have := Finset.mem_Ico.mp i.2; omega⟩ *
-          TauCeti.newtonMvPolynomial R g (k - i.1)) +
+        (-1 : MvPolynomial (Fin g) R) ^ (i.val + 1) *
+          MvPolynomial.X ⟨i.val - 1, by have := Finset.mem_Ico.mp i.property; omega⟩ *
+          TauCeti.newtonMvPolynomial R g (k - i.val)) +
         (-1 : MvPolynomial (Fin g) R) ^ (k + 1) * (k : MvPolynomial (Fin g) R) *
           MvPolynomial.X ⟨k - 1, by omega⟩ := by
   symm
@@ -265,20 +265,20 @@ private lemma newtonMvPolynomial_rec_le {g k : ℕ} (hk1 : 1 ≤ k) (hkg : k ≤
     add_comm (∑ i ∈ _, _)]
   refine congrArg₂ (· + ·) (by rw [Nat.sub_add_cancel hk1]) ?_
   have hattach : ∑ i ∈ (Finset.Ico 1 k).attach,
-      (-1) ^ (i.1 + 1) * MvPolynomial.esymm (Fin g) R (i.1 - 1 + 1) *
-        MvPolynomial.psum (Fin g) R (k - i.1) =
+      (-1) ^ (i.val + 1) * MvPolynomial.esymm (Fin g) R (i.val - 1 + 1) *
+        MvPolynomial.psum (Fin g) R (k - i.val) =
     ∑ i ∈ Finset.Ico 1 k,
       (-1) ^ (i + 1) * MvPolynomial.esymm (Fin g) R i * MvPolynomial.psum (Fin g) R (k - i) := by
     refine (Finset.sum_congr rfl fun i _ ↦ ?_).trans (Finset.sum_attach _ _)
-    rw [Nat.sub_add_cancel (Finset.mem_Ico.mp i.2).1]
+    rw [Nat.sub_add_cancel (Finset.mem_Ico.mp i.property).1]
   rw [hattach, sum_ico_esymm_psum_eq_neg_antidiagonal]
 
 private lemma newtonMvPolynomial_rec_gt {g k : ℕ} (hgk : g < k) :
     TauCeti.newtonMvPolynomial R g k =
       ∑ i ∈ (Finset.Icc 1 g).attach,
-        (-1 : MvPolynomial (Fin g) R) ^ (i.1 + 1) *
-          MvPolynomial.X ⟨i.1 - 1, by have := Finset.mem_Icc.mp i.2; omega⟩ *
-          TauCeti.newtonMvPolynomial R g (k - i.1) := by
+        (-1 : MvPolynomial (Fin g) R) ^ (i.val + 1) *
+          MvPolynomial.X ⟨i.val - 1, by have := Finset.mem_Icc.mp i.property; omega⟩ *
+          TauCeti.newtonMvPolynomial R g (k - i.val) := by
   have hk1 : 1 ≤ k := by omega
   symm
   rw [TauCeti.eq_newtonMvPolynomial_iff]
@@ -287,12 +287,12 @@ private lemma newtonMvPolynomial_rec_gt {g k : ℕ} (hgk : g < k) :
   rw [MvPolynomial.psum_eq_mul_esymm_sub_sum (Fin g) R k hk1,
     esymm_fin_eq_zero hgk, mul_zero, zero_sub]
   have hattach : ∑ i ∈ (Finset.Icc 1 g).attach,
-      (-1) ^ (i.1 + 1) * MvPolynomial.esymm (Fin g) R (i.1 - 1 + 1) *
-        MvPolynomial.psum (Fin g) R (k - i.1) =
+      (-1) ^ (i.val + 1) * MvPolynomial.esymm (Fin g) R (i.val - 1 + 1) *
+        MvPolynomial.psum (Fin g) R (k - i.val) =
     ∑ i ∈ Finset.Icc 1 g,
       (-1) ^ (i + 1) * MvPolynomial.esymm (Fin g) R i * MvPolynomial.psum (Fin g) R (k - i) := by
     refine (Finset.sum_congr rfl fun i _ ↦ ?_).trans (Finset.sum_attach _ _)
-    rw [Nat.sub_add_cancel (Finset.mem_Icc.mp i.2).1]
+    rw [Nat.sub_add_cancel (Finset.mem_Icc.mp i.property).1]
   rw [hattach]
   have hico : ∑ i ∈ Finset.Icc 1 g,
       (-1) ^ (i + 1) * MvPolynomial.esymm (Fin g) R i * MvPolynomial.psum (Fin g) R (k - i) =
@@ -313,14 +313,14 @@ def newtonPowerSum (h : R[X]) (g : ℕ) : ℕ → R
   | k + 1 =>
     if k + 1 ≤ g then
       -(∑ i ∈ (Finset.Ico 1 (k + 1)).attach,
-          h.coeff (g - i.1) * newtonPowerSum h g (k + 1 - i.1)) -
+          h.coeff (g - i.val) * newtonPowerSum h g (k + 1 - i.val)) -
         ((k + 1 : ℕ) : R) * h.coeff (g - (k + 1))
     else
-      -∑ i ∈ (Finset.Icc 1 g).attach, h.coeff (g - i.1) * newtonPowerSum h g (k + 1 - i.1)
+      -∑ i ∈ (Finset.Icc 1 g).attach, h.coeff (g - i.val) * newtonPowerSum h g (k + 1 - i.val)
 termination_by k => k
 decreasing_by
-  · have := Finset.mem_Ico.mp i.2; omega
-  · have := Finset.mem_Icc.mp i.2; omega
+  · have := Finset.mem_Ico.mp i.property; omega
+  · have := Finset.mem_Icc.mp i.property; omega
 
 /-- Definitional unfolding of `Polynomial.newtonPowerSum` by Girard–Newton cases on $k$. -/
 theorem newtonPowerSum_def (h : R[X]) (g k : ℕ) :
@@ -406,23 +406,23 @@ theorem newtonPowerSum_eq_aeval_newtonMvPolynomial (h : R[X]) (g k : ℕ) :
       congr 1
       rw [← Finset.sum_neg_distrib, ← Finset.sum_attach (s := Finset.Ico 1 k)]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
-      have hi1 : 1 ≤ i.1 := (Finset.mem_Ico.mp i.2).1
-      have hi_lt : k - i.1 < k := by have := Finset.mem_Ico.mp i.2; omega
-      rw [ih (k - i.1) hi_lt, Nat.sub_add_cancel hi1,
-        show (-1 : R) ^ (i.1 + 1) * ((-1) ^ i.1 * h.coeff (g - i.1)) =
-          ((-1) ^ i.1 * (-1) ^ i.1) * (-1) * h.coeff (g - i.1) by rw [pow_succ]; ring,
-        ← pow_add, ← two_mul, Even.neg_one_pow ⟨i.1, two_mul i.1⟩]
+      have hi1 : 1 ≤ i.val := (Finset.mem_Ico.mp i.property).1
+      have hi_lt : k - i.val < k := by have := Finset.mem_Ico.mp i.property; omega
+      rw [ih (k - i.val) hi_lt, Nat.sub_add_cancel hi1,
+        show (-1 : R) ^ (i.val + 1) * ((-1) ^ i.val * h.coeff (g - i.val)) =
+          ((-1) ^ i.val * (-1) ^ i.val) * (-1) * h.coeff (g - i.val) by rw [pow_succ]; ring,
+        ← pow_add, ← two_mul, Even.neg_one_pow ⟨i.val, two_mul i.val⟩]
       ring
     · rw [newtonPowerSum_of_gt h g hgk, newtonMvPolynomial_rec_gt hgk]
       simp only [map_sum, map_mul, map_pow, map_neg, map_one, MvPolynomial.aeval_X]
       rw [← Finset.sum_neg_distrib, ← Finset.sum_attach (s := Finset.Icc 1 g)]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
-      have hi1 : 1 ≤ i.1 := (Finset.mem_Icc.mp i.2).1
-      have hi_lt : k - i.1 < k := by omega
-      rw [ih (k - i.1) hi_lt, Nat.sub_add_cancel hi1,
-        show (-1 : R) ^ (i.1 + 1) * ((-1) ^ i.1 * h.coeff (g - i.1)) =
-          ((-1) ^ i.1 * (-1) ^ i.1) * (-1) * h.coeff (g - i.1) by rw [pow_succ]; ring,
-        ← pow_add, ← two_mul, Even.neg_one_pow ⟨i.1, two_mul i.1⟩]
+      have hi1 : 1 ≤ i.val := (Finset.mem_Icc.mp i.property).1
+      have hi_lt : k - i.val < k := by omega
+      rw [ih (k - i.val) hi_lt, Nat.sub_add_cancel hi1,
+        show (-1 : R) ^ (i.val + 1) * ((-1) ^ i.val * h.coeff (g - i.val)) =
+          ((-1) ^ i.val * (-1) ^ i.val) * (-1) * h.coeff (g - i.val) by rw [pow_succ]; ring,
+        ← pow_add, ← two_mul, Even.neg_one_pow ⟨i.val, two_mul i.val⟩]
       ring
 
 /-- Compatibility of `Polynomial.newtonPowerSum` with ring homomorphisms. -/

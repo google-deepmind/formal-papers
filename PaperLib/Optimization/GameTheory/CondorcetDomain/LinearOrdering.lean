@@ -50,6 +50,8 @@ standard Lean axioms:
   DOI: 10.1007/s003550050055.
 - Á. Galambos and V. Reiner, *Acyclic sets of linear orders via the Bruhat orders*,
   Social Choice and Welfare 30 (2008), 245–282, DOI: 10.1007/s00355-007-0228-1.
+* Dominic Keehan, Arkadii Slinko, *A composition of Condorcet domains*, arXiv:2412.09852 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 universe u v
@@ -208,13 +210,13 @@ theorem mapEquiv_symm_apply (e : α ≃ β) (w : LinearOrdering β) :
 
 /-- Restriction of a linear ordering to a subset `S : Set α`. -/
 def restrict (S : Set α) (w : LinearOrdering α) : LinearOrdering S where
-  toLT := ⟨fun x y ↦ w.lt x.1 y.1⟩
+  toLT := ⟨fun x y ↦ w.lt x.val y.val⟩
   isStrictTotalOrder := InvImage.isStrictTotalOrder (r := w.lt) Subtype.val_injective
 
 /-- Characterization of `lt` for `w.restrict S`. -/
 @[simp]
 theorem restrict_lt (S : Set α) (w : LinearOrdering α) (x y : S) :
-    (w.restrict S).lt x y ↔ w.lt x.1 y.1 := Iff.rfl
+    (w.restrict S).lt x y ↔ w.lt x.val y.val := Iff.rfl
 
 /-- Restriction commutes with reversal. -/
 theorem restrict_reverse (S : Set α) (w : LinearOrdering α) :
@@ -227,7 +229,7 @@ def erase (a : α) (w : LinearOrdering α) : LinearOrdering {x : α // x ≠ a} 
 /-- Characterization of `lt` for `w.erase a`. -/
 @[simp]
 theorem erase_lt (a : α) (w : LinearOrdering α) (x y : {x : α // x ≠ a}) :
-    (w.erase a).lt x y ↔ w.lt x.1 y.1 := Iff.rfl
+    (w.erase a).lt x y ↔ w.lt x.val y.val := Iff.rfl
 
 /-- Deletion commutes with reversal. -/
 theorem erase_reverse (a : α) (w : LinearOrdering α) :
@@ -357,12 +359,12 @@ theorem ofEquiv_lt_apply {n : ℕ} (e : Fin n ≃ α) (i j : Fin n) :
     (ofEquiv e).lt (e i) (e j) ↔ i < j := by simp
 
 private theorem fin_filter_lt_card {n : ℕ} (i : Fin n) :
-    (Finset.univ.filter fun j : Fin n ↦ j < i).card = i.1 := by
-  symm; rw [← Finset.card_range i.1]
+    (Finset.univ.filter fun j : Fin n ↦ j < i).card = i.val := by
+  symm; rw [← Finset.card_range i.val]
   refine Finset.card_bij (fun k hk ↦ ⟨k, (Finset.mem_range.mp hk).trans i.isLt⟩)
     (fun k hk ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.mem_range.mp hk⟩)
     (fun _ _ _ _ h ↦ congrArg Fin.val h)
-    (fun j hj ↦ ⟨j.1, Finset.mem_range.mpr (Finset.mem_filter.mp hj).2, Fin.ext rfl⟩)
+    (fun j hj ↦ ⟨j.val, Finset.mem_range.mpr (Finset.mem_filter.mp hj).2, Fin.ext rfl⟩)
 
 /-- `ofEquiv` is injective on `Fin n ≃ α`. -/
 theorem ofEquiv_injective {n : ℕ} :

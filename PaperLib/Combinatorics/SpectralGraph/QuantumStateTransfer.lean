@@ -60,6 +60,11 @@ phase restriction (`±1` within a color class, `±i` across color classes) with 
   `SimpleGraph.not_isPeriodicAt_pathGraph_two_half_pi`,
   `SimpleGraph.not_areStronglyCospectral_pathGraph_three_zero_one`,
   `SimpleGraph.not_hasPrettyGoodStateTransfer_pathGraph_three_zero_one`.
+
+## References
+
+* Milan Bašić, Aleksandar Ilić, Aleksandar Stamenković, *Maximal diameter of integral circulant
+  graphs*, arXiv:2307.09081 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

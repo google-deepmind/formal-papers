@@ -3,9 +3,10 @@ module
 public import Mathlib.LinearAlgebra.DirectSum.Finite
 public import Mathlib.RingTheory.LocalRing.ResidueField.Fiber
 public import TauCeti.RingTheory.FittingIdeal.Basic
+public import TauCeti.RingTheory.FittingIdeal.Determinant
+public import TauCeti.RingTheory.FittingIdeal.Prod
 
 import TauCeti.RingTheory.FittingIdeal.BaseChange
-import TauCeti.RingTheory.FittingIdeal.Prod
 
 /-!
 # Span-Cardinality Vanishing, Prime Zero Loci, Graded Direct Products, and Annihilator Bounds
@@ -29,18 +30,16 @@ commutative rings:
    $K \times L$ satisfy $(K \times L).\mathrm{minorsIdeal}(p) = \sup_{a + b = p}
    K.\mathrm{minorsIdeal}(a) \cdot L.\mathrm{minorsIdeal}(b)$ (`Submodule.minorsIdeal_prod`),
    yielding $\mathrm{Fitt}_k(M \times N) = \sup_{i + j = k} \mathrm{Fitt}_i(M) \cdot
-   \mathrm{Fitt}_j(N)$ (`TauCeti.fittingIdeal_prod`), finite-family multiplicativity of
-   $\mathrm{Fitt}_0$ (`TauCeti.fittingIdeal_pi_zero`, `TauCeti.fittingIdeal_directSum_zero`), and
+   \mathrm{Fitt}_j(N)$ (`TauCeti.fittingIdeal_prod`), finite-direct-sum multiplicativity of
+   $\mathrm{Fitt}_0$ (`TauCeti.fittingIdeal_directSum_zero`), and
    the concrete evaluation of $\mathrm{Fitt}_k((\mathbb{Z}/2\mathbb{Z}) \times
    (\mathbb{Z}/6\mathbb{Z}))$ (`TauCeti.fittingIdeal_int_quotient_two_prod_six`).
-3. **Eisenbud's annihilator multiplier inequalities**:
-   Bordering coordinate minors establishes
-   $\mathrm{Ann}_R(M) \cdot \mathrm{Fitt}_{k + 1}(M) \le \mathrm{Fitt}_k(M)$
-   (`TauCeti.annihilator_mul_fittingIdeal_succ_le`),
-   $\mathrm{Ann}_R(M)^d \cdot \mathrm{Fitt}_{k + d}(M) \le \mathrm{Fitt}_k(M)$
-   (`TauCeti.annihilator_pow_mul_fittingIdeal_add_le`), and
+3. **Annihilator-power lower bounds for Fitting ideals**:
+   Using `TauCeti.annihilator_pow_mul_fittingIdeal_add_le`, surjections from finite free modules
+   and finite generating sets yield
    $\mathrm{Ann}_R(M)^{\mathrm{rank}_R(F) - k} \le \mathrm{Fitt}_k(M)$
-   (`TauCeti.annihilator_pow_le_fittingIdeal_of_surjective`).
+   (`TauCeti.annihilator_pow_le_fittingIdeal_of_surjective`,
+   `TauCeti.annihilator_pow_card_sub_le_fittingIdeal`).
 
 ## Main declarations
 
@@ -50,11 +49,9 @@ commutative rings:
   `TauCeti.mem_zeroLocus_fittingIdeal_iff`, `TauCeti.zeroLocus_fittingIdeal`
 - `Submodule.minorsIdeal_mul_le_iff`, `Submodule.minorsIdeal_prod`,
   `Submodule.minorsIdeal_prod_eq_iSup`, `TauCeti.fittingIdeal_prod`,
-  `TauCeti.fittingIdeal_prod_eq_iSup`, `TauCeti.fittingIdeal_pi_zero`,
-  `TauCeti.fittingIdeal_directSum_zero`, `TauCeti.fittingIdeal_int_quotient_two_prod_six`
-- `TauCeti.annihilator_mul_fittingIdeal_succ_le`,
-  `TauCeti.annihilator_pow_mul_fittingIdeal_add_le`,
-  `TauCeti.annihilator_pow_le_fittingIdeal_of_surjective`,
+  `TauCeti.fittingIdeal_prod_eq_iSup`, `TauCeti.fittingIdeal_directSum_zero`,
+  `TauCeti.fittingIdeal_int_quotient_two_prod_six`
+- `TauCeti.annihilator_pow_le_fittingIdeal_of_surjective`,
   `TauCeti.annihilator_pow_card_sub_le_fittingIdeal`
 -/
 
@@ -250,29 +247,29 @@ private lemma det_pure_blocks_mem_sup_antidiagonal (K : Submodule R F) (L : Subm
       rw [hdet_sub, ← mul_assoc, ← Int.cast_mul, ← Units.val_mul, Int.units_mul_self,
         Units.val_one, Int.cast_one, one_mul]
     let A : Matrix (Fin a) (Fin a) R := Matrix.of fun i j ↦
-      (φ (ec₁ j).1 ∘ₗ LinearMap.inl R F G) (u (er₁ i).1).1
+      (φ (ec₁ j).val ∘ₗ LinearMap.inl R F G) (u (er₁ i).val).1
     let B : Matrix (Fin b) (Fin b) R := Matrix.of fun i j ↦
-      (φ (ec₂ j).1 ∘ₗ LinearMap.inr R F G) (u (er₂ i).1).2
+      (φ (ec₂ j).val ∘ₗ LinearMap.inr R F G) (u (er₂ i).val).2
     have hblocks : M.submatrix e_row e_col = Matrix.fromBlocks A 0 0 B := by
       ext (i | i) (j | j)
-      · have hwi : w (er₁ i).1 = LinearMap.inl R F G (u (er₁ i).1).1 := (er₁ i).2
-        have hψj : ψ (ec₁ j).1 =
-            (φ (ec₁ j).1 ∘ₗ LinearMap.inl R F G) ∘ₗ LinearMap.fst R F G := (ec₁ j).2
+      · have hwi : w (er₁ i).val = LinearMap.inl R F G (u (er₁ i).val).1 := (er₁ i).property
+        have hψj : ψ (ec₁ j).val =
+            (φ (ec₁ j).val ∘ₗ LinearMap.inl R F G) ∘ₗ LinearMap.fst R F G := (ec₁ j).property
         simp [e_row, e_col, M, A, hwi, hψj]
-      · exact hzero₁ (er₁ i).1 (ec₂ j).1 (er₁ i).2 (ec₂ j).2
-      · exact hzero₂ (er₂ i).1 (ec₁ j).1 (er₂ i).2 (ec₁ j).2
-      · have hwi : w (er₂ i).1 = LinearMap.inr R F G (u (er₂ i).1).2 :=
-          (hw (er₂ i).1).resolve_left (er₂ i).2
-        have hψj : ψ (ec₂ j).1 =
-            (φ (ec₂ j).1 ∘ₗ LinearMap.inr R F G) ∘ₗ LinearMap.snd R F G :=
-          (hψ (ec₂ j).1).resolve_left (ec₂ j).2
+      · exact hzero₁ (er₁ i).val (ec₂ j).val (er₁ i).property (ec₂ j).property
+      · exact hzero₂ (er₂ i).val (ec₁ j).val (er₂ i).property (ec₁ j).property
+      · have hwi : w (er₂ i).val = LinearMap.inr R F G (u (er₂ i).val).2 :=
+          (hw (er₂ i).val).resolve_left (er₂ i).property
+        have hψj : ψ (ec₂ j).val =
+            (φ (ec₂ j).val ∘ₗ LinearMap.inr R F G) ∘ₗ LinearMap.snd R F G :=
+          (hψ (ec₂ j).val).resolve_left (ec₂ j).property
         simp [e_row, e_col, M, B, hwi, hψj]
     have hAdet : A.det ∈ K.minorsIdeal a :=
-      det_mem_minorsIdeal (fun j ↦ φ (ec₁ j).1 ∘ₗ LinearMap.inl R F G)
-        fun i ↦ (mem_prod.1 (hu (er₁ i).1)).1
+      det_mem_minorsIdeal (fun j ↦ φ (ec₁ j).val ∘ₗ LinearMap.inl R F G)
+        fun i ↦ (mem_prod.1 (hu (er₁ i).val)).1
     have hBdet : B.det ∈ L.minorsIdeal b :=
-      det_mem_minorsIdeal (fun j ↦ φ (ec₂ j).1 ∘ₗ LinearMap.inr R F G)
-        fun i ↦ (mem_prod.1 (hu (er₂ i).1)).2
+      det_mem_minorsIdeal (fun j ↦ φ (ec₂ j).val ∘ₗ LinearMap.inr R F G)
+        fun i ↦ (mem_prod.1 (hu (er₂ i).val)).2
     have hab_le : fsup (a, b) ≤ J :=
       Finset.le_sup (f := fsup) (b := (a, b)) (Finset.mem_antidiagonal.2 hab)
     have hab_mem : A.det * B.det ∈ J := hab_le (Ideal.mul_mem_mul hAdet hBdet)
@@ -500,31 +497,6 @@ theorem fittingIdeal_prod_eq_iSup {M N : Type*} [AddCommGroup M] [Module R M] [M
       omega
     exact Finset.le_sup (f := fsup) (b := ((i : ℕ), k - (i : ℕ))) hmem
 
-private theorem fittingIdeal_fin_pi_zero :
-    ∀ (n : ℕ) (M : Fin n → Type*) [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)]
-      [∀ i, Module.Finite R (M i)],
-      TauCeti.fittingIdeal R (∀ i, M i) 0 = ∏ i, TauCeti.fittingIdeal R (M i) 0
-  | 0, M, _, _, _ => by
-    rw [Fin.prod_univ_zero, Ideal.one_eq_top]
-    exact TauCeti.fittingIdeal_zero_eq_top_iff.2 inferInstance
-  | n + 1, M, _, _, _ => by
-    let E := (Fin.consLinearEquiv R M).symm
-    rw [TauCeti.fittingIdeal_congr E 0, TauCeti.fittingIdeal_prod_zero,
-      fittingIdeal_fin_pi_zero n, Fin.prod_univ_succ]
-
-/-- The zeroth Fitting ideal of a finite product $\prod_{i \in \iota} M_i$ of finitely generated
-$R$-modules equals $\prod_{i \in \iota} \mathrm{Fitt}_0(M_i)$. -/
-@[simp]
-theorem fittingIdeal_pi_zero {ι : Type*} [Fintype ι] (M : ι → Type*)
-    [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)] [∀ i, Module.Finite R (M i)] :
-    TauCeti.fittingIdeal R (∀ i, M i) 0 = ∏ i, TauCeti.fittingIdeal R (M i) 0 := by
-  let e : Fin (Fintype.card ι) ≃ ι := (Fintype.equivFin ι).symm
-  let E : (∀ j : Fin (Fintype.card ι), M (e j)) ≃ₗ[R] ∀ i : ι, M i :=
-    LinearEquiv.piCongrLeft R M e
-  rw [← TauCeti.fittingIdeal_congr E 0,
-    fittingIdeal_fin_pi_zero (Fintype.card ι) (fun j ↦ M (e j))]
-  exact Equiv.prod_comp e fun i ↦ TauCeti.fittingIdeal R (M i) 0
-
 /-- The zeroth Fitting ideal of a finite direct sum $\bigoplus_{i \in \iota} M_i$ of finitely
 generated $R$-modules equals $\prod_{i \in \iota} \mathrm{Fitt}_0(M_i)$. -/
 @[simp]
@@ -567,116 +539,13 @@ theorem fittingIdeal_int_quotient_two_prod_six :
 
 end TauCeti
 
-/-! ### Eisenbud's annihilator multiplier inequalities -/
+/-! ### Annihilator-power lower bounds -/
 
 namespace TauCeti
 
 section AnnihilatorMultiplier
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Module.Finite R M]
-
-/-- **Eisenbud's annihilator multiplier inequality**: for every finitely generated $R$-module $M$
-and $k \in \mathbb{N}$,
-$\mathrm{Ann}_R(M) \cdot \mathrm{Fitt}_{k + 1}(M) \le \mathrm{Fitt}_k(M)$. -/
-theorem annihilator_mul_fittingIdeal_succ_le (k : ℕ) :
-    Module.annihilator R M * TauCeti.fittingIdeal R M (k + 1) ≤ TauCeti.fittingIdeal R M k := by
-  nontriviality R
-  obtain ⟨n, φ, hφ⟩ := Module.Finite.exists_fin' R M
-  rcases le_or_gt n k with hnk | hkn
-  · rw [TauCeti.fittingIdeal_eq_top_of_surjective hφ (k := k) (by rwa [Module.finrank_fin_fun])]
-    exact le_top
-  · set p := n - (k + 1)
-    have hpn : p < n := by omega
-    have hnk_eq : n - k = p + 1 := by omega
-    rw [TauCeti.fittingIdeal_eq_minorsIdeal_ker hφ, TauCeti.fittingIdeal_eq_minorsIdeal_ker hφ,
-      Module.finrank_fin_fun, show n - (k + 1) = p from rfl, hnk_eq]
-    refine Submodule.mul_le.2 fun r hr ↦ ?_
-    let I : Ideal R := Submodule.comap (LinearMap.mulLeft R r) ((ker φ).minorsIdeal (p + 1))
-    change (ker φ).minorsIdeal p ≤ I
-    refine Submodule.minorsIdeal_le_iff.2 fun f v hv ↦ ?_
-    have hf (j : Fin p) :
-        f j ∈ Submodule.span R
-          (Set.range (LinearMap.proj (R := R) (φ := fun _ : Fin n ↦ R))) := by
-      have hfj : f j = ∑ idx : Fin n, f j (Pi.single idx 1) • LinearMap.proj idx := by
-        apply LinearMap.ext
-        intro x
-        have hx : x = ∑ idx : Fin n, x idx • Pi.single idx 1 := by
-          ext idx
-          simp [Pi.single_apply]
-        conv_lhs => rw [hx]
-        simp [map_sum, mul_comm]
-      rw [hfj]
-      exact sum_mem fun idx _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨idx, rfl⟩)
-    have htrans : (Matrix.of fun i j ↦ f j (v i)).det =
-        (Matrix.of fun j i ↦ (Dual.eval R (Fin n → R) (v i)) (f j)).det := by
-      rw [← Matrix.det_transpose]
-      exact congrArg Matrix.det (Matrix.ext fun j i ↦ rfl)
-    change (Matrix.of fun i j ↦ f j (v i)).det ∈ I
-    rw [htrans]
-    refine TauCeti.det_mem_of_mem_span (fun i ↦ Dual.eval R (Fin n → R) (v i)) hf fun g hg ↦ ?_
-    choose c hc using hg
-    obtain rfl : g = fun j ↦ LinearMap.proj (c j) := funext fun j ↦ (hc j).symm
-    change r * (Matrix.of fun j i ↦ v i (c j)).det ∈ (ker φ).minorsIdeal (p + 1)
-    have hdet_eq : (Matrix.of fun j i ↦ v i (c j)).det = (Matrix.of fun i j ↦ v i (c j)).det := by
-      rw [← Matrix.det_transpose]
-      exact congrArg Matrix.det (Matrix.ext fun i j ↦ rfl)
-    rw [hdet_eq]
-    by_cases hcinj : Function.Injective c
-    · classical
-      have hcard_lt : (Finset.univ.image c).card < (Finset.univ : Finset (Fin n)).card := by
-        simpa [Finset.card_image_of_injective _ hcinj] using hpn
-      obtain ⟨j₀, -, hj₀⟩ := Finset.exists_mem_notMem_of_card_lt_card hcard_lt
-      have hcj₀ (j : Fin p) : c j ≠ j₀ := fun h ↦
-        hj₀ (Finset.mem_image.2 ⟨j, Finset.mem_univ j, h⟩)
-      let v' : Fin (p + 1) → (Fin n → R) := Fin.cons (r • Pi.single j₀ 1) v
-      let f' : Fin (p + 1) → Dual R (Fin n → R) :=
-        Fin.cons (LinearMap.proj j₀) fun j ↦ LinearMap.proj (c j)
-      have hv' : ∀ i, v' i ∈ ker φ := Fin.cases
-        (by dsimp only [v']; rw [LinearMap.mem_ker, Fin.cons_zero, map_smul,
-          Module.mem_annihilator.1 hr])
-        fun i ↦ hv i
-      have hmem := Submodule.det_mem_minorsIdeal f' hv'
-      let B : Matrix (Fin (p + 1)) (Fin (p + 1)) R := Matrix.of fun i j ↦ f' j (v' i)
-      have hborder : B.det = r * (Matrix.of fun i j ↦ v i (c j)).det := by
-        rw [Matrix.det_succ_row_zero, Fin.sum_univ_succ]
-        have hhead : (-1 : R) ^ (0 : Fin (p + 1)).val * B 0 0 *
-            (B.submatrix Fin.succ (Fin.succAbove 0)).det =
-            r * (Matrix.of fun i j ↦ v i (c j)).det := by
-          have hB00 : B 0 0 = r := by simp [B, f', v']
-          have hBsub : B.submatrix Fin.succ (Fin.succAbove 0) =
-              Matrix.of fun i j ↦ v i (c j) := by
-            ext i j
-            simp [B, f', v']
-          rw [hB00, hBsub]
-          simp
-        have htail : ∑ k : Fin p, (-1 : R) ^ k.succ.val * B 0 k.succ *
-            (B.submatrix Fin.succ k.succ.succAbove).det = 0 := by
-          refine Finset.sum_eq_zero fun k _ ↦ ?_
-          have h0 : B 0 k.succ = 0 := by
-            simp [B, f', v', Pi.single_eq_of_ne (hcj₀ k)]
-          rw [h0, mul_zero, zero_mul]
-        rw [hhead, htail, add_zero]
-      change B.det ∈ (ker φ).minorsIdeal (p + 1) at hmem
-      rwa [hborder] at hmem
-    · obtain ⟨j₁, j₂, hcj, hne⟩ := Function.not_injective_iff.1 hcinj
-      rw [Matrix.det_zero_of_column_eq hne (fun i ↦ by simp [hcj]), mul_zero]
-      exact zero_mem _
-
-/-- Iterated annihilator multiplier inequality: for every finitely generated $R$-module $M$ and
-$k, d \in \mathbb{N}$,
-$\mathrm{Ann}_R(M)^d \cdot \mathrm{Fitt}_{k + d}(M) \le \mathrm{Fitt}_k(M)$. -/
-theorem annihilator_pow_mul_fittingIdeal_add_le (k d : ℕ) :
-    Module.annihilator R M ^ d * TauCeti.fittingIdeal R M (k + d) ≤ TauCeti.fittingIdeal R M k := by
-  induction d with
-  | zero => simp
-  | succ d ih =>
-    calc Module.annihilator R M ^ (d + 1) * TauCeti.fittingIdeal R M (k + (d + 1))
-        = Module.annihilator R M ^ d *
-            (Module.annihilator R M * TauCeti.fittingIdeal R M ((k + d) + 1)) := by
-          rw [pow_succ, mul_assoc, add_assoc]
-      _ ≤ Module.annihilator R M ^ d * TauCeti.fittingIdeal R M (k + d) :=
-          Ideal.mul_mono_right (annihilator_mul_fittingIdeal_succ_le (k + d))
-      _ ≤ TauCeti.fittingIdeal R M k := ih
 
 /-- If $M$ admits an $R$-linear surjection from a finite free module $F$, then for every
 $k \in \mathbb{N}$,
@@ -685,12 +554,12 @@ theorem annihilator_pow_le_fittingIdeal_of_surjective {F : Type*} [AddCommGroup 
     [Module.Free R F] [Module.Finite R F] {φ : F →ₗ[R] M} (hφ : Function.Surjective φ) (k : ℕ) :
     Module.annihilator R M ^ (Module.finrank R F - k) ≤ TauCeti.fittingIdeal R M k := by
   set d := Module.finrank R F - k
-  have htop : TauCeti.fittingIdeal R M (k + d) = ⊤ :=
+  have htop : TauCeti.fittingIdeal R M (d + k) = ⊤ :=
     TauCeti.fittingIdeal_eq_top_of_surjective hφ (by omega)
   calc Module.annihilator R M ^ d
       = Module.annihilator R M ^ d * ⊤ := by rw [Ideal.mul_top]
-    _ = Module.annihilator R M ^ d * TauCeti.fittingIdeal R M (k + d) := by rw [htop]
-    _ ≤ TauCeti.fittingIdeal R M k := annihilator_pow_mul_fittingIdeal_add_le k d
+    _ = Module.annihilator R M ^ d * TauCeti.fittingIdeal R M (d + k) := by rw [htop]
+    _ ≤ TauCeti.fittingIdeal R M k := TauCeti.annihilator_pow_mul_fittingIdeal_add_le d k
 
 /-- If a finite set $s \subseteq M$ spans $M$ over $R$, then for every $k \in \mathbb{N}$,
 $\mathrm{Ann}_R(M)^{|s| - k} \le \mathrm{Fitt}_k(M)$. -/

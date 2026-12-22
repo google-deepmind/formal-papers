@@ -44,15 +44,14 @@ $\Gamma_{sp}(G)$, $\Psi(G)$, and $\psi(G)$, proved under standard Lean axioms.
   `PaperLib.SimpleGraph.superDominationNumber_sigmaGraph`,
   `PaperLib.SimpleGraph.upperSuperDominationNumber_sigmaGraph`.
 - `PaperLib.SimpleGraph.isEnclavelessSet_iff_isDominatingSet_compl`,
-  `PaperLib.SimpleGraph.isMaximalEnclavelessSet_iff_isMinimalDominatingSet_compl`,
-  `PaperLib.SimpleGraph.enclavelessNumber_add_dominationNumber`,
-  `PaperLib.SimpleGraph.lowerEnclavelessNumber_add_upperDominationNumber`,
-  `PaperLib.SimpleGraph.IsVertexCover.isDominatingSet`,
-  `PaperLib.SimpleGraph.IsVertexCover.isMinimalDominatingSet_compl`,
-  `PaperLib.SimpleGraph.IsOpenIrredundantSet.isEnclavelessSet`,
-  `PaperLib.SimpleGraph.upperOpenIrredundanceNumber_le_enclavelessNumber`,
-  `PaperLib.SimpleGraph.top_fin_two_invariants`,
-  `PaperLib.SimpleGraph.pathThree_strict_separations`.
+`PaperLib.SimpleGraph.isMaximalEnclavelessSet_iff_isMinimalDominatingSet_compl`,
+`PaperLib.SimpleGraph.enclavelessNumber_add_dominationNumber`,
+`PaperLib.SimpleGraph.lowerEnclavelessNumber_add_upperDominationNumber`,
+`PaperLib.SimpleGraph.IsVertexCover.isDominatingSet`,
+`PaperLib.SimpleGraph.IsVertexCover.isMinimalDominatingSet_compl`,
+`PaperLib.SimpleGraph.IsOpenIrredundantSet.isEnclavelessSet`,
+`PaperLib.SimpleGraph.upperOpenIrredundanceNumber_le_enclavelessNumber`,
+`PaperLib.SimpleGraph.top_fin_two_invariants`, `PaperLib.SimpleGraph.pathThree_strict_separations`.
 
 ## References
 
@@ -65,7 +64,8 @@ $\Gamma_{sp}(G)$, $\Psi(G)$, and $\psi(G)$, proved under standard Lean axioms.
 - M. Dettlaff, M. Lemańska, J. A. Rodríguez-Velázquez, R. Zuazua, *On the super domination number
   of lexicographic product graphs*, Discrete Appl. Math. **263** (2019), 118–129,
   DOI `10.1016/j.dam.2018.03.082`.
--/
+* Diana Avella-Alaminos, Magdalena Lemańska, Rita Zuazua, *Minimal super dominating sets of
+  maximum cardinality*, arXiv:2611.23464 (2026) (CC BY 4.0). -/
 
 public section
 
@@ -672,11 +672,12 @@ theorem card_le_two_mul_superDominationNumber [Fintype V] (G : SimpleGraph V) :
   let wit : ∀ v ∈ Sᶜ, ∃ u ∈ S, G.neighborSet u ∩ (S : Set V)ᶜ = {v} :=
     fun v hv ↦ hS v (by simpa using hv)
   let f : {v : V // v ∈ Sᶜ} → {u : V // u ∈ S} :=
-    fun v ↦ ⟨(wit v.1 v.2).choose, (wit v.1 v.2).choose_spec.1⟩
+    fun v ↦ ⟨(wit v.val v.property).choose, (wit v.val v.property).choose_spec.1⟩
   have hf : Function.Injective f := fun v₁ v₂ heq ↦ by
-    have h1 := (wit v₁.1 v₁.2).choose_spec.2
-    have h2 := (wit v₂.1 v₂.2).choose_spec.2
-    have hu : (wit v₁.1 v₁.2).choose = (wit v₂.1 v₂.2).choose := congrArg Subtype.val heq
+    have h1 := (wit v₁.val v₁.property).choose_spec.2
+    have h2 := (wit v₂.val v₂.property).choose_spec.2
+    have hu : (wit v₁.val v₁.property).choose = (wit v₂.val v₂.property).choose :=
+        congrArg Subtype.val heq
     exact Subtype.ext (Set.singleton_eq_singleton_iff.mp (by rw [← h1, hu, h2]))
   have hcompl : Sᶜ.card ≤ S.card := by
     simpa only [Fintype.card_coe] using Fintype.card_le_of_injective f hf
@@ -1377,14 +1378,13 @@ theorem top_fin_two_invariants :
   have hoi : openIrredundanceNumber (⊤ : SimpleGraph (Fin 2)) = 1 := by
     have h0 : IsMaximalOpenIrredundantSet (⊤ : SimpleGraph (Fin 2))
         (({0} : Finset (Fin 2)) : Set _) := by simpa using hS.1
-    have hle :=
-      openIrredundanceNumber_le_of_isMaximalOpenIrredundantSet h0
+    have hle := openIrredundanceNumber_le_of_isMaximalOpenIrredundantSet h0
     refine le_antisymm (hle.trans_eq (Finset.card_singleton 0)) ?_
     obtain ⟨S, hmax, hcard⟩ :=
       exists_isMaximalOpenIrredundantSet_card_eq_openIrredundanceNumber (⊤ : SimpleGraph (Fin 2))
     by_contra hlt; have hcard0 : S.card = 0 := by omega
     rw [Finset.card_eq_zero.mp hcard0, Finset.coe_empty] at hmax
-    exact Set.singleton_ne_empty 0 (hmax.2 {0} hS.1.1 (Set.empty_subset _))
+    exact (Set.singleton_nonempty 0).ne_empty (hmax.2 {0} hS.1.1 (Set.empty_subset _))
   have hΨ : enclavelessNumber (⊤ : SimpleGraph (Fin 2)) = 1 := by
     have hsum := enclavelessNumber_add_dominationNumber (⊤ : SimpleGraph (Fin 2))
     simp only [Fintype.card_fin] at hsum; omega
@@ -1410,9 +1410,8 @@ theorem top_fin_two_invariants :
   have hΓsp : upperSuperDominationNumber (⊤ : SimpleGraph (Fin 2)) = 1 := by
     refine le_antisymm ?_
       (hsp ▸ superDominationNumber_le_upperSuperDominationNumber (⊤ : SimpleGraph (Fin 2)))
-    obtain ⟨S, hmin, hcard⟩ :=
-      exists_isMinimalSuperDominatingSet_card_eq_upperSuperDominationNumber
-        (⊤ : SimpleGraph (Fin 2))
+    obtain ⟨S, hmin, hcard⟩ := exists_isMinimalSuperDominatingSet_card_eq_upperSuperDominationNumber
+      (⊤ : SimpleGraph (Fin 2))
     by_contra hgt; have := S.card_le_univ; simp only [Fintype.card_fin] at this
     have huniv : (S : Set (Fin 2)) = Set.univ := by
       rw [← Finset.coe_univ, Finset.coe_inj]

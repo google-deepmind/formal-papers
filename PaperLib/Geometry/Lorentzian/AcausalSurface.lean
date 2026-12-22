@@ -35,6 +35,11 @@ standard Lean axioms.
   (`J^±(S) \ S ⊆ I^±(S)`).
 * `Manifold.exists_edgelessAcausal_levelSet_minkowski_witness`: non-vacuity witness on `2`-D
   Minkowski space.
+
+## References
+
+* Gregory J. Galloway, *A note on null distance and causality encoding*, arXiv:2306.17128 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -56,45 +61,14 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {X : Type*} [TopologicalSpace X] [ChartedSpace H X] [IsManifold I ∞ X]
   {g : ContMDiffNondegenerateMetric (I := I) (M := X)}
 
-private theorem reverseTimeOrientation_reverseTimeOrientation (τ_or : TimeOrientation g) :
-    reverseTimeOrientation (reverseTimeOrientation τ_or) = τ_or := by
-  refine TimeOrientation.ext (ContMDiffSection.ext fun x ↦ ?_)
-  change (reverseTimeOrientation (reverseTimeOrientation τ_or)) x = τ_or x
-  simp only [reverseTimeOrientation_apply, neg_neg]
-
-private theorem isFutureTimelikeCurveOn_reverse_reverseTimeOrientation
-    {τ_or : TimeOrientation g} {γ : ℝ → X} {a b : ℝ}
-    (h : IsFutureTimelikeCurveOn τ_or γ a b) (c : ℝ) :
-    IsFutureTimelikeCurveOn (reverseTimeOrientation τ_or) (fun t ↦ γ (c - t)) (c - b) (c - a) :=
-  h.induction_on
-    (P := fun u v ↦ IsFutureTimelikeCurveOn (reverseTimeOrientation τ_or)
-      (fun t ↦ γ (c - t)) (c - v) (c - u))
-    (fun u v huv hsm hvel ↦ by
-      have huv' : c - v < c - u := sub_lt_sub_left huv c
-      have hmaps : MapsTo (fun t : ℝ ↦ c - t) (Icc (c - v) (c - u)) (Icc u v) := fun t ht ↦
-        ⟨by linarith [ht.2], by linarith [ht.1]⟩
-      refine .of_contMDiffOn huv'
-        (hsm.comp (contDiff_const.sub contDiff_id).contMDiff.contMDiffOn hmaps) fun t ht ↦ ?_
-      have hvc := curveVelocityWithin_comp (I := I) (γ := γ) (φ := fun t : ℝ ↦ c - t)
-        (s := Icc u v) (u := Icc (c - v) (c - u)) (t := t) (c := (-1 : ℝ))
-        ((hasDerivAt_id t).const_sub c).hasDerivWithinAt hmaps
-        (hsm.mdifferentiableOn (by simp) _ (hmaps ht)) (uniqueDiffOn_Icc huv' t ht)
-      rw [neg_one_smul] at hvc
-      change IsFutureTimelikeVector (reverseTimeOrientation τ_or) (γ (c - t))
-        (curveVelocityWithin I (γ ∘ fun t : ℝ ↦ c - t) (Icc (c - v) (c - u)) t)
-      rw [hvc, isFutureTimelikeVector_reverseTimeOrientation_iff, neg_neg]
-      exact hvel (c - t) (hmaps ht))
-    (fun _ _ _ _ _ ih₁ ih₂ ↦ ih₂.trans ih₁)
-
 private theorem isFutureTimelikeCurveOnIn_reverse_reverseTimeOrientation
     {τ_or : TimeOrientation g} {U : Set X} {γ : ℝ → X} {a b : ℝ}
     (h : IsFutureTimelikeCurveOnIn τ_or U γ a b) :
-    IsFutureTimelikeCurveOnIn (reverseTimeOrientation τ_or) U (fun t ↦ γ (a + b - t)) a b := by
-  refine (isFutureTimelikeCurveOnIn_iff _ _ _ _ _).mpr
-    ⟨?_, fun t ht ↦ h.mapsTo ⟨by linarith [ht.2], by linarith [ht.1]⟩⟩
-  have hrev := isFutureTimelikeCurveOn_reverse_reverseTimeOrientation h.isFutureTimelikeCurveOn
-    (a + b)
-  rwa [add_sub_cancel_right, add_sub_cancel_left] at hrev
+    IsFutureTimelikeCurveOnIn (Lorentzian.reverseTimeOrientation τ_or) U
+      (fun t ↦ γ (a + b - t)) a b :=
+  (isFutureTimelikeCurveOnIn_iff _ _ _ _ _).mpr
+    ⟨h.isFutureTimelikeCurveOn.reverse,
+      fun _ ht ↦ h.mapsTo ⟨by linarith [ht.2], by linarith [ht.1]⟩⟩
 
 /-! ### 1. Acausal Sets -/
 
@@ -142,17 +116,17 @@ theorem isAcausal_levelSet {τ_or : TimeOrientation g} {τ : X → ℝ}
   linarith
 
 theorem isAcausal_reverseTimeOrientation_iff (τ_or : TimeOrientation g) (S : Set X) :
-    IsAcausal (reverseTimeOrientation τ_or) S ↔ IsAcausal τ_or S := by
+    IsAcausal (Lorentzian.reverseTimeOrientation τ_or) S ↔ IsAcausal τ_or S := by
   have hfwd : ∀ (τ' : TimeOrientation g),
-      IsAcausal (reverseTimeOrientation τ') S → IsAcausal τ' S := by
+      IsAcausal (Lorentzian.reverseTimeOrientation τ') S → IsAcausal τ' S := by
     intro τ' h γ a b hγ ha hb
     refine h (fun t ↦ γ (a + b - t)) a b
       (isLipFutureCausalCurveOn_reverse_reverseTimeOrientation hγ) ?_ ?_
     · simpa using hb
     · simpa using ha
   refine ⟨hfwd τ_or, fun h ↦ ?_⟩
-  have h' := hfwd (reverseTimeOrientation τ_or)
-  rw [reverseTimeOrientation_reverseTimeOrientation] at h'
+  have h' := hfwd (Lorentzian.reverseTimeOrientation τ_or)
+  rw [Lorentzian.reverseTimeOrientation_involutive] at h'
   exact h' h
 
 /-! ### 2. Edge Points -/
@@ -199,8 +173,9 @@ theorem edgeSet_subset_closure (τ_or : TimeOrientation g) (S : Set X) :
 
 @[simp]
 theorem edgeSet_reverseTimeOrientation (τ_or : TimeOrientation g) (S : Set X) :
-    edgeSet (reverseTimeOrientation τ_or) S = edgeSet τ_or S := by
-  have hfwd : ∀ (τ' : TimeOrientation g), edgeSet τ' S ⊆ edgeSet (reverseTimeOrientation τ') S := by
+    edgeSet (Lorentzian.reverseTimeOrientation τ_or) S = edgeSet τ_or S := by
+  have hfwd : ∀ (τ' : TimeOrientation g),
+      edgeSet τ' S ⊆ edgeSet (Lorentzian.reverseTimeOrientation τ') S := by
     intro τ' p ⟨hp_cl, hp_edge⟩
     refine ⟨hp_cl, fun U hU ↦ ?_⟩
     obtain ⟨γ, a, b, hγ, ha, hb, hdisj⟩ := hp_edge U hU
@@ -216,8 +191,8 @@ theorem edgeSet_reverseTimeOrientation (τ_or : TimeOrientation g) (S : Set X) :
       rintro _ ⟨t, ht, rfl⟩
       exact ⟨a + b - t, ⟨by linarith [ht.2], by linarith [ht.1]⟩, rfl⟩
   refine Subset.antisymm ?_ (hfwd τ_or)
-  have hback := hfwd (reverseTimeOrientation τ_or)
-  rwa [reverseTimeOrientation_reverseTimeOrientation] at hback
+  have hback := hfwd (Lorentzian.reverseTimeOrientation τ_or)
+  rwa [Lorentzian.reverseTimeOrientation_involutive] at hback
 
 /-! ### 3. Acausal Hypersurfaces and Edgelessness -/
 
@@ -370,41 +345,41 @@ theorem lipCausalPastSet_mono (τ_or : TimeOrientation g) {S T : Set X} (hST : S
   fun _ ⟨x, hx, hyx⟩ ↦ ⟨x, hST hx, hyx⟩
 
 theorem chronoFutureSet_subset_lipCausalFutureSet (τ_or : TimeOrientation g) (S : Set X) :
-    chronoFutureSet τ_or S ⊆ lipCausalFutureSet τ_or S := by
+    Lorentzian.chronoFutureSet τ_or S ⊆ lipCausalFutureSet τ_or S := by
   intro q hq
-  obtain ⟨x, hx, hxy⟩ := (mem_chronoFutureSet_iff τ_or S q).mp hq
+  obtain ⟨x, hx, hxy⟩ := (Lorentzian.mem_chronoFutureSet_iff τ_or S q).mp hq
   exact (mem_lipCausalFutureSet_iff τ_or S q).mpr ⟨x, hx, hxy.lipCausalLe⟩
 
 theorem chronoPastSet_subset_lipCausalPastSet (τ_or : TimeOrientation g) (S : Set X) :
-    chronoPastSet τ_or S ⊆ lipCausalPastSet τ_or S := by
+    Lorentzian.chronoPastSet τ_or S ⊆ lipCausalPastSet τ_or S := by
   intro q hq
-  obtain ⟨x, hx, hyx⟩ := (mem_chronoPastSet_iff τ_or S q).mp hq
+  obtain ⟨x, hx, hyx⟩ := (Lorentzian.mem_chronoPastSet_iff τ_or S q).mp hq
   exact (mem_lipCausalPastSet_iff τ_or S q).mpr ⟨x, hx, hyx.lipCausalLe⟩
 
 theorem lipCausalLe_reverseTimeOrientation_iff (τ_or : TimeOrientation g) (x y : X) :
-    LipCausalLe (reverseTimeOrientation τ_or) x y ↔ LipCausalLe τ_or y x := by
+    LipCausalLe (Lorentzian.reverseTimeOrientation τ_or) x y ↔ LipCausalLe τ_or y x := by
   have hfwd : ∀ (τ' : TimeOrientation g) {p q : X},
-      LipCausalLe τ' p q → LipCausalLe (reverseTimeOrientation τ') q p := by
+      LipCausalLe τ' p q → LipCausalLe (Lorentzian.reverseTimeOrientation τ') q p := by
     intro τ' p q hpq
     rcases (lipCausalLe_iff τ' p q).mp hpq with rfl | ⟨γ, a, b, hγ, rfl, rfl⟩
     · exact LipCausalLe.refl _ _
-    · exact (lipCausalLe_iff (reverseTimeOrientation τ') (γ b) (γ a)).mpr
+    · exact (lipCausalLe_iff (Lorentzian.reverseTimeOrientation τ') (γ b) (γ a)).mpr
         (Or.inr ⟨fun t ↦ γ (a + b - t), a, b,
           isLipFutureCausalCurveOn_reverse_reverseTimeOrientation hγ, by simp, by simp⟩)
   refine ⟨fun h ↦ ?_, hfwd τ_or⟩
-  have h' := hfwd (reverseTimeOrientation τ_or) h
-  rwa [reverseTimeOrientation_reverseTimeOrientation] at h'
+  have h' := hfwd (Lorentzian.reverseTimeOrientation τ_or) h
+  rwa [Lorentzian.reverseTimeOrientation_involutive] at h'
 
 @[simp]
 theorem lipCausalFutureSet_reverseTimeOrientation (τ_or : TimeOrientation g) (S : Set X) :
-    lipCausalFutureSet (reverseTimeOrientation τ_or) S = lipCausalPastSet τ_or S := by
+    lipCausalFutureSet (Lorentzian.reverseTimeOrientation τ_or) S = lipCausalPastSet τ_or S := by
   ext y
   simp only [mem_lipCausalFutureSet_iff, mem_lipCausalPastSet_iff,
     lipCausalLe_reverseTimeOrientation_iff]
 
 @[simp]
 theorem lipCausalPastSet_reverseTimeOrientation (τ_or : TimeOrientation g) (S : Set X) :
-    lipCausalPastSet (reverseTimeOrientation τ_or) S = lipCausalFutureSet τ_or S := by
+    lipCausalPastSet (Lorentzian.reverseTimeOrientation τ_or) S = lipCausalFutureSet τ_or S := by
   ext y
   simp only [mem_lipCausalPastSet_iff, mem_lipCausalFutureSet_iff,
     lipCausalLe_reverseTimeOrientation_iff]
@@ -425,7 +400,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 theorem mem_chronoFutureSet_of_lipCausalLe_not_mem_edgeSet (hg : IsLorentzianMetric n g)
     {τ_or : TimeOrientation g} {S : Set X} (hS : IsAcausal τ_or S) {p q : X}
     (hpS : p ∈ S) (hp_edge : p ∉ edgeSet τ_or S) (hpq : LipCausalLe τ_or p q) (hqS : q ∉ S) :
-    q ∈ chronoFutureSet τ_or S := by
+    q ∈ Lorentzian.chronoFutureSet τ_or S := by
   have hpq_ne : p ≠ q := fun h ↦ hqS (h ▸ hpS)
   obtain ⟨γ, a, b, hγ, ha, hb⟩ :=
     ((lipCausalLe_iff τ_or p q).mp hpq).resolve_left hpq_ne
@@ -489,7 +464,7 @@ theorem mem_chronoFutureSet_of_lipCausalLe_not_mem_edgeSet (hg : IsLorentzianMet
   let α : ℝ → X := fun s ↦ timelikeFlow τ_or g_R (-s) (γ t₀)
   have hα_curve : IsFutureTimelikeCurveOnIn τ_or V α (-T) T := by
     refine (isFutureTimelikeCurveOnIn_iff _ _ _ _ _).mpr
-      ⟨Manifold.IsFutureTimelikeCurve.isFutureTimelikeCurveOn
+      ⟨Lorentzian.IsFutureTimelikeCurve.isPiecewiseFutureTimelikeOn
           (isFutureTimelikeCurve_timelikeFlow_neg τ_or g_R hcomp (γ t₀)) (by linarith),
         fun s hs ↦ hmap_V (mk_mem_prod (hT_Icc (-s) ⟨by linarith [hs.2], by linarith [hs.1]⟩)
           (hW_sub ht₀_W).1.1)⟩
@@ -507,13 +482,13 @@ theorem mem_chronoFutureSet_of_lipCausalLe_not_mem_edgeSet (hg : IsLorentzianMet
     rcases hs_nn.eq_or_lt with rfl | hs_pos
     · have hγt₀_S : γ t₀ ∈ S := by simpa only [α, neg_zero, timelikeFlow_zero] using hs_S
       exact hS γ a t₀ (hγ.mono le_rfl hat₀ ht₀b) (ha ▸ hpS) hγt₀_S
-    · have ht₀_α : ChronoLt τ_or (γ t₀) (α s_star) := by
+    · have ht₀_α : Lorentzian.ChronoLt τ_or (γ t₀) (α s_star) := by
         simpa only [α, timelikeFlow_zero] using
           chronoLt_timelikeFlow_of_lt τ_or g_R hcomp (neg_lt_zero.mpr hs_pos) (γ t₀)
       obtain ⟨δ, u, v, hδ, hdu, hdv⟩ :=
-        (chronoLt_iff _ _ _).mp (Manifold.LipCausalLe.trans_chronoLt hg hp_t₀ ht₀_α)
+        (Lorentzian.chronoLt_iff _ _ _).mp (Manifold.LipCausalLe.trans_chronoLt hg hp_t₀ ht₀_α)
       exact hS δ u v hδ.isLipFutureCausalCurveOn (hdu ▸ hpS) (hdv ▸ hs_S)
-  have hα_t₀ : ChronoLt τ_or (α s_star) (γ t₀) := by
+  have hα_t₀ : Lorentzian.ChronoLt τ_or (α s_star) (γ t₀) := by
     simpa only [α, timelikeFlow_zero] using
       chronoLt_timelikeFlow_of_lt τ_or g_R hcomp (neg_pos.mpr hs_lt) (γ t₀)
   have ht₀_q : LipCausalLe τ_or (γ t₀) q := by
@@ -521,14 +496,14 @@ theorem mem_chronoFutureSet_of_lipCausalLe_not_mem_edgeSet (hg : IsLorentzianMet
     · rw [ht₀b_eq, hb]; exact LipCausalLe.refl _ _
     · exact (lipCausalLe_iff τ_or (γ t₀) q).mpr
         (Or.inr ⟨γ, t₀, b, hγ.mono hat₀.le ht₀b_lt le_rfl, rfl, hb⟩)
-  exact (mem_chronoFutureSet_iff τ_or S q).mpr
+  exact (Lorentzian.mem_chronoFutureSet_iff τ_or S q).mpr
     ⟨α s_star, hs_S, Manifold.ChronoLt.trans_lipCausalLe hg hα_t₀ ht₀_q⟩
 
 /-- **O'Neill Proposition 14.29 (future)**: for any acausal hypersurface `S`,
 `J⁺(S) \ S ⊆ I⁺(S)`. -/
 theorem lipCausalFutureSet_diff_subset_chronoFutureSet (hg : IsLorentzianMetric n g)
     {τ_or : TimeOrientation g} {S : Set X} (hS : IsAcausalHypersurface τ_or S) :
-    lipCausalFutureSet τ_or S \ S ⊆ chronoFutureSet τ_or S := by
+    lipCausalFutureSet τ_or S \ S ⊆ Lorentzian.chronoFutureSet τ_or S := by
   rintro q ⟨⟨p, hpS, hpq⟩, hqS⟩
   exact mem_chronoFutureSet_of_lipCausalLe_not_mem_edgeSet hg hS.isAcausal hpS
     (hS.disjoint_edgeSet.notMem_of_mem_left hpS) hpq hqS
@@ -537,17 +512,13 @@ theorem lipCausalFutureSet_diff_subset_chronoFutureSet (hg : IsLorentzianMetric 
 `J⁻(S) \ S ⊆ I⁻(S)`. -/
 theorem lipCausalPastSet_diff_subset_chronoPastSet (hg : IsLorentzianMetric n g)
     {τ_or : TimeOrientation g} {S : Set X} (hS : IsAcausalHypersurface τ_or S) :
-    lipCausalPastSet τ_or S \ S ⊆ chronoPastSet τ_or S := by
-  have hS_rev : IsAcausalHypersurface (reverseTimeOrientation τ_or) S :=
+    lipCausalPastSet τ_or S \ S ⊆ Lorentzian.chronoPastSet τ_or S := by
+  have hS_rev : IsAcausalHypersurface (Lorentzian.reverseTimeOrientation τ_or) S :=
     ⟨(isAcausal_reverseTimeOrientation_iff τ_or S).mpr hS.isAcausal, by
       rw [edgeSet_reverseTimeOrientation]; exact hS.disjoint_edgeSet⟩
   have hsub := lipCausalFutureSet_diff_subset_chronoFutureSet hg hS_rev
   rw [lipCausalFutureSet_reverseTimeOrientation] at hsub
-  have hchrono : chronoFutureSet (reverseTimeOrientation τ_or) S = chronoPastSet τ_or S := by
-    ext y
-    simp only [mem_chronoFutureSet_iff, mem_chronoPastSet_iff,
-      chronoLt_reverseTimeOrientation_iff]
-  rwa [hchrono] at hsub
+  rwa [Lorentzian.chronoFutureSet_reverse_eq_chronoPastSet] at hsub
 
 end AcausalPushUp
 
@@ -563,7 +534,7 @@ theorem exists_edgelessAcausal_levelSet_minkowski_witness :
     IsEdgelessAcausal minkowskiTimeOrientation2 S ∧
       ((0 : ℝ), (0 : ℝ)) ∈ S ∧
       ((1 : ℝ), (1 : ℝ)) ∈ lipCausalFutureSet minkowskiTimeOrientation2 S \ S ∧
-      ((1 : ℝ), (1 : ℝ)) ∈ chronoFutureSet minkowskiTimeOrientation2 S := by
+      ((1 : ℝ), (1 : ℝ)) ∈ Lorentzian.chronoFutureSet minkowskiTimeOrientation2 S := by
   intro S
   obtain ⟨hτ, -, -⟩ := minkowski_snd_steepTemporal_and_wickMetric
   have htime : IsTimeFunction minkowskiTimeOrientation2 (Prod.snd : ℝ × ℝ → ℝ) :=

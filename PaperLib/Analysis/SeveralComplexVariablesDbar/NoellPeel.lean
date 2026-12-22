@@ -84,7 +84,7 @@ private lemma branch_isolator_step {N : ℕ} {F : Type*} [Field F] [CharZero F]
     {m' : Ideal (MvPolynomial {j : Fin N // j ∈ s'} F)}
     (hm'_def : m' = m.comap
       (MvPolynomial.rename (fun x : {j : Fin N // j ∈ s'} ↦
-        (⟨x.1, Finset.mem_insert_of_mem x.2⟩ : {j // j ∈ insert j₀ s'}))).toRingHom)
+        (⟨x.val, Finset.mem_insert_of_mem x.property⟩ : {j // j ∈ insert j₀ s'}))).toRingHom)
     (L : Type*) [Field L]
     (π : MvPolynomial {j : Fin N // j ∈ s'} F →+* L)
     (hπ_surj : Function.Surjective π)
@@ -92,24 +92,24 @@ private lemma branch_isolator_step {N : ℕ} {F : Type*} [Field F] [CharZero F]
     {e' : MvPolynomial {j : Fin N // j ∈ s'} F} (he'_not : e' ∉ m')
     (he'_iso : ∀ q' ∈ m', e' * q' ∈ Ideal.span
       (Set.range fun j : {j : Fin N // j ∈ s'} ↦
-        Polynomial.aeval (MvPolynomial.X j) (p j.1))) :
+        Polynomial.aeval (MvPolynomial.X j) (p j.val))) :
     ∃ e : MvPolynomial {j : Fin N // j ∈ insert j₀ s'} F, e ∉ m ∧
       ∀ q ∈ m, e * q ∈ Ideal.span
         (Set.range fun j : {j : Fin N // j ∈ insert j₀ s'} ↦
-          Polynomial.aeval (MvPolynomial.X j) (p j.1)) := by
+          Polynomial.aeval (MvPolynomial.X j) (p j.val)) := by
   classical
   let S := {j : Fin N // j ∈ insert j₀ s'}
   let S' := {j : Fin N // j ∈ s'}
   let R := MvPolynomial S F
   let R' := MvPolynomial S' F
-  let inc : S' → S := fun x ↦ ⟨x.1, Finset.mem_insert_of_mem x.2⟩
+  let inc : S' → S := fun x ↦ ⟨x.val, Finset.mem_insert_of_mem x.property⟩
   let ι : R' →ₐ[F] R := MvPolynomial.rename inc
   let eOpt : S ≃ Option S' :=
-    { toFun := fun x ↦ if hx : x.1 = j₀ then none
-        else some ⟨x.1, (Finset.mem_insert.mp x.2).resolve_left hx⟩
+    { toFun := fun x ↦ if hx : x.val = j₀ then none
+        else some ⟨x.val, (Finset.mem_insert.mp x.property).resolve_left hx⟩
       invFun := fun o ↦ o.elim ⟨j₀, Finset.mem_insert_self j₀ s'⟩ inc
       left_inv := fun x ↦ by
-        by_cases hx : x.1 = j₀
+        by_cases hx : x.val = j₀
         · simp only [hx, ↓reduceDIte, Option.elim_none]
           exact Subtype.ext hx.symm
         · simp [hx, inc]
@@ -117,10 +117,10 @@ private lemma branch_isolator_step {N : ℕ} {F : Type*} [Field F] [CharZero F]
         cases o with
         | none => simp
         | some y =>
-          have hne : y.1 ≠ j₀ := fun h ↦ hj₀ (h ▸ y.2)
+          have hne : y.val ≠ j₀ := fun h ↦ hj₀ (h ▸ y.property)
           simp [inc, hne] }
   have heOpt_inc : ∀ y : S', eOpt (inc y) = some y := fun y ↦ by
-    have hne : y.1 ≠ j₀ := fun h ↦ hj₀ (h ▸ y.2)
+    have hne : y.val ≠ j₀ := fun h ↦ hj₀ (h ▸ y.property)
     simp [eOpt, inc, hne]
   have heOpt_j₀ : eOpt ⟨j₀, Finset.mem_insert_self j₀ s'⟩ = none := by
     simp [eOpt]
@@ -237,18 +237,18 @@ private lemma branch_isolator_step {N : ℕ} {F : Type*} [Field F] [CharZero F]
   have hr_R_not : r_R ∉ m := fun h ↦ hr_L_not (hψ_rR ▸ (hmem_ML r_R).mpr h)
   have he'_R_not : ι e' ∉ m := fun h ↦ he'_not (hm'_def.symm ▸ h)
   let J : Ideal R :=
-    Ideal.span (Set.range fun j : S ↦ Polynomial.aeval (MvPolynomial.X j) (p j.1))
+    Ideal.span (Set.range fun j : S ↦ Polynomial.aeval (MvPolynomial.X j) (p j.val))
   have hg₀_J : g₀ ∈ J :=
     Ideal.subset_span ⟨⟨j₀, Finset.mem_insert_self j₀ s'⟩, rfl⟩
   have hι_J' : ∀ y ∈ Ideal.span (Set.range fun j : S' ↦
-      Polynomial.aeval (MvPolynomial.X j) (p j.1)), ι y ∈ J := by
+      Polynomial.aeval (MvPolynomial.X j) (p j.val)), ι y ∈ J := by
     intro y hy
     refine Submodule.span_induction ?_ (by simp)
       (fun a b _ _ ha hb ↦ by rw [map_add]; exact J.add_mem ha hb)
       (fun a b _ hb ↦ by rw [smul_eq_mul, map_mul]; exact J.mul_mem_left _ hb) hy
     rintro _ ⟨j, rfl⟩
-    have heq : ι (Polynomial.aeval (MvPolynomial.X j) (p j.1)) =
-        Polynomial.aeval (MvPolynomial.X (inc j)) (p (inc j).1) := by
+    have heq : ι (Polynomial.aeval (MvPolynomial.X j) (p j.val)) =
+        Polynomial.aeval (MvPolynomial.X (inc j)) (p (inc j).val) := by
       rw [← Polynomial.aeval_algHom_apply]
       dsimp only [ι]
       rw [MvPolynomial.rename_X]
@@ -298,7 +298,7 @@ private lemma exists_branch_isolator {N : ℕ} {F : Type*} [Field F] [CharZero F
     ∃ e : MvPolynomial {j : Fin N // j ∈ s} F, e ∉ m ∧
       ∀ q ∈ m, e * q ∈ Ideal.span
         (Set.range fun j : {j : Fin N // j ∈ s} ↦
-          Polynomial.aeval (MvPolynomial.X j) (p j.1)) := by
+          Polynomial.aeval (MvPolynomial.X j) (p j.val)) := by
   induction s using Finset.induction with
   | empty =>
     refine ⟨1, Ideal.IsPrime.ne_top inferInstance ∘ (Ideal.eq_top_iff_one m).mpr,
@@ -306,14 +306,14 @@ private lemma exists_branch_isolator {N : ℕ} {F : Type*} [Field F] [CharZero F
     have hq0 : q = 0 := by
       have hconst : ∀ x : MvPolynomial {j : Fin N // j ∈ (∅ : Finset (Fin N))} F,
           x = MvPolynomial.C
-            (MvPolynomial.eval (fun j ↦ False.elim (Finset.notMem_empty j.1 j.2)) x) := by
+            (MvPolynomial.eval (fun j ↦ False.elim (Finset.notMem_empty j.val j.property)) x) := by
         intro x
         induction x using MvPolynomial.induction_on with
         | C a => simp
         | add a b ha hb => rw [map_add, map_add, ← ha, ← hb]
-        | mul_X a j _ => exact False.elim (Finset.notMem_empty j.1 j.2)
+        | mul_X a j _ => exact False.elim (Finset.notMem_empty j.val j.property)
       by_contra hne
-      set a := MvPolynomial.eval (fun j ↦ False.elim (Finset.notMem_empty j.1 j.2)) q
+      set a := MvPolynomial.eval (fun j ↦ False.elim (Finset.notMem_empty j.val j.property)) q
       have ha_ne : a ≠ 0 := fun ha0 ↦
         hne ((hconst q).trans ((congrArg MvPolynomial.C ha0).trans (map_zero _)))
       have h1 : (1 : MvPolynomial {j : Fin N // j ∈ (∅ : Finset (Fin N))} F) ∈ m := by
@@ -327,12 +327,12 @@ private lemma exists_branch_isolator {N : ℕ} {F : Type*} [Field F] [CharZero F
     exact Ideal.zero_mem _
   | @insert j₀ s' hj₀ ih =>
     let inc : {j : Fin N // j ∈ s'} → {j : Fin N // j ∈ insert j₀ s'} :=
-      fun x ↦ ⟨x.1, Finset.mem_insert_of_mem x.2⟩
+      fun x ↦ ⟨x.val, Finset.mem_insert_of_mem x.property⟩
     let ι : MvPolynomial {j : Fin N // j ∈ s'} F →ₐ[F]
         MvPolynomial {j : Fin N // j ∈ insert j₀ s'} F :=
       MvPolynomial.rename inc
     let m' : Ideal (MvPolynomial {j : Fin N // j ∈ s'} F) := m.comap ι.toRingHom
-    have hm'_prime : m'.IsPrime := Ideal.comap_isPrime ι.toRingHom m
+    have hm'_prime : m'.IsPrime := Ideal.comap_isPrime m ι.toRingHom
     have hm'_mem : ∀ j (hj : j ∈ s'),
         Polynomial.aeval (MvPolynomial.X (⟨j, hj⟩ : {j // j ∈ s'})) (p j) ∈ m' := by
       intro j hj
@@ -346,9 +346,9 @@ private lemma exists_branch_isolator {N : ℕ} {F : Type*} [Field F] [CharZero F
       rw [h1]
       exact hm_mem j (Finset.mem_insert_of_mem hj)
     have hm'_max : m'.IsMaximal :=
-      @isMaximal_of_mem_univariate _ _ _ m' hm'_prime (fun j ↦ p j.1)
-        (fun j ↦ (hp_irr j.1 (Finset.mem_insert_of_mem j.2)).ne_zero)
-        (fun j ↦ hm'_mem j.1 j.2)
+      @isMaximal_of_mem_univariate _ _ _ m' hm'_prime (fun j ↦ p j.val)
+        (fun j ↦ (hp_irr j.val (Finset.mem_insert_of_mem j.property)).ne_zero)
+        (fun j ↦ hm'_mem j.val j.property)
     obtain ⟨e', he'_not, he'_iso⟩ := @ih
       (fun j hj ↦ hp_irr j (Finset.mem_insert_of_mem hj)) m' hm'_prime hm'_mem
     exact @branch_isolator_step N F _ _ j₀ s' hj₀ p
@@ -375,11 +375,11 @@ private lemma exists_denom_clear_mvPoly {S R₀ : Type*} [CommRing R₀] [IsDoma
     refine ⟨d, a, mem_nonZeroDivisors_iff_ne_zero.mp hd, ?_⟩
     simpa [mul_comm] using hsec
   choose d_of a_of hd_ne ha_eq using hterm
-  let D : R₀ := ∏ m ∈ α.support.attach, d_of m.1 m.2
-  have hD_ne : D ≠ 0 := Finset.prod_ne_zero_iff.mpr fun m _ ↦ hd_ne m.1 m.2
+  let D : R₀ := ∏ m ∈ α.support.attach, d_of m.val m.property
+  have hD_ne : D ≠ 0 := Finset.prod_ne_zero_iff.mpr fun m _ ↦ hd_ne m.val m.property
   let q : MvPolynomial S R₀ := ∑ m ∈ α.support.attach,
-    MvPolynomial.monomial m.1
-      ((∏ m' ∈ α.support.attach.erase m, d_of m'.1 m'.2) * a_of m.1 m.2)
+    MvPolynomial.monomial m.val
+      ((∏ m' ∈ α.support.attach.erase m, d_of m'.val m'.property) * a_of m.val m.property)
   refine ⟨D, q, hD_ne, ?_⟩
   conv_lhs => rw [α.as_sum]
   rw [Finset.mul_sum, map_sum]
@@ -387,11 +387,12 @@ private lemma exists_denom_clear_mvPoly {S R₀ : Type*} [CommRing R₀] [IsDoma
   refine Finset.sum_congr rfl fun m _ ↦ ?_
   rw [MvPolynomial.map_monomial, MvPolynomial.C_mul_monomial]
   congr 1
-  have hD_split : D = (∏ m' ∈ α.support.attach.erase m, d_of m'.1 m'.2) * d_of m.1 m.2 := by
+  have hD_split : D =
+    (∏ m' ∈ α.support.attach.erase m, d_of m'.val m'.property) * d_of m.val m.property := by
     rw [mul_comm]
-    exact (Finset.mul_prod_erase α.support.attach (fun x ↦ d_of x.1 x.2)
+    exact (Finset.mul_prod_erase α.support.attach (fun x ↦ d_of x.val x.property)
       (Finset.mem_attach _ m)).symm
-  rw [hD_split, map_mul, map_mul, mul_assoc, ha_eq m.1 m.2]
+  rw [hD_split, map_mul, map_mul, mul_assoc, ha_eq m.val m.property]
 
 /-- Helper to clear denominators of a univariate polynomial over `FractionRing R₀`. -/
 private lemma exists_denom_clear_poly {R₀ : Type*} [CommRing R₀] [IsDomain R₀]
@@ -409,11 +410,11 @@ private lemma exists_denom_clear_poly {R₀ : Type*} [CommRing R₀] [IsDomain R
     refine ⟨d, a, mem_nonZeroDivisors_iff_ne_zero.mp hd, ?_⟩
     simpa [mul_comm] using hsec
   choose d_of a_of hd_ne ha_eq using hterm
-  let D : R₀ := ∏ k ∈ p.support.attach, d_of k.1 k.2
-  have hD_ne : D ≠ 0 := Finset.prod_ne_zero_iff.mpr fun k _ ↦ hd_ne k.1 k.2
+  let D : R₀ := ∏ k ∈ p.support.attach, d_of k.val k.property
+  have hD_ne : D ≠ 0 := Finset.prod_ne_zero_iff.mpr fun k _ ↦ hd_ne k.val k.property
   let q : Polynomial R₀ := ∑ k ∈ p.support.attach,
-    Polynomial.monomial k.1
-      ((∏ k' ∈ p.support.attach.erase k, d_of k'.1 k'.2) * a_of k.1 k.2)
+    Polynomial.monomial k.val
+      ((∏ k' ∈ p.support.attach.erase k, d_of k'.val k'.property) * a_of k.val k.property)
   refine ⟨D, q, hD_ne, ?_⟩
   conv_lhs => rw [p.as_sum_support]
   rw [Finset.mul_sum, Polynomial.map_sum]
@@ -421,11 +422,12 @@ private lemma exists_denom_clear_poly {R₀ : Type*} [CommRing R₀] [IsDomain R
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [Polynomial.map_monomial, Polynomial.C_mul_monomial]
   congr 1
-  have hD_split : D = (∏ k' ∈ p.support.attach.erase k, d_of k'.1 k'.2) * d_of k.1 k.2 := by
+  have hD_split : D =
+    (∏ k' ∈ p.support.attach.erase k, d_of k'.val k'.property) * d_of k.val k.property := by
     rw [mul_comm]
-    exact (Finset.mul_prod_erase p.support.attach (fun x ↦ d_of x.1 x.2)
+    exact (Finset.mul_prod_erase p.support.attach (fun x ↦ d_of x.val x.property)
       (Finset.mem_attach _ k)).symm
-  rw [hD_split, map_mul, map_mul, mul_assoc, ha_eq k.1 k.2]
+  rw [hD_split, map_mul, map_mul, mul_assoc, ha_eq k.val k.property]
 
 /-- Prime-ideal diagonal-Jacobian branch-isolation theorem: for any prime ideal `P` in
 `MvPolynomial (Fin N) ℝ`, there exists a dependent coordinate set `S_dep`, defining polynomials
@@ -437,8 +439,8 @@ theorem prime_smooth_peel {N : ℕ}
       (f : {j : Fin N // j ∈ S_dep} → MvPolynomial (Fin N) ℝ)
       (U : MvPolynomial (Fin N) ℝ),
       (∀ j, f j ∈ P) ∧
-      (∀ j k : {j : Fin N // j ∈ S_dep}, j ≠ k → MvPolynomial.pderiv k.1 (f j) = 0) ∧
-      (∀ j : {j : Fin N // j ∈ S_dep}, MvPolynomial.pderiv j.1 (f j) ∉ P) ∧
+      (∀ j k : {j : Fin N // j ∈ S_dep}, j ≠ k → MvPolynomial.pderiv k.val (f j) = 0) ∧
+      (∀ j : {j : Fin N // j ∈ S_dep}, MvPolynomial.pderiv j.val (f j) ∉ P) ∧
       U ∉ P ∧
       (∀ q ∈ P, U * q ∈ Ideal.span (Set.range f)) := by
   classical
@@ -453,14 +455,14 @@ theorem prime_smooth_peel {N : ℕ}
     rw [injective_iff_map_eq_zero]
     have hconst : ∀ a : MvPolynomial {i : Fin N // i ∈ (∅ : Finset (Fin N))} ℝ,
         a = MvPolynomial.C
-          (MvPolynomial.eval (fun i ↦ False.elim (Finset.notMem_empty i.1 i.2)) a) := by
+          (MvPolynomial.eval (fun i ↦ False.elim (Finset.notMem_empty i.val i.property)) a) := by
       intro a
       induction a using MvPolynomial.induction_on with
       | C c => simp
       | add x y hx hy => rw [map_add, map_add, ← hx, ← hy]
-      | mul_X x i _ => exact False.elim (Finset.notMem_empty i.1 i.2)
+      | mul_X x i _ => exact False.elim (Finset.notMem_empty i.val i.property)
     intro a ha
-    set c := MvPolynomial.eval (fun i ↦ False.elim (Finset.notMem_empty i.1 i.2)) a
+    set c := MvPolynomial.eval (fun i ↦ False.elim (Finset.notMem_empty i.val i.property)) a
     rw [hconst a] at ha ⊢
     simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
       MvPolynomial.rename_C, Ideal.Quotient.eq_zero_iff_mem] at ha
@@ -500,18 +502,18 @@ theorem prime_smooth_peel {N : ℕ}
       right_inv := fun x ↦ by
         cases x with
         | inl j =>
-          have hnot : j.1 ∉ T := Finset.mem_compl.mp j.2
+          have hnot : j.val ∉ T := Finset.mem_compl.mp j.property
           simp [hnot]
-        | inr i => simp [i.2] }
+        | inr i => simp [i.property] }
   let eSplit : R ≃ₐ[ℝ] MvPolynomial {j : Fin N // j ∈ S_dep} R_T :=
     (MvPolynomial.renameEquiv ℝ eSplitIdx).trans (MvPolynomial.sumAlgEquiv ℝ _ _)
   have heSplit_X_dep : ∀ j : {j : Fin N // j ∈ S_dep},
-      eSplit (MvPolynomial.X j.1) = MvPolynomial.X j := fun j ↦ by
-    have hnot : j.1 ∉ T := Finset.mem_compl.mp j.2
-    change MvPolynomial.sumAlgEquiv ℝ _ _ (MvPolynomial.rename eSplitIdx (MvPolynomial.X j.1)) =
+      eSplit (MvPolynomial.X j.val) = MvPolynomial.X j := fun j ↦ by
+    have hnot : j.val ∉ T := Finset.mem_compl.mp j.property
+    change MvPolynomial.sumAlgEquiv ℝ _ _ (MvPolynomial.rename eSplitIdx (MvPolynomial.X j.val)) =
       MvPolynomial.X j
     rw [MvPolynomial.rename_X,
-      show eSplitIdx j.1 = Sum.inl j from by simp [eSplitIdx, hnot],
+      show eSplitIdx j.val = Sum.inl j from by simp [eSplitIdx, hnot],
       MvPolynomial.sumAlgEquiv_X_inl]
   have heSplit_ιT : ∀ d : R_T, eSplit (ιT d) = MvPolynomial.C d := fun d ↦ by
     induction d using MvPolynomial.induction_on with
@@ -528,7 +530,7 @@ theorem prime_smooth_peel {N : ℕ}
         (MvPolynomial.rename eSplitIdx (MvPolynomial.rename Subtype.val (MvPolynomial.X i))) =
         MvPolynomial.C (MvPolynomial.X i)
       rw [MvPolynomial.rename_X, MvPolynomial.rename_X,
-        show eSplitIdx i.1 = Sum.inr i from by simp [eSplitIdx, i.2],
+        show eSplitIdx i.val = Sum.inr i from by simp [eSplitIdx, i.property],
         MvPolynomial.sumAlgEquiv_X_inr]
   let loc : R →+* MvPolynomial {j : Fin N // j ∈ S_dep} F :=
     (MvPolynomial.map (algebraMap R_T F)).comp eSplit.toRingHom
@@ -538,7 +540,7 @@ theorem prime_smooth_peel {N : ℕ}
   have hloc_ιT : ∀ d : R_T, loc (ιT d) = MvPolynomial.C (algebraMap R_T F d) := fun d ↦ by
     simp [loc, heSplit_ιT]
   have hloc_X_dep : ∀ j : {j : Fin N // j ∈ S_dep},
-      loc (MvPolynomial.X j.1) = MvPolynomial.X j := fun j ↦ by
+      loc (MvPolynomial.X j.val) = MvPolynomial.X j := fun j ↦ by
     simp [loc, heSplit_X_dep]
   have hloc_clear : ∀ α : MvPolynomial {j : Fin N // j ∈ S_dep} F,
       ∃ (d : R_T) (r : R), d ≠ 0 ∧ MvPolynomial.C (algebraMap R_T F d) * α = loc r := by
@@ -614,7 +616,7 @@ theorem prime_smooth_peel {N : ℕ}
   let evalR : Fin N → Polynomial R_T →+* R := fun j ↦
     Polynomial.eval₂RingHom ιT.toRingHom (MvPolynomial.X j)
   have hloc_evalR : ∀ (j : {j : Fin N // j ∈ S_dep}) (g : Polynomial R_T),
-      loc (evalR j.1 g) =
+      loc (evalR j.val g) =
         Polynomial.aeval (MvPolynomial.X j : MvPolynomial {j : Fin N // j ∈ S_dep} F)
           (g.map (algebraMap R_T F)) := by
     intro j g
@@ -627,27 +629,27 @@ theorem prime_smooth_peel {N : ℕ}
   have hex_poly : ∀ j : {j : Fin N // j ∈ S_dep},
       ∃ q : Polynomial F, q ≠ 0 ∧ Polynomial.aeval (MvPolynomial.X j) q ∈ m := by
     intro j
-    have hj_not : j.1 ∉ T := Finset.mem_compl.mp j.2
-    have hnot_indep : insert j.1 T ∉ S_indep := by
+    have hj_not : j.val ∉ T := Finset.mem_compl.mp j.property
+    have hnot_indep : insert j.val T ∉ S_indep := by
       intro hmem
-      have hle := hT_max (insert j.1 T) hmem
+      have hle := hT_max (insert j.val T) hmem
       rw [Finset.card_insert_of_notMem hj_not] at hle
       omega
     have hnot_inj : ¬ Function.Injective ((Ideal.Quotient.mk P).comp
-        (MvPolynomial.rename (Subtype.val : {i // i ∈ insert j.1 T} → Fin N)).toRingHom) := by
+        (MvPolynomial.rename (Subtype.val : {i // i ∈ insert j.val T} → Fin N)).toRingHom) := by
       intro hinj
       exact hnot_indep
         (Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr (Finset.subset_univ _), hinj⟩)
     rw [injective_iff_map_eq_zero] at hnot_inj
     push Not at hnot_inj
     obtain ⟨q₀, hq₀_zero, hq₀_ne⟩ := hnot_inj
-    let eIns : {i : Fin N // i ∈ insert j.1 T} ≃ Option {i : Fin N // i ∈ T} :=
-      { toFun := fun x ↦ if hx : x.1 = j.1 then none
-          else some ⟨x.1, (Finset.mem_insert.mp x.2).resolve_left hx⟩
-        invFun := fun o ↦ o.elim ⟨j.1, Finset.mem_insert_self j.1 T⟩
-          (fun y ↦ ⟨y.1, Finset.mem_insert_of_mem y.2⟩)
+    let eIns : {i : Fin N // i ∈ insert j.val T} ≃ Option {i : Fin N // i ∈ T} :=
+      { toFun := fun x ↦ if hx : x.val = j.val then none
+          else some ⟨x.val, (Finset.mem_insert.mp x.property).resolve_left hx⟩
+        invFun := fun o ↦ o.elim ⟨j.val, Finset.mem_insert_self j.val T⟩
+          (fun y ↦ ⟨y.val, Finset.mem_insert_of_mem y.property⟩)
         left_inv := fun x ↦ by
-          by_cases hx : x.1 = j.1
+          by_cases hx : x.val = j.val
           · simp only [hx, ↓reduceDIte, Option.elim_none]
             exact Subtype.ext hx.symm
           · simp [hx]
@@ -655,20 +657,20 @@ theorem prime_smooth_peel {N : ℕ}
           cases o with
           | none => simp
           | some y =>
-            have hne : y.1 ≠ j.1 := fun h ↦ hj_not (h ▸ y.2)
+            have hne : y.val ≠ j.val := fun h ↦ hj_not (h ▸ y.property)
             simp [hne] }
-    let φIns : MvPolynomial {i : Fin N // i ∈ insert j.1 T} ℝ ≃ₐ[ℝ] Polynomial R_T :=
+    let φIns : MvPolynomial {i : Fin N // i ∈ insert j.val T} ℝ ≃ₐ[ℝ] Polynomial R_T :=
       (MvPolynomial.renameEquiv ℝ eIns).trans (MvPolynomial.optionEquivLeft ℝ _)
     let g_poly : Polynomial R_T := φIns q₀
     have hg_ne : g_poly ≠ 0 := fun h0 ↦
       hq₀_ne (φIns.injective (h0.trans (map_zero φIns).symm))
-    have hev_all : ∀ q : MvPolynomial {i : Fin N // i ∈ insert j.1 T} ℝ,
-        evalR j.1 (φIns q) =
-          MvPolynomial.rename (Subtype.val : {i // i ∈ insert j.1 T} → Fin N) q := by
+    have hev_all : ∀ q : MvPolynomial {i : Fin N // i ∈ insert j.val T} ℝ,
+        evalR j.val (φIns q) =
+          MvPolynomial.rename (Subtype.val : {i // i ∈ insert j.val T} → Fin N) q := by
       intro q
       induction q using MvPolynomial.induction_on with
       | C a =>
-        change evalR j.1 (MvPolynomial.optionEquivLeft ℝ _
+        change evalR j.val (MvPolynomial.optionEquivLeft ℝ _
           (MvPolynomial.rename eIns (MvPolynomial.C a))) = MvPolynomial.rename _ (MvPolynomial.C a)
         rw [MvPolynomial.rename_C, MvPolynomial.rename_C, MvPolynomial.optionEquivLeft_C]
         simp only [evalR, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_C, AlgHom.toRingHom_eq_coe,
@@ -678,19 +680,19 @@ theorem prime_smooth_peel {N : ℕ}
       | mul_X a x ha =>
         rw [map_mul, map_mul, map_mul, ha]
         congr 1
-        change evalR j.1 (MvPolynomial.optionEquivLeft ℝ _
+        change evalR j.val (MvPolynomial.optionEquivLeft ℝ _
           (MvPolynomial.rename eIns (MvPolynomial.X x))) = MvPolynomial.rename _ (MvPolynomial.X x)
         rw [MvPolynomial.rename_X, MvPolynomial.rename_X]
-        by_cases hx : x.1 = j.1
+        by_cases hx : x.val = j.val
         · rw [show eIns x = none from by simp [eIns, hx],
             MvPolynomial.optionEquivLeft_X_none, hx]
           simp [evalR]
-        · rw [show eIns x = some ⟨x.1, (Finset.mem_insert.mp x.2).resolve_left hx⟩ from by
+        · rw [show eIns x = some ⟨x.val, (Finset.mem_insert.mp x.property).resolve_left hx⟩ from by
               simp [eIns, hx], MvPolynomial.optionEquivLeft_X_some]
           simp only [evalR, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_C,
             AlgHom.toRingHom_eq_coe, RingHom.coe_coe, ιT]
           exact MvPolynomial.rename_X _ _
-    have hg_in_P : evalR j.1 g_poly ∈ P := by
+    have hg_in_P : evalR j.val g_poly ∈ P := by
       rw [hev_all q₀]
       exact Ideal.Quotient.eq_zero_iff_mem.mp hq₀_zero
     let G_F : Polynomial F := g_poly.map (algebraMap R_T F)
@@ -771,7 +773,7 @@ theorem prime_smooth_peel {N : ℕ}
     omega
   choose d_j g_j hd_j_ne hg_j_eq using fun j : {j : Fin N // j ∈ S_dep} ↦
     exists_denom_clear_poly (p_dep j)
-  let f : {j : Fin N // j ∈ S_dep} → R := fun j ↦ evalR j.1 (g_j j)
+  let f : {j : Fin N // j ∈ S_dep} → R := fun j ↦ evalR j.val (g_j j)
   have hloc_f : ∀ j, loc (f j) =
       MvPolynomial.C (algebraMap R_T F (d_j j)) *
         Polynomial.aeval (MvPolynomial.X j) (p_dep j) := by
@@ -783,46 +785,46 @@ theorem prime_smooth_peel {N : ℕ}
     rw [← hloc_mem_iff, hloc_f]
     exact m.mul_mem_left _ (hp_spec j).2.2
   have hpderiv_ιT : ∀ (k : {j : Fin N // j ∈ S_dep}) (c : R_T),
-      MvPolynomial.pderiv k.1 (ιT c) = 0 := by
+      MvPolynomial.pderiv k.val (ιT c) = 0 := by
     intro k c
     induction c using MvPolynomial.induction_on with
     | C a =>
-      change MvPolynomial.pderiv k.1 (MvPolynomial.rename Subtype.val (MvPolynomial.C a)) = 0
+      change MvPolynomial.pderiv k.val (MvPolynomial.rename Subtype.val (MvPolynomial.C a)) = 0
       rw [MvPolynomial.rename_C, MvPolynomial.pderiv_C]
     | add a b ha hb => rw [map_add, map_add, ha, hb, add_zero]
     | mul_X a i ha =>
-      have hik : i.1 ≠ k.1 := fun h ↦ Finset.mem_compl.mp k.2 (h ▸ i.2)
-      have hX : MvPolynomial.pderiv k.1 (ιT (MvPolynomial.X i)) = 0 := by
-        change MvPolynomial.pderiv k.1 (MvPolynomial.rename Subtype.val (MvPolynomial.X i)) = 0
+      have hik : i.val ≠ k.val := fun h ↦ Finset.mem_compl.mp k.property (h ▸ i.property)
+      have hX : MvPolynomial.pderiv k.val (ιT (MvPolynomial.X i)) = 0 := by
+        change MvPolynomial.pderiv k.val (MvPolynomial.rename Subtype.val (MvPolynomial.X i)) = 0
         rw [MvPolynomial.rename_X, MvPolynomial.pderiv_X_of_ne hik]
       rw [map_mul, MvPolynomial.pderiv_mul]
       simp [ha, hX]
   have hpderiv_evalR_ne : ∀ (j k : {j : Fin N // j ∈ S_dep}), j ≠ k →
-      ∀ g : Polynomial R_T, MvPolynomial.pderiv k.1 (evalR j.1 g) = 0 := by
+      ∀ g : Polynomial R_T, MvPolynomial.pderiv k.val (evalR j.val g) = 0 := by
     intro j k hjk g
     induction g using Polynomial.induction_on' with
     | add a b ha hb => rw [map_add, map_add, ha, hb, add_zero]
     | monomial n c =>
-      have hne : j.1 ≠ k.1 := fun h ↦ hjk (Subtype.ext h)
-      have hpow : MvPolynomial.pderiv k.1 ((MvPolynomial.X j.1 : R) ^ n) = 0 := by
+      have hne : j.val ≠ k.val := fun h ↦ hjk (Subtype.ext h)
+      have hpow : MvPolynomial.pderiv k.val ((MvPolynomial.X j.val : R) ^ n) = 0 := by
         induction n with
         | zero => simp
         | succ n ih =>
           rw [pow_succ, MvPolynomial.pderiv_mul, ih, MvPolynomial.pderiv_X_of_ne hne]
           simp
-      change MvPolynomial.pderiv k.1
-        (Polynomial.eval₂ ιT.toRingHom (MvPolynomial.X j.1) (Polynomial.monomial n c)) = 0
+      change MvPolynomial.pderiv k.val
+        (Polynomial.eval₂ ιT.toRingHom (MvPolynomial.X j.val) (Polynomial.monomial n c)) = 0
       rw [Polynomial.eval₂_monomial, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
         MvPolynomial.pderiv_mul, hpderiv_ιT k c, hpow]
       simp
   have hpderiv_evalR_self : ∀ (j : {j : Fin N // j ∈ S_dep}) (g : Polynomial R_T),
-      MvPolynomial.pderiv j.1 (evalR j.1 g) = evalR j.1 (Polynomial.derivative g) := by
+      MvPolynomial.pderiv j.val (evalR j.val g) = evalR j.val (Polynomial.derivative g) := by
     intro j g
     induction g using Polynomial.induction_on' with
     | add a b ha hb => rw [map_add, map_add, map_add, map_add, ha, hb]
     | monomial n c =>
-      have hpow : MvPolynomial.pderiv j.1 ((MvPolynomial.X j.1 : R) ^ n) =
-          (n : R) * (MvPolynomial.X j.1 : R) ^ (n - 1) := by
+      have hpow : MvPolynomial.pderiv j.val ((MvPolynomial.X j.val : R) ^ n) =
+          (n : R) * (MvPolynomial.X j.val : R) ^ (n - 1) := by
         induction n with
         | zero => simp
         | succ n ih =>
@@ -833,9 +835,9 @@ theorem prime_smooth_peel {N : ℕ}
             simp only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one]
             rw [mul_assoc, ← pow_succ]
             ring
-      change MvPolynomial.pderiv j.1
-          (Polynomial.eval₂ ιT.toRingHom (MvPolynomial.X j.1) (Polynomial.monomial n c)) =
-        Polynomial.eval₂ ιT.toRingHom (MvPolynomial.X j.1)
+      change MvPolynomial.pderiv j.val
+          (Polynomial.eval₂ ιT.toRingHom (MvPolynomial.X j.val) (Polynomial.monomial n c)) =
+        Polynomial.eval₂ ιT.toRingHom (MvPolynomial.X j.val)
           (Polynomial.derivative (Polynomial.monomial n c))
       rw [Polynomial.eval₂_monomial, Polynomial.derivative_monomial, Polynomial.eval₂_monomial,
         AlgHom.toRingHom_eq_coe, RingHom.coe_coe, MvPolynomial.pderiv_mul, hpderiv_ιT j c, hpow]
@@ -844,7 +846,7 @@ theorem prime_smooth_peel {N : ℕ}
       | succ n =>
         simp only [Nat.add_sub_cancel, map_mul, map_natCast, zero_mul, zero_add]
         ring
-  have hf_diag : ∀ j : {j : Fin N // j ∈ S_dep}, MvPolynomial.pderiv j.1 (f j) ∉ P := by
+  have hf_diag : ∀ j : {j : Fin N // j ∈ S_dep}, MvPolynomial.pderiv j.val (f j) ∉ P := by
     intro j hmem
     rw [← hloc_mem_iff] at hmem
     dsimp only [f] at hmem
@@ -898,7 +900,7 @@ theorem prime_smooth_peel {N : ℕ}
             simp only [D_q, map_mul]; ring
         _ = MvPolynomial.C (algebraMap R_T F (d_e * D_all)) *
               ∑ j : {j : Fin N // j ∈ S_dep},
-                α j * Polynomial.aeval (MvPolynomial.X j) (p_ext j.1) := by
+                α j * Polynomial.aeval (MvPolynomial.X j) (p_ext j.val) := by
             rw [← hα]
         _ = ∑ j : {j : Fin N // j ∈ S_dep}, loc (coeff j * f j) := by
             rw [Finset.mul_sum]
@@ -912,14 +914,14 @@ theorem prime_smooth_peel {N : ℕ}
               dsimp only [coeff]
               rw [map_mul, map_mul, hloc_ιT, hloc_f, ← hr_α_eq j]
             rw [hD_split]
-            simp only [p_ext, j.2, ↓reduceDIte, map_mul]
+            simp only [p_ext, j.property, ↓reduceDIte, map_mul]
             ring
     rw [hsum_eq]
     exact Ideal.sum_mem _ fun j _ ↦ Ideal.mul_mem_left _ _ (Ideal.subset_span ⟨j, rfl⟩)
   obtain ⟨s_gen, hs_gen⟩ := IsNoetherian.noetherian P
   have hgen_mem : ∀ q ∈ s_gen, q ∈ P := fun q hq ↦ hs_gen ▸ Ideal.subset_span hq
   choose D_of hD_ne hD_mem using
-    fun q : {q : R // q ∈ s_gen} ↦ hclear_mem q.1 (hgen_mem q.1 q.2)
+    fun q : {q : R // q ∈ s_gen} ↦ hclear_mem q.val (hgen_mem q.val q.property)
   let D_tot : R_T := ∏ q ∈ s_gen.attach, D_of q
   have hD_tot_ne : D_tot ≠ 0 := Finset.prod_ne_zero_iff.mpr fun q _ ↦ hD_ne q
   let U : R := ιT D_tot * u

@@ -4,8 +4,7 @@ public import PaperLib.Topology.LocallyCompactGroupLie.MeasurableBundle
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.MeasureTheory.Function.L2Space
 
-import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
-import Mathlib.MeasureTheory.Constructions.Polish.Basic
+import TauCeti.MeasureTheory.Function.Lp.Closed
 
 /-!
 # Coordinate Hilbert Fiber Bundles and Diagonal Multiplication Operators
@@ -85,11 +84,11 @@ namespace FiberSpace
 variable {E : ℕ → Set X} {x : X}
 
 /-- Underlying $\ell^2(\mathbb{N}, \mathbb{C})$ sequence of a vector in `FiberSpace E x`. -/
-def val (ξ : FiberSpace.{u, v} E x) : lp (fun _ : ℕ ↦ ℂ) 2 := ξ.toULift.down.1
+def val (ξ : FiberSpace.{u, v} E x) : lp (fun _ : ℕ ↦ ℂ) 2 := ξ.toULift.down.val
 
 /-- Membership property of the underlying $\ell^2$ sequence of a fiber vector. -/
 theorem val_eq_zero_of_not_mem (ξ : FiberSpace.{u, v} E x) {n : ℕ} (hn : x ∉ E n) :
-    ξ.val n = 0 := ξ.toULift.down.2 n hn
+    ξ.val n = 0 := ξ.toULift.down.property n hn
 
 /-- Construct a vector in `FiberSpace E x` from an $\ell^2$ sequence vanishing outside $E_n$. -/
 def ofLp (α : lp (fun _ : ℕ ↦ ℂ) 2) (hα : ∀ n : ℕ, x ∉ E n → α n = 0) :
@@ -341,28 +340,6 @@ theorem mem_fiberLpSubspace [MeasurableSpace X] {E : ℕ → Set X} {ν : Measur
     {α : lp (fun _ : ℕ ↦ Lp ℂ 2 ν) 2} :
     α ∈ fiberLpSubspace E ν ↔ ∀ n : ℕ, ∀ᵐ x ∂ν, x ∉ E n → (α n) x = 0 := Iff.rfl
 
-/-- The set of $L^2(X, \nu)$ functions vanishing $\nu$-almost everywhere outside $S$ is closed. -/
-theorem isClosed_ae_vanish_L2 [MeasurableSpace X] (S : Set X) (ν : Measure X) :
-    IsClosed { f : Lp ℂ 2 ν | ∀ᵐ x ∂ν, x ∉ S → f x = 0 } := by
-  rw [← isSeqClosed_iff_isClosed]
-  intro u f hu htend
-  have hmeas : TendstoInMeasure ν (fun k x ↦ u k x) atTop (fun x ↦ f x) := by
-    refine tendstoInMeasure_of_tendsto_eLpNorm (p := (2 : ℝ≥0∞)) (by norm_num) ?_
-    have hnorm : Tendsto (fun k ↦ ‖u k - f‖) atTop (𝓝 0) :=
-      tendsto_iff_norm_sub_tendsto_zero.mp htend
-    have hofReal : Tendsto (fun k ↦ ENNReal.ofReal ‖u k - f‖) atTop (𝓝 0) := by
-      simpa only [Function.comp_def, ENNReal.ofReal_zero] using
-        (ENNReal.continuous_ofReal.tendsto 0).comp hnorm
-    refine hofReal.congr fun k ↦ ?_
-    rw [Lp.norm_def, ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top _)]
-    exact eLpNorm_congr_ae (Lp.coeFn_sub (u k) f)
-  obtain ⟨ns, -, hns⟩ := hmeas.exists_seq_tendsto_ae
-  have hall : ∀ᵐ x ∂ν, ∀ j : ℕ, x ∉ S → u (ns j) x = 0 := ae_all_iff.mpr fun j ↦ hu (ns j)
-  filter_upwards [hns, hall] with x hlim hx0 hxS
-  have hzero : Tendsto (fun j ↦ u (ns j) x) atTop (𝓝 0) := by
-    simpa only [hx0 _ hxS] using tendsto_const_nhds (x := (0 : ℂ))
-  exact tendsto_nhds_unique hlim hzero
-
 /-- `fiberLpSubspace E ν` is closed in $\ell^2(\mathbb{N}, L^2(X, \nu))$. -/
 theorem isClosed_fiberLpSubspace [MeasurableSpace X] (E : ℕ → Set X) (ν : Measure X) :
     IsClosed (fiberLpSubspace E ν : Set (lp (fun _ : ℕ ↦ Lp ℂ 2 ν) 2)) := by
@@ -372,7 +349,8 @@ theorem isClosed_fiberLpSubspace [MeasurableSpace X] (E : ℕ → Set X) (ν : M
     ext α; simp [mem_fiberLpSubspace, lp.evalCLM]
   rw [hEq]
   exact isClosed_iInter fun n ↦
-    (isClosed_ae_vanish_L2 (E n) ν).preimage (lp.evalCLM ℂ (fun _ : ℕ ↦ Lp ℂ 2 ν) 2 n).continuous
+    (TauCeti.isClosed_setOf_ae_imp_eq_zero (ν := ν) 2 (fun x ↦ x ∉ E n)).preimage
+      (lp.evalCLM ℂ (fun _ : ℕ ↦ Lp ℂ 2 ν) 2 n).continuous
 
 /-- Each coordinate function $x \mapsto s(x)_n$ of a square-integrable section belongs to
 $L^2(X, \nu)$. -/
@@ -382,7 +360,8 @@ theorem memLp_coord_of_sqInt [MeasurableSpace X] {E : ℕ → Set X} {ν : Measu
     MemLp (fun x : X ↦ (s x).val n) 2 ν := by
   have hm : Measurable fun x : X ↦ (s x).val n :=
     (isMeasurableSection_fiberBasis_iff s).mp hs.1 n
-  rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) ENNReal.ofNat_ne_top
+  rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num),
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) ENNReal.ofNat_ne_top
     hm.aestronglyMeasurable]
   have hle : ∫⁻ x, ‖(s x).val n‖ₑ ^ (2 : ℝ) ∂ν ≤ ∫⁻ x, ‖s x‖ₑ ^ (2 : ℝ) ∂ν := by
     refine lintegral_mono fun x ↦ ?_
@@ -457,73 +436,78 @@ noncomputable def directIntegralFiberToLI [MeasurableSpace X] {E : ℕ → Set X
   let he := isFundamentalMeasurableSeq_fiberBasis.{u, v} hE
   let toSubFun : { s : ∀ x : X, FiberSpace.{u, v} E x //
       IsSquareIntegrableSection (fiberBasis.{u, v} E) ν s } → fiberLpSubspace E ν := fun s ↦
-    ⟨⟨fun n ↦ (memLp_coord_of_sqInt s.2 n).toLp (fun x ↦ (s.1 x).val n), memEll2_of_sqInt s.2⟩,
+    ⟨⟨fun n ↦ (memLp_coord_of_sqInt s.property n).toLp (fun x ↦
+        (s.val x).val n), memEll2_of_sqInt s.property⟩,
       fun n ↦ by
-        filter_upwards [(memLp_coord_of_sqInt s.2 n).coeFn_toLp] with x hx hxnot
-        rw [hx]; exact (s.1 x).val_eq_zero_of_not_mem hxnot⟩
+        filter_upwards [(memLp_coord_of_sqInt s.property n).coeFn_toLp] with x hx hxnot
+        rw [lp.coe_mk, hx]; exact (s.val x).val_eq_zero_of_not_mem hxnot⟩
   have hwd : ∀ s₁ s₂ : { s : ∀ x : X, FiberSpace.{u, v} E x //
         IsSquareIntegrableSection (fiberBasis.{u, v} E) ν s },
       (directIntegralSetoid (fiberBasis.{u, v} E) ν).r s₁ s₂ → toSubFun s₁ = toSubFun s₂ := by
     intro s₁ s₂ h
     refine Subtype.ext (lp.ext (funext fun n ↦ ?_))
-    exact MemLp.toLp_congr (memLp_coord_of_sqInt s₁.2 n) (memLp_coord_of_sqInt s₂.2 n)
+    exact MemLp.toLp_congr (memLp_coord_of_sqInt s₁.property n) (memLp_coord_of_sqInt s₂.property n)
       (h.mono fun x hx ↦ congrArg (fun ξ : FiberSpace.{u, v} E x ↦ ξ.val n) hx)
   exact
     { toFun := Quotient.lift toSubFun hwd
       map_add' := fun a b ↦ Quotient.inductionOn₂ a b fun s₁ s₂ ↦ by
         refine Subtype.ext (lp.ext (funext fun n ↦ ?_))
         have hadd : (Quotient.lift toSubFun hwd
-            (DirectIntegralL2.mk he ν s₁.1 s₁.2 + DirectIntegralL2.mk he ν s₂.1 s₂.2)).1 n =
-            (memLp_coord_of_sqInt (s₁.2.add he s₂.2) n).toLp
-              (fun x ↦ (s₁.1 x + s₂.1 x).val n) := by
+            (DirectIntegralL2.mk he ν s₁.val s₁.property +
+                DirectIntegralL2.mk he ν s₂.val s₂.property)).val n =
+            (memLp_coord_of_sqInt (s₁.property.add he s₂.property) n).toLp
+              (fun x ↦ (s₁.val x + s₂.val x).val n) := by
           rw [DirectIntegralL2.mk_add]; rfl
         change (Quotient.lift toSubFun hwd
-            (DirectIntegralL2.mk he ν s₁.1 s₁.2 + DirectIntegralL2.mk he ν s₂.1 s₂.2)).1 n =
-          (memLp_coord_of_sqInt s₁.2 n).toLp (fun x ↦ (s₁.1 x).val n) +
-            (memLp_coord_of_sqInt s₂.2 n).toLp (fun x ↦ (s₂.1 x).val n)
+            (DirectIntegralL2.mk he ν s₁.val s₁.property +
+                DirectIntegralL2.mk he ν s₂.val s₂.property)).val n =
+          (memLp_coord_of_sqInt s₁.property n).toLp (fun x ↦ (s₁.val x).val n) +
+            (memLp_coord_of_sqInt s₂.property n).toLp (fun x ↦ (s₂.val x).val n)
         rw [hadd, ← MemLp.toLp_add]
         exact MemLp.toLp_congr _ _ (Eventually.of_forall fun x ↦ by simp)
       map_smul' := fun c a ↦ Quotient.inductionOn a fun s ↦ by
         refine Subtype.ext (lp.ext (funext fun n ↦ ?_))
         have hsmul : (Quotient.lift toSubFun hwd
-            (c • DirectIntegralL2.mk he ν s.1 s.2)).1 n =
-            (memLp_coord_of_sqInt (s.2.smul c) n).toLp (fun x ↦ (c • s.1 x).val n) := by
+            (c • DirectIntegralL2.mk he ν s.val s.property)).val n =
+            (memLp_coord_of_sqInt (s.property.smul c) n).toLp (fun x ↦ (c • s.val x).val n) := by
           rw [DirectIntegralL2.mk_smul]; rfl
-        change (Quotient.lift toSubFun hwd (c • DirectIntegralL2.mk he ν s.1 s.2)).1 n =
-          c • (memLp_coord_of_sqInt s.2 n).toLp (fun x ↦ (s.1 x).val n)
+        change (Quotient.lift toSubFun hwd (c • DirectIntegralL2.mk he ν s.val s.property)).val n =
+          c • (memLp_coord_of_sqInt s.property n).toLp (fun x ↦ (s.val x).val n)
         rw [hsmul, ← MemLp.toLp_const_smul]
         exact MemLp.toLp_congr _ _ (Eventually.of_forall fun x ↦ by simp)
       norm_map' := fun a ↦ Quotient.inductionOn a fun s ↦ by
         change ‖(toSubFun s : lp (fun _ : ℕ ↦ Lp ℂ 2 ν) 2)‖ =
-          ‖DirectIntegralL2.mk he ν s.1 s.2‖
+          ‖DirectIntegralL2.mk he ν s.val s.property‖
         have hsq_lhs : (‖(toSubFun s : lp (fun _ : ℕ ↦ Lp ℂ 2 ν) 2)‖ : ℝ) ^ 2 =
-            ∑' n : ℕ, ‖(memLp_coord_of_sqInt s.2 n).toLp (fun x ↦ (s.1 x).val n)‖ ^ 2 := by
+            ∑' n : ℕ, ‖(memLp_coord_of_sqInt s.property n).toLp (fun x ↦ (s.val x).val n)‖ ^ 2 := by
           have h := lp.hasSum_norm (p := (2 : ℝ≥0∞)) (by norm_num)
             (toSubFun s : lp (fun _ : ℕ ↦ Lp ℂ 2 ν) 2)
-          simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using h.tsum_eq.symm
-        have hmeas (n : ℕ) : Measurable fun x : X ↦ ‖(s.1 x).val n‖ₑ ^ 2 :=
-          (((isMeasurableSection_fiberBasis_iff s.1).mp s.2.1 n).eNorm).pow_const 2
+          simpa only [ENNReal.toReal_ofNat, Real.rpow_two, toSubFun, lp.coe_mk] using h.tsum_eq.symm
+        have hmeas (n : ℕ) : Measurable fun x : X ↦ ‖(s.val x).val n‖ₑ ^ 2 :=
+          (((isMeasurableSection_fiberBasis_iff s.val).mp s.property.1 n).eNorm).pow_const 2
         have hsum_lhs : Summable fun n : ℕ ↦
-            ‖(memLp_coord_of_sqInt s.2 n).toLp (fun x ↦ (s.1 x).val n)‖ ^ 2 :=
+            ‖(memLp_coord_of_sqInt s.property n).toLp (fun x ↦ (s.val x).val n)‖ ^ 2 :=
           (lp.hasSum_norm (p := (2 : ℝ≥0∞)) (by norm_num)
             (toSubFun s : lp (fun _ : ℕ ↦ Lp ℂ 2 ν) 2)).summable.congr fun n ↦ by
               simp only [ENNReal.toReal_ofNat, Real.rpow_two]; rfl
         have hen : ENNReal.ofReal (‖(toSubFun s : lp (fun _ : ℕ ↦ Lp ℂ 2 ν) 2)‖ ^ 2) =
-            ENNReal.ofReal (∫ x, ‖s.1 x‖ ^ 2 ∂ν) := by
+            ENNReal.ofReal (∫ x, ‖s.val x‖ ^ 2 ∂ν) := by
           rw [hsq_lhs, ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ sq_nonneg _) hsum_lhs]
           have hterm : (fun n : ℕ ↦ ENNReal.ofReal
-              (‖(memLp_coord_of_sqInt s.2 n).toLp (fun x ↦ (s.1 x).val n)‖ ^ 2)) =
-              fun n ↦ ‖(memLp_coord_of_sqInt s.2 n).toLp (fun x ↦ (s.1 x).val n)‖ₑ ^ 2 := by
+              (‖(memLp_coord_of_sqInt s.property n).toLp (fun x ↦ (s.val x).val n)‖ ^ 2)) =
+              fun n ↦ ‖(memLp_coord_of_sqInt s.property n).toLp (fun x ↦
+                  (s.val x).val n)‖ₑ ^ 2 := by
             ext n; rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
           rw [hterm]
-          simp_rw [eLpNorm_sq_coord s.2, ← lintegral_tsum fun n ↦ (hmeas n).aemeasurable,
+          simp_rw [eLpNorm_sq_coord s.property, ← lintegral_tsum fun n ↦ (hmeas n).aemeasurable,
             tsum_enorm_sq_fiberSpace]
-          have hcongr : ∫⁻ x, ‖s.1 x‖ₑ ^ 2 ∂ν = ∫⁻ x, ENNReal.ofReal (‖s.1 x‖ ^ 2) ∂ν := by
+          have hcongr : ∫⁻ x, ‖s.val x‖ₑ ^ 2 ∂ν = ∫⁻ x, ENNReal.ofReal (‖s.val x‖ ^ 2) ∂ν := by
             refine lintegral_congr fun x ↦ ?_
             rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
           rw [hcongr,
-            ← ofReal_integral_eq_lintegral_ofReal s.2.2 (Eventually.of_forall fun _ ↦ sq_nonneg _)]
-        have hsq_eq : ‖(toSubFun s : lp (fun _ : ℕ ↦ Lp ℂ 2 ν) 2)‖ ^ 2 = ∫ x, ‖s.1 x‖ ^ 2 ∂ν :=
+            ← ofReal_integral_eq_lintegral_ofReal s.property.2
+                (Eventually.of_forall fun _ ↦ sq_nonneg _)]
+        have hsq_eq : ‖(toSubFun s : lp (fun _ : ℕ ↦ Lp ℂ 2 ν) 2)‖ ^ 2 = ∫ x, ‖s.val x‖ ^ 2 ∂ν :=
           (ENNReal.ofReal_eq_ofReal_iff (sq_nonneg _) (integral_nonneg fun _ ↦ sq_nonneg _)).mp hen
         rw [norm_mk, ← hsq_eq, Real.sqrt_sq (norm_nonneg _)] }
 
@@ -536,17 +520,17 @@ noncomputable def directIntegralFiberEquivLp [MeasurableSpace X] {E : ℕ → Se
   LinearIsometryEquiv.ofSurjective (directIntegralFiberToLI.{u, v} hE ν) fun α ↦ by
     classical
     let he := isFundamentalMeasurableSeq_fiberBasis.{u, v} hE
-    let a₀ : ℕ → X → ℂ := fun n ↦ (Lp.aestronglyMeasurable (α.1 n)).mk (α.1 n)
+    let a₀ : ℕ → X → ℂ := fun n ↦ (Lp.aestronglyMeasurable (α.val n)).mk (α.val n)
     let a : ℕ → X → ℂ := fun n ↦ (E n).indicator (a₀ n)
     have ha_meas (n : ℕ) : Measurable (a n) :=
-      ((Lp.aestronglyMeasurable (α.1 n)).stronglyMeasurable_mk.measurable).indicator (hE n)
-    have ha_ae (n : ℕ) : a n =ᵐ[ν] α.1 n := by
-      filter_upwards [(Lp.aestronglyMeasurable (α.1 n)).ae_eq_mk, α.2 n] with x hxmk hx0
+      ((Lp.aestronglyMeasurable (α.val n)).stronglyMeasurable_mk.measurable).indicator (hE n)
+    have ha_ae (n : ℕ) : a n =ᵐ[ν] α.val n := by
+      filter_upwards [(Lp.aestronglyMeasurable (α.val n)).ae_eq_mk, α.property n] with x hxmk hx0
       by_cases hx : x ∈ E n
       · simp [a, a₀, Set.indicator_of_mem hx, hxmk]
       · simp [a, Set.indicator_of_notMem hx, hx0 hx]
-    have hnorm_a (n : ℕ) : ∫⁻ x, ‖a n x‖ₑ ^ 2 ∂ν = ‖α.1 n‖ₑ ^ 2 := by
-      have heq : eLpNorm (a n) 2 ν = ‖α.1 n‖ₑ := by
+    have hnorm_a (n : ℕ) : ∫⁻ x, ‖a n x‖ₑ ^ 2 ∂ν = ‖α.val n‖ₑ ^ 2 := by
+      have heq : eLpNorm (a n) 2 ν = ‖α.val n‖ₑ := by
         rw [eLpNorm_congr_ae (ha_ae n), ← ofReal_norm, Lp.norm_def,
           ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top _)]
       have hpow := eLpNorm_nnreal_pow_eq_lintegral (μ := ν) (p := 2) (by norm_num)
@@ -556,8 +540,8 @@ noncomputable def directIntegralFiberEquivLp [MeasurableSpace X] {E : ℕ → Se
     have htsum_fin : ∫⁻ x, ∑' n : ℕ, ‖a n x‖ₑ ^ 2 ∂ν < ⊤ := by
       rw [lintegral_tsum fun n ↦ ((ha_meas n).eNorm.pow_const 2).aemeasurable]
       simp_rw [hnorm_a]
-      have hlp := lp.hasSum_norm (p := (2 : ℝ≥0∞)) (by norm_num) α.1
-      have hfun : (fun n : ℕ ↦ ‖α.1 n‖ₑ ^ 2) = fun n ↦ ENNReal.ofReal (‖α.1 n‖ ^ 2) := by
+      have hlp := lp.hasSum_norm (p := (2 : ℝ≥0∞)) (by norm_num) α.val
+      have hfun : (fun n : ℕ ↦ ‖α.val n‖ₑ ^ 2) = fun n ↦ ENNReal.ofReal (‖α.val n‖ ^ 2) := by
         ext n; rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
       rw [hfun, ← ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ sq_nonneg _)
         (hlp.summable.congr fun n ↦ by simp only [ENNReal.toReal_ofNat, Real.rpow_two])]
@@ -606,7 +590,7 @@ noncomputable def directIntegralFiberEquivLp [MeasurableSpace X] {E : ℕ → Se
       exact hlt.trans_lt htsum_fin
     refine ⟨DirectIntegralL2.mk he ν s hs_sq, ?_⟩
     refine Subtype.ext (lp.ext (funext fun n ↦ ?_))
-    change (memLp_coord_of_sqInt hs_sq n).toLp (fun x ↦ (s x).val n) = α.1 n
+    change (memLp_coord_of_sqInt hs_sq n).toLp (fun x ↦ (s x).val n) = α.val n
     refine Lp.ext ?_
     filter_upwards [(memLp_coord_of_sqInt hs_sq n).coeFn_toLp, ha_ae n, hG_ae] with x hx1 hx2 hxG
     rw [hx1, hs_val n x, Set.indicator_of_mem hxG, hx2]
@@ -617,14 +601,14 @@ theorem directIntegralFiberEquivLp_mk_apply [MeasurableSpace X] {E : ℕ → Set
     (s : ∀ x : X, FiberSpace.{u, v} E x)
     (hs : IsSquareIntegrableSection (fiberBasis.{u, v} E) ν s) (n : ℕ) :
     ((directIntegralFiberEquivLp.{u, v} hE ν
-      (DirectIntegralL2.mk (isFundamentalMeasurableSeq_fiberBasis.{u, v} hE) ν s hs)).1 n) =
+      (DirectIntegralL2.mk (isFundamentalMeasurableSeq_fiberBasis.{u, v} hE) ν s hs)).val n) =
       (memLp_coord_of_sqInt hs n).toLp (fun x ↦ (s x).val n) := by
   have h : directIntegralFiberEquivLp.{u, v} hE ν
       (DirectIntegralL2.mk (isFundamentalMeasurableSeq_fiberBasis.{u, v} hE) ν s hs) =
       directIntegralFiberToLI.{u, v} hE ν
       (DirectIntegralL2.mk (isFundamentalMeasurableSeq_fiberBasis.{u, v} hE) ν s hs) :=
     congrFun (LinearIsometryEquiv.coe_ofSurjective (directIntegralFiberToLI.{u, v} hE ν) _) _
-  exact congrArg (fun α : fiberLpSubspace E ν ↦ α.1 n) h
+  exact congrArg (fun α : fiberLpSubspace E ν ↦ α.val n) h
 
 /-- `DirectIntegralL2` for the coordinate Hilbert bundle `FiberSpace E` is complete. -/
 noncomputable instance instCompleteSpaceDirectIntegralL2Fiber [MeasurableSpace X] {E : ℕ → Set X}
@@ -647,7 +631,7 @@ theorem DirectIntegralL2.exists_mk [MeasurableSpace X] {e : ℕ → ∀ x : X, H
     {he : IsFundamentalMeasurableSeq e} {ν : Measure X} (a : DirectIntegralL2 he ν) :
     ∃ (s : ∀ x : X, H x) (hs : IsSquareIntegrableSection e ν s),
       a = DirectIntegralL2.mk he ν s hs :=
-  Quotient.inductionOn a fun s ↦ ⟨s.1, s.2, rfl⟩
+  Quotient.inductionOn a fun s ↦ ⟨s.val, s.property, rfl⟩
 
 /-- Fiberwise scalar multiplication operator field $x \mapsto \varphi(x)\,\mathrm{id}_{H(x)}$. -/
 noncomputable def diagMulField (φ : X → ℂ) (x : X) : H x →L[ℂ] H x :=

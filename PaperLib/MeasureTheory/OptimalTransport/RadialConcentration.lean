@@ -45,6 +45,11 @@ the real line, building on `Mathlib.MeasureTheory.Constructions.HaarToSphere`,
   `MeasureTheory.cdf_quantileReflect_ae`, `MeasureTheory.quantileHalfShift`,
   `MeasureTheory.measurePreserving_quantileHalfShift`, `MeasureTheory.cdf_quantileHalfShift_ae`:
   measure-preserving antipodal radial and 1D quantile transports.
+
+## References
+
+* Luigi De Pascale, Igor Pinheiro, *Some reverse inequality in optimal mass transportation*,
+  arXiv:2601.15218 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -290,28 +295,28 @@ theorem lintegral_radial {g : ℝ → ℝ≥0∞} (hg : Measurable g) :
         ∫⁻ s in Ioi (0 : ℝ), ENNReal.ofReal (s ^ (Module.finrank ℝ E - 1)) * g s := by
   let d : ℕ := Module.finrank ℝ E
   calc ∫⁻ x : E, g ‖x‖
-      = ∫⁻ x : ({(0 : E)}ᶜ : Set E), g ‖x.1‖ ∂(volume.comap Subtype.val) := by
+      = ∫⁻ x : ({(0 : E)}ᶜ : Set E), g ‖x.val‖ ∂(volume.comap Subtype.val) := by
           rw [lintegral_subtype_comap (measurableSet_singleton (0 : E)).compl (fun x ↦ g ‖x‖),
             restrict_compl_singleton]
-    _ = ∫⁻ p : Metric.sphere (0 : E) 1 × Ioi (0 : ℝ), g p.2.1
+    _ = ∫⁻ p : Metric.sphere (0 : E) 1 × Ioi (0 : ℝ), g p.2.val
           ∂((volume : Measure E).toSphere.prod (Measure.volumeIoiPow (d - 1))) := by
           simpa [Function.comp_def, homeomorphUnitSphereProd_apply_snd_coe] using
             (volume : Measure E).measurePreserving_homeomorphUnitSphereProd.lintegral_comp_emb
               (Homeomorph.measurableEmbedding _)
-              (fun p : Metric.sphere (0 : E) 1 × Ioi (0 : ℝ) ↦ g p.2.1)
+              (fun p : Metric.sphere (0 : E) 1 × Ioi (0 : ℝ) ↦ g p.2.val)
     _ = (volume : Measure E).toSphere univ *
-          ∫⁻ s : Ioi (0 : ℝ), g s.1 ∂(Measure.volumeIoiPow (d - 1)) := by
-          have hm : Measurable fun p : Metric.sphere (0 : E) 1 × Ioi (0 : ℝ) ↦ g p.2.1 :=
-            hg.comp (measurable_subtype_coe.comp measurable_snd)
-          rw [lintegral_prod (fun p : Metric.sphere (0 : E) 1 × Ioi (0 : ℝ) ↦ g p.2.1)
+          ∫⁻ s : Ioi (0 : ℝ), g s.val ∂(Measure.volumeIoiPow (d - 1)) := by
+          have hm : Measurable fun p : Metric.sphere (0 : E) 1 × Ioi (0 : ℝ) ↦ g p.2.val :=
+            hg.comp (measurable_subtypeVal.comp measurable_snd)
+          rw [lintegral_prod (fun p : Metric.sphere (0 : E) 1 × Ioi (0 : ℝ) ↦ g p.2.val)
             hm.aemeasurable]
           simp [lintegral_const, mul_comm]
     _ = (volume : Measure E).toSphere univ *
           ∫⁻ s in Ioi (0 : ℝ), ENNReal.ofReal (s ^ (d - 1)) * g s := by
           congr 1
-          have hw : Measurable fun r : Ioi (0 : ℝ) ↦ ENNReal.ofReal (r.1 ^ (d - 1)) :=
-            ENNReal.measurable_ofReal.comp (measurable_subtype_coe.pow_const _)
-          have hg' : Measurable fun r : Ioi (0 : ℝ) ↦ g r.1 := hg.comp measurable_subtype_coe
+          have hw : Measurable fun r : Ioi (0 : ℝ) ↦ ENNReal.ofReal (r.val ^ (d - 1)) :=
+            ENNReal.measurable_ofReal.comp (measurable_subtypeVal.pow_const _)
+          have hg' : Measurable fun r : Ioi (0 : ℝ) ↦ g r.val := hg.comp measurable_subtypeVal
           rw [Measure.volumeIoiPow, lintegral_withDensity_eq_lintegral_mul _ hw hg']
           simpa only [Pi.mul_apply] using lintegral_subtype_comap measurableSet_Ioi
             (fun s : ℝ ↦ ENNReal.ofReal (s ^ (d - 1)) * g s)
@@ -485,8 +490,8 @@ theorem logConcave_radialSurvival (d : ℕ) (K : ℝ≥0∞) {φ : ℝ → ℝ} 
   rw [show radialSurvival d K φ =
       fun r ↦ ∫⁻ u in Ioi (0 : ℝ), radialPotentialWeight d K φ (r + u) from
     funext (radialSurvival_eq_lintegral_add d K φ)]
-  exact ((logConcave_radialWeight d K hφ).comp_linearMap
-    (LinearMap.fst ℝ ℝ ℝ + LinearMap.snd ℝ ℝ ℝ)).setLIntegral_prod_right
+  exact ((logConcave_radialWeight d K hφ).comp_affineMap
+    (LinearMap.fst ℝ ℝ ℝ + LinearMap.snd ℝ ℝ ℝ).toAffineMap).setLIntegral_prod_right
     (fun _ h0 h1 ↦ TauCeti.Real.hasPrekopaLeindler_volume h0 h1)
     ((measurable_radialWeight d K hφm).comp (measurable_fst.add measurable_snd))
     measurableSet_Ioi (convex_Ioi (0 : ℝ))
@@ -571,11 +576,11 @@ theorem measurable_antipodalRadialMap {E : Type*} [NormedAddCommGroup E] [Normed
 private theorem measurePreserving_neg_toSphere {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] :
     MeasurePreserving
-      (fun u : Metric.sphere (0 : E) 1 ↦ (⟨-u.1, by simp⟩ : Metric.sphere (0 : E) 1))
+      (fun u : Metric.sphere (0 : E) 1 ↦ (⟨-u.val, by simp⟩ : Metric.sphere (0 : E) 1))
       (volume : Measure E).toSphere (volume : Measure E).toSphere := by
-  let negS : Metric.sphere (0 : E) 1 → Metric.sphere (0 : E) 1 := fun u ↦ ⟨-u.1, by simp⟩
+  let negS : Metric.sphere (0 : E) 1 → Metric.sphere (0 : E) 1 := fun u ↦ ⟨-u.val, by simp⟩
   have hmeas : Measurable negS :=
-    ((continuous_neg.comp continuous_subtype_val).subtype_mk _).measurable
+    ((continuous_neg.comp continuous_subtypeVal).subtype_mk _).measurable
   refine ⟨hmeas, Measure.ext fun U hU ↦ ?_⟩
   rw [Measure.map_apply hmeas hU, (volume : Measure E).toSphere_apply' (hmeas hU),
     (volume : Measure E).toSphere_apply' hU]
@@ -598,7 +603,7 @@ private theorem withDensity_radial_apply_eq_lintegral_sphere {E : Type*} [Normed
     {A : Set E} (hA : MeasurableSet A) :
     (volume : Measure E).withDensity (fun x ↦ g ‖x‖) A =
       ∫⁻ u : Metric.sphere (0 : E) 1,
-        ∫⁻ r, A.indicator (fun _ ↦ (1 : ℝ≥0∞)) (r • u.1)
+        ∫⁻ r, A.indicator (fun _ ↦ (1 : ℝ≥0∞)) (r • u.val)
           ∂((volume.restrict (Ioi (0 : ℝ))).withDensity
             (fun r ↦ ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1)) * g r))
         ∂(volume : Measure E).toSphere := by
@@ -607,46 +612,48 @@ private theorem withDensity_radial_apply_eq_lintegral_sphere {E : Type*} [Normed
   have hw : Measurable w := (ENNReal.measurable_ofReal.comp (measurable_id.pow_const _)).mul hg
   have h1 : (volume : Measure E).withDensity (fun x ↦ g ‖x‖) A =
       ∫⁻ x : ({(0 : E)}ᶜ : Set E),
-        A.indicator (fun x ↦ g ‖x‖) x.1 ∂(volume.comap Subtype.val) := by
+        A.indicator (fun x ↦ g ‖x‖) x.val ∂(volume.comap Subtype.val) := by
     rw [withDensity_apply _ hA, ← lintegral_indicator hA,
       lintegral_subtype_comap (measurableSet_singleton (0 : E)).compl
         (fun x ↦ A.indicator (fun x ↦ g ‖x‖) x), restrict_compl_singleton]
   have h2 :
       ∫⁻ x : ({(0 : E)}ᶜ : Set E),
-          A.indicator (fun x ↦ g ‖x‖) x.1 ∂(volume.comap Subtype.val) =
+          A.indicator (fun x ↦ g ‖x‖) x.val ∂(volume.comap Subtype.val) =
         ∫⁻ p : Metric.sphere (0 : E) 1 × Ioi (0 : ℝ),
-          A.indicator (fun _ ↦ (1 : ℝ≥0∞)) (p.2.1 • p.1.1) * g p.2.1
+          A.indicator (fun _ ↦ (1 : ℝ≥0∞)) (p.2.val • p.1.val) * g p.2.val
           ∂((volume : Measure E).toSphere.prod (Measure.volumeIoiPow (d - 1))) := by
     rw [← (volume : Measure E).measurePreserving_homeomorphUnitSphereProd.lintegral_comp_emb
       (Homeomorph.measurableEmbedding _)
       (fun p : Metric.sphere (0 : E) 1 × Ioi (0 : ℝ) ↦
-        A.indicator (fun _ ↦ (1 : ℝ≥0∞)) (p.2.1 • p.1.1) * g p.2.1)]
+        A.indicator (fun _ ↦ (1 : ℝ≥0∞)) (p.2.val • p.1.val) * g p.2.val)]
     refine lintegral_congr fun x ↦ ?_
-    have hsmul : (homeomorphUnitSphereProd E x).2.1 • (homeomorphUnitSphereProd E x).1.1 = x.1 := by
-      have hx0 : x.1 ≠ 0 := x.2; simp [homeomorphUnitSphereProd, hx0]
+    have hsmul : (homeomorphUnitSphereProd E x).2.val • (homeomorphUnitSphereProd E x).1.val =
+      x.val := by
+      have hx0 : x.val ≠ 0 := x.property; simp [homeomorphUnitSphereProd, hx0]
     rw [hsmul, homeomorphUnitSphereProd_apply_snd_coe E x]
-    by_cases hxA : x.1 ∈ A <;> simp [hxA]
+    by_cases hxA : x.val ∈ A <;> simp [hxA]
   have hmeas_prod : Measurable fun p : Metric.sphere (0 : E) 1 × Ioi (0 : ℝ) ↦
-      A.indicator (fun _ ↦ (1 : ℝ≥0∞)) (p.2.1 • p.1.1) * g p.2.1 :=
+      A.indicator (fun _ ↦ (1 : ℝ≥0∞)) (p.2.val • p.1.val) * g p.2.val :=
     ((measurable_const.indicator hA).comp
-      ((measurable_subtype_coe.comp measurable_snd).smul
-        (measurable_subtype_coe.comp measurable_fst))).mul
-      (hg.comp (measurable_subtype_coe.comp measurable_snd))
+      ((measurable_subtypeVal.comp measurable_snd).smul
+        (measurable_subtypeVal.comp measurable_fst))).mul
+      (hg.comp (measurable_subtypeVal.comp measurable_snd))
   rw [h1, h2, lintegral_prod (fun p : Metric.sphere (0 : E) 1 × Ioi (0 : ℝ) ↦
-      A.indicator (fun _ ↦ (1 : ℝ≥0∞)) (p.2.1 • p.1.1) * g p.2.1) hmeas_prod.aemeasurable]
+      A.indicator (fun _ ↦ (1 : ℝ≥0∞)) (p.2.val • p.1.val) * g p.2.val) hmeas_prod.aemeasurable]
   refine lintegral_congr fun u ↦ ?_
-  have hind_m : Measurable fun r : ℝ ↦ A.indicator (fun _ ↦ (1 : ℝ≥0∞)) (r • u.1) :=
-    (measurable_const.indicator hA).comp (measurable_id.smul_const u.1)
-  have hw_sub : Measurable fun r : Ioi (0 : ℝ) ↦ ENNReal.ofReal (r.1 ^ (d - 1)) :=
-    ENNReal.measurable_ofReal.comp (measurable_subtype_coe.pow_const _)
+  have hind_m : Measurable fun r : ℝ ↦ A.indicator (fun _ ↦ (1 : ℝ≥0∞)) (r • u.val) :=
+    (measurable_const.indicator hA).comp (measurable_id.smul_const u.val)
+  have hw_sub : Measurable fun r : Ioi (0 : ℝ) ↦ ENNReal.ofReal (r.val ^ (d - 1)) :=
+    ENNReal.measurable_ofReal.comp (measurable_subtypeVal.pow_const _)
   have hf_sub : Measurable fun r : Ioi (0 : ℝ) ↦
-      A.indicator (fun _ ↦ (1 : ℝ≥0∞)) (r.1 • u.1) * g r.1 :=
-    (hind_m.comp measurable_subtype_coe).mul (hg.comp measurable_subtype_coe)
+      A.indicator (fun _ ↦ (1 : ℝ≥0∞)) (r.val • u.val) * g r.val :=
+    (hind_m.comp measurable_subtypeVal).mul (hg.comp measurable_subtypeVal)
   rw [Measure.volumeIoiPow, lintegral_withDensity_eq_lintegral_mul _ hw_sub hf_sub,
     lintegral_withDensity_eq_lintegral_mul _ hw hind_m]
   simp only [Pi.mul_apply]
   rw [lintegral_subtype_comap measurableSet_Ioi
-    (fun r : ℝ ↦ ENNReal.ofReal (r ^ (d - 1)) * (A.indicator (fun _ ↦ (1 : ℝ≥0∞)) (r • u.1) * g r))]
+    (fun r : ℝ ↦ ENNReal.ofReal (r ^ (d -
+      1)) * (A.indicator (fun _ ↦ (1 : ℝ≥0∞)) (r • u.val) * g r))]
   refine setLIntegral_congr_fun measurableSet_Ioi fun r _ ↦ ?_
   dsimp only [w]; ring
 
@@ -693,37 +700,37 @@ theorem measurePreserving_antipodalRadialMap {E : Type*} [NormedAddCommGroup E]
     rw [withDensity_apply _ measurableSet_Ioi.compl,
       Measure.restrict_restrict measurableSet_Ioi.compl, compl_inter_self]; simp
   calc ∫⁻ u : Metric.sphere (0 : E) 1,
-        ∫⁻ r, (antipodalRadialMap τ ⁻¹' A).indicator (fun _ ↦ (1 : ℝ≥0∞)) (r • u.1) ∂ν₀
+        ∫⁻ r, (antipodalRadialMap τ ⁻¹' A).indicator (fun _ ↦ (1 : ℝ≥0∞)) (r • u.val) ∂ν₀
         ∂(volume : Measure E).toSphere
       = ∫⁻ u : Metric.sphere (0 : E) 1,
-          ∫⁻ r, A.indicator (fun _ ↦ (1 : ℝ≥0∞)) (τ r • (-u.1)) ∂ν₀
+          ∫⁻ r, A.indicator (fun _ ↦ (1 : ℝ≥0∞)) (τ r • (-u.val)) ∂ν₀
           ∂(volume : Measure E).toSphere := by
         refine lintegral_congr fun u ↦ lintegral_congr_ae ?_
         filter_upwards [hae] with r hr
-        have hu : ‖u.1‖ = 1 := by simp
-        have hanti : antipodalRadialMap τ (r • u.1) = τ r • (-u.1) := by
+        have hu : ‖u.val‖ = 1 := by simp
+        have hanti : antipodalRadialMap τ (r • u.val) = τ r • (-u.val) := by
           rw [antipodalRadialMap_def, norm_smul, hu, mul_one, Real.norm_of_nonneg hr.le,
             neg_smul, smul_smul, div_mul_cancel₀ _ hr.ne', smul_neg]
         classical
         rw [Set.indicator_apply, Set.indicator_apply, mem_preimage, hanti]
     _ = ∫⁻ u : Metric.sphere (0 : E) 1,
-          ∫⁻ s, A.indicator (fun _ ↦ (1 : ℝ≥0∞)) (s • (-u.1)) ∂ν₀
+          ∫⁻ s, A.indicator (fun _ ↦ (1 : ℝ≥0∞)) (s • (-u.val)) ∂ν₀
           ∂(volume : Measure E).toSphere :=
         lintegral_congr fun u ↦ hτν.lintegral_comp
-          ((measurable_const.indicator hA).comp (measurable_id.smul_const (-u.1)))
+          ((measurable_const.indicator hA).comp (measurable_id.smul_const (-u.val)))
     _ = ∫⁻ u : Metric.sphere (0 : E) 1,
-          ∫⁻ s, A.indicator (fun _ ↦ (1 : ℝ≥0∞)) (s • u.1) ∂ν₀
+          ∫⁻ s, A.indicator (fun _ ↦ (1 : ℝ≥0∞)) (s • u.val) ∂ν₀
           ∂(volume : Measure E).toSphere := by
         let F : Metric.sphere (0 : E) 1 → ℝ≥0∞ :=
-          fun u ↦ ∫⁻ s, A.indicator (fun _ ↦ (1 : ℝ≥0∞)) (s • u.1) ∂ν₀
+          fun u ↦ ∫⁻ s, A.indicator (fun _ ↦ (1 : ℝ≥0∞)) (s • u.val) ∂ν₀
         have hF_meas : Measurable F := by
           rw [show F = fun u ↦
-              ∫⁻ s in Ioi (0 : ℝ), w s * A.indicator (fun _ ↦ (1 : ℝ≥0∞)) (s • u.1) from
+              ∫⁻ s in Ioi (0 : ℝ), w s * A.indicator (fun _ ↦ (1 : ℝ≥0∞)) (s • u.val) from
             funext fun u ↦ lintegral_withDensity_eq_lintegral_mul _ hw
-              ((measurable_const.indicator hA).comp (measurable_id.smul_const u.1))]
+              ((measurable_const.indicator hA).comp (measurable_id.smul_const u.val))]
           exact ((hw.comp measurable_snd).mul ((measurable_const.indicator hA).comp
             (measurable_snd.smul
-              (measurable_subtype_coe.comp measurable_fst)))).lintegral_prod_right'
+              (measurable_subtypeVal.comp measurable_fst)))).lintegral_prod_right'
         exact (measurePreserving_neg_toSphere (E := E)).lintegral_comp hF_meas
 
 end AntipodalRadialMap

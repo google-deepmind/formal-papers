@@ -5,29 +5,28 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import PaperLib.Analysis.ODE.Observability
+public import PaperLib.LinearAlgebra.Matrix.CirculantDFT
 public import PaperLib.LinearAlgebra.Matrix.CirculantSpectral
 public import PaperLib.LinearAlgebra.Matrix.TwistedCirculant
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 
-import Mathlib.Analysis.SpecialFunctions.Exponential
-
 /-!
 # Unitary DFT Diagonalization, Matrix Exponentials, and Hurwitz Stability of Circulant Matrices
 
-This module develops the complex unitary discrete Fourier transform (DFT) spectral calculus for
-row-circulant (`Matrix.rowCirculant`) and column-circulant (`Matrix.circulant`) matrices, building
-on `Matrix.rowCirculant` and `Matrix.circulantPoly`
-(`PaperLib.LinearAlgebra.Matrix.CirculantSpectral`), `Matrix.dftMatrix`
-(`PaperLib.LinearAlgebra.Matrix.Spark`), `Matrix.posDFTMatrix`
-(`PaperLib.LinearAlgebra.Matrix.TwistedCirculant`), and `Matrix.IsHurwitzStable`
-(`PaperLib.Analysis.ODE.Observability`).
+This module extends the complex unitary discrete Fourier transform (DFT) spectral calculus of
+`PaperLib.LinearAlgebra.Matrix.CirculantDFT` (`Matrix.dftCirculantEigenvalue`, `Matrix.dftMatrix`,
+`Matrix.rowCirculant`) and `PaperLib.LinearAlgebra.Matrix.TwistedCirculant` (`Matrix.posDFTMatrix`)
+with positive-phase Fourier symbols, powers, characteristic polynomial factorization, trace and
+Hurwitz stability (`Matrix.IsHurwitzStable` from `PaperLib.Analysis.ODE.Observability`), and
+concrete `Fin 3` witnesses.
 
 ## Main declarations
 
 1. **Discrete Fourier eigenvalues and Fourier mode eigenvectors**:
    - `Matrix.CirculantFourier.circulantEigval`, `Matrix.CirculantFourier.circulantPosEigval`:
-     negative-phase and positive-phase discrete Fourier eigenvalue symbols of `a : Fin N → ℂ`,
-     with linearity, representer-polynomial evaluation, and cyclic reflection identities
+     negative-phase (alias of `Matrix.dftCirculantEigenvalue`) and positive-phase discrete Fourier
+     eigenvalue symbols of `a : Fin N → ℂ`, with linearity, representer-polynomial evaluation, and
+     cyclic reflection identities
      `Matrix.CirculantFourier.circulantPosEigval_eq_circulantEigval_neg` and
      `Matrix.CirculantFourier.circulantEigval_comp_neg`.
    - `Matrix.CirculantFourier.circulantEigvec`, `Matrix.CirculantFourier.circulantPosEigvec`:
@@ -71,6 +70,12 @@ on `Matrix.rowCirculant` and `Matrix.circulantPoly`
      `Matrix.CirculantFourier.circulantEigval_fin3_damped`,
      `Matrix.CirculantFourier.isHurwitzStable_rowCirculant_fin3_damped`,
      `Matrix.CirculantFourier.not_isHurwitzStable_rowCirculant_fin3_laplacian`.
+
+## References
+
+* Yashee Sinha, Priya B. Jain, Antonio Mihara, Rene O. Medrano-T, Ján Mináč, et al., *Geometric
+  perspective of linear stability in finite networks of nonlinear oscillators*, arXiv:2504.06377
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -84,10 +89,10 @@ namespace Matrix.CirculantFourier
 section DFTEigenDefs
 
 /-- The `j`-th discrete Fourier eigenvalue (negative-phase symbol) of `Matrix.rowCirculant a`
-for `a : Fin N → ℂ`, given by `∑ k : Fin N, a k * exp (-2πi · j · k / N)`. -/
+for `a : Fin N → ℂ`, defined via `Matrix.dftCirculantEigenvalue a j`. -/
 @[expose]
 noncomputable def circulantEigval {N : ℕ} (a : Fin N → ℂ) (j : Fin N) : ℂ :=
-  ∑ k : Fin N, a k * Complex.exp (-2 * Real.pi * Complex.I * (j : ℂ) * (k : ℂ) / (N : ℂ))
+  dftCirculantEigenvalue a j
 
 theorem circulantEigval_def {N : ℕ} (a : Fin N → ℂ) :
     circulantEigval a = fun (j : Fin N) ↦
@@ -144,19 +149,19 @@ theorem circulantPosEigvec_apply (N : ℕ) (j s : Fin N) :
 @[simp, grind =]
 theorem circulantEigval_zero {N : ℕ} :
     circulantEigval (0 : Fin N → ℂ) = 0 := by
-  ext j; simp [circulantEigval_apply]
+  ext j; exact dftCirculantEigenvalue_zero j
 
 theorem circulantEigval_add {N : ℕ} (a b : Fin N → ℂ) :
     circulantEigval (a + b) = circulantEigval a + circulantEigval b := by
-  ext j; simp [circulantEigval_apply, add_mul, Finset.sum_add_distrib]
+  ext j; exact dftCirculantEigenvalue_add a b j
 
 theorem circulantEigval_sub {N : ℕ} (a b : Fin N → ℂ) :
     circulantEigval (a - b) = circulantEigval a - circulantEigval b := by
-  ext j; simp [circulantEigval_apply, sub_mul, Finset.sum_sub_distrib]
+  ext j; exact dftCirculantEigenvalue_sub a b j
 
 theorem circulantEigval_neg {N : ℕ} (a : Fin N → ℂ) :
     circulantEigval (-a) = -circulantEigval a := by
-  ext j; simp [circulantEigval_apply, Finset.sum_neg_distrib]
+  ext j; exact dftCirculantEigenvalue_neg a j
 
 theorem circulantEigval_smul {S : Type*} [Semiring S] [Module S ℂ] [IsScalarTower S ℂ ℂ]
     {N : ℕ} (c : S) (a : Fin N → ℂ) :
@@ -189,8 +194,8 @@ theorem circulantPosEigval_smul {S : Type*} [Semiring S] [Module S ℂ] [IsScala
 
 /-- The zero-frequency Fourier eigenvalue `circulantEigval a 0` equals the row sum `∑ k, a k`. -/
 theorem circulantEigval_zero_mode {N : ℕ} [NeZero N] (a : Fin N → ℂ) :
-    circulantEigval a 0 = ∑ k : Fin N, a k := by
-  simp [circulantEigval_apply]
+    circulantEigval a 0 = ∑ k : Fin N, a k :=
+  dftCirculantEigenvalue_apply_zero a
 
 /-- The zero-frequency positive-phase Fourier eigenvalue equals the row sum `∑ k, a k`. -/
 theorem circulantPosEigval_zero_mode {N : ℕ} [NeZero N] (a : Fin N → ℂ) :
@@ -200,20 +205,14 @@ theorem circulantPosEigval_zero_mode {N : ℕ} [NeZero N] (a : Fin N → ℂ) :
 /-- Every Fourier eigenvalue of the unit vector `Pi.single 0 1` equals `1`. -/
 @[grind =]
 theorem circulantEigval_single_zero {N : ℕ} [NeZero N] (j : Fin N) :
-    circulantEigval (Pi.single 0 (1 : ℂ) : Fin N → ℂ) j = 1 := by
-  rw [circulantEigval_apply, Finset.sum_eq_single 0]
-  · simp
-  · intro k _ hk; simp [hk]
-  · exact fun h ↦ absurd (Finset.mem_univ _) h
+    circulantEigval (Pi.single 0 (1 : ℂ) : Fin N → ℂ) j = 1 :=
+  dftCirculantEigenvalue_single_zero (1 : ℂ) j
 
 /-- `circulantEigval a j` equals `circulantPoly a` evaluated at `exp (-2πi · j / N)`. -/
 theorem circulantEigval_eq_eval_circulantPoly {N : ℕ} (a : Fin N → ℂ) (j : Fin N) :
     circulantEigval a j =
-      (circulantPoly a).eval (Complex.exp (-2 * Real.pi * Complex.I * (j : ℂ) / (N : ℂ))) := by
-  rw [circulantEigval_apply, eval_circulantPoly]
-  refine Finset.sum_congr rfl fun k _ ↦ congrArg (a k * ·) ?_
-  rw [← Complex.exp_nat_mul]
-  congr 1; ring
+      (circulantPoly a).eval (Complex.exp (-2 * Real.pi * Complex.I * (j : ℂ) / (N : ℂ))) :=
+  dftCirculantEigenvalue_eq_eval_circulantPoly a j
 
 /-- `circulantPosEigval a j` equals `circulantPoly a` evaluated at `exp (2πi · j / N)`. -/
 theorem circulantPosEigval_eq_eval_circulantPoly {N : ℕ} (a : Fin N → ℂ) (j : Fin N) :
@@ -221,52 +220,30 @@ theorem circulantPosEigval_eq_eval_circulantPoly {N : ℕ} (a : Fin N → ℂ) (
       (circulantPoly a).eval (Complex.exp (2 * Real.pi * Complex.I * (j : ℂ) / (N : ℂ))) := by
   rw [circulantPosEigval_apply, eval_circulantPoly]
   refine Finset.sum_congr rfl fun k _ ↦ congrArg (a k * ·) ?_
-  rw [← Complex.exp_nat_mul]
+  rw [← Complex.exp_natCast_mul]
   congr 1; ring
-
-private lemma exp_neg_two_pi_I_fin_neg {N : ℕ} (j : Fin N) (m : ℕ) :
-    Complex.exp (-2 * Real.pi * Complex.I * ((-j : Fin N) : ℂ) * (m : ℂ) / (N : ℂ)) =
-      Complex.exp (2 * Real.pi * Complex.I * (j : ℂ) * (m : ℂ) / (N : ℂ)) := by
-  have : NeZero N := ⟨(Fin.pos j).ne'⟩
-  have hNne : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
-  by_cases hj : j = 0
-  · subst hj; simp
-  · have hj_val : (j : ℕ) ≠ 0 := fun h0 ↦ hj (Fin.ext h0)
-    have hcast : (((-j : Fin N) : ℕ) : ℂ) = (N : ℂ) - (j : ℂ) := by
-      rw [Fin.val_neg' j, Nat.mod_eq_of_lt (by omega), Nat.cast_sub j.isLt.le]
-    have hsub : -2 * Real.pi * Complex.I * ((N : ℂ) - (j : ℂ)) * (m : ℂ) / (N : ℂ) =
-        2 * Real.pi * Complex.I * (j : ℂ) * (m : ℂ) / (N : ℂ) -
-          (m : ℂ) * (2 * Real.pi * Complex.I) := by
-      field_simp [hNne]; ring
-    rw [hcast, hsub, Complex.exp_sub, Complex.exp_nat_mul_two_pi_mul_I, div_one]
 
 /-- Positive-phase DFT eigenvalues equal negative-phase DFT eigenvalues at the negated frequency
 `-j` in `Fin N`. -/
 theorem circulantPosEigval_eq_circulantEigval_neg {N : ℕ} (a : Fin N → ℂ) (j : Fin N) :
     circulantPosEigval a j = circulantEigval a (-j) := by
-  rw [circulantPosEigval_apply, circulantEigval_apply]
-  exact Finset.sum_congr rfl fun k _ ↦ congrArg (a k * ·) (exp_neg_two_pi_I_fin_neg j k).symm
+  have h := Matrix.star_dftCirculantEigenvalue (star ∘ a) j
+  rw [show star ∘ (star ∘ a) = a by ext k; exact star_star (a k)] at h
+  change circulantPosEigval a j = dftCirculantEigenvalue a (-j)
+  rw [← h, circulantPosEigval_apply, dftCirculantEigenvalue_def, RCLike.star_def, map_sum]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [map_mul, Function.comp_apply, ← RCLike.star_def, star_star, RCLike.star_def,
+    ← Complex.exp_conj]
+  congr 2
+  simp only [map_div₀, map_mul, map_neg, map_ofNat, Complex.conj_ofReal, Complex.conj_I,
+    Complex.conj_natCast]
+  ring
 
 /-- Reversing the coefficient index `k ↦ -k` in `Fin N` sends `circulantEigval` to
 `circulantPosEigval`. -/
 theorem circulantEigval_comp_neg {N : ℕ} (a : Fin N → ℂ) (j : Fin N) :
-    circulantEigval (fun k ↦ a (-k)) j = circulantPosEigval a j := by
-  have : NeZero N := ⟨(Fin.pos j).ne'⟩
-  rw [circulantEigval_apply, circulantPosEigval_apply]
-  refine Fintype.sum_equiv (Equiv.neg (Fin N)) _ _ fun k ↦ ?_
-  simp only [Equiv.neg_apply]
-  refine congrArg (a (-k) * ·) ?_
-  have hkk : (k : ℂ) = ((-(-k : Fin N) : Fin N) : ℂ) := congrArg (fun x : Fin N ↦ (x : ℂ))
-    (neg_neg k).symm
-  calc
-    Complex.exp (-2 * Real.pi * Complex.I * (j : ℂ) * (k : ℂ) / (N : ℂ))
-      = Complex.exp (-2 * Real.pi * Complex.I * ((-(-k : Fin N) : Fin N) : ℂ) * (j : ℂ) /
-          (N : ℂ)) := by
-          rw [← hkk]; congr 1; ring
-    _ = Complex.exp (2 * Real.pi * Complex.I * ((-k : Fin N) : ℂ) * (j : ℂ) / (N : ℂ)) :=
-          exp_neg_two_pi_I_fin_neg (-k) j
-    _ = Complex.exp (2 * Real.pi * Complex.I * (j : ℂ) * ((-k : Fin N) : ℂ) / (N : ℂ)) := by
-          congr 1; ring
+    circulantEigval (fun k ↦ a (-k)) j = circulantPosEigval a j :=
+  (dftCirculantEigenvalue_comp_neg a j).trans (circulantPosEigval_eq_circulantEigval_neg a j).symm
 
 /-- Every negative-phase Fourier mode vector `circulantEigvec N j` is nonzero when `N ≠ 0`. -/
 theorem circulantEigvec_ne_zero {N : ℕ} [NeZero N] (j : Fin N) :
@@ -292,28 +269,19 @@ end DFTEigenDefs
 
 section UnitaryDiagonalization
 
-private lemma exp_two_pi_I_div_pow_eq_one {N : ℕ} (m : ℤ) (hN : N ≠ 0) :
-    (Complex.exp (2 * Real.pi * Complex.I * (m : ℂ) / (N : ℂ))) ^ N = 1 := by
-  have hNne : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hN
-  rw [← Complex.exp_nat_mul, show (N : ℂ) * (2 * Real.pi * Complex.I * (m : ℂ) / (N : ℂ)) =
-      (m : ℂ) * (2 * Real.pi * Complex.I) by field_simp [hNne]]
-  exact Complex.exp_int_mul_two_pi_mul_I m
-
 /-- **Fourier eigenvector identity** for `Matrix.rowCirculant`: the `j`-th column
 `circulantEigvec N j` of `dftMatrix N` is an eigenvector of `rowCirculant a` with eigenvalue
 `circulantEigval a j`. -/
 theorem rowCirculant_mulVec_circulantEigvec {N : ℕ} (a : Fin N → ℂ) (j : Fin N) :
     rowCirculant a *ᵥ circulantEigvec N j = circulantEigval a j • circulantEigvec N j := by
-  set r : ℂ := Complex.exp (-2 * Real.pi * Complex.I * (j : ℂ) / (N : ℂ))
-  have hr : r ^ N = 1 := by
-    simpa [r, neg_mul] using exp_two_pi_I_div_pow_eq_one (-(j : ℤ)) (Fin.pos j).ne'
-  have hvec : circulantEigvec N j = (Real.sqrt N : ℂ)⁻¹ • fun s : Fin N ↦ r ^ (s : ℕ) := by
-    ext s
-    simp only [circulantEigvec_apply, dftMatrix_apply, Pi.smul_apply, smul_eq_mul, r,
-      ← Complex.exp_nat_mul]
-    congr 2; ring
-  rw [hvec, mulVec_smul, rowCirculant_mulVec_pow hr a, smul_comm,
-    ← circulantEigval_eq_eval_circulantPoly]
+  have : NeZero N := ⟨(Fin.pos j).ne'⟩
+  ext i
+  change (rowCirculant a *ᵥ circulantEigvec N j) i =
+    (dftCirculantEigenvalue a j • circulantEigvec N j) i
+  have h := congrFun (congrFun (Matrix.rowCirculant_mul_dftMatrix a) i) j
+  rw [Matrix.mul_diagonal] at h
+  simpa only [Matrix.mulVec, dotProduct, Matrix.mul_apply, circulantEigvec_apply,
+    Pi.smul_apply, smul_eq_mul, mul_comm (dftCirculantEigenvalue a j)] using h
 
 /-- **Positive-phase Fourier eigenvector identity** for `Matrix.rowCirculant`: the `j`-th column
 `circulantPosEigvec N j` of `posDFTMatrix N` is an eigenvector of `rowCirculant a` with eigenvalue
@@ -321,16 +289,20 @@ theorem rowCirculant_mulVec_circulantEigvec {N : ℕ} (a : Fin N → ℂ) (j : F
 theorem rowCirculant_mulVec_circulantPosEigvec {N : ℕ} (a : Fin N → ℂ) (j : Fin N) :
     rowCirculant a *ᵥ circulantPosEigvec N j =
       circulantPosEigval a j • circulantPosEigvec N j := by
-  set r : ℂ := Complex.exp (2 * Real.pi * Complex.I * (j : ℂ) / (N : ℂ))
-  have hr : r ^ N = 1 := by
-    simpa [r] using exp_two_pi_I_div_pow_eq_one (j : ℤ) (Fin.pos j).ne'
-  have hvec : circulantPosEigvec N j = (Real.sqrt N : ℂ)⁻¹ • fun s : Fin N ↦ r ^ (s : ℕ) := by
+  have : NeZero N := ⟨(Fin.pos j).ne'⟩
+  have hvec : circulantPosEigvec N j = circulantEigvec N (-j) := by
     ext s
-    simp only [circulantPosEigvec_apply, posDFTMatrix_apply, Pi.smul_apply, smul_eq_mul, r,
-      ← Complex.exp_nat_mul]
-    congr 2; ring
-  rw [hvec, mulVec_smul, rowCirculant_mulVec_pow hr a, smul_comm,
-    ← circulantPosEigval_eq_eval_circulantPoly]
+    calc circulantPosEigvec N j s
+        = posDFTMatrix N s j := circulantPosEigvec_apply N j s
+      _ = (posDFTMatrix N)ᵀ s j := by rw [transpose_posDFTMatrix]
+      _ = posDFTMatrix N j s := rfl
+      _ = posDFTMatrix N (- -j) s := by rw [neg_neg]
+      _ = star (posDFTMatrix N (-j) s) := (star_posDFTMatrix_apply N (-j) s).symm
+      _ = (posDFTMatrix N)ᴴ s (-j) := rfl
+      _ = dftMatrix N s (-j) := by rw [conjTranspose_posDFTMatrix]
+      _ = circulantEigvec N (-j) s := (circulantEigvec_apply N (-j) s).symm
+  rw [hvec, circulantPosEigval_eq_circulantEigval_neg]
+  exact rowCirculant_mulVec_circulantEigvec a (-j)
 
 /-- **Fourier eigenvector identity** for column-circulant `Matrix.circulant`: the `j`-th column
 `circulantEigvec N j` of `dftMatrix N` is an eigenvector of `Matrix.circulant a` with eigenvalue
@@ -345,49 +317,40 @@ theorem circulant_mulVec_circulantEigvec {N : ℕ} (a : Fin N → ℂ) (j : Fin 
 /-- Right unitarity of the normalized DFT matrix: `dftMatrix N * (dftMatrix N)ᴴ = 1` for `N ≠ 0`. -/
 theorem dftMatrix_mul_conjTranspose_self (N : ℕ) [NeZero N] :
     dftMatrix N * (dftMatrix N)ᴴ = 1 :=
-  Unitary.mul_star_self_of_mem (dftMatrix_mem_unitaryGroup N)
+  Matrix.dftMatrix_mul_conjTranspose_self N
 
 /-- For `N ≠ 0`, `dftMatrix N` is an invertible unit in `Matrix (Fin N) (Fin N) ℂ`. -/
 theorem isUnit_dftMatrix (N : ℕ) [NeZero N] :
     IsUnit (dftMatrix N) :=
-  isUnit_iff_exists.mpr
-    ⟨(dftMatrix N)ᴴ, dftMatrix_mul_conjTranspose_self N, dftMatrix_conjTranspose_mul_self N⟩
+  Matrix.isUnit_dftMatrix N
 
 /-- For `N ≠ 0`, the nonsingular inverse of `dftMatrix N` equals its conjugate transpose. -/
 theorem inv_dftMatrix (N : ℕ) [NeZero N] :
     (dftMatrix N)⁻¹ = (dftMatrix N)ᴴ :=
-  Matrix.inv_eq_right_inv (dftMatrix_mul_conjTranspose_self N)
+  Matrix.inv_dftMatrix N
 
 /-- Intertwining identity
 `rowCirculant a * dftMatrix N = dftMatrix N * diagonal (circulantEigval a)` for every `N : ℕ` and
 `a : Fin N → ℂ`. -/
 theorem rowCirculant_mul_dftMatrix {N : ℕ} (a : Fin N → ℂ) :
     rowCirculant a * dftMatrix N = dftMatrix N * diagonal (circulantEigval a) := by
-  ext i j
-  have heig := congrFun (rowCirculant_mulVec_circulantEigvec a j) i
-  simp only [mulVec, dotProduct, circulantEigvec_apply, Pi.smul_apply, smul_eq_mul] at heig
-  rw [Matrix.mul_apply, heig, Matrix.mul_diagonal, mul_comm]
+  cases N with
+  | zero => ext i; exact Fin.elim0 i
+  | succ _ => exact Matrix.rowCirculant_mul_dftMatrix a
 
 /-- **Unitary Circulant Diagonalization Theorem** for `Matrix.rowCirculant`: for `N ≠ 0`,
 `rowCirculant a = dftMatrix N * diagonal (circulantEigval a) * (dftMatrix N)ᴴ`. -/
 theorem rowCirculant_eq_dftMatrix_mul_diagonal_mul_conjTranspose {N : ℕ} [NeZero N]
     (a : Fin N → ℂ) :
-    rowCirculant a = dftMatrix N * diagonal (circulantEigval a) * (dftMatrix N)ᴴ := by
-  calc
-    rowCirculant a = rowCirculant a * (dftMatrix N * (dftMatrix N)ᴴ) := by
-      rw [dftMatrix_mul_conjTranspose_self N, Matrix.mul_one]
-    _ = (rowCirculant a * dftMatrix N) * (dftMatrix N)ᴴ :=
-      (Matrix.mul_assoc _ _ _).symm
-    _ = dftMatrix N * diagonal (circulantEigval a) * (dftMatrix N)ᴴ := by
-      rw [rowCirculant_mul_dftMatrix]
+    rowCirculant a = dftMatrix N * diagonal (circulantEigval a) * (dftMatrix N)ᴴ :=
+  Matrix.rowCirculant_eq_dftMatrix_mul_diagonal a
 
 /-- Conjugating `rowCirculant a` by `(dftMatrix N)ᴴ` on the left and `dftMatrix N` on the right
 yields `diagonal (circulantEigval a)`. -/
 theorem dftMatrix_conjTranspose_mul_rowCirculant_mul_dftMatrix {N : ℕ} [NeZero N]
     (a : Fin N → ℂ) :
-    (dftMatrix N)ᴴ * rowCirculant a * dftMatrix N = diagonal (circulantEigval a) := by
-  rw [Matrix.mul_assoc, rowCirculant_mul_dftMatrix, ← Matrix.mul_assoc,
-    dftMatrix_conjTranspose_mul_self N, Matrix.one_mul]
+    (dftMatrix N)ᴴ * rowCirculant a * dftMatrix N = diagonal (circulantEigval a) :=
+  Matrix.dftMatrix_conjTranspose_mul_rowCirculant_mul_dftMatrix a
 
 /-- **Unitary Circulant Diagonalization Theorem** for column-circulant `Matrix.circulant`: for
 `N ≠ 0`, `Matrix.circulant a = dftMatrix N * diagonal (circulantPosEigval a) * (dftMatrix N)ᴴ`. -/
@@ -436,15 +399,8 @@ entries `Complex.exp (t * circulantEigval a j)`. -/
 theorem exp_smul_rowCirculant {N : ℕ} [NeZero N] (a : Fin N → ℂ) (t : ℂ) :
     NormedSpace.exp (t • rowCirculant a) =
       dftMatrix N * diagonal (fun j ↦ Complex.exp (t * circulantEigval a j)) *
-        (dftMatrix N)ᴴ := by
-  have hconj : t • rowCirculant a =
-      dftMatrix N * diagonal (fun j ↦ t * circulantEigval a j) * (dftMatrix N)⁻¹ := by
-    rw [inv_dftMatrix N, rowCirculant_eq_dftMatrix_mul_diagonal_mul_conjTranspose a,
-      ← Matrix.smul_mul, ← Matrix.mul_smul, ← diagonal_smul]
-    rfl
-  rw [hconj, Matrix.exp_conj (dftMatrix N) _ (isUnit_dftMatrix N), Matrix.exp_diagonal,
-    inv_dftMatrix N, Pi.exp_def]
-  simp_rw [← Complex.exp_eq_exp_ℂ]
+        (dftMatrix N)ᴴ :=
+  Matrix.exp_smul_rowCirculant t a
 
 /-- Action of the matrix exponential `NormedSpace.exp (t • rowCirculant a)` on the `j`-th Fourier
 mode eigenvector `circulantEigvec N j`. -/
@@ -490,10 +446,8 @@ theorem isRoot_charpoly_rowCirculant_iff {N : ℕ} [NeZero N] (a : Fin N → ℂ
 /-- Determinant product formula for `Matrix.rowCirculant` in terms of
 `Matrix.CirculantFourier.circulantEigval`. -/
 theorem det_rowCirculant_eq_prod_circulantEigval {N : ℕ} [NeZero N] (a : Fin N → ℂ) :
-    (rowCirculant a).det = ∏ j : Fin N, circulantEigval a j := by
-  rw [rowCirculant_eq_dftMatrix_mul_diagonal_mul_conjTranspose a, Matrix.det_mul,
-    mul_comm _ ((dftMatrix N)ᴴ).det, ← Matrix.det_mul, ← Matrix.mul_assoc,
-    dftMatrix_conjTranspose_mul_self N, Matrix.one_mul, Matrix.det_diagonal]
+    (rowCirculant a).det = ∏ j : Fin N, circulantEigval a j :=
+  Matrix.det_rowCirculant_eq_prod_dftCirculantEigenvalue a
 
 /-- Trace sum formula for `Matrix.rowCirculant` in terms of
 `Matrix.CirculantFourier.circulantEigval`. -/
@@ -535,43 +489,30 @@ section SymmetricReal
 theorem star_circulantEigval_real {N : ℕ} (a : Fin N → ℝ) (j : Fin N) :
     star (circulantEigval (fun k ↦ (a k : ℂ)) j) =
       circulantPosEigval (fun k ↦ (a k : ℂ)) j := by
-  rw [circulantEigval_apply, circulantPosEigval_apply, RCLike.star_def, map_sum]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [map_mul, Complex.conj_ofReal, ← Complex.exp_conj]
-  congr 2
-  simp only [map_div₀, map_mul, map_neg, map_ofNat, Complex.conj_ofReal, Complex.conj_I,
-    Complex.conj_natCast]
-  ring
+  rw [circulantPosEigval_eq_circulantEigval_neg]
+  dsimp only [circulantEigval]
+  simpa [Function.comp_def] using Matrix.star_dftCirculantEigenvalue (fun k ↦ (a k : ℂ)) j
 
 /-- Real part of `circulantEigval` for an arbitrary real vector `a : Fin N → ℝ` as a cosine sum. -/
 theorem circulantEigval_real_re_eq_sum_cos {N : ℕ} (a : Fin N → ℝ) (j : Fin N) :
     (circulantEigval (fun k ↦ (a k : ℂ)) j).re =
-      ∑ k : Fin N, a k * Real.cos (2 * Real.pi * (j : ℝ) * (k : ℝ) / (N : ℝ)) := by
-  rw [circulantEigval_apply, Complex.re_sum]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  have hexp : -2 * Real.pi * Complex.I * (j : ℂ) * (k : ℂ) / (N : ℂ) =
-      ((- (2 * Real.pi * (j : ℝ) * (k : ℝ) / (N : ℝ)) : ℝ) : ℂ) * Complex.I := by
-    push_cast; ring
-  rw [hexp, Complex.re_ofReal_mul, Complex.exp_ofReal_mul_I_re, Real.cos_neg]
+      ∑ k : Fin N, a k * Real.cos (2 * Real.pi * (j : ℝ) * (k : ℝ) / (N : ℝ)) :=
+  Matrix.re_dftCirculantEigenvalue_ofReal a j
 
 /-- Imaginary part of `circulantEigval` for an arbitrary real vector `a : Fin N → ℝ` as a negated
 sine sum. -/
 theorem circulantEigval_real_im_eq_neg_sum_sin {N : ℕ} (a : Fin N → ℝ) (j : Fin N) :
     (circulantEigval (fun k ↦ (a k : ℂ)) j).im =
-      -∑ k : Fin N, a k * Real.sin (2 * Real.pi * (j : ℝ) * (k : ℝ) / (N : ℝ)) := by
-  rw [circulantEigval_apply, Complex.im_sum, ← Finset.sum_neg_distrib]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  have hexp : -2 * Real.pi * Complex.I * (j : ℂ) * (k : ℂ) / (N : ℂ) =
-      ((- (2 * Real.pi * (j : ℝ) * (k : ℝ) / (N : ℝ)) : ℝ) : ℂ) * Complex.I := by
-    push_cast; ring
-  rw [hexp, Complex.im_ofReal_mul, Complex.exp_ofReal_mul_I_im, Real.sin_neg, mul_neg]
+      -∑ k : Fin N, a k * Real.sin (2 * Real.pi * (j : ℝ) * (k : ℝ) / (N : ℝ)) :=
+  Matrix.im_dftCirculantEigenvalue_ofReal a j
 
 /-- Under cyclic even symmetry `∀ k, a (-k) = a k` of `a : Fin N → ℝ`, the DFT eigenvalues satisfy
 `circulantEigval a (-j) = circulantEigval a j`. -/
 theorem circulantEigval_real_neg_of_symm {N : ℕ} {a : Fin N → ℝ}
     (hsymm : ∀ k : Fin N, a (-k) = a k) (j : Fin N) :
     circulantEigval (fun k ↦ (a k : ℂ)) (-j) = circulantEigval (fun k ↦ (a k : ℂ)) j := by
-  rw [← circulantPosEigval_eq_circulantEigval_neg, ← circulantEigval_comp_neg]
+  dsimp only [circulantEigval]
+  rw [← Matrix.dftCirculantEigenvalue_comp_neg]
   congr 1; ext k; exact congrArg Complex.ofReal (hsymm k)
 
 /-- Under cyclic even symmetry `∀ k, a (-k) = a k` of `a : Fin N → ℝ`, `circulantPosEigval` and
@@ -585,20 +526,16 @@ theorem circulantPosEigval_real_eq_circulantEigval_of_symm {N : ℕ} {a : Fin N 
 zero imaginary part. -/
 theorem circulantEigval_real_im_eq_zero_of_symm {N : ℕ} {a : Fin N → ℝ}
     (hsymm : ∀ k : Fin N, a (-k) = a k) (j : Fin N) :
-    (circulantEigval (fun k ↦ (a k : ℂ)) j).im = 0 := by
-  refine Complex.conj_eq_iff_im.mp ?_
-  rw [← RCLike.star_def, star_circulantEigval_real,
-    circulantPosEigval_real_eq_circulantEigval_of_symm hsymm]
+    (circulantEigval (fun k ↦ (a k : ℂ)) j).im = 0 :=
+  Matrix.im_dftCirculantEigenvalue_eq_zero_of_symm hsymm j
 
 /-- Under cyclic even symmetry `∀ k, a (-k) = a k` of `a : Fin N → ℝ`, every DFT eigenvalue equals
 the real cosine sum `∑ k : Fin N, a k * cos (2π · j · k / N)` embedded in `ℂ`. -/
 theorem circulantEigval_real_eq_ofReal_sum_cos_of_symm {N : ℕ} {a : Fin N → ℝ}
     (hsymm : ∀ k : Fin N, a (-k) = a k) (j : Fin N) :
     circulantEigval (fun k ↦ (a k : ℂ)) j =
-      ((∑ k : Fin N, a k * Real.cos (2 * Real.pi * (j : ℝ) * (k : ℝ) / (N : ℝ)) : ℝ) : ℂ) := by
-  apply Complex.ext
-  · rw [circulantEigval_real_re_eq_sum_cos, Complex.ofReal_re]
-  · rw [circulantEigval_real_im_eq_zero_of_symm hsymm, Complex.ofReal_im]
+      ((∑ k : Fin N, a k * Real.cos (2 * Real.pi * (j : ℝ) * (k : ℝ) / (N : ℝ)) : ℝ) : ℂ) :=
+  Matrix.dftCirculantEigenvalue_eq_sum_cos_of_symm hsymm j
 
 /-- Under cyclic even symmetry `∀ k, a (-k) = a k` of `a : Fin N → ℝ`, the real part of the `j`-th
 DFT eigenvalue equals `∑ k : Fin N, a k * cos (2π · j · k / N)` (see also

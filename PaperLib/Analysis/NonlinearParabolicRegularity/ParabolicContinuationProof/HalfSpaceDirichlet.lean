@@ -7,7 +7,8 @@ import PaperLib.Analysis.NonlinearParabolicRegularity.OddReflection
 import PaperLib.Analysis.NonlinearParabolicRegularity.ParabolicLocalization
 import PaperLib.Analysis.ParabolicEllipticSchauder.TimeShift
 import TauCeti.Analysis.PDE.Parabolic.Holder.CompSpatial
-import TauCeti.Analysis.PDE.Parabolic.Holder.Interpolation
+import TauCeti.Analysis.PDE.Parabolic.Holder.Interpolation.Basic
+import TauCeti.Analysis.PDE.Parabolic.Holder.Interpolation.Sharpness
 import TauCeti.Analysis.PDE.Parabolic.Holder.Restriction
 
 /-!
@@ -41,24 +42,6 @@ variable {n : ℕ}
 /-! ### Section 3: Constant-coefficient half-space Dirichlet solver -/
 
 section HalfSpaceDirichletSolver
-
-/-- Clamping map from `ℝⁿ × [0, 1]` to `ℝⁿ × [0, τ]` (`0 < τ`) sending
-`(x, t) ↦ (x, clamp_{[0,τ]} t)`. -/
-private def clampSlab {τ : ℝ} (hτ : 0 < τ)
-    (p : slab (E := EuclideanSpace ℝ (Fin n)) 0 1) :
-    slab (E := EuclideanSpace ℝ (Fin n)) 0 τ :=
-  slabMk (p : ParabolicSpaceTime (EuclideanSpace ℝ (Fin n))).space
-    (projIcc 0 τ hτ.le (p : ParabolicSpaceTime (EuclideanSpace ℝ (Fin n))).time)
-
-private lemma lipschitzWith_clampSlab {τ : ℝ} (hτ : 0 < τ) :
-    LipschitzWith 1 (clampSlab (n := n) hτ) := by
-  refine LipschitzWith.of_dist_le_mul fun p q ↦ ?_
-  rw [NNReal.coe_one, one_mul, dist_slab_eq_parabolicDist, dist_slab_eq_parabolicDist,
-    parabolicDist_def, parabolicDist_def]
-  simp only [clampSlab, space_slabMk, time_slabMk]
-  refine add_le_add le_rfl (Real.sqrt_le_sqrt ?_)
-  simpa [Real.dist_eq, Subtype.dist_eq] using
-    (LipschitzWith.projIcc (a := (0 : ℝ)) (b := τ) hτ.le).dist_le_mul p.1.time q.1.time
 
 private lemma halfSpace_dirichlet_unit_blockDiag (hn : 0 < n) {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1)
     {lam lam_B Lam_B : ℝ} (hlam : 0 < lam) (hlamB : 0 < lam_B) (hLamB_nn : 0 ≤ Lam_B) :
@@ -149,7 +132,8 @@ private lemma halfSpace_dirichlet_unit_blockDiag (hn : 0 < n) {α : ℝ≥0} (h�
   have hWglob_bdy : ∀ y, y (lastIdx hn) = 0 → ∀ t : Icc (0 : ℝ) 1,
       W_glob (slabMk y t) = 0 := fun y hy t ↦ by
     dsimp only [W_glob]; rw [timeShiftLIE_apply, slabTimeShift_slabMk, (hWneg_pos y hy.ge _).1]
-    exact (hW_bdy y hy.ge hy (t.1 + -1) ⟨by linarith [t.2.1], by linarith [t.2.2]⟩).1
+    exact (hW_bdy y hy.ge hy (t.val +
+        -1) ⟨by linarith [t.property.1], by linarith [t.property.2]⟩).1
   let B_h : Fin n → Fin n → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin n)) 0 1) ℝ :=
     fun i j ↦ HolderSpace.const (B i j)
   let h : HolderSpace α (slab (E := EuclideanSpace ℝ (Fin n)) 0 1) ℝ :=
@@ -158,32 +142,33 @@ private lemma halfSpace_dirichlet_unit_blockDiag (hn : 0 < n) {α : ℝ≥0} (h�
     intro y hy t; dsimp only [h]; rw [HolderSpace.sub_apply, euclideanParabolicOperatorL_apply]
     simp only [B_h, HolderSpace.const_apply, Pi.zero_apply, HolderSpace.zero_apply, zero_mul,
       Finset.sum_const_zero, add_zero]
-    let t' : Icc (-1 : ℝ) 0 := ⟨t.1 + -1, ⟨by linarith [t.2.1], by linarith [t.2.2]⟩⟩
+    let t' : Icc (-1 : ℝ) 0 :=
+        ⟨t.val + -1, ⟨by linarith [t.property.1], by linarith [t.property.2]⟩⟩
     have hdt0 : timeDerivL W_glob (slabMk y t) = 0 := by
       dsimp only [W_glob]
       rw [timeDerivL_timeShiftLIE, HolderSpace.slabTimeShiftLIE_apply, slabTimeShift_slabMk]
       change timeDerivL W_neg (slabMk y t') = 0
-      rw [(hWneg_pos y hy.ge t').2.2]; exact (hW_bdy y hy.ge hy t'.1 t'.2).2.2.1
+      rw [(hWneg_pos y hy.ge t').2.2]; exact (hW_bdy y hy.ge hy t'.val t'.property).2.2.1
     have hD2 : ∀ i j : Fin n,
         spatialSecondFDerivL W_glob (slabMk y t) (EuclideanSpace.single i 1)
           (EuclideanSpace.single j 1) =
-        if i = lastIdx hn ∧ j = lastIdx hn then g y t'.1 else 0 := fun i j ↦ by
+        if i = lastIdx hn ∧ j = lastIdx hn then g y t'.val else 0 := fun i j ↦ by
       dsimp only [W_glob]
       rw [spatialSecondFDerivL_timeShiftLIE, HolderSpace.slabTimeShiftLIE_apply,
         slabTimeShift_slabMk]
       change spatialSecondFDerivL W_neg (slabMk y t') _ _ = _
-      rw [(hWneg_pos y hy.ge t').2.1]; exact (hW_bdy y hy.ge hy t'.1 t'.2).2.2.2 i j
+      rw [(hWneg_pos y hy.ge t').2.1]; exact (hW_bdy y hy.ge hy t'.val t'.property).2.2.2 i j
     simp_rw [hD2]; rw [hdt0, zero_sub, sub_neg_eq_add]
     have hsum_ll : ∑ i : Fin n, ∑ j : Fin n,
-        B i j * (if i = lastIdx hn ∧ j = lastIdx hn then g y t'.1 else 0) =
-        B (lastIdx hn) (lastIdx hn) * g y t'.1 := by
+        B i j * (if i = lastIdx hn ∧ j = lastIdx hn then g y t'.val else 0) =
+        B (lastIdx hn) (lastIdx hn) * g y t'.val := by
       rw [Finset.sum_eq_single (lastIdx hn)
         (fun i _ hi ↦ Finset.sum_eq_zero fun j _ ↦ by simp [hi])
         (fun hm ↦ absurd (Finset.mem_univ _) hm)]
       rw [Finset.sum_eq_single (lastIdx hn) (fun j _ hj ↦ by simp [hj])
         (fun hm ↦ absurd (Finset.mem_univ _) hm)]; simp
-    have hpt : projIcc (0 : ℝ) 1 zero_le_one (t'.1 + 1) = t := by
-      ext; simp [t', projIcc_of_mem zero_le_one t.2]
+    have hpt : projIcc (0 : ℝ) 1 zero_le_one (t'.val + 1) = t := by
+      ext; simp [t', projIcc_of_mem zero_le_one t.property]
     rw [hsum_ll]; dsimp only [g]; rw [hpt]; field_simp [hBll_pos.ne']; ring
   have hLB_norm : ‖euclideanParabolicOperatorL hα1.le B_h 0 0 W_glob‖ ≤ C_opB * ‖W_glob‖ := by
     have h1 := (euclideanCauchyDataL (ht := zero_lt_one) hα1.le B_h 0 0).le_of_opNorm_le
@@ -224,7 +209,7 @@ private lemma halfSpace_dirichlet_unit_blockDiag (hn : 0 < n) {α : ℝ≥0} (h�
   have hZ_eq := (euclideanCauchyDataCLE_symm_eq_iff zero_lt_one hα hα1 B_h 0 0 hlamB hB_low
     h_odd 0 Z).mp hZ_def.symm
   have hZ_init : ∀ y, Z (slabMk y ⟨0, left_mem_Icc.mpr zero_le_one⟩) = 0 := fun y ↦ by
-    simpa [spatialTrace_apply] using congrFun (congrArg DFunLike.coe hZ_eq.2) y
+    simpa [spatialTraceL_apply] using congrFun (congrArg DFunLike.coe hZ_eq.2) y
   have hZ_norm : ‖Z‖ ≤ C₂ * ‖f_B‖ := by
     have h1 := (hpar zero_lt_one (by norm_num) B_h 0 0 hB_low hB_high hBh_norm
       (fun _ ↦ by simpa using hLamB_nn) (by simpa using hLamB_nn)).1 h_odd 0
@@ -337,11 +322,9 @@ private lemma hs_pullback_shear {α : ℝ≥0} {τ : ℝ} (hτ : 0 < τ) (hτ1 :
     have h1 := ContinuousLinearMap.le_of_opNorm_le _
       (norm_compSpatialL_le_of_norm_le α ℝ hτ hKS_ge1 hSi) r
     rw [ParabolicC2HolderSpace.norm_eq, ParabolicC2HolderSpace.norm_eq r] at h1
-    have h2 := ContinuousLinearMap.le_of_opNorm_le _
-      (norm_restrictL_le (α := α) (E := EuclideanSpace ℝ (Fin n)) (F := ℝ)
-        (hab := zero_lt_one) le_rfl hτ1 hτ) v₁
-    rw [one_mul, ← hr_def, ParabolicC2HolderSpace.norm_eq r,
-      ParabolicC2HolderSpace.norm_eq v₁] at h2
+    have h2 := norm_restrictL_le (α := α) (E := EuclideanSpace ℝ (Fin n)) (F := ℝ)
+      (hab := zero_lt_one) le_rfl hτ1 hτ v₁
+    rw [← hr_def, ParabolicC2HolderSpace.norm_eq r, ParabolicC2HolderSpace.norm_eq v₁] at h2
     rw [← hr_def, ParabolicC2HolderSpace.norm_eq, ParabolicC2HolderSpace.norm_eq v₁]
     exact h1.trans (mul_le_mul_of_nonneg_left h2 (by positivity))
 
@@ -388,18 +371,20 @@ theorem exists_halfSpace_dirichlet_const (hn : 0 < n) {α : ℝ≥0} (hα : 0 < 
     ContinuousLinearMap.opNorm_le_bound _ hKS_pos.le fun x ↦
       (hsShearEquiv_norm_le hn hc_last hc_bd x).2
   let f_clamped : HolderSpace α (slab (E := EuclideanSpace ℝ (Fin n)) 0 1) ℝ :=
-    HolderSpace.compLipschitzL (clampSlab hτ) (lipschitzWith_clampSlab hτ) f
+    HolderSpace.compLipschitzL (slabProjIcc hτ.le) (lipschitzWith_slabProjIcc hτ.le) f
   have hf_clamped_norm : ‖f_clamped‖ ≤ ‖f‖ :=
-    ((HolderSpace.compLipschitzL (clampSlab hτ) (lipschitzWith_clampSlab hτ)).le_of_opNorm_le
-      (HolderSpace.norm_compLipschitzL_le_one (lipschitzWith_clampSlab hτ)) f).trans_eq (one_mul _)
+    ((HolderSpace.compLipschitzL (slabProjIcc hτ.le)
+      (lipschitzWith_slabProjIcc hτ.le)).le_of_opNorm_le
+      (HolderSpace.norm_compLipschitzL_le_one (lipschitzWith_slabProjIcc hτ.le)) f).trans_eq
+      (one_mul _)
   let f_B : HolderSpace α (slab (E := EuclideanSpace ℝ (Fin n)) 0 1) ℝ :=
     HolderSpace.compLipschitzL (slabSpaceMap S.toContinuousLinearMap)
       (lipschitzWith_slabSpaceMap S.toContinuousLinearMap.lipschitzWith) f_clamped
   have hfB_apply : ∀ (y : EuclideanSpace ℝ (Fin n)) (t : Icc (0 : ℝ) 1),
-      f_B (slabMk y t) = f (slabMk (S y) (projIcc 0 τ hτ.le t.1)) := fun y t ↦ by
+      f_B (slabMk y t) = f (slabMk (S y) (projIcc 0 τ hτ.le t.val)) := fun y t ↦ by
     dsimp only [f_B, f_clamped]
-    rw [HolderSpace.compLipschitzL_apply, slabSpaceMap_slabMk, HolderSpace.compLipschitzL_apply]
-    rw [clampSlab, space_slabMk, time_slabMk]; rfl
+    rw [HolderSpace.compLipschitzL_apply, slabSpaceMap_slabMk, HolderSpace.compLipschitzL_apply,
+      slabProjIcc_slabMk]; rfl
   have hfB_norm : ‖f_B‖ ≤ K_S ^ (α : ℝ) * ‖f‖ := by
     have hL := HolderSpace.norm_compLipschitzL_le (α := α) (Y := ℝ)
       (lipschitzWith_slabSpaceMap (a := (0 : ℝ)) (b := 1) S.toContinuousLinearMap.lipschitzWith)
@@ -442,8 +427,8 @@ theorem exists_halfSpace_dirichlet_const (hn : 0 < n) {α : ℝ≥0} (hα : 0 < 
       exact Finset.sum_congr rfl fun p _ ↦ Finset.sum_congr rfl fun q _ ↦ by
         rw [hw_d2 y t p q]
     rw [hw_dt y t, htrace, hv1_pde x hx_nn t', hfB_apply x t', S.apply_symm_apply y,
-      show projIcc (0 : ℝ) τ hτ.le t'.1 = t by
-        exact Subtype.ext (congrArg Subtype.val (projIcc_of_mem hτ.le t.2))]
+      show projIcc (0 : ℝ) τ hτ.le t'.val = t by
+        exact Subtype.ext (congrArg Subtype.val (projIcc_of_mem hτ.le t.property))]
   · refine le_trans hw_norm ?_
     refine le_trans (mul_le_mul_of_nonneg_left
       (le_trans hv1_norm (mul_le_mul_of_nonneg_left hfB_norm hCunit_pos.le)) (by positivity)) ?_
@@ -479,12 +464,13 @@ theorem norm_valueHolderL_add_spatialFDerivHolderL_le_rpow_of_zero_init {α : �
       (fun s hs ↦ by
         rw [timeExtension_def]; change ‖timeDerivL w (slabMk x (projIcc 0 τ hτ.le s))‖ ≤ ‖w‖
         exact ((timeDerivL w).norm_apply_le _).trans (norm_timeDerivL_le w))
-      (convex_Icc 0 τ) (left_mem_Icc.mpr hτ.le) t.2
+      (convex_Icc 0 τ) (left_mem_Icc.mpr hτ.le) t.property
     rw [timeExtension_of_mem hτ.le (valueL w) x t,
       timeExtension_of_mem hτ.le (valueL w) x ⟨0, left_mem_Icc.mpr hτ.le⟩,
       valueL_apply, valueL_apply, hw0 x, sub_zero, sub_zero,
-      Real.norm_of_nonneg t.2.1] at hmvt
-    exact hmvt.trans ((mul_le_mul_of_nonneg_left t.2.2 (norm_nonneg w)).trans_eq (mul_comm _ _))
+      Real.norm_of_nonneg t.property.1] at hmvt
+    exact hmvt.trans ((mul_le_mul_of_nonneg_left t.property.2 (norm_nonneg w)).trans_eq
+        (mul_comm _ _))
   refine ⟨hval, ?_⟩
   let ε : ℝ := Real.sqrt τ
   have hε : 0 < ε := Real.sqrt_pos.mpr hτ
@@ -549,12 +535,12 @@ theorem exists_halfSpace_dirichlet_oneDim_heat_witness :
       (∀ y, 0 ≤ y 0 → ∀ t : Icc (0 : ℝ) 1,
         timeDerivL w (slabMk y t) -
           spatialSecondFDerivL w (slabMk y t)
-            (EuclideanSpace.single 0 1) (EuclideanSpace.single 0 1) = t.1) := by
+            (EuclideanSpace.single 0 1) (EuclideanSpace.single 0 1) = t.val) := by
   have hn : 0 < 1 := zero_lt_one
   obtain ⟨C_hs, hChs_pos, hsolve⟩ := exists_halfSpace_dirichlet_const (n := 1) hn
     (by norm_num : (0 : ℝ≥0) < 1 / 2) (by norm_num : (1 / 2 : ℝ≥0) < 1) zero_lt_one le_rfl
   let f := linearTimeSlabHolder (n := 1) le_rfl
-  have hf_apply : ∀ y (t : Icc (0 : ℝ) 1), f (slabMk y t) = t.1 := fun y t ↦ by
+  have hf_apply : ∀ y (t : Icc (0 : ℝ) 1), f (slabMk y t) = t.val := fun y t ↦ by
     dsimp only [f, linearTimeSlabHolder]; rw [mkSlabHolderOn_apply, time_slabMk]
   obtain ⟨w, hw_init, hw_bdy, hw_pde, -⟩ :=
     hsolve zero_lt_one le_rfl (1 : Matrix (Fin 1) (Fin 1) ℝ) isUniformlyParabolicMatrix_one f
@@ -584,7 +570,7 @@ theorem exists_halfSpace_dirichlet_twoDim_diag_witness :
           (spatialSecondFDerivL w (slabMk y t)
             (EuclideanSpace.single 0 1) (EuclideanSpace.single 0 1) +
            2 * spatialSecondFDerivL w (slabMk y t)
-            (EuclideanSpace.single 1 1) (EuclideanSpace.single 1 1)) = t.1) ∧
+            (EuclideanSpace.single 1 1) (EuclideanSpace.single 1 1)) = t.val) ∧
       ‖valueL w‖ ≤ (1 / 2 : ℝ) * ‖w‖ ∧
       ‖valueHolderL hα1 w‖ + ‖spatialFDerivHolderL hα1 w‖ ≤
         24 * (1 / 2 : ℝ) ^ (1 / 4 : ℝ) * ‖w‖ := by
@@ -603,7 +589,7 @@ theorem exists_halfSpace_dirichlet_twoDim_diag_witness :
     (by norm_num : (0 : ℝ≥0) < 1 / 2) (by norm_num : (1 / 2 : ℝ≥0) < 1) zero_lt_one
     (by norm_num : (1 : ℝ) ≤ 2)
   let f := linearTimeSlabHolder (n := 2) (τ := 1 / 2) (by norm_num)
-  have hf_apply : ∀ y (t : Icc (0 : ℝ) (1 / 2)), f (slabMk y t) = t.1 := fun y t ↦ by
+  have hf_apply : ∀ y (t : Icc (0 : ℝ) (1 / 2)), f (slabMk y t) = t.val := fun y t ↦ by
     dsimp only [f, linearTimeSlabHolder]; rw [mkSlabHolderOn_apply, time_slabMk]
   obtain ⟨w, hw_init, hw_bdy, hw_pde, -⟩ :=
     hsolve hτ (by norm_num) A hA f (fun y _ ↦ hf_apply y _)

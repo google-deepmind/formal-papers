@@ -71,6 +71,11 @@ positive and the mean function is strictly increasing on $\{u \in \mathbb{R} \mi
   non-degeneracy.
 - `PaperLib.ProbabilityTheory.exists_degenerate_scalarPowerSeriesMeasure_sharpness`: sharpness
   witness for non-degeneracy.
+
+## References
+
+* Oleksandr Volkov, Nataliia Voinalovych, *On a power series distribution with mean
+  parameterization*, arXiv:2511.00069 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -405,7 +410,7 @@ theorem integrable_exp_mul_natCast_scalarPowerSeriesMeasure
     simpa using (summable_natCast_pow_mul_of_hasFPowerSeriesOnBall hw hyz_ball 0).2
   rw [integrable_scalarPowerSeriesMeasure_iff]
   refine (hsum_norm.mul_left (w y)⁻¹).congr fun k ↦ ?_
-  rw [hsing k, Real.norm_of_nonneg (Real.exp_pos _).le, mul_comm z (k : ℝ), Real.exp_nat_mul,
+  rw [hsing k, Real.norm_of_nonneg (Real.exp_pos _).le, mul_comm z (k : ℝ), exp_natCast_mul,
     norm_mul, norm_pow, Real.norm_of_nonneg (ha k),
     Real.norm_of_nonneg (mul_pos hy0 (Real.exp_pos z)).le, mul_pow]
   ring

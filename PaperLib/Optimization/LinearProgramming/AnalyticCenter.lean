@@ -60,6 +60,11 @@ half-space polyhedra $P(A, b) = \{x \in \mathbb{R}^n \mid A x \le b\}$:
   `PaperLib.Optimization.isAnalyticCenter_affineMap_iff`,
   `PaperLib.Optimization.isAnalyticCenter_unitInterval_fin_one`,
   `PaperLib.Optimization.exists_redundant_inequality_analyticCenter_shift_fin_one`.
+
+## References
+
+* Thor Catteau, Benjamin Glancy, Allen Holder, Angela Milkowski, Alexa Renner, et al., *Central
+  Path Art*, arXiv:2510.01933 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -558,9 +563,16 @@ theorem mem_intrinsicInterior_halfspacePolyhedron_iff [Finite m]
     {A : Matrix m n ℝ} {b : m → ℝ} {x : n → ℝ} :
     x ∈ intrinsicInterior ℝ (A.halfspacePolyhedron b) ↔
       x ∈ A.halfspacePolyhedron b ∧ ∀ i ∈ nonTightRows A b, (A *ᵥ x) i < b i := by
-  have hP : A.halfspacePolyhedron b = {y : n → ℝ | ∀ i : m, polyAffine A b i y ≤ 0} := by
+  have hP : A.halfspacePolyhedron b =
+      {y : n → ℝ | y ∈ affineSpan ℝ (A.halfspacePolyhedron b) ∧
+        ∀ i : m, polyAffine A b i y ≤ 0} := by
     ext y
-    simp [polyAffine_apply, Pi.le_def]
+    constructor
+    · intro hy
+      refine ⟨subset_affineSpan ℝ _ hy, fun i ↦ ?_⟩
+      simpa [polyAffine_apply, sub_nonpos] using hy i
+    · rintro ⟨_, hy⟩ i
+      simpa [polyAffine_apply, sub_nonpos] using hy i
   rw [TauCeti.mem_intrinsicInterior_iff_forall_lt (polyAffine A b) hP]
   refine and_congr_right fun _ ↦ forall_congr' fun i ↦ ?_
   simp only [mem_nonTightRows_iff, polyAffine_apply, sub_lt_zero]
@@ -637,7 +649,7 @@ private lemma convex_intrinsicInterior_halfspacePolyhedron {m' : Type*}
   rcases mem_intrinsicInterior.1 hx with ⟨x', hx', rfl⟩
   rcases mem_intrinsicInterior.1 hy with ⟨y', hy', rfl⟩
   have hz_mem : a • (x' : n → ℝ) + b₀ • (y' : n → ℝ) ∈ affineSpan ℝ (A.halfspacePolyhedron b) :=
-    (affineSpan ℝ (A.halfspacePolyhedron b)).convex x'.2 y'.2 ha hb hab
+    (affineSpan ℝ (A.halfspacePolyhedron b)).convex x'.property y'.property ha hb hab
   refine ⟨⟨a • (x' : n → ℝ) + b₀ • (y' : n → ℝ), hz_mem⟩, ?_, rfl⟩
   have : Nonempty (affineSpan ℝ (A.halfspacePolyhedron b)) := ⟨x'⟩
   let v := a • (x' -ᵥ y') +ᵥ y'
@@ -664,14 +676,14 @@ private lemma convex_intrinsicInterior_halfspacePolyhedron {m' : Type*}
     have hzx_span : zx_val ∈ affineSpan ℝ (A.halfspacePolyhedron b) := by
       have hsub : (z : n → ℝ) - (v : n → ℝ) ∈
           (affineSpan ℝ (A.halfspacePolyhedron b)).direction :=
-        AffineSubspace.vsub_mem_direction z.2 v.2
-      have := AffineSubspace.vadd_mem_of_mem_direction hsub x'.2
+        AffineSubspace.vsub_mem_direction z.property v.property
+      have := AffineSubspace.vadd_mem_of_mem_direction hsub x'.property
       simpa [zx_val, vadd_eq_add, add_comm] using this
     have hzy_span : zy_val ∈ affineSpan ℝ (A.halfspacePolyhedron b) := by
       have hsub : (z : n → ℝ) - (v : n → ℝ) ∈
           (affineSpan ℝ (A.halfspacePolyhedron b)).direction :=
-        AffineSubspace.vsub_mem_direction z.2 v.2
-      have := AffineSubspace.vadd_mem_of_mem_direction hsub y'.2
+        AffineSubspace.vsub_mem_direction z.property v.property
+      have := AffineSubspace.vadd_mem_of_mem_direction hsub y'.property
       simpa [zy_val, vadd_eq_add, add_comm] using this
     have hzx_P : zx_val ∈ A.halfspacePolyhedron b := by
       have hd : dist (⟨zx_val, hzx_span⟩ : affineSpan ℝ (A.halfspacePolyhedron b)) x' < εx := by
@@ -982,12 +994,12 @@ theorem intrinsicAnalyticCenter_notMem_extremePoints {A : Matrix m n ℝ} {b : m
     have heq : z₁ = t • y + (1 - t) • c := by ext j; simp [z₁]; ring
     rw [heq]
     exact (affineSpan ℝ (A.halfspacePolyhedron b)).convex
-      hy_sub (hc_sub_eq ▸ c_sub.2) ht_pos.le (sub_pos.mpr ht_lt_one).le (by ring)
+      hy_sub (hc_sub_eq ▸ c_sub.property) ht_pos.le (sub_pos.mpr ht_lt_one).le (by ring)
   have hz₂_span : z₂ ∈ affineSpan ℝ (A.halfspacePolyhedron b) := by
     have haff : z₂ = AffineMap.lineMap c y (-t) := by
       ext j; simp [AffineMap.lineMap_apply_module, z₂]; ring
     rw [haff]
-    exact AffineMap.lineMap_mem (-t) (hc_sub_eq ▸ c_sub.2) hy_sub
+    exact AffineMap.lineMap_mem (-t) (hc_sub_eq ▸ c_sub.property) hy_sub
   have hdist_z₁ : dist (⟨z₁, hz₁_span⟩ : affineSpan ℝ (A.halfspacePolyhedron b)) c_sub < ε := by
     change dist z₁ (c_sub : n → ℝ) < ε
     rw [hc_sub_eq, dist_eq_norm]

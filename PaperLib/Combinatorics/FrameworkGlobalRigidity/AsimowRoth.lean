@@ -38,19 +38,19 @@ private lemma starProjection_orth_eq_zero_of_mem {E : Type*} [NormedAddCommGroup
 private lemma inner_orth_eq_inner_proj {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [FiniteDimensional ℝ E] (W : Submodule ℝ E) (z : Wᗮ) (x : E) :
     ⟪(z : E), x⟫_ℝ = ⟪z, Wᗮ.orthogonalProjectionOnto x⟫_ℝ := by
-  have h := Wᗮ.starProjection_inner_eq_zero x (z : E) z.2
+  have h := Wᗮ.starProjection_inner_eq_zero x (z : E) z.property
   rw [inner_sub_left, sub_eq_zero] at h; rw [real_inner_comm x (z : E), h, real_inner_comm]; rfl
 
 private lemma skew_conj {E₁ E₂ : Type*} [NormedAddCommGroup E₁] [InnerProductSpace ℝ E₁]
     [NormedAddCommGroup E₂] [InnerProductSpace ℝ E₂] (f : E₁ ≃ₗᵢ[ℝ] E₂)
     (A : skewSymmetricLinearSubmodule E₁) :
-    IsSkewSymmetricLinearMap (f.toLinearMap.comp (A.1.comp f.symm.toLinearMap)) := fun x y ↦ by
-  change ⟪f (A.1 (f.symm x)), y⟫_ℝ + ⟪x, f (A.1 (f.symm y))⟫_ℝ = 0
-  rw [show ⟪f (A.1 (f.symm x)), y⟫_ℝ = ⟪A.1 (f.symm x), f.symm y⟫_ℝ by
-        simpa using f.inner_map_map (A.1 (f.symm x)) (f.symm y),
-      show ⟪x, f (A.1 (f.symm y))⟫_ℝ = ⟪f.symm x, A.1 (f.symm y)⟫_ℝ by
-        simpa using f.inner_map_map (f.symm x) (A.1 (f.symm y))]
-  exact A.2 (f.symm x) (f.symm y)
+    IsSkewSymmetricLinearMap (f.toLinearMap.comp (A.val.comp f.symm.toLinearMap)) := fun x y ↦ by
+  change ⟪f (A.val (f.symm x)), y⟫_ℝ + ⟪x, f (A.val (f.symm y))⟫_ℝ = 0
+  rw [show ⟪f (A.val (f.symm x)), y⟫_ℝ = ⟪A.val (f.symm x), f.symm y⟫_ℝ by
+        simpa using f.inner_map_map (A.val (f.symm x)) (f.symm y),
+      show ⟪x, f (A.val (f.symm y))⟫_ℝ = ⟪f.symm x, A.val (f.symm y)⟫_ℝ by
+        simpa using f.inner_map_map (f.symm x) (A.val (f.symm y))]
+  exact A.property (f.symm x) (f.symm y)
 
 private lemma finrank_skewSymmetricLinearSubmodule_eq {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] :
@@ -58,10 +58,10 @@ private lemma finrank_skewSymmetricLinearSubmodule_eq {E : Type*} [NormedAddComm
   let e : E ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) := (stdOrthonormalBasis ℝ E).repr
   let Φ : skewSymmetricLinearSubmodule E ≃ₗ[ℝ]
       skewSymmetricLinearSubmodule (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) :=
-    { toFun := fun A ↦ ⟨e.toLinearMap.comp (A.1.comp e.symm.toLinearMap), skew_conj e A⟩
+    { toFun := fun A ↦ ⟨e.toLinearMap.comp (A.val.comp e.symm.toLinearMap), skew_conj e A⟩
       map_add' := fun _ _ ↦ Subtype.ext <| LinearMap.ext fun _ ↦ by simp
       map_smul' := fun _ _ ↦ Subtype.ext <| LinearMap.ext fun _ ↦ by simp
-      invFun := fun B ↦ ⟨e.symm.toLinearMap.comp (B.1.comp e.toLinearMap), skew_conj e.symm B⟩
+      invFun := fun B ↦ ⟨e.symm.toLinearMap.comp (B.val.comp e.toLinearMap), skew_conj e.symm B⟩
       left_inv := fun _ ↦ Subtype.ext <| LinearMap.ext fun _ ↦ by simp
       right_inv := fun _ ↦ Subtype.ext <| LinearMap.ext fun _ ↦ by simp }
   rw [Φ.finrank_eq, finrank_skewSymmetricLinearSubmodule]
@@ -92,39 +92,42 @@ theorem finrank_trivialFlexSubmodule_add_choose {V : Type*} [Nonempty V] {d : �
   have _ : Module.Finite ℝ (infinitesimalRigidMotionSubmodule E) :=
     Module.Finite.equiv (infinitesimalRigidMotionLinearEquiv E).symm
   let linPart (v : LinearMap.ker R) : skewSymmetricLinearSubmodule E :=
-    linearPartOfInfinitesimalRigidMotion (mem_infinitesimalRigidMotionSubmodule_iff.mp v.1.2)
+    linearPartOfInfinitesimalRigidMotion
+        (mem_infinitesimalRigidMotionSubmodule_iff.mp v.val.property)
   have hvanish_W : ∀ (v : LinearMap.ker R), ∀ w ∈ W, (linPart v : E →ₗ[ℝ] E) w = 0 := by
     intro v w hw; rw [hW_eq] at hw
     refine Submodule.span_induction (fun _ ⟨j, hj⟩ ↦ ?_) (map_zero _)
       (fun _ _ _ _ ih₁ ih₂ ↦ by rw [map_add, ih₁, ih₂, add_zero])
       (fun r _ _ ih ↦ by rw [map_smul, ih, smul_zero]) hw
-    have hj0 : v.1.1 (p j) = 0 := congr_fun (LinearMap.mem_ker.mp v.2) j
-    have hi0 : v.1.1 (p i₀) = 0 := congr_fun (LinearMap.mem_ker.mp v.2) i₀
+    have hj0 : v.val.val (p j) = 0 := congr_fun (LinearMap.mem_ker.mp v.property) j
+    have hi0 : v.val.val (p i₀) = 0 := congr_fun (LinearMap.mem_ker.mp v.property) i₀
     rw [← hj, map_sub, linearPartOfInfinitesimalRigidMotion_apply,
       linearPartOfInfinitesimalRigidMotion_apply, hj0, hi0, sub_self]
-  have hmap_orth : ∀ (v : LinearMap.ker R) (z : Wᗮ), (linPart v : E →ₗ[ℝ] E) z.1 ∈ Wᗮ := by
+  have hmap_orth : ∀ (v : LinearMap.ker R) (z : Wᗮ), (linPart v : E →ₗ[ℝ] E) z.val ∈ Wᗮ := by
     intro v z; rw [Submodule.mem_orthogonal']; intro w hw
-    have hsk := (linPart v).2 z.1 w; rwa [hvanish_W v w hw, inner_zero_right, add_zero] at hsk
+    have hsk := (linPart v).property z.val w; rwa [hvanish_W v w hw, inner_zero_right, add_zero]
+        at hsk
   let kerEquiv : LinearMap.ker R ≃ₗ[ℝ] skewSymmetricLinearSubmodule Wᗮ :=
     { toFun := fun v ↦
-        ⟨{ toFun := fun z ↦ ⟨(linPart v : E →ₗ[ℝ] E) z.1, hmap_orth v z⟩
-           map_add' := fun x y ↦ Subtype.ext (map_add _ x.1 y.1)
-           map_smul' := fun c x ↦ Subtype.ext (map_smul _ c x.1) },
-         fun x y ↦ (linPart v).2 x.1 y.1⟩
+        ⟨{ toFun := fun z ↦ ⟨(linPart v : E →ₗ[ℝ] E) z.val, hmap_orth v z⟩
+           map_add' := fun x y ↦ Subtype.ext (map_add _ x.val y.val)
+           map_smul' := fun c x ↦ Subtype.ext (map_smul _ c x.val) },
+         fun x y ↦ (linPart v).property x.val y.val⟩
       map_add' := fun u v ↦ Subtype.ext <| LinearMap.ext fun z ↦ Subtype.ext <| by
-        change (u.1.1 z.1 + v.1.1 z.1) - (u.1.1 0 + v.1.1 0) =
-          (u.1.1 z.1 - u.1.1 0) + (v.1.1 z.1 - v.1.1 0); abel
+        change (u.val.val z.val + v.val.val z.val) - (u.val.val 0 + v.val.val 0) =
+          (u.val.val z.val - u.val.val 0) + (v.val.val z.val - v.val.val 0); abel
       map_smul' := fun c v ↦ Subtype.ext <| LinearMap.ext fun z ↦ Subtype.ext <| by
-        change c • v.1.1 z.1 - c • v.1.1 0 = c • (v.1.1 z.1 - v.1.1 0); exact (smul_sub c _ _).symm
+        change c • v.val.val z.val - c • v.val.val 0 =
+            c • (v.val.val z.val - v.val.val 0); exact (smul_sub c _ _).symm
       invFun := fun B ↦
-        let A : E →ₗ[ℝ] E := Wᗮ.subtype.comp (B.1.comp Wᗮ.orthogonalProjectionOnto.toLinearMap)
+        let A : E →ₗ[ℝ] E := Wᗮ.subtype.comp (B.val.comp Wᗮ.orthogonalProjectionOnto.toLinearMap)
         have hAskew : IsSkewSymmetricLinearMap A := fun x y ↦ by
-          change ⟪(B.1 (Wᗮ.orthogonalProjectionOnto x) : E), y⟫_ℝ +
-            ⟪x, (B.1 (Wᗮ.orthogonalProjectionOnto y) : E)⟫_ℝ = 0
-          rw [inner_orth_eq_inner_proj W _ y, real_inner_comm (B.1 _ : E) x,
+          change ⟪(B.val (Wᗮ.orthogonalProjectionOnto x) : E), y⟫_ℝ +
+            ⟪x, (B.val (Wᗮ.orthogonalProjectionOnto y) : E)⟫_ℝ = 0
+          rw [inner_orth_eq_inner_proj W _ y, real_inner_comm (B.val _ : E) x,
             inner_orth_eq_inner_proj W _ x,
-            real_inner_comm (Wᗮ.orthogonalProjectionOnto x) (B.1 _)]
-          exact B.2 _ _
+            real_inner_comm (Wᗮ.orthogonalProjectionOnto x) (B.val _)]
+          exact B.property _ _
         ⟨⟨fun x ↦ A x + (-A (p i₀)),
             isInfinitesimalRigidMotion_of_skewSymmetric_add_const hAskew (-A (p i₀))⟩, by
           rw [LinearMap.mem_ker]; funext j; change A (p j) + (-A (p i₀)) = 0
@@ -132,21 +135,21 @@ theorem finrank_trivialFlexSubmodule_add_choose {V : Type*} [Nonempty V] {d : �
             (starProjection_orth_eq_zero_of_mem W (hW_eq ▸ Submodule.subset_span ⟨j, rfl⟩))
           rw [← sub_eq_add_neg, ← map_sub]; simp [A, h0]⟩
       left_inv := fun v ↦ Subtype.ext <| Subtype.ext <| funext fun x ↦ by
-        have hv0 : v.1.1 (p i₀) = 0 := congr_fun (LinearMap.mem_ker.mp v.2) i₀
-        have hvx : v.1.1 x = (linPart v : E →ₗ[ℝ] E) (x - p i₀) := by
+        have hv0 : v.val.val (p i₀) = 0 := congr_fun (LinearMap.mem_ker.mp v.property) i₀
+        have hvx : v.val.val x = (linPart v : E →ₗ[ℝ] E) (x - p i₀) := by
           rw [map_sub, linearPartOfInfinitesimalRigidMotion_apply,
             linearPartOfInfinitesimalRigidMotion_apply, hv0]; abel
         have hdec : x - p i₀ = W.starProjection (x - p i₀) + Wᗮ.starProjection (x - p i₀) := by simp
-        change (linPart v : E →ₗ[ℝ] E) (Wᗮ.orthogonalProjectionOnto x).1 +
-          -((linPart v : E →ₗ[ℝ] E) (Wᗮ.orthogonalProjectionOnto (p i₀)).1) = v.1.1 x
+        change (linPart v : E →ₗ[ℝ] E) (Wᗮ.orthogonalProjectionOnto x).val +
+          -((linPart v : E →ₗ[ℝ] E) (Wᗮ.orthogonalProjectionOnto (p i₀)).val) = v.val.val x
         rw [← sub_eq_add_neg, ← map_sub, ← Submodule.coe_sub, ← map_sub, hvx]
         conv_rhs => rw [hdec, map_add, hvanish_W v _ (W.starProjection_apply_mem _), zero_add]
         rfl
       right_inv := fun B ↦ Subtype.ext <| LinearMap.ext fun z ↦ Subtype.ext <| by
         have hz : Wᗮ.orthogonalProjectionOnto (z : E) = z :=
-          Subtype.ext (Wᗮ.starProjection_eq_self_iff.mpr z.2)
-        change (B.1 (Wᗮ.orthogonalProjectionOnto z.1)).1 + -(B.1 _).1 -
-          ((B.1 (Wᗮ.orthogonalProjectionOnto 0)).1 + -(B.1 _).1) = (B.1 z).1
+          Subtype.ext (Wᗮ.starProjection_eq_self_iff.mpr z.property)
+        change (B.val (Wᗮ.orthogonalProjectionOnto z.val)).val + -(B.val _).val -
+          ((B.val (Wᗮ.orthogonalProjectionOnto 0)).val + -(B.val _).val) = (B.val z).val
         simp [hz] }
   have hrn := LinearMap.finrank_range_add_finrank_ker R
   rw [LinearMap.range_domRestrict, ← trivialFlexSubmodule_def,
@@ -167,16 +170,17 @@ theorem finrank_trivialFlexSubmodule_of_isGenericConfig {V : Type*} [Fintype V] 
   · have _ : Nonempty V := Fintype.card_pos_iff.mp (by omega)
     obtain ⟨T, -, hTcard⟩ := Finset.exists_subset_card_eq hV
     obtain ⟨t₀, ht₀⟩ := Finset.card_pos.mp (by omega : 0 < T.card)
-    have hli : LinearIndependent ℝ (fun x : {t : T // t ≠ ⟨t₀, ht₀⟩} ↦ p x.1.1 - p t₀) :=
-      (affineIndependent_iff_linearIndependent_vsub ℝ (fun t : T ↦ p t.1) ⟨t₀, ht₀⟩).mp
+    have hli : LinearIndependent ℝ (fun x : {t : T // t ≠ ⟨t₀, ht₀⟩} ↦ p x.val.val - p t₀) :=
+      (affineIndependent_iff_linearIndependent_vsub ℝ (fun t : T ↦ p t.val) ⟨t₀, ht₀⟩).mp
         (hp.inGeneralPosition T (by omega))
-    have hle_dir : Submodule.span ℝ (Set.range fun x : {t : T // t ≠ ⟨t₀, ht₀⟩} ↦ p x.1.1 - p t₀) ≤
+    have hle_dir : Submodule.span ℝ (Set.range fun x : {t : T // t ≠ ⟨t₀, ht₀⟩} ↦ p x.val.val -
+        p t₀) ≤
         (affineSpan ℝ (Set.range p)).direction := by
       rw [direction_affineSpan_range_eq_span_sub p t₀]
-      exact Submodule.span_mono fun _ ⟨x, hx⟩ ↦ ⟨x.1.1, hx⟩
+      exact Submodule.span_mono fun _ ⟨x, hx⟩ ↦ ⟨x.val.val, hx⟩
     have hcard_sub : Fintype.card {t : T // t ≠ ⟨t₀, ht₀⟩} = d - 1 := by
       have h1 : Fintype.card {t : T // t = ⟨t₀, ht₀⟩} = 1 :=
-        Fintype.card_eq_one_iff.mpr ⟨⟨⟨t₀, ht₀⟩, rfl⟩, fun x ↦ Subtype.ext x.2⟩
+        Fintype.card_eq_one_iff.mpr ⟨⟨⟨t₀, ht₀⟩, rfl⟩, fun x ↦ Subtype.ext x.property⟩
       have h2 := Fintype.card_subtype_compl (fun t : T ↦ t = ⟨t₀, ht₀⟩)
       rwa [h1, Fintype.card_coe, hTcard] at h2
     have hdim_ge : d - 1 ≤ Module.finrank ℝ (affineSpan ℝ (Set.range p)).direction :=
@@ -242,7 +246,7 @@ theorem isInfinitesimallyRigid_top_of_affineIndependent {V : Type*} [Finite V] {
       rw [direction_affineSpan, vectorSpan_range_eq_span_range_vsub_right_ne ℝ p i₀,
         finrank_span_eq_card ((affineIndependent_iff_linearIndependent_vsub ℝ p i₀).mp hp)]
       have h1 : Fintype.card {v : V // v = i₀} = 1 :=
-        Fintype.card_eq_one_iff.mpr ⟨⟨i₀, rfl⟩, fun x ↦ Subtype.ext x.2⟩
+        Fintype.card_eq_one_iff.mpr ⟨⟨i₀, rfl⟩, fun x ↦ Subtype.ext x.property⟩
       have h2 := Fintype.card_subtype_compl (fun v : V ↦ v = i₀); rw [h1] at h2; exact h2
     have hle_d : Module.finrank ℝ (affineSpan ℝ (Set.range p)).direction ≤ d :=
       (Submodule.finrank_le _).trans_eq finrank_euclideanSpace_fin
@@ -296,15 +300,16 @@ private lemma card_le_finrank_direction_add_one_of_isInfinitesimallyRigid {V : T
   have hU₂_le : U₂ ≤ LinearMap.ker (asimowRothRigidityMap G p) := by
     rintro _ ⟨u, ⟨v, hv, rfl⟩, rfl⟩
     rw [← infinitesimalFlexSubmodule_def, mem_infinitesimalFlexSubmodule_iff]; intro i j _
-    have hqsub : (q i - q j : W).1 = p i - p j := by
+    have hqsub : (q i - q j : W).val = p i - p j := by
       change (p i - p i₀) - (p j - p i₀) = p i - p j; abel
     change ⟪p i - p j, (v (q i) : E) - (v (q j) : E)⟫_ℝ = 0
-    rw [← hqsub, show (v (q i) : E) - (v (q j) : E) = (v (q i) - v (q j) : W).1 from rfl,
+    rw [← hqsub, show (v (q i) : E) - (v (q j) : E) = (v (q i) - v (q j) : W).val from rfl,
       real_inner_comm]
     exact hv (q i) (q j)
   have hdisj : Disjoint U₁ U₂ := by
     rw [Submodule.disjoint_def]; rintro u hu₁ ⟨w, -, rfl⟩; funext i
-    exact inner_self_eq_zero.mp ((Submodule.mem_orthogonal' W _).mp (hu₁ i trivial) _ (w i).2)
+    exact inner_self_eq_zero.mp ((Submodule.mem_orthogonal' W _).mp (hu₁ i trivial) _
+        (w i).property)
   have hq_span : affineSpan ℝ (Set.range q) = ⊤ := by
     have hdir : (affineSpan ℝ (Set.range q)).direction = ⊤ := by
       rw [direction_affineSpan_range_eq_span_sub q i₀, eq_top_iff]; intro w _
@@ -313,15 +318,15 @@ private lemma card_le_finrank_direction_add_one_of_isInfinitesimallyRigid {V : T
         rw [Submodule.map_span, ← Set.range_comp]
         refine (congrArg (Submodule.span ℝ) ?_).trans hW_eq.symm
         ext x; simp [q]
-      have hwW : w.1 ∈ Submodule.map W.subtype
-          (Submodule.span ℝ (Set.range fun j : V ↦ q j - q i₀)) := hmap.symm ▸ w.2
+      have hwW : w.val ∈ Submodule.map W.subtype
+          (Submodule.span ℝ (Set.range fun j : V ↦ q j - q i₀)) := hmap.symm ▸ w.property
       obtain ⟨w', hw', hww'⟩ := hwW; exact Subtype.ext hww' ▸ hw'
     exact AffineSubspace.ext_of_direction_eq (hdir.trans (AffineSubspace.direction_top ℝ W W).symm)
       ⟨q i₀, mem_affineSpan ℝ ⟨i₀, rfl⟩, AffineSubspace.mem_top _ _ _⟩
   have hU₁_dim : Module.finrank ℝ U₁ = (d - k) * Fintype.card V := by
     let eU₁ : U₁ ≃ₗ[ℝ] (V → Wᗮ) :=
-      { toFun := fun u i ↦ ⟨u.1 i, u.2 i trivial⟩, map_add' := fun _ _ ↦ rfl,
-        map_smul' := fun _ _ ↦ rfl, invFun := fun f ↦ ⟨fun i ↦ (f i : E), fun i _ ↦ (f i).2⟩,
+      { toFun := fun u i ↦ ⟨u.val i, u.property i trivial⟩, map_add' := fun _ _ ↦ rfl,
+        map_smul' := fun _ _ ↦ rfl, invFun := fun f ↦ ⟨fun i ↦ (f i : E), fun i _ ↦ (f i).property⟩,
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
     have horth := W.finrank_add_finrank_orthogonal; rw [finrank_euclideanSpace_fin] at horth
     rw [eU₁.finrank_eq, Module.finrank_pi_fintype, Finset.sum_const, Finset.card_univ, smul_eq_mul,
@@ -385,10 +390,10 @@ theorem eq_top_of_isInfinitesimallyRigid_of_card_le {V : Type*} [Fintype V] {d :
   · have _ : Nonempty V := Fintype.card_pos_iff.mp hpos; let i₀ : V := Classical.arbitrary V
     have hk_le : Module.finrank ℝ (affineSpan ℝ (Set.range p)).direction ≤ Fintype.card V - 1 := by
       rw [show (affineSpan ℝ (Set.range p)).direction =
-            Submodule.span ℝ (Set.range fun x : {v : V // v ≠ i₀} ↦ p x.1 - p i₀) by
+            Submodule.span ℝ (Set.range fun x : {v : V // v ≠ i₀} ↦ p x.val - p i₀) by
           rw [direction_affineSpan, vectorSpan_range_eq_span_range_vsub_right_ne ℝ p i₀]; rfl]
       have h1 : Fintype.card {v : V // v = i₀} = 1 :=
-        Fintype.card_eq_one_iff.mpr ⟨⟨i₀, rfl⟩, fun x ↦ Subtype.ext x.2⟩
+        Fintype.card_eq_one_iff.mpr ⟨⟨i₀, rfl⟩, fun x ↦ Subtype.ext x.property⟩
       have h2 := Fintype.card_subtype_compl (fun v : V ↦ v = i₀); rw [h1] at h2
       exact (finrank_range_le_card _).trans_eq h2
     have hch_mono : (d + 1 - Fintype.card V).choose 2 ≤
@@ -433,11 +438,12 @@ theorem IsGenericConfig.isInfinitesimallyRigid_of_isLocallyRigid {V : Type*} [Fi
   have _ : Fintype V := Fintype.ofFinite V; classical
   let Edir := {e : V × V // G.Adj e.1 e.2}
   let fG : (V → EuclideanSpace ℝ (Fin d)) → (Edir → ℝ) :=
-    fun q e ↦ (1 / 2 : ℝ) * ‖q e.1.1 - q e.1.2‖ ^ 2
+    fun q e ↦ (1 / 2 : ℝ) * ‖q e.val.1 - q e.val.2‖ ^ 2
   have hfG_deriv : ∀ q, HasFDerivAt fG (asimowRothRigidityMap G q).toContinuousLinearMap q :=
     fun q ↦
-      (hasFDerivAt_pi.mpr fun e : Edir ↦ hasFDerivAt_half_norm_sub_sq q e.1.1 e.1.2 :
-        HasFDerivAt fG (ContinuousLinearMap.pi fun e : Edir ↦ edgeLengthSqDerivCLM q e.1.1 e.1.2)
+      (hasFDerivAt_pi.mpr fun e : Edir ↦ hasFDerivAt_half_norm_sub_sq q e.val.1 e.val.2 :
+        HasFDerivAt fG (ContinuousLinearMap.pi fun e : Edir ↦ edgeLengthSqDerivCLM q e.val.1
+            e.val.2)
           q).congr_fderiv (by ext u e; rfl)
   have hfG_rank : ∀ q ∈ (Set.univ : Set (V → EuclideanSpace ℝ (Fin d))),
       Module.finrank ℝ (LinearMap.range (fderiv ℝ fG q).toLinearMap) ≤
@@ -448,11 +454,11 @@ theorem IsGenericConfig.isInfinitesimallyRigid_of_isLocallyRigid {V : Type*} [Fi
     rw [← G.rigidityRank_eq_finrank_range_of_isGenericConfig hp]
     exact G.finrank_range_asimowRothRigidityMap_le_rigidityRank q
   obtain ⟨φ, hp_src, _, hφp, hφd, _, hφsymmC, hφ_level⟩ :=
-    (contDiff_pi.mpr fun e : Edir ↦ contDiff_half_norm_sub_sq (d := d) e.1.1 e.1.2).contDiffOn
+    (contDiff_pi.mpr fun e : Edir ↦ contDiff_half_norm_sub_sq (d := d) e.val.1 e.val.2).contDiffOn
       |>.exists_openPartialHomeomorph_apply_eq_iff_mem_ker
       isOpen_univ (Set.mem_univ p) (by simp) hfG_rank
   rw [isInfinitesimallyRigid_iff]; by_contra hne
-  obtain ⟨u, hu_ker, hu_not_triv⟩ := IsConcreteLE.exists_of_lt
+  obtain ⟨u, hu_ker, hu_not_triv⟩ := exists_mem_notMem_of_lt
     (lt_of_le_of_ne (trivialFlexSubmodule_le_ker_asimowRothRigidityMap G p) (Ne.symm hne))
   have hu_not_top : u ∉ LinearMap.ker (asimowRothRigidityMap (⊤ : SimpleGraph V) p) := by
     rwa [isInfinitesimallyRigid_iff.mp hp.isInfinitesimallyRigid_top]
@@ -857,12 +863,13 @@ private lemma Iso.isRigiditySparse_imp {V W : Type*} {G : SimpleGraph V} {H : Si
   intro t ht; let s : Finset V := t.map σ.toEquiv.symm.toEmbedding
   have hcard : s.card = t.card := Finset.card_map _
   let iso : G.induce (s : Set V) ≃g H.induce (t : Set W) :=
-    { toFun := fun x ↦ ⟨σ x.1, by
-        obtain ⟨y, hy, hyx⟩ := Finset.mem_map.mp (Finset.mem_coe.mp x.2)
-        exact Finset.mem_coe.mpr ((by rw [← hyx]; exact σ.apply_symm_apply y : σ x.1 = y) ▸ hy)⟩
-      invFun := fun y ↦ ⟨σ.symm y.1, Finset.mem_coe.mpr (Finset.mem_map.mpr ⟨y.1, y.2, rfl⟩)⟩
-      left_inv := fun x ↦ Subtype.ext (σ.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (σ.apply_symm_apply y.1), map_rel_iff' := σ.map_rel_iff' }
+    { toFun := fun x ↦ ⟨σ x.val, by
+        obtain ⟨y, hy, hyx⟩ := Finset.mem_map.mp (Finset.mem_coe.mp x.property)
+        exact Finset.mem_coe.mpr ((by rw [← hyx]; exact σ.apply_symm_apply y : σ x.val = y) ▸ hy)⟩
+      invFun := fun y ↦ ⟨σ.symm y.val, Finset.mem_coe.mpr
+          (Finset.mem_map.mpr ⟨y.val, y.property, rfl⟩)⟩
+      left_inv := fun x ↦ Subtype.ext (σ.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (σ.apply_symm_apply y.val), map_rel_iff' := σ.map_rel_iff' }
   rw [← Nat.card_congr iso.mapEdgeSet, ← hcard]; exact hG s (hcard ▸ ht)
 
 /-- Graph isomorphisms preserve $(d, \binom{d + 1}{2})$-sparsity. -/
@@ -912,7 +919,7 @@ theorem IsRigidityIndep.isRigiditySparse {V : Type*} [Finite V] {G : SimpleGraph
   have _ : Fintype V := Fintype.ofFinite V; classical
   intro s hs
   obtain ⟨p, hp⟩ := EuclideanGeometry.exists_isGenericConfig V d
-  have hps : EuclideanGeometry.IsGenericConfig (fun x : (s : Set V) ↦ p x.1) :=
+  have hps : EuclideanGeometry.IsGenericConfig (fun x : (s : Set V) ↦ p x.val) :=
     hp.comp_injective Subtype.val_injective
   have hind_s : (G.induce (s : Set V)).IsRigidityIndep d := by
     rw [(G.induce (s : Set V)).isRigidityIndep_iff_forall_isEquilibriumStress_eq_zero hps]
@@ -1110,9 +1117,9 @@ theorem rigidityRank_one_add_card_connectedComponent {V : Type*} [Finite V] (G :
   have hpinj : Function.Injective p := hp.injective zero_lt_one
   let eKer : LinearMap.ker (EuclideanGeometry.asimowRothRigidityMap G p) ≃ₗ[ℝ]
       (G.ConnectedComponent → ℝ) :=
-    { toFun := fun u C ↦ Quot.lift (fun v : V ↦ u.1 v 0)
+    { toFun := fun u C ↦ Quot.lift (fun v : V ↦ u.val v 0)
         (fun _ _ hab ↦ eq_of_reachable_of_adj_eq
-          ((mem_ker_asimowRothRigidityMap_one_iff hpinj).mp u.2) hab) C
+          ((mem_ker_asimowRothRigidityMap_one_iff hpinj).mp u.property) hab) C
       map_add' := fun _ _ ↦ funext fun C ↦ Quot.inductionOn C fun _ ↦ rfl
       map_smul' := fun _ _ ↦ funext fun C ↦ Quot.inductionOn C fun _ ↦ rfl
       invFun := fun f ↦

@@ -37,6 +37,11 @@ groups:
   `Order.Circular.circleDynamicRealisation_injective`,
   `Order.Circular.isOrientationPreservingCircleHomeo_circleDynamicRealisation`,
   `Order.Circular.circleRotationNumber_circleDynamicRealisation`.
+
+## References
+
+* Juan Alonso, Cristóbal Rivas, *Free product of bi-orderable group is bi-orderable: A simple
+  dynamical proof*, arXiv:2606.13838 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -472,17 +477,17 @@ theorem isTightEmbedding_tightEmbedding {G : Type*} [Group G] [Countable G] [Lin
       ⟨⟨by rw [tightEmbedding_zpow]; push_cast; exact Int.lt_floor_add_one u₀,
         by rw [tightEmbedding_zpow]; push_cast; exact hgt⟩, z ^ (k + 1), rfl⟩
   have hus_eval : ∀ r : Set.Icc (1 : G) z, (k : ℝ) + intervalTightFun u hu r =
-      tightEmbedding z hz1 hzc (if r = ⊤ then z ^ k * z else z ^ k * r.1) := fun r ↦ by
+      tightEmbedding z hz1 hzc (if r = ⊤ then z ^ k * z else z ^ k * r.val) := fun r ↦ by
     by_cases htop : r = ⊤
     · rw [ite_eq_left_iff.mpr fun h ↦ absurd htop h, htop, hutop,
         show z ^ k * z = z ^ (k + 1) by rw [zpow_add_one], tightEmbedding_zpow]
       push_cast; ring
     · rw [ite_eq_right_iff.mpr fun h ↦ absurd h htop, tightEmbedding_zpow_mul z hz1 hzc]
-      have hr_lt : r.1 < z := Subtype.mk_lt_mk.mp (lt_of_le_of_ne le_top htop)
-      have hfl0 : cofinalFloor z r.1 = 0 := (cofinalFloor_eq_iff hz1 hzc).mpr
-        ⟨by simpa using r.2.1, by simpa using hr_lt⟩
-      have hrem_r : rem r.1 = r := by ext; simp [rem, hfl0]
-      rw [ht_eq r.1, hrem_r, hfl0, Int.cast_zero, zero_add]
+      have hr_lt : r.val < z := Subtype.mk_lt_mk.mp (lt_of_le_of_ne le_top htop)
+      have hfl0 : cofinalFloor z r.val = 0 := (cofinalFloor_eq_iff hz1 hzc).mpr
+        ⟨by simpa using r.property.1, by simpa using hr_lt⟩
+      have hrem_r : rem r.val = r := by ext; simp [rem, hfl0]
+      rw [ht_eq r.val, hrem_r, hfl0, Int.cast_zero, zero_add]
   have hcl_sub : ∀ w ∈ closure (Set.range (tightEmbedding z hz1 hzc)),
       (k : ℝ) ≤ w → w ≤ (k : ℝ) + 1 →
       w - (k : ℝ) ∈ closure (Set.range (intervalTightFun u hu)) := fun w hw hwk hw1 ↦ by
@@ -517,15 +522,15 @@ theorem isTightEmbedding_tightEmbedding {G : Type*} [Group G] [Countable G] [Lin
     (by linarith : u₀ - (k : ℝ) < v₀ - (k : ℝ))
     (hcl_sub u₀ hu₀ hk_le (by linarith)) (hcl_sub v₀ hv₀ (by linarith) hv₀_le) hdisj_sub
   have hα_ne_top : α' ≠ ⊤ := fun h ↦ by have hval := hutop ▸ h ▸ hu'; linarith
-  refine ⟨z ^ k * α'.1, if β' = ⊤ then z ^ k * z else z ^ k * β'.1, ?_, ?_, ?_⟩
+  refine ⟨z ^ k * α'.val, if β' = ⊤ then z ^ k * z else z ^ k * β'.val, ?_, ?_, ?_⟩
   · by_cases hβtop : β' = ⊤
     · rw [ite_eq_left_iff.mpr fun h ↦ absurd hβtop h, isAdjacent_zpow_mul_iff]
       exact ⟨Subtype.mk_lt_mk.mp (lt_of_le_of_ne le_top hα_ne_top), fun γ ⟨h1, h2⟩ ↦
-        hadj'.2 ⟨γ, α'.2.1.trans h1.le, h2.le⟩
+        hadj'.2 ⟨γ, α'.property.1.trans h1.le, h2.le⟩
           ⟨Subtype.mk_lt_mk.mpr h1, Subtype.mk_lt_mk.mpr (hβtop ▸ h2)⟩⟩
     · rw [ite_eq_right_iff.mpr fun h ↦ absurd h hβtop, isAdjacent_zpow_mul_iff]
       exact ⟨Subtype.mk_lt_mk.mp hadj'.1, fun γ ⟨h1, h2⟩ ↦
-        hadj'.2 ⟨γ, α'.2.1.trans h1.le, h2.le.trans β'.2.2⟩
+        hadj'.2 ⟨γ, α'.property.1.trans h1.le, h2.le.trans β'.property.2⟩
           ⟨Subtype.mk_lt_mk.mpr h1, Subtype.mk_lt_mk.mpr h2⟩⟩
   · have h := (congrArg ((k : ℝ) + ·) hu').trans (hus_eval α')
     rw [ite_eq_right_iff.mpr fun htop ↦ absurd htop hα_ne_top] at h; linarith

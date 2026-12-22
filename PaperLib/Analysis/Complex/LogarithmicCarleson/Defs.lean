@@ -36,6 +36,11 @@ All results are established under standard Lean axioms (`propext`, `Classical.ch
   `Complex.not_isUnitIntervalLogCarleson_volume_Ico_of_pos`,
   `Complex.not_isLogCarlesonMeasure_weightedDiskAreaMeasure`: canonical positive and negative
   examples for Lebesgue measure on `[0, 1)` and weighted disc area measures.
+
+## References
+
+* Fangmei Sun, Fangqin Ye, Liuchang Zhou, *A Cesàro-like operator from Besov spaces to some
+  spaces of analytic functions*, arXiv:2305.02717 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

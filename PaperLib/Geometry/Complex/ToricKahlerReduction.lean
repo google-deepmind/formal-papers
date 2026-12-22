@@ -927,12 +927,12 @@ private theorem sum_powersetCard_fin_four_two (f : Fin 4 → Fin 4 → ℝ) :
   rw [hequiv]
   let pairEquiv : (Fin 2 ↪o Fin 4) ≃ {p : Fin 4 × Fin 4 // p.1 < p.2} :=
     { toFun := fun g ↦ ⟨(g 0, g 1), g.strictMono (by decide)⟩
-      invFun := fun p ↦ OrderEmbedding.ofStrictMono ![p.1.1, p.1.2] (by
-        intro i j hij; fin_cases i <;> fin_cases j <;> simp_all [p.2])
+      invFun := fun p ↦ OrderEmbedding.ofStrictMono ![p.val.1, p.val.2] (by
+        intro i j hij; fin_cases i <;> fin_cases j <;> simp_all [p.property])
       left_inv := fun g ↦ by ext k; fin_cases k <;> rfl
       right_inv := fun p ↦ by ext <;> rfl }
   rw [Fintype.sum_equiv pairEquiv (fun g : Fin 2 ↪o Fin 4 ↦ f (g 0) (g 1))
-    (fun p : {p : Fin 4 × Fin 4 // p.1 < p.2} ↦ f p.1.1 p.1.2) (fun _ ↦ rfl)]
+    (fun p : {p : Fin 4 × Fin 4 // p.1 < p.2} ↦ f p.val.1 p.val.2) (fun _ ↦ rfl)]
   rw [← Finset.sum_subtype (Finset.univ.filter fun p : Fin 4 × Fin 4 ↦ p.1 < p.2) (by simp)
     (fun p ↦ f p.1 p.2)]
   have hfilt : (Finset.univ.filter fun p : Fin 4 × Fin 4 ↦ p.1 < p.2) =
@@ -1067,12 +1067,12 @@ private theorem stdHodgeStarFour_apply_basisFun
 theorem stdHodgeStarFour_hermitianAssocForm
     (R : BilinForm ℝ (EuclideanSpace ℝ (Fin 4))) (hSymm : R.IsSymm)
     (hJ : ∀ u v, R (stdAlmostComplexFour u) (stdAlmostComplexFour v) = R u v)
-    (hTr : TauCeti.bilinFormTrace R = 0) :
+    (hTr : LinearMap.BilinMap.metricTrace R = 0) :
     stdHodgeStarFour (hermitianAssocForm R hSymm hJ) = -hermitianAssocForm R hSymm hJ := by
   let e := EuclideanSpace.basisFun (Fin 4) ℝ
   set ρ := hermitianAssocForm R hSymm hJ
   have htr_sum : R (e 0) (e 0) + R (e 1) (e 1) + R (e 2) (e 2) + R (e 3) (e 3) = 0 := by
-    have h := TauCeti.bilinFormTrace_eq_sum R e
+    have h := LinearMap.BilinMap.metricTrace_eq_sum R e
     rw [hTr, Fin.sum_univ_four] at h
     linarith
   obtain ⟨hr11, hr33, hr02_13, hr03_12, hr01, hr23⟩ := hermitian_basis_relations R hSymm hJ
@@ -1100,7 +1100,7 @@ lies in the `-1`-eigenspace (anti-self-dual subspace) of `stdHodgeStarFour`. -/
 theorem hermitianAssocForm_mem_antiSelfDualEigenspace
     (R : BilinForm ℝ (EuclideanSpace ℝ (Fin 4))) (hSymm : R.IsSymm)
     (hJ : ∀ u v, R (stdAlmostComplexFour u) (stdAlmostComplexFour v) = R u v)
-    (hTr : TauCeti.bilinFormTrace R = 0) :
+    (hTr : LinearMap.BilinMap.metricTrace R = 0) :
     hermitianAssocForm R hSymm hJ ∈
       Module.End.eigenspace
         (stdHodgeStarFour :
@@ -1151,7 +1151,7 @@ theorem alternatingFormInner_hermitianAssocForm_self
 theorem wedge_self_hermitianAssocForm_apply
     (R : BilinForm ℝ (EuclideanSpace ℝ (Fin 4))) (hSymm : R.IsSymm)
     (hJ : ∀ u v, R (stdAlmostComplexFour u) (stdAlmostComplexFour v) = R u v)
-    (hTr : TauCeti.bilinFormTrace R = 0) (v : Fin 4 → EuclideanSpace ℝ (Fin 4)) :
+    (hTr : LinearMap.BilinMap.metricTrace R = 0) (v : Fin 4 → EuclideanSpace ℝ (Fin 4)) :
     (hermitianAssocForm R hSymm hJ).wedge (hermitianAssocForm R hSymm hJ) v =
       -((1 / 2 : ℝ) * LinearMap.BilinForm.hilbertSchmidtNormSq R) *
         stdVolumeFormFour v := by
@@ -1160,7 +1160,7 @@ theorem wedge_self_hermitianAssocForm_apply
   have hwedge := stdOrientationFour.wedge_formHodgeStar_apply (l := 2) (by simp) ρ ρ v
   rw [← stdHodgeStarFour_eq_formHodgeStar hf, stdHodgeStarFour_hermitianAssocForm R hSymm hJ hTr,
     ← neg_one_smul ℝ ρ, ContinuousAlternatingMap.wedge_smul_right,
-    ContinuousAlternatingMap.smul_apply, neg_one_smul,
+    smul_apply, neg_one_smul,
     alternatingFormInner_hermitianAssocForm_self R hSymm hJ] at hwedge
   have hv : v ∘ finCongr (by simp : (2 + 2 : ℕ) = 4).symm = v := by ext k; rfl
   rw [stdVolumeFormFour_eq_volumeFormL hf, Orientation.volumeFormL_apply]
@@ -1172,7 +1172,7 @@ theorem wedge_self_hermitianAssocForm_apply
 theorem neg_wedge_self_hermitianAssocForm_basisFun
     (R : BilinForm ℝ (EuclideanSpace ℝ (Fin 4))) (hSymm : R.IsSymm)
     (hJ : ∀ u v, R (stdAlmostComplexFour u) (stdAlmostComplexFour v) = R u v)
-    (hTr : TauCeti.bilinFormTrace R = 0) :
+    (hTr : LinearMap.BilinMap.metricTrace R = 0) :
     -((hermitianAssocForm R hSymm hJ).wedge (hermitianAssocForm R hSymm hJ)
         (EuclideanSpace.basisFun (Fin 4) ℝ)) =
       (1 / 2 : ℝ) * LinearMap.BilinForm.hilbertSchmidtNormSq R := by
@@ -1266,9 +1266,10 @@ private theorem scalarFlatDiagBilinFour_invariant (u v : EuclideanSpace ℝ (Fin
     stdAlmostComplexFour_apply_three]
   ring
 
-private theorem bilinFormTrace_scalarFlatDiagBilinFour :
-    TauCeti.bilinFormTrace scalarFlatDiagBilinFour = 0 := by
-  rw [TauCeti.bilinFormTrace_eq_sum scalarFlatDiagBilinFour (EuclideanSpace.basisFun (Fin 4) ℝ)]
+private theorem metricTrace_scalarFlatDiagBilinFour :
+    LinearMap.BilinMap.metricTrace scalarFlatDiagBilinFour = 0 := by
+  rw [LinearMap.BilinMap.metricTrace_eq_sum scalarFlatDiagBilinFour
+    (EuclideanSpace.basisFun (Fin 4) ℝ)]
   simp [Fin.sum_univ_four, scalarFlatDiagBilinFour_apply]
 
 example :
@@ -1284,7 +1285,7 @@ example :
   refine ⟨hnorm, ?_⟩
   rw [neg_wedge_self_hermitianAssocForm_basisFun scalarFlatDiagBilinFour
     scalarFlatDiagBilinFour_isSymm scalarFlatDiagBilinFour_invariant
-    bilinFormTrace_scalarFlatDiagBilinFour, hnorm]
+    metricTrace_scalarFlatDiagBilinFour, hnorm]
   norm_num
 
 example :
@@ -1301,7 +1302,7 @@ example :
   let e := EuclideanSpace.basisFun (Fin 4) ℝ
   have h01 := DFunLike.congr_fun h ![e 0, e 1]
   rw [stdHodgeStarFour_apply_basisFun] at h01
-  simp only [stdVolumeFormFour_vec_eval, ContinuousAlternatingMap.neg_apply, e,
+  simp only [stdVolumeFormFour_vec_eval, neg_apply, e,
     hermitianAssocForm_apply, Matrix.cons_val_zero, Matrix.cons_val_one, innerₗ_apply_apply,
     Fin.reduceEq, Fin.reduceLT, or_self, or_true, true_or, ↓reduceIte, mul_zero, mul_one, mul_neg,
     add_zero, zero_add, neg_neg] at h01

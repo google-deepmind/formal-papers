@@ -47,6 +47,11 @@ families of finite classical polar spaces of rank $d$: `symplectic` $W(2d - 1, q
   `Projectivization.exists_isPolarIsometry_map_generator_eq`,
   `Projectivization.exists_isPolarIsometry_map_generator_and_subspace_eq`:
   maximal singular dimension, generator extension, and Witt transitivity.
+
+## References
+
+* Maximiliano Vazquez, *Default-Distance Entropy and Metric Dimension in Finite Geometries*,
+  arXiv:2608.27788 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -194,8 +199,8 @@ theorem exists_isQuadraticInvolution_of_isSquare {F : Type*} [Field F] [Fintype 
   let _ : Fact p.Prime := ⟨hp⟩; obtain ⟨k, hk⟩ := h
   have hk0 : k ≠ 0 := fun h0 ↦ Fintype.card_ne_zero (by rw [hk, h0, mul_zero])
   have hfac : (p ^ (m : ℕ)).factorization p = (k * k).factorization p := by rw [← hcard, hk]
-  rw [Nat.factorization_pow, Finsupp.smul_apply, hp.factorization_self, smul_eq_mul, mul_one,
-    Nat.factorization_mul hk0 hk0, Finsupp.add_apply, ← mul_two] at hfac
+  rw [Nat.factorization_pow, smul_apply, hp.factorization_self, smul_eq_mul, mul_one,
+    Nat.factorization_mul hk0 hk0, add_apply, ← mul_two] at hfac
   exact ⟨_root_.iterateFrobenius F p (k.factorization p),
     FiniteField.isQuadraticInvolution_iterateFrobenius
       (by rw [Nat.card_eq_fintype_card, hcard, hfac])⟩
@@ -422,6 +427,25 @@ noncomputable def polarQuadForm (F : Type u) [Field F] [Finite F]
 @[simp, grind =] theorem polarQuadForm_apply {F : Type u} [Field F] [Finite F]
     (t : ClassicalPolarType) (d : ℕ) (v : ClassicalPolarAmbient F t d) :
     polarQuadForm F t d v = dotProduct v.1 v.2.1 + coreQuadraticForm F t v.2.2 := by rfl
+/-- Evaluation of `corePolarEval` on the hyperbolic polar type. -/
+theorem corePolarEval_hyperbolic {F : Type u} [Field F] [Fintype F]
+    (ht : ClassicalPolarType.hyperbolic.AdmissibleField F)
+    (a b : ClassicalPolarCore F .hyperbolic) :
+    corePolarEval .hyperbolic ht a b = 0 := by rfl
+/-- Evaluation of `corePolarEval` on the parabolic polar type. -/
+theorem corePolarEval_parabolic {F : Type u} [Field F] [Fintype F]
+    (ht : ClassicalPolarType.parabolic.AdmissibleField F)
+    (a b : ClassicalPolarCore F .parabolic) :
+    corePolarEval .parabolic ht a b = 2 * a ⟨0, by simp⟩ * b ⟨0, by simp⟩ := by rfl
+/-- Evaluation of `coreQuadraticForm` on the hyperbolic polar type. -/
+theorem coreQuadraticForm_hyperbolic {F : Type u} [Field F] [Finite F]
+    (a : ClassicalPolarCore F .hyperbolic) :
+    coreQuadraticForm F .hyperbolic a = 0 := by rfl
+/-- Evaluation of `coreQuadraticForm` on the parabolic polar type. -/
+theorem coreQuadraticForm_parabolic {F : Type u} [Field F] [Finite F]
+    (a : ClassicalPolarCore F .parabolic) :
+    coreQuadraticForm F .parabolic a = a ⟨0, by simp⟩ ^ 2 := by
+  rw [sq]; rfl
 section SingularAndPerp
 variable {F : Type u} [Field F] [Fintype F] {t : ClassicalPolarType} (ht : t.AdmissibleField F)
 include ht
@@ -587,7 +611,7 @@ theorem finrank_perp_add_finrank_of_disjoint_polarRad {d : ℕ}
   let b : Module.Basis (Fin k) F S :=
     (Module.finBasis F S).reindex (Fintype.equivFinOfCardEq (by simp [k]))
   let T : V →ₗ[F] (Fin k → F) :=
-    ⟨⟨fun v i ↦ polarEval ht d (b i).1 v,
+    ⟨⟨fun v i ↦ polarEval ht d (b i).val v,
       fun v w ↦ funext fun i ↦ polarEval_add_right ht d _ v w⟩,
       fun c v ↦ funext fun i ↦ polarEval_smul_right ht d c _ v⟩
   have hsumL : ∀ (fs : Finset (Fin k)) (g : Fin k → V) (v : V),
@@ -596,12 +620,12 @@ theorem finrank_perp_add_finrank_of_disjoint_polarRad {d : ℕ}
       rw [Finset.sum_insert ha, polarEval_add_left, ih, Finset.sum_insert ha]
   have hker : LinearMap.ker T = perpSubmodule ht d S := by
     ext v; rw [LinearMap.mem_ker, mem_perpSubmodule_iff]
-    refine ⟨fun hv s hs ↦ ?_, fun hv ↦ funext fun i ↦ hv (b i).1 (b i).2⟩
-    have hs_rep : (s : V) = ∑ i : Fin k, b.repr ⟨s, hs⟩ i • (b i).1 := by
+    refine ⟨fun hv s hs ↦ ?_, fun hv ↦ funext fun i ↦ hv (b i).val (b i).property⟩
+    have hs_rep : (s : V) = ∑ i : Fin k, b.repr ⟨s, hs⟩ i • (b i).val := by
       simpa only [Submodule.coe_sum, SetLike.val_smul] using
         congrArg Subtype.val (b.sum_repr ⟨s, hs⟩).symm
     rw [hs_rep, hsumL]; exact Finset.sum_eq_zero fun i _ ↦ by
-      rw [polarEval_smul_left, show polarEval ht d (b i).1 v = 0 from congrFun hv i, mul_zero]
+      rw [polarEval_smul_left, show polarEval ht d (b i).val v = 0 from congrFun hv i, mul_zero]
   have hsurj : LinearMap.range T = ⊤ := by
     by_contra hne
     have hdual : (LinearMap.range T).dualAnnihilator ≠ ⊥ := fun hbot ↦ hne <|
@@ -616,18 +640,18 @@ theorem finrank_perp_add_finrank_of_disjoint_polarRad {d : ℕ}
     have hc_ne : c ≠ 0 := fun hc0 ↦ hφ_ne <| LinearMap.ext fun x ↦ by
       rw [hpi x, map_sum]; exact Finset.sum_eq_zero fun i _ ↦ by
         rw [map_smul, smul_eq_mul]; change x i * c i = 0; rw [hc0, Pi.zero_apply, mul_zero]
-    let s₀ : V := ∑ i : Fin k, polarInvolution ht (c i) • (b i).1
+    let s₀ : V := ∑ i : Fin k, polarInvolution ht (c i) • (b i).val
     have hs₀_R : s₀ ∈ polarRad ht d := (mem_polarRad_iff ht).mpr fun v ↦ by
       have hv_ann : φ (T v) = 0 := (Submodule.mem_dualAnnihilator _).mp hφ_mem (T v) ⟨v, rfl⟩
       rw [polarEval_eq_zero_comm]; dsimp only [s₀]; rw [hsumL]
-      have hcongr : ∑ i : Fin k, polarEval ht d (polarInvolution ht (c i) • (b i).1) v =
+      have hcongr : ∑ i : Fin k, polarEval ht d (polarInvolution ht (c i) • (b i).val) v =
           ∑ i : Fin k, T v i • c i := Finset.sum_congr rfl fun i _ ↦ by
         rw [polarEval_smul_left, polarInvolution_involutive ht, mul_comm, smul_eq_mul]; rfl
       have hsum_pi : φ (∑ i : Fin k, T v i • Pi.single i 1) = ∑ i : Fin k, T v i • c i := by
         rw [map_sum]; exact Finset.sum_congr rfl fun i _ ↦ by rw [map_smul]
       rw [hcongr, ← hsum_pi, ← hpi (T v)]; exact hv_ann
     have hs₀_zero : s₀ = 0 := hdisj.le_bot
-      ⟨Submodule.sum_mem S fun i _ ↦ Submodule.smul_mem S _ (b i).2, hs₀_R⟩
+      ⟨Submodule.sum_mem S fun i _ ↦ Submodule.smul_mem S _ (b i).property, hs₀_R⟩
     exact hc_ne <| funext fun i ↦
       (map_eq_zero_iff (polarInvolution ht) (polarInvolution ht).injective).mp
         (Fintype.linearIndependent_iff.mp b.linearIndependent (fun j ↦ polarInvolution ht (c j))
@@ -957,7 +981,7 @@ end CoordPermAndGL
 def stdBasisE (F : Type u) [Field F] (t : ClassicalPolarType) (d : ℕ) (i : Fin d) :
     ClassicalPolarAmbient F t d := (Pi.single i 1, 0, 0)
 /-- Standard dual basis vector `f_i = (0, Pi.single i 1, 0)`. -/
-def stdBasisF (F : Type u) [Field F] (t : ClassicalPolarType) (d : ℕ) (i : Fin d) :
+@[expose] def stdBasisF (F : Type u) [Field F] (t : ClassicalPolarType) (d : ℕ) (i : Fin d) :
     ClassicalPolarAmbient F t d := (0, Pi.single i 1, 0)
 /-- Standard generator `stdGenerator F t d = {(x, 0, 0) | x : Fin d → F}`. -/
 def stdGenerator (F : Type u) [Field F] (t : ClassicalPolarType) (d : ℕ) :
@@ -968,7 +992,7 @@ def stdGenerator (F : Type u) [Field F] (t : ClassicalPolarType) (d : ℕ) :
 /-- Standard singular prefix submodule spanned by `e_0, ..., e_{m-1}`. -/
 def stdSingularPrefix (F : Type u) [Field F] (t : ClassicalPolarType) (d m : ℕ) :
     Submodule F (ClassicalPolarAmbient F t d) where
-  carrier := {v | (∀ i : Fin d, m ≤ i.1 → v.1 i = 0) ∧ v.2.1 = 0 ∧ v.2.2 = 0}
+  carrier := {v | (∀ i : Fin d, m ≤ i.val → v.1 i = 0) ∧ v.2.1 = 0 ∧ v.2.2 = 0}
   add_mem' {u v} hu hv := ⟨fun i hi ↦ by simp [hu.1 i hi, hv.1 i hi],
     by simp [hu.2.1, hv.2.1], by simp [hu.2.2, hv.2.2]⟩
   zero_mem' := ⟨fun _ _ ↦ rfl, rfl, rfl⟩
@@ -979,34 +1003,34 @@ def stdSingularPrefix (F : Type u) [Field F] (t : ClassicalPolarType) (d m : ℕ
 @[simp] theorem mem_stdSingularPrefix_iff {F : Type u} [Field F] {t : ClassicalPolarType}
     {d m : ℕ} {v : ClassicalPolarAmbient F t d} :
     v ∈ stdSingularPrefix F t d m ↔
-      (∀ i : Fin d, m ≤ i.1 → v.1 i = 0) ∧ v.2.1 = 0 ∧ v.2.2 = 0 := by exact Iff.rfl
+      (∀ i : Fin d, m ≤ i.val → v.1 i = 0) ∧ v.2.1 = 0 ∧ v.2.2 = 0 := by exact Iff.rfl
 theorem stdSingularPrefix_zero (F : Type u) [Field F] (t : ClassicalPolarType) (d : ℕ) :
     stdSingularPrefix F t d 0 = ⊥ := by ext v; simp [Prod.ext_iff, funext_iff]
 theorem stdSingularPrefix_self (F : Type u) [Field F] (t : ClassicalPolarType) (d : ℕ) :
     stdSingularPrefix F t d d = stdGenerator F t d := by
   ext v; simp only [mem_stdSingularPrefix_iff, mem_stdGenerator_iff, and_iff_right_iff_imp]
-  exact fun _ i hi ↦ absurd hi (not_le_of_gt i.2)
+  exact fun _ i hi ↦ absurd hi (not_le_of_gt i.isLt)
 theorem stdSingularPrefix_le_stdGenerator (F : Type u) [Field F] (t : ClassicalPolarType)
     (d m : ℕ) : stdSingularPrefix F t d m ≤ stdGenerator F t d := fun _ h ↦ h.2
 theorem stdBasisE_mem_stdSingularPrefix_iff {F : Type u} [Field F] {t : ClassicalPolarType}
-    {d m : ℕ} {i : Fin d} : stdBasisE F t d i ∈ stdSingularPrefix F t d m ↔ i.1 < m := by
+    {d m : ℕ} {i : Fin d} : stdBasisE F t d i ∈ stdSingularPrefix F t d m ↔ i.val < m := by
   simp only [mem_stdSingularPrefix_iff, stdBasisE, and_true]
   refine ⟨fun h ↦ by_contra fun hge ↦ ?_,
     fun him j hjm ↦ by simp [show i ≠ j from fun heq ↦ by omega]⟩
   have h1 := h i (not_lt.mp hge); simp only [Pi.single_eq_same] at h1; exact one_ne_zero h1
 private def stdPrefixSum {F : Type u} [Field F] (t : ClassicalPolarType) (d m : ℕ)
     (x : Fin d → F) : ClassicalPolarAmbient F t d :=
-  ∑ i : Fin d, if i.1 < m then x i • stdBasisE F t d i else 0
+  ∑ i : Fin d, if i.val < m then x i • stdBasisE F t d i else 0
 private lemma stdPrefixSum_fst {F : Type u} [Field F] (t : ClassicalPolarType) (d m : ℕ)
     (x : Fin d → F) (j : Fin d) :
-    (stdPrefixSum t d m x).1 j = if j.1 < m then x j else 0 := by
+    (stdPrefixSum t d m x).1 j = if j.val < m then x j else 0 := by
   simp only [stdPrefixSum, Prod.fst_sum, Finset.sum_apply]; rw [Finset.sum_eq_single j]
   · split_ifs <;> simp [stdBasisE]
   · intro i _ hij; split_ifs <;> simp [stdBasisE, hij]
   · intro h; exact absurd (Finset.mem_univ j) h
 theorem span_stdBasisE_lt_eq_stdSingularPrefix {F : Type u} [Field F] (t : ClassicalPolarType)
     (d m : ℕ) :
-    Submodule.span F {v | ∃ i : Fin d, i.1 < m ∧ v = stdBasisE F t d i} =
+    Submodule.span F {v | ∃ i : Fin d, i.val < m ∧ v = stdBasisE F t d i} =
       stdSingularPrefix F t d m := by
   refine le_antisymm (Submodule.span_le.mpr fun v ⟨i, hi, hv⟩ ↦ by
     subst hv; exact stdBasisE_mem_stdSingularPrefix_iff.mpr hi) fun v hv ↦ ?_
@@ -1024,11 +1048,11 @@ theorem span_stdBasisE_lt_eq_stdSingularPrefix {F : Type u} [Field F] (t : Class
 theorem finrank_stdSingularPrefix {F : Type u} [Field F] (t : ClassicalPolarType) {d m : ℕ}
     (hm : m ≤ d) : Module.finrank F (stdSingularPrefix F t d m) = m := by
   let e : stdSingularPrefix F t d m ≃ₗ[F] (Fin m → F) :=
-    ⟨⟨⟨fun v j ↦ v.1.1 ⟨j.1, lt_of_lt_of_le j.2 hm⟩, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩,
-      fun x ↦ ⟨(fun i ↦ if hi : i.1 < m then x ⟨i.1, hi⟩ else 0, 0, 0),
+    ⟨⟨⟨fun v j ↦ v.val.1 ⟨j.val, lt_of_lt_of_le j.isLt hm⟩, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩,
+      fun x ↦ ⟨(fun i ↦ if hi : i.val < m then x ⟨i.val, hi⟩ else 0, 0, 0),
         ⟨fun i hi ↦ by simp [not_lt_of_ge hi], rfl, rfl⟩⟩,
       fun ⟨v, hv⟩ ↦ Subtype.ext <| Prod.ext (funext fun i ↦ by
-        by_cases hi : i.1 < m
+        by_cases hi : i.val < m
         · simp [hi]
         · simp [hi, (hv.1 i (not_lt.mp hi)).symm]) (Prod.ext hv.2.1.symm hv.2.2.symm),
       fun _ ↦ funext fun _ ↦ by simp⟩
@@ -1153,7 +1177,7 @@ private theorem exists_isPolarIsometry_prefix_le {d : ℕ}
     have hlt : stdSingularPrefix F t d m < W' := lt_of_le_of_ne hpre fun heq ↦ by
       have hdim := finrank_stdSingularPrefix t (F := F) hm_le
       rw [heq, LinearEquiv.finrank_map_eq] at hdim; omega
-    obtain ⟨v, hvW', hvS⟩ := IsConcreteLE.exists_of_lt hlt
+    obtain ⟨v, hvW', hvS⟩ := exists_mem_notMem_of_lt hlt
     let corr := stdPrefixSum t d m v.1
     have hcorr_S : corr ∈ stdSingularPrefix F t d m := Submodule.sum_mem _ fun i _ ↦ by
       split_ifs with hi
@@ -1162,19 +1186,19 @@ private theorem exists_isPolarIsometry_prefix_le {d : ℕ}
     set v' := v - corr; have hv'W' : v' ∈ W' := W'.sub_mem hvW' (hpre hcorr_S)
     have hv'S : v' ∉ stdSingularPrefix F t d m := fun hmem ↦
       hvS (by simpa [v'] using (stdSingularPrefix F t d m).add_mem hmem hcorr_S)
-    have hv'1 : ∀ i : Fin d, i.1 < m → v'.1 i = 0 := fun i hi ↦ by
+    have hv'1 : ∀ i : Fin d, i.val < m → v'.1 i = 0 := fun i hi ↦ by
       simp [v', corr, stdPrefixSum_fst, hi]
-    have hv'21 : ∀ i : Fin d, i.1 < m → v'.2.1 i = 0 := fun i hi ↦ by
+    have hv'21 : ∀ i : Fin d, i.val < m → v'.2.1 i = 0 := fun i hi ↦ by
       have hp := (hW' _ (hpre (stdBasisE_mem_stdSingularPrefix_iff.mpr hi))).2 v' hv'W'
       rwa [polarEval_stdBasisE_left] at hp
-    have hstep_j : ∃ (j : Fin d), m ≤ j.1 ∧
+    have hstep_j : ∃ (j : Fin d), m ≤ j.val ∧
         ∃ (Ψ : ClassicalPolarAmbient F t d ≃ₗ[F] ClassicalPolarAmbient F t d),
           IsPolarIsometry ht d Ψ ∧
-          (∀ i : Fin d, i.1 < m → Ψ (stdBasisE F t d i) = stdBasisE F t d i) ∧
+          (∀ i : Fin d, i.val < m → Ψ (stdBasisE F t d i) = stdBasisE F t d i) ∧
           stdBasisE F t d j ∈ W'.map Ψ.toLinearMap := by
       by_cases hy : ∃ j : Fin d, v'.2.1 j ≠ 0
       · obtain ⟨j, hj⟩ := hy
-        have hmj : m ≤ j.1 := by_contra fun hlt ↦ hj (hv'21 j (not_le.mp hlt))
+        have hmj : m ≤ j.val := by_contra fun hlt ↦ hj (hv'21 j (not_le.mp hlt))
         set w := (v'.2.1 j)⁻¹ • v'; have hwW' : w ∈ W' := W'.smul_mem _ hv'W'
         have hws : isSingularVec ht d w := (hW' w hwW').1
         have hew : polarEval ht d (stdBasisE F t d j) w = 1 := by
@@ -1193,7 +1217,7 @@ private theorem exists_isPolarIsometry_prefix_le {d : ℕ}
             unfold polarEval; split_ifs <;> simp [hs.1, hv'21_0, hc0]) (hW' v' hv'W').1
         obtain ⟨j, hj⟩ : ∃ j : Fin d, v'.1 j ≠ 0 := by
           by_contra hall; push Not at hall; exact hv'S ⟨fun i _ ↦ hall i, hv'21_0, hv'_gen.2⟩
-        have hmj : m ≤ j.1 := by_contra fun hlt ↦ hj (hv'1 j (not_le.mp hlt))
+        have hmj : m ≤ j.val := by_contra fun hlt ↦ hj (hv'1 j (not_le.mp hlt))
         set w := (v'.1 j)⁻¹ • v'; have hwW' : w ∈ W' := W'.smul_mem _ hv'W'
         have hws : isSingularVec ht d w := (hW' w hwW').1
         have hwf : polarEval ht d w (stdBasisF F t d j) = 1 := by
@@ -1222,21 +1246,21 @@ private theorem exists_isPolarIsometry_prefix_le {d : ℕ}
               stdBasisF F t d j := by dsimp only [c]; split_ifs <;> simp
           rw [hfj]; exact swapHyperbolicIsometry_apply_right ht _ _ _
     obtain ⟨j, hmj, Ψ₀, hΨ₀, hfix₀, hej⟩ := hstep_j
-    have hm_lt : m < d := lt_of_le_of_lt hmj j.2
+    have hm_lt : m < d := lt_of_le_of_lt hmj j.isLt
     let σ := Equiv.swap ⟨m, hm_lt⟩ j; let Ψ := Ψ₀.trans (coordPermIsometry (t := t) d σ)
     refine ⟨hm_lt, Φ.trans Ψ, hΦ.trans (hΨ₀.trans (isPolarIsometry_coordPermIsometry ht d σ)), ?_⟩
     rw [← span_stdBasisE_lt_eq_stdSingularPrefix, Submodule.span_le]
     rintro _ ⟨i, hi, rfl⟩; change stdBasisE F t d i ∈ W.map (Φ.trans Ψ).toLinearMap
     have hmap : W.map (Φ.trans Ψ).toLinearMap = (W'.map Ψ₀.toLinearMap).map
         (coordPermIsometry (t := t) d σ).toLinearMap := by ext x; simp [W', Ψ]
-    rw [hmap]; by_cases him : i.1 < m
+    rw [hmap]; by_cases him : i.val < m
     · refine ⟨stdBasisE F t d i, hfix₀ i him ▸ Submodule.mem_map_of_mem
         (hpre (stdBasisE_mem_stdSingularPrefix_iff.mpr him)), ?_⟩
-      rw [LinearEquiv.coe_coe, coordPermIsometry_stdBasisE, Equiv.swap_apply_of_ne_of_ne
+      rw [LinearEquiv.coe_toLinearMap, coordPermIsometry_stdBasisE, Equiv.swap_apply_of_ne_of_ne
         (Fin.ne_of_val_ne (by simp; omega)) (Fin.ne_of_val_ne (by omega))]
     · have him_eq : i = ⟨m, hm_lt⟩ := Fin.ext (by simp; omega); subst him_eq
       exact ⟨stdBasisE F t d j, hej,
-        by rw [LinearEquiv.coe_coe, coordPermIsometry_stdBasisE, Equiv.swap_apply_right]⟩
+        by rw [LinearEquiv.coe_toLinearMap, coordPermIsometry_stdBasisE, Equiv.swap_apply_right]⟩
 /-- Any singular subspace is carried by a polar isometry onto `stdSingularPrefix`. -/
 theorem exists_isPolarIsometry_map_eq_stdSingularPrefix {d : ℕ}
     {W : Submodule F (ClassicalPolarAmbient F t d)} (hW : IsSingularSubspace ht d W) :
@@ -1322,13 +1346,13 @@ theorem exists_isPolarIsometry_map_generator_and_subspace_eq {d : ℕ}
   let e₂ := Submodule.prodEquivOfIsCompl S₂ C₂ hC₂
   let A_S := LinearEquiv.ofFinrankEq S₁ S₂ hsdim; let A_C := LinearEquiv.ofFinrankEq C₁ C₂ hcdim
   let A : (Fin d → F) ≃ₗ[F] (Fin d → F) := e₁.symm.trans ((A_S.prodCongr A_C).trans e₂)
-  have he2_fst : ∀ p : S₂, (e₂ (p, 0) : Fin d → F) = p.1 := fun _ ↦ by simp [e₂]
+  have he2_fst : ∀ p : S₂, (e₂ (p, 0) : Fin d → F) = p.val := fun _ ↦ by simp [e₂]
   have hAS_map : S₁.map A.toLinearMap = S₂ := by
-    ext x; simp only [Submodule.mem_map, LinearEquiv.coe_coe]; refine ⟨?_, fun hx ↦ ?_⟩
+    ext x; simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap]; refine ⟨?_, fun hx ↦ ?_⟩
     · rintro ⟨y, hy, rfl⟩; change e₂ (A_S (e₁.symm y).1, A_C (e₁.symm y).2) ∈ S₂
       rw [Submodule.prodEquivOfIsCompl_symm_apply_left S₁ C₁ hC₁ ⟨y, hy⟩, map_zero, he2_fst]
-      exact (A_S ⟨y, hy⟩).2
-    · refine ⟨(A_S.symm ⟨x, hx⟩).1, (A_S.symm ⟨x, hx⟩).2, ?_⟩
+      exact (A_S ⟨y, hy⟩).property
+    · refine ⟨(A_S.symm ⟨x, hx⟩).val, (A_S.symm ⟨x, hx⟩).property, ?_⟩
       change e₂ (A_S (e₁.symm _).1, A_C (e₁.symm _).2) = x
       rw [Submodule.prodEquivOfIsCompl_symm_apply_left S₁ C₁ hC₁ (A_S.symm ⟨x, hx⟩), map_zero,
         LinearEquiv.apply_symm_apply, he2_fst]
@@ -1336,7 +1360,8 @@ theorem exists_isPolarIsometry_map_generator_and_subspace_eq {d : ℕ}
   have hΨ_sub : ∀ (M₁ M₂ : Submodule F (ClassicalPolarAmbient F t d))
       (hm₁ : M₁ ≤ stdGenerator F t d) (hm₂ : M₂ ≤ stdGenerator F t d),
       (M₁.map proj).map A.toLinearMap = M₂.map proj → M₁.map Ψ.toLinearMap = M₂ := by
-    intro M₁ M₂ hm₁ hm₂ hmap; ext ⟨x, y, a⟩; simp only [Submodule.mem_map, LinearEquiv.coe_coe]
+    intro M₁ M₂ hm₁ hm₂ hmap; ext ⟨x, y, a⟩; simp only [Submodule.mem_map,
+        LinearEquiv.coe_toLinearMap]
     refine ⟨fun ⟨v, hv, hveq⟩ ↦ ?_, fun hv ↦ ?_⟩
     · rw [hstd_eq hm₁ hv, glExtensionIsometry_fst_zero] at hveq; cases hveq
       obtain ⟨w, hw, hwx⟩ := (hmap ▸ Submodule.mem_map_of_mem ⟨v, hv, rfl⟩ : A v.1 ∈ M₂.map proj)

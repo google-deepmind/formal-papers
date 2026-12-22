@@ -32,6 +32,12 @@ This module develops order-theoretic properties of trapezoidal finite sequences
   invariance and symmetric odd-length construction.
 - `isTrapezoidalFin_example_fin4`, `not_isTrapezoidalFin_valley_fin3`: nontrivial positive and
   negative witnesses.
+
+## References
+
+* Mark E. AlSukaiti, Nafaa Chbili, *Alexander and Jones Polynomials of weaving 3-braid links and
+  Whitney rank polynomials of Lucas lattice*, arXiv:2303.11398 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

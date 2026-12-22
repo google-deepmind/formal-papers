@@ -36,6 +36,11 @@ distribution integral inequality:
   `MeasureTheory.oneSidedMaximalWeakOpNorm_cylindrical`,
   `MeasureTheory.oneSidedMaximalWeakOpNorm_cylindrical_eq_top`, and
   `MeasureTheory.lintegral_le_of_eLorentzNorm_top_right`.
+
+## References
+
+* Dinghuai Wang, *On the Two-Weight Problem for One-Sided Maximal Operators in Higher
+  Dimensions*, arXiv:2609.08975 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -492,7 +497,7 @@ theorem oneSidedMaximalWeakOpNorm_cylindrical {k d : ℕ} (_hk : 1 ≤ k) (hkd :
         (splitEquiv hkd x).2
     have hF_eLp := eLpNorm_cylindricalTestFun hkd hp hR v hv hf.aestronglyMeasurable
     have hF_mem : MemLp F (ENNReal.ofReal p) (volume.withDensity vLift) :=
-      memLp_iff.2 (hF_eLp ▸ hf.eLpNorm_lt_top)
+      (memLp_iff_eLpNorm_of_ne_zero hq0).2 (hF_eLp ▸ hf.eLpNorm_lt_top)
     have hF_ne : eLpNorm F (ENNReal.ofReal p) (volume.withDensity vLift) ≠ 0 := hF_eLp ▸ hf0
     have hweak_F : eLorentzNorm (oneSidedMaximal d F) (ENNReal.ofReal p) ∞
         (volume.withDensity wLift) ≤

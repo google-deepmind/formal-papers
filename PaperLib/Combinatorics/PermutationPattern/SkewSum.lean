@@ -49,6 +49,11 @@ sum-reducibility and skew-reducibility (`IsSumReducible`, `IsSumIrreducible`, `I
   `PatternPerm.redSeparablePermsOfSize`,
   `PatternPerm.card_irrSeparablePermsOfSize_eq_card_redSeparablePermsOfSize`,
   `PatternPerm.card_separablePermsOfSize`, `Equiv.Perm.card_isSeparablePerm`.
+
+## References
+
+* Joanna N. Chen, Sergey Kitaev, Philip B. Zhang, *Distributions of statistics on separable
+  permutations*, arXiv:2404.18517 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -623,14 +628,15 @@ first sum-irreducible component `σ` and remainder `τ` (`π = σ ⊕ τ`). -/
 def sumFirstSplitEquiv :
     {π : PatternPerm // π.IsSumReducible} ≃
       {p : PatternPerm × PatternPerm // p.1.IsSumIrreducible} where
-  toFun π := ⟨π.1.firstSumSplit π.2, isSumIrreducible_fst_firstSumSplit π.1 π.2⟩
-  invFun p := ⟨p.1.1.directSum p.1.2, isSumReducible_directSum p.1.1 p.1.2⟩
-  left_inv π := Subtype.ext (directSum_firstSumSplit π.1 π.2)
+  toFun π := ⟨π.val.firstSumSplit π.property, isSumIrreducible_fst_firstSumSplit π.val π.property⟩
+  invFun p := ⟨p.val.1.directSum p.val.2, isSumReducible_directSum p.val.1 p.val.2⟩
+  left_inv π := Subtype.ext (directSum_firstSumSplit π.val π.property)
   right_inv p := Subtype.ext <| by
     obtain ⟨h1, h2⟩ := eq_of_directSum_eq_of_isSumIrreducible_left
-      (directSum_firstSumSplit (p.1.1.directSum p.1.2) (isSumReducible_directSum p.1.1 p.1.2))
-      (isSumIrreducible_fst_firstSumSplit (p.1.1.directSum p.1.2)
-        (isSumReducible_directSum p.1.1 p.1.2)) p.2
+      (directSum_firstSumSplit (p.val.1.directSum p.val.2)
+          (isSumReducible_directSum p.val.1 p.val.2))
+      (isSumIrreducible_fst_firstSumSplit (p.val.1.directSum p.val.2)
+        (isSumReducible_directSum p.val.1 p.val.2)) p.property
     exact Prod.ext h1 h2
 
 @[simp, grind =] theorem sumFirstSplitEquiv_symm_apply (σ τ : PatternPerm)
@@ -646,7 +652,7 @@ def sumFirstSplitEquiv :
 /-- Recombining the components of `sumFirstSplitEquiv x` under `directSum` recovers `x.1`. -/
 @[simp, grind =] theorem directSum_sumFirstSplitEquiv
     (x : {π : PatternPerm // π.IsSumReducible}) :
-    (sumFirstSplitEquiv x).1.1.directSum (sumFirstSplitEquiv x).1.2 = x.1 :=
+    (sumFirstSplitEquiv x).val.1.directSum (sumFirstSplitEquiv x).val.2 = x.val :=
   congrArg Subtype.val (sumFirstSplitEquiv.symm_apply_apply x)
 
 /-- Canonical computable bijection splitting a sum-reducible permutation `π` into a prefix `σ` and
@@ -655,19 +661,21 @@ def sumLastSplitEquiv :
     {π : PatternPerm // π.IsSumReducible} ≃
       {p : PatternPerm × PatternPerm // p.2.IsSumIrreducible} :=
   Equiv.trans
-    { toFun := fun π ↦ ⟨π.1.revComplement, (isSumReducible_revComplement_iff π.1).mpr π.2⟩
-      invFun := fun π ↦ ⟨π.1.revComplement, (isSumReducible_revComplement_iff π.1).mpr π.2⟩
-      left_inv := fun π ↦ Subtype.ext (revComplement_revComplement π.1)
-      right_inv := fun π ↦ Subtype.ext (revComplement_revComplement π.1) } <|
+    { toFun := fun π ↦ ⟨π.val.revComplement,
+        (isSumReducible_revComplement_iff π.val).mpr π.property⟩
+      invFun := fun π ↦ ⟨π.val.revComplement,
+          (isSumReducible_revComplement_iff π.val).mpr π.property⟩
+      left_inv := fun π ↦ Subtype.ext (revComplement_revComplement π.val)
+      right_inv := fun π ↦ Subtype.ext (revComplement_revComplement π.val) } <|
     sumFirstSplitEquiv.trans
-      { toFun := fun p ↦ ⟨(p.1.2.revComplement, p.1.1.revComplement),
-          (isSumIrreducible_revComplement_iff p.1.1).mpr p.2⟩
-        invFun := fun p ↦ ⟨(p.1.2.revComplement, p.1.1.revComplement),
-          (isSumIrreducible_revComplement_iff p.1.2).mpr p.2⟩
-        left_inv := fun p ↦ Subtype.ext (Prod.ext (revComplement_revComplement p.1.1)
-          (revComplement_revComplement p.1.2))
-        right_inv := fun p ↦ Subtype.ext (Prod.ext (revComplement_revComplement p.1.1)
-          (revComplement_revComplement p.1.2)) }
+      { toFun := fun p ↦ ⟨(p.val.2.revComplement, p.val.1.revComplement),
+          (isSumIrreducible_revComplement_iff p.val.1).mpr p.property⟩
+        invFun := fun p ↦ ⟨(p.val.2.revComplement, p.val.1.revComplement),
+          (isSumIrreducible_revComplement_iff p.val.2).mpr p.property⟩
+        left_inv := fun p ↦ Subtype.ext (Prod.ext (revComplement_revComplement p.val.1)
+          (revComplement_revComplement p.val.2))
+        right_inv := fun p ↦ Subtype.ext (Prod.ext (revComplement_revComplement p.val.1)
+          (revComplement_revComplement p.val.2)) }
 
 @[simp, grind =] theorem sumLastSplitEquiv_symm_apply (σ τ : PatternPerm)
     (hτ : τ.IsSumIrreducible) :
@@ -685,9 +693,9 @@ def sumLastSplitEquiv :
 /-- Recombining the components of `sumLastSplitEquiv x` under `directSum` recovers `x.1`. -/
 @[simp, grind =] theorem directSum_sumLastSplitEquiv
     (x : {π : PatternPerm // π.IsSumReducible}) :
-    (sumLastSplitEquiv x).1.1.directSum (sumLastSplitEquiv x).1.2 = x.1 :=
+    (sumLastSplitEquiv x).val.1.directSum (sumLastSplitEquiv x).val.2 = x.val :=
   congrArg Subtype.val
-    ((sumLastSplitEquiv_symm_apply _ _ (sumLastSplitEquiv x).2).symm.trans
+    ((sumLastSplitEquiv_symm_apply _ _ (sumLastSplitEquiv x).property).symm.trans
       (sumLastSplitEquiv.symm_apply_apply x))
 
 /-- Canonical computable bijection splitting a skew-reducible permutation `π` into its unique
@@ -696,20 +704,20 @@ def skewFirstSplitEquiv :
     {π : PatternPerm // π.IsSkewReducible} ≃
       {p : PatternPerm × PatternPerm // p.1.IsSkewIrreducible} :=
   Equiv.trans
-    { toFun := fun π ↦ ⟨π.1.complement, (isSumReducible_complement_iff π.1).mpr π.2⟩
-      invFun := fun π ↦ ⟨π.1.complement, (isSkewReducible_complement_iff π.1).mpr π.2⟩
-      left_inv := fun π ↦ Subtype.ext (complement_complement π.1)
-      right_inv := fun π ↦ Subtype.ext (complement_complement π.1) } <|
+    { toFun := fun π ↦ ⟨π.val.complement, (isSumReducible_complement_iff π.val).mpr π.property⟩
+      invFun := fun π ↦ ⟨π.val.complement, (isSkewReducible_complement_iff π.val).mpr π.property⟩
+      left_inv := fun π ↦ Subtype.ext (complement_complement π.val)
+      right_inv := fun π ↦ Subtype.ext (complement_complement π.val) } <|
     sumFirstSplitEquiv.trans
-      { toFun := fun p ↦ ⟨(p.1.1.complement, p.1.2.complement),
-          (isSkewIrreducible_complement_iff p.1.1).mpr p.2⟩
-        invFun := fun p ↦ ⟨(p.1.1.complement, p.1.2.complement),
-          (isSkewIrreducible_complement_iff p.1.1.complement).mp
-            (by simpa only [complement_complement] using p.2)⟩
-        left_inv := fun p ↦ Subtype.ext (Prod.ext (complement_complement p.1.1)
-          (complement_complement p.1.2))
-        right_inv := fun p ↦ Subtype.ext (Prod.ext (complement_complement p.1.1)
-          (complement_complement p.1.2)) }
+      { toFun := fun p ↦ ⟨(p.val.1.complement, p.val.2.complement),
+          (isSkewIrreducible_complement_iff p.val.1).mpr p.property⟩
+        invFun := fun p ↦ ⟨(p.val.1.complement, p.val.2.complement),
+          (isSkewIrreducible_complement_iff p.val.1.complement).mp
+            (by simpa only [complement_complement] using p.property)⟩
+        left_inv := fun p ↦ Subtype.ext (Prod.ext (complement_complement p.val.1)
+          (complement_complement p.val.2))
+        right_inv := fun p ↦ Subtype.ext (Prod.ext (complement_complement p.val.1)
+          (complement_complement p.val.2)) }
 
 @[simp, grind =] theorem skewFirstSplitEquiv_symm_apply (σ τ : PatternPerm)
     (hσ : σ.IsSkewIrreducible) :
@@ -727,9 +735,9 @@ def skewFirstSplitEquiv :
 /-- Recombining the components of `skewFirstSplitEquiv x` under `skewSum` recovers `x.1`. -/
 @[simp, grind =] theorem skewSum_skewFirstSplitEquiv
     (x : {π : PatternPerm // π.IsSkewReducible}) :
-    (skewFirstSplitEquiv x).1.1.skewSum (skewFirstSplitEquiv x).1.2 = x.1 :=
+    (skewFirstSplitEquiv x).val.1.skewSum (skewFirstSplitEquiv x).val.2 = x.val :=
   congrArg Subtype.val
-    ((skewFirstSplitEquiv_symm_apply _ _ (skewFirstSplitEquiv x).2).symm.trans
+    ((skewFirstSplitEquiv_symm_apply _ _ (skewFirstSplitEquiv x).property).symm.trans
       (skewFirstSplitEquiv.symm_apply_apply x))
 
 end IrreducibilityAndSplits
@@ -1120,12 +1128,12 @@ private lemma card_redSeparablePermsOfSize_succ_succ (n : ℕ) :
     have hk : k₁ = k₂ := hp₁.2.1.1.symm.trans hp₂.2.1.1; subst hk; rfl
   · obtain ⟨hsz, hsep, hred⟩ := mem_redSeparablePermsOfSize.mp hπ
     let q := sumFirstSplitEquiv ⟨π, hred⟩
-    have heq : q.1.1.directSum q.1.2 = π := directSum_sumFirstSplitEquiv ⟨π, hred⟩
-    have htot : q.1.1.size + q.1.2.size = n + 2 := by rw [← size_directSum, heq, hsz]
-    obtain ⟨hσsep, hτsep⟩ := (isSeparablePerm_directSum_iff q.1.1 q.1.2).mp (heq.symm ▸ hsep)
-    exact ⟨⟨q.1.1.size, q.1.1, q.1.2⟩, Finset.mem_sigma.mpr
-      ⟨Finset.mem_Ico.mpr ⟨q.1.1.size_pos, by dsimp only; have := q.1.2.size_pos; omega⟩,
-       Finset.mem_product.mpr ⟨mem_irrSeparablePermsOfSize.mpr ⟨rfl, hσsep, q.2⟩,
+    have heq : q.val.1.directSum q.val.2 = π := directSum_sumFirstSplitEquiv ⟨π, hred⟩
+    have htot : q.val.1.size + q.val.2.size = n + 2 := by rw [← size_directSum, heq, hsz]
+    obtain ⟨hσsep, hτsep⟩ := (isSeparablePerm_directSum_iff q.val.1 q.val.2).mp (heq.symm ▸ hsep)
+    exact ⟨⟨q.val.1.size, q.val.1, q.val.2⟩, Finset.mem_sigma.mpr
+      ⟨Finset.mem_Ico.mpr ⟨q.val.1.size_pos, by dsimp only; have := q.val.2.size_pos; omega⟩,
+       Finset.mem_product.mpr ⟨mem_irrSeparablePermsOfSize.mpr ⟨rfl, hσsep, q.property⟩,
          mem_separablePermsOfSize.mpr ⟨by dsimp only; omega, hτsep⟩⟩⟩, heq⟩
 
 /-- West's enumeration theorem: the number of separable permutations of size `n + 1` equals the

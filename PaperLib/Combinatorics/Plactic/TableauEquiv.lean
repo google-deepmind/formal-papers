@@ -52,6 +52,8 @@ standard recording tableau of common shape.
 * B. E. Sagan, *The Symmetric Group*, 2nd ed., Springer GTM 203 (2001), Sections 3.1--3.3.
 * R. P. Stanley, *Enumerative Combinatorics, Volume 2*, Cambridge University Press (1999),
   Section 7.11.
+* Bruce E. Sagan, Alexander N. Wilson, *Centralizers in the plactic monoid*, arXiv:2410.20460
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -98,7 +100,7 @@ theorem getD_toRows (T : SemistandardYoungTableau μ) (i : ℕ) :
     rw [List.getD_eq_getElem _ _ hi', getElem_toRows]
   · have hi' : T.toRows.length ≤ i := by simpa using hi
     rw [List.getD_eq_default _ _ hi']
-    have hzero : μ.rowLen i = 0 := YoungDiagram.rowLen_eq_zero_of_colLen_le hi
+    have hzero : μ.rowLen i = 0 := YoungDiagram.rowLen_eq_zero_iff.mpr hi
     simp [hzero]
 
 @[simp]
@@ -350,9 +352,9 @@ def rowsEquiv (μ : YoungDiagram) :
     SemistandardYoungTableau μ ≃
       {rows : List (List ℕ) // rows.IsTableauRows ∧ rows.map List.length = μ.rowLens} where
   toFun T := ⟨T.toRows, T.isTableauRows_toRows, T.map_length_toRows⟩
-  invFun r := ofRowsOfShape μ r.1 r.2.1 r.2.2
+  invFun r := ofRowsOfShape μ r.val r.property.1 r.property.2
   left_inv := ofRowsOfShape_toRows
-  right_inv r := Subtype.ext (toRows_ofRowsOfShape μ r.1 r.2.1 r.2.2)
+  right_inv r := Subtype.ext (toRows_ofRowsOfShape μ r.val r.property.1 r.property.2)
 
 @[simp]
 theorem rowsEquiv_apply_coe {μ : YoungDiagram} (T : SemistandardYoungTableau μ) :
@@ -362,15 +364,15 @@ theorem rowsEquiv_apply_coe {μ : YoungDiagram} (T : SemistandardYoungTableau μ
 @[simp]
 theorem rowsEquiv_symm_apply {μ : YoungDiagram}
     (r : {rows : List (List ℕ) // rows.IsTableauRows ∧ rows.map List.length = μ.rowLens}) :
-    (rowsEquiv μ).symm r = ofRowsOfShape μ r.1 r.2.1 r.2.2 :=
+    (rowsEquiv μ).symm r = ofRowsOfShape μ r.val r.property.1 r.property.2 :=
   (rfl)
 
 /-- Decoding a valid row list of shape `μ` via `(rowsEquiv μ).symm` and reading back its rows
 recovers the original list. -/
 theorem toRows_rowsEquiv_symm {μ : YoungDiagram}
     (r : {rows : List (List ℕ) // rows.IsTableauRows ∧ rows.map List.length = μ.rowLens}) :
-    ((rowsEquiv μ).symm r).toRows = r.1 :=
-  toRows_ofRowsOfShape μ r.1 r.2.1 r.2.2
+    ((rowsEquiv μ).symm r).toRows = r.val :=
+  toRows_ofRowsOfShape μ r.val r.property.1 r.property.2
 
 private theorem sigma_mk_eq_of_toRows_eq {μ ν : YoungDiagram}
     {T : SemistandardYoungTableau μ} {U : SemistandardYoungTableau ν}
@@ -386,9 +388,9 @@ def sigmaRowsEquiv :
     (Σ μ : YoungDiagram, SemistandardYoungTableau μ) ≃
       {rows : List (List ℕ) // rows.IsTableauRows} where
   toFun x := ⟨x.2.toRows, x.2.isTableauRows_toRows⟩
-  invFun r := ⟨r.1.tableauShape r.2, ofRows r.1 r.2⟩
+  invFun r := ⟨r.val.tableauShape r.property, ofRows r.val r.property⟩
   left_inv x := sigma_mk_eq_of_toRows_eq (toRows_ofRows x.2.toRows x.2.isTableauRows_toRows)
-  right_inv r := Subtype.ext (toRows_ofRows r.1 r.2)
+  right_inv r := Subtype.ext (toRows_ofRows r.val r.property)
 
 @[simp]
 theorem sigmaRowsEquiv_apply_coe (x : Σ μ : YoungDiagram, SemistandardYoungTableau μ) :
@@ -397,7 +399,7 @@ theorem sigmaRowsEquiv_apply_coe (x : Σ μ : YoungDiagram, SemistandardYoungTab
 
 @[simp]
 theorem sigmaRowsEquiv_symm_apply (r : {rows : List (List ℕ) // rows.IsTableauRows}) :
-    sigmaRowsEquiv.symm r = ⟨r.1.tableauShape r.2, ofRows r.1 r.2⟩ :=
+    sigmaRowsEquiv.symm r = ⟨r.val.tableauShape r.property, ofRows r.val r.property⟩ :=
   (rfl)
 
 end OfRows
@@ -412,7 +414,8 @@ theorem finite_of_bounded {μ : YoungDiagram} {p : ℕ → Prop} (hp : ∃ B, �
     Finite {P : SemistandardYoungTableau μ // ∀ c ∈ μ.cells, p (P c.1 c.2)} := by
   obtain ⟨B, hB⟩ := hp
   refine Finite.of_injective (β := TauCeti.BoundedSSYT B μ)
-    (fun P ↦ ⟨P.1, fun i j hij ↦ hB _ (P.2 (i, j) ((YoungDiagram.mem_cells _).mpr hij))⟩) ?_
+    (fun P ↦ ⟨P.val, fun i j hij ↦ hB _ (P.property (i,
+      j) ((YoungDiagram.mem_cells _).mpr hij))⟩) ?_
   intro P Q h
   exact Subtype.ext (Subtype.mk.inj h)
 
@@ -424,7 +427,8 @@ theorem finite_cells_forall_and {μ : YoungDiagram} {p : ℕ → Prop} (hp : ∃
   have : Finite {P : SemistandardYoungTableau μ // ∀ c ∈ μ.cells, p (P c.1 c.2)} :=
     finite_of_bounded hp
   refine Finite.of_injective
-    (fun P ↦ (⟨P.1, P.2.1⟩ : {P : SemistandardYoungTableau μ // ∀ c ∈ μ.cells, p (P c.1 c.2)})) ?_
+    (fun P ↦ (⟨P.val, P.property.1⟩ : {P : SemistandardYoungTableau μ // ∀ c ∈ μ.cells,
+      p (P c.1 c.2)})) ?_
   intro P Q h
   exact Subtype.ext (Subtype.mk.inj h)
 
@@ -471,19 +475,19 @@ private noncomputable def rsPairEquivSigmaTableau :
       p.1.IsTableauRows ∧ p.2.IsLatticeWord ∧ ∀ i, (p.1.getD i []).length = p.2.count i} ≃
       Σ μ : YoungDiagram, SemistandardYoungTableau μ × StandardYoungTableau μ where
   toFun p :=
-    let μ := p.1.1.tableauShape p.2.1
+    let μ := p.val.1.tableauShape p.property.1
     ⟨μ,
       (SemistandardYoungTableau.rowsEquiv μ).symm
-        ⟨p.1.1, p.2.1, (List.rowLens_tableauShape p.1.1 p.2.1).symm⟩,
+        ⟨p.val.1, p.property.1, (List.rowLens_tableauShape p.val.1 p.property.1).symm⟩,
       (StandardYoungTableau.latticeWordEquiv μ).symm
-        ⟨p.1.2, p.2.2.1, fun i ↦ by
-          rw [← p.2.2.2 i, ← YoungDiagram.getD_rowLens, List.rowLens_tableauShape]
-          simpa using (List.getD_map p.1.1 [] List.length (n := i)).symm⟩⟩
+        ⟨p.val.2, p.property.2.1, fun i ↦ by
+          rw [← p.property.2.2 i, ← YoungDiagram.getD_rowLens, List.rowLens_tableauShape]
+          simpa using (List.getD_map p.val.1 [] List.length (n := i)).symm⟩⟩
   invFun x :=
-    ⟨((SemistandardYoungTableau.rowsEquiv x.1 x.2.1).1,
-        (StandardYoungTableau.latticeWordEquiv x.1 x.2.2).1),
-      (SemistandardYoungTableau.rowsEquiv x.1 x.2.1).2.1,
-      (StandardYoungTableau.latticeWordEquiv x.1 x.2.2).2.1,
+    ⟨((SemistandardYoungTableau.rowsEquiv x.1 x.2.1).val,
+        (StandardYoungTableau.latticeWordEquiv x.1 x.2.2).val),
+      (SemistandardYoungTableau.rowsEquiv x.1 x.2.1).property.1,
+      (StandardYoungTableau.latticeWordEquiv x.1 x.2.2).property.1,
       fun i ↦ by
         rw [SemistandardYoungTableau.rowsEquiv_apply_coe,
           StandardYoungTableau.latticeWordEquiv_apply_val,
@@ -608,9 +612,9 @@ noncomputable def wordRSKLengthEquiv (n : ℕ) :
         SemistandardYoungTableau (YoungDiagram.ofPartition μ) ×
           StandardYoungTableau (YoungDiagram.ofPartition μ) where
   toFun w :=
-    let hcard : (wordRSKEquiv w.1).1.card = n := (card_wordRSKEquiv_fst w.1).trans w.2
-    let μ : n.Partition := (wordRSKEquiv w.1).1.toPartition hcard
-    ⟨μ, castTableauPair (YoungDiagram.ofPartition_toPartition hcard).symm (wordRSKEquiv w.1).2⟩
+    let hcard : (wordRSKEquiv w.val).1.card = n := (card_wordRSKEquiv_fst w.val).trans w.property
+    let μ : n.Partition := (wordRSKEquiv w.val).1.toPartition hcard
+    ⟨μ, castTableauPair (YoungDiagram.ofPartition_toPartition hcard).symm (wordRSKEquiv w.val).2⟩
   invFun x :=
     ⟨wordRSKEquiv.symm ⟨YoungDiagram.ofPartition x.1, x.2⟩, by
       rw [← card_wordRSKEquiv_fst, wordRSKEquiv.apply_symm_apply, YoungDiagram.card_ofPartition]⟩
@@ -632,34 +636,34 @@ noncomputable def wordRSKLengthEquiv (n : ℕ) :
 @[simp]
 theorem wordRSKLengthEquiv_fst {n : ℕ} (w : {w : List ℕ // w.length = n}) :
     (wordRSKLengthEquiv n w).1 =
-      (wordRSKEquiv w.1).1.toPartition ((card_wordRSKEquiv_fst w.1).trans w.2) :=
+      (wordRSKEquiv w.val).1.toPartition ((card_wordRSKEquiv_fst w.val).trans w.property) :=
   (rfl)
 
 theorem ofPartition_wordRSKLengthEquiv_fst {n : ℕ} (w : {w : List ℕ // w.length = n}) :
-    YoungDiagram.ofPartition (wordRSKLengthEquiv n w).1 = (wordRSKEquiv w.1).1 :=
-  YoungDiagram.ofPartition_toPartition ((card_wordRSKEquiv_fst w.1).trans w.2)
+    YoungDiagram.ofPartition (wordRSKLengthEquiv n w).1 = (wordRSKEquiv w.val).1 :=
+  YoungDiagram.ofPartition_toPartition ((card_wordRSKEquiv_fst w.val).trans w.property)
 
 @[simp]
 theorem toRows_wordRSKLengthEquiv_snd_fst {n : ℕ} (w : {w : List ℕ // w.length = n}) :
-    (wordRSKLengthEquiv n w).2.1.toRows = (robinsonSchensted w.1).1 :=
+    (wordRSKLengthEquiv n w).2.1.toRows = (robinsonSchensted w.val).1 :=
   (toRows_castTableauPair_fst
-    (YoungDiagram.ofPartition_toPartition ((card_wordRSKEquiv_fst w.1).trans w.2)).symm
-    (wordRSKEquiv w.1).2).trans (toRows_wordRSKEquiv_snd_fst w.1)
+    (YoungDiagram.ofPartition_toPartition ((card_wordRSKEquiv_fst w.val).trans w.property)).symm
+    (wordRSKEquiv w.val).2).trans (toRows_wordRSKEquiv_snd_fst w.val)
 
 @[simp]
 theorem rowWord_wordRSKLengthEquiv_snd_snd {n : ℕ} (w : {w : List ℕ // w.length = n}) :
-    (wordRSKLengthEquiv n w).2.2.rowWord = (robinsonSchensted w.1).2 :=
+    (wordRSKLengthEquiv n w).2.2.rowWord = (robinsonSchensted w.val).2 :=
   (rowWord_castTableauPair_snd
-    (YoungDiagram.ofPartition_toPartition ((card_wordRSKEquiv_fst w.1).trans w.2)).symm
-    (wordRSKEquiv w.1).2).trans (rowWord_wordRSKEquiv_snd_snd w.1)
+    (YoungDiagram.ofPartition_toPartition ((card_wordRSKEquiv_fst w.val).trans w.property)).symm
+    (wordRSKEquiv w.val).2).trans (rowWord_wordRSKEquiv_snd_snd w.val)
 
 @[simp]
 theorem content_wordRSKLengthEquiv_snd_fst {n : ℕ} (w : {w : List ℕ // w.length = n}) (a : ℕ) :
-    (wordRSKLengthEquiv n w).2.1.content a = w.1.count a := by
-  rw [show (wordRSKLengthEquiv n w).2.1.content = (wordRSKEquiv w.1).2.1.content from
+    (wordRSKLengthEquiv n w).2.1.content a = w.val.count a := by
+  rw [show (wordRSKLengthEquiv n w).2.1.content = (wordRSKEquiv w.val).2.1.content from
     content_castTableauPair_fst
-      (YoungDiagram.ofPartition_toPartition ((card_wordRSKEquiv_fst w.1).trans w.2)).symm
-      (wordRSKEquiv w.1).2, content_wordRSKEquiv_snd_fst]
+      (YoungDiagram.ofPartition_toPartition ((card_wordRSKEquiv_fst w.val).trans w.property)).symm
+      (wordRSKEquiv w.val).2, content_wordRSKEquiv_snd_fst]
 
 @[simp]
 theorem wordRSKLengthEquiv_symm_apply_coe {n : ℕ}
@@ -674,7 +678,7 @@ theorem wordRSKLengthEquiv_symm_apply_coe {n : ℕ}
 entry of its insertion tableau `(wordRSKLengthEquiv n w).2.1`. -/
 theorem forall_mem_iff_wordRSKLengthEquiv {n : ℕ} {w : {w : List ℕ // w.length = n}}
     {P : ℕ → Prop} :
-    (∀ x ∈ w.1, P x) ↔
+    (∀ x ∈ w.val, P x) ↔
       ∀ c ∈ (YoungDiagram.ofPartition (wordRSKLengthEquiv n w).1).cells,
         P ((wordRSKLengthEquiv n w).2.1 c.1 c.2) := by
   rw [forall_mem_word_iff_wordRSKEquiv]
@@ -693,9 +697,9 @@ private theorem sigma_predTableau_eq_of_sigma_eq {n : ℕ} {p : ℕ → Prop}
       {P : SemistandardYoungTableau (YoungDiagram.ofPartition μ) //
         (∀ c ∈ (YoungDiagram.ofPartition μ).cells, p (P c.1 c.2)) ∧ Φ μ P} ×
         StandardYoungTableau (YoungDiagram.ofPartition μ)}
-    (h : (⟨x.1, x.2.1.1, x.2.2⟩ : Σ μ : n.Partition,
+    (h : (⟨x.1, x.2.1.val, x.2.2⟩ : Σ μ : n.Partition,
       SemistandardYoungTableau (YoungDiagram.ofPartition μ) ×
-        StandardYoungTableau (YoungDiagram.ofPartition μ)) = ⟨y.1, y.2.1.1, y.2.2⟩) :
+        StandardYoungTableau (YoungDiagram.ofPartition μ)) = ⟨y.1, y.2.1.val, y.2.2⟩) :
     x = y := by
   rcases x with ⟨μ, ⟨P, hP⟩, Q⟩
   rcases y with ⟨ν, ⟨R, hR⟩, S⟩
@@ -713,33 +717,33 @@ tableau satisfies `Φ`. -/
 noncomputable def wordRSKPredEquiv (n : ℕ) (p : ℕ → Prop)
     (Φ : ∀ μ : n.Partition, SemistandardYoungTableau (YoungDiagram.ofPartition μ) → Prop) :
     {w : {w : List ℕ // w.length = n} //
-      (∀ x ∈ w.1, p x) ∧ Φ (wordRSKLengthEquiv n w).1 (wordRSKLengthEquiv n w).2.1} ≃
+      (∀ x ∈ w.val, p x) ∧ Φ (wordRSKLengthEquiv n w).1 (wordRSKLengthEquiv n w).2.1} ≃
       Σ μ : n.Partition,
         {P : SemistandardYoungTableau (YoungDiagram.ofPartition μ) //
           (∀ c ∈ (YoungDiagram.ofPartition μ).cells, p (P c.1 c.2)) ∧ Φ μ P} ×
           StandardYoungTableau (YoungDiagram.ofPartition μ) where
   toFun w :=
-    let y := wordRSKLengthEquiv n w.1
-    ⟨y.1, ⟨y.2.1, forall_mem_iff_wordRSKLengthEquiv.mp w.2.1, w.2.2⟩, y.2.2⟩
+    let y := wordRSKLengthEquiv n w.val
+    ⟨y.1, ⟨y.2.1, forall_mem_iff_wordRSKLengthEquiv.mp w.property.1, w.property.2⟩, y.2.2⟩
   invFun z :=
-    let w := (wordRSKLengthEquiv n).symm ⟨z.1, z.2.1.1, z.2.2⟩
-    have hy : wordRSKLengthEquiv n w = ⟨z.1, z.2.1.1, z.2.2⟩ :=
-      (wordRSKLengthEquiv n).apply_symm_apply ⟨z.1, z.2.1.1, z.2.2⟩
+    let w := (wordRSKLengthEquiv n).symm ⟨z.1, z.2.1.val, z.2.2⟩
+    have hy : wordRSKLengthEquiv n w = ⟨z.1, z.2.1.val, z.2.2⟩ :=
+      (wordRSKLengthEquiv n).apply_symm_apply ⟨z.1, z.2.1.val, z.2.2⟩
     ⟨w, by
       rw [forall_mem_iff_wordRSKLengthEquiv, hy]
-      exact z.2.1.2.1, by
+      exact z.2.1.property.1, by
       rw [hy]
-      exact z.2.1.2.2⟩
-  left_inv w := Subtype.ext ((wordRSKLengthEquiv n).symm_apply_apply w.1)
+      exact z.2.1.property.2⟩
+  left_inv w := Subtype.ext ((wordRSKLengthEquiv n).symm_apply_apply w.val)
   right_inv z := sigma_predTableau_eq_of_sigma_eq
-    ((wordRSKLengthEquiv n).apply_symm_apply ⟨z.1, z.2.1.1, z.2.2⟩)
+    ((wordRSKLengthEquiv n).apply_symm_apply ⟨z.1, z.2.1.val, z.2.2⟩)
 
 @[simp]
 theorem wordRSKPredEquiv_apply_fst {n : ℕ} {p : ℕ → Prop}
     {Φ : ∀ μ : n.Partition, SemistandardYoungTableau (YoungDiagram.ofPartition μ) → Prop}
     (w : {w : {w : List ℕ // w.length = n} //
-      (∀ x ∈ w.1, p x) ∧ Φ (wordRSKLengthEquiv n w).1 (wordRSKLengthEquiv n w).2.1}) :
-    (wordRSKPredEquiv n p Φ w).1 = (wordRSKLengthEquiv n w.1).1 :=
+      (∀ x ∈ w.val, p x) ∧ Φ (wordRSKLengthEquiv n w).1 (wordRSKLengthEquiv n w).2.1}) :
+    (wordRSKPredEquiv n p Φ w).1 = (wordRSKLengthEquiv n w.val).1 :=
   (rfl)
 
 @[simp]
@@ -749,7 +753,7 @@ theorem wordRSKPredEquiv_symm_apply_coe {n : ℕ} {p : ℕ → Prop}
       {P : SemistandardYoungTableau (YoungDiagram.ofPartition μ) //
         (∀ c ∈ (YoungDiagram.ofPartition μ).cells, p (P c.1 c.2)) ∧ Φ μ P} ×
         StandardYoungTableau (YoungDiagram.ofPartition μ)) :
-    ((wordRSKPredEquiv n p Φ).symm z).1 = (wordRSKLengthEquiv n).symm ⟨z.1, z.2.1.1, z.2.2⟩ :=
+    ((wordRSKPredEquiv n p Φ).symm z).val = (wordRSKLengthEquiv n).symm ⟨z.1, z.2.1.val, z.2.2⟩ :=
   (rfl)
 
 /-- **RSK counting lemma on `{w : List ℕ // w.length = n}`**: for any bounded letter predicate `p`
@@ -760,7 +764,7 @@ number of `Φ`-satisfying semistandard tableaux of shape `μ` in `{x // p x}` ti
 theorem card_lengthWords_of_tableau_pred (n : ℕ) {p : ℕ → Prop} (hp : ∃ B, ∀ x, p x → x < B)
     (Φ : ∀ μ : n.Partition, SemistandardYoungTableau (YoungDiagram.ofPartition μ) → Prop) :
     Nat.card {w : {w : List ℕ // w.length = n} //
-      (∀ x ∈ w.1, p x) ∧ Φ (wordRSKLengthEquiv n w).1 (wordRSKLengthEquiv n w).2.1} =
+      (∀ x ∈ w.val, p x) ∧ Φ (wordRSKLengthEquiv n w).1 (wordRSKLengthEquiv n w).2.1} =
       ∑ μ : n.Partition,
         Nat.card {P : SemistandardYoungTableau (YoungDiagram.ofPartition μ) //
           (∀ c ∈ (YoungDiagram.ofPartition μ).cells, p (P c.1 c.2)) ∧ Φ μ P} *
@@ -797,9 +801,9 @@ theorem card_words_of_tableau_pred (n : ℕ) {p : ℕ → Prop} (hp : ∃ B, ∀
       {w : List ℕ // ∃ hw : w.length = n, (∀ x ∈ w, p x) ∧
         Φ (wordRSKLengthEquiv n ⟨w, hw⟩).1 (wordRSKLengthEquiv n ⟨w, hw⟩).2.1} ≃
       {w : {w : List ℕ // w.length = n} //
-        (∀ x ∈ w.1, p x) ∧ Φ (wordRSKLengthEquiv n w).1 (wordRSKLengthEquiv n w).2.1} :=
+        (∀ x ∈ w.val, p x) ∧ Φ (wordRSKLengthEquiv n w).1 (wordRSKLengthEquiv n w).2.1} :=
     (Equiv.subtypeSubtypeEquivSubtypeExists (fun w : List ℕ ↦ w.length = n)
-      (fun w : {w : List ℕ // w.length = n} ↦ (∀ x ∈ w.1, p x) ∧
+      (fun w : {w : List ℕ // w.length = n} ↦ (∀ x ∈ w.val, p x) ∧
         Φ (wordRSKLengthEquiv n w).1 (wordRSKLengthEquiv n w).2.1)).symm
   rw [Nat.card_congr hequiv, card_lengthWords_of_tableau_pred n hp Φ]
 
@@ -884,15 +888,17 @@ theorem card_words_lt_of_tableau_pred (n m : ℕ)
     Nat.card {w : List ℕ // ∃ hw : w.length = n, (∀ x ∈ w, x < m) ∧
       Φ (wordRSKLengthEquiv n ⟨w, hw⟩).1 (wordRSKLengthEquiv n ⟨w, hw⟩).2.1} =
       ∑ μ : n.Partition,
-        Nat.card {P : BoundedSSYT m (YoungDiagram.ofPartition μ) // Φ μ P.1} *
+        Nat.card {P : BoundedSSYT m (YoungDiagram.ofPartition μ) // Φ μ P.val} *
           standardCount (YoungDiagram.ofPartition μ) := by
   rw [card_words_of_tableau_pred n ⟨m, fun _ hx ↦ hx⟩ Φ]
   refine Finset.sum_congr rfl fun μ _ ↦ congrArg (· * _) (Nat.card_congr ?_)
   exact
     { toFun := fun P ↦
-        ⟨⟨P.1, fun i j hij ↦ P.2.1 (i, j) ((YoungDiagram.mem_cells _).mpr hij)⟩, P.2.2⟩
+        ⟨⟨P.val, fun i j hij ↦ P.property.1 (i, j) ((YoungDiagram.mem_cells _).mpr hij)⟩,
+          P.property.2⟩
       invFun := fun P ↦
-        ⟨P.1.1, ⟨fun c hc ↦ P.1.2 c.1 c.2 ((YoungDiagram.mem_cells _).mp hc), P.2⟩⟩
+        ⟨P.val.val, ⟨fun c hc ↦ P.val.property c.1 c.2 ((YoungDiagram.mem_cells _).mp hc),
+          P.property⟩⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
 

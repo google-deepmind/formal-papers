@@ -192,7 +192,7 @@ theorem chordSplit_onOuter_iff₁ [Finite V] {G : SimpleGraph V}
     (cs : M.ChordSplit b_u b_w e) (v : cs.V₁) :
     let e₁ : (G.induce cs.V₁).Dart :=
       ⟨(⟨e.snd, cs.e_snd_mem₁⟩, ⟨e.fst, cs.e_fst_mem₁⟩), e.adj.symm⟩
-    onOuter cs.M₁ e₁ v ↔ onOuter M b_u v.1 := by
+    onOuter cs.M₁ e₁ v ↔ onOuter M b_u v.val := by
   let _ : Finite (G.induce cs.V₁).Dart := cs.M₁.finite_dart
   intro e₁
   have hbu_lift : ∃ d_bu : (G.induce cs.V₁).Dart,
@@ -200,8 +200,8 @@ theorem chordSplit_onOuter_iff₁ [Finite V] {G : SimpleGraph V}
     rcases cs.outer_mem_or b_u (M.sameFace_refl b_u) with h1 | ⟨d₂, hd₂, _⟩
     · exact h1
     · exfalso
-      have hsnd : b_u.snd = d₂.snd.1 := congrArg (fun d : G.Dart ↦ d.snd) hd₂.symm
-      exact cs.bu_snd_mem.2 (hsnd ▸ d₂.snd.2)
+      have hsnd : b_u.snd = d₂.snd.val := congrArg (fun d : G.Dart ↦ d.snd) hd₂.symm
+      exact cs.bu_snd_mem.2 (hsnd ▸ d₂.snd.property)
   obtain ⟨d_bu, hd_bu_eq, hd_bu_sf⟩ := hbu_lift
   have hd_bu_fst : d_bu.fst = ⟨e.fst, cs.e_fst_mem₁⟩ := by
     apply Subtype.ext
@@ -237,7 +237,7 @@ theorem chordSplit_onOuter_iff₁ [Finite V] {G : SimpleGraph V}
           set d₀' := M.facePerm d₀
           have hd₀'_sf : M.SameFace d₀' b_u :=
             (M.sameFace_symm ⟨1, by simp [d₀']⟩).trans hsf_k
-          have hfst_d₀' : d₀'.fst = dk1.fst.1 := by
+          have hfst_d₀' : d₀'.fst = dk1.fst.val := by
             dsimp only [d₀', d₀, dk1]
             rw [M.facePerm_fst, cs.M₁.facePerm_fst]; rfl
           rcases cs.outer_mem_or d₀' hd₀'_sf with
@@ -250,9 +250,9 @@ theorem chordSplit_onOuter_iff₁ [Finite V] {G : SimpleGraph V}
               (hdk1_sf.symm.trans hd₁'_sf.symm) hfst_eq
             rw [hdk1_eq, hd₁'_eq]
             exact hd₀'_sf
-          · have hmem₂ : dk1.fst.1 ∈ cs.V₂ := by
-              rw [← hfst_d₀', ← hd₂'_eq]; exact d₂'.fst.2
-            have hinter : dk1.fst.1 ∈ cs.V₁ ∩ cs.V₂ := ⟨dk1.fst.2, hmem₂⟩
+          · have hmem₂ : dk1.fst.val ∈ cs.V₂ := by
+              rw [← hfst_d₀', ← hd₂'_eq]; exact d₂'.fst.property
+            have hinter : dk1.fst.val ∈ cs.V₁ ∩ cs.V₂ := ⟨dk1.fst.property, hmem₂⟩
             rw [cs.inter_eq] at hinter
             rcases hinter with hfst_ef | hfst_es
             · right
@@ -274,11 +274,11 @@ theorem chordSplit_onOuter_iff₁ [Finite V] {G : SimpleGraph V}
         ⟨d₁, hd₁_eq, hd₁_sf⟩ | ⟨d₂, hd₂_eq, _⟩
     · refine ⟨d₁, hd₁_sf.symm, ?_⟩
       apply Subtype.ext
-      change (dartIncl G cs.V₁ d₁).fst = v.1
+      change (dartIncl G cs.V₁ d₁).fst = v.val
       rw [hd₁_eq, hfst]
-    · have hmem₂ : v.1 ∈ cs.V₂ := by
-        rw [← hfst, ← hd₂_eq]; exact d₂.fst.2
-      have hinter : v.1 ∈ cs.V₁ ∩ cs.V₂ := ⟨v.2, hmem₂⟩
+    · have hmem₂ : v.val ∈ cs.V₂ := by
+        rw [← hfst, ← hd₂_eq]; exact d₂.fst.property
+      have hinter : v.val ∈ cs.V₁ ∩ cs.V₂ := ⟨v.property, hmem₂⟩
       rw [cs.inter_eq] at hinter
       rcases hinter with hv_ef | hv_es
       · refine ⟨cs.M₁.facePerm e₁, ⟨1, by simp⟩, ?_⟩
@@ -293,15 +293,15 @@ theorem chordSplit_onOuter_iff₂ [Finite V] {G : SimpleGraph V}
     (cs : M.ChordSplit b_u b_w e) (v : cs.V₂) :
     let e₂ : (G.induce cs.V₂).Dart :=
       ⟨(⟨e.fst, cs.e_fst_mem₂⟩, ⟨e.snd, cs.e_snd_mem₂⟩), e.adj⟩
-    onOuter cs.M₂ e₂ v ↔ onOuter M b_u v.1 := by
+    onOuter cs.M₂ e₂ v ↔ onOuter M b_u v.val := by
   let _ : Finite (G.induce cs.V₂).Dart := cs.M₂.finite_dart
   intro e₂
   have hbw_lift : ∃ d_bw : (G.induce cs.V₂).Dart,
       dartIncl G cs.V₂ d_bw = b_w ∧ cs.M₂.SameFace d_bw e₂ := by
     rcases cs.outer_mem_or b_w hface.symm with ⟨d₁, hd₁, _⟩ | h2
     · exfalso
-      have hsnd : b_w.snd = d₁.snd.1 := congrArg (fun d : G.Dart ↦ d.snd) hd₁.symm
-      exact cs.bw_snd_mem.2 (hsnd ▸ d₁.snd.2)
+      have hsnd : b_w.snd = d₁.snd.val := congrArg (fun d : G.Dart ↦ d.snd) hd₁.symm
+      exact cs.bw_snd_mem.2 (hsnd ▸ d₁.snd.property)
     · exact h2
   obtain ⟨d_bw, hd_bw_eq, hd_bw_sf⟩ := hbw_lift
   have hd_bw_fst : d_bw.fst = ⟨e.snd, cs.e_snd_mem₂⟩ := by
@@ -338,14 +338,14 @@ theorem chordSplit_onOuter_iff₂ [Finite V] {G : SimpleGraph V}
           set d₀' := M.facePerm d₀
           have hd₀'_sf : M.SameFace d₀' b_u :=
             (M.sameFace_symm ⟨1, by simp [d₀']⟩).trans hsf_k
-          have hfst_d₀' : d₀'.fst = dk1.fst.1 := by
+          have hfst_d₀' : d₀'.fst = dk1.fst.val := by
             dsimp only [d₀', d₀, dk1]
             rw [M.facePerm_fst, cs.M₂.facePerm_fst]; rfl
           rcases cs.outer_mem_or d₀' hd₀'_sf with
               ⟨d₁', hd₁'_eq, _⟩ | ⟨d₂', hd₂'_eq, hd₂'_sf⟩
-          · have hmem₁ : dk1.fst.1 ∈ cs.V₁ := by
-              rw [← hfst_d₀', ← hd₁'_eq]; exact d₁'.fst.2
-            have hinter : dk1.fst.1 ∈ cs.V₁ ∩ cs.V₂ := ⟨hmem₁, dk1.fst.2⟩
+          · have hmem₁ : dk1.fst.val ∈ cs.V₁ := by
+              rw [← hfst_d₀', ← hd₁'_eq]; exact d₁'.fst.property
+            have hinter : dk1.fst.val ∈ cs.V₁ ∩ cs.V₂ := ⟨hmem₁, dk1.fst.property⟩
             rw [cs.inter_eq] at hinter
             rcases hinter with hfst_ef | hfst_es
             · left
@@ -373,9 +373,9 @@ theorem chordSplit_onOuter_iff₂ [Finite V] {G : SimpleGraph V}
   · rintro ⟨d₀, hsf, hfst⟩
     rcases cs.outer_mem_or d₀ hsf.symm with
         ⟨d₁, hd₁_eq, _⟩ | ⟨d₂, hd₂_eq, hd₂_sf⟩
-    · have hmem₁ : v.1 ∈ cs.V₁ := by
-        rw [← hfst, ← hd₁_eq]; exact d₁.fst.2
-      have hinter : v.1 ∈ cs.V₁ ∩ cs.V₂ := ⟨hmem₁, v.2⟩
+    · have hmem₁ : v.val ∈ cs.V₁ := by
+        rw [← hfst, ← hd₁_eq]; exact d₁.fst.property
+      have hinter : v.val ∈ cs.V₁ ∩ cs.V₂ := ⟨hmem₁, v.property⟩
       rw [cs.inter_eq] at hinter
       rcases hinter with hv_ef | hv_es
       · exact ⟨e₂, cs.M₂.sameFace_refl e₂, Subtype.ext hv_ef.symm⟩
@@ -384,7 +384,7 @@ theorem chordSplit_onOuter_iff₂ [Finite V] {G : SimpleGraph V}
         exact Subtype.ext hv_es.symm
     · refine ⟨d₂, hd₂_sf.symm, ?_⟩
       apply Subtype.ext
-      change (dartIncl G cs.V₂ d₂).fst = v.1
+      change (dartIncl G cs.V₂ d₂).fst = v.val
       rw [hd₂_eq, hfst]
 
 /-- In a `2`-connected near-triangulation with `≥ 4` vertices and no outer-face chord, deleting
@@ -401,7 +401,7 @@ theorem deleteVertex_outer_isVertexConnected_two [Finite V] {G : SimpleGraph V}
   let _ := Fintype.ofFinite V
   let _ : Finite G.Dart := M.finite_dart
   obtain ⟨m, hm3, hper, _, hc_inj, hc_adj, hsame⟩ := M.exists_faceCycle_enum h2 d_out
-  let c : Fin m → V := fun i ↦ ((M.facePerm ^ i.1) d_out).fst
+  let c : Fin m → V := fun i ↦ ((M.facePerm ^ i.val) d_out).fst
   let d_prev := (M.facePerm ^ (m - 1)) d_out
   have hd_prev_eq : d_prev = M.facePerm⁻¹ d_out := by
     apply M.facePerm.injective
@@ -561,13 +561,13 @@ theorem deleteVertex_outer_isVertexConnected_two [Finite V] {G : SimpleGraph V}
     omega
   refine ⟨hcard_compl, fun z ↦ ?_⟩
   let S : Set ({v₂}ᶜ : Set V) := {z}ᶜ
-  have hz_ne_v₂ : z.1 ≠ v₂ := z.2
-  let liftS : ∀ w : V, w ≠ v₂ → w ≠ z.1 → S := fun w hw1 hw2 ↦
+  have hz_ne_v₂ : z.val ≠ v₂ := z.property
+  let liftS : ∀ w : V, w ≠ v₂ → w ≠ z.val → S := fun w hw1 hw2 ↦
     ⟨⟨w, hw1⟩, fun h ↦ hw2 (congrArg Subtype.val h)⟩
   have hpath_nbr : ∀ i j : ℕ, i ≤ j → j < deg →
-      (∀ t : ℕ, i ≤ t → t ≤ j → ((M.rot ^ t) d_prev).snd ≠ z.1) →
-      ∀ (hi_v : ((M.rot ^ i) d_prev).snd ≠ v₂) (hi_z : ((M.rot ^ i) d_prev).snd ≠ z.1)
-        (hj_v : ((M.rot ^ j) d_prev).snd ≠ v₂) (hj_z : ((M.rot ^ j) d_prev).snd ≠ z.1),
+      (∀ t : ℕ, i ≤ t → t ≤ j → ((M.rot ^ t) d_prev).snd ≠ z.val) →
+      ∀ (hi_v : ((M.rot ^ i) d_prev).snd ≠ v₂) (hi_z : ((M.rot ^ i) d_prev).snd ≠ z.val)
+        (hj_v : ((M.rot ^ j) d_prev).snd ≠ v₂) (hj_z : ((M.rot ^ j) d_prev).snd ≠ z.val),
       ((G.induce ({v₂}ᶜ : Set V)).induce S).Reachable
         (liftS _ hi_v hi_z) (liftS _ hj_v hj_z) := by
     intro i j hij hjg havoid hi_v hi_z hj_v hj_z
@@ -581,18 +581,18 @@ theorem deleteVertex_outer_isVertexConnected_two [Finite V] {G : SimpleGraph V}
       · have hj_v' : ((M.rot ^ j) d_prev).snd ≠ v₂ := by
           have h := ((M.rot ^ j) d_prev).adj.ne'
           rwa [hrot_fst j] at h
-        have hj_z' : ((M.rot ^ j) d_prev).snd ≠ z.1 := havoid j (by omega) (by omega)
+        have hj_z' : ((M.rot ^ j) d_prev).snd ≠ z.val := havoid j (by omega) (by omega)
         have hstep : ((G.induce ({v₂}ᶜ : Set V)).induce S).Adj
             (liftS _ hj_v' hj_z') (liftS _ hj_v hj_z) := hrot_adj j (by omega)
         exact (ih (by omega) (by omega) (fun t ht1 ht2 ↦ havoid t ht1 (by omega))
           hj_v' hj_z').trans hstep.reachable
-  have hpath_out : ¬ onOuter M d_out z.1 →
-      ∀ (h1v : v₁ ≠ v₂) (h1z : v₁ ≠ z.1) (h3v : v₃ ≠ v₂) (h3z : v₃ ≠ z.1),
+  have hpath_out : ¬ onOuter M d_out z.val →
+      ∀ (h1v : v₁ ≠ v₂) (h1z : v₁ ≠ z.val) (h3v : v₃ ≠ v₂) (h3z : v₃ ≠ z.val),
       ((G.induce ({v₂}ᶜ : Set V)).induce S).Reachable
         (liftS v₁ h1v h1z) (liftS v₃ h3v h3z) := by
     intro hz_not h1v h1z h3v h3z
     have hseg : ∀ (k : ℕ) (hk : k ≤ m - 2),
-        ∀ (hkv : c ⟨k, by omega⟩ ≠ v₂) (hkz : c ⟨k, by omega⟩ ≠ z.1),
+        ∀ (hkv : c ⟨k, by omega⟩ ≠ v₂) (hkz : c ⟨k, by omega⟩ ≠ z.val),
         ((G.induce ({v₂}ᶜ : Set V)).induce S).Reachable
           (liftS v₁ h1v h1z) (liftS (c ⟨k, by omega⟩) hkv hkz) := by
       intro k hk hkv hkz
@@ -603,7 +603,7 @@ theorem deleteVertex_outer_isVertexConnected_two [Finite V] {G : SimpleGraph V}
           have hEq : (⟨k, by omega⟩ : Fin m) = ⟨m - 1, by omega⟩ := hc_inj heq
           have : k = m - 1 := congrArg Fin.val hEq
           omega
-        have hkz' : c ⟨k, by omega⟩ ≠ z.1 := fun heq ↦
+        have hkz' : c ⟨k, by omega⟩ ≠ z.val := fun heq ↦
           hz_not ⟨(M.facePerm ^ k) d_out, ⟨(k : ℤ), by rw [zpow_natCast]⟩, heq⟩
         have hstep : ((G.induce ({v₂}ᶜ : Set V)).induce S).Adj
             (liftS (c ⟨k, by omega⟩) hkv' hkz') (liftS (c ⟨k + 1, by omega⟩) hkv hkz) := by
@@ -612,23 +612,23 @@ theorem deleteVertex_outer_isVertexConnected_two [Finite V] {G : SimpleGraph V}
         exact (ih (by omega) hkv' hkz').trans hstep.reachable
     exact hseg (m - 2) le_rfl h3v h3z
   have hnbr_reach : ∀ (u w : V) (hu : G.Adj v₂ u) (hw : G.Adj v₂ w)
-      (hu1 : u ≠ v₂) (hu2 : u ≠ z.1) (hw1 : w ≠ v₂) (hw2 : w ≠ z.1),
+      (hu1 : u ≠ v₂) (hu2 : u ≠ z.val) (hw1 : w ≠ v₂) (hw2 : w ≠ z.val),
       ((G.induce ({v₂}ᶜ : Set V)).induce S).Reachable
         (liftS u hu1 hu2) (liftS w hw1 hw2) := by
     intro u w hu hw hu1 hu2 hw1 hw2
     obtain ⟨iu, hiu, rfl⟩ := hnbr_idx u hu
     obtain ⟨iw, hiw, rfl⟩ := hnbr_idx w hw
-    by_cases hz_nbr : ∃ iz : ℕ, 0 < iz ∧ iz + 1 < deg ∧ ((M.rot ^ iz) d_prev).snd = z.1
+    by_cases hz_nbr : ∃ iz : ℕ, 0 < iz ∧ iz + 1 < deg ∧ ((M.rot ^ iz) d_prev).snd = z.val
     · obtain ⟨iz, hiz0, hiz1, hiz_eq⟩ := hz_nbr
-      have hz_not_out : ¬ onOuter M d_out z.1 := hiz_eq ▸ hrot_not_outer iz hiz0 hiz1
+      have hz_not_out : ¬ onOuter M d_out z.val := hiz_eq ▸ hrot_not_outer iz hiz0 hiz1
       have h0v : ((M.rot ^ 0) d_prev).snd ≠ v₂ := by simpa [hv₁_eq] using d_prev.adj.ne'
-      have h0z : ((M.rot ^ 0) d_prev).snd ≠ z.1 := fun h ↦ by
+      have h0z : ((M.rot ^ 0) d_prev).snd ≠ z.val := fun h ↦ by
         rw [pow_zero, Perm.one_apply, hv₁_eq] at h
         exact hz_not_out (h ▸ onOuter_fst M d_out)
       have hlv : ((M.rot ^ (deg - 1)) d_prev).snd ≠ v₂ := by
         rw [hrot_last]
         exact hv₂_eq_snd ▸ d_prev2.adj.ne
-      have hlz : ((M.rot ^ (deg - 1)) d_prev).snd ≠ z.1 := fun h ↦ by
+      have hlz : ((M.rot ^ (deg - 1)) d_prev).snd ≠ z.val := fun h ↦ by
         rw [hrot_last] at h
         exact hz_not_out ⟨d_prev2, ⟨((m - 2 : ℕ) : ℤ), by rw [zpow_natCast]⟩, h⟩
       have h0l : ((G.induce ({v₂}ᶜ : Set V)).induce S).Reachable
@@ -639,7 +639,7 @@ theorem deleteVertex_outer_isVertexConnected_two [Finite V] {G : SimpleGraph V}
         have hr := hpath_out hz_not_out (h1 ▸ h0v) (h1 ▸ h0z) (h3 ▸ hlv) (h3 ▸ hlz)
         convert hr using 1 <;> (apply Subtype.ext; apply Subtype.ext; assumption)
       have hto0 : ∀ (i : ℕ) (hi : i < deg)
-          (hiv : ((M.rot ^ i) d_prev).snd ≠ v₂) (hiz : ((M.rot ^ i) d_prev).snd ≠ z.1),
+          (hiv : ((M.rot ^ i) d_prev).snd ≠ v₂) (hiz : ((M.rot ^ i) d_prev).snd ≠ z.val),
           ((G.induce ({v₂}ᶜ : Set V)).induce S).Reachable
             (liftS _ hiv hiz) (liftS ((M.rot ^ 0) d_prev).snd h0v h0z) := by
         intro i hi hiv hiz
@@ -658,8 +658,8 @@ theorem deleteVertex_outer_isVertexConnected_two [Finite V] {G : SimpleGraph V}
       exact (hto0 iu hiu hu1 hu2).trans (hto0 iw hiw hw1 hw2).symm
     · push Not at hz_nbr
       have havoid_pair : ∀ (a b : ℕ), a ≤ b → b < deg →
-          ((M.rot ^ a) d_prev).snd ≠ z.1 → ((M.rot ^ b) d_prev).snd ≠ z.1 →
-          ∀ t : ℕ, a ≤ t → t ≤ b → ((M.rot ^ t) d_prev).snd ≠ z.1 := by
+          ((M.rot ^ a) d_prev).snd ≠ z.val → ((M.rot ^ b) d_prev).snd ≠ z.val →
+          ∀ t : ℕ, a ≤ t → t ≤ b → ((M.rot ^ t) d_prev).snd ≠ z.val := by
         intro a b hab hb ha hb_z t ht1 ht2
         by_cases ht0 : t = 0
         · have : a = 0 := by omega
@@ -682,15 +682,15 @@ theorem deleteVertex_outer_isVertexConnected_two [Finite V] {G : SimpleGraph V}
     exact Fintype.card_pos_iff.mp hcardS
   rw [connected_iff]
   refine ⟨fun a b ↦ ?_, hnonempty⟩
-  have hconn_z := ((isVertexConnected_two_iff_card G).mp h2).2 z.1
-  have ha_z : a.1.1 ∈ ({z.1}ᶜ : Set V) := fun h ↦ a.2 (Subtype.ext h)
-  have hb_z : b.1.1 ∈ ({z.1}ᶜ : Set V) := fun h ↦ b.2 (Subtype.ext h)
-  obtain ⟨p⟩ := hconn_z.preconnected ⟨a.1.1, ha_z⟩ ⟨b.1.1, hb_z⟩
-  have hwalk : ∀ (len : ℕ) {x y : ({z.1}ᶜ : Set V)}
-      (q : (G.induce ({z.1}ᶜ : Set V)).Walk x y), q.length = len →
-      ∀ (hx : x.1 ≠ v₂) (hy : y.1 ≠ v₂),
+  have hconn_z := ((isVertexConnected_two_iff_card G).mp h2).2 z.val
+  have ha_z : a.val.val ∈ ({z.val}ᶜ : Set V) := fun h ↦ a.property (Subtype.ext h)
+  have hb_z : b.val.val ∈ ({z.val}ᶜ : Set V) := fun h ↦ b.property (Subtype.ext h)
+  obtain ⟨p⟩ := hconn_z.preconnected ⟨a.val.val, ha_z⟩ ⟨b.val.val, hb_z⟩
+  have hwalk : ∀ (len : ℕ) {x y : ({z.val}ᶜ : Set V)}
+      (q : (G.induce ({z.val}ᶜ : Set V)).Walk x y), q.length = len →
+      ∀ (hx : x.val ≠ v₂) (hy : y.val ≠ v₂),
       ((G.induce ({v₂}ᶜ : Set V)).induce S).Reachable
-        (liftS x.1 hx x.2) (liftS y.1 hy y.2) := by
+        (liftS x.val hx x.property) (liftS y.val hy y.property) := by
     intro len
     induction len using Nat.strong_induction_on with
     | ind len ih =>
@@ -698,22 +698,22 @@ theorem deleteVertex_outer_isVertexConnected_two [Finite V] {G : SimpleGraph V}
       cases q with
       | nil => exact .refl _
       | @cons _ w _ hxw q' =>
-        by_cases hwv : w.1 = v₂
+        by_cases hwv : w.val = v₂
         · cases q' with
           | nil => exact (hy hwv).elim
           | @cons _ w' _ hww' q'' =>
-            have hw'v : w'.1 ≠ v₂ := by
-              rw [← hwv]; exact (show G.Adj w.1 w'.1 from hww').ne'
-            have h1 : G.Adj v₂ x.1 := by rw [← hwv]; exact hxw.symm
-            have h2' : G.Adj v₂ w'.1 := by rw [← hwv]; exact hww'
-            have hdetour := hnbr_reach x.1 w'.1 h1 h2' hx x.2 hw'v w'.2
+            have hw'v : w'.val ≠ v₂ := by
+              rw [← hwv]; exact (show G.Adj w.val w'.val from hww').ne'
+            have h1 : G.Adj v₂ x.val := by rw [← hwv]; exact hxw.symm
+            have h2' : G.Adj v₂ w'.val := by rw [← hwv]; exact hww'
+            have hdetour := hnbr_reach x.val w'.val h1 h2' hx x.property hw'v w'.property
             have hrest := ih q''.length (by simp [← hlen]) q'' rfl hw'v hy
             exact hdetour.trans hrest
         · have hstep : ((G.induce ({v₂}ᶜ : Set V)).induce S).Adj
-              (liftS x.1 hx x.2) (liftS w.1 hwv w.2) := hxw
+              (liftS x.val hx x.property) (liftS w.val hwv w.property) := hxw
           have hrest := ih q'.length (by simp [← hlen]) q' rfl hwv hy
           exact hstep.reachable.trans hrest
-  exact hwalk p.length p rfl a.1.2 b.1.2
+  exact hwalk p.length p rfl a.val.property b.val.property
 
 /-- Deleting `v₂ := (M.facePerm⁻¹ d_out).fst` from a `2`-connected near-triangulation `M` turns
 precisely `M`'s outer vertices and neighbors of `v₂` into the new outer face, while preserving
@@ -726,9 +726,9 @@ theorem deleteVertex_outer_char [Finite V] {G : SimpleGraph V}
     let M' := M.deleteVertex h2 v₂
     let hdisj := M.facePerm_disjoint_of_fst_eq h2 (e := d_prev) rfl
     let d_out' := dartLiftCompl v₂ (M.facePerm d_prev) hdisj.1 hdisj.2
-    d_out'.fst.1 = d_out.fst ∧ d_out'.snd.1 = d_out.snd ∧
+    d_out'.fst.val = d_out.fst ∧ d_out'.snd.val = d_out.snd ∧
     (∀ u : ({v₂}ᶜ : Set V),
-      onOuter M' d_out' u ↔ onOuter M d_out u.1 ∨ G.Adj v₂ u.1) ∧
+      onOuter M' d_out' u ↔ onOuter M d_out u.val ∨ G.Adj v₂ u.val) ∧
     (∀ d : (G.induce ({v₂}ᶜ : Set V)).Dart,
       ¬ M'.SameFace d d_out' → (M'.facePerm ^ 3) d = d) := by
   let _ : Finite G.Dart := M.finite_dart
@@ -762,26 +762,26 @@ theorem deleteVertex_outer_char [Finite V] {G : SimpleGraph V}
         have hrem : k % 3 = 0 ∨ k % 3 = 1 ∨ k % 3 = 2 := by omega
         rcases hrem with h0 | h1 | h2_
         · rw [h0, pow_zero, Perm.one_apply] at hdiv
-          have hfst : d.fst.1 = v₂ := by
+          have hfst : d.fst.val = v₂ := by
             change (dartInclCompl v₂ d).fst = v₂; rw [hdiv, he'_fst]
-          exact (d.fst.2 hfst).elim
+          exact (d.fst.property hfst).elim
         · rw [h1, pow_one] at hdiv
-          have hfst : d.fst.1 = e'.snd := by
+          have hfst : d.fst.val = e'.snd := by
             change (dartInclCompl v₂ d).fst = e'.snd; rw [hdiv, M.facePerm_fst]
           rw [hfst]
           change G.Adj d_prev.fst e'.snd
           rw [← he'_fst]; exact e'.adj
         · rw [h2_] at hdiv
-          have hsnd : d.snd.1 = v₂ := by
+          have hsnd : d.snd.val = v₂ := by
             change (dartInclCompl v₂ d).snd = v₂
             rw [hdiv, ← M.facePerm_fst, ← Perm.mul_apply, ← pow_succ', htri_e', he'_fst]
-          exact (d.snd.2 hsnd).elim
+          exact (d.snd.property hsnd).elim
     · rintro (⟨d₀, hsf₀, hfst₀⟩ | hadj)
       · by_cases hsnd_v₂ : d₀.snd = v₂
-        · have hadj' : G.Adj v₂ u.1 := by
+        · have hadj' : G.Adj v₂ u.val := by
             have h := d₀.adj.symm
             rwa [hsnd_v₂, hfst₀] at h
-          let e' : G.Dart := ⟨(v₂, u.1), hadj'⟩
+          let e' : G.Dart := ⟨(v₂, u.val), hadj'⟩
           have hdisj' := M.facePerm_disjoint_of_fst_eq h2 (e := e') rfl
           let d := dartLiftCompl v₂ (M.facePerm e') hdisj'.1 hdisj'.2
           refine ⟨d, ?_, ?_⟩
@@ -789,14 +789,14 @@ theorem deleteVertex_outer_char [Finite V] {G : SimpleGraph V}
             change M.SameFace (M.facePerm e') e'
             exact M.sameFace_symm ⟨1, by simp⟩
           · apply Subtype.ext
-            change (M.facePerm e').fst = u.1
+            change (M.facePerm e').fst = u.val
             rw [M.facePerm_fst]
-        · let d := dartLiftCompl v₂ d₀ (hfst₀.symm ▸ u.2) hsnd_v₂
+        · let d := dartLiftCompl v₂ d₀ (hfst₀.symm ▸ u.property) hsnd_v₂
           refine ⟨d, ?_, Subtype.ext hfst₀⟩
           refine (M.deleteVertex_mem_merged_iff h2 (e := d_prev) rfl d).mpr ⟨d_prev, rfl, ?_⟩
           change M.SameFace d₀ d_prev
           exact hsf₀.symm.trans hsf_prev
-      · let e' : G.Dart := ⟨(v₂, u.1), hadj⟩
+      · let e' : G.Dart := ⟨(v₂, u.val), hadj⟩
         have hdisj' := M.facePerm_disjoint_of_fst_eq h2 (e := e') rfl
         let d := dartLiftCompl v₂ (M.facePerm e') hdisj'.1 hdisj'.2
         refine ⟨d, ?_, ?_⟩
@@ -804,7 +804,7 @@ theorem deleteVertex_outer_char [Finite V] {G : SimpleGraph V}
           change M.SameFace (M.facePerm e') e'
           exact M.sameFace_symm ⟨1, by simp⟩
         · apply Subtype.ext
-          change (M.facePerm e').fst = u.1
+          change (M.facePerm e').fst = u.val
           rw [M.facePerm_fst]
   · intro d hnot
     have hnonV : ∀ e' : G.Dart, M.SameFace (dartInclCompl v₂ d) e' → e'.fst ≠ v₂ := by

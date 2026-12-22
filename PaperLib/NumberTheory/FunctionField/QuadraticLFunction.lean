@@ -56,6 +56,12 @@ $L(s, \chi_P) = L(q^{-s}, \chi_P)$ for a monic irreducible $P \in F[X]$, and est
   `Polynomial.abs_log_quadLFunctionReal_sub_primeSum_le`.
 * `Polynomial.quadLPoly_X_zmod_three`, `Polynomial.quadLPoly_X_sq_add_one_zmod_three`,
   `Polynomial.quadLFunctionReal_X_sq_add_one_zmod_three`.
+
+## References
+
+* Ahammad Mostafa Hossain, *Extreme Values of Quadratic Dirichlet $L$-functions over Monic
+  Irreducible Polynomials in $\mathbb{F}_q[t]$*, arXiv:2609.18452 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -116,7 +122,7 @@ theorem coeff_quadLPoly (P : F[X]) (n : ℕ) :
     (quadLPoly P).coeff n =
       if n < P.natDegree then ∑ A ∈ monicPolysOfNatDegree F n, quadChar P A else 0 := by
   rw [quadLPoly_def, finsetSum_coeff]
-  simp only [coeff_monomial_apply, Finset.sum_ite_eq', Finset.mem_range]
+  simp only [coeff_monomial_apply, Finset.sum_ite_eq, Finset.mem_range]
 
 /-- Natural degree upper bound: `(quadLPoly P).natDegree ≤ P.natDegree - 1`. -/
 theorem natDegree_quadLPoly_le (P : F[X]) : (quadLPoly P).natDegree ≤ P.natDegree - 1 :=
@@ -268,7 +274,7 @@ private lemma cpow_natCast_pow_inv {q : ℕ} (hq : 0 < q) (n : ℕ) (s : ℂ) :
   have hqR : (0 : ℝ) < (q : ℝ) := Nat.cast_pos.mpr hq
   rw [Complex.cpow_def_of_ne_zero (Nat.cast_ne_zero.mpr (pow_ne_zero n hq.ne')),
     Complex.cpow_def_of_ne_zero (Nat.cast_ne_zero.mpr hq.ne'), ← Complex.exp_neg,
-    ← Complex.exp_nat_mul]
+    ← Complex.exp_natCast_mul]
   congr 1
   have hlog : Complex.log ((q ^ n : ℕ) : ℂ) = (n : ℂ) * Complex.log (q : ℂ) := by
     rw [show ((q ^ n : ℕ) : ℂ) = (((q : ℝ) ^ n : ℝ) : ℂ) by push_cast; rfl,
@@ -338,17 +344,18 @@ polynomials in $F[X]$ for $\mathrm{Re}(s) > 1$. -/
 theorem hasSum_monic_quadLFunction (h2 : (2 : F) ≠ 0) {P : F[X]} (hPm : P.Monic)
     (hPi : Irreducible P) {s : ℂ} (hs : 1 < s.re) :
     HasSum
-      (fun A : {A : F[X] // A.Monic} ↦ (quadChar P A.1 : ℂ) / (polyNorm A.1 : ℂ) ^ s)
+      (fun A : {A : F[X] // A.Monic} ↦ (quadChar P A.val : ℂ) / (polyNorm A.val : ℂ) ^ s)
       (quadLFunction P s) := by
   let e : (Σ n : ℕ, {A : F[X] // A ∈ monicPolysOfNatDegree F n}) ≃ {A : F[X] // A.Monic} :=
-    { toFun := fun p ↦ ⟨p.2.1, ((mem_monicPolysOfNatDegree p.1).mp p.2.2).1⟩
-      invFun := fun A ↦ ⟨A.1.natDegree, ⟨A.1, (mem_monicPolysOfNatDegree _).mpr ⟨A.2, rfl⟩⟩⟩
+    { toFun := fun p ↦ ⟨p.2.val, ((mem_monicPolysOfNatDegree p.1).mp p.2.property).1⟩
+      invFun := fun A ↦
+        ⟨A.val.natDegree, ⟨A.val, (mem_monicPolysOfNatDegree _).mpr ⟨A.property, rfl⟩⟩⟩
       left_inv := fun ⟨n, ⟨A, hA⟩⟩ ↦ by obtain ⟨_, rfl⟩ := (mem_monicPolysOfNatDegree n).mp hA; rfl
       right_inv := fun _ ↦ rfl }
   rw [← e.hasSum_iff]
   let g : (Σ n : ℕ, {A : F[X] // A ∈ monicPolysOfNatDegree F n}) → ℂ :=
-    fun p ↦ (quadChar P p.2.1 : ℂ) / (polyNorm p.2.1 : ℂ) ^ s
-  have hbound : ∀ p, ‖g p‖ ≤ ((polyNorm p.2.1 : ℝ) ^ s.re)⁻¹ := fun ⟨n, ⟨A, hA⟩⟩ ↦ by
+    fun p ↦ (quadChar P p.2.val : ℂ) / (polyNorm p.2.val : ℂ) ^ s
+  have hbound : ∀ p, ‖g p‖ ≤ ((polyNorm p.2.val : ℝ) ^ s.re)⁻¹ := fun ⟨n, ⟨A, hA⟩⟩ ↦ by
     have hAm : A.Monic := ((mem_monicPolysOfNatDegree n).mp hA).1
     have hchi : ‖(quadChar P A : ℂ)‖ ≤ 1 := by
       rw [Complex.norm_intCast]; exact_mod_cast quadChar_abs_le_one P A
@@ -842,10 +849,9 @@ theorem coeff_quadLPoly_symm_of_odd (h2 : (2 : F) ≠ 0) {P : F[X]} (hPm : P.Mon
           rw [hpq, hpt]
   have hcoeff := congrArg (fun p : ℂ[X] ↦ p.coeff (2 * g - k)) hpoly
   rw [Polynomial.coeff_map, Int.coe_castRingHom] at hcoeff
-  dsimp only at hcoeff
   have hQcoeff : Q.coeff (2 * g - k) = (L.coeff k : ℂ) * q ^ (g - k) := by
     dsimp only [Q]; rw [finsetSum_coeff]
-    simp only [coeff_monomial_apply, Finset.sum_ite_eq', Finset.mem_range,
+    simp only [coeff_monomial_apply, Finset.sum_ite_eq, Finset.mem_range,
       ite_eq_left_iff.mpr fun h ↦ absurd (show 2 * g - k < 2 * g + 1 by omega) h,
       show 2 * g - (2 * g - k) = k by omega]
     rw [show (((2 * g - k : ℕ) : ℤ) - (g : ℤ)) = ((g - k : ℕ) : ℤ) by
@@ -859,8 +865,8 @@ private lemma natCard_cpow_approx_fe_factor {q : ℕ} (hq : 0 < q) {g k : ℕ} (
   rw [Complex.cpow_def_of_ne_zero hqC, Complex.cpow_def_of_ne_zero hqC,
     Complex.cpow_def_of_ne_zero hqC, show (q : ℂ) ^ (g - k) =
       Complex.exp (((g - k : ℕ) : ℂ) * Complex.log (q : ℂ)) by
-        rw [Complex.exp_nat_mul, Complex.exp_log hqC],
-    ← Complex.exp_nat_mul, ← Complex.exp_nat_mul, ← Complex.exp_add, ← Complex.exp_add]
+        rw [Complex.exp_natCast_mul, Complex.exp_log hqC],
+    ← Complex.exp_natCast_mul, ← Complex.exp_natCast_mul, ← Complex.exp_add, ← Complex.exp_add]
   congr 1; rw [Nat.cast_sub hkg, Nat.cast_sub (show k ≤ 2 * g by omega)]; push_cast; ring
 
 /-- **Approximate Functional Equation (Complex Form)**: for $(2 : F) \ne 0$, monic irreducible

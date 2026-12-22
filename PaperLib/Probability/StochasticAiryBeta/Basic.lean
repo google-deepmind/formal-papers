@@ -41,6 +41,11 @@ formula, its operator norm bound, its Gårding inequality, and its `δ`-weighted
   `ProbabilityTheory.betaAiryForm_eq_delta_integral_add`,
   `ProbabilityTheory.betaAiryForm_garding_delta`,
   `ProbabilityTheory.le_betaAiryForm_of_garding_delta`: standard and `δ`-weighted Gårding bounds.
+
+## References
+
+* Virginia Pedreira, *Stochastic comparisons of Tracy-Widom β distributions*, arXiv:2209.09386
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -266,12 +271,12 @@ theorem exists_airyCompact_inter_orth_approx {r : ℕ} (h : Fin r → AiryL2)
   have hf_surj : LinearMap.range (f : airyCompactSubspace →ₗ[ℝ] R) = ⊤ := by
     rw [Submodule.eq_top_iff']
     intro y
-    obtain ⟨w, hw_mem, hw_eq⟩ := hR_le_W y.2
+    obtain ⟨w, hw_mem, hw_eq⟩ := hR_le_W y.property
     exact ⟨⟨w, hw_mem⟩, Subtype.ext hw_eq⟩
   obtain ⟨g, hg⟩ := f.exists_rightInverse_of_surjective hf_surj
   let S : R →L[ℝ] AiryFormSpace := airyCompactSubspace.subtypeL.comp g
-  have hS_mem (y : R) : S y ∈ airyCompactSubspace := (g y).2
-  have hTS (y : R) : T (S y) = y.1 := by
+  have hS_mem (y : R) : S y ∈ airyCompactSubspace := (g y).property
+  have hTS (y : R) : T (S y) = y.val := by
     have hfg : f (g y) = y := congr($hg y)
     exact congrArg Subtype.val hfg
   have hTu : T u = 0 := (mem_airyOrthSubspace_iff_constraint_eq_zero h).mp hu

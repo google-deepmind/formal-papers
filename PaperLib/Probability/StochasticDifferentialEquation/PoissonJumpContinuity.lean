@@ -44,6 +44,12 @@ Poisson jump-driven stochastic differential equations on real Banach spaces:
 * `ProbabilityTheory.lyapunov_uniform_ae_dom_on_Icc`,
   `ProbabilityTheory.continuousAt_expectation_lyapunov`,
   `ProbabilityTheory.continuousAt_expectation_generator`.
+
+## References
+
+* Marc Weber, John Paul Strachan, Christian Ebenbauer, *A Poisson Jump-driven SDE Approach to
+  Distributed Gradient Descent with Sparse Communication*, arXiv:2511.06379 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -187,7 +193,7 @@ theorem abs_sub_le_of_fderiv_linear_growth {E : Type*} [NormedAddCommGroup E] [N
               (mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg x))
               (mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg y))
           _ = ‖x‖ + ‖y‖ := by ring
-      exact (hV_grad _).trans (mul_le_mul_of_nonneg_left (by linarith) KD.2))
+      exact (hV_grad _).trans (mul_le_mul_of_nonneg_left (by linarith) KD.val_nonneg))
     (convex_segment x y) (left_mem_segment ℝ x y) (right_mem_segment ℝ x y)
   simpa [Real.norm_eq_abs] using hmvt
 
@@ -195,9 +201,8 @@ theorem abs_sub_le_of_fderiv_linear_growth {E : Type*} [NormedAddCommGroup E] [N
 $\tau \in [t, s]$ ($s - t \le 1$) with the left-endpoint jump state $V(x + g_k(t, x))$. -/
 theorem abs_single_jump_lyapunov_sub_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [CompleteSpace E]
-    {f : ℝ → E → E} {Lf Bf : ℝ≥0}
-    (hf_cont : Continuous (Function.uncurry f))
-    (hf_lip : ∀ t x y, ‖f t x - f t y‖ ≤ Lf * ‖x - y‖)
+    {f : ℝ → E → E} (hfc : ∀ x, Continuous fun s ↦ f s x)
+    {Lf Bf : ℝ≥0} (hf_lip : ∀ s, LipschitzWith Lf (f s))
     (hf_zero : ∀ t, ‖f t 0‖ ≤ Bf)
     {gk : ℝ → E → E} {Lg Bg : ℝ≥0}
     (hgk_cont : Continuous (Function.uncurry gk))
@@ -206,9 +211,9 @@ theorem abs_single_jump_lyapunov_sub_le {E : Type*} [NormedAddCommGroup E] [Norm
     (V : E → ℝ) (hV : ContDiff ℝ 1 V) {KD : ℝ≥0}
     (hV_grad : ∀ x, ‖fderiv ℝ V x‖ ≤ KD * (1 + ‖x‖))
     {t τ s : ℝ} (htτ : t ≤ τ) (hτs : τ ≤ s) (hs1 : s - t ≤ 1) (x : E) :
-    let y := timeDepODEFlow f t x τ
+    let y := ODE.nonautonomousSolution f hfc hf_lip t x τ
     let z := y + gk τ y
-    let w := timeDepODEFlow f τ z s
+    let w := ODE.nonautonomousSolution f hfc hf_lip τ z s
     let C_d : ℝ := ((Lf : ℝ) + 1) * ((Bf : ℝ) + 1) * Real.exp (Lf : ℝ)
     let C_y : ℝ := (1 + (Bf : ℝ)) * Real.exp (Lf : ℝ)
     let C_z : ℝ := (1 + (Lg : ℝ) + (Bg : ℝ)) * (1 + C_y)
@@ -247,7 +252,7 @@ theorem abs_single_jump_lyapunov_sub_le {E : Type*} [NormedAddCommGroup E] [Norm
         (mul_one _))
     exact (mul_le_mul h1 h2 (Real.exp_pos _).le (by positivity)).trans_eq (by dsimp [C_d]; ring)
   have hy_norm : ‖y‖ ≤ C_y * (1 + ‖x‖) := by
-    have h1 := norm_timeDepODEFlow_le_abs hf_cont hf_lip hf_zero t τ x
+    have h1 := norm_nonautonomousSolution_le hfc hf_lip hf_zero t τ x
     have h2 : ‖x‖ + (Bf : ℝ) * |τ - t| ≤ (1 + (Bf : ℝ)) * (1 + ‖x‖) := by
       have hbf : (Bf : ℝ) * |τ - t| ≤ (Bf : ℝ) := by
         simpa using mul_le_mul_of_nonneg_left hτt_1 (NNReal.coe_nonneg Bf)
@@ -262,7 +267,7 @@ theorem abs_single_jump_lyapunov_sub_le {E : Type*} [NormedAddCommGroup E] [Norm
           mul_le_mul h2 h3 (Real.exp_pos _).le (by positivity)
       _ = C_y * (1 + ‖x‖) := by dsimp [C_y]; ring
   have hy_sub : ‖y - x‖ ≤ C_d * (1 + ‖x‖) * (s - t) := by
-    have h1 := norm_timeDepODEFlow_sub_self_le hf_cont hf_lip hf_zero t τ x
+    have h1 := norm_nonautonomousSolution_sub_self_le hfc hf_lip hf_zero t τ x
     have h23 := hode_diff_bnd (τ - t) hτt_1 x
     calc ‖y - x‖
         ≤ ((Lf : ℝ) * (‖x‖ + (Bf : ℝ) * |τ - t|) + (Bf : ℝ)) * |τ - t| *
@@ -290,7 +295,7 @@ theorem abs_single_jump_lyapunov_sub_le {E : Type*} [NormedAddCommGroup E] [Norm
           mul_le_mul_of_nonneg_left h4 (by positivity)
       _ = C_z * (1 + ‖x‖) := by dsimp [C_z]; ring
   have hw_sub : ‖w - z‖ ≤ C_d * (1 + ‖z‖) * (s - t) := by
-    have h1 := norm_timeDepODEFlow_sub_self_le hf_cont hf_lip hf_zero τ s z
+    have h1 := norm_nonautonomousSolution_sub_self_le hfc hf_lip hf_zero τ s z
     have h23 := hode_diff_bnd (s - τ) hsτ_1 z
     calc ‖w - z‖
         ≤ ((Lf : ℝ) * (‖z‖ + (Bf : ℝ) * |s - τ|) + (Bf : ℝ)) * |s - τ| *
@@ -305,7 +310,7 @@ theorem abs_single_jump_lyapunov_sub_le {E : Type*} [NormedAddCommGroup E] [Norm
             (mul_le_mul_of_nonneg_left hz_norm (by positivity)) (sub_nonneg.mpr hts)
       _ = C_d * C_z * (1 + ‖x‖) * (s - t) := by ring
   have hw_norm : ‖w‖ ≤ C_w * (1 + ‖x‖) := by
-    have h1 := norm_timeDepODEFlow_le_abs hf_cont hf_lip hf_zero τ s z
+    have h1 := norm_nonautonomousSolution_le hfc hf_lip hf_zero τ s z
     have h2 : ‖z‖ + (Bf : ℝ) * |s - τ| ≤ (1 + (Bf : ℝ)) * (1 + ‖z‖) := by
       have hbf : (Bf : ℝ) * |s - τ| ≤ (Bf : ℝ) := by
         simpa using mul_le_mul_of_nonneg_left hsτ_1 (NNReal.coe_nonneg Bf)
@@ -381,7 +386,8 @@ theorem abs_single_jump_lyapunov_sub_le {E : Type*} [NormedAddCommGroup E] [Norm
       ≤ (KD : ℝ) * (1 + ‖x + gk t x‖ + ‖w‖) * ‖w - (x + gk t x)‖ := hmvt
     _ ≤ (KD : ℝ) * ((1 + C_w + (1 + (Lg : ℝ) + (Bg : ℝ))) * (1 + ‖x‖)) *
           (C_d * (C_z + 1 + (Lg : ℝ)) * (1 + ‖x‖) * (s - t) + rightOscModulus gk t s x) :=
-        mul_le_mul (mul_le_mul_of_nonneg_left hsum_norm KD.2) hdiff_wz₀ (norm_nonneg _) hmul_nn
+        mul_le_mul (mul_le_mul_of_nonneg_left hsum_norm KD.val_nonneg) hdiff_wz₀
+            (norm_nonneg _) hmul_nn
     _ = C_osc * (C_d * (C_z + 1 + (Lg : ℝ))) * (1 + ‖x‖) ^ 2 * (s - t) +
           C_osc * (1 + ‖x‖) * rightOscModulus gk t s x := by dsimp [C_osc]; ring
     _ ≤ C_osc * (C_d * (C_z + 1 + (Lg : ℝ))) * (2 * (1 + ‖x‖ ^ 2)) * (s - t) +
@@ -428,7 +434,7 @@ theorem ae_tendsto_multiPoissonJumpSDEFlow_nhds {Ω E κ : Type*} {mΩ : Measura
     {f : ℝ → E → E} {Lf Bf : ℝ≥0}
     (hf_cont : Continuous (Function.uncurry f))
     (hf_lip : ∀ t x y, ‖f t x - f t y‖ ≤ Lf * ‖x - y‖)
-    (hf_zero : ∀ t, ‖f t 0‖ ≤ Bf)
+    (_hf_zero : ∀ t, ‖f t 0‖ ≤ Bf)
     (g : κ → ℝ → E → E)
     {N : κ → ℝ≥0 → Ω → ℕ} {r : κ → ℝ≥0}
     (hN : IsFilteredIndepPoisson ℱ P N r)
@@ -541,23 +547,30 @@ theorem ae_tendsto_multiPoissonJumpSDEFlow_nhds {Ω E κ : Type*} {mΩ : Measura
     linarith
   have hconst_sv : ∑ k : κ, N k v₂ ω = ∑ k : κ, N k (s m) ω :=
     (hball hv₂_dist ht_lt_v₂).trans hleft_const
+  have hfc : ∀ x, Continuous fun u ↦ f u x := fun x ↦
+    hf_cont.comp (continuous_id.prodMk continuous_const)
+  have hf_lip' : ∀ u, LipschitzWith Lf (f u) := fun u ↦
+    LipschitzWith.of_dist_le_mul fun x y ↦ by simpa only [dist_eq_norm] using hf_lip u x y
   have hode_cont : Continuous (fun u : ℝ≥0 ↦
-      timeDepODEFlow f (s m : ℝ) (multiPoissonJumpSDEFlow f g N t₀ x₀ (s m) ω) (u : ℝ)) :=
-    (continuous_timeDepODEFlow hf_cont hf_lip hf_zero).comp
-      (continuous_const.prodMk (continuous_const.prodMk NNReal.continuous_coe))
+      ODE.nonautonomousSolution f hfc hf_lip' (s m : ℝ)
+        (multiPoissonJumpSDEFlow f g N t₀ x₀ (s m) ω) (u : ℝ)) :=
+    (ODE.continuous_nonautonomousSolution_apply f hfc hf_lip' (s m : ℝ)
+      (multiPoissonJumpSDEFlow f g N t₀ x₀ (s m) ω)).comp NNReal.continuous_coe
   have ht_eq : multiPoissonJumpSDEFlow f g N t₀ x₀ t ω =
-      timeDepODEFlow f (s m : ℝ) (multiPoissonJumpSDEFlow f g N t₀ x₀ (s m) ω) (t : ℝ) :=
-    multiPoissonJumpSDEFlow_eq_on_const_count hf_cont hf_lip hf_zero g N hpath
+      ODE.nonautonomousSolution f hfc hf_lip' (s m : ℝ)
+        (multiPoissonJumpSDEFlow f g N t₀ x₀ (s m) ω) (t : ℝ) :=
+    multiPoissonJumpSDEFlow_eq_on_const_count hfc hf_lip' g N hpath
       (hs_gt m).le ((hs_lt m).le.trans ht_lt_v₂.le) x₀ hconst_sv t
       ⟨(hs_lt m).le, ht_lt_v₂.le⟩
   have htend_ode : Tendsto (fun u : ℝ≥0 ↦
-      timeDepODEFlow f (s m : ℝ) (multiPoissonJumpSDEFlow f g N t₀ x₀ (s m) ω) (u : ℝ))
+      ODE.nonautonomousSolution f hfc hf_lip' (s m : ℝ)
+        (multiPoissonJumpSDEFlow f g N t₀ x₀ (s m) ω) (u : ℝ))
       (𝓝 t) (𝓝 (multiPoissonJumpSDEFlow f g N t₀ x₀ t ω)) := by
     rw [ht_eq]
     exact hode_cont.continuousAt.tendsto
   refine htend_ode.congr' ?_
   filter_upwards [Ioo_mem_nhds (hs_lt m) ht_lt_v₂] with u hu
-  exact (multiPoissonJumpSDEFlow_eq_on_const_count hf_cont hf_lip hf_zero g N hpath
+  exact (multiPoissonJumpSDEFlow_eq_on_const_count hfc hf_lip' g N hpath
     (hs_gt m).le ((hs_lt m).le.trans ht_lt_v₂.le) x₀ hconst_sv u
     ⟨hu.1.le, hu.2.le⟩).symm
 
@@ -598,7 +611,11 @@ theorem lyapunov_uniform_ae_dom_on_Icc {Ω E κ : Type*} {mΩ : MeasurableSpace 
     hint_exp.const_mul A, ?_⟩
   filter_upwards [ae_isSimpleDisjointCounting hN] with ω hpath s ht₀s hsT
   have hm_path : ∀ k, Monotone (fun u ↦ N k u ω) := (isSimpleDisjointCounting_iff _).mp hpath |>.2.1
-  have hnorm := norm_multiPoissonJumpSDEFlow_le hf_cont hf_lip hf_zero hg_lip hg_zero N ht₀s x₀ ω
+  have hfc : ∀ x, Continuous fun u ↦ f u x := fun x ↦
+    hf_cont.comp (continuous_id.prodMk continuous_const)
+  have hf_lip' : ∀ u, LipschitzWith Lf (f u) := fun u ↦
+    LipschitzWith.of_dist_le_mul fun x y ↦ by simpa only [dist_eq_norm] using hf_lip u x y
+  have hnorm := norm_multiPoissonJumpSDEFlow_le hfc hf_lip' hf_zero hg_lip hg_zero N ht₀s x₀ ω
   have hexp_le : Real.exp (((Lf : ℝ) + (Bf : ℝ)) * ((s : ℝ) - (t₀ : ℝ))) ≤
       Real.exp (((Lf : ℝ) + (Bf : ℝ)) * ((T : ℝ) - (t₀ : ℝ))) :=
     Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left (by linarith [NNReal.coe_le_coe.mpr hsT])

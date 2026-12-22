@@ -56,6 +56,11 @@ relative entropy for time-uniform coin-betting confidence bands:
   `ProbabilityTheory.klDiv_uniformIccMeasure_zero_zero`,
   `ProbabilityTheory.exists_nontrivial_donsker_varadhan_sharp`,
   `ProbabilityTheory.exists_nontrivial_mixtureProcess_martingale_and_supermartingale`.
+
+## References
+
+* Eugenio Clerico, Hamish E Flynn, Patrick Rebeschini, *Uniform mean estimation for monotonic
+  processes*, arXiv:2502.01244 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

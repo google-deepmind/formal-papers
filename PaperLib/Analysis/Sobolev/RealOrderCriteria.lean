@@ -33,6 +33,12 @@ non-vacuity and jump-discontinuity sharpness witnesses.
   function lying in `H^s(Ω)` for all `s ≥ 0`.
 * `MeasureTheory.exists_memHs_quarter_not_memHs_half_step`: on `(-1, 1) ⊆ ℝ`, the Heaviside step
   function lies in `H^{1/4}(-1, 1)` yet fails `H^{1/2}(-1, 1)`.
+
+## References
+
+* Thomas Apel, Philipp Zilk, *Isogeometric analysis of the Laplace eigenvalue problem on
+  circular sectors: Regularity properties, graded meshes & variational crimes*, arXiv:2402.16589
+  (2024) (source licensed under CC0 1.0).
 -/
 
 public section

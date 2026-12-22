@@ -49,6 +49,11 @@ following `[EI22, Section 3]`:
   `BooleanFunction.exists_hasFourierDegreeLE_three_not_norm_fourierLevelProj_le_two`,
   `BooleanFunction.not_forall_norm_fourierLevelProj_le_without_degree`,
   `BooleanFunction.not_forall_sum_pow_div_factorial_le_exp_mul_without_le`.
+
+## References
+
+* Alexandros Eskenazis, Haonan Zhang, *Approximation of polynomials from Walsh tail spaces*,
+  arXiv:2311.09021 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -3,30 +3,32 @@ module
 public import PaperLib.FieldTheory.Galois.ArtinSchreier
 public import PaperLib.RingTheory.WittVector.Truncated
 public import Mathlib.RingTheory.WittVector.Compare
+public import TauCeti.RingTheory.WittVector.PadicInt
+
+import TauCeti.RingTheory.WittVector.Units
 
 /-!
 # Artin–Schreier–Witt Operators, Prime Fixed Subrings, Exact Sequences, and Cyclic `p^n`-Cokernels
 
 Artin–Schreier–Witt theory on `WittVector p R` and `TruncatedWittVector p n R` in characteristic
-`p`: characteristic `p ^ n` and `(ZMod (p ^ n))`-modules; operators `F - id` and `F_n - id`, prime
-Witt embeddings, Frobenius-fixed subrings, and cokernels; intertwining, domain kernel rigidity, and
+`p`: `(ZMod (p ^ n))`-modules; operators `F - id` and `F_n - id`, truncated prime Witt embeddings,
+Frobenius-fixed subrings, and cokernels; intertwining, domain kernel rigidity, and
 `ZMod p × ZMod p` counterexamples; four-way surjectivity `TFAE`, exact sequences, and cokernels.
 
 ## Main declarations
-* `TruncatedWittVector.charP_pow`, `TruncatedWittVector.natCast_pow_char_eq_zero`,
-  `TruncatedWittVector.instModuleZModPow`.
+* `TruncatedWittVector.natCast_pow_char_eq_zero`, `TruncatedWittVector.instModuleZModPow`.
 * `WittVector.artinSchreierWitt`, `TruncatedWittVector.artinSchreierWitt`,
-  `WittVector.primeWittHom`, `TruncatedWittVector.primeWittHom`,
+  `TruncatedWittVector.primeWittHom`,
   `WittVector.frobeniusFixedSubring`, `TruncatedWittVector.frobeniusFixedSubring`,
   `WittVector.ArtinSchreierWittCoker`, `TruncatedWittVector.ArtinSchreierWittCoker`,
   `WittVector.artinSchreierWittCokerMk`, `TruncatedWittVector.artinSchreierWittCokerMk`.
 * `WittVector.padicIntEquivFrobeniusFixedSubring`,
   `TruncatedWittVector.zmodPowEquivFrobeniusFixedSubring`,
-  `WittVector.teichmuller_prod_zmod_mem_ker_and_notMem_range_primeWittHom`,
+  `WittVector.teichmuller_prod_zmod_mem_ker_and_notMem_range_padicIntHom`,
   `TruncatedWittVector.teichmuller_prod_zmod_mem_ker_and_notMem_range_primeWittHom`.
 * `WittVector.artinSchreierWitt_surjective_tfae`, `WittVector.artinSchreierWitt_surjective_iff`,
   `TruncatedWittVector.artinSchreierWitt_surjective_iff`,
-  `WittVector.exact_primeWittHom_artinSchreierWitt`,
+  `WittVector.exact_padicIntHom_artinSchreierWitt`,
   `TruncatedWittVector.exact_primeWittHom_artinSchreierWitt`,
   `WittVector.artinSchreierWittCokerZModAddEquiv`,
   `TruncatedWittVector.artinSchreierWittCokerOneLinearEquiv`,
@@ -41,17 +43,9 @@ namespace TruncatedWittVector
 section CharPPow
 variable (p n : ℕ) [Fact p.Prime] (R : Type*) [CommRing R] [CharP R p]
 
-/-- **Prime-power characteristic of truncated Witt rings**: for any prime `p`, `n : ℕ`, and
-commutative ring `R` of characteristic `p`, `TruncatedWittVector p n R` has characteristic
-`p ^ n`. -/
-theorem charP_pow : CharP (TruncatedWittVector p n R) (p ^ n) :=
-  have := charP_zmod p n
-  charP_of_injective_ringHom
-    (map_injective (ZMod.castHom dvd_rfl R) (ZMod.castHom_injective R)) (p ^ n)
-
 /-- In `TruncatedWittVector p n R` over a characteristic-`p` ring `R`, `(p ^ n : W_n(R)) = 0`. -/
 theorem natCast_pow_char_eq_zero : ((p ^ n : ℕ) : TruncatedWittVector p n R) = 0 :=
-  @CharP.cast_eq_zero _ _ _ (charP_pow p n R)
+  CharP.cast_eq_zero (TruncatedWittVector p n R) (p ^ n)
 
 /-- Scoped `(ZMod (p ^ n))`-module structure on `TruncatedWittVector p n R` when `R` has
 characteristic `p`. Declared `scoped` to avoid a `SMul` diamond with `Algebra` structures (such as
@@ -88,21 +82,6 @@ variable {p R} in
 @[grind =] theorem coeff_zero_artinSchreierWitt [CharP R p] (x : 𝕎 R) :
     (artinSchreierWitt p R x).coeff 0 = x.coeff 0 ^ p - x.coeff 0 := by
   rw [artinSchreierWitt_apply, sub_coeff_zero, coeff_frobenius_charP]
-
-/-- The canonical prime Witt ring homomorphism `ℤ_[p] →+* WittVector p R` over a commutative ring
-`R` of characteristic `p`. -/
-noncomputable def primeWittHom [CharP R p] : ℤ_[p] →+* 𝕎 R :=
-  (WittVector.map (ZMod.castHom dvd_rfl R)).comp (WittVector.fromPadicInt p)
-
-/-- Unfolding equation for `WittVector.primeWittHom`. -/
-theorem primeWittHom_def [CharP R p] :
-    primeWittHom p R =
-      (WittVector.map (ZMod.castHom dvd_rfl R)).comp (WittVector.fromPadicInt p) := rfl
-
-/-- The prime Witt homomorphism `ι_R : ℤ_[p] →+* WittVector p R` is injective for every commutative
-ring `R` of prime characteristic `p`. -/
-theorem primeWittHom_injective [CharP R p] : Function.Injective (primeWittHom p R) :=
-  (WittVector.map_injective _ (ZMod.castHom_injective R)).comp (WittVector.equiv p).symm.injective
 
 /-- The Frobenius-fixed subring `W(R)^{F = 1} = {x ∈ W(R) | F(x) = x}` of `WittVector p R`. -/
 noncomputable def frobeniusFixedSubring : Subring (𝕎 R) :=
@@ -201,34 +180,37 @@ variable {p n R} in
 @[grind =] theorem coeff_zero_artinSchreierWitt [NeZero n] (x : TruncatedWittVector p n R) :
     (artinSchreierWitt p n R x).coeff 0 = x.coeff 0 ^ p - x.coeff 0 := by
   simpa only [constantCoeff_apply, coeff_frobeniusEnd, artinSchreierWitt_apply] using
-    map_sub (constantCoeff p n R) (frobeniusEnd x) x
+    map_sub (constantCoeff (p := p) (A := R) (n := n)) (frobeniusEnd x) x
 
 /-- The canonical truncated prime Witt ring homomorphism `ZMod (p ^ n) →+* W_n(R)` over a
 characteristic-`p` commutative ring `R`. -/
 noncomputable def primeWittHom : ZMod (p ^ n) →+* TruncatedWittVector p n R :=
-  (map (ZMod.castHom dvd_rfl R)).comp (zmodEquivTrunc p n).toRingHom
+  (map n (ZMod.castHom dvd_rfl R)).comp (zmodEquivTrunc p n).toRingHom
 
 /-- Unfolding equation for `TruncatedWittVector.primeWittHom`. -/
 theorem primeWittHom_def :
-    primeWittHom p n R = (map (ZMod.castHom dvd_rfl R)).comp (zmodEquivTrunc p n).toRingHom := rfl
+    primeWittHom p n R = (map n (ZMod.castHom dvd_rfl R)).comp (zmodEquivTrunc p n).toRingHom := rfl
 
 /-- The truncated prime Witt homomorphism `ι_{R, n} : ZMod (p ^ n) →+* TruncatedWittVector p n R`
 is injective for every `n : ℕ` and every commutative ring `R` of prime characteristic `p`. -/
 theorem primeWittHom_injective : Function.Injective (primeWittHom p n R) :=
-  (map_injective (ZMod.castHom dvd_rfl R) (ZMod.castHom_injective R)).comp
+  (map_injective n (ZMod.castHom dvd_rfl R) (ZMod.castHom_injective R)).comp
     (zmodEquivTrunc p n).injective
 
 variable {p n R} in
-/-- Truncating `WittVector.primeWittHom p R c` to length `n` agrees with
+/-- Truncating `TauCeti.WittVector.padicIntHom p R c` to length `n` agrees with
 `TruncatedWittVector.primeWittHom p n R (PadicInt.toZModPow n c)`. -/
-@[simp, grind =] theorem wittVector_truncate_primeWittHom (c : ℤ_[p]) :
-    WittVector.truncate n (WittVector.primeWittHom p R c) =
+@[simp, grind =] theorem wittVector_truncate_padicIntHom (c : ℤ_[p]) :
+    WittVector.truncate n (TauCeti.WittVector.padicIntHom p R c) =
       primeWittHom p n R (PadicInt.toZModPow n c) := by
-  rw [WittVector.primeWittHom_def, RingHom.comp_apply, ← map_wittVector_truncate]
   have htr : WittVector.truncate n (WittVector.fromPadicInt p c) =
       zmodEquivTrunc p n (PadicInt.toZModPow n c) := by
     rw [WittVector.fromPadicInt, WittVector.truncate_lift]; rfl
-  rw [htr]; rfl
+  ext i
+  rw [WittVector.coeff_truncate, TauCeti.WittVector.coeff_padicIntHom, primeWittHom_def,
+    RingHom.comp_apply, RingEquiv.coe_toRingHom, map_coeff]
+  simpa only [WittVector.coeff_truncate] using
+    congrArg (fun x ↦ ZMod.castHom dvd_rfl R (coeff i x)) htr
 
 variable {p n R} in
 /-- Compatibility of `TruncatedWittVector.primeWittHom` with truncation `W_m(R) →+* W_n(R)` for
@@ -237,7 +219,7 @@ variable {p n R} in
     truncate hm (primeWittHom p m R c) =
       primeWittHom p n R (ZMod.castHom (pow_dvd_pow p hm) (ZMod (p ^ n)) c) := by
   rw [primeWittHom_def, RingHom.comp_apply, ← map_truncate]
-  exact congrArg (map (ZMod.castHom dvd_rfl R)) (commutes' p n hm c)
+  exact congrArg (map n (ZMod.castHom dvd_rfl R)) (commutes' p n hm c)
 
 /-- The Frobenius-fixed subring `W_n(R)^{F_n = 1} = {x ∈ W_n(R) | F_n(x) = x}` of
 `TruncatedWittVector p n R`. -/
@@ -352,12 +334,12 @@ variable {p n m k : ℕ} [Fact p.Prime] {R S : Type*} [CommRing R] [CommRing S]
     truncate hm (artinSchreierWitt p m R x) = artinSchreierWitt p n R (truncate hm x) := by
   rw [artinSchreierWitt_apply, artinSchreierWitt_apply, map_sub, truncate_frobeniusEnd]
 
-/-- Functorial pushforward `TruncatedWittVector.map f` along any ring homomorphism `f : R →+* S`
+/-- Functorial pushforward `TruncatedWittVector.map n f` along any ring homomorphism `f : R →+* S`
 between characteristic-`p` rings intertwines `TruncatedWittVector.artinSchreierWitt`. -/
 @[grind =] theorem map_artinSchreierWitt (f : R →+* S) (x : TruncatedWittVector p n R) :
-    map f (artinSchreierWitt p n R x) = artinSchreierWitt p n S (map f x) := by
+    map n f (artinSchreierWitt p n R x) = artinSchreierWitt p n S (map n f x) := by
   rw [artinSchreierWitt_apply, artinSchreierWitt_apply, map_sub]
-  congr 1; ext i; rw [coeff_map, coeff_frobeniusEnd, coeff_frobeniusEnd, coeff_map, map_pow]
+  congr 1; ext i; rw [map_coeff, coeff_frobeniusEnd, coeff_frobeniusEnd, map_coeff, map_pow]
 
 /-- `TruncatedWittVector.artinSchreierWitt` commutes with `TruncatedWittVector.verschiebung`. -/
 @[grind =] theorem artinSchreierWitt_verschiebung (x : TruncatedWittVector p n R) :
@@ -372,13 +354,13 @@ between characteristic-`p` rings intertwines `TruncatedWittVector.artinSchreierW
       verschiebungIterate n (artinSchreierWitt p k R y) := by
   rw [artinSchreierWitt_apply, artinSchreierWitt_apply, map_sub, verschiebungIterate_frobeniusEnd]
 
-/-- Under `TruncatedWittVector.lengthOneRingEquiv : W_1(R) ≃+* R`, `artinSchreierWitt p 1 R`
+/-- Under `TruncatedWittVector.oneEquiv p R : W_1(R) ≃+* R`, `artinSchreierWitt p 1 R`
 corresponds to the scalar Artin–Schreier map `ExpChar.artinSchreierHom R p` (`r ↦ r ^ p - r`). -/
-@[grind =] theorem lengthOneRingEquiv_artinSchreierWitt (x : TruncatedWittVector p 1 R) :
-    lengthOneRingEquiv (artinSchreierWitt p 1 R x) =
-      ExpChar.artinSchreierHom R p (lengthOneRingEquiv x) := by
-  rw [artinSchreierWitt_apply, map_sub, lengthOneRingEquiv_apply, coeff_frobeniusEnd,
-    lengthOneRingEquiv_apply, ExpChar.artinSchreierHom_apply]
+@[grind =] theorem oneEquiv_artinSchreierWitt (x : TruncatedWittVector p 1 R) :
+    oneEquiv p R (artinSchreierWitt p 1 R x) =
+      ExpChar.artinSchreierHom R p (oneEquiv p R x) := by
+  rw [artinSchreierWitt_apply, map_sub, oneEquiv_apply, coeff_frobeniusEnd,
+    oneEquiv_apply, ExpChar.artinSchreierHom_apply]
 end Intertwining
 end TruncatedWittVector
 
@@ -404,28 +386,22 @@ characteristic-`p` rings intertwines `WittVector.artinSchreierWitt`. -/
 @[simp, grind =] theorem artinSchreierWitt_zmod_eq_zero : artinSchreierWitt p (ZMod p) = 0 := by
   ext x i; rw [artinSchreierWitt_apply, frobenius_zmodp, sub_self, AddMonoidHom.zero_apply]
 
-/-- Every image of `WittVector.primeWittHom p R` is fixed by `WittVector.frobenius`. -/
-@[simp, grind =] theorem frobenius_primeWittHom (c : ℤ_[p]) :
-    frobenius (primeWittHom p R c) = primeWittHom p R c := by
-  have h := map_artinSchreierWitt (ZMod.castHom dvd_rfl R) (fromPadicInt p c)
-  rw [artinSchreierWitt_zmod_eq_zero, AddMonoidHom.zero_apply, map_zero, eq_comm,
-    artinSchreierWitt_apply, sub_eq_zero] at h
-  exact h
-
-/-- The image of `WittVector.primeWittHom p R` lies in `(WittVector.artinSchreierWitt p R).ker`. -/
-theorem primeWittHom_mem_ker_artinSchreierWitt (c : ℤ_[p]) :
-    primeWittHom p R c ∈ (artinSchreierWitt p R).ker := by
+/-- The image of `TauCeti.WittVector.padicIntHom p R` lies in
+`(WittVector.artinSchreierWitt p R).ker`. -/
+theorem padicIntHom_mem_ker_artinSchreierWitt (c : ℤ_[p]) :
+    TauCeti.WittVector.padicIntHom p R c ∈ (artinSchreierWitt p R).ker := by
   rw [ker_artinSchreierWitt, Subring.mem_toAddSubgroup, mem_frobeniusFixedSubring_iff]
-  exact frobenius_primeWittHom c
+  exact TauCeti.WittVector.frobenius_padicIntHom p R c
 
 /-- Whenever every Frobenius-fixed element `r ^ p = r` in `R` lies in the prime subring
-`Set.range (ZMod.castHom dvd_rfl R)`, the range of `WittVector.primeWittHom p R` equals
+`Set.range (ZMod.castHom dvd_rfl R)`, the range of `TauCeti.WittVector.padicIntHom p R` equals
 `WittVector.frobeniusFixedSubring p R`. -/
-theorem range_primeWittHom_eq_frobeniusFixedSubring_of_forall_pow_eq
+theorem range_padicIntHom_eq_frobeniusFixedSubring_of_forall_pow_eq
     (hfix : ∀ r : R, r ^ p = r → r ∈ Set.range (ZMod.castHom dvd_rfl R)) :
-    (primeWittHom p R).range = frobeniusFixedSubring p R := by
+    (TauCeti.WittVector.padicIntHom p R).range = frobeniusFixedSubring p R := by
   ext x
-  refine ⟨fun ⟨c, hc⟩ ↦ hc ▸ mem_frobeniusFixedSubring_iff.mpr (frobenius_primeWittHom c),
+  refine ⟨fun ⟨c, hc⟩ ↦ hc ▸ mem_frobeniusFixedSubring_iff.mpr
+      (TauCeti.WittVector.frobenius_padicIntHom p R c),
     fun hx ↦ ?_⟩
   rw [mem_frobeniusFixedSubring_iff] at hx
   have hcoord : ∀ i : ℕ, ∃ a : ZMod p, ZMod.castHom dvd_rfl R a = x.coeff i := fun i ↦
@@ -433,16 +409,18 @@ theorem range_primeWittHom_eq_frobeniusFixedSubring_of_forall_pow_eq
   let w : 𝕎 (ZMod p) := mk p fun i ↦ (hcoord i).choose
   refine ⟨toPadicInt p w, ?_⟩
   have hw : fromPadicInt p (toPadicInt p w) = w := fromPadicInt_comp_toPadicInt_ext p w
-  rw [primeWittHom_def, RingHom.comp_apply, hw]
-  ext i; rw [map_coeff]; exact (hcoord i).choose_spec
+  ext i
+  rw [TauCeti.WittVector.coeff_padicIntHom, hw]
+  exact (hcoord i).choose_spec
 
 /-- Under `∀ r : R, r ^ p = r → r ∈ Set.range (ZMod.castHom dvd_rfl R)`, the additive kernel of
-`WittVector.artinSchreierWitt p R` equals `(WittVector.primeWittHom p R).toAddMonoidHom.range`. -/
-theorem ker_artinSchreierWitt_eq_range_primeWittHom_of_forall_pow_eq
+`WittVector.artinSchreierWitt p R` equals
+`(TauCeti.WittVector.padicIntHom p R).toAddMonoidHom.range`. -/
+theorem ker_artinSchreierWitt_eq_range_padicIntHom_of_forall_pow_eq
     (hfix : ∀ r : R, r ^ p = r → r ∈ Set.range (ZMod.castHom dvd_rfl R)) :
-    (artinSchreierWitt p R).ker = (primeWittHom p R).toAddMonoidHom.range := by
+    (artinSchreierWitt p R).ker = (TauCeti.WittVector.padicIntHom p R).toAddMonoidHom.range := by
   rw [ker_artinSchreierWitt,
-    ← range_primeWittHom_eq_frobeniusFixedSubring_of_forall_pow_eq hfix]; rfl
+    ← range_padicIntHom_eq_frobeniusFixedSubring_of_forall_pow_eq hfix]; rfl
 section Domain
 variable [IsDomain R]
 
@@ -452,18 +430,18 @@ private theorem pow_char_eq_self_iff_mem_range_zmodCast (r : R) :
     rw [TauCeti.mem_frobeniusFixedSubring, pow_one]
   rw [hmem, ExpChar.frobeniusFixedSubring_one_eq_range_castHom R p]; exact RingHom.mem_range
 
-/-- Over an integral domain `R` of characteristic `p`, `(WittVector.primeWittHom p R).range` equals
-`WittVector.frobeniusFixedSubring p R`. -/
-theorem range_primeWittHom_eq_frobeniusFixedSubring :
-    (primeWittHom p R).range = frobeniusFixedSubring p R :=
-  range_primeWittHom_eq_frobeniusFixedSubring_of_forall_pow_eq fun r hr ↦
+/-- Over an integral domain `R` of characteristic `p`, `(TauCeti.WittVector.padicIntHom p R).range`
+equals `WittVector.frobeniusFixedSubring p R`. -/
+theorem range_padicIntHom_eq_frobeniusFixedSubring :
+    (TauCeti.WittVector.padicIntHom p R).range = frobeniusFixedSubring p R :=
+  range_padicIntHom_eq_frobeniusFixedSubring_of_forall_pow_eq fun r hr ↦
     (pow_char_eq_self_iff_mem_range_zmodCast r).mp hr
 
 /-- Over an integral domain `R` of characteristic `p`, `(WittVector.artinSchreierWitt p R).ker`
-equals `(WittVector.primeWittHom p R).toAddMonoidHom.range`. -/
-theorem ker_artinSchreierWitt_eq_range_primeWittHom :
-    (artinSchreierWitt p R).ker = (primeWittHom p R).toAddMonoidHom.range :=
-  ker_artinSchreierWitt_eq_range_primeWittHom_of_forall_pow_eq fun r hr ↦
+equals `(TauCeti.WittVector.padicIntHom p R).toAddMonoidHom.range`. -/
+theorem ker_artinSchreierWitt_eq_range_padicIntHom :
+    (artinSchreierWitt p R).ker = (TauCeti.WittVector.padicIntHom p R).toAddMonoidHom.range :=
+  ker_artinSchreierWitt_eq_range_padicIntHom_of_forall_pow_eq fun r hr ↦
     (pow_char_eq_self_iff_mem_range_zmodCast r).mp hr
 
 variable (p R) in
@@ -471,26 +449,28 @@ variable (p R) in
 domain `R` of characteristic `p`. -/
 noncomputable def padicIntEquivFrobeniusFixedSubring : ℤ_[p] ≃+* frobeniusFixedSubring p R :=
   RingEquiv.ofBijective
-    ((primeWittHom p R).codRestrict (frobeniusFixedSubring p R) fun c ↦
-      mem_frobeniusFixedSubring_iff.mpr (frobenius_primeWittHom c))
-    ⟨fun a b hab ↦ primeWittHom_injective p R (congrArg Subtype.val hab), fun y ↦ by
-      have hy : (y : 𝕎 R) ∈ (primeWittHom p R).range := by
-        rw [range_primeWittHom_eq_frobeniusFixedSubring]; exact y.2
+    ((TauCeti.WittVector.padicIntHom p R).codRestrict (frobeniusFixedSubring p R) fun c ↦
+      mem_frobeniusFixedSubring_iff.mpr (TauCeti.WittVector.frobenius_padicIntHom p R c))
+    ⟨fun a b hab ↦ TauCeti.WittVector.padicIntHom_injective p R (congrArg Subtype.val hab),
+      fun y ↦ by
+      have hy : (y : 𝕎 R) ∈ (TauCeti.WittVector.padicIntHom p R).range := by
+        rw [range_padicIntHom_eq_frobeniusFixedSubring]; exact y.property
       obtain ⟨c, hc⟩ := hy; exact ⟨c, Subtype.ext hc⟩⟩
 
 /-- Underlying ring homomorphism of `WittVector.padicIntEquivFrobeniusFixedSubring`. -/
 theorem padicIntEquivFrobeniusFixedSubring_def :
     (padicIntEquivFrobeniusFixedSubring p R).toRingHom =
-      (primeWittHom p R).codRestrict (frobeniusFixedSubring p R) fun c ↦
-        mem_frobeniusFixedSubring_iff.mpr (frobenius_primeWittHom c) := rfl
+      (TauCeti.WittVector.padicIntHom p R).codRestrict (frobeniusFixedSubring p R) fun c ↦
+        mem_frobeniusFixedSubring_iff.mpr (TauCeti.WittVector.frobenius_padicIntHom p R c) := rfl
 
 @[simp, grind =] theorem coe_padicIntEquivFrobeniusFixedSubring_apply (c : ℤ_[p]) :
     ((padicIntEquivFrobeniusFixedSubring p R c : frobeniusFixedSubring p R) : 𝕎 R) =
-      primeWittHom p R c := rfl
+      TauCeti.WittVector.padicIntHom p R c := rfl
 
-@[simp, grind =] theorem padicIntEquivFrobeniusFixedSubring_symm_primeWittHom (c : ℤ_[p]) :
+@[simp, grind =] theorem padicIntEquivFrobeniusFixedSubring_symm_padicIntHom (c : ℤ_[p]) :
     (padicIntEquivFrobeniusFixedSubring p R).symm
-      ⟨primeWittHom p R c, frobenius_primeWittHom c⟩ = c := by
+      ⟨TauCeti.WittVector.padicIntHom p R c, TauCeti.WittVector.frobenius_padicIntHom p R c⟩ =
+        c := by
   apply (padicIntEquivFrobeniusFixedSubring p R).injective
   ext1; rw [RingEquiv.apply_symm_apply, coe_padicIntEquivFrobeniusFixedSubring_apply]
 end Domain
@@ -504,13 +484,13 @@ private theorem zmodCast_prod_ne_one_zero [CharP (ZMod p × ZMod p) p] (a : ZMod
 
 variable (p) in
 /-- **Disconnected counterexample on `W(ZMod p × ZMod p)`**: the Teichmüller idempotent
-`teichmuller p (1, 0)` lies in `ker(artinSchreierWitt)` yet outside `Set.range(primeWittHom)`. -/
-theorem teichmuller_prod_zmod_mem_ker_and_notMem_range_primeWittHom :
+`teichmuller p (1, 0)` lies in `ker(artinSchreierWitt)` yet outside `Set.range(padicIntHom)`. -/
+theorem teichmuller_prod_zmod_mem_ker_and_notMem_range_padicIntHom :
     let _ : CharP (ZMod p × ZMod p) p := Prod.charP (ZMod p) (ZMod p) p
     teichmuller p ((1, 0) : ZMod p × ZMod p) ∈
         (artinSchreierWitt p (ZMod p × ZMod p)).ker ∧
       teichmuller p ((1, 0) : ZMod p × ZMod p) ∉
-        Set.range (primeWittHom p (ZMod p × ZMod p)) := by
+        Set.range (TauCeti.WittVector.padicIntHom p (ZMod p × ZMod p)) := by
   let _ : CharP (ZMod p × ZMod p) p := Prod.charP (ZMod p) (ZMod p) p
   refine ⟨?_, ?_⟩
   · rw [ker_artinSchreierWitt, Subring.mem_toAddSubgroup, mem_frobeniusFixedSubring_iff,
@@ -519,7 +499,7 @@ theorem teichmuller_prod_zmod_mem_ker_and_notMem_range_primeWittHom :
       Prod.ext (one_pow p) (zero_pow (Fact.out : p.Prime).ne_zero)]
   · rintro ⟨c, hc⟩
     have h0 := congrArg (fun x : WittVector p (ZMod p × ZMod p) ↦ x.coeff 0) hc
-    rw [primeWittHom_def, RingHom.comp_apply, map_coeff, teichmuller_coeff_zero] at h0
+    rw [TauCeti.WittVector.coeff_padicIntHom, teichmuller_coeff_zero] at h0
     exact zmodCast_prod_ne_one_zero _ h0
 end IntertwiningAndRigidity
 end WittVector
@@ -571,7 +551,7 @@ theorem range_primeWittHom_eq_frobeniusFixedSubring_of_forall_pow_eq
   have hw : (zmodEquivTrunc p n).toRingHom ((zmodEquivTrunc p n).symm w) = w :=
     RingEquiv.apply_symm_apply (zmodEquivTrunc p n) w
   rw [primeWittHom_def, RingHom.comp_apply, hw]
-  ext i; rw [coeff_map, coeff_mk]; exact (hcoord i).choose_spec
+  ext i; rw [map_coeff, coeff_mk]; exact (hcoord i).choose_spec
 
 /-- Under `∀ r : R, r ^ p = r → r ∈ Set.range (ZMod.castHom dvd_rfl R)`, the additive kernel of
 `TruncatedWittVector.artinSchreierWitt p n R` equals
@@ -610,7 +590,7 @@ noncomputable def zmodPowEquivFrobeniusFixedSubring :
       mem_frobeniusFixedSubring_iff.mpr (frobeniusEnd_primeWittHom c))
     ⟨fun a b hab ↦ primeWittHom_injective p n R (congrArg Subtype.val hab), fun y ↦ by
       have hy : (y : TruncatedWittVector p n R) ∈ (primeWittHom p n R).range := by
-        rw [range_primeWittHom_eq_frobeniusFixedSubring]; exact y.2
+        rw [range_primeWittHom_eq_frobeniusFixedSubring]; exact y.property
       obtain ⟨c, hc⟩ := hy; exact ⟨c, Subtype.ext hc⟩⟩
 
 /-- Underlying ring homomorphism of `TruncatedWittVector.zmodPowEquivFrobeniusFixedSubring`. -/
@@ -651,7 +631,7 @@ theorem teichmuller_prod_zmod_mem_ker_and_notMem_range_primeWittHom [NeZero n] :
     · rw [coeff_teichmuller_of_ne_zero _ hi0, zero_pow (Fact.out : p.Prime).ne_zero]
   · rintro ⟨c, hc⟩
     have h0 := congrArg (coeff 0) hc
-    rw [primeWittHom_def, RingHom.comp_apply, coeff_map, coeff_teichmuller_zero] at h0
+    rw [primeWittHom_def, RingHom.comp_apply, map_coeff, coeff_teichmuller_zero] at h0
     exact WittVector.zmodCast_prod_ne_one_zero _ h0
 end Rigidity
 end TruncatedWittVector
@@ -768,11 +748,12 @@ theorem artinSchreierWitt_surjective_iff :
   (artinSchreierWitt_surjective_tfae p R).out 4 1
 
 /-- Exactness at the middle term `W(K)` of the Artin–Schreier–Witt sequence
-`0 → ℤ_[p] →[primeWittHom] W(K) →[artinSchreierWitt] W(K) → 0` over any integral domain `K` of
+`0 → ℤ_[p] →[padicIntHom] W(K) →[artinSchreierWitt] W(K) → 0` over any integral domain `K` of
 characteristic `p` (in particular any field `K` of characteristic `p`). -/
-theorem exact_primeWittHom_artinSchreierWitt (K : Type*) [CommRing K] [IsDomain K] [CharP K p] :
-    Function.Exact (primeWittHom p K).toAddMonoidHom (artinSchreierWitt p K) := fun _ ↦ by
-  rw [← AddMonoidHom.mem_ker, ker_artinSchreierWitt_eq_range_primeWittHom]
+theorem exact_padicIntHom_artinSchreierWitt (K : Type*) [CommRing K] [IsDomain K] [CharP K p] :
+    Function.Exact (TauCeti.WittVector.padicIntHom p K).toAddMonoidHom
+      (artinSchreierWitt p K) := fun _ ↦ by
+  rw [← AddMonoidHom.mem_ker, ker_artinSchreierWitt_eq_range_padicIntHom]
   exact AddMonoidHom.mem_range
 
 /-- Over an Artin–Schreier-closed field `K` of characteristic `p` (including every separably closed
@@ -884,48 +865,49 @@ theorem artinSchreierWitt_surjective_of_isArtinSchreierClosed (K : Type*) [Field
   exact h01.mp ((Field.isArtinSchreierClosed_iff_surjective_artinSchreierHom K p).mp hK) n
 
 /-- **Length-`1` Artin–Schreier–Witt cokernel comparison**: for every field `K` of characteristic
-`p`, `lengthOneRingEquiv` induces a canonical `(ZMod p)`-linear isomorphism
+`p`, `oneEquiv p K` induces a canonical `(ZMod p)`-linear isomorphism
 `ArtinSchreierWittCoker p 1 K ≃ₗ[ZMod p] Field.ArtinSchreierCoker K p`. -/
 noncomputable def artinSchreierWittCokerOneLinearEquiv (K : Type*) [Field K] [CharP K p] :
     ArtinSchreierWittCoker p 1 K ≃ₗ[ZMod p] Field.ArtinSchreierCoker K p :=
   let toHom : ArtinSchreierWittCoker p 1 K →+ Field.ArtinSchreierCoker K p :=
     QuotientAddGroup.lift (artinSchreierWitt p 1 K).range
-      ((Field.artinSchreierCokerMk K p).comp lengthOneRingEquiv.toAddMonoidHom)
+      ((Field.artinSchreierCokerMk K p).comp (oneEquiv p K).toAddMonoidHom)
       (by
         rintro _ ⟨x, rfl⟩
-        change Field.artinSchreierCokerMk K p (lengthOneRingEquiv (artinSchreierWitt p 1 K x)) = 0
-        rw [lengthOneRingEquiv_artinSchreierWitt, Field.artinSchreierCokerMk_artinSchreierHom])
+        change Field.artinSchreierCokerMk K p (oneEquiv p K (artinSchreierWitt p 1 K x)) = 0
+        rw [oneEquiv_artinSchreierWitt, Field.artinSchreierCokerMk_artinSchreierHom])
   let invHom : Field.ArtinSchreierCoker K p →+ ArtinSchreierWittCoker p 1 K :=
     QuotientAddGroup.lift (ExpChar.artinSchreierHom K p).range
-      ((artinSchreierWittCokerMk p 1 K).comp lengthOneRingEquiv.symm.toAddMonoidHom)
+      ((artinSchreierWittCokerMk p 1 K).comp (oneEquiv p K).symm.toAddMonoidHom)
       (by
         rintro _ ⟨r, rfl⟩
         change artinSchreierWittCokerMk p 1 K
-          (lengthOneRingEquiv.symm (ExpChar.artinSchreierHom K p r)) = 0
+          ((oneEquiv p K).symm (ExpChar.artinSchreierHom K p r)) = 0
         rw [artinSchreierWittCokerMk_eq_zero_iff]
-        exact ⟨lengthOneRingEquiv.symm r, lengthOneRingEquiv.injective <| by
-          rw [← artinSchreierWitt_apply, lengthOneRingEquiv_artinSchreierWitt,
+        exact ⟨(oneEquiv p K).symm r, (oneEquiv p K).injective <| by
+          rw [← artinSchreierWitt_apply, oneEquiv_artinSchreierWitt,
             RingEquiv.apply_symm_apply, RingEquiv.apply_symm_apply]⟩)
   { toHom.toZModLinearMap p with
     invFun := invHom
     left_inv := fun q ↦ by
       obtain ⟨x, rfl⟩ := artinSchreierWittCokerMk_surjective p 1 K q
-      change artinSchreierWittCokerMk p 1 K (lengthOneRingEquiv.symm (lengthOneRingEquiv x)) = _
+      change artinSchreierWittCokerMk p 1 K ((oneEquiv p K).symm (oneEquiv p K x)) = _
       rw [RingEquiv.symm_apply_apply]
     right_inv := fun q ↦ by
       obtain ⟨r, rfl⟩ := Field.artinSchreierCokerMk_surjective K p q
-      change Field.artinSchreierCokerMk K p (lengthOneRingEquiv (lengthOneRingEquiv.symm r)) = _
+      change Field.artinSchreierCokerMk K p (oneEquiv p K ((oneEquiv p K).symm r)) = _
       rw [RingEquiv.apply_symm_apply] }
 
 @[simp, grind =] theorem artinSchreierWittCokerOneLinearEquiv_mk {K : Type*} [Field K] [CharP K p]
     (x : TruncatedWittVector p 1 K) :
     artinSchreierWittCokerOneLinearEquiv p K (artinSchreierWittCokerMk p 1 K x) =
-      Field.artinSchreierCokerMk K p (x.coeff 0) := rfl
+      Field.artinSchreierCokerMk K p (x.coeff 0) :=
+  congrArg (Field.artinSchreierCokerMk K p) (oneEquiv_apply x)
 
 @[simp, grind =] theorem artinSchreierWittCokerOneLinearEquiv_symm_mk {K : Type*} [Field K]
     [CharP K p] (r : K) :
     (artinSchreierWittCokerOneLinearEquiv p K).symm (Field.artinSchreierCokerMk K p r) =
-      artinSchreierWittCokerMk p 1 K (lengthOneRingEquiv.symm r) := rfl
+      artinSchreierWittCokerMk p 1 K ((oneEquiv p K).symm r) := rfl
 
 /-- Over the finite prime field `ZMod p`, `ArtinSchreierWittCoker p n (ZMod p)` is canonically
 isomorphic as a `(ZMod (p ^ n))`-module to `ZMod (p ^ n)`. -/

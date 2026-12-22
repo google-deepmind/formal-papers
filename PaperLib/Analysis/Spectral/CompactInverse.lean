@@ -64,6 +64,12 @@ compact inverse on arbitrary `RCLike` Hilbert spaces `X` (both finite- and infin
   `LinearPMap.isSelfAdjoint_harmonicMulOp`, `LinearPMap.isPositiveDefinite_harmonicMulOp`,
   `LinearPMap.hasCompactInverse_harmonicMulOp`, `LinearPMap.harmonicMulOp_domain_ne_top`,
   `LinearPMap.idPMap_lp_nat_real_sharpness_witness`.
+
+## References
+
+* Ravshan Ashurov, Masahiro Yamamoto, *Uniqueness for an inverse problem of determining order
+  and temporal factor of the source for time-fractional evolution equations*, arXiv:2606.31113
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -121,17 +127,18 @@ theorem IsPositiveDefinite.injective {A : X →ₗ.[𝕜] X} (hA : A.IsPositiveD
     rw [hx, inner_zero_right, _root_.map_zero]
   exact hpos.ne' hzero
 
-/-- A partial linear map `A : X →ₗ.[𝕜] X` has a *compact inverse* if `0 ∈ A.resolventSet` and
-`A.resolvent 0` is a compact operator. -/
+/-- A partial linear map `A : X →ₗ.[𝕜] X` has a *compact inverse* if
+`0 ∈ A.continuousResolventSet` and `A.resolvent 0` is a compact operator. -/
 def HasCompactInverse (A : X →ₗ.[𝕜] X) : Prop :=
-  (0 : 𝕜) ∈ A.resolventSet ∧ IsCompactOperator (A.resolvent 0)
+  (0 : 𝕜) ∈ A.continuousResolventSet ∧ IsCompactOperator (A.resolvent 0)
 
 theorem hasCompactInverse_def (A : X →ₗ.[𝕜] X) :
-    A.HasCompactInverse ↔ (0 : 𝕜) ∈ A.resolventSet ∧ IsCompactOperator (A.resolvent 0) :=
+    A.HasCompactInverse ↔
+      (0 : 𝕜) ∈ A.continuousResolventSet ∧ IsCompactOperator (A.resolvent 0) :=
   Iff.rfl
 
 theorem HasCompactInverse.zero_mem_resolventSet {A : X →ₗ.[𝕜] X} (h : A.HasCompactInverse) :
-    (0 : 𝕜) ∈ A.resolventSet :=
+    (0 : 𝕜) ∈ A.continuousResolventSet :=
   h.1
 
 theorem HasCompactInverse.isCompactOperator_resolvent_zero {A : X →ₗ.[𝕜] X}
@@ -144,7 +151,7 @@ theorem HasCompactInverse.hasCompactResolvent {A : X →ₗ.[𝕜] X} (h : A.Has
   HasCompactResolvent.of_isCompactOperator_resolvent h.1 h.2
 
 theorem hasCompactInverse_iff (A : X →ₗ.[𝕜] X) :
-    A.HasCompactInverse ↔ (0 : 𝕜) ∈ A.resolventSet ∧ A.HasCompactResolvent :=
+    A.HasCompactInverse ↔ (0 : 𝕜) ∈ A.continuousResolventSet ∧ A.HasCompactResolvent :=
   ⟨fun h ↦ ⟨h.1, h.hasCompactResolvent⟩,
     fun ⟨h0, hc⟩ ↦ ⟨h0, (hasCompactResolvent_iff_isCompactOperator_resolvent h0).mp hc⟩⟩
 
@@ -214,7 +221,7 @@ variable [CompleteSpace X]
 
 /-- A self-adjoint, nonnegative operator with `0` in its resolvent set is positive-definite. -/
 theorem isPositiveDefinite_of_isNonnegative_of_zero_mem_resolventSet {A : X →ₗ.[𝕜] X}
-    (hA : IsSelfAdjoint A) (hnn : A.IsNonnegative) (h0 : (0 : 𝕜) ∈ A.resolventSet) :
+    (hA : IsSelfAdjoint A) (hnn : A.IsNonnegative) (h0 : (0 : 𝕜) ∈ A.continuousResolventSet) :
     A.IsPositiveDefinite := by
   refine isPositiveDefinite_of_isNonnegative_of_injective hA.dense_domain hA.isFormalAdjoint hnn ?_
   change Function.Injective A.toFun
@@ -274,23 +281,26 @@ theorem mem_compactInverseEigvalSet_iff (A : X →ₗ.[𝕜] X) (r : ℝ) :
     r ∈ A.compactInverseEigvalSet ↔ ∃ x : A.domain, (x : X) ≠ 0 ∧ A x = (r : 𝕜) • (x : X) :=
   Iff.rfl
 
-private lemma neg_resolvent_zero_mem_domain {A : X →ₗ.[𝕜] X} (h0 : (0 : 𝕜) ∈ A.resolventSet)
-    (y : X) : (-A.resolvent 0) y ∈ A.domain := by
+private lemma neg_resolvent_zero_mem_domain {A : X →ₗ.[𝕜] X}
+    (h0 : (0 : 𝕜) ∈ A.continuousResolventSet) (y : X) : (-A.resolvent 0) y ∈ A.domain := by
   simpa only [_root_.neg_apply] using A.domain.neg_mem (resolvent_mem_domain h0 y)
 
-private lemma apply_neg_resolvent_zero {A : X →ₗ.[𝕜] X} (h0 : (0 : 𝕜) ∈ A.resolventSet) (y : X) :
+private lemma apply_neg_resolvent_zero {A : X →ₗ.[𝕜] X}
+    (h0 : (0 : 𝕜) ∈ A.continuousResolventSet) (y : X) :
     A ⟨(-A.resolvent 0) y, neg_resolvent_zero_mem_domain h0 y⟩ = y := by
   have hsub : (⟨(-A.resolvent 0) y, neg_resolvent_zero_mem_domain h0 y⟩ : A.domain) =
       -⟨A.resolvent 0 y, resolvent_mem_domain h0 y⟩ := rfl
   rw [hsub, map_neg, apply_resolvent h0 y, zero_smul, zero_sub, neg_neg]
 
-private lemma neg_resolvent_zero_apply {A : X →ₗ.[𝕜] X} (h0 : (0 : 𝕜) ∈ A.resolventSet)
-    (x : A.domain) : (-A.resolvent 0) (A x) = (x : X) := by
+private lemma neg_resolvent_zero_apply {A : X →ₗ.[𝕜] X}
+    (h0 : (0 : 𝕜) ∈ A.continuousResolventSet) (x : A.domain) :
+    (-A.resolvent 0) (A x) = (x : X) := by
   have h := resolvent_smul_sub_apply h0 x
   rw [zero_smul, zero_sub, (A.resolvent 0).map_neg] at h
   exact h
 
-private lemma ker_neg_resolvent_zero {A : X →ₗ.[𝕜] X} (h0 : (0 : 𝕜) ∈ A.resolventSet) :
+private lemma ker_neg_resolvent_zero {A : X →ₗ.[𝕜] X}
+    (h0 : (0 : 𝕜) ∈ A.continuousResolventSet) :
     LinearMap.ker ((-A.resolvent 0 : X →L[𝕜] X) : X →ₗ[𝕜] X) = ⊥ := by
   rw [LinearMap.ker_eq_bot']
   intro y hy
@@ -308,7 +318,7 @@ private lemma mem_compactInverseEigvalSet_pos {A : X →ₗ.[𝕜] X} (hpos : A.
   exact pos_of_mul_pos_left hre (sq_nonneg _)
 
 private lemma mem_eigenspace_neg_resolvent_zero_iff {A : X →ₗ.[𝕜] X}
-    (h0 : (0 : 𝕜) ∈ A.resolventSet) {r : ℝ} (hr : r ≠ 0) (x : X) :
+    (h0 : (0 : 𝕜) ∈ A.continuousResolventSet) {r : ℝ} (hr : r ≠ 0) (x : X) :
     x ∈ eigenspace ((-A.resolvent 0 : X →L[𝕜] X) : Module.End 𝕜 X) ((r⁻¹ : ℝ) : 𝕜) ↔
       ∃ hx : x ∈ A.domain, A ⟨x, hx⟩ = (r : 𝕜) • x := by
   rw [mem_eigenspace_iff]
@@ -330,14 +340,14 @@ private lemma mem_eigenspace_neg_resolvent_zero_iff {A : X →ₗ.[𝕜] X}
     simpa only [smul_smul, inv_mul_cancel₀ hrk, one_smul, RCLike.ofReal_inv] using hmul
 
 private lemma mem_compactInverseEigvalSet_iff_eigenspace_ne_bot {A : X →ₗ.[𝕜] X}
-    (hpos : A.IsPositiveDefinite) (h0 : (0 : 𝕜) ∈ A.resolventSet) (r : ℝ) :
+    (hpos : A.IsPositiveDefinite) (h0 : (0 : 𝕜) ∈ A.continuousResolventSet) (r : ℝ) :
     r ∈ A.compactInverseEigvalSet ↔
       0 < r ∧ eigenspace ((-A.resolvent 0 : X →L[𝕜] X) : Module.End 𝕜 X) ((r⁻¹ : ℝ) : 𝕜) ≠ ⊥ :=
   ⟨fun hr ↦ ⟨mem_compactInverseEigvalSet_pos hpos hr, fun hbot ↦ by
       obtain ⟨x, hx0, hAx⟩ := hr
       have hmem : (x : X) ∈ (⊥ : Submodule 𝕜 X) := hbot ▸
         (mem_eigenspace_neg_resolvent_zero_iff h0
-          (mem_compactInverseEigvalSet_pos hpos ⟨x, hx0, hAx⟩).ne' _).mpr ⟨x.2, hAx⟩
+          (mem_compactInverseEigvalSet_pos hpos ⟨x, hx0, hAx⟩).ne' _).mpr ⟨x.property, hAx⟩
       exact hx0 ((Submodule.mem_bot 𝕜).mp hmem)⟩,
     fun ⟨hrpos, hne⟩ ↦ by
       obtain ⟨x, hx, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne
@@ -347,7 +357,7 @@ private lemma mem_compactInverseEigvalSet_iff_eigenspace_ne_bot {A : X →ₗ.[�
 variable [CompleteSpace X]
 
 private lemma isSelfAdjoint_neg_resolvent_zero {A : X →ₗ.[𝕜] X} (hA : IsSelfAdjoint A)
-    (h0 : (0 : 𝕜) ∈ A.resolventSet) : IsSelfAdjoint (-A.resolvent 0) :=
+    (h0 : (0 : 𝕜) ∈ A.continuousResolventSet) : IsSelfAdjoint (-A.resolvent 0) :=
   (hA.isSelfAdjoint_resolvent h0 RCLike.zero_im).neg
 
 private lemma finite_setOf_compactInverseEigvalSet_le {A : X →ₗ.[𝕜] X}
@@ -362,9 +372,9 @@ private lemma finite_setOf_compactInverseEigvalSet_le {A : X →ₗ.[𝕜] X}
       ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.mp
         (isSelfAdjoint_neg_resolvent_zero hA hinv.zero_mem_resolventSet)
     have hvec (r : A.compactInverseEigvalSet) :
-        ∃ v : X, ‖v‖ = 1 ∧ v ∈ eigenspace (T : Module.End 𝕜 X) ((r.1⁻¹ : ℝ) : 𝕜) := by
+        ∃ v : X, ‖v‖ = 1 ∧ v ∈ eigenspace (T : Module.End 𝕜 X) ((r.val⁻¹ : ℝ) : 𝕜) := by
       have hr := (mem_compactInverseEigvalSet_iff_eigenspace_ne_bot hpos
-        hinv.zero_mem_resolventSet r.1).mp r.2
+        hinv.zero_mem_resolventSet r.val).mp r.property
       obtain ⟨w, hw, hw0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hr.2
       refine ⟨((‖w‖⁻¹ : ℝ) : 𝕜) • w, ?_, Submodule.smul_mem _ _ hw⟩
       rw [norm_smul, RCLike.norm_ofReal, abs_of_nonneg (inv_nonneg.mpr (norm_nonneg _)),
@@ -373,14 +383,14 @@ private lemma finite_setOf_compactInverseEigvalSet_le {A : X →ₗ.[𝕜] X}
     have hv_orth : Orthonormal 𝕜 v := ⟨hv_norm, fun r₁ r₂ hrne ↦ hT_sym.orthogonalFamily_eigenspaces
       (fun h ↦ hrne (Subtype.ext (inv_inj.mp (RCLike.ofReal_inj.mp h))))
       ⟨v r₁, hv_mem r₁⟩ ⟨v r₂, hv_mem r₂⟩⟩
-    have hsub_fin : {r : A.compactInverseEigvalSet | r.1 ≤ R}.Finite := by
+    have hsub_fin : {r : A.compactInverseEigvalSet | r.val ≤ R}.Finite := by
       refine (hinv.isCompactOperator_resolvent_zero.neg.finite_setOf_le_norm_of_orthonormal hv_orth
         (fun r ↦ mem_eigenspace_iff.mp (hv_mem r)) (inv_pos.mpr hR)).subset fun r hr ↦ ?_
       rw [Set.mem_ofPred_eq, RCLike.norm_ofReal,
-        abs_of_pos (inv_pos.mpr (mem_compactInverseEigvalSet_pos hpos r.2))]
-      exact inv_anti₀ (mem_compactInverseEigvalSet_pos hpos r.2) hr
+        abs_of_pos (inv_pos.mpr (mem_compactInverseEigvalSet_pos hpos r.property))]
+      exact inv_anti₀ (mem_compactInverseEigvalSet_pos hpos r.property) hr
     have himg : ((↑) : A.compactInverseEigvalSet → ℝ) ''
-        {r : A.compactInverseEigvalSet | r.1 ≤ R} = {r ∈ A.compactInverseEigvalSet | r ≤ R} := by
+        {r : A.compactInverseEigvalSet | r.val ≤ R} = {r ∈ A.compactInverseEigvalSet | r ≤ R} := by
       ext r; simp only [Set.mem_image, Set.mem_ofPred_eq, Subtype.exists, exists_and_right,
         exists_eq_right]
       exact ⟨fun ⟨hr, hrR⟩ ↦ ⟨hr, hrR⟩, fun ⟨hr, hrR⟩ ↦ ⟨hr, hrR⟩⟩
@@ -447,7 +457,7 @@ private lemma exists_eigval_of_finite_le {S : Set ℝ} (hpos : ∀ r ∈ S, 0 < 
           have hrF : r ∈ (F : Set ℝ) := Finset.mem_coe.mpr (hS.mem_toFinset.mpr hr)
           rw [← F.range_orderEmbOfFin rfl, Set.mem_range] at hrF
           obtain ⟨i, rfl⟩ := hrF
-          refine ⟨i.1, ?_⟩
+          refine ⟨i.val, ?_⟩
           dsimp only [f]
           rw [dite_eq_left i.isLt],
         fun n ↦ by
@@ -464,15 +474,15 @@ private lemma exists_eigval_of_finite_le {S : Set ℝ} (hpos : ∀ r ∈ S, 0 < 
   · have hS_inf : S.Infinite := hS
     have : Infinite S := Set.infinite_coe_iff.mpr hS_inf
     have hfin_sub (R : ℝ) : {x : S | (x : ℝ) ≤ R}.Finite :=
-      ((hfin R).preimage Subtype.coe_injective.injOn).subset fun x hx ↦ ⟨x.2, hx⟩
+      ((hfin R).preimage Subtype.coe_injective.injOn).subset fun x hx ↦ ⟨x.property, hx⟩
     obtain ⟨e, he_mono⟩ :=
       TauCeti.exists_equiv_monotone_comp_of_finite_setOf_le (Subtype.val : S → ℝ) hfin_sub
     let f : ℕ → ℝ := Subtype.val ∘ e
-    exact ⟨f, fun n ↦ hpos _ (e n).2,
+    exact ⟨f, fun n ↦ hpos _ (e n).property,
       he_mono.strictMono_of_injective (Subtype.coe_injective.comp e.injective),
       TauCeti.tendsto_comp_atTop_of_finite_setOf_le hfin_sub e.injective,
       fun r hr ↦ ⟨e.symm ⟨r, hr⟩, by simp [f]⟩,
-      fun n ↦ by simp only [hS_inf, true_or, iff_true]; exact (e n).2,
+      fun n ↦ by simp only [hS_inf, true_or, iff_true]; exact (e n).property,
       fun _ hfin _ _ ↦ absurd hfin hS_inf,
       fun _ hE ↦ absurd (hE ▸ Set.finite_empty) hS_inf⟩
 
@@ -822,7 +832,8 @@ private lemma linearIsometryEquiv_apply_eq_eigProj (a : X) (n : ℕ) :
   have hproj := (compactInverseEigProj A hA hpos hinv n).hasSum hsum
   have hself : compactInverseEigProj A hA hpos hinv n (e a n : X) = (e a n : X) := by
     have hc := eigSpace_complete A hA hpos hinv n
-    rw [eigProj_eq_starProj A hA hpos hinv n, Submodule.starProjection_eq_self_iff]; exact (e a n).2
+    rw [eigProj_eq_starProj A hA hpos hinv n, Submodule.starProjection_eq_self_iff]; exact
+        (e a n).property
   have hsingle : HasSum (fun m ↦ compactInverseEigProj A hA hpos hinv n (e a m : X))
       (e a n : X) := by
     rw [← hself]
@@ -830,7 +841,7 @@ private lemma linearIsometryEquiv_apply_eq_eigProj (a : X) (n : ℕ) :
     have hc := eigSpace_complete A hA hpos hinv n
     rw [eigProj_eq_starProj A hA hpos hinv n, Submodule.starProjection_apply_eq_zero_iff]
     exact fun w hw ↦
-      orthogonalFamily_eigSpace A hA hpos hinv hm.symm ⟨w, hw⟩ ⟨(e a m : X), (e a m).2⟩
+      orthogonalFamily_eigSpace A hA hpos hinv hm.symm ⟨w, hw⟩ ⟨(e a m : X), (e a m).property⟩
   exact hsingle.unique hproj
 
 /-- **Eigenprojection expansion.** For every `a : X`, the series of orthogonal eigenprojections
@@ -1060,19 +1071,19 @@ theorem compactInverseEigProj_ne_zero_of_not_finiteDimensional
   have hSinf : A.compactInverseEigvalSet.Infinite := by
     intro hSfin
     let M : Submodule 𝕜 X := ⨆ r : A.compactInverseEigvalSet,
-      eigenspace ((-A.resolvent 0 : X →L[𝕜] X) : Module.End 𝕜 X) ((r.1⁻¹ : ℝ) : 𝕜)
+      eigenspace ((-A.resolvent 0 : X →L[𝕜] X) : Module.End 𝕜 X) ((r.val⁻¹ : ℝ) : 𝕜)
     have : ∀ r : A.compactInverseEigvalSet, FiniteDimensional 𝕜
-        (eigenspace ((-A.resolvent 0 : X →L[𝕜] X) : Module.End 𝕜 X) ((r.1⁻¹ : ℝ) : 𝕜)) :=
+        (eigenspace ((-A.resolvent 0 : X →L[𝕜] X) : Module.End 𝕜 X) ((r.val⁻¹ : ℝ) : 𝕜)) :=
       fun r ↦ ContinuousLinearMap.finite_dimensional_eigenspace
         hinv.isCompactOperator_resolvent_zero.neg _ (RCLike.ofReal_ne_zero.mpr
-          (inv_ne_zero (mem_compactInverseEigvalSet_pos hpos r.2).ne'))
+          (inv_ne_zero (mem_compactInverseEigvalSet_pos hpos r.property).ne'))
     have : Finite A.compactInverseEigvalSet := hSfin
     have hM_fin : FiniteDimensional 𝕜 M := inferInstance
     have hM_closed : _root_.IsClosed (M : Set X) := M.isClosed_of_finiteDimensional
     have hle : ⨆ m, eigSpace A hA hpos hinv m ≤ M := iSup_le fun m ↦ by
       by_cases hm : compactInverseEigval A hA hpos hinv m ∈ A.compactInverseEigvalSet
       · exact le_iSup (fun r : A.compactInverseEigvalSet ↦
-          eigenspace ((-A.resolvent 0 : X →L[𝕜] X) : Module.End 𝕜 X) ((r.1⁻¹ : ℝ) : 𝕜)) ⟨_, hm⟩
+          eigenspace ((-A.resolvent 0 : X →L[𝕜] X) : Module.End 𝕜 X) ((r.val⁻¹ : ℝ) : 𝕜)) ⟨_, hm⟩
       · have hbot : eigSpace A hA hpos hinv m = ⊥ := by_contra fun hne ↦
           hm ((mem_compactInverseEigvalSet_iff_eigenspace_ne_bot hpos
             hinv.zero_mem_resolventSet _).mpr ⟨compactInverseEigval_pos A hA hpos hinv m, hne⟩)
@@ -1287,12 +1298,12 @@ def harmonicMulDomain : Submodule ℝ (lp (fun _ : ℕ ↦ ℝ) 2) where
   carrier := {x | Summable fun n : ℕ ↦ (((n : ℝ) + 1) * x n) ^ 2}
   zero_mem' := by simp [Set.mem_ofPred_eq]
   add_mem' {x y} hx hy := by
-    simp only [Set.mem_ofPred_eq, lp.coeFn_add, Pi.add_apply] at hx hy ⊢
+    simp only [Set.mem_ofPred_eq, FunLike.coe_add, Pi.add_apply] at hx hy ⊢
     refine Summable.of_nonneg_of_le (fun _ ↦ sq_nonneg _) (fun n ↦ ?_)
       ((hx.mul_left 2).add (hy.mul_left 2))
     nlinarith [sq_nonneg (((n : ℝ) + 1) * x n - ((n : ℝ) + 1) * y n)]
   smul_mem' c {x} hx := by
-    simp only [Set.mem_ofPred_eq, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul] at hx ⊢
+    simp only [Set.mem_ofPred_eq, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul] at hx ⊢
     have hterm : (fun n : ℕ ↦ (((n : ℝ) + 1) * (c * x n)) ^ 2) =
         fun n : ℕ ↦ c ^ 2 * (((n : ℝ) + 1) * x n) ^ 2 := by ext n; ring
     exact hterm ▸ hx.mul_left (c ^ 2)
@@ -1305,14 +1316,14 @@ theorem mem_harmonicMulDomain_iff (x : lp (fun _ : ℕ ↦ ℝ) 2) :
 def harmonicMulOp : lp (fun _ : ℕ ↦ ℝ) 2 →ₗ.[ℝ] lp (fun _ : ℕ ↦ ℝ) 2 where
   domain := harmonicMulDomain
   toFun :=
-    { toFun := fun x ↦ ⟨fun n ↦ ((n : ℝ) + 1) * x.1 n, memℓp_gen (by
+    { toFun := fun x ↦ ⟨fun n ↦ ((n : ℝ) + 1) * x.val n, memℓp_gen (by
         simpa only [ENNReal.toReal_ofNat, Real.rpow_two, Real.norm_eq_abs, sq_abs] using
-          (mem_harmonicMulDomain_iff x.1).mp x.2)⟩
+          (mem_harmonicMulDomain_iff x.val).mp x.property)⟩
       map_add' := fun x y ↦ by
-        ext n; change ((n : ℝ) + 1) * (x.1 n + y.1 n) =
-          ((n : ℝ) + 1) * x.1 n + ((n : ℝ) + 1) * y.1 n; ring
+        ext n; change ((n : ℝ) + 1) * (x.val n + y.val n) =
+          ((n : ℝ) + 1) * x.val n + ((n : ℝ) + 1) * y.val n; ring
       map_smul' := fun c x ↦ by
-        ext n; change ((n : ℝ) + 1) * (c * x.1 n) = c * (((n : ℝ) + 1) * x.1 n); ring }
+        ext n; change ((n : ℝ) + 1) * (c * x.val n) = c * (((n : ℝ) + 1) * x.val n); ring }
 
 @[simp]
 theorem harmonicMulOp_domain : harmonicMulOp.domain = harmonicMulDomain := rfl
@@ -1412,7 +1423,7 @@ theorem hasCompactInverse_harmonicMulOp : harmonicMulOp.HasCompactInverse := by
       funext n; rw [Real.norm_eq_abs, abs_of_pos (by positivity), one_div]
     change Tendsto (fun n : ℕ ↦ ‖((n : ℝ) + 1)⁻¹‖) atTop (𝓝 0)
     exact hnorm ▸ tendsto_one_div_add_atTop_nhds_zero_nat
-  refine ⟨hres.mem_resolventSet, ?_⟩
+  refine ⟨hres.mem_continuousResolventSet, ?_⟩
   rw [resolvent_eq_of_isResolventAt hres, FunLike.coe_neg]
   exact hcomp.neg
 
@@ -1446,7 +1457,7 @@ self-adjoint and positive-definite with `0` in its resolvent set, yet fails `Has
 theorem idPMap_lp_nat_real_sharpness_witness :
     let Iop : lp (fun _ : ℕ ↦ ℝ) 2 →ₗ.[ℝ] lp (fun _ : ℕ ↦ ℝ) 2 :=
       (ContinuousLinearMap.id ℝ (lp (fun _ : ℕ ↦ ℝ) 2)).toLinearMap.toPMap ⊤
-    IsSelfAdjoint Iop ∧ Iop.IsPositiveDefinite ∧ (0 : ℝ) ∈ Iop.resolventSet ∧
+    IsSelfAdjoint Iop ∧ Iop.IsPositiveDefinite ∧ (0 : ℝ) ∈ Iop.continuousResolventSet ∧
       ¬ Iop.HasCompactInverse := by
   let Iclm := ContinuousLinearMap.id ℝ (lp (fun _ : ℕ ↦ ℝ) 2)
   let Iop : lp (fun _ : ℕ ↦ ℝ) 2 →ₗ.[ℝ] lp (fun _ : ℕ ↦ ℝ) 2 := Iclm.toLinearMap.toPMap ⊤
@@ -1462,7 +1473,7 @@ theorem idPMap_lp_nat_real_sharpness_witness :
       apply_smul_sub := fun x ↦ by
         change -Iclm ((0 : ℝ) • (x : lp (fun _ : ℕ ↦ ℝ) 2) - (x : lp (fun _ : ℕ ↦ ℝ) 2)) = _
         simp [Iclm] }
-  refine ⟨hsa, hpos, hres.mem_resolventSet, fun hinv ↦ ?_⟩
+  refine ⟨hsa, hpos, hres.mem_continuousResolventSet, fun hinv ↦ ?_⟩
   have hcomp_neg := hinv.isCompactOperator_resolvent_zero
   rw [resolvent_eq_of_isResolventAt hres] at hcomp_neg
   have hcomp_id : IsCompactOperator (id : lp (fun _ : ℕ ↦ ℝ) 2 → lp (fun _ : ℕ ↦ ℝ) 2) := by

@@ -38,6 +38,11 @@ proves unconditional base cases and hypothesis-sharpness counterexamples under s
   `PaperLib.Manifold.exists_niceDimension_regime5_dense_isSmoothlyStable`,
   `PaperLib.Manifold.not_mather_smooth_stability_biconditional_of_isEmpty`,
   `PaperLib.Manifold.not_mather_smooth_stability_biconditional_of_noncompact_to_compact`.
+
+## References
+
+* Shunsuke Ichiki, *Non-density of $C^0$-stable mappings on non-compact manifolds*,
+  arXiv:2301.01553 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -70,7 +75,7 @@ Proceedings of Liverpool Singularities-Symposium, I, Lecture Notes in Math. 192,
 megatheorem mather_1971_proper_smooth_stability_dense
     [IsManifold IM ∞ M] [T2Space M] [SecondCountableTopology M] [Nonempty M]
     [SecondCountableTopology N] (hne : Nonempty (ProperSmoothMap IM IN M N)) :
-    Dense { f : ProperSmoothMap IM IN M N | IsSmoothlyStable IM IN f.1 } ↔
+    Dense { f : ProperSmoothMap IM IN M N | IsSmoothlyStable IM IN f.val } ↔
       IsNiceDimension (Module.finrank ℝ E) (Module.finrank ℝ F)
 
 /-- **Mather's Topological Stability Density Theorem (Mather 1973).** Let `M` and `N` be
@@ -82,7 +87,7 @@ Citation: J. N. Mather, *Stratifications and mappings*, Dynamical Systems (Proc.
 Univ. Bahia, Salvador, 1971), Academic Press, New York, 1973, pp. 195–232. -/
 megatheorem mather_1973_proper_topological_stability_dense
     [IsManifold IM ∞ M] [T2Space M] [SecondCountableTopology M] [SecondCountableTopology N] :
-    Dense { f : ProperSmoothMap IM IN M N | IsTopologicallyStable IM IN f.1 }
+    Dense { f : ProperSmoothMap IM IN M N | IsTopologicallyStable IM IN f.val }
 
 end MatherPillars
 
@@ -98,7 +103,7 @@ private theorem dense_properSmoothMap_iff_dense_of_compactSpace
     {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [CompactSpace M]
     {N : Type*} [TopologicalSpace N] [ChartedSpace G N] [IsManifold IN ∞ N] [T2Space N]
     (Q : C^∞⟮IM, M; IN, N⟯ → Prop) :
-    Dense { f : ProperSmoothMap IM IN M N | Q f.1 } ↔ Dense { f : C^∞⟮IM, M; IN, N⟯ | Q f } := by
+    Dense { f : ProperSmoothMap IM IN M N | Q f.val } ↔ Dense { f : C^∞⟮IM, M; IN, N⟯ | Q f } := by
   let e := properSmoothMapHomeomorphOfCompact (IM := IM) (IN := IN) (M := M) (N := N)
   constructor
   · intro h
@@ -166,10 +171,10 @@ $0$-dimensional manifold is smoothly stable, so the proper $C^\infty$-stable map
 `ProperSmoothMap IM IN M N`. -/
 theorem dense_properSmoothMap_isSmoothlyStable_of_finrank_target_eq_zero
     [IsManifold IM ∞ M] (hdim : Module.finrank ℝ F = 0) :
-    Dense { f : ProperSmoothMap IM IN M N | IsSmoothlyStable IM IN f.1 } := by
+    Dense { f : ProperSmoothMap IM IN M N | IsSmoothlyStable IM IN f.val } := by
   have huniv :
-      { f : ProperSmoothMap IM IN M N | IsSmoothlyStable IM IN f.1 } = Set.univ :=
-    Set.eq_univ_iff_forall.mpr fun f ↦ isSmoothlyStable_of_finrank_target_eq_zero hdim f.1
+      { f : ProperSmoothMap IM IN M N | IsSmoothlyStable IM IN f.val } = Set.univ :=
+    Set.eq_univ_iff_forall.mpr fun f ↦ isSmoothlyStable_of_finrank_target_eq_zero hdim f.val
   rw [huniv]
   exact dense_univ
 
@@ -177,30 +182,30 @@ theorem dense_properSmoothMap_isSmoothlyStable_of_finrank_target_eq_zero
 `ProperSmoothMap IM IN M N`. -/
 theorem dense_properSmoothMap_isTopologicallyStable_of_finrank_target_eq_zero
     [IsManifold IM ∞ M] (hdim : Module.finrank ℝ F = 0) :
-    Dense { f : ProperSmoothMap IM IN M N | IsTopologicallyStable IM IN f.1 } := by
+    Dense { f : ProperSmoothMap IM IN M N | IsTopologicallyStable IM IN f.val } := by
   have huniv :
-      { f : ProperSmoothMap IM IN M N | IsTopologicallyStable IM IN f.1 } = Set.univ :=
-    Set.eq_univ_iff_forall.mpr fun f ↦ isTopologicallyStable_of_finrank_target_eq_zero hdim f.1
+      { f : ProperSmoothMap IM IN M N | IsTopologicallyStable IM IN f.val } = Set.univ :=
+    Set.eq_univ_iff_forall.mpr fun f ↦ isTopologicallyStable_of_finrank_target_eq_zero hdim f.val
   rw [huniv]
   exact dense_univ
 
 /-- Unconditional base case for empty source manifolds: proper $C^\infty$-stable maps are dense in
 `ProperSmoothMap IM IN M N`. -/
 theorem dense_properSmoothMap_isSmoothlyStable_of_isEmpty_source [IsEmpty M] :
-    Dense { f : ProperSmoothMap IM IN M N | IsSmoothlyStable IM IN f.1 } := by
+    Dense { f : ProperSmoothMap IM IN M N | IsSmoothlyStable IM IN f.val } := by
   have huniv :
-      { f : ProperSmoothMap IM IN M N | IsSmoothlyStable IM IN f.1 } = Set.univ :=
-    Set.eq_univ_iff_forall.mpr fun f ↦ isSmoothlyStable_of_isEmpty_source f.1
+      { f : ProperSmoothMap IM IN M N | IsSmoothlyStable IM IN f.val } = Set.univ :=
+    Set.eq_univ_iff_forall.mpr fun f ↦ isSmoothlyStable_of_isEmpty_source f.val
   rw [huniv]
   exact dense_univ
 
 /-- Unconditional base case for empty source manifolds: proper $C^0$-stable maps are dense in
 `ProperSmoothMap IM IN M N`. -/
 theorem dense_properSmoothMap_isTopologicallyStable_of_isEmpty_source [IsEmpty M] :
-    Dense { f : ProperSmoothMap IM IN M N | IsTopologicallyStable IM IN f.1 } := by
+    Dense { f : ProperSmoothMap IM IN M N | IsTopologicallyStable IM IN f.val } := by
   have huniv :
-      { f : ProperSmoothMap IM IN M N | IsTopologicallyStable IM IN f.1 } = Set.univ :=
-    Set.eq_univ_iff_forall.mpr fun f ↦ isTopologicallyStable_of_isEmpty_source f.1
+      { f : ProperSmoothMap IM IN M N | IsTopologicallyStable IM IN f.val } = Set.univ :=
+    Set.eq_univ_iff_forall.mpr fun f ↦ isTopologicallyStable_of_isEmpty_source f.val
   rw [huniv]
   exact dense_univ
 
@@ -233,11 +238,11 @@ theorem isSmoothlyStable_euclideanSpace_fin_zero (p : ℕ)
 so proper $C^\infty$-stable maps are dense in `ProperSmoothMap (𝓡 0) (𝓡 p) ℝ⁰ ℝᵖ`. -/
 theorem dense_properSmoothMap_isSmoothlyStable_euclideanSpace_fin_zero (p : ℕ) :
     Dense { f : ProperSmoothMap (𝓡 0) (𝓡 p) (EuclideanSpace ℝ (Fin 0))
-      (EuclideanSpace ℝ (Fin p)) | IsSmoothlyStable (𝓡 0) (𝓡 p) f.1 } := by
+      (EuclideanSpace ℝ (Fin p)) | IsSmoothlyStable (𝓡 0) (𝓡 p) f.val } := by
   have huniv :
       { f : ProperSmoothMap (𝓡 0) (𝓡 p) (EuclideanSpace ℝ (Fin 0))
-        (EuclideanSpace ℝ (Fin p)) | IsSmoothlyStable (𝓡 0) (𝓡 p) f.1 } = Set.univ :=
-    Set.eq_univ_iff_forall.mpr fun f ↦ isSmoothlyStable_euclideanSpace_fin_zero p f.1
+        (EuclideanSpace ℝ (Fin p)) | IsSmoothlyStable (𝓡 0) (𝓡 p) f.val } = Set.univ :=
+    Set.eq_univ_iff_forall.mpr fun f ↦ isSmoothlyStable_euclideanSpace_fin_zero p f.val
   rw [huniv]
   exact dense_univ
 
@@ -249,7 +254,7 @@ theorem exists_niceDimension_regime1_dense_isSmoothlyStable :
       Nonempty (ProperSmoothMap (𝓡 n) (𝓡 p) (EuclideanSpace ℝ (Fin n))
         (EuclideanSpace ℝ (Fin p))) ∧
       Dense { f : ProperSmoothMap (𝓡 n) (𝓡 p) (EuclideanSpace ℝ (Fin n))
-        (EuclideanSpace ℝ (Fin p)) | IsSmoothlyStable (𝓡 n) (𝓡 p) f.1 } :=
+        (EuclideanSpace ℝ (Fin p)) | IsSmoothlyStable (𝓡 n) (𝓡 p) f.val } :=
   ⟨0, 4, by omega,
     ⟨⟨ContMDiffMap.const (0 : EuclideanSpace ℝ (Fin 4)), isProperMap_of_compactSpace _⟩⟩,
     dense_properSmoothMap_isSmoothlyStable_euclideanSpace_fin_zero 4⟩
@@ -262,7 +267,7 @@ theorem exists_niceDimension_regime2_dense_isSmoothlyStable :
       Nonempty (ProperSmoothMap (𝓡 n) (𝓡 p) (EuclideanSpace ℝ (Fin n))
         (EuclideanSpace ℝ (Fin p))) ∧
       Dense { f : ProperSmoothMap (𝓡 n) (𝓡 p) (EuclideanSpace ℝ (Fin n))
-        (EuclideanSpace ℝ (Fin p)) | IsSmoothlyStable (𝓡 n) (𝓡 p) f.1 } :=
+        (EuclideanSpace ℝ (Fin p)) | IsSmoothlyStable (𝓡 n) (𝓡 p) f.val } :=
   ⟨0, 1, by omega,
     ⟨⟨ContMDiffMap.const (0 : EuclideanSpace ℝ (Fin 1)), isProperMap_of_compactSpace _⟩⟩,
     dense_properSmoothMap_isSmoothlyStable_euclideanSpace_fin_zero 1⟩
@@ -277,7 +282,7 @@ theorem exists_niceDimension_regime3_dense_isSmoothlyStable :
         (EuclideanSpace ℝ (Fin p))) ∧
       Dense { f : ProperSmoothMap (𝓡 n) (𝓡 p)
         (Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1)
-        (EuclideanSpace ℝ (Fin p)) | IsSmoothlyStable (𝓡 n) (𝓡 p) f.1 } :=
+        (EuclideanSpace ℝ (Fin p)) | IsSmoothlyStable (𝓡 n) (𝓡 p) f.val } :=
   ⟨1, 0, by omega,
     ⟨⟨ContMDiffMap.const (0 : EuclideanSpace ℝ (Fin 0)), isProperMap_of_compactSpace _⟩⟩,
     dense_properSmoothMap_isSmoothlyStable_of_finrank_target_eq_zero (by simp)⟩
@@ -292,7 +297,7 @@ theorem exists_niceDimension_regime4_dense_isSmoothlyStable :
         (EuclideanSpace ℝ (Fin p))) ∧
       Dense { f : ProperSmoothMap (𝓡 n) (𝓡 p)
         (Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1)
-        (EuclideanSpace ℝ (Fin p)) | IsSmoothlyStable (𝓡 n) (𝓡 p) f.1 } :=
+        (EuclideanSpace ℝ (Fin p)) | IsSmoothlyStable (𝓡 n) (𝓡 p) f.val } :=
   ⟨2, 0, by omega,
     ⟨⟨ContMDiffMap.const (0 : EuclideanSpace ℝ (Fin 0)), isProperMap_of_compactSpace _⟩⟩,
     dense_properSmoothMap_isSmoothlyStable_of_finrank_target_eq_zero (by simp)⟩
@@ -307,7 +312,7 @@ theorem exists_niceDimension_regime5_dense_isSmoothlyStable :
         (EuclideanSpace ℝ (Fin p))) ∧
       Dense { f : ProperSmoothMap (𝓡 n) (𝓡 p)
         (Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1)
-        (EuclideanSpace ℝ (Fin p)) | IsSmoothlyStable (𝓡 n) (𝓡 p) f.1 } :=
+        (EuclideanSpace ℝ (Fin p)) | IsSmoothlyStable (𝓡 n) (𝓡 p) f.val } :=
   ⟨3, 0, by omega,
     ⟨⟨ContMDiffMap.const (0 : EuclideanSpace ℝ (Fin 0)), isProperMap_of_compactSpace _⟩⟩,
     dense_properSmoothMap_isSmoothlyStable_of_finrank_target_eq_zero (by simp)⟩
@@ -320,13 +325,13 @@ theorem not_mather_smooth_stability_biconditional_of_isEmpty :
     let _ : ChartedSpace (EuclideanSpace ℝ (Fin 9)) Empty :=
       ChartedSpace.empty (EuclideanSpace ℝ (Fin 9)) Empty
     ¬ (Dense { f : ProperSmoothMap (𝓡 9) (𝓡 9) Empty (EuclideanSpace ℝ (Fin 9)) |
-          IsSmoothlyStable (𝓡 9) (𝓡 9) f.1 } ↔
+          IsSmoothlyStable (𝓡 9) (𝓡 9) f.val } ↔
         IsNiceDimension (Module.finrank ℝ (EuclideanSpace ℝ (Fin 9)))
           (Module.finrank ℝ (EuclideanSpace ℝ (Fin 9)))) := by
   intro _ hiff
   have hdense :
       Dense { f : ProperSmoothMap (𝓡 9) (𝓡 9) Empty (EuclideanSpace ℝ (Fin 9)) |
-        IsSmoothlyStable (𝓡 9) (𝓡 9) f.1 } :=
+        IsSmoothlyStable (𝓡 9) (𝓡 9) f.val } :=
     dense_properSmoothMap_isSmoothlyStable_of_isEmpty_source
   have hnice : IsNiceDimension 9 9 := by
     simpa [finrank_euclideanSpace_fin] using hiff.mp hdense
@@ -340,7 +345,7 @@ empty space `ProperSmoothMap`, whereas `(9, 9)` is outside the nice dimensions. 
 theorem not_mather_smooth_stability_biconditional_of_noncompact_to_compact :
     ¬ (Dense { f : ProperSmoothMap (𝓡 9) (𝓡 9) (EuclideanSpace ℝ (Fin 9))
             (Metric.sphere (0 : EuclideanSpace ℝ (Fin 10)) 1) |
-          IsSmoothlyStable (𝓡 9) (𝓡 9) f.1 } ↔
+          IsSmoothlyStable (𝓡 9) (𝓡 9) f.val } ↔
         IsNiceDimension (Module.finrank ℝ (EuclideanSpace ℝ (Fin 9)))
           (Module.finrank ℝ (EuclideanSpace ℝ (Fin 9)))) := by
   intro hiff
@@ -350,12 +355,12 @@ theorem not_mather_smooth_stability_biconditional_of_noncompact_to_compact :
     have hcomp_univ : IsCompact (Set.univ : Set (EuclideanSpace ℝ (Fin 9))) := by
       have hK : IsCompact (Set.univ : Set (Metric.sphere (0 : EuclideanSpace ℝ (Fin 10)) 1)) :=
         isCompact_univ
-      have hpre := f.2.isCompact_preimage hK
+      have hpre := f.property.isCompact_preimage hK
       simpa using hpre
     exact (not_compactSpace_iff.mpr inferInstance) (isCompact_univ_iff.mp hcomp_univ)
   have hdense : Dense { f : ProperSmoothMap (𝓡 9) (𝓡 9) (EuclideanSpace ℝ (Fin 9))
       (Metric.sphere (0 : EuclideanSpace ℝ (Fin 10)) 1) |
-      IsSmoothlyStable (𝓡 9) (𝓡 9) f.1 } := by
+      IsSmoothlyStable (𝓡 9) (𝓡 9) f.val } := by
     rw [dense_iff_inter_open]
     intro U _ ⟨f, _⟩
     exact hEmpty.elim f

@@ -3,6 +3,8 @@ module
 public import PaperLib.NumberTheory.ModularForms.WeierstrassQuasiPeriod.Basic
 
 import Mathlib.Analysis.Calculus.UniformLimitsDeriv
+import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Invariants
+import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Series
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Uniformization
 
 /-!
@@ -32,7 +34,7 @@ the normalized quasi-periodic function $\zeta_1(\tau, z)$:
 ## Main declarations
 
 - `UpperHalfPlane.dotG`, `UpperHalfPlane.dotG_def`, `UpperHalfPlane.hasDerivAt_G`,
-  `UpperHalfPlane.mdifferentiable_G`, `UpperHalfPlane.dotG_eq_tsum`, `UpperHalfPlane.dotG_of_odd`
+  `UpperHalfPlane.dotG_eq_tsum`, `UpperHalfPlane.dotG_of_odd`
 - `UpperHalfPlane.dotG2`, `UpperHalfPlane.dotG2_def`, `UpperHalfPlane.hasDerivAt_g2`,
   `UpperHalfPlane.dotG2_eq`, `UpperHalfPlane.dotG2_eq_ramanujan`
 - `UpperHalfPlane.dotG3`, `UpperHalfPlane.dotG3_def`, `UpperHalfPlane.hasDerivAt_g3`,
@@ -56,6 +58,11 @@ the normalized quasi-periodic function $\zeta_1(\tau, z)$:
 - `UpperHalfPlane.isOpen_compl_lattice_prod`, `UpperHalfPlane.differentiableOn_weierstrassP_prod`,
   `UpperHalfPlane.differentiableOn_derivWeierstrassP_prod`,
   `UpperHalfPlane.differentiableOn_zeta1_prod`
+
+## References
+
+* Alexander Polishchuk, *On supercurves of genus 1 with an underlying odd spin structure*,
+  arXiv:2403.02424 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -288,12 +295,6 @@ theorem hasDerivAt_G {n : ℕ} (hn : 3 ≤ n) (τ : ℍ) :
     HasDerivAt (fun w : ℂ ↦ (ofComplex w).periodPair.G n) (τ.dotG n) τ := by
   have hd := hasDerivAt_G_aux hn τ
   rwa [dotG_def, hd.deriv]
-
-/-- Holomorphy of $\tau \mapsto G_n(\mathbb{Z}\tau + \mathbb{Z})$ on $\mathbb{H}$ for $n \ge 3$. -/
-theorem mdifferentiable_G {n : ℕ} (hn : 3 ≤ n) :
-    MDiff fun τ : ℍ ↦ τ.periodPair.G n :=
-  mdifferentiable_iff.mpr fun z hz ↦
-    (hasDerivAt_G hn ⟨z, hz⟩).differentiableAt.differentiableWithinAt
 
 /-- Series formula for `UpperHalfPlane.dotG` ($n \ge 3$). -/
 theorem dotG_eq_tsum {n : ℕ} (hn : 3 ≤ n) (τ : ℍ) :
@@ -619,9 +620,9 @@ private lemma hasFDerivAt_tsum_of_bound {U : Set (ℂ × ℂ)} (hU : IsOpen U)
   have hb_sum : Summable (fun y ↦ b y p₀) :=
     hsumC.of_norm_bounded_eventually (hCb.mono fun y hy ↦ hy p₀ hp₀)
   let Φ₁ : ℂ →L[ℂ] (ℂ × ℂ →L[ℂ] ℂ) :=
-    ContinuousLinearMap.smulRightL ℂ (ℂ × ℂ) ℂ (ContinuousLinearMap.fst ℂ ℂ ℂ)
+    ContinuousLinearMap.smulRightL ℂ ℂ ℂ (ℂ × ℂ) ℂ (ContinuousLinearMap.fst ℂ ℂ ℂ)
   let Φ₂ : ℂ →L[ℂ] (ℂ × ℂ →L[ℂ] ℂ) :=
-    ContinuousLinearMap.smulRightL ℂ (ℂ × ℂ) ℂ (ContinuousLinearMap.snd ℂ ℂ ℂ)
+    ContinuousLinearMap.smulRightL ℂ ℂ ℂ (ℂ × ℂ) ℂ (ContinuousLinearMap.snd ℂ ℂ ℂ)
   have hL_sum : HasSum (fun y ↦ L y p₀) (linProd (∑' y, a y p₀) (∑' y, b y p₀)) := by
     convert (Φ₁.hasSum ha_sum.hasSum).add (Φ₂.hasSum hb_sum.hasSum) using 1
     · funext y; refine ContinuousLinearMap.ext fun q ↦ ?_

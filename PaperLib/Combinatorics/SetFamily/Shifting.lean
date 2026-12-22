@@ -908,7 +908,8 @@ theorem Down.exists_isCompressed_and_not_isCompressed_int :
     · simp
     · rw [Finset.mem_singleton.mp hA]; simp
   · have hmem := Down.isCompressed_iff_forall_erase_mem.mp h (Finset.mem_singleton_self {0})
-    simp at hmem
+    simp only [Finset.erase_singleton, Finset.mem_singleton] at hmem
+    exact (Finset.singleton_nonempty 0).ne_empty hmem.symm
 
 /-- Concrete `[Nontrivial]` positive and negative witnesses for `Set.CrossIntersecting` on `ℤ`. -/
 theorem Set.exists_crossIntersecting_and_not_crossIntersecting_int :

@@ -28,6 +28,16 @@ and complete atomic algebras.
   `PaperLib.RelationAlgebra.ProperRepresentation`.
 - `RelationAlgebra.strongSquareRep_iff_atoms`, `RelationAlgebra.qualRep_iff_atoms`,
   `RelationAlgebra.feebleRep_iff_atoms`: atom-level criteria for representations.
+
+## References
+
+* R. Hirsch, M. Jackson, and T. Kowalski (2019), Algebraic foundations for qualitative calculi
+  and networks, Theor. Comput. Sci. 768, 99-116, doi:10.1016/j.tcs.2019.02.033.
+* R. Maddux (1982), Some varieties containing relation algebras, Trans. Amer. Math. Soc. 272,
+  501-526, doi:10.1090/s0002-9947-1982-0662049-7.
+* A. Tarski (1941), On the calculus of relations, J. Symbolic Logic 6, 73-89, doi:10.2307/2268577.
+* Badriah Al Juaid, Marcel Jackson, James Koussas, Tomasz Kowalski, *Qualitative representations
+  of chromatic algebras*, arXiv:2201.03098 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -337,8 +347,8 @@ def relAlgEquivRelationAlgebra (A : Type u) [B : BooleanAlgebra A] :
     RelAlg A ≃ { R : PaperLib.RelationAlgebra A // R.toBooleanAlgebra = B } where
   toFun R := ⟨R.toRelationAlgebra, rfl⟩
   invFun R :=
-    @cast (@RelAlg A R.1.toBooleanAlgebra) (RelAlg A) (congrArg (@RelAlg A) R.2)
-      (RelAlg.ofRelationAlgebra R.1)
+    @cast (@RelAlg A R.val.toBooleanAlgebra) (RelAlg A) (congrArg (@RelAlg A) R.property)
+      (RelAlg.ofRelationAlgebra R.val)
   left_inv R := by
     cases R
     rename_i toNA _
@@ -1050,12 +1060,12 @@ open scoped RelationAlgebra SetRel
 `φ a` for some atom `a` of `A`. This holds automatically when `A` is finite. -/
 def IsAtomCovering {A : Type u} {U : Type v} [PartialOrder A] [OrderBot A]
     (φ : A → SetRel U U) : Prop :=
-  ∀ p : U × U, ∃ a : {a : A // IsAtom a}, p ∈ φ a.1
+  ∀ p : U × U, ∃ a : {a : A // IsAtom a}, p ∈ φ a.val
 
 /-- Characterization of `RelationAlgebra.IsAtomCovering`. -/
 lemma isAtomCovering_iff {A : Type u} {U : Type v} [PartialOrder A] [OrderBot A]
     {φ : A → SetRel U U} :
-    IsAtomCovering φ ↔ ∀ p : U × U, ∃ a : {a : A // IsAtom a}, p ∈ φ a.1 := by
+    IsAtomCovering φ ↔ ∀ p : U × U, ∃ a : {a : A // IsAtom a}, p ∈ φ a.val := by
   unfold IsAtomCovering; rfl
 
 /-- For a finite Boolean algebra, any herd embedding is atom-covering. -/
@@ -1068,7 +1078,7 @@ lemma IsHerdMap.isAtomCovering_of_finite {A : Type u} {U : Type v} [BooleanAlgeb
   have hp : p ∈ φ ((BooleanAlgebra.atomsBelow (⊤ : A)).sup Subtype.val) := by
     rw [← htop, hφ.map_top]; trivial
   have hfin : ∀ s : Finset {a : A // IsAtom a},
-      p ∈ φ (s.sup Subtype.val) → ∃ a ∈ s, p ∈ φ a.1 := by
+      p ∈ φ (s.sup Subtype.val) → ∃ a ∈ s, p ∈ φ a.val := by
     classical
     intro s
     induction s using Finset.induction_on with
@@ -1088,65 +1098,65 @@ lemma IsHerdMap.isAtomCovering_of_finite {A : Type u} {U : Type v} [BooleanAlgeb
 def SatisfiesStrongAtomCond {A : Type u} {U : Type v} [BooleanAlgebra A] [NonAssocRelAlg A]
     (φ : A → SetRel U U) : Prop :=
   (∀ a b c : {x : A // IsAtom x},
-    (a.1 ;ᵣ b.1) ⊓ c.1 ≠ ⊥ →
-      ∀ x y : U, (x, y) ∈ φ c.1 → ∃ z : U, (x, z) ∈ φ a.1 ∧ (z, y) ∈ φ b.1) ∧
+    (a.val ;ᵣ b.val) ⊓ c.val ≠ ⊥ →
+      ∀ x y : U, (x, y) ∈ φ c.val → ∃ z : U, (x, z) ∈ φ a.val ∧ (z, y) ∈ φ b.val) ∧
   (∀ a b c : {x : A // IsAtom x},
-    (∃ x y z : U, (x, z) ∈ φ a.1 ∧ (z, y) ∈ φ b.1 ∧ (x, y) ∈ φ c.1) →
-      (a.1 ;ᵣ b.1) ⊓ c.1 ≠ ⊥)
+    (∃ x y z : U, (x, z) ∈ φ a.val ∧ (z, y) ∈ φ b.val ∧ (x, y) ∈ φ c.val) →
+      (a.val ;ᵣ b.val) ⊓ c.val ≠ ⊥)
 
 /-- Characterization of `RelationAlgebra.SatisfiesStrongAtomCond`. -/
 lemma satisfiesStrongAtomCond_iff {A : Type u} {U : Type v} [BooleanAlgebra A] [NonAssocRelAlg A]
     {φ : A → SetRel U U} :
     SatisfiesStrongAtomCond φ ↔
       (∀ a b c : {x : A // IsAtom x},
-        (a.1 ;ᵣ b.1) ⊓ c.1 ≠ ⊥ →
-          ∀ x y : U, (x, y) ∈ φ c.1 → ∃ z : U, (x, z) ∈ φ a.1 ∧ (z, y) ∈ φ b.1) ∧
+        (a.val ;ᵣ b.val) ⊓ c.val ≠ ⊥ →
+          ∀ x y : U, (x, y) ∈ φ c.val → ∃ z : U, (x, z) ∈ φ a.val ∧ (z, y) ∈ φ b.val) ∧
       (∀ a b c : {x : A // IsAtom x},
-        (∃ x y z : U, (x, z) ∈ φ a.1 ∧ (z, y) ∈ φ b.1 ∧ (x, y) ∈ φ c.1) →
-          (a.1 ;ᵣ b.1) ⊓ c.1 ≠ ⊥) := by
+        (∃ x y z : U, (x, z) ∈ φ a.val ∧ (z, y) ∈ φ b.val ∧ (x, y) ∈ φ c.val) →
+          (a.val ;ᵣ b.val) ⊓ c.val ≠ ⊥) := by
   unfold SatisfiesStrongAtomCond; rfl
 
 /-- Atom-wise condition (Q2) for qualitative representability. -/
 def SatisfiesQualAtomCond {A : Type u} {U : Type v} [BooleanAlgebra A] [NonAssocRelAlg A]
     (φ : A → SetRel U U) : Prop :=
   ∀ a b c : {x : A // IsAtom x},
-    (a.1 ;ᵣ b.1) ⊓ c.1 ≠ ⊥ ↔
-      ∃ x y z : U, (x, z) ∈ φ a.1 ∧ (z, y) ∈ φ b.1 ∧ (x, y) ∈ φ c.1
+    (a.val ;ᵣ b.val) ⊓ c.val ≠ ⊥ ↔
+      ∃ x y z : U, (x, z) ∈ φ a.val ∧ (z, y) ∈ φ b.val ∧ (x, y) ∈ φ c.val
 
 /-- Characterization of `RelationAlgebra.SatisfiesQualAtomCond`. -/
 lemma satisfiesQualAtomCond_iff {A : Type u} {U : Type v} [BooleanAlgebra A] [NonAssocRelAlg A]
     {φ : A → SetRel U U} :
     SatisfiesQualAtomCond φ ↔
       ∀ a b c : {x : A // IsAtom x},
-        (a.1 ;ᵣ b.1) ⊓ c.1 ≠ ⊥ ↔
-          ∃ x y z : U, (x, z) ∈ φ a.1 ∧ (z, y) ∈ φ b.1 ∧ (x, y) ∈ φ c.1 := by
+        (a.val ;ᵣ b.val) ⊓ c.val ≠ ⊥ ↔
+          ∃ x y z : U, (x, z) ∈ φ a.val ∧ (z, y) ∈ φ b.val ∧ (x, y) ∈ φ c.val := by
   unfold SatisfiesQualAtomCond; rfl
 
 /-- Atom-wise condition (F2) for feeble representability. -/
 def SatisfiesFeebleAtomCond {A : Type u} {U : Type v} [BooleanAlgebra A] [NonAssocRelAlg A]
     (φ : A → SetRel U U) : Prop :=
   ∀ a b c : {x : A // IsAtom x},
-    (∃ x y z : U, (x, z) ∈ φ a.1 ∧ (z, y) ∈ φ b.1 ∧ (x, y) ∈ φ c.1) →
-      (a.1 ;ᵣ b.1) ⊓ c.1 ≠ ⊥
+    (∃ x y z : U, (x, z) ∈ φ a.val ∧ (z, y) ∈ φ b.val ∧ (x, y) ∈ φ c.val) →
+      (a.val ;ᵣ b.val) ⊓ c.val ≠ ⊥
 
 /-- Characterization of `RelationAlgebra.SatisfiesFeebleAtomCond`. -/
 lemma satisfiesFeebleAtomCond_iff {A : Type u} {U : Type v} [BooleanAlgebra A] [NonAssocRelAlg A]
     {φ : A → SetRel U U} :
     SatisfiesFeebleAtomCond φ ↔
       ∀ a b c : {x : A // IsAtom x},
-        (∃ x y z : U, (x, z) ∈ φ a.1 ∧ (z, y) ∈ φ b.1 ∧ (x, y) ∈ φ c.1) →
-          (a.1 ;ᵣ b.1) ⊓ c.1 ≠ ⊥ := by
+        (∃ x y z : U, (x, z) ∈ φ a.val ∧ (z, y) ∈ φ b.val ∧ (x, y) ∈ φ c.val) →
+          (a.val ;ᵣ b.val) ⊓ c.val ≠ ⊥ := by
   unfold SatisfiesFeebleAtomCond; rfl
 
 lemma IsStrongSquareRep.satisfiesStrongAtomCond {A : Type u} {U : Type v} [BooleanAlgebra A]
     [NonAssocRelAlg A] {φ : A → SetRel U U} (hφ : IsStrongSquareRep φ) :
     SatisfiesStrongAtomCond φ := by
   refine ⟨fun a b c hne x y hxy ↦ ?_, fun a b c ⟨x, y, z, hxz, hzy, hxy⟩ hbot ↦ ?_⟩
-  · have hle : c.1 ≤ a.1 ;ᵣ b.1 :=
-      c.2.not_disjoint_iff_le.mp (fun hd ↦ hne (disjoint_iff.mp hd.symm))
-    have hsub : φ c.1 ⊆ φ a.1 ○ φ b.1 := by rw [← hφ.2]; exact hφ.1.le_iff.mpr hle
+  · have hle : c.val ≤ a.val ;ᵣ b.val :=
+      c.property.not_disjoint_iff_le.mp (fun hd ↦ hne (disjoint_iff.mp hd.symm))
+    have hsub : φ c.val ⊆ φ a.val ○ φ b.val := by rw [← hφ.2]; exact hφ.1.le_iff.mpr hle
     exact hsub hxy
-  · have hmem : (x, y) ∈ φ (a.1 ;ᵣ b.1) ∩ φ c.1 := by
+  · have hmem : (x, y) ∈ φ (a.val ;ᵣ b.val) ∩ φ c.val := by
       rw [hφ.2]; exact ⟨⟨z, hxz, hzy⟩, hxy⟩
     rw [← hφ.1.map_inf, hbot, hφ.1.map_bot] at hmem
     exact hmem
@@ -1156,20 +1166,21 @@ lemma IsQualRep.satisfiesQualAtomCond {A : Type u} {U : Type v} [BooleanAlgebra 
   intro a b c
   constructor
   · intro hne
-    have hle : c.1 ≤ a.1 ;ᵣ b.1 :=
-      c.2.not_disjoint_iff_le.mp (fun hd ↦ hne (disjoint_iff.mp hd.symm))
-    have hnle : ¬ (a.1 ;ᵣ b.1 ≤ c.1ᶜ) := by
+    have hle : c.val ≤ a.val ;ᵣ b.val :=
+      c.property.not_disjoint_iff_le.mp (fun hd ↦ hne (disjoint_iff.mp hd.symm))
+    have hnle : ¬ (a.val ;ᵣ b.val ≤ c.valᶜ) := by
       intro hcc
-      exact c.2.ne_bot (le_bot_iff.mp ((le_inf le_rfl (hle.trans hcc)).trans inf_compl_eq_bot'.le))
-    have hnsub : ¬ (φ a.1 ○ φ b.1 ⊆ φ c.1ᶜ) := mt (hφ.2 a.1 b.1 c.1ᶜ).mp hnle
+      exact c.property.ne_bot (le_bot_iff.mp ((le_inf le_rfl
+          (hle.trans hcc)).trans inf_compl_eq_bot'.le))
+    have hnsub : ¬ (φ a.val ○ φ b.val ⊆ φ c.valᶜ) := mt (hφ.2 a.val b.val c.valᶜ).mp hnle
     rw [Set.not_subset] at hnsub
     obtain ⟨⟨x, y⟩, ⟨z, hxz, hzy⟩, hxy⟩ := hnsub
     rw [hφ.1.map_compl, Set.mem_compl_iff, not_not] at hxy
     exact ⟨x, y, z, hxz, hzy, hxy⟩
   · rintro ⟨x, y, z, hxz, hzy, hxy⟩ hbot
-    have hcc : a.1 ;ᵣ b.1 ≤ c.1ᶜ := disjoint_compl_right_iff.mp (by
+    have hcc : a.val ;ᵣ b.val ≤ c.valᶜ := disjoint_compl_right_iff.mp (by
       rw [disjoint_iff, compl_compl]; exact hbot)
-    have hsub := (hφ.2 a.1 b.1 c.1ᶜ).mpr hcc
+    have hsub := (hφ.2 a.val b.val c.valᶜ).mpr hcc
     have hn := @hsub (x, y) ⟨z, hxz, hzy⟩
     rw [hφ.1.map_compl, Set.mem_compl_iff] at hn
     exact hn hxy
@@ -1178,17 +1189,17 @@ lemma IsFeebleRep.satisfiesFeebleAtomCond {A : Type u} {U : Type v} [BooleanAlge
     [NonAssocRelAlg A] {φ : A → SetRel U U} (hφ : IsFeebleRep φ) :
     SatisfiesFeebleAtomCond φ := by
   rintro a b c ⟨x, y, z, hxz, hzy, hxy⟩ hbot
-  have hmem : (x, y) ∈ φ (a.1 ;ᵣ b.1) ∩ φ c.1 :=
-    ⟨hφ.2 a.1 b.1 ⟨z, hxz, hzy⟩, hxy⟩
+  have hmem : (x, y) ∈ φ (a.val ;ᵣ b.val) ∩ φ c.val :=
+    ⟨hφ.2 a.val b.val ⟨z, hxz, hzy⟩, hxy⟩
   rw [← hφ.1.map_inf, hbot, hφ.1.map_bot] at hmem
   exact hmem
 
 private lemma atom_le_of_mem_atom {A : Type u} {U : Type v} [BooleanAlgebra A] [NonAssocRelAlg A]
     {φ : A → SetRel U U} (hφ : IsHerdMap φ) {a : {t : A // IsAtom t}} {x : A}
-    {p : U × U} (ha : p ∈ φ a.1) (hx : p ∈ φ x) : a.1 ≤ x := by
+    {p : U × U} (ha : p ∈ φ a.val) (hx : p ∈ φ x) : a.val ≤ x := by
   by_contra hn
-  have hdisj : Disjoint a.1 x := a.2.not_le_iff_disjoint.mp hn
-  have hinter : p ∈ φ (a.1 ⊓ x) := by rw [hφ.map_inf]; exact ⟨ha, hx⟩
+  have hdisj : Disjoint a.val x := a.property.not_le_iff_disjoint.mp hn
+  have hinter : p ∈ φ (a.val ⊓ x) := by rw [hφ.map_inf]; exact ⟨ha, hx⟩
   rw [disjoint_iff.mp hdisj, hφ.map_bot] at hinter
   exact hinter
 
@@ -1203,9 +1214,9 @@ theorem feebleRep_iff_atoms {A : Type u} {U : Type v} [BooleanAlgebra A]
   obtain ⟨c, hcuv⟩ := hcov (u, v)
   have hax := atom_le_of_mem_atom hφ hauw huw
   have hby := atom_le_of_mem_atom hφ hbwv hwv
-  have hne : (a.1 ;ᵣ b.1) ⊓ c.1 ≠ ⊥ := hcond a b c ⟨u, v, w, hauw, hbwv, hcuv⟩
-  have hc_le : c.1 ≤ a.1 ;ᵣ b.1 :=
-    c.2.not_disjoint_iff_le.mp (fun hd ↦ hne (disjoint_iff.mp hd.symm))
+  have hne : (a.val ;ᵣ b.val) ⊓ c.val ≠ ⊥ := hcond a b c ⟨u, v, w, hauw, hbwv, hcuv⟩
+  have hc_le : c.val ≤ a.val ;ᵣ b.val :=
+    c.property.not_disjoint_iff_le.mp (fun hd ↦ hne (disjoint_iff.mp hd.symm))
   exact hφ.le_iff.mpr (hc_le.trans (comp_mono hax hby)) hcuv
 
 end AtomRepChar
@@ -1232,12 +1243,12 @@ private lemma comp_finset_sup {ι A : Type*} [BooleanAlgebra A] [NonAssocRelAlg 
 
 private lemma exists_atom_comp_le_of_wellFoundedLT {A : Type u} [BooleanAlgebra A]
     [NonAssocRelAlg A] [WellFoundedLT A] {x y : A} {c : {c : A // IsAtom c}}
-    (hc : c.1 ≤ x ;ᵣ y) :
-    ∃ a b : {t : A // IsAtom t}, a.1 ≤ x ∧ b.1 ≤ y ∧ c.1 ≤ a.1 ;ᵣ b.1 := by
+    (hc : c.val ≤ x ;ᵣ y) :
+    ∃ a b : {t : A // IsAtom t}, a.val ≤ x ∧ b.val ≤ y ∧ c.val ≤ a.val ;ᵣ b.val := by
   rw [← BooleanAlgebra.sup_atomsBelow x, finset_sup_comp] at hc
-  obtain ⟨a, ha, hca⟩ := (BooleanAlgebra.isAtom_le_finset_sup_iff c.2).mp hc
+  obtain ⟨a, ha, hca⟩ := (BooleanAlgebra.isAtom_le_finset_sup_iff c.property).mp hc
   rw [← BooleanAlgebra.sup_atomsBelow y, comp_finset_sup] at hca
-  obtain ⟨b, hb, hcab⟩ := (BooleanAlgebra.isAtom_le_finset_sup_iff c.2).mp hca
+  obtain ⟨b, hb, hcab⟩ := (BooleanAlgebra.isAtom_le_finset_sup_iff c.property).mp hca
   exact ⟨a, b, BooleanAlgebra.mem_atomsBelow.mp ha, BooleanAlgebra.mem_atomsBelow.mp hb, hcab⟩
 
 /-- In a `NonAssocRelAlg` satisfying `WellFoundedLT`, an atom-covering herd embedding satisfies
@@ -1257,7 +1268,7 @@ theorem qualRep_iff_atoms_of_wellFoundedLT {A : Type u} {U : Type v} [BooleanAlg
     (IsAtomic.eq_bot_or_exists_atom_le ((x ;ᵣ y) ⊓ zᶜ)).resolve_left hdiff
   obtain ⟨a, b, hax, hby, hcab⟩ :=
     exists_atom_comp_le_of_wellFoundedLT (c := ⟨c, hc⟩) (hcle.trans inf_le_left)
-  have hne : (a.1 ;ᵣ b.1) ⊓ c ≠ ⊥ := by rw [inf_of_le_right hcab]; exact hc.ne_bot
+  have hne : (a.val ;ᵣ b.val) ⊓ c ≠ ⊥ := by rw [inf_of_le_right hcab]; exact hc.ne_bot
   obtain ⟨u, v, w, huw, hwv, huv⟩ := (hcond a b ⟨c, hc⟩).mp hne
   have huv_z : (u, v) ∈ φ z :=
     hsub ⟨w, hφ.le_iff.mpr hax huw, hφ.le_iff.mpr hby hwv⟩
@@ -1276,9 +1287,9 @@ theorem strongSquareRep_iff_atoms_of_wellFoundedLT {A : Type u} {U : Type v} [Bo
   refine Set.Subset.antisymm ?_ (hfeeble.2 x y)
   rintro ⟨u, v⟩ huv
   obtain ⟨c, hcuv⟩ := hcov (u, v)
-  have hcx : c.1 ≤ x ;ᵣ y := atom_le_of_mem_atom hφ hcuv huv
+  have hcx : c.val ≤ x ;ᵣ y := atom_le_of_mem_atom hφ hcuv huv
   obtain ⟨a, b, hax, hby, hcab⟩ := exists_atom_comp_le_of_wellFoundedLT hcx
-  have hne : (a.1 ;ᵣ b.1) ⊓ c.1 ≠ ⊥ := by rw [inf_of_le_right hcab]; exact c.2.ne_bot
+  have hne : (a.val ;ᵣ b.val) ⊓ c.val ≠ ⊥ := by rw [inf_of_le_right hcab]; exact c.property.ne_bot
   obtain ⟨w, huw, hwv⟩ := h1 a b c hne u v hcuv
   exact ⟨w, hφ.le_iff.mpr hax huw, hφ.le_iff.mpr hby hwv⟩
 
@@ -1304,27 +1315,29 @@ private lemma isAtom_sSup_decomp {A : Type u} [CompleteBooleanAlgebra A] [IsAtom
     (le_bot_iff.mp ((le_inf has (hale.trans inf_le_right)).trans inf_compl_eq_bot'.le))
 
 private lemma exists_atom_comp_le {A : Type u} [CompleteBooleanAlgebra A] [NonAssocRelAlg A]
-    [IsAtomic A] {x y : A} {c : {c : A // IsAtom c}} (hc : c.1 ≤ x ;ᵣ y) :
-    ∃ a b : {t : A // IsAtom t}, a.1 ≤ x ∧ b.1 ≤ y ∧ c.1 ≤ a.1 ;ᵣ b.1 := by
+    [IsAtomic A] {x y : A} {c : {c : A // IsAtom c}} (hc : c.val ≤ x ;ᵣ y) :
+    ∃ a b : {t : A // IsAtom t}, a.val ≤ x ∧ b.val ≤ y ∧ c.val ≤ a.val ;ᵣ b.val := by
   have hx : x = sSup {a : A | IsAtom a ∧ a ≤ x} := isAtom_sSup_decomp x
   have hy : y = sSup {b : A | IsAtom b ∧ b ≤ y} := isAtom_sSup_decomp y
   rw [hx, sSup_comp] at hc
-  have ha_wit : ∃ a ∈ {a : A | IsAtom a ∧ a ≤ x}, c.1 ≤ a ;ᵣ y := by
+  have ha_wit : ∃ a ∈ {a : A | IsAtom a ∧ a ≤ x}, c.val ≤ a ;ᵣ y := by
     by_contra hall
     push Not at hall
-    have hle : (⨆ a ∈ {a : A | IsAtom a ∧ a ≤ x}, a ;ᵣ y) ≤ c.1ᶜ :=
+    have hle : (⨆ a ∈ {a : A | IsAtom a ∧ a ≤ x}, a ;ᵣ y) ≤ c.valᶜ :=
       iSup₂_le fun a ha ↦
-        le_compl_iff_disjoint_left.mpr (c.2.not_le_iff_disjoint.mp (hall a ha))
-    exact c.2.ne_bot (le_bot_iff.mp ((le_inf le_rfl (hc.trans hle)).trans inf_compl_eq_bot'.le))
+        le_compl_iff_disjoint_left.mpr (c.property.not_le_iff_disjoint.mp (hall a ha))
+    exact c.property.ne_bot (le_bot_iff.mp ((le_inf le_rfl
+        (hc.trans hle)).trans inf_compl_eq_bot'.le))
   obtain ⟨a, ⟨ha, hax⟩, hca⟩ := ha_wit
   rw [hy, comp_sSup] at hca
-  have hb_wit : ∃ b ∈ {b : A | IsAtom b ∧ b ≤ y}, c.1 ≤ a ;ᵣ b := by
+  have hb_wit : ∃ b ∈ {b : A | IsAtom b ∧ b ≤ y}, c.val ≤ a ;ᵣ b := by
     by_contra hall
     push Not at hall
-    have hle : (⨆ b ∈ {b : A | IsAtom b ∧ b ≤ y}, a ;ᵣ b) ≤ c.1ᶜ :=
+    have hle : (⨆ b ∈ {b : A | IsAtom b ∧ b ≤ y}, a ;ᵣ b) ≤ c.valᶜ :=
       iSup₂_le fun b hb ↦
-        le_compl_iff_disjoint_left.mpr (c.2.not_le_iff_disjoint.mp (hall b hb))
-    exact c.2.ne_bot (le_bot_iff.mp ((le_inf le_rfl (hca.trans hle)).trans inf_compl_eq_bot'.le))
+        le_compl_iff_disjoint_left.mpr (c.property.not_le_iff_disjoint.mp (hall b hb))
+    exact c.property.ne_bot (le_bot_iff.mp ((le_inf le_rfl
+        (hca.trans hle)).trans inf_compl_eq_bot'.le))
   obtain ⟨b, ⟨hb, hby⟩, hcab⟩ := hb_wit
   exact ⟨⟨a, ha⟩, ⟨b, hb⟩, hax, hby, hcab⟩
 
@@ -1344,7 +1357,7 @@ theorem qualRep_iff_atoms {A : Type u} {U : Type v} [CompleteBooleanAlgebra A]
   obtain ⟨c, hc, hcle⟩ :=
     (IsAtomic.eq_bot_or_exists_atom_le ((x ;ᵣ y) ⊓ zᶜ)).resolve_left hdiff
   obtain ⟨a, b, hax, hby, hcab⟩ := exists_atom_comp_le (c := ⟨c, hc⟩) (hcle.trans inf_le_left)
-  have hne : (a.1 ;ᵣ b.1) ⊓ c ≠ ⊥ := by rw [inf_of_le_right hcab]; exact hc.ne_bot
+  have hne : (a.val ;ᵣ b.val) ⊓ c ≠ ⊥ := by rw [inf_of_le_right hcab]; exact hc.ne_bot
   obtain ⟨u, v, w, huw, hwv, huv⟩ := (hcond a b ⟨c, hc⟩).mp hne
   have huv_z : (u, v) ∈ φ z :=
     hsub ⟨w, hφ.le_iff.mpr hax huw, hφ.le_iff.mpr hby hwv⟩
@@ -1363,9 +1376,9 @@ theorem strongSquareRep_iff_atoms {A : Type u} {U : Type v} [CompleteBooleanAlge
   refine Set.Subset.antisymm ?_ (hfeeble.2 x y)
   rintro ⟨u, v⟩ huv
   obtain ⟨c, hcuv⟩ := hcov (u, v)
-  have hcx : c.1 ≤ x ;ᵣ y := atom_le_of_mem_atom hφ hcuv huv
+  have hcx : c.val ≤ x ;ᵣ y := atom_le_of_mem_atom hφ hcuv huv
   obtain ⟨a, b, hax, hby, hcab⟩ := exists_atom_comp_le hcx
-  have hne : (a.1 ;ᵣ b.1) ⊓ c.1 ≠ ⊥ := by rw [inf_of_le_right hcab]; exact c.2.ne_bot
+  have hne : (a.val ;ᵣ b.val) ⊓ c.val ≠ ⊥ := by rw [inf_of_le_right hcab]; exact c.property.ne_bot
   obtain ⟨w, huw, hwv⟩ := h1 a b c hne u v hcuv
   exact ⟨w, hφ.le_iff.mpr hax huw, hφ.le_iff.mpr hby hwv⟩
 

@@ -34,6 +34,11 @@ top-attaining threshold relations `R : α → ℝ≥0∞ → Prop` under weighte
 * `ProbabilityTheory.monotoneThreshold_weightedConformal_coverage`,
   `ProbabilityTheory.splitWeightedConformal_coverage`: finite-sample coverage theorems for full
   and conservative split monotone threshold calibration.
+
+## References
+
+* Yurui Zheng, Ying Jin, *Prediction Sets for Counterfactual Decisions: Coverage, Optimality,
+  and Conformal Prediction*, arXiv:2607.02206 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -94,7 +99,7 @@ private lemma inf_monotone_rightClosed_mem {ι : Type*} (s : Finset ι)
         _ = ∑ i ∈ s, if P i q then u i else 0 := by
             refine Finset.sum_congr rfl fun i hi ↦ ?_
             simp [hall i hi]
-    · have hJ_ne : J.Nonempty := Finset.nonempty_iff_ne_empty.mpr hJ
+    · have hJ_ne : J.Nonempty := Finset.ne_empty_iff_nonempty.mp hJ
       have hbad_exists : ∀ i : ι, ∃ r : ℝ≥0∞, q < r ∧ (i ∈ J → ¬ P i r) := by
         intro i
         by_cases hi : i ∈ J

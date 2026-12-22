@@ -995,7 +995,7 @@ theorem isStrictlyTailEquivalent_phantomDiscontCdf_phantomContCdf {v : ℕ → �
             have h0 : d (k + 1) ≤ exp (-(1 - d (k + 1))) := by
               linarith [add_one_le_exp (-(1 - d (k + 1)))]
             have h1 := pow_le_pow_left₀ (hGtCdf.nonneg _) h0 n
-            rw [← exp_nat_mul] at h1; exact h1.trans (exp_le_exp.mpr (by linarith))
+            rw [← exp_natCast_mul] at h1; exact h1.trans (exp_le_exp.mpr (by linarith))
           have hexp_lt : exp (-C) < ε := by
             have h1 := exp_le_exp.mpr (neg_le_neg (le_max_right 1 (Real.log (2 / ε) + 1)))
             rw [neg_add, exp_add, exp_neg (Real.log (2 / ε)), exp_log (div_pos two_pos hε),

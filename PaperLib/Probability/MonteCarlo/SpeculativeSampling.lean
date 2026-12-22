@@ -50,6 +50,12 @@ spaces (Leviathan, Kalman, and Matias, *ICML* 2023):
   `ProbabilityTheory.bind_toPMF_speculativeKernel`,
   `ProbabilityTheory.exists_nontrivial_speculativeAcceptRate_eq_one`,
   `ProbabilityTheory.exists_nontrivial_speculativeAcceptRate_lt_one`.
+
+## References
+
+* Ashish Khisti, M. Reza Ebrahimi, Hassan Dbouk, Arash Behboodi, Roland Memisevic, et al.,
+  *Multi-Draft Speculative Sampling: Canonical Decomposition and Theoretical Limits*,
+  arXiv:2410.18234 (2024) (source licensed under CC BY 4.0).
 -/
 
 open scoped BigOperators ENNReal

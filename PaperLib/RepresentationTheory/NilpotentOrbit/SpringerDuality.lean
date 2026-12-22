@@ -1222,17 +1222,17 @@ theorem springerDual_rightInverse {n : ℕ} {ν : (2 * n + 1).Partition} (hν : 
 @[expose] noncomputable def springerDualEquiv (n : ℕ) :
     {μ : (2 * n).Partition // μ.IsSpecialTypeC} ≃
       {ν : (2 * n + 1).Partition // ν.IsSpecialTypeB} where
-  toFun μ := ⟨μ.1.springerDual, springerDual_isSpecialTypeB μ.2⟩
-  invFun ν := ⟨ν.1.springerDualInv, springerDualInv_isSpecialTypeC ν.2⟩
-  left_inv μ := Subtype.ext (springerDual_leftInverse μ.2)
-  right_inv ν := Subtype.ext (springerDual_rightInverse ν.2)
+  toFun μ := ⟨μ.val.springerDual, springerDual_isSpecialTypeB μ.property⟩
+  invFun ν := ⟨ν.val.springerDualInv, springerDualInv_isSpecialTypeC ν.property⟩
+  left_inv μ := Subtype.ext (springerDual_leftInverse μ.property)
+  right_inv ν := Subtype.ext (springerDual_rightInverse ν.property)
 
 @[simp]
 theorem springerDualEquiv_apply {n : ℕ} (μ : {μ : (2 * n).Partition // μ.IsSpecialTypeC}) :
-    (springerDualEquiv n μ).1 = μ.1.springerDual := rfl
+    (springerDualEquiv n μ).val = μ.val.springerDual := rfl
 
 @[simp]
 theorem springerDualEquiv_symm_apply {n : ℕ} (ν : {ν : (2 * n + 1).Partition // ν.IsSpecialTypeB}) :
-    ((springerDualEquiv n).symm ν).1 = ν.1.springerDualInv := rfl
+    ((springerDualEquiv n).symm ν).val = ν.val.springerDualInv := rfl
 
 end Nat.Partition

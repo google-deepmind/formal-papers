@@ -47,6 +47,11 @@ permutation equivalence of free codes to permutation equivalence of their binary
   `isFree_leftDual`, `isFree_rightDual_iff`, `isFree_dual_iff`: left/right/two-sided duals.
 * `InformationTheory.Coding.FineRingECode.reindex`, `IsPermutationEquivalent`,
   `IsFree.isPermutationEquivalent_iff_residueCode`: reindexing and permutation equivalence.
+
+## References
+
+* Anup Kushwaha, Om Prakash, *Hulls of Free Linear Codes over a Non-Unital Ring*,
+  arXiv:2512.12335 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -688,22 +693,23 @@ theorem torsionCode_generatedBy_kappaMatrix [Fintype ρ] (G : Matrix ρ ι (ZMod
 /-- Canonical bijection `C ≃ C.residueCode × C.torsionCode` via `(piVec x, zetaPartVec x)`. -/
 def residueTorsionEquiv (C : FineRingECode ι) : C ≃ C.residueCode × C.torsionCode where
   toFun x :=
-    let hx := mem_iff_piVec_mem_residueCode_and_zetaPartVec_mem_torsionCode.mp x.2
-    (⟨FineRingE.piVec x.1, hx.1⟩, ⟨FineRingE.zetaPartVec x.1, hx.2⟩)
+    let hx := mem_iff_piVec_mem_residueCode_and_zetaPartVec_mem_torsionCode.mp x.property
+    (⟨FineRingE.piVec x.val, hx.1⟩, ⟨FineRingE.zetaPartVec x.val, hx.2⟩)
   invFun p :=
-    ⟨FineRingE.kappaVec p.1.1 + FineRingE.zetaVec p.2.1,
-      add_mem (kappaVec_mem_of_mem_residueCode p.1.2) (zetaVec_mem_of_mem_torsionCode p.2.2)⟩
-  left_inv x := Subtype.ext (FineRingE.kappaVec_add_zetaVec_eq x.1)
+    ⟨FineRingE.kappaVec p.1.val + FineRingE.zetaVec p.2.val,
+      add_mem (kappaVec_mem_of_mem_residueCode p.1.property)
+          (zetaVec_mem_of_mem_torsionCode p.2.property)⟩
+  left_inv x := Subtype.ext (FineRingE.kappaVec_add_zetaVec_eq x.val)
   right_inv p := Prod.ext (Subtype.ext (by simp)) (Subtype.ext (by simp))
 
 /-- Forward evaluation of `residueTorsionEquiv`. -/
 @[simp]
 theorem residueTorsionEquiv_apply (C : FineRingECode ι) (x : C) :
     C.residueTorsionEquiv x =
-      (⟨FineRingE.piVec x.1,
-          (mem_iff_piVec_mem_residueCode_and_zetaPartVec_mem_torsionCode.mp x.2).1⟩,
-        ⟨FineRingE.zetaPartVec x.1,
-          (mem_iff_piVec_mem_residueCode_and_zetaPartVec_mem_torsionCode.mp x.2).2⟩) := by
+      (⟨FineRingE.piVec x.val,
+          (mem_iff_piVec_mem_residueCode_and_zetaPartVec_mem_torsionCode.mp x.property).1⟩,
+        ⟨FineRingE.zetaPartVec x.val,
+          (mem_iff_piVec_mem_residueCode_and_zetaPartVec_mem_torsionCode.mp x.property).2⟩) := by
   rfl
 
 /-- Inverse evaluation of `residueTorsionEquiv`. -/
@@ -711,7 +717,7 @@ theorem residueTorsionEquiv_apply (C : FineRingECode ι) (x : C) :
 theorem residueTorsionEquiv_symm_apply (C : FineRingECode ι)
     (p : C.residueCode × C.torsionCode) :
     (C.residueTorsionEquiv.symm p : ι → FineRingE) =
-      FineRingE.kappaVec p.1.1 + FineRingE.zetaVec p.2.1 := by
+      FineRingE.kappaVec p.1.val + FineRingE.zetaVec p.2.val := by
   rfl
 
 /-- Cardinality decomposition `Nat.card C = Nat.card C.residueCode * Nat.card C.torsionCode`. -/
@@ -789,10 +795,10 @@ theorem codeRank_top [Fintype ι] : (⊤ : FineRingECode ι).codeRank = Fintype.
   rw [codeRank_def, residueCode_top, finrank_top, Module.finrank_fintype_fun_eq_card]
 
 /-- The rank of `generatedBy (FineRingE.kappaMatrix G)` equals the binary matrix rank `G.rank`. -/
-@[simp] theorem codeRank_generatedBy_kappaMatrix [Finite ρ] [Fintype ι]
+@[simp] theorem codeRank_generatedBy_kappaMatrix [Finite ρ] [Finite ι]
     (G : Matrix ρ ι (ZMod 2)) :
     (generatedBy (FineRingE.kappaMatrix G)).codeRank = G.rank := by
-  rw [codeRank_def, generatedBy_def, residueCode_span, G.rank_eq_finrank_span_row]
+  rw [codeRank_def, generatedBy_def, residueCode_span]
   have hset :
       FineRingE.piVec '' Set.range (FineRingE.kappaMatrix G).row = Set.range G.row := by
     ext u
@@ -800,7 +806,7 @@ theorem codeRank_top [Fintype ι] : (⊤ : FineRingECode ι).codeRank = Fintype.
     refine exists_congr fun r ↦ ?_
     change FineRingE.piVec (FineRingE.kappaMatrix G r) = u ↔ G r = u
     rw [FineRingE.kappaMatrix_row, FineRingE.piVec_kappaVec]
-  rw [hset]
+  rw [hset, G.finrank_span_range_row]
 
 /-- A free code of rank `k` over a finite coordinate set has cardinality `4 ^ k`. -/
 theorem IsFree.natCard_eq [Finite ι] {C : FineRingECode ι} (hC : C.IsFree) :

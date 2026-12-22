@@ -23,6 +23,11 @@ Macías-Virgós, Minuz, Vilches; Babaee, Mirebrahimi, Fahimi).
   `IsFinite.simplicialLSCatENat_eq_simplicialSecatENat_basedMooreTermMap`.
 - `SimplicialMap.MapsSubcomplex`, `AreContiguousPair`, `SameContiguityClassPair`,
   `IsStrongHomotopyEquivPair`, `SameStrongHomotopyTypePair`.
+
+## References
+
+* Ameneh Babaee, Hanieh Mirebrahimi, Hamid Torabi, Soheila Fahimi, *On Targeted Complexity of
+  Discrete Motion*, arXiv:2508.07052 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -178,7 +183,7 @@ private theorem pullbackFst_lift {γ : Type*} [DecidableEq γ] {M : PreAbstractS
   by_cases hM : M.vertices.Nonempty
   · obtain ⟨x₀, _⟩ := hM
     obtain ⟨H'E, hprojE, h0E⟩ := hlift m ((pullbackSnd g p).comp f) (g.comp H) fun x hx ↦ by
-      simp only [comp_apply, h0 x hx, pullbackFst_apply, pullbackSnd_apply]; exact (f x).2
+      simp only [comp_apply, h0 x hx, pullbackFst_apply, pullbackSnd_apply]; exact (f x).property
     have heq : Set.EqOn (g ∘ H) (p ∘ H'E) (M.categoricalProd (intervalComplex m)).vertices :=
       fun q hq ↦ by simpa [Function.comp_apply] using (hprojE hq).symm
     refine ⟨pullbackLiftOn g p H H'E heq ⟨f x₀⟩,
@@ -465,7 +470,7 @@ noncomputable def mooreConstMap (K : PreAbstractSimplicialComplex α) (hK : K.ve
           (fun γ ↦ γ t) = σ := fun t ↦ by
         rw [Finset.image_image]; conv_rhs => rw [← Finset.image_id (s := σ)]
         exact Finset.image_congr fun v hv ↦ by simp [mem_vertices_of_mem hσ hv]
-      rw [heq z, heq (z + 1), Finset.union_idempotent]; exact hσ⟩⟩
+      rw [heq z, heq (z + 1), Finset.union_self]; exact hσ⟩⟩
 
 theorem mooreConstMap_apply_of_mem_vertices {K : PreAbstractSimplicialComplex α}
     (hK : K.vertices.Nonempty) {v : α} (hv : v ∈ K.vertices) :

@@ -37,6 +37,11 @@ frontier regularity properties required to apply the continuous mapping theorem 
   `ProbabilityTheory.ae_box_regularity_of_isCoxProcess`: almost-sure simplicity, absence of
   horizontal/vertical coordinate ties, and null box frontiers for canonical Poisson and Cox planar
   point processes.
+
+## References
+
+* Boyuan Zhao, *On record behaviours of returns for interval maps*, arXiv:2610.39928 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -336,7 +341,7 @@ private lemma isCompact_Icc_Ioi (a b : Set.Ioi (0 : ℝ)) : IsCompact (Icc a b) 
   have himg : (Subtype.val : Set.Ioi (0 : ℝ) → ℝ) '' Icc a b = Icc (a : ℝ) (b : ℝ) := by
     ext x
     simp only [mem_image, mem_Icc, Subtype.exists]
-    exact ⟨fun ⟨y, _, hy, hyx⟩ ↦ hyx ▸ hy, fun hx ↦ ⟨x, lt_of_lt_of_le a.2 hx.1, hx, rfl⟩⟩
+    exact ⟨fun ⟨y, _, hy, hyx⟩ ↦ hyx ▸ hy, fun hx ↦ ⟨x, lt_of_lt_of_le a.property hx.1, hx, rfl⟩⟩
   rw [himg]
   exact isCompact_Icc
 
@@ -658,17 +663,17 @@ theorem ae_box_regularity_of_isCoxProcess {Ω : Type*} [MeasurableSpace Ω]
     exact MeasurableSet.iInter fun n ↦
       measurableSet_lt (Measure.measurable_coe (K.isCompact n).measurableSet) measurable_const
   let L_int : Set (Measure X) :=
-    {ξ | ∀ n : ℕ, ∀ A : C, ξ (A.1 ∩ K n) ∈ Set.range (Nat.cast : ℕ → ℝ≥0∞)}
+    {ξ | ∀ n : ℕ, ∀ A : C, ξ (A.val ∩ K n) ∈ Set.range (Nat.cast : ℕ → ℝ≥0∞)}
   have hL_int : MeasurableSet L_int := by
     let : Countable C := hC_count.to_subtype
     have hrng : MeasurableSet (Set.range (Nat.cast : ℕ → ℝ≥0∞)) :=
       (Set.countable_range _).measurableSet
     have hEq : L_int = ⋂ (n : ℕ) (A : C),
-        {ξ : Measure X | ξ (A.1 ∩ K n) ∈ Set.range (Nat.cast : ℕ → ℝ≥0∞)} := by
+        {ξ : Measure X | ξ (A.val ∩ K n) ∈ Set.range (Nat.cast : ℕ → ℝ≥0∞)} := by
       ext ξ; simp [L_int]
     rw [hEq]
     exact MeasurableSet.iInter fun n ↦ MeasurableSet.iInter fun A ↦
-      (Measure.measurable_coe ((hC_meas A.1 A.2).inter (K.isCompact n).measurableSet)) hrng
+      (Measure.measurable_coe ((hC_meas A.val A.property).inter (K.isCompact n).measurableSet)) hrng
   have h_int_of_mem {ξ : Measure X} (hlf : ξ ∈ L_lf) (hmem : ξ ∈ L_int) : ξ.IsIntegerValued := by
     let : IsLocallyFiniteMeasure ξ := hlf
     refine Measure.isIntegerValued_of_restrict K.iUnion_eq fun n ↦ ?_
@@ -883,11 +888,11 @@ theorem ae_box_regularity_of_isCoxProcess {Ω : Type*} [MeasurableSpace Ω]
       simp [h0_mem]
     · have hc_pos : 0 < (c ω).toReal := ENNReal.toReal_pos hc0 hctop
       let invScaleT : Set.Ioi (0 : ℝ) → Set.Ioi (0 : ℝ) :=
-        fun t ↦ ⟨(c ω).toReal⁻¹ * (t : ℝ), mul_pos (inv_pos.mpr hc_pos) t.2⟩
+        fun t ↦ ⟨(c ω).toReal⁻¹ * (t : ℝ), mul_pos (inv_pos.mpr hc_pos) t.property⟩
       let scaleT : Set.Ioi (0 : ℝ) → Set.Ioi (0 : ℝ) :=
-        fun t ↦ ⟨(c ω).toReal * (t : ℝ), mul_pos hc_pos t.2⟩
+        fun t ↦ ⟨(c ω).toReal * (t : ℝ), mul_pos hc_pos t.property⟩
       have hinvScale_meas : Measurable invScaleT :=
-        (measurable_const.mul measurable_subtype_coe).subtype_mk
+        (measurable_const.mul measurable_subtypeVal).subtype_mk
       have hP_can : IsPoissonRandomMeasure canonicalRecordIntensity.poissonLaw id
           canonicalRecordIntensity :=
         isPoissonRandomMeasure_of_laplaceFunctional measurable_id fun g hg ↦
@@ -927,9 +932,9 @@ theorem ae_box_regularity_of_isCoxProcess {Ω : Type*} [MeasurableSpace Ω]
                 ext <;> simp [scaleT, invScaleT, mul_inv_cancel_left₀ hc_pos.ne']
               right_inv := fun ⟨⟨t, ht⟩, z⟩ ↦ by
                 ext <;> simp [scaleT, invScaleT, inv_mul_cancel_left₀ hc_pos.ne']
-              continuous_toFun := ((continuous_const.mul continuous_subtype_val).subtype_mk
+              continuous_toFun := ((continuous_const.mul continuous_subtypeVal).subtype_mk
                 _).prodMap continuous_id
-              continuous_invFun := ((continuous_const.mul continuous_subtype_val).subtype_mk
+              continuous_invFun := ((continuous_const.mul continuous_subtypeVal).subtype_mk
                 _).prodMap continuous_id }
           change hhomeo ⁻¹' frontier B_box = _
           rw [hhomeo.preimage_frontier]
@@ -982,7 +987,7 @@ theorem ae_box_regularity_of_isCoxProcess {Ω : Type*} [MeasurableSpace Ω]
           with η ⟨_, _, hsimp, hdist⟩ hlf_s hint_s hfr_s
         refine ⟨⟨⟨hlf_s, fun n A ↦ ?_⟩, ?_⟩, hfr_s⟩
         · obtain ⟨k, hk⟩ := hint_s.exists_eq_natCast
-            ((hC_meas A.1 A.2).inter (K.isCompact n).measurableSet)
+            ((hC_meas A.val A.property).inter (K.isCompact n).measurableSet)
             ((measure_mono inter_subset_right).trans_lt (K.isCompact n).measure_lt_top)
           exact ⟨k, hk.symm⟩
         · let ξ : Measure X := η.map (Prod.map invScaleT (id : ℝ → ℝ))
@@ -1040,7 +1045,7 @@ theorem ae_box_regularity_of_isCoxProcess {Ω : Type*} [MeasurableSpace Ω]
                       intro x hxne
                       rw [smul_apply, Measure.dirac_apply' _ (hcross_meas q₀)]
                       have hx_pos : ξ {(x : X)} ≠ 0 :=
-                        (Measure.mem_positiveSingletons_iff ξ (x : X)).mp x.2
+                        (Measure.mem_positiveSingletons_iff ξ (x : X)).mp x.property
                       have hne_val : (x : X) ≠ q₀ := Subtype.coe_ne_coe.mpr hxne
                       obtain ⟨hd1, hd2⟩ := hdist_ξ (x : X) q₀ hx_pos hq₀_atom hne_val
                       have hxnot : (x : X) ∉ cross q₀ := by

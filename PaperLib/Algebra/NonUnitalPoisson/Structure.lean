@@ -51,6 +51,11 @@ algebras over arbitrary commutative rings and fields:
   `LinearMap.isNonUnitalPoissonIdeal_iff_bilinAlg_add_ideal`,
   `LinearMap.isDedekindPoisson_iff_isHAlgebra_bilinAlg_add`,
   `LinearMap.isDedekindPoisson_iff_isHAlgebra_bilinAlg_add_of_two_ne_zero`.
+
+## References
+
+* A. I. Plakosh, O. O. Pypka, *Dedekind Poisson Algebras over Arbitrary Fields*,
+  arXiv:2609.13767 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

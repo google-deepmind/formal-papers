@@ -43,6 +43,8 @@ and the Moreau–Yosida envelope of its Legendre–Fenchel conjugate $P := \Omeg
   Theorem 26.3.
 - J.-J. Moreau, *Proximité et dualité dans un espace hilbertien*, Bull. Soc. Math. France 93
   (1965), 273–299.
+* Jack J. Mayo, *Minimax-Optimal Small-Loss Bounds for Online Linear Optimisation on $\ell_p$
+  Balls*, arXiv:2610.36097 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

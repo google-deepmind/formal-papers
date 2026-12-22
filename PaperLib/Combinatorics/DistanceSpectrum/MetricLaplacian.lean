@@ -7,7 +7,7 @@ module
 public import PaperLib.Analysis.Matrix.Interlacing
 public import PaperLib.Topology.MetricSpace.NegativeType.Basic
 
-import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Normalized Distance Laplacians of Finite Metric Spaces
@@ -42,6 +42,11 @@ with its ascending eigenvalues `Metric.normDistLapEigenvalue` (`∂_i(X)`) and s
   `normDistLapSpectralGap_of_card_eq_two`, `collinearThreeSet`, `card_collinearThreeSet`,
   `fintype_card_collinearThreeSet`, `minSepDist_collinearThreeSet`,
   `maxTransmission_collinearThreeSet`.
+
+## References
+
+* Hitesh Kumar, Kamal Lochan Patra, *Spectral gap of the normalized distance Laplacian*,
+  arXiv:2608.10629 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -973,7 +978,7 @@ theorem isLeast_pos_normDistLapEigenvalue (X : Type*) [Fintype X] [MetricSpace X
     normDistLapSpectralGap_pos X⟩, fun μ ⟨⟨i, hi_eq⟩, hpos⟩ ↦ ?_⟩
   rw [← hi_eq] at hpos ⊢
   rw [normDistLapSpectralGap_eq_eigenvalue_one hn]
-  have hi_ne : i.1 ≠ 0 := fun hi0 ↦ by
+  have hi_ne : i.val ≠ 0 := fun hi0 ↦ by
     have hi_eq0 : i = ⟨0, Fintype.card_pos⟩ := Fin.ext hi0
     rw [hi_eq0, normDistLapEigenvalue_zero X] at hpos
     exact lt_irrefl 0 hpos
@@ -1058,12 +1063,12 @@ theorem minSepDist_collinearThreeSet : minSepDist collinearThreeSet = 1 := by
     change dist (0 : ℝ) 1 = 1
     rw [Real.dist_eq]; norm_num
   refine le_antisymm hle (le_minSepDist_iff.mpr fun u v huv ↦ ?_)
-  have hu : u.1 = 0 ∨ u.1 = 1 ∨ u.1 = 2 := by
-    simpa [collinearThreeSet_def] using u.2
-  have hv : v.1 = 0 ∨ v.1 = 1 ∨ v.1 = 2 := by
-    simpa [collinearThreeSet_def] using v.2
-  have hne : u.1 ≠ v.1 := fun h ↦ huv (Subtype.ext h)
-  change (1 : ℝ) ≤ dist u.1 v.1
+  have hu : u.val = 0 ∨ u.val = 1 ∨ u.val = 2 := by
+    simpa [collinearThreeSet_def] using u.property
+  have hv : v.val = 0 ∨ v.val = 1 ∨ v.val = 2 := by
+    simpa [collinearThreeSet_def] using v.property
+  have hne : u.val ≠ v.val := fun h ↦ huv (Subtype.ext h)
+  change (1 : ℝ) ≤ dist u.val v.val
   rw [Real.dist_eq]
   rcases hu with hu0 | hu1 | hu2 <;> rcases hv with hv0 | hv1 | hv2 <;>
     simp_all <;> norm_num
@@ -1071,11 +1076,11 @@ theorem minSepDist_collinearThreeSet : minSepDist collinearThreeSet = 1 := by
 /-- The collinear `3`-point metric subspace `{0, 1, 2} ⊂ ℝ` has maximum transmission `3`. -/
 theorem maxTransmission_collinearThreeSet : maxTransmission collinearThreeSet = 3 := by
   have htr : ∀ u : collinearThreeSet,
-      transmission collinearThreeSet u = |u.1 - 0| + |u.1 - 1| + |u.1 - 2| := fun u ↦ by
-    let a : ℝ := u.1
+      transmission collinearThreeSet u = |u.val - 0| + |u.val - 1| + |u.val - 2| := fun u ↦ by
+    let a : ℝ := u.val
     change transmission collinearThreeSet u = |a - 0| + |a - 1| + |a - 2|
     rw [transmission_def]
-    have hdist : ∀ v : collinearThreeSet, dist u v = |a - v.1| := fun v ↦ rfl
+    have hdist : ∀ v : collinearThreeSet, dist u v = |a - v.val| := fun v ↦ rfl
     simp_rw [hdist, Finset.sum_coe_sort collinearThreeSet (fun v ↦ |a - v|), collinearThreeSet_def]
     rw [Finset.sum_insert (by norm_num), Finset.sum_insert (by norm_num), Finset.sum_singleton]
     ring
@@ -1085,8 +1090,8 @@ theorem maxTransmission_collinearThreeSet : maxTransmission collinearThreeSet = 
   refine le_antisymm ?_ (hx₀ ▸ transmission_le_maxTransmission x₀)
   obtain ⟨u, hu⟩ := exists_transmission_eq_maxTransmission collinearThreeSet
   rw [← hu, htr u]
-  have hum : u.1 = 0 ∨ u.1 = 1 ∨ u.1 = 2 := by
-    simpa [collinearThreeSet_def] using u.2
+  have hum : u.val = 0 ∨ u.val = 1 ∨ u.val = 2 := by
+    simpa [collinearThreeSet_def] using u.property
   rcases hum with h | h | h <;> rw [h] <;> norm_num
 
 end Benchmarks

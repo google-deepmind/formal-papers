@@ -44,6 +44,11 @@ scaling, multiplicity parity, eigenvalue multiplicity counts, and spectral conti
   `UnitAddTorus.continuousOn_laplaceEigenvalue_latticeTorus`,
   `UnitAddTorus.laplaceEigenvalue_latticeTorus_{diagonal_one,one_one,hexLatticeMatrix_one}`,
   `UnitAddTorus.ncard_laplaceEigenvalue_latticeTorus_{one_one,hexLatticeMatrix_one}`.
+
+## References
+
+* Chiu-Yen Kao, Braxton Osting, Jackson C. Turner, *Flat tori with large Laplacian eigenvalues
+  in dimensions up to eight*, arXiv:2202.08351 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -73,7 +78,8 @@ private lemma freqLinear_apply (d : ℕ) (n : Fin d → ℤ) (y : EuclideanSpace
 private lemma mFourier_ofEuclidean (d : ℕ) (n : Fin d → ℤ) (y : EuclideanSpace ℝ (Fin d)) :
     UnitAddTorus.mFourier n (ofEuclidean d y) =
       Complex.exp (↑(freqLinear d n y) * Complex.I) := by
-  simp only [UnitAddTorus.mFourier, ContinuousMap.coe_mk, ofEuclidean_apply, fourier_coe_apply]
+  simp only [UnitAddTorus.mFourier, ContinuousMap.coe_mk, ofEuclidean_apply,
+    AddCircle.fourier_coe_apply]
   rw [← Complex.exp_sum]; congr 1; rw [freqLinear_apply]; push_cast
   simp only [div_one, Finset.mul_sum, Finset.sum_mul]
   exact Finset.sum_congr rfl fun i _ ↦ by ring
@@ -412,7 +418,7 @@ private lemma integrable_smoothTorus (f : C^∞⟮TorusModel d, UnitAddTorus (Fi
 private lemma integral_mFourier_haar (n : Fin d → ℤ) :
     ∫ x : UnitAddTorus (Fin d), UnitAddTorus.mFourier n x = if n = 0 then (1 : ℂ) else 0 := by
   have h := (orthonormal_iff_ite.mp (UnitAddTorus.orthonormal_mFourier (d := Fin d))) 0 n
-  simp only [ContinuousMap.inner_toLp, UnitAddTorus.mFourier_zero, ContinuousMap.one_apply,
+  simp only [ContinuousMap.inner_toLp, UnitAddTorus.mFourier_zero, one_apply,
     map_one, mul_one, eq_comm (a := (0 : Fin d → ℤ))] at h
   rw [TauCeti.UnitAddTorus.volume_eq_pi_haarAddCircle, ← h]; rfl
 
@@ -525,14 +531,14 @@ theorem orthonormal_latticeTrigMode {B : Matrix (Fin d) (Fin d) ℝ} (hB : B.det
     Orthonormal ℝ (fun n : Fin d → ℤ ↦
       ContinuousMap.toLp (E :=
         ℝ) 2 (TauCeti.riemannianVolume (TorusModel d) (LatticeFlatTorus hB)) ℝ
-        (latticeTrigMode hB n : C(LatticeFlatTorus hB, ℝ))) := by
+        (ContinuousMap.ofClass (latticeTrigMode hB n))) := by
   rw [orthonormal_iff_ite]; intro n m; rw [ContinuousMap.inner_toLp]
   simp only [conj_trivial, mul_comm]; exact integral_mul_latticeTrigMode hB n m
 
 private lemma orthogonal_latticeTrigMode_eq_bot {B : Matrix (Fin d) (Fin d) ℝ} (hB : B.det ≠ 0) :
     (Submodule.span ℝ (Set.range fun n : Fin d → ℤ ↦ ContinuousMap.toLp (E := ℝ) 2
       (TauCeti.riemannianVolume (TorusModel d) (LatticeFlatTorus hB)) ℝ
-      (latticeTrigMode hB n : C(LatticeFlatTorus hB, ℝ))))ᗮ = ⊥ := by
+      (ContinuousMap.ofClass (latticeTrigMode hB n))))ᗮ = ⊥ := by
   let μB := TauCeti.riemannianVolume (TorusModel d) (LatticeFlatTorus hB)
   rw [Submodule.eq_bot_iff]; intro y hy
   let g : UnitAddTorus (Fin d) → ℝ := fun z ↦ y (WithMetric.toWithMetric (latticeFlatMetric hB) z)
@@ -551,10 +557,10 @@ private lemma orthogonal_latticeTrigMode_eq_bot {B : Matrix (Fin d) (Fin d) ℝ}
       latticeTrigMode hB n (WithMetric.toWithMetric (latticeFlatMetric hB) z) * g z = 0 := by
     have hortho := (Submodule.mem_orthogonal _ _).mp hy _ (Submodule.subset_span ⟨n, rfl⟩)
     have hae : (fun z : LatticeFlatTorus hB ↦ inner ℝ (ContinuousMap.toLp (E := ℝ) 2 μB ℝ
-          (latticeTrigMode hB n : C(LatticeFlatTorus hB, ℝ)) z) (y z)) =ᵐ[μB]
+          (ContinuousMap.ofClass (latticeTrigMode hB n)) z) (y z)) =ᵐ[μB]
         fun z : LatticeFlatTorus hB ↦ latticeTrigMode hB n z * y z := by
       filter_upwards [ContinuousMap.coeFn_toLp (p := 2) (E := ℝ) μB (𝕜 := ℝ)
-        (latticeTrigMode hB n : C(LatticeFlatTorus hB, ℝ))] with z hz
+        (ContinuousMap.ofClass (latticeTrigMode hB n))] with z hz
       rw [hz, RCLike.inner_apply, conj_trivial, mul_comm]; rfl
     rw [L2.inner_def, integral_congr_ae hae, integral_riemannianVolume_latticeTorus hB,
       smul_eq_mul] at hortho
@@ -634,14 +640,14 @@ def latticeTrigHilbertBasis {B : Matrix (Fin d) (Fin d) ℝ} (hB : B.det ≠ 0) 
     (n : Fin d → ℤ) :
     latticeTrigHilbertBasis hB n = ContinuousMap.toLp (E := ℝ) 2
       (TauCeti.riemannianVolume (TorusModel d) (LatticeFlatTorus hB)) ℝ
-      (latticeTrigMode hB n : C(LatticeFlatTorus hB, ℝ)) := by simp [latticeTrigHilbertBasis]
+      (ContinuousMap.ofClass (latticeTrigMode hB n)) := by simp [latticeTrigHilbertBasis]
 
 /-- Parseval's identity in `L²(vol_{g_B})` for `latticeTrigMode hB`. -/
 theorem hasSum_sq_fourierCoeff_latticeTorus {B : Matrix (Fin d) (Fin d) ℝ} (hB : B.det ≠ 0)
     (f : Lp ℝ 2 (TauCeti.riemannianVolume (TorusModel d) (LatticeFlatTorus hB))) :
     HasSum (fun n : Fin d → ℤ ↦ ⟪ContinuousMap.toLp (E := ℝ) 2
       (TauCeti.riemannianVolume (TorusModel d) (LatticeFlatTorus hB)) ℝ
-      (latticeTrigMode hB n : C(LatticeFlatTorus hB, ℝ)), f⟫_ℝ ^ 2) (‖f‖ ^ 2) := by
+      (ContinuousMap.ofClass (latticeTrigMode hB n)), f⟫_ℝ ^ 2) (‖f‖ ^ 2) := by
   have h := (latticeTrigHilbertBasis hB).hasSum_inner_mul_inner f f
   rw [real_inner_self_eq_norm_sq] at h
   refine h.congr_fun fun n ↦ ?_; rw [coe_latticeTrigHilbertBasis, real_inner_comm f _, sq]
@@ -698,7 +704,7 @@ private lemma orthogonal_H1_latticeTrigMode_eq_bot {B : Matrix (Fin d) (Fin d) �
   have hmem : SobolevH1.toLp w ∈ (Submodule.span ℝ (Set.range fun n : Fin d → ℤ ↦
       ContinuousMap.toLp (E :=
         ℝ) 2 (TauCeti.riemannianVolume (TorusModel d) (LatticeFlatTorus hB)) ℝ
-        (latticeTrigMode hB n : C(LatticeFlatTorus hB, ℝ))))ᗮ := by
+        (ContinuousMap.ofClass (latticeTrigMode hB n))))ᗮ := by
     rw [Submodule.mem_orthogonal]; intro x hx
     induction hx using Submodule.span_induction with
     | mem _ h =>
@@ -844,22 +850,22 @@ private lemma exists_paired_bijection_latticeFreq_monotone (hd : 1 ≤ d)
       σ 0 = 0 ∧ ∀ m : ℕ, σ (2 * m + 2) = -σ (2 * m + 1) := by
   have _ : Infinite (posHalfLattice d) := Infinite.of_injective
     (fun k : ℕ ↦ (⟨fun i ↦ if i = ⟨0, hd⟩ then (k : ℤ) + 1 else 0,
-      ⟨⟨0, hd⟩, fun j hj ↦ absurd hj (Nat.not_lt_zero j.1), by simp⟩⟩ : posHalfLattice d))
+      ⟨⟨0, hd⟩, fun j hj ↦ absurd hj (Nat.not_lt_zero j.val), by simp⟩⟩ : posHalfLattice d))
     fun k₁ k₂ h ↦ by
-      have h0 := congrArg (fun x : posHalfLattice d ↦ x.1 ⟨0, hd⟩) h; simp at h0; omega
+      have h0 := congrArg (fun x : posHalfLattice d ↦ x.val ⟨0, hd⟩) h; simp at h0; omega
   obtain ⟨σ_pos, hσ_pos⟩ := exists_equiv_nat_monotone
-    (fun n : posHalfLattice d ↦ latticeFreq B n.1)
+    (fun n : posHalfLattice d ↦ latticeFreq B n.val)
     fun R ↦ (finite_latticeFreq_le hB R).preimage Subtype.coe_injective.injOn
   let toFun : ℕ → (Fin d → ℤ)
     | 0 => 0
-    | k + 1 => if k % 2 = 0 then (σ_pos (k / 2)).1 else -(σ_pos (k / 2)).1
+    | k + 1 => if k % 2 = 0 then (σ_pos (k / 2)).val else -(σ_pos (k / 2)).val
   let invFun : (Fin d → ℤ) → ℕ := fun n ↦ if hn : n = 0 then 0
     else if hpos : n ∈ posHalfLattice d then 2 * (σ_pos.symm ⟨n, hpos⟩) + 1
     else 2 * (σ_pos.symm ⟨-n, (neg_mem_posHalfLattice_iff hn).2 hpos⟩) + 2
   have hleft : LeftInverse invFun toFun := fun k ↦ by
     rcases k with _ | k; · simp [toFun, invFun]
-    have hmem := (σ_pos (k / 2)).2
-    have hne : (σ_pos (k / 2)).1 ≠ 0 := fun h0 ↦ zero_notMem_posHalfLattice d (h0 ▸ hmem)
+    have hmem := (σ_pos (k / 2)).property
+    have hne : (σ_pos (k / 2)).val ≠ 0 := fun h0 ↦ zero_notMem_posHalfLattice d (h0 ▸ hmem)
     simp only [toFun]; split_ifs with hmod
     · simp only [invFun, hne, ↓reduceDIte, hmem, Subtype.coe_eta, Equiv.symm_apply_apply]; omega
     · simp only [invFun, neg_ne_zero.mpr hne, ↓reduceDIte, neg_notMem_posHalfLattice hmem,
@@ -871,9 +877,9 @@ private lemma exists_paired_bijection_latticeFreq_monotone (hd : 1 ≤ d)
     · simp [toFun, show (2 * (σ_pos.symm ⟨-n, (neg_mem_posHalfLattice_iff hn).2 hpos⟩) + 1) / 2 =
         σ_pos.symm ⟨-n, (neg_mem_posHalfLattice_iff hn).2 hpos⟩ by omega]
   let σ : ℕ ≃ (Fin d → ℤ) := ⟨toFun, invFun, hleft, hright⟩
-  have h21 (m : ℕ) : σ (2 * m + 1) = (σ_pos m).1 := by
+  have h21 (m : ℕ) : σ (2 * m + 1) = (σ_pos m).val := by
     change toFun (2 * m + 1) = _; simp [toFun, show (2 * m) / 2 = m by omega]
-  have h22 (m : ℕ) : σ (2 * m + 2) = -(σ_pos m).1 := by
+  have h22 (m : ℕ) : σ (2 * m + 2) = -(σ_pos m).val := by
     change toFun (2 * m + 2) = _; simp [toFun, show (2 * m + 1) / 2 = m by omega]
   refine ⟨σ, monotone_nat_of_le_succ fun k ↦ ?_, rfl, fun m ↦ by rw [h21 m, h22 m]⟩
   rcases k with _ | k
@@ -911,7 +917,7 @@ theorem laplaceEigenvalue_latticeTorus_eq_of_bijection
   rw [TauCeti.Manifold.laplaceEigenvalue_def]
   refine LinearMap.BilinForm.courantFischer_eq_eigenvalue_of_b_orthonormal
     SobolevH1.isPosDefOn_massForm (fun i j hij ↦ hσ hij)
-    (fun i ↦ genEigenspace_latticeTrigMode hB (σ i.1)) (fun i j ↦ by
+    (fun i ↦ genEigenspace_latticeTrigMode hB (σ i.val)) (fun i j ↦ by
       simp only [ContinuousLinearMap.toBilinForm_apply, SobolevH1.massForm_ofSmooth]
       rw [integral_mul_latticeTrigMode hB]; simp [σ.apply_eq_iff_eq, Fin.ext_iff])
     fun v _ hvo ↦ ?_
@@ -941,7 +947,7 @@ theorem laplaceEigenvalue_latticeTorus_le_of_finset {B : Matrix (Fin d) (Fin d) 
   let b := (SobolevH1.massForm (I := TorusModel d) (M := LatticeFlatTorus hB)).toBilinForm
   let equivE := E.equivFinOfCardEq hE
   let e : Fin (k + 1) → SobolevH1 (TorusModel d) (LatticeFlatTorus hB) :=
-    fun i ↦ SobolevH1.ofSmooth (latticeTrigMode hB (equivE.symm i).1)
+    fun i ↦ SobolevH1.ofSmooth (latticeTrigMode hB (equivE.symm i).val)
   have hortho_b (i j) : b (e i) (e j) = if i = j then 1 else 0 := by
     simp only [b, ContinuousLinearMap.toBilinForm_apply, e, SobolevH1.massForm_ofSmooth]
     rw [integral_mul_latticeTrigMode hB]; simp [equivE.symm.apply_eq_iff_eq]
@@ -950,8 +956,8 @@ theorem laplaceEigenvalue_latticeTorus_le_of_finset {B : Matrix (Fin d) (Fin d) 
     (fun i j hij ↦ by
       change b (e i) (e j) = 0; rw [hortho_b i j, ite_eq_right_iff.mpr fun h ↦ absurd h hij])
     (fun i j hij ↦ by
-      have h1 := (genEigenspace_latticeTrigMode hB (equivE.symm i).1).2 (e j) Submodule.mem_top
-      change a (e i) (e j) = latticeFreq B (equivE.symm i).1 * b (e i) (e j) at h1
+      have h1 := (genEigenspace_latticeTrigMode hB (equivE.symm i).val).2 (e j) Submodule.mem_top
+      change a (e i) (e j) = latticeFreq B (equivE.symm i).val * b (e i) (e j) at h1
       rw [h1, hortho_b i j, ite_eq_right_iff.mpr fun h ↦ absurd h hij, mul_zero])
     (LinearMap.BilinForm.bddBelow_courantFischerSet_of_nonneg
       (SobolevH1.dirichletForm_isNonnegOn (I := TorusModel d) (M := LatticeFlatTorus hB))
@@ -959,8 +965,8 @@ theorem laplaceEigenvalue_latticeTorus_le_of_finset {B : Matrix (Fin d) (Fin d) 
   rw [← TauCeti.Manifold.laplaceEigenvalue_def] at hle
   refine hle.trans (Finset.sup'_le Finset.univ_nonempty _ fun i _ ↦ ?_)
   rw [LinearMap.BilinForm.rayleighQuotient_eq_of_mem_genEigenspace
-    (genEigenspace_latticeTrigMode hB (equivE.symm i).1) (by rw [hortho_b i i]; simp)]
-  exact Finset.le_sup' (latticeFreq B) (equivE.symm i).2
+    (genEigenspace_latticeTrigMode hB (equivE.symm i).val) (by rw [hortho_b i i]; simp)]
+  exact Finset.le_sup' (latticeFreq B) (equivE.symm i).property
 
 /-- Existence of an optimal `(k + 1)`-element finset attaining `λ_k(T_B)` together with the
 complement lower bound. -/
@@ -1288,11 +1294,11 @@ theorem continuousOn_laplaceEigenvalue_latticeTorus (d k : ℕ) :
   have hfun (B : {B : Matrix (Fin d) (Fin d) ℝ // B.det ≠ 0}) :
       ({B | B.det ≠ 0}.domRestrict fun B : Matrix (Fin d) (Fin d) ℝ ↦
         if hB : B.det ≠ 0 then laplaceEigenvalue (TorusModel d) (LatticeFlatTorus hB) k else 0) B =
-      laplaceEigenvalue (TorusModel d) (LatticeFlatTorus B.2) k := by
-    rw [Set.domRestrict_apply]; split_ifs with h <;> [rfl; exact absurd B.2 h]
+      laplaceEigenvalue (TorusModel d) (LatticeFlatTorus B.property) k := by
+    rw [Set.domRestrict_apply]; split_ifs with h <;> [rfl; exact absurd B.property h]
   have ht := tendsto_laplaceEigenvalue_latticeTorus
-    (fun B : {B : Matrix (Fin d) (Fin d) ℝ // B.det ≠ 0} ↦ B.2)
-    B₀.2 continuous_subtype_val.continuousAt k
+    (fun B : {B : Matrix (Fin d) (Fin d) ℝ // B.det ≠ 0} ↦ B.property)
+    B₀.property continuous_subtypeVal.continuousAt k
   rw [ContinuousAt, hfun B₀]; exact ht.congr fun B ↦ (hfun B).symm
 
 end SublevelPartitionAndContinuity

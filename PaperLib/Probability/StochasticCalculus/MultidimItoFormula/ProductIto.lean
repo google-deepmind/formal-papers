@@ -46,6 +46,12 @@ raw filtrations `ℱ` (without right-continuity or null-completion hypotheses) f
   `ProbabilityTheory.IsFilteredIndepPreBrownian.integral_finsetProd_comp_contDiff_sub_eq`,
   `ProbabilityTheory.IsFilteredIndepPreBrownian.integral_sum_sq_sub_eq`,
   `ProbabilityTheory.IsFilteredIndepPreBrownian.integral_sum_sq_sq_sub_eq`
+
+## References
+
+* Giacomo Borghi, Hui Huang, Jinniao Qiu, *A particle consensus approach to solving
+  nonconvex-nonconcave min-max problems*, arXiv:2407.17373 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section

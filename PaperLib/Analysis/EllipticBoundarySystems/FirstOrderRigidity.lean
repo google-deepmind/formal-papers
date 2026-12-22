@@ -46,6 +46,11 @@ open set $B \subseteq \mathbb{R}^2$ and compact subset $K \subseteq B$.
   `PaperLib.Analysis.EllipticBoundarySystems.w1pPartialDerivL_compactSupportLiftW1p0`: identifies
   the value and $\alpha$-th weak partial derivative ($\alpha \in \{0, 1\}$) of
   `compactSupportLiftW1p0` in $L^2(B)$.
+
+## References
+
+* Trung Hieu Giang, *Existence and uniqueness results for a nonlinear Budiansky-Sanders shell
+  model*, arXiv:2411.17405 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -22,6 +22,11 @@ by complex hyperbolic isometries (`ComplexHyperbolic.SiegelSpace.instIsIsometric
 - `ComplexHyperbolic.SiegelSpace.instDist`, `ComplexHyperbolic.SiegelSpace.cosh_dist`,
   `ComplexHyperbolic.SiegelSpace.instMetricSpace`, `ComplexHyperbolic.SiegelSpace.instMulAction`,
   `ComplexHyperbolic.SiegelSpace.instIsIsometricSMul`
+
+## References
+
+* Waldemar Barrera, Rene Garcia, Juan Pablo Navarrete, *Smooth Knot Limit Sets of the Complex
+  Hyperbolic Plane*, arXiv:2203.10572 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -196,7 +201,7 @@ section Basic
 variable {E : Type*} [SeminormedAddCommGroup E]
 
 /-- Extensionality for `SiegelSpace E` via equality of underlying points. -/
-@[ext] theorem ext {p q : SiegelSpace E} (h : p.toDomain.1 = q.toDomain.1) : p = q := by
+@[ext] theorem ext {p q : SiegelSpace E} (h : p.toDomain.val = q.toDomain.val) : p = q := by
   cases p; cases q; congr 1; exact Subtype.ext h
 
 /-- Canonical basepoint $o = (1/2, 0) \in \mathcal{S}(E)$ of horospherical height $1$. -/
@@ -206,19 +211,19 @@ theorem origin_def :
     (origin : SiegelSpace E) = ofDomain ⟨((1 / 2 : ℂ), 0), origin_mem_siegelDomain⟩ := (rfl)
 
 @[simp, grind =] theorem toDomain_val_origin :
-    (origin : SiegelSpace E).toDomain.1 = ((1 / 2 : ℂ), 0) := (rfl)
+    (origin : SiegelSpace E).toDomain.val = ((1 / 2 : ℂ), 0) := (rfl)
 
 /-- Horospherical height $h(p) = 2\,\mathrm{Re}(p_1) - \|p_2\|^2$ of $p \in \mathcal{S}(E)$. -/
-noncomputable def height (p : SiegelSpace E) : ℝ := horosphereHeight p.toDomain.1
+noncomputable def height (p : SiegelSpace E) : ℝ := horosphereHeight p.toDomain.val
 
-theorem height_def (p : SiegelSpace E) : p.height = horosphereHeight p.toDomain.1 := (rfl)
+theorem height_def (p : SiegelSpace E) : p.height = horosphereHeight p.toDomain.val := (rfl)
 
 @[simp, grind =] theorem height_ofDomain (p : ↥(siegelDomain E)) :
-    (ofDomain p).height = horosphereHeight p.1 := (rfl)
+    (ofDomain p).height = horosphereHeight p.val := (rfl)
 
 /-- Every point of `SiegelSpace E` has strictly positive horospherical height. -/
 theorem height_pos (p : SiegelSpace E) : 0 < p.height :=
-  mem_siegelDomain_iff_horosphereHeight_pos.mp p.toDomain.2
+  mem_siegelDomain_iff_horosphereHeight_pos.mp p.toDomain.property
 
 @[simp, grind =] theorem height_origin : (origin : SiegelSpace E).height = 1 :=
   horosphereHeight_origin_pair
@@ -226,7 +231,7 @@ theorem height_pos (p : SiegelSpace E) : 0 < p.height :=
 /-- `SiegelSpace E` is nontrivial, witnessed by $(1/2, 0)$ and $(1, 0)$. -/
 instance instNontrivial : Nontrivial (SiegelSpace E) := by
   refine ⟨origin, ofDomain ⟨((1 : ℂ), 0), by simp [mem_siegelDomain_iff]⟩, fun h ↦ ?_⟩
-  have h1 : (1 / 2 : ℂ) = 1 := congrArg (fun x : SiegelSpace E ↦ x.toDomain.1.1) h
+  have h1 : (1 / 2 : ℂ) = 1 := congrArg (fun x : SiegelSpace E ↦ x.toDomain.val.1) h
   norm_num at h1
 
 end Basic
@@ -237,24 +242,24 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
 
 /-- Intrinsic complex hyperbolic distance on `SiegelSpace E`. -/
 noncomputable instance instDist : Dist (SiegelSpace E) :=
-  ⟨fun p q ↦ Real.arcosh (‖siegelForm (siegelLift p.toDomain.1) (siegelLift q.toDomain.1)‖ /
+  ⟨fun p q ↦ Real.arcosh (‖siegelForm (siegelLift p.toDomain.val) (siegelLift q.toDomain.val)‖ /
     Real.sqrt (p.height * q.height))⟩
 
 theorem dist_def (p q : SiegelSpace E) :
-    dist p q = Real.arcosh (‖siegelForm (siegelLift p.toDomain.1) (siegelLift q.toDomain.1)‖ /
+    dist p q = Real.arcosh (‖siegelForm (siegelLift p.toDomain.val) (siegelLift q.toDomain.val)‖ /
       Real.sqrt (p.height * q.height)) := (rfl)
 
 private lemma one_le_distRatio (p q : SiegelSpace E) :
-    1 ≤ ‖siegelForm (siegelLift p.toDomain.1) (siegelLift q.toDomain.1)‖ /
+    1 ≤ ‖siegelForm (siegelLift p.toDomain.val) (siegelLift q.toDomain.val)‖ /
       Real.sqrt (p.height * q.height) := by
   rw [one_le_div (Real.sqrt_pos.mpr (mul_pos p.height_pos q.height_pos))]
   exact (Real.sqrt_le_sqrt
-    (horosphereHeight_mul_le_norm_siegelForm_sq p.toDomain.2 q.toDomain.2)).trans_eq
+    (horosphereHeight_mul_le_norm_siegelForm_sq p.toDomain.property q.toDomain.property)).trans_eq
     (Real.sqrt_sq (norm_nonneg _))
 
 /-- Hyperbolic cosine formula $\cosh d(p, q) = |\Phi(\iota(p), \iota(q))| / \sqrt{h(p)\,h(q)}$. -/
 theorem cosh_dist (p q : SiegelSpace E) :
-    Real.cosh (dist p q) = ‖siegelForm (siegelLift p.toDomain.1) (siegelLift q.toDomain.1)‖ /
+    Real.cosh (dist p q) = ‖siegelForm (siegelLift p.toDomain.val) (siegelLift q.toDomain.val)‖ /
       Real.sqrt (p.height * q.height) := Real.cosh_arcosh (one_le_distRatio p q)
 
 private noncomputable def cayleyRadius (p : ℂ × E) : ℝ :=
@@ -268,40 +273,40 @@ private lemma sq_cayleyRadius (p : ℂ × E) :
 
 private lemma sinh_dist_origin (q : SiegelSpace E) :
     Real.sinh (dist q origin) =
-      ‖q.toDomain.1.1 + 1 / 2‖ / Real.sqrt q.height * cayleyRadius q.toDomain.1 := by
-  have hq := q.toDomain.2; set A := ‖q.toDomain.1.1 + 1 / 2‖
+      ‖q.toDomain.val.1 + 1 / 2‖ / Real.sqrt q.height * cayleyRadius q.toDomain.val := by
+  have hq := q.toDomain.property; set A := ‖q.toDomain.val.1 + 1 / 2‖
   have hA2 : A ^ 2 ≠ 0 := (sq_pos_of_pos
     (norm_pos_iff.mpr (fst_add_half_ne_zero_of_mem_siegelDomain hq))).ne'
   have hsq_q := q.height_pos; have hid := one_sub_norm_cayley_sq hq; rw [← height_def] at hid
   rw [dist_def, Real.sinh_arcosh (one_le_distRatio q origin), toDomain_val_origin,
     norm_siegelForm_origin_right hq, height_origin, mul_one,
     show (A / Real.sqrt q.height) ^ 2 - 1 =
-      (A / Real.sqrt q.height * cayleyRadius q.toDomain.1) ^ 2 by
+      (A / Real.sqrt q.height * cayleyRadius q.toDomain.val) ^ 2 by
       rw [div_pow, mul_pow, div_pow, Real.sq_sqrt hsq_q.le, sq_cayleyRadius]
-      have h1 : A ^ 2 * (1 - ‖cayleyFirst q.toDomain.1‖ ^ 2 - ‖cayleyHoriz q.toDomain.1‖ ^ 2) =
+      have h1 : A ^ 2 * (1 - ‖cayleyFirst q.toDomain.val‖ ^ 2 - ‖cayleyHoriz q.toDomain.val‖ ^ 2) =
           q.height := by rw [hid, mul_div_cancel₀ _ hA2]
       field_simp [hsq_q.ne']; linarith [h1],
     Real.sqrt_sq (mul_nonneg (by positivity) (cayleyRadius_nonneg _))]
 
 private noncomputable def normPt (q p : SiegelSpace E) : SiegelSpace E :=
-  ofDomain ⟨affineNormToOrigin q.toDomain.1 p.toDomain.1,
-    affineNormToOrigin_mem_siegelDomain q.toDomain.2 p.toDomain.2⟩
+  ofDomain ⟨affineNormToOrigin q.toDomain.val p.toDomain.val,
+    affineNormToOrigin_mem_siegelDomain q.toDomain.property p.toDomain.property⟩
 
 private lemma dist_normPt (q p r : SiegelSpace E) :
     dist (normPt q p) (normPt q r) = dist p r := by
-  have hs : 0 < horosphereHeight q.toDomain.1 := q.height_pos
+  have hs : 0 < horosphereHeight q.toDomain.val := q.height_pos
   rw [dist_def, dist_def]; congr 1
-  change ‖siegelForm (siegelLift (affineNormToOrigin q.toDomain.1 p.toDomain.1))
-      (siegelLift (affineNormToOrigin q.toDomain.1 r.toDomain.1))‖ /
-      Real.sqrt (horosphereHeight (affineNormToOrigin q.toDomain.1 p.toDomain.1) *
-        horosphereHeight (affineNormToOrigin q.toDomain.1 r.toDomain.1)) = _
-  rw [siegelForm_siegelLift_affineNormToOrigin q.toDomain.2, norm_mul, norm_inv,
+  change ‖siegelForm (siegelLift (affineNormToOrigin q.toDomain.val p.toDomain.val))
+      (siegelLift (affineNormToOrigin q.toDomain.val r.toDomain.val))‖ /
+      Real.sqrt (horosphereHeight (affineNormToOrigin q.toDomain.val p.toDomain.val) *
+        horosphereHeight (affineNormToOrigin q.toDomain.val r.toDomain.val)) = _
+  rw [siegelForm_siegelLift_affineNormToOrigin q.toDomain.property, norm_mul, norm_inv,
     Complex.norm_real, Real.norm_of_nonneg hs.le,
-    horosphereHeight_affineNormToOrigin q.toDomain.2,
-    horosphereHeight_affineNormToOrigin q.toDomain.2,
-    show (horosphereHeight q.toDomain.1)⁻¹ * horosphereHeight p.toDomain.1 *
-        ((horosphereHeight q.toDomain.1)⁻¹ * horosphereHeight r.toDomain.1) =
-      ((horosphereHeight q.toDomain.1)⁻¹) ^ 2 * (p.height * r.height) by
+    horosphereHeight_affineNormToOrigin q.toDomain.property,
+    horosphereHeight_affineNormToOrigin q.toDomain.property,
+    show (horosphereHeight q.toDomain.val)⁻¹ * horosphereHeight p.toDomain.val *
+        ((horosphereHeight q.toDomain.val)⁻¹ * horosphereHeight r.toDomain.val) =
+      ((horosphereHeight q.toDomain.val)⁻¹) ^ 2 * (p.height * r.height) by
       rw [height_def, height_def]; ring,
     Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (inv_nonneg.mpr hs.le),
     mul_div_mul_left _ _ (inv_ne_zero hs.ne')]
@@ -312,26 +317,26 @@ private lemma cosh_dist_le_cosh_add (p q r : SiegelSpace E) :
     rw [dist_def, dist_def, norm_siegelForm_comm, mul_comm a.height b.height]
   have horig : ∀ x z : SiegelSpace E,
       Real.cosh (dist x z) ≤ Real.cosh (dist x origin + dist origin z) := fun x z ↦ by
-    have hx := x.toDomain.2; have hz := z.toDomain.2
-    set Ax := ‖x.toDomain.1.1 + 1 / 2‖; set Az := ‖z.toDomain.1.1 + 1 / 2‖
-    set ρx := cayleyRadius x.toDomain.1; set ρz := cayleyRadius z.toDomain.1
-    have hbound : ‖siegelForm (siegelLift x.toDomain.1) (siegelLift z.toDomain.1)‖ ≤
+    have hx := x.toDomain.property; have hz := z.toDomain.property
+    set Ax := ‖x.toDomain.val.1 + 1 / 2‖; set Az := ‖z.toDomain.val.1 + 1 / 2‖
+    set ρx := cayleyRadius x.toDomain.val; set ρz := cayleyRadius z.toDomain.val
+    have hbound : ‖siegelForm (siegelLift x.toDomain.val) (siegelLift z.toDomain.val)‖ ≤
         Ax * Az * (1 + ρx * ρz) := by
       rw [← norm_neg, neg_siegelForm_siegelLift_eq_cayley hx hz, norm_mul, norm_mul,
-        show star x.toDomain.1.1 + 1 / 2 = star (x.toDomain.1.1 + 1 / 2) by simp, norm_star]
+        show star x.toDomain.val.1 + 1 / 2 = star (x.toDomain.val.1 + 1 / 2) by simp, norm_star]
       refine mul_le_mul_of_nonneg_left ?_ (by positivity)
       have htri := (norm_sub_le _ _).trans (add_le_add
         (by simpa only [norm_one, norm_mul, norm_star] using
-          norm_sub_le (1 : ℂ) (star (cayleyFirst x.toDomain.1) * cayleyFirst z.toDomain.1))
-        (norm_inner_le_norm (cayleyHoriz x.toDomain.1) (cayleyHoriz z.toDomain.1)))
-      have hcs : ‖cayleyFirst x.toDomain.1‖ * ‖cayleyFirst z.toDomain.1‖ +
-          ‖cayleyHoriz x.toDomain.1‖ * ‖cayleyHoriz z.toDomain.1‖ ≤ ρx * ρz := by
+          norm_sub_le (1 : ℂ) (star (cayleyFirst x.toDomain.val) * cayleyFirst z.toDomain.val))
+        (norm_inner_le_norm (cayleyHoriz x.toDomain.val) (cayleyHoriz z.toDomain.val)))
+      have hcs : ‖cayleyFirst x.toDomain.val‖ * ‖cayleyFirst z.toDomain.val‖ +
+          ‖cayleyHoriz x.toDomain.val‖ * ‖cayleyHoriz z.toDomain.val‖ ≤ ρx * ρz := by
         dsimp only [ρx, ρz]
         refine le_of_pow_le_pow_left₀ two_ne_zero (mul_nonneg (cayleyRadius_nonneg _)
           (cayleyRadius_nonneg _)) ?_
         rw [mul_pow, sq_cayleyRadius, sq_cayleyRadius]
-        nlinarith [sq_nonneg (‖cayleyFirst x.toDomain.1‖ * ‖cayleyHoriz z.toDomain.1‖ -
-          ‖cayleyHoriz x.toDomain.1‖ * ‖cayleyFirst z.toDomain.1‖)]
+        nlinarith [sq_nonneg (‖cayleyFirst x.toDomain.val‖ * ‖cayleyHoriz z.toDomain.val‖ -
+          ‖cayleyHoriz x.toDomain.val‖ * ‖cayleyFirst z.toDomain.val‖)]
       linarith
     have hden_pos := mul_pos (Real.sqrt_pos.mpr x.height_pos) (Real.sqrt_pos.mpr z.height_pos)
     rw [cosh_dist, Real.cosh_add, cosh_dist x origin, hcomm_fn origin z, cosh_dist z origin,
@@ -342,7 +347,7 @@ private lemma cosh_dist_le_cosh_add (p q r : SiegelSpace E) :
     dsimp only [Ax, Az, ρx, ρz]
     simp only [div_eq_mul_inv, mul_inv]; ring
   rw [← dist_normPt q p r, ← dist_normPt q p q, ← dist_normPt q q r,
-    show normPt q q = origin from ext (affineNormToOrigin_self q.toDomain.2)]
+    show normPt q q = origin from ext (affineNormToOrigin_self q.toDomain.property)]
   exact horig (normPt q p) (normPt q r)
 
 /-- `SiegelSpace E` is a metric space under the complex hyperbolic distance. -/
@@ -364,20 +369,21 @@ noncomputable instance instMetricSpace : MetricSpace (SiegelSpace E) where
     have hprod := mul_pos p.height_pos q.height_pos
     have hcosh := congrArg Real.cosh h
     rw [cosh_dist, Real.cosh_zero, div_eq_one_iff_eq (Real.sqrt_pos.mpr hprod).ne'] at hcosh
-    exact ext ((horosphereHeight_mul_eq_norm_siegelForm_sq_iff p.toDomain.2 q.toDomain.2).mp
+    exact ext ((horosphereHeight_mul_eq_norm_siegelForm_sq_iff p.toDomain.property
+        q.toDomain.property).mp
       (by rw [← height_def, ← height_def, hcosh, Real.sq_sqrt hprod.le]))
 
 /-- Induced horospherical translation action of `SiegelHeisenberg E` on `SiegelSpace E`. -/
 noncomputable instance instMulAction : MulAction (SiegelHeisenberg E) (SiegelSpace E) where
-  smul ζ p := ofDomain ⟨ζ • p.toDomain.1, (smul_mem_siegelDomain_iff ζ).mpr p.toDomain.2⟩
-  one_smul p := ext (one_smul _ p.toDomain.1)
-  mul_smul ζ₁ ζ₂ p := ext (mul_smul ζ₁ ζ₂ p.toDomain.1)
+  smul ζ p := ofDomain ⟨ζ • p.toDomain.val, (smul_mem_siegelDomain_iff ζ).mpr p.toDomain.property⟩
+  one_smul p := ext (one_smul _ p.toDomain.val)
+  mul_smul ζ₁ ζ₂ p := ext (mul_smul ζ₁ ζ₂ p.toDomain.val)
 
 @[simp, grind =] theorem toDomain_val_smul (ζ : SiegelHeisenberg E) (p : SiegelSpace E) :
-    (ζ • p).toDomain.1 = ζ • p.toDomain.1 := (rfl)
+    (ζ • p).toDomain.val = ζ • p.toDomain.val := (rfl)
 
 @[simp, grind =] theorem height_smul (ζ : SiegelHeisenberg E) (p : SiegelSpace E) :
-    (ζ • p).height = p.height := horosphereHeight_smul ζ p.toDomain.1
+    (ζ • p).height = p.height := horosphereHeight_smul ζ p.toDomain.val
 
 /-- `SiegelHeisenberg E` acts by complex hyperbolic isometries on `SiegelSpace E`. -/
 instance instIsIsometricSMul : IsIsometricSMul (SiegelHeisenberg E) (SiegelSpace E) where

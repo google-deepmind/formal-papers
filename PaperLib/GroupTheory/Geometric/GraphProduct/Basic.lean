@@ -150,20 +150,20 @@ def liftEquiv :
     {φ : ∀ v, G v →* H //
       ∀ ⦃u v : V⦄, Γ.Adj u v → ∀ (g : G u) (k : G v), Commute (φ u g) (φ v k)} ≃
       (GraphProduct Γ G →* H) where
-  toFun φ := lift φ.1 φ.2
+  toFun φ := lift φ.val φ.property
   invFun Φ := ⟨fun v ↦ Φ.comp (of Γ G v), fun _ _ hadj g k ↦ (commute_of_adj hadj g k).map Φ⟩
-  left_inv φ := Subtype.ext (funext fun v ↦ lift_comp_of φ.1 φ.2 v)
+  left_inv φ := Subtype.ext (funext fun v ↦ lift_comp_of φ.val φ.property v)
   right_inv _ := hom_ext fun v ↦ lift_comp_of _ _ v
 
 /-- Forward evaluation of `liftEquiv` equals `lift`. -/
 @[simp] theorem liftEquiv_apply
     (φ : {φ : ∀ v, G v →* H //
       ∀ ⦃u v : V⦄, Γ.Adj u v → ∀ (g : G u) (k : G v), Commute (φ u g) (φ v k)}) :
-    liftEquiv φ = lift φ.1 φ.2 := (rfl)
+    liftEquiv φ = lift φ.val φ.property := (rfl)
 
 /-- Inverse evaluation of `liftEquiv` at vertex `v` restricts `Φ` along `of Γ G v`. -/
 @[simp] theorem liftEquiv_symm_apply_coe (Φ : GraphProduct Γ G →* H) (v : V) :
-    ((liftEquiv (Γ := Γ) (G := G)).symm Φ).1 v = Φ.comp (of Γ G v) := (rfl)
+    ((liftEquiv (Γ := Γ) (G := G)).symm Φ).val v = Φ.comp (of Γ G v) := (rfl)
 
 /-- Existence and uniqueness of the homomorphism induced by edge-commuting vertex maps. -/
 theorem existsUnique_lift (φ : ∀ v, G v →* H)
@@ -237,7 +237,7 @@ abbrev Syllable (G : V → Type*) [∀ v, One (G v)] : Type _ := Σ v : V, {g : 
 def evalWord (Γ : SimpleGraph V) {G : V → Type*} [∀ v, Group (G v)] :
     List (Syllable G) → GraphProduct Γ G
   | [] => 1
-  | s :: W => of Γ G s.1 s.2.1 * evalWord Γ W
+  | s :: W => of Γ G s.1 s.2.val * evalWord Γ W
 
 /-- Evaluation of the empty syllable word returns `1`. -/
 @[simp, grind =] theorem evalWord_nil (Γ : SimpleGraph V) {G : V → Type*} [∀ v, Group (G v)] :
@@ -246,11 +246,11 @@ def evalWord (Γ : SimpleGraph V) {G : V → Type*} [∀ v, Group (G v)] :
 /-- Evaluation of `s :: W` multiplies `of Γ G s.1 s.2.1` on the left of `evalWord Γ W`. -/
 @[simp, grind =] theorem evalWord_cons (Γ : SimpleGraph V) {G : V → Type*} [∀ v, Group (G v)]
     (s : Syllable G) (W : List (Syllable G)) :
-    evalWord Γ (s :: W) = of Γ G s.1 s.2.1 * evalWord Γ W := (rfl)
+    evalWord Γ (s :: W) = of Γ G s.1 s.2.val * evalWord Γ W := (rfl)
 
 /-- Evaluation of a single-syllable word returns the corresponding vertex generator. -/
 @[grind =] theorem evalWord_singleton (Γ : SimpleGraph V) {G : V → Type*} [∀ v, Group (G v)]
-    (s : Syllable G) : evalWord Γ [s] = of Γ G s.1 s.2.1 := mul_one _
+    (s : Syllable G) : evalWord Γ [s] = of Γ G s.1 s.2.val := mul_one _
 
 /-- Word evaluation distributes multiplicatively over list concatenation. -/
 @[simp, grind =] theorem evalWord_append (Γ : SimpleGraph V) {G : V → Type*} [∀ v, Group (G v)]
@@ -277,7 +277,7 @@ theorem shuffleEquiv_def (Γ : SimpleGraph V) {G : V → Type*} [∀ v, One (G v
 /-- The `Setoid` of syllable words modulo shuffle equivalence `ShuffleEquiv Γ`. -/
 def shuffleSetoid (Γ : SimpleGraph V) (G : V → Type*) [∀ v, One (G v)] :
     Setoid (List (Syllable G)) :=
-  ⟨ShuffleEquiv Γ, Relation.EqvGen.is_equivalence _⟩
+  ⟨ShuffleEquiv Γ, Relation.EqvGen.equivalence _⟩
 
 /-- A syllable word `W` is reduced with respect to `Γ` if between any `i < j` with equal vertex `v`,
 some intermediate `i < k < j` has vertex non-adjacent to `v`. -/
@@ -301,7 +301,8 @@ theorem isReducedWord_def (Γ : SimpleGraph V) {G : V → Type*} [∀ v, One (G 
 /-- Every single-syllable word is reduced. -/
 @[simp] theorem isReducedWord_singleton (Γ : SimpleGraph V) {G : V → Type*} [∀ v, One (G v)]
     (s : Syllable G) : IsReducedWord Γ [s] := by
-  intro i j hij; have : i.1 < 1 := i.2; have : j.1 < 1 := j.2; change i.1 < j.1 at hij; omega
+  intro i j hij; have : i.val < 1 := i.isLt; have : j.val < 1 :=
+    j.isLt; change i.val < j.val at hij; omega
 
 section ShuffleLemmas
 
@@ -471,15 +472,16 @@ positions in `U'` of vertex `s.1` have a least index `q`, with `U'[q] = s` and `
 theorem exists_isLeast_eraseIdx_of_shuffleEquiv_cons {s : Syllable G} {U U' : List (Syllable G)}
     (h : ShuffleEquiv Γ (s :: U) U') :
     ∃ q : Fin U'.length, IsLeast {r : Fin U'.length | (U'[r]).1 = s.1} q ∧ U'[q] = s ∧
-      (∀ r : Fin U'.length, r < q → Γ.Adj s.1 (U'[r]).1) ∧ ShuffleEquiv Γ U (U'.eraseIdx q.1) := by
+      (∀ r : Fin U'.length, r < q →
+        Γ.Adj s.1 (U'[r]).1) ∧ ShuffleEquiv Γ U (U'.eraseIdx q.val) := by
   rcases shuffleEquiv_cons_iff.mp h with ⟨pre, suf, rfl, hpre, hsh⟩
   refine ⟨⟨pre.length, by simp⟩, ⟨by simp, fun r hr ↦ ?_⟩, by simp, fun r hr ↦ ?_, by
     simpa [List.eraseIdx_append_of_length_le (Nat.le_refl pre.length)] using hsh⟩
-  · by_contra hlt; have hlt' : r.1 < pre.length := Nat.lt_of_not_ge hlt
-    have hmem : (pre ++ s :: suf)[r.1] ∈ pre := by
+  · by_contra hlt; have hlt' : r.val < pre.length := Nat.lt_of_not_ge hlt
+    have hmem : (pre ++ s :: suf)[r.val] ∈ pre := by
       rw [List.getElem_append_left hlt']; exact List.getElem_mem hlt'
     exact (hpre _ hmem).ne' hr
-  · have hlt' : r.1 < pre.length := hr; change Γ.Adj s.1 (pre ++ s :: suf)[r.1].1
+  · have hlt' : r.val < pre.length := hr; change Γ.Adj s.1 (pre ++ s :: suf)[r.val].1
     rw [List.getElem_append_left hlt']; exact hpre _ (List.getElem_mem hlt')
 
 /-- Dropping the leading syllable of a reduced word preserves reducedness. -/
@@ -500,13 +502,13 @@ theorem IsReducedWord.of_isSuffix {W₁ W₂ : List (Syllable G)} (hsuf : W₁ <
 theorem IsReducedWord.of_isPrefix {W₁ W₂ : List (Syllable G)} (hpre : W₁ <+: W₂)
     (hW : IsReducedWord Γ W₂) : IsReducedWord Γ W₁ := by
   rcases hpre with ⟨suf, rfl⟩; intro i j hij hv
-  let i' : Fin (W₁ ++ suf).length := ⟨i.1, Nat.lt_of_lt_of_le i.2 (by simp)⟩
-  let j' : Fin (W₁ ++ suf).length := ⟨j.1, Nat.lt_of_lt_of_le j.2 (by simp)⟩
-  have hgi : (W₁ ++ suf)[i'] = W₁[i] := List.getElem_append_left i.2
-  have hgj : (W₁ ++ suf)[j'] = W₁[j] := List.getElem_append_left j.2
+  let i' : Fin (W₁ ++ suf).length := ⟨i.val, Nat.lt_of_lt_of_le i.isLt (by simp)⟩
+  let j' : Fin (W₁ ++ suf).length := ⟨j.val, Nat.lt_of_lt_of_le j.isLt (by simp)⟩
+  have hgi : (W₁ ++ suf)[i'] = W₁[i] := List.getElem_append_left i.isLt
+  have hgj : (W₁ ++ suf)[j'] = W₁[j] := List.getElem_append_left j.isLt
   obtain ⟨k, hik, hkj, hnotadj⟩ := hW i' j' hij (by simpa [hgi, hgj] using hv)
-  have hk_lt : k.1 < W₁.length := Nat.lt_trans hkj j.2
-  exact ⟨⟨k.1, hk_lt⟩, hik, hkj, by simpa [hgi, List.getElem_append_left hk_lt] using hnotadj⟩
+  have hk_lt : k.val < W₁.length := Nat.lt_trans hkj j.isLt
+  exact ⟨⟨k.val, hk_lt⟩, hik, hkj, by simpa [hgi, List.getElem_append_left hk_lt] using hnotadj⟩
 
 /-- Contiguous subwords (`List.IsInfix`) of reduced words are reduced. -/
 theorem IsReducedWord.of_isInfix {W₁ W₂ : List (Syllable G)} (hinf : W₁ <:+: W₂)
@@ -523,7 +525,7 @@ theorem IsReducedWord.isChain {W : List (Syllable G)} (hW : IsReducedWord Γ W) 
     · exact .singleton s
     · refine .cons_cons (fun hst ↦ ?_) (ih hW.tail)
       obtain ⟨k, hk0, hk1, _⟩ := hW ⟨0, by simp⟩ ⟨1, by simp⟩ Nat.zero_lt_one hst
-      change 0 < k.1 at hk0; change k.1 < 1 at hk1; omega
+      change 0 < k.val at hk0; change k.val < 1 at hk1; omega
 
 /-- Inductive characterization of `IsReducedWord Γ (s :: U)` in terms of `ShuffleEquiv`. -/
 theorem isReducedWord_cons_iff_not_exists_shuffleEquiv {s : Syllable G} {U : List (Syllable G)} :
@@ -537,8 +539,8 @@ theorem isReducedWord_cons_iff_not_exists_shuffleEquiv {s : Syllable G} {U : Lis
     cases k using Fin.cases with
     | zero => exact Nat.lt_irrefl 0 hk0
     | succ k' =>
-      have hk'_lt : k'.1 < pre.length := Nat.lt_of_succ_lt_succ hkj
-      have hgk : (s :: (pre ++ t :: suf))[k'.succ] = pre[k'.1] := List.getElem_append_left hk'_lt
+      have hk'_lt : k'.val < pre.length := Nat.lt_of_succ_lt_succ hkj
+      have hgk : (s :: (pre ++ t :: suf))[k'.succ] = pre[k'.val] := List.getElem_append_left hk'_lt
       exact hnotadj (by simpa [hgk] using (htv ▸ hpre _ (List.getElem_mem hk'_lt)))
   · cases i using Fin.cases with
     | zero =>
@@ -546,16 +548,17 @@ theorem isReducedWord_cons_iff_not_exists_shuffleEquiv {s : Syllable G} {U : Lis
       | zero => exact (Nat.lt_irrefl 0 hij).elim
       | succ j' =>
         classical by_contra! hall; apply hno
-        have hsp : U = U.take j'.1 ++ U[j'.1] :: U.drop (j'.1 + 1) := by
+        have hsp : U = U.take j'.val ++ U[j'.val] :: U.drop (j'.val + 1) := by
           simp [List.take_append_drop]
-        refine ⟨U[j'.1], U.take j'.1 ++ U.drop (j'.1 + 1), by simpa using hv.symm,
-          (shuffleEquiv_cons_iff.mpr ⟨U.take j'.1, U.drop (j'.1 + 1), hsp, fun a ha ↦ ?_, .refl
+        refine ⟨U[j'.val], U.take j'.val ++ U.drop (j'.val + 1), by simpa using hv.symm,
+          (shuffleEquiv_cons_iff.mpr ⟨U.take j'.val, U.drop (j'.val + 1), hsp, fun a ha ↦ ?_, .refl
           _⟩).symm⟩
         obtain ⟨k', hk', rfl⟩ := List.mem_iff_getElem.mp ha
-        have hk'_lt : k' < j'.1 := by simpa [List.length_take, Nat.min_eq_left j'.2.le] using hk'
-        rw [show (U.take j'.1)[k'] = U[k'] from List.getElem_take]
-        simpa [show (U[j'.1]).1 = s.1 by simpa using hv.symm] using hall ⟨k' + 1, Nat.succ_lt_succ
-          (hk'_lt.trans j'.2)⟩ (Nat.succ_pos _) (Nat.succ_lt_succ hk'_lt)
+        have hk'_lt : k' < j'.val := by
+          simpa [List.length_take, Nat.min_eq_left j'.isLt.le] using hk'
+        rw [show (U.take j'.val)[k'] = U[k'] from List.getElem_take]
+        simpa [show (U[j'.val]).1 = s.1 by simpa using hv.symm] using hall ⟨k' + 1, Nat.succ_lt_succ
+          (hk'_lt.trans j'.isLt)⟩ (Nat.succ_pos _) (Nat.succ_lt_succ hk'_lt)
     | succ i' =>
       cases j using Fin.cases with
       | zero => exact (Nat.not_lt_zero _ hij).elim
@@ -653,7 +656,7 @@ theorem exists_isReducedWord_le_length_evalWord_eq (W : List (Syllable G)) :
     obtain ⟨pre, ⟨v, x, _⟩, ⟨v', y, _⟩, suf, hW₁, hv⟩ := not_isChain_split hnotchain
     dsimp only at hv; subst hv; have hlen₁ : W₁.length = n := hsh.length_eq.symm.trans hlen
     if hxy : x * y = 1 then
-      have hlt : (pre ++ suf).length < n := by simp [← hlen₁, hW₁]; omega
+      have hlt : (pre ++ suf).length < n := by simp [← hlen₁, hW₁]
       obtain ⟨W', hW', hlen', heval'⟩ := ih _ hlt (pre ++ suf) rfl
       exact ⟨W', hW', hlen'.trans (hlen ▸ hlt).le, heval'.trans <| by
         rw [← hsh.symm.evalWord_eq, hW₁]; simp [← mul_assoc, ← map_mul, hxy]⟩

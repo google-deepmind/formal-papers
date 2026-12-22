@@ -57,6 +57,11 @@ simple ring `R` is a field.
   `CentroidHom.instCommRingOfIsSimpleRing`, `CentroidHom.isField`,
   `CentroidHom.instFieldOfIsSimpleRing`: Schur's theorem that the centroid of every simple ring is
   a field.
+
+## References
+
+* Simion Breaz, Yiqiang Zhou, *When is every non central-unit a sum of two nilpotents?*,
+  arXiv:2101.05449 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -880,7 +885,7 @@ def subringCenterRingEquiv (R : Type*) [Ring R] : Subring.center R ≃+* Centroi
       map_add' := mul_add (c : R)
       map_mul_left' := fun a b ↦ by
         change (c : R) * (a * b) = a * ((c : R) * b)
-        rw [← mul_assoc, (Subring.mem_center_iff.mp c.2 a).symm, mul_assoc]
+        rw [← mul_assoc, (Subring.mem_center_iff.mp c.property a).symm, mul_assoc]
       map_mul_right' := fun a b ↦ (mul_assoc (c : R) a b).symm }
   invFun φ :=
     ⟨φ 1, Subring.mem_center_iff.mpr fun x ↦ by

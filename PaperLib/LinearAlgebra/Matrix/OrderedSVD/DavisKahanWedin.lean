@@ -6,7 +6,8 @@ public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.Matrix.Spectrum
 public import TauCeti.Analysis.InnerProductSpace.PointSpectrum
 public import TauCeti.Analysis.InnerProductSpace.Projection.FrobeniusSine
-public import TauCeti.Analysis.InnerProductSpace.Projection.Gap
+public import TauCeti.Analysis.InnerProductSpace.Projection.Gap.Basic
+public import TauCeti.Analysis.InnerProductSpace.Projection.Gap.Distance
 public import TauCeti.Analysis.InnerProductSpace.Projection.PrincipalAngle
 public import TauCeti.Analysis.InnerProductSpace.Spectrum
 public import TauCeti.Analysis.Matrix.EuclideanLin
@@ -16,7 +17,9 @@ import Mathlib.Analysis.InnerProductSpace.ProdL2
 import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Analysis.InnerProductSpace.HermitianDilation.Basic
 import TauCeti.Analysis.InnerProductSpace.Projection.ReducedExtension
-import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.ProjectionBounds
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Trace
 import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.OpNorm
 import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.SinTheta.Basic
 import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.SinTheta.Corollaries
@@ -88,6 +91,12 @@ and Wedin's singular-subspace `sin Θ` theorems via Hermitian dilation.
   `Matrix.OrderedSVD.davis_kahan_sharp_witness`, `Matrix.OrderedSVD.wedin_rect_witness`
 
 All results are proved unconditionally under standard Lean axioms.
+
+## References
+
+* Zhanbo Feng, Yuanjie Wang, Jie Li, Fan Yang, Jiong Lou, et al., *Robust and
+  Communication-Efficient Federated Domain Adaptation via Random Features*, arXiv:2311.04686
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -996,28 +1005,28 @@ private theorem lower_bound_conjTranspose_of_finrank_eq (hB : IsSingularSubspace
     (hB_right : ∀ v ∈ V, α * ‖v‖ ≤ ‖Matrix.toEuclideanLin B v‖) :
     ∀ u ∈ U, α * ‖u‖ ≤ ‖Matrix.toEuclideanLin Bᴴ u‖ := by
   let f : V →ₗ[𝕜] U :=
-    LinearMap.codRestrict U ((Matrix.toEuclideanLin B).domRestrict V) fun v ↦ hB.1 v.1 v.2
+    LinearMap.codRestrict U ((Matrix.toEuclideanLin B).domRestrict V) fun v ↦ hB.1 v.val v.property
   have hinj : Function.Injective f := (injective_iff_map_eq_zero f).mpr fun v hv ↦ by
-    have hv' : Matrix.toEuclideanLin B v.1 = 0 := congrArg Subtype.val hv
-    have h0 := hB_right v.1 v.2; rw [hv', norm_zero] at h0
+    have hv' : Matrix.toEuclideanLin B v.val = 0 := congrArg Subtype.val hv
+    have h0 := hB_right v.val v.property; rw [hv', norm_zero] at h0
     exact Subtype.ext (norm_eq_zero.mp (le_antisymm (by nlinarith) (norm_nonneg _)))
   intro u hu
   obtain ⟨v, hv⟩ := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim.symm).mp hinj
     ⟨u, hu⟩
-  have hBv : Matrix.toEuclideanLin B v.1 = u := congrArg Subtype.val hv
+  have hBv : Matrix.toEuclideanLin B v.val = u := congrArg Subtype.val hv
   by_cases hu0 : ‖u‖ = 0
   · rw [hu0, mul_zero]; exact norm_nonneg _
   · have hupos : 0 < ‖u‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hu0)
-    have h1 : α * ‖v.1‖ ≤ ‖u‖ := hBv ▸ hB_right v.1 v.2
-    have h2 : ‖u‖ ^ 2 ≤ ‖v.1‖ * ‖Matrix.toEuclideanLin Bᴴ u‖ :=
-      calc ‖u‖ ^ 2 = RCLike.re ⟪Matrix.toEuclideanLin B v.1, u⟫_𝕜 := by
+    have h1 : α * ‖v.val‖ ≤ ‖u‖ := hBv ▸ hB_right v.val v.property
+    have h2 : ‖u‖ ^ 2 ≤ ‖v.val‖ * ‖Matrix.toEuclideanLin Bᴴ u‖ :=
+      calc ‖u‖ ^ 2 = RCLike.re ⟪Matrix.toEuclideanLin B v.val, u⟫_𝕜 := by
             rw [hBv, inner_self_eq_norm_sq]
-        _ = RCLike.re ⟪v.1, Matrix.toEuclideanLin Bᴴ u⟫_𝕜 := by
+        _ = RCLike.re ⟪v.val, Matrix.toEuclideanLin Bᴴ u⟫_𝕜 := by
             rw [Matrix.toEuclideanLin_conjTranspose_eq_adjoint, LinearMap.adjoint_inner_right]
-        _ ≤ ‖v.1‖ * ‖Matrix.toEuclideanLin Bᴴ u‖ :=
+        _ ≤ ‖v.val‖ * ‖Matrix.toEuclideanLin Bᴴ u‖ :=
             (RCLike.re_le_norm _).trans (norm_inner_le_norm _ _)
-    have hvn : 0 < ‖v.1‖ := by
-      by_contra hle; have h0 : ‖v.1‖ = 0 := le_antisymm (not_lt.mp hle) (norm_nonneg _)
+    have hvn : 0 < ‖v.val‖ := by
+      by_contra hle; have h0 : ‖v.val‖ = 0 := le_antisymm (not_lt.mp hle) (norm_nonneg _)
       rw [h0, zero_mul] at h2; nlinarith
     nlinarith [norm_nonneg (Matrix.toEuclideanLin Bᴴ u)]
 /-- **Wedin's `sin Θ` theorem for equal-dimensional singular subspaces.** -/

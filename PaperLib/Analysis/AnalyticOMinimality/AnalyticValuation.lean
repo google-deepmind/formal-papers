@@ -1365,10 +1365,10 @@ theorem valuationProperty_anStar {M : Type w} [LinearOrder M] [Field M] [IsStric
   let n : ℕ := s.card
   let e : ↥s ≃ Fin n := s.equivFin
   let a : Fin n → A := fun i ↦
-    @dite _ (((e.symm i).1 : M) ∈ A) (Classical.propDecidable _)
-      (fun h ↦ ⟨(e.symm i).1, h⟩) (fun _ ↦ ⟨0, substructure_zero_mem A⟩)
+    @dite _ (((e.symm i).val : M) ∈ A) (Classical.propDecidable _)
+      (fun h ↦ ⟨(e.symm i).val, h⟩) (fun _ ↦ ⟨0, substructure_zero_mem A⟩)
   let g : ↥s → Fin n ⊕ Fin 1 := fun z ↦
-    @dite _ ((z.1 : M) ∈ A) (Classical.propDecidable _)
+    @dite _ ((z.val : M) ∈ A) (Classical.propDecidable _)
       (fun _ ↦ Sum.inl (e z)) (fun _ ↦ Sum.inr 0)
   let τ : L_anStar.Term (Fin n ⊕ Fin 1) := @Term.restrictVar _ _ _ (Classical.decEq _) t g
   have hy_term : Term.realize (Sum.elim (fun i ↦ (a i : M)) ![b]) τ = y := by
@@ -1378,7 +1378,7 @@ theorem valuationProperty_anStar {M : Type w} [LinearOrder M] [Field M] [IsStric
         dsimp only [g]
         split_ifs with h
         · simp only [Sum.elim_inl, a, Equiv.symm_apply_apply, h, ↓reduceDIte]
-        · rcases z.1.2 with hA | hB
+        · rcases z.val.property with hA | hB
           · exact absurd hA h
           · exact (Set.mem_singleton_iff.mp hB).symm
   have hy_gf : graphFun (termGraphFormula τ) (fun i ↦ (a i : M)) b = y := by

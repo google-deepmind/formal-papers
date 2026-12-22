@@ -18,7 +18,7 @@ import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Comparison
 import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Convexity
-import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Nonsingular
+import TauCeti.Geometry.Manifold.Riemannian.Jacobi.ExpKernel
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.ChangeOfVariables
 
 /-!
@@ -65,6 +65,12 @@ constant nonpositive curvature (`-b`, `b ≥ 0`) Jacobian evaluations, and concr
   `TauCeti.Manifold.isCartanHadamard_hyperbolicModel`:
   constant nonpositive curvature Jacobian formulas, exterior radial integrals, and concrete
   witnesses.
+
+## References
+
+* Michael Ruzhansky, Anjali Shriwastawa, Bankteshwar Tiwari, *Hardy inequalities on metric
+  measure spaces, IV: The case $p=1$*, arXiv:2212.07236 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -322,9 +328,8 @@ theorem isNormalDomain_univ_of_isCartanHadamard (p : M) :
     apply (cartanHadamardExpDiffeomorph I M p).injective
     simpa only [Diffeomorph.coe_toEquiv, coe_cartanHadamardExpDiffeomorph] using h
   · intro ⟨v, _⟩
-    exact isLocalDiffeomorphAt_riemannianExp_of_sectionalCurvature_nonpos
-      (by rw [expDomain_eq_univ_of_isCartanHadamard]; trivial)
-      (fun _ _ u w huw ↦ IsCartanHadamard.sectionalCurvature_nonpos (I := I) _ u w huw)
+    have h := (cartanHadamardExpDiffeomorph I M p).isLocalDiffeomorph v
+    rwa [coe_cartanHadamardExpDiffeomorph] at h
 
 /-- Every open tangent ball `Metric.ball 0 r` (`r > 0`) at `p` is a normal domain on a
 Cartan--Hadamard manifold. -/
@@ -625,15 +630,15 @@ theorem lintegral_riemannianVolume_eq_polar_Ioi_of_isCartanHadamard
   have : Nontrivial F :=
     Module.nontrivial_of_finrank_pos (by rw [finrank_euclideanSpace_fin]; omega)
   rw [lintegral_riemannianVolume_eq_polar_of_isCartanHadamard hdim p ι hφ]
-  have hcont_smul : Continuous (fun z : Metric.sphere (0 : F) 1 × ℝ ↦ z.2 • z.1.1) :=
-    continuous_snd.smul (continuous_subtype_val.comp continuous_fst)
+  have hcont_smul : Continuous (fun z : Metric.sphere (0 : F) 1 × ℝ ↦ z.2 • z.1.val) :=
+    continuous_snd.smul (continuous_subtypeVal.comp continuous_fst)
   have hmeas_int : Measurable (fun z : Metric.sphere (0 : F) 1 × ℝ ↦
       ENNReal.ofReal (expJacobianDensity I M p z.2 (ι z.1) * z.2 ^ (Module.finrank ℝ E - 1)) *
         φ (riemannianExp I M p (z.2 • ι z.1))) := by
     have hjac : Continuous (fun z : Metric.sphere (0 : F) 1 × ℝ ↦
         expJacobianDensity I M p z.2 (ι z.1)) := by
       have heq : (fun z : Metric.sphere (0 : F) 1 × ℝ ↦ expJacobianDensity I M p z.2 (ι z.1)) =
-          fun z ↦ expJacobianDensity I M p 1 (ι (z.2 • z.1.1)) := by
+          fun z ↦ expJacobianDensity I M p 1 (ι (z.2 • z.1.val)) := by
         ext z
         rw [map_smul, expJacobianDensity_def, expJacobianDensity_def, one_smul]
       rw [heq]
@@ -645,7 +650,7 @@ theorem lintegral_riemannianVolume_eq_polar_Ioi_of_isCartanHadamard
         φ (riemannianExp I M p (z.2 • ι z.1))) := by
       have heq : (fun z : Metric.sphere (0 : F) 1 × ℝ ↦
           φ (riemannianExp I M p (z.2 • ι z.1))) =
-          fun z ↦ φ (riemannianExp I M p (ι (z.2 • z.1.1))) := by
+          fun z ↦ φ (riemannianExp I M p (ι (z.2 • z.1.val))) := by
         ext z
         rw [map_smul]
       rw [heq]
@@ -726,14 +731,13 @@ theorem riemannianVolume_sphere_eq_zero_of_isCartanHadamard
   rw [hpol]
   refine lintegral_eq_zero_of_ae_eq_zero (ae_of_all _ fun θ ↦ ?_)
   have hnot : ∀ᵐ ρ ∂volume.restrict (Ioi (0 : ℝ)), ρ ≠ r :=
-    ae_restrict_of_ae (ae_iff.mpr
-      (by simpa only [not_not, Set.ofPred_eq_eq_singleton] using measure_singleton r))
+    (volume.restrict (Ioi (0 : ℝ))).ae_ne r
   refine lintegral_eq_zero_of_ae_eq_zero ?_
   filter_upwards [hnot, ae_restrict_mem measurableSet_Ioi] with ρ hρ_ne hρ_pos
   have hdist : dist (riemannianExp I M p (ρ • ι θ)) p = ρ := by
     rw [dist_comm, dist_riemannianExp_eq_norm_of_isCartanHadamard p (ρ • ι θ),
       norm_smul, Real.norm_of_nonneg (le_of_lt hρ_pos), ι.norm_map,
-      mem_sphere_zero_iff_norm.mp θ.2, mul_one]
+      mem_sphere_zero_iff_norm.mp θ.property, mul_one]
   have hnotmem : riemannianExp I M p (ρ • ι θ) ∉ Metric.sphere p r := by
     simpa [mem_sphere, hdist] using hρ_ne
   simp [hnotmem]
@@ -870,7 +874,7 @@ theorem lintegral_compl_closedBall_radial_of_hasConstantSectionalCurvature
             φ (riemannianExp I M p (ρ • ι θ)) =
           ψ ρ * ENNReal.ofReal (modelSine (-b) ρ ^ (Module.finrank ℝ E - 1)) := fun θ ↦ by
         have hu : ‖ι θ‖ = 1 := by
-          rw [ι.norm_map, mem_sphere_zero_iff_norm.mp θ.2]
+          rw [ι.norm_map, mem_sphere_zero_iff_norm.mp θ.property]
         have hdist : dist (riemannianExp I M p (ρ • ι θ)) p = ρ := by
           rw [dist_comm, dist_riemannianExp_eq_norm_of_isCartanHadamard p (ρ • ι θ),
             norm_smul, Real.norm_of_nonneg hρ_pos.le, hu, mul_one]
@@ -889,7 +893,7 @@ theorem lintegral_compl_closedBall_radial_of_hasConstantSectionalCurvature
           ENNReal.ofReal (expJacobianDensity I M p ρ (ι θ) * ρ ^ (Module.finrank ℝ E - 1)) *
             φ (riemannianExp I M p (ρ • ι θ)) = 0 := fun θ ↦ by
         have hu : ‖ι θ‖ = 1 := by
-          rw [ι.norm_map, mem_sphere_zero_iff_norm.mp θ.2]
+          rw [ι.norm_map, mem_sphere_zero_iff_norm.mp θ.property]
         have hdist : dist (riemannianExp I M p (ρ • ι θ)) p = ρ := by
           rw [dist_comm, dist_riemannianExp_eq_norm_of_isCartanHadamard p (ρ • ι θ),
             norm_smul, Real.norm_of_nonneg hρ_pos.le, hu, mul_one]

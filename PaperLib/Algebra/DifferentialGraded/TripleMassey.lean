@@ -36,6 +36,11 @@ Massey products `⟨z₁, z₂, z₃⟩` on internally $\mathbb{Z}$-graded diffe
 * `TauCeti.IsDGAlgebra.isTripleMasseyTrivial_iff_of_isQuasiIso`,
   `TauCeti.IsDGAlgebra.IsFormal.isTripleMasseyTrivial`.
 * `TauCeti.IsDGAlgebra.isTripleMasseyTrivial_baseChange_iff`.
+
+## References
+
+* Aleksandar Milivojevic, *On the behavior of Massey products under field extension*,
+  arXiv:2304.10296 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -301,7 +306,7 @@ private lemma proj_range_of_eq (hB : IsDGAlgebra ℬ dB) (p : ℤ) {x : B} (hx :
   obtain ⟨β, hβ⟩ := hrange
   refine ⟨GradedRing.proj ℬ (p - 1) β, ?_, ?_⟩
   · rw [GradedRing.proj_apply]
-    exact (DirectSum.decompose ℬ β (p - 1)).2
+    exact (DirectSum.decompose ℬ β (p - 1)).property
   · have hcomm : GradedRing.proj ℬ p (dB β) = dB (GradedRing.proj ℬ (p - 1) β) := by
       have := hB.isDGLeftModule.map_decompose (p - 1) β
       have hp : p - 1 + 1 = p := by omega
@@ -490,12 +495,12 @@ private lemma gradedProj_map_of_gradedAlgHom {hA : IsDGAlgebra 𝒜 dA} {hB : Is
   · rw [Finset.sum_eq_single p]
     · intro q _ hqp
       rw [GradedRing.proj_apply, DirectSum.decompose_of_mem_ne ℬ
-        (GradedFunLike.map_mem f (DirectSum.decompose 𝒜 x q).2) hqp]
+        (GradedFunLike.map_mem f (DirectSum.decompose 𝒜 x q).property) hqp]
     · intro hp
       rw [DFinsupp.notMem_support_iff] at hp
       simp [GradedRing.proj_apply, hp]
   · rw [GradedRing.proj_apply, DirectSum.decompose_of_mem_same ℬ
-      (GradedFunLike.map_mem f (DirectSum.decompose 𝒜 x p).2)]
+      (GradedFunLike.map_mem f (DirectSum.decompose 𝒜 x p).property)]
     rfl
 
 private lemma lift_homogeneous_rep {hA : IsDGAlgebra 𝒜 dA} {hB : IsDGAlgebra ℬ dB}
@@ -507,7 +512,7 @@ private lemma lift_homogeneous_rep {hA : IsDGAlgebra 𝒜 dA} {hB : IsDGAlgebra 
       Ideal.Quotient.mk hA.boundaries.asIdeal ⟨a, hA.mem_cycles.mpr ha⟩ = z := by
   obtain ⟨z₀, hz₀_eq⟩ := hf.2 (f.cohomologyMap z)
   obtain ⟨c, rfl⟩ := Ideal.Quotient.mk_surjective z₀
-  have hcyc : GradedRing.proj 𝒜 p (c : A) ∈ hA.cycles := hA.isHomogeneous_cycles p c.2
+  have hcyc : GradedRing.proj 𝒜 p (c : A) ∈ hA.cycles := hA.isHomogeneous_cycles p c.property
   have hdec : z = Ideal.Quotient.mk hA.boundaries.asIdeal
       ⟨GradedRing.proj 𝒜 p (c : A), hcyc⟩ := by
     apply hf.1
@@ -533,7 +538,7 @@ private lemma lift_homogeneous_rep {hA : IsDGAlgebra 𝒜 dA} {hB : IsDGAlgebra 
     change (f ↑c - b) - (f (GradedRing.proj 𝒜 p ↑c) - b) =
       f ↑c - f (GradedRing.proj 𝒜 p ↑c)
     abel
-  refine ⟨GradedRing.proj 𝒜 p (c : A), (DirectSum.decompose 𝒜 (c : A) p).2,
+  refine ⟨GradedRing.proj 𝒜 p (c : A), (DirectSum.decompose 𝒜 (c : A) p).property,
     hA.mem_cycles.mp hcyc, hdec.symm⟩
 
 private lemma lift_homogeneous_primitive {hA : IsDGAlgebra 𝒜 dA} {hB : IsDGAlgebra ℬ dB}
@@ -568,8 +573,8 @@ private lemma lift_cocycle_diff {hA : IsDGAlgebra 𝒜 dA} {hB : IsDGAlgebra ℬ
     hf.2 (Ideal.Quotient.mk hB.boundaries.asIdeal ⟨x_B - f x₀, hB.mem_cycles.mpr hdx⟩)
   obtain ⟨c, rfl⟩ := Ideal.Quotient.mk_surjective z₀
   let x_corr : A := GradedRing.proj 𝒜 q (c : A)
-  have hx_corr_mem : x_corr ∈ 𝒜 q := (DirectSum.decompose 𝒜 (c : A) q).2
-  have hx_corr_cyc : x_corr ∈ hA.cycles := hA.isHomogeneous_cycles q c.2
+  have hx_corr_mem : x_corr ∈ 𝒜 q := (DirectSum.decompose 𝒜 (c : A) q).property
+  have hx_corr_cyc : x_corr ∈ hA.cycles := hA.isHomogeneous_cycles q c.property
   have hdx_corr : dA x_corr = 0 := hA.mem_cycles.mp hx_corr_cyc
   have hsub : x_B - f (x₀ + x_corr) ∈ LinearMap.range dB := by
     have h0 : Ideal.Quotient.mk hB.boundaries.asIdeal
@@ -875,7 +880,7 @@ private lemma exists_field_retraction :
   let e : K ≃ₗ[K] LinearMap.range f1 := LinearEquiv.ofInjective f1 hinj
   obtain ⟨Q, hQ⟩ := Submodule.exists_isCompl (LinearMap.range f1)
   refine ⟨e.symm.toLinearMap.comp (Submodule.projectionOnto (LinearMap.range f1) Q hQ), ?_⟩
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   have hmem : (1 : F) ∈ LinearMap.range f1 := ⟨1, by simp [f1]⟩
   have hproj : Submodule.projectionOnto (LinearMap.range f1) Q hQ (1 : F) = ⟨1, hmem⟩ :=
     Submodule.projectionOnto_apply_left hQ ⟨1, hmem⟩
@@ -935,7 +940,8 @@ theorem isTripleMasseyTrivial_baseChange_iff (hA : IsDGAlgebra 𝒜 d) (p₁ p�
       clear hx
       induction y with
       | tmul c a =>
-        simpa [Submodule.coe_toBaseChange_tmul, hproj_tmul] using Submodule.smul_mem _ (π c) a.2
+        simpa [Submodule.coe_toBaseChange_tmul, hproj_tmul] using
+          Submodule.smul_mem _ (π c) a.property
       | add x y hxx hyy =>
         simp only [Submodule.coe_add, map_add]
         exact add_mem hxx hyy
@@ -951,14 +957,14 @@ theorem isTripleMasseyTrivial_baseChange_iff (hA : IsDGAlgebra 𝒜 d) (p₁ p�
         ∃ a : A, a ∈ 𝒜 p ∧ ∃ ha : d a = 0,
           Ideal.Quotient.mk hA.boundaries.asIdeal ⟨a, hA.mem_cycles.mpr ha⟩ = z := by
       let a : A := GradedRing.proj 𝒜 p (c : A)
-      have ha_mem : a ∈ 𝒜 p := (DirectSum.decompose 𝒜 (c : A) p).2
-      have ha_cyc : a ∈ hA.cycles := hA.isHomogeneous_cycles p c.2
+      have ha_mem : a ∈ 𝒜 p := (DirectSum.decompose 𝒜 (c : A) p).property
+      have ha_cyc : a ∈ hA.cycles := hA.isHomogeneous_cycles p c.property
       refine ⟨a, ha_mem, hA.mem_cycles.mp ha_cyc, ?_⟩
       rw [← hc, eq_comm, ← sub_eq_zero, ← map_sub, hA.quotientMk_eq_zero_iff, hA.mem_boundaries]
       have hsub' : (1 : F) ⊗ₜ[K] (c : A) - b' ∈ LinearMap.range (d.baseChange F) := by
         have h0 : Ideal.Quotient.mk (hA.baseChange F).boundaries.asIdeal
             (⟨(1 : F) ⊗ₜ[K] (c : A), (hA.baseChange F).mem_cycles.mpr
-              (by rw [LinearMap.baseChange_tmul, hA.mem_cycles.mp c.2,
+              (by rw [LinearMap.baseChange_tmul, hA.mem_cycles.mp c.property,
                 TensorProduct.tmul_zero])⟩ -
               ⟨b', (hA.baseChange F).mem_cycles.mpr hdb'⟩) = 0 := by
           rw [map_sub, ← baseChangeCohomologyMap_mk, hc, hcl', sub_self]

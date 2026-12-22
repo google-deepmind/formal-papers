@@ -481,7 +481,7 @@ private lemma exists_normalForm_grouping {m : ℕ} (α : Fin m → ℂ) (k : Fin
     dsimp [G]; rw [Finset.sum_mul, Finset.sum_mul]
     refine Finset.sum_congr rfl fun l hl ↦ ?_
     rw [show k l = c.1 by rw [← (Finset.mem_filter.mp hl).2], hshift_eq c hc l hl, add_mul,
-      Complex.exp_add, Complex.exp_nat_mul]; ring
+      Complex.exp_add, Complex.exp_natCast_mul]; ring
   · rw [hform_eq, poly_sum_coeff, HahnSeries.coeff_sum, Finset.sum_eq_single c]
     · rw [Polynomial.coeff_monomial_same, coeff_hahnOfAnalyticAt_add_nat]
     · intro c' hc' hne
@@ -770,7 +770,7 @@ private lemma exists_active_reduced_rep {σ : OnePoint ℂ} {R' θ₁ θ₂ : �
     refine Finset.sum_congr rfl fun c hc ↦ ?_
     have hGeq := hδ_all c (Finset.mem_filter.mp hc).1 (Complex.exp w) hexp_lt
     simp only [hc, ↓reduceIte] at hGeq
-    rw [hGeq]; dsimp [γ]; rw [add_mul, Complex.exp_add, Complex.exp_nat_mul]; ring
+    rw [hGeq]; dsimp [γ]; rw [add_mul, Complex.exp_add, Complex.exp_natCast_mul]; ring
 
 private lemma not_tendsto_dom_ratio_zero_of_formalNilssonOfData_ne_zero
     {σ : OnePoint ℂ} {R' θ₁ θ₂ : ℝ} (hθ : θ₁ < θ₂) {f : ℂ → ℂ}

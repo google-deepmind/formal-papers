@@ -6,7 +6,11 @@ public import PaperLib.Analysis.Matrix.KyFanSum
 public import PaperLib.Analysis.SeveralComplexVariables.Plurisubharmonic.Basic
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.MeasureTheory.Constructions.Pi
-public import TauCeti.Analysis.Complex.LeviForm
+public import TauCeti.Analysis.Complex.LeviForm.Basic
+public import TauCeti.Analysis.Complex.LeviForm.Laplacian
+public import TauCeti.Analysis.Complex.LeviForm.MaximumPrinciple
+public import TauCeti.Analysis.Complex.LeviForm.MeanValue
+public import TauCeti.Analysis.Complex.LeviForm.RealTrace
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.Subharmonic
 
 import PaperLib.Analysis.SeveralComplexVariables.LeviCriterion
@@ -54,6 +58,11 @@ and smooth radial mollification.
   preservation under smooth radial mollification on `Metric.shrunkDomain U δ`, implication from
   continuous plurisubharmonicity, and shifted quadratic norms.
 * `Complex.isQSubharmonicOn_norm_sq_fin_two`: explicit witness on `EuclideanSpace ℂ (Fin 2)`.
+
+## References
+
+* Gian Maria Dall'Ara, Samuele Mongodi, John N. Treuer, *The Levi $q$-core and Property
+  ($P_q$)*, arXiv:2505.17693 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -84,7 +93,7 @@ private lemma integral_toSphere_eq_of_harmonicOnNhd_ball {E : Type*}
     · filter_upwards [Ioo_mem_nhdsLT hs] with t ht
       refine Continuous.aestronglyMeasurable ?_
       exact hHc.comp_continuous
-        (continuous_const.add (continuous_const.smul continuous_subtype_val))
+        (continuous_const.add (continuous_const.smul continuous_subtypeVal))
         fun θ ↦ mem_closedBall.mpr (by
           rw [dist_self_add_left, norm_smul, norm_eq_of_mem_sphere θ, mul_one,
             Real.norm_of_nonneg ht.1.le]
@@ -222,7 +231,7 @@ def IsQSubharmonicOn (q : ℕ) (u : V → ℝ) (U : Set V) : Prop :=
   ContinuousOn u U ∧
     ∀ (z₀ : V) (L : Submodule ℂ V), Module.finrank ℂ L = q →
       @TauCeti.SubharmonicOn L _ (InnerProductSpace.rclikeToReal ℂ L) _ _ _
-        (fun w : L ↦ u (z₀ + w.1)) {w : L | z₀ + w.1 ∈ U}
+        (fun w : L ↦ u (z₀ + w.val)) {w : L | z₀ + w.val ∈ U}
 
 /-- Definitional unfolding of `Complex.IsQSubharmonicOn`. -/
 theorem isQSubharmonicOn_def (q : ℕ) (u : V → ℝ) (U : Set V) :
@@ -230,7 +239,7 @@ theorem isQSubharmonicOn_def (q : ℕ) (u : V → ℝ) (U : Set V) :
       (ContinuousOn u U ∧
         ∀ (z₀ : V) (L : Submodule ℂ V), Module.finrank ℂ L = q →
           @TauCeti.SubharmonicOn L _ (InnerProductSpace.rclikeToReal ℂ L) _ _ _
-            (fun w : L ↦ u (z₀ + w.1)) {w : L | z₀ + w.1 ∈ U}) :=
+            (fun w : L ↦ u (z₀ + w.val)) {w : L | z₀ + w.val ∈ U}) :=
   rfl
 
 /-- Logical equivalence unfolding `Complex.IsQSubharmonicOn`. -/
@@ -239,7 +248,7 @@ theorem isQSubharmonicOn_iff {q : ℕ} {u : V → ℝ} {U : Set V} :
       ContinuousOn u U ∧
         ∀ (z₀ : V) (L : Submodule ℂ V), Module.finrank ℂ L = q →
           @TauCeti.SubharmonicOn L _ (InnerProductSpace.rclikeToReal ℂ L) _ _ _
-            (fun w : L ↦ u (z₀ + w.1)) {w : L | z₀ + w.1 ∈ U} :=
+            (fun w : L ↦ u (z₀ + w.val)) {w : L | z₀ + w.val ∈ U} :=
   Iff.rfl
 
 /-- A continuous $q$-subharmonic function on `U` is continuous on `U`. -/
@@ -252,7 +261,7 @@ slice `z₀ + L` is subharmonic in the real sense. -/
 theorem IsQSubharmonicOn.subharmonicOn_affine {q : ℕ} {u : V → ℝ} {U : Set V}
     (hu : IsQSubharmonicOn q u U) (z₀ : V) {L : Submodule ℂ V} (hL : Module.finrank ℂ L = q) :
     @TauCeti.SubharmonicOn L _ (InnerProductSpace.rclikeToReal ℂ L) _ _ _
-      (fun w : L ↦ u (z₀ + w.1)) {w : L | z₀ + w.1 ∈ U} :=
+      (fun w : L ↦ u (z₀ + w.val)) {w : L | z₀ + w.val ∈ U} :=
   hu.2 z₀ L hL
 
 /-- Continuous $q$-subharmonicity is hereditary under subsets. -/
@@ -269,8 +278,8 @@ theorem IsQSubharmonicOn.congr {q : ℕ} {u v : V → ℝ} {U : Set V}
     IsQSubharmonicOn q v U := by
   refine ⟨hu.1.congr h, fun z₀ L hL ↦ ?_⟩
   let _ : InnerProductSpace ℝ L := InnerProductSpace.rclikeToReal ℂ L
-  have hopen : IsOpen {w : L | z₀ + w.1 ∈ U} :=
-    hU.preimage (continuous_const.add continuous_subtype_val)
+  have hopen : IsOpen {w : L | z₀ + w.val ∈ U} :=
+    hU.preimage (continuous_const.add continuous_subtypeVal)
   exact (hu.2 z₀ L hL).congr hopen fun _ hw ↦ h hw
 
 /-- Every real constant function is continuous $q$-subharmonic on any set `U`. -/
@@ -289,8 +298,8 @@ theorem isQSubharmonicOn_of_locally {q : ℕ} {u : V → ℝ} {U : Set V}
     exact ⟨W, hW, hzW, huW.1⟩
   · let _ : InnerProductSpace ℝ L := InnerProductSpace.rclikeToReal ℂ L
     refine TauCeti.subharmonicOn_of_locally_subharmonicOn (E := L) fun w hw ↦ ?_
-    obtain ⟨W, hW, hzW, huW⟩ := h (z₀ + w.1) hw
-    refine ⟨{w' : L | z₀ + w'.1 ∈ W}, hW.preimage (continuous_const.add continuous_subtype_val),
+    obtain ⟨W, hW, hzW, huW⟩ := h (z₀ + w.val) hw
+    refine ⟨{w' : L | z₀ + w'.val ∈ W}, hW.preimage (continuous_const.add continuous_subtypeVal),
       hzW, ?_⟩
     exact huW.2 z₀ L hL
 
@@ -301,8 +310,8 @@ theorem IsQSubharmonicOn.max {q : ℕ} {u v : V → ℝ} {U : Set V}
     IsQSubharmonicOn q (fun z ↦ Max.max (u z) (v z)) U := by
   refine ⟨hu.1.sup hv.1, fun z₀ L hL ↦ ?_⟩
   let _ : InnerProductSpace ℝ L := InnerProductSpace.rclikeToReal ℂ L
-  have hopen : IsOpen {w : L | z₀ + w.1 ∈ U} :=
-    hU.preimage (continuous_const.add continuous_subtype_val)
+  have hopen : IsOpen {w : L | z₀ + w.val ∈ U} :=
+    hU.preimage (continuous_const.add continuous_subtypeVal)
   exact TauCeti.SubharmonicOn.sup (hu.2 z₀ L hL) (hv.2 z₀ L hL) hopen
 
 /-- The pointwise sum of two continuous $q$-subharmonic functions on an open set `U` is continuous
@@ -312,8 +321,8 @@ theorem IsQSubharmonicOn.add {q : ℕ} {u v : V → ℝ} {U : Set V}
     IsQSubharmonicOn q (fun z ↦ u z + v z) U := by
   refine ⟨hu.1.add hv.1, fun z₀ L hL ↦ ?_⟩
   let _ : InnerProductSpace ℝ L := InnerProductSpace.rclikeToReal ℂ L
-  have hopen : IsOpen {w : L | z₀ + w.1 ∈ U} :=
-    hU.preimage (continuous_const.add continuous_subtype_val)
+  have hopen : IsOpen {w : L | z₀ + w.val ∈ U} :=
+    hU.preimage (continuous_const.add continuous_subtypeVal)
   exact subharmonicOn_add_of_isOpen (hu.2 z₀ L hL) (hv.2 z₀ L hL) hopen
 
 /-- Scaling a continuous $q$-subharmonic function by a nonnegative real scalar preserves
@@ -490,14 +499,14 @@ private lemma subharmonicOn_iff_laplacian_nonneg {E : Type*}
 private lemma laplacian_affine_slice_eq {V : Type*}
     [NormedAddCommGroup V] [InnerProductSpace ℂ V] [FiniteDimensional ℂ V]
     {u : V → ℝ} {z₀ : V} {q : ℕ} {L : Submodule ℂ V} (hL : Module.finrank ℂ L = q)
-    (b : OrthonormalBasis (Fin q) ℂ L) {w : L} (hu : ContDiffAt ℝ 2 u (z₀ + w.1)) :
+    (b : OrthonormalBasis (Fin q) ℂ L) {w : L} (hu : ContDiffAt ℝ 2 u (z₀ + w.val)) :
     let _ : InnerProductSpace ℝ L := InnerProductSpace.rclikeToReal ℂ L
-    Δ (fun w' : L ↦ u (z₀ + w'.1)) w =
-      4 * ∑ r : Fin q, (TauCeti.leviForm u (z₀ + w.1) ((b r).1) ((b r).1)).re := by
+    Δ (fun w' : L ↦ u (z₀ + w'.val)) w =
+      4 * ∑ r : Fin q, (TauCeti.leviForm u (z₀ + w.val) ((b r).val) ((b r).val)).re := by
   let _ : InnerProductSpace ℝ L := InnerProductSpace.rclikeToReal ℂ L
-  let uL : L → ℝ := fun w' : L ↦ u (z₀ + w'.1)
+  let uL : L → ℝ := fun w' : L ↦ u (z₀ + w'.val)
   let φ : L →L[ℂ] V := L.subtypeL
-  have hφ_diff : ContDiff ℝ 2 (fun w' : L ↦ z₀ + w'.1) :=
+  have hφ_diff : ContDiff ℝ 2 (fun w' : L ↦ z₀ + w'.val) :=
     (contDiff_const.add φ.contDiff).restrict_scalars ℝ
   have huL_diff : ContDiffAt ℝ 2 uL w := hu.comp w hφ_diff.contDiffAt
   rcases Nat.eq_zero_or_pos q with rfl | hq0
@@ -506,7 +515,7 @@ private lemma laplacian_affine_slice_eq {V : Type*}
     have hlap := TauCeti.laplacian_eq_sum_fderiv_fderiv_apply
       ((stdOrthonormalBasis ℝ L).reindex (finCongr hfin0))
       (huL_diff.hasFDerivAt_fderiv le_rfl).differentiableAt
-    change Δ uL w = 4 * ∑ r : Fin 0, (TauCeti.leviForm u (z₀ + w.1) ((b r).1) ((b r).1)).re
+    change Δ uL w = 4 * ∑ r : Fin 0, (TauCeti.leviForm u (z₀ + w.val) ((b r).val) ((b r).val)).re
     rw [hlap]
     simp
   · classical
@@ -549,7 +558,7 @@ private lemma laplacian_affine_slice_eq {V : Type*}
     refine Finset.sum_congr rfl fun r _ ↦ ?_
     have hre := TauCeti.re_leviForm_apply uL w (b r) (b r)
     have hcomp : TauCeti.leviForm uL w (b r) (b r) =
-        TauCeti.leviForm u (z₀ + w.1) ((b r).1) ((b r).1) := by
+        TauCeti.leviForm u (z₀ + w.val) ((b r).val) ((b r).val) := by
       have hψ_diff : ContDiffAt ℂ 2 (fun w' : L ↦ z₀ + φ w') w :=
         (contDiff_const.add φ.contDiff).contDiffAt
       have hd : HasFDerivAt (fun w' : L ↦ z₀ + φ w') φ w := by
@@ -586,9 +595,9 @@ theorem isQSubharmonicOn_iff_forall_orthonormal_re_leviForm_nonneg {q : ℕ} {u 
       let _ : InnerProductSpace ℝ L := InnerProductSpace.rclikeToReal ℂ L
       have hL : Module.finrank ℂ L = q := by
         rw [finrank_span_eq_card hv.linearIndependent, Fintype.card_fin]
-      have hopen : IsOpen {w : L | z + w.1 ∈ U} :=
-        hU.preimage (continuous_const.add continuous_subtype_val)
-      have huL_c2 : ContDiffOn ℝ 2 (fun w : L ↦ u (z + w.1)) {w : L | z + w.1 ∈ U} :=
+      have hopen : IsOpen {w : L | z + w.val ∈ U} :=
+        hU.preimage (continuous_const.add continuous_subtypeVal)
+      have huL_c2 : ContDiffOn ℝ 2 (fun w : L ↦ u (z + w.val)) {w : L | z + w.val ∈ U} :=
         hu.comp ((contDiff_const.add L.subtypeL.contDiff).restrict_scalars ℝ).contDiffOn
           fun _ hw ↦ hw
       have hΔ0 := (subharmonicOn_iff_laplacian_nonneg hopen huL_c2).mp (hq.2 z L hL) 0
@@ -606,18 +615,18 @@ theorem isQSubharmonicOn_iff_forall_orthonormal_re_leviForm_nonneg {q : ℕ} {u 
   · intro hlevi
     refine ⟨hu.continuousOn, fun z₀ L hL ↦ ?_⟩
     let _ : InnerProductSpace ℝ L := InnerProductSpace.rclikeToReal ℂ L
-    have hopen : IsOpen {w : L | z₀ + w.1 ∈ U} :=
-      hU.preimage (continuous_const.add continuous_subtype_val)
-    have huL_c2 : ContDiffOn ℝ 2 (fun w : L ↦ u (z₀ + w.1)) {w : L | z₀ + w.1 ∈ U} :=
+    have hopen : IsOpen {w : L | z₀ + w.val ∈ U} :=
+      hU.preimage (continuous_const.add continuous_subtypeVal)
+    have huL_c2 : ContDiffOn ℝ 2 (fun w : L ↦ u (z₀ + w.val)) {w : L | z₀ + w.val ∈ U} :=
       hu.comp ((contDiff_const.add L.subtypeL.contDiff).restrict_scalars ℝ).contDiffOn
         fun _ hw ↦ hw
     refine (subharmonicOn_iff_laplacian_nonneg hopen huL_c2).mpr fun w hw ↦ ?_
     let b : OrthonormalBasis (Fin q) ℂ L :=
       (stdOrthonormalBasis ℂ L).reindex (finCongr hL)
-    have hv : Orthonormal ℂ (fun r : Fin q ↦ (b r).1) := b.orthonormal
+    have hv : Orthonormal ℂ (fun r : Fin q ↦ (b r).val) := b.orthonormal
     have hlap := laplacian_affine_slice_eq hL b (hu.contDiffAt (hU.mem_nhds hw))
     rw [hlap]
-    exact mul_nonneg (by norm_num) (hlevi (z₀ + w.1) hw _ hv)
+    exact mul_nonneg (by norm_num) (hlevi (z₀ + w.val) hw _ hv)
 
 end LeviCriterionQ
 
@@ -760,8 +769,8 @@ private lemma continuousOn_setIntegral_of_dominated {X : Type*}
   rw [continuousOn_iff_continuous_domRestrict, continuous_iff_continuousAt]
   intro y₀
   refine MeasureTheory.tendsto_integral_filter_of_dominated_convergence bound
-    (Eventually.of_forall fun y : t ↦ hF_meas y.1 y.2)
-    (Eventually.of_forall fun y : t ↦ hF_bound y.1 y.2)
+    (Eventually.of_forall fun y : t ↦ hF_meas y.val y.property)
+    (Eventually.of_forall fun y : t ↦ hF_bound y.val y.property)
     hbound ?_
   filter_upwards [hF_cont] with x hx
   exact (continuousOn_iff_continuous_domRestrict.mp hx).continuousAt
@@ -863,23 +872,23 @@ theorem isQSubharmonicOn_radialMollification {q : ℕ} {u : V → ℝ} {U : Set 
     fun z₀ L hL ↦ ?_⟩
   let _ : InnerProductSpace ℝ L := InnerProductSpace.rclikeToReal ℂ L
   have hUδ_open : IsOpen Uδ := hU.shrunkDomain δ
-  have hopen_L : IsOpen {w : L | z₀ + w.1 ∈ Uδ} :=
-    hUδ_open.preimage (continuous_const.add continuous_subtype_val)
+  have hopen_L : IsOpen {w : L | z₀ + w.val ∈ Uδ} :=
+    hUδ_open.preimage (continuous_const.add continuous_subtypeVal)
   refine ⟨(contDiffOn_radialMollification_normalizedRadialBump hu.1 hδ).continuousOn.comp
-    ((continuous_const.add continuous_subtype_val).continuousOn (s := {w : L | z₀ + w.1 ∈ Uδ}))
+    ((continuous_const.add continuous_subtypeVal).continuousOn (s := {w : L | z₀ + w.val ∈ Uδ}))
     fun _ hw ↦ hw, fun w₀ hw₀ ↦ ?_⟩
   obtain ⟨R, hR, hRL⟩ := nhds_basis_closedBall.mem_iff.mp (hopen_L.mem_nhds hw₀)
   refine Eventually.frequently ?_
   filter_upwards [Ioo_mem_nhdsGT hR] with r hr
-  have hcr : closedBall w₀ r ⊆ {w : L | z₀ + w.1 ∈ Uδ} :=
+  have hcr : closedBall w₀ r ⊆ {w : L | z₀ + w.val ∈ Uδ} :=
     (closedBall_subset_closedBall hr.2.le).trans hRL
   have hsub_U : ∀ (w : L) (y : V), w ∈ closedBall w₀ r → y ∈ closedBall (0 : V) δ →
-      z₀ + w.1 - y ∈ U := fun w y hw hy ↦
+      z₀ + w.val - y ∈ U := fun w y hw hy ↦
     Metric.closedBall_subset_of_mem_shrunkDomain (hcr hw) (by
       rw [mem_closedBall, dist_eq_norm, sub_sub_cancel_left, norm_neg]
       exact mem_closedBall_zero_iff.mp hy)
   have hslice_y : ∀ y ∈ closedBall (0 : V) δ,
-      u (z₀ + w₀.1 - y) ≤ ⨍ w in ball w₀ r, u (z₀ + w.1 - y) := fun y hy ↦ by
+      u (z₀ + w₀.val - y) ≤ ⨍ w in ball w₀ r, u (z₀ + w.val - y) := fun y hy ↦ by
     have hUy : IsOpen {z : V | z - y ∈ U} := hU.preimage (continuous_id.sub continuous_const)
     have hu_trans : IsQSubharmonicOn q (fun z : V ↦ u (z - y)) {z : V | z - y ∈ U} := by
       refine ⟨ContinuousOn.comp hu.1 (continuous_id.sub continuous_const).continuousOn
@@ -887,8 +896,8 @@ theorem isQSubharmonicOn_radialMollification {q : ℕ} {u : V → ℝ} {U : Set 
       simpa [sub_eq_add_neg, add_assoc, add_left_comm, add_comm] using hu.2 (z₁ - y) M hM
     exact subharmonicOn_le_setAverage_ball (hu_trans.2 z₀ L hL) hr.1
       (fun w hw ↦ hsub_U w y hw hy)
-  have hLHS : uδ (z₀ + w₀.1) =
-      ∫ y in closedBall (0 : V) δ, u (z₀ + w₀.1 - y) * MeasureTheory.rescaledMollifier φ δ y := by
+  have hLHS : uδ (z₀ + w₀.val) =
+      ∫ y in closedBall (0 : V) δ, u (z₀ + w₀.val - y) * MeasureTheory.rescaledMollifier φ δ y := by
     dsimp only [uδ]
     rw [MeasureTheory.radialMollification_apply,
       ← MeasureTheory.integral_indicator isClosed_closedBall.measurableSet]
@@ -900,14 +909,14 @@ theorem isQSubharmonicOn_radialMollification {q : ℕ} {u : V → ℝ} {U : Set 
       rw [mem_closedBall_zero_iff] at hy; push Not at hy
       rw [MeasureTheory.rescaledMollifier_eq_zero_of_le_norm hδ
         (fun _ ↦ MeasureTheory.normalizedRadialBump_eq_zero_of_one_le_norm) hy.le, mul_zero]
-  have hRHS : (⨍ w in ball w₀ r, uδ (z₀ + w.1)) =
+  have hRHS : (⨍ w in ball w₀ r, uδ (z₀ + w.val)) =
       ∫ y in closedBall (0 : V) δ,
-        (⨍ w in ball w₀ r, u (z₀ + w.1 - y)) * MeasureTheory.rescaledMollifier φ δ y := by
+        (⨍ w in ball w₀ r, u (z₀ + w.val - y)) * MeasureTheory.rescaledMollifier φ δ y := by
     have hprod_cont : ContinuousOn
-        (fun p : L × V ↦ u (z₀ + p.1.1 - p.2) * MeasureTheory.rescaledMollifier φ δ p.2)
+        (fun p : L × V ↦ u (z₀ + p.1.val - p.2) * MeasureTheory.rescaledMollifier φ δ p.2)
         (closedBall w₀ r ×ˢ closedBall (0 : V) δ) :=
       (ContinuousOn.comp hu.1
-        ((continuous_const.add (continuous_subtype_val.comp continuous_fst)).sub
+        ((continuous_const.add (continuous_subtypeVal.comp continuous_fst)).sub
           continuous_snd).continuousOn
         fun (p : L × V) (hp : p ∈ closedBall w₀ r ×ˢ closedBall (0 : V) δ) ↦
           hsub_U p.1 p.2 hp.1 hp.2).mul
@@ -915,17 +924,17 @@ theorem isQSubharmonicOn_radialMollification {q : ℕ} {u : V → ℝ} {U : Set 
           (MeasureTheory.contDiff_normalizedRadialBump (n := 0))).continuous.comp
           continuous_snd).continuousOn
     have hprod_int : IntegrableOn
-        (fun p : L × V ↦ u (z₀ + p.1.1 - p.2) * MeasureTheory.rescaledMollifier φ δ p.2)
+        (fun p : L × V ↦ u (z₀ + p.1.val - p.2) * MeasureTheory.rescaledMollifier φ δ p.2)
         (ball w₀ r ×ˢ closedBall (0 : V) δ) (volume.prod volume) :=
       (hprod_cont.integrableOn_compact
         ((isCompact_closedBall w₀ r).prod (isCompact_closedBall 0 δ))).mono_set
         (Set.prod_mono ball_subset_closedBall Subset.rfl)
     rw [IntegrableOn, ← Measure.prod_restrict] at hprod_int
     have hswap := MeasureTheory.integral_integral_swap (f := fun (w : L) (y : V) ↦
-      u (z₀ + w.1 - y) * MeasureTheory.rescaledMollifier φ δ y) hprod_int
+      u (z₀ + w.val - y) * MeasureTheory.rescaledMollifier φ δ y) hprod_int
     have hinner : ∀ w ∈ ball w₀ r,
-        (∫ y in closedBall (0 : V) δ, u (z₀ + w.1 - y) * MeasureTheory.rescaledMollifier φ δ y) =
-          uδ (z₀ + w.1) := fun w _ ↦ by
+        (∫ y in closedBall (0 : V) δ, u (z₀ + w.val - y) * MeasureTheory.rescaledMollifier φ δ y) =
+          uδ (z₀ + w.val) := fun w _ ↦ by
       dsimp only [uδ]
       rw [MeasureTheory.radialMollification_apply,
         ← MeasureTheory.integral_indicator isClosed_closedBall.measurableSet]
@@ -941,7 +950,7 @@ theorem isQSubharmonicOn_radialMollification {q : ℕ} {u : V → ℝ} {U : Set 
       setIntegral_congr_fun measurableSet_ball fun w hw ↦ (hinner w hw).symm, hswap]
     simp_rw [setAverage_eq, smul_eq_mul, mul_assoc, integral_const_mul, integral_mul_const]
   have hint_left : IntegrableOn
-      (fun y : V ↦ u (z₀ + w₀.1 - y) * MeasureTheory.rescaledMollifier φ δ y)
+      (fun y : V ↦ u (z₀ + w₀.val - y) * MeasureTheory.rescaledMollifier φ δ y)
       (closedBall (0 : V) δ) volume :=
     ((ContinuousOn.comp hu.1 (continuous_const.sub continuous_id).continuousOn
       fun y hy ↦ hsub_U w₀ y (mem_closedBall_self hr.1.le) hy).mul
@@ -949,13 +958,13 @@ theorem isQSubharmonicOn_radialMollification {q : ℕ} {u : V → ℝ} {U : Set 
         (MeasureTheory.contDiff_normalizedRadialBump (n := 0))).continuous.continuousOn
       ).integrableOn_compact (isCompact_closedBall 0 δ)
   have hint_right : IntegrableOn
-      (fun y : V ↦ (⨍ w in ball w₀ r, u (z₀ + w.1 - y)) * MeasureTheory.rescaledMollifier φ δ y)
+      (fun y : V ↦ (⨍ w in ball w₀ r, u (z₀ + w.val - y)) * MeasureTheory.rescaledMollifier φ δ y)
       (closedBall (0 : V) δ) volume := by
     let K : Set V :=
-      (fun p : L × V ↦ z₀ + p.1.1 - p.2) '' (closedBall w₀ r ×ˢ closedBall (0 : V) δ)
+      (fun p : L × V ↦ z₀ + p.1.val - p.2) '' (closedBall w₀ r ×ˢ closedBall (0 : V) δ)
     have hK_comp : IsCompact K :=
       ((isCompact_closedBall w₀ r).prod (isCompact_closedBall 0 δ)).image
-        ((continuous_const.add (continuous_subtype_val.comp continuous_fst)).sub continuous_snd)
+        ((continuous_const.add (continuous_subtypeVal.comp continuous_fst)).sub continuous_snd)
     have hKU : K ⊆ U := by
       rintro _ ⟨⟨w, y⟩, hwy, rfl⟩
       exact hsub_U w y hwy.1 hwy.2
@@ -965,26 +974,26 @@ theorem isQSubharmonicOn_radialMollification {q : ℕ} {u : V → ℝ} {U : Set 
       ⟨by rw [Measure.restrict_apply_univ]
           exact (measure_mono ball_subset_closedBall).trans_lt
             (isCompact_closedBall w₀ r).measure_lt_top⟩
-    have hcont : ContinuousOn (fun y : V ↦ ⨍ w in ball w₀ r, u (z₀ + w.1 - y))
+    have hcont : ContinuousOn (fun y : V ↦ ⨍ w in ball w₀ r, u (z₀ + w.val - y))
         (closedBall (0 : V) δ) := by
       simp_rw [setAverage_eq, smul_eq_mul]
       refine continuousOn_const.mul ?_
       refine continuousOn_setIntegral_of_dominated
         (bound := fun _ ↦ max (sSup (|u| '' K)) 0) (integrable_const _)
         (fun y hy ↦ (ContinuousOn.comp hu.1
-          ((continuous_const.add continuous_subtype_val).sub continuous_const).continuousOn
+          ((continuous_const.add continuous_subtypeVal).sub continuous_const).continuousOn
           fun w hw ↦ hsub_U w y (ball_subset_closedBall hw) hy).aestronglyMeasurable
           measurableSet_ball)
         (fun y hy ↦ ae_restrict_of_forall_mem measurableSet_ball fun w hw ↦ ?_)
         (ae_restrict_of_forall_mem measurableSet_ball fun w hw ↦
           ContinuousOn.comp hu.1 (continuous_const.sub continuous_id).continuousOn
             fun y hy ↦ hsub_U w y (ball_subset_closedBall hw) hy)
-      have hmem : z₀ + w.1 - y ∈ K := ⟨(w, y), ⟨ball_subset_closedBall hw, hy⟩, rfl⟩
+      have hmem : z₀ + w.val - y ∈ K := ⟨(w, y), ⟨ball_subset_closedBall hw, hy⟩, rfl⟩
       exact (le_csSup hbdd ⟨_, hmem, rfl⟩).trans (le_max_left _ 0)
     exact (hcont.mul (MeasureTheory.contDiff_rescaledMollifier δ
       (MeasureTheory.contDiff_normalizedRadialBump (n := 0))).continuous.continuousOn
       ).integrableOn_compact (isCompact_closedBall 0 δ)
-  change uδ (z₀ + w₀.1) ≤ ⨍ w in ball w₀ r, uδ (z₀ + w.1)
+  change uδ (z₀ + w₀.val) ≤ ⨍ w in ball w₀ r, uδ (z₀ + w.val)
   rw [hLHS, hRHS]
   refine setIntegral_mono_on hint_left hint_right isClosed_closedBall.measurableSet fun y hy ↦ ?_
   exact mul_le_mul_of_nonneg_right (hslice_y y hy)
@@ -1002,20 +1011,20 @@ theorem isQSubharmonicOn_of_isPlurisubharmonicOn {q : ℕ} {u : V → ℝ} {U : 
   let φ : V → ℝ := MeasureTheory.normalizedRadialBump
   refine ⟨hu_cont, fun z₀ L hL ↦ ?_⟩
   let _ : InnerProductSpace ℝ L := InnerProductSpace.rclikeToReal ℂ L
-  refine ⟨hu_cont.comp ((continuous_const.add continuous_subtype_val).continuousOn
-    (s := {w : L | z₀ + w.1 ∈ U})) fun _ hw ↦ hw, fun w₀ hw₀ ↦ ?_⟩
-  have hopen_L : IsOpen {w : L | z₀ + w.1 ∈ U} :=
-    hU.preimage (continuous_const.add continuous_subtype_val)
-  obtain ⟨R, hR, hR_ball⟩ := Metric.isOpen_iff.mp hU (z₀ + w₀.1) hw₀
+  refine ⟨hu_cont.comp ((continuous_const.add continuous_subtypeVal).continuousOn
+    (s := {w : L | z₀ + w.val ∈ U})) fun _ hw ↦ hw, fun w₀ hw₀ ↦ ?_⟩
+  have hopen_L : IsOpen {w : L | z₀ + w.val ∈ U} :=
+    hU.preimage (continuous_const.add continuous_subtypeVal)
+  obtain ⟨R, hR, hR_ball⟩ := Metric.isOpen_iff.mp hU (z₀ + w₀.val) hw₀
   let r : ℝ := R / 2
   have hr : 0 < r := half_pos hR
   refine Eventually.frequently ?_
   filter_upwards [Ioo_mem_nhdsGT hr] with s hs
   dsimp only [r] at hs
   have hsub_ball : ∀ (w : L) (y : V), w ∈ closedBall w₀ s → y ∈ closedBall (0 : V) (R / 4) →
-      z₀ + w.1 - y ∈ ball (z₀ + w₀.1) R := fun w y hw hy ↦ by
+      z₀ + w.val - y ∈ ball (z₀ + w₀.val) R := fun w y hw hy ↦ by
     rw [mem_ball, dist_eq_norm]
-    calc ‖z₀ + w.1 - y - (z₀ + w₀.1)‖ = ‖(w - w₀).1 - y‖ := by
+    calc ‖z₀ + w.val - y - (z₀ + w₀.val)‖ = ‖(w - w₀).val - y‖ := by
           congr 1; simp only [Submodule.coe_sub]; abel
       _ ≤ ‖w - w₀‖ + ‖y‖ := norm_sub_le _ _
       _ ≤ s + R / 4 := by
@@ -1168,35 +1177,35 @@ theorem isQSubharmonicOn_of_isPlurisubharmonicOn {q : ℕ} {u : V → ℝ} {U : 
       fun z hz v _ ↦ ?_
     exact Finset.sum_nonneg fun i _ ↦ hlevi z hz (v i)
   have hcr_Uδ : ∀ δ ∈ Ioo (0 : ℝ) (R / 4),
-      closedBall w₀ s ⊆ {w : L | z₀ + w.1 ∈ Metric.shrunkDomain U δ} := by
+      closedBall w₀ s ⊆ {w : L | z₀ + w.val ∈ Metric.shrunkDomain U δ} := by
     intro δ hδ w hw
     refine Metric.mem_shrunkDomain_iff.mpr ⟨hR_ball (by
       simpa using hsub_ball w 0 hw (mem_closedBall_self (by linarith))), ?_⟩
     rcases eq_or_ne U univ with rfl | hne
     · exact Or.inl rfl
     · refine Or.inr ?_
-      have hdist : R / 4 ≤ infDist (z₀ + w.1) Uᶜ := by
+      have hdist : R / 4 ≤ infDist (z₀ + w.val) Uᶜ := by
         refine (le_infDist ?_).mpr fun y hyU ↦ ?_
         · by_contra hemp
           rw [Set.not_nonempty_iff_eq_empty, compl_empty_iff] at hemp
           exact hne hemp
-        · have hnot : y ∉ ball (z₀ + w₀.1) R := fun hyB ↦ hyU (hR_ball hyB)
+        · have hnot : y ∉ ball (z₀ + w₀.val) R := fun hyB ↦ hyU (hR_ball hyB)
           rw [mem_ball, dist_comm] at hnot; push Not at hnot
-          have hww₀ : dist (z₀ + w.1) (z₀ + w₀.1) ≤ R / 2 := by
+          have hww₀ : dist (z₀ + w.val) (z₀ + w₀.val) ≤ R / 2 := by
             rw [dist_eq_norm, add_sub_add_left_eq_sub, ← dist_eq_norm]
             exact (mem_closedBall.mp hw).trans hs.2.le
-          have htri := dist_triangle y (z₀ + w.1) (z₀ + w₀.1)
-          rw [dist_comm y (z₀ + w.1), dist_comm y (z₀ + w₀.1)] at htri
+          have htri := dist_triangle y (z₀ + w.val) (z₀ + w₀.val)
+          rw [dist_comm y (z₀ + w.val), dist_comm y (z₀ + w₀.val)] at htri
           linarith
       linarith [hδ.2]
   have hstep : ∀ δ ∈ Ioo (0 : ℝ) (R / 4),
-      MeasureTheory.radialMollification φ δ u (z₀ + w₀.1) ≤
-        ⨍ w in ball w₀ s, MeasureTheory.radialMollification φ δ u (z₀ + w.1) := fun δ hδ ↦
+      MeasureTheory.radialMollification φ δ u (z₀ + w₀.val) ≤
+        ⨍ w in ball w₀ s, MeasureTheory.radialMollification φ δ u (z₀ + w.val) := fun δ hδ ↦
     subharmonicOn_le_setAverage_ball ((hmol_qsub δ hδ).2 z₀ L hL) hs.1 (hcr_Uδ δ hδ)
-  have hlim_lhs : Tendsto (fun δ : ℝ ↦ MeasureTheory.radialMollification φ δ u (z₀ + w₀.1))
-      (𝓝[>] 0) (𝓝 (u (z₀ + w₀.1))) :=
+  have hlim_lhs : Tendsto (fun δ : ℝ ↦ MeasureTheory.radialMollification φ δ u (z₀ + w₀.val))
+      (𝓝[>] 0) (𝓝 (u (z₀ + w₀.val))) :=
     tendsto_radialMollification_normalizedRadialBump_of_continuousOn hU hu_cont hw₀
-  obtain ⟨M, hM⟩ := (isCompact_closedBall (z₀ + w₀.1) (3 * R / 4)).exists_bound_of_continuousOn
+  obtain ⟨M, hM⟩ := (isCompact_closedBall (z₀ + w₀.val) (3 * R / 4)).exists_bound_of_continuousOn
     (hu_cont.mono fun x hx ↦ hR_ball (by
       rw [mem_ball]; exact (mem_closedBall.mp hx).trans_lt (by linarith)))
   have : IsFiniteMeasure (volume.restrict (ball w₀ s)) :=
@@ -1204,21 +1213,21 @@ theorem isQSubharmonicOn_of_isPlurisubharmonicOn {q : ℕ} {u : V → ℝ} {U : 
         exact (measure_mono ball_subset_closedBall).trans_lt
           (isCompact_closedBall w₀ s).measure_lt_top⟩
   have hlim_rhs : Tendsto
-      (fun δ : ℝ ↦ ⨍ w in ball w₀ s, MeasureTheory.radialMollification φ δ u (z₀ + w.1))
-      (𝓝[>] 0) (𝓝 (⨍ w in ball w₀ s, u (z₀ + w.1))) := by
+      (fun δ : ℝ ↦ ⨍ w in ball w₀ s, MeasureTheory.radialMollification φ δ u (z₀ + w.val))
+      (𝓝[>] 0) (𝓝 (⨍ w in ball w₀ s, u (z₀ + w.val))) := by
     simp_rw [setAverage_eq, smul_eq_mul]
     refine Tendsto.const_mul _ ?_
     refine tendsto_integral_filter_of_dominated_convergence
       (μ := volume.restrict (ball w₀ s)) (fun _ ↦ max M 0) ?_ ?_ (integrable_const _) ?_
     · filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < R / 4 by positivity)] with δ hδ
       exact (ContinuousOn.comp (hmol_qsub δ hδ).1
-        (continuous_const.add continuous_subtype_val).continuousOn
+        (continuous_const.add continuous_subtypeVal).continuousOn
         (fun w hw ↦ hcr_Uδ δ hδ (ball_subset_closedBall hw))).aestronglyMeasurable
         measurableSet_ball
     · filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < R / 4 by positivity)] with δ hδ
       refine ae_restrict_of_forall_mem measurableSet_ball fun w hw ↦ ?_
       rw [Real.norm_eq_abs, MeasureTheory.radialMollification_apply]
-      have hbd : ‖∫ y : V, u (z₀ + w.1 - y) * MeasureTheory.rescaledMollifier φ δ y‖ ≤
+      have hbd : ‖∫ y : V, u (z₀ + w.val - y) * MeasureTheory.rescaledMollifier φ δ y‖ ≤
           ∫ y : V, max M 0 * MeasureTheory.rescaledMollifier φ δ y := by
         refine norm_integral_le_of_norm_le
           ((MeasureTheory.integrable_rescaledMollifier hδ.1
@@ -1232,9 +1241,9 @@ theorem isQSubharmonicOn_of_isPlurisubharmonicOn {q : ℕ} {u : V → ℝ} {U : 
             (fun _ ↦ MeasureTheory.normalizedRadialBump_eq_zero_of_one_le_norm) hy,
             mul_zero, mul_zero]
         · push Not at hy
-          have hmem : z₀ + w.1 - y ∈ closedBall (z₀ + w₀.1) (3 * R / 4) := by
+          have hmem : z₀ + w.val - y ∈ closedBall (z₀ + w₀.val) (3 * R / 4) := by
             rw [mem_closedBall, dist_eq_norm]
-            calc ‖z₀ + w.1 - y - (z₀ + w₀.1)‖ = ‖(w - w₀).1 - y‖ := by
+            calc ‖z₀ + w.val - y - (z₀ + w₀.val)‖ = ‖(w - w₀).val - y‖ := by
                   congr 1; simp only [Submodule.coe_sub]; abel
               _ ≤ ‖w - w₀‖ + ‖y‖ := norm_sub_le _ _
               _ ≤ s + δ := by
@@ -1249,7 +1258,7 @@ theorem isQSubharmonicOn_of_isPlurisubharmonicOn {q : ℕ} {u : V → ℝ} {U : 
         MeasureTheory.integral_normalizedRadialBump, mul_one, Real.norm_eq_abs] at hbd
       exact hbd
     · refine ae_restrict_of_forall_mem measurableSet_ball fun w hw ↦ ?_
-      have hwU : z₀ + w.1 ∈ U := hR_ball (by
+      have hwU : z₀ + w.val ∈ U := hR_ball (by
         rw [mem_ball, dist_eq_norm, add_sub_add_left_eq_sub, ← dist_eq_norm]
         exact lt_trans (mem_ball.mp hw) (hs.2.trans (by linarith)))
       exact tendsto_radialMollification_normalizedRadialBump_of_continuousOn hU hu_cont hwU

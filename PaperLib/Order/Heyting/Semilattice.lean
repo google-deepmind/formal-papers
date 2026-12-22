@@ -54,6 +54,11 @@ sets.
   `HeytingSemilattice.IsContinuous.image_isNuclearRange`,
   `HeytingSemilattice.Nucleus.range_eq_sInter`: nuclear ranges, open nuclei, generalized Heyting
   algebra criterion, continuous direct image preservation, and canonical intersection formula.
+
+## References
+
+* João Areias, Jorge Picado, *Basic zero-dimensional spaces: a unifying framework for continuity
+  and openness*, arXiv:2608.06285 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

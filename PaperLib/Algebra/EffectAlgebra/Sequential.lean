@@ -57,9 +57,14 @@ effect algebra structures.
   `QuantumLogic.SequentialEffectAlgebra.not_isSharp_half_icc_rat_via_sq`: canonical Boolean,
   ordered-ring unit-interval, and direct-product sequential effect algebras with sharp/unsharp
   witnesses.
+
+## References
+
+* Shen Jun, Wu Junde, *The average value inequality in sequential effect algebras*,
+  arXiv:0903.5115 (2009) (source licensed under CC BY 3.0).
 -/
 
-@[expose] public section
+public section
 
 universe u v w
 
@@ -107,7 +112,7 @@ section Constructors
 
 /-- Construct a `SequentialEffectAlgebra E` on an existing `EffectAlgebra E` from separate
 orthogonality preservation and `osum` additivity laws. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def ofOrth {E : Type u} [EffectAlgebra E]
     (sprod : E → E → E)
     (sprod_orth : ∀ {a b c : E}, EffectAlgebra.Orth b c →
@@ -140,7 +145,7 @@ def ofOrth {E : Type u} [EffectAlgebra E]
 /-- Commutative-associative simplification: any commutative, associative binary operation on an
 `EffectAlgebra` satisfying `(SEA1)` and `(SEA2)` automatically satisfies `(SEA3)`–`(SEA5)` and hence
 defines a `SequentialEffectAlgebra`. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def ofCommAssoc {E : Type u} [EffectAlgebra E]
     (sprod : E → E → E)
     (oadd_sprod : ∀ {a b c d : E},
@@ -166,7 +171,7 @@ section CoreAPI
 variable {E : Type u} [SequentialEffectAlgebra E]
 
 /-- Sequential independence `a ∣ b` in a sequential effect algebra: `sprod a b = sprod b a`. -/
-def SeqIndep (a b : E) : Prop :=
+@[expose] def SeqIndep (a b : E) : Prop :=
   sprod a b = sprod b a
 
 /-- Definitional unfolding of `SequentialEffectAlgebra.SeqIndep`. -/
@@ -178,7 +183,7 @@ theorem seqIndep_iff {a b : E} : SeqIndep a b ↔ sprod a b = sprod b a :=
   Iff.rfl
 
 /-- Sequential square `a ^ 2 := sprod a a`. -/
-def sq (a : E) : E :=
+@[expose] def sq (a : E) : E :=
   sprod a a
 
 /-- Definitional unfolding of `SequentialEffectAlgebra.sq`. -/
@@ -188,7 +193,7 @@ theorem sq_def (a : E) : sq a = sprod a a :=
 variable (E) in
 /-- A sequential effect algebra is *commutative* if every pair of elements is sequentially
 independent (`∀ a b : E, sprod a b = sprod b a`). -/
-def IsCommutative : Prop :=
+@[expose] def IsCommutative : Prop :=
   ∀ a b : E, sprod a b = sprod b a
 
 variable (E) in
@@ -623,10 +628,10 @@ variable {E : Type u} {F : Type v} {G : Type w} {H : Type*}
   [SequentialEffectAlgebra G] [SequentialEffectAlgebra H]
 
 /-- Underlying effect algebra morphism of a `SequentialHom`. -/
-def toEffectHom (f : SequentialHom E F) : EffectHom E F where
+@[expose] def toEffectHom (f : SequentialHom E F) : EffectHom E F where
   toFun := f.toFun
   map_one' := f.map_one'
-  map_oadd' := f.map_oadd'
+  map_oadd?_some' := fun _ _ _ h ↦ f.map_oadd' h
 
 /-- `FunLike` coercion for bundled sequential effect algebra morphisms. -/
 instance instFunLike : FunLike (SequentialHom E F) E F where
@@ -727,7 +732,7 @@ theorem mono (f : SequentialHom E F) : Monotone f :=
 
 variable (E) in
 /-- Identity sequential effect algebra morphism on `E`. -/
-def id : SequentialHom E E where
+@[expose] def id : SequentialHom E E where
   toFun := _root_.id
   map_one' := rfl
   map_oadd' h := h
@@ -751,7 +756,7 @@ theorem id_apply (a : E) : SequentialHom.id E a = a :=
   rfl
 
 /-- Composition of sequential effect algebra morphisms. -/
-def comp (g : SequentialHom F G) (f : SequentialHom E F) : SequentialHom E G where
+@[expose] def comp (g : SequentialHom F G) (f : SequentialHom E F) : SequentialHom E G where
   toFun a := g (f a)
   map_one' := (congrArg g f.map_one).trans g.map_one
   map_oadd' h := g.map_oadd (f.map_oadd h)
@@ -831,17 +836,18 @@ noncomputable instance instSequentialEffectAlgebraIcc :
     SequentialEffectAlgebra (Set.Icc (0 : R) 1) where
   sprod a b :=
     ⟨(a : R) * b,
-      ⟨mul_nonneg a.2.1 b.2.1,
-        (mul_le_mul_of_nonneg_left b.2.2 a.2.1).trans ((mul_one (a : R)).trans_le a.2.2)⟩⟩
+      ⟨mul_nonneg a.property.1 b.property.1,
+        (mul_le_mul_of_nonneg_left b.property.2 a.property.1).trans ((mul_one
+            (a : R)).trans_le a.property.2)⟩⟩
   oadd_sprod {a b c d} h := by
     obtain ⟨hbc, hsum⟩ := EffectAlgebra.oadd_eq_some_iff.mp h
     have hbc' : (b : R) + c ≤ 1 := EffectAlgebra.orth_icc_iff.mp hbc
     have hadd : ((a : R) * b) + ((a : R) * c) ≤ 1 := by
       calc
         (a : R) * b + (a : R) * c = (a : R) * (b + c) := (mul_add _ _ _).symm
-        _ ≤ (a : R) * 1 := mul_le_mul_of_nonneg_left hbc' a.2.1
+        _ ≤ (a : R) * 1 := mul_le_mul_of_nonneg_left hbc' a.property.1
         _ = a := mul_one _
-        _ ≤ 1 := a.2.2
+        _ ≤ 1 := a.property.2
     have hprod_sum : (a : R) * d = (a : R) * b + (a : R) * c := by
       have hd : (d : R) = b + c := by
         rw [← hsum, EffectAlgebra.coe_osum_icc_of_add_le_one hbc']

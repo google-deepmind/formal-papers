@@ -10,6 +10,7 @@ public import PaperLib.Analysis.Matrix.SpectralSmoothness.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.FDeriv.Mul
+import Mathlib.Data.Fintype.CardEmbedding
 
 /-!
 # Jordan–Wielandt Dilation, Hyperoctahedral-to-Symmetric Extension, and Sharpness Counterexamples
@@ -384,14 +385,14 @@ private lemma evalModel_comp_liftPsi {d r m : ℕ} (ψ : Fin r ↪ Fin m) (y : F
   ext x; rcases x with z | ⟨l, s⟩ <;> rfl
 
 private lemma activePairs_trans_liftPsi {d k r m : ℕ} (ψ : Fin r ↪ Fin m) (β : BSet d k r) :
-    activePairs (β.1.trans (liftPsi ψ)) = Finset.univ.image ψ := by
+    activePairs (β.val.trans (liftPsi ψ)) = Finset.univ.image ψ := by
   ext j; simp only [activePairs, Finset.mem_filter, Finset.mem_univ, true_and,
     Function.Embedding.trans_apply, Finset.mem_image]; constructor
-  · rintro ⟨i, hi⟩; rcases hβ : β.1 i with z | ⟨l, s⟩
+  · rintro ⟨i, hi⟩; rcases hβ : β.val i with z | ⟨l, s⟩
     · simp [hβ, pairOf] at hi
     · rw [hβ] at hi; exact ⟨l, Option.some.inj hi⟩
-  · rintro ⟨l, rfl⟩; have hl : l ∈ activePairs β.1 := by rw [β.2]; exact Finset.mem_univ l
-    obtain ⟨i, hi⟩ := (Finset.mem_filter.mp hl).2; rcases hβ : β.1 i with z | ⟨l', s⟩
+  · rintro ⟨l, rfl⟩; have hl : l ∈ activePairs β.val := by rw [β.property]; exact Finset.mem_univ l
+    obtain ⟨i, hi⟩ := (Finset.mem_filter.mp hl).2; rcases hβ : β.val i with z | ⟨l', s⟩
     · simp [hβ, pairOf] at hi
     · rw [hβ] at hi; cases Option.some.inj hi; exact ⟨i, by simp [hβ, pairOf]⟩
 
@@ -400,7 +401,7 @@ private def pullModel {d r m : ℕ} {S : Finset (Fin m)} (e : Fin r ≃ S) :
   | Sum.inl z, _ => Sum.inl z | Sum.inr (j, s), hx => Sum.inr (e.symm ⟨j, hx j s rfl⟩, s)
 
 private lemma liftPsi_pullModel {d r m : ℕ} {S : Finset (Fin m)} (e₀ : Fin r ≃ S)
-    (σ : Equiv.Perm (Fin r)) (ψ : Fin r ↪ Fin m) (hψ : ∀ l, ψ l = (e₀ (σ l)).1)
+    (σ : Equiv.Perm (Fin r)) (ψ : Fin r ↪ Fin m) (hψ : ∀ l, ψ l = (e₀ (σ l)).val)
     (x : ModelIdx d m) (hx : ∀ j s, x = Sum.inr (j, s) → j ∈ S) :
     liftPsi ψ (pullModel (σ.trans e₀) x hx) = x := by
   rcases x with z | ⟨j, s⟩ <;> simp [pullModel, hψ]
@@ -408,7 +409,7 @@ private lemma liftPsi_pullModel {d r m : ℕ} {S : Finset (Fin m)} (e₀ : Fin r
 private lemma card_fiber_liftPsi {d k r m : ℕ} (φ : Fin k ↪ ModelIdx d m)
     (hφ : (activePairs φ).card = r) :
     ((Finset.univ : Finset ((Fin r ↪ Fin m) × BSet d k r)).filter
-      (fun p ↦ p.2.1.trans (liftPsi p.1) = φ)).card = Nat.factorial r := by
+      (fun p ↦ p.2.val.trans (liftPsi p.1) = φ)).card = Nat.factorial r := by
   classical
   let e₀ : Fin r ≃ activePairs φ :=
     Fintype.equivOfCardEq (by rw [Fintype.card_fin, Fintype.card_coe, hφ])
@@ -416,14 +417,14 @@ private lemma card_fiber_liftPsi {d k r m : ℕ} (φ : Fin k ↪ ModelIdx d m)
     fun j _ hφi ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ j, i, by rw [hφi]; rfl⟩
   let mkPair (σ : Equiv.Perm (Fin r)) : (Fin r ↪ Fin m) × BSet d k r := by
     let ψ : Fin r ↪ Fin m :=
-      ⟨fun l ↦ (e₀ (σ l)).1, fun _ _ h ↦ σ.injective (e₀.injective (Subtype.ext h))⟩
+      ⟨fun l ↦ (e₀ (σ l)).val, fun _ _ h ↦ σ.injective (e₀.injective (Subtype.ext h))⟩
     let βFun (i : Fin k) : ModelIdx d r := pullModel (σ.trans e₀) (φ i) (hmem i)
     have htrans (i : Fin k) : liftPsi ψ (βFun i) = φ i :=
       liftPsi_pullModel e₀ σ ψ (fun _ ↦ rfl) (φ i) (hmem i)
     let β : Fin k ↪ ModelIdx d r := ⟨βFun, fun _ _ h ↦ φ.injective (by rw [← htrans, ← htrans, h])⟩
     have hβ_act : activePairs β = Finset.univ := by
       ext l; simp only [activePairs, Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
-      obtain ⟨i, hi⟩ := (Finset.mem_filter.mp (e₀ (σ l)).2).2; refine ⟨i, ?_⟩
+      obtain ⟨i, hi⟩ := (Finset.mem_filter.mp (e₀ (σ l)).property).2; refine ⟨i, ?_⟩
       have hlp : liftPsi ψ (β i) = φ i := htrans i; rcases hβi : β i with z | ⟨l', s⟩
       · rw [hβi, liftPsi_inl] at hlp; rw [← hlp] at hi; simp [pairOf] at hi
       · rw [hβi, liftPsi_inr] at hlp; rw [← hlp] at hi
@@ -431,14 +432,14 @@ private lemma card_fiber_liftPsi {d k r m : ℕ} (φ : Fin k ↪ ModelIdx d m)
     exact (ψ, ⟨β, hβ_act⟩)
   have hmk_mem (σ : Equiv.Perm (Fin r)) : mkPair σ ∈
       (Finset.univ : Finset ((Fin r ↪ Fin m) × BSet d k r)).filter
-        (fun p ↦ p.2.1.trans (liftPsi p.1) = φ) :=
+        (fun p ↦ p.2.val.trans (liftPsi p.1) = φ) :=
     Finset.mem_filter.mpr ⟨Finset.mem_univ _, Function.Embedding.ext fun i ↦
       liftPsi_pullModel e₀ σ (mkPair σ).1 (fun _ ↦ rfl) (φ i) (hmem i)⟩
   have hmk_inj : Function.Injective mkPair := fun σ₁ σ₂ h ↦ by
     ext l; exact congr_arg Fin.val (e₀.injective (Subtype.ext (congr_arg (fun p ↦ p.1 l) h)))
   have hmk_surj : ∀ p ∈ (Finset.univ : Finset ((Fin r ↪ Fin m) × BSet d k r)).filter
-      (fun p ↦ p.2.1.trans (liftPsi p.1) = φ), ∃ σ : Equiv.Perm (Fin r), mkPair σ = p := by
-    rintro ⟨ψ, β⟩ hp; have htrans : β.1.trans (liftPsi ψ) = φ := (Finset.mem_filter.mp hp).2
+      (fun p ↦ p.2.val.trans (liftPsi p.1) = φ), ∃ σ : Equiv.Perm (Fin r), mkPair σ = p := by
+    rintro ⟨ψ, β⟩ hp; have htrans : β.val.trans (liftPsi ψ) = φ := (Finset.mem_filter.mp hp).2
     have hψ_mem (l : Fin r) : ψ l ∈ activePairs φ := by
       rw [← htrans, activePairs_trans_liftPsi]; exact Finset.mem_image_of_mem _ (Finset.mem_univ l)
     let σ : Equiv.Perm (Fin r) := Equiv.ofBijective (fun l ↦ e₀.symm ⟨ψ l, hψ_mem l⟩)
@@ -452,7 +453,7 @@ private lemma card_fiber_liftPsi {d k r m : ℕ} (φ : Fin k ↪ ModelIdx d m)
     have h2 := Function.Embedding.ext_iff.mp htrans i
     simp only [Function.Embedding.trans_apply, hψ_eq] at h1 h2; exact h1.trans h2.symm
   have heq : (Finset.univ : Finset ((Fin r ↪ Fin m) × BSet d k r)).filter
-      (fun p ↦ p.2.1.trans (liftPsi p.1) = φ) = Finset.univ.image mkPair := by
+      (fun p ↦ p.2.val.trans (liftPsi p.1) = φ) = Finset.univ.image mkPair := by
     ext p; simp only [Finset.mem_image, Finset.mem_univ, true_and]
     exact ⟨hmk_surj p, fun ⟨σ, hσ⟩ ↦ hσ ▸ hmk_mem σ⟩
   rw [heq, Finset.card_image_of_injective _ hmk_inj, Finset.card_univ, Fintype.card_perm,
@@ -470,18 +471,18 @@ private def modelSignEquiv (d r : ℕ) (δ : Fin r → ℤˣ) : ModelIdx d r ≃
 private def bsetEquivOfModelEquiv {d k r : ℕ} (e : ModelIdx d r ≃ ModelIdx d r)
     (π : Equiv.Perm (Fin r)) (hpair : ∀ x, pairOf (e x) = (pairOf x).map π) :
     BSet d k r ≃ BSet d k r where
-  toFun β := ⟨β.1.trans e.toEmbedding, by
+  toFun β := ⟨β.val.trans e.toEmbedding, by
     ext j; simp only [activePairs, Finset.mem_filter, Finset.mem_univ, true_and, iff_true,
       Function.Embedding.trans_apply, Equiv.toEmbedding_apply, hpair]
-    have hj : π.symm j ∈ activePairs β.1 := by rw [β.2]; exact Finset.mem_univ _
+    have hj : π.symm j ∈ activePairs β.val := by rw [β.property]; exact Finset.mem_univ _
     obtain ⟨i, hi⟩ := (Finset.mem_filter.mp hj).2; exact ⟨i, by rw [hi]; simp⟩⟩
-  invFun β := ⟨β.1.trans e.symm.toEmbedding, by
+  invFun β := ⟨β.val.trans e.symm.toEmbedding, by
     ext j; simp only [activePairs, Finset.mem_filter, Finset.mem_univ, true_and, iff_true,
       Function.Embedding.trans_apply, Equiv.toEmbedding_apply]
-    have hj : π j ∈ activePairs β.1 := by rw [β.2]; exact Finset.mem_univ _
+    have hj : π j ∈ activePairs β.val := by rw [β.property]; exact Finset.mem_univ _
     obtain ⟨i, hi⟩ := (Finset.mem_filter.mp hj).2; refine ⟨i, ?_⟩
-    have hp := hpair (e.symm (β.1 i)); rw [e.apply_symm_apply, hi] at hp
-    cases h : pairOf (e.symm (β.1 i)) <;> simp [h] at hp; exact congr_arg some hp.symm⟩
+    have hp := hpair (e.symm (β.val i)); rw [e.apply_symm_apply, hi] at hp
+    cases h : pairOf (e.symm (β.val i)) <;> simp [h] at hp; exact congr_arg some hp.symm⟩
   left_inv _ := Subtype.ext <| Function.Embedding.ext fun _ ↦ by simp
   right_inv _ := Subtype.ext <| Function.Embedding.ext fun _ ↦ by simp
 
@@ -513,29 +514,29 @@ private lemma exists_perm_invariant_sum_emb {n m : ℕ} (hmn : m ≤ n) {p : Wit
         map_smul' := fun _ _ ↦ by rw [map_smul]; rfl
         cont := (continuous_pi fun i ↦ continuous_apply (β i)).comp (evalModelCLM d r).continuous }
     let hrFun (r : ℕ) (u : Fin r → ℝ) : ℝ :=
-      (Nat.factorial r : ℝ)⁻¹ * ∑ β : BSet d k r, f (modelProj r β.1 u)
+      (Nat.factorial r : ℝ)⁻¹ * ∑ β : BSet d k r, f (modelProj r β.val u)
     have hhr_perm (r : ℕ) (ρ : Equiv.Perm (Fin r)) (u : Fin r → ℝ) :
         hrFun r (u ∘ ρ) = hrFun r u := by
       let eB := bsetEquivOfModelEquiv (k := k) (modelPermEquiv d r ρ) ρ
         fun | Sum.inl _ => rfl | Sum.inr (_, _) => rfl
       dsimp only [hrFun]; congr 1; refine Fintype.sum_equiv eB _ _ fun β ↦ ?_; congr 1; ext i
-      change evalModelCLM d r (u ∘ ρ) (β.1 i) =
-        evalModelCLM d r u ((β.1.trans (modelPermEquiv d r ρ).toEmbedding) i)
+      change evalModelCLM d r (u ∘ ρ) (β.val i) =
+        evalModelCLM d r u ((β.val.trans (modelPermEquiv d r ρ).toEmbedding) i)
       rw [Function.Embedding.trans_apply, Equiv.toEmbedding_apply]
-      rcases β.1 i with z | ⟨l, s⟩ <;> simp [modelPermEquiv, evalModelCLM]
+      rcases β.val i with z | ⟨l, s⟩ <;> simp [modelPermEquiv, evalModelCLM]
     have hhr_sign (r : ℕ) (δ : Fin r → ℤˣ) (u : Fin r → ℝ) :
         hrFun r (fun l ↦ (δ l : ℝ) * u l) = hrFun r u := by
       let eB := bsetEquivOfModelEquiv (k := k) (modelSignEquiv d r δ) (Equiv.refl _)
         fun | Sum.inl _ => rfl | Sum.inr (_, _) => rfl
       dsimp only [hrFun]; congr 1; refine Fintype.sum_equiv eB _ _ fun β ↦ ?_; congr 1; ext i
-      change evalModelCLM d r (fun l ↦ (δ l : ℝ) * u l) (β.1 i) =
-        evalModelCLM d r u ((β.1.trans (modelSignEquiv d r δ).toEmbedding) i)
-      rw [Function.Embedding.trans_apply, Equiv.toEmbedding_apply]; rcases β.1 i with z | ⟨l, s⟩
+      change evalModelCLM d r (fun l ↦ (δ l : ℝ) * u l) (β.val i) =
+        evalModelCLM d r u ((β.val.trans (modelSignEquiv d r δ).toEmbedding) i)
+      rw [Function.Embedding.trans_apply, Equiv.toEmbedding_apply]; rcases β.val i with z | ⟨l, s⟩
       · simp [modelSignEquiv, evalModelCLM]
       · simp only [modelSignEquiv, Equiv.coe_fn_mk, evalModelCLM, ContinuousLinearMap.coe_mk',
           LinearMap.coe_mk, AddHom.coe_mk]; push_cast [Units.val_mul]; ring
     have hhr_diff (r : ℕ) : ContDiff ℝ p (hrFun r) :=
-      contDiff_const.mul (ContDiff.sum fun β _ ↦ hf_diff.comp (modelProj r β.1).contDiff)
+      contDiff_const.mul (ContDiff.sum fun β _ ↦ hf_diff.comp (modelProj r β.val).contDiff)
     have hex_sub (r : Fin k) :=
       ih r r.isLt (le_trans r.isLt.le hkm) (hrFun r) (hhr_perm r) (hhr_sign r) (hhr_diff r)
     choose Gr hGr_perm hGr_diff hGr_eval using hex_sub
@@ -566,21 +567,23 @@ private lemma exists_perm_invariant_sum_emb {n m : ℕ} (hmn : m ≤ n) {p : Wit
               f (evalModelCLM d m y ∘ φ) = ∑ ψ : Fin r ↪ Fin m, hrFun r (y ∘ ψ) := by
         have hrhs : ∑ ψ : Fin r ↪ Fin m, hrFun r (y ∘ ψ) =
             (Nat.factorial r : ℝ)⁻¹ * ∑ p : (Fin r ↪ Fin m) × BSet d k r,
-              f (evalModelCLM d m y ∘ (p.2.1.trans (liftPsi p.1))) := by
+              f (evalModelCLM d m y ∘ (p.2.val.trans (liftPsi p.1))) := by
           dsimp only [hrFun, modelProj, ContinuousLinearMap.coe_mk', LinearMap.coe_mk,
             AddHom.coe_mk]; rw [← Finset.mul_sum, Fintype.sum_prod_type]; congr 1
           refine Finset.sum_congr rfl fun ψ _ ↦ Finset.sum_congr rfl fun β _ ↦ ?_
-          congr 1; ext i; simpa using (congr_fun (evalModel_comp_liftPsi (d := d) ψ y) (β.1 i)).symm
+          congr 1; ext i; simpa using (congr_fun (evalModel_comp_liftPsi (d :=
+              d) ψ y) (β.val i)).symm
         rw [hrhs]
         let T := Finset.univ.filter (fun φ : Fin k ↪ ModelIdx d m ↦ (activePairs φ).card = r)
         have hmaps : ∀ p ∈ (Finset.univ : Finset ((Fin r ↪ Fin m) × BSet d k r)),
-            p.2.1.trans (liftPsi p.1) ∈ T := fun p _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
+            p.2.val.trans (liftPsi p.1) ∈ T :=
+                fun p _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
           rw [activePairs_trans_liftPsi, Finset.card_image_of_injective _ p.1.injective,
             Finset.card_fin]⟩
         rw [← Finset.sum_fiberwise_of_maps_to hmaps]
         have hfib : ∀ φ ∈ T, ∑ p ∈ Finset.univ.filter
-              (fun p : (Fin r ↪ Fin m) × BSet d k r ↦ p.2.1.trans (liftPsi p.1) = φ),
-            f (evalModelCLM d m y ∘ (p.2.1.trans (liftPsi p.1))) =
+              (fun p : (Fin r ↪ Fin m) × BSet d k r ↦ p.2.val.trans (liftPsi p.1) = φ),
+            f (evalModelCLM d m y ∘ (p.2.val.trans (liftPsi p.1))) =
               (Nat.factorial r : ℝ) * f (evalModelCLM d m y ∘ φ) := fun φ hφ ↦ by
           rw [Finset.sum_congr rfl (fun p hp ↦ by rw [(Finset.mem_filter.mp hp).2]),
             Finset.sum_const, nsmul_eq_mul, card_fiber_liftPsi φ (Finset.mem_filter.mp hφ).2]
@@ -690,6 +693,7 @@ theorem not_differentiableAt_selfAdjointEigenvalues_apply_zero : ¬ Differentiab
   intro hdiff; let γ : ℝ →L[ℝ] selfAdjoint (Matrix (Fin 2) (Fin 2) ℝ) :=
     (diagSelfAdjointCLM 2).comp (ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) ![1, -1])
   have hγ0 : γ 0 = 0 := by simp [γ]
+  have : ContinuousSMul ℝ (selfAdjoint (Matrix (Fin 2) (Fin 2) ℝ)) := IsBoundedSMul.continuousSMul
   have hcomp : DifferentiableAt ℝ
       ((fun A : selfAdjoint (Matrix (Fin 2) (Fin 2) ℝ) ↦ selfAdjointEigenvalues A 0) ∘ γ) 0 :=
     DifferentiableAt.comp 0 (hγ0.symm ▸ hdiff) γ.differentiableAt

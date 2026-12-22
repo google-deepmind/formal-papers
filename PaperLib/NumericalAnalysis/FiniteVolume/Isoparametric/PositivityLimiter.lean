@@ -94,6 +94,9 @@ partition remapping over finite measurable a.e.-disjoint partitions:
   SIAM, Philadelphia, PA (2007), `doi:10.1137/1.9780898717839`.
 - S. C. Brenner and L. R. Scott, *The Mathematical Theory of Finite Element Methods*, 2nd ed.,
   Springer-Verlag, New York (2002), `doi:10.1007/978-1-4757-3658-8`.
+* Nuo Lei, Juan Cheng, Chi-Wang Shu, *A high-order, conservative and positivity-preserving
+  intersection-based remapping method between meshes with isoparametric curvilinear cells*,
+  arXiv:2506.18389 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

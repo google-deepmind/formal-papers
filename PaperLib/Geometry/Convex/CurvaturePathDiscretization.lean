@@ -21,7 +21,7 @@ discretization of the curvature path `Convex.curvaturePath K` in finite-dimensio
 product spaces equipped with an additive Haar measure:
 
 - `Convex.curvaturePath_john_variation_le`: the Euclidean path variation of
-  `r ↦ A (curvaturePath K r)` over `r ≥ 0` is at most `4 * (Module.finrank ℝ E : ℝ) ^ 3` in John
+  `r ↦ A (curvaturePath K r)` over `r ≥ 0` is at most `4 * (Module.finrank ℝ E: ℝ) ^ 3` in John
   position `A '' K ⊆ q +ᵥ Metric.closedBall 0 (Module.finrank ℝ E)`.
 - `Convex.exists_curvaturePath_discretization` and
   `Convex.exists_curvaturePath_discretization_interior`: for a convex body `K` in John position and
@@ -43,12 +43,18 @@ Textbook reference: R. Schneider (2014), *Convex Bodies: The Brunn-Minkowski The
 Cambridge University Press, Section 5.4 (curvature centroids), combined with John's theorem and
 bounded-variation bounds for real rational curves.
 
-- `\label{sec:convex-curvature-path-discretization}`: module overview.
-- `\label{thm:convex-curvature-path-variation}`: `Convex.curvaturePath_john_variation_le`.
-- `\label{thm:convex-curvature-path-discretization}`: `Convex.exists_curvaturePath_discretization`,
+- module overview.
+- `Convex.curvaturePath_john_variation_le`.
+- `Convex.exists_curvaturePath_discretization`,
   `Convex.exists_curvaturePath_discretization_interior`.
-- `\label{thm:convex-curvature-path-discretization-compact}`:
+-
   `Convex.exists_curvaturePath_discretization_of_compact_convex`.
+
+## References
+
+* Sreenivas Gollapudi, Guru Guruganesh, Kostas Kollias, Pasin Manurangsi, Renato Paes Leme, et
+  al., *Contextual Recommendations and Low-Regret Cutting-Plane Algorithms*, arXiv:2106.04819
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -186,7 +192,7 @@ private lemma ratFun_variation_le {d : ℕ} {D N : Polynomial ℝ}
   have hsum_eq : ∑ j : Fin m, |f (t j.succ) - f (t j.castSucc)| =
       ∑ j ∈ Finset.range m, |f (t' (j + 1)) - f (t' j)| := by
     rw [← Fin.sum_univ_eq_sum_range]; exact Finset.sum_congr rfl fun j _ ↦ by
-      simp only [t', Nat.succ_lt_succ j.2, Nat.lt_succ_of_lt j.2, ↓reduceDIte]; rfl
+      simp only [t', Nat.succ_lt_succ j.isLt, Nat.lt_succ_of_lt j.isLt, ↓reduceDIte]; rfl
   rcases eq_or_ne W 0 with hW0 | hWne
   · have hf_cont : ContinuousOn f (Set.Ici 0) :=
       ContinuousOn.div (poly_continuous N).continuousOn (poly_continuous D).continuousOn
@@ -389,7 +395,7 @@ private lemma greedy_curve_partition {W : Type*} [NormedAddCommGroup W]
     have hlower : ((k + 1 : ℕ) : ℝ) * δ ≤
         ∑ j : Fin (k + 1), ‖γ (r j.succ) - γ (r j.castSucc)‖ :=
       (by simp : ((k + 1 : ℕ) : ℝ) * δ = ∑ _j : Fin (k + 1), δ).trans_le
-        (Finset.sum_le_sum fun j _ ↦ hstep_ge (hS_all j (Nat.lt_succ_iff.mp j.2)))
+        (Finset.sum_le_sum fun j _ ↦ hstep_ge (hS_all j (Nat.lt_succ_iff.mp j.isLt)))
     have hgt : (k : ℝ) * δ < ((k + 1 : ℕ) : ℝ) * δ := by push_cast; linarith
     linarith
   refine ⟨r, hr_nn, fun s hs ↦ ?_⟩
@@ -440,7 +446,7 @@ theorem curvaturePath_john_variation_le {K : Set E} (hK : IsConvexBody K) {q : E
   let b := stdOrthonormalBasis ℝ E
   let D : Polynomial ℝ := ∑ i : Fin (d + 1), Polynomial.monomial i (a i)
   have hD_deg : D.natDegree ≤ d := Polynomial.natDegree_sum_le_of_forall_le _ _ fun i _ ↦
-    (Polynomial.natDegree_monomial_le _).trans (Nat.lt_succ_iff.mp i.2)
+    (Polynomial.natDegree_monomial_le _).trans (Nat.lt_succ_iff.mp i.isLt)
   have hD_eval (s : ℝ) : D.eval s = ∑ i : Fin (d + 1), a i * s ^ (i : ℕ) := eval_sum_monomial a s
   have hD_pos (s : ℝ) (hs : 0 ≤ s) : 0 < D.eval s := by
     rw [hD_eval]; exact lt_of_lt_of_le ha0_pos (by
@@ -455,7 +461,7 @@ theorem curvaturePath_john_variation_le {K : Set E} (hK : IsConvexBody K) {q : E
         4 * (d : ℝ) ^ 2 := by
     let N : Polynomial ℝ := ∑ i : Fin (d + 1), Polynomial.monomial i (a i * ⟪A (c i) - q, b l⟫)
     have hN_deg : N.natDegree ≤ d := Polynomial.natDegree_sum_le_of_forall_le _ _ fun i _ ↦
-      (Polynomial.natDegree_monomial_le _).trans (Nat.lt_succ_iff.mp i.2)
+      (Polynomial.natDegree_monomial_le _).trans (Nat.lt_succ_iff.mp i.isLt)
     have hrat (s : ℝ) (hs : 0 ≤ s) : N.eval s / D.eval s = ⟪A (curvaturePath K s) - q, b l⟫ := by
       have hDs : D.eval s ≠ 0 := (hD_pos s hs).ne'
       have hsum_ne : (∑ i : Fin (d + 1), a i * s ^ (i : ℕ)) ≠ 0 := by rwa [← hD_eval]
@@ -907,7 +913,7 @@ theorem exists_curvaturePath_discretization_of_compact_convex
       have hproj_inner (z : W) : ⟪(z : E), u⟫ = ⟪z, u_W⟫ := by
         have hsub : ⟪u - (u_W : E), (z : E)⟫ = 0 := by
           rw [Submodule.coe_orthogonalProjectionOnto_apply]
-          exact W.starProjection_inner_eq_zero u (z : E) z.2
+          exact W.starProjection_inner_eq_zero u (z : E) z.property
         have hEq : ⟪(z : E), u⟫ = ⟪(z : E), (u_W : E)⟫ := by
           rw [inner_sub_left] at hsub
           linarith [real_inner_comm u (z : E), real_inner_comm (u_W : E) (z : E)]

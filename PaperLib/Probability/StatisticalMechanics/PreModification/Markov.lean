@@ -25,6 +25,11 @@ DLR-compatible measure of a locally finite pre-modification specification satisf
   `ProbabilityTheory.exists_not_isLocallyFinite_witness`,
   `ProbabilityTheory.exists_not_isPreModWeights_witness`,
   `ProbabilityTheory.exists_not_isCylinderLocalMarkov_witness`.
+
+## References
+
+* Dorota Kepa-Maksymowicz, Yuri Kozitsky, *Uniqueness of Markov random fields with higher-order
+  dependencies*, arXiv:2304.11369 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -104,10 +109,10 @@ private lemma indicator_one_eq_of_eqOn_cylinderEvents {Δ : Set V} {E : Set (V �
     (heq : ∀ k ∈ Δ, η k = ζ k) :
     E.indicator (1 : (V → S) → ℝ) η = E.indicator (1 : (V → S) → ℝ) ζ := by
   have hE' : MeasurableSet[MeasurableSpace.comap
-      (fun (ξ : V → S) (k : Δ) ↦ ξ k.1) inferInstance] E :=
+      (fun (ξ : V → S) (k : Δ) ↦ ξ k.val) inferInstance] E :=
     cylinderEvents_eq_comap_restrict (Ξ := fun _ : V ↦ S) Δ ▸ hE
   obtain ⟨B, _, rfl⟩ := hE'
-  have hr : (fun k : Δ ↦ η k.1) = fun k : Δ ↦ ζ k.1 := funext fun k ↦ heq k.1 k.2
+  have hr : (fun k : Δ ↦ η k.val) = fun k : Δ ↦ ζ k.val := funext fun k ↦ heq k.val k.property
   exact indicator_const_eq_indicator_const (by simp [mem_preimage, hr])
 
 /-- Every probability measure DLR-compatible with `preModKernel H hH h χ` satisfies
@@ -138,7 +143,7 @@ theorem isCylinderLocalMarkov_of_isVolDLRCompatible {H : Hypergraph V}
     ENNReal.measurable_toReal.comp ((preModKernel H hH h χ Λ).measurable_coe hA_pi)
   let ω₀ : V → S := fun _ ↦ s₀
   let proj : (V → S) → (V → S) :=
-    fun ξ ↦ spliceSet (H.vertexBoundary (Λ : Set V)) (fun d ↦ ξ d.1) ω₀
+    fun ξ ↦ spliceSet (H.vertexBoundary (Λ : Set V)) (fun d ↦ ξ d.val) ω₀
   have hproj_m :
       Measurable[cylinderEvents (X := fun _ : V ↦ S) (H.vertexBoundary (Λ : Set V))] proj := by
     rw [@measurable_pi_iff]; intro k
@@ -236,18 +241,18 @@ theorem exists_nontrivial_preMod_dobrushin_witness :
   have hfin : ∀ e ∈ E(H), e.Finite := fun _ ⟨_, hn⟩ ↦
     hn ▸ ((Set.finite_singleton _).insert _ |>.insert _)
   let h : ↥E(H) → (ℕ → Bool) → ℝ≥0 := fun e σ ↦
-    @ite ℝ≥0 (∀ k ∈ e.1, σ k = true) (Classical.propDecidable _) (5 / 4 : ℝ≥0) 1
+    @ite ℝ≥0 (∀ k ∈ e.val, σ k = true) (Classical.propDecidable _) (5 / 4 : ℝ≥0) 1
   let m : ↥E(H) → ℝ≥0 := fun _ ↦ 1; let M : ↥E(H) → ℝ≥0 := fun _ ↦ 5 / 4
   have hw : IsPreModWeights H h m M := by
     refine ⟨fun e ↦ ?_, fun _ ↦ zero_lt_one, fun e σ ↦ ?_⟩
-    · have hs : MeasurableSet[cylinderEvents (X := fun _ : ℕ ↦ Bool) e.1]
-          {σ : ℕ → Bool | ∀ k ∈ e.1, σ k = true} := by
-        rw [show {σ : ℕ → Bool | ∀ k ∈ e.1, σ k = true} =
-          ⋂ k ∈ e.1, (fun σ : ℕ → Bool ↦ σ k) ⁻¹' {true} by ext; simp]
-        exact MeasurableSet.biInter (hfin e.1 e.2).countable fun k hk ↦
+    · have hs : MeasurableSet[cylinderEvents (X := fun _ : ℕ ↦ Bool) e.val]
+          {σ : ℕ → Bool | ∀ k ∈ e.val, σ k = true} := by
+        rw [show {σ : ℕ → Bool | ∀ k ∈ e.val, σ k = true} =
+          ⋂ k ∈ e.val, (fun σ : ℕ → Bool ↦ σ k) ⁻¹' {true} by ext; simp]
+        exact MeasurableSet.biInter (hfin e.val e.property).countable fun k hk ↦
           measurable_cylinderEvent_apply hk (measurableSet_singleton true)
-      rw [show h e = ({σ : ℕ → Bool | ∀ k ∈ e.1, σ k = true}).indicator (fun _ ↦ (5 / 4 : ℝ≥0)) +
-          ({σ : ℕ → Bool | ∀ k ∈ e.1, σ k = true}ᶜ).indicator (fun _ ↦ (1 : ℝ≥0)) from
+      rw [show h e = ({σ : ℕ → Bool | ∀ k ∈ e.val, σ k = true}).indicator (fun _ ↦ (5 / 4 : ℝ≥0)) +
+          ({σ : ℕ → Bool | ∀ k ∈ e.val, σ k = true}ᶜ).indicator (fun _ ↦ (1 : ℝ≥0)) from
         funext fun σ ↦ by
           dsimp only [h, Pi.add_apply]; split_ifs with hσ
           · rw [Set.indicator_of_mem hσ, Set.indicator_of_notMem (not_not.mpr hσ), add_zero]
@@ -312,9 +317,9 @@ theorem exists_nontrivial_preMod_dlr_markov_witness :
   let m : ↥E(H) → ℝ≥0 := fun _ ↦ 1; let M : ↥E(H) → ℝ≥0 := fun _ ↦ 5 / 4
   have hw : IsPreModWeights H h m M := by
     refine ⟨fun e ↦ ?_, fun _ ↦ zero_lt_one, fun e σ ↦ ?_⟩
-    · have hs : MeasurableSet[cylinderEvents (X := fun _ : Fin 3 ↦ Bool) e.1]
+    · have hs : MeasurableSet[cylinderEvents (X := fun _ : Fin 3 ↦ Bool) e.val]
           {σ : Fin 3 → Bool | σ 0 = true ∧ σ 1 = true ∧ σ 2 = true} := by
-        rw [show e.1 = Set.univ from e.2, cylinderEvents_univ,
+        rw [show e.val = Set.univ from e.property, cylinderEvents_univ,
           show {σ : Fin 3 → Bool | σ 0 = true ∧ σ 1 = true ∧ σ 2 = true} =
             ((fun σ : Fin 3 → Bool ↦ σ 0) ⁻¹' {true}) ∩
               (((fun σ : Fin 3 → Bool ↦ σ 1) ⁻¹' {true}) ∩
@@ -424,7 +429,7 @@ theorem exists_not_isPreModWeights_witness :
   let e₀ : ↥E(H) := ⟨({0, 1} : Set (Fin 3)), rfl⟩
   let σ₁ : Fin 3 → Bool := fun _ ↦ false
   let σ₂ : Fin 3 → Bool := fun k ↦ if k = 2 then true else false
-  have heq : ∀ v ∈ e₀.1, σ₁ v = σ₂ v := fun v hv ↦ by
+  have heq : ∀ v ∈ e₀.val, σ₁ v = σ₂ v := fun v hv ↦ by
     rcases hv with rfl | rfl
     · decide
     · decide

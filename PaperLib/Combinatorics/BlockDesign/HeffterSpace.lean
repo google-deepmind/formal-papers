@@ -36,6 +36,11 @@ $r \ge 2$, the additivity bridge from `BlockDesign.IsHeffterSpace` to
 - `BlockDesign.IsHeffterSpace`: $(v, k; r)$ Heffter spaces over abelian groups `G`, bridge to
   `Finset.IsAdditiveDesign`, $3 \le k$, transport along `AddEquiv`, and concrete `(3, 3; 1)`
   witness over `ZMod 7`.
+
+## References
+
+* Marco Buratti, Anita Pasotti, *Shiftable Heffter spaces*, arXiv:2412.15685 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -649,7 +654,7 @@ theorem IsResolvableSpace.isParallelClass_subtype
     rw [mem_subtype] at hx₁ hx₂
     exact disjoint_left.mp (h.pairwiseDisjoint i h₁ h₂ hneB) hx₁ hx₂
   · intro x
-    obtain ⟨B, hB, hxB⟩ := h.exists_mem i x.2
+    obtain ⟨B, hB, hxB⟩ := h.exists_mem i x.property
     exact ⟨B.subtype (· ∈ V), mem_subtypeClass.mpr ⟨B, hB, rfl⟩, mem_subtype.mpr hxB⟩
 
 /-- When `2 ≤ k`, distinct parallel classes `classes i` and `classes j` share no blocks. -/
@@ -713,22 +718,22 @@ theorem IsResolvableSpace.partialLinear [DecidableEq α]
       ((univ : Finset (Fin r)).biUnion (fun i ↦ subtypeClass V (classes i))) := by
   rw [Configuration.partialLinear_iff]
   intro p₁ p₂ l₁ l₂ hp₁₁ hp₂₁ hp₁₂ hp₂₂
-  rcases mem_biUnion.mp l₁.2 with ⟨i, -, hl₁i⟩
-  rcases mem_biUnion.mp l₂.2 with ⟨j, -, hl₂j⟩
+  rcases mem_biUnion.mp l₁.property with ⟨i, -, hl₁i⟩
+  rcases mem_biUnion.mp l₂.property with ⟨j, -, hl₂j⟩
   rcases mem_subtypeClass.mp hl₁i with ⟨B₁, hB₁, hB₁eq⟩
   rcases mem_subtypeClass.mp hl₂j with ⟨B₂, hB₂, hB₂eq⟩
-  have hp1B1 : p₁.1 ∈ B₁ := mem_subtype.mp (hB₁eq ▸ hp₁₁)
-  have hp2B1 : p₂.1 ∈ B₁ := mem_subtype.mp (hB₁eq ▸ hp₂₁)
-  have hp1B2 : p₁.1 ∈ B₂ := mem_subtype.mp (hB₂eq ▸ hp₁₂)
-  have hp2B2 : p₂.1 ∈ B₂ := mem_subtype.mp (hB₂eq ▸ hp₂₂)
+  have hp1B1 : p₁.val ∈ B₁ := mem_subtype.mp (hB₁eq ▸ hp₁₁)
+  have hp2B1 : p₂.val ∈ B₁ := mem_subtype.mp (hB₁eq ▸ hp₂₁)
+  have hp1B2 : p₁.val ∈ B₂ := mem_subtype.mp (hB₂eq ▸ hp₁₂)
+  have hp2B2 : p₂.val ∈ B₂ := mem_subtype.mp (hB₂eq ▸ hp₂₂)
   rcases eq_or_ne i j with rfl | hij
   · by_cases hBeq : B₁ = B₂
     · exact Or.inr (Subtype.ext (hB₁eq.symm.trans (hBeq ▸ hB₂eq)))
     · exact absurd hp1B2 (disjoint_left.mp (h.pairwiseDisjoint i hB₁ hB₂ hBeq) hp1B1)
   · by_cases hp : p₁ = p₂
     · exact Or.inl hp
-    · have hpval : p₁.1 ≠ p₂.1 := fun heq ↦ hp (Subtype.ext heq)
-      have hsub : ({p₁.1, p₂.1} : Finset α) ⊆ B₁ ∩ B₂ := by
+    · have hpval : p₁.val ≠ p₂.val := fun heq ↦ hp (Subtype.ext heq)
+      have hsub : ({p₁.val, p₂.val} : Finset α) ⊆ B₁ ∩ B₂ := by
         intro z hz
         rw [mem_insert, mem_singleton] at hz
         rcases hz with rfl | rfl
@@ -769,8 +774,8 @@ theorem IsResolvableSpace.isTactical_of_two_le [DecidableEq α]
   rw [Configuration.isTactical_iff]
   refine ⟨⟨fun _ ↦ inferInstance, fun p ↦ ?_⟩, fun _ ↦ inferInstance, fun l ↦ ?_⟩
   · have heq : {l : blocks // p ∈ l} ≃ (blocks.filter fun B' ↦ p ∈ B') :=
-      { toFun := fun l ↦ ⟨l.1.1, mem_filter.mpr ⟨l.1.2, l.2⟩⟩
-        invFun := fun b ↦ ⟨⟨b.1, (mem_filter.mp b.2).1⟩, (mem_filter.mp b.2).2⟩
+      { toFun := fun l ↦ ⟨l.val.val, mem_filter.mpr ⟨l.val.property, l.property⟩⟩
+        invFun := fun b ↦ ⟨⟨b.val, (mem_filter.mp b.property).1⟩, (mem_filter.mp b.property).2⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     have hfilt : blocks.filter (p ∈ ·) =
@@ -787,16 +792,16 @@ theorem IsResolvableSpace.isTactical_of_two_le [DecidableEq α]
       fun i ↦ (h.isParallelClass_subtype i).card_filter_mem_eq_one p
     simp only [h1, sum_const, card_fin, smul_eq_mul, mul_one]
   · rw [Configuration.pointCount, Nat.card_eq_fintype_card]
-    rcases mem_biUnion.mp l.2 with ⟨i, -, hl⟩
+    rcases mem_biUnion.mp l.property with ⟨i, -, hl⟩
     rcases mem_subtypeClass.mp hl with ⟨B, hB, hBeq⟩
-    have hcard_l : #l.1 = k := by
+    have hcard_l : #l.val = k := by
       rw [← hBeq, card_subtype]
       have hfilter : B.filter (· ∈ V) = B :=
         filter_true_of_mem fun x hx ↦ h.subset_ground i hB hx
       rw [hfilter, h.card_block i hB]
-    have heq : {p : ↥V // p ∈ l} ≃ l.1 :=
-      { toFun := fun p ↦ ⟨p.1, p.2⟩
-        invFun := fun p ↦ ⟨p.1, p.2⟩
+    have heq : {p : ↥V // p ∈ l} ≃ l.val :=
+      { toFun := fun p ↦ ⟨p.val, p.property⟩
+        invFun := fun p ↦ ⟨p.val, p.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     rw [Fintype.card_congr heq, Fintype.card_coe, hcard_l]
@@ -813,23 +818,24 @@ theorem IsResolvableSpace.mul_self_le_of_two_le (h : IsResolvableSpace V v k r c
   obtain ⟨B₀, hB₀, -⟩ := h.exists_mem i₁ hx
   have hsub : ∀ a ∈ B₀, ∃ B ∈ classes i₀, a ∈ B := fun a ha ↦
     h.exists_mem i₀ (h.subset_ground i₁ hB₀ ha)
-  let f : B₀ → classes i₀ := fun a ↦ ⟨(hsub a.1 a.2).choose, (hsub a.1 a.2).choose_spec.1⟩
+  let f : B₀ → classes i₀ :=
+      fun a ↦ ⟨(hsub a.val a.property).choose, (hsub a.val a.property).choose_spec.1⟩
   have hinj : Function.Injective f := by
     intro a₁ a₂ heq
-    have ha₁ : a₁.1 ∈ (f a₁).1 := (hsub a₁.1 a₁.2).choose_spec.2
-    have ha₂ : a₂.1 ∈ (f a₂).1 := (hsub a₂.1 a₂.2).choose_spec.2
+    have ha₁ : a₁.val ∈ (f a₁).val := (hsub a₁.val a₁.property).choose_spec.2
+    have ha₂ : a₂.val ∈ (f a₂).val := (hsub a₂.val a₂.property).choose_spec.2
     rw [← heq] at ha₂
     by_contra hane
-    have hne_val : a₁.1 ≠ a₂.1 := fun hval ↦ hane (Subtype.ext hval)
-    have hpair : ({a₁.1, a₂.1} : Finset α) ⊆ (f a₁).1 ∩ B₀ := by
+    have hne_val : a₁.val ≠ a₂.val := fun hval ↦ hane (Subtype.ext hval)
+    have hpair : ({a₁.val, a₂.val} : Finset α) ⊆ (f a₁).val ∩ B₀ := by
       intro z hz
       rw [mem_insert, mem_singleton] at hz
       rcases hz with rfl | rfl
-      · exact mem_inter.mpr ⟨ha₁, a₁.2⟩
-      · exact mem_inter.mpr ⟨ha₂, a₂.2⟩
+      · exact mem_inter.mpr ⟨ha₁, a₁.property⟩
+      · exact mem_inter.mpr ⟨ha₂, a₂.property⟩
     have hc := card_le_card hpair
     rw [card_pair hne_val] at hc
-    have hle := h.card_inter_le_one hne (f a₁).2 hB₀
+    have hle := h.card_inter_le_one hne (f a₁).property hB₀
     omega
   have hcard_le : k ≤ #(classes i₀) := by
     have hcard_f : Fintype.card B₀ ≤ Fintype.card (classes i₀) :=

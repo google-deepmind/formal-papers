@@ -45,6 +45,12 @@ with `K : ProperCone ℝ X` and `A : X →L[ℝ] Y`:
   `ProperCone.symAdmmIter`, `ProperCone.symAdmmYHatIter`, `ProperCone.symAdmmShadowXIter`,
   `ProperCone.isSPD_comp_adjoint_iff_surjective`, `ProperCone.isMinOn_conicAugLag_y_iff`,
   `ProperCone.isMinOn_conicAugLag_S_iff`, `ProperCone.symAdmmStep_eq_self_iff_isConicAdmmKKT`.
+
+## References
+
+* Heng Yang, Ling Liang, Luca Carlone, Kim-Chuan Toh, *An inexact projected gradient method with
+  rounding and lifting by nonlinear programming for solving rank-one semidefinite relaxation of
+  polynomial optimization*, arXiv:2105.14033 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

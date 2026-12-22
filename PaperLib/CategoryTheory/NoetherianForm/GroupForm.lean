@@ -56,6 +56,11 @@ group `G` together with a subgroup `H ≤ G`:
   `CategoryTheory.NoetherianForm.isRelNormal_dihedralFourRefl_klein`,
   `CategoryTheory.NoetherianForm.not_isNormal_dihedralFourReflFiber`,
   `CategoryTheory.NoetherianForm.dihedralFour_fiber_nonmodular`.
+
+## References
+
+* Kishan Dayaram, Amartya Goswami, Zurab Janelidze, *Isbell's subfactor projections in a
+  noetherian form*, arXiv:2408.05731 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -86,26 +91,26 @@ abbrev Hom (X Y : GrpSubgroupPair.{u}) : Type u :=
 instance instCategory : Category.{u} GrpSubgroupPair.{u} where
   Hom := Hom
   id X := ⟨𝟙 X.grp, by simp⟩
-  comp f g := ⟨f.1 ≫ g.1, by
+  comp f g := ⟨f.val ≫ g.val, by
     rw [GrpCat.hom_comp, ← Subgroup.map_map]
-    exact (Subgroup.map_mono f.2).trans g.2⟩
-  id_comp f := Subtype.ext (Category.id_comp f.1)
-  comp_id f := Subtype.ext (Category.comp_id f.1)
-  assoc f g h := Subtype.ext (Category.assoc f.1 g.1 h.1)
+    exact (Subgroup.map_mono f.property).trans g.property⟩
+  id_comp f := Subtype.ext (Category.id_comp f.val)
+  comp_id f := Subtype.ext (Category.comp_id f.val)
+  assoc f g h := Subtype.ext (Category.assoc f.val g.val h.val)
 
 /-- Extensionality for morphisms in `GrpSubgroupPair`. -/
 @[ext]
-lemma hom_ext {X Y : GrpSubgroupPair.{u}} {f g : X ⟶ Y} (h : f.1 = g.1) : f = g :=
+lemma hom_ext {X Y : GrpSubgroupPair.{u}} {f g : X ⟶ Y} (h : f.val = g.val) : f = g :=
   Subtype.ext h
 
 /-- The underlying group homomorphism of an identity morphism in `GrpSubgroupPair`. -/
 @[simp]
-lemma id_val (X : GrpSubgroupPair.{u}) : (𝟙 X : X ⟶ X).1 = 𝟙 X.grp := rfl
+lemma id_val (X : GrpSubgroupPair.{u}) : (𝟙 X : X ⟶ X).val = 𝟙 X.grp := rfl
 
 /-- The underlying group homomorphism of a composition in `GrpSubgroupPair`. -/
 @[simp]
 lemma comp_val {X Y Z : GrpSubgroupPair.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) :
-    (f ≫ g).1 = f.1 ≫ g.1 := rfl
+    (f ≫ g).val = f.val ≫ g.val := rfl
 
 end GrpSubgroupPair
 
@@ -113,7 +118,7 @@ end GrpSubgroupPair
 @[expose]
 def grpFormFunctor : GrpSubgroupPair.{u} ⥤ GrpCat.{u} where
   obj X := X.grp
-  map f := f.1
+  map f := f.val
 
 /-- Object action of `grpFormFunctor`. -/
 @[simp]
@@ -122,7 +127,7 @@ lemma grpFormFunctor_obj (X : GrpSubgroupPair.{u}) : grpFormFunctor.obj X = X.gr
 /-- Morphism action of `grpFormFunctor`. -/
 @[simp]
 lemma grpFormFunctor_map {X Y : GrpSubgroupPair.{u}} (f : X ⟶ Y) :
-    grpFormFunctor.map f = f.1 := rfl
+    grpFormFunctor.map f = f.val := rfl
 
 /-- The forgetful functor `grpFormFunctor` is faithful. -/
 instance instFaithfulGrpForm : grpFormFunctor.{u}.Faithful where
@@ -130,14 +135,14 @@ instance instFaithfulGrpForm : grpFormFunctor.{u}.Faithful where
 
 private lemma heq_of_isHomLift {G H : GrpCat.{u}} (f : G ⟶ H)
     {X Y : GrpSubgroupPair.{u}} (φ : X ⟶ Y) (h : grpFormFunctor.IsHomLift f φ) :
-    HEq φ.1 f := by
+    HEq φ.val f := by
   cases h
   rfl
 
 private lemma isHomLift_of_eq {G H : GrpCat.{u}} (f : G ⟶ H)
     {S : Subgroup G} {T : Subgroup H}
     (φ : ({ grp := G, sub := S } : GrpSubgroupPair.{u}) ⟶ { grp := H, sub := T })
-    (h : φ.1 = f) : grpFormFunctor.IsHomLift f φ := by
+    (h : φ.val = f) : grpFormFunctor.IsHomLift f φ := by
   subst h
   exact IsHomLift.map (p := grpFormFunctor) φ
 
@@ -150,19 +155,19 @@ instance instIsAmnesticGrpForm : grpFormFunctor.{u}.IsAmnestic := by
   have h₂' : G₂ = G := h₂
   cases h₁'
   cases h₂'
-  have hhom : e.hom.1.1 = 𝟙 G :=
-    eq_of_heq (heq_of_isHomLift (𝟙 G) e.hom.1 e.hom.2)
-  have hinv : e.inv.1.1 = 𝟙 G :=
-    eq_of_heq (heq_of_isHomLift (𝟙 G) e.inv.1 e.inv.2)
+  have hhom : e.hom.val.val = 𝟙 G :=
+    eq_of_heq (heq_of_isHomLift (𝟙 G) e.hom.val e.hom.property)
+  have hinv : e.inv.val.val = 𝟙 G :=
+    eq_of_heq (heq_of_isHomLift (𝟙 G) e.inv.val e.inv.property)
   have h12 : S₁ ≤ S₂ := by
     intro x hx
-    have hx' : (e.hom.1.1).hom x ∈ S₂ := e.hom.1.2 ⟨x, hx, rfl⟩
-    have heq : (e.hom.1.1).hom x = x := congrArg (fun (f : G ⟶ G) ↦ f.hom x) hhom
+    have hx' : (e.hom.val.val).hom x ∈ S₂ := e.hom.val.property ⟨x, hx, rfl⟩
+    have heq : (e.hom.val.val).hom x = x := congrArg (fun (f : G ⟶ G) ↦ f.hom x) hhom
     exact heq ▸ hx'
   have h21 : S₂ ≤ S₁ := by
     intro x hx
-    have hx' : (e.inv.1.1).hom x ∈ S₁ := e.inv.1.2 ⟨x, hx, rfl⟩
-    have heq : (e.inv.1.1).hom x = x := congrArg (fun (f : G ⟶ G) ↦ f.hom x) hinv
+    have hx' : (e.inv.val.val).hom x ∈ S₁ := e.inv.val.property ⟨x, hx, rfl⟩
+    have heq : (e.inv.val.val).hom x = x := congrArg (fun (f : G ⟶ G) ↦ f.hom x) hinv
     exact heq ▸ hx'
   have hS : S₁ = S₂ := le_antisymm h12 h21
   cases hS
@@ -171,8 +176,8 @@ instance instIsAmnesticGrpForm : grpFormFunctor.{u}.IsAmnestic := by
 private lemma subRel_grpFormFunctor_iff_aux {G H : GrpCat.{u}} (f : G ⟶ H)
     (X : Fiber grpFormFunctor.{u} G) (Y : Fiber grpFormFunctor.{u} H) :
     grpFormFunctor.SubRel f X Y ↔
-      Subgroup.map f.hom (Subgroup.map (eqToHom X.2).hom X.1.sub) ≤
-        Subgroup.map (eqToHom Y.2).hom Y.1.sub := by
+      Subgroup.map f.hom (Subgroup.map (eqToHom X.property).hom X.val.sub) ≤
+        Subgroup.map (eqToHom Y.property).hom Y.val.sub := by
   rcases X with ⟨⟨G', S⟩, hX⟩
   rcases Y with ⟨⟨H', T⟩, hY⟩
   have hX' : G' = G := hX
@@ -188,10 +193,10 @@ private lemma subRel_grpFormFunctor_iff_aux {G H : GrpCat.{u}} (f : G ⟶ H)
   rw [hXeq, hYeq]
   constructor
   · rintro ⟨φ, hφ⟩
-    have hmap : φ.1 = f := eq_of_heq (heq_of_isHomLift f φ hφ)
+    have hmap : φ.val = f := eq_of_heq (heq_of_isHomLift f φ hφ)
     intro y ⟨x, hx, hxy⟩
-    have hx' : φ.1.hom x ∈ T := φ.2 ⟨x, hx, rfl⟩
-    have hfx : φ.1.hom x = f.hom x := congrArg (fun (g : G ⟶ H) ↦ g.hom x) hmap
+    have hx' : φ.val.hom x ∈ T := φ.property ⟨x, hx, rfl⟩
+    have hfx : φ.val.hom x = f.hom x := congrArg (fun (g : G ⟶ H) ↦ g.hom x) hmap
     exact hxy ▸ hfx ▸ hx'
   · intro hle
     exact ⟨⟨f, hle⟩, isHomLift_of_eq f ⟨f, hle⟩ rfl⟩
@@ -200,7 +205,7 @@ private lemma subRel_grpFormFunctor_iff_aux {G H : GrpCat.{u}} (f : G ⟶ H)
 subgroup lattice `Subgroup G`. -/
 @[expose]
 def fiberOrderIso (G : GrpCat.{u}) : Fiber grpFormFunctor.{u} G ≃o Subgroup G where
-  toFun X := Subgroup.map (eqToHom X.2).hom X.1.sub
+  toFun X := Subgroup.map (eqToHom X.property).hom X.val.sub
   invFun K := ⟨⟨G, K⟩, rfl⟩
   left_inv X := by
     rcases X with ⟨⟨G', S⟩, h⟩
@@ -212,13 +217,13 @@ def fiberOrderIso (G : GrpCat.{u}) : Fiber grpFormFunctor.{u} G ≃o Subgroup G 
   right_inv K :=
     Subgroup.ext fun x ↦ ⟨fun ⟨y, hy, hyx⟩ ↦ hyx ▸ hy, fun hx ↦ ⟨x, hx, rfl⟩⟩
   map_rel_iff' {X Y} := by
-    change Subgroup.map (eqToHom X.2).hom X.1.sub ≤
-        Subgroup.map (eqToHom Y.2).hom Y.1.sub ↔ X ≤ Y
+    change Subgroup.map (eqToHom X.property).hom X.val.sub ≤
+        Subgroup.map (eqToHom Y.property).hom Y.val.sub ↔ X ≤ Y
     rw [fiber_le_iff_subRel, subRel_grpFormFunctor_iff_aux, GrpCat.hom_id, Subgroup.map_id]
 
 /-- Formula for `fiberOrderIso` on an arbitrary fiber element. -/
 lemma fiberOrderIso_apply (G : GrpCat.{u}) (X : Fiber grpFormFunctor.{u} G) :
-    fiberOrderIso G X = Subgroup.map (eqToHom X.2).hom X.1.sub := rfl
+    fiberOrderIso G X = Subgroup.map (eqToHom X.property).hom X.val.sub := rfl
 
 /-- Evaluating `fiberOrderIso G` on a canonical pair `⟨⟨G, K⟩, rfl⟩`. -/
 @[simp]

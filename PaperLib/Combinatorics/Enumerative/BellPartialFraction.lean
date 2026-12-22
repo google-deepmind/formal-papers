@@ -67,6 +67,7 @@ section BellSeriesMultiplicativity
 
 variable {R : Type*} [CommRing R] [Algebra ℚ R]
 
+omit [Algebra ℚ R] in
 @[simp, grind =]
 theorem completeBellPoly_succ_zero_seq (n : ℕ) :
     completeBellPoly (n + 1) (0 : ℕ → R) = 0 := by
@@ -81,6 +82,7 @@ theorem completeBellPoly_succ_zero_seq (n : ℕ) :
 theorem completeBellSeries_zero : PowerSeries.completeBellSeries (0 : ℕ → R) = 1 := by
   ext n; cases n <;> simp
 
+omit [Algebra ℚ R] in
 /-- Weight homogeneity for complete Bell polynomials: $B_n(r^m x_m) = r^n B_n(x)$. -/
 theorem completeBellPoly_pow_mul (n : ℕ) (r : R) (x : ℕ → R) :
     completeBellPoly n (fun m ↦ r ^ m * x m) = r ^ n * completeBellPoly n x := by

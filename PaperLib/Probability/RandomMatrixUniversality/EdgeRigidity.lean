@@ -145,7 +145,7 @@ private lemma isAsymptoticWignerMatrix_clampedSymm {N : ℕ} (ν : GoeUpTri N �
     (hS_sym : S.IsSymm) (hrow : ∀ i : Fin N, |∑ j : Fin N, S i j - 1| ≤ c₃ / N)
     (hlb : ∀ i j, i ≠ j → c₁ / N ≤ S i j) (hub : ∀ i j, S i j ≤ c₂ / N)
     (hB : ∀ p : GoeUpTri N, ∀ᵐ t ∂(ν p), |t| ≤ B) (hmean : ∀ p, ∫ t, t ∂(ν p) = 0)
-    (hvar : ∀ p : GoeUpTri N, ∫ t, t ^ 2 ∂(ν p) = S p.1.1 p.1.2) :
+    (hvar : ∀ p : GoeUpTri N, ∫ t, t ^ 2 ∂(ν p) = S p.val.1 p.val.2) :
     IsAsymptoticWignerMatrix (clampedSymm B (N := N)) (Measure.pi ν) c₁ c₂ c₃ ∧
     IsRealSymmetricEnsemble (clampedSymm B (N := N)) := by
   have hae := ae_clampedSymm_eq ν hB
@@ -158,19 +158,20 @@ private lemma isAsymptoticWignerMatrix_clampedSymm {N : ℕ} (ν : GoeUpTri N �
     · simp_rw [symmMatrixOfCoords_apply_of_gt _ h]
       exact Complex.continuous_ofReal.measurable.comp (hcl_m.comp (measurable_pi_apply _))
   have hcoord_mom (p : GoeUpTri N) :
-      (∫ x, symmMatrixOfCoords x p.1.1 p.1.2 ∂(Measure.pi ν) = 0) ∧
-      (∫ x, ‖symmMatrixOfCoords x p.1.1 p.1.2‖ ^ 2 ∂(Measure.pi ν) = S p.1.1 p.1.2) := by
+      (∫ x, symmMatrixOfCoords x p.val.1 p.val.2 ∂(Measure.pi ν) = 0) ∧
+      (∫ x, ‖symmMatrixOfCoords x p.val.1 p.val.2‖ ^ 2 ∂(Measure.pi ν) = S p.val.1 p.val.2) := by
     have hlaw : HasLaw (fun x : GoeUpTri N → ℝ ↦ x p) (ν p) (Measure.pi ν) :=
       ⟨(measurable_pi_apply p).aemeasurable, (measurePreserving_eval ν p).map_eq⟩
     refine ⟨?_, ?_⟩
-    · simp_rw [symmMatrixOfCoords_apply_of_le _ p.2]
+    · simp_rw [symmMatrixOfCoords_apply_of_le _ p.property]
       have hint : Integrable (id : ℝ → ℝ) (ν p) :=
         Integrable.of_bound aestronglyMeasurable_id B
           (by filter_upwards [hB p] with t ht; simpa [Real.norm_eq_abs] using ht)
       change ∫ x, (Complex.ofReal ∘ fun x : GoeUpTri N → ℝ ↦ x p) x ∂(Measure.pi ν) = 0
       rw [hlaw.integral_comp Complex.continuous_ofReal.aestronglyMeasurable]
       simpa [hmean p] using Complex.ofRealCLM.integral_comp_comm hint
-    · simp_rw [symmMatrixOfCoords_apply_of_le _ p.2, Complex.norm_real, Real.norm_eq_abs, sq_abs]
+    · simp_rw [symmMatrixOfCoords_apply_of_le _ p.property, Complex.norm_real, Real.norm_eq_abs,
+        sq_abs]
       exact (hlaw.integral_comp (measurable_id.pow_const 2).aestronglyMeasurable).trans (hvar p)
   have hentry_mom (i j : Fin N) : (∫ x, clampedSymm B x i j ∂(Measure.pi ν) = 0) ∧
       (∫ x, ‖clampedSymm B x i j‖ ^ 2 ∂(Measure.pi ν) = S i j) := by
@@ -198,7 +199,7 @@ private lemma isAsymptoticWignerMatrix_clampedSymm {N : ℕ} (ν : GoeUpTri N �
   have hpi := iIndepFun_pi (μ := ν) (X := fun _ ↦ (id : ℝ → ℝ)) fun _ ↦ aemeasurable_id
   convert hpi.comp (fun _ : GoeUpTri N ↦ fun t : ℝ ↦ ((max (-B) (min B t) : ℝ) : ℂ))
     (fun _ ↦ Complex.continuous_ofReal.measurable.comp hcl_m) using 2 with p
-  ext x; exact symmMatrixOfCoords_apply_of_le _ p.2
+  ext x; exact symmMatrixOfCoords_apply_of_le _ p.property
 
 private def coordVarianceMatrix {N : ℕ} (ν : GoeUpTri N → Measure ℝ) :
     Matrix (Fin N) (Fin N) ℝ :=
@@ -212,8 +213,8 @@ private lemma coordVarianceMatrix_isSymm {N : ℕ} (ν : GoeUpTri N → Measure 
   · rfl
   · rw [dite_eq_left hji.le, dite_eq_right (not_le.mpr hji)]
 private lemma coordVarianceMatrix_apply_upper {N : ℕ} (ν : GoeUpTri N → Measure ℝ)
-    (p : GoeUpTri N) : coordVarianceMatrix ν p.1.1 p.1.2 = ∫ t, t ^ 2 ∂(ν p) := by
-  simp only [coordVarianceMatrix, dite_eq_left p.2]
+    (p : GoeUpTri N) : coordVarianceMatrix ν p.val.1 p.val.2 = ∫ t, t ^ 2 ∂(ν p) := by
+  simp only [coordVarianceMatrix, dite_eq_left p.property]
 
 private lemma wigner_bounds_of_trunc_err {N : ℕ} (hN : 1 ≤ N)
     {S S' : Matrix (Fin N) (Fin N) ℝ} {c₁ c₂ c₃ d_c b_c b_d B : ℝ} (hc₁ : 0 < c₁)
@@ -350,7 +351,7 @@ private lemma truncGauss_sll_transfer {N : ℕ} (hN : 1 ≤ N)
     (htv_bd : 6 * (N : ℝ) ^ 2 * Real.exp (-B ^ 2 / (2 * (c₂ / (N : ℝ)))) ≤
       (1 / 2) * (N : ℝ) ^ (-D))
     (hN_half : (N : ℝ) ^ (-(D + 1)) ≤ (1 / 2) * (N : ℝ) ^ (-D)) :
-    let ν : GoeUpTri N → Measure ℝ := fun p ↦ truncGaussMeasure (S p.1.1 p.1.2) B
+    let ν : GoeUpTri N → Measure ℝ := fun p ↦ truncGaussMeasure (S p.val.1 p.val.2) B
     let S_tr := coordVarianceMatrix ν
     S_tr.IsSymm ∧ (∀ i, |∑ j, S_tr i j - 1| ≤ (c₃ + 1) / N) ∧
     (∀ i j, i ≠ j → (c₁ / 2) / N ≤ S_tr i j) ∧
@@ -471,33 +472,33 @@ private lemma twoPoint_coord_moments_and_support {N : ℕ} (hN : 1 ≤ N)
     (hc₁₂ : c₁ ≤ c₂) (hC₃ : 0 ≤ C₃) (hS : IsWignerVar S c₁ c₂ c₃)
     (hM₃ : ∀ i j : Fin N, |M₃ i j| ≤ C₃ * (N : ℝ) ^ (-(3 : ℝ) / 2)) :
     let ν : GoeUpTri N → Measure ℝ := fun p ↦
-      if p.1.1 = p.1.2 then symmTwoPointMeasure (S p.1.1 p.1.2)
-      else twoPointMatchMeasure (S p.1.1 p.1.2) (M₃ p.1.1 p.1.2)
+      if p.val.1 = p.val.2 then symmTwoPointMeasure (S p.val.1 p.val.2)
+      else twoPointMatchMeasure (S p.val.1 p.val.2) (M₃ p.val.1 p.val.2)
     (∀ p, IsProbabilityMeasure (ν p)) ∧ (∀ p, ∫ t, t ∂(ν p) = 0) ∧
-    (∀ p, ∫ t, t ^ 2 ∂(ν p) = S p.1.1 p.1.2) ∧
+    (∀ p, ∫ t, t ^ 2 ∂(ν p) = S p.val.1 p.val.2) ∧
     (∀ p, ∀ᵐ t ∂(ν p), |t| ≤ (C₃ / c₁ + √c₂) / √(N : ℝ)) := by
   intro ν; obtain ⟨_, hS_diag, _, hlb, hub⟩ := hS
   have hNp : (0 : ℝ) < N := Nat.cast_pos.mpr hN; have hc₂ : 0 < c₂ := hc₁.trans_le hc₁₂
-  have hS_pos (p : GoeUpTri N) (hne : p.1.1 ≠ p.1.2) : 0 < S p.1.1 p.1.2 :=
-    lt_of_lt_of_le (div_pos hc₁ hNp) (hlb p.1.1 p.1.2 hne)
+  have hS_pos (p : GoeUpTri N) (hne : p.val.1 ≠ p.val.2) : 0 < S p.val.1 p.val.2 :=
+    lt_of_lt_of_le (div_pos hc₁ hNp) (hlb p.val.1 p.val.2 hne)
   refine ⟨fun p ↦ by dsimp only [ν]; split_ifs <;> infer_instance,
     fun p ↦ by dsimp only [ν]; split_ifs with h
-               · exact (symmTwoPointMeasure_moments (by rw [← h]; exact hS_diag p.1.1)).1
+               · exact (symmTwoPointMeasure_moments (by rw [← h]; exact hS_diag p.val.1)).1
                · exact (twoPointMatchMeasure_moments (hS_pos p h)).1,
     fun p ↦ by dsimp only [ν]; split_ifs with h
-               · exact (symmTwoPointMeasure_moments (by rw [← h]; exact hS_diag p.1.1)).2.1
+               · exact (symmTwoPointMeasure_moments (by rw [← h]; exact hS_diag p.val.1)).2.1
                · exact (twoPointMatchMeasure_moments (hS_pos p h)).2.1, fun p ↦ ?_⟩
   have hsplit : (C₃ / c₁ + √c₂) / √(N : ℝ) = C₃ / c₁ / √(N : ℝ) + √c₂ / √(N : ℝ) := by ring
-  have hsqrt_le : √(S p.1.1 p.1.2) ≤ √c₂ / √(N : ℝ) := by
-    rw [← sqrt_div hc₂.le]; exact sqrt_le_sqrt (hub p.1.1 p.1.2)
+  have hsqrt_le : √(S p.val.1 p.val.2) ≤ √c₂ / √(N : ℝ) := by
+    rw [← sqrt_div hc₂.le]; exact sqrt_le_sqrt (hub p.val.1 p.val.2)
   dsimp only [ν]; split_ifs with h
-  · filter_upwards [(symmTwoPointMeasure_moments (by rw [← h]; exact hS_diag p.1.1)).2.2.2] with
+  · filter_upwards [(symmTwoPointMeasure_moments (by rw [← h]; exact hS_diag p.val.1)).2.2.2] with
       t ht; linarith [show 0 ≤ C₃ / c₁ / √(N : ℝ) by positivity]
   · filter_upwards [(twoPointMatchMeasure_moments (hS_pos p h)).2.2.2] with t ht
-    have h2 : |M₃ p.1.1 p.1.2 / S p.1.1 p.1.2| ≤ C₃ / c₁ / √(N : ℝ) := by
+    have h2 : |M₃ p.val.1 p.val.2 / S p.val.1 p.val.2| ≤ C₃ / c₁ / √(N : ℝ) := by
       rw [abs_div, abs_of_pos (hS_pos p h)]
-      refine (div_le_div₀ (by positivity) (hM₃ p.1.1 p.1.2) (div_pos hc₁ hNp)
-        (hlb p.1.1 p.1.2 h)).trans_eq ?_
+      refine (div_le_div₀ (by positivity) (hM₃ p.val.1 p.val.2) (div_pos hc₁ hNp)
+        (hlb p.val.1 p.val.2 h)).trans_eq ?_
       rw [sqrt_eq_rpow, div_div, div_eq_div_iff (div_pos hc₁ hNp).ne'
         (mul_pos hc₁ (rpow_pos_of_pos hNp _)).ne']
       have hr : (N : ℝ) ^ (-(3 : ℝ) / 2) * (N : ℝ) ^ ((1 : ℝ) / 2) = (N : ℝ)⁻¹ := by
@@ -540,7 +541,7 @@ private lemma sll_pi_bounded {φ B₀ E₀ η₀ ε ζ D : ℝ} (hc₁ : 0 < c�
         S.IsSymm → (∀ i, |∑ j, S i j - 1| ≤ c₃ / N) →
         (∀ i j, i ≠ j → c₁ / N ≤ S i j) → (∀ i j, S i j ≤ c₂ / N) →
         B ≤ B₀ * (N : ℝ) ^ (-φ) → (∀ p, ∀ᵐ t ∂(ν p), |t| ≤ B) →
-        (∀ p, ∫ t, t ∂(ν p) = 0) → (∀ p, ∫ t, t ^ 2 ∂(ν p) = S p.1.1 p.1.2) →
+        (∀ p, ∫ t, t ∂(ν p) = 0) → (∀ p, ∫ t, t ^ 2 ∂(ν p) = S p.val.1 p.val.2) →
         (Measure.pi ν).real (sllBadEvent E₀ η₀ ε ζ B N) ≤ (N : ℝ) ^ (-D) ∧
         (Measure.pi ν).real {x | 8 * √c₂ < ‖symmMatrixOfCoords x‖} ≤
           (N : ℝ) ^ (-D) := by
@@ -573,7 +574,7 @@ private lemma sll_pi_pure_avg {γ_B B₀ E₀ η₀ ε ζ D : ℝ} (hc₁ : 0 < 
         (∀ i j, i ≠ j → c₁ / N ≤ S i j) → (∀ i j, S i j ≤ c₂ / N) →
         B ≤ B₀ * (N : ℝ) ^ (-(1 : ℝ) / 2 + γ_B) →
         (∀ p, ∀ᵐ t ∂(ν p), |t| ≤ B) → (∀ p, ∫ t, t ∂(ν p) = 0) →
-        (∀ p, ∫ t, t ^ 2 ∂(ν p) = S p.1.1 p.1.2) →
+        (∀ p, ∫ t, t ^ 2 ∂(ν p) = S p.val.1 p.val.2) →
         (Measure.pi ν).real
           {x | ∃ z : ℂ, |z.re| ≤ E₀ ∧ (N : ℝ) ^ (-1 + ε) ≤ z.im ∧
             z.im ≤ η₀ ∧ (N : ℝ) ^ ζ / ((N : ℝ) * z.im) <
@@ -621,8 +622,8 @@ private lemma twoPoint_sll_and_op_bad_le {C₃ δ D : ℝ}
     rw [sqrt_eq_rpow, div_eq_mul_inv, ← rpow_neg hNp.le, ← neg_div]
     exact (rpow_mul_le_of_neg hNp hCsup_le (by ring)).trans_eq (one_mul _)
   let ν : GoeUpTri N → Measure ℝ := fun q ↦
-    if q.1.1 = q.1.2 then symmTwoPointMeasure (S q.1.1 q.1.2)
-    else twoPointMatchMeasure (S q.1.1 q.1.2) (M₃ q.1.1 q.1.2)
+    if q.val.1 = q.val.2 then symmTwoPointMeasure (S q.val.1 q.val.2)
+    else twoPointMatchMeasure (S q.val.1 q.val.2) (M₃ q.val.1 q.val.2)
   obtain ⟨_, hmean, hvar, hsupp⟩ :=
     twoPoint_coord_moments_and_support hN1 hc₁ hc₁₂ hC₃ hS hM₃
   obtain ⟨hbad_sll, hbad_op⟩ := hSLL ((le_max_left N_sll N_ev).trans hN) S ν hS.1 hS.2.2.1
@@ -739,7 +740,7 @@ theorem strong_local_semicircle_law_gaussEnsemble {γ_B E₀ η₀ ε ζ D : ℝ
   have hN1 : 1 ≤ N := by omega
   have hBpos : 0 < B := rpow_pos_of_pos (Nat.cast_pos.mpr hN1) _
   obtain ⟨htail, hexp_c1, hexp_row, htv_bd, hN_half⟩ := hB_ev B (by rw [one_mul])
-  let ν : GoeUpTri N → Measure ℝ := fun p ↦ truncGaussMeasure (S p.1.1 p.1.2) B
+  let ν : GoeUpTri N → Measure ℝ := fun p ↦ truncGaussMeasure (S p.val.1 p.val.2) B
   obtain ⟨hS_tr, hrow_tr, hlb_tr, hub_tr, htrans⟩ := truncGauss_sll_transfer hN1 hc₁ hc₁₂
     hBpos ⟨h1, h2, h3, h4, h5⟩ htail hexp_c1 hexp_row htv_bd hN_half
   have hBle : B ≤ 1 * (N : ℝ) ^ (-(1 / 2 - γ_B)) := by
@@ -779,7 +780,7 @@ theorem strong_local_semicircle_law_gaussEnsemble_pure_avg {E₀ η₀ ε ζ D :
   set B : ℝ := (N : ℝ) ^ (-(1 : ℝ) / 2 + γ_B)
   have hBpos : 0 < B := rpow_pos_of_pos (Nat.cast_pos.mpr hN1) _
   obtain ⟨htail, hexp_c1, hexp_row, htv_bd, hN_half⟩ := hB_ev B (by rw [one_mul])
-  let ν : GoeUpTri N → Measure ℝ := fun p ↦ truncGaussMeasure (S p.1.1 p.1.2) B
+  let ν : GoeUpTri N → Measure ℝ := fun p ↦ truncGaussMeasure (S p.val.1 p.val.2) B
   obtain ⟨hS_tr, hrow_tr, hlb_tr, hub_tr, htrans⟩ := truncGauss_sll_transfer hN1 hc₁ hc₁₂
     hBpos ⟨h1, h2, h3, h4, h5⟩ htail hexp_c1 hexp_row htv_bd hN_half
   exact htrans _ (hSLL ((le_max_left N_sll N_ev).trans hN) (coordVarianceMatrix ν) ν
@@ -1257,7 +1258,7 @@ theorem hasHybridStrongLocalLaw_of_bounded {B₀ E₀ η₀ : ℝ} (hc₁ : 0 < 
         (∀ p, ∫ t, t ∂(μ₁ p) = 0) → (∀ p, ∫ t, t ∂(μ₂ p) = 0) →
         (∀ γ ≤ Fintype.card (GoeUpTri N),
           ∃ S_γ : Matrix (Fin N) (Fin N) ℝ, S_γ.IsSymm ∧
-            (∀ p, ∫ t, t ^ 2 ∂(hybridCoordMeasure μ₁ μ₂ e γ p) = S_γ p.1.1 p.1.2) ∧
+            (∀ p, ∫ t, t ^ 2 ∂(hybridCoordMeasure μ₁ μ₂ e γ p) = S_γ p.val.1 p.val.2) ∧
             (∀ i, |∑ j, S_γ i j - 1| ≤ c₃ / N) ∧
             (∀ i j, i ≠ j → c₁ / N ≤ S_γ i j) ∧ (∀ i j, S_γ i j ≤ c₂ / N)) →
         HasHybridStrongLocalLaw μ₁ μ₂ e E₁ E₂ η₁ δ₁ ((N : ℝ) ^ (-D)) := by
@@ -1285,8 +1286,8 @@ theorem hasHybridStrongLocalLaw_of_bounded {B₀ E₀ η₀ : ℝ} (hc₁ : 0 < 
     Or.inl ⟨a, b, (hδ₁ E' hE'mem).trans_lt hgt⟩⟩
 private abbrev CoordVarPert {N : ℕ} (S : Matrix (Fin N) (Fin N) ℝ)
     (k : GoeUpTri N → Measure ℝ) (d_c b_c b_d B : ℝ) : Prop :=
-  (∀ p : GoeUpTri N, p.1.1 ≠ p.1.2 →
-    |∫ t, t ^ 2 ∂(k p) - S p.1.1 p.1.2| ≤
+  (∀ p : GoeUpTri N, p.val.1 ≠ p.val.2 →
+    |∫ t, t ^ 2 ∂(k p) - S p.val.1 p.val.2| ≤
       4 * (b_c / N) * Real.exp (-B ^ 2 / (4 * (b_c / N)))) ∧
   (∀ i : Fin N,
     |∫ t, t ^ 2 ∂(k ⟨(i, i), le_rfl⟩) - S i i| ≤
@@ -1332,8 +1333,8 @@ private lemma hasHybridStrongLocalLaw_of_trunc_pert {d_c b_c b_d : ℝ} (hc₁ :
   let ν := hybridCoordMeasure μ₁ μ₂ e γ; let S_γ := coordVarianceMatrix ν
   have hoff (i j : Fin N) (hij : i ≠ j) :
       |S_γ i j - S i j| ≤ 4 * (b_c / N) * Real.exp (-B ^ 2 / (4 * (b_c / N))) := by
-    have hpt (p : GoeUpTri N) (hne : p.1.1 ≠ p.1.2) :
-        |∫ t, t ^ 2 ∂(ν p) - S p.1.1 p.1.2| ≤
+    have hpt (p : GoeUpTri N) (hne : p.val.1 ≠ p.val.2) :
+        |∫ t, t ^ 2 ∂(ν p) - S p.val.1 p.val.2| ≤
           4 * (b_c / N) * Real.exp (-B ^ 2 / (4 * (b_c / N))) := by
       dsimp only [ν]; rw [hybridCoordMeasure_def]; split_ifs
       · exact hp2.1 p hne
@@ -1362,12 +1363,12 @@ theorem hasHybridStrongLocalLaw_matching_truncGauss (hc₁ : 0 < c₁) (hc₁₂
         (∀ i j, i ≠ j → c₁ / N ≤ S i j) → (∀ i j, S i j ≤ c₂ / N) →
         B_lo * (N : ℝ) ^ (-(1 : ℝ) / 2 + γ_B) ≤ B → B ≤ B_hi * (N : ℝ) ^ (-φ) →
         (∀ p, ∀ᵐ t ∂(μ p), |t| ≤ B) → (∀ p, ∫ t, t ∂(μ p) = 0) →
-        (∀ p, ∫ t, t ^ 2 ∂(μ p) = S p.1.1 p.1.2) →
+        (∀ p, ∫ t, t ^ 2 ∂(μ p) = S p.val.1 p.val.2) →
         0 ≤ κ → κ ≤ 1 → |E₁ - 2| ≤ κ → |E₂ - 2| ≤ κ →
         (N : ℝ) ^ (-1 + ε) ≤ η₁ → η₁ ≤ 1 →
         (N : ℝ) ^ ζ * (√(2 * √(κ + η₁) / ((N : ℝ) * η₁)) +
           ((N : ℝ) * η₁)⁻¹ + B) ≤ δ₁ →
-        HasHybridStrongLocalLaw μ (fun p : GoeUpTri N ↦ truncGaussMeasure (S p.1.1 p.1.2) B)
+        HasHybridStrongLocalLaw μ (fun p : GoeUpTri N ↦ truncGaussMeasure (S p.val.1 p.val.2) B)
           e E₁ E₂ η₁ δ₁ ((N : ℝ) ^ (-D)) := by
   have hc₂ : 0 < c₂ := hc₁.trans_le hc₁₂
   obtain ⟨N₀, hN₀1, hP⟩ := hasHybridStrongLocalLaw_of_trunc_pert (d_c := 0) (b_c := c₂)
@@ -1388,7 +1389,7 @@ theorem hasHybridStrongLocalLaw_matching_truncGauss (hc₁ : 0 < c₁) (hc₁₂
       positivity
     exact ⟨by positivity, by linarith [h5 i i]⟩
   · have htr (p : GoeUpTri N) := (truncGaussMeasure_moments (div_pos hc₂ hNp)
-      (hS.nonneg hc₁ _ _) (h5 p.1.1 p.1.2) hBpos htail).1
+      (hS.nonneg hc₁ _ _) (h5 p.val.1 p.val.2) hBpos htail).1
     exact ⟨fun p _ ↦ htr p, fun i ↦ ⟨by simpa using htr ⟨(i, i), le_rfl⟩,
       by linarith [(abs_le.mp (htr ⟨(i, i), le_rfl⟩)).2, h5 i i]⟩⟩
 /-- **Hybrid Strong Local Law for `twoPointEnsembleMeasure S M₃` vs truncated Gaussian**. -/
@@ -1408,9 +1409,9 @@ theorem hasHybridStrongLocalLaw_twoPoint_truncGauss {C₃ : ℝ} (hc₁ : 0 < c�
         (N : ℝ) ^ ζ * (√(2 * √(κ + η₁) / ((N : ℝ) * η₁)) +
           ((N : ℝ) * η₁)⁻¹ + B) ≤ δ₁ →
         HasHybridStrongLocalLaw
-          (fun p : GoeUpTri N ↦ if p.1.1 = p.1.2 then symmTwoPointMeasure (S p.1.1 p.1.2)
-            else twoPointMatchMeasure (S p.1.1 p.1.2) (M₃ p.1.1 p.1.2))
-          (fun p : GoeUpTri N ↦ truncGaussMeasure (S p.1.1 p.1.2) B)
+          (fun p : GoeUpTri N ↦ if p.val.1 = p.val.2 then symmTwoPointMeasure (S p.val.1 p.val.2)
+            else twoPointMatchMeasure (S p.val.1 p.val.2) (M₃ p.val.1 p.val.2))
+          (fun p : GoeUpTri N ↦ truncGaussMeasure (S p.val.1 p.val.2) B)
           e E₁ E₂ η₁ δ₁ ((N : ℝ) ^ (-D)) := by
   obtain ⟨N₁, hN₁1, hH⟩ := hasHybridStrongLocalLaw_matching_truncGauss hc₁ hc₁₂ hc₃
     hγB0 hφ0 hφ1 hBlo hBhi hε0 hε1 hζ hD
@@ -1446,8 +1447,8 @@ theorem hasHybridStrongLocalLaw_truncGauss_diagAdj (hc₁ : 0 < c₁) (hc₁₂ 
         (N : ℝ) ^ ζ * (√(2 * √(κ + η₁) / ((N : ℝ) * η₁)) +
           ((N : ℝ) * η₁)⁻¹ + B) ≤ δ₁ →
         HasHybridStrongLocalLaw
-          (fun p : GoeUpTri N ↦ truncGaussMeasure (S p.1.1 p.1.2) B)
-          (fun p : GoeUpTri N ↦ truncGaussMeasure (diagAdjVariance S c₂ c₃ p.1.1 p.1.2) B)
+          (fun p : GoeUpTri N ↦ truncGaussMeasure (S p.val.1 p.val.2) B)
+          (fun p : GoeUpTri N ↦ truncGaussMeasure (diagAdjVariance S c₂ c₃ p.val.1 p.val.2) B)
           e E₁ E₂ η₁ δ₁ ((N : ℝ) ^ (-D)) := by
   have hc₂ : 0 < c₂ := hc₁.trans_le hc₁₂; set b_c : ℝ := 2 * c₃ + 4 * c₂
   obtain ⟨N₀, hN₀1, hP⟩ := hasHybridStrongLocalLaw_of_trunc_pert
@@ -1475,14 +1476,14 @@ theorem hasHybridStrongLocalLaw_truncGauss_diagAdj (hc₁ : 0 < c₁) (hc₁₂ 
     (fun _ ↦ integral_id_truncGaussMeasure _ _) (fun htail ↦ ⟨?_, ?_⟩)
     hκ0 hκ1 hE₁ hE₂ hηlo hηhi hδ₁
   · have htr (p : GoeUpTri N) := (truncGaussMeasure_moments hb_pos
-      (hS.nonneg hc₁ _ _) (hS_le_b p.1.1 p.1.2) hBpos htail).1
+      (hS.nonneg hc₁ _ _) (hS_le_b p.val.1 p.val.2) hBpos htail).1
     refine ⟨fun p _ ↦ htr p, fun i ↦ ⟨?_, ?_⟩⟩
     · have hd : 0 ≤ (2 * c₃ + 3 * c₂) / (N : ℝ) := div_nonneg (by positivity) hNp.le
       linarith [htr ⟨(i, i), le_rfl⟩]
     · linarith [(abs_le.mp (htr ⟨(i, i), le_rfl⟩)).2, hS_le_b i i]
   · refine ⟨fun p hp_ne ↦ ?_, fun i ↦ ?_⟩
     · dsimp only
-      rw [show S_adj p.1.1 p.1.2 = S p.1.1 p.1.2 by
+      rw [show S_adj p.val.1 p.val.2 = S p.val.1 p.val.2 by
         dsimp only [S_adj]; rw [diagAdjVariance_def]; simp [hp_ne]]
       exact (truncGaussMeasure_moments hb_pos (hS.nonneg hc₁ _ _) (hS_le_b _ _) hBpos htail).1
     · have htr_A := (truncGaussMeasure_moments hb_pos (hS_adj_b i).1 (hS_adj_b i).2 hBpos htail).1

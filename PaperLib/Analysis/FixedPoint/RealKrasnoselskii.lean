@@ -55,6 +55,11 @@ Newton--Raphson iteration:
 - `continuousOn_derivWithin_Icc_of_monotoneOn`, `continuousOn_derivWithin_Icc_of_antitoneOn`,
   `newton_tendsto_Icc_left`, `newton_tendsto_Icc_right`
 - `hillam_witness_Icc`, `newton_witness_Icc_left`, `not_tendsto_fixedPt_of_not_continuousOn`
+
+## References
+
+* Hassan Khandani, *Some extensions of Krasnoselskii's fixed point result for real functions*,
+  arXiv:2209.03247 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

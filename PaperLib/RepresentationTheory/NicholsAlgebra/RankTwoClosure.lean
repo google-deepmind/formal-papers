@@ -44,6 +44,8 @@ field `K`:
   Algebr. Represent. Theory **11** (2008), 115–132, Theorem 4 and Table 1.
 * I. Heckenberger, *Classification of arithmetic root systems*,
   Adv. Math. **220** (2009), 59–124, Table 1.
+* Zhengtang Tan, Shouchuan Zhang, *Classification of quasi-affine Generalized Dynkin Diagrams
+  with Rank 3 and Rank 2*, arXiv:2406.12867 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

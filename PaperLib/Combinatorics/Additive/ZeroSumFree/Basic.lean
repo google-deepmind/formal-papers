@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Combinatorics.Additive.ZeroSumFree
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Group.Pointwise.Finset.Basic
 public import Mathlib.Data.Finset.Powerset
@@ -16,12 +17,14 @@ import Mathlib.GroupTheory.FiniteAbelian.Basic
 # Zero-Sum-Free Subsets of Abelian Groups
 
 Fixed-size `k`-zero-sum-free subsets and `3`-zero-sum-free subsets of additive commutative monoids
-and groups, their extremal maximum-cardinality invariants on finite carriers, the `|G| / 2` lower
-bound in even-order finite abelian groups via the primary structure theorem, the sharp
-`|G| / 2 + 1` upper bound in elementary `2`-torsion groups together with the exact evaluation
-`2 ^ (n - 1) + 1` on `Fin n → ZMod 2`, Costello's quadratic pair-counting inequality in finite
-abelian groups of exponent dividing `4`, and concrete benchmark evaluations in `ZMod 3` and
-`ZMod 4`.
+and groups under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`), factored onto
+the canonical `PaperLib.Set.IsZeroSumFree` carrier and bridged to `Multiset.IsZeroSumFree` and
+`AddCommMonoid.IsZeroSumFree`, together with their extremal maximum-cardinality invariants on
+finite carriers, the `|G| / 2` lower bound in even-order finite abelian groups via the primary
+structure theorem, the sharp `|G| / 2 + 1` upper bound in elementary `2`-torsion groups together
+with the exact evaluation `2 ^ (n - 1) + 1` on `Fin n → ZMod 2`, Costello's quadratic pair-counting
+inequality in finite abelian groups of exponent dividing `4`, and concrete benchmark evaluations in
+`ZMod 3` and `ZMod 4`.
 
 ## Main declarations
 
@@ -30,8 +33,13 @@ abelian groups of exponent dividing `4`, and concrete benchmark evaluations in `
   avoidance on sets and finite sets, with `Decidable` instances on `Finset`.
 * `PaperLib.Set.isThreeZeroSumFree_iff_isZeroSumFree_three`,
   `PaperLib.Finset.isThreeZeroSumFree_iff_isZeroSumFree_three`,
-  `PaperLib.Finset.isZeroSumFree_coe`, `PaperLib.Finset.isThreeZeroSumFree_coe`:
-  equivalence of `3`-zero-sum-freeness with `k = 3` and coercion compatibility.
+  `PaperLib.Finset.isZeroSumFree_coe`, `PaperLib.Finset.isThreeZeroSumFree_coe`,
+  `PaperLib.Finset.multiset_isZeroSumFree_val_iff`,
+  `PaperLib.Finset.multiset_isZeroSumFree_val_iff_forall`,
+  `PaperLib.Finset.isZeroSumFree_of_multiset`, `PaperLib.Finset.isThreeZeroSumFree_of_multiset`,
+  `PaperLib.Finset.isZeroSumFree_image_of_seq`:
+  equivalence of `3`-zero-sum-freeness with `k = 3`, coercion compatibility, and bridges from
+  `Multiset.IsZeroSumFree` and `AddCommMonoid.IsZeroSumFree`.
 * `PaperLib.Set.isZeroSumFree_image_of_injective`,
   `PaperLib.Set.isThreeZeroSumFree_image_of_injective`,
   `PaperLib.AddEquiv.isZeroSumFree_image_iff`, `PaperLib.AddEquiv.isThreeZeroSumFree_image_iff`,
@@ -63,6 +71,11 @@ abelian groups of exponent dividing `4`, and concrete benchmark evaluations in `
   `PaperLib.ZMod.not_isThreeZeroSumFree_zmod_four_zero_one_three`,
   `PaperLib.ZMod.maxThreeZeroSumFreeCard_four`:
   positive and negative benchmark witnesses on `ZMod 3` and `ZMod 4`.
+
+## References
+
+* Alfonso Davila Vera, *Explicit Constructions of Maximal 3-Zero-Sum-Free Subsets in $
+  (\mathbb{Z}/4\mathbb{Z})^n $*, arXiv:2509.01735 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -88,13 +101,37 @@ theorem isZeroSumFree_def (k : ℕ) (S : Set M) :
 
 /-- A subset `S ⊆ M` of an additive commutative monoid is `3`-zero-sum-free if no three pairwise
 distinct elements `x, y, z ∈ S` satisfy `x + y + z = 0`. -/
-def IsThreeZeroSumFree (S : Set M) : Prop :=
-  ∀ ⦃x : M⦄, x ∈ S → ∀ ⦃y : M⦄, y ∈ S → ∀ ⦃z : M⦄, z ∈ S →
-    x ≠ y → x ≠ z → y ≠ z → x + y + z ≠ 0
+def IsThreeZeroSumFree (S : Set M) : Prop := IsZeroSumFree 3 S
+
+/-- A subset `S ⊆ M` is `3`-zero-sum-free if and only if it is `k`-zero-sum-free for `k = 3`. -/
+theorem isThreeZeroSumFree_iff_isZeroSumFree_three {S : Set M} :
+    IsThreeZeroSumFree S ↔ IsZeroSumFree 3 S := Iff.rfl
 
 theorem isThreeZeroSumFree_def (S : Set M) :
     IsThreeZeroSumFree S = (∀ ⦃x : M⦄, x ∈ S → ∀ ⦃y : M⦄, y ∈ S → ∀ ⦃z : M⦄, z ∈ S →
-      x ≠ y → x ≠ z → y ≠ z → x + y + z ≠ 0) := by rfl
+      x ≠ y → x ≠ z → y ≠ z → x + y + z ≠ 0) := by
+  classical
+  apply propext
+  constructor
+  · intro h x hx y hy z hz hxy hxz hyz
+    have hsub : ↑({x, y, z} : Finset M) ⊆ S := by
+      intro w hw
+      simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
+        Set.mem_singleton_iff] at hw
+      rcases hw with rfl | rfl | rfl <;> assumption
+    have hcard : #({x, y, z} : Finset M) = 3 :=
+      Finset.card_eq_three.mpr ⟨x, y, z, hxy, hxz, hyz, rfl⟩
+    have hsum : ∑ w ∈ ({x, y, z} : Finset M), w = x + y + z := by
+      rw [Finset.sum_insert (by simp [hxy, hxz]), Finset.sum_insert (by simp [hyz]),
+        Finset.sum_singleton, add_assoc]
+    exact hsum ▸ h {x, y, z} hsub hcard
+  · intro h T hTS hcard
+    obtain ⟨x, y, z, hxy, hxz, hyz, rfl⟩ := Finset.card_eq_three.mp hcard
+    have hsum : ∑ w ∈ ({x, y, z} : Finset M), w = x + y + z := by
+      rw [Finset.sum_insert (by simp [hxy, hxz]), Finset.sum_insert (by simp [hyz]),
+        Finset.sum_singleton, add_assoc]
+    rw [hsum]
+    exact h (hTS (by simp)) (hTS (by simp)) (hTS (by simp)) hxy hxz hyz
 
 /-- Downward closure of `Set.IsZeroSumFree` under set inclusion. -/
 theorem IsZeroSumFree.mono {k : ℕ} {S S' : Set M} (h : IsZeroSumFree k S') (hsub : S ⊆ S') :
@@ -104,7 +141,7 @@ theorem IsZeroSumFree.mono {k : ℕ} {S S' : Set M} (h : IsZeroSumFree k S') (hs
 /-- Downward closure of `Set.IsThreeZeroSumFree` under set inclusion. -/
 theorem IsThreeZeroSumFree.mono {S S' : Set M} (h : IsThreeZeroSumFree S') (hsub : S ⊆ S') :
     IsThreeZeroSumFree S :=
-  fun _ hx _ hy _ hz ↦ h (hsub hx) (hsub hy) (hsub hz)
+  IsZeroSumFree.mono h hsub
 
 /-- For every `0 < k`, the empty set is `k`-zero-sum-free. -/
 @[simp] theorem isZeroSumFree_empty_of_pos {k : ℕ} (hk : 0 < k) :
@@ -119,11 +156,12 @@ theorem IsThreeZeroSumFree.mono {S S' : Set M} (h : IsThreeZeroSumFree S') (hsub
   fun h ↦ h ∅ (by simp) Finset.card_empty Finset.sum_empty
 
 /-- The empty set is `3`-zero-sum-free. -/
-@[simp] theorem isThreeZeroSumFree_empty : IsThreeZeroSumFree (∅ : Set M) := by
-  intro _ hx; exact False.elim hx
+@[simp] theorem isThreeZeroSumFree_empty : IsThreeZeroSumFree (∅ : Set M) :=
+  isZeroSumFree_empty_of_pos (by decide)
 
 /-- Every singleton `{a}` is `3`-zero-sum-free. -/
 @[simp] theorem isThreeZeroSumFree_singleton (a : M) : IsThreeZeroSumFree ({a} : Set M) := by
+  rw [isThreeZeroSumFree_def]
   intro x hx y hy _ _ hxy
   rw [Set.mem_singleton_iff] at hx hy
   exact False.elim (hxy (hx.trans hy.symm))
@@ -131,39 +169,12 @@ theorem IsThreeZeroSumFree.mono {S S' : Set M} (h : IsThreeZeroSumFree S') (hsub
 /-- Every pair `{a, b} ⊆ M` is `3`-zero-sum-free by pigeonhole on three pairwise distinct
 elements. -/
 theorem isThreeZeroSumFree_pair (a b : M) : IsThreeZeroSumFree ({a, b} : Set M) := by
+  rw [isThreeZeroSumFree_def]
   intro x hx y hy z hz hxy hxz hyz
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx hy hz
   rcases hx with rfl | rfl <;> rcases hy with rfl | rfl <;> rcases hz with rfl | rfl
   all_goals first | exact False.elim (hxy rfl) | exact False.elim (hxz rfl) |
     exact False.elim (hyz rfl)
-
-/-- A subset `S ⊆ M` is `3`-zero-sum-free if and only if it is `k`-zero-sum-free for `k = 3`. -/
-theorem isThreeZeroSumFree_iff_isZeroSumFree_three {S : Set M} :
-    IsThreeZeroSumFree S ↔ IsZeroSumFree 3 S := by
-  classical
-  constructor
-  · intro h T hTS hcard
-    obtain ⟨x, y, z, hxy, hxz, hyz, rfl⟩ := Finset.card_eq_three.mp hcard
-    have hxS : x ∈ S := hTS (by simp)
-    have hyS : y ∈ S := hTS (by simp)
-    have hzS : z ∈ S := hTS (by simp)
-    have hsum : ∑ w ∈ ({x, y, z} : Finset M), w = x + y + z := by
-      rw [Finset.sum_insert (by simp [hxy, hxz]), Finset.sum_insert (by simp [hyz]),
-        Finset.sum_singleton, add_assoc]
-    rw [hsum]
-    exact h hxS hyS hzS hxy hxz hyz
-  · intro h x hx y hy z hz hxy hxz hyz
-    have hsub : ↑({x, y, z} : Finset M) ⊆ S := by
-      intro w hw
-      simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-        Set.mem_singleton_iff] at hw
-      rcases hw with rfl | rfl | rfl <;> assumption
-    have hcard : #({x, y, z} : Finset M) = 3 :=
-      Finset.card_eq_three.mpr ⟨x, y, z, hxy, hxz, hyz, rfl⟩
-    have hsum : ∑ w ∈ ({x, y, z} : Finset M), w = x + y + z := by
-      rw [Finset.sum_insert (by simp [hxy, hxz]), Finset.sum_insert (by simp [hyz]),
-        Finset.sum_singleton, add_assoc]
-    exact hsum ▸ h {x, y, z} hsub hcard
 
 /-- Injective additive monoid homomorphisms preserve and reflect `Set.IsZeroSumFree`. -/
 theorem isZeroSumFree_image_of_injective {f : M →+ N} (hf : Function.Injective f)
@@ -181,15 +192,16 @@ theorem isZeroSumFree_image_of_injective {f : M →+ N} (hf : Function.Injective
   · intro h T' hT' hcard'
     have hex : ∀ y ∈ T', ∃ x ∈ S, f x = y := fun y hy ↦ hT' (Finset.mem_coe.mpr hy)
     choose g hgS hgf using hex
-    let T : Finset M := T'.attach.image (fun y ↦ g y.1 y.2)
-    have hg_inj : ∀ a ∈ T'.attach, ∀ b ∈ T'.attach, g a.1 a.2 = g b.1 b.2 → a = b := by
+    let T : Finset M := T'.attach.image (fun y ↦ g y.val y.property)
+    have hg_inj : ∀ a ∈ T'.attach, ∀ b ∈ T'.attach,
+        g a.val a.property = g b.val b.property → a = b := by
       intro a _ b _ hab
       apply Subtype.ext
-      rw [← hgf a.1 a.2, ← hgf b.1 b.2, hab]
+      rw [← hgf a.val a.property, ← hgf b.val b.property, hab]
     have hTsub : ↑T ⊆ S := by
       intro x hx
       rcases Finset.mem_image.mp (Finset.mem_coe.mp hx) with ⟨y, _, rfl⟩
-      exact hgS y.1 y.2
+      exact hgS y.val y.property
     have hTcard : #T = k := by
       rw [Finset.card_image_of_injOn hg_inj, Finset.card_attach, hcard']
     have hT'eq : T.image f = T' := by
@@ -205,15 +217,15 @@ theorem isZeroSumFree_image_of_injective {f : M →+ N} (hf : Function.Injective
 
 /-- Injective additive monoid homomorphisms preserve and reflect `Set.IsThreeZeroSumFree`. -/
 theorem isThreeZeroSumFree_image_of_injective {f : M →+ N} (hf : Function.Injective f)
-    {S : Set M} : IsThreeZeroSumFree (f '' S) ↔ IsThreeZeroSumFree S := by
-  rw [isThreeZeroSumFree_iff_isZeroSumFree_three, isThreeZeroSumFree_iff_isZeroSumFree_three,
-    isZeroSumFree_image_of_injective hf]
+    {S : Set M} : IsThreeZeroSumFree (f '' S) ↔ IsThreeZeroSumFree S :=
+  isZeroSumFree_image_of_injective hf
 
 /-- Strong pullback criterion: if `U ⊆ N` contains no three (not necessarily distinct) elements
 summing to `0`, then `f ⁻¹' U` is `3`-zero-sum-free for any `f : M →+ N`. -/
 theorem isThreeZeroSumFree_preimage (f : M →+ N) {U : Set N}
     (hU : ∀ x ∈ U, ∀ y ∈ U, ∀ z ∈ U, x + y + z ≠ 0) :
     IsThreeZeroSumFree (f ⁻¹' U) := by
+  rw [isThreeZeroSumFree_def]
   intro x hx y hy z hz _ _ _ hsum
   apply hU (f x) hx (f y) hy (f z) hz
   rw [← map_add, ← map_add, hsum, map_zero]
@@ -234,9 +246,8 @@ variable {G : Type*} [AddCommGroup G]
 
 /-- Negation invariance of `Set.IsThreeZeroSumFree` in an additive commutative group. -/
 @[simp] theorem isThreeZeroSumFree_neg {S : Set G} :
-    IsThreeZeroSumFree (-S) ↔ IsThreeZeroSumFree S := by
-  rw [isThreeZeroSumFree_iff_isZeroSumFree_three, isThreeZeroSumFree_iff_isZeroSumFree_three,
-    isZeroSumFree_neg]
+    IsThreeZeroSumFree (-S) ↔ IsThreeZeroSumFree S :=
+  isZeroSumFree_neg
 
 end AddCommGroup
 
@@ -250,35 +261,33 @@ variable {M N : Type*} [AddCommMonoid M] [AddCommMonoid N]
 /-- A finite subset `H` of an additive commutative monoid `M` is `k`-zero-sum-free if every
 `k`-element subset `T ⊆ H` has nonzero sum. -/
 def IsZeroSumFree (k : ℕ) (H : Finset M) : Prop :=
-  ∀ T ⊆ H, #T = k → ∑ x ∈ T, x ≠ 0
+  Set.IsZeroSumFree k (H : _root_.Set M)
 
 theorem isZeroSumFree_def (k : ℕ) (H : Finset M) :
-    IsZeroSumFree k H = (∀ T ⊆ H, #T = k → ∑ x ∈ T, x ≠ 0) := by rfl
+    IsZeroSumFree k H = (∀ T ⊆ H, #T = k → ∑ x ∈ T, x ≠ 0) := by
+  simp [IsZeroSumFree, Set.isZeroSumFree_def]
 
 /-- A finite subset `H` of an additive commutative monoid `M` is `3`-zero-sum-free if no three
 pairwise distinct elements `x, y, z ∈ H` satisfy `x + y + z = 0`. -/
 def IsThreeZeroSumFree (H : Finset M) : Prop :=
-  ∀ ⦃x : M⦄, x ∈ H → ∀ ⦃y : M⦄, y ∈ H → ∀ ⦃z : M⦄, z ∈ H →
-    x ≠ y → x ≠ z → y ≠ z → x + y + z ≠ 0
+  Set.IsThreeZeroSumFree (H : _root_.Set M)
 
 theorem isThreeZeroSumFree_def (H : Finset M) :
     IsThreeZeroSumFree H = (∀ ⦃x : M⦄, x ∈ H → ∀ ⦃y : M⦄, y ∈ H → ∀ ⦃z : M⦄, z ∈ H →
-      x ≠ y → x ≠ z → y ≠ z → x + y + z ≠ 0) := by rfl
+      x ≠ y → x ≠ z → y ≠ z → x + y + z ≠ 0) := by
+  simp [IsThreeZeroSumFree, Set.isThreeZeroSumFree_def]
 
 /-- Coercion compatibility between `Set.IsZeroSumFree` and `Finset.IsZeroSumFree`. -/
 @[simp, grind =] theorem isZeroSumFree_coe {k : ℕ} {H : Finset M} :
-    Set.IsZeroSumFree k (H : _root_.Set M) ↔ IsZeroSumFree k H := by
-  simp [Set.isZeroSumFree_def, isZeroSumFree_def]
+    Set.IsZeroSumFree k (H : _root_.Set M) ↔ IsZeroSumFree k H := Iff.rfl
 
 /-- Coercion compatibility between `Set.IsThreeZeroSumFree` and `Finset.IsThreeZeroSumFree`. -/
 @[simp, grind =] theorem isThreeZeroSumFree_coe {H : Finset M} :
-    Set.IsThreeZeroSumFree (H : _root_.Set M) ↔ IsThreeZeroSumFree H := by
-  simp [Set.isThreeZeroSumFree_def, isThreeZeroSumFree_def]
+    Set.IsThreeZeroSumFree (H : _root_.Set M) ↔ IsThreeZeroSumFree H := Iff.rfl
 
 /-- Equivalence between `Finset.IsThreeZeroSumFree` and `Finset.IsZeroSumFree 3`. -/
 theorem isThreeZeroSumFree_iff_isZeroSumFree_three {H : Finset M} :
-    IsThreeZeroSumFree H ↔ IsZeroSumFree 3 H := by
-  rw [← isThreeZeroSumFree_coe, ← isZeroSumFree_coe, Set.isThreeZeroSumFree_iff_isZeroSumFree_three]
+    IsThreeZeroSumFree H ↔ IsZeroSumFree 3 H := Iff.rfl
 
 /-- Decidability of `Finset.IsZeroSumFree` over `[DecidableEq M]` via `H.powersetCard k`. -/
 instance instDecidableIsZeroSumFree [DecidableEq M] (k : ℕ) (H : Finset M) :
@@ -288,23 +297,23 @@ instance instDecidableIsZeroSumFree [DecidableEq M] (k : ℕ) (H : Finset M) :
 
 /-- Decidability of `Finset.IsThreeZeroSumFree` over `[DecidableEq M]`. -/
 instance instDecidableIsThreeZeroSumFree [DecidableEq M] (H : Finset M) :
-    Decidable (IsThreeZeroSumFree H) := by
-  rw [isThreeZeroSumFree_def]
-  infer_instance
+    Decidable (IsThreeZeroSumFree H) :=
+  decidable_of_iff (IsZeroSumFree 3 H) isThreeZeroSumFree_iff_isZeroSumFree_three.symm
 
 /-- Downward closure of `Finset.IsZeroSumFree` under subset inclusion. -/
 theorem IsZeroSumFree.subset {k : ℕ} {H H' : Finset M} (h : IsZeroSumFree k H') (hsub : H ⊆ H') :
     IsZeroSumFree k H :=
-  fun T hTH hcard ↦ h T (hTH.trans hsub) hcard
+  h.mono (Finset.coe_subset.mpr hsub)
 
 /-- Downward closure of `Finset.IsThreeZeroSumFree` under subset inclusion. -/
 theorem IsThreeZeroSumFree.subset {H H' : Finset M} (h : IsThreeZeroSumFree H') (hsub : H ⊆ H') :
     IsThreeZeroSumFree H :=
-  fun _ hx _ hy _ hz ↦ h (hsub hx) (hsub hy) (hsub hz)
+  IsZeroSumFree.subset h hsub
 
 /-- Every finite subset `H` of cardinality strictly less than `k` is vacuously `k`-zero-sum-free. -/
 theorem isZeroSumFree_of_card_lt {k : ℕ} {H : Finset M} (hcard : #H < k) :
     IsZeroSumFree k H := by
+  rw [isZeroSumFree_def]
   intro T hTH hT
   have hle : #T ≤ #H := Finset.card_le_card hTH
   omega
@@ -312,15 +321,14 @@ theorem isZeroSumFree_of_card_lt {k : ℕ} {H : Finset M} (hcard : #H < k) :
 /-- Every finite subset `H` with `#H ≤ 2` is `3`-zero-sum-free. -/
 theorem isThreeZeroSumFree_of_card_le_two {H : Finset M} (hcard : #H ≤ 2) :
     IsThreeZeroSumFree H :=
-  isThreeZeroSumFree_iff_isZeroSumFree_three.mpr (isZeroSumFree_of_card_lt (by omega))
+  isZeroSumFree_of_card_lt (by omega)
 
 @[simp] theorem isZeroSumFree_empty_of_pos {k : ℕ} (hk : 0 < k) :
     IsZeroSumFree k (∅ : Finset M) :=
   isZeroSumFree_of_card_lt (by simpa using hk)
 
-@[simp] theorem not_isZeroSumFree_zero (H : Finset M) : ¬ IsZeroSumFree 0 H := by
-  rw [← isZeroSumFree_coe]
-  exact Set.not_isZeroSumFree_zero _
+@[simp] theorem not_isZeroSumFree_zero (H : Finset M) : ¬ IsZeroSumFree 0 H :=
+  Set.not_isZeroSumFree_zero _
 
 @[simp] theorem isThreeZeroSumFree_empty : IsThreeZeroSumFree (∅ : Finset M) :=
   isThreeZeroSumFree_of_card_le_two (by simp)
@@ -340,9 +348,8 @@ theorem isThreeZeroSumFree_of_card_le_two {H : Finset M} (hcard : #H ≤ 2) :
 `Finset.map`. -/
 @[simp] theorem isThreeZeroSumFree_map {f : M →+ N} (hf : Function.Injective f)
     {H : Finset M} :
-    IsThreeZeroSumFree (H.map ⟨f, hf⟩) ↔ IsThreeZeroSumFree H := by
-  rw [← isThreeZeroSumFree_coe, Finset.coe_map, ← isThreeZeroSumFree_coe]
-  exact Set.isThreeZeroSumFree_image_of_injective hf
+    IsThreeZeroSumFree (H.map ⟨f, hf⟩) ↔ IsThreeZeroSumFree H :=
+  isZeroSumFree_map hf
 
 /-- Injective additive monoid homomorphisms preserve and reflect `Finset.IsZeroSumFree` under
 `Finset.image`. -/
@@ -356,9 +363,8 @@ theorem isZeroSumFree_image_of_injective [DecidableEq N] {f : M →+ N} (hf : Fu
 `Finset.image`. -/
 theorem isThreeZeroSumFree_image_of_injective [DecidableEq N] {f : M →+ N}
     (hf : Function.Injective f) {H : Finset M} :
-    IsThreeZeroSumFree (H.image f) ↔ IsThreeZeroSumFree H := by
-  rw [← isThreeZeroSumFree_coe, Finset.coe_image, ← isThreeZeroSumFree_coe]
-  exact Set.isThreeZeroSumFree_image_of_injective hf
+    IsThreeZeroSumFree (H.image f) ↔ IsThreeZeroSumFree H :=
+  isZeroSumFree_image_of_injective hf
 
 /-- Strong `Finset.filter` pullback criterion: filtering a finset `A` by `f x ∈ U` where no three
 elements of `U` sum to `0` produces a `3`-zero-sum-free finset. -/
@@ -370,6 +376,51 @@ theorem isThreeZeroSumFree_filter_of_map (A : Finset M) (f : M →+ N) {U : Set 
   refine (Set.isThreeZeroSumFree_preimage f hU).mono ?_
   intro x hx
   exact (Finset.mem_filter.mp (Finset.mem_coe.mp hx)).2
+
+/-- A finset `H` has a zero-sum-free underlying multiset `H.val` if and only if every nonempty
+subset `T ⊆ H` has nonzero sum. -/
+theorem multiset_isZeroSumFree_val_iff {H : Finset M} :
+    Multiset.IsZeroSumFree H.val ↔ ∀ T ⊆ H, T.Nonempty → ∑ x ∈ T, x ≠ 0 := by
+  refine ⟨fun h T hTH hT ↦ ?_, fun h T₀ hT₀ hne ↦ ?_⟩
+  · simpa [Finset.sum_val] using
+      h T.val (Finset.val_le_iff.mpr hTH) (by simpa using hT)
+  · let T : Finset M := ⟨T₀, Multiset.nodup_of_le hT₀ H.nodup⟩
+    have hT : T.Nonempty := Finset.ne_empty_iff_nonempty.mp fun hT0 ↦
+      hne (congrArg Finset.val hT0)
+    have hsum := h T (Finset.val_le_iff.mp hT₀) hT
+    simpa [T, Finset.sum_val] using hsum
+
+/-- A finset `H` has a zero-sum-free underlying multiset `H.val` if and only if `H` is
+`k`-zero-sum-free for every `0 < k`. -/
+theorem multiset_isZeroSumFree_val_iff_forall {H : Finset M} :
+    Multiset.IsZeroSumFree H.val ↔ ∀ k : ℕ, 0 < k → IsZeroSumFree k H := by
+  rw [multiset_isZeroSumFree_val_iff]
+  refine ⟨fun h k hk ↦ ?_, fun h T hTH hT ↦ ?_⟩
+  · rw [isZeroSumFree_def]
+    intro T hTH hcard
+    exact h T hTH (Finset.card_pos.mp (hcard ▸ hk))
+  · exact (isZeroSumFree_def (#T) H).mp (h (#T) (Finset.card_pos.mpr hT)) T hTH rfl
+
+/-- Every finset `H` whose underlying multiset `H.val` is zero-sum-free is `k`-zero-sum-free
+for every `0 < k`. -/
+theorem isZeroSumFree_of_multiset {k : ℕ} (hk : 0 < k) {H : Finset M}
+    (h : Multiset.IsZeroSumFree H.val) : IsZeroSumFree k H :=
+  multiset_isZeroSumFree_val_iff_forall.mp h k hk
+
+/-- Every finset `H` whose underlying multiset `H.val` is zero-sum-free is `3`-zero-sum-free. -/
+theorem isThreeZeroSumFree_of_multiset {H : Finset M} (h : Multiset.IsZeroSumFree H.val) :
+    IsThreeZeroSumFree H :=
+  isZeroSumFree_of_multiset (by decide) h
+
+/-- If a sequence `f : Fin n → M` is zero-sum-free in the sense of `AddCommMonoid.IsZeroSumFree`,
+then its image finset `Finset.univ.image f` is `k`-zero-sum-free for every `0 < k`. -/
+theorem isZeroSumFree_image_of_seq {n k : ℕ} (hk : 0 < k) {f : Fin n → M} [DecidableEq M]
+    (h : _root_.AddCommMonoid.IsZeroSumFree f) :
+    IsZeroSumFree k (Finset.univ.image f) := by
+  have hmult : Multiset.IsZeroSumFree (Finset.univ.image f).val := by
+    rw [Finset.image_val]
+    exact ((Multiset.isZeroSumFree_map_univ_iff f).mpr h).mono (Multiset.dedup_le _)
+  exact isZeroSumFree_of_multiset hk hmult
 
 end AddCommMonoid
 
@@ -383,8 +434,8 @@ variable {G : Type*} [AddCommGroup G] [DecidableEq G]
 
 /-- Negation invariance of `Finset.IsThreeZeroSumFree`. -/
 @[simp] theorem isThreeZeroSumFree_neg {H : Finset G} :
-    IsThreeZeroSumFree (-H) ↔ IsThreeZeroSumFree H := by
-  rw [← isThreeZeroSumFree_coe, Finset.coe_neg, Set.isThreeZeroSumFree_neg, isThreeZeroSumFree_coe]
+    IsThreeZeroSumFree (-H) ↔ IsThreeZeroSumFree H :=
+  isZeroSumFree_neg
 
 end AddCommGroup
 
@@ -437,6 +488,7 @@ every element outside `K` projects to the unique nonzero element `q` of `G ⧸ K
 `2 • q = 0` and hence `q + q + q = q ≠ 0`. -/
 theorem isThreeZeroSumFree_compl_of_index_two {K : AddSubgroup G} (hK : K.index = 2) :
     Set.IsThreeZeroSumFree (K : _root_.Set G)ᶜ := by
+  rw [Set.isThreeZeroSumFree_def]
   intro x hx y hy z hz _ _ _ hsum
   have hxyK : x + y ∈ K := (K.add_mem_iff_of_index_two hK).mpr (iff_of_false hx hy)
   have hxyzK : x + y + z ∉ K := fun hmem ↦
@@ -496,11 +548,13 @@ theorem maxZeroSumFreeCard_def (G : Type*) [AddCommMonoid G] (k : ℕ) :
 commutative monoid `G`. Over a finite carrier `G`, this is the maximum cardinality of a
 `3`-zero-sum-free subset (defaulting to `0` if unbounded above on an infinite carrier). -/
 noncomputable def maxThreeZeroSumFreeCard (G : Type*) [AddCommMonoid G] : ℕ :=
-  sSup {#H | (H : Finset G) (_ : Finset.IsThreeZeroSumFree H)}
+  maxZeroSumFreeCard G 3
 
 theorem maxThreeZeroSumFreeCard_def (G : Type*) [AddCommMonoid G] :
     maxThreeZeroSumFreeCard G =
-      sSup {#H | (H : Finset G) (_ : Finset.IsThreeZeroSumFree H)} := by rfl
+      sSup {#H | (H : Finset G) (_ : Finset.IsThreeZeroSumFree H)} := by
+  simp [maxThreeZeroSumFreeCard, maxZeroSumFreeCard_def,
+    Finset.isThreeZeroSumFree_iff_isZeroSumFree_three]
 
 section GeneralExtremalProps
 variable {G : Type*} [AddCommMonoid G]
@@ -508,10 +562,7 @@ variable {G : Type*} [AddCommMonoid G]
 /-- Consistency of `maxThreeZeroSumFreeCard G` with `maxZeroSumFreeCard G 3`. -/
 theorem maxThreeZeroSumFreeCard_eq_maxZeroSumFreeCard_three :
     maxThreeZeroSumFreeCard G = maxZeroSumFreeCard G 3 := by
-  rw [maxThreeZeroSumFreeCard_def, maxZeroSumFreeCard_def]
-  congr 1
-  ext c
-  simp [Finset.isThreeZeroSumFree_iff_isZeroSumFree_three]
+  rw [maxThreeZeroSumFreeCard]
 
 @[simp] theorem maxZeroSumFreeCard_zero : maxZeroSumFreeCard G 0 = 0 := by
   rw [maxZeroSumFreeCard_def]
@@ -527,11 +578,6 @@ section FiniteExtremalProps
 
 private lemma bddAbove_zeroSumFreeCard_set {G : Type*} [AddCommMonoid G] [Finite G] (k : ℕ) :
     BddAbove {#H | (H : Finset G) (_ : Finset.IsZeroSumFree k H)} := by
-  let _ : Fintype G := Fintype.ofFinite G
-  exact ⟨Fintype.card G, by rintro _ ⟨H, _, rfl⟩; exact Finset.card_le_univ H⟩
-
-private lemma bddAbove_threeZeroSumFreeCard_set {G : Type*} [AddCommMonoid G] [Finite G] :
-    BddAbove {#H | (H : Finset G) (_ : Finset.IsThreeZeroSumFree H)} := by
   let _ : Fintype G := Fintype.ofFinite G
   exact ⟨Fintype.card G, by rintro _ ⟨H, _, rfl⟩; exact Finset.card_le_univ H⟩
 
@@ -551,10 +597,9 @@ attained as the greatest element of `{#H | (H : Finset G) (_ : Finset.IsThreeZer
 theorem isGreatest_maxThreeZeroSumFreeCard {G : Type*} [AddCommMonoid G] [Finite G] :
     IsGreatest {#H | (H : Finset G) (_ : Finset.IsThreeZeroSumFree H)}
       (maxThreeZeroSumFreeCard G) := by
-  have hne : {#H | (H : Finset G) (_ : Finset.IsThreeZeroSumFree H)}.Nonempty :=
-    ⟨0, ∅, Finset.isThreeZeroSumFree_empty, Finset.card_empty⟩
-  have hbdd := bddAbove_threeZeroSumFreeCard_set (G := G)
-  exact ⟨Nat.sSup_mem hne hbdd, fun _ hc ↦ le_csSup hbdd hc⟩
+  simpa [Finset.isThreeZeroSumFree_iff_isZeroSumFree_three,
+    maxThreeZeroSumFreeCard_eq_maxZeroSumFreeCard_three] using
+    isGreatest_maxZeroSumFreeCard (G := G) (k := 3) (by decide)
 
 end FiniteExtremalProps
 
@@ -574,20 +619,13 @@ theorem IsZeroSumFree.card_le_maxZeroSumFreeCard {G : Type*} [AddCommMonoid G]
 theorem IsThreeZeroSumFree.card_le_maxThreeZeroSumFreeCard {G : Type*}
     [AddCommMonoid G] [Finite G] {H : Finset G} (hH : Finset.IsThreeZeroSumFree H) :
     #H ≤ AddCommMonoid.maxThreeZeroSumFreeCard G :=
-  le_csSup AddCommMonoid.bddAbove_threeZeroSumFreeCard_set ⟨H, hH, rfl⟩
+  (isThreeZeroSumFree_iff_isZeroSumFree_three.mp hH).card_le_maxZeroSumFreeCard
 
 end Finset
 
 namespace AddCommMonoid
 
 section FiniteExtremalProps
-
-/-- Upper-bound characterization of `maxThreeZeroSumFreeCard G` on a finite carrier `G`. -/
-theorem maxThreeZeroSumFreeCard_le_iff {G : Type*} [AddCommMonoid G] [Finite G] {B : ℕ} :
-    maxThreeZeroSumFreeCard G ≤ B ↔ ∀ H : Finset G, Finset.IsThreeZeroSumFree H → #H ≤ B := by
-  refine ⟨fun h H hH ↦ hH.card_le_maxThreeZeroSumFreeCard.trans h, fun h ↦ ?_⟩
-  obtain ⟨H, hH, heq⟩ := (isGreatest_maxThreeZeroSumFreeCard (G := G)).1
-  exact heq ▸ h H hH
 
 /-- Upper-bound characterization of `maxZeroSumFreeCard G k` for `0 < k` on a finite carrier `G`. -/
 theorem maxZeroSumFreeCard_le_iff {G : Type*} [AddCommMonoid G] [Finite G] {k B : ℕ}
@@ -596,6 +634,11 @@ theorem maxZeroSumFreeCard_le_iff {G : Type*} [AddCommMonoid G] [Finite G] {k B 
   refine ⟨fun h H hH ↦ hH.card_le_maxZeroSumFreeCard.trans h, fun h ↦ ?_⟩
   obtain ⟨H, hH, heq⟩ := (isGreatest_maxZeroSumFreeCard (G := G) hk).1
   exact heq ▸ h H hH
+
+/-- Upper-bound characterization of `maxThreeZeroSumFreeCard G` on a finite carrier `G`. -/
+theorem maxThreeZeroSumFreeCard_le_iff {G : Type*} [AddCommMonoid G] [Finite G] {B : ℕ} :
+    maxThreeZeroSumFreeCard G ≤ B ↔ ∀ H : Finset G, Finset.IsThreeZeroSumFree H → #H ≤ B :=
+  maxZeroSumFreeCard_le_iff (by decide)
 
 variable {G : Type*} [AddCommMonoid G] [Fintype G]
 
@@ -612,9 +655,8 @@ theorem maxZeroSumFreeCard_le_card (k : ℕ) :
 
 /-- Upper bound `maxThreeZeroSumFreeCard G ≤ Fintype.card G`. -/
 theorem maxThreeZeroSumFreeCard_le_card :
-    maxThreeZeroSumFreeCard G ≤ Fintype.card G := by
-  rw [maxThreeZeroSumFreeCard_eq_maxZeroSumFreeCard_three]
-  exact maxZeroSumFreeCard_le_card 3
+    maxThreeZeroSumFreeCard G ≤ Fintype.card G :=
+  maxZeroSumFreeCard_le_card 3
 
 /-- If `Fintype.card G ≤ 2`, then the entire group `Finset.univ` is `3`-zero-sum-free, so
 `maxThreeZeroSumFreeCard G = Fintype.card G`. -/
@@ -710,14 +752,14 @@ private lemma card_odd_zmod_two_pow {k : ℕ} (hk : 1 ≤ k) :
   have hpow : 2 ^ k = 2 * 2 ^ (k - 1) := by
     rcases Nat.exists_eq_add_of_le' hk with ⟨m, rfl⟩
     simp [pow_succ']
-  refine (Finset.card_bij (fun (j : Fin (2 ^ (k - 1))) _ ↦ ((2 * j.1 + 1 : ℕ) : ZMod (2 ^ k)))
+  refine (Finset.card_bij (fun (j : Fin (2 ^ (k - 1))) _ ↦ ((2 * j.val + 1 : ℕ) : ZMod (2 ^ k)))
     (fun j _ ↦ ?_) (fun i _ j _ hij ↦ ?_) (fun x hx ↦ ?_)).symm.trans (Finset.card_fin _)
   · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    have hlt : 2 * j.1 + 1 < 2 ^ k := by omega
+    have hlt : 2 * j.val + 1 < 2 ^ k := by omega
     rw [ZMod.val_natCast_of_lt hlt]
-    exact ⟨j.1, rfl⟩
-  · have hlt_i : 2 * i.1 + 1 < 2 ^ k := by omega
-    have hlt_j : 2 * j.1 + 1 < 2 ^ k := by omega
+    exact ⟨j.val, rfl⟩
+  · have hlt_i : 2 * i.val + 1 < 2 ^ k := by omega
+    have hlt_j : 2 * j.val + 1 < 2 ^ k := by omega
     have hval := congrArg ZMod.val hij
     rw [ZMod.val_natCast_of_lt hlt_i, ZMod.val_natCast_of_lt hlt_j] at hval
     exact Fin.ext (by omega)
@@ -785,12 +827,12 @@ theorem exists_zmod_two_pow_prod_equiv_of_even_card (G : Type u) [AddCommGroup G
     have hdvd_p : 2 ∣ p i₀ := Nat.prime_two.dvd_of_dvd_pow hi₀
     exact ((Nat.dvd_prime (hp i₀)).mp hdvd_p |>.resolve_left (by decide)).symm
   let splitEquiv : (∀ i : ι, ZMod (p i ^ e i)) ≃+
-      ZMod (p i₀ ^ e i₀) × (∀ j : {i : ι // i ≠ i₀}, ZMod (p j.1 ^ e j.1)) :=
+      ZMod (p i₀ ^ e i₀) × (∀ j : {i : ι // i ≠ i₀}, ZMod (p j.val ^ e j.val)) :=
     { toEquiv := Equiv.piSplitAt i₀ (fun i ↦ ZMod (p i ^ e i))
       map_add' := fun f g ↦ by ext <;> rfl }
   let zmodCongr : ZMod (p i₀ ^ e i₀) ≃+ ZMod (2 ^ e i₀) :=
     (ZMod.ringEquivCongr (by rw [hp₀])).toAddEquiv
-  let G₀ : Type := ∀ j : {i : ι // i ≠ i₀}, ZMod (p j.1 ^ e j.1)
+  let G₀ : Type := ∀ j : {i : ι // i ≠ i₀}, ZMod (p j.val ^ e j.val)
   let uliftAddEquiv : G₀ ≃+ ULift.{u} G₀ :=
     { toFun := ULift.up
       invFun := ULift.down
@@ -881,7 +923,7 @@ theorem card_le_half_of_two_nsmul_eq_zero_of_zero_notMem (h2 : ∀ x : G, 2 • 
           x + (x + v) + v = (x + x) + (v + v) := by abel
           _ = 2 • x + 2 • v := by rw [two_nsmul, two_nsmul]
           _ = 0 := by rw [h2 x, h2 v, add_zero]
-      exact hH hxH hxvH hvH hx_ne_xv hxv hxv_ne_v hsum
+      exact (Finset.isThreeZeroSumFree_def H).mp hH hxH hxvH hvH hx_ne_xv hxv hxv_ne_v hsum
     have h2A : 2 * #A ≤ Fintype.card G - 2 := by
       have hunion : #(A ∪ A.map τ) ≤ #U :=
         Finset.card_le_card (Finset.union_subset Finset.inter_subset_right hτU)
@@ -982,7 +1024,9 @@ theorem two_mul_card_sq_le_of_four_nsmul_eq_zero {G : Type*} [AddCommGroup G] [F
             rw [h2, ← neg_add, ← two_nsmul, hneg2]
           have hyA : y ∈ A := Finset.mem_filter.mpr ⟨hyH, hx2y ▸ hxH⟩
           exact Finset.mem_union.mpr (Or.inr (Finset.mem_image.mpr ⟨y, hyA, by rw [hx2y]⟩))
-        · exact False.elim (hH hxH hyH hzH hxy (Ne.symm hzx) (Ne.symm hzy) hsum0)
+        · exact False.elim
+            ((Finset.isThreeZeroSumFree_def H).mp hH hxH hyH hzH hxy (Ne.symm hzx)
+              (Ne.symm hzy) hsum0)
     have hPin_le : #Pin ≤ 2 * #A := by
       calc
         #Pin ≤ #(A.image (fun x ↦ (x, 2 • x)) ∪ A.image (fun y ↦ (2 • y, y))) :=
@@ -1100,6 +1144,7 @@ theorem maxThreeZeroSumFreeCard_fin_two (n : ℕ) [NeZero n] :
     have hHcard : #H = 2 ^ (n - 1) + 1 := by
       rw [Finset.card_insert_of_notMem h0not, hW1card]
     have hHzsf : Finset.IsThreeZeroSumFree H := by
+      rw [Finset.isThreeZeroSumFree_def]
       intro x hx y hy z hz hxy hxz hyz hsum
       have hneg : ∀ w : Fin n → ZMod 2, -w = w := fun w ↦ by
         symm

@@ -43,6 +43,11 @@ In Fenn and Rourke's right-action convention, an augmented rack consists of a gr
   `Rack.not_isAugmentedMap_const_swap_perm_fin3`,
   `Rack.exists_perm_fin3_isAugmentedMap_and_not`: canonical models, universal enveloping
   realization, and concrete examples and counterexamples on `Equiv.Perm (Fin 3)`.
+
+## References
+
+* Masahico Saito, Emanuele Zappala, *Yang-Baxter Solutions from Categorical Augmented Racks*,
+  arXiv:2312.01033 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1135,7 +1140,7 @@ private lemma toEnvelGroup_envelAction (w : EnvelGroup R) (x : R) :
     toEnvelGroup.map.symm.injective <| DFunLike.ext _ _ fun z ↦
       congrArg Subtype.val (DFunLike.congr_fun (toEnvelGroup.univ R K f) z)
   have hw : ((toEnvelGroup.map f w : K) : EnvelGroup R) = w := DFunLike.congr_fun hsec w
-  simpa only [hw] using (toEnvelGroup.map f w).2 x
+  simpa only [hw] using (toEnvelGroup.map f w).property x
 
 variable (R) in
 /-- Universal augmentation `EnvelRight R → EnvelGroup R` given by `x ↦ (toEnvelGroup R x.val)⁻¹`. -/

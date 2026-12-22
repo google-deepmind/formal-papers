@@ -5,6 +5,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 import Mathlib.MeasureTheory.Constructions.Polish.EmbeddingReal
 import Mathlib.MeasureTheory.OuterMeasure.BorelCantelli
+import Mathlib.Topology.Baire.CompleteMetrizable
 
 /-!
 # Skew-Product Extensions and Product Measure-Algebra Embeddings
@@ -41,6 +42,11 @@ automorphisms over a finite or standard probability space `(Ω, μ)`:
   `skewProdAut_one_eq_prodHom`, `inv_realization_alg`, `skewProdAut_mul_of_realization`,
   `skewProdAut_inv_of_realization`, `skewProdAut_conj_of_realization`,
   `ae_eq_of_skewProdAut_eq`, `integral_dist_skewProdAut_sndProd`.
+
+## References
+
+* D. K. Kozyreva, V. V. Ryzhikov, *Generic extensions are recurrent for aperiodic probability
+  automorphisms*, arXiv:2510.16006 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -70,15 +76,16 @@ private lemma univ_prod_symmDiff {A B : Set Ω} :
 `[A ×ˢ Set.univ]`. -/
 @[expose] noncomputable def fstProd (μ : Measure Ω) [IsFiniteMeasure μ] :
     MeasureAlgebra μ →o MeasureAlgebra (μ.prod μ) where
-  toFun := Quotient.map (fun A ↦ ⟨A.1 ×ˢ univ, A.2.prod MeasurableSet.univ⟩) fun A B h ↦ by
-    change (μ.prod μ) ((A.1 ×ˢ univ) ∆ (B.1 ×ˢ univ)) = 0
+  toFun := Quotient.map (fun A ↦ ⟨A.val ×ˢ univ, A.property.prod MeasurableSet.univ⟩) fun A B h ↦ by
+    change (μ.prod μ) ((A.val ×ˢ univ) ∆ (B.val ×ˢ univ)) = 0
     rw [prod_symmDiff_univ, Measure.prod_prod, MeasureAlgebra.setoid_rel_iff.mp h, zero_mul]
   monotone' {q₁ q₂} h := by
     induction q₁ using Quotient.ind with | _ A =>
     induction q₂ using Quotient.ind with | _ B =>
-    change (μ.prod μ) ((A.1 ×ˢ univ) \ (B.1 ×ˢ univ)) = 0
-    have hAB : μ (A.1 \ B.1) = 0 := h
-    rw [show (A.1 ×ˢ (univ : Set Ω)) \ (B.1 ×ˢ univ) = (A.1 \ B.1) ×ˢ univ by ext ⟨x, y⟩; simp,
+    change (μ.prod μ) ((A.val ×ˢ univ) \ (B.val ×ˢ univ)) = 0
+    have hAB : μ (A.val \ B.val) = 0 := h
+    rw [show (A.val ×ˢ (univ : Set Ω)) \ (B.val ×ˢ univ) =
+        (A.val \ B.val) ×ˢ univ by ext ⟨x, y⟩; simp,
       Measure.prod_prod, hAB, zero_mul]
 
 /-- Right product embedding `MeasureAlgebra μ →o MeasureAlgebra (μ.prod μ)` sending `[B]` to
@@ -86,16 +93,17 @@ private lemma univ_prod_symmDiff {A B : Set Ω} :
 @[expose] noncomputable def sndProd (μ : Measure Ω) [IsFiniteMeasure μ] :
     MeasureAlgebra μ →o MeasureAlgebra (μ.prod μ) where
   toFun := Quotient.map
-      (fun B ↦ ⟨univ ×ˢ B.1, (MeasurableSet.univ : MeasurableSet (univ : Set Ω)).prod B.2⟩)
+      (fun B ↦ ⟨univ ×ˢ B.val, (MeasurableSet.univ : MeasurableSet (univ : Set Ω)).prod B.property⟩)
       fun A B h ↦ by
-    change (μ.prod μ) ((univ ×ˢ A.1) ∆ (univ ×ˢ B.1)) = 0
+    change (μ.prod μ) ((univ ×ˢ A.val) ∆ (univ ×ˢ B.val)) = 0
     rw [univ_prod_symmDiff, Measure.prod_prod, MeasureAlgebra.setoid_rel_iff.mp h, mul_zero]
   monotone' {q₁ q₂} h := by
     induction q₁ using Quotient.ind with | _ A =>
     induction q₂ using Quotient.ind with | _ B =>
-    change (μ.prod μ) ((univ ×ˢ A.1) \ (univ ×ˢ B.1)) = 0
-    have hAB : μ (A.1 \ B.1) = 0 := h
-    rw [show ((univ : Set Ω) ×ˢ A.1) \ (univ ×ˢ B.1) = univ ×ˢ (A.1 \ B.1) by ext ⟨x, y⟩; simp,
+    change (μ.prod μ) ((univ ×ˢ A.val) \ (univ ×ˢ B.val)) = 0
+    have hAB : μ (A.val \ B.val) = 0 := h
+    rw [show ((univ : Set Ω) ×ˢ A.val) \ (univ ×ˢ B.val) =
+        univ ×ˢ (A.val \ B.val) by ext ⟨x, y⟩; simp,
       Measure.prod_prod, hAB, mul_zero]
 
 /-- Definitional unfolding of `MeasureTheory.MeasureAlgebra.fstProd` on measurable sets. -/
@@ -457,7 +465,7 @@ private theorem exists_jointly_measurable_slice_of_measurable {P Ω : Type*}
       ∀ p : P, MeasureAlgebra.mk μ (Prod.mk p ⁻¹' E) (measurable_prodMk_left hE) = ψ p := by
   let d := denseSeq (MeasureAlgebra μ)
   have hd : DenseRange d := denseRange_denseSeq (MeasureAlgebra μ)
-  let D : ℕ → Set Ω := fun m ↦ (Quotient.out (d m)).1
+  let D : ℕ → Set Ω := fun m ↦ (Quotient.out (d m)).val
   let B : ℕ → ℕ → Set P := fun k m ↦ ψ ⁻¹' Metric.ball (d m) ((1 / 2 : ℝ) ^ k)
   let V : ℕ → ℕ → Set P := fun k m ↦ B k m \ ⋃ j < m, B k j
   have hV_meas : ∀ k m, MeasurableSet (V k m) := fun k m ↦ (hψ _ Metric.isOpen_ball).diff
@@ -466,7 +474,7 @@ private theorem exists_jointly_measurable_slice_of_measurable {P Ω : Type*}
   let E : Set (P × Ω) := ⋂ N : ℕ, ⋃ k ≥ N, S k
   have hE_meas : MeasurableSet E := MeasurableSet.iInter fun N ↦ MeasurableSet.iUnion fun k ↦
     MeasurableSet.iUnion fun _ ↦
-      MeasurableSet.iUnion fun m ↦ (hV_meas k m).prod (Quotient.out (d m)).2
+      MeasurableSet.iUnion fun m ↦ (hV_meas k m).prod (Quotient.out (d m)).property
   refine ⟨E, hE_meas, fun p ↦ ?_⟩
   classical
   have hex_m : ∀ k : ℕ, ∃ m : ℕ, p ∈ B k m := fun k ↦ Metric.mem_closure_range_iff.mp
@@ -481,18 +489,18 @@ private theorem exists_jointly_measurable_slice_of_measurable {P Ω : Type*}
     · exact hω
     · exact False.elim (hm.2 (mem_iUnion.mpr
         ⟨idx k, mem_iUnion.mpr ⟨hgt, Nat.find_spec (hex_m k)⟩⟩))
-  let Ap : Set Ω := (Quotient.out (ψ p)).1
-  have hAp_mk : MeasureAlgebra.mk μ Ap (Quotient.out (ψ p)).2 = ψ p := Quotient.out_eq (ψ p)
+  let Ap : Set Ω := (Quotient.out (ψ p)).val
+  have hAp_mk : MeasureAlgebra.mk μ Ap (Quotient.out (ψ p)).property = ψ p := Quotient.out_eq (ψ p)
   have hdist_lt : ∀ k, μ ((Prod.mk p ⁻¹' S k) ∆ Ap) ≤ ENNReal.ofReal ((1 / 2 : ℝ) ^ k) := fun k ↦ by
     rw [hslice_S k, ← ENNReal.ofReal_toReal (measure_ne_top μ _)]
     refine ENNReal.ofReal_le_ofReal ?_
     have hlt : dist (ψ p) (d (idx k)) < (1 / 2 : ℝ) ^ k := Nat.find_spec (hex_m k)
-    have hBk : MeasureAlgebra.mk μ (D (idx k)) (Quotient.out (d (idx k))).2 = d (idx k) :=
+    have hBk : MeasureAlgebra.mk μ (D (idx k)) (Quotient.out (d (idx k))).property = d (idx k) :=
       Quotient.out_eq (d (idx k))
     have hdist_eq : dist (ψ p) (d (idx k)) = (μ (D (idx k) ∆ Ap)).toReal := by
       calc dist (ψ p) (d (idx k))
-          = dist (MeasureAlgebra.mk μ Ap (Quotient.out (ψ p)).2)
-              (MeasureAlgebra.mk μ (D (idx k)) (Quotient.out (d (idx k))).2) := by
+          = dist (MeasureAlgebra.mk μ Ap (Quotient.out (ψ p)).property)
+              (MeasureAlgebra.mk μ (D (idx k)) (Quotient.out (d (idx k))).property) := by
                 rw [hAp_mk, hBk]
         _ = (μ (Ap ∆ D (idx k))).toReal := by
               rw [MeasureAlgebra.dist_eq, ← MeasureAlgebra.mk_symmDiff, MeasureAlgebra.measure_mk]
@@ -1154,8 +1162,8 @@ theorem ae_eq_of_skewProdAut_eq [StandardBorelSpace Ω] {μ : Measure Ω} [IsPro
   let r₁ := chooseSkewRealization S τ₁ hτ₁
   let r₂ := chooseSkewRealization S τ₂ hτ₂
   have hpt : ∀ n : ℕ, (fun x ↦ τ₁ x (d n)) =ᵐ[μ] (fun x ↦ τ₂ x (d n)) := fun n ↦ by
-    let B : Set Ω := (Quotient.out (d n)).1
-    have hB : MeasurableSet B := (Quotient.out (d n)).2
+    let B : Set Ω := (Quotient.out (d n)).val
+    have hB : MeasurableSet B := (Quotient.out (d n)).property
     have hB_mk : MeasureAlgebra.mk μ B hB = d n := Quotient.out_eq (d n)
     have hsnd_eq : skewProdAut S τ₁ hτ₁ (MeasureAlgebra.sndProd μ (d n)) =
         skewProdAut S τ₂ hτ₂ (MeasureAlgebra.sndProd μ (d n)) := by rw [h]

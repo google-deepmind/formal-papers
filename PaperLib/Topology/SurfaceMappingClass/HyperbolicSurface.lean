@@ -145,7 +145,7 @@ theorem stabilizer_hyperbolicSurfaceGroup_eq_bot (g : ℕ) (hg : 2 ≤ g) (z : �
   rcases hwcase with ⟨j, hj⟩ | ⟨i, _, _, _, hself, _, _⟩
   · have hstab_w : MulAction.stabilizer (hyperbolicSurfaceGroup g hg) w = ⊥ := by
       rw [Subgroup.eq_bot_iff_forall]; intro γ hγ
-      have hmem := (sp.smul_eq_self_iff_mem_zpowers_cycleMap hj hmap hdisj γ.2).mp
+      have hmem := (sp.smul_eq_self_iff_mem_zpowers_cycleMap hj hmap hdisj γ.property).mp
         (MulAction.mem_stabilizer_iff.mp hγ)
       rw [hyperbolicCommPairing_cycleMap_eq_one g hg j, Subgroup.zpowers_one_eq_bot,
         Subgroup.mem_bot] at hmem
@@ -201,7 +201,7 @@ instance instPathConnectedSpaceHyperbolicSurface (g : ℕ) (hg : 2 ≤ g) :
       have hpcB : IsPathConnected (Metric.ball (0 : ℂ) 1) :=
         (convex_ball 0 1).isPathConnected ⟨0, by simp⟩
       refine ⟨⟨0, by simp⟩, trivial, fun y _ ↦ ?_⟩
-      obtain ⟨γ, hγ⟩ := hpcB.joinedIn 0 (by simp) y.1 y.2
+      obtain ⟨γ, hγ⟩ := hpcB.joinedIn 0 (by simp) y.val y.property
       exact ⟨{ toFun := fun t ↦ ⟨γ t, hγ t⟩
                continuous_toFun := γ.continuous.subtype_mk hγ
                source' := Subtype.ext γ.source
@@ -224,7 +224,7 @@ private theorem scaled_regularPolygon_mem_ball {g : ℕ} (hg : 2 ≤ g)
   have hRk0 := hyperbolicCommKleinRadius_pos hg; have hRk1 := hyperbolicCommKleinRadius_lt_one hg
   have hle : ‖(x : ℂ)‖ ≤ 1 := mem_closedBall_zero_iff.mp <|
     convexHull_min (by rintro _ ⟨k, rfl⟩; simp [norm_regularPolyVertex (4 * g) k])
-      (convex_closedBall 0 1) x.2
+      (convex_closedBall 0 1) x.property
   rw [mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg hRk0.le]; nlinarith
 
 private theorem scaled_regularPolygon_mem_carrier {g : ℕ} [NeZero g] (hg : 2 ≤ g)
@@ -235,7 +235,7 @@ private theorem scaled_regularPolygon_mem_carrier {g : ℕ} [NeZero g] (hg : 2 �
   rw [CompactConvexPolygon.carrier_toConvexPolygon]
   obtain ⟨z, hz, hzk⟩ : (hyperbolicCommKleinRadius g : ℝ) • (x : ℂ) ∈
       (fun z : ℍ ↦ (kleinHomeomorph z : ℂ)) '' (hyperbolicCommPolygon g hg).carrier := by
-    rw [hyperbolicCommPolygon_carrier_klein g hg]; exact ⟨x.1, x.2, rfl⟩
+    rw [hyperbolicCommPolygon_carrier_klein g hg]; exact ⟨x.val, x.property, rfl⟩
   have hzeq : kleinHomeomorph.symm ⟨(hyperbolicCommKleinRadius g : ℝ) • (x : ℂ),
       scaled_regularPolygon_mem_ball hg x⟩ = z :=
     kleinHomeomorph.injective (Subtype.ext
@@ -250,7 +250,8 @@ private theorem unscaled_carrier_mem_regularPolygon {g : ℕ} [NeZero g] (hg : 2
   obtain ⟨w, hw, hwk⟩ : (kleinHomeomorph (z : ℍ) : ℂ) ∈
       (hyperbolicCommKleinRadius g : ℝ) • regularPolygon (4 * g) := by
     rw [← hyperbolicCommPolygon_carrier_klein g hg]
-    exact ⟨z.1, CompactConvexPolygon.carrier_toConvexPolygon (hyperbolicCommPolygon g hg) ▸ z.2,
+    exact ⟨z.val, CompactConvexPolygon.carrier_toConvexPolygon
+        (hyperbolicCommPolygon g hg) ▸ z.property,
       rfl⟩
   have : ((hyperbolicCommKleinRadius g)⁻¹ : ℝ) • (kleinHomeomorph (z : ℍ) : ℂ) = w := by
     rw [← hwk, smul_smul, inv_mul_cancel₀ hRk0, one_smul]
@@ -286,11 +287,11 @@ private def regularPolygonHomeomorphHyperbolicCommPolygon (g : ℕ) [NeZero g] (
   continuous_toFun := by
     apply Continuous.subtype_mk
     exact kleinHomeomorph.symm.continuous.comp
-      (Continuous.subtype_mk (continuous_subtype_val.const_smul (hyperbolicCommKleinRadius g)) _)
+      (Continuous.subtype_mk (continuous_subtypeVal.const_smul (hyperbolicCommKleinRadius g)) _)
   continuous_invFun := by
     apply Continuous.subtype_mk
-    exact (continuous_subtype_val.comp
-      (kleinHomeomorph.continuous.comp continuous_subtype_val)).const_smul
+    exact (continuous_subtypeVal.comp
+      (kleinHomeomorph.continuous.comp continuous_subtypeVal)).const_smul
       (hyperbolicCommKleinRadius g)⁻¹
 
 /-- Explicit homeomorphism from the canonical Euclidean commutator `4g`-gon quotient
@@ -363,7 +364,7 @@ def commPolygonQuotientHomeomorphHyperbolicSurface (g : ℕ) [NeZero g] (hg : 2 
             Relation.EqvGen.trans _ _ _ (ih1 ha ((hpres a b hab).1 ha))
               (ih2 ((hpres a b hab).1 ha) hc)) hzw
       simpa only [Subtype.coe_eta, Homeomorph.symm_apply_apply] using
-        hgen (Φ x) (Φ y) h (Φ x).2 (Φ y).2
+        hgen (Φ x) (Φ y) h (Φ x).property (Φ y).property
   exact (Homeomorph.Quotient.congr Φ hiff).trans
     (sp.carrierQuotientHomeomorph (fun i ↦ Subgroup.subset_closure (Set.mem_range_self i))
       (hyperbolicSurfaceGroup_locallyFinite g hg) (hyperbolicSurfaceGroup_disjoint_interior g hg))
@@ -463,7 +464,7 @@ def cayleyBoundaryEquiv : OnePoint ℝ ≃ Metric.sphere (0 : ℂ) 1 where
     · simp only [h, ↓reduceIte]; apply Subtype.ext
       have hu1 : 1 - (u : ℂ) ≠ 0 := sub_ne_zero.mpr (Ne.symm h)
       have hunorm : Complex.normSq (u : ℂ) = 1 := by
-        rw [← Complex.sq_norm, mem_sphere_zero_iff_norm.mp u.2, one_pow]
+        rw [← Complex.sq_norm, mem_sphere_zero_iff_norm.mp u.property, one_pow]
       have hreal : Complex.I * (1 + (u : ℂ)) / (1 - (u : ℂ)) =
           ((Complex.I * (1 + (u : ℂ)) / (1 - (u : ℂ))).re : ℂ) := by
         apply Complex.ext

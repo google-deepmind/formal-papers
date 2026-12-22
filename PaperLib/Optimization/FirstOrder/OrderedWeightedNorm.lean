@@ -41,6 +41,11 @@ decomposition, symmetric-gauge invariance, and sharp Chebyshev and top-weight no
   `Optimization.exists_not_chebyshev_lower_without_antitone`,
   `Optimization.exists_topKSqNormSq_equality_witnesses`,
   `Optimization.exists_orderedWeightedNorm_zero_weight_witness`.
+
+## References
+
+* Wenyu Chen, Rahul Mazumder, *Subgradient Regularized Multivariate Convex Regression at Scale*,
+  arXiv:2005.11588 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -737,13 +742,13 @@ theorem isSymmetricGauge_orderedWeighted {N : ℕ} (w : ℕ → ℝ)
     ((orderedWeightedSeminorm (ι := Fin N) w hw_anti hw_nonneg).comp
       (WithLp.linearEquiv 2 ℝ (Fin N → ℝ)).symm.toLinearMap).IsSymmetricGauge where
   map_comp_perm σ x := by
-    simp only [Seminorm.comp_apply, LinearEquiv.coe_coe, WithLp.coe_symm_linearEquiv,
+    simp only [Seminorm.comp_apply, LinearEquiv.coe_toLinearMap, WithLp.coe_symm_linearEquiv,
       orderedWeightedSeminorm_apply, orderedWeightedNorm_def]
     rw [show WithLp.toLp 2 (x ∘ ⇑σ) = WithLp.toLp 2 (fun i ↦ (WithLp.toLp 2 x) (σ i)) from rfl,
       orderedWeightedNormSq_comp_perm]
   map_update_neg x i := by
     classical
-    simp only [Seminorm.comp_apply, LinearEquiv.coe_coe, WithLp.coe_symm_linearEquiv,
+    simp only [Seminorm.comp_apply, LinearEquiv.coe_toLinearMap, WithLp.coe_symm_linearEquiv,
       orderedWeightedSeminorm_apply, orderedWeightedNorm_def]
     let s : Fin N → ℝ := Function.update (fun _ ↦ 1) i (-1)
     have hs : ∀ j, |s j| = 1 := fun j ↦ by by_cases hj : j = i <;> simp [s, hj]

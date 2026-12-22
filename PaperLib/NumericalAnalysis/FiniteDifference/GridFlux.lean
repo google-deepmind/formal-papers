@@ -4,6 +4,8 @@ public import PaperLib.NumericalAnalysis.TimeIntegration.RungeKutta
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.Matrix.Normed
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
+
 /-!
 # Multi-Dimensional Cartesian Finite-Difference Operators, Conservation Fluxes, and Upwind Schemes
 
@@ -22,7 +24,6 @@ with SSP-RK3 (TVDRK3) convex-invariant stability.
 * `NumericalAnalysis.abs_centralDiffGrad_sub_gradient_le`,
   `NumericalAnalysis.norm_centralDiffGrad_sub_gradient_le`,
   `NumericalAnalysis.norm_centralDiffHessian_sub_le`,
-  `NumericalAnalysis.linfty_opNorm_le_of_entry_le`,
   `NumericalAnalysis.matrix_isUnit_and_inv_sub_inv_le`.
 * `NumericalAnalysis.laxFriedrichsNumFlux`, `NumericalAnalysis.laxFriedrichsDivOp`,
   `NumericalAnalysis.laxFriedrichsEulerStep`, `NumericalAnalysis.laxFriedrichsNumFlux_diag`,
@@ -45,6 +46,11 @@ with SSP-RK3 (TVDRK3) convex-invariant stability.
   `NumericalAnalysis.upwindAdvectionStep_1D_cfl_two_not_mem_Icc`,
   `NumericalAnalysis.upwindAdvectionStep_2D_cfl_one_mem_Icc`,
   `NumericalAnalysis.upwindAdvectionStep_2D_cfl_two_not_mem_Icc`.
+
+## References
+
+* Ashkan Javaherian, Ben Cox, *Ray-based inversion accounting for scattering for biomedical
+  ultrasound computed tomography*, arXiv:2105.14098 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -653,21 +659,6 @@ theorem norm_centralDiffHessian_sub_le {d : ℕ} {f : EuclideanSpace ℝ (Fin d)
 section MatrixPerturbation
 open scoped Matrix.Norms.Operator
 
-/-- Entrywise-to-$L^\infty$-operator-norm bound: if `∀ i j, |A i j| ≤ C` (`0 ≤ C`), then
-`‖A‖ ≤ d * C` under `Matrix.Norms.Operator`. -/
-theorem linfty_opNorm_le_of_entry_le {d : ℕ} {A : Matrix (Fin d) (Fin d) ℝ} {C : ℝ}
-    (hC : 0 ≤ C) (hA : ∀ i j : Fin d, |A i j| ≤ C) : ‖A‖ ≤ (d : ℝ) * C := by
-  rw [Matrix.linfty_opNorm_def]
-  have hle : (Finset.univ.sup fun i : Fin d ↦ ∑ j : Fin d, ‖A i j‖₊) ≤
-      ⟨(d : ℝ) * C, by positivity⟩ := Finset.sup_le fun i _ ↦ by
-    change ((∑ j : Fin d, ‖A i j‖₊ : NNReal) : ℝ) ≤ (d : ℝ) * C
-    rw [NNReal.coe_sum]
-    calc (∑ j : Fin d, (‖A i j‖₊ : ℝ)) = ∑ j : Fin d, |A i j| := by
-          exact Finset.sum_congr rfl fun j _ ↦ Real.norm_eq_abs (A i j)
-      _ ≤ ∑ _j : Fin d, C := Finset.sum_le_sum fun j _ ↦ hA i j
-      _ = (d : ℝ) * C := by simp
-  exact_mod_cast hle
-
 /-- Quantitative Neumann-series matrix-inverse perturbation bound under `Matrix.Norms.Operator`:
 if `A` is invertible with `‖A⁻¹‖ ≤ M` and `M * ‖B - A‖ ≤ 1 / 2`, then `B` is invertible,
 `‖B⁻¹‖ ≤ 2 * M`, and `‖B⁻¹ - A⁻¹‖ ≤ 2 * M ^ 2 * ‖B - A‖`. -/
@@ -868,7 +859,7 @@ theorem sum_laxFriedrichsDivOp_eq_boundary_flux
     (∑ idx : ∀ k : Fin d, Fin (N k),
         laxFriedrichsDivOp F α dx u (gridPoint dx x₀ (fun k ↦ (idx k : ℤ)))) =
       ∑ k : Fin d,
-        (∑ idx : ∀ j : {j : Fin d // j ≠ k}, Fin (N j.1),
+        (∑ idx : ∀ j : {j : Fin d // j ≠ k}, Fin (N j.val),
           let base : EuclideanSpace ℝ (Fin d) :=
             gridPoint dx x₀ (fun j ↦ if h : j = k then 0 else (idx ⟨j, h⟩ : ℤ))
           (laxFriedrichsNumFlux F α k (gridShift dx k ((N k : ℤ) - 1) base)
@@ -878,14 +869,14 @@ theorem sum_laxFriedrichsDivOp_eq_boundary_flux
               (u (gridShift dx k (-1) base)) (u base)) / dx) := by
   simp_rw [laxFriedrichsDivOp_apply]; rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  let e : (∀ j : Fin d, Fin (N j)) ≃ (∀ j : {j : Fin d // j ≠ k}, Fin (N j.1)) × Fin (N k) :=
-    { toFun := fun idx ↦ (fun j ↦ idx j.1, idx k)
+  let e : (∀ j : Fin d, Fin (N j)) ≃ (∀ j : {j : Fin d // j ≠ k}, Fin (N j.val)) × Fin (N k) :=
+    { toFun := fun idx ↦ (fun j ↦ idx j.val, idx k)
       invFun := fun p j ↦ if h : j = k then h ▸ p.2 else p.1 ⟨j, h⟩
       left_inv := fun idx ↦ funext fun j ↦ by
         dsimp only; split_ifs with h
         · subst h; rfl
         · rfl
-      right_inv := fun p ↦ Prod.ext (funext fun j ↦ by simp [j.2]) (by simp) }
+      right_inv := fun p ↦ Prod.ext (funext fun j ↦ by simp [j.property]) (by simp) }
   rw [Fintype.sum_equiv e _ (fun p ↦
       let base := gridPoint dx x₀ (fun j ↦ if h : j = k then 0 else (p.1 ⟨j, h⟩ : ℤ))
       (laxFriedrichsNumFlux F α k (gridShift dx k (p.2 : ℤ) base)

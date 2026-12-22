@@ -105,7 +105,7 @@ theorem IsLinearDisjointFamily.linearIndependent_prod {ι : Type w} [Fintype ι]
     {κ : ι → Type*} (v : ∀ i, κ i → E i) (hv : ∀ i, LinearIndependent K (v i)) :
     LinearIndependent K (fun f : ∀ i, κ i ↦ ∏ i, ((v i (f i) : E i) : L)) := by
   let κ' : ι → Type v := fun i ↦ Set.range (v i)
-  let v' : ∀ i, κ' i → E i := fun i x ↦ x.1
+  let v' : ∀ i, κ' i → E i := fun i x ↦ x.val
   have hv' : ∀ i, LinearIndependent K (v' i) := fun i ↦
     (hv i).linearIndepOn_id.linearIndependent_restrict
   have hli := hE v' hv'
@@ -121,7 +121,7 @@ theorem IsLinearDisjointFamily.of_le {ι : Type w} [Fintype ι]
     {E F : ι → IntermediateField K L} (hF : IsLinearDisjointFamily F) (hEF : ∀ i, E i ≤ F i) :
     IsLinearDisjointFamily E := by
   intro κ v hv
-  let w : ∀ i, κ i → F i := fun i j ↦ ⟨(v i j : L), hEF i (v i j).2⟩
+  let w : ∀ i, κ i → F i := fun i j ↦ ⟨(v i j : L), hEF i (v i j).property⟩
   have hw : ∀ i, LinearIndependent K (w i) := by
     intro i
     refine .of_comp (F i).val.toLinearMap ?_
@@ -158,7 +158,7 @@ theorem isLinearDisjointFamily_congr {ι ι' : Type*} [Fintype ι] [Fintype ι']
     let v' : ∀ i', κ' i' → E i' := fun i' j ↦
       ⟨((v (e.symm i') j : (E ∘ e) (e.symm i')) : L), by
         have hmem : ((v (e.symm i') j : (E ∘ e) (e.symm i')) : L) ∈ E (e (e.symm i')) :=
-          (v (e.symm i') j).2
+          (v (e.symm i') j).property
         simpa [e.apply_symm_apply] using hmem⟩
     have hv' : ∀ i', LinearIndependent K (v' i') := by
       intro i'
@@ -240,8 +240,8 @@ private lemma span_biSup_prod_of_isAlgebraic {ι : Type*} (E : ι → Intermedia
     {κ : ι → Type*} (v : ∀ i, κ i → E i)
     (hspan : ∀ i ∈ s, Submodule.span K (Set.range (v i)) = ⊤) :
     (⨆ i ∈ s, E i).toSubalgebra.toSubmodule =
-      Submodule.span K (Set.range fun f : ∀ i : s, κ i.1 ↦
-        ∏ i : s, ((v i.1 (f i) : E i.1) : L)) := by
+      Submodule.span K (Set.range fun f : ∀ i : s, κ i.val ↦
+        ∏ i : s, ((v i.val (f i) : E i.val) : L)) := by
   classical
   induction s using Finset.induction_on with
   | empty =>
@@ -254,7 +254,7 @@ private lemma span_biSup_prod_of_isAlgebraic {ι : Type*} (E : ι → Intermedia
       rcases hx' with ⟨c, rfl⟩
       rw [← mul_one (algebraMap K L c), ← Algebra.smul_def]
       refine Submodule.smul_mem _ c (Submodule.subset_span ?_)
-      refine ⟨fun i ↦ False.elim (Finset.notMem_empty i.1 i.2), ?_⟩
+      refine ⟨fun i ↦ False.elim (Finset.notMem_empty i.val i.property), ?_⟩
       simp
     · refine Submodule.span_le.2 ?_
       rintro x ⟨f, rfl⟩
@@ -288,9 +288,9 @@ private lemma span_biSup_prod_of_isAlgebraic {ι : Type*} (E : ι → Intermedia
       · intro x hx
         rw [hmap] at hx
         rcases hx with ⟨y, rfl⟩
-        exact y.2
+        exact y.property
     let emb : {x // x ∈ s} ↪ {x // x ∈ insert a s} :=
-      ⟨fun i ↦ ⟨i.1, Finset.mem_insert_of_mem i.2⟩,
+      ⟨fun i ↦ ⟨i.val, Finset.mem_insert_of_mem i.property⟩,
         fun ⟨_, _⟩ ⟨_, _⟩ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
     have hattach : (insert a s).attach =
         insert ⟨a, Finset.mem_insert_self a s⟩ (s.attach.map emb) := by
@@ -312,27 +312,28 @@ private lemma span_biSup_prod_of_isAlgebraic {ι : Type*} (E : ι → Intermedia
     simp only [Set.mem_mul, Set.mem_range]
     constructor
     · rintro ⟨y, ⟨j, rfl⟩, z, ⟨f, rfl⟩, rfl⟩
-      let g : ∀ i : {x // x ∈ insert a s}, κ i.1 := fun i ↦
-        if h : i.1 = a then cast (congrArg κ h.symm) j
-        else f ⟨i.1, (Finset.mem_insert.1 i.2).resolve_left h⟩
+      let g : ∀ i : {x // x ∈ insert a s}, κ i.val := fun i ↦
+        if h : i.val = a then cast (congrArg κ h.symm) j
+        else f ⟨i.val, (Finset.mem_insert.1 i.property).resolve_left h⟩
       refine ⟨g, ?_⟩
       have hprod :
-          (∏ i : {x // x ∈ insert a s}, ((v i.1 (g i) : E i.1) : L)) =
-          ((v a j : E a) : L) * ∏ i : {x // x ∈ s}, ((v i.1 (f i) : E i.1) : L) := by
+          (∏ i : {x // x ∈ insert a s}, ((v i.val (g i) : E i.val) : L)) =
+          ((v a j : E a) : L) * ∏ i : {x // x ∈ s}, ((v i.val (f i) : E i.val) : L) := by
         rw [Finset.prod_coe_sort_eq_attach (insert a s),
           Finset.prod_coe_sort_eq_attach s, hattach, Finset.prod_insert hnotmem, Finset.prod_map]
         congr 1
         · simp [g]
         · refine Finset.prod_congr rfl fun i _ ↦ ?_
-          have hne : (emb i).1 ≠ a := fun h ↦ ha (h ▸ i.2)
+          have hne : (emb i).val ≠ a := fun h ↦ ha (h ▸ i.property)
           simp only [g, dite_eq_right hne]
           rfl
       exact hprod
     · rintro ⟨f, rfl⟩
       refine ⟨((v a (f ⟨a, Finset.mem_insert_self a s⟩) : E a) : L),
         ⟨f ⟨a, Finset.mem_insert_self a s⟩, rfl⟩,
-        ∏ i : {x // x ∈ s}, ((v i.1 (f ⟨i.1, Finset.mem_insert_of_mem i.2⟩) : E i.1) : L),
-        ⟨fun i ↦ f ⟨i.1, Finset.mem_insert_of_mem i.2⟩, rfl⟩, ?_⟩
+        ∏ i : {x // x ∈ s}, ((v i.val (f ⟨i.val,
+          Finset.mem_insert_of_mem i.property⟩) : E i.val) : L),
+        ⟨fun i ↦ f ⟨i.val, Finset.mem_insert_of_mem i.property⟩, rfl⟩, ?_⟩
       rw [Finset.prod_coe_sort_eq_attach (insert a s),
         Finset.prod_coe_sort_eq_attach s, hattach, Finset.prod_insert hnotmem, Finset.prod_map]
       rfl
@@ -360,7 +361,7 @@ theorem span_prod_eq_iSup_of_isAlgebraic {ι : Type*} [Fintype ι]
     exact ((Equiv.subtypeUnivEquiv Finset.mem_univ).prod_comp
       (fun i ↦ ((v i (f ⟨i, Finset.mem_univ i⟩) : E i) : L))).symm
   · rintro ⟨f, rfl⟩
-    refine ⟨fun i ↦ f i.1, ?_⟩
+    refine ⟨fun i ↦ f i.val, ?_⟩
     exact (Equiv.subtypeUnivEquiv Finset.mem_univ).prod_comp
       (fun i ↦ ((v i (f i) : E i) : L))
 
@@ -385,7 +386,7 @@ lemma prod_mem_iSup {ι : Type*} [Fintype ι]
     | empty => simp
     | insert a s ha ih =>
       rw [Finset.prod_insert ha]
-      exact (⨆ i, E i).mul_mem (le_iSup E a (x a).2) ih
+      exact (⨆ i, E i).mul_mem (le_iSup E a (x a).property) ih
   exact hmem Finset.univ
 
 /-- Given a jointly linearly disjoint finite family `E : ι → IntermediateField K L` of
@@ -403,7 +404,7 @@ def IsLinearDisjointFamily.basisProd {ι : Type w} [Fintype ι]
     exact hE.linearIndependent_prod (fun i j ↦ b i j) (fun i ↦ (b i).linearIndependent)
   have hsp : ⊤ ≤ Submodule.span K (Set.range p) := by
     intro x _
-    have hx : (x : L) ∈ (⨆ i, E i).toSubalgebra.toSubmodule := x.2
+    have hx : (x : L) ∈ (⨆ i, E i).toSubalgebra.toSubmodule := x.property
     rw [span_prod_eq_iSup E (fun i j ↦ b i j) (fun i ↦ (b i).span_eq)] at hx
     have hmap : Submodule.map (⨆ i, E i).val.toLinearMap
         (Submodule.span K (Set.range p)) =
@@ -451,7 +452,7 @@ theorem isLinearDisjointFamily_iff_finrank_iSup_eq_prod {ι : Type w} [Fintype �
       ⟨∏ i, ((w i (g i) : E i) : L), prod_mem_iSup E (fun i ↦ w i (g i))⟩
     have hspan_q : (⊤ : Submodule K ↥(⨆ i, E i)) ≤ Submodule.span K (Set.range q) := by
       intro x _
-      have hx : (x : L) ∈ (⨆ i, E i).toSubalgebra.toSubmodule := x.2
+      have hx : (x : L) ∈ (⨆ i, E i).toSubalgebra.toSubmodule := x.property
       rw [span_prod_eq_iSup E (fun i j ↦ w i j) (fun i ↦ (w i).span_eq)] at hx
       have hmap : Submodule.map (⨆ i, E i).val.toLinearMap
           (Submodule.span K (Set.range q)) =

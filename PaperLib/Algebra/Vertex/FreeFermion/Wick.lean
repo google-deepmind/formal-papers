@@ -33,6 +33,11 @@ under standard Lean axioms.
   `FreeFermion.one_sub_single_mul_shiftedTwoPointSeries`: shifted two-point vacuum expectation
   values and formal Laurent generating-series identity
   `(1 - z w) ⟨-r| ψ*(w) ψ(z) |-r⟩ = z^{-r} w^{-r}`.
+
+## References
+
+* Shinsuke Iwao, *On flagged $K$-theoretic symmetric polynomials*, arXiv:2306.00304 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -302,16 +302,17 @@ theorem rigidSectionSubgroup_eq_comap (G : Subgroup (TreeAut X)) (v : List X) :
 vertex section $g \mapsto g|_v$, with inverse $h \mapsto \iota_v(h)$. -/
 noncomputable def rigidVertexStabilizerMulEquiv (G : Subgroup (TreeAut X)) (v : List X) :
     rigidVertexStabilizer G v ≃* rigidSectionSubgroup G v where
-  toFun g := ⟨g.1.restrict v, mem_rigidSectionSubgroup_iff.mpr ⟨g.1, g.2, rfl⟩⟩
-  invFun h := ⟨rigidLift v h.1,
-    Subgroup.mem_comap.mp ((SetLike.ext_iff.mp (rigidSectionSubgroup_eq_comap G v) h.1).mp h.2),
-    fun _ hu ↦ rigidLift_apply_of_not_prefix hu h.1⟩
+  toFun g := ⟨g.val.restrict v, mem_rigidSectionSubgroup_iff.mpr ⟨g.val, g.property, rfl⟩⟩
+  invFun h := ⟨rigidLift v h.val,
+    Subgroup.mem_comap.mp ((SetLike.ext_iff.mp
+        (rigidSectionSubgroup_eq_comap G v) h.val).mp h.property),
+    fun _ hu ↦ rigidLift_apply_of_not_prefix hu h.val⟩
   left_inv g := Subtype.ext
-    (eq_rigidLift_restrict_of_mem_rigidVertexStabilizer_top ⟨Subgroup.mem_top _, g.2.2⟩).symm
-  right_inv h := Subtype.ext (restrict_rigidLift_self v h.1)
+    (eq_rigidLift_restrict_of_mem_rigidVertexStabilizer_top ⟨Subgroup.mem_top _, g.property.2⟩).symm
+  right_inv h := Subtype.ext (restrict_rigidLift_self v h.val)
   map_mul' g₁ g₂ := Subtype.ext <| by
-    have hg₂ : g₂.1 v = v := (rigidVertexStabilizer_le_vertexStabilizer G v g₂.2).2
-    change (g₁.1 * g₂.1).restrict v = g₁.1.restrict v * g₂.1.restrict v
+    have hg₂ : g₂.val v = v := (rigidVertexStabilizer_le_vertexStabilizer G v g₂.property).2
+    change (g₁.val * g₂.val).restrict v = g₁.val.restrict v * g₂.val.restrict v
     rw [restrict_mul, hg₂]
 
 /-- Forward evaluation of `rigidVertexStabilizerMulEquiv G v` takes the section at `v`. -/
@@ -319,13 +320,13 @@ noncomputable def rigidVertexStabilizerMulEquiv (G : Subgroup (TreeAut X)) (v : 
 theorem rigidVertexStabilizerMulEquiv_apply_coe (G : Subgroup (TreeAut X)) (v : List X)
     (g : rigidVertexStabilizer G v) :
     ((rigidVertexStabilizerMulEquiv G v g : rigidSectionSubgroup G v) : TreeAut X) =
-      g.1.restrict v := rfl
+      g.val.restrict v := rfl
 
 /-- Inverse evaluation of `rigidVertexStabilizerMulEquiv G v` applies `rigidLift v`. -/
 @[simp, grind =]
 theorem rigidVertexStabilizerMulEquiv_symm_apply_coe (G : Subgroup (TreeAut X)) (v : List X)
     (h : rigidSectionSubgroup G v) :
-    ((rigidVertexStabilizerMulEquiv G v).symm h : TreeAut X) = rigidLift v h.1 := rfl
+    ((rigidVertexStabilizerMulEquiv G v).symm h : TreeAut X) = rigidLift v h.val := rfl
 
 private theorem not_both_prefix_of_incomparable {v w z : List X} (hvw : ¬ v <+: w)
     (hwv : ¬ w <+: v) (hvz : v <+: z) (hwz : w <+: z) : False := by

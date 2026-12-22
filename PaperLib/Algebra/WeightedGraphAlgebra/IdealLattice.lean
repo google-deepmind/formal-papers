@@ -8,9 +8,9 @@ public import PaperLib.RingTheory.TwoSidedIdeal.Mul
 import Mathlib.Algebra.Field.Rat
 import Mathlib.Algebra.Polynomial.FieldDivision
 import Mathlib.RingTheory.Ideal.Operations
-import Mathlib.RingTheory.Localization.Ideal
 import Mathlib.RingTheory.PrincipalIdealDomain
 import Mathlib.RingTheory.TwoSidedIdeal.BigOperators
+import TauCeti.RingTheory.Localization.PrincipalIdealRing
 
 /-!
 # Ideal Lattice Distributivity and Commutativity for Leavitt Path Algebras
@@ -21,7 +21,8 @@ algebras `Quiver.RowFiniteLeavittPathAlgebra K V` over a field `K`:
 1. **Ideal lattice distributivity for PIDs and Laurent polynomials**:
    Every principal ideal domain has a distributive ideal lattice
    (`isDistribLattice_ideal_of_isPrincipalIdealRing`), and `LaurentPolynomial K` is a PID
-   (`isPrincipalIdealRing_laurentPolynomial`), yielding `isDistribLattice_ideal_laurentPolynomial`.
+   (`isPrincipalIdealRing_laurentPolynomial`, via `IsLocalization.isPrincipalIdealRing`),
+   yielding `isDistribLattice_ideal_laurentPolynomial`.
 2. **Vertex traces (`vertexTrace`, `vertexTraceHS`)**:
    Every two-sided ideal `I` of `RowFiniteLeavittPathAlgebra k V` over a commutative ring `k` has a
    hereditary saturated vertex trace `vertexTrace I = {u : V | vertex u ∈ I}` satisfying
@@ -124,16 +125,9 @@ theorem isDistribLattice_ideal_of_isPrincipalIdealRing {R : Type*} [CommRing R] 
 
 /-- The Laurent polynomial ring `LaurentPolynomial K` over a field `K` is a principal ideal ring. -/
 theorem isPrincipalIdealRing_laurentPolynomial (K : Type w) [Field K] :
-    IsPrincipalIdealRing (LaurentPolynomial K) := by
-  classical
-  refine ⟨fun I ↦ ?_⟩
-  let J : Ideal (Polynomial K) := I.under (Polynomial K)
-  obtain ⟨g, hg⟩ := IsPrincipalIdealRing.principal J
-  refine ⟨algebraMap (Polynomial K) (LaurentPolynomial K) g, ?_⟩
-  rw [← IsLocalization.map_under (Submonoid.powers (Polynomial.X : Polynomial K))
-    (LaurentPolynomial K) I]
-  change Ideal.map (algebraMap (Polynomial K) (LaurentPolynomial K)) J = _
-  rw [hg, Ideal.map_span, Set.image_singleton]
+    IsPrincipalIdealRing (LaurentPolynomial K) :=
+  IsLocalization.isPrincipalIdealRing (Submonoid.powers (Polynomial.X : Polynomial K))
+    (LaurentPolynomial K)
 
 /-- The lattice of ideals of `LaurentPolynomial K` over a field `K` is distributive. -/
 theorem isDistribLattice_ideal_laurentPolynomial (K : Type w) [Field K] :
@@ -451,7 +445,7 @@ theorem map_hereditaryQuotientHom_vertexTraceHS_le_noExitCycleIdeal
     I.map (hereditaryQuotientHom K (vertexTraceHS I)) ≤
       noExitCycleIdeal K (HereditaryCompl (vertexTrace I)) := by
   refine le_noExitCycleIdeal_of_forall_vertex_notMem (hrow.hereditaryCompl _) fun u hu ↦ ?_
-  rw [TwoSidedIdeal.mem_map_iff_of_surjective _ (hereditaryQuotientHom_surjective K _)] at hu
+  rw [TwoSidedIdeal.mem_map_iff_of_surjective (hereditaryQuotientHom_surjective K _)] at hu
   obtain ⟨x, hxI, hx⟩ := hu
   have hsub : hereditaryQuotientHom K (vertexTraceHS I) (x - vertex u.val) = 0 := by
     rw [map_sub, hx, hereditaryQuotientHom_vertex_of_notMem K (vertexTraceHS I) u.notMem, sub_self]
@@ -553,9 +547,9 @@ theorem noExitCycleRep_smul_laurent (γ : NoExitCycleClass V) (x : RowFiniteLeav
     · intro u; simp [incl, sec]
     · intro _ _ e; simp [incl, sec]
     · intro _ _ e; simp [incl, sec]
-  have hx : (sec x).1 = x := DFunLike.congr_fun hcomp x
+  have hx : (sec x).val = x := DFunLike.congr_fun hcomp x
   rw [← hx]
-  exact (sec x).2 f v
+  exact (sec x).property f v
 
 /-- Matrix multiplication formula for the `(p, q)` entry of `noExitCycleRep k γ (a * b)`. -/
 theorem noExitCycleRep_mul_entry (γ : NoExitCycleClass V)
@@ -569,13 +563,14 @@ theorem noExitCycleRep_mul_entry (γ : NoExitCycleClass V)
   set w := noExitCycleRep k γ b (Finsupp.single q 1)
   conv_lhs => rw [← Finsupp.sum_single w]
   rw [Finsupp.sum, map_sum]
-  change (Finsupp.applyAddHom p) (∑ r ∈ w.support, _) = _
+  change (FunLike.evalAddMonoidHom (NoExitTargetPath γ →₀ LaurentPolynomial k) p)
+      (∑ r ∈ w.support, _) = _
   rw [map_sum]
   refine Finset.sum_congr rfl fun r _ ↦ ?_
-  rw [Finsupp.applyAddHom_apply]
+  rw [FunLike.evalAddMonoidHom_apply]
   have hsm : Finsupp.single r (w r) = w r • Finsupp.single r (1 : LaurentPolynomial k) := by
     rw [Finsupp.smul_single, smul_eq_mul, mul_one]
-  rw [hsm, noExitCycleRep_smul_laurent, Finsupp.smul_apply, smul_eq_mul, mul_comm]
+  rw [hsm, noExitCycleRep_smul_laurent, smul_apply, smul_eq_mul, mul_comm]
 
 /-- Helper: sandwiching a finitely supported matrix by two rank-one matrix units extracts a single
 entry. -/
@@ -651,7 +646,7 @@ private theorem noExitCycleRep_realPath_nil' (γ : NoExitCycleClass V)
   rw [hr, Finsupp.single_apply]
   by_cases hpr : p = r
   · subst hpr; simp
-  · rw [ite_eq_right hpr,
+  · rw [ite_eq_right (Ne.symm hpr),
       Matrix.FinSuppMatrix.entry_single_of_ne (fun hc ↦ hpr (Prod.mk.inj hc).1)]
 
 private theorem noExitCycleRep_ghostPath_single' (γ : NoExitCycleClass V)
@@ -701,13 +696,15 @@ private theorem noExitCycleRep_ghost_mul_x_mul_real (γ : NoExitCycleClass V)
   set w := noExitCycleRep k γ x (Finsupp.single q 1)
   conv_lhs => rw [← Finsupp.sum_single w]
   rw [Finsupp.sum, map_sum]
-  change (Finsupp.applyAddHom (NoExitTargetPath.nil γ)) (∑ r ∈ w.support, _) = _
+  change (FunLike.evalAddMonoidHom (NoExitTargetPath γ →₀ LaurentPolynomial k)
+      (NoExitTargetPath.nil γ)) (∑ r ∈ w.support, _) = _
   rw [map_sum]
   have hterm : ∀ r : NoExitTargetPath γ,
-      Finsupp.applyAddHom (NoExitTargetPath.nil γ)
+      FunLike.evalAddMonoidHom (NoExitTargetPath γ →₀ LaurentPolynomial k)
+        (NoExitTargetPath.nil γ)
         (noExitCycleRep k γ (ghostPath p.path) (Finsupp.single r (w r))) =
       if r = p then w p else 0 := fun r ↦ by
-    rw [Finsupp.applyAddHom_apply]
+    rw [FunLike.evalAddMonoidHom_apply]
     have hsm : Finsupp.single r (w r) = w r • Finsupp.single r (1 : LaurentPolynomial k) := by
       rw [Finsupp.smul_single, smul_eq_mul, mul_one]
     rw [hsm, noExitCycleRep_smul_laurent, noExitCycleRep_ghostPath_single']
@@ -1018,7 +1015,7 @@ theorem noExitCycleRep_entry_mem_cycleIdeal
     have heval := congrArg
       (fun T : Module.End K (NoExitTargetPath γ →₀ LaurentPolynomial K) ↦
         T (Finsupp.single (NoExitTargetPath.nil γ) 1) (NoExitTargetPath.nil γ)) h0
-    rw [map_sub, LinearMap.sub_apply, Finsupp.sub_apply, LinearMap.zero_apply, Finsupp.zero_apply,
+    rw [map_sub, LinearMap.sub_apply, sub_apply, LinearMap.zero_apply, zero_apply,
       sub_eq_zero, noExitCycleRep_ghost_mul_x_mul_real, noExitCycleRep_evalLaurent_nil'] at heval
     exact heval
   rwa [hrep_eq]
@@ -1076,10 +1073,10 @@ private theorem twoSidedIdeal_mul_le_of_disjoint_vertexTrace
             (noExitCycleRep_entry_mem_cycleIdeal hrow hγJ hb r pq.2)
         · simp
         · intro a b ha hb
-          rw [map_add, LinearMap.add_apply, Finsupp.add_apply]
+          rw [map_add, LinearMap.add_apply, add_apply]
           exact Submodule.add_mem _ ha hb
         · intro a ha
-          rw [map_neg, LinearMap.neg_apply, Finsupp.neg_apply]
+          rw [map_neg, LinearMap.neg_apply, neg_apply]
           exact Submodule.neg_mem _ ha
       rw [Ideal.mul_comm] at hf_mul
       refine Submodule.mul_induction_on hf_mul (fun g hg h hh ↦ ?_) ?_
@@ -1110,7 +1107,7 @@ theorem twoSidedIdeal_mul_comm
       simp only [Set.mem_inter_iff, mem_vertexTrace_iff, Set.mem_empty_iff_false, iff_false,
         not_and]
       intro huA huB
-      rw [TwoSidedIdeal.mem_map_iff_of_surjective π hsurj] at huA huB
+      rw [TwoSidedIdeal.mem_map_iff_of_surjective hsurj] at huA huB
       obtain ⟨a, haA, ha⟩ := huA
       obtain ⟨b, hbB, hb⟩ := huB
       have ha_sub : a - vertex u.val ∈ vertexIdeal K (H : Set V) := by
@@ -1161,7 +1158,7 @@ theorem isDistribLattice_twoSidedIdeal
   have hmod_J : I.map π ⊓ J.map π ≤ M.map π := by
     intro y hy
     obtain ⟨hyI, hyJ⟩ := (TwoSidedIdeal.mem_inf _).mp hy
-    rw [TwoSidedIdeal.mem_map_iff_of_surjective π hsurj] at hyI hyJ ⊢
+    rw [TwoSidedIdeal.mem_map_iff_of_surjective hsurj] at hyI hyJ ⊢
     obtain ⟨x, hxI, rfl⟩ := hyI
     obtain ⟨w, hwJ, hwx⟩ := hyJ
     have hdiff : x - w ∈ TwoSidedIdeal.ker π := by
@@ -1184,7 +1181,7 @@ theorem isDistribLattice_twoSidedIdeal
   have hmod_L : I.map π ⊓ L.map π ≤ M.map π := by
     intro y hy
     obtain ⟨hyI, hyL⟩ := (TwoSidedIdeal.mem_inf _).mp hy
-    rw [TwoSidedIdeal.mem_map_iff_of_surjective π hsurj] at hyI hyL ⊢
+    rw [TwoSidedIdeal.mem_map_iff_of_surjective hsurj] at hyI hyL ⊢
     obtain ⟨x, hxI, rfl⟩ := hyI
     obtain ⟨w, hwL, hwx⟩ := hyL
     have hdiff : x - w ∈ TwoSidedIdeal.ker π := by
@@ -1206,7 +1203,7 @@ theorem isDistribLattice_twoSidedIdeal
     exact ⟨x, hxM, rfl⟩
   have hno_vert : ∀ u : HereditaryCompl (H : Set V),
       vertex (k := K) u ∉ (I ⊓ (J ⊔ L)).map π := fun u hu ↦ by
-    rw [TwoSidedIdeal.mem_map_iff_of_surjective π hsurj] at hu
+    rw [TwoSidedIdeal.mem_map_iff_of_surjective hsurj] at hu
     obtain ⟨x, hx, hπx⟩ := hu
     have hdiff : x - vertex u.val ∈ vertexIdeal K (H : Set V) := by
       rw [← hereditaryQuotientHom_eq_zero_iff K hrow H, map_sub, hπx,
@@ -1273,7 +1270,7 @@ theorem isDistribLattice_twoSidedIdeal
                 noExitCycleRep K γ w (Finsupp.single (NoExitTargetPath.nil γ) 1)
                   (NoExitTargetPath.nil γ) := by
               have hnil := noExitCycleRep_evalLaurent_nil' (k := K) γ f
-              rw [← hnil, ← hyw, map_add, LinearMap.add_apply, Finsupp.add_apply]
+              rw [← hnil, ← hyw, map_add, LinearMap.add_apply, add_apply]
             rw [hf_eq]
             exact Submodule.add_mem_sup
               (noExitCycleRep_entry_mem_cycleIdeal (hrow.hereditaryCompl _) hγJ hyJ _ _)

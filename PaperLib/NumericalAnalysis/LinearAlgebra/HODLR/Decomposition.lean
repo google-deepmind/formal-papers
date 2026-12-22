@@ -34,6 +34,12 @@ All declarations are proved under standard Lean axioms.
   `Matrix.HODLRFactors.eq_toMatrix_of_representsOffDiag`,
   `Matrix.exists_hodlrFactors_of_isHODLRMatrix`,
   `Matrix.HODLRFactors.isHODLRMatrix_toMatrix_uniform`.
+
+## References
+
+* Chao Chen, Per-Gunnar Martinsson, *Solving Linear Systems on a GPU with Hierarchically
+  Off-Diagonal Low-Rank Approximations*, arXiv:2208.06290 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section

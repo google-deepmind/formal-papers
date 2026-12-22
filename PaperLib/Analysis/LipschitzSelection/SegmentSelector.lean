@@ -9,6 +9,7 @@ import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # Canonical Segment Midpoint Selector, 2D Steiner Point, and Helly-Triangle Sharpness
@@ -72,6 +73,11 @@ of dimension at most `2`, together with sharpness of the finiteness number `N(1,
 * `Metric.exists_fin_four_segment_three_point_selection_euclidean`,
   `Metric.exists_fin_four_segment_three_point_selection_piLp_top`,
   `Metric.exists_segment_three_point_selection_no_lipschitzSelection_euclidean`.
+
+## References
+
+* Pavel Shvartsman, *On the Core of a Low Dimensional Set-Valued Mapping*, arXiv:2102.07609
+  (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -809,23 +815,6 @@ theorem dist_steinerPoint2D_le {K₁ K₂ : Set (EuclideanSpace ℝ (Fin 2))}
     _ = 2 * hausdorffDist K₁ K₂ := by
         rw [ENNReal.toReal_mul, ENNReal.toReal_ofNat]; rfl
 
-private lemma hausdorffEDist_image_le_of_lipschitzWith {X Y : Type*}
-    [NormedAddCommGroup X] [NormedAddCommGroup Y] {f : X → Y} {C : ℝ≥0}
-    (hf : LipschitzWith C f) {s t : Set X} (hsne : s.Nonempty) (hs : IsCompact s)
-    (htne : t.Nonempty) (ht : IsCompact t) :
-    hausdorffEDist (f '' s) (f '' t) ≤ (C : ℝ≥0∞) * hausdorffEDist s t := by
-  have hfin : hausdorffEDist s t ≠ ⊤ :=
-    hausdorffEDist_ne_top_of_nonempty_of_bounded hsne htne hs.isBounded ht.isBounded
-  lift hausdorffEDist s t to ℝ≥0 using hfin with r hr
-  have hinc := (hausdorffEDist_le_iff_closedThickening hsne hs htne ht).mp hr.symm.le
-  refine hausdorffEDist_le_of_closedThickening ?_ ?_
-  · rintro _ ⟨x, hx, rfl⟩
-    rcases mem_closedThickening_iff.mp (hinc.1 hx) with ⟨y, hy, hxy⟩
-    exact mem_closedThickening_iff.mpr ⟨f y, ⟨y, hy, rfl⟩, (hf x y).trans (by gcongr)⟩
-  · rintro _ ⟨y, hy, rfl⟩
-    rcases mem_closedThickening_iff.mp (hinc.2 hy) with ⟨x, hx, hyx⟩
-    exact mem_closedThickening_iff.mpr ⟨f x, ⟨x, hx, rfl⟩, (hf y x).trans (by gcongr)⟩
-
 /-- Standard Lean axioms `4`-Hausdorff-Lipschitz selector on `compactConvexDimLe 2 X` for every real
   normed
 vector space `X` of dimension at most `2`, obtained via `segmentMidpoint` when `finrank ≤ 1` and
@@ -900,8 +889,7 @@ theorem exists_lipschitz_selector_of_finrank_le_two {X : Type*} [NormedAddCommGr
         (hK₁.2.2.1.linear_image T.toLinearMap) (hK₂.1.image T) (hK₂.2.1.image T.continuous)
         (hK₂.2.2.1.linear_image T.toLinearMap)
       have hc2' : c * c = 2 := by
-        apply Subtype.ext
-        change Real.sqrt 2 * Real.sqrt 2 = 2
+        ext
         exact Real.mul_self_sqrt (by norm_num)
       have hc2 : (c : ℝ≥0∞) * (c : ℝ≥0∞) = 2 := by
         rw [← ENNReal.coe_mul, hc2']; norm_cast
@@ -912,7 +900,7 @@ theorem exists_lipschitz_selector_of_finrank_le_two {X : Type*} [NormedAddCommGr
         _ ≤ (c : ℝ≥0∞) * (2 * hausdorffEDist (T '' K₁) (T '' K₂)) := by gcongr
         _ ≤ (c : ℝ≥0∞) * (2 * ((c : ℝ≥0∞) * hausdorffEDist K₁ K₂)) := by
             gcongr
-            exact hausdorffEDist_image_le_of_lipschitzWith hT_lip hK₁.1 hK₁.2.1 hK₂.1 hK₂.2.1
+            exact hT_lip.hausdorffEDist_image_le_of_nonempty hK₁.1 hK₂.1
         _ = (2 * ((c : ℝ≥0∞) * (c : ℝ≥0∞))) * hausdorffEDist K₁ K₂ := by ring
         _ = 4 * hausdorffEDist K₁ K₂ := by rw [hc2]; norm_num
 
@@ -1003,14 +991,14 @@ section HellyTriangleSharpness
 
 @[instance_reducible]
 private noncomputable def finFourPseudoEMetric (ε : ℝ) : PseudoEMetricSpace (Fin 4) where
-  edist i j := if (i.1 < 2 ↔ j.1 < 2) then 0 else ENNReal.ofReal ε
+  edist i j := if (i.val < 2 ↔ j.val < 2) then 0 else ENNReal.ofReal ε
   edist_self i := by simp
   edist_comm i j := by simp [iff_comm]
   edist_triangle i j k := by
-    by_cases hik : i.1 < 2 ↔ k.1 < 2
+    by_cases hik : i.val < 2 ↔ k.val < 2
     · simp only [hik, ↓reduceIte, zero_le]
-    · by_cases hij : i.1 < 2 ↔ j.1 < 2
-      · have hjk : ¬(j.1 < 2 ↔ k.1 < 2) := fun h ↦ hik (hij.trans h)
+    · by_cases hij : i.val < 2 ↔ j.val < 2
+      · have hjk : ¬(j.val < 2 ↔ k.val < 2) := fun h ↦ hik (hij.trans h)
         simp only [hij, hjk, ↓reduceIte, zero_add, le_rfl]
       · simp only [hik, hij, ↓reduceIte]
         exact le_self_add
@@ -1042,13 +1030,13 @@ private lemma hellyFour_properties {E : Type*} [NormedAddCommGroup E] [NormedSpa
       omega
     rcases hnot with ⟨k, hk⟩
     have htwo : ∀ (p q : E), ‖p - q‖ = ε →
-        (∀ i ∈ S, (if i.1 < 2 then p else q) ∈ hellyFourMap e₀ e₁ ε i) →
-        ∃ f : S → E, (∀ x : S, f x ∈ hellyFourMap e₀ e₁ ε x.1) ∧ LipschitzWith 1 f := by
+        (∀ i ∈ S, (if i.val < 2 then p else q) ∈ hellyFourMap e₀ e₁ ε i) →
+        ∃ f : S → E, (∀ x : S, f x ∈ hellyFourMap e₀ e₁ ε x.val) ∧ LipschitzWith 1 f := by
       intro p q hpq hsel
-      refine ⟨fun s ↦ if s.1.1 < 2 then p else q, fun s ↦ hsel s.1 s.2, fun s t ↦ ?_⟩
-      change edist (if s.1.1 < 2 then p else q) (if t.1.1 < 2 then p else q) ≤
-        (1 : ℝ≥0∞) * (if (s.1.1 < 2 ↔ t.1.1 < 2) then 0 else ENNReal.ofReal ε)
-      by_cases hs2 : s.1.1 < 2 <;> by_cases ht2 : t.1.1 < 2
+      refine ⟨fun s ↦ if s.val.val < 2 then p else q, fun s ↦ hsel s.val s.property, fun s t ↦ ?_⟩
+      change edist (if s.val.val < 2 then p else q) (if t.val.val < 2 then p else q) ≤
+        (1 : ℝ≥0∞) * (if (s.val.val < 2 ↔ t.val.val < 2) then 0 else ENNReal.ofReal ε)
+      by_cases hs2 : s.val.val < 2 <;> by_cases ht2 : t.val.val < 2
       · simp only [hs2, ht2, ↓reduceIte, edist_self, mul_zero, le_rfl]
       · simp only [hs2, ht2, iff_false, not_true_eq_false, ↓reduceIte, one_mul,
           edist_dist, dist_eq_norm, hpq, le_rfl]
@@ -1092,12 +1080,12 @@ private lemma hellyFour_properties {E : Type*} [NormedAddCommGroup E] [NormedSpa
     have hf01 : f 0 = f 1 := by
       have h := hf_lip 0 1
       change edist (f 0) (f 1) ≤ (γ : ℝ≥0∞) *
-        (if ((0 : Fin 4).1 < 2 ↔ (1 : Fin 4).1 < 2) then 0 else ENNReal.ofReal ε) at h
+        (if ((0 : Fin 4).val < 2 ↔ (1 : Fin 4).val < 2) then 0 else ENNReal.ofReal ε) at h
       simpa using h
     have hf23 : f 2 = f 3 := by
       have h := hf_lip 2 3
       change edist (f 2) (f 3) ≤ (γ : ℝ≥0∞) *
-        (if ((2 : Fin 4).1 < 2 ↔ (3 : Fin 4).1 < 2) then 0 else ENNReal.ofReal ε) at h
+        (if ((2 : Fin 4).val < 2 ↔ (3 : Fin 4).val < 2) then 0 else ENNReal.ofReal ε) at h
       simpa using h
     have hf0_eq : f 0 = 0 := by
       have h0 := hf_mem 0; have h1 := hf01 ▸ hf_mem 1
@@ -1129,7 +1117,7 @@ private lemma hellyFour_properties {E : Type*} [NormedAddCommGroup E] [NormedSpa
       rw [← ht_eq, ht_zero]; simp
     have hlip02 := hf_lip 0 2
     change edist (f 0) (f 2) ≤ (γ : ℝ≥0∞) *
-      (if ((0 : Fin 4).1 < 2 ↔ (2 : Fin 4).1 < 2) then 0 else ENNReal.ofReal ε) at hlip02
+      (if ((0 : Fin 4).val < 2 ↔ (2 : Fin 4).val < 2) then 0 else ENNReal.ofReal ε) at hlip02
     simp only [Fin.val_zero, Fin.val_two, Nat.zero_lt_two, lt_self_iff_false, iff_false,
       not_true_eq_false, ↓reduceIte] at hlip02
     rw [hf0_eq, hf2_eq, edist_dist, dist_eq_norm, zero_sub, norm_neg, he₀,
@@ -1251,11 +1239,11 @@ theorem exists_segment_three_point_selection_no_lipschitzSelection_euclidean :
     have hcard : ∀ n : ℕ, (block n).card ≤ 3 := fun n ↦
       (Finset.card_image_le.trans (Finset.card_filter_le _ _)).trans hS
     choose fn hfn_mem hfn_lip using fun n ↦ (hprop n).2.1 (block n) (hcard n)
-    have hmem_block : ∀ s : S, s.1.2 ∈ block s.1.1 := fun s ↦
-      Finset.mem_image.mpr ⟨s.1, Finset.mem_filter.mpr ⟨s.2, rfl⟩, rfl⟩
-    refine ⟨fun s ↦ fn s.1.1 ⟨s.1.2, hmem_block s⟩,
-      fun s ↦ hfn_mem s.1.1 ⟨s.1.2, hmem_block s⟩, fun s t ↦ ?_⟩
-    by_cases hst : s.1.1 = t.1.1
+    have hmem_block : ∀ s : S, s.val.2 ∈ block s.val.1 := fun s ↦
+      Finset.mem_image.mpr ⟨s.val, Finset.mem_filter.mpr ⟨s.property, rfl⟩, rfl⟩
+    refine ⟨fun s ↦ fn s.val.1 ⟨s.val.2, hmem_block s⟩,
+      fun s ↦ hfn_mem s.val.1 ⟨s.val.2, hmem_block s⟩, fun s t ↦ ?_⟩
+    by_cases hst : s.val.1 = t.val.1
     · rcases s with ⟨⟨n, i⟩, hs⟩; rcases t with ⟨⟨m, j⟩, ht⟩
       dsimp only at hst; subst hst
       have hstep := hfn_lip n ⟨i, hmem_block ⟨(n, i), hs⟩⟩ ⟨j, hmem_block ⟨(n, j), ht⟩⟩
@@ -1263,7 +1251,7 @@ theorem exists_segment_three_point_selection_no_lipschitzSelection_euclidean :
         ((1 : ℝ≥0) : ℝ≥0∞) * (if n = n then
           @edist (Fin 4) (finFourPseudoEMetric ((n + 1 : ℝ)⁻¹)).toEDist i j else ⊤)
       simpa only [↓reduceIte, Subtype.edist_eq] using hstep
-    · change edist _ _ ≤ (1 : ℝ≥0∞) * (if s.1.1 = t.1.1 then _ else ⊤)
+    · change edist _ _ ≤ (1 : ℝ≥0∞) * (if s.val.1 = t.val.1 then _ else ⊤)
       simp only [hst, ↓reduceIte, one_mul, le_top]
   · rintro ⟨γ, f, hf_mem, hf_lip⟩
     obtain ⟨n, hn⟩ := exists_nat_gt (γ : ℝ)

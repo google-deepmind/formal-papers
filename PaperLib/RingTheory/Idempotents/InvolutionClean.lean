@@ -38,6 +38,11 @@ the positive criterion for division rings with `2 ≠ 0` (including `ℚ` and `Z
 * `ZMod.hasInvolutionProperty_of_odd_prime`, `ZMod.not_hasInvolutionDecomp_one_two`,
   `ZMod.not_hasInvolutionProperty_two`, `Int.not_hasInvolutionDecomp_one`,
   `Int.not_hasInvolutionProperty`.
+
+## References
+
+* Valeriya Kirova, *Formal Matrix Rings with the Involution Property*, arXiv:2610.04709 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -293,7 +298,7 @@ section HasInvolutionPropertyAPI
 @[grind =]
 theorem hasInvolutionProperty_iff {R : Type*} [Semiring R] :
     HasInvolutionProperty R ↔ ∀ x : R, HasInvolutionDecomp x :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.hasInvolutionDecomp, fun h ↦ ⟨h⟩⟩
 
 /-- Every element of a semiring with `HasInvolutionProperty` has an involution decomposition. -/
 theorem hasInvolutionDecomp_of_hasInvolutionProperty {R : Type*} [Semiring R]

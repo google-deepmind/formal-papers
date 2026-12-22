@@ -69,6 +69,9 @@ compact interval $[a, x]$:
 - T. M. Atanacković, S. Pilipović, B. Stanković, and D. Zorica,
   *Fractional Calculus with Applications in Mechanics*, Wiley, 2014,
   `doi:10.1002/9781118577530`.
+* Bingyin Zhang, Hong Wang, Hongfei Fu, *High-order nonuniform time-stepping and MBP-preserving
+  linear schemes for the time-fractional Allen-Cahn equation*, arXiv:2508.19965 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

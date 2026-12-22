@@ -6,6 +6,7 @@ public import Mathlib.Analysis.Complex.Norm
 public import Mathlib.LinearAlgebra.Complex.Module
 
 import Mathlib.Algebra.Polynomial.FieldDivision
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.Complex.Harmonic.Poisson
 import Mathlib.Analysis.Complex.Polynomial.Basic
@@ -30,6 +31,11 @@ factorization on the unit circle and exterior positive-real continuation:
   $\mathrm{Re}(P(e^{i\theta})\overline{Q(e^{i\theta})}) \ge 0$ into $|\delta(e^{i\theta})|^2$.
 - `Polynomial.re_div_pos_of_unitCircle_nonneg`: exterior positive-real harmonic principle on
   $\{|\zeta| > 1\}$ from non-negativity on the unit circle and positivity at $\infty$.
+
+## References
+
+* Fukeng Huang, Jie Shen, *On a new class of BDF and IMEX schemes for parabolic type equations*,
+  arXiv:2405.00300 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -129,7 +135,7 @@ private lemma aeval_revPoly_exp_I (k : ℕ) (P : ℝ[X]) (hP : P.natDegree ≤ k
   rw [aeval_revPoly_ne_zero k P hP (Complex.exp_ne_zero _)]
   have hinv : (Complex.exp (θ * Complex.I))⁻¹ = star (Complex.exp (θ * Complex.I)) := by
     rw [Complex.star_def, ← Complex.exp_conj]; simp [← Complex.exp_neg]
-  rw [hinv, aeval_real_conj, ← Complex.exp_nat_mul]; congr 2; ring
+  rw [hinv, aeval_real_conj, ← Complex.exp_natCast_mul]; congr 2; ring
 
 /-- Squared-modulus evaluation of `F * revPoly d F` on the unit circle. -/
 lemma aeval_mul_revPoly_exp_I (d : ℕ) (F : ℝ[X]) (hF : F.natDegree ≤ d) (θ : ℝ) :
@@ -326,7 +332,7 @@ private lemma deriv_eq_zero_of_unitCircle_nonneg {k : ℕ} {R : ℝ[X]} (hdeg : 
         ← Complex.exp_conj, show (starRingEnd ℂ) (↑θ * Complex.I) = -(↑θ * Complex.I) by simp]
       have hrev_ev := congr_arg (aeval (Complex.exp (θ * Complex.I))) hrev
       rw [aeval_revPoly_ne_zero (2 * k) R hdeg (Complex.exp_ne_zero _), ← Complex.exp_neg,
-        ← Complex.exp_nat_mul] at hrev_ev
+        ← Complex.exp_natCast_mul] at hrev_ev
       rw [← hrev_ev, ← mul_assoc, ← Complex.exp_add]; congr 2; push_cast; ring
     have him := congr_arg Complex.im hconj
     rw [Complex.star_def, Complex.conj_im] at him

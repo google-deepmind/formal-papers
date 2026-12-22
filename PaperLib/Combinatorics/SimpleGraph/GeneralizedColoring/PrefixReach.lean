@@ -57,6 +57,8 @@ axioms.
   (2009), 5562–5568, `doi:10.1016/j.disc.2008.03.024`.
 - Z. Dvořák, *Constant-factor approximation of the domination number in sparse graphs*, European
   Journal of Combinatorics 34 (2013), 833–840, `doi:10.1016/j.ejc.2012.12.004`.
+* Michael Breen-McKay, Brian Lavallee, Blair D. Sullivan, *Hardness of the Generalized Coloring
+  Numbers*, arXiv:2112.10562 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -587,7 +589,7 @@ theorem admissibility_le_iff_exists_linearOrder [Fintype V] {G : SimpleGraph V} 
         OrderDual.toDual.injective
     let sub := @Finset.orderIsoOfFin V ld Finset.univ (Fintype.card V) Finset.card_univ
     let iso : @OrderIso (Fin (Fintype.card V)) V _ ld.toLE :=
-      { toFun := fun i ↦ (sub i).1
+      { toFun := fun i ↦ (sub i).val
         invFun := fun v ↦ sub.symm ⟨v, Finset.mem_univ v⟩
         left_inv := fun i ↦ by simp
         right_inv := fun v ↦ by simp
@@ -685,17 +687,17 @@ theorem admissibility_top [Fintype V] {r : ℕ} (hr : 1 ≤ r) :
       rw [← hl]
       let u : V := @Finset.min' V l Finset.univ Finset.univ_nonempty
       let mkE (v : {x // x ∈ Finset.univ.erase u}) : (⊤ : SimpleGraph V).RootedWalk u :=
-        ⟨v.1, Walk.cons ((top_adj u v.1).mpr (Finset.mem_erase.mp v.2).1.symm) Walk.nil⟩
+        ⟨v.val, Walk.cons ((top_adj u v.val).mpr (Finset.mem_erase.mp v.property).1.symm) Walk.nil⟩
       have hinj : Function.Injective mkE := fun _ _ h ↦ Subtype.ext (congrArg RootedWalk.target h)
       have hpack : (⊤ : SimpleGraph V).IsPathPacking r {v | ¬ l.lt v u} u
           ((Finset.univ.erase u).attach.image mkE) := by
         rw [isPathPacking_compl_lt_iff]
         refine ⟨fun q hq ↦ ?_, fun q₁ hq₁ q₂ hq₂ hne x hx₁ hx₂ ↦ ?_⟩
         · obtain ⟨v, -, rfl⟩ := Finset.mem_image.mp hq
-          have hne : u ≠ v.1 := (Finset.mem_erase.mp v.2).1.symm
+          have hne : u ≠ v.val := (Finset.mem_erase.mp v.property).1.symm
           exact ⟨hne, Walk.IsPath.cons Walk.IsPath.nil (by simp [mkE, hne]),
             by simpa [mkE] using hr,
-            @not_lt_of_ge V l.toPreorder _ _ (@Finset.min'_le V l _ v.1 (Finset.mem_univ _)),
+            @not_lt_of_ge V l.toPreorder _ _ (@Finset.min'_le V l _ v.val (Finset.mem_univ _)),
             fun a ha hau hav ↦ by
               simp only [mkE, Walk.support_cons, Walk.support_nil, List.mem_cons,
                 List.not_mem_nil, or_false] at ha
@@ -1027,14 +1029,14 @@ theorem estBackconnectivity_false_eq_degree [Fintype V] (G : SimpleGraph V) [Dec
     simpa [Set.ncard_coe_finset, card_neighborFinset_eq_degree] using
       Set.ncard_le_ncard hsub (G.neighborFinset u).finite_toSet
   · let mkEdge : {v // v ∈ G.neighborFinset u} → G.RootedWalk u := fun v ↦
-      ⟨v.1, Walk.cons ((mem_neighborFinset G u v.1).mp v.2) Walk.nil⟩
+      ⟨v.val, Walk.cons ((mem_neighborFinset G u v.val).mp v.property) Walk.nil⟩
     have hinj : Function.Injective mkEdge := fun _ _ h ↦
       Subtype.ext (congrArg RootedWalk.target h)
     let P : Finset (G.RootedWalk u) := (G.neighborFinset u).attach.image mkEdge
     have hP : IsEstPacking G (fun _ _ ↦ False) r u P := by
       refine ⟨fun q hq ↦ ?_, fun q₁ hq₁ q₂ hq₂ hne x hx₁ hx₂ ↦ ?_⟩
       · obtain ⟨v, -, rfl⟩ := Finset.mem_image.mp hq
-        have hadj := (mem_neighborFinset G u v.1).mp v.2
+        have hadj := (mem_neighborFinset G u v.val).mp v.property
         refine ⟨⟨hadj.ne, Walk.IsPath.cons Walk.IsPath.nil (by simp [mkEdge, hadj.ne]),
           by simpa [mkEdge] using hr, id, fun x hx hxu hxv ↦ by
             simp only [mkEdge, Walk.support_cons, Walk.support_nil, List.mem_cons,

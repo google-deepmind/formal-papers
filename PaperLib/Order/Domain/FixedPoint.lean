@@ -41,6 +41,11 @@ orders, and upward, downward, and global order stability (`Order.IsUpwardStable`
   `Order.isOrderStable_of_tendsto_iterate`, uniqueness-to-stability criteria
   `Order.isOrderStable_of_subsingleton_fixedPoints_of_isChainComplete` and
   `Order.isOrderStable_of_subsingleton_fixedPoints_of_isOmegaContinuous`, and `ℝ` witnesses.
+
+## References
+
+* John Stachurski, Thomas J. Sargent, *Dynamic Programs on Partially Ordered Sets*,
+  arXiv:2308.02148 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -174,7 +179,7 @@ instance instIsChainCompleteIci {a : P} [IsChainComplete P] : IsChainComplete (S
     have hchain' : IsChain (· ≤ ·) (Subtype.val '' C : Set P) := by
       rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ _; exact hchain.total hx hy
     obtain ⟨u, hu⟩ := IsChainComplete.exists_isLUB hne' hchain'
-    exact ⟨⟨u, c₀.2.trans (hu.1 ⟨c₀, hc₀, rfl⟩)⟩, fun c hc ↦ hu.1 ⟨c, hc, rfl⟩,
+    exact ⟨⟨u, c₀.property.trans (hu.1 ⟨c₀, hc₀, rfl⟩)⟩, fun c hc ↦ hu.1 ⟨c, hc, rfl⟩,
       fun w hw ↦ hu.2 (by rintro _ ⟨c, hc, rfl⟩; exact hw hc)⟩
 
 /-- Every closed interval `Set.Icc a b` in a chain-complete preorder is chain-complete. -/
@@ -185,7 +190,8 @@ instance instIsChainCompleteIcc {a b : P} [IsChainComplete P] : IsChainComplete 
     have hchain' : IsChain (· ≤ ·) (Subtype.val '' C : Set P) := by
       rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ _; exact hchain.total hx hy
     obtain ⟨u, hu⟩ := IsChainComplete.exists_isLUB hne' hchain'
-    exact ⟨⟨u, c₀.2.1.trans (hu.1 ⟨c₀, hc₀, rfl⟩), hu.2 (by rintro _ ⟨c, _, rfl⟩; exact c.2.2)⟩,
+    exact ⟨⟨u, c₀.property.1.trans (hu.1 ⟨c₀, hc₀, rfl⟩), hu.2
+        (by rintro _ ⟨c, _, rfl⟩; exact c.property.2)⟩,
       fun c hc ↦ hu.1 ⟨c, hc, rfl⟩, fun w hw ↦ hu.2 (by rintro _ ⟨c, hc, rfl⟩; exact hw hc)⟩
 
 /-- Every `Set.Ici a` in an $\omega$-chain-complete preorder is $\omega$-chain-complete. -/
@@ -194,7 +200,8 @@ instance instIsOmegaChainCompleteIci {a : P} [IsOmegaChainComplete P] :
   exists_isLUB_monotone u hu := by
     obtain ⟨x, hx⟩ := IsOmegaChainComplete.exists_isLUB_monotone
       (show Monotone fun n ↦ (u n : P) from fun _ _ h ↦ hu h)
-    exact ⟨⟨x, (u 0).2.trans (hx.1 ⟨0, rfl⟩)⟩, Set.forall_mem_range.mpr fun n ↦ hx.1 ⟨n, rfl⟩,
+    exact ⟨⟨x, (u 0).property.trans
+        (hx.1 ⟨0, rfl⟩)⟩, Set.forall_mem_range.mpr fun n ↦ hx.1 ⟨n, rfl⟩,
       fun _ hw ↦ hx.2 (Set.forall_mem_range.mpr fun n ↦ hw ⟨n, rfl⟩)⟩
 
 /-- Every `Set.Icc a b` in an $\omega$-chain-complete preorder is $\omega$-chain-complete. -/
@@ -203,8 +210,8 @@ instance instIsOmegaChainCompleteIcc {a b : P} [IsOmegaChainComplete P] :
   exists_isLUB_monotone u hu := by
     obtain ⟨x, hx⟩ := IsOmegaChainComplete.exists_isLUB_monotone
       (show Monotone fun n ↦ (u n : P) from fun _ _ h ↦ hu h)
-    exact ⟨⟨x, (u 0).2.1.trans (hx.1 ⟨0, rfl⟩),
-        hx.2 (Set.forall_mem_range.mpr fun n ↦ (u n).2.2)⟩,
+    exact ⟨⟨x, (u 0).property.1.trans (hx.1 ⟨0, rfl⟩),
+        hx.2 (Set.forall_mem_range.mpr fun n ↦ (u n).property.2)⟩,
       Set.forall_mem_range.mpr fun n ↦ hx.1 ⟨n, rfl⟩,
       fun _ hw ↦ hx.2 (Set.forall_mem_range.mpr fun n ↦ hw ⟨n, rfl⟩)⟩
 
@@ -385,7 +392,7 @@ theorem IsOmegaContinuous.restrict_Ici {f : P → P} (hf : IsOmegaContinuous f) 
   rintro u x ⟨hu, hx⟩
   have hx' : IsLUB (Set.range fun n ↦ (u n : P)) (x : P) :=
     ⟨Set.forall_mem_range.mpr fun n ↦ hx.1 ⟨n, rfl⟩, fun w hw ↦ hx.2
-      (show (⟨w, (u 0).2.trans (hw ⟨0, rfl⟩)⟩ : Set.Ici a) ∈ upperBounds (Set.range u) from
+      (show (⟨w, (u 0).property.trans (hw ⟨0, rfl⟩)⟩ : Set.Ici a) ∈ upperBounds (Set.range u) from
         Set.forall_mem_range.mpr fun n ↦ hw ⟨n, rfl⟩)⟩
   obtain ⟨hf_mono, hflub⟩ := hf ⟨fun _ _ hmn ↦ hu hmn, hx'⟩
   exact ⟨fun _ _ hmn ↦ hf_mono hmn, Set.forall_mem_range.mpr fun n ↦ hflub.1 ⟨n, rfl⟩,
@@ -399,8 +406,8 @@ theorem IsOmegaContinuous.restrict_Icc [IsOmegaChainComplete P] {f : P → P}
   rintro u x ⟨hu, hx⟩
   have hu' : Monotone fun n ↦ (u n : P) := fun _ _ hmn ↦ hu hmn
   obtain ⟨y, hy⟩ := IsOmegaChainComplete.exists_isLUB_monotone hu'
-  have hy_ub : (⟨y, (u 0).2.1.trans (hy.1 ⟨0, rfl⟩),
-      hy.2 (Set.forall_mem_range.mpr fun n ↦ (u n).2.2)⟩ : Set.Icc a b) ∈
+  have hy_ub : (⟨y, (u 0).property.1.trans (hy.1 ⟨0, rfl⟩),
+      hy.2 (Set.forall_mem_range.mpr fun n ↦ (u n).property.2)⟩ : Set.Icc a b) ∈
         upperBounds (Set.range u) := Set.forall_mem_range.mpr fun n ↦ hy.1 ⟨n, rfl⟩
   have hxy : (x : P) ≤ y := hx.2 hy_ub
   have hyx : y ≤ (x : P) := hy.2 (Set.forall_mem_range.mpr fun n ↦ hx.1 ⟨n, rfl⟩)
@@ -428,7 +435,7 @@ theorem exists_monotone_not_isOmegaContinuous_unitInterval :
   · dsimp only [f]; split_ifs with hx hy
     · exact le_rfl
     · exact zero_le_one
-    · exfalso; linarith [x.2.2, Subtype.coe_le_coe.mpr hxy]
+    · exfalso; linarith [x.property.2, Subtype.coe_le_coe.mpr hxy]
     · exact le_rfl
   · let u : ℕ → Set.Icc (0 : ℝ) 1 := fun n ↦ ⟨1 - 1 / ((n : ℝ) + 1), by
       have hn : (1 : ℝ) ≤ (n : ℝ) + 1 := by linarith [Nat.cast_nonneg (α := ℝ) n]
@@ -439,7 +446,7 @@ theorem exists_monotone_not_isOmegaContinuous_unitInterval :
       have hmn_cast : (m : ℝ) + 1 ≤ (n : ℝ) + 1 := by linarith [(Nat.cast_le (α := ℝ)).mpr hmn]
       linarith [one_div_le_one_div_of_le (by positivity : (0 : ℝ) < (m : ℝ) + 1) hmn_cast]
     have hu_lub : IsLUB (Set.range u) z1 :=
-      ⟨Set.forall_mem_range.mpr fun n ↦ (u n).2.2, fun w hw ↦ by
+      ⟨Set.forall_mem_range.mpr fun n ↦ (u n).property.2, fun w hw ↦ by
         change (1 : ℝ) ≤ w; by_contra hlt
         have hw_sub : 0 < 1 - (w : ℝ) := by linarith [not_le.mp hlt]
         obtain ⟨n, hn⟩ := exists_nat_gt (1 / (1 - (w : ℝ)))
@@ -481,22 +488,22 @@ theorem exists_isLeast_fixedPoints_of_isDirectedComplete {P : Type*} [PartialOrd
         fun _ hDS₀ hne hdir _ hu ↦ ⟨hS_dir (fun _ hd ↦ (hDS₀ hd).1) hne hdir hu,
           hu.2 fun _ hd ↦ (hDS₀ hd).2.trans (hf (hu.1 hd))⟩⟩) hs).2
   let M : Set (S → S) := {g : S → S | Monotone g ∧ ∀ q : S, q ≤ g q}
-  let fS : S → S := fun q ↦ ⟨f q.1, hS_maps q.2⟩
+  let fS : S → S := fun q ↦ ⟨f q.val, hS_maps q.property⟩
   have hidM : (id : S → S) ∈ M := ⟨monotone_id, fun _ ↦ le_rfl⟩
-  have hfSM : fS ∈ M := ⟨fun _ _ hab ↦ hf hab, fun q ↦ hS_post q.1 q.2⟩
+  have hfSM : fS ∈ M := ⟨fun _ _ hab ↦ hf hab, fun q ↦ hS_post q.val q.property⟩
   have hM_comp : ∀ {g₁ g₂ : S → S}, g₁ ∈ M → g₂ ∈ M →
       g₁ ∘ g₂ ∈ M ∧ g₁ ≤ g₁ ∘ g₂ ∧ g₂ ≤ g₁ ∘ g₂ := fun hg₁ hg₂ ↦
     ⟨⟨hg₁.1.comp hg₂.1, fun q ↦ (hg₂.2 q).trans (hg₁.2 _)⟩,
       fun q ↦ hg₁.1 (hg₂.2 q), fun q ↦ hg₁.2 _⟩
   have h_eval_lub : ∀ q : S, ∃ r : S, IsLUB ((fun g : S → S ↦ g q) '' M) r := fun q ↦ by
     let EqP : Set P := (fun g : S → S ↦ (g q : P)) '' M
-    have hne : EqP.Nonempty := ⟨q.1, id, hidM, rfl⟩
+    have hne : EqP.Nonempty := ⟨q.val, id, hidM, rfl⟩
     have hdir : DirectedOn (· ≤ ·) EqP := by
       rintro _ ⟨g₁, hg₁, rfl⟩ _ ⟨g₂, hg₂, rfl⟩
       obtain ⟨hcomp, hle₁, hle₂⟩ := hM_comp hg₁ hg₂
       exact ⟨((g₁ ∘ g₂) q : P), ⟨g₁ ∘ g₂, hcomp, rfl⟩, hle₁ q, hle₂ q⟩
     obtain ⟨u, hu⟩ := IsDirectedComplete.exists_isLUB hne hdir
-    exact ⟨⟨u, hS_dir (by rintro _ ⟨g, _, rfl⟩; exact (g q).2) hne hdir hu⟩,
+    exact ⟨⟨u, hS_dir (by rintro _ ⟨g, _, rfl⟩; exact (g q).property) hne hdir hu⟩,
       by rintro _ ⟨g, hg, rfl⟩; exact hu.1 ⟨g, hg, rfl⟩,
       fun _ hw ↦ hu.2 (by rintro _ ⟨g, hg, rfl⟩; exact hw ⟨g, hg, rfl⟩)⟩
   choose h hh using h_eval_lub
@@ -504,10 +511,10 @@ theorem exists_isLeast_fixedPoints_of_isDirectedComplete {P : Type*} [PartialOrd
       rintro _ ⟨g, hg, rfl⟩; exact (hg.1 hq).trans ((hh q₂).1 ⟨g, hg, rfl⟩)),
     fun q ↦ (hh q).1 ⟨id, hidM, rfl⟩⟩
   let q₀ : S := ⟨⊥, hS_bot⟩
-  have hfix : f (h q₀).1 = (h q₀).1 := congrArg Subtype.val
+  have hfix : f (h q₀).val = (h q₀).val := congrArg Subtype.val
     (le_antisymm ((hh q₀).1 ⟨fS ∘ h, (hM_comp hfSM hhM).1, rfl⟩) (hfSM.2 (h q₀)))
-  exact ⟨(h q₀).1, ⟨hfix, fun _ hy ↦ hS_le_pre hy.le _ (h q₀).2⟩,
-    fun _ hy ↦ hS_le_pre hy _ (h q₀).2⟩
+  exact ⟨(h q₀).val, ⟨hfix, fun _ hy ↦ hS_le_pre hy.le _ (h q₀).property⟩,
+    fun _ hy ↦ hS_le_pre hy _ (h q₀).property⟩
 
 /-- **Abian–Brown Fixed-Point Theorem**: on a chain-complete poset `P` with `⊥`, every monotone
 `f : P → P` admits a least fixed point lying below every pre-fixed point. -/
@@ -688,7 +695,7 @@ theorem isOrderStable_of_subsingleton_fixedPoints_of_isChainComplete {P : Type*}
   have hm : Set.MapsTo f (Set.Ici v) (Set.Ici v) := fun _ hw ↦ hv.trans (hf hw)
   obtain ⟨y, hy_least, _⟩ := exists_isLeast_fixedPoints_of_isChainComplete
     (P := Set.Ici v) (f := hm.restrict f (Set.Ici v) (Set.Ici v)) (fun _ _ hab ↦ hf hab)
-  exact huniq (congrArg Subtype.val hy_least.1) hx_fix ▸ y.2
+  exact huniq (congrArg Subtype.val hy_least.1) hx_fix ▸ y.property
 
 /-- On an $\omega$-chain-complete poset with `⊥`, any $\omega$-order continuous self-map with at
 most one fixed point is order stable. -/

@@ -59,9 +59,14 @@ types:
   `Matrix.isColSufficient_colSufficientNonAdequateMatrix`,
   `Matrix.not_isColAdequate_colSufficientNonAdequateMatrix`,
   `Matrix.not_hasWUniqueLCPSolution_colSufficientNonAdequateMatrix_zero`.
+
+## References
+
+* A. Dutta, R. Deb, A. K. Das, *On some properties of $\omega$-uniqueness in tensor
+  complementarity problem*, arXiv:2203.08582 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Matrix
 
@@ -74,6 +79,7 @@ section DefinitionsAndHierarchy
 /-- A real square matrix `M : Matrix ι ι ℝ` is **column sufficient** if for every vector
 `z : ι → ℝ`, having `z i * (M *ᵥ z) i ≤ 0` at every coordinate `i : ι` forces
 `z i * (M *ᵥ z) i = 0` at every coordinate `i : ι`. -/
+@[expose]
 def IsColSufficient {ι : Type*} [Fintype ι] (M : Matrix ι ι ℝ) : Prop :=
   ∀ z : ι → ℝ, (∀ i, z i * (M *ᵥ z) i ≤ 0) → ∀ i, z i * (M *ᵥ z) i = 0
 
@@ -93,6 +99,7 @@ theorem isColSufficient_iff {ι : Type*} [Fintype ι] {M : Matrix ι ι ℝ} :
 /-- A real square matrix `M : Matrix ι ι ℝ` is **column adequate** (Ingleton 1966) if for every
 vector `z : ι → ℝ`, having `z i * (M *ᵥ z) i ≤ 0` at every coordinate `i : ι` forces
 `M *ᵥ z = 0`. -/
+@[expose]
 def IsColAdequate {ι : Type*} [Fintype ι] (M : Matrix ι ι ℝ) : Prop :=
   ∀ z : ι → ℝ, (∀ i, z i * (M *ᵥ z) i ≤ 0) → M *ᵥ z = 0
 
@@ -375,6 +382,7 @@ section WUniqueness
 /-- The linear complementarity problem `LCP(M, q)` has a **`w`-unique solution** if any two
 solutions `z₁, z₂ : ι → ℝ` of `LCP(M, q)` yield the same slack vector
 `M *ᵥ z₁ + q = M *ᵥ z₂ + q`. -/
+@[expose]
 def HasWUniqueLCPSolution {ι : Type*} [Fintype ι] (M : Matrix ι ι ℝ) (q : ι → ℝ) : Prop :=
   ∀ z₁ z₂ : ι → ℝ, IsLCPSolution M q z₁ → IsLCPSolution M q z₂ → M *ᵥ z₁ + q = M *ᵥ z₂ + q
 
@@ -528,6 +536,7 @@ section Witnesses
 
 /-- Symmetric positive semidefinite `2 × 2` matrix `![![1, -1], ![-1, 1]]`, which is column
 adequate yet fails to be a P-matrix. -/
+@[expose]
 def colAdequateNonPMatrix : Matrix (Fin 2) (Fin 2) ℝ :=
   Matrix.of ![![1, -1], ![-1, 1]]
 
@@ -589,6 +598,7 @@ theorem not_isPMatrix_colAdequateNonPMatrix : ¬ colAdequateNonPMatrix.IsPMatrix
 
 /-- Non-symmetric `2 × 2` matrix `![![0, -1], ![1, 1]]`, which is column sufficient yet fails to
 be column adequate. -/
+@[expose]
 def colSufficientNonAdequateMatrix : Matrix (Fin 2) (Fin 2) ℝ :=
   Matrix.of ![![0, -1], ![1, 1]]
 

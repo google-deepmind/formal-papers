@@ -31,6 +31,11 @@ Faber–Krahn spectral lower bounds, and verifies positive and negative benchmar
 - **Complete-graph $K_3$ benchmarks**: `WeightedGraph.nash_completeGraph_fin3_pair`,
   `WeightedGraph.sobolev_completeGraph_fin3_pair`,
   `WeightedGraph.not_nash_completeGraph_fin3_univ`.
+
+## References
+
+* Stefano Nardulli, Francesco G. Russo, *Two bounds on the noncommuting graph*, arXiv:1502.01287
+  (2015) (source licensed under CC BY 3.0).
 -/
 
 public section

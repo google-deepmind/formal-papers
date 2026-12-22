@@ -5,11 +5,11 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Normed.Module.Dual
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 
-import PaperLib.Analysis.Convex.FenchelRockafellar
+import PaperLib.Optimization.Convex.FenchelRockafellar
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Pow
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 /-!
 # Szulkin Nonsmooth Critical Point Slope
@@ -377,8 +377,15 @@ theorem szulkinSlope_le_ofReal_of_forall_le_szulkinVariation {φ : X → ℝ} {�
       have hv_eq : ψ v = (rv : EReal) := (EReal.coe_toReal hv_top (hbot v)).symm
       rw [hu_eq, hv_eq, ← EReal.coe_add, EReal.coe_le_coe_iff] at hv
       rw [hu_eq, hv_eq, ← EReal.coe_add, EReal.coe_le_coe_iff]; linarith
-  rw [subdifferential_add_coe_of_continuousAt hconv hbot hu_top hg_conv hg_cont.continuousAt u,
-    Set.mem_add] at hzero_mem
+  have hg_epi : Convex ℝ {p : X × ℝ | (g p.1 : EReal) ≤ p.2} := by
+    simpa only [mem_univ, true_and, EReal.coe_le_coe_iff] using hg_conv.convex_epigraph
+  have hqual : HasFenchelQualification ψ (fun v ↦ (g v : EReal)) (ContinuousLinearMap.id ℝ X) :=
+    hasFenchelQualification_iff.2 ⟨hbot, fun _ ↦ EReal.coe_ne_bot _, u, g ⁻¹' Iio (g u + 1),
+      g u + 1, hg_cont.continuousAt.preimage_mem_nhds (Iio_mem_nhds (lt_add_one _)), hu_top,
+      fun _ hy ↦ EReal.coe_le_coe_iff.2 (le_of_lt hy)⟩
+  have hsum := hqual.subdifferential_add_eq hconv hg_epi u
+  rw [strongDualPairing_def] at hsum
+  rw [hsum, Set.mem_add] at hzero_mem
   obtain ⟨ξ, hξ, η, hη, hξη⟩ := hzero_mem
   have hg_eq : (fun v : X ↦ (g v : EReal)) =
       fun v : X ↦ ((μ * ‖v - u‖ : ℝ) : EReal) +

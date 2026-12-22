@@ -46,6 +46,11 @@ positive, negative, and separation witnesses under standard Lean axioms.
   `Semigroup.not_isRegular_multiplicative_nat`, `Semigroup.proper_quasiIdeal_rectBand_bool`,
   `Semigroup.proper_quasiIdeal_multiplicative_nat_not_mul_univ_mul`: intended-domain positive,
   negative, and separation witnesses.
+
+## References
+
+* Anjeza Krakulli, Elton Pasku, *Fuzzy semigroups via semigroups*, arXiv:2310.06728 (2023)
+  (source licensed under CC0 1.0).
 -/
 
 public section

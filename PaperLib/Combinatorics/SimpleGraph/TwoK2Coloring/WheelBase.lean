@@ -435,7 +435,7 @@ lemma exists_lex_max_u [Finite V] {G : SimpleGraph V}
         ∀ u' ∈ c5UM f u, ¬ G.Adj u' a) := by
   let S1 : V → Set V := fun u ↦ {a | a ∈ c5A f (i + 1) ∧ G.Adj u a}
   let S4 : V → Set V := fun u ↦ {a | a ∈ c5A f (i - 1) ∧ G.Adj u a}
-  let sc : c5U f → ℕ := fun u ↦ (S1 u.1).ncard * (Nat.card V + 1) + (S4 u.1).ncard
+  let sc : c5U f → ℕ := fun u ↦ (S1 u.val).ncard * (Nat.card V + 1) + (S4 u.val).ncard
   have hne : Nonempty (c5U f) := ⟨⟨hU.choose, hU.choose_spec⟩⟩
   obtain ⟨⟨u, hu⟩, hmax⟩ := Finite.exists_max sc
   refine ⟨u, hu, ?_, ?_⟩

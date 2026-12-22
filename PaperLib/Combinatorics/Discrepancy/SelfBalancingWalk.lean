@@ -39,22 +39,15 @@ and its potential-based martingale analysis (`[ALS21]` / `[LSS22]`):
    with probability $\ge 99/100$ in $\le 6\,\mathrm{nnz}(w) + 4n$ ops, plus matrix
    specializations and a $\mathrm{Fin}\,2 \times \mathrm{Fin}\,4$ witness
    (`Discrepancy.selfBalancingWalkWitnessMatrix`).
--/
+## References
+* Vishesh Jain, Ashwin Sah, Mehtaab Sawhney, *Spencer's theorem in nearly input-sparsity time*,
+  arXiv:2206.04549 (2022) (CC BY 4.0). -/
 
 @[expose] public section
 
 open scoped ENNReal NNReal Matrix
 
 namespace Discrepancy
-
-private lemma ite_eq_left' {α : Sort*} {P : Prop} {d : Decidable P} {a b : α} (h : P) :
-    @ite α P d a b = a := by cases d with | isTrue _ => rfl | isFalse hn => exact absurd h hn
-
-private lemma ite_eq_right' {α : Sort*} {P : Prop} {d : Decidable P} {a b : α} (h : ¬ P) :
-    @ite α P d a b = b := by cases d with | isTrue hp => exact absurd hp h | isFalse _ => rfl
-
-private lemma ite_zero_nonneg' {P : Prop} {d : Decidable P} {x : ℝ} (hx : 0 ≤ x) :
-    0 ≤ @ite ℝ P d x 0 := by cases d with | isTrue _ => exact hx | isFalse _ => exact le_rfl
 
 /-! ### Section 1: Real Scalar Clipping -/
 
@@ -149,7 +142,7 @@ noncomputable def selfBalancingWalkPrefixPMF (m : ℕ) (c : ℝ) (w : ℕ → Fi
   | 0 => PMF.pure Fin.elim0
   | t + 1 =>
     (selfBalancingWalkPrefixPMF m c w t).bind fun b ↦
-      let S : Fin m → ℝ := fun i ↦ ∑ r : Fin t, signVecOfBool b r * w r.1 i
+      let S : Fin m → ℝ := fun i ↦ ∑ r : Fin t, signVecOfBool b r * w r.val i
       let δ : ℝ := (∑ i : Fin m, S i * w t i) / c
       (selfBalancingStepPMF δ).map fun σ ↦ Fin.snoc b σ
 
@@ -161,7 +154,7 @@ noncomputable def selfBalancingWalkPrefixPMF (m : ℕ) (c : ℝ) (w : ℕ → Fi
 lemma selfBalancingWalkPrefixPMF_succ (m : ℕ) (c : ℝ) (w : ℕ → Fin m → ℝ) (t : ℕ) :
     selfBalancingWalkPrefixPMF m c w (t + 1) =
       (selfBalancingWalkPrefixPMF m c w t).bind fun b ↦
-        let S : Fin m → ℝ := fun i ↦ ∑ r : Fin t, signVecOfBool b r * w r.1 i
+        let S : Fin m → ℝ := fun i ↦ ∑ r : Fin t, signVecOfBool b r * w r.val i
         let δ : ℝ := (∑ i : Fin m, S i * w t i) / c
         (selfBalancingStepPMF δ).map fun σ ↦ Fin.snoc b σ := rfl
 
@@ -178,7 +171,7 @@ private lemma fin_snoc_bool_eq_iff {t : ℕ} {b b₀ : Fin t → Bool} {σ σ₀
     selfBalancingWalkPrefixPMF m c w (t + 1) (Fin.snoc b σ) =
       selfBalancingWalkPrefixPMF m c w t b *
         selfBalancingStepPMF
-          ((∑ i : Fin m, (∑ r : Fin t, signVecOfBool b r * w r.1 i) * w t i) / c) σ := by
+          ((∑ i : Fin m, (∑ r : Fin t, signVecOfBool b r * w r.val i) * w t i) / c) σ := by
   classical
   rw [selfBalancingWalkPrefixPMF_succ, PMF.bind_apply,
     tsum_eq_sum fun x h ↦ absurd (Finset.mem_univ x) h]
@@ -186,11 +179,11 @@ private lemma fin_snoc_bool_eq_iff {t : ℕ} {b b₀ : Fin t → Bool} {σ σ₀
     (fun hb ↦ absurd (Finset.mem_univ b) hb)).trans ?_
   · rw [PMF.map_apply, tsum_eq_sum fun x h ↦ absurd (Finset.mem_univ x) h]
     exact mul_eq_zero_of_right _ (Finset.sum_eq_zero fun σ₀ _ ↦
-      ite_eq_right' fun h ↦ hb₀ (fin_snoc_bool_eq_iff.mp h).1.symm)
+      ite_eq_right fun h ↦ hb₀ (fin_snoc_bool_eq_iff.mp h).1.symm)
   · dsimp only; congr 1
     rw [PMF.map_apply, tsum_eq_sum fun x h ↦ absurd (Finset.mem_univ x) h]
     exact (Finset.sum_eq_single σ (fun σ₀ _ hσ₀ ↦
-      ite_eq_right' fun h ↦ hσ₀ (fin_snoc_bool_eq_iff.mp h).2.symm)
+      ite_eq_right fun h ↦ hσ₀ (fin_snoc_bool_eq_iff.mp h).2.symm)
       (fun hσ ↦ absurd (Finset.mem_univ σ) hσ)).trans (by simp)
 
 /-- Real-valued mass formula for `Discrepancy.selfBalancingWalkPrefixPMF` at `Fin.snoc b σ`. -/
@@ -199,7 +192,7 @@ lemma toReal_selfBalancingWalkPrefixPMF_snoc (m : ℕ) (c : ℝ) (w : ℕ → Fi
     (selfBalancingWalkPrefixPMF m c w (t + 1) (Fin.snoc b σ)).toReal =
       (selfBalancingWalkPrefixPMF m c w t b).toReal *
         (selfBalancingStepPMF
-          ((∑ i : Fin m, (∑ r : Fin t, signVecOfBool b r * w r.1 i) * w t i) / c) σ).toReal := by
+          ((∑ i : Fin m, (∑ r : Fin t, signVecOfBool b r * w r.val i) * w t i) / c) σ).toReal := by
   rw [selfBalancingWalkPrefixPMF_snoc, ENNReal.toReal_mul]
 
 /-- Zero-extension of a finite sequence $w : \mathrm{Fin}\,n \to \mathrm{Fin}\,m \to \mathbb{R}$
@@ -474,7 +467,7 @@ private lemma selfBalancingAlgoStepPMF_sparseEntries (m : ℕ) (c : ℝ) (v S : 
   have hpre := execWalkProg_innerProdProg (sparseEntries v) ⟨S, 0, 0⟩
   let p : ℝ≥0 := ⟨(execWalkProg (innerProdProg (sparseEntries v) ++ stepProbProg m c)
     ⟨S, 0, 0⟩).acc, (execWalkProg_pre_prob_mem (sparseEntries v) c S).1⟩
-  have hp_eq : p = stepProbNNReal ((∑ i : Fin m, S i * v i) / c) := Subtype.ext <| by
+  have hp_eq : p = stepProbNNReal ((∑ i : Fin m, S i * v i) / c) := Nonneg.ext <| by
     dsimp only [p, stepProbNNReal]
     rw [execWalkProg_append, execWalkProg_stepProbProg]; dsimp only
     rw [hpre.2, zero_add, sparseEntries_dot_sum]
@@ -513,7 +506,7 @@ noncomputable def selfBalancingAlgoPrefixOps {m : ℕ} (c : ℝ) (w : ℕ → Fi
 
 private lemma selfBalancingAlgoPrefixOps_eq_sparse {m : ℕ} (c : ℝ) (w : ℕ → Fin m → ℝ)
     (b : ℕ → Bool) : ∀ t : ℕ,
-      selfBalancingAlgoPrefixOps c w b t = ∑ r : Fin t, (6 * (sparseEntries (w r.1)).length + 4)
+      selfBalancingAlgoPrefixOps c w b t = ∑ r : Fin t, (6 * (sparseEntries (w r.val)).length + 4)
   | 0 => by simp [selfBalancingAlgoPrefixOps]
   | t + 1 => by
     rw [selfBalancingAlgoPrefixOps, selfBalancingAlgoPrefixOps_eq_sparse c w b t,
@@ -522,9 +515,9 @@ private lemma selfBalancingAlgoPrefixOps_eq_sparse {m : ℕ} (c : ℝ) (w : ℕ 
 /-- Closed-form evaluation of `Discrepancy.selfBalancingAlgoPrefixOps` in terms of per-step
 nonzeros, independently of `c` and `b`. -/
 lemma selfBalancingAlgoPrefixOps_eq {m : ℕ} (c : ℝ) (w : ℕ → Fin m → ℝ) (b : ℕ → Bool) (t : ℕ)
-    [∀ r : Fin t, DecidablePred fun i : Fin m ↦ w r.1 i ≠ 0] :
+    [∀ r : Fin t, DecidablePred fun i : Fin m ↦ w r.val i ≠ 0] :
     selfBalancingAlgoPrefixOps c w b t =
-      ∑ r : Fin t, (6 * (Finset.univ.filter fun i : Fin m ↦ w r.1 i ≠ 0).card + 4) := by
+      ∑ r : Fin t, (6 * (Finset.univ.filter fun i : Fin m ↦ w r.val i ≠ 0).card + 4) := by
   rw [selfBalancingAlgoPrefixOps_eq_sparse]
   exact Finset.sum_congr rfl fun r _ ↦ by rw [sparseEntries_length]
 
@@ -535,7 +528,7 @@ accumulated instruction count along the sampled trajectory. -/
 theorem selfBalancingAlgoPrefixPMF_eq (m : ℕ) (c : ℝ) (w : ℕ → Fin m → ℝ) (t : ℕ) :
     selfBalancingAlgoPrefixPMF m c w t =
       (selfBalancingWalkPrefixPMF m c w t).map fun b ↦
-        (b, fun i ↦ ∑ r : Fin t, signVecOfBool b r * w r.1 i,
+        (b, fun i ↦ ∑ r : Fin t, signVecOfBool b r * w r.val i,
           selfBalancingAlgoPrefixOps c w (fun k ↦ if hk : k < t then b ⟨k, hk⟩ else true) t) := by
   induction t with
   | zero =>
@@ -581,7 +574,7 @@ theorem selfBalancingAlgo_support_spec {m n : ℕ} (c : ℝ) (w : Fin n → Fin 
   intro x hx
   rw [selfBalancingAlgoPrefixPMF_eq, PMF.support_map, Set.mem_image] at hx
   obtain ⟨b, _, rfl⟩ := hx; dsimp only
-  refine ⟨funext fun i ↦ Finset.sum_congr rfl fun t _ ↦ by rw [extendWalkSeq_lt w t.2], ?_⟩
+  refine ⟨funext fun i ↦ Finset.sum_congr rfl fun t _ ↦ by rw [extendWalkSeq_lt w t.isLt], ?_⟩
   rw [selfBalancingWalkOps, selfBalancingAlgoPrefixOps_eq_sparse,
     selfBalancingAlgoPrefixOps_eq_sparse]
 
@@ -592,7 +585,7 @@ lemma selfBalancingWalkOps_def {m n : ℕ} (w : Fin n → Fin m → ℝ)
     selfBalancingWalkOps w =
       ∑ t : Fin n, (6 * (Finset.univ.filter fun i : Fin m ↦ w t i ≠ 0).card + 4) := by
   rw [selfBalancingWalkOps, selfBalancingAlgoPrefixOps_eq_sparse]
-  exact Finset.sum_congr rfl fun t _ ↦ by rw [extendWalkSeq_lt w t.2, sparseEntries_length]
+  exact Finset.sum_congr rfl fun t _ ↦ by rw [extendWalkSeq_lt w t.isLt, sparseEntries_length]
 
 /-- Pointwise evaluation formula for `Discrepancy.selfBalancingWalkOps`. -/
 @[simp, grind =] lemma selfBalancingWalkOps_apply {m n : ℕ} (w : Fin n → Fin m → ℝ)
@@ -692,18 +685,20 @@ section StoppedExponential
 
 /-- Prefix step inner product $\langle S_t, w_t \rangle$ along Boolean history `b` at step $t$. -/
 def stepInner {m n : ℕ} (w : Fin n → Fin m → ℝ) (b : Fin n → Bool) (t : Fin n) : ℝ :=
-  ∑ i : Fin m, (∑ r : Fin t, signVecOfBool b ⟨r.1, Nat.lt_trans r.2 t.2⟩ *
-    w ⟨r.1, Nat.lt_trans r.2 t.2⟩ i) * w t i
+  ∑ i : Fin m, (∑ r : Fin t, signVecOfBool b ⟨r.val, Nat.lt_trans r.isLt t.isLt⟩ *
+    w ⟨r.val, Nat.lt_trans r.isLt t.isLt⟩ i) * w t i
 
 /-- Definitional formula for `Discrepancy.stepInner`. -/
 lemma stepInner_def {m n : ℕ} (w : Fin n → Fin m → ℝ) (b : Fin n → Bool) (t : Fin n) :
-    stepInner w b t = ∑ i : Fin m, (∑ r : Fin t, signVecOfBool b ⟨r.1, Nat.lt_trans r.2 t.2⟩ *
-      w ⟨r.1, Nat.lt_trans r.2 t.2⟩ i) * w t i := rfl
+    stepInner w b t =
+        ∑ i : Fin m, (∑ r : Fin t, signVecOfBool b ⟨r.val, Nat.lt_trans r.isLt t.isLt⟩ *
+      w ⟨r.val, Nat.lt_trans r.isLt t.isLt⟩ i) * w t i := rfl
 
 /-- Pointwise evaluation formula for `Discrepancy.stepInner`. -/
 @[simp, grind =] lemma stepInner_apply {m n : ℕ} (w : Fin n → Fin m → ℝ) (b : Fin n → Bool)
     (t : Fin n) : stepInner w b t = ∑ i : Fin m, (∑ r : Fin t,
-      signVecOfBool b ⟨r.1, Nat.lt_trans r.2 t.2⟩ * w ⟨r.1, Nat.lt_trans r.2 t.2⟩ i) * w t i := rfl
+      signVecOfBool b ⟨r.val, Nat.lt_trans r.isLt t.isLt⟩ * w ⟨r.val, Nat.lt_trans r.isLt t.isLt⟩
+          i) * w t i := rfl
 
 /-- Predicate that all prefix step inner products of history `b` lie in `[-c, c]`. -/
 def GoodWalkPred {m n : ℕ} (c : ℝ) (w : Fin n → Fin m → ℝ) (b : Fin n → Bool) : Prop :=
@@ -754,11 +749,11 @@ private lemma stoppedExp_eq_exp {m n : ℕ} {c : ℝ} {w : Fin n → Fin m → �
     (θ : Fin m → ℝ) (lam : ℝ) {b : Fin n → Bool} (hb : GoodWalkPred c w b) :
     stoppedExp c w θ lam b =
       Real.exp (lam * ∑ i : Fin m, (∑ t : Fin n, signVecOfBool b t * w t i) * θ i) :=
-  ite_eq_left' hb
+  ite_eq_left hb
 
 private lemma stoppedExp_eq_zero {m n : ℕ} {c : ℝ} {w : Fin n → Fin m → ℝ}
     (θ : Fin m → ℝ) (lam : ℝ) {b : Fin n → Bool} (hb : ¬ GoodWalkPred c w b) :
-    stoppedExp c w θ lam b = 0 := ite_eq_right' hb
+    stoppedExp c w θ lam b = 0 := ite_eq_right hb
 
 private noncomputable def walkBackVec (m n : ℕ) (c : ℝ) (w : Fin n → Fin m → ℝ)
     (θ : Fin m → ℝ) : ℕ → Fin m → ℝ
@@ -815,7 +810,7 @@ private lemma walkBackVec_sq_sum_le {m n : ℕ} {c : ℝ} (hc : 1 ≤ c)
   linarith
 
 private def walkPrefixSum {m : ℕ} (w : ℕ → Fin m → ℝ) {k : ℕ} (b : Fin k → Bool) (i : Fin m) : ℝ :=
-  ∑ r : Fin k, signVecOfBool b r * w r.1 i
+  ∑ r : Fin k, signVecOfBool b r * w r.val i
 
 private lemma walkPrefixSum_snoc {m : ℕ} (w : ℕ → Fin m → ℝ) {t : ℕ}
     (b : Fin t → Bool) (σ : Bool) (i : Fin m) :
@@ -840,7 +835,7 @@ private lemma walkGoodPrefix_snoc {m : ℕ} (c : ℝ) (w : ℕ → Fin m → ℝ
 private lemma walkGoodPrefix_iff_aux {m : ℕ} (c : ℝ) (w : ℕ → Fin m → ℝ) :
     ∀ (k : ℕ) (b : Fin k → Bool), walkGoodPrefix c w k b ↔
       ∀ s : Fin k, |∑ i : Fin m, (∑ r : Fin s,
-        signVecOfBool b ⟨r.1, Nat.lt_trans r.2 s.2⟩ * w r.1 i) * w s.1 i| ≤ c
+        signVecOfBool b ⟨r.val, Nat.lt_trans r.isLt s.isLt⟩ * w r.val i) * w s.val i| ≤ c
   | 0, _ => by simp [walkGoodPrefix]
   | k + 1, b => by
     rw [walkGoodPrefix, walkGoodPrefix_iff_aux c w k (fun r ↦ b (Fin.castSucc r)),
@@ -850,11 +845,11 @@ private lemma walkGoodPrefix_iff_aux {m : ℕ} (c : ℝ) (w : ℕ → Fin m → 
 private lemma walkGoodPrefix_iff {m n : ℕ} (c : ℝ) (w : Fin n → Fin m → ℝ) (b : Fin n → Bool) :
     walkGoodPrefix c (extendWalkSeq w) n b ↔ GoodWalkPred c w b := by
   rw [walkGoodPrefix_iff_aux]; refine forall_congr' fun t ↦ ?_
-  have hsum : (∑ i : Fin m, (∑ r : Fin t, signVecOfBool b ⟨r.1, Nat.lt_trans r.2 t.2⟩ *
-      extendWalkSeq w r.1 i) * extendWalkSeq w t.1 i) = stepInner w b t := by
-    rw [extendWalkSeq_lt w t.2]
+  have hsum : (∑ i : Fin m, (∑ r : Fin t, signVecOfBool b ⟨r.val, Nat.lt_trans r.isLt t.isLt⟩ *
+      extendWalkSeq w r.val i) * extendWalkSeq w t.val i) = stepInner w b t := by
+    rw [extendWalkSeq_lt w t.isLt]
     refine Finset.sum_congr rfl fun i _ ↦ congrArg (· * _)
-      (Finset.sum_congr rfl fun r _ ↦ by rw [extendWalkSeq_lt w (Nat.lt_trans r.2 t.2)])
+      (Finset.sum_congr rfl fun r _ ↦ by rw [extendWalkSeq_lt w (Nat.lt_trans r.isLt t.isLt)])
   rw [hsum]
 
 private noncomputable def walkPot {m n : ℕ} (c : ℝ) (w : Fin n → Fin m → ℝ)
@@ -866,7 +861,7 @@ private noncomputable def walkPot {m n : ℕ} (c : ℝ) (w : Fin n → Fin m →
 
 private lemma walkPot_zero_le {m n : ℕ} {c : ℝ} (hc : 1 ≤ c) (w : Fin n → Fin m → ℝ)
     (θ : Fin m → ℝ) (lam : ℝ) (b : Fin 0 → Bool) : walkPot c w θ lam 0 b ≤ 1 := by
-  rw [walkPot, walkGoodPrefix, ite_eq_left' trivial, Real.exp_le_one_iff]
+  rw [walkPot, walkGoodPrefix, ite_eq_left trivial, Real.exp_le_one_iff]
   simp only [show ∀ i, walkPrefixSum (extendWalkSeq w) b i = 0 from fun i ↦ by simp [walkPrefixSum],
     zero_mul, Finset.sum_const_zero, mul_zero, zero_sub, neg_nonpos]
   exact mul_nonneg (div_nonneg (mul_nonneg (sq_nonneg lam) (zero_le_one.trans hc)) zero_le_two)
@@ -882,7 +877,7 @@ private lemma walkPot_snoc_eq {m n : ℕ} (c : ℝ) (w : Fin n → Fin m → ℝ
     walkPot c w θ lam (t + 1) (Fin.snoc b σ) =
       Real.exp base * Real.exp ((if σ then (1 : ℝ) else -1) * (lam * ip)) := by
   intro u ip base
-  rw [walkPot, ite_eq_left' hgp, ← Real.exp_add]; congr 1
+  rw [walkPot, ite_eq_left hgp, ← Real.exp_add]; congr 1
   have hsum : (∑ i : Fin m, walkPrefixSum (extendWalkSeq w) (Fin.snoc b σ) i * u i) =
       (∑ i : Fin m, walkPrefixSum (extendWalkSeq w) b i * u i) +
         (if σ then (1 : ℝ) else -1) * ip := by
@@ -911,7 +906,7 @@ private lemma walkPot_step_le {m n : ℕ} {c : ℝ} (hc : 1 ≤ c) (w : Fin n �
       fun i ↦ congr_fun (walkBackVec_step c w θ ht) i
     rw [walkPot_snoc_eq c w θ lam ht b true ((walkGoodPrefix_snoc _ _ _ _).mpr ⟨hgp, hip_le⟩),
       walkPot_snoc_eq c w θ lam ht b false ((walkGoodPrefix_snoc _ _ _ _).mpr ⟨hgp, hip_le⟩),
-      ite_eq_left' rfl, one_mul, ite_eq_right' Bool.false_ne_true, neg_mul, one_mul]
+      ite_eq_left rfl, one_mul, ite_eq_right Bool.false_ne_true, neg_mul, one_mul]
     set base : ℝ := lam * (∑ i : Fin m, walkPrefixSum (extendWalkSeq w) b i * u i) -
       (lam ^ 2 * c / 2) * (∑ i : Fin m, (u i) ^ 2)
     have hfactor : ((1 - δ) / 2) * (Real.exp base * Real.exp (lam * ip)) +
@@ -923,7 +918,7 @@ private lemma walkPot_step_le {m n : ℕ} {c : ℝ} (hc : 1 ≤ c) (w : Fin n �
     rw [hfactor]
     refine (mul_le_mul_of_nonneg_left (two_point_hoeffding_le hδ_le (lam * ip))
       (Real.exp_pos base).le).trans ?_
-    rw [← Real.exp_add, walkPot, ite_eq_left' hgp]; refine Real.exp_le_exp.mpr ?_
+    rw [← Real.exp_add, walkPot, ite_eq_left hgp]; refine Real.exp_le_exp.mpr ?_
     have hcross : lam * (∑ i : Fin m, walkPrefixSum (extendWalkSeq w) b i * u i) - δ * (lam * ip) =
         lam * (∑ i : Fin m, walkPrefixSum (extendWalkSeq w) b i * u' i) := by
       have hδ_ip : δ * (lam * ip) =
@@ -941,7 +936,7 @@ private lemma walkPot_step_le {m n : ℕ} {c : ℝ} (hc : 1 ≤ c) (w : Fin n �
       rwa [walkGoodPrefix_snoc]
     have hnf : ¬ walkGoodPrefix c (extendWalkSeq w) (t + 1) (Fin.snoc b false) := by
       rwa [walkGoodPrefix_snoc]
-    rw [walkPot, walkPot, ite_eq_right' hnt, ite_eq_right' hnf, mul_zero, mul_zero, add_zero,
+    rw [walkPot, walkPot, ite_eq_right hnt, ite_eq_right hnf, mul_zero, mul_zero, add_zero,
       walkPot]
     split_ifs <;> positivity
 
@@ -956,10 +951,11 @@ private lemma sum_prefixPMF_succ_eq {m : ℕ} (c : ℝ) (w : ℕ → Fin m → �
     ∑ b' : Fin (t + 1) → Bool, (selfBalancingWalkPrefixPMF m c w (t + 1) b').toReal * f b' =
       ∑ b : Fin t → Bool, (selfBalancingWalkPrefixPMF m c w t b).toReal *
         ((selfBalancingStepPMF
-            ((∑ i : Fin m, (∑ r : Fin t, signVecOfBool b r * w r.1 i) * w t i) / c) true).toReal *
+            ((∑ i : Fin m, (∑ r : Fin t, signVecOfBool b r * w r.val i) * w t i) / c) true).toReal *
             f (Fin.snoc b true) +
           (selfBalancingStepPMF
-            ((∑ i : Fin m, (∑ r : Fin t, signVecOfBool b r * w r.1 i) * w t i) / c) false).toReal *
+            ((∑ i : Fin m, (∑ r : Fin t, signVecOfBool b r * w r.val i) * w t i) / c)
+                false).toReal *
             f (Fin.snoc b false)) := by
   rw [← Fintype.sum_equiv (finSnocEquiv t) (fun p ↦ (selfBalancingWalkPrefixPMF m c w (t + 1)
     (Fin.snoc p.1 p.2)).toReal * f (Fin.snoc p.1 p.2)) _ (fun _ ↦ rfl), Fintype.sum_prod_type]
@@ -999,15 +995,15 @@ theorem sum_selfBalancingWalk_stoppedExp_le {m n : ℕ} {c : ℝ} (hc : 1 ≤ c)
   simp_rw [mul_assoc, ← selfBalancingWalkBoolPMF_apply] at hmul
   refine le_of_eq_of_le (Finset.sum_congr rfl fun b _ ↦ congrArg _ ?_) hmul
   rcases Classical.em (GoodWalkPred c w b) with hb | hb
-  · rw [stoppedExp_eq_exp θ lam hb, walkPot, ite_eq_left' ((walkGoodPrefix_iff c w b).mpr hb),
+  · rw [stoppedExp_eq_exp θ lam hb, walkPot, ite_eq_left ((walkGoodPrefix_iff c w b).mpr hb),
       ← Real.exp_add]
     congr 1; simp only [Nat.sub_self, walkBackVec_zero]
     have hsum : (∑ i : Fin m, walkPrefixSum (extendWalkSeq w) b i * θ i) =
         ∑ i : Fin m, (∑ t : Fin n, signVecOfBool b t * w t i) * θ i :=
       Finset.sum_congr rfl fun i _ ↦ congrArg (· * _)
-        (Finset.sum_congr rfl fun t _ ↦ by rw [extendWalkSeq_lt w t.2])
+        (Finset.sum_congr rfl fun t _ ↦ by rw [extendWalkSeq_lt w t.isLt])
     rw [hsum]; ring
-  · rw [stoppedExp_eq_zero θ lam hb, walkPot, ite_eq_right' (by rwa [walkGoodPrefix_iff c w b]),
+  · rw [stoppedExp_eq_zero θ lam hb, walkPot, ite_eq_right (by rwa [walkGoodPrefix_iff c w b]),
       zero_mul]
 
 /-- Unit-ball specialization of `Discrepancy.sum_selfBalancingWalk_stoppedExp_le` when
@@ -1027,31 +1023,32 @@ end StoppedExponential
 section MainTheorem
 
 private lemma sum_prefixPMF_prefix_eq {m : ℕ} (c : ℝ) (w : ℕ → Fin m → ℝ) :
-    ∀ (n : ℕ) (t : Fin n) (f : (Fin t.1 → Bool) → ℝ),
+    ∀ (n : ℕ) (t : Fin n) (f : (Fin t.val → Bool) → ℝ),
       ∑ b : Fin n → Bool, (selfBalancingWalkPrefixPMF m c w n b).toReal *
-        f (fun r : Fin t.1 ↦ b ⟨r.1, Nat.lt_trans r.2 t.2⟩) =
-      ∑ b₀ : Fin t.1 → Bool, (selfBalancingWalkPrefixPMF m c w t.1 b₀).toReal * f b₀
+        f (fun r : Fin t.val ↦ b ⟨r.val, Nat.lt_trans r.isLt t.isLt⟩) =
+      ∑ b₀ : Fin t.val → Bool, (selfBalancingWalkPrefixPMF m c w t.val b₀).toReal * f b₀
   | 0, t, _ => t.elim0
   | n + 1, t, f => by
     rw [sum_prefixPMF_succ_eq]
     rcases Fin.eq_castSucc_or_eq_last t with ⟨t', rfl⟩ | rfl
     · refine (Finset.sum_congr rfl fun b _ ↦ ?_).trans (sum_prefixPMF_prefix_eq c w n t' f)
-      have hb : ∀ σ, (fun r : Fin (Fin.castSucc t').1 ↦ Fin.snoc (α := fun _ ↦ Bool) b σ
-          ⟨r.1, Nat.lt_trans r.2 (Fin.castSucc t').2⟩) =
-          (fun r : Fin (Fin.castSucc t').1 ↦ b ⟨r.1, Nat.lt_trans r.2 t'.2⟩) := fun σ ↦
-        funext fun r ↦ Fin.snoc_castSucc (α := fun _ ↦ Bool) σ b ⟨r.1, Nat.lt_trans r.2 t'.2⟩
+      have hb : ∀ σ, (fun r : Fin (Fin.castSucc t').val ↦ Fin.snoc (α := fun _ ↦ Bool) b σ
+          ⟨r.val, Nat.lt_trans r.isLt (Fin.castSucc t').isLt⟩) =
+          (fun r : Fin (Fin.castSucc t').val ↦ b ⟨r.val, Nat.lt_trans r.isLt t'.isLt⟩) := fun σ ↦
+        funext fun r ↦ Fin.snoc_castSucc (α :=
+            fun _ ↦ Bool) σ b ⟨r.val, Nat.lt_trans r.isLt t'.isLt⟩
       rw [hb true, hb false, toReal_selfBalancingStepPMF_true, toReal_selfBalancingStepPMF_false]
       dsimp only [Fin.val_castSucc]; ring
     · refine Finset.sum_congr rfl fun b _ ↦ ?_
-      have hb : ∀ σ, (fun r : Fin (Fin.last n).1 ↦ Fin.snoc (α := fun _ ↦ Bool) b σ
-          ⟨r.1, Nat.lt_trans r.2 (Fin.last n).2⟩) = b := fun σ ↦
+      have hb : ∀ σ, (fun r : Fin (Fin.last n).val ↦ Fin.snoc (α := fun _ ↦ Bool) b σ
+          ⟨r.val, Nat.lt_trans r.isLt (Fin.last n).isLt⟩) = b := fun σ ↦
         funext fun r ↦ Fin.snoc_castSucc (α := fun _ ↦ Bool) σ b r
       rw [hb true, hb false, toReal_selfBalancingStepPMF_true, toReal_selfBalancingStepPMF_false]
       dsimp only [Fin.val_last]; ring
 
 private lemma prefixPMF_extendWalkSeq_eq {m n : ℕ} (c : ℝ) (w : Fin n → Fin m → ℝ) (t : Fin n) :
-    let wt : Fin t.1 → Fin m → ℝ := fun r ↦ w ⟨r.1, Nat.lt_trans r.2 t.2⟩
-    ∀ k : ℕ, k ≤ t.1 →
+    let wt : Fin t.val → Fin m → ℝ := fun r ↦ w ⟨r.val, Nat.lt_trans r.isLt t.isLt⟩
+    ∀ k : ℕ, k ≤ t.val →
       selfBalancingWalkPrefixPMF m c (extendWalkSeq w) k =
         selfBalancingWalkPrefixPMF m c (extendWalkSeq wt) k
   | 0, _ => rfl
@@ -1059,23 +1056,26 @@ private lemma prefixPMF_extendWalkSeq_eq {m n : ℕ} (c : ℝ) (w : Fin n → Fi
     rw [selfBalancingWalkPrefixPMF_succ, selfBalancingWalkPrefixPMF_succ,
       prefixPMF_extendWalkSeq_eq c w t k (Nat.le_of_lt hk)]
     congr 1 with b
-    have hwk : extendWalkSeq w k = extendWalkSeq (fun r : Fin t.1 ↦ w ⟨r.1, Nat.lt_trans r.2 t.2⟩)
-        k := by rw [extendWalkSeq_lt w (Nat.lt_trans hk t.2), extendWalkSeq_lt _ hk]
-    have hwr : ∀ r : Fin k, extendWalkSeq w r.1 =
-        extendWalkSeq (fun r' : Fin t.1 ↦ w ⟨r'.1, Nat.lt_trans r'.2 t.2⟩) r.1 := fun r ↦ by
-      rw [extendWalkSeq_lt w (Nat.lt_trans (Nat.lt_trans r.2 hk) t.2),
-        extendWalkSeq_lt _ (Nat.lt_trans r.2 hk)]
+    have hwk : extendWalkSeq w k =
+        extendWalkSeq (fun r : Fin t.val ↦ w ⟨r.val, Nat.lt_trans r.isLt t.isLt⟩)
+        k := by rw [extendWalkSeq_lt w (Nat.lt_trans hk t.isLt), extendWalkSeq_lt _ hk]
+    have hwr : ∀ r : Fin k, extendWalkSeq w r.val =
+        extendWalkSeq (fun r' : Fin t.val ↦ w ⟨r'.val, Nat.lt_trans r'.isLt t.isLt⟩) r.val :=
+            fun r ↦ by
+      rw [extendWalkSeq_lt w (Nat.lt_trans (Nat.lt_trans r.isLt hk) t.isLt),
+        extendWalkSeq_lt _ (Nat.lt_trans r.isLt hk)]
     simp_rw [hwk, hwr]
 
 private lemma sum_boolPMF_prefix_eq {m n : ℕ} (c : ℝ) (w : Fin n → Fin m → ℝ)
-    (t : Fin n) (f : (Fin t.1 → Bool) → ℝ) :
-    let wt : Fin t.1 → Fin m → ℝ := fun r ↦ w ⟨r.1, Nat.lt_trans r.2 t.2⟩
+    (t : Fin n) (f : (Fin t.val → Bool) → ℝ) :
+    let wt : Fin t.val → Fin m → ℝ := fun r ↦ w ⟨r.val, Nat.lt_trans r.isLt t.isLt⟩
     ∑ b : Fin n → Bool, (selfBalancingWalkBoolPMF m n c w b).toReal *
-      f (fun r : Fin t.1 ↦ b ⟨r.1, Nat.lt_trans r.2 t.2⟩) =
-    ∑ b₀ : Fin t.1 → Bool, (selfBalancingWalkBoolPMF m t.1 c wt b₀).toReal * f b₀ := by
+      f (fun r : Fin t.val ↦ b ⟨r.val, Nat.lt_trans r.isLt t.isLt⟩) =
+    ∑ b₀ : Fin t.val → Bool, (selfBalancingWalkBoolPMF m t.val c wt b₀).toReal * f b₀ := by
   intro wt
   rw [selfBalancingWalkBoolPMF_def, selfBalancingWalkBoolPMF_def,
-    sum_prefixPMF_prefix_eq c (extendWalkSeq w) n t f, prefixPMF_extendWalkSeq_eq c w t t.1 le_rfl]
+    sum_prefixPMF_prefix_eq c
+        (extendWalkSeq w) n t f, prefixPMF_extendWalkSeq_eq c w t t.val le_rfl]
 
 private lemma one_lt_log_four_hundred_mul_add_four (k : ℕ) : 1 < Real.log (400 * (k : ℝ) + 4) := by
   have hk0 : (0 : ℝ) ≤ k := Nat.cast_nonneg k
@@ -1102,9 +1102,9 @@ private lemma toReal_toOuterMeasure_selfBalancingWalkPMF {m n : ℕ} (c : ℝ)
       ne_top_of_le_ne_top (PMF.apply_ne_top _ b) (Set.indicator_le_self _ _ b)]
   refine Finset.sum_congr rfl fun b _ ↦ ?_
   rcases Classical.em (signVecOfBool b ∈ s) with hb | hb
-  · rw [Set.indicator_of_mem (show b ∈ signVecOfBool ⁻¹' s from hb), ite_eq_left' hb]
+  · rw [Set.indicator_of_mem (show b ∈ signVecOfBool ⁻¹' s from hb), ite_eq_left hb]
   · rw [Set.indicator_of_notMem (show b ∉ signVecOfBool ⁻¹' s from hb), ENNReal.toReal_zero,
-      ite_eq_right' hb]
+      ite_eq_right hb]
 
 private lemma exp_le_stoppedExp_add_neg {m n : ℕ} {c : ℝ} {w : Fin n → Fin m → ℝ}
     {θ : Fin m → ℝ} {lam : ℝ} {b : Fin n → Bool} (hb : GoodWalkPred c w b)
@@ -1129,8 +1129,8 @@ private lemma prob_event_mul_exp_le {n : ℕ} (p : (Fin n → Bool) → ℝ)
   rw [Finset.sum_mul, ← Finset.sum_add_distrib]
   refine Finset.sum_le_sum fun b _ ↦ ?_
   rcases Classical.em (P b) with hb | hb
-  · rw [ite_eq_left' hb, ← mul_add]; exact mul_le_mul_of_nonneg_left (hfg b hb) (hp b)
-  · rw [ite_eq_right' hb, zero_mul, ← mul_add]
+  · rw [ite_eq_left hb, ← mul_add]; exact mul_le_mul_of_nonneg_left (hfg b hb) (hp b)
+  · rw [ite_eq_right hb, zero_mul, ← mul_add]
     exact mul_nonneg (hp b) (add_nonneg (hnn b).1 (hnn b).2)
 
 private lemma bad_prefix_prob_le {m n : ℕ} (w : Fin n → Fin m → ℝ)
@@ -1143,59 +1143,60 @@ private lemma bad_prefix_prob_le {m n : ℕ} (w : Fin n → Fin m → ℝ)
   intro c
   have hc_ge : 1 ≤ c := by dsimp only [c]; linarith [one_lt_log_four_hundred_mul_add_four n]
   let ExceedsAt : Fin n → (Fin n → Bool) → Prop := fun t b ↦
-    (∀ s : Fin t, |stepInner w b ⟨s.1, Nat.lt_trans s.2 t.2⟩| ≤ c) ∧ c < |stepInner w b t|
+    (∀ s : Fin t, |stepInner w b ⟨s.val, Nat.lt_trans s.isLt t.isLt⟩| ≤ c) ∧ c < |stepInner w b t|
   have hpoint : ∀ b : Fin n → Bool,
       (if ¬ GoodWalkPred c w b then (selfBalancingWalkBoolPMF m n c w b).toReal else 0) ≤
       ∑ t : Fin n, if ExceedsAt t b then (selfBalancingWalkBoolPMF m n c w b).toReal else 0 := by
     intro b
     rcases Classical.em (GoodWalkPred c w b) with hb | hb
-    · rw [ite_eq_right' (not_not.mpr hb)]
-      exact Finset.sum_nonneg fun t _ ↦ ite_zero_nonneg' ENNReal.toReal_nonneg
+    · rw [ite_eq_right (not_not.mpr hb)]
+      exact Finset.sum_nonneg fun t _ ↦ ite_nonneg ENNReal.toReal_nonneg le_rfl
     · dsimp only [GoodWalkPred] at hb; push Not at hb
       let S := Finset.univ.filter fun t : Fin n ↦ c < |stepInner w b t|
       have hS : S.Nonempty := let ⟨t, ht⟩ := hb; ⟨t, Finset.mem_filter.mpr ⟨Finset.mem_univ t, ht⟩⟩
       let t₀ := S.min' hS
       have ht₀ : ExceedsAt t₀ b := ⟨fun s ↦ by
           by_contra! hgt
-          exact absurd (Fin.lt_def.mpr s.2) (not_lt.mpr (Finset.min'_le S _
+          exact absurd (Fin.lt_def.mpr s.isLt) (not_lt.mpr (Finset.min'_le S _
             (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hgt⟩))),
         (Finset.mem_filter.mp (Finset.min'_mem S hS)).2⟩
-      rw [ite_eq_left' (show ¬ GoodWalkPred c w b from fun hg ↦ by
+      rw [ite_eq_left (show ¬ GoodWalkPred c w b from fun hg ↦ by
         obtain ⟨t, ht⟩ := hb; exact not_le_of_gt ht (hg t))]
-      exact le_trans (ite_eq_left' ht₀).symm.le (Finset.single_le_sum
+      exact le_trans (ite_eq_left ht₀).symm.le (Finset.single_le_sum
         (f := fun t ↦ if ExceedsAt t b then (selfBalancingWalkBoolPMF m n c w b).toReal else 0)
-        (fun _ _ ↦ ite_zero_nonneg' ENNReal.toReal_nonneg) (Finset.mem_univ t₀))
+        (fun _ _ ↦ ite_nonneg ENNReal.toReal_nonneg le_rfl) (Finset.mem_univ t₀))
   refine (Finset.sum_le_sum fun b _ ↦ hpoint b).trans ?_; rw [Finset.sum_comm]
   have ht_bound : ∀ t : Fin n,
       (∑ b : Fin n → Bool,
         if ExceedsAt t b then (selfBalancingWalkBoolPMF m n c w b).toReal else 0) ≤
       2 / (400 * (n : ℝ) + 4) ^ 2 := by
     intro t
-    let wt : Fin t.1 → Fin m → ℝ := fun r ↦ w ⟨r.1, Nat.lt_trans r.2 t.2⟩
-    let P₀ : (Fin t.1 → Bool) → Prop := fun b₀ ↦
+    let wt : Fin t.val → Fin m → ℝ := fun r ↦ w ⟨r.val, Nat.lt_trans r.isLt t.isLt⟩
+    let P₀ : (Fin t.val → Bool) → Prop := fun b₀ ↦
       GoodWalkPred c wt b₀ ∧
-        c < |∑ i : Fin m, (∑ r : Fin t.1, signVecOfBool b₀ r * wt r i) * w t i|
+        c < |∑ i : Fin m, (∑ r : Fin t.val, signVecOfBool b₀ r * wt r i) * w t i|
     have hrewrite : (∑ b : Fin n → Bool,
         if ExceedsAt t b then (selfBalancingWalkBoolPMF m n c w b).toReal else 0) =
-        ∑ b₀ : Fin t.1 → Bool,
-          if P₀ b₀ then (selfBalancingWalkBoolPMF m t.1 c wt b₀).toReal else 0 := by
+        ∑ b₀ : Fin t.val → Bool,
+          if P₀ b₀ then (selfBalancingWalkBoolPMF m t.val c wt b₀).toReal else 0 := by
       have hmarg := sum_boolPMF_prefix_eq c w t (fun b₀ ↦ if P₀ b₀ then 1 else 0)
       dsimp only [wt] at hmarg
-      rw [show (∑ b₀, if P₀ b₀ then (selfBalancingWalkBoolPMF m t.1 c wt b₀).toReal else 0) =
-          ∑ b₀, (selfBalancingWalkBoolPMF m t.1 c wt b₀).toReal * if P₀ b₀ then 1 else 0 from
+      rw [show (∑ b₀, if P₀ b₀ then (selfBalancingWalkBoolPMF m t.val c wt b₀).toReal else 0) =
+          ∑ b₀, (selfBalancingWalkBoolPMF m t.val c wt b₀).toReal * if P₀ b₀ then 1 else 0 from
         Finset.sum_congr rfl fun b₀ _ ↦ by split_ifs <;> simp, ← hmarg]
       refine Finset.sum_congr rfl fun b _ ↦ ?_
-      have heq : ExceedsAt t b ↔ P₀ (fun r : Fin t.1 ↦ b ⟨r.1, Nat.lt_trans r.2 t.2⟩) := Iff.rfl
+      have heq : ExceedsAt t b ↔
+          P₀ (fun r : Fin t.val ↦ b ⟨r.val, Nat.lt_trans r.isLt t.isLt⟩) := Iff.rfl
       split_ifs with h1 h2 h2 <;> simp_all
-    have hexp_bound : (∑ b₀ : Fin t.1 → Bool,
-        if P₀ b₀ then (selfBalancingWalkBoolPMF m t.1 c wt b₀).toReal else 0) * Real.exp c ≤
+    have hexp_bound : (∑ b₀ : Fin t.val → Bool,
+        if P₀ b₀ then (selfBalancingWalkBoolPMF m t.val c wt b₀).toReal else 0) * Real.exp c ≤
         2 * Real.exp (c / 2) := by
-      refine (prob_event_mul_exp_le (fun b₀ ↦ (selfBalancingWalkBoolPMF m t.1 c wt b₀).toReal)
+      refine (prob_event_mul_exp_le (fun b₀ ↦ (selfBalancingWalkBoolPMF m t.val c wt b₀).toReal)
         (fun _ ↦ ENNReal.toReal_nonneg) P₀ (M := c)
         (stoppedExp c wt (w t) 1) (stoppedExp c wt (-w t) 1)
         (fun b₀ hb₀ ↦ exp_le_stoppedExp_add_neg hb₀.1 (by simpa [wt] using hb₀.2.le))
         (fun _ ↦ ⟨stoppedExp_nonneg _ _ _ _ _, stoppedExp_nonneg _ _ _ _ _⟩)).trans ?_
-      have hwt : ∀ r : Fin t.1, ∑ i : Fin m, (wt r i) ^ 2 ≤ 1 := fun r ↦ hw _
+      have hwt : ∀ r : Fin t.val, ∑ i : Fin m, (wt r i) ^ 2 ≤ 1 := fun r ↦ hw _
       have h1 := sum_selfBalancingWalk_stoppedExp_le hc_ge wt hwt (w t) 1
       have h2 := sum_selfBalancingWalk_stoppedExp_le hc_ge wt hwt (-w t) 1
       simp only [Pi.neg_apply, neg_sq] at h2
@@ -1243,13 +1244,13 @@ private lemma bad_coord_prob_le {m n : ℕ} (w : Fin n → Fin m → ℝ)
         then (selfBalancingWalkBoolPMF m n c w b).toReal else 0 := fun b ↦ by
     rcases Classical.em
       (GoodWalkPred c w b ∧ ∃ i : Fin m, B < |∑ t : Fin n, signVecOfBool b t * w t i|) with hb | hb
-    · obtain ⟨i₀, hi₀⟩ := hb.2; rw [ite_eq_left' hb]
-      exact le_trans (ite_eq_left' ⟨hb.1, hi₀⟩).symm.le (Finset.single_le_sum
+    · obtain ⟨i₀, hi₀⟩ := hb.2; rw [ite_eq_left hb]
+      exact le_trans (ite_eq_left ⟨hb.1, hi₀⟩).symm.le (Finset.single_le_sum
         (f := fun i ↦ if GoodWalkPred c w b ∧ B < |∑ t : Fin n, signVecOfBool b t * w t i|
           then (selfBalancingWalkBoolPMF m n c w b).toReal else 0)
-        (fun _ _ ↦ ite_zero_nonneg' ENNReal.toReal_nonneg) (Finset.mem_univ i₀))
-    · rw [ite_eq_right' hb]
-      exact Finset.sum_nonneg fun _ _ ↦ ite_zero_nonneg' ENNReal.toReal_nonneg
+        (fun _ _ ↦ ite_nonneg ENNReal.toReal_nonneg le_rfl) (Finset.mem_univ i₀))
+    · rw [ite_eq_right hb]
+      exact Finset.sum_nonneg fun _ _ ↦ ite_nonneg ENNReal.toReal_nonneg le_rfl
   refine (Finset.sum_le_sum fun b _ ↦ hpoint b).trans ?_; rw [Finset.sum_comm]
   let lam : ℝ := √(2 * Real.log (400 * m + 4) / c)
   have hlam_nonneg : 0 ≤ lam := Real.sqrt_nonneg _
@@ -1300,7 +1301,7 @@ private lemma bad_coord_prob_le {m n : ℕ} (w : Fin n → Fin m → ℝ)
     rw [hrhs_eq] at hexp_bound
     have hdiv := (le_div_iff₀ (pow_pos h4m_pos 2)).mpr
       ((mul_le_mul_of_nonneg_left hexp_lamB_ge
-        (Finset.sum_nonneg fun _ _ ↦ ite_zero_nonneg' ENNReal.toReal_nonneg)).trans hexp_bound)
+        (Finset.sum_nonneg fun _ _ ↦ ite_nonneg ENNReal.toReal_nonneg le_rfl)).trans hexp_bound)
     rwa [show (2 : ℝ) * (400 * (m : ℝ) + 4) / (400 * (m : ℝ) + 4) ^ 2 =
       2 / (400 * (m : ℝ) + 4) by field_simp [h4m_pos.ne']] at hdiv
   calc ∑ i : Fin m, ∑ b : Fin n → Bool,
@@ -1339,17 +1340,17 @@ theorem selfBalancingWalk_discrepancy_prob_ge {m n : ℕ} (w : Fin n → Fin m �
     refine Finset.sum_le_sum fun b _ ↦ ?_
     have hp : 0 ≤ (selfBalancingWalkBoolPMF m n c w b).toReal := ENNReal.toReal_nonneg
     have h1 : 0 ≤ if signVecOfBool b ∈ S then (selfBalancingWalkBoolPMF m n c w b).toReal else 0 :=
-      ite_zero_nonneg' hp
+      ite_nonneg hp le_rfl
     have h2 : 0 ≤ if ¬ GoodWalkPred c w b then (selfBalancingWalkBoolPMF m n c w b).toReal else 0 :=
-      ite_zero_nonneg' hp
+      ite_nonneg hp le_rfl
     have h3 : 0 ≤ if GoodWalkPred c w b ∧ ∃ i : Fin m, B < |∑ t : Fin n, signVecOfBool b t * w t i|
-        then (selfBalancingWalkBoolPMF m n c w b).toReal else 0 := ite_zero_nonneg' hp
+        then (selfBalancingWalkBoolPMF m n c w b).toReal else 0 := ite_nonneg hp le_rfl
     rcases Classical.em (∀ i : Fin m, |∑ t : Fin n, signVecOfBool b t * w t i| ≤ B) with hd | hd
-    · rw [ite_eq_left' (show signVecOfBool b ∈ S from ⟨isSignVector_signVecOfBool b, hd⟩)]; linarith
+    · rw [ite_eq_left (show signVecOfBool b ∈ S from ⟨isSignVector_signVecOfBool b, hd⟩)]; linarith
     · push Not at hd
       rcases Classical.em (GoodWalkPred c w b) with hg | hg
-      · rw [ite_eq_left' (⟨hg, hd⟩ : GoodWalkPred c w b ∧ _)]; linarith
-      · rw [ite_eq_left' hg]; linarith
+      · rw [ite_eq_left (⟨hg, hd⟩ : GoodWalkPred c w b ∧ _)]; linarith
+      · rw [ite_eq_left hg]; linarith
   simp_rw [Finset.sum_add_distrib] at hsum_le; rw [sum_boolPMF_toReal_eq_one] at hsum_le
   have hbad1 := bad_prefix_prob_le w hw; have hbad2 := bad_coord_prob_le w hw
   dsimp only [c, B, S] at hsum_le hbad1 hbad2 ⊢; linarith
@@ -1439,9 +1440,9 @@ theorem selfBalancingAlgo_discrepancy_ops_prob_ge {m n : ℕ} (w : Fin n → Fin
   rw [selfBalancingAlgoPrefixPMF_eq, selfBalancingWalkPMF_def, selfBalancingWalkBoolPMF_def,
     PMF.toOuterMeasure_map_apply, PMF.toOuterMeasure_map_apply]
   congr 1; ext b
-  have hS : (fun i ↦ ∑ r : Fin n, signVecOfBool b r * extendWalkSeq w r.1 i) =
+  have hS : (fun i ↦ ∑ r : Fin n, signVecOfBool b r * extendWalkSeq w r.val i) =
       fun i ↦ ∑ t : Fin n, signVecOfBool b t * w t i :=
-    funext fun i ↦ Finset.sum_congr rfl fun t _ ↦ by rw [extendWalkSeq_lt w t.2]
+    funext fun i ↦ Finset.sum_congr rfl fun t _ ↦ by rw [extendWalkSeq_lt w t.isLt]
   have hops : selfBalancingAlgoPrefixOps c (extendWalkSeq w)
       (fun k ↦ if hk : k < n then b ⟨k, hk⟩ else true) n ≤
       6 * (∑ t : Fin n, (Finset.univ.filter fun i : Fin m ↦ w t i ≠ 0).card) + 4 * n := by

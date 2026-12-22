@@ -51,6 +51,8 @@ numbers $p, m \in \mathbb{N}$ under standard Lean axioms, extending
   ISBN `978-1-107-60262-5`.
 - H. W. Gould and J. Quaintance, *Double Fun with Double Factorials*, Mathematics Magazine 85
   (2012), no. 3, 177–192, DOI `10.4169/math.mag.85.3.177`.
+* Precious Ugo Abara, Sandra Hirche, *Fisher Information of a Family of Generalized Normal
+  Distributions*, arXiv:2011.08683 (2020) (source licensed under CC BY 4.0).
 
 ## Tags
 

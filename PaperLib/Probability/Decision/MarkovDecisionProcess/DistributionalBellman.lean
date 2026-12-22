@@ -44,6 +44,12 @@ distributional dynamic programming on finite state and action spaces, built on `
   `ProbabilityTheory.distReturnLaw_unique`.
 - `ProbabilityTheory.projDistReturnLaw`, `ProbabilityTheory.projDistBellmanOp_projDistReturnLaw`,
   `ProbabilityTheory.projDistReturnLaw_supCramerDistSq_le`.
+
+## References
+
+* Xian Yu, Minheng Xiao, Lei Ying, *On the Approximation and Convergence of Distributional
+  Policy Gradient Algorithms for Risk-Sensitive Reinforcement Learning*, arXiv:2405.14749 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 namespace ProbabilityTheory

@@ -44,6 +44,11 @@ is `‖x‖ = max_{i ∈ ι} |x i|`.
 - S. I. Resnick, *Extreme Values, Regular Variation and Point Processes*, Springer, 1987, Ch. 5.
 - P. Embrechts, C. Klüppelberg, T. Mikosch, *Modelling Extremal Events*, Springer, 1997,
   Appendix A3.3.
+
+## References
+
+* Mads Stehr, Anders Rønn-Nielsen, *Extremes of regularly varying stochastic volatility fields*,
+  arXiv:2301.10113 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -71,18 +76,18 @@ def unitSphereProj (ι : Type*) [Fintype ι] [Nonempty ι] (x : ι → ℝ) :
 
 /-- Definitional coordinate formula for `unitSphereProj`. -/
 lemma unitSphereProj_def (ι : Type*) [Fintype ι] [Nonempty ι] (x : ι → ℝ) :
-    (unitSphereProj ι x).1 = if x ≠ 0 then ‖x‖⁻¹ • x else fun _ ↦ 1 := rfl
+    (unitSphereProj ι x).val = if x ≠ 0 then ‖x‖⁻¹ • x else fun _ ↦ 1 := rfl
 
 @[simp, grind =]
 lemma unitSphereProj_of_ne_zero {ι : Type*} [Fintype ι] [Nonempty ι] {x : ι → ℝ} (hx : x ≠ 0) :
-    (unitSphereProj ι x).1 = ‖x‖⁻¹ • x := by simp [unitSphereProj_def, hx]
+    (unitSphereProj ι x).val = ‖x‖⁻¹ • x := by simp [unitSphereProj_def, hx]
 
 @[simp, grind =]
 lemma unitSphereProj_zero (ι : Type*) [Fintype ι] [Nonempty ι] :
-    (unitSphereProj ι (0 : ι → ℝ)).1 = fun _ ↦ 1 := by simp [unitSphereProj_def]
+    (unitSphereProj ι (0 : ι → ℝ)).val = fun _ ↦ 1 := by simp [unitSphereProj_def]
 
 lemma norm_unitSphereProj {ι : Type*} [Fintype ι] [Nonempty ι] (x : ι → ℝ) :
-    ‖(unitSphereProj ι x).1‖ = 1 := mem_sphere_zero_iff_norm.mp (unitSphereProj ι x).2
+    ‖(unitSphereProj ι x).val‖ = 1 := mem_sphere_zero_iff_norm.mp (unitSphereProj ι x).property
 
 /-- Scaling a vector by a positive scalar leaves its unit-sphere projection unchanged. -/
 @[simp]
@@ -99,7 +104,7 @@ lemma unitSphereProj_smul_of_pos {ι : Type*} [Fintype ι] [Nonempty ι] {c : �
 /-- Polar decomposition identity `‖x‖ • (unitSphereProj ι x).1 = x`. -/
 @[simp]
 theorem norm_smul_unitSphereProj {ι : Type*} [Fintype ι] [Nonempty ι] (x : ι → ℝ) :
-    ‖x‖ • (unitSphereProj ι x).1 = x := by
+    ‖x‖ • (unitSphereProj ι x).val = x := by
   by_cases hx : x = 0
   · subst hx; simp
   · rw [unitSphereProj_of_ne_zero hx, smul_smul, mul_inv_cancel₀ (norm_ne_zero_iff.mpr hx),
@@ -118,14 +123,14 @@ theorem continuousOn_unitSphereProj (ι : Type*) [Fintype ι] [Nonempty ι] :
   rw [continuousOn_iff_continuous_domRestrict]
   refine Continuous.subtype_mk ?_ _
   have hfun : (fun x : ({0}ᶜ : Set (ι → ℝ)) ↦
-      if x.1 ≠ 0 then ‖x.1‖⁻¹ • x.1 else fun _ ↦ 1) = fun x ↦ ‖x.1‖⁻¹ • x.1 := by
-    ext x i; rw [ite_eq_left (Set.mem_compl_singleton_iff.mp x.2)]
-  change Continuous (fun x : ({0}ᶜ : Set (ι → ℝ)) ↦ (unitSphereProj ι x.1).1)
+      if x.val ≠ 0 then ‖x.val‖⁻¹ • x.val else fun _ ↦ 1) = fun x ↦ ‖x.val‖⁻¹ • x.val := by
+    ext x i; rw [ite_eq_left (Set.mem_compl_singleton_iff.mp x.property)]
+  change Continuous (fun x : ({0}ᶜ : Set (ι → ℝ)) ↦ (unitSphereProj ι x.val).val)
   simp_rw [unitSphereProj_def, hfun]
   exact Continuous.smul
-    ((continuous_norm.comp continuous_subtype_val).inv₀
-      fun x ↦ norm_ne_zero_iff.mpr (Set.mem_compl_singleton_iff.mp x.2))
-    continuous_subtype_val
+    ((continuous_norm.comp continuous_subtypeVal).inv₀
+      fun x ↦ norm_ne_zero_iff.mpr (Set.mem_compl_singleton_iff.mp x.property))
+    continuous_subtypeVal
 
 end UnitSphereProj
 
@@ -363,13 +368,13 @@ private lemma tentFn_pos_iff {δ u : ℝ} (hδ : 0 < δ) (j : ℕ) :
 
 private lemma sum_tentFn_eq_one {k : ℕ} {δ u : ℝ} (hδ : 0 < δ)
     (hu0 : 0 ≤ u) (huM : u ≤ (k : ℝ) * δ) :
-    ∑ j : Fin (k + 1), tentFn δ j.1 u = 1 := by
+    ∑ j : Fin (k + 1), tentFn δ j.val u = 1 := by
   rcases eq_or_lt_of_le huM with rfl | hu_lt
   · rw [Finset.sum_eq_single ⟨k, Nat.lt_succ_self k⟩]
     · simp [tentFn, hδ.ne']
     · intro j _ hj
-      have hj_lt : j.1 < k := Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp j.2) (Fin.val_ne_of_ne hj)
-      exact tentFn_eq_zero_of_ge hδ j.1 <|
+      have hj_lt : j.val < k := Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp j.isLt) (Fin.val_ne_of_ne hj)
+      exact tentFn_eq_zero_of_ge hδ j.val <|
         mul_le_mul_of_nonneg_right (by exact_mod_cast Nat.succ_le_of_lt hj_lt) hδ.le
     · intro hmem; exact False.elim (hmem (Finset.mem_univ _))
   · let m : ℕ := ⌊u / δ⌋₊
@@ -381,19 +386,19 @@ private lemma sum_tentFn_eq_one {k : ℕ} {δ u : ℝ} (hδ : 0 < δ)
     let j₁ : Fin (k + 1) := ⟨m + 1, Nat.succ_lt_succ hm_lt⟩
     have hj_ne : j₀ ≠ j₁ := fun h ↦
       Nat.ne_of_lt (Nat.lt_succ_self m) (congrArg Fin.val h)
-    have h_other : ∀ j : Fin (k + 1), j ≠ j₀ → j ≠ j₁ → tentFn δ j.1 u = 0 := by
+    have h_other : ∀ j : Fin (k + 1), j ≠ j₀ → j ≠ j₁ → tentFn δ j.val u = 0 := by
       intro j hj0 hj1
-      have hval0 : j.1 ≠ m := Fin.val_ne_of_ne hj0
-      have hval1 : j.1 ≠ m + 1 := Fin.val_ne_of_ne hj1
+      have hval0 : j.val ≠ m := Fin.val_ne_of_ne hj0
+      have hval1 : j.val ≠ m + 1 := Fin.val_ne_of_ne hj1
       rcases Nat.lt_or_gt_of_ne hval0 with hlt | hgt
-      · exact tentFn_eq_zero_of_ge hδ j.1 <|
+      · exact tentFn_eq_zero_of_ge hδ j.val <|
           (mul_le_mul_of_nonneg_right (by exact_mod_cast Nat.succ_le_of_lt hlt) hδ.le).trans
             ((le_div_iff₀ hδ).mp hm_le)
-      · have hge2 : m + 2 ≤ j.1 := by omega
-        exact tentFn_eq_zero_of_le hδ j.1 <|
+      · have hge2 : m + 2 ≤ j.val := by omega
+        exact tentFn_eq_zero_of_le hδ j.val <|
           ((div_lt_iff₀ hδ).mp hm_gt).le.trans
             (mul_le_mul_of_nonneg_right
-              (by linarith [show (m : ℝ) + 2 ≤ j.1 by exact_mod_cast hge2]) hδ.le)
+              (by linarith [show (m : ℝ) + 2 ≤ j.val by exact_mod_cast hge2]) hδ.le)
     rw [Finset.sum_eq_add j₀ j₁ hj_ne
       (fun j _ ⟨h0, h1⟩ ↦ h_other j h0 h1)
       (fun h ↦ False.elim (h (Finset.mem_univ _)))
@@ -414,12 +419,12 @@ private lemma tendsto_prob_homog_gt_div_norm_measurable {Ω ι : Type*} [Measura
     {g : (ι → ℝ) → ℝ} (hg_cont : Continuous g)
     (hg_homog : ∀ c ≥ 0, ∀ v, g (c • v) = c * g v) {x : ℝ} (hx : 0 < x) :
     Tendsto (fun t : ℝ ↦ P.real {ω | x * t < g (R ω)} / P.real {ω | t < ‖R ω‖}) atTop
-      (𝓝 (x ^ (-α) * ∫ θ, (max (g θ.1) 0) ^ α ∂Θ)) := by
+      (𝓝 (x ^ (-α) * ∫ θ, (max (g θ.val) 0) ^ α ∂Θ)) := by
   let S := Metric.sphere (0 : ι → ℝ) 1
   let _ : CompactSpace S := isCompact_iff_compactSpace.mp (isCompact_sphere 0 1)
   let _ : IsProbabilityMeasure Θ := hR.isProbabilityMeasure
-  let φ : S → ℝ := fun θ ↦ max (g θ.1) 0
-  have hφ_cont : Continuous φ := (hg_cont.comp continuous_subtype_val).max continuous_const
+  let φ : S → ℝ := fun θ ↦ max (g θ.val) 0
+  have hφ_cont : Continuous φ := (hg_cont.comp continuous_subtypeVal).max continuous_const
   have hφ_nonneg : ∀ θ : S, 0 ≤ φ θ := fun θ ↦ le_max_right _ _
   obtain ⟨θ_max, _, hθ_max⟩ :=
     isCompact_univ.exists_isMaxOn ⟨unitSphereProj ι 0, Set.mem_univ _⟩ hφ_cont.continuousOn
@@ -427,11 +432,11 @@ private lemma tendsto_prob_homog_gt_div_norm_measurable {Ω ι : Type*} [Measura
   have hφ_le_M : ∀ θ : S, φ θ ≤ M := fun θ ↦ hθ_max (Set.mem_univ θ)
   rcases eq_or_lt_of_le (hφ_nonneg θ_max) with hM0 | hM_pos
   · have hg_nonpos : ∀ v : ι → ℝ, g v ≤ 0 := fun v ↦ by
-      have hθ : g (unitSphereProj ι v).1 ≤ 0 := by
+      have hθ : g (unitSphereProj ι v).val ≤ 0 := by
         have hle := hφ_le_M (unitSphereProj ι v); dsimp only [M] at hle; rw [← hM0] at hle
         exact (le_max_left _ _).trans hle
-      calc g v = g (‖v‖ • (unitSphereProj ι v).1) := by rw [norm_smul_unitSphereProj]
-        _ = ‖v‖ * g (unitSphereProj ι v).1 := hg_homog ‖v‖ (norm_nonneg _) _
+      calc g v = g (‖v‖ • (unitSphereProj ι v).val) := by rw [norm_smul_unitSphereProj]
+        _ = ‖v‖ * g (unitSphereProj ι v).val := hg_homog ‖v‖ (norm_nonneg _) _
         _ ≤ 0 := mul_nonpos_of_nonneg_of_nonpos (norm_nonneg _) hθ
     have h_int0 : ∫ θ : S, (φ θ) ^ α ∂Θ = 0 := by
       have h_eq0 : (fun θ : S ↦ (φ θ) ^ α) = fun _ ↦ 0 := by
@@ -465,29 +470,29 @@ private lemma tendsto_prob_homog_gt_div_norm_measurable {Ω ι : Type*} [Measura
       have h_mul : ((k : ℝ) + 1) * δ = M + M / k := by dsimp [δ]; field_simp [hk_real_pos.ne']
       linarith [div_le_div_of_nonneg_left hM_pos.le two_pos hk2_real]
     let f : Fin (k + 1) → C(S, ℝ) := fun j ↦
-      ⟨fun θ ↦ tentFn δ j.1 (φ θ), (continuous_tentFn δ j.1).comp hφ_cont⟩
-    let b_lo : Fin (k + 1) → ℝ := fun j ↦ if 2 ≤ j.1 then (((j.1 : ℝ) - 1) * δ) ^ α else 0
-    let b_hi : Fin (k + 1) → ℝ := fun j ↦ (((j.1 : ℝ) + 1) * δ) ^ α
+      ⟨fun θ ↦ tentFn δ j.val (φ θ), (continuous_tentFn δ j.val).comp hφ_cont⟩
+    let b_lo : Fin (k + 1) → ℝ := fun j ↦ if 2 ≤ j.val then (((j.val : ℝ) - 1) * δ) ^ α else 0
+    let b_hi : Fin (k + 1) → ℝ := fun j ↦ (((j.val : ℝ) + 1) * δ) ^ α
     have h_sum_f : ∀ θ : S, ∑ j : Fin (k + 1), f j θ = 1 := fun θ ↦
       sum_tentFn_eq_one hδ_pos (hφ_nonneg θ)
         ((hφ_le_M θ).trans_eq (by dsimp [δ]; field_simp [hk_real_pos.ne']))
     have h_ptwise_bounds : ∀ j : Fin (k + 1), ∀ θ : S,
         (b_hi j - (φ θ) ^ α) * f j θ ≤ ε₁ * f j θ ∧
         ((φ θ) ^ α - b_lo j) * f j θ ≤ ε₁ * f j θ := by
-      intro j θ; have hf_nn : 0 ≤ f j θ := tentFn_nonneg δ j.1 (φ θ)
+      intro j θ; have hf_nn : 0 ≤ f j θ := tentFn_nonneg δ j.val (φ θ)
       rcases eq_or_lt_of_le hf_nn with hf0 | hf_pos
       · simp [← hf0]
-      · obtain ⟨h_lo_u, h_hi_u⟩ := (tentFn_pos_iff hδ_pos j.1).mp hf_pos
-        have hj_le : (j.1 : ℝ) ≤ k := by exact_mod_cast Nat.lt_succ_iff.mp j.2
+      · obtain ⟨h_lo_u, h_hi_u⟩ := (tentFn_pos_iff hδ_pos j.val).mp hf_pos
+        have hj_le : (j.val : ℝ) ≤ k := by exact_mod_cast Nat.lt_succ_iff.mp j.isLt
         have hu_mem : φ θ ∈ Icc 0 (2 * M) := ⟨hφ_nonneg θ, (hφ_le_M θ).trans (by linarith)⟩
-        have h_j1_mem : ((j.1 : ℝ) + 1) * δ ∈ Icc 0 (2 * M) :=
+        have h_j1_mem : ((j.val : ℝ) + 1) * δ ∈ Icc 0 (2 * M) :=
           ⟨mul_nonneg (by positivity) hδ_pos.le,
             (mul_le_mul_of_nonneg_right (by linarith) hδ_pos.le).trans h_kδ_le⟩
-        have h_hi_dist : dist (((j.1 : ℝ) + 1) * δ) (φ θ) < η := by
+        have h_hi_dist : dist (((j.val : ℝ) + 1) * δ) (φ θ) < η := by
           rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr h_hi_u.le)]
-          rcases Nat.eq_zero_or_pos j.1 with hj0 | hj_pos
+          rcases Nat.eq_zero_or_pos j.val with hj0 | hj_pos
           · rw [hj0, Nat.cast_zero, zero_add, one_mul]; linarith [hφ_nonneg θ]
-          · have h1 : (1 : ℝ) ≤ j.1 := by exact_mod_cast hj_pos
+          · have h1 : (1 : ℝ) ≤ j.val := by exact_mod_cast hj_pos
             linarith
         have h_hi_eps : b_hi j - (φ θ) ^ α ≤ ε₁ := by
           have h_dist := hη _ h_j1_mem _ hu_mem h_hi_dist
@@ -495,21 +500,21 @@ private lemma tendsto_prob_homog_gt_div_norm_measurable {Ω ι : Type*} [Measura
             (Real.rpow_le_rpow (hφ_nonneg θ) h_hi_u.le hR.pos.le))] at h_dist; exact h_dist.le
         have h_lo_eps : (φ θ) ^ α - b_lo j ≤ ε₁ := by
           dsimp [b_lo]; split_ifs with hj2
-          · have hj2_real : (2 : ℝ) ≤ j.1 := by exact_mod_cast hj2
-            have h_lo_mem : ((j.1 : ℝ) - 1) * δ ∈ Icc 0 (2 * M) :=
+          · have hj2_real : (2 : ℝ) ≤ j.val := by exact_mod_cast hj2
+            have h_lo_mem : ((j.val : ℝ) - 1) * δ ∈ Icc 0 (2 * M) :=
               ⟨mul_nonneg (by linarith) hδ_pos.le,
                 (mul_le_mul_of_nonneg_right (by linarith) hδ_pos.le).trans h_kδ_le⟩
-            have h_lo_dist : dist (φ θ) (((j.1 : ℝ) - 1) * δ) < η := by
+            have h_lo_dist : dist (φ θ) (((j.val : ℝ) - 1) * δ) < η := by
               rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr h_lo_u.le)]; linarith
             have h_dist := hη _ hu_mem _ h_lo_mem h_lo_dist
             rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr
               (Real.rpow_le_rpow (mul_nonneg (by linarith) hδ_pos.le)
                 h_lo_u.le hR.pos.le))] at h_dist
             exact h_dist.le
-          · have hj_le1 : (j.1 : ℝ) ≤ 1 := by exact_mod_cast (by omega : j.1 ≤ 1)
+          · have hj_le1 : (j.val : ℝ) ≤ 1 := by exact_mod_cast (by omega : j.val ≤ 1)
             have hu_dist : dist (φ θ) 0 < η := by
               rw [Real.dist_eq, sub_zero, abs_of_nonneg (hφ_nonneg θ)]
-              have hle2 : ((j.1 : ℝ) + 1) * δ ≤ 2 * δ :=
+              have hle2 : ((j.val : ℝ) + 1) * δ ≤ 2 * δ :=
                 mul_le_mul_of_nonneg_right (by linarith) hδ_pos.le
               linarith
             have h_dist := hη _ hu_mem _ ⟨le_rfl, by linarith⟩ hu_dist
@@ -569,20 +574,20 @@ private lemma tendsto_prob_homog_gt_div_norm_measurable {Ω ι : Type*} [Measura
         ∫ θ, (φ θ) ^ α ∂Θ - ε₁ ≤ ∑ j : Fin (k + 1), b_lo j * ∫ θ, f j θ ∂Θ) hcx_pos.le
       linarith
     let U_sum : ℝ → ℝ := fun t ↦ ∑ j : Fin (k + 1),
-      (∫ ω in {ω | (x / (((j.1 : ℝ) + 1) * δ)) * t < ‖R ω‖},
+      (∫ ω in {ω | (x / (((j.val : ℝ) + 1) * δ)) * t < ‖R ω‖},
         f j (unitSphereProj ι (R ω)) ∂P) / P.real {ω | t < ‖R ω‖}
     let L_sum : ℝ → ℝ := fun t ↦ ∑ j : Fin (k + 1),
-      if 2 ≤ j.1 then
-        (∫ ω in {ω | (x / (((j.1 : ℝ) - 1) * δ)) * t < ‖R ω‖},
+      if 2 ≤ j.val then
+        (∫ ω in {ω | (x / (((j.val : ℝ) - 1) * δ)) * t < ‖R ω‖},
           f j (unitSphereProj ι (R ω)) ∂P) / P.real {ω | t < ‖R ω‖}
       else 0
     have hU_lim : Tendsto U_sum atTop (𝓝 limU) := by
       have h_term : ∀ j : Fin (k + 1), Tendsto (fun t ↦
-          (∫ ω in {ω | (x / (((j.1 : ℝ) + 1) * δ)) * t < ‖R ω‖},
+          (∫ ω in {ω | (x / (((j.val : ℝ) + 1) * δ)) * t < ‖R ω‖},
             f j (unitSphereProj ι (R ω)) ∂P) / P.real {ω | t < ‖R ω‖})
           atTop (𝓝 (cx * (b_hi j * ∫ θ, f j θ ∂Θ))) := fun j ↦ by
-        have hc_pos : 0 < ((j.1 : ℝ) + 1) * δ := mul_pos (by positivity) hδ_pos
-        have h_rpow : (x / (((j.1 : ℝ) + 1) * δ)) ^ (-α) = cx * b_hi j := by
+        have hc_pos : 0 < ((j.val : ℝ) + 1) * δ := mul_pos (by positivity) hδ_pos
+        have h_rpow : (x / (((j.val : ℝ) + 1) * δ)) ^ (-α) = cx * b_hi j := by
           dsimp [cx, b_hi]
           rw [Real.div_rpow hx.le hc_pos.le, Real.rpow_neg hc_pos.le, div_inv_eq_mul]
         simpa only [h_rpow, mul_assoc] using hR.tendsto_integral_div (div_pos hx hc_pos) (f j)
@@ -590,14 +595,14 @@ private lemma tendsto_prob_homog_gt_div_norm_measurable {Ω ι : Type*} [Measura
         tendsto_finsetSum Finset.univ fun j _ ↦ h_term j
     have hL_lim : Tendsto L_sum atTop (𝓝 limL) := by
       have h_term : ∀ j : Fin (k + 1), Tendsto (fun t ↦
-          if 2 ≤ j.1 then
-            (∫ ω in {ω | (x / (((j.1 : ℝ) - 1) * δ)) * t < ‖R ω‖},
+          if 2 ≤ j.val then
+            (∫ ω in {ω | (x / (((j.val : ℝ) - 1) * δ)) * t < ‖R ω‖},
               f j (unitSphereProj ι (R ω)) ∂P) / P.real {ω | t < ‖R ω‖}
           else 0) atTop (𝓝 (cx * (b_lo j * ∫ θ, f j θ ∂Θ))) := fun j ↦ by
-        by_cases hj2 : 2 ≤ j.1
-        · have hj2_real : (2 : ℝ) ≤ j.1 := by exact_mod_cast hj2
-          have hc_pos : 0 < ((j.1 : ℝ) - 1) * δ := mul_pos (by linarith) hδ_pos
-          have h_rpow : (x / (((j.1 : ℝ) - 1) * δ)) ^ (-α) = cx * b_lo j := by
+        by_cases hj2 : 2 ≤ j.val
+        · have hj2_real : (2 : ℝ) ≤ j.val := by exact_mod_cast hj2
+          have hc_pos : 0 < ((j.val : ℝ) - 1) * δ := mul_pos (by linarith) hδ_pos
+          have h_rpow : (x / (((j.val : ℝ) - 1) * δ)) ^ (-α) = cx * b_lo j := by
             dsimp [cx, b_lo]; rw [ite_eq_left hj2, Real.div_rpow hx.le hc_pos.le,
               Real.rpow_neg hc_pos.le, div_inv_eq_mul]
           simpa only [ite_eq_left hj2, h_rpow, mul_assoc] using
@@ -614,8 +619,8 @@ private lemma tendsto_prob_homog_gt_div_norm_measurable {Ω ι : Type*} [Measura
           ((f j).continuous.measurable.comp
             ((measurable_unitSphereProj ι).comp hR_meas)).aestronglyMeasurable
           1 (ae_of_all _ fun ω ↦ by
-            change |tentFn δ j.1 (φ (unitSphereProj ι (R ω)))| ≤ 1
-            rw [abs_of_nonneg (tentFn_nonneg δ j.1 _)]; exact tentFn_le_one δ j.1 _)
+            change |tentFn δ j.val (φ (unitSphereProj ι (R ω)))| ≤ 1
+            rw [abs_of_nonneg (tentFn_nonneg δ j.val _)]; exact tentFn_le_one δ j.val _)
       have hE_eq : P.real {ω | x * t < g (R ω)} =
           ∑ j : Fin (k + 1), ∫ ω in {ω | x * t < g (R ω)}, f j (unitSphereProj ι (R ω)) ∂P := by
         rw [← integral_finsetSum _ fun j _ ↦ (h_int_f j).integrableOn]
@@ -623,9 +628,10 @@ private lemma tendsto_prob_homog_gt_div_norm_measurable {Ω ι : Type*} [Measura
       have hg_iff : ∀ ω : Ω, x * t < g (R ω) ↔
           x * t < ‖R ω‖ * φ (unitSphereProj ι (R ω)) := fun ω ↦ by
         have hxt : 0 < x * t := mul_pos hx ht
-        have h_eq : g (R ω) = ‖R ω‖ * g (unitSphereProj ι (R ω)).1 := by
-          calc g (R ω) = g (‖R ω‖ • (unitSphereProj ι (R ω)).1) := by rw [norm_smul_unitSphereProj]
-            _ = ‖R ω‖ * g (unitSphereProj ι (R ω)).1 := hg_homog ‖R ω‖ (norm_nonneg _) _
+        have h_eq : g (R ω) = ‖R ω‖ * g (unitSphereProj ι (R ω)).val := by
+          calc g (R ω)
+            _ = g (‖R ω‖ • (unitSphereProj ι (R ω)).val) := by rw [norm_smul_unitSphereProj]
+            _ = ‖R ω‖ * g (unitSphereProj ι (R ω)).val := hg_homog ‖R ω‖ (norm_nonneg _) _
         constructor
         · intro hlt; rw [h_eq] at hlt
           exact hlt.trans_le (mul_le_mul_of_nonneg_left (le_max_left _ _) (norm_nonneg _))
@@ -634,9 +640,9 @@ private lemma tendsto_prob_homog_gt_div_norm_measurable {Ω ι : Type*} [Measura
             by_contra hle; push Not at hle
             have hφ0 : φ (unitSphereProj ι (R ω)) = 0 := le_antisymm hle (hφ_nonneg _)
             rw [hφ0, mul_zero] at hlt; linarith
-          have h_g_pos : φ (unitSphereProj ι (R ω)) = g (unitSphereProj ι (R ω)).1 := by
+          have h_g_pos : φ (unitSphereProj ι (R ω)) = g (unitSphereProj ι (R ω)).val := by
             dsimp [φ] at hφ_pos ⊢
-            have h_gt0 : 0 ≤ g (unitSphereProj ι (R ω)).1 := by
+            have h_gt0 : 0 ≤ g (unitSphereProj ι (R ω)).val := by
               by_contra hlt'; exact hφ_pos.ne' (max_eq_right (not_le.mp hlt').le)
             exact max_eq_left h_gt0
           rwa [h_eq, ← h_g_pos]
@@ -644,10 +650,10 @@ private lemma tendsto_prob_homog_gt_div_norm_measurable {Ω ι : Type*} [Measura
         measurableSet_lt measurable_const (hg_cont.measurable.comp hR_meas)
       have h_upper : ∀ j : Fin (k + 1),
           ∫ ω in {ω | x * t < g (R ω)}, f j (unitSphereProj ι (R ω)) ∂P ≤
-            ∫ ω in {ω | (x / (((j.1 : ℝ) + 1) * δ)) * t < ‖R ω‖},
+            ∫ ω in {ω | (x / (((j.val : ℝ) + 1) * δ)) * t < ‖R ω‖},
               f j (unitSphereProj ι (R ω)) ∂P := fun j ↦ by
         let E := {ω | x * t < g (R ω)}
-        let B := {ω | (x / (((j.1 : ℝ) + 1) * δ)) * t < ‖R ω‖}
+        let B := {ω | (x / (((j.val : ℝ) + 1) * δ)) * t < ‖R ω‖}
         have hB_meas : MeasurableSet B :=
           measurableSet_lt measurable_const (continuous_norm.measurable.comp hR_meas)
         rw [← integral_indicator hE_meas, ← integral_indicator hB_meas]
@@ -656,30 +662,30 @@ private lemma tendsto_prob_homog_gt_div_norm_measurable {Ω ι : Type*} [Measura
         by_cases hωE : ω ∈ E
         · rw [indicator_of_mem hωE]
           by_cases hf_pos : 0 < f j (unitSphereProj ι (R ω))
-          · have h_up := ((tentFn_pos_iff hδ_pos j.1).mp hf_pos).2
+          · have h_up := ((tentFn_pos_iff hδ_pos j.val).mp hf_pos).2
             have h_lt := (hg_iff ω).mp hωE
-            have hc_pos : 0 < ((j.1 : ℝ) + 1) * δ := mul_pos (by positivity) hδ_pos
+            have hc_pos : 0 < ((j.val : ℝ) + 1) * δ := mul_pos (by positivity) hδ_pos
             have hωB : ω ∈ B := by
-              change (x / (((j.1 : ℝ) + 1) * δ)) * t < ‖R ω‖
+              change (x / (((j.val : ℝ) + 1) * δ)) * t < ‖R ω‖
               rw [div_mul_eq_mul_div, div_lt_iff₀ hc_pos]
               have h_le : ‖R ω‖ * φ (unitSphereProj ι (R ω)) ≤
-                  ‖R ω‖ * (((j.1 : ℝ) + 1) * δ) :=
+                  ‖R ω‖ * (((j.val : ℝ) + 1) * δ) :=
                 mul_le_mul_of_nonneg_left h_up.le (norm_nonneg _)
               linarith
             rw [indicator_of_mem hωB]
-          · rw [le_antisymm (not_lt.mp hf_pos) (tentFn_nonneg δ j.1 _)]
-            exact indicator_nonneg (fun _ _ ↦ tentFn_nonneg δ j.1 _) _
+          · rw [le_antisymm (not_lt.mp hf_pos) (tentFn_nonneg δ j.val _)]
+            exact indicator_nonneg (fun _ _ ↦ tentFn_nonneg δ j.val _) _
         · rw [indicator_of_notMem hωE]
-          exact indicator_nonneg (fun _ _ ↦ tentFn_nonneg δ j.1 _) _
+          exact indicator_nonneg (fun _ _ ↦ tentFn_nonneg δ j.val _) _
       have h_lower : ∀ j : Fin (k + 1),
-          (if 2 ≤ j.1 then
-            ∫ ω in {ω | (x / (((j.1 : ℝ) - 1) * δ)) * t < ‖R ω‖},
+          (if 2 ≤ j.val then
+            ∫ ω in {ω | (x / (((j.val : ℝ) - 1) * δ)) * t < ‖R ω‖},
               f j (unitSphereProj ι (R ω)) ∂P
           else 0) ≤ ∫ ω in {ω | x * t < g (R ω)}, f j (unitSphereProj ι (R ω)) ∂P := fun j ↦ by
-        by_cases hj2 : 2 ≤ j.1
+        by_cases hj2 : 2 ≤ j.val
         · rw [ite_eq_left hj2]
           let E := {ω | x * t < g (R ω)}
-          let A := {ω | (x / (((j.1 : ℝ) - 1) * δ)) * t < ‖R ω‖}
+          let A := {ω | (x / (((j.val : ℝ) - 1) * δ)) * t < ‖R ω‖}
           have hA_meas : MeasurableSet A :=
             measurableSet_lt measurable_const (continuous_norm.measurable.comp hR_meas)
           rw [← integral_indicator hA_meas, ← integral_indicator hE_meas]
@@ -688,27 +694,27 @@ private lemma tendsto_prob_homog_gt_div_norm_measurable {Ω ι : Type*} [Measura
           by_cases hωA : ω ∈ A
           · rw [indicator_of_mem hωA]
             by_cases hf_pos : 0 < f j (unitSphereProj ι (R ω))
-            · have h_lo := ((tentFn_pos_iff hδ_pos j.1).mp hf_pos).1
-              have hj2_real : (2 : ℝ) ≤ j.1 := by exact_mod_cast hj2
-              have hc_pos : 0 < ((j.1 : ℝ) - 1) * δ := mul_pos (by linarith) hδ_pos
+            · have h_lo := ((tentFn_pos_iff hδ_pos j.val).mp hf_pos).1
+              have hj2_real : (2 : ℝ) ≤ j.val := by exact_mod_cast hj2
+              have hc_pos : 0 < ((j.val : ℝ) - 1) * δ := mul_pos (by linarith) hδ_pos
               have hωE : ω ∈ E := by
                 rw [mem_ofPred_eq, hg_iff]
-                have hA' : (x / (((j.1 : ℝ) - 1) * δ)) * t < ‖R ω‖ := hωA
+                have hA' : (x / (((j.val : ℝ) - 1) * δ)) * t < ‖R ω‖ := hωA
                 rw [div_mul_eq_mul_div, div_lt_iff₀ hc_pos] at hA'
                 have hR_pos : 0 < ‖R ω‖ := by have hxt : 0 < x * t := mul_pos hx ht; nlinarith
                 exact hA'.trans (mul_lt_mul_of_pos_left h_lo hR_pos)
               rw [indicator_of_mem hωE]
-            · rw [le_antisymm (not_lt.mp hf_pos) (tentFn_nonneg δ j.1 _)]
-              exact indicator_nonneg (fun _ _ ↦ tentFn_nonneg δ j.1 _) _
+            · rw [le_antisymm (not_lt.mp hf_pos) (tentFn_nonneg δ j.val _)]
+              exact indicator_nonneg (fun _ _ ↦ tentFn_nonneg δ j.val _) _
           · rw [indicator_of_notMem hωA]
-            exact indicator_nonneg (fun _ _ ↦ tentFn_nonneg δ j.1 _) _
+            exact indicator_nonneg (fun _ _ ↦ tentFn_nonneg δ j.val _) _
         · rw [ite_eq_right hj2]
-          exact setIntegral_nonneg hE_meas fun _ _ ↦ tentFn_nonneg δ j.1 _
+          exact setIntegral_nonneg hE_meas fun _ _ ↦ tentFn_nonneg δ j.val _
       rw [hE_eq, Finset.sum_div]
       refine ⟨Finset.sum_le_sum fun j _ ↦ ?_, Finset.sum_le_sum fun j _ ↦ ?_⟩
       · split_ifs with hj2
         · exact div_le_div_of_nonneg_right (by simpa [hj2] using h_lower j) ht_pos.le
-        · exact div_nonneg (setIntegral_nonneg hE_meas fun _ _ ↦ tentFn_nonneg δ j.1 _) ht_pos.le
+        · exact div_nonneg (setIntegral_nonneg hE_meas fun _ _ ↦ tentFn_nonneg δ j.val _) ht_pos.le
       · exact div_le_div_of_nonneg_right (h_upper j) ht_pos.le
     obtain ⟨T₀, hT₀⟩ := eventually_atTop.mp <|
       h_ev.and <| (hU_lim.eventually (Metric.ball_mem_nhds limU (half_pos hε))).and
@@ -730,7 +736,7 @@ theorem IsPiMultivariateRegularlyVarying.tendsto_prob_homog_gt_div_norm {Ω ι :
     {g : (ι → ℝ) → ℝ} (hg_cont : Continuous g)
     (hg_homog : ∀ c ≥ 0, ∀ v, g (c • v) = c * g v) {x : ℝ} (hx : 0 < x) :
     Tendsto (fun t : ℝ ↦ P.real {ω | x * t < g (R ω)} / P.real {ω | t < ‖R ω‖}) atTop
-      (𝓝 (x ^ (-α) * ∫ θ, (max (g θ.1) 0) ^ α ∂Θ)) := by
+      (𝓝 (x ^ (-α) * ∫ θ, (max (g θ.val) 0) ^ α ∂Θ)) := by
   let R' : Ω → ι → ℝ := hR.aemeasurable.mk R
   have h_ae : R =ᵐ[P] R' := hR.aemeasurable.ae_eq_mk
   have hR' : IsPiMultivariateRegularlyVarying P R' α Θ := hR.congr_ae h_ae
@@ -781,7 +787,7 @@ theorem IsPiMultivariateRegularlyVarying.tendsto_prob_coord_gt_div_norm {P : Mea
     {Θ : Measure (Metric.sphere (0 : ι → ℝ) 1)}
     (hR : IsPiMultivariateRegularlyVarying P R α Θ) (i₀ : ι) {x : ℝ} (hx : 0 < x) :
     Tendsto (fun t : ℝ ↦ P.real {ω | x * t < R ω i₀} / P.real {ω | t < ‖R ω‖}) atTop
-      (𝓝 (x ^ (-α) * ∫ θ, (max (θ.1 i₀) 0) ^ α ∂Θ)) :=
+      (𝓝 (x ^ (-α) * ∫ θ, (max (θ.val i₀) 0) ^ α ∂Θ)) :=
   hR.tendsto_prob_homog_gt_div_norm (continuous_apply i₀)
     (fun _ _ _ ↦ by simp [Pi.smul_apply, smul_eq_mul]) hx
 
@@ -794,7 +800,7 @@ theorem IsPiMultivariateRegularlyVarying.tendsto_prob_finset_max_mul_gt_div_norm
     Tendsto (fun t : ℝ ↦
         P.real {ω | ∃ i ∈ s, x * t < y i * R ω i} / P.real {ω | t < ‖R ω‖}) atTop
       (𝓝 (x ^ (-α) * ∫ θ,
-        (max (if hs : s.Nonempty then s.sup' hs (fun i ↦ y i * θ.1 i) else 0) 0) ^ α ∂Θ)) := by
+        (max (if hs : s.Nonempty then s.sup' hs (fun i ↦ y i * θ.val i) else 0) 0) ^ α ∂Θ)) := by
   let g : (ι → ℝ) → ℝ := fun v ↦
     max (if hs : s.Nonempty then s.sup' hs (fun i ↦ y i * v i) else 0) 0
   have hg_cont : Continuous g := by
@@ -812,8 +818,8 @@ theorem IsPiMultivariateRegularlyVarying.tendsto_prob_finset_max_mul_gt_div_norm
       rw [h_mul_comm, finset_sup'_const_mul s hs hc, mul_max_of_nonneg _ _ hc, mul_zero]
     · simp [dite_eq_right hs]
   have h_lim := hR.tendsto_prob_homog_gt_div_norm hg_cont hg_homog hx
-  have h_max_eq : ∀ θ : Metric.sphere (0 : ι → ℝ) 1, max (g θ.1) 0 =
-      max (if hs : s.Nonempty then s.sup' hs (fun i ↦ y i * θ.1 i) else 0) 0 := fun θ ↦
+  have h_max_eq : ∀ θ : Metric.sphere (0 : ι → ℝ) 1, max (g θ.val) 0 =
+      max (if hs : s.Nonempty then s.sup' hs (fun i ↦ y i * θ.val i) else 0) 0 := fun θ ↦
     max_eq_left (le_max_right _ _)
   simp_rw [h_max_eq] at h_lim
   refine h_lim.congr' ?_
@@ -836,15 +842,15 @@ theorem IsPiMultivariateRegularlyVarying.tendsto_mul_prob_finset_max_mul_gt {P :
     (hR : IsPiMultivariateRegularlyVarying P R α Θ) (i₀ : ι) (s : Finset ι) (y : ι → ℝ)
     {x : ℝ} (hx : 0 < x) {a d : ℕ → ℝ} (ha : Tendsto a atTop atTop)
     (hd : Tendsto (fun n ↦ d n * P.real {ω | a n < R ω i₀}) atTop (𝓝 1))
-    (hpos : 0 < ∫ θ, (max (θ.1 i₀) 0) ^ α ∂Θ) :
+    (hpos : 0 < ∫ θ, (max (θ.val i₀) 0) ^ α ∂Θ) :
     Tendsto (fun n ↦ d n * P.real {ω | ∃ i ∈ s, a n * x < y i * R ω i}) atTop
       (𝓝 (x ^ (-α) * (∫ θ,
-        (max (if hs : s.Nonempty then s.sup' hs (fun i ↦ y i * θ.1 i) else 0) 0) ^ α ∂Θ) /
-        ∫ θ, (max (θ.1 i₀) 0) ^ α ∂Θ)) := by
+        (max (if hs : s.Nonempty then s.sup' hs (fun i ↦ y i * θ.val i) else 0) 0) ^ α ∂Θ) /
+        ∫ θ, (max (θ.val i₀) 0) ^ α ∂Θ)) := by
   have h_num := (hR.tendsto_prob_finset_max_mul_gt_div_norm s y hx).comp ha
   have h_den := (hR.tendsto_prob_coord_gt_div_norm i₀ one_pos).comp ha
   simp only [Function.comp_def, one_mul, Real.one_rpow] at h_den
-  have h_den_ne : (∫ θ : Metric.sphere (0 : ι → ℝ) 1, (max (θ.1 i₀) 0) ^ α ∂Θ) ≠ 0 := hpos.ne'
+  have h_den_ne : (∫ θ : Metric.sphere (0 : ι → ℝ) 1, (max (θ.val i₀) 0) ^ α ∂Θ) ≠ 0 := hpos.ne'
   have h_prod := (hd.mul h_num).div h_den h_den_ne
   rw [one_mul] at h_prod
   refine h_prod.congr' ?_

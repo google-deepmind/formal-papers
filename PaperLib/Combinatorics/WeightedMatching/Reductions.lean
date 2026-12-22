@@ -25,6 +25,8 @@ perfect matching generating functions:
 * L. Lovász and M. D. Plummer, *Matching Theory*, North-Holland, 1986.
 * M. E. Fisher, *On the dimer solution of planar Ising models*, J. Math. Phys. 7 (1966),
   1776–1781.
+* Aidan Dunkelberg, *One and Seven-Eighths Divisibility Problems of Propp*, arXiv:2609.38493
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -114,7 +116,7 @@ private def cutSumEquiv {A B : Type*} :
     TauCeti.PerfectMatching A × TauCeti.PerfectMatching B ≃
       {μ : TauCeti.PerfectMatching (A ⊕ B) // ∀ b, (μ.val (.inr b)).isRight} where
   toFun p := ⟨TauCeti.PerfectMatching.sum p.1 p.2, fun b ↦ by simp⟩
-  invFun μ := ⟨μ.1.restrictInl μ.2, cutRestrictInr μ.1 μ.2⟩
+  invFun μ := ⟨μ.val.restrictInl μ.property, cutRestrictInr μ.val μ.property⟩
   left_inv p := by
     refine Prod.ext (Subtype.ext (Equiv.ext fun a ↦ ?_)) (Subtype.ext (Equiv.ext fun b ↦ ?_))
     · dsimp only
@@ -130,9 +132,9 @@ private def cutSumEquiv {A B : Type*} :
     dsimp only
     rcases x with a | b
     · rw [TauCeti.PerfectMatching.sum_val_inl]
-      exact μ.1.inl_restrictInl_val μ.2 a
+      exact μ.val.inl_restrictInl_val μ.property a
     · rw [TauCeti.PerfectMatching.sum_val_inr]
-      exact cutInr_restrictInr_val μ.1 μ.2 b
+      exact cutInr_restrictInr_val μ.val μ.property b
 
 end Helpers
 
@@ -147,8 +149,8 @@ private def restrictComplInl (a₀ : A) (b₀ : B) (μ : TauCeti.PerfectMatching
     TauCeti.PerfectMatching {a : A // a ≠ a₀} :=
   TauCeti.PerfectMatching.ofInvolutive
     (f := fun x : {a : A // a ≠ a₀} ↦
-      ⟨(μ.val (.inl x.1)).getLeft (hleft x.1 x.2), fun heq ↦ by
-        have hinl : μ.val (.inl x.1) = Sum.inl a₀ := (Sum.getLeft_eq_iff _).mp heq
+      ⟨(μ.val (.inl x.val)).getLeft (hleft x.val x.property), fun heq ↦ by
+        have hinl : μ.val (.inl x.val) = Sum.inl a₀ := (Sum.getLeft_eq_iff _).mp heq
         have hback := μ.apply_eq_of_apply_eq hinl
         rw [ha₀] at hback
         exact Sum.inl_ne_inr hback.symm⟩)
@@ -163,7 +165,7 @@ private def restrictComplInl (a₀ : A) (b₀ : B) (μ : TauCeti.PerfectMatching
         simp [hx] at hl))
     (fun ⟨a, ha⟩ heq ↦
       μ.apply_ne (.inl a)
-        ((Sum.getLeft_eq_iff _).mp (congrArg (fun x : {a : A // a ≠ a₀} ↦ x.1) heq)))
+        ((Sum.getLeft_eq_iff _).mp (congrArg (fun x : {a : A // a ≠ a₀} ↦ x.val) heq)))
 
 private lemma matchingWeight_cutBridge_even_aux [Fintype A] [DecidableEq A]
     [Fintype B] [DecidableEq B] (w : EdgeWeight (A ⊕ B) R) (a₀ : A) (b₀ : B)
@@ -209,21 +211,22 @@ theorem matchingGenFun_cutBridge_of_even [Fintype A] [DecidableEq A]
     (fun μ : TauCeti.PerfectMatching (A ⊕ B) ↦ ∀ b, (μ.val (.inr b)).isRight)]
   have hzero : ∑ μ : {μ : TauCeti.PerfectMatching (A ⊕ B) //
       ¬ ∀ b, (μ.val (.inr b)).isRight},
-      w.matchingWeight μ.1 = 0 :=
-    Fintype.sum_eq_zero _ fun μ ↦ matchingWeight_cutBridge_even_aux w a₀ b₀ hcross hA μ.1 μ.2
+      w.matchingWeight μ.val = 0 :=
+    Fintype.sum_eq_zero _ fun μ ↦ matchingWeight_cutBridge_even_aux w a₀ b₀ hcross hA μ.val
+        μ.property
   rw [hzero, add_zero]
   have hsum : (∑ μ : {μ : TauCeti.PerfectMatching (A ⊕ B) // ∀ b, (μ.val (.inr b)).isRight},
-      w.matchingWeight μ.1) =
+      w.matchingWeight μ.val) =
       ∑ p : TauCeti.PerfectMatching A × TauCeti.PerfectMatching B,
         w.restrictInl.matchingWeight p.1 * w.restrictInr.matchingWeight p.2 := by
     refine Fintype.sum_equiv cutSumEquiv.symm _ _ fun μ ↦ ?_
-    have h1 : w.matchingWeight (TauCeti.PerfectMatching.sum (μ.1.restrictInl μ.2)
-        (cutRestrictInr μ.1 μ.2)) =
-        w.restrictInl.matchingWeight (μ.1.restrictInl μ.2) *
-          w.restrictInr.matchingWeight (cutRestrictInr μ.1 μ.2) := by
+    have h1 : w.matchingWeight (TauCeti.PerfectMatching.sum (μ.val.restrictInl μ.property)
+        (cutRestrictInr μ.val μ.property)) =
+        w.restrictInl.matchingWeight (μ.val.restrictInl μ.property) *
+          w.restrictInr.matchingWeight (cutRestrictInr μ.val μ.property) := by
       have hdisj := disjoint_map_inl_inr Function.Embedding.inl Function.Embedding.inr
         (fun a ↦ ⟨a, rfl⟩) (fun b ↦ ⟨b, rfl⟩)
-        (μ.1.restrictInl μ.2).edgeFinset (cutRestrictInr μ.1 μ.2).edgeFinset
+        (μ.val.restrictInl μ.property).edgeFinset (cutRestrictInr μ.val μ.property).edgeFinset
       have hinl : ∀ z : Sym2 A,
           w.evalSym2 (Sym2.map (fun x ↦ Sum.inl x) z) = w.restrictInl.evalSym2 z :=
         fun z ↦ (w.restrictInl_evalSym2 z).symm
@@ -234,7 +237,8 @@ theorem matchingGenFun_cutBridge_of_even [Fintype A] [DecidableEq A]
         Finset.prod_union hdisj, Finset.prod_map, Finset.prod_map]
       simp_rw [Function.Embedding.sym2Map_apply, Function.Embedding.inl_apply,
         Function.Embedding.inr_apply, hinl, hinr, matchingWeight_def]
-    have h2 : TauCeti.PerfectMatching.sum (μ.1.restrictInl μ.2) (cutRestrictInr μ.1 μ.2) = μ.1 :=
+    have h2 : TauCeti.PerfectMatching.sum (μ.val.restrictInl μ.property)
+        (cutRestrictInr μ.val μ.property) = μ.val :=
       congrArg Subtype.val (cutSumEquiv.right_inv μ)
     rwa [h2] at h1
   rw [hsum, Fintype.sum_prod_type]
@@ -282,8 +286,8 @@ private lemma matchingWeight_cutBridge_odd_aux [Fintype A] [DecidableEq A]
 private def singleBridgeFun [DecidableEq A] [DecidableEq B] (a₀ : A) (b₀ : B)
     (μA : TauCeti.PerfectMatching {a : A // a ≠ a₀})
     (μB : TauCeti.PerfectMatching {b : B // b ≠ b₀}) : A ⊕ B → A ⊕ B
-  | .inl a => if h : a = a₀ then .inr b₀ else .inl (μA.val ⟨a, h⟩).1
-  | .inr b => if h : b = b₀ then .inl a₀ else .inr (μB.val ⟨b, h⟩).1
+  | .inl a => if h : a = a₀ then .inr b₀ else .inl (μA.val ⟨a, h⟩).val
+  | .inr b => if h : b = b₀ then .inl a₀ else .inr (μB.val ⟨b, h⟩).val
 
 private lemma singleBridgeFun_involutive [DecidableEq A] [DecidableEq B] (a₀ : A) (b₀ : B)
     (μA : TauCeti.PerfectMatching {a : A // a ≠ a₀})
@@ -293,11 +297,11 @@ private lemma singleBridgeFun_involutive [DecidableEq A] [DecidableEq B] (a₀ :
   rcases x with a | b
   · by_cases ha : a = a₀
     · subst ha; simp [singleBridgeFun]
-    · have hne : (μA.val ⟨a, ha⟩).1 ≠ a₀ := (μA.val ⟨a, ha⟩).2
+    · have hne : (μA.val ⟨a, ha⟩).val ≠ a₀ := (μA.val ⟨a, ha⟩).property
       simp [singleBridgeFun, ha, hne]
   · by_cases hb : b = b₀
     · subst hb; simp [singleBridgeFun]
-    · have hne : (μB.val ⟨b, hb⟩).1 ≠ b₀ := (μB.val ⟨b, hb⟩).2
+    · have hne : (μB.val ⟨b, hb⟩).val ≠ b₀ := (μB.val ⟨b, hb⟩).property
       simp [singleBridgeFun, hb, hne]
 
 private lemma singleBridgeFun_ne [DecidableEq A] [DecidableEq B] (a₀ : A) (b₀ : B)
@@ -321,8 +325,8 @@ private def restrictComplInr (a₀ : A) (b₀ : B) (μ : TauCeti.PerfectMatching
     TauCeti.PerfectMatching {b : B // b ≠ b₀} :=
   TauCeti.PerfectMatching.ofInvolutive
     (f := fun y : {b : B // b ≠ b₀} ↦
-      ⟨(μ.val (.inr y.1)).getRight (hright y.1 y.2), fun heq ↦ by
-        have hinr : μ.val (.inr y.1) = Sum.inr b₀ := (Sum.getRight_eq_iff _).mp heq
+      ⟨(μ.val (.inr y.val)).getRight (hright y.val y.property), fun heq ↦ by
+        have hinr : μ.val (.inr y.val) = Sum.inr b₀ := (Sum.getRight_eq_iff _).mp heq
         have hback := μ.apply_eq_of_apply_eq hinr
         rw [hb₀] at hback
         exact Sum.inr_ne_inl hback.symm⟩)
@@ -337,14 +341,14 @@ private def restrictComplInr (a₀ : A) (b₀ : B) (μ : TauCeti.PerfectMatching
         exact (Sum.getRight_eq_iff _).mpr hinr))
     (fun ⟨b, hb⟩ heq ↦
       μ.apply_ne (.inr b)
-        ((Sum.getRight_eq_iff _).mp (congrArg (fun y : {b : B // b ≠ b₀} ↦ y.1) heq)))
+        ((Sum.getRight_eq_iff _).mp (congrArg (fun y : {b : B // b ≠ b₀} ↦ y.val) heq)))
 
 private lemma restrictComplInl_val (a₀ : A) (b₀ : B) (μ : TauCeti.PerfectMatching (A ⊕ B))
     (ha₀ : μ.val (.inl a₀) = .inr b₀) (hleft : ∀ a ≠ a₀, (μ.val (.inl a)).isLeft)
     (x : {a : A // a ≠ a₀}) :
     (restrictComplInl a₀ b₀ μ ha₀ hleft).val x =
-      ⟨(μ.val (.inl x.1)).getLeft (hleft x.1 x.2), fun heq ↦ by
-        have hinl : μ.val (.inl x.1) = Sum.inl a₀ := (Sum.getLeft_eq_iff _).mp heq
+      ⟨(μ.val (.inl x.val)).getLeft (hleft x.val x.property), fun heq ↦ by
+        have hinl : μ.val (.inl x.val) = Sum.inl a₀ := (Sum.getLeft_eq_iff _).mp heq
         have hback := μ.apply_eq_of_apply_eq hinl
         rw [ha₀] at hback
         exact Sum.inl_ne_inr hback.symm⟩ :=
@@ -354,8 +358,8 @@ private lemma restrictComplInr_val (a₀ : A) (b₀ : B) (μ : TauCeti.PerfectMa
     (hb₀ : μ.val (.inr b₀) = .inl a₀) (hright : ∀ b ≠ b₀, (μ.val (.inr b)).isRight)
     (y : {b : B // b ≠ b₀}) :
     (restrictComplInr a₀ b₀ μ hb₀ hright).val y =
-      ⟨(μ.val (.inr y.1)).getRight (hright y.1 y.2), fun heq ↦ by
-        have hinr : μ.val (.inr y.1) = Sum.inr b₀ := (Sum.getRight_eq_iff _).mp heq
+      ⟨(μ.val (.inr y.val)).getRight (hright y.val y.property), fun heq ↦ by
+        have hinr : μ.val (.inr y.val) = Sum.inr b₀ := (Sum.getRight_eq_iff _).mp heq
         have hback := μ.apply_eq_of_apply_eq hinr
         rw [hb₀] at hback
         exact Sum.inr_ne_inl hback.symm⟩ :=
@@ -378,7 +382,7 @@ private def singleBridgeForward [DecidableEq A] [DecidableEq B] (a₀ : A) (b₀
 private lemma singleBridgeForward_val [DecidableEq A] [DecidableEq B] (a₀ : A) (b₀ : B)
     (p : TauCeti.PerfectMatching {a : A // a ≠ a₀} × TauCeti.PerfectMatching {b : B // b ≠ b₀})
     (x : A ⊕ B) :
-    (singleBridgeForward a₀ b₀ p).1.val x = singleBridgeFun a₀ b₀ p.1 p.2 x :=
+    (singleBridgeForward a₀ b₀ p).val.val x = singleBridgeFun a₀ b₀ p.1 p.2 x :=
   TauCeti.PerfectMatching.ofInvolutive_apply _ _ x
 
 private def singleBridgeEquiv [DecidableEq A] [DecidableEq B] (a₀ : A) (b₀ : B) :
@@ -386,19 +390,19 @@ private def singleBridgeEquiv [DecidableEq A] [DecidableEq B] (a₀ : A) (b₀ :
       {μ : TauCeti.PerfectMatching (A ⊕ B) // IsSingleBridge a₀ b₀ μ} where
   toFun := singleBridgeForward a₀ b₀
   invFun μ :=
-    ⟨restrictComplInl a₀ b₀ μ.1 μ.2.1 μ.2.2.1,
-     restrictComplInr a₀ b₀ μ.1 (μ.1.apply_eq_of_apply_eq μ.2.1) μ.2.2.2⟩
+    ⟨restrictComplInl a₀ b₀ μ.val μ.property.1 μ.property.2.1,
+     restrictComplInr a₀ b₀ μ.val (μ.val.apply_eq_of_apply_eq μ.property.1) μ.property.2.2⟩
   left_inv := fun ⟨μA, μB⟩ ↦ by
     refine Prod.ext (Subtype.ext (Equiv.ext fun ⟨a, ha⟩ ↦ Subtype.ext ?_))
       (Subtype.ext (Equiv.ext fun ⟨b, hb⟩ ↦ Subtype.ext ?_))
     · rw [restrictComplInl_val]
-      have hval : (singleBridgeForward a₀ b₀ (μA, μB)).1.val (.inl a) =
-          .inl (μA.val ⟨a, ha⟩).1 := by
+      have hval : (singleBridgeForward a₀ b₀ (μA, μB)).val.val (.inl a) =
+          .inl (μA.val ⟨a, ha⟩).val := by
         rw [singleBridgeForward_val, singleBridgeFun, dite_eq_right_of ha]
       exact (Sum.getLeft_eq_iff _).mpr hval
     · rw [restrictComplInr_val]
-      have hval : (singleBridgeForward a₀ b₀ (μA, μB)).1.val (.inr b) =
-          .inr (μB.val ⟨b, hb⟩).1 := by
+      have hval : (singleBridgeForward a₀ b₀ (μA, μB)).val.val (.inr b) =
+          .inr (μB.val ⟨b, hb⟩).val := by
         rw [singleBridgeForward_val, singleBridgeFun, dite_eq_right_of hb]
       exact (Sum.getRight_eq_iff _).mpr hval
   right_inv := fun ⟨μ, hμ⟩ ↦ by
@@ -426,19 +430,19 @@ private def singleBridgeEquiv [DecidableEq A] [DecidableEq B] (a₀ : A) (b₀ :
 private theorem singleBridgeEquiv_val [DecidableEq A] [DecidableEq B] (a₀ : A) (b₀ : B)
     (μA : TauCeti.PerfectMatching {a : A // a ≠ a₀})
     (μB : TauCeti.PerfectMatching {b : B // b ≠ b₀}) (x : A ⊕ B) :
-    (singleBridgeEquiv a₀ b₀ (μA, μB)).1.val x = singleBridgeFun a₀ b₀ μA μB x :=
+    (singleBridgeEquiv a₀ b₀ (μA, μB)).val.val x = singleBridgeFun a₀ b₀ μA μB x :=
   singleBridgeForward_val a₀ b₀ (μA, μB) x
 
 private lemma singleBridgeFun_inl_ne [DecidableEq A] [DecidableEq B] (a₀ : A) (b₀ : B)
     (μA : TauCeti.PerfectMatching {a : A // a ≠ a₀})
     (μB : TauCeti.PerfectMatching {b : B // b ≠ b₀}) {a : A} (ha : a ≠ a₀) :
-    singleBridgeFun a₀ b₀ μA μB (.inl a) = .inl (μA.val ⟨a, ha⟩).1 :=
+    singleBridgeFun a₀ b₀ μA μB (.inl a) = .inl (μA.val ⟨a, ha⟩).val :=
   dite_eq_right_of ha
 
 private lemma singleBridgeFun_inr_ne [DecidableEq A] [DecidableEq B] (a₀ : A) (b₀ : B)
     (μA : TauCeti.PerfectMatching {a : A // a ≠ a₀})
     (μB : TauCeti.PerfectMatching {b : B // b ≠ b₀}) {b : B} (hb : b ≠ b₀) :
-    singleBridgeFun a₀ b₀ μA μB (.inr b) = .inr (μB.val ⟨b, hb⟩).1 :=
+    singleBridgeFun a₀ b₀ μA μB (.inr b) = .inr (μB.val ⟨b, hb⟩).val :=
   dite_eq_right_of hb
 
 private lemma erase_edgeFinset_singleBridgeEquiv [Fintype A] [DecidableEq A]
@@ -446,10 +450,10 @@ private lemma erase_edgeFinset_singleBridgeEquiv [Fintype A] [DecidableEq A]
     (μA : TauCeti.PerfectMatching {a : A // a ≠ a₀})
     (μB : TauCeti.PerfectMatching {b : B // b ≠ b₀})
     (embA : {a : A // a ≠ a₀} ↪ A ⊕ B) (embB : {b : B // b ≠ b₀} ↪ A ⊕ B)
-    (hA : ∀ x, embA x = .inl x.1) (hB : ∀ y, embB y = .inr y.1) :
-    (singleBridgeEquiv a₀ b₀ (μA, μB)).1.edgeFinset.erase s(.inl a₀, .inr b₀) =
+    (hA : ∀ x, embA x = .inl x.val) (hB : ∀ y, embB y = .inr y.val) :
+    (singleBridgeEquiv a₀ b₀ (μA, μB)).val.edgeFinset.erase s(.inl a₀, .inr b₀) =
       μA.edgeFinset.map embA.sym2Map ∪ μB.edgeFinset.map embB.sym2Map := by
-  let μ := (singleBridgeEquiv a₀ b₀ (μA, μB)).1
+  let μ := (singleBridgeEquiv a₀ b₀ (μA, μB)).val
   ext e
   rw [Finset.mem_erase, Finset.mem_union, Finset.mem_map, Finset.mem_map]
   constructor
@@ -462,7 +466,7 @@ private lemma erase_edgeFinset_singleBridgeEquiv [Fintype A] [DecidableEq A]
         exact False.elim (hne (congrArg (s(.inl a, ·)) hμx))
       · refine Or.inl ⟨s(⟨a, ha⟩, μA.val ⟨a, ha⟩), μA.self_mem_edgeFinset _, ?_⟩
         rw [Function.Embedding.sym2Map_apply, Sym2.map_mk, hA, hA]
-        have hμx : μ.val (.inl a) = .inl (μA.val ⟨a, ha⟩).1 := by
+        have hμx : μ.val (.inl a) = .inl (μA.val ⟨a, ha⟩).val := by
           rw [singleBridgeEquiv_val, singleBridgeFun_inl_ne a₀ b₀ μA μB ha]
         rw [hμx]
     · by_cases hb : b = b₀
@@ -471,7 +475,7 @@ private lemma erase_edgeFinset_singleBridgeEquiv [Fintype A] [DecidableEq A]
         exact False.elim (hne (by rw [hμx, Sym2.eq_swap]))
       · refine Or.inr ⟨s(⟨b, hb⟩, μB.val ⟨b, hb⟩), μB.self_mem_edgeFinset _, ?_⟩
         rw [Function.Embedding.sym2Map_apply, Sym2.map_mk, hB, hB]
-        have hμx : μ.val (.inr b) = .inr (μB.val ⟨b, hb⟩).1 := by
+        have hμx : μ.val (.inr b) = .inr (μB.val ⟨b, hb⟩).val := by
           rw [singleBridgeEquiv_val, singleBridgeFun_inr_ne a₀ b₀ μA μB hb]
         rw [hμx]
   · rintro (⟨z, hz, rfl⟩ | ⟨z, hz, rfl⟩)
@@ -512,26 +516,27 @@ theorem matchingGenFun_cutBridge_of_odd [Fintype A] [DecidableEq A]
   rw [matchingGenFun_def, ← Fintype.sum_subtype_add_sum_subtype
     (fun μ : TauCeti.PerfectMatching (A ⊕ B) ↦ IsSingleBridge a₀ b₀ μ)]
   have hzero : ∑ μ : {μ : TauCeti.PerfectMatching (A ⊕ B) // ¬ IsSingleBridge a₀ b₀ μ},
-      w.matchingWeight μ.1 = 0 :=
-    Fintype.sum_eq_zero _ fun μ ↦ matchingWeight_cutBridge_odd_aux w a₀ b₀ hcross hA μ.1 μ.2
+      w.matchingWeight μ.val = 0 :=
+    Fintype.sum_eq_zero _ fun μ ↦ matchingWeight_cutBridge_odd_aux w a₀ b₀ hcross hA μ.val
+        μ.property
   rw [hzero, add_zero]
   let embA : {a : A // a ≠ a₀} ↪ A ⊕ B :=
-    ⟨fun x ↦ .inl x.1, fun _ _ h ↦ Subtype.ext (Sum.inl.inj h)⟩
+    ⟨fun x ↦ .inl x.val, fun _ _ h ↦ Subtype.ext (Sum.inl.inj h)⟩
   let embB : {b : B // b ≠ b₀} ↪ A ⊕ B :=
-    ⟨fun y ↦ .inr y.1, fun _ _ h ↦ Subtype.ext (Sum.inr.inj h)⟩
+    ⟨fun y ↦ .inr y.val, fun _ _ h ↦ Subtype.ext (Sum.inr.inj h)⟩
   have hsum : (∑ μ : {μ : TauCeti.PerfectMatching (A ⊕ B) // IsSingleBridge a₀ b₀ μ},
-      w.matchingWeight μ.1) =
+      w.matchingWeight μ.val) =
       ∑ p : TauCeti.PerfectMatching {a : A // a ≠ a₀} ×
           TauCeti.PerfectMatching {b : B // b ≠ b₀},
         w.weight (.inl a₀) (.inr b₀) *
           (w.restrictInlSubtype {a // a ≠ a₀}).matchingWeight p.1 *
           (w.restrictInrSubtype {b // b ≠ b₀}).matchingWeight p.2 := by
     refine (Fintype.sum_equiv (singleBridgeEquiv a₀ b₀) _ _ fun ⟨μA, μB⟩ ↦ ?_).symm
-    let μ := (singleBridgeEquiv a₀ b₀ (μA, μB)).1
+    let μ := (singleBridgeEquiv a₀ b₀ (μA, μB)).val
     have he₀ : s(.inl a₀, .inr b₀) ∈ μ.edgeFinset :=
       (μ.mk_mem_edgeFinset_iff _ _).mpr (by simp [μ, singleBridgeFun])
     have hdisj := disjoint_map_inl_inr embA embB
-      (fun x ↦ ⟨x.1, rfl⟩) (fun y ↦ ⟨y.1, rfl⟩) μA.edgeFinset μB.edgeFinset
+      (fun x ↦ ⟨x.val, rfl⟩) (fun y ↦ ⟨y.val, rfl⟩) μA.edgeFinset μB.edgeFinset
     have hA_prod : (∏ e ∈ μA.edgeFinset.map embA.sym2Map, w.evalSym2 e) =
         (w.restrictInlSubtype {a // a ≠ a₀}).matchingWeight μA := by
       rw [Finset.prod_map, matchingWeight_def]
@@ -555,7 +560,7 @@ private def IsSplitMatch (v₀ : V) (part : V → Bool)
   ∃ b : Bool, ∃ u₀ : {u : V // u ≠ v₀},
     μ'.val (.inr (.inr ())) = .inr (.inl b) ∧
     μ'.val (.inr (.inl (!b))) = .inl u₀ ∧
-    part u₀.1 = !b
+    part u₀.val = !b
 
 private lemma matchingWeight_splitVertex_of_not [Fintype V] [DecidableEq V]
     (w : EdgeWeight V R) (v₀ : V) (part : V → Bool)
@@ -565,7 +570,7 @@ private lemma matchingWeight_splitVertex_of_not [Fintype V] [DecidableEq V]
   rcases hs : μ'.val (.inr (.inr ())) with u | (b | ⟨⟩)
   · exact Finset.prod_eq_zero (μ'.self_mem_edgeFinset (.inr (.inr ()))) (by simp [hs])
   · rcases hnb : μ'.val (.inr (.inl (!b))) with u₀ | (b' | ⟨⟩)
-    · by_cases hp : part u₀.1 = !b
+    · by_cases hp : part u₀.val = !b
       · exact False.elim (hnot ⟨b, u₀, hs, hnb, hp⟩)
       · exact Finset.prod_eq_zero (μ'.self_mem_edgeFinset (.inr (.inl (!b))))
           (by simp [hnb, hp])
@@ -581,8 +586,8 @@ private def splitVertexFun [DecidableEq V] (v₀ : V) (part : V → Bool)
     {u : V // u ≠ v₀} ⊕ Bool ⊕ Unit :=
   match x with
   | .inl u =>
-      if h : u.1 = μ.val v₀ then .inr (.inl (part (μ.val v₀)))
-      else .inl ⟨μ.val u.1, fun hmv ↦ h (μ.apply_eq_of_apply_eq hmv).symm⟩
+      if h : u.val = μ.val v₀ then .inr (.inl (part (μ.val v₀)))
+      else .inl ⟨μ.val u.val, fun hmv ↦ h (μ.apply_eq_of_apply_eq hmv).symm⟩
   | .inr (.inl b) =>
       if b = part (μ.val v₀) then .inl ⟨μ.val v₀, μ.apply_ne v₀⟩
       else .inr (.inr ())
@@ -592,8 +597,8 @@ private def splitVertexFun [DecidableEq V] (v₀ : V) (part : V → Bool)
 private lemma splitVertexFun_inl [DecidableEq V] (v₀ : V) (part : V → Bool)
     (μ : TauCeti.PerfectMatching V) (u : {u : V // u ≠ v₀}) :
     splitVertexFun v₀ part μ (.inl u) =
-      if h : u.1 = μ.val v₀ then .inr (.inl (part (μ.val v₀)))
-      else .inl ⟨μ.val u.1, fun hmv ↦ h (μ.apply_eq_of_apply_eq hmv).symm⟩ := rfl
+      if h : u.val = μ.val v₀ then .inr (.inl (part (μ.val v₀)))
+      else .inl ⟨μ.val u.val, fun hmv ↦ h (μ.apply_eq_of_apply_eq hmv).symm⟩ := rfl
 
 @[simp]
 private lemma splitVertexFun_sub [DecidableEq V] (v₀ : V) (part : V → Bool)
@@ -612,10 +617,10 @@ private lemma splitVertexFun_involutive [DecidableEq V] (v₀ : V) (part : V →
     Function.Involutive (splitVertexFun v₀ part μ) := by
   intro x
   rcases x with u | (b | val)
-  · by_cases hu : u.1 = μ.val v₀
+  · by_cases hu : u.val = μ.val v₀
     · rw [splitVertexFun_inl, dite_eq_left_of hu, splitVertexFun_sub, ite_eq_left_of rfl]
       exact congrArg Sum.inl (Subtype.ext hu.symm)
-    · have hmu : μ.val u.1 ≠ μ.val v₀ := fun h ↦ u.2 (μ.val.injective h)
+    · have hmu : μ.val u.val ≠ μ.val v₀ := fun h ↦ u.property (μ.val.injective h)
       simp [hu, hmu]
   · by_cases hb : b = part (μ.val v₀)
     · subst hb; simp
@@ -629,11 +634,11 @@ private lemma splitVertexFun_ne [DecidableEq V] (v₀ : V) (part : V → Bool)
     (μ : TauCeti.PerfectMatching V) (x : {u : V // u ≠ v₀} ⊕ Bool ⊕ Unit) :
     splitVertexFun v₀ part μ x ≠ x := by
   rcases x with u | (b | val)
-  · by_cases hu : u.1 = μ.val v₀
+  · by_cases hu : u.val = μ.val v₀
     · simp [hu]
     · rw [splitVertexFun_inl, dite_eq_right_of hu]
       intro heq
-      exact μ.apply_ne u.1 (congrArg Subtype.val (Sum.inl.inj heq))
+      exact μ.apply_ne u.val (congrArg Subtype.val (Sum.inl.inj heq))
   · by_cases hb : b = part (μ.val v₀)
     · simp [hb]
     · simp [hb]
@@ -668,9 +673,9 @@ private noncomputable def splitVertexInvFun [DecidableEq V] (v₀ : V)
     {b : Bool} {u₀ : {u : V // u ≠ v₀}}
     (hs : μ'.val (.inr (.inr ())) = .inr (.inl b))
     (hnb : μ'.val (.inr (.inl (!b))) = .inl u₀) (v : V) : V :=
-  if hv : v = v₀ then u₀.1
+  if hv : v = v₀ then u₀.val
   else if hu : (⟨v, hv⟩ : {u : V // u ≠ v₀}) = u₀ then v₀
-  else ((μ'.val (.inl ⟨v, hv⟩)).getLeft (splitVertex_left_of_ne v₀ μ' hs hnb ⟨v, hv⟩ hu)).1
+  else ((μ'.val (.inl ⟨v, hv⟩)).getLeft (splitVertex_left_of_ne v₀ μ' hs hnb ⟨v, hv⟩ hu)).val
 
 private lemma splitVertexInvFun_involutive [DecidableEq V] (v₀ : V)
     (μ' : TauCeti.PerfectMatching ({u : V // u ≠ v₀} ⊕ Bool ⊕ Unit))
@@ -681,7 +686,7 @@ private lemma splitVertexInvFun_involutive [DecidableEq V] (v₀ : V)
   intro v
   by_cases hv : v = v₀
   · dsimp [splitVertexInvFun]
-    rw [dite_eq_left_of hv, dite_eq_right_of u₀.2, dite_eq_left_of rfl]
+    rw [dite_eq_left_of hv, dite_eq_right_of u₀.property, dite_eq_left_of rfl]
     exact hv.symm
   · by_cases hu : (⟨v, hv⟩ : {u : V // u ≠ v₀}) = u₀
     · dsimp [splitVertexInvFun]
@@ -698,13 +703,13 @@ private lemma splitVertexInvFun_involutive [DecidableEq V] (v₀ : V)
         ((μ'.apply_eq_of_apply_eq (hinl.trans (congrArg Sum.inl heq))).symm.trans
           (μ'.apply_eq_of_apply_eq (x := .inr (.inl (!b))) hnb))
       have hback : μ'.val (.inl w1) = .inl ⟨v, hv⟩ := μ'.apply_eq_of_apply_eq hinl
-      have hinner : splitVertexInvFun v₀ μ' hs hnb v = w1.1 := by
+      have hinner : splitVertexInvFun v₀ μ' hs hnb v = w1.val := by
         dsimp [splitVertexInvFun]
         rw [dite_eq_right_of hv, dite_eq_right_of hu]
       rw [hinner]
       dsimp [splitVertexInvFun]
-      rw [dite_eq_right_of w1.2, dite_eq_right_of hw1_ne_u₀]
-      exact congrArg (fun x : {u : V // u ≠ v₀} ↦ x.1) ((Sum.getLeft_eq_iff _).mpr hback)
+      rw [dite_eq_right_of w1.property, dite_eq_right_of hw1_ne_u₀]
+      exact congrArg (fun x : {u : V // u ≠ v₀} ↦ x.val) ((Sum.getLeft_eq_iff _).mpr hback)
 
 private lemma splitVertexInvFun_ne [DecidableEq V] (v₀ : V)
     (μ' : TauCeti.PerfectMatching ({u : V // u ≠ v₀} ⊕ Bool ⊕ Unit))
@@ -715,7 +720,7 @@ private lemma splitVertexInvFun_ne [DecidableEq V] (v₀ : V)
   dsimp [splitVertexInvFun]
   by_cases hv : v = v₀
   · rw [dite_eq_left_of hv]
-    exact fun heq ↦ u₀.2 (heq.trans hv)
+    exact fun heq ↦ u₀.property (heq.trans hv)
   · by_cases hu : (⟨v, hv⟩ : {u : V // u ≠ v₀}) = u₀
     · rw [dite_eq_right_of hv, dite_eq_left_of hu]
       exact Ne.symm hv
@@ -726,7 +731,7 @@ private lemma splitVertexInvFun_ne [DecidableEq V] (v₀ : V)
             (splitVertex_left_of_ne v₀ μ' hs hnb ⟨v, hv⟩ hu) = a :=
           (Sum.getLeft_eq_iff _).mpr hval
         have ha : a = ⟨v, hv⟩ :=
-          Subtype.ext ((congrArg (fun x : {u : V // u ≠ v₀} ↦ x.1) hget).symm.trans heq)
+          Subtype.ext ((congrArg (fun x : {u : V // u ≠ v₀} ↦ x.val) hget).symm.trans heq)
         exact μ'.apply_ne (.inl ⟨v, hv⟩) (hval.trans (congrArg Sum.inl ha))
       · exact False.elim (by
           have hl := splitVertex_left_of_ne v₀ μ' hs hnb ⟨v, hv⟩ hu
@@ -748,7 +753,7 @@ private noncomputable def splitVertexForward [DecidableEq V] (v₀ : V) (part : 
 
 private lemma splitVertexForward_val [DecidableEq V] (v₀ : V) (part : V → Bool)
     (μ : TauCeti.PerfectMatching V) (x : {u : V // u ≠ v₀} ⊕ Bool ⊕ Unit) :
-    (splitVertexForward v₀ part μ).1.val x = splitVertexFun v₀ part μ x :=
+    (splitVertexForward v₀ part μ).val.val x = splitVertexFun v₀ part μ x :=
   TauCeti.PerfectMatching.ofInvolutive_apply _ _ x
 
 private noncomputable def splitVertexBackward [DecidableEq V] (v₀ : V) (part : V → Bool)
@@ -756,17 +761,17 @@ private noncomputable def splitVertexBackward [DecidableEq V] (v₀ : V) (part :
       IsSplitMatch v₀ part μ'}) :
     TauCeti.PerfectMatching V :=
   TauCeti.PerfectMatching.ofInvolutive
-    (splitVertexInvFun_involutive v₀ μ'.1 μ'.2.choose_spec.choose_spec.1
-      μ'.2.choose_spec.choose_spec.2.1)
-    (splitVertexInvFun_ne v₀ μ'.1 μ'.2.choose_spec.choose_spec.1
-      μ'.2.choose_spec.choose_spec.2.1)
+    (splitVertexInvFun_involutive v₀ μ'.val μ'.property.choose_spec.choose_spec.1
+      μ'.property.choose_spec.choose_spec.2.1)
+    (splitVertexInvFun_ne v₀ μ'.val μ'.property.choose_spec.choose_spec.1
+      μ'.property.choose_spec.choose_spec.2.1)
 
 private lemma splitVertexBackward_val [DecidableEq V] (v₀ : V) (part : V → Bool)
     (μ' : {μ' : TauCeti.PerfectMatching ({u : V // u ≠ v₀} ⊕ Bool ⊕ Unit) //
       IsSplitMatch v₀ part μ'}) (v : V) :
     (splitVertexBackward v₀ part μ').val v =
-      splitVertexInvFun v₀ μ'.1 μ'.2.choose_spec.choose_spec.1
-        μ'.2.choose_spec.choose_spec.2.1 v :=
+      splitVertexInvFun v₀ μ'.val μ'.property.choose_spec.choose_spec.1
+        μ'.property.choose_spec.choose_spec.2.1 v :=
   TauCeti.PerfectMatching.ofInvolutive_apply _ _ v
 
 private noncomputable def splitVertexEquiv [DecidableEq V] (v₀ : V) (part : V → Bool) :
@@ -778,15 +783,17 @@ private noncomputable def splitVertexEquiv [DecidableEq V] (v₀ : V) (part : V 
   left_inv μ := by
     refine Subtype.ext (Equiv.ext fun v ↦ ?_)
     set res := splitVertexForward v₀ part μ
-    have hb_eq : res.2.choose = !(part (μ.val v₀)) := by
-      have h1 := res.2.choose_spec.choose_spec.1
-      have h2 : res.1.val (.inr (.inr ())) = .inr (.inl (!(part (μ.val v₀)))) :=
+    have hb_eq : res.property.choose = !(part (μ.val v₀)) := by
+      have h1 := res.property.choose_spec.choose_spec.1
+      have h2 : res.val.val (.inr (.inr ())) = .inr (.inl (!(part (μ.val v₀)))) :=
         (splitVertexForward_val v₀ part μ (.inr (.inr ()))).trans rfl
       exact Sum.inl.inj (Sum.inr.inj (h1.symm.trans h2))
-    have hu₀_eq : res.2.choose_spec.choose = ⟨μ.val v₀, μ.apply_ne v₀⟩ := by
-      have h1 : res.1.val (.inr (.inl (!res.2.choose))) = .inl res.2.choose_spec.choose :=
-        res.2.choose_spec.choose_spec.2.1
-      have h2 : res.1.val (.inr (.inl (!res.2.choose))) = .inl ⟨μ.val v₀, μ.apply_ne v₀⟩ := by
+    have hu₀_eq : res.property.choose_spec.choose = ⟨μ.val v₀, μ.apply_ne v₀⟩ := by
+      have h1 : res.val.val (.inr (.inl (!res.property.choose))) =
+          .inl res.property.choose_spec.choose :=
+        res.property.choose_spec.choose_spec.2.1
+      have h2 : res.val.val (.inr (.inl (!res.property.choose))) =
+          .inl ⟨μ.val v₀, μ.apply_ne v₀⟩ := by
         rw [hb_eq, Bool.not_not, splitVertexForward_val, splitVertexFun_sub, ite_eq_left_of rfl]
       exact Sum.inl.inj (h1.symm.trans h2)
     rw [splitVertexBackward_val]
@@ -794,32 +801,32 @@ private noncomputable def splitVertexEquiv [DecidableEq V] (v₀ : V) (part : V 
     · subst hv
       dsimp [splitVertexInvFun]
       rw [dite_eq_left_of rfl]
-      exact congrArg (fun x : {u : V // u ≠ v} ↦ x.1) hu₀_eq
+      exact congrArg (fun x : {u : V // u ≠ v} ↦ x.val) hu₀_eq
     · by_cases hu : (⟨v, hv⟩ : {u : V // u ≠ v₀}) = ⟨μ.val v₀, μ.apply_ne v₀⟩
       · have hvu : v = μ.val v₀ := congrArg Subtype.val hu
         subst hvu
-        have hu' : (⟨μ.val v₀, hv⟩ : {u : V // u ≠ v₀}) = res.2.choose_spec.choose := by
+        have hu' : (⟨μ.val v₀, hv⟩ : {u : V // u ≠ v₀}) = res.property.choose_spec.choose := by
           rw [hu₀_eq]
         dsimp [splitVertexInvFun]
         rw [dite_eq_right_of hv, dite_eq_left_of hu']
         exact (μ.apply_apply v₀).symm
-      · have hne1 : (⟨v, hv⟩ : {u : V // u ≠ v₀}) ≠ res.2.choose_spec.choose := hu₀_eq ▸ hu
+      · have hne1 : (⟨v, hv⟩ : {u : V // u ≠ v₀}) ≠ res.property.choose_spec.choose := hu₀_eq ▸ hu
         have hne2 : v ≠ μ.val v₀ := fun h ↦ hu (Subtype.ext h)
-        have hμ'v : res.1.val (.inl ⟨v, hv⟩) =
+        have hμ'v : res.val.val (.inl ⟨v, hv⟩) =
             .inl ⟨μ.val v, fun hmv ↦ hne2 (μ.apply_eq_of_apply_eq hmv).symm⟩ := by
           rw [splitVertexForward_val, splitVertexFun_inl, dite_eq_right_of hne2]
         dsimp [splitVertexInvFun]
         rw [dite_eq_right_of hv, dite_eq_right_of hne1]
-        exact congrArg (fun x : {u : V // u ≠ v₀} ↦ x.1) ((Sum.getLeft_eq_iff _).mpr hμ'v)
+        exact congrArg (fun x : {u : V // u ≠ v₀} ↦ x.val) ((Sum.getLeft_eq_iff _).mpr hμ'v)
   right_inv := fun ⟨μ', hμ'⟩ ↦ by
     refine Subtype.ext (Subtype.ext (Equiv.ext fun x ↦ ?_))
     set b := hμ'.choose
     set u₀ := hμ'.choose_spec.choose
     have hs : μ'.val (.inr (.inr ())) = .inr (.inl b) := hμ'.choose_spec.choose_spec.1
     have hnb : μ'.val (.inr (.inl (!b))) = .inl u₀ := hμ'.choose_spec.choose_spec.2.1
-    have hp : part u₀.1 = !b := hμ'.choose_spec.choose_spec.2.2
+    have hp : part u₀.val = !b := hμ'.choose_spec.choose_spec.2.2
     set μ := splitVertexBackward v₀ part ⟨μ', hμ'⟩
-    have hmv₀ : μ.val v₀ = u₀.1 := by
+    have hmv₀ : μ.val v₀ = u₀.val := by
       rw [splitVertexBackward_val]
       dsimp [splitVertexInvFun]
       rw [dite_eq_left_of rfl]
@@ -828,23 +835,23 @@ private noncomputable def splitVertexEquiv [DecidableEq V] (v₀ : V) (part : V 
     rcases x with u | (b' | val)
     · by_cases hu : u = u₀
       · subst hu
-        have hμu : μ.val u₀.1 = v₀ := by
+        have hμu : μ.val u₀.val = v₀ := by
           rw [splitVertexBackward_val]
           dsimp [splitVertexInvFun]
-          rw [dite_eq_right_of u₀.2, dite_eq_left_of rfl]
+          rw [dite_eq_right_of u₀.property, dite_eq_left_of rfl]
         rw [splitVertexFun_inl, dite_eq_left_of hmv₀.symm, hpart_mv₀]
         exact (μ'.apply_eq_of_apply_eq hnb).symm
-      · have hne : u.1 ≠ μ.val v₀ := fun h ↦ hu (Subtype.ext (h.trans hmv₀))
+      · have hne : u.val ≠ μ.val v₀ := fun h ↦ hu (Subtype.ext (h.trans hmv₀))
         rw [splitVertexFun_inl, dite_eq_right_of hne]
         have hleft := splitVertex_left_of_ne v₀ μ' hs hnb u hu
         rcases hx : μ'.val (.inl u) with u' | (b'' | ⟨⟩)
-        · have hu_ne : (⟨u.1, u.2⟩ : {x : V // x ≠ v₀}) ≠ hμ'.choose_spec.choose :=
+        · have hu_ne : (⟨u.val, u.property⟩ : {x : V // x ≠ v₀}) ≠ hμ'.choose_spec.choose :=
             fun h ↦ hu (Subtype.ext (congrArg Subtype.val h))
-          have hu' : μ.val u.1 = u'.1 := by
+          have hu' : μ.val u.val = u'.val := by
             rw [splitVertexBackward_val]
             dsimp [splitVertexInvFun]
-            rw [dite_eq_right_of u.2, dite_eq_right_of hu_ne]
-            exact congrArg (fun x : {y : V // y ≠ v₀} ↦ x.1) ((Sum.getLeft_eq_iff _).mpr hx)
+            rw [dite_eq_right_of u.property, dite_eq_right_of hu_ne]
+            exact congrArg (fun x : {y : V // y ≠ v₀} ↦ x.val) ((Sum.getLeft_eq_iff _).mpr hx)
           exact congrArg Sum.inl (Subtype.ext hu')
         · exact False.elim (by simp [hx] at hleft)
         · exact False.elim (by simp [hx] at hleft)
@@ -862,16 +869,16 @@ private noncomputable def splitVertexEquiv [DecidableEq V] (v₀ : V) (part : V 
 @[simp]
 private theorem splitVertexEquiv_val [DecidableEq V] (v₀ : V) (part : V → Bool)
     (μ : TauCeti.PerfectMatching V) (x : {u : V // u ≠ v₀} ⊕ Bool ⊕ Unit) :
-    (splitVertexEquiv v₀ part μ).1.val x = splitVertexFun v₀ part μ x :=
+    (splitVertexEquiv v₀ part μ).val.val x = splitVertexFun v₀ part μ x :=
   splitVertexForward_val v₀ part μ x
 
 private lemma matchingWeight_splitVertex_eq [Fintype V] [DecidableEq V]
     (w : EdgeWeight V R) (v₀ : V) (part : V → Bool) (μ : TauCeti.PerfectMatching V) :
-    (w.splitVertex v₀ part).matchingWeight (splitVertexEquiv v₀ part μ).1 =
+    (w.splitVertex v₀ part).matchingWeight (splitVertexEquiv v₀ part μ).val =
       w.matchingWeight μ := by
   let u₀ : V := μ.val v₀
   have hu₀ : u₀ ≠ v₀ := μ.apply_ne v₀
-  let μ' := (splitVertexEquiv v₀ part μ).1
+  let μ' := (splitVertexEquiv v₀ part μ).val
   let e_s : Sym2 ({u : V // u ≠ v₀} ⊕ Bool ⊕ Unit) :=
     s(.inr (.inr ()), .inr (.inl (!(part u₀))))
   have he_s : e_s ∈ μ'.edgeFinset :=
@@ -923,9 +930,9 @@ private lemma matchingWeight_splitVertex_eq [Fintype V] [DecidableEq V]
     obtain ⟨hne, he'M⟩ := he'
     obtain ⟨x, rfl⟩ := (μ'.mem_edgeFinset_iff e').mp he'M
     rcases x with u | (b | ⟨⟩)
-    · refine ⟨s(u.1, μ.val u.1), μ.self_mem_edgeFinset u.1, ?_⟩
-      rw [Sym2.map_mk, ← hmap_val u.1]
-      simp [mapVert, u.2]
+    · refine ⟨s(u.val, μ.val u.val), μ.self_mem_edgeFinset u.val, ?_⟩
+      rw [Sym2.map_mk, ← hmap_val u.val]
+      simp [mapVert, u.property]
     · by_cases hb : b = part u₀
       · subst hb
         refine ⟨s(v₀, μ.val v₀), μ.self_mem_edgeFinset v₀, ?_⟩
@@ -962,12 +969,12 @@ theorem matchingGenFun_splitVertex [Fintype V] [DecidableEq V]
       IsSplitMatch v₀ part μ')]
   have hzero : ∑ μ' : {μ' : TauCeti.PerfectMatching ({u : V // u ≠ v₀} ⊕ Bool ⊕ Unit) //
       ¬ IsSplitMatch v₀ part μ'},
-      (w.splitVertex v₀ part).matchingWeight μ'.1 = 0 :=
-    Fintype.sum_eq_zero _ fun μ' ↦ matchingWeight_splitVertex_of_not w v₀ part μ'.1 μ'.2
+      (w.splitVertex v₀ part).matchingWeight μ'.val = 0 :=
+    Fintype.sum_eq_zero _ fun μ' ↦ matchingWeight_splitVertex_of_not w v₀ part μ'.val μ'.property
   rw [hzero, add_zero, matchingGenFun_def]
   refine Fintype.sum_equiv (splitVertexEquiv v₀ part).symm _ _ fun μ' ↦ ?_
   have h := matchingWeight_splitVertex_eq w v₀ part ((splitVertexEquiv v₀ part).symm μ')
-  have h2 : ((splitVertexEquiv v₀ part) ((splitVertexEquiv v₀ part).symm μ')).1 = μ'.1 :=
+  have h2 : ((splitVertexEquiv v₀ part) ((splitVertexEquiv v₀ part).symm μ')).val = μ'.val :=
     congrArg Subtype.val ((splitVertexEquiv v₀ part).right_inv μ')
   rwa [h2] at h
 

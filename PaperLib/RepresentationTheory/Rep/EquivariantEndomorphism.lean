@@ -106,10 +106,10 @@ private theorem conj_mem_endSubring (e : ρ.Equiv σ) {f : Module.End R V} (hf :
 /-- Conjugation by `e : ρ.Equiv σ` transports equivariant endomorphism subrings via
 `f ↦ e ∘ₗ f ∘ₗ e.symm`. -/
 def endSubringEquivOfEquiv (e : ρ.Equiv σ) : ρ.endSubring ≃+* σ.endSubring where
-  toFun f := ⟨(e.toLinearEquiv : V →ₗ[R] W) ∘ₗ f.1 ∘ₗ (e.symm.toLinearEquiv : W →ₗ[R] V),
-    conj_mem_endSubring e f.2⟩
-  invFun f := ⟨(e.symm.toLinearEquiv : W →ₗ[R] V) ∘ₗ f.1 ∘ₗ (e.toLinearEquiv : V →ₗ[R] W),
-    conj_mem_endSubring e.symm f.2⟩
+  toFun f := ⟨(e.toLinearEquiv : V →ₗ[R] W) ∘ₗ f.val ∘ₗ (e.symm.toLinearEquiv : W →ₗ[R] V),
+    conj_mem_endSubring e f.property⟩
+  invFun f := ⟨(e.symm.toLinearEquiv : W →ₗ[R] V) ∘ₗ f.val ∘ₗ (e.toLinearEquiv : V →ₗ[R] W),
+    conj_mem_endSubring e.symm f.property⟩
   left_inv _ := by ext; simp
   right_inv _ := by ext; simp
   map_mul' _ _ := by ext; simp
@@ -118,17 +118,17 @@ def endSubringEquivOfEquiv (e : ρ.Equiv σ) : ρ.endSubring ≃+* σ.endSubring
 /-- Underlying `Module.End` conjugation formula for `Representation.endSubringEquivOfEquiv`. -/
 theorem endSubringEquivOfEquiv_def (e : ρ.Equiv σ) (f : ρ.endSubring) :
     (endSubringEquivOfEquiv e f : Module.End R W) =
-      (e.toLinearEquiv : V →ₗ[R] W) ∘ₗ f.1 ∘ₗ (e.symm.toLinearEquiv : W →ₗ[R] V) := (rfl)
+      (e.toLinearEquiv : V →ₗ[R] W) ∘ₗ f.val ∘ₗ (e.symm.toLinearEquiv : W →ₗ[R] V) := (rfl)
 
 /-- Pointwise evaluation of `Representation.endSubringEquivOfEquiv`. -/
 @[simp, grind =] theorem coe_endSubringEquivOfEquiv_apply (e : ρ.Equiv σ)
     (f : ρ.endSubring) (w : W) :
-    (endSubringEquivOfEquiv e f : Module.End R W) w = e (f.1 (e.symm w)) := (rfl)
+    (endSubringEquivOfEquiv e f : Module.End R W) w = e (f.val (e.symm w)) := (rfl)
 
 /-- Pointwise evaluation of the inverse of `Representation.endSubringEquivOfEquiv`. -/
 @[grind =] theorem coe_endSubringEquivOfEquiv_symm_apply (e : ρ.Equiv σ)
     (f : σ.endSubring) (v : V) :
-    ((endSubringEquivOfEquiv e).symm f : Module.End R V) v = e.symm (f.1 (e v)) := (rfl)
+    ((endSubringEquivOfEquiv e).symm f : Module.End R V) v = e.symm (f.val (e v)) := (rfl)
 
 /-- Transporting `Representation.endSubring` along `Equiv.refl` is the identity ring equivalence. -/
 @[simp] theorem endSubringEquivOfEquiv_refl (ρ : Representation R G V) :
@@ -189,23 +189,26 @@ variable {ρ : Representation k G V} {σ : Representation k G W} {τ : Represent
 via `f ↦ e ∘ₗ f ∘ₗ e.symm`. -/
 def endSubalgebraAlgEquivOfEquiv (e : ρ.Equiv σ) : ρ.endSubalgebra ≃ₐ[k] σ.endSubalgebra where
   __ := endSubringEquivOfEquiv e
-  commutes' c := by ext w; change e (c • e.symm w) = c • w; rw [map_smul, e.apply_symm_apply]
+  map_smul' c f := by
+    ext w
+    change e (c • f.val (e.symm w)) = c • e (f.val (e.symm w))
+    rw [map_smul]
 
 /-- Underlying `Module.End` conjugation formula for
 `Representation.endSubalgebraAlgEquivOfEquiv`. -/
 theorem endSubalgebraAlgEquivOfEquiv_def (e : ρ.Equiv σ) (f : ρ.endSubalgebra) :
     (endSubalgebraAlgEquivOfEquiv e f : Module.End k W) =
-      (e.toLinearEquiv : V →ₗ[k] W) ∘ₗ f.1 ∘ₗ (e.symm.toLinearEquiv : W →ₗ[k] V) := (rfl)
+      (e.toLinearEquiv : V →ₗ[k] W) ∘ₗ f.val ∘ₗ (e.symm.toLinearEquiv : W →ₗ[k] V) := (rfl)
 
 /-- Pointwise evaluation of `Representation.endSubalgebraAlgEquivOfEquiv`. -/
 @[simp, grind =] theorem coe_endSubalgebraAlgEquivOfEquiv_apply (e : ρ.Equiv σ)
     (f : ρ.endSubalgebra) (w : W) :
-    (endSubalgebraAlgEquivOfEquiv e f : Module.End k W) w = e (f.1 (e.symm w)) := (rfl)
+    (endSubalgebraAlgEquivOfEquiv e f : Module.End k W) w = e (f.val (e.symm w)) := (rfl)
 
 /-- Pointwise evaluation of the inverse of `Representation.endSubalgebraAlgEquivOfEquiv`. -/
 @[grind =] theorem coe_endSubalgebraAlgEquivOfEquiv_symm_apply (e : ρ.Equiv σ)
     (f : σ.endSubalgebra) (v : V) :
-    ((endSubalgebraAlgEquivOfEquiv e).symm f : Module.End k V) v = e.symm (f.1 (e v)) := (rfl)
+    ((endSubalgebraAlgEquivOfEquiv e).symm f : Module.End k V) v = e.symm (f.val (e v)) := (rfl)
 
 /-- Transporting `Representation.endSubalgebra` along `Equiv.refl` is the identity algebra
 equivalence. -/
@@ -231,9 +234,9 @@ variable (ρ : Representation k G V)
 /-- Canonical `k`-algebra isomorphism between `ρ.IntertwiningMap ρ` and `ρ.endSubalgebra`. -/
 def intertwiningAlgEquivEndSubalgebra : ρ.IntertwiningMap ρ ≃ₐ[k] ρ.endSubalgebra where
   toFun f := ⟨f.toLinearMap, f.isIntertwining'⟩
-  invFun f := ⟨f.1, f.2⟩
+  invFun f := ⟨f.val, f.property⟩
   left_inv _ := rfl; right_inv _ := rfl; map_mul' _ _ := rfl; map_add' _ _ := rfl
-  commutes' _ := by ext; simp [Module.algebraMap_end_apply]
+  map_smul' _ _ := rfl
 
 /-- Underlying endomorphism of `Representation.intertwiningAlgEquivEndSubalgebra`. -/
 @[simp, grind =] theorem coe_intertwiningAlgEquivEndSubalgebra_apply (f : ρ.IntertwiningMap ρ) :
@@ -242,7 +245,7 @@ def intertwiningAlgEquivEndSubalgebra : ρ.IntertwiningMap ρ ≃ₐ[k] ρ.endSu
 /-- Underlying linear map of the inverse of `Representation.intertwiningAlgEquivEndSubalgebra`. -/
 @[simp, grind =] theorem toLinearMap_intertwiningAlgEquivEndSubalgebra_symm_apply
     (f : ρ.endSubalgebra) :
-    (ρ.intertwiningAlgEquivEndSubalgebra.symm f).toLinearMap = f.1 := (rfl)
+    (ρ.intertwiningAlgEquivEndSubalgebra.symm f).toLinearMap = f.val := (rfl)
 
 /-- Canonical `k`-linear isomorphism between `ρ.IntertwiningMap ρ` and `ρ.endSubalgebra`. -/
 def intertwiningLinearEquivEndSubalgebra : ρ.IntertwiningMap ρ ≃ₗ[k] ρ.endSubalgebra :=
@@ -261,7 +264,7 @@ theorem intertwiningLinearEquivEndSubalgebra_def : ρ.intertwiningLinearEquivEnd
 -/
 @[simp, grind =] theorem toLinearMap_intertwiningLinearEquivEndSubalgebra_symm_apply
     (f : ρ.endSubalgebra) :
-    (ρ.intertwiningLinearEquivEndSubalgebra.symm f).toLinearMap = f.1 := (rfl)
+    (ρ.intertwiningLinearEquivEndSubalgebra.symm f).toLinearMap = f.val := (rfl)
 
 /-- When `V` is finitely generated and Noetherian over `k`, `ρ.endSubalgebra` is module-finite. -/
 instance instModuleFiniteEndSubalgebra [Module.Finite k V] [IsNoetherian k V] :
@@ -285,7 +288,7 @@ theorem IsOfRealType.nontrivial {ρ : Representation k G V} (hρ : ρ.IsOfRealTy
 
 /-- Every equivariant endomorphism of a real-type representation acts by a scalar from `k`. -/
 theorem IsOfRealType.exists_smul_eq {ρ : Representation k G V} (hρ : ρ.IsOfRealType)
-    (f : ρ.endSubalgebra) : ∃ c : k, ∀ v : V, f.1 v = c • v := by
+    (f : ρ.endSubalgebra) : ∃ c : k, ∀ v : V, f.val v = c • v := by
   obtain ⟨c, hc⟩ := hρ.2 f
   exact ⟨c, fun v ↦ (LinearMap.congr_fun (congrArg Subtype.val hc) v).symm⟩
 
@@ -329,8 +332,8 @@ ring (`@[instance_reducible]` def rather than `instance` to avoid `CommRing` dia
   classical
   have : Nontrivial ρ.endSubring := (nontrivial_endSubalgebra_iff ρ).mpr hρ.nontrivial
   refine DivisionRing.ofIsUnitOrEqZero fun f ↦ or_iff_not_imp_right.mpr fun hf ↦ ?_
-  let e : ρ.Equiv ρ := IntertwiningMap.ofBijective ⟨f.1, f.2⟩
-    (IsIrreducible.bijective_of_mem_endSubring f.2 fun h0 ↦ hf (Subtype.ext h0))
+  let e : ρ.Equiv ρ := IntertwiningMap.ofBijective ⟨f.val, f.property⟩
+    (IsIrreducible.bijective_of_mem_endSubring f.property fun h0 ↦ hf (Subtype.ext h0))
   exact ⟨⟨f, ⟨(e.symm.toLinearEquiv : V →ₗ[k] V), e.symm.isIntertwining'⟩,
     Subtype.ext (LinearMap.ext e.apply_symm_apply),
     Subtype.ext (LinearMap.ext e.symm_apply_apply)⟩, rfl⟩
@@ -362,7 +365,7 @@ noncomputable def IsOfRealType.algEquivSelf {ρ : Representation k G V} (hρ : �
 endomorphism action on `V`. -/
 @[simp, grind =] theorem IsOfRealType.algEquivSelf_symm_smul {ρ : Representation k G V}
     (hρ : ρ.IsOfRealType) (f : ρ.endSubalgebra) (v : V) :
-    hρ.algEquivSelf.symm f • v = f.1 v :=
+    hρ.algEquivSelf.symm f • v = f.val v :=
   LinearMap.congr_fun (congrArg Subtype.val (hρ.algEquivSelf.apply_symm_apply f)) v
 
 /-- Over a field `k`, `ρ` is of real type iff `Nonempty (k ≃ₐ[k] ρ.endSubalgebra)`. -/
@@ -445,7 +448,7 @@ private noncomputable def intertwiningMapBaseChangeEquivOfField
       exact ⟨a • IntertwiningMap.baseChange f K, by simp [mapIncl, eHom, IsBaseChange.equiv_tmul]⟩
   let fwd := eTarget.symm.toLinearMap ∘ₗ mapIncl.codRestrict subInt hmem
   have hfwd_coe (z : K ⊗[k] (ρ.IntertwiningMap σ)) : (fwd z).toLinearMap = mapIncl z := by
-    change (eTarget (eTarget.symm ((mapIncl.codRestrict subInt hmem) z))).1 = mapIncl z
+    change (eTarget (eTarget.symm ((mapIncl.codRestrict subInt hmem) z))).val = mapIncl z
     rw [eTarget.apply_symm_apply]; rfl
   refine LinearEquiv.ofBijective fwd ⟨fun z₁ z₂ hz ↦ ?_, fun F ↦ ?_⟩
   · have hinj : Function.Injective ((IntertwiningMap.toLinearMapl ρ σ).lTensor K) :=
@@ -552,26 +555,27 @@ theorem equivariantGL_def (ρ : Representation R G V) :
 def equivariantGLMulEquivUnits (ρ : Representation R G V) :
     ρ.equivariantGL ≃* (ρ.endSubring)ˣ where
   toFun e :=
-    { val := ⟨(e.1 : V →ₗ[R] V), fun g ↦ LinearMap.ext (e.2 g)⟩
-      inv := ⟨(e.1.symm : V →ₗ[R] V), fun g ↦ LinearMap.ext ((ρ.equivariantGL.inv_mem e.2) g)⟩
-      val_inv := Subtype.ext (LinearMap.ext e.1.apply_symm_apply)
-      inv_val := Subtype.ext (LinearMap.ext e.1.symm_apply_apply) }
+    { val := ⟨(e.val : V →ₗ[R] V), fun g ↦ LinearMap.ext (e.property g)⟩
+      inv := ⟨(e.val.symm : V →ₗ[R] V),
+        fun g ↦ LinearMap.ext ((ρ.equivariantGL.inv_mem e.property) g)⟩
+      val_inv := Subtype.ext (LinearMap.ext e.val.apply_symm_apply)
+      inv_val := Subtype.ext (LinearMap.ext e.val.symm_apply_apply) }
   invFun u :=
-    ⟨{ toLinearMap := u.val.1, invFun := u.inv.1
+    ⟨{ toLinearMap := u.val.val, invFun := u.inv.val
        left_inv := fun v ↦ LinearMap.congr_fun (congrArg Subtype.val u.inv_val) v
        right_inv := fun v ↦ LinearMap.congr_fun (congrArg Subtype.val u.val_inv) v },
-     fun g v ↦ LinearMap.congr_fun (u.val.2 g) v⟩
+     fun g v ↦ LinearMap.congr_fun (u.val.property g) v⟩
   left_inv _ := rfl; right_inv _ := rfl; map_mul' _ _ := rfl
 
 /-- Underlying endomorphism of `Representation.equivariantGLMulEquivUnits`. -/
 @[simp, grind =] theorem coe_equivariantGLMulEquivUnits_apply (ρ : Representation R G V)
     (e : ρ.equivariantGL) :
-    ((ρ.equivariantGLMulEquivUnits e : ρ.endSubring) : Module.End R V) = e.1 := (rfl)
+    ((ρ.equivariantGLMulEquivUnits e : ρ.endSubring) : Module.End R V) = e.val := (rfl)
 
 /-- Pointwise evaluation of the inverse of `Representation.equivariantGLMulEquivUnits`. -/
 @[simp, grind =] theorem coe_equivariantGLMulEquivUnits_symm_apply (ρ : Representation R G V)
     (u : (ρ.endSubring)ˣ) (v : V) :
-    ((ρ.equivariantGLMulEquivUnits.symm u : V ≃ₗ[R] V) : V → V) v = u.val.1 v := (rfl)
+    ((ρ.equivariantGLMulEquivUnits.symm u : V ≃ₗ[R] V) : V → V) v = u.val.val v := (rfl)
 
 section Transport
 
@@ -593,13 +597,13 @@ theorem equivariantGLMulEquivOfEquiv_def (e : ρ.Equiv σ) :
 /-- Pointwise evaluation of `Representation.equivariantGLMulEquivOfEquiv`. -/
 @[simp, grind =] theorem coe_equivariantGLMulEquivOfEquiv_apply (e : ρ.Equiv σ)
     (u : ρ.equivariantGL) (w : W) :
-    ((equivariantGLMulEquivOfEquiv e u : W ≃ₗ[R] W) : W → W) w = e (u.1 (e.symm w)) := (rfl)
+    ((equivariantGLMulEquivOfEquiv e u : W ≃ₗ[R] W) : W → W) w = e (u.val (e.symm w)) := (rfl)
 
 /-- Pointwise evaluation of the inverse of `Representation.equivariantGLMulEquivOfEquiv`. -/
 @[grind =] theorem coe_equivariantGLMulEquivOfEquiv_symm_apply (e : ρ.Equiv σ)
     (u : σ.equivariantGL) (v : V) :
     (((equivariantGLMulEquivOfEquiv e).symm u : V ≃ₗ[R] V) : V → V) v =
-      e.symm (u.1 (e v)) := (rfl)
+      e.symm (u.val (e v)) := (rfl)
 
 /-- Transporting `Representation.equivariantGL` along `Equiv.refl` is the identity isomorphism. -/
 @[simp] theorem equivariantGLMulEquivOfEquiv_refl (ρ : Representation R G V) :
@@ -631,18 +635,18 @@ variable {R G V n : Type*} [Ring R] [Monoid G] [AddCommGroup V] [Module R V]
 noncomputable def piEndSubringEquivMatrix :
     (Representation.pi fun _ : n ↦ ρ).endSubring ≃+* Matrix n n ρ.endSubring where
   toFun f := Matrix.of fun i j ↦
-    ⟨LinearMap.proj i ∘ₗ f.1 ∘ₗ LinearMap.single R (fun _ : n ↦ V) j, fun g ↦ by
+    ⟨LinearMap.proj i ∘ₗ f.val ∘ₗ LinearMap.single R (fun _ : n ↦ V) j, fun g ↦ by
       ext v
       have hs : (Pi.single j (ρ g v) : n → V) =
           (Representation.pi fun _ : n ↦ ρ) g (Pi.single j v) := by
         ext r; by_cases hr : r = j <;> simp [hr]
-      simpa [hs] using congrFun (LinearMap.congr_fun (f.2 g) (Pi.single j v)) i⟩
+      simpa [hs] using congrFun (LinearMap.congr_fun (f.property g) (Pi.single j v)) i⟩
   invFun M :=
-    ⟨LinearMap.pi fun i ↦ ∑ j : n, (M i j).1 ∘ₗ LinearMap.proj j, fun g ↦
+    ⟨LinearMap.pi fun i ↦ ∑ j : n, (M i j).val ∘ₗ LinearMap.proj j, fun g ↦
       LinearMap.ext fun x ↦ funext fun i ↦ by
         simp only [LinearMap.comp_apply, LinearMap.pi_apply, LinearMap.sum_apply,
           LinearMap.proj_apply, Representation.pi_apply, map_sum]
-        exact Finset.sum_congr rfl fun j _ ↦ LinearMap.congr_fun ((M i j).2 g) (x j)⟩
+        exact Finset.sum_congr rfl fun j _ ↦ LinearMap.congr_fun ((M i j).property g) (x j)⟩
   left_inv f := Subtype.ext <| LinearMap.ext fun x ↦ funext fun i ↦ by
     simp only [LinearMap.pi_apply, LinearMap.sum_apply, LinearMap.comp_apply,
       LinearMap.proj_apply, LinearMap.single_apply, Matrix.of_apply]
@@ -651,8 +655,8 @@ noncomputable def piEndSubringEquivMatrix :
     ext i j v
     simp only [Matrix.of_apply, LinearMap.comp_apply, LinearMap.proj_apply, LinearMap.pi_apply,
       LinearMap.sum_apply, LinearMap.single_apply]
-    have hsum : (∑ l : n, (M i l).1 ((Pi.single j v : n → V) l)) =
-        ∑ l : n, if l = j then (M i l).1 v else 0 :=
+    have hsum : (∑ l : n, (M i l).val ((Pi.single j v : n → V) l)) =
+        ∑ l : n, if l = j then (M i l).val v else 0 :=
       Finset.sum_congr rfl fun l _ ↦ by by_cases hlj : l = j <;> simp [hlj]
     rw [hsum, Finset.sum_ite_eq']; simp
   map_mul' f₁ f₂ := by
@@ -660,25 +664,25 @@ noncomputable def piEndSubringEquivMatrix :
     simp only [Matrix.of_apply, Matrix.mul_apply, Subring.coe_mul, mul_apply_eq_comp,
       LinearMap.comp_apply, LinearMap.proj_apply, LinearMap.single_apply,
       AddSubmonoidClass.coe_finsetSum, LinearMap.sum_apply]
-    conv_lhs => rw [← Finset.univ_sum_single (f₂.1 (Pi.single j v)), map_sum, Finset.sum_apply]
+    conv_lhs => rw [← Finset.univ_sum_single (f₂.val (Pi.single j v)), map_sum, Finset.sum_apply]
   map_add' _ _ := by ext i j v; rfl
 
 /-- Entrywise `Module.End` formula for `Representation.piEndSubringEquivMatrix`. -/
 theorem piEndSubringEquivMatrix_def (f : (Representation.pi fun _ : n ↦ ρ).endSubring) (i j : n) :
     (piEndSubringEquivMatrix ρ f i j : Module.End R V) =
-      LinearMap.proj i ∘ₗ f.1 ∘ₗ LinearMap.single R (fun _ : n ↦ V) j := (rfl)
+      LinearMap.proj i ∘ₗ f.val ∘ₗ LinearMap.single R (fun _ : n ↦ V) j := (rfl)
 
 /-- Pointwise entry evaluation of `Representation.piEndSubringEquivMatrix`. -/
 @[simp, grind =] theorem coe_piEndSubringEquivMatrix_apply
     (f : (Representation.pi fun _ : n ↦ ρ).endSubring) (i j : n) (v : V) :
-    (piEndSubringEquivMatrix ρ f i j : Module.End R V) v = f.1 (Pi.single j v) i := (rfl)
+    (piEndSubringEquivMatrix ρ f i j : Module.End R V) v = f.val (Pi.single j v) i := (rfl)
 
 /-- Coordinatewise evaluation of the inverse of `Representation.piEndSubringEquivMatrix`. -/
 @[simp, grind =] theorem coe_piEndSubringEquivMatrix_symm_apply
     (M : Matrix n n ρ.endSubring) (x : n → V) (i : n) :
     ((piEndSubringEquivMatrix ρ).symm M : Module.End R (n → V)) x i =
-      ∑ j : n, (M i j).1 (x j) := by
-  change (∑ j : n, (M i j).1 ∘ₗ LinearMap.proj j) x = ∑ j : n, (M i j).1 (x j)
+      ∑ j : n, (M i j).val (x j) := by
+  change (∑ j : n, (M i j).val ∘ₗ LinearMap.proj j) x = ∑ j : n, (M i j).val (x j)
   simp [LinearMap.sum_apply]
 
 /-- Canonical group isomorphism identifying `(Representation.pi fun _ : n ↦ ρ).equivariantGL`
@@ -698,7 +702,7 @@ theorem piEquivariantGLMulEquivMatrixGL_def :
 @[simp, grind =] theorem coe_piEquivariantGLMulEquivMatrixGL_apply
     (u : (Representation.pi fun _ : n ↦ ρ).equivariantGL) (i j : n) (v : V) :
     ((piEquivariantGLMulEquivMatrixGL ρ u : Matrix n n ρ.endSubring) i j : Module.End R V) v =
-      u.1 (Pi.single j v) i := (rfl)
+      u.val (Pi.single j v) i := (rfl)
 
 /-- Coordinatewise evaluation of the inverse of
 `Representation.piEquivariantGLMulEquivMatrixGL`. -/
@@ -706,7 +710,7 @@ theorem piEquivariantGLMulEquivMatrixGL_def :
     (M : Matrix.GeneralLinearGroup n ρ.endSubring) (x : n → V) (i : n) :
     (((piEquivariantGLMulEquivMatrixGL ρ).symm M :
         (n → V) ≃ₗ[R] (n → V)) : (n → V) → (n → V)) x i =
-      ∑ j : n, ((M : Matrix n n ρ.endSubring) i j).1 (x j) :=
+      ∑ j : n, ((M : Matrix n n ρ.endSubring) i j).val (x j) :=
   coe_piEndSubringEquivMatrix_symm_apply ρ (M : Matrix n n ρ.endSubring) x i
 
 end Ring
@@ -721,30 +725,28 @@ and `Matrix n n ρ.endSubalgebra`. -/
 noncomputable def piEndSubalgebraEquivMatrix :
     (Representation.pi fun _ : n ↦ ρ).endSubalgebra ≃ₐ[k] Matrix n n ρ.endSubalgebra where
   __ := piEndSubringEquivMatrix ρ
-  commutes' c := by
-    ext i j v; rw [Matrix.algebraMap_eq_diagonal]
-    by_cases hij : i = j
-    · subst hij
-      simp [piEndSubringEquivMatrix, Matrix.diagonal_apply_eq, Algebra.algebraMap_eq_smul_one]
-    · simp [piEndSubringEquivMatrix, Matrix.diagonal_apply_ne _ hij, Pi.single_eq_of_ne hij,
-        Algebra.algebraMap_eq_smul_one]
+  map_smul' c f := by
+    ext i j v
+    change (c • f.val) (Pi.single j v) i =
+      (c • (piEndSubringEquivMatrix ρ ⟨f.val, f.property⟩ i j).val) v
+    simp [piEndSubringEquivMatrix]
 
 /-- Entrywise `Module.End` formula for `Representation.piEndSubalgebraEquivMatrix`. -/
 theorem piEndSubalgebraEquivMatrix_def
     (f : (Representation.pi fun _ : n ↦ ρ).endSubalgebra) (i j : n) :
     (piEndSubalgebraEquivMatrix ρ f i j : Module.End k V) =
-      LinearMap.proj i ∘ₗ f.1 ∘ₗ LinearMap.single k (fun _ : n ↦ V) j := (rfl)
+      LinearMap.proj i ∘ₗ f.val ∘ₗ LinearMap.single k (fun _ : n ↦ V) j := (rfl)
 
 /-- Pointwise entry evaluation of `Representation.piEndSubalgebraEquivMatrix`. -/
 @[simp, grind =] theorem coe_piEndSubalgebraEquivMatrix_apply
     (f : (Representation.pi fun _ : n ↦ ρ).endSubalgebra) (i j : n) (v : V) :
-    (piEndSubalgebraEquivMatrix ρ f i j : Module.End k V) v = f.1 (Pi.single j v) i := (rfl)
+    (piEndSubalgebraEquivMatrix ρ f i j : Module.End k V) v = f.val (Pi.single j v) i := (rfl)
 
 /-- Coordinatewise evaluation of the inverse of `Representation.piEndSubalgebraEquivMatrix`. -/
 @[simp, grind =] theorem coe_piEndSubalgebraEquivMatrix_symm_apply
     (M : Matrix n n ρ.endSubalgebra) (x : n → V) (i : n) :
     ((piEndSubalgebraEquivMatrix ρ).symm M : Module.End k (n → V)) x i =
-      ∑ j : n, (M i j).1 (x j) :=
+      ∑ j : n, (M i j).val (x j) :=
   coe_piEndSubringEquivMatrix_symm_apply ρ M x i
 
 end CommRing
@@ -796,19 +798,19 @@ noncomputable def isotypicEndSubalgebraEquiv {τ : Representation k G U}
   let M : ι → Type _ := fun i ↦ n i → W i
   let π : ∀ i, Representation k G (M i) := fun i ↦ Representation.pi fun _ : n i ↦ σ i
   have hmem (i j : ι) (f : (Representation.directSum π).endSubalgebra) (g : G) :
-      (DirectSum.component k ι M i ∘ₗ f.1 ∘ₗ DirectSum.lof k ι M j) ∘ₗ π j g =
-        π i g ∘ₗ (DirectSum.component k ι M i ∘ₗ f.1 ∘ₗ DirectSum.lof k ι M j) :=
+      (DirectSum.component k ι M i ∘ₗ f.val ∘ₗ DirectSum.lof k ι M j) ∘ₗ π j g =
+        π i g ∘ₗ (DirectSum.component k ι M i ∘ₗ f.val ∘ₗ DirectSum.lof k ι M j) :=
     LinearMap.ext fun x ↦ by
       simpa [Representation.directSum_apply, DirectSum.lmap_apply, ← DirectSum.apply_eq_component]
         using congrArg (DirectSum.component k ι M i)
-          (LinearMap.congr_fun (f.2 g) (DirectSum.lof k ι M j x))
+          (LinearMap.congr_fun (f.property g) (DirectSum.lof k ι M j x))
   have hoff {i j : ι} (hij : i ≠ j) (f : (Representation.directSum π).endSubalgebra) :
-      DirectSum.component k ι M i ∘ₗ f.1 ∘ₗ DirectSum.lof k ι M j = 0 :=
+      DirectSum.component k ι M i ∘ₗ f.val ∘ₗ DirectSum.lof k ι M j = 0 :=
     congrArg IntertwiningMap.toLinearMap <|
       intertwiningMap_pi_eq_zero_of_isEmpty_equiv (hpair hij.symm) ⟨_, hmem i j f⟩
   have hdiag (j : ι) (f : (Representation.directSum π).endSubalgebra) :
-      f.1 ∘ₗ DirectSum.lof k ι M j =
-        DirectSum.lof k ι M j ∘ₗ (DirectSum.component k ι M j ∘ₗ f.1 ∘ₗ DirectSum.lof k ι M j) :=
+      f.val ∘ₗ DirectSum.lof k ι M j =
+        DirectSum.lof k ι M j ∘ₗ (DirectSum.component k ι M j ∘ₗ f.val ∘ₗ DirectSum.lof k ι M j) :=
     LinearMap.ext fun x ↦ DFinsupp.ext fun r ↦ by
       by_cases hrj : r = j
       · subst hrj; simp [DirectSum.lof_eq_of, ← DirectSum.apply_eq_component]
@@ -816,26 +818,27 @@ noncomputable def isotypicEndSubalgebraEquiv {τ : Representation k G U}
         simpa [DirectSum.lof_eq_of, DirectSum.of_eq_of_ne j r _ hrj,
           ← DirectSum.apply_eq_component] using h0
   let blockAlgEquiv : (Representation.directSum π).endSubalgebra ≃ₐ[k] ∀ i, (π i).endSubalgebra :=
-    { toFun := fun f i ↦ ⟨DirectSum.component k ι M i ∘ₗ f.1 ∘ₗ DirectSum.lof k ι M i, hmem i i f⟩
+    { toFun := fun f i ↦ ⟨DirectSum.component k ι M i ∘ₗ f.val ∘ₗ DirectSum.lof k ι M i, hmem i i f⟩
       invFun := fun F ↦
-        ⟨DirectSum.lmap fun i ↦ (F i).1, fun g ↦
+        ⟨DirectSum.lmap fun i ↦ (F i).val, fun g ↦
           DirectSum.linearMap_ext k fun i ↦ LinearMap.ext fun x ↦ by
             simp only [LinearMap.comp_apply, Representation.directSum_apply, DirectSum.lmap_lof]
-            exact congrArg (DirectSum.lof k ι M i) (LinearMap.congr_fun ((F i).2 g) x)⟩
+            exact congrArg (DirectSum.lof k ι M i) (LinearMap.congr_fun ((F i).property g) x)⟩
       left_inv := fun f ↦ Subtype.ext <| DirectSum.linearMap_ext k fun j ↦
         LinearMap.ext fun x ↦ by
           simpa [DirectSum.lmap_lof] using (LinearMap.congr_fun (hdiag j f) x).symm
       right_inv := fun F ↦ funext fun i ↦ Subtype.ext <| LinearMap.ext fun x ↦ by
-        change DirectSum.component k ι M i (DirectSum.lmap (fun l ↦ (F l).1)
-          (DirectSum.lof k ι M i x)) = (F i).1 x
+        change DirectSum.component k ι M i (DirectSum.lmap (fun l ↦ (F l).val)
+          (DirectSum.lof k ι M i x)) = (F i).val x
         rw [DirectSum.lmap_lof, DirectSum.component.lof_self]
       map_mul' := fun f₁ f₂ ↦ funext fun i ↦ Subtype.ext <| by
-        change DirectSum.component k ι M i ∘ₗ (f₁.1 ∘ₗ (f₂.1 ∘ₗ DirectSum.lof k ι M i)) = _
+        change DirectSum.component k ι M i ∘ₗ (f₁.val ∘ₗ (f₂.val ∘ₗ DirectSum.lof k ι M i)) = _
         rw [hdiag i f₂]; rfl
       map_add' := fun _ _ ↦ funext fun i ↦ Subtype.ext rfl
-      commutes' := fun c ↦ funext fun i ↦ Subtype.ext <| LinearMap.ext fun x ↦ by
-        change DirectSum.component k ι M i (c • DirectSum.lof k ι M i x) = c • x
-        rw [map_smul, DirectSum.component.lof_self] }
+      map_smul' := fun c f ↦ funext fun i ↦ Subtype.ext <| LinearMap.ext fun x ↦ by
+        change DirectSum.component k ι M i (c • f.val (DirectSum.lof k ι M i x)) =
+          c • DirectSum.component k ι M i (f.val (DirectSum.lof k ι M i x))
+        rw [map_smul] }
   exact (endSubalgebraAlgEquivOfEquiv e).trans <|
     blockAlgEquiv.trans (AlgEquiv.piCongrRight fun i ↦ piEndSubalgebraEquivMatrix (σ i))
 
@@ -845,11 +848,11 @@ noncomputable def isotypicEndSubalgebraEquiv {τ : Representation k G U}
     (e : τ.Equiv (Representation.directSum fun i ↦ Representation.pi fun _ : n i ↦ σ i))
     (f : τ.endSubalgebra) (i : ι) (a b : n i) (w : W i) :
     (isotypicEndSubalgebraEquiv hpair e f i a b : Module.End k (W i)) w =
-      e (f.1 (e.symm (DirectSum.of (fun l ↦ n l → W l) i (Pi.single b w)))) i a := by
+      e (f.val (e.symm (DirectSum.of (fun l ↦ n l → W l) i (Pi.single b w)))) i a := by
   let M : ι → Type _ := fun l ↦ n l → W l
   change DirectSum.component k ι M i
-      (e (f.1 (e.symm (@DirectSum.lof k _ ι M _ _ (Classical.decEq ι) i (Pi.single b w))))) a =
-    e (f.1 (e.symm (DirectSum.of M i (Pi.single b w)))) i a
+      (e (f.val (e.symm (@DirectSum.lof k _ ι M _ _ (Classical.decEq ι) i (Pi.single b w))))) a =
+    e (f.val (e.symm (DirectSum.of M i (Pi.single b w)))) i a
   rw [← DirectSum.apply_eq_component]
   have hof : @DirectSum.lof k _ ι M _ _ (Classical.decEq ι) i (Pi.single b w) =
       DirectSum.of M i (Pi.single b w) := by
@@ -869,14 +872,14 @@ noncomputable def isotypicEquivariantGLMulEquiv {τ : Representation k G U}
     τ.equivariantGL ≃* ∀ i, Matrix.GeneralLinearGroup (n i) (σ i).endSubring :=
   (equivariantGLMulEquivUnits τ).trans <|
     (Units.mapEquiv
-      { toFun := fun f : τ.endSubring ↦ (⟨f.1, f.2⟩ : τ.endSubalgebra)
-        invFun := fun f ↦ ⟨f.1, f.2⟩
+      { toFun := fun f : τ.endSubring ↦ (⟨f.val, f.property⟩ : τ.endSubalgebra)
+        invFun := fun f ↦ ⟨f.val, f.property⟩
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, map_mul' := fun _ _ ↦ rfl }).trans <|
       (Units.mapEquiv (isotypicEndSubalgebraEquiv hpair e).toMulEquiv).trans <|
         MulEquiv.piUnits.trans (MulEquiv.piCongrRight fun i ↦ Units.mapEquiv
           { toFun := fun M : Matrix (n i) (n i) (σ i).endSubalgebra ↦
-              Matrix.of fun a b ↦ (⟨(M a b).1, (M a b).2⟩ : (σ i).endSubring)
-            invFun := fun M ↦ Matrix.of fun a b ↦ ⟨(M a b).1, (M a b).2⟩
+              Matrix.of fun a b ↦ (⟨(M a b).val, (M a b).property⟩ : (σ i).endSubring)
+            invFun := fun M ↦ Matrix.of fun a b ↦ ⟨(M a b).val, (M a b).property⟩
             left_inv := fun _ ↦ by ext; rfl, right_inv := fun _ ↦ by ext; rfl
             map_mul' := fun _ _ ↦ by ext; simp [Matrix.mul_apply] })
 
@@ -887,9 +890,9 @@ noncomputable def isotypicEquivariantGLMulEquiv {τ : Representation k G U}
     (u : τ.equivariantGL) (i : ι) (a b : n i) (w : W i) :
     (((isotypicEquivariantGLMulEquiv hpair e u i :
         Matrix (n i) (n i) (σ i).endSubring) a b : (σ i).endSubring) : Module.End k (W i)) w =
-      e (u.1 (e.symm (DirectSum.of (fun l ↦ n l → W l) i (Pi.single b w)))) i a := by
+      e (u.val (e.symm (DirectSum.of (fun l ↦ n l → W l) i (Pi.single b w)))) i a := by
   change (isotypicEndSubalgebraEquiv hpair e
-      ⟨(u.1 : U →ₗ[k] U), fun g ↦ LinearMap.ext (u.2 g)⟩ i a b : Module.End k (W i)) w = _
+      ⟨(u.val : U →ₗ[k] U), fun g ↦ LinearMap.ext (u.property g)⟩ i a b : Module.End k (W i)) w = _
   exact coe_isotypicEndSubalgebraEquiv_apply hpair e _ i a b w
 
 end IsotypicBlockDecomposition

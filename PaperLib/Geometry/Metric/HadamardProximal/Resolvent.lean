@@ -51,6 +51,12 @@ $\mathrm{CAT}(0)$ metric spaces, without assuming local compactness or `ProperSp
   `Metric.hadamardResolventOn_subdiff_ineq`, `Metric.dist_hadamardResolventOn_sq_le_sub`,
   `Metric.hadamardResolventOn_resolvent_identity`, `Metric.hadamardResolvent_half_sq_real`:
   constrained Hadamard resolvent calculus and quadratic benchmark on $\mathbb{R}$.
+
+## References
+
+* Muhammad Aqeel Ahmad Khan, Hafiza Arham Maqbool, *A multi-step approximant for fixed point
+  problem and convex optimization problem in Hadamard spaces*, arXiv:1802.09717 (2018) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -233,6 +239,15 @@ theorem mem_minimizersOn_iff {X : Type*} {C : Set X} {φ : X → EReal} {x : X} 
 theorem minimizersOn_subset {X : Type*} (C : Set X) (φ : X → EReal) :
     minimizersOn C φ ⊆ C := fun _ hx ↦ hx.1
 
+/-- For a proper functional `φ`, `x ∈ minimizersOn univ φ` is equivalent to `IsMinOn φ univ x`. -/
+theorem mem_minimizersOn_univ_iff_isMinOn {X : Type*} {φ : X → EReal} (hφ : IsProper φ)
+    {x : X} : x ∈ minimizersOn univ φ ↔ IsMinOn φ univ x := by
+  rw [mem_minimizersOn_iff, isMinOn_univ_iff]
+  refine ⟨fun ⟨_, _, hmin⟩ y ↦ hmin y (mem_univ y),
+    fun hmin ↦ ⟨mem_univ x, ?_, fun y _ ↦ hmin y⟩⟩
+  obtain ⟨x₀, hx₀⟩ := hφ.exists_ne_top
+  exact ne_top_of_le_ne_top hx₀ (hmin x₀)
+
 /-- For closed `C` and lower semicontinuous `φ`, `minimizersOn C φ` is closed. -/
 theorem isClosed_minimizersOn {X : Type*} [TopologicalSpace X] {C : Set X} {φ : X → EReal}
     (hC : IsClosed C) (hlsc : LowerSemicontinuous φ) : IsClosed (minimizersOn C φ) := by
@@ -387,6 +402,38 @@ theorem exists_affine_dist_le_of_geodesicallyConvex {X : Type*} [PseudoMetricSpa
     have hc_ge : c₀ - r⁻¹ * dist z₀ y ≤ c := le_of_mul_le_mul_left (by nlinarith) ht0
     linarith
 
+/-- On any pseudometric space, for a proper functional `φ` and positive step `τ > 0`, the
+Moreau–Yosida approximation `moreauYosida φ τ x` is never `⊤`. -/
+theorem moreauYosida_ne_top_of_isProper {X : Type*} [PseudoMetricSpace X] {φ : X → EReal}
+    (hφ : IsProper φ) {τ : ℝ≥0} (hτ : 0 < τ) (x : X) : moreauYosida φ τ x ≠ ⊤ := by
+  obtain ⟨z₀, hz₀⟩ := hφ.exists_ne_top
+  refine ne_top_of_le_ne_top ?_ (moreauYosida_le φ τ (edist_ne_top x z₀))
+  rw [coe_edist_sq_div_eq_coe_dist_sq_div hτ]
+  exact EReal.add_ne_top hz₀ (EReal.coe_ne_top _)
+
+/-- On any pseudometric space, for a proper, `0`-geodesically convex, lower semicontinuous
+functional `φ` and positive step `τ > 0`, `moreauYosida φ τ x` is never `⊥`. -/
+theorem moreauYosida_ne_bot_of_geodesicallyConvex {X : Type*} [PseudoMetricSpace X]
+    {φ : X → EReal} (hφ : IsProper φ) (hconv : GeodesicallyConvex 0 φ)
+    (hlsc : LowerSemicontinuous φ) {τ : ℝ≥0} (hτ : 0 < τ) (x : X) :
+    moreauYosida φ τ x ≠ ⊥ := by
+  have hτ' : (0 : ℝ) < τ := NNReal.coe_pos.2 hτ
+  obtain ⟨z₀, A, B, _, hB, haff⟩ := exists_affine_dist_le_of_geodesicallyConvex hφ hconv hlsc
+  let M₀ : ℝ := A - B * dist z₀ x - (τ : ℝ) * B ^ 2 / 2
+  refine ne_bot_of_le_ne_bot (EReal.coe_ne_bot M₀) (le_moreauYosida_iff.2 fun y _ ↦ ?_)
+  rw [coe_edist_sq_div_eq_coe_dist_sq_div hτ]
+  calc (M₀ : EReal) ≤ ((A - B * dist z₀ y + dist x y ^ 2 / (2 * τ) : ℝ) : EReal) := by
+        rw [EReal.coe_le_coe_iff]
+        have htri : B * dist z₀ y ≤ B * dist z₀ x + B * dist x y := by
+          have := mul_le_mul_of_nonneg_left (dist_triangle z₀ x y) hB; linarith
+        have hsq : 0 ≤ (dist x y - (τ : ℝ) * B) ^ 2 / (2 * τ) := by positivity
+        have hid : (dist x y - (τ : ℝ) * B) ^ 2 / (2 * τ) =
+            dist x y ^ 2 / (2 * τ) - B * dist x y + (τ : ℝ) * B ^ 2 / 2 := by field_simp; ring
+        dsimp [M₀]; linarith
+    _ = ((A - B * dist z₀ y : ℝ) : EReal) + ((dist x y ^ 2 / (2 * τ) : ℝ) : EReal) := by
+        rw [EReal.coe_add]
+    _ ≤ φ y + ((dist x y ^ 2 / (2 * τ) : ℝ) : EReal) := add_le_add_left (haff y) _
+
 /-- **Jost–Mayer existence and uniqueness of Moreau–Yosida resolvent steps on Hadamard spaces.**
 On any complete `CAT(0)` metric space (with no local compactness assumption), for every proper,
 `0`-geodesically convex, lower semicontinuous functional `φ : X → EReal`, every step size `τ > 0`,
@@ -396,29 +443,12 @@ theorem existsUnique_mem_moreauYosidaResolvent_of_hadamard {X : Type*} [MetricSp
     (hconv : GeodesicallyConvex 0 φ) (hlsc : LowerSemicontinuous φ) {τ : ℝ≥0} (hτ : 0 < τ)
     (x : X) : ∃! y : X, y ∈ moreauYosidaResolvent φ τ x := by
   have hτ' : (0 : ℝ) < τ := NNReal.coe_pos.2 hτ
-  obtain ⟨z₀, A, B, hz₀, hB, haff⟩ := exists_affine_dist_le_of_geodesicallyConvex hφ hconv hlsc
   let g : X → EReal := fun y ↦ φ y + ((dist x y ^ 2 / (2 * τ) : ℝ) : EReal)
   have hg_eq (y : X) : φ y + ((edist x y ^ 2 / (2 * τ) : ℝ≥0∞) : EReal) = g y := by
     rw [coe_edist_sq_div_eq_coe_dist_sq_div hτ]
-  have hmy_top : moreauYosida φ τ x ≠ ⊤ := by
-    refine ne_top_of_le_ne_top ?_ (moreauYosida_le φ τ (edist_ne_top x z₀))
-    rw [hg_eq]; exact EReal.add_ne_top hz₀ (EReal.coe_ne_top _)
-  let M₀ : ℝ := A - B * dist z₀ x - (τ : ℝ) * B ^ 2 / 2
-  have hg_low (y : X) : (M₀ : EReal) ≤ g y := by
-    calc (M₀ : EReal) ≤ ((A - B * dist z₀ y + dist x y ^ 2 / (2 * τ) : ℝ) : EReal) := by
-          rw [EReal.coe_le_coe_iff]
-          have htri : B * dist z₀ y ≤ B * dist z₀ x + B * dist x y := by
-            have := mul_le_mul_of_nonneg_left (dist_triangle z₀ x y) hB; linarith
-          have hsq : 0 ≤ (dist x y - (τ : ℝ) * B) ^ 2 / (2 * τ) := by positivity
-          have hid : (dist x y - (τ : ℝ) * B) ^ 2 / (2 * τ) =
-              dist x y ^ 2 / (2 * τ) - B * dist x y + (τ : ℝ) * B ^ 2 / 2 := by field_simp; ring
-          dsimp [M₀]; linarith
-      _ = ((A - B * dist z₀ y : ℝ) : EReal) + ((dist x y ^ 2 / (2 * τ) : ℝ) : EReal) := by
-          rw [EReal.coe_add]
-      _ ≤ g y := add_le_add_left (haff y) _
-  have hmy_bot : moreauYosida φ τ x ≠ ⊥ := by
-    refine ne_bot_of_le_ne_bot (EReal.coe_ne_bot M₀) (le_moreauYosida_iff.2 fun y _ ↦ ?_)
-    rw [hg_eq]; exact hg_low y
+  have hmy_top : moreauYosida φ τ x ≠ ⊤ := moreauYosida_ne_top_of_isProper hφ hτ x
+  have hmy_bot : moreauYosida φ τ x ≠ ⊥ :=
+    moreauYosida_ne_bot_of_geodesicallyConvex hφ hconv hlsc hτ x
   set I := (moreauYosida φ τ x).toReal
   have hI : moreauYosida φ τ x = (I : EReal) := (EReal.coe_toReal hmy_top hmy_bot).symm
   have hchoose (n : ℕ) : ∃ y : X, g y < ((I + 1 / (n + 1 : ℝ) : ℝ) : EReal) := by
@@ -492,13 +522,14 @@ section HadamardResolvent
 
 /-- The single-valued Moreau–Yosida resolvent `J_k^φ : X → X`, selecting an element of
 `moreauYosidaResolvent φ k.toNNReal x` when `k > 0` and returning `x` for `k ≤ 0`. -/
-noncomputable def hadamardResolvent {X : Type*} [MetricSpace X] (φ : X → EReal) (k : ℝ)
-    (x : X) : X := by
+@[expose] noncomputable def hadamardResolvent {X : Type*} [PseudoEMetricSpace X] (φ : X → EReal)
+    (k : ℝ) (x : X) : X := by
   classical exact
     if h : 0 < k ∧ (moreauYosidaResolvent φ k.toNNReal x).Nonempty then h.2.some else x
 
 /-- Definitional `dite` formula for `Metric.hadamardResolvent`. -/
-theorem hadamardResolvent_def {X : Type*} [MetricSpace X] (φ : X → EReal) (k : ℝ) (x : X) :
+theorem hadamardResolvent_def {X : Type*} [PseudoEMetricSpace X] (φ : X → EReal) (k : ℝ)
+    (x : X) :
     hadamardResolvent φ k x =
       @dite X (0 < k ∧ (moreauYosidaResolvent φ k.toNNReal x).Nonempty)
         (Classical.propDecidable _) (fun h ↦ h.2.some) (fun _ ↦ x) := by
@@ -508,16 +539,41 @@ theorem hadamardResolvent_def {X : Type*} [MetricSpace X] (φ : X → EReal) (k 
   · simp [hadamardResolvent, h]
 
 @[simp, grind =]
-theorem hadamardResolvent_of_nonpos {X : Type*} [MetricSpace X] {φ : X → EReal} {k : ℝ}
+theorem hadamardResolvent_of_nonpos {X : Type*} [PseudoEMetricSpace X] {φ : X → EReal} {k : ℝ}
     (hk : k ≤ 0) (x : X) : hadamardResolvent φ k x = x := by
   have hk' : ¬ 0 < k := not_lt_of_ge hk; simp [hadamardResolvent_def, hk']
 
 @[grind =]
-theorem hadamardResolvent_zero {X : Type*} [MetricSpace X] {φ : X → EReal} (x : X) :
+theorem hadamardResolvent_zero {X : Type*} [PseudoEMetricSpace X] {φ : X → EReal} (x : X) :
     hadamardResolvent φ 0 x = x := hadamardResolvent_of_nonpos le_rfl x
 
+/-- Whenever `moreauYosidaResolvent φ k.toNNReal x = ∅`, `hadamardResolvent` returns `x`. -/
+@[simp, grind =]
+theorem hadamardResolvent_of_empty {X : Type*} [PseudoEMetricSpace X] (φ : X → EReal) (k : ℝ)
+    {x : X} (hempty : moreauYosidaResolvent φ k.toNNReal x = ∅) :
+    hadamardResolvent φ k x = x := by
+  rw [hadamardResolvent_def]; simp [hempty]
+
+/-- Whenever `0 < k` and `moreauYosidaResolvent φ k.toNNReal x` is nonempty,
+`hadamardResolvent φ k x` belongs to it. -/
+theorem hadamardResolvent_mem_of_nonempty {X : Type*} [PseudoEMetricSpace X] {φ : X → EReal}
+    {k : ℝ} {x : X} (hk : 0 < k) (hne : (moreauYosidaResolvent φ k.toNNReal x).Nonempty) :
+    hadamardResolvent φ k x ∈ moreauYosidaResolvent φ k.toNNReal x := by
+  rw [hadamardResolvent_def]
+  have h : 0 < k ∧ (moreauYosidaResolvent φ k.toNNReal x).Nonempty := ⟨hk, hne⟩
+  rw [dite_eq_left h]
+  exact hne.some_mem
+
+/-- Whenever `0 < k` and `moreauYosidaResolvent φ k.toNNReal x = {p}`,
+`hadamardResolvent φ k x = p`. -/
+theorem hadamardResolvent_eq_of_eq_singleton {X : Type*} [PseudoEMetricSpace X] {φ : X → EReal}
+    {k : ℝ} {x p : X} (hk : 0 < k) (h : moreauYosidaResolvent φ k.toNNReal x = {p}) :
+    hadamardResolvent φ k x = p := by
+  have hmem := hadamardResolvent_mem_of_nonempty hk (h.symm ▸ singleton_nonempty p)
+  rwa [h, mem_singleton_iff] at hmem
+
 /-- For any proper functional `φ`, `φ (hadamardResolvent φ k x)` is never `⊥`. -/
-theorem apply_hadamardResolvent_ne_bot {X : Type*} [MetricSpace X] {φ : X → EReal}
+theorem apply_hadamardResolvent_ne_bot {X : Type*} [PseudoEMetricSpace X] {φ : X → EReal}
     (hφ : IsProper φ) (k : ℝ) (x : X) : φ (hadamardResolvent φ k x) ≠ ⊥ := hφ.ne_bot _
 
 section Basic
@@ -528,12 +584,10 @@ variable {X : Type*} [MetricSpace X] [CompleteSpace X] [IsCATZeroSpace X] {φ : 
 `hadamardResolvent φ k x` belongs to `moreauYosidaResolvent φ k.toNNReal x`. -/
 theorem hadamardResolvent_mem_moreauYosidaResolvent (hφ : IsProper φ)
     (hconv : GeodesicallyConvex 0 φ) (hlsc : LowerSemicontinuous φ) {k : ℝ} (hk : 0 < k) (x : X) :
-    hadamardResolvent φ k x ∈ moreauYosidaResolvent φ k.toNNReal x := by
-  have hne : (moreauYosidaResolvent φ k.toNNReal x).Nonempty :=
+    hadamardResolvent φ k x ∈ moreauYosidaResolvent φ k.toNNReal x :=
+  hadamardResolvent_mem_of_nonempty hk
     (existsUnique_mem_moreauYosidaResolvent_of_hadamard hφ hconv hlsc
       (Real.toNNReal_pos.2 hk) x).exists
-  rw [hadamardResolvent_def]; simp only [hk, hne, and_self, ↓reduceDIte]
-  exact (⟨hk, hne⟩ : 0 < k ∧ (moreauYosidaResolvent φ k.toNNReal x).Nonempty).2.some_mem
 
 /-- Any element of `moreauYosidaResolvent φ k.toNNReal x` (`k > 0`) equals `hadamardResolvent`. -/
 theorem eq_hadamardResolvent_of_mem_moreauYosidaResolvent (hφ : IsProper φ)
@@ -542,6 +596,21 @@ theorem eq_hadamardResolvent_of_mem_moreauYosidaResolvent (hφ : IsProper φ)
   (existsUnique_mem_moreauYosidaResolvent_of_hadamard hφ hconv hlsc
     (Real.toNNReal_pos.2 hk) x).unique hy
     (hadamardResolvent_mem_moreauYosidaResolvent hφ hconv hlsc hk x)
+
+/-- Characterization of `hadamardResolvent φ k x` as the unique element of
+`moreauYosidaResolvent φ k.toNNReal x`. -/
+theorem eq_hadamardResolvent_iff_mem_moreauYosidaResolvent (hφ : IsProper φ)
+    (hconv : GeodesicallyConvex 0 φ) (hlsc : LowerSemicontinuous φ) {k : ℝ} (hk : 0 < k) {x y : X} :
+    y = hadamardResolvent φ k x ↔ y ∈ moreauYosidaResolvent φ k.toNNReal x :=
+  ⟨fun h ↦ h ▸ hadamardResolvent_mem_moreauYosidaResolvent hφ hconv hlsc hk x,
+    eq_hadamardResolvent_of_mem_moreauYosidaResolvent hφ hconv hlsc hk⟩
+
+/-- On a Hadamard space, `moreauYosidaResolvent φ k.toNNReal x = {hadamardResolvent φ k x}`
+for `0 < k`. -/
+theorem moreauYosidaResolvent_eq_singleton_hadamardResolvent (hφ : IsProper φ)
+    (hconv : GeodesicallyConvex 0 φ) (hlsc : LowerSemicontinuous φ) {k : ℝ} (hk : 0 < k) (x : X) :
+    moreauYosidaResolvent φ k.toNNReal x = {hadamardResolvent φ k x} := by
+  ext y; rw [mem_singleton_iff, eq_hadamardResolvent_iff_mem_moreauYosidaResolvent hφ hconv hlsc hk]
 
 /-- At `k > 0`, the energy `φ (hadamardResolvent φ k x)` is strictly less than `⊤`. -/
 theorem apply_hadamardResolvent_ne_top (hφ : IsProper φ) (hconv : GeodesicallyConvex 0 φ)
@@ -609,8 +678,10 @@ theorem dist_hadamardResolvent_le (hφ : IsProper φ) (hconv : GeodesicallyConve
   rw [Real.coe_toNNReal k hk.le] at hkob
   have hkob' : 2 * dist x₁ y₁ ^ 2 + dist x x₁ ^ 2 + dist y y₁ ^ 2 ≤
       dist x y₁ ^ 2 + dist x₁ y ^ 2 := le_of_mul_le_mul_left (a := k) (by linarith) hk
-  nlinarith [IsCATZeroSpace.dist_sq_add_dist_sq_le x x₁ y y₁, dist_nonneg (x := x₁) (y := y₁),
-    dist_nonneg (x := x) (y := y)]
+  have hquad := IsCATZeroSpace.dist_sq_add_dist_sq_le x x₁ y₁ y
+  rw [dist_comm y x, dist_comm y₁ y] at hquad
+  nlinarith [hquad, sq_nonneg (dist x x₁ - dist y y₁),
+    dist_nonneg (x := x₁) (y := y₁), dist_nonneg (x := x) (y := y)]
 
 /-- For every `k : ℝ`, `hadamardResolvent φ k` is `1`-Lipschitz. -/
 theorem lipschitzWith_one_hadamardResolvent (hφ : IsProper φ) (hconv : GeodesicallyConvex 0 φ)

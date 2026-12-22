@@ -196,17 +196,17 @@ private theorem sign_cyclePerm {m : ℕ} : ∀ (n : ℕ) (hn : n < m),
     · intro h; have := congrArg Fin.val h; simp at this
 
 private theorem cyclePerm_apply {m : ℕ} : ∀ (n : ℕ) (hn : n < m) (x : Fin m),
-    (cyclePerm n hn x).1 = if x.1 < n then x.1 + 1 else if x.1 = n then 0 else x.1
+    (cyclePerm n hn x).val = if x.val < n then x.val + 1 else if x.val = n then 0 else x.val
   | 0, _, x => by
-    have : ¬ x.1 < 0 := Nat.not_lt_zero _
+    have : ¬ x.val < 0 := Nat.not_lt_zero _
     simp [cyclePerm, this]
   | n + 1, hn, x => by
     rw [cyclePerm, Equiv.Perm.mul_apply]
-    by_cases hx : x.1 = n
+    by_cases hx : x.val = n
     · have hxeq : x = ⟨n, by omega⟩ := Fin.ext hx
       rw [hxeq, Equiv.swap_apply_left, cyclePerm_apply n (by omega)]
       simp
-    · by_cases hx1 : x.1 = n + 1
+    · by_cases hx1 : x.val = n + 1
       · have hxeq : x = ⟨n + 1, hn⟩ := Fin.ext hx1
         rw [hxeq, Equiv.swap_apply_right, cyclePerm_apply n (by omega)]
         simp
@@ -233,12 +233,12 @@ private theorem sign_downSwap {m : ℕ} (b : ℕ) (hb : b + 1 < m) :
 
 private theorem downSwap_apply {m : ℕ} (b : ℕ) (hb : b + 1 < m) :
     ∀ (d : ℕ) (hd : d ≤ b) (x : Fin m),
-      (downSwap b hb d hd x).1 =
-        if x.1 < b - d then x.1 + 1
-        else if x.1 < b then x.1 + 2
-        else if x.1 = b then 0
-        else if x.1 = b + 1 then b - d + 1
-        else x.1
+      (downSwap b hb d hd x).val =
+        if x.val < b - d then x.val + 1
+        else if x.val < b then x.val + 2
+        else if x.val = b then 0
+        else if x.val = b + 1 then b - d + 1
+        else x.val
   | 0, _, x => by
     rw [downSwap, cyclePerm_apply]
     simp only [Nat.sub_zero]
@@ -247,12 +247,12 @@ private theorem downSwap_apply {m : ℕ} (b : ℕ) (hb : b + 1 < m) :
     rw [downSwap, Equiv.Perm.mul_apply]
     set y := downSwap b hb d (by omega) x
     have hy := downSwap_apply b hb d (by omega) x
-    by_cases h1 : y.1 = b - d
+    by_cases h1 : y.val = b - d
     · have hyeq : y = ⟨b - d, by omega⟩ := Fin.ext h1
       rw [hyeq, Equiv.swap_apply_left]
       simp only
       split_ifs at hy ⊢ <;> omega
-    · by_cases h2 : y.1 = b - d + 1
+    · by_cases h2 : y.val = b - d + 1
       · have hyeq : y = ⟨b - d + 1, by omega⟩ := Fin.ext h2
         rw [hyeq, Equiv.swap_apply_right]
         simp only
@@ -264,36 +264,36 @@ private theorem downSwap_apply {m : ℕ} (b : ℕ) (hb : b + 1 < m) :
 
 /-- Permutation reindexing the `i`-th term of `d(W_1(σ)) ∧ W_2(σ)` into `Ψ_{k+1}`. -/
 private def shiftPerm {m : ℕ} (b : ℕ) (hb : b + 1 < m) (i : Fin (b + 1)) : Equiv.Perm (Fin m) :=
-  downSwap b hb (b - i.1) (by omega)
+  downSwap b hb (b - i.val) (by omega)
 
 private theorem sign_shiftPerm {m : ℕ} (b : ℕ) (hb : b + 1 < m) (i : Fin (b + 1)) :
-    Equiv.Perm.sign (shiftPerm b hb i) = (-1 : ℤˣ) ^ i.1 := by
+    Equiv.Perm.sign (shiftPerm b hb i) = (-1 : ℤˣ) ^ i.val := by
   rw [shiftPerm, sign_downSwap]
   have hi := i.isLt
-  have h1 : b + (b - i.1) + i.1 = 2 * b := by omega
-  have heven : (-1 : ℤˣ) ^ (b + (b - i.1)) * (-1 : ℤˣ) ^ i.1 = 1 := by
+  have h1 : b + (b - i.val) + i.val = 2 * b := by omega
+  have heven : (-1 : ℤˣ) ^ (b + (b - i.val)) * (-1 : ℤˣ) ^ i.val = 1 := by
     rw [← pow_add, h1, pow_mul]
     simp
-  have hsq : (-1 : ℤˣ) ^ i.1 * (-1 : ℤˣ) ^ i.1 = 1 := by
+  have hsq : (-1 : ℤˣ) ^ i.val * (-1 : ℤˣ) ^ i.val = 1 := by
     rw [← pow_add, ← two_mul, pow_mul]; simp
-  calc (-1 : ℤˣ) ^ (b + (b - i.1))
-      = (-1 : ℤˣ) ^ (b + (b - i.1)) * ((-1 : ℤˣ) ^ i.1 * (-1 : ℤˣ) ^ i.1) := by
+  calc (-1 : ℤˣ) ^ (b + (b - i.val))
+      = (-1 : ℤˣ) ^ (b + (b - i.val)) * ((-1 : ℤˣ) ^ i.val * (-1 : ℤˣ) ^ i.val) := by
           rw [hsq, mul_one]
-    _ = ((-1 : ℤˣ) ^ (b + (b - i.1)) * (-1 : ℤˣ) ^ i.1) * (-1 : ℤˣ) ^ i.1 := by
+    _ = ((-1 : ℤˣ) ^ (b + (b - i.val)) * (-1 : ℤˣ) ^ i.val) * (-1 : ℤˣ) ^ i.val := by
           rw [mul_assoc]
-    _ = (-1 : ℤˣ) ^ i.1 := by rw [heven, one_mul]
+    _ = (-1 : ℤˣ) ^ i.val := by rw [heven, one_mul]
 
 private theorem shiftPerm_apply_lt {m : ℕ} (b : ℕ) (hb : b + 1 < m) (i : Fin (b + 1))
     (j : Fin b) :
-    shiftPerm b hb i ⟨j.1, by have := j.isLt; omega⟩ =
-      ⟨(i.succAbove j).1 + 1, by have := (i.succAbove j).isLt; omega⟩ := by
+    shiftPerm b hb i ⟨j.val, by have := j.isLt; omega⟩ =
+      ⟨(i.succAbove j).val + 1, by have := (i.succAbove j).isLt; omega⟩ := by
   apply Fin.ext
   rw [shiftPerm, downSwap_apply]
   have hi := i.isLt
   have hj := j.isLt
-  have hsub : b - (b - i.1) = i.1 := by omega
+  have hsub : b - (b - i.val) = i.val := by omega
   simp only [hsub]
-  by_cases hji : j.1 < i.1
+  by_cases hji : j.val < i.val
   · have hlt : j.castSucc < i := Fin.lt_def.mpr hji
     rw [Fin.succAbove_of_castSucc_lt i j hlt]
     simp only [Fin.val_castSucc]
@@ -305,15 +305,15 @@ private theorem shiftPerm_apply_lt {m : ℕ} (b : ℕ) (hb : b + 1 < m) (i : Fin
     split_ifs; omega
 
 private lemma shiftPerm_val {m : ℕ} (b : ℕ) (hb : b + 1 < m) (i : Fin (b + 1)) (x : Fin m) :
-    (shiftPerm b hb i x).1 =
-      if x.1 < i.1 then x.1 + 1
-      else if x.1 < b then x.1 + 2
-      else if x.1 = b then 0
-      else if x.1 = b + 1 then i.1 + 1
-      else x.1 := by
+    (shiftPerm b hb i x).val =
+      if x.val < i.val then x.val + 1
+      else if x.val < b then x.val + 2
+      else if x.val = b then 0
+      else if x.val = b + 1 then i.val + 1
+      else x.val := by
   rw [shiftPerm, downSwap_apply]
   have hi := i.isLt
-  have hsub : b - (b - i.1) = i.1 := by omega
+  have hsub : b - (b - i.val) = i.val := by omega
   simp only [hsub]
 
 private theorem shiftPerm_apply_b {m : ℕ} (b : ℕ) (hb : b + 1 < m) (i : Fin (b + 1)) :
@@ -321,11 +321,11 @@ private theorem shiftPerm_apply_b {m : ℕ} (b : ℕ) (hb : b + 1 < m) (i : Fin 
   apply Fin.ext; rw [shiftPerm_val]; simp only; have := i.isLt; split_ifs <;> omega
 
 private theorem shiftPerm_apply_b_succ {m : ℕ} (b : ℕ) (hb : b + 1 < m) (i : Fin (b + 1)) :
-    shiftPerm b hb i ⟨b + 1, hb⟩ = ⟨i.1 + 1, by have := i.isLt; omega⟩ := by
+    shiftPerm b hb i ⟨b + 1, hb⟩ = ⟨i.val + 1, by have := i.isLt; omega⟩ := by
   apply Fin.ext; rw [shiftPerm_val]; simp only; have := i.isLt; split_ifs <;> omega
 
 private theorem shiftPerm_apply_ge {m : ℕ} (b : ℕ) (hb : b + 1 < m) (i : Fin (b + 1))
-    (x : Fin m) (hx : b + 2 ≤ x.1) :
+    (x : Fin m) (hx : b + 2 ≤ x.val) :
     shiftPerm b hb i x = x := by
   apply Fin.ext; rw [shiftPerm_val]; have := i.isLt; split_ifs <;> omega
 
@@ -333,10 +333,10 @@ private theorem shiftPerm_apply_ge {m : ℕ} (b : ℕ) (hb : b + 1 < m) (i : Fin
 `(b + 2c, b + 2c + 1)`. -/
 private def swapPair {m : ℕ} (b : ℕ) {k : ℕ} (hk : b + 2 * (k + 1) = m) (c : Fin (k + 1)) :
     Equiv.Perm (Fin m) :=
-  if c.1 = 0 then 1
+  if c.val = 0 then 1
   else
-    Equiv.swap ⟨b, by omega⟩ ⟨b + 2 * c.1, by have := c.isLt; omega⟩ *
-      Equiv.swap ⟨b + 1, by omega⟩ ⟨b + 2 * c.1 + 1, by have := c.isLt; omega⟩
+    Equiv.swap ⟨b, by omega⟩ ⟨b + 2 * c.val, by have := c.isLt; omega⟩ *
+      Equiv.swap ⟨b + 1, by omega⟩ ⟨b + 2 * c.val + 1, by have := c.isLt; omega⟩
 
 private theorem sign_swapPair {m : ℕ} (b : ℕ) {k : ℕ} (hk : b + 2 * (k + 1) = m)
     (c : Fin (k + 1)) : Equiv.Perm.sign (swapPair b hk c) = 1 := by
@@ -350,15 +350,15 @@ private theorem sign_swapPair {m : ℕ} (b : ℕ) {k : ℕ} (hk : b + 2 * (k + 1
 
 private theorem swapPair_apply_lt {m : ℕ} (b : ℕ) {k : ℕ} (hk : b + 2 * (k + 1) = m)
     (c : Fin (k + 1)) (j : Fin b) :
-    swapPair b hk c ⟨j.1, by have := j.isLt; omega⟩ = ⟨j.1, by have := j.isLt; omega⟩ := by
+    swapPair b hk c ⟨j.val, by have := j.isLt; omega⟩ = ⟨j.val, by have := j.isLt; omega⟩ := by
   unfold swapPair
   split_ifs with hc
   · rfl
   · have hj := j.isLt
     have hinner :
         Equiv.swap (⟨b + 1, by omega⟩ : Fin m)
-          ⟨b + 2 * c.1 + 1, by have := c.isLt; omega⟩ ⟨j.1, by omega⟩ =
-          ⟨j.1, by omega⟩ :=
+          ⟨b + 2 * c.val + 1, by have := c.isLt; omega⟩ ⟨j.val, by omega⟩ =
+          ⟨j.val, by omega⟩ :=
       Equiv.swap_apply_of_ne_of_ne
         (by intro h; simp only [Fin.ext_iff] at h; omega)
         (by intro h; simp only [Fin.ext_iff] at h; omega)
@@ -369,8 +369,8 @@ private theorem swapPair_apply_lt {m : ℕ} (b : ℕ) {k : ℕ} (hk : b + 2 * (k
 
 private theorem swapPair_apply_pairEven {m : ℕ} (b : ℕ) {k : ℕ} (hk : b + 2 * (k + 1) = m)
     (c d : Fin (k + 1)) :
-    swapPair b hk c ⟨b + 2 * d.1, by have := d.isLt; omega⟩ =
-      ⟨b + 2 * (Equiv.swap (0 : Fin (k + 1)) c d).1, by
+    swapPair b hk c ⟨b + 2 * d.val, by have := d.isLt; omega⟩ =
+      ⟨b + 2 * (Equiv.swap (0 : Fin (k + 1)) c d).val, by
         have := (Equiv.swap (0 : Fin (k + 1)) c d).isLt; omega⟩ := by
   unfold swapPair
   split_ifs with hc
@@ -378,16 +378,16 @@ private theorem swapPair_apply_pairEven {m : ℕ} (b : ℕ) {k : ℕ} (hk : b + 
     subst hc0; simp
   · have hinner :
         Equiv.swap (⟨b + 1, by omega⟩ : Fin m)
-          ⟨b + 2 * c.1 + 1, by have := c.isLt; omega⟩
-          ⟨b + 2 * d.1, by have := d.isLt; omega⟩ =
-        ⟨b + 2 * d.1, by have := d.isLt; omega⟩ :=
+          ⟨b + 2 * c.val + 1, by have := c.isLt; omega⟩
+          ⟨b + 2 * d.val, by have := d.isLt; omega⟩ =
+        ⟨b + 2 * d.val, by have := d.isLt; omega⟩ :=
       Equiv.swap_apply_of_ne_of_ne
         (by intro h; simp only [Fin.ext_iff] at h; omega)
         (by intro h; simp only [Fin.ext_iff] at h; omega)
     rw [Equiv.Perm.mul_apply, hinner]
     by_cases hd0 : d = 0
     · subst hd0
-      have harg : (⟨b + 2 * (0 : Fin (k + 1)).1, by omega⟩ : Fin m) = ⟨b, by omega⟩ :=
+      have harg : (⟨b + 2 * (0 : Fin (k + 1)).val, by omega⟩ : Fin m) = ⟨b, by omega⟩ :=
         Fin.ext (by simp)
       rw [harg, Equiv.swap_apply_left]
       apply Fin.ext; simp
@@ -403,8 +403,8 @@ private theorem swapPair_apply_pairEven {m : ℕ} (b : ℕ) {k : ℕ} (hk : b + 
 
 private theorem swapPair_apply_pairOdd {m : ℕ} (b : ℕ) {k : ℕ} (hk : b + 2 * (k + 1) = m)
     (c d : Fin (k + 1)) :
-    swapPair b hk c ⟨b + 2 * d.1 + 1, by have := d.isLt; omega⟩ =
-      ⟨b + 2 * (Equiv.swap (0 : Fin (k + 1)) c d).1 + 1, by
+    swapPair b hk c ⟨b + 2 * d.val + 1, by have := d.isLt; omega⟩ =
+      ⟨b + 2 * (Equiv.swap (0 : Fin (k + 1)) c d).val + 1, by
         have := (Equiv.swap (0 : Fin (k + 1)) c d).isLt; omega⟩ := by
   unfold swapPair
   split_ifs with hc
@@ -413,13 +413,13 @@ private theorem swapPair_apply_pairOdd {m : ℕ} (b : ℕ) {k : ℕ} (hk : b + 2
   · rw [Equiv.Perm.mul_apply]
     have hinner :
         Equiv.swap (⟨b + 1, by omega⟩ : Fin m)
-          ⟨b + 2 * c.1 + 1, by have := c.isLt; omega⟩
-          ⟨b + 2 * d.1 + 1, by have := d.isLt; omega⟩ =
-        ⟨b + 2 * (Equiv.swap (0 : Fin (k + 1)) c d).1 + 1, by
+          ⟨b + 2 * c.val + 1, by have := c.isLt; omega⟩
+          ⟨b + 2 * d.val + 1, by have := d.isLt; omega⟩ =
+        ⟨b + 2 * (Equiv.swap (0 : Fin (k + 1)) c d).val + 1, by
           have := (Equiv.swap (0 : Fin (k + 1)) c d).isLt; omega⟩ := by
       by_cases hd0 : d = 0
       · subst hd0
-        have harg : (⟨b + 2 * (0 : Fin (k + 1)).1 + 1, by omega⟩ : Fin m) =
+        have harg : (⟨b + 2 * (0 : Fin (k + 1)).val + 1, by omega⟩ : Fin m) =
             ⟨b + 1, by omega⟩ := Fin.ext (by simp)
         rw [harg, Equiv.swap_apply_left]
         apply Fin.ext; simp
@@ -455,14 +455,14 @@ computation of `d Φ_k(p)`. -/
 private def chernPsiAt (e : Fin (2 * r) → Π y : M, TangentSpace (𝓡 (2 * r)) y)
     (s : Π y : M, TangentSpace (𝓡 (2 * r)) y) (k : Fin (r + 1)) (p : M) :
     TangentSpace (𝓡 (2 * r)) p [⋀^Fin (2 * r)]→L[ℝ] ℝ :=
-  let b := 2 * (r - k.1)
-  have hb : b + 2 * k.1 = 2 * r := by have := k.isLt; omega
+  let b := 2 * (r - k.val)
+  have hb : b + 2 * k.val = 2 * r := by have := k.isLt; omega
   ∑ σ : Equiv.Perm (Fin (2 * r)), (Equiv.Perm.sign σ : ℝ) •
     castForm hb
-      ((wedgeOneList b (fun j ↦ chernTheta s e (σ ⟨j.1, by have := j.isLt; omega⟩))).wedge
-        (wedgeTwoList k.1 (fun c ↦
-          chernOmega e (σ ⟨b + 2 * c.1, by have := c.isLt; omega⟩)
-            (σ ⟨b + 2 * c.1 + 1, by have := c.isLt; omega⟩)))) p
+      ((wedgeOneList b (fun j ↦ chernTheta s e (σ ⟨j.val, by have := j.isLt; omega⟩))).wedge
+        (wedgeTwoList k.val (fun c ↦
+          chernOmega e (σ ⟨b + 2 * c.val, by have := c.isLt; omega⟩)
+            (σ ⟨b + 2 * c.val + 1, by have := c.isLt; omega⟩)))) p
 
 /-- `Ψ_0(p) = 0` when `θ_0(p) = 0`. -/
 private theorem chernPsiAt_zero (hr : 1 ≤ r)
@@ -471,23 +471,23 @@ private theorem chernPsiAt_zero (hr : 1 ≤ r)
     (hth0 : chernTheta s e ⟨0, by omega⟩ p = 0) :
     chernPsiAt e s ⟨0, by omega⟩ p = 0 := by
   ext v
-  simp only [chernPsiAt, ContinuousAlternatingMap.sum_apply, ContinuousAlternatingMap.smul_apply,
+  simp only [chernPsiAt, sum_apply, smul_apply,
     smul_eq_mul, castForm_apply, wedgeOneList_wedge_wedgeTwoList_apply,
-    ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
+    FunLike.coe_zero, Pi.zero_apply]
   refine Finset.sum_eq_zero fun σ _ ↦ ?_
   suffices h : ∑ τ : Equiv.Perm (Fin (2 * (r - 0) + 2 * 0)), (Equiv.Perm.sign τ : ℝ) *
-      ((∏ i : Fin (2 * (r - 0)), chernTheta s e (σ ⟨i.1, by have := i.isLt; omega⟩) p
+      ((∏ i : Fin (2 * (r - 0)), chernTheta s e (σ ⟨i.val, by have := i.isLt; omega⟩) p
         ![(v ∘ Fin.cast (by omega : 2 * (r - 0) + 2 * 0 = 2 * r))
           (τ (Fin.castAdd (2 * 0) i))]) * _) = 0 by
     rw [h, mul_zero, mul_zero]
   refine Finset.sum_eq_zero fun τ _ ↦ ?_
-  have hprod : ∏ i : Fin (2 * (r - 0)), chernTheta s e (σ ⟨i.1, by have := i.isLt; omega⟩) p
+  have hprod : ∏ i : Fin (2 * (r - 0)), chernTheta s e (σ ⟨i.val, by have := i.isLt; omega⟩) p
       ![(v ∘ Fin.cast (by omega : 2 * (r - 0) + 2 * 0 = 2 * r))
         (τ (Fin.castAdd (2 * 0) i))] = 0 := by
-    let j0 : Fin (2 * (r - 0)) := ⟨(σ.symm ⟨0, by omega⟩).1, by
+    let j0 : Fin (2 * (r - 0)) := ⟨(σ.symm ⟨0, by omega⟩).val, by
       have := (σ.symm ⟨0, by omega⟩).isLt; omega⟩
     refine Finset.prod_eq_zero (Finset.mem_univ j0) ?_
-    have hidx : σ ⟨j0.1, by have := j0.isLt; omega⟩ = ⟨0, by omega⟩ := by
+    have hidx : σ ⟨j0.val, by have := j0.isLt; omega⟩ = ⟨0, by omega⟩ := by
       simp [j0]
     rw [hidx, hth0]
     rfl
@@ -505,31 +505,31 @@ private theorem chernPsiAt_last_apply
         chernGaussBonnetDensity (𝓡 (2 * r)) M r finrank_euclideanSpace_fin p := by
   rw [chernGaussBonnetDensity_eq_of_orthonormalBasis (𝓡 (2 * r)) M r
     finrank_euclideanSpace_fin p b]
-  simp only [chernPsiAt, ContinuousAlternatingMap.sum_apply, ContinuousAlternatingMap.smul_apply,
+  simp only [chernPsiAt, sum_apply, smul_apply,
     smul_eq_mul, castForm_apply, wedgeOneList_wedge_wedgeTwoList_apply, chernOmega_apply,
     Matrix.cons_val_zero, Matrix.cons_val_one, he]
   have hcast_eq :
       (∑ σ : Equiv.Perm (Fin (2 * r)), (Equiv.Perm.sign σ : ℝ) *
         ((1 / (2 : ℝ) ^ r) *
           ∑ τ : Equiv.Perm (Fin (2 * (r - r) + 2 * r)), (Equiv.Perm.sign τ : ℝ) *
-            ((∏ j : Fin (2 * (r - r)), chernTheta s e (σ ⟨j.1, by have := j.isLt; omega⟩) p
+            ((∏ j : Fin (2 * (r - r)), chernTheta s e (σ ⟨j.val, by have := j.isLt; omega⟩) p
                 ![(⇑b ∘ Fin.cast (by omega : 2 * (r - r) + 2 * r = 2 * r))
                   (τ (Fin.castAdd (2 * r) j))]) *
               ∏ c : Fin r, ⟪(leviCivitaConnection (𝓡 (2 * r)) M).curvatureTensor p
                 ((⇑b ∘ Fin.cast (by omega : 2 * (r - r) + 2 * r = 2 * r))
-                  (τ (Fin.natAdd (2 * (r - r)) ⟨2 * c.1, by have := c.isLt; omega⟩)))
+                  (τ (Fin.natAdd (2 * (r - r)) ⟨2 * c.val, by have := c.isLt; omega⟩)))
                 ((⇑b ∘ Fin.cast (by omega : 2 * (r - r) + 2 * r = 2 * r))
-                  (τ (Fin.natAdd (2 * (r - r)) ⟨2 * c.1 + 1, by have := c.isLt; omega⟩)))
-                (b (σ ⟨2 * (r - r) + 2 * c.1 + 1, by have := c.isLt; omega⟩)),
-                b (σ ⟨2 * (r - r) + 2 * c.1, by have := c.isLt; omega⟩)⟫_ℝ))) =
+                  (τ (Fin.natAdd (2 * (r - r)) ⟨2 * c.val + 1, by have := c.isLt; omega⟩)))
+                (b (σ ⟨2 * (r - r) + 2 * c.val + 1, by have := c.isLt; omega⟩)),
+                b (σ ⟨2 * (r - r) + 2 * c.val, by have := c.isLt; omega⟩)⟫_ℝ))) =
       (1 / (2 : ℝ) ^ r) *
         ∑ σ : Equiv.Perm (Fin (2 * r)), ∑ τ : Equiv.Perm (Fin (2 * r)),
           (Equiv.Perm.sign σ : ℝ) * (Equiv.Perm.sign τ : ℝ) *
             ∏ c : Fin r, ⟪(leviCivitaConnection (𝓡 (2 * r)) M).curvatureTensor p
-              (b (τ ⟨2 * c.1, by have := c.isLt; omega⟩))
-              (b (τ ⟨2 * c.1 + 1, by have := c.isLt; omega⟩))
-              (b (σ ⟨2 * c.1 + 1, by have := c.isLt; omega⟩)),
-              b (σ ⟨2 * c.1, by have := c.isLt; omega⟩)⟫_ℝ := by
+              (b (τ ⟨2 * c.val, by have := c.isLt; omega⟩))
+              (b (τ ⟨2 * c.val + 1, by have := c.isLt; omega⟩))
+              (b (σ ⟨2 * c.val + 1, by have := c.isLt; omega⟩)),
+              b (σ ⟨2 * c.val, by have := c.isLt; omega⟩)⟫_ℝ := by
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun σ _ ↦ ?_
     rw [← mul_assoc, mul_comm (Equiv.Perm.sign σ : ℝ), mul_assoc]
@@ -539,19 +539,19 @@ private theorem chernPsiAt_last_apply
       (Equiv.permCongr (finCongr (by omega : 2 * (r - r) + 2 * r = 2 * r))).symm
     refine (Equiv.sum_comp ePerm (fun τ ↦ (Equiv.Perm.sign σ : ℝ) *
       ((Equiv.Perm.sign τ : ℝ) *
-      ((∏ j : Fin (2 * (r - r)), chernTheta s e (σ ⟨j.1, by have := j.isLt; omega⟩) p
+      ((∏ j : Fin (2 * (r - r)), chernTheta s e (σ ⟨j.val, by have := j.isLt; omega⟩) p
           ![(⇑b ∘ Fin.cast (by omega : 2 * (r - r) + 2 * r = 2 * r))
             (τ (Fin.castAdd (2 * r) j))]) *
         ∏ c : Fin r, ⟪(leviCivitaConnection (𝓡 (2 * r)) M).curvatureTensor p
           ((⇑b ∘ Fin.cast (by omega : 2 * (r - r) + 2 * r = 2 * r))
-            (τ (Fin.natAdd (2 * (r - r)) ⟨2 * c.1, by have := c.isLt; omega⟩)))
+            (τ (Fin.natAdd (2 * (r - r)) ⟨2 * c.val, by have := c.isLt; omega⟩)))
           ((⇑b ∘ Fin.cast (by omega : 2 * (r - r) + 2 * r = 2 * r))
-            (τ (Fin.natAdd (2 * (r - r)) ⟨2 * c.1 + 1, by have := c.isLt; omega⟩)))
-          (b (σ ⟨2 * (r - r) + 2 * c.1 + 1, by have := c.isLt; omega⟩)),
-          b (σ ⟨2 * (r - r) + 2 * c.1, by have := c.isLt; omega⟩)⟫_ℝ)))).symm.trans ?_
+            (τ (Fin.natAdd (2 * (r - r)) ⟨2 * c.val + 1, by have := c.isLt; omega⟩)))
+          (b (σ ⟨2 * (r - r) + 2 * c.val + 1, by have := c.isLt; omega⟩)),
+          b (σ ⟨2 * (r - r) + 2 * c.val, by have := c.isLt; omega⟩)⟫_ℝ)))).symm.trans ?_
     refine Finset.sum_congr rfl fun τ _ ↦ ?_
     have hprod1 : (∏ j : Fin (2 * (r - r)),
-        chernTheta s e (σ ⟨j.1, by have := j.isLt; omega⟩) p
+        chernTheta s e (σ ⟨j.val, by have := j.isLt; omega⟩) p
         ![(⇑b ∘ Fin.cast (by omega : 2 * (r - r) + 2 * r = 2 * r))
           (ePerm τ (Fin.castAdd (2 * r) j))]) = 1 :=
       Finset.prod_eq_one fun j _ ↦ absurd j.isLt (by omega)
@@ -561,22 +561,22 @@ private theorem chernPsiAt_last_apply
     congr 2
     refine Finset.prod_congr rfl fun c _ ↦ ?_
     have h1 : (⇑b ∘ Fin.cast (by omega : 2 * (r - r) + 2 * r = 2 * r))
-        (ePerm τ (Fin.natAdd (2 * (r - r)) ⟨2 * c.1, by have := c.isLt; omega⟩)) =
-        b (τ ⟨2 * c.1, by have := c.isLt; omega⟩) := by
+        (ePerm τ (Fin.natAdd (2 * (r - r)) ⟨2 * c.val, by have := c.isLt; omega⟩)) =
+        b (τ ⟨2 * c.val, by have := c.isLt; omega⟩) := by
       simp only [Function.comp_apply]; congr 1
       dsimp [ePerm, Equiv.permCongr_apply]
       apply Fin.ext; simp
     have h2 : (⇑b ∘ Fin.cast (by omega : 2 * (r - r) + 2 * r = 2 * r))
-        (ePerm τ (Fin.natAdd (2 * (r - r)) ⟨2 * c.1 + 1, by have := c.isLt; omega⟩)) =
-        b (τ ⟨2 * c.1 + 1, by have := c.isLt; omega⟩) := by
+        (ePerm τ (Fin.natAdd (2 * (r - r)) ⟨2 * c.val + 1, by have := c.isLt; omega⟩)) =
+        b (τ ⟨2 * c.val + 1, by have := c.isLt; omega⟩) := by
       simp only [Function.comp_apply]; congr 1
       dsimp [ePerm, Equiv.permCongr_apply]
       apply Fin.ext; simp
-    have h3 : σ ⟨2 * (r - r) + 2 * c.1 + 1, by have := c.isLt; omega⟩ =
-        σ ⟨2 * c.1 + 1, by have := c.isLt; omega⟩ := by
+    have h3 : σ ⟨2 * (r - r) + 2 * c.val + 1, by have := c.isLt; omega⟩ =
+        σ ⟨2 * c.val + 1, by have := c.isLt; omega⟩ := by
       congr 1; apply Fin.ext; simp
-    have h4 : σ ⟨2 * (r - r) + 2 * c.1, by have := c.isLt; omega⟩ =
-        σ ⟨2 * c.1, by have := c.isLt; omega⟩ := by
+    have h4 : σ ⟨2 * (r - r) + 2 * c.val, by have := c.isLt; omega⟩ =
+        σ ⟨2 * c.val, by have := c.isLt; omega⟩ := by
       congr 1; apply Fin.ext; simp
     let R := (leviCivitaConnection (𝓡 (2 * r)) M).curvatureTensor p
     refine congrArg₂ (inner ℝ) ?_ (congrArg b h4)
@@ -599,30 +599,30 @@ private theorem chernPsiAt_succ_eq_smul_slice (hr : 1 ≤ r)
     (e : Fin (2 * r) → Π y : M, TangentSpace (𝓡 (2 * r)) y)
     (s : Π y : M, TangentSpace (𝓡 (2 * r)) y) (p : M) (k : Fin r)
     (hth0 : chernTheta s e ⟨0, by omega⟩ p = 0) :
-    let b := 2 * (r - (k.1 + 1))
-    let hb : b + 2 * (k.1 + 1) = 2 * r := by have := k.isLt; omega
-    chernPsiAt e s ⟨k.1 + 1, by have := k.isLt; omega⟩ p =
-      ((2 * (k.1 + 1) : ℕ) : ℝ) •
+    let b := 2 * (r - (k.val + 1))
+    let hb : b + 2 * (k.val + 1) = 2 * r := by have := k.isLt; omega
+    chernPsiAt e s ⟨k.val + 1, by have := k.isLt; omega⟩ p =
+      ((2 * (k.val + 1) : ℕ) : ℝ) •
         ∑ σ ∈ Finset.univ.filter (fun σ : Equiv.Perm (Fin (2 * r)) ↦
             σ ⟨b, by have := k.isLt; omega⟩ = ⟨0, by omega⟩),
           (Equiv.Perm.sign σ : ℝ) •
             castForm hb
               ((wedgeOneList b
-                  (fun j ↦ chernTheta s e (σ ⟨j.1, by have := j.isLt; omega⟩))).wedge
-                (wedgeTwoList (k.1 + 1) (fun c ↦
-                  chernOmega e (σ ⟨b + 2 * c.1, by have := c.isLt; omega⟩)
-                    (σ ⟨b + 2 * c.1 + 1, by have := c.isLt; omega⟩)))) p := by
+                  (fun j ↦ chernTheta s e (σ ⟨j.val, by have := j.isLt; omega⟩))).wedge
+                (wedgeTwoList (k.val + 1) (fun c ↦
+                  chernOmega e (σ ⟨b + 2 * c.val, by have := c.isLt; omega⟩)
+                    (σ ⟨b + 2 * c.val + 1, by have := c.isLt; omega⟩)))) p := by
   intro b hb
   let term (σ : Equiv.Perm (Fin (2 * r))) :
       TangentSpace (𝓡 (2 * r)) p [⋀^Fin (2 * r)]→L[ℝ] ℝ :=
     (Equiv.Perm.sign σ : ℝ) •
       castForm hb
-        ((wedgeOneList b (fun j ↦ chernTheta s e (σ ⟨j.1, by have := j.isLt; omega⟩))).wedge
-          (wedgeTwoList (k.1 + 1) (fun c ↦
-            chernOmega e (σ ⟨b + 2 * c.1, by have := c.isLt; omega⟩)
-              (σ ⟨b + 2 * c.1 + 1, by have := c.isLt; omega⟩)))) p
+        ((wedgeOneList b (fun j ↦ chernTheta s e (σ ⟨j.val, by have := j.isLt; omega⟩))).wedge
+          (wedgeTwoList (k.val + 1) (fun c ↦
+            chernOmega e (σ ⟨b + 2 * c.val, by have := c.isLt; omega⟩)
+              (σ ⟨b + 2 * c.val + 1, by have := c.isLt; omega⟩)))) p
   change ∑ σ : Equiv.Perm (Fin (2 * r)), term σ =
-    ((2 * (k.1 + 1) : ℕ) : ℝ) •
+    ((2 * (k.val + 1) : ℕ) : ℝ) •
       ∑ σ ∈ Finset.univ.filter (fun σ : Equiv.Perm (Fin (2 * r)) ↦
           σ ⟨b, by have := k.isLt; omega⟩ = ⟨0, by omega⟩), term σ
   let slice (m : Fin (2 * r)) : Finset (Equiv.Perm (Fin (2 * r))) :=
@@ -638,32 +638,32 @@ private theorem chernPsiAt_succ_eq_smul_slice (hr : 1 ≤ r)
     rw [Equiv.symm_apply_eq, eq_comm]
   rw [hpart]
   -- Slices with `m < b` vanish because `θ_0(p) = 0`.
-  have hlt_zero (m : Fin (2 * r)) (hm : m.1 < b) : ∑ σ ∈ slice m, term σ = 0 := by
+  have hlt_zero (m : Fin (2 * r)) (hm : m.val < b) : ∑ σ ∈ slice m, term σ = 0 := by
     refine Finset.sum_eq_zero fun σ hσ ↦ ?_
     have hσm : σ m = ⟨0, by omega⟩ := (Finset.mem_filter.mp hσ).2
     ext v
-    simp only [term, ContinuousAlternatingMap.smul_apply, smul_eq_mul, castForm_apply,
-      wedgeOneList_wedge_wedgeTwoList_apply, ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
-    suffices h : ∑ τ : Equiv.Perm (Fin (b + 2 * (k.1 + 1))), (Equiv.Perm.sign τ : ℝ) *
-        ((∏ j : Fin b, chernTheta s e (σ ⟨j.1, by have := j.isLt; omega⟩) p
-          ![(v ∘ Fin.cast hb) (τ (Fin.castAdd (2 * (k.1 + 1)) j))]) * _) = 0 by
+    simp only [term, smul_apply, smul_eq_mul, castForm_apply,
+      wedgeOneList_wedge_wedgeTwoList_apply, FunLike.coe_zero, Pi.zero_apply]
+    suffices h : ∑ τ : Equiv.Perm (Fin (b + 2 * (k.val + 1))), (Equiv.Perm.sign τ : ℝ) *
+        ((∏ j : Fin b, chernTheta s e (σ ⟨j.val, by have := j.isLt; omega⟩) p
+          ![(v ∘ Fin.cast hb) (τ (Fin.castAdd (2 * (k.val + 1)) j))]) * _) = 0 by
       rw [h, mul_zero, mul_zero]
     refine Finset.sum_eq_zero fun τ _ ↦ ?_
-    have hprod : ∏ j : Fin b, chernTheta s e (σ ⟨j.1, by have := j.isLt; omega⟩) p
-        ![(v ∘ Fin.cast hb) (τ (Fin.castAdd (2 * (k.1 + 1)) j))] = 0 := by
-      refine Finset.prod_eq_zero (Finset.mem_univ (⟨m.1, hm⟩ : Fin b)) ?_
-      have heq : (⟨m.1, by omega⟩ : Fin (2 * r)) = m := Fin.ext rfl
+    have hprod : ∏ j : Fin b, chernTheta s e (σ ⟨j.val, by have := j.isLt; omega⟩) p
+        ![(v ∘ Fin.cast hb) (τ (Fin.castAdd (2 * (k.val + 1)) j))] = 0 := by
+      refine Finset.prod_eq_zero (Finset.mem_univ (⟨m.val, hm⟩ : Fin b)) ?_
+      have heq : (⟨m.val, by omega⟩ : Fin (2 * r)) = m := Fin.ext rfl
       rw [heq, hσm, hth0]; rfl
     rw [hprod, zero_mul, mul_zero]
   -- `term` is invariant under right-multiplication by `swapPair b hb c`.
-  have hterm_swapPair (c : Fin (k.1 + 1)) (σ : Equiv.Perm (Fin (2 * r))) :
+  have hterm_swapPair (c : Fin (k.val + 1)) (σ : Equiv.Perm (Fin (2 * r))) :
       term (σ * swapPair b hb c) = term σ := by
     ext v
-    simp only [term, ContinuousAlternatingMap.smul_apply, smul_eq_mul, castForm_apply,
+    simp only [term, smul_apply, smul_eq_mul, castForm_apply,
       wedgeOneList_wedge_wedgeTwoList_apply, map_mul, sign_swapPair, mul_one,
       Equiv.Perm.mul_apply, swapPair_apply_lt, swapPair_apply_pairEven, swapPair_apply_pairOdd]
     congr 2
-    let q : Equiv.Perm (Fin (b + 2 * (k.1 + 1))) := swapPair b rfl c
+    let q : Equiv.Perm (Fin (b + 2 * (k.val + 1))) := swapPair b rfl c
     refine (Equiv.sum_comp (Equiv.mulRight q) _).symm.trans ?_
     refine Finset.sum_congr rfl fun τ _ ↦ ?_
     have hsign_q : Equiv.Perm.sign q = 1 := sign_swapPair b rfl c
@@ -675,29 +675,29 @@ private theorem chernPsiAt_succ_eq_smul_slice (hr : 1 ≤ r)
       rw [Equiv.Perm.mul_apply]
       have hq := swapPair_apply_lt b rfl c j
       exact congrArg τ hq
-    · refine (Equiv.prod_comp (Equiv.swap (0 : Fin (k.1 + 1)) c) _).symm.trans ?_
+    · refine (Equiv.prod_comp (Equiv.swap (0 : Fin (k.val + 1)) c) _).symm.trans ?_
       refine Finset.prod_congr rfl fun d _ ↦ ?_
-      let d' := Equiv.swap (0 : Fin (k.1 + 1)) c d
-      have hd' : Equiv.swap (0 : Fin (k.1 + 1)) c d' = d := by
+      let d' := Equiv.swap (0 : Fin (k.val + 1)) c d
+      have hd' : Equiv.swap (0 : Fin (k.val + 1)) c d' = d := by
         dsimp [d']
         rw [← Equiv.symm_swap]
         exact Equiv.symm_apply_apply _ d
-      have hev' : q (Fin.natAdd b ⟨2 * d'.1, by have := d'.isLt; omega⟩) =
-          Fin.natAdd b ⟨2 * d.1, by have := d.isLt; omega⟩ := by
+      have hev' : q (Fin.natAdd b ⟨2 * d'.val, by have := d'.isLt; omega⟩) =
+          Fin.natAdd b ⟨2 * d.val, by have := d.isLt; omega⟩ := by
         apply Fin.ext
         simpa [q, Fin.natAdd, hd'] using congrArg Fin.val (swapPair_apply_pairEven b rfl c d')
-      have hodd' : q (Fin.natAdd b ⟨2 * d'.1 + 1, by have := d'.isLt; omega⟩) =
-          Fin.natAdd b ⟨2 * d.1 + 1, by have := d.isLt; omega⟩ := by
+      have hodd' : q (Fin.natAdd b ⟨2 * d'.val + 1, by have := d'.isLt; omega⟩) =
+          Fin.natAdd b ⟨2 * d.val + 1, by have := d.isLt; omega⟩ := by
         apply Fin.ext
         simpa [q, Fin.natAdd, hd', Nat.add_assoc] using
           congrArg Fin.val (swapPair_apply_pairOdd b rfl c d')
-      have hσ1 : σ ⟨b + 2 * (Equiv.swap (0 : Fin (k.1 + 1)) c d').1,
-          by have := (Equiv.swap (0 : Fin (k.1 + 1)) c d').isLt; omega⟩ =
-          σ ⟨b + 2 * d.1, by have := d.isLt; omega⟩ := by
+      have hσ1 : σ ⟨b + 2 * (Equiv.swap (0 : Fin (k.val + 1)) c d').val,
+          by have := (Equiv.swap (0 : Fin (k.val + 1)) c d').isLt; omega⟩ =
+          σ ⟨b + 2 * d.val, by have := d.isLt; omega⟩ := by
         congr 1; apply Fin.ext; simp [hd']
-      have hσ2 : σ ⟨b + 2 * (Equiv.swap (0 : Fin (k.1 + 1)) c d').1 + 1,
-          by have := (Equiv.swap (0 : Fin (k.1 + 1)) c d').isLt; omega⟩ =
-          σ ⟨b + 2 * d.1 + 1, by have := d.isLt; omega⟩ := by
+      have hσ2 : σ ⟨b + 2 * (Equiv.swap (0 : Fin (k.val + 1)) c d').val + 1,
+          by have := (Equiv.swap (0 : Fin (k.val + 1)) c d').isLt; omega⟩ =
+          σ ⟨b + 2 * d.val + 1, by have := d.isLt; omega⟩ := by
         congr 1; apply Fin.ext; simp [hd']
       simp only [d'] at hσ1 hσ2 hev' hodd'
       rw [hσ1, hσ2, Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, hev', hodd']
@@ -708,27 +708,27 @@ private theorem chernPsiAt_succ_eq_smul_slice (hr : 1 ≤ r)
     ext v
     have hsign_sw0 : Equiv.Perm.sign sw0 = -1 := Equiv.Perm.sign_swap (by
       intro h; have := congrArg Fin.val h; simp at this)
-    simp only [term, ContinuousAlternatingMap.smul_apply, smul_eq_mul, castForm_apply,
+    simp only [term, smul_apply, smul_eq_mul, castForm_apply,
       wedgeOneList_wedge_wedgeTwoList_apply, map_mul, hsign_sw0, Units.val_neg, Int.cast_neg,
       mul_neg_one, Equiv.Perm.mul_apply]
     have hlt (j : Fin b) :
-        sw0 ⟨j.1, by have := j.isLt; omega⟩ = ⟨j.1, by have := j.isLt; omega⟩ :=
+        sw0 ⟨j.val, by have := j.isLt; omega⟩ = ⟨j.val, by have := j.isLt; omega⟩ :=
       Equiv.swap_apply_of_ne_of_ne
         (by intro h; have := congrArg Fin.val h; simp at this; have := j.isLt; omega)
         (by intro h; have := congrArg Fin.val h; simp at this; have := j.isLt; omega)
-    have hprod_neg (τ : Equiv.Perm (Fin (b + 2 * (k.1 + 1)))) :
-        (∏ c : Fin (k.1 + 1),
-          chernOmega e (σ (sw0 ⟨b + 2 * c.1, by have := c.isLt; omega⟩))
-            (σ (sw0 ⟨b + 2 * c.1 + 1, by have := c.isLt; omega⟩)) p
-            ![(v ∘ Fin.cast hb) (τ (Fin.natAdd b ⟨2 * c.1, by have := c.isLt; omega⟩)),
+    have hprod_neg (τ : Equiv.Perm (Fin (b + 2 * (k.val + 1)))) :
+        (∏ c : Fin (k.val + 1),
+          chernOmega e (σ (sw0 ⟨b + 2 * c.val, by have := c.isLt; omega⟩))
+            (σ (sw0 ⟨b + 2 * c.val + 1, by have := c.isLt; omega⟩)) p
+            ![(v ∘ Fin.cast hb) (τ (Fin.natAdd b ⟨2 * c.val, by have := c.isLt; omega⟩)),
               (v ∘ Fin.cast hb)
-                (τ (Fin.natAdd b ⟨2 * c.1 + 1, by have := c.isLt; omega⟩))]) =
-        -(∏ c : Fin (k.1 + 1),
-          chernOmega e (σ ⟨b + 2 * c.1, by have := c.isLt; omega⟩)
-            (σ ⟨b + 2 * c.1 + 1, by have := c.isLt; omega⟩) p
-            ![(v ∘ Fin.cast hb) (τ (Fin.natAdd b ⟨2 * c.1, by have := c.isLt; omega⟩)),
+                (τ (Fin.natAdd b ⟨2 * c.val + 1, by have := c.isLt; omega⟩))]) =
+        -(∏ c : Fin (k.val + 1),
+          chernOmega e (σ ⟨b + 2 * c.val, by have := c.isLt; omega⟩)
+            (σ ⟨b + 2 * c.val + 1, by have := c.isLt; omega⟩) p
+            ![(v ∘ Fin.cast hb) (τ (Fin.natAdd b ⟨2 * c.val, by have := c.isLt; omega⟩)),
               (v ∘ Fin.cast hb)
-                (τ (Fin.natAdd b ⟨2 * c.1 + 1, by have := c.isLt; omega⟩))]) := by
+                (τ (Fin.natAdd b ⟨2 * c.val + 1, by have := c.isLt; omega⟩))]) := by
       rw [Fin.prod_univ_succ, Fin.prod_univ_succ, ← neg_mul]
       refine congrArg₂ (· * ·) ?_ ?_
       · have h0 : sw0 ⟨b + 2 * 0, by have := k.isLt; omega⟩ =
@@ -741,13 +741,13 @@ private theorem chernPsiAt_succ_eq_smul_slice (hr : 1 ≤ r)
         exact chernOmega_swap e (σ ⟨b, by have := k.isLt; omega⟩)
           (σ ⟨b + 1, by have := k.isLt; omega⟩) p _
       · refine Finset.prod_congr rfl fun c _ ↦ ?_
-        have hce : sw0 ⟨b + 2 * c.succ.1, by have := c.succ.isLt; omega⟩ =
-            ⟨b + 2 * c.succ.1, by have := c.succ.isLt; omega⟩ :=
+        have hce : sw0 ⟨b + 2 * c.succ.val, by have := c.succ.isLt; omega⟩ =
+            ⟨b + 2 * c.succ.val, by have := c.succ.isLt; omega⟩ :=
           Equiv.swap_apply_of_ne_of_ne
             (by intro h; have h1 := congrArg Fin.val h; dsimp only [Fin.val_succ] at h1; omega)
             (by intro h; have h1 := congrArg Fin.val h; dsimp only [Fin.val_succ] at h1; omega)
-        have hco : sw0 ⟨b + 2 * c.succ.1 + 1, by have := c.succ.isLt; omega⟩ =
-            ⟨b + 2 * c.succ.1 + 1, by have := c.succ.isLt; omega⟩ :=
+        have hco : sw0 ⟨b + 2 * c.succ.val + 1, by have := c.succ.isLt; omega⟩ =
+            ⟨b + 2 * c.succ.val + 1, by have := c.succ.isLt; omega⟩ :=
           Equiv.swap_apply_of_ne_of_ne
             (by intro h; have h1 := congrArg Fin.val h; dsimp only [Fin.val_succ] at h1; omega)
             (by intro h; have h1 := congrArg Fin.val h; dsimp only [Fin.val_succ] at h1; omega)
@@ -757,16 +757,16 @@ private theorem chernPsiAt_succ_eq_smul_slice (hr : 1 ≤ r)
   -- Every curvature slot `m ≥ b` has the same slice sum as `m = b`.
   have hinv (g : Equiv.Perm (Fin (2 * r))) (x : Fin (2 * r)) : g⁻¹ (g x) = x := by
     rw [← Equiv.Perm.mul_apply, inv_mul_cancel, Equiv.Perm.one_apply]
-  have hge_eq (m : Fin (2 * r)) (hm : b ≤ m.1) :
+  have hge_eq (m : Fin (2 * r)) (hm : b ≤ m.val) :
       ∑ σ ∈ slice m, term σ =
         ∑ σ ∈ slice ⟨b, by have := k.isLt; omega⟩, term σ := by
-    let c : Fin (k.1 + 1) := ⟨(m.1 - b) / 2, by have := m.isLt; omega⟩
-    by_cases hpar : (m.1 - b) % 2 = 0
-    · have hm_eq : m = ⟨b + 2 * c.1, by have := c.isLt; omega⟩ := Fin.ext (by dsimp [c]; omega)
+    let c : Fin (k.val + 1) := ⟨(m.val - b) / 2, by have := m.isLt; omega⟩
+    by_cases hpar : (m.val - b) % 2 = 0
+    · have hm_eq : m = ⟨b + 2 * c.val, by have := c.isLt; omega⟩ := Fin.ext (by dsimp [c]; omega)
       have hsp : swapPair b hb c ⟨b, by have := k.isLt; omega⟩ =
-          ⟨b + 2 * c.1, by have := c.isLt; omega⟩ := by
+          ⟨b + 2 * c.val, by have := c.isLt; omega⟩ := by
         simpa [Fin.val_zero, mul_zero, add_zero, Equiv.swap_apply_left] using
-          swapPair_apply_pairEven b hb c (0 : Fin (k.1 + 1))
+          swapPair_apply_pairEven b hb c (0 : Fin (k.val + 1))
       refine Finset.sum_bij (fun σ _ ↦ σ * swapPair b hb c) ?_ ?_ ?_ ?_
       · intro σ hσ
         simp only [slice, Finset.mem_filter, Finset.mem_univ, true_and] at hσ ⊢
@@ -777,14 +777,14 @@ private theorem chernPsiAt_succ_eq_smul_slice (hr : 1 ≤ r)
         simp only [slice, Finset.mem_filter, Finset.mem_univ, true_and] at hρ ⊢
         rw [Equiv.Perm.mul_apply, hm_eq, ← hsp, hinv, hρ]
       · intro σ _; exact (hterm_swapPair c σ).symm
-    · have hm_eq : m = ⟨b + 2 * c.1 + 1, by have := c.isLt; omega⟩ :=
+    · have hm_eq : m = ⟨b + 2 * c.val + 1, by have := c.isLt; omega⟩ :=
         Fin.ext (by dsimp [c]; omega)
       have hsw : sw0 ⟨b, by have := k.isLt; omega⟩ = ⟨b + 1, by have := k.isLt; omega⟩ :=
         Equiv.swap_apply_left _ _
       have hsp : swapPair b hb c ⟨b + 1, by have := k.isLt; omega⟩ =
-          ⟨b + 2 * c.1 + 1, by have := c.isLt; omega⟩ := by
+          ⟨b + 2 * c.val + 1, by have := c.isLt; omega⟩ := by
         simpa [Fin.val_zero, mul_zero, add_zero, Equiv.swap_apply_left] using
-          swapPair_apply_pairOdd b hb c (0 : Fin (k.1 + 1))
+          swapPair_apply_pairOdd b hb c (0 : Fin (k.val + 1))
       refine Finset.sum_bij (fun σ _ ↦ σ * swapPair b hb c * sw0) ?_ ?_ ?_ ?_
       · intro σ hσ
         simp only [slice, Finset.mem_filter, Finset.mem_univ, true_and] at hσ ⊢
@@ -798,7 +798,7 @@ private theorem chernPsiAt_succ_eq_smul_slice (hr : 1 ≤ r)
   -- Sum over `m : Fin (2 * r)`: `b` terms are zero and `2 * (k + 1)` terms equal the slice.
   set S := ∑ σ ∈ slice ⟨b, by have := k.isLt; omega⟩, term σ
   have hsum_eq : (∑ m : Fin (2 * r), ∑ σ ∈ slice m, term σ) =
-      ∑ m : Fin (2 * r), if b ≤ m.1 then S else 0 := by
+      ∑ m : Fin (2 * r), if b ≤ m.val then S else 0 := by
     refine Finset.sum_congr rfl fun m _ ↦ ?_
     split_ifs with hm
     · exact hge_eq m hm
@@ -806,18 +806,18 @@ private theorem chernPsiAt_succ_eq_smul_slice (hr : 1 ≤ r)
   rw [hsum_eq, Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const,
     ← Nat.cast_smul_eq_nsmul ℝ]
   congr 1
-  have hcard : (Finset.univ.filter (fun m : Fin (2 * r) ↦ b ≤ m.1)).card = 2 * (k.1 + 1) := by
-    have hbij : (Finset.univ.filter (fun m : Fin (2 * r) ↦ b ≤ m.1)).card =
-        (Finset.univ : Finset (Fin (2 * (k.1 + 1)))).card := by
-      refine Finset.card_bij (fun m _ ↦ ⟨m.1 - b, by have := m.isLt; omega⟩)
+  have hcard : (Finset.univ.filter (fun m : Fin (2 * r) ↦ b ≤ m.val)).card = 2 * (k.val + 1) := by
+    have hbij : (Finset.univ.filter (fun m : Fin (2 * r) ↦ b ≤ m.val)).card =
+        (Finset.univ : Finset (Fin (2 * (k.val + 1)))).card := by
+      refine Finset.card_bij (fun m _ ↦ ⟨m.val - b, by have := m.isLt; omega⟩)
         (fun _ _ ↦ Finset.mem_univ _) ?_ ?_
       · intro m₁ hm₁ m₂ hm₂ h
-        have h1 : b ≤ m₁.1 := (Finset.mem_filter.mp hm₁).2
-        have h2 : b ≤ m₂.1 := (Finset.mem_filter.mp hm₂).2
+        have h1 : b ≤ m₁.val := (Finset.mem_filter.mp hm₁).2
+        have h2 : b ≤ m₂.val := (Finset.mem_filter.mp hm₂).2
         have hval := congrArg Fin.val h
         exact Fin.ext (by dsimp at hval; omega)
       · intro d _
-        refine ⟨⟨b + d.1, by have := d.isLt; omega⟩, ?_, Fin.ext (by simp)⟩
+        refine ⟨⟨b + d.val, by have := d.isLt; omega⟩, ?_, Fin.ext (by simp)⟩
         simp
     rw [hbij, Finset.card_univ, Fintype.card_fin]
   rw [hcard]
@@ -836,9 +836,9 @@ private theorem mextDeriv_chernPhiFrame_at_center (hr : 1 ≤ r) {p : M} {R : �
     let e := normalOrthonormalFrame (𝓡 (2 * r)) M p (ball 0 R) b
     castForm (by omega : 2 * r - 1 + 1 = 2 * r)
       (mextDeriv (chernPhiFrame hr s e k)) p =
-      chernPsiAt e s ⟨k.1, by have := k.isLt; omega⟩ p -
-        (((2 * r - 2 * k.1 - 1 : ℕ) : ℝ) / ((2 * (k.1 + 1) : ℕ) : ℝ)) •
-          chernPsiAt e s ⟨k.1 + 1, by have := k.isLt; omega⟩ p := by
+      chernPsiAt e s ⟨k.val, by have := k.isLt; omega⟩ p -
+        (((2 * r - 2 * k.val - 1 : ℕ) : ℝ) / ((2 * (k.val + 1) : ℕ) : ℝ)) •
+          chernPsiAt e s ⟨k.val + 1, by have := k.isLt; omega⟩ p := by
   intro e
   set V := riemannianExp (𝓡 (2 * r)) M p '' ball 0 R
   have hV : IsOpen V := hN.isOpen_image
@@ -866,18 +866,18 @@ private theorem mextDeriv_chernPhiFrame_at_center (hr : 1 ≤ r) {p : M} {R : �
     simp only [chernU_apply, e, hN.normalOrthonormalFrame_self, ← hb0]
     rw [orthonormal_iff_ite.mp b.orthonormal]
     by_cases h : i = ⟨0, by omega⟩ <;> simp [h, eq_comm]
-  set a := 2 * (r - 1 - k.1) + 1
-  set b' := 2 * (r - (k.1 + 1))
+  set a := 2 * (r - 1 - k.val) + 1
+  set b' := 2 * (r - (k.val + 1))
   have ha_eq : a = b' + 1 := by have := k.isLt; omega
-  have ha : a + 2 * k.1 = 2 * r - 1 := by have := k.isLt; omega
-  have hb' : b' + 2 * (k.1 + 1) = 2 * r := by have := k.isLt; omega
-  have hbk : 2 * (r - k.1) = a + 1 := by have := k.isLt; omega
+  have ha : a + 2 * k.val = 2 * r - 1 := by have := k.isLt; omega
+  have hb' : b' + 2 * (k.val + 1) = 2 * r := by have := k.isLt; omega
+  have hbk : 2 * (r - k.val) = a + 1 := by have := k.isLt; omega
   let W1 (σ : Equiv.Perm (Fin (2 * r))) : RoughForm (𝓡 (2 * r)) M ℝ a :=
-    wedgeOneList a (fun j ↦ chernTheta s e (σ ⟨j.1 + 1, by have := j.isLt; omega⟩))
-  let W2 (σ : Equiv.Perm (Fin (2 * r))) : RoughForm (𝓡 (2 * r)) M ℝ (2 * k.1) :=
-    wedgeTwoList k.1 (fun c ↦
-      chernOmega e (σ ⟨a + 1 + 2 * c.1, by have := c.isLt; omega⟩)
-        (σ ⟨a + 1 + 2 * c.1 + 1, by have := c.isLt; omega⟩))
+    wedgeOneList a (fun j ↦ chernTheta s e (σ ⟨j.val + 1, by have := j.isLt; omega⟩))
+  let W2 (σ : Equiv.Perm (Fin (2 * r))) : RoughForm (𝓡 (2 * r)) M ℝ (2 * k.val) :=
+    wedgeTwoList k.val (fun c ↦
+      chernOmega e (σ ⟨a + 1 + 2 * c.val, by have := c.isLt; omega⟩)
+        (σ ⟨a + 1 + 2 * c.val + 1, by have := c.isLt; omega⟩))
   have hW1_sm (σ : Equiv.Perm (Fin (2 * r))) :
       ContMDiffAt (𝓡 (2 * r))
         ((𝓡 (2 * r)).prod
@@ -888,10 +888,10 @@ private theorem mextDeriv_chernPhiFrame_at_center (hr : 1 ≤ r) {p : M} {R : �
   have hW2_sm (σ : Equiv.Perm (Fin (2 * r))) :
       ContMDiffAt (𝓡 (2 * r))
         ((𝓡 (2 * r)).prod
-          𝓘(ℝ, (EuclideanSpace ℝ (Fin (2 * r))) [⋀^Fin (2 * k.1)]→L[ℝ] ℝ)) ∞
+          𝓘(ℝ, (EuclideanSpace ℝ (Fin (2 * r))) [⋀^Fin (2 * k.val)]→L[ℝ] ℝ)) ∞
         (fun y ↦ TotalSpace.mk'
-          ((EuclideanSpace ℝ (Fin (2 * r))) [⋀^Fin (2 * k.1)]→L[ℝ] ℝ) y (W2 σ y)) p :=
-    contMDiffAt_wedgeTwoList k.1 _ fun c ↦ contMDiffAt_chernOmega _ _ (he_at _) (he_at _)
+          ((EuclideanSpace ℝ (Fin (2 * r))) [⋀^Fin (2 * k.val)]→L[ℝ] ℝ) y (W2 σ y)) p :=
+    contMDiffAt_wedgeTwoList k.val _ fun c ↦ contMDiffAt_chernOmega _ _ (he_at _) (he_at _)
   have hW12_sm (σ : Equiv.Perm (Fin (2 * r))) :
       ContMDiffAt (𝓡 (2 * r))
         ((𝓡 (2 * r)).prod
@@ -932,16 +932,16 @@ private theorem mextDeriv_chernPhiFrame_at_center (hr : 1 ≤ r) {p : M} {R : �
   let termA (σ : Equiv.Perm (Fin (2 * r))) :
       TangentSpace (𝓡 (2 * r)) p [⋀^Fin (2 * r)]→L[ℝ] ℝ :=
     (Equiv.Perm.sign σ : ℝ) •
-      castForm (by omega : 2 * (r - k.1) + 2 * k.1 = 2 * r)
-        ((wedgeOneList (2 * (r - k.1))
-            (fun j ↦ chernTheta s e (σ ⟨j.1, by have := j.isLt; omega⟩))).wedge
-          (wedgeTwoList k.1 (fun c ↦
-            chernOmega e (σ ⟨2 * (r - k.1) + 2 * c.1, by have := c.isLt; omega⟩)
-              (σ ⟨2 * (r - k.1) + 2 * c.1 + 1, by have := c.isLt; omega⟩)))) p
+      castForm (by omega : 2 * (r - k.val) + 2 * k.val = 2 * r)
+        ((wedgeOneList (2 * (r - k.val))
+            (fun j ↦ chernTheta s e (σ ⟨j.val, by have := j.isLt; omega⟩))).wedge
+          (wedgeTwoList k.val (fun c ↦
+            chernOmega e (σ ⟨2 * (r - k.val) + 2 * c.val, by have := c.isLt; omega⟩)
+              (σ ⟨2 * (r - k.val) + 2 * c.val + 1, by have := c.isLt; omega⟩)))) p
   let termB (σ : Equiv.Perm (Fin (2 * r))) :
       TangentSpace (𝓡 (2 * r)) p [⋀^Fin (2 * r)]→L[ℝ] ℝ :=
     (Equiv.Perm.sign σ : ℝ) • (chernU s e (σ ⟨0, by omega⟩) p •
-      castForm (by omega : a + 2 * k.1 + 1 = 2 * r)
+      castForm (by omega : a + 2 * k.val + 1 = 2 * r)
         (mextDeriv ((W1 σ).wedge (W2 σ))) p)
   have hsplit : castForm (by omega : 2 * r - 1 + 1 = 2 * r)
       (mextDeriv (chernPhiFrame hr s e k)) p =
@@ -949,8 +949,8 @@ private theorem mextDeriv_chernPhiFrame_at_center (hr : 1 ≤ r) {p : M} {R : �
         (∑ σ : Equiv.Perm (Fin (2 * r)), termB σ) := by
     ext v
     rw [castForm_apply, hdPhi]
-    simp only [ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.sum_apply,
-      ContinuousAlternatingMap.smul_apply, smul_eq_mul, ← Finset.sum_add_distrib]
+    simp only [add_apply, sum_apply,
+      smul_apply, smul_eq_mul, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun σ _ ↦ ?_
     rw [mextDeriv_fun_smul ((hu_sm σ).mdifferentiableAt (by simp))
       ((hW12_sm σ).mdifferentiableAt (by simp)), mul_add]
@@ -962,43 +962,43 @@ private theorem mextDeriv_chernPhiFrame_at_center (hr : 1 ≤ r) {p : M} {R : �
           ((v ∘ Fin.cast (by omega : 2 * r - 1 + 1 = 2 * r)) ∘
             Fin.cast (by omega : 0 + 1 + (2 * r - 1) = 2 * r - 1 + 1)) =
           ((chernTheta s e (σ ⟨0, by omega⟩)).wedge ((W1 σ).wedge (W2 σ))) p
-            (v ∘ Fin.cast (by omega : 1 + (a + 2 * k.1) = 2 * r)) := by
+            (v ∘ Fin.cast (by omega : 1 + (a + 2 * k.val) = 2 * r)) := by
         rw [wedge_castForm_right ha]
         simp only [RoughForm.wedge_apply, hdu_eq, Function.comp_def, Fin.cast_cast]
       rw [h1]
       have hassoc := RoughForm.wedge_assoc (chernTheta s e (σ ⟨0, by omega⟩)) (W1 σ) (W2 σ) p
-        (v ∘ Fin.cast (by omega : 1 + a + 2 * k.1 = 2 * r))
+        (v ∘ Fin.cast (by omega : 1 + a + 2 * k.val = 2 * r))
       have h2 : ((chernTheta s e (σ ⟨0, by omega⟩)).wedge ((W1 σ).wedge (W2 σ))) p
-          (v ∘ Fin.cast (by omega : 1 + (a + 2 * k.1) = 2 * r)) =
+          (v ∘ Fin.cast (by omega : 1 + (a + 2 * k.val) = 2 * r)) =
           (((chernTheta s e (σ ⟨0, by omega⟩)).wedge (W1 σ)).wedge (W2 σ)) p
-            (v ∘ Fin.cast (by omega : 1 + a + 2 * k.1 = 2 * r)) := by
+            (v ∘ Fin.cast (by omega : 1 + a + 2 * k.val = 2 * r)) := by
         simpa [Function.comp_def] using hassoc.symm
       rw [h2]
       change _ = castForm _ _ p v
       rw [castForm_apply]
       have hcons : Fin.cons (chernTheta s e (σ ⟨0, by omega⟩))
-          (fun j : Fin a ↦ chernTheta s e (σ ⟨j.1 + 1, by have := j.isLt; omega⟩)) =
-          fun j : Fin (a + 1) ↦ chernTheta s e (σ ⟨j.1, by have := j.isLt; omega⟩) := by
+          (fun j : Fin a ↦ chernTheta s e (σ ⟨j.val + 1, by have := j.isLt; omega⟩)) =
+          fun j : Fin (a + 1) ↦ chernTheta s e (σ ⟨j.val, by have := j.isLt; omega⟩) := by
         funext j; refine Fin.cases ?_ ?_ j <;> simp
-      have hW2_eq : W2 σ = wedgeTwoList k.1 (fun c ↦
-          chernOmega e (σ ⟨2 * (r - k.1) + 2 * c.1, by have := c.isLt; omega⟩)
-            (σ ⟨2 * (r - k.1) + 2 * c.1 + 1, by have := c.isLt; omega⟩)) := by
+      have hW2_eq : W2 σ = wedgeTwoList k.val (fun c ↦
+          chernOmega e (σ ⟨2 * (r - k.val) + 2 * c.val, by have := c.isLt; omega⟩)
+            (σ ⟨2 * (r - k.val) + 2 * c.val + 1, by have := c.isLt; omega⟩)) := by
         dsimp [W2]; congr 1; funext c; congr 2 <;> (ext; simp; omega)
       rw [hW2_eq]
       have hW1_rhs :
-          wedgeOneList (2 * (r - k.1))
-            (fun j ↦ chernTheta s e (σ ⟨j.1, by have := j.isLt; omega⟩)) =
+          wedgeOneList (2 * (r - k.val))
+            (fun j ↦ chernTheta s e (σ ⟨j.val, by have := j.isLt; omega⟩)) =
           castForm hbk.symm
             (wedgeOneList (a + 1)
-              (fun j ↦ chernTheta s e (σ ⟨j.1, by have := j.isLt; omega⟩))) :=
+              (fun j ↦ chernTheta s e (σ ⟨j.val, by have := j.isLt; omega⟩))) :=
         wedgeOneList_eq_castForm hbk _ _ (fun _ ↦ rfl)
       rw [hW1_rhs, RoughForm.wedge_apply, RoughForm.wedge_apply]
-      have hfac0 : ((1 + a).factorial : ℝ) = ((2 * (r - k.1)).factorial : ℝ) :=
-        congrArg (fun n ↦ (n.factorial : ℝ)) (by omega : 1 + a = 2 * (r - k.1))
+      have hfac0 : ((1 + a).factorial : ℝ) = ((2 * (r - k.val)).factorial : ℝ) :=
+        congrArg (fun n ↦ (n.factorial : ℝ)) (by omega : 1 + a = 2 * (r - k.val))
       rw [hfac0]
       congr 1
       let eperm := Equiv.permCongr
-        (finCongr (by omega : 2 * (r - k.1) + 2 * k.1 = 1 + a + 2 * k.1))
+        (finCongr (by omega : 2 * (r - k.val) + 2 * k.val = 1 + a + 2 * k.val))
       refine (Equiv.sum_comp eperm _).symm.trans ?_
       refine Finset.sum_congr rfl fun τ _ ↦ ?_
       rw [Equiv.Perm.sign_permCongr]
@@ -1006,9 +1006,9 @@ private theorem mextDeriv_chernPhiFrame_at_center (hr : 1 ≤ r) {p : M} {R : �
       refine congrArg₂ (· * ·) ?_ ?_
       · rw [castForm_apply]
         have hone := one_wedge_wedgeOneList a (chernTheta s e (σ ⟨0, by omega⟩))
-          (fun j ↦ chernTheta s e (σ ⟨j.1 + 1, by have := j.isLt; omega⟩)) p
-          ((fun i ↦ (v ∘ Fin.cast (by omega : 2 * (r - k.1) + 2 * k.1 = 2 * r))
-              (τ (Fin.castAdd (2 * k.1) i))) ∘ Fin.cast hbk.symm)
+          (fun j ↦ chernTheta s e (σ ⟨j.val + 1, by have := j.isLt; omega⟩)) p
+          ((fun i ↦ (v ∘ Fin.cast (by omega : 2 * (r - k.val) + 2 * k.val = 2 * r))
+              (τ (Fin.castAdd (2 * k.val) i))) ∘ Fin.cast hbk.symm)
         rw [hcons] at hone
         rw [← hone]
         congr 1
@@ -1019,7 +1019,7 @@ private theorem mextDeriv_chernPhiFrame_at_center (hr : 1 ≤ r) {p : M} {R : �
         exact congrArg Fin.val (congrArg τ (Fin.ext (by
           simp only [finCongr_symm, finCongr_apply, Fin.val_cast, Fin.val_natAdd]; omega)))
     · -- Term B: `u_{σ 0} * d(castForm ha (W1 ∧ W2))`.
-      simp only [termB, ContinuousAlternatingMap.smul_apply, smul_eq_mul, castForm_apply]
+      simp only [termB, smul_apply, smul_eq_mul, castForm_apply]
       rw [mextDeriv_castForm ha]
       simp only [Function.comp_def, Fin.cast_cast]
   -- Evaluate `∑ σ, termB σ` in terms of the slice sum for `Ψ_{k+1}`.
@@ -1027,10 +1027,10 @@ private theorem mextDeriv_chernPhiFrame_at_center (hr : 1 ≤ r) {p : M} {R : �
       TangentSpace (𝓡 (2 * r)) p [⋀^Fin (2 * r)]→L[ℝ] ℝ :=
     (Equiv.Perm.sign ρ : ℝ) •
       castForm hb'
-        ((wedgeOneList b' (fun j ↦ chernTheta s e (ρ ⟨j.1, by have := j.isLt; omega⟩))).wedge
-          (wedgeTwoList (k.1 + 1) (fun c ↦
-            chernOmega e (ρ ⟨b' + 2 * c.1, by have := c.isLt; omega⟩)
-              (ρ ⟨b' + 2 * c.1 + 1, by have := c.isLt; omega⟩)))) p
+        ((wedgeOneList b' (fun j ↦ chernTheta s e (ρ ⟨j.val, by have := j.isLt; omega⟩))).wedge
+          (wedgeTwoList (k.val + 1) (fun c ↦
+            chernOmega e (ρ ⟨b' + 2 * c.val, by have := c.isLt; omega⟩)
+              (ρ ⟨b' + 2 * c.val + 1, by have := c.isLt; omega⟩)))) p
   have hB_eq : (∑ σ : Equiv.Perm (Fin (2 * r)), termB σ) =
       -((a : ℝ) • ∑ ρ ∈ Finset.univ.filter (fun ρ : Equiv.Perm (Fin (2 * r)) ↦
           ρ ⟨b', by have := k.isLt; omega⟩ = ⟨0, by omega⟩), sliceTerm ρ) := by
@@ -1050,53 +1050,53 @@ private theorem mextDeriv_chernPhiFrame_at_center (hr : 1 ≤ r) {p : M} {R : �
         termB σ =
           -∑ i : Fin (b' + 1), sliceTerm (σ * shiftPerm b' (by have := k.isLt; omega) i) := by
       ext v
-      simp only [termB, hu_at, hσ, ↓reduceIte, one_smul, ContinuousAlternatingMap.smul_apply,
-        smul_eq_mul, castForm_apply, ContinuousAlternatingMap.neg_apply,
-        ContinuousAlternatingMap.sum_apply]
+      simp only [termB, hu_at, hσ, ↓reduceIte, one_smul, smul_apply,
+        smul_eq_mul, castForm_apply, neg_apply,
+        sum_apply]
       rw [mextDeriv_wedge ((hW1_sm σ).mdifferentiableAt (by simp))
         ((hW2_sm σ).mdifferentiableAt (by simp))]
       have hdW2 : mextDeriv (W2 σ) p = 0 :=
-        mextDeriv_wedgeTwoList_eq_zero k.1 _
+        mextDeriv_wedgeTwoList_eq_zero k.val _
           (fun c ↦ (contMDiffAt_chernOmega _ _ (he_at _) (he_at _)).of_le (by simp))
           (fun c ↦ mextDeriv_chernOmega_center b hN _ _)
       have hsecond0 : ((W1 σ).wedge (mextDeriv (W2 σ))) p
-          ((v ∘ Fin.cast (by omega : a + 2 * k.1 + 1 = 2 * r)) ∘
-            Fin.cast (by omega : a + (2 * k.1 + 1) = a + 2 * k.1 + 1)) = 0 := by
+          ((v ∘ Fin.cast (by omega : a + 2 * k.val + 1 = 2 * r)) ∘
+            Fin.cast (by omega : a + (2 * k.val + 1) = a + 2 * k.val + 1)) = 0 := by
         simp [RoughForm.wedge_apply, hdW2]
       rw [hsecond0, smul_zero, add_zero]
       have hW1_eq : W1 σ =
           castForm ha_eq.symm
             (wedgeOneList (b' + 1) (fun j ↦
-              chernTheta s e (σ ⟨j.1 + 1, by have := j.isLt; omega⟩))) :=
+              chernTheta s e (σ ⟨j.val + 1, by have := j.isLt; omega⟩))) :=
         wedgeOneList_eq_castForm ha_eq _ _ (fun _ ↦ rfl)
       have hdW1_val (u : Fin (a + 1) → TangentSpace (𝓡 (2 * r)) p) :
           mextDeriv (W1 σ) p u =
-            ∑ i : Fin (b' + 1), (-1 : ℝ) ^ i.1 *
+            ∑ i : Fin (b' + 1), (-1 : ℝ) ^ i.val *
               ((wedgeOneList b' (fun j ↦
-                  chernTheta s e (σ ⟨(i.succAbove j).1 + 1,
+                  chernTheta s e (σ ⟨(i.succAbove j).val + 1,
                     by have := (i.succAbove j).isLt; omega⟩))).wedge
-                (mextDeriv (chernTheta s e (σ ⟨i.1 + 1, by have := i.isLt; omega⟩)))) p
+                (mextDeriv (chernTheta s e (σ ⟨i.val + 1, by have := i.isLt; omega⟩)))) p
                 (u ∘ Fin.cast (by omega : b' + 2 = a + 1)) := by
         rw [hW1_eq, mextDeriv_castForm ha_eq.symm,
           mextDeriv_wedgeOneList_succ b' _ (fun j ↦
             (contMDiffAt_chernTheta hU hpU _ hs (he_at _)).of_le (by simp))]
       have hwedge_sum :
           ((mextDeriv (W1 σ)).wedge (W2 σ)) p
-            ((v ∘ Fin.cast (by omega : a + 2 * k.1 + 1 = 2 * r)) ∘
-              Fin.cast (by omega : a + 1 + 2 * k.1 = a + 2 * k.1 + 1)) =
-            ∑ i : Fin (b' + 1), (-1 : ℝ) ^ i.1 *
+            ((v ∘ Fin.cast (by omega : a + 2 * k.val + 1 = 2 * r)) ∘
+              Fin.cast (by omega : a + 1 + 2 * k.val = a + 2 * k.val + 1)) =
+            ∑ i : Fin (b' + 1), (-1 : ℝ) ^ i.val *
               ((((wedgeOneList b' (fun j ↦
-                    chernTheta s e (σ ⟨(i.succAbove j).1 + 1,
+                    chernTheta s e (σ ⟨(i.succAbove j).val + 1,
                       by have := (i.succAbove j).isLt; omega⟩))).wedge
-                  (mextDeriv (chernTheta s e (σ ⟨i.1 + 1, by have := i.isLt; omega⟩)))).wedge
-                (W2 σ)) p (v ∘ Fin.cast (by omega : b' + 2 + 2 * k.1 = 2 * r))) := by
+                  (mextDeriv (chernTheta s e (σ ⟨i.val + 1, by have := i.isLt; omega⟩)))).wedge
+                (W2 σ)) p (v ∘ Fin.cast (by omega : b' + 2 + 2 * k.val = 2 * r))) := by
         rw [RoughForm.wedge_apply, smul_eq_mul]
         simp_rw [Units.smul_def, zsmul_eq_mul, hdW1_val, Finset.sum_mul, Finset.mul_sum]
         rw [Finset.sum_comm]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         rw [RoughForm.wedge_apply, smul_eq_mul, Finset.mul_sum, Finset.mul_sum]
         let eperm := Equiv.permCongr
-          (finCongr (by omega : b' + 2 + 2 * k.1 = a + 1 + 2 * k.1))
+          (finCongr (by omega : b' + 2 + 2 * k.val = a + 1 + 2 * k.val))
         refine (Equiv.sum_comp eperm _).symm.trans ?_
         refine Finset.sum_congr rfl fun τ _ ↦ ?_
         rw [Equiv.Perm.sign_permCongr]
@@ -1118,45 +1118,45 @@ private theorem mextDeriv_chernPhiFrame_at_center (hr : 1 ≤ r) {p : M} {R : �
       -- Rewrite each `i`-summand via `d θ = -Ω_{0, ·}`, `two_wedge_wedgeTwoList`, `shiftPerm`.
       let pPerm : Equiv.Perm (Fin (2 * r)) := shiftPerm (m := 2 * r) b' (by have := k.isLt; omega) i
       have hsignP : (Equiv.Perm.sign (σ * pPerm) : ℝ) =
-          (Equiv.Perm.sign σ : ℝ) * (-1 : ℝ) ^ i.1 := by
+          (Equiv.Perm.sign σ : ℝ) * (-1 : ℝ) ^ i.val := by
         rw [map_mul, sign_shiftPerm]
         simp only [Units.val_mul, Units.val_pow_eq_pow_val, Units.val_neg, Units.val_one,
           Int.cast_mul, Int.cast_pow, Int.cast_neg, Int.cast_one]
-      have hdth : mextDeriv (chernTheta s e (σ ⟨i.1 + 1, by have := i.isLt; omega⟩)) p =
+      have hdth : mextDeriv (chernTheta s e (σ ⟨i.val + 1, by have := i.isLt; omega⟩)) p =
           -chernOmega e ((σ * pPerm) ⟨b', by have := k.isLt; omega⟩)
             ((σ * pPerm) ⟨b' + 1, by have := k.isLt; omega⟩) p := by
         rw [mextDeriv_chernTheta_center (hr := hr) hU hpU b hN hs hb0, Equiv.Perm.mul_apply,
           Equiv.Perm.mul_apply, shiftPerm_apply_b, shiftPerm_apply_b_succ, hσ]
       have hinner :
           ((((wedgeOneList b' (fun j ↦
-                chernTheta s e (σ ⟨(i.succAbove j).1 + 1,
+                chernTheta s e (σ ⟨(i.succAbove j).val + 1,
                   by have := (i.succAbove j).isLt; omega⟩))).wedge
-              (mextDeriv (chernTheta s e (σ ⟨i.1 + 1, by have := i.isLt; omega⟩)))).wedge
-            (W2 σ)) p (v ∘ Fin.cast (by omega : b' + 2 + 2 * k.1 = 2 * r))) =
+              (mextDeriv (chernTheta s e (σ ⟨i.val + 1, by have := i.isLt; omega⟩)))).wedge
+            (W2 σ)) p (v ∘ Fin.cast (by omega : b' + 2 + 2 * k.val = 2 * r))) =
           -(((wedgeOneList b' (fun j ↦
-                chernTheta s e ((σ * pPerm) ⟨j.1, by have := j.isLt; omega⟩))).wedge
-              (wedgeTwoList (k.1 + 1) (fun c ↦
-                chernOmega e ((σ * pPerm) ⟨b' + 2 * c.1, by have := c.isLt; omega⟩)
-                  ((σ * pPerm) ⟨b' + 2 * c.1 + 1, by have := c.isLt; omega⟩)))) p
+                chernTheta s e ((σ * pPerm) ⟨j.val, by have := j.isLt; omega⟩))).wedge
+              (wedgeTwoList (k.val + 1) (fun c ↦
+                chernOmega e ((σ * pPerm) ⟨b' + 2 * c.val, by have := c.isLt; omega⟩)
+                  ((σ * pPerm) ⟨b' + 2 * c.val + 1, by have := c.isLt; omega⟩)))) p
               (v ∘ Fin.cast hb')) := by
         have hneg_pull :
             ((((wedgeOneList b' (fun j ↦
-                  chernTheta s e (σ ⟨(i.succAbove j).1 + 1,
+                  chernTheta s e (σ ⟨(i.succAbove j).val + 1,
                     by have := (i.succAbove j).isLt; omega⟩))).wedge
-                (mextDeriv (chernTheta s e (σ ⟨i.1 + 1, by have := i.isLt; omega⟩)))).wedge
-              (W2 σ)) p (v ∘ Fin.cast (by omega : b' + 2 + 2 * k.1 = 2 * r))) =
+                (mextDeriv (chernTheta s e (σ ⟨i.val + 1, by have := i.isLt; omega⟩)))).wedge
+              (W2 σ)) p (v ∘ Fin.cast (by omega : b' + 2 + 2 * k.val = 2 * r))) =
             -((((wedgeOneList b' (fun j ↦
-                  chernTheta s e ((σ * pPerm) ⟨j.1, by have := j.isLt; omega⟩))).wedge
+                  chernTheta s e ((σ * pPerm) ⟨j.val, by have := j.isLt; omega⟩))).wedge
                 (chernOmega e ((σ * pPerm) ⟨b', by have := k.isLt; omega⟩)
                   ((σ * pPerm) ⟨b' + 1, by have := k.isLt; omega⟩))).wedge
-              (W2 σ)) p (v ∘ Fin.cast (by omega : b' + 2 + 2 * k.1 = 2 * r))) := by
-          have hw1_eq : (fun j : Fin b' ↦ chernTheta s e (σ ⟨(i.succAbove j).1 + 1,
+              (W2 σ)) p (v ∘ Fin.cast (by omega : b' + 2 + 2 * k.val = 2 * r))) := by
+          have hw1_eq : (fun j : Fin b' ↦ chernTheta s e (σ ⟨(i.succAbove j).val + 1,
               by have := (i.succAbove j).isLt; omega⟩)) =
               fun j : Fin b' ↦
-                chernTheta s e ((σ * pPerm) ⟨j.1, by have := j.isLt; omega⟩) := by
+                chernTheta s e ((σ * pPerm) ⟨j.val, by have := j.isLt; omega⟩) := by
             funext j; rw [Equiv.Perm.mul_apply, shiftPerm_apply_lt]
           rw [hw1_eq]
-          simp only [RoughForm.wedge_apply, hdth, ContinuousAlternatingMap.neg_apply,
+          simp only [RoughForm.wedge_apply, hdth, neg_apply,
             mul_neg, neg_mul, Finset.sum_neg_distrib, smul_neg]
         rw [hneg_pull]
         congr 1
@@ -1164,51 +1164,51 @@ private theorem mextDeriv_chernPhiFrame_at_center (hr : 1 ≤ r) {p : M} {R : �
         have hcons2 : Fin.cons
             (chernOmega e ((σ * pPerm) ⟨b', by have := k.isLt; omega⟩)
               ((σ * pPerm) ⟨b' + 1, by have := k.isLt; omega⟩))
-            (fun c : Fin k.1 ↦
-              chernOmega e (σ ⟨a + 1 + 2 * c.1, by have := c.isLt; omega⟩)
-                (σ ⟨a + 1 + 2 * c.1 + 1, by have := c.isLt; omega⟩)) =
-            fun c : Fin (k.1 + 1) ↦
-              chernOmega e ((σ * pPerm) ⟨b' + 2 * c.1, by have := c.isLt; omega⟩)
-                ((σ * pPerm) ⟨b' + 2 * c.1 + 1, by have := c.isLt; omega⟩) := by
+            (fun c : Fin k.val ↦
+              chernOmega e (σ ⟨a + 1 + 2 * c.val, by have := c.isLt; omega⟩)
+                (σ ⟨a + 1 + 2 * c.val + 1, by have := c.isLt; omega⟩)) =
+            fun c : Fin (k.val + 1) ↦
+              chernOmega e ((σ * pPerm) ⟨b' + 2 * c.val, by have := c.isLt; omega⟩)
+                ((σ * pPerm) ⟨b' + 2 * c.val + 1, by have := c.isLt; omega⟩) := by
           funext c
           refine Fin.cases ?_ ?_ c
           · simp
           · intro c'
             simp only [Fin.cons_succ, Fin.val_succ, Equiv.Perm.mul_apply]
-            have h1 : pPerm ⟨b' + 2 * (c'.1 + 1), by have := c'.isLt; omega⟩ =
-                ⟨a + 1 + 2 * c'.1, by have := c'.isLt; omega⟩ := by
-              rw [shiftPerm_apply_ge _ _ _ _ (by change b' + 2 ≤ b' + 2 * (c'.1 + 1); omega)]
+            have h1 : pPerm ⟨b' + 2 * (c'.val + 1), by have := c'.isLt; omega⟩ =
+                ⟨a + 1 + 2 * c'.val, by have := c'.isLt; omega⟩ := by
+              rw [shiftPerm_apply_ge _ _ _ _ (by change b' + 2 ≤ b' + 2 * (c'.val + 1); omega)]
               ext; dsimp; omega
-            have h2 : pPerm ⟨b' + 2 * (c'.1 + 1) + 1, by have := c'.isLt; omega⟩ =
-                ⟨a + 1 + 2 * c'.1 + 1, by have := c'.isLt; omega⟩ := by
-              rw [shiftPerm_apply_ge _ _ _ _ (by change b' + 2 ≤ b' + 2 * (c'.1 + 1) + 1; omega)]
+            have h2 : pPerm ⟨b' + 2 * (c'.val + 1) + 1, by have := c'.isLt; omega⟩ =
+                ⟨a + 1 + 2 * c'.val + 1, by have := c'.isLt; omega⟩ := by
+              rw [shiftPerm_apply_ge _ _ _ _ (by change b' + 2 ≤ b' + 2 * (c'.val + 1) + 1; omega)]
               ext; dsimp; omega
             rw [h1, h2]
         rw [RoughForm.wedge_apply, RoughForm.wedge_apply]
-        have hfac2 : ((2 + 2 * k.1).factorial : ℝ) = ((2 * (k.1 + 1)).factorial : ℝ) :=
+        have hfac2 : ((2 + 2 * k.val).factorial : ℝ) = ((2 * (k.val + 1)).factorial : ℝ) :=
           congrArg (fun n : ℕ ↦ (n.factorial : ℝ)) (by omega)
         rw [hfac2]
         congr 1
         let eperm := Equiv.permCongr
-          (finCongr (by omega : b' + 2 * (k.1 + 1) = b' + (2 + 2 * k.1)))
+          (finCongr (by omega : b' + 2 * (k.val + 1) = b' + (2 + 2 * k.val)))
         refine (Equiv.sum_comp eperm _).symm.trans ?_
         refine Finset.sum_congr rfl fun τ _ ↦ ?_
         rw [Equiv.Perm.sign_permCongr]
         congr 1
         refine congrArg₂ (· * ·) ?_ ?_
         · congr 1
-        · have htwo := two_wedge_wedgeTwoList k.1
+        · have htwo := two_wedge_wedgeTwoList k.val
             (chernOmega e ((σ * pPerm) ⟨b', by have := k.isLt; omega⟩)
               ((σ * pPerm) ⟨b' + 1, by have := k.isLt; omega⟩))
-            (fun c ↦ chernOmega e (σ ⟨a + 1 + 2 * c.1, by have := c.isLt; omega⟩)
-              (σ ⟨a + 1 + 2 * c.1 + 1, by have := c.isLt; omega⟩)) p
+            (fun c ↦ chernOmega e (σ ⟨a + 1 + 2 * c.val, by have := c.isLt; omega⟩)
+              (σ ⟨a + 1 + 2 * c.val + 1, by have := c.isLt; omega⟩)) p
             (fun j ↦ (v ∘ Fin.cast hb') (τ (Fin.natAdd b' j)))
           rw [hcons2] at htwo
           rw [← htwo]
           congr 1
       rw [hinner]
       change _ = -(sliceTerm (σ * pPerm) v)
-      simp only [sliceTerm, ContinuousAlternatingMap.smul_apply, smul_eq_mul, castForm_apply,
+      simp only [sliceTerm, smul_apply, smul_eq_mul, castForm_apply,
         hsignP]
       ring
     rw [Finset.sum_congr rfl fun σ hσ ↦ htermB_val σ (Finset.mem_filter.mp hσ).2,
@@ -1238,49 +1238,49 @@ private theorem mextDeriv_chernPhiFrame_at_center (hr : 1 ≤ r) {p : M} {R : �
       ← Nat.cast_smul_eq_nsmul ℝ, ha_eq]
   -- Combine Term A (`= Ψ_k`) and Term B (`= -(a / (2 * (k + 1))) • Ψ_{k+1}`).
   rw [hsplit, hB_eq, chernPsiAt_succ_eq_smul_slice hr e s p k hth0, smul_smul]
-  have hk_ne : ((2 * (k.1 + 1) : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-  have hcoeff : (((2 * r - 2 * k.1 - 1 : ℕ) : ℝ) / ((2 * (k.1 + 1) : ℕ) : ℝ)) *
-      ((2 * (k.1 + 1) : ℕ) : ℝ) = (a : ℝ) := by
+  have hk_ne : ((2 * (k.val + 1) : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+  have hcoeff : (((2 * r - 2 * k.val - 1 : ℕ) : ℝ) / ((2 * (k.val + 1) : ℕ) : ℝ)) *
+      ((2 * (k.val + 1) : ℕ) : ℝ) = (a : ℝ) := by
     rw [div_mul_cancel₀ _ hk_ne]
     congr 1; have := k.isLt; omega
   rw [hcoeff, sub_eq_add_neg]
   rfl
 
 /-- Algebraic recurrence relating consecutive Chern coefficients `c_k` and `c_{k+1}`. -/
-private theorem chernCoeff_mul_ratio (k : Fin r) (hk : k.1 + 1 < r) :
-    chernCoeff r k * (((2 * r - 2 * k.1 - 1 : ℕ) : ℝ) / ((2 * (k.1 + 1) : ℕ) : ℝ)) =
-      chernCoeff r ⟨k.1 + 1, hk⟩ := by
+private theorem chernCoeff_mul_ratio (k : Fin r) (hk : k.val + 1 < r) :
+    chernCoeff r k * (((2 * r - 2 * k.val - 1 : ℕ) : ℝ) / ((2 * (k.val + 1) : ℕ) : ℝ)) =
+      chernCoeff r ⟨k.val + 1, hk⟩ := by
   simp only [chernCoeff_def]
-  have hm1 : r - 1 - k.1 = (r - 1 - (k.1 + 1)) + 1 := by omega
-  have hm2 : 2 * r - 2 * k.1 - 1 = (2 * r - 2 * (k.1 + 1) - 1) + 2 := by omega
-  have hfac1 : ((r - 1 - k.1).factorial : ℝ) =
-      ((r - 1 - (k.1 + 1) + 1 : ℕ) : ℝ) * ((r - 1 - (k.1 + 1)).factorial : ℝ) := by
+  have hm1 : r - 1 - k.val = (r - 1 - (k.val + 1)) + 1 := by omega
+  have hm2 : 2 * r - 2 * k.val - 1 = (2 * r - 2 * (k.val + 1) - 1) + 2 := by omega
+  have hfac1 : ((r - 1 - k.val).factorial : ℝ) =
+      ((r - 1 - (k.val + 1) + 1 : ℕ) : ℝ) * ((r - 1 - (k.val + 1)).factorial : ℝ) := by
     rw [hm1, Nat.factorial_succ, Nat.cast_mul]
-  have hfac2 : ((2 * r - 2 * k.1 - 1).factorial : ℝ) =
-      ((2 * r - 2 * (k.1 + 1) - 1 + 2 : ℕ) : ℝ) *
-        ((2 * r - 2 * (k.1 + 1) - 1 + 1 : ℕ) : ℝ) *
-        ((2 * r - 2 * (k.1 + 1) - 1).factorial : ℝ) := by
+  have hfac2 : ((2 * r - 2 * k.val - 1).factorial : ℝ) =
+      ((2 * r - 2 * (k.val + 1) - 1 + 2 : ℕ) : ℝ) *
+        ((2 * r - 2 * (k.val + 1) - 1 + 1 : ℕ) : ℝ) *
+        ((2 * r - 2 * (k.val + 1) - 1).factorial : ℝ) := by
     rw [hm2, Nat.factorial_succ, Nat.factorial_succ, Nat.cast_mul, Nat.cast_mul, mul_assoc]
-  have hfack : ((k.1 + 1).factorial : ℝ) = ((k.1 + 1 : ℕ) : ℝ) * (k.1.factorial : ℝ) := by
+  have hfack : ((k.val + 1).factorial : ℝ) = ((k.val + 1 : ℕ) : ℝ) * (k.val.factorial : ℝ) := by
     rw [Nat.factorial_succ, Nat.cast_mul]
-  have hpow : (2 : ℝ) ^ (2 * (k.1 + 1) + 1) = (2 : ℝ) ^ (2 * k.1 + 1) * 4 := by
-    rw [show 2 * (k.1 + 1) + 1 = (2 * k.1 + 1) + 2 by omega, pow_add]; norm_num
-  have h2k : ((2 * (k.1 + 1) : ℕ) : ℝ) = 2 * ((k.1 + 1 : ℕ) : ℝ) := by push_cast; ring
-  have heq_odd : ((2 * r - 2 * k.1 - 1 : ℕ) : ℝ) =
-      ((2 * r - 2 * (k.1 + 1) - 1 + 2 : ℕ) : ℝ) := by congr 1
-  have heq_even : ((2 * r - 2 * (k.1 + 1) - 1 + 1 : ℕ) : ℝ) =
-      2 * ((r - 1 - (k.1 + 1) + 1 : ℕ) : ℝ) := by
-    have : 2 * r - 2 * (k.1 + 1) - 1 + 1 = 2 * (r - 1 - (k.1 + 1) + 1) := by omega
+  have hpow : (2 : ℝ) ^ (2 * (k.val + 1) + 1) = (2 : ℝ) ^ (2 * k.val + 1) * 4 := by
+    rw [show 2 * (k.val + 1) + 1 = (2 * k.val + 1) + 2 by omega, pow_add]; norm_num
+  have h2k : ((2 * (k.val + 1) : ℕ) : ℝ) = 2 * ((k.val + 1 : ℕ) : ℝ) := by push_cast; ring
+  have heq_odd : ((2 * r - 2 * k.val - 1 : ℕ) : ℝ) =
+      ((2 * r - 2 * (k.val + 1) - 1 + 2 : ℕ) : ℝ) := by congr 1
+  have heq_even : ((2 * r - 2 * (k.val + 1) - 1 + 1 : ℕ) : ℝ) =
+      2 * ((r - 1 - (k.val + 1) + 1 : ℕ) : ℝ) := by
+    have : 2 * r - 2 * (k.val + 1) - 1 + 1 = 2 * (r - 1 - (k.val + 1) + 1) := by omega
     rw [this]; push_cast; ring
   rw [hfac1, hfac2, hfack, hpow, h2k, heq_odd, heq_even]
-  have hne1 : (2 : ℝ) ^ (2 * k.1 + 1) ≠ 0 := pow_ne_zero _ two_ne_zero
+  have hne1 : (2 : ℝ) ^ (2 * k.val + 1) ≠ 0 := pow_ne_zero _ two_ne_zero
   have hne2 : Real.pi ^ r ≠ 0 := pow_ne_zero _ Real.pi_ne_zero
-  have hne3 : (k.1.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-  have hne4 : ((2 * r - 2 * (k.1 + 1) - 1).factorial : ℝ) ≠ 0 :=
+  have hne3 : (k.val.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
+  have hne4 : ((2 * r - 2 * (k.val + 1) - 1).factorial : ℝ) ≠ 0 :=
     Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-  have hne5 : ((k.1 + 1 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-  have hne6 : ((r - 1 - (k.1 + 1) + 1 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-  have hne7 : ((2 * r - 2 * (k.1 + 1) - 1 + 2 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+  have hne5 : ((k.val + 1 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+  have hne6 : ((r - 1 - (k.val + 1) + 1 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+  have hne7 : ((2 * r - 2 * (k.val + 1) - 1 + 2 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   field_simp
   norm_num
 
@@ -1356,29 +1356,29 @@ theorem mextDeriv_chernTransgressionForm
   have hrec (k : Fin r) :
       chernCoeff r k •
         castForm (by omega : 2 * r - 1 + 1 = 2 * r) (mextDeriv (chernPhiFrame hr s e k)) x =
-      chernCoeff r k • chernPsiAt e s ⟨k.1, by have := k.isLt; omega⟩ x -
+      chernCoeff r k • chernPsiAt e s ⟨k.val, by have := k.isLt; omega⟩ x -
         (chernCoeff r k *
-          (((2 * r - 2 * k.1 - 1 : ℕ) : ℝ) / ((2 * (k.1 + 1) : ℕ) : ℝ))) •
-          chernPsiAt e s ⟨k.1 + 1, by have := k.isLt; omega⟩ x := by
+          (((2 * r - 2 * k.val - 1 : ℕ) : ℝ) / ((2 * (k.val + 1) : ℕ) : ℝ))) •
+          chernPsiAt e s ⟨k.val + 1, by have := k.isLt; omega⟩ x := by
     rw [mextDeriv_chernPhiFrame_at_center hr hU hx b hN hs hunit hb0 k, smul_sub, smul_smul]
   simp_rw [hrec]
   let F : Fin (r + 1) → TangentSpace (𝓡 (2 * r)) x [⋀^Fin (2 * r)]→L[ℝ] ℝ := fun j ↦
-    if hj : j.1 < r then chernCoeff r ⟨j.1, hj⟩ • chernPsiAt e s j x
+    if hj : j.val < r then chernCoeff r ⟨j.val, hj⟩ • chernPsiAt e s j x
     else (1 / ((2 : ℝ) ^ (2 * r) * Real.pi ^ r * (r.factorial : ℝ))) • chernPsiAt e s j x
   have hstep (k : Fin r) :
-      chernCoeff r k • chernPsiAt e s ⟨k.1, by have := k.isLt; omega⟩ x -
+      chernCoeff r k • chernPsiAt e s ⟨k.val, by have := k.isLt; omega⟩ x -
         (chernCoeff r k *
-          (((2 * r - 2 * k.1 - 1 : ℕ) : ℝ) / ((2 * (k.1 + 1) : ℕ) : ℝ))) •
-          chernPsiAt e s ⟨k.1 + 1, by have := k.isLt; omega⟩ x =
+          (((2 * r - 2 * k.val - 1 : ℕ) : ℝ) / ((2 * (k.val + 1) : ℕ) : ℝ))) •
+          chernPsiAt e s ⟨k.val + 1, by have := k.isLt; omega⟩ x =
       F k.castSucc - F k.succ := by
-    have hklt : k.1 < r := k.isLt
+    have hklt : k.val < r := k.isLt
     simp only [F, Fin.val_castSucc, Fin.val_succ, hklt, ↓reduceDIte]
     congr 1
-    by_cases hk1 : k.1 + 1 < r
+    by_cases hk1 : k.val + 1 < r
     · simp only [hk1, ↓reduceDIte, chernCoeff_mul_ratio k hk1]
       rfl
     · simp only [hk1, ↓reduceDIte]
-      have hkr : k.1 = r - 1 := by omega
+      have hkr : k.val = r - 1 := by omega
       have hkeq : k = ⟨r - 1, by omega⟩ := Fin.ext hkr
       rw [hkeq, chernCoeff_last_mul_ratio hr]
       rfl
@@ -1409,8 +1409,8 @@ theorem mextDeriv_chernTransgressionForm
   rw [hF0, zero_sub]
   have hval : (-F ⟨r, Nat.lt_succ_self r⟩) b =
       -(chernGaussBonnetDensity (𝓡 (2 * r)) M r finrank_euclideanSpace_fin x) := by
-    simp only [F, lt_irrefl, ↓reduceDIte, ContinuousAlternatingMap.neg_apply,
-      ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+    simp only [F, lt_irrefl, ↓reduceDIte, neg_apply,
+      smul_apply, smul_eq_mul]
     rw [chernPsiAt_last_apply e s x b (fun i ↦ hN.normalOrthonormalFrame_self b i)]
     have hne : (2 : ℝ) ^ (2 * r) * Real.pi ^ r * (r.factorial : ℝ) ≠ 0 :=
       mul_ne_zero (mul_ne_zero (pow_ne_zero _ two_ne_zero) (pow_ne_zero _ Real.pi_ne_zero))

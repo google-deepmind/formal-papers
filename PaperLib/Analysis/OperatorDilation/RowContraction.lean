@@ -61,6 +61,11 @@ linear operators on a Hilbert space over an arbitrary `RCLike 𝕜`:
   `OperatorDilation.exists_rowIsometry_coextension_half_finTwo_witness`,
   `OperatorDilation.not_isColumnContraction_one_finTwo_witness`,
   `OperatorDilation.not_exists_rowIsometry_coextension_one_finTwo_witness`.
+
+## References
+
+* James Tian, *Extensions of Operator-Valued Kernels on $\mathbb{F}^{+}_{d}$*, arXiv:2510.10935
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -535,7 +540,7 @@ private noncomputable def shiftWord (i : ι) : DilationSeq ι H →ₗᵢ[𝕜] 
     induction w using FreeMonoid.mulCasesOn with
     | one => simp [shiftWordFun_one]
     | of_mul k u =>
-      simp only [shiftWordFun_of_mul, lp.coeFn_add, Pi.add_apply]
+      simp only [shiftWordFun_of_mul, FunLike.coe_add, Pi.add_apply]
       split_ifs <;> simp
   map_smul' c f := by
     ext w j
@@ -543,7 +548,7 @@ private noncomputable def shiftWord (i : ι) : DilationSeq ι H →ₗᵢ[𝕜] 
     induction w using FreeMonoid.mulCasesOn with
     | one => simp [shiftWordFun_one]
     | of_mul k u =>
-      simp only [shiftWordFun_of_mul, lp.coeFn_smul, Pi.smul_apply]
+      simp only [shiftWordFun_of_mul, FunLike.coe_smul, Pi.smul_apply]
       split_ifs <;> simp
   norm_map' f := by
     refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
@@ -607,7 +612,7 @@ theorem rowDilationShift_apply_snd_one [DecidableEq ι] {B : ι → H →L[𝕜]
     (rowDilationShift hB i u).snd 1 =
       (1 - columnOp B ∘L (columnOp B)†).posSqrt
         (PiLp.single (β := fun _ : ι ↦ H) 2 i u.fst) := by
-  rw [rowDilationShift_apply_raw, WithLp.toLp_snd, lp.coeFn_add, Pi.add_apply, shiftWord_apply,
+  rw [rowDilationShift_apply_raw, WithLp.toLp_snd, FunLike.coe_add, Pi.add_apply, shiftWord_apply,
     shiftWordFun_one, add_zero, singleCoordCLM_eq_single]
   classical
   change (let _ := Classical.decEq (FreeMonoid ι);
@@ -619,7 +624,7 @@ theorem rowDilationShift_apply_snd_of_mul {B : ι → H →L[𝕜] H} (hB : IsCo
     (i k : ι) (w : FreeMonoid ι) (u : RowDilationSpace ι H) :
     (rowDilationShift hB i u).snd (FreeMonoid.of k * w) =
       @ite _ (k = i) (Classical.propDecidable _) (u.snd w) 0 := by
-  rw [rowDilationShift_apply_raw, WithLp.toLp_snd, lp.coeFn_add, Pi.add_apply, shiftWord_apply,
+  rw [rowDilationShift_apply_raw, WithLp.toLp_snd, FunLike.coe_add, Pi.add_apply, shiftWord_apply,
     shiftWordFun_of_mul]
   have hne : FreeMonoid.of k * w ≠ 1 := by
     intro h

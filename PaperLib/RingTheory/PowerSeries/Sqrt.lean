@@ -70,11 +70,11 @@ noncomputable def posSqrtCoeff (f : R⟦X⟧) : ℕ → R
   | n + 1 =>
     ⅟(2 : R) * (coeff (n + 1) f -
       ∑ i ∈ (Finset.Ico 1 (n + 1)).attach,
-        posSqrtCoeff f i.1 * posSqrtCoeff f (n + 1 - i.1))
+        posSqrtCoeff f i.val * posSqrtCoeff f (n + 1 - i.val))
 termination_by n => n
 decreasing_by
-  · exact (Finset.mem_Ico.mp i.2).2
-  · have hi := Finset.mem_Ico.mp i.2
+  · exact (Finset.mem_Ico.mp i.property).2
+  · have hi := Finset.mem_Ico.mp i.property
     omega
 
 /-- The degree-`0` coefficient of `PowerSeries.posSqrtCoeff f` is `1`. -/

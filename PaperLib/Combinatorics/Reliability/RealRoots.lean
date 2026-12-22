@@ -47,6 +47,11 @@ together with two canonical open conjectures.
 * `SimpleGraph.CompleteGraphReliabilityRootsInUnitDisk`,
   `SimpleGraph.ReliabilityRootClosureSimpleEqMulti`: canonical open conjecture predicates with
   complete `n = 1, 2, 3` base cases and conditional closure criterion.
+
+## References
+
+* Pjotr Buys, *Density of reliability roots of simple graphs in the unit disk*, arXiv:2604.07541
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -79,7 +84,7 @@ theorem finite_vertexSet_of_connected {G : Graph α β} [Finite E(G)] (hG : G.Co
     Finite V(G) := by
   classical
   obtain ⟨x₀, hx₀⟩ := hG.nonempty
-  choose u v huv using fun e : E(G) ↦ G.exists_isLink_of_mem_edgeSet e.2
+  choose u v huv using fun e : E(G) ↦ G.exists_isLink_of_mem_edgeSet e.property
   have hsub : V(G) ⊆ insert x₀ (⋃ e : E(G), ({u e, v e} : Set α)) := by
     intro w hw
     by_cases hwx : w = x₀
@@ -343,7 +348,7 @@ private theorem reliabilityPoly_split_bundle {G : Graph α β} [Finite E(G)] {B 
           P₁, B₁] at hS ⊢
         have hSB : ((S : Set β) ∩ B).Nonempty := by
           rw [← hB₀, ← Finset.coe_inter]
-          exact Finset.coe_nonempty.mpr (Finset.nonempty_iff_ne_empty.mpr hS.2)
+          exact Finset.coe_nonempty.mpr (Finset.ne_empty_iff_nonempty.mp hS.2)
         refine ⟨⟨Finset.sdiff_subset_sdiff hS.1.1 Subset.rfl, ?_⟩,
           ⟨hS.2, Finset.inter_subset_right⟩⟩
         rw [show ((S \ B₀ : Finset β) : Set β) = (S : Set β) \ B by rw [Finset.coe_sdiff, hB₀]]
@@ -362,7 +367,7 @@ private theorem reliabilityPoly_split_bundle {G : Graph α β} [Finite E(G)] {B 
             Finset.sdiff_eq_empty_iff_subset.mpr hp.2.2, Finset.union_empty]
         have hSB : (((p.1 ∪ p.2 : Finset β) : Set β) ∩ B).Nonempty := by
           rw [← hB₀, ← Finset.coe_inter, hinter]
-          exact Finset.coe_nonempty.mpr (Finset.nonempty_iff_ne_empty.mpr hp.2.1)
+          exact Finset.coe_nonempty.mpr (Finset.ne_empty_iff_nonempty.mp hp.2.1)
         have hconn' := hp.1.2; rw [← hdiff] at hconn'
         exact ⟨⟨hsub, (hcon _ (hE₀ ▸ Finset.coe_subset.mpr hsub) hSB).mpr hconn'⟩,
           by rw [hinter]; exact hp.2.1⟩
@@ -526,7 +531,7 @@ private noncomputable def contractEdgesDeleteEdgesSwapIso (G : Graph α β) {e�
   let K₁ := (G.contractEdges {e₁}).deleteEdges {e₂}
   let swap (f₁ f₂ : β) :
       V((G.contractEdges {f₁}).deleteEdges {f₂}) → V((G.contractEdges {f₂}).deleteEdges {f₁}) :=
-    fun w ↦ let hw : ∃ x ∈ V(G), G.contractProj {f₁} x = w.1 := by simpa using w.2
+    fun w ↦ let hw : ∃ x ∈ V(G), G.contractProj {f₁} x = w.val := by simpa using w.property
       ⟨G.contractProj {f₂} (Classical.choose hw),
         by simpa using ⟨_, (Classical.choose_spec hw).1, rfl⟩⟩
   have hswap : ∀ {f₁ f₂ : β}
@@ -534,7 +539,7 @@ private noncomputable def contractEdgesDeleteEdgesSwapIso (G : Graph α β) {e�
         (G.contractProj {f₁} x = G.contractProj {f₁} y ↔
           G.contractProj {f₂} x = G.contractProj {f₂} y))
       {x : α} (hx : G.contractProj {f₁} x ∈ V((G.contractEdges {f₁}).deleteEdges {f₂})),
-      (swap f₁ f₂ ⟨G.contractProj {f₁} x, hx⟩).1 = G.contractProj {f₂} x := by
+      (swap f₁ f₂ ⟨G.contractProj {f₁} x, hx⟩).val = G.contractProj {f₂} x := by
     intro f₁ f₂ heq x hx; dsimp only [swap]
     set hw : ∃ z ∈ V(G), G.contractProj {f₁} z = G.contractProj {f₁} x := by simpa using hx
     exact (heq (Classical.choose_spec hw).1).mp (Classical.choose_spec hw).2
@@ -544,8 +549,8 @@ private noncomputable def contractEdgesDeleteEdgesSwapIso (G : Graph α β) {e�
           G.contractProj {f₂} x = G.contractProj {f₂} y))
       (w : V((G.contractEdges {f₁}).deleteEdges {f₂})), swap f₂ f₁ (swap f₁ f₂ w) = w := by
     intro f₁ f₂ heq₁₂ w
-    obtain ⟨x, hxV, hxw⟩ := (by simpa using w.2 : ∃ x ∈ V(G), G.contractProj {f₁} x = w.1)
-    have h1 : G.contractProj {f₁} x ∈ V((G.contractEdges {f₁}).deleteEdges {f₂}) := hxw ▸ w.2
+    obtain ⟨x, hxV, hxw⟩ := (by simpa using w.property : ∃ x ∈ V(G), G.contractProj {f₁} x = w.val)
+    have h1 : G.contractProj {f₁} x ∈ V((G.contractEdges {f₁}).deleteEdges {f₂}) := hxw ▸ w.property
     have h2 : G.contractProj {f₂} x ∈ V((G.contractEdges {f₂}).deleteEdges {f₁}) := by
       simpa using ⟨x, hxV, rfl⟩
     rw [show w = ⟨G.contractProj {f₁} x, h1⟩ from Subtype.ext hxw.symm,
@@ -557,12 +562,12 @@ private noncomputable def contractEdgesDeleteEdgesSwapIso (G : Graph α β) {e�
   refine
     { vertexEquiv := ⟨swap e₂ e₁, swap e₁ e₂, hleft, hright⟩
       edgeEquiv :=
-        { toFun := fun e ↦ ⟨e.1, by
-            have he := e.2
+        { toFun := fun e ↦ ⟨e.val, by
+            have he := e.property
             simp only [edgeSet_deleteEdges, edgeSet_contractEdges, mem_sdiff] at he ⊢
             exact ⟨⟨he.1.1, he.2⟩, he.1.2⟩⟩
-          invFun := fun e ↦ ⟨e.1, by
-            have he := e.2
+          invFun := fun e ↦ ⟨e.val, by
+            have he := e.property
             simp only [edgeSet_deleteEdges, edgeSet_contractEdges, mem_sdiff] at he ⊢
             exact ⟨⟨he.1.1, he.2⟩, he.1.2⟩⟩
           left_inv := fun _ ↦ rfl
@@ -572,9 +577,9 @@ private noncomputable def contractEdgesDeleteEdgesSwapIso (G : Graph α β) {e�
         constructor
         · rintro ⟨⟨x, y, hxy, hne1, hxw₁, hyw₂⟩, hne2⟩
           have hback : ∀ (w : V(K₂)) {z : α},
-              G.contractProj {e₁} z = (swap e₂ e₁ w).1 → w.1 = G.contractProj {e₂} z := by
+              G.contractProj {e₁} z = (swap e₂ e₁ w).val → w.val = G.contractProj {e₂} z := by
             intro w z hz
-            have hm : G.contractProj {e₁} z ∈ V(K₁) := by rw [hz]; exact (swap e₂ e₁ w).2
+            have hm : G.contractProj {e₁} z ∈ V(K₁) := by rw [hz]; exact (swap e₂ e₁ w).property
             have := congrArg Subtype.val (hleft w)
             rw [show swap e₂ e₁ w = ⟨G.contractProj {e₁} z, hm⟩ from Subtype.ext hz.symm,
               hswap (fun hx ↦ (contractProj_eq_iff_swap he₁ he₂ hx).symm) hm] at this
@@ -582,9 +587,9 @@ private noncomputable def contractEdgesDeleteEdgesSwapIso (G : Graph α β) {e�
           exact ⟨⟨x, y, hxy, hne2, (hback w₁ hxw₁).symm, (hback w₂ hyw₂).symm⟩, hne1⟩
         · rintro ⟨⟨x, y, hxy, hne2, hxw₁, hyw₂⟩, hne1⟩
           have hfwd : ∀ (w : V(K₂)) {z : α},
-              G.contractProj {e₂} z = w.1 → (swap e₂ e₁ w).1 = G.contractProj {e₁} z := by
+              G.contractProj {e₂} z = w.val → (swap e₂ e₁ w).val = G.contractProj {e₁} z := by
             intro w z hz
-            have hm : G.contractProj {e₂} z ∈ V(K₂) := by rw [hz]; exact w.2
+            have hm : G.contractProj {e₂} z ∈ V(K₂) := by rw [hz]; exact w.property
             rw [show w = ⟨G.contractProj {e₂} z, hm⟩ from Subtype.ext hz.symm]
             exact hswap (contractProj_eq_iff_swap he₁ he₂) hm
           exact ⟨⟨x, y, hxy, hne1, (hfwd w₁ hxw₁).symm, (hfwd w₂ hyw₂).symm⟩, hne2⟩ }
@@ -629,16 +634,16 @@ private noncomputable def contractEdgesParallelVertexEquiv {G : Graph α β} {u 
   have he₀ : G.IsLink hB.some u v := hB.some_mem.2
   let π := G.contractProj B
   have hinj : Function.Injective fun x : ↥(V(G) \ {v}) ↦
-      (⟨π x.1, by rw [vertexSet_contractEdges]; exact ⟨x.1, x.2.1, rfl⟩⟩ :
+      (⟨π x.val, by rw [vertexSet_contractEdges]; exact ⟨x.val, x.property.1, rfl⟩⟩ :
         V(G.contractEdges B)) := by
     intro x y hxy
-    rcases (contractProj_eq_iff_of_parallelBundle hB x.2.1).mp (Subtype.ext_iff.mp hxy) with
+    rcases (contractProj_eq_iff_of_parallelBundle hB x.property.1).mp (Subtype.ext_iff.mp hxy) with
         h | ⟨hx, hy⟩
     · exact Subtype.ext h
     · simp only [mem_insert_iff, mem_singleton_iff] at hx hy
-      exact Subtype.ext ((hx.resolve_right x.2.2).trans (hy.resolve_right y.2.2).symm)
+      exact Subtype.ext ((hx.resolve_right x.property.2).trans (hy.resolve_right y.property.2).symm)
   have hsurj : Function.Surjective fun x : ↥(V(G) \ {v}) ↦
-      (⟨π x.1, by rw [vertexSet_contractEdges]; exact ⟨x.1, x.2.1, rfl⟩⟩ :
+      (⟨π x.val, by rw [vertexSet_contractEdges]; exact ⟨x.val, x.property.1, rfl⟩⟩ :
         V(G.contractEdges B)) := by
     rintro ⟨w, hw⟩; rw [vertexSet_contractEdges] at hw; obtain ⟨x, hxV, rfl⟩ := hw
     by_cases hxv : x = v
@@ -1136,7 +1141,7 @@ theorem mem_reliabilityRootSetMulti_of_graph {α : Type u} {β : Type v} {G : Gr
   let eV : V(G) ≃ Fin n := Fintype.equivFin V(G); let eE : E(G) ≃ Fin m := Fintype.equivFin E(G)
   let G' : Graph (Fin n) (Fin m) :=
     { vertexSet := Set.univ, edgeSet := Set.univ
-      IsLink e x y := G.IsLink (eE.symm e).1 (eV.symm x).1 (eV.symm y).1
+      IsLink e x y := G.IsLink (eE.symm e).val (eV.symm x).val (eV.symm y).val
       isLink_symm _ _ := ⟨fun _ _ h ↦ h.symm⟩
       eq_or_eq_of_isLink_of_isLink e x₁ y₁ x₂ y₂ h₁ h₂ := by
         rcases h₁.left_eq_or_eq h₂ with hx | hx
@@ -1144,15 +1149,15 @@ theorem mem_reliabilityRootSetMulti_of_graph {α : Type u} {β : Type v} {G : Gr
         · exact Or.inr (eV.symm.injective (Subtype.ext hx))
       edge_mem_iff_exists_isLink e := by
         refine ⟨fun _ ↦ ?_, fun _ ↦ mem_univ e⟩
-        obtain ⟨a, b, hab⟩ := G.exists_isLink_of_mem_edgeSet (eE.symm e).2
+        obtain ⟨a, b, hab⟩ := G.exists_isLink_of_mem_edgeSet (eE.symm e).property
         refine ⟨eV ⟨a, hab.left_mem⟩, eV ⟨b, hab.right_mem⟩, by simpa using hab⟩
       left_mem_of_isLink _ _ _ _ := mem_univ _ }
   let hiso : Iso G G' :=
     { vertexEquiv := eV.trans (Equiv.Set.univ (Fin n)).symm
       edgeEquiv := eE.trans (Equiv.Set.univ (Fin m)).symm
       map_isLink_iff := fun e x y ↦ by
-        change G.IsLink (eE.symm (eE e)).1 (eV.symm (eV x)).1 (eV.symm (eV y)).1 ↔
-          G.IsLink e.1 x.1 y.1; simp }
+        change G.IsLink (eE.symm (eE e)).val (eV.symm (eV x)).val (eV.symm (eV y)).val ↔
+          G.IsLink e.val x.val y.val; simp }
   exact ⟨Fin n, Fin m, inferInstance, G', hiso.connected hG, (hiso.reliability_eq q).symm.trans hq⟩
 
 /-- Every element of `Graph.reliabilityRootSetMulti` is witnessed by a connected loopless
@@ -1348,7 +1353,7 @@ theorem reliabilityPoly_completeGraph_three :
   let e₀ : Sym2 (Fin 3) := s(0, 1); let e₁ : Sym2 (Fin 3) := s(1, 2)
   let e₂ : Sym2 (Fin 3) := s(0, 2)
   have hE : (⊤ : SimpleGraph (Fin 3)).edgeFinset = {e₀, e₁, e₂} := by
-    ext e; induction e with | h a b =>
+    ext e; induction e with | mk a b =>
       simp only [mem_edgeFinset, mem_edgeSet, top_adj, Finset.mem_insert, Finset.mem_singleton]
       fin_cases a <;> fin_cases b <;> decide
   rw [SimpleGraph.reliabilityPoly_eq_sum (⊤ : SimpleGraph (Fin 3)), hE]

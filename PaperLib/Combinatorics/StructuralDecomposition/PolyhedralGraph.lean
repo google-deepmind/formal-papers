@@ -211,7 +211,7 @@ private lemma stdBaryGrad_ne_zero (i : Fin 4) : stdBaryGrad i ≠ 0 := by
 private lemma stdBaryGrad_add_ne_zero {i j : Fin 4} (hij : i ≠ j) :
     stdBaryGrad i + stdBaryGrad j ≠ 0 := by
   obtain ⟨k, hk⟩ : (Finset.univ \ ({i, j} : Finset (Fin 4))).Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro hemp
     have hcard := Finset.card_le_card (Finset.sdiff_eq_empty_iff_subset.mp hemp)
     have hij_card : ({i, j} : Finset (Fin 4)).card ≤ 2 := Finset.card_le_two
@@ -316,7 +316,7 @@ noncomputable def stdThreeSimplexSkeletonIso :
         (⟨stdThreeSimplexVertex i, isPolytopeZeroFace_stdThreeSimplexVertex i⟩ :
           {v : EuclideanSpace ℝ (Fin 3) // IsPolytopeZeroFace stdThreeSimplex v}))
       ⟨fun _ _ h ↦ stdThreeSimplexVertex_injective (congrArg Subtype.val h),
-        fun v ↦ let ⟨i, hi⟩ := (isPolytopeZeroFace_stdThreeSimplex_iff v.1).mp v.2
+        fun v ↦ let ⟨i, hi⟩ := (isPolytopeZeroFace_stdThreeSimplex_iff v.val).mp v.property
           ⟨i, Subtype.ext hi⟩⟩ with
     map_rel_iff' := fun {i j} ↦ by
       simp only [polytopeOneSkeleton_adj, top_adj]
@@ -634,7 +634,7 @@ noncomputable def unitThreeCubeSkeletonIso :
         (⟨unitThreeCubeVertex b, isPolytopeZeroFace_unitThreeCubeVertex b⟩ :
           {v : EuclideanSpace ℝ (Fin 3) // IsPolytopeZeroFace unitThreeCube v}))
       ⟨fun _ _ h ↦ unitThreeCubeVertex_injective (congrArg Subtype.val h),
-        fun v ↦ let ⟨b, hb⟩ := (isPolytopeZeroFace_unitThreeCube_iff v.1).mp v.2
+        fun v ↦ let ⟨b, hb⟩ := (isPolytopeZeroFace_unitThreeCube_iff v.val).mp v.property
           ⟨b, Subtype.ext hb⟩⟩ with
     map_rel_iff' := fun {_ _} ↦ isPolytopeOneFace_unitThreeCubeVertex_iff }
 

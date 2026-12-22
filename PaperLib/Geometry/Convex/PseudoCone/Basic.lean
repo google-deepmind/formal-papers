@@ -90,7 +90,7 @@ private lemma add_mem_interior_properCone {F : Type*} [NormedAddCommGroup F] [No
 private lemma unit_mem_cone_inter_sphere {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     {C : ProperCone ℝ F} {y : F} (hy : y ∈ C) (hy0 : y ≠ 0) :
     (unitOfNeZero hy0 : F) ∈ (C : Set F) ∩ Metric.sphere (0 : F) 1 :=
-  ⟨C.smul_mem hy (inv_nonneg.mpr (norm_nonneg y)), (unitOfNeZero hy0).2⟩
+  ⟨C.smul_mem hy (inv_nonneg.mpr (norm_nonneg y)), (unitOfNeZero hy0).property⟩
 
 private lemma continuous_inner_right {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
     (v : F) : Continuous fun y : F ↦ ⟪y, v⟫ := continuous_id.inner continuous_const
@@ -159,16 +159,16 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The open spherical domain $\Omega_C = \{u \in S_E \mid u \in \mathrm{int}\, C\}$ of `C`. -/
 def omegaCone (C : ProperCone ℝ E) : Set (Metric.sphere (0 : E) 1) :=
-  {u | u.1 ∈ interior (C : Set E)}
+  {u | u.val ∈ interior (C : Set E)}
 
 theorem omegaCone_def (C : ProperCone ℝ E) :
-    omegaCone C = {u : Metric.sphere (0 : E) 1 | u.1 ∈ interior (C : Set E)} := rfl
+    omegaCone C = {u : Metric.sphere (0 : E) 1 | u.val ∈ interior (C : Set E)} := rfl
 
 @[simp, grind =] theorem mem_omegaCone {C : ProperCone ℝ E} {u : Metric.sphere (0 : E) 1} :
-    u ∈ omegaCone C ↔ u.1 ∈ interior (C : Set E) := Iff.rfl
+    u ∈ omegaCone C ↔ u.val ∈ interior (C : Set E) := Iff.rfl
 
 theorem isOpen_omegaCone (C : ProperCone ℝ E) : IsOpen (omegaCone C) :=
-  isOpen_interior.preimage continuous_subtype_val
+  isOpen_interior.preimage continuous_subtypeVal
 
 private lemma unit_mem_omegaCone {C : ProperCone ℝ E} {x : E} (hx : x ∈ interior (C : Set E))
     (hx0 : x ≠ 0) : unitOfNeZero hx0 ∈ omegaCone C :=
@@ -176,14 +176,14 @@ private lemma unit_mem_omegaCone {C : ProperCone ℝ E} {x : E} (hx : x ∈ inte
 
 /-- When `interior C` is nonempty, `closure (omegaCone C)` is the set of unit vectors in `C`. -/
 theorem closure_omegaCone_eq {C : ProperCone ℝ E} (hint : (interior (C : Set E)).Nonempty) :
-    closure (omegaCone C) = {u : Metric.sphere (0 : E) 1 | u.1 ∈ C} := by
+    closure (omegaCone C) = {u : Metric.sphere (0 : E) 1 | u.val ∈ C} := by
   refine subset_antisymm (closure_minimal (fun _ hu ↦ interior_subset (s := (C : Set E)) hu)
-    (C.isClosed.preimage continuous_subtype_val)) fun u hu ↦ ?_
+    (C.isClosed.preimage continuous_subtypeVal)) fun u hu ↦ ?_
   obtain ⟨p, hp⟩ := hint; rw [Metric.mem_closure_iff]; intro ε hε
-  let w : ℝ → E := fun t ↦ (1 - t) • u.1 + t • p
+  let w : ℝ → E := fun t ↦ (1 - t) • u.val + t • p
   have hw_cont : Continuous w := by fun_prop
-  have hw0 : w 0 = u.1 := by simp [w]
-  have hev_dist : ∀ᶠ t in 𝓝 (0 : ℝ), ‖‖w t‖⁻¹ • w t - u.1‖ < ε := by
+  have hw0 : w 0 = u.val := by simp [w]
+  have hev_dist : ∀ᶠ t in 𝓝 (0 : ℝ), ‖‖w t‖⁻¹ • w t - u.val‖ < ε := by
     have hunit : ContinuousAt (fun t : ℝ ↦ ‖w t‖⁻¹ • w t) 0 :=
       (hw_cont.norm.continuousAt.inv₀ (by simp [hw0])).smul hw_cont.continuousAt
     simpa [hw0, dist_eq_norm] using (Metric.tendsto_nhds.mp hunit.tendsto) ε hε
@@ -204,19 +204,19 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 /-- The open dual spherical domain $\Omega_{C^\circ} = \{u \in S_E \mid u \in \mathrm{int}\,
 C^\circ\}$. -/
 def omegaDualCone (C : ProperCone ℝ E) : Set (Metric.sphere (0 : E) 1) :=
-  {u | u.1 ∈ interior (polarCone C : Set E)}
+  {u | u.val ∈ interior (polarCone C : Set E)}
 
 theorem omegaDualCone_def (C : ProperCone ℝ E) :
-    omegaDualCone C = {u : Metric.sphere (0 : E) 1 | u.1 ∈ interior (polarCone C : Set E)} := rfl
+    omegaDualCone C = {u : Metric.sphere (0 : E) 1 | u.val ∈ interior (polarCone C : Set E)} := rfl
 
 @[simp, grind =] theorem mem_omegaDualCone {C : ProperCone ℝ E} {u : Metric.sphere (0 : E) 1} :
-    u ∈ omegaDualCone C ↔ u.1 ∈ interior (polarCone C : Set E) := Iff.rfl
+    u ∈ omegaDualCone C ↔ u.val ∈ interior (polarCone C : Set E) := Iff.rfl
 
 theorem omegaDualCone_eq_omegaCone_polarCone (C : ProperCone ℝ E) :
     omegaDualCone C = omegaCone (polarCone C) := rfl
 
 theorem isOpen_omegaDualCone (C : ProperCone ℝ E) : IsOpen (omegaDualCone C) :=
-  isOpen_interior.preimage continuous_subtype_val
+  isOpen_interior.preimage continuous_subtypeVal
 
 /-- A vector lies in `interior (polarCone C)` iff it pairs strictly negatively with every nonzero
 element of `C`. -/
@@ -283,7 +283,7 @@ theorem interior_polarCone_nonempty_of_salient {C : ProperCone ℝ E}
 /-- For salient `C`, `closure (omegaDualCone C)` consists of all unit vectors in `polarCone C`. -/
 theorem closure_omegaDualCone_eq {C : ProperCone ℝ E}
     (hsal : ((C : PointedCone ℝ E) : ConvexCone ℝ E).Salient) :
-    closure (omegaDualCone C) = {u : Metric.sphere (0 : E) 1 | u.1 ∈ polarCone C} :=
+    closure (omegaDualCone C) = {u : Metric.sphere (0 : E) 1 | u.val ∈ polarCone C} :=
   closure_omegaCone_eq (interior_polarCone_nonempty_of_salient hsal)
 
 /-- **Soltan's unit axis vector**: for a salient proper cone `C` with nonempty interior in a
@@ -319,7 +319,7 @@ there exists `a > 0` such that `a * ‖v‖ ≤ -⟪v, u.1⟫` for all `v ∈ C`
 theorem exists_pos_mul_norm_le_neg_inner_of_isCompact_subset_omegaDualCone
     {C : ProperCone ℝ E} {ω : Set (Metric.sphere (0 : E) 1)}
     (hω_cpt : IsCompact ω) (hω_sub : ω ⊆ omegaDualCone C) :
-    ∃ a > 0, ∀ v ∈ C, ∀ u ∈ ω, a * ‖v‖ ≤ -⟪v, u.1⟫ := by
+    ∃ a > 0, ∀ v ∈ C, ∀ u ∈ ω, a * ‖v‖ ≤ -⟪v, u.val⟫ := by
   set K : Set E := (C : Set E) ∩ Metric.sphere (0 : E) 1
   rcases ω.eq_empty_or_nonempty with rfl | hω_ne
   · exact ⟨1, zero_lt_one, fun _ _ _ hu ↦ False.elim hu⟩
@@ -332,19 +332,19 @@ theorem exists_pos_mul_norm_le_neg_inner_of_isCompact_subset_omegaDualCone
     (((isCompact_sphere (0 : E) 1).inter_left C.isClosed).prod hω_cpt).exists_isMinOn
       (hKne.prod hω_ne)
       ((continuous_fst.inner (𝕜 := ℝ)
-        (continuous_subtype_val.comp continuous_snd)).neg.continuousOn)
+        (continuous_subtypeVal.comp continuous_snd)).neg.continuousOn)
   have hw₀0 : w₀ ≠ 0 := fun h0 ↦ by have := hw₀K.2; simp [h0] at this
-  have ha : 0 < -⟪w₀, u₀.1⟫ := by
+  have ha : 0 < -⟪w₀, u₀.val⟫ := by
     rw [real_inner_comm]
-    exact neg_pos.mpr ((interior_polarCone_iff C u₀.1).mp (hω_sub hu₀ω) w₀ hw₀K.1 hw₀0)
-  refine ⟨-⟪w₀, u₀.1⟫, ha, fun v hv u hu ↦ ?_⟩
+    exact neg_pos.mpr ((interior_polarCone_iff C u₀.val).mp (hω_sub hu₀ω) w₀ hw₀K.1 hw₀0)
+  refine ⟨-⟪w₀, u₀.val⟫, ha, fun v hv u hu ↦ ?_⟩
   by_cases hv0 : v = 0
   · simp [hv0]
-  have hle : -⟪w₀, u₀.1⟫ ≤ -⟪‖v‖⁻¹ • v, u.1⟫ :=
+  have hle : -⟪w₀, u₀.val⟫ ≤ -⟪‖v‖⁻¹ • v, u.val⟫ :=
     isMinOn_iff.mp hmin (‖v‖⁻¹ • v, u) ⟨unit_mem_cone_inter_sphere hv hv0, hu⟩
   rw [real_inner_smul_left] at hle; have hpos : 0 < ‖v‖ := norm_pos_iff.mpr hv0
-  calc -⟪w₀, u₀.1⟫ * ‖v‖ ≤ -(‖v‖⁻¹ * ⟪v, u.1⟫) * ‖v‖ := mul_le_mul_of_nonneg_right hle hpos.le
-    _ = -⟪v, u.1⟫ := by field_simp [hpos.ne']
+  calc -⟪w₀, u₀.val⟫ * ‖v‖ ≤ -(‖v‖⁻¹ * ⟪v, u.val⟫) * ‖v‖ := mul_le_mul_of_nonneg_right hle hpos.le
+    _ = -⟪v, u.val⟫ := by field_simp [hpos.ne']
 
 /-- **Positive pairing bound for a fixed axis normal**: if `-v ∈ interior (polarCone C)`, then
 there exists `c₁ > 0` such that `c₁ * ‖y‖ ≤ ⟪y, v⟫` for all `y ∈ C`. -/
@@ -919,7 +919,7 @@ def nonnegQuadrantFinTwo : ProperCone ℝ (EuclideanSpace ℝ (Fin 2)) where
   carrier := {x | 0 ≤ x 0 ∧ 0 ≤ x 1}
   zero_mem' := ⟨le_rfl, le_rfl⟩
   add_mem' := fun hx hy ↦ ⟨add_nonneg hx.1 hy.1, add_nonneg hx.2 hy.2⟩
-  smul_mem' := fun c _ hx ↦ ⟨mul_nonneg c.2 hx.1, mul_nonneg c.2 hx.2⟩
+  smul_mem' := fun c _ hx ↦ ⟨mul_nonneg c.val_nonneg hx.1, mul_nonneg c.val_nonneg hx.2⟩
   isClosed' := (isClosed_le continuous_const (EuclideanSpace.proj (0 : Fin 2)).continuous).inter
     (isClosed_le continuous_const (EuclideanSpace.proj (1 : Fin 2)).continuous)
 

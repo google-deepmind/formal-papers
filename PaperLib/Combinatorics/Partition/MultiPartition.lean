@@ -422,10 +422,12 @@ theorem mem_span_raisingWord_of_singleBoxAdd {r : ℕ} (T : ℕ → Module.End F
       · intro x y _ _ hx hy; rw [map_add]; exact S_succ.add_mem hx hy
       · intro a x _ hx; rw [map_smul]; exact S_succ.smul_mem a hx
     let ι := {ν : MultiPartition r // ν ∈ singleBoxExtensions mu}
-    let w' : ι → F := fun ν ↦ w mu ν.1
-    let v' : ι → V := fun ν ↦ τ mu ν.1 • b ν.1
-    have hw'_inj : Function.Injective w' := fun a b hab ↦ Subtype.ext (hw_inj mu a.2 b.2 hab)
-    have hw'_ne : ∀ ν : ι, w' ν ≠ 0 := fun ν ↦ hw_ne mu ν.1 (mem_singleBoxExtensions_iff.mp ν.2)
+    let w' : ι → F := fun ν ↦ w mu ν.val
+    let v' : ι → V := fun ν ↦ τ mu ν.val • b ν.val
+    have hw'_inj : Function.Injective w' :=
+        fun a b hab ↦ Subtype.ext (hw_inj mu a.property b.property hab)
+    have hw'_ne : ∀ ν : ι, w' ν ≠ 0 :=
+        fun ν ↦ hw_ne mu ν.val (mem_singleBoxExtensions_iff.mp ν.property)
     have hlam_mem : lam ∈ singleBoxExtensions mu := mem_singleBoxExtensions_iff.mpr hadd
     have hiso := mem_span_positivePowerSum_of_inj_ne_zero hw'_inj hw'_ne v' ⟨lam, hlam_mem⟩
     have hspan_le :
@@ -684,7 +686,7 @@ theorem exists_singleBoxAdd_r2_d2 :
       Finset.card_insert_of_notMem (by simp [h2l]), Finset.card_singleton]
   refine ⟨mu, lam, hmu_size, hlam_size, hadd0, hadd1, hcard, ?_⟩
   let ι := {ν : MultiPartition 2 // ν ∈ singleBoxExtensions mu}
-  let w : ι → ℚ := fun ν ↦ if ν.1 = ν₁ then 2 else if ν.1 = ν₂ then 3 else 100
+  let w : ι → ℚ := fun ν ↦ if ν.val = ν₁ then 2 else if ν.val = ν₂ then 3 else 100
   have hw_inj : Function.Injective w := by
     rintro ⟨a, ha⟩ ⟨b, hb⟩ hab
     rw [hext] at ha hb
@@ -693,7 +695,7 @@ theorem exists_singleBoxAdd_r2_d2 :
       simp [w, h12.symm, h1l.symm, h2l.symm] at hab ⊢
   have hw_ne : ∀ j : ι, w j ≠ 0 := fun j ↦ by dsimp [w]; split_ifs <;> norm_num
   have hiso := mem_span_positivePowerSum_of_inj_ne_zero hw_inj hw_ne
-    (fun j : ι ↦ (Pi.single j.1 (1 : ℚ) : MultiPartition 2 → ℚ))
+    (fun j : ι ↦ (Pi.single j.val (1 : ℚ) : MultiPartition 2 → ℚ))
     ⟨lam, mem_singleBoxExtensions_iff.mpr hadd1⟩
   have hcard_eq : Fintype.card ι = (singleBoxExtensions mu).card := Fintype.card_coe _
   rw [hcard_eq] at hiso

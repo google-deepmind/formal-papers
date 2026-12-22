@@ -49,6 +49,11 @@ lattice theory:
   `PaperLib.Order.exists_mem_inter_of_chainX_eq`,
   `PaperLib.Order.exists_mem_inter_of_chainX_cross`, `PaperLib.Order.mem_of_x_eq_chainX`.
 - `PaperLib.Order.fin2ProdPlanarDiagram`, `PaperLib.Order.isPlanarOrder_fin2_prod`.
+
+## References
+
+* G. Grätzer, *Atom-generated planar lattices*, arXiv:2104.13532 (2021) (source licensed under
+  CC0 1.0).
 -/
 
 public section
@@ -312,9 +317,9 @@ noncomputable def edgePath ⦃u v : P⦄ (h : u ⋖ v) : Path (D.toComplex u) (D
     have hphi : Continuous phi := by dsimp [phi]; fun_prop
     have hmem : ∀ t : unitInterval, phi t ∈ Set.Icc (D.y u) (D.y v) := fun t ↦ by
       have hy : D.y u ≤ D.y v := (D.y_lt_y h.lt).le
-      have h1 : 0 ≤ (t : ℝ) * (D.y v - D.y u) := mul_nonneg t.2.1 (sub_nonneg.mpr hy)
+      have h1 : 0 ≤ (t : ℝ) * (D.y v - D.y u) := mul_nonneg t.property.1 (sub_nonneg.mpr hy)
       have h2 : 0 ≤ (1 - (t : ℝ)) * (D.y v - D.y u) :=
-        mul_nonneg (sub_nonneg.mpr t.2.2) (sub_nonneg.mpr hy)
+        mul_nonneg (sub_nonneg.mpr t.property.2) (sub_nonneg.mpr hy)
       exact ⟨by dsimp [phi]; linarith, by dsimp [phi]; linarith⟩
     have hx : Continuous fun t : unitInterval ↦ D.edgeX h (phi t) :=
       (D.edgeX_continuousOn h).comp_continuous hphi hmem

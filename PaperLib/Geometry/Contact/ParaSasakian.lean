@@ -15,7 +15,10 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Vect
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Affine
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 
@@ -335,10 +338,10 @@ theorem covDerivPhi_smul_right (S : AlmostParacontactMetricStructure I M)
     funext fun y ↦ map_smul (S.φ y) (f y) (Y y)
   have hfd : MDifferentiableAt I 𝓘(ℝ) f x := hf.contMDiffAt.mdifferentiableAt (by simp)
   rw [covDerivPhi_def, hφ,
-    (leviCivitaConnection I M).covariantDerivative_smul_section_apply hfd
-      (S.mdifferentiableAt_φ_apply hY x) (X x),
-    (leviCivitaConnection I M).covariantDerivative_smul_section_apply hfd
-      (hY.mdifferentiableAt (by simp)) (X x),
+    (leviCivitaConnection I M).isCovariantDerivativeOnUniv.leibniz_apply
+      (S.mdifferentiableAt_φ_apply hY x) hfd (X x),
+    (leviCivitaConnection I M).isCovariantDerivativeOnUniv.leibniz_apply
+      (hY.mdifferentiableAt (by simp)) hfd (X x),
     map_add, map_smul, map_smul, covDerivPhi_def, smul_sub]
   abel
 
@@ -407,8 +410,8 @@ theorem isSpecialParaSasakian_of_φ_eq_of_covDeriv_ξ {S : AlmostParacontactMetr
     rw [covDerivEta_def, hξ] at h; linarith
   rw [covDerivPhi_def, hfun, (leviCivitaConnection I M).isCovariantDerivativeOnUniv.sub
       (hηYd.smul_section (S.mdifferentiableAt_ξ x)) (hY.mdifferentiableAt (by simp)), sub_apply,
-    (leviCivitaConnection I M).covariantDerivative_smul_section_apply hηYd
-      (S.mdifferentiableAt_ξ x) (X x), hderivEta, hξ, hφ x (X x),
+    (leviCivitaConnection I M).isCovariantDerivativeOnUniv.leibniz_apply
+      (S.mdifferentiableAt_ξ x) hηYd (X x), hderivEta, hξ, hφ x (X x),
     hφ x (leviCivitaConnection I M Y x (X x)), inner_add_left, inner_neg_left,
     real_inner_smul_left, S.inner_ξ_left]
   module
@@ -608,8 +611,8 @@ private theorem covDeriv_covDeriv_φ (h : S.IsParaSasakian)
         |>.mdifferentiableAt (by simp)), add_apply,
     cov.isCovariantDerivativeOnUniv.add (hf1d.smul_section (S.mdifferentiableAt_ξ x))
       (hf2d.smul_section (hY.mdifferentiableAt (by simp))), add_apply,
-    cov.covariantDerivative_smul_section_apply hf1d (S.mdifferentiableAt_ξ x) (X x),
-    cov.covariantDerivative_smul_section_apply hf2d (hY.mdifferentiableAt (by simp)) (X x),
+    cov.isCovariantDerivativeOnUniv.leibniz_apply (S.mdifferentiableAt_ξ x) hf1d (X x),
+    cov.isCovariantDerivativeOnUniv.leibniz_apply (hY.mdifferentiableAt (by simp)) hf2d (X x),
     h.covDeriv_φ_apply hW x (X x), h.covDeriv_ξ x (X x), hd_f1, hd_f2]
   simp only [f1, f2, W, Pi.add_apply, Pi.neg_apply, Pi.mul_apply]; module
 
@@ -840,8 +843,8 @@ private theorem leviCivitaConnection_qsmcOneForm (h : S.IsParaSasakian)
       (fun y ↦ inner ℝ (S.φ y (Y y)) (Z y)) • S.ξ) x (X x) - _ - _ = _
   rw [cov.isCovariantDerivativeOnUniv.sub (hf1.smul_section hφYd)
       (hf2.smul_section (S.mdifferentiableAt_ξ x)), sub_apply,
-    cov.covariantDerivative_smul_section_apply hf1 hφYd (X x),
-    cov.covariantDerivative_smul_section_apply hf2 (S.mdifferentiableAt_ξ x) (X x),
+    cov.isCovariantDerivativeOnUniv.leibniz_apply hφYd hf1 (X x),
+    cov.isCovariantDerivativeOnUniv.leibniz_apply (S.mdifferentiableAt_ξ x) hf2 (X x),
     h.mvfderiv_η_apply X hZ x, hd_f2, h.covDeriv_φ_apply hY x (X x), h.covDeriv_ξ x (X x)]
   simp only [qsmcOneForm_apply]; module
 
@@ -1350,8 +1353,8 @@ theorem isSpecialParaSasakian_upperHalfSpaceSpecialParaSasakianStructure :
     change leviCivitaConnection 𝓘(ℝ, HP) (UpperHalfSpace E)
       ((fun y : UpperHalfSpace E ↦ y.height) •
         fun y : UpperHalfSpace E ↦ UpperHalfSpace.constantField eₜ y) x u = _
-    rw [(leviCivitaConnection 𝓘(ℝ, HP) (UpperHalfSpace E)).covariantDerivative_smul_section_apply
-      hhd hcd u, hmv]
+    rw [(leviCivitaConnection 𝓘(ℝ, HP) (UpperHalfSpace E)).isCovariantDerivativeOnUniv.leibniz_apply
+      hcd hhd u, hmv]
     apply (tangentSpaceCastModel 𝓘(ℝ, HP) x).injective
     rw [hu]
     have hsnd : v.ofLp.2 = v.snd := rfl

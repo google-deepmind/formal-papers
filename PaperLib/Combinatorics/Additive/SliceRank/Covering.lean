@@ -72,6 +72,8 @@ $\iota \setminus \{j\}$, this yields the **slice covering number**
   DOI: 10.1017/cbo9780511755149.
 * J. H. van Lint and R. M. Wilson, *A Course in Combinatorics*, Cambridge University Press, 2001,
   DOI: 10.1017/cbo9780511987045.
+* Thomas Karam, *Simple proofs for lattice coverings and sparse tensors*, arXiv:2311.03344
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -293,8 +295,8 @@ lemma isBoxSubspace_iff_exists_eq_boxSubspace [Finite ι] [∀ i, Finite (α i)]
 theorem card_boxSubspace [Finite ι] [∀ i, Fintype (α i)] (B : Finset ι) (c : ∀ i, α i) :
     (boxSubspace B c).card = ∏ i ∈ B, Fintype.card (α i) := by
   classical
-  let e : {x : ∀ i, α i // x ∈ boxSubspace B c} ≃ (∀ i : B, α i.1) :=
-    { toFun := fun x i ↦ x.1 i.1
+  let e : {x : ∀ i, α i // x ∈ boxSubspace B c} ≃ (∀ i : B, α i.val) :=
+    { toFun := fun x i ↦ x.val i.val
       invFun := fun y ↦
         ⟨fun i ↦ if hi : i ∈ B then y ⟨i, hi⟩ else c i,
           mem_boxSubspace_iff.mpr fun i hi ↦ by simp [hi]⟩
@@ -305,8 +307,8 @@ theorem card_boxSubspace [Finite ι] [∀ i, Fintype (α i)] (B : Finset ι) (c 
   calc
     (boxSubspace B c).card = Fintype.card {x : ∀ i, α i // x ∈ boxSubspace B c} :=
       (Fintype.card_coe (boxSubspace B c)).symm
-    _ = Fintype.card (∀ i : B, α i.1) := Fintype.card_congr e
-    _ = ∏ i : B, Fintype.card (α i.1) := Fintype.card_pi
+    _ = Fintype.card (∀ i : B, α i.val) := Fintype.card_congr e
+    _ = ∏ i : B, Fintype.card (α i.val) := Fintype.card_pi
     _ = ∏ i ∈ B, Fintype.card (α i) := Finset.prod_coe_sort B (fun i ↦ Fintype.card (α i))
 
 /-- Under `[∀ i, Nonempty (α i)]`, every `B`-box subspace has cardinality
@@ -427,15 +429,15 @@ lemma HasCoveringNumberLe.mono_nat [Finite ι] [∀ i, Finite (α i)] [∀ i, No
   obtain ⟨S, hS, hcov⟩ := h
   obtain ⟨B₀, hB₀⟩ := hM
   let c₀ : ∀ i, α i := fun i ↦ Classical.arbitrary (α i)
-  refine ⟨fun r ↦ if hr : r.1 < k₁ then S ⟨r.1, hr⟩ else boxSubspace B₀ c₀, fun r ↦ ?_, ?_⟩
-  · by_cases hr : r.1 < k₁
+  refine ⟨fun r ↦ if hr : r.val < k₁ then S ⟨r.val, hr⟩ else boxSubspace B₀ c₀, fun r ↦ ?_, ?_⟩
+  · by_cases hr : r.val < k₁
     · simp only [hr, ↓reduceDIte]
-      exact hS ⟨r.1, hr⟩
+      exact hS ⟨r.val, hr⟩
     · simp only [hr, ↓reduceDIte]
       exact isFamilySubspace_boxSubspace hB₀ c₀
   · intro x hx
     obtain ⟨r, hr⟩ := hcov x hx
-    exact ⟨⟨r.1, lt_of_lt_of_le r.2 hk⟩, by simp [r.2, hr]⟩
+    exact ⟨⟨r.val, lt_of_lt_of_le r.isLt hk⟩, by simp [r.isLt, hr]⟩
 
 /-- Subadditivity of `HasCoveringNumberLe` under finite union. -/
 lemma HasCoveringNumberLe.union [DecidableEq (∀ i, α i)] {M : Finset (Finset ι)}
@@ -458,10 +460,10 @@ lemma hasCoveringNumberLe_card [Finite ι] [∀ i, Finite (α i)]
     HasCoveringNumberLe M A A.card := by
   obtain ⟨B₀, hB₀⟩ := hM
   let e : Fin A.card ≃ {x // x ∈ A} := (Fintype.equivFinOfCardEq (Fintype.card_coe A)).symm
-  refine ⟨fun r ↦ boxSubspace B₀ (e r).1,
-    fun r ↦ isFamilySubspace_boxSubspace hB₀ (e r).1, fun x hx ↦ ?_⟩
+  refine ⟨fun r ↦ boxSubspace B₀ (e r).val,
+    fun r ↦ isFamilySubspace_boxSubspace hB₀ (e r).val, fun x hx ↦ ?_⟩
   refine ⟨e.symm ⟨x, hx⟩, ?_⟩
-  have hval : (e (e.symm ⟨x, hx⟩)).1 = x := by simp
+  have hval : (e (e.symm ⟨x, hx⟩)).val = x := by simp
   dsimp only
   rw [hval]
   exact self_mem_boxSubspace B₀ x
@@ -514,7 +516,7 @@ lemma coveringNumber_singleton [Finite ι] [∀ i, Finite (α i)]
   apply le_antisymm
   · exact Nat.sInf_le (by simpa using hasCoveringNumberLe_card hM ({x} : Finset (∀ i, α i)))
   · by_contra hlt
-    exact Finset.singleton_ne_empty x ((coveringNumber_eq_zero_iff hM).mp (by omega))
+    exact (Finset.singleton_nonempty x).ne_empty ((coveringNumber_eq_zero_iff hM).mp (by omega))
 
 /-- The covering number of `A` is at most `A.card`. -/
 lemma coveringNumber_le_card [Finite ι] [∀ i, Finite (α i)]
@@ -680,18 +682,18 @@ subtypes $\prod_{i \in \iota} X_i$. -/
 noncomputable def boxRestrictSubtype [Fintype ι] (A : Finset (∀ i, α i))
     (X : ∀ i, Finset (α i)) : Finset (∀ i, X i) := by
   classical
-  exact Finset.univ.filter (fun x : ∀ i, X i ↦ (fun i ↦ (x i).1) ∈ A)
+  exact Finset.univ.filter (fun x : ∀ i, X i ↦ (fun i ↦ (x i).val) ∈ A)
 
 /-- Definitional unfolding of `PaperLib.Combinatorics.boxRestrictSubtype`. -/
 lemma boxRestrictSubtype_def [Fintype ι] (A : Finset (∀ i, α i)) (X : ∀ i, Finset (α i)) :
     boxRestrictSubtype A X = by
       classical
-      exact Finset.univ.filter (fun x : ∀ i, X i ↦ (fun i ↦ (x i).1) ∈ A) := by rfl
+      exact Finset.univ.filter (fun x : ∀ i, X i ↦ (fun i ↦ (x i).val) ∈ A) := by rfl
 
 @[simp, grind =]
 lemma mem_boxRestrictSubtype_iff [Fintype ι] {A : Finset (∀ i, α i)}
     {X : ∀ i, Finset (α i)} {x : ∀ i, X i} :
-    x ∈ boxRestrictSubtype A X ↔ (fun i ↦ (x i).1) ∈ A := by
+    x ∈ boxRestrictSubtype A X ↔ (fun i ↦ (x i).val) ∈ A := by
   classical
   simp [boxRestrictSubtype_def]
 
@@ -699,9 +701,9 @@ lemma mem_boxRestrictSubtype_iff [Fintype ι] {A : Finset (∀ i, α i)}
 lemma card_boxRestrictSubtype_eq_card_boxRestrict [Fintype ι] (A : Finset (∀ i, α i))
     (X : ∀ i, Finset (α i)) :
     (boxRestrictSubtype A X).card = (boxRestrict A X).card := by
-  refine Finset.card_bij (fun x _ i ↦ (x i).1) ?_ ?_ ?_
+  refine Finset.card_bij (fun x _ i ↦ (x i).val) ?_ ?_ ?_
   · intro x hx
-    exact mem_boxRestrict_iff.mpr ⟨mem_boxRestrictSubtype_iff.mp hx, fun i ↦ (x i).2⟩
+    exact mem_boxRestrict_iff.mpr ⟨mem_boxRestrictSubtype_iff.mp hx, fun i ↦ (x i).property⟩
   · intro _ _ _ _ h
     ext i
     exact congr_fun h i
@@ -723,7 +725,7 @@ theorem coveringNumber_boxRestrictSubtype_eq [Fintype ι] [∀ i, Finite (α i)]
     rw [hasCoveringNumberLe_iff_exists_coordConstant, hasCoveringNumberLe_iff_exists_coordConstant]
     constructor
     · rintro ⟨B, T, hBM, hconst, hcov⟩
-      refine ⟨B, fun r ↦ (T r).image (fun x i ↦ (x i).1), hBM, fun r x hx y hy i hi ↦ ?_, ?_⟩
+      refine ⟨B, fun r ↦ (T r).image (fun x i ↦ (x i).val), hBM, fun r x hx y hy i hi ↦ ?_, ?_⟩
       · obtain ⟨x', hx', rfl⟩ := Finset.mem_image.mp hx
         obtain ⟨y', hy', rfl⟩ := Finset.mem_image.mp hy
         exact congr_arg Subtype.val (hconst r x' hx' y' hy' i hi)
@@ -734,17 +736,17 @@ theorem coveringNumber_boxRestrictSubtype_eq [Fintype ι] [∀ i, Finite (α i)]
     · rintro ⟨B, T, hBM, hconst, hcov⟩
       refine ⟨B, fun r ↦ boxRestrictSubtype (T r) X, hBM,
         fun r x hx y hy i hi ↦ Subtype.ext ?_, ?_⟩
-      · exact hconst r (fun j ↦ (x j).1) (mem_boxRestrictSubtype_iff.mp hx)
-          (fun j ↦ (y j).1) (mem_boxRestrictSubtype_iff.mp hy) i hi
+      · exact hconst r (fun j ↦ (x j).val) (mem_boxRestrictSubtype_iff.mp hx)
+          (fun j ↦ (y j).val) (mem_boxRestrictSubtype_iff.mp hy) i hi
       · intro x hx
-        obtain ⟨r, hr⟩ := hcov (fun i ↦ (x i).1)
-          (mem_boxRestrict_iff.mpr ⟨mem_boxRestrictSubtype_iff.mp hx, fun i ↦ (x i).2⟩)
+        obtain ⟨r, hr⟩ := hcov (fun i ↦ (x i).val)
+          (mem_boxRestrict_iff.mpr ⟨mem_boxRestrictSubtype_iff.mp hx, fun i ↦ (x i).property⟩)
         exact ⟨r, mem_boxRestrictSubtype_iff.mpr hr⟩
   · push Not at hX
     obtain ⟨i₀, hi₀⟩ := hX
     have hi₀' : ∀ a, a ∉ X i₀ := fun a ha ↦ by simp [hi₀] at ha
     have hsub : boxRestrictSubtype A X = ∅ :=
-      Finset.eq_empty_iff_forall_notMem.mpr fun x _ ↦ hi₀' (x i₀).1 (x i₀).2
+      Finset.eq_empty_iff_forall_notMem.mpr fun x _ ↦ hi₀' (x i₀).val (x i₀).property
     have hres : boxRestrict A X = ∅ := Finset.eq_empty_iff_forall_notMem.mpr
       fun x hx ↦ hi₀' (x i₀) ((mem_boxRestrict_iff.mp hx).2 i₀)
     rw [hsub, hres, coveringNumber_empty, coveringNumber_empty]
@@ -817,17 +819,17 @@ theorem coveringNumber_subset_boxSubspace_reindex {ι' : Type*} [Finite ι] [Fin
     [DecidableEq ι'] [∀ i, Finite (α i)] [∀ i, Nonempty (α i)]
     {C : Finset ι} {c : ∀ i, α i} {E : Finset (∀ i, α i)}
     (hE : E ⊆ boxSubspace C c) (σ : ι' ≃ {i // i ∈ C})
-    [DecidableEq (∀ j : ι', α (σ j).1)]
+    [DecidableEq (∀ j : ι', α (σ j).val)]
     {M_C : Finset (Finset ι)} (_hM : M_C.Nonempty) (_hMC : ∀ B ∈ M_C, B ⊆ C) :
-    coveringNumber (M_C.image fun B ↦ @Finset.filter _ (fun j : ι' ↦ (σ j).1 ∈ B)
+    coveringNumber (M_C.image fun B ↦ @Finset.filter _ (fun j : ι' ↦ (σ j).val ∈ B)
         (Classical.decPred _) Finset.univ)
-      (E.image fun x j ↦ x (σ j).1) = coveringNumber M_C E := by
+      (E.image fun x j ↦ x (σ j).val) = coveringNumber M_C E := by
   classical
-  let lift : (∀ j : ι', α (σ j).1) → (∀ i, α i) := fun y i ↦
+  let lift : (∀ j : ι', α (σ j).val) → (∀ i, α i) := fun y i ↦
     if hi : i ∈ C then
       cast (by rw [congr_arg Subtype.val (σ.apply_symm_apply ⟨i, hi⟩)]) (y (σ.symm ⟨i, hi⟩))
     else c i
-  have hlift_proj : ∀ x ∈ E, lift (fun j ↦ x (σ j).1) = x := fun x hx ↦ funext fun i ↦ by
+  have hlift_proj : ∀ x ∈ E, lift (fun j ↦ x (σ j).val) = x := fun x hx ↦ funext fun i ↦ by
     by_cases hi : i ∈ C
     · simp only [lift, hi, ↓reduceDIte]
       exact eq_of_heq
@@ -848,24 +850,24 @@ theorem coveringNumber_subset_boxSubspace_reindex {ι' : Type*} [Finite ι] [Fin
         have hj : σ.symm ⟨i, hiC⟩ ∉ B' r := by
           rw [← hBeq r]
           intro hmem
-          have hmem' : (σ (σ.symm ⟨i, hiC⟩)).1 ∈ B r := by simpa using hmem
-          have hval : (σ (σ.symm ⟨i, hiC⟩)).1 = i :=
+          have hmem' : (σ (σ.symm ⟨i, hiC⟩)).val ∈ B r := by simpa using hmem
+          have hval : (σ (σ.symm ⟨i, hiC⟩)).val = i :=
             congr_arg Subtype.val (σ.apply_symm_apply ⟨i, hiC⟩)
           exact hi (hval ▸ hmem')
         exact congr_arg (cast (by rw [congr_arg Subtype.val (σ.apply_symm_apply ⟨i, hiC⟩)]))
           (hconst' r x' hx' y' hy' (σ.symm ⟨i, hiC⟩) hj)
       · simp [lift, hiC]
-    · obtain ⟨r, hr⟩ := hcov' (fun j ↦ x (σ j).1) (Finset.mem_image.mpr ⟨x, hx, rfl⟩)
-      exact ⟨r, Finset.mem_image.mpr ⟨fun j ↦ x (σ j).1, hr, hlift_proj x hx⟩⟩
+    · obtain ⟨r, hr⟩ := hcov' (fun j ↦ x (σ j).val) (Finset.mem_image.mpr ⟨x, hx, rfl⟩)
+      exact ⟨r, Finset.mem_image.mpr ⟨fun j ↦ x (σ j).val, hr, hlift_proj x hx⟩⟩
   · rintro ⟨B, T, hBM, hconst, hcov⟩
-    refine ⟨fun r ↦ @Finset.filter _ (fun j : ι' ↦ (σ j).1 ∈ B r)
+    refine ⟨fun r ↦ @Finset.filter _ (fun j : ι' ↦ (σ j).val ∈ B r)
         (Classical.decPred _) Finset.univ,
-      fun r ↦ (T r).image (fun x j ↦ x (σ j).1),
+      fun r ↦ (T r).image (fun x j ↦ x (σ j).val),
       fun r ↦ Finset.mem_image.mpr ⟨B r, hBM r, rfl⟩, fun r x hx y hy j hj ↦ ?_,
-      exists_mem_image_of_cov (fun x j ↦ x (σ j).1) hcov⟩
+      exists_mem_image_of_cov (fun x j ↦ x (σ j).val) hcov⟩
     obtain ⟨x', hx', rfl⟩ := Finset.mem_image.mp hx
     obtain ⟨y', hy', rfl⟩ := Finset.mem_image.mp hy
-    exact hconst r x' hx' y' hy' (σ j).1 fun hmem ↦ by
+    exact hconst r x' hx' y' hy' (σ j).val fun hmem ↦ by
       apply hj
       simp only [Finset.mem_filter, Finset.mem_univ, true_and]
       exact hmem

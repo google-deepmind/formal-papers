@@ -551,7 +551,7 @@ private lemma integrableOn_vec3C_coord_mul {Ω : Set Euclid3} {v : Euclid3 → V
     (hψ_cont : Continuous ψ) (hψ_cs : HasCompactSupport ψ) (hψ_sub : tsupport ψ ⊆ Ω) :
     IntegrableOn (fun x ↦ v x j * ψ x) Ω volume :=
   (((EuclideanSpace.proj j : Vec3C →L[ℂ] ℂ).integrable_comp
-    (hv.integrable_smul_left_of_hasCompactSupport hψ_cont hψ_cs hψ_sub)).integrableOn
+    (hv.integrable_smul_left_of_hasCompactSupport hψ_cont.continuousOn hψ_cs hψ_sub)).integrableOn
       (s := Ω)).congr (EventuallyEq.of_eq (funext fun _ ↦ by simp [mul_comm]))
 
 private lemma integrableOn_oseen_lhs {Ω : Set Euclid3} (lam om s : ℝ)
@@ -565,7 +565,8 @@ private lemma integrableOn_oseen_lhs {Ω : Set Euclid3} (lam om s : ℝ)
     integrable_finsetSum Finset.univ fun k _ ↦ by
       have hd := (hΦ k).partialDerivReal k
       exact ((hp.integrable_smul_left_of_hasCompactSupport
-        (Complex.continuous_ofReal.comp hd.2.1.continuous) (hd.1.comp_left Complex.ofReal_zero)
+        (Complex.continuous_ofReal.comp hd.2.1.continuous).continuousOn
+        (hd.1.comp_left Complex.ofReal_zero)
         ((tsupport_comp_subset Complex.ofReal_zero _).trans hd.2.2)).integrableOn
           (s := Ω)).congr (EventuallyEq.of_eq (funext fun _ ↦ by simp [mul_comm]))
   refine (integrable_finsetSum Finset.univ fun j _ ↦ ?_).sub
@@ -1128,9 +1129,9 @@ private lemma integrable_complex_mul_of_locallyIntegrableOn {U : Set Euclid3}
       fun x ↦ (((f x).re * ψ x : ℝ) : ℂ) + Complex.I * (((f x).im * ψ x : ℝ) : ℂ) by
     ext x; apply Complex.ext <;> simp]
   exact (Complex.ofRealCLM.integrable_comp (hre.integrable_smul_right_of_hasCompactSupport
-    hψ.2.1.continuous hψ.1 hψ.2.2).integrableOn).add
+    hψ.2.1.continuous.continuousOn hψ.1 hψ.2.2).integrableOn).add
     ((Complex.ofRealCLM.integrable_comp (him.integrable_smul_right_of_hasCompactSupport
-      hψ.2.1.continuous hψ.1 hψ.2.2).integrableOn).const_mul Complex.I)
+      hψ.2.1.continuous.continuousOn hψ.1 hψ.2.2).integrableOn).const_mul Complex.I)
 
 /-- Weak divergence-freeness on an open set $U \subseteq \mathbb{R}^3$ implies
 $\mathrm{div}(Dv) = 0$ almost everywhere on $U$. -/

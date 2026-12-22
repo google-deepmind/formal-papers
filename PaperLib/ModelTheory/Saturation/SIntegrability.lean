@@ -66,6 +66,8 @@ declarations are proved under standard Lean axioms (`propext`, `Classical.choice
   `doi:10.1007/978-1-4612-0615-6`.
 - N. J. Cutland, *Loeb Measures in Practice: Recent Advances*, Lecture Notes in Mathematics,
   Springer, 2000, `doi:10.1007/b76881`.
+* Emanuele Bottazzi, Mikhail G. Katz, *Infinitesimals via Cauchy sequences: Refining the
+  classical equivalence*, arXiv:2106.00229 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

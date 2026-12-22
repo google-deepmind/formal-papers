@@ -48,6 +48,11 @@ rigidity results for rational powers of $2$ and Galois conjugates:
   `Real.sum_log_two_mul_sin_coprime_half_prime_pow`.
 * `Real.two_mul_sin_rat_mul_pi_eq_two_rpow_iff`,
   `Real.sum_rat_mul_log_two_mul_sin_galois_shift`.
+
+## References
+
+* Tapas Chatterjee, Sonika Dhillon, *Special values of derivatives of certain $L$-functions*,
+  arXiv:2408.13737 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -167,10 +172,10 @@ private lemma two_mul_sin_sq_eq_one_sub_zeta_mul {q k : ℕ} (hq : 0 < q) (hkq :
     apply mul_left_cancel₀ (pow_ne_zero k hζ0)
     rw [hmul, ← mul_pow, mul_inv_cancel₀ hζ0, one_pow]
   have hpow : ζ ^ k = Complex.exp ((((2 * k * Real.pi / q : ℝ) : ℂ)) * Complex.I) := by
-    dsimp [ζ]; rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring
+    dsimp [ζ]; rw [← Complex.exp_natCast_mul]; congr 1; push_cast; ring
   have hinv_pow : ζ⁻¹ ^ k =
       Complex.exp (-((((2 * k * Real.pi / q : ℝ) : ℂ))) * Complex.I) := by
-    dsimp [ζ]; rw [← Complex.exp_neg, ← Complex.exp_nat_mul]; congr 1; push_cast; ring
+    dsimp [ζ]; rw [← Complex.exp_neg, ← Complex.exp_natCast_mul]; congr 1; push_cast; ring
   have hsum : ζ ^ k + ζ ^ (q - k) = (2 * Real.cos (2 * k * Real.pi / q) : ℝ) := by
     rw [hinv, hpow, hinv_pow, Complex.exp_mul_I, Complex.exp_mul_I, Complex.cos_neg,
       Complex.sin_neg]
@@ -234,13 +239,8 @@ private lemma eval_one_cyclotomic_of_prime_pow {p n : ℕ} (hp : p.Prime) (hn : 
   exact eval_one_cyclotomic_prime_pow m
 
 private lemma eval_one_cyclotomic_of_not_prime_pow {q : ℕ} (hq : 2 ≤ q) (hnp : ¬ IsPrimePow q) :
-    (cyclotomic q ℤ).eval 1 = 1 := by
-  have hnot : ∀ {p : ℕ}, p.Prime → ∀ k : ℕ, p ^ k ≠ q := by
-    intro p hp k hpk
-    rcases Nat.eq_zero_or_pos k with rfl | hj
-    · simp only [pow_zero] at hpk; omega
-    · exact hnp ⟨p, k, hp.prime, hj, hpk⟩
-  exact eval_one_cyclotomic_not_prime_pow hnot
+    (cyclotomic q ℤ).eval 1 = 1 :=
+  eval_one_cyclotomic_of_not_isPrimePow (by omega) hnp
 
 private lemma aeval_pow_eq_zero_of_aeval_exp {q u : ℕ} (hq : 2 ≤ q) (hu : u.Coprime q)
     {P : ℚ[X]} (hP : aeval (Complex.exp (2 * Real.pi * Complex.I / q)) P = 0) :
@@ -264,7 +264,7 @@ private lemma zeta_pow_eq_exp_mod {q k : ℕ} (hq : 0 < q) :
   have hdiv := Nat.div_add_mod k q
   nth_rw 1 [← hdiv]
   rw [pow_add, pow_mul, hζq, one_pow, one_mul]
-  dsimp [ζ]; rw [← Complex.exp_nat_mul]; congr 1; ring
+  dsimp [ζ]; rw [← Complex.exp_natCast_mul]; congr 1; ring
 
 private lemma norm_algebraMap_rat_two_pow (k : ℕ) :
     ‖algebraMap ℚ ℂ ((2 : ℚ) ^ k)‖ = (2 : ℝ) ^ k := by

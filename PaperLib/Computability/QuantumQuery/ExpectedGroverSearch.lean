@@ -38,6 +38,11 @@ quantum search on `extendQuery (stdBitQuery D) d`.
   `QuantumQuery.bbhtSingleSearch_exists`: specializations to a unique marked coordinate, all-true
   oracles ($O(1)$ expected queries independent of $|D|$), and bounded-error single-measurement
   compilation.
+
+## References
+
+* Nikhil S. Mande, Swagato Sanyal, Viktor Zamaraev, *Complexity of learning matchings and half
+  graphs via edge queries*, arXiv:2507.03151 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

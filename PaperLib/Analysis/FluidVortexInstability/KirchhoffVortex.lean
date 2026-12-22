@@ -1,9 +1,13 @@
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import PaperLib.Analysis.PDE.IncompressibleFluid
-public import TauCeti.Analysis.PDE.FundamentalSolution.Planar.Flux
+public import TauCeti.Analysis.PDE.FundamentalSolution.Planar.Gradient
 
+import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.Analysis.InnerProductSpace.Trace
 import Mathlib.MeasureTheory.Integral.CircleIntegral
 import TauCeti.Analysis.Calculus.MeanValue
@@ -50,6 +54,11 @@ system, symplectic gradient structure, exact conservation laws, and two-vortex r
   `TauCeti.PDE.isKirchhoffVortexTrajectoryOn_twoVortexDipole`,
   `TauCeti.PDE.not_isKirchhoffVortexTrajectoryOn_const_antipodal`: co-rotating antipodal pair and
   translating dipole trajectories on `Fin 2`, contrasted with static distinct configurations.
+
+## References
+
+* Boris Khesin, Hanchun Wang, *The Golden Ratio and Hydrodynamics*, arXiv:2104.02225 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -32,6 +32,12 @@ Yang--Baxter solutions (`WeakLeftBrace.isYBESolution_toBraidSolution`,
   `PaperLib.WeakLeftBrace.isYBESolution_toBraidSolution`, `PaperLib.WeakLeftBraceEquiv.solEquiv`,
   `PaperLib.WeakLeftBrace.toBraidSolutionOp`, `PaperLib.WeakLeftBrace.memSubgroup_toBraidSolution`,
   `PaperLib.BrandtFiveWeakBrace`.
+
+## References
+
+* Francesco Catino, Marzia Mazzotta, Paola Stefanelli, *Rota-Baxter operators on Clifford
+  semigroups and the Yang-Baxter equation*, arXiv:2204.05004 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section

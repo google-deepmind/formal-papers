@@ -62,6 +62,11 @@ property (FFTP) for simple graphs and groups, building on `SimpleGraph.Walk.IsGe
   `MulEquiv.hasFFTPWith_iff`, `MulEquiv.hasFFTP_iff`, `Group.hasFFTP_of_finite`,
   `SimpleGraph.isTree_mulCayley_intSymmetricGenSet`, `Group.hasFFTPWith_one_intSymmetricGenSet`,
   `Group.hasFFTP_intSymmetricGenSet`.
+
+## References
+
+* Lucía Asencio-Martín, Paloma López-Larios, *Groups with Finitely Many Shortlex Cones*,
+  arXiv:2607.14036 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -213,8 +218,8 @@ def AsyncFellowTravels {V : Type*} {X : SimpleGraph V} (K : ℝ) {u₁ v₁ u₂
   ∃ (f : Fin (p.length + 1) → Fin (q.length + 1))
     (g : Fin (q.length + 1) → Fin (p.length + 1)),
     Monotone f ∧ Monotone g ∧
-      (∀ i : Fin (p.length + 1), X.WalkDistLe K (p.getVert i.1) (q.getVert (f i).1)) ∧
-      (∀ j : Fin (q.length + 1), X.WalkDistLe K (q.getVert j.1) (p.getVert (g j).1))
+      (∀ i : Fin (p.length + 1), X.WalkDistLe K (p.getVert i.val) (q.getVert (f i).val)) ∧
+      (∀ j : Fin (q.length + 1), X.WalkDistLe K (q.getVert j.val) (p.getVert (g j).val))
 
 /-- Definitional unfolding of `SimpleGraph.Walk.AsyncFellowTravels`. -/
 lemma asyncFellowTravels_def (K : ℝ) {u₁ v₁ u₂ v₂ : V}
@@ -223,8 +228,8 @@ lemma asyncFellowTravels_def (K : ℝ) {u₁ v₁ u₂ v₂ : V}
       (∃ (f : Fin (p.length + 1) → Fin (q.length + 1))
         (g : Fin (q.length + 1) → Fin (p.length + 1)),
         Monotone f ∧ Monotone g ∧
-          (∀ i : Fin (p.length + 1), X.WalkDistLe K (p.getVert i.1) (q.getVert (f i).1)) ∧
-          (∀ j : Fin (q.length + 1), X.WalkDistLe K (q.getVert j.1) (p.getVert (g j).1))) := rfl
+          (∀ i : Fin (p.length + 1), X.WalkDistLe K (p.getVert i.val) (q.getVert (f i).val)) ∧
+          (∀ j : Fin (q.length + 1), X.WalkDistLe K (q.getVert j.val) (p.getVert (g j).val))) := rfl
 
 /-- Logical characterization of `SimpleGraph.Walk.AsyncFellowTravels`. -/
 @[grind =] lemma asyncFellowTravels_iff {K : ℝ} {u₁ v₁ u₂ v₂ : V}
@@ -233,8 +238,9 @@ lemma asyncFellowTravels_def (K : ℝ) {u₁ v₁ u₂ v₂ : V}
       ∃ (f : Fin (p.length + 1) → Fin (q.length + 1))
         (g : Fin (q.length + 1) → Fin (p.length + 1)),
         Monotone f ∧ Monotone g ∧
-          (∀ i : Fin (p.length + 1), X.WalkDistLe K (p.getVert i.1) (q.getVert (f i).1)) ∧
-          (∀ j : Fin (q.length + 1), X.WalkDistLe K (q.getVert j.1) (p.getVert (g j).1)) := Iff.rfl
+          (∀ i : Fin (p.length + 1), X.WalkDistLe K (p.getVert i.val) (q.getVert (f i).val)) ∧
+          (∀ j : Fin (q.length + 1), X.WalkDistLe K (q.getVert j.val) (p.getVert (g j).val)) :=
+              Iff.rfl
 
 /-- Asynchronous $K$-fellow travelling forces $0 \le K$. -/
 lemma AsyncFellowTravels.nonneg {K : ℝ} {u₁ v₁ u₂ v₂ : V}
@@ -246,8 +252,8 @@ lemma AsyncFellowTravels.nonneg {K : ℝ} {u₁ v₁ u₂ v₂ : V}
 lemma AsyncFellowTravels.refl {K : ℝ} (hK : 0 ≤ K) {u v : V} (p : X.Walk u v) :
     p.AsyncFellowTravels K p :=
   ⟨id, id, monotone_id, monotone_id,
-    fun i ↦ WalkDistLe.refl hK (p.getVert i.1),
-    fun j ↦ WalkDistLe.refl hK (p.getVert j.1)⟩
+    fun i ↦ WalkDistLe.refl hK (p.getVert i.val),
+    fun j ↦ WalkDistLe.refl hK (p.getVert j.val)⟩
 
 /-- Symmetry of `SimpleGraph.Walk.AsyncFellowTravels`. -/
 lemma AsyncFellowTravels.symm {K : ℝ} {u₁ v₁ u₂ v₂ : V}
@@ -336,27 +342,27 @@ theorem AsyncFellowTravels.map_iso {K : ℝ} {u₁ v₁ u₂ v₂ : V}
 private def spliceWalkReparam {a₁ b₁ a₂ b₂ : ℕ}
     (f₁ : Fin (a₁ + 1) → Fin (a₂ + 1)) (f₂ : Fin (b₁ + 1) → Fin (b₂ + 1))
     (i : Fin ((a₁ + b₁) + 1)) : Fin ((a₂ + b₂) + 1) :=
-  if h : i.1 < a₁ then
-    ⟨(f₁ ⟨i.1, Nat.lt_succ_of_lt h⟩).1, by omega⟩
+  if h : i.val < a₁ then
+    ⟨(f₁ ⟨i.val, Nat.lt_succ_of_lt h⟩).val, by omega⟩
   else
-    ⟨a₂ + (f₂ ⟨i.1 - a₁, by omega⟩).1, by omega⟩
+    ⟨a₂ + (f₂ ⟨i.val - a₁, by omega⟩).val, by omega⟩
 
 private lemma spliceWalkReparam_mono {a₁ b₁ a₂ b₂ : ℕ}
     {f₁ : Fin (a₁ + 1) → Fin (a₂ + 1)} {f₂ : Fin (b₁ + 1) → Fin (b₂ + 1)}
     (hf₁ : Monotone f₁) (hf₂ : Monotone f₂) :
     Monotone (spliceWalkReparam f₁ f₂) := by
   intro i j hij
-  have hij_val : i.1 ≤ j.1 := hij
+  have hij_val : i.val ≤ j.val := hij
   rw [Fin.le_iff_val_le_val]
   simp only [spliceWalkReparam]
   split_ifs with hi hj
   · exact hf₁ hij_val
   · simp only
-    have hlt := (f₁ ⟨i.1, Nat.lt_succ_of_lt hi⟩).2
+    have hlt := (f₁ ⟨i.val, Nat.lt_succ_of_lt hi⟩).isLt
     omega
   · omega
   · simp only
-    have hsub : i.1 - a₁ ≤ j.1 - a₁ := Nat.sub_le_sub_right hij_val a₁
+    have hsub : i.val - a₁ ≤ j.val - a₁ := Nat.sub_le_sub_right hij_val a₁
     exact Nat.add_le_add_left (hf₂ hsub) a₂
 
 /-- Concatenation congruence for `SimpleGraph.Walk.AsyncFellowTravels`: if `p₁` asynchronously
@@ -381,44 +387,44 @@ theorem AsyncFellowTravels.append {K : ℝ} {u₁ v₁ w₁ u₂ v₂ w₂ : V}
     eq.symm.monotone.comp (hF_mono.comp ep.monotone),
     ep.symm.monotone.comp (hG_mono.comp eq.monotone),
     fun i ↦ ?_, fun j ↦ ?_⟩
-  · have hi_bound : i.1 < p₁.length + p₂.length + 1 := (ep i).2
-    change X.WalkDistLe K ((p₁.append p₂).getVert i.1) ((q₁.append q₂).getVert (F (ep i)).1)
-    by_cases hi : i.1 < p₁.length
-    · have hFi : (F (ep i)).1 = (f₁ ⟨i.1, Nat.lt_succ_of_lt hi⟩).1 := by
+  · have hi_bound : i.val < p₁.length + p₂.length + 1 := (ep i).isLt
+    change X.WalkDistLe K ((p₁.append p₂).getVert i.val) ((q₁.append q₂).getVert (F (ep i)).val)
+    by_cases hi : i.val < p₁.length
+    · have hFi : (F (ep i)).val = (f₁ ⟨i.val, Nat.lt_succ_of_lt hi⟩).val := by
         simp [F, spliceWalkReparam, ep, hi]
-      have hle : (f₁ ⟨i.1, Nat.lt_succ_of_lt hi⟩).1 ≤ q₁.length :=
-        Nat.lt_succ_iff.mp (f₁ ⟨i.1, Nat.lt_succ_of_lt hi⟩).2
+      have hle : (f₁ ⟨i.val, Nat.lt_succ_of_lt hi⟩).val ≤ q₁.length :=
+        Nat.lt_succ_iff.mp (f₁ ⟨i.val, Nat.lt_succ_of_lt hi⟩).isLt
       rw [getVert_append, hFi, getVert_append']
       simp only [hi, ↓reduceIte, hle]
-      exact hpq₁ ⟨i.1, Nat.lt_succ_of_lt hi⟩
-    · have hi_sub : i.1 - p₁.length < p₂.length + 1 := by omega
-      have hFi : (F (ep i)).1 = q₁.length + (f₂ ⟨i.1 - p₁.length, hi_sub⟩).1 := by
+      exact hpq₁ ⟨i.val, Nat.lt_succ_of_lt hi⟩
+    · have hi_sub : i.val - p₁.length < p₂.length + 1 := by omega
+      have hFi : (F (ep i)).val = q₁.length + (f₂ ⟨i.val - p₁.length, hi_sub⟩).val := by
         simp [F, spliceWalkReparam, ep, hi]
       rw [getVert_append, hFi, getVert_append]
       simp only [hi, ↓reduceIte]
       split_ifs with hlt
       · omega
       · rw [Nat.add_sub_cancel_left]
-        exact hpq₂ ⟨i.1 - p₁.length, hi_sub⟩
-  · have hj_bound : j.1 < q₁.length + q₂.length + 1 := (eq j).2
-    change X.WalkDistLe K ((q₁.append q₂).getVert j.1) ((p₁.append p₂).getVert (G (eq j)).1)
-    by_cases hj : j.1 < q₁.length
-    · have hGj : (G (eq j)).1 = (g₁ ⟨j.1, Nat.lt_succ_of_lt hj⟩).1 := by
+        exact hpq₂ ⟨i.val - p₁.length, hi_sub⟩
+  · have hj_bound : j.val < q₁.length + q₂.length + 1 := (eq j).isLt
+    change X.WalkDistLe K ((q₁.append q₂).getVert j.val) ((p₁.append p₂).getVert (G (eq j)).val)
+    by_cases hj : j.val < q₁.length
+    · have hGj : (G (eq j)).val = (g₁ ⟨j.val, Nat.lt_succ_of_lt hj⟩).val := by
         simp [G, spliceWalkReparam, eq, hj]
-      have hle : (g₁ ⟨j.1, Nat.lt_succ_of_lt hj⟩).1 ≤ p₁.length :=
-        Nat.lt_succ_iff.mp (g₁ ⟨j.1, Nat.lt_succ_of_lt hj⟩).2
+      have hle : (g₁ ⟨j.val, Nat.lt_succ_of_lt hj⟩).val ≤ p₁.length :=
+        Nat.lt_succ_iff.mp (g₁ ⟨j.val, Nat.lt_succ_of_lt hj⟩).isLt
       rw [getVert_append, hGj, getVert_append']
       simp only [hj, ↓reduceIte, hle]
-      exact hqp₁ ⟨j.1, Nat.lt_succ_of_lt hj⟩
-    · have hj_sub : j.1 - q₁.length < q₂.length + 1 := by omega
-      have hGj : (G (eq j)).1 = p₁.length + (g₂ ⟨j.1 - q₁.length, hj_sub⟩).1 := by
+      exact hqp₁ ⟨j.val, Nat.lt_succ_of_lt hj⟩
+    · have hj_sub : j.val - q₁.length < q₂.length + 1 := by omega
+      have hGj : (G (eq j)).val = p₁.length + (g₂ ⟨j.val - q₁.length, hj_sub⟩).val := by
         simp [G, spliceWalkReparam, eq, hj]
       rw [getVert_append, hGj, getVert_append]
       simp only [hj, ↓reduceIte]
       split_ifs with hlt
       · omega
       · rw [Nat.add_sub_cancel_left]
-        exact hqp₂ ⟨j.1 - q₁.length, hj_sub⟩
+        exact hqp₂ ⟨j.val - q₁.length, hj_sub⟩
 
 /-- Prepending a common prefix walk $r$ preserves asynchronous $K$-fellow travelling. -/
 theorem AsyncFellowTravels.append_left {K : ℝ} {u v w₁ w₂ : V}
@@ -595,13 +601,13 @@ private lemma asyncFellowTravels_one_backtrack {u w v : V}
     (Walk.cons hadj₁ (Walk.cons hadj₂ q)).AsyncFellowTravels 1 q := by
   let p := Walk.cons hadj₁ (Walk.cons hadj₂ q)
   let f : Fin (p.length + 1) → Fin (q.length + 1) := fun i ↦
-    ⟨i.1 - 2, by
-      have hi := i.2
+    ⟨i.val - 2, by
+      have hi := i.isLt
       simp only [p, Walk.length_cons] at hi
       omega⟩
   let g : Fin (q.length + 1) → Fin (p.length + 1) := fun j ↦
-    ⟨j.1 + 2, by
-      have hj := j.2
+    ⟨j.val + 2, by
+      have hj := j.isLt
       simp only [p, Walk.length_cons]
       omega⟩
   have hf : Monotone f := fun i j hij ↦ Nat.sub_le_sub_right hij 2
@@ -686,11 +692,11 @@ theorem not_hasFFTPWith_zero_completeGraph_fin_two :
   have hr_len0 : r.length = 0 := by
     have hnat : r.length ≤ 0 := by exact_mod_cast hr
     omega
-  have heq : p.getVert i₁.1 =
-      (.nil : (completeGraph (Fin 2)).Walk (0 : Fin 2) 0).getVert (f i₁).1 :=
+  have heq : p.getVert i₁.val =
+      (.nil : (completeGraph (Fin 2)).Walk (0 : Fin 2) 0).getVert (f i₁).val :=
     (Walk.length_eq_zero_iff.mp hr_len0).eq
-  have hp1 : p.getVert i₁.1 = 1 := rfl
-  have hq0_vert : (.nil : (completeGraph (Fin 2)).Walk (0 : Fin 2) 0).getVert (f i₁).1 = 0 :=
+  have hp1 : p.getVert i₁.val = 1 := rfl
+  have hq0_vert : (.nil : (completeGraph (Fin 2)).Walk (0 : Fin 2) 0).getVert (f i₁).val = 0 :=
     by simp
   rw [hp1, hq0_vert] at heq
   exact one_ne_zero heq

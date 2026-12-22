@@ -31,6 +31,12 @@ inside `namespace Matrix`.
 * `Matrix.exists_isLovaszReduced_fin_two`, `Matrix.exists_not_isLovaszReduced_fin_two`,
   `Matrix.lllPermReduce_fin_two_example`, `Matrix.qrPermFactor_swap_diag_fin_two_example`:
   concrete `Fin 2` witnesses.
+
+## References
+
+* Xiao-Wen Chang, Yingzi XU, *Success probability of the $L_0$-regularized box-constrained Babai
+  point and column permutation strategies*, arXiv:2401.15815 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section

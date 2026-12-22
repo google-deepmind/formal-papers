@@ -47,6 +47,12 @@ characteristic bases:
   `PowerSeries.IsRationalOverPoly.isAutomatic_card_coeff`,
   `PowerSeries.IsRationalOverPoly.isAutomatic_ringChar_coeff`,
   `PowerSeries.isRationalOverPoly_one_sub_X_inv_zmodTwo`.
+
+## References
+
+* Zhixiong Chen, Arne Winterhof, *On the $N$th $2$-adic complexity of binary sequences
+  identified with algebraic $2$-adic integers*, arXiv:2504.09933 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -175,7 +181,7 @@ theorem oneSidedComplexity_fixedPoint_le_mul {k : ℕ} [NeZero k] {α : Type*} [
   have hkm_pos : 0 < k ^ m := pow_pos (by omega) m
   let w : ℕ → α := φ.fixedPoint x₀
   let extract : (α × α) × Fin (k ^ m) → List α := fun p ↦
-    (((φ.pow m).wordBlock p.1.1 ++ (φ.pow m).wordBlock p.1.2).drop p.2.1).take n
+    (((φ.pow m).wordBlock p.1.1 ++ (φ.pow m).wordBlock p.1.2).drop p.2.val).take n
   have hsub : oneSidedLanguageOfLength w n ⊆ Set.range extract := by
     rintro _ ⟨i, rfl⟩
     let q : ℕ := i / k ^ m
@@ -350,7 +356,7 @@ theorem IsRationalOverPoly.of_isEventuallyPeriodicOneSided {K : Type*} [CommRing
   · rw [Finset.sum_eq_single n]
     · simp [R]
     · intro i _ hne
-      rw [Polynomial.coeff_monomial, Finsupp.single_apply, ite_eq_right hne]
+      rw [Polynomial.coeff_monomial, Finsupp.single_apply, ite_eq_right hne.symm]
     · intro hnot
       exact False.elim (hnot (Finset.mem_range.mpr hlt))
   · have hsum0 :
@@ -449,10 +455,10 @@ theorem IsRationalOverPoly.isEventuallyPeriodicOneSided {K : Type*} [Field K] [F
   · have hL_pos : 0 < d - t := by omega
     let L : ℕ := d - t
     have hL_def : L = d - t := rfl
-    let state : ℕ → (Fin L → K) := fun k j ↦ PowerSeries.coeff (M + k + j.1) f
+    let state : ℕ → (Fin L → K) := fun k j ↦ PowerSeries.coeff (M + k + j.val) f
     let step : (Fin L → K) → (Fin L → K) := fun v j ↦
-      if hj : j.1 + 1 < L then
-        v ⟨j.1 + 1, hj⟩
+      if hj : j.val + 1 < L then
+        v ⟨j.val + 1, hj⟩
       else
         -(Q.coeff t)⁻¹ *
           ∑ i ∈ Finset.Ioc t d,
@@ -468,11 +474,11 @@ theorem IsRationalOverPoly.isEventuallyPeriodicOneSided {K : Type*} [Field K] [F
       split_ifs with hj
       · congr 1
         simp only [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm]
-      · have hj_eq : j.1 = L - 1 := by
+      · have hj_eq : j.val = L - 1 := by
           have := j.isLt
           omega
         have hm_ge : M ≤ M + k + L := by omega
-        have hidx_eq : M + (k + 1) + j.1 = M + k + L := by omega
+        have hidx_eq : M + (k + 1) + j.val = M + k + L := by omega
         rw [hidx_eq, hrec (M + k + L) hm_ge]
         congr 1
         refine Finset.sum_congr rfl fun i hi ↦ ?_

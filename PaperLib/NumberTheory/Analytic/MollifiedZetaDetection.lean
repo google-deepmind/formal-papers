@@ -9,11 +9,17 @@ import PaperLib.NumberTheory.ExplicitPrimeAbundancy.ZetaBounds
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.NumberTheory.LSeries.Basic
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Curve.Rectangle
 import TauCeti.Analysis.Contour.Residue.Cycle
 import TauCeti.Analysis.Contour.Residue.SimplePole
 import TauCeti.Analysis.Contour.Winding.Number.Rectangle
-import TauCeti.NumberTheory.LSeries.SmoothedSum
+import TauCeti.NumberTheory.LSeries.SmoothedSum.Basic
+import TauCeti.NumberTheory.LSeries.SmoothedSum.Contour
+import TauCeti.NumberTheory.LSeries.SmoothedSum.ContourEstimate
+import TauCeti.NumberTheory.LSeries.SmoothedSum.MoebiusMollifier
+import TauCeti.NumberTheory.LSeries.SmoothedSum.Prefix
+import TauCeti.NumberTheory.LSeries.SmoothedSum.ZeroFreeRegion
 
 /-!
 # Mollified Mellin Zero-Detection Dichotomy and Fourth-Moment Bounds
@@ -29,6 +35,11 @@ Möbius mollifier on `Re s = 1/2`:
 - `RiemannZeta.exists_carlson_zero_detection`: every zero `ρ` of `riemannZeta` with `Re ρ ≥ σ`
   and `(log T)^2 ≤ |Im ρ| ≤ T` satisfies either a Type I lower bound on the mollified Dirichlet
   polynomial over `(X₀, U]` or a Type II lower bound on the shifted critical-line integral.
+
+## References
+
+* Juan Manzur, Waleed Noor, *A Hardy-space operator acting on $ζ$-zeros*, arXiv:2610.03568
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -97,7 +108,7 @@ theorem carlson_scale_bounds {T σ : ℝ} (hT : Real.exp 200 ≤ T)
       have hpow6 : (Real.log T / 18) ^ 6 ≤ T ^ (1 / 3 : ℝ) := by
         have h1 := pow_le_pow_left₀ (by positivity) hstep 6
         have h2 : (Real.exp (Real.log T / 18)) ^ 6 = T ^ (1 / 3 : ℝ) := by
-          rw [← Real.exp_nat_mul, Real.rpow_def_of_pos hT_pos]; congr 1; push_cast; ring
+          rw [← Real.exp_natCast_mul, Real.rpow_def_of_pos hT_pos]; congr 1; push_cast; ring
         linarith
       have hL4 : (18 : ℝ) ^ 6 ≤ (Real.log T) ^ 4 := by
         have h1 : (200 : ℝ) ^ 4 ≤ (Real.log T) ^ 4 := pow_le_pow_left₀ (by norm_num) hlogT_ge 4
@@ -175,8 +186,8 @@ private lemma mollifierDirichlet_sq_eq (X₀ : ℕ) (s : ℂ) :
     have hp1_pos : 0 < p.1 := hp.1.1.1
     have hdiv : n / p.1 = p.2 := by rw [← hp.2]; exact Nat.mul_div_cancel_left p.2 hp1_pos
     have hn_eq : (n : ℂ) ^ (-s) = ((p.1 : ℝ) : ℂ) ^ (-s) * ((p.2 : ℝ) : ℂ) ^ (-s) := by
-      rw [← hp.2, Nat.cast_mul, ← Complex.ofReal_natCast, ← Complex.ofReal_natCast,
-        ← Complex.mul_cpow_ofReal_nonneg (Nat.cast_nonneg p.1) (Nat.cast_nonneg p.2)]
+      rw [← hp.2, Nat.cast_mul, ← Complex.ofReal_natCast p.1, ← Complex.ofReal_natCast p.2,
+        ← Complex.ofReal_mul_cpow (Nat.cast_nonneg p.1)]
     rw [hdiv, ← Complex.ofReal_natCast, ← Complex.ofReal_natCast, hn_eq]
     ring
 
@@ -796,12 +807,7 @@ private lemma mellin_mollifier_contour_shift_general {X₀ : ℕ} {Y : ℝ} (hY 
         have hρim := abs_lt.mp (by linarith : |ρ.im| < R)
         rcases hs with ⟨_, him | him⟩ | ⟨hre | hre, _⟩ <;> linarith
     have hres_thm := TauCeti.Contour.classicalResidueTheorem_nullHomologous hU_open hG_diff
-      (fun s hs _ ↦ by
-        rw [Finset.mem_insert, Finset.mem_singleton] at hs
-        rcases hs with rfl | rfl
-        · exact hmero0
-        · exact hmero1)
-      (Complex.isPiecewiseC1On_rectBoundary z_bl w_tr)
+      (Complex.isPiecewiseC1On_rectBoundary z_bl w_tr).absolutelyContinuousOnInterval
       (fun t _ ↦ hRect_sub (Complex.rectBoundary_mem_rectangle t)) (by simp)
       (fun t _ ↦ hfront_off _ (Complex.rectBoundary_mem_frontier t))
       (TauCeti.Contour.isNullHomologous_rectBoundary hRect_sub)
@@ -819,9 +825,9 @@ private lemma mellin_mollifier_contour_shift_general {X₀ : ℕ} {Y : ℝ} (hY 
         rw [Complex.mem_reProdIm, hz_re, hw_re, hz_im, hw_im]
         exact ⟨⟨by simp; linarith, by simp; linarith⟩, by simpa using hρim_lt⟩)
     have hsum_res : ∑ s ∈ S_sing,
-        TauCeti.Contour.windingNumber (Complex.rectBoundary z_bl w_tr) 0 4 s *
+        TauCeti.Contour.windingNumber (Complex.rectBoundary z_bl w_tr) 0 4 s •
           TauCeti.Contour.residue G s = res := by
-      simp only [S_sing, Finset.sum_pair h0_ne, hw0, hw1, one_mul]
+      simp only [S_sing, Finset.sum_pair h0_ne, hw0, hw1, one_smul]
       dsimp only [G, res]; rw [hres0, hres1, zero_add]
     have hG_cont_fr : ContinuousOn G (frontier (Complex.Rectangle z_bl w_tr)) :=
       hG_diff.continuousOn.mono fun s hs ↦
@@ -830,13 +836,13 @@ private lemma mellin_mollifier_contour_shift_general {X₀ : ℕ} {Y : ℝ} (hY 
     rw [hz_re, hw_re, hz_im, hw_im] at hrect_int
     rw [hsum_res] at hres_thm
     rw [hrect_int] at hres_thm
-    simp only [ofReal_ofNat] at hres_thm
+    simp only [ofReal_ofNat, smul_eq_mul] at hres_thm
     have h2piI_ne : (2 * (π : ℂ) * I) ≠ 0 :=
       mul_ne_zero (mul_ne_zero two_ne_zero (ofReal_ne_zero.mpr Real.pi_ne_zero)) Complex.I_ne_zero
     have hmul := congrArg (fun u ↦ (2 * (π : ℂ) * I)⁻¹ * u) hres_thm
     rw [← mul_assoc, inv_mul_cancel₀ h2piI_ne, one_mul] at hmul
     rw [← hmul]
-    simp only [smul_eq_mul, ofReal_mul, ofReal_ofNat]
+    simp only [ofReal_mul, ofReal_ofNat]
     have hpiC : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
     field_simp [hpiC, Complex.I_ne_zero]
     simp_rw [mul_comm I (_ : ℂ)]
@@ -997,7 +1003,7 @@ private lemma carlson_mellin_tail_le {T X : ℝ} {X₀ : ℕ} {ρ : ℂ}
       rw [← Real.exp_add]; congr 1; ring
     have hrk : Real.exp (-(n : ℝ) / (2 * X)) ≤ Real.exp (-(U : ℝ) / (2 * X)) * r ^ k := by
       have hpow : r ^ k = Real.exp (-(k : ℝ) / (2 * X)) := by
-        dsimp only [r]; rw [← Real.exp_nat_mul]; congr 1; ring
+        dsimp only [r]; rw [← Real.exp_natCast_mul]; congr 1; ring
       rw [hpow, ← Real.exp_add]
       refine Real.exp_le_exp.mpr ?_
       have hn_cast : (n : ℝ) = (U : ℝ) + 1 + (k : ℝ) := by dsimp only [n]; push_cast; ring

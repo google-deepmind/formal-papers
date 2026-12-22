@@ -9,7 +9,7 @@ public import Mathlib.Analysis.RCLike.Sqrt
 public import PaperLib.Dynamics.Complex.HalfPlaneIteration.Pommerenke
 
 import Mathlib.Analysis.Complex.SqrtDeriv
-import TauCeti.Analysis.Complex.Conformal.Montel.Basic
+import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
 import TauCeti.Analysis.Complex.Sqrt
 
 /-!
@@ -43,6 +43,8 @@ hyperbolic step. All results are proved unconditionally under standard Lean axio
   Memoirs of the American Mathematical Society, 1997. DOI: `10.1090/memo/0596`.
 - Marco Abate, *Iteration Theory of Holomorphic Maps on Taut Manifolds*,
   Mediterranean Press, Rende, 1989.
+* Francisco J. Cruz-Zamorano, *Characterization of finite shift via Herglotz's representation*,
+  arXiv:2407.10664 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

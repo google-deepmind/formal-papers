@@ -1047,13 +1047,13 @@ theorem kroneckerSum_jordanBlockRat_parts_ne_zero :
   · have h := congrArg P (_root_.LinearMap.congr_fun hn ((0, 1) ⊗ₜ[ℚ] (1, 0)))
     simp only [P, kroneckerSum_tmul, jordanNilpotentRat_apply, _root_.LinearMap.zero_apply,
       map_add, map_zero, _root_.LinearMap.coe_comp, Function.comp_apply,
-      _root_.LinearMap.lTensor_tmul, _root_.LinearMap.fst_apply, _root_.LinearEquiv.coe_coe,
+      _root_.LinearMap.lTensor_tmul, _root_.LinearMap.fst_apply, LinearEquiv.coe_toLinearMap,
       TensorProduct.rid_tmul] at h
     norm_num at h
   · have h := congrArg P (_root_.LinearMap.congr_fun hs ((1, 0) ⊗ₜ[ℚ] (1, 0)))
     simp only [P, kroneckerSum_tmul, jordanSemisimpleRat_apply, _root_.LinearMap.zero_apply,
       map_add, map_zero, _root_.LinearMap.coe_comp, Function.comp_apply,
-      _root_.LinearMap.lTensor_tmul, _root_.LinearMap.fst_apply, _root_.LinearEquiv.coe_coe,
+      _root_.LinearMap.lTensor_tmul, _root_.LinearMap.fst_apply, LinearEquiv.coe_toLinearMap,
       TensorProduct.rid_tmul] at h
     norm_num at h
 

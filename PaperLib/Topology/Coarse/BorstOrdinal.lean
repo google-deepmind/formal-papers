@@ -58,6 +58,11 @@ in `WithTop Ordinal.{u}` of `{α : Ordinal.{u} | Borst.HasOrdLE M α}` yields a
 - `Borst.cardLeFamily`, `Borst.ord_cardLeFamily_nat`, `Borst.schreierFamily`,
   `Borst.ord_schreierFamily`, `Borst.ord_nonemptyFinsets_nat`: concrete rank evaluations at
   $n \in \mathbb{N}$, $\omega$, and $\top$.
+
+## References
+
+* Yan Wu, Jingming Zhu, Taras Radul, *On metric spaces with given transfinite asymptotic
+  dimensions*, arXiv:2007.07416 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -417,9 +422,9 @@ variable {L : Type u} {L' : Type v}
 nonempty finset or every singleton derivative `Borst.deriv M {a}` satisfies `HasOrdLE` for some
 strictly smaller ordinal `β < α`. -/
 def HasOrdLE (M : Set (Finset L)) (α : Ordinal.{w}) : Prop :=
-  (∀ σ ∈ M, ¬ σ.Nonempty) ∨ ∀ a : L, ∃ β : Set.Iio α, HasOrdLE (deriv M {a}) β.1
+  (∀ σ ∈ M, ¬ σ.Nonempty) ∨ ∀ a : L, ∃ β : Set.Iio α, HasOrdLE (deriv M {a}) β.val
 termination_by α
-decreasing_by exact β.2
+decreasing_by exact β.property
 
 /-- Unfolding characterization of `Borst.HasOrdLE`. -/
 theorem hasOrdLE_iff {M : Set (Finset L)} {α : Ordinal.{w}} :
@@ -1248,14 +1253,15 @@ theorem ord_eq_top_iff_exists_embedding {L : Type u} {M : Set (Finset L)} (hM : 
     classical
     let build : ℕ → {σ : Finset L // ord (deriv M σ) = ⊤} :=
       Nat.rec ⟨∅, by simpa using htop⟩ fun _ prev ↦
-        ⟨prev.1.cons (hstep prev.1 prev.2).choose (hstep prev.1 prev.2).choose_spec.1,
-          (hstep prev.1 prev.2).choose_spec.2⟩
-    let fn : ℕ → L := fun n ↦ (hstep (build n).1 (build n).2).choose
-    have hfn_not : ∀ n : ℕ, fn n ∉ (build n).1 := fun n ↦
-      (hstep (build n).1 (build n).2).choose_spec.1
+        ⟨prev.val.cons (hstep prev.val prev.property).choose
+          (hstep prev.val prev.property).choose_spec.1,
+          (hstep prev.val prev.property).choose_spec.2⟩
+    let fn : ℕ → L := fun n ↦ (hstep (build n).val (build n).property).choose
+    have hfn_not : ∀ n : ℕ, fn n ∉ (build n).val := fun n ↦
+      (hstep (build n).val (build n).property).choose_spec.1
     have hbuild_succ : ∀ n : ℕ,
-        (build (n + 1)).1 = (build n).1.cons (fn n) (hfn_not n) := fun _ ↦ rfl
-    have hmem_of_lt : ∀ {m n : ℕ}, m < n → fn m ∈ (build n).1 := by
+        (build (n + 1)).val = (build n).val.cons (fn n) (hfn_not n) := fun _ ↦ rfl
+    have hmem_of_lt : ∀ {m n : ℕ}, m < n → fn m ∈ (build n).val := by
       intro m n hmn
       induction n with
       | zero => omega
@@ -1270,21 +1276,21 @@ theorem ord_eq_top_iff_exists_embedding {L : Type u} {M : Set (Finset L)} (hM : 
       · exact absurd (hmn ▸ hmem_of_lt hlt) (hfn_not n)
       · rfl
       · exact absurd (hmn.symm ▸ hmem_of_lt hlt) (hfn_not m)
-    have hbuild_mem : ∀ n : ℕ, (build (n + 1)).1 ∈ M := by
+    have hbuild_mem : ∀ n : ℕ, (build (n + 1)).val ∈ M := by
       intro n
-      have hne_deriv : (deriv M (build (n + 1)).1).Nonempty := by
+      have hne_deriv : (deriv M (build (n + 1)).val).Nonempty := by
         by_contra hemp
         rw [Set.not_nonempty_iff_eq_empty] at hemp
-        have h0 := (build (n + 1)).2
+        have h0 := (build (n + 1)).property
         rw [hemp, ord_empty] at h0
         exact WithTop.zero_ne_top h0
       obtain ⟨τ, hτne, hdis, hτmem⟩ := hne_deriv
-      have hne_b : (build (n + 1)).1.Nonempty := ⟨fn n, hmem_of_lt (Nat.lt_succ_self n)⟩
+      have hne_b : (build (n + 1)).val.Nonempty := ⟨fn n, hmem_of_lt (Nat.lt_succ_self n)⟩
       refine hM hτmem hne_b fun x hx ↦ ?_
       exact Finset.mem_disjUnion.mpr (Or.inr hx)
     refine ⟨⟨fn, hinj⟩, fun σ hσne ↦ ?_⟩
     let N : ℕ := σ.sup id
-    have hsub : σ.map ⟨fn, hinj⟩ ⊆ (build (N + 1)).1 := by
+    have hsub : σ.map ⟨fn, hinj⟩ ⊆ (build (N + 1)).val := by
       intro y hy
       rw [Finset.mem_map] at hy
       obtain ⟨i, hi, rfl⟩ := hy

@@ -31,6 +31,11 @@ for normalized convex `1`-Lipschitz losses `ρ` uniquely minimized at `0`, estab
 ## Formalization notes
 
 None.
+
+## References
+
+* Pierre C. Bellec, Takuya Koriyama, *Error estimation and adaptive tuning for unregularized
+  robust M-estimator*, arXiv:2312.13257 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

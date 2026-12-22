@@ -29,6 +29,11 @@ criterion, and concrete $4 \times 4$ certificate and LP integrality-gap benchmar
 - **Benchmarks on `squareBoard 4`**: `unattackedSquares_four_pair`,
   `not_isCompletableNQueens_four_pair_certificate`, `lineWeightSum_ge_three_four_singleton`,
   `exists_lineWeight_eq_three_four_singleton`.
+
+## References
+
+* Hugo Møller Nielsen, *Improved asymptotic upper bound on the $n$-queens completion threshold*,
+  arXiv:2606.24400 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -84,16 +89,16 @@ def queenLineEquiv (n : ℕ) :
     queenLineEquiv n (.antidiag k hk) = Sum.inr (Sum.inr (Sum.inr ⟨k, hk⟩)) := rfl
 
 @[simp] lemma queenLineEquiv_symm_inl {n : ℕ} (i : Set.Icc (1 : ℤ) n) :
-    (queenLineEquiv n).symm (Sum.inl i) = .row i.1 i.2 := rfl
+    (queenLineEquiv n).symm (Sum.inl i) = .row i.val i.property := rfl
 
 @[simp] lemma queenLineEquiv_symm_inr_inl {n : ℕ} (j : Set.Icc (1 : ℤ) n) :
-    (queenLineEquiv n).symm (Sum.inr (Sum.inl j)) = .col j.1 j.2 := rfl
+    (queenLineEquiv n).symm (Sum.inr (Sum.inl j)) = .col j.val j.property := rfl
 
 @[simp] lemma queenLineEquiv_symm_inr_inr_inl {n : ℕ} (k : Set.Icc (1 : ℤ) (2 * (n : ℤ) - 1)) :
-    (queenLineEquiv n).symm (Sum.inr (Sum.inr (Sum.inl k))) = .diag k.1 k.2 := rfl
+    (queenLineEquiv n).symm (Sum.inr (Sum.inr (Sum.inl k))) = .diag k.val k.property := rfl
 
 @[simp] lemma queenLineEquiv_symm_inr_inr_inr {n : ℕ} (k : Set.Icc (1 : ℤ) (2 * (n : ℤ) - 1)) :
-    (queenLineEquiv n).symm (Sum.inr (Sum.inr (Sum.inr k))) = .antidiag k.1 k.2 := rfl
+    (queenLineEquiv n).symm (Sum.inr (Sum.inr (Sum.inr k))) = .antidiag k.val k.property := rfl
 
 /-- Canonical `Fintype` instance on `QueenLine n` induced by `queenLineEquiv n`. -/
 instance instFintypeQueenLine (n : ℕ) : Fintype (QueenLine n) :=
@@ -137,18 +142,18 @@ lemma squares_antidiag {n : ℕ} (k : ℤ) (hk : k ∈ Set.Icc (1 : ℤ) (2 * (n
     (QueenLine.antidiag k hk).squares = boardAntidiag (squareBoard n) (k + 1) := rfl
 
 @[simp, grind =] lemma mem_squares_row {n : ℕ} {i : ℤ} {hi : i ∈ Set.Icc (1 : ℤ) n}
-    {v : squareBoard n} : v ∈ (QueenLine.row i hi).squares ↔ v.1.1 = i := Iff.rfl
+    {v : squareBoard n} : v ∈ (QueenLine.row i hi).squares ↔ v.val.1 = i := Iff.rfl
 
 @[simp, grind =] lemma mem_squares_col {n : ℕ} {j : ℤ} {hj : j ∈ Set.Icc (1 : ℤ) n}
-    {v : squareBoard n} : v ∈ (QueenLine.col j hj).squares ↔ v.1.2 = j := Iff.rfl
+    {v : squareBoard n} : v ∈ (QueenLine.col j hj).squares ↔ v.val.2 = j := Iff.rfl
 
 @[simp, grind =] lemma mem_squares_diag {n : ℕ} {k : ℤ} {hk : k ∈ Set.Icc (1 : ℤ) (2 * (n : ℤ) - 1)}
-    {v : squareBoard n} : v ∈ (QueenLine.diag k hk).squares ↔ v.1.2 - v.1.1 + (n : ℤ) = k := by
+    {v : squareBoard n} : v ∈ (QueenLine.diag k hk).squares ↔ v.val.2 - v.val.1 + (n : ℤ) = k := by
   rw [squares_diag, mem_boardDiag_iff]; omega
 
 @[simp, grind =] lemma mem_squares_antidiag {n : ℕ} {k : ℤ}
     {hk : k ∈ Set.Icc (1 : ℤ) (2 * (n : ℤ) - 1)} {v : squareBoard n} :
-    v ∈ (QueenLine.antidiag k hk).squares ↔ v.1.1 + v.1.2 - 1 = k := by
+    v ∈ (QueenLine.antidiag k hk).squares ↔ v.val.1 + v.val.2 - 1 = k := by
   rw [squares_antidiag, mem_boardAntidiag_iff]; omega
 
 /-- The incidence set of every tagged line in `QueenLine n` is a clique in
@@ -162,50 +167,56 @@ theorem isClique_squares {n : ℕ} :
 
 /-- The tagged row line through `v : squareBoard n`. -/
 def rowOf {n : ℕ} (v : squareBoard n) : QueenLine n :=
-  .row v.1.1 (Set.mem_Icc.mpr ⟨(mem_squareBoard_iff.mp v.2).1, (mem_squareBoard_iff.mp v.2).2.1⟩)
+  .row v.val.1 (Set.mem_Icc.mpr ⟨(mem_squareBoard_iff.mp v.property).1,
+      (mem_squareBoard_iff.mp v.property).2.1⟩)
 
 /-- The tagged column line through `v : squareBoard n`. -/
 def colOf {n : ℕ} (v : squareBoard n) : QueenLine n :=
-  .col v.1.2
-    (Set.mem_Icc.mpr ⟨(mem_squareBoard_iff.mp v.2).2.2.1, (mem_squareBoard_iff.mp v.2).2.2.2⟩)
+  .col v.val.2
+    (Set.mem_Icc.mpr ⟨(mem_squareBoard_iff.mp v.property).2.2.1,
+        (mem_squareBoard_iff.mp v.property).2.2.2⟩)
 
 /-- The tagged diagonal line (`j - i + n`) through `v : squareBoard n`. -/
 def diagOf {n : ℕ} (v : squareBoard n) : QueenLine n :=
-  .diag (v.1.2 - v.1.1 + n) (Set.mem_Icc.mpr
-    ⟨by have := mem_squareBoard_iff.mp v.2; omega, by have := mem_squareBoard_iff.mp v.2; omega⟩)
+  .diag (v.val.2 - v.val.1 + n)
+    (Set.mem_Icc.mpr ⟨by have := mem_squareBoard_iff.mp v.property; omega,
+      by have := mem_squareBoard_iff.mp v.property; omega⟩)
 
 /-- The tagged antidiagonal line (`i + j - 1`) through `v : squareBoard n`. -/
 def antidiagOf {n : ℕ} (v : squareBoard n) : QueenLine n :=
-  .antidiag (v.1.1 + v.1.2 - 1) (Set.mem_Icc.mpr
-    ⟨by have := mem_squareBoard_iff.mp v.2; omega, by have := mem_squareBoard_iff.mp v.2; omega⟩)
+  .antidiag (v.val.1 + v.val.2 - 1)
+    (Set.mem_Icc.mpr ⟨by have := mem_squareBoard_iff.mp v.property; omega,
+      by have := mem_squareBoard_iff.mp v.property; omega⟩)
 
-lemma rowOf_def {n : ℕ} (v : squareBoard n) : rowOf v = .row v.1.1
-    (Set.mem_Icc.mpr ⟨(mem_squareBoard_iff.mp v.2).1, (mem_squareBoard_iff.mp v.2).2.1⟩) := rfl
+lemma rowOf_def {n : ℕ} (v : squareBoard n) : rowOf v = .row v.val.1
+    (Set.mem_Icc.mpr ⟨(mem_squareBoard_iff.mp v.property).1,
+        (mem_squareBoard_iff.mp v.property).2.1⟩) := rfl
 
-lemma colOf_def {n : ℕ} (v : squareBoard n) : colOf v = .col v.1.2
-    (Set.mem_Icc.mpr ⟨(mem_squareBoard_iff.mp v.2).2.2.1, (mem_squareBoard_iff.mp v.2).2.2.2⟩) :=
+lemma colOf_def {n : ℕ} (v : squareBoard n) : colOf v = .col v.val.2
+    (Set.mem_Icc.mpr ⟨(mem_squareBoard_iff.mp v.property).2.2.1,
+        (mem_squareBoard_iff.mp v.property).2.2.2⟩) :=
   rfl
 
-lemma diagOf_def {n : ℕ} (v : squareBoard n) : diagOf v = .diag (v.1.2 - v.1.1 + n)
-    (Set.mem_Icc.mpr ⟨by have := mem_squareBoard_iff.mp v.2; omega,
-      by have := mem_squareBoard_iff.mp v.2; omega⟩) := rfl
+lemma diagOf_def {n : ℕ} (v : squareBoard n) : diagOf v = .diag (v.val.2 - v.val.1 + n)
+    (Set.mem_Icc.mpr ⟨by have := mem_squareBoard_iff.mp v.property; omega,
+      by have := mem_squareBoard_iff.mp v.property; omega⟩) := rfl
 
-lemma antidiagOf_def {n : ℕ} (v : squareBoard n) : antidiagOf v = .antidiag (v.1.1 + v.1.2 - 1)
-    (Set.mem_Icc.mpr ⟨by have := mem_squareBoard_iff.mp v.2; omega,
-      by have := mem_squareBoard_iff.mp v.2; omega⟩) := rfl
+lemma antidiagOf_def {n : ℕ} (v : squareBoard n) : antidiagOf v = .antidiag (v.val.1 + v.val.2 - 1)
+    (Set.mem_Icc.mpr ⟨by have := mem_squareBoard_iff.mp v.property; omega,
+      by have := mem_squareBoard_iff.mp v.property; omega⟩) := rfl
 
 @[simp, grind =] lemma mem_squares_rowOf {n : ℕ} {u v : squareBoard n} :
-    u ∈ (rowOf v).squares ↔ u.1.1 = v.1.1 := Iff.rfl
+    u ∈ (rowOf v).squares ↔ u.val.1 = v.val.1 := Iff.rfl
 
 @[simp, grind =] lemma mem_squares_colOf {n : ℕ} {u v : squareBoard n} :
-    u ∈ (colOf v).squares ↔ u.1.2 = v.1.2 := Iff.rfl
+    u ∈ (colOf v).squares ↔ u.val.2 = v.val.2 := Iff.rfl
 
 @[simp, grind =] lemma mem_squares_diagOf {n : ℕ} {u v : squareBoard n} :
-    u ∈ (diagOf v).squares ↔ u.1.2 - u.1.1 = v.1.2 - v.1.1 := by
+    u ∈ (diagOf v).squares ↔ u.val.2 - u.val.1 = v.val.2 - v.val.1 := by
   rw [diagOf_def, mem_squares_diag]; omega
 
 @[simp, grind =] lemma mem_squares_antidiagOf {n : ℕ} {u v : squareBoard n} :
-    u ∈ (antidiagOf v).squares ↔ u.1.1 + u.1.2 = v.1.1 + v.1.2 := by
+    u ∈ (antidiagOf v).squares ↔ u.val.1 + u.val.2 = v.val.1 + v.val.2 := by
   rw [antidiagOf_def, mem_squares_antidiag]; omega
 
 lemma self_mem_squares_rowOf {n : ℕ} (v : squareBoard n) : v ∈ (rowOf v).squares := by simp
@@ -227,17 +238,17 @@ theorem mem_squares_iff {n : ℕ} {L : QueenLine n} {v : squareBoard n} :
         antidiag.injEq, reduceCtorEq, false_or, or_false]; exact eq_comm
 
 @[simp] lemma rowOf_eq_rowOf_iff {n : ℕ} {u v : squareBoard n} :
-    rowOf u = rowOf v ↔ u.1.1 = v.1.1 := by simp [rowOf_def]
+    rowOf u = rowOf v ↔ u.val.1 = v.val.1 := by simp [rowOf_def]
 
 @[simp] lemma colOf_eq_colOf_iff {n : ℕ} {u v : squareBoard n} :
-    colOf u = colOf v ↔ u.1.2 = v.1.2 := by simp [colOf_def]
+    colOf u = colOf v ↔ u.val.2 = v.val.2 := by simp [colOf_def]
 
 @[simp] lemma diagOf_eq_diagOf_iff {n : ℕ} {u v : squareBoard n} :
-    diagOf u = diagOf v ↔ u.1.2 - u.1.1 = v.1.2 - v.1.1 := by
+    diagOf u = diagOf v ↔ u.val.2 - u.val.1 = v.val.2 - v.val.1 := by
   simp only [diagOf_def, diag.injEq]; omega
 
 @[simp] lemma antidiagOf_eq_antidiagOf_iff {n : ℕ} {u v : squareBoard n} :
-    antidiagOf u = antidiagOf v ↔ u.1.1 + u.1.2 = v.1.1 + v.1.2 := by
+    antidiagOf u = antidiagOf v ↔ u.val.1 + u.val.2 = v.val.1 + v.val.2 := by
   simp only [antidiagOf_def, antidiag.injEq]; omega
 
 /-- `QueenLine.rowOf` is injective on any partial $n$-queens configuration `U`. -/
@@ -337,21 +348,21 @@ lemma lineWeightSum_mono {n : ℕ} {w₁ w₂ : QueenLine n → ℝ} (h : ∀ L,
 antidiagonals indexed by `Set.Icc`. -/
 theorem lineWeightSum_eq_four_sums {n : ℕ} (w : QueenLine n → ℝ) :
     lineWeightSum w =
-      (∑ i : Set.Icc (1 : ℤ) n, w (.row i.1 i.2)) +
-        (∑ j : Set.Icc (1 : ℤ) n, w (.col j.1 j.2)) +
-        (∑ k : Set.Icc (1 : ℤ) (2 * (n : ℤ) - 1), w (.diag k.1 k.2)) +
-        (∑ k : Set.Icc (1 : ℤ) (2 * (n : ℤ) - 1), w (.antidiag k.1 k.2)) := by
+      (∑ i : Set.Icc (1 : ℤ) n, w (.row i.val i.property)) +
+        (∑ j : Set.Icc (1 : ℤ) n, w (.col j.val j.property)) +
+        (∑ k : Set.Icc (1 : ℤ) (2 * (n : ℤ) - 1), w (.diag k.val k.property)) +
+        (∑ k : Set.Icc (1 : ℤ) (2 * (n : ℤ) - 1), w (.antidiag k.val k.property)) := by
   rw [lineWeightSum_def, ← Equiv.sum_comp (queenLineEquiv n).symm, Fintype.sum_sum_type,
     Fintype.sum_sum_type, Fintype.sum_sum_type]
   simp only [queenLineEquiv_symm_inl, queenLineEquiv_symm_inr_inl, queenLineEquiv_symm_inr_inr_inl,
     queenLineEquiv_symm_inr_inr_inr, add_assoc]
 
 private lemma sum_coe_Icc_eq_finset_Icc (a b : ℤ) (f : ∀ x, x ∈ Set.Icc a b → ℝ) :
-    (∑ x : Set.Icc a b, f x.1 x.2) =
+    (∑ x : Set.Icc a b, f x.val x.property) =
       ∑ x ∈ Finset.Icc a b, if hx : x ∈ Set.Icc a b then f x hx else 0 :=
-  Finset.sum_bij (fun (x : Set.Icc a b) _ ↦ x.1) (fun x _ ↦ Finset.mem_Icc.mpr x.2)
+  Finset.sum_bij (fun (x : Set.Icc a b) _ ↦ x.val) (fun x _ ↦ Finset.mem_Icc.mpr x.property)
     (fun _ _ _ _ h ↦ Subtype.ext h) (fun y hy ↦ ⟨⟨y, Finset.mem_Icc.mp hy⟩, Finset.mem_univ _, rfl⟩)
-    (fun x _ ↦ by simp [x.2])
+    (fun x _ ↦ by simp [x.property])
 
 /-- Decomposition of `lineWeightSum w` into four sums over `Finset.Icc (1 : ℤ) n` and
 `Finset.Icc (1 : ℤ) (2 * n - 1)` using dependent `if`, allowing direct interval evaluation over
@@ -565,7 +576,7 @@ theorem not_isCompletableNQueens_four_pair_certificate :
   let L₀ : QueenLine 4 := .row 4 (Set.mem_Icc.mpr ⟨by omega, by omega⟩)
   let w : QueenLine 4 → ℝ := fun L ↦ if L = L₀ then 1 else 0
   have hne : q₁ ≠ q₂ := fun h ↦ by
-    have := congrArg (fun x : squareBoard 4 ↦ x.1.1) h; simp [q₁, q₂] at this
+    have := congrArg (fun x : squareBoard 4 ↦ x.val.1) h; simp [q₁, q₂] at this
   have hQ' : IsPartialNQueens 4 {q₁, q₂} := isPartialNQueens_iff.mpr fun u hu v hv huv ↦ by
     rcases hu with rfl | rfl <;> rcases hv with rfl | rfl <;>
       first | exact False.elim (huv rfl) | (dsimp [q₁, q₂]; omega)

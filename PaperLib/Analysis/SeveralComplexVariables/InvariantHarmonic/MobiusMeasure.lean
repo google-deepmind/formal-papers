@@ -43,6 +43,11 @@ transformation theorem on `Metric.sphere (0 : EuclideanSpace ℂ (Fin n)) 1`.
   `PaperLib.Complex.integral_comp_unitBallMobiusSphere_mul_poissonSzegoKernel`,
   `PaperLib.Complex.integral_comp_unitBallAut_mul_poissonSzegoKernel`: pushforward of spherical
   surface measure and the normalized uniform sphere probability measure under Möbius automorphisms.
+
+## References
+
+* M. Mateljević, N. Mutavdžić, *The Boundary Schwarz lemma for harmonic and pluriharmonic
+  mappings and some generalisations*, arXiv:2111.02384 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -228,12 +233,13 @@ theorem continuousOn_unitBallMobius_closedBall {a : E} (ha : a ∈ Metric.ball (
 /-- Restriction of Rudin's Möbius involution `unitBallMobius a` to `Metric.sphere (0 : E) 1`. -/
 noncomputable def unitBallMobiusSphere {a : E} (ha : a ∈ Metric.ball (0 : E) 1)
     (η : Metric.sphere (0 : E) 1) : Metric.sphere (0 : E) 1 :=
-  ⟨unitBallMobius a η, mapsTo_sphere_unitBallMobius ha η.2⟩
+  ⟨unitBallMobius a η, mapsTo_sphere_unitBallMobius ha η.property⟩
 
 /-- Unfolding equation for `PaperLib.Complex.unitBallMobiusSphere`. -/
 theorem unitBallMobiusSphere_def {a : E} (ha : a ∈ Metric.ball (0 : E) 1)
     (η : Metric.sphere (0 : E) 1) :
-    unitBallMobiusSphere ha η = ⟨unitBallMobius a η, mapsTo_sphere_unitBallMobius ha η.2⟩ := by rfl
+    unitBallMobiusSphere ha η =
+        ⟨unitBallMobius a η, mapsTo_sphere_unitBallMobius ha η.property⟩ := by rfl
 
 @[simp] theorem coe_unitBallMobiusSphere {a : E} (ha : a ∈ Metric.ball (0 : E) 1)
     (η : Metric.sphere (0 : E) 1) :
@@ -242,7 +248,7 @@ theorem unitBallMobiusSphere_def {a : E} (ha : a ∈ Metric.ball (0 : E) 1)
 /-- `unitBallMobiusSphere ha` is an involution on `Metric.sphere (0 : E) 1`. -/
 theorem unitBallMobiusSphere_involutive {a : E} (ha : a ∈ Metric.ball (0 : E) 1) :
     Function.Involutive (unitBallMobiusSphere ha) := fun η ↦
-  Subtype.ext (unitBallMobius_unitBallMobius_closedBall ha (sphere_subset_closedBall η.2))
+  Subtype.ext (unitBallMobius_unitBallMobius_closedBall ha (sphere_subset_closedBall η.property))
 
 @[simp] theorem unitBallMobiusSphere_unitBallMobiusSphere {a : E}
     (ha : a ∈ Metric.ball (0 : E) 1) (η : Metric.sphere (0 : E) 1) :
@@ -252,8 +258,8 @@ theorem unitBallMobiusSphere_involutive {a : E} (ha : a ∈ Metric.ball (0 : E) 
 /-- `unitBallMobiusSphere ha` is continuous on `Metric.sphere (0 : E) 1`. -/
 theorem continuous_unitBallMobiusSphere {a : E} (ha : a ∈ Metric.ball (0 : E) 1) :
     Continuous (unitBallMobiusSphere ha) :=
-  ((continuousOn_unitBallMobius_closedBall ha).comp_continuous continuous_subtype_val
-    fun η ↦ sphere_subset_closedBall η.2).subtype_mk _
+  ((continuousOn_unitBallMobius_closedBall ha).comp_continuous continuous_subtypeVal
+    fun η ↦ sphere_subset_closedBall η.property).subtype_mk _
 
 /-- `unitBallMobiusSphere ha` is Borel-measurable on `Metric.sphere (0 : E) 1`. -/
 theorem measurable_unitBallMobiusSphere [MeasurableSpace E] [BorelSpace E]
@@ -475,7 +481,7 @@ theorem norm_det_fderiv_complex_unitBallMobius_sq {n : ℕ}
     rw [hfd, ContinuousLinearMap.det]
     simpa [T, LinearMap.comp_assoc] using (LinearMap.det_conj L.toLinearMap e.symm).symm
   have hL_orth : ∀ y : K, L (y : EuclideanSpace ℂ (Fin n)) = (-(s : ℂ) / d) • (y : _) := fun y ↦ by
-    have hy0 : inner ℂ a (y : EuclideanSpace ℂ (Fin n)) = 0 := (hK_mem _).mp y.2
+    have hy0 : inner ℂ a (y : EuclideanSpace ℂ (Fin n)) = 0 := (hK_mem _).mp y.property
     simp only [L, A, add_apply, smul_apply, ContinuousLinearMap.id_apply,
       ContinuousLinearMap.smulRight_apply, innerSL_apply_apply, hy0, zero_smul, smul_zero,
       add_zero, smul_smul]; congr 1; ring
@@ -493,7 +499,7 @@ theorem norm_det_fderiv_complex_unitBallMobius_sq {n : ℕ}
       hAa, haa, inner_add_right, inner_smul_right, inner_neg_right, hNz_inner]
     rw [hs_sq]; field_simp [ha2_ne, hd]; dsimp only [d]; ring
   have hT_orth : ∀ y : K, T (0, y) = (0, (-(s : ℂ) / d) • y) := fun y ↦ by
-    have hy0 : inner ℂ a (y : EuclideanSpace ℂ (Fin n)) = 0 := (hK_mem _).mp y.2
+    have hy0 : inner ℂ a (y : EuclideanSpace ℂ (Fin n)) = 0 := (hK_mem _).mp y.property
     refine Prod.ext ?_ (Subtype.ext ?_)
     · change inner ℂ a (L ((0 : ℂ) • a + (y : EuclideanSpace ℂ (Fin n)))) / a2 = 0
       rw [zero_smul, zero_add, hL_orth y, inner_smul_right, hy0, mul_zero, zero_div]
@@ -523,11 +529,8 @@ theorem norm_det_fderiv_complex_unitBallMobius_sq {n : ℕ}
     ext i j
     simp only [M, Matrix.toBlocks₂₂, Matrix.of_apply, LinearMap.toMatrix_apply,
       Matrix.smul_apply, Matrix.one_apply, smul_eq_mul]
-    rw [hb_inr j, hT_orth, b₁.prod_repr_inr b₂, map_smul, Finsupp.smul_apply, smul_eq_mul,
+    rw [hb_inr j, hT_orth, b₁.prod_repr_inr b₂, map_smul, smul_apply, smul_eq_mul,
       b₂.repr_self, Finsupp.single_apply]
-    by_cases hij : i = j
-    · simp [hij]
-    · simp [hij, Ne.symm hij]
   have hT_det : T.det = (-((s : ℂ) ^ 2) / d ^ 2) * (-(s : ℂ) / d) ^ Module.finrank ℂ K := by
     rw [← LinearMap.det_toMatrix b T]; change M.det = _
     rw [← Matrix.fromBlocks_toBlocks M, hM12, Matrix.det_fromBlocks_zero₁₂, hM11, hM22,
@@ -1097,9 +1100,10 @@ private lemma continuous_poissonSzegoKernel_sphere {n : ℕ}
   have h1 : Continuous (fun η : Metric.sphere (0 : EuclideanSpace ℂ (Fin n)) 1 ↦
       ((1 - ‖a‖ ^ 2) / ‖1 - inner ℂ a (η : EuclideanSpace ℂ (Fin n))‖ ^ 2) ^ n) :=
     (continuous_const.div
-      ((continuous_const.sub ((innerSL ℂ a).continuous.comp continuous_subtype_val)).norm.pow 2)
+      ((continuous_const.sub ((innerSL ℂ a).continuous.comp continuous_subtypeVal)).norm.pow 2)
       fun η ↦ pow_ne_zero 2 (norm_ne_zero_iff.mpr
-        (one_sub_inner_ne_zero_of_mem_ball_closedBall ha (sphere_subset_closedBall η.2)))).pow n
+        (one_sub_inner_ne_zero_of_mem_ball_closedBall ha
+            (sphere_subset_closedBall η.property)))).pow n
   simpa only [← poissonSzegoKernel_symm_inner] using h1
 
 private noncomputable def unitBallMobiusSphereMeasurableEquiv {n : ℕ}
@@ -1232,7 +1236,7 @@ theorem integral_comp_unitBallAut_mul_poissonSzegoKernel {n : ℕ} [NeZero n]
     ∫ w, f w ∂TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℂ (Fin n)) =
       ∫ η, f ⟨U (unitBallMobius a η), by
         rw [mem_sphere_zero_iff_norm, U.norm_map]
-        exact mem_sphere_zero_iff_norm.mp (mapsTo_sphere_unitBallMobius ha η.2)⟩ *
+        exact mem_sphere_zero_iff_norm.mp (mapsTo_sphere_unitBallMobius ha η.property)⟩ *
         poissonSzegoKernel a η
         ∂TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℂ (Fin n)) := by
   let E := EuclideanSpace ℂ (Fin n)

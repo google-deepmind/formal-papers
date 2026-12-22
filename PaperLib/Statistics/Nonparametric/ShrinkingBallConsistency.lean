@@ -36,6 +36,11 @@ axioms.
 - `ProbabilityTheory.not_tendsto_shrinkingBallEstimator_const_radius`,
   `ProbabilityTheory.not_ae_tendsto_shrinkingBallEstimator_const_count`,
   `ProbabilityTheory.exists_shrinkingBallConsistency_witness_Icc`.
+
+## References
+
+* Hao Huang, Zelda B. Zabinsky, *Non-linear Multi-objective Optimization with Probabilistic
+  Branch and Bound*, arXiv:2506.04554 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -718,7 +723,7 @@ private lemma measurableSet_mem_ball_compact {α : Type*} [PseudoMetricSpace α]
     have hδ : 0 < δ := by positivity
     let Km : Set (↥K × ↥K) := {p | dist (p.1 : α) (p.2 : α) ≤ r - 1 / ((m : ℝ) + 1)}
     have hKm : IsCompact Km := IsCompact.of_isClosed_subset isCompact_univ
-      (isClosed_le (continuous_subtype_val.fst'.dist continuous_subtype_val.snd')
+      (isClosed_le (continuous_subtypeVal.fst'.dist continuous_subtypeVal.snd')
         continuous_const)
       (Set.subset_univ _)
     obtain ⟨t, htKm, htfin, htcov⟩ := hKm.elim_finite_subcover_image
@@ -771,7 +776,7 @@ private lemma uniform_sample_slice_tail_aux {α Ω κ : Type*}
     classical
     let g : α → α := fun u ↦ if u ∈ K then u else (k₀ : α)
     have hg_meas : Measurable g := Measurable.ite hK_meas measurable_id measurable_const
-    have hg_mem : ∀ u, g u ∈ K := fun u ↦ by dsimp [g]; split_ifs with hu; exacts [hu, k₀.2]
+    have hg_mem : ∀ u, g u ∈ K := fun u ↦ by dsimp [g]; split_ifs with hu; exacts [hu, k₀.property]
     refine ⟨fun u ↦ ⟨g u, hg_mem u⟩, hg_meas.subtype_mk, fun u hu ↦ ?_⟩
     exact ite_eq_left_iff.mpr fun h ↦ absurd hu h
   have hsub : {ω | (∀ i, X i ω ∈ K) ∧
@@ -1069,7 +1074,7 @@ theorem exists_shrinkingBallConsistency_witness_Icc :
     have hexp_ge : (γ * N) ^ 2 / 4 ≤ Real.exp (γ * N) := by
       have hsq : (γ * N / 2 + 1) ^ 2 ≤ Real.exp (γ * N / 2) ^ 2 :=
         pow_le_pow_left₀ (by positivity) (Real.add_one_le_exp (γ * N / 2)) 2
-      rw [← Real.exp_nat_mul, show (2 : ℕ) * (γ * N / 2) = γ * N by push_cast; ring] at hsq
+      rw [← Real.exp_natCast_mul, show (2 : ℕ) * (γ * N / 2) = γ * N by push_cast; ring] at hsq
       nlinarith
     rw [← hN_eq]
     change N * Real.exp (-γ * N) ≤ (4 / γ ^ 2) * (1 / N)

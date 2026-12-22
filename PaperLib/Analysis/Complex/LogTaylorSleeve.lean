@@ -85,6 +85,11 @@ explicit univariate polynomials:
 * `Complex.sleeveAlpha`, `Complex.sleeveBeta`, `Complex.sleeveDeg`, `Complex.sleeveSigma`,
   `Complex.sleevePoly`, `Complex.sleevePoly_strip_bounds`: explicit sleeve polynomials mapping
   enlarged disks into narrow horizontal strips.
+
+## References
+
+* Alexander Barvinok, *Approximating permanents and hafnians*, arXiv:1601.07518 (2017) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -311,8 +316,9 @@ theorem norm_sub_taylor_log_le (g : Polynomial ℂ) {β : ℝ} (hβ : 1 < β)
   let F : ℂ → ℂ := fun z ↦ f 0 + (g.roots.map fun a ↦ Complex.log (1 - z / a)).sum
   obtain ⟨hF_diff_β, hF_exp_β, hF0⟩ := rootLogBranch_props g hβ hg₀ (f 0) hf0_exp
   have hfF : Set.EqOn f F U :=
-    TauCeti.eqOn_of_eqOn_exp_comp hU_open hU_conn (hf.mono hU_sub_β')
-      (hF_diff_β.mono hU_sub_β) hU_exp (hF_exp_β.mono hU_sub_β) h0U hF0.symm
+    ((hf.mono hU_sub_β').continuousOn).eqOn_of_eqOn_exp_comp
+      (hF_diff_β.mono hU_sub_β).continuousOn hU_conn
+      (fun z hz ↦ (hU_exp hz).trans (hF_exp_β (hU_sub_β hz)).symm) h0U hF0.symm
   have hf_nhds : f =ᶠ[nhds (0 : ℂ)] F := by
     filter_upwards [hU_open.mem_nhds h0U] with z hz using hfF hz
   have hsum_taylor :
@@ -459,7 +465,7 @@ private lemma exists_nat_le_gamma_of_one_le {β : ℝ} (hβ : 1 < β) :
           (d : ℝ) / (ε * (β - 1)) := by
         rw [Real.exp_sub, Real.exp_sub, Real.exp_log (by positivity), Real.exp_log hε0,
           Real.exp_log hβ1, div_div]
-      rw [← hLHS, ← Real.exp_log (by linarith : 0 < β), ← Real.exp_nat_mul]
+      rw [← hLHS, ← Real.exp_log (by linarith : 0 < β), ← exp_natCast_mul]
       exact Real.exp_le_exp.mpr (by simpa [Real.exp_log (by linarith : 0 < β)] using hmul_ge)
     have hpow_ge : (d : ℝ) ≤ ε * (β ^ (Nat.ceil x) * (β - 1)) := by
       have := mul_le_mul_of_nonneg_right hexp_ge (by positivity : 0 ≤ ε * (β - 1))
@@ -1114,7 +1120,7 @@ theorem sleevePoly_strip_bounds {ρ : ℝ} (hρ0 : 0 < ρ) (hρ1 : ρ < 1) {z : 
         pow_le_pow_left₀ ((norm_nonneg w).trans hw_le) h1 (N + 1)
       have h3 : (Real.exp (-Real.exp (-x))) ^ (N + 1) =
           Real.exp (-(((N + 1 : ℕ) : ℝ) * Real.exp (-x))) := by
-        rw [← Real.exp_nat_mul]; congr 1; ring
+        rw [← Real.exp_natCast_mul]; congr 1; ring
       have hfloor : x * Real.exp x < ((N + 1 : ℕ) : ℝ) := by
         simpa [N, sleeveDeg_def, x] using Nat.lt_floor_add_one (x * Real.exp x)
       have hmul : x < ((N + 1 : ℕ) : ℝ) * Real.exp (-x) := by

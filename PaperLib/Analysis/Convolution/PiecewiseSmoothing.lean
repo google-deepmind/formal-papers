@@ -1,6 +1,7 @@
 module
 
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.Analysis.Convolution
 public import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On
 

@@ -32,6 +32,8 @@ standard Lean axioms for every nontorsion reciprocal unit `α` of degree `d ∈ 
 
 * P. Voutier, *An effective lower bound for the height of algebraic numbers*, *Acta Arithmetica*
   **74** (1996), no. 1, 81–95, `doi:10.4064/aa-74-1-81-95`.
+* Richard Mandel, Alexander Ushakov, *The Diophantine problem for systems of algebraic equations
+  with exponents*, arXiv:2210.00086 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -488,7 +490,7 @@ private theorem abs_intPowerSum_le_of_reciprocal {F : Type*} [Field F] [CharZero
     intro r hr
     have hr_pos : 0 < ‖r‖ := norm_pos_iff.mpr hr
     have h1 : Real.exp ((k : ℝ) * Real.log ‖r‖) = ‖r‖ ^ k := by
-      rw [Real.exp_nat_mul, Real.exp_log hr_pos]
+      rw [Real.exp_natCast_mul, Real.exp_log hr_pos]
     have h2 : Real.exp (-((k : ℝ) * Real.log ‖r‖)) = ‖r‖⁻¹ ^ k := by
       rw [Real.exp_neg, h1, inv_pow]
     simp only [h, h1, h2]
@@ -568,7 +570,7 @@ private theorem abs_intPowerSum_le_of_reciprocal {F : Type*} [Field F] [CharZero
       (TauCeti.mahlerMeasure α) ^ k + (TauCeti.mahlerMeasure α)⁻¹ ^ k - 2 := by
     have h1 : Real.exp ((k : ℝ) * Real.log (TauCeti.mahlerMeasure α)) =
         (TauCeti.mahlerMeasure α) ^ k := by
-      rw [Real.exp_nat_mul, Real.exp_log hM_pos]
+      rw [Real.exp_natCast_mul, Real.exp_log hM_pos]
     have h2 : Real.exp (-((k : ℝ) * Real.log (TauCeti.mahlerMeasure α))) =
         (TauCeti.mahlerMeasure α)⁻¹ ^ k := by
       rw [Real.exp_neg, h1, inv_pow]

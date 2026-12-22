@@ -41,6 +41,11 @@ membership in `InNP` under both binary and unary encodings.
   `ThreePartitionInstance.hasThreePartition_iff_exists_finset_partition`,
   `threePartitionLanguage`, `yesWitnessThreePartition`, `noWitnessThreePartition`,
   `threePartitionLanguage_inNP_binary`, `threePartitionLanguage_inNP_unary`.
+
+## References
+
+* Keramat Hasani, Frank Werner, *Parallel Machine Scheduling with a Singler Server and
+  Loading-Unloading Operations*, arXiv:2608.12087 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -357,17 +362,17 @@ instance instDecidableIsWellFormed (I : ThreePartitionInstance) : Decidable I.Is
 `1 ≤ I.numTriples`, every index subset `S` summing to `I.bound` has cardinality `3`. -/
 theorem IsWellFormed.card_eq_three_of_sum_eq_bound {I : ThreePartitionInstance}
     (hI : I.IsWellFormed) (hm : 1 ≤ I.numTriples) {S : Finset (Fin I.items.length)}
-    (hsum : ∑ i ∈ S, I.items[i.1] = I.bound) : S.card = 3 := by
+    (hsum : ∑ i ∈ S, I.items[i.val] = I.bound) : S.card = 3 := by
   have hlen : 0 < I.items.length := by rw [hI.1]; omega
   have ha0 := hI.2.1 (I.items[0]'hlen) (List.getElem_mem hlen)
   by_contra hne
   rcases (by omega : S.card ≤ 2 ∨ 4 ≤ S.card) with hle2 | hge4
-  · have hub : ∑ i ∈ S, 2 * I.items[i.1] ≤ ∑ _ ∈ S, (I.bound - 1) :=
-      Finset.sum_le_sum fun i _ ↦ by have := hI.2.1 I.items[i.1] (List.getElem_mem i.2); omega
+  · have hub : ∑ i ∈ S, 2 * I.items[i.val] ≤ ∑ _ ∈ S, (I.bound - 1) :=
+      Finset.sum_le_sum fun i _ ↦ by have := hI.2.1 I.items[i.val] (List.getElem_mem i.isLt); omega
     rw [← Finset.mul_sum, hsum, Finset.sum_const, smul_eq_mul] at hub
     have := Nat.mul_le_mul_right (I.bound - 1) hle2; omega
-  · have hlb : ∑ _ ∈ S, (I.bound + 1) ≤ ∑ i ∈ S, 4 * I.items[i.1] :=
-      Finset.sum_le_sum fun i _ ↦ by have := hI.2.1 I.items[i.1] (List.getElem_mem i.2); omega
+  · have hlb : ∑ _ ∈ S, (I.bound + 1) ≤ ∑ i ∈ S, 4 * I.items[i.val] :=
+      Finset.sum_le_sum fun i _ ↦ by have := hI.2.1 I.items[i.val] (List.getElem_mem i.isLt); omega
     rw [Finset.sum_const, smul_eq_mul, ← Finset.mul_sum, hsum] at hlb
     have := Nat.mul_le_mul_right (I.bound + 1) hge4; omega
 
@@ -376,24 +381,24 @@ theorem IsWellFormed.card_eq_three_of_sum_eq_bound {I : ThreePartitionInstance}
 def IsSolution (I : ThreePartitionInstance) (g : Fin I.items.length → Fin I.numTriples) : Prop :=
   ∀ j : Fin I.numTriples,
     (Finset.univ.filter (fun i ↦ g i = j)).card = 3 ∧
-      ∑ i ∈ Finset.univ.filter (fun i ↦ g i = j), I.items[i.1] = I.bound
+      ∑ i ∈ Finset.univ.filter (fun i ↦ g i = j), I.items[i.val] = I.bound
 
 lemma isSolution_def (I : ThreePartitionInstance) (g : Fin I.items.length → Fin I.numTriples) :
     I.IsSolution g = ∀ j : Fin I.numTriples,
       (Finset.univ.filter (fun i ↦ g i = j)).card = 3 ∧
-        ∑ i ∈ Finset.univ.filter (fun i ↦ g i = j), I.items[i.1] = I.bound := rfl
+        ∑ i ∈ Finset.univ.filter (fun i ↦ g i = j), I.items[i.val] = I.bound := rfl
 
 @[simp, grind =] lemma isSolution_iff {I : ThreePartitionInstance}
     {g : Fin I.items.length → Fin I.numTriples} :
     I.IsSolution g ↔ ∀ j : Fin I.numTriples,
       (Finset.univ.filter (fun i ↦ g i = j)).card = 3 ∧
-        ∑ i ∈ Finset.univ.filter (fun i ↦ g i = j), I.items[i.1] = I.bound := Iff.rfl
+        ∑ i ∈ Finset.univ.filter (fun i ↦ g i = j), I.items[i.val] = I.bound := Iff.rfl
 
 instance instDecidableIsSolution (I : ThreePartitionInstance)
     (g : Fin I.items.length → Fin I.numTriples) : Decidable (I.IsSolution g) :=
   inferInstanceAs (Decidable (∀ j : Fin I.numTriples,
     (Finset.univ.filter (fun i ↦ g i = j)).card = 3 ∧
-      ∑ i ∈ Finset.univ.filter (fun i ↦ g i = j), I.items[i.1] = I.bound))
+      ∑ i ∈ Finset.univ.filter (fun i ↦ g i = j), I.items[i.val] = I.bound))
 
 /-- Existence of a $3$-partition solution for `I`. -/
 def HasThreePartition (I : ThreePartitionInstance) : Prop :=
@@ -416,7 +421,7 @@ theorem hasThreePartition_iff_exists_finset_partition (I : ThreePartitionInstanc
       ∃ A : Fin I.numTriples → Finset (Fin I.items.length),
         Pairwise (fun j₁ j₂ ↦ Disjoint (A j₁) (A j₂)) ∧
         Finset.univ.biUnion A = Finset.univ ∧
-        ∀ j : Fin I.numTriples, (A j).card = 3 ∧ ∑ i ∈ A j, I.items[i.1] = I.bound := by
+        ∀ j : Fin I.numTriples, (A j).card = 3 ∧ ∑ i ∈ A j, I.items[i.val] = I.bound := by
   constructor
   · rintro ⟨g, hg⟩
     refine ⟨fun j ↦ Finset.univ.filter (fun i ↦ g i = j), fun j₁ j₂ hne ↦ ?_, by ext i; simp, hg⟩
@@ -490,17 +495,17 @@ theorem noWitnessThreePartition_isWellFormed : noWitnessThreePartition.IsWellFor
 
 theorem yesWitnessThreePartition_mem : yesWitnessThreePartition ∈ threePartitionLanguage := by
   refine ⟨yesWitnessThreePartition_isWellFormed,
-    fun i ↦ ⟨i.1 / 3, by change i.1 / 3 < 2; have hi : i.1 < 6 := i.2; omega⟩, ?_⟩
+    fun i ↦ ⟨i.val / 3, by change i.val / 3 < 2; have hi : i.val < 6 := i.isLt; omega⟩, ?_⟩
   decide
 
 theorem noWitnessThreePartition_not_mem : noWitnessThreePartition ∉ threePartitionLanguage := by
   rintro ⟨_, g, hg⟩
   have h0 : ∑ i ∈ Finset.univ.filter (fun i ↦ g i = ⟨0, by decide⟩),
-      noWitnessThreePartition.items[i.1] = 15 := (hg ⟨0, by decide⟩).2
+      noWitnessThreePartition.items[i.val] = 15 := (hg ⟨0, by decide⟩).2
   have heven : ∀ i : Fin noWitnessThreePartition.items.length,
-      noWitnessThreePartition.items[i.1] % 2 = 0 := by decide +revert
+      noWitnessThreePartition.items[i.val] % 2 = 0 := by decide +revert
   have hsum_even : (∑ i ∈ Finset.univ.filter (fun i ↦ g i = ⟨0, by decide⟩),
-      noWitnessThreePartition.items[i.1]) % 2 = 0 := by
+      noWitnessThreePartition.items[i.val]) % 2 = 0 := by
     rw [Finset.sum_nat_mod]; simp [heven]
   rw [h0] at hsum_even; exact absurd hsum_even (by decide)
 
@@ -513,19 +518,19 @@ theorem exists_mem_and_not_mem_threePartitionLanguage :
     noWitnessThreePartition_not_mem⟩
 
 private lemma filter_range_length_eq_card {n m : ℕ} (f : ℕ → ℕ) (g : Fin n → Fin m)
-    (hfg : ∀ i : Fin n, f i.1 = (g i).1) (j : Fin m) :
-    ((List.range n).filter (fun k ↦ decide (f k = j.1))).length =
+    (hfg : ∀ i : Fin n, f i.val = (g i).val) (j : Fin m) :
+    ((List.range n).filter (fun k ↦ decide (f k = j.val))).length =
       (Finset.univ.filter (fun i : Fin n ↦ g i = j)).card := by
   rw [← List.toFinset_card_of_nodup (List.nodup_range.filter _)]
   refine Finset.card_bij (fun k hk ↦ ⟨k, List.mem_range.mp (List.mem_filter.mp
       (List.mem_toFinset.mp hk)).1⟩) (fun k hk ↦ ?_) (fun _ _ _ _ h ↦ by simpa using h)
-    (fun i hi ↦ ⟨i.1, ?_, rfl⟩)
+    (fun i hi ↦ ⟨i.val, ?_, rfl⟩)
   · rcases List.mem_filter.mp (List.mem_toFinset.mp hk) with ⟨hk_lt, hk'⟩
     rw [decide_eq_true_eq, hfg ⟨k, List.mem_range.mp hk_lt⟩] at hk'
     exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, Fin.ext hk'⟩
   · rw [List.mem_toFinset, List.mem_filter]
-    have hi' : (g i).1 = j.1 := congrArg Fin.val (Finset.mem_filter.mp hi).2
-    exact ⟨List.mem_range.mpr i.2, decide_eq_true (by rw [hfg i, hi'])⟩
+    have hi' : (g i).val = j.val := congrArg Fin.val (Finset.mem_filter.mp hi).2
+    exact ⟨List.mem_range.mpr i.isLt, decide_eq_true (by rw [hfg i, hi'])⟩
 
 /-- `threePartitionLanguage` belongs unconditionally to `InNP encodeBinaryThreePartition`. -/
 theorem threePartitionLanguage_inNP_binary :
@@ -606,21 +611,21 @@ theorem threePartitionLanguage_inNP_binary :
   constructor
   · rintro ⟨hvalid, g, hg⟩
     have hm_eq : I.items.length / 3 = I.numTriples := by rw [hvalid.1]; omega
-    let wList : List ℕ := (List.finRange I.items.length).map fun i ↦ (g i).1
+    let wList : List ℕ := (List.finRange I.items.length).map fun i ↦ (g i).val
     let w : List Bool := encodeUnaryNatList wList
     have hw_len : w.length ≤ (Polynomial.X ^ 2 : Polynomial ℕ).eval
         (encodeBinaryThreePartition I).length := by
       have hsum_le : wList.sum ≤ I.items.length * I.numTriples :=
         (List.sum_le_length_nsmul wList I.numTriples fun x hx ↦ by
-          rcases List.mem_map.mp hx with ⟨i, _, rfl⟩; exact (g i).2.le).trans
-          (by simp [wList, smul_eq_mul])
+          rcases List.mem_map.mp hx with ⟨i, _, rfl⟩; exact (g i).isLt.le).trans
+          (by simp [wList])
       have henc_ge : 3 * I.numTriples + 2 ≤ (encodeBinaryThreePartition I).length := by
         have h := length_le_length_encodeBinaryNatList I.toNatList
         rw [ThreePartitionInstance.toNatList_def, List.length_cons, List.length_cons, hvalid.1] at h
         exact h
       rw [length_encodeUnaryNatList, show wList.length = I.items.length by simp [wList]]
       simp only [Polynomial.eval_pow, Polynomial.eval_X]; nlinarith [hvalid.1]
-    have hw_tok : ∀ i : Fin I.items.length, nthUnaryToken w i.1 = (g i).1 := fun i ↦ by
+    have hw_tok : ∀ i : Fin I.items.length, nthUnaryToken w i.val = (g i).val := fun i ↦ by
       rw [show w = wList.flatMap encodeUnaryNat from rfl, nthUnaryToken_flatMap_encodeUnaryNat,
         List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by simp [wList])]
       simp [wList]
@@ -631,15 +636,15 @@ theorem threePartitionLanguage_inNP_binary :
     · have hbounds := hvalid.2.1 (I.items[i]'hi) (List.getElem_mem hi)
       rw [hget_item i hi, show I.toNatList.getD 1 0 = I.bound from rfl]; omega
     · rw [show I.toNatList.getD 1 0 = I.bound from rfl, hvalid.2.2]
-    · rw [hw_tok ⟨i, hi⟩]; exact (g ⟨i, hi⟩).2
+    · rw [hw_tok ⟨i, hi⟩]; exact (g ⟨i, hi⟩).isLt
     · obtain ⟨hcard, hsum⟩ := hg ⟨j, hj⟩
       refine ⟨(filter_range_length_eq_card _ g hw_tok ⟨j, hj⟩).trans hcard, ?_⟩
       rw [show I.toNatList.getD 1 0 = I.bound from rfl, ← hsum, hsum_map, Finset.sum_filter,
         ← Fin.sum_univ_eq_sum_range]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [hw_tok i]
-      by_cases hij : (g i).1 = j
-      · rw [ite_eq_left hij, ite_eq_left (Fin.ext hij), hget_item i.1 i.2]
+      by_cases hij : (g i).val = j
+      · rw [ite_eq_left hij, ite_eq_left (Fin.ext hij), hget_item i.val i.isLt]
       · rw [ite_eq_right hij, ite_eq_right (fun h ↦ hij (congrArg Fin.val h))]
   · rintro ⟨w, _, hVw⟩
     simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range,
@@ -654,15 +659,15 @@ theorem threePartitionLanguage_inNP_binary :
       · rw [← hm_val, show I.toNatList.getD 1 0 = I.bound from rfl] at hsum_tot
         exact hsum_tot
     let g : Fin I.items.length → Fin I.numTriples := fun i ↦
-      ⟨nthUnaryToken w i.1, hm_val ▸ htok_lt i.1 i.2⟩
+      ⟨nthUnaryToken w i.val, hm_val ▸ htok_lt i.val i.isLt⟩
     refine ⟨hvalid, g, fun j ↦ ?_⟩
-    obtain ⟨hcard, hsum⟩ := hbins j.1 (hm_val ▸ j.2)
+    obtain ⟨hcard, hsum⟩ := hbins j.val (hm_val ▸ j.isLt)
     refine ⟨(filter_range_length_eq_card _ g (fun _ ↦ rfl) j).symm.trans hcard, ?_⟩
     rw [show I.toNatList.getD 1 0 = I.bound from rfl] at hsum
     rw [← hsum, hsum_map, Finset.sum_filter, ← Fin.sum_univ_eq_sum_range]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    by_cases hij : nthUnaryToken w i.1 = j.1
-    · rw [ite_eq_left hij, ite_eq_left (Fin.ext hij), hget_item i.1 i.2]
+    by_cases hij : nthUnaryToken w i.val = j.val
+    · rw [ite_eq_left hij, ite_eq_left (Fin.ext hij), hget_item i.val i.isLt]
     · rw [ite_eq_right hij, ite_eq_right (fun h ↦ hij (congrArg Fin.val h))]
 
 /-- `threePartitionLanguage` belongs unconditionally to `InNP encodeUnaryThreePartition`. -/

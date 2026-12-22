@@ -4,6 +4,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Topology.Bornology.Basic
 
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.Normed.Group.FunctionSeries
 import Mathlib.Analysis.SpecificLimits.Normed
@@ -41,6 +42,11 @@ ternary alphabet `{-1, 0, 1}`.
   `ConstrainedPowerSeries.bousch_ternary_annulus_subset_unitSigmaSet`: Bousch's outer annulus
   theorem showing
   `{z : ℂ | (Real.sqrt 2)⁻¹ ≤ ‖z‖ ∧ ‖z‖ < 1} ⊆ unitSigmaSet ({-1, 0, 1} : Set ℂ)`.
+
+## References
+
+* Jacob Kewarth, *On the Rigidity of the Roots of Power Series with Constrained Coefficients*,
+  arXiv:2505.18317 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -625,10 +631,10 @@ private theorem exists_subseq_tendstoLocallyUniformlyOn_of_isCompact {S : Set �
   let seqS : ℕ → (ℕ → S) := fun k j ↦ ⟨pSeq k j, hpSeq k j⟩
   obtain ⟨qS, φ, hφmono, hφlim⟩ := CompactSpace.tendsto_subseq seqS
   let q : ℕ → ℂ := fun j ↦ (qS j : ℂ)
-  have hqmem : ∀ j, q j ∈ S := fun j ↦ (qS j).2
+  have hqmem : ∀ j, q j ∈ S := fun j ↦ (qS j).property
   have hcoord : ∀ j, Tendsto (fun k ↦ pSeq (φ k) j) atTop (𝓝 (q j)) := fun j ↦ by
     have h1 := ((continuous_apply j).tendsto qS).comp hφlim
-    exact (continuous_subtype_val.tendsto (qS j)).comp h1
+    exact (continuous_subtypeVal.tendsto (qS j)).comp h1
   obtain ⟨M, hM0, hM⟩ := exists_nonneg_norm_le_of_isBounded hS.isBounded
   have hMseq : ∀ k j, ‖pSeq k j‖ ≤ M := fun k j ↦ hM _ (hpSeq k j)
   have hMq : ∀ j, ‖q j‖ ≤ M := fun j ↦ hM _ (hqmem j)
@@ -1154,8 +1160,8 @@ private theorem not_injective_binaryEval {z : ℂ} (hzlo : (Real.sqrt 2)⁻¹ < 
     intro u v huv
     by_contra hne
     have hdist_ge := hpair_dist u v hne
-    have hfst : (grid u).1.1 = (grid v).1.1 := congrArg (fun p ↦ p.1.1) huv
-    have hsnd : (grid u).2.1 = (grid v).2.1 := congrArg (fun p ↦ p.2.1) huv
+    have hfst : (grid u).1.val = (grid v).1.val := congrArg (fun p ↦ p.1.val) huv
+    have hsnd : (grid u).2.val = (grid v).2.val := congrArg (fun p ↦ p.2.val) huv
     have hxu_eq : Nat.floor (((binaryEval z (extWord u)).re + B) / hN_step) =
         Nat.floor (((binaryEval z (extWord v)).re + B) / hN_step) := by
       dsimp only [grid] at hfst

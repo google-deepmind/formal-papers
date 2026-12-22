@@ -47,6 +47,11 @@ offset-agnostic discrete eigenvalue asymptotics, and spectral volume recovery fo
   `TauCeti.PDE.tendsto_dirichletCountingLe_openBox_one_two_three_div_rpow`,
   `TauCeti.PDE.limUnder_offset_eigenvalues_openBox_one_two_three`: Jordan measurability of open
   coordinate boxes and concrete $2$- and $3$-dimensional Weyl-law benchmarks.
+
+## References
+
+* Eldar Sultanow, Andreas Hatziiliou, *Hearing the Sides: Recovering a Planar Rectangle from
+  Eigenvalues*, arXiv:2511.23047 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -609,7 +614,7 @@ theorem volume_frontier_openBox_eq_zero {ι : Type*} [Fintype ι] (a b : ι → 
   have hhyp : ∀ (i : ι) (c : ℝ), volume {x : EuclideanSpace ℝ ι | x i = c} = 0 := fun i c ↦ by
     rw [show {x : EuclideanSpace ℝ ι | x i = c} =
         {x | ⟪x, EuclideanSpace.single i (1 : ℝ)⟫_ℝ = c} by
-      ext x; simp [EuclideanSpace.inner_single_right]]
+      ext x; simp]
     exact Measure.addHaar_setOf_inner_eq volume (by simp : EuclideanSpace.single i (1 : ℝ) ≠ 0) c
   refine measure_mono_null (t := ⋃ i : ι, ({x | x i = a i} ∪ {x | x i = b i})) (fun x hx ↦ ?_)
     (measure_iUnion_null fun i ↦ measure_union_null (hhyp i (a i)) (hhyp i (b i)))

@@ -78,7 +78,7 @@ universe u v
 
 namespace PaperLib.Temporal
 
-open FirstOrder FirstOrder.Language Cslib.Logic PaperLib.ModelTheory PaperLib.UniversalAlgebra
+open FirstOrder FirstOrder.Language PaperLib.ModelTheory PaperLib.UniversalAlgebra
 
 section TemporalStructures
 
@@ -153,7 +153,8 @@ theorem dualOp_dualOp {J : Type*} (f : (J → ℚ) → ℚ) : dualOp (dualOp f) 
   simp [dualOp]
 
 /-- An operation `f` preserves `R` if and only if `dualOp f` preserves `dualRel R`. -/
-theorem isPolymorphism_dualOp_dualRel_iff {J V : Type*} (f : (J → ℚ) → ℚ) (R : Set (V → ℚ)) :
+theorem isPolymorphism_dualOp_dualRel_iff {m : ℕ} {V : Type*} (f : (Fin m → ℚ) → ℚ)
+    (R : Set (V → ℚ)) :
     IsPolymorphism (dualOp f) (dualRel R) ↔ IsPolymorphism f R := by
   constructor
   · intro h rows hrows
@@ -166,7 +167,7 @@ theorem isPolymorphism_dualOp_dualRel_iff {J V : Type*} (f : (J → ℚ) → ℚ
     simp only [dualOp, neg_neg]
     exact h (fun j i => -rows j i) hrows
 
-theorem isPolymorphism_dualOp_iff {J V : Type*} (f : (J → ℚ) → ℚ) (R : Set (V → ℚ)) :
+theorem isPolymorphism_dualOp_iff {m : ℕ} {V : Type*} (f : (Fin m → ℚ) → ℚ) (R : Set (V → ℚ)) :
     IsPolymorphism (dualOp f) R ↔ IsPolymorphism f (dualRel R) := by
   rw [← isPolymorphism_dualOp_dualRel_iff, dualOp_dualOp]
 
@@ -358,8 +359,8 @@ theorem exists_rat_orderIso_interpolating {r : ℕ} (src dst : Fin r → ℚ)
   have : Language.order.OrderedStructure ℚ := ⟨fun _ => Iff.rfl⟩
   let S : Language.order.Substructure ℚ := Substructure.closure Language.order (Set.range src)
   have hS_coe : (S : Set ℚ) = Set.range src := Substructure.closure_eq_of_isRelational _ _
-  have hidx : ∀ x : S, ∃ i : Fin r, src i = x.1 := fun x => by
-    have hx : x.1 ∈ (S : Set ℚ) := x.2; rwa [hS_coe] at hx
+  have hidx : ∀ x : S, ∃ i : Fin r, src i = x.val := fun x => by
+    have hx : x.val ∈ (S : Set ℚ) := x.property; rwa [hS_coe] at hx
   have hf_mono : StrictMono (fun x : S => dst (hidx x).choose) := fun u v huv =>
     hdst (hsrc.lt_iff_lt.mp (by rw [(hidx u).choose_spec, (hidx v).choose_spec]; exact huv))
   obtain ⟨g, hg⟩ := (isFraisseLimit_of_countable_nonempty_dlo ℚ).ultrahomogeneous S
@@ -1257,13 +1258,13 @@ private theorem exists_pp_separating_orderIsos (S : Finset ℚ) :
     lt_of_le_of_ne (List.Pairwise.rel_get_of_lt (S.pairwise_sort (· ≤ ·)) hij)
       ((List.nodup_iff_injective_get.mp (S.sort_nodup (· ≤ ·))).ne hij.ne)
   let dst₀ : Fin r → ℚ := fun i =>
-    if src i ≤ 0 then -((r : ℚ) + 3) + (i.1 : ℚ) else 3 + (i.1 : ℚ)
+    if src i ≤ 0 then -((r : ℚ) + 3) + (i.val : ℚ) else 3 + (i.val : ℚ)
   have hdst₀ : StrictMono dst₀ := fun i j hij => by
     have hlt_src : src i < src j := hsrc hij
-    have hij_q : (i.1 : ℚ) < (j.1 : ℚ) := Nat.cast_lt.mpr hij
-    have hi_lt_r : (i.1 : ℚ) < (r : ℚ) := Nat.cast_lt.mpr i.2
+    have hij_q : (i.val : ℚ) < (j.val : ℚ) := Nat.cast_lt.mpr hij
+    have hi_lt_r : (i.val : ℚ) < (r : ℚ) := Nat.cast_lt.mpr i.isLt
     dsimp [dst₀]; split_ifs <;> linarith
-  let dst₁ : Fin r → ℚ := fun i => ((i.1 : ℚ) + 1) / ((r : ℚ) + 2)
+  let dst₁ : Fin r → ℚ := fun i => ((i.val : ℚ) + 1) / ((r : ℚ) + 2)
   have hdst₁ : StrictMono dst₁ := fun i j hij => by
     have hpos : (0 : ℚ) < (r : ℚ) + 2 := by positivity
     exact (div_lt_div_iff_of_pos_right hpos).mpr (by exact_mod_cast Nat.add_lt_add_right hij 1)
@@ -1273,19 +1274,19 @@ private theorem exists_pp_separating_orderIsos (S : Finset ℚ) :
   · intro x hx hx0
     obtain ⟨i, rfl⟩ := List.mem_iff_get.mp ((S.mem_sort (· ≤ ·)).mpr hx)
     have h1 : α₀ (src i) = dst₀ i := hα₀ i
-    have hi_lt_r : (i.1 : ℚ) < (r : ℚ) := Nat.cast_lt.mpr i.2
+    have hi_lt_r : (i.val : ℚ) < (r : ℚ) := Nat.cast_lt.mpr i.isLt
     rw [h1]; dsimp only [dst₀, src, listS]; split_ifs; linarith
   · intro x hx hx0
     obtain ⟨i, rfl⟩ := List.mem_iff_get.mp ((S.mem_sort (· ≤ ·)).mpr hx)
     have h1 : α₀ (src i) = dst₀ i := hα₀ i
-    have : (0 : ℚ) ≤ (i.1 : ℚ) := Nat.cast_nonneg _
+    have : (0 : ℚ) ≤ (i.val : ℚ) := Nat.cast_nonneg _
     rw [h1]; dsimp only [dst₀, src, listS]; split_ifs <;> linarith
   · intro y hy
     obtain ⟨i, rfl⟩ := List.mem_iff_get.mp ((S.mem_sort (· ≤ ·)).mpr hy)
     have h1 : α₁ (src i) = dst₁ i := hα₁ i
     have hpos : (0 : ℚ) < (r : ℚ) + 2 := by positivity
-    have hi_lt : (i.1 : ℚ) + 1 < (r : ℚ) + 2 := by
-      have : (i.1 : ℚ) < (r : ℚ) := Nat.cast_lt.mpr i.2; linarith
+    have hi_lt : (i.val : ℚ) + 1 < (r : ℚ) + 2 := by
+      have : (i.val : ℚ) < (r : ℚ) := Nat.cast_lt.mpr i.isLt; linarith
     rw [h1]; exact ⟨div_pos (by positivity) hpos, (div_lt_one hpos).mpr hi_lt⟩
 
 private theorem opPp_mem_localClosure_of_min_order (m : (Fin 2 → ℚ) → ℚ)

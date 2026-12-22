@@ -26,6 +26,11 @@ generalized-associative contraction evaluates to one of `ternaryProd₁`–`tern
   canonical admissible diagrams realizing `ternaryProd₁`–`ternaryProd₄`.
 - `Hypermatrix.contractionDiagram_classification`: classification of admissible
   generalized-associative 9-slot contraction diagrams.
+
+## References
+
+* Viktor Abramov, *Biunits of ternary algebra of hypermatrices*, arXiv:2405.17907 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 namespace Hypermatrix
@@ -136,7 +141,8 @@ instance (d : ContractionDiagram) : Decidable d.PreservesFreeOrder :=
 
 instance (d : ContractionDiagram) : Decidable d.IsAdmissible :=
   decidable_of_iff (d.IsPartition ∧ d.NoSelfContraction ∧ d.IsConnected ∧ d.PreservesFreeOrder)
-    ⟨fun ⟨h1, h2, h3, h4⟩ ↦ ⟨h1, h2, h3, h4⟩, fun h ↦ ⟨h.1, h.2, h.3, h.4⟩⟩
+    ⟨fun ⟨h1, h2, h3, h4⟩ ↦ ⟨h1, h2, h3, h4⟩, fun h ↦ ⟨h.isPartition, h.noSelfContraction,
+        h.isConnected, h.preservesFreeOrder⟩⟩
 
 /-- Bounded linear scan finding the unique `Fin n` index mapped to `a` under `f`. -/
 def findSlotAux {n : ℕ} {α : Type*} [DecidableEq α] (f : Fin n → α) (a : α) :
@@ -273,15 +279,15 @@ private lemma diagram_eval_of_assign {V R : Type*} [Fintype V] [Mul R] [AddCommM
     simp only [ternaryProd₁_apply, tripleEntry_def]
     refine Finset.sum_congr rfl fun l _ ↦ Finset.sum_congr rfl fun m _ ↦
       Finset.sum_congr rfl fun n _ ↦ diagram_eval_congr ?_ ?_ ?_ <;> funext s <;> fin_cases s
-    · exact assign_out diagram₁_isAdmissible.1 idx (tripleIdx l m n) 0
-    · exact (assign_wire_eq diagram₁_isAdmissible.1 idx (tripleIdx l m n) 0).1
-    · exact (assign_wire_eq diagram₁_isAdmissible.1 idx (tripleIdx l m n) 1).1
-    · exact (assign_wire_eq diagram₁_isAdmissible.1 idx (tripleIdx l m n) 2).1
-    · exact (assign_wire_eq diagram₁_isAdmissible.1 idx (tripleIdx l m n) 0).2
-    · exact (assign_wire_eq diagram₁_isAdmissible.1 idx (tripleIdx l m n) 1).2
-    · exact (assign_wire_eq diagram₁_isAdmissible.1 idx (tripleIdx l m n) 2).2
-    · exact assign_out diagram₁_isAdmissible.1 idx (tripleIdx l m n) 1
-    · exact assign_out diagram₁_isAdmissible.1 idx (tripleIdx l m n) 2) A B C
+    · exact assign_out diagram₁_isAdmissible.isPartition idx (tripleIdx l m n) 0
+    · exact (assign_wire_eq diagram₁_isAdmissible.isPartition idx (tripleIdx l m n) 0).1
+    · exact (assign_wire_eq diagram₁_isAdmissible.isPartition idx (tripleIdx l m n) 1).1
+    · exact (assign_wire_eq diagram₁_isAdmissible.isPartition idx (tripleIdx l m n) 2).1
+    · exact (assign_wire_eq diagram₁_isAdmissible.isPartition idx (tripleIdx l m n) 0).2
+    · exact (assign_wire_eq diagram₁_isAdmissible.isPartition idx (tripleIdx l m n) 1).2
+    · exact (assign_wire_eq diagram₁_isAdmissible.isPartition idx (tripleIdx l m n) 2).2
+    · exact assign_out diagram₁_isAdmissible.isPartition idx (tripleIdx l m n) 1
+    · exact assign_out diagram₁_isAdmissible.isPartition idx (tripleIdx l m n) 2) A B C
 
 /-- `diagram₂.eval` equals `ternaryProd₂`. -/
 @[simp] theorem diagram₂_eval {V R : Type*} [Fintype V] [Mul R] [AddCommMonoid R]
@@ -290,15 +296,15 @@ private lemma diagram_eval_of_assign {V R : Type*} [Fintype V] [Mul R] [AddCommM
     simp only [ternaryProd₂_apply, tripleEntry_def]
     refine Finset.sum_congr rfl fun l _ ↦ Finset.sum_congr rfl fun m _ ↦
       Finset.sum_congr rfl fun n _ ↦ diagram_eval_congr ?_ ?_ ?_ <;> funext s <;> fin_cases s
-    · exact assign_out diagram₂_isAdmissible.1 idx (tripleIdx l m n) 0
-    · exact (assign_wire_eq diagram₂_isAdmissible.1 idx (tripleIdx l m n) 0).1
-    · exact (assign_wire_eq diagram₂_isAdmissible.1 idx (tripleIdx l m n) 1).1
-    · exact (assign_wire_eq diagram₂_isAdmissible.1 idx (tripleIdx l m n) 2).1
-    · exact (assign_wire_eq diagram₂_isAdmissible.1 idx (tripleIdx l m n) 1).2
-    · exact (assign_wire_eq diagram₂_isAdmissible.1 idx (tripleIdx l m n) 0).2
-    · exact (assign_wire_eq diagram₂_isAdmissible.1 idx (tripleIdx l m n) 2).2
-    · exact assign_out diagram₂_isAdmissible.1 idx (tripleIdx l m n) 1
-    · exact assign_out diagram₂_isAdmissible.1 idx (tripleIdx l m n) 2) A B C
+    · exact assign_out diagram₂_isAdmissible.isPartition idx (tripleIdx l m n) 0
+    · exact (assign_wire_eq diagram₂_isAdmissible.isPartition idx (tripleIdx l m n) 0).1
+    · exact (assign_wire_eq diagram₂_isAdmissible.isPartition idx (tripleIdx l m n) 1).1
+    · exact (assign_wire_eq diagram₂_isAdmissible.isPartition idx (tripleIdx l m n) 2).1
+    · exact (assign_wire_eq diagram₂_isAdmissible.isPartition idx (tripleIdx l m n) 1).2
+    · exact (assign_wire_eq diagram₂_isAdmissible.isPartition idx (tripleIdx l m n) 0).2
+    · exact (assign_wire_eq diagram₂_isAdmissible.isPartition idx (tripleIdx l m n) 2).2
+    · exact assign_out diagram₂_isAdmissible.isPartition idx (tripleIdx l m n) 1
+    · exact assign_out diagram₂_isAdmissible.isPartition idx (tripleIdx l m n) 2) A B C
 
 /-- `diagram₃.eval` equals `ternaryProd₃`. -/
 @[simp] theorem diagram₃_eval {V R : Type*} [Fintype V] [Mul R] [AddCommMonoid R]
@@ -307,15 +313,15 @@ private lemma diagram_eval_of_assign {V R : Type*} [Fintype V] [Mul R] [AddCommM
     simp only [ternaryProd₃_apply, tripleEntry_def]
     refine Finset.sum_congr rfl fun l _ ↦ Finset.sum_congr rfl fun m _ ↦
       Finset.sum_congr rfl fun n _ ↦ diagram_eval_congr ?_ ?_ ?_ <;> funext s <;> fin_cases s
-    · exact assign_out diagram₃_isAdmissible.1 idx (tripleIdx l m n) 0
-    · exact assign_out diagram₃_isAdmissible.1 idx (tripleIdx l m n) 1
-    · exact (assign_wire_eq diagram₃_isAdmissible.1 idx (tripleIdx l m n) 0).1
-    · exact (assign_wire_eq diagram₃_isAdmissible.1 idx (tripleIdx l m n) 2).1
-    · exact (assign_wire_eq diagram₃_isAdmissible.1 idx (tripleIdx l m n) 1).1
-    · exact (assign_wire_eq diagram₃_isAdmissible.1 idx (tripleIdx l m n) 0).2
-    · exact (assign_wire_eq diagram₃_isAdmissible.1 idx (tripleIdx l m n) 1).2
-    · exact (assign_wire_eq diagram₃_isAdmissible.1 idx (tripleIdx l m n) 2).2
-    · exact assign_out diagram₃_isAdmissible.1 idx (tripleIdx l m n) 2) A B C
+    · exact assign_out diagram₃_isAdmissible.isPartition idx (tripleIdx l m n) 0
+    · exact assign_out diagram₃_isAdmissible.isPartition idx (tripleIdx l m n) 1
+    · exact (assign_wire_eq diagram₃_isAdmissible.isPartition idx (tripleIdx l m n) 0).1
+    · exact (assign_wire_eq diagram₃_isAdmissible.isPartition idx (tripleIdx l m n) 2).1
+    · exact (assign_wire_eq diagram₃_isAdmissible.isPartition idx (tripleIdx l m n) 1).1
+    · exact (assign_wire_eq diagram₃_isAdmissible.isPartition idx (tripleIdx l m n) 0).2
+    · exact (assign_wire_eq diagram₃_isAdmissible.isPartition idx (tripleIdx l m n) 1).2
+    · exact (assign_wire_eq diagram₃_isAdmissible.isPartition idx (tripleIdx l m n) 2).2
+    · exact assign_out diagram₃_isAdmissible.isPartition idx (tripleIdx l m n) 2) A B C
 
 /-- `diagram₄.eval` equals `ternaryProd₄`. -/
 @[simp] theorem diagram₄_eval {V R : Type*} [Fintype V] [Mul R] [AddCommMonoid R]
@@ -324,15 +330,15 @@ private lemma diagram_eval_of_assign {V R : Type*} [Fintype V] [Mul R] [AddCommM
     simp only [ternaryProd₄_apply, tripleEntry_def]
     refine Finset.sum_congr rfl fun l _ ↦ Finset.sum_congr rfl fun m _ ↦
       Finset.sum_congr rfl fun n _ ↦ diagram_eval_congr ?_ ?_ ?_ <;> funext s <;> fin_cases s
-    · exact assign_out diagram₄_isAdmissible.1 idx (tripleIdx l m n) 0
-    · exact assign_out diagram₄_isAdmissible.1 idx (tripleIdx l m n) 1
-    · exact (assign_wire_eq diagram₄_isAdmissible.1 idx (tripleIdx l m n) 0).1
-    · exact (assign_wire_eq diagram₄_isAdmissible.1 idx (tripleIdx l m n) 1).1
-    · exact (assign_wire_eq diagram₄_isAdmissible.1 idx (tripleIdx l m n) 2).1
-    · exact (assign_wire_eq diagram₄_isAdmissible.1 idx (tripleIdx l m n) 0).2
-    · exact (assign_wire_eq diagram₄_isAdmissible.1 idx (tripleIdx l m n) 1).2
-    · exact (assign_wire_eq diagram₄_isAdmissible.1 idx (tripleIdx l m n) 2).2
-    · exact assign_out diagram₄_isAdmissible.1 idx (tripleIdx l m n) 2) A B C
+    · exact assign_out diagram₄_isAdmissible.isPartition idx (tripleIdx l m n) 0
+    · exact assign_out diagram₄_isAdmissible.isPartition idx (tripleIdx l m n) 1
+    · exact (assign_wire_eq diagram₄_isAdmissible.isPartition idx (tripleIdx l m n) 0).1
+    · exact (assign_wire_eq diagram₄_isAdmissible.isPartition idx (tripleIdx l m n) 1).1
+    · exact (assign_wire_eq diagram₄_isAdmissible.isPartition idx (tripleIdx l m n) 2).1
+    · exact (assign_wire_eq diagram₄_isAdmissible.isPartition idx (tripleIdx l m n) 0).2
+    · exact (assign_wire_eq diagram₄_isAdmissible.isPartition idx (tripleIdx l m n) 1).2
+    · exact (assign_wire_eq diagram₄_isAdmissible.isPartition idx (tripleIdx l m n) 2).2
+    · exact assign_out diagram₄_isAdmissible.isPartition idx (tripleIdx l m n) 2) A B C
 
 /-- `diagram₁` satisfies generalized associativity. -/
 theorem diagram₁_isGenAssoc : diagram₁.IsGenAssoc := fun _ _ _ _ _ _ _ _ _ ↦ by
@@ -645,7 +651,7 @@ private lemma nestWiring_slots_eq (d : ContractionDiagram) (slot : Fin 3)
     (innerT : Fin 3 → Fin 5) (outerT : Fin 2 → Fin 5) (k : Fin 15) :
     (nestWiring d slot innerT outerT).slots k =
       Sum.elim (nestMapOuter d slot innerT outerT)
-        (fun j ↦ (innerT (d.slots j.1).1, (d.slots j.1).2)) (nestSlotVal d k) := by
+        (fun j ↦ (innerT (d.slots j.val).1, (d.slots j.val).2)) (nestSlotVal d k) := by
   fin_cases k <;> simp [Wiring5.slots, nestWiring, nestSlotVal, ContractionDiagram.slots]
 
 private lemma nestWiring_isPartition (d : ContractionDiagram) (hd : d.IsPartition) (slot : Fin 3)
@@ -689,11 +695,12 @@ private lemma nestWiring_isPartition (d : ContractionDiagram) (hd : d.IsPartitio
         · have hv := congrArg (@Fin.val 2) hfst; dsimp at hv; exact Fin.ext (by omega)
       exact Prod.ext hp1 (congrArg (@Prod.snd (Fin 5) (Fin 3)) hp)
   have hdisj_mi_mo : ∀ (p : Fin 3 × Fin 3) (j : {j : Fin 9 // 3 ≤ j.val}),
-      nestMapOuter d slot innerT outerT p = (innerT (d.slots j.1).1, (d.slots j.1).2) → False := by
+      nestMapOuter d slot innerT outerT p = (innerT (d.slots j.val).1, (d.slots j.val).2) →
+          False := by
     intro p j hp; unfold nestMapOuter at hp; split_ifs at hp with hs
     · have hs1 : d.slots ⟨p.2.val, by omega⟩ = d.out p.2 := by
         obtain ⟨_, b⟩ := p; fin_cases b <;> rfl
-      have h3 : d.slots ⟨p.2.val, by omega⟩ = d.slots j.1 := by
+      have h3 : d.slots ⟨p.2.val, by omega⟩ = d.slots j.val := by
         rw [hs1]
         exact Prod.ext (hi (congrArg Prod.fst hp)) (congrArg (@Prod.snd (Fin 5) (Fin 3)) hp)
       have hv := congrArg (@Fin.val 9) (hd.1 h3); dsimp at hv; omega
@@ -707,14 +714,14 @@ private lemma nestWiring_isPartition (d : ContractionDiagram) (hd : d.IsPartitio
       | inl p₂ => rw [h1, h2] at heq; exact absurd heq.symm (hdisj_mi_mo p₂ j₁)
       | inr j₂ =>
         rw [h1, h2] at heq
-        have hj : d.slots j₁.1 = d.slots j₂.1 :=
+        have hj : d.slots j₁.val = d.slots j₂.val :=
           Prod.ext (hi (congrArg Prod.fst heq)) (congrArg (@Prod.snd (Fin 5) (Fin 3)) heq)
         exact congrArg Sum.inr (Subtype.ext (hd.1 hj))
   unfold nestSlotVal at hsv
   split_ifs at hsv with a1 a2 b1 b2 b3 b4 <;>
     first
     | (have hv := congrArg Fin.val (hd.1 (Sum.inl.inj hsv)); dsimp at hv; exact Fin.ext (by omega))
-    | (have hv := congrArg (fun j : {j : Fin 9 // 3 ≤ j.val} ↦ j.1.val) (Sum.inr.inj hsv)
+    | (have hv := congrArg (fun j : {j : Fin 9 // 3 ≤ j.val} ↦ j.val.val) (Sum.inr.inj hsv)
        dsimp at hv; exact Fin.ext (by omega))
 
 private def split6 {V : Type*} : (Fin 6 → V) ≃ (Fin 3 → V) × (Fin 3 → V) where
@@ -958,15 +965,17 @@ theorem contractionDiagram_classification_diagrams (d : ContractionDiagram)
       ⟨fun a b h ↦ by rcases a with a | a <;> rcases b with b | b <;>
         fin_cases a <;> fin_cases b <;> simp at h <;> rfl, rfl⟩
   have hLM_eval : ∀ T idx, L.eval T idx = M.eval T idx := fun T idx ↦ by
-    rw [nestWiring_eval d hd.1 0 _ _ hbijL, nestWiring_eval d hd.1 1 _ _ hbijM]
+    rw [nestWiring_eval d hd.isPartition 0 _ _ hbijL, nestWiring_eval d hd.isPartition 1 _ _ hbijM]
     simpa [outerIdx] using congrFun (hass (Fin 5 × Fin 3) ℕ (T 0) (T 1) (T 2) (T 3) (T 4)).1 idx
   have hMR_eval : ∀ T idx, M.eval T idx = R.eval T idx := fun T idx ↦ by
-    rw [nestWiring_eval d hd.1 1 _ _ hbijM, nestWiring_eval d hd.1 2 _ _ hbijR]
+    rw [nestWiring_eval d hd.isPartition 1 _ _ hbijM, nestWiring_eval d hd.isPartition 2 _ _ hbijR]
     simpa [outerIdx] using congrFun (hass (Fin 5 × Fin 3) ℕ (T 0) (T 1) (T 2) (T 3) (T 4)).2 idx
   have hLM := Wiring5.singleEntry_forces_matching_wiring
-    (nestWiring_isPartition d hd.1 0 _ _ hbijL) (nestWiring_isPartition d hd.1 1 _ _ hbijM) hLM_eval
+    (nestWiring_isPartition d hd.isPartition 0 _ _ hbijL)
+        (nestWiring_isPartition d hd.isPartition 1 _ _ hbijM) hLM_eval
   have hMR := Wiring5.singleEntry_forces_matching_wiring
-    (nestWiring_isPartition d hd.1 1 _ _ hbijM) (nestWiring_isPartition d hd.1 2 _ _ hbijR) hMR_eval
+    (nestWiring_isPartition d hd.isPartition 1 _ _ hbijM)
+        (nestWiring_isPartition d hd.isPartition 2 _ _ hbijR) hMR_eval
   have hLR_out : L.out = R.out := hLM.1.trans hMR.1
   have hout_prop : ∀ a : Fin 3,
       ((d.out a).1 = 0 ∨ (d.out a).1 = 2) ∧ d.out (d.out a).2 = d.out a := fun a ↦ by
@@ -1091,7 +1100,7 @@ theorem contractionDiagram_classification_diagrams (d : ContractionDiagram)
         ∀ a : Fin 3, d.out a ≠ (t, s) := fun t s h1 h2 h3 a ha ↦ by
       rw [hdout] at ha; fin_cases a <;> dsimp [diagram₃] at ha <;>
         [exact h1 ha.symm; exact h2 ha.symm; exact h3 ha.symm]
-    obtain ⟨q02, hq02⟩ := slot_not_out_paired hd.1 (0, 2)
+    obtain ⟨q02, hq02⟩ := slot_not_out_paired hd.isPartition (0, 2)
       (hnot 0 2 (by decide) (by decide) (by decide))
     have hq02_1 : q02.1 = 1 := by
       rcases q02 with ⟨qt, qs⟩; fin_cases qt
@@ -1099,22 +1108,22 @@ theorem contractionDiagram_classification_diagrams (d : ContractionDiagram)
       · rfl
       · exfalso
         have hq02' : d.Paired (0, 2) (2, qs) := by simpa using hq02
-        have hqs2 : qs ≠ 2 := fun h ↦ paired_not_out hd.1 hq02' 2 (by rw [hd2, h])
+        have hqs2 : qs ≠ 2 := fun h ↦ paired_not_out hd.isPartition hq02' 2 (by rw [hd2, h])
         have hfind : ∀ s : Fin 3, ∃ r : Fin 3 × Fin 3, d.Paired (1, s) r ∧ r = (2, 1 - qs) := by
           intro s
-          obtain ⟨r, hr⟩ := slot_not_out_paired hd.1 (1, s)
+          obtain ⟨r, hr⟩ := slot_not_out_paired hd.isPartition (1, s)
             (hnot 1 s (fun h ↦ by cases h) (fun h ↦ by cases h) (fun h ↦ by cases h))
           refine ⟨r, hr, ?_⟩
           have hr1 := (paired_ne hd.noSelfContraction hr).symm
-          have hno0 : r ≠ d.out 0 := paired_not_out hd.1 hr 0
-          have hno1 : r ≠ d.out 1 := paired_not_out hd.1 hr 1
-          have hno2 : r ≠ d.out 2 := paired_not_out hd.1 hr 2
+          have hno0 : r ≠ d.out 0 := paired_not_out hd.isPartition hr 0
+          have hno1 : r ≠ d.out 1 := paired_not_out hd.isPartition hr 1
+          have hno2 : r ≠ d.out 2 := paired_not_out hd.isPartition hr 2
           have hno02 : r ≠ (0, 2) := fun h ↦ by
             have hr' : d.Paired (0, 2) (1, s) := by rw [← h]; exact paired_symm hr
-            have := paired_unique hd.1 hq02' hr'; simp at this
+            have := paired_unique hd.isPartition hq02' hr'; simp at this
           have hno2q : r ≠ (2, qs) := fun h ↦ by
             have hr' : d.Paired (2, qs) (1, s) := by rw [← h]; exact paired_symm hr
-            have := paired_unique hd.1 (paired_symm hq02') hr'; simp at this
+            have := paired_unique hd.isPartition (paired_symm hq02') hr'; simp at this
           rw [hdout] at hno0 hno1 hno2
           clear hLM_eval hMR_eval hLM hMR hLR_out hout_prop hconn_out hord hq02 hq02' hdout
           rcases r with ⟨rt, rs⟩
@@ -1129,7 +1138,8 @@ theorem contractionDiagram_classification_diagrams (d : ContractionDiagram)
             interval_cases w <;> interval_cases u <;> simp_all [diagram₃]
           exact Prod.ext rfl hrs
         obtain ⟨r0, hr0, e0⟩ := hfind 0; obtain ⟨r1, hr1, e1⟩ := hfind 1
-        have := paired_unique hd.1 (e0 ▸ paired_symm hr0) (e1 ▸ paired_symm hr1); simp at this
+        have := paired_unique hd.isPartition (e0 ▸ paired_symm hr0)
+            (e1 ▸ paired_symm hr1); simp at this
     have hq02_s : d.Paired (0, 2) (1, 2) := by
       have hL : L.Paired (0, 2) (1, q02.2) := by
         obtain ⟨e, he⟩ := hq02; refine ⟨⟨e.val, by have := e.isLt; omega⟩, ?_⟩
@@ -1147,7 +1157,7 @@ theorem contractionDiagram_classification_diagrams (d : ContractionDiagram)
           simp [nestMapOuter, hq02_1]
         rcases he with he | he <;> [left; right] <;> simp only [he, hmo1, hmo2]
       have hL2 := (hLM.2 _ _).mpr hM
-      have hLp : L.IsPartition := nestWiring_isPartition d hd.1 0
+      have hLp : L.IsPartition := nestWiring_isPartition d hd.isPartition 0
         (![0, 1, 2] : Fin 3 → Fin 5) (![3, 4] : Fin 2 → Fin 5) hbijL
       have heq := Wiring5.paired_unique hLp hL2 hL
       have hf1 : (![3, 2, 1] (d.out q02.2).1 : Fin 5) = 1 := congrArg Prod.fst heq
@@ -1162,32 +1172,34 @@ theorem contractionDiagram_classification_diagrams (d : ContractionDiagram)
         | mk v hv => interval_cases v <;> simp_all [diagram₃]
       have : q02 = (1, 2) := Prod.ext hq02_1 hq2
       rwa [← this]
-    obtain ⟨q11, hq11⟩ := slot_not_out_paired hd.1 (1, 1)
+    obtain ⟨q11, hq11⟩ := slot_not_out_paired hd.isPartition (1, 1)
       (hnot 1 1 (by decide) (by decide) (by decide))
     have hq11_mem : q11 = (2, 0) ∨ q11 = (2, 1) := by
       have h1 := (paired_ne hd.noSelfContraction hq11).symm
-      have hno0 : q11 ≠ d.out 0 := paired_not_out hd.1 hq11 0
-      have hno1 : q11 ≠ d.out 1 := paired_not_out hd.1 hq11 1
-      have hno2 : q11 ≠ d.out 2 := paired_not_out hd.1 hq11 2
+      have hno0 : q11 ≠ d.out 0 := paired_not_out hd.isPartition hq11 0
+      have hno1 : q11 ≠ d.out 1 := paired_not_out hd.isPartition hq11 1
+      have hno2 : q11 ≠ d.out 2 := paired_not_out hd.isPartition hq11 2
       have hno02 : q11 ≠ (0, 2) := fun h ↦ by
-        have := paired_unique hd.1 hq02_s (h ▸ paired_symm hq11); simp at this
+        have := paired_unique hd.isPartition hq02_s (h ▸ paired_symm hq11); simp at this
       have hno12 : q11 ≠ (1, 2) := fun h ↦ by
-        have := paired_unique hd.1 (paired_symm hq02_s) (h ▸ paired_symm hq11); simp at this
+        have := paired_unique hd.isPartition (paired_symm hq02_s)
+            (h ▸ paired_symm hq11); simp at this
       rw [hdout] at hno0 hno1 hno2
       clear hLM_eval hMR_eval hLM hMR hLR_out hout_prop hconn_out hord hdout
       rcases q11 with ⟨⟨qt, hqt⟩, ⟨qs, hqs⟩⟩
       interval_cases qt <;> interval_cases qs <;> simp_all [diagram₃]
-    obtain ⟨q10, hq10⟩ := slot_not_out_paired hd.1 (1, 0)
+    obtain ⟨q10, hq10⟩ := slot_not_out_paired hd.isPartition (1, 0)
       (hnot 1 0 (by decide) (by decide) (by decide))
     have hq10_mem : q10 = (2, 0) ∨ q10 = (2, 1) := by
       have h1 := (paired_ne hd.noSelfContraction hq10).symm
-      have hno0 : q10 ≠ d.out 0 := paired_not_out hd.1 hq10 0
-      have hno1 : q10 ≠ d.out 1 := paired_not_out hd.1 hq10 1
-      have hno2 : q10 ≠ d.out 2 := paired_not_out hd.1 hq10 2
+      have hno0 : q10 ≠ d.out 0 := paired_not_out hd.isPartition hq10 0
+      have hno1 : q10 ≠ d.out 1 := paired_not_out hd.isPartition hq10 1
+      have hno2 : q10 ≠ d.out 2 := paired_not_out hd.isPartition hq10 2
       have hno02 : q10 ≠ (0, 2) := fun h ↦ by
-        have := paired_unique hd.1 hq02_s (h ▸ paired_symm hq10); simp at this
+        have := paired_unique hd.isPartition hq02_s (h ▸ paired_symm hq10); simp at this
       have hno12 : q10 ≠ (1, 2) := fun h ↦ by
-        have := paired_unique hd.1 (paired_symm hq02_s) (h ▸ paired_symm hq10); simp at this
+        have := paired_unique hd.isPartition (paired_symm hq02_s)
+            (h ▸ paired_symm hq10); simp at this
       rw [hdout] at hno0 hno1 hno2
       clear hLM_eval hMR_eval hLM hMR hLR_out hout_prop hconn_out hord hdout
       rcases q10 with ⟨⟨qt, hqt⟩, ⟨qs, hqs⟩⟩
@@ -1195,17 +1207,21 @@ theorem contractionDiagram_classification_diagrams (d : ContractionDiagram)
     rcases hq11_mem with rfl | rfl
     · have hq10_21 : q10 = (2, 1) := by
         rcases hq10_mem with rfl | rfl
-        · exfalso; have := paired_unique hd.1 (paired_symm hq11) (paired_symm hq10); simp at this
+        · exfalso; have :=
+            paired_unique hd.isPartition (paired_symm hq11) (paired_symm hq10); simp at this
         · rfl
       have hq10' : d.Paired (1, 0) (2, 1) := hq10_21 ▸ hq10
-      exact Or.inr (Or.inr (Or.inl ⟨hdout, paired_iff_of_three hd.1 diagram₃_isAdmissible.1 hdout
+      exact Or.inr (Or.inr
+          (Or.inl ⟨hdout, paired_iff_of_three hd.isPartition diagram₃_isAdmissible.isPartition hdout
         hq02_s hq11 hq10'⟩))
     · have hq10_20 : q10 = (2, 0) := by
         rcases hq10_mem with rfl | rfl
         · rfl
-        · exfalso; have := paired_unique hd.1 (paired_symm hq11) (paired_symm hq10); simp at this
+        · exfalso; have :=
+            paired_unique hd.isPartition (paired_symm hq11) (paired_symm hq10); simp at this
       have hq10' : d.Paired (1, 0) (2, 0) := hq10_20 ▸ hq10
-      exact Or.inr (Or.inr (Or.inr ⟨hdout, paired_iff_of_three hd.1 diagram₄_isAdmissible.1 hdout
+      exact Or.inr (Or.inr
+          (Or.inr ⟨hdout, paired_iff_of_three hd.isPartition diagram₄_isAdmissible.isPartition hdout
         hq02_s hq10' hq11⟩))
   · have hd0 : d.out 0 = (0, 0) := by
       by_contra hne
@@ -1243,28 +1259,28 @@ theorem contractionDiagram_classification_diagrams (d : ContractionDiagram)
         ∀ a : Fin 3, d.out a ≠ (t, s) := fun t s h1 h2 h3 a ha ↦ by
       rw [hdout] at ha; fin_cases a <;> dsimp [diagram₁] at ha <;>
         [exact h1 ha.symm; exact h2 ha.symm; exact h3 ha.symm]
-    obtain ⟨q20, hq20⟩ := slot_not_out_paired hd.1 (2, 0)
+    obtain ⟨q20, hq20⟩ := slot_not_out_paired hd.isPartition (2, 0)
       (hnot 2 0 (by decide) (by decide) (by decide))
     have hq20_1 : q20.1 = 1 := by
       rcases q20 with ⟨qt, qs⟩; fin_cases qt
       · exfalso
         have hq20' : d.Paired (2, 0) (0, qs) := by simpa using hq20
-        have hqs0 : qs ≠ 0 := fun h ↦ paired_not_out hd.1 hq20' 0 (by rw [hd0, h])
+        have hqs0 : qs ≠ 0 := fun h ↦ paired_not_out hd.isPartition hq20' 0 (by rw [hd0, h])
         have hfind : ∀ s : Fin 3, ∃ r : Fin 3 × Fin 3, d.Paired (1, s) r ∧ r = (0, 3 - qs) := by
           intro s
-          obtain ⟨r, hr⟩ := slot_not_out_paired hd.1 (1, s)
+          obtain ⟨r, hr⟩ := slot_not_out_paired hd.isPartition (1, s)
             (hnot 1 s (fun h ↦ by cases h) (fun h ↦ by cases h) (fun h ↦ by cases h))
           refine ⟨r, hr, ?_⟩
           have hr1 := (paired_ne hd.noSelfContraction hr).symm
-          have hno0 : r ≠ d.out 0 := paired_not_out hd.1 hr 0
-          have hno1 : r ≠ d.out 1 := paired_not_out hd.1 hr 1
-          have hno2 : r ≠ d.out 2 := paired_not_out hd.1 hr 2
+          have hno0 : r ≠ d.out 0 := paired_not_out hd.isPartition hr 0
+          have hno1 : r ≠ d.out 1 := paired_not_out hd.isPartition hr 1
+          have hno2 : r ≠ d.out 2 := paired_not_out hd.isPartition hr 2
           have hno20 : r ≠ (2, 0) := fun h ↦ by
             have hr' : d.Paired (2, 0) (1, s) := by rw [← h]; exact paired_symm hr
-            have := paired_unique hd.1 hq20' hr'; simp at this
+            have := paired_unique hd.isPartition hq20' hr'; simp at this
           have hno0q : r ≠ (0, qs) := fun h ↦ by
             have hr' : d.Paired (0, qs) (1, s) := by rw [← h]; exact paired_symm hr
-            have := paired_unique hd.1 (paired_symm hq20') hr'; simp at this
+            have := paired_unique hd.isPartition (paired_symm hq20') hr'; simp at this
           rw [hdout] at hno0 hno1 hno2
           clear hLM_eval hMR_eval hLM hMR hLR_out hout_prop hconn_out hord hq20 hq20' hdout
           rcases r with ⟨rt, rs⟩
@@ -1287,7 +1303,8 @@ theorem contractionDiagram_classification_diagrams (d : ContractionDiagram)
             · exact absurd rfl hno0q
           exact Prod.ext rfl hrs
         obtain ⟨r0, hr0, e0⟩ := hfind 0; obtain ⟨r1, hr1, e1⟩ := hfind 1
-        have := paired_unique hd.1 (e0 ▸ paired_symm hr0) (e1 ▸ paired_symm hr1); simp at this
+        have := paired_unique hd.isPartition (e0 ▸ paired_symm hr0)
+            (e1 ▸ paired_symm hr1); simp at this
       · rfl
       · exact absurd (paired_ne hd.noSelfContraction hq20) (by simp)
     have hq20_s : d.Paired (1, 0) (2, 0) := by
@@ -1314,7 +1331,7 @@ theorem contractionDiagram_classification_diagrams (d : ContractionDiagram)
           simp [nestMapOuter, hq20_1]
         rcases he with he | he <;> [left; right] <;> simp only [he, hmo1, hmo2]
       have hM2 := (hLM.2 _ _).mp hL
-      have hMp : M.IsPartition := nestWiring_isPartition d hd.1 1
+      have hMp : M.IsPartition := nestWiring_isPartition d hd.isPartition 1
         (![3, 2, 1] : Fin 3 → Fin 5) (![0, 4] : Fin 2 → Fin 5) hbijM
       have heq := Wiring5.paired_unique hMp hM2 hM
       have hf1 : (3 : Fin 5) = ![3, 2, 1] (d.out q20.2).1 := congrArg Prod.fst heq
@@ -1329,32 +1346,34 @@ theorem contractionDiagram_classification_diagrams (d : ContractionDiagram)
         interval_cases v <;> simp [diagram₁] at h0 ⊢
       have : q20 = (1, 0) := Prod.ext hq20_1 hq0
       rw [← this]; exact paired_symm hq20
-    obtain ⟨q01, hq01⟩ := slot_not_out_paired hd.1 (0, 1)
+    obtain ⟨q01, hq01⟩ := slot_not_out_paired hd.isPartition (0, 1)
       (hnot 0 1 (by decide) (by decide) (by decide))
     have hq01_mem : q01 = (1, 1) ∨ q01 = (1, 2) := by
       have h1 := (paired_ne hd.noSelfContraction hq01).symm
-      have hno0 : q01 ≠ d.out 0 := paired_not_out hd.1 hq01 0
-      have hno1 : q01 ≠ d.out 1 := paired_not_out hd.1 hq01 1
-      have hno2 : q01 ≠ d.out 2 := paired_not_out hd.1 hq01 2
+      have hno0 : q01 ≠ d.out 0 := paired_not_out hd.isPartition hq01 0
+      have hno1 : q01 ≠ d.out 1 := paired_not_out hd.isPartition hq01 1
+      have hno2 : q01 ≠ d.out 2 := paired_not_out hd.isPartition hq01 2
       have hno10 : q01 ≠ (1, 0) := fun h ↦ by
-        have := paired_unique hd.1 hq20_s (h ▸ paired_symm hq01); simp at this
+        have := paired_unique hd.isPartition hq20_s (h ▸ paired_symm hq01); simp at this
       have hno20 : q01 ≠ (2, 0) := fun h ↦ by
-        have := paired_unique hd.1 (paired_symm hq20_s) (h ▸ paired_symm hq01); simp at this
+        have := paired_unique hd.isPartition (paired_symm hq20_s)
+            (h ▸ paired_symm hq01); simp at this
       rw [hdout] at hno0 hno1 hno2
       clear hLM_eval hMR_eval hLM hMR hLR_out hout_prop hconn_out hord hdout
       rcases q01 with ⟨⟨qt, hqt⟩, ⟨qs, hqs⟩⟩
       interval_cases qt <;> interval_cases qs <;> simp_all [diagram₁]
-    obtain ⟨q02, hq02⟩ := slot_not_out_paired hd.1 (0, 2)
+    obtain ⟨q02, hq02⟩ := slot_not_out_paired hd.isPartition (0, 2)
       (hnot 0 2 (by decide) (by decide) (by decide))
     have hq02_mem : q02 = (1, 1) ∨ q02 = (1, 2) := by
       have h1 := (paired_ne hd.noSelfContraction hq02).symm
-      have hno0 : q02 ≠ d.out 0 := paired_not_out hd.1 hq02 0
-      have hno1 : q02 ≠ d.out 1 := paired_not_out hd.1 hq02 1
-      have hno2 : q02 ≠ d.out 2 := paired_not_out hd.1 hq02 2
+      have hno0 : q02 ≠ d.out 0 := paired_not_out hd.isPartition hq02 0
+      have hno1 : q02 ≠ d.out 1 := paired_not_out hd.isPartition hq02 1
+      have hno2 : q02 ≠ d.out 2 := paired_not_out hd.isPartition hq02 2
       have hno10 : q02 ≠ (1, 0) := fun h ↦ by
-        have := paired_unique hd.1 hq20_s (h ▸ paired_symm hq02); simp at this
+        have := paired_unique hd.isPartition hq20_s (h ▸ paired_symm hq02); simp at this
       have hno20 : q02 ≠ (2, 0) := fun h ↦ by
-        have := paired_unique hd.1 (paired_symm hq20_s) (h ▸ paired_symm hq02); simp at this
+        have := paired_unique hd.isPartition (paired_symm hq20_s)
+            (h ▸ paired_symm hq02); simp at this
       rw [hdout] at hno0 hno1 hno2
       clear hLM_eval hMR_eval hLM hMR hLR_out hout_prop hconn_out hord hdout
       rcases q02 with ⟨⟨qt, hqt⟩, ⟨qs, hqs⟩⟩
@@ -1362,17 +1381,21 @@ theorem contractionDiagram_classification_diagrams (d : ContractionDiagram)
     rcases hq01_mem with rfl | rfl
     · have hq02_12 : q02 = (1, 2) := by
         rcases hq02_mem with rfl | rfl
-        · exfalso; have := paired_unique hd.1 (paired_symm hq01) (paired_symm hq02); simp at this
+        · exfalso; have :=
+            paired_unique hd.isPartition (paired_symm hq01) (paired_symm hq02); simp at this
         · rfl
       have hq02' : d.Paired (0, 2) (1, 2) := hq02_12 ▸ hq02
-      exact Or.inl ⟨hdout, paired_iff_of_three hd.1 diagram₁_isAdmissible.1 hdout
+      exact Or.inl ⟨hdout, paired_iff_of_three hd.isPartition diagram₁_isAdmissible.isPartition
+          hdout
         hq01 hq02' hq20_s⟩
     · have hq02_11 : q02 = (1, 1) := by
         rcases hq02_mem with rfl | rfl
         · rfl
-        · exfalso; have := paired_unique hd.1 (paired_symm hq01) (paired_symm hq02); simp at this
+        · exfalso; have :=
+            paired_unique hd.isPartition (paired_symm hq01) (paired_symm hq02); simp at this
       have hq02' : d.Paired (0, 2) (1, 1) := hq02_11 ▸ hq02
-      exact Or.inr (Or.inl ⟨hdout, paired_iff_of_three hd.1 diagram₂_isAdmissible.1 hdout
+      exact Or.inr (Or.inl ⟨hdout, paired_iff_of_three hd.isPartition
+          diagram₂_isAdmissible.isPartition hdout
         hq01 hq02' hq20_s⟩)
 
 end ContractionDiagram
@@ -1392,17 +1415,21 @@ theorem contractionDiagram_classification.{u, v} (d : ContractionDiagram)
   rcases ContractionDiagram.contractionDiagram_classification_diagrams d hd hass with
     ⟨ho, hp⟩ | ⟨ho, hp⟩ | ⟨ho, hp⟩ | ⟨ho, hp⟩
   · exact Or.inl fun V R _ _ _ A B C ↦ by
-      rw [ContractionDiagram.eval_eq_of_equivalent hd.1
-        ContractionDiagram.diagram₁_isAdmissible.1 ho hp, ContractionDiagram.diagram₁_eval]
+      rw [ContractionDiagram.eval_eq_of_equivalent hd.isPartition
+        ContractionDiagram.diagram₁_isAdmissible.isPartition ho hp,
+            ContractionDiagram.diagram₁_eval]
   · exact Or.inr (Or.inl fun V R _ _ _ A B C ↦ by
-      rw [ContractionDiagram.eval_eq_of_equivalent hd.1
-        ContractionDiagram.diagram₂_isAdmissible.1 ho hp, ContractionDiagram.diagram₂_eval])
+      rw [ContractionDiagram.eval_eq_of_equivalent hd.isPartition
+        ContractionDiagram.diagram₂_isAdmissible.isPartition ho hp,
+            ContractionDiagram.diagram₂_eval])
   · exact Or.inr (Or.inr (Or.inl fun V R _ _ _ A B C ↦ by
-      rw [ContractionDiagram.eval_eq_of_equivalent hd.1
-        ContractionDiagram.diagram₃_isAdmissible.1 ho hp, ContractionDiagram.diagram₃_eval]))
+      rw [ContractionDiagram.eval_eq_of_equivalent hd.isPartition
+        ContractionDiagram.diagram₃_isAdmissible.isPartition ho hp,
+            ContractionDiagram.diagram₃_eval]))
   · exact Or.inr (Or.inr (Or.inr fun V R _ _ _ A B C ↦ by
-      rw [ContractionDiagram.eval_eq_of_equivalent hd.1
-        ContractionDiagram.diagram₄_isAdmissible.1 ho hp, ContractionDiagram.diagram₄_eval]))
+      rw [ContractionDiagram.eval_eq_of_equivalent hd.isPartition
+        ContractionDiagram.diagram₄_isAdmissible.isPartition ho hp,
+            ContractionDiagram.diagram₄_eval]))
 
 end ContractionClassification
 

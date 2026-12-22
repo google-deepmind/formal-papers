@@ -43,6 +43,12 @@ non-degenerate 2D witnesses.
   `Convex.HalfOpenSimplicialCone.latticePoints_odd_eq_tiledSet`.
 - `Convex.HalfOpenSimplicialCone.quadrantCone2`, `Convex.HalfOpenSimplicialCone.indexTwoCone2`,
   `Convex.HalfOpenSimplicialCone.shiftedHalfOpenCone2`.
+
+## References
+
+* Matthias Beck, Mitsuki Hanada, Max Hlavacek, John Lentfer, Andrés R. Vindas-Meléndez, et al.,
+  *Polyhedral geometry of refined $q,t$-Catalan numbers*, arXiv:2407.21226 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -57,16 +63,16 @@ variable {d k : ℕ}
 parallelepiped lattice point `p` by a nonnegative integer combination of the ray generators. -/
 def tilingMap (C : HalfOpenSimplicialCone d k) (p : C.parLatticePoints) (n : Fin k → ℕ) :
     Fin d → ℤ :=
-  p.1 + ∑ j, (n j : ℤ) • C.gens j
+  p.val + ∑ j, (n j : ℤ) • C.gens j
 
 /-- Definitional unfolding of `tilingMap`. -/
 theorem tilingMap_def (C : HalfOpenSimplicialCone d k) (p : C.parLatticePoints) (n : Fin k → ℕ) :
-    C.tilingMap p n = p.1 + ∑ j, (n j : ℤ) • C.gens j := rfl
+    C.tilingMap p n = p.val + ∑ j, (n j : ℤ) • C.gens j := rfl
 
 /-- Every point `C.tilingMap p n` belongs to `C.latticePoints`. -/
 theorem tilingMap_mem (C : HalfOpenSimplicialCone d k) (p : C.parLatticePoints) (n : Fin k → ℕ) :
     C.tilingMap p n ∈ C.latticePoints := by
-  obtain ⟨lam, hlam, hp⟩ := p.2
+  obtain ⟨lam, hlam, hp⟩ := p.property
   refine ⟨fun j ↦ lam j + (n j : ℝ), fun j ↦ ?_, ?_⟩
   · have hj := hlam j
     have hn : (0 : ℝ) ≤ (n j : ℝ) := Nat.cast_nonneg (n j)
@@ -178,11 +184,11 @@ noncomputable def tilingEquiv (C : HalfOpenSimplicialCone d k) :
 @[simp]
 theorem tilingEquiv_symm_apply (C : HalfOpenSimplicialCone d k)
     (pair : C.parLatticePoints × (Fin k → ℕ)) :
-    (C.tilingEquiv.symm pair).1 = C.tilingMap pair.1 pair.2 := rfl
+    (C.tilingEquiv.symm pair).val = C.tilingMap pair.1 pair.2 := rfl
 
 @[simp]
 theorem tilingMap_tilingEquiv (C : HalfOpenSimplicialCone d k) (m : C.latticePoints) :
-    C.tilingMap (C.tilingEquiv m).1 (C.tilingEquiv m).2 = m.1 := by
+    C.tilingMap (C.tilingEquiv m).1 (C.tilingEquiv m).2 = m.val := by
   have h := C.tilingEquiv.symm_apply_apply m
   exact congrArg Subtype.val h
 
@@ -274,7 +280,7 @@ theorem tiledSet_parLatticePoints (C : HalfOpenSimplicialCone d k) :
     exact C.tilingMap_mem ⟨p, hp⟩ n
   · intro hm
     let pair := C.tilingEquiv ⟨m, hm⟩
-    exact ⟨pair.1.1, pair.1.2, pair.2, (C.tilingMap_tilingEquiv ⟨m, hm⟩).symm⟩
+    exact ⟨pair.1.val, pair.1.property, pair.2, (C.tilingMap_tilingEquiv ⟨m, hm⟩).symm⟩
 
 /-- Every subset `P ⊆ C.parLatticePoints` has `C.tiledSet P ⊆ C.latticePoints`. -/
 theorem tiledSet_subset_latticePoints (C : HalfOpenSimplicialCone d k) {P : Set (Fin d → ℤ)}
@@ -288,8 +294,8 @@ noncomputable def tilingEquivSubset (C : HalfOpenSimplicialCone d k) {P : Set (F
     (hP : P ⊆ C.parLatticePoints) : C.tiledSet P ≃ P × (Fin k → ℕ) :=
   (Equiv.ofBijective
     (fun pair : P × (Fin k → ℕ) ↦
-      (⟨pair.1.1 + ∑ j, (pair.2 j : ℤ) • C.gens j,
-        ⟨pair.1.1, pair.1.2, pair.2, rfl⟩⟩ : C.tiledSet P))
+      (⟨pair.1.val + ∑ j, (pair.2 j : ℤ) • C.gens j,
+        ⟨pair.1.val, pair.1.property, pair.2, rfl⟩⟩ : C.tiledSet P))
     ⟨fun ⟨⟨p₁, hp₁⟩, n₁⟩ ⟨⟨p₂, hp₂⟩, n₂⟩ h ↦ by
         have hm : C.tilingMap ⟨p₂, hP hp₂⟩ n₂ ∈ C.latticePoints :=
           C.tilingMap_mem ⟨p₂, hP hp₂⟩ n₂
@@ -298,7 +304,7 @@ noncomputable def tilingEquivSubset (C : HalfOpenSimplicialCone d k) {P : Set (F
           congrArg Subtype.val h
         have heq : ((⟨p₁, hP hp₁⟩ : C.parLatticePoints), n₁) = (⟨p₂, hP hp₂⟩, n₂) :=
           hu.unique h1 rfl
-        have hp_eq : p₁ = p₂ := congrArg (fun x ↦ x.1.1) heq
+        have hp_eq : p₁ = p₂ := congrArg (fun x ↦ x.1.val) heq
         have hn_eq : n₁ = n₂ := congrArg Prod.snd heq
         ext : 1
         · exact Subtype.ext hp_eq
@@ -308,12 +314,12 @@ noncomputable def tilingEquivSubset (C : HalfOpenSimplicialCone d k) {P : Set (F
 @[simp]
 theorem tilingEquivSubset_symm_apply (C : HalfOpenSimplicialCone d k) {P : Set (Fin d → ℤ)}
     (hP : P ⊆ C.parLatticePoints) (pair : P × (Fin k → ℕ)) :
-    ((C.tilingEquivSubset hP).symm pair).1 = pair.1.1 + ∑ j, (pair.2 j : ℤ) • C.gens j := rfl
+    ((C.tilingEquivSubset hP).symm pair).val = pair.1.val + ∑ j, (pair.2 j : ℤ) • C.gens j := rfl
 
 theorem tilingEquivSubset_apply_reconstruct (C : HalfOpenSimplicialCone d k) {P : Set (Fin d → ℤ)}
     (hP : P ⊆ C.parLatticePoints) (m : C.tiledSet P) :
-    (C.tilingEquivSubset hP m).1.1 + ∑ j, ((C.tilingEquivSubset hP m).2 j : ℤ) • C.gens j =
-      m.1 :=
+    (C.tilingEquivSubset hP m).1.val + ∑ j, ((C.tilingEquivSubset hP m).2 j : ℤ) • C.gens j =
+      m.val :=
   congrArg Subtype.val ((C.tilingEquivSubset hP).symm_apply_apply m)
 
 private lemma even_sum_smul_gen (C : HalfOpenSimplicialCone d k) {i : Fin d}
@@ -336,15 +342,15 @@ theorem latticePoints_even_eq_tiledSet (C : HalfOpenSimplicialCone d k) {i : Fin
   constructor
   · rintro ⟨hm, hm_even⟩
     let pair := C.tilingEquiv ⟨m, hm⟩
-    have hre : m = pair.1.1 + ∑ j, (pair.2 j : ℤ) • C.gens j :=
+    have hre : m = pair.1.val + ∑ j, (pair.2 j : ℤ) • C.gens j :=
       (C.tilingMap_tilingEquiv ⟨m, hm⟩).symm
     have hsum_even : Even ((∑ j, (pair.2 j : ℤ) • C.gens j) i) :=
       C.even_sum_smul_gen heven pair.2
-    have hp_even : Even (pair.1.1 i) := by
-      have : Even (pair.1.1 i + (∑ j, (pair.2 j : ℤ) • C.gens j) i) := by
+    have hp_even : Even (pair.1.val i) := by
+      have : Even (pair.1.val i + (∑ j, (pair.2 j : ℤ) • C.gens j) i) := by
         simpa [hre] using hm_even
       exact (Int.even_add.mp this).mpr hsum_even
-    exact ⟨pair.1.1, ⟨pair.1.2, hp_even⟩, pair.2, hre⟩
+    exact ⟨pair.1.val, ⟨pair.1.property, hp_even⟩, pair.2, hre⟩
   · rintro ⟨p, ⟨hp, hp_even⟩, n, rfl⟩
     refine ⟨C.tilingMap_mem ⟨p, hp⟩ n, ?_⟩
     simp only [Pi.add_apply]
@@ -362,17 +368,17 @@ theorem latticePoints_odd_eq_tiledSet (C : HalfOpenSimplicialCone d k) {i : Fin 
   constructor
   · rintro ⟨hm, hm_odd⟩
     let pair := C.tilingEquiv ⟨m, hm⟩
-    have hre : m = pair.1.1 + ∑ j, (pair.2 j : ℤ) • C.gens j :=
+    have hre : m = pair.1.val + ∑ j, (pair.2 j : ℤ) • C.gens j :=
       (C.tilingMap_tilingEquiv ⟨m, hm⟩).symm
     have hsum_even : Even ((∑ j, (pair.2 j : ℤ) • C.gens j) i) :=
       C.even_sum_smul_gen heven pair.2
-    have hp_odd : Odd (pair.1.1 i) := by
-      have : Odd (pair.1.1 i + (∑ j, (pair.2 j : ℤ) • C.gens j) i) := by
+    have hp_odd : Odd (pair.1.val i) := by
+      have : Odd (pair.1.val i + (∑ j, (pair.2 j : ℤ) • C.gens j) i) := by
         simpa [hre] using hm_odd
       rw [← Int.not_even_iff_odd] at this ⊢
       intro hpe
       exact this (hpe.add hsum_even)
-    exact ⟨pair.1.1, ⟨pair.1.2, hp_odd⟩, pair.2, hre⟩
+    exact ⟨pair.1.val, ⟨pair.1.property, hp_odd⟩, pair.2, hre⟩
   · rintro ⟨p, ⟨hp, hp_odd⟩, n, rfl⟩
     refine ⟨C.tilingMap_mem ⟨p, hp⟩ n, ?_⟩
     simp only [Pi.add_apply]

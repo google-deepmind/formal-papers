@@ -43,6 +43,11 @@ Cauchy's flat smooth counterexample separating `C^∞` functions from real-analy
   `Real.not_hasLocalLojasiewiczGradientAt_cauchyFlatExp_zero`: Cauchy's flat smooth function
   `x ↦ exp (-(x ^ 2)⁻¹)` (`0` at `0`) and its failure of every finite zero-distance bound on
   `[-1, 1]` and every local Łojasiewicz gradient inequality at `0` for `θ ∈ [0, 1)`.
+
+## References
+
+* Hemanta Ban, Seddik M. Djouadi, Kevin Tomsovic, *Distributed Attraction-Repulsion Potential
+  for Multi-Agent Formation Control*, arXiv:2605.01161 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -573,7 +578,7 @@ theorem AnalyticOnNhd.exists_hasLojasiewiczZeroBoundOn_of_isCompact
   have hnear_bound : ∀ x ∈ K ∩ W, c_near * Metric.infDist x Z ^ N ≤ |f x| := by
     rintro x ⟨_, hxW⟩
     obtain ⟨z, hxz⟩ := mem_iUnion.mp hxW
-    have hzZ : (z : ℝ) ∈ Z := hZ_fin.mem_toFinset.mp z.2
+    have hzZ : (z : ℝ) ∈ Z := hZ_fin.mem_toFinset.mp z.property
     have hdist_le : Metric.infDist x Z ≤ |x - (z : ℝ)| := by
       simpa [Real.dist_eq] using Metric.infDist_le_dist_of_mem hzZ
     have habs_lt1 : |x - (z : ℝ)| < 1 := by

@@ -6,11 +6,14 @@ public import TauCeti.Analysis.Contour.Residue.Basic
 import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.Topology.Algebra.InfiniteSum.ConditionalInt
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Residue.ChangeOfVariables
 import TauCeti.Analysis.Contour.Residue.Cycle
 import TauCeti.Analysis.Contour.Residue.Quotient
 import TauCeti.Analysis.Contour.Winding.Number.Rectangle
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Addition
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Sign
 
 /-!
 # Contour Summation of Bilateral and Alternating Infinite Series
@@ -37,7 +40,8 @@ $\mathcal{Q}_N = [-(N + \frac{1}{2}), N + \frac{1}{2}]^2 \subset \mathbb{C}$:
 - `TauCeti.Contour.mem_halfIntSquare_iff`, `TauCeti.Contour.intCast_mem_halfIntSquare_iff`,
   `TauCeti.Contour.mem_frontier_halfIntSquare_iff`,
   `TauCeti.Contour.le_norm_of_mem_frontier_halfIntSquare`
-- `TauCeti.Contour.residue_pi_mul_cot_pi_mul_intCast`, `TauCeti.Contour.residue_cot_pi_mul_intCast`,
+- `TauCeti.Contour.residue_pi_mul_cot_pi_mul_intCast`,
+  `TauCeti.Contour.residue_cot_at_pi_mul_intCast`,
   `TauCeti.Contour.residue_pi_div_sin_pi_mul_intCast`,
   `TauCeti.Contour.residue_pi_mul_cot_pi_mul_mul_intCast`,
   `TauCeti.Contour.residue_pi_div_sin_pi_mul_mul_intCast`
@@ -280,7 +284,7 @@ theorem residue_pi_mul_cot_pi_mul_intCast (n : ℤ) :
 
 /-- At every integer multiple $\pi n$ ($n \in \mathbb{Z}$), $\cot$ has residue $1$. -/
 @[simp]
-theorem residue_cot_pi_mul_intCast (n : ℤ) :
+theorem residue_cot_at_pi_mul_intCast (n : ℤ) :
     residue Complex.cot ((Real.pi : ℂ) * (n : ℂ)) = 1 := by
   have hpi : (Real.pi : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
   have h := residue_pi_mul_cot_pi_mul_intCast n
@@ -457,12 +461,10 @@ private lemma norm_integral_halfIntSquareBoundary_le {N : ℕ} {g : ℂ → ℂ}
 private lemma integral_halfIntSquareBoundary_eq_sum_residue_add_sum
     {K : ℂ → ℂ} {ε : ℤ → ℂ}
     (hK_diff : DifferentiableOn ℂ K {z : ℂ | ∀ n : ℤ, z ≠ (n : ℂ)})
-    (hK_mero : ∀ z : ℂ, MeromorphicAt K z)
     (hK_res : ∀ (n : ℤ) {g : ℂ → ℂ}, AnalyticAt ℂ g (n : ℂ) →
       residue (fun z ↦ K z * g z) (n : ℂ) = ε n * g (n : ℂ))
     {f : ℂ → ℂ} {S : Finset ℂ}
     (hf : DifferentiableOn ℂ f ((↑S : Set ℂ)ᶜ))
-    (hmero : ∀ s ∈ S, MeromorphicAt f s)
     {N : ℕ}
     (hS_in : ∀ s ∈ S, s ∈ Ioo (halfIntSquareLower N).re (halfIntSquareUpper N).re ×ℂ
       Ioo (halfIntSquareLower N).im (halfIntSquareUpper N).im) :
@@ -476,8 +478,6 @@ private lemma integral_halfIntSquareBoundary_eq_sum_residue_add_sum
   classical
   have hf_ana : ∀ z : ℂ, z ∉ S → AnalyticAt ℂ f z := fun z hz ↦
     hf.analyticAt (S.finite_toSet.isClosed.isOpen_compl.mem_nhds hz)
-  have hf_mero : ∀ z : ℂ, MeromorphicAt f z := fun z ↦
-    if hz : z ∈ S then hmero z hz else (hf_ana z hz).meromorphicAt
   set U : Set ℂ := Ioo (-((N : ℝ) + 3 / 4)) ((N : ℝ) + 3 / 4) ×ℂ
     Ioo (-((N : ℝ) + 3 / 4)) ((N : ℝ) + 3 / 4)
   have hQ_sub : halfIntSquare N ⊆ U := fun z hz ↦ by
@@ -523,34 +523,31 @@ private lemma integral_halfIntSquareBoundary_eq_sum_residue_add_sum
       exact notMem_intCast_of_mem_frontier_halfIntSquare hfr n hn_eq.symm
   have hcrt := classicalResidueTheorem_nullHomologous (γ := halfIntSquareBoundary N)
     (isOpen_Ioo.reProdIm isOpen_Ioo) hKf_diff
-    (fun s _ _ ↦ MeromorphicAt.fun_mul (hK_mero s) (hf_mero s))
-    (Complex.isPiecewiseC1On_rectBoundary _ _)
+    (Complex.isPiecewiseC1On_rectBoundary _ _).absolutelyContinuousOnInterval
     (fun t _ ↦ hQ_sub (Complex.rectBoundary_mem_rectangle t))
     (by simp) hoff (isNullHomologous_rectBoundary hQ_sub)
-  rw [hcrt, inv_mul_cancel_left₀ Complex.two_pi_I_ne_zero, Finset.sum_union hdisj]
+  rw [hcrt, smul_eq_mul, inv_mul_cancel_left₀ Complex.two_pi_I_ne_zero, Finset.sum_union hdisj]
   congr 1
   · exact Finset.sum_congr rfl fun s hs ↦ by
-      rw [halfIntSquareBoundary, windingNumber_rectBoundary_eq_one (hS_in s hs), one_mul]
+      rw [halfIntSquareBoundary, windingNumber_rectBoundary_eq_one (hS_in s hs), one_smul]
   · rw [Finset.sum_image (fun a _ b _ hab ↦ Int.cast_injective hab)]
     refine Finset.sum_congr rfl fun n hn ↦ ?_
     obtain ⟨hnIcc, hnS⟩ := Finset.mem_filter.mp hn
     have hin := Complex.mem_Ioo_reProdIm_of_mem_rectangle (by simp; linarith) (by simp; linarith)
       (intCast_mem_halfIntSquare_iff.mpr hnIcc)
       (fun hfr ↦ notMem_intCast_of_mem_frontier_halfIntSquare hfr n rfl)
-    rw [halfIntSquareBoundary, windingNumber_rectBoundary_eq_one hin, one_mul,
+    rw [halfIntSquareBoundary, windingNumber_rectBoundary_eq_one hin, one_smul,
       hK_res n (hf_ana (n : ℂ) hnS)]
 
 private theorem tendsto_sum_Icc_sdiff_eq_neg_sum_residue_of_kernel
     {K : ℂ → ℂ} {ε : ℤ → ℂ}
     (hK_diff : DifferentiableOn ℂ K {z : ℂ | ∀ n : ℤ, z ≠ (n : ℂ)})
-    (hK_mero : ∀ z : ℂ, MeromorphicAt K z)
     (hK_res : ∀ (n : ℤ) {g : ℂ → ℂ}, AnalyticAt ℂ g (n : ℂ) →
       residue (fun z ↦ K z * g z) (n : ℂ) = ε n * g (n : ℂ))
     {M : ℝ} (hM : 0 ≤ M)
     (hK_bound : ∀ {N : ℕ} {z : ℂ}, z ∈ frontier (halfIntSquare N) → ‖K z‖ ≤ M)
     {f : ℂ → ℂ} {S : Finset ℂ}
     (hf : DifferentiableOn ℂ f ((↑S : Set ℂ)ᶜ))
-    (hmero : ∀ s ∈ S, MeromorphicAt f s)
     (hdecay : Tendsto (fun z : ℂ ↦ z * f z) (Bornology.cobounded ℂ) (𝓝 0)) :
     Tendsto (fun N : ℕ ↦ ∑ n ∈ (Finset.Icc (-(N : ℤ)) (N : ℤ)).filter (fun n : ℤ ↦ (n : ℂ) ∉ S),
         ε n * f (n : ℂ))
@@ -640,7 +637,7 @@ private theorem tendsto_sum_Icc_sdiff_eq_neg_sum_residue_of_kernel
         ∑ s ∈ S, residue (fun z ↦ K z * f z) s := by
     filter_upwards [eventually_ge_atTop N₀] with N hN
     linear_combination -(integral_halfIntSquareBoundary_eq_sum_residue_add_sum
-      hK_diff hK_mero hK_res hf hmero (hS_in hN))
+      hK_diff hK_res hf (hS_in hN))
   refine Tendsto.congr' hev.symm ?_
   simpa using hscaled.sub_const (∑ s ∈ S, residue (fun z ↦ K z * f z) s)
 
@@ -661,22 +658,6 @@ private lemma differentiableOn_pi_mul_cot_pi_mul :
       ((differentiable_const _).mul differentiable_id)).differentiableOn
     fun z hz ↦ sin_pi_mul_ne_zero (mem_integerComplement_iff.mpr fun ⟨n, hn⟩ ↦ hz n hn.symm)
 
-private lemma meromorphicAt_pi_mul_cot_pi_mul (z : ℂ) :
-    MeromorphicAt (fun w : ℂ ↦ (Real.pi : ℂ) * Complex.cot ((Real.pi : ℂ) * w)) z := by
-  have heq : (fun w : ℂ ↦ (Real.pi : ℂ) * Complex.cot ((Real.pi : ℂ) * w)) =
-      fun w : ℂ ↦ ((Real.pi : ℂ) * Complex.cos ((Real.pi : ℂ) * w)) /
-        Complex.sin ((Real.pi : ℂ) * w) := by
-    ext w
-    rw [Complex.cot_eq_cos_div_sin]
-    ring
-  rw [heq]
-  have hcos : AnalyticAt ℂ (fun w : ℂ ↦ Complex.cos ((Real.pi : ℂ) * w)) z :=
-    Complex.analyticAt_cos.comp_of_eq (AnalyticAt.fun_mul analyticAt_const analyticAt_id) rfl
-  have hsin : AnalyticAt ℂ (fun w : ℂ ↦ Complex.sin ((Real.pi : ℂ) * w)) z :=
-    Complex.analyticAt_sin.comp_of_eq (AnalyticAt.fun_mul analyticAt_const analyticAt_id) rfl
-  exact MeromorphicAt.fun_div
-    (MeromorphicAt.fun_mul analyticAt_const.meromorphicAt hcos.meromorphicAt) hsin.meromorphicAt
-
 private lemma differentiableOn_pi_div_sin_pi_mul :
     DifferentiableOn ℂ (fun z : ℂ ↦ (Real.pi : ℂ) / Complex.sin ((Real.pi : ℂ) * z))
       {z : ℂ | ∀ n : ℤ, z ≠ (n : ℂ)} := by
@@ -692,7 +673,7 @@ sums of $f(n)$ over integers $n \in [-N, N]$ avoiding $S$ converge as $N \to \in
 $-\sum_{s \in S} \mathrm{Res}_s\bigl(z \mapsto \pi \cot(\pi z)\,f(z)\bigr)$. -/
 theorem tendsto_sum_Icc_sdiff_eq_neg_sum_residue_cot {f : ℂ → ℂ} {S : Finset ℂ}
     (hf : DifferentiableOn ℂ f ((↑S : Set ℂ)ᶜ))
-    (hmero : ∀ s ∈ S, MeromorphicAt f s)
+    (_hmero : ∀ s ∈ S, MeromorphicAt f s)
     (hdecay : Tendsto (fun z : ℂ ↦ z * f z) (Bornology.cobounded ℂ) (𝓝 0)) :
     Tendsto (fun N : ℕ ↦ ∑ n ∈ (Finset.Icc (-(N : ℤ)) (N : ℤ)).filter (fun n : ℤ ↦ (n : ℂ) ∉ S),
         f (n : ℂ))
@@ -702,14 +683,13 @@ theorem tendsto_sum_Icc_sdiff_eq_neg_sum_residue_cot {f : ℂ → ℂ} {S : Fins
     (K := fun z ↦ (Real.pi : ℂ) * Complex.cot ((Real.pi : ℂ) * z))
     (ε := fun _ ↦ 1)
     differentiableOn_pi_mul_cot_pi_mul
-    meromorphicAt_pi_mul_cot_pi_mul
     (fun n _ hg ↦ by rw [one_mul]; exact residue_pi_mul_cot_pi_mul_mul_intCast n hg)
     (M := 2 * Real.pi) (by positivity)
     (fun hz ↦ by
       rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos Real.pi_pos, mul_comm]
       exact mul_le_mul_of_nonneg_right
         (norm_cot_pi_mul_le_two_of_mem_frontier_halfIntSquare hz) Real.pi_pos.le)
-    hf hmero hdecay
+    hf hdecay
   simpa only [one_mul] using h
 
 /-- **General alternating contour residue summation (allowing integer poles in `S`).** Let
@@ -719,7 +699,7 @@ sums of $(-1)^n f(n)$ over integers $n \in [-N, N]$ avoiding $S$ converge as $N 
 $-\sum_{s \in S} \mathrm{Res}_s\bigl(z \mapsto \frac{\pi}{\sin(\pi z)}\,f(z)\bigr)$. -/
 theorem tendsto_sum_Icc_neg_one_zpow_sdiff_eq_neg_sum_residue_csc {f : ℂ → ℂ} {S : Finset ℂ}
     (hf : DifferentiableOn ℂ f ((↑S : Set ℂ)ᶜ))
-    (hmero : ∀ s ∈ S, MeromorphicAt f s)
+    (_hmero : ∀ s ∈ S, MeromorphicAt f s)
     (hdecay : Tendsto (fun z : ℂ ↦ z * f z) (Bornology.cobounded ℂ) (𝓝 0)) :
     Tendsto (fun N : ℕ ↦ ∑ n ∈ (Finset.Icc (-(N : ℤ)) (N : ℤ)).filter (fun n : ℤ ↦ (n : ℂ) ∉ S),
         (-1 : ℂ) ^ n * f (n : ℂ))
@@ -729,9 +709,6 @@ theorem tendsto_sum_Icc_neg_one_zpow_sdiff_eq_neg_sum_residue_csc {f : ℂ → �
     (K := fun z ↦ (Real.pi : ℂ) / Complex.sin ((Real.pi : ℂ) * z))
     (ε := fun n ↦ (-1 : ℂ) ^ n)
     differentiableOn_pi_div_sin_pi_mul
-    (fun z ↦ MeromorphicAt.fun_div analyticAt_const.meromorphicAt
-      (Complex.analyticAt_sin.comp_of_eq (AnalyticAt.fun_mul analyticAt_const analyticAt_id) rfl
-        : AnalyticAt ℂ (fun w : ℂ ↦ Complex.sin ((Real.pi : ℂ) * w)) z).meromorphicAt)
     (fun n _ hg ↦ residue_pi_div_sin_pi_mul_mul_intCast n hg)
     (M := 2 * Real.pi) (by positivity)
     (fun hz ↦ by
@@ -739,7 +716,7 @@ theorem tendsto_sum_Icc_neg_one_zpow_sdiff_eq_neg_sum_residue_csc {f : ℂ → �
         mul_comm]
       exact mul_le_mul_of_nonneg_right
         (norm_inv_sin_pi_mul_le_two_of_mem_frontier_halfIntSquare hz) Real.pi_pos.le)
-    hf hmero hdecay
+    hf hdecay
 
 /-! ### Pole-free on `ℤ` and unconditional summability forms -/
 

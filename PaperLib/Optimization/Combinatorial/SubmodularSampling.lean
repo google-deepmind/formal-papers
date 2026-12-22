@@ -57,6 +57,11 @@ distribution via the Lovász extension and Jensen's inequality:
 * `exists_correlated_tight_submodular_sampling_fin_two`,
   `exists_nonneg_not_isSubmodular_lt_one_sub_mul_empty_fin_two`,
   `exists_isSubmodular_pos_empty_lt_one_sub_mul_empty_fin_two`.
+
+## References
+
+* Paritosh Garg, Linus Jordan, Ola Svensson, *Semi-Streaming Algorithms for Submodular Matroid
+  Intersection*, arXiv:2102.04348 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

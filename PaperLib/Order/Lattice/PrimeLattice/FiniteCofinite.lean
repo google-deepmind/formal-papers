@@ -45,6 +45,8 @@ sup-meet distributive (`PaperLib.Order.IsSupMeetDistrib`), yet not a complete la
 - G. Grätzer, *Lattice Theory: Foundation*, Springer, Basel, 2011,
   `doi:10.1007/978-3-0348-0018-1`, `ISBN 978-3-0348-0018-1`, `MR2768581`.
 - G. Birkhoff, *Lattice Theory*, American Mathematical Society, 1940.
+* Renan Maneli Mezabarba, *Pointless proofs of the Menger and Rothberger games*,
+  arXiv:2102.12901 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 

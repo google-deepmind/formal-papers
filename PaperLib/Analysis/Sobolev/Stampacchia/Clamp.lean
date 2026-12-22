@@ -20,8 +20,7 @@ piecewise-`C¹` Lipschitz compositions, and stability of the Dirichlet subspace 
   `TauCeti.W1p.continuous_clamp`, `TauCeti.W1p.clamp_mem_w1p0Submodule`,
   `TauCeti.W1p.tendsto_clamp_nat_atTop`, `TauCeti.W1p.tendsto_clamp_atTop`: two-sided Stampacchia
   clamping, norm contraction, continuity, `W^{1,p}_0` stability, and `atTop` norm convergence.
-* `TauCeti.W1p.continuous_contDiffComp`, `TauCeti.W1p.contDiffComp_mem_w1p0Submodule`: norm
-  continuity and `W^{1,p}_0` stability of smooth Lipschitz composition.
+* `TauCeti.W1p.continuous_contDiffComp`: norm continuity of smooth Lipschitz composition.
 * `TauCeti.W1p.cornerSplineComp`, `TauCeti.W1p.cornerSplineComp_def`,
   `TauCeti.W1p.value_cornerSplineComp_ae`, `TauCeti.W1p.eq_cornerSplineComp_of_value_ae_eq`,
   `TauCeti.W1p.gradient_cornerSplineComp_ae`,
@@ -29,6 +28,12 @@ piecewise-`C¹` Lipschitz compositions, and stability of the Dirichlet subspace 
   `TauCeti.W1p.gradient_cornerSplineComp_ae_eq_zero_on_lowerKnot`,
   `TauCeti.W1p.continuous_cornerSplineComp`, `TauCeti.W1p.cornerSplineComp_mem_w1p0Submodule`:
   piecewise-`C¹` corner chain rule, continuity, and Dirichlet stability.
+
+## References
+
+* Flank D. M. Bezerra, Silvia Sastre-Gómez, *Non-autonomous problem for a $2m$-th order
+  semilinear nonlocal parabolic equation*, arXiv:2507.20257 (2025) (source licensed under CC0
+  1.0).
 -/
 
 @[expose] public section
@@ -140,7 +145,7 @@ private lemma clamp_scalar_identity {a b : ℝ} (ha : a ≤ 0) (hb : 0 ≤ b) (t
     (u : W1p mu Omega p) :
     ⇑(W1p.gradient (W1p.clamp hp ha hb u)) =ᵐ[mu.restrict Omega]
       {x | a < W1p.value u x ∧ W1p.value u x < b}.indicator ⇑(W1p.gradient u) := by
-  rw [W1p.clamp_def, W1p.gradient_sub, W1p.gradient_sub, W1p.gradient_sub]
+  rw [W1p.clamp_def, map_sub, map_sub, map_sub]
   set g1 := W1p.gradient (W1p.posPart hp u)
   set g2 := W1p.gradient (W1p.posPartAbove hp hb u)
   set g3 := W1p.gradient (W1p.negPart hp u)
@@ -148,7 +153,7 @@ private lemma clamp_scalar_identity {a b : ℝ} (ha : a ≤ 0) (hb : 0 ≤ b) (t
   filter_upwards [Lp.coeFn_sub (g1 - g2) (g3 - g4), Lp.coeFn_sub g1 g2, Lp.coeFn_sub g3 g4,
     W1p.gradient_posPart_ae hp u, W1p.gradient_posPartAbove_ae hp hb u,
     W1p.gradient_negPart_ae hp u, W1p.gradient_posPartAbove_ae hp (neg_nonneg.mpr ha) (-u),
-    W1p.value_neg_ae u, W1p.gradient_neg u ▸ Lp.coeFn_neg (W1p.gradient u),
+    W1p.value_neg_ae u, map_neg W1p.gradient u ▸ Lp.coeFn_neg (W1p.gradient u),
     W1p.gradient_ae_eq_zero_on_level_set hp u 0, W1p.gradient_ae_eq_zero_on_level_set hp u a,
     W1p.gradient_ae_eq_zero_on_level_set hp u b]
     with x hsub h12 h34 hg1 hg2 hg3 hg4 hvneg hgn hz0 hza hzb
@@ -345,19 +350,6 @@ theorem W1p.continuous_contDiffComp {F : ℝ → ℝ} {M : ℝ≥0} (hp : p ≠ 
     rw [hu_eq]
     exact ((hcont_jet.tendsto _).comp hx).congr' (Eventually.of_forall fun n ↦ (hgn n).symm)
 
-/-- Smooth Lipschitz composition `W1p.contDiffComp` (`F 0 = 0`) preserves `w1p0Submodule`. -/
-theorem W1p.contDiffComp_mem_w1p0Submodule {F : ℝ → ℝ} {M : ℝ≥0} (hp : p ≠ ∞)
-    (hF : ContDiff ℝ 1 F) (hM : ∀ t, ‖deriv F t‖₊ ≤ M) (hF0 : F 0 = 0)
-    {u : W1p mu Omega p} (hu : u ∈ w1p0Submodule mu Omega p) :
-    W1p.contDiffComp hp hF hM hF0 u ∈ w1p0Submodule mu Omega p := by
-  refine w1p0Submodule_subset_of_isClosed
-    ((w1p0Submodule mu Omega p).isClosed.preimage (W1p.continuous_contDiffComp hp hF hM hF0))
-    (fun phi ↦ W1p.mem_w1p0Submodule_of_isCompact hp phi.hasCompactSupport phi.tsupport_subset ?_)
-    hu
-  filter_upwards [W1p.value_contDiffComp_ae hp hF hM hF0 (W1p.ofTestFunctionₗ mu Omega p phi),
-    testFunctionLp_apply_ae (mu := mu) p phi] with x hx hphi hxK
-  rw [hx, W1p.value_ofTestFunctionₗ, hphi, image_eq_zero_of_notMem_tsupport hxK, hF0]
-
 /-- Sobolev composition `G_⋆(u)` with an origin-anchored spline `cornerSpline G₀ a c b d`. -/
 def W1p.cornerSplineComp {ι₁ ι₂ : Type*} [Fintype ι₁] [Fintype ι₂] {G₀ : ℝ → ℝ} {M : ℝ≥0}
     (hp : p ≠ ∞) (hG₀ : ContDiff ℝ 1 G₀) (hM : ∀ t, ‖deriv G₀ t‖₊ ≤ M) (hG₀0 : G₀ 0 = 0)
@@ -434,11 +426,11 @@ theorem W1p.eq_cornerSplineComp_of_value_ae_eq {ι₁ ι₂ : Type*} [Fintype ι
   set S₁ := ∑ i : ι₁, c i • W1p.posPartAbove hp (ha i) u
   set S₂ := ∑ j : ι₂, d j • W1p.posPartAbove hp (hb j) (-u)
   have hgS₁ : W1p.gradient S₁ = ∑ i : ι₁, c i • W1p.gradient (W1p.posPartAbove hp (ha i) u) := by
-    simp only [S₁, ← W1p.gradientL_apply, map_sum, map_smul]
+    simp only [S₁, map_sum, map_smul]
   have hgS₂ : W1p.gradient S₂ =
       ∑ j : ι₂, d j • W1p.gradient (W1p.posPartAbove hp (hb j) (-u)) := by
-    simp only [S₂, ← W1p.gradientL_apply, map_sum, map_smul]
-  rw [W1p.gradient_add, W1p.gradient_add, hgS₁, hgS₂]
+    simp only [S₂, map_sum, map_smul]
+  rw [map_add, map_add, hgS₁, hgS₂]
   set g₁ := fun i : ι₁ ↦ W1p.gradient (W1p.posPartAbove hp (ha i) u)
   set g₂ := fun j : ι₂ ↦ W1p.gradient (W1p.posPartAbove hp (hb j) (-u))
   filter_upwards [Lp.coeFn_add (W1p.gradient T₀ + ∑ i, c i • g₁ i) (∑ j, d j • g₂ j),
@@ -450,7 +442,7 @@ theorem W1p.eq_cornerSplineComp_of_value_ae_eq {ι₁ ι₂ : Type*} [Fintype ι
     ae_all_iff.mpr (fun j ↦ Lp.coeFn_smul (d j) (g₂ j)),
     ae_all_iff.mpr (fun i ↦ W1p.gradient_posPartAbove_ae hp (ha i) u),
     ae_all_iff.mpr (fun j ↦ W1p.gradient_posPartAbove_ae hp (hb j) (-u)),
-    W1p.value_neg_ae u, W1p.gradient_neg u ▸ Lp.coeFn_neg (W1p.gradient u)]
+    W1p.value_neg_ae u, map_neg W1p.gradient u ▸ Lp.coeFn_neg (W1p.gradient u)]
     with x h12 h01 hg0 hsum1 hsum2 hsmul1 hsmul2 hgpos1 hgpos2 hvneg hgn
   rw [h12, Pi.add_apply, h01, Pi.add_apply, hg0, hsum1, hsum2, sub_smul, add_smul,
     Finset.sum_smul, Finset.sum_smul]

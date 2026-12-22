@@ -49,6 +49,11 @@ under standard Lean axioms.
   `Complex.domainHyperbolicDist_lt_of_ssubset`.
 * Concrete non-degenerate witnesses: `Complex.domainHyperbolicDist_ball_two_lt_ball_one`,
   `Complex.tanh_half_domainHyperbolicDist_upperHalfPlane_I_two_I`.
+
+## References
+
+* S. Nasyrov, *Distortion of the triangular ratio metric under Moebius transformations*,
+  arXiv:2605.25779 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -512,7 +517,7 @@ theorem domainHyperbolicDist_lt_of_ssubset {D₁ D₂ : Set ℂ}
     rw [domainHyperbolicDist_eq_iInf_right_of_isCoveringMap hD₂_cc
       hv_cc₂ hdiff₂ hcov₂ (mem_ball_self one_pos) hp₂0]
     exact iInf_le (fun z : {z : ℂ // z ∈ ball (0 : ℂ) 1 ∧ p₂ z = v} ↦
-      ENNReal.ofReal (2 * TauCeti.hyperbolicDist 0 z.1))
+      ENNReal.ofReal (2 * TauCeti.hyperbolicDist 0 z.val))
       ⟨φ w, hφ_maps hw, (hp₂φ w hw).trans hp₁w⟩
   have hsp : TauCeti.hyperbolicDist (φ 0) (φ w) ≤ TauCeti.hyperbolicDist 0 w :=
     TauCeti.hyperbolicDist_map_le hφ_diff hφ_maps (mem_ball_self one_pos) hw

@@ -34,6 +34,11 @@ Chebyshev endpoint derivative bound, and Hahn–Banach scalarization.
 - `ContDiff.cartanGorny_sq_witness`, `ContDiff.cartanGorny_cos_witness`: nontrivial concrete
   witnesses for $g(x) = x^2$ on $[0, 1]$ ($m = 2, l = 1$) and $g(x) = \cos x$ on $[0, 1]$
   ($m = 3, l = 1$).
+
+## References
+
+* Jelena Dimitrić, Đorđe Vučković, Milica Žigić, *An interpolation problem for extended Gevrey
+  regularity*, arXiv:2609.06258 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

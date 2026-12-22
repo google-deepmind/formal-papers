@@ -25,6 +25,11 @@ expected MALA log-acceptance-ratio estimates for $C^2$ potentials under standard
 3. `ProbabilityTheory.malaLogRatio_integral_le`: trapezoidal quadrature and gradient-difference
    estimate yielding $\int |r_h(x, x - h\nabla U(x) + z)|\,\mathrm{d}\mathcal{N}(0, 2hI_d)(z) =
    O(h^{3/2})$.
+
+## References
+
+* Austin Brown, Jeffrey S. Rosenthal, *Weak convergence of adaptive Markov chain Monte Carlo*,
+  arXiv:2406.00820 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

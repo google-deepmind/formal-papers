@@ -7,7 +7,8 @@ module
 public import PaperLib.Probability.LargeDeviations.MultivariateCramer
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Analysis.Calculus.CoordinateDeriv
-public import TauCeti.Probability.Moments.Covariance
+public import TauCeti.Probability.Moments.Covariance.Basic
+public import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import Mathlib.MeasureTheory.Measure.Tilted
@@ -43,6 +44,11 @@ Rademacher positive and singular witnesses on `EuclideanSpace ℝ (Fin D)`.
   `ProbabilityTheory.posDef_hessianMatrix_mvCgf_of_injective`,
   `ProbabilityTheory.injOn_mvTilt_interior_iff_posDef_hessian`.
 - `ProbabilityTheory.rademacherSquareMeasure`, `ProbabilityTheory.diagonalRademacherMeasure`.
+
+## References
+
+* Jeffrey W. Miller, *Asymptotic normality, concentration, and coverage of generalized
+  posteriors*, arXiv:1907.09611 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

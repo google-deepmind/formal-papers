@@ -16,7 +16,7 @@ lifting helpers used in the general six-term exact sequence.
 * Algebraic split-exact retraction: `splitExact_exists`, `splitExactRetract`,
   `splitExactRetract_spec`, `splitExactRetract_comp_j`, `splitExactRetract_comp_s`.
 * Unitization and matrix projection helpers: `unitization_starMap_fst`,
-  `unitization_starMap_snd`, `starMap_exact_iff`, `matrix_map_one`, `matrix_map_mul`,
+  `starMap_exact_iff`, `matrix_map_one`, `matrix_map_mul`,
   `matrix_map_conjTranspose`, `isStarProjection_unitary_conj`, `mvN_of_unitary_conj`,
   `k0OfProj_finBlockDiag_zero`, `k0OfProj_finBlockDiag_one`, `mvN_to_twoByTwo_unitary`,
   `orderedK0_eq_implies_padOne_mvN`, `starMap_zero_eq`.
@@ -103,16 +103,8 @@ section ExactnessHelpers
 /-- `Unitization.starMap f` preserves the scalar component `.fst`. -/
 lemma unitization_starMap_fst {A B : Type*} [NonUnitalCStarAlgebra A]
     [NonUnitalCStarAlgebra B] (f : A →⋆ₙₐ[ℂ] B) (x : Unitization ℂ A) :
-    (Unitization.starMap f x).fst = x.fst := by
-  conv_lhs => rw [← Unitization.inl_fst_add_inr_snd_eq x]
-  simp [Unitization.algebraMap_eq_inl]
-
-/-- `Unitization.starMap f` applies `f` to the algebra component `.snd`. -/
-lemma unitization_starMap_snd {A B : Type*} [NonUnitalCStarAlgebra A]
-    [NonUnitalCStarAlgebra B] (f : A →⋆ₙₐ[ℂ] B) (x : Unitization ℂ A) :
-    (Unitization.starMap f x).snd = f x.snd := by
-  conv_lhs => rw [← Unitization.inl_fst_add_inr_snd_eq x]
-  simp [Unitization.algebraMap_eq_inl]
+    (Unitization.starMap f x).fst = x.fst :=
+  Unitization.fst_starMap f x
 
 /-- When $\ker q = \mathrm{range}\, j$, an element $x$ of `Unitization ℂ E` lies in the range
 of `Unitization.starMap j` iff `Unitization.starMap q x` is the embedded scalar
@@ -143,9 +135,7 @@ lemma starMap_exact_iff {I E Q : Type*} [NonUnitalCStarAlgebra I] [NonUnitalCSta
 lemma matrix_map_one {R S : Type*} [Semiring R] [Semiring S] {F : Type*}
     [FunLike F R S] [RingHomClass F R S] (f : F) (n : ℕ) :
     (1 : Matrix (Fin n) (Fin n) R).map f = 1 :=
-  Matrix.ext fun i j ↦ by
-    simp only [Matrix.map_apply, Matrix.one_apply]
-    split_ifs <;> simp
+  Matrix.map_one f (map_zero f) (map_one f)
 
 /-- Entrywise application of a non-unital ring homomorphism commutes with matrix
 multiplication. -/
@@ -153,14 +143,14 @@ lemma matrix_map_mul {R S : Type*} [Semiring R] [Semiring S] {F : Type*}
     [FunLike F R S] [NonUnitalRingHomClass F R S] (f : F) {m n p : ℕ}
     (X : Matrix (Fin m) (Fin n) R) (Y : Matrix (Fin n) (Fin p) R) :
     (X * Y).map f = X.map f * Y.map f :=
-  Matrix.ext fun i j ↦ by simp [Matrix.mul_apply, map_sum, map_mul]
+  Matrix.map_mul
 
 /-- Entrywise application of a star homomorphism commutes with conjugate transpose. -/
 lemma matrix_map_conjTranspose {R S : Type*} [Ring R] [StarRing R] [Ring S] [StarRing S]
     {F : Type*} [FunLike F R S] [StarHomClass F R S]
     (f : F) {m n : ℕ} (M : Matrix (Fin m) (Fin n) R) :
     Mᴴ.map f = (M.map f)ᴴ :=
-  Matrix.ext fun i j ↦ by simp [Matrix.conjTranspose_apply, map_star]
+  Matrix.conjTranspose_map f (map_star f)
 
 /-- Conjugating a matrix star projection $P$ by an isometry $U$ ($U^* U = 1$) yields a star
 projection $U P U^*$. -/
@@ -367,9 +357,10 @@ variable {I E Q : Type*} [NonUnitalCStarAlgebra I] [NonUnitalCStarAlgebra E]
 /-- The unitized map of the zero $*$-homomorphism $I \to Q$ factors as scalar projection
 followed by scalar inclusion. -/
 lemma starMap_zero_eq :
-    Unitization.starMap (0 : I →⋆ₙₐ[ℂ] Q) = (unitizationInl Q).comp (unitizationFst I) := by
+    Unitization.starMap (0 : I →⋆ₙₐ[ℂ] Q) =
+      (StarAlgHom.ofId ℂ (Unitization ℂ Q)).comp (Unitization.fstStarAlgHom ℂ I) := by
   refine Unitization.starAlgHom_ext (NonUnitalStarAlgHom.ext fun a ↦ ?_)
-  simp
+  simp [Unitization.fstStarAlgHom_apply]
 
 /-- **Split exactness of `NonUnitalK0`**: injectivity of `NonUnitalK0.map j`. -/
 theorem NonUnitalK0.splitExact_injective {j : I →⋆ₙₐ[ℂ] E} {q : E →⋆ₙₐ[ℂ] Q} {s : Q →⋆ₙₐ[ℂ] E}
@@ -379,10 +370,10 @@ theorem NonUnitalK0.splitExact_injective {j : I →⋆ₙₐ[ℂ] E} {q : E →�
   refine (injective_iff_map_eq_zero (NonUnitalK0.map j)).mpr fun x hx ↦ ?_
   obtain ⟨N, r, _, p, hp, hpfst, hxval⟩ := NonUnitalK0.exists_standard_rep x
   let sr : Matrix (Fin N) (Fin N) (Unitization ℂ I) :=
-    (scalarProjComplex N r).map (unitizationInl I)
+    (scalarProjComplex N r).map (StarAlgHom.ofId ℂ (Unitization ℂ I))
   have hsr : IsStarProjection sr :=
     StarProjection.MatrixProjection.isStarProjection_map_matrix
-      (unitizationInl I) (isStarProjection_scalarProjComplex N r)
+      (StarAlgHom.ofId ℂ (Unitization ℂ I)) (isStarProjection_scalarProjComplex N r)
   have hjeq : StarProjection.k0OfProj (p.map (Unitization.starMap j))
       (StarProjection.MatrixProjection.isStarProjection_map_matrix _ hp) =
       StarProjection.k0OfProj (sr.map (Unitization.starMap j))
@@ -443,7 +434,7 @@ theorem NonUnitalK0.splitExact_injective {j : I →⋆ₙₐ[ℂ] E} {q : E →�
         (fun i₂ ↦ Fin.addCases (fun k₁ ↦ ?_) (fun k₂ ↦ ?_) k) i
       · rw [Matrix.finBlockDiag_castAdd_castAdd, Matrix.finBlockDiag_castAdd_castAdd]
         have h := congrFun (congrFun hpfst i₁) k₁
-        simpa [sr] using h
+        simpa [sr, Unitization.fstStarAlgHom_apply, Unitization.algebraMap_eq_inl] using h
       · rw [Matrix.finBlockDiag_castAdd_natAdd, Matrix.finBlockDiag_castAdd_natAdd]
       · rw [Matrix.finBlockDiag_natAdd_castAdd, Matrix.finBlockDiag_natAdd_castAdd]
       · rw [Matrix.finBlockDiag_natAdd_natAdd, Matrix.finBlockDiag_natAdd_natAdd]
@@ -574,20 +565,20 @@ theorem NonUnitalK0.splitExact_ker_eq_range {j : I →⋆ₙₐ[ℂ] E} {q : E �
   · intro hqy
     obtain ⟨N, r, _, p, hp, _, hyval⟩ := NonUnitalK0.exists_standard_rep y
     let srQ : Matrix (Fin N) (Fin N) (Unitization ℂ Q) :=
-      (scalarProjComplex N r).map (unitizationInl Q)
+      (scalarProjComplex N r).map (StarAlgHom.ofId ℂ (Unitization ℂ Q))
     have hsrQ : IsStarProjection srQ :=
       StarProjection.MatrixProjection.isStarProjection_map_matrix
-        (unitizationInl Q) (isStarProjection_scalarProjComplex N r)
+        (StarAlgHom.ofId ℂ (Unitization ℂ Q)) (isStarProjection_scalarProjComplex N r)
     let srE : Matrix (Fin N) (Fin N) (Unitization ℂ E) :=
-      (scalarProjComplex N r).map (unitizationInl E)
+      (scalarProjComplex N r).map (StarAlgHom.ofId ℂ (Unitization ℂ E))
     have hsrE : IsStarProjection srE :=
       StarProjection.MatrixProjection.isStarProjection_map_matrix
-        (unitizationInl E) (isStarProjection_scalarProjComplex N r)
+        (StarAlgHom.ofId ℂ (Unitization ℂ E)) (isStarProjection_scalarProjComplex N r)
     let srI : Matrix (Fin N) (Fin N) (Unitization ℂ I) :=
-      (scalarProjComplex N r).map (unitizationInl I)
+      (scalarProjComplex N r).map (StarAlgHom.ofId ℂ (Unitization ℂ I))
     have hsrI : IsStarProjection srI :=
       StarProjection.MatrixProjection.isStarProjection_map_matrix
-        (unitizationInl I) (isStarProjection_scalarProjComplex N r)
+        (StarAlgHom.ofId ℂ (Unitization ℂ I)) (isStarProjection_scalarProjComplex N r)
     have hqeq : StarProjection.k0OfProj (p.map (Unitization.starMap q))
         (StarProjection.MatrixProjection.isStarProjection_map_matrix _ hp) =
         StarProjection.k0OfProj srQ hsrQ := by
@@ -659,7 +650,8 @@ theorem NonUnitalK0.splitExact_ker_eq_range {j : I →⋆ₙₐ[ℂ] E} {q : E �
         dsimp only [SQ]
         refine Fin.addCases (fun i₁ ↦ Fin.addCases (fun j₁ ↦ ?_) (fun j₂ ↦ ?_) b₁)
           (fun i₂ ↦ Fin.addCases (fun j₁ ↦ ?_) (fun j₂ ↦ ?_) b₁) a₁
-        · rw [Matrix.finBlockDiag_castAdd_castAdd]; simp [srQ]
+        · rw [Matrix.finBlockDiag_castAdd_castAdd]
+          simp [srQ, Unitization.algebraMap_eq_inl]
         · rw [Matrix.finBlockDiag_castAdd_natAdd]; simp
         · rw [Matrix.finBlockDiag_natAdd_castAdd]; simp
         · rw [Matrix.finBlockDiag_natAdd_natAdd]
@@ -685,14 +677,14 @@ theorem NonUnitalK0.splitExact_ker_eq_range {j : I →⋆ₙₐ[ℂ] E} {q : E �
     have hSI0 : IsStarProjection
         (Matrix.finBlockDiag SI (0 : Matrix (Fin (N + m)) (Fin (N + m)) _)) :=
       StarProjection.MatrixProjection.isStarProjection_finBlockDiag hSI (.zero _)
-    have hPI_fst : PI.map (unitizationFst I) =
-        (Matrix.finBlockDiag SI 0).map (unitizationFst I) := by
+    have hPI_fst : PI.map (Unitization.fstStarAlgHom ℂ I) =
+        (Matrix.finBlockDiag SI 0).map (Unitization.fstStarAlgHom ℂ I) := by
       refine Matrix.ext fun a b ↦ ?_
       have h1 : (PI a b).fst = (Unitization.starMap q (P' a b)).fst := by
         rw [← hPI_eq a b]; simp only [PI, Matrix.of_apply, unitization_starMap_fst]
       have h2 := congrFun (congrFun hP'_q a) b
       rw [Matrix.map_apply] at h2
-      change (PI a b).fst = (Matrix.finBlockDiag SI 0 a b).fst
+      simp only [Matrix.map_apply, Unitization.fstStarAlgHom_apply]
       rw [h1, h2]
       refine Fin.addCases (fun a₁ ↦ Fin.addCases (fun b₁ ↦ ?_) (fun b₂ ↦ ?_) b)
         (fun a₂ ↦ Fin.addCases (fun b₁ ↦ ?_) (fun b₂ ↦ ?_) b) a
@@ -701,7 +693,7 @@ theorem NonUnitalK0.splitExact_ker_eq_range {j : I →⋆ₙₐ[ℂ] E} {q : E �
         refine Fin.addCases (fun i₁ ↦ Fin.addCases (fun j₁ ↦ ?_) (fun j₂ ↦ ?_) b₁)
           (fun i₂ ↦ Fin.addCases (fun j₁ ↦ ?_) (fun j₂ ↦ ?_) b₁) a₁
         · rw [Matrix.finBlockDiag_castAdd_castAdd, Matrix.finBlockDiag_castAdd_castAdd]
-          simp [srQ, srI]
+          simp [srQ, srI, Unitization.algebraMap_eq_inl]
         · rw [Matrix.finBlockDiag_castAdd_natAdd, Matrix.finBlockDiag_castAdd_natAdd]; simp
         · rw [Matrix.finBlockDiag_natAdd_castAdd, Matrix.finBlockDiag_natAdd_castAdd]; simp
         · rw [Matrix.finBlockDiag_natAdd_natAdd, Matrix.finBlockDiag_natAdd_natAdd]
@@ -711,7 +703,7 @@ theorem NonUnitalK0.splitExact_ker_eq_range {j : I →⋆ₙₐ[ℂ] E} {q : E �
       · rw [Matrix.finBlockDiag_natAdd_natAdd, Matrix.finBlockDiag_natAdd_natAdd]; simp
     let xI : NonUnitalK0 I :=
       ⟨StarProjection.k0OfProj PI hPI - StarProjection.k0OfProj (Matrix.finBlockDiag SI 0) hSI0, by
-        change StarProjection.OrderedK0.map (unitizationFst I) _ = 0
+        change StarProjection.OrderedK0.map (Unitization.fstStarAlgHom ℂ I) _ = 0
         rw [map_sub, StarProjection.OrderedK0.map_k0OfProj, StarProjection.OrderedK0.map_k0OfProj,
           sub_eq_zero]
         simp only [hPI_fst]⟩
@@ -756,12 +748,7 @@ theorem NonUnitalK0.splitExact_ker_eq_range {j : I →⋆ₙₐ[ℂ] E} {q : E �
   · rintro ⟨x, rfl⟩
     rw [← AddMonoidHom.comp_apply, ← NonUnitalK0.map_comp]
     have h0 : q.comp j = 0 := by ext a; exact (hexact (j a)).mpr ⟨a, rfl⟩
-    rw [h0]
-    ext
-    rw [NonUnitalK0.val_map, NonUnitalK0.val_zero, starMap_zero_eq]
-    have hcomp := orderedK0_map_comp_eq (unitizationInl Q) (unitizationFst I)
-      ((unitizationInl Q).comp (unitizationFst I)) (fun _ ↦ rfl)
-    rw [← DFunLike.congr_fun hcomp x.val, AddMonoidHom.comp_apply, x.val_mem, map_zero]
+    rw [h0, NonUnitalK0.map_zero_hom, AddMonoidHom.zero_apply]
 
 /-- Canonical retraction $K_0(E) \to_+ K_0(I)$ for a split short exact sequence. -/
 def NonUnitalK0.splitExactRetract {j : I →⋆ₙₐ[ℂ] E} {q : E →⋆ₙₐ[ℂ] Q} {s : Q →⋆ₙₐ[ℂ] E}
@@ -798,7 +785,7 @@ theorem NonUnitalK1.splitExact_injective {j : I →⋆ₙₐ[ℂ] E} {q : E →�
   rw [padOne_one, inv_one, mul_one, ← mapMatrixUnitary_padOne] at hmem
   rcases hmem with ⟨γ⟩
   let uN := padOne hn u
-  have huNfst : mapMatrixUnitary N (unitizationFst I) uN = 1 := by
+  have huNfst : mapMatrixUnitary N (Unitization.fstStarAlgHom ℂ I) uN = 1 := by
     rw [mapMatrixUnitary_padOne, hufst, padOne_one]
   let sq : Unitization ℂ E →⋆ₐ[ℂ] Unitization ℂ E :=
     (Unitization.starMap s).comp (Unitization.starMap q)
@@ -814,7 +801,7 @@ theorem NonUnitalK1.splitExact_injective {j : I →⋆ₙₐ[ℂ] E} {q : E →�
       (starMap_exact_iff hexact _).mpr
         ⟨(uN : CStarMatrix (Fin N) (Fin N) (Unitization ℂ I)) a b, rfl⟩]
     have h := congrFun (congrFun (congrArg Subtype.val huNfst) a) b
-    simp only [coe_mapMatrixUnitary_apply, unitizationFst_apply, OneMemClass.coe_one,
+    simp only [coe_mapMatrixUnitary_apply, Unitization.fstStarAlgHom_apply, OneMemClass.coe_one,
       CStarMatrix.one_apply] at h
     rw [OneMemClass.coe_one, CStarMatrix.one_apply, unitization_starMap_fst, h]
     split_ifs <;> simp [Unitization.inl_one]
@@ -859,8 +846,8 @@ theorem NonUnitalK1.splitExact_injective {j : I →⋆ₙₐ[ℂ] E} {q : E →�
         fun X Y hXY ↦ CStarMatrix.ext fun a b ↦ hj_inj (congrFun (congrFun hXY a) b)
       rw [Unitary.mem_iff]
       refine ⟨hm_inj ?_, hm_inj ?_⟩
-      · rw [map_mul, map_star, map_one, hmap, (δ t).2.1]
-      · rw [map_mul, map_star, map_one, hmap, (δ t).2.2]⟩
+      · rw [map_mul, map_star, map_one, hmap, (δ t).property.1]
+      · rw [map_mul, map_star, map_one, hmap, (δ t).property.2]⟩
   have hδI_map (t : unitInterval) : mapMatrixUnitary N (Unitization.starMap j) (δI t) = δ t :=
     Subtype.ext (CStarMatrix.ext (hδI_raw t))
   have hm_inj_u : Function.Injective (mapMatrixUnitary N (Unitization.starMap j)) :=
@@ -873,7 +860,7 @@ theorem NonUnitalK1.splitExact_injective {j : I →⋆ₙₐ[ℂ] E} {q : E →�
     change Continuous fun t ↦ Unitization.starMap j (δI_raw t a b)
     simp_rw [hδI_raw]
     exact (continuous_apply b).comp ((continuous_apply a).comp
-      (CStarMatrix.ofMatrixL.symm.continuous.comp (continuous_subtype_val.comp hδ_cont)))
+      (CStarMatrix.ofMatrixL.symm.continuous.comp (continuous_subtypeVal.comp hδ_cont)))
   have hδI0 : δI 0 = 1 := hm_inj_u (by rw [hδI_map, hδ0, map_one])
   have hδI1 : δI 1 = uN := hm_inj_u (by rw [hδI_map, hδ1])
   have huN_mem : uN ∈ Subgroup.pathComponentOne
@@ -939,8 +926,8 @@ theorem NonUnitalK1.splitExact_ker_eq_range {j : I →⋆ₙₐ[ℂ] E} {q : E �
           fun X Y hXY ↦ CStarMatrix.ext fun a b ↦ hj_inj (congrFun (congrFun hXY a) b)
         rw [Unitary.mem_iff]
         refine ⟨hm_inj ?_, hm_inj ?_⟩
-        · rw [map_mul, map_star, map_one, hmap, w.2.1]
-        · rw [map_mul, map_star, map_one, hmap, w.2.2]⟩
+        · rw [map_mul, map_star, map_one, hmap, w.property.1]
+        · rw [map_mul, map_star, map_one, hmap, w.property.2]⟩
     refine ⟨k1OfUnitary uI, ?_⟩
     change k1OfUnitary (mapMatrixUnitary N (Unitization.starMap j) uI) = k1OfUnitary u
     have hmap : mapMatrixUnitary N (Unitization.starMap j) uI = w :=
@@ -951,11 +938,7 @@ theorem NonUnitalK1.splitExact_ker_eq_range {j : I →⋆ₙₐ[ℂ] E} {q : E �
   · rintro ⟨x, rfl⟩
     rw [← AddMonoidHom.comp_apply, ← NonUnitalK1.map_comp]
     have h0 : q.comp j = 0 := by ext a; exact (hexact (j a)).mpr ⟨a, rfl⟩
-    rw [h0]
-    let x' : K1Group (Unitization ℂ I) := x
-    change K1Group.map (Unitization.starMap (0 : I →⋆ₙₐ[ℂ] Q)) x' = 0
-    rw [starMap_zero_eq, K1Group.map_comp, AddMonoidHom.comp_apply,
-      NonUnitalK1.k1Group_complex_eq_zero (K1Group.map (unitizationFst I) x'), map_zero]
+    rw [h0, NonUnitalK1.map_zero_hom, AddMonoidHom.zero_apply]
 
 /-- Canonical retraction $K_1(E) \to_+ K_1(I)$ for a split short exact sequence. -/
 def NonUnitalK1.splitExactRetract {j : I →⋆ₙₐ[ℂ] E} {q : E →⋆ₙₐ[ℂ] Q} {s : Q →⋆ₙₐ[ℂ] E}

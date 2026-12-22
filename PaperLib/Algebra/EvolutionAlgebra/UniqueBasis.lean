@@ -30,6 +30,11 @@ non-uniqueness in dimension `≥ 2`, and the monomial automorphism semidirect-pr
 - **Monomial automorphism embedding** (`EvolutionAlgebra`):
   `monomialSemidirectAction`, `monomialSemidirectAction_apply`, `monomialAutHom`,
   `monomialAutHom_apply_basis`, `injective_monomialAutHom_of_hasProperty2LI`
+
+## References
+
+* Desamparados Fernández-Ternero, Víctor M. Gómez-Sousa, Juan Núñez-Valdés, *Set of evolution
+  operators of an evolution algebra*, arXiv:2301.08480 (2023) (source licensed under CC BY 4.0).
 -/
 
 open scoped NonUnitalAlgEquiv
@@ -46,7 +51,7 @@ private lemma exists_surjective_eval_support_mul (b : Module.Basis ι K E) (hb :
     (c : Module.Basis κ K E) (hc : IsNaturalBasis c) (j : κ) :
     let S := support b (c j)
     let T : (S → K) →ₗ[K] E :=
-      { toFun := fun f ↦ ∑ i : S, f i • (b i.1 * b i.1)
+      { toFun := fun f ↦ ∑ i : S, f i • (b i.val * b i.val)
         map_add' := fun f g ↦ by
           simp_rw [Pi.add_apply, add_smul, Finset.sum_add_distrib]
         map_smul' := fun r f ↦ by
@@ -65,7 +70,7 @@ private lemma exists_surjective_eval_support_mul (b : Module.Basis ι K E) (hb :
     refine le_antisymm ?_ ?_
     · rintro _ ⟨f, rfl⟩
       exact Submodule.sum_mem _ fun i _ ↦
-        Submodule.smul_mem _ _ (Submodule.subset_span ⟨i.1, i.2, rfl⟩)
+        Submodule.smul_mem _ _ (Submodule.subset_span ⟨i.val, i.property, rfl⟩)
     · rw [Submodule.span_le]
       rintro _ ⟨i, hi, rfl⟩
       refine ⟨Pi.single ⟨i, hi⟩ 1, ?_⟩
@@ -77,15 +82,15 @@ private lemma exists_surjective_eval_support_mul (b : Module.Basis ι K E) (hb :
       · intro hk; exact (hk (Finset.mem_univ _)).elim
   refine ⟨hrange, hfinκ, ?_⟩
   let Φ : (κ → K) →ₗ[K] (S → K) :=
-    { toFun := fun y i ↦ b.repr (c j) i.1 * b.repr (∑ k : κ, y k • c k) i.1
+    { toFun := fun y i ↦ b.repr (c j) i.val * b.repr (∑ k : κ, y k • c k) i.val
       map_add' := fun y₁ y₂ ↦ by
         ext i
-        simp only [Pi.add_apply, add_smul, Finset.sum_add_distrib, map_add, Finsupp.add_apply,
+        simp only [Pi.add_apply, add_smul, Finset.sum_add_distrib, map_add, add_apply,
           mul_add]
       map_smul' := fun r y ↦ by
         ext i
         simp only [RingHom.id_apply, Pi.smul_apply, smul_eq_mul, ← smul_smul, ← Finset.smul_sum,
-          map_smul, Finsupp.smul_apply]
+          map_smul, smul_apply]
         ring }
   refine ⟨Φ, ?_, ?_⟩
   · intro z
@@ -93,14 +98,14 @@ private lemma exists_surjective_eval_support_mul (b : Module.Basis ι K E) (hb :
     let v : E := ∑ i : ι, w i • b i
     refine ⟨c.repr v, funext fun i ↦ ?_⟩
     have hcv : ∑ k : κ, c.repr v k • c k = v := c.sum_repr v
-    have hbv : b.repr v i.1 = (b.repr (c j) i.1)⁻¹ * z i := by
-      change (b.coord i.1) (∑ k : ι, w k • b k) = _
-      rw [map_sum, Finset.sum_eq_single i.1]
-      · simp [w, i.2, b.repr_self]
+    have hbv : b.repr v i.val = (b.repr (c j) i.val)⁻¹ * z i := by
+      change (b.coord i.val) (∑ k : ι, w k • b k) = _
+      rw [map_sum, Finset.sum_eq_single i.val]
+      · simp [w, i.property, b.repr_self]
       · intro k _ hki
         simp [b.repr_self, Finsupp.single_eq_of_ne hki.symm]
       · intro hk; exact (hk (Finset.mem_univ _)).elim
-    have hnz : b.repr (c j) i.1 ≠ 0 := mem_support_iff.mp i.2
+    have hnz : b.repr (c j) i.val ≠ 0 := mem_support_iff.mp i.property
     simp only [Φ, LinearMap.coe_mk, AddHom.coe_mk, hcv, hbv, mul_inv_cancel_left₀ hnz]
   · intro y
     let v : E := ∑ k : κ, y k • c k
@@ -572,8 +577,8 @@ public theorem exists_naturalBasis_pair_of_mul_self_eq_smul [Finite ι] [Field K
       rw [hb'_apply r]
       simp only [v, ↓reduceIte]
       ext k
-      simp only [mem_support_iff, map_add, map_smul, b.repr_self, Finsupp.add_apply,
-        Finsupp.smul_apply, smul_eq_mul, Finset.mem_insert, Finset.mem_singleton]
+      simp only [mem_support_iff, map_add, map_smul, b.repr_self, add_apply,
+        smul_apply, smul_eq_mul, Finset.mem_insert, Finset.mem_singleton]
       by_cases hkr : k = r
       · subst hkr; simp [hrs]
       · by_cases hks : k = s
@@ -722,7 +727,7 @@ public theorem exists_naturalBasis_pair_of_mul_self_eq_smul [Finite ι] [Field K
       rw [hb'_apply r]
       simp only [v, ↓reduceIte]
       ext k
-      simp only [mem_support_iff, map_add, b.repr_self, Finsupp.add_apply,
+      simp only [mem_support_iff, map_add, b.repr_self, add_apply,
         Finset.mem_insert, Finset.mem_singleton]
       by_cases hkr : k = r
       · subst hkr; simp [hrs]
@@ -867,7 +872,7 @@ public theorem not_hasUniqueNaturalBasis_and_not_hasProperty2LI_of_not_isNonDege
       rw [hb'_apply j]
       simp only [v, ↓reduceIte]
       ext m
-      simp only [mem_support_iff, map_add, b.repr_self, Finsupp.add_apply,
+      simp only [mem_support_iff, map_add, b.repr_self, add_apply,
         Finset.mem_insert, Finset.mem_singleton]
       by_cases hmj : m = j
       · subst hmj; simp [hjk]

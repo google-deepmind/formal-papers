@@ -49,6 +49,8 @@ both multivariate (`EuclideanSpace ℝ ι`) and univariate (`ℝ`) settings:
 * Dominique Bakry, Ivan Gentil, and Michel Ledoux, *Analysis and Geometry of Markov Diffusion
   Operators*, Grundlehren der mathematischen Wissenschaften 348, Springer, Cham, 2014,
   `doi:10.1007/978-3-319-00227-9`, ISBN `978-3-319-00226-2`.
+* Lucky Li, *Reinforcement Learning for a Discrete-Time Linear-Quadratic Control Problem with an
+  Application*, arXiv:2412.05906 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -51,6 +51,11 @@ space $\mathbb{P}^n(\mathbb{C})$ down to general $m$-dimensional projective subs
   `Projectivization.spanFinrank_gt_of_not_subset_hyperplane`,
   `Projectivization.glSubspace_spanProjDim_ge_isOpen_and_dense`,
   `Projectivization.glSubspace_spanProjDim_ge_witness`.
+
+## References
+
+* Yun Gao, Sui-Chung Ng, *On the rank of Hermitian polynomials and the SOS Conjecture*,
+  arXiv:2112.11655 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -113,9 +118,10 @@ private lemma sum_filter_ge_sub_eq_range {n a : ℕ} (ha : a + 1 ≤ n) (f : ℕ
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
       congr 1; omega)
 
-/-- When `A < n`, the dual-lower Macaulay operator fixes `A`: `macaulayLowerDual n A = A`. -/
+/-- When `A < n`, the dual-lower Macaulay operator fixes `A`:
+`PaperLib.Nat.macaulayLowerDual n A = A`. -/
 theorem macaulayLowerDual_eq_self_of_lt {n A : ℕ} (h : A < n) :
-    macaulayLowerDual n A = A := by
+    PaperLib.Nat.macaulayLowerDual n A = A := by
   let f : Fin n → ℕ := fun i ↦ if i.val < n - A then i.val else i.val + 1
   have hf_mono : StrictMono f := fun i j hij ↦ by
     have hlt : i.val < j.val := hij; dsimp [f]; split_ifs <;> omega
@@ -133,9 +139,9 @@ theorem macaulayLowerDual_eq_self_of_lt {n A : ℕ} (h : A < n) :
       · exact Nat.choose_self _
       · omega
     rw [hcongr, Finset.sum_boole, Nat.cast_id]; exact hcard
-  have hcas : macaulayCascade n A = f := by
-    rw [← hf_val]; exact eq_macaulayCascade_of_strictMono hf_mono
-  rw [macaulayLowerDual_def, hcas]
+  have hdual := PaperLib.Nat.macaulayLowerDual_macaulayBinomVal hf_mono
+  rw [hf_val] at hdual
+  rw [hdual]
   have hcongr : ∑ i : Fin n, (if i.val = 0 then 0 else (f i - 1).choose i.val) =
       ∑ i : Fin n, if n - A ≤ i.val then 1 else 0 := Finset.sum_congr rfl fun i _ ↦ by
     dsimp [f]; split_ifs with h0 h1 h2
@@ -258,11 +264,13 @@ theorem macaulayCascade_macaulayStaircase {n a b : ℕ} (h : a + b + 1 ≤ n) :
 
 private lemma macaulayLowerDual_macaulayStaircase_split {n a b : ℕ} (h : a + b + 1 ≤ n)
     (htop : a + 2 ≤ n) :
-    macaulayLowerDual n (macaulayStaircase n a b) =
+    PaperLib.Nat.macaulayLowerDual n (macaulayStaircase n a b) =
       macaulayStaircase (n - 1) a 0 +
         ({i : Fin n | 1 ≤ i.val ∧ n - a - b - 1 ≤ i.val ∧ i.val < n - a - 1} :
           Finset (Fin n)).card := by
-  rw [macaulayLowerDual_def, macaulayCascade_macaulayStaircase h, sum_fin_staircase_split n a b]
+  rw [← macaulayBinomVal_macaulayStaircaseCascade h,
+    PaperLib.Nat.macaulayLowerDual_macaulayBinomVal (strictMono_macaulayStaircaseCascade n a b),
+    sum_fin_staircase_split n a b]
   have hs₁ : ∑ i ∈ ({i : Fin n | n - a - 1 ≤ i.val} : Finset (Fin n)),
       (if i.val = 0 then 0 else (macaulayStaircaseCascade n a b i - 1).choose i.val) =
       macaulayStaircase (n - 1) a 0 := by
@@ -306,7 +314,7 @@ private lemma macaulayLowerDual_macaulayStaircase_split {n a b : ℕ} (h : a + b
 /-- When `a + b + 2 ≤ n`, applying the dual-lower Macaulay operator to `macaulayStaircase n a b`
 yields `macaulayStaircase (n - 1) a b`. -/
 theorem macaulayLowerDual_macaulayStaircase_of_le {n a b : ℕ} (h : a + b + 2 ≤ n) :
-    macaulayLowerDual n (macaulayStaircase n a b) = macaulayStaircase (n - 1) a b := by
+    PaperLib.Nat.macaulayLowerDual n (macaulayStaircase n a b) = macaulayStaircase (n - 1) a b := by
   rw [macaulayLowerDual_macaulayStaircase_split (by omega) (by omega),
     macaulayStaircase_eq_zero_b_add]
   congr 1
@@ -319,7 +327,8 @@ theorem macaulayLowerDual_macaulayStaircase_of_le {n a b : ℕ} (h : a + b + 2 �
 /-- When `n = a + b + 1` and `1 ≤ b`, applying the dual-lower Macaulay operator to
 `macaulayStaircase n a b` yields `macaulayStaircase (n - 1) a (b - 1)`. -/
 theorem macaulayLowerDual_macaulayStaircase_of_eq {n a b : ℕ} (hb : 1 ≤ b) (h : n = a + b + 1) :
-    macaulayLowerDual n (macaulayStaircase n a b) = macaulayStaircase (n - 1) a (b - 1) := by
+    PaperLib.Nat.macaulayLowerDual n (macaulayStaircase n a b) =
+      macaulayStaircase (n - 1) a (b - 1) := by
   subst h
   rw [macaulayLowerDual_macaulayStaircase_split (by omega) (by omega),
     macaulayStaircase_eq_zero_b_add]
@@ -333,12 +342,13 @@ theorem macaulayLowerDual_macaulayStaircase_of_eq {n a b : ℕ} (hb : 1 ≤ b) (
 
 /-- **Descending Macaulay staircase induction**: given any sequence `D : ℕ → ℕ` with
 `macaulayStaircase n a b ≤ D n` (`a + b + 1 ≤ n`) satisfying the dual-lower Macaulay step
-`macaulayLowerDual m A ≤ D (m - 1)` for `2 ≤ m ≤ n` and `1 ≤ A ≤ D m`, one obtains
+`PaperLib.Nat.macaulayLowerDual m A ≤ D (m - 1)` for `2 ≤ m ≤ n` and `1 ≤ A ≤ D m`, one obtains
 `macaulayStaircase m a b ≤ D m` for `a + b + 1 ≤ m ≤ n - 1` and
 `macaulayStaircase m a (m - a - 1) ≤ D m` for `a + 1 ≤ m ≤ a + b`. -/
 theorem macaulayStaircase_descent {n a b : ℕ} (hab : a + b + 1 ≤ n) {D : ℕ → ℕ}
     (hDn : macaulayStaircase n a b ≤ D n)
-    (hstep : ∀ m, 2 ≤ m → m ≤ n → ∀ A, 1 ≤ A → A ≤ D m → macaulayLowerDual m A ≤ D (m - 1)) :
+    (hstep : ∀ m, 2 ≤ m → m ≤ n → ∀ A, 1 ≤ A → A ≤ D m →
+      PaperLib.Nat.macaulayLowerDual m A ≤ D (m - 1)) :
     (∀ m, a + b + 1 ≤ m → m ≤ n - 1 → macaulayStaircase m a b ≤ D m) ∧
       (∀ m, a + 1 ≤ m → m ≤ a + b → macaulayStaircase m a (m - a - 1) ≤ D m) := by
   have htop : ∀ m, a + b + 1 ≤ m → m ≤ n → macaulayStaircase m a b ≤ D m := by
@@ -372,11 +382,11 @@ theorem macaulayStaircase_descent {n a b : ℕ} (hab : a + b + 1 ≤ n) {D : ℕ
 `macaulayStaircase`, and both the interior (`a + b + 2 ≤ n`) and boundary (`n = a + b + 1`)
 dual-lower steps. -/
 theorem macaulayStaircase_witness :
-    macaulayLowerDual 5 3 = 3 ∧
+    PaperLib.Nat.macaulayLowerDual 5 3 = 3 ∧
       macaulayStaircase 7 1 1 = 16 ∧
-      macaulayLowerDual 7 (macaulayStaircase 7 1 1) = macaulayStaircase 6 1 1 ∧
+      PaperLib.Nat.macaulayLowerDual 7 (macaulayStaircase 7 1 1) = macaulayStaircase 6 1 1 ∧
       macaulayStaircase 3 1 1 = 8 ∧
-      macaulayLowerDual 3 (macaulayStaircase 3 1 1) = macaulayStaircase 2 1 0 ∧
+      PaperLib.Nat.macaulayLowerDual 3 (macaulayStaircase 3 1 1) = macaulayStaircase 2 1 0 ∧
       macaulayStaircase 2 1 0 = 5 :=
   ⟨macaulayLowerDual_eq_self_of_lt (by omega),
     by simp [macaulayStaircase, Finset.sum_range_succ],
@@ -399,14 +409,14 @@ open scoped ContDiff LinearAlgebra.Projectivization Manifold MatrixGroups
 section GLSubspace
 
 private lemma gl_mulVec_injective {n : ℕ} (g : GL (Fin (n + 1)) ℂ) :
-    Function.Injective g.1.mulVec := fun u v h ↦ by
-  have h1 := congrArg g⁻¹.1.mulVec h
+    Function.Injective g.val.mulVec := fun u v h ↦ by
+  have h1 := congrArg g⁻¹.val.mulVec h
   rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, ← Units.val_mul, inv_mul_cancel,
     Units.val_one, Matrix.one_mulVec, Matrix.one_mulVec] at h1
   exact h1
 
 private lemma continuous_gl_mulVec {n : ℕ} (v : Fin (n + 1) → ℂ) :
-    Continuous (fun g : GL (Fin (n + 1)) ℂ ↦ g.1.mulVec v) := by
+    Continuous (fun g : GL (Fin (n + 1)) ℂ ↦ g.val.mulVec v) := by
   refine continuous_pi fun i ↦ ?_
   have hrow := Matrix.GeneralLinearGroup.continuous_apply
     (fun g : GL (Fin (n + 1)) ℂ ↦ g) continuous_id i
@@ -422,18 +432,18 @@ noncomputable def glSubspace (n m : ℕ) (g : GL (Fin (n + 1)) ℂ) :
     Subspace ℂ (Fin (n + 1) → ℂ) :=
   ((_root_.Submodule.span ℂ
       {v : Fin (n + 1) → ℂ | ∃ i : Fin (n + 1), i.val ≤ m ∧ v = Pi.single i 1}).map
-    g.1.mulVecLin).projectivization
+    g.val.mulVecLin).projectivization
 
 /-- Definitional unfolding of `Projectivization.glSubspace`. -/
 theorem glSubspace_def (n m : ℕ) (g : GL (Fin (n + 1)) ℂ) :
     glSubspace n m g =
       ((_root_.Submodule.span ℂ
           {v : Fin (n + 1) → ℂ | ∃ i : Fin (n + 1), i.val ≤ m ∧ v = Pi.single i 1}).map
-        g.1.mulVecLin).projectivization := rfl
+        g.val.mulVecLin).projectivization := rfl
 
 private noncomputable def glBasisVec (n m : ℕ) (g : GL (Fin (n + 1)) ℂ)
     (j : Fin (m + 1)) (hm : m ≤ n) : Fin (n + 1) → ℂ :=
-  g.1.mulVec (Pi.single ⟨j.val, by omega⟩ 1)
+  g.val.mulVec (Pi.single ⟨j.val, by omega⟩ 1)
 
 private lemma glBasisVec_linearIndependent {n m : ℕ} (g : GL (Fin (n + 1)) ℂ) (hm : m ≤ n) :
     LinearIndependent ℂ (fun j : Fin (m + 1) ↦ glBasisVec n m g j hm) := by
@@ -446,14 +456,14 @@ private lemma glBasisVec_linearIndependent {n m : ℕ} (g : GL (Fin (n + 1)) ℂ
       rw [Finset.sum_eq_single j (fun k _ hk ↦ by
         simp [show (j : ℕ) ≠ (k : ℕ) from fun heq ↦ hk (Fin.ext heq.symm)]) (by simp)] at h
       simpa using h
-  exact hsingle.map' g.1.mulVecLin (LinearMap.ker_eq_bot.mpr (gl_mulVec_injective g))
+  exact hsingle.map' g.val.mulVecLin (LinearMap.ker_eq_bot.mpr (gl_mulVec_injective g))
 
 /-- Underlying linear submodule of `Projectivization.glSubspace`. -/
 @[simp, grind =] theorem submodule_glSubspace (n m : ℕ) (g : GL (Fin (n + 1)) ℂ) :
     (glSubspace n m g).submodule =
       (_root_.Submodule.span ℂ
         {v : Fin (n + 1) → ℂ | ∃ i : Fin (n + 1), i.val ≤ m ∧ v = Pi.single i 1}).map
-        g.1.mulVecLin :=
+        g.val.mulVecLin :=
   Subspace.submodule.apply_symm_apply _
 
 private lemma submodule_glSubspace_eq_span_glBasisVec {n m : ℕ} (g : GL (Fin (n + 1)) ℂ)
@@ -482,8 +492,8 @@ theorem glSubspace_mono {n m₁ m₂ : ℕ} (hm : m₁ ≤ m₂) (g : GL (Fin (n
 `glSubspace n m g₂` by `g₁`. -/
 theorem glSubspace_mul {n m : ℕ} (g₁ g₂ : GL (Fin (n + 1)) ℂ) :
     glSubspace n m (g₁ * g₂) =
-      Subspace.map g₁.1.mulVecLin
-        (show Function.Injective g₁.1.mulVecLin from Matrix.mulVec_injective_of_isUnit g₁.isUnit)
+      Subspace.map g₁.val.mulVecLin
+        (show Function.Injective g₁.val.mulVecLin from Matrix.mulVec_injective_of_isUnit g₁.isUnit)
         (glSubspace n m g₂) := by
   apply Subspace.submodule.injective
   rw [submodule_glSubspace, Subspace.submodule_map, submodule_glSubspace,
@@ -493,8 +503,8 @@ theorem glSubspace_mul {n m : ℕ} (g₁ g₂ : GL (Fin (n + 1)) ℂ) :
 /-- Membership of `[g *ᵥ v]` in `glSubspace n m g` holds iff all coordinates of `v` above `m`
 vanish. -/
 theorem mk_mulVec_mem_glSubspace_iff {n m : ℕ} (g : GL (Fin (n + 1)) ℂ)
-    {v : Fin (n + 1) → ℂ} (hv : g.1.mulVec v ≠ 0) :
-    mk ℂ (g.1.mulVec v) hv ∈ glSubspace n m g ↔ ∀ j : Fin (n + 1), m < j.val → v j = 0 := by
+    {v : Fin (n + 1) → ℂ} (hv : g.val.mulVec v ≠ 0) :
+    mk ℂ (g.val.mulVec v) hv ∈ glSubspace n m g ↔ ∀ j : Fin (n + 1), m < j.val → v j = 0 := by
   rw [← Subspace.mem_submodule_iff _ hv, submodule_glSubspace, _root_.Submodule.mem_map]
   have hmem_span (w : Fin (n + 1) → ℂ) :
       w ∈ _root_.Submodule.span ℂ
@@ -550,17 +560,17 @@ theorem exists_glSubspace_mem {n : ℕ} (m : ℕ) (p : ℙ ℂ (Fin (n + 1) → 
          exact LinearMap.toMatrix'_id,
       by rw [← LinearMap.toMatrix'_comp, LinearEquiv.comp_coe, e.self_trans_symm]
          exact LinearMap.toMatrix'_id⟩
-  have hcol0 : g.1.mulVec (Pi.single 0 1) = p.rep := by
-    rw [show g.1.mulVec (Pi.single 0 1) = e (Pi.single 0 1) from LinearMap.toMatrix'_mulVec _ _]
+  have hcol0 : g.val.mulVec (Pi.single 0 1) = p.rep := by
+    rw [show g.val.mulVec (Pi.single 0 1) = e (Pi.single 0 1) from LinearMap.toMatrix'_mulVec _ _]
     ext i; dsimp only [e, S, LinearEquiv.trans_apply, LinearEquiv.funCongrLeft_apply,
       LinearEquiv.coe_mk, Equiv.Perm.inv_def, w, σ]
     change (if σ.symm i = 0 then Pi.single (M := fun _ ↦ ℂ) 0 1 0 * p.rep (σ 0)
       else Pi.single (M := fun _ ↦ ℂ) 0 1 (σ.symm i) +
         Pi.single (M := fun _ ↦ ℂ) 0 1 0 * p.rep (σ (σ.symm i))) = p.rep i
     split_ifs with h <;> [simp [← h]; simp [Pi.single_eq_of_ne h]]
-  have hne : g.1.mulVec (Pi.single 0 1) ≠ 0 := hcol0 ▸ p.rep_ne_zero
+  have hne : g.val.mulVec (Pi.single 0 1) ≠ 0 := hcol0 ▸ p.rep_ne_zero
   refine ⟨g, ?_⟩
-  rw [← (show mk ℂ (g.1.mulVec (Pi.single 0 1)) hne = p by rw [← p.mk_rep]; congr 1),
+  rw [← (show mk ℂ (g.val.mulVec (Pi.single 0 1)) hne = p by rw [← p.mk_rep]; congr 1),
     mk_mulVec_mem_glSubspace_iff g hne]
   intro j hj; simp [show j ≠ 0 from fun h0 ↦ by rw [h0] at hj; simp at hj]
 
@@ -583,12 +593,12 @@ theorem isOpen_glSubspace_inter_nonempty {n m : ℕ}
   have hw₀_sub : w₀ ∈ (glSubspace n m g₀).submodule := (Subspace.mem_submodule_iff _ hw₀).mpr hp₀F
   rw [submodule_glSubspace, _root_.Submodule.mem_map] at hw₀_sub
   obtain ⟨v₀, _, hv₀⟩ := hw₀_sub
-  have hv₀_ne : g₀.1.mulVec v₀ ≠ 0 := fun h0 ↦ hw₀ (hv₀ ▸ h0)
-  have hmk_eq : mk ℂ (g₀.1.mulVec v₀) hv₀_ne = mk ℂ w₀ hw₀ := by congr 1
+  have hv₀_ne : g₀.val.mulVec v₀ ≠ 0 := fun h0 ↦ hw₀ (hv₀ ▸ h0)
+  have hmk_eq : mk ℂ (g₀.val.mulVec v₀) hv₀_ne = mk ℂ w₀ hw₀ := by congr 1
   filter_upwards [((isOpen_lift_open hU).preimage (continuous_gl_mulVec v₀)).mem_nhds
     ⟨hv₀_ne, hmk_eq.symm ▸ hp₀U⟩] with g ⟨hg_ne, hgU⟩
-  refine ⟨mk ℂ (g.1.mulVec v₀) hg_ne, ?_, hgU⟩
-  change mk ℂ (g.1.mulVec v₀) hg_ne ∈ glSubspace n m g
+  refine ⟨mk ℂ (g.val.mulVec v₀) hg_ne, ?_, hgU⟩
+  change mk ℂ (g.val.mulVec v₀) hg_ne ∈ glSubspace n m g
   rw [mk_mulVec_mem_glSubspace_iff g hg_ne]
   exact (mk_mulVec_mem_glSubspace_iff g₀ hv₀_ne).mp (hmk_eq.symm ▸ hp₀F)
 
@@ -607,22 +617,23 @@ theorem isOpen_glSubspace_spanFinrank_ge {n m M : ℕ}
   rintro g₀ ⟨hg₀_ne, hg₀_k⟩
   have hopen_ne := (isOpen_glSubspace_inter_nonempty hU).mem_nhds hg₀_ne
   let S₀ : Set (ℙ ℂ (Fin (n + 1) → ℂ)) := (glSubspace n m g₀ : Set _) ∩ U
-  let lift : S₀ → Fin (M + 1) → ℂ := fun x ↦ (f x.1).rep
+  let lift : S₀ → Fin (M + 1) → ℂ := fun x ↦ (f x.val).rep
   obtain ⟨s, hs_li⟩ := (le_spanFinrank_image_iff f S₀ lift (fun x ↦ by
     simp [lift, Projectivization.submodule_eq]) k).mp hg₀_k
-  choose jdx hsj using fun r : Fin k ↦ exists_mem_affineOpen (f (s r).1)
+  choose jdx hsj using fun r : Fin k ↦ exists_mem_affineOpen (f (s r).val)
   have hv_mem (r : Fin k) : ∃ v : Fin (n + 1) → ℂ,
       (∀ j : Fin (n + 1), m < j.val → v j = 0) ∧
-      ∃ hv : g₀.1.mulVec v ≠ 0, mk ℂ (g₀.1.mulVec v) hv = (s r).1 := by
-    have hw_sub : (s r).1.rep ∈ (glSubspace n m g₀).submodule := by
-      rw [Subspace.mem_submodule_iff _ (s r).1.rep_ne_zero, (s r).1.mk_rep]; exact (s r).2.1
+      ∃ hv : g₀.val.mulVec v ≠ 0, mk ℂ (g₀.val.mulVec v) hv = (s r).val := by
+    have hw_sub : (s r).val.rep ∈ (glSubspace n m g₀).submodule := by
+      rw [Subspace.mem_submodule_iff _ (s r).val.rep_ne_zero, (s r).val.mk_rep]
+      exact (s r).property.1
     rw [submodule_glSubspace, _root_.Submodule.mem_map] at hw_sub
     obtain ⟨v, _, hv⟩ := hw_sub
-    have hv' : g₀.1.mulVec v ≠ 0 := fun h0 ↦ (s r).1.rep_ne_zero (hv ▸ h0)
-    have hmk' : mk ℂ (g₀.1.mulVec v) hv' = (s r).1 := by
-      conv_rhs => rw [← (s r).1.mk_rep]
+    have hv' : g₀.val.mulVec v ≠ 0 := fun h0 ↦ (s r).val.rep_ne_zero (hv ▸ h0)
+    have hmk' : mk ℂ (g₀.val.mulVec v) hv' = (s r).val := by
+      conv_rhs => rw [← (s r).val.mk_rep]
       congr 1
-    exact ⟨v, (mk_mulVec_mem_glSubspace_iff g₀ hv').mp (hmk'.symm ▸ (s r).2.1), hv', hmk'⟩
+    exact ⟨v, (mk_mulVec_mem_glSubspace_iff g₀ hv').mp (hmk'.symm ▸ (s r).property.1), hv', hmk'⟩
   choose v hv0 hgv0 hv_eq using hv_mem
   let ins1 : Fin (M + 1) → (Fin M → ℂ) → Fin (M + 1) → ℂ :=
     fun j z ↦ Fin.insertNth (α := fun _ ↦ ℂ) j 1 z
@@ -631,63 +642,63 @@ theorem isOpen_glSubspace_spanFinrank_ge {n m M : ℕ}
     dsimp only [ins1]; rw [← affineChart_symm_apply]
     exact (affineChart j).left_inv (by simpa using hj)
   have hli_ins1 : LinearIndependent ℂ (fun r : Fin k ↦
-      ins1 (jdx r) (affineChart (jdx r) (f (s r).1))) := by
+      ins1 (jdx r) (affineChart (jdx r) (f (s r).val))) := by
     have hcr (r : Fin k) : ∃ c : ℂˣ,
-        c • (f (s r).1).rep = ins1 (jdx r) (affineChart (jdx r) (f (s r).1)) := by
-      have h1 := hmk_ins1 (f (s r).1) (jdx r) (hsj r)
-      conv_rhs at h1 => rw [← (f (s r).1).mk_rep]
+        c • (f (s r).val).rep = ins1 (jdx r) (affineChart (jdx r) (f (s r).val)) := by
+      have h1 := hmk_ins1 (f (s r).val) (jdx r) (hsj r)
+      conv_rhs at h1 => rw [← (f (s r).val).mk_rep]
       exact (mk_eq_mk_iff ℂ _ _ _ _).mp h1
     choose cr hcr using hcr
-    rw [show (fun r : Fin k ↦ ins1 (jdx r) (affineChart (jdx r) (f (s r).1))) =
+    rw [show (fun r : Fin k ↦ ins1 (jdx r) (affineChart (jdx r) (f (s r).val))) =
       fun r ↦ cr r • lift (s r) from funext fun r ↦ (hcr r).symm]
     exact hs_li.units_smul cr
   have hcont_mul (r : Fin k) := continuous_gl_mulVec (v r)
   have hmem_all : ∀ᶠ g in 𝓝 g₀, ∀ r : Fin k,
-      ∃ hw : g.1.mulVec (v r) ≠ 0,
-        mk ℂ (g.1.mulVec (v r)) hw ∈ U ∧ f (mk ℂ (g.1.mulVec (v r)) hw) ∈ affineOpen (jdx r) :=
+      ∃ hw : g.val.mulVec (v r) ≠ 0,
+        mk ℂ (g.val.mulVec (v r)) hw ∈ U ∧ f (mk ℂ (g.val.mulVec (v r)) hw) ∈ affineOpen (jdx r) :=
     eventually_all.mpr fun r ↦
       ((isOpen_lift_open (hf.isOpen_inter_preimage hU (isOpen_affineOpen (jdx r)))).preimage
-        (hcont_mul r)).mem_nhds ⟨hgv0 r, by rw [hv_eq r]; exact ⟨(s r).2.2, hsj r⟩⟩
+        (hcont_mul r)).mem_nhds ⟨hgv0 r, by rw [hv_eq r]; exact ⟨(s r).property.2, hsj r⟩⟩
   let ψ : GL (Fin (n + 1)) ℂ → Fin k → Fin (M + 1) → ℂ := fun g r ↦
-    if h : g.1.mulVec (v r) ≠ 0 then
-      ins1 (jdx r) (affineChart (jdx r) (f (mk ℂ (g.1.mulVec (v r)) h)))
+    if h : g.val.mulVec (v r) ≠ 0 then
+      ins1 (jdx r) (affineChart (jdx r) (f (mk ℂ (g.val.mulVec (v r)) h)))
     else 0
   have hψ_cont : ContinuousAt ψ g₀ := continuousAt_pi.mpr fun r ↦ by
-    have hne_ev : ∀ᶠ g in 𝓝 g₀, g.1.mulVec (v r) ≠ 0 :=
+    have hne_ev : ∀ᶠ g in 𝓝 g₀, g.val.mulVec (v r) ≠ 0 :=
       (isOpen_ne.preimage (hcont_mul r)).mem_nhds (hgv0 r)
     let liftPhi : GL (Fin (n + 1)) ℂ → {w : Fin (n + 1) → ℂ // w ≠ 0} := fun g ↦
-      if h : g.1.mulVec (v r) ≠ 0 then ⟨g.1.mulVec (v r), h⟩ else ⟨g₀.1.mulVec (v r), hgv0 r⟩
-    have hliftPhi_at : liftPhi g₀ = ⟨g₀.1.mulVec (v r), hgv0 r⟩ := by simp [liftPhi, hgv0 r]
+      if h : g.val.mulVec (v r) ≠ 0 then ⟨g.val.mulVec (v r), h⟩ else ⟨g₀.val.mulVec (v r), hgv0 r⟩
+    have hliftPhi_at : liftPhi g₀ = ⟨g₀.val.mulVec (v r), hgv0 r⟩ := by simp [liftPhi, hgv0 r]
     have hliftPhi_cont : ContinuousAt liftPhi g₀ := by
       rw [ContinuousAt, tendsto_subtype_rng, hliftPhi_at]
       exact (hcont_mul r).continuousAt.congr'
         (by filter_upwards [hne_ev] with g hg; simp [liftPhi, hg])
     have hcont_vec : ContinuousAt (fun w : {w : Fin (n + 1) → ℂ // w ≠ 0} ↦
-        ins1 (jdx r) (affineChart (jdx r) (f (mk' ℂ w)))) ⟨g₀.1.mulVec (v r), hgv0 r⟩ := by
-      have hsr : mk' ℂ ⟨g₀.1.mulVec (v r), hgv0 r⟩ = (s r).1 := by
+        ins1 (jdx r) (affineChart (jdx r) (f (mk' ℂ w)))) ⟨g₀.val.mulVec (v r), hgv0 r⟩ := by
+      have hsr : mk' ℂ ⟨g₀.val.mulVec (v r), hgv0 r⟩ = (s r).val := by
         simpa [mk'_eq_mk] using hv_eq r
       exact ((((continuous_const (y := (1 : ℂ))).finInsertNth (A := fun _ ↦ ℂ) (jdx r)
         continuous_id).continuousAt.comp (((continuousOn_affineChart (jdx r)) _
           (hsr ▸ hsj r)).continuousAt ((isOpen_affineOpen (jdx r)).mem_nhds (hsr ▸ hsj r)))).comp
-        ((hf _ (hsr ▸ (s r).2.2)).continuousAt (hU.mem_nhds (hsr ▸ (s r).2.2)))).comp
+        ((hf _ (hsr ▸ (s r).property.2)).continuousAt (hU.mem_nhds (hsr ▸ (s r).property.2)))).comp
         (continuous_mk' (K := ℂ)).continuousAt
     rw [hliftPhi_at.symm] at hcont_vec
     exact (hcont_vec.comp hliftPhi_cont).congr (by
       filter_upwards [hne_ev] with g hg; simp [ψ, liftPhi, hg, mk'_eq_mk])
-  have hψ_at : ψ g₀ = fun r ↦ ins1 (jdx r) (affineChart (jdx r) (f (s r).1)) := by
+  have hψ_at : ψ g₀ = fun r ↦ ins1 (jdx r) (affineChart (jdx r) (f (s r).val)) := by
     ext r l; simp [ψ, hgv0 r, hv_eq r]
   have hli_ev : ∀ᶠ g in 𝓝 g₀, LinearIndependent ℂ (ψ g) :=
     hψ_cont.eventually (isOpen_setOfPred_linearIndependent.mem_nhds (hψ_at ▸ hli_ins1))
   filter_upwards [hopen_ne, hmem_all, hli_ev] with g hg_ne hg_mem hg_li
   refine ⟨hg_ne, ?_⟩
   have hli_g : LinearIndependent ℂ (fun r : Fin k ↦
-      ins1 (jdx r) (affineChart (jdx r) (f (mk ℂ (g.1.mulVec (v r)) (hg_mem r).1)))) := by
+      ins1 (jdx r) (affineChart (jdx r) (f (mk ℂ (g.val.mulVec (v r)) (hg_mem r).1)))) := by
     convert hg_li using 1; ext r l; simp [ψ, (hg_mem r).1]
   have hsub_le : _root_.Submodule.span ℂ (Set.range fun r : Fin k ↦
-      ins1 (jdx r) (affineChart (jdx r) (f (mk ℂ (g.1.mulVec (v r)) (hg_mem r).1)))) ≤
+      ins1 (jdx r) (affineChart (jdx r) (f (mk ℂ (g.val.mulVec (v r)) (hg_mem r).1)))) ≤
       (Subspace.span (f '' ((glSubspace n m g : Set _) ∩ U))).submodule := by
     refine _root_.Submodule.span_le.mpr ?_; rintro _ ⟨r, rfl⟩
-    have hfpt : f (mk ℂ (g.1.mulVec (v r)) (hg_mem r).1) ∈
+    have hfpt : f (mk ℂ (g.val.mulVec (v r)) (hg_mem r).1) ∈
         Subspace.span (f '' ((glSubspace n m g : Set _) ∩ U)) :=
       Subspace.subset_span _ ⟨_, ⟨(mk_mulVec_mem_glSubspace_iff g (hg_mem r).1).mpr (hv0 r),
         (hg_mem r).2.1⟩, rfl⟩
@@ -784,7 +795,7 @@ private lemma exists_convex_affineBall_subset {n : ℕ} {U : Set (ℙ ℂ (Fin (
 
 private noncomputable def glEmbedLin {n m : ℕ} (g : GL (Fin (n + 1)) ℂ) :
     (Fin (m + 1) → ℂ) →ₗ[ℂ] (Fin (n + 1) → ℂ) where
-  toFun u := g.1.mulVec (fun j ↦ if h : j.val ≤ m then u ⟨j.val, by omega⟩ else 0)
+  toFun u := g.val.mulVec (fun j ↦ if h : j.val ≤ m then u ⟨j.val, by omega⟩ else 0)
   map_add' u v := by
     rw [show (fun j : Fin (n + 1) ↦ if h : j.val ≤ m then (u + v) ⟨j.val, by omega⟩ else 0) =
       (fun j ↦ if h : j.val ≤ m then u ⟨j.val, by omega⟩ else 0) +
@@ -808,7 +819,7 @@ private lemma range_map_glEmbedLin {n m : ℕ} (g : GL (Fin (n + 1)) ℂ) (hm : 
     induction q using Projectivization.ind with | h u hu =>
     rw [map_mk, SetLike.mem_coe, ← Subspace.mem_submodule_iff _
       ((map_ne_zero_iff _ (glEmbedLin_injective g hm)).mpr hu)]
-    change g.1.mulVec (fun j ↦ if h : j.val ≤ m then u ⟨j.val, by omega⟩ else 0) ∈
+    change g.val.mulVec (fun j ↦ if h : j.val ≤ m then u ⟨j.val, by omega⟩ else 0) ∈
       (glSubspace n m g).submodule
     rw [submodule_glSubspace]; refine _root_.Submodule.mem_map_of_mem ?_
     have hw : (fun j : Fin (n + 1) ↦ if h : j.val ≤ m then u ⟨j.val, by omega⟩ else 0) =
@@ -828,16 +839,16 @@ private lemma range_map_glEmbedLin {n m : ℕ} (g : GL (Fin (n + 1)) ℂ) (hm : 
     have hw_sub : w ∈ (glSubspace n m g).submodule := (Subspace.mem_submodule_iff _ hw).mpr hp
     rw [submodule_glSubspace, _root_.Submodule.mem_map] at hw_sub
     obtain ⟨v, _, hv⟩ := hw_sub
-    have hv' : g.1.mulVec v ≠ 0 := fun h0 ↦ hw (hv ▸ h0)
+    have hv' : g.val.mulVec v ≠ 0 := fun h0 ↦ hw (hv ▸ h0)
     have hv_zero : ∀ j : Fin (n + 1), m < j.val → v j = 0 :=
       (mk_mulVec_mem_glSubspace_iff g hv').mp
-        ((show mk ℂ (g.1.mulVec v) hv' = mk ℂ w hw by congr 1) ▸ hp)
+        ((show mk ℂ (g.val.mulVec v) hv' = mk ℂ w hw by congr 1) ▸ hp)
     let u : Fin (m + 1) → ℂ := fun i ↦ v ⟨i.val, by omega⟩
     have hu : u ≠ 0 := fun h0 ↦ hw <| by
       rw [← hv]; simp [show v = 0 from funext fun j ↦
         if hj : j.val ≤ m then congrFun h0 ⟨j.val, by omega⟩ else hv_zero j (by omega)]
     refine ⟨mk ℂ u hu, ?_⟩
-    rw [map_mk]; congr 1; change g.1.mulVec _ = w; rw [← hv]; congr 1; ext j
+    rw [map_mk]; congr 1; change g.val.mulVec _ = w; rw [← hv]; congr 1; ext j
     split_ifs with hj; exacts [rfl, (hv_zero j (by omega)).symm]
 
 private noncomputable def embedShearMat {n m : ℕ} (c : ℂ) (a : Fin (m + 1) → ℂ) :
@@ -901,11 +912,11 @@ private lemma continuousOn_embedShearGL {n m : ℕ} :
   have hentry (c : ℂ) (i j : Fin (n + 1)) : Continuous fun a : S ↦
       if i = j then (1 : ℂ)
       else if h : i.val = m ∧ j.val < m then
-        c * (a.1 ⟨j.val, by omega⟩ / a.1 (Fin.last m)) else 0 := by
+        c * (a.val ⟨j.val, by omega⟩ / a.val (Fin.last m)) else 0 := by
     split_ifs
     · exact continuous_const
-    · exact continuous_const.mul (((continuous_apply _).comp continuous_subtype_val).div
-        ((continuous_apply (Fin.last m)).comp continuous_subtype_val) (fun a ↦ a.2))
+    · exact continuous_const.mul (((continuous_apply _).comp continuous_subtypeVal).div
+        ((continuous_apply (Fin.last m)).comp continuous_subtypeVal) (fun a ↦ a.property))
     · exact continuous_const
   exact ⟨continuous_matrix fun i j ↦ by
       simpa [embedShearGL, embedShearMat] using hentry (-1) i j,
@@ -973,39 +984,40 @@ private lemma convex_ball_macaulay_descent {n M : ℕ}
     (hf : MDifferentiableOn 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin M → ℂ) f B) :
     let D : ℕ → ℕ := fun m ↦ sSup {d : ℕ |
       Dense {g : {g : GL (Fin (n + 1)) ℂ | ((glSubspace n m g : Set _) ∩ B).Nonempty} |
-        d + 1 ≤ spanFinrank (f '' ((glSubspace n m g.1 : Set _) ∩ B))}}
+        d + 1 ≤ spanFinrank (f '' ((glSubspace n m g.val : Set _) ∩ B))}}
     (∀ m ≤ n, Dense {g : {g : GL (Fin (n + 1)) ℂ | ((glSubspace n m g : Set _) ∩ B).Nonempty} |
-      D m + 1 ≤ spanFinrank (f '' ((glSubspace n m g.1 : Set _) ∩ B))}) ∧
+      D m + 1 ≤ spanFinrank (f '' ((glSubspace n m g.val : Set _) ∩ B))}) ∧
     (∀ N, N + 1 ≤ spanFinrank (f '' B) → N ≤ D n) ∧
-    (∀ m, 2 ≤ m → m ≤ n → ∀ A, 1 ≤ A → A ≤ D m → Nat.macaulayLowerDual m A ≤ D (m - 1)) := by
+    (∀ m, 2 ≤ m → m ≤ n → ∀ A, 1 ≤ A → A ≤ D m →
+      PaperLib.Nat.macaulayLowerDual m A ≤ D (m - 1)) := by
   intro D
   have hnonempty (m : ℕ) :
       Nonempty {g : GL (Fin (n + 1)) ℂ | ((glSubspace n m g : Set _) ∩ B).Nonempty} :=
     let ⟨p, hp⟩ := hB_ne; let ⟨g, hgp⟩ := exists_glSubspace_mem m p; ⟨⟨g, p, hgp, hp⟩⟩
   have hbdd (m : ℕ) : BddAbove {d : ℕ |
       Dense {g : {g : GL (Fin (n + 1)) ℂ | ((glSubspace n m g : Set _) ∩ B).Nonempty} |
-        d + 1 ≤ spanFinrank (f '' ((glSubspace n m g.1 : Set _) ∩ B))}} := by
+        d + 1 ≤ spanFinrank (f '' ((glSubspace n m g.val : Set _) ∩ B))}} := by
     refine ⟨M + 1, fun d hd ↦ ?_⟩
     have := hnonempty m; obtain ⟨g, hg⟩ := hd.nonempty; dsimp at hg
-    have hle := spanFinrank_le_finrank (f '' ((glSubspace n m g.1 : Set _) ∩ B))
+    have hle := spanFinrank_le_finrank (f '' ((glSubspace n m g.val : Set _) ∩ B))
     rw [Module.finrank_fin_fun] at hle; omega
   have hzero (m : ℕ) : 0 ∈ {d : ℕ |
       Dense {g : {g : GL (Fin (n + 1)) ℂ | ((glSubspace n m g : Set _) ∩ B).Nonempty} |
-        d + 1 ≤ spanFinrank (f '' ((glSubspace n m g.1 : Set _) ∩ B))}} := by
+        d + 1 ≤ spanFinrank (f '' ((glSubspace n m g.val : Set _) ∩ B))}} := by
     change Dense _
     rw [show {g : {g : GL (Fin (n + 1)) ℂ | ((glSubspace n m g : Set _) ∩ B).Nonempty} |
-        0 + 1 ≤ spanFinrank (f '' ((glSubspace n m g.1 : Set _) ∩ B))} = Set.univ from
+        0 + 1 ≤ spanFinrank (f '' ((glSubspace n m g.val : Set _) ∩ B))} = Set.univ from
       Set.eq_univ_iff_forall.mpr fun g ↦ by
-        simpa using one_le_spanFinrank_of_nonempty (g.2.image f)]
+        simpa using one_le_spanFinrank_of_nonempty (g.property.image f)]
     exact dense_univ
   have hD_dense : ∀ m ≤ n, Dense {g : {g : GL (Fin (n + 1)) ℂ |
       ((glSubspace n m g : Set _) ∩ B).Nonempty} |
-      D m + 1 ≤ spanFinrank (f '' ((glSubspace n m g.1 : Set _) ∩ B))} :=
+      D m + 1 ≤ spanFinrank (f '' ((glSubspace n m g.val : Set _) ∩ B))} :=
     fun m _ ↦ Nat.sSup_mem ⟨0, hzero m⟩ (hbdd m)
   refine ⟨hD_dense, fun N hN ↦ le_csSup (hbdd n) ?_, fun m hm2 hmn A hA1 hAD ↦ ?_⟩
   · change Dense _
     rw [show {g : {g : GL (Fin (n + 1)) ℂ | ((glSubspace n n g : Set _) ∩ B).Nonempty} |
-        N + 1 ≤ spanFinrank (f '' ((glSubspace n n g.1 : Set _) ∩ B))} = Set.univ from
+        N + 1 ≤ spanFinrank (f '' ((glSubspace n n g.val : Set _) ∩ B))} = Set.univ from
       Set.eq_univ_iff_forall.mpr fun g ↦ by simpa [glSubspace_self] using hN]
     exact dense_univ
   · refine le_csSup (hbdd (m - 1)) ?_
@@ -1020,7 +1032,7 @@ private lemma convex_ball_macaulay_descent {n M : ℕ}
     obtain ⟨⟨g₁, hg₁_m⟩, ⟨⟨hg₁_W, hg₁_pred⟩, hg₁_D⟩⟩ :=
       (hD_dense m hmn).inter_open_nonempty W_sub
         ((hWg_open.inter (isOpen_glSubspace_inter_nonempty hB_open)).preimage
-          continuous_subtype_val) ⟨⟨g₀, hg₀_m⟩, hg₀_W, hg₀_ne⟩
+          continuous_subtypeVal) ⟨⟨g₀, hg₀_m⟩, hg₀_W, hg₀_ne⟩
     have hg₁_A : A + 1 ≤ spanFinrank (f '' ((glSubspace n m g₁ : Set _) ∩ B)) := by
       dsimp at hg₁_D; omega
     let ι : ℙ ℂ (Fin (m + 1) → ℂ) → ℙ ℂ (Fin (n + 1) → ℂ) :=
@@ -1093,7 +1105,7 @@ theorem glSubspace_spanProjDim_ge_isOpen_and_dense {n M a b : ℕ} (hab : a + b 
         ((glSubspace n m g : Set _) ∩ U).Nonempty ∧
         bound m ≤ spanProjDim (f '' ((glSubspace n m g : Set _) ∩ U))} ∧
       Dense {g : {g : GL (Fin (n + 1)) ℂ | ((glSubspace n m g : Set _) ∩ U).Nonempty} |
-        bound m ≤ spanProjDim (f '' ((glSubspace n m g.1 : Set _) ∩ U))} := by
+        bound m ≤ spanProjDim (f '' ((glSubspace n m g.val : Set _) ∩ U))} := by
   intro bound m hm
   have h1_span : 1 ≤ spanProjDim (f '' U) := (Nat.one_le_macaulayStaircase n a b).trans hspan
   have hU_ne : (f '' U).Nonempty := by
@@ -1125,7 +1137,7 @@ theorem glSubspace_spanProjDim_ge_isOpen_and_dense {n M a b : ℕ} (hab : a + b 
   have hm_le : m ≤ n := by rcases hm with ⟨_, h2⟩ | ⟨_, h2⟩ <;> omega
   have hbound_le : bound m ≤ sSup {d : ℕ | Dense {g : {g : GL (Fin (n + 1)) ℂ |
       ((glSubspace n m g : Set _) ∩ B).Nonempty} |
-      d + 1 ≤ spanFinrank (f '' ((glSubspace n m g.1 : Set _) ∩ B))}} := by
+      d + 1 ≤ spanFinrank (f '' ((glSubspace n m g.val : Set _) ∩ B))}} := by
     rcases hm with ⟨h1, h2⟩ | ⟨h1, h2⟩
     · rw [show bound m = Nat.macaulayStaircase m a b from ite_eq_left_iff.mpr (absurd h1)]
       exact htop m h1 h2
@@ -1136,7 +1148,7 @@ theorem glSubspace_spanProjDim_ge_isOpen_and_dense {n M a b : ℕ} (hab : a + b 
     Subtype.val ⁻¹' W_g
   obtain ⟨⟨g', p', hp'F, hp'B⟩, hg'W, hg'_rank⟩ :=
     (hD_dense m hm_le).inter_open_nonempty W_B
-      (hWg_open.preimage continuous_subtype_val) ⟨⟨g₀, p₀, hp₀F, hp₀B⟩, hg₀W⟩
+      (hWg_open.preimage continuous_subtypeVal) ⟨⟨g₀, p₀, hp₀F, hp₀B⟩, hg₀W⟩
   have hg'_ne : ((glSubspace n m g' : Set _) ∩ U).Nonempty := ⟨p', hp'F, hBU hp'B⟩
   refine ⟨⟨g', hg'_ne⟩, hg'W, ?_⟩
   rw [Set.mem_ofPred_eq, le_spanProjDim_iff (hg'_ne.image f)]
@@ -1161,13 +1173,13 @@ theorem glSubspace_spanProjDim_ge_witness :
           4 ≤ spanProjDim (f '' ((glSubspace 3 2 g : Set (ℙ ℂ (Fin 4 → ℂ))) ∩ Set.univ))} ∧
         Dense {g : {g : GL (Fin 4) ℂ |
             ((glSubspace 3 2 g : Set (ℙ ℂ (Fin 4 → ℂ))) ∩ Set.univ).Nonempty} |
-          4 ≤ spanProjDim (f '' ((glSubspace 3 2 g.1 : Set (ℙ ℂ (Fin 4 → ℂ))) ∩ Set.univ))}) ∧
+          4 ≤ spanProjDim (f '' ((glSubspace 3 2 g.val : Set (ℙ ℂ (Fin 4 → ℂ))) ∩ Set.univ))}) ∧
       (IsOpen {g : GL (Fin 4) ℂ |
           ((glSubspace 3 1 g : Set (ℙ ℂ (Fin 4 → ℂ))) ∩ Set.univ).Nonempty ∧
           2 ≤ spanProjDim (f '' ((glSubspace 3 1 g : Set (ℙ ℂ (Fin 4 → ℂ))) ∩ Set.univ))} ∧
         Dense {g : {g : GL (Fin 4) ℂ |
             ((glSubspace 3 1 g : Set (ℙ ℂ (Fin 4 → ℂ))) ∩ Set.univ).Nonempty} |
-          2 ≤ spanProjDim (f '' ((glSubspace 3 1 g.1 : Set (ℙ ℂ (Fin 4 → ℂ))) ∩ Set.univ))}) := by
+          2 ≤ spanProjDim (f '' ((glSubspace 3 1 g.val : Set (ℙ ℂ (Fin 4 → ℂ))) ∩ Set.univ))}) := by
   let F : (Fin 4 → ℂ) → (Fin 6 → ℂ) :=
     fun v ↦ ![v 0 ^ 2, v 1 ^ 2, v 2 ^ 2, v 3 ^ 2, v 0 * v 1, v 2 * v 3]
   have hF0 (v : Fin 4 → ℂ) (hv : v ≠ 0) : F v ≠ 0 := fun h0 ↦ hv <| by

@@ -27,6 +27,12 @@ Kolmogorov pullback isometries.
   `RKHS.norm_kernelInterpolant_sq`, `RKHS.norm_sub_kernelInterpolant_sq`,
   `RKHS.powerFunction_pos_of_notMem_range`
 * `Matrix.PosSemidef.compEquiv`, `Matrix.PosSemidef.kolmogorovPullbackEquiv`
+
+## References
+
+* Fabiana Camattari, Sabrina Guastavino, Francesco Marchetti, Emma Perracchione, *Feature
+  Understanding and Sparsity Enhancement via 2-Layered kernel machines (2L-FUSE)*,
+  arXiv:2509.07806 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -76,11 +82,11 @@ theorem IsStrictlyPosDefKernel.posDef_of_injective {Ω ι : Type*} {K : Ω → �
   obtain ⟨N, hN⟩ := Nat.exists_eq_succ_of_ne_zero
     (Fintype.card_pos_iff.mpr (Finsupp.support_nonempty_iff.mpr hv).to_subtype).ne'
   let e : Fin (N + 1) ≃ ↥v.support := (finCongr hN).symm.trans (Fintype.equivFin ↥v.support).symm
-  let x' : Fin (N + 1) → Ω := fun a ↦ x (e a).1
-  let c : Fin (N + 1) → ℝ := fun a ↦ v (e a).1
+  let x' : Fin (N + 1) → Ω := fun a ↦ x (e a).val
+  let c : Fin (N + 1) → ℝ := fun a ↦ v (e a).val
   have hpos := (isStrictlyPosDefKernel_iff.mp hK).2 N x'
     (hx.comp (Subtype.val_injective.comp e.injective)) c
-    fun h0 ↦ (Finsupp.mem_support_iff.mp (e 0).2) (congrFun h0 0)
+    fun h0 ↦ (Finsupp.mem_support_iff.mp (e 0).property) (congrFun h0 0)
   rwa [show (v.sum fun i xi ↦ v.sum fun j xj ↦ star xi *
       (Matrix.of fun i j ↦ K (x i) (x j)) i j * xj) =
       ∑ a : Fin (N + 1), ∑ b : Fin (N + 1), c a * c b * K (x' a) (x' b) by
@@ -572,7 +578,7 @@ private lemma contDiff_one_exp_mul_innerSL (c : ℝ) :
     · have hscalar : ContinuousAt (fun v : V ↦ c * Real.exp (-(c * ‖v‖)) * ‖v‖⁻¹) w :=
         ((by fun_prop : Continuous fun v : V ↦ c * Real.exp (-(c * ‖v‖))).continuousAt).mul
           (continuous_norm.continuousAt.inv₀ (norm_ne_zero_iff.mpr hw))
-      exact (ContinuousLinearMap.smulRightL ℝ V (V →L[ℝ] ℝ)).isBoundedBilinearMap
+      exact (ContinuousLinearMap.smulRightL ℝ ℝ ℝ V (V →L[ℝ] ℝ)).isBoundedBilinearMap
         |>.continuous.continuousAt.comp
           ((hscalar.smul L₀.continuous.continuousAt).prodMk L₀.continuous.continuousAt)
   exact contDiff_one_iff_fderiv.mpr
@@ -953,7 +959,7 @@ theorem collocationMatrix_compEquiv {ι : Type*} (x : ι → Ω) :
     let : RKHS ℝ (hk.compEquiv e).KolmogorovSpace Ω ℝ := (hk.compEquiv e).rkhs
     RKHS.collocationMatrix (hk.compEquiv e).KolmogorovSpace x =
       RKHS.collocationMatrix hk.KolmogorovSpace (e ∘ x) := by
-  intro _ _; ext i j; simp [hk.rkhs_kernel_one, (hk.compEquiv e).rkhs_kernel_one]
+  intro _ _; ext i j; simp
 
 /-- Nodal coefficient vector invariance under pullback along `e : Ω ≃ Ψ`. -/
 theorem interpCoeffs_compEquiv {ι : Type*} [Fintype ι] [DecidableEq ι] (x : ι → Ω) (y : ι → ℝ) :

@@ -72,6 +72,8 @@ existence and uniqueness of proper Cantor expansions on $[0, 1)$, half-open cyli
   **2004** (2004), no. 571, `doi:10.1515/crll.2004.038`.
 * B. Mance, *Number theoretic applications of a class of Cantor series fractal functions. I*,
   *Acta Math. Hungar.* **144** (2014), no. 2, 449–493, `doi:10.1007/s10474-014-0456-7`.
+* Milan Pasteka, *On one type of ud-preserving mapping*, arXiv:2603.18121 (2026) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 

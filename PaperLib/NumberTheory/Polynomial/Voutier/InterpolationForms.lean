@@ -26,6 +26,8 @@ proof (1996, §§3–4) from `interpolation_master_ineq`:
   **74** (1996), no. 1, 81–95, `doi:10.4064/aa-74-1-81-95`.
 * M. Laurent, *Sur quelques résultats récents de transcendance*, *Astérisque* **198–200** (1991),
   209–230.
+* Richard Mandel, Alexander Ushakov, *The Diophantine problem for systems of algebraic equations
+  with exponents*, arXiv:2210.00086 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -357,7 +359,7 @@ theorem confluent_vandermonde_form1
             (((u.factorial : ℝ) ^ 2 / (((2 * u).factorial : ℝ) * ((2 * u + 1).factorial : ℝ))) *
               (N : ℝ) ^ (2 * u + 1)) ^ d) *
             Real.exp (2 * (m : ℝ) * (N : ℝ) * Real.log (TauCeti.mahlerMeasure α)) := by
-          rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range, ← Real.exp_nat_mul]
+          rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range, ← Real.exp_natCast_mul]
           congr 2; ring
   have hub_primes :
       (∏ p ∈ P,

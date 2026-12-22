@@ -37,6 +37,11 @@ complete graphs, and establishes exact distance witnesses on small paths and com
   `SimpleGraph.clusterVertexDeletionNumber_pathGraph_three`,
   `SimpleGraph.distanceToClass_isCograph_pathGraph_four`,
   `SimpleGraph.pathGraph_three_hasHamiltonianPath`: exact distance and traceability witnesses.
+
+## References
+
+* Michal Dvořák, Dušan Knop, Michal Opler, Jan Pokorný, Ondřej Suchý, et al., *Density of
+  Traceable Graphs*, arXiv:2506.22269 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -76,7 +81,7 @@ section Modulators
 
 private def isoInduceComplEmpty {V : Type u} (G : SimpleGraph V) :
     G.induce (∅ : Set V)ᶜ ≃g G where
-  toFun x := x.1
+  toFun x := x.val
   invFun x := ⟨x, Set.notMem_empty x⟩
   left_inv _ := rfl
   right_inv _ := rfl
@@ -84,13 +89,13 @@ private def isoInduceComplEmpty {V : Type u} (G : SimpleGraph V) :
 
 private def embInduceComplOfSubset {V : Type u} (G : SimpleGraph V) {S₁ S₂ : Set V}
     (hsub : S₁ ⊆ S₂) : G.induce S₂ᶜ ↪g G.induce S₁ᶜ where
-  toFun x := ⟨x.1, fun h1 ↦ x.2 (hsub h1)⟩
+  toFun x := ⟨x.val, fun h1 ↦ x.property (hsub h1)⟩
   inj' _ _ h := Subtype.ext (Subtype.mk.inj h)
   map_rel_iff' := Iff.rfl
 
 private def embInduceComplPreimage {V W : Type u} {G : SimpleGraph V} {H : SimpleGraph W}
     (f : H ↪g G) (S : Set V) : H.induce (f ⁻¹' S)ᶜ ↪g G.induce Sᶜ where
-  toFun x := ⟨f x.1, x.2⟩
+  toFun x := ⟨f x.val, x.property⟩
   inj' _ _ h := Subtype.ext (f.injective (Subtype.mk.inj h))
   map_rel_iff' := f.map_rel_iff
 
@@ -164,27 +169,27 @@ section DistanceToClass
 private def isoInduceComplFinsetMap {V W : Type u} {G : SimpleGraph V} {H : SimpleGraph W}
     (e : G ≃g H) (S : Finset V) :
     G.induce (S : Set V)ᶜ ≃g H.induce ((S.map e.toEquiv.toEmbedding : Finset W) : Set W)ᶜ where
-  toFun x := ⟨e x.1, fun hx ↦ by
+  toFun x := ⟨e x.val, fun hx ↦ by
     rw [Finset.mem_coe, Finset.mem_map] at hx
     rcases hx with ⟨v, hv, hve⟩
-    exact x.2 (Finset.mem_coe.mpr (e.injective hve ▸ hv))⟩
-  invFun y := ⟨e.symm y.1, fun hy ↦ y.2 (by
+    exact x.property (Finset.mem_coe.mpr (e.injective hve ▸ hv))⟩
+  invFun y := ⟨e.symm y.val, fun hy ↦ y.property (by
     rw [Finset.mem_coe, Finset.mem_map]
-    exact ⟨e.symm y.1, Finset.mem_coe.mp hy, e.apply_symm_apply y.1⟩)⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
+    exact ⟨e.symm y.val, Finset.mem_coe.mp hy, e.apply_symm_apply y.val⟩)⟩
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
   map_rel_iff' := e.map_rel_iff
 
 private def embInduceEmpty {V W : Type u} (G : SimpleGraph V) (H : SimpleGraph W) :
     G.induce (∅ : Set V) ↪g H where
-  toFun x := False.elim x.2
-  inj' x := False.elim x.2
-  map_rel_iff' {x} := False.elim x.2
+  toFun x := False.elim x.property
+  inj' x := False.elim x.property
+  map_rel_iff' {x} := False.elim x.property
 
 private def embInduceComplSubtype {V : Type u} (G : SimpleGraph V) (A : Set V)
     (S : Finset V) [DecidablePred (· ∈ A)] :
     (G.induce A).induce ((S.subtype (· ∈ A) : Finset A) : Set A)ᶜ ↪g G.induce (S : Set V)ᶜ where
-  toFun x := ⟨x.1.1, fun hxS ↦ x.2 (Finset.mem_coe.mpr (Finset.mem_subtype.mpr hxS))⟩
+  toFun x := ⟨x.val.val, fun hxS ↦ x.property (Finset.mem_coe.mpr (Finset.mem_subtype.mpr hxS))⟩
   inj' _ _ h := Subtype.ext (Subtype.ext (Subtype.mk.inj h))
   map_rel_iff' := Iff.rfl
 
@@ -345,7 +350,7 @@ theorem clusterVertexDeletionNumber_def {V : Type u} (G : SimpleGraph V) :
 
 private lemma isClusterGraph_induce_empty {V : Type u} (G : SimpleGraph V) :
     (G.induce (∅ : Set V)).IsClusterGraph := by
-  have : Subsingleton ↥(∅ : Set V) := ⟨fun x ↦ False.elim x.2⟩
+  have : Subsingleton ↥(∅ : Set V) := ⟨fun x ↦ False.elim x.property⟩
   exact isClusterGraph_of_subsingleton _
 
 /-- Every finite graph admits a cluster-graph modulator of cardinality
@@ -500,7 +505,7 @@ theorem distanceToClass_isCograph_pathGraph_four :
   have hle : (pathGraph 4).distanceToClass IsCograph ≤ 1 := by
     simpa using hmod.distanceToClass_le
   have h0 : IsCograph ((pathGraph 4).induce (∅ : Set (Fin 4))) := by
-    have : Subsingleton ↥(∅ : Set (Fin 4)) := ⟨fun x ↦ False.elim x.2⟩
+    have : Subsingleton ↥(∅ : Set (Fin 4)) := ⟨fun x ↦ False.elim x.property⟩
     exact isCograph_of_subsingleton
   have hne : (pathGraph 4).distanceToClass IsCograph ≠ 0 := by
     rw [ne_eq, distanceToClass_eq_zero_iff (fun e h ↦ (Iso.isCograph_iff e).mp h) h0]

@@ -26,7 +26,9 @@ import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.Calculus.Gradient
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 
 /-!
 # Gaussian Smoothing and Stein Integration by Parts on Euclidean Spaces
@@ -57,6 +59,11 @@ standard Lean axioms.
   `Optimization.gaussianSmooth_norm_sq`,
   `Optimization.differentiableAt_gaussianSmooth_norm_zero`,
   `Optimization.not_differentiableAt_norm_zero_fin1`.
+
+## References
+
+* Sam Reifenstein, Timothee Leleu, Yoshihisa Yamamoto, *Dynamic Anisotropic Smoothing for Noisy
+  Derivative-Free Optimization*, arXiv:2405.01731 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

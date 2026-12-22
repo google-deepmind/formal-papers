@@ -79,6 +79,8 @@ subsequence, we establish:
   **155** (1993), 295–310.
 * H. Siedentop, *Das asymptotische Verhalten der Grundzustandsenergie des Müllerfunktionals für
   schwere Atome*, J. Phys. A **42** (2009), 085201.
+* Heinz Siedentop, *On Csanyi's and Arias' Functional for Ground States Energy of Multi-Particle
+  Fermion Systems: Asymptotics*, arXiv:2603.15301 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -535,24 +537,19 @@ end NuclearAndDirect
 
 section ExchangeBounds
 
-private lemma gradient_smul_w1p (r : ℝ)
-    (u : TauCeti.W1p (volume : Measure (EuclideanSpace ℝ (Fin 3))) ⊤ 2) :
-    TauCeti.W1p.gradient (r • u) = r • TauCeti.W1p.gradient u := by
-  simpa only [TauCeti.W1p.gradientL_apply] using TauCeti.W1p.gradientL.map_smul r u
-
 private lemma gradRe_complex_smul (z : ℂ)
     (w : TauCeti.W12Complex (volume : Measure (EuclideanSpace ℝ (Fin 3))) ⊤) :
     TauCeti.W12Complex.gradRe (z • w) =
       z.re • TauCeti.W12Complex.gradRe w - z.im • TauCeti.W12Complex.gradIm w := by
   simp only [TauCeti.W12Complex.gradRe_def, TauCeti.W12Complex.gradIm_def,
-    TauCeti.W12Complex.re_smul, TauCeti.W1p.gradient_sub, gradient_smul_w1p]
+    TauCeti.W12Complex.re_smul, map_sub, map_smul]
 
 private lemma gradIm_complex_smul (z : ℂ)
     (w : TauCeti.W12Complex (volume : Measure (EuclideanSpace ℝ (Fin 3))) ⊤) :
     TauCeti.W12Complex.gradIm (z • w) =
       z.im • TauCeti.W12Complex.gradRe w + z.re • TauCeti.W12Complex.gradIm w := by
   simp only [TauCeti.W12Complex.gradRe_def, TauCeti.W12Complex.gradIm_def,
-    TauCeti.W12Complex.im_smul, TauCeti.W1p.gradient_add, gradient_smul_w1p]
+    TauCeti.W12Complex.im_smul, map_add, map_smul]
 
 private lemma coeFn_finsetSum_lp {α : Type*} [MeasurableSpace α] {μ : Measure α}
     (s : Finset ℕ) (f : ℕ → Lp ℂ 2 μ) :

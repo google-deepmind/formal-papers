@@ -42,6 +42,12 @@ inequality (`PaperLib.Analysis.Polynomial.Arestov.IntegralInequality`):
   `Polynomial.circleHardyNorm_rahmanOperator_le`.
 - `Polynomial.isAdmissibleMultiplier_of_nonvanishing_ball`,
   `Polynomial.exists_not_isAdmissibleMultiplier_circleHardyNorm_gt`.
+
+## References
+
+* Nisar. A. Rather, Suhail Gulzar, K. A. Thakur, *Zygmund-type inequalities for an operator
+  preserving inequalities between polynomials*, arXiv:1304.0444 (2013) (source licensed under
+  CC-PDDC).
 -/
 
 public section

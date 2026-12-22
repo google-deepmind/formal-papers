@@ -3,7 +3,6 @@ module
 public import PaperLib.Probability.Filtering.BoltzmannGibbs
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
-import CslibFrontier.Tactic.ENNRealToReal
 import Mathlib.Analysis.SpecialFunctions.Artanh
 import TauCeti.Analysis.SpecialFunctions.Artanh
 import TauCeti.Analysis.SpecialFunctions.Log.BirkhoffCrossRatio
@@ -202,8 +201,12 @@ private lemma mul_measureReal_bounds {μ ν : Measure E} [IsFiniteMeasure μ] [I
     {A : Set E} (hA : MeasurableSet A) :
     a * ν.real A ≤ μ.real A ∧ μ.real A ≤ b * ν.real A := by
   obtain ⟨hlo, hhi⟩ := hbounds A hA
-  ennreal_to_real at hlo hhi
-  exact ⟨hlo, hhi⟩
+  have hlo' := ENNReal.toReal_mono (measure_ne_top μ A) hlo
+  have hhi' := ENNReal.toReal_mono
+    (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top ν A)) hhi
+  rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal ha] at hlo'
+  rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal hb] at hhi'
+  exact ⟨hlo', hhi'⟩
 
 /-- Extended Hilbert projective pseudometric $h(\mu, \nu) \in [0, \infty]$ between nonnegative
 measures $\mu, \nu$ on $E$, defined as the infimum of $\log(b / a)$ over all comparability pairs
@@ -266,7 +269,8 @@ lemma hilbertProjDist_le_of_bounds {μ ν : Measure E} {a b : ℝ} (ha : 0 < a) 
     hilbertProjDist μ ν ≤ Real.log (b / a) := by
   have hlog : 0 ≤ Real.log (b / a) := Real.log_nonneg ((one_le_div ha).mpr hab)
   rw [hilbertProjDist_def]
-  ennreal_to_real using hilbertProjEDist_le_of_bounds ha hab h
+  exact (ENNReal.toReal_mono ENNReal.ofReal_ne_top
+    (hilbertProjEDist_le_of_bounds ha hab h)).trans_eq (ENNReal.toReal_ofReal hlog)
 
 /-- Reflexivity of `ProbabilityTheory.hilbertProjDist`. -/
 @[simp] lemma hilbertProjDist_self (μ : Measure E) : hilbertProjDist μ μ = 0 := by
@@ -357,7 +361,8 @@ theorem hilbertProjDist_triangle {μ ν ρ : Measure E} (h₁ : ComparableMeasur
   have hne₁ := hilbertProjEDist_ne_top_of_comparable h₁
   have hne₂ := hilbertProjEDist_ne_top_of_comparable h₂
   rw [hilbertProjDist_def, hilbertProjDist_def, hilbertProjDist_def]
-  ennreal_to_real using hilbertProjEDist_triangle μ ν ρ
+  exact (ENNReal.toReal_mono (ENNReal.add_ne_top.mpr ⟨hne₁, hne₂⟩)
+    (hilbertProjEDist_triangle μ ν ρ)).trans_eq (ENNReal.toReal_add hne₁ hne₂)
 
 end ComparabilityAndMetric
 
@@ -490,7 +495,7 @@ theorem probTvDist_le_tanh_quarter_hilbertProjDist (μ ν : Measure E)
   have hinf : ENNReal.ofReal (4 * Real.artanh (probTvDist μ ν)) ≤ hilbertProjEDist μ ν :=
     le_sInf hle
   have hne := hilbertProjEDist_ne_top_of_comparable h
-  ennreal_to_real at hinf
+  have hinf := (ENNReal.ofReal_le_iff_le_toReal hne).mp hinf
   calc
     probTvDist μ ν = Real.tanh (Real.artanh (probTvDist μ ν)) :=
       (Real.tanh_artanh ⟨by linarith, htv1⟩).symm
@@ -729,8 +734,15 @@ theorem IsProjectiveMixingKernel.hilbertProjDist_bind_le_inv_sq_mul_tvDist
     have h2 := hstep ν μ (tvDist_comm ν μ) hA
     have h1δ_nn : 0 ≤ 1 + δ := h1δ_pos.le
     have h1δi_nn : 0 ≤ (1 + δ)⁻¹ := inv_nonneg.mpr h1δ_nn
-    exact ⟨by ennreal_to_real; exact (inv_mul_le_iff₀ h1δ_pos).mpr h2,
-      by ennreal_to_real; exact h1⟩
+    refine ⟨?_, ?_⟩
+    · rw [← ENNReal.toReal_le_toReal
+          (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top _ _)) (measure_ne_top _ _),
+        ENNReal.toReal_mul, ENNReal.toReal_ofReal h1δi_nn]
+      exact (inv_mul_le_iff₀ h1δ_pos).mpr h2
+    · rw [← ENNReal.toReal_le_toReal (measure_ne_top _ _)
+          (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top _ _)),
+        ENNReal.toReal_mul, ENNReal.toReal_ofReal h1δ_nn]
+      exact h1
   have hlog_le : hilbertProjDist (K ∘ₘ μ) (K ∘ₘ ν) ≤ Real.log ((1 + δ) / (1 + δ)⁻¹) :=
     hilbertProjDist_le_of_bounds (inv_pos.mpr h1δ_pos) ha_le_b hcomp_bounds
   have hratio : (1 + δ) / (1 + δ)⁻¹ = (1 + δ) ^ 2 := by field_simp [h1δ_pos.ne']
@@ -757,7 +769,9 @@ private lemma isMarkovKernel_twoStateMixingKernel : IsMarkovKernel twoStateMixin
   refine ⟨fun b ↦ ⟨?_⟩⟩
   rw [twoStateMixingKernel_apply]
   split_ifs <;> simp only [add_apply, smul_apply, smul_eq_mul,
-    Measure.dirac_apply_of_mem (Set.mem_univ _), mul_one] <;> (ennreal_to_real; norm_num)
+    Measure.dirac_apply_of_mem (Set.mem_univ _), mul_one] <;>
+    (rw [← ENNReal.toReal_eq_toReal_iff' (by finiteness) ENNReal.one_ne_top,
+      ENNReal.toReal_add (by finiteness) (by finiteness)]; simp; norm_num)
 
 private lemma isProjectiveMixing_twoStateMixingKernel :
     IsProjectiveMixingKernel twoStateMixingKernel (1 / 2)
@@ -778,7 +792,14 @@ private lemma isProjectiveMixing_twoStateMixingKernel :
     have hd1 : 0 ≤ (Measure.dirac true A).toReal := ENNReal.toReal_nonneg
     have hd2 : 0 ≤ (Measure.dirac false A).toReal := ENNReal.toReal_nonneg
     split_ifs <;> simp only [add_apply, smul_apply, smul_eq_mul] <;>
-      exact ⟨by ennreal_to_real; linarith, by ennreal_to_real; linarith⟩
+      refine ⟨?_, ?_⟩ <;>
+      (rw [← ENNReal.toReal_le_toReal (by finiteness) (by finiteness)];
+        simp only [ENNReal.toReal_mul, ENNReal.toReal_ofReal h12, ENNReal.toReal_ofReal h2];
+        rw [ENNReal.toReal_add (by finiteness) (by finiteness),
+          ENNReal.toReal_add (by finiteness) (by finiteness)];
+        simp only [ENNReal.toReal_mul, ENNReal.toReal_div, ENNReal.toReal_one,
+          ENNReal.toReal_ofNat];
+        linarith)
 
 /-- Sharpness witness for probability-measure normalization in the mixing-kernel TV bound: there
 exist a projective mixing Markov kernel on `Bool` and non-probability finite measures $\mu, \nu$
@@ -823,10 +844,13 @@ theorem exists_mixing_not_hilbertProjDist_bind_le_inv_sq_mul_tvDist :
         Set.mem_singleton_iff, Bool.true_eq_false, not_false_eq_true, mul_one, mul_zero,
         add_zero, zero_add] at htrue hfalse
       have ha_nn := ha.le; have hb_nn := (ha.trans_le hab).le
-      ennreal_to_real at htrue hfalse
+      have htrue := ENNReal.toReal_mono (by finiteness) htrue
+      have hfalse := ENNReal.toReal_mono (by finiteness) hfalse
+      simp only [ENNReal.toReal_mul, ENNReal.toReal_ofReal ha_nn, ENNReal.toReal_ofReal hb_nn,
+        ENNReal.toReal_div, ENNReal.toReal_ofNat, ENNReal.toReal_one] at htrue hfalse
       have hratio : 9 ≤ b / a := (le_div_iff₀ ha).mpr (by nlinarith)
       exact ENNReal.ofReal_le_ofReal (Real.log_le_log (by norm_num) hratio)
-    ennreal_to_real at hinf; exact hinf
+    exact (ENNReal.ofReal_le_iff_le_toReal hne).mp hinf
   have hlog9 : (2 : ℝ) < Real.log 9 := by
     rw [Real.lt_log_iff_exp_lt (by norm_num)]
     have hneg : (5 / 6 : ℝ) ≤ Real.exp (-(1 / 6 : ℝ)) := by
@@ -834,12 +858,16 @@ theorem exists_mixing_not_hilbertProjDist_bind_le_inv_sq_mul_tvDist :
     have hexp16 : Real.exp (1 / 6 : ℝ) ≤ 6 / 5 := by
       rw [show Real.exp (1 / 6 : ℝ) = (Real.exp (-(1 / 6 : ℝ)))⁻¹ by rw [Real.exp_neg, inv_inv]]
       exact ((inv_le_inv₀ (Real.exp_pos _) (by norm_num)).mpr hneg).trans_eq (by norm_num)
-    rw [show Real.exp 2 = Real.exp (1 / 6 : ℝ) ^ 12 by rw [← Real.exp_nat_mul]; norm_num]
+    rw [show Real.exp 2 = Real.exp (1 / 6 : ℝ) ^ 12 by rw [← Real.exp_natCast_mul]; norm_num]
     exact lt_of_le_of_lt (pow_le_pow_left₀ (Real.exp_pos _).le hexp16 12) (by norm_num)
   have htv_le : tvDist μ ν ≤ 1 / 50 := by
     have hetv : etvDist μ ν ≤ μ Set.univ + ν Set.univ := etvDist_le_add
     simp only [μ, ν, smul_apply, smul_eq_mul, measure_univ, mul_one] at hetv
-    ennreal_to_real at hetv; rw [tvDist]; linarith
+    have hetv : (etvDist μ ν).toReal ≤ (1 / 100 + 1 / 100 : ℝ≥0∞).toReal :=
+      ENNReal.toReal_mono (by finiteness) hetv
+    rw [ENNReal.toReal_add (by finiteness) (by finiteness)] at hetv
+    rw [tvDist]
+    exact hetv.trans (by norm_num)
   rw [hh_eq]
   intro hcontra
   have hbound : (1 / 2 : ℝ)⁻¹ ^ 2 * tvDist μ ν ≤ 2 / 25 := by norm_num at *; linarith
@@ -861,7 +889,8 @@ private lemma hilbertProjDist_le_of_cross_ratio_le {μ ν : Measure E}
       Real.log ((μ.real A * ν.real B) / (ν.real A * μ.real B)) ≤ C) :
     hilbertProjDist μ ν ≤ C := by
   by_cases hν0 : ν.real Set.univ = 0
-  · have hν_zero : ν = 0 := Measure.measure_univ_eq_zero.mp (by ennreal_to_real; exact hν0)
+  · have hν_zero : ν = 0 := Measure.measure_univ_eq_zero.mp
+      (((ENNReal.toReal_eq_zero_iff _).mp hν0).resolve_right (measure_ne_top ν Set.univ))
     have hμ_zero : μ = 0 := hcomp.eq_zero_iff.mpr hν_zero
     rw [hμ_zero, hν_zero, hilbertProjDist_self]
     exact hC0
@@ -912,7 +941,8 @@ private lemma hilbertProjDist_le_of_cross_ratio_le {μ ν : Measure E}
         ENNReal.ofReal m * ν A ≤ μ A ∧ μ A ≤ ENNReal.ofReal M * ν A := by
       intro A hA
       by_cases hνA0 : ν.real A = 0
-      · have hνA : ν A = 0 := by ennreal_to_real; exact hνA0
+      · have hνA : ν A = 0 :=
+          ((ENNReal.toReal_eq_zero_iff _).mp hνA0).resolve_right (measure_ne_top ν A)
         have hμA : μ A = 0 :=
           (ComparableMeasures.measure_eq_zero_iff ⟨a₀, b₀, ha₀, hab₀, hbounds₀⟩ hA).mpr hνA
         simp [hνA, hμA]
@@ -921,7 +951,15 @@ private lemma hilbertProjDist_le_of_cross_ratio_le {μ ν : Measure E}
         have hlo_r : m * ν.real A ≤ μ.real A := (le_div_iff₀ hνA).mp (csInf_le hS_bddBelow hmem)
         have hhi_r : μ.real A ≤ M * ν.real A := (div_le_iff₀ hνA).mp (le_csSup hS_bddAbove hmem)
         have hm_nn := hm_pos.le; have hM_nn := hM_pos.le
-        exact ⟨by ennreal_to_real; exact hlo_r, by ennreal_to_real; exact hhi_r⟩
+        refine ⟨?_, ?_⟩
+        · rw [← ENNReal.toReal_le_toReal
+              (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top _ _)) (measure_ne_top _ _),
+            ENNReal.toReal_mul, ENNReal.toReal_ofReal hm_nn]
+          exact hlo_r
+        · rw [← ENNReal.toReal_le_toReal (measure_ne_top _ _)
+              (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top _ _)),
+            ENNReal.toReal_mul, ENNReal.toReal_ofReal hM_nn]
+          exact hhi_r
     have hlog_Mm : Real.log (M / m) ≤ C := by
       rw [← Real.log_exp C]
       refine Real.log_le_log (div_pos hM_pos hm_pos) ?_
@@ -1009,7 +1047,11 @@ theorem IsProjectiveMixingKernel.hilbertProjDist_bind_le {K : Kernel E E} [IsMar
           rw [Measure.bind_apply hC K.aemeasurable, ← lintegral_const]
           exact lintegral_mono fun x ↦ (hbounds x hC).right
         have hεnn := hε0.le; have hεi : 0 ≤ ε⁻¹ := inv_nonneg.mpr hεnn
-        ennreal_to_real at h1 h2; exact ⟨h1, h2⟩
+        have h1' := ENNReal.toReal_mono (measure_ne_top _ _) h1
+        have h2' := ENNReal.toReal_mono (by finiteness) h2
+        simp only [ENNReal.toReal_mul, ENNReal.toReal_ofReal hεnn, ENNReal.toReal_ofReal hεi]
+          at h1' h2'
+        exact ⟨h1', h2'⟩
       have hcr_cond : α * β' ≤ l ^ 2 * (β * α') := by
         have hmul1 : α * β' ≤
             (ε⁻¹ * lam.real A * σ₁.real Set.univ) * (ε⁻¹ * lam.real B * σ₂.real Set.univ) :=
@@ -1107,7 +1149,11 @@ theorem IsProjectiveMixingKernel.hilbertProjDist_bind_le {K : Kernel E E} [IsMar
       rw [ENNReal.div_le_iff hc_ne0 hc_net, mul_comm]
       exact hle d hd
   have hne := hilbertProjEDist_ne_top_of_comparable hcomp
-  ennreal_to_real at hinf; exact hinf
+  have hinf' :=
+    (ENNReal.ofReal_le_iff_le_toReal (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hne)).mp hinf
+  rw [ENNReal.toReal_mul,
+    ENNReal.toReal_ofReal (div_nonneg (by nlinarith) (by positivity))] at hinf'
+  exact hinf'
 
 private lemma withDensity_between_of_between {μ ν : Measure E} {a b : ℝ}
     (hbounds : ∀ A : Set E, MeasurableSet A →
@@ -1167,7 +1213,8 @@ theorem hilbertProjDist_boltzmannGibbs_eq {g : E → ℝ} (hg : Measurable g)
     intro ρ _
     refine ⟨fun h0 hρ0 ↦ by simp [hρ0] at h0, fun hρ0 ↦ ?_⟩
     have huniv : 0 < ρ.real Set.univ := lt_of_le_of_ne measureReal_nonneg fun heq ↦
-      hρ0 (Measure.measure_univ_eq_zero.mp (by ennreal_to_real; exact heq.symm))
+      hρ0 (Measure.measure_univ_eq_zero.mp
+        (((ENNReal.toReal_eq_zero_iff _).mp heq.symm).resolve_right (measure_ne_top ρ Set.univ)))
     have hge := measureEval_mono (μ := ρ) (integrable_const c₁) hg_bm.integrable_finite
       (fun x ↦ (hgb x).1)
     rw [measureEval_apply, integral_const, smul_eq_mul] at hge

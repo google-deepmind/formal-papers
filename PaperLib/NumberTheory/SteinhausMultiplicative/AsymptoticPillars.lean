@@ -54,6 +54,12 @@ with their direct quantitative corollaries:
   `SteinhausMultiplicative.dfos_dirichlet_sidon_bounds`,
   `SteinhausMultiplicative.balasubramanian_calado_queffelec_homogeneous_sidon_bounds`,
   `SteinhausMultiplicative.dirichletSidonConstant_omegaShell_isBigO`
+
+## References
+
+* Andreas Defant, Daniel Galicer, Martín Mansilla, Mieczysław Mastyło, Santiago Muro,
+  *Projection constants for spaces of Dirichlet polynomials*, arXiv:2302.00231 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

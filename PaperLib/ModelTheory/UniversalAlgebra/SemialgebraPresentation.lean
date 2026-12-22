@@ -472,17 +472,17 @@ closed under every `L`-operation by output absorption. -/
 def idemFixedPointStructure {V : L.Variety} {M : Type w} [L.withIdempotentUnary.Structure M]
     (hM : V.semialgebraVariety.Models M) : L.Structure (IdemFixedPoint L M) where
   funMap f v :=
-    ⟨Structure.funMap (L := L.withIdempotentUnary) (.of f) (fun i ↦ (v i).1),
-      ((semialgebraVariety_models_iff V M).mp hM).2.1 _ f (fun i ↦ (v i).1)⟩
-  RelMap r v := Structure.RelMap (L := L.withIdempotentUnary) r (fun i ↦ (v i).1)
+    ⟨Structure.funMap (L := L.withIdempotentUnary) (.of f) (fun i ↦ (v i).val),
+      ((semialgebraVariety_models_iff V M).mp hM).2.1 _ f (fun i ↦ (v i).val)⟩
+  RelMap r v := Structure.RelMap (L := L.withIdempotentUnary) r (fun i ↦ (v i).val)
 
 private lemma coe_realize_idemFixedPoint {V : L.Variety} {M : Type w}
     [L.withIdempotentUnary.Structure M] (hM : V.semialgebraVariety.Models M) {α : Type*}
     (v : α → IdemFixedPoint L M) (t : L.Term α) :
-    (@Term.realize L (IdemFixedPoint L M) (idemFixedPointStructure hM) α v t).1 =
-      @Term.realize L M (reductIdempotentUnary L M) α (fun a ↦ idemOp L M (v a).1) t := by
+    (@Term.realize L (IdemFixedPoint L M) (idemFixedPointStructure hM) α v t).val =
+      @Term.realize L M (reductIdempotentUnary L M) α (fun a ↦ idemOp L M (v a).val) t := by
   induction t with
-  | var a => exact (v a).2.symm
+  | var a => exact (v a).property.symm
   | func f ts ih =>
     let _ : L.Structure (IdemFixedPoint L M) := idemFixedPointStructure hM
     let _ : L.Structure M := reductIdempotentUnary L M
@@ -505,7 +505,7 @@ theorem models_idemFixedPoint {V : L.Variety} {M : Type w} [L.withIdempotentUnar
   intro v
   apply Subtype.ext
   rw [coe_realize_idemFixedPoint hM v e.2.1, coe_realize_idemFixedPoint hM v e.2.2]
-  exact ((semialgebraVariety_models_iff V M).mp hM).2.2.2 e he (fun i ↦ (v i).1)
+  exact ((semialgebraVariety_models_iff V M).mp hM).2.2.2 e he (fun i ↦ (v i).val)
 
 /-- **Semialgebra Presentation Conjecture** (Petrişan and Sarkis, EPTCS 351, 2021): for every
 finitary algebraic language `L`, every equational variety `V : L.Variety`, and every monad `M` on

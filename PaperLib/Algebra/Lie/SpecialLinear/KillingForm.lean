@@ -45,6 +45,8 @@ generator pairings and characteristic-zero / small-rank specializations.
 
 * J. E. Humphreys, *Introduction to Lie Algebras and Representation Theory*, GTM 9, §5.1.
 * A. W. Knapp, *Lie Groups Beyond an Introduction*, 2nd ed., Birkhäuser, 2002, Chapter I.
+* Oksana Bezushchak, Iryna Kashuba, *Derivations of Lie Algebras of Vector Fields in Infinitely
+  Many Variables*, arXiv:2507.04541 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -58,7 +60,7 @@ variable {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
 /-- Pairing `x : sl n R` against an off-diagonal root matrix unit `single i j hij 1` under the
 Killing form extracts `(2 * Fintype.card n : R) * x.1 j i`. -/
 theorem killingForm_sl_right_single (x : sl n R) {i j : n} (hij : i ≠ j) :
-    killingForm R (sl n R) x (single i j hij 1) = (2 * Fintype.card n : R) * x.1 j i := by
+    killingForm R (sl n R) x (single i j hij 1) = (2 * Fintype.card n : R) * x.val j i := by
   rw [killingForm_eq_smul_traceBilinForm]
   simp only [LinearMap.smul_apply, smul_eq_mul, traceBilinForm_apply, val_single,
     Matrix.trace_mul_single, MulOpposite.op_one, one_smul]
@@ -67,7 +69,7 @@ theorem killingForm_sl_right_single (x : sl n R) {i j : n} (hij : i ≠ j) :
 form extracts `(2 * Fintype.card n : R) * (x.1 i i - x.1 j j)`. -/
 theorem killingForm_sl_right_singleSubSingle (x : sl n R) (i j : n) :
     killingForm R (sl n R) x (singleSubSingle i j 1) =
-      (2 * Fintype.card n : R) * (x.1 i i - x.1 j j) := by
+      (2 * Fintype.card n : R) * (x.val i i - x.val j j) := by
   rw [killingForm_eq_smul_traceBilinForm]
   simp only [LinearMap.smul_apply, smul_eq_mul, traceBilinForm_apply, val_singleSubSingle,
     Matrix.mul_sub, Matrix.trace_sub, Matrix.trace_mul_single, MulOpposite.op_one, one_smul]
@@ -101,7 +103,7 @@ theorem ker_killingForm_sl_eq_bot_of_isUnit
 theorem isKilling_sl_of_isUnit
     (h2 : IsUnit (2 : R)) (hnR : IsUnit (Fintype.card n : R)) :
     LieAlgebra.IsKilling R (sl n R) :=
-  TauCeti.isKilling_of_killingForm_nondegenerate R (sl n R)
+  (TauCeti.isKilling_iff_killingForm_nondegenerate R (sl n R)).mpr
     (killingForm_sl_nondegenerate_of_isUnit h2 hnR)
 
 /-- Concrete non-vanishing pairing on `sl (Fin 2) R`:

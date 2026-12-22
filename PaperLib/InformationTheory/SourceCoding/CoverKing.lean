@@ -87,6 +87,12 @@ non-degenerate binary Bernoulli witnesses:
 - `PaperLib.InformationTheory.processEntropyRateBits_uniformBoolShift`,
   `PaperLib.InformationTheory.exists_causalSource_uniformBoolShift_eq_processEntropyRateBits`,
   `PaperLib.InformationTheory.exists_causalSource_uniformBoolShift_strict_gt_processEntropyRateBits`
+
+## References
+
+* Chandra Shekhara Kaushik Valmeekam, Krishna Narayanan, Dileep Kalathil, Jean-Francois
+  Chamberland, Srinivas Shakkottai, *LLMZip: Lossless Text Compression using Large Language
+  Models*, arXiv:2306.04050 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -108,9 +114,9 @@ private lemma preimage_ofFibers {X Y κ : Type*} [Finite κ] (g : Y → κ) (f :
   simp only [Finpartition.mem_parts_preimage_iff, Finpartition.mem_ofFibers_parts,
     Function.comp_apply]
   refine ⟨?_, fun ⟨x, h⟩ ↦
-    ⟨Set.nonempty_iff_ne_empty.mp ⟨x, h ▸ rfl⟩, _, ⟨f x, rfl⟩, h ▸ rfl⟩⟩
+    ⟨Set.ne_empty_iff_nonempty.mpr ⟨x, h ▸ rfl⟩, _, ⟨f x, rfl⟩, h ▸ rfl⟩⟩
   rintro ⟨hB, -, ⟨y, rfl⟩, rfl⟩
-  obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.mpr hB
+  obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.mp hB
   exact ⟨x, by ext z; simp [show g (f x) = g y by simpa using hx]⟩
 
 private lemma ofFibers_inf {X κ₁ κ₂ : Type*} [Finite κ₁] [Finite κ₂] (g₁ : X → κ₁)
@@ -120,10 +126,10 @@ private lemma ofFibers_inf {X κ₁ κ₂ : Type*} [Finite κ₁] [Finite κ₂]
   ext C
   simp only [Finpartition.parts_inf, Finset.mem_erase, Set.bot_eq_empty, Finset.mem_image,
     Finset.mem_product, Prod.exists, Finpartition.mem_ofFibers_parts]
-  refine ⟨?_, fun ⟨x, h⟩ ↦ ⟨Set.nonempty_iff_ne_empty.mp ⟨x, h ▸ rfl⟩, _, _,
+  refine ⟨?_, fun ⟨x, h⟩ ↦ ⟨Set.ne_empty_iff_nonempty.mpr ⟨x, h ▸ rfl⟩, _, _,
     ⟨⟨x, rfl⟩, ⟨x, rfl⟩⟩, by rw [← h]; ext z; simp [Prod.ext_iff]⟩⟩
   rintro ⟨hC, -, -, ⟨⟨x₁, rfl⟩, ⟨x₂, rfl⟩⟩, rfl⟩
-  obtain ⟨x, hx₁, hx₂⟩ := Set.nonempty_iff_ne_empty.2 hC
+  obtain ⟨x, hx₁, hx₂⟩ := Set.ne_empty_iff_nonempty.1 hC
   exact ⟨x, by simp only [Set.mem_preimage, Set.mem_singleton_iff] at hx₁ hx₂; ext; simp [hx₁, hx₂]⟩
 
 private lemma ofFibers_comp_injective {X κ₁ κ₂ : Type*} [Finite κ₁] [Finite κ₂] {e : κ₁ → κ₂}
@@ -160,7 +166,7 @@ theorem dynamicalRefinement_coordFinpartition (A : Type*) [Finite A] (n : ℕ) :
   | zero =>
     by_cases hne : Nonempty A
     · have huniv : (Set.univ : Set (ℕ → A)) ≠ ⊥ :=
-        Set.nonempty_iff_ne_empty.mp ⟨fun _ ↦ Classical.arbitrary A, Set.mem_univ _⟩
+        Set.ne_empty_iff_nonempty.mpr ⟨fun _ ↦ Classical.arbitrary A, Set.mem_univ _⟩
       ext B
       rw [Finpartition.dynamicalRefinement_zero, Finpartition.parts_top huniv,
         Finset.mem_singleton, Finpartition.mem_ofFibers_parts]
@@ -310,29 +316,30 @@ theorem processEntropyRateBits_le_logb_card {Ω A : Type*} [MeasurableSpace Ω] 
 theorem ae_prefixLaw_pos {Ω A : Type*} [MeasurableSpace Ω] [Finite A] [MeasurableSpace A]
     [MeasurableSingletonClass A] {μ : Measure Ω} [IsFiniteMeasure μ] {X : ℕ → Ω → A}
     (hX : ∀ k, Measurable (X k)) :
-    ∀ᵐ ω ∂μ, ∀ n : ℕ, 0 < (prefixLaw μ X n).real {fun i : Fin n ↦ X i.1 ω} := by
+    ∀ᵐ ω ∂μ, ∀ n : ℕ, 0 < (prefixLaw μ X n).real {fun i : Fin n ↦ X i.val ω} := by
   have hmeas_eval : AEMeasurable (fun ω k ↦ X k ω) μ := (Measurable.of_eval hX).aemeasurable
   have hnull : ∀ n : ℕ,
       μ {ω : Ω | (prefixLaw μ X n).real {prefixProj A n (fun k ↦ X k ω)} = 0} = 0 := by
     intro n
     have hset : {ω : Ω | (prefixLaw μ X n).real {prefixProj A n (fun k ↦ X k ω)} = 0} =
         ⋃ w : {w : Fin n → A // (prefixLaw μ X n).real {w} = 0},
-          (fun ω ↦ prefixProj A n (fun k ↦ X k ω)) ⁻¹' {w.1} := by
+          (fun ω ↦ prefixProj A n (fun k ↦ X k ω)) ⁻¹' {w.val} := by
       ext ω
       simp [Set.mem_iUnion]
     rw [hset]
     refine measure_iUnion_null fun w ↦ ?_
-    have hmap : μ ((fun ω ↦ prefixProj A n (fun k ↦ X k ω)) ⁻¹' {w.1}) = prefixLaw μ X n {w.1} := by
-      calc μ ((fun ω ↦ prefixProj A n (fun k ↦ X k ω)) ⁻¹' {w.1})
-          = (pathLaw μ X) (prefixProj A n ⁻¹' {w.1}) := by
+    have hmap : μ ((fun ω ↦ prefixProj A n (fun k ↦ X k ω)) ⁻¹' {w.val}) =
+        prefixLaw μ X n {w.val} := by
+      calc μ ((fun ω ↦ prefixProj A n (fun k ↦ X k ω)) ⁻¹' {w.val})
+          = (pathLaw μ X) (prefixProj A n ⁻¹' {w.val}) := by
               rw [pathLaw_def, Measure.map_apply (Measurable.of_eval hX)
-                ((measurable_prefixProj n) (measurableSet_singleton w.1))]
+                ((measurable_prefixProj n) (measurableSet_singleton w.val))]
               rfl
-        _ = ((pathLaw μ X).map (prefixProj A n)) {w.1} :=
-              (Measure.map_apply (measurable_prefixProj n) (measurableSet_singleton w.1)).symm
-        _ = prefixLaw μ X n {w.1} := by rw [map_prefixProj_pathLaw μ hmeas_eval n]
+        _ = ((pathLaw μ X).map (prefixProj A n)) {w.val} :=
+              (Measure.map_apply (measurable_prefixProj n) (measurableSet_singleton w.val)).symm
+        _ = prefixLaw μ X n {w.val} := by rw [map_prefixProj_pathLaw μ hmeas_eval n]
     rw [hmap]
-    exact (measureReal_eq_zero_iff (measure_ne_top (prefixLaw μ X n) {w.1})).mp w.2
+    exact (measureReal_eq_zero_iff (measure_ne_top (prefixLaw μ X n) {w.val})).mp w.property
   have hAll : ∀ᵐ ω ∂μ, ∀ n : ℕ, (prefixLaw μ X n).real {prefixProj A n (fun k ↦ X k ω)} ≠ 0 :=
     ae_all_iff.mpr fun n ↦ by
       rw [ae_iff]
@@ -347,7 +354,7 @@ theorem ae_tendsto_neg_log_prefixLaw_div {Ω A : Type*} [MeasurableSpace Ω] [Fi
     [MeasurableSpace A] [MeasurableSingletonClass A] {μ : Measure Ω} [IsProbabilityMeasure μ]
     {X : ℕ → Ω → A} (hX : ∀ k, Measurable (X k)) (hErg : Ergodic (shift A) (pathLaw μ X)) :
     ∀ᵐ ω ∂μ, Tendsto (fun n : ℕ ↦
-      -(1 / (n : ℝ)) * Real.log ((prefixLaw μ X n).real {fun i : Fin n ↦ X i.1 ω}))
+      -(1 / (n : ℝ)) * Real.log ((prefixLaw μ X n).real {fun i : Fin n ↦ X i.val ω}))
       atTop (𝓝 (processEntropyRate μ X)) := by
   have hprob := isProbabilityMeasure_pathLaw μ hX
   have hP : ∀ S ∈ (coordFinpartition A).parts, MeasurableSet S := fun _ hS ↦
@@ -363,7 +370,7 @@ theorem ae_tendsto_neg_log_prefixLaw_div {Ω A : Type*} [MeasurableSpace Ω] [Fi
   filter_upwards [hpull] with ω hω
   refine hω.congr fun n ↦ ?_
   rw [infoFun_pathLaw_dynamicalRefinement_coordFinpartition μ hX n (fun k ↦ X k ω)]
-  have hproj : prefixProj A n (fun k ↦ X k ω) = fun i : Fin n ↦ X i.1 ω := by
+  have hproj : prefixProj A n (fun k ↦ X k ω) = fun i : Fin n ↦ X i.val ω := by
     ext i
     exact prefixProj_apply n (fun k ↦ X k ω) i
   rw [hproj]
@@ -376,7 +383,7 @@ theorem ae_tendsto_neg_logb_prefixLaw_div {Ω A : Type*} [MeasurableSpace Ω] [F
     [MeasurableSpace A] [MeasurableSingletonClass A] {μ : Measure Ω} [IsProbabilityMeasure μ]
     {X : ℕ → Ω → A} (hX : ∀ k, Measurable (X k)) (hErg : Ergodic (shift A) (pathLaw μ X)) :
     ∀ᵐ ω ∂μ, Tendsto (fun n : ℕ ↦
-      -(1 / (n : ℝ)) * Real.logb 2 ((prefixLaw μ X n).real {fun i : Fin n ↦ X i.1 ω}))
+      -(1 / (n : ℝ)) * Real.logb 2 ((prefixLaw μ X n).real {fun i : Fin n ↦ X i.val ω}))
       atTop (𝓝 (processEntropyRateBits μ X)) := by
   filter_upwards [ae_tendsto_neg_log_prefixLaw_div hX hErg] with ω hω
   have hdiv := hω.div_const (Real.log 2)
@@ -517,7 +524,7 @@ private lemma ae_eventually_lower_bound_crossEntropyRateBits {Ω A : Type*} [Mea
   filter_upwards [ae_tendsto_neg_logb_prefixLaw_div hX hErg, ae_prefixLaw_pos hX,
     ae_eventually_likelihoodRatio_lt_sq hX src] with ω hSMB hpos hratio
   refine ⟨fun n : ℕ ↦
-    -(1 / (n : ℝ)) * Real.logb 2 ((prefixLaw μ X n).real {fun i : Fin n ↦ X i.1 ω}) -
+    -(1 / (n : ℝ)) * Real.logb 2 ((prefixLaw μ X n).real {fun i : Fin n ↦ X i.val ω}) -
       2 * Real.logb 2 (n : ℝ) / (n : ℝ), ?_, ?_⟩
   · have hlog_div : Tendsto (fun n : ℕ ↦ Real.log (n : ℝ) / (n : ℝ)) atTop (𝓝 0) :=
       Real.isLittleO_log_id_atTop.tendsto_div_nhds_zero.comp tendsto_natCast_atTop_atTop
@@ -555,10 +562,10 @@ private lemma ae_eventually_lower_bound_crossEntropyRateBits {Ω A : Type*} [Mea
         (n : ℝ) ≤ -Real.logb 2 (src.seqPMF n w).toReal / (n : ℝ) :=
       div_le_div_of_nonneg_right hneg_le hn_pos.le
     rw [src.neg_logb_seqPMF_div_eq_crossEntropyRateBits hq_ne] at hdiv_le
-    have hEqL : -(1 / (n : ℝ)) * Real.logb 2 ((prefixLaw μ X n).real {fun i : Fin n ↦ X i.1 ω}) -
+    have hEqL : -(1 / (n : ℝ)) * Real.logb 2 ((prefixLaw μ X n).real {fun i : Fin n ↦ X i.val ω}) -
         2 * Real.logb 2 (n : ℝ) / (n : ℝ) =
         (-Real.logb 2 ((prefixLaw μ X n).real {w}) - 2 * Real.logb 2 (n : ℝ)) / (n : ℝ) := by
-      have hw : (fun i : Fin n ↦ X i.1 ω) = w := rfl
+      have hw : (fun i : Fin n ↦ X i.val ω) = w := rfl
       rw [hw]
       ring
     rwa [hEqL]
@@ -673,7 +680,7 @@ noncomputable def CausalSource.ofFiniteMemory {A : Type*} [Fintype A] [Nonempty 
     (memPred : (Fin M → A) → PMF A) : CausalSource A :=
   fun ctx ↦
     if h : M ≤ ctx.length then
-      memPred fun j : Fin M ↦ ctx[(ctx.length - M) + j.1]'(by omega)
+      memPred fun j : Fin M ↦ ctx[(ctx.length - M) + j.val]'(by omega)
     else
       PMF.uniformFintype A
 
@@ -682,7 +689,7 @@ lemma CausalSource.ofFiniteMemory_def {A : Type*} [Fintype A] [Nonempty A] (M : 
     (memPred : (Fin M → A) → PMF A) :
     CausalSource.ofFiniteMemory M memPred = fun ctx ↦
       if h : M ≤ ctx.length then
-        memPred fun j : Fin M ↦ ctx[(ctx.length - M) + j.1]'(by omega)
+        memPred fun j : Fin M ↦ ctx[(ctx.length - M) + j.val]'(by omega)
       else
         PMF.uniformFintype A := by
   funext ctx
@@ -694,7 +701,7 @@ lemma CausalSource.ofFiniteMemory_def {A : Type*} [Fintype A] [Nonempty A] (M : 
 lemma CausalSource.ofFiniteMemory_of_le {A : Type*} [Fintype A] [Nonempty A] (M : ℕ)
     (memPred : (Fin M → A) → PMF A) {ctx : List A} (h : M ≤ ctx.length) :
     CausalSource.ofFiniteMemory M memPred ctx =
-      memPred fun j : Fin M ↦ ctx[(ctx.length - M) + j.1]'(by omega) := by
+      memPred fun j : Fin M ↦ ctx[(ctx.length - M) + j.val]'(by omega) := by
   simp [CausalSource.ofFiniteMemory_def, h]
 
 /-- On contexts shorter than `M`, `CausalSource.ofFiniteMemory M memPred` evaluates to the
@@ -738,14 +745,14 @@ theorem CausalSource.ae_tendsto_crossEntropyRateBits_ofFiniteMemory {Ω A : Type
       (CausalSource.ofFiniteMemory M memPred).crossEntropyRateBits
         (prefixProj A n (fun k ↦ X k ω)))
       atTop (𝓝 (∫ y : ℕ → A,
-        -Real.logb 2 (memPred (fun j : Fin M ↦ y j.1) (y M)).toReal ∂(pathLaw μ X))) := by
+        -Real.logb 2 (memPred (fun j : Fin M ↦ y j.val) (y M)).toReal ∂(pathLaw μ X))) := by
   have hprob := isProbabilityMeasure_pathLaw μ hX
   let src := CausalSource.ofFiniteMemory M memPred
-  let f : (ℕ → A) → ℝ := fun y ↦ -Real.logb 2 (memPred (fun j : Fin M ↦ y j.1) (y M)).toReal
+  let f : (ℕ → A) → ℝ := fun y ↦ -Real.logb 2 (memPred (fun j : Fin M ↦ y j.val) (y M)).toReal
   have hf_meas : Measurable f := by
-    let φ : (ℕ → A) → (Fin M → A) × A := fun y ↦ (fun j : Fin M ↦ y j.1, y M)
+    let φ : (ℕ → A) → (Fin M → A) × A := fun y ↦ (fun j : Fin M ↦ y j.val, y M)
     have hφ : Measurable φ :=
-      Measurable.prodMk (Measurable.of_eval fun j ↦ measurable_pi_apply j.1)
+      Measurable.prodMk (Measurable.of_eval fun j ↦ measurable_pi_apply j.val)
         (measurable_pi_apply M)
     have hψ : Measurable (fun p : (Fin M → A) × A ↦ -Real.logb 2 (memPred p.1 p.2).toReal) :=
       fun s _ ↦ (Set.toFinite _).measurableSet
@@ -758,8 +765,8 @@ theorem CausalSource.ae_tendsto_crossEntropyRateBits_ofFiniteMemory {Ω A : Type
         (ENNReal.toReal_mono ENNReal.one_ne_top ((memPred p.1).coe_le_one p.2)))
     have hne : (Finset.univ : Finset ((Fin M → A) × A)).Nonempty := Finset.univ_nonempty
     refine ⟨Finset.univ.sup' hne g, fun y ↦ ?_⟩
-    rw [Real.norm_of_nonneg (hg_nonneg (fun j : Fin M ↦ y j.1, y M))]
-    exact Finset.le_sup' g (Finset.mem_univ (fun j : Fin M ↦ y j.1, y M))
+    rw [Real.norm_of_nonneg (hg_nonneg (fun j : Fin M ↦ y j.val, y M))]
+    exact Finset.le_sup' g (Finset.mem_univ (fun j : Fin M ↦ y j.val, y M))
   obtain ⟨C, hC⟩ := hf_bdd
   have hf_int : Integrable f (pathLaw μ X) :=
     Integrable.of_bound hf_meas.aestronglyMeasurable C (Filter.Eventually.of_forall hC)
@@ -771,7 +778,7 @@ theorem CausalSource.ae_tendsto_crossEntropyRateBits_ofFiniteMemory {Ω A : Type
   filter_upwards [hbirk] with ω hω
   let path : ℕ → A := fun k ↦ X k ω
   let gterm : ℕ → ℝ := fun r ↦
-    -Real.logb 2 (src (List.ofFn fun j : Fin r ↦ path j.1) (path r)).toReal
+    -Real.logb 2 (src (List.ofFn fun j : Fin r ↦ path j.val) (path r)).toReal
   let C₀ : ℝ := ∑ r ∈ Finset.range M, gterm r
   have hterm_ge : ∀ k : ℕ, gterm (M + k) = f ((shift A)^[k] path) := by
     intro k
@@ -779,8 +786,8 @@ theorem CausalSource.ae_tendsto_crossEntropyRateBits_ofFiniteMemory {Ω A : Type
     rw [CausalSource.ofFiniteMemory_of_le M memPred (by simp)]
     simp only [List.length_ofFn, Nat.add_sub_cancel_left]
     have hwin : (fun j : Fin M ↦
-        (List.ofFn fun i : Fin (M + k) ↦ path i.1)[k + j.1]'(by rw [List.length_ofFn]; omega)) =
-        fun j : Fin M ↦ ((shift A)^[k] path) j.1 := by
+        (List.ofFn fun i : Fin (M + k) ↦ path i.val)[k + j.val]'(by rw [List.length_ofFn]; omega)) =
+        fun j : Fin M ↦ ((shift A)^[k] path) j.val := by
       funext j
       rw [List.getElem_ofFn, shift_iterate_apply]
       dsimp only
@@ -800,10 +807,11 @@ theorem CausalSource.ae_tendsto_crossEntropyRateBits_ofFiniteMemory {Ω A : Type
         ∑ r ∈ Finset.range n, gterm r := by
       have hfin : (∑ i : Fin n, -Real.logb 2
           (src (seqPrefix (prefixProj A n path) i) (prefixProj A n path i)).toReal) =
-          ∑ i : Fin n, gterm i.1 := by
+          ∑ i : Fin n, gterm i.val := by
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         dsimp only [gterm]
-        have hpre : seqPrefix (prefixProj A n path) i = List.ofFn fun j : Fin i.1 ↦ path j.1 := by
+        have hpre : seqPrefix (prefixProj A n path) i =
+            List.ofFn fun j : Fin i.val ↦ path j.val := by
           rw [seqPrefix_def]
           rfl
         rw [hpre, prefixProj_apply n path i]
@@ -857,7 +865,8 @@ theorem CausalSource.processEntropyRateBits_le_integral_ofFiniteMemory {Ω A : T
     (hErg : Ergodic (shift A) (pathLaw μ X)) (M : ℕ) {memPred : (Fin M → A) → PMF A}
     (hmem : ∀ w a, memPred w a ≠ 0) :
     processEntropyRateBits μ X ≤
-      ∫ y : ℕ → A, -Real.logb 2 (memPred (fun j : Fin M ↦ y j.1) (y M)).toReal ∂(pathLaw μ X) := by
+      ∫ y : ℕ → A, -Real.logb 2 (memPred (fun j : Fin M ↦ y j.val)
+          (y M)).toReal ∂(pathLaw μ X) := by
   have : Fintype A := Fintype.ofFinite A
   have : Nonempty Ω := by
     by_contra hempty
@@ -936,9 +945,9 @@ theorem processEntropyRateBits_uniformBoolShift :
           Finset.mem_univ, true_and]
         constructor
         · rintro ⟨x, rfl⟩
-          exact ⟨Set.nonempty_iff_ne_empty.mp ⟨x, rfl⟩, prefixProj Bool n x, rfl⟩
+          exact ⟨Set.ne_empty_iff_nonempty.mpr ⟨x, rfl⟩, prefixProj Bool n x, rfl⟩
         · rintro ⟨hB, w, rfl⟩
-          obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.mpr hB
+          obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.mp hB
           exact ⟨x, by simpa using hx ▸ rfl⟩
       rw [partitionEntropy_def, hparts]
       have hdisj : ((Finset.univ : Finset (Fin n → Bool)) : Set (Fin n → Bool)).PairwiseDisjoint
@@ -1067,14 +1076,14 @@ theorem exists_causalSource_uniformBoolShift_strict_gt_processEntropyRateBits :
     exact (Measure.isExact_shift_infinitePi_const (uniformOn (Set.univ : Set Bool))).ergodic
   have hlim := CausalSource.ae_tendsto_crossEntropyRateBits_ofFiniteMemory
     (fun k ↦ measurable_pi_apply k) hErg 0 memPred (fun _ b ↦ biasedBoolPMF_ne_zero b)
-  let L : ℝ := ∫ y : ℕ → Bool, -Real.logb 2 (memPred (fun j : Fin 0 ↦ y j.1) (y 0)).toReal
+  let L : ℝ := ∫ y : ℕ → Bool, -Real.logb 2 (memPred (fun j : Fin 0 ↦ y j.val) (y 0)).toReal
     ∂(pathLaw μ X)
   have hL_eq : L = (1 / 2 : ℝ) * (-Real.logb 2 (1 / 4) + -Real.logb 2 (3 / 4)) := by
     dsimp only [L]
     rw [pathLaw_coord μ]
     let g : Bool → ℝ := fun b ↦ -Real.logb 2 (biasedBoolPMF b).toReal
     have hg_eq : (fun y : ℕ → Bool ↦
-        -Real.logb 2 (memPred (fun j : Fin 0 ↦ y j.1) (y 0)).toReal) = fun y ↦ g (y 0) := by
+        -Real.logb 2 (memPred (fun j : Fin 0 ↦ y j.val) (y 0)).toReal) = fun y ↦ g (y 0) := by
       ext y
       simp [g, memPred]
     rw [hg_eq]

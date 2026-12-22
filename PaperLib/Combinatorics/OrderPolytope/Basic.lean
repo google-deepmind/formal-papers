@@ -31,6 +31,11 @@ integer dilation lattice points $k \mathcal{O}(P) \cap \mathbb{Z}^P$, and finite
   `Order.posetWidth_le_two_of_union_two_chains`, `Order.posetWidth_eq_of_orderIso`: finite poset
   width, its bridge to `Order.HasBoundedAntichainWidth`, chain-cover bounds, and order-isomorphism
   invariance.
+
+## References
+
+* Sophie Rehberg, *Pruned Inside-Out Polytopes, Combinatorial Reciprocity Theorems and
+  Generalized Permutahedra*, arXiv:2103.09073 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -284,24 +289,24 @@ noncomputable def equivExtremePointsOrderPolytope :
     UpperSet P ≃ (Order.orderPolytope P).extremePoints ℝ where
   toFun U := ⟨U.charVec, U.charVec_mem_extremePoints_orderPolytope⟩
   invFun x :=
-    ⟨{i : P | x.1 i = 1}, fun _ j hij hi ↦
-      le_antisymm (x.2.1.1 j).2 (hi ▸ x.2.1.2 hij)⟩
+    ⟨{i : P | x.val i = 1}, fun _ j hij hi ↦
+      le_antisymm (x.property.1.1 j).2 (hi ▸ x.property.1.2 hij)⟩
   left_inv U := by
     ext i
     change U.charVec i = 1 ↔ i ∈ U
     by_cases hi : i ∈ U <;> simp [hi]
   right_inv x := by
-    have hx : x.1 ∈ Set.range (UpperSet.charVec (P := P)) := by
+    have hx : x.val ∈ Set.range (UpperSet.charVec (P := P)) := by
       rw [← Order.extremePoints_orderPolytope]
-      exact x.2
+      exact x.property
     rcases hx with ⟨U, hU⟩
     ext i
     dsimp only
     by_cases hi : i ∈ U
-    · have h1 : x.1 i = 1 := by rw [← hU, charVec_apply_of_mem hi]
+    · have h1 : x.val i = 1 := by rw [← hU, charVec_apply_of_mem hi]
       exact (charVec_apply_of_mem (i := i) h1).trans h1.symm
-    · have h0 : x.1 i = 0 := by rw [← hU, charVec_apply_of_notMem hi]
-      have hn1 : x.1 i ≠ 1 := by rw [h0]; exact zero_ne_one
+    · have h0 : x.val i = 0 := by rw [← hU, charVec_apply_of_notMem hi]
+      have hn1 : x.val i ≠ 1 := by rw [h0]; exact zero_ne_one
       exact (charVec_apply_of_notMem (i := i) hn1).trans h0.symm
 
 @[simp, grind =] lemma equivExtremePointsOrderPolytope_apply_coe (U : UpperSet P) :
@@ -310,12 +315,12 @@ noncomputable def equivExtremePointsOrderPolytope :
 
 @[simp, grind =] lemma charVec_equivExtremePointsOrderPolytope_symm
     (x : (Order.orderPolytope P).extremePoints ℝ) :
-    ((equivExtremePointsOrderPolytope P).symm x).charVec = x.1 :=
+    ((equivExtremePointsOrderPolytope P).symm x).charVec = x.val :=
   congrArg Subtype.val ((equivExtremePointsOrderPolytope P).apply_symm_apply x)
 
 @[simp] lemma mem_equivExtremePointsOrderPolytope_symm
     (x : (Order.orderPolytope P).extremePoints ℝ) (i : P) :
-    i ∈ (equivExtremePointsOrderPolytope P).symm x ↔ x.1 i = 1 := Iff.rfl
+    i ∈ (equivExtremePointsOrderPolytope P).symm x ↔ x.val i = 1 := Iff.rfl
 
 end EquivExtremePoints
 
@@ -406,7 +411,7 @@ theorem orderPolytopeLatticeCount_zero : orderPolytopeLatticeCount P 0 = 1 := by
     { default := ⟨0, fun _ ↦ ⟨le_rfl, le_rfl⟩, fun _ _ _ ↦ le_rfl⟩
       uniq := fun z ↦ by
         ext i
-        exact le_antisymm (z.2.1 i).2 (z.2.1 i).1 }
+        exact le_antisymm (z.property.1 i).2 (z.property.1 i).1 }
   rw [orderPolytopeLatticeCount_def]
   exact Nat.card_unique
 
@@ -421,27 +426,27 @@ variable (P : Type*) [Preorder P]
 def orderPolytopeLatticeEquivOrderHom (k : ℕ) :
     orderPolytopeLatticeSet P k ≃ (P →o Fin (k + 1)) where
   toFun z :=
-    { toFun := fun i ↦ ⟨(z.1 i).toNat, by
-        have h0 := (z.2.1 i).1
-        have hk := (z.2.1 i).2
+    { toFun := fun i ↦ ⟨(z.val i).toNat, by
+        have h0 := (z.property.1 i).1
+        have hk := (z.property.1 i).2
         omega⟩
       monotone' := fun i j hij ↦ by
-        change (z.1 i).toNat ≤ (z.1 j).toNat
-        exact Int.toNat_le_toNat (z.2.2 hij) }
+        change (z.val i).toNat ≤ (z.val j).toNat
+        exact Int.toNat_le_toNat (z.property.2 hij) }
   invFun f :=
     ⟨fun i ↦ ((f i : ℕ) : ℤ),
       ⟨fun i ↦ ⟨Int.natCast_nonneg _, Int.ofNat_le.mpr (Nat.le_of_lt_succ (f i).isLt)⟩,
       fun i j hij ↦ Int.ofNat_le.mpr (f.monotone hij)⟩⟩
   left_inv z := by
     ext i
-    exact Int.toNat_of_nonneg (z.2.1 i).1
+    exact Int.toNat_of_nonneg (z.property.1 i).1
   right_inv f := by
     refine DFunLike.ext _ _ fun i ↦ Fin.ext ?_
     exact Int.toNat_natCast (f i).val
 
 @[simp, grind =] lemma orderPolytopeLatticeEquivOrderHom_apply_val {k : ℕ}
     (z : orderPolytopeLatticeSet P k) (i : P) :
-    (orderPolytopeLatticeEquivOrderHom P k z i : ℕ) = (z.1 i).toNat := rfl
+    (orderPolytopeLatticeEquivOrderHom P k z i : ℕ) = (z.val i).toNat := rfl
 
 @[simp, grind =] lemma orderPolytopeLatticeEquivOrderHom_symm_apply_coe {k : ℕ}
     (f : P →o Fin (k + 1)) (i : P) :

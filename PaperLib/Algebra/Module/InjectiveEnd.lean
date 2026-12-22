@@ -69,6 +69,11 @@ and semirings `R`:
   `Module.IsSquareFree.isInjectiveEnvelope_inf_of_equiv`,
   `Module.IsSquareFree.isInjectiveEnvelope_inf_sup_inf_of_isCompl`.
 * `Module.isSquareFree_int_rat`, `Module.not_isSquareFree_int_rat_prod`.
+
+## References
+
+* Mai Hoang Bien, *The endomorphism ring of an injective square-free module*, arXiv:1309.0409
+  (2013) (source licensed under CC-PDDC).
 -/
 
 public section
@@ -103,16 +108,16 @@ private lemma injective_sup_of_disjoint {R : Type u} {M : Type v} [Ring R]
     Module.Injective R ↥(A ⊔ B) := by
   let eSum : (↥A × ↥B) ≃ₗ[R] ↥(A ⊔ B) :=
     LinearEquiv.ofBijective
-      ((A.subtype.codRestrict (A ⊔ B) fun x ↦ Submodule.mem_sup_left x.2).coprod
-        (B.subtype.codRestrict (A ⊔ B) fun x ↦ Submodule.mem_sup_right x.2))
+      ((A.subtype.codRestrict (A ⊔ B) fun x ↦ Submodule.mem_sup_left x.property).coprod
+        (B.subtype.codRestrict (A ⊔ B) fun x ↦ Submodule.mem_sup_right x.property))
       ⟨fun ⟨x₁, x₂⟩ ⟨y₁, y₂⟩ h ↦ by
         have hcoe := congrArg Subtype.val h
         change (x₁ : M) + (x₂ : M) = (y₁ : M) + (y₂ : M) at hcoe
         have hsub : (x₁ : M) - (y₁ : M) = (y₂ : M) - (x₂ : M) :=
           sub_eq_sub_iff_add_eq_add.mpr (by rw [hcoe, add_comm])
         have hx1y1 : (x₁ : M) = (y₁ : M) := sub_eq_zero.mp
-          (Submodule.disjoint_def.mp hAB _ (A.sub_mem x₁.2 y₁.2)
-            (hsub ▸ B.sub_mem y₂.2 x₂.2))
+          (Submodule.disjoint_def.mp hAB _ (A.sub_mem x₁.property y₁.property)
+            (hsub ▸ B.sub_mem y₂.property x₂.property))
         have hx2y2 : (x₂ : M) = (y₂ : M) := by rw [hx1y1] at hcoe; exact add_left_cancel hcoe
         exact Prod.ext (Subtype.ext hx1y1) (Subtype.ext hx2y2),
       fun ⟨z, hz⟩ ↦ by
@@ -170,7 +175,7 @@ theorem mem_jacobson_iff_isEssential_ker [Module.Injective R M] {f : Module.End 
       exact hmem
     let eK : ↥K ≃ₗ[R] ↥(LinearMap.range (f ∘ₗ K.subtype)) :=
       LinearEquiv.ofInjective (f ∘ₗ K.subtype) fun x y hxy ↦
-        Subtype.ext (hfinj x.2 y.2 hxy)
+        Subtype.ext (hfinj x.property y.property hxy)
     let inv : ↥(LinearMap.range (f ∘ₗ K.subtype)) →ₗ[R] M :=
       K.subtype ∘ₗ eK.symm.toLinearMap
     obtain ⟨g, hg⟩ := Module.Injective.out (LinearMap.range (f ∘ₗ K.subtype)).subtype
@@ -605,17 +610,18 @@ theorem Module.isSquareFree_iff_forall_isCompl :
     exact congrArg Subtype.val (congrArg Prod.fst hpair)
   · intro h A B C hAB hABC ⟨e⟩
     let f : (↥A × ↥A) →ₗ[R] ↥(A ⊔ B) :=
-      ((A.subtype.codRestrict (A ⊔ B) fun x ↦ Submodule.mem_sup_left x.2)).coprod
-        ((B.subtype.codRestrict (A ⊔ B) fun x ↦ Submodule.mem_sup_right x.2) ∘ₗ e.toLinearMap)
+      ((A.subtype.codRestrict (A ⊔ B) fun x ↦ Submodule.mem_sup_left x.property)).coprod
+        ((B.subtype.codRestrict
+            (A ⊔ B) fun x ↦ Submodule.mem_sup_right x.property) ∘ₗ e.toLinearMap)
     have hfbij : Function.Bijective f := by
       refine ⟨fun ⟨x₁, x₂⟩ ⟨y₁, y₂⟩ hxy ↦ ?_, fun ⟨z, hz⟩ ↦ ?_⟩
       · have hcoe := congrArg Subtype.val hxy
         change (x₁ : M) + (e x₂ : M) = (y₁ : M) + (e y₂ : M) at hcoe
         have hsub : (x₁ : M) - (y₁ : M) = (e y₂ : M) - (e x₂ : M) :=
           sub_eq_sub_iff_add_eq_add.mpr (by rw [hcoe, add_comm])
-        have hb_mem : (e y₂ : M) - (e x₂ : M) ∈ B := B.sub_mem (e y₂).2 (e x₂).2
+        have hb_mem : (e y₂ : M) - (e x₂ : M) ∈ B := B.sub_mem (e y₂).property (e x₂).property
         have h0 : (x₁ : M) - (y₁ : M) ∈ A ⊓ B :=
-          ⟨A.sub_mem x₁.2 y₁.2, hsub ▸ hb_mem⟩
+          ⟨A.sub_mem x₁.property y₁.property, hsub ▸ hb_mem⟩
         rw [hAB, Submodule.mem_bot, sub_eq_zero] at h0
         have hx1y1 : x₁ = y₁ := Subtype.ext h0
         have hexy : e x₂ = e y₂ := Subtype.ext (by
@@ -635,7 +641,7 @@ private lemma isCompl_map_sup_of_isCompl {D K : Submodule R M} (hDK : IsCompl D 
   · rw [Submodule.disjoint_def]
     rintro x ⟨a, haA, rfl⟩ hxBK
     obtain ⟨u, ⟨b, hbB, rfl⟩, k, hkK, huk⟩ := Submodule.mem_sup.mp hxBK
-    have hkD : k ∈ D := (eq_sub_of_add_eq' huk) ▸ D.sub_mem a.2 b.2
+    have hkD : k ∈ D := (eq_sub_of_add_eq' huk) ▸ D.sub_mem a.property b.property
     have hk0 : k = 0 := Submodule.disjoint_def.mp hDK.disjoint k hkD hkK
     rw [hk0, add_zero] at huk
     have hab : a = b := D.injective_subtype huk.symm
@@ -748,7 +754,7 @@ private lemma isInjectiveEnvelope_inf_left [Module.Injective R M] (hM : Module.I
   have hB₁'_disj_X₂ : Disjoint B₁' X₂ := by
     rw [Submodule.disjoint_def]
     rintro x ⟨b, hbB₁, rfl⟩ hxX₂
-    have hb_inf : b ∈ (X₁ ⊓ X₂).comap X₁.subtype := ⟨b.2, hxX₂⟩
+    have hb_inf : b ∈ (X₁ ⊓ X₂).comap X₁.subtype := ⟨b.property, hxX₂⟩
     exact congrArg Subtype.val
       (Submodule.disjoint_def.mp hAB₁.symm.disjoint b hbB₁ (hinf_le_A₁ hb_inf))
   have hB₁'_C'_disj : B₁' ⊓ C' = ⊥ := by
@@ -843,7 +849,7 @@ theorem Module.IsSquareFree.isInjectiveEnvelope_inf_sup_inf_of_isCompl [Module.I
   have hB_disj_M₁ : Disjoint (B.map N.subtype) M₁ := by
     rw [Submodule.disjoint_def]
     rintro x ⟨b, hbB, rfl⟩ hxM₁
-    have hb_in : b ∈ (N ⊓ M₁).comap N.subtype := ⟨b.2, hxM₁⟩
+    have hb_in : b ∈ (N ⊓ M₁).comap N.subtype := ⟨b.property, hxM₁⟩
     exact congrArg Subtype.val
       (Submodule.disjoint_def.mp hAB.symm.disjoint b hbB (hNM₁_le_A hb_in))
   have hfB_inj : Function.Injective fB := by
@@ -851,7 +857,7 @@ theorem Module.IsSquareFree.isInjectiveEnvelope_inf_sup_inf_of_isCompl [Module.I
     intro b hb
     have hπ : π (N.subtype (B.subtype b)) = 0 := LinearMap.mem_ker.mp hb
     rw [Submodule.projectionOnto_apply_eq_zero_iff] at hπ
-    exact Subtype.ext (Subtype.ext (Submodule.disjoint_def.mp hB_disj_M₁ _ ⟨b, b.2, rfl⟩ hπ))
+    exact Subtype.ext (Subtype.ext (Submodule.disjoint_def.mp hB_disj_M₁ _ ⟨b, b.property, rfl⟩ hπ))
   have hB_inj : Module.Injective R B := Module.Injective.of_isCompl hAB.symm
   obtain ⟨rC, hrC⟩ := hB_inj.out fB hfB_inj LinearMap.id
   let C : Submodule R M₂ := LinearMap.range fB
@@ -876,7 +882,7 @@ theorem Module.IsSquareFree.isInjectiveEnvelope_inf_sup_inf_of_isCompl [Module.I
     rw [← TauCeti.isEssential_map_equiv_iff eBB']
     refine hess_B'_M₂.mono fun ⟨x, hxB'⟩ ⟨_, hxM₂⟩ ↦ ?_
     obtain ⟨b, hbB, rfl⟩ := hxB'
-    exact ⟨⟨b, hbB⟩, ⟨b.2, hxM₂⟩, rfl⟩
+    exact ⟨⟨b, hbB⟩, ⟨b.property, hxM₂⟩, rfl⟩
   refine (isEssential_sup_map_of_isCompl hAB hA_ess hess_B_M₂).mono (sup_le ?_ ?_)
   · rintro ⟨x, hxN⟩ ⟨a, ha, hax⟩
     have ha' : ((a : N) : M) ∈ N ⊓ M₁ := ha
@@ -893,7 +899,7 @@ section SquareFreeExamples
 
 /-- `ℚ` is an injective, summand-square-free `ℤ`-module. -/
 theorem Module.isSquareFree_int_rat : Module.Injective ℤ ℚ ∧ Module.IsSquareFree ℤ ℚ := by
-  have hinj : Module.Injective ℤ ℚ := (Module.Baer.of_divisible ℚ).injective
+  have hinj : Module.Injective ℤ ℚ := (Module.Baer.of_isDivisibleBy ℚ).injective
   have hind : TauCeti.IsIndecomposableModule ℤ ℚ := by
     refine TauCeti.isIndecomposableModule_of_forall_isCompl fun N P hNP ↦ ?_
     by_contra hnot
@@ -930,7 +936,7 @@ theorem Module.isSquareFree_int_rat : Module.Injective ℤ ℚ ∧ Module.IsSqua
 /-- `ℚ × ℚ` is an injective `ℤ`-module that is not summand-square-free. -/
 theorem Module.not_isSquareFree_int_rat_prod :
     Module.Injective ℤ (ℚ × ℚ) ∧ ¬ Module.IsSquareFree ℤ (ℚ × ℚ) := by
-  have hQ : Module.Injective ℤ ℚ := (Module.Baer.of_divisible ℚ).injective
+  have hQ : Module.Injective ℤ ℚ := (Module.Baer.of_isDivisibleBy ℚ).injective
   refine ⟨injective_prod hQ hQ, fun hsf ↦ ?_⟩
   let A : Submodule ℤ (ℚ × ℚ) := LinearMap.range (LinearMap.inl ℤ ℚ ℚ)
   let B : Submodule ℤ (ℚ × ℚ) := LinearMap.range (LinearMap.inr ℤ ℚ ℚ)

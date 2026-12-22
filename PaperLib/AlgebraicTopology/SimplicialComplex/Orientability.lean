@@ -54,7 +54,7 @@ variable {ι : Type*}
 /-- A pure $d$-dimensional abstract simplicial complex has no $(d + 1)$-cells. -/
 theorem isEmpty_realizationCell_succ_of_isPure {K : AbstractSimplicialComplex ι} {d : ℕ}
     (hK : K.toPreAbstractSimplicialComplex.IsPure d) : IsEmpty (RealizationCell K (d + 1)) :=
-  ⟨fun τ ↦ by have := hK.card_le τ.1.2; have := τ.2; omega⟩
+  ⟨fun τ ↦ by have := hK.card_le τ.val.property; have := τ.property; omega⟩
 
 end PureCells
 
@@ -105,7 +105,7 @@ def IsFundamentalChain (K : AbstractSimplicialComplex ι) (d : ℕ)
     (c : TauCeti.OrderedSimplicialChain K ℤ d) : Prop :=
   (∀ σ : RealizationCell K d, c σ = 1 ∨ c σ = -1) ∧
     ∀ ρ : RealizationCell K (d - 1),
-      K.IsInteriorRidge d ρ.1.1 → K.outBoundary ℤ d c ρ = 0
+      K.IsInteriorRidge d ρ.val.val → K.outBoundary ℤ d c ρ = 0
 
 /-- Definitional characterization of `AbstractSimplicialComplex.IsFundamentalChain`. -/
 theorem isFundamentalChain_def (K : AbstractSimplicialComplex ι) (d : ℕ)
@@ -113,7 +113,7 @@ theorem isFundamentalChain_def (K : AbstractSimplicialComplex ι) (d : ℕ)
     K.IsFundamentalChain d c ↔
       (∀ σ : RealizationCell K d, c σ = 1 ∨ c σ = -1) ∧
         ∀ ρ : RealizationCell K (d - 1),
-          K.IsInteriorRidge d ρ.1.1 → K.outBoundary ℤ d c ρ = 0 := by rfl
+          K.IsInteriorRidge d ρ.val.val → K.outBoundary ℤ d c ρ = 0 := by rfl
 
 /-- Characterization of `K.IsFundamentalChain d c`: every $d$-cell has coefficient $\pm 1$ and the
 outgoing boundary vanishes on every interior $d$-ridge. -/
@@ -123,7 +123,7 @@ theorem isFundamentalChain_iff {K : AbstractSimplicialComplex ι} {d : ℕ}
     K.IsFundamentalChain d c ↔
       (∀ σ : RealizationCell K d, c σ = 1 ∨ c σ = -1) ∧
         ∀ ρ : RealizationCell K (d - 1),
-          K.IsInteriorRidge d ρ.1.1 → K.outBoundary ℤ d c ρ = 0 := by rfl
+          K.IsInteriorRidge d ρ.val.val → K.outBoundary ℤ d c ρ = 0 := by rfl
 
 /-- An abstract simplicial complex $K$ is an orientable $d$-pseudomanifold if it is a weak
 $d$-pseudomanifold with finitely many faces that admits an integral fundamental $d$-chain. -/
@@ -159,9 +159,9 @@ theorem isFundamentalChain_iff_outBoundary_eq_zero {K : AbstractSimplicialComple
   rw [← pseudomanifoldBoundary_toPreAbstractSimplicialComplex] at hclosed
   refine and_congr_right fun _ ↦ ⟨fun h ↦ ?_, fun h _ _ ↦ by rw [h]; rfl⟩
   ext ρ
-  have hridge : K.toPreAbstractSimplicialComplex.IsRidge d ρ.1.1 :=
-    PreAbstractSimplicialComplex.isRidge_iff.mpr ⟨ρ.1.2, by have := ρ.2; omega⟩
-  have hnb := PreAbstractSimplicialComplex.pseudomanifoldBoundary_eq_bot_iff.mp hclosed ρ.1.1
+  have hridge : K.toPreAbstractSimplicialComplex.IsRidge d ρ.val.val :=
+    PreAbstractSimplicialComplex.isRidge_iff.mpr ⟨ρ.val.property, by have := ρ.property; omega⟩
+  have hnb := PreAbstractSimplicialComplex.pseudomanifoldBoundary_eq_bot_iff.mp hclosed ρ.val.val
   exact h ρ (isInteriorRidge_iff.mpr
     ((hweak.isInteriorRidge_iff_not_isBoundaryRidge).mpr ⟨hridge, hnb⟩))
 
@@ -180,7 +180,7 @@ theorem IsFundamentalChain.ne_zero {K : AbstractSimplicialComplex ι} {d : ℕ}
     (hc : K.IsFundamentalChain d c) : c ≠ 0 := by
   obtain ⟨σ⟩ := ‹Nonempty (RealizationCell K d)›; intro h0
   rcases (isFundamentalChain_def K d c |>.mp hc).1 σ with h1 | hm1 <;>
-    [rw [h0, Finsupp.zero_apply] at h1; rw [h0, Finsupp.zero_apply] at hm1] <;> omega
+    [rw [h0, zero_apply] at h1; rw [h0, zero_apply] at hm1] <;> omega
 
 /-- Vanishing of `outBoundary` transports to the outgoing differential of the degree-$d$ short
 complex of `TauCeti.orderedSimplicialChainComplex`. -/
@@ -309,13 +309,13 @@ section StandardSphere
 
 private theorem vertexEmbedding_eq_of_mem_of_strictMono {ι : Type*} [LinearOrder ι]
     {K : AbstractSimplicialComplex ι} {n : ℕ} (c : RealizationCell K n)
-    (g : Fin (n + 1) → ι) (hmem : ∀ i, g i ∈ c.1.1) (hmono : StrictMono g) :
+    (g : Fin (n + 1) → ι) (hmem : ∀ i, g i ∈ c.val.val) (hmono : StrictMono g) :
     ⇑c.vertexEmbedding = g := by
   have himg : Finset.univ.image c.vertexEmbedding = Finset.univ.image g := by
     rw [c.image_vertexEmbedding]
     exact (Finset.eq_of_subset_of_card_le
       (fun x hx ↦ by obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp hx; exact hmem i)
-      (by rw [c.2, Finset.card_image_of_injective _ hmono.injective, Finset.card_fin])).symm
+      (by rw [c.property, Finset.card_image_of_injective _ hmono.injective, Finset.card_fin])).symm
   have hfg : ∀ i, ∃ j, c.vertexEmbedding i = g j := fun i ↦ by
     obtain ⟨j, -, hj⟩ := Finset.mem_image.mp
       (himg ▸ Finset.mem_image_of_mem c.vertexEmbedding (Finset.mem_univ i))
@@ -332,12 +332,12 @@ private theorem vertexEmbedding_eq_of_mem_of_strictMono {ι : Type*} [LinearOrde
 private def standardSphereCellEquivTop {d k : ℕ} (hk : k ≤ d) :
     RealizationCell (standardSuccSimplexBoundary d) k ≃
       RealizationCell (⊤ : AbstractSimplicialComplex (Fin (d + 2))) k where
-  toFun σ := ⟨⟨σ.1.1, Finset.card_pos.mp (by rw [σ.2]; omega)⟩, σ.2⟩
-  invFun τ := ⟨⟨τ.1.1, mem_standardSuccSimplexBoundary_iff.mpr
-    ⟨Finset.card_pos.mp (by rw [τ.2]; omega), Finset.ssubset_iff_subset_ne.mpr
+  toFun σ := ⟨⟨σ.val.val, Finset.card_pos.mp (by rw [σ.property]; omega)⟩, σ.property⟩
+  invFun τ := ⟨⟨τ.val.val, mem_standardSuccSimplexBoundary_iff.mpr
+    ⟨Finset.card_pos.mp (by rw [τ.property]; omega), Finset.ssubset_iff_subset_ne.mpr
       ⟨Finset.subset_univ _, fun h ↦ by
         have hcard := congrArg Finset.card h
-        simp only [τ.2, Finset.card_univ, Fintype.card_fin] at hcard; omega⟩⟩⟩, τ.2⟩
+        simp only [τ.property, Finset.card_univ, Fintype.card_fin] at hcard; omega⟩⟩⟩, τ.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -366,7 +366,7 @@ theorem standardSuccSimplexBoundaryFacet_def (d : ℕ) (j : Fin (d + 2)) :
 `Finset.univ.erase j`. -/
 @[simp, grind =]
 theorem standardSuccSimplexBoundaryFacet_val (d : ℕ) (j : Fin (d + 2)) :
-    (standardSuccSimplexBoundaryFacet d j).1.1 = Finset.univ.erase j := by rfl
+    (standardSuccSimplexBoundaryFacet d j).val.val = Finset.univ.erase j := by rfl
 
 private theorem standardSphereCellEquivTop_facet (d : ℕ) (j : Fin (d + 2)) :
     standardSphereCellEquivTop (le_refl d) (standardSuccSimplexBoundaryFacet d j) =
@@ -375,7 +375,7 @@ private theorem standardSphereCellEquivTop_facet (d : ℕ) (j : Fin (d + 2)) :
   have hemb : ⇑(standardSphereTopCell d).vertexEmbedding = id :=
     vertexEmbedding_eq_of_mem_of_strictMono (standardSphereTopCell d) id
       (fun i ↦ Finset.mem_univ i) strictMono_id
-  change (standardSuccSimplexBoundaryFacet d j).1.1 = ((standardSphereTopCell d).face j).1.1
+  change (standardSuccSimplexBoundaryFacet d j).val.val = ((standardSphereTopCell d).face j).val.val
   rw [standardSuccSimplexBoundaryFacet_val, RealizationCell.face_val, hemb]; rfl
 
 /-- The explicit fundamental $d$-cycle $\sum_{j = 0}^{d + 1} (-1)^j [\partial_j \Delta^{d + 1}]$
@@ -399,7 +399,7 @@ private theorem standardSphereCellEquivTop_face {d m : ℕ} (hm : m + 1 ≤ d)
   have hemb : ⇑(standardSphereCellEquivTop hm σ).vertexEmbedding = ⇑σ.vertexEmbedding :=
     vertexEmbedding_eq_of_mem_of_strictMono _ _ (fun j ↦ σ.vertexEmbedding_mem j)
       σ.strictMono_vertexEmbedding
-  change ((standardSphereCellEquivTop hm σ).face i).1.1 = (σ.face i).1.1
+  change ((standardSphereCellEquivTop hm σ).face i).val.val = (σ.face i).val.val
   rw [RealizationCell.face_val, RealizationCell.face_val, hemb]; rfl
 
 /-- The explicit alternating facet sum `standardSuccSimplexBoundaryFundamentalChain d` is an
@@ -414,7 +414,7 @@ theorem isFundamentalChain_standardSuccSimplexBoundaryFundamentalChain (d : ℕ)
       standardSuccSimplexBoundaryFundamentalChain d σ = 1 ∨
         standardSuccSimplexBoundaryFundamentalChain d σ = -1 := fun σ ↦ by
     obtain ⟨j, hj⟩ := ((standardSphereTopCell d).exists_face_eq_iff_subset _).mpr
-      (Finset.subset_univ (standardSphereCellEquivTop (le_refl d) σ).1.1)
+      (Finset.subset_univ (standardSphereCellEquivTop (le_refl d) σ).val.val)
     have hfacet : standardSuccSimplexBoundaryFacet d j = σ :=
       (standardSphereCellEquivTop (le_refl d)).injective
         ((standardSphereCellEquivTop_facet d j).trans hj)
@@ -426,7 +426,7 @@ theorem isFundamentalChain_standardSuccSimplexBoundaryFundamentalChain (d : ℕ)
             (standardSphereCellEquivTop_facet d i₂)))
     have heval : standardSuccSimplexBoundaryFundamentalChain d
         (standardSuccSimplexBoundaryFacet d j) = (-1 : ℤ) ^ (j : ℕ) := by
-      rw [standardSuccSimplexBoundaryFundamentalChain_def, Finsupp.finsetSum_apply,
+      rw [standardSuccSimplexBoundaryFundamentalChain_def, sum_apply,
         Finset.sum_eq_single j]
       · simp
       · intro i _ hij; simp [hinj.ne hij]
@@ -438,7 +438,7 @@ theorem isFundamentalChain_standardSuccSimplexBoundaryFundamentalChain (d : ℕ)
     | zero => exact LinearMap.zero_apply _
     | succ m =>
       rw [outBoundary_succ, standardSuccSimplexBoundaryFundamentalChain_def, map_sum]
-      ext ρ; rw [Finsupp.finsetSum_apply, Finsupp.zero_apply]
+      ext ρ; rw [sum_apply, zero_apply]
       have htop_zero :
           (TauCeti.OrderedSimplicialChain.boundary ℤ m
             (TauCeti.OrderedSimplicialChain.boundary ℤ (m + 1)
@@ -449,25 +449,25 @@ theorem isFundamentalChain_standardSuccSimplexBoundaryFundamentalChain (d : ℕ)
             (K := (⊤ : AbstractSimplicialComplex (Fin (m + 3)))) ℤ m)
           (Finsupp.single (standardSphereTopCell (m + 1)) 1)
         rw [LinearMap.comp_apply, LinearMap.zero_apply] at hbb
-        rw [hbb, Finsupp.zero_apply]
+        rw [hbb, zero_apply]
       rw [TauCeti.OrderedSimplicialChain.boundary_single, map_sum,
-        Finsupp.finsetSum_apply] at htop_zero
+        sum_apply] at htop_zero
       refine (Finset.sum_congr rfl fun j _ ↦ ?_).trans htop_zero
-      rw [map_zsmul, map_zsmul, Finsupp.smul_apply, Finsupp.smul_apply,
+      rw [map_zsmul, map_zsmul, smul_apply, smul_apply,
         TauCeti.OrderedSimplicialChain.boundary_single,
         TauCeti.OrderedSimplicialChain.boundary_single,
-        Finsupp.finsetSum_apply, Finsupp.finsetSum_apply]
+        sum_apply, sum_apply]
       refine congrArg ((-1 : ℤ) ^ (j : ℕ) • ·) (Finset.sum_congr rfl fun i _ ↦ ?_)
       have hface_eq :
-          ((standardSuccSimplexBoundaryFacet (m + 1) j).face i = ρ) ↔
-            (((standardSphereTopCell (m + 1)).face j).face i =
-              standardSphereCellEquivTop (Nat.le_succ m) ρ) := by
+          (ρ = (standardSuccSimplexBoundaryFacet (m + 1) j).face i) ↔
+            (standardSphereCellEquivTop (Nat.le_succ m) ρ =
+              ((standardSphereTopCell (m + 1)).face j).face i) := by
         rw [← (standardSphereCellEquivTop (Nat.le_succ m)).apply_eq_iff_eq,
           ← standardSphereCellEquivTop_face (le_refl (m + 1)),
           standardSphereCellEquivTop_facet]
-      simp only [Finsupp.smul_apply, Finsupp.single_apply, hface_eq]
+      simp only [smul_apply, Finsupp.single_apply, hface_eq]
   exact ⟨isFundamentalChain_def _ _ _ |>.mpr
-    ⟨hcoeff, fun ρ _ ↦ by rw [hbdry, Finsupp.zero_apply]⟩, hbdry⟩
+    ⟨hcoeff, fun ρ _ ↦ by rw [hbdry, zero_apply]⟩, hbdry⟩
 
 /-- For every $d \in \mathbb{N}$ (and in particular every $d \ge 1$), the standard $d$-sphere
 `standardSuccSimplexBoundary d` on `Fin (d + 2)` is a closed orientable $d$-pseudomanifold. -/
@@ -620,7 +620,8 @@ theorem isPseudomanifold_rp2Six : rp2Six.IsPseudomanifold 2 := by
           (t ≠ s ∧ (s ∩ t).card = 2) := by
       rw [rp2SixTriangles_def]; decide
     refine reflTransGen_of_two_step (fun _ _ h ↦ h.symm) (x₀ := t0) fun σ ↦ ?_
-    rcases hconn σ.1 (mem_rp2Six_and_card_three_iff.mp σ.2) with h0 | h1 | ⟨s, hs, hs1, hs2⟩
+    rcases hconn σ.val (mem_rp2Six_and_card_three_iff.mp σ.property) with h0 | h1 | ⟨s, hs, hs1,
+        hs2⟩
     · exact Or.inl (Subtype.ext h0)
     · exact Or.inr (Or.inl
         (PreAbstractSimplicialComplex.ridgeAdjacent_iff_card_inter.mpr ⟨h1.1.symm, h1.2⟩))
@@ -649,13 +650,13 @@ private def rp2Cell2 (t : Finset (Fin 6)) (ht : t ∈ rp2SixTriangles) :
 private theorem boundary_rp2Six_apply_edge (c : TauCeti.OrderedSimplicialChain rp2Six ℤ 2)
     (e : RealizationCell rp2Six 1) (σ₁ σ₂ : RealizationCell rp2Six 2) (hne : σ₁ ≠ σ₂)
     (j₁ j₂ : Fin 3) (hf₁ : σ₁.face j₁ = e) (hf₂ : σ₂.face j₂ = e)
-    (honly : ∀ t ∈ rp2SixTriangles, e.1.1 ⊆ t → t = σ₁.1.1 ∨ t = σ₂.1.1) :
+    (honly : ∀ t ∈ rp2SixTriangles, e.val.val ⊆ t → t = σ₁.val.val ∨ t = σ₂.val.val) :
     TauCeti.OrderedSimplicialChain.boundary ℤ 1 c e =
       (-1 : ℤ) ^ (j₁ : ℕ) * c σ₁ + (-1 : ℤ) ^ (j₂ : ℕ) * c σ₂ := by
   classical
   let S : Finset (RealizationCell rp2Six 2) := c.support ∪ {σ₁, σ₂}
   have hc_sum : (∑ σ ∈ S, c σ • Finsupp.single σ (1 : ℤ)) = c := by
-    ext τ; rw [Finsupp.finsetSum_apply]
+    ext τ; rw [sum_apply]
     by_cases hτ : τ ∈ S
     · rw [Finset.sum_eq_single τ (fun σ _ hστ ↦ by simp [hστ]) (fun h ↦ (h hτ).elim)]; simp
     · rw [Finset.sum_eq_zero fun σ hσ ↦ by have hστ : σ ≠ τ := fun h ↦ hτ (h ▸ hσ); simp [hστ]]
@@ -663,15 +664,16 @@ private theorem boundary_rp2Six_apply_edge (c : TauCeti.OrderedSimplicialChain r
   have hzero : ∀ σ ∈ S, σ ≠ σ₁ ∧ σ ≠ σ₂ →
       TauCeti.OrderedSimplicialChain.boundary ℤ 1 (c σ • Finsupp.single σ (1 : ℤ)) e = 0 := by
     intro σ _ hnot
-    rw [map_zsmul, TauCeti.OrderedSimplicialChain.boundary_single_one, Finsupp.smul_apply,
+    rw [map_zsmul, TauCeti.OrderedSimplicialChain.boundary_single_one, smul_apply,
       TauCeti.OrderedSimplicialChain.boundaryCell_apply_eq_zero_of_not_subset ℤ σ e ?_, smul_zero]
-    exact fun hsub ↦ (honly σ.1.1 (mem_rp2Six_and_card_three_iff.mp ⟨σ.1.2, σ.2⟩) hsub).elim
+    exact fun hsub ↦ (honly σ.val.val
+        (mem_rp2Six_and_card_three_iff.mp ⟨σ.val.property, σ.property⟩) hsub).elim
       (fun h1 ↦ hnot.1 (RealizationCell.ext h1)) (fun h2 ↦ hnot.2 (RealizationCell.ext h2))
   have hmap := congrArg (fun x ↦ TauCeti.OrderedSimplicialChain.boundary ℤ 1 x e) hc_sum.symm
-  rw [map_sum, Finsupp.finsetSum_apply, Finset.sum_eq_add σ₁ σ₂ hne hzero
+  rw [map_sum, sum_apply, Finset.sum_eq_add σ₁ σ₂ hne hzero
     (fun h ↦ (h (by simp [S])).elim) (fun h ↦ (h (by simp [S])).elim)] at hmap
   simp only [map_zsmul, TauCeti.OrderedSimplicialChain.boundary_single_one,
-    Finsupp.smul_apply, zsmul_eq_mul, Int.cast_id] at hmap
+    smul_apply, zsmul_eq_mul, Int.cast_id] at hmap
   rw [← hf₁, TauCeti.OrderedSimplicialChain.boundaryCell_apply_face, hf₁,
     ← hf₂, TauCeti.OrderedSimplicialChain.boundaryCell_apply_face, hf₂] at hmap
   exact hmap.trans (by ring)
@@ -709,14 +711,15 @@ private lemma boundary_rp2Six_ordered_pair (c : TauCeti.OrderedSimplicialChain r
   have hv₂ : σ₂.vertexEmbedding j₂ = ![a₂, b₂, c₂] j₂ := by
     obtain ⟨h0, h1, h2⟩ := vertexEmbedding_rp2Cell2 h2a h2b ht₂
     fin_cases j₂ <;> [exact h0; exact h1; exact h2]
-  have hf₁_val : (σ₁.face j₁).1.1 = ({a₁, b₁, c₁} : Finset (Fin 6)).erase (![a₁, b₁, c₁] j₁) := by
+  have hf₁_val : (σ₁.face j₁).val.val =
+      ({a₁, b₁, c₁} : Finset (Fin 6)).erase (![a₁, b₁, c₁] j₁) := by
     rw [RealizationCell.face_val, hv₁]; rfl
   have hf₂_eq : σ₂.face j₂ = σ₁.face j₁ := RealizationCell.ext (by
     rw [RealizationCell.face_val, hv₂, hf₁_val]; exact hface)
-  have hσ_ne : σ₁ ≠ σ₂ := fun h ↦ hne (congrArg (fun x ↦ x.1.1) h)
+  have hσ_ne : σ₁ ≠ σ₂ := fun h ↦ hne (congrArg (fun x ↦ x.val.val) h)
   have hbd := boundary_rp2Six_apply_edge c (σ₁.face j₁) σ₁ σ₂ hσ_ne j₁ j₂ rfl hf₂_eq
     (by rw [hf₁_val]; exact honly)
-  rw [hc, Finsupp.zero_apply] at hbd
+  rw [hc, zero_apply] at hbd
   exact hbd.symm
 
 /-- $\mathbb{RP}^2_6$ admits no integral fundamental $2$-chain: evaluating $\partial c$ around the

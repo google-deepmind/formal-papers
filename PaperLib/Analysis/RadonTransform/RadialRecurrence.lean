@@ -64,6 +64,11 @@ division identities, and higher-order derivative recurrences at the origin:
   `MeasureTheory.deriv_evenTransversePolyIntegral_succ`,
   `MeasureTheory.iteratedDeriv_succ_succ_evenTransversePolyIntegral_succ_zero`,
   `MeasureTheory.iteratedDeriv_even_evenTransversePolyIntegral_zero`
+
+## References
+
+* Divyansh Agrawal, Nisha Singhal, *d-plane transform: unique and non-unique continuation*,
+  arXiv:2502.07249 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

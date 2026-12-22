@@ -227,8 +227,9 @@ theorem exists_dependent_random_choice {α : Type*} (G : SimpleGraph α)
     rw [sum_const, nsmul_eq_mul, show (#Ω : ℝ) = (#B : ℝ) ^ t by simp [Ω], sum_sub_distrib]
     linarith [mul_le_mul_of_nonneg_right hparam hBt_pos.le]
   obtain ⟨ω₀, _, hω₀⟩ := exists_le_of_sum_le (Fintype.piFinset_nonempty.mpr fun _ ↦ hB) hsum_ge
-  have hS_ne : ∀ S : ↥(Y ω₀), S.1.Nonempty := fun S ↦ by
-    have hcard : #S.1 = m := (mem_powersetCard.mp (mem_filter.mp (mem_filter.mp S.2).1).1).2
+  have hS_ne : ∀ S : ↥(Y ω₀), S.val.Nonempty := fun S ↦ by
+    have hcard : #S.val = m :=
+        (mem_powersetCard.mp (mem_filter.mp (mem_filter.mp S.property).1).1).2
     exact card_pos.mp (by omega)
   let D : Finset α := (Y ω₀).attach.image (fun S ↦ (hS_ne S).choose)
   let U : Finset α := X ω₀ \ D
@@ -252,15 +253,15 @@ end DependentRandomChoice
 
 section SpanningCyclePowersAndFactors
 
-/-- Alias for `PaperLib.SimpleGraph.cyclePowerGraph`, the `k`-th power `C_N^k` of the
-`N`-cycle on `Fin N`. -/
+/-- The `k`-th power `C_N^k` of the `N`-cycle on `Fin N`, factored onto
+`(SimpleGraph.cycleGraph N).graphPower k`. -/
 abbrev cyclePowerGraph (N k : ℕ) : SimpleGraph (Fin N) :=
-  PaperLib.SimpleGraph.cyclePowerGraph N k
+  (cycleGraph N).graphPower k
 
 /-- Adjacency characterization in `SimpleGraph.cyclePowerGraph`. -/
 theorem cyclePowerGraph_adj {N k : ℕ} {x y : Fin N} :
     (cyclePowerGraph N k).Adj x y ↔
-      x ≠ y ∧ ∃ s ∈ Icc 1 k, y.1 ≡ x.1 + s [MOD N] ∨ x.1 ≡ y.1 + s [MOD N] :=
+      x ≠ y ∧ ∃ s ∈ Icc 1 k, y.val ≡ x.val + s [MOD N] ∨ x.val ≡ y.val + s [MOD N] :=
   PaperLib.SimpleGraph.cyclePowerGraph_adj
 
 /-- Existence of a spanning `k`-th power `C_{|U|}^k` of a Hamilton cycle on `U` (`3 ≤ #U`). -/
@@ -285,13 +286,14 @@ theorem hasSpanningCyclePower_top_fin4 :
   let e : Fin (#(univ : Finset (Fin 4))) ≃ Fin 4 := finCongr (card_fin 4)
   exact ⟨by simp, e, ⟨fun _ _ ↦ mem_coe.mpr (mem_univ _), e.injective.injOn,
     fun v _ ↦ ⟨e.symm v, Set.mem_univ _, e.apply_symm_apply v⟩⟩,
-    fun _ _ hadj ↦ e.injective.ne hadj.1⟩
+    fun _ _ hadj ↦ e.injective.ne (cyclePowerGraph_adj.mp hadj).1⟩
 
 /-- Negative non-tautology witness on `Fin 4`: `⊥` has no spanning Hamilton cycle (`k = 1`). -/
 theorem not_hasSpanningCyclePower_bot_fin4 :
     ¬ (⊥ : SimpleGraph (Fin 4)).HasSpanningCyclePower univ 1 := by
   rintro ⟨_, φ, _, hadj⟩
-  exact hadj ⟨0, by simp⟩ ⟨1, by simp⟩ ⟨by decide, 1, by simp, Or.inl rfl⟩
+  exact hadj ⟨0, by simp⟩ ⟨1, by simp⟩
+    (cyclePowerGraph_adj.mpr ⟨by decide, 1, by simp, Or.inl rfl⟩)
 
 /-- Existence of a spanning `K_r`-factor in `G` on `U`: `#U / r` pairwise vertex-disjoint
 `r`-cliques partitioning `U`. -/
@@ -351,10 +353,10 @@ theorem HasSpanningCyclePower.hasSpanningCliqueFactor {α : Type*} [DecidableEq 
   rcases hcyc with ⟨_, φ, hbij, hadj⟩
   have hmul : (k + 1) * (#U / (k + 1)) = #U := Nat.mul_div_cancel' hdvd
   let idx : Fin (#U / (k + 1)) → Fin (k + 1) → Fin (#U) := fun q j ↦
-    ⟨(k + 1) * q.1 + j.1, by nlinarith [q.2, j.2]⟩
+    ⟨(k + 1) * q.val + j.val, by nlinarith [q.isLt, j.isLt]⟩
   have hidx_inj : ∀ q₁ j₁ q₂ j₂, idx q₁ j₁ = idx q₂ j₂ → q₁ = q₂ ∧ j₁ = j₂ := fun q₁ j₁ q₂ j₂ h ↦ by
-    have hv : (k + 1) * q₁.1 + j₁.1 = (k + 1) * q₂.1 + j₂.1 := congrArg Fin.val h
-    have hq_eq : q₁.1 = q₂.1 := by nlinarith [j₁.2, j₂.2]
+    have hv : (k + 1) * q₁.val + j₁.val = (k + 1) * q₂.val + j₂.val := congrArg Fin.val h
+    have hq_eq : q₁.val = q₂.val := by nlinarith [j₁.isLt, j₂.isLt]
     exact ⟨Fin.ext hq_eq, Fin.ext (by nlinarith)⟩
   let B : Fin (#U / (k + 1)) → Finset α := fun q ↦ univ.image (fun j : Fin (k + 1) ↦ φ (idx q j))
   refine ⟨B, ?_, ?_, ?_⟩
@@ -368,22 +370,23 @@ theorem HasSpanningCyclePower.hasSpanningCliqueFactor {α : Type*} [DecidableEq 
     simp only [B, mem_biUnion, mem_univ, mem_image, true_and]
     refine ⟨fun ⟨_, _, hEq⟩ ↦ hEq ▸ hbij.mapsTo trivial, fun hu ↦ ?_⟩
     obtain ⟨x, _, rfl⟩ := hbij.surjOn hu
-    exact ⟨⟨x.1 / (k + 1), Nat.div_lt_of_lt_mul (by linarith [x.2, hmul])⟩,
-      ⟨x.1 % (k + 1), Nat.mod_lt _ (by omega)⟩,
-      congrArg φ (Fin.ext (Nat.div_add_mod x.1 (k + 1)))⟩
+    exact ⟨⟨x.val / (k + 1), Nat.div_lt_of_lt_mul (by linarith [x.isLt, hmul])⟩,
+      ⟨x.val % (k + 1), Nat.mod_lt _ (by omega)⟩,
+      congrArg φ (Fin.ext (Nat.div_add_mod x.val (k + 1)))⟩
   · intro q
     rw [isNClique_iff]
     refine ⟨fun u hu v hv huv ↦ ?_, ?_⟩
     · rcases mem_image.mp (mem_coe.mp hu) with ⟨j₁, _, rfl⟩
       rcases mem_image.mp (mem_coe.mp hv) with ⟨j₂, _, rfl⟩
       have hjne : j₁ ≠ j₂ := fun h ↦ huv (by rw [h])
-      refine hadj (idx q j₁) (idx q j₂) ⟨fun h ↦ hjne (hidx_inj q j₁ q j₂ h).2, ?_⟩
-      have hstep {a b : Fin (k + 1)} (hab : a.1 < b.1) :
-          b.1 - a.1 ∈ Icc 1 k ∧ (idx q b).1 ≡ (idx q a).1 + (b.1 - a.1) [MOD #U] :=
+      refine hadj (idx q j₁) (idx q j₂)
+        (cyclePowerGraph_adj.mpr ⟨fun h ↦ hjne (hidx_inj q j₁ q j₂ h).2, ?_⟩)
+      have hstep {a b : Fin (k + 1)} (hab : a.val < b.val) :
+          b.val - a.val ∈ Icc 1 k ∧ (idx q b).val ≡ (idx q a).val + (b.val - a.val) [MOD #U] :=
         ⟨mem_Icc.mpr ⟨by omega, by omega⟩, congrArg (· % #U) (by dsimp [idx]; omega)⟩
       rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hjne) with hlt | hgt
-      · exact ⟨j₂.1 - j₁.1, (hstep hlt).1, Or.inl (hstep hlt).2⟩
-      · exact ⟨j₁.1 - j₂.1, (hstep hgt).1, Or.inr (hstep hgt).2⟩
+      · exact ⟨j₂.val - j₁.val, (hstep hlt).1, Or.inl (hstep hlt).2⟩
+      · exact ⟨j₁.val - j₂.val, (hstep hgt).1, Or.inr (hstep hgt).2⟩
     · rw [card_image_of_injective _ fun j₁ j₂ h ↦
         (hidx_inj q j₁ q j₂ (hbij.injOn trivial trivial h)).2, card_fin]
 
@@ -395,31 +398,31 @@ private lemma degree_cyclePowerGraph_le {N : ℕ} (hN : 0 < N) (k : ℕ) (x : Fi
     (cyclePowerGraph N k).degree x ≤ 2 * k := by
   have : NeZero N := ⟨by omega⟩
   let z : ZMod N → Fin N := fun c ↦ ⟨c.val, c.val_lt⟩
-  have hz : ∀ y : Fin N, z (y.1 : ZMod N) = y := fun y ↦ Fin.ext (ZMod.val_natCast_of_lt y.2)
+  have hz : ∀ y : Fin N, z (y.val : ZMod N) = y := fun y ↦ Fin.ext (ZMod.val_natCast_of_lt y.isLt)
   have hsub : (cyclePowerGraph N k).neighborFinset x ⊆
-      (Icc 1 k).image (fun s : ℕ ↦ z ((x.1 : ZMod N) + (s : ZMod N))) ∪
-      (Icc 1 k).image (fun s : ℕ ↦ z ((x.1 : ZMod N) - (s : ZMod N))) := by
+      (Icc 1 k).image (fun s : ℕ ↦ z ((x.val : ZMod N) + (s : ZMod N))) ∪
+      (Icc 1 k).image (fun s : ℕ ↦ z ((x.val : ZMod N) - (s : ZMod N))) := by
     intro y hy
     rcases (cyclePowerGraph_adj.mp ((mem_neighborFinset _ x y).mp hy)).2 with ⟨s, hs, hmod | hmod⟩
     · exact mem_union_left _ (mem_image.mpr ⟨s, hs, by rw [← zmod_eq_add_of_modEq hmod, hz]⟩)
     · have hEq' := eq_sub_of_add_eq (zmod_eq_add_of_modEq hmod).symm
       exact mem_union_right _ (mem_image.mpr ⟨s, hs, by rw [← hEq', hz]⟩)
   calc (cyclePowerGraph N k).degree x
-      ≤ #((Icc 1 k).image (fun s : ℕ ↦ z ((x.1 : ZMod N) + (s : ZMod N))) ∪
-          (Icc 1 k).image (fun s : ℕ ↦ z ((x.1 : ZMod N) - (s : ZMod N)))) := card_le_card hsub
+      ≤ #((Icc 1 k).image (fun s : ℕ ↦ z ((x.val : ZMod N) + (s : ZMod N))) ∪
+          (Icc 1 k).image (fun s : ℕ ↦ z ((x.val : ZMod N) - (s : ZMod N)))) := card_le_card hsub
     _ ≤ #(Icc 1 k) + #(Icc 1 k) :=
         (card_union_le _ _).trans (add_le_add card_image_le card_image_le)
     _ = 2 * k := by rw [Nat.card_Icc]; omega
 
 private lemma cyclePowerGraph_mod_hom_aux {k t m s : ℕ} (ht : 2 * k + 1 ≤ t)
-    (hs : s ∈ Icc 1 k) {x y : Fin (t * m)} (hmod : y.1 ≡ x.1 + s [MOD t * m]) :
-    x.1 % t ≠ y.1 % t ∧ y.1 % t ≡ x.1 % t + s [MOD t] := by
-  have hxy : y.1 % t ≡ x.1 % t + s [MOD t] := by
-    change (y.1 % t) % t = (x.1 % t + s) % t
+    (hs : s ∈ Icc 1 k) {x y : Fin (t * m)} (hmod : y.val ≡ x.val + s [MOD t * m]) :
+    x.val % t ≠ y.val % t ∧ y.val % t ≡ x.val % t + s [MOD t] := by
+  have hxy : y.val % t ≡ x.val % t + s [MOD t] := by
+    change (y.val % t) % t = (x.val % t + s) % t
     rw [Nat.mod_mod, Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
     exact Nat.ModEq.of_mul_right m hmod
   refine ⟨fun heq ↦ ?_, hxy⟩
-  have h0s : 0 ≡ s [MOD t] := Nat.ModEq.add_left_cancel' (x.1 % t) (by simpa [heq] using hxy)
+  have h0s : 0 ≡ s [MOD t] := Nat.ModEq.add_left_cancel' (x.val % t) (by simpa [heq] using hxy)
   rw [Nat.ModEq, Nat.zero_mod, Nat.mod_eq_of_lt (by linarith [(mem_Icc.mp hs).2])] at h0s
   linarith [(mem_Icc.mp hs).1]
 
@@ -484,37 +487,38 @@ theorem blow_up_lemma_spanning_cycle_power.{u} {k t : ℕ} [NeZero t]
   have hU_card : #U = t * m := card_biUnion_zmod_eq_mul hVdisj hVcard
   let f : ↥U ↪ α := Function.Embedding.subtype (· ∈ U)
   let _ : DecidableRel (G.comap f).Adj := fun x y ↦ inferInstanceAs (Decidable (G.Adj (f x) (f y)))
-  let V' : Fin t → Finset ↥U := fun i ↦ univ.filter fun x : ↥U ↦ x.1 ∈ V (i.1 : ZMod t)
-  have hmap : ∀ i : Fin t, (V' i).map f = V (i.1 : ZMod t) := fun i ↦ by
+  let V' : Fin t → Finset ↥U := fun i ↦ univ.filter fun x : ↥U ↦ x.val ∈ V (i.val : ZMod t)
+  have hmap : ∀ i : Fin t, (V' i).map f = V (i.val : ZMod t) := fun i ↦ by
     ext a
     simp only [V', mem_map, mem_filter, mem_univ, true_and, f, Function.Embedding.coe_subtype]
     exact ⟨fun ⟨_, hx, hEq⟩ ↦ hEq ▸ hx, fun ha ↦
-      ⟨⟨a, mem_biUnion.mpr ⟨(i.1 : ZMod t), mem_univ _, ha⟩⟩, ha, rfl⟩⟩
-  have hcast_inj : Function.Injective (fun i : Fin t ↦ (i.1 : ZMod t)) := fun i j h ↦ Fin.ext (by
-    simpa only [ZMod.val_natCast_of_lt i.2, ZMod.val_natCast_of_lt j.2] using congrArg ZMod.val h)
+      ⟨⟨a, mem_biUnion.mpr ⟨(i.val : ZMod t), mem_univ _, ha⟩⟩, ha, rfl⟩⟩
+  have hcast_inj : Function.Injective (fun i : Fin t ↦ (i.val : ZMod t)) := fun i j h ↦ Fin.ext (by
+    simpa only [ZMod.val_natCast_of_lt i.isLt, ZMod.val_natCast_of_lt j.isLt] using congrArg
+        ZMod.val h)
   have hV'card : ∀ i : Fin t, #(V' i) = m := fun i ↦ by rw [← card_map f, hmap i, hVcard]
   have hV'disj : ∀ i j : Fin t, i ≠ j → Disjoint (V' i) (V' j) := fun i j hne ↦ by
     rw [Finset.disjoint_left]
     exact fun x hxi hxj ↦ Finset.disjoint_left.mp (hVdisj (hcast_inj.ne hne))
       (hmap i ▸ mem_map_of_mem f hxi) (hmap j ▸ mem_map_of_mem f hxj)
   let c : cyclePowerGraph (t * m) k →g cyclePowerGraph t k :=
-    { toFun := fun x ↦ ⟨x.1 % t, Nat.mod_lt _ ht_pos⟩
+    { toFun := fun x ↦ ⟨x.val % t, Nat.mod_lt _ ht_pos⟩
       map_rel' := fun {x y} hadj ↦ by
         rcases (cyclePowerGraph_adj.mp hadj).2 with ⟨s, hs, hmod | hmod⟩
         · obtain ⟨hne, hxy⟩ := cyclePowerGraph_mod_hom_aux ht hs hmod
-          exact ⟨fun h ↦ hne (congrArg Fin.val h), s, hs, Or.inl hxy⟩
+          exact cyclePowerGraph_adj.mpr ⟨fun h ↦ hne (congrArg Fin.val h), s, hs, Or.inl hxy⟩
         · obtain ⟨hne, hyx⟩ := cyclePowerGraph_mod_hom_aux ht hs hmod
-          exact ⟨fun h ↦ hne (congrArg Fin.val h).symm, s, hs, Or.inr hyx⟩ }
+          exact cyclePowerGraph_adj.mpr ⟨fun h ↦ hne (congrArg Fin.val h).symm, s, hs, Or.inr hyx⟩ }
   have hfiber : ∀ i : Fin t, #{u : Fin (t * m) | c u = i} = #(V' i) := fun i ↦ by
     rw [hV'card i]
-    let g : Fin m → Fin (t * m) := fun q ↦ ⟨t * q.1 + i.1, by nlinarith [q.2, i.2]⟩
+    let g : Fin m → Fin (t * m) := fun q ↦ ⟨t * q.val + i.val, by nlinarith [q.isLt, i.isLt]⟩
     have hEq : ({u : Fin (t * m) | c u = i} : Finset (Fin (t * m))) = univ.image g := by
       ext x
       simp only [mem_filter, mem_univ, true_and, mem_image, c]
-      refine ⟨fun hx ↦ ?_, fun ⟨q, hq⟩ ↦ hq ▸ Fin.ext (by simp [g, Nat.mod_eq_of_lt i.2])⟩
-      have hxval : x.1 % t = i.1 := congrArg Fin.val hx
-      exact ⟨⟨x.1 / t, Nat.div_lt_of_lt_mul (by linarith [x.2])⟩,
-        Fin.ext (by dsimp [g]; rw [← hxval]; exact Nat.div_add_mod x.1 t)⟩
+      refine ⟨fun hx ↦ ?_, fun ⟨q, hq⟩ ↦ hq ▸ Fin.ext (by simp [g, Nat.mod_eq_of_lt i.isLt])⟩
+      have hxval : x.val % t = i.val := congrArg Fin.val hx
+      exact ⟨⟨x.val / t, Nat.div_lt_of_lt_mul (by linarith [x.isLt])⟩,
+        Fin.ext (by dsimp [g]; rw [← hxval]; exact Nat.div_add_mod x.val t)⟩
     have hg_inj : Function.Injective g := fun _ _ h ↦
       Fin.ext (Nat.mul_left_cancel ht_pos (Nat.add_right_cancel (congrArg Fin.val h)))
     rw [hEq, card_image_of_injective _ hg_inj, card_fin]
@@ -524,11 +528,11 @@ theorem blow_up_lemma_spanning_cycle_power.{u} {k t : ℕ} [NeZero t]
     rw [hmap i, hmap j]
     rcases (cyclePowerGraph_adj.mp hadj).2 with ⟨s, hs, hmod | hmod⟩
     · simpa only [zmod_eq_add_of_modEq hmod] using
-        hsr (i.1 : ZMod t) s (mem_Icc.mp hs).1 (mem_Icc.mp hs).2
+        hsr (i.val : ZMod t) s (mem_Icc.mp hs).1 (mem_Icc.mp hs).2
     · simpa only [zmod_eq_add_of_modEq hmod] using
-        (hsr (j.1 : ZMod t) s (mem_Icc.mp hs).1 (mem_Icc.mp hs).2).symm
+        (hsr (j.val : ZMod t) s (mem_Icc.mp hs).1 (mem_Icc.mp hs).2).symm
   obtain ⟨φ, _, _⟩ := hblow (cyclePowerGraph t k) (G.comap f) (cyclePowerGraph (t * m) k)
-    V' c ∅ (fun _ ↦ ∅) (fun u ↦ degree_cyclePowerGraph_le htm_pos k u) hV'disj
+    V' c ∅ (fun _ ↦ ∅) (fun u ↦ by convert degree_cyclePowerGraph_le htm_pos k u) hV'disj
     (fun i j ↦ by simp [hV'card]) (fun i ↦ (hfiber i).le) hG'sr
     (fun i ↦ by simp [mul_nonneg hα₀.le (Nat.cast_nonneg _)])
     (fun _ h ↦ False.elim (notMem_empty _ h))
@@ -537,13 +541,14 @@ theorem blow_up_lemma_spanning_cycle_power.{u} {k t : ℕ} [NeZero t]
   have hφ_bij : Function.Bijective φ :=
     (Fintype.bijective_iff_injective_and_card φ).2 ⟨φ.injective, hcard_eq⟩
   let e : Fin (#U) ≃ Fin (t * m) := finCongr hU_card
-  refine ⟨by nlinarith [hU_card], fun x ↦ (φ (e x)).1,
-    ⟨fun x _ ↦ (φ (e x)).2, fun _ _ _ _ hEq ↦ e.injective (hφ_bij.1 (Subtype.ext hEq)),
+  refine ⟨by nlinarith [hU_card], fun x ↦ (φ (e x)).val,
+    ⟨fun x _ ↦ (φ (e x)).property, fun _ _ _ _ hEq ↦ e.injective (hφ_bij.1 (Subtype.ext hEq)),
       fun u hu ↦ by obtain ⟨w, hw⟩ := hφ_bij.2 ⟨u, hu⟩; exact ⟨e.symm w, trivial, by simp [hw]⟩⟩,
-    fun x y ⟨hne, s, hs, hmod⟩ ↦ ?_⟩
-  have hmod' : (e y).1 ≡ (e x).1 + s [MOD t * m] ∨ (e x).1 ≡ (e y).1 + s [MOD t * m] := by
+    fun x y hadj ↦ ?_⟩
+  rcases cyclePowerGraph_adj.mp hadj with ⟨hne, s, hs, hmod⟩
+  have hmod' : (e y).val ≡ (e x).val + s [MOD t * m] ∨ (e x).val ≡ (e y).val + s [MOD t * m] := by
     simpa only [e, finCongr_apply, Fin.val_cast, ← hU_card] using hmod
-  exact φ.toHom.map_rel ⟨e.injective.ne hne, s, hs, hmod'⟩
+  exact φ.toHom.map_rel (cyclePowerGraph_adj.mpr ⟨e.injective.ne hne, s, hs, hmod'⟩)
 
 /-- Cyclic blow-up corollary for spanning `K_{k+1}`-factors: for
 `1 ≤ k`, `2 * k + 1 ≤ t`, and `δ > 0`, there exists `ε > 0` such that any graph `G` with `t`
@@ -649,7 +654,7 @@ private lemma exists_injOn_restrict_aux {α β : Type*} (a₀ : α) {S K : Finse
   | @insert u K hu ih =>
     obtain ⟨g, hginj, hgT⟩ := ih ((subset_insert u K).trans hKS)
     have hdiff : (T u \ K.image g).Nonempty := by
-      rw [nonempty_iff_ne_empty]
+      rw [← ne_empty_iff_nonempty]
       intro hemp
       have h1 : #(T u) ≤ #K :=
         (card_le_card (sdiff_eq_empty_iff_subset.mp hemp)).trans card_image_le
@@ -672,7 +677,7 @@ private lemma exists_injOn_restrict_aux {α β : Type*} (a₀ : α) {S K : Finse
 private lemma exists_embedding_restricted_part {α β : Type*}
     {V₀ : Finset α} {W₀ S₀ : Finset β} {T : β → Finset α}
     (hcard : #W₀ ≤ #V₀) (hS : S₀ ⊆ W₀) (hT : ∀ u ∈ S₀, T u ⊆ V₀ ∧ #S₀ ≤ #(T u)) :
-    ∃ f : ↥W₀ ↪ ↥V₀, ∀ u : ↥W₀, u.1 ∈ S₀ → (f u).1 ∈ T u.1 := by
+    ∃ f : ↥W₀ ↪ ↥V₀, ∀ u : ↥W₀, u.val ∈ S₀ → (f u).val ∈ T u.val := by
   classical
   rcases S₀.eq_empty_or_nonempty with rfl | ⟨u₀, hu₀⟩
   · have hex : Nonempty (↥W₀ ↪ ↥V₀) := Function.Embedding.nonempty_of_card_le
@@ -687,21 +692,21 @@ private lemma exists_embedding_restricted_part {α β : Type*}
       Function.Embedding.nonempty_of_card_le
         (by rw [Fintype.card_coe, Fintype.card_coe]; exact hrem)
     let fFun : ↥W₀ → ↥V₀ := fun u ↦
-      if huS : u.1 ∈ S₀ then ⟨g u.1, (hT u.1 huS).1 (hgT u.1 huS)⟩
-      else ⟨(e ⟨u.1, mem_sdiff.mpr ⟨u.2, huS⟩⟩).1,
-        (mem_sdiff.mp (e ⟨u.1, mem_sdiff.mpr ⟨u.2, huS⟩⟩).2).1⟩
+      if huS : u.val ∈ S₀ then ⟨g u.val, (hT u.val huS).1 (hgT u.val huS)⟩
+      else ⟨(e ⟨u.val, mem_sdiff.mpr ⟨u.property, huS⟩⟩).val,
+        (mem_sdiff.mp (e ⟨u.val, mem_sdiff.mpr ⟨u.property, huS⟩⟩).property).1⟩
     have hf_inj : Function.Injective fFun := fun u v huv ↦ by
       apply Subtype.ext
       have hval := congrArg Subtype.val huv
-      by_cases huS : u.1 ∈ S₀ <;> by_cases hvS : v.1 ∈ S₀
+      by_cases huS : u.val ∈ S₀ <;> by_cases hvS : v.val ∈ S₀
       · simp only [fFun, huS, hvS, ↓reduceDIte] at hval; exact hginj huS hvS hval
       · simp only [fFun, huS, hvS, ↓reduceDIte] at hval
-        exact False.elim ((mem_sdiff.mp (e _).2).2 (hval ▸ mem_image_of_mem g huS))
+        exact False.elim ((mem_sdiff.mp (e _).property).2 (hval ▸ mem_image_of_mem g huS))
       · simp only [fFun, huS, hvS, ↓reduceDIte] at hval
-        exact False.elim ((mem_sdiff.mp (e _).2).2 (hval.symm ▸ mem_image_of_mem g hvS))
+        exact False.elim ((mem_sdiff.mp (e _).property).2 (hval.symm ▸ mem_image_of_mem g hvS))
       · simp only [fFun, huS, hvS, ↓reduceDIte] at hval
         exact congrArg (Subtype.val : ↥(W₀ \ S₀) → β) (e.injective (Subtype.ext hval))
-    exact ⟨⟨fFun, hf_inj⟩, fun u huS ↦ by simp [fFun, huS, hgT u.1 huS]⟩
+    exact ⟨⟨fFun, hf_inj⟩, fun u huS ↦ by simp [fFun, huS, hgT u.val huS]⟩
 
 /-- Complete-partite base case under standard Lean axioms of the restricted Blow-Up Lemma
 (arbitrary maximum degree):
@@ -724,8 +729,9 @@ theorem exists_copy_restricted_of_complete_between {α β : Type*} [Fintype β]
   have hTi : ∀ i : Fin r, ∀ u ∈ S' i, T u ⊆ V i ∧ #(S' i) ≤ #(T u) := fun i u hu ↦ by
     rcases mem_filter.mp hu with ⟨huS, hcu⟩; simpa [S', hcu] using hT u huS
   choose f hfT using fun i : Fin r ↦ exists_embedding_restricted_part (hcard i) (hSsub i) (hTi i)
-  let g : β → α := fun u ↦ (f (c u) ⟨u, mem_filter.mpr ⟨mem_univ u, rfl⟩⟩).1
-  have hg_mem : ∀ u : β, g u ∈ V (c u) := fun u ↦ (f (c u) ⟨u, mem_filter.mpr ⟨mem_univ u, rfl⟩⟩).2
+  let g : β → α := fun u ↦ (f (c u) ⟨u, mem_filter.mpr ⟨mem_univ u, rfl⟩⟩).val
+  have hg_mem : ∀ u : β, g u ∈ V (c u) :=
+      fun u ↦ (f (c u) ⟨u, mem_filter.mpr ⟨mem_univ u, rfl⟩⟩).property
   have hg_inj : Function.Injective g := fun u v huv ↦ by
     have hcu : c u = c v := by
       by_contra hne
@@ -735,8 +741,8 @@ theorem exists_copy_restricted_of_complete_between {α β : Type*} [Fintype β]
     have hsub : (⟨u, mem_filter.mpr ⟨mem_univ u, hi⟩⟩ : W i) =
         ⟨v, mem_filter.mpr ⟨mem_univ v, hj⟩⟩ := by
       apply (f i).injective; apply Subtype.ext
-      have hgu : g u = (f i ⟨u, mem_filter.mpr ⟨mem_univ u, hi⟩⟩).1 := by cases hi; rfl
-      have hgv : g v = (f i ⟨v, mem_filter.mpr ⟨mem_univ v, hj⟩⟩).1 := by cases hj; rfl
+      have hgu : g u = (f i ⟨u, mem_filter.mpr ⟨mem_univ u, hi⟩⟩).val := by cases hi; rfl
+      have hgv : g v = (f i ⟨v, mem_filter.mpr ⟨mem_univ v, hj⟩⟩).val := by cases hj; rfl
       rw [← hgu, ← hgv, huv]
     exact congrArg Subtype.val hsub
   refine ⟨⟨⟨g, fun {u v} huv ↦ hcomp (c u) (c v) (c.map_rel huv) (g u) (hg_mem u) (g v) (hg_mem v)⟩,
@@ -823,11 +829,11 @@ private lemma completeBipartite_clusters_setup {n : ℕ} {ε δ : ℝ} (hε : 0 
 
 private lemma card_filter_lt_fin {n k : ℕ} (hk : k ≤ n) :
     #(univ.filter fun j : Fin n ↦ j.val < k) = k := by
-  let e : Fin k → Fin n := fun j ↦ ⟨j.val, lt_of_lt_of_le j.2 hk⟩
+  let e : Fin k → Fin n := fun j ↦ ⟨j.val, lt_of_lt_of_le j.isLt hk⟩
   have hEq : (univ.filter fun j : Fin n ↦ j.val < k) = univ.image e := by
     ext j
     simp only [mem_filter, mem_univ, true_and, mem_image, e]
-    exact ⟨fun hj ↦ ⟨⟨j.val, hj⟩, Fin.ext rfl⟩, fun ⟨a, ha⟩ ↦ ha ▸ a.2⟩
+    exact ⟨fun hj ↦ ⟨⟨j.val, hj⟩, Fin.ext rfl⟩, fun ⟨a, ha⟩ ↦ ha ▸ a.isLt⟩
   have he_inj : Function.Injective e := fun _ _ h ↦ Fin.ext (congrArg (Fin.val : Fin n → ℕ) h)
   rw [hEq, card_image_of_injective _ he_inj, card_fin]
 

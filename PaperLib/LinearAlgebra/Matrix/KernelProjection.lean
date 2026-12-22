@@ -98,6 +98,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   Springer, Chapters 1 and 2, ISBN 978-0-387-00293-4.
 * R. A. Horn and C. R. Johnson, *Matrix Analysis* (2013), Cambridge University Press, Chapters 0, 5,
   and 7 (§7.3), ISBN 978-0-521-54823-6.
+* Lorenzo Fiaschi, Marco Cococcioni, *Informed deep hierarchical classification: a non-standard
+  analysis inspired approach*, arXiv:2409.16956 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -366,8 +368,9 @@ variable {p m R : Type*} [Field R] [PartialOrder R] [StarRing R] [StarOrderedRin
 theorem rank_add_rank_kernelProj (A : Matrix p m R) :
     A.rank + A.kernelProj.rank = Fintype.card m := by
   have hkr : A.kernelProj.rank = Module.finrank R (LinearMap.ker A.mulVecLin) := by
-    rw [Matrix.rank, range_mulVecLin_kernelProj_eq_ker]
-  rw [Matrix.rank, hkr, LinearMap.finrank_range_add_finrank_ker, Module.finrank_fintype_fun_eq_card]
+    rw [← Matrix.finrank_range_mulVecLin, range_mulVecLin_kernelProj_eq_ker]
+  rw [← Matrix.finrank_range_mulVecLin, hkr, LinearMap.finrank_range_add_finrank_ker,
+    Module.finrank_fintype_fun_eq_card]
 
 /-- Exact rank formula for the kernel projection: `A.kernelProj.rank = Fintype.card m - A.rank`. -/
 theorem rank_kernelProj (A : Matrix p m R) :

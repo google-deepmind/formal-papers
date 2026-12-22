@@ -36,6 +36,12 @@ domination, cover graphs, bipartite covers, correspondence covers, and list cove
   `SimpleGraph.IsCorrespondenceCoverGraph`, `SimpleGraph.IsListCoverGraph`.
 - `SimpleGraph.maximalListCoverGraph`, `SimpleGraph.listCoverPartition`,
   `SimpleGraph.minCoveredGraph`.
+
+## References
+
+* Stijn Cambie, Penny Haxell, Ross J. Kang, Ronen Wdowinski, *A precise condition for
+  independent transversals in bipartite covers*, arXiv:2308.14778 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -406,7 +412,7 @@ theorem ncard_inter_edgeEndpoints_le_of_isBipartiteWith [Finite W] {H : SimpleGr
         rcases Sym2.mem_iff.mp hxe with rfl | rfl
         · exact (Set.disjoint_left.mp hbip.disjoint hxA hb).elim
         · rfl
-  choose f hf using fun e : {e // e ∈ Z} ↦ huniq e.1 e.2
+  choose f hf using fun e : {e // e ∈ Z} ↦ huniq e.val e.property
   let S := {x : W | ∃ e ∈ Z, x ∈ e} ∩ A
   let Sfin := (Set.toFinite S).toFinset
   have hsub : Sfin ⊆ Z.attach.image f := by

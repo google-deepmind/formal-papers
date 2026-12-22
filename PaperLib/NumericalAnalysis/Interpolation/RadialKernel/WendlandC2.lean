@@ -74,6 +74,9 @@ inner-product spaces:
   minimal degree*, Adv. Comput. Math. 4 (1995), 389–396.
 * H. Wendland, *Scattered Data Approximation*, Cambridge Monographs on Applied and Computational
   Mathematics, Vol. 17, Cambridge University Press, 2004, Theorem 9.13 and Corollary 9.14.
+* Santosh Mohan Rajkumar, Dibyasri Barman, Kumar Vikram Singh, Debdipta Goswami, *On Data-Driven
+  Koopman Representations of Nonlinear Delay Differential Equations*, arXiv:2604.03086 (2026)
+  (source licensed under CC BY 4.0).
 
 ## Formalization notes
 
@@ -657,8 +660,8 @@ private lemma contDiff_one_truncPow_mul_innerSL {ℓ : ℕ} (hℓ : 3 ≤ ℓ) :
         ((by fun_prop : Continuous
           fun v : V ↦ ((ℓ - 1 : ℕ) : ℝ) * max (1 - ‖v‖) 0 ^ (ℓ - 2)).continuousAt).mul
           (continuous_norm.continuousAt.inv₀ (norm_ne_zero_iff.mpr hw))
-      exact (ContinuousLinearMap.smulRightL ℝ V (V →L[ℝ] ℝ)).isBoundedBilinearMap
-        |>.continuous.continuousAt.comp
+      exact (isBoundedBilinearMap_smulRight (𝕜 := ℝ) (E := V) (F := V →L[ℝ] ℝ)).continuous
+        |>.continuousAt.comp
           ((hscalar.smul L₀.continuous.continuousAt).prodMk L₀.continuous.continuousAt)
   exact contDiff_one_iff_fderiv.mpr
     ⟨fun w ↦ (hH_deriv w).differentiableAt, (funext fun w ↦ (hH_deriv w).fderiv) ▸ hDH_cont⟩

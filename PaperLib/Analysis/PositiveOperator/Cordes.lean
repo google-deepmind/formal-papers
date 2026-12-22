@@ -37,6 +37,11 @@ This module establishes spectral-radius commutativity and Cordes' operator-power
 * `ContinuousLinearMap.norm_rpow_comp_rpow_le`
 * `ContinuousLinearMap.exists_rpow_two_not_le_finTwo`
 * `ContinuousLinearMap.exists_norm_rpow_two_comp_gt_finTwo`
+
+## References
+
+* Farzaneh Pouladi Najafabadi, Hamid Reza Moradi, *Advanced Refinements of Numerical Radius
+  Inequalities*, arXiv:2011.08443 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

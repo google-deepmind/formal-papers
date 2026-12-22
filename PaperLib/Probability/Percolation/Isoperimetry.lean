@@ -48,6 +48,12 @@ percolation on arbitrary and locally finite graphs:
   `SimpleGraph.hasTouchLowerBound_natGridGraph_one`,
   `SimpleGraph.not_hasTouchLowerBound_natGridGraph_zero`: touch lower bounds and quadrant-grid
   witnesses.
+
+## References
+
+* Sahar Diskin, Lyuben Lichev, Ritvik Ramanan Radhakrishnan, Benny Sudakov, Laury Verhoeven,
+  *Anchored isoperimetry in percolation*, arXiv:2610.38941 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -170,7 +176,7 @@ private lemma crosses_union_inter_bounds (e : Sym2 V) (S T : Set V) :
       (e.Crosses (S ∪ T) → e.Crosses (S ∩ T) → e.Crosses S ∧ e.Crosses T) := by
   classical
   have hsub := Sym2.ite_crosses_union_add_ite_crosses_inter_le e (1 : ℕ)
-    (fun _ ↦ Nat.zero_le 1) S T
+    (fun _ ↦ Nat.zero_le (1 + 1)) S T
   by_cases hU : e.Crosses (S ∪ T) <;> by_cases hI : e.Crosses (S ∩ T) <;>
     by_cases hS : e.Crosses S <;> by_cases hT : e.Crosses T <;>
     simp_all
@@ -233,8 +239,8 @@ theorem encard_edgeBoundarySet_induce_cluster_eq (H : SimpleGraph V) (o : V)
       refine Sym2.ind (fun x y hxy hmap ↦ ?_) e' he' heq
       rw [mem_edgeBoundarySet_mk] at hxy
       rw [Sym2.map_mk] at hmap
-      have hcr : (x.1 ∈ Subtype.val '' W ∧ y.1 ∉ Subtype.val '' W) ∨
-          (y.1 ∈ Subtype.val '' W ∧ x.1 ∉ Subtype.val '' W) :=
+      have hcr : (x.val ∈ Subtype.val '' W ∧ y.val ∉ Subtype.val '' W) ∨
+          (y.val ∈ Subtype.val '' W ∧ x.val ∉ Subtype.val '' W) :=
         hxy.2.imp
           (fun ⟨hx, hy⟩ ↦ ⟨⟨x, hx, rfl⟩, fun ⟨z, hz, hzy⟩ ↦ hy (Subtype.ext hzy ▸ hz)⟩)
           (fun ⟨hy, hx⟩ ↦ ⟨⟨y, hy, rfl⟩, fun ⟨z, hz, hzx⟩ ↦ hx (Subtype.ext hzx ▸ hz)⟩)
@@ -242,10 +248,10 @@ theorem encard_edgeBoundarySet_induce_cluster_eq (H : SimpleGraph V) (o : V)
       · exact ⟨hxy.1, hcr⟩
       · exact ⟨hxy.1.symm, hcr.symm⟩
     · rintro ⟨hadj, ⟨⟨x, hxW, rfl⟩, hv⟩ | ⟨⟨y, hyW, rfl⟩, hu⟩⟩
-      · let y : C := ⟨v, x.2.trans hadj.reachable⟩
+      · let y : C := ⟨v, x.property.trans hadj.reachable⟩
         refine ⟨s(x, y), (mem_edgeBoundarySet_mk _ W x y).mpr
           ⟨hadj, Or.inl ⟨hxW, fun hyW ↦ hv ⟨y, hyW, rfl⟩⟩⟩, rfl⟩
-      · let x : C := ⟨u, y.2.trans hadj.symm.reachable⟩
+      · let x : C := ⟨u, y.property.trans hadj.symm.reachable⟩
         refine ⟨s(x, y), (mem_edgeBoundarySet_mk _ W x y).mpr
           ⟨hadj, Or.inr ⟨hyW, fun hxW ↦ hu ⟨x, hxW, rfl⟩⟩⟩, rfl⟩
   rw [← himg, (Sym2.map.injective Subtype.val_injective).encard_image]
@@ -261,7 +267,7 @@ theorem ncard_edgeBoundarySet_induce_cluster_eq (H : SimpleGraph V) (o : V)
 private noncomputable def induceInduceIso (H : SimpleGraph V) (C : Set V) (W : Set C) :
     (H.induce C).induce W ≃g H.induce (Subtype.val '' W) :=
   { toEquiv := Equiv.ofBijective
-      (fun x : W ↦ (⟨x.1.1, ⟨x.1, x.2, rfl⟩⟩ : (Subtype.val '' W : Set V)))
+      (fun x : W ↦ (⟨x.val.val, ⟨x.val, x.property, rfl⟩⟩ : (Subtype.val '' W : Set V)))
       ⟨fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg Subtype.val h : _)),
        fun ⟨_, x, hxW, rfl⟩ ↦ ⟨⟨x, hxW⟩, rfl⟩⟩
     map_rel_iff' := Iff.rfl }
@@ -398,7 +404,7 @@ private lemma connected_induce_insert {H : SimpleGraph V} {W : Set V}
     (hconnW : (H.induce W).Connected) {u v : V} (hu : u ∈ W) (hadj : H.Adj u v) :
     (H.induce (insert v W)).Connected := by
   let inc : H.induce W →g H.induce (insert v W) :=
-    ⟨fun x ↦ ⟨x.1, Set.mem_insert_of_mem v x.2⟩, fun h ↦ h⟩
+    ⟨fun x ↦ ⟨x.val, Set.mem_insert_of_mem v x.property⟩, fun h ↦ h⟩
   let u' : (insert v W : Set V) := ⟨u, Set.mem_insert_of_mem v hu⟩
   have hto : ∀ x : (insert v W : Set V), (H.induce (insert v W)).Reachable x u' := fun ⟨x, hx⟩ ↦ by
     rcases Set.mem_insert_iff.mp hx with hxv | hxW
@@ -415,8 +421,8 @@ theorem exists_finite_connected_supset_card_ge {H : SimpleGraph V} [Infinite V]
   | zero =>
     refine ⟨{o}, Set.mem_singleton o, Connected.mk fun x y ↦ ?_, Set.finite_singleton o,
       Nat.zero_le _⟩
-    have hxy : x = y := Subtype.ext ((Set.mem_singleton_iff.mp x.2).trans
-      (Set.mem_singleton_iff.mp y.2).symm)
+    have hxy : x = y := Subtype.ext ((Set.mem_singleton_iff.mp x.property).trans
+      (Set.mem_singleton_iff.mp y.property).symm)
     rw [hxy]
   | succ k ih =>
     obtain ⟨W, hoW, hconnW, hWfin, hk⟩ := ih
@@ -661,9 +667,9 @@ private lemma induce_compl_bondOpenGraph_eq_of_eqOn_outsideEdgeSet {ω₁ ω₂ 
   ext x y
   simp only [induce_adj, bondOpenGraph_adj]
   refine exists_congr fun hadj ↦ ?_
-  have hout : (⟨s(x.1, y.1), G.mem_edgeSet.mpr hadj⟩ : G.edgeSet) ∈ G.outsideEdgeSet S := by
+  have hout : (⟨s(x.val, y.val), G.mem_edgeSet.mpr hadj⟩ : G.edgeSet) ∈ G.outsideEdgeSet S := by
     intro u hu; rcases Sym2.mem_iff.mp hu with rfl | rfl
-    exacts [x.2, y.2]
+    exacts [x.property, y.property]
   rw [h _ hout]
 
 /-- `bondInfInCompl` depends only on the configuration restricted to `G.outsideEdgeSet S`. -/
@@ -715,7 +721,7 @@ private lemma measurableSet_reachable_induce_compl [Countable V] (S : Set V) (x 
           ((G.bondOpenGraph ω).induce (Sᶜ : Set V)).Adj (w j.castSucc) (w j.succ)} by
     ext ω; simp only [Set.mem_ofPred_eq, hiff, Set.mem_iUnion, Set.mem_iInter, exists_prop]]
   refine .iUnion fun _ ↦ .iUnion fun w ↦ .iUnion fun _ ↦ .iUnion fun _ ↦ .iInter fun j ↦ ?_
-  by_cases hadj : G.Adj (w j.castSucc).1 (w j.succ).1
+  by_cases hadj : G.Adj (w j.castSucc).val (w j.succ).val
   · simp only [induce_adj, bondOpenGraph_adj, hadj, exists_true_left]
     exact (measurableSet_singleton true).preimage (measurable_pi_apply _)
   · simp [hadj]
@@ -856,7 +862,7 @@ theorem setIsoperimetricProfile_le_bondTouches_true (G : SimpleGraph V) [G.Local
   classical
   let H : SimpleGraph (Sᶜ : Set V) := G.induce (Sᶜ : Set V)
   let N : Set (Sᶜ : Set V) :=
-    {v : (Sᶜ : Set V) | (∃ u ∈ S, G.Adj u v.1) ∧ {w : (Sᶜ : Set V) | H.Reachable v w}.Finite}
+    {v : (Sᶜ : Set V) | (∃ u ∈ S, G.Adj u v.val) ∧ {w : (Sᶜ : Set V) | H.Reachable v w}.Finite}
   have hNfin : N.Finite := by
     have hnb : (⋃ u ∈ S, G.neighborSet u).Finite :=
       hS.biUnion fun u _ ↦ Set.toFinite (G.neighborSet u)
@@ -961,9 +967,9 @@ theorem not_hasTouchLowerBound_zero (G : SimpleGraph V) [G.LocallyFinite]
       | nil => exact False.elim (hne rfl)
       | @cons _ z _ hadj_vz _ =>
         obtain ⟨hadjG, hωopen⟩ := hadj_vz
-        let e' : G.edgeSet := ⟨s(v, z.1), G.mem_edgeSet.mpr hadjG⟩
+        let e' : G.edgeSet := ⟨s(v, z.val), G.mem_edgeSet.mpr hadjG⟩
         refine Set.mem_iUnion₂.mpr ⟨e', (Set.Finite.mem_toFinset hEfin).mpr ?_, hωopen⟩
-        exact ⟨u, hu, v, hadj_uv, Sym2.mem_mk_left v z.1⟩
+        exact ⟨u, hu, v, hadj_uv, Sym2.mem_mk_left v z.val⟩
     have hB0 : G.bondMeasure 0 B = 0 := by
       rw [bondMeasure_def, bernoulliHomMeasure_zero, Measure.dirac_apply' _ hBmeas,
         Set.indicator_of_notMem]
@@ -1042,20 +1048,20 @@ theorem le_setIsoperimetricProfile_natGridGraph_box (m : ℕ) :
   | zero => exact Nat.zero_le _
   | succ m =>
     refine natGridGraph.le_setIsoperimetricProfile (Finset.finite_toSet _) fun W hW hSW ↦ ?_
-    have hex : ∀ i : Fin (m + 1), ∃ k : ℕ, (k, i.1) ∈ W ∧ (k + 1, i.1) ∉ W := fun i ↦ by
-      have h0W : (0, i.1) ∈ W := hSW (by simp [i.2])
-      have hnot_all : ∃ n : ℕ, (n, i.1) ∉ W := by
+    have hex : ∀ i : Fin (m + 1), ∃ k : ℕ, (k, i.val) ∈ W ∧ (k + 1, i.val) ∉ W := fun i ↦ by
+      have h0W : (0, i.val) ∈ W := hSW (by simp [i.isLt])
+      have hnot_all : ∃ n : ℕ, (n, i.val) ∉ W := by
         by_contra! hall
         exact Set.infinite_range_of_injective (fun a b h ↦ by simpa using h :
-          Function.Injective fun n : ℕ ↦ (n, i.1)) (hW.subset fun _ ⟨n, hn⟩ ↦ hn ▸ hall n)
+          Function.Injective fun n : ℕ ↦ (n, i.val)) (hW.subset fun _ ⟨n, hn⟩ ↦ hn ▸ hall n)
       let n₀ := Nat.find hnot_all
-      have hn₀ : (n₀, i.1) ∉ W := Nat.find_spec hnot_all
+      have hn₀ : (n₀, i.val) ∉ W := Nat.find_spec hnot_all
       have hn₀_pos : 0 < n₀ := Nat.pos_of_ne_zero fun h0 ↦ hn₀ (h0 ▸ h0W)
       refine ⟨n₀ - 1, ?_, by rwa [Nat.sub_add_cancel hn₀_pos]⟩
       by_contra hnot
       exact Nat.find_min hnot_all (Nat.sub_lt hn₀_pos Nat.zero_lt_one) hnot
     choose k hk using hex
-    let f : Fin (m + 1) → Sym2 (ℕ × ℕ) := fun i ↦ s((k i, i.1), (k i + 1, i.1))
+    let f : Fin (m + 1) → Sym2 (ℕ × ℕ) := fun i ↦ s((k i, i.val), (k i + 1, i.val))
     have hf_sub : Set.range f ⊆ natGridGraph.edgeBoundarySet W := by
       rintro _ ⟨i, rfl⟩
       exact (natGridGraph.mem_edgeBoundarySet_mk W _ _).mpr

@@ -58,6 +58,11 @@ power weights `‖x‖ ^ a * √(‖x‖ ^ 2 + ‖y‖ ^ 2) ^ b`.
   `MeasureTheory.locallyIntegrable_prod_norm_rpow_real_neg_half`,
   `MeasureTheory.not_locallyIntegrable_prod_norm_rpow_real_neg_one`: sharp ball and local
   integrability criteria for `‖p.1‖ ^ a * √(‖p.1‖ ^ 2 + ‖p.2‖ ^ 2) ^ b`, with boundary witnesses.
+
+## References
+
+* Xia Huang, Dong Ye, *On Sharp Anisotropic Hardy Inequalities*, arXiv:2411.12322 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -401,25 +406,25 @@ theorem lintegral_fun_norm_volume {g : ℝ → ℝ≥0∞} (hg : Measurable g) :
     ∫⁻ x : E, g ‖x‖ =
       ENNReal.ofReal (TauCeti.roundSphereVolume (Module.finrank ℝ E - 1)) *
         ∫⁻ s in Set.Ioi (0 : ℝ), ENNReal.ofReal (s ^ (Module.finrank ℝ E - 1)) * g s := by
-  have hmeas_snd : Measurable (fun p : Metric.sphere (0 : E) 1 × Set.Ioi (0 : ℝ) ↦ g p.2.1) :=
-    hg.comp (measurable_subtype_coe.comp measurable_snd)
+  have hmeas_snd : Measurable (fun p : Metric.sphere (0 : E) 1 × Set.Ioi (0 : ℝ) ↦ g p.2.val) :=
+    hg.comp (measurable_subtypeVal.comp measurable_snd)
   calc
     ∫⁻ x : E, g ‖x‖ = ∫⁻ x in ({(0 : E)}ᶜ : Set E), g ‖x‖ := by
       rw [restrict_compl_singleton]
-    _ = ∫⁻ x : ({(0 : E)}ᶜ : Set E), g ‖x.1‖ ∂((volume : Measure E).comap Subtype.val) :=
+    _ = ∫⁻ x : ({(0 : E)}ᶜ : Set E), g ‖x.val‖ ∂((volume : Measure E).comap Subtype.val) :=
       (lintegral_subtype_comap (measurableSet_singleton (0 : E)).compl (fun x ↦ g ‖x‖)).symm
-    _ = ∫⁻ p : Metric.sphere (0 : E) 1 × Set.Ioi (0 : ℝ), g p.2.1
+    _ = ∫⁻ p : Metric.sphere (0 : E) 1 × Set.Ioi (0 : ℝ), g p.2.val
           ∂((volume : Measure E).toSphere.prod
             (Measure.volumeIoiPow (Module.finrank ℝ E - 1))) := by
       simpa [Function.comp_def] using
         ((volume : Measure E).measurePreserving_homeomorphUnitSphereProd.lintegral_comp_emb
-          (Homeomorph.measurableEmbedding _) (fun p ↦ g p.2.1))
+          (Homeomorph.measurableEmbedding _) (fun p ↦ g p.2.val))
     _ = ∫⁻ _ : Metric.sphere (0 : E) 1,
-          (∫⁻ s : Set.Ioi (0 : ℝ), g s.1 ∂Measure.volumeIoiPow (Module.finrank ℝ E - 1))
+          (∫⁻ s : Set.Ioi (0 : ℝ), g s.val ∂Measure.volumeIoiPow (Module.finrank ℝ E - 1))
           ∂(volume : Measure E).toSphere :=
       lintegral_prod _ hmeas_snd.aemeasurable
     _ = (volume : Measure E).toSphere Set.univ *
-          ∫⁻ s : Set.Ioi (0 : ℝ), g s.1 ∂Measure.volumeIoiPow (Module.finrank ℝ E - 1) := by
+          ∫⁻ s : Set.Ioi (0 : ℝ), g s.val ∂Measure.volumeIoiPow (Module.finrank ℝ E - 1) := by
       rw [lintegral_const, mul_comm]
     _ = ENNReal.ofReal (TauCeti.roundSphereVolume (Module.finrank ℝ E - 1)) *
           ∫⁻ s in Set.Ioi (0 : ℝ), ENNReal.ofReal (s ^ (Module.finrank ℝ E - 1)) * g s := by
@@ -427,9 +432,9 @@ theorem lintegral_fun_norm_volume {g : ℝ → ℝ≥0∞} (hg : Measurable g) :
       congr 1
       have hwd := lintegral_withDensity_eq_lintegral_mul
         ((volume : Measure ℝ).comap Subtype.val)
-        (f := fun r : Set.Ioi (0 : ℝ) ↦ ENNReal.ofReal (r.1 ^ (Module.finrank ℝ E - 1)))
-        ((measurable_subtype_coe.pow_const _).ennreal_ofReal)
-        (g := fun s : Set.Ioi (0 : ℝ) ↦ g s.1) (hg.comp measurable_subtype_coe)
+        (f := fun r : Set.Ioi (0 : ℝ) ↦ ENNReal.ofReal (r.val ^ (Module.finrank ℝ E - 1)))
+        ((measurable_subtypeVal.pow_const _).ennreal_ofReal)
+        (g := fun s : Set.Ioi (0 : ℝ) ↦ g s.val) (hg.comp measurable_subtypeVal)
       rw [hwd]
       exact lintegral_subtype_comap measurableSet_Ioi
         (fun s : ℝ ↦ ENNReal.ofReal (s ^ (Module.finrank ℝ E - 1)) * g s)

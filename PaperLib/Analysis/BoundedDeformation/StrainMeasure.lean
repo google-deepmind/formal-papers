@@ -48,7 +48,6 @@ for every `φ ∈ 𝓓^{1}(Ω, ℝ)` and all `j, k : Fin n`.
   `MeasureTheory.VectorMeasure.variation_matrixSymmPart_le`, and
   `MeasureTheory.VectorMeasure.isFiniteMeasure_variation_matrix`.
 * `MeasureTheory.VectorMeasure.variation_withDensityᵥ_const`,
-  `MeasureTheory.VectorMeasure.variation_withDensityᵥ_le`,
   `MeasureTheory.VectorMeasure.matrixEntry_withDensityᵥ`,
   `MeasureTheory.VectorMeasure.withDensityᵥ_restrict`,
   `MeasureTheory.VectorMeasure.restrict_withDensityᵥ`: variation, entry extraction, and
@@ -65,6 +64,11 @@ for every `φ ∈ 𝓓^{1}(Ω, ℝ)` and all `j, k : Fin n`.
   deformation `BD(Ω)`, seminorm properties, inclusion `BV(Ω; ℝⁿ) ⊆ BD(Ω)`
   (`MeasureTheory.HasDistributionalDeriv.hasSymmDeriv`, `MeasureTheory.MemBVVec.memBD`,
   `MeasureTheory.symmDeriv_variation_le_distributionalDeriv_variation`), and nontrivial witnesses.
+
+## References
+
+* Panu Lahti, Quoc-Hung Nguyen, *Functions of bounded variation are not dense in the Strong BD
+  Norm*, arXiv:2610.21343 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -331,12 +335,6 @@ theorem variation_withDensityᵥ_const [NormedAddCommGroup E] [NormedSpace ℝ E
     (ν.withDensityᵥ (fun _ ↦ P)).variation = ‖P‖ₑ • ν := by
   rw [Measure.variation_withDensityᵥ (integrable_const P), withDensity_const]
 
-/-- The variation of `ν.withDensityᵥ H` is bounded above by `ν.withDensity (fun x ↦ ‖H x‖ₑ)`. -/
-theorem variation_withDensityᵥ_le [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (ν : Measure α) (H : α → E) :
-    (ν.withDensityᵥ H).variation ≤ ν.withDensity (fun x ↦ ‖H x‖ₑ) :=
-  Measure.variation_withDensityᵥ_le ν H
-
 /-- Extracting a matrix entry commutes with `Measure.withDensityᵥ` for integrable matrix
 densities. -/
 theorem matrixEntry_withDensityᵥ {N n : ℕ} {ν : Measure α}
@@ -403,9 +401,9 @@ private lemma exists_continuous_extension_of_compactlySupported
   classical
   let g : EuclideanSpace ℝ (Fin n) → ℝ := fun x ↦ if hx : x ∈ Ω then f ⟨x, hx⟩ else 0
   let K : Set (EuclideanSpace ℝ (Fin n)) := Subtype.val '' tsupport (f : Ω → ℝ)
-  have hK : IsCompact K := f.hasCompactSupport.isCompact.image continuous_subtype_val
-  have hKΩ : K ⊆ Ω := by rintro _ ⟨x, -, rfl⟩; exact x.2
-  have hg_eq : ∀ x : Ω, g x = f x := fun x ↦ by simp [g, x.2]
+  have hK : IsCompact K := f.hasCompactSupport.isCompact.image continuous_subtypeVal
+  have hKΩ : K ⊆ Ω := by rintro _ ⟨x, -, rfl⟩; exact x.property
+  have hg_eq : ∀ x : Ω, g x = f x := fun x ↦ by simp [g, x.property]
   have hg_zero : ∀ x ∉ K, g x = 0 := fun x hx ↦ by
     by_cases hxΩ : x ∈ Ω
     · simp only [g, hxΩ, ↓reduceDIte]
@@ -452,7 +450,7 @@ theorem eq_zero_of_forall_testFunction_integral_eq_zero
   rw [sub_zero, hsub]
   refine (norm_integral_le_of_norm_le_const (C := ε)
     (Filter.Eventually.of_forall fun x ↦ ?_)).trans_eq (by ring)
-  have hx := hdist x.1
+  have hx := hdist x.val
   rw [hg_eq x, dist_comm, Real.dist_eq] at hx
   simpa [Real.norm_eq_abs] using hx
 
@@ -566,7 +564,7 @@ private lemma norm_sub_vectorMeasure_integral_testFunction_le
     (VectorMeasure.integrable_testFunction_signed σ ψ)
     (VectorMeasure.integrable_testFunction_signed σ φ)]
   refine VectorMeasure.norm_integral_le_of_norm_le_const (Filter.Eventually.of_forall fun x ↦ ?_)
-  have hx := hf x.1
+  have hx := hf x.val
   rw [dist_comm, Real.dist_eq] at hx
   simpa [Real.norm_eq_abs] using hx
 
@@ -1179,7 +1177,8 @@ theorem exists_memBVVec_finTwo :
           fun hmem ↦ hx (φ.tsupport_subset hmem)] with y hy
         exact image_eq_zero_of_notMem_tsupport hy
       exact (((hasFDerivAt_const (0 : ℝ) x).congr_of_eventuallyEq h0).hasLineDerivAt _).lineDeriv
-    rw [hset, TestFunction.integral_lineDeriv_eq_zero φ (EuclideanSpace.single j 1), mul_zero]
+    rw [hset, TestFunction.integral_lineDeriv_eq_zero φ le_top (EuclideanSpace.single j 1),
+      mul_zero]
 
 /-- Positive witness for `MemBD` on `EuclideanSpace ℝ (Fin 2)`: there is a nonzero field in `BD`
 (inherited from `BV ⊆ BD`). -/

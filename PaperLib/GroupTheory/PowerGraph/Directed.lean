@@ -31,6 +31,11 @@ isomorphic undirected power graphs, then they have isomorphic directed power gra
   `MulEquiv.directedPowerGraphIso_trans`.
 - `Group.nonempty_directedPowerGraphIso_of_powerGraphIso`.
 - `Group.directedPowerGraph_adj_zmod_four`, `Group.not_directedPowerGraph_adj_dihedral_four`.
+
+## References
+
+* Arthur Fernandes, Claudio Qureshi, Lucas Reis, Sávio Ribas, *On a class of combinatorial group
+  invariants*, arXiv:2609.20516 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -413,7 +418,7 @@ private lemma isPrimePow_of_closedNhd_eq_of_lt [Finite G] {x y : G} (hx1 : x ≠
     · exact h
     · have hle := (Nat.factorization_le_iff_dvd (pow_ne_zero a hr.ne_zero) (orderOf_pos x).ne').mpr
         (hzord ▸ orderOf_dvd_of_mem_zpowers h) r
-      rw [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul, hr.factorization_self,
+      rw [Nat.factorization_pow, smul_apply, smul_eq_mul, hr.factorization_self,
         mul_one] at hle; omega
   have hxdvd_ra : orderOf x ∣ r ^ a := hzord ▸ orderOf_dvd_of_mem_zpowers hxz
   have hrdvd_x : r ∣ orderOf x := by
@@ -575,7 +580,7 @@ private lemma univVerts_eq_singleton_or_pair_of_not_isCyclic [Finite G] (hnc : �
       exact hk ▸ dvd_pow_self p (by rintro rfl; rw [pow_zero] at hk; omega)
     obtain ⟨abar_sub, habar_ord_sub⟩ :=
       exists_prime_orderOf_dvd_card' (G := Subgroup.center Q) p hZcard
-    let abar : Q := abar_sub.1
+    let abar : Q := abar_sub.val
     have habar_ord : orderOf abar = p := (Subgroup.orderOf_coe abar_sub).trans habar_ord_sub
     have hex_bbar : ∃ bbar : Q, orderOf bbar = p ∧ bbar ∉ Subgroup.zpowers abar := by
       by_contra huniq; push Not at huniq
@@ -652,7 +657,7 @@ private lemma univVerts_eq_singleton_or_pair_of_not_isCyclic [Finite G] (hnc : �
     have hxw := (mem_univVerts_iff.mp hx w).resolve_right hw_notN
     have hcZ : c ∈ Subgroup.center G := hNleZ ((hkerπ c).mp (by
       have hcomm : (π b)⁻¹ * π a = π a * (π b)⁻¹ :=
-        Subgroup.mem_center_iff.mp (Subgroup.zpowers_le.mpr abar_sub.2 hpia_mem) (π b)⁻¹
+        Subgroup.mem_center_iff.mp (Subgroup.zpowers_le.mpr abar_sub.property hpia_mem) (π b)⁻¹
       simp only [c, map_mul, map_inv]; rw [hcomm]; group))
     have hba : b⁻¹ * a = c * a * b⁻¹ := by simp [c, mul_assoc]
     have hca : c * a = a * c := (Subgroup.mem_center_iff.mp hcZ a).symm
@@ -1146,11 +1151,12 @@ private noncomputable def equivOfFiniteNatCardEq {α β : Type*} [Finite α] [Fi
 
 private lemma card_annulus_slice [Finite G] {S : Set G} {y : G} {m l d : ℕ} (hy : orderOf y = m)
     (hS : S = {u : G | u ∈ Subgroup.zpowers y ∧ l ≤ orderOf u}) :
-    Nat.card {u : S // orderOf u.1 = d} = if d ∣ m ∧ l ≤ d then d.totient else 0 := by
+    Nat.card {u : S // orderOf u.val = d} = if d ∣ m ∧ l ≤ d then d.totient else 0 := by
   classical
-  have hbij : Nat.card {u : S // orderOf u.1 = d} = ({u : G | u ∈ S ∧ orderOf u = d}).ncard := by
+  have hbij : Nat.card {u : S // orderOf u.val = d} = ({u : G | u ∈ S ∧ orderOf u = d}).ncard := by
     rw [← Nat.card_coe_set_eq]
-    exact Nat.card_congr ⟨fun u ↦ ⟨u.1.1, u.1.2, u.2⟩, fun u ↦ ⟨⟨u.1, u.2.1⟩, u.2.2⟩,
+    exact Nat.card_congr ⟨fun u ↦ ⟨u.val.val, u.val.property, u.property⟩, fun u ↦ ⟨⟨u.val,
+        u.property.1⟩, u.property.2⟩,
       fun _ ↦ rfl, fun _ ↦ rfl⟩
   rw [hbij]; split_ifs with hd
   · have heq : {u : G | u ∈ S ∧ orderOf u = d} =
@@ -1167,7 +1173,8 @@ private lemma exists_twinClass_directed_equiv [Finite G] [Finite H]
     (hncG : ¬ IsCyclic G) (hncH : ¬ IsCyclic H) (φ : powerGraph G ≃g powerGraph H) (x₀ : G) :
     ∃ f : twinClass G x₀ ≃ twinClass H (φ x₀),
       ∀ u v : twinClass G x₀,
-        (directedPowerGraph G).Adj u.1 v.1 ↔ (directedPowerGraph H).Adj (f u).1 (f v).1 := by
+        (directedPowerGraph G).Adj u.val v.val ↔
+            (directedPowerGraph H).Adj (f u).val (f v).val := by
   classical
   have hcard_eq : (twinClass G x₀).ncard = (twinClass H (φ x₀)).ncard := by
     rw [← image_twinClass φ, Set.ncard_image_of_injective _ φ.injective]
@@ -1179,10 +1186,10 @@ private lemma exists_twinClass_directed_equiv [Finite G] [Finite H]
       rw [← image_univVerts φ, Set.ncard_image_of_injective _ φ.injective]
     rcases univVerts_eq_singleton_or_pair_of_not_isCyclic hncG with h1G | ⟨zG, hzG_ord, h2G, -⟩
     · rcases univVerts_eq_singleton_or_pair_of_not_isCyclic hncH with h1H | ⟨zH, hzH_ord, h2H, -⟩
-      · have hmemG : ∀ u : twinClass G x₀, u.1 = 1 := fun u ↦
-          Set.mem_singleton_iff.mp ((Set.ext_iff.mp (hCG.trans h1G) u.1).mp u.2)
-        have hmemH : ∀ v : twinClass H (φ x₀), v.1 = 1 := fun v ↦
-          Set.mem_singleton_iff.mp ((Set.ext_iff.mp (hCH.trans h1H) v.1).mp v.2)
+      · have hmemG : ∀ u : twinClass G x₀, u.val = 1 := fun u ↦
+          Set.mem_singleton_iff.mp ((Set.ext_iff.mp (hCG.trans h1G) u.val).mp u.property)
+        have hmemH : ∀ v : twinClass H (φ x₀), v.val = 1 := fun v ↦
+          Set.mem_singleton_iff.mp ((Set.ext_iff.mp (hCH.trans h1H) v.val).mp v.property)
         exact ⟨⟨fun _ ↦ ⟨1, hCH.symm ▸ one_mem_univVerts⟩,
           fun _ ↦ ⟨1, hCG.symm ▸ one_mem_univVerts⟩,
           fun u ↦ Subtype.ext (hmemG u).symm, fun v ↦ Subtype.ext (hmemH v).symm⟩, fun u v ↦ by
@@ -1196,14 +1203,14 @@ private lemma exists_twinClass_directed_equiv [Finite G] [Finite H]
         rw [h2G, h1H, Set.ncard_pair hzG1.symm, Set.ncard_singleton] at hUcard; omega
       · have hzG1 : zG ≠ 1 := fun h ↦ by rw [h, orderOf_one] at hzG_ord; omega
         have hzH1 : zH ≠ 1 := fun h ↦ by rw [h, orderOf_one] at hzH_ord; omega
-        have hcasesG : ∀ u : twinClass G x₀, u.1 = 1 ∨ u.1 = zG := fun u ↦
-          (Set.ext_iff.mp (hCG.trans h2G) u.1).mp u.2
-        have hcasesH : ∀ v : twinClass H (φ x₀), v.1 = 1 ∨ v.1 = zH := fun v ↦
-          (Set.ext_iff.mp (hCH.trans h2H) v.1).mp v.2
+        have hcasesG : ∀ u : twinClass G x₀, u.val = 1 ∨ u.val = zG := fun u ↦
+          (Set.ext_iff.mp (hCG.trans h2G) u.val).mp u.property
+        have hcasesH : ∀ v : twinClass H (φ x₀), v.val = 1 ∨ v.val = zH := fun v ↦
+          (Set.ext_iff.mp (hCH.trans h2H) v.val).mp v.property
         let f : twinClass G x₀ ≃ twinClass H (φ x₀) :=
-          ⟨fun u ↦ if u.1 = 1 then ⟨1, hCH.symm ▸ one_mem_univVerts⟩
+          ⟨fun u ↦ if u.val = 1 then ⟨1, hCH.symm ▸ one_mem_univVerts⟩
               else ⟨zH, hCH.symm ▸ h2H.symm ▸ .inr rfl⟩,
-           fun v ↦ if v.1 = 1 then ⟨1, hCG.symm ▸ one_mem_univVerts⟩
+           fun v ↦ if v.val = 1 then ⟨1, hCG.symm ▸ one_mem_univVerts⟩
               else ⟨zG, hCG.symm ▸ h2G.symm ▸ .inr rfl⟩,
            fun u ↦ Subtype.ext (by rcases hcasesG u with h | h <;> simp [h, hzH1, hzG1]),
            fun v ↦ Subtype.ext (by rcases hcasesH v with h | h <;> simp [h, hzH1, hzG1])⟩
@@ -1227,16 +1234,16 @@ private lemma exists_twinClass_directed_equiv [Finite G] [Finite H]
           (by rw [Nat.card_coe_set_eq, Nat.card_coe_set_eq, hcard_eq] :
             Nat.card (twinClass G x₀) = Nat.card (twinClass H (φ x₀)))
         refine ⟨f, fun u v ↦ ?_⟩
-        have hzG : ∀ a : twinClass G x₀, Subgroup.zpowers a.1 = Subgroup.zpowers y := fun a ↦
-          let ha := (Set.ext_iff.mp hC_set a.1).mp a.2
+        have hzG : ∀ a : twinClass G x₀, Subgroup.zpowers a.val = Subgroup.zpowers y := fun a ↦
+          let ha := (Set.ext_iff.mp hC_set a.val).mp a.property
           zpowers_eq_of_le_of_orderOf_le (Subgroup.zpowers_le.mpr ha.1) ha.2.ge
-        have hzH : ∀ a : twinClass H (φ x₀), Subgroup.zpowers a.1 = Subgroup.zpowers y' :=
-          fun a ↦ let ha := (Set.ext_iff.mp hC'_set a.1).mp a.2
+        have hzH : ∀ a : twinClass H (φ x₀), Subgroup.zpowers a.val = Subgroup.zpowers y' :=
+          fun a ↦ let ha := (Set.ext_iff.mp hC'_set a.val).mp a.property
             zpowers_eq_of_le_of_orderOf_le (Subgroup.zpowers_le.mpr ha.1) ha.2.ge
-        have hv_mem : v.1 ∈ Subgroup.zpowers u.1 :=
-          (hzG u).symm ▸ (hzG v) ▸ Subgroup.mem_zpowers v.1
-        have hfv_mem : (f v).1 ∈ Subgroup.zpowers (f u).1 :=
-          (hzH (f u)).symm ▸ (hzH (f v)) ▸ Subgroup.mem_zpowers (f v).1
+        have hv_mem : v.val ∈ Subgroup.zpowers u.val :=
+          (hzG u).symm ▸ (hzG v) ▸ Subgroup.mem_zpowers v.val
+        have hfv_mem : (f v).val ∈ Subgroup.zpowers (f u).val :=
+          (hzH (f u)).symm ▸ (hzH (f v)) ▸ Subgroup.mem_zpowers (f v).val
         rw [directedPowerGraph_adj, directedPowerGraph_adj,
           eq_true hv_mem, eq_true hfv_mem, and_true, and_true]
         exact ⟨fun hne h ↦ hne (congrArg Subtype.val (f.injective (Subtype.ext h))),
@@ -1256,26 +1263,28 @@ private lemma exists_twinClass_directed_equiv [Finite G] [Finite H]
           have := Nat.pow_le_pow_right hp.pos (show r' - 1 ≤ s by omega)
           have := Nat.pow_right_injective hp.one_lt (show p ^ (r' - 1) = p ^ (r - 1) by omega)
           omega
-        let e : ∀ d : ℕ, {u : twinClass G x₀ // orderOf u.1 = d} ≃
-            {v : twinClass H (φ x₀) // orderOf v.1 = d} := fun d ↦ equivOfFiniteNatCardEq
+        let e : ∀ d : ℕ, {u : twinClass G x₀ // orderOf u.val = d} ≃
+            {v : twinClass H (φ x₀) // orderOf v.val = d} := fun d ↦ equivOfFiniteNatCardEq
           (by rw [card_annulus_slice hy_ord hC_set, card_annulus_slice hy'_ord hC'_set])
         let f : twinClass G x₀ ≃ twinClass H (φ x₀) :=
-          (Equiv.sigmaFiberEquiv (fun u : twinClass G x₀ ↦ orderOf u.1)).symm.trans
+          (Equiv.sigmaFiberEquiv (fun u : twinClass G x₀ ↦ orderOf u.val)).symm.trans
             ((Equiv.sigmaCongrRight e).trans
-              (Equiv.sigmaFiberEquiv (fun v : twinClass H (φ x₀) ↦ orderOf v.1)))
+              (Equiv.sigmaFiberEquiv (fun v : twinClass H (φ x₀) ↦ orderOf v.val)))
         refine ⟨f, fun u v ↦ ?_⟩
         simp only [directedPowerGraph_adj]
         refine and_congr
           ⟨fun hne h ↦ hne (congrArg Subtype.val (f.injective (Subtype.ext h))),
            fun hne h ↦ hne (congrArg Subtype.val (congrArg f (Subtype.ext h)))⟩ ?_
-        have hmemG : v.1 ∈ Subgroup.zpowers u.1 ↔ orderOf v.1 ∣ orderOf u.1 :=
+        have hmemG : v.val ∈ Subgroup.zpowers u.val ↔ orderOf v.val ∣ orderOf u.val :=
           ⟨orderOf_dvd_of_mem_zpowers,
-           mem_zpowers_of_orderOf_dvd_zpowers (hymax v.1 v.2).1 (hymax u.1 u.2).1⟩
-        have hmemH : (f v).1 ∈ Subgroup.zpowers (f u).1 ↔ orderOf (f v).1 ∣ orderOf (f u).1 :=
+           mem_zpowers_of_orderOf_dvd_zpowers (hymax v.val v.property).1 (hymax u.val u.property).1⟩
+        have hmemH : (f v).val ∈ Subgroup.zpowers (f u).val ↔
+            orderOf (f v).val ∣ orderOf (f u).val :=
           ⟨orderOf_dvd_of_mem_zpowers,
-           mem_zpowers_of_orderOf_dvd_zpowers (hy'max (f v).1 (f v).2).1 (hy'max (f u).1 (f u).2).1⟩
-        have hf_ord : ∀ a : twinClass G x₀, orderOf (f a).1 = orderOf a.1 := fun a ↦
-          (e (orderOf a.1) ⟨a, rfl⟩).2
+           mem_zpowers_of_orderOf_dvd_zpowers (hy'max (f v).val (f v).property).1 (hy'max
+               (f u).val (f u).property).1⟩
+        have hf_ord : ∀ a : twinClass G x₀, orderOf (f a).val = orderOf a.val := fun a ↦
+          (e (orderOf a.val) ⟨a, rfl⟩).property
         rw [hmemG, hmemH, hf_ord u, hf_ord v]
 
 private lemma not_directedPowerGraph_adj_of_univVerts [Finite G] (hnc : ¬ IsCyclic G) {a b : G}
@@ -1331,32 +1340,32 @@ theorem nonempty_directedPowerGraphIso_of_powerGraphIso [Finite G] [Finite H]
     let clsG : G → ClsG := fun x ↦ ⟨twinClass G x, ⟨x, rfl⟩⟩
     let clsH : H → ClsH := fun y ↦ ⟨twinClass H y, ⟨y, rfl⟩⟩
     let clsMap : ClsG ≃ ClsH :=
-      ⟨fun C ↦ ⟨φ '' C.1, let ⟨x, hx⟩ := C.2; ⟨φ x, by rw [hx, image_twinClass φ]⟩⟩,
-       fun D ↦ ⟨φ.symm '' D.1, let ⟨y, hy⟩ := D.2; ⟨φ.symm y, by
-         have h1 : φ '' twinClass G (φ.symm y) = D.1 := by
+      ⟨fun C ↦ ⟨φ '' C.val, let ⟨x, hx⟩ := C.property; ⟨φ x, by rw [hx, image_twinClass φ]⟩⟩,
+       fun D ↦ ⟨φ.symm '' D.val, let ⟨y, hy⟩ := D.property; ⟨φ.symm y, by
+         have h1 : φ '' twinClass G (φ.symm y) = D.val := by
            rw [image_twinClass φ, φ.apply_symm_apply, hy]
          rw [← h1, Set.image_image]; ext x; simp⟩⟩,
        fun C ↦ Subtype.ext (by dsimp only; rw [Set.image_image]; ext x; simp),
        fun D ↦ Subtype.ext (by dsimp only; rw [Set.image_image]; ext y; simp)⟩
     let fClass : ∀ C : ClsG, {x : G // clsG x = C} ≃ {y : H // clsH y = clsMap C} := fun C ↦
-      let x₀ := C.2.choose; let hx₀ : C.1 = twinClass G x₀ := C.2.choose_spec
+      let x₀ := C.property.choose; let hx₀ : C.val = twinClass G x₀ := C.property.choose_spec
       let eL : {x : G // clsG x = C} ≃ twinClass G x₀ :=
-        ⟨fun x ↦ ⟨x.1, (hx₀ ▸ congrArg Subtype.val x.2) ▸ self_mem_twinClass x.1⟩,
-         fun x ↦ ⟨x.1, Subtype.ext ((twinClass_eq_of_mem x.2).trans hx₀.symm)⟩,
+        ⟨fun x ↦ ⟨x.val, (hx₀ ▸ congrArg Subtype.val x.property) ▸ self_mem_twinClass x.val⟩,
+         fun x ↦ ⟨x.val, Subtype.ext ((twinClass_eq_of_mem x.property).trans hx₀.symm)⟩,
          fun _ ↦ rfl, fun _ ↦ rfl⟩
       let eR : twinClass H (φ x₀) ≃ {y : H // clsH y = clsMap C} :=
-        ⟨fun y ↦ ⟨y.1, Subtype.ext (by
-          change twinClass H y.1 = φ '' C.1; rw [hx₀, image_twinClass φ]
-          exact twinClass_eq_of_mem y.2)⟩,
-         fun y ↦ ⟨y.1, by
-          have h := congrArg Subtype.val y.2; change twinClass H y.1 = φ '' C.1 at h
-          rw [hx₀, image_twinClass φ] at h; exact h ▸ self_mem_twinClass y.1⟩,
+        ⟨fun y ↦ ⟨y.val, Subtype.ext (by
+          change twinClass H y.val = φ '' C.val; rw [hx₀, image_twinClass φ]
+          exact twinClass_eq_of_mem y.property)⟩,
+         fun y ↦ ⟨y.val, by
+          have h := congrArg Subtype.val y.property; change twinClass H y.val = φ '' C.val at h
+          rw [hx₀, image_twinClass φ] at h; exact h ▸ self_mem_twinClass y.val⟩,
          fun _ ↦ rfl, fun _ ↦ rfl⟩
       eL.trans ((exists_twinClass_directed_equiv hcycG hncH φ x₀).choose.trans eR)
     let ψ : G ≃ H := (Equiv.sigmaFiberEquiv clsG).symm.trans
       ((Equiv.sigmaCongr clsMap fClass).trans (Equiv.sigmaFiberEquiv clsH))
     have hψ_twin : ∀ x : G, twinClass H (ψ x) = twinClass H (φ x) := fun x ↦ by
-      have h := congrArg Subtype.val (fClass (clsG x) ⟨x, rfl⟩).2
+      have h := congrArg Subtype.val (fClass (clsG x) ⟨x, rfl⟩).property
       change twinClass H (ψ x) = φ '' twinClass G x at h; rwa [image_twinClass φ] at h
     have hψ_univ : ∀ x : G, ψ x ∈ univVerts H ↔ x ∈ univVerts G := fun x ↦ by
       rw [← twinClass_eq_univVerts_iff, hψ_twin x, twinClass_eq_univVerts_iff, ← image_univVerts φ]
@@ -1365,12 +1374,12 @@ theorem nonempty_directedPowerGraphIso_of_powerGraphIso [Finite G] [Finite H]
         ((directedPowerGraph G).Adj u v ↔ (directedPowerGraph H).Adj (ψ u) (ψ v)) := by
       intro u v hsame
       have hcast : ∀ (C D : ClsG) (hD : D = C) (a : {x : G // clsG x = D}),
-          (fClass D a).1 = (fClass C ⟨a.1, a.2.trans hD⟩).1 := by rintro _ _ rfl _; rfl
-      have hψv : ψ v = (fClass (clsG u) ⟨v, Subtype.ext hsame.symm⟩).1 :=
+          (fClass D a).val = (fClass C ⟨a.val, a.property.trans hD⟩).val := by rintro _ _ rfl _; rfl
+      have hψv : ψ v = (fClass (clsG u) ⟨v, Subtype.ext hsame.symm⟩).val :=
         hcast (clsG u) (clsG v) (Subtype.ext hsame.symm) ⟨v, rfl⟩
       change (directedPowerGraph G).Adj u v ↔
-        (directedPowerGraph H).Adj (fClass (clsG u) ⟨u, rfl⟩).1 (ψ v)
-      rw [hψv]; set C := clsG u; set x₀ := C.2.choose; have hx₀ := C.2.choose_spec
+        (directedPowerGraph H).Adj (fClass (clsG u) ⟨u, rfl⟩).val (ψ v)
+      rw [hψv]; set C := clsG u; set x₀ := C.property.choose; have hx₀ := C.property.choose_spec
       have hv_mem : v ∈ twinClass G x₀ := by
         rw [← hx₀]; change v ∈ twinClass G u; rw [hsame]; exact self_mem_twinClass v
       exact (exists_twinClass_directed_equiv hcycG hncH φ x₀).choose_spec

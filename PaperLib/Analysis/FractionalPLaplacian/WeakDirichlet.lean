@@ -3,9 +3,10 @@ module
 public import PaperLib.Analysis.FractionalPLaplacian.WeakOperator
 public import PaperLib.Analysis.NonlinearPotentialPDE.RenormalizedPLaplacian.Truncation
 
-import PaperLib.Analysis.Variational.DirectMethod
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Convex.StrictConvexSpace
+import TauCeti.Analysis.Variational.BoundedSublevels
+import TauCeti.Analysis.Variational.DirectMethod
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.StrictConvex
@@ -39,6 +40,11 @@ regional-complement fractional `p`-Laplacian `(-Δ)_p^s u = f` in `W_0^{s,p}(Ω)
   `MeasureTheory.not_ae_eq_zero_of_isWeakFracPLaplaceSol_const_one_ball`,
   `MeasureTheory.exists_not_ae_eq_zero_isWeakFracPLaplaceSol_ball`: Dirichlet energy minimality
   over `W_0^{s,p}(Ω)` and unit-ball non-vanishing witnesses for constant unit forcing `f = 1`.
+
+## References
+
+* Dingding Li, Chao Zhang, *On the solutions of nonlocal 1-Laplacian equation with $L^1$-data*,
+  arXiv:2311.00218 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -281,14 +287,13 @@ theorem exists_isWeakFracPLaplaceSol [Nontrivial E] {p s : ℝ} (hp : 1 < p) (hs
       a * ((1 / p) * ‖P.2‖ ^ p - L P) + b * ((1 / p) * ‖Q.2‖ ^ p - L Q)
     simp only [smul_eq_mul] at hsc; rw [hL_lin]
     linarith [mul_lt_mul_of_pos_left hsc (one_div_pos.mpr hp0)]
-  have hJ_coerc : IsNormCoerciveOn (fun P ↦ (J P : EReal)) W := by
+  have hJ_bdd : HasBoundedSublevelsOn J W := by
     set M : ℝ := max (C_P ^ (1 / p)) 1
     have hM_pos : 0 < M := lt_of_lt_of_le zero_lt_one (le_max_right _ _)
     have hMp : M ^ p ≠ 0 := (Real.rpow_pos_of_pos hM_pos p).ne'
     set c₀ : ℝ := (1 / p) / M ^ p
     have hc₀_pos : 0 < c₀ := by positivity
-    have hgrowth : ∀ P ∈ W, ((c₀ * ‖P‖ ^ p - 0 : ℝ) : EReal) ≤
-        (((1 / p) * ‖P.2‖ ^ p : ℝ) : EReal) := fun P hP ↦ EReal.coe_le_coe_iff.mpr <| by
+    have hgrowth : ∀ P ∈ W, c₀ * ‖P‖ ^ p ≤ (1 / p) * ‖P.2‖ ^ p := fun P hP ↦ by
       have h1 : ‖P.1‖ ≤ C_P ^ (1 / p) * ‖P.2‖ := by
         have h := Real.rpow_le_rpow (by positivity) (hpoinc_W P hP) (one_div_pos.mpr hp0).le
         rwa [← Real.rpow_mul (norm_nonneg P.1), mul_one_div_cancel hp0.ne', Real.rpow_one,
@@ -301,17 +306,46 @@ theorem exists_isWeakFracPLaplaceSol [Nontrivial E] {p s : ℝ} (hp : 1 < p) (hs
       have hrpowP : ‖P‖ ^ p ≤ M ^ p * ‖P.2‖ ^ p :=
         (Real.rpow_le_rpow (norm_nonneg P) hnormP hp0.le).trans_eq
           (Real.mul_rpow hM_pos.le (norm_nonneg P.2))
-      rw [sub_zero]
       calc c₀ * ‖P‖ ^ p ≤ c₀ * (M ^ p * ‖P.2‖ ^ p) := mul_le_mul_of_nonneg_left hrpowP hc₀_pos.le
         _ = (1 / p) * ‖P.2‖ ^ p := by dsimp only [c₀]; field_simp [hMp]
-    exact (isNormCoerciveOn_add_strongDual_of_rpow_norm_le hc₀_pos hp hgrowth (-L)).mono
-      fun P _ ↦ by simp [J, sub_eq_add_neg]
-  obtain ⟨P₀, ⟨hP₀W, hP₀_min⟩, -⟩ := existsUnique_isMinOn_of_strictConvexOn
-    (surjective_inclusionInDoubleDual_prod
-      (MeasureTheory.Lp.surjective_inclusionInDoubleDual hq1 hq_top)
-      (MeasureTheory.Lp.surjective_inclusionInDoubleDual hq1 hq_top))
-    hW_ne hW_closed hJ_strict (hJ_cont.lowerSemicontinuous.lowerSemicontinuousOn W)
-    (Or.inr hJ_coerc)
+    rw [hasBoundedSublevelsOn_iff_forall_exists_le_of_le_norm]
+    intro b
+    have hp1 : 0 < p - 1 := sub_pos.mpr hp
+    set A : ℝ := (‖L‖ + max b 0) / c₀
+    have hA_nn : 0 ≤ A := div_nonneg (add_nonneg (norm_nonneg L) (le_max_right b 0)) hc₀_pos.le
+    refine ⟨max 1 (A ^ (1 / (p - 1))), fun P hP hR ↦ ?_⟩
+    have hP1 : 1 ≤ ‖P‖ := (le_max_left _ _).trans hR
+    have hPA : A ^ (1 / (p - 1)) ≤ ‖P‖ := (le_max_right _ _).trans hR
+    have hP_pos : 0 < ‖P‖ := zero_lt_one.trans_le hP1
+    have hpow : A ≤ ‖P‖ ^ (p - 1) := by
+      have h := Real.rpow_le_rpow (Real.rpow_nonneg hA_nn _) hPA hp1.le
+      rwa [← Real.rpow_mul hA_nn, one_div_mul_cancel hp1.ne', Real.rpow_one] at h
+    have hc₀_pow : ‖L‖ + max b 0 ≤ c₀ * ‖P‖ ^ (p - 1) := by
+      have h := mul_le_mul_of_nonneg_left hpow hc₀_pos.le
+      rwa [mul_div_cancel₀ _ hc₀_pos.ne'] at h
+    have hsplit : ‖P‖ ^ p = ‖P‖ * ‖P‖ ^ (p - 1) := by
+      conv_lhs => rw [show p = 1 + (p - 1) by ring, Real.rpow_add hP_pos, Real.rpow_one]
+    have hLP : L P ≤ ‖L‖ * ‖P‖ := (le_abs_self _).trans (L.le_opNorm P)
+    have hmain : b ≤ ‖P‖ * (c₀ * ‖P‖ ^ (p - 1) - ‖L‖) := by
+      have hsub : max b 0 ≤ c₀ * ‖P‖ ^ (p - 1) - ‖L‖ := by linarith
+      have hnn : 0 ≤ c₀ * ‖P‖ ^ (p - 1) - ‖L‖ := (le_max_right b 0).trans hsub
+      calc b ≤ max b 0 := le_max_left b 0
+        _ ≤ c₀ * ‖P‖ ^ (p - 1) - ‖L‖ := hsub
+        _ = 1 * (c₀ * ‖P‖ ^ (p - 1) - ‖L‖) := (one_mul _).symm
+        _ ≤ ‖P‖ * (c₀ * ‖P‖ ^ (p - 1) - ‖L‖) := mul_le_mul_of_nonneg_right hP1 hnn
+    have hJ_ge : ‖P‖ * (c₀ * ‖P‖ ^ (p - 1) - ‖L‖) ≤ J P := by
+      have hgr := hgrowth P hP
+      have hmul : ‖P‖ * (c₀ * ‖P‖ ^ (p - 1) - ‖L‖) = c₀ * ‖P‖ ^ p - ‖L‖ * ‖P‖ := by
+        rw [hsplit]; ring
+      dsimp only [J]; linarith
+    exact hmain.trans hJ_ge
+  obtain ⟨P₀, hP₀W, hP₀_min⟩ :=
+    hJ_strict.convexOn.quasiconvexOn.exists_isMinOn_of_isClosed
+      (surjective_inclusionInDoubleDual_prod
+        (MeasureTheory.Lp.surjective_inclusionInDoubleDual hq1 hq_top)
+        (MeasureTheory.Lp.surjective_inclusionInDoubleDual hq1 hq_top))
+      (hJ_cont.lowerSemicontinuous.lowerSemicontinuousOn W)
+      hW_ne hW_conv hW_closed hJ_bdd
   set u : E → ℝ := Ω.indicator ((Lp.aestronglyMeasurable P₀.1).mk P₀.1)
   have hu_meas : Measurable u := ((Lp.aestronglyMeasurable P₀.1).measurable_mk).indicator hΩ
   have hu_compl_all : ∀ x ∈ Ωᶜ, u x = 0 := fun _ hx ↦ indicator_of_notMem hx _

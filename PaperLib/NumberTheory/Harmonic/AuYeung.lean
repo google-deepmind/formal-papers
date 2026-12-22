@@ -48,6 +48,11 @@ This module extends the classical and quadratic Euler-sum theory in
 - `Harmonic.summable_harmonic_mul_succ_div`, `Harmonic.tsum_harmonic_mul_succ_div`,
   `Harmonic.tsum_harmonic_mul_succ_div_mem_zetaSubalgebra`: consecutive two-factor harmonic product
   series
+
+## References
+
+* Wilson J. Chen, Vincent Nguyen, *A series involving a product of four consecutive harmonic
+  numbers*, arXiv:2507.19502 (2025) (source licensed under CC BY 4.0).
 -/
 
 namespace Harmonic

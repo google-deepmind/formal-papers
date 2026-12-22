@@ -70,6 +70,8 @@ multiplicative Manin–Mumford theory, proved unconditionally under standard Lea
 * M. Laurent, *Équations diophantiennes exponentielles*, Invent. Math. **78**(2) (1984),
   299–327.
 * H. B. Mann, *On linear relations between roots of unity*, Mathematika **12** (1965), 107–117.
+* Vahagn Aslanyan, *Complex solutions of polynomial equations on the unit circle*,
+  arXiv:2409.12867 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -172,7 +174,7 @@ private lemma addMonoidAlgebra_eq_sum_single {R M : Type*} [Semiring R]
   apply AddMonoidAlgebra.coeff_injective
   ext α
   rw [AddMonoidAlgebra.coeff_sum]
-  simp only [AddMonoidAlgebra.coeff_single, Finsupp.finsetSum_apply]
+  simp only [AddMonoidAlgebra.coeff_single, sum_apply]
   by_cases hα : α ∈ g.coeff.support
   · rw [Finset.sum_eq_single α
       (fun β _ hβα ↦ Finsupp.single_eq_of_ne hβα.symm)
@@ -227,7 +229,7 @@ theorem exists_cyclotomic_support_subset_of_eval_eq_zero {idx : Type*} [Fintype 
     exact Finsupp.support_mapRange
   have hg₀_mem_F : ∀ α, g₀.coeff α ∈ F := fun α ↦ by
     rw [hg₀_coeff]
-    exact (B.repr (g.coeff α) b).2
+    exact (B.repr (g.coeff α) b).property
   obtain ⟨M, hM, hM_mem⟩ := exists_finset_mem_cyclotomicIntermediateField
     (g₀.coeff.support.image g₀.coeff) fun x hx ↦ by
       obtain ⟨α, _, rfl⟩ := Finset.mem_image.mp hx
@@ -251,7 +253,7 @@ theorem exists_cyclotomic_support_subset_of_eval_eq_zero {idx : Type*} [Fintype 
       rw [map_sum, map_zero] at hrepr_sum
       have hcoord := congrArg (fun f : (Module.Basis.ofVectorSpaceIndex F ℂ →₀ F) ↦ f b)
         hrepr_sum
-      simpa [Finsupp.finsetSum_apply, map_smul, Finsupp.coe_smul] using hcoord
+      simpa [sum_apply, map_smul, FunLike.coe_smul] using hcoord
     have hvanC₀ : ∑ α ∈ g.coeff.support, g₀.coeff α * laurentEval z α = 0 := by
       have hcoe := congrArg F.subtype hvanF
       simp only [map_sum, map_mul, map_zero] at hcoe
@@ -327,24 +329,24 @@ theorem exists_distinct_exp_pow_eq_one_of_cyclotomic_vanishing {idx : Type*} [Fi
     have h0 := hc_exp α₀
     simp only [hall0, Rat.cast_zero, zero_mul, Finset.sum_const_zero] at h0
     exact hg_α₀_ne h0
-  let D : ℕ := ∏ p : U, (c_rat p.1.1 p.1.2).den
-  have hD_pos : 0 < D := Finset.prod_pos fun p _ ↦ (c_rat p.1.1 p.1.2).pos
+  let D : ℕ := ∏ p : U, (c_rat p.val.1 p.val.2).den
+  have hD_pos : 0 < D := Finset.prod_pos fun p _ ↦ (c_rat p.val.1 p.val.2).pos
   have hD_ne : (D : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hD_pos.ne'
   let a : U → ℤ := fun p ↦
-    (c_rat p.1.1 p.1.2).num * ((D / (c_rat p.1.1 p.1.2).den : ℕ) : ℤ)
+    (c_rat p.val.1 p.val.2).num * ((D / (c_rat p.val.1 p.val.2).den : ℕ) : ℤ)
   have ha_ne : ∀ p : U, a p ≠ 0 := fun p ↦ by
-    have hp_mem : p.1 ∈ U := p.2
-    have hq_ne : c_rat p.1.1 p.1.2 ≠ 0 := (Finset.mem_filter.mp hp_mem).2
-    have hnum_ne : (c_rat p.1.1 p.1.2).num ≠ 0 := Rat.num_ne_zero.mpr hq_ne
-    have hdvd : (c_rat p.1.1 p.1.2).den ∣ D :=
-      Finset.dvd_prod_of_mem (fun q : U ↦ (c_rat q.1.1 q.1.2).den) (Finset.mem_univ p)
-    have hk_pos : 0 < D / (c_rat p.1.1 p.1.2).den :=
-      Nat.div_pos (Nat.le_of_dvd hD_pos hdvd) (c_rat p.1.1 p.1.2).pos
+    have hp_mem : p.val ∈ U := p.property
+    have hq_ne : c_rat p.val.1 p.val.2 ≠ 0 := (Finset.mem_filter.mp hp_mem).2
+    have hnum_ne : (c_rat p.val.1 p.val.2).num ≠ 0 := Rat.num_ne_zero.mpr hq_ne
+    have hdvd : (c_rat p.val.1 p.val.2).den ∣ D :=
+      Finset.dvd_prod_of_mem (fun q : U ↦ (c_rat q.val.1 q.val.2).den) (Finset.mem_univ p)
+    have hk_pos : 0 < D / (c_rat p.val.1 p.val.2).den :=
+      Nat.div_pos (Nat.le_of_dvd hD_pos hdvd) (c_rat p.val.1 p.val.2).pos
     exact mul_ne_zero hnum_ne (Int.natCast_ne_zero.mpr hk_pos.ne')
-  have ha_cast (p : U) : (a p : ℂ) = (D : ℂ) * (c_rat p.1.1 p.1.2 : ℂ) := by
-    let q : ℚ := c_rat p.1.1 p.1.2
+  have ha_cast (p : U) : (a p : ℂ) = (D : ℂ) * (c_rat p.val.1 p.val.2 : ℂ) := by
+    let q : ℚ := c_rat p.val.1 p.val.2
     have hdvd : q.den ∣ D :=
-      Finset.dvd_prod_of_mem (fun r : U ↦ (c_rat r.1.1 r.1.2).den) (Finset.mem_univ p)
+      Finset.dvd_prod_of_mem (fun r : U ↦ (c_rat r.val.1 r.val.2).den) (Finset.mem_univ p)
     have hmul_nat : q.den * (D / q.den) = D := Nat.mul_div_cancel' hdvd
     have hq : (a p : ℚ) = (D : ℚ) * q := by
       have hq_rat : q = (q.num : ℚ) / (q.den : ℚ) := (Rat.num_div_den q).symm
@@ -359,10 +361,10 @@ theorem exists_distinct_exp_pow_eq_one_of_cyclotomic_vanishing {idx : Type*} [Fi
             field_simp [hden_q]
         _ = ((q.den : ℚ) * ((D / q.den : ℕ) : ℚ)) * q := by rw [← hq_rat]
     exact_mod_cast hq
-  let η : U → ℂ := fun p ↦ ζC ^ (p.1.2 : ℕ) * laurentEval z p.1.1
+  let η : U → ℂ := fun p ↦ ζC ^ (p.val.2 : ℕ) * laurentEval z p.val.1
   have hη_root : ∀ p : U, ∃ n : ℕ, 0 < n ∧ η p ^ n = 1 := fun p ↦
     IsRootOfUnity.mul ⟨M, hM, by rw [← pow_mul, mul_comm, pow_mul, hζC.pow_eq_one, one_pow]⟩
-      (isRootOfUnity_laurentEval hz_root p.1.1)
+      (isRootOfUnity_laurentEval hz_root p.val.1)
   have hsum_rat :
       ∑ p ∈ U, (c_rat p.1 p.2 : ℂ) * (ζC ^ (p.2 : ℕ) * laurentEval z p.1) = 0 := by
     have hfull :
@@ -392,10 +394,11 @@ theorem exists_distinct_exp_pow_eq_one_of_cyclotomic_vanishing {idx : Type*} [Fi
   have hsum : ∑ p : U, (a p : ℂ) * η p = 0 := by
     calc
       ∑ p : U, (a p : ℂ) * η p
-        = ∑ p : U, (D : ℂ) * ((c_rat p.1.1 p.1.2 : ℂ) * (ζC ^ (p.1.2 : ℕ) * laurentEval z p.1.1)) :=
+        = ∑ p : U, (D : ℂ) *
+            ((c_rat p.val.1 p.val.2 : ℂ) * (ζC ^ (p.val.2 : ℕ) * laurentEval z p.val.1)) :=
           Finset.sum_congr rfl fun p _ ↦ by rw [ha_cast p]; ring
       _ = (D : ℂ) * ∑ p : U,
-          (c_rat p.1.1 p.1.2 : ℂ) * (ζC ^ (p.1.2 : ℕ) * laurentEval z p.1.1) := by
+          (c_rat p.val.1 p.val.2 : ℂ) * (ζC ^ (p.val.2 : ℕ) * laurentEval z p.val.1) := by
           rw [Finset.mul_sum]
       _ = (D : ℂ) * ∑ p ∈ U,
           (c_rat p.1 p.2 : ℂ) * (ζC ^ (p.2 : ℕ) * laurentEval z p.1) := by
@@ -410,46 +413,46 @@ theorem exists_distinct_exp_pow_eq_one_of_cyclotomic_vanishing {idx : Type*} [Fi
     rw [hparts_union]; exact Finset.mem_univ _
   obtain ⟨B, hB, _⟩ := Finset.mem_biUnion.mp hp_mem_univ
   obtain ⟨hminB, hζB, hηB, _⟩ := hparts_prop B hB
-  have hexists_diff : ∃ p₁ ∈ B, ∃ p₂ ∈ B, p₁.1.1 ≠ p₂.1.1 := by
+  have hexists_diff : ∃ p₁ ∈ B, ∃ p₂ ∈ B, p₁.val.1 ≠ p₂.val.1 := by
     by_contra hsame
     push Not at hsame
     obtain ⟨p₀, hp₀⟩ := hparts_ne B hB
-    let α₀ : idx → ℤ := p₀.1.1
-    have hα₀_eq : ∀ p ∈ B, p.1.1 = α₀ := fun p hp ↦ hsame p hp p₀ hp₀
-    have hsumB_ν : ∑ i : B, (a i.1 : ℂ) * ν i.1 = 0 :=
+    let α₀ : idx → ℤ := p₀.val.1
+    have hα₀_eq : ∀ p ∈ B, p.val.1 = α₀ := fun p hp ↦ hsame p hp p₀ hp₀
+    have hsumB_ν : ∑ i : B, (a i.val : ℂ) * ν i.val = 0 :=
       ((rootsOfUnity.isMinimalVanishingSum_iff _ _ _).mp hminB).2.2.2.1
-    have hsumB_η : ∑ i : B, (a i.1 : ℂ) * η i.1 = 0 := by
+    have hsumB_η : ∑ i : B, (a i.val : ℂ) * η i.val = 0 := by
       calc
-        ∑ i : B, (a i.1 : ℂ) * η i.1
-          = ∑ i : B, (a i.1 : ℂ) * (ζ_part B * ν i.1) :=
-            Finset.sum_congr rfl fun i _ ↦ by rw [hηB i.1 i.2]
-        _ = ζ_part B * ∑ i : B, (a i.1 : ℂ) * ν i.1 := by
+        ∑ i : B, (a i.val : ℂ) * η i.val
+          = ∑ i : B, (a i.val : ℂ) * (ζ_part B * ν i.val) :=
+            Finset.sum_congr rfl fun i _ ↦ by rw [hηB i.val i.property]
+        _ = ζ_part B * ∑ i : B, (a i.val : ℂ) * ν i.val := by
             rw [Finset.mul_sum]
             exact Finset.sum_congr rfl fun i _ ↦ by ring
         _ = 0 := by rw [hsumB_ν, mul_zero]
-    have hsumB_c : ∑ i : B, (c_rat α₀ i.1.1.2 : ℂ) * ζC ^ (i.1.1.2 : ℕ) = 0 := by
+    have hsumB_c : ∑ i : B, (c_rat α₀ i.val.val.2 : ℂ) * ζC ^ (i.val.val.2 : ℕ) = 0 := by
       have h1 : (D : ℂ) * laurentEval z α₀ *
-          ∑ i : B, (c_rat α₀ i.1.1.2 : ℂ) * ζC ^ (i.1.1.2 : ℕ) = 0 := by
+          ∑ i : B, (c_rat α₀ i.val.val.2 : ℂ) * ζC ^ (i.val.val.2 : ℕ) = 0 := by
         calc
           (D : ℂ) * laurentEval z α₀ *
-              ∑ i : B, (c_rat α₀ i.1.1.2 : ℂ) * ζC ^ (i.1.1.2 : ℕ)
-            = ∑ i : B, (D : ℂ) * (c_rat α₀ i.1.1.2 : ℂ) *
-                (ζC ^ (i.1.1.2 : ℕ) * laurentEval z α₀) := by
+              ∑ i : B, (c_rat α₀ i.val.val.2 : ℂ) * ζC ^ (i.val.val.2 : ℕ)
+            = ∑ i : B, (D : ℂ) * (c_rat α₀ i.val.val.2 : ℂ) *
+                (ζC ^ (i.val.val.2 : ℕ) * laurentEval z α₀) := by
               rw [Finset.mul_sum]
               exact Finset.sum_congr rfl fun i _ ↦ by ring
-          _ = ∑ i : B, (a i.1 : ℂ) * η i.1 := by
+          _ = ∑ i : B, (a i.val : ℂ) * η i.val := by
               refine Finset.sum_congr rfl fun i _ ↦ ?_
-              rw [← hα₀_eq i.1 i.2, ha_cast i.1]
+              rw [← hα₀_eq i.val i.property, ha_cast i.val]
           _ = 0 := hsumB_η
       have hl_ne : laurentEval z α₀ ≠ 0 :=
         laurentEval_ne_zero (fun k ↦ (hz_root k).ne_zero) α₀
       exact (mul_eq_zero.mp h1).resolve_left (mul_ne_zero hD_ne hl_ne)
-    let Sr : Finset (Fin pb.dim) := B.image (fun p : U ↦ p.1.2)
+    let Sr : Finset (Fin pb.dim) := B.image (fun p : U ↦ p.val.2)
     have hSr_sum : ∑ r ∈ Sr, (c_rat α₀ r : ℂ) * ζC ^ (r : ℕ) = 0 := by
       rw [Finset.sum_image (f := fun r ↦ (c_rat α₀ r : ℂ) * ζC ^ (r : ℕ))
         (fun p₁ hp₁ p₂ hp₂ hr ↦
           Subtype.ext (Prod.ext ((hα₀_eq p₁ hp₁).trans (hα₀_eq p₂ hp₂).symm) hr))]
-      rw [← Finset.sum_attach B (fun p : U ↦ (c_rat α₀ p.1.2 : ℂ) * ζC ^ (p.1.2 : ℕ)),
+      rw [← Finset.sum_attach B (fun p : U ↦ (c_rat α₀ p.val.2 : ℂ) * ζC ^ (p.val.2 : ℕ)),
         ← Finset.univ_eq_attach]
       exact hsumB_c
     have hK_sum : ∑ r : Fin pb.dim, (if r ∈ Sr then c_rat α₀ r else 0) • pb.basis r = 0 := by
@@ -470,14 +473,14 @@ theorem exists_distinct_exp_pow_eq_one_of_cyclotomic_vanishing {idx : Type*} [Fi
       exact hSr_sum
     have hlin := Fintype.linearIndependent_iff.mp pb.basis.linearIndependent
       (fun r ↦ if r ∈ Sr then c_rat α₀ r else 0) hK_sum
-    have hr₀_mem : p₀.1.2 ∈ Sr := Finset.mem_image_of_mem _ hp₀
-    have hc0 : c_rat α₀ p₀.1.2 = 0 := by
-      have := hlin p₀.1.2
+    have hr₀_mem : p₀.val.2 ∈ Sr := Finset.mem_image_of_mem _ hp₀
+    have hc0 : c_rat α₀ p₀.val.2 = 0 := by
+      have := hlin p₀.val.2
       simpa [hr₀_mem] using this
-    exact (Finset.mem_filter.mp p₀.2).2 hc0
+    exact (Finset.mem_filter.mp p₀.property).2 hc0
   obtain ⟨p₁, hp₁, p₂, hp₂, hα_ne⟩ := hexists_diff
-  refine ⟨p₁.1.1, p₂.1.1, (Finset.mem_product.mp (hU_sub p₁.2)).1,
-    (Finset.mem_product.mp (hU_sub p₂.2)).1, hα_ne, ?_⟩
+  refine ⟨p₁.val.1, p₂.val.1, (Finset.mem_product.mp (hU_sub p₁.property)).1,
+    (Finset.mem_product.mp (hU_sub p₂.property)).1, hα_ne, ?_⟩
   have hdiv_pow :=
     rootsOfUnity.mann_minimalVanishingSum_div_pow_eq_one hminB ⟨p₂, hp₂⟩ ⟨p₁, hp₁⟩
   obtain ⟨nB, hnB_pos, hnB_pow⟩ := hζB
@@ -502,25 +505,26 @@ theorem exists_distinct_exp_pow_eq_one_of_cyclotomic_vanishing {idx : Type*} [Fi
     rw [hk, pow_mul, ← hν_ratio, hdiv_pow, one_pow]
   have hz_ne : ∀ k, z k ≠ 0 := fun k ↦ (hz_root k).ne_zero
   have hη_div : η p₁ / η p₂ =
-      (ζC ^ (p₁.1.2 : ℕ) / ζC ^ (p₂.1.2 : ℕ)) * laurentEval z (p₁.1.1 - p₂.1.1) := by
-    have hlaur : laurentEval z (p₁.1.1 - p₂.1.1) = laurentEval z p₁.1.1 / laurentEval z p₂.1.1 := by
+      (ζC ^ (p₁.val.2 : ℕ) / ζC ^ (p₂.val.2 : ℕ)) * laurentEval z (p₁.val.1 - p₂.val.1) := by
+    have hlaur :
+        laurentEval z (p₁.val.1 - p₂.val.1) = laurentEval z p₁.val.1 / laurentEval z p₂.val.1 := by
       rw [sub_eq_add_neg, laurentEval_add hz_ne, laurentEval_neg, div_eq_mul_inv]
     rw [hlaur]
     dsimp [η]
     ring
-  have hζ_pow_M : (ζC ^ (p₁.1.2 : ℕ) / ζC ^ (p₂.1.2 : ℕ)) ^ M = 1 := by
+  have hζ_pow_M : (ζC ^ (p₁.val.2 : ℕ) / ζC ^ (p₂.val.2 : ℕ)) ^ M = 1 := by
     rw [div_pow, ← pow_mul, mul_comm _ M, pow_mul, hζC.pow_eq_one, one_pow,
       ← pow_mul, mul_comm _ M, pow_mul, hζC.pow_eq_one, one_pow, div_one]
   calc
-    (laurentEval z (p₁.1.1 - p₂.1.1)) ^ (M * primorial (g.coeff.support.card * M.totient))
+    (laurentEval z (p₁.val.1 - p₂.val.1)) ^ (M * primorial (g.coeff.support.card * M.totient))
       = 1 ^ primorial (g.coeff.support.card * M.totient) *
-          (laurentEval z (p₁.1.1 - p₂.1.1)) ^
+          (laurentEval z (p₁.val.1 - p₂.val.1)) ^
             (M * primorial (g.coeff.support.card * M.totient)) := by rw [one_pow, one_mul]
-    _ = ((ζC ^ (p₁.1.2 : ℕ) / ζC ^ (p₂.1.2 : ℕ)) ^ M) ^
+    _ = ((ζC ^ (p₁.val.2 : ℕ) / ζC ^ (p₂.val.2 : ℕ)) ^ M) ^
             primorial (g.coeff.support.card * M.totient) *
-          (laurentEval z (p₁.1.1 - p₂.1.1)) ^
+          (laurentEval z (p₁.val.1 - p₂.val.1)) ^
             (M * primorial (g.coeff.support.card * M.totient)) := by rw [hζ_pow_M]
-    _ = ((ζC ^ (p₁.1.2 : ℕ) / ζC ^ (p₂.1.2 : ℕ)) * laurentEval z (p₁.1.1 - p₂.1.1)) ^
+    _ = ((ζC ^ (p₁.val.2 : ℕ) / ζC ^ (p₂.val.2 : ℕ)) * laurentEval z (p₁.val.1 - p₂.val.1)) ^
           (M * primorial (g.coeff.support.card * M.totient)) := by
           rw [← pow_mul, ← mul_pow, mul_comm M _]
     _ = ((η p₁ / η p₂) ^ primorial (g.coeff.support.card * M.totient)) ^ M := by
@@ -676,7 +680,7 @@ theorem mem_ideal_binomial_of_eval_eq_zero_on_torsion {idx : Type*} [Fintype idx
       have hα₁_not_mem : α₁ ∉ f'.coeff.support := by
         rw [Finsupp.notMem_support_iff, hf'_coeff, hh_eq, AddMonoidAlgebra.coeff_sub,
           AddMonoidAlgebra.coeff_single, AddMonoidAlgebra.coeff_single,
-          Finsupp.coe_sub, Pi.sub_apply, Finsupp.single_eq_same,
+          FunLike.coe_sub, Pi.sub_apply, Finsupp.single_eq_same,
           Finsupp.single_eq_of_ne hα_ne, sub_zero, sub_self]
       have hf'_supp : f'.coeff.support ⊆ f.coeff.support.erase α₁ := by
         intro β hβ
@@ -686,7 +690,7 @@ theorem mem_ideal_binomial_of_eval_eq_zero_on_torsion {idx : Type*} [Fintype idx
         · exact hβ₂ ▸ hα₂
         · have hβ_val : f'.coeff β = f.coeff β := by
             rw [hf'_coeff, hh_eq, AddMonoidAlgebra.coeff_sub, AddMonoidAlgebra.coeff_single,
-              AddMonoidAlgebra.coeff_single, Finsupp.coe_sub, Pi.sub_apply,
+              AddMonoidAlgebra.coeff_single, FunLike.coe_sub, Pi.sub_apply,
               Finsupp.single_eq_of_ne hβ_ne,
               Finsupp.single_eq_of_ne hβ₂, sub_zero, sub_zero]
           exact Finsupp.mem_support_iff.mpr (hβ_val ▸ Finsupp.mem_support_iff.mp hβ)

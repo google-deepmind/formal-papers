@@ -30,6 +30,11 @@ $\log\bigl(G(3 / 4) / G(1 / 4)\bigr) = \frac{3}{4}\log\Gamma(1 / 4) - \frac{1}{4
   integrals on $[0, \pi / 4]$ and $[1 / 4, 3 / 4]$.
 * `Real.log_barnesG_three_quarters_div_one_quarter`: exact logarithmic Barnes $G$-ratio at $3 / 4$
   and $1 / 4$.
+
+## References
+
+* Joshua W. E. Farrell, *Wallis-type products with polynomial exponents and the Dirichlet beta
+  function at negative integers*, arXiv:2608.29741 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

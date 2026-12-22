@@ -240,7 +240,7 @@ theorem eq_restrict_of_tendstoVaguelyOn {Ω : Set (EuclideanSpace ℝ (Fin N))} 
     μ.restrict Ω = ν.restrict Ω := by
   let _ : LocallyCompactSpace Ω := hΩ.isOpenEmbedding_subtypeVal.locallyCompactSpace
   have hme : MeasurableEmbedding ((↑) : Ω → EuclideanSpace ℝ (Fin N)) :=
-    MeasurableEmbedding.subtype_coe hΩ.measurableSet
+    MeasurableEmbedding.subtypeVal hΩ.measurableSet
   have hcomap : ∀ (η : Measure (EuclideanSpace ℝ (Fin N))) (s : Set Ω), MeasurableSet s →
       η.comap ((↑) : Ω → EuclideanSpace ℝ (Fin N)) s = η (Subtype.val '' s) := fun η s hs ↦
     Measure.comap_apply _ Subtype.val_injective (fun _ h ↦ hme.measurableSet_image.mpr h) η hs
@@ -248,11 +248,11 @@ theorem eq_restrict_of_tendstoVaguelyOn {Ω : Set (EuclideanSpace ℝ (Fin N))} 
       (∀ K, IsCompact K → K ⊆ Ω → η K < ⊤) →
       IsLocallyFiniteMeasure (η.comap ((↑) : Ω → EuclideanSpace ℝ (Fin N))) := fun {η} hfin ↦
     ⟨fun x ↦ by
-      obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hΩ x.1 x.2
-      refine ⟨Subtype.val ⁻¹' Metric.closedBall x.1 (r / 2),
-        continuous_subtype_val.continuousAt.preimage_mem_nhds
-          (Metric.closedBall_mem_nhds x.1 (half_pos hr)), ?_⟩
-      rw [hcomap η _ (isClosed_closedBall.preimage continuous_subtype_val).measurableSet]
+      obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hΩ x.val x.property
+      refine ⟨Subtype.val ⁻¹' Metric.closedBall x.val (r / 2),
+        continuous_subtypeVal.continuousAt.preimage_mem_nhds
+          (Metric.closedBall_mem_nhds x.val (half_pos hr)), ?_⟩
+      rw [hcomap η _ (isClosed_closedBall.preimage continuous_subtypeVal).measurableSet]
       exact (measure_mono (image_preimage_subset _ _)).trans_lt (hfin _ (isCompact_closedBall _ _)
         ((Metric.closedBall_subset_ball (half_lt_self hr)).trans hball))⟩
   have hint_eq : ∀ φ : C_c(EuclideanSpace ℝ (Fin N), ℝ), tsupport φ ⊆ Ω →
@@ -270,7 +270,7 @@ theorem eq_restrict_of_tendstoVaguelyOn {Ω : Set (EuclideanSpace ℝ (Fin N))} 
     refine le_iInf fun U' ↦ le_iInf fun hKU' ↦ le_iInf fun hU'o ↦ ?_
     set K : Set (EuclideanSpace ℝ (Fin N)) := Subtype.val '' K'
     set U : Set (EuclideanSpace ℝ (Fin N)) := Subtype.val '' U'
-    have hK : IsCompact K := hK'.image continuous_subtype_val
+    have hK : IsCompact K := hK'.image continuous_subtypeVal
     have hUo : IsOpen U := hΩ.isOpenEmbedding_subtypeVal.isOpenMap U' hU'o
     have hUΩ : U ⊆ Ω := Subtype.coe_image_subset Ω U'
     obtain ⟨χ, hχ1, hχcomp, hχsub, hχrange⟩ :=
@@ -324,7 +324,7 @@ theorem eq_restrict_of_tendstoVaguelyOn {Ω : Set (EuclideanSpace ℝ (Fin N))} 
       (iSup₂_le fun K' hK' ↦ iSup_le fun hK'c ↦
         (hle_compact hν_fin hμ_fin (fun φ hφ ↦ (hint_eq φ hφ).symm) K' hK'c).trans
           (le_iSup₂_of_le K' hK' (le_iSup_of_le hK'c le_rfl)))
-  rw [← map_comap_subtype_coe hΩ.measurableSet μ, ← map_comap_subtype_coe hΩ.measurableSet ν,
+  rw [← map_comap_subtypeVal hΩ.measurableSet μ, ← map_comap_subtypeVal hΩ.measurableSet ν,
     hcomap_eq]
 
 /-- Trudinger–Wang $k$-Hessian Radon measure operator on $\Omega \subseteq \mathbb{R}^N$: locally

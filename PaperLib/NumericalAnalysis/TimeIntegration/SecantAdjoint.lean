@@ -54,6 +54,12 @@ sharpness counterexamples.
 - `NumericalAnalysis.exists_nonlinear_secant_and_nonorthogonal_obliqueProjector`,
   `NumericalAnalysis.exists_piecewise_ibp_jump_counterexample`,
   `NumericalAnalysis.exists_obliqueProjector_singular_counterexample`.
+
+## References
+
+* Jehanzeb H. Chaudhry, Owen L. Lewis, Md Al Amin Molla, *Adjoint-based A Posteriori Error
+  Analysis for Semi-explicit Index-1 and Hessenberg Index-2 Differential-Algebraic Equations*,
+  arXiv:2507.03712 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

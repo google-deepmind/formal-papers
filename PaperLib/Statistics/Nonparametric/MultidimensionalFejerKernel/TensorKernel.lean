@@ -6,7 +6,7 @@ public import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Fourier.Monomial
-import TauCeti.Analysis.Fourier.Torus.Decay
+import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 
 /-!
 # Multidimensional Tensor-Product Bartlett, Dirichlet, and Fejér Kernels on the Unit Torus
@@ -64,6 +64,11 @@ and bandwidth tuple `N : d → ℕ`:
 * `PaperLib.UnitAddTorus.mFejerConv_eq_sum_mBartlettWeight_mFourierCoeff`,
   `PaperLib.UnitAddTorus.mFourierCoeff_mFejerConv`: Bartlett–Fourier polynomial expansion and
   multiplier identity for `mFejerConv`.
+
+## References
+
+* Nir Lev, Anton Tselishchev, *There are no unconditional Schauder frames of exponentials in
+  $L^p$ spaces, $p \ne 2$*, arXiv:2610.14842 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -343,21 +348,22 @@ theorem mFourierCoeff_mFejerKernel (N : d → ℕ) (k : d → ℤ) :
   rw [TauCeti.UnitAddTorus.mFourierCoeff_eq_integral_volume]
   have hprod (x : UnitAddTorus d) :
       mFourier (-k) x • (mFejerKernel N x : ℂ) =
-        ∏ i : d, (fourier (-k i) (x i) * (AddCircle.fejerKernel (N i) (x i) : ℂ)) := by
+        ∏ i : d, (AddCircle.fourier (-k i) (x i) * (AddCircle.fejerKernel (N i) (x i) : ℂ)) := by
     rw [smul_eq_mul, mFourier, ContinuousMap.coe_mk, mFejerKernel, Complex.ofReal_prod,
       ← Finset.prod_mul_distrib]
     simp
   simp_rw [hprod]
   rw [show (∫ z : UnitAddTorus d,
-        ∏ i : d, fourier (-k i) (z i) * (AddCircle.fejerKernel (N i) (z i) : ℂ)) =
+        ∏ i : d, AddCircle.fourier (-k i) (z i) * (AddCircle.fejerKernel (N i) (z i) : ℂ)) =
       ∫ z : d → UnitAddCircle,
-        ∏ i : d, fourier (-k i) (z i) * (AddCircle.fejerKernel (N i) (z i) : ℂ) from rfl,
+        ∏ i : d, AddCircle.fourier (-k i) (z i) * (AddCircle.fejerKernel (N i) (z i) : ℂ) from rfl,
     integral_fintype_prod_volume_eq_prod
-      (fun i (t : UnitAddCircle) ↦ fourier (-k i) t * (AddCircle.fejerKernel (N i) t : ℂ))]
+      (fun i (t : UnitAddCircle) ↦ AddCircle.fourier (-k i) t * (AddCircle.fejerKernel
+          (N i) t : ℂ))]
   have hcoord (i : d) :
-      ∫ t : UnitAddCircle, fourier (-k i) t * (AddCircle.fejerKernel (N i) t : ℂ) =
+      ∫ t : UnitAddCircle, AddCircle.fourier (-k i) t * (AddCircle.fejerKernel (N i) t : ℂ) =
         (AddCircle.bartlettWeight (N i) (k i) : ℂ) := by
-    rw [← AddCircle.fourierCoeff_fejerKernel (N i) (k i), fourierCoeff,
+    rw [← AddCircle.fourierCoeff_fejerKernel (N i) (k i), AddCircle.fourierCoeff,
       AddCircle.integral_haarAddCircle, inv_one, one_smul]
     rfl
   simp_rw [hcoord, ← Complex.ofReal_prod]
@@ -532,7 +538,8 @@ theorem mFejerConv_eq_sum_mBartlettWeight_mFourierCoeff [DecidableEq d]
       mFourier k (x - y) = mFourier k x * mFourier (-k) y := by
     rw [sub_eq_add_neg, mFourier_apply_add]
     congr 1
-    simp only [mFourier, ContinuousMap.coe_mk, Pi.neg_apply, fourier_apply, smul_neg, neg_smul]
+    simp only [mFourier, ContinuousMap.coe_mk, Pi.neg_apply, AddCircle.fourier_apply, smul_neg,
+        neg_smul]
   have hexpand (y : UnitAddTorus d) :
       mFejerKernel N (x - y) • f y =
         ∑ k ∈ Fintype.piFinset (fun i ↦ Finset.Icc (-(N i : ℤ)) (N i)),
@@ -558,22 +565,6 @@ theorem mFejerConv_eq_sum_mBartlettWeight_mFourierCoeff [DecidableEq d]
   rw [hcoeff, smul_eq_mul]
   ring
 
-private lemma mFourierCoeff_finsetSum {ι : Type*} (s : Finset ι)
-    (g : ι → UnitAddTorus d → ℂ) (hg : ∀ i ∈ s, Integrable (g i)) (k : d → ℤ) :
-    mFourierCoeff (fun x ↦ ∑ i ∈ s, g i x) k = ∑ i ∈ s, mFourierCoeff (g i) k := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-    simp [TauCeti.UnitAddTorus.mFourierCoeff_eq_integral_volume]
-  | insert a s ha ih =>
-    have hga : Integrable (g a) := hg a (Finset.mem_insert_self a s)
-    have hgs : ∀ i ∈ s, Integrable (g i) := fun i hi ↦ hg i (Finset.mem_insert_of_mem hi)
-    have hfun : (fun x ↦ ∑ i ∈ insert a s, g i x) = g a + fun x ↦ ∑ i ∈ s, g i x := by
-      ext x
-      simp [Finset.sum_insert ha]
-    have hsum_int : Integrable (fun x ↦ ∑ i ∈ s, g i x) := integrable_finsetSum s hgs
-    rw [hfun, mFourierCoeff_add hga hsum_int, Finset.sum_insert ha, ih hgs]
-
 /-- **Fourier multiplier identity for Fejér convolution**: for integrable `f : UnitAddTorus d → ℂ`,
 `mFourierCoeff (mFejerConv N f) k = mBartlettWeight N k * mFourierCoeff f k`. -/
 theorem mFourierCoeff_mFejerConv {f : UnitAddTorus d → ℂ} (hf : Integrable f)
@@ -582,32 +573,17 @@ theorem mFourierCoeff_mFejerConv {f : UnitAddTorus d → ℂ} (hf : Integrable f
   classical
   set S := Fintype.piFinset fun i : d ↦ Finset.Icc (-(N i : ℤ)) (N i)
   have hconv : mFejerConv N f = fun x ↦
-      ∑ m ∈ S, (((mBartlettWeight N m : ℂ) * mFourierCoeff f m) •
-        (mFourier m : UnitAddTorus d → ℂ)) x := by
-    ext x
-    simpa [S, Pi.smul_apply, smul_eq_mul] using
-      mFejerConv_eq_sum_mBartlettWeight_mFourierCoeff hf N x
-  rw [hconv, mFourierCoeff_finsetSum S _ (fun m _ ↦
-    ((mFourier m).continuous.const_smul _).integrable_of_hasCompactSupport (.of_compactSpace _))]
-  simp_rw [mFourierCoeff_smul, TauCeti.UnitAddTorus.mFourierCoeff_mFourier, Pi.single_apply,
-    smul_eq_mul]
-  by_cases hk : k ∈ S
-  · rw [Finset.sum_eq_single k]
-    · simp
-    · intro m _ hmk
-      simp [hmk.symm]
-    · intro hk'
-      exact absurd hk hk'
-  · rw [Finset.sum_eq_zero]
-    · have hex : ∃ i : d, N i ≤ (k i).natAbs := by
-        simp only [S, Fintype.mem_piFinset, Finset.mem_Icc, not_forall] at hk
-        obtain ⟨i, hi⟩ := hk
-        exact ⟨i, by omega⟩
-      rw [mBartlettWeight_eq_zero_of_exists_le hex]
-      simp
-    · intro m hm
-      have hmk : k ≠ m := fun h ↦ hk (h ▸ hm)
-      simp [hmk]
+      ∑ m ∈ S, ((mBartlettWeight N m : ℂ) * mFourierCoeff f m) * mFourier m x :=
+    funext fun x ↦ mFejerConv_eq_sum_mBartlettWeight_mFourierCoeff hf N x
+  rw [hconv, TauCeti.UnitAddTorus.mFourierCoeff_sum_mul_mFourier]
+  split_ifs with hk
+  · rfl
+  · have hex : ∃ i : d, N i ≤ (k i).natAbs := by
+      simp only [S, Fintype.mem_piFinset, Finset.mem_Icc, not_forall] at hk
+      obtain ⟨i, hi⟩ := hk
+      exact ⟨i, by omega⟩
+    rw [mBartlettWeight_eq_zero_of_exists_le hex]
+    simp
 
 end Convolution
 

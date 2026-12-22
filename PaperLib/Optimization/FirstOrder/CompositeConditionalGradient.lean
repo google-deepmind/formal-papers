@@ -8,7 +8,8 @@ public import PaperLib.Optimization.FirstOrder.ConditionalGradient
 public import PaperLib.Optimization.Nonconvex.WeaklyConvex
 
 import Mathlib.Analysis.Normed.Module.HahnBanach
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
+import TauCeti.Analysis.Convex.Function.Uniform
 import TauCeti.Analysis.Convex.Strong
 
 /-!
@@ -67,7 +68,6 @@ minimizers.
   and exact line-search conditional-gradient updates.
 * `Optimization.mul_norm_sub_le_of_quad_growth_perturbation`,
   `Optimization.norm_sub_le_div_of_quad_growth_perturbation`,
-  `Optimization.half_mul_norm_sub_sq_le_of_strongConvexOn_isMinOn`,
   `Optimization.norm_sub_le_div_of_strongConvexOn_isMinOn`,
   `Optimization.norm_sub_le_div_of_strongConvexOn_lipschitzOnWith`,
   `Optimization.norm_sub_le_div_of_strongConvexOn_univ`,
@@ -82,6 +82,11 @@ minimizers.
   `Optimization.exists_strongConvexOn_isMinOn_norm_sub_eq_div`,
   `Optimization.not_forall_strongConvexOn_isMinOn_norm_sub_le_of_lt`: `[Nontrivial]` non-vacuity and
   exact `L / μ` attainment sharpness witnesses.
+
+## References
+
+* Jiaming Liang, *Primal-dual proximal bundle and conditional gradient methods for convex
+  problems*, arXiv:2412.00585 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -98,9 +103,19 @@ namespace Optimization
 
 private lemma coe_add_iSup_ereal {ι : Sort*} (r : ℝ) (h : ι → EReal) :
     (r : EReal) + (⨆ i, h i) = ⨆ i, ((r : EReal) + h i) := by
-  have heq : ∀ z : EReal, (r : EReal) + z = z - ((-r : ℝ) : EReal) := fun z ↦ by
-    rw [EReal.coe_neg, sub_eq_add_neg, neg_neg, add_comm]
-  rw [heq]; simp_rw [heq]; exact (EReal.iSup_sub_coe h (-r)).symm
+  have hcancel : ∀ (a : ℝ) (z : EReal), ((-a : ℝ) : EReal) + ((a : EReal) + z) = z := fun a z ↦ by
+    induction z with
+    | bot => simp
+    | top => simp
+    | coe x => simp only [← EReal.coe_add, neg_add_cancel_left]
+  refine le_antisymm ?_ (iSup_le fun i ↦ add_le_add le_rfl (le_iSup h i))
+  have hle : ⨆ i, h i ≤ ((-r : ℝ) : EReal) + ⨆ i, ((r : EReal) + h i) :=
+    iSup_le fun i ↦ by
+      simpa only [hcancel r (h i)] using
+        add_le_add (le_refl ((-r : ℝ) : EReal)) (le_iSup (fun j ↦ (r : EReal) + h j) i)
+  have hle' := add_le_add (le_refl (r : EReal)) hle
+  rwa [show (r : EReal) + (((-r : ℝ) : EReal) + ⨆ i, ((r : EReal) + h i)) =
+      ⨆ i, ((r : EReal) + h i) by simpa using hcancel (-r) (⨆ i, ((r : EReal) + h i))] at hle'
 
 private lemma add_coe_add_ereal (a : EReal) (r : ℝ) (b : EReal) :
     a + ((r : EReal) + b) = (r : EReal) + a + b := by
@@ -870,25 +885,6 @@ section NormedSpaceStrongConvex
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- **Constrained quadratic growth for `StrongConvexOn` on any real normed space.** If
-`StrongConvexOn C μ F` and `xStar ∈ C` minimizes `F` on `C`, then
-`μ / 2 * ‖x - xStar‖ ^ 2 ≤ F x - F xStar` for all `x ∈ C`. -/
-theorem half_mul_norm_sub_sq_le_of_strongConvexOn_isMinOn {C : Set E} {μ : ℝ} {F : E → ℝ}
-    (hF : StrongConvexOn C μ F) {xStar : E} (hxStar : xStar ∈ C) (hmin : IsMinOn F C xStar)
-    {x : E} (hx : x ∈ C) : μ / 2 * ‖x - xStar‖ ^ 2 ≤ F x - F xStar := by
-  have hev : ∀ᶠ t : ℝ in 𝓝[>] 0, (1 - t) * (μ / 2 * ‖x - xStar‖ ^ 2) ≤ F x - F xStar := by
-    filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with t ht
-    have hconv := hF.2 hxStar hx (sub_nonneg.2 ht.2.le) ht.1.le (sub_add_cancel 1 t)
-    have hmin_t : F xStar ≤ F ((1 - t) • xStar + t • x) :=
-      isMinOn_iff.1 hmin _ (hF.1 hxStar hx (sub_nonneg.2 ht.2.le) ht.1.le (sub_add_cancel 1 t))
-    simp only [smul_eq_mul, norm_sub_rev xStar x] at hconv
-    exact le_of_mul_le_mul_left (by linarith : t * ((1 - t) * (μ / 2 * ‖x - xStar‖ ^ 2)) ≤
-      t * (F x - F xStar)) ht.1
-  have hlim : Tendsto (fun t : ℝ ↦ (1 - t) * (μ / 2 * ‖x - xStar‖ ^ 2)) (𝓝[>] 0)
-      (𝓝 ((1 - 0) * (μ / 2 * ‖x - xStar‖ ^ 2))) :=
-    (by fun_prop : Continuous _).continuousWithinAt
-  simpa using le_of_tendsto hlim hev
-
 /-- **Constrained `StrongConvexOn` minimizer perturbation bound.** If `F₁, F₂ : E → ℝ` are
 `μ`-strongly convex (`0 < μ`) on `C` with minimizers `x₁, x₂ ∈ C` and `F₁ - F₂` satisfies
 `|(F₁ x₁ - F₂ x₁) - (F₁ x₂ - F₂ x₂)| ≤ L * ‖x₁ - x₂‖` (`0 ≤ L`), then `‖x₁ - x₂‖ ≤ L / μ`. -/
@@ -899,8 +895,8 @@ theorem norm_sub_le_div_of_strongConvexOn_isMinOn {C : Set E} {F₁ F₂ : E →
     (hlip : |(F₁ x₁ - F₂ x₁) - (F₁ x₂ - F₂ x₂)| ≤ L * ‖x₁ - x₂‖) :
     ‖x₁ - x₂‖ ≤ L / μ :=
   norm_sub_le_div_of_quad_growth_perturbation hμ hL
-    (half_mul_norm_sub_sq_le_of_strongConvexOn_isMinOn hF₁ hx₁ hmin₁ hx₂)
-    (half_mul_norm_sub_sq_le_of_strongConvexOn_isMinOn hF₂ hx₂ hmin₂ hx₁) hlip
+    (by simpa only [norm_sub_rev] using hF₁.mul_norm_sub_sq_le_sub_of_isMinOn hx₁ hmin₁ hx₂)
+    (by simpa only [norm_sub_rev] using hF₂.mul_norm_sub_sq_le_sub_of_isMinOn hx₂ hmin₂ hx₁) hlip
 
 /-- `LipschitzOnWith` specialization of `norm_sub_le_div_of_strongConvexOn_isMinOn`. -/
 theorem norm_sub_le_div_of_strongConvexOn_lipschitzOnWith {C : Set E} {F₁ F₂ : E → ℝ} {x₁ x₂ : E}

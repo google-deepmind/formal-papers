@@ -626,10 +626,10 @@ private lemma exists_clopen_disjoint_iterates {X : Type*} [TopologicalSpace X] [
           (Multiplicative.ofAdd (j : ℤ) • (V : Set X)) := by
   have : IsCancelSMul (Multiplicative ℤ) X := isCancelSMul_multiplicative_int_of_isMinimal
   obtain ⟨x₀⟩ := (inferInstance : Nonempty X)
-  let F : Set X := (fun j : Fin N ↦ Multiplicative.ofAdd (j.1 : ℤ) • x₀) '' Set.univ
+  let F : Set X := (fun j : Fin N ↦ Multiplicative.ofAdd (j.val : ℤ) • x₀) '' Set.univ
   obtain ⟨W, hWopen, hWdisj⟩ := (Set.toFinite F).t2_separation
   let U : Set X := ⋂ j : Fin N,
-    Multiplicative.ofAdd (-(j.1 : ℤ)) • W (Multiplicative.ofAdd (j.1 : ℤ) • x₀)
+    Multiplicative.ofAdd (-(j.val : ℤ)) • W (Multiplicative.ofAdd (j.val : ℤ) • x₀)
   have hUopen : IsOpen U := isOpen_iInter_of_finite fun j ↦ (hWopen _).2.smul _
   have hx₀U : x₀ ∈ U := by
     rw [mem_iInter]
@@ -796,7 +796,7 @@ private lemma exists_bounded_return_of_isMinimal {X : Type*} [TopologicalSpace X
       (∀ z : X, ∃ r : ℕ, 1 ≤ r ∧ r ≤ M ∧ Multiplicative.ofAdd (-(r : ℤ)) • z ∈ (V : Set X)) := by
   classical
   have hcov1 : (Set.univ : Set X) ⊆
-      ⋃ k : {k : ℕ // 1 ≤ k}, Multiplicative.ofAdd (-(k.1 : ℤ)) • (V : Set X) := by
+      ⋃ k : {k : ℕ // 1 ≤ k}, Multiplicative.ofAdd (-(k.val : ℤ)) • (V : Set X) := by
     intro y _
     obtain ⟨k, hk1, hky⟩ :=
       exists_pos_iterate_mem_of_isOpen V.isOpen hVne 1 (Or.inl rfl) y
@@ -805,7 +805,7 @@ private lemma exists_bounded_return_of_isMinimal {X : Type*} [TopologicalSpace X
     rw [mem_smul_set_iff_inv_smul_mem, ← ofAdd_neg, neg_neg]
     simpa using hky
   have hcov2 : (Set.univ : Set X) ⊆
-      ⋃ k : {k : ℕ // 1 ≤ k}, Multiplicative.ofAdd (k.1 : ℤ) • (V : Set X) := by
+      ⋃ k : {k : ℕ // 1 ≤ k}, Multiplicative.ofAdd (k.val : ℤ) • (V : Set X) := by
     intro y _
     obtain ⟨k, hk1, hky⟩ :=
       exists_pos_iterate_mem_of_isOpen V.isOpen hVne (-1) (Or.inr rfl) y
@@ -823,7 +823,7 @@ private lemma exists_bounded_return_of_isMinimal {X : Type*} [TopologicalSpace X
     rw [mem_iUnion₂] at hy
     obtain ⟨k, hkI1, hky⟩ := hy
     rw [mem_smul_set_iff_inv_smul_mem, ← ofAdd_neg, neg_neg] at hky
-    exact ⟨k.1, k.2,
+    exact ⟨k.val, k.property,
       (Finset.le_sup (f := Subtype.val) hkI1).trans ((le_max_left _ _).trans (le_max_right _ _)),
       hky⟩
   · intro z
@@ -831,7 +831,7 @@ private lemma exists_bounded_return_of_isMinimal {X : Type*} [TopologicalSpace X
     rw [mem_iUnion₂] at hz
     obtain ⟨r, hrI2, hrz⟩ := hz
     rw [mem_smul_set_iff_inv_smul_mem, ← ofAdd_neg] at hrz
-    exact ⟨r.1, r.2,
+    exact ⟨r.val, r.property,
       (Finset.le_sup (f := Subtype.val) hrI2).trans ((le_max_right _ _).trans (le_max_right _ _)),
       hrz⟩
 
@@ -917,7 +917,7 @@ theorem exists_interval_clopenCastle_of_isMinimal (N : ℕ) (hN : 1 ≤ N) :
     ⟨fun j : ℕ ↦ Multiplicative.ofAdd (j : ℤ),
       fun a b h ↦ by simpa using Multiplicative.ofAdd.injective h⟩
   let e : Fin active.card ≃ {k // k ∈ active} := active.equivFin.symm
-  let heights : Fin active.card → ℕ := fun i ↦ (e i).1
+  let heights : Fin active.card → ℕ := fun i ↦ (e i).val
   let towerFn : Fin active.card → ClopenTower (Multiplicative ℤ) X := fun i ↦
     { base := W (heights i)
       shape := (Finset.range (heights i)).map emb
@@ -932,9 +932,9 @@ theorem exists_interval_clopenCastle_of_isMinimal (N : ℕ) (hN : 1 ≤ N) :
   let C : ClopenCastle (Multiplicative ℤ) X :=
     { numTowers := active.card
       tower := towerFn
-      nonempty_base := fun i ↦ (Finset.mem_filter.mp (e i).2).2
+      nonempty_base := fun i ↦ (Finset.mem_filter.mp (e i).property).2
       nonempty_shape := fun i ↦ by
-        have hNi : N ≤ heights i := (Finset.mem_Icc.mp (Finset.mem_filter.mp (e i).2).1).1
+        have hNi : N ≤ heights i := (Finset.mem_Icc.mp (Finset.mem_filter.mp (e i).property).1).1
         exact Finset.Nonempty.map (Finset.nonempty_range_iff.mpr (by omega))
       pairwiseDisjoint_towers := fun i j hij ↦ by
         dsimp only
@@ -982,7 +982,7 @@ theorem exists_interval_clopenCastle_of_isMinimal (N : ℕ) (hN : 1 ≤ N) :
         · simpa [towerFn, hi_eq] using hxWk
         · change Multiplicative.ofAdd (s₀ : ℤ) • (Multiplicative.ofAdd (-(s₀ : ℤ)) • z) = z
           rw [← mul_smul, ← ofAdd_add, add_neg_cancel, ofAdd_zero, one_smul] }
-  exact ⟨C, heights, fun i ↦ (Finset.mem_Icc.mp (Finset.mem_filter.mp (e i).2).1).1,
+  exact ⟨C, heights, fun i ↦ (Finset.mem_Icc.mp (Finset.mem_filter.mp (e i).property).1).1,
     fun _ ↦ rfl⟩
 
 /-- Every minimal continuous `ℤ`-action on an infinite compact Hausdorff zero-dimensional space

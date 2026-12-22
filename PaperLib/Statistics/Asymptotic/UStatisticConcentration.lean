@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Probability.Concentration.EmpiricalDensityBernstein
+public import PaperLib.Statistics.Asymptotic.StochasticOrder
 public import PaperLib.Statistics.Resampling.Subsampling
 public import Mathlib.MeasureTheory.Constructions.UnitInterval
 
@@ -11,9 +12,11 @@ import TauCeti.Probability.McDiarmid.Basic
 # McDiarmid Concentration and Asymptotic Stochastic Boundedness for Ordered $U$-Statistics
 
 This module establishes finite-sample bounded-differences concentration inequalities and
-filter-indexed stochastic boundedness (`ProbabilityTheory.IsBigOInProbabilityAt`, $O_{\mathbb{P}}$)
-for Hoeffding's complete ordered $U$-statistics `ProbabilityTheory.orderedUStatistic` under product
-probability measures $\mu^{\otimes \kappa}$.
+high-probability rate bridges to filter-indexed stochastic boundedness
+(`ProbabilityTheory.IsBigOInProbabilityAt`, $O_{\mathbb{P}}$ from
+`PaperLib.Statistics.Asymptotic.StochasticOrder`) for Hoeffding's complete ordered
+$U$-statistics `ProbabilityTheory.orderedUStatistic` under product probability measures
+$\mu^{\otimes \kappa}$.
 
 ## Main declarations
 
@@ -36,20 +39,14 @@ probability measures $\mu^{\otimes \kappa}$.
   `ProbabilityTheory.measureReal_abs_orderedUStatistic_sub_integral_gt_quantile_le`:
   Hoeffding--Arcones--Giné two-sided exponential tail bounds and high-probability quantile
   inversion on $[a, b]$ and $[0, 1]$.
-- `ProbabilityTheory.IsBigOInProbabilityAt`, `ProbabilityTheory.isBigOInProbabilityAt_def`,
-  `ProbabilityTheory.isBigOInProbabilityAt_iff`, `ProbabilityTheory.isBigOInProbabilityAt_top_iff`,
+- `ProbabilityTheory.isBigOInProbabilityAt_top_iff`,
   `ProbabilityTheory.IsBigOInProbability.isBigOInProbabilityAt`,
-  `ProbabilityTheory.IsBigOInProbabilityAt.const_mul`,
-  `ProbabilityTheory.IsBigOInProbabilityAt.add`, `ProbabilityTheory.IsBigOInProbabilityAt.sub`,
-  `ProbabilityTheory.IsBigOInProbabilityAt.mul`, `ProbabilityTheory.IsBigOInProbabilityAt.mono`,
-  `ProbabilityTheory.IsBigOInProbabilityAt.of_abs_le`,
   `ProbabilityTheory.isBigOInProbabilityAt_of_sqrt_log_tail`,
   `ProbabilityTheory.isBigOInProbabilityAt_sqrt_log_div_of_tail`,
   `ProbabilityTheory.isBigOInProbabilityAt_sqrt_log_mul_div_of_tail`,
   `ProbabilityTheory.isBigOInProbabilityAt_orderedUStatistic_inv_sqrt`,
   `ProbabilityTheory.isBigOInProbabilityAt_orderedUStatistic_sqrt_log_div`:
-  filter-indexed stochastic boundedness $O_{\mathbb{P}}(r)$, algebraic calculus, and general
-  $\sqrt{\log / b}$ tail-to-rate bridges.
+  top-filter uniform-to-filter bridge and general $\sqrt{\log / b}$ tail-to-rate bridges.
 - `ProbabilityTheory.abs_orderedUStatistic_unitProduct_sub_eq`,
   `ProbabilityTheory.abs_orderedUStatistic_unitProduct_sub_eq_fin_two_fin_three`,
   `ProbabilityTheory.unitProductKernel`,
@@ -59,9 +56,15 @@ probability measures $\mu^{\otimes \kappa}$.
   `ProbabilityTheory.not_isBigOInProbabilityAt_uncentered_unitProductKernel`:
   exact oscillation attainment and positive/negative concentration witnesses on
   `unitInterval` with Lebesgue measure.
+
+## References
+
+* Roland Boniface Sogan, Tabea Rebafka, *Beyond Degree: Rooted Motif Signatures for Latent
+  Position Identifiability in Graphon Models*, arXiv:2607.01358 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter MeasureTheory Set
 open scoped ENNReal NNReal Topology unitInterval
@@ -350,170 +353,25 @@ theorem measureReal_abs_orderedUStatistic_sub_integral_gt_quantile_le
 
 end SubgaussianAndTailBounds
 
-/-! ### 3. Filter-Indexed Stochastic Boundedness (`IsBigOInProbabilityAt`) -/
+/-! ### 3. Filter-Indexed Stochastic Boundedness (`IsBigOInProbabilityAt`) Bridges -/
 
 section IsBigOInProbabilityAt
-
-/-- Filter-indexed stochastic boundedness ($X = O_{\mathbb{P}}(r)$ along $l$): for every
-$\varepsilon > 0$, there exists $M > 0$ such that eventually along $l$,
-$(\mu_k)_{\mathbb{R}}\{\omega \mid M |r_k| < |X_k(\omega)|\} \le \varepsilon$. -/
-def IsBigOInProbabilityAt {ι : Type*} {Ω : ι → Type*} [∀ k, MeasurableSpace (Ω k)]
-    (l : Filter ι) (μ : ∀ k, Measure (Ω k)) (X : ∀ k, Ω k → ℝ) (r : ι → ℝ) : Prop :=
-  ∀ ε : ℝ, 0 < ε → ∃ M : ℝ, 0 < M ∧ ∀ᶠ k in l, (μ k).real {ω | M * |r k| < |X k ω|} ≤ ε
-
-/-- Defining formula for `ProbabilityTheory.IsBigOInProbabilityAt`. -/
-theorem isBigOInProbabilityAt_def {ι : Type*} {Ω : ι → Type*} [∀ k, MeasurableSpace (Ω k)]
-    (l : Filter ι) (μ : ∀ k, Measure (Ω k)) (X : ∀ k, Ω k → ℝ) (r : ι → ℝ) :
-    IsBigOInProbabilityAt l μ X r =
-      (∀ ε : ℝ, 0 < ε → ∃ M : ℝ, 0 < M ∧ ∀ᶠ k in l, (μ k).real {ω | M * |r k| < |X k ω|} ≤ ε) :=
-  rfl
-
-@[simp, grind =]
-theorem isBigOInProbabilityAt_iff {ι : Type*} {Ω : ι → Type*} [∀ k, MeasurableSpace (Ω k)]
-    {l : Filter ι} {μ : ∀ k, Measure (Ω k)} {X : ∀ k, Ω k → ℝ} {r : ι → ℝ} :
-    IsBigOInProbabilityAt l μ X r ↔
-      ∀ ε : ℝ, 0 < ε → ∃ M : ℝ, 0 < M ∧ ∀ᶠ k in l, (μ k).real {ω | M * |r k| < |X k ω|} ≤ ε :=
-  Iff.rfl
 
 /-- Along the top filter $\top$, `ProbabilityTheory.IsBigOInProbabilityAt` coincides with uniform
 stochastic boundedness `ProbabilityTheory.IsBigOInProbability`. -/
 theorem isBigOInProbabilityAt_top_iff {ι : Type*} {Ω : ι → Type*} [∀ k, MeasurableSpace (Ω k)]
     {μ : ∀ k, Measure (Ω k)} {X : ∀ k, Ω k → ℝ} {r : ι → ℝ} :
     IsBigOInProbabilityAt ⊤ μ X r ↔ IsBigOInProbability μ X r := by
-  rw [isBigOInProbabilityAt_iff, isBigOInProbability_def]
-  simp only [eventually_top]
-
-section Calculus
-
-variable {ι : Type*} {Ω : ι → Type*} [∀ k, MeasurableSpace (Ω k)]
-  {l l' : Filter ι} {μ : ∀ k, Measure (Ω k)} {X Y : ∀ k, Ω k → ℝ} {r s : ι → ℝ}
-
-/-- Monotonicity of `ProbabilityTheory.IsBigOInProbabilityAt` in the filter $l' \le l$. -/
-theorem IsBigOInProbabilityAt.mono_filter (h : IsBigOInProbabilityAt l μ X r) (hl : l' ≤ l) :
-    IsBigOInProbabilityAt l' μ X r := fun ε hε ↦ by
-  obtain ⟨M, hM, htail⟩ := h ε hε
-  exact ⟨M, hM, htail.filter_mono hl⟩
+  rfl
 
 /-- Uniform stochastic boundedness `ProbabilityTheory.IsBigOInProbability` implies
 `ProbabilityTheory.IsBigOInProbabilityAt` along every filter $l$. -/
-theorem IsBigOInProbability.isBigOInProbabilityAt (h : IsBigOInProbability μ X r) (l : Filter ι) :
+theorem IsBigOInProbability.isBigOInProbabilityAt
+    {ι : Type*} {Ω : ι → Type*} [∀ k, MeasurableSpace (Ω k)]
+    {μ : ∀ k, Measure (Ω k)} {X : ∀ k, Ω k → ℝ} {r : ι → ℝ}
+    (h : IsBigOInProbability μ X r) (l : Filter ι) :
     IsBigOInProbabilityAt l μ X r :=
   (isBigOInProbabilityAt_top_iff.mpr h).mono_filter le_top
-
-/-- Almost-everywhere eventual domination $|X_k(\omega)| \le C |r_k|$ implies
-`ProbabilityTheory.IsBigOInProbabilityAt`. -/
-theorem isBigOInProbabilityAt_of_eventually_le {C : ℝ}
-    (h : ∀ᶠ k in l, ∀ᵐ ω ∂(μ k), |X k ω| ≤ C * |r k|) :
-    IsBigOInProbabilityAt l μ X r := fun ε hε ↦ by
-  refine ⟨max C 0 + 1, by positivity, h.mono fun k hk ↦ ?_⟩
-  have hnull : (μ k) {ω | (max C 0 + 1) * |r k| < |X k ω|} = 0 :=
-    measure_mono_null (fun ω hω ↦ not_le_of_gt <| lt_of_le_of_lt
-      (mul_le_mul_of_nonneg_right ((le_max_left C 0).trans (by linarith)) (abs_nonneg _))
-      (show (max C 0 + 1) * |r k| < |X k ω| from hω)) (ae_iff.mp hk)
-  simp [Measure.real, hnull, hε.le]
-
-/-- Negation stability of `ProbabilityTheory.IsBigOInProbabilityAt`. -/
-theorem IsBigOInProbabilityAt.neg (hX : IsBigOInProbabilityAt l μ X r) :
-    IsBigOInProbabilityAt l μ (fun k ω ↦ -X k ω) r := by
-  simpa [isBigOInProbabilityAt_iff] using hX
-
-/-- Scalar-multiplication closure of `ProbabilityTheory.IsBigOInProbabilityAt`. -/
-theorem IsBigOInProbabilityAt.const_mul (c : ℝ) (hX : IsBigOInProbabilityAt l μ X r) :
-    IsBigOInProbabilityAt l μ (fun k ω ↦ c * X k ω) r := by
-  rcases eq_or_ne c 0 with rfl | hc
-  · exact isBigOInProbabilityAt_of_eventually_le (C := 0) (Eventually.of_forall fun _ ↦
-      Eventually.of_forall fun _ ↦ by simp)
-  · intro ε hε
-    obtain ⟨M, hM, htail⟩ := hX ε hε
-    have hc_pos : 0 < |c| := abs_pos.mpr hc
-    refine ⟨|c| * M, mul_pos hc_pos hM, htail.mono fun k hk ↦ ?_⟩
-    rw [show {ω | |c| * M * |r k| < |c * X k ω|} = {ω | M * |r k| < |X k ω|} by
-      ext ω; simp only [mem_ofPred_eq, abs_mul, mul_assoc]; exact mul_lt_mul_iff_right₀ hc_pos]
-    exact hk
-
-/-- Additive closure of `ProbabilityTheory.IsBigOInProbabilityAt` for a common rate $r$ under
-finite measures. -/
-theorem IsBigOInProbabilityAt.add [∀ k, IsFiniteMeasure (μ k)]
-    (hX : IsBigOInProbabilityAt l μ X r) (hY : IsBigOInProbabilityAt l μ Y r) :
-    IsBigOInProbabilityAt l μ (fun k ω ↦ X k ω + Y k ω) r := fun ε hε ↦ by
-  obtain ⟨M₁, hM₁, htail₁⟩ := hX (ε / 2) (half_pos hε)
-  obtain ⟨M₂, hM₂, htail₂⟩ := hY (ε / 2) (half_pos hε)
-  refine ⟨M₁ + M₂, add_pos hM₁ hM₂, (htail₁.and htail₂).mono fun k ⟨hk₁, hk₂⟩ ↦ ?_⟩
-  have hsub : {ω | (M₁ + M₂) * |r k| < |X k ω + Y k ω|} ⊆
-      {ω | M₁ * |r k| < |X k ω|} ∪ {ω | M₂ * |r k| < |Y k ω|} := fun ω hω ↦ by
-    by_contra hmem
-    simp only [mem_union, mem_ofPred_eq, not_or, not_lt] at hmem
-    linarith [abs_add_le (X k ω) (Y k ω), show (M₁ + M₂) * |r k| < |X k ω + Y k ω| from hω]
-  exact (measureReal_mono hsub).trans ((measureReal_union_le _ _).trans
-    ((add_le_add hk₁ hk₂).trans_eq (add_halves ε)))
-
-/-- Difference closure of `ProbabilityTheory.IsBigOInProbabilityAt` for a common rate $r$ under
-finite measures. -/
-theorem IsBigOInProbabilityAt.sub [∀ k, IsFiniteMeasure (μ k)]
-    (hX : IsBigOInProbabilityAt l μ X r) (hY : IsBigOInProbabilityAt l μ Y r) :
-    IsBigOInProbabilityAt l μ (fun k ω ↦ X k ω - Y k ω) r := by
-  simpa only [sub_eq_add_neg] using hX.add hY.neg
-
-/-- Product closure of `ProbabilityTheory.IsBigOInProbabilityAt` under finite measures:
-$O_{\mathbb{P}}(r) \cdot O_{\mathbb{P}}(s) = O_{\mathbb{P}}(r \cdot s)$. -/
-theorem IsBigOInProbabilityAt.mul [∀ k, IsFiniteMeasure (μ k)]
-    (hX : IsBigOInProbabilityAt l μ X r) (hY : IsBigOInProbabilityAt l μ Y s) :
-    IsBigOInProbabilityAt l μ (fun k ω ↦ X k ω * Y k ω) (fun k ↦ r k * s k) := fun ε hε ↦ by
-  obtain ⟨M₁, hM₁, htail₁⟩ := hX (ε / 2) (half_pos hε)
-  obtain ⟨M₂, hM₂, htail₂⟩ := hY (ε / 2) (half_pos hε)
-  refine ⟨M₁ * M₂, mul_pos hM₁ hM₂, (htail₁.and htail₂).mono fun k ⟨hk₁, hk₂⟩ ↦ ?_⟩
-  have hsub : {ω | M₁ * M₂ * |r k * s k| < |X k ω * Y k ω|} ⊆
-      {ω | M₁ * |r k| < |X k ω|} ∪ {ω | M₂ * |s k| < |Y k ω|} := fun ω hω ↦ by
-    by_contra hmem
-    simp only [mem_union, mem_ofPred_eq, not_or, not_lt] at hmem
-    have hprod := mul_le_mul hmem.1 hmem.2 (abs_nonneg _) (mul_nonneg hM₁.le (abs_nonneg _))
-    have hlt : (M₁ * |r k|) * (M₂ * |s k|) < |X k ω| * |Y k ω| := by
-      simpa only [abs_mul, mul_assoc, mul_left_comm] using
-        (show M₁ * M₂ * |r k * s k| < |X k ω * Y k ω| from hω)
-    linarith
-  exact (measureReal_mono hsub).trans ((measureReal_union_le _ _).trans
-    ((add_le_add hk₁ hk₂).trans_eq (add_halves ε)))
-
-/-- Eventual rate monotonicity: if $X = O_{\mathbb{P}}(r)$ along $l$ and eventually
-$|r_k| \le C |s_k|$, then $X = O_{\mathbb{P}}(s)$ along $l$. -/
-theorem IsBigOInProbabilityAt.mono [∀ k, IsFiniteMeasure (μ k)] {C : ℝ}
-    (hX : IsBigOInProbabilityAt l μ X r) (hrs : ∀ᶠ k in l, |r k| ≤ C * |s k|) :
-    IsBigOInProbabilityAt l μ X s := fun ε hε ↦ by
-  obtain ⟨M, hM, htail⟩ := hX ε hε
-  refine ⟨M * max C 1, mul_pos hM (lt_of_lt_of_le zero_lt_one (le_max_right C 1)),
-    (htail.and hrs).mono fun k ⟨hk, hle⟩ ↦ ?_⟩
-  refine (measureReal_mono fun ω hω ↦ lt_of_le_of_lt ?_
-    (show M * max C 1 * |s k| < |X k ω| from hω)).trans hk
-  calc M * |r k| ≤ M * (C * |s k|) := by gcongr
-    _ ≤ M * (max C 1 * |s k|) := by gcongr; exact le_max_left C 1
-    _ = M * max C 1 * |s k| := by ring
-
-/-- Almost-everywhere eventual domination transfer: if $Y = O_{\mathbb{P}}(r)$ along $l$ and
-eventually $|X_k| \le |Y_k|$ $\mu_k$-almost everywhere, then $X = O_{\mathbb{P}}(r)$ along $l$. -/
-theorem IsBigOInProbabilityAt.of_ae_abs_le [∀ k, IsFiniteMeasure (μ k)]
-    (hY : IsBigOInProbabilityAt l μ Y r)
-    (hXY : ∀ᶠ k in l, ∀ᵐ ω ∂(μ k), |X k ω| ≤ |Y k ω|) :
-    IsBigOInProbabilityAt l μ X r := fun ε hε ↦ by
-  obtain ⟨M, hM, htail⟩ := hY ε hε
-  refine ⟨M, hM, (htail.and hXY).mono fun k ⟨hk, hae⟩ ↦ ?_⟩
-  have hsub : {ω | M * |r k| < |X k ω|} ⊆
-      {ω | M * |r k| < |Y k ω|} ∪ {ω | ¬(|X k ω| ≤ |Y k ω|)} := fun ω hω ↦ by
-    by_cases hle : |X k ω| ≤ |Y k ω|
-    · exact Or.inl (lt_of_lt_of_le (show M * |r k| < |X k ω| from hω) hle)
-    · exact Or.inr hle
-  have hnull : (μ k).real {ω | ¬(|X k ω| ≤ |Y k ω|)} = 0 := by
-    rw [measureReal_def, ae_iff.mp hae, ENNReal.toReal_zero]
-  exact (measureReal_mono hsub).trans ((measureReal_union_le _ _).trans (by linarith))
-
-/-- Pointwise eventual domination transfer: if $Y = O_{\mathbb{P}}(r)$ along $l$ and eventually
-$|X_k(\omega)| \le |Y_k(\omega)|$ for all $\omega$, then $X = O_{\mathbb{P}}(r)$ along $l$. -/
-theorem IsBigOInProbabilityAt.of_abs_le [∀ k, IsFiniteMeasure (μ k)]
-    (hY : IsBigOInProbabilityAt l μ Y r)
-    (hXY : ∀ᶠ k in l, ∀ ω, |X k ω| ≤ |Y k ω|) :
-    IsBigOInProbabilityAt l μ X r :=
-  hY.of_ae_abs_le (hXY.mono fun _ hk ↦ Eventually.of_forall hk)
-
-end Calculus
 
 section SqrtLogBridge
 
@@ -649,7 +507,7 @@ section Benchmarks
 
 /-- The multiplicative $[0, 1]$-valued kernel $h(y) = \prod_{i : \mathrm{Fin}\,m} y_i$ on
 `unitInterval`. -/
-def unitProductKernel (m : ℕ) (y : Fin m → I) : ℝ :=
+@[expose] def unitProductKernel (m : ℕ) (y : Fin m → I) : ℝ :=
   ∏ i : Fin m, (y i : ℝ)
 
 /-- Defining formula for `ProbabilityTheory.unitProductKernel`. -/
@@ -659,7 +517,7 @@ lemma unitProductKernel_def (m : ℕ) (y : Fin m → I) :
 private lemma measurable_unitProductKernel (m : ℕ) : Measurable (unitProductKernel m) := by
   rw [funext (unitProductKernel_def m)]
   exact Finset.measurable_prod Finset.univ fun i _ ↦
-    measurable_subtype_coe.comp (measurable_pi_apply i)
+    measurable_subtypeVal.comp (measurable_pi_apply i)
 
 private lemma unitProductKernel_mem_Icc (m : ℕ) (y : Fin m → I) :
     unitProductKernel m y ∈ Set.Icc (0 : ℝ) 1 := by
@@ -668,7 +526,7 @@ private lemma unitProductKernel_mem_Icc (m : ℕ) (y : Fin m → I) :
   | zero => simp
   | succ k ih =>
       rw [Fin.prod_univ_succ]
-      exact unitInterval.mul_mem (y 0).2 (ih fun i ↦ y i.succ)
+      exact unitInterval.mul_mem (y 0).property (ih fun i ↦ y i.succ)
 
 /-- Exact attainment of the McDiarmid bounded-differences oscillation bound
 $(1 - 0) \cdot m / n = m / n$ for `ProbabilityTheory.orderedUStatistic` on
@@ -740,8 +598,8 @@ theorem abs_orderedUStatistic_unitProduct_sub_eq_fin_two_fin_three :
 
 private lemma integral_coe_unitInterval : ∫ u : I, (u : ℝ) ∂volume = 1 / 2 := by
   have hmap : ∫ u : I, (u : ℝ) ∂volume = ∫ x : ℝ, x ∂(volume.map ((↑) : I → ℝ)) :=
-    (integral_map measurable_subtype_coe.aemeasurable aestronglyMeasurable_id).symm
-  rw [hmap, unitInterval.measurePreserving_coe.map_eq,
+    (integral_map measurable_subtypeVal.aemeasurable aestronglyMeasurable_id).symm
+  rw [hmap, unitInterval.measurePreserving_subtypeVal.map_eq,
     Measure.restrict_congr_set Ioc_ae_eq_Icc.symm,
     ← intervalIntegral.integral_of_le zero_le_one, integral_id]
   norm_num

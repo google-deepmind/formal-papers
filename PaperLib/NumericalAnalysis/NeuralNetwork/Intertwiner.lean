@@ -36,6 +36,12 @@ satisfies the rectangular intertwiner equation.
   showing that `σ(t) = t + t ^ 2` has intertwiner subgroup equal to `TauCeti.permutationGroup ℝ ι`.
 - `NeuralNetwork.not_mem_intertwinerSubgroup_quadAddId_shear`: sharpness counterexample showing
   a shear automorphism does not intertwine `t + t ^ 2` on `Fin 2 → ℝ`.
+
+## References
+
+* Vahid Shahverdi, Giovanni Luca Marchetti, Georg Bökman, Kathlén Kohn, *Identifiable
+  Equivariant Networks are Layerwise Equivariant*, arXiv:2601.21645 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -115,7 +121,8 @@ theorem isRectangularIntertwiner_comp_of_mem_intertwinerSubgroup {φ : V → V}
   have hcomp : (B.symm : V →ₗ[R] V) ∘ φ = φ ∘ (A.symm : V →ₗ[R] V) := by
     ext x
     have hx := congrFun hB (A.symm x)
-    simp only [Function.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply] at hx ⊢
+    simp only [Function.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.apply_symm_apply] at hx ⊢
     rw [hx, LinearEquiv.symm_apply_apply]
   exact ⟨B, ⟨(A.symm : V →ₗ[R] V), hcomp⟩, hcomp⟩
 

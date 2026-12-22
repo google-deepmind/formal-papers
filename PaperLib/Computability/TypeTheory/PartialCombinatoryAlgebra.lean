@@ -73,6 +73,8 @@ proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`
 * M. M. Carneiro, *Formalizing Computability Theory via Partial Recursive Functions*, ITP 2019,
   LIPIcs 141, 2019, 12:1–12:17, doi:10.4230/LIPIcs.ITP.2019.12.
 * E. Engeler, *Algebras and combinators*, Algebra Universalis 13 (1981), 389–392.
+* Benno van den Berg, Marcus Briet, *Arrow algebras*, arXiv:2308.14096 (2023) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 

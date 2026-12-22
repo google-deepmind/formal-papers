@@ -16,7 +16,10 @@ import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Conically Averaged Operators, Resolvent Continuity, Opial Sequences, and Parametric Demiclosedness
@@ -107,6 +110,9 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   mappings*, Bull. Amer. Math. Soc. **73** (1967), 591–597, `doi:10.1090/s0002-9904-1967-11761-0`.
 - F. E. Browder, *Nonlinear operators and nonlinear equations of evolution in Banach spaces*,
   Proc. Sympos. Pure Math. **18** (1976), Part 2, Amer. Math. Soc., Providence, RI.
+* Felipe Atenas, Minh N. Dao, Matthew K. Tam, *Variable Stepsize Distributed Forward-Backward
+  Splitting Methods as Relocated Fixed-Point Iterations*, arXiv:2601.15531 (2026) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -559,7 +565,7 @@ private lemma range_mulVecLin_eq_ker_sumMap {n m : ℕ} [NeZero n]
     rw [hker_Mt, Module.finrank_fin_fun] at h
     have hrank : Module.finrank ℝ (LinearMap.range M.mulVecLin) =
         Module.finrank ℝ (LinearMap.range Mᵀ.mulVecLin) := by
-      simpa only [Matrix.rank] using (Matrix.rank_transpose M).symm
+      rw [Matrix.finrank_range_mulVecLin, Matrix.finrank_range_mulVecLin, Matrix.rank_transpose]
     linarith
   exact Submodule.eq_of_le_of_finrank_eq hle (by omega)
 

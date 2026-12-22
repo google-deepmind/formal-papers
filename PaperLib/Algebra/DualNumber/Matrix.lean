@@ -50,6 +50,11 @@ TauCeti's `TauCeti.Algebra.DualNumber.Matrix`:
   `(A.map inl + B.map inr)⁻¹ = A⁻¹.map inl - (A⁻¹ * B * A⁻¹).map inr` when `IsUnit A.det`.
 * `Matrix.exists_fin_two_int_dual_matrix_unit_and_nonunit`: non-vacuity witness on
   `Matrix (Fin 2) (Fin 2) ℤ[ε]`.
+
+## References
+
+* Omer Cantor, Urban Jezernik, Andoni Zozaya, *Two-generation of traceless matrices over finite
+  fields*, arXiv:2404.11240 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

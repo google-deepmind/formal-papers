@@ -50,6 +50,11 @@ to `PrimeSpectrum R` for any commutative semiring `R`, and concrete lattice witn
 ## Formalization notes
 
 None.
+
+## References
+
+* J. Abuhlail, A. Alfaraj, *Lower Separation Axioms for X-top Lattices*, arXiv:2510.22355 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -537,7 +542,7 @@ variable (X) in
 @[simps]
 def orderIsoSubtype : XTop X ≃o X where
   toFun x := ⟨x.val, x.mem⟩
-  invFun x := ⟨x.1, x.2⟩
+  invFun x := ⟨x.val, x.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
@@ -879,7 +884,7 @@ def closedsOrderIsoRadicalElems :
   toFun C :=
     ⟨vanishingInf X ((OrderDual.ofDual C : TopologicalSpace.Closeds (XTop X)) : Set (XTop X)),
       vanishingInf_mem_radicalElems X _⟩
-  invFun a := OrderDual.toDual ⟨variety X a.1, isClosed_variety a.1⟩
+  invFun a := OrderDual.toDual ⟨variety X a.val, isClosed_variety a.val⟩
   left_inv C := by
     apply OrderDual.ofDual.injective
     ext1
@@ -888,7 +893,7 @@ def closedsOrderIsoRadicalElems :
     rw [← closure_eq_variety_vanishingInf, K.isClosed.closure_eq]
   right_inv a := by
     ext1
-    exact a.2
+    exact a.property
   map_rel_iff' {C₁ C₂} := by
     let K₁ : TopologicalSpace.Closeds (XTop X) := OrderDual.ofDual C₁
     let K₂ : TopologicalSpace.Closeds (XTop X) := OrderDual.ofDual C₂
@@ -906,7 +911,7 @@ theorem closedsOrderIsoRadicalElems_apply (C : (TopologicalSpace.Closeds (XTop X
 @[simp]
 theorem closedsOrderIsoRadicalElems_symm_apply (a : radicalElems X) :
     ((OrderDual.ofDual ((closedsOrderIsoRadicalElems X).symm a) :
-      TopologicalSpace.Closeds (XTop X)) : Set (XTop X)) = variety X a.1 :=
+      TopologicalSpace.Closeds (XTop X)) : Set (XTop X)) = variety X a.val :=
   rfl
 
 /-- `Order.XTop X` is a Noetherian space if and only if `Order.radicalElems X` satisfies the

@@ -46,6 +46,11 @@ approach to maximal, variational, and jump estimates:
 - `MeasureTheory.Lp.norm_sum_diff_sq_le_energy`,
   `MeasureTheory.Lp.norm_sum_diff_sq_le_bounded_energy_of_Linfty`,
   `MeasureTheory.Lp.norm_sum_diff_sq_le_bounded_energy`
+
+## References
+
+* Bartosz Langowski, Mariusz Mirek, James Wright, Błażej Wróbel, *Duality in Harmonic Analysis
+  and beyond*, arXiv:2610.29803 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -70,6 +70,11 @@ Drazin 2016):
   `GeneralizedDrazin.IsLeftGeneralizedDrazinInverseOf.eq_of_isRightGeneralizedDrazinInverseOf`,
   `GeneralizedDrazin.IsGeneralizedDrazinInverseOf.unique`,
   `GeneralizedDrazin.isLeftGeneralizedDrazinInvertible_and_isRightGeneralizedDrazinInvertible_iff`.
+
+## References
+
+* Kai Yan, *On the spectral identities and fundamental properties of one-sided Drazin inverses
+  in Banach algebras*, arXiv:2504.18995 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

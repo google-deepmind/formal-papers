@@ -257,8 +257,8 @@ private lemma inner_toEuclideanLin_symm {A : Matrix ι ι ℝ} (hA : A.IsHermiti
 private lemma inner_toEuclideanLin_eq_dotProduct_mulVec (A : Matrix ι ι ℝ)
     (v : EuclideanSpace ℝ ι) :
     ⟪v, A.toEuclideanLin v⟫ = star v.ofLp ⬝ᵥ A.mulVec v.ofLp := by
-  have hmul : (A.toEuclideanLin v).ofLp = A.mulVec v.ofLp := by
-    simpa only [Matrix.toLin'_apply] using Matrix.ofLp_toLpLin (p := 2) (q := 2) A v
+  have hmul : (A.toEuclideanLin v).ofLp = A.mulVec v.ofLp :=
+    Matrix.ofLp_toLpLin (p := 2) (q := 2) A v
   rw [PiLp.inner_apply, dotProduct_comm]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   change (A.toEuclideanLin v).ofLp i * v.ofLp i = (A.mulVec v.ofLp) i * star (v.ofLp i)

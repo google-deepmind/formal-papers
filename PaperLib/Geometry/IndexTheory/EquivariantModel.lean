@@ -10,7 +10,9 @@ public import Mathlib.Analysis.Calculus.DifferentialForm.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Specializations
-public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow
+public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Basic
+public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Esymm
+public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Trace
 
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.MeasureTheory.Integral.Pi
@@ -127,7 +129,7 @@ theorem modelGamma_compContinuousLinearMap_smul (B : E →L[ℝ] E →L[ℝ] ℝ
   have h1 : modelOneForm B T (r • x) = r • modelOneForm B T x := by ext u; simp [modelOneForm]
   have hf : B (T (r • x)) (T (r • x)) = r ^ 2 * B (T x) (T x) := by simp [map_smul]; ring
   simp only [modelGamma, h1, hf, ContinuousAlternatingMap.wedge_smul_right,
-    ContinuousAlternatingMap.smul_apply, smul_eq_mul, mul_pow, ← pow_mul, mul_inv]
+    smul_apply, smul_eq_mul, mul_pow, ← pow_mul, mul_inv]
   have hrp : (r ^ (2 * (k + 1)))⁻¹ * (r ^ (2 * k + 1) * r) = 1 := by
     rw [← pow_succ, show 2 * (k + 1) = 2 * k + 2 by omega]
     exact inv_mul_cancel₀ (pow_ne_zero _ hr)
@@ -146,7 +148,7 @@ private lemma extDeriv_fun_smul_apply {l : ℕ} {g : E → ℝ} {ψ : E → E [�
       wedge (d₀ g x) (ψ x) (v ∘ Fin.cast (show 0 + 1 + l = l + 1 by omega)) +
         g x * extDeriv ψ x v := by
   rw [show (fun y ↦ g y • ψ y) = g • ψ from rfl, extDeriv_function_smul hg hψ,
-    ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+    add_apply, smul_apply, smul_eq_mul,
     ContinuousAlternatingMap.alternatizeUncurryFin_smulRight_apply,
     show ContinuousLinearMap.lsmul ℝ ℝ = ContinuousLinearMap.mul ℝ ℝ by ext; simp,
     add_comm, d₀, extDeriv_constOfIsEmpty, wedge_def]
@@ -197,7 +199,7 @@ private lemma extDeriv_expTail_smul_modelGamma [FiniteDimensional ℝ E] {m' : �
     ext u
     rw [curryLeftTopological_apply_apply,
       show Matrix.vecCons (T x) u = ![T x, u 0] by ext i; fin_cases i <;> rfl,
-      modelTwoForm_apply_of_skew B T hBsymm hTskew, ContinuousAlternatingMap.neg_apply, d₀,
+      modelTwoForm_apply_of_skew B T hBsymm hTskew, neg_apply, d₀,
       extDeriv_constOfIsEmpty, ofSubsingleton_apply_apply, hd.fderiv]
     simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply,
       IsBoundedBilinearMap.deriv_apply]
@@ -211,7 +213,7 @@ private lemma extDeriv_expTail_smul_modelGamma [FiniteDimensional ℝ E] {m' : �
     rw [ContinuousAlternatingMap.eq_zero_of_finrank_lt
         (ContinuousAlternatingMap.pairedWedge μ μ.continuous₂ (Ω.wedgePow (m' + 1)) (α x))
         (by rw [Fintype.card_fin, hdim]; omega), curryLeftTopological_apply_apply,
-      ContinuousAlternatingMap.coe_zero, Pi.zero_apply,
+      FunLike.coe_zero, Pi.zero_apply,
       ContinuousAlternatingMap.pairedWedge_apply_of_left_eq_smul_cast _ _
         (Nat.add_comm 1 (2 * m')) ((m' : ℝ) + 1) (fun w ↦ by
           rw [curryLeftTopological_apply_apply,
@@ -219,7 +221,7 @@ private lemma extDeriv_expTail_smul_modelGamma [FiniteDimensional ℝ E] {m' : �
       Even.neg_one_pow ⟨m' + 1, by omega⟩, one_smul,
       ContinuousAlternatingMap.pairedWedge_apply_zero_right] at hc
     simp only [μ, ← wedge_def, hΩ, ContinuousAlternatingMap.wedge_assoc, wedge_neg_left,
-      ContinuousAlternatingMap.neg_apply, ContinuousLinearMap.mul_apply', smul_eq_mul, mul_neg]
+      neg_apply, ContinuousLinearMap.mul_apply', smul_eq_mul, mul_neg]
       at hc
     rw [show ((α x).curryLeftTopological (T x)) 0 = f x by
         simp [α, modelOneForm, f, curryLeftTopological_apply_apply]] at hc
@@ -247,8 +249,8 @@ private lemma extDeriv_expTail_smul_modelGamma [FiniteDimensional ℝ E] {m' : �
       funext fun y ↦ by simp [modelGamma, g, f, ψ, Ω, α, smul_smul],
     extDeriv_fun_smul_apply (hg.differentiableAt.comp x hd.differentiableAt)
       ((contDiff_const.wedge (contDiff_modelOneForm B T)).differentiable (by simp) x) v,
-    hd0g hg, ContinuousAlternatingMap.wedge_smul_left, ContinuousAlternatingMap.smul_apply,
-    smul_eq_mul, hdf v, hψ, ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+    hd0g hg, ContinuousAlternatingMap.wedge_smul_left, smul_apply,
+    smul_eq_mul, hdf v, hψ, smul_apply, smul_eq_mul]
   simp only [comp_apply, Pi.inv_apply, g, Nat.add_sub_cancel, Nat.factorial_succ,
     pow_succ]; push_cast
   change _ = exp (-f x) / ((↑m' + 1) * ↑m'.factorial) * Ω.wedgePow (m' + 1) v
@@ -284,7 +286,7 @@ private lemma wedgePow_apply_eq_factorial_mul_pfaffian (Ω : E [⋀^Fin 2]→L[�
       simpa [ofSubsingleton_apply_apply, curryLeftTopological_apply_apply,
         show Matrix.vecCons (v 0) ![w k] = ![v 0, v (Fin.cast (by omega) k.succ)] by
           ext i; fin_cases i <;> rfl] using congrArg (· ![w k]) ha
-    rw [ContinuousLinearMap.smulRight_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+    rw [ContinuousLinearMap.smulRight_apply, smul_apply, smul_eq_mul,
       zsmul_eq_mul, haw, wedgePow_apply_eq_factorial_mul_pfaffian Ω (k.removeNth w)
         (hA.submatrix _), Matrix.of_apply]
     push_cast; ac_rfl
@@ -315,7 +317,7 @@ private lemma modelTwoForm_wedgePow_apply_basis {m : ℕ}
       conv_lhs => rw [← b.sum_repr (T (b i))]
       refine Finset.sum_congr rfl fun k _ ↦ congrArg (· • b k) ?_
       have hk := congrFun (congrFun hw k) i
-      simp only [LinearMap.toMatrix_apply, LinearMap.neg_apply, map_neg, Finsupp.coe_neg,
+      simp only [LinearMap.toMatrix_apply, LinearMap.neg_apply, map_neg, FunLike.coe_neg,
         Pi.neg_apply] at hk
       change -b.repr (T (b i)) k = R k i at hk; linarith [hR.apply_symm i k]
     simp [N, M, Matrix.mul_apply, hT, map_sum, map_smul, _root_.sum_apply]
@@ -499,7 +501,7 @@ theorem integral_extDeriv_cutoff_wedge_modelGamma [FiniteDimensional ℝ E]
         rw [extDeriv_fun_smul_apply (hχs.differentiable (by simp) u)
             ((hΦ.differentiableOn (by simp) u hu).differentiableAt (isOpen_ne.mem_nhds hu)) b₁,
           extDeriv_expTail_smul_modelGamma hdim B T hBsymm hTskew (hfp u hu).ne',
-          ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+          smul_apply, smul_eq_mul]
         have hdχ : d₀ χ u = -d₀ (ρr δ) u + d₀ (ρr R) u := by
           by_cases hmid : B u u < 1 / 4 * R ^ 2
           · have hR1 := h1 hR hmid
@@ -511,7 +513,7 @@ theorem integral_extDeriv_cutoff_wedge_modelGamma [FiniteDimensional ℝ E]
             rw [d₀_eq_zero hδ0, neg_zero, zero_add]
             ext v; simp [d₀, extDeriv_constOfIsEmpty, he.fderiv_eq]
         rw [hdχ, ContinuousAlternatingMap.wedge_add_left, wedge_neg_left,
-          ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.neg_apply]
+          add_apply, neg_apply]
         simp only [G, χ, Cw, eg, m, div_eq_mul_inv]; ring
     have hG (r : ℝ) (hr : 0 < r) : Integrable (G r) b₁.addHaar :=
       (hdρ hΦ hr).1.integrable_of_hasCompactSupport (hdρ hΦ hr).2

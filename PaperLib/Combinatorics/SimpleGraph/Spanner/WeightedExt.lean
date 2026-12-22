@@ -52,6 +52,11 @@ Soares greedy weighted spanner algorithm on `SimpleGraph V`:
   `SimpleGraph.kruskalFinset_subset_greedySpannerFinset`,
   `SimpleGraph.mstWeight_greedySpanner_eq`, `SimpleGraph.exists_isWeightedSpanner_card_le`
 * `SimpleGraph.pathFourWeight`, `SimpleGraph.exists_nontrivial_weighted_althofer_witness`
+
+## References
+
+* Greg Bodwin, *An Alternate Proof of Near-Optimal Light Spanners*, arXiv:2305.18647 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -178,27 +183,30 @@ noncomputable def spanningForestFinsets (G : SimpleGraph V) [Fintype V] :
     Finset (Finset (Sym2 V)) := by
   classical
   exact G.edgeFinset.powerset.filter
-    fun (T : Finset (Sym2 V)) ↦ G.IsSpanningForest (T : Set (Sym2 V))
+    fun (T : Finset (Sym2 V)) ↦ (fromEdgeSet (T : Set (Sym2 V))).IsSpanningForest G
 
 lemma spanningForestFinsets_def (G : SimpleGraph V) [Fintype V] :
     G.spanningForestFinsets = (by
       classical
       exact G.edgeFinset.powerset.filter
-        fun (T : Finset (Sym2 V)) ↦ G.IsSpanningForest (T : Set (Sym2 V))) := rfl
+        fun (T : Finset (Sym2 V)) ↦ (fromEdgeSet (T : Set (Sym2 V))).IsSpanningForest G) := rfl
 
 @[simp, grind =] theorem mem_spanningForestFinsets_iff {G : SimpleGraph V} [Fintype V]
     {T : Finset (Sym2 V)} :
-    T ∈ G.spanningForestFinsets ↔ G.IsSpanningForest (T : Set (Sym2 V)) := by
+    T ∈ G.spanningForestFinsets ↔
+      (T : Set (Sym2 V)) ⊆ G.edgeSet ∧ (fromEdgeSet (T : Set (Sym2 V))).IsSpanningForest G := by
   classical
-  dsimp only [spanningForestFinsets]; rw [Finset.mem_filter, Finset.mem_powerset]
-  exact ⟨fun h ↦ h.2, fun h ↦ ⟨fun _ he ↦ mem_edgeFinset.mpr (h.1 he), h⟩⟩
+  dsimp only [spanningForestFinsets]
+  rw [Finset.mem_filter, Finset.mem_powerset, ← Finset.coe_subset, coe_edgeFinset]
 
 /-- Every graph on a finite vertex type admits at least one maximal spanning forest. -/
 theorem spanningForestFinsets_nonempty (G : SimpleGraph V) [Fintype V] :
     G.spanningForestFinsets.Nonempty := by
   classical
-  let σ := (Fintype.equivFin ↥G.edgeFinset).symm
-  exact ⟨G.kruskalFinset σ, mem_spanningForestFinsets_iff.mpr (G.isSpanningForest_kruskalFinset σ)⟩
+  obtain ⟨F, hF⟩ := G.exists_isSpanningForest
+  refine ⟨F.edgeFinset, mem_spanningForestFinsets_iff.mpr ?_⟩
+  rw [coe_edgeFinset, fromEdgeSet_edgeSet]
+  exact ⟨edgeSet_mono hF.le, hF⟩
 
 /-- Minimum spanning forest weight (minimum spanning tree weight when `G` is connected) of `G` on
 a finite vertex type `V`, defined via `Finset.inf'` over `G.spanningForestFinsets`. -/
@@ -212,24 +220,28 @@ lemma mstWeight_def (G : SimpleGraph V) [Fintype V] (w : V → V → ℝ) :
 
 /-- `G.mstWeight w` is at most the weight of any maximal spanning forest `T` of `G`. -/
 theorem mstWeight_le_of_isSpanningForest {G : SimpleGraph V} [Fintype V] (w : V → V → ℝ)
-    {T : Finset (Sym2 V)} (hT : G.IsSpanningForest (T : Set (Sym2 V))) :
+    {T : Finset (Sym2 V)} (hT_sub : (T : Set (Sym2 V)) ⊆ G.edgeSet)
+    (hT : (fromEdgeSet (T : Set (Sym2 V))).IsSpanningForest G) :
     G.mstWeight w ≤ ∑ e ∈ T, sym2EdgeWeight w e :=
-  Finset.inf'_le _ (mem_spanningForestFinsets_iff.mpr hT)
+  Finset.inf'_le _ (mem_spanningForestFinsets_iff.mpr ⟨hT_sub, hT⟩)
 
 /-- Attainment of `G.mstWeight w` by a finite maximal spanning forest `T` of `G`. -/
 theorem exists_isSpanningForest_sum_eq_mstWeight (G : SimpleGraph V) [Fintype V] (w : V → V → ℝ) :
     ∃ T : Finset (Sym2 V),
-      G.IsSpanningForest (T : Set (Sym2 V)) ∧ ∑ e ∈ T, sym2EdgeWeight w e = G.mstWeight w := by
+      (T : Set (Sym2 V)) ⊆ G.edgeSet ∧ (fromEdgeSet (T : Set (Sym2 V))).IsSpanningForest G ∧
+        ∑ e ∈ T, sym2EdgeWeight w e = G.mstWeight w := by
   obtain ⟨T, hT, hsum⟩ := Finset.exists_mem_eq_inf' G.spanningForestFinsets_nonempty
     (fun T ↦ ∑ e ∈ T, sym2EdgeWeight w e)
-  exact ⟨T, mem_spanningForestFinsets_iff.mp hT, hsum.symm⟩
+  obtain ⟨hT_sub, hT_sf⟩ := mem_spanningForestFinsets_iff.mp hT
+  exact ⟨T, hT_sub, hT_sf, hsum.symm⟩
 
 /-- On a connected graph `G`, `G.mstWeight w` is at most the weight of any spanning tree `T`. -/
 theorem Connected.mstWeight_le_of_isSpanningTree {G : SimpleGraph V} [Fintype V]
     (hG : G.Connected) (w : V → V → ℝ) {T : Finset (Sym2 V)}
     (hT : PaperLib.SimpleGraph.IsSpanningTree G (T : Set (Sym2 V))) :
     G.mstWeight w ≤ ∑ e ∈ T, sym2EdgeWeight w e :=
-  G.mstWeight_le_of_isSpanningForest w (hG.isSpanningForest_iff_isSpanningTree.mpr hT)
+  have ⟨hT_sub, hT_sf⟩ := hG.isSpanningForest_iff_isSpanningTree.mpr hT
+  G.mstWeight_le_of_isSpanningForest w hT_sub hT_sf
 
 /-- On a connected graph `G`, `G.mstWeight w` is attained by a spanning tree `T` of `G`. -/
 theorem Connected.exists_isSpanningTree_sum_eq_mstWeight {G : SimpleGraph V} [Fintype V]
@@ -237,45 +249,47 @@ theorem Connected.exists_isSpanningTree_sum_eq_mstWeight {G : SimpleGraph V} [Fi
     ∃ T : Finset (Sym2 V),
       PaperLib.SimpleGraph.IsSpanningTree G (T : Set (Sym2 V)) ∧
         ∑ e ∈ T, sym2EdgeWeight w e = G.mstWeight w := by
-  obtain ⟨T, hT, hsum⟩ := G.exists_isSpanningForest_sum_eq_mstWeight w
-  exact ⟨T, hG.isSpanningForest_iff_isSpanningTree.mp hT, hsum⟩
+  obtain ⟨T, hT_sub, hT, hsum⟩ := G.exists_isSpanningForest_sum_eq_mstWeight w
+  exact ⟨T, hG.isSpanningForest_iff_isSpanningTree.mp ⟨hT_sub, hT⟩, hsum⟩
 
 /-- Along any `w`-nondecreasing enumeration `τ`, `G.kruskalFinset τ` achieves `G.mstWeight w`. -/
 theorem mstWeight_eq_sum_kruskalFinset {m : ℕ} (G : SimpleGraph V) [Fintype V] [Fintype G.edgeSet]
     (w : V → V → ℝ) {τ : Fin m ≃ ↥G.edgeFinset}
     (hwτ : Monotone (fun i ↦ sym2EdgeWeight w (τ i))) :
     G.mstWeight w = ∑ e ∈ G.kruskalFinset τ, sym2EdgeWeight w e := by
-  refine le_antisymm (G.mstWeight_le_of_isSpanningForest w (G.isSpanningForest_kruskalFinset τ)) ?_
-  obtain ⟨T, hT, hsum⟩ := G.exists_isSpanningForest_sum_eq_mstWeight w
-  rw [← hsum]; exact G.sum_kruskalFinset_le_sum_of_isSpanningForest hwτ hT
+  obtain ⟨hK_sub, hK⟩ :=
+    G.graphicMatroid_isBase_iff_isSpanningForest.mp (G.isBase_graphicMatroid_kruskalFinset τ)
+  refine le_antisymm (G.mstWeight_le_of_isSpanningForest w hK_sub hK) ?_
+  obtain ⟨T, hT_sub, hT, hsum⟩ := G.exists_isSpanningForest_sum_eq_mstWeight w
+  rw [← hsum]; exact G.sum_kruskalFinset_le_sum_of_isSpanningForest hwτ hT_sub hT
 
 @[simp, grind =] theorem mstWeight_bot [Fintype V] (w : V → V → ℝ) :
     (⊥ : SimpleGraph V).mstWeight w = 0 := by
-  obtain ⟨T, hT, hsum⟩ := (⊥ : SimpleGraph V).exists_isSpanningForest_sum_eq_mstWeight w
-  have hTeq : T = ∅ := Finset.eq_empty_of_forall_notMem fun _ he ↦ by simpa using hT.1 he
+  obtain ⟨T, hT_sub, -, hsum⟩ := (⊥ : SimpleGraph V).exists_isSpanningForest_sum_eq_mstWeight w
+  have hTeq : T = ∅ := Finset.eq_empty_of_forall_notMem fun _ he ↦ by simpa using hT_sub he
   rw [← hsum, hTeq, Finset.sum_empty]
 
 /-- Minimum spanning forest weight is nonnegative under `G.IsPosEdgeWeight w`. -/
 theorem mstWeight_nonneg {G : SimpleGraph V} [Fintype V] {w : V → V → ℝ}
     (hw : G.IsPosEdgeWeight w) : 0 ≤ G.mstWeight w := by
-  obtain ⟨T, hT, hsum⟩ := G.exists_isSpanningForest_sum_eq_mstWeight w
-  rw [← hsum]; exact Finset.sum_nonneg fun _ he ↦ hw.sym2EdgeWeight_nonneg (hT.1 he)
+  obtain ⟨T, hT_sub, -, hsum⟩ := G.exists_isSpanningForest_sum_eq_mstWeight w
+  rw [← hsum]; exact Finset.sum_nonneg fun _ he ↦ hw.sym2EdgeWeight_nonneg (hT_sub he)
 
 /-- Under `G.IsPosEdgeWeight w`, `0 < G.mstWeight w` if and only if `G ≠ ⊥`. -/
 theorem mstWeight_pos_iff_ne_bot {G : SimpleGraph V} [Fintype V] {w : V → V → ℝ}
     (hw : G.IsPosEdgeWeight w) : 0 < G.mstWeight w ↔ G ≠ ⊥ := by
   refine ⟨fun hpos hbot ↦ by subst hbot; simp at hpos, fun hne ↦ ?_⟩
-  obtain ⟨T, hT, hsum⟩ := G.exists_isSpanningForest_sum_eq_mstWeight w
+  obtain ⟨T, hT_sub, hT, hsum⟩ := G.exists_isSpanningForest_sum_eq_mstWeight w
   have ⟨u, v, hadj⟩ : ∃ u v : V, G.Adj u v := by
     by_contra! hall; exact hne (by ext u v; simpa using hall u v)
-  obtain ⟨p⟩ := hT.2.2.symm ▸ hadj.reachable
+  obtain ⟨p⟩ := hT.reachable_eq.symm ▸ hadj.reachable
   have hTne : T.Nonempty := by
     cases p with
     | nil => exact absurd rfl hadj.ne
     | @cons _ z _ hxz _ =>
       have hmem := (fromEdgeSet (T : Set (Sym2 V))).mem_edgeSet.mpr hxz
       rw [edgeSet_fromEdgeSet] at hmem; exact ⟨s(u, z), Finset.mem_coe.mp hmem.1⟩
-  rw [← hsum]; exact Finset.sum_pos (fun _ he ↦ hw.sym2EdgeWeight_pos (hT.1 he)) hTne
+  rw [← hsum]; exact Finset.sum_pos (fun _ he ↦ hw.sym2EdgeWeight_pos (hT_sub he)) hTne
 
 /-- On connected `G` with `2 ≤ Fintype.card V` and `G.IsPosEdgeWeight w`, `0 < G.mstWeight w`. -/
 theorem Connected.mstWeight_pos {G : SimpleGraph V} [Fintype V] (hG : G.Connected)
@@ -290,11 +304,13 @@ theorem Connected.mstWeight_pos {G : SimpleGraph V} [Fintype V] (hG : G.Connecte
 theorem mstWeight_smul (G : SimpleGraph V) [Fintype V] {c : ℝ} (hc : 0 ≤ c) (w : V → V → ℝ) :
     G.mstWeight (fun x y ↦ c * w x y) = c * G.mstWeight w := by
   refine le_antisymm ?_ ?_
-  · obtain ⟨T, hT, hsum⟩ := G.exists_isSpanningForest_sum_eq_mstWeight w
-    refine (G.mstWeight_le_of_isSpanningForest _ hT).trans ?_
+  · obtain ⟨T, hT_sub, hT, hsum⟩ := G.exists_isSpanningForest_sum_eq_mstWeight w
+    refine (G.mstWeight_le_of_isSpanningForest _ hT_sub hT).trans ?_
     simp only [sym2EdgeWeight_smul, ← Finset.mul_sum, hsum, le_rfl]
-  · obtain ⟨T', hT', hsum'⟩ := G.exists_isSpanningForest_sum_eq_mstWeight (fun x y ↦ c * w x y)
-    refine (mul_le_mul_of_nonneg_left (G.mstWeight_le_of_isSpanningForest w hT') hc).trans ?_
+  · obtain ⟨T', hT'_sub, hT', hsum'⟩ :=
+      G.exists_isSpanningForest_sum_eq_mstWeight (fun x y ↦ c * w x y)
+    refine (mul_le_mul_of_nonneg_left
+      (G.mstWeight_le_of_isSpanningForest w hT'_sub hT') hc).trans ?_
     simp only [← hsum', sym2EdgeWeight_smul, ← Finset.mul_sum, le_rfl]
 
 /-- On a connected graph `G`, constant weight `c` yields `G.mstWeight = c * (|V| - 1)`. -/
@@ -306,9 +322,9 @@ theorem Connected.mstWeight_const {G : SimpleGraph V} [Fintype V] (hG : G.Connec
 /-- If `H ≤ G` has the same reachability relation as `G`, then `G.mstWeight w ≤ H.mstWeight w`. -/
 theorem mstWeight_le_of_le_of_reachable_eq {H G : SimpleGraph V} [Fintype V] (hHG : H ≤ G)
     (hreach : H.Reachable = G.Reachable) (w : V → V → ℝ) : G.mstWeight w ≤ H.mstWeight w := by
-  obtain ⟨T, hT, hsum⟩ := H.exists_isSpanningForest_sum_eq_mstWeight w; rw [← hsum]
-  exact G.mstWeight_le_of_isSpanningForest w
-    ⟨hT.1.trans (edgeSet_mono hHG), hT.2.1, hT.2.2.trans hreach⟩
+  obtain ⟨T, hT_sub, hT, hsum⟩ := H.exists_isSpanningForest_sum_eq_mstWeight w; rw [← hsum]
+  exact G.mstWeight_le_of_isSpanningForest w (hT_sub.trans (edgeSet_mono hHG))
+    ⟨hT.le.trans hHG, hT.isAcyclic, hT.reachable_eq.trans hreach⟩
 
 /-- Lightness `H.sumEdgeWeights w / G.mstWeight w` of `H` relative to `G` under `w`. -/
 noncomputable def spannerLightness (G : SimpleGraph V) [Fintype V]
@@ -1132,16 +1148,19 @@ theorem reachable_greedySpanner_eq (G : SimpleGraph V) [Fintype G.edgeSet]
   have hK := G.isSpanningForest_kruskalFinset σ
   have hKH := fromEdgeSet_mono
     (Finset.coe_subset.mpr (G.kruskalFinset_subset_greedySpannerFinset w t σ))
-  ext u v; exact ⟨fun hr ↦ hr.mono (G.greedySpanner_le w t σ), fun hr ↦ (hK.2.2.symm ▸ hr).mono hKH⟩
+  ext u v; exact ⟨fun hr ↦ hr.mono (G.greedySpanner_le w t σ), fun hr ↦
+      (hK.reachable_eq.symm ▸ hr).mono hKH⟩
 
-/-- `G.kruskalFinset σ` is unconditionally a maximal spanning forest of `G.greedySpanner w t σ`. -/
+/-- `fromEdgeSet (G.kruskalFinset σ)` is unconditionally a spanning forest of
+`G.greedySpanner w t σ`. -/
 theorem isSpanningForest_greedySpanner_kruskalFinset (G : SimpleGraph V) [Fintype G.edgeSet]
     (w : V → V → ℝ) (t : ℝ) (σ : Fin m ≃ ↥G.edgeFinset) :
-    (G.greedySpanner w t σ).IsSpanningForest (G.kruskalFinset σ : Set (Sym2 V)) := by
+    (fromEdgeSet (G.kruskalFinset σ : Set (Sym2 V))).IsSpanningForest
+      (G.greedySpanner w t σ) := by
   have hK := G.isSpanningForest_kruskalFinset σ
-  refine ⟨?_, hK.2.1, hK.2.2.trans (G.reachable_greedySpanner_eq w t σ).symm⟩
-  rw [G.edgeSet_greedySpanner]
-  exact Finset.coe_subset.mpr (G.kruskalFinset_subset_greedySpannerFinset w t σ)
+  exact ⟨fromEdgeSet_mono
+      (Finset.coe_subset.mpr (G.kruskalFinset_subset_greedySpannerFinset w t σ)),
+    hK.isAcyclic, hK.reachable_eq.trans (G.reachable_greedySpanner_eq w t σ).symm⟩
 
 /-- Along any `w`-nondecreasing enumeration `σ`, `G.greedySpanner w t σ` preserves `mstWeight`. -/
 theorem mstWeight_greedySpanner_eq (G : SimpleGraph V) [Fintype V] [Fintype G.edgeSet]
@@ -1152,6 +1171,9 @@ theorem mstWeight_greedySpanner_eq (G : SimpleGraph V) [Fintype V] [Fintype G.ed
     (G.reachable_greedySpanner_eq w t σ) w)
   rw [G.mstWeight_eq_sum_kruskalFinset w hwσ]
   exact (G.greedySpanner w t σ).mstWeight_le_of_isSpanningForest w
+    (by
+      rw [G.edgeSet_greedySpanner]
+      exact Finset.coe_subset.mpr (G.kruskalFinset_subset_greedySpannerFinset w t σ))
     (G.isSpanningForest_greedySpanner_kruskalFinset w t σ)
 
 /-- Along any `w`-nondecreasing enumeration `σ`, relative lightness equals self-lightness. -/

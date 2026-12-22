@@ -8,7 +8,6 @@ module
 public import PaperLib.LinearAlgebra.Matrix.Elliptope.BlockIrreducible
 public import PaperLib.Optimization.Conic.Elliptope.NormalCone
 
-import PaperLib.LinearAlgebra.Matrix.Elliptope.ExtremePoints
 import PaperLib.Optimization.Conic.SemidefiniteCone
 
 /-!
@@ -93,6 +92,8 @@ characterization of regular (smooth) extreme points on the symmetric matrix elli
   Algebraic Geometry*, SIAM, 2012, `doi:10.1137/1.9781611972290`.
 * R. A. Horn and C. R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge University Press, 2013,
   `doi:10.1017/cbo9781139020411`.
+* Pedro Felzenszwalb, Caroline Klivans, Alice Paul, *Iterated Linear Optimization*,
+  arXiv:2012.02213 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -106,21 +107,73 @@ namespace Matrix.SymmFrobenius
 section Helpers
 
 private def upperTriEquiv (n : ℕ) :
-    SymmFrobenius (Fin n) ≃ₗ[ℝ] (Matrix.UpperTriIdx n → ℝ) where
-  toFun X := Matrix.upperTriFromMatrix n X.toMatrix
-  invFun v := ofIsSymm (Matrix.symmFromUpperTri n v) (Matrix.isSymm_symmFromUpperTri v)
+    SymmFrobenius (Fin n) ≃ₗ[ℝ] ({p : Fin n × Fin n // p.1 ≤ p.2} → ℝ) where
+  toFun X p := X.toMatrix p.val.1 p.val.2
+  invFun v := ofIsSymm
+    (Matrix.of fun i j ↦ if h : i ≤ j then v ⟨(i, j), h⟩ else v ⟨(j, i), le_of_not_ge h⟩)
+    (by
+      ext i j
+      simp only [Matrix.transpose_apply, Matrix.of_apply]
+      by_cases h₁ : j ≤ i <;> by_cases h₂ : i ≤ j <;> simp only [h₁, h₂, ↓reduceDIte]
+      · have hij : i = j := le_antisymm h₂ h₁
+        subst hij; rfl
+      · exact absurd (le_of_not_ge h₁) h₂)
   map_add' X Y := by
     ext p
     simp [map_add]
   map_smul' c X := by
     ext p
     simp [map_smul]
-  left_inv X := toMatrix_injective (Matrix.symmFromUpperTri_upperTriFromMatrix X.isSymm_toMatrix)
-  right_inv v := Matrix.upperTriFromMatrix_symmFromUpperTri v
+  left_inv X := toMatrix_injective <| by
+    ext i j
+    simp only [toMatrix_ofIsSymm, Matrix.of_apply]
+    split_ifs with h
+    · rfl
+    · exact X.toMatrix_apply_comm j i
+  right_inv v := by
+    ext ⟨⟨i, j⟩, h⟩
+    change (if h' : i ≤ j then v ⟨(i, j), h'⟩ else v ⟨(j, i), le_of_not_ge h'⟩) = v ⟨(i, j), h⟩
+    exact dite_eq_left h
+
+private theorem card_upperTriPairs (n : ℕ) :
+    Fintype.card {p : Fin n × Fin n // p.1 ≤ p.2} = n * (n + 1) / 2 := by
+  let S : Finset (Fin n × Fin n) := Finset.univ.filter fun p ↦ p.1 ≤ p.2
+  let T : Finset (Fin n × Fin n) := Finset.univ.filter fun p ↦ p.2 ≤ p.1
+  have hT : T = S.image Prod.swap := by
+    ext ⟨i, j⟩
+    simp [S, T]
+  have hcardT : T.card = S.card := by
+    rw [hT, Finset.card_image_of_injective _ Prod.swap_injective]
+  have hunion : S ∪ T = Finset.univ := by
+    ext ⟨i, j⟩
+    simp [S, T, le_total]
+  have hinter : S ∩ T = Finset.univ.image fun i : Fin n ↦ (i, i) := by
+    ext ⟨i, j⟩
+    simp only [Finset.mem_inter, Finset.mem_filter, Finset.mem_univ, true_and, S, T,
+      Finset.mem_image, Prod.mk.injEq]
+    exact ⟨fun ⟨h₁, h₂⟩ ↦ ⟨i, rfl, le_antisymm h₁ h₂⟩,
+      fun ⟨k, hk₁, hk₂⟩ ↦ by subst hk₁ hk₂; simp⟩
+  have hcard_inter : (S ∩ T).card = n := by
+    rw [hinter, Finset.card_image_of_injective _ fun _ _ h ↦ (Prod.mk.inj h).1, Finset.card_fin]
+  have hsum := Finset.card_union_add_card_inter S T
+  rw [hunion, hcardT, hcard_inter, Finset.card_univ, Fintype.card_prod, Fintype.card_fin] at hsum
+  have hmul : n * n + n = n * (n + 1) := by ring
+  rw [Fintype.card_subtype]
+  change S.card = n * (n + 1) / 2
+  omega
 
 private theorem finrank_symmFrobenius (n : ℕ) :
     Module.finrank ℝ (SymmFrobenius (Fin n)) = n * (n + 1) / 2 := by
-  rw [(upperTriEquiv n).finrank_eq, Module.finrank_pi, Matrix.card_upperTriIdx]
+  rw [(upperTriEquiv n).finrank_eq, Module.finrank_pi, card_upperTriPairs]
+
+private theorem rank_pos_of_mem_elliptope_symm {d : ℕ} (hd : 0 < d) {X : SymmFrobenius (Fin d)}
+    (hX : X ∈ elliptope d) : 1 ≤ X.toMatrix.rank := by
+  by_contra hlt
+  have hrk0 : X.toMatrix.rank = 0 := by omega
+  obtain ⟨A, _, hdec⟩ := Matrix.exists_isRankDecomposition_of_mem_elliptope hX hrk0
+  have h00 := congrFun₂ hdec.eq_mul_transpose ⟨0, hd⟩ ⟨0, hd⟩
+  have h1 : X.toMatrix ⟨0, hd⟩ ⟨0, hd⟩ = 1 := hX.2 ⟨0, hd⟩
+  simp [h1] at h00
 
 private def diagLM (d : ℕ) : (Fin d → ℝ) →ₗ[ℝ] SymmFrobenius (Fin d) where
   toFun g := ofIsSymm (Matrix.diagonal g) (Matrix.isSymm_diagonal g)
@@ -167,8 +220,8 @@ private def kerEuclSubmodule {d : ℕ} (X : SymmFrobenius (Fin d)) :
 
 private def kerEuclEquiv {d : ℕ} (X : SymmFrobenius (Fin d)) :
     kerEuclSubmodule X ≃ₗ[ℝ] LinearMap.ker X.toMatrix.mulVecLin where
-  toFun v := ⟨v.1.ofLp, v.2⟩
-  invFun w := ⟨WithLp.toLp 2 w.1, w.2⟩
+  toFun v := ⟨v.val.ofLp, v.property⟩
+  invFun w := ⟨WithLp.toLp 2 w.val, w.property⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv _ := rfl
@@ -277,9 +330,9 @@ private noncomputable def kerSymmEquiv {d : ℕ} (X : SymmFrobenius (Fin d)) :
         toMatrix_mul_kerBasisMatrix, Matrix.zero_mul, Matrix.zero_mul]⟩
   invFun S :=
     let U := kerBasisMatrix X
-    ofIsSymm (Uᵀ * S.1.toMatrix * U) (by
+    ofIsSymm (Uᵀ * S.val.toMatrix * U) (by
       rw [Matrix.IsSymm, Matrix.transpose_mul, Matrix.transpose_mul, Matrix.transpose_transpose,
-        S.1.transpose_toMatrix, Matrix.mul_assoc])
+        S.val.transpose_toMatrix, Matrix.mul_assoc])
   map_add' B₁ B₂ := by
     ext i j
     simp [map_add, Matrix.mul_add, Matrix.add_mul]
@@ -561,9 +614,10 @@ theorem isConvexVertex_elliptope_iff_exists_sign_outerSelf {d : ℕ}
         omega
       have hrk_null : X.toMatrix.rank + k = d := by
         have h := X.toMatrix.mulVecLin.finrank_range_add_finrank_ker
-        simpa [Matrix.rank, k, Module.finrank_pi] using h
+        rw [Matrix.finrank_range_mulVecLin, Module.finrank_pi, Fintype.card_fin] at h
+        exact h
       have hrk_pos : 1 ≤ X.toMatrix.rank :=
-        Matrix.rank_pos_of_mem_elliptope hd_pos hX_mem
+        rank_pos_of_mem_elliptope_symm hd_pos hX_mem
       have hk_le : k ≤ d - 1 := by omega
       have hk_eq : k = d - 1 := by
         by_contra hne
@@ -663,7 +717,7 @@ theorem isConvexVertex_elliptope_iff_mem_and_rank_eq_one {d : ℕ}
     have hle : X.toMatrix.rank ≤ 1 := by
       rw [hvec]
       exact Matrix.rank_vecMulVec_le s s
-    have hpos : 1 ≤ X.toMatrix.rank := Matrix.rank_pos_of_mem_elliptope hd hX_mem
+    have hpos : 1 ≤ X.toMatrix.rank := rank_pos_of_mem_elliptope_symm hd hX_mem
     omega
   · obtain ⟨A, hA_unit, hA_dec⟩ :=
       Matrix.exists_isRankDecomposition_of_mem_elliptope hX_mem hrk
@@ -844,7 +898,8 @@ theorem not_isRegularExtremePt_of_isConvexVertex_elliptope {d : ℕ} (hd : 3 ≤
   have hrk_null :
       X.toMatrix.rank + Module.finrank ℝ (LinearMap.ker X.toMatrix.mulVecLin) = d := by
     have h := X.toMatrix.mulVecLin.finrank_range_add_finrank_ker
-    simpa [Matrix.rank, Module.finrank_pi] using h
+    rw [Matrix.finrank_range_mulVecLin, Module.finrank_pi, Fintype.card_fin] at h
+    exact h
   omega
 
 end RegularExtremePoints

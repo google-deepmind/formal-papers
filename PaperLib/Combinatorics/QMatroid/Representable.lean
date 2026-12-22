@@ -40,6 +40,11 @@ over `ZMod 2`.
   `QMatroid.ofMatrix_fromBlocks_eq_comap`, `QMatroid.ofMatrix_fromBlocks_equiv_prodMap`.
 - `QMatroid.zmod_two_witness_rank`, `QMatroid.zmod_two_witness_rk_loop`,
   `QMatroid.zmod_two_witness_not_isIndep_loop`, `QMatroid.zmod_two_witness_rk_e1`.
+
+## References
+
+* Heide Gluesing-Luerssen, Benjamin Jany, *Decompositions of q-Matroids Using Cyclic Flats*,
+  arXiv:2302.02260 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -75,7 +80,7 @@ private lemma span_image_eq_span_range_basis {K W : Type*} [Field K] [Algebra F 
     rw [LinearMap.map_smul, ← algebraMap_smul K]
     exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
   · rintro _ ⟨i, rfl⟩
-    exact ⟨(b i : E), (b i).2, rfl⟩
+    exact ⟨(b i : E), (b i).property, rfl⟩
 
 /-- The `K`-span of the image of any `F`-subspace `V` under `φ : E →ₗ[F] W` is finite-dimensional
 over `K`. -/
@@ -155,7 +160,7 @@ theorem ofLinearMap_comp_linearEquiv (φ : E →ₗ[F] W) (e : E' ≃ₗ[F] E) :
     (ofLinearMap K φ).comap e = ofLinearMap K (φ.comp e.toLinearMap) := by
   refine ext_rk fun V ↦ ?_
   rw [comap_rk_apply, ofLinearMap_rk_apply, ofLinearMap_rk_apply, Submodule.map_coe,
-    LinearEquiv.coe_coe, Set.image_image]
+    LinearEquiv.coe_toLinearMap, Set.image_image]
   rfl
 
 /-- Postcomposing a representation `φ` with an injective `K`-linear map `ψ : W →ₗ[K] W'`
@@ -236,11 +241,11 @@ theorem ofMatrix_def (G : Matrix k n K) :
 
 /-- Row-space matrix rank formula: for any `Y : Matrix y n F`, the rank of the row space
 `Submodule.span F (Set.range Y)` in `ofMatrix F G` equals `(G * (Y.map (algebraMap F K))ᵀ).rank`. -/
-theorem ofMatrix_rk_rowSpace {y : Type*} [Fintype y] (G : Matrix k n K)
+theorem ofMatrix_rk_rowSpace {y : Type*} (G : Matrix k n K)
     (Y : Matrix y n F) :
     (ofMatrix F G).rk (Submodule.span F (Set.range Y)) =
       (G * (Y.map (algebraMap F K))ᵀ).rank := by
-  rw [ofMatrix_rk_apply, span_image_span, Matrix.rank_eq_finrank_span_cols]
+  rw [ofMatrix_rk_apply, span_image_span, ← Matrix.finrank_span_range_col]
   have himg : matrixToLinearMap F G '' Set.range Y =
       Set.range (G * (Y.map (algebraMap F K))ᵀ).col := by
     have h1 : matrixToLinearMap F G '' Set.range Y =
@@ -312,7 +317,7 @@ theorem ofMatrix_reindex {k k' n n' : Type*} [Fintype n] [Fintype n']
   rw [← ofLinearMap_postcomp_linearEquiv ((matrixToLinearMap F G).comp _) ψ]
   congr 1
   ext x i'
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.coe_restrictScalars,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.coe_restrictScalars,
     LinearEquiv.funCongrLeft_apply, ψ, matrixToLinearMap_apply, Matrix.mulVec, dotProduct,
     Matrix.reindex_apply, Matrix.submatrix_apply]
   exact (Equiv.sum_comp e₂.symm fun j ↦ G (e₁.symm i') j * algebraMap F K (x (e₂ j))).symm.trans
@@ -371,7 +376,7 @@ theorem isRepresentable_ofLinearMap {W : Type*} [AddCommGroup W] [Module K W] [M
     ext i
     have hx : eE x = ∑ j, x j • bE j := by
       simp [eE, Module.Basis.equivFun_symm_apply]
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, hx, map_sum, LinearMap.map_smul,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hx, map_sum, LinearMap.map_smul,
       Finset.sum_apply, Algebra.smul_def, matrixToLinearMap_apply,
       Matrix.mulVec, dotProduct, G, Matrix.of_apply]
     refine Finset.sum_congr rfl fun j _ ↦ mul_comm _ _
@@ -395,7 +400,7 @@ theorem IsRepresentable.exists_ofLinearMap {M : QMatroid F E} (hM : M.IsRepresen
   refine congrArg (fun S : Submodule K (Fin k → K) ↦ Module.finrank K S)
     (congrArg (Submodule.span K) ?_)
   ext y
-  simp only [Set.mem_image, SetLike.mem_coe, Submodule.mem_map, LinearEquiv.coe_coe,
+  simp only [Set.mem_image, SetLike.mem_coe, Submodule.mem_map, LinearEquiv.coe_toLinearMap,
     LinearMap.coe_comp, Function.comp_apply, exists_exists_and_eq_and]
 
 end IsRepresentable
@@ -481,7 +486,7 @@ private lemma span_finBasis_matrix {K' ι : Type*} [Field K'] [Finite ι]
           ((Module.finBasis K' V) i : ι → K'))) = V := by
   let b := Module.finBasis K' V
   refine le_antisymm (Submodule.span_le.mpr ?_) fun v hv ↦ ?_
-  · rintro _ ⟨i, rfl⟩; exact (b i).2
+  · rintro _ ⟨i, rfl⟩; exact (b i).property
   · have hv_eq : v = ∑ i, b.repr ⟨v, hv⟩ i •
         (Matrix.of (fun j ↦ (b j : ι → K'))) i := by
       have h := b.sum_repr ⟨v, hv⟩
@@ -582,7 +587,7 @@ private lemma ofMatrix_rk_add_finrank_inf_orthogonal [Finite k] {d : ℕ} (G : M
         mul_comm, Pi.zero_apply] using hi
   have hdim_range : Module.finrank K (LinearMap.range (fY.comp 𝒞.subtype)) =
       (ofMatrix F G).rk (Submodule.span F (Set.range Y)) := by
-    rw [hrange, ← Matrix.rank_eq_finrank_span_row, ofMatrix_rk_rowSpace]
+    rw [hrange, Matrix.finrank_span_range_row, ofMatrix_rk_rowSpace]
   have hdim_ker : Module.finrank K (LinearMap.ker (fY.comp 𝒞.subtype)) =
       Module.finrank K ↥(𝒞 ⊓ (stdDotBilinForm K n).orthogonal V_K) := by
     exact (Submodule.equivMapOfInjective 𝒞.subtype 𝒞.injective_subtype
@@ -615,7 +620,7 @@ private lemma span_orthogonal_basis_eq {V : Submodule F (n → F)} :
       intro z hz
       rcases Submodule.mem_span_singleton.mp hz with ⟨c, rfl⟩
       have horth : stdDotBilinForm F n (Y i) (Z r) = 0 :=
-        (LinearMap.BilinForm.mem_orthogonal_iff.mp (bW r).2) (Y i) (bV i).2
+        (LinearMap.BilinForm.mem_orthogonal_iff.mp (bW r).property) (Y i) (bV i).property
       have halg : stdDotBilinForm K n ((Y.map (algebraMap F K)) i)
           ((Z.map (algebraMap F K)) r) = 0 := by
         have h1 : stdDotBilinForm K n ((Y.map (algebraMap F K)) i)
@@ -690,7 +695,7 @@ theorem ofMatrix_dual_eq_ofMatrix {m : Type*} [Finite k] [Finite m]
   have hdual := (ofMatrix F G).dual_rk_add_rank (stdDotBilinForm F n)
     (stdDotBilinForm_nondegenerate F n) (stdDotBilinForm_isSymm F n) V
   have hGrank : (ofMatrix F G).rank = Module.finrank K 𝒞 := by
-    rw [ofMatrix_rank, Matrix.rank_eq_finrank_span_row]
+    rw [ofMatrix_rank, ← Matrix.finrank_span_range_row]
     rfl
   have hleC : Module.finrank K 𝒞 ≤ Fintype.card n := by
     simpa [Module.finrank_fintype_fun_eq_card] using Submodule.finrank_le 𝒞
@@ -1130,7 +1135,7 @@ end ProductRepr
 section Witnesses
 
 private noncomputable def zmodTwoWitnessMatrix : Matrix (Fin 2) (Fin 3) (ZMod 2) :=
-  Matrix.of fun i j ↦ if i.1 = j.1 then 1 else 0
+  Matrix.of fun i j ↦ if i.val = j.val then 1 else 0
 
 private lemma zmod_two_rows_linearIndependent :
     LinearIndependent (ZMod 2) zmodTwoWitnessMatrix.row := by
@@ -1147,7 +1152,7 @@ private lemma zmod_two_rows_linearIndependent :
 $q$-matroid of ambient rank `2` on `Fin 3 → ZMod 2`. -/
 theorem zmod_two_witness_rank :
     (ofMatrix (ZMod 2)
-      (Matrix.of fun (i : Fin 2) (j : Fin 3) ↦ if i.1 = j.1 then (1 : ZMod 2) else 0)).rank =
+      (Matrix.of fun (i : Fin 2) (j : Fin 3) ↦ if i.val = j.val then (1 : ZMod 2) else 0)).rank =
       2 := by
   change (ofMatrix (ZMod 2) zmodTwoWitnessMatrix).rank = 2
   rw [ofMatrix_rank, zmod_two_rows_linearIndependent.rank_matrix, Fintype.card_fin]
@@ -1156,9 +1161,9 @@ theorem zmod_two_witness_rank :
 the $q$-matroid represented by `[1 0 0; 0 1 0]`. -/
 theorem zmod_two_witness_rk_loop :
     (ofMatrix (ZMod 2)
-      (Matrix.of fun (i : Fin 2) (j : Fin 3) ↦ if i.1 = j.1 then (1 : ZMod 2) else 0)).rk
+      (Matrix.of fun (i : Fin 2) (j : Fin 3) ↦ if i.val = j.val then (1 : ZMod 2) else 0)).rk
       ((ZMod 2) ∙ (![0, 0, 1] : Fin 3 → ZMod 2)) = 0 := by
-  let G := Matrix.of fun (i : Fin 2) (j : Fin 3) ↦ if i.1 = j.1 then (1 : ZMod 2) else 0
+  let G := Matrix.of fun (i : Fin 2) (j : Fin 3) ↦ if i.val = j.val then (1 : ZMod 2) else 0
   have hzero : matrixToLinearMap (ZMod 2) G ![0, 0, 1] = 0 := by
     ext i
     fin_cases i <;> simp [G, matrixToLinearMap_apply, Matrix.mulVec, dotProduct, Fin.sum_univ_three]
@@ -1176,7 +1181,7 @@ theorem zmod_two_witness_rk_loop :
 independent in the $q$-matroid represented by `[1 0 0; 0 1 0]`. -/
 theorem zmod_two_witness_not_isIndep_loop :
     ¬ (ofMatrix (ZMod 2)
-      (Matrix.of fun (i : Fin 2) (j : Fin 3) ↦ if i.1 = j.1 then (1 : ZMod 2) else 0)).IsIndep
+      (Matrix.of fun (i : Fin 2) (j : Fin 3) ↦ if i.val = j.val then (1 : ZMod 2) else 0)).IsIndep
       ((ZMod 2) ∙ (![0, 0, 1] : Fin 3 → ZMod 2)) := by
   rw [isIndep_def, zmod_two_witness_rk_loop,
     finrank_span_singleton (fun h ↦ by have h2 := congrFun h 2; simp at h2)]
@@ -1186,9 +1191,9 @@ theorem zmod_two_witness_not_isIndep_loop :
 represented by `[1 0 0; 0 1 0]`. -/
 theorem zmod_two_witness_rk_e1 :
     (ofMatrix (ZMod 2)
-      (Matrix.of fun (i : Fin 2) (j : Fin 3) ↦ if i.1 = j.1 then (1 : ZMod 2) else 0)).rk
+      (Matrix.of fun (i : Fin 2) (j : Fin 3) ↦ if i.val = j.val then (1 : ZMod 2) else 0)).rk
       ((ZMod 2) ∙ (![1, 0, 0] : Fin 3 → ZMod 2)) = 1 := by
-  let G := Matrix.of fun (i : Fin 2) (j : Fin 3) ↦ if i.1 = j.1 then (1 : ZMod 2) else 0
+  let G := Matrix.of fun (i : Fin 2) (j : Fin 3) ↦ if i.val = j.val then (1 : ZMod 2) else 0
   have he1 : matrixToLinearMap (ZMod 2) G ![1, 0, 0] = ![1, 0] := by
     ext i
     fin_cases i <;> simp [G, matrixToLinearMap_apply, Matrix.mulVec, dotProduct, Fin.sum_univ_three]

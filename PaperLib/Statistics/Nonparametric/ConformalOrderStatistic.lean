@@ -10,15 +10,18 @@ public import PaperLib.Statistics.Nonparametric.ConformalPrediction
 public import TauCeti.Data.Fin.Tuple.OrderStatistic
 public import TauCeti.Probability.Process.EmpiricalMeasure
 
+import PaperLib.Statistics.Nonparametric.ConformalQuantile
+
 /-!
 # Order-Statistic Split Conformal Prediction
 
 This module develops the order-statistic formulation of finite-sample, distribution-free split
-conformal prediction on general measurable spaces under standard Lean axioms, bridging the
-ceiling-index threshold $\hat{q}_n(s, \alpha)$ to `Statistics.weightedConformalQuantile` and
-`Statistics.conformalPredictionSet` in `PaperLib.Statistics.Nonparametric.ConformalPrediction`
-and establishing deterministic rank-inflation equivalences, marginal coverage bounds under
-exchangeability and i.i.d. sampling, no-ties upper coverage bounds, and finite-sample witnesses.
+conformal prediction on general measurable spaces under standard Lean axioms, factoring the
+ceiling-index threshold $\hat{q}_n(s, \alpha)$ and prediction set onto
+`Statistics.weightedConformalQuantile` and `Statistics.conformalPredictionSet` in
+`PaperLib.Statistics.Nonparametric.ConformalPrediction` and establishing deterministic
+rank-inflation equivalences, marginal coverage bounds under exchangeability and i.i.d. sampling,
+no-ties upper coverage bounds, and finite-sample witnesses.
 
 ## Main definitions
 
@@ -55,9 +58,8 @@ exchangeability and i.i.d. sampling, no-ties upper coverage bounds, and finite-s
   `ProbabilityTheory.splitConformalPredSet_coverage_le_of_exchangeable`,
   `ProbabilityTheory.splitConformalPredSet_coverage_le_of_iid`: finite-sample lower and no-ties
   upper coverage bounds under exchangeability and i.i.d. sampling.
-- `ProbabilityTheory.exists_splitConformal_exact_coverage_witness`,
-  `ProbabilityTheory.exists_not_exchangeable_conformal_coverage_violation`: concrete exact-coverage
-  witness on $\mathrm{Perm}(\mathrm{Fin}\,3)$ and non-exchangeable coverage violation witness.
+- `ProbabilityTheory.exists_not_exchangeable_conformal_coverage_violation`: concrete
+  non-exchangeable coverage violation witness.
 
 ## References
 
@@ -68,6 +70,9 @@ exchangeability and i.i.d. sampling, no-ties upper coverage bounds, and finite-s
   Springer, 2022, doi:10.1007/978-3-031-06649-8.
 * R. F. Barber, E. J. Candès, A. Ramdas, and R. J. Tibshirani, *Conformal prediction beyond
   exchangeability*, The Annals of Statistics 51(2), 2023, 816–845, doi:10.1214/23-aos2276.
+* Disha Ghandwani, Neeraj Sarna, Yuanyuan Li, Yang Lin, *An In-Depth Examination of Risk
+  Assessment in Multi-Class Classification Algorithms*, arXiv:2412.04166 (2024) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 
@@ -151,15 +156,12 @@ theorem conformalQuantileIndex_le_of_inv_le (n : ℕ) {α : ℝ} (hα : ((n : �
   linarith
 
 /-- The extended-real split conformal threshold $\hat{q}_n(s, \alpha)$ of a calibration score tuple
-$s : \mathrm{Fin}\,n \to \mathbb{R}$ at miscoverage level $\alpha \in \mathbb{R}$, returning
-$\bot$ when $k_n(\alpha) \le 0$, the $(k_n(\alpha) - 1)$-th order statistic when
-$1 \le k_n(\alpha) \le n$, and $\top$ when $n < k_n(\alpha)$. -/
+$s : \mathrm{Fin}\,n \to \mathbb{R}$ at miscoverage level $\alpha \in \mathbb{R}$, factored
+through `Statistics.weightedConformalQuantile` with uniform weights $1 / (n + 1)$. -/
 @[expose] noncomputable def splitConformalThreshold {n : ℕ} (s : Fin n → ℝ) (α : ℝ) : EReal :=
-  if hle : conformalQuantileIndex n α ≤ 0 then ⊥
-  else if htop : (n : ℤ) < conformalQuantileIndex n α then ⊤
-  else
-    ((TauCeti.orderStatistic
-      ⟨(conformalQuantileIndex n α - 1).toNat, by omega⟩ s : ℝ) : EReal)
+  Statistics.weightedConformalQuantile
+    (Statistics.conformalNormWeight fun _ : Fin n ↦ 1)
+    (Statistics.conformalTestWeight fun _ : Fin n ↦ 1) s (1 - α)
 
 /-- Definitional expansion of `ProbabilityTheory.splitConformalThreshold`. -/
 theorem splitConformalThreshold_def {n : ℕ} (s : Fin n → ℝ) (α : ℝ) :
@@ -168,7 +170,69 @@ theorem splitConformalThreshold_def {n : ℕ} (s : Fin n → ℝ) (α : ℝ) :
       else if htop : (n : ℤ) < conformalQuantileIndex n α then ⊤
       else
         ((TauCeti.orderStatistic
-          ⟨(conformalQuantileIndex n α - 1).toNat, by omega⟩ s : ℝ) : EReal) := rfl
+          ⟨(conformalQuantileIndex n α - 1).toNat, by omega⟩ s : ℝ) : EReal) := by
+  let wCalib : Fin n → ℝ := Statistics.conformalNormWeight fun _ : Fin n ↦ 1
+  let wTest : ℝ := Statistics.conformalTestWeight fun _ : Fin n ↦ 1
+  have hw : ∀ i, 0 ≤ wCalib i :=
+    Statistics.conformalNormWeight_nonneg (fun _ : Fin n ↦ zero_le_one)
+  have hn1 : (0 : ℝ) < (n : ℝ) + 1 := by positivity
+  have hsum_w : ∑ i : Fin n, wCalib i = (n : ℝ) / ((n : ℝ) + 1) := by
+    simp only [wCalib, Statistics.conformalNormWeight_const_one, Finset.sum_const,
+      Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one_div]
+  by_cases hle : conformalQuantileIndex n α ≤ 0
+  · rw [splitConformalThreshold]
+    split_ifs
+    have h_nonpos : ((n : ℝ) + 1) * (1 - α) ≤ 0 := by
+      simpa only [conformalQuantileIndex_def, Int.cast_zero] using Int.ceil_le.mp hle
+    have h1α : 1 - α ≤ 0 := nonpos_of_mul_nonpos_right h_nonpos hn1
+    have huniv : {t : EReal | 1 - α ≤ Statistics.weightedConformalCdf wCalib wTest s t} =
+        Set.univ := by
+      ext t
+      exact ⟨fun _ ↦ Set.mem_univ t, fun _ ↦
+        h1α.trans (Statistics.weightedConformalCdf_nonneg wCalib wTest s t)⟩
+    rw [Statistics.weightedConformalQuantile_def, huniv, sInf_univ]
+  · by_cases htop : (n : ℤ) < conformalQuantileIndex n α
+    · split_ifs
+      have hgt_mul : (n : ℝ) < ((n : ℝ) + 1) * (1 - α) := by
+        simpa only [conformalQuantileIndex_def, Int.cast_natCast] using Int.lt_ceil.mp htop
+      have hgt : ∑ i : Fin n, wCalib i < 1 - α := by
+        rw [hsum_w, div_lt_iff₀ hn1, mul_comm (1 - α)]
+        exact hgt_mul
+      exact Statistics.weightedConformalQuantile_eq_top_of_gt hw hgt
+    · split_ifs
+      have h1 : 1 ≤ conformalQuantileIndex n α := by omega
+      have h2 : conformalQuantileIndex n α ≤ n := by omega
+      have hmul_pos : 0 < ((n : ℝ) + 1) * (1 - α) := by
+        by_contra hnp
+        push Not at hnp
+        exact hle (by rw [conformalQuantileIndex_def, Int.ceil_le, Int.cast_zero]; exact hnp)
+      have hlevel0 : 0 < 1 - α := pos_of_mul_pos_right hmul_pos hn1.le
+      have hmul_le : ((n : ℝ) + 1) * (1 - α) ≤ n := by
+        simpa only [conformalQuantileIndex_def, Int.cast_natCast] using Int.ceil_le.mp h2
+      have hlevel_le : 1 - α ≤ ∑ i : Fin n, wCalib i := by
+        rw [hsum_w, le_div_iff₀ hn1, mul_comm (1 - α)]
+        exact hmul_le
+      let k : Fin n := ⟨(conformalQuantileIndex n α - 1).toNat, by omega⟩
+      change Statistics.weightedConformalQuantile wCalib wTest s (1 - α) =
+        ((TauCeti.orderStatistic k s : ℝ) : EReal)
+      rw [← Statistics.coe_weightedConformalQuantileReal hw wTest s hlevel0 hlevel_le,
+        EReal.coe_eq_coe_iff]
+      have h_iff : ∀ x : ℝ,
+          Statistics.weightedConformalQuantileReal wCalib wTest s (1 - α) ≤ x ↔
+            TauCeti.orderStatistic k s ≤ x := fun x ↦ by
+        rw [Statistics.weightedConformalQuantileReal_le_iff hw wTest s hlevel0 hlevel_le,
+          TauCeti.orderStatistic_le_iff]
+        have hsum_filt : ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ s i ≤ x), wCalib i =
+            (#{i : Fin n | s i ≤ x} : ℝ) / ((n : ℝ) + 1) := by
+          simp only [wCalib, Statistics.conformalNormWeight_const_one, Finset.sum_const,
+            nsmul_eq_mul, mul_one_div]
+        rw [hsum_filt, le_div_iff₀ hn1, mul_comm,
+          show ((#{i : Fin n | s i ≤ x} : ℕ) : ℝ) = (((#{i : Fin n | s i ≤ x} : ℕ) : ℤ) : ℝ) by
+            norm_cast,
+          ← Int.ceil_le, ← conformalQuantileIndex_def,
+          conformalQuantileIndex_eq_toNat_add_one h1]
+        exact ⟨fun h ↦ by dsimp only [k]; omega, fun h ↦ by dsimp only [k] at h; omega⟩
+      exact le_antisymm ((h_iff _).mpr le_rfl) ((h_iff _).mp le_rfl)
 
 /-- When $k_n(\alpha) \le 0$, the split conformal threshold equals $\bot$. -/
 theorem splitConformalThreshold_eq_bot_of_le {n : ℕ} (s : Fin n → ℝ) {α : ℝ}
@@ -215,24 +279,8 @@ theorem splitConformalThreshold_eq_top_of_lt_inv {n : ℕ} (s : Fin n → ℝ) {
 /-- For any calibration score tuple $s : \mathrm{Fin}\,n \to \mathbb{R}$, the split conformal
 threshold $\alpha \mapsto \hat{q}_n(s, \alpha)$ is antitone in $\alpha$. -/
 theorem splitConformalThreshold_antitone {n : ℕ} (s : Fin n → ℝ) :
-    Antitone (splitConformalThreshold s) := by
-  intro α₁ α₂ hα
-  have hk : conformalQuantileIndex n α₂ ≤ conformalQuantileIndex n α₁ :=
-    conformalQuantileIndex_antitone n hα
-  rw [splitConformalThreshold_def, splitConformalThreshold_def]
-  split_ifs with hle2 htop2 hle1 htop1
-  · exact bot_le
-  · exact bot_le
-  · exact bot_le
-  · omega
-  · exact le_top
-  · omega
-  · omega
-  · exact le_top
-  · rw [EReal.coe_le_coe_iff, TauCeti.orderStatistic_def, TauCeti.orderStatistic_def]
-    refine Tuple.monotone_sort s ?_
-    change (conformalQuantileIndex n α₂ - 1).toNat ≤ (conformalQuantileIndex n α₁ - 1).toNat
-    omega
+    Antitone (splitConformalThreshold s) :=
+  fun _ _ hα ↦ Statistics.weightedConformalQuantile_mono_level _ _ _ (sub_le_sub_left hα 1)
 
 /-- The split conformal threshold is invariant under coordinate permutations of the calibration
 scores. -/
@@ -294,60 +342,12 @@ split conformal threshold $\hat{q}_n(s, \alpha)$ coincides with the $(1 - \alpha
 uniformly weighted empirical score measure
 $\frac{1}{n + 1} \sum_{i=0}^{n-1} \delta_{s_i} + \frac{1}{n + 1} \delta_{+\infty}$. -/
 theorem splitConformalThreshold_eq_weightedConformalQuantile {n : ℕ} (s : Fin n → ℝ)
-    {α : ℝ} (hα : α ∈ Set.Icc (0 : ℝ) 1) (hα1 : α < 1) :
+    {α : ℝ} (_hα : α ∈ Set.Icc (0 : ℝ) 1) (_hα1 : α < 1) :
     splitConformalThreshold s α =
       Statistics.weightedConformalQuantile
         (Statistics.conformalNormWeight fun _ : Fin n ↦ 1)
-        (Statistics.conformalTestWeight fun _ : Fin n ↦ 1) s (1 - α) := by
-  let wCalib : Fin n → ℝ := Statistics.conformalNormWeight fun _ : Fin n ↦ 1
-  let wTest : ℝ := Statistics.conformalTestWeight fun _ : Fin n ↦ 1
-  have hw : ∀ i, 0 ≤ wCalib i :=
-    Statistics.conformalNormWeight_nonneg (fun _ : Fin n ↦ zero_le_one)
-  have hn1 : (0 : ℝ) < (n : ℝ) + 1 := by positivity
-  have hsum_w : ∑ i : Fin n, wCalib i = (n : ℝ) / ((n : ℝ) + 1) := by
-    simp only [wCalib, Statistics.conformalNormWeight_const_one, Finset.sum_const,
-      Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one_div]
-  have h_id : (n : ℝ) / ((n : ℝ) + 1) = 1 - ((n : ℝ) + 1)⁻¹ := by
-    field_simp [hn1.ne']
-    ring
-  -- Step 1: Handle the top regime `α < (n + 1)⁻¹` where both quantiles equal `⊤`.
-  by_cases hlt : α < ((n : ℝ) + 1)⁻¹
-  · rw [splitConformalThreshold_eq_top_of_lt_inv s hlt]
-    have hgt : ∑ i : Fin n, wCalib i < 1 - α := by linarith
-    exact (Statistics.weightedConformalQuantile_eq_top_of_gt hw hgt).symm
-  -- Step 2: In the interior regime `(n + 1)⁻¹ ≤ α < 1`, compare via lower-tail thresholds.
-  · push Not at hlt
-    have hlevel0 : 0 < 1 - α := sub_pos.mpr hα1
-    have hlevel_le : 1 - α ≤ ∑ i : Fin n, wCalib i := by linarith
-    have hk_nonneg : 0 ≤ conformalQuantileIndex n α :=
-      conformalQuantileIndex_nonneg_of_le_one n hα.2
-    have hk_ne_zero : conformalQuantileIndex n α ≠ 0 := by
-      intro hzero
-      have hle0 : ((n : ℝ) + 1) * (1 - α) ≤ 0 := by
-        simpa only [conformalQuantileIndex_def, Int.cast_zero] using Int.ceil_le.mp hzero.le
-      linarith [mul_pos hn1 hlevel0]
-    have h1 : 1 ≤ conformalQuantileIndex n α := by omega
-    have h2 : conformalQuantileIndex n α ≤ n := conformalQuantileIndex_le_of_inv_le n hlt
-    let k : Fin n := ⟨(conformalQuantileIndex n α - 1).toNat, by omega⟩
-    rw [splitConformalThreshold_eq_orderStatistic s h1 h2,
-      ← Statistics.coe_weightedConformalQuantileReal hw wTest s hlevel0 hlevel_le,
-      EReal.coe_eq_coe_iff]
-    have h_iff : ∀ x : ℝ,
-        Statistics.weightedConformalQuantileReal wCalib wTest s (1 - α) ≤ x ↔
-          TauCeti.orderStatistic k s ≤ x := fun x ↦ by
-      rw [Statistics.weightedConformalQuantileReal_le_iff hw wTest s hlevel0 hlevel_le,
-        TauCeti.orderStatistic_le_iff]
-      have hsum_filt : ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ s i ≤ x), wCalib i =
-          (#{i : Fin n | s i ≤ x} : ℝ) / ((n : ℝ) + 1) := by
-        simp only [wCalib, Statistics.conformalNormWeight_const_one, Finset.sum_const,
-          nsmul_eq_mul, mul_one_div]
-      rw [hsum_filt, le_div_iff₀ hn1, mul_comm,
-        show ((#{i : Fin n | s i ≤ x} : ℕ) : ℝ) = (((#{i : Fin n | s i ≤ x} : ℕ) : ℤ) : ℝ) by
-          norm_cast,
-        ← Int.ceil_le, ← conformalQuantileIndex_def,
-        conformalQuantileIndex_eq_toNat_add_one h1]
-      exact ⟨fun h ↦ by dsimp only [k]; omega, fun h ↦ by dsimp only [k] at h; omega⟩
-    exact le_antisymm ((h_iff _).mp le_rfl) ((h_iff _).mpr le_rfl)
+        (Statistics.conformalTestWeight fun _ : Fin n ↦ 1) s (1 - α) :=
+  rfl
 
 end ConformalThreshold
 
@@ -355,44 +355,43 @@ section ConformalPredictionSets
 
 /-- The split conformal prediction set at test feature $x \in \alpha$ and miscoverage level
 $u \in \mathbb{R}$ given nonconformity score $\mathrm{score} : \alpha \times \beta \to \mathbb{R}$
-and calibration sample $\mathrm{cal} : \mathrm{Fin}\,n \to \alpha \times \beta$. -/
+and calibration sample $\mathrm{cal} : \mathrm{Fin}\,n \to \alpha \times \beta$, factored through
+`Statistics.conformalPredictionSet`. -/
 @[expose] noncomputable def splitConformalPredSet {α β : Type*} {n : ℕ} (score : α → β → ℝ)
     (cal : Fin n → α × β) (u : ℝ) (x : α) : Set β :=
-  {y : β |
-    (score x y : EReal) ≤ splitConformalThreshold (fun i ↦ score (cal i).1 (cal i).2) u}
+  Statistics.conformalPredictionSet Set.univ score
+    (splitConformalThreshold (fun i ↦ score (cal i).1 (cal i).2) u) x
 
 /-- Definitional expansion of `ProbabilityTheory.splitConformalPredSet`. -/
 theorem splitConformalPredSet_def {α β : Type*} {n : ℕ} (score : α → β → ℝ)
     (cal : Fin n → α × β) (u : ℝ) (x : α) :
     splitConformalPredSet score cal u x =
       {y : β |
-        (score x y : EReal) ≤ splitConformalThreshold (fun i ↦ score (cal i).1 (cal i).2) u} :=
-  rfl
+        (score x y : EReal) ≤ splitConformalThreshold (fun i ↦ score (cal i).1 (cal i).2) u} := by
+  ext y
+  simp [splitConformalPredSet]
 
 /-- Membership characterization for `ProbabilityTheory.splitConformalPredSet`. -/
 @[simp, grind =]
 theorem mem_splitConformalPredSet_iff {α β : Type*} {n : ℕ} (score : α → β → ℝ)
     (cal : Fin n → α × β) (u : ℝ) (x : α) (y : β) :
     y ∈ splitConformalPredSet score cal u x ↔
-      (score x y : EReal) ≤ splitConformalThreshold (fun i ↦ score (cal i).1 (cal i).2) u :=
-  Iff.rfl
+      (score x y : EReal) ≤ splitConformalThreshold (fun i ↦ score (cal i).1 (cal i).2) u := by
+  simp [splitConformalPredSet]
 
 /-- Bridge to `Statistics.conformalPredictionSet`: for $u \in [0, 1)$, the split conformal
 prediction set coincides with `Statistics.conformalPredictionSet Set.univ` evaluated at the
 uniformly weighted empirical score quantile. -/
 theorem splitConformalPredSet_eq_conformalPredictionSet {α β : Type*} {n : ℕ}
-    (score : α → β → ℝ) (cal : Fin n → α × β) {u : ℝ} (hu : u ∈ Set.Icc (0 : ℝ) 1)
-    (hu1 : u < 1) (x : α) :
+    (score : α → β → ℝ) (cal : Fin n → α × β) {u : ℝ} (_hu : u ∈ Set.Icc (0 : ℝ) 1)
+    (_hu1 : u < 1) (x : α) :
     splitConformalPredSet score cal u x =
       Statistics.conformalPredictionSet Set.univ score
         (Statistics.weightedConformalQuantile
           (Statistics.conformalNormWeight fun _ : Fin n ↦ 1)
           (Statistics.conformalTestWeight fun _ : Fin n ↦ 1)
-          (fun i ↦ score (cal i).1 (cal i).2) (1 - u)) x := by
-  ext y
-  simp only [mem_splitConformalPredSet_iff, Statistics.mem_conformalPredictionSet_iff,
-    Set.mem_univ, true_and,
-    splitConformalThreshold_eq_weightedConformalQuantile _ hu hu1]
+          (fun i ↦ score (cal i).1 (cal i).2) (1 - u)) x :=
+  rfl
 
 /-- The split conformal prediction set packaged as a `Finset β` when the label space $\beta$ is
 finite. -/
@@ -431,7 +430,7 @@ theorem splitConformalPredSet_antitone {α β : Type*} {n : ℕ} (score : α →
     (cal : Fin n → α × β) (x : α) :
     Antitone (fun u ↦ splitConformalPredSet score cal u x) := by
   intro u₁ u₂ hu y hy
-  exact hy.trans (splitConformalThreshold_antitone _ hu)
+  exact ⟨hy.1, hy.2.trans (splitConformalThreshold_antitone _ hu)⟩
 
 /-- Whenever $u_1 \le u_2$, the finite split conformal prediction set at level $u_2$ is a subset
 of the finite split conformal prediction set at level $u_1$. -/
@@ -481,130 +480,23 @@ theorem le_splitConformalThreshold_iff_le_augmented {n : ℕ} (z : Fin (n + 1) �
   dsimp only
   rw [card_filter_castSucc_lt_last]
 
-private lemma measurableSet_coord_le_orderStatistic {Ω : Type*} [MeasurableSpace Ω] {n : ℕ}
-    {S : Ω → Fin (n + 1) → ℝ} (hS_meas : Measurable S) (k j : Fin (n + 1)) :
-    MeasurableSet {ω | S ω j ≤ TauCeti.orderStatistic k (S ω)} :=
-  measurableSet_le ((measurable_pi_apply j).comp hS_meas)
-    ((TauCeti.measurable_orderStatistic k).comp hS_meas)
-
-private lemma mul_measureReal_last_le_orderStatistic_eq {Ω : Type*} [MeasurableSpace Ω]
-    {μ : Measure Ω} [IsFiniteMeasure μ] {n : ℕ}
-    {S : Ω → Fin (n + 1) → ℝ} (hS_meas : Measurable S) (hS_exch : IsExchangeable S μ)
-    (k : Fin (n + 1)) :
-    ((n : ℝ) + 1) * μ.real {ω | S ω (Fin.last n) ≤ TauCeti.orderStatistic k (S ω)} =
-      ∫ ω, (#(Finset.univ.filter fun j : Fin (n + 1) ↦
-        S ω j ≤ TauCeti.orderStatistic k (S ω)) : ℝ) ∂μ := by
-  let A : Fin (n + 1) → Set Ω := fun j ↦ {ω | S ω j ≤ TauCeti.orderStatistic k (S ω)}
-  have hA : ∀ j : Fin (n + 1), MeasurableSet (A j) :=
-    measurableSet_coord_le_orderStatistic hS_meas k
-  have hE : MeasurableSet {x : Fin (n + 1) → ℝ | x (Fin.last n) ≤ TauCeti.orderStatistic k x} :=
-    measurableSet_le (measurable_pi_apply (Fin.last n)) (TauCeti.measurable_orderStatistic k)
-  have hA_eq : ∀ j : Fin (n + 1), μ.real (A j) = μ.real (A (Fin.last n)) := fun j ↦ by
-    have hpre : A j = {ω | (fun i ↦ S ω (Equiv.swap j (Fin.last n) i)) ∈
-        {x : Fin (n + 1) → ℝ | x (Fin.last n) ≤ TauCeti.orderStatistic k x}} := by
-      ext ω
-      simp only [A, Set.mem_ofPred_eq, Equiv.swap_apply_right]
-      have hperm : TauCeti.orderStatistic k (fun i ↦ S ω (Equiv.swap j (Fin.last n) i)) =
-          TauCeti.orderStatistic k (S ω) :=
-        TauCeti.orderStatistic_comp_perm k (S ω) (Equiv.swap j (Fin.last n))
-      rw [hperm]
-    rw [hpre]
-    exact hS_exch.measureReal_preimage_comp_perm hS_meas.aemeasurable
-      (Equiv.swap j (Fin.last n)) hE
-  have h_sum_real : ((n : ℝ) + 1) * μ.real (A (Fin.last n)) = ∑ j : Fin (n + 1), μ.real (A j) := by
-    simp_rw [hA_eq, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-    push_cast
-    rfl
-  rw [h_sum_real]
-  simp_rw [← integral_indicator_one (hA _)]
-  refine Eq.trans
-    (integral_finsetSum Finset.univ fun j _ ↦ (integrable_const (1 : ℝ)).indicator (hA j)).symm
-    (integral_congr_ae (Filter.Eventually.of_forall fun ω ↦ ?_))
-  simp only [A, Set.indicator_apply, Set.mem_ofPred_eq, Finset.sum_boole]
-
-private lemma integrable_card_le_orderStatistic {Ω : Type*} [MeasurableSpace Ω]
-    {μ : Measure Ω} [IsFiniteMeasure μ] {n : ℕ}
-    {S : Ω → Fin (n + 1) → ℝ} (hS_meas : Measurable S) (k : Fin (n + 1)) :
-    Integrable (fun ω ↦ (#(Finset.univ.filter fun j : Fin (n + 1) ↦
-      S ω j ≤ TauCeti.orderStatistic k (S ω)) : ℝ)) μ := by
-  let A : Fin (n + 1) → Set Ω := fun j ↦ {ω | S ω j ≤ TauCeti.orderStatistic k (S ω)}
-  have hA : ∀ j : Fin (n + 1), MeasurableSet (A j) :=
-    measurableSet_coord_le_orderStatistic hS_meas k
-  have hint : Integrable (fun ω ↦ ∑ j : Fin (n + 1), (A j).indicator (1 : Ω → ℝ) ω) μ :=
-    integrable_finsetSum Finset.univ fun j _ ↦ (integrable_const (1 : ℝ)).indicator (hA j)
-  refine hint.congr (Filter.Eventually.of_forall fun ω ↦ ?_)
-  simp only [A, Set.indicator_apply, Set.mem_ofPred_eq, Pi.one_apply, Finset.sum_boole]
-
-private lemma card_le_orderStatistic_le_of_injective {n : ℕ} {x : Fin (n + 1) → ℝ}
-    (hx : Function.Injective x) (k : Fin (n + 1)) :
-    #{j : Fin (n + 1) | x j ≤ TauCeti.orderStatistic k x} ≤ (k : ℕ) + 1 := by
-  have h_sub : (Finset.univ.filter fun j : Fin (n + 1) ↦ x j ≤ TauCeti.orderStatistic k x) ⊆
-      (Finset.Iic k).image (Tuple.sort x) := by
-    intro j hj
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj
-    refine Finset.mem_image.mpr ⟨(Tuple.sort x).symm j, Finset.mem_Iic.mpr ?_,
-      (Tuple.sort x).apply_symm_apply j⟩
-    by_contra hlt
-    push Not at hlt
-    have hle1 : x ((Tuple.sort x) k) ≤ x j := by
-      simpa using Tuple.monotone_sort x hlt.le
-    rw [TauCeti.orderStatistic_def] at hj
-    have h_eq : x ((Tuple.sort x) k) = x j := le_antisymm hle1 hj
-    have hk_eq : (Tuple.sort x) k = j := hx h_eq
-    have hk_symm : k = (Tuple.sort x).symm j := (Tuple.sort x).eq_symm_apply.mpr hk_eq
-    exact hlt.ne hk_symm
-  calc
-    #{j : Fin (n + 1) | x j ≤ TauCeti.orderStatistic k x}
-        ≤ ((Finset.Iic k).image (Tuple.sort x)).card := Finset.card_le_card h_sub
-    _ ≤ (Finset.Iic k).card := Finset.card_image_le
-    _ = (k : ℕ) + 1 := Fin.card_Iic k
-
-private lemma measurable_score_tuple {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
-    (n : ℕ) {score : α → β → ℝ} (hscore : Measurable (Function.uncurry score)) :
-    Measurable (fun (z : Fin (n + 1) → α × β) (i : Fin (n + 1)) ↦ score (z i).1 (z i).2) :=
-  measurable_pi_iff.mpr fun i ↦ hscore.comp (measurable_pi_apply i)
-
-private lemma isExchangeable_score_tuple {Ω α β : Type*} [MeasurableSpace Ω] [MeasurableSpace α]
-    [MeasurableSpace β] {μ : Measure Ω} {n : ℕ} {score : α → β → ℝ}
-    (hscore : Measurable (Function.uncurry score)) {Z : Ω → Fin (n + 1) → α × β}
-    (hZ_meas : Measurable Z) (hZ_exch : IsExchangeable Z μ) :
-    IsExchangeable (fun ω (i : Fin (n + 1)) ↦ score (Z ω i).1 (Z ω i).2) μ := by
-  let φ : (Fin (n + 1) → α × β) → (Fin (n + 1) → ℝ) :=
-    fun z i ↦ score (z i).1 (z i).2
-  have hφ : Measurable φ := measurable_score_tuple n hscore
-  intro σ
-  have h1 : (fun ω (i : Fin (n + 1)) ↦ score (Z ω (σ i)).1 (Z ω (σ i)).2) =
-      φ ∘ fun ω i ↦ Z ω (σ i) := rfl
-  have h2 : (fun ω (i : Fin (n + 1)) ↦ score (Z ω i).1 (Z ω i).2) = φ ∘ Z := rfl
-  rw [h1, h2, ← Measure.map_map hφ (measurable_comp_perm hZ_meas σ), hZ_exch σ,
-    Measure.map_map hφ hZ_meas]
-
-private lemma mul_measureReal_coverageEvent_eq {Ω α β : Type*} [MeasurableSpace Ω]
-    [MeasurableSpace α] [MeasurableSpace β] {μ : Measure Ω} [IsFiniteMeasure μ]
-    {n : ℕ} {u : ℝ} (h1 : 1 ≤ conformalQuantileIndex n u) (h2 : conformalQuantileIndex n u ≤ n)
-    {score : α → β → ℝ} (hscore : Measurable (Function.uncurry score))
-    {Z : Ω → Fin (n + 1) → α × β} (hZ_meas : Measurable Z) (hZ_exch : IsExchangeable Z μ) :
-    ((n : ℝ) + 1) * μ.real
-      {ω | (Z ω (Fin.last n)).2 ∈
-        splitConformalPredSet score (fun i : Fin n ↦ Z ω i.castSucc) u (Z ω (Fin.last n)).1} =
-      ∫ ω, (#(Finset.univ.filter fun j : Fin (n + 1) ↦
-        score (Z ω j).1 (Z ω j).2 ≤
-          TauCeti.orderStatistic ⟨(conformalQuantileIndex n u - 1).toNat, by omega⟩
-            (fun i ↦ score (Z ω i).1 (Z ω i).2)) : ℝ) ∂μ := by
-  let S : Ω → Fin (n + 1) → ℝ := fun ω i ↦ score (Z ω i).1 (Z ω i).2
-  let k : Fin (n + 1) := ⟨(conformalQuantileIndex n u - 1).toNat, by omega⟩
-  have hev : {ω | (Z ω (Fin.last n)).2 ∈
-      splitConformalPredSet score (fun i : Fin n ↦ Z ω i.castSucc) u (Z ω (Fin.last n)).1} =
-      {ω | S ω (Fin.last n) ≤ TauCeti.orderStatistic k (S ω)} := by
-    ext ω
-    exact le_splitConformalThreshold_iff_le_augmented (S ω) h1 h2
-  rw [hev]
-  exact mul_measureReal_last_le_orderStatistic_eq ((measurable_score_tuple n hscore).comp hZ_meas)
-    (isExchangeable_score_tuple hscore hZ_meas hZ_exch) k
-
 end RankInflationAndSymmetrization
 
 section FiniteSampleCoverage
+
+private lemma swappedJointScoreLaw_eq_of_isExchangeable {Ω α β : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace α] [MeasurableSpace β] {μ : Measure Ω} {n : ℕ}
+    {score : α → β → ℝ} (hscore : Measurable (Function.uncurry score))
+    {Z : Ω → Fin (n + 1) → α × β} (hZ_meas : Measurable Z) (hZ_exch : IsExchangeable Z μ)
+    (i : Fin n) :
+    Statistics.swappedJointScoreLaw μ (fun j ω ↦ score (Z ω j).1 (Z ω j).2) i =
+      Statistics.jointScoreLaw μ (fun j ω ↦ score (Z ω j).1 (Z ω j).2) := by
+  let φ : (Fin (n + 1) → α × β) → (Fin (n + 1) → ℝ) := fun z j ↦ score (z j).1 (z j).2
+  have hφ : Measurable φ := measurable_pi_iff.mpr fun j ↦ hscore.comp (measurable_pi_apply j)
+  rw [Statistics.swappedJointScoreLaw_def, Statistics.jointScoreLaw_def]
+  change Measure.map (φ ∘ fun ω j ↦ Z ω (Equiv.swap i.castSucc (Fin.last n) j)) μ =
+    Measure.map (φ ∘ Z) μ
+  rw [← Measure.map_map hφ (measurable_comp_perm hZ_meas _), hZ_exch _, Measure.map_map hφ hZ_meas]
 
 /-- Finite-sample split conformal coverage lower bound under exchangeability on an arbitrary
 probability space $(\Omega, \mu)$. -/
@@ -618,53 +510,26 @@ theorem splitConformalPredSet_measureReal_coverage_of_exchangeable {Ω α β : T
     1 - u ≤ μ.real
       {ω | (Z ω (Fin.last n)).2 ∈
         splitConformalPredSet score (fun i : Fin n ↦ Z ω i.castSucc) u (Z ω (Fin.last n)).1} := by
-  have hn_pos : (0 : ℝ) < (n : ℝ) + 1 := by exact_mod_cast Nat.lt_succ_of_lt hn
-  -- Step 1: Discharge the degenerate boundary regimes `k_n(u) ≤ 0` and `k_n(u) > n`.
-  by_cases hle : conformalQuantileIndex n u ≤ 0
-  · have h_nonpos : ((n : ℝ) + 1) * (1 - u) ≤ 0 := by
-      simpa only [conformalQuantileIndex_def, Int.cast_zero] using Int.ceil_le.mp hle
-    have h1u : 1 - u ≤ 0 := nonpos_of_mul_nonpos_right h_nonpos hn_pos
-    exact h1u.trans measureReal_nonneg
-  · by_cases htop : (n : ℤ) < conformalQuantileIndex n u
-    · have huniv : {ω | (Z ω (Fin.last n)).2 ∈
-          splitConformalPredSet score (fun i : Fin n ↦ Z ω i.castSucc) u
-            (Z ω (Fin.last n)).1} = Set.univ := by
-        ext ω
-        simp only [Set.mem_ofPred_eq, mem_splitConformalPredSet_iff,
-          splitConformalThreshold_eq_top_of_lt _ htop, le_top, Set.mem_univ]
-      rw [huniv, probReal_univ]
-      linarith [hu.1]
-    -- Step 2: In the interior regime `1 ≤ k_n(u) ≤ n`, apply rank inflation and symmetrization.
-    · have h1 : 1 ≤ conformalQuantileIndex n u := by omega
-      have h2 : conformalQuantileIndex n u ≤ n := by omega
-      let S : Ω → Fin (n + 1) → ℝ := fun ω i ↦ score (Z ω i).1 (Z ω i).2
-      have hS_meas : Measurable S := (measurable_score_tuple n hscore).comp hZ_meas
-      let k : Fin (n + 1) := ⟨(conformalQuantileIndex n u - 1).toNat, by omega⟩
-      have h_symm := mul_measureReal_coverageEvent_eq h1 h2 hscore hZ_meas hZ_exch
-      have h_ae_le : ∀ᵐ ω ∂μ, ((k : ℝ) + 1) ≤
-          (#(Finset.univ.filter fun j : Fin (n + 1) ↦
-            S ω j ≤ TauCeti.orderStatistic k (S ω)) : ℝ) := by
-        refine Filter.Eventually.of_forall fun ω ↦ ?_
-        have h_lt : (k : ℕ) < #(Finset.univ.filter fun j : Fin (n + 1) ↦
-            S ω j ≤ TauCeti.orderStatistic k (S ω)) :=
-          (TauCeti.orderStatistic_le_iff k (S ω) (TauCeti.orderStatistic k (S ω))).mp le_rfl
-        exact_mod_cast Nat.add_one_le_iff.mpr h_lt
-      have h_int_le : (k : ℝ) + 1 ≤
-          ((n : ℝ) + 1) * μ.real
-            {ω | (Z ω (Fin.last n)).2 ∈
-              splitConformalPredSet score (fun i : Fin n ↦ Z ω i.castSucc) u
-                (Z ω (Fin.last n)).1} := by
-        rw [h_symm]
-        have h_const : ∫ _ : Ω, ((k : ℝ) + 1) ∂μ = (k : ℝ) + 1 := by simp
-        rw [← h_const]
-        exact integral_mono_ae (integrable_const _)
-          (integrable_card_le_orderStatistic hS_meas k) h_ae_le
-      have hk_real : (conformalQuantileIndex n u : ℝ) = (k : ℝ) + 1 :=
-        conformalQuantileIndex_cast_real h1
-      have h_ceil : ((n : ℝ) + 1) * (1 - u) ≤ (k : ℝ) + 1 := by
-        rw [← hk_real, conformalQuantileIndex_def]
-        exact Int.le_ceil _
-      exact le_of_mul_le_mul_left (h_ceil.trans h_int_le) hn_pos
+  rcases eq_or_lt_of_le hu.1 with rfl | hu0
+  · have htop : (n : ℤ) < conformalQuantileIndex n (0 : ℝ) :=
+      lt_conformalQuantileIndex_of_lt n (by positivity)
+    have huniv : {ω | (Z ω (Fin.last n)).2 ∈
+        splitConformalPredSet score (fun i : Fin n ↦ Z ω i.castSucc) 0
+          (Z ω (Fin.last n)).1} = Set.univ := by
+      ext ω
+      simp [mem_splitConformalPredSet_iff, splitConformalThreshold_eq_top_of_lt _ htop]
+    rw [huniv, probReal_univ]
+    norm_num
+  · rcases eq_or_lt_of_le hu.2 with rfl | hu1
+    · simp [measureReal_nonneg]
+    · let S : Fin (n + 1) → Ω → ℝ := fun j ω ↦ score (Z ω j).1 (Z ω j).2
+      have hS : ∀ j, Measurable (S j) :=
+        fun j ↦ hscore.comp ((measurable_pi_apply j).comp hZ_meas)
+      have hexch : ∀ i : Fin n, Statistics.swappedJointScoreLaw μ S i =
+          Statistics.jointScoreLaw μ S :=
+        swappedJointScoreLaw_eq_of_isExchangeable hscore hZ_meas hZ_exch
+      simpa [S, splitConformalPredSet_def, splitConformalThreshold] using
+        Statistics.split_conformal_coverage_ge μ ⟨hu0, hu1⟩ hS hexch
 
 /-- **Finite-Sample Split Conformal Coverage**: for $n \ge 1$, $\alpha \in [0, 1]$, a measurable
 nonconformity score $\mathrm{score} : \alpha \times \beta \to \mathbb{R}$, and an exchangeable
@@ -718,51 +583,84 @@ theorem splitConformalPredSet_measureReal_coverage_le_of_exchangeable {Ω α β 
         splitConformalPredSet score (fun i : Fin n ↦ Z ω i.castSucc) u (Z ω (Fin.last n)).1} ≤
       1 - u + 1 / ((n : ℝ) + 1) := by
   have hn_pos : (0 : ℝ) < (n : ℝ) + 1 := by exact_mod_cast Nat.lt_succ_of_lt hn
-  have h2 : conformalQuantileIndex n u ≤ n :=
-    conformalQuantileIndex_le_of_inv_le n (by simpa only [one_div] using hu_low)
-  -- Step 1: Discharge the empty-set boundary regime `k_n(u) ≤ 0`.
-  by_cases hle : conformalQuantileIndex n u ≤ 0
-  · have hempty : {ω | (Z ω (Fin.last n)).2 ∈
-        splitConformalPredSet score (fun i : Fin n ↦ Z ω i.castSucc) u
+  rcases eq_or_lt_of_le hu_high with rfl | hu1
+  · have hle : conformalQuantileIndex n (1 : ℝ) ≤ 0 :=
+      conformalQuantileIndex_nonpos_of_one_le n le_rfl
+    have hempty : {ω | (Z ω (Fin.last n)).2 ∈
+        splitConformalPredSet score (fun i : Fin n ↦ Z ω i.castSucc) 1
           (Z ω (Fin.last n)).1} = ∅ := by
       ext ω
       simp only [Set.mem_ofPred_eq, mem_splitConformalPredSet_iff,
         splitConformalThreshold_eq_bot_of_le _ hle, Set.mem_empty_iff_false, iff_false]
       exact not_le_of_gt (EReal.bot_lt_coe _)
     rw [hempty, measureReal_empty]
-    have h1u : 0 ≤ 1 - u := sub_nonneg.mpr hu_high
-    have hinv : 0 ≤ 1 / ((n : ℝ) + 1) := by positivity
-    linarith
-  -- Step 2: In the interior regime `1 ≤ k_n(u) ≤ n`, bound the rank count a.s. via injectivity.
-  · have h1 : 1 ≤ conformalQuantileIndex n u := by omega
-    let S : Ω → Fin (n + 1) → ℝ := fun ω i ↦ score (Z ω i).1 (Z ω i).2
-    have hS_meas : Measurable S := (measurable_score_tuple n hscore).comp hZ_meas
-    let k : Fin (n + 1) := ⟨(conformalQuantileIndex n u - 1).toNat, by omega⟩
-    have h_symm := mul_measureReal_coverageEvent_eq h1 h2 hscore hZ_meas hZ_exch
-    have h_ae_le : ∀ᵐ ω ∂μ,
-        (#(Finset.univ.filter fun j : Fin (n + 1) ↦
-          S ω j ≤ TauCeti.orderStatistic k (S ω)) : ℝ) ≤ (k : ℝ) + 1 := by
-      filter_upwards [hZ_inj] with ω hω
-      exact_mod_cast card_le_orderStatistic_le_of_injective hω k
-    have h_int_le :
-        ((n : ℝ) + 1) * μ.real
-          {ω | (Z ω (Fin.last n)).2 ∈
-            splitConformalPredSet score (fun i : Fin n ↦ Z ω i.castSucc) u
-              (Z ω (Fin.last n)).1} ≤ (k : ℝ) + 1 := by
-      rw [h_symm]
-      have h_const : ∫ _ : Ω, ((k : ℝ) + 1) ∂μ = (k : ℝ) + 1 := by simp
-      rw [← h_const]
-      exact integral_mono_ae (integrable_card_le_orderStatistic hS_meas k)
-        (integrable_const _) h_ae_le
-    have hk_real : (conformalQuantileIndex n u : ℝ) = (k : ℝ) + 1 :=
-      conformalQuantileIndex_cast_real h1
-    have h_ceil : (k : ℝ) + 1 < ((n : ℝ) + 1) * (1 - u) + 1 := by
-      rw [← hk_real, conformalQuantileIndex_def]
-      exact Int.ceil_lt_add_one _
-    have h_mul_eq : ((n : ℝ) + 1) * (1 - u + 1 / ((n : ℝ) + 1)) =
-        ((n : ℝ) + 1) * (1 - u) + 1 := by
-      field_simp [hn_pos.ne']
-    exact le_of_mul_le_mul_left ((h_int_le.trans h_ceil.le).trans_eq h_mul_eq.symm) hn_pos
+    positivity
+  · have hmul_le : ((n : ℝ) + 1) * (1 - u) ≤ (n : ℝ) := by
+      have h1 : 1 ≤ ((n : ℝ) + 1) * u := by
+        calc (1 : ℝ) = ((n : ℝ) + 1) * (1 / ((n : ℝ) + 1)) := by field_simp [hn_pos.ne']
+          _ ≤ ((n : ℝ) + 1) * u := mul_le_mul_of_nonneg_left hu_low hn_pos.le
+      linarith
+    have hL : ⌈((n : ℝ) + 1) * (1 - u)⌉₊ ≤ n := Nat.ceil_le.mpr hmul_le
+    let e : Equiv.Perm (Fin (n + 1)) :=
+      { toFun := Fin.cases (Fin.last n) Fin.castSucc
+        invFun := Fin.lastCases 0 Fin.succ
+        left_inv := Fin.cases (by simp) (fun i ↦ by simp)
+        right_inv := Fin.lastCases (by simp) (fun i ↦ by simp) }
+    let R : Fin (n + 1) → Ω → ℝ := fun k ω ↦ score (Z ω (e k)).1 (Z ω (e k)).2
+    have hR_meas : ∀ k, Measurable (R k) :=
+      fun k ↦ hscore.comp ((measurable_pi_apply (e k)).comp hZ_meas)
+    have hR_exch : TauCeti.Probability.ExchangeableFamily μ R := by
+      let S' : Ω → Fin (n + 1) → ℝ := fun ω k ↦ R k ω
+      have hS'_meas : Measurable S' := measurable_pi_iff.mpr hR_meas
+      have hS'_exch : IsExchangeable S' μ := by
+        let φ : (Fin (n + 1) → α × β) → (Fin (n + 1) → ℝ) := fun z j ↦ score (z j).1 (z j).2
+        have hφ : Measurable φ := measurable_pi_iff.mpr fun j ↦ hscore.comp (measurable_pi_apply j)
+        intro σ
+        have h_l : (fun ω j ↦ S' ω (σ j)) = φ ∘ fun ω j ↦ Z ω ((e * σ) j) := rfl
+        have h_r : S' = φ ∘ fun ω j ↦ Z ω (e j) := rfl
+        rw [h_l, h_r, ← Measure.map_map hφ (measurable_comp_perm hZ_meas _), hZ_exch (e * σ),
+          ← hZ_exch e, Measure.map_map hφ (measurable_comp_perm hZ_meas _)]
+      exact hS'_exch.exchangeableFamily hS'_meas.aemeasurable
+    have hR_inj : ∀ᵐ ω ∂μ, Function.Injective (fun k : Fin (n + 1) ↦ R k ω) := by
+      filter_upwards [hZ_inj] with ω hω k₁ k₂ hk
+      exact e.injective (hω hk)
+    have h1 : 1 ≤ conformalQuantileIndex n u := by
+      have h0 : (0 : ℤ) < conformalQuantileIndex n u := by
+        rw [conformalQuantileIndex_def]
+        exact Int.lt_ceil.mpr (by simpa only [Int.cast_zero] using mul_pos hn_pos (sub_pos.mpr hu1))
+      omega
+    have h2 : conformalQuantileIndex n u ≤ n :=
+      conformalQuantileIndex_le_of_inv_le n (by simpa only [one_div] using hu_low)
+    have hα0 : 0 < conformalLevel n u := conformalLevel_pos hn hu1
+    have hα1 : conformalLevel n u ≤ 1 := conformalLevel_le_one hu1 hL
+    have hev : {ω | (Z ω (Fin.last n)).2 ∈
+        splitConformalPredSet score (fun i : Fin n ↦ Z ω i.castSucc) u (Z ω (Fin.last n)).1} =
+        {ω | R 0 ω ≤ empiricalQuantile (conformalLevel n u) (fun i : Fin n ↦ R i.succ ω)} := by
+      ext ω
+      simp only [Set.mem_ofPred_eq, mem_splitConformalPredSet_iff]
+      rw [splitConformalThreshold_eq_orderStatistic _ h1 h2, EReal.coe_le_coe_iff,
+        empiricalQuantile_eq_orderStatistic hn hα0 hα1]
+      have hR0 : R 0 ω = score (Z ω (Fin.last n)).1 (Z ω (Fin.last n)).2 := by simp [R, e]
+      have hRi : (fun i : Fin n ↦ R i.succ ω) =
+          (fun i : Fin n ↦ score (Z ω i.castSucc).1 (Z ω i.castSucc).2) := by
+        ext i
+        simp [R, e]
+      have hceil_eq : (⌈(n : ℝ) * conformalLevel n u⌉₊ : ℤ) = conformalQuantileIndex n u := by
+        rw [mul_conformalLevel hn u, conformalQuantileIndex_def]
+        exact Int.natCast_ceil_eq_ceil (mul_nonneg hn_pos.le (sub_nonneg.mpr hu1.le))
+      have hidx : (⟨(conformalQuantileIndex n u - 1).toNat, by omega⟩ : Fin n) =
+          ⟨⌈(n : ℝ) * conformalLevel n u⌉₊ - 1, by
+            have hp0 : 0 < ⌈(n : ℝ) * conformalLevel n u⌉₊ :=
+              Nat.ceil_pos.mpr (mul_pos (Nat.cast_pos.mpr hn) hα0)
+            have hpl : ⌈(n : ℝ) * conformalLevel n u⌉₊ ≤ n :=
+              Nat.ceil_le.mpr (mul_le_of_le_one_right (Nat.cast_nonneg n) hα1)
+            omega⟩ := by
+        ext
+        dsimp only
+        omega
+      rw [hR0, hRi, hidx]
+    rw [hev]
+    exact measureReal_le_empiricalQuantile_le_of_ae_injective μ hu1 hL hR_exch hR_meas hR_inj
 
 /-- **No-Ties Upper Coverage Bound**: under exchangeability on $(\Omega, \mathbb{P})$, if
 $(n + 1)^{-1} \le u \le 1$ and the scores $\mathrm{score}(Z_0), \dots, \mathrm{score}(Z_n)$ are
@@ -845,7 +743,7 @@ uniform probability law on the $6$-element permutation group $\mathrm{Perm}(\mat
 distinct scores $\{1, 2, 3\}$, the sample space is nontrivial, the sample is exchangeable with
 injective scores, and the split conformal prediction event has exact probability
 $2 / 3 = 1 - \alpha$. -/
-theorem exists_splitConformal_exact_coverage_witness :
+private theorem exists_splitConformal_exact_coverage_witness :
     ∃ (Ω : Type) (_ : MeasureSpace Ω) (_ : Nontrivial Ω)
       (_ : IsProbabilityMeasure (ℙ : Measure Ω))
       (score : ℝ → ℝ → ℝ) (Z : Ω → Fin 3 → ℝ × ℝ),

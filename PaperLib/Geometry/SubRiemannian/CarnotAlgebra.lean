@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.Algebra.Lie.Hom
 public import Mathlib.Algebra.Lie.Graded
 public import TauCeti.Algebra.DirectSum.Component
 public import TauCeti.Algebra.Lie.Heisenberg.Basic
@@ -22,8 +23,7 @@ homogeneous dimension and its abelian rigidity theorem, and the step-two Carnot 
   `Submodule.IsBracketGenerating`, `Submodule.IsStepBracketGenerating`,
   `LieAlgebra.lieBracketSpan_bracketLayer_le`,
   `LieAlgebra.lieSpan_toSubmodule_eq_iSup_bracketLayer`.
-* `LieEquiv.instGroupAutomorphism`, `LieAlgebra.IsCarnotStratification`,
-  `LieAlgebra.carnotDilation`,
+* `LieAlgebra.IsCarnotStratification`, `LieAlgebra.carnotDilation`,
   `LieAlgebra.carnotDilationHom`, `LieAlgebra.isNilpotent_of_isCarnotStratification`,
   `LieAlgebra.abelianizationLinearEquiv`.
 * `LieAlgebra.homogeneousDim`, `LieAlgebra.homogeneousDim_eq_sum_Icc`,
@@ -33,6 +33,12 @@ homogeneous dimension and its abelian rigidity theorem, and the step-two Carnot 
   `TauCeti.homogeneousDim_heisenbergCarnotStrata`, `LieAlgebra.doubleDegreeStrata`,
   `TauCeti.not_isBracketGenerating_span_heisenbergX_heisenbergZ`,
   `TauCeti.not_isCarnotStratification_doubleDegreeStrata_heisenberg`.
+
+## References
+
+* Abraham Bobadilla Osses, Mauricio Godoy Molina, *Left-invariant distributions and metric
+  Hamiltonians on ${\rm SL}(n,{\mathbb R})$ induced by its Killing form*, arXiv:2410.15478
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -306,27 +312,6 @@ end Submodule
 
 /-! ### 2. Carnot stratifications, Carnot dilations, lower central series, and nilpotency -/
 
-namespace LieEquiv
-section Automorphisms
-variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
-/-- Group structure on `L ≃ₗ⁅R⁆ L` with multiplication `(f * g) x = f (g x)` and `1 = refl`. -/
-instance instGroupAutomorphism : Group (L ≃ₗ⁅R⁆ L) where
-  mul f g := g.trans f
-  one := 1
-  inv f := f.symm
-  mul_assoc _ _ _ := rfl
-  one_mul _ := ext fun _ ↦ rfl
-  mul_one _ := ext fun _ ↦ rfl
-  inv_mul_cancel f := ext f.symm_apply_apply
-
-/-- Multiplication in `L ≃ₗ⁅R⁆ L` evaluates by function composition. -/
-instance instIsMulApplyEqComp : IsMulApplyEqComp (L ≃ₗ⁅R⁆ L) where
-
-/-- The group inverse in `L ≃ₗ⁅R⁆ L` is the symmetric Lie equivalence `f.symm`. -/
-@[simp] theorem inv_eq_symm (f : L ≃ₗ⁅R⁆ L) : f⁻¹ = f.symm := by rfl
-end Automorphisms
-end LieEquiv
-
 namespace LieAlgebra
 section CarnotStratificationPred
 variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
@@ -468,7 +453,7 @@ theorem carnotDilation_apply_of_mem (r : Rˣ) {k : ℕ} {x : L} (hx : x ∈ 𝒱
 
 /-- Evaluation of `carnotDilation 𝒱 r` on a coerced element of `𝒱 k` (`@[simp]` normal form). -/
 @[simp, grind =] theorem carnotDilation_apply_coe (r : Rˣ) (k : ℕ) (x : 𝒱 k) :
-    carnotDilation 𝒱 r (x : L) = (r : R) ^ k • (x : L) := carnotDilation_apply_of_mem 𝒱 r x.2
+    carnotDilation 𝒱 r (x : L) = (r : R) ^ k • (x : L) := carnotDilation_apply_of_mem 𝒱 r x.property
 
 /-- Carnot dilation by `1 : Rˣ` is the identity automorphism. -/
 @[simp] theorem carnotDilation_one : carnotDilation 𝒱 1 = 1 :=
@@ -666,12 +651,12 @@ noncomputable def abelianizationLinearEquiv {s : ℕ} (h : IsCarnotStratificatio
       | zero => simp
       | @homogeneous k z =>
         rcases k with _ | _ | k
-        · have hz0 : (z : L) = 0 := (Submodule.mem_bot R).mp (h.zero_eq_bot ▸ z.2)
+        · have hz0 : (z : L) = 0 := (Submodule.mem_bot R).mp (h.zero_eq_bot ▸ z.property)
           simp [hz0]
-        · rw [TauCeti.homogeneousComponent_apply_of_mem 𝒱 z.2, sub_self]; exact zero_mem _
-        · rw [TauCeti.homogeneousComponent_apply_of_mem_ne 𝒱 z.2 (by omega), sub_zero,
+        · rw [TauCeti.homogeneousComponent_apply_of_mem 𝒱 z.property, sub_self]; exact zero_mem _
+        · rw [TauCeti.homogeneousComponent_apply_of_mem_ne 𝒱 z.property (by omega), sub_zero,
             h.lowerCentralSeries_toSubmodule_eq_iSup]
-          exact Submodule.mem_iSup_of_mem (k + 2) (Submodule.mem_iSup_of_mem (by omega) z.2)
+          exact Submodule.mem_iSup_of_mem (k + 2) (Submodule.mem_iSup_of_mem (by omega) z.property)
       | add a b ha hb =>
         have hrew : a + b - TauCeti.homogeneousComponent 𝒱 1 (a + b) =
             (a - TauCeti.homogeneousComponent 𝒱 1 a) +
@@ -679,7 +664,7 @@ noncomputable def abelianizationLinearEquiv {s : ℕ} (h : IsCarnotStratificatio
         rw [hrew]; exact add_mem ha hb
     exact ((Submodule.Quotient.eq (LieModule.lowerCentralSeries R L L 1).toSubmodule).mpr
       (hker x)).symm
-  right_inv v := Subtype.ext (TauCeti.homogeneousComponent_apply_of_mem 𝒱 v.2)
+  right_inv v := Subtype.ext (TauCeti.homogeneousComponent_apply_of_mem 𝒱 v.property)
 
 /-- Forward evaluation of `LieAlgebra.abelianizationLinearEquiv` on a quotient class is the
 degree-one homogeneous component. -/
@@ -961,10 +946,6 @@ theorem isCarnotStratification_heisenbergCarnotStrata :
 end HeisenbergCarnot
 
 section HeisenbergFieldAndWitnesses
-/-- Over any field `K`, `Module.finrank K (TauCeti.heisenberg K) = 3`. -/
-theorem finrank_heisenberg_field (K : Type*) [Field K] :
-    Module.finrank K (heisenberg K) = 3 := finrank_heisenberg K
-
 /-- Over any field `K`, `LieAlgebra.homogeneousDim (TauCeti.heisenbergCarnotStrata K) = 4`. -/
 @[simp] theorem homogeneousDim_heisenbergCarnotStrata (K : Type*) [Field K] :
     LieAlgebra.homogeneousDim (heisenbergCarnotStrata K) = 4 := by

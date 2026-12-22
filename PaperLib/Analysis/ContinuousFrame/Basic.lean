@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Analysis.ContinuousFrame.Defs
 public import PaperLib.Analysis.InnerProductSpace.BasisCoherence
 public import PaperLib.Analysis.InnerProductSpace.FiniteFrame
 public import PaperLib.Analysis.InnerProductSpace.NumericalRange
@@ -64,6 +65,11 @@ principle (Ali–Antoine–Gazeau 1993, Kaiser 2011, Krishna 2024).
   `InnerProductSpace.isContinuousParsevalFrame_dyadicParsevalFrame`,
   `InnerProductSpace.not_integrable_dyadicParsevalFrame_invSq`,
   `InnerProductSpace.framePhiEntropy_dyadicParsevalFrame_invSq_eq_top`.
+
+## References
+
+* K. Mahesh Krishna, *Product Entropic Uncertainty Principle*, arXiv:2411.00790 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -85,13 +91,11 @@ variable [MeasurableSpace Ω]
 
 variable (𝕜) in
 /-- A family `τ : Ω → H` indexed by a measure space `(Ω, μ)` is a *continuous Parseval frame* over
-`𝕜` if `α ↦ ⟪h, τ α⟫_𝕜` is measurable, `α ↦ ‖⟪h, τ α⟫_𝕜‖ ^ 2` is `μ`-integrable, and
-`∫ α, ‖⟪h, τ α⟫_𝕜‖ ^ 2 ∂μ = ‖h‖ ^ 2` for every `h : H`. -/
+`𝕜` if `τ` is weakly measurable (`IsWeaklyMeasurableInner 𝕜 τ`) and satisfies
+`IsParsevalContinuousFrame 𝕜 μ τ`. -/
 @[expose]
 def IsContinuousParsevalFrame (μ : Measure Ω) (τ : Ω → H) : Prop :=
-  (∀ h : H, Measurable fun α ↦ ⟪h, τ α⟫_𝕜) ∧
-  (∀ h : H, Integrable (fun α ↦ ‖⟪h, τ α⟫_𝕜‖ ^ 2) μ) ∧
-  (∀ h : H, ∫ α, ‖⟪h, τ α⟫_𝕜‖ ^ 2 ∂μ = ‖h‖ ^ 2)
+  IsWeaklyMeasurableInner 𝕜 τ ∧ IsParsevalContinuousFrame 𝕜 μ τ
 
 variable (𝕜) in
 /-- Definitional equation for `InnerProductSpace.IsContinuousParsevalFrame`. -/
@@ -99,14 +103,26 @@ theorem isContinuousParsevalFrame_def (μ : Measure Ω) (τ : Ω → H) :
     IsContinuousParsevalFrame 𝕜 μ τ =
       ((∀ h : H, Measurable fun α ↦ ⟪h, τ α⟫_𝕜) ∧
        (∀ h : H, Integrable (fun α ↦ ‖⟪h, τ α⟫_𝕜‖ ^ 2) μ) ∧
-       (∀ h : H, ∫ α, ‖⟪h, τ α⟫_𝕜‖ ^ 2 ∂μ = ‖h‖ ^ 2)) := rfl
+       (∀ h : H, ∫ α, ‖⟪h, τ α⟫_𝕜‖ ^ 2 ∂μ = ‖h‖ ^ 2)) := by
+  refine propext ?_
+  rw [IsContinuousParsevalFrame, isWeaklyMeasurableInner_iff, isParsevalContinuousFrame_iff,
+    isContinuousFrameWithBounds_iff]
+  have hsymm : ∀ h : H, (fun α ↦ ‖⟪τ α, h⟫_𝕜‖ ^ 2) = fun α ↦ ‖⟪h, τ α⟫_𝕜‖ ^ 2 := fun h ↦
+    funext fun α ↦ by rw [norm_inner_symm]
+  refine ⟨fun ⟨hm, _, _, hv⟩ ↦ ⟨hm,
+      fun h ↦ by simpa only [hsymm h] using (hv h).1,
+      fun h ↦ by simpa only [hsymm h, one_mul] using le_antisymm (hv h).2.2 (hv h).2.1⟩,
+    fun ⟨hm, hint, heq⟩ ↦ ⟨hm, zero_lt_one, le_rfl, fun h ↦ ?_⟩⟩
+  rw [hsymm h]
+  exact ⟨hint h, by rw [one_mul, heq h], by rw [one_mul, heq h]⟩
 
 /-- Characterization of `InnerProductSpace.IsContinuousParsevalFrame`. -/
 theorem isContinuousParsevalFrame_iff {μ : Measure Ω} {τ : Ω → H} :
     IsContinuousParsevalFrame 𝕜 μ τ ↔
       (∀ h : H, Measurable fun α ↦ ⟪h, τ α⟫_𝕜) ∧
       (∀ h : H, Integrable (fun α ↦ ‖⟪h, τ α⟫_𝕜‖ ^ 2) μ) ∧
-      (∀ h : H, ∫ α, ‖⟪h, τ α⟫_𝕜‖ ^ 2 ∂μ = ‖h‖ ^ 2) := Iff.rfl
+      (∀ h : H, ∫ α, ‖⟪h, τ α⟫_𝕜‖ ^ 2 ∂μ = ‖h‖ ^ 2) :=
+  iff_of_eq (isContinuousParsevalFrame_def 𝕜 μ τ)
 
 /-- Weak measurability of a continuous Parseval frame: `α ↦ ⟪h, τ α⟫_𝕜` is measurable. -/
 theorem IsContinuousParsevalFrame.measurable_inner {μ : Measure Ω} {τ : Ω → H}
@@ -117,14 +133,14 @@ theorem IsContinuousParsevalFrame.measurable_inner {μ : Measure Ω} {τ : Ω �
 /-- Square-integrability of the analysis coefficients of a continuous Parseval frame. -/
 theorem IsContinuousParsevalFrame.integrable_norm_inner_sq {μ : Measure Ω} {τ : Ω → H}
     (hτ : IsContinuousParsevalFrame 𝕜 μ τ) (h : H) :
-    Integrable (fun α ↦ ‖⟪h, τ α⟫_𝕜‖ ^ 2) μ :=
-  hτ.2.1 h
+    Integrable (fun α ↦ ‖⟪h, τ α⟫_𝕜‖ ^ 2) μ := by
+  simpa only [norm_inner_symm h] using hτ.2.integrable h
 
 /-- Parseval integral identity `∫ α, ‖⟪h, τ α⟫_𝕜‖ ^ 2 ∂μ = ‖h‖ ^ 2`. -/
 theorem IsContinuousParsevalFrame.integral_norm_inner_sq {μ : Measure Ω} {τ : Ω → H}
     (hτ : IsContinuousParsevalFrame 𝕜 μ τ) (h : H) :
-    ∫ α, ‖⟪h, τ α⟫_𝕜‖ ^ 2 ∂μ = ‖h‖ ^ 2 :=
-  hτ.2.2 h
+    ∫ α, ‖⟪h, τ α⟫_𝕜‖ ^ 2 ∂μ = ‖h‖ ^ 2 := by
+  simpa only [norm_inner_symm h] using hτ.2.integral_eq h
 
 /-- Lebesgue-integral (`ℝ≥0∞`) Parseval identity for a continuous Parseval frame. -/
 theorem IsContinuousParsevalFrame.lintegral_norm_inner_sq {μ : Measure Ω} {τ : Ω → H}
@@ -741,7 +757,7 @@ theorem isContinuousParsevalFrame_dyadicParsevalFrame :
       rw [integrable_count_iff]
       simp_rw [Real.norm_of_nonneg (sq_nonneg _)]
       exact (hhas h).summable
-  refine ⟨fun _ ↦ Measurable.of_discrete, hint, fun h ↦ ?_⟩
+  refine isContinuousParsevalFrame_iff.mpr ⟨fun _ ↦ Measurable.of_discrete, hint, fun h ↦ ?_⟩
   rw [integral_countable (hint h)]
   have htsum : (∑' n : ℕ, (Measure.count : Measure ℕ).real {n} • ‖⟪h, dyadicParsevalFrame n⟫_ℝ‖ ^ 2)
       = ∑' n : ℕ, ‖⟪h, dyadicParsevalFrame n⟫_ℝ‖ ^ 2 := by

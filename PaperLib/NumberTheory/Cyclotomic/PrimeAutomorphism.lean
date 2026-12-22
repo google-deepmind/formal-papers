@@ -53,6 +53,11 @@ for odd primes $p$, and unconditional global $p$-automorphisms $\sigma : \mathbb
   `Complex.IsPAutomorphism.forall_iterate_eq_self_iff_two_mul_primePartHalfTotient_dvd`,
   `Complex.IsPAutomorphism.map_eq_self_of_pow_coprime_eq_one`,
   `Complex.IsPAutomorphism.map_map_eq_self_of_pow_three_mul_coprime_eq_one`.
+
+## References
+
+* Ellen Eischen, Stephan Ramon Garcia, *A Gallery of Gaussian Periods*, arXiv:2012.10015 (2020)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -564,7 +569,7 @@ theorem pAutomorphism_generates_p_cyclotomic {p : ℕ} (hp : p.Prime) (hp2 : 2 <
     (ℓ : ℕ) (hℓ : ℓ ≤ n.factorization p) (ζ : ℂ) (hζ : IsPrimitiveRoot ζ (p ^ ℓ)) (k : ℕ) :
     (⇑(pAutomorphism p n))^[k] ζ = ζ ↔ Nat.totient (p ^ ℓ) ∣ k := by
   rcases eq_or_ne n 0 with rfl | hn
-  · simp only [Nat.factorization_zero, Finsupp.coe_zero, Pi.zero_apply, nonpos_iff_eq_zero] at hℓ
+  · simp only [Nat.factorization_zero, FunLike.coe_zero, Pi.zero_apply, nonpos_iff_eq_zero] at hℓ
     subst hℓ; rw [pow_zero] at hζ ⊢
     rw [IsPrimitiveRoot.one_right_iff.mp hζ, Nat.totient_one,
       Function.iterate_fixed (map_one (pAutomorphism p 0)) k]
@@ -916,7 +921,7 @@ theorem map_map_eq_self_of_pow_three_mul_coprime_eq_one {m : ℕ} (hσ : IsPAuto
     (hy2n : y ^ (2 * n) = 1) : σ (σ y) = y := by
   have hm0 : m ≠ 0 := fun h0 ↦ h3 (h0 ▸ dvd_zero 3)
   have hfac : (3 * m).factorization 3 = 1 := by
-    rw [Nat.factorization_mul (by decide) hm0, Finsupp.add_apply,
+    rw [Nat.factorization_mul (by decide) hm0, add_apply,
       Nat.prime_three.factorization_self, Nat.factorization_eq_zero_of_not_dvd h3, add_zero]
   have hproj : ordProj[3] (3 * m) = 3 := by rw [hfac, pow_one]
   have hcompl : ordCompl[3] (3 * m) = m :=

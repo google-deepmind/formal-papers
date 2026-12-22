@@ -57,9 +57,23 @@ Tychonoff compactness characterization of `classISP {A}` via finitary quasi-iden
 - `FirstOrder.Language.boolClassicalMatrix_isReducedModelOf`,
   `FirstOrder.Language.isNValuedAt_two_boolClassicalLogic_nat`: classical Boolean `2`-valued
   benchmark.
+
+## References
+
+* Blok, W. J. & Pigozzi, D. (1989), Algebraizable Logics, Memoirs of the AMS 396 — missing
+  bibliographic citation for Blok-Pigozzi algebraizability and defining equation/equivalence
+  formula transformers.
+* Blok, W. J. & Jónsson, B. (2006), Equivalence of consequence operations, Studia Logica
+  83(1-3), 91-110 — missing bibliographic citation for cross-language deductive equivalence
+  (DeductivelyEquivWith)
+* Czelakowski, J. (2001), Protoalgebraic Logics, Trends in Logic 10, Kluwer — missing
+  bibliographic citation for Czelakowski's finite-matrix theorem and deduction-detachment
+  theory.
+* Massimiliano Carrara, Michele Pra Baldi, *The external version of a subclassical logic*,
+  arXiv:2502.08257 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 universe u v uV w w'
 
@@ -83,11 +97,11 @@ def IsCompatibleWith (c : L.Congruence A) (F : Set A) : Prop :=
 
 /-- Definitional equality for `Congruence.IsCompatibleWith`. -/
 theorem isCompatibleWith_def (c : L.Congruence A) (F : Set A) :
-    c.IsCompatibleWith F = ∀ ⦃a b : A⦄, c a b → (a ∈ F ↔ b ∈ F) := rfl
+    c.IsCompatibleWith F = ∀ ⦃a b : A⦄, c a b → (a ∈ F ↔ b ∈ F) := by rfl
 
 /-- Unfolding characterization for `Congruence.IsCompatibleWith`. -/
 @[grind =] theorem isCompatibleWith_iff {c : L.Congruence A} {F : Set A} :
-    c.IsCompatibleWith F ↔ ∀ ⦃a b : A⦄, c a b → (a ∈ F ↔ b ∈ F) := Iff.rfl
+    c.IsCompatibleWith F ↔ ∀ ⦃a b : A⦄, c a b → (a ∈ F ↔ b ∈ F) := by rfl
 
 /-- Compatibility of `c` with `F` transfers membership across `c a b`. -/
 theorem IsCompatibleWith.mem_iff {c : L.Congruence A} {F : Set A} (hc : c.IsCompatibleWith F)
@@ -145,6 +159,7 @@ section LeibnizCongruence
 /-- The *Leibniz congruence* `Ω^A F` of a subset `F : Set A` on an `L`-structure `A`, relating `a`
 and `b` whenever every parametric unary polynomial term `t(·, p)` over `A` gives identical
 membership in `F` at `a` and `b`. -/
+@[expose]
 def leibnizCong (L : Language.{u, v}) (A : Type w) [L.Structure A] (F : Set A) :
     L.Congruence A where
   r a b := ∀ (n : ℕ) (t : L.Term (Fin (n + 1))) (p : Fin n → A),
@@ -155,9 +170,9 @@ def leibnizCong (L : Language.{u, v}) (A : Type w) [L.Structure A] (F : Set A) :
      fun h₁ h₂ n t p ↦ (h₁ n t p).trans (h₂ n t p)⟩
   fun_equiv' {k} f {x y} hxy := by
     intro n t p
-    let tup : ℕ → Fin k → A := fun m j ↦ if j.1 < m then y j else x j
+    let tup : ℕ → Fin k → A := fun m j ↦ if j.val < m then y j else x j
     have htup0 : tup 0 = x := funext fun j ↦ by simp [tup]
-    have htupk : tup k = y := funext fun j ↦ by simp [tup, j.2]
+    have htupk : tup k = y := funext fun j ↦ by simp [tup, j.isLt]
     suffices hstep : ∀ m : ℕ, m ≤ k →
         (t.realize (Fin.cons (Structure.funMap f x) p) ∈ F ↔
           t.realize (Fin.cons (Structure.funMap f (tup m)) p) ∈ F) by
@@ -199,8 +214,8 @@ def leibnizCong (L : Language.{u, v}) (A : Type w) [L.Structure A] (F : Set A) :
         hreal (y idx) (tup (m + 1)) fun j ↦ by
           rcases eq_or_ne j idx with rfl | hj
           · simp [tup, idx]
-          · have hne : j.1 ≠ m := fun hval ↦ hj (Fin.ext hval)
-            have hiff : j.1 < m ↔ j.1 < m + 1 :=
+          · have hne : j.val ≠ m := fun hval ↦ hj (Fin.ext hval)
+            have hiff : j.val < m ↔ j.val < m + 1 :=
               ⟨Nat.lt_succ_of_lt, fun h ↦ Nat.lt_of_le_of_ne (Nat.le_of_lt_succ h) hne⟩
             simp [tup, hj, hiff]
       rw [← hx_eq, ← hy_eq]
@@ -293,7 +308,7 @@ def filterGen (Λ : L.VarSententialLogic Var) {A : Type w} [L.Structure A] (X : 
 
 /-- Definitional equality for `VarSententialLogic.filterGen`. -/
 theorem filterGen_def (Λ : L.VarSententialLogic Var) {A : Type w} [L.Structure A] (X : Set A) :
-    Λ.filterGen X = ⋂₀ {G : Set A | Λ.IsLogicFilter G ∧ X ⊆ G} := rfl
+    Λ.filterGen X = ⋂₀ {G : Set A | Λ.IsLogicFilter G ∧ X ⊆ G} := by rfl
 
 /-- Membership in `Λ.filterGen X` holds iff the element belongs to every `Λ`-filter containing
 `X`. -/
@@ -333,7 +348,7 @@ def suszkoCong {L : Language.{u, v}} {Var : Type uV} (Λ : L.VarSententialLogic 
 theorem suszkoCong_def {L : Language.{u, v}} {Var : Type uV} (Λ : L.VarSententialLogic Var)
     (A : Type w) [L.Structure A] (F : Set A) :
     suszkoCong Λ A F =
-      ⨅ (G : Set A) (_ : Λ.IsLogicFilter G) (_ : F ⊆ G), leibnizCong L A G := rfl
+      ⨅ (G : Set A) (_ : Λ.IsLogicFilter G) (_ : F ⊆ G), leibnizCong L A G := by rfl
 
 section SuszkoAPI
 
@@ -411,11 +426,11 @@ def IsLeibnizReduced (M : L.LogicalMatrix.{u, v, w}) : Prop :=
 
 /-- Definitional equality for `LogicalMatrix.IsLeibnizReduced`. -/
 theorem isLeibnizReduced_def (M : L.LogicalMatrix.{u, v, w}) :
-    M.IsLeibnizReduced = (leibnizCong L M M.designated = ⊥) := rfl
+    M.IsLeibnizReduced = (leibnizCong L M M.designated = ⊥) := by rfl
 
 /-- Unfolding characterization for `LogicalMatrix.IsLeibnizReduced`. -/
 @[grind =] theorem isLeibnizReduced_iff {M : L.LogicalMatrix.{u, v, w}} :
-    M.IsLeibnizReduced ↔ leibnizCong L M M.designated = ⊥ := Iff.rfl
+    M.IsLeibnizReduced ↔ leibnizCong L M M.designated = ⊥ := by rfl
 
 /-- A logical matrix `M` is a *reduced matrix model* (Suszko-reduced model) of `Λ` when `M` is a
 model of `Λ` and `suszkoCong Λ M M.designated = ⊥`. -/
@@ -426,12 +441,12 @@ def IsReducedModelOf (M : L.LogicalMatrix.{u, v, w}) {Var : Type uV}
 /-- Definitional equality for `LogicalMatrix.IsReducedModelOf`. -/
 theorem isReducedModelOf_def (M : L.LogicalMatrix.{u, v, w}) {Var : Type uV}
     (Λ : L.VarSententialLogic Var) :
-    M.IsReducedModelOf Λ = (M.IsModelOf Λ ∧ suszkoCong Λ M M.designated = ⊥) := rfl
+    M.IsReducedModelOf Λ = (M.IsModelOf Λ ∧ suszkoCong Λ M M.designated = ⊥) := by rfl
 
 /-- Unfolding characterization for `LogicalMatrix.IsReducedModelOf`. -/
 @[grind =] theorem isReducedModelOf_iff {M : L.LogicalMatrix.{u, v, w}} {Var : Type uV}
     {Λ : L.VarSententialLogic Var} :
-    M.IsReducedModelOf Λ ↔ M.IsModelOf Λ ∧ suszkoCong Λ M M.designated = ⊥ := Iff.rfl
+    M.IsReducedModelOf Λ ↔ M.IsModelOf Λ ∧ suszkoCong Λ M M.designated = ⊥ := by rfl
 
 /-- Every reduced model of `Λ` is a matrix model of `Λ`. -/
 theorem IsReducedModelOf.isModelOf {M : L.LogicalMatrix.{u, v, w}} {Var : Type uV}
@@ -450,6 +465,7 @@ theorem IsModelOf.isReducedModelOf_of_isLeibnizReduced {M : L.LogicalMatrix.{u, 
 
 /-- Quotient logical matrix `⟨M / c, M.designated / c⟩` of a logical matrix `M` modulo an
 `L`-congruence `c : L.Congruence M`. -/
+@[expose]
 def quotient (M : L.LogicalMatrix.{u, v, w}) (c : L.Congruence M) : L.LogicalMatrix.{u, v, w} :=
   LogicalMatrix.of L c.Quotient (c.toQuotient '' M.designated)
 
@@ -521,7 +537,7 @@ def suszkoQuotient (M : L.LogicalMatrix.{u, v, w}) {Var : Type uV}
 /-- Definitional equality for `LogicalMatrix.suszkoQuotient`. -/
 theorem suszkoQuotient_def (M : L.LogicalMatrix.{u, v, w}) {Var : Type uV}
     (Λ : L.VarSententialLogic Var) :
-    M.suszkoQuotient Λ = M.quotient (suszkoCong Λ M M.designated) := rfl
+    M.suszkoQuotient Λ = M.quotient (suszkoCong Λ M M.designated) := by rfl
 
 /-- The Suszko quotient of a finite matrix has a finite carrier. -/
 instance instFiniteSuszkoQuotient (M : L.LogicalMatrix.{u, v, w}) [Finite M] {Var : Type uV}
@@ -595,7 +611,7 @@ theorem isNValuedAt_def (Λ : L.VarSententialLogic.{u, v, uV} Var) (n : ℕ) :
       ((∃ M : L.LogicalMatrix.{u, v, w},
           Finite M ∧ M.IsCharacteristicFor Λ ∧ M.IsReducedModelOf Λ ∧ Nat.card M = n) ∧
         ∀ (M : L.LogicalMatrix.{u, v, w}),
-          Finite M → M.IsCharacteristicFor Λ → M.IsReducedModelOf Λ → n ≤ Nat.card M) := rfl
+          Finite M → M.IsCharacteristicFor Λ → M.IsReducedModelOf Λ → n ≤ Nat.card M) := by rfl
 
 /-- Unfolding characterization for `VarSententialLogic.IsNValuedAt`. -/
 @[grind =] theorem isNValuedAt_iff {Λ : L.VarSententialLogic.{u, v, uV} Var} {n : ℕ} :
@@ -603,7 +619,7 @@ theorem isNValuedAt_def (Λ : L.VarSententialLogic.{u, v, uV} Var) (n : ℕ) :
       (∃ M : L.LogicalMatrix.{u, v, w},
           Finite M ∧ M.IsCharacteristicFor Λ ∧ M.IsReducedModelOf Λ ∧ Nat.card M = n) ∧
         ∀ (M : L.LogicalMatrix.{u, v, w}),
-          Finite M → M.IsCharacteristicFor Λ → M.IsReducedModelOf Λ → n ≤ Nat.card M := Iff.rfl
+          Finite M → M.IsCharacteristicFor Λ → M.IsReducedModelOf Λ → n ≤ Nat.card M := by rfl
 
 /-- Uniqueness of the truth-value count `n` when `Λ` is `n`-valued at universe `w`. -/
 theorem IsNValuedAt.unique {Λ : L.VarSententialLogic.{u, v, uV} Var} {n m : ℕ}
@@ -638,13 +654,13 @@ def algClass (Λ : L.VarSententialLogic.{u, v, uV} Var) : Set (Bundled.{w} L.Str
 theorem algClass_def (Λ : L.VarSententialLogic.{u, v, uV} Var) :
     Λ.algClass.{u, v, uV, w} =
       {A : Bundled.{w} L.Structure | ∃ F : Set A, (LogicalMatrix.of L A F).IsReducedModelOf Λ} :=
-  rfl
+  by rfl
 
 /-- Membership characterization for `VarSententialLogic.algClass`. -/
 @[simp, grind =] theorem mem_algClass_iff {Λ : L.VarSententialLogic.{u, v, uV} Var}
     {A : Bundled.{w} L.Structure} :
     A ∈ Λ.algClass.{u, v, uV, w} ↔
-      ∃ F : Set A, (LogicalMatrix.of L A F).IsReducedModelOf Λ := Iff.rfl
+      ∃ F : Set A, (LogicalMatrix.of L A F).IsReducedModelOf Λ := by rfl
 
 /-- `A ∈ Λ.algClass` iff the infimum of `leibnizCong L A G` over all `Λ`-filters `G` on `A` equals
 `⊥` (witnessed by the least `Λ`-filter `Λ.filterGen ∅`). -/
@@ -675,12 +691,12 @@ def classI (K : Set (Bundled.{w} L.Structure)) : Set (Bundled.{w} L.Structure) :
 
 /-- Definitional equality for `classI`. -/
 theorem classI_def (K : Set (Bundled.{w} L.Structure)) :
-    classI K = {B : Bundled.{w} L.Structure | ∃ A ∈ K, Nonempty (B ≃[L] A)} := rfl
+    classI K = {B : Bundled.{w} L.Structure | ∃ A ∈ K, Nonempty (B ≃[L] A)} := by rfl
 
 /-- Membership characterization of `classI K` via `L`-isomorphisms to members of `K`. -/
 @[simp, grind =] theorem mem_classI_iff {K : Set (Bundled.{w} L.Structure)}
     {B : Bundled.{w} L.Structure} :
-    B ∈ classI K ↔ ∃ A ∈ K, Nonempty (B ≃[L] A) := Iff.rfl
+    B ∈ classI K ↔ ∃ A ∈ K, Nonempty (B ≃[L] A) := by rfl
 
 /-- The isomorphic-copy closure of the empty class is empty. -/
 @[simp] theorem classI_empty : classI (∅ : Set (Bundled.{w} L.Structure)) = ∅ := by ext; simp
@@ -722,13 +738,13 @@ def classPs (K : Set (Bundled.{w} L.Structure)) : Set (Bundled.{w} L.Structure) 
 /-- Definitional equality for `classPs`. -/
 theorem classPs_def (K : Set (Bundled.{w} L.Structure)) :
     classPs K = {B : Bundled.{w} L.Structure | ∃ (ι : Type w) (N : ι → Bundled.{w} L.Structure),
-      (∀ i, N i ∈ K) ∧ ∃ e : B ↪[L] ∀ i, N i, e.IsSubdirect} := rfl
+      (∀ i, N i ∈ K) ∧ ∃ e : B ↪[L] ∀ i, N i, e.IsSubdirect} := by rfl
 
 /-- Membership characterization for `classPs K`. -/
 @[simp, grind =] theorem mem_classPs_iff {K : Set (Bundled.{w} L.Structure)}
     {B : Bundled.{w} L.Structure} :
     B ∈ classPs K ↔ ∃ (ι : Type w) (N : ι → Bundled.{w} L.Structure),
-      (∀ i, N i ∈ K) ∧ ∃ e : B ↪[L] ∀ i, N i, e.IsSubdirect := Iff.rfl
+      (∀ i, N i ∈ K) ∧ ∃ e : B ↪[L] ∀ i, N i, e.IsSubdirect := by rfl
 
 /-- `classPs` is extensive: `K ⊆ classPs K`. -/
 theorem subset_classPs (K : Set (Bundled.{w} L.Structure)) : K ⊆ classPs K := fun A hA ↦
@@ -749,7 +765,7 @@ def classISP (K : Set (Bundled.{w} L.Structure)) : Set (Bundled.{w} L.Structure)
 
 /-- Definitional equality for `classISP`. -/
 theorem classISP_def (K : Set (Bundled.{w} L.Structure)) :
-    classISP K = classI (classS (classP K)) := rfl
+    classISP K = classI (classS (classP K)) := by rfl
 
 /-- Operator simplification `ISP(K) = S(P(K))` since `classS` already closes under isomorphisms. -/
 theorem classISP_eq_classS_classP (K : Set (Bundled.{w} L.Structure)) :
@@ -758,7 +774,7 @@ theorem classISP_eq_classS_classP (K : Set (Bundled.{w} L.Structure)) :
 /-- Unfolding characterization for `B ∈ classISP K`. -/
 @[grind =] theorem mem_classISP_iff {K : Set (Bundled.{w} L.Structure)}
     {B : Bundled.{w} L.Structure} :
-    B ∈ classISP K ↔ B ∈ classI (classS (classP K)) := Iff.rfl
+    B ∈ classISP K ↔ B ∈ classI (classS (classP K)) := by rfl
 
 /-- `classISP` is extensive: `K ⊆ classISP K`. -/
 theorem subset_classISP (K : Set (Bundled.{w} L.Structure)) : K ⊆ classISP K :=
@@ -890,10 +906,10 @@ private lemma exists_univ_indexed_ker_eq_bot_of_nontrivial {L : Language.{u, v}}
         Finite.of_surjective _ (Congruence.toQuotient_surjective _)
       obtain ⟨r, g, hr_lt, hbot⟩ := hstep _ 0 Fin.elim0 rfl (Nat.succ_le_of_lt Nat.card_pos)
       let eA : Fin (Fintype.card A) ≃ A := (Fintype.equivFin A).symm
-      let emb : Fin r ↪ A := ⟨fun j ↦ eA ⟨j.1, Nat.lt_trans j.2 hr_lt⟩,
+      let emb : Fin r ↪ A := ⟨fun j ↦ eA ⟨j.val, Nat.lt_trans j.isLt hr_lt⟩,
         fun _ _ h ↦ Fin.ext (Fin.mk.inj (eA.injective h))⟩
       let h : ↥(Set.univ : Set A) → (A →[L] B) := fun x ↦
-        if hx : ∃ j : Fin r, emb j = x.1 then g (Classical.choose hx) else g₀
+        if hx : ∃ j : Fin r, emb j = x.val then g (Classical.choose hx) else g₀
       have hh_emb : ∀ j : Fin r, h ⟨emb j, Set.mem_univ _⟩ = g j := fun j ↦ by
         dsimp only [h]; split_ifs with hx
         · exact congrArg g (emb.injective (Classical.choose_spec hx))
@@ -966,9 +982,9 @@ private lemma exists_univ_indexed_ker_eq_bot_of_nontrivial {L : Language.{u, v}}
         _ = Cardinal.mk A := Cardinal.mul_eq_self (Cardinal.infinite_iff.mp inferInstance)
     rw [Cardinal.le_def] at hcard
     obtain ⟨emb⟩ := hcard
-    choose g hg using fun p : J ↦ hsep p.2
+    choose g hg using fun p : J ↦ hsep p.property
     let h : ↥(Set.univ : Set A) → (A →[L] B) := fun x ↦
-      if hx : ∃ p : J, emb p = x.1 then g (Classical.choose hx) else g₀
+      if hx : ∃ p : J, emb p = x.val then g (Classical.choose hx) else g₀
     have hh_emb : ∀ p : J, h ⟨emb p, Set.mem_univ _⟩ = g p := fun p ↦ by
       dsimp only [h]; split_ifs with hx
       · exact congrArg g (emb.injective (Classical.choose_spec hx))
@@ -992,10 +1008,10 @@ theorem mem_classISP_singleton_of_iInf_ker_eq_bot {A B : Bundled.{w} L.Structure
     A ∈ classISP {B} := by
   classical
   let J : Type w := {p : A × A // p.1 ≠ p.2}
-  have hex : ∀ p : J, ∃ i : I, h i p.1.1 ≠ h i p.1.2 := fun p ↦ by
+  have hex : ∀ p : J, ∃ i : I, h i p.val.1 ≠ h i p.val.2 := fun p ↦ by
     by_contra hno; push Not at hno
-    have hrel : (⨅ i, Congruence.ker (h i)) p.1.1 p.1.2 := Congruence.iInf_rel.mpr hno
-    rw [hker, Congruence.bot_rel] at hrel; exact p.2 hrel
+    have hrel : (⨅ i, Congruence.ker (h i)) p.val.1 p.val.2 := Congruence.iInf_rel.mpr hno
+    rw [hker, Congruence.bot_rel] at hrel; exact p.property hrel
   choose idx hidx using hex
   let g : J → (A →[L] B) := fun p ↦ h (idx p)
   have hg_inj : Function.Injective (Hom.pi g) := by
@@ -1028,7 +1044,7 @@ theorem mem_classISP_singleton_iff_forall_ne_exists_hom {A B : Bundled.{w} L.Str
     rw [hker, Congruence.bot_rel] at hrel; exact hab hrel
   · classical
     let I := {p : A × A // p.1 ≠ p.2}
-    choose g hg using fun p : I ↦ hsep p.2
+    choose g hg using fun p : I ↦ hsep p.property
     refine mem_classISP_singleton_of_iInf_ker_eq_bot g (eq_bot_iff.mpr fun a b hab ↦ ?_)
     rw [Congruence.bot_rel]; by_contra hne
     exact hg ⟨(a, b), hne⟩ (Congruence.iInf_rel.mp hab ⟨(a, b), hne⟩)
@@ -1047,7 +1063,7 @@ theorem mem_classISP_singleton_iff_exists_subset_iInf_ker_eq_bot
   · obtain ⟨h, hker⟩ := exists_univ_indexed_ker_eq_bot_of_nontrivial (A := A) hsep
     exact ⟨Set.univ, h, fun _ ↦ rfl, hker⟩
   · have : Subsingleton A := not_nontrivial_iff_subsingleton.mp hnt
-    exact ⟨∅, fun i ↦ False.elim i.2, fun h ↦ absurd h hnt, Subsingleton.elim _ _⟩
+    exact ⟨∅, fun i ↦ False.elim i.property, fun h ↦ absurd h hnt, Subsingleton.elim _ _⟩
 
 /-- **Burris–Sankappanavar Equivalence (`TFAE`)**: over an algebraic language `L`, for any bundled
 `L`-structures `A, B` in universe `w`, the following four conditions are equivalent:
@@ -1151,8 +1167,9 @@ theorem mem_classISP_singleton_iff_forall_quasiIdentity {L : Language.{u, v}} [L
           Finset.mem_insert_of_mem (Finset.mem_image_of_mem c.2.2 (Finset.mem_univ j))⟩
     let e : S ≃ Fin S.card := S.equivFin
     let premOf : {c : Constr // c ∈ F} → L.Term (Fin S.card) × L.Term (Fin S.card) := fun item ↦
-      (Term.func item.1.2.1 (fun j ↦ Term.var (e ⟨item.1.2.2 j, harg item.1 item.2 j⟩)),
-       Term.var (e ⟨Structure.funMap item.1.2.1 item.1.2.2, hres item.1 item.2⟩))
+      (Term.func item.val.2.1 (fun j ↦ Term.var
+          (e ⟨item.val.2.2 j, harg item.val item.property j⟩)),
+       Term.var (e ⟨Structure.funMap item.val.2.1 item.val.2.2, hres item.val item.property⟩))
     let q : L.QuasiIdentity :=
       { arity := S.card
         premises := F.attach.toList.map premOf
@@ -1181,7 +1198,7 @@ theorem mem_classISP_singleton_iff_forall_quasiIdentity {L : Language.{u, v}} [L
       push Not at hg_not_D
       rw [hg_mem x hxS, hg_mem y hyS] at hg_not_D
       exact hg_not_D
-    let w : Fin S.card → B := fun i ↦ (e.symm i).1
+    let w : Fin S.card → B := fun i ↦ (e.symm i).val
     have hw_prem : ∀ p ∈ q.premises, p.1.realize w = p.2.realize w := by
       intro p hp
       rcases List.mem_map.mp hp with ⟨item, _, rfl⟩

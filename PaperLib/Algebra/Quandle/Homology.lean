@@ -53,6 +53,11 @@ of the abelianizations of orbit stabilizer intersections in the kernel of the au
   `Quandle.instSubsingletonSecondHomologyOfSubsingleton`,
   `Quandle.instSubsingletonSecondHomologyTrivialUnit`,
   `Quandle.instNontrivialSecondHomologyDihedralFour`: concrete homology computations and witnesses.
+
+## References
+
+* Adrien Clément, *Structure groups and second homology groups of linear Alexander quandles*,
+  arXiv:2510.00830 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -355,7 +360,7 @@ variable {Q} in
 /-- Membership characterization for `Quandle.quandleTwoBoundaries Q`. -/
 @[simp, grind =]
 theorem mem_quandleTwoBoundaries_iff {z : quandleTwoCycles Q} :
-    z ∈ quandleTwoBoundaries Q ↔ z.1 ∈ LinearMap.range (quandleBoundaryThree Q) := by rfl
+    z ∈ quandleTwoBoundaries Q ↔ z.val ∈ LinearMap.range (quandleBoundaryThree Q) := by rfl
 
 /-- The **second quandle homology group**
 $H_2^{\mathrm{Q}}(Q) = Z_2^{\mathrm{Q}}(Q) / B_2^{\mathrm{Q}}(Q)$ of a quandle $Q$ with
@@ -449,18 +454,18 @@ private theorem chainTwoMap_comp_quandleBoundaryThree {Q₁ Q₂ : Type*} [Quand
 
 private noncomputable def cyclesMap {Q₁ Q₂ : Type*} [Quandle Q₁] [Quandle Q₂]
     (f : Q₁ →◃ Q₂) : quandleTwoCycles Q₁ →ₗ[ℤ] quandleTwoCycles Q₂ where
-  toFun z := ⟨chainTwoMap f z.1, by
-    have hcomp := LinearMap.congr_fun (chainOneMap_comp_quandleBoundaryTwo f) z.1
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, mem_quandleTwoCycles_iff.mp z.2,
+  toFun z := ⟨chainTwoMap f z.val, by
+    have hcomp := LinearMap.congr_fun (chainOneMap_comp_quandleBoundaryTwo f) z.val
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, mem_quandleTwoCycles_iff.mp z.property,
       map_zero] at hcomp; exact hcomp.symm⟩
-  map_add' z₁ z₂ := Subtype.ext (map_add _ z₁.1 z₂.1)
-  map_smul' c z := Subtype.ext (LinearMap.map_smul _ c z.1)
+  map_add' z₁ z₂ := Subtype.ext (map_add _ z₁.val z₂.val)
+  map_smul' c z := Subtype.ext (LinearMap.map_smul _ c z.val)
 
 private theorem cyclesMap_le_comap {Q₁ Q₂ : Type*} [Quandle Q₁] [Quandle Q₂] (f : Q₁ →◃ Q₂) :
     quandleTwoBoundaries Q₁ ≤ Submodule.comap (cyclesMap f) (quandleTwoBoundaries Q₂) := by
   rintro z hz; obtain ⟨w, hw⟩ := mem_quandleTwoBoundaries_iff.mp hz
   refine mem_quandleTwoBoundaries_iff.mpr ⟨chainThreeMap f w, ?_⟩
-  change quandleBoundaryThree Q₂ (chainThreeMap f w) = chainTwoMap f z.1
+  change quandleBoundaryThree Q₂ (chainThreeMap f w) = chainTwoMap f z.val
   have hcomp := LinearMap.congr_fun (chainTwoMap_comp_quandleBoundaryThree f) w
   simpa only [LinearMap.comp_apply, hw] using hcomp.symm
 
@@ -501,10 +506,10 @@ theorem map_comp {Q₁ Q₂ Q₃ : Type*} [Quandle Q₁] [Quandle Q₂] [Quandle
   have hcomp : Prod.map (⇑(g.comp f)) (⇑(g.comp f)) =
       Prod.map (⇑g) (⇑g) ∘ Prod.map (⇑f) (⇑f) := by ext ⟨x, y⟩ <;> rfl
   have hc₁ : quandleChainTwoMk Q₂ (Finsupp.lmapDomain ℤ ℤ (Prod.map f f) w) ∈
-      quandleTwoCycles Q₂ := (cyclesMap f ⟨quandleChainTwoMk Q₁ w, hc⟩).2
+      quandleTwoCycles Q₂ := (cyclesMap f ⟨quandleChainTwoMk Q₁ w, hc⟩).property
   have hc₂ : quandleChainTwoMk Q₃
       (Finsupp.lmapDomain ℤ ℤ (Prod.map g g) (Finsupp.lmapDomain ℤ ℤ (Prod.map f f) w)) ∈
-      quandleTwoCycles Q₃ := (cyclesMap g ⟨_, hc₁⟩).2
+      quandleTwoCycles Q₃ := (cyclesMap g ⟨_, hc₁⟩).property
   have hc₃ : quandleChainTwoMk Q₃
       (Finsupp.lmapDomain ℤ ℤ (Prod.map (g.comp f) (g.comp f)) w) ∈ quandleTwoCycles Q₃ := by
     simpa [hcomp, Finsupp.lmapDomain_comp] using hc₂
@@ -568,18 +573,18 @@ section Pairing
 
 private noncomputable def evalCocycleChain {Q A : Type*} [Quandle Q] [AddCommGroup A]
     (φ : Shelf.quandleTwoCocycleSubgroup Q A) : quandleChainTwo Q →ₗ[ℤ] A :=
-  (degenSubmoduleTwo Q).liftQ (Finsupp.lift A ℤ (Q × Q) φ.1)
-    (by rw [degenSubmoduleTwo, Submodule.span_le]; rintro _ ⟨x, rfl⟩; simp [φ.2.2 x])
+  (degenSubmoduleTwo Q).liftQ (Finsupp.lift A ℤ (Q × Q) φ.val)
+    (by rw [degenSubmoduleTwo, Submodule.span_le]; rintro _ ⟨x, rfl⟩; simp [φ.property.2 x])
 
 private theorem evalCocycle_rackBoundaryThree {Q A : Type*} [Quandle Q] [AddCommGroup A]
     (φ : Shelf.quandleTwoCocycleSubgroup Q A) (c : Q × Q × Q →₀ ℤ) :
-    Finsupp.lift A ℤ (Q × Q) φ.1 (Rack.rackBoundaryThree Q c) = 0 := by
-  refine LinearMap.congr_fun (show (Finsupp.lift A ℤ (Q × Q) φ.1).comp
+    Finsupp.lift A ℤ (Q × Q) φ.val (Rack.rackBoundaryThree Q c) = 0 := by
+  refine LinearMap.congr_fun (show (Finsupp.lift A ℤ (Q × Q) φ.val).comp
       (Rack.rackBoundaryThree Q) = 0 by
     apply Finsupp.lhom_ext'; rintro ⟨x, y, z⟩; apply LinearMap.ext_ring
     simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, Rack.rackBoundaryThree_single,
       map_sub, map_add, lift_single, one_smul, LinearMap.zero_apply]
-    rw [sub_sub, sub_eq_zero]; exact φ.2.1 x y z) c
+    rw [sub_sub, sub_eq_zero]; exact φ.property.1 x y z) c
 
 private noncomputable def evalCocycleHomology {Q A : Type*} [Quandle Q] [AddCommGroup A]
     (φ : Shelf.quandleTwoCocycleSubgroup Q A) : SecondHomology Q →+ A :=
@@ -609,8 +614,8 @@ private noncomputable def evalCocycleAddHom (Q A : Type*) [Quandle Q] [AddCommGr
     change (Finsupp.lift A ℤ (Q × Q) (0 : Q × Q → A)) w = 0; simp
   map_add' φ₁ φ₂ := by
     ext ⟨c, _⟩; obtain ⟨w, rfl⟩ := quandleChainTwoMk_surjective Q c
-    change (Finsupp.lift A ℤ (Q × Q) (φ₁.1 + φ₂.1)) w =
-      (Finsupp.lift A ℤ (Q × Q) φ₁.1) w + (Finsupp.lift A ℤ (Q × Q) φ₂.1) w
+    change (Finsupp.lift A ℤ (Q × Q) (φ₁.val + φ₂.val)) w =
+      (Finsupp.lift A ℤ (Q × Q) φ₁.val) w + (Finsupp.lift A ℤ (Q × Q) φ₂.val) w
     rw [map_add, LinearMap.add_apply]
 
 variable (Q A : Type*) [Quandle Q] [AddCommGroup A]
@@ -622,11 +627,11 @@ noncomputable def secondHomologyPairing : QuandleH2 Q A →+ (SecondHomology Q �
   QuotientAddGroup.lift (quandleCoboundarySubgroup Q A) (evalCocycleAddHom Q A)
     (fun φ hφ ↦ by
       obtain ⟨γ, hγ⟩ := hφ
-      have hfun : Shelf.twoCoboundary γ = φ.1 := congrArg (fun g ↦ (g : Q × Q → A)) hγ
+      have hfun : Shelf.twoCoboundary γ = φ.val := congrArg (fun g ↦ (g : Q × Q → A)) hγ
       ext ⟨c, hc⟩; obtain ⟨w, rfl⟩ := quandleChainTwoMk_surjective Q c
       have hbound : Rack.rackBoundaryTwo Q w = 0 := by
         simpa only [mem_quandleTwoCycles_iff, quandleBoundaryTwo_mk] using hc
-      change (Finsupp.lift A ℤ (Q × Q) φ.1) w = 0
+      change (Finsupp.lift A ℤ (Q × Q) φ.val) w = 0
       rw [← hfun, lift_twoCoboundary, hbound, map_zero])
 
 variable {Q A} in
@@ -637,7 +642,7 @@ theorem secondHomologyPairing_class_mk (φ : Shelf.quandleTwoCocycleSubgroup Q A
     (c : Q × Q →₀ ℤ) (hc : quandleChainTwoMk Q c ∈ quandleTwoCycles Q) :
     secondHomologyPairing Q A (quandleH2Class Q A φ)
         (secondHomologyMk Q ⟨quandleChainTwoMk Q c, hc⟩) =
-      c.sum fun p k ↦ k • φ.1 p := by rfl
+      c.sum fun p k ↦ k • φ.val p := by rfl
 
 end Pairing
 end Quandle
@@ -719,40 +724,40 @@ private theorem d2C_qC {Q : Type*} [Quandle Q] (c : quandleChainTwo Q) :
 private noncomputable def secondHomologyEquivKerD2C (Q : Type*) [Quandle Q] :
     SecondHomology Q ≃+ LinearMap.ker (d2C Q) :=
   let qMap : quandleTwoCycles Q →ₗ[ℤ] LinearMap.ker (d2C Q) :=
-    { toFun := fun z ↦ ⟨qC Q z.1, by rw [LinearMap.mem_ker, d2C_qC]; exact z.2⟩
-      map_add' := fun z₁ z₂ ↦ Subtype.ext (map_add (qC Q) z₁.1 z₂.1)
-      map_smul' := fun r z ↦ Subtype.ext (map_smul (qC Q) r z.1) }
+    { toFun := fun z ↦ ⟨qC Q z.val, by rw [LinearMap.mem_ker, d2C_qC]; exact z.property⟩
+      map_add' := fun z₁ z₂ ↦ Subtype.ext (map_add (qC Q) z₁.val z₂.val)
+      map_smul' := fun r z ↦ Subtype.ext (map_smul (qC Q) r z.val) }
   let fwd : SecondHomology Q →+ LinearMap.ker (d2C Q) :=
     ((quandleTwoBoundaries Q).liftQ qMap (fun z hz ↦ by
       obtain ⟨w, hw⟩ := mem_quandleTwoBoundaries_iff.mp hz
-      apply Subtype.ext; change qC Q z.1 = 0; rw [← hw]
+      apply Subtype.ext; change qC Q z.val = 0; rw [← hw]
       exact (Submodule.Quotient.mk_eq_zero _).mpr ⟨w, rfl⟩)).toAddMonoidHom
   { fwd with
     invFun := fun c ↦ by
       classical
-      have hsurj : ∃ w : quandleChainTwo Q, qC Q w = c.1 := Submodule.mkQ_surjective _ c.1
+      have hsurj : ∃ w : quandleChainTwo Q, qC Q w = c.val := Submodule.mkQ_surjective _ c.val
       have hw : Classical.choose hsurj ∈ quandleTwoCycles Q := by
-        rw [mem_quandleTwoCycles_iff, ← d2C_qC, Classical.choose_spec hsurj]; exact c.2
+        rw [mem_quandleTwoCycles_iff, ← d2C_qC, Classical.choose_spec hsurj]; exact c.property
       exact secondHomologyMk Q ⟨Classical.choose hsurj, hw⟩
     left_inv := fun x ↦ by
       obtain ⟨z, rfl⟩ := SecondHomology.mk_surjective x
       change secondHomologyMk Q ⟨_, _⟩ = secondHomologyMk Q z
       rw [← sub_eq_zero, ← map_sub, SecondHomology.mk_eq_zero_iff, mem_quandleTwoBoundaries_iff]
       have hspec := Classical.choose_spec (Submodule.mkQ_surjective
-        (LinearMap.range (quandleBoundaryThree Q)) (fwd (secondHomologyMk Q z)).1)
-      change qC Q _ = qC Q z.1 at hspec; rw [← sub_eq_zero, ← map_sub] at hspec
+        (LinearMap.range (quandleBoundaryThree Q)) (fwd (secondHomologyMk Q z)).val)
+      change qC Q _ = qC Q z.val at hspec; rw [← sub_eq_zero, ← map_sub] at hspec
       exact (Submodule.Quotient.mk_eq_zero _).mp hspec
     right_inv := fun c ↦ Subtype.ext (by
-      change qC Q _ = c.1
+      change qC Q _ = c.val
       exact Classical.choose_spec (Submodule.mkQ_surjective
-        (LinearMap.range (quandleBoundaryThree Q)) c.1)) }
+        (LinearMap.range (quandleBoundaryThree Q)) c.val)) }
 
 private theorem secondHomologyEquivKerD2C_mk {Q : Type*} [Quandle Q] (z : quandleTwoCycles Q) :
-    (secondHomologyEquivKerD2C Q (secondHomologyMk Q z)).1 = qC Q z.1 := by rfl
+    (secondHomologyEquivKerD2C Q (secondHomologyMk Q z)).val = qC Q z.val := by rfl
 
 private theorem secondHomologyEquivKerD2C_symm_val {Q : Type*} [Quandle Q]
     (c : LinearMap.ker (d2C Q)) :
-    (secondHomologyEquivKerD2C Q (secondHomologyEquivKerD2C Q |>.symm c)).1 = c.1 := by simp
+    (secondHomologyEquivKerD2C Q (secondHomologyEquivKerD2C Q |>.symm c)).val = c.val := by simp
 
 private noncomputable def actPerm (Q : Type*) [Quandle Q] :
     Equiv.Perm Q →* MulAut (Multiplicative (Q → c2ModB2 Q)) where
@@ -875,8 +880,8 @@ private theorem exists_repSection (rep : Orbit Q → Q) (hrep : ∀ 𝒪, Quotie
     (x : Q) :
     ∃ r ∈ (Rack.envelAugmentation Q).ker, Rack.envelAction r (rep (Quotient.mk _ x)) = x := by
   obtain ⟨g, hg⟩ := Quotient.exact (hrep (Quotient.mk _ x))
-  have hmem : (g⁻¹ : Rack.innerAutSubgroup Q).1 ∈ (Rack.envelAutAction Q).range := by
-    rw [Rack.range_envelAutAction]; exact g⁻¹.2
+  have hmem : (g⁻¹ : Rack.innerAutSubgroup Q).val ∈ (Rack.envelAutAction Q).range := by
+    rw [Rack.range_envelAutAction]; exact g⁻¹.property
   obtain ⟨w, hw⟩ := hmem
   have hwact : Rack.envelAction w (rep (Quotient.mk _ x)) = x := by
     rw [← Rack.envelAutAction_apply_eq_envelAction, hw]
@@ -1000,7 +1005,7 @@ private theorem orbitOf_eq_directSumOf (dec : DecidableEq (Orbit Q)) (rep : Orbi
   · split_ifs; rfl
 
 private theorem orbitOf_congr {rep : Orbit Q → Q} {𝒪₁ 𝒪₂ : Orbit Q} (h : 𝒪₁ = 𝒪₂)
-    {g₁ : StabKer Q (rep 𝒪₁)} {g₂ : StabKer Q (rep 𝒪₂)} (hg : g₁.1 = g₂.1) :
+    {g₁ : StabKer Q (rep 𝒪₁)} {g₂ : StabKer Q (rep 𝒪₂)} (hg : g₁.val = g₂.val) :
     orbitOf rep 𝒪₁ (Additive.ofMul (Group.Abelianization.of g₁)) =
       orbitOf rep 𝒪₂ (Additive.ofMul (Group.Abelianization.of g₂)) := by
   subst h; congr 3; exact Subtype.ext hg
@@ -1050,18 +1055,19 @@ private noncomputable def inverseOrbitHom (rep : Orbit Q → Q) (𝒪 : Orbit Q)
     Additive (Group.Abelianization (StabKer Q (rep 𝒪))) →+ LinearMap.ker (d2C Q) :=
   MonoidHom.toAdditiveLeft
     (Group.Abelianization.lift
-      { toFun := fun g ↦ Multiplicative.ofAdd ⟨(cHom Q g.1).left.toAdd (rep 𝒪), by
+      { toFun := fun g ↦ Multiplicative.ofAdd ⟨(cHom Q g.val).left.toAdd (rep 𝒪), by
           rw [LinearMap.mem_ker, d2C_cHom_left,
-            (Rack.mem_envelStabilizer_iff.mp (Subgroup.inv_mem _ g.2.1)), sub_self]⟩
+            (Rack.mem_envelStabilizer_iff.mp (Subgroup.inv_mem _ g.property.1)), sub_self]⟩
         map_one' := Multiplicative.toAdd.injective (Subtype.ext (by simp))
         map_mul' := fun g₁ g₂ ↦ Multiplicative.toAdd.injective (Subtype.ext (by
-          change (cHom Q (g₁.1 * g₂.1)).left.toAdd (rep 𝒪) =
-            (cHom Q g₁.1).left.toAdd (rep 𝒪) + (cHom Q g₂.1).left.toAdd (rep 𝒪)
-          rw [cHom_mul_left, Rack.mem_envelStabilizer_iff.mp (Subgroup.inv_mem _ g₁.2.1)])) })
+          change (cHom Q (g₁.val * g₂.val)).left.toAdd (rep 𝒪) =
+            (cHom Q g₁.val).left.toAdd (rep 𝒪) + (cHom Q g₂.val).left.toAdd (rep 𝒪)
+          rw [cHom_mul_left, Rack.mem_envelStabilizer_iff.mp
+              (Subgroup.inv_mem _ g₁.property.1)])) })
 
 private theorem inverseOrbitHom_of (rep : Orbit Q → Q) (𝒪 : Orbit Q) (g : StabKer Q (rep 𝒪)) :
-    (inverseOrbitHom rep 𝒪 (Additive.ofMul (Group.Abelianization.of g))).1 =
-      (cHom Q g.1).left.toAdd (rep 𝒪) := rfl
+    (inverseOrbitHom rep 𝒪 (Additive.ofMul (Group.Abelianization.of g))).val =
+      (cHom Q g.val).left.toAdd (rep 𝒪) := rfl
 
 private noncomputable def cocycleVal (rep : Orbit Q → Q) (hrep : ∀ 𝒪, Quotient.mk _ (rep 𝒪) = 𝒪)
     (g : Rack.EnvelGroup Q) (x : Q) : StabKer Q (rep (Quotient.mk _ x)) :=
@@ -1090,15 +1096,15 @@ private theorem cocycleVal_one (rep : Orbit Q → Q) (hrep : ∀ 𝒪, Quotient.
 
 private theorem cocycleVal_mul (rep : Orbit Q → Q) (hrep : ∀ 𝒪, Quotient.mk _ (rep 𝒪) = 𝒪)
     (u v : Rack.EnvelGroup Q) (x : Q) :
-    (cocycleVal rep hrep (u * v) x).1 =
-      (cocycleVal rep hrep u x).1 * (cocycleVal rep hrep v (Rack.envelAction u⁻¹ x)).1 := by
+    (cocycleVal rep hrep (u * v) x).val =
+      (cocycleVal rep hrep u x).val * (cocycleVal rep hrep v (Rack.envelAction u⁻¹ x)).val := by
   let a₀ := rep (Quotient.mk (MulAction.orbitRel (Rack.innerAutSubgroup Q) Q) x)
   have horb : (Quotient.mk _ (Rack.envelAction u⁻¹ x) : Orbit Q) = Quotient.mk _ x :=
     orb_envelAction u⁻¹ x
   have hcomm : Commute (Rack.toEnvelGroup Q a₀ ^ (-(Rack.envelAugmentation Q v).toAdd))
-      (cocycleVal rep hrep u x).1 :=
+      (cocycleVal rep hrep u x).val :=
     (Rack.commute_toEnvelGroup_of_mem_envelStabilizer
-      (cocycleVal rep hrep u x).2.1).symm.zpow_left _
+      (cocycleVal rep hrep u x).property.1).symm.zpow_left _
   let kv := Rack.toEnvelGroup Q a₀ ^ (-(Rack.envelAugmentation Q v).toAdd)
   let ku := Rack.toEnvelGroup Q a₀ ^ (-(Rack.envelAugmentation Q u).toAdd)
   let cu := ku * (repSection rep hrep x)⁻¹ * u * repSection rep hrep (Rack.envelAction u⁻¹ x)
@@ -1145,17 +1151,17 @@ private theorem forwardC2ModB2_cHom_left (rep : Orbit Q → Q)
   | mul u v _ _ ihu ihv =>
     intro x; rw [cHom_mul_left, map_add, ihu x, ihv (Rack.envelAction u⁻¹ x)]
     have horb := orb_envelAction u⁻¹ x
-    have hm : (cocycleVal rep hrep v (Rack.envelAction u⁻¹ x)).1 ∈
+    have hm : (cocycleVal rep hrep v (Rack.envelAction u⁻¹ x)).val ∈
         StabKer Q (rep (Quotient.mk _ x)) := by
-      simpa only [horb] using (cocycleVal rep hrep v (Rack.envelAction u⁻¹ x)).2
+      simpa only [horb] using (cocycleVal rep hrep v (Rack.envelAction u⁻¹ x)).property
     rw [orbitOf_congr horb (g₂ := ⟨_, hm⟩) rfl, ← map_add (orbitOf _ _), ← ofMul_mul, ← map_mul]
     exact orbitOf_congr rfl (cocycleVal_mul rep hrep u v x).symm
   | inv u _ ihu =>
     intro x; rw [cHom_inv_left, map_neg, ihu (Rack.envelAction u x)]
     have horb := orb_envelAction u x
-    have hm : (cocycleVal rep hrep u (Rack.envelAction u x)).1 ∈
+    have hm : (cocycleVal rep hrep u (Rack.envelAction u x)).val ∈
         StabKer Q (rep (Quotient.mk _ x)) := by
-      simpa only [horb] using (cocycleVal rep hrep u (Rack.envelAction u x)).2
+      simpa only [horb] using (cocycleVal rep hrep u (Rack.envelAction u x)).property
     rw [orbitOf_congr horb (g₂ := ⟨_, hm⟩) rfl, neg_eq_iff_add_eq_zero,
       ← map_add (orbitOf _ _), ← ofMul_mul, ← map_mul]
     have hprod : (⟨_, hm⟩ * cocycleVal rep hrep u⁻¹ x : StabKer Q (rep (Quotient.mk _ x))) = 1 := by
@@ -1190,9 +1196,9 @@ noncomputable def eisermannSecondHomologyEquiv (Q : Type*) [Quandle Q]
       (DirectSum.toAddMonoid (inverseOrbitHom rep))
   refine { fwd with invFun := inv, left_inv := ?_, right_inv := ?_ }
   · intro x; obtain ⟨z, rfl⟩ := SecondHomology.mk_surjective x
-    obtain ⟨w, hw⟩ := quandleChainTwoMk_surjective Q z.1
+    obtain ⟨w, hw⟩ := quandleChainTwoMk_surjective Q z.val
     have hbound : Rack.rackBoundaryTwo Q w = 0 := by
-      have hz := mem_quandleTwoCycles_iff.mp z.2; rwa [← hw, quandleBoundaryTwo_mk] at hz
+      have hz := mem_quandleTwoCycles_iff.mp z.property; rwa [← hw, quandleBoundaryTwo_mk] at hz
     let γ : Q → c2ModB2 Q := fun u ↦ (cHom Q (repSection rep hrep u)).left.toAdd u
     let evalInv : (⨁ 𝒪, Additive (Group.Abelianization
         ↥(Rack.envelStabilizer Q (rep 𝒪) ⊓ (Rack.envelAugmentation Q).ker))) →+ c2ModB2 Q :=
@@ -1201,8 +1207,8 @@ noncomputable def eisermannSecondHomologyEquiv (Q : Type*) [Quandle Q]
     have heval_pair (y u : Q) :
         evalInv (forwardC2ModB2 rep hrep (cl Q (y, u))) = cl Q (y, u) + (γ u - γ (y ◃ u)) := by
       rw [forwardC2ModB2_cl, show evalInv (orbitOf rep (Quotient.mk _ u) _) =
-          (inverseOrbitHom rep (Quotient.mk _ u) _).1 from by
-        change (DirectSum.toAddMonoid (inverseOrbitHom rep) (orbitOf rep _ _)).1 = _
+          (inverseOrbitHom rep (Quotient.mk _ u) _).val from by
+        change (DirectSum.toAddMonoid (inverseOrbitHom rep) (orbitOf rep _ _)).val = _
         rw [orbitOf_eq_directSumOf, DirectSum.toAddMonoid_of], inverseOrbitHom_of]
       let a₀ := rep (Quotient.mk (MulAction.orbitRel (Rack.innerAutSubgroup Q) Q) u)
       have hact : rep (Quotient.mk _ (y ◃ u)) = a₀ := congrArg rep orb_act
@@ -1241,8 +1247,8 @@ noncomputable def eisermannSecondHomologyEquiv (Q : Type*) [Quandle Q]
     dsimp only [inv]; rw [AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
       secondHomologyEquivKerD2C_symm_val]
     change evalInv
-        (forwardC2ModB2 rep hrep (secondHomologyEquivKerD2C Q (secondHomologyMk Q z)).1) =
-      (secondHomologyEquivKerD2C Q (secondHomologyMk Q z)).1
+        (forwardC2ModB2 rep hrep (secondHomologyEquivKerD2C Q (secondHomologyMk Q z)).val) =
+      (secondHomologyEquivKerD2C Q (secondHomologyMk Q z)).val
     rw [secondHomologyEquivKerD2C_mk, ← hw, heval_chain, hbound, map_zero, sub_zero]
   · intro d
     have hcomp : fwd.comp inv = AddMonoidHom.id _ := by
@@ -1257,8 +1263,8 @@ noncomputable def eisermannSecondHomologyEquiv (Q : Type*) [Quandle Q]
         rw [DirectSum.toAddMonoid_of, secondHomologyEquivKerD2C_symm_val, inverseOrbitHom_of,
           forwardC2ModB2_cHom_left, ← orbitOf_eq_directSumOf]
         refine orbitOf_congr (hrep 𝒪) ?_
-        have hk : Rack.envelAugmentation Q g.1 = 1 := MonoidHom.mem_ker.mp g.2.2
-        have hinv : Rack.envelAction g.1⁻¹ (rep 𝒪) = rep 𝒪 := Subgroup.inv_mem _ g.2.1
+        have hk : Rack.envelAugmentation Q g.val = 1 := MonoidHom.mem_ker.mp g.property.2
+        have hinv : Rack.envelAction g.val⁻¹ (rep 𝒪) = rep 𝒪 := Subgroup.inv_mem _ g.property.1
         simp only [cocycleVal, hk, toAdd_one, neg_zero, zpow_zero, one_mul, repSection_rep,
           inv_one, mul_one, hinv]
     exact DFunLike.congr_fun hcomp d
@@ -1334,7 +1340,7 @@ noncomputable def secondHomologyTrivialEquiv (X : Type*) :
       (by rw [degenSubmoduleTwo, Submodule.span_le]; rintro _ ⟨x, rfl⟩; simp)
   let invChain : ({ p : X × X // p.1 ≠ p.2 } →₀ ℤ) →ₗ[ℤ] quandleChainTwo (Shelf.Trivial X) :=
     Finsupp.lift _ ℤ { p : X × X // p.1 ≠ p.2 } fun p ↦
-      quandleChainTwoMk (Shelf.Trivial X) (Finsupp.single (.ofVal p.1.1, .ofVal p.1.2) 1)
+      quandleChainTwoMk (Shelf.Trivial X) (Finsupp.single (.ofVal p.val.1, .ofVal p.val.2) 1)
   let fwdHom : SecondHomology (Shelf.Trivial X) →+ ({ p : X × X // p.1 ≠ p.2 } →₀ ℤ) :=
     ((quandleTwoBoundaries (Shelf.Trivial X)).liftQ
       (fwdChain.comp (quandleTwoCycles (Shelf.Trivial X)).subtype)
@@ -1362,7 +1368,7 @@ noncomputable def secondHomologyTrivialEquiv (X : Type*) :
           · rw [map_zero, show x = y from Shelf.Trivial.ext hxy, quandleChainTwoMk_single_diag]
           · change (Finsupp.lift _ ℤ _ _)
               (Finsupp.single (⟨(x.val, y.val), hxy⟩ : { p : X × X // p.1 ≠ p.2 }) 1) = _
-            rw [lift_single, one_zsmul]) z.1
+            rw [lift_single, one_zsmul]) z.val
       right_inv := fun f ↦ by
         refine LinearMap.congr_fun (show fwdChain.comp invChain = LinearMap.id by
           apply Finsupp.lhom_ext'; rintro ⟨⟨a, b⟩, hab⟩; apply LinearMap.ext_ring

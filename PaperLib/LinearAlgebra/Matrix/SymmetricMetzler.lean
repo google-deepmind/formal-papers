@@ -65,6 +65,12 @@ All declarations live under `namespace PaperLib.Matrix`:
   `tendsto_norm_exp_smul_principalEigVec_atTop`, `exp_smul_mulVec_principalEigVec_of_eq_zero`,
   `stableMetzlerWitness_spec`, `unstableMetzlerWitness_spec`, `zeroModeMetzlerWitness_spec`,
   `uniqueMetzlerWitness_spec`, `disconnectedMetzlerWitness_sharpness`.
+
+## References
+
+* Muhammad Luthfi Shahab, Fidya Almira Suheri, Rudy Kusdiantara, Hadi Susanto, *Physics-informed
+  neural networks for high-dimensional solutions and snaking bifurcations in nonlinear
+  lattices*, arXiv:2507.09782 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -673,7 +679,7 @@ theorem hasDerivAt_exp_smul_mulVec [DecidableEq ι] (L : Matrix ι ι ℝ) (w₀
     (i : ι) :
     HasDerivAt (fun u : ℝ ↦ (NormedSpace.exp (u • L) *ᵥ w₀) i)
       ((L *ᵥ (NormedSpace.exp (t • L) *ᵥ w₀)) i) t := by
-  have hterm (j : ι) := (hasDerivAt_exp_smul_const_apply L t i j).mul_const (w₀ j)
+  have hterm (j : ι) := (hasDerivAt_exp_smul_apply L i j t).mul_const (w₀ j)
   have hsum := HasDerivAt.fun_sum (u := Finset.univ) fun j _ ↦ hterm j
   have hcomm : Commute L (NormedSpace.exp (t • L)) := ((Commute.refl L).smul_right t).exp_right
   have heq : (∑ j : ι, (NormedSpace.exp (t • L) * L) i j * w₀ j) =
@@ -754,7 +760,7 @@ theorem norm_exp_smul_mulVec_le_of_isSymm [DecidableEq ι] {L : Matrix ι ι ℝ
       dsimp only [E]; rw [← mul_assoc, ← Real.exp_add]; simp
     have hright : Real.exp (2 * μ₀ * t) * (w₀ ⬝ᵥ w₀) =
         (Real.exp (μ₀ * t) * ‖WithLp.toLp 2 w₀‖) ^ 2 := by
-      rw [mul_pow, ← Real.exp_nat_mul, norm_toLp_sq_eq_dotProduct w₀]; ring_nf
+      rw [mul_pow, ← Real.exp_natCast_mul, norm_toLp_sq_eq_dotProduct w₀]; ring_nf
     linarith
   rw [← norm_toLp_sq_eq_dotProduct (w t)] at hdot_le
   exact le_of_sq_le_sq hdot_le (mul_nonneg (Real.exp_pos _).le (norm_nonneg _))

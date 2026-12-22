@@ -5,25 +5,25 @@ public import Mathlib.CategoryTheory.CodiscreteCategory
 public import Mathlib.CategoryTheory.SingleObj
 public import Mathlib.Tactic.TFAE
 public import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
+public import TauCeti.CategoryTheory.Bicategory.Adjunction.Pseudofunctor
 public import TauCeti.CategoryTheory.Bicategory.Biequivalence
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
 
 /-!
 # Internal Equivalences, Two-Out-of-Six, and the Classifying Category of a Bicategory
 
-This module develops unit adjointification and pseudofunctorial transport of internal adjoint
-equivalences in arbitrary bicategories, characterizes internal equivalence `1`-morphisms in four
-equivalent ways (adjoint equivalence, bi-invertibility, postcomposition equivalences, and
-precomposition equivalences), establishes two-out-of-three and two-out-of-six closure, and
-constructs the classifying (homotopy) category `HoCat B` together with its pseudofunctoriality,
-modification invariance, biequivalence invariance, and nontrivial separation witnesses.
+This module develops unit adjointification for internal adjoint equivalences in arbitrary
+bicategories, characterizes internal equivalence `1`-morphisms in four equivalent ways (adjoint
+equivalence, bi-invertibility, postcomposition equivalences, and precomposition equivalences),
+establishes two-out-of-three and two-out-of-six closure, and constructs the classifying (homotopy)
+category `HoCat B` together with its pseudofunctoriality, modification invariance, biequivalence
+invariance, and nontrivial separation witnesses.
 
 ## Main declarations
 
 - `CategoryTheory.Bicategory.adjointifyUnit`,
-  `CategoryTheory.Bicategory.Equivalence.mkOfAdjointifyUnit`,
-  `CategoryTheory.Pseudofunctor.mapEquivalence`: unit adjointification and pseudofunctorial image of
-  internal adjoint equivalences.
+  `CategoryTheory.Bicategory.Equivalence.mkOfAdjointifyUnit`: unit adjointification of internal
+  adjoint equivalences.
 - `CategoryTheory.Bicategory.IsEquivalence`,
   `CategoryTheory.Bicategory.IsEquivalence.asEquivalence`,
   `CategoryTheory.Bicategory.IsEquivalence.inv`,
@@ -51,7 +51,7 @@ open Category Bicategory
 
 universe w₁ w₂ w₃ v₁ v₂ v₃ u₁ u₂ u₃
 
-/-! ### 1. Unit Adjointification and Pseudofunctorial Preservation of Adjoint Equivalences -/
+/-! ### 1. Unit Adjointification -/
 
 namespace Bicategory
 
@@ -127,59 +127,6 @@ end Equivalence
 end AdjointifyUnit
 
 end Bicategory
-
-namespace Pseudofunctor
-
-section MapEquivalence
-
-variable {B : Type u₁} [Bicategory.{w₁, v₁} B] {C : Type u₂} [Bicategory.{w₂, v₂} C]
-
-/-- A pseudofunctor `F : B ⥤ᵖ C` carries an internal adjoint equivalence `e : a ≌ b` in `B` to an
-internal adjoint equivalence `F.obj a ≌ F.obj b` in `C` with explicit unit and counit
-`2`-isomorphisms inherited from `F.mapAdjunction e.adj` without counit adjointification. -/
-def mapEquivalence (F : B ⥤ᵖ C) {a b : B} (e : a ≌ b) : F.obj a ≌ F.obj b where
-  hom := F.map e.hom
-  inv := F.map e.inv
-  unit := (F.mapId a).symm ≪≫ F.map₂Iso e.unit ≪≫ F.mapComp e.hom e.inv
-  counit := (F.mapComp e.inv e.hom).symm ≪≫ F.map₂Iso e.counit ≪≫ F.mapId b
-  left_triangle := Iso.ext (F.mapAdjunction e.adj).left_triangle
-
-/-- Definitional unfolding of `F.mapEquivalence e`. -/
-theorem mapEquivalence_def (F : B ⥤ᵖ C) {a b : B} (e : a ≌ b) :
-    F.mapEquivalence e =
-      { hom := F.map e.hom
-        inv := F.map e.inv
-        unit := (F.mapId a).symm ≪≫ F.map₂Iso e.unit ≪≫ F.mapComp e.hom e.inv
-        counit := (F.mapComp e.inv e.hom).symm ≪≫ F.map₂Iso e.counit ≪≫ F.mapId b
-        left_triangle := Iso.ext (F.mapAdjunction e.adj).left_triangle } :=
-  rfl
-
-/-- The forward `1`-morphism of `F.mapEquivalence e` is `F.map e.hom`. -/
-@[simp, grind =] theorem mapEquivalence_hom (F : B ⥤ᵖ C) {a b : B} (e : a ≌ b) :
-    (F.mapEquivalence e).hom = F.map e.hom := rfl
-
-/-- The inverse `1`-morphism of `F.mapEquivalence e` is `F.map e.inv`. -/
-@[simp, grind =] theorem mapEquivalence_inv (F : B ⥤ᵖ C) {a b : B} (e : a ≌ b) :
-    (F.mapEquivalence e).inv = F.map e.inv := rfl
-
-/-- The unit `2`-isomorphism of `F.mapEquivalence e`. -/
-@[simp, grind =] theorem mapEquivalence_unit (F : B ⥤ᵖ C) {a b : B} (e : a ≌ b) :
-    (F.mapEquivalence e).unit =
-      (F.mapId a).symm ≪≫ F.map₂Iso e.unit ≪≫ F.mapComp e.hom e.inv := rfl
-
-/-- The counit `2`-isomorphism of `F.mapEquivalence e`. -/
-@[simp, grind =] theorem mapEquivalence_counit (F : B ⥤ᵖ C) {a b : B} (e : a ≌ b) :
-    (F.mapEquivalence e).counit =
-      (F.mapComp e.inv e.hom).symm ≪≫ F.map₂Iso e.counit ≪≫ F.mapId b := rfl
-
-/-- The underlying internal adjunction of `F.mapEquivalence e` is `F.mapAdjunction e.adj`. -/
-@[simp, grind =] theorem mapEquivalence_adj (F : B ⥤ᵖ C) {a b : B} (e : a ≌ b) :
-    (F.mapEquivalence e).adj = F.mapAdjunction e.adj := by
-  ext <;> simp
-
-end MapEquivalence
-
-end Pseudofunctor
 
 /-! ### 2. Internal Equivalence `1`-Morphisms, Four-Way Characterization, and Two-Out-of-Six -/
 

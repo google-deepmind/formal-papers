@@ -320,7 +320,7 @@ theorem lintegral_ball_rieszKernel_mul_le [OpensMeasurableSpace X] {E : Type*} [
         setLIntegral_annulus_dist_rpow_mul_le (sub_nonpos.mpr hαQ) hr_pos (fun y ↦ ‖f y‖ₑ) x
       _ ≤ ENNReal.ofReal r ^ (α - Q) * (μ (ball x (2 * r)) * TauCeti.maximalFunction μ f x) :=
         mul_le_mul_right
-          (TauCeti.setLIntegral_ball_le_measure_mul_maximalFunction h2r_pos hball_lt_top) _
+          (TauCeti.setLIntegral_ball_le_measure_mul_maximalFunction hball_lt_top) _
       _ ≤ ENNReal.ofReal r ^ (α - Q) *
             ((C₂ : ℝ≥0∞) * ENNReal.ofReal (2 * r) ^ Q * TauCeti.maximalFunction μ f x) := by
         gcongr; exact h.measure_ball_le x h2r_pos
@@ -870,8 +870,13 @@ theorem memLp_metricRieszBochner {Q α p q : ℝ} {C₁ C₂ : ℝ≥0} {μ : Me
     (hAhl : IsAhlforsRegularWith Q C₁ C₂ μ) (hα : 0 < α) (hp : 1 < p) (hαp : α * p < Q)
     (hpq : 1 / q = 1 / p - α / Q) {f : X → ℝ} (hf : MemLp f (ENNReal.ofReal p) μ) :
     MemLp (metricRieszBochner μ Q α f) (ENNReal.ofReal q) μ := by
+  have hp0 : 0 < p := zero_lt_one.trans hp
+  have hQ : 0 < Q := (mul_pos hα hp0).trans hαp
+  have hq0 : 0 < q := one_div_pos.mp <| by
+    rw [hpq]; have := (div_lt_div_iff₀ hQ hp0).mpr (by linarith : α * p < 1 * Q); linarith
   obtain ⟨C, -, hC⟩ := exists_eLpNorm_metricRieszBochner_le hAhl hα hp hαp hpq
-  exact memLp_iff.mpr ((hC f).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf.eLpNorm_lt_top))
+  exact (memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.mpr hq0)).mpr
+    ((hC f).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf.eLpNorm_lt_top))
 
 /-- Algebraic properties of the symmetric HLS exponent pair `p = 2Q/(Q+α)` and `q = 2Q/(Q-α)`. -/
 private lemma symmetric_hls_exponents {Q α : ℝ} (hα : 0 < α) (hαQ : α < Q) :

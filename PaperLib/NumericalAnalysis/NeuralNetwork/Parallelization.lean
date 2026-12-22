@@ -692,7 +692,7 @@ theorem realize_parallelize {n : ℕ} {L : ℕ} {Φ : Fin n → ANN}
     apply Fin.ext
     simp only [Fin.val_cast, finSigmaFinEquiv_apply]
     congr 1
-    exact Finset.sum_congr rfl fun l _ ↦ hout_all (Fin.castLE k.2.le l)
+    exact Finset.sum_congr rfl fun l _ ↦ hout_all (Fin.castLE k.isLt.le l)
   rw [hleft, hright, sigmaConcatVec_apply, sigmaConcatVec_apply, hfrom, castVec_apply]
   rfl
 

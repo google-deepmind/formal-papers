@@ -119,7 +119,7 @@ private noncomputable def integralWeakDual {A : Type*} [Finite A] [TopologicalSp
   StrongDual.toWeakDual (L.toLinearMap.mkContinuous ‖L 1‖ fun f ↦ by
     have hdom : ∀ h : C(ℕ → A, ℝ), h ≤ ‖h‖ • (1 : C(ℕ → A, ℝ)) := fun h x ↦ by
       simpa using h.apply_le_norm x
-    have habs := PositiveLinearMap.abs_apply_le_mul_norm L hdom f
+    have habs := PositiveLinearMap.abs_apply_le_mul_norm L L.monotone hdom f
     simpa [Real.norm_eq_abs] using habs.trans
       (mul_le_mul_of_nonneg_right (le_abs_self (L 1)) (norm_nonneg f)))
 
@@ -156,18 +156,18 @@ private lemma isCompact_weakDualDoeblinStateSet {A : Type*} [Fintype A] [Topolog
     let L : C(ℕ → A, ℝ) →ₚ[ℝ] ℝ := weakDualToPositiveLinearMap ψ hψpos
     have hdom : ∀ h : C(ℕ → A, ℝ), h ≤ ‖h‖ • (1 : C(ℕ → A, ℝ)) := fun h x ↦ by
       simpa using h.apply_le_norm x
-    have habs := PositiveLinearMap.abs_apply_le_mul_norm L hdom f
+    have habs := PositiveLinearMap.abs_apply_le_mul_norm L L.monotone hdom f
     simpa [L, Real.norm_eq_abs, hψ1] using habs
   have hclosed : IsClosed (weakDualDoeblinStateSet g hg) := by
     have hc1 : IsClosed {ψ : WeakDual ℝ C(ℕ → A, ℝ) | ψ 1 = 1} :=
-      isClosed_eq (WeakDual.eval_continuous 1) continuous_const
+      isClosed_eq (WeakDual.continuous_eval continuous_id 1) continuous_const
     have hc2 : IsClosed {ψ : WeakDual ℝ C(ℕ → A, ℝ) | ∀ f : C(ℕ → A, ℝ), 0 ≤ f → 0 ≤ ψ f} := by
       have h2 : {ψ : WeakDual ℝ C(ℕ → A, ℝ) | ∀ f : C(ℕ → A, ℝ), 0 ≤ f → 0 ≤ ψ f} =
           ⋂ f : C(ℕ → A, ℝ), ⋂ (_ : 0 ≤ f), {ψ : WeakDual ℝ C(ℕ → A, ℝ) | 0 ≤ ψ f} := by
         ext ψ; simp
       rw [h2]
       exact isClosed_iInter fun f ↦ isClosed_iInter fun _ ↦
-        isClosed_le continuous_const (WeakDual.eval_continuous f)
+        isClosed_le continuous_const (WeakDual.continuous_eval continuous_id f)
     have hc3 : IsClosed {ψ : WeakDual ℝ C(ℕ → A, ℝ) |
         ∀ f : C(ℕ → A, ℝ), ψ (transferOpContinuousMap g hg f) = ψ f} := by
       have h3 : {ψ : WeakDual ℝ C(ℕ → A, ℝ) |
@@ -177,8 +177,8 @@ private lemma isCompact_weakDualDoeblinStateSet {A : Type*} [Fintype A] [Topolog
         ext ψ; simp
       rw [h3]
       exact isClosed_iInter fun f ↦
-        isClosed_eq (WeakDual.eval_continuous (transferOpContinuousMap g hg f))
-          (WeakDual.eval_continuous f)
+        isClosed_eq (WeakDual.continuous_eval continuous_id (transferOpContinuousMap g hg f))
+          (WeakDual.continuous_eval continuous_id f)
     exact hc1.inter (hc2.inter hc3)
   exact (WeakDual.isCompact_closedBall (0 : StrongDual ℝ C(ℕ → A, ℝ)) 1).of_isClosed_subset
     hclosed hsub

@@ -46,6 +46,11 @@ four-way equivalence between irreducibility of closed sets, join-primality in
   `Order.isHypercontinuous_bool`, `Order.isHypercontinuous_set_nat`,
   `Topology.isCSpace_withUpper_unitInterval`, `Topology.not_isCSpace_cofinite_nat`: concrete
   `[Nontrivial]` positive and negative witnesses.
+
+## References
+
+* Yinglong Song, Jinbo Yang, *Strongly Continuous Domains*, arXiv:2211.07163 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

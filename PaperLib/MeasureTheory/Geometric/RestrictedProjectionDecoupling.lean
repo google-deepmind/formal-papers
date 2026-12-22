@@ -126,7 +126,7 @@ private lemma eLpNorm_six_sq_le_linfty_l2
       M ^ ((4 : ℝ) / 3) *
         ((eLpNorm (g : EuclideanSpace ℝ (Fin 3) → ℂ) 2 volume).toReal ^ 2) ^ ((1 : ℝ) / 3) := by
   have h2_fin : eLpNorm (g : EuclideanSpace ℝ (Fin 3) → ℂ) 2 volume ≠ ⊤ :=
-    (g.memLp 2 volume).eLpNorm_ne_top
+    (g.eLpNorm_lt_top 2 volume).ne
   have hlint6 : eLpNorm (g : EuclideanSpace ℝ (Fin 3) → ℂ) 6 volume ^ (6 : ℝ) =
       ∫⁻ x, ‖g x‖ₑ ^ (6 : ℝ) := by
     rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by simp)
@@ -146,7 +146,7 @@ private lemma eLpNorm_six_sq_le_linfty_l2
     have h4 : (ENNReal.ofReal M) ^ (4 : ℝ) = (ENNReal.ofReal M) ^ 4 := by norm_cast
     have h2 : ‖g x‖ₑ ^ (2 : ℝ) = ‖g x‖ₑ ^ 2 := by norm_cast
     rw [h6, h4, h2, show ‖g x‖ₑ ^ 6 = ‖g x‖ₑ ^ 4 * ‖g x‖ₑ ^ 2 by ring]
-    exact mul_le_mul_left (pow_le_pow_left' hgx 4) _
+    exact mul_le_mul_left (pow_le_pow_left hgx 4) _
   have hle_enn : eLpNorm (g : EuclideanSpace ℝ (Fin 3) → ℂ) 6 volume ^ (6 : ℝ) ≤
       (ENNReal.ofReal M) ^ (4 : ℝ) * eLpNorm (g : EuclideanSpace ℝ (Fin 3) →
         ℂ) 2 volume ^ (2 : ℝ) := by

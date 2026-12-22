@@ -281,7 +281,7 @@ theorem lipschitzWith_wassersteinIntegral [BorelSpace E] [SecondCountableTopolog
     have hEq := eLpNorm_congr_eNorm_ae (p := 2) hmeas_norm measurable_edist.aestronglyMeasurable
       (.of_forall fun z : E × E ↦ by simp [eDist_eq_eNorm_sub])
     have hdist_lp2 : MemLp (fun z : E × E ↦ ‖z.1 - z.2‖) 2 π := by
-      rw [memLp_iff, hEq]; exact lt_of_lt_of_le hπlt le_top
+      rw [memLp_iff_eLpNorm_of_isFiniteMeasure, hEq]; exact lt_of_lt_of_le hπlt le_top
     have hdist_int := (hdist_lp2.mono_exponent one_le_two).integrable le_rfl
     have habs : |∫ z, (φ z.1 - φ z.2) ∂π| ≤ (K : ℝ) * ∫ z, ‖z.1 - z.2‖ ∂π :=
       abs_integral_le_integral_abs.trans <|

@@ -27,6 +27,12 @@ power-series and formal Laurent-series formulations.
   `PowerSeries.IsFactoriallyDivergent.X_sq_mul_derivative`,
   `PowerSeries.asymptoticDeriv_X_sq_mul_derivative`,
   `PowerSeries.ofPowerSeries_asymptoticDeriv_derivative`: formal differentiation compatibility.
+
+## References
+
+* Michael Borinsky, Gerald V. Dunne, Karen Yeats, *Tree-tubings and the combinatorics of
+  resurgent Dyson-Schwinger equations*, arXiv:2408.15883 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -340,17 +346,17 @@ lemma mem_factoriallyDivergentSubalgebra_iff {α β : ℝ} (hα : 0 < α) {f : P
 \mathbb{R}^\alpha_\beta\llbracket x \rrbracket \to \mathbb{R}\llbracket x \rrbracket$. -/
 noncomputable def asymptoticDerivLinearMap (α β : ℝ) (hα : 0 < α) :
     factoriallyDivergentSubalgebra α β hα →ₗ[ℝ] PowerSeries ℝ where
-  toFun f := asymptoticDeriv α β f.1
-  map_add' f g := asymptoticDeriv_add f.2 g.2
+  toFun f := asymptoticDeriv α β f.val
+  map_add' f g := asymptoticDeriv_add f.property g.property
   map_smul' r f := by simp [RingHom.id_apply]
 
 lemma asymptoticDerivLinearMap_def (α β : ℝ) (hα : 0 < α) :
-    ⇑(asymptoticDerivLinearMap α β hα) = fun f ↦ asymptoticDeriv α β f.1 := rfl
+    ⇑(asymptoticDerivLinearMap α β hα) = fun f ↦ asymptoticDeriv α β f.val := rfl
 
 @[simp, grind =]
 lemma asymptoticDerivLinearMap_apply (α β : ℝ) (hα : 0 < α)
     (f : factoriallyDivergentSubalgebra α β hα) :
-    asymptoticDerivLinearMap α β hα f = asymptoticDeriv α β f.1 := rfl
+    asymptoticDerivLinearMap α β hα f = asymptoticDeriv α β f.val := rfl
 
 /-! ### Compatibility with Formal Differentiation -/
 

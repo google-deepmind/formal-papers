@@ -1,17 +1,18 @@
 module
 
-public import PaperLib.Statistics.HighDimensional.SubgaussianProcess
 public import Mathlib.Probability.Moments.SubGaussian
 public import TauCeti.Analysis.Complex.Euclidean.Space
 public import TauCeti.Probability.Distributions.Uniform.Sphere.Basic
 
 import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
+import TauCeti.Probability.Concentration.SubgaussianTail
 import TauCeti.Probability.Distributions.Beta.Cdf
 import TauCeti.Probability.Distributions.Beta.Reflection
 import TauCeti.Probability.Distributions.Beta.Symmetric
 import TauCeti.Probability.Distributions.Uniform.Sphere.Coordinate
 import TauCeti.Probability.Distributions.Uniform.Sphere.Dirichlet
 import TauCeti.Probability.Distributions.Uniform.Sphere.OneDimensional
+import TauCeti.Probability.Moments.SubGaussian.Basic
 
 /-!
 # Sub-Gaussian Concentration of Linear Projections on Real and Complex Unit Spheres
@@ -45,6 +46,11 @@ distributed.
   projection tail inequality for random vectors with uniform spherical direction.
 * `ProbabilityTheory.uniformSphere_subgaussian_fin_two_witness`: concrete `Fin 2` non-vacuity
   witness on real and complex Euclidean spheres.
+
+## References
+
+* Hai Le, Alexei Novikov, *Thresholding Greedy Pursuit for Sparse Recovery Problems*,
+  arXiv:2103.11893 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -149,7 +155,7 @@ private lemma hasSubgaussianMGF_id_centered_betaMeasure (d : ℕ) (hd : 2 ≤ d)
     simp [g]
   simp_rw [hterm]
   have htsum_even : ∑' n : ℕ, g n = ∑' k : ℕ, g (2 * k) := by
-    refine tsum_eq_tsum_of_ne_zero_bij (fun k : Function.support (fun k ↦ g (2 * k)) ↦ 2 * k.1)
+    refine tsum_eq_tsum_of_ne_zero_bij (fun k : Function.support (fun k ↦ g (2 * k)) ↦ 2 * k.val)
       (fun _ _ h ↦ Subtype.ext (mul_left_cancel₀ two_ne_zero h)) ?_ (fun _ ↦ rfl)
     intro n hn; have hev : Even n := by by_contra hodd; simp [g, hodd] at hn
     rcases hev with ⟨k, rfl⟩; exact ⟨⟨k, by simpa [two_mul] using hn⟩, by simp [two_mul]⟩
@@ -215,7 +221,7 @@ private theorem hasSubgaussianMGF_inner_uniformSphereMeasure
         (c * (1 / (Module.finrank ℝ E : ℝ≥0))) μ_beta :=
       (hasSubgaussianMGF_id_centered_betaMeasure (Module.finrank ℝ E) hd2').const_mul ‖v‖
     have hproxy : c * (1 / (Module.finrank ℝ E : ℝ≥0)) = ‖v‖₊ ^ 2 / (Module.finrank ℝ E : ℝ≥0) := by
-      rw [show c = ‖v‖₊ ^ 2 from Subtype.ext (NNReal.coe_pow ‖v‖₊ 2).symm]; exact mul_one_div _ _
+      rw [show c = ‖v‖₊ ^ 2 from Nonneg.ext (NNReal.coe_pow ‖v‖₊ 2).symm]; exact mul_one_div _ _
     rw [hproxy] at hscaled
     have hmap_id : HasSubgaussianMGF id (‖v‖₊ ^ 2 / (Module.finrank ℝ E : ℝ≥0))
         (μ_beta.map (fun z : ℝ ↦ ‖v‖ * z)) :=
@@ -243,10 +249,9 @@ theorem measureReal_abs_inner_ge_uniformSphereMeasure_le
   have hv_sq : ‖v‖₊ ^ 2 ≤ 1 := by simpa using pow_le_pow_left₀ zero_le hv_nn1 2
   have hv_nn : ‖v‖₊ ^ 2 / (d : ℝ≥0) ≤ 1 / (d : ℝ≥0) := by gcongr
   have hsub' := (hasSubgaussianMGF_inner_uniformSphereMeasure hd v).mono hv_nn
-  have hc_pos : (0 : ℝ≥0) < 1 / (d : ℝ≥0) := div_pos zero_lt_one (Nat.cast_pos.mpr hd)
   calc (uniformSphereMeasure E).real {u : sphere (0 : E) 1 | t / Real.sqrt d ≤ |⟪v, (u : E)⟫_ℝ|}
       ≤ 2 * Real.exp (-(t / Real.sqrt d) ^ 2 / (2 * ((1 / (d : ℝ≥0) : ℝ≥0) : ℝ))) :=
-        hsub'.measure_abs_ge_le hc_pos (div_nonneg ht (Real.sqrt_nonneg _))
+        hsub'.measureReal_abs_ge_le (div_nonneg ht (Real.sqrt_nonneg _))
     _ = 2 * Real.exp (-t ^ 2 / 2) := by
         congr 2; simp only [NNReal.coe_div, NNReal.coe_one, NNReal.coe_natCast]
         rw [div_pow, Real.sq_sqrt hd_pos.le]; field_simp [hd_pos.ne']
@@ -270,7 +275,7 @@ private lemma measurableSet_norm_inner_ge {ι : Type*} [Fintype ι]
     (c : ℝ) (v : EuclideanSpace ℂ ι) :
     MeasurableSet {u : sphere (0 : EuclideanSpace ℂ ι) 1 |
       c ≤ ‖⟪v, (u : EuclideanSpace ℂ ι)⟫_ℂ‖} :=
-  (isClosed_le continuous_const (continuous_const.inner continuous_subtype_val).norm).measurableSet
+  (isClosed_le continuous_const (continuous_const.inner continuous_subtypeVal).norm).measurableSet
 
 private def complexToRealEuclideanIsometry (ι : Type*) [Fintype ι] :
     EuclideanSpace ℂ ι ≃ₗᵢ[ℝ] EuclideanSpace ℝ (ι ⊕ ι) where

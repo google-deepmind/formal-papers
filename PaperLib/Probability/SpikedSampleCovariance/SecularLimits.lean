@@ -27,7 +27,7 @@ section SecularLimits
 
 private lemma l2_opNorm_transpose_eq {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℝ) :
     ‖Aᵀ‖ = ‖A‖ := by
-  simpa [Matrix.conjTranspose_eq_transpose_of_trivial] using Matrix.l2_opNorm_conjTranspose A
+  simp
 
 private lemma map_ofReal_mul {l m n : ℕ} (A : Matrix (Fin l) (Fin m) ℝ)
     (B : Matrix (Fin m) (Fin n) ℝ) :
@@ -203,10 +203,10 @@ private lemma l2_opNorm_inv_smul_sub_and_complex_le {n : ℕ} [Nonempty (Fin n)]
   -- Real spectral diagonalization `S = U * diag(λ) * Uᵀ`
   set U : Matrix (Fin n) (Fin n) ℝ := (hS.eigenvectorUnitary : Matrix (Fin n) (Fin n) ℝ)
   have hU1 : U * Uᵀ = 1 := by
-    have := Matrix.mem_unitaryGroup_iff.mp hS.eigenvectorUnitary.2
+    have := Matrix.mem_unitaryGroup_iff.mp hS.eigenvectorUnitary.property
     simpa [U, Matrix.star_eq_conjTranspose] using this
   have h1U : Uᵀ * U = 1 := by
-    have := Matrix.mem_unitaryGroup_iff'.mp hS.eigenvectorUnitary.2
+    have := Matrix.mem_unitaryGroup_iff'.mp hS.eigenvectorUnitary.property
     simpa [U, Matrix.star_eq_conjTranspose] using this
   have hS_spec : S = U * Matrix.diagonal hS.eigenvalues * Uᵀ := by
     simpa [U, Unitary.conjStarAlgAut_apply, Matrix.star_eq_conjTranspose,

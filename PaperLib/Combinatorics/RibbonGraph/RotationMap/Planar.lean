@@ -6,6 +6,8 @@ public import PaperLib.Combinatorics.SimpleGraph.HammingGraph
 public import PaperLib.Combinatorics.StructuralDecomposition.CombinatorialWagner
 
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
+import TauCeti.GroupTheory.Perm.SumCongr
 
 /-!
 # Connected Planar Rotation Systems and Triangle-Free Face Incidence Bounds
@@ -40,6 +42,11 @@ establishes planar face-incidence bounds and the Euler double-charge identity.
   `SimpleGraph.hasNoNormAdjFourCycle_completeBipartiteGraph_fin_two_three`,
   `SimpleGraph.not_hasNoNormAdjFourCycle_hypercubeGraph_three`:
   concrete witnesses on $K_4$, $K_{2,3}$, and $Q_3$ (`hypercubeGraph 3`).
+
+## References
+
+* Huan Zhou, Xuding Zhu, *Multiple DP-coloring of planar graphs without 3-cycles and normally
+  adjacent 4-cycles*, arXiv:2201.12028 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -142,45 +149,6 @@ private lemma connected_induce_of_closed {V : Type*} {G : SimpleGraph V} (hconn 
     let ⟨p⟩ := hconn.preconnected x v₀; hwalk p hx hv₀
   exact { preconnected := fun x y ↦ (hreach_c x).trans (hreach_c y).symm, nonempty := ⟨⟨c, hc⟩⟩ }
 
-private lemma sumCongr_zpow_apply {X₁ X₂ : Type*} (σ₁ : Perm X₁) (σ₂ : Perm X₂) (k : ℤ) :
-    Perm.sumCongr σ₁ σ₂ ^ k = Perm.sumCongr (σ₁ ^ k) (σ₂ ^ k) :=
-  Int.induction_on k (Equiv.ext fun x ↦ by cases x <;> simp)
-    (fun _ ih ↦ by rw [zpow_add, zpow_one, ih, zpow_add, zpow_one, zpow_add, zpow_one]
-                   exact Equiv.ext fun x ↦ by cases x <;> rfl)
-    (fun _ ih ↦ by rw [sub_eq_add_neg, zpow_add, zpow_neg_one, ih, zpow_add, zpow_neg_one,
-      zpow_add, zpow_neg_one]; exact Equiv.ext fun x ↦ by cases x <;> rfl)
-
-private lemma sameCycle_sumCongr_iff {X₁ X₂ : Type*} (σ₁ : Perm X₁) (σ₂ : Perm X₂) :
-    (∀ a b : X₁, (Perm.sumCongr σ₁ σ₂).SameCycle (Sum.inl a) (Sum.inl b) ↔ σ₁.SameCycle a b) ∧
-    (∀ a b : X₂, (Perm.sumCongr σ₁ σ₂).SameCycle (Sum.inr a) (Sum.inr b) ↔ σ₂.SameCycle a b) ∧
-    (∀ (a : X₁) (b : X₂), ¬ (Perm.sumCongr σ₁ σ₂).SameCycle (Sum.inl a) (Sum.inr b)) :=
-  ⟨fun _ _ ↦ ⟨fun ⟨k, hk⟩ ↦ ⟨k, by simpa [sumCongr_zpow_apply] using hk⟩,
-      fun ⟨k, hk⟩ ↦ ⟨k, by rw [sumCongr_zpow_apply]; exact congrArg Sum.inl hk⟩⟩,
-   fun _ _ ↦ ⟨fun ⟨k, hk⟩ ↦ ⟨k, by simpa [sumCongr_zpow_apply] using hk⟩,
-      fun ⟨k, hk⟩ ↦ ⟨k, by rw [sumCongr_zpow_apply]; exact congrArg Sum.inr hk⟩⟩,
-   fun a b ⟨k, hk⟩ ↦ by
-     change (Perm.sumCongr σ₁ σ₂ ^ k) (Sum.inl a) = Sum.inr b at hk
-     rw [sumCongr_zpow_apply] at hk; exact Sum.inl_ne_inr hk⟩
-
-private lemma orbitCount_sumCongr_aux {X₁ X₂ : Type*} [Finite X₁] [Finite X₂]
-    (σ₁ : Perm X₁) (σ₂ : Perm X₂) :
-    orbitCount (Perm.sumCongr σ₁ σ₂) = orbitCount σ₁ + orbitCount σ₂ := by
-  obtain ⟨hL, hR, hLR⟩ := sameCycle_sumCongr_iff σ₁ σ₂
-  let φ : Quotient (SameCycle.setoid σ₁) ⊕ Quotient (SameCycle.setoid σ₂) →
-      Quotient (SameCycle.setoid (Perm.sumCongr σ₁ σ₂)) :=
-    Sum.elim (Quotient.map Sum.inl fun _ _ h ↦ (hL _ _).mpr h)
-      (Quotient.map Sum.inr fun _ _ h ↦ (hR _ _).mpr h)
-  have hbij : Function.Bijective φ := ⟨by
-    rintro (q₁ | q₁) (q₂ | q₂) h <;> refine Quotient.inductionOn₂ q₁ q₂ (fun a b h ↦ ?_) h
-    · exact congrArg Sum.inl (Quotient.sound ((hL a b).mp (Quotient.exact h)))
-    · exact (hLR a b (Quotient.exact h)).elim
-    · exact (hLR b a (SameCycle.symm (Quotient.exact h))).elim
-    · exact congrArg Sum.inr (Quotient.sound ((hR a b).mp (Quotient.exact h))),
-    fun q ↦ by obtain ⟨x | x, rfl⟩ := Quotient.exists_rep q
-               exacts [⟨Sum.inl (Quotient.mk _ x), rfl⟩, ⟨Sum.inr (Quotient.mk _ x), rfl⟩]⟩
-  rw [orbitCount_def, orbitCount_def, orbitCount_def, ← Nat.card_sum]
-  exact (Nat.card_congr (Equiv.ofBijective φ hbij)).symm
-
 private lemma dartEulerChar_eq_two_of_rotationGenus_zero {V : Type*} [Finite V]
     {G : SimpleGraph V} [Fintype G.Dart] {ρ : Perm G.Dart} (hconn : G.Connected)
     (hd : Nonempty G.Dart) (hρ : IsGraphRotation G ρ) (hg : rotationGenus G ρ = 0) :
@@ -194,12 +162,13 @@ private lemma glue_rotation_at_cut {V : Type*} [Finite V] {G : SimpleGraph V} (h
     (hd : Nonempty G.Dart) {c : V} {S₁ S₂ : Set V}
     (hS₁₂ : ∀ x : V, x ∈ S₁ → x ∈ S₂ → x = c)
     (e : G.Dart ≃ (G.induce S₁).Dart ⊕ (G.induce S₂).Dart)
-    (he_inl : ∀ d₁ : (G.induce S₁).Dart, (e.symm (Sum.inl d₁)).fst = d₁.fst.1)
-    (he_inr : ∀ d₂ : (G.induce S₂).Dart, (e.symm (Sum.inr d₂)).fst = d₂.fst.1)
+    (he_inl : ∀ d₁ : (G.induce S₁).Dart, (e.symm (Sum.inl d₁)).fst = d₁.fst.val)
+    (he_inr : ∀ d₂ : (G.induce S₂).Dart, (e.symm (Sum.inr d₂)).fst = d₂.fst.val)
     (he_α : e.symm.permCongr (Perm.sumCongr (dartSymmPerm (G.induce S₁))
       (dartSymmPerm (G.induce S₂))) = dartSymmPerm G)
     (hconn₁ : (G.induce S₁).Connected) (hconn₂ : (G.induce S₂).Connected)
-    {d₁ : (G.induce S₁).Dart} (hd₁ : d₁.fst.1 = c) {d₂ : (G.induce S₂).Dart} (hd₂ : d₂.fst.1 = c)
+    {d₁ : (G.induce S₁).Dart} (hd₁ : d₁.fst.val =
+        c) {d₂ : (G.induce S₂).Dart} (hd₂ : d₂.fst.val = c)
     {ρ₁ : Perm (G.induce S₁).Dart} (hrot₁ : IsGraphRotation (G.induce S₁) ρ₁)
     (hg₁ : rotationGenus (G.induce S₁) ρ₁ = 0)
     {ρ₂ : Perm (G.induce S₂).Dart} (hrot₂ : IsGraphRotation (G.induce S₂) ρ₂)
@@ -214,37 +183,34 @@ private lemma glue_rotation_at_cut {V : Type*} [Finite V] {G : SimpleGraph V} (h
   let _ : Fintype (G.induce S₁).Dart := Fintype.ofFinite _
   let _ : Fintype (G.induce S₂).Dart := Fintype.ofFinite _
   let _ : Fintype G.Dart := Fintype.ofFinite _
-  obtain ⟨hL, hR, hLR⟩ := sameCycle_sumCongr_iff ρ₁ ρ₂
   have hc_sum : ∀ x, (σ.SameCycle x (Sum.inl d₁) ∨ σ.SameCycle x (Sum.inr d₂)) ↔
       (e.symm x).fst = c := by
     rintro (a | b)
-    · simp only [σ, hL, hLR, or_false, he_inl]
+    · simp only [σ, Perm.sameCycle_sumCongr_inl, Perm.not_sameCycle_sumCongr_inl_inr, or_false,
+        he_inl]
       exact ⟨fun h ↦ (congrArg Subtype.val ((hrot₁ a d₁).mp h)).trans hd₁,
         fun h ↦ (hrot₁ a d₁).mpr (Subtype.ext (h.trans hd₁.symm))⟩
-    · have hnot : ¬ σ.SameCycle (Sum.inr b) (Sum.inl d₁) := fun h ↦ hLR d₁ b h.symm
-      simp only [σ, hnot, hR, false_or, he_inr]
+    · have hnot : ¬ σ.SameCycle (Sum.inr b) (Sum.inl d₁) :=
+        fun h ↦ Perm.not_sameCycle_sumCongr_inl_inr ρ₁ ρ₂ d₁ b h.symm
+      simp only [σ, hnot, Perm.sameCycle_sumCongr_inr, false_or, he_inr]
       exact ⟨fun h ↦ (congrArg Subtype.val ((hrot₂ b d₂).mp h)).trans hd₂,
         fun h ↦ (hrot₂ b d₂).mpr (Subtype.ext (h.trans hd₂.symm))⟩
   have hjoin : ρ₀.SameCycle (Sum.inl d₁) (Sum.inr d₂) :=
     TauCeti.sameCycle_swap_mul_of_mem_periodicPts_of_not_sameCycle
-      (σ.injective.mem_periodicPts (Sum.inr d₂)) (hLR d₁ d₂)
+      (σ.injective.mem_periodicPts (Sum.inr d₂))
+      (Perm.not_sameCycle_sumCongr_inl_inr ρ₁ ρ₂ d₁ d₂)
   have hrot : IsGraphRotation G ρ := by
     rw [isGraphRotation_iff]; intro x₁ x₂
     obtain ⟨y₁, rfl⟩ := e.symm.surjective x₁; obtain ⟨y₂, rfl⟩ := e.symm.surjective x₂
-    have hpc : (e.symm.permCongr ρ₀).SameCycle (e.symm y₁) (e.symm y₂) ↔ ρ₀.SameCycle y₁ y₂ := by
-      have hz : ∀ k : ℤ, e.symm.permCongr (ρ₀ ^ k) = e.symm.permCongr ρ₀ ^ k := fun k ↦ by
-        simpa only [Equiv.permCongrHom_coe] using map_zpow e.symm.permCongrHom ρ₀ k
-      exact ⟨fun ⟨k, hk⟩ ↦ ⟨k, by
-          have hk' : (e.symm.permCongr ρ₀ ^ k) (e.symm y₁) = e.symm y₂ := hk
-          rw [← hz] at hk'; simpa [Equiv.permCongr_apply] using congrArg e hk'⟩,
-        fun ⟨k, hk⟩ ↦ ⟨k, by rw [← hz]; simpa [Equiv.permCongr_apply] using congrArg e.symm hk⟩⟩
-    rw [hpc]; refine ⟨fun hsc ↦ ?_, fun hfst ↦ ?_⟩
+    rw [Perm.sameCycle_permCongr]; refine ⟨fun hsc ↦ ?_, fun hfst ↦ ?_⟩
     · rcases hsc.sameCycle_or_of_swap_mul with hσ | ⟨h1, h2⟩
       · rcases y₁ with a₁ | b₁ <;> rcases y₂ with a₂ | b₂
-        · rw [he_inl, he_inl]; exact congrArg Subtype.val ((hrot₁ a₁ a₂).mp ((hL a₁ a₂).mp hσ))
-        · exact (hLR a₁ b₂ hσ).elim
-        · exact (hLR a₂ b₁ hσ.symm).elim
-        · rw [he_inr, he_inr]; exact congrArg Subtype.val ((hrot₂ b₁ b₂).mp ((hR b₁ b₂).mp hσ))
+        · rw [he_inl, he_inl]
+          exact congrArg Subtype.val ((hrot₁ a₁ a₂).mp (Perm.sameCycle_sumCongr_inl.mp hσ))
+        · exact (Perm.not_sameCycle_sumCongr_inl_inr ρ₁ ρ₂ a₁ b₂ hσ).elim
+        · exact (Perm.not_sameCycle_sumCongr_inl_inr ρ₁ ρ₂ a₂ b₁ hσ.symm).elim
+        · rw [he_inr, he_inr]
+          exact congrArg Subtype.val ((hrot₂ b₁ b₂).mp (Perm.sameCycle_sumCongr_inr.mp hσ))
       · exact ((hc_sum y₁).mp h1).trans ((hc_sum y₂).mp h2).symm
     · by_cases hyc : (e.symm y₁).fst = c
       · have hto : ∀ z, (e.symm z).fst = c → ρ₀.SameCycle z (Sum.inl d₁) := fun z hz ↦ by
@@ -253,11 +219,13 @@ private lemma glue_rotation_at_cut {V : Type*} [Finite V] {G : SimpleGraph V} (h
           · exact (hjoin.swap_mul_of_sameCycle h).trans hjoin.symm
         exact (hto y₁ hyc).trans (hto y₂ (hfst.symm.trans hyc)).symm
       · rcases y₁ with a₁ | b₁ <;> rcases y₂ with a₂ | b₂
-        · exact hjoin.swap_mul_of_sameCycle ((hL a₁ a₂).mpr
+        · exact hjoin.swap_mul_of_sameCycle (Perm.sameCycle_sumCongr_inl.mpr
             ((hrot₁ a₁ a₂).mpr (Subtype.ext ((he_inl a₁).symm.trans (hfst.trans (he_inl a₂))))))
-        · exact (hyc (hS₁₂ _ (he_inl a₁ ▸ a₁.fst.2) (hfst ▸ he_inr b₂ ▸ b₂.fst.2))).elim
-        · exact (hyc (hS₁₂ _ (hfst ▸ he_inl a₂ ▸ a₂.fst.2) (he_inr b₁ ▸ b₁.fst.2))).elim
-        · exact hjoin.swap_mul_of_sameCycle ((hR b₁ b₂).mpr
+        · exact (hyc (hS₁₂ _ (he_inl a₁ ▸ a₁.fst.property)
+            (hfst ▸ he_inr b₂ ▸ b₂.fst.property))).elim
+        · exact (hyc (hS₁₂ _ (hfst ▸ he_inl a₂ ▸ a₂.fst.property)
+            (he_inr b₁ ▸ b₁.fst.property))).elim
+        · exact hjoin.swap_mul_of_sameCycle (Perm.sameCycle_sumCongr_inr.mpr
             ((hrot₂ b₁ b₂).mpr (Subtype.ext ((he_inr b₁).symm.trans (hfst.trans (he_inr b₂))))))
   let α₀ := Perm.sumCongr (dartSymmPerm (G.induce S₁)) (dartSymmPerm (G.induce S₂))
   have hE : involutionEdgeCount α₀ = involutionEdgeCount (dartSymmPerm (G.induce S₁)) +
@@ -267,7 +235,7 @@ private lemma glue_rotation_at_cut {V : Type*} [Finite V] {G : SimpleGraph V} (h
     have h0 := involutionEdgeCount_add_orbitCount α₀
     have horb0 : orbitCount α₀ =
         orbitCount (dartSymmPerm (G.induce S₁)) + orbitCount (dartSymmPerm (G.induce S₂)) :=
-      orbitCount_sumCongr_aux _ _
+      Perm.orbitCount_sumCongr _ _
     have hcard0 : Fintype.card ((G.induce S₁).Dart ⊕ (G.induce S₂).Dart) =
         Fintype.card (G.induce S₁).Dart + Fintype.card (G.induce S₂).Dart := Fintype.card_sum
     omega
@@ -281,17 +249,18 @@ private lemma glue_rotation_at_cut {V : Type*} [Finite V] {G : SimpleGraph V} (h
       · rw [Equiv.swap_apply_of_ne_of_ne hy1 hy2, Equiv.swap_apply_of_ne_of_ne
           (fun h ↦ hy1 (α₀.injective h)) (fun h ↦ hy2 (α₀.injective h))]
   have hV : orbitCount ρ₀ + 1 = orbitCount ρ₁ + orbitCount ρ₂ := by
-    have h := TauCeti.orbitCount_swap_mul_add_one_of_not_sameCycle (hLR d₁ d₂)
-    rwa [orbitCount_sumCongr_aux] at h
+    have h := TauCeti.orbitCount_swap_mul_add_one_of_not_sameCycle
+      (Perm.not_sameCycle_sumCongr_inl_inr ρ₁ ρ₂ d₁ d₂)
+    rwa [Perm.orbitCount_sumCongr] at h
   have hF : orbitCount (α₀ * ρ₀) + 1 = orbitCount (dartSymmPerm (G.induce S₁) * ρ₁) +
       orbitCount (dartSymmPerm (G.induce S₂) * ρ₂) := by
     have hmul : α₀ * σ =
         Perm.sumCongr (dartSymmPerm (G.induce S₁) * ρ₁) (dartSymmPerm (G.induce S₂) * ρ₂) :=
       Equiv.ext fun x ↦ by cases x <;> rfl
     have h := TauCeti.orbitCount_swap_mul_add_one_of_not_sameCycle (by
-      rw [hmul]; exact (sameCycle_sumCongr_iff _ _).2.2 _ _ :
+      rw [hmul]; exact Perm.not_sameCycle_sumCongr_inl_inr _ _ _ _ :
       ¬ (α₀ * σ).SameCycle (α₀ (Sum.inl d₁)) (α₀ (Sum.inr d₂)))
-    rwa [← hα₀_swap, hmul, orbitCount_sumCongr_aux] at h
+    rwa [← hα₀_swap, hmul, Perm.orbitCount_sumCongr] at h
   have hχ₁ := dartEulerChar_eq_two_of_rotationGenus_zero hconn₁ ⟨d₁⟩ hrot₁ hg₁
   have hχ₂ := dartEulerChar_eq_two_of_rotationGenus_zero hconn₂ ⟨d₂⟩ hrot₂ hg₂
   have hχ : dartEulerChar ρ (dartSymmPerm G) = 2 := by
@@ -381,17 +350,17 @@ private lemma exists_isGraphRotation_rotationGenus_zero_aux.{u} (n : ℕ) :
       { toFun := fun d ↦
           if h : d.fst ∈ S₁ ∧ d.snd ∈ S₁ then Sum.inl ⟨(⟨d.fst, h.1⟩, ⟨d.snd, h.2⟩), d.adj⟩
           else let h2 := hnotS₁_S₂ d h; Sum.inr ⟨(⟨d.fst, h2.1⟩, ⟨d.snd, h2.2⟩), d.adj⟩
-        invFun := Sum.elim (fun d ↦ ⟨(d.fst.1, d.snd.1), d.adj⟩)
-          (fun d ↦ ⟨(d.fst.1, d.snd.1), d.adj⟩)
+        invFun := Sum.elim (fun d ↦ ⟨(d.fst.val, d.snd.val), d.adj⟩)
+          (fun d ↦ ⟨(d.fst.val, d.snd.val), d.adj⟩)
         left_inv := fun d ↦ by dsimp only; split_ifs <;> exact Dart.ext _ _ rfl
         right_inv := by
           rintro (x | x)
           · dsimp only [Sum.elim_inl]; split_ifs with h
             · exact congrArg Sum.inl (Dart.ext _ _ rfl)
-            · exact (h ⟨x.fst.2, x.snd.2⟩).elim
+            · exact (h ⟨x.fst.property, x.snd.property⟩).elim
           · dsimp only [Sum.elim_inr]; split_ifs with h
-            · exact (x.fst_ne_snd (Subtype.ext ((hS₁₂ _ h.1 x.fst.2).trans
-                (hS₁₂ _ h.2 x.snd.2).symm))).elim
+            · exact (x.fst_ne_snd (Subtype.ext ((hS₁₂ _ h.1 x.fst.property).trans
+                (hS₁₂ _ h.2 x.snd.property).symm))).elim
             · exact congrArg Sum.inr (Dart.ext _ _ rfl) }
     exact glue_rotation_at_cut hconn hd hS₁₂ e (fun _ ↦ rfl) (fun _ ↦ rfl)
       (Equiv.ext fun d ↦ by
@@ -463,11 +432,7 @@ private lemma hasNoNormAdjFourCycle_of_hom_injective {V W : Type*} {G : SimpleGr
     (f.map_adj hab) (f.map_adj hbc) (f.map_adj hcd) (f.map_adj hda)
     (hf.ne k₁₂) (hf.ne k₁₃) (hf.ne k₁₄) (hf.ne k₂₃) (hf.ne k₂₄) (hf.ne k₃₄)
     (f.map_adj puv) (f.map_adj pvw) (f.map_adj pwx) (f.map_adj pxu)
-  have hinj2 : Function.Injective (Sym2.map f) := fun x y hxy ↦ by
-    induction x with | h u v => induction y with | h s t =>
-    simp only [Sym2.map_mk, Sym2.eq_iff] at hxy ⊢
-    rcases hxy with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;>
-      [exact Or.inl ⟨hf h1, hf h2⟩; exact Or.inr ⟨hf h1, hf h2⟩]
+  have hinj2 : Function.Injective (Sym2.map f) := Sym2.map.injective hf
   have himg : Sym2.map f ''
       (({s(a₁, b₁), s(b₁, c₁), s(c₁, d₁), s(d₁, a₁)} : Set (Sym2 V)) ∩
         {s(a₂, b₂), s(b₂, c₂), s(c₂, d₂), s(d₂, a₂)}) =
@@ -491,18 +456,6 @@ end HasNoNormAdjFourCycleAPI
 
 section TriangleFreePlanarDegeneracy
 
-private lemma not_adj_of_cliqueFree {V : Type*} {G : SimpleGraph V} (hcf : G.CliqueFree 3)
-    {a b c : V} (hab : G.Adj a b) (hbc : G.Adj b c) : ¬ G.Adj a c := by
-  classical
-  intro hac; refine hcf {a, b, c} ⟨fun x hx y hy hxy ↦ ?_, ?_⟩
-  · simp only [Finset.mem_coe, Finset.mem_insert, Finset.mem_singleton] at hx hy
-    rcases hx with rfl | rfl | rfl <;> rcases hy with rfl | rfl | rfl <;>
-      first | exact (hxy rfl).elim | exact hab | exact hab.symm |
-        exact hbc | exact hbc.symm | exact hac | exact hac.symm
-  · rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_singleton]
-    · simpa using hbc.ne
-    · simp [hab.ne, hac.ne]
-
 /-- Every nonempty finite triangle-free Wagner-planar simple graph has a vertex of degree at most
 `3`. -/
 theorem IsWagnerPlanar.exists_degree_le_three_of_cliqueFree {V : Type*} [Fintype V] [Nonempty V]
@@ -517,14 +470,14 @@ theorem IsWagnerPlanar.exists_degree_le_three_of_cliqueFree {V : Type*} [Fintype
           rintro z ⟨p⟩; exact reachable_induce_iff.mpr ⟨p, fun w hw ↦ (p.takeUntil w hw).reachable⟩
         exact (hr hx).symm.trans (hr hy)
       nonempty := ⟨⟨v₀, .refl _⟩⟩ }
-  have hdeg_eq : ∀ u : S, H.degree u = G.degree u.1 := fun u ↦ by
-    rw [← H.card_neighborFinset_eq_degree u, ← G.card_neighborFinset_eq_degree u.1]
-    refine Finset.card_bij (fun w _ ↦ w.1)
+  have hdeg_eq : ∀ u : S, H.degree u = G.degree u.val := fun u ↦ by
+    rw [← H.card_neighborFinset_eq_degree u, ← G.card_neighborFinset_eq_degree u.val]
+    refine Finset.card_bij (fun w _ ↦ w.val)
       (fun w hw ↦ (G.mem_neighborFinset _ _).mpr ((H.mem_neighborFinset _ _).mp hw))
       (fun _ _ _ _ h ↦ Subtype.ext h) (fun w hw ↦ ?_)
-    have hadj : G.Adj u.1 w := (G.mem_neighborFinset _ _).mp hw
-    exact ⟨⟨w, u.2.trans hadj.reachable⟩, (H.mem_neighborFinset _ _).mpr hadj, rfl⟩
-  have hminH : ∀ u : S, 4 ≤ H.degree u := fun u ↦ by rw [hdeg_eq u]; exact hnone u.1
+    have hadj : G.Adj u.val w := (G.mem_neighborFinset _ _).mp hw
+    exact ⟨⟨w, u.property.trans hadj.reachable⟩, (H.mem_neighborFinset _ _).mpr hadj, rfl⟩
+  have hminH : ∀ u : S, 4 ≤ H.degree u := fun u ↦ by rw [hdeg_eq u]; exact hnone u.val
   have hdv₀ : 0 < (H.neighborFinset ⟨v₀, .refl _⟩).card := by
     rw [H.card_neighborFinset_eq_degree]; have := hminH ⟨v₀, .refl _⟩; omega
   obtain ⟨w₀, hw₀⟩ := Finset.card_pos.mp hdv₀
@@ -534,7 +487,7 @@ theorem IsWagnerPlanar.exists_degree_le_three_of_cliqueFree {V : Type*} [Fintype
   have hcfH : H.CliqueFree 3 := fun s hs ↦ hcf (s.map ⟨Subtype.val, Subtype.val_injective⟩)
     ⟨fun x hx y hy hxy ↦ by
       obtain ⟨a, ha, rfl⟩ := Finset.mem_map.mp hx; obtain ⟨b, hb, rfl⟩ := Finset.mem_map.mp hy
-      exact hs.1 ha hb (fun h ↦ hxy (congrArg Subtype.val h)), by simp [hs.card_eq]⟩
+      exact hs.isClique ha hb (fun h ↦ hxy (congrArg Subtype.val h)), by simp [hs.card_eq]⟩
   obtain ⟨ρ, hρ, hg⟩ := hWH.exists_isGraphRotation_rotationGenus_zero hconnH hdH
   have h4F : ∀ f : RotationFace H ρ, 4 ≤ rotationFaceDegree H ρ f := fun f ↦
     four_le_rotationFaceDegree_of_cliqueFree hρ (fun u ↦ by have := hminH u; omega) hcfH f
@@ -733,18 +686,18 @@ private lemma opp_edges_impossible_of_fourFace {V : Type*} [Fintype V] [Decidabl
   have he0_f1 : s(d₁.fst, x₁.fst) ∈ rotationFaceEdges G ρ (rotationFaceOf G ρ d₁) := by
     rw [← Finset.mem_coe, hE₁]; exact Or.inl rfl
   obtain ⟨d₂, rfl⟩ := rotationFaceOf_surjective G ρ f₂
-  let δ : Fin m → G.Dart := fun k ↦ (faceCycleEquiv G ρ d₂ (Fin.cast hm.symm k)).1
+  let δ : Fin m → G.Dart := fun k ↦ (faceCycleEquiv G ρ d₂ (Fin.cast hm.symm k)).val
   let u : Fin m → V := fun k ↦ (δ k).fst
   have hδ_succ : ∀ k : Fin m, (δ (k + 1)).fst = (δ k).snd := fun k ↦ by
     have hcast : Fin.cast hm.symm (k + 1) = Fin.cast hm.symm k + 1 :=
       Fin.ext (by simp [Fin.val_add, hm])
-    change (faceCycleEquiv G ρ d₂ (Fin.cast hm.symm (k + 1))).1.fst = (δ k).snd
+    change (faceCycleEquiv G ρ d₂ (Fin.cast hm.symm (k + 1))).val.fst = (δ k).snd
     rw [hcast, faceCycleEquiv_add_one]; exact rotationFacePerm_fst hρ (δ k)
   have hu_edge : ∀ k : Fin m,
       s(u k, u (k + 1)) ∈ rotationFaceEdges G ρ (rotationFaceOf G ρ d₂) ∧
         G.Adj (u k) (u (k + 1)) := fun k ↦
     ⟨(mem_rotationFaceEdges_iff G ρ).mpr ⟨δ k, (mem_rotationFaceDarts_iff G ρ).mpr
-      (faceCycleEquiv G ρ d₂ (Fin.cast hm.symm k)).2, by dsimp [u]; rw [hδ_succ k]; rfl⟩,
+      (faceCycleEquiv G ρ d₂ (Fin.cast hm.symm k)).property, by dsimp [u]; rw [hδ_succ k]; rfl⟩,
       by dsimp [u]; rw [hδ_succ k]; exact (δ k).adj⟩
   have hE2_ex : ∀ e ∈ rotationFaceEdges G ρ (rotationFaceOf G ρ d₂),
       ∃ k : Fin m, s(u k, u (k + 1)) = e := fun e he ↦ by
@@ -779,13 +732,13 @@ private lemma opp_edges_impossible_of_fourFace {V : Type*} [Fintype V] [Decidabl
         by rw [hplus j]; exact (hu_edge (j + 1)).2.symm⟩
   obtain ⟨a, ha, b, hb, hed, hadj⟩ := hxy
   rcases ha with rfl | rfl <;> rcases hb with rfl | rfl
-  · exact not_adj_of_cliqueFree hcf ha01 ha12 hadj
+  · exact cliqueFree_three_iff.mp hcf _ _ ha01.symm _ ha12 hadj
   · exact not_two_shared_edges_at_vertex hρ hmin hne hinj₁ hinj₂ n13.symm ha30.symm ha01
       (by rw [← Finset.mem_coe, hE₁]; exact Or.inr (Or.inr (Or.inr rfl))) he0_f1
       (Sym2.eq_swap ▸ hed) he0
   · exact not_two_shared_edges_at_vertex hρ hmin hne hinj₁ hinj₂ n02 ha01.symm ha12
       he0_f1 (by rw [← Finset.mem_coe, hE₁]; exact Or.inr (Or.inl rfl)) he0 hed
-  · exact not_adj_of_cliqueFree hcf ha12 ha23 hadj
+  · exact cliqueFree_three_iff.mp hcf _ _ ha12.symm _ ha23 hadj
 
 /-- Two distinct `4`-faces of a rotation system on a triangle-free graph with minimum degree at
 least `3` and no normally adjacent `4`-cycles share no undirected edge. -/
@@ -860,13 +813,14 @@ theorem card_fourFace_darts_at_vertex_le {V : Type*} [Fintype V] [DecidableEq V]
   let d₀ : G.Dart := ⟨(v, w₀), (G.mem_neighborFinset v w₀).mp hw₀⟩
   let eqv := vertexCycleEquiv hρ d₀ rfl
   let P : Fin (G.degree v) → Prop := fun i ↦
-    rotationFaceDegree G ρ (rotationFaceOf G ρ (eqv i).1) = 4
+    rotationFaceDegree G ρ (rotationFaceOf G ρ (eqv i).val) = 4
   have hcard_eq :
       (Finset.univ.filter P).card =
       (Finset.univ.filter fun d : G.Dart ↦
         d.fst = v ∧ rotationFaceDegree G ρ (rotationFaceOf G ρ d) = 4).card := by
-    refine Finset.card_bij (fun i _ ↦ (eqv i).1)
-      (fun i hi ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (eqv i).2, (Finset.mem_filter.mp hi).2⟩)
+    refine Finset.card_bij (fun i _ ↦ (eqv i).val)
+      (fun i hi ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (eqv i).property,
+          (Finset.mem_filter.mp hi).2⟩)
       (fun i j _ _ h ↦ eqv.injective (Subtype.ext h)) (fun d hd ↦ ?_)
     obtain ⟨hd1, hd4⟩ := (Finset.mem_filter.mp hd).2
     refine ⟨eqv.symm ⟨d, hd1⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, ?_⟩
@@ -874,7 +828,7 @@ theorem card_fourFace_darts_at_vertex_le {V : Type*} [Fintype V] [DecidableEq V]
     · exact congrArg Subtype.val (eqv.apply_symm_apply ⟨d, hd1⟩)
   rw [← hcard_eq]
   refine card_filter_le_div_two_of_no_adj_cyclic P fun i ⟨hPi, hPi1⟩ ↦ ?_
-  let d := (eqv i).1; let d' := (eqv (i + 1)).1
+  let d := (eqv i).val; let d' := (eqv (i + 1)).val
   have hsymm_face : rotationFaceOf G ρ d'.symm = rotationFaceOf G ρ d := by
     rw [show d' = ρ d from vertexCycleEquiv_add_one hρ d₀ rfl i, rotationFaceOf_rot_symm]
   have hf_ne : rotationFaceOf G ρ d ≠ rotationFaceOf G ρ d' := fun heq ↦ by

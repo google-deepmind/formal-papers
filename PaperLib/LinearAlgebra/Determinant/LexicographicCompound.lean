@@ -42,6 +42,11 @@ Binet–Cauchy functoriality, ring-homomorphism naturality, and Sylvester–Fran
   `Matrix.lexCompound_transpose`, `Matrix.lexCompound_smul`, `Matrix.map_lexCompound`,
   `Matrix.lexCompound_zero`, `Matrix.lexCompound_self`, `Matrix.det_lexCompound`,
   `Matrix.isUnit_lexCompound_iff`
+
+## References
+
+* Elisabeth Remm, *D\'eterminant d'une matrice carr\'ee*, arXiv:2406.03998 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -52,13 +57,13 @@ namespace Set.powersetCard
 noncomputable def lexOrderEmb (n p : ℕ) : Fin (n.choose p) ≃ (Fin p ↪o Fin n) :=
   have hcard : Fintype.card {f : Lex (Fin p → Fin n) // StrictMono (ofLex f)} = n.choose p := by
     let e : {f : Lex (Fin p → Fin n) // StrictMono (ofLex f)} ≃ (Fin p ↪o Fin n) :=
-      ⟨fun x ↦ OrderEmbedding.ofStrictMono (ofLex x.1) x.2,
+      ⟨fun x ↦ OrderEmbedding.ofStrictMono (ofLex x.val) x.property,
        fun f ↦ ⟨toLex (f : Fin p → Fin n), f.strictMono⟩,
        fun _ ↦ Subtype.ext rfl, fun f ↦ by ext; rfl⟩
     rw [Fintype.card_congr e, Fintype.card_congr Set.powersetCard.ofFinEmbEquiv,
       ← Nat.card_eq_fintype_card, Set.powersetCard.card, Nat.card_eq_fintype_card, Fintype.card_fin]
   (Fintype.orderIsoFinOfCardEq {f : Lex (Fin p → Fin n) // StrictMono (ofLex f)} hcard).toEquiv
-    |>.trans ⟨fun x ↦ OrderEmbedding.ofStrictMono (ofLex x.1) x.2,
+    |>.trans ⟨fun x ↦ OrderEmbedding.ofStrictMono (ofLex x.val) x.property,
       fun f ↦ ⟨toLex (f : Fin p → Fin n), f.strictMono⟩,
       fun _ ↦ Subtype.ext rfl, fun f ↦ by ext; rfl⟩
 
@@ -77,21 +82,22 @@ theorem lexOrderEmb_le_iff {n p : ℕ} {r₁ r₂ : Fin (n.choose p)} :
 private lemma eq_lexOrderEmb_of_strictMono {n p : ℕ}
     (g : Fin (n.choose p) → {f : Lex (Fin p → Fin n) // StrictMono (ofLex f)})
     (hg : StrictMono g) (r : Fin (n.choose p)) :
-    (lexOrderEmb n p r : Fin p → Fin n) = ofLex (g r).1 := by
+    (lexOrderEmb n p r : Fin p → Fin n) = ofLex (g r).val := by
   let f : Fin (n.choose p) → {f : Lex (Fin p → Fin n) // StrictMono (ofLex f)} := fun q ↦
     ⟨toLex (lexOrderEmb n p q : Fin p → Fin n), (lexOrderEmb n p q).strictMono⟩
   have hf : StrictMono f := fun _ _ hab ↦ lexOrderEmb_lt_iff.mp hab
   have hbij_f : Function.Bijective f := ⟨hf.injective, fun x ↦
-    ⟨(lexOrderEmb n p).symm (OrderEmbedding.ofStrictMono (ofLex x.1) x.2), Subtype.ext <| by
-      change toLex (lexOrderEmb n p ((lexOrderEmb n p).symm _) : Fin p → Fin n) = x.1
-      rw [Equiv.apply_symm_apply]; rfl⟩⟩
+    ⟨(lexOrderEmb n p).symm (OrderEmbedding.ofStrictMono (ofLex x.val) x.property),
+      Subtype.ext <| by
+        change toLex (lexOrderEmb n p ((lexOrderEmb n p).symm _) : Fin p → Fin n) = x.val
+        rw [Equiv.apply_symm_apply]; rfl⟩⟩
   have hcard := (Fintype.card_of_bijective hbij_f).symm.trans (Fintype.card_fin _)
   have hbij_g := (Fintype.bijective_iff_injective_and_card g).mpr
     ⟨hg.injective, (Fintype.card_fin _).trans hcard.symm⟩
   have hiso : StrictMono.orderIsoOfSurjective f hf hbij_f.2 r =
       StrictMono.orderIsoOfSurjective g hg hbij_g.2 r :=
     congrArg (fun e : Fin (n.choose p) ≃o _ ↦ e r) (Subsingleton.elim _ _)
-  exact congrArg (fun x : {f : Lex (Fin p → Fin n) // StrictMono (ofLex f)} ↦ ofLex x.1) hiso
+  exact congrArg (fun x : {f : Lex (Fin p → Fin n) // StrictMono (ofLex f)} ↦ ofLex x.val) hiso
 
 /-- Canonical lexicographic equivalence `Set.powersetCard (Fin n) p ≃ Fin (n.choose p)`. -/
 noncomputable def lexFinChooseEquiv (n p : ℕ) :
@@ -418,10 +424,12 @@ theorem lexCompoundPerm_def (m p : ℕ) :
       (Set.powersetCard.lexFinChooseEquiv m p).symm.trans (Set.powersetCard.finChooseEquiv m p) :=
   rfl
 
-/-- `lexCompound p A` equals `compound p A` reindexed along `lexCompoundPerm`. -/
+/-- `lexCompound p A` equals `A.compound p` reindexed along `(lexFinChooseEquiv · p).symm`. -/
 theorem lexCompound_eq_compound_submatrix (p : ℕ) {m n : ℕ} (A : Matrix (Fin m) (Fin n) R) :
-    lexCompound p A = (compound p A).submatrix (lexCompoundPerm m p) (lexCompoundPerm n p) := by
-  ext r c; simp [lexCompoundPerm]
+    lexCompound p A = (A.compound p).submatrix
+      (Set.powersetCard.lexFinChooseEquiv m p).symm
+      (Set.powersetCard.lexFinChooseEquiv n p).symm := by
+  ext r c; simp [Matrix.compound_apply]
 
 /-- The order-`p` lexicographic compound of `1` is `1`. -/
 @[simp] theorem lexCompound_one (p m : ℕ) : lexCompound p (1 : Matrix (Fin m) (Fin m) R) = 1 := by
@@ -432,7 +440,7 @@ theorem lexCompound_mul (p : ℕ) {l m n : ℕ} (A : Matrix (Fin l) (Fin m) R)
     (B : Matrix (Fin m) (Fin n) R) :
     lexCompound p (A * B) = lexCompound p A * lexCompound p B := by
   rw [lexCompound_eq_compound_submatrix, compound_mul,
-    ← submatrix_mul_equiv _ _ _ (lexCompoundPerm m p),
+    ← submatrix_mul_equiv _ _ _ (Set.powersetCard.lexFinChooseEquiv m p).symm,
     ← lexCompound_eq_compound_submatrix, ← lexCompound_eq_compound_submatrix]
 
 /-- Lexicographic compound matrices commute with transposition. -/
@@ -457,22 +465,18 @@ theorem map_lexCompound {S : Type*} [CommRing S] (φ : R →+* S) (p : ℕ) {m n
 
 /-- In degree `0`, `lexCompound 0 A = 1`. -/
 @[simp] theorem lexCompound_zero {m : ℕ} (A : Matrix (Fin m) (Fin m) R) : lexCompound 0 A = 1 := by
-  rw [lexCompound_eq_compound_submatrix, compound_zero, submatrix_one_equiv]
+  rw [lexCompound_eq_compound_submatrix, compound_zero_right, submatrix_one_equiv]
 
 /-- In the top degree `m`, `lexCompound m A = A.det • 1`. -/
 theorem lexCompound_self {m : ℕ} (A : Matrix (Fin m) (Fin m) R) : lexCompound m A = A.det • 1 := by
-  rw [lexCompound_eq_compound_submatrix, compound_self]; ext r c
-  rw [submatrix_apply, Matrix.smul_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.one_apply]
-  by_cases hrc : r = c
-  · subst hrc; simp
-  · have hne := (lexCompoundPerm m m).injective.ne hrc
-    rw [ite_eq_right_iff.mpr fun hc ↦ False.elim (hne hc),
-      ite_eq_right_iff.mpr fun hc ↦ False.elim (hrc hc)]
+  rw [lexCompound_eq_compound_submatrix, compound_self_fin, submatrix_smul, Pi.smul_apply,
+    Pi.smul_apply, submatrix_one_equiv]
 
 /-- **Sylvester–Franke theorem for lexicographic compound matrices.** -/
 theorem det_lexCompound {p n : ℕ} (hp : 1 ≤ p) (A : Matrix (Fin n) (Fin n) R) :
     (lexCompound p A).det = A.det ^ (n - 1).choose (p - 1) := by
-  rw [lexCompound_eq_compound_submatrix, det_submatrix_equiv_self, det_compound hp]
+  rw [lexCompound_eq_compound_submatrix, det_submatrix_equiv_self, det_compound A hp,
+    Fintype.card_fin]
 
 /-- Unit characterization for `lexCompound p A` when `1 ≤ p ≤ n`. -/
 theorem isUnit_lexCompound_iff {p n : ℕ} (hp : 1 ≤ p) (hpn : p ≤ n)

@@ -300,7 +300,7 @@ noncomputable def submonoidLeAlgHom {S₁ S₂ : Submonoid R} (hS : S₁ ≤ S�
     [CommSemiring A] [Algebra R A] [IsLocalization S₁ A]
     [CommSemiring B] [Algebra R B] [IsLocalization S₂ B] :
     A →ₐ[R] B where
-  toRingHom := IsLocalization.lift fun y : S₁ ↦ IsLocalization.map_units B ⟨(y : R), hS y.2⟩
+  toRingHom := IsLocalization.lift fun y : S₁ ↦ IsLocalization.map_units B ⟨(y : R), hS y.property⟩
   commutes' r := IsLocalization.lift_eq _ r
 
 /-- Explicit `IsLocalization.lift` presentation of `IsLocalization.submonoidLeAlgHom`. -/
@@ -308,7 +308,7 @@ theorem submonoidLeAlgHom_def {S₁ S₂ : Submonoid R} (hS : S₁ ≤ S₂) (A 
     [CommSemiring A] [Algebra R A] [IsLocalization S₁ A]
     [CommSemiring B] [Algebra R B] [IsLocalization S₂ B] :
     (submonoidLeAlgHom hS A B).toRingHom =
-      IsLocalization.lift fun y : S₁ ↦ IsLocalization.map_units B ⟨(y : R), hS y.2⟩ :=
+      IsLocalization.lift fun y : S₁ ↦ IsLocalization.map_units B ⟨(y : R), hS y.property⟩ :=
   rfl
 
 /-- Applying `IsLocalization.submonoidLeAlgHom` to `algebraMap R A r` recovers `algebraMap R B r`.
@@ -336,15 +336,15 @@ theorem submonoidLeAlgHom_mk' {S₁ S₂ : Submonoid R} (hS : S₁ ≤ S₂) (A 
     [CommSemiring A] [Algebra R A] [IsLocalization S₁ A]
     [CommSemiring B] [Algebra R B] [IsLocalization S₂ B] (r : R) (s : S₁) :
     submonoidLeAlgHom hS A B (IsLocalization.mk' A r s) =
-      IsLocalization.mk' B r ⟨(s : R), hS s.2⟩ := by
-  refine (IsLocalization.map_units B ⟨(s : R), hS s.2⟩).mul_right_inj.mp ?_
+      IsLocalization.mk' B r ⟨(s : R), hS s.property⟩ := by
+  refine (IsLocalization.map_units B ⟨(s : R), hS s.property⟩).mul_right_inj.mp ?_
   calc algebraMap R B (s : R) * submonoidLeAlgHom hS A B (IsLocalization.mk' A r s)
       = submonoidLeAlgHom hS A B (algebraMap R A (s : R) * IsLocalization.mk' A r s) := by
           rw [map_mul, submonoidLeAlgHom_algebraMap]
     _ = algebraMap R B r := by
           rw [IsLocalization.mk'_spec', submonoidLeAlgHom_algebraMap]
-    _ = algebraMap R B (s : R) * IsLocalization.mk' B r ⟨(s : R), hS s.2⟩ :=
-          (IsLocalization.mk'_spec' B r ⟨(s : R), hS s.2⟩).symm
+    _ = algebraMap R B (s : R) * IsLocalization.mk' B r ⟨(s : R), hS s.property⟩ :=
+          (IsLocalization.mk'_spec' B r ⟨(s : R), hS s.property⟩).symm
 
 /-- Uniqueness of `IsLocalization.submonoidLeAlgHom`: it is the unique `R`-algebra homomorphism
 `A →ₐ[R] B`. -/
@@ -716,7 +716,7 @@ theorem exists_fin_sum_mul_pow_eq_one_of_forall_isMaximal {P : C → Prop}
   classical
   let e : Fin c.support.card ≃ ↥c.support := c.support.equivFin.symm
   have hex : ∀ i : Fin c.support.card, ∃ s, P s ∧ ((e i : ↥c.support) : C) = s ^ k :=
-    fun i ↦ hc_supp (e i).2
+    fun i ↦ hc_supp (e i).property
   choose s hsP hse using hex
   refine ⟨c.support.card, s, fun i ↦ c (e i), hsP, ?_⟩
   calc ∑ i : Fin c.support.card, c (e i) * (s i) ^ k
@@ -762,7 +762,7 @@ theorem Localization.nontrivial_oneAddSpan_two_int :
     IsLocalization.eq_iff_exists (Ideal.oneAdd (Ideal.span ({(2 : ℤ)} : Set ℤ)))] at h01
   rcases h01 with ⟨c, hc⟩
   rw [mul_zero, mul_one] at hc
-  exact hc ▸ c.2
+  exact hc ▸ c.property
 
 /-- Concrete Jacobson witness: in the localization of `ℤ` at `Ideal.oneAdd (Ideal.span {2})`, the
 image of `2 : ℤ` belongs to `Ring.jacobson`. -/

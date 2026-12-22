@@ -58,6 +58,11 @@ $\mathrm{Fix}(A)$, and the structure of prime-order skew left braces:
   `SkewLeftBrace.isSimple_of_prime_natCard`,
   `SkewLeftBrace.exists_nontrivial_isAlmostTrivial_not_isTrivial`: fixed-point subbrace,
   prime-order skew braces, and `[Nontrivial]` separation witness.
+
+## References
+
+* Marco Damele, Vicent Pérez Calabuig, *On a Cauchy theorem for finite skew braces*,
+  arXiv:2602.22080 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -306,11 +311,11 @@ theorem IsAbelian.isAlmostTrivial (h : IsAbelian A) : IsAlmostTrivial A := by
 
 /-- Every subbrace of an almost trivial skew left brace is almost trivial. -/
 theorem IsAlmostTrivial.subbrace (hA : IsAlmostTrivial A) (S : Subbrace A) : IsAlmostTrivial S :=
-  fun x y ↦ Subtype.ext (hA x.1 y.1)
+  fun x y ↦ Subtype.ext (hA x.val y.val)
 
 /-- Every subbrace of a trivial skew left brace is trivial. -/
 theorem IsTrivial.subbrace (hA : IsTrivial A) (S : Subbrace A) : IsTrivial S :=
-  fun x y ↦ Subtype.ext (hA x.1 y.1)
+  fun x y ↦ Subtype.ext (hA x.val y.val)
 
 end AlmostTrivial
 
@@ -599,8 +604,8 @@ theorem mem_fixSubbrace_iff {b : A} :
 theorem isTrivial_fixSubbrace : IsTrivial (fixSubbrace A) := by
   intro x y
   apply Subtype.ext
-  change x.1 * y.1 = x.1 + y.1
-  rw [mul_eq_add_lambdaFun, y.2 x.1]
+  change x.val * y.val = x.val + y.val
+  rw [mul_eq_add_lambdaFun, y.property x.val]
 
 private structure LambdaAct (B : Type*) where
   val : B
@@ -617,8 +622,8 @@ theorem dvd_natCard_fixSubbrace_of_isPGroup [Finite A] {p : ℕ} [Fact p.Prime]
   let eAct : LambdaAct A ≃ A := ⟨LambdaAct.val, LambdaAct.mk, fun ⟨_⟩ ↦ rfl, fun _ ↦ rfl⟩
   let _ : Finite (LambdaAct A) := Finite.of_equiv A eAct.symm
   let eFix : MulAction.fixedPoints A (LambdaAct A) ≃ fixSubbrace A :=
-    { toFun := fun x ↦ ⟨x.1.val, fun a ↦ congrArg LambdaAct.val (x.2 a)⟩
-      invFun := fun y ↦ ⟨⟨y.1⟩, fun a ↦ congrArg LambdaAct.mk (y.2 a)⟩
+    { toFun := fun x ↦ ⟨x.val.val, fun a ↦ congrArg LambdaAct.val (x.property a)⟩
+      invFun := fun y ↦ ⟨⟨y.val⟩, fun a ↦ congrArg LambdaAct.mk (y.property a)⟩
       left_inv := fun ⟨⟨_⟩, _⟩ ↦ rfl
       right_inv := fun ⟨_, _⟩ ↦ rfl }
   have hdvdAct : p ∣ Nat.card (LambdaAct A) := by rwa [Nat.card_congr eAct]

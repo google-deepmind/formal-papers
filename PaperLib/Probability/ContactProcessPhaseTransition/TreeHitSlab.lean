@@ -231,7 +231,7 @@ theorem hasOpenPath_subgraphOn_iff_induce {V : Type*} (G : SimpleGraph V) (S : S
   · intro hp
     let f : G.induce S →g G.subgraphOn S :=
       { toFun := Subtype.val
-        map_rel' := fun {a b} h ↦ ⟨a.2, b.2, h⟩ }
+        map_rel' := fun {a b} h ↦ ⟨a.property, b.property, h⟩ }
     exact hp.map_hom f
 
 /-- Any open path in `regularTreeBranchGraph k` restricted to a subset `S` contained in branch `j`
@@ -963,7 +963,7 @@ theorem contactHitEvent_eq_iUnion_ball_lt {k : ℕ} (rate : ℝ) (u v : RegularT
     · let f : (regularTreeBranchGraph k).induce S →g
           (regularTreeBranchGraph k).subgraphOn (treeClosedBall k u N : Set _) :=
         { toFun := Subtype.val
-          map_rel' := fun {a b} h ↦ ⟨hS_sub a.2, hS_sub b.2, h⟩ }
+          map_rel' := fun {a b} h ↦ ⟨hS_sub a.property, hS_sub b.property, h⟩ }
       exact hpS.map_hom f
   · rintro ⟨N, t, ht0, _, hp⟩
     exact ⟨t, ht0, hp.mono (subgraphOn_le _ _) le_rfl⟩

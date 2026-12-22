@@ -33,6 +33,11 @@ exponent sequence `b` (for `j ≥ 1`) via `PowerSeries.eulerProdExponent`.
 * `PowerSeries.eq_of_eulerProdBinomial_eq`, `PowerSeries.eulerProdExponent`,
   `PowerSeries.existsUnique_eulerProdBinomial`,
   `PowerSeries.existsUnique_eulerProdBinomial_of_constantCoeff_eq_one`: unique recovery of `b`.
+
+## References
+
+* Trevor Hyde, *Euler characteristic of the space of real multivariate irreducible polynomials*,
+  arXiv:2011.05572 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -373,7 +378,7 @@ theorem eulerProdBinomial_eq_prod_range {b : ℕ → R} {N : ℕ} (hb : ∀ j, N
 theorem eulerProdBinomial_eq_prod_of_support {b : ℕ → R} {s : Finset ℕ} (hs0 : 0 ∉ s)
     (hb : ∀ j ≥ 1, j ∉ s → b j = 0) :
     eulerProdBinomial b = ∏ j ∈ s.attach,
-      invOneSubXPowBinomial j.1 (fun h ↦ hs0 (h ▸ j.2)) (b j.1) := by
+      invOneSubXPowBinomial j.val (fun h ↦ hs0 (h ▸ j.property)) (b j.val) := by
   let N := s.sup id
   have hbN : ∀ j, N < j → b j = 0 := fun j hj ↦
     hb j (by omega) fun hjs ↦ Nat.not_lt.mpr (Finset.le_sup (f := id) hjs) hj
@@ -658,10 +663,10 @@ noncomputable def eulerProdExponent (a : ℕ → R) : ℕ → R
       ∑ p ∈ (Finset.univ : Finset (Nat.Partition (d + 1))).erase
           (Nat.Partition.indiscrete (d + 1)),
         ∏ j ∈ (Finset.range d).attach,
-          Ring.multichoose (eulerProdExponent a (j.1 + 1)) (p.parts.count (j.1 + 1))
+          Ring.multichoose (eulerProdExponent a (j.val + 1)) (p.parts.count (j.val + 1))
 termination_by d => d
 decreasing_by
-  exact Nat.succ_lt_succ (Finset.mem_range.mp j.2)
+  exact Nat.succ_lt_succ (Finset.mem_range.mp j.property)
 
 /-- The degree-`0` value of `eulerProdExponent a` is `0`. -/
 @[simp, grind =]

@@ -37,6 +37,11 @@ on `EuclideanSpace ℝ ι`, and positive/sharpness witnesses on `EuclideanSpace 
   `Optimization.skewCubicTrilinear_apply`, `Optimization.skewCubicTrilinear_diag_eq_zero`,
   `Optimization.not_isSymmTrilinear_skewCubicTrilinear`,
   `Optimization.exists_unit_skewCubicTrilinear_eq_one`.
+
+## References
+
+* Nick Tsipinakis, Panos Parpas, *Convergence rates of Newton's method for strongly
+  self-concordant minimization*, arXiv:2507.23558 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

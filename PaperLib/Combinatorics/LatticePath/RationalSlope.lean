@@ -5,7 +5,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import PaperLib.Combinatorics.Enumerative.CylindricPartition.LatticePath
-public import PaperLib.Combinatorics.LatticePath.BalancedPath
 public import PaperLib.Combinatorics.LatticePath.ChungFeller
 public import Mathlib.Data.Rat.Defs
 
@@ -34,8 +33,11 @@ case.
   `v.2 * a - v.1 * b` and coprime boundary lattice-point characterization.
 - `Combinatorics.flawIndices`, `Combinatorics.flawCount`, `Combinatorics.boundaryIndices`,
   `Combinatorics.nonTermBPCount`, `Combinatorics.interiorBPCount`, `Combinatorics.IsSubdiagonal`,
+  `Combinatorics.isSubdiagonal_iff_forall_mem_vertices`, `Combinatorics.isSubdiagonal_iff_rat`,
+  `Combinatorics.isSubdiagonal_iff_eastHeight`, `Combinatorics.subdiagonalEquivMonotone`,
   `Combinatorics.IsPrimitiveSubdiagonal`, `Combinatorics.HasMaxFlaws`: flaw/boundary indices,
-  decidable subdiagonal/primitive/max-flaw predicates, and exact boundary/flaw characterizations.
+  decidable subdiagonal/primitive/max-flaw predicates, East-step height and vertex
+  characterizations, and exact boundary/flaw characterizations.
 - `Combinatorics.rotatePath`, `Combinatorics.rotateEquiv`, `Combinatorics.maxElevationIndices`,
   `Combinatorics.pointElevation_vertex_rotatePath`, `Combinatorics.isSubdiagonal_rotatePath_iff`,
   `Combinatorics.nonTermBPCount_rotatePath_of_mem_max`,
@@ -43,9 +45,15 @@ case.
   `Combinatorics.dvd_choose_of_coprime`, `Combinatorics.card_subdiagonal_coprime`: cyclic shift
   bijection, argmax characterization, rational-slope cycle identity, and coprime rational Catalan
   count.
+
+## References
+
+* Federico Firoozi, Jonathan Jedwab, Amarpreet Rattan, *Combinatorial enumeration of lattice
+  paths by flaws with respect to a linear boundary of rational slope*, arXiv:2406.09590 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped Finset
 
@@ -55,7 +63,7 @@ namespace Combinatorics
 
 /-- Signed elevation `v.2 * a - v.1 * b` of `v : ℤ × ℤ` relative to the line `b * x = a * y`
 of slope `b / a`. -/
-def pointElevation (a b : ℤ) (v : ℤ × ℤ) : ℤ := v.2 * a - v.1 * b
+@[expose] def pointElevation (a b : ℤ) (v : ℤ × ℤ) : ℤ := v.2 * a - v.1 * b
 
 /-- Definitional unfolding of `pointElevation`. -/
 theorem pointElevation_def (a b : ℤ) (v : ℤ × ℤ) :
@@ -196,13 +204,13 @@ private theorem vertex_of_length_le {A E : ℤ × ℤ} (P : PaperLib.CylindricPa
   rw [PaperLib.CylindricPartition.LatticePath.vertex_def, List.take_of_length_le hi, P.endPoint_eq]
 
 /-- Finset of vertex indices `i ≤ P.steps.length` strictly above the line `b * x = a * y`. -/
-def flawIndices (a b : ℤ) {E : ℤ × ℤ} (P : PaperLib.CylindricPartition.LatticePath (0, 0) E) :
-    Finset ℕ :=
+@[expose] def flawIndices (a b : ℤ) {E : ℤ × ℤ}
+    (P : PaperLib.CylindricPartition.LatticePath (0, 0) E) : Finset ℕ :=
   (Finset.range (P.steps.length + 1)).filter fun i ↦ 0 < pointElevation a b (P.vertex i)
 
 /-- Definitional unfolding of `flawIndices`. -/
-theorem flawIndices_def (a b : ℤ) {E : ℤ × ℤ} (P : PaperLib.CylindricPartition.LatticePath (0,
-    0) E) :
+theorem flawIndices_def (a b : ℤ) {E : ℤ × ℤ}
+    (P : PaperLib.CylindricPartition.LatticePath (0, 0) E) :
     flawIndices a b P =
       (Finset.range (P.steps.length + 1)).filter fun i ↦
         0 < pointElevation a b (P.vertex i) := rfl
@@ -214,7 +222,8 @@ theorem flawIndices_def (a b : ℤ) {E : ℤ × ℤ} (P : PaperLib.CylindricPart
   simp [flawIndices_def]
 
 /-- Number of vertex flaws along `P` (vertices `i ≤ P.steps.length` with positive elevation). -/
-def flawCount (a b : ℤ) {E : ℤ × ℤ} (P : PaperLib.CylindricPartition.LatticePath (0, 0) E) : ℕ :=
+@[expose] def flawCount (a b : ℤ) {E : ℤ × ℤ}
+    (P : PaperLib.CylindricPartition.LatticePath (0, 0) E) : ℕ :=
   (flawIndices a b P).card
 
 /-- Definitional unfolding of `flawCount`. -/
@@ -248,8 +257,8 @@ theorem flawCount_le_length_sub_one {a b : ℤ} {E : ℤ × ℤ} (hE : pointElev
     _ = P.steps.length - 1 := by rw [Finset.card_range]
 
 /-- Finset of all boundary vertex indices `i ≤ P.steps.length` with `pointElevation = 0`. -/
-def boundaryIndices (a b : ℤ) {E : ℤ × ℤ} (P : PaperLib.CylindricPartition.LatticePath (0, 0) E) :
-    Finset ℕ :=
+@[expose] def boundaryIndices (a b : ℤ) {E : ℤ × ℤ}
+    (P : PaperLib.CylindricPartition.LatticePath (0, 0) E) : Finset ℕ :=
   (Finset.range (P.steps.length + 1)).filter fun i ↦ pointElevation a b (P.vertex i) = 0
 
 /-- Definitional unfolding of `boundaryIndices`. -/
@@ -266,8 +275,8 @@ theorem boundaryIndices_def (a b : ℤ) {E : ℤ × ℤ}
   simp [boundaryIndices_def]
 
 /-- Number of non-terminal boundary vertices (`0 ≤ i < P.steps.length`) on `b * x = a * y`. -/
-def nonTermBPCount (a b : ℤ) {E : ℤ × ℤ} (P : PaperLib.CylindricPartition.LatticePath (0,
-    0) E) : ℕ :=
+@[expose] def nonTermBPCount (a b : ℤ) {E : ℤ × ℤ}
+    (P : PaperLib.CylindricPartition.LatticePath (0, 0) E) : ℕ :=
   ((Finset.range P.steps.length).filter fun i ↦ pointElevation a b (P.vertex i) = 0).card
 
 /-- Definitional unfolding of `nonTermBPCount`. -/
@@ -278,8 +287,8 @@ theorem nonTermBPCount_def (a b : ℤ) {E : ℤ × ℤ}
         pointElevation a b (P.vertex i) = 0).card := rfl
 
 /-- Number of interior boundary vertices (`0 < i < P.steps.length`) on `b * x = a * y`. -/
-def interiorBPCount (a b : ℤ) {E : ℤ × ℤ} (P : PaperLib.CylindricPartition.LatticePath (0,
-    0) E) : ℕ :=
+@[expose] def interiorBPCount (a b : ℤ) {E : ℤ × ℤ}
+    (P : PaperLib.CylindricPartition.LatticePath (0, 0) E) : ℕ :=
   ((Finset.range P.steps.length).filter fun i ↦
     0 < i ∧ pointElevation a b (P.vertex i) = 0).card
 
@@ -383,13 +392,13 @@ theorem nonTermBPCount_eq_one_of_coprime {a b : ℕ} (hcop : Nat.Coprime a b) (h
     interiorBPCount_eq_zero_of_coprime hcop hab P]
 
 /-- Predicate that a lattice path stays weakly below the line `b * x = a * y` at every vertex. -/
-def IsSubdiagonal (a b : ℤ) {E : ℤ × ℤ} (P : PaperLib.CylindricPartition.LatticePath (0,
-    0) E) : Prop :=
+@[expose] def IsSubdiagonal (a b : ℤ) {E : ℤ × ℤ}
+    (P : PaperLib.CylindricPartition.LatticePath (0, 0) E) : Prop :=
   ∀ i : ℕ, pointElevation a b (P.vertex i) ≤ 0
 
 /-- Definitional unfolding of `IsSubdiagonal`. -/
-theorem isSubdiagonal_def (a b : ℤ) {E : ℤ × ℤ} (P : PaperLib.CylindricPartition.LatticePath (0,
-    0) E) :
+theorem isSubdiagonal_def (a b : ℤ) {E : ℤ × ℤ}
+    (P : PaperLib.CylindricPartition.LatticePath (0, 0) E) :
     IsSubdiagonal a b P ↔ ∀ i : ℕ, pointElevation a b (P.vertex i) ≤ 0 := Iff.rfl
 
 /-- A path is subdiagonal iff it has `flawCount = 0`. -/
@@ -428,9 +437,126 @@ theorem isSubdiagonal_iff_forall_lt {a b : ℤ} {E : ℤ × ℤ} (hE : pointElev
   · exact h i hlt
   · rw [vertex_of_length_le P hge]; exact hE
 
+/-- A lattice path from `(0, 0)` is subdiagonal iff every vertex `(x, y)` in `P.vertices`
+satisfies `a * y ≤ b * x`. -/
+theorem isSubdiagonal_iff_forall_mem_vertices (a b : ℤ) {E : ℤ × ℤ}
+    (P : PaperLib.CylindricPartition.LatticePath (0, 0) E) :
+    IsSubdiagonal a b P ↔ ∀ p ∈ P.vertices, a * p.2 ≤ b * p.1 := by
+  rw [isSubdiagonal_def]
+  constructor
+  · intro h p hp
+    rcases P.mem_vertices.mp hp with ⟨i, _, rfl⟩
+    have hi := h i
+    rw [pointElevation_def, sub_nonpos, mul_comm _ a, mul_comm _ b] at hi
+    exact hi
+  · intro h i
+    have hp : P.vertex i ∈ P.vertices := by
+      rcases le_or_gt i P.steps.length with hi | hi
+      · exact P.mem_vertices.mpr ⟨i, hi, rfl⟩
+      · rw [vertex_of_length_le P hi.le]
+        exact P.mem_vertices.mpr ⟨P.steps.length, le_rfl, P.vertex_length⟩
+    have hle := h (P.vertex i) hp
+    rwa [pointElevation_def, sub_nonpos, mul_comm _ a, mul_comm _ b]
+
+/-- Rational-slope formulation of `IsSubdiagonal`: for `a > 0`, `IsSubdiagonal a b P` holds iff
+every vertex `(x, y)` of `P` satisfies `y ≤ (b / a) * x` in `ℚ`. -/
+theorem isSubdiagonal_iff_rat {a : ℕ} (ha : 0 < a) (b : ℕ) {E : ℤ × ℤ}
+    (P : PaperLib.CylindricPartition.LatticePath (0, 0) E) :
+    IsSubdiagonal a b P ↔
+      ∀ p ∈ P.vertices, (p.2 : ℚ) ≤ ((b : ℚ) / (a : ℚ)) * (p.1 : ℚ) := by
+  have haQ : (0 : ℚ) < (a : ℚ) := Nat.cast_pos.mpr ha
+  rw [isSubdiagonal_iff_forall_mem_vertices]
+  refine forall₂_congr fun p _ ↦ ?_
+  rw [div_mul_eq_mul_div, le_div_iff₀ haQ, mul_comm (p.2 : ℚ) (a : ℚ)]
+  exact_mod_cast Iff.rfl
+
+/-- East-step height characterization of `IsSubdiagonal`: for `a > 0` and endpoint `(X, Y)`
+satisfying `a * Y ≤ b * X`, a path `P` from `(0, 0)` to `(X, Y)` is subdiagonal iff its
+`t`-th East-step height lies in `[0, ⌊b * t / a⌋]` for every `t : Fin X`. -/
+theorem isSubdiagonal_iff_eastHeight {a b X Y : ℕ} (ha : 0 < a) (hXY : a * Y ≤ b * X)
+    (P : PaperLib.CylindricPartition.LatticePath (0, 0) ((X : ℤ), (Y : ℤ))) :
+    IsSubdiagonal a b P ↔
+      ∀ t : Fin X, 0 ≤ P.eastHeight ⟨t.val, by omega⟩ ∧
+        P.eastHeight ⟨t.val, by omega⟩ ≤ ((b * t.val / a : ℕ) : ℤ) := by
+  rw [isSubdiagonal_iff_forall_mem_vertices]
+  constructor
+  · intro hP t
+    have hbd := P.eastHeight_bounds ⟨t.val, by omega⟩
+    have hyMax : P.yMax (t.val : ℤ) = P.eastHeight ⟨t.val, by omega⟩ := by
+      rw [P.yMax_def, dite_eq_left ⟨Nat.cast_nonneg t.val, Nat.cast_lt.mpr t.isLt⟩]; congr 1
+    have hmem : ((t.val : ℤ), P.eastHeight ⟨t.val, by omega⟩) ∈ P.vertices := by
+      rw [P.mem_vertices_iff]
+      exact ⟨Nat.cast_nonneg t.val, Nat.cast_le.mpr t.isLt.le, hyMax ▸ P.yMin_le_yMax _, hyMax.ge⟩
+    have hslope : (a : ℤ) * P.eastHeight ⟨t.val, by omega⟩ ≤ (b : ℤ) * (t.val : ℤ) := hP _ hmem
+    refine ⟨hbd.1, ?_⟩
+    set y : ℕ := (P.eastHeight ⟨t.val, by omega⟩).toNat
+    have hy : (y : ℤ) = P.eastHeight ⟨t.val, by omega⟩ := Int.toNat_of_nonneg hbd.1
+    rw [← hy] at hslope ⊢
+    exact Nat.cast_le.mpr ((Nat.le_div_iff_mul_le ha).mpr (by rw [mul_comm]; exact_mod_cast hslope))
+  · intro hE p hp
+    have hbd := P.mem_vertices_bounds hp
+    rcases eq_or_lt_of_le hbd.2.1 with hEq | hLt
+    · have hp2 : p.2 ≤ (Y : ℤ) := (by rw [hEq, P.yMax_end] : P.yMax p.1 = Y) ▸ hbd.2.2.2
+      dsimp only at hEq; rw [hEq]
+      exact (mul_le_mul_of_nonneg_left hp2 (Nat.cast_nonneg a)).trans (by exact_mod_cast hXY)
+    · set x : ℕ := p.1.toNat; have hx : (x : ℤ) = p.1 := Int.toNat_of_nonneg hbd.1
+      have hyMax : P.yMax p.1 = P.eastHeight ⟨x, by omega⟩ := by
+        rw [P.yMax_def, dite_eq_left ⟨hbd.1, hLt⟩]; congr 1; apply Fin.ext; dsimp only; omega
+      have hp2 : p.2 ≤ ((b * x / a : ℕ) : ℤ) := (hyMax ▸ hbd.2.2.2).trans (hE ⟨x, by omega⟩).2
+      rw [← hx]
+      exact (mul_le_mul_of_nonneg_left hp2 (Nat.cast_nonneg a)).trans
+        (by exact_mod_cast Nat.mul_div_le (b * x) a)
+
+/-- Canonical bijection between subdiagonal paths from `(0, 0)` to `(a * n, b * n)` (`a > 0`)
+and weakly increasing integer tuples `y : Fin (a * n) → ℤ` with `0 ≤ y t ≤ ⌊b * t / a⌋`. -/
+@[expose] def subdiagonalEquivMonotone {a : ℕ} (ha : 0 < a) (b n : ℕ) :
+    {P : PaperLib.CylindricPartition.LatticePath (0, 0)
+        (((a * n : ℕ) : ℤ), ((b * n : ℕ) : ℤ)) // IsSubdiagonal a b P} ≃
+      {y : Fin (a * n) → ℤ //
+        Monotone y ∧ ∀ t : Fin (a * n), 0 ≤ y t ∧ y t ≤ ((b * t.val / a : ℕ) : ℤ)} where
+  toFun P :=
+    ⟨fun t ↦ P.val.eastHeight ⟨t.val, by omega⟩,
+      fun _ _ ht ↦ P.val.eastHeight_mono (Fin.le_def.mpr ht),
+      (isSubdiagonal_iff_eastHeight ha (by rw [mul_left_comm]) P.val).mp P.property⟩
+  invFun y :=
+    let hx : (0 : ℤ) ≤ ((a * n : ℕ) : ℤ) := Nat.cast_nonneg _
+    let hy : (0 : ℤ) ≤ ((b * n : ℕ) : ℤ) := Nat.cast_nonneg _
+    let e := PaperLib.CylindricPartition.LatticePath.equivMonotone
+      (A := (0, 0)) (E := (((a * n : ℕ) : ℤ), ((b * n : ℕ) : ℤ))) hx hy
+    let f : {h : Fin (((a * n : ℕ) : ℤ) - 0).toNat → ℤ //
+        Monotone h ∧ ∀ t, (0 : ℤ) ≤ h t ∧ h t ≤ ((b * n : ℕ) : ℤ)} :=
+      ⟨fun t ↦ y.val ⟨t.val, by have := t.isLt; omega⟩,
+        fun _ _ ht ↦ y.property.1 (Fin.le_def.mpr ht), fun t ↦
+          have ht_lt : t.val < a * n := by have := t.isLt; omega
+          ⟨(y.property.2 ⟨t.val, ht_lt⟩).1,
+            (y.property.2 ⟨t.val, ht_lt⟩).2.trans (Nat.cast_le.mpr
+              (Nat.div_le_of_le_mul (by
+                rw [mul_left_comm]; exact Nat.mul_le_mul_left b ht_lt.le)))⟩⟩
+    ⟨e.symm f, (isSubdiagonal_iff_eastHeight ha (by rw [mul_left_comm]) (e.symm f)).mpr fun t ↦ by
+      rw [← PaperLib.CylindricPartition.LatticePath.equivMonotone_apply hx hy (e.symm f),
+        Equiv.apply_symm_apply]; exact y.property.2 t⟩
+  left_inv P := by
+    apply Subtype.ext; dsimp only
+    convert Equiv.symm_apply_apply (PaperLib.CylindricPartition.LatticePath.equivMonotone
+      (Nat.cast_nonneg (a * n)) (Nat.cast_nonneg (b * n))) P.val using 2
+    exact Subtype.ext (funext fun t ↦ (PaperLib.CylindricPartition.LatticePath.equivMonotone_apply
+      (Nat.cast_nonneg (a * n)) (Nat.cast_nonneg (b * n)) P.val t).symm)
+  right_inv y := by
+    apply Subtype.ext; funext t; dsimp only
+    rw [← PaperLib.CylindricPartition.LatticePath.equivMonotone_apply
+      (Nat.cast_nonneg (a * n)) (Nat.cast_nonneg (b * n)) _ ⟨t.val, by omega⟩,
+      Equiv.apply_symm_apply]
+
+/-- Evaluation of `subdiagonalEquivMonotone` on a subdiagonal path. -/
+@[grind =] theorem subdiagonalEquivMonotone_apply {a : ℕ} (ha : 0 < a) (b n : ℕ)
+    (P : {P : PaperLib.CylindricPartition.LatticePath (0, 0)
+        (((a * n : ℕ) : ℤ), ((b * n : ℕ) : ℤ)) // IsSubdiagonal a b P})
+    (t : Fin (a * n)) :
+    (subdiagonalEquivMonotone ha b n P).val t = P.val.eastHeight ⟨t.val, by omega⟩ := rfl
+
 /-- Predicate that `P` is nonempty and stays strictly below `b * x = a * y` at every interior
 vertex `0 < i < P.steps.length`. -/
-def IsPrimitiveSubdiagonal (a b : ℤ) {E : ℤ × ℤ}
+@[expose] def IsPrimitiveSubdiagonal (a b : ℤ) {E : ℤ × ℤ}
     (P : PaperLib.CylindricPartition.LatticePath (0, 0) E) : Prop :=
   0 < P.steps.length ∧
     ∀ i : ℕ, 0 < i → i < P.steps.length → pointElevation a b (P.vertex i) < 0
@@ -519,8 +645,8 @@ theorem isPrimitiveSubdiagonal_iff_isSubdiagonal_of_coprime {a b : ℕ} (hcop : 
 
 /-- Predicate that `P` is nonempty and achieves the maximum possible number `P.steps.length - 1`
 of vertex flaws. -/
-def HasMaxFlaws (a b : ℤ) {E : ℤ × ℤ} (P : PaperLib.CylindricPartition.LatticePath (0,
-    0) E) : Prop :=
+@[expose] def HasMaxFlaws (a b : ℤ) {E : ℤ × ℤ}
+    (P : PaperLib.CylindricPartition.LatticePath (0, 0) E) : Prop :=
   0 < P.steps.length ∧ flawCount a b P = P.steps.length - 1
 
 /-- Definitional unfolding of `HasMaxFlaws`. -/
@@ -571,8 +697,8 @@ theorem hasMaxFlaws_iff_forall {a b : ℤ} {E : ℤ × ℤ} (hE : pointElevation
 /-! ### Cyclic Shifts and the Rational-Slope Cycle Lemma -/
 
 /-- Cyclically shifting the step list of `P` by `k` positions preserves endpoints. -/
-def rotatePath {A E : ℤ × ℤ} (P : PaperLib.CylindricPartition.LatticePath A E) (k : ℕ) :
-    PaperLib.CylindricPartition.LatticePath A E where
+@[expose] def rotatePath {A E : ℤ × ℤ} (P : PaperLib.CylindricPartition.LatticePath A E)
+    (k : ℕ) : PaperLib.CylindricPartition.LatticePath A E where
   steps := P.steps.rotate k
   endPoint_eq := by
     have hperm := List.rotate_perm P.steps k
@@ -613,7 +739,7 @@ theorem rotatePath_mod {A E : ℤ × ℤ} (P : PaperLib.CylindricPartition.Latti
 
 /-- Cyclic shift by `k` as a self-equivalence on
 `PaperLib.CylindricPartition.LatticePath (0, 0) E`. -/
-def rotateEquiv (E : ℤ × ℤ) (k : ℕ) :
+@[expose] def rotateEquiv (E : ℤ × ℤ) (k : ℕ) :
     PaperLib.CylindricPartition.LatticePath (0, 0) E ≃
       PaperLib.CylindricPartition.LatticePath (0, 0) E where
   toFun P := rotatePath P k
@@ -732,7 +858,7 @@ theorem pointElevation_vertex_rotatePath {a b : ℤ} {E : ℤ × ℤ} (hE : poin
 
 /-- Finset of step indices `k < P.steps.length` at which `P.vertex k` attains the maximum
 elevation among all non-terminal vertices. -/
-def maxElevationIndices (a b : ℤ) {E : ℤ × ℤ}
+@[expose] def maxElevationIndices (a b : ℤ) {E : ℤ × ℤ}
     (P : PaperLib.CylindricPartition.LatticePath (0, 0) E) : Finset ℕ :=
   (Finset.range P.steps.length).filter fun k ↦
     ∀ i < P.steps.length, pointElevation a b (P.vertex i) ≤ pointElevation a b (P.vertex k)
@@ -1003,5 +1129,17 @@ theorem card_subdiagonal_coprime {a b : ℕ} (hcop : Nat.Coprime a b) (hab : 0 <
           IsSubdiagonal a b P).card * (a + b) =
         (a + b).choose a := by exact_mod_cast hmulq
   exact Nat.eq_div_of_mul_eq_left (Nat.pos_iff_ne_zero.mp hab) hmul
+
+/-- There is a unique subdiagonal path from `(0, 0)` to `(0, 0)`. -/
+theorem card_subdiagonal_zero (a b : ℤ) :
+    Fintype.card {P : PaperLib.CylindricPartition.LatticePath (0, 0) (0, 0) //
+        IsSubdiagonal a b P} = 1 := by
+  rw [Fintype.card_eq_one_iff]
+  let P0 : PaperLib.CylindricPartition.LatticePath (0, 0) (0, 0) :=
+    PaperLib.CylindricPartition.LatticePath.nilPath (0, 0)
+  refine ⟨⟨P0, fun i ↦ ?_⟩,
+    fun Q ↦ Subtype.ext (PaperLib.CylindricPartition.LatticePath.eq_nilPath Q.val)⟩
+  simp [P0, PaperLib.CylindricPartition.LatticePath.vertex_def,
+    PaperLib.CylindricPartition.endPoint_def]
 
 end Combinatorics

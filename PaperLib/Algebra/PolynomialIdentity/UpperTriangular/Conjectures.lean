@@ -36,6 +36,11 @@ standard Lean axioms.
 - `Algebra.UpperTriangularWaringTwoConjecture`
 - `Algebra.upperTriangularWaringTwoConjecture_def`
 - `Algebra.upperTriangularWaringTwoConjecture_iff`
+
+## References
+
+* Saikat Panja, Sachchidanand Prasad, *The image of polynomials and Waring type problems on
+  upper triangular matrix algebras*, arXiv:2206.08827 (2022) (source licensed under CC BY 4.0).
 -/
 
 namespace Algebra

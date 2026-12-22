@@ -70,6 +70,11 @@ joint feasibility equivalence on $(\psi, \upsilon)$, and the analogous calculus 
   `Real.contDiff_affineWeightPlus`, `Real.contDiff_affineWeightMinus`,
   `Real.deriv_affineWeightPlus_eq_linear_comb`, `Real.deriv_affineWeightMinus_eq_linear_comb`:
   affine linear Lyapunov weights, positivity, derivatives, and coupled ODEs.
+
+## References
+
+* Martin Gugat, *New Lyapunov functions for systems with source terms*, arXiv:2410.00671 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -171,7 +176,7 @@ theorem hyperbolicWeightPlus_pos {υ ψ L x : ℝ} (hL : 0 ≤ L) (hψ : 0 < ψ)
     (hυ : tanh (ψ * L) ^ 2 < υ) (hx : x ∈ Icc (-L) L) :
     0 < hyperbolicWeightPlus υ ψ x := by
   have hsqrt : tanh (ψ * L) < sqrt υ := by
-    have ht : 0 ≤ tanh (ψ * L) := tanh_nonneg (mul_nonneg hψ.le hL)
+    have ht : 0 ≤ tanh (ψ * L) := tanh_nonneg_iff.mpr (mul_nonneg hψ.le hL)
     simpa [abs_of_nonneg ht] using tanh_lt_sqrt_of_sq_lt hυ
   have habs := abs_tanh_le_of_mem_Icc hψ hx
   have hsub : 0 < sqrt υ - tanh (ψ * x) := by linarith [(abs_le.mp habs).2]
@@ -192,7 +197,7 @@ $\upsilon = \tanh^2(\psi L)$ when $\psi \ge 0$ and $L \ge 0$:
 $h_+(\tanh^2(\psi L), \psi, L) = 0$. -/
 theorem hyperbolicWeightPlus_tanh_sq_self {ψ L : ℝ} (hψ : 0 ≤ ψ) (hL : 0 ≤ L) :
     hyperbolicWeightPlus (tanh (ψ * L) ^ 2) ψ L = 0 := by
-  have ht : 0 ≤ tanh (ψ * L) := tanh_nonneg (mul_nonneg hψ hL)
+  have ht : 0 ≤ tanh (ψ * L) := tanh_nonneg_iff.mpr (mul_nonneg hψ hL)
   rw [hyperbolicWeightPlus_eq_cosh_mul, sqrt_sq ht, sub_self, mul_zero]
 
 /-- Endpoint vanishing of `Real.hyperbolicWeightMinus` at the critical parameter threshold
@@ -770,7 +775,7 @@ theorem sSup_hyperbolicWeight_ratio_eq_one {L : ℝ} (hL : 0 < L) :
   set D : Set (ℝ × ℝ) := { p | 0 < p.1 ∧ tanh (p.1 * L) ^ 2 < p.2 ∧ p.2 < 1 }
   set f : ℝ × ℝ → ℝ := fun p ↦ (sqrt p.2 - tanh (p.1 * L)) / (sqrt p.2 + tanh (p.1 * L))
   have ht1_sq : tanh (1 : ℝ) ^ 2 < 1 := by
-    have h0 : 0 ≤ tanh 1 := tanh_nonneg zero_le_one
+    have h0 : 0 ≤ tanh 1 := tanh_nonneg_iff.mpr zero_le_one
     have h1 : tanh 1 < 1 := tanh_lt_one 1
     nlinarith
   have hp₀ : (1 / L, (tanh (1 : ℝ) ^ 2 + 1) / 2) ∈ D := by

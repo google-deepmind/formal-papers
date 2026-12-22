@@ -148,13 +148,13 @@ theorem MDifferentiableWithinAt.inner_hermitian_bundle [h : IsContMDiffHermitian
     (hw : MDifferentiableWithinAt IM (IB.prod 𝓘(ℝ, F)) (fun m ↦ (w m : TotalSpace F V)) s x) :
     MDifferentiableWithinAt IM 𝓘(ℝ, ℂ) (fun m ↦ inner ℂ (v m) (w m)) s x := by
   rcases h.exists_contMDiff with ⟨g, hs, hg⟩; simp only [hg]
-  have hb := ((mdifferentiableWithinAt_totalSpace ..).mp hv).1
+  have hb := ((mdifferentiableWithinAt_totalSpace_iff ..).mp hv).1
   have htot : MDifferentiableWithinAt IM (IB.prod 𝓘(ℝ, ℂ))
       (fun m ↦ TotalSpace.mk' ℂ (E := Bundle.Trivial B ℂ) (b m) (g (b m) (v m) (w m))) s x :=
     MDifferentiableWithinAt.clm_bundle_apply₂ (F₁ := F) (F₂ := F)
       (MDifferentiableAt.comp_mdifferentiableWithinAt x (hs.mdifferentiableAt one_ne_zero) hb)
       hv hw
-  exact ((mdifferentiableWithinAt_totalSpace ..).mp htot).2
+  exact ((mdifferentiableWithinAt_totalSpace_iff ..).mp htot).2
 
 /-- Complex inner product of two bundle maps differentiable at `x` is differentiable at `x`. -/
 theorem MDifferentiableAt.inner_hermitian_bundle [IsContMDiffHermitianBundle IB 1 F V]
@@ -200,8 +200,7 @@ theorem isOneZeroForm_iff_isComplexLinear (η : TangentSpace I x →L[ℝ] V x) 
 private theorem toEndomorphism_comp_self (x : M) :
     (j.toEndomorphism x).toLinearMap ∘ₗ (j.toEndomorphism x).toLinearMap = -LinearMap.id :=
   LinearMap.ext fun v ↦ by simp
-variable [∀ y, IsTopologicalAddGroup (V y)] [∀ y, ContinuousSMul ℝ (V y)]
-  [∀ y, ContinuousSMul ℂ (V y)]
+variable [∀ y, IsTopologicalAddGroup (V y)] [∀ y, ContinuousSMul ℂ (V y)]
 variable (j) in
 /-- The `(1,0)`-part `η^{1,0} v = ½ (η v - i • η (j x v))` of a `V`-valued one-form `η`. -/
 def oneZeroPart (η : TangentSpace I x →L[ℝ] V x) : TangentSpace I x →L[ℝ] V x :=
@@ -924,7 +923,7 @@ theorem isChernConnection_trivial_euclideanTwo :
       (hσ : MDifferentiableAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, E₂))
         (fun w ↦ TotalSpace.mk' E₂ (E := Bundle.Trivial ℂ E₂) w (σ w)) z) :
       MDifferentiableAt 𝓘(ℝ, ℂ) 𝓘(ℝ, E₂) σ z := by
-    simpa only [mdifferentiableAt_section, Trivial.fiberBundle_trivializationAt',
+    simpa only [mdifferentiableAt_section_iff, Trivial.fiberBundle_trivializationAt',
       Trivial.trivialization_apply] using hσ
   refine ⟨fun σ z hσ ↦ ?_, fun z σ τ hσ hτ v ↦ ?_, fun _ _ _ ↦ rfl⟩
   · rw [CovariantDerivative.trivial_apply, CovariantDerivative.trivial_apply]
@@ -1014,9 +1013,8 @@ theorem exists_nontrivial_chernConnection_and_secondFundamentalForm_witnesses :
       rw [show p₀ ∘ (p₀ ∘ σ) = p₀ ∘ σ from funext fun w ↦ hid₀ w (σ w)] at hcomp
       simp only [secondFundamentalForm_apply, CovariantDerivative.trivial_apply, sub_apply,
         id_apply, Function.comp_def] at hcomp ⊢; exact sub_eq_zero.mpr hcomp
-    · have h0 : mvfderiv 𝓘(ℝ, ℂ) (fun w ↦ p₀ (σ w)) z = 0 := ContinuousLinearMap.ext fun v ↦ by
-        have hmv := mvfderiv_apply_eq_mfderiv_apply (I := 𝓘(ℝ, ℂ)) (f := p₀ ∘ σ) z v
-        rwa [mfderiv_zero_of_not_mdifferentiableAt hσ] at hmv
+    · have h0 : mvfderiv 𝓘(ℝ, ℂ) (fun w ↦ p₀ (σ w)) z = 0 :=
+        mvfderiv_zero_of_not_mdifferentiableAt hσ
       rw [secondFundamentalForm_apply, CovariantDerivative.trivial_apply, h0]; simp
   · let s : ℂ → E₂ := fun z ↦ e₀ + z • e₁
     let P₁ : Π _ : ℂ, E₂ →L[ℂ] E₂ := fun z ↦ (ℂ ∙ s z).starProjection
@@ -1046,12 +1044,12 @@ theorem exists_nontrivial_chernConnection_and_secondFundamentalForm_witnesses :
     intro he₁; have h1 : inner ℂ e₁ e₁ = 1 := by rw [EuclideanSpace.inner_single_left]; simp [e₁]
     simp [he₁] at h1
   · let A : Π z : ℂ, Bundle.Trivial ℂ E₂ z →L[ℝ] TangentSpace 𝓘(ℝ, ℂ) z →L[ℝ]
-        Bundle.Trivial ℂ E₂ z := fun _ ↦ ContinuousLinearMap.smulRightL ℝ ℂ E₂ Complex.reCLM
+        Bundle.Trivial ℂ E₂ z := fun _ ↦ ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℂ E₂ Complex.reCLM
     let cov' := trivCov₂.addOneForm A
     have hnot : ¬ cov'.IsHermitianCompatible := fun hcompat ↦ by
       have hconst : MDifferentiableAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, E₂))
           (fun z : ℂ ↦ TotalSpace.mk' E₂ (E := Bundle.Trivial ℂ E₂) z e₀) 0 := by
-        simpa only [mdifferentiableAt_section, Trivial.fiberBundle_trivializationAt',
+        simpa only [mdifferentiableAt_section_iff, Trivial.fiberBundle_trivializationAt',
           Trivial.trivialization_apply] using mdifferentiableAt_const
       let v₀ : TangentSpace 𝓘(ℝ, ℂ) (0 : ℂ) := (1 : ℂ)
       have h0 := hcompat hconst hconst v₀

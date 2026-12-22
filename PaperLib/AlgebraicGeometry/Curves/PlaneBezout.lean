@@ -35,7 +35,12 @@ import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 import TauCeti.RingTheory.MvPolynomial.Dehomogenization
 import TauCeti.RingTheory.MvPolynomial.Finrank
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 import TauCeti.RingTheory.MvPolynomial.LinearSubst
 import TauCeti.RingTheory.Nullstellensatz
 
@@ -64,6 +69,11 @@ under standard Lean axioms (`0` megatheorems):
   Bézout Theorem over any algebraically closed field `K`.
 * `MvPolynomial.projective_bezout_witness_lines`,
   `MvPolynomial.projective_bezout_witness_conic_line`: `AlgebraicClosure ℚ` witnesses.
+
+## References
+
+* Adriano De Santana, Rene Baltazar, Robson Vinciguerra, Wilian De Araujo, *On Isotropy Groups
+  of Quantum Plane*, arXiv:2505.19295 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -181,7 +191,7 @@ private lemma exists_pow_pointMaximalIdeal_le_ker_and_surjective (p : Fin 2 → 
     let Ip := pointMaximalIdeal p
     let Op := Localization.AtPrime Ip
     obtain ⟨a, s, rfl⟩ := IsLocalization.exists_mk'_eq Ip.primeCompl z
-    rcases Ideal.Quotient.isUnit_mk_pow_of_notMem (I := Ip) (n := N) s.2 with ⟨u, hu⟩
+    rcases Ideal.Quotient.isUnit_mk_pow_of_notMem (I := Ip) (n := N) s.property with ⟨u, hu⟩
     obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective (↑u⁻¹ : MvPolynomial (Fin 2) K ⧸ Ip ^ N)
     have hbs : b * (s : MvPolynomial (Fin 2) K) - 1 ∈ Ip ^ N := by
       rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, map_mul, map_one, hb, ← hu]; simp
@@ -227,30 +237,30 @@ private lemma iInf_ker_stalkQuotAlgHom_eq_span_pair [IsAlgClosed K]
         obtain ⟨q₁, q₂, hq⟩ := Ideal.mem_span_pair.mp hmem
         obtain ⟨a₁, s₁, rfl⟩ := IsLocalization.exists_mk'_eq (pointMaximalIdeal x).primeCompl q₁
         obtain ⟨a₂, s₂, rfl⟩ := IsLocalization.exists_mk'_eq (pointMaximalIdeal x).primeCompl q₂
-        have hmul : algebraMap (MvPolynomial (Fin 2) K) Ox ((s₁.1 * s₂.1) * h) =
-            algebraMap (MvPolynomial (Fin 2) K) Ox ((a₁ * s₂.1) * f + (a₂ * s₁.1) * g) := by
-          calc algebraMap (MvPolynomial (Fin 2) K) Ox ((s₁.1 * s₂.1) * h)
-              = algebraMap _ Ox s₁.1 * algebraMap _ Ox s₂.1 * algebraMap _ Ox h := by
+        have hmul : algebraMap (MvPolynomial (Fin 2) K) Ox ((s₁.val * s₂.val) * h) =
+            algebraMap (MvPolynomial (Fin 2) K) Ox ((a₁ * s₂.val) * f + (a₂ * s₁.val) * g) := by
+          calc algebraMap (MvPolynomial (Fin 2) K) Ox ((s₁.val * s₂.val) * h)
+              = algebraMap _ Ox s₁.val * algebraMap _ Ox s₂.val * algebraMap _ Ox h := by
                   simp only [map_mul]
-            _ = algebraMap _ Ox s₁.1 * algebraMap _ Ox s₂.1 *
+            _ = algebraMap _ Ox s₁.val * algebraMap _ Ox s₂.val *
                   (IsLocalization.mk' Ox a₁ s₁ * algebraMap _ Ox f +
                     IsLocalization.mk' Ox a₂ s₂ * algebraMap _ Ox g) := by rw [← hq]
-            _ = algebraMap _ Ox s₂.1 * (algebraMap _ Ox s₁.1 * IsLocalization.mk' Ox a₁ s₁) *
+            _ = algebraMap _ Ox s₂.val * (algebraMap _ Ox s₁.val * IsLocalization.mk' Ox a₁ s₁) *
                   algebraMap _ Ox f +
-                algebraMap _ Ox s₁.1 * (algebraMap _ Ox s₂.1 * IsLocalization.mk' Ox a₂ s₂) *
+                algebraMap _ Ox s₁.val * (algebraMap _ Ox s₂.val * IsLocalization.mk' Ox a₂ s₂) *
                   algebraMap _ Ox g := by ring
-            _ = algebraMap (MvPolynomial (Fin 2) K) Ox ((a₁ * s₂.1) * f + (a₂ * s₁.1) * g) := by
+            _ = algebraMap (MvPolynomial (Fin 2) K) Ox ((a₁ * s₂.val) * f + (a₂ * s₁.val) * g) := by
                   rw [IsLocalization.mk'_spec', IsLocalization.mk'_spec']
                   simp only [map_add, map_mul]; ring
         have hEq :=
           IsLocalization.injective Ox (pointMaximalIdeal x).primeCompl_le_nonZeroDivisors hmul
-        refine ⟨s₁.1 * s₂.1, ?_, ?_⟩
-        · change (s₁.1 * s₂.1) * h ∈ I
+        refine ⟨s₁.val * s₂.val, ?_, ?_⟩
+        · change (s₁.val * s₂.val) * h ∈ I
           rw [hEq]
-          exact Ideal.mem_span_pair.mpr ⟨a₁ * s₂.1, a₂ * s₁.1, rfl⟩
+          exact Ideal.mem_span_pair.mpr ⟨a₁ * s₂.val, a₂ * s₁.val, rfl⟩
         · rw [map_mul, aeval_eq_eval]
-          exact mul_ne_zero (fun hs1 ↦ s₁.2 (mem_pointMaximalIdeal_iff.mpr hs1))
-            (fun hs2 ↦ s₂.2 (mem_pointMaximalIdeal_iff.mpr hs2))
+          exact mul_ne_zero (fun hs1 ↦ s₁.property (mem_pointMaximalIdeal_iff.mpr hs1))
+            (fun hs2 ↦ s₂.property (mem_pointMaximalIdeal_iff.mpr hs2))
       · have hne := (hS x).not.mp hx
         rw [not_and_or] at hne
         rcases hne with hf0 | hg0
@@ -286,30 +296,30 @@ theorem finrank_quotient_span_pair_eq_sum_affineIntersectionMult [IsAlgClosed K]
       ∑ p ∈ S, affineIntersectionMult K p f g := by
   classical
   let R := MvPolynomial (Fin 2) K
-  let K_ideal : S → Ideal R := fun p ↦ RingHom.ker (stalkQuotAlgHom p.1 f g).toRingHom
-  have hspec (p : S) : ∃ N : ℕ, 1 ≤ N ∧ pointMaximalIdeal p.1 ^ N ≤ K_ideal p ∧
-      Function.Surjective (stalkQuotAlgHom p.1 f g) :=
-    exists_pow_pointMaximalIdeal_le_ker_and_surjective p.1 hfg
+  let K_ideal : S → Ideal R := fun p ↦ RingHom.ker (stalkQuotAlgHom p.val f g).toRingHom
+  have hspec (p : S) : ∃ N : ℕ, 1 ≤ N ∧ pointMaximalIdeal p.val ^ N ≤ K_ideal p ∧
+      Function.Surjective (stalkQuotAlgHom p.val f g) :=
+    exists_pow_pointMaximalIdeal_le_ker_and_surjective p.val hfg
   let N : S → ℕ := fun p ↦ Classical.choose (hspec p)
-  have hN_le (p : S) : pointMaximalIdeal p.1 ^ N p ≤ K_ideal p :=
+  have hN_le (p : S) : pointMaximalIdeal p.val ^ N p ≤ K_ideal p :=
     (Classical.choose_spec (hspec p)).2.1
-  have hsurj (p : S) : Function.Surjective (stalkQuotAlgHom p.1 f g) :=
+  have hsurj (p : S) : Function.Surjective (stalkQuotAlgHom p.val f g) :=
     (Classical.choose_spec (hspec p)).2.2
   have hiInf : ⨅ p : S, K_ideal p = Ideal.span {f, g} := by
     rw [← iInf_ker_stalkQuotAlgHom_eq_span_pair S hS]
     refine le_antisymm (le_iInf fun p ↦ le_iInf fun hp ↦ iInf_le K_ideal ⟨p, hp⟩)
       (le_iInf fun ⟨p, hp⟩ ↦ iInf₂_le p hp)
   have hcop : Pairwise (Function.onFun IsCoprime K_ideal) := fun p q hpq ↦ by
-    have hpt : p.1 ≠ q.1 := fun h ↦ hpq (Subtype.ext h)
-    have hmax_ne : pointMaximalIdeal p.1 ≠ pointMaximalIdeal q.1 := fun heq ↦ hpt <| by
+    have hpt : p.val ≠ q.val := fun h ↦ hpq (Subtype.ext h)
+    have hmax_ne : pointMaximalIdeal p.val ≠ pointMaximalIdeal q.val := fun heq ↦ hpt <| by
       ext i
-      have hmem : X i - C (p.1 i) ∈ pointMaximalIdeal q.1 := heq ▸ (by simp)
+      have hmem : X i - C (p.val i) ∈ pointMaximalIdeal q.val := heq ▸ (by simp)
       rw [mem_pointMaximalIdeal_iff, eval_sub, eval_X, eval_C, sub_eq_zero] at hmem
       exact hmem.symm
-    have hcop_max : IsCoprime (pointMaximalIdeal p.1) (pointMaximalIdeal q.1) :=
+    have hcop_max : IsCoprime (pointMaximalIdeal p.val) (pointMaximalIdeal q.val) :=
       Ideal.isCoprime_iff_sup_eq.mpr
-        (Ideal.IsMaximal.coprime_of_ne (pointMaximalIdeal_isMaximal p.1)
-          (pointMaximalIdeal_isMaximal q.1) hmax_ne)
+        (Ideal.IsMaximal.coprime_of_ne (pointMaximalIdeal_isMaximal p.val)
+          (pointMaximalIdeal_isMaximal q.val) hmax_ne)
     rw [Function.onFun, Ideal.isCoprime_iff_sup_eq, ← top_le_iff]
     rw [← (Ideal.isCoprime_iff_sup_eq.mp (hcop_max.pow (m := N p) (n := N q)))]
     exact sup_le_sup (hN_le p) (hN_le q)
@@ -332,16 +342,16 @@ theorem finrank_quotient_span_pair_eq_sum_affineIntersectionMult [IsAlgClosed K]
           r • Ideal.Quotient.mk (K_ideal p) y
         rw [hR, Algebra.smul_def, MvPolynomial.algebraMap_eq, map_mul] }
   have hfin (p : S) : Module.Finite K (R ⧸ K_ideal p) :=
-    have := finiteDimensional_localQuotient_of_isRelPrime p.1 hfg
+    have := finiteDimensional_localQuotient_of_isRelPrime p.val hfg
     Module.Finite.equiv (Ideal.quotientKerAlgEquivOfSurjective (hsurj p)).symm.toLinearEquiv
-  have heq_dim (p : S) : Module.finrank K (R ⧸ K_ideal p) = affineIntersectionMult K p.1 f g := by
+  have heq_dim (p : S) : Module.finrank K (R ⧸ K_ideal p) = affineIntersectionMult K p.val f g := by
     rw [affineIntersectionMult_def]
     exact (Ideal.quotientKerAlgEquivOfSurjective (hsurj p)).toLinearEquiv.finrank_eq
   calc
     Module.finrank K (R ⧸ Ideal.span {f, g})
       = Module.finrank K (∀ p : S, R ⧸ K_ideal p) := eLin.finrank_eq
     _ = ∑ p : S, Module.finrank K (R ⧸ K_ideal p) := Module.finrank_pi_fintype K
-    _ = ∑ p : S, affineIntersectionMult K p.1 f g := Finset.sum_congr rfl fun p _ ↦ heq_dim p
+    _ = ∑ p : S, affineIntersectionMult K p.val f g := Finset.sum_congr rfl fun p _ ↦ heq_dim p
     _ = ∑ p ∈ S, affineIntersectionMult K p f g :=
       Finset.sum_coe_sort S fun p ↦ affineIntersectionMult K p f g
 
@@ -396,12 +406,12 @@ private lemma finrank_koszulQuot_eq_mul {d e n : ℕ} (hd : 0 < d) (he : 0 < e) 
   obtain ⟨hF0, hG0⟩ := ne_zero_of_isHomogeneous_pos_isRelPrime hd he hF hG hFG
   let S (m : ℕ) := homogeneousSubmodule (Fin 3) K m
   let φ : S (n - d) × S (n - e) →ₗ[K] S n :=
-    { toFun := fun ⟨A, B⟩ ↦ ⟨A.1 * F + B.1 * G, (mem_homogeneousSubmodule n _).mpr (by
-        have hA : (A.1 * F).IsHomogeneous n := by
-          have := ((mem_homogeneousSubmodule (n - d) A.1).mp A.2).mul hF
+    { toFun := fun ⟨A, B⟩ ↦ ⟨A.val * F + B.val * G, (mem_homogeneousSubmodule n _).mpr (by
+        have hA : (A.val * F).IsHomogeneous n := by
+          have := ((mem_homogeneousSubmodule (n - d) A.val).mp A.property).mul hF
           rwa [Nat.sub_add_cancel (by omega)] at this
-        have hB : (B.1 * G).IsHomogeneous n := by
-          have := ((mem_homogeneousSubmodule (n - e) B.1).mp B.2).mul hG
+        have hB : (B.val * G).IsHomogeneous n := by
+          have := ((mem_homogeneousSubmodule (n - e) B.val).mp B.property).mul hG
           rwa [Nat.sub_add_cancel (by omega)] at this
         exact hA.add hB)⟩
       map_add' := fun _ _ ↦ Subtype.ext (by simp only [Submodule.coe_add]; ring)
@@ -414,9 +424,9 @@ private lemma finrank_koszulQuot_eq_mul {d e n : ℕ} (hd : 0 < d) (he : 0 < e) 
     refine ⟨?_, fun hPmem ↦ ?_⟩
     · rintro ⟨⟨A, B⟩, hAB⟩
       change P ∈ Ideal.span {F, G}
-      have hPeq : A.1 * F + B.1 * G = P := congrArg Subtype.val hAB
+      have hPeq : A.val * F + B.val * G = P := congrArg Subtype.val hAB
       rw [← hPeq]
-      exact Ideal.mem_span_pair.mpr ⟨A.1, B.1, rfl⟩
+      exact Ideal.mem_span_pair.mpr ⟨A.val, B.val, rfl⟩
     · obtain ⟨A, B, hAB⟩ := Ideal.mem_span_pair.mp (hPmem : P ∈ Ideal.span {F, G})
       change A * F + B * G = P at hAB
       have hhom := congrArg (homogeneousComponent n) hAB.symm
@@ -430,11 +440,11 @@ private lemma finrank_koszulQuot_eq_mul {d e n : ℕ} (hd : 0 < d) (he : 0 < e) 
         Subtype.ext hhom.symm⟩
   let ι : S (n - d - e) →ₗ[K] S (n - d) × S (n - e) :=
     { toFun := fun C ↦
-        (⟨C.1 * G, (mem_homogeneousSubmodule (n - d) _).mpr (by
-            have := ((mem_homogeneousSubmodule (n - d - e) C.1).mp C.2).mul hG
+        (⟨C.val * G, (mem_homogeneousSubmodule (n - d) _).mpr (by
+            have := ((mem_homogeneousSubmodule (n - d - e) C.val).mp C.property).mul hG
             rwa [Nat.sub_add_cancel (by omega)] at this)⟩,
-         ⟨-(C.1 * F), (mem_homogeneousSubmodule (n - e) _).mpr (by
-            have := (((mem_homogeneousSubmodule (n - d - e) C.1).mp C.2).mul hF).neg
+         ⟨-(C.val * F), (mem_homogeneousSubmodule (n - e) _).mpr (by
+            have := (((mem_homogeneousSubmodule (n - d - e) C.val).mp C.property).mul hF).neg
             rwa [show n - d - e + d = n - e by omega] at this)⟩)
       map_add' := fun _ _ ↦ Prod.ext
         (Subtype.ext (by simp only [Prod.fst_add, Submodule.coe_add]; ring))
@@ -445,7 +455,7 @@ private lemma finrank_koszulQuot_eq_mul {d e n : ℕ} (hd : 0 < d) (he : 0 < e) 
         (Subtype.ext (by
           simp only [Prod.smul_snd, SetLike.val_smul, Algebra.smul_def, RingHom.id_apply]; ring)) }
   have hinj_ι : Function.Injective ι := fun C₁ C₂ hC ↦ Subtype.ext <| by
-    have h1 := congrArg (fun p : S (n - d) × S (n - e) ↦ p.1.1) hC
+    have h1 := congrArg (fun p : S (n - d) × S (n - e) ↦ p.1.val) hC
     exact mul_right_cancel₀ hG0 h1
   have hker_φ : LinearMap.ker φ = LinearMap.range ι := by
     ext ⟨⟨A, hA⟩, ⟨B, hB⟩⟩
@@ -471,7 +481,7 @@ private lemma finrank_koszulQuot_eq_mul {d e n : ℕ} (hd : 0 < d) (he : 0 < e) 
     · rintro ⟨C, hC⟩
       rw [← hC, LinearMap.mem_ker]
       apply Subtype.ext
-      change (C.1 * G) * F + (-(C.1 * F)) * G = 0
+      change (C.val * G) * F + (-(C.val * F)) * G = 0
       ring
   have hrank_ι : Module.finrank K (LinearMap.ker φ) = Module.finrank K (S (n - d - e)) := by
     rw [hker_φ, LinearMap.finrank_range_of_inj hinj_ι]
@@ -493,8 +503,8 @@ private lemma finrank_koszulQuot_eq_mul {d e n : ℕ} (hd : 0 < d) (he : 0 < e) 
 
 private def mulXTwoHom (m : ℕ) :
     homogeneousSubmodule (Fin 3) K m →ₗ[K] homogeneousSubmodule (Fin 3) K (m + 1) where
-  toFun P := ⟨P.1 * X 2, (mem_homogeneousSubmodule (m + 1) _).mpr
-    (((mem_homogeneousSubmodule m P.1).mp P.2).mul (isHomogeneous_X K (2 : Fin 3)))⟩
+  toFun P := ⟨P.val * X 2, (mem_homogeneousSubmodule (m + 1) _).mpr
+    (((mem_homogeneousSubmodule m P.val).mp P.property).mul (isHomogeneous_X K (2 : Fin 3)))⟩
   map_add' _ _ := Subtype.ext (by simp only [Submodule.coe_add]; ring)
   map_smul' r _ := Subtype.ext (by
     simp only [SetLike.val_smul, Algebra.smul_def, RingHom.id_apply]; ring)
@@ -502,12 +512,13 @@ private def mulXTwoHom (m : ℕ) :
 private def mulXTwoKoszul (F G : MvPolynomial (Fin 3) K) (m : ℕ) :
     koszulQuot F G m →ₗ[K] koszulQuot F G (m + 1) :=
   Submodule.mapQ (koszulSubmodule F G m) (koszulSubmodule F G (m + 1)) (mulXTwoHom m)
-    fun P hP ↦ by change P.1 * X 2 ∈ Ideal.span {F, G}; exact Ideal.mul_mem_right (X 2) _ hP
+    fun P hP ↦ by change P.val * X 2 ∈ Ideal.span {F, G}; exact Ideal.mul_mem_right (X 2) _ hP
 
 private def mulXTwoPowHom (n k : ℕ) :
     homogeneousSubmodule (Fin 3) K n →ₗ[K] homogeneousSubmodule (Fin 3) K (n + k) where
-  toFun P := ⟨P.1 * X 2 ^ k, (mem_homogeneousSubmodule (n + k) _).mpr
-    (((mem_homogeneousSubmodule n P.1).mp P.2).mul (isHomogeneous_X_pow (R := K) (2 : Fin 3) k))⟩
+  toFun P := ⟨P.val * X 2 ^ k, (mem_homogeneousSubmodule (n + k) _).mpr
+    (((mem_homogeneousSubmodule n P.val).mp P.property).mul (isHomogeneous_X_pow (R :=
+        K) (2 : Fin 3) k))⟩
   map_add' _ _ := Subtype.ext (by simp only [Submodule.coe_add]; ring)
   map_smul' r _ := Subtype.ext (by
     simp only [SetLike.val_smul, Algebra.smul_def, RingHom.id_apply]; ring)
@@ -516,7 +527,7 @@ private def mulXTwoPowKoszul (F G : MvPolynomial (Fin 3) K) (n k : ℕ) :
     koszulQuot F G n →ₗ[K] koszulQuot F G (n + k) :=
   Submodule.mapQ (koszulSubmodule F G n) (koszulSubmodule F G (n + k)) (mulXTwoPowHom n k)
     fun P hP ↦ by
-      change P.1 * X 2 ^ k ∈ Ideal.span {F, G}; exact Ideal.mul_mem_right (X 2 ^ k) _ hP
+      change P.val * X 2 ^ k ∈ Ideal.span {F, G}; exact Ideal.mul_mem_right (X 2 ^ k) _ hP
 
 private lemma restrictCoordZero_rename_succAbove (i : Fin 3) (q : MvPolynomial (Fin 2) K) :
     TauCeti.restrictCoordZero i (rename i.succAbove q) = q := by
@@ -923,8 +934,10 @@ theorem projective_bezout_sum [IsAlgClosed K] {d e : ℕ} {F G : MvPolynomial (F
     rw [Set.eq_empty_iff_forall_notMem]
     rintro Q ⟨⟨hQF', hQG'⟩, hQX2⟩
     let P := generalLinearProjectivizationEquiv K M Q
-    have hPF : P ∈ F.projectiveZeroSet K := (projectiveZeroSetLinearSubstEquiv K M F ⟨Q, hQF'⟩).2
-    have hPG : P ∈ G.projectiveZeroSet K := (projectiveZeroSetLinearSubstEquiv K M G ⟨Q, hQG'⟩).2
+    have hPF : P ∈ F.projectiveZeroSet K :=
+        (projectiveZeroSetLinearSubstEquiv K M F ⟨Q, hQF'⟩).property
+    have hPG : P ∈ G.projectiveZeroSet K :=
+        (projectiveZeroSetLinearSubstEquiv K M G ⟨Q, hQG'⟩).property
     have hPS : P ∈ S := (hS P).mpr ⟨hPF, hPG⟩
     have hne : Minv_mat *ᵥ P.rep ≠ 0 := fun h0 ↦ P.rep_ne_zero <| by
       have h1 := congrArg (M_mat *ᵥ ·) h0
@@ -948,12 +961,12 @@ theorem projective_bezout_sum [IsAlgClosed K] {d e : ℕ} {F G : MvPolynomial (F
     constructor
     · rintro ⟨P, hPS, rfl⟩
       obtain ⟨hPF, hPG⟩ := (hS P).mp hPS
-      exact ⟨((projectiveZeroSetLinearSubstEquiv K M F).symm ⟨P, hPF⟩).2,
-        ((projectiveZeroSetLinearSubstEquiv K M G).symm ⟨P, hPG⟩).2⟩
+      exact ⟨((projectiveZeroSetLinearSubstEquiv K M F).symm ⟨P, hPF⟩).property,
+        ((projectiveZeroSetLinearSubstEquiv K M G).symm ⟨P, hPG⟩).property⟩
     · rintro ⟨hQF', hQG'⟩
       refine ⟨generalLinearProjectivizationEquiv K M Q, (hS _).mpr
-        ⟨(projectiveZeroSetLinearSubstEquiv K M F ⟨Q, hQF'⟩).2,
-         (projectiveZeroSetLinearSubstEquiv K M G ⟨Q, hQG'⟩).2⟩, ?_⟩
+        ⟨(projectiveZeroSetLinearSubstEquiv K M F ⟨Q, hQF'⟩).property,
+         (projectiveZeroSetLinearSubstEquiv K M G ⟨Q, hQG'⟩).property⟩, ?_⟩
       rw [hinv_symm, Equiv.symm_apply_apply]
   have hQ2 : ∀ Q ∈ S', Q.rep 2 ≠ 0 := fun Q hQ hQ0 ↦ by
     have hQX2 : Q ∈ (X (2 : Fin 3) : MvPolynomial (Fin 3) K).projectiveZeroSet K := by

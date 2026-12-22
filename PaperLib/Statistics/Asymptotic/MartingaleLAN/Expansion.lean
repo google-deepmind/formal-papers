@@ -28,6 +28,11 @@ conditional-unbiasedness sharpness witnesses on `(ℕ → ℝ)` with
 * `ProbabilityTheory.exists_martingaleLAN_rademacher_witness`,
   `ProbabilityTheory.exists_not_martingaleLAN_uncentered_likelihood_counterexample`: non-vacuity
   and Display-(5)-sharpness witnesses.
+
+## References
+
+* Ramon van den Akker, Bas J. M. Werker, Bo Zhou, *Local Asymptotic Normality for Multi-Armed
+  Bandits*, arXiv:2512.12192 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -407,8 +412,8 @@ theorem tendsto_measureReal_sum_log_sub_quad_of_martingaleDiff
         (gt_mem_nhds (by positivity : 0 < ζ / 5))] with n h1 h2 h3 h4 h5
     rw [Real.dist_eq, sub_zero, abs_of_nonneg measureReal_nonneg]
     have hae : ∀ᵐ ω ∂P n, ∀ j : Fin (k n),
-        0 ≤ L n j.1 ω ∧ Real.sqrt (L n j.1 ω) = 1 + (ξ n j.1 ω + R n j.1 ω) / 2 :=
-      eventually_all.mpr fun j ↦ (hL_nn n j.1 j.2).and (hsqrt n j.1 j.2)
+        0 ≤ L n j.val ω ∧ Real.sqrt (L n j.val ω) = 1 + (ξ n j.val ω + R n j.val ω) / 2 :=
+      eventually_all.mpr fun j ↦ (hL_nn n j.val j.isLt).and (hsqrt n j.val j.isLt)
     let B₁ := {ω | (1 / 4 : ℝ) ≤ (Finset.range (k n)).fold max (0 : ℝ) (fun j ↦ |ξ n j ω|)}
     let B₂ := {ω | (1 / 4 : ℝ) ≤ (Finset.range (k n)).fold max (0 : ℝ) (fun j ↦ |R n j ω|)}
     let B₃ := {ω | 2 * (δ / 3) ≤ ∑ j ∈ Finset.range (k n), |ξ n j ω * R n j ω|}
@@ -467,9 +472,9 @@ theorem tendsto_measureReal_sum_log_sub_quad_of_martingaleDiff
     refine squeeze_zero (fun _ ↦ measureReal_nonneg) (fun n ↦ ?_) (hR_cond δ hδ)
     refine ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono_ae ?_)
     have hall : ∀ j : Fin (k n), ∀ᵐ ω ∂P n,
-        ((P n)[fun ω' ↦ R_c n j.1 ω' ^ 2 | ℱ n j.1]) ω ≤
-          ((P n)[fun ω' ↦ R n j.1 ω' ^ 2 | ℱ n j.1]) ω := fun j ↦
-      condExp_sub_condExp_sq_ae_le ((ℱ n).le j.1) (hR_mem n j.1 j.2)
+        ((P n)[fun ω' ↦ R_c n j.val ω' ^ 2 | ℱ n j.val]) ω ≤
+          ((P n)[fun ω' ↦ R n j.val ω' ^ 2 | ℱ n j.val]) ω := fun j ↦
+      condExp_sub_condExp_sq_ae_le ((ℱ n).le j.val) (hR_mem n j.val j.isLt)
     filter_upwards [eventually_all.mpr hall] with ω hω hle
     change δ ≤ rowPredictableQuadVar R_c ℱ k P n ω at hle
     rw [rowPredictableQuadVar_def] at hle
@@ -486,23 +491,23 @@ theorem tendsto_measureReal_sum_log_sub_quad_of_martingaleDiff
       (gt_mem_nhds (half_pos hζ))] with n hnM hnR
     rw [Real.dist_eq, sub_zero, abs_of_nonneg measureReal_nonneg]
     have hstep (j : Fin (k n)) : ∀ᵐ ω ∂P n,
-        |((P n)[fun ω' ↦ ξ n j.1 ω' * R n j.1 ω' | ℱ n j.1]) ω| ≤
-          (t / 2) * ((P n)[fun ω' ↦ ξ n j.1 ω' ^ 2 | ℱ n j.1]) ω +
-          (1 / (2 * t)) * ((P n)[fun ω' ↦ R n j.1 ω' ^ 2 | ℱ n j.1]) ω := by
-      have hξR_int : Integrable (fun ω' ↦ ξ n j.1 ω' * R n j.1 ω') (P n) :=
-        (hξ.memLp n j.2).integrable_mul (hR_mem n j.1 j.2)
+        |((P n)[fun ω' ↦ ξ n j.val ω' * R n j.val ω' | ℱ n j.val]) ω| ≤
+          (t / 2) * ((P n)[fun ω' ↦ ξ n j.val ω' ^ 2 | ℱ n j.val]) ω +
+          (1 / (2 * t)) * ((P n)[fun ω' ↦ R n j.val ω' ^ 2 | ℱ n j.val]) ω := by
+      have hξR_int : Integrable (fun ω' ↦ ξ n j.val ω' * R n j.val ω') (P n) :=
+        (hξ.memLp n j.isLt).integrable_mul (hR_mem n j.val j.isLt)
       have hrhs_int : Integrable
-          (((t / 2) • fun ω' ↦ ξ n j.1 ω' ^ 2) +
-            ((1 / (2 * t)) • fun ω' ↦ R n j.1 ω' ^ 2)) (P n) :=
-        ((hξ.integrable_sq n j.2).smul (t / 2)).add ((hR_int n j.2).smul (1 / (2 * t)))
-      have hmono := condExp_mono (m := ℱ n j.1) hξR_int.abs hrhs_int
+          (((t / 2) • fun ω' ↦ ξ n j.val ω' ^ 2) +
+            ((1 / (2 * t)) • fun ω' ↦ R n j.val ω' ^ 2)) (P n) :=
+        ((hξ.integrable_sq n j.isLt).smul (t / 2)).add ((hR_int n j.isLt).smul (1 / (2 * t)))
+      have hmono := condExp_mono (m := ℱ n j.val) hξR_int.abs hrhs_int
         (.of_forall fun _ ↦ abs_mul_le_young_ml ht)
-      filter_upwards [abs_condExp_ae_le_condExp_abs (μ := P n) (m := ℱ n j.1)
-          (fun ω' ↦ ξ n j.1 ω' * R n j.1 ω'), hmono,
-        condExp_add ((hξ.integrable_sq n j.2).smul (t / 2))
-          ((hR_int n j.2).smul (1 / (2 * t))) (ℱ n j.1),
-        condExp_smul (μ := P n) (t / 2) (fun ω' ↦ ξ n j.1 ω' ^ 2) (ℱ n j.1),
-        condExp_smul (μ := P n) (1 / (2 * t)) (fun ω' ↦ R n j.1 ω' ^ 2) (ℱ n j.1)]
+      filter_upwards [abs_condExp_ae_le_condExp_abs (μ := P n) (m := ℱ n j.val)
+          (fun ω' ↦ ξ n j.val ω' * R n j.val ω'), hmono,
+        condExp_add ((hξ.integrable_sq n j.isLt).smul (t / 2))
+          ((hR_int n j.isLt).smul (1 / (2 * t))) (ℱ n j.val),
+        condExp_smul (μ := P n) (t / 2) (fun ω' ↦ ξ n j.val ω' ^ 2) (ℱ n j.val),
+        condExp_smul (μ := P n) (1 / (2 * t)) (fun ω' ↦ R n j.val ω' ^ 2) (ℱ n j.val)]
         with ω habs hm hadd hsm1 hsm2
       simp only [Pi.add_apply] at hadd
       simp only [Pi.smul_apply, smul_eq_mul] at hsm1 hsm2
@@ -545,52 +550,52 @@ theorem tendsto_measureReal_sum_log_sub_quad_of_martingaleDiff
       atTop (𝓝 0) := by
     intro δ hδ
     have hce_id (n : ℕ) (j : Fin (k n)) : ∀ᵐ ω ∂P n,
-        ((P n)[L n j.1 | ℱ n j.1]) ω - 1 =
-          ((P n)[R n j.1 | ℱ n j.1]) ω +
-          (1 / 4 : ℝ) * ((P n)[fun ω' ↦ ξ n j.1 ω' ^ 2 | ℱ n j.1]) ω +
-          (1 / 2 : ℝ) * ((P n)[fun ω' ↦ ξ n j.1 ω' * R n j.1 ω' | ℱ n j.1]) ω +
-          (1 / 4 : ℝ) * ((P n)[fun ω' ↦ R n j.1 ω' ^ 2 | ℱ n j.1]) ω := by
-      have hL_eq_ae : L n j.1 =ᵐ[P n]
-          (((fun _ : Ω n ↦ (1 : ℝ)) + ξ n j.1) + R n j.1) +
-            (((fun ω ↦ (1 / 4 : ℝ) * ξ n j.1 ω ^ 2) +
-              (fun ω ↦ (1 / 2 : ℝ) * (ξ n j.1 ω * R n j.1 ω))) +
-              (fun ω ↦ (1 / 4 : ℝ) * R n j.1 ω ^ 2)) := by
-        filter_upwards [hL_nn n j.1 j.2, hsqrt n j.1 j.2] with ω hnn hsq
+        ((P n)[L n j.val | ℱ n j.val]) ω - 1 =
+          ((P n)[R n j.val | ℱ n j.val]) ω +
+          (1 / 4 : ℝ) * ((P n)[fun ω' ↦ ξ n j.val ω' ^ 2 | ℱ n j.val]) ω +
+          (1 / 2 : ℝ) * ((P n)[fun ω' ↦ ξ n j.val ω' * R n j.val ω' | ℱ n j.val]) ω +
+          (1 / 4 : ℝ) * ((P n)[fun ω' ↦ R n j.val ω' ^ 2 | ℱ n j.val]) ω := by
+      have hL_eq_ae : L n j.val =ᵐ[P n]
+          (((fun _ : Ω n ↦ (1 : ℝ)) + ξ n j.val) + R n j.val) +
+            (((fun ω ↦ (1 / 4 : ℝ) * ξ n j.val ω ^ 2) +
+              (fun ω ↦ (1 / 2 : ℝ) * (ξ n j.val ω * R n j.val ω))) +
+              (fun ω ↦ (1 / 4 : ℝ) * R n j.val ω ^ 2)) := by
+        filter_upwards [hL_nn n j.val j.isLt, hsqrt n j.val j.isLt] with ω hnn hsq
         simp only [Pi.add_apply]
-        have h1 : L n j.1 ω = (1 + (ξ n j.1 ω + R n j.1 ω) / 2) ^ 2 := by
+        have h1 : L n j.val ω = (1 + (ξ n j.val ω + R n j.val ω) / 2) ^ 2 := by
           rw [← hsq, Real.sq_sqrt hnn]
         rw [h1]; ring
       have hint1 : Integrable (fun _ : Ω n ↦ (1 : ℝ)) (P n) := integrable_const 1
-      have hint_ξ : Integrable (ξ n j.1) (P n) := hξ.integrable n j.2
-      have hint_R : Integrable (R n j.1) (P n) := (hR_mem n j.1 j.2).integrable one_le_two
-      have hint_ξ2 : Integrable (fun ω ↦ (1 / 4 : ℝ) * ξ n j.1 ω ^ 2) (P n) :=
-        (hξ.integrable_sq n j.2).const_mul _
-      have hint_ξR : Integrable (fun ω ↦ (1 / 2 : ℝ) * (ξ n j.1 ω * R n j.1 ω)) (P n) :=
-        ((hξ.memLp n j.2).integrable_mul (hR_mem n j.1 j.2)).const_mul _
-      have hint_R2 : Integrable (fun ω ↦ (1 / 4 : ℝ) * R n j.1 ω ^ 2) (P n) :=
-        (hR_int n j.2).const_mul _
-      have hce_1 : (P n)[fun _ : Ω n ↦ (1 : ℝ) | ℱ n j.1] = fun _ ↦ 1 :=
-        condExp_const ((ℱ n).le j.1) 1
-      filter_upwards [condExp_congr_ae (m := ℱ n j.1) hL_eq_ae,
-        condExp_add ((hint1.add hint_ξ).add hint_R) ((hint_ξ2.add hint_ξR).add hint_R2) (ℱ n j.1),
-        condExp_add (hint1.add hint_ξ) hint_R (ℱ n j.1),
-        condExp_add hint1 hint_ξ (ℱ n j.1),
-        condExp_add (hint_ξ2.add hint_ξR) hint_R2 (ℱ n j.1),
-        condExp_add hint_ξ2 hint_ξR (ℱ n j.1),
-        condExp_smul (μ := P n) (1 / 4 : ℝ) (fun ω ↦ ξ n j.1 ω ^ 2) (ℱ n j.1),
-        condExp_smul (μ := P n) (1 / 2 : ℝ) (fun ω ↦ ξ n j.1 ω * R n j.1 ω) (ℱ n j.1),
-        condExp_smul (μ := P n) (1 / 4 : ℝ) (fun ω ↦ R n j.1 ω ^ 2) (ℱ n j.1),
-        hξ.condExp_ae_eq_zero n j.2] with ω hc ha1 ha2 ha3 ha4 ha5 hs1 hs2 hs3 hξ0
+      have hint_ξ : Integrable (ξ n j.val) (P n) := hξ.integrable n j.isLt
+      have hint_R : Integrable (R n j.val) (P n) := (hR_mem n j.val j.isLt).integrable one_le_two
+      have hint_ξ2 : Integrable (fun ω ↦ (1 / 4 : ℝ) * ξ n j.val ω ^ 2) (P n) :=
+        (hξ.integrable_sq n j.isLt).const_mul _
+      have hint_ξR : Integrable (fun ω ↦ (1 / 2 : ℝ) * (ξ n j.val ω * R n j.val ω)) (P n) :=
+        ((hξ.memLp n j.isLt).integrable_mul (hR_mem n j.val j.isLt)).const_mul _
+      have hint_R2 : Integrable (fun ω ↦ (1 / 4 : ℝ) * R n j.val ω ^ 2) (P n) :=
+        (hR_int n j.isLt).const_mul _
+      have hce_1 : (P n)[fun _ : Ω n ↦ (1 : ℝ) | ℱ n j.val] = fun _ ↦ 1 :=
+        condExp_const ((ℱ n).le j.val) 1
+      filter_upwards [condExp_congr_ae (m := ℱ n j.val) hL_eq_ae,
+        condExp_add ((hint1.add hint_ξ).add hint_R) ((hint_ξ2.add hint_ξR).add hint_R2) (ℱ n j.val),
+        condExp_add (hint1.add hint_ξ) hint_R (ℱ n j.val),
+        condExp_add hint1 hint_ξ (ℱ n j.val),
+        condExp_add (hint_ξ2.add hint_ξR) hint_R2 (ℱ n j.val),
+        condExp_add hint_ξ2 hint_ξR (ℱ n j.val),
+        condExp_smul (μ := P n) (1 / 4 : ℝ) (fun ω ↦ ξ n j.val ω ^ 2) (ℱ n j.val),
+        condExp_smul (μ := P n) (1 / 2 : ℝ) (fun ω ↦ ξ n j.val ω * R n j.val ω) (ℱ n j.val),
+        condExp_smul (μ := P n) (1 / 4 : ℝ) (fun ω ↦ R n j.val ω ^ 2) (ℱ n j.val),
+        hξ.condExp_ae_eq_zero n j.isLt] with ω hc ha1 ha2 ha3 ha4 ha5 hs1 hs2 hs3 hξ0
       simp only [Pi.add_apply] at ha1 ha2 ha3 ha4 ha5
       simp only [Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hs1 hs2 hs3 hξ0
-      change ((P n)[(1 / 4 : ℝ) • fun ω' ↦ ξ n j.1 ω' ^ 2 | ℱ n j.1]) ω = _ at hs1
-      change ((P n)[(1 / 2 : ℝ) • fun ω' ↦ ξ n j.1 ω' * R n j.1 ω' | ℱ n j.1]) ω = _ at hs2
-      change ((P n)[(1 / 4 : ℝ) • fun ω' ↦ R n j.1 ω' ^ 2 | ℱ n j.1]) ω = _ at hs3
+      change ((P n)[(1 / 4 : ℝ) • fun ω' ↦ ξ n j.val ω' ^ 2 | ℱ n j.val]) ω = _ at hs1
+      change ((P n)[(1 / 2 : ℝ) • fun ω' ↦ ξ n j.val ω' * R n j.val ω' | ℱ n j.val]) ω = _ at hs2
+      change ((P n)[(1 / 4 : ℝ) • fun ω' ↦ R n j.val ω' ^ 2 | ℱ n j.val]) ω = _ at hs3
       rw [hc, ha1, ha2, ha3, ha4, ha5, hce_1, hξ0]
-      change (1 + 0 + ((P n)[R n j.1 | ℱ n j.1]) ω +
-          ((((P n)[(1 / 4 : ℝ) • fun ω' ↦ ξ n j.1 ω' ^ 2 | ℱ n j.1]) ω +
-            ((P n)[(1 / 2 : ℝ) • fun ω' ↦ ξ n j.1 ω' * R n j.1 ω' | ℱ n j.1]) ω) +
-            ((P n)[(1 / 4 : ℝ) • fun ω' ↦ R n j.1 ω' ^ 2 | ℱ n j.1]) ω)) - 1 = _
+      change (1 + 0 + ((P n)[R n j.val | ℱ n j.val]) ω +
+          ((((P n)[(1 / 4 : ℝ) • fun ω' ↦ ξ n j.val ω' ^ 2 | ℱ n j.val]) ω +
+            ((P n)[(1 / 2 : ℝ) • fun ω' ↦ ξ n j.val ω' * R n j.val ω' | ℱ n j.val]) ω) +
+            ((P n)[(1 / 4 : ℝ) • fun ω' ↦ R n j.val ω' ^ 2 | ℱ n j.val]) ω)) - 1 = _
       rw [hs1, hs2, hs3]
       ring
     rw [Metric.tendsto_nhds]; intro ζ hζ
@@ -605,7 +610,7 @@ theorem tendsto_measureReal_sum_log_sub_quad_of_martingaleDiff
         (gt_mem_nhds (by positivity : 0 < ζ / 5))] with n h1 h2 h3 h4 h5
     rw [Real.dist_eq, sub_zero, abs_of_nonneg measureReal_nonneg]
     have hR2_nn : ∀ᵐ ω ∂P n, ∀ j : Fin (k n),
-        0 ≤ ((P n)[fun ω' ↦ R n j.1 ω' ^ 2 | ℱ n j.1]) ω :=
+        0 ≤ ((P n)[fun ω' ↦ R n j.val ω' ^ 2 | ℱ n j.val]) ω :=
       eventually_all.mpr fun j ↦ condExp_nonneg (.of_forall fun _ ↦ sq_nonneg _)
     let B₁ := {ω | δ / 5 ≤ |∑ j ∈ Finset.range (k n), (R n j ω - ((P n)[R n j | ℱ n j]) ω)|}
     let B₂ := {ω | δ / 5 ≤ |∑ j ∈ Finset.range (k n), (1 - ((P n)[L n j | ℱ n j]) ω)|}
@@ -787,10 +792,10 @@ theorem tendsto_measureReal_sum_log_sub_quad_multivariate {ι : Type*} [Fintype 
   have hV_eq_cov (n : ℕ) : rowPredictableQuadVar ξ ℱ k P n =ᵐ[P n]
       fun ω ↦ ⟪u n, (rowPredictableCovMatrix S ℱ k P n ω).toEuclideanLin (u n)⟫ := by
     have hquad (j : Fin (k n)) : ∀ᵐ ω ∂P n,
-        ((P n)[fun ω' ↦ ξ n j.1 ω' ^ 2 | ℱ n j.1]) ω =
+        ((P n)[fun ω' ↦ ξ n j.val ω' ^ 2 | ℱ n j.val]) ω =
           ∑ a : ι, ∑ b : ι, u n a * u n b *
-            ((P n)[fun ω' ↦ S n j.1 ω' a * S n j.1 ω' b | ℱ n j.1]) ω := by
-      filter_upwards [hS.condExp_inner_sq_ae_eq (u n) n j.2] with ω hω
+            ((P n)[fun ω' ↦ S n j.val ω' a * S n j.val ω' b | ℱ n j.val]) ω := by
+      filter_upwards [hS.condExp_inner_sq_ae_eq (u n) n j.isLt] with ω hω
       simpa only [ξ, real_inner_comm (u n)] using hω
     filter_upwards [eventually_all.mpr hquad] with ω hω
     rw [rowPredictableQuadVar_def, hlin_quad]
@@ -1008,14 +1013,14 @@ private lemma radArray_props :
   have hV_ae (n : ℕ) : rowPredictableQuadVar radArray (fun _ ↦ radFiltration) (fun n ↦ n + 4)
       (fun _ ↦ radProbMeasure) n =ᵐ[radProbMeasure] fun _ ↦ 1 := by
     have hall : ∀ j : Fin (n + 4), ∀ᵐ ω ∂radProbMeasure,
-        (radProbMeasure[fun ω' ↦ radArray n j.1 ω' ^ 2 | radFiltration j.1]) ω =
+        (radProbMeasure[fun ω' ↦ radArray n j.val ω' ^ 2 | radFiltration j.val]) ω =
           ((n : ℝ) + 4)⁻¹ := fun j ↦ by
-      have hsq : (fun ω' ↦ radArray n j.1 ω' ^ 2) =ᵐ[radProbMeasure] fun _ ↦ ((n : ℝ) + 4)⁻¹ :=
-        (hX_sq j.1).mono fun ω hω ↦ by
+      have hsq : (fun ω' ↦ radArray n j.val ω' ^ 2) =ᵐ[radProbMeasure] fun _ ↦ ((n : ℝ) + 4)⁻¹ :=
+        (hX_sq j.val).mono fun ω hω ↦ by
           dsimp only [radArray, radScale]
           rw [mul_pow, inv_pow, Real.sq_sqrt (by positivity), hω, mul_one]
-      filter_upwards [condExp_congr_ae (m := radFiltration j.1) hsq] with ω hω
-      rwa [condExp_const (radFiltration.le j.1)] at hω
+      filter_upwards [condExp_congr_ae (m := radFiltration j.val) hsq] with ω hω
+      rwa [condExp_const (radFiltration.le j.val)] at hω
     filter_upwards [eventually_all.mpr hall] with ω hω
     rw [rowPredictableQuadVar_def]
     calc ∑ j ∈ Finset.range (n + 4),
@@ -1122,20 +1127,20 @@ theorem exists_martingaleLAN_rademacher_witness :
       symm
       dsimp only
       have hR2_le (j : Fin (k n)) : ∀ᵐ ω ∂radProbMeasure,
-          (radProbMeasure[fun ω' ↦ R n j.1 ω' ^ 2 | radFiltration j.1]) ω ≤
+          (radProbMeasure[fun ω' ↦ R n j.val ω' ^ 2 | radFiltration j.val]) ω ≤
             (((n : ℝ) + 4)⁻¹) ^ 2 := by
-        have hpt : (fun ω' ↦ R n j.1 ω' ^ 2) ≤ᵐ[radProbMeasure] fun _ ↦ (((n : ℝ) + 4)⁻¹) ^ 2 :=
-          (hR_bound n j.1).mono fun ω hω ↦ by
+        have hpt : (fun ω' ↦ R n j.val ω' ^ 2) ≤ᵐ[radProbMeasure] fun _ ↦ (((n : ℝ) + 4)⁻¹) ^ 2 :=
+          (hR_bound n j.val).mono fun ω hω ↦ by
             dsimp only
-            rw [← sq_abs (R n j.1 ω)]
-            have h1 : |R n j.1 ω| ^ 2 ≤ (radScale n ^ 2) ^ 2 :=
+            rw [← sq_abs (R n j.val ω)]
+            have h1 : |R n j.val ω| ^ 2 ≤ (radScale n ^ 2) ^ 2 :=
               pow_le_pow_left₀ (abs_nonneg _) hω 2
             have hc4 : (radScale n ^ 2) ^ 2 = (((n : ℝ) + 4)⁻¹) ^ 2 := by
               dsimp [radScale]; rw [inv_pow, Real.sq_sqrt (by positivity)]
             linarith
-        filter_upwards [condExp_mono (hR_mem n j.2).integrable_sq (integrable_const _) hpt]
+        filter_upwards [condExp_mono (hR_mem n j.isLt).integrable_sq (integrable_const _) hpt]
           with ω hω
-        rwa [condExp_const (radFiltration.le j.1)] at hω
+        rwa [condExp_const (radFiltration.le j.val)] at hω
       have hae0 : {ω | δ ≤ ∑ j ∈ Finset.range (k n),
           (radProbMeasure[fun ω' ↦ R n j ω' ^ 2 | radFiltration j]) ω} =ᵐ[radProbMeasure]
           (∅ : Set (ℕ → ℝ)) := by
@@ -1156,14 +1161,14 @@ theorem exists_martingaleLAN_rademacher_witness :
       |∑ j ∈ Finset.range (k n), (1 - (radProbMeasure[L n j | radFiltration j]) ω)|})
       atTop (𝓝 0) := fun δ hδ ↦ by
     have hL_ce (n : ℕ) (j : Fin (k n)) :
-        radProbMeasure[L n j.1 | radFiltration j.1] =ᵐ[radProbMeasure] fun _ ↦ 1 := by
-      have heq : L n j.1 = (fun _ : ℕ → ℝ ↦ (1 : ℝ)) + radArray n j.1 := rfl
+        radProbMeasure[L n j.val | radFiltration j.val] =ᵐ[radProbMeasure] fun _ ↦ 1 := by
+      have heq : L n j.val = (fun _ : ℕ → ℝ ↦ (1 : ℝ)) + radArray n j.val := rfl
       rw [heq]
-      filter_upwards [condExp_add (integrable_const (1 : ℝ)) (hmda.integrable n j.2)
-          (radFiltration j.1),
-        hmda.condExp_ae_eq_zero n j.2] with ω ha h0
+      filter_upwards [condExp_add (integrable_const (1 : ℝ)) (hmda.integrable n j.isLt)
+          (radFiltration j.val),
+        hmda.condExp_ae_eq_zero n j.isLt] with ω ha h0
       simp only [Pi.add_apply, Pi.zero_apply] at ha h0
-      rw [ha, condExp_const (radFiltration.le j.1), h0, add_zero]
+      rw [ha, condExp_const (radFiltration.le j.val), h0, add_zero]
     refine tendsto_const_nhds.congr fun n ↦ ?_
     symm
     have hae0 : {ω | δ ≤ |∑ j ∈ Finset.range (k n),
@@ -1233,8 +1238,8 @@ theorem exists_not_martingaleLAN_uncentered_likelihood_counterexample :
           (1 / 2) * rowPredictableQuadVar radArray (fun _ ↦ radFiltration) k
             (fun _ ↦ radProbMeasure) n ω) - (1 / 4)|} =ᵐ[radProbMeasure]
         (∅ : Set (ℕ → ℝ)) := by
-      have hallX : ∀ᵐ ω ∂radProbMeasure, ∀ j : Fin (k n), (ω j.1) ^ 2 = 1 :=
-        eventually_all.mpr fun j ↦ hX_sq j.1
+      have hallX : ∀ᵐ ω ∂radProbMeasure, ∀ j : Fin (k n), (ω j.val) ^ 2 = 1 :=
+        eventually_all.mpr fun j ↦ hX_sq j.val
       filter_upwards [hallX, hV_ae n] with ω hX hV
       simp only [Set.mem_empty_iff_false, iff_false]; intro hle
       have hterm (j : ℕ) (hj : j ∈ Finset.range (k n)) :

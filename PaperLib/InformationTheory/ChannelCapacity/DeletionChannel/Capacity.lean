@@ -115,6 +115,8 @@ its asymptotic per-symbol capacity:
   *Problems of Information Transmission*, 1967, Zbl `0272.94010`.
 * Michael Mitzenmacher, "A survey of results for deletion channels and related synchronization
   channels", *Probability Surveys*, 2009, `doi:10.1214/08-ps141`.
+* Hassan Tavakoli, Thinh Nguyen, Bella Bose, *Combinatorial Capacity Bounds for the $q$-ary
+  Deletion Channel*, arXiv:2607.19559 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -146,9 +148,9 @@ private lemma binom_weight_nonneg (n k : ℕ) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p
 def binomialPMF (n : ℕ) (p : ℝ) (hp0 : 0 ≤ p) (hp1 : p ≤ 1) : PMF (Fin (n + 1)) :=
   PMF.ofFintype
     (fun k : Fin (n + 1) ↦
-      ENNReal.ofReal ((n.choose k.1 : ℝ) * p ^ k.1 * (1 - p) ^ (n - k.1)))
+      ENNReal.ofReal ((n.choose k.val : ℝ) * p ^ k.val * (1 - p) ^ (n - k.val)))
     (by
-      rw [← ENNReal.ofReal_sum_of_nonneg fun k _ ↦ binom_weight_nonneg n k.1 hp0 hp1,
+      rw [← ENNReal.ofReal_sum_of_nonneg fun k _ ↦ binom_weight_nonneg n k.val hp0 hp1,
         Fin.sum_univ_eq_sum_range (fun k ↦ (n.choose k : ℝ) * p ^ k * (1 - p) ^ (n - k)) (n + 1),
         sum_binom_weights, ENNReal.ofReal_one])
 
@@ -156,9 +158,9 @@ def binomialPMF (n : ℕ) (p : ℝ) (hp0 : 0 ≤ p) (hp1 : p ≤ 1) : PMF (Fin (
 lemma binomialPMF_def (n : ℕ) (p : ℝ) (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
     binomialPMF n p hp0 hp1 = PMF.ofFintype
       (fun k : Fin (n + 1) ↦
-        ENNReal.ofReal ((n.choose k.1 : ℝ) * p ^ k.1 * (1 - p) ^ (n - k.1)))
+        ENNReal.ofReal ((n.choose k.val : ℝ) * p ^ k.val * (1 - p) ^ (n - k.val)))
       (by
-        rw [← ENNReal.ofReal_sum_of_nonneg fun k _ ↦ binom_weight_nonneg n k.1 hp0 hp1,
+        rw [← ENNReal.ofReal_sum_of_nonneg fun k _ ↦ binom_weight_nonneg n k.val hp0 hp1,
           Fin.sum_univ_eq_sum_range (fun k ↦ (n.choose k : ℝ) * p ^ k * (1 - p) ^ (n - k))
             (n + 1),
           sum_binom_weights, ENNReal.ofReal_one]) := by
@@ -168,14 +170,14 @@ lemma binomialPMF_def (n : ℕ) (p : ℝ) (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
 @[simp, grind =]
 theorem binomialPMF_apply (n : ℕ) (p : ℝ) (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (k : Fin (n + 1)) :
     binomialPMF n p hp0 hp1 k =
-      ENNReal.ofReal ((n.choose k.1 : ℝ) * p ^ k.1 * (1 - p) ^ (n - k.1)) := by
+      ENNReal.ofReal ((n.choose k.val : ℝ) * p ^ k.val * (1 - p) ^ (n - k.val)) := by
   rfl
 
 /-- Real-valued pointwise evaluation of `binomialPMF n p hp0 hp1`. -/
 theorem toReal_binomialPMF_apply (n : ℕ) (p : ℝ) (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (k : Fin (n + 1)) :
     (binomialPMF n p hp0 hp1 k).toReal =
-      (n.choose k.1 : ℝ) * p ^ k.1 * (1 - p) ^ (n - k.1) := by
-  rw [binomialPMF_apply, ENNReal.toReal_ofReal (binom_weight_nonneg n k.1 hp0 hp1)]
+      (n.choose k.val : ℝ) * p ^ k.val * (1 - p) ^ (n - k.val) := by
+  rw [binomialPMF_apply, ENNReal.toReal_ofReal (binom_weight_nonneg n k.val hp0 hp1)]
 
 /-- Pushing `binomialPMF n p hp0 hp1` forward along `Fin.val : Fin (n + 1) → ℕ` recovers
 `ProbabilityTheory.binomial n ⟨p, hp0, hp1⟩`. -/
@@ -522,8 +524,8 @@ theorem wordDeletionChannel_map_length (α : Type*) (n : ℕ) (d : ℝ) (hd0 : 0
   rw [wordDeletionChannel_map_eq, PMF.map_comp, PMF.map_apply, tsum_fintype, binomialPMF_apply]
   dsimp only [Function.comp_def]
   trans ∑ D : Fin n → Bool,
-      if (Finset.univ.filter fun i : Fin n ↦ D i = true).card = n - k.1 then
-        ENNReal.ofReal (d ^ (n - k.1) * (1 - d) ^ k.1)
+      if (Finset.univ.filter fun i : Fin n ↦ D i = true).card = n - k.val then
+        ENNReal.ofReal (d ^ (n - k.val) * (1 - d) ^ k.val)
       else 0
   · refine Finset.sum_congr rfl fun D _ ↦ ?_
     have hcard_le : (Finset.univ.filter fun i : Fin n ↦ D i = true).card ≤ n := by
@@ -533,28 +535,28 @@ theorem wordDeletionChannel_map_length (α : Type*) (n : ℕ) (d : ℝ) (hd0 : 0
       rw [val_deleteMask, length_deletePositions]
     have hiff :
         k = ⟨(deleteMask x D).val.length, Nat.lt_succ_of_le (deleteMask x D).length_le⟩ ↔
-          (Finset.univ.filter fun i : Fin n ↦ D i = true).card = n - k.1 := by
+          (Finset.univ.filter fun i : Fin n ↦ D i = true).card = n - k.val := by
       rw [Fin.ext_iff]
-      change k.1 = (deleteMask x D).val.length ↔ _
+      change k.val = (deleteMask x D).val.length ↔ _
       rw [hlen]
-      have hk : k.1 ≤ n := Nat.le_of_lt_succ k.isLt
+      have hk : k.val ≤ n := Nat.le_of_lt_succ k.isLt
       omega
     by_cases h1 : k = ⟨(deleteMask x D).val.length, Nat.lt_succ_of_le (deleteMask x D).length_le⟩
-    · have h2 : (Finset.univ.filter fun i : Fin n ↦ D i = true).card = n - k.1 := hiff.mp h1
-      have hk_len : k.1 = (deleteMask x D).val.length := congrArg Fin.val h1
+    · have h2 : (Finset.univ.filter fun i : Fin n ↦ D i = true).card = n - k.val := hiff.mp h1
+      have hk_len : k.val = (deleteMask x D).val.length := congrArg Fin.val h1
       simp only [h1, h2, ↓reduceIte]
       rw [wordDeletionMaskPMF_apply_eq_ofReal, h2,
         Nat.sub_sub_self (Nat.le_of_lt_succ k.isLt), hk_len]
-    · have h2 : (Finset.univ.filter fun i : Fin n ↦ D i = true).card ≠ n - k.1 := mt hiff.mpr h1
+    · have h2 : (Finset.univ.filter fun i : Fin n ↦ D i = true).card ≠ n - k.val := mt hiff.mpr h1
       simp only [h1, h2, ↓reduceIte]
   rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
   have hcard :
       (Finset.univ.filter fun D : Fin n → Bool ↦
-          (Finset.univ.filter fun i : Fin n ↦ D i = true).card = n - k.1).card =
-        n.choose k.1 := by
+          (Finset.univ.filter fun i : Fin n ↦ D i = true).card = n - k.val).card =
+        n.choose k.val := by
     calc (Finset.univ.filter fun D : Fin n → Bool ↦
-            (Finset.univ.filter fun i : Fin n ↦ D i = true).card = n - k.1).card
-        = (Finset.univ.powersetCard (n - k.1) : Finset (Finset (Fin n))).card := by
+            (Finset.univ.filter fun i : Fin n ↦ D i = true).card = n - k.val).card
+        = (Finset.univ.powersetCard (n - k.val) : Finset (Finset (Fin n))).card := by
             refine Finset.card_bij (fun D _ ↦ maskEquivFinset n D) ?_ ?_ ?_
             · intro D hD
               rw [Finset.mem_filter] at hD
@@ -565,11 +567,11 @@ theorem wordDeletionChannel_map_length (α : Type*) (n : ℕ) (d : ℝ) (hd0 : 0
               rw [Finset.mem_powersetCard] at hS
               refine ⟨(maskEquivFinset n).symm S, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩,
                 (maskEquivFinset n).apply_symm_apply S⟩
-              change (maskEquivFinset n ((maskEquivFinset n).symm S)).card = n - k.1
+              change (maskEquivFinset n ((maskEquivFinset n).symm S)).card = n - k.val
               rw [(maskEquivFinset n).apply_symm_apply S]
               exact hS.2
-      _ = n.choose (n - k.1) := by simp
-      _ = n.choose k.1 := Nat.choose_symm (Nat.le_of_lt_succ k.isLt)
+      _ = n.choose (n - k.val) := by simp
+      _ = n.choose k.val := Nat.choose_symm (Nat.le_of_lt_succ k.isLt)
   rw [hcard, ← ENNReal.ofReal_natCast,
     ← ENNReal.ofReal_mul (Nat.cast_nonneg _), sub_sub_cancel]
   congr 1
@@ -1069,7 +1071,7 @@ private lemma sum_boundedWord_one {α β : Type*} [Fintype α] [AddCommMonoid β
       f ⟨[], Nat.zero_le 1⟩ + ∑ a : α, f ⟨[a], le_rfl⟩ := by
   have h1 :
       (∑ y : BoundedWord α 1, f y) =
-        ∑ p : Σ k : Fin 2, (Fin k.1 → α), f ((BoundedWord.equivSigma α 1).symm p) :=
+        ∑ p : Σ k : Fin 2, (Fin k.val → α), f ((BoundedWord.equivSigma α 1).symm p) :=
     (BoundedWord.equivSigma α 1).symm.sum_comp (fun y ↦ f y) |>.symm
   rw [h1, Fintype.sum_sigma, Fin.sum_univ_two]
   change (∑ y : Fin 0 → α, f ((BoundedWord.equivSigma α 1).symm ⟨0, y⟩)) +

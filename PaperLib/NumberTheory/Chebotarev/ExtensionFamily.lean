@@ -14,6 +14,7 @@ import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.FieldTheory.PrimitiveElement
 import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 import Mathlib.NumberTheory.NumberField.Discriminant.Different
+import Mathlib.NumberTheory.NumberField.QuadraticField.Basic
 import Mathlib.NumberTheory.RamificationInertia.Galois
 import Mathlib.NumberTheory.RamificationInertia.Inertia
 import Mathlib.NumberTheory.RamificationInertia.Ramification
@@ -52,6 +53,11 @@ and `NumberField K.1` instances, allowing discriminants `NumberField.discr K.1` 
 * `NumberField.injOn_discr_extFamily_rat_two`, `NumberField.lowerCountExp_extFamily_rat_two`,
   `NumberField.upperCountExp_extFamily_rat_two`: quadratic counting over `ℚ` (`α = β = 1`).
 * `NumberField.primeCount_univ_sub_relDegOnePrimeCount_le`: `π_K(x) - π_{K/k}^{(1)}(x)` bound.
+
+## References
+
+* Peter Koymans, Jesse Thorner, *Bounds for moments of $\ell$-torsion in class groups*,
+  arXiv:2309.07204 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -64,12 +70,12 @@ namespace NumberField
 /-- Canonical `FiniteDimensional k K.1` instance for a bundled finite intermediate field `K`. -/
 scoped instance instFiniteDimensionalSubtypeVal {k Ω : Type*} [Field k] [Field Ω] [Algebra k Ω]
     (K : {F : IntermediateField k Ω // FiniteDimensional k F}) :
-    FiniteDimensional k K.1 := K.2
+    FiniteDimensional k K.val := K.property
 
 /-- Canonical `NumberField K.1` instance for a bundled finite intermediate field `K` over `k`. -/
 scoped instance instNumberFieldSubtypeVal {k Ω : Type*} [Field k] [NumberField k] [Field Ω]
     [Algebra k Ω] (K : {F : IntermediateField k Ω // FiniteDimensional k F}) :
-    NumberField K.1 := @NumberField.of_module_finite k K.1 _ _ _ _ K.2
+    NumberField K.val := @NumberField.of_module_finite k K.val _ _ _ _ K.property
 
 private theorem intermediateField_eq_of_le_of_finrank_eq {k Ω : Type*} [Field k] [Field Ω]
     [Algebra k Ω] {E F : IntermediateField k Ω} [FiniteDimensional k E] [FiniteDimensional k F]
@@ -80,7 +86,7 @@ private theorem intermediateField_eq_of_le_of_finrank_eq {k Ω : Type*} [Field k
   refine le_antisymm hle fun x hx ↦ ?_
   obtain ⟨y, hy⟩ := hsurj ⟨x, hx⟩
   have hy' : (y : Ω) = x := congrArg Subtype.val hy
-  exact hy' ▸ y.2
+  exact hy' ▸ y.property
 
 private theorem intermediateField_eq_bot_of_finrank_eq_one {k Ω : Type*} [Field k] [Field Ω]
     [Algebra k Ω] {F : IntermediateField k Ω} [FiniteDimensional k F]
@@ -94,17 +100,17 @@ private theorem intermediateField_eq_bot_of_finrank_eq_one {k Ω : Type*} [Field
 `K` of `Ω / k` satisfying `[K : k] = d`. -/
 def extFamily (k Ω : Type*) [Field k] [Field Ω] [Algebra k Ω] (d : ℕ) :
     Set {F : IntermediateField k Ω // FiniteDimensional k F} :=
-  {K | Module.finrank k K.1 = d}
+  {K | Module.finrank k K.val = d}
 
 /-- Defining equation for `NumberField.extFamily`. -/
 theorem extFamily_def (k Ω : Type*) [Field k] [Field Ω] [Algebra k Ω] (d : ℕ) :
-    extFamily k Ω d = {K | Module.finrank k K.1 = d} := by rw [extFamily]
+    extFamily k Ω d = {K | Module.finrank k K.val = d} := by rw [extFamily]
 
 /-- Membership in `NumberField.extFamily k Ω d` is `[K.1 : k] = d`. -/
 @[simp, grind =]
 theorem mem_extFamily_iff {k Ω : Type*} [Field k] [Field Ω] [Algebra k Ω]
     {d : ℕ} {K : {F : IntermediateField k Ω // FiniteDimensional k F}} :
-    K ∈ extFamily k Ω d ↔ Module.finrank k K.1 = d := by rw [extFamily_def]; rfl
+    K ∈ extFamily k Ω d ↔ Module.finrank k K.val = d := by rw [extFamily_def]; rfl
 
 /-- `extFamily k Ω 0` is empty since every finite extension of fields has positive degree. -/
 @[simp]
@@ -124,21 +130,21 @@ def galoisGroupFamily (k Ω : Type*) [Field k] [Field Ω] [Algebra k Ω]
     (d : ℕ) (G : Subgroup (Equiv.Perm (Fin d))) :
     Set {F : IntermediateField k Ω // FiniteDimensional k F} :=
   {K ∈ extFamily k Ω d |
-    ∃ (e : (K.1 →ₐ[k] IntermediateField.normalClosure k K.1 Ω) ≃ Fin d)
-      (φ : (IntermediateField.normalClosure k K.1 Ω ≃ₐ[k]
-        IntermediateField.normalClosure k K.1 Ω) ≃* G),
-      ∀ (σ : IntermediateField.normalClosure k K.1 Ω ≃ₐ[k]
-          IntermediateField.normalClosure k K.1 Ω)
-        (τ : K.1 →ₐ[k] IntermediateField.normalClosure k K.1 Ω),
+    ∃ (e : (K.val →ₐ[k] IntermediateField.normalClosure k K.val Ω) ≃ Fin d)
+      (φ : (IntermediateField.normalClosure k K.val Ω ≃ₐ[k]
+        IntermediateField.normalClosure k K.val Ω) ≃* G),
+      ∀ (σ : IntermediateField.normalClosure k K.val Ω ≃ₐ[k]
+          IntermediateField.normalClosure k K.val Ω)
+        (τ : K.val →ₐ[k] IntermediateField.normalClosure k K.val Ω),
         e (σ.toAlgHom.comp τ) = (φ σ : Equiv.Perm (Fin d)) (e τ)}
 
 /-- Defining equation for `NumberField.galoisGroupFamily`. -/
 theorem galoisGroupFamily_def (k Ω : Type*) [Field k] [Field Ω] [Algebra k Ω]
     (d : ℕ) (G : Subgroup (Equiv.Perm (Fin d))) :
     galoisGroupFamily k Ω d G = {K ∈ extFamily k Ω d |
-      ∃ (e : (K.1 →ₐ[k] IntermediateField.normalClosure k K.1 Ω) ≃ Fin d)
-        (φ : (IntermediateField.normalClosure k K.1 Ω ≃ₐ[k]
-          IntermediateField.normalClosure k K.1 Ω) ≃* G),
+      ∃ (e : (K.val →ₐ[k] IntermediateField.normalClosure k K.val Ω) ≃ Fin d)
+        (φ : (IntermediateField.normalClosure k K.val Ω ≃ₐ[k]
+          IntermediateField.normalClosure k K.val Ω) ≃* G),
         ∀ σ τ, e (σ.toAlgHom.comp τ) = (φ σ : Equiv.Perm (Fin d)) (e τ)} := by
   rw [galoisGroupFamily]
 
@@ -147,10 +153,10 @@ theorem galoisGroupFamily_def (k Ω : Type*) [Field k] [Field Ω] [Algebra k Ω]
 theorem mem_galoisGroupFamily_iff {k Ω : Type*} [Field k] [Field Ω] [Algebra k Ω]
     {d : ℕ} {G : Subgroup (Equiv.Perm (Fin d))}
     {K : {F : IntermediateField k Ω // FiniteDimensional k F}} :
-    K ∈ galoisGroupFamily k Ω d G ↔ Module.finrank k K.1 = d ∧
-      ∃ (e : (K.1 →ₐ[k] IntermediateField.normalClosure k K.1 Ω) ≃ Fin d)
-        (φ : (IntermediateField.normalClosure k K.1 Ω ≃ₐ[k]
-          IntermediateField.normalClosure k K.1 Ω) ≃* G),
+    K ∈ galoisGroupFamily k Ω d G ↔ Module.finrank k K.val = d ∧
+      ∃ (e : (K.val →ₐ[k] IntermediateField.normalClosure k K.val Ω) ≃ Fin d)
+        (φ : (IntermediateField.normalClosure k K.val Ω ≃ₐ[k]
+          IntermediateField.normalClosure k K.val Ω) ≃* G),
         ∀ σ τ, e (σ.toAlgHom.comp τ) = (φ σ : Equiv.Perm (Fin d)) (e τ) := by
   rw [galoisGroupFamily_def]; rfl
 
@@ -170,13 +176,13 @@ theorem galoisGroupFamily_zero (k Ω : Type*) [Field k] [Field Ω] [Algebra k Ω
 def dyadicDiscrWindow {k Ω : Type*} [Field k] [NumberField k] [Field Ω] [Algebra k Ω]
     (S : Set {F : IntermediateField k Ω // FiniteDimensional k F}) (Q : ℝ) :
     Set {F : IntermediateField k Ω // FiniteDimensional k F} :=
-  {K ∈ S | Q < |(NumberField.discr K.1 : ℝ)| ∧ |(NumberField.discr K.1 : ℝ)| ≤ 2 * Q}
+  {K ∈ S | Q < |(NumberField.discr K.val : ℝ)| ∧ |(NumberField.discr K.val : ℝ)| ≤ 2 * Q}
 
 /-- Defining equation for `NumberField.dyadicDiscrWindow`. -/
 theorem dyadicDiscrWindow_def {k Ω : Type*} [Field k] [NumberField k] [Field Ω] [Algebra k Ω]
     (S : Set {F : IntermediateField k Ω // FiniteDimensional k F}) (Q : ℝ) :
     dyadicDiscrWindow S Q =
-      {K ∈ S | Q < |(NumberField.discr K.1 : ℝ)| ∧ |(NumberField.discr K.1 : ℝ)| ≤ 2 * Q} := by
+      {K ∈ S | Q < |(NumberField.discr K.val : ℝ)| ∧ |(NumberField.discr K.val : ℝ)| ≤ 2 * Q} := by
   rw [dyadicDiscrWindow]
 
 /-- Membership criterion for `NumberField.dyadicDiscrWindow`. -/
@@ -185,7 +191,7 @@ theorem mem_dyadicDiscrWindow_iff {k Ω : Type*} [Field k] [NumberField k] [Fiel
     {S : Set {F : IntermediateField k Ω // FiniteDimensional k F}} {Q : ℝ}
     {K : {F : IntermediateField k Ω // FiniteDimensional k F}} :
     K ∈ dyadicDiscrWindow S Q ↔
-      K ∈ S ∧ Q < |(NumberField.discr K.1 : ℝ)| ∧ |(NumberField.discr K.1 : ℝ)| ≤ 2 * Q := by
+      K ∈ S ∧ Q < |(NumberField.discr K.val : ℝ)| ∧ |(NumberField.discr K.val : ℝ)| ≤ 2 * Q := by
   rw [dyadicDiscrWindow_def]; rfl
 
 /-- `dyadicDiscrWindow S Q` is a subset of `S`. -/
@@ -213,8 +219,8 @@ theorem dyadicDiscrWindow_eq_empty_of_nonpos {k Ω : Type*} [Field k] [NumberFie
     (hQ : Q ≤ 0) : dyadicDiscrWindow S Q = ∅ := by
   ext K; simp only [mem_dyadicDiscrWindow_iff, Set.mem_empty_iff_false, iff_false, not_and]
   intro _ _ hle
-  have hpos : (1 : ℝ) ≤ |(NumberField.discr K.1 : ℝ)| := by
-    exact_mod_cast Int.one_le_abs (NumberField.discr_ne_zero K.1)
+  have hpos : (1 : ℝ) ≤ |(NumberField.discr K.val : ℝ)| := by
+    exact_mod_cast Int.one_le_abs (NumberField.discr_ne_zero K.val)
   linarith
 
 /-- `dyadicDiscrWindow` distributes over binary unions of families. -/
@@ -334,7 +340,7 @@ noncomputable def mapFiniteIntermediateField {k Ω Ω' : Type*} [Field k] [Field
     [Algebra k Ω] [Algebra k Ω'] (ι : Ω →ₐ[k] Ω')
     (K : {F : IntermediateField k Ω // FiniteDimensional k F}) :
     {F : IntermediateField k Ω' // FiniteDimensional k F} :=
-  ⟨K.1.map ι, (K.1.equivMap ι).toLinearEquiv.finiteDimensional⟩
+  ⟨K.val.map ι, (K.val.equivMap ι).toLinearEquiv.finiteDimensional⟩
 
 /-- `mapFiniteIntermediateField ι` is injective for every `k`-algebra homomorphism `ι`. -/
 theorem mapFiniteIntermediateField_injective {k Ω Ω' : Type*} [Field k] [Field Ω] [Field Ω']
@@ -347,18 +353,18 @@ theorem mapFiniteIntermediateField_injective {k Ω Ω' : Type*} [Field k] [Field
 theorem finrank_mapFiniteIntermediateField {k Ω Ω' : Type*} [Field k] [Field Ω] [Field Ω']
     [Algebra k Ω] [Algebra k Ω'] (ι : Ω →ₐ[k] Ω')
     (K : {F : IntermediateField k Ω // FiniteDimensional k F}) :
-    Module.finrank k (mapFiniteIntermediateField ι K).1 = Module.finrank k K.1 :=
-  (K.1.equivMap ι).symm.toLinearEquiv.finrank_eq
+    Module.finrank k (mapFiniteIntermediateField ι K).val = Module.finrank k K.val :=
+  (K.val.equivMap ι).symm.toLinearEquiv.finrank_eq
 
 /-- `mapFiniteIntermediateField ι` preserves the absolute field discriminant. -/
 @[simp]
 theorem discr_mapFiniteIntermediateField {k Ω Ω' : Type*} [Field k] [NumberField k] [Field Ω]
     [Field Ω'] [Algebra k Ω] [Algebra k Ω'] (ι : Ω →ₐ[k] Ω')
     (K : {F : IntermediateField k Ω // FiniteDimensional k F}) :
-    NumberField.discr (mapFiniteIntermediateField ι K).1 = NumberField.discr K.1 := by
-  have _ : FiniteDimensional k (K.1.map ι) := (K.1.equivMap ι).toLinearEquiv.finiteDimensional
-  have _ : NumberField (K.1.map ι) := NumberField.of_module_finite k (K.1.map ι)
-  exact (NumberField.discr_eq_discr_of_ringEquiv K.1 (K.1.equivMap ι).toRingEquiv).symm
+    NumberField.discr (mapFiniteIntermediateField ι K).val = NumberField.discr K.val := by
+  have _ : FiniteDimensional k (K.val.map ι) := (K.val.equivMap ι).toLinearEquiv.finiteDimensional
+  have _ : NumberField (K.val.map ι) := NumberField.of_module_finite k (K.val.map ι)
+  exact (NumberField.discr_eq_discr_of_ringEquiv K.val (K.val.equivMap ι).toRingEquiv).symm
 
 /-- `mapFiniteIntermediateField ι` preserves membership in `extFamily`. -/
 theorem mapFiniteIntermediateField_mem_extFamily_iff {k Ω Ω' : Type*} [Field k]
@@ -397,11 +403,11 @@ theorem primeCount_univ_eq_of_ringEquiv {K L : Type*} [Field K] [NumberField K] 
 theorem primeCount_univ_mapFiniteIntermediateField {k Ω Ω' : Type*} [Field k] [NumberField k]
     [Field Ω] [Field Ω'] [Algebra k Ω] [Algebra k Ω'] (ι : Ω →ₐ[k] Ω')
     (K : {F : IntermediateField k Ω // FiniteDimensional k F}) (x : ℝ) :
-    TauCeti.primeCount (mapFiniteIntermediateField ι K).1 Set.univ x =
-      TauCeti.primeCount K.1 Set.univ x := by
-  have _ : FiniteDimensional k (K.1.map ι) := (K.1.equivMap ι).toLinearEquiv.finiteDimensional
-  have _ : NumberField (K.1.map ι) := NumberField.of_module_finite k (K.1.map ι)
-  exact (primeCount_univ_eq_of_ringEquiv (K.1.equivMap ι).toRingEquiv x).symm
+    TauCeti.primeCount (mapFiniteIntermediateField ι K).val Set.univ x =
+      TauCeti.primeCount K.val Set.univ x := by
+  have _ : FiniteDimensional k (K.val.map ι) := (K.val.equivMap ι).toLinearEquiv.finiteDimensional
+  have _ : NumberField (K.val.map ι) := NumberField.of_module_finite k (K.val.map ι)
+  exact (primeCount_univ_eq_of_ringEquiv (K.val.equivMap ι).toRingEquiv x).symm
 
 /-! ### Hermite-Minkowski finiteness, polynomial window bounds, and discriminant lower bounds -/
 
@@ -415,21 +421,21 @@ theorem finite_dyadicDiscrWindow {k Ω : Type*} [Field k] [NumberField k] [Field
   let _ : CharZero Ω := charZero_of_injective_algebraMap (algebraMap k Ω).injective
   let φ : {F : IntermediateField k Ω // FiniteDimensional k F} →
       {F : IntermediateField ℚ Ω // FiniteDimensional ℚ F} := fun K ↦
-    ⟨K.1.restrictScalars ℚ,
-      (NumberField.of_ringEquiv K.1 (K.1.restrictScalars ℚ)
+    ⟨K.val.restrictScalars ℚ,
+      (NumberField.of_ringEquiv K.val (K.val.restrictScalars ℚ)
         (RingEquiv.subfieldCongr (IntermediateField.restrictScalars_toSubfield ℚ)).symm
       ).to_finiteDimensional⟩
   have hφ : Function.Injective φ := fun _ _ h ↦
     Subtype.ext (IntermediateField.restrictScalars_injective ℚ (congrArg Subtype.val h))
   refine (NumberField.finite_of_discr_bdd Ω ⌊2 * Q⌋₊).preimage hφ.injOn |>.subset fun K hK ↦ ?_
   obtain ⟨_, _, hle⟩ := mem_dyadicDiscrWindow_iff.mp hK
-  let e : (K.1.restrictScalars ℚ) ≃+* K.1 :=
+  let e : (K.val.restrictScalars ℚ) ≃+* K.val :=
     RingEquiv.subfieldCongr (IntermediateField.restrictScalars_toSubfield ℚ)
-  have _ : NumberField (K.1.restrictScalars ℚ) :=
-    NumberField.of_ringEquiv K.1 (K.1.restrictScalars ℚ) e.symm
-  have hd : NumberField.discr (φ K).1 = NumberField.discr K.1 :=
+  have _ : NumberField (K.val.restrictScalars ℚ) :=
+    NumberField.of_ringEquiv K.val (K.val.restrictScalars ℚ) e.symm
+  have hd : NumberField.discr (φ K).val = NumberField.discr K.val :=
     NumberField.discr_eq_discr_of_ringEquiv _ e
-  change |NumberField.discr (φ K).1| ≤ (⌊2 * Q⌋₊ : ℤ)
+  change |NumberField.discr (φ K).val| ≤ (⌊2 * Q⌋₊ : ℤ)
   rw [hd, ← Int.natCast_natAbs]
   refine Int.ofNat_le.mpr (Nat.le_floor ?_)
   rwa [← Int.cast_natCast, Int.natCast_natAbs, Int.cast_abs]
@@ -452,30 +458,30 @@ theorem exists_ncard_dyadicDiscrWindow_le_pow (k : Type*) [Field k] [NumberField
   have _ : IsScalarTower ℚ k Ω := IsScalarTower.of_algebraMap_eq' (Subsingleton.elim _ _)
   let φ : {F : IntermediateField k Ω // FiniteDimensional k F} →
       {F : IntermediateField ℚ Ω // FiniteDimensional ℚ F} := fun K ↦
-    ⟨K.1.restrictScalars ℚ,
-      (NumberField.of_ringEquiv K.1 (K.1.restrictScalars ℚ)
+    ⟨K.val.restrictScalars ℚ,
+      (NumberField.of_ringEquiv K.val (K.val.restrictScalars ℚ)
         (RingEquiv.subfieldCongr (IntermediateField.restrictScalars_toSubfield ℚ)).symm
       ).to_finiteDimensional⟩
   have hφ : Function.Injective φ := fun _ _ h ↦
     Subtype.ext (IntermediateField.restrictScalars_injective ℚ (congrArg Subtype.val h))
   let T : Set {F : IntermediateField ℚ Ω // FiniteDimensional ℚ F} :=
-    {L | Module.finrank ℚ L.1 ≤ D ∧ ((NumberField.discr L.1).natAbs : ℝ) ≤ 2 * Q}
+    {L | Module.finrank ℚ L.val ≤ D ∧ ((NumberField.discr L.val).natAbs : ℝ) ≤ 2 * Q}
   have hTfin : T.Finite :=
     PaperLib.NumberField.finite_setOf_finrank_le_natAbs_discr_le Ω D (2 * Q)
   have himg : φ '' dyadicDiscrWindow S Q ⊆ T := by
     rintro _ ⟨K, hK, rfl⟩
     obtain ⟨hKS, _, hle⟩ := mem_dyadicDiscrWindow_iff.mp hK
-    let e : (K.1.restrictScalars ℚ) ≃+* K.1 :=
+    let e : (K.val.restrictScalars ℚ) ≃+* K.val :=
       RingEquiv.subfieldCongr (IntermediateField.restrictScalars_toSubfield ℚ)
-    have _ : NumberField (K.1.restrictScalars ℚ) :=
-      NumberField.of_ringEquiv K.1 (K.1.restrictScalars ℚ) e.symm
-    have hfinK : Module.finrank k K.1 = d := mem_extFamily_iff.mp (hS hKS)
-    let eL : (φ K).1 ≃ₗ[ℚ] K.1 :=
+    have _ : NumberField (K.val.restrictScalars ℚ) :=
+      NumberField.of_ringEquiv K.val (K.val.restrictScalars ℚ) e.symm
+    have hfinK : Module.finrank k K.val = d := mem_extFamily_iff.mp (hS hKS)
+    let eL : (φ K).val ≃ₗ[ℚ] K.val :=
       { e with map_smul' := fun q x ↦ by simp [Algebra.smul_def, map_ratCast] }
-    have hdegQ : Module.finrank ℚ (φ K).1 = D := by
-      rw [eL.finrank_eq, ← Module.finrank_mul_finrank ℚ k K.1, hfinK, mul_comm]
+    have hdegQ : Module.finrank ℚ (φ K).val = D := by
+      rw [eL.finrank_eq, ← Module.finrank_mul_finrank ℚ k K.val, hfinK, mul_comm]
     refine ⟨hdegQ.le, ?_⟩
-    change ((NumberField.discr (φ K).1).natAbs : ℝ) ≤ 2 * Q
+    change ((NumberField.discr (φ K).val).natAbs : ℝ) ≤ 2 * Q
     rw [NumberField.discr_eq_discr_of_ringEquiv _ e, ← Int.cast_natCast, Int.natCast_natAbs,
       Int.cast_abs]
     exact hle
@@ -497,19 +503,19 @@ theorem exists_ncard_dyadicDiscrWindow_le_pow (k : Type*) [Field k] [NumberField
 theorem three_le_abs_discr_of_mem_extFamily {k Ω : Type*} [Field k] [NumberField k] [Field Ω]
     [Algebra k Ω] {d : ℕ} (hd : 2 ≤ d)
     {K : {F : IntermediateField k Ω // FiniteDimensional k F}} (hK : K ∈ extFamily k Ω d) :
-    (3 : ℝ) ≤ |(NumberField.discr K.1 : ℝ)| := by
-  have _ : IsScalarTower ℚ k K.1 := IsScalarTower.of_algebraMap_eq' (Subsingleton.elim _ _)
+    (3 : ℝ) ≤ |(NumberField.discr K.val : ℝ)| := by
+  have _ : IsScalarTower ℚ k K.val := IsScalarTower.of_algebraMap_eq' (Subsingleton.elim _ _)
   have hfk : 1 ≤ Module.finrank ℚ k := Module.finrank_pos
-  have hfK : 1 < Module.finrank ℚ K.1 := by
-    rw [← Module.finrank_mul_finrank ℚ k K.1, mem_extFamily_iff.mp hK]; nlinarith
-  have hgt : (2 : ℤ) < |NumberField.discr K.1| := NumberField.abs_discr_gt_two hfK
-  exact_mod_cast (show (3 : ℤ) ≤ |NumberField.discr K.1| by omega)
+  have hfK : 1 < Module.finrank ℚ K.val := by
+    rw [← Module.finrank_mul_finrank ℚ k K.val, mem_extFamily_iff.mp hK]; nlinarith
+  have hgt : (2 : ℤ) < |NumberField.discr K.val| := NumberField.abs_discr_gt_two hfK
+  exact_mod_cast (show (3 : ℤ) ≤ |NumberField.discr K.val| by omega)
 
 /-- When `2 ≤ d` and `K ∈ extFamily k Ω d`, `1 < log |d_{K.1}|`. -/
 theorem one_lt_log_abs_discr_of_mem_extFamily {k Ω : Type*} [Field k] [NumberField k] [Field Ω]
     [Algebra k Ω] {d : ℕ} (hd : 2 ≤ d)
     {K : {F : IntermediateField k Ω // FiniteDimensional k F}} (hK : K ∈ extFamily k Ω d) :
-    1 < Real.log |(NumberField.discr K.1 : ℝ)| := by
+    1 < Real.log |(NumberField.discr K.val : ℝ)| := by
   have h3 := three_le_abs_discr_of_mem_extFamily hd hK
   exact (Real.lt_log_iff_exp_lt (by linarith)).mpr (lt_of_lt_of_le Real.exp_one_lt_three h3)
 
@@ -663,35 +669,35 @@ section GaloisGroupFamily
 /-- The canonical permutation representation of `Aut_k(K̃)` into `Equiv.Perm (Fin d)`. -/
 noncomputable def normalClosurePermHom {k Ω : Type*} [Field k] [Field Ω] [Algebra k Ω] {d : ℕ}
     (K : {F : IntermediateField k Ω // FiniteDimensional k F})
-    (e : (K.1 →ₐ[k] IntermediateField.normalClosure k K.1 Ω) ≃ Fin d) :
-    (IntermediateField.normalClosure k K.1 Ω ≃ₐ[k]
-      IntermediateField.normalClosure k K.1 Ω) →* Equiv.Perm (Fin d) :=
+    (e : (K.val →ₐ[k] IntermediateField.normalClosure k K.val Ω) ≃ Fin d) :
+    (IntermediateField.normalClosure k K.val Ω ≃ₐ[k]
+      IntermediateField.normalClosure k K.val Ω) →* Equiv.Perm (Fin d) :=
   e.permCongrHom.toMonoidHom.comp
     (MulAction.toPermHom
-      (IntermediateField.normalClosure k K.1 Ω ≃ₐ[k] IntermediateField.normalClosure k K.1 Ω)
-      (K.1 →ₐ[k] IntermediateField.normalClosure k K.1 Ω))
+      (IntermediateField.normalClosure k K.val Ω ≃ₐ[k] IntermediateField.normalClosure k K.val Ω)
+      (K.val →ₐ[k] IntermediateField.normalClosure k K.val Ω))
 
 @[simp]
 theorem normalClosurePermHom_apply {k Ω : Type*} [Field k] [Field Ω] [Algebra k Ω] {d : ℕ}
     (K : {F : IntermediateField k Ω // FiniteDimensional k F})
-    (e : (K.1 →ₐ[k] IntermediateField.normalClosure k K.1 Ω) ≃ Fin d)
-    (σ : IntermediateField.normalClosure k K.1 Ω ≃ₐ[k]
-      IntermediateField.normalClosure k K.1 Ω)
-    (τ : K.1 →ₐ[k] IntermediateField.normalClosure k K.1 Ω) :
+    (e : (K.val →ₐ[k] IntermediateField.normalClosure k K.val Ω) ≃ Fin d)
+    (σ : IntermediateField.normalClosure k K.val Ω ≃ₐ[k]
+      IntermediateField.normalClosure k K.val Ω)
+    (τ : K.val →ₐ[k] IntermediateField.normalClosure k K.val Ω) :
     normalClosurePermHom K e σ (e τ) = e (σ.toAlgHom.comp τ) := by
   simp [normalClosurePermHom, AlgEquiv.smul_algHom_def]
 
 /-- **Faithfulness of `normalClosurePermHom`.** -/
 theorem normalClosurePermHom_injective {k Ω : Type*} [Field k] [Field Ω] [Algebra k Ω] {d : ℕ}
     (K : {F : IntermediateField k Ω // FiniteDimensional k F})
-    (e : (K.1 →ₐ[k] IntermediateField.normalClosure k K.1 Ω) ≃ Fin d) :
+    (e : (K.val →ₐ[k] IntermediateField.normalClosure k K.val Ω) ≃ Fin d) :
     Function.Injective (normalClosurePermHom K e) := by
   have htop :
-      IntermediateField.normalClosure k K.1 (IntermediateField.normalClosure k K.1 Ω) = ⊤ := by
-    rw [normalClosure_def]; exact TauCeti.normalClosure_iSup_fieldRange_eq_top k K.1 Ω
+      IntermediateField.normalClosure k K.val (IntermediateField.normalClosure k K.val Ω) = ⊤ := by
+    rw [normalClosure_def]; exact TauCeti.normalClosure_iSup_fieldRange_eq_top k K.val Ω
   have _ : FaithfulSMul
-      (IntermediateField.normalClosure k K.1 Ω ≃ₐ[k] IntermediateField.normalClosure k K.1 Ω)
-      (K.1 →ₐ[k] IntermediateField.normalClosure k K.1 Ω) :=
+      (IntermediateField.normalClosure k K.val Ω ≃ₐ[k] IntermediateField.normalClosure k K.val Ω)
+      (K.val →ₐ[k] IntermediateField.normalClosure k K.val Ω) :=
     TauCeti.FieldTheory.faithfulSMul_of_normalClosure_eq_top htop
   exact e.permCongrHom.injective.comp MulAction.toPerm_injective
 
@@ -701,7 +707,7 @@ theorem mem_galoisGroupFamily_iff_permRange {k Ω : Type*} [Field k] [Field Ω]
     {K : {F : IntermediateField k Ω // FiniteDimensional k F}} :
     K ∈ galoisGroupFamily k Ω d G ↔
       K ∈ extFamily k Ω d ∧
-        ∃ e : (K.1 →ₐ[k] IntermediateField.normalClosure k K.1 Ω) ≃ Fin d,
+        ∃ e : (K.val →ₐ[k] IntermediateField.normalClosure k K.val Ω) ≃ Fin d,
           (normalClosurePermHom K e).range = G := by
   rw [mem_galoisGroupFamily_iff, mem_extFamily_iff]
   refine and_congr_right fun _ ↦ ⟨?_, ?_⟩
@@ -710,7 +716,7 @@ theorem mem_galoisGroupFamily_iff_permRange {k Ω : Type*} [Field k] [Field Ω]
     have hcomp : ∀ σ, normalClosurePermHom K e σ = (φ σ : Equiv.Perm (Fin d)) := fun σ ↦ by
       ext i; obtain ⟨τ, rfl⟩ := e.surjective i; rw [normalClosurePermHom_apply, hφ]
     ext g; simp only [MonoidHom.mem_range, hcomp]
-    exact ⟨fun ⟨σ, hσ⟩ ↦ hσ ▸ (φ σ).2, fun hg ↦ ⟨φ.symm ⟨g, hg⟩, by simp⟩⟩
+    exact ⟨fun ⟨σ, hσ⟩ ↦ hσ ▸ (φ σ).property, fun hg ↦ ⟨φ.symm ⟨g, hg⟩, by simp⟩⟩
   · rintro ⟨e, hrange⟩
     let f := normalClosurePermHom K e
     have hf : Function.Injective f := normalClosurePermHom_injective K e
@@ -724,35 +730,35 @@ theorem mem_galoisGroupFamily_iff_permRange {k Ω : Type*} [Field k] [Field Ω]
 private theorem normal_normalClosure_of_equiv_fin {k Ω : Type*} [Field k] [NumberField k]
     [Field Ω] [Algebra k Ω] {d : ℕ}
     {K : {F : IntermediateField k Ω // FiniteDimensional k F}}
-    (hdeg : Module.finrank k K.1 = d)
-    (e : (K.1 →ₐ[k] IntermediateField.normalClosure k K.1 Ω) ≃ Fin d) :
-    Normal k (IntermediateField.normalClosure k K.1 Ω) ∧
-      ∀ x : K.1, ((minpoly k x).map (algebraMap k Ω)).Splits := by
+    (hdeg : Module.finrank k K.val = d)
+    (e : (K.val →ₐ[k] IntermediateField.normalClosure k K.val Ω) ≃ Fin d) :
+    Normal k (IntermediateField.normalClosure k K.val Ω) ∧
+      ∀ x : K.val, ((minpoly k x).map (algebraMap k Ω)).Splits := by
   classical
-  let M := IntermediateField.normalClosure k K.1 Ω
-  obtain ⟨α, hα⟩ := Field.exists_primitive_element k K.1
+  let M := IntermediateField.normalClosure k K.val Ω
+  obtain ⟨α, hα⟩ := Field.exists_primitive_element k K.val
   have hα_int : IsIntegral k α := Algebra.IsIntegral.isIntegral α
   have hdeg_p : (minpoly k α).natDegree = d := by
     have hfr := IntermediateField.adjoin.finrank hα_int; rw [hα] at hfr
     exact hfr.symm.trans
-      ((IntermediateField.topEquiv (F := k) (E := K.1)).toLinearEquiv.finrank_eq.trans hdeg)
+      ((IntermediateField.topEquiv (F := k) (E := K.val)).toLinearEquiv.finrank_eq.trans hdeg)
   let pM : Polynomial M := (minpoly k α).map (algebraMap k M)
   have hpM_ne : pM ≠ 0 := ((minpoly.monic hα_int).map (algebraMap k M)).ne_zero
-  let evalα : (K.1 →ₐ[k] M) → {r : M // r ∈ pM.roots.toFinset} := fun τ ↦
+  let evalα : (K.val →ₐ[k] M) → {r : M // r ∈ pM.roots.toFinset} := fun τ ↦
     ⟨τ α, Multiset.mem_toFinset.mpr <| (mem_roots hpM_ne).mpr <| by
       rw [IsRoot.def, eval_map, ← aeval_def, aeval_algHom_apply, minpoly.aeval, map_zero]⟩
   have heval_inj : Function.Injective evalα := fun τ₁ τ₂ h ↦ by
-    let E : IntermediateField k K.1 :=
+    let E : IntermediateField k K.val :=
       { toSubalgebra := AlgHom.equalizer τ₁ τ₂
         inv_mem' := fun x hx ↦ by
           change τ₁ x⁻¹ = τ₂ x⁻¹
           have hx' : τ₁ x = τ₂ x := hx
           rw [map_inv₀, map_inv₀, hx'] }
-    have htop : (⊤ : IntermediateField k K.1) ≤ E := by
+    have htop : (⊤ : IntermediateField k K.val) ≤ E := by
       rw [← hα, IntermediateField.adjoin_simple_le_iff]; exact congrArg Subtype.val h
     ext x
     exact congrArg Subtype.val
-      (show τ₁ x = τ₂ x from htop (show x ∈ (⊤ : IntermediateField k K.1) from trivial))
+      (show τ₁ x = τ₂ x from htop (show x ∈ (⊤ : IntermediateField k K.val) from trivial))
   have hcard_le : d ≤ pM.roots.toFinset.card := by
     have h1 := Fintype.card_le_of_injective evalα heval_inj
     rwa [Fintype.card_coe, Fintype.card_congr e, Fintype.card_fin] at h1
@@ -761,11 +767,11 @@ private theorem normal_normalClosure_of_equiv_fin {k Ω : Type*} [Field k] [Numb
   have hpM_splits : pM.Splits :=
     splits_iff_card_roots.mpr (le_antisymm (card_roots' pM)
       (hpM_deg.trans_le (hcard_le.trans (Multiset.toFinset_card_le _))))
-  have hsplitΩ : ∀ x : K.1, ((minpoly k x).map (algebraMap k Ω)).Splits := fun x ↦ by
-    let ι₀ : K.1 →ₐ[k] M := (normalClosure.algHomEquiv k K.1 Ω).symm K.1.val
+  have hsplitΩ : ∀ x : K.val, ((minpoly k x).map (algebraMap k Ω)).Splits := fun x ↦ by
+    let ι₀ : K.val →ₐ[k] M := (normalClosure.algHomEquiv k K.val Ω).symm K.val.val
     have hx_mem : ι₀ x ∈ IntermediateField.adjoin k ({ι₀ α} : Set M) := by
-      have hx0 : x ∈ IntermediateField.adjoin k ({α} : Set K.1) := by rw [hα]; trivial
-      have hmap : (IntermediateField.adjoin k ({α} : Set K.1)).map ι₀ ≤
+      have hx0 : x ∈ IntermediateField.adjoin k ({α} : Set K.val) := by rw [hα]; trivial
+      have hmap : (IntermediateField.adjoin k ({α} : Set K.val)).map ι₀ ≤
           IntermediateField.adjoin k ({ι₀ α} : Set M) := by
         rw [IntermediateField.adjoin_map, Set.image_singleton]
       exact hmap ⟨x, hx0, rfl⟩
@@ -777,9 +783,9 @@ private theorem normal_normalClosure_of_equiv_fin {k Ω : Type*} [Field k] [Numb
     have hmapΩ := hspM.map M.val.toRingHom
     have hcomp : M.val.toRingHom.comp (algebraMap k M) = algebraMap k Ω := rfl
     rwa [Polynomial.map_map, hcomp] at hmapΩ
-  have hNC : IsNormalClosure k K.1 M :=
-    Algebra.IsAlgebraic.isNormalClosure_normalClosure (F := k) (K := K.1) (L := Ω) hsplitΩ
-  exact ⟨@IsNormalClosure.normal k K.1 M _ _ _ _ _ hNC, hsplitΩ⟩
+  have hNC : IsNormalClosure k K.val M :=
+    Algebra.IsAlgebraic.isNormalClosure_normalClosure (F := k) (K := K.val) (L := Ω) hsplitΩ
+  exact ⟨@IsNormalClosure.normal k K.val M _ _ _ _ _ hNC, hsplitΩ⟩
 
 /-- **Pretransitivity of the Galois permutation group.** -/
 theorem isPretransitive_of_mem_galoisGroupFamily {k Ω : Type*} [Field k] [NumberField k]
@@ -787,11 +793,11 @@ theorem isPretransitive_of_mem_galoisGroupFamily {k Ω : Type*} [Field k] [Numbe
     {K : {F : IntermediateField k Ω // FiniteDimensional k F}}
     (hK : K ∈ galoisGroupFamily k Ω d G) : MulAction.IsPretransitive G (Fin d) := by
   obtain ⟨hdeg, e, φ, hφ⟩ := mem_galoisGroupFamily_iff.mp hK
-  have _ : Normal k (IntermediateField.normalClosure k K.1 Ω) :=
+  have _ : Normal k (IntermediateField.normalClosure k K.val Ω) :=
     (normal_normalClosure_of_equiv_fin hdeg e).1
   refine ⟨fun i j ↦ ?_⟩
   obtain ⟨σ, hσ⟩ := MulAction.exists_smul_eq
-    (IntermediateField.normalClosure k K.1 Ω ≃ₐ[k] IntermediateField.normalClosure k K.1 Ω)
+    (IntermediateField.normalClosure k K.val Ω ≃ₐ[k] IntermediateField.normalClosure k K.val Ω)
     (e.symm i) (e.symm j)
   refine ⟨φ σ, ?_⟩; change (φ σ : Equiv.Perm (Fin d)) i = j
   calc (φ σ : Equiv.Perm (Fin d)) i
@@ -812,7 +818,7 @@ theorem mem_biUnion_galoisGroupFamily_iff {k Ω : Type*} [Field k] [NumberField 
     [Algebra k Ω] {d : ℕ} {K : {F : IntermediateField k Ω // FiniteDimensional k F}} :
     K ∈ (⋃ (G : Subgroup (Equiv.Perm (Fin d))) (_ : MulAction.IsPretransitive G (Fin d)),
         galoisGroupFamily k Ω d G) ↔
-      K ∈ extFamily k Ω d ∧ ∀ x : K.1, ((minpoly k x).map (algebraMap k Ω)).Splits := by
+      K ∈ extFamily k Ω d ∧ ∀ x : K.val, ((minpoly k x).map (algebraMap k Ω)).Splits := by
   simp only [Set.mem_iUnion, exists_prop]
   refine ⟨?_, ?_⟩
   · rintro ⟨G, _, hK⟩
@@ -820,14 +826,14 @@ theorem mem_biUnion_galoisGroupFamily_iff {k Ω : Type*} [Field k] [NumberField 
     exact ⟨mem_extFamily_iff.mpr hdeg, (normal_normalClosure_of_equiv_fin hdeg e).2⟩
   · rintro ⟨hdeg, hsplits⟩
     classical
-    let M := IntermediateField.normalClosure k K.1 Ω
-    have hNC : IsNormalClosure k K.1 M :=
-      Algebra.IsAlgebraic.isNormalClosure_normalClosure (F := k) (K := K.1) (L := Ω) hsplits
-    have _ : Normal k M := @IsNormalClosure.normal k K.1 M _ _ _ _ _ hNC
-    have _ : Nonempty (K.1 →ₐ[k] M) := ⟨(normalClosure.algHomEquiv k K.1 Ω).symm K.1.val⟩
-    have hcard : Fintype.card (K.1 →ₐ[k] M) = d :=
-      (AlgHom.card_of_normal (F := k) (L := K.1) (M := M)).trans (mem_extFamily_iff.mp hdeg)
-    let e : (K.1 →ₐ[k] M) ≃ Fin d := Fintype.equivFinOfCardEq hcard
+    let M := IntermediateField.normalClosure k K.val Ω
+    have hNC : IsNormalClosure k K.val M :=
+      Algebra.IsAlgebraic.isNormalClosure_normalClosure (F := k) (K := K.val) (L := Ω) hsplits
+    have _ : Normal k M := @IsNormalClosure.normal k K.val M _ _ _ _ _ hNC
+    have _ : Nonempty (K.val →ₐ[k] M) := ⟨(normalClosure.algHomEquiv k K.val Ω).symm K.val.val⟩
+    have hcard : Fintype.card (K.val →ₐ[k] M) = d :=
+      (AlgHom.card_of_normal (F := k) (L := K.val) (M := M)).trans (mem_extFamily_iff.mp hdeg)
+    let e : (K.val →ₐ[k] M) ≃ Fin d := Fintype.equivFinOfCardEq hcard
     let G : Subgroup (Equiv.Perm (Fin d)) := (normalClosurePermHom K e).range
     have hmem : K ∈ galoisGroupFamily k Ω d G :=
       mem_galoisGroupFamily_iff_permRange.mpr ⟨hdeg, e, rfl⟩
@@ -850,8 +856,8 @@ theorem extFamily_eq_biUnion_galoisGroupFamily_of_normal (k Ω : Type*) [Field k
         galoisGroupFamily k Ω d G := by
   ext K; rw [mem_biUnion_galoisGroupFamily_iff]
   refine (and_iff_left fun x ↦ ?_).symm
-  rw [← minpoly.algHom_eq K.1.val K.1.val.injective x]
-  exact Normal.splits (inferInstance : Normal k Ω) (K.1.val x)
+  rw [← minpoly.algHom_eq K.val.val K.val.val.injective x]
+  exact Normal.splits (inferInstance : Normal k Ω) (K.val.val x)
 
 /-- The full symmetric subgroup `⊤ ≤ Equiv.Perm (Fin d)` always acts pretransitively on `Fin d`. -/
 private theorem isPretransitive_top_perm_fin (d : ℕ) :
@@ -884,18 +890,18 @@ theorem galoisGroupFamily_one_top_eq_extFamily (k Ω : Type*) [Field k] [NumberF
 theorem galoisGroupFamily_two_top_eq_extFamily (k Ω : Type*) [Field k] [NumberField k] [Field Ω]
     [Algebra k Ω] : galoisGroupFamily k Ω 2 ⊤ = extFamily k Ω 2 := by classical
   refine Set.Subset.antisymm (galoisGroupFamily_subset_extFamily k Ω 2 ⊤) fun K hK ↦ ?_
-  have hdeg : Module.finrank k K.1 = 2 := mem_extFamily_iff.mp hK
-  have _ : Algebra.IsQuadraticExtension k K.1 := ⟨hdeg⟩
-  have _ : Normal k K.1 := inferInstance
-  let M := IntermediateField.normalClosure k K.1 Ω
-  have hM : M = K.1 := IntermediateField.normalClosure_of_normal K.1
+  have hdeg : Module.finrank k K.val = 2 := mem_extFamily_iff.mp hK
+  have _ : Algebra.IsQuadraticExtension k K.val := ⟨hdeg⟩
+  have _ : Normal k K.val := inferInstance
+  let M := IntermediateField.normalClosure k K.val Ω
+  have hM : M = K.val := IntermediateField.normalClosure_of_normal K.val
   have _ : Normal k M := hM ▸ inferInstance
   have _ : IsGalois k M := ⟨⟩
   have hdegM : Module.finrank k M = 2 := by rw [hM, hdeg]
-  have _ : Nonempty (K.1 →ₐ[k] M) := ⟨(normalClosure.algHomEquiv k K.1 Ω).symm K.1.val⟩
-  have hcard : Fintype.card (K.1 →ₐ[k] M) = 2 :=
-    (AlgHom.card_of_normal (F := k) (L := K.1) (M := M)).trans hdeg
-  let e : (K.1 →ₐ[k] M) ≃ Fin 2 := Fintype.equivFinOfCardEq hcard
+  have _ : Nonempty (K.val →ₐ[k] M) := ⟨(normalClosure.algHomEquiv k K.val Ω).symm K.val.val⟩
+  have hcard : Fintype.card (K.val →ₐ[k] M) = 2 :=
+    (AlgHom.card_of_normal (F := k) (L := K.val) (M := M)).trans hdeg
+  let e : (K.val →ₐ[k] M) ≃ Fin 2 := Fintype.equivFinOfCardEq hcard
   refine mem_galoisGroupFamily_iff_permRange.mpr ⟨hK, e, eq_top_iff.mpr fun g _ ↦ ?_⟩
   have hcard_dom : Fintype.card (M ≃ₐ[k] M) = 2 := by
     rw [← Nat.card_eq_fintype_card, IsGalois.card_aut_eq_finrank, hdegM]
@@ -912,38 +918,40 @@ section QuadraticRat
 /-- **Discriminant injectivity on `extFamily ℚ Ω 2`.** -/
 theorem injOn_discr_extFamily_rat_two (Ω : Type*) [Field Ω] [Algebra ℚ Ω] :
     Set.InjOn (fun K : {F : IntermediateField ℚ Ω // FiniteDimensional ℚ F} ↦
-      NumberField.discr K.1) (extFamily ℚ Ω 2) := by
+      NumberField.discr K.val) (extFamily ℚ Ω 2) := by
   have hex : Nonempty (ℚ →+* Ω) := ⟨algebraMap ℚ Ω⟩
   obtain ⟨f⟩ := hex
   have _ : CharZero Ω := ⟨fun _ _ h ↦ Nat.cast_injective (R := ℚ) (f.injective (by simpa using h))⟩
   have halg : ‹Algebra ℚ Ω› = DivisionRing.toRatAlgebra := Subsingleton.elim _ _
   subst halg
   intro K₁ hK₁ K₂ hK₂ hdiscr
-  have hdiscr' : NumberField.discr K₁.1 = NumberField.discr K₂.1 := hdiscr
-  have hdeg₁ : Module.finrank ℚ K₁.1 = 2 := mem_extFamily_iff.mp hK₁
-  have hdeg₂ : Module.finrank ℚ K₂.1 = 2 := mem_extFamily_iff.mp hK₂
+  have hdiscr' : NumberField.discr K₁.val = NumberField.discr K₂.val := hdiscr
+  have hdeg₁ : Module.finrank ℚ K₁.val = 2 := mem_extFamily_iff.mp hK₁
+  have hdeg₂ : Module.finrank ℚ K₂.val = 2 := mem_extFamily_iff.mp hK₂
   have hmod : ∀ (E : IntermediateField ℚ Ω),
       @Module.finrank ℚ E _ _ Algebra.toModule = Module.finrank ℚ E := fun E ↦
     congrArg (@Module.finrank ℚ E _ _) (Subsingleton.elim Algebra.toModule E.module')
-  set D : ℤ := NumberField.discr K₁.1
-  obtain ⟨δ₁, hδ₁⟩ := TauCeti.Multiquadratic.exists_sq_eq_discr ((hmod K₁.1).trans hdeg₁)
-  obtain ⟨δ₂, hδ₂⟩ := TauCeti.Multiquadratic.exists_sq_eq_discr ((hmod K₂.1).trans hdeg₂)
-  change δ₂ ^ 2 = (NumberField.discr K₂.1 : K₂.1) at hδ₂
+  set D : ℤ := NumberField.discr K₁.val
+  have : Algebra.IsQuadraticExtension ℚ K₁.val := ⟨(hmod K₁.val).trans hdeg₁⟩
+  have : Algebra.IsQuadraticExtension ℚ K₂.val := ⟨(hmod K₂.val).trans hdeg₂⟩
+  obtain ⟨δ₁, hδ₁⟩ := NumberField.QuadraticField.exists_sq_eq_discr K₁.val
+  obtain ⟨δ₂, hδ₂⟩ := NumberField.QuadraticField.exists_sq_eq_discr K₂.val
+  change δ₂ ^ 2 = (NumberField.discr K₂.val : K₂.val) at hδ₂
   rw [← hdiscr'] at hδ₂
   have hfund : Int.IsFundamentalDiscr D :=
-    TauCeti.Multiquadratic.isFundamentalDiscr_discr ((hmod K₁.1).trans hdeg₁)
+    NumberField.QuadraticField.isFundamentalDiscr_discr K₁.val
   have hD_ne_one : D ≠ 1 := by
     have hgt : (2 : ℤ) < |D| :=
-      NumberField.abs_discr_gt_two (by rw [hmod K₁.1, hdeg₁]; decide)
+      NumberField.abs_discr_gt_two (by rw [hmod K₁.val, hdeg₁]; decide)
     rintro h1; rw [h1] at hgt; norm_num at hgt
   have hnsq : ¬ IsSquare (D : ℚ) := hfund.not_isSquare_rat hD_ne_one
-  have hδ₁_not_bot : δ₁ ∉ (⊥ : IntermediateField ℚ K₁.1) := by
-    rintro ⟨q, hq⟩; refine hnsq ⟨q, (algebraMap ℚ K₁.1).injective ?_⟩
-    change algebraMap ℚ K₁.1 q = δ₁ at hq
-    have hδ₁' : δ₁ ^ 2 = (D : K₁.1) := hδ₁
+  have hδ₁_not_bot : δ₁ ∉ (⊥ : IntermediateField ℚ K₁.val) := by
+    rintro ⟨q, hq⟩; refine hnsq ⟨q, (algebraMap ℚ K₁.val).injective ?_⟩
+    change algebraMap ℚ K₁.val q = δ₁ at hq
+    have hδ₁' : δ₁ ^ 2 = (D : K₁.val) := hδ₁
     rw [map_mul, hq, ← sq, hδ₁']; simp
-  have hgen₁ : IntermediateField.adjoin ℚ ({δ₁} : Set K₁.1) = ⊤ := by
-    let A := IntermediateField.adjoin ℚ ({δ₁} : Set K₁.1)
+  have hgen₁ : IntermediateField.adjoin ℚ ({δ₁} : Set K₁.val) = ⊤ := by
+    let A := IntermediateField.adjoin ℚ ({δ₁} : Set K₁.val)
     have _ : FiniteDimensional ℚ A :=
       IntermediateField.adjoin.finiteDimensional (Algebra.IsIntegral.isIntegral δ₁)
     have hlt : 1 < Module.finrank ℚ A := by
@@ -951,24 +959,24 @@ theorem injOn_discr_extFamily_rat_two (Ω : Type*) [Field Ω] [Algebra ℚ Ω] :
       have h1 : Module.finrank ℚ A = 1 := by have := Module.finrank_pos (R := ℚ) (M := A); omega
       exact hδ₁_not_bot (intermediateField_eq_bot_of_finrank_eq_one h1 ▸
         IntermediateField.mem_adjoin_simple_self ℚ δ₁)
-    have hdvd := Module.finrank_mul_finrank ℚ A K₁.1
-    have hpos : 0 < Module.finrank A K₁.1 := Module.finrank_pos
-    have hK₁_alg : @Module.finrank ℚ K₁.1 _ _ Algebra.toModule = 2 := (hmod K₁.1).trans hdeg₁
+    have hdvd := Module.finrank_mul_finrank ℚ A K₁.val
+    have hpos : 0 < Module.finrank A K₁.val := Module.finrank_pos
+    have hK₁_alg : @Module.finrank ℚ K₁.val _ _ Algebra.toModule = 2 := (hmod K₁.val).trans hdeg₁
     have heq2 : Module.finrank ℚ A = 2 := by nlinarith
     exact intermediateField_eq_of_le_of_finrank_eq le_top
       (heq2.trans (hK₁_alg.symm.trans
-        (IntermediateField.topEquiv (F := ℚ) (E := K₁.1)).toLinearEquiv.finrank_eq.symm))
+        (IntermediateField.topEquiv (F := ℚ) (E := K₁.val)).toLinearEquiv.finrank_eq.symm))
   have hsqΩ : (δ₁ : Ω) ^ 2 = (δ₂ : Ω) ^ 2 :=
     (show (δ₁ : Ω) ^ 2 = (D : Ω) by exact_mod_cast hδ₁).trans
       (show (δ₂ : Ω) ^ 2 = (D : Ω) by exact_mod_cast hδ₂).symm
-  have hmem₂ : (δ₁ : Ω) ∈ K₂.1 := by
+  have hmem₂ : (δ₁ : Ω) ∈ K₂.val := by
     rcases sq_eq_sq_iff_eq_or_eq_neg.mp hsqΩ with heq | hneg
-    · rw [heq]; exact δ₂.2
-    · rw [hneg]; exact neg_mem δ₂.2
-  have hle : K₁.1 ≤ K₂.1 := fun x hx ↦ by
-    have hx' : (⟨x, hx⟩ : K₁.1) ∈ IntermediateField.adjoin ℚ ({δ₁} : Set K₁.1) := by
+    · rw [heq]; exact δ₂.property
+    · rw [hneg]; exact neg_mem δ₂.property
+  have hle : K₁.val ≤ K₂.val := fun x hx ↦ by
+    have hx' : (⟨x, hx⟩ : K₁.val) ∈ IntermediateField.adjoin ℚ ({δ₁} : Set K₁.val) := by
       rw [hgen₁]; trivial
-    have hmap : (IntermediateField.adjoin ℚ ({δ₁} : Set K₁.1)).map K₁.1.val ≤ K₂.1 := by
+    have hmap : (IntermediateField.adjoin ℚ ({δ₁} : Set K₁.val)).map K₁.val.val ≤ K₂.val := by
       rw [IntermediateField.adjoin_map, Set.image_singleton, IntermediateField.adjoin_simple_le_iff]
       exact hmem₂
     exact hmap ⟨⟨x, hx⟩, hx', rfl⟩
@@ -981,9 +989,9 @@ theorem ncard_dyadicDiscrWindow_extFamily_rat_two_le (Ω : Type*) [Field Ω] [Al
   have hfin := finite_dyadicDiscrWindow (extFamily ℚ Ω 2) Q
   let F := hfin.toFinset; let N : ℤ := (⌊2 * Q⌋₊ : ℤ)
   have hmaps : Set.MapsTo (fun K : {F : IntermediateField ℚ Ω // FiniteDimensional ℚ F} ↦
-      NumberField.discr K.1) (F : Set _) (Finset.Icc (-N) N : Set ℤ) := fun K hK ↦ by
+      NumberField.discr K.val) (F : Set _) (Finset.Icc (-N) N : Set ℤ) := fun K hK ↦ by
     obtain ⟨_, _, hle⟩ := mem_dyadicDiscrWindow_iff.mp (hfin.mem_toFinset.mp hK)
-    have habs : (NumberField.discr K.1).natAbs ≤ ⌊2 * Q⌋₊ :=
+    have habs : (NumberField.discr K.val).natAbs ≤ ⌊2 * Q⌋₊ :=
       Nat.le_floor (by rwa [← Int.cast_natCast, Int.natCast_natAbs, Int.cast_abs])
     exact Finset.mem_coe.mpr (Finset.mem_Icc.mpr (abs_le.mp
       (Int.natCast_natAbs _ ▸ Int.ofNat_le.mpr habs)))
@@ -1149,7 +1157,7 @@ private theorem exists_mem_extFamily_rat_two_discr_eq {Ω : Type*} [Field Ω] [A
     {d : ℤ} (hsf : Squarefree d) (hd4 : d % 4 = 1) (hd1 : d ≠ 1) {x : Ω}
     (hx : x ^ 2 = algebraMap ℤ Ω d) :
     ∃ K : {F : IntermediateField ℚ Ω // FiniteDimensional ℚ F},
-      K ∈ extFamily ℚ Ω 2 ∧ NumberField.discr K.1 = d := by
+      K ∈ extFamily ℚ Ω 2 ∧ NumberField.discr K.val = d := by
   have hex : Nonempty (ℚ →+* Ω) := ⟨algebraMap ℚ Ω⟩
   obtain ⟨f⟩ := hex
   have _ : CharZero Ω := ⟨fun _ _ h ↦ Nat.cast_injective (R := ℚ) (f.injective (by simpa using h))⟩
@@ -1195,7 +1203,7 @@ theorem le_ncard_dyadicDiscrWindow_extFamily_rat_two (Ω : Type*) [Field Ω] [Is
   set S_nat := (Finset.Ioc ⌊Q⌋₊ ⌊2 * Q⌋₊).filter (fun n ↦ Squarefree n ∧ n % 4 = 1)
   have hexists : ∀ n : S_nat,
       ∃ K : {F : IntermediateField ℚ Ω // FiniteDimensional ℚ F},
-        K ∈ dyadicDiscrWindow (extFamily ℚ Ω 2) Q ∧ NumberField.discr K.1 = (n.1 : ℤ) := by
+        K ∈ dyadicDiscrWindow (extFamily ℚ Ω 2) Q ∧ NumberField.discr K.val = (n.val : ℤ) := by
     rintro ⟨n, hn⟩
     obtain ⟨hnIoc, hsf, hn4⟩ := Finset.mem_filter.mp hn
     have hn_gt_Q : Q < (n : ℝ) :=
@@ -1220,7 +1228,7 @@ theorem le_ncard_dyadicDiscrWindow_extFamily_rat_two (Ω : Type*) [Field Ω] [Is
   have hmaps : Set.MapsTo f (S_nat.attach : Set S_nat) (hfin.toFinset : Set _) :=
     fun x _ ↦ hfin.mem_toFinset.mpr (hf_mem x)
   have hinj : Set.InjOn f (S_nat.attach : Set S_nat) := fun x₁ _ x₂ _ heq ↦ by
-    have hd := congrArg (fun K ↦ NumberField.discr K.1) heq
+    have hd := congrArg (fun K ↦ NumberField.discr K.val) heq
     rw [hf_discr x₁, hf_discr x₂] at hd
     exact Subtype.ext (Int.ofNat.inj hd)
   have hcard : S_nat.card ≤ hfin.toFinset.card := by

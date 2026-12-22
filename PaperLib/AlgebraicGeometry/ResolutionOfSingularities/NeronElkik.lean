@@ -95,12 +95,12 @@ theorem exists_mvPolynomial_quotient_equiv {A B : Type u} [CommRing A] [CommRing
   obtain ⟨n, f, hsurj, hfg⟩ := Algebra.FinitePresentation.out (R := A) (A := B)
   obtain ⟨s, hs⟩ := hfg
   let e : Fin s.card ≃ s := s.equivFin.symm
-  let rels : Fin s.card → MvPolynomial (Fin n) A := fun i ↦ (e i).1
+  let rels : Fin s.card → MvPolynomial (Fin n) A := fun i ↦ (e i).val
   have hrange : Set.range rels = (s : Set (MvPolynomial (Fin n) A)) := by
     ext x
     simp only [Set.mem_range, rels, Finset.mem_coe]
     constructor
-    · rintro ⟨i, rfl⟩; exact (e i).2
+    · rintro ⟨i, rfl⟩; exact (e i).property
     · intro hx; exact ⟨e.symm ⟨x, hx⟩, by simp⟩
   have hker : RingHom.ker f.toRingHom = Ideal.span (Set.range rels) := by
     rw [hrange, hs]
@@ -256,7 +256,7 @@ private instance (i : SmoothPresOver A R) : Algebra.Smooth A i.Ring := i.smooth
 private noncomputable instance smallCategory : SmallCategory (SmoothPresOver A R) where
   Hom i j := { g : i.Ring →ₐ[A] j.Ring // j.hom.comp g = i.hom }
   id i := ⟨AlgHom.id A i.Ring, AlgHom.comp_id i.hom⟩
-  comp f g := ⟨g.1.comp f.1, by rw [← AlgHom.comp_assoc, g.2, f.2]⟩
+  comp f g := ⟨g.val.comp f.val, by rw [← AlgHom.comp_assoc, g.property, f.property]⟩
   id_comp _ := Subtype.ext (AlgHom.comp_id _)
   comp_id _ := Subtype.ext (AlgHom.id_comp _)
   assoc _ _ _ := Subtype.ext (AlgHom.comp_assoc _ _ _)
@@ -271,7 +271,7 @@ private lemma exists_ofSmooth {C : Type u} [CommRing C] [Algebra A C] [Algebra.S
 
 private noncomputable def diagram : SmoothPresOver A R ⥤ CommAlgCat.{u} A where
   obj i := CommAlgCat.of A i.Ring
-  map f := CommAlgCat.ofHom f.1
+  map f := CommAlgCat.ofHom f.val
   map_id _ := rfl
   map_comp _ _ := rfl
 
@@ -281,7 +281,7 @@ private noncomputable def cocone : Limits.Cocone (diagram (A := A) (R := R)) whe
     { app := fun i ↦ CommAlgCat.ofHom i.hom
       naturality := fun _ _ f ↦ by
         ext x
-        exact AlgHom.congr_fun f.2 x }
+        exact AlgHom.congr_fun f.property x }
 
 /-- Any two smooth algebras over `R` map into a common smooth algebra (their tensor product). -/
 private lemma cocone_objs (i j : SmoothPresOver A R) :
@@ -308,7 +308,7 @@ private lemma cocone_objs (i j : SmoothPresOver A R) :
 private lemma cocone_maps (h : HasSmoothFactorization A R) {i j : SmoothPresOver A R}
     (f₁ f₂ : i ⟶ j) : ∃ (k : SmoothPresOver A R) (u : j ⟶ k), f₁ ≫ u = f₂ ≫ u := by
   let gen : Fin i.n → j.Ring := fun t ↦
-    f₁.1 (Ideal.Quotient.mk _ (X t)) - f₂.1 (Ideal.Quotient.mk _ (X t))
+    f₁.val (Ideal.Quotient.mk _ (X t)) - f₂.val (Ideal.Quotient.mk _ (X t))
   let I : Ideal j.Ring := Ideal.span (Set.range gen)
   let B := j.Ring ⧸ I
   have hI_fg : I.FG := Submodule.fg_span (Set.finite_range gen)
@@ -318,7 +318,7 @@ private lemma cocone_maps (h : HasSmoothFactorization A R) {i j : SmoothPresOver
     rintro _ ⟨t, rfl⟩
     simp only [SetLike.mem_coe, RingHom.mem_ker, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
       gen, map_sub, sub_eq_zero]
-    exact (AlgHom.congr_fun f₁.2 _).trans (AlgHom.congr_fun f₂.2 _).symm
+    exact (AlgHom.congr_fun f₁.property _).trans (AlgHom.congr_fun f₂.property _).symm
   let fB : B →ₐ[A] R := Ideal.Quotient.liftₐ I j.hom fun x hx ↦ hker hx
   obtain ⟨C, _, _, g, k, hsm, hkg⟩ := h B fB
   obtain ⟨w, e, hwe⟩ := exists_ofSmooth k
@@ -331,7 +331,7 @@ private lemma cocone_maps (h : HasSmoothFactorization A R) {i j : SmoothPresOver
     exact AlgHom.congr_fun hkg (Ideal.Quotient.mk I x)
   refine ⟨w, ⟨uHom, hu_comm⟩, Subtype.ext ?_⟩
   refine Ideal.Quotient.algHom_ext A (MvPolynomial.algHom_ext fun t ↦ ?_)
-  change uHom (f₁.1 (Ideal.Quotient.mk _ (X t))) = uHom (f₂.1 (Ideal.Quotient.mk _ (X t)))
+  change uHom (f₁.val (Ideal.Quotient.mk _ (X t))) = uHom (f₂.val (Ideal.Quotient.mk _ (X t)))
   apply sub_eq_zero.mp
   rw [← map_sub]
   change e.symm (g (Ideal.Quotient.mk I (gen t))) = 0
@@ -353,16 +353,16 @@ private lemma isFiltered (h : HasSmoothFactorization A R) : IsFiltered (SmoothPr
 downstream smooth algebra over `R`. -/
 private lemma exists_merge_eq (h : HasSmoothFactorization A R) {i j : SmoothPresOver A R}
     {x : i.Ring} {y : j.Ring} (hxy : i.hom x = j.hom y) :
-    ∃ (k : SmoothPresOver A R) (u : i ⟶ k) (v : j ⟶ k), u.1 x = v.1 y := by
+    ∃ (k : SmoothPresOver A R) (u : i ⟶ k) (v : j ⟶ k), u.val x = v.val y := by
   obtain ⟨k₀, ⟨u₀⟩, ⟨v₀⟩⟩ := cocone_objs i j
-  let I : Ideal k₀.Ring := Ideal.span {u₀.1 x - v₀.1 y}
+  let I : Ideal k₀.Ring := Ideal.span {u₀.val x - v₀.val y}
   let B := k₀.Ring ⧸ I
   have hB_fp : Algebra.FinitePresentation A B := Algebra.FinitePresentation.quotient
     (Submodule.fg_span_singleton _)
   have hker : I ≤ RingHom.ker k₀.hom.toRingHom := by
     rw [Ideal.span_singleton_le_iff_mem, RingHom.mem_ker, AlgHom.toRingHom_eq_coe,
       AlgHom.coe_toRingHom, map_sub, sub_eq_zero]
-    exact (AlgHom.congr_fun u₀.2 x).trans (hxy.trans (AlgHom.congr_fun v₀.2 y).symm)
+    exact (AlgHom.congr_fun u₀.property x).trans (hxy.trans (AlgHom.congr_fun v₀.property y).symm)
   let fB : B →ₐ[A] R := Ideal.Quotient.liftₐ I k₀.hom fun z hz ↦ hker hz
   obtain ⟨C, _, _, g, k, hsm, hkg⟩ := h B fB
   obtain ⟨w, e, hwe⟩ := exists_ofSmooth k
@@ -374,11 +374,11 @@ private lemma exists_merge_eq (h : HasSmoothFactorization A R) {i j : SmoothPres
     exact AlgHom.congr_fun hkg (Ideal.Quotient.mk I z)
   let q : k₀ ⟶ w := ⟨qHom, hq_comm⟩
   refine ⟨w, u₀ ≫ q, v₀ ≫ q, ?_⟩
-  change qHom (u₀.1 x) = qHom (v₀.1 y)
+  change qHom (u₀.val x) = qHom (v₀.val y)
   apply sub_eq_zero.mp
   rw [← map_sub]
-  change e.symm (g (Ideal.Quotient.mk I (u₀.1 x - v₀.1 y))) = 0
-  have hmem : u₀.1 x - v₀.1 y ∈ I := Ideal.subset_span (Set.mem_singleton _)
+  change e.symm (g (Ideal.Quotient.mk I (u₀.val x - v₀.val y))) = 0
+  have hmem : u₀.val x - v₀.val y ∈ I := Ideal.subset_span (Set.mem_singleton _)
   rw [Ideal.Quotient.eq_zero_iff_mem.mpr hmem, map_zero, map_zero]
 
 /-- For any `r : R`, build the polynomial witness `A[X] →ₐ[A] R` sending `X ↦ r`. -/
@@ -418,9 +418,9 @@ private noncomputable def isColimit (h : HasSmoothFactorization A R) :
       (x : i.Ring) (y : j.Ring) (hxy : i.hom x = j.hom y) :
       (s.ι.app i).hom x = (s.ι.app j).hom y := by
     obtain ⟨k, u, v, huv⟩ := exists_merge_eq h hxy
-    have hu : (s.ι.app k).hom (u.1 x) = (s.ι.app i).hom x :=
+    have hu : (s.ι.app k).hom (u.val x) = (s.ι.app i).hom x :=
       congrArg (fun m ↦ m.hom x) (s.w u)
-    have hv : (s.ι.app k).hom (v.1 y) = (s.ι.app j).hom y :=
+    have hv : (s.ι.app k).hom (v.val y) = (s.ι.app j).hom y :=
       congrArg (fun m ↦ m.hom y) (s.w v)
     rw [← hu, ← hv, huv]
   refine
@@ -435,12 +435,12 @@ private noncomputable def isColimit (h : HasSmoothFactorization A R) :
             let i₁ := polyObj (A := A) r₁
             let i₂ := polyObj (A := A) r₂
             obtain ⟨k, ⟨u₁⟩, ⟨u₂⟩⟩ := cocone_objs i₁ i₂
-            let x₁ := u₁.1 (polyX r₁)
-            let x₂ := u₂.1 (polyX r₂)
+            let x₁ := u₁.val (polyX r₁)
+            let x₂ := u₂.val (polyX r₂)
             have h₁ : k.hom x₁ = r₁ :=
-              (AlgHom.congr_fun u₁.2 _).trans (polyObj_hom_X r₁)
+              (AlgHom.congr_fun u₁.property _).trans (polyObj_hom_X r₁)
             have h₂ : k.hom x₂ = r₂ :=
-              (AlgHom.congr_fun u₂.2 _).trans (polyObj_hom_X r₂)
+              (AlgHom.congr_fun u₂.property _).trans (polyObj_hom_X r₂)
             have hmul : (polyObj (A := A) (r₁ * r₂)).hom (polyX (r₁ * r₂)) = k.hom (x₁ * x₂) := by
               rw [polyObj_hom_X, map_mul, h₁, h₂]
             change ιMap (polyObj (A := A) (r₁ * r₂)) (polyX (r₁ * r₂)) =
@@ -461,12 +461,12 @@ private noncomputable def isColimit (h : HasSmoothFactorization A R) :
             let i₁ := polyObj (A := A) r₁
             let i₂ := polyObj (A := A) r₂
             obtain ⟨k, ⟨u₁⟩, ⟨u₂⟩⟩ := cocone_objs i₁ i₂
-            let x₁ := u₁.1 (polyX r₁)
-            let x₂ := u₂.1 (polyX r₂)
+            let x₁ := u₁.val (polyX r₁)
+            let x₂ := u₂.val (polyX r₂)
             have h₁ : k.hom x₁ = r₁ :=
-              (AlgHom.congr_fun u₁.2 _).trans (polyObj_hom_X r₁)
+              (AlgHom.congr_fun u₁.property _).trans (polyObj_hom_X r₁)
             have h₂ : k.hom x₂ = r₂ :=
-              (AlgHom.congr_fun u₂.2 _).trans (polyObj_hom_X r₂)
+              (AlgHom.congr_fun u₂.property _).trans (polyObj_hom_X r₂)
             have hadd : (polyObj (A := A) (r₁ + r₂)).hom (polyX (r₁ + r₂)) = k.hom (x₁ + x₂) := by
               rw [polyObj_hom_X, map_add, h₁, h₂]
             change ιMap (polyObj (A := A) (r₁ + r₂)) (polyX (r₁ + r₂)) =
@@ -740,10 +740,10 @@ private lemma exists_stdSmoothBase {A B : Type u} [CommRing A] [CommRing B] [Alg
     change π v - π (s (π v)) = 0
     rw [hπs, sub_self]
   let pQ : (Fin m → B) →ₗ[B] Q := p.codRestrict Q hp_mem
-  have hQ_retract (v : Q) : pQ v.1 = v := by
+  have hQ_retract (v : Q) : pQ v.val = v := by
     ext k
-    change (v.1 - s (π v.1)) k = v.1 k
-    rw [v.2, map_zero, sub_zero]
+    change (v.val - s (π v.val)) k = v.val k
+    rw [v.property, map_zero, sub_zero]
   let δPoly : Derivation B (MvPolynomial (Fin m) B) (C₀ ⊗[B] Q) :=
     MvPolynomial.mkDerivation B (fun k : Fin m ↦ (1 : C₀) ⊗ₜ[B] pQ (Pi.single k 1))
   have hδPoly_kill (i : Fin m) : δPoly (relY i) = 0 := by
@@ -795,7 +795,7 @@ private lemma exists_stdSmoothBase {A B : Type u} [CommRing A] [CommRing B] [Alg
   let bwdΩ : (C₀ ⊗[B] Q) →ₗ[C₀] Ω[C₀⁄B] :=
     TensorProduct.AlgebraTensorModule.lift
       { toFun := fun c ↦
-          { toFun := fun q ↦ c • ∑ k, q.1 k • D B C₀ (y k)
+          { toFun := fun q ↦ c • ∑ k, q.val k • D B C₀ (y k)
             map_add' := fun q₁ q₂ ↦ by simp [add_smul, Finset.sum_add_distrib]
             map_smul' := fun b q ↦ by
               simp only [RingHom.id_apply, Submodule.coe_smul_of_tower, Pi.smul_apply, smul_eq_mul,
@@ -811,20 +811,20 @@ private lemma exists_stdSmoothBase {A B : Type u} [CommRing A] [CommRing B] [Alg
     intro c q
     simp only [LinearMap.comp_apply, LinearMap.id_apply, bwdΩ,
       TensorProduct.AlgebraTensorModule.lift_apply]
-    change fwdΩ (c • ∑ k, q.1 k • D B C₀ (y k)) = c ⊗ₜ[B] q
+    change fwdΩ (c • ∑ k, q.val k • D B C₀ (y k)) = c ⊗ₜ[B] q
     rw [map_smul, map_sum]
     simp_rw [LinearMap.map_smul_of_tower, hfwd_y]
-    have hsm (k : Fin m) : (q.1 k : B) • ((1 : C₀) ⊗ₜ[B] pQ (Pi.single k 1)) =
-        (1 : C₀) ⊗ₜ[B] (q.1 k • pQ (Pi.single k 1)) :=
-      (TensorProduct.tmul_smul (q.1 k) (1 : C₀) (pQ (Pi.single k 1))).symm
+    have hsm (k : Fin m) : (q.val k : B) • ((1 : C₀) ⊗ₜ[B] pQ (Pi.single k 1)) =
+        (1 : C₀) ⊗ₜ[B] (q.val k • pQ (Pi.single k 1)) :=
+      (TensorProduct.tmul_smul (q.val k) (1 : C₀) (pQ (Pi.single k 1))).symm
     simp_rw [hsm, ← TensorProduct.tmul_sum]
-    have hsum : ∑ k : Fin m, q.1 k • pQ (Pi.single k 1) = q := by
+    have hsum : ∑ k : Fin m, q.val k • pQ (Pi.single k 1) = q := by
       apply Subtype.ext
       simp only [Submodule.coe_sum, SetLike.val_smul]
-      change ∑ k : Fin m, q.1 k • p (Pi.single k 1) = q.1
+      change ∑ k : Fin m, q.val k • p (Pi.single k 1) = q.val
       simp_rw [← map_smul]
       rw [← map_sum]
-      have hqvec : ∑ k : Fin m, q.1 k • Pi.single k (1 : B) = q.1 := by
+      have hqvec : ∑ k : Fin m, q.val k • Pi.single k (1 : B) = q.val := by
         ext j; simp [Finset.sum_apply, Pi.single_apply]
       rw [hqvec]
       exact congrArg Subtype.val (hQ_retract q)
@@ -850,10 +850,10 @@ private lemma exists_stdSmoothBase {A B : Type u} [CommRing A] [CommRing B] [Alg
       change bwdΩ (fwdΩ (D B C₀ (y k))) = D B C₀ (y k)
       rw [hfwd_y]
       simp only [bwdΩ, TensorProduct.AlgebraTensorModule.lift_apply]
-      change (1 : C₀) • ∑ j, (pQ (Pi.single k (1 : B))).1 j • D B C₀ (y j) = D B C₀ (y k)
+      change (1 : C₀) • ∑ j, (pQ (Pi.single k (1 : B))).val j • D B C₀ (y j) = D B C₀ (y k)
       rw [one_smul]
       have hterm (j : Fin m) :
-          (pQ (Pi.single k (1 : B))).1 j = (if j = k then 1 else 0) - eMat j k := by
+          (pQ (Pi.single k (1 : B))).val j = (if j = k then 1 else 0) - eMat j k := by
         change ((Pi.single k (1 : B) : Fin m → B) - e (Pi.single k 1)) j = _
         simp [Pi.single_apply, eMat]
       simp_rw [hterm, sub_smul, Finset.sum_sub_distrib]
@@ -894,10 +894,10 @@ private noncomputable def stdSmoothOmegaEquiv {A B C₀ : Type u} [CommRing A] [
     change π (v - s (π v)) = 0
     rw [map_sub, hπs, sub_self]
   let pQ : (Fin m → B) →ₗ[B] Q := p.codRestrict Q hp_mem
-  have hQ_retract (v : Q) : pQ v.1 = v := by
+  have hQ_retract (v : Q) : pQ v.val = v := by
     ext k
-    change (v.1 - s (π v.1)) k = v.1 k
-    rw [v.2, map_zero, sub_zero]
+    change (v.val - s (π v.val)) k = v.val k
+    rw [v.property, map_zero, sub_zero]
   let eSplitB : (Ω[B⁄A] × Q) ≃ₗ[B] (Fin m → B) :=
     LinearEquiv.ofLinearMap
       (LinearMap.coprod s Q.subtype)
@@ -909,10 +909,10 @@ private noncomputable def stdSmoothOmegaEquiv {A B C₀ : Type u} [CommRing A] [
         simp)
       (LinearMap.ext fun ⟨ω, q⟩ ↦ Prod.ext
         (by
-          change π (s ω + q.1) = ω
-          rw [map_add, hπs, q.2, add_zero])
+          change π (s ω + q.val) = ω
+          rw [map_add, hπs, q.property, add_zero])
         (by
-          change pQ (s ω + q.1) = q
+          change pQ (s ω + q.val) = q
           rw [map_add, hQ_retract]
           have hps : pQ (s ω) = 0 := by
             apply Subtype.ext
@@ -1060,10 +1060,10 @@ private lemma exists_isStandardSmooth_of_freeOmega {A B C₀ R : Type u} [CommRi
   let uMC : (Matrix (Fin m) (Fin m) C)ˣ := hunit_MC.unit
   have huMC : (uMC : Matrix (Fin m) (Fin m) C) = MC := hunit_MC.unit_spec
   let LC : (Fin m → C) ≃ₗ[C] (Fin m → C) :=
-    LinearEquiv.ofLinearMap (Matrix.toLin' (uMC : Matrix (Fin m) (Fin m) C))
-      (Matrix.toLin' (↑uMC⁻¹ : Matrix (Fin m) (Fin m) C))
-      (by rw [← Matrix.toLin'_mul, Units.mul_inv, Matrix.toLin'_one])
-      (by rw [← Matrix.toLin'_mul, Units.inv_mul, Matrix.toLin'_one])
+    LinearEquiv.ofLinearMap (Matrix.mulVecLin (uMC : Matrix (Fin m) (Fin m) C))
+      (Matrix.mulVecLin (↑uMC⁻¹ : Matrix (Fin m) (Fin m) C))
+      (by rw [← Matrix.mulVecLin_mul, Units.mul_inv, Matrix.mulVecLin_one])
+      (by rw [← Matrix.mulVecLin_mul, Units.inv_mul, Matrix.mulVecLin_one])
   let eC : (Fin m → C) ≃ₗ[C] Ω[C⁄A] :=
     LC.trans ((tensorPiEquiv (B := C₀) (C := C) m).symm.trans
       ((TensorProduct.AlgebraTensorModule.congr (LinearEquiv.refl C C) ψ.symm).trans eΩC))
@@ -1172,14 +1172,14 @@ theorem exists_isStandardSmooth_factorization {A B R : Type u} [CommRing A] [Com
     have h1 : ρ₁ (D A C₀ (z j)) = D A B (x j) := by
       rw [hρ₁D]
       simp [z, map_add, AlgHom.commutes, hεy]
-    have h2 : (ρ₂ (D A C₀ (z j))).1 = Pi.single j 1 - s (π (Pi.single j 1)) := by
+    have h2 : (ρ₂ (D A C₀ (z j))).val = Pi.single j 1 - s (π (Pi.single j 1)) := by
       change (εEvalQ (eΩB (KaehlerDifferential.map A B C₀ C₀
-        (D A C₀ (algebraMap B C₀ (x j) + y j))))).1 = _
+        (D A C₀ (algebraMap B C₀ (x j) + y j))))).val = _
       rw [KaehlerDifferential.map_D, Algebra.algebraMap_self, RingHom.id_apply, map_add,
         Derivation.map_algebraMap, zero_add, heΩB_y]
-      change (εEvalQLin ((1 : C₀) ⊗ₜ[B] ⟨Pi.single j 1 - s (π (Pi.single j 1)), _⟩)).1 = _
+      change (εEvalQLin ((1 : C₀) ⊗ₜ[B] ⟨Pi.single j 1 - s (π (Pi.single j 1)), _⟩)).val = _
       simp [εEvalQLin]
-    change s (ρ₁ (D A C₀ (z j))) + (ρ₂ (D A C₀ (z j))).1 = Pi.single j 1
+    change s (ρ₁ (D A C₀ (z j))) + (ρ₂ (D A C₀ (z j))).val = Pi.single j 1
     rw [h1, h2, ← hπ_single j]
     exact add_sub_cancel _ _
   exact exists_isStandardSmooth_of_freeOmega f ε ψ z ρ hρ_z

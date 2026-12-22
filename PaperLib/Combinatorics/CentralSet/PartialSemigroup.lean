@@ -56,6 +56,11 @@ compactification `Ultrafilter S` together with its compact Hausdorff right topol
 - `Hindman.FinProdSet`, `Hindman.finProdMul`, `Hindman.finProdPartialSemigroup`,
   `Hindman.finProdPartialSemigroup_mem_phi_iff`, `Hindman.isAdequate_finProdSet`,
   `Hindman.two_pow_sum_injective`, `Hindman.exists_nontrivial_partialSemigroup_witnesses`.
+
+## References
+
+* Pintu Debnath, Sayan Goswami, Chunlin Liu, *The Interplay between Additive and Multiplicative
+  Central Sets Theorems*, arXiv:2506.00369 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -566,12 +571,12 @@ theorem pmul_mem_deltaSet {S : Type*} [PartialSemigroup S] {p q r : Ultrafilter 
 /-- Multiplication on the subtype `deltaSet S` induced by `UltrafilterPartialSemigroup`. -/
 noncomputable def deltaMul {S : Type*} [PartialSemigroup S]
     (p q : deltaSet S) : deltaSet S :=
-  let h := pmul_eq_some_of_mem_deltaSet p.1 q.2
-  ⟨Classical.choose h, pmul_mem_deltaSet p.2 q.2 (Classical.choose_spec h).1⟩
+  let h := pmul_eq_some_of_mem_deltaSet p.val q.property
+  ⟨Classical.choose h, pmul_mem_deltaSet p.property q.property (Classical.choose_spec h).1⟩
 
 private lemma deltaMul_coe_eq {S : Type*} [PartialSemigroup S] (p q : deltaSet S) :
-    pmul p.1 q.1 = some (deltaMul p q).1 :=
-  (Classical.choose_spec (pmul_eq_some_of_mem_deltaSet p.1 q.2)).1
+    pmul p.val q.val = some (deltaMul p q).val :=
+  (Classical.choose_spec (pmul_eq_some_of_mem_deltaSet p.val q.property)).1
 
 /-- Scoped `Semigroup` instance on the subtype `deltaSet S` of `Ultrafilter S`. -/
 noncomputable scoped instance instSemigroupDeltaSet {S : Type*} [PartialSemigroup S] :
@@ -579,15 +584,15 @@ noncomputable scoped instance instSemigroupDeltaSet {S : Type*} [PartialSemigrou
   mul := deltaMul
   mul_assoc p q r := by
     apply Subtype.ext
-    have hassoc := pmul_assoc p.1 q.1 r.1
+    have hassoc := pmul_assoc p.val q.val r.val
     rw [deltaMul_coe_eq p q, deltaMul_coe_eq q r] at hassoc
-    change pmul (deltaMul p q).1 r.1 = pmul p.1 (deltaMul q r).1 at hassoc
+    change pmul (deltaMul p q).val r.val = pmul p.val (deltaMul q r).val at hassoc
     rw [deltaMul_coe_eq (deltaMul p q) r, deltaMul_coe_eq p (deltaMul q r)] at hassoc
     exact Option.some.inj hassoc
 
 /-- Membership characterization for multiplication in `deltaSet S`. -/
 theorem mem_deltaSet_mul_iff {S : Type*} [PartialSemigroup S] (p q : deltaSet S) (A : Set S) :
-    A ∈ (p * q : deltaSet S).1 ↔ {x : S | leftPreimage x A ∈ q.1} ∈ p.1 :=
+    A ∈ (p * q : deltaSet S).val ↔ {x : S | leftPreimage x A ∈ q.val} ∈ p.val :=
   mem_of_pmul_eq_some (deltaMul_coe_eq p q)
 
 /-- Compactness of `deltaSet S` as a subspace of `Ultrafilter S`. -/
@@ -602,11 +607,11 @@ scoped instance instIsRightTopologicalSemigroupDeltaSet {S : Type*} [PartialSemi
     rw [Topology.IsInducing.subtypeVal.continuous_iff]
     refine ultrafilterBasis_is_basis.continuous_iff.mpr <| Set.forall_mem_range.mpr fun A ↦ ?_
     have hpre : (Subtype.val ∘ fun p : deltaSet S ↦ p * q) ⁻¹' {u : Ultrafilter S | A ∈ u} =
-        Subtype.val ⁻¹' {p : Ultrafilter S | {x : S | leftPreimage x A ∈ q.1} ∈ p} := by
+        Subtype.val ⁻¹' {p : Ultrafilter S | {x : S | leftPreimage x A ∈ q.val} ∈ p} := by
       ext p
       exact mem_deltaSet_mul_iff p q A
     rw [hpre]
-    exact (ultrafilter_isOpen_basic _).preimage continuous_subtype_val
+    exact (ultrafilter_isOpen_basic _).preimage continuous_subtypeVal
 
 /-- **Hindman--McCutcheon Theorem 2.6**: if `S` is an adequate partial semigroup, then
 `deltaSet S` contains an idempotent ultrafilter `p` with `pmul p p = some p`. -/
@@ -615,8 +620,8 @@ theorem exists_isIdempotentElem_deltaSet (S : Type*) [PartialSemigroup S] [IsAde
   have hne : Nonempty (deltaSet S) := (deltaSet_nonempty S).to_subtype
   obtain ⟨p, hp⟩ := Semigroup.exists_isIdempotentElem_of_isRightTopologicalSemigroup
     (S := deltaSet S)
-  refine ⟨p.1, p.2, ?_⟩
-  have hmul : (deltaMul p p).1 = p.1 := congrArg Subtype.val hp.eq
+  refine ⟨p.val, p.property, ?_⟩
+  have hmul : (deltaMul p p).val = p.val := congrArg Subtype.val hp.eq
   have hcoe := deltaMul_coe_eq p p
   rwa [hmul] at hcoe
 
@@ -646,23 +651,23 @@ theorem mem_finProdSet_iff {S : Type*} [Semigroup S] (x : ℕ+ → S) {y : S} :
 /-- Chosen finite index set representing an element of `FinProdSet x`. -/
 noncomputable def finProdRep {S : Type*} [Semigroup S] (x : ℕ+ → S)
     (y : FinProdSet x) : Finset ℕ+ :=
-  Classical.choose y.2
+  Classical.choose y.property
 
 /-- Nonemptiness of `finProdRep x y`. -/
 theorem finProdRep_nonempty {S : Type*} [Semigroup S] (x : ℕ+ → S) (y : FinProdSet x) :
     (finProdRep x y).Nonempty :=
-  Classical.choose (Classical.choose_spec y.2)
+  Classical.choose (Classical.choose_spec y.property)
 
 /-- Specification of `finProdRep x y`. -/
 theorem finProdRep_spec {S : Type*} [Semigroup S] (x : ℕ+ → S) (y : FinProdSet x) :
-    Finset.sortedSemigroupProd (finProdRep x y) (finProdRep_nonempty x y) x = y.1 :=
-  Classical.choose_spec (Classical.choose_spec y.2)
+    Finset.sortedSemigroupProd (finProdRep x y) (finProdRep_nonempty x y) x = y.val :=
+  Classical.choose_spec (Classical.choose_spec y.property)
 
 private lemma finProdRep_eq_of_inj {S : Type*} [Semigroup S] (x : ℕ+ → S)
     (hinj : ∀ F₁ (h₁ : F₁.Nonempty) F₂ (h₂ : F₂.Nonempty),
       Finset.sortedSemigroupProd F₁ h₁ x = Finset.sortedSemigroupProd F₂ h₂ x → F₁ = F₂)
     {y : FinProdSet x} {F : Finset ℕ+} (hF : F.Nonempty)
-    (hFeq : Finset.sortedSemigroupProd F hF x = y.1) :
+    (hFeq : Finset.sortedSemigroupProd F hF x = y.val) :
     finProdRep x y = F :=
   hinj _ (finProdRep_nonempty x y) F hF ((finProdRep_spec x y).trans hFeq.symm)
 
@@ -703,7 +708,7 @@ noncomputable def finProdMul {S : Type*} [Semigroup S] (x : ℕ+ → S)
     (a b : FinProdSet x)
     (hlt : (finProdRep x a).max' (finProdRep_nonempty x a) <
       (finProdRep x b).min' (finProdRep_nonempty x b)) : FinProdSet x :=
-  ⟨a.1 * b.1, finProdRep x a ∪ finProdRep x b,
+  ⟨a.val * b.val, finProdRep x a ∪ finProdRep x b,
     (finProdRep_nonempty x a).mono Finset.subset_union_left, by
       rw [Finset.sortedSemigroupProd_union_of_lt (finProdRep_nonempty x a)
         (finProdRep_nonempty x b) fun u hu v hv ↦
@@ -767,7 +772,7 @@ noncomputable def finProdPartialSemigroup {S : Type*} [Semigroup S] (x : ℕ+ �
         exact hab
       rw [option_dite_pos hab, option_dite_pos hbc, Option.bind_some, Option.bind_some,
         option_dite_pos habc, option_dite_pos ha_bc]
-      congr 1; apply Subtype.ext; exact mul_assoc a.1 b.1 c.1
+      congr 1; apply Subtype.ext; exact mul_assoc a.val b.val c.val
     · have hnot : ¬ ((finProdRep x (finProdMul x a b hab)).max'
           (finProdRep_nonempty x (finProdMul x a b hab)) <
           (finProdRep x c).min' (finProdRep_nonempty x c)) := by

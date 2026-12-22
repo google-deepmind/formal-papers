@@ -74,6 +74,8 @@ separates the asymptotic scaling slopes:
   2006, doi:10.1002/047174882x.
 * B. Zheng, C. You, and R. Zhang, *Double-IRS Assisted Multi-User MIMO: Cooperative Passive
   Beamforming Design*, IEEE Trans. Wireless Commun., 2021, doi:10.1109/twc.2021.3059945.
+* Zhenyu Kang, Changsheng You, Rui Zhang, *IRS-Aided Wireless Relaying: Optimal Deployment and
+  Capacity Scaling*, arXiv:2105.08495 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

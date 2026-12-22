@@ -4,6 +4,8 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Geometry.Manifold.MFDeriv.Basic
 public import Mathlib.Topology.Covering.Basic
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ContDiff
 import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
@@ -262,7 +264,7 @@ theorem IsProperRiemannDomain.existsUnique_liftPath_icc {p : Δ → E} {U : Set 
   let e₀ : p ⁻¹' U := ⟨x₀, hp.isRiemannDomain.mem_target x₀⟩
   have hγ₀ : γU 0 = U.restrictPreimage p e₀ := Subtype.ext hx₀.symm
   let ΓU := hcov.liftPath γU e₀ hγ₀
-  refine ⟨fun t ↦ (ΓU t).1, ⟨continuous_subtype_val.comp ΓU.continuous,
+  refine ⟨fun t ↦ (ΓU t).val, ⟨continuous_subtypeVal.comp ΓU.continuous,
     funext fun t ↦ congrArg Subtype.val (congr_fun (hcov.liftPath_lifts γU e₀ hγ₀) t),
     congrArg Subtype.val (hcov.liftPath_zero γU e₀ hγ₀)⟩, ?_⟩
   rintro Γ' ⟨hΓ'_cont, hΓ'_lifts, hΓ'_zero⟩
@@ -279,12 +281,12 @@ private theorem IsProperRiemannDomain.existsUnique_liftPath_icc_right {p : Δ �
     ∃! Γ : Set.Icc (0 : ℝ) b → Δ,
       Continuous Γ ∧ p ∘ Γ = γ ∧ Γ ⟨0, Set.left_mem_Icc.mpr hb.le⟩ = x₀ := by
   let fwd : Set.Icc (0 : ℝ) 1 → Set.Icc (0 : ℝ) b :=
-    fun s ↦ ⟨b * s.1, ⟨mul_nonneg hb.le s.2.1, by nlinarith [s.2.2]⟩⟩
+    fun s ↦ ⟨b * s.val, ⟨mul_nonneg hb.le s.property.1, by nlinarith [s.property.2]⟩⟩
   let bwd : Set.Icc (0 : ℝ) b → Set.Icc (0 : ℝ) 1 :=
-    fun t ↦ ⟨t.1 / b, ⟨div_nonneg t.2.1 hb.le, (div_le_one hb).mpr t.2.2⟩⟩
-  have hfwd_c : Continuous fwd := (continuous_const.mul continuous_subtype_val).subtype_mk _
-  have hbwd_c : Continuous bwd := (continuous_subtype_val.div_const b).subtype_mk _
-  have hfwd_bwd : ∀ t, fwd (bwd t) = t := fun t ↦ Subtype.ext (mul_div_cancel₀ t.1 hb.ne')
+    fun t ↦ ⟨t.val / b, ⟨div_nonneg t.property.1 hb.le, (div_le_one hb).mpr t.property.2⟩⟩
+  have hfwd_c : Continuous fwd := (continuous_const.mul continuous_subtypeVal).subtype_mk _
+  have hbwd_c : Continuous bwd := (continuous_subtypeVal.div_const b).subtype_mk _
+  have hfwd_bwd : ∀ t, fwd (bwd t) = t := fun t ↦ Subtype.ext (mul_div_cancel₀ t.val hb.ne')
   have hfwd0 : fwd ⟨0, Set.left_mem_Icc.mpr zero_le_one⟩ = ⟨0, Set.left_mem_Icc.mpr hb.le⟩ :=
     Subtype.ext (mul_zero b)
   obtain ⟨Γ₁, ⟨hΓ₁_c, hΓ₁_l, hΓ₁_0⟩, hΓ₁_u⟩ := hp.existsUnique_liftPath_icc (hγ.comp hfwd_c)
@@ -310,46 +312,47 @@ theorem IsProperRiemannDomain.existsUnique_liftPath_ico {p : Δ → E} {U : Set 
       Continuous Γ ∧ p ∘ Γ = γ ∧ Γ ⟨0, Set.left_mem_Ico.mpr zero_lt_one⟩ = x₀ := by
   have hex : ∀ (b : ℝ) (hb0 : 0 < b) (hb1 : b < 1),
       ∃! Γb : Set.Icc (0 : ℝ) b → Δ, Continuous Γb ∧
-        (∀ s : Set.Icc (0 : ℝ) b, p (Γb s) = γ ⟨s.1, ⟨s.2.1, lt_of_le_of_lt s.2.2 hb1⟩⟩) ∧
+        (∀ s : Set.Icc (0 : ℝ) b, p (Γb s) =
+          γ ⟨s.val, ⟨s.property.1, lt_of_le_of_lt s.property.2 hb1⟩⟩) ∧
         Γb ⟨0, Set.left_mem_Icc.mpr hb0.le⟩ = x₀ := fun b hb0 hb1 ↦ by
     let incl : Set.Icc (0 : ℝ) b → Set.Ico (0 : ℝ) 1 :=
-      fun s ↦ ⟨s.1, ⟨s.2.1, lt_of_le_of_lt s.2.2 hb1⟩⟩
+      fun s ↦ ⟨s.val, ⟨s.property.1, lt_of_le_of_lt s.property.2 hb1⟩⟩
     obtain ⟨Γb, ⟨h1, h2, h3⟩, hu⟩ := hp.existsUnique_liftPath_icc_right hb0
-      (hγ.comp (continuous_subtype_val.subtype_mk _)) (fun s ↦ hγU (incl s)) hx₀
+      (hγ.comp (continuous_subtypeVal.subtype_mk _)) (fun s ↦ hγU (incl s)) hx₀
     exact ⟨Γb, ⟨h1, fun s ↦ congr_fun h2 s, h3⟩, fun Γ' ⟨hc, hl, hz⟩ ↦ hu Γ' ⟨hc, funext hl, hz⟩⟩
   let liftOn (b : ℝ) (hb0 : 0 < b) (hb1 : b < 1) := (hex b hb0 hb1).choose
   have hspec (b : ℝ) (hb0 : 0 < b) (hb1 : b < 1) := (hex b hb0 hb1).choose_spec.1
   have huniq (b : ℝ) (hb0 : 0 < b) (hb1 : b < 1) := (hex b hb0 hb1).choose_spec.2
   have hagree : ∀ (b₁ b₂ : ℝ) (hb₁0 : 0 < b₁) (hb₁1 : b₁ < 1) (hb₂0 : 0 < b₂) (hb₂1 : b₂ < 1)
       (hle : b₁ ≤ b₂) (s : Set.Icc (0 : ℝ) b₁),
-      liftOn b₂ hb₂0 hb₂1 ⟨s.1, ⟨s.2.1, s.2.2.trans hle⟩⟩ = liftOn b₁ hb₁0 hb₁1 s :=
+      liftOn b₂ hb₂0 hb₂1 ⟨s.val, ⟨s.property.1, s.property.2.trans hle⟩⟩ = liftOn b₁ hb₁0 hb₁1 s :=
     fun b₁ b₂ hb₁0 hb₁1 hb₂0 hb₂1 hle s ↦ congr_fun (huniq b₁ hb₁0 hb₁1
-      (fun u ↦ liftOn b₂ hb₂0 hb₂1 ⟨u.1, ⟨u.2.1, u.2.2.trans hle⟩⟩)
-      ⟨(hspec b₂ hb₂0 hb₂1).1.comp (continuous_subtype_val.subtype_mk _),
-        fun u ↦ (hspec b₂ hb₂0 hb₂1).2.1 ⟨u.1, ⟨u.2.1, u.2.2.trans hle⟩⟩,
+      (fun u ↦ liftOn b₂ hb₂0 hb₂1 ⟨u.val, ⟨u.property.1, u.property.2.trans hle⟩⟩)
+      ⟨(hspec b₂ hb₂0 hb₂1).1.comp (continuous_subtypeVal.subtype_mk _),
+        fun u ↦ (hspec b₂ hb₂0 hb₂1).2.1 ⟨u.val, ⟨u.property.1, u.property.2.trans hle⟩⟩,
         (hspec b₂ hb₂0 hb₂1).2.2⟩) s
-  let mid (t : Set.Ico (0 : ℝ) 1) : ℝ := (t.1 + 1) / 2
-  have hmid0 (t : Set.Ico (0 : ℝ) 1) : 0 < mid t := by dsimp [mid]; linarith [t.2.1]
-  have hmid1 (t : Set.Ico (0 : ℝ) 1) : mid t < 1 := by dsimp [mid]; linarith [t.2.2]
-  have hle_mid (t : Set.Ico (0 : ℝ) 1) : t.1 ≤ mid t := by dsimp [mid]; linarith [t.2.2]
+  let mid (t : Set.Ico (0 : ℝ) 1) : ℝ := (t.val + 1) / 2
+  have hmid0 (t : Set.Ico (0 : ℝ) 1) : 0 < mid t := by dsimp [mid]; linarith [t.property.1]
+  have hmid1 (t : Set.Ico (0 : ℝ) 1) : mid t < 1 := by dsimp [mid]; linarith [t.property.2]
+  have hle_mid (t : Set.Ico (0 : ℝ) 1) : t.val ≤ mid t := by dsimp [mid]; linarith [t.property.2]
   let Γ : Set.Ico (0 : ℝ) 1 → Δ :=
-    fun t ↦ liftOn (mid t) (hmid0 t) (hmid1 t) ⟨t.1, ⟨t.2.1, hle_mid t⟩⟩
-  have hΓ_eq : ∀ (b : ℝ) (hb0 : 0 < b) (hb1 : b < 1) (t : Set.Ico (0 : ℝ) 1) (htb : t.1 ≤ b),
-      Γ t = liftOn b hb0 hb1 ⟨t.1, ⟨t.2.1, htb⟩⟩ := fun b hb0 hb1 t htb ↦
+    fun t ↦ liftOn (mid t) (hmid0 t) (hmid1 t) ⟨t.val, ⟨t.property.1, hle_mid t⟩⟩
+  have hΓ_eq : ∀ (b : ℝ) (hb0 : 0 < b) (hb1 : b < 1) (t : Set.Ico (0 : ℝ) 1) (htb : t.val ≤ b),
+      Γ t = liftOn b hb0 hb1 ⟨t.val, ⟨t.property.1, htb⟩⟩ := fun b hb0 hb1 t htb ↦
     (hagree (mid t) (max b (mid t)) (hmid0 t) (hmid1 t) (lt_of_lt_of_le hb0 (le_max_left _ _))
-      (max_lt hb1 (hmid1 t)) (le_max_right _ _) ⟨t.1, ⟨t.2.1, hle_mid t⟩⟩).symm.trans
+      (max_lt hb1 (hmid1 t)) (le_max_right _ _) ⟨t.val, ⟨t.property.1, hle_mid t⟩⟩).symm.trans
       (hagree b (max b (mid t)) hb0 hb1 (lt_of_lt_of_le hb0 (le_max_left _ _))
-        (max_lt hb1 (hmid1 t)) (le_max_left _ _) ⟨t.1, ⟨t.2.1, htb⟩⟩)
+        (max_lt hb1 (hmid1 t)) (le_max_left _ _) ⟨t.val, ⟨t.property.1, htb⟩⟩)
   have hΓ_cont : Continuous Γ := continuous_iff_continuousAt.mpr fun t₀ ↦ by
     let b := mid t₀
-    have hW : {t : Set.Ico (0 : ℝ) 1 | t.1 < b} ∈ 𝓝 t₀ :=
-      (isOpen_lt continuous_subtype_val continuous_const).mem_nhds
-        (by dsimp [b, mid]; linarith [t₀.2.2])
+    have hW : {t : Set.Ico (0 : ℝ) 1 | t.val < b} ∈ 𝓝 t₀ :=
+      (isOpen_lt continuous_subtypeVal continuous_const).mem_nhds
+        (by dsimp [b, mid]; linarith [t₀.property.2])
     let clamp : Set.Ico (0 : ℝ) 1 → Set.Icc (0 : ℝ) b :=
-      fun t ↦ ⟨min t.1 b, ⟨le_min t.2.1 (hmid0 t₀).le, min_le_right _ _⟩⟩
+      fun t ↦ ⟨min t.val b, ⟨le_min t.property.1 (hmid0 t₀).le, min_le_right _ _⟩⟩
     have hloc : ContinuousAt (liftOn b (hmid0 t₀) (hmid1 t₀) ∘ clamp) t₀ :=
       ((hspec b (hmid0 t₀) (hmid1 t₀)).1.comp
-        ((continuous_subtype_val.min continuous_const).subtype_mk _)).continuousAt
+        ((continuous_subtypeVal.min continuous_const).subtype_mk _)).continuousAt
     refine hloc.congr (Filter.eventuallyEq_of_mem hW fun t ht ↦ ?_)
     rw [hΓ_eq b (hmid0 t₀) (hmid1 t₀) t (le_of_lt ht)]
     exact congrArg (liftOn b (hmid0 t₀) (hmid1 t₀)) (Subtype.ext (min_eq_left (le_of_lt ht)))
@@ -357,9 +360,9 @@ theorem IsProperRiemannDomain.existsUnique_liftPath_ico {p : Δ → E} {U : Set 
     (hspec (mid ⟨0, Set.left_mem_Ico.mpr zero_lt_one⟩) (hmid0 _) (hmid1 _)).2.2⟩, ?_⟩
   rintro Γ' ⟨hΓ'_c, hΓ'_l, hΓ'_0⟩
   refine funext fun t ↦ congr_fun (huniq (mid t) (hmid0 t) (hmid1 t)
-    (fun s ↦ Γ' ⟨s.1, ⟨s.2.1, lt_of_le_of_lt s.2.2 (hmid1 t)⟩⟩)
-    ⟨hΓ'_c.comp (continuous_subtype_val.subtype_mk _),
-      fun s ↦ congr_fun hΓ'_l _, hΓ'_0⟩) ⟨t.1, ⟨t.2.1, hle_mid t⟩⟩
+    (fun s ↦ Γ' ⟨s.val, ⟨s.property.1, lt_of_le_of_lt s.property.2 (hmid1 t)⟩⟩)
+    ⟨hΓ'_c.comp (continuous_subtypeVal.subtype_mk _),
+      fun s ↦ congr_fun hΓ'_l _, hΓ'_0⟩) ⟨t.val, ⟨t.property.1, hle_mid t⟩⟩
 
 end ProperCovering
 
@@ -393,8 +396,8 @@ theorem isProperRiemannDomain_subtype_val (U : TopologicalSpace.Opens E) :
     IsProperRiemannDomain (Subtype.val : U → E) (U : Set E) := by
   have hdiff : ∀ x : U, MDifferentiableAt 𝓘(ℂ, E) 𝓘(ℂ, E) (Subtype.val : U → E) x ∧
       Function.Bijective (mfderiv 𝓘(ℂ, E) 𝓘(ℂ, E) (Subtype.val : U → E) x) := fun x ↦ by
-    refine hasMFDerivAt_id_of_writtenInExtChartAt continuous_subtype_val.continuousAt ?_
-    filter_upwards [TopologicalSpace.Opens.chartAt_subtype_val_symm_eventuallyEq (H := E) U
+    refine hasMFDerivAt_id_of_writtenInExtChartAt continuous_subtypeVal.continuousAt ?_
+    filter_upwards [TopologicalSpace.Opens.chartAt_subtypeVal_symm_eventuallyEq (H := E) U
       (x := x)] with z hz
     simpa [writtenInExtChartAt, extChartAt, Function.comp_def, mfld_simps] using hz.symm
   refine ⟨⟨U.isOpen, fun x ↦ (hdiff x).1, fun x ↦ (hdiff x).2, Subtype.range_coe⟩,
@@ -623,50 +626,51 @@ variable {h : E → ℂ} {q : ℂ → ℂ} {W : Set ℂ} {P : E × ℂ → Prop}
 private noncomputable def pullbackChart (p₀ : {p : E × ℂ // P p}) :
     OpenPartialHomeomorph {p : E × ℂ // P p} E := by
   classical
-  let d := localHolInv1D hW hq hq' ((hP p₀.1).mp p₀.2).2
+  let d := localHolInv1D hW hq hq' ((hP p₀.val).mp p₀.property).2
   refine {
-    toFun := fun p ↦ p.1.1
+    toFun := fun p ↦ p.val.1
     invFun := fun x ↦ if hx : h x ∈ d.T₀ then
       ⟨(x, d.inv (h x)), (hP _).mpr ⟨(d.bwd (h x) hx).2.symm, d.sub_W _ (d.bwd (h x) hx).1⟩⟩
       else p₀
-    source := {p | h p.1.1 ∈ d.T₀ ∧ p.1.2 ∈ d.S₀}, target := h ⁻¹' d.T₀
+    source := {p | h p.val.1 ∈ d.T₀ ∧ p.val.2 ∈ d.S₀}, target := h ⁻¹' d.T₀
     map_source' := fun _ hp ↦ hp.1
     map_target' := fun x hx ↦ by
       have hx' : h x ∈ d.T₀ := hx
-      change h (if hx : h x ∈ d.T₀ then _ else p₀).1.1 ∈ d.T₀ ∧
-        (if hx : h x ∈ d.T₀ then _ else p₀).1.2 ∈ d.S₀
+      change h (if hx : h x ∈ d.T₀ then _ else p₀).val.1 ∈ d.T₀ ∧
+        (if hx : h x ∈ d.T₀ then _ else p₀).val.2 ∈ d.S₀
       simp only [dite_eq_left hx']; exact ⟨hx', (d.bwd (h x) hx').1⟩
     left_inv' := fun p hp ↦ by
-      have h1 : h p.1.1 ∈ d.T₀ := hp.1
-      change (if hx : h p.1.1 ∈ d.T₀ then _ else p₀) = p; simp only [dite_eq_left h1]
+      have h1 : h p.val.1 ∈ d.T₀ := hp.1
+      change (if hx : h p.val.1 ∈ d.T₀ then _ else p₀) = p; simp only [dite_eq_left h1]
       exact Subtype.ext (Prod.ext rfl (by
-        change d.inv (h p.1.1) = p.1.2; rw [((hP p.1).mp p.2).1]; exact (d.fwd p.1.2 hp.2).2))
+        change d.inv (h p.val.1) =
+          p.val.2; rw [((hP p.val).mp p.property).1]; exact (d.fwd p.val.2 hp.2).2))
     right_inv' := fun x hx ↦ by
-      have hx' : h x ∈ d.T₀ := hx; change (if hx : h x ∈ d.T₀ then _ else p₀).1.1 = x; simp [hx']
+      have hx' : h x ∈ d.T₀ := hx; change (if hx : h x ∈ d.T₀ then _ else p₀).val.1 = x; simp [hx']
     open_source :=
-      ((d.open_T₀.preimage hh.continuous).prod d.open_S₀).preimage continuous_subtype_val
+      ((d.open_T₀.preimage hh.continuous).prod d.open_S₀).preimage continuous_subtypeVal
     open_target := d.open_T₀.preimage hh.continuous
-    continuousOn_toFun := (continuous_fst.comp continuous_subtype_val).continuousOn
+    continuousOn_toFun := (continuous_fst.comp continuous_subtypeVal).continuousOn
     continuousOn_invFun := by
       rw [continuousOn_iff_continuous_domRestrict]
       refine Continuous.subtype_mk ?_ _
-      have heq : (fun x : h ⁻¹' d.T₀ ↦ (if hx : h x.1 ∈ d.T₀ then
-          (⟨(x.1, d.inv (h x.1)),
-            (hP _).mpr ⟨(d.bwd (h x.1) hx).2.symm, d.sub_W _ (d.bwd (h x.1) hx).1⟩⟩ :
-            {p : E × ℂ // P p}) else p₀).1) = fun x : h ⁻¹' d.T₀ ↦ (x.1, d.inv (h x.1)) :=
-        funext fun x ↦ by have hx : h x.1 ∈ d.T₀ := x.2; rw [dite_eq_left hx]
-      exact heq ▸ continuous_subtype_val.prodMk
-        (d.diff_inv.continuousOn.comp_continuous (hh.continuous.comp continuous_subtype_val)
-          fun x ↦ x.2) }
+      have heq : (fun x : h ⁻¹' d.T₀ ↦ (if hx : h x.val ∈ d.T₀ then
+          (⟨(x.val, d.inv (h x.val)),
+            (hP _).mpr ⟨(d.bwd (h x.val) hx).2.symm, d.sub_W _ (d.bwd (h x.val) hx).1⟩⟩ :
+            {p : E × ℂ // P p}) else p₀).val) = fun x : h ⁻¹' d.T₀ ↦ (x.val, d.inv (h x.val)) :=
+        funext fun x ↦ by have hx : h x.val ∈ d.T₀ := x.property; rw [dite_eq_left hx]
+      exact heq ▸ continuous_subtypeVal.prodMk
+        (d.diff_inv.continuousOn.comp_continuous (hh.continuous.comp continuous_subtypeVal)
+          fun x ↦ x.property) }
 
 @[instance_reducible]
 private noncomputable def pullbackChartedSpace : ChartedSpace E {p : E × ℂ // P p} where
   atlas := Set.range (pullbackChart hh hP hW hq hq')
   chartAt := pullbackChart hh hP hW hq hq'
   mem_chart_source p₀ := by
-    have hp₀ := (hP p₀.1).mp p₀.2
+    have hp₀ := (hP p₀.val).mp p₀.property
     let d := localHolInv1D hW hq hq' hp₀.2
-    exact ⟨by change h p₀.1.1 ∈ d.T₀; rw [hp₀.1]; exact d.mem_T₀, d.mem_S₀⟩
+    exact ⟨by change h p₀.val.1 ∈ d.T₀; rw [hp₀.1]; exact d.mem_T₀, d.mem_S₀⟩
   chart_mem_atlas := Set.mem_range_self
 
 private theorem pullbackIsManifold :
@@ -685,13 +689,13 @@ private theorem pullbackIsManifold :
 private theorem pullbackIsRiemannDomain {U : Set E} (hU_open : IsOpen U)
     (hU_eq : ∀ x : E, x ∈ U ↔ ∃ w ∈ W, h x = q w) :
     let _ : ChartedSpace E {p : E × ℂ // P p} := pullbackChartedSpace hh hP hW hq hq'
-    IsRiemannDomain (fun p : {p : E × ℂ // P p} ↦ p.1.1) U := by
+    IsRiemannDomain (fun p : {p : E × ℂ // P p} ↦ p.val.1) U := by
   dsimp only; let _ : ChartedSpace E {p : E × ℂ // P p} := pullbackChartedSpace hh hP hW hq hq'
   have hdiff : ∀ p₀ : {p : E × ℂ // P p},
-      MDifferentiableAt 𝓘(ℂ, E) 𝓘(ℂ, E) (fun p : {p : E × ℂ // P p} ↦ p.1.1) p₀ ∧
-      Function.Bijective (mfderiv 𝓘(ℂ, E) 𝓘(ℂ, E) (fun p : {p : E × ℂ // P p} ↦ p.1.1) p₀) :=
+      MDifferentiableAt 𝓘(ℂ, E) 𝓘(ℂ, E) (fun p : {p : E × ℂ // P p} ↦ p.val.1) p₀ ∧
+      Function.Bijective (mfderiv 𝓘(ℂ, E) 𝓘(ℂ, E) (fun p : {p : E × ℂ // P p} ↦ p.val.1) p₀) :=
     fun p₀ ↦ hasMFDerivAt_id_of_writtenInExtChartAt
-      (continuous_fst.comp continuous_subtype_val).continuousAt <| by
+      (continuous_fst.comp continuous_subtypeVal).continuousAt <| by
       filter_upwards [(chartAt E p₀).open_target.mem_nhds
         ((chartAt E p₀).map_source (mem_chart_source E p₀))] with x hx
       exact (chartAt E p₀).right_inv hx
@@ -702,23 +706,23 @@ private theorem pullbackIsRiemannDomain {U : Set E} (hU_open : IsOpen U)
 
 private theorem pullbackMDifferentiableSnd :
     let _ : ChartedSpace E {p : E × ℂ // P p} := pullbackChartedSpace hh hP hW hq hq'
-    MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ) (fun p : {p : E × ℂ // P p} ↦ p.1.2) := by
+    MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ) (fun p : {p : E × ℂ // P p} ↦ p.val.2) := by
   dsimp only; let _ : ChartedSpace E {p : E × ℂ // P p} := pullbackChartedSpace hh hP hW hq hq'
   intro p₀; rw [mdifferentiableAt_iff]
-  refine ⟨(continuous_snd.comp continuous_subtype_val).continuousAt, ?_⟩
-  have hp₀ := (hP p₀.1).mp p₀.2
+  refine ⟨(continuous_snd.comp continuous_subtypeVal).continuousAt, ?_⟩
+  have hp₀ := (hP p₀.val).mp p₀.property
   let d := localHolInv1D hW hq hq' hp₀.2
-  have hhp₀ : h p₀.1.1 ∈ d.T₀ := by rw [hp₀.1]; exact d.mem_T₀
-  have hdiff_at : DifferentiableAt ℂ (d.inv ∘ h) p₀.1.1 :=
-    (d.diff_inv.differentiableAt (d.open_T₀.mem_nhds hhp₀)).comp p₀.1.1 (hh p₀.1.1)
-  have hev : (fun x ↦ ((pullbackChart hh hP hW hq hq' p₀).symm x).1.2) =ᶠ[𝓝 p₀.1.1]
+  have hhp₀ : h p₀.val.1 ∈ d.T₀ := by rw [hp₀.1]; exact d.mem_T₀
+  have hdiff_at : DifferentiableAt ℂ (d.inv ∘ h) p₀.val.1 :=
+    (d.diff_inv.differentiableAt (d.open_T₀.mem_nhds hhp₀)).comp p₀.val.1 (hh p₀.val.1)
+  have hev : (fun x ↦ ((pullbackChart hh hP hW hq hq' p₀).symm x).val.2) =ᶠ[𝓝 p₀.val.1]
       (d.inv ∘ h) := by
     filter_upwards [(d.open_T₀.preimage hh.continuous).mem_nhds hhp₀] with x hx
     classical
     have hx' : h x ∈ d.T₀ := hx
     change (if hx' : h x ∈ d.T₀ then
       (⟨(x, d.inv (h x)), (hP _).mpr ⟨(d.bwd (h x) hx').2.symm, d.sub_W _ (d.bwd (h x) hx').1⟩⟩ :
-        {p : E × ℂ // P p}) else p₀).1.2 = d.inv (h x)
+        {p : E × ℂ // P p}) else p₀).val.2 = d.inv (h x)
     rw [dite_eq_left hx']
   exact (hdiff_at.congr_of_eventuallyEq hev).differentiableWithinAt
 
@@ -768,25 +772,25 @@ instance instT2SpaceRootRiemannDomain {h : E → ℂ} {d : ℕ} : T2Space (RootR
 
 /-- The base projection `RootRiemannDomain h d → E`. -/
 @[expose] def RootRiemannDomain.proj {E : Type*} {h : E → ℂ} {d : ℕ}
-    (q : RootRiemannDomain h d) : E := q.1.1
+    (q : RootRiemannDomain h d) : E := q.val.1
 
 /-- The `d`-th root coordinate `RootRiemannDomain h d → ℂ`. -/
 @[expose] def RootRiemannDomain.rootVal {E : Type*} {h : E → ℂ} {d : ℕ}
-    (q : RootRiemannDomain h d) : ℂ := q.1.2
+    (q : RootRiemannDomain h d) : ℂ := q.val.2
 
 theorem RootRiemannDomain.proj_def {E : Type*} {h : E → ℂ} {d : ℕ}
-    (q : RootRiemannDomain h d) : q.proj = q.1.1 := rfl
+    (q : RootRiemannDomain h d) : q.proj = q.val.1 := rfl
 
 theorem RootRiemannDomain.rootVal_def {E : Type*} {h : E → ℂ} {d : ℕ}
-    (q : RootRiemannDomain h d) : q.rootVal = q.1.2 := rfl
+    (q : RootRiemannDomain h d) : q.rootVal = q.val.2 := rfl
 
 @[simp, grind =]
 theorem RootRiemannDomain.rootVal_pow {E : Type*} {h : E → ℂ} {d : ℕ}
-    (q : RootRiemannDomain h d) : q.rootVal ^ d = h q.proj := q.2.1.symm
+    (q : RootRiemannDomain h d) : q.rootVal ^ d = h q.proj := q.property.1.symm
 
 @[simp]
 theorem RootRiemannDomain.rootVal_ne_zero {E : Type*} {h : E → ℂ} {d : ℕ}
-    (q : RootRiemannDomain h d) : q.rootVal ≠ 0 := q.2.2
+    (q : RootRiemannDomain h d) : q.rootVal ≠ 0 := q.property.2
 
 /-- Canonical `ChartedSpace E` on `RootRiemannDomain h d` for holomorphic `h` and `0 < d`. -/
 @[instance_reducible]
@@ -814,7 +818,7 @@ theorem isProperRiemannDomain_rootRiemannDomain {h : E → ℂ} {d : ℕ}
     pullbackIsRiemannDomain hh (fun _ ↦ Iff.rfl) isOpen_ne (differentiable_pow d).differentiableOn
       (fun _ hw ↦ deriv_pow_ne_zero hd hw) (isOpen_ne.preimage hh.continuous)
       (fun x ↦ ⟨fun hx ↦ ⟨Complex.exp (Complex.log (h x) / (d : ℂ)), Complex.exp_ne_zero _, by
-        rw [← Complex.exp_nat_mul, mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr hd.ne'),
+        rw [← exp_natCast_mul, mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr hd.ne'),
           Complex.exp_log hx]⟩,
         fun ⟨w, hw, hxw⟩ ↦ by change h x ≠ 0; rw [hxw]; exact pow_ne_zero d hw⟩)
   refine ⟨hdom, fun K hKU hK ↦
@@ -871,20 +875,21 @@ instance instT2SpaceExpRiemannDomain {h : E → ℂ} : T2Space (ExpRiemannDomain
   inferInstanceAs (T2Space {q : E × ℂ // h q.1 = Complex.exp q.2})
 
 /-- The base projection `ExpRiemannDomain h → E`. -/
-@[expose] def ExpRiemannDomain.proj {E : Type*} {h : E → ℂ} (q : ExpRiemannDomain h) : E := q.1.1
+@[expose] def ExpRiemannDomain.proj {E : Type*} {h : E → ℂ} (q : ExpRiemannDomain h) : E := q.val.1
 
 /-- The logarithm coordinate `ExpRiemannDomain h → ℂ`. -/
-@[expose] def ExpRiemannDomain.logVal {E : Type*} {h : E → ℂ} (q : ExpRiemannDomain h) : ℂ := q.1.2
+@[expose] def ExpRiemannDomain.logVal {E : Type*} {h : E → ℂ} (q : ExpRiemannDomain h) : ℂ :=
+  q.val.2
 
 theorem ExpRiemannDomain.proj_def {E : Type*} {h : E → ℂ} (q : ExpRiemannDomain h) :
-    q.proj = q.1.1 := rfl
+    q.proj = q.val.1 := rfl
 
 theorem ExpRiemannDomain.logVal_def {E : Type*} {h : E → ℂ} (q : ExpRiemannDomain h) :
-    q.logVal = q.1.2 := rfl
+    q.logVal = q.val.2 := rfl
 
 @[simp, grind =]
 theorem ExpRiemannDomain.exp_logVal {E : Type*} {h : E → ℂ} (q : ExpRiemannDomain h) :
-    Complex.exp q.logVal = h q.proj := q.2.symm
+    Complex.exp q.logVal = h q.proj := q.property.symm
 
 /-- Canonical `ChartedSpace E` on `ExpRiemannDomain h` for holomorphic `h`. -/
 @[instance_reducible]
@@ -921,10 +926,10 @@ theorem not_isProperRiemannDomain_expRiemannDomain {h : E → ℂ} (hh : Differe
   intro hprop; obtain ⟨x₀, hx₀⟩ := hx₀; let w₀ : ℂ := Complex.log (h x₀)
   let seq : ℕ → ExpRiemannDomain h := fun n ↦
     ⟨(x₀, w₀ + (n : ℂ) * (2 * Real.pi * Complex.I)), by
-      rw [Complex.exp_add, Complex.exp_log hx₀, Complex.exp_nat_mul,
+      rw [Complex.exp_add, Complex.exp_log hx₀, exp_natCast_mul,
         Complex.exp_two_pi_mul_I, one_pow, mul_one]⟩
   exact not_isCompact_fiber_of_unbounded_seq
-    (continuous_snd.comp continuous_subtype_val : Continuous (ExpRiemannDomain.logVal (h := h)))
+    (continuous_snd.comp continuous_subtypeVal : Continuous (ExpRiemannDomain.logVal (h := h)))
     (hprop.isCompact_preimage (Set.singleton_subset_iff.mpr hx₀) isCompact_singleton)
     seq (fun _ ↦ rfl) (w₀ := w₀) (c := 2 * Real.pi) (by positivity) fun n ↦ by
       change (n : ℝ) * (2 * Real.pi) ≤ ‖(w₀ + (n : ℂ) * (2 * Real.pi * Complex.I)) - w₀‖
@@ -953,25 +958,25 @@ instance instT2SpaceSinRiemannDomain {h : E → ℂ} : T2Space (SinRiemannDomain
   inferInstanceAs (T2Space {q : E × ℂ // h q.1 = Complex.sin q.2 ∧ Complex.cos q.2 ≠ 0})
 
 /-- The base projection `SinRiemannDomain h → E`. -/
-@[expose] def SinRiemannDomain.proj {E : Type*} {h : E → ℂ} (q : SinRiemannDomain h) : E := q.1.1
+@[expose] def SinRiemannDomain.proj {E : Type*} {h : E → ℂ} (q : SinRiemannDomain h) : E := q.val.1
 
 /-- The angle coordinate `SinRiemannDomain h → ℂ`. -/
 @[expose] def SinRiemannDomain.angleVal {E : Type*} {h : E → ℂ} (q : SinRiemannDomain h) : ℂ :=
-  q.1.2
+  q.val.2
 
 theorem SinRiemannDomain.proj_def {E : Type*} {h : E → ℂ} (q : SinRiemannDomain h) :
-    q.proj = q.1.1 := rfl
+    q.proj = q.val.1 := rfl
 
 theorem SinRiemannDomain.angleVal_def {E : Type*} {h : E → ℂ} (q : SinRiemannDomain h) :
-    q.angleVal = q.1.2 := rfl
+    q.angleVal = q.val.2 := rfl
 
 @[simp, grind =]
 theorem SinRiemannDomain.sin_angleVal {E : Type*} {h : E → ℂ} (q : SinRiemannDomain h) :
-    Complex.sin q.angleVal = h q.proj := q.2.1.symm
+    Complex.sin q.angleVal = h q.proj := q.property.1.symm
 
 @[simp]
 theorem SinRiemannDomain.cos_angleVal_ne_zero {E : Type*} {h : E → ℂ} (q : SinRiemannDomain h) :
-    Complex.cos q.angleVal ≠ 0 := q.2.2
+    Complex.cos q.angleVal ≠ 0 := q.property.2
 
 /-- Canonical `ChartedSpace E` on `SinRiemannDomain h` for holomorphic `h`. -/
 @[instance_reducible]
@@ -1019,7 +1024,7 @@ theorem not_isProperRiemannDomain_sinRiemannDomain {h : E → ℂ} (hh : Differe
       ⟨by rw [Complex.sin_add_nat_mul_two_pi, hw₀],
         by rw [Complex.cos_add_nat_mul_two_pi]; exact cos_ne_zero_of_sin_eq hx₁ hxm₁ hw₀⟩⟩
   exact not_isCompact_fiber_of_unbounded_seq
-    (continuous_snd.comp continuous_subtype_val : Continuous (SinRiemannDomain.angleVal (h := h)))
+    (continuous_snd.comp continuous_subtypeVal : Continuous (SinRiemannDomain.angleVal (h := h)))
     (hprop.isCompact_preimage (Set.singleton_subset_iff.mpr ⟨hx₁, hxm₁⟩) isCompact_singleton)
     seq (fun _ ↦ rfl) (w₀ := w₀) (c := 2 * Real.pi) (by positivity) fun n ↦ by
       change (n : ℝ) * (2 * Real.pi) ≤ ‖(w₀ + (n : ℂ) * (2 * Real.pi)) - w₀‖

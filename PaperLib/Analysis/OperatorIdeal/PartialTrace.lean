@@ -42,6 +42,11 @@ for reduced density operators and exact trace-norm evaluation for positive trace
 - Non-vacuity witnesses on `EuclideanSpace ℂ (Fin 2)`: product state (rank-one partial trace) and
   entangled Bell-type state `(e₀ ⊗ e₀ + e₁ ⊗ e₁) / √2` whose partial trace is `(1/2) • id` and
   is not rank-one.
+
+## References
+
+* Robert Salzmann, *Quantitative Quantum Zeno and Strong Damping Limits in Strong Topology*,
+  arXiv:2409.06469 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -357,7 +362,7 @@ noncomputable def hilbertBasis {ι : Type*} (b : HilbertBasis ι 𝕜 H) :
         rw [← inner_conj_symm, toDualEquiv_symm_apply, h1, map_zero]
       have hsymm0 : (toDualEquiv 𝕜 H).symm f = 0 :=
         b.repr.injective (lp.ext <| funext fun i ↦ by
-          rw [b.repr_apply_apply, hf0 i, map_zero, lp.coeFn_zero, Pi.zero_apply])
+          rw [b.repr_apply_apply, hf0 i, map_zero, FunLike.coe_zero, Pi.zero_apply])
       exact (toDualEquiv 𝕜 H).symm.injective (hsymm0.trans (map_zero _).symm))
 
 @[simp, grind =]

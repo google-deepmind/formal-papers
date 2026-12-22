@@ -26,6 +26,11 @@ the real model `StandardWajsbergStar := Set.Icc (-1 : ℝ) 1`, and the term alge
   `Set.Icc (-1 : ℝ) 1` where `IsDesignated x ↔ 0 ≤ (x : ℝ)`.
 - `WajsbergStarTerm`, `evalOps`, `eval`, `bind`, `map`, `SemConsequence`: terms, substitution,
   evaluation, semantic consequence, and nontrivial positive/negative witnesses.
+
+## References
+
+* Lei Cai, Wenjuan Chen, *Strong quasi-MV* algebras and their logics*, arXiv:2503.13887 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -726,37 +731,43 @@ private lemma rSup_eq {x y : ℝ} (hx : x ∈ U) (hy : y ∈ U) : rSup x y = max
 `wsImp x y = max (-1) (min 1 (y - x))`, `wsNeg x = -x`, and `wsOne = 1`. -/
 instance StandardWajsbergStar.instWajsbergStarAlgebra :
     WajsbergStarAlgebra (Set.Icc (-1 : ℝ) 1) where
-  wsImp x y := ⟨max (-1) (min 1 (y.1 - x.1)),
+  wsImp x y := ⟨max (-1) (min 1 (y.val - x.val)),
     ⟨le_max_left _ _, max_le (by norm_num) (min_le_left _ _)⟩⟩
-  wsNeg x := ⟨-x.1, ⟨by linarith [x.2.2], by linarith [x.2.1]⟩⟩
+  wsNeg x := ⟨-x.val, ⟨by linarith [x.property.2], by linarith [x.property.1]⟩⟩
   wsOne := ⟨1, ⟨by norm_num, le_rfl⟩⟩
   wsImp_contrapose x y := by
-    refine Subtype.ext ?_; change rImp x.1 y.1 = rImp (-y.1) (-x.1)
+    refine Subtype.ext ?_; change rImp x.val y.val = rImp (-y.val) (-x.val)
     simp only [rImp]; congr 2; ring
-  wsImp_wsOne_swap x y z := by exact Subtype.ext (rImp_swap x.2 y.2 z.2)
+  wsImp_wsOne_swap x y z := by exact Subtype.ext (rImp_swap x.property y.property z.property)
   wsImp_wsOne_left x := by
-    refine Subtype.ext ?_; change rImp (rImp 1 x.1) 1 = 1
+    refine Subtype.ext ?_; change rImp (rImp 1 x.val) 1 = 1
     exact rImp_one (by
-      have : rImp 1 x.1 ≤ 0 := max_le (by norm_num) (min_le_of_right_le (by linarith [x.2.2]))
+      have : rImp 1 x.val ≤ 0 :=
+        max_le (by norm_num) (min_le_of_right_le (by linarith [x.property.2]))
       linarith)
   wsImp_self_wsImp x y := by
-    refine Subtype.ext ?_; change rImp (rImp y.1 y.1) x.1 = x.1; rw [rImp_self, rImp_zero_l x.2]
-  wsImp_decomp' x y := by exact Subtype.ext (rImp_decomp x.2 y.2)
-  wsNeg_wsImp x y := by exact Subtype.ext (rImp_neg_eq x.1 y.1)
-  wsNeg_wsNeg x := by exact Subtype.ext (neg_neg x.1)
-  posPart_wsImp_wsNeg' x y := by exact Subtype.ext (rImp_w8 x.2 y.2)
+    refine Subtype.ext ?_; change rImp (rImp y.val y.val) x.val =
+      x.val; rw [rImp_self, rImp_zero_l x.property]
+  wsImp_decomp' x y := by exact Subtype.ext (rImp_decomp x.property y.property)
+  wsNeg_wsImp x y := by exact Subtype.ext (rImp_neg_eq x.val y.val)
+  wsNeg_wsNeg x := by exact Subtype.ext (neg_neg x.val)
+  posPart_wsImp_wsNeg' x y := by exact Subtype.ext (rImp_w8 x.property y.property)
   wsSup_comm' x y := by
-    refine Subtype.ext ?_; change rSup x.1 y.1 = rSup y.1 x.1
-    rw [rSup_eq x.2 y.2, rSup_eq y.2 x.2, max_comm]
+    refine Subtype.ext ?_; change rSup x.val y.val = rSup y.val x.val
+    rw [rSup_eq x.property y.property, rSup_eq y.property x.property, max_comm]
   wsSup_assoc' x y z := by
-    refine Subtype.ext ?_; change rSup x.1 (rSup y.1 z.1) = rSup (rSup x.1 y.1) z.1
-    have hyz : max y.1 z.1 ∈ U := ⟨le_max_of_le_left y.2.1, max_le y.2.2 z.2.2⟩
-    have hxy : max x.1 y.1 ∈ U := ⟨le_max_of_le_left x.2.1, max_le x.2.2 y.2.2⟩
-    rw [rSup_eq y.2 z.2, rSup_eq x.2 hyz, rSup_eq x.2 y.2, rSup_eq hxy z.2, max_assoc]
+    refine Subtype.ext ?_; change rSup x.val (rSup y.val z.val) = rSup (rSup x.val y.val) z.val
+    have hyz : max y.val z.val ∈ U :=
+      ⟨le_max_of_le_left y.property.1, max_le y.property.2 z.property.2⟩
+    have hxy : max x.val y.val ∈ U :=
+      ⟨le_max_of_le_left x.property.1, max_le x.property.2 y.property.2⟩
+    rw [rSup_eq y.property z.property, rSup_eq x.property hyz, rSup_eq x.property y.property,
+      rSup_eq hxy z.property, max_assoc]
   wsImp_wsSup' x y z := by
-    refine Subtype.ext ?_; change rImp x.1 (rSup y.1 z.1) = rSup (rImp x.1 y.1) (rImp x.1 z.1)
-    rw [rSup_eq y.2 z.2, rSup_eq (rImp_mem x.1 y.1) (rImp_mem x.1 z.1)]
-    exact Monotone.map_max (f := rImp x.1) fun a b hab ↦
+    refine Subtype.ext ?_; change rImp x.val (rSup y.val z.val) =
+      rSup (rImp x.val y.val) (rImp x.val z.val)
+    rw [rSup_eq y.property z.property, rSup_eq (rImp_mem x.val y.val) (rImp_mem x.val z.val)]
+    exact Monotone.map_max (f := rImp x.val) fun a b hab ↦
       max_le_max_left (-1) (min_le_min_left 1 (by linarith))
 
 namespace StandardWajsbergStar
@@ -771,18 +782,19 @@ variable (x y : Set.Icc (-1 : ℝ) 1)
 
 @[simp, grind =] theorem val_wsZero : (wsZero : Set.Icc (-1 : ℝ) 1).val = 0 := rImp_self 1
 
-@[simp, grind =] theorem val_posPart : (posPart x).val = max 0 x.val := rPos_eq x.2
+@[simp, grind =] theorem val_posPart : (posPart x).val = max 0 x.val := rPos_eq x.property
 
-@[simp, grind =] theorem val_negPart : (negPart x).val = min 0 x.val := rNeg_eq x.2
+@[simp, grind =] theorem val_negPart : (negPart x).val = min 0 x.val := rNeg_eq x.property
 
-@[simp, grind =] theorem val_wsSup : (wsSup x y).val = max x.val y.val := rSup_eq x.2 y.2
+@[simp, grind =] theorem val_wsSup : (wsSup x y).val = max x.val y.val :=
+  rSup_eq x.property y.property
 
 @[simp, grind =] theorem wsLe_iff_le : wsLe x y ↔ (x : ℝ) ≤ (y : ℝ) := by
   rw [wsLe_def, Subtype.ext_iff, val_wsSup, max_eq_right_iff]
 
 /-- In `StandardWajsbergStar`, an element is designated iff its real value is non-negative. -/
 @[simp, grind =] theorem isDesignated_iff_nonneg : IsDesignated x ↔ 0 ≤ (x : ℝ) :=
-  ⟨fun ⟨c, hc⟩ ↦ hc ▸ (val_posPart c ▸ le_max_left 0 c.1),
+  ⟨fun ⟨c, hc⟩ ↦ hc ▸ (val_posPart c ▸ le_max_left 0 c.val),
     fun hx ↦ ⟨x, Subtype.ext (by rw [val_posPart, max_eq_right hx])⟩⟩
 
 /-- Negative witness in `StandardWajsbergStar`: `¬1` (i.e. `-1`) is not designated. -/

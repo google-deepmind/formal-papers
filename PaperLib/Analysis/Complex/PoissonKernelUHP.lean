@@ -18,7 +18,11 @@ import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Fourier.ExpNegAbs
-import TauCeti.Analysis.Fourier.L2Multiplier
+import TauCeti.Analysis.Fourier.L2Multiplier.Basic
+import TauCeti.Analysis.Fourier.L2Multiplier.DilationLimit
+import TauCeti.Analysis.Fourier.L2Multiplier.L1
+import TauCeti.Analysis.Fourier.L2Multiplier.Operator
+import TauCeti.Analysis.Fourier.L2Multiplier.SquareIntegrableSymbol
 import TauCeti.Analysis.Fourier.RieszTransform.Kernel
 import TauCeti.Analysis.InnerProductSpace.Laplacian.WeakMaximumPrinciple
 
@@ -465,6 +469,10 @@ private lemma coeFn_fourierMultiplierCLM_eq_conv_schwartz {m K : ℝ → ℂ}
     (φ : 𝓢(ℝ, ℂ)) :
     Lp.fourierMultiplierCLM ℂ (hm_top.toLp m) (φ.toLp 2) =ᵐ[volume]
       fun x : ℝ ↦ ∫ t : ℝ, K (x - t) * φ t := by
+  have hF_ae : ∀ ψ : 𝓢(ℝ, ℂ),
+      (𝓕 (ψ.toLp 2) : Lp ℂ 2 (volume : Measure ℝ)) =ᵐ[volume] ⇑(𝓕 ψ : 𝓢(ℝ, ℂ)) := fun ψ ↦ by
+    rw [SchwartzMap.toLp_fourier_eq]
+    exact (𝓕 ψ).coeFn_toLp (p := 2) (by norm_num) volume
   set c : ℝ → ℂ := fun x ↦ ∫ t : ℝ, K (x - t) * φ t
   have hc_fourier : ∀ x : ℝ, c x = ∫ ξ : ℝ,
       Complex.exp (((2 * Real.pi * x * ξ : ℝ) : ℂ) * Complex.I) * (m ξ * 𝓕 φ ξ) := by
@@ -506,7 +514,8 @@ private lemma coeFn_fourierMultiplierCLM_eq_conv_schwartz {m K : ℝ → ℂ}
   have hc_meas : AEStronglyMeasurable c (volume : Measure ℝ) :=
     hKm_cont.aestronglyMeasurable.integral_prod_right'
   have hc_memLp : MemLp c 2 (volume : Measure ℝ) := by
-    rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by norm_num) hc_meas]
+    rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num),
+      eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by norm_num) hc_meas]
     have hphi1 : ∫⁻ t : ℝ, ‖φ t‖ₑ < ⊤ := hasFiniteIntegral_iff_eNorm.1 φ.integrable.2
     have hK2 : ∫⁻ u : ℝ, ‖K u‖ₑ ^ (2 : ℝ) < ⊤ := by
       have h := hK_two.eLpNorm_lt_top
@@ -576,10 +585,10 @@ private lemma coeFn_fourierMultiplierCLM_eq_conv_schwartz {m K : ℝ → ℂ}
       inner ℂ (g.toLp 2) (Lp.fourierMultiplierCLM ℂ (hm_top.toLp m) (φ.toLp 2)) =
         inner ℂ (g.toLp 2) (hc_memLp.toLp c) := fun g ↦ by
     rw [Lp.inner_fourierMultiplierCLM_apply, L2.inner_def]
-    have hFg_ae : (𝓕 (g.toLp 2) : Lp ℂ 2 (volume : Measure ℝ)) =ᵐ[volume] ⇑(𝓕 g : 𝓢(ℝ, ℂ)) := by
-      rw [SchwartzMap.toLp_fourier_eq]; exact (𝓕 g).coeFn_toLp 2
-    have hFφ_ae : (𝓕 (φ.toLp 2) : Lp ℂ 2 (volume : Measure ℝ)) =ᵐ[volume] ⇑(𝓕 φ : 𝓢(ℝ, ℂ)) := by
-      rw [SchwartzMap.toLp_fourier_eq]; exact (𝓕 φ).coeFn_toLp 2
+    have hFg_ae : (𝓕 (g.toLp 2) : Lp ℂ 2 (volume : Measure ℝ)) =ᵐ[volume] ⇑(𝓕 g : 𝓢(ℝ, ℂ)) :=
+      hF_ae g
+    have hFφ_ae : (𝓕 (φ.toLp 2) : Lp ℂ 2 (volume : Measure ℝ)) =ᵐ[volume] ⇑(𝓕 φ : 𝓢(ℝ, ℂ)) :=
+      hF_ae φ
     have hLHS : ∫ ξ : ℝ, hm_top.toLp m ξ *
         inner ℂ ((𝓕 (g.toLp 2) : Lp ℂ 2 (volume : Measure ℝ)) ξ)
           ((𝓕 (φ.toLp 2) : Lp ℂ 2 (volume : Measure ℝ)) ξ) =
@@ -591,7 +600,7 @@ private lemma coeFn_fourierMultiplierCLM_eq_conv_schwartz {m K : ℝ → ℂ}
         ((hc_memLp.toLp c : Lp ℂ 2 (volume : Measure ℝ)) x) =
         ∫ x : ℝ, star (g x) * c x := by
       refine integral_congr_ae ?_
-      filter_upwards [g.coeFn_toLp 2, hc_memLp.coeFn_toLp] with x h1 h2
+      filter_upwards [g.coeFn_toLp (p := 2) (by norm_num), hc_memLp.coeFn_toLp] with x h1 h2
       rw [h1, h2, RCLike.inner_apply, starRingEnd_apply, mul_comm (c x)]
     rw [hLHS, hRHS]
     have hB : ∀ᵐ ξ ∂(volume : Measure ℝ), ‖m ξ‖ ≤ (eLpNorm m ∞ volume).toReal := by
@@ -676,7 +685,7 @@ private lemma coeFn_fourierMultiplierCLM_eq_conv {m K : ℝ → ℂ}
         (u n)] with x hx
       rw [hx]
       refine integral_congr_ae ?_
-      filter_upwards [(u n).coeFn_toLp 2 volume] with t ht
+      filter_upwards [(u n).coeFn_toLp (p := 2) (by norm_num) volume] with t ht
       rw [ht]
   filter_upwards [hae, hsch] with x hx hxs
   refine tendsto_nhds_unique hx ?_

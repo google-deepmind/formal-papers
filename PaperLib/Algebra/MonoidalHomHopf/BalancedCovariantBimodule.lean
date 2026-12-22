@@ -34,6 +34,11 @@ monoidal Hom-bialgebra `(H, γ)` over a commutative ring `R`, and left coinvaria
   `MonoidalHom.leftCoinvariantsBalancedTensorEquiv_apply_tmul`,
   `MonoidalHom.isHomMap_leftCoinvariantsBalancedTensorEquiv`,
   `MonoidalHom.isHomMap_leftCoinvariantsBalancedTensorEquiv_symm`.
+
+## References
+
+* Serkan Karaçuha, *Covariant Differential Calculus Over Monoidal Hom-Hopf Algebras*,
+  arXiv:1905.10639 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -113,7 +118,7 @@ instance instLeftCovariantBimoduleBalancedTensor :
     { toHomModule := instHomModuleBalancedTensor
       coactLeft := coactLeftBalancedTensor R H M N
       coactLeft_twist := BalancedTensor.ext fun m n ↦ by
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, BalancedTensor.twist_tmul,
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, BalancedTensor.twist_tmul,
           coactLeftBalancedTensor_tmul_eq, coactLeft_twist_apply]
         induction coactLeft (R := R) (C := H) m using TensorProduct.inductionOn with
         | tmul k₁ m' =>
@@ -138,7 +143,7 @@ instance instLeftCovariantBimoduleBalancedTensor :
           | tmul k₁ m' =>
             induction coactLeft (R := R) (C := H) n using TensorProduct.inductionOn with
             | tmul k₂ n' =>
-              simp only [mulBalancedLeft_tmul, TensorProduct.map_tmul, LinearEquiv.coe_coe,
+              simp only [mulBalancedLeft_tmul, TensorProduct.map_tmul, LinearEquiv.coe_toLinearMap,
                 coactLeftBalancedTensor_tmul_eq, ← hmul_twistInv]
               induction coactLeft (R := R) (C := H) m' using TensorProduct.inductionOn with
               | tmul a₁ m'' =>
@@ -166,7 +171,7 @@ instance instLeftCovariantBimoduleBalancedTensor :
           | tmul k₁ m' =>
             induction coactLeft (R := R) (C := H) n using TensorProduct.inductionOn with
             | tmul k₂ n' =>
-              simp only [mulBalancedLeft_tmul, TensorProduct.map_tmul, LinearEquiv.coe_coe,
+              simp only [mulBalancedLeft_tmul, TensorProduct.map_tmul, LinearEquiv.coe_toLinearMap,
                 comul_hmul, BalancedTensor.twistInv_tmul]
               induction comul (R := R) k₁ using TensorProduct.inductionOn with
               | tmul a₁ b₁ =>
@@ -183,8 +188,8 @@ instance instLeftCovariantBimoduleBalancedTensor :
         rw [hLHS, hRHS, hom_coassoc_left_apply (R := R) (C := H) m,
           hom_coassoc_left_apply (R := R) (C := H) n]
       counit_coactLeft := BalancedTensor.ext fun m n ↦ by
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, coactLeftBalancedTensor_tmul_eq,
-          BalancedTensor.twistInv_tmul]
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+          coactLeftBalancedTensor_tmul_eq, BalancedTensor.twistInv_tmul]
         rw [← counit_coactLeft_apply (R := R) (C := H) m,
           ← counit_coactLeft_apply (R := R) (C := H) n]
         induction coactLeft (R := R) (C := H) m using TensorProduct.inductionOn with
@@ -209,7 +214,7 @@ instance instLeftCovariantBimoduleBalancedTensor :
       rw [BalancedTensor.hsmulLeft_tmul, coactLeftBalancedTensor_tmul_eq,
         coactLeftBalancedTensor_tmul_eq, coactLeft_hsmulLeft, coactLeft_twist_apply]
       have htw := DFunLike.congr_fun (comul_twistInv (R := R) (C := H)) h
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at htw
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at htw
       rw [htw]
       induction coactLeft (R := R) (C := H) m using TensorProduct.inductionOn with
       | tmul k₁ m' =>
@@ -234,7 +239,7 @@ instance instLeftCovariantBimoduleBalancedTensor :
       rw [BalancedTensor.hsmulRight_tmul, coactLeftBalancedTensor_tmul_eq,
         coactLeftBalancedTensor_tmul_eq, coactLeft_twist_apply, coactLeft_hsmulRight]
       have htw := DFunLike.congr_fun (comul_twistInv (R := R) (C := H)) h
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at htw
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at htw
       rw [htw]
       induction coactLeft (R := R) (C := H) m using TensorProduct.inductionOn with
       | tmul k₁ m' =>
@@ -335,7 +340,7 @@ instance instRightCovariantBimoduleBalancedTensor :
     { toHomModule := instHomModuleBalancedTensor
       coactRight := coactRightBalancedTensor R H M N
       coactRight_twist := BalancedTensor.ext fun m n ↦ by
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, BalancedTensor.twist_tmul,
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, BalancedTensor.twist_tmul,
           coactRightBalancedTensor_tmul_eq, coactRight_twist_apply]
         induction coactRight (R := R) (C := H) m using TensorProduct.inductionOn with
         | tmul m' k₁ =>
@@ -365,7 +370,7 @@ instance instRightCovariantBimoduleBalancedTensor :
           | tmul m' k₁ =>
             induction coactRight (R := R) (C := H) n using TensorProduct.inductionOn with
             | tmul n' k₂ =>
-              simp only [mulBalancedRight_tmul, TensorProduct.map_tmul, LinearEquiv.coe_coe,
+              simp only [mulBalancedRight_tmul, TensorProduct.map_tmul, LinearEquiv.coe_toLinearMap,
                 coactRightBalancedTensor_tmul_eq, ← hmul_twistInv]
               induction coactRight (R := R) (C := H) m' using TensorProduct.inductionOn with
               | tmul m'' a₁ =>
@@ -391,7 +396,7 @@ instance instRightCovariantBimoduleBalancedTensor :
           | tmul m' k₁ =>
             induction coactRight (R := R) (C := H) n using TensorProduct.inductionOn with
             | tmul n' k₂ =>
-              simp only [mulBalancedRight_tmul, TensorProduct.map_tmul, LinearEquiv.coe_coe,
+              simp only [mulBalancedRight_tmul, TensorProduct.map_tmul, LinearEquiv.coe_toLinearMap,
                 comul_hmul, BalancedTensor.twistInv_tmul]
               induction comul (R := R) k₁ using TensorProduct.inductionOn with
               | tmul a₁ b₁ =>
@@ -408,8 +413,8 @@ instance instRightCovariantBimoduleBalancedTensor :
         rw [hLHS, hRHS, hom_coassoc_right_apply (R := R) (C := H) m,
           hom_coassoc_right_apply (R := R) (C := H) n]
       counit_coactRight := BalancedTensor.ext fun m n ↦ by
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, coactRightBalancedTensor_tmul_eq,
-          BalancedTensor.twistInv_tmul]
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+          coactRightBalancedTensor_tmul_eq, BalancedTensor.twistInv_tmul]
         rw [← counit_coactRight_apply (R := R) (C := H) m,
           ← counit_coactRight_apply (R := R) (C := H) n]
         induction coactRight (R := R) (C := H) m using TensorProduct.inductionOn with
@@ -434,7 +439,7 @@ instance instRightCovariantBimoduleBalancedTensor :
       rw [BalancedTensor.hsmulLeft_tmul, coactRightBalancedTensor_tmul_eq,
         coactRightBalancedTensor_tmul_eq, coactRight_hsmulLeft, coactRight_twist_apply]
       have htw := DFunLike.congr_fun (comul_twistInv (R := R) (C := H)) h
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at htw
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at htw
       rw [htw]
       induction coactRight (R := R) (C := H) m using TensorProduct.inductionOn with
       | tmul m' k₁ =>
@@ -459,7 +464,7 @@ instance instRightCovariantBimoduleBalancedTensor :
       rw [BalancedTensor.hsmulRight_tmul, coactRightBalancedTensor_tmul_eq,
         coactRightBalancedTensor_tmul_eq, coactRight_twist_apply, coactRight_hsmulRight]
       have htw := DFunLike.congr_fun (comul_twistInv (R := R) (C := H)) h
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at htw
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at htw
       rw [htw]
       induction coactRight (R := R) (C := H) m using TensorProduct.inductionOn with
       | tmul m' k₁ =>
@@ -620,8 +625,8 @@ variable {R H M N : Type*} [CommRing R]
 @[simp] theorem projLeftVal_balancedTensor_tmul_coe (m : M) (v : leftCoinvariants R H N) :
     projLeftVal R H (BalancedTensor R H M N) (BalancedTensor.tmul R H m (v : N)) =
       BalancedTensor.tmul R H (projLeftVal R H M m) (v : N) := by
-  rw [projLeftVal_def, coactLeft_balancedTensor_tmul, (mem_leftCoinvariants (v : N)).mp v.2,
-    projLeftVal_def]
+  rw [projLeftVal_def, coactLeft_balancedTensor_tmul,
+    (mem_leftCoinvariants (v : N)).mp v.property, projLeftVal_def]
   induction coactLeft (R := R) (C := H) m using TensorProduct.inductionOn with
   | tmul k m' =>
     simp [← hmul_def, antipode_twist_apply]
@@ -639,7 +644,7 @@ private def leftCoinvBalancedBwd (R H M N : Type*) [CommRing R]
   TensorProduct.lift <| LinearMap.mk₂ R
     (fun (u : leftCoinvariants R H M) (v : leftCoinvariants R H N) ↦
       ⟨BalancedTensor.tmul R H (u : M) (v : N),
-        tmul_mem_leftCoinvariants_balancedTensor u.2 v.2⟩)
+        tmul_mem_leftCoinvariants_balancedTensor u.property v.property⟩)
     (fun _ _ _ ↦ Subtype.ext <| BalancedTensor.add_tmul _ _ _)
     (fun _ _ _ ↦ Subtype.ext <| BalancedTensor.smul_tmul _ _ _)
     (fun _ _ _ ↦ Subtype.ext <| BalancedTensor.tmul_add _ _ _)
@@ -672,8 +677,8 @@ def leftCoinvariantsBalancedTensorEquiv (R H M N : Type*) [CommRing R]
           simp [leftCoinvBalancedBwd]
         | add _ _ hx hy =>
           simp only [map_add, Submodule.coe_add, hx, hy]
-      simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, Submodule.subtype_apply,
-        LinearMap.id_apply, LinearEquiv.symm_apply_apply, projLeftVal_eq_self z.2] using
+      simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Submodule.subtype_apply,
+        LinearMap.id_apply, LinearEquiv.symm_apply_apply, projLeftVal_eq_self z.property] using
         hstep (balancedEquivLeftCoinvariants R H M N (z : BalancedTensor R H M N)))
 
 section BalancedLeftCoinvariantsHopfAPI
@@ -694,7 +699,7 @@ variable {R H M N : Type*} [CommRing R]
     (u : leftCoinvariants R H M) (v : leftCoinvariants R H N) :
     leftCoinvariantsBalancedTensorEquiv R H M N
         ⟨BalancedTensor.tmul R H (u : M) (v : N),
-          tmul_mem_leftCoinvariants_balancedTensor u.2 v.2⟩ =
+          tmul_mem_leftCoinvariants_balancedTensor u.property v.property⟩ =
       u ⊗ₜ[R] v := by
   simp [leftCoinvariantsBalancedTensorEquiv]
 

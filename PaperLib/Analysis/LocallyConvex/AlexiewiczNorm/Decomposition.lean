@@ -53,6 +53,9 @@ Extends `PaperLib.Analysis.LocallyConvex.AlexiewiczNorm.Basic` with:
   Studia Mathematica 17 (1958), no. 2, 121–140, DOI: 10.4064/sm-17-2-121-140.
 * Fernando Albiac and Nigel J. Kalton, *Topics in Banach Space Theory*, 2nd ed.,
   Graduate Texts in Mathematics, vol. 233, Springer, 2016.
+* Bernhard A. Moser, Michael Lunglmayr, *Spiking Neural Networks in the Alexiewicz Topology: A
+  New Perspective on Analysis and Error Bounds*, arXiv:2305.05772 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -69,7 +72,7 @@ private lemma finsupp_finset_sum_apply {ι α M : Type*} [AddCommMonoid M]
   classical
   induction s using Finset.induction_on with
   | empty => simp
-  | insert i s hi ih => rw [Finset.sum_insert hi, Finset.sum_insert hi, Finsupp.add_apply, ih]
+  | insert i s hi ih => rw [Finset.sum_insert hi, Finset.sum_insert hi, add_apply, ih]
 
 private lemma dampedPartialSum_finset_sum {ι : Type*} (α : ℝ≥0∞) (s : Finset ι)
     (g : ι → (ℝ →₀ ℝ)) (t : ℝ) :
@@ -318,10 +321,10 @@ theorem IsIntValued.zero : IsIntValued 0 := fun _ ↦ ⟨0, by simp⟩
 theorem IsIntValued.add {η₁ η₂ : ℝ →₀ ℝ} (h₁ : IsIntValued η₁) (h₂ : IsIntValued η₂) :
     IsIntValued (η₁ + η₂) := fun t ↦ by
   obtain ⟨k₁, hk₁⟩ := h₁ t; obtain ⟨k₂, hk₂⟩ := h₂ t
-  exact ⟨k₁ + k₂, by rw [Finsupp.add_apply, hk₁, hk₂, Int.cast_add]⟩
+  exact ⟨k₁ + k₂, by rw [add_apply, hk₁, hk₂, Int.cast_add]⟩
 
 theorem IsIntValued.neg {η : ℝ →₀ ℝ} (hη : IsIntValued η) : IsIntValued (-η) := fun t ↦ by
-  obtain ⟨k, hk⟩ := hη t; exact ⟨-k, by rw [Finsupp.neg_apply, hk, Int.cast_neg]⟩
+  obtain ⟨k, hk⟩ := hη t; exact ⟨-k, by rw [neg_apply, hk, Int.cast_neg]⟩
 
 theorem IsIntValued.sub {η₁ η₂ : ℝ →₀ ℝ} (h₁ : IsIntValued η₁) (h₂ : IsIntValued η₂) :
     IsIntValued (η₁ - η₂) := by rw [sub_eq_add_neg]; exact h₁.add h₂.neg
@@ -333,7 +336,7 @@ theorem IsIntValued.single (t : ℝ) (k : ℤ) : IsIntValued (Finsupp.single t (
 
 theorem IsIntValued.zsmul {η : ℝ →₀ ℝ} (z : ℤ) (hη : IsIntValued η) :
     IsIntValued (z • η) := fun t ↦ by
-  obtain ⟨k, hk⟩ := hη t; exact ⟨z * k, by rw [Finsupp.smul_apply, zsmul_eq_mul, hk, Int.cast_mul]⟩
+  obtain ⟨k, hk⟩ := hη t; exact ⟨z * k, by rw [smul_apply, zsmul_eq_mul, hk, Int.cast_mul]⟩
 
 private lemma intCast_finset_sum {ι : Type*} (s : Finset ι) (z : ι → ℤ) :
     ∑ i ∈ s, (z i : ℝ) = ((∑ i ∈ s, z i : ℤ) : ℝ) := by
@@ -608,7 +611,7 @@ theorem l2LeakyNorm_top_add_le (η₁ η₂ : ℝ →₀ ℝ) :
 theorem l2LeakyNorm_add_le_of_support_eq (α : ℝ≥0∞) {η₁ η₂ : ℝ →₀ ℝ}
     (hsupp : η₁.support = η₂.support) :
     l2LeakyNorm α (η₁ + η₂) ≤ l2LeakyNorm α η₁ + l2LeakyNorm α η₂ := by
-  have hu : η₁.support ∪ η₂.support = η₁.support := by rw [hsupp, Finset.union_idempotent]
+  have hu : η₁.support ∪ η₂.support = η₁.support := by rw [hsupp, Finset.union_self]
   have h := l2LeakyNorm_add_le_union α η₁ η₂
   rwa [hu, l2LeakyNormOn_def, ← l2LeakyNorm_def, l2LeakyNormOn_def, hsupp, ← l2LeakyNorm_def] at h
 
@@ -642,11 +645,11 @@ theorem exists_not_l2LeakyNorm_add_le_zero :
   let η₁ : ℝ →₀ ℝ := Finsupp.single 0 1; let η₂ : ℝ →₀ ℝ := Finsupp.single 1 1
   refine ⟨η₁, η₂, ?_⟩
   have hsupp : (η₁ + η₂).support = {0, 1} := by
-    ext x; simp only [η₁, η₂, Finsupp.mem_support_iff, Finsupp.add_apply, Finsupp.single_apply,
+    ext x; simp only [η₁, η₂, Finsupp.mem_support_iff, add_apply, Finsupp.single_apply,
       Finset.mem_insert, Finset.mem_singleton]
     rcases eq_or_ne x 0 with rfl | hx0; · norm_num
     rcases eq_or_ne x 1 with rfl | hx1; · norm_num
-    rw [ite_eq_right hx0.symm, ite_eq_right hx1.symm, add_zero]
+    rw [ite_eq_right hx0, ite_eq_right hx1, add_zero]
     exact ⟨fun h ↦ False.elim (h rfl), fun h ↦ False.elim (h.elim hx0 hx1)⟩
   have hps0 : dampedPartialSum 0 (η₁ + η₂) 0 = 1 := by rw [dampedPartialSum_add]; simp [η₁, η₂]
   have hps1 : dampedPartialSum 0 (η₁ + η₂) 1 = 2 := by
@@ -693,14 +696,14 @@ theorem leakyInner_add_left (α : ℝ≥0∞) (η₁ η₂ η₃ : ℝ →₀ �
     leakyInner_eq_sum_finset α Finset.subset_union_right Finset.Subset.rfl,
     ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun s _ ↦ ?_; rw [← Finset.sum_add_distrib]
-  exact Finset.sum_congr rfl fun u _ ↦ by rw [Finsupp.add_apply]; ring
+  exact Finset.sum_congr rfl fun u _ ↦ by rw [add_apply]; ring
 
 theorem leakyInner_smul_left (α : ℝ≥0∞) (c : ℝ) (η₁ η₂ : ℝ →₀ ℝ) :
     leakyInner α (c • η₁) η₂ = c * leakyInner α η₁ η₂ := by
   rw [leakyInner_eq_sum_finset α Finsupp.support_smul Finset.Subset.rfl, leakyInner_def,
     Finset.mul_sum]
   refine Finset.sum_congr rfl fun s _ ↦ ?_; rw [Finset.mul_sum]
-  exact Finset.sum_congr rfl fun u _ ↦ by rw [Finsupp.smul_apply, smul_eq_mul]; ring
+  exact Finset.sum_congr rfl fun u _ ↦ by rw [smul_apply, smul_eq_mul]; ring
 
 theorem leakyInner_zero_param (η₁ η₂ : ℝ →₀ ℝ) :
     leakyInner 0 η₁ η₂ = (∑ s ∈ η₁.support, η₁ s) * (∑ u ∈ η₂.support, η₂ u) := by

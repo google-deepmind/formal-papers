@@ -451,13 +451,14 @@ theorem exists_smoothBoundaryAtlas {n : ℕ} (hn : 2 ≤ n)
   have hchart_at : ∀ x₀ : frontier (Ω : Set (EuclideanSpace ℝ (Fin n))),
       ∃ (e : EuclideanSpace ℝ (Fin n) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (n - 1))))
         (g : EuclideanSpace ℝ (Fin (n - 1)) → ℝ) (a b : ℝ),
-        e x₀.1 = 0 ∧ 0 < a ∧ 0 < b ∧ ContDiff ℝ ∞ g ∧ HasCompactSupport g ∧
+        e x₀.val = 0 ∧ 0 < a ∧ 0 < b ∧ ContDiff ℝ ∞ g ∧ HasCompactSupport g ∧
         (∀ z ∈ normalCylinder a b, |g (WithLp.ofLp z).2| < a / 2) ∧
         (∀ z ∈ normalCylinder a b,
           (e.symm z ∈ (Ω : Set (EuclideanSpace ℝ (Fin n))) ↔
             g (WithLp.ofLp z).2 < (WithLp.ofLp z).1)) := by
     intro x₀
-    obtain ⟨V, φ, hV, hxV, hφ, hφ0, hgrad, hch⟩ := (isSmoothBoundedDomain_iff.mp hΩ).2.2 x₀.1 x₀.2
+    obtain ⟨V, φ, hV, hxV, hφ, hφ0, hgrad, hch⟩ :=
+        (isSmoothBoundedDomain_iff.mp hΩ).2.2 x₀.val x₀.property
     obtain ⟨e, g, a, b, hex0, _, ha, hb, hg, hgcs, _, _, _, hgb, hmem, _, _⟩ :=
       exists_smoothGraphChart_of_definingFunction hn Ω.isOpen hV hxV hφ hφ0 hgrad hch
     exact ⟨e, g, a, b, hex0, ha, hb, hg, hgcs, hgb, hmem⟩
@@ -477,17 +478,17 @@ theorem exists_smoothBoundaryAtlas {n : ℕ} (hn : 2 ≤ n)
   obtain ⟨t, ht⟩ := hfr_compact.elim_finite_subcover U_at hU_open hfr_cover
   let M : ℕ := Fintype.card t
   let emb : Fin M ≃ t := (Fintype.equivFin t).symm
-  let e : Fin M → _ := fun i ↦ e_at (emb i).1
-  let g : Fin M → _ := fun i ↦ g_at (emb i).1
-  let a : Fin M → ℝ := fun i ↦ a_at (emb i).1
-  let b : Fin M → ℝ := fun i ↦ b_at (emb i).1
+  let e : Fin M → _ := fun i ↦ e_at (emb i).val
+  let g : Fin M → _ := fun i ↦ g_at (emb i).val
+  let a : Fin M → ℝ := fun i ↦ a_at (emb i).val
+  let b : Fin M → ℝ := fun i ↦ b_at (emb i).val
   let U : Option (Fin M) → Set (EuclideanSpace ℝ (Fin n)) := fun
     | none => (Ω : Set (EuclideanSpace ℝ (Fin n)))
     | some i => (e i).symm '' normalCylinder (a i) (b i)
   have hU_open' : ∀ j, IsOpen (U j) := by
     rintro (_ | i)
     · exact Ω.isOpen
-    · exact hU_open (emb i).1
+    · exact hU_open (emb i).val
   have hU_bdd : ∀ j, Bornology.IsBounded (U j) := by
     rintro (_ | i)
     · exact hΩ.isBounded
@@ -560,12 +561,12 @@ theorem exists_smoothBoundaryAtlas {n : ℕ} (hn : 2 ≤ n)
     graph := g
     a := a
     b := b
-    a_pos := fun i ↦ ha_at (emb i).1
-    b_pos := fun i ↦ hb_at (emb i).1
-    graph_contDiff := fun i ↦ hg_at (emb i).1
-    graph_compactSupport := fun i ↦ hgcs_at (emb i).1
-    graph_bound := fun i ↦ hgb_at (emb i).1
-    mem_domain_iff := fun i ↦ hmem_at (emb i).1
+    a_pos := fun i ↦ ha_at (emb i).val
+    b_pos := fun i ↦ hb_at (emb i).val
+    graph_contDiff := fun i ↦ hg_at (emb i).val
+    graph_compactSupport := fun i ↦ hgcs_at (emb i).val
+    graph_bound := fun i ↦ hgb_at (emb i).val
+    mem_domain_iff := fun i ↦ hmem_at (emb i).val
     ζ₀ := ρ none
     ζ₀_contDiff := (ρ none).contMDiff.contDiff
     ζ₀_tsupport := hρ none

@@ -76,6 +76,8 @@ $d < s \le n$, all proved under standard Lean axioms (`propext`, `Classical.choi
   `doi:10.1007/978-0-8176-4948-7`.
 * R. Vershynin, *High-Dimensional Probability*, Cambridge University Press, 2018,
   `doi:10.1017/9781108231596`.
+* Kiril Bangachev, Guy Bresler, Jonathan Kogan, Yury Polyanskiy, *Is Dimensionality a Barrier
+  for Retrieval Models?*, arXiv:2605.23556 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -191,7 +193,7 @@ theorem norm_supportEmbed {n s : ℕ} (S : Finset (Fin n)) (hS : S.card = s)
       simp [supportEmbed, coordEmbed, Finset.mem_compl.mp hj],
     add_zero, ← Finset.sum_attach S]
   exact Fintype.sum_equiv (S.orderIsoOfFin hS).symm _ _ fun j ↦ by
-    simp [supportEmbed, coordEmbed, j.2]
+    simp [supportEmbed, coordEmbed, j.property]
 
 private lemma mulVec_supportEmbed_eq_toLp {d n s : ℕ} (M : Matrix (Fin d) (Fin n) ℝ)
     (S : Finset (Fin n)) (hS : S.card = s) (x : EuclideanSpace ℝ (Fin s)) :
@@ -559,7 +561,7 @@ private lemma measurableSet_isRestrictedIsometry_gaussianRIPMatrix (d n s : ℕ)
     MeasurableSet {G : Fin d → Fin n → ℝ | (gaussianRIPMatrix G).IsRestrictedIsometry s δ} := by
   let supports := (Finset.univ : Finset (Fin n)).powersetCard s
   let embedQ (S : {S : Finset (Fin n) // S ∈ supports}) (q : Fin s → ℚ) : Fin n → ℝ :=
-    coordEmbed S.1 (Finset.mem_powersetCard.mp S.2).2 fun i ↦ (q i : ℝ)
+    coordEmbed S.val (Finset.mem_powersetCard.mp S.property).2 fun i ↦ (q i : ℝ)
   let good : Set (Fin d → Fin n → ℝ) :=
     ⋂ S : {S : Finset (Fin n) // S ∈ supports}, ⋂ q : Fin s → ℚ,
       {G | (1 - δ) * PaperLib.Matrix.vecL2NormSq (embedQ S q) ≤
@@ -570,7 +572,7 @@ private lemma measurableSet_isRestrictedIsometry_gaussianRIPMatrix (d n s : ℕ)
     ext G
     simp only [good, Set.mem_iInter, Set.mem_ofPred_eq, Matrix.isRestrictedIsometry_iff,
       hδ, true_and]
-    refine ⟨fun h S q ↦ h (embedQ S q) ⟨S.1, (Finset.mem_powersetCard.mp S.2).2.le,
+    refine ⟨fun h S q ↦ h (embedQ S q) ⟨S.val, (Finset.mem_powersetCard.mp S.property).2.le,
       fun j hj ↦ by simp [embedQ, hj]⟩, fun h v ⟨S₀, hS₀card, hS₀supp⟩ ↦ ?_⟩
     obtain ⟨S, hS₀S, hScard⟩ :=
       Finset.exists_superset_card_eq hS₀card (by simpa [Fintype.card_fin] using hs)
@@ -644,10 +646,10 @@ theorem measureReal_not_isRestrictedIsometry_gaussianRIPMatrix_le {d n s : ℕ}
   let supports := (Finset.univ : Finset (Fin n)).powersetCard s
   let badPair : (Σ S : {S : Finset (Fin n) // S ∈ supports}, EuclideanSpace ℝ (Fin s)) →
       Set (Fin d → Fin n → ℝ) := fun ⟨S, u⟩ ↦
-    {G | PaperLib.Matrix.vecL2NormSq (gaussianRIPMatrix G *ᵥ (supportEmbed S.1
-        (Finset.mem_powersetCard.mp S.2).2 u).ofLp) < 1 - ε₀ ∨
-      1 + ε₀ < PaperLib.Matrix.vecL2NormSq (gaussianRIPMatrix G *ᵥ (supportEmbed S.1
-        (Finset.mem_powersetCard.mp S.2).2 u).ofLp)}
+    {G | PaperLib.Matrix.vecL2NormSq (gaussianRIPMatrix G *ᵥ (supportEmbed S.val
+        (Finset.mem_powersetCard.mp S.property).2 u).ofLp) < 1 - ε₀ ∨
+      1 + ε₀ < PaperLib.Matrix.vecL2NormSq (gaussianRIPMatrix G *ᵥ (supportEmbed S.val
+        (Finset.mem_powersetCard.mp S.property).2 u).ofLp)}
   let idxSet := Finset.univ.sigma fun _ : {S : Finset (Fin n) // S ∈ supports} ↦ N₀
   have hsub : {G : Fin d → Fin n → ℝ | ¬ (gaussianRIPMatrix G).IsRestrictedIsometry s δ} ⊆
       ⋃ p ∈ idxSet, badPair p := by
@@ -706,10 +708,10 @@ private lemma measureReal_not_isRestrictedIsometry_gaussianRIPMatrix_quarter_le 
   let supports := (Finset.univ : Finset (Fin n)).powersetCard s
   let badPair : (Σ S : {S : Finset (Fin n) // S ∈ supports}, EuclideanSpace ℝ (Fin s)) →
       Set (Fin d → Fin n → ℝ) := fun ⟨S, u⟩ ↦
-    {G | PaperLib.Matrix.vecL2NormSq (gaussianRIPMatrix G *ᵥ (supportEmbed S.1
-        (Finset.mem_powersetCard.mp S.2).2 u).ofLp) < 1 - ε₀ ∨
-      1 + ε₀ < PaperLib.Matrix.vecL2NormSq (gaussianRIPMatrix G *ᵥ (supportEmbed S.1
-        (Finset.mem_powersetCard.mp S.2).2 u).ofLp)}
+    {G | PaperLib.Matrix.vecL2NormSq (gaussianRIPMatrix G *ᵥ (supportEmbed S.val
+        (Finset.mem_powersetCard.mp S.property).2 u).ofLp) < 1 - ε₀ ∨
+      1 + ε₀ < PaperLib.Matrix.vecL2NormSq (gaussianRIPMatrix G *ᵥ (supportEmbed S.val
+        (Finset.mem_powersetCard.mp S.property).2 u).ofLp)}
   let idxSet := Finset.univ.sigma fun _ : {S : Finset (Fin n) // S ∈ supports} ↦ N₀
   have hsub : {G : Fin d → Fin n → ℝ | ¬ (gaussianRIPMatrix G).IsRestrictedIsometry s δ} ⊆
       ⋃ p ∈ idxSet, badPair p := by
@@ -787,15 +789,15 @@ private lemma measureReal_isRestrictedIsometry_gaussianRIPMatrix_ge_explicit {d 
   have hchoose : (n.choose s : ℝ) ≤ Real.exp ((s : ℝ) * L) := by
     have hpos_arg : 0 < Real.exp 1 * (n : ℝ) / (s : ℝ) := by positivity
     refine (choose_le_exp_mul_div_pow hs).trans_eq ?_
-    conv_lhs => rw [← Real.exp_log hpos_arg, ← Real.exp_nat_mul]
+    conv_lhs => rw [← Real.exp_log hpos_arg, ← exp_natCast_mul]
   have h9_le : (9 : ℝ) ^ s ≤ Real.exp (3 * (s : ℝ) * L) := by
     have he3 : (9 : ℝ) ≤ Real.exp 3 := by
       have he1 : (2.7 : ℝ) < Real.exp 1 := by linarith [Real.exp_one_gt_d9]
       have hsq : (7 : ℝ) < (Real.exp 1) ^ 2 := by nlinarith
       have hpow : (9 : ℝ) ≤ (Real.exp 1) ^ 3 := by nlinarith
-      rwa [← Real.exp_nat_mul, Nat.cast_ofNat, mul_one] at hpow
+      rwa [← exp_natCast_mul, Nat.cast_ofNat, mul_one] at hpow
     calc (9 : ℝ) ^ s ≤ (Real.exp 3) ^ s := pow_le_pow_left₀ (by norm_num) he3 s
-      _ = Real.exp ((s : ℝ) * 3) := by rw [← Real.exp_nat_mul]
+      _ = Real.exp ((s : ℝ) * 3) := by rw [← exp_natCast_mul]
       _ ≤ Real.exp (3 * (s : ℝ) * L) := Real.exp_le_exp.mpr (by nlinarith)
   have hprod : (n.choose s : ℝ) * 9 ^ s ≤ Real.exp (4 * (s : ℝ) * L) := by
     calc (n.choose s : ℝ) * 9 ^ s ≤ Real.exp ((s : ℝ) * L) * Real.exp (3 * (s : ℝ) * L) :=
@@ -880,7 +882,7 @@ private lemma exists_isRestrictedIsometry_gaussianRIPMatrix_explicit {d n s : �
     have hpow : (16 : ℝ) < (Real.exp 1) ^ 4 := by
       have h4eq : (Real.exp 1) ^ 4 = ((Real.exp 1) ^ 2) ^ 2 := by ring
       nlinarith
-    rw [← Real.exp_nat_mul, Nat.cast_ofNat, mul_one] at hpow
+    rw [← exp_natCast_mul, Nat.cast_ofNat, mul_one] at hpow
     linarith
   have hhalf : Real.exp (-4) < 1 / 2 := by
     rw [Real.exp_neg, inv_lt_comm₀ (Real.exp_pos 4) (by norm_num)]; linarith
@@ -932,15 +934,15 @@ theorem not_isRestrictedIsometry_of_lt {d n s : ℕ} (hds : d < s) (hsn : s ≤ 
     (LinearMap.ker_ne_bot_of_finrank_lt hfin : LinearMap.ker (M.mulVecLin.comp emb) ≠ ⊥)
   have hx_mul : M *ᵥ emb x = 0 := by simpa [Matrix.mulVecLin_apply] using hx_ker
   let S : Finset (Fin n) := Finset.univ.map
-    ⟨fun i : Fin s ↦ ⟨i.1, Nat.lt_of_lt_of_le i.2 hsn⟩, fun _ _ h ↦ Fin.ext (Fin.mk.inj h)⟩
+    ⟨fun i : Fin s ↦ ⟨i.val, Nat.lt_of_lt_of_le i.isLt hsn⟩, fun _ _ h ↦ Fin.ext (Fin.mk.inj h)⟩
   have hsp : Matrix.IsSparseVec s (emb x) := ⟨S, by simp [S], fun j hj ↦ by
     by_cases hjs : (j : ℕ) < s
-    · exact absurd (Finset.mem_map.mpr ⟨⟨j.1, hjs⟩, Finset.mem_univ _, by ext; rfl⟩) hj
+    · exact absurd (Finset.mem_map.mpr ⟨⟨j.val, hjs⟩, Finset.mem_univ _, by ext; rfl⟩) hj
     · simp [emb, hjs]⟩
   have hlow := hM.lower_bound hsp
   rw [hx_mul, PaperLib.Matrix.vecL2NormSq_zero] at hlow
   have hemb_ne : emb x ≠ 0 := fun h0 ↦ hx_ne <| funext fun i ↦ by
-    simpa [emb, i.2] using congrFun h0 ⟨i.1, Nat.lt_of_lt_of_le i.2 hsn⟩
+    simpa [emb, i.isLt] using congrFun h0 ⟨i.val, Nat.lt_of_lt_of_le i.isLt hsn⟩
   have hemb_sq : 0 < PaperLib.Matrix.vecL2NormSq (emb x) := lt_of_le_of_ne
     (PaperLib.Matrix.vecL2NormSq_nonneg _)
     (fun h0 ↦ hemb_ne (PaperLib.Matrix.vecL2NormSq_eq_zero_iff.mp h0.symm))

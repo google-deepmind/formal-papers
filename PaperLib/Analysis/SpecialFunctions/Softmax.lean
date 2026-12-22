@@ -70,6 +70,12 @@ inversion identities, and coordinatewise affine representability/impossibility r
   `Finset.softmax_fin_two_eq_coordwise_sigmoid`,
   `Finset.not_exists_coordwise_affine_eq_softmax_fin_three`,
   `Finset.not_exists_coordwise_affine_eq_softmax_comp_of_det_ne_zero`
+
+## References
+
+* Julian Barreiro-Gomez, Jorge I. Poveda, *Recurrent Neural Network ODE Output for
+  Classification Problems Follows the Replicator Dynamics*, arXiv:2312.03304 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

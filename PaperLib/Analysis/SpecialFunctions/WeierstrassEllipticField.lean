@@ -40,6 +40,11 @@ functions associated with a complex period pair `L : PeriodPair` and its lattice
 * T. M. Apostol, *Modular Functions and Dirichlet Series in Number Theory*, Springer GTM 41 (1990),
   Chapter 1, Theorems 1.11–1.12; D. F. Lawden, *Elliptic Functions and Applications*, Springer
   AMS 80 (1989).
+
+## References
+
+* Clayton Shonkwiler, *Looping Animations Using the Modular Flow and Elliptic Functions*,
+  arXiv:2603.02088 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -181,7 +186,7 @@ theorem const_of_isElliptic_analyticOnNhd {L : PeriodPair} {f : ℂ → ℂ}
     refine ⟨ZSpan.fract L.basis z, subset_closure (ZSpan.fract_mem_fundamentalDomain L.basis z), ?_⟩
     have hfl : (ZSpan.floor L.basis z : ℂ) ∈ L.lattice := by
       rw [L.lattice_eq_span_range_basis]
-      exact (ZSpan.floor L.basis z).2
+      exact (ZSpan.floor L.basis z).property
     have hadd : ZSpan.fract L.basis z + (ZSpan.floor L.basis z : ℂ) = z := by
       rw [ZSpan.fract_apply, sub_add_cancel]
     calc
@@ -750,7 +755,7 @@ theorem exists_ratFunc_of_isElliptic_even {L : PeriodPair} {g : ℂ → ℂ}
     let l : ℂ := (ZSpan.floor L.basis z : ℂ)
     have hl : l ∈ L.lattice := by
       rw [L.lattice_eq_span_range_basis]
-      exact (ZSpan.floor L.basis z).2
+      exact (ZSpan.floor L.basis z).property
     have ha_F : a ∈ F := ZSpan.fract_mem_fundamentalDomain L.basis z
     have hza : z = a + l := by simp [a, l, ZSpan.fract_apply]
     have ha_lat : a ∉ L.lattice := fun haL ↦ hz (hza ▸ L.lattice.add_mem haL hl)

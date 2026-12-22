@@ -262,7 +262,7 @@ private lemma chaining_union_bound_sum (N : ℕ) (u : ℝ) :
       exact_mod_cast four_mul_le_two_pow_add_two n
     have hexp_le : Real.exp (-((1 - Real.log 2) * (2 : ℝ) ^ (n + 2))) ≤
         (Real.exp (-1)) ^ (n + 1) := by
-      rw [← Real.exp_nat_mul]; refine Real.exp_le_exp.mpr ?_
+      rw [← exp_natCast_mul]; refine Real.exp_le_exp.mpr ?_
       have hcast : ((n + 1 : ℕ) : ℝ) = (n : ℝ) + 1 := by push_cast; ring
       nlinarith
     rw [mul_assoc, hexp_mul, ← mul_assoc]; exact mul_le_mul_of_nonneg_left hexp_le (by positivity)

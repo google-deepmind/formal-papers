@@ -666,18 +666,6 @@ theorem exists_euler_scalarDiffOp_of_monic_localDiffOpAction (σ : OnePoint ℂ)
 
 /-! ### 3. Kernel Dimension, Homogeneous Basis Extension, and Wronskian Identity -/
 
-/-- A homogeneous element `single Q P` with `P ≠ 0` is a non-zero-divisor in `NilssonExpRing`. -/
-theorem single_mem_nonZeroDivisors_nilssonExp (Q : HahnSeries.IrregPoly)
-    {P : HahnSeries.NilssonRing} (hP : P ≠ 0) :
-    AddMonoidAlgebra.single Q P ∈ nonZeroDivisors HahnSeries.NilssonExpRing := by
-  rw [mem_nonZeroDivisors_iff_right]
-  intro x hx
-  refine AddMonoidAlgebra.ext (Finsupp.ext fun q ↦ ?_)
-  have hq := congrArg (fun y : HahnSeries.NilssonExpRing ↦ y.coeff (q + Q)) hx
-  rw [AddMonoidAlgebra.coeff_mul_single_add, AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero,
-    Pi.zero_apply] at hq
-  exact (mul_eq_zero.mp hq).resolve_right hP
-
 private lemma eulerScalarDiffOp_single_homog {n : ℕ} (a : Fin (n + 1) → LaurentSeries ℂ)
     (Q : HahnSeries.IrregPoly) (P : HahnSeries.NilssonRing) :
     ∃ P' : HahnSeries.NilssonRing,
@@ -697,22 +685,8 @@ private lemma eulerScalarDiffOp_single_homog {n : ℕ} (a : Fin (n + 1) → Laur
   rfl
 
 private lemma sum_single_coeff_nilssonExp (x : HahnSeries.NilssonExpRing) :
-    ∑ q ∈ x.coeff.support, AddMonoidAlgebra.single q (x.coeff q) = x := by
-  refine AddMonoidAlgebra.ext (Finsupp.ext fun q ↦ ?_)
-  rw [AddMonoidAlgebra.coeff_sum]
-  change Finsupp.applyAddHom q (∑ p ∈ x.coeff.support,
-    (AddMonoidAlgebra.single p (x.coeff p)).coeff)
-    = x.coeff q
-  rw [map_sum]
-  simp only [Finsupp.applyAddHom_apply, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
-  by_cases hmem : q ∈ x.coeff.support
-  · rw [Finset.sum_eq_single q]
-    · simp
-    · intro p _ hne; simp [hne]
-    · intro hnot; exact (hnot hmem).elim
-  · rw [Finset.sum_eq_zero]
-    · symm; exact Finsupp.notMem_support_iff.mp hmem
-    · intro p hp; simp [show p ≠ q from fun h ↦ hmem (h ▸ hp)]
+    ∑ q ∈ x.coeff.support, AddMonoidAlgebra.single q (x.coeff q) = x :=
+  AddMonoidAlgebra.sum_coeff_single x
 
 private lemma coeff_mem_ker_eulerScalarDiffOp {n : ℕ} (a : Fin (n + 1) → LaurentSeries ℂ)
     {x : HahnSeries.NilssonExpRing}
@@ -736,16 +710,16 @@ private lemma coeff_mem_ker_eulerScalarDiffOp {n : ℕ} (a : Fin (n + 1) → Lau
     rw [map_sum] at hzero
     simp_rw [hP_q] at hzero
     rw [AddMonoidAlgebra.coeff_sum] at hzero
-    change Finsupp.applyAddHom Q
+    change FunLike.evalAddMonoidHom _ Q
       (∑ q ∈ x.coeff.support, (AddMonoidAlgebra.single q (P_q q)).coeff) = 0 at hzero
     rw [map_sum] at hzero
-    simp only [Finsupp.applyAddHom_apply, AddMonoidAlgebra.coeff_single,
+    simp only [FunLike.evalAddMonoidHom_apply, AddMonoidAlgebra.coeff_single,
       Finsupp.single_apply] at hzero
     rw [Finset.sum_eq_single Q] at hzero
     · simp only [↓reduceIte] at hzero
       rw [hP_q Q, hzero, AddMonoidAlgebra.single_zero]
     · intro q _ hne
-      simp [hne]
+      simp [hne.symm]
     · intro hnot; exact (hnot hmem).elim
   · have hxQ : x.coeff Q = 0 := Finsupp.notMem_support_iff.mp hmem
     rw [hxQ, AddMonoidAlgebra.single_zero, map_zero]
@@ -1045,7 +1019,7 @@ theorem exists_homog_basis_extension_ker_localDiffOpAction (σ : OnePoint ℂ)
   let g : Fin (n + 1) → HahnSeries.NilssonRing := fun j ↦
     if h : j.val < d then f ⟨j.val, h⟩ else g₀ (idx ⟨j.val - d, by omega⟩)
   have hval_ext : ∀ j : Fin (n + 1),
-      (if h : j.val < d then u₀ ⟨j.val, h⟩ else v₀ (idx ⟨j.val - d, by omega⟩)).1 =
+      (if h : j.val < d then u₀ ⟨j.val, h⟩ else v₀ (idx ⟨j.val - d, by omega⟩)).val =
         AddMonoidAlgebra.single (Q j) (g j) := fun j ↦ by
     dsimp [Q, g, u₀, v₀]
     split_ifs <;> simp [HahnSeries.nilssonToExp_apply]
@@ -1061,7 +1035,7 @@ theorem exists_homog_basis_extension_ker_localDiffOpAction (σ : OnePoint ℂ)
   have hker_Qg : ∀ j : Fin (n + 1),
       AddMonoidAlgebra.single (Q j) (g j) ∈ LinearMap.ker (localDiffOpAction σ M) := fun j ↦ by
     rw [← hval_ext j]
-    exact (if h : j.val < d then u₀ ⟨j.val, h⟩ else v₀ (idx ⟨j.val - d, by omega⟩)).2
+    exact (if h : j.val < d then u₀ ⟨j.val, h⟩ else v₀ (idx ⟨j.val - d, by omega⟩)).property
   have hH_ne : Matrix.det (Matrix.of fun i j : Fin (n + 1) ↦
       (HahnSeries.shiftedEulerOp (Q j))^[i.val] (g j)) ≠ 0 :=
     HahnSeries.wronskian_eulerDerivExp_homog_ne_zero Q g hli_Qg

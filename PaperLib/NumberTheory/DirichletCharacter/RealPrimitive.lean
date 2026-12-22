@@ -4,11 +4,12 @@ public import PaperLib.NumberTheory.LegendreSymbol.GaussSum
 public import Mathlib.NumberTheory.LSeries.DirichletContinuation
 
 import PaperLib.NumberTheory.DirichletCharacter.Decomposition
-import TauCeti.Data.ZMod.Count
+import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.NumberTheory.DirichletCharacter.Dyadic.Quadratic
 import TauCeti.NumberTheory.DirichletCharacter.GaussSum
 import TauCeti.NumberTheory.DirichletCharacter.OddPrimePower.Quadratic
 import TauCeti.NumberTheory.DirichletCharacter.Quadratic.OddPart
+import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Values
 
 /-!
@@ -247,12 +248,12 @@ private lemma apply_intCast_eq_exactDivisor_mul {R : Type*} [CommMonoidWithZero 
       exactDivisorFst h χ (n : ZMod Q) * exactDivisorSnd h χ (n : ZMod (N / Q)) := by
   by_cases hn : IsCoprime n N
   · conv_lhs => rw [eq_changeLevel_exactDivisorFst_mul_snd h χ]
-    rw [MulChar.mul_apply, changeLevel_eq_cast_of_dvd' _ h.1 hn,
-      changeLevel_eq_cast_of_dvd' _ (Nat.div_dvd_of_dvd h.1) hn]
+    rw [MulChar.mul_apply, changeLevel_eq_cast_of_dvd' _ h.dvd hn,
+      changeLevel_eq_cast_of_dvd' _ (Nat.div_dvd_of_dvd h.dvd) hn]
   · rw [χ.map_nonunit (by rwa [ZMod.isUnit_intCast_iff_isCoprime, isCoprime_comm])]
     have hbad : ¬ IsCoprime n Q ∨ ¬ IsCoprime n (N / Q : ℕ) := by
       by_contra! hb
-      exact hn (by simpa only [← Nat.cast_mul, Nat.mul_div_cancel' h.1] using hb.1.mul_right hb.2)
+      exact hn (by simpa only [← Nat.cast_mul, Nat.mul_div_cancel' h.dvd] using hb.1.mul_right hb.2)
     rcases hbad with h1 | h2
     · rw [(exactDivisorFst h χ).map_nonunit
         (by rwa [ZMod.isUnit_intCast_iff_isCoprime, isCoprime_comm]), zero_mul]
@@ -293,7 +294,7 @@ private lemma odd_squarefree_kronecker {R : Type*} [CommRing R] :
       have : NeZero p := ⟨hp.ne_zero⟩
       have hchar : exactDivisorFst hex χ =
           (quadraticChar (ZMod p)).ringHomComp (Int.castRingHom R) :=
-        ((isQuadratic_iff_eq_one_or_eq_quadraticChar _).mp hquad_both.1).resolve_left
+        ((MulChar.isQuadratic_iff_eq_one_or_eq_quadraticChar _).mp hquad_both.1).resolve_left
           (mt hprim_both.1.eq_one_iff.mp hp.ne_one)
       have hp_val : exactDivisorFst hex χ (n : ZMod p) =
           (kroneckerSym (oddPrimeDiscriminant p) n : R) := by

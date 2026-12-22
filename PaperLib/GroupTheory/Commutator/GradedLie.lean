@@ -69,7 +69,7 @@ def commGroupQuotientSubgroupOfSucc (hF : IsStronglyCentralFiltration F) (m : �
       obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective b
       rw [← QuotientGroup.mk_mul, ← QuotientGroup.mk_mul, eq_comm, QuotientGroup.eq_iff_div_mem,
         div_eq_mul_inv, mul_inv_rev, ← mul_assoc, ← commutatorElement_def, mem_subgroupOf]
-      exact hF.commutator_self_le_succ m (commutator_mem_commutator y.2 x.2) }
+      exact hF.commutator_self_le_succ m (commutator_mem_commutator y.property x.property) }
 
 /-- Commutativity of the multiplicative quotient group $F_m / F_{m + 1}$. -/
 theorem isMulCommutative_quotient_subgroupOf_succ (hF : IsStronglyCentralFiltration F) (m : ℕ) :
@@ -166,8 +166,8 @@ theorem subsingleton_gradedPiece_iff (hF : IsStronglyCentralFiltration F) (m : �
     fun heq ↦ ⟨fun u v ↦ ?_⟩⟩
   obtain ⟨x, rfl⟩ := hF.gradedSymbol_surjective m u
   obtain ⟨y, rfl⟩ := hF.gradedSymbol_surjective m v
-  exact ((hF.gradedSymbol_eq_zero_iff m x).mpr (heq ▸ x.2)).trans
-    ((hF.gradedSymbol_eq_zero_iff m y).mpr (heq ▸ y.2)).symm
+  exact ((hF.gradedSymbol_eq_zero_iff m x).mpr (heq ▸ x.property)).trans
+    ((hF.gradedSymbol_eq_zero_iff m y).mpr (heq ▸ y.property)).symm
 
 private def gradedPieceCongrAdd (hF : IsStronglyCentralFiltration F) {a b : ℕ} (hab : a = b) :
     hF.GradedPiece a ≃+ hF.GradedPiece b := hab ▸ AddEquiv.refl (hF.GradedPiece a)
@@ -197,7 +197,8 @@ theorem gradedPieceCongr_def (hF : IsStronglyCentralFiltration F) {a b : ℕ} (h
 
 @[simp, grind =] theorem gradedPieceCongr_gradedSymbol (hF : IsStronglyCentralFiltration F)
     {a b : ℕ} (hab : a = b) (x : ↥(F a)) :
-    hF.gradedPieceCongr hab (hF.gradedSymbol a x) = hF.gradedSymbol b ⟨(x : G), hab ▸ x.2⟩ := by
+    hF.gradedPieceCongr hab (hF.gradedSymbol a x) =
+      hF.gradedSymbol b ⟨(x : G), hab ▸ x.property⟩ := by
   subst hab; simp
 
 /-- Associated graded additive group $\mathrm{gr}^F(G) = \bigoplus_{m = 0}^\infty
@@ -282,10 +283,10 @@ theorem conj_mul_inv_mem_succ (hF : IsStronglyCentralFiltration F) {k : ℕ} {z 
 
 /-- Conjugation acts trivially on graded symbols: $\sigma_k^F(g z g^{-1}) = \sigma_k^F(z)$. -/
 @[simp, grind =] theorem gradedSymbol_conj (hF : IsStronglyCentralFiltration F) (k : ℕ)
-    (z : ↥(F k)) (g : G) (hgz : g * (z : G) * g⁻¹ ∈ F k := hF.conj_mem z.2 g) :
+    (z : ↥(F k)) (g : G) (hgz : g * (z : G) * g⁻¹ ∈ F k := hF.conj_mem z.property g) :
     hF.gradedSymbol k ⟨g * (z : G) * g⁻¹, hgz⟩ = hF.gradedSymbol k z := by
   rw [eq_comm, gradedSymbol_eq_gradedSymbol_iff]
-  have hconj := (hF.normal (k + 1)).conj_mem _ (hF.conj_mul_inv_mem_succ z.2 g) (z : G)⁻¹
+  have hconj := (hF.normal (k + 1)).conj_mem _ (hF.conj_mul_inv_mem_succ z.property g) (z : G)⁻¹
   have heq : (z : G)⁻¹ * (g * (z : G) * g⁻¹ * (z : G)⁻¹) * ((z : G)⁻¹)⁻¹ =
       (z : G)⁻¹ * (g * (z : G) * g⁻¹) := by simp [mul_assoc]
   rwa [heq] at hconj
@@ -300,15 +301,17 @@ theorem commutatorElement_mem_add_one (hF : IsStronglyCentralFiltration F) {m n 
 theorem gradedSymbol_commutatorElement_mul_left (hF : IsStronglyCentralFiltration F) (m n : ℕ)
     (x x' : ↥(F m)) (y : ↥(F n)) :
     hF.gradedSymbol (m + n + 1)
-        ⟨⁅((x * x' : ↥(F m)) : G), (y : G)⁆, hF.commutatorElement_mem_add_one (x * x').2 y.2⟩ =
-      hF.gradedSymbol (m + n + 1) ⟨⁅(x : G), (y : G)⁆, hF.commutatorElement_mem_add_one x.2 y.2⟩ +
+        ⟨⁅((x * x' : ↥(F m)) : G), (y : G)⁆,
+          hF.commutatorElement_mem_add_one (x * x').property y.property⟩ =
+      hF.gradedSymbol (m + n +
+        1) ⟨⁅(x : G), (y : G)⁆, hF.commutatorElement_mem_add_one x.property y.property⟩ +
         hF.gradedSymbol (m + n + 1)
-          ⟨⁅(x' : G), (y : G)⁆, hF.commutatorElement_mem_add_one x'.2 y.2⟩ := by
-  have h1 := hF.commutatorElement_mem_add_one x'.2 y.2
-  have h2 := hF.commutatorElement_mem_add_one x.2 y.2
+          ⟨⁅(x' : G), (y : G)⁆, hF.commutatorElement_mem_add_one x'.property y.property⟩ := by
+  have h1 := hF.commutatorElement_mem_add_one x'.property y.property
+  have h2 := hF.commutatorElement_mem_add_one x.property y.property
   have hconj := hF.conj_mem h1 (x : G)
   have hsplit : (⟨⁅((x * x' : ↥(F m)) : G), (y : G)⁆,
-      hF.commutatorElement_mem_add_one (x * x').2 y.2⟩ : ↥(F (m + n + 1))) =
+      hF.commutatorElement_mem_add_one (x * x').property y.property⟩ : ↥(F (m + n + 1))) =
       ⟨(x : G) * ⁅(x' : G), (y : G)⁆ * (x : G)⁻¹, hconj⟩ * ⟨⁅(x : G), (y : G)⁆, h2⟩ := by
     ext; simp only [coe_mul, commutatorElement_mul_left_eq_conj_mul]
   rw [hsplit, gradedSymbol_mul,
@@ -320,15 +323,17 @@ theorem gradedSymbol_commutatorElement_mul_left (hF : IsStronglyCentralFiltratio
 theorem gradedSymbol_commutatorElement_mul_right (hF : IsStronglyCentralFiltration F) (m n : ℕ)
     (x : ↥(F m)) (y y' : ↥(F n)) :
     hF.gradedSymbol (m + n + 1)
-        ⟨⁅(x : G), ((y * y' : ↥(F n)) : G)⁆, hF.commutatorElement_mem_add_one x.2 (y * y').2⟩ =
-      hF.gradedSymbol (m + n + 1) ⟨⁅(x : G), (y : G)⁆, hF.commutatorElement_mem_add_one x.2 y.2⟩ +
+        ⟨⁅(x : G), ((y * y' : ↥(F n)) : G)⁆,
+          hF.commutatorElement_mem_add_one x.property (y * y').property⟩ =
+      hF.gradedSymbol (m + n +
+        1) ⟨⁅(x : G), (y : G)⁆, hF.commutatorElement_mem_add_one x.property y.property⟩ +
         hF.gradedSymbol (m + n + 1)
-          ⟨⁅(x : G), (y' : G)⁆, hF.commutatorElement_mem_add_one x.2 y'.2⟩ := by
-  have h1 := hF.commutatorElement_mem_add_one x.2 y.2
-  have h2 := hF.commutatorElement_mem_add_one x.2 y'.2
+          ⟨⁅(x : G), (y' : G)⁆, hF.commutatorElement_mem_add_one x.property y'.property⟩ := by
+  have h1 := hF.commutatorElement_mem_add_one x.property y.property
+  have h2 := hF.commutatorElement_mem_add_one x.property y'.property
   have hconj := hF.conj_mem h2 (y : G)
   have hsplit : (⟨⁅(x : G), ((y * y' : ↥(F n)) : G)⁆,
-      hF.commutatorElement_mem_add_one x.2 (y * y').2⟩ : ↥(F (m + n + 1))) =
+      hF.commutatorElement_mem_add_one x.property (y * y').property⟩ : ↥(F (m + n + 1))) =
       ⟨⁅(x : G), (y : G)⁆, h1⟩ * ⟨(y : G) * ⁅(x : G), (y' : G)⁆ * (y : G)⁻¹, hconj⟩ := by
     ext; simp only [coe_mul, commutatorElement_mul_right_eq_mul_conj, mul_assoc]
   rw [hsplit, gradedSymbol_mul,
@@ -341,21 +346,23 @@ theorem gradedSymbol_commutatorElement_congr (hF : IsStronglyCentralFiltration F
     {x₁ x₂ : ↥(F m)} {y₁ y₂ : ↥(F n)}
     (hx : (x₁ : G)⁻¹ * (x₂ : G) ∈ F (m + 1)) (hy : (y₁ : G)⁻¹ * (y₂ : G) ∈ F (n + 1)) :
     hF.gradedSymbol (m + n + 1)
-        ⟨⁅(x₁ : G), (y₁ : G)⁆, hF.commutatorElement_mem_add_one x₁.2 y₁.2⟩ =
+        ⟨⁅(x₁ : G), (y₁ : G)⁆, hF.commutatorElement_mem_add_one x₁.property y₁.property⟩ =
       hF.gradedSymbol (m + n + 1)
-        ⟨⁅(x₂ : G), (y₂ : G)⁆, hF.commutatorElement_mem_add_one x₂.2 y₂.2⟩ := by
+        ⟨⁅(x₂ : G), (y₂ : G)⁆, hF.commutatorElement_mem_add_one x₂.property y₂.property⟩ := by
   let h : ↥(F m) := ⟨(x₁ : G)⁻¹ * (x₂ : G), hF.2.1 (Nat.le_succ m) hx⟩
   let k : ↥(F n) := ⟨(y₁ : G)⁻¹ * (y₂ : G), hF.2.1 (Nat.le_succ n) hy⟩
   have hx₂ : x₂ = x₁ * h := by ext; simp [h]
   have hy₂ : y₂ = y₁ * k := by ext; simp [k]
   have hh0 : hF.gradedSymbol (m + n + 1)
-      ⟨⁅(h : G), (y₁ : G)⁆, hF.commutatorElement_mem_add_one h.2 y₁.2⟩ = 0 :=
+      ⟨⁅(h : G), (y₁ : G)⁆, hF.commutatorElement_mem_add_one h.property y₁.property⟩ = 0 :=
     (hF.gradedSymbol_eq_zero_iff _ _).mpr <|
-      (hF.2.1 (by omega : m + n + 2 ≤ (m + 1) + n + 1)) (hF.commutatorElement_mem_add_one hx y₁.2)
+      (hF.2.1 (by omega : m + n + 2 ≤
+        (m + 1) + n + 1)) (hF.commutatorElement_mem_add_one hx y₁.property)
   have hk0 : hF.gradedSymbol (m + n + 1)
-      ⟨⁅(x₂ : G), (k : G)⁆, hF.commutatorElement_mem_add_one x₂.2 k.2⟩ = 0 :=
+      ⟨⁅(x₂ : G), (k : G)⁆, hF.commutatorElement_mem_add_one x₂.property k.property⟩ = 0 :=
     (hF.gradedSymbol_eq_zero_iff _ _).mpr <|
-      (hF.2.1 (by omega : m + n + 2 ≤ m + (n + 1) + 1)) (hF.commutatorElement_mem_add_one x₂.2 hy)
+      (hF.2.1 (by omega : m + n + 2 ≤
+        m + (n + 1) + 1)) (hF.commutatorElement_mem_add_one x₂.property hy)
   have hl := hF.gradedSymbol_commutatorElement_mul_left m n x₁ h y₁
   have hr := hF.gradedSymbol_commutatorElement_mul_right m n x₂ y₁ k
   rw [hh0, add_zero] at hl; rw [hk0, add_zero] at hr
@@ -366,7 +373,8 @@ theorem gradedSymbol_commutatorElement_congr (hF : IsStronglyCentralFiltration F
 private def bracketRightAux (hF : IsStronglyCentralFiltration F) (m n : ℕ) (x : ↥(F m)) :
     ↥(F n) →* Multiplicative (hF.GradedPiece (m + n + 1)) where
   toFun y := Multiplicative.ofAdd
-    (hF.gradedSymbol (m + n + 1) ⟨⁅(x : G), (y : G)⁆, hF.commutatorElement_mem_add_one x.2 y.2⟩)
+    (hF.gradedSymbol (m + n +
+      1) ⟨⁅(x : G), (y : G)⁆, hF.commutatorElement_mem_add_one x.property y.property⟩)
   map_one' := by rw [← ofAdd_zero]; congr 1; rw [gradedSymbol_eq_zero_iff]; simp
   map_mul' y y' := by
     rw [← ofAdd_add]; congr 1; exact hF.gradedSymbol_commutatorElement_mul_right m n x y y'
@@ -378,15 +386,16 @@ private def bracketRight (hF : IsStronglyCentralFiltration F) (m n : ℕ) (x : �
     (bracketRightAux hF m n x) fun y hy ↦ by
       rw [MonoidHom.mem_ker]
       change Multiplicative.ofAdd (hF.gradedSymbol (m + n + 1)
-        ⟨⁅(x : G), (y : G)⁆, hF.commutatorElement_mem_add_one x.2 y.2⟩) = 1
+        ⟨⁅(x : G), (y : G)⁆, hF.commutatorElement_mem_add_one x.property y.property⟩) = 1
       rw [← ofAdd_zero]; congr 1; rw [gradedSymbol_eq_zero_iff]
       exact (hF.2.1 (by omega : m + n + 2 ≤ m + (n + 1) + 1))
-        (hF.commutatorElement_mem_add_one x.2 (mem_subgroupOf.mp hy))
+        (hF.commutatorElement_mem_add_one x.property (mem_subgroupOf.mp hy))
 
 private lemma bracketRight_gradedSymbol (hF : IsStronglyCentralFiltration F) (m n : ℕ)
     (x : ↥(F m)) (y : ↥(F n)) :
     bracketRight hF m n x (hF.gradedSymbol n y) =
-      hF.gradedSymbol (m + n + 1) ⟨⁅(x : G), (y : G)⁆, hF.commutatorElement_mem_add_one x.2 y.2⟩ :=
+      hF.gradedSymbol (m + n +
+        1) ⟨⁅(x : G), (y : G)⁆, hF.commutatorElement_mem_add_one x.property y.property⟩ :=
   by rw [gradedSymbol_def]; rfl
 
 private def bracketLeftAux (hF : IsStronglyCentralFiltration F) (m n : ℕ) :
@@ -412,7 +421,7 @@ def gradedBracketAdd (hF : IsStronglyCentralFiltration F) (m n : ℕ) :
       rw [← ofAdd_zero]; congr 1; ext u; obtain ⟨y, rfl⟩ := hF.gradedSymbol_surjective n u
       rw [bracketRight_gradedSymbol, AddMonoidHom.zero_apply, gradedSymbol_eq_zero_iff]
       exact (hF.2.1 (by omega : m + n + 2 ≤ (m + 1) + n + 1))
-        (hF.commutatorElement_mem_add_one (mem_subgroupOf.mp hx) y.2)
+        (hF.commutatorElement_mem_add_one (mem_subgroupOf.mp hx) y.property)
 
 /-- $\mathbb{Z}$-bilinear graded commutator pairing $\beta_{m, n}^F : \mathrm{gr}_m^F(G)
 \to_{\mathbb{Z}} \mathrm{gr}_n^F(G) \to_{\mathbb{Z}} \mathrm{gr}_{m + n + 1}^F(G)$. -/
@@ -431,7 +440,8 @@ theorem gradedBracketBilin_def (hF : IsStronglyCentralFiltration F) (m n : ℕ)
 @[simp, grind =] theorem gradedBracketBilin_gradedSymbol (hF : IsStronglyCentralFiltration F)
     (m n : ℕ) (x : ↥(F m)) (y : ↥(F n)) :
     hF.gradedBracketBilin m n (hF.gradedSymbol m x) (hF.gradedSymbol n y) =
-      hF.gradedSymbol (m + n + 1) ⟨⁅(x : G), (y : G)⁆, hF.commutatorElement_mem_add_one x.2 y.2⟩ :=
+      hF.gradedSymbol (m + n +
+        1) ⟨⁅(x : G), (y : G)⁆, hF.commutatorElement_mem_add_one x.property y.property⟩ :=
   by rw [gradedBracketBilin_def, gradedBracketAdd, gradedSymbol_def hF m x]; exact
     bracketRight_gradedSymbol hF m n x y
 
@@ -444,7 +454,8 @@ theorem gradedBracketBilin_def (hF : IsStronglyCentralFiltration F) (m n : ℕ)
 theorem gradedBracketBilin_unique (hF : IsStronglyCentralFiltration F) (m n : ℕ)
     (B : hF.GradedPiece m →ₗ[ℤ] hF.GradedPiece n →ₗ[ℤ] hF.GradedPiece (m + n + 1))
     (hB : ∀ (x : ↥(F m)) (y : ↥(F n)), B (hF.gradedSymbol m x) (hF.gradedSymbol n y) =
-      hF.gradedSymbol (m + n + 1) ⟨⁅(x : G), (y : G)⁆, hF.commutatorElement_mem_add_one x.2 y.2⟩) :
+      hF.gradedSymbol (m + n +
+        1) ⟨⁅(x : G), (y : G)⁆, hF.commutatorElement_mem_add_one x.property y.property⟩) :
     B = hF.gradedBracketBilin m n := by
   ext u v; obtain ⟨x, rfl⟩ := hF.gradedSymbol_surjective m u
   obtain ⟨y, rfl⟩ := hF.gradedSymbol_surjective n v; rw [hB, gradedBracketBilin_gradedSymbol]
@@ -491,19 +502,20 @@ private lemma hallWitt_term_eval (hF : IsStronglyCentralFiltration F) {a b c d :
     (hd : (a + b + 1) + c + 1 = d) (x : ↥(F a)) (y : ↥(F b)) (z : ↥(F c)) :
     hF.gradedSymbol d ⟨(x : G) * ⁅⁅(x : G)⁻¹, (y : G)⁆, (z : G)⁆ * (x : G)⁻¹,
         hF.conj_mem (hd ▸ hF.commutatorElement_mem_add_one
-          (hF.commutatorElement_mem_add_one (inv_mem x.2) y.2) z.2) (x : G)⟩ =
+          (hF.commutatorElement_mem_add_one (inv_mem x.property) y.property) z.property) (x : G)⟩ =
       -hF.gradedPieceCongr hd (hF.gradedBracketBilin (a + b + 1) c
         (hF.gradedBracketBilin a b (hF.gradedSymbol a x) (hF.gradedSymbol b y))
         (hF.gradedSymbol c z)) := by
   have hmem := hF.commutatorElement_mem_add_one
-    (hF.commutatorElement_mem_add_one (inv_mem x.2) y.2) z.2
+    (hF.commutatorElement_mem_add_one (inv_mem x.property) y.property) z.property
   rw [hF.gradedSymbol_conj d ⟨⁅⁅(x : G)⁻¹, (y : G)⁆, (z : G)⁆, hd ▸ hmem⟩ (x : G),
     ← hF.gradedPieceCongr_gradedSymbol hd ⟨⁅⁅(x : G)⁻¹, (y : G)⁆, (z : G)⁆, hmem⟩, ← map_neg]
   congr 1
-  have hx_inv : hF.gradedSymbol a ⟨(x : G)⁻¹, inv_mem x.2⟩ = -hF.gradedSymbol a x :=
+  have hx_inv : hF.gradedSymbol a ⟨(x : G)⁻¹, inv_mem x.property⟩ = -hF.gradedSymbol a x :=
     gradedSymbol_inv hF a x
   change hF.gradedBracketBilin (a + b + 1) c
-    (hF.gradedBracketBilin a b (hF.gradedSymbol a ⟨(x : G)⁻¹, inv_mem x.2⟩) (hF.gradedSymbol b y))
+    (hF.gradedBracketBilin a b (hF.gradedSymbol a ⟨(x : G)⁻¹,
+      inv_mem x.property⟩) (hF.gradedSymbol b y))
     (hF.gradedSymbol c z) = _
   rw [hx_inv, map_neg, LinearMap.neg_apply, map_neg, LinearMap.neg_apply]
 
@@ -525,13 +537,13 @@ theorem gradedBracketBilin_leibniz (hF : IsStronglyCentralFiltration F) (m n p :
   have hd3 : (n + p + 1) + m + 1 = d := by omega
   let c1 : ↥(F d) := ⟨(x : G) * ⁅⁅(x : G)⁻¹, (y : G)⁆, (z : G)⁆ * (x : G)⁻¹,
     hF.conj_mem (hd1 ▸ hF.commutatorElement_mem_add_one
-      (hF.commutatorElement_mem_add_one (inv_mem x.2) y.2) z.2) (x : G)⟩
+      (hF.commutatorElement_mem_add_one (inv_mem x.property) y.property) z.property) (x : G)⟩
   let c2 : ↥(F d) := ⟨(z : G) * ⁅⁅(z : G)⁻¹, (x : G)⁆, (y : G)⁆ * (z : G)⁻¹,
     hF.conj_mem (hd2 ▸ hF.commutatorElement_mem_add_one
-      (hF.commutatorElement_mem_add_one (inv_mem z.2) x.2) y.2) (z : G)⟩
+      (hF.commutatorElement_mem_add_one (inv_mem z.property) x.property) y.property) (z : G)⟩
   let c3 : ↥(F d) := ⟨(y : G) * ⁅⁅(y : G)⁻¹, (z : G)⁆, (x : G)⁆ * (y : G)⁻¹,
     hF.conj_mem (hd3 ▸ hF.commutatorElement_mem_add_one
-      (hF.commutatorElement_mem_add_one (inv_mem y.2) z.2) x.2) (y : G)⟩
+      (hF.commutatorElement_mem_add_one (inv_mem y.property) z.property) x.property) (y : G)⟩
   have hprod : c1 * c2 * c3 = 1 := by
     ext; simpa only [c1, c2, c3, coe_mul, OneMemClass.coe_one, mul_assoc] using
       conj_commutatorElement_left_commutatorElement_mul (x : G) (y : G) (z : G)
@@ -584,7 +596,7 @@ n + 1}^F(\beta_{m, n}^F(u, v))$. -/
     (x : ↥(F m)) (y : ↥(F n)) :
     ⁅hF.gradedOf m (hF.gradedSymbol m x), hF.gradedOf n (hF.gradedSymbol n y)⁆ =
       hF.gradedOf (m + n + 1) (hF.gradedSymbol (m + n + 1)
-        ⟨⁅(x : G), (y : G)⁆, hF.commutatorElement_mem_add_one x.2 y.2⟩) := by
+        ⟨⁅(x : G), (y : G)⁆, hF.commutatorElement_mem_add_one x.property y.property⟩) := by
   rw [gradedOf_lie_gradedOf, gradedBracketBilin_gradedSymbol]
 
 /-- Grading containment of the Lie bracket on homogeneous components: $[\iota_m^F(u),
@@ -654,12 +666,13 @@ variable {G H K : Type*} [Group G] [Group H] [Group K]
 variable {F : ℕ → Subgroup G} {F' : ℕ → Subgroup H} {F'' : ℕ → Subgroup K}
 private def gradedPieceMapAux (hF' : IsStronglyCentralFiltration F') (φ : G →* H)
     (hφ : ∀ m, (F m).map φ ≤ F' m) (m : ℕ) : ↥(F m) →* Multiplicative (hF'.GradedPiece m) where
-  toFun x := Multiplicative.ofAdd (hF'.gradedSymbol m ⟨φ x, hφ m (mem_map_of_mem φ x.2)⟩)
+  toFun x := Multiplicative.ofAdd (hF'.gradedSymbol m ⟨φ x, hφ m (mem_map_of_mem φ x.property)⟩)
   map_one' := by rw [← ofAdd_zero]; congr 1; rw [gradedSymbol_eq_zero_iff]; simp
   map_mul' x y := by
     rw [← ofAdd_add]; congr 1
-    have hmul : (⟨φ ((x * y : ↥(F m)) : G), hφ m (mem_map_of_mem φ (x * y).2)⟩ : ↥(F' m)) =
-        ⟨φ x, hφ m (mem_map_of_mem φ x.2)⟩ * ⟨φ y, hφ m (mem_map_of_mem φ y.2)⟩ := by ext; simp
+    have hmul : (⟨φ ((x * y : ↥(F m)) : G), hφ m (mem_map_of_mem φ (x * y).property)⟩ : ↥(F' m)) =
+        ⟨φ x, hφ m (mem_map_of_mem φ x.property)⟩ * ⟨φ y, hφ m (mem_map_of_mem φ y.property)⟩ := by
+          ext; simp
     rw [hmul, gradedSymbol_mul]
 
 /-- Degree-$m$ $\mathbb{Z}$-linear map $\mathrm{gr}_m(\varphi) : \mathrm{gr}_m^F(G) \to
@@ -671,7 +684,7 @@ def gradedPieceMap (hF : IsStronglyCentralFiltration F) (hF' : IsStronglyCentral
   (MonoidHom.toAdditiveLeft <| QuotientGroup.lift ((F (m + 1)).subgroupOf (F m))
     (gradedPieceMapAux hF' φ hφ m) fun x hx ↦ by
       rw [MonoidHom.mem_ker]
-      change Multiplicative.ofAdd (hF'.gradedSymbol m ⟨φ x, hφ m (mem_map_of_mem φ x.2)⟩) = 1
+      change Multiplicative.ofAdd (hF'.gradedSymbol m ⟨φ x, hφ m (mem_map_of_mem φ x.property)⟩) = 1
       rw [← ofAdd_zero]; congr 1; rw [gradedSymbol_eq_zero_iff]
       exact hφ (m + 1) (mem_map_of_mem φ (mem_subgroupOf.mp hx))).toIntLinearMap
 
@@ -679,7 +692,7 @@ def gradedPieceMap (hF : IsStronglyCentralFiltration F) (hF' : IsStronglyCentral
     (hF' : IsStronglyCentralFiltration F') (φ : G →* H) (hφ : ∀ m, (F m).map φ ≤ F' m)
     (m : ℕ) (x : ↥(F m)) :
     gradedPieceMap hF hF' φ hφ m (hF.gradedSymbol m x) =
-      hF'.gradedSymbol m ⟨φ x, hφ m (mem_map_of_mem φ x.2)⟩ := by
+      hF'.gradedSymbol m ⟨φ x, hφ m (mem_map_of_mem φ x.property)⟩ := by
   rw [gradedPieceMap, gradedSymbol_def hF m x]; rfl
 
 /-- Naturality of $\beta^F$ under filtration-preserving homomorphisms. -/
@@ -761,7 +774,7 @@ theorem associatedGradedLieHom_def (hF : IsStronglyCentralFiltration F)
     (hF' : IsStronglyCentralFiltration F') (φ : G →* H) (hφ : ∀ m, (F m).map φ ≤ F' m)
     (m : ℕ) (x : ↥(F m)) :
     associatedGradedLieHom hF hF' φ hφ (hF.gradedOf m (hF.gradedSymbol m x)) =
-      hF'.gradedOf m (hF'.gradedSymbol m ⟨φ x, hφ m (mem_map_of_mem φ x.2)⟩) := by
+      hF'.gradedOf m (hF'.gradedSymbol m ⟨φ x, hφ m (mem_map_of_mem φ x.property)⟩) := by
   rw [associatedGradedLieHom_gradedOf, gradedPieceMap_gradedSymbol]
 
 /-- Identity functoriality: $\mathrm{gr}(\mathrm{id}_G) = \mathrm{id}_{\mathrm{gr}^F(G)}$. -/
@@ -848,7 +861,7 @@ theorem lowerCentralLieOf_injective (G : Type*) [Group G] (m : ℕ) :
         ((isStronglyCentralFiltration_lowerCentralSeries (G := G)).gradedSymbol (m + n + 1)
           ⟨⁅(x : G), (y : G)⁆,
             (isStronglyCentralFiltration_lowerCentralSeries (G := G)).commutatorElement_mem_add_one
-              x.2 y.2⟩) :=
+              x.property y.property⟩) :=
   (isStronglyCentralFiltration_lowerCentralSeries (G := G)).gradedOf_gradedSymbol_lie m n x y
 
 private def lowerCentralQuotientZeroMulEquiv (G : Type*) [Group G] :

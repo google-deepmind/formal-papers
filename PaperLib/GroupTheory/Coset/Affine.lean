@@ -45,6 +45,11 @@ with their additive counterparts via `@[to_additive]`.
   `Subgroup.permFinThree_leftCoset_inv_mul_ne_mul_inv`,
   `Subgroup.not_isMulTernaryClosed_permFinThree_triple`: nontrivial witnesses in $\mathbb{Z}$ and
   $\mathrm{Sym}(\mathrm{Fin}\, 3)$.
+
+## References
+
+* Sergiy Koshkin, Jaeho Lee, *N-ary groups of panmagic permutations from the Post coset
+  theorem*, arXiv:2606.23735 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -610,7 +615,7 @@ def mulCosetClosure : ClosureOperator (Set G) where
 
 @[to_additive (attr := simp)] lemma mulCosetClosure_nonempty_iff :
     (mulCosetClosure s).Nonempty ↔ s.Nonempty := by
-  rw [Set.nonempty_iff_ne_empty, Set.nonempty_iff_ne_empty, not_iff_not,
+  rw [← Set.ne_empty_iff_nonempty, ← Set.ne_empty_iff_nonempty, not_iff_not,
     mulCosetClosure_eq_empty_iff]
 
 /-- The coset closure of any nonempty subset `s ⊆ G` is a coset. -/

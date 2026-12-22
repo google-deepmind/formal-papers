@@ -76,6 +76,8 @@ This module develops the foundational theory of the noncommuting graph
   `doi:10.1007/978-3-662-70107-2`.
 * I. M. Isaacs, *Finite Group Theory*, Graduate Studies in Mathematics **92**, American
   Mathematical Society, 2008, `doi:10.1090/gsm/092`.
+* Stefano Nardulli, Francesco G. Russo, *Two bounds on the noncommuting graph*, arXiv:1502.01287
+  (2015) (source licensed under CC BY 3.0).
 
 ## Tags
 
@@ -111,21 +113,21 @@ lemma noncentral_def : Noncentral G = {x : G // x ∉ Subgroup.center G} := rfl
 
 @[simp, grind =]
 theorem Noncentral.val_mk (x : G) (hx : x ∉ Subgroup.center G) :
-    (Noncentral.mk x hx).1 = x :=
+    (Noncentral.mk x hx).val = x :=
   rfl
 
 /-- Two noncentral elements are equal if and only if their underlying elements in `G` coincide. -/
 @[ext]
-theorem Noncentral.ext {x y : Noncentral G} (h : x.1 = y.1) : x = y :=
+theorem Noncentral.ext {x y : Noncentral G} (h : x.val = y.val) : x = y :=
   Subtype.ext h
 
 /-- Every `x : PaperLib.Group.Noncentral G` lies outside `Subgroup.center G`. -/
-theorem Noncentral.notMem_center (x : Noncentral G) : x.1 ∉ Subgroup.center G :=
-  x.2
+theorem Noncentral.notMem_center (x : Noncentral G) : x.val ∉ Subgroup.center G :=
+  x.property
 
 /-- Every noncentral element of a group `G` is distinct from the identity `1`. -/
-theorem Noncentral.ne_one (x : Noncentral G) : x.1 ≠ 1 :=
-  fun h ↦ x.2 (h ▸ one_mem (Subgroup.center G))
+theorem Noncentral.ne_one (x : Noncentral G) : x.val ≠ 1 :=
+  fun h ↦ x.property (h ▸ one_mem (Subgroup.center G))
 
 /-- When `G` is finite, `PaperLib.Group.Noncentral G` is finite. -/
 @[expose] instance instFiniteNoncentral [Finite G] : Finite (Noncentral G) :=
@@ -145,7 +147,7 @@ instance instFintypeNoncentral [Fintype G] [DecidablePred (· ∈ Subgroup.cente
 theorem isEmpty_noncentral_iff : IsEmpty (Noncentral G) ↔ IsMulCommutative G := by
   rw [← Subgroup.center_eq_top_iff, Subgroup.eq_top_iff']
   exact ⟨fun h x ↦ Classical.byContradiction fun hx ↦ h.false ⟨x, hx⟩,
-    fun h ↦ ⟨fun x ↦ x.2 (h x.1)⟩⟩
+    fun h ↦ ⟨fun x ↦ x.property (h x.val)⟩⟩
 
 /-- `PaperLib.Group.Noncentral G` is nonempty if and only if `G` is not multiplicatively
 commutative. -/
@@ -176,24 +178,24 @@ variable {G H K : Type*} [Group G] [Group H] [Group K]
 /-- A group isomorphism `e : G ≃* H` restricts to a bijection between `PaperLib.Group.Noncentral G`
 and `PaperLib.Group.Noncentral H`. -/
 @[expose] def noncentralEquiv (e : G ≃* H) : Group.Noncentral G ≃ Group.Noncentral H where
-  toFun x := ⟨e x.1, fun h ↦ x.2 ((MulEquivClass.apply_mem_center_iff e).mp h)⟩
-  invFun y := ⟨e.symm y.1, fun h ↦ y.2 ((MulEquivClass.apply_mem_center_iff e.symm).mp h)⟩
-  left_inv x := Group.Noncentral.ext (e.symm_apply_apply x.1)
-  right_inv y := Group.Noncentral.ext (e.apply_symm_apply y.1)
+  toFun x := ⟨e x.val, fun h ↦ x.property ((MulEquivClass.apply_mem_center_iff e).mp h)⟩
+  invFun y := ⟨e.symm y.val, fun h ↦ y.property ((MulEquivClass.apply_mem_center_iff e.symm).mp h)⟩
+  left_inv x := Group.Noncentral.ext (e.symm_apply_apply x.val)
+  right_inv y := Group.Noncentral.ext (e.apply_symm_apply y.val)
 
 /-- Definitional expansion of `PaperLib.MulEquiv.noncentralEquiv` on underlying group elements. -/
 lemma noncentralEquiv_def (e : G ≃* H) (x : Group.Noncentral G) :
-    (noncentralEquiv e x).1 = e x.1 :=
+    (noncentralEquiv e x).val = e x.val :=
   rfl
 
 @[simp, grind =]
 theorem noncentralEquiv_apply (e : G ≃* H) (x : Group.Noncentral G) :
-    (noncentralEquiv e x).1 = e x.1 :=
+    (noncentralEquiv e x).val = e x.val :=
   rfl
 
 @[simp, grind =]
 theorem noncentralEquiv_symm_apply (e : G ≃* H) (y : Group.Noncentral H) :
-    ((noncentralEquiv e).symm y).1 = e.symm y.1 :=
+    ((noncentralEquiv e).symm y).val = e.symm y.val :=
   rfl
 
 @[simp]
@@ -228,28 +230,28 @@ variable (G) in
 `PaperLib.Group.Noncentral G`, and two vertices `x` and `y` are adjacent if and only if
 `¬ Commute x.1 y.1` (i.e. `x.1 * y.1 ≠ y.1 * x.1`). -/
 @[expose] def noncommutingGraph : SimpleGraph (Noncentral G) where
-  Adj x y := ¬ Commute x.1 y.1
+  Adj x y := ¬ Commute x.val y.val
   symm := ⟨fun _ _ h hc ↦ h hc.symm⟩
-  loopless := ⟨fun x h ↦ h (Commute.refl x.1)⟩
+  loopless := ⟨fun x h ↦ h (Commute.refl x.val)⟩
 
 variable (G) in
 /-- Definitional expansion of `PaperLib.Group.noncommutingGraph`. -/
 lemma noncommutingGraph_def :
     noncommutingGraph G =
-      { Adj := fun x y ↦ ¬ Commute x.1 y.1
+      { Adj := fun x y ↦ ¬ Commute x.val y.val
         symm := ⟨fun _ _ h hc ↦ h hc.symm⟩
-        loopless := ⟨fun x h ↦ h (Commute.refl x.1)⟩ } :=
+        loopless := ⟨fun x h ↦ h (Commute.refl x.val)⟩ } :=
   rfl
 
 @[simp, grind =]
 theorem noncommutingGraph_adj {x y : Noncentral G} :
-    (noncommutingGraph G).Adj x y ↔ ¬ Commute x.1 y.1 :=
+    (noncommutingGraph G).Adj x y ↔ ¬ Commute x.val y.val :=
   Iff.rfl
 
 /-- Two vertices `x, y : PaperLib.Group.Noncentral G` fail to be adjacent in
 `PaperLib.Group.noncommutingGraph G` if and only if `x.1` and `y.1` commute in `G`. -/
 theorem not_noncommutingGraph_adj {x y : Noncentral G} :
-    ¬ (noncommutingGraph G).Adj x y ↔ Commute x.1 y.1 :=
+    ¬ (noncommutingGraph G).Adj x y ↔ Commute x.val y.val :=
   Classical.not_not
 
 /-- The noncommuting graph `PaperLib.Group.noncommutingGraph G` is the simple-graph complement of
@@ -257,25 +259,25 @@ the commuting graph `PaperLib.Group.commutingGraph G` on `PaperLib.Group.Noncent
 theorem noncommutingGraph_eq_compl_commutingGraph :
     noncommutingGraph G = (commutingGraph G)ᶜ :=
   SimpleGraph.ext <| funext₂ fun (u v : {x : G // x ∉ Subgroup.center G}) ↦ propext <| by
-    change ¬ Commute u.1 v.1 ↔ ((commutingGraph G)ᶜ).Adj u v
+    change ¬ Commute u.val v.val ↔ ((commutingGraph G)ᶜ).Adj u v
     rw [SimpleGraph.compl_adj, commutingGraph_adj]
-    exact ⟨fun h ↦ ⟨fun heq ↦ h (heq ▸ Commute.refl u.1), fun hc ↦ h hc.1⟩,
+    exact ⟨fun h ↦ ⟨fun heq ↦ h (heq ▸ Commute.refl u.val), fun hc ↦ h hc.1⟩,
       fun ⟨hne, hnc⟩ hc ↦ hnc ⟨hc, hne⟩⟩
 
 /-- Computable decidability of adjacency in `PaperLib.Group.noncommutingGraph G` from
 `DecidableEq G`. -/
 instance instDecidableRelNoncommutingGraphAdj [DecidableEq G] :
     DecidableRel (noncommutingGraph G).Adj :=
-  fun x y ↦ decidable_of_iff (x.1 * y.1 ≠ y.1 * x.1) (by simp [commute_iff_eq])
+  fun x y ↦ decidable_of_iff (x.val * y.val ≠ y.val * x.val) (by simp [commute_iff_eq])
 
 /-- No vertex of `PaperLib.Group.noncommutingGraph G` is isolated: every noncentral element `x`
 fails to commute with at least one other noncentral element `y`. -/
 theorem exists_adj_noncommutingGraph (x : Noncentral G) :
     ∃ y : Noncentral G, (noncommutingGraph G).Adj x y := by
-  have hx : ¬ ∀ g : G, g * x.1 = x.1 * g := Subgroup.mem_center_iff.not.mp x.2
+  have hx : ¬ ∀ g : G, g * x.val = x.val * g := Subgroup.mem_center_iff.not.mp x.property
   push Not at hx
   obtain ⟨y, hy⟩ := hx
-  have hyc : y ∉ Subgroup.center G := fun hz ↦ hy ((Subgroup.mem_center_iff.mp hz x.1).symm)
+  have hyc : y ∉ Subgroup.center G := fun hz ↦ hy ((Subgroup.mem_center_iff.mp hz x.val).symm)
   exact ⟨⟨y, hyc⟩, fun hc ↦ hy hc.symm.eq⟩
 
 end NoncommutingGraph
@@ -349,39 +351,39 @@ theorem exists_adj_both_noncommutingGraph (x y : Noncentral G) :
     ∃ z : Noncentral G, (noncommutingGraph G).Adj x z ∧ (noncommutingGraph G).Adj z y := by
   obtain ⟨a, hxa⟩ := exists_adj_noncommutingGraph x
   obtain ⟨b, hyb⟩ := exists_adj_noncommutingGraph y
-  by_cases hay : ¬ Commute a.1 y.1
+  by_cases hay : ¬ Commute a.val y.val
   · exact ⟨a, hxa, hay⟩
   · push Not at hay
-    by_cases hxb : ¬ Commute x.1 b.1
+    by_cases hxb : ¬ Commute x.val b.val
     · exact ⟨b, hxb, hyb.symm⟩
     · push Not at hxb
-      have hxab : ¬ Commute x.1 (a.1 * b.1) := by
+      have hxab : ¬ Commute x.val (a.val * b.val) := by
         intro hc
         apply hxa
         rw [commute_iff_eq] at hc hxb ⊢
-        have hcalc : x.1 * a.1 * b.1 = a.1 * x.1 * b.1 := by
+        have hcalc : x.val * a.val * b.val = a.val * x.val * b.val := by
           calc
-            x.1 * a.1 * b.1 = x.1 * (a.1 * b.1) := mul_assoc _ _ _
-            _ = a.1 * b.1 * x.1 := hc
-            _ = a.1 * (b.1 * x.1) := mul_assoc _ _ _
-            _ = a.1 * (x.1 * b.1) := by rw [hxb.symm]
-            _ = a.1 * x.1 * b.1 := (mul_assoc _ _ _).symm
+            x.val * a.val * b.val = x.val * (a.val * b.val) := mul_assoc _ _ _
+            _ = a.val * b.val * x.val := hc
+            _ = a.val * (b.val * x.val) := mul_assoc _ _ _
+            _ = a.val * (x.val * b.val) := by rw [hxb.symm]
+            _ = a.val * x.val * b.val := (mul_assoc _ _ _).symm
         exact mul_right_cancel hcalc
-      have haby : ¬ Commute (a.1 * b.1) y.1 := by
+      have haby : ¬ Commute (a.val * b.val) y.val := by
         intro hc
         apply hyb.symm
         rw [commute_iff_eq] at hc hay ⊢
-        have hcalc : a.1 * (b.1 * y.1) = a.1 * (y.1 * b.1) := by
+        have hcalc : a.val * (b.val * y.val) = a.val * (y.val * b.val) := by
           calc
-            a.1 * (b.1 * y.1) = a.1 * b.1 * y.1 := (mul_assoc _ _ _).symm
-            _ = y.1 * (a.1 * b.1) := hc
-            _ = y.1 * a.1 * b.1 := (mul_assoc _ _ _).symm
-            _ = a.1 * y.1 * b.1 := by rw [hay.symm]
-            _ = a.1 * (y.1 * b.1) := mul_assoc _ _ _
+            a.val * (b.val * y.val) = a.val * b.val * y.val := (mul_assoc _ _ _).symm
+            _ = y.val * (a.val * b.val) := hc
+            _ = y.val * a.val * b.val := (mul_assoc _ _ _).symm
+            _ = a.val * y.val * b.val := by rw [hay.symm]
+            _ = a.val * (y.val * b.val) := mul_assoc _ _ _
         exact mul_left_cancel hcalc
-      have hab_nc : a.1 * b.1 ∉ Subgroup.center G :=
-        fun hz ↦ hxab ((Subgroup.mem_center_iff.mp hz x.1))
-      exact ⟨⟨a.1 * b.1, hab_nc⟩, hxab, haby⟩
+      have hab_nc : a.val * b.val ∉ Subgroup.center G :=
+        fun hz ↦ hxab ((Subgroup.mem_center_iff.mp hz x.val))
+      exact ⟨⟨a.val * b.val, hab_nc⟩, hxab, haby⟩
 
 /-- For any two vertices `x, y : PaperLib.Group.Noncentral G`, their common neighborhood in
 `PaperLib.Group.noncommutingGraph G` is nonempty. -/
@@ -406,7 +408,7 @@ theorem dist_noncommutingGraph_le_two (x y : Noncentral G) :
 /-- Distinct commuting noncentral elements lie at extended geodesic distance `2` in
 `PaperLib.Group.noncommutingGraph G`. -/
 theorem edist_noncommutingGraph_eq_two_of_commute {x y : Noncentral G} (hne : x ≠ y)
-    (hxy : Commute x.1 y.1) :
+    (hxy : Commute x.val y.val) :
     (noncommutingGraph G).edist x y = 2 :=
   SimpleGraph.edist_eq_two_iff.mpr
     ⟨hne, not_noncommutingGraph_adj.mpr hxy, commonNeighbors_noncommutingGraph_nonempty x y⟩
@@ -414,7 +416,7 @@ theorem edist_noncommutingGraph_eq_two_of_commute {x y : Noncentral G} (hne : x 
 /-- Distinct commuting noncentral elements lie at geodesic distance `2` in
 `PaperLib.Group.noncommutingGraph G`. -/
 theorem dist_noncommutingGraph_eq_two_of_commute {x y : Noncentral G} (hne : x ≠ y)
-    (hxy : Commute x.1 y.1) :
+    (hxy : Commute x.val y.val) :
     (noncommutingGraph G).dist x y = 2 := by
   rw [SimpleGraph.dist, edist_noncommutingGraph_eq_two_of_commute hne hxy]
   rfl
@@ -438,24 +440,24 @@ private lemma isMulCommutative_of_forall_sq_eq_one (hsq : ∀ g : G, g ^ 2 = 1) 
 
 /-- Every non-commutative group `G` contains a pair of distinct commuting noncentral elements. -/
 theorem exists_ne_and_commute_noncentral (hG : ¬ IsMulCommutative G) :
-    ∃ x y : Noncentral G, x ≠ y ∧ Commute x.1 y.1 := by
+    ∃ x y : Noncentral G, x ≠ y ∧ Commute x.val y.val := by
   by_contra hno
   push Not at hno
   obtain ⟨x₀⟩ := nonempty_noncentral_iff.mpr hG
   have hcenter : ∀ z ∈ Subgroup.center G, z = 1 := by
     intro z hz
-    have hzx_nc : z * x₀.1 ∉ Subgroup.center G := by
+    have hzx_nc : z * x₀.val ∉ Subgroup.center G := by
       intro hmem
-      have hx₀ : x₀.1 ∈ Subgroup.center G := by
+      have hx₀ : x₀.val ∈ Subgroup.center G := by
         have hprod := (Subgroup.center G).mul_mem ((Subgroup.center G).inv_mem hz) hmem
         simpa using hprod
-      exact x₀.2 hx₀
-    have hcomm : Commute x₀.1 (z * x₀.1) := by
-      rw [commute_iff_eq, ← mul_assoc, Subgroup.mem_center_iff.mp hz x₀.1, mul_assoc]
-    have heq : x₀ = ⟨z * x₀.1, hzx_nc⟩ := by
+      exact x₀.property hx₀
+    have hcomm : Commute x₀.val (z * x₀.val) := by
+      rw [commute_iff_eq, ← mul_assoc, Subgroup.mem_center_iff.mp hz x₀.val, mul_assoc]
+    have heq : x₀ = ⟨z * x₀.val, hzx_nc⟩ := by
       by_contra hne
       exact hno x₀ _ hne hcomm
-    have hval : x₀.1 = z * x₀.1 := congrArg Subtype.val heq
+    have hval : x₀.val = z * x₀.val := congrArg Subtype.val heq
     simpa using hval.symm
   have hsq : ∀ g : G, g ^ 2 = 1 := by
     intro g

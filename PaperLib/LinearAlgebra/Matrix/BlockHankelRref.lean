@@ -37,6 +37,12 @@ trailing blocks for skew-lower-triangular block Hankel matrices over arbitrary f
   `Matrix.rank_trailingBlockCol_eq`, `Matrix.isUnit_trailingBlockCol_of_sum_eq`: block
   upper-triangularization `Q * D^[i]` with prescribed diagonal blocks `F_j` and full row rank of
   the trailing `m`-column block `Q_1`.
+
+## References
+
+* Shida Cao, Bin Zhou, Guang-Ren Duan, *Determination of the output injection of invertible
+  linear systems for guaranteeing a regular relative degree*, arXiv:2609.20018 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -55,13 +61,13 @@ variable {R : Type*} [Zero R] {m : ℕ}
 def skewLowerBlockHankel (D : ℕ → Matrix (Fin m) (Fin m) R) (i : ℕ) :
     Matrix (Fin i × Fin m) (Fin i × Fin m) R :=
   Matrix.of fun p q ↦
-    if p.1.1 + q.1.1 < i - 1 then 0 else D (p.1.1 + q.1.1 + 1 - i) p.2 q.2
+    if p.1.val + q.1.val < i - 1 then 0 else D (p.1.val + q.1.val + 1 - i) p.2 q.2
 
 /-- Definitional unfolding of `Matrix.skewLowerBlockHankel`. -/
 theorem skewLowerBlockHankel_def (D : ℕ → Matrix (Fin m) (Fin m) R) (i : ℕ) :
     skewLowerBlockHankel D i =
       Matrix.of fun p q ↦
-        if p.1.1 + q.1.1 < i - 1 then 0 else D (p.1.1 + q.1.1 + 1 - i) p.2 q.2 := by
+        if p.1.val + q.1.val < i - 1 then 0 else D (p.1.val + q.1.val + 1 - i) p.2 q.2 := by
   unfold skewLowerBlockHankel; rfl
 
 /-- Entrywise evaluation of `Matrix.skewLowerBlockHankel`. -/
@@ -69,19 +75,19 @@ theorem skewLowerBlockHankel_def (D : ℕ → Matrix (Fin m) (Fin m) R) (i : ℕ
 theorem skewLowerBlockHankel_apply (D : ℕ → Matrix (Fin m) (Fin m) R) (i : ℕ)
     (p q : Fin i × Fin m) :
     skewLowerBlockHankel D i p q =
-      if p.1.1 + q.1.1 < i - 1 then 0 else D (p.1.1 + q.1.1 + 1 - i) p.2 q.2 := by
+      if p.1.val + q.1.val < i - 1 then 0 else D (p.1.val + q.1.val + 1 - i) p.2 q.2 := by
   simp [skewLowerBlockHankel_def]
 
 /-- Entries of `skewLowerBlockHankel D i` strictly above the skew anti-diagonal vanish. -/
 theorem skewLowerBlockHankel_eq_zero_of_lt (D : ℕ → Matrix (Fin m) (Fin m) R) {i : ℕ}
-    {p q : Fin i × Fin m} (h : p.1.1 + q.1.1 < i - 1) :
+    {p q : Fin i × Fin m} (h : p.1.val + q.1.val < i - 1) :
     skewLowerBlockHankel D i p q = 0 := by
   simp [h]
 
 /-- Entries of `skewLowerBlockHankel D i` on or below the skew anti-diagonal evaluate `D`. -/
 theorem skewLowerBlockHankel_eq_of_le (D : ℕ → Matrix (Fin m) (Fin m) R) {i : ℕ}
-    {p q : Fin i × Fin m} (h : i - 1 ≤ p.1.1 + q.1.1) :
-    skewLowerBlockHankel D i p q = D (p.1.1 + q.1.1 + 1 - i) p.2 q.2 := by
+    {p q : Fin i × Fin m} (h : i - 1 ≤ p.1.val + q.1.val) :
+    skewLowerBlockHankel D i p q = D (p.1.val + q.1.val + 1 - i) p.2 q.2 := by
   simp [not_lt.mpr h]
 
 /-- The skew-lower-triangular block Hankel matrix of the zero sequence is zero. -/
@@ -135,7 +141,7 @@ theorem skewLowerBlockHankel_succ_castSucc_zero (D : ℕ → Matrix (Fin m) (Fin
     {i : ℕ} (p : Fin i) (r c : Fin m) :
     skewLowerBlockHankel D (i + 1) (p.castSucc, r) (0, c) = 0 := by
   apply skewLowerBlockHankel_eq_zero_of_lt
-  simp only [Fin.val_castSucc, Fin.val_zero, add_zero, add_tsub_cancel_right]; exact p.2
+  simp only [Fin.val_castSucc, Fin.val_zero, add_zero, add_tsub_cancel_right]; exact p.isLt
 
 /-- Top-right `(0 .. i-1, 1 .. i)` block of `skewLowerBlockHankel D (i + 1)` equals
 `skewLowerBlockHankel D i`. -/
@@ -152,7 +158,7 @@ theorem skewLowerBlockHankel_succ_zero_castSucc (D : ℕ → Matrix (Fin m) (Fin
     {i : ℕ} (r : Fin m) (q : Fin i) (c : Fin m) :
     skewLowerBlockHankel D (i + 1) (0, r) (q.castSucc, c) = 0 := by
   apply skewLowerBlockHankel_eq_zero_of_lt
-  simp only [Fin.val_zero, Fin.val_castSucc, zero_add, add_tsub_cancel_right]; exact q.2
+  simp only [Fin.val_zero, Fin.val_castSucc, zero_add, add_tsub_cancel_right]; exact q.isLt
 
 /-- Shifting the block row index down by `1` on the first `i` block columns of
 `skewLowerBlockHankel D (i + 1)` recovers `skewLowerBlockHankel D i`. -/
@@ -173,7 +179,7 @@ theorem skewLowerBlockHankel_succ_last_zero (D : ℕ → Matrix (Fin m) (Fin m) 
 equal to `D (q' + 1)`. -/
 theorem skewLowerBlockHankel_succ_last_succ (D : ℕ → Matrix (Fin m) (Fin m) R)
     {i : ℕ} (r : Fin m) (q : Fin i) (c : Fin m) :
-    skewLowerBlockHankel D (i + 1) (Fin.last i, r) (q.succ, c) = D (q.1 + 1) r c := by
+    skewLowerBlockHankel D (i + 1) (Fin.last i, r) (q.succ, c) = D (q.val + 1) r c := by
   simp only [skewLowerBlockHankel_apply, Fin.val_last, Fin.val_succ, add_tsub_cancel_right]
   split_ifs <;> first | omega | (congr 1; omega)
 
@@ -243,7 +249,7 @@ noncomputable def blockRrefFullRow {ρ : Type*} [Fintype ρ] {i m : ℕ}
   ((blockRrefList M j).get (s.cast (blockRrefRank_def M j))).2 (finProdFinEquiv p)
 
 private lemma val_finProdFinEquiv {i m : ℕ} (a : Fin i) (c : Fin m) :
-    (finProdFinEquiv (a, c) : ℕ) = a.1 * m + c.1 := by
+    (finProdFinEquiv (a, c) : ℕ) = a.val * m + c.val := by
   simp only [finProdFinEquiv, Equiv.coe_fn_mk, Fin.val_mk]; ring
 
 private lemma finProdFinEquiv_lt_of_fst_lt {i m : ℕ} {a b : Fin i} (hab : a < b)
@@ -253,14 +259,14 @@ private lemma finProdFinEquiv_lt_of_fst_lt {i m : ℕ} {a b : Fin i} (hab : a < 
   rw [val_finProdFinEquiv, val_finProdFinEquiv]
   have hm : 0 < m := Nat.pos_of_ne_zero (fun h ↦ Fin.elim0 (h ▸ c))
   calc
-    a.1 * m + c.1 < a.1 * m + m := Nat.add_lt_add_left c.2 _
-    _ = (a.1 + 1) * m := by ring
-    _ ≤ b.1 * m := Nat.mul_le_mul_right m hab
-    _ ≤ b.1 * m + d.1 := Nat.le_add_right _ _
+    a.val * m + c.val < a.val * m + m := Nat.add_lt_add_left c.isLt _
+    _ = (a.val + 1) * m := by ring
+    _ ≤ b.val * m := Nat.mul_le_mul_right m hab
+    _ ≤ b.val * m + d.val := Nat.le_add_right _ _
 
 private lemma finProdFinEquiv_snd_lt_iff {i m : ℕ} (j : Fin i) (c d : Fin m) :
     finProdFinEquiv (j, c) < finProdFinEquiv (j, d) ↔ c < d := by
-  change (finProdFinEquiv (j, c) : ℕ) < (finProdFinEquiv (j, d) : ℕ) ↔ c.1 < d.1
+  change (finProdFinEquiv (j, c) : ℕ) < (finProdFinEquiv (j, d) : ℕ) ↔ c.val < d.val
   rw [val_finProdFinEquiv, val_finProdFinEquiv]; omega
 
 private lemma mem_blockRrefList_iff {ρ : Type*} [Fintype ρ] {i m : ℕ}
@@ -360,7 +366,7 @@ theorem linearIndependent_blockRrefDiagBlock {ρ : Type*} [Fintype ρ] {i m : �
 theorem rank_blockRrefDiagBlock {ρ : Type*} [Fintype ρ] {i m : ℕ}
     (M : Matrix ρ (Fin i × Fin m) K) (j : Fin i) :
     (blockRrefDiagBlock M j).rank = blockRrefRank M j := by
-  rw [Matrix.rank_eq_finrank_span_row, Matrix.row_def,
+  rw [← Matrix.finrank_span_range_row, Matrix.row_def,
     PaperLib.Matrix.IsReducedRowEchelon.finrank_span_range
       (isReducedRowEchelon_blockRrefDiagBlock M j) (blockRrefDiagBlock_row_ne_zero M j)]
 
@@ -622,7 +628,7 @@ private lemma mem_span_range_blockRrefDiagBlock_iff {ρ : Type*} [Fintype ρ] {i
           · exact Finset.sum_congr rfl fun s _ ↦ by rw [blockRrefFullRow_apply_self]
           · intro j _ hne
             rcases lt_or_gt_of_ne hne with hlt | hgt
-            · simp [ih j.1 hlt j.2 (hlt.trans hk₀)]
+            · simp [ih j.val hlt j.isLt (hlt.trans hk₀)]
             · simp [blockRrefFullRow_eq_zero_of_lt M hgt]
           · intro hmem; exact absurd (Finset.mem_univ k₀) hmem
         exact Fintype.linearIndependent_iff.mp (linearIndependent_blockRrefDiagBlock M k₀) _ hlin
@@ -635,7 +641,7 @@ private lemma mem_span_range_blockRrefDiagBlock_iff {ρ : Type*} [Fintype ρ] {i
     · exact Finset.sum_congr rfl fun s _ ↦ by rw [blockRrefFullRow_apply_self]
     · intro j _ hne
       rcases lt_or_gt_of_ne hne with hlt | hgt
-      · simp [hα_lt j.1 j.2 hlt]
+      · simp [hα_lt j.val j.isLt hlt]
       · simp [blockRrefFullRow_eq_zero_of_lt M hgt]
     · intro hmem; exact absurd (Finset.mem_univ k) hmem
 
@@ -663,7 +669,7 @@ private lemma span_range_blockRrefDiagBlock_skewLowerBlockHankel_add {m t j : �
       exact Finset.sum_congr rfl fun p _ ↦ by
         rw [skewLowerBlockHankel_add_natAdd_castAdd D p.1 p.2 q c]
     refine ⟨w, hw_mem, fun q₀ hq₀ c ↦ ?_, fun c ↦ ?_⟩
-    · let q : Fin j := ⟨q₀.1, lt_trans hq₀ k.2⟩
+    · let q : Fin j := ⟨q₀.val, lt_trans hq₀ k.isLt⟩
       have hq_eq : q₀ = Fin.cast (Nat.add_comm j t) (Fin.castAdd t q) := Fin.ext rfl
       rw [hq_eq, hagree q c]; exact hz_j q hq₀ c
     · rw [hagree k c]; exact hv_j c
@@ -699,14 +705,14 @@ private lemma span_range_blockRrefDiagBlock_skewLowerBlockHankel_congr {m n₁ n
     (D : ℕ → Matrix (Fin m) (Fin m) K) (hn : n₁ = n₂) (k : Fin n₁) :
     Submodule.span K (Set.range (blockRrefDiagBlock (skewLowerBlockHankel D n₁) k)) =
       Submodule.span K (Set.range (blockRrefDiagBlock (skewLowerBlockHankel D n₂)
-        ⟨k.1, hn ▸ k.2⟩)) := by
+        ⟨k.val, hn ▸ k.isLt⟩)) := by
   subst hn; rfl
 
 private lemma span_range_blockRrefDiagBlock_skewLowerBlockHankel_eq {m n j : ℕ}
     (D : ℕ → Matrix (Fin m) (Fin m) K) (hjn : j ≤ n) (k : Fin j) :
     Submodule.span K (Set.range (blockRrefDiagBlock (skewLowerBlockHankel D j) k)) =
       Submodule.span K (Set.range (blockRrefDiagBlock (skewLowerBlockHankel D n)
-        ⟨k.1, lt_of_lt_of_le k.2 hjn⟩)) :=
+        ⟨k.val, lt_of_lt_of_le k.isLt hjn⟩)) :=
   (span_range_blockRrefDiagBlock_skewLowerBlockHankel_add (t := n - j) D k).trans
     (span_range_blockRrefDiagBlock_skewLowerBlockHankel_congr D (Nat.sub_add_cancel hjn) _)
 
@@ -715,9 +721,9 @@ the `k`-th block-column RREF rank of `D^[j]` equals that of `D^[n]`. -/
 theorem blockRrefRank_skewLowerBlockHankel_eq {m n j : ℕ}
     (D : ℕ → Matrix (Fin m) (Fin m) K) (hjn : j ≤ n) (k : Fin j) :
     blockRrefRank (skewLowerBlockHankel D j) k =
-      blockRrefRank (skewLowerBlockHankel D n) ⟨k.1, lt_of_lt_of_le k.2 hjn⟩ :=
+      blockRrefRank (skewLowerBlockHankel D n) ⟨k.val, lt_of_lt_of_le k.isLt hjn⟩ :=
   (eq_blockRrefDiagBlock_of_isReducedRowEchelon (skewLowerBlockHankel D n)
-    ⟨k.1, lt_of_lt_of_le k.2 hjn⟩
+    ⟨k.val, lt_of_lt_of_le k.isLt hjn⟩
     (isReducedRowEchelon_blockRrefDiagBlock (skewLowerBlockHankel D j) k)
     (blockRrefDiagBlock_row_ne_zero (skewLowerBlockHankel D j) k)
     (span_range_blockRrefDiagBlock_skewLowerBlockHankel_eq D hjn k)).1
@@ -729,9 +735,9 @@ theorem blockRrefDiagBlock_skewLowerBlockHankel_eq {m n j : ℕ}
     (D : ℕ → Matrix (Fin m) (Fin m) K) (hjn : j ≤ n) (k : Fin j) :
     (blockRrefDiagBlock (skewLowerBlockHankel D j) k).reindex
         (finCongr (blockRrefRank_skewLowerBlockHankel_eq D hjn k)) (Equiv.refl (Fin m)) =
-      blockRrefDiagBlock (skewLowerBlockHankel D n) ⟨k.1, lt_of_lt_of_le k.2 hjn⟩ :=
+      blockRrefDiagBlock (skewLowerBlockHankel D n) ⟨k.val, lt_of_lt_of_le k.isLt hjn⟩ :=
   (eq_blockRrefDiagBlock_of_isReducedRowEchelon (skewLowerBlockHankel D n)
-    ⟨k.1, lt_of_lt_of_le k.2 hjn⟩
+    ⟨k.val, lt_of_lt_of_le k.isLt hjn⟩
     (isReducedRowEchelon_blockRrefDiagBlock (skewLowerBlockHankel D j) k)
     (blockRrefDiagBlock_row_ne_zero (skewLowerBlockHankel D j) k)
     (span_range_blockRrefDiagBlock_skewLowerBlockHankel_eq D hjn k)).2
@@ -846,11 +852,11 @@ section BlockTriangularize
 private lemma linearIndependent_row_of_rank_eq {K : Type*} [Field K] {r m : ℕ}
     (A : Matrix (Fin r) (Fin m) K) (h : A.rank = r) : LinearIndependent K A.row :=
   linearIndependent_iff_card_eq_finrank_span.mpr
-    (by rw [Fintype.card_fin]; exact h.symm.trans (Matrix.rank_eq_finrank_span_row A))
+    (by rw [Fintype.card_fin]; exact h.symm.trans (Matrix.finrank_span_range_row A).symm)
 
 private lemma rank_eq_of_linearIndependent_row {K : Type*} [Field K] {r m : ℕ}
     (A : Matrix (Fin r) (Fin m) K) (h : LinearIndependent K A.row) : A.rank = r := by
-  rw [Matrix.rank_eq_finrank_span_row, finrank_span_eq_card h, Fintype.card_fin]
+  rw [← Matrix.finrank_span_range_row, finrank_span_eq_card h, Fintype.card_fin]
 
 private lemma isUnit_det_of_rank_eq {K : Type*} [Field K] {m : ℕ}
     (A : Matrix (Fin m) (Fin m) K) (h : A.rank = m) : IsUnit A.det := by
@@ -862,8 +868,8 @@ private lemma isUnit_det_of_rank_eq {K : Type*} [Field K] {m : ℕ}
   choose B hB using fun j : Fin m ↦ hsurj (Pi.single j 1)
   have hmul : A.transpose * Matrix.of (fun r c ↦ B c r) = 1 := by
     ext r c; have hc := congr_fun (hB c) r
-    simpa [Matrix.toLin'_apply, Matrix.mulVec, dotProduct, Matrix.mul_apply, Matrix.one_apply,
-      Pi.single_apply, eq_comm] using hc
+    simpa [Matrix.mulVecLin_apply, Matrix.mulVec, Matrix.vecMul, dotProduct, Matrix.mul_apply,
+      Matrix.one_apply, Pi.single_apply, mul_comm] using hc
   have hdet : A.det * (Matrix.of (fun r c ↦ B c r)).det = 1 := by
     rw [← Matrix.det_transpose A, ← Matrix.det_mul, hmul, Matrix.det_one]
   exact IsUnit.of_mul_eq_one _ hdet
@@ -871,17 +877,17 @@ private lemma isUnit_det_of_rank_eq {K : Type*} [Field K] {m : ℕ}
 /-- The previous diagonal-block row space `span(range E_{j-1})` (or `⊥` when `j = 0`). -/
 noncomputable def prevBlockRrefSpan {K : Type*} [Field K] [DecidableEq K] {ρ : Type*} [Fintype ρ]
     {i m : ℕ} (M : Matrix ρ (Fin i × Fin m) K) (j : Fin i) : Submodule K (Fin m → K) :=
-  if h : j.1 = 0 then ⊥
+  if h : j.val = 0 then ⊥
   else Submodule.span K (Set.range (blockRrefDiagBlock M
-    ⟨j.1 - 1, (Nat.sub_lt (Nat.pos_of_ne_zero h) Nat.zero_lt_one).trans j.2⟩))
+    ⟨j.val - 1, (Nat.sub_lt (Nat.pos_of_ne_zero h) Nat.zero_lt_one).trans j.isLt⟩))
 
 /-- Definitional unfolding of `Matrix.prevBlockRrefSpan`. -/
 theorem prevBlockRrefSpan_def {K : Type*} [Field K] [DecidableEq K] {ρ : Type*} [Fintype ρ]
     {i m : ℕ} (M : Matrix ρ (Fin i × Fin m) K) (j : Fin i) :
     prevBlockRrefSpan M j =
-      if h : j.1 = 0 then ⊥
+      if h : j.val = 0 then ⊥
       else Submodule.span K (Set.range (blockRrefDiagBlock M
-        ⟨j.1 - 1, (Nat.sub_lt (Nat.pos_of_ne_zero h) Nat.zero_lt_one).trans j.2⟩)) := by
+        ⟨j.val - 1, (Nat.sub_lt (Nat.pos_of_ne_zero h) Nat.zero_lt_one).trans j.isLt⟩)) := by
   unfold prevBlockRrefSpan; rfl
 
 @[simp]
@@ -899,16 +905,16 @@ theorem prevBlockRrefSpan_succ {K : Type*} [Field K] [DecidableEq K] {ρ : Type*
 /-- The previous block-column RREF rank `e_{j-1}` (or `0` when `j = 0`). -/
 noncomputable def prevBlockRrefRank {K : Type*} [Field K] [DecidableEq K] {ρ : Type*} [Fintype ρ]
     {i m : ℕ} (M : Matrix ρ (Fin i × Fin m) K) (j : Fin i) : ℕ :=
-  if h : j.1 = 0 then 0
-  else blockRrefRank M ⟨j.1 - 1, (Nat.sub_lt (Nat.pos_of_ne_zero h) Nat.zero_lt_one).trans j.2⟩
+  if h : j.val = 0 then 0
+  else blockRrefRank M ⟨j.val - 1, (Nat.sub_lt (Nat.pos_of_ne_zero h) Nat.zero_lt_one).trans j.isLt⟩
 
 /-- Definitional unfolding of `Matrix.prevBlockRrefRank`. -/
 theorem prevBlockRrefRank_def {K : Type*} [Field K] [DecidableEq K] {ρ : Type*} [Fintype ρ]
     {i m : ℕ} (M : Matrix ρ (Fin i × Fin m) K) (j : Fin i) :
     prevBlockRrefRank M j =
-      if h : j.1 = 0 then 0
+      if h : j.val = 0 then 0
       else blockRrefRank M
-        ⟨j.1 - 1, (Nat.sub_lt (Nat.pos_of_ne_zero h) Nat.zero_lt_one).trans j.2⟩ := by
+        ⟨j.val - 1, (Nat.sub_lt (Nat.pos_of_ne_zero h) Nat.zero_lt_one).trans j.isLt⟩ := by
   unfold prevBlockRrefRank; rfl
 
 @[simp]
@@ -939,7 +945,7 @@ theorem prevBlockRrefSpan_le_span_range {K : Type*} [Field K] [DecidableEq K] {m
   rw [prevBlockRrefSpan_def]
   split_ifs with h
   · exact bot_le
-  · exact span_range_blockRrefDiagBlock_mono D (Nat.sub_le j.1 1) j.2
+  · exact span_range_blockRrefDiagBlock_mono D (Nat.sub_le j.val 1) j.isLt
 
 /-- For `skewLowerBlockHankel D n`, `prevBlockRrefRank` is bounded above by `blockRrefRank`. -/
 theorem prevBlockRrefRank_le {K : Type*} [Field K] [DecidableEq K] {m n : ℕ}
@@ -1033,7 +1039,7 @@ theorem exists_mul_skewLowerBlockHankel_blockUpper {K : Type*} [Field K] [Decida
     (hFspan : ∀ j : Fin i,
       Submodule.span K (Set.range (F j)) ≤
         Submodule.span K (Set.range (blockRrefDiagBlock (skewLowerBlockHankel D n)
-          ⟨j.1, lt_of_lt_of_le j.2 hin⟩))) :
+          ⟨j.val, lt_of_lt_of_le j.isLt hin⟩))) :
     ∃ Q : Matrix (Fin (∑ j : Fin i, f j)) (Fin i × Fin m) K,
       (∀ (j : Fin i) (s : Fin (f j)) (c : Fin m),
         (Q * skewLowerBlockHankel D i) (finSigmaFinEquiv ⟨j, s⟩) (j, c) = F j s c) ∧
@@ -1046,7 +1052,7 @@ theorem exists_mul_skewLowerBlockHankel_blockUpper {K : Type*} [Field K] [Decida
     intro j s
     have hmem_n : F j s ∈
         Submodule.span K (Set.range (blockRrefDiagBlock (skewLowerBlockHankel D n)
-          ⟨j.1, lt_of_lt_of_le j.2 hin⟩)) :=
+          ⟨j.val, lt_of_lt_of_le j.isLt hin⟩)) :=
       hFspan j (Submodule.subset_span ⟨s, rfl⟩)
     rw [← span_range_blockRrefDiagBlock_skewLowerBlockHankel_eq D hin j] at hmem_n
     change F j s ∈
@@ -1089,13 +1095,13 @@ theorem span_range_vcatBlocks_eq_of_eq_sub {K : Type*} [Field K] [DecidableEq K]
     (hFspan : ∀ j : Fin i,
       Submodule.span K (Set.range (F j)) ≤
         Submodule.span K (Set.range (blockRrefDiagBlock (skewLowerBlockHankel D n)
-          ⟨j.1, lt_of_lt_of_le j.2 hin⟩)))
+          ⟨j.val, lt_of_lt_of_le j.isLt hin⟩)))
     (hFdisj : ∀ j : Fin i,
       Disjoint (Submodule.span K (Set.range (F j)))
-        (prevBlockRrefSpan (skewLowerBlockHankel D n) ⟨j.1, lt_of_lt_of_le j.2 hin⟩))
+        (prevBlockRrefSpan (skewLowerBlockHankel D n) ⟨j.val, lt_of_lt_of_le j.isLt hin⟩))
     (hf : ∀ j : Fin i,
-      f j = blockRrefRank (skewLowerBlockHankel D n) ⟨j.1, lt_of_lt_of_le j.2 hin⟩ -
-        prevBlockRrefRank (skewLowerBlockHankel D n) ⟨j.1, lt_of_lt_of_le j.2 hin⟩) :
+      f j = blockRrefRank (skewLowerBlockHankel D n) ⟨j.val, lt_of_lt_of_le j.isLt hin⟩ -
+        prevBlockRrefRank (skewLowerBlockHankel D n) ⟨j.val, lt_of_lt_of_le j.isLt hin⟩) :
     Submodule.span K (Set.range (vcatBlocks F)) =
       Submodule.span K (Set.range (blockRrefDiagBlock (skewLowerBlockHankel D n)
         ⟨i - 1, lt_of_lt_of_le (Nat.sub_lt hi Nat.zero_lt_one) hin⟩)) := by
@@ -1103,47 +1109,48 @@ theorem span_range_vcatBlocks_eq_of_eq_sub {K : Type*} [Field K] [DecidableEq K]
   let V : ∀ k : ℕ, k < i → Submodule K (Fin m → K) := fun k hk ↦
     Submodule.span K (Set.range (blockRrefDiagBlock H ⟨k, lt_of_lt_of_le hk hin⟩))
   have hprefix : ∀ (k : ℕ) (hk : k < i),
-      (⨆ (j : Fin i) (_ : j.1 ≤ k), Submodule.span K (Set.range (F j))) = V k hk := by
+      (⨆ (j : Fin i) (_ : j.val ≤ k), Submodule.span K (Set.range (F j))) = V k hk := by
     intro k
     induction k with
     | zero =>
       intro hk0
       have hsup0 :
-          (⨆ (j : Fin i) (_ : j.1 ≤ 0), Submodule.span K (Set.range (F j))) =
+          (⨆ (j : Fin i) (_ : j.val ≤ 0), Submodule.span K (Set.range (F j))) =
             Submodule.span K (Set.range (F ⟨0, hk0⟩)) := by
         apply le_antisymm
         · refine iSup₂_le fun j hj ↦ ?_
           have hj0 : j = ⟨0, hk0⟩ := Fin.ext (Nat.eq_zero_of_le_zero hj)
           subst hj0; exact le_rfl
-        · exact le_iSup₂ (f := fun (j : Fin i) (_ : j.1 ≤ 0) ↦ Submodule.span K (Set.range (F j)))
+        · exact le_iSup₂ (f := fun (j : Fin i) (_ : j.val ≤ 0) ↦ Submodule.span K (Set.range (F j)))
             ⟨0, hk0⟩ (le_refl 0)
       rw [hsup0]
       apply Submodule.eq_of_le_of_finrank_eq (hFspan ⟨0, hk0⟩)
       have hrank0 : Module.finrank K (Submodule.span K (Set.range (F ⟨0, hk0⟩))) = f ⟨0, hk0⟩ :=
-        (Matrix.rank_eq_finrank_span_row (F ⟨0, hk0⟩)).symm.trans (hFrank ⟨0, hk0⟩)
+        (Matrix.finrank_span_range_row (F ⟨0, hk0⟩)).trans (hFrank ⟨0, hk0⟩)
       rw [hrank0, hf ⟨0, hk0⟩, prevBlockRrefRank_zero, Nat.sub_zero,
         finrank_span_range_blockRrefDiagBlock]
     | succ k ih =>
       intro hk1
       have hk : k < i := Nat.lt_of_succ_lt hk1
       have hsup_split :
-          (⨆ (j : Fin i) (_ : j.1 ≤ k + 1), Submodule.span K (Set.range (F j))) =
+          (⨆ (j : Fin i) (_ : j.val ≤ k + 1), Submodule.span K (Set.range (F j))) =
             V k hk ⊔ Submodule.span K (Set.range (F ⟨k + 1, hk1⟩)) := by
         rw [← ih hk]
         apply le_antisymm
         · refine iSup₂_le fun j hj ↦ ?_
           rcases Nat.of_le_succ hj with hle | heq
           · exact le_sup_of_le_left
-              (le_iSup₂ (f := fun (j' : Fin i) (_ : j'.1 ≤ k) ↦ Submodule.span K (Set.range (F j')))
+              (le_iSup₂ (f :=
+                  fun (j' : Fin i) (_ : j'.val ≤ k) ↦ Submodule.span K (Set.range (F j')))
                 j hle)
           · have hj_eq : j = ⟨k + 1, hk1⟩ := Fin.ext heq
             subst hj_eq; exact le_sup_right
         · refine sup_le (iSup₂_le fun j hj ↦ ?_) ?_
           · exact le_iSup₂
-              (f := fun (j' : Fin i) (_ : j'.1 ≤ k + 1) ↦ Submodule.span K (Set.range (F j')))
+              (f := fun (j' : Fin i) (_ : j'.val ≤ k + 1) ↦ Submodule.span K (Set.range (F j')))
               j (Nat.le_succ_of_le hj)
           · exact le_iSup₂
-              (f := fun (j' : Fin i) (_ : j'.1 ≤ k + 1) ↦ Submodule.span K (Set.range (F j')))
+              (f := fun (j' : Fin i) (_ : j'.val ≤ k + 1) ↦ Submodule.span K (Set.range (F j')))
               ⟨k + 1, hk1⟩ (le_refl (k + 1))
       rw [hsup_split]
       have hV_le : V k hk ≤ V (k + 1) hk1 :=
@@ -1159,7 +1166,7 @@ theorem span_range_vcatBlocks_eq_of_eq_sub {K : Type*} [Field K] [DecidableEq K]
       rw [hdisj.eq_bot, finrank_bot, add_zero] at hdim
       have hrank1 :
           Module.finrank K (Submodule.span K (Set.range (F ⟨k + 1, hk1⟩))) = f ⟨k + 1, hk1⟩ :=
-        (Matrix.rank_eq_finrank_span_row (F ⟨k + 1, hk1⟩)).symm.trans (hFrank ⟨k + 1, hk1⟩)
+        (Matrix.finrank_span_range_row (F ⟨k + 1, hk1⟩)).trans (hFrank ⟨k + 1, hk1⟩)
       have hdim_F :
           Module.finrank K (Submodule.span K (Set.range (F ⟨k + 1, hk1⟩))) =
             blockRrefRank H ⟨k + 1, lt_of_lt_of_le hk1 hin⟩ -
@@ -1176,12 +1183,12 @@ theorem span_range_vcatBlocks_eq_of_eq_sub {K : Type*} [Field K] [DecidableEq K]
   rw [span_range_vcatBlocks_eq_iSup]
   have hlast :
       (⨆ j : Fin i, Submodule.span K (Set.range (F j))) =
-        ⨆ (j : Fin i) (_ : j.1 ≤ i - 1), Submodule.span K (Set.range (F j)) := by
+        ⨆ (j : Fin i) (_ : j.val ≤ i - 1), Submodule.span K (Set.range (F j)) := by
     apply le_antisymm
     · refine iSup_le fun j ↦ ?_
       exact le_iSup₂
-        (f := fun (j' : Fin i) (_ : j'.1 ≤ i - 1) ↦ Submodule.span K (Set.range (F j')))
-        j (Nat.le_sub_one_of_lt j.2)
+        (f := fun (j' : Fin i) (_ : j'.val ≤ i - 1) ↦ Submodule.span K (Set.range (F j')))
+        j (Nat.le_sub_one_of_lt j.isLt)
     · refine iSup₂_le fun j _ ↦ le_iSup (fun j' : Fin i ↦ Submodule.span K (Set.range (F j'))) j
   rw [hlast]
   exact hprefix (i - 1) (Nat.sub_lt hi Nat.zero_lt_one)
@@ -1195,13 +1202,13 @@ theorem isUnit_vcatBlocks_of_eq_sub_of_eq {K : Type*} [Field K] [DecidableEq K]
     (hFspan : ∀ j : Fin i,
       Submodule.span K (Set.range (F j)) ≤
         Submodule.span K (Set.range (blockRrefDiagBlock (skewLowerBlockHankel D n)
-          ⟨j.1, lt_of_lt_of_le j.2 hin⟩)))
+          ⟨j.val, lt_of_lt_of_le j.isLt hin⟩)))
     (hFdisj : ∀ j : Fin i,
       Disjoint (Submodule.span K (Set.range (F j)))
-        (prevBlockRrefSpan (skewLowerBlockHankel D n) ⟨j.1, lt_of_lt_of_le j.2 hin⟩))
+        (prevBlockRrefSpan (skewLowerBlockHankel D n) ⟨j.val, lt_of_lt_of_le j.isLt hin⟩))
     (hf : ∀ j : Fin i,
-      f j = blockRrefRank (skewLowerBlockHankel D n) ⟨j.1, lt_of_lt_of_le j.2 hin⟩ -
-        prevBlockRrefRank (skewLowerBlockHankel D n) ⟨j.1, lt_of_lt_of_le j.2 hin⟩)
+      f j = blockRrefRank (skewLowerBlockHankel D n) ⟨j.val, lt_of_lt_of_le j.isLt hin⟩ -
+        prevBlockRrefRank (skewLowerBlockHankel D n) ⟨j.val, lt_of_lt_of_le j.isLt hin⟩)
     (hsum : ∑ j : Fin i, f j = m) :
     IsUnit ((vcatBlocks F).reindex (finCongr hsum) (Equiv.refl (Fin m))).det := by
   rcases Nat.eq_zero_or_pos m with rfl | hm
@@ -1211,17 +1218,17 @@ theorem isUnit_vcatBlocks_of_eq_sub_of_eq {K : Type*} [Field K] [DecidableEq K]
       have hi_eq : i = 0 := Nat.eq_zero_of_not_pos hi0
       subst hi_eq; simp at hsum; omega
     apply isUnit_det_of_rank_eq
-    rw [Matrix.rank_reindex, Matrix.rank_eq_finrank_span_row, Matrix.row_def,
+    rw [Matrix.rank_reindex, ← Matrix.finrank_span_range_row, Matrix.row_def,
       span_range_vcatBlocks_eq_of_eq_sub D hi hin F hFrank hFspan hFdisj hf,
       finrank_span_range_blockRrefDiagBlock]
     have hsum_tel : ∀ (k : ℕ) (hk : k < i),
-        (∑ j : Fin i with j.1 ≤ k, f j) =
+        (∑ j : Fin i with j.val ≤ k, f j) =
           blockRrefRank (skewLowerBlockHankel D n) ⟨k, lt_of_lt_of_le hk hin⟩ := by
       intro k
       induction k with
       | zero =>
         intro hk0
-        have hfilt : (Finset.univ.filter fun j : Fin i ↦ j.1 ≤ 0) = {⟨0, hk0⟩} := by
+        have hfilt : (Finset.univ.filter fun j : Fin i ↦ j.val ≤ 0) = {⟨0, hk0⟩} := by
           ext j
           simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton,
             Fin.ext_iff]
@@ -1231,13 +1238,13 @@ theorem isUnit_vcatBlocks_of_eq_sub_of_eq {K : Type*} [Field K] [DecidableEq K]
         intro hk1
         have hk : k < i := Nat.lt_of_succ_lt hk1
         have hfilt :
-            (Finset.univ.filter fun j : Fin i ↦ j.1 ≤ k + 1) =
-              insert ⟨k + 1, hk1⟩ (Finset.univ.filter fun j : Fin i ↦ j.1 ≤ k) := by
+            (Finset.univ.filter fun j : Fin i ↦ j.val ≤ k + 1) =
+              insert ⟨k + 1, hk1⟩ (Finset.univ.filter fun j : Fin i ↦ j.val ≤ k) := by
           ext j
           simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
           omega
         have hnotmem :
-            (⟨k + 1, hk1⟩ : Fin i) ∉ Finset.univ.filter (fun j : Fin i ↦ j.1 ≤ k) := by simp
+            (⟨k + 1, hk1⟩ : Fin i) ∉ Finset.univ.filter (fun j : Fin i ↦ j.val ≤ k) := by simp
         rw [hfilt, Finset.sum_insert hnotmem, ih hk, hf ⟨k + 1, hk1⟩,
           prevBlockRrefRank_succ _ (lt_of_lt_of_le hk1 hin)]
         have hmono :
@@ -1246,10 +1253,10 @@ theorem isUnit_vcatBlocks_of_eq_sub_of_eq {K : Type*} [Field K] [DecidableEq K]
           blockRrefRank_skewLowerBlockHankel_mono D (Nat.le_succ k) (lt_of_lt_of_le hk1 hin)
         dsimp only at hmono ⊢
         omega
-    have hall : (Finset.univ.filter fun j : Fin i ↦ j.1 ≤ i - 1) = Finset.univ := by
+    have hall : (Finset.univ.filter fun j : Fin i ↦ j.val ≤ i - 1) = Finset.univ := by
       ext j
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
-      exact Nat.le_sub_one_of_lt j.2
+      exact Nat.le_sub_one_of_lt j.isLt
     have hlast := hsum_tel (i - 1) (Nat.sub_lt hi Nat.zero_lt_one)
     rw [hall] at hlast
     omega
@@ -1264,10 +1271,10 @@ theorem rank_trailingBlockCol_eq {K : Type*} [Field K] [DecidableEq K]
     (hFspan : ∀ j : Fin i,
       Submodule.span K (Set.range (F j)) ≤
         Submodule.span K (Set.range (blockRrefDiagBlock (skewLowerBlockHankel D n)
-          ⟨j.1, lt_of_lt_of_le j.2 hin⟩)))
+          ⟨j.val, lt_of_lt_of_le j.isLt hin⟩)))
     (hFdisj : ∀ j : Fin i,
       Disjoint (Submodule.span K (Set.range (F j)))
-        (prevBlockRrefSpan (skewLowerBlockHankel D n) ⟨j.1, lt_of_lt_of_le j.2 hin⟩))
+        (prevBlockRrefSpan (skewLowerBlockHankel D n) ⟨j.val, lt_of_lt_of_le j.isLt hin⟩))
     {Q : Matrix (Fin (∑ j : Fin i, f j)) (Fin i × Fin m) K}
     (hdiag : ∀ (j : Fin i) (s : Fin (f j)) (c : Fin m),
       (Q * skewLowerBlockHankel D i) (finSigmaFinEquiv ⟨j, s⟩) (j, c) = F j s c)
@@ -1371,7 +1378,7 @@ theorem rank_trailingBlockCol_eq {K : Type*} [Field K] [DecidableEq K]
           · exact Finset.sum_congr rfl fun s _ ↦ by rw [hdiag k.succ s c]
           · intro j _ hne
             rcases lt_or_gt_of_ne hne with hlt | hgt
-            · exact Finset.sum_eq_zero fun s _ ↦ by rw [(ih j.1 hlt j.2).1 s, zero_mul]
+            · exact Finset.sum_eq_zero fun s _ ↦ by rw [(ih j.val hlt j.isLt).1 s, zero_mul]
             · exact Finset.sum_eq_zero fun s _ ↦ by
                 rw [hbelow j.succ k.succ (Fin.succ_lt_succ_iff.mpr hgt) s c, mul_zero]
           · intro hmem; exact absurd (Finset.mem_univ k) hmem
@@ -1385,7 +1392,7 @@ theorem rank_trailingBlockCol_eq {K : Type*} [Field K] [DecidableEq K]
           · exact Finset.sum_congr rfl fun t _ ↦ by rw [blockRrefFullRow_apply_self]
           · intro l _ hne
             rcases lt_or_gt_of_ne hne with hlt | hgt
-            · exact Finset.sum_eq_zero fun t _ ↦ by rw [(ih l.1 hlt l.2).2 t, zero_mul]
+            · exact Finset.sum_eq_zero fun t _ ↦ by rw [(ih l.val hlt l.isLt).2 t, zero_mul]
             · exact Finset.sum_eq_zero fun t _ ↦ by
                 rw [blockRrefFullRow_eq_zero_of_lt (skewLowerBlockHankel D i') hgt t c, mul_zero]
           · intro hmem; exact absurd (Finset.mem_univ k) hmem
@@ -1400,14 +1407,14 @@ theorem rank_trailingBlockCol_eq {K : Type*} [Field K] [DecidableEq K]
             Submodule.smul_mem _ _ (Submodule.subset_span ⟨s, rfl⟩)
         have hv_mem_prev :
             v ∈ prevBlockRrefSpan (skewLowerBlockHankel D n)
-              ⟨k.succ.1, lt_of_lt_of_le k.succ.2 hin⟩ := by
-          have hk_lt : k.1 + 1 < n := lt_of_lt_of_le k.succ.2 hin
+              ⟨k.succ.val, lt_of_lt_of_le k.succ.isLt hin⟩ := by
+          have hk_lt : k.val + 1 < n := lt_of_lt_of_le k.succ.isLt hin
           have hprev_eq :
-              prevBlockRrefSpan (skewLowerBlockHankel D n) ⟨k.1 + 1, hk_lt⟩ =
+              prevBlockRrefSpan (skewLowerBlockHankel D n) ⟨k.val + 1, hk_lt⟩ =
                 Submodule.span K (Set.range (blockRrefDiagBlock (skewLowerBlockHankel D n)
-                  ⟨k.1, Nat.lt_of_succ_lt hk_lt⟩)) :=
+                  ⟨k.val, Nat.lt_of_succ_lt hk_lt⟩)) :=
             prevBlockRrefSpan_succ (skewLowerBlockHankel D n) hk_lt
-          change v ∈ prevBlockRrefSpan (skewLowerBlockHankel D n) ⟨k.1 + 1, hk_lt⟩
+          change v ∈ prevBlockRrefSpan (skewLowerBlockHankel D n) ⟨k.val + 1, hk_lt⟩
           rw [hprev_eq,
             ← span_range_blockRrefDiagBlock_skewLowerBlockHankel_eq D
               (Nat.le_of_succ_le hin) k, hv_eq]
@@ -1422,7 +1429,7 @@ theorem rank_trailingBlockCol_eq {K : Type*} [Field K] [DecidableEq K]
             (hv_eq.symm.trans hv0)⟩
     intro idx
     obtain ⟨⟨j, s⟩, rfl⟩ := finSigmaFinEquiv.surjective idx
-    exact Fin.cases hu0 (fun k ↦ (hind k.1 k.2).1) j s
+    exact Fin.cases hu0 (fun k ↦ (hind k.val k.isLt).1) j s
 
 /-- When `∑ j, f j = m`, the trailing `m × m` block `trailingBlockCol Q` is nonsingular. -/
 theorem isUnit_trailingBlockCol_of_sum_eq {K : Type*} [Field K] [DecidableEq K]
@@ -1432,10 +1439,10 @@ theorem isUnit_trailingBlockCol_of_sum_eq {K : Type*} [Field K] [DecidableEq K]
     (hFspan : ∀ j : Fin i,
       Submodule.span K (Set.range (F j)) ≤
         Submodule.span K (Set.range (blockRrefDiagBlock (skewLowerBlockHankel D n)
-          ⟨j.1, lt_of_lt_of_le j.2 hin⟩)))
+          ⟨j.val, lt_of_lt_of_le j.isLt hin⟩)))
     (hFdisj : ∀ j : Fin i,
       Disjoint (Submodule.span K (Set.range (F j)))
-        (prevBlockRrefSpan (skewLowerBlockHankel D n) ⟨j.1, lt_of_lt_of_le j.2 hin⟩))
+        (prevBlockRrefSpan (skewLowerBlockHankel D n) ⟨j.val, lt_of_lt_of_le j.isLt hin⟩))
     {Q : Matrix (Fin (∑ j : Fin i, f j)) (Fin i × Fin m) K}
     (hdiag : ∀ (j : Fin i) (s : Fin (f j)) (c : Fin m),
       (Q * skewLowerBlockHankel D i) (finSigmaFinEquiv ⟨j, s⟩) (j, c) = F j s c)

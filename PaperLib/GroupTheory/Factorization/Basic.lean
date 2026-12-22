@@ -63,6 +63,11 @@ intermediate subgroup restrictions, homomorphism functoriality, and domain-authe
   `AddSubgroup.int_zmultiples_two_three_isFactorization_witness`,
   `Subgroup.dihedralGroup_four_isFactorization_not_disjoint_witness`,
   `Subgroup.perm_fin_three_swap_not_commute_and_not_isFactorization_witness`.
+
+## References
+
+* Jiawei He, *Skew-product groups of finite abelian $p$-groups*, arXiv:2609.38250 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -399,7 +404,7 @@ theorem isLocalFactorization_iff_isFactorization_subgroupOf {A B H : Subgroup G}
     exact ⟨⟨a, hAH ha⟩, ha, ⟨b, hBH hb⟩, hb, rfl⟩
   · refine Set.Subset.antisymm (mul_subset hAH hBH) fun x hx ↦ ?_
     obtain ⟨a, ha, b, hb, hab⟩ := h ⟨x, hx⟩
-    exact ⟨a.1, ha, b.1, hb, congrArg Subtype.val hab⟩
+    exact ⟨a.val, ha, b.val, hb, congrArg Subtype.val hab⟩
 
 /-- View a local factorization of `H` as a global factorization inside `H`. -/
 @[to_additive /-- View a local additive factorization of `H` as a global factorization in `H`. -/]
@@ -436,7 +441,7 @@ theorem isComplement'_iff_isFactorization_and_disjoint {A B : Subgroup G} :
     mul_injective_iff_disjoint, isFactorization_iff_exists_mul_eq, and_comm]
   refine and_congr_left' ⟨fun hsurj g ↦ ?_, fun h g ↦ ?_⟩
   · obtain ⟨⟨a, b⟩, rfl⟩ := hsurj g
-    exact ⟨a.1, a.2, b.1, b.2, rfl⟩
+    exact ⟨a.val, a.property, b.val, b.property, rfl⟩
   · obtain ⟨a, ha, b, hb, rfl⟩ := h g
     exact ⟨(⟨a, ha⟩, ⟨b, hb⟩), rfl⟩
 
@@ -509,11 +514,11 @@ theorem quotientInfToQuotient_mk (A B : Subgroup G) (a : A) :
 theorem quotientInfToQuotient_injective (A B : Subgroup G) :
     Function.Injective (quotientInfToQuotient A B) := by
   intro q₁ q₂ hq
-  induction q₁ using Quotient.inductionOn' with | h a₁ =>
-  induction q₂ using Quotient.inductionOn' with | h a₂ =>
+  induction q₁ using Quotient.inductionOn with | h a₁ =>
+  induction q₂ using Quotient.inductionOn with | h a₂ =>
   apply Quotient.sound'
   rw [QuotientGroup.leftRel_apply, mem_subgroupOf]
-  exact ⟨(a₁⁻¹ * a₂).2, QuotientGroup.leftRel_apply.mp (Quotient.exact' hq)⟩
+  exact ⟨(a₁⁻¹ * a₂).property, QuotientGroup.leftRel_apply.mp (Quotient.exact' hq)⟩
 
 /-- `quotientInfToQuotient A B` is surjective onto `G ⧸ B` if and only if `G = A B`. -/
 @[to_additive
@@ -523,10 +528,10 @@ theorem surjective_quotientInfToQuotient_iff {A B : Subgroup G} :
   rw [isFactorization_iff_exists_mul_eq]
   refine ⟨fun h g ↦ ?_, fun h q ↦ ?_⟩
   · obtain ⟨q, hq⟩ := h (g : G ⧸ B)
-    induction q using Quotient.inductionOn' with | h a =>
+    induction q using Quotient.inductionOn with | h a =>
     have hb : (a : G)⁻¹ * g ∈ B := QuotientGroup.eq.mp hq
-    exact ⟨a.1, a.2, (a : G)⁻¹ * g, hb, mul_inv_cancel_left a.1 g⟩
-  · induction q using Quotient.inductionOn' with | h g =>
+    exact ⟨a.val, a.property, (a : G)⁻¹ * g, hb, mul_inv_cancel_left a.val g⟩
+  · induction q using Quotient.inductionOn with | h g =>
     obtain ⟨a, ha, b, hb, rfl⟩ := h g
     refine ⟨((⟨a, ha⟩ : A) : A ⧸ (A ⊓ B).subgroupOf A), ?_⟩
     rw [quotientInfToQuotient_mk]
@@ -550,9 +555,9 @@ theorem isPretransitive_quotient_iff_isFactorization {A B : Subgroup G} :
   refine ⟨fun h g ↦ ?_, fun h x y ↦ ?_⟩
   · obtain ⟨a, ha⟩ := h ((1 : G) : G ⧸ B) (g : G ⧸ B)
     have hmem : (a : G)⁻¹ * g ∈ B := QuotientGroup.eq.mp (by simpa [Subgroup.smul_def] using ha)
-    exact ⟨a.1, a.2, (a : G)⁻¹ * g, hmem, mul_inv_cancel_left a.1 g⟩
-  · induction x using Quotient.inductionOn' with | h x₀ =>
-    induction y using Quotient.inductionOn' with | h y₀ =>
+    exact ⟨a.val, a.property, (a : G)⁻¹ * g, hmem, mul_inv_cancel_left a.val g⟩
+  · induction x using Quotient.inductionOn with | h x₀ =>
+    induction y using Quotient.inductionOn with | h y₀ =>
     obtain ⟨a₁, ha₁, b₁, hb₁, h1⟩ := h x₀
     obtain ⟨a₂, ha₂, b₂, hb₂, h2⟩ := h y₀
     refine ⟨⟨a₂ * a₁⁻¹, A.mul_mem ha₂ (A.inv_mem ha₁)⟩, ?_⟩
@@ -613,31 +618,33 @@ theorem IsFactorization.quotientInfToQuotient_quotientInfEquiv_symm {A B : Subgr
 def mulFiberEquiv {A B : Subgroup G} {a₀ b₀ : G} (ha₀ : a₀ ∈ A) (hb₀ : b₀ ∈ B) :
     ↥(A ⊓ B) ≃ {p : A × B // (p.1 : G) * p.2 = a₀ * b₀} where
   toFun d :=
-    ⟨(⟨a₀ * d, A.mul_mem ha₀ d.2.1⟩, ⟨(d : G)⁻¹ * b₀, B.mul_mem (B.inv_mem d.2.2) hb₀⟩), by
+    ⟨(⟨a₀ * d, A.mul_mem ha₀ d.property.1⟩, ⟨(d : G)⁻¹ * b₀,
+      B.mul_mem (B.inv_mem d.property.2) hb₀⟩), by
       simp [mul_assoc]⟩
   invFun p :=
-    ⟨a₀⁻¹ * p.1.1, A.mul_mem (A.inv_mem ha₀) p.1.1.2, by
-      have heq : a₀⁻¹ * (p.1.1 : G) = b₀ * (p.1.2 : G)⁻¹ := by
-        calc a₀⁻¹ * (p.1.1 : G)
-            = a₀⁻¹ * ((p.1.1 : G) * p.1.2) * (p.1.2 : G)⁻¹ := by simp [mul_assoc]
-          _ = a₀⁻¹ * (a₀ * b₀) * (p.1.2 : G)⁻¹ := by rw [p.2]
-          _ = b₀ * (p.1.2 : G)⁻¹ := by simp
-      exact heq ▸ B.mul_mem hb₀ (B.inv_mem p.1.2.2)⟩
+    ⟨a₀⁻¹ * p.val.1, A.mul_mem (A.inv_mem ha₀) p.val.1.property, by
+      have heq : a₀⁻¹ * (p.val.1 : G) = b₀ * (p.val.2 : G)⁻¹ := by
+        calc a₀⁻¹ * (p.val.1 : G)
+            = a₀⁻¹ * ((p.val.1 : G) * p.val.2) * (p.val.2 : G)⁻¹ := by simp [mul_assoc]
+          _ = a₀⁻¹ * (a₀ * b₀) * (p.val.2 : G)⁻¹ := by rw [p.property]
+          _ = b₀ * (p.val.2 : G)⁻¹ := by simp
+      exact heq ▸ B.mul_mem hb₀ (B.inv_mem p.val.2.property)⟩
   left_inv d := Subtype.ext (inv_mul_cancel_left a₀ d)
-  right_inv p := Subtype.ext <| Prod.ext (Subtype.ext (mul_inv_cancel_left a₀ p.1.1)) <|
+  right_inv p := Subtype.ext <| Prod.ext (Subtype.ext (mul_inv_cancel_left a₀ p.val.1)) <|
     Subtype.ext <| by
-      have hp : a₀ * b₀ = (p.1.1 : G) * p.1.2 := p.2.symm
-      calc ((a₀⁻¹ * (p.1.1 : G))⁻¹ * b₀ : G)
-          = (p.1.1 : G)⁻¹ * (a₀ * b₀) := by simp [mul_assoc]
-        _ = (p.1.1 : G)⁻¹ * ((p.1.1 : G) * p.1.2) := congrArg ((p.1.1 : G)⁻¹ * ·) hp
-        _ = p.1.2 := inv_mul_cancel_left (p.1.1 : G) p.1.2
+      have hp : a₀ * b₀ = (p.val.1 : G) * p.val.2 := p.property.symm
+      calc ((a₀⁻¹ * (p.val.1 : G))⁻¹ * b₀ : G)
+          = (p.val.1 : G)⁻¹ * (a₀ * b₀) := by simp [mul_assoc]
+        _ = (p.val.1 : G)⁻¹ * ((p.val.1 : G) * p.val.2) := congrArg ((p.val.1 : G)⁻¹ * ·) hp
+        _ = p.val.2 := inv_mul_cancel_left (p.val.1 : G) p.val.2
 
 /-- Explicit formula for `Subgroup.mulFiberEquiv` on elements of `A ⊓ B`. -/
 @[to_additive /-- Explicit formula for `AddSubgroup.addFiberEquiv` on elements of `A ⊓ B`. -/]
 theorem mulFiberEquiv_def {A B : Subgroup G} {a₀ b₀ : G} (ha₀ : a₀ ∈ A) (hb₀ : b₀ ∈ B)
     (d : ↥(A ⊓ B)) :
     mulFiberEquiv ha₀ hb₀ d =
-      ⟨(⟨a₀ * d, A.mul_mem ha₀ d.2.1⟩, ⟨(d : G)⁻¹ * b₀, B.mul_mem (B.inv_mem d.2.2) hb₀⟩), by
+      ⟨(⟨a₀ * d, A.mul_mem ha₀ d.property.1⟩, ⟨(d : G)⁻¹ * b₀,
+        B.mul_mem (B.inv_mem d.property.2) hb₀⟩), by
         simp [mul_assoc]⟩ := by
   rw [mulFiberEquiv]
   rfl
@@ -645,19 +652,19 @@ theorem mulFiberEquiv_def {A B : Subgroup G} {a₀ b₀ : G} (ha₀ : a₀ ∈ A
 @[to_additive (attr := simp, grind =)]
 theorem coe_fst_mulFiberEquiv {A B : Subgroup G} {a₀ b₀ : G} (ha₀ : a₀ ∈ A) (hb₀ : b₀ ∈ B)
     (d : ↥(A ⊓ B)) :
-    (((mulFiberEquiv ha₀ hb₀ d).1.1 : A) : G) = a₀ * d := by
+    (((mulFiberEquiv ha₀ hb₀ d).val.1 : A) : G) = a₀ * d := by
   rw [mulFiberEquiv_def]
 
 @[to_additive (attr := simp, grind =)]
 theorem coe_snd_mulFiberEquiv {A B : Subgroup G} {a₀ b₀ : G} (ha₀ : a₀ ∈ A) (hb₀ : b₀ ∈ B)
     (d : ↥(A ⊓ B)) :
-    (((mulFiberEquiv ha₀ hb₀ d).1.2 : B) : G) = (d : G)⁻¹ * b₀ := by
+    (((mulFiberEquiv ha₀ hb₀ d).val.2 : B) : G) = (d : G)⁻¹ * b₀ := by
   rw [mulFiberEquiv_def]
 
 @[to_additive (attr := simp, grind =)]
 theorem coe_mulFiberEquiv_symm {A B : Subgroup G} {a₀ b₀ : G} (ha₀ : a₀ ∈ A) (hb₀ : b₀ ∈ B)
     (p : {p : A × B // (p.1 : G) * p.2 = a₀ * b₀}) :
-    ((mulFiberEquiv ha₀ hb₀).symm p : G) = a₀⁻¹ * p.1.1 := by
+    ((mulFiberEquiv ha₀ hb₀).symm p : G) = a₀⁻¹ * p.val.1 := by
   rw [mulFiberEquiv]
   rfl
 

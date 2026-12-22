@@ -3,7 +3,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 
-import TauCeti.Analysis.SpecialFunctions.Beta.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrals.RationalMellin
 
 /-!
 # Positive-Type Bounded Operators and Balakrishnan Fractional Powers
@@ -53,6 +53,12 @@ $G^p = G^{p - \lfloor p \rfloor} \circ G^{\lfloor p \rfloor}$ otherwise.
   $\mathrm{Ran}(G^p) \subseteq \overline{\mathrm{Ran}(G)}$ for all $p > 0$.
 * `ContinuousLinearMap.isPositiveType_smul_id`, `posTypePow_smul_id`,
   `not_isPositiveType_neg_id`: concrete positive and negative witnesses on $\mathbb{R}$.
+
+## References
+
+* Bernd Hofmann, Chantal Klinkhammer, Robert Plato, *New results for variational regularization
+  with oversmoothing penalty term in Banach spaces*, arXiv:2305.00232 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

@@ -64,6 +64,12 @@ coupled through a shared simplex variable:
   `Convex.convexEnvelopeOf_sum_eq_of_pi`, `Convex.concaveEnvelopeOf_sum_eq_of_pi`,
   `Convex.convexHull_boundedGraph_sum_eq_of_pi`,
   `Convex.exists_square_not_convexEnvelopeOf_sum_eq`.
+
+## References
+
+* Gabor Riccardi, Ambrogio Maria Bernardelli, Stefano Gualandi, *Theoretical Perspectives on
+  Jabr-Type Convex Relaxations for AC Optimal Power Flow*, arXiv:2604.00664 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

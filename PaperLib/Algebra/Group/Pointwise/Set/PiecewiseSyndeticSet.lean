@@ -46,6 +46,11 @@ characteristic-zero semifields.
   `Set.not_isAddThickSet_nonneg_even_int`,
   `Set.exists_isAddPiecewiseSyndeticSet_not_isAddSyndeticSet_not_isAddThickSet`:
   concrete separation witnesses on `ℤ`.
+
+## References
+
+* Rongzhong Xiao, *Monochromatic quotients, products and polynomial sums in the rationals*,
+  arXiv:2212.09244 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -486,9 +491,9 @@ theorem exists_thick_syndetic_localization {n : ℕ} (C : Fin n → Set G)
   let good : Finset (Finset (Fin n)) := Finset.univ.filter fun W ↦ IsThickSet (⋃ m ∈ W, C m)
   have hgood_ne : good.Nonempty := ⟨Yx 1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hYx_thick 1⟩⟩
   let e : good ≃ Fin good.card := good.equivFin
-  let Y : Fin good.card → Finset (Fin n) := fun l ↦ (e.symm l).1
+  let Y : Fin good.card → Finset (Fin n) := fun l ↦ (e.symm l).val
   refine ⟨good.card, Nat.succ_le_of_lt (Finset.card_pos.mpr hgood_ne), Y, F, hFne,
-    fun l ↦ (Finset.mem_filter.mp (e.symm l).2).2, fun x ↦ ?_⟩
+    fun l ↦ (Finset.mem_filter.mp (e.symm l).property).2, fun x ↦ ?_⟩
   refine ⟨e ⟨Yx x, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hYx_thick x⟩⟩, fun m hm ↦ ?_⟩
   have hm' : m ∈ Yx x := by simpa [Y] using hm
   obtain ⟨t, htK, htx⟩ := (Finset.mem_filter.mp hm').2

@@ -33,6 +33,12 @@ characterizations of categorical isomorphisms and monomorphisms.
   `Quandle.SymQuandleCat.fullyFaithfulForget₂`, `Quandle.SymQuandleCat.isIso_iff_bijective`,
   `Quandle.SymQuandleCat.mono_iff_injective`: concrete categories, categorical isomorphism
   bridges, forgetful functor, and isomorphism/monomorphism characterizations.
+
+## References
+
+* Biswadeep Karmakar, Deepanshi Saraf, Mahender Singh, *Generalized (co)homology of symmetric
+  quandles over homogeneous Beck modules*, arXiv:2401.14143 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -70,14 +76,14 @@ variable {R₁ R₂ : Type*} [SymmetricRack R₁] [SymmetricRack R₂] {f g : Sy
 variable (f g) in
 /-- Canonical equivalence between `SymRack.Equalizer f g` and `{x : R₁ // f x = g x}`. -/
 def equiv : Equalizer f g ≃ {x : R₁ // f x = g x} :=
-  ⟨fun x ↦ ⟨x.val, x.prop⟩, fun x ↦ ⟨x.1, x.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  ⟨fun x ↦ ⟨x.val, x.prop⟩, fun x ↦ ⟨x.val, x.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 /-- Evaluation of `SymRack.Equalizer.equiv f g`. -/
 @[simp, grind =] theorem equiv_apply (x : Equalizer f g) : equiv f g x = ⟨x.val, x.prop⟩ := rfl
 
 /-- Evaluation of `(SymRack.Equalizer.equiv f g).symm`. -/
 @[simp, grind =] theorem equiv_symm_apply (x : {x : R₁ // f x = g x}) :
-    (equiv f g).symm x = ⟨x.1, x.2⟩ := rfl
+    (equiv f g).symm x = ⟨x.val, x.property⟩ := rfl
 
 variable (f g) in
 /-- Symmetric rack structure on `SymRack.Equalizer f g` inherited from `R₁`. -/
@@ -174,14 +180,14 @@ variable {R₁ R₂ R₃ : Type*} [SymmetricRack R₁] [SymmetricRack R₂] [Sym
 variable (f g) in
 /-- Canonical equivalence between `SymRack.FiberProd f g` and `{p : R₁ × R₂ // f p.1 = g p.2}`. -/
 def equiv : FiberProd f g ≃ {p : R₁ × R₂ // f p.1 = g p.2} :=
-  ⟨fun p ↦ ⟨p.val, p.prop⟩, fun p ↦ ⟨p.1, p.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  ⟨fun p ↦ ⟨p.val, p.prop⟩, fun p ↦ ⟨p.val, p.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 /-- Evaluation of `SymRack.FiberProd.equiv f g`. -/
 @[simp, grind =] theorem equiv_apply (p : FiberProd f g) : equiv f g p = ⟨p.val, p.prop⟩ := rfl
 
 /-- Evaluation of `(SymRack.FiberProd.equiv f g).symm`. -/
 @[simp, grind =] theorem equiv_symm_apply (p : {p : R₁ × R₂ // f p.1 = g p.2}) :
-    (equiv f g).symm p = ⟨p.1, p.2⟩ := rfl
+    (equiv f g).symm p = ⟨p.val, p.property⟩ := rfl
 
 variable (f g) in
 /-- Symmetric rack structure on `SymRack.FiberProd f g` inherited from `R₁ × R₂`. -/

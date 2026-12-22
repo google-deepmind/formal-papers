@@ -8,7 +8,9 @@ module
 public import Mathlib.RingTheory.PowerSeries.Log
 public import PaperLib.LinearAlgebra.Determinant.UpperHessenberg
 
-import TauCeti.RingTheory.PowerSeries.Log
+import TauCeti.RingTheory.PowerSeries.Log.Basic
+import TauCeti.RingTheory.PowerSeries.Log.Eval
+import TauCeti.RingTheory.PowerSeries.Log.PiTopology
 
 /-!
 # Hessenberg Determinant Formula for the Formal Power Series Logarithm
@@ -74,6 +76,8 @@ follow unconditionally under standard Lean axioms (`propext`, `Classical.choice`
   doi:10.1007/978-94-010-2196-8.
 * C. Krattenthaler, *Advanced Determinant Calculus*, in *The Andrews Festschrift*,
   Springer-Verlag, Berlin, 2001, doi:10.1007/978-3-642-56513-7_17.
+* Fabrizio Del Monte, Pietro Longhi, *Monodromies of Second Order $q$-difference Equations from
+  the WKB Approximation*, arXiv:2406.00175 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

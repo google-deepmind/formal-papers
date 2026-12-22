@@ -5,12 +5,12 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Order.Interval.Finset.Nat
+public import PaperLib.NumericalAnalysis.TimeIntegration.VariableStepBDF.Basic
 
 import PaperLib.NumericalAnalysis.TimeIntegration.DiscreteGronwall
-import Mathlib.Analysis.Calculus.Taylor
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.Analysis.Calculus.TangentCone.Real
 import Mathlib.Analysis.SpecialFunctions.Sqrt
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.ContDiff
+import Mathlib.Topology.Order.DenselyOrdered
 
 /-!
 # Variable-Step BDF2 Method and Discrete Orthogonal Convolution Kernels
@@ -19,13 +19,17 @@ This module develops the variable-step second-order backward differentiation for
 ($\mathrm{BDF}2$, initialized by backward Euler $\mathrm{BDF}1$ at $n = 1$) together with its
 discrete orthogonal convolution (DOC) kernels following Liao–Zhang (Math. Comput. 90, 2021),
 Liao–Ji–Wang–Zhang (J. Sci. Comput. 92, 2022), and Di–Wei–Zhang–Zhao (J. Sci. Comput. 92, 2022).
+The underlying step-ratio weights and difference operator build on
+`PaperLib.NumericalAnalysis.TimeIntegration.VariableStepBDF.Basic` (`vBDF2Coeff0`,
+`vBDF2Coeff1`, `vBDF2Coeff2`, `vBDF2Diff`).
 
 ## Main declarations
 
 - `NumericalAnalysis.VariableBDF2.stepRatio`, `NumericalAnalysis.VariableBDF2.bdf2Kernel`,
   `NumericalAnalysis.VariableBDF2.bdf2Diff`: adjacent step ratios $r_k = \tau_k / \tau_{k-1}$,
-  variable-step $\mathrm{BDF}2$ convolution weights $b^{(n)}_j$, and the vector-space difference
-  operator $D_2 w^n$ with its linearity and linear-map commutation API.
+  variable-step $\mathrm{BDF}2$ convolution weights $b^{(n)}_j$ factored via `vBDF2Coeff0` and
+  `vBDF2Coeff2`, and the vector-space difference operator $D_2 w^n$ factored via `vBDF2Diff`
+  with its linearity and linear-map commutation API.
 - `NumericalAnalysis.VariableBDF2.docRatio`, `NumericalAnalysis.VariableBDF2.docKernel`,
   `NumericalAnalysis.VariableBDF2.sum_docKernel_mul_bdf2Kernel`,
   `NumericalAnalysis.VariableBDF2.sum_bdf2Kernel_mul_docKernel`,
@@ -48,12 +52,18 @@ Liao–Ji–Wang–Zhang (J. Sci. Comput. 92, 2022), and Di–Wei–Zhang–Zhao
   `NumericalAnalysis.VariableBDF2.bdf1_truncation_error_le`,
   `NumericalAnalysis.VariableBDF2.bdf2_truncation_error_derivWithin_le`,
   `NumericalAnalysis.VariableBDF2.bdf2_truncation_error_le`,
-  `NumericalAnalysis.VariableBDF2.bdf2_truncation_error_le_max`: Peano-kernel temporal truncation
-  error bounds for $\mathrm{BDF}1$ startup and variable-step $\mathrm{BDF}2$.
-- `NumericalAnalysis.VariableBDF2.docKernel_nonuniform_witness`,
-  `NumericalAnalysis.VariableBDF2.bdf2Kernel_posSemidef_sharp`,
-  `NumericalAnalysis.VariableBDF2.docKernel_posSemidef_sharp`: nonuniform non-vacuity witness and
-  step-ratio sharpness counterexamples.
+  `NumericalAnalysis.VariableBDF2.bdf2_truncation_error_le_max`: temporal truncation error bounds
+  for $\mathrm{BDF}1$ startup and variable-step $\mathrm{BDF}2$ derived from
+  `VariableStepBDF.Basic`.
+- `NumericalAnalysis.VariableBDF2.bdf2Kernel_posSemidef_sharp`,
+  `NumericalAnalysis.VariableBDF2.docKernel_posSemidef_sharp`: step-ratio sharpness
+  counterexamples.
+
+## References
+
+* Bingyin Zhang, Hongfei Fu, *An efficient two-grid fourth-order compact difference scheme with
+  variable-step BDF2 method for the semilinear parabolic equation*, arXiv:2310.09599 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -129,22 +139,39 @@ lemma stepRatio_nonneg {τ : ℕ → ℝ} {k : ℕ} (hτ : ∀ j ∈ Finset.Icc 
       (hτ (k - 1) (Finset.mem_Icc.mpr ⟨by omega, by omega⟩))).le
 
 /-- Variable-step $\mathrm{BDF}2$ convolution kernel $b^{(n)}_j$ (initialized by $\mathrm{BDF}1$ at
-$n = 1$): $b^{(n)}_0 = (1 + 2 r_n) / (\tau_n (1 + r_n))$,
-$b^{(n)}_1 = -r_n^2 / (\tau_n (1 + r_n))$ for $n \ge 2$ (and $0$ for $n \le 1$), and
-$b^{(n)}_j = 0$ for $j \ge 2$. -/
+$n = 1$): $b^{(n)}_0 = \alpha_0(r_n) / \tau_n$, $b^{(n)}_1 = -\alpha_2(r_n) / \tau_n$ for
+$n \ge 2$ (and $0$ for $n \le 1$), and $b^{(n)}_j = 0$ for $j \ge 2$. -/
 noncomputable def bdf2Kernel (τ : ℕ → ℝ) (n : ℕ) : ℕ → ℝ
-  | 0 => (1 + 2 * stepRatio τ n) / (τ n * (1 + stepRatio τ n))
-  | 1 => if n ≤ 1 then 0 else -(stepRatio τ n ^ 2) / (τ n * (1 + stepRatio τ n))
+  | 0 => vBDF2Coeff0 (stepRatio τ n) / τ n
+  | 1 => if n ≤ 1 then 0 else -(vBDF2Coeff2 (stepRatio τ n)) / τ n
   | _ + 2 => 0
+
+/-- Lag-0 convolution kernel in terms of `vBDF2Coeff0`. -/
+lemma bdf2Kernel_zero_eq_vBDF2Coeff0 (τ : ℕ → ℝ) (n : ℕ) :
+    bdf2Kernel τ n 0 = vBDF2Coeff0 (stepRatio τ n) / τ n := by rfl
+
+/-- Lag-1 convolution kernel in terms of `vBDF2Coeff2`. -/
+lemma bdf2Kernel_one_eq_vBDF2Coeff2 (τ : ℕ → ℝ) (n : ℕ) :
+    bdf2Kernel τ n 1 = -(vBDF2Coeff2 (stepRatio τ n)) / τ n := by
+  change (if n ≤ 1 then 0 else -(vBDF2Coeff2 (stepRatio τ n)) / τ n) = _
+  split_ifs with h
+  · have hr : stepRatio τ n = 0 := by simp [stepRatio, h]
+    simp [hr]
+  · rfl
 
 @[simp]
 lemma bdf2Kernel_zero (τ : ℕ → ℝ) (n : ℕ) :
-    bdf2Kernel τ n 0 = (1 + 2 * stepRatio τ n) / (τ n * (1 + stepRatio τ n)) := by rfl
+    bdf2Kernel τ n 0 = (1 + 2 * stepRatio τ n) / (τ n * (1 + stepRatio τ n)) := by
+  rw [bdf2Kernel_zero_eq_vBDF2Coeff0, vBDF2Coeff0_def, div_div, mul_comm (1 + stepRatio τ n)]
 
 @[simp]
 lemma bdf2Kernel_one (τ : ℕ → ℝ) (n : ℕ) :
     bdf2Kernel τ n 1 =
-      if n ≤ 1 then 0 else -(stepRatio τ n ^ 2) / (τ n * (1 + stepRatio τ n)) := by rfl
+      if n ≤ 1 then 0 else -(stepRatio τ n ^ 2) / (τ n * (1 + stepRatio τ n)) := by
+  change (if n ≤ 1 then 0 else -(vBDF2Coeff2 (stepRatio τ n)) / τ n) = _
+  split_ifs with h
+  · rfl
+  · rw [vBDF2Coeff2_def, neg_div, div_div, mul_comm (1 + stepRatio τ n), ← neg_div]
 
 @[simp]
 lemma bdf2Kernel_add_two (τ : ℕ → ℝ) (n j : ℕ) :
@@ -164,44 +191,72 @@ lemma bdf2Kernel_one_of_two_le (τ : ℕ → ℝ) {n : ℕ} (hn : 2 ≤ n) :
     bdf2Kernel τ n 1 = -(stepRatio τ n ^ 2) / (τ n * (1 + stepRatio τ n)) := by
   simp [bdf2Kernel_one, show ¬ n ≤ 1 by omega]
 
-/-- Variable-step $\mathrm{BDF}2$ backward difference operator
-$D_2 w^n = \sum_{k=1}^n b^{(n)}_{n-k} (w^k - w^{k-1})$ on any real vector space $E$. -/
+/-- Variable-step $\mathrm{BDF}2$ backward difference operator factored onto
+`NumericalAnalysis.vBDF2Diff`:
+$D_2 w^n = \mathcal{D}_{\tau_n, r_n}(w^n, w^{n-1}, w^{n-2})$ on any real vector space $E$. -/
 noncomputable def bdf2Diff {E : Type*} [AddCommGroup E] [Module ℝ E]
     (τ : ℕ → ℝ) (w : ℕ → E) (n : ℕ) : E :=
-  ∑ k ∈ Finset.Icc 1 n, bdf2Kernel τ n (n - k) • (w k - w (k - 1))
+  vBDF2Diff (τ n) (stepRatio τ n) (w n) (w (n - 1)) (w (n - 2))
 
-/-- Definitional unfolding of `bdf2Diff`. -/
+/-- Bridge equality relating `bdf2Diff` directly to `NumericalAnalysis.vBDF2Diff`. -/
+lemma bdf2Diff_eq_vBDF2Diff {E : Type*} [AddCommGroup E] [Module ℝ E]
+    (τ : ℕ → ℝ) (w : ℕ → E) (n : ℕ) :
+    bdf2Diff τ w n = vBDF2Diff (τ n) (stepRatio τ n) (w n) (w (n - 1)) (w (n - 2)) := by rfl
+
+private lemma bdf2Diff_two_term {E : Type*} [AddCommGroup E] [Module ℝ E]
+    (τ : ℕ → ℝ) (w : ℕ → E) {n : ℕ} (_hn : 2 ≤ n) :
+    bdf2Diff τ w n =
+      bdf2Kernel τ n 0 • (w n - w (n - 1)) + bdf2Kernel τ n 1 • (w (n - 1) - w (n - 2)) := by
+  rw [bdf2Diff_eq_vBDF2Diff, bdf2Kernel_zero_eq_vBDF2Coeff0, bdf2Kernel_one_eq_vBDF2Coeff2]
+  by_cases h1r : 1 + stepRatio τ n = 0
+  · have hr : stepRatio τ n = -1 := by linarith
+    simp [vBDF2Diff_def, hr, vBDF2Coeff0_def, vBDF2Coeff1_def, vBDF2Coeff2_def]
+  · rw [vBDF2Diff_def, vBDF2_linear_comb_eq_diff h1r, smul_sub, div_eq_inv_mul,
+      neg_div, div_eq_inv_mul, neg_smul, mul_smul, mul_smul, ← sub_eq_add_neg]
+
+/-- Definitional unfolding of `bdf2Diff` as a discrete convolution sum. -/
 lemma bdf2Diff_def {E : Type*} [AddCommGroup E] [Module ℝ E]
     (τ : ℕ → ℝ) (w : ℕ → E) (n : ℕ) :
-    bdf2Diff τ w n = ∑ k ∈ Finset.Icc 1 n, bdf2Kernel τ n (n - k) • (w k - w (k - 1)) := by rfl
+    bdf2Diff τ w n = ∑ k ∈ Finset.Icc 1 n, bdf2Kernel τ n (n - k) • (w k - w (k - 1)) := by
+  rcases Nat.lt_trichotomy n 1 with hn0 | rfl | hn2
+  · have hn : n = 0 := by omega
+    subst hn
+    simp [bdf2Diff_eq_vBDF2Diff]
+  · simp [bdf2Diff_eq_vBDF2Diff, vBDF2Diff_zero_ratio, one_div]
+  · rw [bdf2Diff_two_term τ w hn2,
+      ← Finset.sum_subset (s₁ := {n - 1, n}) (fun k hk ↦ by
+        simp only [Finset.mem_insert, Finset.mem_singleton] at hk
+        exact Finset.mem_Icc.mpr (by omega))]
+    · rw [Finset.sum_pair (by omega : n - 1 ≠ n), add_comm, Nat.sub_self,
+        show n - (n - 1) = 1 by omega, show n - 1 - 1 = n - 2 by omega]
+    · intro k hk hnot
+      have hkIcc := Finset.mem_Icc.mp hk
+      simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hnot
+      rw [bdf2Kernel_of_two_le τ n (by omega), zero_smul]
 
 @[simp]
 lemma bdf2Diff_zero_step {E : Type*} [AddCommGroup E] [Module ℝ E]
-    (τ : ℕ → ℝ) (w : ℕ → E) : bdf2Diff τ w 0 = 0 := by simp [bdf2Diff]
+    (τ : ℕ → ℝ) (w : ℕ → E) : bdf2Diff τ w 0 = 0 := by
+  simp [bdf2Diff_eq_vBDF2Diff]
 
 /-- At the startup step $n = 1$, $D_2 w^1 = \tau_1^{-1} (w^1 - w^0)$ reduces to $\mathrm{BDF}1$. -/
 lemma bdf2Diff_one {E : Type*} [AddCommGroup E] [Module ℝ E] (τ : ℕ → ℝ) (w : ℕ → E) :
-    bdf2Diff τ w 1 = (1 / τ 1) • (w 1 - w 0) := by simp [bdf2Diff]
+    bdf2Diff τ w 1 = (1 / τ 1) • (w 1 - w 0) := by
+  simp [bdf2Diff_eq_vBDF2Diff, vBDF2Diff_zero_ratio, one_div]
 
 /-- Two-term formula for $D_2 w^n$ when $n \ge 2$:
 $D_2 w^n = b^{(n)}_0 (w^n - w^{n-1}) + b^{(n)}_1 (w^{n-1} - w^{n-2})$. -/
 lemma bdf2Diff_of_two_le {E : Type*} [AddCommGroup E] [Module ℝ E]
     (τ : ℕ → ℝ) (w : ℕ → E) {n : ℕ} (hn : 2 ≤ n) :
     bdf2Diff τ w n =
-      bdf2Kernel τ n 0 • (w n - w (n - 1)) + bdf2Kernel τ n 1 • (w (n - 1) - w (n - 2)) := by
-  rw [bdf2Diff, ← Finset.sum_subset (s₁ := {n - 1, n}) (fun k hk ↦ by
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hk; exact Finset.mem_Icc.mpr (by omega))]
-  · rw [Finset.sum_pair (by omega : n - 1 ≠ n), add_comm, Nat.sub_self,
-      show n - (n - 1) = 1 by omega, show n - 1 - 1 = n - 2 by omega]
-  · intro k hk hnot
-    have hkIcc := Finset.mem_Icc.mp hk
-    simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hnot
-    rw [bdf2Kernel_of_two_le τ n (by omega), zero_smul]
+      bdf2Kernel τ n 0 • (w n - w (n - 1)) + bdf2Kernel τ n 1 • (w (n - 1) - w (n - 2)) :=
+  bdf2Diff_two_term τ w hn
 
 /-- The $\mathrm{BDF}2$ operator vanishes on any constant sequence. -/
 @[simp]
 lemma bdf2Diff_const {E : Type*} [AddCommGroup E] [Module ℝ E]
-    (τ : ℕ → ℝ) (c : E) (n : ℕ) : bdf2Diff τ (fun _ ↦ c) n = 0 := by simp [bdf2Diff]
+    (τ : ℕ → ℝ) (c : E) (n : ℕ) : bdf2Diff τ (fun _ ↦ c) n = 0 :=
+  vBDF2Diff_const (τ n) (stepRatio τ n) c
 
 /-- The $\mathrm{BDF}2$ operator vanishes on the zero sequence. -/
 lemma bdf2Diff_zero {E : Type*} [AddCommGroup E] [Module ℝ E]
@@ -210,34 +265,34 @@ lemma bdf2Diff_zero {E : Type*} [AddCommGroup E] [Module ℝ E]
 /-- Additivity of `bdf2Diff` in the grid sequence. -/
 lemma bdf2Diff_add {E : Type*} [AddCommGroup E] [Module ℝ E]
     (τ : ℕ → ℝ) (u v : ℕ → E) (n : ℕ) :
-    bdf2Diff τ (fun k ↦ u k + v k) n = bdf2Diff τ u n + bdf2Diff τ v n := by
-  simp only [bdf2Diff, add_sub_add_comm, smul_add, Finset.sum_add_distrib]
+    bdf2Diff τ (fun k ↦ u k + v k) n = bdf2Diff τ u n + bdf2Diff τ v n :=
+  vBDF2Diff_add (τ n) (stepRatio τ n) (u n) (u (n - 1)) (u (n - 2))
+    (v n) (v (n - 1)) (v (n - 2))
 
 /-- Negation compatibility of `bdf2Diff` in the grid sequence. -/
 lemma bdf2Diff_neg {E : Type*} [AddCommGroup E] [Module ℝ E]
     (τ : ℕ → ℝ) (w : ℕ → E) (n : ℕ) :
-    bdf2Diff τ (fun k ↦ -w k) n = -bdf2Diff τ w n := by
-  simp only [bdf2Diff, ← Finset.sum_neg_distrib]
-  exact Finset.sum_congr rfl fun k _ ↦ by rw [← smul_neg, neg_sub, sub_neg_eq_add, neg_add_eq_sub]
+    bdf2Diff τ (fun k ↦ -w k) n = -bdf2Diff τ w n :=
+  vBDF2Diff_neg (τ n) (stepRatio τ n) (w n) (w (n - 1)) (w (n - 2))
 
 /-- Subtraction compatibility of `bdf2Diff` in the grid sequence. -/
 lemma bdf2Diff_sub {E : Type*} [AddCommGroup E] [Module ℝ E]
     (τ : ℕ → ℝ) (u v : ℕ → E) (n : ℕ) :
-    bdf2Diff τ (fun k ↦ u k - v k) n = bdf2Diff τ u n - bdf2Diff τ v n := by
-  simp only [bdf2Diff, sub_sub_sub_comm, smul_sub, Finset.sum_sub_distrib]
+    bdf2Diff τ (fun k ↦ u k - v k) n = bdf2Diff τ u n - bdf2Diff τ v n :=
+  vBDF2Diff_sub (τ n) (stepRatio τ n) (u n) (u (n - 1)) (u (n - 2))
+    (v n) (v (n - 1)) (v (n - 2))
 
 /-- Scalar homogeneity of `bdf2Diff` in the grid sequence. -/
 lemma bdf2Diff_smul {E : Type*} [AddCommGroup E] [Module ℝ E]
     (τ : ℕ → ℝ) (c : ℝ) (w : ℕ → E) (n : ℕ) :
-    bdf2Diff τ (fun k ↦ c • w k) n = c • bdf2Diff τ w n := by
-  simp only [bdf2Diff, Finset.smul_sum]
-  exact Finset.sum_congr rfl fun k _ ↦ by rw [← smul_sub, smul_comm]
+    bdf2Diff τ (fun k ↦ c • w k) n = c • bdf2Diff τ w n :=
+  vBDF2Diff_smul (τ n) (stepRatio τ n) c (w n) (w (n - 1)) (w (n - 2))
 
 /-- Commutation of `bdf2Diff` with any $\mathbb{R}$-linear map $L : E \to_{\mathbb{R}} F$. -/
 lemma bdf2Diff_map_linearMap {E F : Type*} [AddCommGroup E] [Module ℝ E]
     [AddCommGroup F] [Module ℝ F] (L : E →ₗ[ℝ] F) (τ : ℕ → ℝ) (w : ℕ → E) (n : ℕ) :
-    bdf2Diff τ (fun k ↦ L (w k)) n = L (bdf2Diff τ w n) := by
-  simp only [bdf2Diff, map_sum, map_smul, map_sub]
+    bdf2Diff τ (fun k ↦ L (w k)) n = L (bdf2Diff τ w n) :=
+  vBDF2Diff_map_linearMap L (τ n) (stepRatio τ n) (w n) (w (n - 1)) (w (n - 2))
 
 end BDF2Kernels
 
@@ -419,7 +474,7 @@ theorem sum_docKernel_smul_bdf2Diff {E : Type*} [AddCommGroup E] [Module ℝ E]
       ∑ m ∈ Finset.Icc 1 n, ∑ k ∈ Finset.Icc 1 m,
         (docKernel τ n (n - m) * bdf2Kernel τ m (m - k)) • (w k - w (k - 1)) :=
     Finset.sum_congr rfl fun m _ ↦ by
-      rw [bdf2Diff, Finset.smul_sum]
+      rw [bdf2Diff_def, Finset.smul_sum]
       exact Finset.sum_congr rfl fun k _ ↦ by rw [smul_smul]
   rw [hexp, sum_Icc_triangle_swap]
   have hcollapse :
@@ -871,101 +926,26 @@ theorem variableStep_discrete_gronwall {τ ξ w : ℕ → ℝ} {lam : ℝ} {N : 
 
 end VariableStepGronwall
 
-/-! ### Temporal Truncation Error Bounds (Peano Kernel / Taylor Remainder) -/
+/-! ### Temporal Truncation Error Bounds (Factored via `VariableStepBDF.Basic`) -/
 
 section TruncationErrors
 
-private lemma iteratedDerivWithin_Icc_eq {a b s : ℝ} {k : ℕ} {u : ℝ → ℝ}
-    (hu : ContDiffOn ℝ k u (Set.Icc a b)) (hs : s ∈ Set.Ioo a b) :
-    iteratedDerivWithin k u (Set.Icc a b) s = iteratedDeriv k u s :=
-  iteratedDerivWithin_eq_iteratedDeriv (uniqueDiffOn_Icc (lt_trans hs.1 hs.2))
-    (hu.contDiffAt (Icc_mem_nhds hs.1 hs.2)) ⟨hs.1.le, hs.2.le⟩
-
-private lemma iteratedDerivWithin_Icc_right_eq {a c b : ℝ} {k : ℕ} {u : ℝ → ℝ}
-    (hac : a ≤ c) :
-    ∀ y ∈ Set.Ioo c (b + 1),
-      iteratedDerivWithin k u (Set.Icc c b) y = iteratedDerivWithin k u (Set.Icc a b) y := by
-  induction k with
-  | zero => intro y _; simp [iteratedDerivWithin_zero]
-  | succ k ih =>
+private lemma abs_iteratedDerivWithin_le_of_contDiffOn {a b M : ℝ} {k : ℕ} {u : ℝ → ℝ}
+    (hab : a < b) (hu : ContDiffOn ℝ k u (Set.Icc a b))
+    (hM : ∀ s ∈ Set.Icc a b, |iteratedDeriv k u s| ≤ M) :
+    ∀ s ∈ Set.Icc a b, |iteratedDerivWithin k u (Set.Icc a b) s| ≤ M := by
+  have hg_cont : ContinuousOn (fun s ↦ |iteratedDerivWithin k u (Set.Icc a b) s|) (Set.Icc a b) :=
+    (hu.continuousOn_iteratedDerivWithin le_rfl (uniqueDiffOn_Icc hab)).abs
+  have hle_oo : ∀ y ∈ Set.Ioo a b, |iteratedDerivWithin k u (Set.Icc a b) y| ≤ M := by
     intro y hy
-    have hset : Set.Icc c b =ᶠ[nhds y] Set.Icc a b := by
-      filter_upwards [isOpen_Ioo.mem_nhds hy] with x hx
-      exact ⟨fun h ↦ ⟨le_trans hac h.1, h.2⟩, fun h ↦ ⟨hx.1.le, h.2⟩⟩
-    have hfun : iteratedDerivWithin k u (Set.Icc c b) =ᶠ[nhds y]
-        iteratedDerivWithin k u (Set.Icc a b) := by
-      filter_upwards [isOpen_Ioo.mem_nhds hy] with x hx; exact ih x hx
-    rw [iteratedDerivWithin_succ, iteratedDerivWithin_succ,
-      derivWithin_congr_set hset, (hfun.filter_mono nhdsWithin_le_nhds).derivWithin_eq (ih y hy)]
-
-private lemma abs_integral_kernel_mul_le {a b x y M : ℝ} {k : ℕ} {u K : ℝ → ℝ}
-    (hxy : x < y) (hsub : Set.Icc x y ⊆ Set.Icc a b)
-    (hu : ContDiffOn ℝ k u (Set.Icc a b))
-    (hM : ∀ s ∈ Set.Icc a b, |iteratedDeriv k u s| ≤ M)
-    (hKc : ContinuousOn K (Set.Icc x y)) (hKnn : ∀ s ∈ Set.Icc x y, 0 ≤ K s) :
-    |∫ s in x..y, K s * iteratedDerivWithin k u (Set.Icc a b) s| ≤ M * ∫ s in x..y, K s := by
-  have hab : a < b := lt_of_le_of_lt (hsub ⟨le_rfl, hxy.le⟩).1
-    (lt_of_lt_of_le hxy (hsub ⟨hxy.le, le_rfl⟩).2)
-  have hg_cont := hu.continuousOn_iteratedDerivWithin le_rfl (uniqueDiffOn_Icc hab)
-  have hint1 : IntervalIntegrable (fun s ↦ K s * |iteratedDerivWithin k u (Set.Icc a b) s|)
-      MeasureTheory.volume x y :=
-    (hKc.mul (hg_cont.mono hsub).abs).intervalIntegrable_of_Icc hxy.le
-  have hint2 : IntervalIntegrable (fun s ↦ K s * M) MeasureTheory.volume x y :=
-    (hKc.mul continuousOn_const).intervalIntegrable_of_Icc hxy.le
-  calc |∫ s in x..y, K s * iteratedDerivWithin k u (Set.Icc a b) s|
-      ≤ ∫ s in x..y, |K s * iteratedDerivWithin k u (Set.Icc a b) s| :=
-        intervalIntegral.abs_integral_le_integral_abs hxy.le
-    _ = ∫ s in x..y, K s * |iteratedDerivWithin k u (Set.Icc a b) s| := by
-        rw [intervalIntegral.integral_of_le hxy.le, intervalIntegral.integral_of_le hxy.le]
-        refine MeasureTheory.integral_congr_ae ?_
-        filter_upwards [MeasureTheory.self_mem_ae_restrict measurableSet_Ioc] with s hs
-        rw [abs_mul, abs_of_nonneg (hKnn s ⟨hs.1.le, hs.2⟩)]
-    _ ≤ ∫ s in x..y, K s * M := by
-        rw [intervalIntegral.integral_of_le hxy.le, intervalIntegral.integral_of_le hxy.le,
-          ← MeasureTheory.restrict_Ioo_eq_restrict_Ioc]
-        refine MeasureTheory.integral_mono_ae
-          (hint1.1.mono_set Set.Ioo_subset_Ioc_self)
-          (hint2.1.mono_set Set.Ioo_subset_Ioc_self) ?_
-        filter_upwards [MeasureTheory.self_mem_ae_restrict measurableSet_Ioo] with s hs
-        have hsab : s ∈ Set.Ioo a b :=
-          ⟨lt_of_le_of_lt (hsub ⟨le_rfl, hxy.le⟩).1 hs.1,
-           lt_of_lt_of_le hs.2 (hsub ⟨hxy.le, le_rfl⟩).2⟩
-        rw [iteratedDerivWithin_Icc_eq hu hsab]
-        exact mul_le_mul_of_nonneg_left (hM s ⟨hsab.1.le, hsab.2.le⟩) (hKnn s ⟨hs.1.le, hs.2.le⟩)
-    _ = M * ∫ s in x..y, K s := by rw [intervalIntegral.integral_mul_const, mul_comm]
-
-private lemma taylor_quad_sub {a x b : ℝ} {u : ℝ → ℝ}
-    (hax : a ≤ x) (hxb : x < b) (hu : ContDiffOn ℝ 3 u (Set.Icc a b)) :
-    u b - u x = (b - x) * derivWithin u (Set.Icc a b) b -
-      (b - x) ^ 2 / 2 * iteratedDerivWithin 2 u (Set.Icc a b) b +
-      ∫ s in x..b, (s - x) ^ 2 / 2 * iteratedDerivWithin 3 u (Set.Icc a b) s := by
-  have huIcc : Set.uIcc b x = Set.Icc x b := Set.uIcc_of_ge hxb.le
-  have hsub : Set.Icc x b ⊆ Set.Icc a b := Set.Icc_subset_Icc_left hax
-  have h := taylor_integral_remainder (f := u) (x := x) (x₀ := b) (n := 2)
-    (by rw [huIcc]; exact hu.mono hsub)
-  simp only [taylorWithinEval_succ, taylor_within_zero_eval, zero_add, Nat.factorial_zero,
-    Nat.factorial_one, Nat.factorial_two, Nat.cast_one, Nat.cast_ofNat, mul_one, pow_one,
-    iteratedDerivWithin_one, huIcc, smul_eq_mul] at h
-  norm_num at h
-  have hb_mem : b ∈ Set.Ioo x (b + 1) := ⟨hxb, by linarith⟩
-  have hD1 : derivWithin u (Set.Icc x b) b = derivWithin u (Set.Icc a b) b := by
-    simpa only [iteratedDerivWithin_one] using
-      iteratedDerivWithin_Icc_right_eq (k := 1) (u := u) hax b hb_mem
-  have hD2 : iteratedDerivWithin 2 u (Set.Icc x b) b = iteratedDerivWithin 2 u (Set.Icc a b) b :=
-    iteratedDerivWithin_Icc_right_eq (k := 2) (u := u) hax b hb_mem
-  rw [hD1, hD2, intervalIntegral.integral_symm] at h
-  have hint :
-      ∫ s in x..b, (x - s) ^ 2 / 2 * iteratedDerivWithin 3 u (Set.Icc x b) s =
-        ∫ s in x..b, (s - x) ^ 2 / 2 * iteratedDerivWithin 3 u (Set.Icc a b) s := by
-    rw [intervalIntegral.integral_of_le hxb.le, intervalIntegral.integral_of_le hxb.le,
-      ← MeasureTheory.restrict_Ioo_eq_restrict_Ioc]
-    refine MeasureTheory.integral_congr_ae ?_
-    filter_upwards [MeasureTheory.self_mem_ae_restrict measurableSet_Ioo] with s hs
-    rw [iteratedDerivWithin_Icc_eq (hu.mono hsub) hs,
-      ← iteratedDerivWithin_Icc_eq hu ⟨lt_of_le_of_lt hax hs.1, hs.2⟩]
-    ring
-  rw [hint, show (x - b) ^ 2 = (b - x) ^ 2 by ring] at h
-  linarith
+    rw [iteratedDerivWithin_eq_iteratedDeriv (uniqueDiffOn_Icc hab)
+      (hu.contDiffAt (Icc_mem_nhds hy.1 hy.2)) ⟨hy.1.le, hy.2.le⟩]
+    exact hM y ⟨hy.1.le, hy.2.le⟩
+  intro s hs
+  have hs_cl : s ∈ closure (Set.Ioo a b) := by rwa [closure_Ioo hab.ne]
+  have : (nhdsWithin s (Set.Ioo a b)).NeBot := mem_closure_iff_nhdsWithin_neBot.mp hs_cl
+  exact le_of_tendsto ((hg_cont s hs).mono_left (nhdsWithin_mono s Set.Ioo_subset_Icc_self))
+    (Filter.eventually_of_mem self_mem_nhdsWithin hle_oo)
 
 /-- Peano-kernel truncation error for the $\mathrm{BDF}1$ startup step ($n = 1$) in terms of the
 one-sided interval derivative: for $t_1 - t_0 = \tau_1 > 0$ and $u \in C^2([t_0, t_1])$ with
@@ -978,35 +958,24 @@ theorem bdf1_truncation_error_derivWithin_le {τ t : ℕ → ℝ} {u : ℝ → �
     |derivWithin u (Set.Icc (t 0) (t 1)) (t 1) - bdf2Diff τ (fun k ↦ u (t k)) 1| ≤
       (1 / 2 : ℝ) * τ 1 * M2 := by
   have hlt : t 0 < t 1 := by linarith
-  have huIcc : Set.uIcc (t 1) (t 0) = Set.Icc (t 0) (t 1) := Set.uIcc_of_ge hlt.le
-  have htay := taylor_integral_remainder (f := u) (x := t 0) (x₀ := t 1) (n := 1)
-    (by rw [huIcc]; exact hu)
-  simp only [taylorWithinEval_succ, taylor_within_zero_eval, zero_add, Nat.factorial_zero,
-    Nat.cast_one, mul_one, pow_one, iteratedDerivWithin_one, huIcc, Nat.factorial_one,
-    div_one, smul_eq_mul] at htay
-  norm_num at htay
-  rw [intervalIntegral.integral_symm] at htay
-  have hneg : -(∫ s in (t 0)..(t 1), (t 0 - s) * iteratedDerivWithin 2 u (Set.Icc (t 0) (t 1)) s) =
-      ∫ s in (t 0)..(t 1), (s - t 0) * iteratedDerivWithin 2 u (Set.Icc (t 0) (t 1)) s := by
-    rw [← intervalIntegral.integral_neg]; congr 1; ext s; ring
-  have hrem : τ 1 * derivWithin u (Set.Icc (t 0) (t 1)) (t 1) - (u (t 1) - u (t 0)) =
-      ∫ s in (t 0)..(t 1), (s - t 0) * iteratedDerivWithin 2 u (Set.Icc (t 0) (t 1)) s := by
-    rw [← hneg, ← ht1]; linarith [htay]
-  have hdiff : derivWithin u (Set.Icc (t 0) (t 1)) (t 1) - bdf2Diff τ (fun k ↦ u (t k)) 1 =
-      (1 / τ 1) * ∫ s in (t 0)..(t 1),
-        (s - t 0) * iteratedDerivWithin 2 u (Set.Icc (t 0) (t 1)) s := by
-    rw [bdf2Diff_one, smul_eq_mul, ← hrem]; field_simp [hτ1.ne']
-  have hbound := abs_integral_kernel_mul_le hlt Set.Subset.rfl hu hM2
-    (continuousOn_id.sub continuousOn_const) (fun s hs ↦ sub_nonneg.mpr hs.1)
-  have hint_eval : ∫ s in (t 0)..(t 1), (s - t 0) = (1 / 2 : ℝ) * τ 1 ^ 2 := by
-    rw [intervalIntegral.integral_comp_sub_right (fun x ↦ x) (t 0), sub_self, ht1, integral_id]
-    ring
-  rw [hdiff, abs_mul, abs_of_pos (one_div_pos.mpr hτ1)]
-  calc (1 / τ 1) * |∫ s in (t 0)..(t 1),
-          (s - t 0) * iteratedDerivWithin 2 u (Set.Icc (t 0) (t 1)) s|
-      ≤ (1 / τ 1) * (M2 * ((1 / 2 : ℝ) * τ 1 ^ 2)) := by
-        rw [← hint_eval]; exact mul_le_mul_of_nonneg_left hbound (one_div_pos.mpr hτ1).le
-    _ = (1 / 2 : ℝ) * τ 1 * M2 := by field_simp [hτ1.ne']
+  have hU : UniqueDiffOn ℝ (Set.Icc (t 0) (t 1)) := uniqueDiffOn_Icc hlt
+  let u' : ℝ → ℝ := derivWithin u (Set.Icc (t 0) (t 1))
+  let u'' : ℝ → ℝ := iteratedDerivWithin 2 u (Set.Icc (t 0) (t 1))
+  have hu' : ∀ s ∈ Set.Icc (t 0) (t 1),
+      HasDerivWithinAt u (u' s) (Set.Icc (t 0) (t 1)) s := fun s hs ↦
+    (hu.differentiableOn (by norm_num) s hs).hasDerivWithinAt
+  have hu'' : ∀ s ∈ Set.Icc (t 0) (t 1),
+      HasDerivWithinAt u' (u'' s) (Set.Icc (t 0) (t 1)) s := fun s hs ↦ by
+    have hd := ((hu.differentiableOn_iteratedDerivWithin (m := 1) (by norm_num) hU) s
+      hs).hasDerivWithinAt
+    simpa only [u', u'', iteratedDerivWithin_succ, iteratedDerivWithin_zero] using hd
+  have hM2' : ∀ s ∈ Set.Icc (t 0) (t 1), ‖u'' s‖ ≤ M2 := fun s hs ↦ by
+    rw [Real.norm_eq_abs]
+    exact abs_iteratedDerivWithin_le_of_contDiffOn hlt hu hM2 s hs
+  have hbase := norm_vBDF2Diff_zero_sub_derivWithin_le hτ1 (by linarith : t 1 = t 0 + τ 1)
+    hu' hu'' hM2'
+  rw [bdf2Diff_eq_vBDF2Diff, stepRatio_one, abs_sub_comm, ← Real.norm_eq_abs]
+  exact hbase
 
 /-- Peano-kernel truncation error for the $\mathrm{BDF}1$ startup step ($n = 1$): if
 $t_1 - t_0 = \tau_1 > 0$, $u \in C^2([t_0, t_1])$ is differentiable at $t_1$, and
@@ -1032,106 +1001,38 @@ theorem bdf2_truncation_error_derivWithin_le {τ t : ℕ → ℝ} {u : ℝ → �
     (hM3 : ∀ s ∈ Set.Icc (t (n - 2)) (t n), |iteratedDeriv 3 u s| ≤ M3) :
     |derivWithin u (Set.Icc (t (n - 2)) (t n)) (t n) - bdf2Diff τ (fun k ↦ u (t k)) n| ≤
       (1 / 6 : ℝ) * τ n * (τ n + τ (n - 1)) * M3 := by
-  set a := t (n - 2)
-  set c := t (n - 1)
-  set b := t n
-  have hac : a < c := by linarith
-  have hcb : c < b := by linarith
-  have hab : a < b := lt_trans hac hcb
-  have hba : b - a = τ n + τ (n - 1) := by linarith
+  have hab : t (n - 2) < t n := by linarith
+  have hU : UniqueDiffOn ℝ (Set.Icc (t (n - 2)) (t n)) := uniqueDiffOn_Icc hab
+  let u' : ℝ → ℝ := derivWithin u (Set.Icc (t (n - 2)) (t n))
+  let u'' : ℝ → ℝ := iteratedDerivWithin 2 u (Set.Icc (t (n - 2)) (t n))
+  let u''' : ℝ → ℝ := iteratedDerivWithin 3 u (Set.Icc (t (n - 2)) (t n))
+  have hu' : ∀ s ∈ Set.Icc (t (n - 2)) (t n),
+      HasDerivWithinAt u (u' s) (Set.Icc (t (n - 2)) (t n)) s := fun s hs ↦
+    (hu.differentiableOn (by norm_num) s hs).hasDerivWithinAt
+  have hu'' : ∀ s ∈ Set.Icc (t (n - 2)) (t n),
+      HasDerivWithinAt u' (u'' s) (Set.Icc (t (n - 2)) (t n)) s := fun s hs ↦ by
+    have hd := ((hu.differentiableOn_iteratedDerivWithin (m := 1) (by norm_num) hU) s
+      hs).hasDerivWithinAt
+    simpa only [u', u'', iteratedDerivWithin_succ, iteratedDerivWithin_zero] using hd
+  have hu''' : ∀ s ∈ Set.Icc (t (n - 2)) (t n),
+      HasDerivWithinAt u'' (u''' s) (Set.Icc (t (n - 2)) (t n)) s := fun s hs ↦ by
+    have hd := ((hu.differentiableOn_iteratedDerivWithin (m := 2) (by norm_num) hU) s
+      hs).hasDerivWithinAt
+    simpa only [u'', u''', iteratedDerivWithin_succ] using hd
+  have hM3' : ∀ s ∈ Set.Icc (t (n - 2)) (t n), ‖u''' s‖ ≤ M3 := fun s hs ↦ by
+    rw [Real.norm_eq_abs]
+    exact abs_iteratedDerivWithin_le_of_contDiffOn hab hu hM3 s hs
+  have hbase := norm_vBDF2Diff_sub_derivWithin_le hτp hτn
+    (by linarith : t (n - 1) = t (n - 2) + τ (n - 1))
+    (by linarith : t n = t (n - 1) + τ n)
+    (stepRatio_of_two_le τ hn) hu' hu'' hu''' hM3'
   have hr_eq : stepRatio τ n = τ n / τ (n - 1) := stepRatio_of_two_le τ hn
-  have hr_pos : 0 < stepRatio τ n := stepRatio_pos hn hτn hτp
-  have h1r_pos : 0 < 1 + stepRatio τ n := by linarith
-  have h1r_div : 1 + τ n / τ (n - 1) ≠ 0 := by rw [← hr_eq]; exact h1r_pos.ne'
-  set r := stepRatio τ n
-  let g := iteratedDerivWithin 3 u (Set.Icc a b)
-  have hg_cont := hu.continuousOn_iteratedDerivWithin le_rfl (uniqueDiffOn_Icc hab)
-  have htay_a := taylor_quad_sub le_rfl hab hu
-  have htay_c := taylor_quad_sub hac.le hcb hu
-  have hbdf : bdf2Diff τ (fun k ↦ u (t k)) n =
-      ((1 + r) / τ n) * (u b - u c) - (r ^ 2 / (τ n * (1 + r))) * (u b - u a) := by
-    rw [bdf2Diff_of_two_le τ (fun k ↦ u (t k)) hn, bdf2Kernel_zero, bdf2Kernel_one_of_two_le τ hn]
-    simp only [smul_eq_mul]
-    change ((1 + 2 * r) / (τ n * (1 + r))) * (u b - u c) +
-      (-(r ^ 2) / (τ n * (1 + r))) * (u c - u a) = _
-    field_simp [hτn.ne', h1r_pos.ne']; ring
-  have hcoeff1 : ((1 + r) / τ n) * (b - c) - (r ^ 2 / (τ n * (1 + r))) * (b - a) = 1 := by
-    rw [htn, hba, hr_eq]; field_simp [hτn.ne', hτp.ne', h1r_div]; ring
-  have hcoeff2 :
-      ((1 + r) / τ n) * ((b - c) ^ 2 / 2) - (r ^ 2 / (τ n * (1 + r))) * ((b - a) ^ 2 / 2) = 0 := by
-    rw [htn, hba, hr_eq]; field_simp [hτn.ne', hτp.ne', h1r_div]; ring
-  let K1 : ℝ → ℝ := fun s ↦ (r ^ 2 / (2 * τ n * (1 + r))) * (s - a) ^ 2
-  let K2 : ℝ → ℝ := fun s ↦
-    (r ^ 2 / (2 * τ n * (1 + r))) * (s - a) ^ 2 - ((1 + r) / (2 * τ n)) * (s - c) ^ 2
-  have hint_a_ac : IntervalIntegrable (fun s ↦ (s - a) ^ 2 / 2 * g s) MeasureTheory.volume a c :=
-    (((continuousOn_id.sub continuousOn_const).pow 2 |>.div_const 2).mul
-      (hg_cont.mono (Set.Icc_subset_Icc_right hcb.le))).intervalIntegrable_of_Icc hac.le
-  have hint_a_cb : IntervalIntegrable (fun s ↦ (s - a) ^ 2 / 2 * g s) MeasureTheory.volume c b :=
-    (((continuousOn_id.sub continuousOn_const).pow 2 |>.div_const 2).mul
-      (hg_cont.mono (Set.Icc_subset_Icc_left hac.le))).intervalIntegrable_of_Icc hcb.le
-  have hint_c_cb : IntervalIntegrable (fun s ↦ (s - c) ^ 2 / 2 * g s) MeasureTheory.volume c b :=
-    (((continuousOn_id.sub continuousOn_const).pow 2 |>.div_const 2).mul
-      (hg_cont.mono (Set.Icc_subset_Icc_left hac.le))).intervalIntegrable_of_Icc hcb.le
-  have hpeano : derivWithin u (Set.Icc a b) b - bdf2Diff τ (fun k ↦ u (t k)) n =
-      (∫ s in a..c, K1 s * g s) + (∫ s in c..b, K2 s * g s) := by
-    have hsplit := (intervalIntegral.integral_add_adjacent_intervals hint_a_ac hint_a_cb).symm
-    have hstep1 : derivWithin u (Set.Icc a b) b - bdf2Diff τ (fun k ↦ u (t k)) n =
-        (r ^ 2 / (τ n * (1 + r))) * (∫ s in a..b, (s - a) ^ 2 / 2 * g s) -
-          ((1 + r) / τ n) * (∫ s in c..b, (s - c) ^ 2 / 2 * g s) := by
-      rw [hbdf, htay_a, htay_c]
-      linear_combination -derivWithin u (Set.Icc a b) b * hcoeff1 +
-        iteratedDerivWithin 2 u (Set.Icc a b) b * hcoeff2
-    rw [hstep1, hsplit, mul_add, add_sub_assoc]
-    congr 1
-    · rw [← intervalIntegral.integral_const_mul]
-      exact intervalIntegral.integral_congr fun s _ ↦ by
-        dsimp only [K1]; field_simp [hτn.ne', h1r_pos.ne']
-    · rw [← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_const_mul,
-        ← intervalIntegral.integral_sub (hint_a_cb.const_mul _) (hint_c_cb.const_mul _)]
-      exact intervalIntegral.integral_congr fun s _ ↦ by
-        dsimp only [K2]; field_simp [hτn.ne', h1r_pos.ne']
-  have hK1_nn : ∀ s ∈ Set.Icc a c, 0 ≤ K1 s := fun s _ ↦ by dsimp only [K1]; positivity
-  have hK2_nn : ∀ s ∈ Set.Icc c b, 0 ≤ K2 s := by
-    intro s hs
-    have hrt : r * τ (n - 1) = τ n := by rw [hr_eq]; field_simp [hτp.ne']
-    have h3 : r * (s - a) = r * (s - c) + τ n := by
-      calc r * (s - a) = r * (s - c) + r * (c - a) := by ring
-        _ = r * (s - c) + τ n := by rw [htp, hrt]
-    have hdiff_nn : 0 ≤ r * (s - a) - (1 + r) * (s - c) := by linarith [hs.2, htn]
-    have hsum_nn : 0 ≤ r * (s - a) + (1 + r) * (s - c) := by nlinarith [hs.1]
-    have hrew : K2 s = (r ^ 2 * (s - a) ^ 2 - (1 + r) ^ 2 * (s - c) ^ 2) / (2 * τ n * (1 + r)) := by
-      dsimp only [K2]; field_simp [hτn.ne', h1r_pos.ne']
-    rw [hrew]
-    exact div_nonneg (by nlinarith) (by positivity)
-  have hb1 := abs_integral_kernel_mul_le hac (Set.Icc_subset_Icc_right hcb.le) hu hM3
-    (continuousOn_const.mul ((continuousOn_id.sub continuousOn_const).pow 2)) hK1_nn
-  have hb2 := abs_integral_kernel_mul_le hcb (Set.Icc_subset_Icc_left hac.le) hu hM3
-    ((continuousOn_const.mul ((continuousOn_id.sub continuousOn_const).pow 2)).sub
-      (continuousOn_const.mul ((continuousOn_id.sub continuousOn_const).pow 2))) hK2_nn
-  have hint_sq : ∀ x y : ℝ, ∫ s in x..y, (s - x) ^ 2 = (y - x) ^ 3 / 3 := fun x y ↦ by
-    rw [intervalIntegral.integral_comp_sub_right (fun z ↦ z ^ 2) x, sub_self, integral_pow]; ring
-  have hK_total : (∫ s in a..c, K1 s) + (∫ s in c..b, K2 s) =
-      (1 / 6 : ℝ) * τ n * (τ n + τ (n - 1)) := by
-    have hK2_split : ∫ s in c..b, K2 s =
-        (∫ s in c..b, K1 s) - ((1 + r) / (2 * τ n)) * ∫ s in c..b, (s - c) ^ 2 := by
-      rw [← intervalIntegral.integral_const_mul]
-      exact intervalIntegral.integral_sub
-        ((continuous_const.mul ((continuous_id.sub continuous_const).pow 2)).intervalIntegrable c b)
-        ((continuous_const.mul ((continuous_id.sub continuous_const).pow 2)).intervalIntegrable c b)
-    have hK1_adj : (∫ s in a..c, K1 s) + (∫ s in c..b, K1 s) = ∫ s in a..b, K1 s :=
-      intervalIntegral.integral_add_adjacent_intervals
-        ((continuous_const.mul ((continuous_id.sub continuous_const).pow 2)).intervalIntegrable a c)
-        ((continuous_const.mul ((continuous_id.sub continuous_const).pow 2)).intervalIntegrable c b)
-    rw [hK2_split, ← add_sub_assoc, hK1_adj]
-    dsimp only [K1]
-    rw [intervalIntegral.integral_const_mul, hint_sq a b, hint_sq c b, hba, htn, hr_eq]
-    field_simp [hτn.ne', hτp.ne', h1r_div]; ring
-  calc |derivWithin u (Set.Icc a b) b - bdf2Diff τ (fun k ↦ u (t k)) n|
-      = |(∫ s in a..c, K1 s * g s) + (∫ s in c..b, K2 s * g s)| := by rw [hpeano]
-    _ ≤ |∫ s in a..c, K1 s * g s| + |∫ s in c..b, K2 s * g s| := abs_add_le _ _
-    _ ≤ M3 * (∫ s in a..c, K1 s) + M3 * (∫ s in c..b, K2 s) := add_le_add hb1 hb2
-    _ = (1 / 6 : ℝ) * τ n * (τ n + τ (n - 1)) * M3 := by
-        rw [← mul_add, hK_total]; ring
+  have hconst : ((1 + (stepRatio τ n)⁻¹) / 6) * M3 * τ n ^ 2 =
+      (1 / 6 : ℝ) * τ n * (τ n + τ (n - 1)) * M3 := by
+    rw [hr_eq]
+    field_simp [hτn.ne', hτp.ne']
+  rw [bdf2Diff_eq_vBDF2Diff, abs_sub_comm, ← Real.norm_eq_abs]
+  exact hbase.trans_eq hconst
 
 /-- Peano-kernel truncation error for variable-step $\mathrm{BDF}2$ ($n \ge 2$): if
 $t_n - t_{n-1} = \tau_n > 0$, $t_{n-1} - t_{n-2} = \tau_{n-1} > 0$, $u \in C^3([t_{n-2}, t_n])$ is
@@ -1169,10 +1070,8 @@ end TruncationErrors
 
 section Witnesses
 
-/-- Non-vacuity witness on a genuinely nonuniform $3$-step geometric mesh ($\tau_1 = 1$,
-$\tau_2 = 4$, $\tau_3 = 16$, adjacent step ratio $r_k = 4 < 4.8645$): the DOC kernels are strictly
-positive, sum to $\tau_3 = 16$, and yield a positive semi-definite quadratic form. -/
-theorem docKernel_nonuniform_witness :
+-- Non-vacuity witness on a genuinely nonuniform 3-step geometric mesh (τ₁ = 1, τ₂ = 4, τ₃ = 16).
+example :
     let τ : ℕ → ℝ := fun k ↦ if k = 0 then 0 else (4 : ℝ) ^ (k - 1)
     (∀ m ∈ Finset.Icc 1 3, 0 < docKernel τ 3 (3 - m)) ∧
       (∑ m ∈ Finset.Icc 1 3, docKernel τ 3 (3 - m) = 16) ∧

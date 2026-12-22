@@ -65,10 +65,10 @@ theorem cherednikEigenvalue_apply {K : Type*} [CommRing K] {N : ℕ} (θ : K)
 
 @[grind =]
 theorem cherednikEigenvalue_zero {K : Type*} [CommRing K] {N : ℕ} (θ : K) (i : Fin N) :
-    cherednikEigenvalue θ (0 : Fin N → ℕ) i = -(θ * (i.1 : K)) := by
-  have h1 : #{j : Fin N | j < i ∧ (0 : ℕ) ≤ 0} = i.1 := by
+    cherednikEigenvalue θ (0 : Fin N → ℕ) i = -(θ * (i.val : K)) := by
+  have h1 : #{j : Fin N | j < i ∧ (0 : ℕ) ≤ 0} = i.val := by
     have hsub : (univ.filter (fun j : Fin N ↦ j < i ∧ (0 : ℕ) ≤ 0)).image Fin.val =
-        Finset.range i.1 := by
+        Finset.range i.val := by
       ext a
       simp only [mem_image, mem_filter, mem_univ, true_and, mem_range, Fin.lt_def]
       exact ⟨fun ⟨b, hb, hab⟩ ↦ hab ▸ hb.1,
@@ -100,7 +100,7 @@ private lemma cherednikRank_eq {N : ℕ} (η : Fin N → ℕ) (i : Fin N) :
     exact lt_asymm hj1.1 hj2.1
 
 private lemma cherednikRank_sortDesc {N : ℕ} (η : Fin N → ℕ) (k : Fin N) :
-    cherednikRank η (Tuple.sortDesc η k) = k.1 := by
+    cherednikRank η (Tuple.sortDesc η k) = k.val := by
   let σ := Tuple.sortDesc η
   have hdesc := Tuple.eq_sortDesc_iff.mp (rfl : σ = Tuple.sortDesc η)
   have hanti : Antitone (η ∘ σ) := hdesc.1
@@ -125,7 +125,7 @@ private lemma cherednikRank_sortDesc {N : ℕ} (η : Fin N → ℕ) (k : Fin N) 
       · exact Or.inl hlt
       · exact Or.inr ⟨heqv, lt_of_le_of_ne (hstab ht.le heqv.symm) (σ.injective.ne ht.ne)⟩
   rw [hcard]
-  have hsub : (univ.filter (fun t : Fin N ↦ t < k)).image Fin.val = Finset.range k.1 := by
+  have hsub : (univ.filter (fun t : Fin N ↦ t < k)).image Fin.val = Finset.range k.val := by
     ext a
     simp only [mem_image, mem_filter, mem_univ, true_and, mem_range, Fin.lt_def]
     exact ⟨fun ⟨b, hb, hab⟩ ↦ hab ▸ hb, fun ha ↦ ⟨⟨a, lt_trans ha k.isLt⟩, ha, rfl⟩⟩
@@ -134,7 +134,7 @@ private lemma cherednikRank_sortDesc {N : ℕ} (η : Fin N → ℕ) (k : Fin N) 
 private lemma cherednikEigenvalue_sortDesc {K : Type*} [CommRing K] {N : ℕ} (θ : K)
     (η : Fin N → ℕ) (k : Fin N) :
     cherednikEigenvalue θ η (Tuple.sortDesc η k) =
-      (η (Tuple.sortDesc η k) : K) - θ * (k.1 : K) := by
+      (η (Tuple.sortDesc η k) : K) - θ * (k.val : K) := by
   rw [cherednikEigenvalue_apply, cherednikRank_eq, cherednikRank_sortDesc]
 
 /-- Injectivity of the Cherednik spectral vector $\eta \mapsto \bar{\eta}$ for $\theta > 0$. -/
@@ -148,14 +148,14 @@ theorem cherednikEigenvalue_injective {K : Type*} [CommRing K] [LinearOrder K]
     simp only [u, cherednikEigenvalue_sortDesc]
     have hle : (η (Tuple.sortDesc η b) : K) ≤ (η (Tuple.sortDesc η a) : K) :=
       Nat.cast_le.mpr ((Tuple.antitone_sortDesc η) hab.le)
-    have hlt : θ * (a.1 : K) < θ * (b.1 : K) :=
+    have hlt : θ * (a.val : K) < θ * (b.val : K) :=
       mul_lt_mul_of_pos_left (Nat.cast_lt.mpr (Fin.lt_def.mp hab)) hθ
     linarith
   have hv_strict : StrictAnti v := fun a b hab ↦ by
     simp only [v, cherednikEigenvalue_sortDesc]
     have hle : (μ (Tuple.sortDesc μ b) : K) ≤ (μ (Tuple.sortDesc μ a) : K) :=
       Nat.cast_le.mpr ((Tuple.antitone_sortDesc μ) hab.le)
-    have hlt : θ * (a.1 : K) < θ * (b.1 : K) :=
+    have hlt : θ * (a.val : K) < θ * (b.val : K) :=
       mul_lt_mul_of_pos_left (Nat.cast_lt.mpr (Fin.lt_def.mp hab)) hθ
     linarith
   have huv_eq : u = v := by
@@ -192,11 +192,11 @@ theorem cherednikEigenvalue_injective {K : Type*} [CommRing K] [LinearOrder K]
 /-- Swapping two adjacent indices $i, i+1$ with $\eta_i \neq \eta_{i+1}$ permutes the
 Cherednik eigenvalues identically. -/
 theorem cherednikEigenvalue_adjSwap {K : Type*} [CommRing K] {N : ℕ} (θ : K)
-    (η : Fin N → ℕ) (i : Fin N) (hi : i.1 + 1 < N) (hne : η i ≠ η ⟨i.1 + 1, hi⟩)
+    (η : Fin N → ℕ) (i : Fin N) (hi : i.val + 1 < N) (hne : η i ≠ η ⟨i.val + 1, hi⟩)
     (k : Fin N) :
-    cherednikEigenvalue θ (η ∘ Equiv.swap i ⟨i.1 + 1, hi⟩) k =
-      cherednikEigenvalue θ η (Equiv.swap i ⟨i.1 + 1, hi⟩ k) := by
-  let i' : Fin N := ⟨i.1 + 1, hi⟩
+    cherednikEigenvalue θ (η ∘ Equiv.swap i ⟨i.val + 1, hi⟩) k =
+      cherednikEigenvalue θ η (Equiv.swap i ⟨i.val + 1, hi⟩ k) := by
+  let i' : Fin N := ⟨i.val + 1, hi⟩
   let s := Equiv.swap i i'
   rw [cherednikEigenvalue_apply, cherednikEigenvalue_apply, cherednikRank_eq, cherednikRank_eq]
   congr 3
@@ -214,7 +214,7 @@ theorem cherednikEigenvalue_adjSwap {K : Type*} [CommRing K] {N : ℕ} (θ : K)
         have hji : j ≠ i := Fin.ne_of_val_ne (Fin.lt_def.mp hjk).ne
         rw [hsi, Equiv.swap_apply_of_ne_of_ne hji hji']
         exact Fin.lt_def.mpr (by
-          change j.1 < i.1 + 1
+          change j.val < i.val + 1
           exact lt_trans (Fin.lt_def.mp hjk) (Nat.lt_succ_self _))
       · by_cases hki' : k = i'
         · rw [hki'] at heq hjk ⊢
@@ -224,20 +224,20 @@ theorem cherednikEigenvalue_adjSwap {K : Type*} [CommRing K] {N : ℕ} (θ : K)
           have hji' : j ≠ i' := Fin.ne_of_val_ne (Fin.lt_def.mp hjk).ne
           rw [hsi', Equiv.swap_apply_of_ne_of_ne hji hji']
           exact Fin.lt_def.mpr (by
-            have hlt' : j.1 < i.1 + 1 := Fin.lt_def.mp hjk
-            have hne' : j.1 ≠ i.1 := fun h ↦ hji (Fin.ext h)
+            have hlt' : j.val < i.val + 1 := Fin.lt_def.mp hjk
+            have hne' : j.val ≠ i.val := fun h ↦ hji (Fin.ext h)
             omega)
         · have hsk : s k = k := Equiv.swap_apply_of_ne_of_ne hki hki'
           rw [hsk]
           by_cases hji : j = i
           · rw [hji, Equiv.swap_apply_left]
             exact Fin.lt_def.mpr (by
-              have : i.1 < k.1 := Fin.lt_def.mp (hji ▸ hjk)
-              have : k.1 ≠ i.1 + 1 := fun h ↦ hki' (Fin.ext h)
-              change i.1 + 1 < k.1; omega)
+              have : i.val < k.val := Fin.lt_def.mp (hji ▸ hjk)
+              have : k.val ≠ i.val + 1 := fun h ↦ hki' (Fin.ext h)
+              change i.val + 1 < k.val; omega)
           · by_cases hji' : j = i'
             · rw [hji', Equiv.swap_apply_right]
-              exact lt_trans (Fin.lt_def.mpr (by change i.1 < i.1 + 1; omega)) (hji' ▸ hjk)
+              exact lt_trans (Fin.lt_def.mpr (by change i.val < i.val + 1; omega)) (hji' ▸ hjk)
             · rwa [Equiv.swap_apply_of_ne_of_ne hji hji']
   · simp only [mem_filter, mem_univ, true_and, Function.comp_apply] at ht ⊢
     refine ⟨s t, ?_, Equiv.swap_apply_self i i' t⟩
@@ -254,8 +254,8 @@ theorem cherednikEigenvalue_adjSwap {K : Type*} [CommRing K] {N : ℕ} (θ : K)
         have hti' : t ≠ i' := Fin.ne_of_val_ne (Fin.lt_def.mp htk).ne
         rw [Equiv.swap_apply_of_ne_of_ne hti hti']
         exact Fin.lt_def.mpr (by
-          have hlt' : t.1 < i.1 + 1 := Fin.lt_def.mp htk
-          have hne' : t.1 ≠ i.1 := fun h ↦ hti (Fin.ext h)
+          have hlt' : t.val < i.val + 1 := Fin.lt_def.mp htk
+          have hne' : t.val ≠ i.val := fun h ↦ hti (Fin.ext h)
           omega)
       · by_cases hki' : k = i'
         · rw [hki'] at heq htk ⊢
@@ -265,19 +265,19 @@ theorem cherednikEigenvalue_adjSwap {K : Type*} [CommRing K] {N : ℕ} (θ : K)
             intro h; rw [h] at heq; exact hne heq
           have hti : t ≠ i := Fin.ne_of_val_ne (Fin.lt_def.mp htk).ne
           rw [Equiv.swap_apply_of_ne_of_ne hti hti']
-          exact lt_trans htk (Fin.lt_def.mpr (Nat.lt_succ_self i.1))
+          exact lt_trans htk (Fin.lt_def.mpr (Nat.lt_succ_self i.val))
         · have hsk : s k = k := Equiv.swap_apply_of_ne_of_ne hki hki'
           rw [hsk] at heq htk
           by_cases hti : t = i
           · rw [hti, Equiv.swap_apply_left]
             exact Fin.lt_def.mpr (by
-              have : i.1 < k.1 := Fin.lt_def.mp (hti ▸ htk)
-              have : k.1 ≠ i.1 + 1 := fun h ↦ hki' (Fin.ext h)
-              change i.1 + 1 < k.1; omega)
+              have : i.val < k.val := Fin.lt_def.mp (hti ▸ htk)
+              have : k.val ≠ i.val + 1 := fun h ↦ hki' (Fin.ext h)
+              change i.val + 1 < k.val; omega)
           · by_cases hti' : t = i'
             · rw [hti', Equiv.swap_apply_right]
               exact Fin.lt_def.mpr (by
-                have hlt' : i.1 + 1 < k.1 := Fin.lt_def.mp (hti' ▸ htk)
+                have hlt' : i.val + 1 < k.val := Fin.lt_def.mp (hti' ▸ htk)
                 omega)
             · rwa [Equiv.swap_apply_of_ne_of_ne hti hti']
 
@@ -285,9 +285,9 @@ theorem cherednikEigenvalue_adjSwap {K : Type*} [CommRing K] {N : ℕ} (θ : K)
 then $\bar{\eta}_{i+1} - \bar{\eta}_i \ge 1 + \theta$. -/
 theorem cherednikEigenvalue_succ_sub_ge {K : Type*} [CommRing K] [LinearOrder K]
     [IsStrictOrderedRing K] {N : ℕ} {θ : K} (hθ : 0 ≤ θ) (η : Fin N → ℕ)
-    (i : Fin N) (hi : i.1 + 1 < N) (hlt : η i < η ⟨i.1 + 1, hi⟩) :
-    1 + θ ≤ cherednikEigenvalue θ η ⟨i.1 + 1, hi⟩ - cherednikEigenvalue θ η i := by
-  let i' : Fin N := ⟨i.1 + 1, hi⟩
+    (i : Fin N) (hi : i.val + 1 < N) (hlt : η i < η ⟨i.val + 1, hi⟩) :
+    1 + θ ≤ cherednikEigenvalue θ η ⟨i.val + 1, hi⟩ - cherednikEigenvalue θ η i := by
+  let i' : Fin N := ⟨i.val + 1, hi⟩
   have hlt' : η i < η i' := hlt
   have hsub : #{j : Fin N | η i' < η j ∨ (η i' = η j ∧ j < i')} + 1 ≤
       #{j : Fin N | η i < η j ∨ (η i = η j ∧ j < i)} := by
@@ -326,12 +326,12 @@ theorem knopSahiComp_of_ne_last {N : ℕ} [NeZero N] (η : Fin N → ℕ) {k : F
 
 /-- Spectral shift under `knopSahiComp` for $i + 1 < N$. -/
 theorem cherednikEigenvalue_knopSahi_lt {K : Type*} [CommRing K] {N : ℕ} [NeZero N]
-    (θ : K) (η : Fin N → ℕ) (i : Fin N) (hi : i.1 + 1 < N) :
+    (θ : K) (η : Fin N → ℕ) (i : Fin N) (hi : i.val + 1 < N) :
     cherednikEigenvalue θ (knopSahiComp η) i =
-      cherednikEigenvalue θ η ⟨i.1 + 1, hi⟩ := by
+      cherednikEigenvalue θ η ⟨i.val + 1, hi⟩ := by
   let last : Fin N := ⟨N - 1, Nat.sub_lt (NeZero.pos N) zero_lt_one⟩
-  let i' : Fin N := ⟨i.1 + 1, hi⟩
-  have hilast : i ≠ last := Fin.ne_of_val_ne (by change i.1 ≠ N - 1; omega)
+  let i' : Fin N := ⟨i.val + 1, hi⟩
+  have hilast : i ≠ last := Fin.ne_of_val_ne (by change i.val ≠ N - 1; omega)
   have hi_eq : knopSahiComp η i = η i' := by
     simp only [knopSahiComp, last, hilast, ↓reduceIte]
     congr 1
@@ -355,7 +355,7 @@ theorem cherednikEigenvalue_knopSahi_lt {K : Type*} [CommRing K] {N : ℕ} [NeZe
         have hjv : knopSahiComp η last = η 0 + 1 := by simp [knopSahiComp, last]
         rw [hjv] at hj
         have h0i' : (0 : Fin N) < i' := Fin.lt_def.mpr (by simp [i'])
-        have hnot_li : ¬ last < i := not_lt_of_ge (Fin.le_def.mpr (by change i.1 ≤ N - 1; omega))
+        have hnot_li : ¬ last < i := not_lt_of_ge (Fin.le_def.mpr (by change i.val ≤ N - 1; omega))
         have hle : η i' ≤ η 0 := by
           rcases hj with h | ⟨h, hli⟩
           · omega
@@ -363,9 +363,9 @@ theorem cherednikEigenvalue_knopSahi_lt {K : Type*} [CommRing K] {N : ℕ} [NeZe
         rcases hle.lt_or_eq with hlt | heq
         · exact Or.inl hlt
         · exact Or.inr ⟨heq, h0i'⟩
-      · have hjlt : j.1 + 1 < N := by
+      · have hjlt : j.val + 1 < N := by
           have := j.isLt
-          have : j.1 ≠ N - 1 := fun h ↦ hjlast (Fin.ext h)
+          have : j.val ≠ N - 1 := fun h ↦ hjlast (Fin.ext h)
           omega
         have hjv : knopSahiComp η j = η (j + 1) := by simp [knopSahiComp, last, hjlast]
         rw [hjv] at hj
@@ -387,11 +387,11 @@ theorem cherednikEigenvalue_knopSahi_lt {K : Type*} [CommRing K] {N : ℕ} [NeZe
             Nat.mod_eq_of_lt (Nat.sub_lt (NeZero.pos N) zero_lt_one)]
         rw [h01]
         have hjv : knopSahiComp η last = η 0 + 1 := by simp [knopSahiComp, last]
-        have hil : i < last := Fin.lt_def.mpr (by change i.1 < N - 1; omega)
+        have hil : i < last := Fin.lt_def.mpr (by change i.val < N - 1; omega)
         rw [hjv]
         have hle : η i' ≤ η 0 := by rcases ht with h | ⟨h, _⟩ <;> omega
         omega
-      · have htpos : 0 < t.1 := Nat.pos_of_ne_zero (Fin.val_ne_of_ne ht0)
+      · have htpos : 0 < t.val := Nat.pos_of_ne_zero (Fin.val_ne_of_ne ht0)
         have ht1_ne : t - 1 ≠ last := by
           intro h
           have hv := congrArg Fin.val h
@@ -411,7 +411,7 @@ theorem cherednikEigenvalue_knopSahi_lt {K : Type*} [CommRing K] {N : ℕ} [NeZe
           rw [Fin.coe_sub_iff_le.mpr (Fin.le_def.mpr (by
             rw [Fin.val_one', Nat.mod_eq_of_lt h1]; omega)),
             Fin.val_one', Nat.mod_eq_of_lt h1]
-          have : t.1 < i.1 + 1 := Fin.lt_def.mp hti'
+          have : t.val < i.val + 1 := Fin.lt_def.mp hti'
           omega
   rw [cherednikEigenvalue_apply, cherednikEigenvalue_apply, cherednikRank_eq, cherednikRank_eq,
     hi_eq, hrank]
@@ -438,7 +438,7 @@ theorem cherednikEigenvalue_knopSahi_last {K : Type*} [CommRing K] {N : ℕ} [Ne
         · exact h
         · exact absurd ht0 (Fin.not_lt_zero _)
       have ht0 : t ≠ 0 := fun h ↦ by subst h; exact lt_irrefl _ hlt
-      have htpos : 0 < t.1 := Nat.pos_of_ne_zero (Fin.val_ne_of_ne ht0)
+      have htpos : 0 < t.val := Nat.pos_of_ne_zero (Fin.val_ne_of_ne ht0)
       have h1 : 1 < N := lt_of_le_of_lt htpos t.isLt
       have ht1_ne : t - 1 ≠ last := by
         intro h
@@ -455,7 +455,7 @@ theorem cherednikEigenvalue_knopSahi_last {K : Type*} [CommRing K] {N : ℕ} [Ne
       have hle : η 0 + 1 ≤ η t := hlt
       rcases hle.lt_or_eq with hgt | heq
       · exact Or.inl hgt
-      · exact Or.inr ⟨heq, lt_of_le_of_ne (Fin.le_def.mpr (by change (t - 1).1 ≤ N - 1; omega))
+      · exact Or.inr ⟨heq, lt_of_le_of_ne (Fin.le_def.mpr (by change (t - 1).val ≤ N - 1; omega))
           ht1_ne⟩
   rw [cherednikEigenvalue_apply, cherednikEigenvalue_apply, cherednikRank_eq, cherednikRank_eq,
     hlast_val, hrank]

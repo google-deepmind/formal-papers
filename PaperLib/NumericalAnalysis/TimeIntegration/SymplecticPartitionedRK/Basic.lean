@@ -22,6 +22,11 @@ order conditions up to order 4.
   `ButcherTableau.sum_weights_mul_nodes_mul_adjoint_nodes_eq`,
   `ButcherTableau.isOCPOrderThree_iff_hasEqualAdjointNodes`,
   `ButcherTableau.isOCPOrderFour_of_isSymplecticTableau`.
+
+## References
+
+* Zuodi Xie, Tieqiang Gang, *Discrete LQR and ILQR methods based on high order Runge-Kutta
+  methods*, arXiv:2112.15261 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

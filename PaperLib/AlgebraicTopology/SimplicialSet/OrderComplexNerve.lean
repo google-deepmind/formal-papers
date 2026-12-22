@@ -51,6 +51,11 @@ via edgewise subdivision.
 - `AbstractSimplicialComplex.exists_edgewise_simplicial_approximation`: classical simplicial
   approximation theorem for continuous maps between realizations of finite abstract simplicial
   complexes, using edgewise subdivisions.
+
+## References
+
+* Oren Ben-Bassat, *On a Conjecture of Fiedorowicz*, arXiv:2610.38760 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -82,7 +87,7 @@ instance instFinite (P : Type u) [PartialOrder P] [_root_.Finite P] : (nerve P).
       simpa using Fintype.card_le_of_injective s.obj hinj
     omega
   refine SSet.finite_of_hasDimensionLT (nerve P) (Fintype.card P) fun i _ ↦ ?_
-  refine _root_.Finite.of_injective (fun s : (nerve P).nonDegenerate i ↦ s.1.obj) ?_
+  refine _root_.Finite.of_injective (fun s : (nerve P).nonDegenerate i ↦ s.val.obj) ?_
   intro s t hst
   exact Subtype.ext (nerve.ext_of_isThin hst)
 
@@ -109,11 +114,12 @@ private def simplexToOrderComplex [DecidableEq P] {n : ℕ} (c : (nerve P) _⦋n
       Realization (TauCeti.AbstractSimplicialComplex.orderComplex P)) :=
   let σ : Face (TauCeti.AbstractSimplicialComplex.orderComplex P) :=
     ⟨Finset.univ.image c.obj, image_obj_mem_orderComplex c⟩
-  let g : Fin (n + 1) → σ.1 := fun i ↦ ⟨c.obj i, Finset.mem_image_of_mem c.obj (Finset.mem_univ i)⟩
+  let g : Fin (n + 1) → σ.val :=
+    fun i ↦ ⟨c.obj i, Finset.mem_image_of_mem c.obj (Finset.mem_univ i)⟩
   ⟨fun w ↦ faceInclusion (TauCeti.AbstractSimplicialComplex.orderComplex P) σ
-      ((Finset.standardSimplexHomeomorph σ.1).symm (w.map g)),
+      ((Finset.standardSimplexHomeomorph σ.val).symm (w.map g)),
     (continuous_faceInclusion _ σ).comp
-      ((Finset.standardSimplexHomeomorph σ.1).symm.continuous.comp
+      ((Finset.standardSimplexHomeomorph σ.val).symm.continuous.comp
         (StdSimplex.continuous_map ℝ g))⟩
 
 private lemma simplexToOrderComplex_val [DecidableEq P] {n : ℕ} (c : (nerve P) _⦋n⦌)
@@ -186,18 +192,18 @@ private lemma toOrderComplexHom_toTopObjMk_val {n : ℕ} (c : (nerve P) _⦋n⦌
 
 /-- Increasing enumeration `Fin ((σ.1.card - 1) + 1) ≃o σ.1` of a face of `orderComplex P`. -/
 private def faceOrderIso (σ : Face (TauCeti.AbstractSimplicialComplex.orderComplex P)) :
-    Fin ((σ.1.card - 1) + 1) ≃o σ.1 := by
+    Fin ((σ.val.card - 1) + 1) ≃o σ.val := by
   classical
-  have hσ := TauCeti.AbstractSimplicialComplex.mem_orderComplex_iff.mp σ.2
-  have hlt : IsChain (· < ·) (σ.1 : Set P) := by
+  have hσ := TauCeti.AbstractSimplicialComplex.mem_orderComplex_iff.mp σ.property
+  have hlt : IsChain (· < ·) (σ.val : Set P) := by
     intro a ha b hb hne
     rcases hσ.2 ha hb hne with h | h
     · exact Or.inl (lt_of_le_of_ne h hne)
     · exact Or.inr (lt_of_le_of_ne h hne.symm)
-  let _ : LinearOrder σ.1 := hlt.linearOrder
-  have hcard : (Finset.univ : Finset σ.1).card = (σ.1.card - 1) + 1 := by
+  let _ : LinearOrder σ.val := hlt.linearOrder
+  have hcard : (Finset.univ : Finset σ.val).card = (σ.val.card - 1) + 1 := by
     rw [Finset.card_univ, Fintype.card_coe, Nat.sub_add_cancel (Finset.card_pos.mpr hσ.1)]
-  refine ((Finset.univ : Finset σ.1).orderIsoOfFin hcard).trans
+  refine ((Finset.univ : Finset σ.val).orderIsoOfFin hcard).trans
     { toFun := Subtype.val
       invFun := fun a ↦ ⟨a, Finset.mem_univ a⟩
       left_inv := fun _ ↦ rfl
@@ -206,33 +212,33 @@ private def faceOrderIso (σ : Face (TauCeti.AbstractSimplicialComplex.orderComp
 
 /-- The nondegenerate simplex of `nerve P` corresponding to a face `σ` of `orderComplex P`. -/
 private def faceSimplex (σ : Face (TauCeti.AbstractSimplicialComplex.orderComplex P)) :
-    (nerve P) _⦋σ.1.card - 1⦌ :=
+    (nerve P) _⦋σ.val.card - 1⦌ :=
   (OrderHom.monotone
-    { toFun := fun i ↦ (faceOrderIso σ i).1
+    { toFun := fun i ↦ (faceOrderIso σ i).val
       monotone' := fun _ _ h ↦ (faceOrderIso σ).monotone h }).functor
 
 private lemma faceSimplex_obj (σ : Face (TauCeti.AbstractSimplicialComplex.orderComplex P))
-    (i : Fin ((σ.1.card - 1) + 1)) :
-    (faceSimplex σ).obj i = (faceOrderIso σ i).1 :=
+    (i : Fin ((σ.val.card - 1) + 1)) :
+    (faceSimplex σ).obj i = (faceOrderIso σ i).val :=
   rfl
 
 /-- Continuous map on a single closed simplex `StandardSimplex σ.1` into `|nerve P|`. -/
 private def faceToTop (σ : Face (TauCeti.AbstractSimplicialComplex.orderComplex P)) :
-    StandardSimplex σ.1 → |nerve P| :=
+    StandardSimplex σ.val → |nerve P| :=
   fun x ↦ SSet.toTopObjMk (faceSimplex σ)
-    ((Finset.standardSimplexHomeomorph σ.1 x).map (faceOrderIso σ).symm)
+    ((Finset.standardSimplexHomeomorph σ.val x).map (faceOrderIso σ).symm)
 
 private lemma continuous_faceToTop (σ : Face (TauCeti.AbstractSimplicialComplex.orderComplex P)) :
     Continuous (faceToTop σ) :=
   (SSet.continuous_toTopObjMk (faceSimplex σ)).comp
     ((StdSimplex.continuous_map ℝ (faceOrderIso σ).symm).comp
-      (Finset.standardSimplexHomeomorph σ.1).continuous)
+      (Finset.standardSimplexHomeomorph σ.val).continuous)
 
 /-- Pushing the weights of `faceToTop σ x` forward along `faceSimplex σ` recovers `x.1`. -/
 private lemma mapDomain_faceToTop_weights
-    (σ : Face (TauCeti.AbstractSimplicialComplex.orderComplex P)) (x : StandardSimplex σ.1) :
+    (σ : Face (TauCeti.AbstractSimplicialComplex.orderComplex P)) (x : StandardSimplex σ.val) :
     Finsupp.mapDomain (faceSimplex σ).obj
-      ((Finset.standardSimplexHomeomorph σ.1 x).map (faceOrderIso σ).symm).weights = x.1 := by
+      ((Finset.standardSimplexHomeomorph σ.val x).map (faceOrderIso σ).symm).weights = x.val := by
   rw [StdSimplex.weights_map, ← Finsupp.mapDomain_comp]
   have hcomp : (faceSimplex σ).obj ∘ (faceOrderIso σ).symm = Subtype.val := by
     funext a
@@ -242,28 +248,29 @@ private lemma mapDomain_faceToTop_weights
 /-- Compatibility of `faceToTop` under face inclusions `τ ⊆ σ`. -/
 private lemma faceToTop_eq_of_subset
     {τ σ : Face (TauCeti.AbstractSimplicialComplex.orderComplex P)}
-    (hsub : τ.1 ⊆ σ.1) (x : StandardSimplex τ.1) (y : StandardSimplex σ.1)
-    (hxy : x.1 = y.1) :
+    (hsub : τ.val ⊆ σ.val) (x : StandardSimplex τ.val) (y : StandardSimplex σ.val)
+    (hxy : x.val = y.val) :
     faceToTop τ x = faceToTop σ y := by
-  let θ : ⦋τ.1.card - 1⦌ ⟶ ⦋σ.1.card - 1⦌ :=
+  let θ : ⦋τ.val.card - 1⦌ ⟶ ⦋σ.val.card - 1⦌ :=
     SimplexCategory.Hom.mk
-      { toFun := fun i ↦ (faceOrderIso σ).symm ⟨(faceOrderIso τ i).1, hsub (faceOrderIso τ i).2⟩
+      { toFun := fun i ↦ (faceOrderIso σ).symm ⟨(faceOrderIso τ i).val,
+        hsub (faceOrderIso τ i).property⟩
         monotone' := fun i j hij ↦ by
-          have hle : (faceOrderIso τ i).1 ≤ (faceOrderIso τ j).1 :=
+          have hle : (faceOrderIso τ i).val ≤ (faceOrderIso τ j).val :=
             (faceOrderIso τ).monotone hij
           exact (faceOrderIso σ).symm.monotone
-            (show (⟨(faceOrderIso τ i).1, _⟩ : σ.1) ≤ _ from hle) }
-  have hθ (i : Fin ((τ.1.card - 1) + 1)) : (faceSimplex σ).obj (θ i) = (faceSimplex τ).obj i := by
-    change (faceOrderIso σ ((faceOrderIso σ).symm ⟨(faceOrderIso τ i).1, _⟩)).1 =
-      (faceOrderIso τ i).1
+            (show (⟨(faceOrderIso τ i).val, _⟩ : σ.val) ≤ _ from hle) }
+  have hθ (i : Fin ((τ.val.card - 1) + 1)) : (faceSimplex σ).obj (θ i) = (faceSimplex τ).obj i := by
+    change (faceOrderIso σ ((faceOrderIso σ).symm ⟨(faceOrderIso τ i).val, _⟩)).val =
+      (faceOrderIso τ i).val
     rw [OrderIso.apply_symm_apply]
   have hmap : (nerve P).map θ.op (faceSimplex σ) = faceSimplex τ := by
     apply nerve.ext_of_isThin
     funext i
     exact hθ i
   have hweights :
-      StdSimplex.map θ ((Finset.standardSimplexHomeomorph τ.1 x).map (faceOrderIso τ).symm) =
-        (Finset.standardSimplexHomeomorph σ.1 y).map (faceOrderIso σ).symm := by
+      StdSimplex.map θ ((Finset.standardSimplexHomeomorph τ.val x).map (faceOrderIso τ).symm) =
+        (Finset.standardSimplexHomeomorph σ.val y).map (faceOrderIso σ).symm := by
     apply StdSimplex.ext
     have hinj : Function.Injective (faceSimplex σ).obj :=
       Subtype.val_injective.comp (faceOrderIso σ).injective
@@ -278,10 +285,10 @@ variable (P) in
 /-- The inverse map `Realization (orderComplex P) → |nerve P|`, defined via each point's carrier. -/
 private def fromOrderComplexFun
     (z : Realization (TauCeti.AbstractSimplicialComplex.orderComplex P)) : |nerve P| :=
-  faceToTop (carrier _ z) ⟨z.1, mem_convexHull_carrier _ z⟩
+  faceToTop (carrier _ z) ⟨z.val, mem_convexHull_carrier _ z⟩
 
 private lemma fromOrderComplexFun_faceInclusion
-    (σ : Face (TauCeti.AbstractSimplicialComplex.orderComplex P)) (x : StandardSimplex σ.1) :
+    (σ : Face (TauCeti.AbstractSimplicialComplex.orderComplex P)) (x : StandardSimplex σ.val) :
     fromOrderComplexFun P (faceInclusion _ σ x) = faceToTop σ x :=
   faceToTop_eq_of_subset
     (by
@@ -313,10 +320,10 @@ def toTopOrderComplexHomeomorph :
         SSet.toTopObjMk c w
       let σ : Face (TauCeti.AbstractSimplicialComplex.orderComplex P) :=
         ⟨Finset.univ.image c.obj, image_obj_mem_orderComplex c⟩
-      let x : StandardSimplex σ.1 :=
-        (Finset.standardSimplexHomeomorph σ.1).symm
+      let x : StandardSimplex σ.val :=
+        (Finset.standardSimplexHomeomorph σ.val).symm
           (w.map fun i ↦ ⟨c.obj i, Finset.mem_image_of_mem c.obj (Finset.mem_univ i)⟩)
-      have hx_val : x.1 = Finsupp.mapDomain c.obj w.weights := by
+      have hx_val : x.val = Finsupp.mapDomain c.obj w.weights := by
         simp only [x, Finset.standardSimplexHomeomorph_symm_val, StdSimplex.weights_map,
           ← Finsupp.mapDomain_comp]
         rfl
@@ -324,15 +331,15 @@ def toTopOrderComplexHomeomorph :
         apply Subtype.ext
         rw [toOrderComplexHom_toTopObjMk_val, faceInclusion_val, hx_val]
       rw [hz, fromOrderComplexFun_faceInclusion]
-      let φ : ⦋n⦌ ⟶ ⦋σ.1.card - 1⦌ :=
+      let φ : ⦋n⦌ ⟶ ⦋σ.val.card - 1⦌ :=
         SimplexCategory.Hom.mk
           { toFun := fun i ↦
               (faceOrderIso σ).symm ⟨c.obj i, Finset.mem_image_of_mem c.obj (Finset.mem_univ i)⟩
             monotone' := fun i j hij ↦
               (faceOrderIso σ).symm.monotone
-                (show (⟨c.obj i, _⟩ : σ.1) ≤ ⟨c.obj j, _⟩ from c.monotone hij) }
+                (show (⟨c.obj i, _⟩ : σ.val) ≤ ⟨c.obj j, _⟩ from c.monotone hij) }
       have hφ (i : Fin (n + 1)) : (faceSimplex σ).obj (φ i) = c.obj i := by
-        change (faceOrderIso σ ((faceOrderIso σ).symm ⟨c.obj i, _⟩)).1 = c.obj i
+        change (faceOrderIso σ ((faceOrderIso σ).symm ⟨c.obj i, _⟩)).val = c.obj i
         rw [OrderIso.apply_symm_apply]
       have hmap : (nerve P).map φ.op (faceSimplex σ) = c := by
         apply nerve.ext_of_isThin
@@ -340,7 +347,7 @@ def toTopOrderComplexHomeomorph :
         exact hφ i
       have hweights :
           StdSimplex.map φ w =
-            (Finset.standardSimplexHomeomorph σ.1 x).map (faceOrderIso σ).symm := by
+            (Finset.standardSimplexHomeomorph σ.val x).map (faceOrderIso σ).symm := by
         apply StdSimplex.ext
         have hinj : Function.Injective (faceSimplex σ).obj :=
           Subtype.val_injective.comp (faceOrderIso σ).injective
@@ -405,35 +412,35 @@ its greatest element in `Q`. -/
 def maxOrderHom :
     Face (TauCeti.AbstractSimplicialComplex.orderComplex Q) →o Q where
   toFun σ :=
-    have hσ := TauCeti.AbstractSimplicialComplex.mem_orderComplex_iff.mp σ.2
-    (hσ.2.exists_isGreatest σ.1.finite_toSet hσ.1).choose
+    have hσ := TauCeti.AbstractSimplicialComplex.mem_orderComplex_iff.mp σ.property
+    (hσ.2.exists_isGreatest σ.val.finite_toSet hσ.1).choose
   monotone' σ τ hστ := by
-    have hσ := TauCeti.AbstractSimplicialComplex.mem_orderComplex_iff.mp σ.2
-    have hτ := TauCeti.AbstractSimplicialComplex.mem_orderComplex_iff.mp τ.2
-    have hgσ := (hσ.2.exists_isGreatest σ.1.finite_toSet hσ.1).choose_spec
-    have hgτ := (hτ.2.exists_isGreatest τ.1.finite_toSet hτ.1).choose_spec
+    have hσ := TauCeti.AbstractSimplicialComplex.mem_orderComplex_iff.mp σ.property
+    have hτ := TauCeti.AbstractSimplicialComplex.mem_orderComplex_iff.mp τ.property
+    have hgσ := (hσ.2.exists_isGreatest σ.val.finite_toSet hσ.1).choose_spec
+    have hgτ := (hτ.2.exists_isGreatest τ.val.finite_toSet hτ.1).choose_spec
     exact hgτ.2 (hστ hgσ.1)
 
 variable {Q}
 
 /-- The greatest element selected by `maxOrderHom Q` belongs to the chain. -/
 theorem maxOrderHom_mem (σ : Face (TauCeti.AbstractSimplicialComplex.orderComplex Q)) :
-    maxOrderHom Q σ ∈ σ.1 := by
-  have hσ := TauCeti.AbstractSimplicialComplex.mem_orderComplex_iff.mp σ.2
-  exact (hσ.2.exists_isGreatest σ.1.finite_toSet hσ.1).choose_spec.1
+    maxOrderHom Q σ ∈ σ.val := by
+  have hσ := TauCeti.AbstractSimplicialComplex.mem_orderComplex_iff.mp σ.property
+  exact (hσ.2.exists_isGreatest σ.val.finite_toSet hσ.1).choose_spec.1
 
 /-- Every element of a chain `σ` is at most `maxOrderHom Q σ`. -/
 theorem le_maxOrderHom {σ : Face (TauCeti.AbstractSimplicialComplex.orderComplex Q)}
-    {q : Q} (hq : q ∈ σ.1) : q ≤ maxOrderHom Q σ := by
-  have hσ := TauCeti.AbstractSimplicialComplex.mem_orderComplex_iff.mp σ.2
-  exact (hσ.2.exists_isGreatest σ.1.finite_toSet hσ.1).choose_spec.2 hq
+    {q : Q} (hq : q ∈ σ.val) : q ≤ maxOrderHom Q σ := by
+  have hσ := TauCeti.AbstractSimplicialComplex.mem_orderComplex_iff.mp σ.property
+  exact (hσ.2.exists_isGreatest σ.val.finite_toSet hσ.1).choose_spec.2 hq
 
 /-- Characterization of `maxOrderHom Q σ` as the unique greatest element of `σ`. -/
 theorem maxOrderHom_eq_of_isGreatest
     {σ : Face (TauCeti.AbstractSimplicialComplex.orderComplex Q)} {q : Q}
-    (hq : IsGreatest (σ.1 : Set Q) q) : maxOrderHom Q σ = q := by
-  have hσ := TauCeti.AbstractSimplicialComplex.mem_orderComplex_iff.mp σ.2
-  exact (hσ.2.exists_isGreatest σ.1.finite_toSet hσ.1).choose_spec.unique hq
+    (hq : IsGreatest (σ.val : Set Q) q) : maxOrderHom Q σ = q := by
+  have hσ := TauCeti.AbstractSimplicialComplex.mem_orderComplex_iff.mp σ.property
+  exact (hσ.2.exists_isGreatest σ.val.finite_toSet hσ.1).choose_spec.unique hq
 
 variable (Q) in
 /-- The simplicial realization of `maxOrderHom Q` is homotopic (via straight-line interpolation in
@@ -453,16 +460,16 @@ theorem homotopic_orderComplexMap_maxOrderHom_barycentricSubdivision [DecidableE
   -- For any chain `ρ` of faces of `B` with greatest face `σ`, both `f₀` and `f₁` send
   -- `StandardSimplex ρ` into `StandardSimplex σ`.
   have hmem_face (ρ : Face (TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision
-      B.toPreAbstractSimplicialComplex)) (σ : Face B) (hmax : ∀ τ ∈ ρ.1, τ ≤ σ)
-      (x : StandardSimplex ρ.1) (t : unitInterval) :
+      B.toPreAbstractSimplicialComplex)) (σ : Face B) (hmax : ∀ τ ∈ ρ.val, τ ≤ σ)
+      (x : StandardSimplex ρ.val) (t : unitInterval) :
       AffineMap.lineMap (f₀ (faceInclusion _ ρ x) : Q →₀ ℝ)
         (f₁ (faceInclusion _ ρ x) : Q →₀ ℝ) (t : ℝ) ∈
-        convexHull ℝ ((fun v : Q ↦ Finsupp.single v (1 : ℝ)) '' (σ.1 : Set Q)) := by
-    refine (convex_convexHull ℝ _).lineMap_mem ?_ ?_ t.2
+        convexHull ℝ ((fun v : Q ↦ Finsupp.single v (1 : ℝ)) '' (σ.val : Set Q)) := by
+    refine (convex_convexHull ℝ _).lineMap_mem ?_ ?_ t.property
     · rw [mem_standardSimplex_iff]
       refine ⟨Realization.nonneg B _, Realization.sum_eq_one B _, ?_⟩
       intro q hq
-      have hval : (f₀ (faceInclusion _ ρ x) : Q →₀ ℝ) = Finsupp.mapDomain (maxOrderHom Q) x.1 :=
+      have hval : (f₀ (faceInclusion _ ρ x) : Q →₀ ℝ) = Finsupp.mapDomain (maxOrderHom Q) x.val :=
         (PreAbstractSimplicialComplex.SimplicialMap.realizationMap_val
           (TauCeti.AbstractSimplicialComplex.orderComplexMap (maxOrderHom Q))
           (faceInclusion _ ρ x)).trans
@@ -480,21 +487,21 @@ theorem homotopic_orderComplexMap_maxOrderHom_barycentricSubdivision [DecidableE
           barycentricSubdivisionRealizationHomeomorph_apply, Function.comp_apply,
           faceInclusion_val] using h1'
       rw [h1x]
-      simpa only [Finset.coe_image] using (barycentricSubdivisionFaceMap B σ hmax x).2
+      simpa only [Finset.coe_image] using (barycentricSubdivisionFaceMap B σ hmax x).property
   have hmem (z : Realization (TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision
       B.toPreAbstractSimplicialComplex)) (t : unitInterval) :
       AffineMap.lineMap (f₀ z : Q →₀ ℝ) (f₁ z : Q →₀ ℝ) (t : ℝ) ∈
         (standardGeometricComplex B).space := by
     let ρ := carrier _ z
-    have hρ := TauCeti.PreAbstractSimplicialComplex.mem_barycentricSubdivision_iff.mp ρ.2
-    obtain ⟨σ, _, hmax⟩ := hρ.2.exists_isGreatest ρ.1.finite_toSet hρ.1
+    have hρ := TauCeti.PreAbstractSimplicialComplex.mem_barycentricSubdivision_iff.mp ρ.property
+    obtain ⟨σ, _, hmax⟩ := hρ.2.exists_isGreatest ρ.val.finite_toSet hρ.1
     rw [mem_realization_iff]
-    refine ⟨σ.1, σ.2, ?_⟩
-    have hz : faceInclusion _ ρ ⟨z.1, mem_convexHull_carrier _ z⟩ = z :=
+    refine ⟨σ.val, σ.property, ?_⟩
+    have hz : faceInclusion _ ρ ⟨z.val, mem_convexHull_carrier _ z⟩ = z :=
       Subtype.ext (faceInclusion_val _ _ _)
     have hch : AffineMap.lineMap (f₀ z : Q →₀ ℝ) (f₁ z : Q →₀ ℝ) (t : ℝ) ∈
-        convexHull ℝ ((fun v : Q ↦ Finsupp.single v (1 : ℝ)) '' (σ.1 : Set Q)) := by
-      simpa only [hz] using hmem_face ρ σ hmax ⟨z.1, mem_convexHull_carrier _ z⟩ t
+        convexHull ℝ ((fun v : Q ↦ Finsupp.single v (1 : ℝ)) '' (σ.val : Set Q)) := by
+      simpa only [hz] using hmem_face ρ σ hmax ⟨z.val, mem_convexHull_carrier _ z⟩ t
     simpa only [Finset.coe_image] using hch
   refine ⟨{
     toFun := fun p ↦ ⟨AffineMap.lineMap (f₀ p.2 : Q →₀ ℝ) (f₁ p.2 : Q →₀ ℝ) (p.1 : ℝ),
@@ -502,9 +509,9 @@ theorem homotopic_orderComplexMap_maxOrderHom_barycentricSubdivision [DecidableE
     continuous_toFun := by
       apply continuous_prod_iff_faceInclusion.mpr
       intro ρ
-      have hρ := TauCeti.PreAbstractSimplicialComplex.mem_barycentricSubdivision_iff.mp ρ.2
-      obtain ⟨σ, _, hmax⟩ := hρ.2.exists_isGreatest ρ.1.finite_toSet hρ.1
-      let g : unitInterval × StandardSimplex ρ.1 → StandardSimplex σ.1 := fun p ↦
+      have hρ := TauCeti.PreAbstractSimplicialComplex.mem_barycentricSubdivision_iff.mp ρ.property
+      obtain ⟨σ, _, hmax⟩ := hρ.2.exists_isGreatest ρ.val.finite_toSet hρ.1
+      let g : unitInterval × StandardSimplex ρ.val → StandardSimplex σ.val := fun p ↦
         ⟨AffineMap.lineMap (f₀ (faceInclusion _ ρ p.2) : Q →₀ ℝ)
           (f₁ (faceInclusion _ ρ p.2) : Q →₀ ℝ) (p.1 : ℝ), by
             simpa only [Finset.coe_image] using hmem_face ρ σ hmax p.2 p.1⟩
@@ -512,21 +519,21 @@ theorem homotopic_orderComplexMap_maxOrderHom_barycentricSubdivision [DecidableE
         apply continuous_induced_rng.mpr
         apply continuous_pi
         intro q
-        have hc₀ : Continuous fun x : StandardSimplex ρ.1 ↦ (f₀ (faceInclusion _ ρ x)).1 q :=
+        have hc₀ : Continuous fun x : StandardSimplex ρ.val ↦ (f₀ (faceInclusion _ ρ x)).val q :=
           ((continuous_apply q).comp (continuous_realization_coe B)).comp
             (f₀.continuous.comp (continuous_faceInclusion _ ρ))
-        have hc₁ : Continuous fun x : StandardSimplex ρ.1 ↦ (f₁ (faceInclusion _ ρ x)).1 q :=
+        have hc₁ : Continuous fun x : StandardSimplex ρ.val ↦ (f₁ (faceInclusion _ ρ x)).val q :=
           ((continuous_apply q).comp (continuous_realization_coe B)).comp
             (f₁.continuous.comp (continuous_faceInclusion _ ρ))
-        have ht : Continuous fun p : unitInterval × StandardSimplex ρ.1 ↦ (p.1 : ℝ) :=
-          continuous_subtype_val.comp continuous_fst
-        have hlin : Continuous fun p : unitInterval × StandardSimplex ρ.1 ↦
-            (1 - (p.1 : ℝ)) * (f₀ (faceInclusion _ ρ p.2)).1 q +
-              (p.1 : ℝ) * (f₁ (faceInclusion _ ρ p.2)).1 q :=
+        have ht : Continuous fun p : unitInterval × StandardSimplex ρ.val ↦ (p.1 : ℝ) :=
+          continuous_subtypeVal.comp continuous_fst
+        have hlin : Continuous fun p : unitInterval × StandardSimplex ρ.val ↦
+            (1 - (p.1 : ℝ)) * (f₀ (faceInclusion _ ρ p.2)).val q +
+              (p.1 : ℝ) * (f₁ (faceInclusion _ ρ p.2)).val q :=
           ((continuous_const.sub ht).mul (hc₀.comp continuous_snd)).add
             (ht.mul (hc₁.comp continuous_snd))
-        simpa only [Function.comp_def, g, AffineMap.lineMap_apply_module, Finsupp.add_apply,
-          Finsupp.smul_apply, smul_eq_mul] using hlin
+        simpa only [Function.comp_def, g, AffineMap.lineMap_apply_module, add_apply,
+          smul_apply, smul_eq_mul] using hlin
       exact ((continuous_faceInclusion B σ).comp hg).congr fun p ↦
         Subtype.ext (faceInclusion_val B σ (g p))
     map_zero_left := fun z ↦
@@ -589,13 +596,13 @@ theorem exists_edgewise_simplicial_approximation
   have hfinA : A.faces.Finite := Set.toFinite A.faces
   have hfinB : B.faces.Finite := Set.toFinite B.faces
   let eA := A.realizationHomeomorphRange hfinA
-  have _ : CompactSpace (Set.range fun x : Realization A ↦ (x.1 : α → ℝ)) := eA.compactSpace
+  have _ : CompactSpace (Set.range fun x : Realization A ↦ (x.val : α → ℝ)) := eA.compactSpace
   -- Pull the open star cover of `|B|` back to the compact metric coordinate model of `|A|`.
-  let U : β → Set (Set.range fun x : Realization A ↦ (x.1 : α → ℝ)) :=
+  let U : β → Set (Set.range fun x : Realization A ↦ (x.val : α → ℝ)) :=
     fun w ↦ (f ∘ eA.symm) ⁻¹' B.openStarRealization w
   have hUopen : ∀ w, IsOpen (U w) := fun w ↦
     (B.isOpen_openStarRealization w).preimage (f.continuous.comp eA.symm.continuous)
-  have hUcov : (Set.univ : Set (Set.range fun x : Realization A ↦ (x.1 : α → ℝ))) ⊆ ⋃ w, U w := by
+  have hUcov : (Set.univ : Set (Set.range fun x : Realization A ↦ (x.val : α → ℝ))) ⊆ ⋃ w, U w := by
     intro p _
     obtain ⟨w, hw⟩ := B.exists_mem_openStarRealization (f (eA.symm p))
     exact Set.mem_iUnion.mpr ⟨w, hw⟩
@@ -621,35 +628,35 @@ theorem exists_edgewise_simplicial_approximation
       coe_realizationHomeomorphRange_apply, coe_realizationHomeomorphRange_apply]
     refine lt_of_le_of_lt ?_ hm_inv
     refine (pi_norm_le_iff_of_nonneg (by positivity)).mpr fun a ↦ ?_
-    have hu : u ∈ x.1.support :=
+    have hu : u ∈ x.val.support :=
       ((A.edgewiseSubdivision m).mem_openStarRealization_iff_mem_support).mp hx
-    have hρ : x.1.support ∈ A.edgewiseSubdivision m := support_mem _ x
-    have hsum1 : ∑ v ∈ x.1.support, x.1 v = 1 := by
+    have hρ : x.val.support ∈ A.edgewiseSubdivision m := support_mem _ x
+    have hsum1 : ∑ v ∈ x.val.support, x.val v = 1 := by
       simpa [Finsupp.sum] using Realization.sum_eq_one _ x
-    have hcoord : (h x).1 a = ∑ v ∈ x.1.support, x.1 v * edgewisePoint v.1 a := by
+    have hcoord : (h x).val a = ∑ v ∈ x.val.support, x.val v * edgewisePoint v.val a := by
       rw [edgewiseSubdivisionRealizationHomeomorph_apply, edgewiseSubdivisionRealizationMap_val,
-        Finsupp.linearCombination_apply, Finsupp.sum, Finset.sum_apply']
-      simp only [Finsupp.smul_apply, smul_eq_mul]
-    have hvert : (h (vertex _ u)).1 a = edgewisePoint u.1 a := by
+        Finsupp.linearCombination_apply, Finsupp.sum, sum_apply]
+      simp only [smul_apply, smul_eq_mul]
+    have hvert : (h (vertex _ u)).val a = edgewisePoint u.val a := by
       rw [edgewiseSubdivisionRealizationHomeomorph_apply, edgewiseSubdivisionRealizationMap_vertex]
     have hdiff :
-        (∑ v ∈ x.1.support, x.1 v * edgewisePoint v.1 a) - edgewisePoint u.1 a =
-          ∑ v ∈ x.1.support, x.1 v * (edgewisePoint v.1 a - edgewisePoint u.1 a) := by
+        (∑ v ∈ x.val.support, x.val v * edgewisePoint v.val a) - edgewisePoint u.val a =
+          ∑ v ∈ x.val.support, x.val v * (edgewisePoint v.val a - edgewisePoint u.val a) := by
       calc
-        (∑ v ∈ x.1.support, x.1 v * edgewisePoint v.1 a) - edgewisePoint u.1 a
-          = (∑ v ∈ x.1.support, x.1 v * edgewisePoint v.1 a) -
-              (∑ v ∈ x.1.support, x.1 v) * edgewisePoint u.1 a := by rw [hsum1, one_mul]
-        _ = (∑ v ∈ x.1.support, x.1 v * edgewisePoint v.1 a) -
-              ∑ v ∈ x.1.support, x.1 v * edgewisePoint u.1 a := by rw [Finset.sum_mul]
-        _ = ∑ v ∈ x.1.support, x.1 v * (edgewisePoint v.1 a - edgewisePoint u.1 a) := by
+        (∑ v ∈ x.val.support, x.val v * edgewisePoint v.val a) - edgewisePoint u.val a
+          = (∑ v ∈ x.val.support, x.val v * edgewisePoint v.val a) -
+              (∑ v ∈ x.val.support, x.val v) * edgewisePoint u.val a := by rw [hsum1, one_mul]
+        _ = (∑ v ∈ x.val.support, x.val v * edgewisePoint v.val a) -
+              ∑ v ∈ x.val.support, x.val v * edgewisePoint u.val a := by rw [Finset.sum_mul]
+        _ = ∑ v ∈ x.val.support, x.val v * (edgewisePoint v.val a - edgewisePoint u.val a) := by
             rw [← Finset.sum_sub_distrib]
             exact Finset.sum_congr rfl fun v _ ↦ by ring
     rw [Pi.sub_apply, hcoord, hvert, Real.norm_eq_abs, hdiff]
     calc
-      |∑ v ∈ x.1.support, x.1 v * (edgewisePoint v.1 a - edgewisePoint u.1 a)|
-        ≤ ∑ v ∈ x.1.support, |x.1 v * (edgewisePoint v.1 a - edgewisePoint u.1 a)| :=
+      |∑ v ∈ x.val.support, x.val v * (edgewisePoint v.val a - edgewisePoint u.val a)|
+        ≤ ∑ v ∈ x.val.support, |x.val v * (edgewisePoint v.val a - edgewisePoint u.val a)| :=
           Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ v ∈ x.1.support, x.1 v * (m : ℝ)⁻¹ := by
+      _ ≤ ∑ v ∈ x.val.support, x.val v * (m : ℝ)⁻¹ := by
           refine Finset.sum_le_sum fun v hv ↦ ?_
           rw [abs_mul, abs_of_nonneg (Realization.nonneg _ x v)]
           refine mul_le_mul_of_nonneg_left ?_ (Realization.nonneg _ x v)
@@ -657,14 +664,14 @@ theorem exists_edgewise_simplicial_approximation
             PreAbstractSimplicialComplex.norm_edgewisePoint_sub_edgewisePoint_le
               (K := A.toPreAbstractSimplicialComplex) hρ hv hu Finset.univ
           have hle := norm_le_pi_norm
-            ((fun i : (Finset.univ : Finset α) ↦ edgewisePoint v.1 i) -
-              fun i : (Finset.univ : Finset α) ↦ edgewisePoint u.1 i)
+            ((fun i : (Finset.univ : Finset α) ↦ edgewisePoint v.val i) -
+              fun i : (Finset.univ : Finset α) ↦ edgewisePoint u.val i)
             ⟨a, Finset.mem_univ a⟩
           simpa only [Pi.sub_apply, Real.norm_eq_abs] using hle.trans hpair
       _ = (m : ℝ)⁻¹ := by rw [← Finset.sum_mul, hsum1, one_mul]
   -- Star condition: `u ∈ x.1.support` implies `φFun u ∈ (f (h x)).1.support`.
   have hstar (u : A.EdgewiseVertex m) (x : Realization (A.edgewiseSubdivision m))
-      (hu : u ∈ x.1.support) : φFun u ∈ (f (h x)).1.support := by
+      (hu : u ∈ x.val.support) : φFun u ∈ (f (h x)).val.support := by
     have hmem : eA (h x) ∈ U (φFun u) :=
       hφFun u (hstar_ball u x
         (((A.edgewiseSubdivision m).mem_openStarRealization_iff_mem_support).mpr hu))
@@ -682,7 +689,7 @@ theorem exists_edgewise_simplicial_approximation
         have hρne : ρ.Nonempty := (PreAbstractSimplicialComplex.mem_edgewiseSubdivision_iff.mp hρ).1
         let b : Realization (A.edgewiseSubdivision m) :=
           faceInclusion _ ⟨ρ, hρ⟩ ⟨faceBarycenter _ ⟨ρ, hρ⟩, faceBarycenter_mem _ ⟨ρ, hρ⟩⟩
-        have hsub : ρ.image φFun ⊆ (f (h b)).1.support := by
+        have hsub : ρ.image φFun ⊆ (f (h b)).val.support := by
           intro w hw
           obtain ⟨u, hu, rfl⟩ := Finset.mem_image.mp hw
           refine hstar u b ?_
@@ -696,10 +703,11 @@ theorem exists_edgewise_simplicial_approximation
       AffineMap.lineMap (φ.realizationMap x : β →₀ ℝ) (f (h x) : β →₀ ℝ) (t : ℝ) ∈
         (standardGeometricComplex B).space := by
     rw [mem_realization_iff]
-    refine ⟨(f (h x)).1.support, support_mem B (f (h x)), ?_⟩
+    refine ⟨(f (h x)).val.support, support_mem B (f (h x)), ?_⟩
     have hch : AffineMap.lineMap (φ.realizationMap x : β →₀ ℝ) (f (h x) : β →₀ ℝ) (t : ℝ) ∈
-        convexHull ℝ ((fun v : β ↦ Finsupp.single v (1 : ℝ)) '' ((f (h x)).1.support : Set β)) := by
-      refine (convex_convexHull ℝ _).lineMap_mem ?_ ?_ t.2
+        convexHull ℝ ((fun v : β ↦ Finsupp.single v (1 : ℝ)) '' ((f (h x)).val.support : Set β))
+          := by
+      refine (convex_convexHull ℝ _).lineMap_mem ?_ ?_ t.property
       · rw [mem_standardSimplex_iff]
         refine ⟨Realization.nonneg B _, Realization.sum_eq_one B _, ?_⟩
         intro w hw
@@ -715,19 +723,19 @@ theorem exists_edgewise_simplicial_approximation
     continuous_toFun := by
       refine (B.isClosedEmbedding_realization_coe hfinB).isEmbedding.continuous_iff.mpr ?_
       refine continuous_pi fun b ↦ ?_
-      have hc₀ : Continuous fun x ↦ (φ.realizationMap x).1 b :=
+      have hc₀ : Continuous fun x ↦ (φ.realizationMap x).val b :=
         ((continuous_apply b).comp (continuous_realization_coe B)).comp φ.realizationMap.continuous
-      have hc₁ : Continuous fun x ↦ (f (h x)).1 b :=
+      have hc₁ : Continuous fun x ↦ (f (h x)).val b :=
         ((continuous_apply b).comp (continuous_realization_coe B)).comp
           (f.continuous.comp h.continuous)
       have ht : Continuous fun p : unitInterval × Realization (A.edgewiseSubdivision m) ↦
-          (p.1 : ℝ) := continuous_subtype_val.comp continuous_fst
+          (p.1 : ℝ) := continuous_subtypeVal.comp continuous_fst
       have hlin : Continuous fun p : unitInterval × Realization (A.edgewiseSubdivision m) ↦
-          (1 - (p.1 : ℝ)) * (φ.realizationMap p.2).1 b + (p.1 : ℝ) * (f (h p.2)).1 b :=
+          (1 - (p.1 : ℝ)) * (φ.realizationMap p.2).val b + (p.1 : ℝ) * (f (h p.2)).val b :=
         ((continuous_const.sub ht).mul (hc₀.comp continuous_snd)).add
           (ht.mul (hc₁.comp continuous_snd))
-      simpa only [Function.comp_def, AffineMap.lineMap_apply_module, Finsupp.add_apply,
-        Finsupp.smul_apply, smul_eq_mul] using hlin
+      simpa only [Function.comp_def, AffineMap.lineMap_apply_module, add_apply,
+        smul_apply, smul_eq_mul] using hlin
     map_zero_left := fun x ↦ Subtype.ext (by simp)
     map_one_left := fun x ↦ Subtype.ext (by simp [h])
   }⟩

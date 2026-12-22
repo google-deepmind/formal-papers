@@ -77,6 +77,9 @@ Concrete algebraic constructions and structural witnesses for Filippov $3$-Lie a
   algebras*, J. Math. Phys. (2010), doi:10.1063/1.3503773.
 * C. Laurent-Gengoux, A. Pichereau, and P. Vanhaecke, *Poisson Structures*, Springer, Berlin
   Heidelberg, 2013, ISBN 9783642310898, doi:10.1007/978-3-642-31090-4.
+* P. Ye. Minaiev, O. O. Pypka, I. V. Shyshenko, *On some relationships between the center and
+  the derived subalgebra in Poisson (2-3)-algebras*, arXiv:2404.17741 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -828,7 +831,7 @@ theorem sectFirstThree_apply (u : Fin 3 → R) :
       funext i; fin_cases i <;> assumption
   { fwd with
     invFun := C.mkQ.comp sectFirstThree
-    left_inv := Quotient.ind' fun x ↦ (Submodule.Quotient.eq C).mpr <|
+    left_inv := Quotient.ind fun x ↦ (Submodule.Quotient.eq C).mpr <|
       (NambuPoissonSubalgebra.mem_toSubmodule _).mpr <| by
       rw [mem_center_iff]
       have h := congrFun (projFirstThree_sectFirstThree (projFirstThree x))
@@ -1029,7 +1032,7 @@ square-zero coordinates of `x.1` vanish. -/
       funext i; fin_cases i <;> assumption
   { fwd with
     invFun := C.mkQ.comp sect
-    left_inv := Quotient.ind' fun x ↦ (Submodule.Quotient.eq C).mpr <|
+    left_inv := Quotient.ind fun x ↦ (Submodule.Quotient.eq C).mpr <|
       (NambuPoissonSubalgebra.mem_toSubmodule _).mpr <| by
       rw [mem_center_iff]
       have h := congrFun (SqZeroDetNambu.projFirstThree_sectFirstThree (proj x))

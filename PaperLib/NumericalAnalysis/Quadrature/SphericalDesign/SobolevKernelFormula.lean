@@ -42,6 +42,8 @@ $s > d / 2$, proved under standard Lean axioms.
 * J. S. Brauchart, E. B. Saff, I. H. Sloan, and R. S. Womersley,
   *QMC designs: optimal order Quasi Monte Carlo integration schemes on the sphere*,
   Math. Comp. **83** (2014), no. 290, 2821–2851, doi:10.1090/S0025-5718-2014-02839-1.
+* Weibo Fu, Guanyang Wang, Jun Yan, *On the Minimax Spherical Designs*, arXiv:2102.04599 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -91,8 +93,8 @@ private lemma modeRep_apply (d N m : ℕ) (u : Fin N → UnitSphere d) (x : Unit
       (N : ℝ)⁻¹ * ∑ i : Fin N,
         (MvPolynomial.zonalHarmonic (σ := Fin (d + 1)) m (u i) : C(UnitSphere d, ℝ)) x := by
   dsimp only [modeRep]
-  simp only [Submodule.coe_smul, Submodule.coe_sum, ContinuousMap.coe_smul,
-    ContinuousMap.coe_sum, Pi.smul_apply, smul_eq_mul, Finset.sum_apply]
+  simp only [Submodule.coe_smul, Submodule.coe_sum, FunLike.coe_smul,
+    FunLike.coe_sum, Pi.smul_apply, smul_eq_mul, Finset.sum_apply]
 
 private lemma norm_sq_equivLp_modeRep (d N m : ℕ) (u : Fin N → UnitSphere d) :
     ‖MvPolynomial.sphericalHarmonicEquivLp (σ := Fin (d + 1)) m (modeRep d N m u)‖ ^ 2 =
@@ -112,7 +114,7 @@ theorem sphereSobolevModeErrorSq_nonneg (d N m : ℕ) (u : Fin N → UnitSphere 
 theorem sphereSobolevModeErrorSq_zero {d N : ℕ} (hN : 1 ≤ N) (u : Fin N → UnitSphere d) :
     sphereSobolevModeErrorSq d N 0 u = 1 := by
   rw [sphereSobolevModeErrorSq_def]
-  simp_rw [MvPolynomial.zonalHarmonic_zero, ContinuousMap.one_apply, Finset.sum_const,
+  simp_rw [MvPolynomial.zonalHarmonic_zero, one_apply, Finset.sum_const,
     Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one]
   have hN_ne : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   field_simp [hN_ne]
@@ -279,7 +281,7 @@ private lemma harmonicPieceSub_zero_apply {d : ℕ} (g : C(UnitSphere d, ℝ)) (
         ContinuousMap.toLp 2 (uniformSphereMeasure (EuclideanSpace ℝ (Fin (d + 1)))) ℝ g⟫ := by
     rw [← MvPolynomial.inner_sphereHarmonicProj_left,
       MvPolynomial.sphereHarmonicProj_of_mem
-        (MvPolynomial.sphericalHarmonicEquivLp (σ := Fin (d + 1)) 0 Z0).2,
+        (MvPolynomial.sphericalHarmonicEquivLp (σ := Fin (d + 1)) 0 Z0).property,
       MvPolynomial.coe_sphericalHarmonicEquivLp_apply]
   rw [h1, h2, h3, L2.inner_def, sphereProbMeasure_def]
   refine integral_congr_ae ?_
@@ -289,7 +291,7 @@ private lemma harmonicPieceSub_zero_apply {d : ℕ} (g : C(UnitSphere d, ℝ)) (
       (p := 2) (𝕜 := ℝ) g] with y hy1 hy2
   rw [hy1, hy2, RCLike.inner_apply, conj_trivial]
   dsimp only [Z0]
-  rw [MvPolynomial.zonalHarmonic_zero, ContinuousMap.one_apply, mul_one]
+  rw [MvPolynomial.zonalHarmonic_zero, one_apply, mul_one]
 
 private lemma integral_harmonic_eq_zero {d m : ℕ} (hm : 1 ≤ m)
     (Y : MvPolynomial.sphericalHarmonicSubmodule (Fin (d + 1)) m) :
@@ -313,7 +315,7 @@ private lemma integral_harmonic_eq_zero {d m : ℕ} (hm : 1 ≤ m)
       (p := 2) (𝕜 := ℝ) (Y : C(UnitSphere d, ℝ))] with y hy1 hy2
   rw [hy1, hy2, RCLike.inner_apply, conj_trivial]
   dsimp only [Z0]
-  rw [MvPolynomial.zonalHarmonic_zero, ContinuousMap.one_apply, mul_one]
+  rw [MvPolynomial.zonalHarmonic_zero, one_apply, mul_one]
 
 private lemma tsum_mul_le_sqrt_mul_one {a b : ℕ → ℝ} {S : ℝ} (hS : 0 ≤ S)
     (ha_nn : ∀ m, 0 ≤ a m) (hb_nn : ∀ m, 0 ≤ b m)
@@ -490,9 +492,9 @@ private lemma partial_sum_le_sphereSobolevWceSq {d N : ℕ} (hd : 1 ≤ d) {s : 
       split_ifs with hmk
       · subst hmk
         rw [MvPolynomial.sphereHarmonicProj_of_mem
-          (MvPolynomial.sphericalHarmonicEquivLp (σ := Fin (d + 1)) m (modeRep d N m u)).2]
+          (MvPolynomial.sphericalHarmonicEquivLp (σ := Fin (d + 1)) m (modeRep d N m u)).property]
       · rw [MvPolynomial.sphereHarmonicProj_of_mem_of_ne (Ne.symm hmk)
-          (MvPolynomial.sphericalHarmonicEquivLp (σ := Fin (d + 1)) m (modeRep d N m u)).2,
+          (MvPolynomial.sphericalHarmonicEquivLp (σ := Fin (d + 1)) m (modeRep d N m u)).property,
           smul_zero]
     simp_rw [hterm, Finset.sum_ite_eq']
   have hG_sob : MvPolynomial.HasSphereSobolev (Fin (d + 1)) s

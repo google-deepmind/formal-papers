@@ -50,6 +50,12 @@ Chebyshev representations:
 - `lucasWhitneyNumber_zero_right`, `lucasWhitneyNumber_one_right`,
   `lucasWhitneyNumber_add_two_add_two`, `lucasWhitneyNumber_symm`: initial values, four-term
   recurrence, and rank symmetry.
+
+## References
+
+* Mark E. AlSukaiti, Nafaa Chbili, *Alexander and Jones Polynomials of weaving 3-braid links and
+  Whitney rank polynomials of Lucas lattice*, arXiv:2303.11398 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -108,7 +114,7 @@ lemma mem_lucasIdealFinset {n : ℕ} (I : LucasLattice n) (x : CrownPoset n) :
 noncomputable instance instFintypeLucasLattice (n : ℕ) : Fintype (LucasLattice n) := by
   classical
   exact Fintype.ofEquiv {s : Finset (CrownPoset n) // IsLowerSet (s : Set (CrownPoset n))}
-    { toFun := fun s ↦ ⟨(s.1 : Set (CrownPoset n)), s.2⟩
+    { toFun := fun s ↦ ⟨(s.val : Set (CrownPoset n)), s.property⟩
       invFun := fun I ↦ ⟨lucasIdealFinset I, fun {x y} hxy hx ↦ by
         rw [Finset.mem_coe, mem_lucasIdealFinset] at hx ⊢
         exact I.lower' hxy hx⟩
@@ -351,7 +357,7 @@ private def pairToLucas (n : ℕ)
       {B : Finset (Fin n) //
         B ⊆ Finset.univ.filter (fun j : Fin n ↦ j ∈ A ∧ cyclicPred n j ∈ A)}) :
     LucasLattice n where
-  carrier := {x : CrownPoset n | Sum.elim (· ∈ p.1) (· ∈ p.2.1) x}
+  carrier := {x : CrownPoset n | Sum.elim (· ∈ p.1) (· ∈ p.2.val) x}
   lower' := by
     intro x y hxy hx
     cases x with
@@ -368,7 +374,7 @@ private def pairToLucas (n : ℕ)
     | inr j =>
       cases y with
       | inl i =>
-        have hj_mem := (Finset.mem_filter.mp (p.2.2 hx)).2
+        have hj_mem := (Finset.mem_filter.mp (p.2.property hx)).2
         rcases hxy with rfl | hmod
         · exact hj_mem.1
         · have hpred : cyclicPred n j = i := (cyclicPred_eq_iff i j).mpr hmod
@@ -401,7 +407,7 @@ private noncomputable def lowerSetEquivPairs (n : ℕ) :
       dsimp only [lucasToPair, pairToLucas]
       simp only [Finset.mem_filter, Finset.mem_univ, true_and]
       rfl
-    have h2 : (lucasToPair n (pairToLucas n ⟨A, B, hB⟩)).2.1 = B := by
+    have h2 : (lucasToPair n (pairToLucas n ⟨A, B, hB⟩)).2.val = B := by
       ext x
       dsimp only [lucasToPair, pairToLucas]
       simp only [Finset.mem_filter, Finset.mem_univ, true_and]
@@ -410,7 +416,7 @@ private noncomputable def lowerSetEquivPairs (n : ℕ) :
     exact (Subtype.heq_iff_coe_eq (fun B' ↦ by rw [h1])).mpr h2
 
 private lemma card_lowerSetEquivPairs {n : ℕ} (I : LucasLattice n) :
-    #(lucasIdealFinset I) = #(lowerSetEquivPairs n I).1 + #(lowerSetEquivPairs n I).2.1 := by
+    #(lucasIdealFinset I) = #(lowerSetEquivPairs n I).1 + #(lowerSetEquivPairs n I).2.val := by
   classical
   let isL : CrownPoset n → Prop := fun
     | Sum.inl _ => True
@@ -586,13 +592,13 @@ theorem trace_lucasTransferMatrix_pow_eq_eval_lucasRankPoly {R : Type*} [CommRin
     simp only [Polynomial.coe_evalRingHom, Polynomial.eval_pow, Polynomial.eval_X,
       card_lowerSetEquivPairs]
     rw [Fintype.sum_equiv (lowerSetEquivPairs (m + 1)) _
-      (fun p ↦ q ^ (#p.1 + #p.2.1)) (fun _ ↦ rfl)]
+      (fun p ↦ q ^ (#p.1 + #p.2.val)) (fun _ ↦ rfl)]
     rw [Fintype.sum_sigma]
     have hsum_A :
         (∑ A : Finset (Fin (m + 1)),
           ∑ B : {B : Finset (Fin (m + 1)) //
             B ⊆ Finset.univ.filter (fun j : Fin (m + 1) ↦ j ∈ A ∧ cyclicPred (m + 1) j ∈ A)},
-            q ^ (#A + #B.1)) =
+            q ^ (#A + #B.val)) =
           ∑ A : Finset (Fin (m + 1)),
             q ^ #A * (1 + q) ^
               #(Finset.univ.filter (fun j : Fin (m + 1) ↦ j ∈ A ∧ cyclicPred (m + 1) j ∈ A)) := by

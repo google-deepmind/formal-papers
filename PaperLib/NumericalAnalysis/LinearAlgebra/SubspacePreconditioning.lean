@@ -6,6 +6,7 @@ public import Mathlib.Data.Matrix.ColumnRowPartitioned
 
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.Frobenius
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # Null-Space Projectors, Block-Row Pseudoinverses, and Subspace Preconditioning
@@ -44,6 +45,11 @@ Frobenius orthogonal-elimination theory over star-ordered fields and `RCLike` sc
   `Matrix.frobenius_norm_sq_rowOrthStep_max_pivot_le`,
   `Matrix.sum_Ico_sq_singularValues_le_frobenius_norm_mul_nullSpaceProj_sq`,
   `Matrix.exists_subspacePrecond_strict_improvement_fin_two`.
+
+## References
+
+* Jamie Haddock, Benjamin Jarman, Chen Yap, *Paving the Way for Consensus: Convergence of Block
+  Gossip Algorithms*, arXiv:2110.14609 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -146,10 +152,9 @@ theorem range_mulVecLin_nullSpaceProj (B : Matrix p n R) :
 theorem rank_nullSpaceProj (B : Matrix p n R) :
     B.nullSpaceProj.rank = Fintype.card n - B.rank := by
   have hsum := B.mulVecLin.finrank_range_add_finrank_ker
-  rw [Module.finrank_pi] at hsum
+  rw [Module.finrank_pi, Matrix.finrank_range_mulVecLin] at hsum
   have hker : B.nullSpaceProj.rank = Module.finrank R (LinearMap.ker B.mulVecLin) := by
-    rw [Matrix.rank, range_mulVecLin_nullSpaceProj]
-  have hB : B.rank = Module.finrank R (LinearMap.range B.mulVecLin) := rfl
+    rw [← Matrix.finrank_range_mulVecLin, range_mulVecLin_nullSpaceProj]
   omega
 
 /-- Algebraic form of the residual projection `A - A * B.pinv * B = A * B.nullSpaceProj`. -/
@@ -350,7 +355,8 @@ theorem rank_fromRows_of_mul_conjTranspose_eq_zero [Finite p] [Finite q]
   rw [← (isMoorePenroseInverse_pinv (fromRows B C)).isInnerInverse.rank_mul_right,
     pinv_mul_fromRows_of_mul_conjTranspose_eq_zero hBC]
   change (P₁ + P₂).rank = B.rank + C.rank
-  rw [Matrix.rank, hfin, ← Matrix.rank, ← Matrix.rank]
+  rw [← Matrix.finrank_range_mulVecLin, hfin, Matrix.finrank_range_mulVecLin,
+    Matrix.finrank_range_mulVecLin]
   exact congrArg₂ (· + ·) (isMoorePenroseInverse_pinv B).isInnerInverse.rank_mul_right
     (isMoorePenroseInverse_pinv C).isInnerInverse.rank_mul_right
 
@@ -497,12 +503,6 @@ private lemma inner_fromRows_toEuclideanLin_self [DecidableEq n] (B : Matrix p n
   simp only [PiLp.inner_apply, toLpLin_apply, fromRows_mulVec, Fintype.sum_sum_type,
     Sum.elim_inl, Sum.elim_inr]
 
-private lemma rank_pos_iff_ne_zero_of_rclike {m : Type*} (M : Matrix m n 𝕜) :
-    0 < M.rank ↔ M ≠ 0 := by
-  classical
-  rw [Nat.pos_iff_ne_zero, ne_eq, M.rank_eq_finrank_range_toEuclideanLin, Submodule.finrank_eq_zero,
-    LinearMap.range_eq_bot, LinearEquiv.map_eq_zero_iff]
-
 variable [DecidableEq n]
 
 /-- **Singular-value interlacing for subspace preconditioning**: for any `B : Matrix p n 𝕜`,
@@ -543,7 +543,7 @@ theorem singularValues_mul_nullSpaceProj_interlaces (B : Matrix p n 𝕜) (C : M
   · let T := LinearMap.adjoint A_map ∘ₗ A_map
     let S := LinearMap.adjoint S_map ∘ₗ S_map
     have hST : ∀ x : K, ⟪S x, x⟫_𝕜 = ⟪T (ι x), ι x⟫_𝕜 := fun x ↦ by
-      have hBx : B.toEuclideanLin (ι x) = 0 := LinearMap.mem_ker.mp x.2
+      have hBx : B.toEuclideanLin (ι x) = 0 := LinearMap.mem_ker.mp x.property
       simp only [S, T, LinearMap.comp_apply, LinearMap.adjoint_inner_left, S_map, A_map,
         inner_fromRows_toEuclideanLin_self, hBx, inner_zero_left, zero_add]; rfl
     have hTA := A_map.isSymmetric_adjoint_comp_self
@@ -570,7 +570,8 @@ theorem singularValues_mul_nullSpaceProj_interlaces (B : Matrix p n 𝕜) (C : M
 theorem minPosSingularValue_fromRows_le_mul_nullSpaceProj (B : Matrix p n 𝕜) (C : Matrix q n 𝕜)
     (hCP : C * B.nullSpaceProj ≠ 0) :
     (fromRows B C).minPosSingularValue ≤ (C * B.nullSpaceProj).minPosSingularValue := by
-  have hrCP : 0 < (C * B.nullSpaceProj).rank := (rank_pos_iff_ne_zero_of_rclike _).mpr hCP
+  have hrCP : 0 < (C * B.nullSpaceProj).rank :=
+    Nat.pos_iff_ne_zero.mpr (mt Matrix.rank_eq_zero_iff.mp hCP)
   have hrA := rank_fromRows_eq_add_nullSpaceProj B C
   rw [minPosSingularValue_def, minPosSingularValue_def,
     show (fromRows B C).rank - 1 = (C * B.nullSpaceProj).rank - 1 + B.rank by omega]
@@ -592,9 +593,10 @@ theorem l2_opNorm_div_minPosSingularValue_mul_nullSpaceProj_le (B : Matrix p n �
     (C : Matrix q n 𝕜) (hCP : C * B.nullSpaceProj ≠ 0) :
     ‖C * B.nullSpaceProj‖ / (C * B.nullSpaceProj).minPosSingularValue ≤
       ‖fromRows B C‖ / (fromRows B C).minPosSingularValue := by
-  have hrCP : 0 < (C * B.nullSpaceProj).rank := (rank_pos_iff_ne_zero_of_rclike _).mpr hCP
+  have hrCP : 0 < (C * B.nullSpaceProj).rank :=
+    Nat.pos_iff_ne_zero.mpr (mt Matrix.rank_eq_zero_iff.mp hCP)
   have hA_ne : fromRows B C ≠ 0 :=
-    (rank_pos_iff_ne_zero_of_rclike _).mp (by rw [rank_fromRows_eq_add_nullSpaceProj]; omega)
+    mt Matrix.rank_eq_zero_iff.mpr (by rw [rank_fromRows_eq_add_nullSpaceProj]; omega)
   exact div_le_div₀ (norm_nonneg _) (l2_opNorm_mul_nullSpaceProj_le B C)
     (minPosSingularValue_pos_iff.mpr hA_ne)
     (minPosSingularValue_fromRows_le_mul_nullSpaceProj B C hCP)
@@ -657,9 +659,10 @@ theorem frobenius_norm_div_minPosSingularValue_mul_nullSpaceProj_le (B : Matrix 
     (C : Matrix q n 𝕜) (hCP : C * B.nullSpaceProj ≠ 0) :
     ‖C * B.nullSpaceProj‖ / (C * B.nullSpaceProj).minPosSingularValue ≤
       ‖fromRows B C‖ / (fromRows B C).minPosSingularValue := by
-  have hrCP : 0 < (C * B.nullSpaceProj).rank := (rank_pos_iff_ne_zero_of_rclike _).mpr hCP
+  have hrCP : 0 < (C * B.nullSpaceProj).rank :=
+    Nat.pos_iff_ne_zero.mpr (mt Matrix.rank_eq_zero_iff.mp hCP)
   have hA_ne : fromRows B C ≠ 0 :=
-    (rank_pos_iff_ne_zero_of_rclike _).mp (by rw [rank_fromRows_eq_add_nullSpaceProj]; omega)
+    mt Matrix.rank_eq_zero_iff.mpr (by rw [rank_fromRows_eq_add_nullSpaceProj]; omega)
   exact div_le_div₀ (norm_nonneg _) (frobenius_norm_mul_nullSpaceProj_le_fromRows B C)
     (minPosSingularValue_pos_iff.mpr hA_ne)
     (minPosSingularValue_fromRows_le_mul_nullSpaceProj B C hCP)

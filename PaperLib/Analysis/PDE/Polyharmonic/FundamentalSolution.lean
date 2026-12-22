@@ -56,6 +56,11 @@ where `\omega_n` is the Lebesgue volume of the Euclidean unit ball `Metric.ball 
 - `InnerProductSpace.polyharmonicFundConst_two_three_neg`,
   `InnerProductSpace.polyharmonicFundConst_three_three_pos`: concrete sign evaluations at
   `(m, n) = (2, 3)` and `(3, 3)`.
+
+## References
+
+* Ali Hyder, Quôc Anh Ngô, *On the Hang-Yang conjecture for GJMS equations on $\mathbb S^n$*,
+  arXiv:2307.05401 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -582,7 +587,8 @@ theorem integral_laplacian_mul_norm_rpow {n : ℕ} (hn : 3 ≤ n) {α : ℝ}
       · have h0 : Δ ψ x = 0 := image_eq_zero_of_notMem_tsupport (fun hx' ↦ hxR (hΔR hx'))
         simp [h0]
     · filter_upwards [hae] with x hx
-      have h1 := (TauCeti.tendsto_sq_add_rpow (norm_ne_zero_iff.mpr hx) (α / 2)).const_mul (Δ ψ x)
+      have h1 := (TauCeti.tendsto_sq_add_rpow (e := α / 2)
+        (Or.inl (norm_ne_zero_iff.mpr hx))).const_mul (Δ ψ x)
       simpa [add_zero, Real.sq_rpow_div_two (norm_nonneg x)] using h1
   -- Dominated convergence for the right-hand side.
   set C : ℝ := |α| * (|α + (n : ℝ) - 2| + (n : ℝ))
@@ -652,7 +658,8 @@ theorem integral_laplacian_mul_norm_rpow {n : ℕ} (hn : 3 ≤ n) {α : ℝ}
         simp [h0]
     · filter_upwards [hae] with x hx
       have hpos : 0 < ‖x‖ := norm_pos_iff.mpr hx
-      have ht1 := (TauCeti.tendsto_sq_add_rpow (norm_ne_zero_iff.mpr hx) (α / 2 - 2)).const_mul α
+      have ht1 := (TauCeti.tendsto_sq_add_rpow (e := α / 2 - 2)
+        (Or.inl (norm_ne_zero_iff.mpr hx))).const_mul α
       have ht2 : Tendsto (fun t : ℝ ↦ (α + (n : ℝ) - 2) * ‖x‖ ^ 2 + (n : ℝ) * t) (𝓝[>] 0)
           (𝓝 ((α + (n : ℝ) - 2) * ‖x‖ ^ 2 + (n : ℝ) * 0)) :=
         tendsto_const_nhds.add ((tendsto_id.mono_left nhdsWithin_le_nhds).const_mul (n : ℝ))

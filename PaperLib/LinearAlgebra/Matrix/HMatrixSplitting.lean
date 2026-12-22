@@ -91,6 +91,11 @@ positive-vector Perron-root domination, extending `PaperLib.LinearAlgebra.Matrix
 * `Matrix.exists_isHPlusMatrix_not_isZMatrix_finTwo`,
   `Matrix.exists_isHMatrix_not_isHPlusMatrix_not_isPMatrix_finTwo`,
   `Matrix.exists_isHSplitting_not_isHCompatibleSplitting_finTwo`.
+
+## References
+
+* Bharat Kumar, Deepmala, A. K. Das, *More on Projected Type Iteration Method and Linear
+  Complementarity Problem*, arXiv:2305.05341 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -430,7 +435,7 @@ theorem IsHPlusMatrix.isPMatrix {A : Matrix ι ι ℝ} (hA : A.IsHPlusMatrix) : 
     hA.isHMatrix.isNonsingularMMatrix.isPMatrix.submatrix_injective Subtype.val_injective
   have hCsM : Cs.IsNonsingularMMatrix :=
     isNonsingularMMatrix_iff_isZMatrix_and_isPMatrix.mpr ⟨hCsZ, hCsP⟩
-  let Ds : Matrix s s ℝ := diagonal fun i : s ↦ A i.1 i.1
+  let Ds : Matrix s s ℝ := diagonal fun i : s ↦ A i.val i.val
   let M : ℝ → Matrix s s ℝ := fun t ↦ (1 - t) • Ds + t • As
   have hcont : Continuous fun t : ℝ ↦ (M t).det :=
     (((continuous_const.sub continuous_id).smul continuous_const).add
@@ -438,26 +443,26 @@ theorem IsHPlusMatrix.isPMatrix {A : Matrix ι ι ℝ} (hA : A.IsHPlusMatrix) : 
   have hdet0 : 0 < (M 0).det := by
     have hM0 : M 0 = Ds := by simp [M]
     rw [hM0, det_diagonal]
-    exact Finset.prod_pos fun i _ ↦ hA.diag_pos i.1
+    exact Finset.prod_pos fun i _ ↦ hA.diag_pos i.val
   have hne : ∀ t ∈ Set.Icc (0 : ℝ) 1, (M t).det ≠ 0 := by
     intro t ht
     have hle : ∀ r c : s, Cs r c ≤ (M t).comparisonMatrix r c := by
       intro r c
       by_cases hrc : r = c
       · subst hrc
-        have hdiag_eq : M t r r = A r.1 r.1 := by
+        have hdiag_eq : M t r r = A r.val r.val := by
           simp only [M, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, Ds, diagonal_apply_eq,
             As, submatrix_apply]
           ring
         rw [comparisonMatrix_apply_self, hdiag_eq, Real.norm_eq_abs,
-          abs_of_pos (hA.diag_pos r.1)]
-        simp [Cs, Real.norm_of_nonneg (hA.diag_pos r.1).le]
-      · have hoff_eq : M t r c = t * A r.1 c.1 := by
+          abs_of_pos (hA.diag_pos r.val)]
+        simp [Cs, Real.norm_of_nonneg (hA.diag_pos r.val).le]
+      · have hoff_eq : M t r c = t * A r.val c.val := by
           simp [M, Ds, As, hrc]
         rw [comparisonMatrix_apply_ne (M t) hrc, hoff_eq, Real.norm_eq_abs, abs_mul,
           abs_of_nonneg ht.1]
         have hsub_ne : (r : ι) ≠ c := Subtype.coe_ne_coe.mpr hrc
-        have hle_mul : t * |A r.1 c.1| ≤ 1 * |A r.1 c.1| :=
+        have hle_mul : t * |A r.val c.val| ≤ 1 * |A r.val c.val| :=
           mul_le_mul_of_nonneg_right ht.2 (abs_nonneg _)
         rw [one_mul] at hle_mul
         simpa [Cs, hsub_ne, Real.norm_eq_abs] using neg_le_neg hle_mul

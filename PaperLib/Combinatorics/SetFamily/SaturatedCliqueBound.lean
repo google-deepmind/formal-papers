@@ -43,6 +43,11 @@ number lies in `[(1 - ε) * k * s, k * s + k - 3]`:
   `Finset.exists_not_saturated_gt_saturatedCliqueBound`.
 - `Finset.card_le_of_isSetMatchingSaturated_setCliqueNum_le`,
   `Finset.exists_eps_card_le_of_isSetMatchingSaturated_setCliqueNum_le`.
+
+## References
+
+* Mingyang Guo, Hongliang Lu, *A stability result for almost perfect matchings*,
+  arXiv:2404.09720 (2024) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

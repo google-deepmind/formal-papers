@@ -40,6 +40,11 @@ convex cone `C ⊆ EuclideanSpace ℝ (Fin d)` are free spectrahedra:
   `ProperCone.IsSimplexCone.isFreeSpectrahedron_smallestOver`,
   `OperatorSystemOrder.isFreeSpectrahedron_smallestOver_iff_isSimplexCone`.
 - `OperatorSystemOrder.exists_strictly_stronger_lmi_of_not_isFreeSpectrahedron_smallestOver`.
+
+## References
+
+* Martin Berger, Tom Drescher, Tim Netzer, *Classifying linear matrix inequalities via abstract
+  operator systems*, arXiv:2301.11054 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -534,7 +539,7 @@ private lemma exists_facet_comap_of_isPolyhedralCone {d : ℕ} (hd : 1 ≤ d)
     exact sub_eq_zero.mp (inner_self_eq_zero.mp h0)
   have hι_range : LinearMap.range ι.toLinearMap = S := by
     ext x; simp only [LinearMap.mem_range, ContinuousLinearMap.coe_coe]
-    exact ⟨fun ⟨w, hw⟩ ↦ hw ▸ (bS.repr.symm w).2, fun hx ↦ ⟨bS.repr ⟨x, hx⟩, by simp [ι]⟩⟩
+    exact ⟨fun ⟨w, hw⟩ ↦ hw ▸ (bS.repr.symm w).property, fun hx ↦ ⟨bS.repr ⟨x, hx⟩, by simp [ι]⟩⟩
   have hCF_reg : (C.comap ι).IsRegular := by
     refine ⟨hC.isSalient.comap_of_injective hι_inj, ?_⟩
     let w₀ : EuclideanSpace ℝ (Fin (d - 1)) := bS.repr ⟨y₀, Submodule.subset_span hy₀_F⟩
@@ -549,7 +554,7 @@ private lemma exists_facet_comap_of_isPolyhedralCone {d : ℕ} (hd : 1 ≤ d)
     have hU_sub : U ⊆ (C.comap ι : Set (EuclideanSpace ℝ (Fin (d - 1)))) := fun w hw ↦ by
       rw [SetLike.mem_coe, ProperCone.mem_comap, hC_iff]; intro l
       by_cases hl : l = l₀
-      · subst hl; have hmem : ι w ∈ (ℝ ∙ m_pos)ᗮ := hS_eq ▸ (bS.repr.symm w).2
+      · subst hl; have hmem : ι w ∈ (ℝ ∙ m_pos)ᗮ := hS_eq ▸ (bS.repr.symm w).property
         exact (Submodule.mem_orthogonal_singleton_iff_inner_right.mp hmem).ge
       · exact (Set.mem_iInter₂.mp hw l (Finset.mem_erase.mpr ⟨hl, Finset.mem_univ l⟩)).le
     exact ⟨w₀, mem_interior.mpr ⟨U, hU_sub, hU_open, hw₀_U⟩⟩
@@ -626,7 +631,7 @@ private lemma exists_facet_comap_of_isPolyhedralCone {d : ℕ} (hd : 1 ≤ d)
     exact Finset.sum_congr rfl fun _ _ ↦ by ring
   · rintro ⟨m', cx, P, hcx, hP, hlift_eq⟩
     have hm_ea (a : Fin (d - 1)) : inner ℝ m_pos (ea a) = 0 := by
-      have hmem : ea a ∈ (ℝ ∙ m_pos)ᗮ := hS_eq ▸ (bS.repr.symm _).2
+      have hmem : ea a ∈ (ℝ ∙ m_pos)ᗮ := hS_eq ▸ (bS.repr.symm _).property
       exact Submodule.mem_orthogonal_singleton_iff_inner_right.mp hmem
     have hm_sum : ∑ q : Fin m', inner ℝ m_pos (cx q) • P q = 0 := by
       have h1 : ∑ i : Fin d, (m_pos.ofLp i : ℂ) •
@@ -735,7 +740,7 @@ private lemma exists_facet_comap_of_isPolyhedralCone {d : ℕ} (hd : 1 ≤ d)
 private lemma card_facet_generators_le_of_isSimplexCone {d m : ℕ}
     (C : ProperCone ℝ (EuclideanSpace ℝ (Fin d)))
     {c : Fin m → EuclideanSpace ℝ (Fin d)} (hC_eq : C = ProperCone.fgSpan c)
-    (hc_min : ∀ j₀ : Fin m, c j₀ ∉ ProperCone.fgSpan (fun k : {k : Fin m // k ≠ j₀} ↦ c k.1))
+    (hc_min : ∀ j₀ : Fin m, c j₀ ∉ ProperCone.fgSpan (fun k : {k : Fin m // k ≠ j₀} ↦ c k.val))
     {m_pos : EuclideanSpace ℝ (Fin d)}
     (hm_pos : m_pos ∈ ProperCone.innerDual (C : Set (EuclideanSpace ℝ (Fin d))))
     {ι : EuclideanSpace ℝ (Fin (d - 1)) →L[ℝ] EuclideanSpace ℝ (Fin d)}
@@ -745,15 +750,15 @@ private lemma card_facet_generators_le_of_isSimplexCone {d m : ℕ}
     (hsimpF : (C.comap ι).IsSimplexCone) :
     (Finset.univ.filter fun j : Fin m ↦ inner ℝ m_pos (c j) = 0).card ≤ d - 1 := by
   let Ipos := Finset.univ.filter fun j : Fin m ↦ inner ℝ m_pos (c j) = 0
-  have hc_in_range (j : Ipos) : ∃ w : EuclideanSpace ℝ (Fin (d - 1)), ι w = c j.1 := by
-    have hmem : c j.1 ∈ Submodule.span ℝ
+  have hc_in_range (j : Ipos) : ∃ w : EuclideanSpace ℝ (Fin (d - 1)), ι w = c j.val := by
+    have hmem : c j.val ∈ Submodule.span ℝ
         {x ∈ (C : Set (EuclideanSpace ℝ (Fin d))) | inner ℝ m_pos x = 0} :=
-      Submodule.subset_span ⟨hC_eq ▸ ProperCone.gen_mem_fgSpan c j.1,
-        (Finset.mem_filter.mp j.2).2⟩
+      Submodule.subset_span ⟨hC_eq ▸ ProperCone.gen_mem_fgSpan c j.val,
+        (Finset.mem_filter.mp j.property).2⟩
     rwa [← hι_range] at hmem
   choose cF hcF using hc_in_range
   have hcF_mem (j : Ipos) : cF j ∈ C.comap ι := by
-    rw [ProperCone.mem_comap, hcF j]; exact hC_eq ▸ ProperCone.gen_mem_fgSpan c j.1
+    rw [ProperCone.mem_comap, hcF j]; exact hC_eq ▸ ProperCone.gen_mem_fgSpan c j.val
   have hCF_eq : C.comap ι = ProperCone.fgSpan cF := by
     ext w; rw [ProperCone.mem_comap, ProperCone.mem_fgSpan_iff]; constructor
     · intro hw
@@ -765,14 +770,14 @@ private lemma card_facet_generators_le_of_isSimplexCone {d m : ℕ}
           (fun _ _ _ _ h₁ h₂ ↦ by rw [inner_add_right, h₁, h₂, add_zero])
           (fun a _ _ hx ↦ by rw [real_inner_smul_right, hx, mul_zero]) hmem_S
       obtain ⟨lam, hlam, hlam_z, hsum⟩ := exists_fgSpan_face_decomp C hC_eq hm_pos hw hιw_orth
-      refine ⟨fun j ↦ lam j.1, fun j ↦ hlam j.1, hι_inj ?_⟩
+      refine ⟨fun j ↦ lam j.val, fun j ↦ hlam j.val, hι_inj ?_⟩
       rw [map_sum]; simp_rw [map_smul, hcF]
       rw [← hsum, (Finset.sum_subtype Ipos (fun _ ↦ Iff.rfl) (fun j ↦ lam j • c j)).symm]
       exact Finset.sum_subset (Finset.subset_univ _) fun j _ hj ↦ by
         simp [hlam_z j (by simpa [Ipos] using hj)]
     · rintro ⟨mu, hmu, rfl⟩; rw [map_sum]
       exact Submodule.sum_mem C.toSubmodule fun j _ ↦ by
-        rw [map_smul, hcF j]; exact C.smul_mem (hC_eq ▸ ProperCone.gen_mem_fgSpan c j.1) (hmu j)
+        rw [map_smul, hcF j]; exact C.smul_mem (hC_eq ▸ ProperCone.gen_mem_fgSpan c j.val) (hmu j)
   obtain ⟨bF, hbF_eq⟩ := (ProperCone.isSimplexCone_iff_exists_basis (C.comap ι)).mp hsimpF
   have hbF_coord_nn (j : Ipos) (q : Fin (d - 1)) : 0 ≤ bF.coord q (cF j) := by
     have hmem : cF j ∈ ProperCone.fgSpan bF := hbF_eq ▸ hcF_mem j
@@ -816,24 +821,24 @@ private lemma card_facet_generators_le_of_isSimplexCone {d m : ℕ}
       calc bF p = ((bF.coord p (cF (jp p)))⁻¹ * bF.coord p (cF (jp p))) • bF p := by
             rw [inv_mul_cancel₀ (hjp_pos p).ne', one_smul]
         _ = (bF.coord p (cF (jp p)))⁻¹ • cF (jp p) := by rw [mul_smul, ← hjp_eq p]
-    have hcj₀_sum : c j₀.1 =
-        ∑ p : Fin (d - 1), (lam p * (bF.coord p (cF (jp p)))⁻¹) • c (jp p).1 := by
+    have hcj₀_sum : c j₀.val =
+        ∑ p : Fin (d - 1), (lam p * (bF.coord p (cF (jp p)))⁻¹) • c (jp p).val := by
       rw [← hcF j₀, ← hsum, map_sum]
       exact Finset.sum_congr rfl fun p _ ↦ by rw [hbF_inv p, smul_smul, map_smul, hcF (jp p)]
-    refine hc_min j₀.1 ?_; rw [ProperCone.mem_fgSpan_iff]
-    have hne_p (p : Fin (d - 1)) : (jp p).1 ≠ j₀.1 := fun heq ↦ hnot p (Subtype.ext heq)
-    let g : Fin (d - 1) → {k : Fin m // k ≠ j₀.1} := fun p ↦ ⟨(jp p).1, hne_p p⟩
-    let μ : {k : Fin m // k ≠ j₀.1} → ℝ := fun k ↦
+    refine hc_min j₀.val ?_; rw [ProperCone.mem_fgSpan_iff]
+    have hne_p (p : Fin (d - 1)) : (jp p).val ≠ j₀.val := fun heq ↦ hnot p (Subtype.ext heq)
+    let g : Fin (d - 1) → {k : Fin m // k ≠ j₀.val} := fun p ↦ ⟨(jp p).val, hne_p p⟩
+    let μ : {k : Fin m // k ≠ j₀.val} → ℝ := fun k ↦
       ∑ p ∈ Finset.univ.filter (fun p ↦ g p = k), lam p * (bF.coord p (cF (jp p)))⁻¹
     refine ⟨μ, fun _ ↦ Finset.sum_nonneg fun p _ ↦
       mul_nonneg (hlam p) (inv_nonneg.mpr (hjp_pos p).le), ?_⟩
     simp_rw [μ, Finset.sum_smul]
-    have hcongr : (∑ k : {k : Fin m // k ≠ j₀.1},
+    have hcongr : (∑ k : {k : Fin m // k ≠ j₀.val},
         ∑ p ∈ Finset.univ.filter (fun p ↦ g p = k),
-          (lam p * (bF.coord p (cF (jp p)))⁻¹) • c k.1) =
-        ∑ k : {k : Fin m // k ≠ j₀.1},
+          (lam p * (bF.coord p (cF (jp p)))⁻¹) • c k.val) =
+        ∑ k : {k : Fin m // k ≠ j₀.val},
         ∑ p ∈ Finset.univ.filter (fun p ↦ g p = k),
-          (lam p * (bF.coord p (cF (jp p)))⁻¹) • c (jp p).1 :=
+          (lam p * (bF.coord p (cF (jp p)))⁻¹) • c (jp p).val :=
       Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ hp ↦ by
         rw [← Subtype.ext_iff.mp (Finset.mem_filter.mp hp).2]
     rw [hcongr, Finset.sum_fiberwise_of_maps_to (fun _ _ ↦ Finset.mem_univ _), ← hcj₀_sum]
@@ -873,7 +878,7 @@ private lemma exists_pos_orth_decomp_of_posSemidef {r : ℕ} {A : Matrix (Fin r)
       have hq_cont : Continuous q := by
         have hcoord (p : Fin r) :
             Continuous (fun z : KAᗮ ↦ ((z : EuclideanSpace ℂ (Fin r)).ofLp p)) :=
-          (PiLp.continuous_apply 2 _ p).comp continuous_subtype_val
+          (PiLp.continuous_apply 2 _ p).comp continuous_subtypeVal
         simp only [q, dotProduct, Matrix.mulVec, Complex.re_sum]
         exact continuous_finsetSum _ fun p _ ↦ Complex.continuous_re.comp <|
           (continuous_star.comp (hcoord p)).mul <|
@@ -889,7 +894,7 @@ private lemma exists_pos_orth_decomp_of_posSemidef {r : ℕ} {A : Matrix (Fin r)
             (hA.isHermitian.star_dotProduct_mulVec_comm _ _)
         have hmem_KA : (z₀ : EuclideanSpace ℂ (Fin r)) ∈ KA :=
           (WithLp.ext_iff 2).mpr (hA.dotProduct_mulVec_zero_iff.mp (Complex.ext h0.symm him))
-        have hbot : (z₀ : EuclideanSpace ℂ (Fin r)) ∈ KA ⊓ KAᗮ := ⟨hmem_KA, z₀.2⟩
+        have hbot : (z₀ : EuclideanSpace ℂ (Fin r)) ∈ KA ⊓ KAᗮ := ⟨hmem_KA, z₀.property⟩
         rw [Submodule.inf_orthogonal_eq_bot, Submodule.mem_bot] at hbot
         have hz₀_zero : z₀ = 0 := Subtype.ext hbot
         have hn1 : ‖z₀‖ = 1 := mem_sphere_zero_iff_norm.mp hz₀_S

@@ -85,8 +85,8 @@ theorem coe_comapEquivInfRange_apply (φ : V →ₗ[k] U) (hφ : Function.Inject
 \mathrm{im}(\varphi)$ for $x \in \varphi^{-1}(W)$ recovers $x$. -/
 @[simp]
 theorem comapEquivInfRange_symm_apply (φ : V →ₗ[k] U) (hφ : Function.Injective φ)
-    (W : Submodule k U) (x : W.comap φ) (hx : φ x.1 ∈ W ⊓ LinearMap.range φ) :
-    (comapEquivInfRange φ hφ W).symm ⟨φ x.1, hx⟩ = x :=
+    (W : Submodule k U) (x : W.comap φ) (hx : φ x.val ∈ W ⊓ LinearMap.range φ) :
+    (comapEquivInfRange φ hφ W).symm ⟨φ x.val, hx⟩ = x :=
   (comapEquivInfRange φ hφ W).symm_apply_apply x
 
 /-- Applying $\varphi$ to the inverse of `Submodule.comapEquivInfRange` at any
@@ -235,8 +235,8 @@ theorem coe_kerMkQCompEquivInfRange_apply (φ : V →ₗ[k] U) (hφ : Function.I
 @[simp]
 theorem kerMkQCompEquivInfRange_symm_apply (φ : V →ₗ[k] U) (hφ : Function.Injective φ)
     (W : Submodule k U) (x : LinearMap.ker (W.mkQ ∘ₗ φ))
-    (hx : φ x.1 ∈ W ⊓ LinearMap.range φ) :
-    (kerMkQCompEquivInfRange φ hφ W).symm ⟨φ x.1, hx⟩ = x :=
+    (hx : φ x.val ∈ W ⊓ LinearMap.range φ) :
+    (kerMkQCompEquivInfRange φ hφ W).symm ⟨φ x.val, hx⟩ = x :=
   (kerMkQCompEquivInfRange φ hφ W).symm_apply_apply x
 
 /-- Applying $\varphi$ to the inverse of `Submodule.kerMkQCompEquivInfRange` at any

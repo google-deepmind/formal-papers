@@ -28,6 +28,12 @@ $(\varphi_\mu(u) - 1 - i u\,\mathrm{truncatedMean}(\mu, |u|^{-1}))/|u| \to
   $\alpha = 1$.
 * `ProbabilityTheory.tendsto_charFun_sub_one_sub_I_mul_truncatedMean_div_of_right_tail`:
   small-frequency characteristic-function expansion around $u = 0$ at $\alpha = 1$.
+
+## References
+
+* Mindaugas Bloznelis, Joona Karjalainen, Lasse Leskelä, *Normal and stable approximation to
+  subgraph counts in superpositions of Bernoulli random graphs*, arXiv:2107.02683 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

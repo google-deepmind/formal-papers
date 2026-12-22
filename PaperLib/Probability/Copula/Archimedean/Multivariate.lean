@@ -54,6 +54,12 @@ ordering plus exponential, Clayton, and non-strict hinge witnesses.
   `ProbabilityTheory.MultivariateCopula.indep_lt_ofArchimedean_claytonGen`,
   `ProbabilityTheory.isArchimedeanGenerator_hinge_two`,
   `ProbabilityTheory.not_isDMonotoneOn_hinge_three`.
+
+## References
+
+* Idir Arab, Milto Hadjikyriakou, Paulo Eduardo Oliveira, *Stochastic Ordering of Dependent
+  Systems under Transformation Models and Archimedean Copulas*, arXiv:2604.26026 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -784,7 +790,8 @@ private lemma hyperrectVol_archimedeanCopulaFun_pos {d : ℕ} {ψ : ℝ → ℝ}
   have hb_pos : ∀ i : Fin d, 0 < (b i : ℝ) := fun i ↦ (ha i).trans_le (hab i)
   have ht_nn : ∀ i : Fin d, 0 ≤ t i := fun i ↦ archimedeanInv_nonneg hψ (hb_pos i)
   have hh_nn : ∀ i : Fin d, 0 ≤ h i := fun i ↦ sub_nonneg.mpr <|
-    (strictAntiOn_archimedeanInv hψ).antitoneOn ⟨ha i, (a i).2.2⟩ ⟨hb_pos i, (b i).2.2⟩ (hab i)
+    (strictAntiOn_archimedeanInv hψ).antitoneOn ⟨ha i, (a i).property.2⟩ ⟨hb_pos i,
+        (b i).property.2⟩ (hab i)
   let x₀ : ℝ := ∑ i : Fin d, t i
   have hx₀_nn : 0 ≤ x₀ := Finset.sum_nonneg fun i _ ↦ ht_nn i
   have hvol_eq : hyperrectVol (archimedeanCopulaFun d ψ) a b =
@@ -843,7 +850,7 @@ theorem isMultivariateCopula_archimedeanCopulaFun {d : ℕ} {ψ : ℝ → ℝ}
           archimedeanInv ψ (t : ℝ) :=
         (Finset.sum_eq_single i (fun j _ hji ↦ by simp [hji, archimedeanInv_one hψ])
           (fun hi ↦ (hi (Finset.mem_univ i)).elim)).trans (by simp)
-      rw [hsum, apply_archimedeanInv hψ ⟨ht_pos, t.2.2⟩]
+      rw [hsum, apply_archimedeanInv hψ ⟨ht_pos, t.property.2⟩]
   · by_cases hdeg : ∃ i : Fin d, a i = b i
     · rcases hdeg with ⟨i, hi⟩; rw [hyperrectVol_eq_zero_of_eq _ hi]
     · push Not at hdeg
@@ -892,7 +899,7 @@ theorem isMultivariateCopula_archimedeanCopulaFun {d : ℕ} {ψ : ℝ → ℝ}
               have hval_i₀ : (boxVertex (a' ε) b S i₀ : ℝ) = ε * (b i₀ : ℝ) := by
                 simp [boxVertex_apply, hi₀S, a', hai₀, max_eq_left hε.1.le, min_eq_left hε.2.le]
               have hεb_mem : ε * (b i₀ : ℝ) ∈ Set.Ioc (0 : ℝ) 1 :=
-                ⟨mul_pos hε.1 (hb_pos i₀), by nlinarith [hε.2, hb_pos i₀, (b i₀).2.2]⟩
+                ⟨mul_pos hε.1 (hb_pos i₀), by nlinarith [hε.2, hb_pos i₀, (b i₀).property.2]⟩
               have hsingle : archimedeanInv ψ (ε * (b i₀ : ℝ)) ≤
                   ∑ i : Fin d, archimedeanInv ψ (boxVertex (a' ε) b S i : ℝ) := by
                 rw [← hval_i₀]
@@ -1084,7 +1091,7 @@ theorem MultivariateCopula.ofArchimedean_le_of_superadditive_on_pos {d : ℕ} {�
       have hlhs : ∑ i : Fin d, (archimedeanInv ψ₂ ∘ ψ₁) (x i) =
           ∑ i : Fin d, archimedeanInv ψ₂ (u i : ℝ) :=
         Finset.sum_congr rfl fun i _ ↦ by
-          simp only [Function.comp_apply, x, apply_archimedeanInv hψ₁ ⟨hu_pos i, (u i).2.2⟩]
+          simp only [Function.comp_apply, x, apply_archimedeanInv hψ₁ ⟨hu_pos i, (u i).property.2⟩]
       rw [hlhs, Function.comp_apply] at hle
       exact (apply_archimedeanInv hψ₂ ⟨hpos, hψ₁.apply_le_one hsum1_nn⟩).symm.trans_le
         (hψ₂.antitoneOn_Ici hsum2_nn (archimedeanInv_nonneg hψ₂ hpos) hle)
@@ -1131,7 +1138,7 @@ theorem MultivariateCopula.ofArchimedean_expLaplaceGen {d : ℕ} (hd : 2 ≤ d) 
     rw [MultivariateCopula.ofArchimedean_apply_of_pos hgen hu_pos, expLaplaceGen_apply,
       ← Finset.sum_neg_distrib, Real.exp_sum]
     exact Finset.prod_congr rfl fun i _ ↦ by
-      simpa [expLaplaceGen_apply] using apply_archimedeanInv hgen ⟨hu_pos i, (u i).2.2⟩
+      simpa [expLaplaceGen_apply] using apply_archimedeanInv hgen ⟨hu_pos i, (u i).property.2⟩
 
 private lemma iteratedDeriv_affine_rpow {θ : ℝ} (hθ : 0 < θ) (n : ℕ) :
     ∀ α : ℝ, ∀ s : ℝ, 0 < s →

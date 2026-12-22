@@ -42,6 +42,11 @@ elements (`Q`). Specializing to `K_N` yields `biasedAchievementNum p q H`,
   `Combinatorics.weakAchievementNum_pathGraph_three`, `Combinatorics.HararyTreeMinConjecture`,
   `Combinatorics.HararyTreeMaxConjecture`, `Combinatorics.HararyTreeConjecture`,
   `Combinatorics.IsHararyEqualAchievementGraph`.
+
+## References
+
+* Zhong Huang, Yusuke Kobayashi, Yaping Mao, Bo Ning, Xiumin Wang, *On the two problems in
+  Ramsey achievement games*, arXiv:2408.01479 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -88,7 +93,7 @@ inductive BiasedWeakWins (p q : ℕ) (B : Finset X) (ℱ : Set (Finset X)) :
       (hCard : P.card = min p (B \ (A ∪ C)).card) (hne : P.Nonempty)
       (hWin : A ∪ P ∈ ℱ) : BiasedWeakWins p q B ℱ A C
   /-- Inductive step: Maker plays `P`, board stays nonempty, and Maker wins after every reply `Q`.
-  -/
+-/
   | step {A C P : Finset X} (hSub : P ⊆ B \ (A ∪ C))
       (hCard : P.card = min p (B \ (A ∪ C)).card) (hne : P.Nonempty)
       (hneRem : (B \ ((A ∪ P) ∪ C)).Nonempty)
@@ -489,7 +494,7 @@ private lemma sInf_image_natCast_eq_coe_iff {P : ℕ → Prop} {n : ℕ} :
     (le_sInf fun _ ⟨m, hm, hEq⟩ ↦ hEq ▸ ENat.natCast_le_natCast.mpr
       (not_lt.mp fun hlt ↦ hmin m hlt hm))⟩
   have hne : ((Nat.cast : ℕ → ℕ∞) '' {N : ℕ | P N}).Nonempty := by
-    rw [Set.nonempty_iff_ne_empty]
+    rw [← Set.ne_empty_iff_nonempty]
     intro hEmp; rw [hEmp, sInf_empty] at heq; exact ENat.top_ne_natCast n heq
   obtain ⟨k, hk, hkeq⟩ := csInf_mem hne
   rw [heq] at hkeq; have hkn : k = n := ENat.natCast_inj.mp hkeq; subst k

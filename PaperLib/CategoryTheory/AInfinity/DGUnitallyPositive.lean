@@ -28,6 +28,11 @@ hypothesis-sharpness witnesses.
   `isIso_unitallyPositiveEquivOfQuasiIso`, `coe_linearPart_unitallyPositiveEquivOfQuasiIso`.
 * `TauCeti.IsDGAlgebra.exists_nontrivial_unitallyPositiveMinimalModel`,
   `exists_nontrivial_acyclic_unital_dgAlgebra`.
+
+## References
+
+* Michael Wemyss, *The taming of 3-fold flops*, arXiv:2610.31079 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -50,7 +55,7 @@ variable {R : Type uR} {A : Type uA} [CommRing R] [Ring A] [Algebra R A]
 /-- Every cycle of a unital DG algebra is a cycle of its underlying `A∞` algebra. -/
 theorem coe_mem_aInfinity_cycles (z : hA.cycles) :
     (z : A) ∈ hA.toIsNonUnitalDGAlgebra.toAInfinityAlgebra.cycles := by
-  simpa using hA.mem_cycles.mp z.2
+  simpa using hA.mem_cycles.mp z.property
 
 /-- Canonical graded linear equivalence between DG cohomology and underlying `A∞` cohomology. -/
 noncomputable def cohomologyEquivAInfinity :
@@ -103,7 +108,7 @@ theorem isHomogeneous_cohomologyEquivAInfinity :
       hA.toIsNonUnitalDGAlgebra.toAInfinityAlgebra.cohomologyGrading.piece 0 := by
   rw [LinearMap.isHomogeneous_def]; intro p x hx; rw [add_zero]
   obtain ⟨z, hz, rfl⟩ := hA.mem_cohomologyGrading.mp hx
-  rw [LinearEquiv.coe_coe, cohomologyEquivAInfinity_mk]
+  rw [LinearEquiv.coe_toLinearMap, cohomologyEquivAInfinity_mk]
   exact hA.toIsNonUnitalDGAlgebra.toAInfinityAlgebra.cohomologyClass_mem_cohomologyGrading_piece _
     (by simpa using hz)
 

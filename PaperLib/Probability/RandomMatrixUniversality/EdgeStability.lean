@@ -675,7 +675,7 @@ private lemma abs_eig_le_opNorm {n : Type*} [Fintype n] [DecidableEq n]
       |hB.eigenvalues k| := by
     have heq : Matrix.toEuclideanCLM (n := n) (𝕜 := ℂ) B (hB.eigenvectorBasis k) =
         (hB.eigenvalues k : ℂ) • hB.eigenvectorBasis k := by
-      ext i; simpa [Matrix.ofLp_toEuclideanCLM] using congrFun hv i
+      ext i; simp
     rw [heq, norm_smul, hB.eigenvectorBasis.orthonormal.1 k, mul_one, Complex.norm_real,
       Real.norm_eq_abs]
   rwa [h2] at h1
@@ -830,8 +830,8 @@ theorem blockResolvent_apply_eq_semicircle_of_notMem_blockVerts
   have hzero_sub : B'.submatrix (Subtype.val : {k // k ∈ comp E.T i} → Fin N)
       (Subtype.val : {k // k ∈ comp E.T i} → Fin N) = 0 := by
     ext a b
-    have ha : a.1 = i := by simpa [hcomp] using a.2
-    simp only [Matrix.submatrix_apply, Matrix.zero_apply, ha]; exact hB'_row b.1
+    have ha : a.val = i := by simpa [hcomp] using a.property
+    simp only [Matrix.submatrix_apply, Matrix.zero_apply, ha]; exact hB'_row b.val
   constructor
   · have h1 := congrFun (congrFun hsub ⟨i, hi_mem⟩) ⟨i, hi_mem⟩
     rw [hzero_sub, blockResolvent_zero hz] at h1
@@ -1184,7 +1184,7 @@ theorem isUnit_submatrix_inv_sub_smul_one {n : Type*} [Fintype n] [DecidableEq n
         have hsub : ∑ l : n, (A - z • 1)⁻¹ k l * w l = ∑ l ∈ C, (A - z • 1)⁻¹ k l * w l :=
           (Finset.sum_subset (Finset.subset_univ C) fun l _ hl ↦ by simp [w, hl]).symm
         rw [hsub, ← Finset.sum_coe_sort C]
-        exact Finset.sum_congr rfl fun l _ ↦ by simp [w, l.2]
+        exact Finset.sum_congr rfl fun l _ ↦ by simp [w, l.property]
       rw [hinner, congrFun hv0 ⟨k, hk⟩, Pi.zero_apply, mul_zero]
     · simp [w, hk]
   have him := hA.im_star_dotProduct_inv_sub_smul_one_mulVec hz w
@@ -1233,36 +1233,36 @@ theorem block_schur_inv_eq {n : Type*} [Fintype n] [DecidableEq n]
   have hmul := Matrix.mul_nonsing_inv (A - z • 1) hu
   have hblk1 : A11 * RC + A12 * R21 = 1 := by
     ext a b
-    have h := congrFun (congrFun hmul a.1) b.1
+    have h := congrFun (congrFun hmul a.val) b.val
     rw [Matrix.mul_apply, ← Finset.sum_add_sum_compl C, ← Finset.sum_coe_sort C,
       ← Finset.sum_coe_sort Cᶜ] at h
-    have h1 : ∑ x : {x // x ∈ C}, (A - z • 1) a.1 x.1 * R x.1 b.1 = (A11 * RC) a b := by
+    have h1 : ∑ x : {x // x ∈ C}, (A - z • 1) a.val x.val * R x.val b.val = (A11 * RC) a b := by
       rw [Matrix.mul_apply]; exact Finset.sum_congr rfl fun x _ ↦ by
         simp only [A11, RC, Matrix.sub_apply, Matrix.smul_apply, Matrix.submatrix_apply,
           Matrix.one_apply, smul_eq_mul, Subtype.ext_iff]
-    have h2 : ∑ x : {x // x ∈ Cᶜ}, (A - z • 1) a.1 x.1 * R x.1 b.1 = (A12 * R21) a b := by
+    have h2 : ∑ x : {x // x ∈ Cᶜ}, (A - z • 1) a.val x.val * R x.val b.val = (A12 * R21) a b := by
       rw [Matrix.mul_apply]
-      refine Finset.sum_bij (fun x _ ↦ ⟨x.1, Finset.mem_compl.mp x.2⟩)
+      refine Finset.sum_bij (fun x _ ↦ ⟨x.val, Finset.mem_compl.mp x.property⟩)
         (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ heq ↦ Subtype.ext (Subtype.mk.inj heq))
-        (fun y _ ↦ ⟨⟨y.1, Finset.mem_compl.mpr y.2⟩, Finset.mem_univ _, rfl⟩) fun x _ ↦ ?_
-      have hne : a.1 ≠ x.1 := fun heq ↦ Finset.mem_compl.mp x.2 (heq ▸ a.2)
+        (fun y _ ↦ ⟨⟨y.val, Finset.mem_compl.mpr y.property⟩, Finset.mem_univ _, rfl⟩) fun x _ ↦ ?_
+      have hne : a.val ≠ x.val := fun heq ↦ Finset.mem_compl.mp x.property (heq ▸ a.property)
       simp [A12, R21, hne]
     rw [h1, h2] at h
     simp only [Matrix.add_apply, Matrix.one_apply, Subtype.ext_iff] at h ⊢; exact h
   have hblk2 : A21 * RC + A22 * R21 = 0 := by
     ext a b
-    have h := congrFun (congrFun hmul a.1) b.1
-    have hne_ab : a.1 ≠ b.1 := fun heq ↦ a.2 (heq ▸ b.2)
+    have h := congrFun (congrFun hmul a.val) b.val
+    have hne_ab : a.val ≠ b.val := fun heq ↦ a.property (heq ▸ b.property)
     rw [Matrix.mul_apply, Matrix.one_apply_ne hne_ab, ← Finset.sum_add_sum_compl C,
       ← Finset.sum_coe_sort C, ← Finset.sum_coe_sort Cᶜ] at h
-    have h1 : ∑ x : {x // x ∈ C}, (A - z • 1) a.1 x.1 * R x.1 b.1 = (A21 * RC) a b := by
+    have h1 : ∑ x : {x // x ∈ C}, (A - z • 1) a.val x.val * R x.val b.val = (A21 * RC) a b := by
       rw [Matrix.mul_apply]; exact Finset.sum_congr rfl fun x _ ↦ by
-        simp [A21, RC, show a.1 ≠ x.1 from fun heq ↦ a.2 (heq ▸ x.2)]
-    have h2 : ∑ x : {x // x ∈ Cᶜ}, (A - z • 1) a.1 x.1 * R x.1 b.1 = (A22 * R21) a b := by
+        simp [A21, RC, show a.val ≠ x.val from fun heq ↦ a.property (heq ▸ x.property)]
+    have h2 : ∑ x : {x // x ∈ Cᶜ}, (A - z • 1) a.val x.val * R x.val b.val = (A22 * R21) a b := by
       rw [Matrix.mul_apply]
-      refine Finset.sum_bij (fun x _ ↦ ⟨x.1, Finset.mem_compl.mp x.2⟩)
+      refine Finset.sum_bij (fun x _ ↦ ⟨x.val, Finset.mem_compl.mp x.property⟩)
         (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ heq ↦ Subtype.ext (Subtype.mk.inj heq))
-        (fun y _ ↦ ⟨⟨y.1, Finset.mem_compl.mpr y.2⟩, Finset.mem_univ _, rfl⟩) fun x _ ↦ by
+        (fun y _ ↦ ⟨⟨y.val, Finset.mem_compl.mpr y.property⟩, Finset.mem_univ _, rfl⟩) fun x _ ↦ by
         simp only [A22, R21, Matrix.sub_apply, Matrix.smul_apply, Matrix.submatrix_apply,
           Matrix.one_apply, smul_eq_mul, Subtype.ext_iff]
     rw [h1, h2] at h; exact h
@@ -1306,34 +1306,34 @@ theorem submatrix_inv_sub_smul_one_sub_minor {n : Type*} [Fintype n] [DecidableE
   have hmul := Matrix.mul_nonsing_inv (A - z • 1) hu
   have hblk21 : A21 * RC + A22 * R21 = 0 := by
     ext a b
-    have h := congrFun (congrFun hmul a.1) b.1
-    have hne_ab : a.1 ≠ b.1 := fun heq ↦ a.2 (heq ▸ b.2)
+    have h := congrFun (congrFun hmul a.val) b.val
+    have hne_ab : a.val ≠ b.val := fun heq ↦ a.property (heq ▸ b.property)
     rw [Matrix.mul_apply, Matrix.one_apply_ne hne_ab, ← Finset.sum_add_sum_compl C,
       ← Finset.sum_coe_sort C, ← Finset.sum_coe_sort Cᶜ] at h
-    have h1 : ∑ x : {x // x ∈ C}, (A - z • 1) a.1 x.1 * R x.1 b.1 = (A21 * RC) a b := by
+    have h1 : ∑ x : {x // x ∈ C}, (A - z • 1) a.val x.val * R x.val b.val = (A21 * RC) a b := by
       rw [Matrix.mul_apply]; exact Finset.sum_congr rfl fun x _ ↦ by
-        simp [A21, RC, show a.1 ≠ x.1 from fun heq ↦ a.2 (heq ▸ x.2)]
-    have h2 : ∑ x : {x // x ∈ Cᶜ}, (A - z • 1) a.1 x.1 * R x.1 b.1 = (A22 * R21) a b := by
+        simp [A21, RC, show a.val ≠ x.val from fun heq ↦ a.property (heq ▸ x.property)]
+    have h2 : ∑ x : {x // x ∈ Cᶜ}, (A - z • 1) a.val x.val * R x.val b.val = (A22 * R21) a b := by
       rw [Matrix.mul_apply]
-      refine Finset.sum_bij (fun x _ ↦ ⟨x.1, Finset.mem_compl.mp x.2⟩)
+      refine Finset.sum_bij (fun x _ ↦ ⟨x.val, Finset.mem_compl.mp x.property⟩)
         (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ heq ↦ Subtype.ext (Subtype.mk.inj heq))
-        (fun y _ ↦ ⟨⟨y.1, Finset.mem_compl.mpr y.2⟩, Finset.mem_univ _, rfl⟩) fun x _ ↦ by
+        (fun y _ ↦ ⟨⟨y.val, Finset.mem_compl.mpr y.property⟩, Finset.mem_univ _, rfl⟩) fun x _ ↦ by
         simp only [A22, R21, Matrix.sub_apply, Matrix.smul_apply, Matrix.submatrix_apply,
           Matrix.one_apply, smul_eq_mul, Subtype.ext_iff]
     rw [h1, h2] at h; exact h
   have hblk22 : A21 * R12 + A22 * R22 = 1 := by
     ext a b
-    have h := congrFun (congrFun hmul a.1) b.1
+    have h := congrFun (congrFun hmul a.val) b.val
     rw [Matrix.mul_apply, ← Finset.sum_add_sum_compl C, ← Finset.sum_coe_sort C,
       ← Finset.sum_coe_sort Cᶜ] at h
-    have h1 : ∑ x : {x // x ∈ C}, (A - z • 1) a.1 x.1 * R x.1 b.1 = (A21 * R12) a b := by
+    have h1 : ∑ x : {x // x ∈ C}, (A - z • 1) a.val x.val * R x.val b.val = (A21 * R12) a b := by
       rw [Matrix.mul_apply]; exact Finset.sum_congr rfl fun x _ ↦ by
-        simp [A21, R12, show a.1 ≠ x.1 from fun heq ↦ a.2 (heq ▸ x.2)]
-    have h2 : ∑ x : {x // x ∈ Cᶜ}, (A - z • 1) a.1 x.1 * R x.1 b.1 = (A22 * R22) a b := by
+        simp [A21, R12, show a.val ≠ x.val from fun heq ↦ a.property (heq ▸ x.property)]
+    have h2 : ∑ x : {x // x ∈ Cᶜ}, (A - z • 1) a.val x.val * R x.val b.val = (A22 * R22) a b := by
       rw [Matrix.mul_apply]
-      refine Finset.sum_bij (fun x _ ↦ ⟨x.1, Finset.mem_compl.mp x.2⟩)
+      refine Finset.sum_bij (fun x _ ↦ ⟨x.val, Finset.mem_compl.mp x.property⟩)
         (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ heq ↦ Subtype.ext (Subtype.mk.inj heq))
-        (fun y _ ↦ ⟨⟨y.1, Finset.mem_compl.mpr y.2⟩, Finset.mem_univ _, rfl⟩) fun x _ ↦ by
+        (fun y _ ↦ ⟨⟨y.val, Finset.mem_compl.mpr y.property⟩, Finset.mem_univ _, rfl⟩) fun x _ ↦ by
         simp only [A22, R22, Matrix.sub_apply, Matrix.smul_apply, Matrix.submatrix_apply,
           Matrix.one_apply, smul_eq_mul, Subtype.ext_iff]
     rw [h1, h2] at h

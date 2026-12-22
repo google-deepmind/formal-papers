@@ -54,6 +54,8 @@ $[0, T] \times \mathsf{SU}(m)$, and Bakry–Émery entropy-dissipation different
   Lecture Notes in Mathematics 1123, Springer, pp. 177–206, doi:10.1007/BFb0075847.
 * E. S. Meckes (2019), *The Random Matrix Theory of the Classical Compact Groups*, Cambridge Tracts
   in Mathematics 218, Cambridge University Press, Chapter 5, doi:10.1017/9781108303453.
+* Shima Bab Hadiashar, Ashwin Nayak, *On the Entanglement Cost of One-Shot Compression*,
+  arXiv:1905.02110 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -220,11 +222,11 @@ private lemma suLaplacian_log_identity {m : ℕ}
   have hcont_g : Continuous (fun U : Matrix.specialUnitaryGroup (Fin m) ℂ ↦
       g (U : Matrix (Fin m) (Fin m) ℂ)) := by
     simpa [Function.comp_def] using
-      hgΩ.continuousOn.comp_continuous ((continuous_suFrobEquiv m).comp continuous_subtype_val) hSU
+      hgΩ.continuousOn.comp_continuous ((continuous_suFrobEquiv m).comp continuous_subtypeVal) hSU
   have hcont_f : Continuous (fun U : Matrix.specialUnitaryGroup (Fin m) ℂ ↦
       f (U : Matrix (Fin m) (Fin m) ℂ)) := by
     simpa [Function.comp_def] using
-      hfΩ.continuousOn.comp_continuous ((continuous_suFrobEquiv m).comp continuous_subtype_val) hSU
+      hfΩ.continuousOn.comp_continuous ((continuous_suFrobEquiv m).comp continuous_subtypeVal) hSU
   have hLgΩ : ContDiffOn ℝ (⊤ : ℕ∞) (suLaplacian g ∘ (suFrobEquiv m).symm) Ω :=
     contDiffOn_suLaplacian hΩ hgΩ
   have hLLgΩ : ContDiffOn ℝ (⊤ : ℕ∞) (suLaplacian (suLaplacian g) ∘ (suFrobEquiv m).symm) Ω :=
@@ -246,35 +248,35 @@ private lemma suLaplacian_log_identity {m : ℕ}
   have hcont_Lg : Continuous (fun U : Matrix.specialUnitaryGroup (Fin m) ℂ ↦
       suLaplacian g (U : Matrix (Fin m) (Fin m) ℂ)) := by
     simpa [Function.comp_def] using
-      hLgΩ.continuousOn.comp_continuous ((continuous_suFrobEquiv m).comp continuous_subtype_val) hSU
+      hLgΩ.continuousOn.comp_continuous ((continuous_suFrobEquiv m).comp continuous_subtypeVal) hSU
   have hcont_LLg : Continuous (fun U : Matrix.specialUnitaryGroup (Fin m) ℂ ↦
       suLaplacian (suLaplacian g) (U : Matrix (Fin m) (Fin m) ℂ)) := by
     simpa [Function.comp_def] using
       hLLgΩ.continuousOn.comp_continuous
-        ((continuous_suFrobEquiv m).comp continuous_subtype_val) hSU
+        ((continuous_suFrobEquiv m).comp continuous_subtypeVal) hSU
   have hcont_Lf : Continuous (fun U : Matrix.specialUnitaryGroup (Fin m) ℂ ↦
       suLaplacian f (U : Matrix (Fin m) (Fin m) ℂ)) := by
     simpa [Function.comp_def] using
-      hLfΩ.continuousOn.comp_continuous ((continuous_suFrobEquiv m).comp continuous_subtype_val) hSU
+      hLfΩ.continuousOn.comp_continuous ((continuous_suFrobEquiv m).comp continuous_subtypeVal) hSU
   have hcont_Gf : Continuous (fun U : Matrix.specialUnitaryGroup (Fin m) ℂ ↦
       suGamma f f (U : Matrix (Fin m) (Fin m) ℂ)) := by
     simpa [Function.comp_def] using
-      hGfΩ.continuousOn.comp_continuous ((continuous_suFrobEquiv m).comp continuous_subtype_val) hSU
+      hGfΩ.continuousOn.comp_continuous ((continuous_suFrobEquiv m).comp continuous_subtypeVal) hSU
   have hcont_LGf : Continuous (fun U : Matrix.specialUnitaryGroup (Fin m) ℂ ↦
       suLaplacian (fun V ↦ suGamma f f V) (U : Matrix (Fin m) (Fin m) ℂ)) := by
     simpa [Function.comp_def] using
       hLGfΩ.continuousOn.comp_continuous
-        ((continuous_suFrobEquiv m).comp continuous_subtype_val) hSU
+        ((continuous_suFrobEquiv m).comp continuous_subtypeVal) hSU
   have hcont_G_f_Lf : Continuous (fun U : Matrix.specialUnitaryGroup (Fin m) ℂ ↦
       suGamma f (suLaplacian f) (U : Matrix (Fin m) (Fin m) ℂ)) := by
     simp_rw [suGamma_apply]
     refine continuous_sum_local _ _ fun a _ ↦ Continuous.mul ?_ ?_
     · simpa [Function.comp_def] using
         (contDiffOn_suDirDeriv (X := suE m a) hΩ hfΩ).continuousOn.comp_continuous
-          ((continuous_suFrobEquiv m).comp continuous_subtype_val) hSU
+          ((continuous_suFrobEquiv m).comp continuous_subtypeVal) hSU
     · simpa [Function.comp_def] using
         (contDiffOn_suDirDeriv (X := suE m a) hΩ hLfΩ).continuousOn.comp_continuous
-          ((continuous_suFrobEquiv m).comp continuous_subtype_val) hSU
+          ((continuous_suFrobEquiv m).comp continuous_subtypeVal) hSU
   have hsym1 := integral_suLaplacian_symm m μ hΩ hSU hLgΩ hfΩ
   have hsym2 := integral_suLaplacian_symm m μ hΩ hSU hgΩ hGfΩ
   have hibp3 := integral_suLaplacian_mul m μ hΩ hSU hgΩ hLfΩ
@@ -718,11 +720,11 @@ private lemma bakry_emery_lsi_of_heat {m : ℕ} (hm : 0 < m)
         · simpa [Function.comp_def] using
             (contDiffOn_suDirDeriv (X := suE m a) isOpen_univ
               (hheat_cd s).contDiffOn).continuousOn.comp_continuous
-              ((continuous_suFrobEquiv m).comp continuous_subtype_val) (fun _ ↦ Set.mem_univ _)
+              ((continuous_suFrobEquiv m).comp continuous_subtypeVal) (fun _ ↦ Set.mem_univ _)
         · simpa [Function.comp_def] using
             (contDiffOn_suDirDeriv (X := suE m a) isOpen_univ
               (hheat_cd s).contDiffOn).continuousOn.comp_continuous
-              ((continuous_suFrobEquiv m).comp continuous_subtype_val) (fun _ ↦ Set.mem_univ _)
+              ((continuous_suFrobEquiv m).comp continuous_subtypeVal) (fun _ ↦ Set.mem_univ _)
       exact h1.div (hcont_heat_prod.comp (continuous_const.prodMk continuous_id))
         fun U ↦ ne_of_gt (hheat_pos s (le_of_lt hs) U)
     have hcont_rhs : Continuous (fun U : Matrix.specialUnitaryGroup (Fin m) ℂ ↦
@@ -742,18 +744,18 @@ private lemma bakry_emery_lsi_of_heat {m : ℕ} (hm : 0 < m)
           suLaplacian (fun V ↦ suGamma f_s f_s V) (U : Matrix (Fin m) (Fin m) ℂ)) := by
         simpa [Function.comp_def] using
           (contDiffOn_suLaplacian hΩs hGf_cd).continuousOn.comp_continuous
-            ((continuous_suFrobEquiv m).comp continuous_subtype_val) hSUs
+            ((continuous_suFrobEquiv m).comp continuous_subtypeVal) hSUs
       have hGLf_cont : Continuous (fun U : Matrix.specialUnitaryGroup (Fin m) ℂ ↦
           suGamma f_s (suLaplacian f_s) (U : Matrix (Fin m) (Fin m) ℂ)) := by
         simp_rw [suGamma_apply]
         refine continuous_sum_local _ _ fun a _ ↦ Continuous.mul ?_ ?_
         · simpa [Function.comp_def] using
             (contDiffOn_suDirDeriv (X := suE m a) hΩs hfsΩ).continuousOn.comp_continuous
-              ((continuous_suFrobEquiv m).comp continuous_subtype_val) hSUs
+              ((continuous_suFrobEquiv m).comp continuous_subtypeVal) hSUs
         · simpa [Function.comp_def] using
             (contDiffOn_suDirDeriv (X := suE m a) hΩs
               (contDiffOn_suLaplacian hΩs hfsΩ)).continuousOn.comp_continuous
-              ((continuous_suFrobEquiv m).comp continuous_subtype_val) hSUs
+              ((continuous_suFrobEquiv m).comp continuous_subtypeVal) hSUs
       simp_rw [suGamma2_apply]
       exact (hcont_heat_prod.comp (continuous_const.prodMk continuous_id)).mul
         ((continuous_const.mul hLGf_cont).sub hGLf_cont)
@@ -836,7 +838,7 @@ private lemma bakry_emery_lsi_of_heat {m : ℕ} (hm : 0 < m)
   have hcont_p : Continuous (fun U : Matrix.specialUnitaryGroup (Fin m) ℂ ↦
       p (U : Matrix (Fin m) (Fin m) ℂ)) := by
     simpa [Function.comp_def] using
-      hp_cd.continuous.comp ((continuous_suFrobEquiv m).comp continuous_subtype_val)
+      hp_cd.continuous.comp ((continuous_suFrobEquiv m).comp continuous_subtypeVal)
   have hμp_pos : 0 < μp := by
     have hge : m_min ≤ μp := by
       calc m_min = ∫ _ : Matrix.specialUnitaryGroup (Fin m) ℂ, m_min ∂μ := by simp
@@ -904,7 +906,7 @@ private lemma bakry_emery_lsi_of_heat {m : ℕ} (hm : 0 < m)
 
 private noncomputable def matPolyRes (m k : ℕ) :
     matPoly m k →ₗ[ℝ] (Matrix.specialUnitaryGroup (Fin m) ℂ → ℝ) where
-  toFun f U := f.1 (U : Matrix (Fin m) (Fin m) ℂ)
+  toFun f U := f.val (U : Matrix (Fin m) (Fin m) ℂ)
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
@@ -985,61 +987,62 @@ theorem specialUnitaryHaar_logSobolev_matPoly {m k : ℕ} (hm : 0 < m)
   let resSurj : matPoly m k →ₗ[ℝ] PolySU m k :=
     (polySULinearEquiv m k).symm.toLinearMap.comp (LinearMap.rangeRestrict (matPolyRes m k))
   have hres_val : ∀ (f : matPoly m k) (U : Matrix.specialUnitaryGroup (Fin m) ℂ),
-      (resSurj f).val.1 U = f.1 (U : Matrix (Fin m) (Fin m) ℂ) := fun _ _ ↦ rfl
+      (resSurj f).val.val U = f.val (U : Matrix (Fin m) (Fin m) ℂ) := fun _ _ ↦ rfl
   have hres_surj : LinearMap.range resSurj = ⊤ := by
     rw [LinearMap.range_comp, LinearMap.range_rangeRestrict, Submodule.map_top,
       LinearEquiv.range]
   obtain ⟨lift, hlift⟩ := LinearMap.exists_rightInverse_of_surjective resSurj hres_surj
   have hlift_eq : ∀ (u : PolySU m k) (U : Matrix.specialUnitaryGroup (Fin m) ℂ),
-      (lift u).1 (U : Matrix (Fin m) (Fin m) ℂ) = u.val.1 U := by
+      (lift u).val (U : Matrix (Fin m) (Fin m) ℂ) = u.val.val U := by
     intro u U
     rw [← hres_val (lift u) U]
-    exact congrArg (fun x : PolySU m k ↦ x.val.1 U) (LinearMap.congr_fun hlift u)
-  have hcont_u : ∀ u : PolySU m k, Continuous u.val.1 := by
+    exact congrArg (fun x : PolySU m k ↦ x.val.val U) (LinearMap.congr_fun hlift u)
+  have hcont_u : ∀ u : PolySU m k, Continuous u.val.val := by
     intro u
     have hcont : Continuous (fun U : Matrix.specialUnitaryGroup (Fin m) ℂ ↦
-        (lift u).1 (U : Matrix (Fin m) (Fin m) ℂ)) := by
+        (lift u).val (U : Matrix (Fin m) (Fin m) ℂ)) := by
       have hsub : Continuous (fun U : Matrix.specialUnitaryGroup (Fin m) ℂ ↦
           suFrobEquiv m (U : Matrix (Fin m) (Fin m) ℂ)) :=
-        (continuous_suFrobEquiv m).comp continuous_subtype_val
-      simpa [Function.comp_def] using (contDiff_of_mem_matPoly (lift u).2).continuous.comp hsub
+        (continuous_suFrobEquiv m).comp continuous_subtypeVal
+      simpa [Function.comp_def] using
+        (contDiff_of_mem_matPoly (lift u).property).continuous.comp hsub
     exact hcont.congr fun U ↦ hlift_eq u U
   let core : InnerProductSpace.Core ℝ (PolySU m k) :=
-    { inner := fun u v ↦ ∫ U, u.val.1 U * v.val.1 U ∂μ
+    { inner := fun u v ↦ ∫ U, u.val.val U * v.val.val U ∂μ
       conj_inner_symm := fun u v ↦ by
         simp only [conj_trivial]
         refine MeasureTheory.integral_congr_ae (Filter.Eventually.of_forall fun U ↦ mul_comm _ _)
       re_inner_nonneg := fun u ↦
-        MeasureTheory.integral_nonneg fun U ↦ mul_self_nonneg (u.val.1 U)
+        MeasureTheory.integral_nonneg fun U ↦ mul_self_nonneg (u.val.val U)
       add_left := fun u v w ↦ by
-        have h1 : Integrable (fun U ↦ u.val.1 U * w.val.1 U) μ :=
+        have h1 : Integrable (fun U ↦ u.val.val U * w.val.val U) μ :=
           ((hcont_u u).mul (hcont_u w)).integrable_of_hasCompactSupport
             (HasCompactSupport.of_compactSpace _)
-        have h2 : Integrable (fun U ↦ v.val.1 U * w.val.1 U) μ :=
+        have h2 : Integrable (fun U ↦ v.val.val U * w.val.val U) μ :=
           ((hcont_u v).mul (hcont_u w)).integrable_of_hasCompactSupport
             (HasCompactSupport.of_compactSpace _)
-        have hpt : (fun U ↦ (u + v).val.1 U * w.val.1 U) =
-            fun U ↦ u.val.1 U * w.val.1 U + v.val.1 U * w.val.1 U := by
+        have hpt : (fun U ↦ (u + v).val.val U * w.val.val U) =
+            fun U ↦ u.val.val U * w.val.val U + v.val.val U * w.val.val U := by
           funext U; exact add_mul _ _ _
         rw [hpt, MeasureTheory.integral_add h1 h2]
       smul_left := fun u v r ↦ by
         simp only [conj_trivial]
-        have hpt : (fun U ↦ (r • u).val.1 U * v.val.1 U) =
-            fun U ↦ r * (u.val.1 U * v.val.1 U) := by
+        have hpt : (fun U ↦ (r • u).val.val U * v.val.val U) =
+            fun U ↦ r * (u.val.val U * v.val.val U) := by
           funext U; exact mul_assoc _ _ _
         rw [hpt, MeasureTheory.integral_const_mul]
       definite := fun u hu ↦ by
-        have hint : Integrable (fun U ↦ u.val.1 U * u.val.1 U) μ :=
+        have hint : Integrable (fun U ↦ u.val.val U * u.val.val U) μ :=
           ((hcont_u u).mul (hcont_u u)).integrable_of_hasCompactSupport
             (HasCompactSupport.of_compactSpace _)
-        have hae : (fun U ↦ u.val.1 U * u.val.1 U) =ᵐ[μ] 0 :=
+        have hae : (fun U ↦ u.val.val U * u.val.val U) =ᵐ[μ] 0 :=
           (MeasureTheory.integral_eq_zero_iff_of_nonneg (fun U ↦ mul_self_nonneg _) hint).1 hu
-        have heq : (fun U ↦ u.val.1 U * u.val.1 U) = 0 :=
+        have heq : (fun U ↦ u.val.val U * u.val.val U) = 0 :=
           MeasureTheory.Measure.eq_of_ae_eq hae ((hcont_u u).mul (hcont_u u)) continuous_const
         apply PolySU.ext
         apply Subtype.ext
         funext U
-        have hU : u.val.1 U * u.val.1 U = 0 := congrFun heq U
+        have hU : u.val.val U * u.val.val U = 0 := congrFun heq U
         exact mul_self_eq_zero.1 hU }
   let _ : NormedAddCommGroup (PolySU m k) := core.toNormedAddCommGroup
   let _ : InnerProductSpace ℝ (PolySU m k) :=
@@ -1056,39 +1059,41 @@ theorem specialUnitaryHaar_logSobolev_matPoly {m k : ℕ} (hm : 0 < m)
       conj_inner_symm := core.conj_inner_symm
       add_left := core.add_left
       smul_left := core.smul_left }
-  have hinner_def : ∀ u v : PolySU m k, inner ℝ u v = ∫ U, u.val.1 U * v.val.1 U ∂μ :=
+  have hinner_def : ∀ u v : PolySU m k, inner ℝ u v = ∫ U, u.val.val U * v.val.val U ∂μ :=
     fun _ _ ↦ rfl
   let L_mat : matPoly m k →ₗ[ℝ] matPoly m k :=
-    { toFun := fun f ↦ ⟨suLaplacian f.1, suLaplacian_mem_matPoly f.2⟩
+    { toFun := fun f ↦ ⟨suLaplacian f.val, suLaplacian_mem_matPoly f.property⟩
       map_add' := fun f g ↦ by
         apply Subtype.ext; funext M
-        exact suLaplacian_add isOpen_univ (contDiff_of_mem_matPoly f.2).contDiffOn
-          (contDiff_of_mem_matPoly g.2).contDiffOn (Set.mem_univ _)
+        exact suLaplacian_add isOpen_univ (contDiff_of_mem_matPoly f.property).contDiffOn
+          (contDiff_of_mem_matPoly g.property).contDiffOn (Set.mem_univ _)
       map_smul' := fun c f ↦ by
         apply Subtype.ext; funext M
-        exact suLaplacian_smul c isOpen_univ (contDiff_of_mem_matPoly f.2).contDiffOn
+        exact suLaplacian_smul c isOpen_univ (contDiff_of_mem_matPoly f.property).contDiffOn
           (Set.mem_univ _) }
   let L_op : PolySU m k →ₗ[ℝ] PolySU m k := resSurj.comp (L_mat.comp lift)
   have hL_op_apply : ∀ (u : PolySU m k) (U : Matrix.specialUnitaryGroup (Fin m) ℂ),
-      (L_op u).val.1 U = suLaplacian (lift u).1 (U : Matrix (Fin m) (Fin m) ℂ) := fun u U ↦
+      (L_op u).val.val U = suLaplacian (lift u).val (U : Matrix (Fin m) (Fin m) ℂ) := fun u U ↦
     hres_val (L_mat (lift u)) U
   have hL_symm : L_op.IsSymmetric := by
     intro u v
     rw [hinner_def, hinner_def]
-    have hpt1 : (fun U : Matrix.specialUnitaryGroup (Fin m) ℂ ↦ (L_op u).val.1 U * v.val.1 U) =
+    have hpt1 : (fun U : Matrix.specialUnitaryGroup (Fin m) ℂ ↦
+          (L_op u).val.val U * v.val.val U) =
         fun U : Matrix.specialUnitaryGroup (Fin m) ℂ ↦
-          suLaplacian (lift u).1 (U : Matrix (Fin m) (Fin m) ℂ) *
-            (lift v).1 (U : Matrix (Fin m) (Fin m) ℂ) := by
+          suLaplacian (lift u).val (U : Matrix (Fin m) (Fin m) ℂ) *
+            (lift v).val (U : Matrix (Fin m) (Fin m) ℂ) := by
       funext U; rw [hL_op_apply, hlift_eq]
-    have hpt2 : (fun U : Matrix.specialUnitaryGroup (Fin m) ℂ ↦ u.val.1 U * (L_op v).val.1 U) =
+    have hpt2 : (fun U : Matrix.specialUnitaryGroup (Fin m) ℂ ↦
+          u.val.val U * (L_op v).val.val U) =
         fun U : Matrix.specialUnitaryGroup (Fin m) ℂ ↦
-          (lift u).1 (U : Matrix (Fin m) (Fin m) ℂ) *
-            suLaplacian (lift v).1 (U : Matrix (Fin m) (Fin m) ℂ) := by
+          (lift u).val (U : Matrix (Fin m) (Fin m) ℂ) *
+            suLaplacian (lift v).val (U : Matrix (Fin m) (Fin m) ℂ) := by
       funext U; rw [hL_op_apply, hlift_eq]
     rw [hpt1, hpt2]
     exact integral_suLaplacian_symm m μ isOpen_univ (fun _ ↦ Set.mem_univ _)
-      (contDiff_of_mem_matPoly (lift u).2).contDiffOn
-      (contDiff_of_mem_matPoly (lift v).2).contDiffOn
+      (contDiff_of_mem_matPoly (lift u).property).contDiffOn
+      (contDiff_of_mem_matPoly (lift v).property).contDiffOn
   set d := Module.finrank ℝ (PolySU m k)
   let b := hL_symm.eigenvectorBasis (n := d) rfl
   let lam := hL_symm.eigenvalues (n := d) rfl
@@ -1100,63 +1105,69 @@ theorem specialUnitaryHaar_logSobolev_matPoly {m k : ℕ} (hm : 0 < m)
       rw [hlam_apply i, real_inner_smul_left, real_inner_self_eq_norm_sq, b.orthonormal.1 i]
       ring
     have h2 : inner ℝ (L_op (b i)) (b i) =
-        - ∫ U, suGamma (lift (b i)).1 (lift (b i)).1 (U : Matrix (Fin m) (Fin m) ℂ) ∂μ := by
+        - ∫ U, suGamma (lift (b i)).val (lift (b i)).val (U : Matrix (Fin m) (Fin m) ℂ) ∂μ := by
       rw [hinner_def]
       have hpt : (fun U : Matrix.specialUnitaryGroup (Fin m) ℂ ↦
-            (L_op (b i)).val.1 U * (b i).val.1 U) =
+            (L_op (b i)).val.val U * (b i).val.val U) =
           fun U : Matrix.specialUnitaryGroup (Fin m) ℂ ↦
-            suLaplacian (lift (b i)).1 (U : Matrix (Fin m) (Fin m) ℂ) *
-              (lift (b i)).1 (U : Matrix (Fin m) (Fin m) ℂ) := by
+            suLaplacian (lift (b i)).val (U : Matrix (Fin m) (Fin m) ℂ) *
+              (lift (b i)).val (U : Matrix (Fin m) (Fin m) ℂ) := by
         funext U; rw [hL_op_apply, hlift_eq]
       rw [hpt]
       exact integral_suLaplacian_mul m μ isOpen_univ (fun _ ↦ Set.mem_univ _)
-        (contDiff_of_mem_matPoly (lift (b i)).2).contDiffOn
-        (contDiff_of_mem_matPoly (lift (b i)).2).contDiffOn
-    have h3 : 0 ≤ ∫ U, suGamma (lift (b i)).1 (lift (b i)).1 (U : Matrix (Fin m) (Fin m) ℂ) ∂μ :=
+        (contDiff_of_mem_matPoly (lift (b i)).property).contDiffOn
+        (contDiff_of_mem_matPoly (lift (b i)).property).contDiffOn
+    have h3 : 0 ≤ ∫ U,
+        suGamma (lift (b i)).val (lift (b i)).val (U : Matrix (Fin m) (Fin m) ℂ) ∂μ :=
       MeasureTheory.integral_nonneg fun U ↦ suGamma_nonneg _ _
     linarith
   have hlam_zero_const : ∀ i, lam i = 0 → ∀ U V : Matrix.specialUnitaryGroup (Fin m) ℂ,
-      (b i).val.1 U = (b i).val.1 V := by
+      (b i).val.val U = (b i).val.val V := by
     intro i hi
-    have h2 : ∫ U, suGamma (lift (b i)).1 (lift (b i)).1 (U : Matrix (Fin m) (Fin m) ℂ) ∂μ = 0 := by
+    have h2 : ∫ U,
+        suGamma (lift (b i)).val (lift (b i)).val (U : Matrix (Fin m) (Fin m) ℂ) ∂μ = 0 := by
       have h1 : inner ℝ (L_op (b i)) (b i) = 0 := by
         rw [hlam_apply i, hi, zero_smul, inner_zero_left]
       rw [hinner_def] at h1
       have hpt : (fun U : Matrix.specialUnitaryGroup (Fin m) ℂ ↦
-            (L_op (b i)).val.1 U * (b i).val.1 U) =
+            (L_op (b i)).val.val U * (b i).val.val U) =
           fun U : Matrix.specialUnitaryGroup (Fin m) ℂ ↦
-            suLaplacian (lift (b i)).1 (U : Matrix (Fin m) (Fin m) ℂ) *
-              (lift (b i)).1 (U : Matrix (Fin m) (Fin m) ℂ) := by
+            suLaplacian (lift (b i)).val (U : Matrix (Fin m) (Fin m) ℂ) *
+              (lift (b i)).val (U : Matrix (Fin m) (Fin m) ℂ) := by
         funext U; rw [hL_op_apply, hlift_eq]
       rw [hpt, integral_suLaplacian_mul m μ isOpen_univ (fun _ ↦ Set.mem_univ _)
-        (contDiff_of_mem_matPoly (lift (b i)).2).contDiffOn
-        (contDiff_of_mem_matPoly (lift (b i)).2).contDiffOn] at h1
+        (contDiff_of_mem_matPoly (lift (b i)).property).contDiffOn
+        (contDiff_of_mem_matPoly (lift (b i)).property).contDiffOn] at h1
       linarith
     have hcont_G : Continuous (fun U : Matrix.specialUnitaryGroup (Fin m) ℂ ↦
-        suGamma (lift (b i)).1 (lift (b i)).1 (U : Matrix (Fin m) (Fin m) ℂ)) := by
+        suGamma (lift (b i)).val (lift (b i)).val (U : Matrix (Fin m) (Fin m) ℂ)) := by
       simp_rw [suGamma_apply]
       refine continuous_sum_local _ _ fun a _ ↦ Continuous.mul ?_ ?_
       · simpa [Function.comp_def] using
           (contDiffOn_suDirDeriv (X := suE m a) isOpen_univ
-            (contDiff_of_mem_matPoly (lift (b i)).2).contDiffOn).continuousOn.comp_continuous
-            ((continuous_suFrobEquiv m).comp continuous_subtype_val) (fun _ ↦ Set.mem_univ _)
+            (contDiff_of_mem_matPoly
+              (lift (b i)).property).contDiffOn).continuousOn.comp_continuous
+            ((continuous_suFrobEquiv m).comp continuous_subtypeVal) (fun _ ↦ Set.mem_univ _)
       · simpa [Function.comp_def] using
           (contDiffOn_suDirDeriv (X := suE m a) isOpen_univ
-            (contDiff_of_mem_matPoly (lift (b i)).2).contDiffOn).continuousOn.comp_continuous
-            ((continuous_suFrobEquiv m).comp continuous_subtype_val) (fun _ ↦ Set.mem_univ _)
+            (contDiff_of_mem_matPoly
+              (lift (b i)).property).contDiffOn).continuousOn.comp_continuous
+            ((continuous_suFrobEquiv m).comp continuous_subtypeVal) (fun _ ↦ Set.mem_univ _)
     have hG0 : ∀ W : Matrix.specialUnitaryGroup (Fin m) ℂ,
-        suGamma (lift (b i)).1 (lift (b i)).1 (W : Matrix (Fin m) (Fin m) ℂ) = 0 := by
+        suGamma (lift (b i)).val (lift (b i)).val (W : Matrix (Fin m) (Fin m) ℂ) = 0 := by
       have hae := (MeasureTheory.integral_eq_zero_iff_of_nonneg (fun W ↦ suGamma_nonneg _ _)
         (hcont_G.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))).1 h2
       have heq := MeasureTheory.Measure.eq_of_ae_eq hae hcont_G continuous_const
       intro W; exact congrFun heq W
     have hD0 : ∀ W : Matrix.specialUnitaryGroup (Fin m) ℂ, ∀ X, IsSUAlg X →
-        suDirDeriv X (lift (b i)).1 (W : Matrix (Fin m) (Fin m) ℂ) = 0 := by
+        suDirDeriv X (lift (b i)).val (W : Matrix (Fin m) (Fin m) ℂ) = 0 := by
       intro W X hX
-      have ha0 : ∀ a, suDirDeriv (suE m a) (lift (b i)).1 (W : Matrix (Fin m) (Fin m) ℂ) = 0 := by
+      have ha0 : ∀ a,
+          suDirDeriv (suE m a) (lift (b i)).val (W : Matrix (Fin m) (Fin m) ℂ) = 0 := by
         intro a
-        have hsum : ∑ a', suDirDeriv (suE m a') (lift (b i)).1 (W : Matrix (Fin m) (Fin m) ℂ) *
-            suDirDeriv (suE m a') (lift (b i)).1 (W : Matrix (Fin m) (Fin m) ℂ) = 0 := by
+        have hsum : ∑ a',
+            suDirDeriv (suE m a') (lift (b i)).val (W : Matrix (Fin m) (Fin m) ℂ) *
+              suDirDeriv (suE m a') (lift (b i)).val (W : Matrix (Fin m) (Fin m) ℂ) = 0 := by
           rw [← suGamma_apply]; exact hG0 W
         have hsq := (Finset.sum_eq_zero_iff_of_nonneg
           (fun a' _ ↦ mul_self_nonneg _)).1 hsum a (Finset.mem_univ a)
@@ -1165,17 +1176,17 @@ theorem specialUnitaryHaar_logSobolev_matPoly {m k : ℕ} (hm : 0 < m)
       rw [suDirDeriv_sum_X]
       exact Finset.sum_eq_zero fun a _ ↦ by rw [ha0 a, mul_zero]
     have hconst1 : ∀ W : Matrix.specialUnitaryGroup (Fin m) ℂ,
-        (b i).val.1 W = (b i).val.1 1 := by
+        (b i).val.val W = (b i).val.val 1 := by
       intro W
       obtain ⟨X, hX, hXW⟩ := exists_suExp_eq hm W
-      let φ : ℝ → ℝ := fun t ↦ (lift (b i)).1
+      let φ : ℝ → ℝ := fun t ↦ (lift (b i)).val
         ((1 : Matrix (Fin m) (Fin m) ℂ) *
           (suExp (t • X) (isSUAlg_smul t hX) : Matrix (Fin m) (Fin m) ℂ))
       have hφ_deriv : ∀ t : ℝ, HasDerivAt φ 0 t := by
         intro t
-        have hd := hasDerivAt_comp_suExp (f := (lift (b i)).1) (U := 1) hX (t := t)
-          ((contDiff_of_mem_matPoly (lift (b i)).2).contDiffAt.differentiableAt (by simp))
-        have hval : suDirDeriv X (lift (b i)).1
+        have hd := hasDerivAt_comp_suExp (f := (lift (b i)).val) (U := 1) hX (t := t)
+          ((contDiff_of_mem_matPoly (lift (b i)).property).contDiffAt.differentiableAt (by simp))
+        have hval : suDirDeriv X (lift (b i)).val
             ((1 : Matrix (Fin m) (Fin m) ℂ) *
               (suExp (t • X) (isSUAlg_smul t hX) : Matrix (Fin m) (Fin m) ℂ)) = 0 := by
           rw [Matrix.one_mul]
@@ -1183,11 +1194,11 @@ theorem specialUnitaryHaar_logSobolev_matPoly {m k : ℕ} (hm : 0 < m)
         rwa [hval] at hd
       have h10 : φ 1 = φ 0 := is_const_of_deriv_eq_zero
         (fun t ↦ (hφ_deriv t).differentiableAt) (fun t ↦ (hφ_deriv t).deriv) 1 0
-      have hφ1 : φ 1 = (b i).val.1 W := by
+      have hφ1 : φ 1 = (b i).val.val W := by
         have h1X : suExp ((1 : ℝ) • X) (isSUAlg_smul 1 hX) = W := by
           convert hXW using 1; simp
         simp only [φ, Matrix.one_mul, h1X, hlift_eq]
-      have hφ0 : φ 0 = (b i).val.1 1 := by
+      have hφ0 : φ 0 = (b i).val.val 1 := by
         have h0X : (suExp ((0 : ℝ) • X) (isSUAlg_smul 0 hX) : Matrix (Fin m) (Fin m) ℂ) = 1 := by
           rw [suExp_zero X hX]; rfl
         dsimp only [φ]
@@ -1196,12 +1207,12 @@ theorem specialUnitaryHaar_logSobolev_matPoly {m k : ℕ} (hm : 0 < m)
       rw [← hφ1, ← hφ0, h10]
     intro U V; rw [hconst1 U, hconst1 V]
   let oneV : PolySU m k := resSurj ⟨fun _ ↦ 1, one_mem_matPoly m k⟩
-  have honeV_val : ∀ U, oneV.val.1 U = 1 := fun _ ↦ rfl
+  have honeV_val : ∀ U, oneV.val.val U = 1 := fun _ ↦ rfl
   have hL_oneV : L_op oneV = 0 := by
     apply PolySU.ext; apply Subtype.ext; funext U
     rw [hL_op_apply]
     have h1 := suLaplacian_eq_of_eq_on_su (g := fun _ ↦ (1 : ℝ)) isOpen_univ
-      (fun _ ↦ Set.mem_univ _) (contDiff_of_mem_matPoly (lift oneV).2).contDiffOn
+      (fun _ ↦ Set.mem_univ _) (contDiff_of_mem_matPoly (lift oneV).property).contDiffOn
       contDiffOn_const (fun V ↦ hlift_eq oneV V) U
     rw [h1, suLaplacian_const]; rfl
   have hinner_one_zero : ∀ i, lam i ≠ 0 → inner ℝ (b i) oneV = 0 := by
@@ -1214,32 +1225,33 @@ theorem specialUnitaryHaar_logSobolev_matPoly {m k : ℕ} (hm : 0 < m)
         _ = 0 := by rw [hL_oneV, inner_zero_right]
     exact (mul_eq_zero.1 h1).resolve_left hi
   let u₀ : PolySU m k := resSurj ⟨p, hp⟩
-  have hu₀_val : ∀ U, u₀.val.1 U = p (U : Matrix (Fin m) (Fin m) ℂ) := fun _ ↦ rfl
+  have hu₀_val : ∀ U, u₀.val.val U = p (U : Matrix (Fin m) (Fin m) ℂ) := fun _ ↦ rfl
   let heat : ℝ → Matrix (Fin m) (Fin m) ℂ → ℝ := fun s M ↦
-    ∑ i : Fin d, (Real.exp (s * lam i) * inner ℝ (b i) u₀) * (lift (b i)).1 M
+    ∑ i : Fin d, (Real.exp (s * lam i) * inner ℝ (b i) u₀) * (lift (b i)).val M
   have hheat_mem : ∀ s, heat s ∈ matPoly m k := by
     intro s
     have hfn : heat s = ∑ i : Fin d,
-        (Real.exp (s * lam i) * inner ℝ (b i) u₀) • (lift (b i)).1 := by
+        (Real.exp (s * lam i) * inner ℝ (b i) u₀) • (lift (b i)).val := by
       funext M; simp [heat, Finset.sum_apply]
     rw [hfn]
-    exact Submodule.sum_mem (matPoly m k) fun i _ ↦ (matPoly m k).smul_mem _ (lift (b i)).2
+    exact Submodule.sum_mem (matPoly m k) fun i _ ↦
+      (matPoly m k).smul_mem _ (lift (b i)).property
   have hheat_cd : ∀ s, ContDiff ℝ (⊤ : ℕ∞) (heat s ∘ (suFrobEquiv m).symm) := fun s ↦
     contDiff_of_mem_matPoly (hheat_mem s)
   have hheat_zero : ∀ U : Matrix.specialUnitaryGroup (Fin m) ℂ,
       heat 0 (U : Matrix (Fin m) (Fin m) ℂ) = p (U : Matrix (Fin m) (Fin m) ℂ) := by
     intro U
-    have hsum : (∑ i : Fin d, inner ℝ (b i) u₀ • b i).val.1 U = u₀.val.1 U := by
+    have hsum : (∑ i : Fin d, inner ℝ (b i) u₀ • b i).val.val U = u₀.val.val U := by
       rw [b.sum_repr' u₀]
-    have hsum_eval : (∑ i : Fin d, inner ℝ (b i) u₀ • b i).val.1 U =
-        ∑ i : Fin d, inner ℝ (b i) u₀ * (b i).val.1 U := by
+    have hsum_eval : (∑ i : Fin d, inner ℝ (b i) u₀ • b i).val.val U =
+        ∑ i : Fin d, inner ℝ (b i) u₀ * (b i).val.val U := by
       have hmap : (polySULinearEquiv m k) (∑ i : Fin d, inner ℝ (b i) u₀ • b i) =
           ∑ i : Fin d, inner ℝ (b i) u₀ • (polySULinearEquiv m k) (b i) := by
         rw [map_sum]
         refine Finset.sum_congr rfl fun i _ ↦ map_smul _ _ _
-      have h1 : (∑ i : Fin d, inner ℝ (b i) u₀ • b i).val.1 U =
-          (∑ i : Fin d, inner ℝ (b i) u₀ • (b i).val).1 U :=
-        congrArg (fun x : LinearMap.range (matPolyRes m k) ↦ x.1 U) hmap
+      have h1 : (∑ i : Fin d, inner ℝ (b i) u₀ • b i).val.val U =
+          (∑ i : Fin d, inner ℝ (b i) u₀ • (b i).val).val U :=
+        congrArg (fun x : LinearMap.range (matPolyRes m k) ↦ x.val U) hmap
       rw [h1, Submodule.coe_sum, Finset.sum_apply]
       refine Finset.sum_congr rfl fun i _ ↦ by simp
     rw [← hu₀_val U, ← hsum, hsum_eval]
@@ -1248,35 +1260,37 @@ theorem specialUnitaryHaar_logSobolev_matPoly {m k : ℕ} (hm : 0 < m)
   have hL_heat_eq : ∀ s (U : Matrix.specialUnitaryGroup (Fin m) ℂ),
       suLaplacian (heat s) (U : Matrix (Fin m) (Fin m) ℂ) =
         ∑ i : Fin d, (lam i * Real.exp (s * lam i) * inner ℝ (b i) u₀) *
-          (lift (b i)).1 (U : Matrix (Fin m) (Fin m) ℂ) := by
+          (lift (b i)).val (U : Matrix (Fin m) (Fin m) ℂ) := by
     intro s U
     have hlin := suLaplacian_sum Finset.univ
-      (fun i M ↦ (Real.exp (s * lam i) * inner ℝ (b i) u₀) * (lift (b i)).1 M)
+      (fun i M ↦ (Real.exp (s * lam i) * inner ℝ (b i) u₀) * (lift (b i)).val M)
       isOpen_univ
-      (fun i _ ↦ (contDiff_const.mul (contDiff_of_mem_matPoly (lift (b i)).2)).contDiffOn)
+      (fun i _ ↦
+        (contDiff_const.mul (contDiff_of_mem_matPoly (lift (b i)).property)).contDiffOn)
       (U := (U : Matrix (Fin m) (Fin m) ℂ)) (Set.mem_univ _)
     rw [hlin]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [suLaplacian_smul _ isOpen_univ (contDiff_of_mem_matPoly (lift (b i)).2).contDiffOn
-      (Set.mem_univ _)]
-    have heig : suLaplacian (lift (b i)).1 (U : Matrix (Fin m) (Fin m) ℂ) =
-        lam i * (lift (b i)).1 (U : Matrix (Fin m) (Fin m) ℂ) := by
+    rw [suLaplacian_smul _ isOpen_univ
+      (contDiff_of_mem_matPoly (lift (b i)).property).contDiffOn (Set.mem_univ _)]
+    have heig : suLaplacian (lift (b i)).val (U : Matrix (Fin m) (Fin m) ℂ) =
+        lam i * (lift (b i)).val (U : Matrix (Fin m) (Fin m) ℂ) := by
       rw [← hL_op_apply (b i) U, hlam_apply i, hlift_eq]
       rfl
     rw [heig]; ring
   have hLL_heat_eq : ∀ s (U : Matrix.specialUnitaryGroup (Fin m) ℂ),
       suLaplacian (suLaplacian (heat s)) (U : Matrix (Fin m) (Fin m) ℂ) =
         ∑ i : Fin d, (lam i ^ 2 * Real.exp (s * lam i) * inner ℝ (b i) u₀) *
-          (lift (b i)).1 (U : Matrix (Fin m) (Fin m) ℂ) := by
+          (lift (b i)).val (U : Matrix (Fin m) (Fin m) ℂ) := by
     intro s U
     let g_aux : Matrix (Fin m) (Fin m) ℂ → ℝ := fun M ↦
-      ∑ i : Fin d, (lam i * Real.exp (s * lam i) * inner ℝ (b i) u₀) * (lift (b i)).1 M
+      ∑ i : Fin d, (lam i * Real.exp (s * lam i) * inner ℝ (b i) u₀) * (lift (b i)).val M
     have hg_aux_mem : g_aux ∈ matPoly m k := by
       have hfn : g_aux = ∑ i : Fin d,
-          (lam i * Real.exp (s * lam i) * inner ℝ (b i) u₀) • (lift (b i)).1 := by
+          (lam i * Real.exp (s * lam i) * inner ℝ (b i) u₀) • (lift (b i)).val := by
         funext M; simp [g_aux, Finset.sum_apply]
       rw [hfn]
-      exact Submodule.sum_mem (matPoly m k) fun i _ ↦ (matPoly m k).smul_mem _ (lift (b i)).2
+      exact Submodule.sum_mem (matPoly m k) fun i _ ↦
+        (matPoly m k).smul_mem _ (lift (b i)).property
     have hg_aux_cd : ContDiff ℝ (⊤ : ℕ∞) (g_aux ∘ (suFrobEquiv m).symm) :=
       contDiff_of_mem_matPoly hg_aux_mem
     have h1 := suLaplacian_eq_of_eq_on_su isOpen_univ (fun _ ↦ Set.mem_univ _)
@@ -1284,16 +1298,17 @@ theorem specialUnitaryHaar_logSobolev_matPoly {m k : ℕ} (hm : 0 < m)
       (fun V ↦ hL_heat_eq s V) U
     rw [h1]
     have hlin := suLaplacian_sum Finset.univ
-      (fun i M ↦ (lam i * Real.exp (s * lam i) * inner ℝ (b i) u₀) * (lift (b i)).1 M)
+      (fun i M ↦ (lam i * Real.exp (s * lam i) * inner ℝ (b i) u₀) * (lift (b i)).val M)
       isOpen_univ
-      (fun i _ ↦ (contDiff_const.mul (contDiff_of_mem_matPoly (lift (b i)).2)).contDiffOn)
+      (fun i _ ↦
+        (contDiff_const.mul (contDiff_of_mem_matPoly (lift (b i)).property)).contDiffOn)
       (U := (U : Matrix (Fin m) (Fin m) ℂ)) (Set.mem_univ _)
     rw [hlin]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [suLaplacian_smul _ isOpen_univ (contDiff_of_mem_matPoly (lift (b i)).2).contDiffOn
-      (Set.mem_univ _)]
-    have heig : suLaplacian (lift (b i)).1 (U : Matrix (Fin m) (Fin m) ℂ) =
-        lam i * (lift (b i)).1 (U : Matrix (Fin m) (Fin m) ℂ) := by
+    rw [suLaplacian_smul _ isOpen_univ
+      (contDiff_of_mem_matPoly (lift (b i)).property).contDiffOn (Set.mem_univ _)]
+    have heig : suLaplacian (lift (b i)).val (U : Matrix (Fin m) (Fin m) ℂ) =
+        lam i * (lift (b i)).val (U : Matrix (Fin m) (Fin m) ℂ) := by
       rw [← hL_op_apply (b i) U, hlam_apply i, hlift_eq]
       rfl
     rw [heig]; ring
@@ -1306,7 +1321,7 @@ theorem specialUnitaryHaar_logSobolev_matPoly {m k : ℕ} (hm : 0 < m)
       have h1 : HasDerivAt (fun t ↦ Real.exp (t * lam i)) (Real.exp (s * lam i) * lam i) s := by
         simpa using ((hasDerivAt_id s).mul_const (lam i)).exp
       have h2 := (h1.mul_const (inner ℝ (b i) u₀)).mul_const
-        ((lift (b i)).1 (U : Matrix (Fin m) (Fin m) ℂ))
+        ((lift (b i)).val (U : Matrix (Fin m) (Fin m) ℂ))
       convert h2 using 1; ring
   have hL_heat_deriv : ∀ s (U : Matrix.specialUnitaryGroup (Fin m) ℂ),
       HasDerivAt (fun t ↦ suLaplacian (heat t) (U : Matrix (Fin m) (Fin m) ℂ))
@@ -1314,18 +1329,18 @@ theorem specialUnitaryHaar_logSobolev_matPoly {m k : ℕ} (hm : 0 < m)
     intro s U
     have hfn : (fun t ↦ suLaplacian (heat t) (U : Matrix (Fin m) (Fin m) ℂ)) =
         fun t ↦ ∑ i : Fin d, (lam i * Real.exp (t * lam i) * inner ℝ (b i) u₀) *
-          (lift (b i)).1 (U : Matrix (Fin m) (Fin m) ℂ) := by
+          (lift (b i)).val (U : Matrix (Fin m) (Fin m) ℂ) := by
       funext t; exact hL_heat_eq t U
     rw [hfn, hLL_heat_eq s U]
     exact HasDerivAt.fun_sum (u := Finset.univ) (x := s) fun i _ ↦ by
       have h1 : HasDerivAt (fun t ↦ Real.exp (t * lam i)) (Real.exp (s * lam i) * lam i) s := by
         simpa using ((hasDerivAt_id s).mul_const (lam i)).exp
       have h2 := ((h1.const_mul (lam i)).mul_const (inner ℝ (b i) u₀)).mul_const
-        ((lift (b i)).1 (U : Matrix (Fin m) (Fin m) ℂ))
+        ((lift (b i)).val (U : Matrix (Fin m) (Fin m) ℂ))
       convert h2 using 1; ring
   have hcont_lift_snd : ∀ i : Fin d,
       Continuous (fun q : ℝ × Matrix.specialUnitaryGroup (Fin m) ℂ ↦
-        (lift (b i)).1 (q.2 : Matrix (Fin m) (Fin m) ℂ)) := fun i ↦
+        (lift (b i)).val (q.2 : Matrix (Fin m) (Fin m) ℂ)) := fun i ↦
     ((hcont_u (b i)).comp continuous_snd).congr fun q ↦ (hlift_eq (b i) q.2).symm
   have hcont_heat_prod : Continuous (fun q : ℝ × Matrix.specialUnitaryGroup (Fin m) ℂ ↦
       heat q.1 (q.2 : Matrix (Fin m) (Fin m) ℂ)) := by
@@ -1336,7 +1351,7 @@ theorem specialUnitaryHaar_logSobolev_matPoly {m k : ℕ} (hm : 0 < m)
     have hfn : (fun q : ℝ × Matrix.specialUnitaryGroup (Fin m) ℂ ↦
         suLaplacian (heat q.1) (q.2 : Matrix (Fin m) (Fin m) ℂ)) =
         fun q ↦ ∑ i : Fin d, (lam i * Real.exp (q.1 * lam i) * inner ℝ (b i) u₀) *
-          (lift (b i)).1 (q.2 : Matrix (Fin m) (Fin m) ℂ) := by
+          (lift (b i)).val (q.2 : Matrix (Fin m) (Fin m) ℂ) := by
       funext q; exact hL_heat_eq q.1 q.2
     rw [hfn]
     refine continuous_sum_local _ _ fun i _ ↦ Continuous.mul ?_ (hcont_lift_snd i)
@@ -1347,7 +1362,7 @@ theorem specialUnitaryHaar_logSobolev_matPoly {m k : ℕ} (hm : 0 < m)
     have hfn : (fun q : ℝ × Matrix.specialUnitaryGroup (Fin m) ℂ ↦
         suLaplacian (suLaplacian (heat q.1)) (q.2 : Matrix (Fin m) (Fin m) ℂ)) =
         fun q ↦ ∑ i : Fin d, (lam i ^ 2 * Real.exp (q.1 * lam i) * inner ℝ (b i) u₀) *
-          (lift (b i)).1 (q.2 : Matrix (Fin m) (Fin m) ℂ) := by
+          (lift (b i)).val (q.2 : Matrix (Fin m) (Fin m) ℂ) := by
       funext q; exact hLL_heat_eq q.1 q.2
     rw [hfn]
     refine continuous_sum_local _ _ fun i _ ↦ Continuous.mul ?_ (hcont_lift_snd i)
@@ -1357,19 +1372,19 @@ theorem specialUnitaryHaar_logSobolev_matPoly {m k : ℕ} (hm : 0 < m)
       p (U : Matrix (Fin m) (Fin m) ℂ)) := by
     simpa [Function.comp_def] using
       (contDiff_of_mem_matPoly hp).continuous.comp
-        ((continuous_suFrobEquiv m).comp continuous_subtype_val)
+        ((continuous_suFrobEquiv m).comp continuous_subtypeVal)
   obtain ⟨m_min, hm_min_pos, hp_ge_min, hheat_ge_min⟩ :=
     heat_minimum_principle hcont_p hp_pos hheat_cd hheat_zero hheat_deriv hcont_heat_prod
   have hM_exists : ∃ M : ℝ, ∀ s : ℝ, 0 ≤ s → ∀ U : Matrix.specialUnitaryGroup (Fin m) ℂ,
       heat s (U : Matrix (Fin m) (Fin m) ℂ) ≤ M := by
     have hbi_bdd : ∀ i : Fin d, ∃ B : ℝ, ∀ U : Matrix.specialUnitaryGroup (Fin m) ℂ,
-        ‖(lift (b i)).1 (U : Matrix (Fin m) (Fin m) ℂ)‖ ≤ B := by
+        ‖(lift (b i)).val (U : Matrix (Fin m) (Fin m) ℂ)‖ ≤ B := by
       intro i
       have hcont_bi : Continuous (fun U : Matrix.specialUnitaryGroup (Fin m) ℂ ↦
-          (lift (b i)).1 (U : Matrix (Fin m) (Fin m) ℂ)) := by
+          (lift (b i)).val (U : Matrix (Fin m) (Fin m) ℂ)) := by
         simpa [Function.comp_def] using
-          (contDiff_of_mem_matPoly (lift (b i)).2).continuous.comp
-            ((continuous_suFrobEquiv m).comp continuous_subtype_val)
+          (contDiff_of_mem_matPoly (lift (b i)).property).continuous.comp
+            ((continuous_suFrobEquiv m).comp continuous_subtypeVal)
       obtain ⟨B, hB⟩ := isCompact_univ.exists_bound_of_continuousOn hcont_bi.continuousOn
       exact ⟨B, fun U ↦ hB U (Set.mem_univ U)⟩
     choose B hB using hbi_bdd
@@ -1378,11 +1393,11 @@ theorem specialUnitaryHaar_logSobolev_matPoly {m k : ℕ} (hm : 0 < m)
     have hexp_le : Real.exp (s * lam i) ≤ 1 :=
       Real.exp_le_one_iff.2 (mul_nonpos_of_nonneg_of_nonpos hs (hlam_nonpos i))
     have hprod_le : |(Real.exp (s * lam i) * inner ℝ (b i) u₀) *
-        (lift (b i)).1 (U : Matrix (Fin m) (Fin m) ℂ)| ≤
+        (lift (b i)).val (U : Matrix (Fin m) (Fin m) ℂ)| ≤
         |inner ℝ (b i) u₀| * max (B i) 0 := by
       rw [abs_mul, abs_mul, abs_of_pos (Real.exp_pos _)]
       calc Real.exp (s * lam i) * |inner ℝ (b i) u₀| *
-            |(lift (b i)).1 (U : Matrix (Fin m) (Fin m) ℂ)|
+            |(lift (b i)).val (U : Matrix (Fin m) (Fin m) ℂ)|
           ≤ 1 * |inner ℝ (b i) u₀| * max (B i) 0 := by
             gcongr
             exact le_trans (by simpa [Real.norm_eq_abs] using hB i U) (le_max_left _ _)
@@ -1409,14 +1424,15 @@ theorem specialUnitaryHaar_logSobolev_matPoly {m k : ℕ} (hm : 0 < m)
     rw [← hparseval]
     refine tendsto_sum_local Finset.univ _ _ fun i _ ↦ ?_
     by_cases hli : lam i = 0
-    · have hbi_const : ∀ W, (b i).val.1 W = (b i).val.1 U := fun W ↦ hlam_zero_const i hli W U
-      have hbi_eq : inner ℝ (b i) oneV = (lift (b i)).1 (U : Matrix (Fin m) (Fin m) ℂ) := by
+    · have hbi_const : ∀ W, (b i).val.val W = (b i).val.val U := fun W ↦
+        hlam_zero_const i hli W U
+      have hbi_eq : inner ℝ (b i) oneV = (lift (b i)).val (U : Matrix (Fin m) (Fin m) ℂ) := by
         rw [hinner_def, hlift_eq]
-        have hpt : (fun W ↦ (b i).val.1 W * oneV.val.1 W) = fun _ ↦ (b i).val.1 U := by
+        have hpt : (fun W ↦ (b i).val.val W * oneV.val.val W) = fun _ ↦ (b i).val.val U := by
           funext W; rw [hbi_const W, honeV_val, mul_one]
         rw [hpt]; simp
       have hfn : (fun s : ℝ ↦ (Real.exp (s * lam i) * inner ℝ (b i) u₀) *
-          (lift (b i)).1 (U : Matrix (Fin m) (Fin m) ℂ)) =
+          (lift (b i)).val (U : Matrix (Fin m) (Fin m) ℂ)) =
           fun _ ↦ inner ℝ (b i) u₀ * inner ℝ (b i) oneV := by
         funext s; simp [hli, hbi_eq]
       rw [hfn]
@@ -1429,7 +1445,7 @@ theorem specialUnitaryHaar_logSobolev_matPoly {m k : ℕ} (hm : 0 < m)
         Real.tendsto_exp_atBot.comp
           (Filter.Tendsto.atTop_mul_const_of_neg hli_neg Filter.tendsto_id)
       simpa using (hexp0.mul_const (inner ℝ (b i) u₀)).mul_const
-        ((lift (b i)).1 (U : Matrix (Fin m) (Fin m) ℂ))
+        ((lift (b i)).val (U : Matrix (Fin m) (Fin m) ℂ))
   exact bakry_emery_lsi_of_heat hm μ hm_min_pos (contDiff_of_mem_matPoly hp) hp_ge_min
     hheat_cd hheat_zero hheat_ge_min hheat_le_M hheat_deriv hL_heat_deriv
     hcont_heat_prod hcont_Lheat_prod hcont_LLheat_prod hheat_tendsto

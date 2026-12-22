@@ -6,7 +6,9 @@ module
 
 public import PaperLib.Probability.Distributions.HermiteCovariance
 public import PaperLib.Probability.GaussianTail.MillsRatio
-public import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+public import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+public import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+public import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
@@ -53,6 +55,12 @@ $\mathrm{Cov}(h(X), Y) = \alpha \rho$ for square-integrable nonlinearities.
   `ProbabilityTheory.bussgang_bivariate_noise_integral_mul`,
   `ProbabilityTheory.bussgang_bivariate_residual_integral_mul`,
   `ProbabilityTheory.bussgang_bivariate_residual_covariance`.
+
+## References
+
+* Shenjie Huang, Yichen Li, Cheng Chen, Mohammad Dehghani Soltani, Robert Henderson, et al.,
+  *Performance Analysis of SPAD-Based Optical Wireless Communication with OFDM*,
+  arXiv:2206.02062 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

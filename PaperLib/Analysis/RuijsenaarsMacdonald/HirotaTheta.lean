@@ -47,6 +47,12 @@ solution is of the form $C e^{c z^2} \theta(b z)$ where $\theta$ is either
 * `Complex.isHirotaEntire_oddTheta`, `Complex.isHirotaEntire_jacobiOddTheta`,
   `Complex.isHirotaEntire_sin`, `Complex.isHirotaEntire_id`, `Complex.not_isHirotaEntire_one`,
   `Complex.not_isHirotaEntire_cube`: positive and negative witnesses.
+
+## References
+
+* Masatoshi Noumi, Ayako Sano, *An infinite family of higher-order difference operators that
+  commute with Ruijsenaars operators of type A*, arXiv:2012.03135 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1281,7 +1287,7 @@ theorem IsHirotaEntire.classification {f : ℂ → ℂ} (hf : IsHirotaEntire f) 
         hg₂ (by rw [h0, zero_pow two_ne_zero, mul_zero] at he_sq; exact he_sq.symm)
       set k : ℂ := exp (log (3 * e) / 2)
       have hk_sq : k ^ 2 = 3 * e := by
-        rw [← exp_nat_mul, show (2 : ℕ) * (log (3 * e) / 2) = log (3 * e) by ring,
+        rw [← exp_natCast_mul, show (2 : ℕ) * (log (3 * e) / 2) = log (3 * e) by ring,
           exp_log (mul_ne_zero (by norm_num) he_ne)]
       have hk : k ≠ 0 := fun h0 ↦
         mul_ne_zero (by norm_num) he_ne (hk_sq.symm.trans (by rw [h0, zero_pow two_ne_zero]))

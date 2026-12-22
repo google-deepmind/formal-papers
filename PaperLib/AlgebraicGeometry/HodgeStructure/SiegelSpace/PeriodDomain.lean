@@ -430,7 +430,7 @@ theorem siegelToPeriodPoint_imagOne :
   split_ifs with hp0 hp1
   · rfl
   · ext z
-    rw [LinearMap.mem_range, Module.End.mem_eigenspace_iff, toLin'_apply]
+    rw [LinearMap.mem_range, Module.End.mem_eigenspace_iff, mulVecLin_apply]
     rw [SiegelUpperHalfSpace.val_imagOne]
     constructor
     · rintro ⟨v, rfl⟩
@@ -490,7 +490,7 @@ theorem periodPointSndEquiv_apply
     (D : PeriodDomain.Point (isBaseChange_latticeToComplex I) 1 (riemannForm I)
       (hodgeStructure I).hodgeType)
     (z : D.hs.piece 1) :
-    periodPointSndEquiv D z = complexSpaceSnd I z.1 :=
+    periodPointSndEquiv D z = complexSpaceSnd I z.val :=
   (rfl)
 
 /-- The normalized Riemann period matrix `τ(D) : Matrix I I ℂ` of a point `D` in the standard
@@ -515,8 +515,8 @@ theorem periodPointMatrix_def
 theorem periodPointMatrix_mulVec
     (D : PeriodDomain.Point (isBaseChange_latticeToComplex I) 1 (riemannForm I)
       (hodgeStructure I).hodgeType) (v : I → ℂ) :
-    periodPointMatrix D *ᵥ v = complexSpaceFst I ((periodPointSndEquiv D).symm v).1 :=
-  congrArg (fun g ↦ g v) (Matrix.toLin'_toMatrix'
+    periodPointMatrix D *ᵥ v = complexSpaceFst I ((periodPointSndEquiv D).symm v).val :=
+  congrArg (fun g ↦ g v) (LinearMap.mulVecLin_toMatrix'
     (((complexSpaceFst I).comp (D.hs.piece 1).subtype).comp
       (periodPointSndEquiv D).symm.toLinearMap))
 
@@ -551,7 +551,7 @@ theorem periodPoint_piece_one_eq_range
     exact h.symm
   · rintro ⟨v, rfl⟩
     rw [siegelGraphMap_def, ← periodPointSndEquiv_symm_coe D v]
-    exact ((periodPointSndEquiv D).symm v).2
+    exact ((periodPointSndEquiv D).symm v).property
 
 /-- For every point `D` of the standard weight-one period domain on `ℤ^{I ⊕ I}`, the normalized
 Riemann period matrix `periodPointMatrix D` belongs to the Siegel upper half-space. -/
@@ -561,7 +561,7 @@ theorem isSiegelUpperHalf_periodPointMatrix
     (periodPointMatrix D).IsSiegelUpperHalf := by
   set τ := periodPointMatrix D
   have hmem_p1 : ∀ v : I → ℂ, Sum.elim (τ *ᵥ v) v ∈ D.hs.piece 1 := fun v ↦ by
-    rw [← periodPointSndEquiv_symm_coe D v]; exact ((periodPointSndEquiv D).symm v).2
+    rw [← periodPointSndEquiv_symm_coe D v]; exact ((periodPointSndEquiv D).symm v).property
   have hmem_F1 : ∀ v : I → ℂ, Sum.elim (τ *ᵥ v) v ∈ D.hs.F 1 :=
     fun v ↦ D.hs.piece_le_F 1 (hmem_p1 v)
   have hsymm : τ.IsSymm := IsSymm.ext fun i j ↦ by
@@ -609,10 +609,10 @@ theorem periodPointToSiegel_siegelToPeriodPoint (τ : SiegelUpperHalfSpace I) :
     periodPointToSiegel I (siegelToPeriodPoint I τ) = τ := by
   ext1
   rw [val_periodPointToSiegel]
-  apply Matrix.toLin'.injective
+  apply Matrix.mulVecLin_injective
   apply LinearMap.ext
   intro v
-  rw [Matrix.toLin'_apply, Matrix.toLin'_apply, periodPointMatrix_mulVec]
+  rw [Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, periodPointMatrix_mulVec]
   set D := siegelToPeriodPoint I τ
   have hmem : siegelGraphMap τ.val v ∈ D.hs.piece 1 := by
     rw [siegelToPeriodPoint_hs, siegelHodgeStructure_piece_one]; exact ⟨v, rfl⟩

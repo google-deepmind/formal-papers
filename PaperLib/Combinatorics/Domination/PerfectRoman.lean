@@ -84,6 +84,12 @@ Reusable foundations for perfect Roman dominating functions
   `SimpleGraph.not_isPerfectRomanGraph_cycleGraph_five`,
   `SimpleGraph.perfectRomanDominationNumber_cycleGraph_six`,
   `SimpleGraph.isPerfectRomanGraph_cycleGraph_six`.
+
+## References
+
+* A. Cabrera Martinez, C. Garcia-Gomez, J. A. Rodriguez-Velazquez, *Perfect domination, Roman
+  domination and perfect Roman domination in lexicographic product graphs*, arXiv:2101.02023
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

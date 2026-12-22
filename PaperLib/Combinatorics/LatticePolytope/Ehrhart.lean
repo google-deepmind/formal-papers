@@ -66,6 +66,11 @@ theory in `PaperLib.Combinatorics.OrderPolytope.Ehrhart`.
   `LatticePolytope.ehrhartReciprocity_poly`: algebraic Ehrhart–Macdonald reciprocity relating the
   negative-integer evaluations $-p(-q)$ of a degree-$\le d$ Ehrhart polynomial to the reflected
   $h^*$-polynomial $(-1)^{d+1} X \cdot h^{\mathrm{rev}, d}(X)$.
+
+## References
+
+* Abdulrahman Alajmi, Sayok Chakravarty, Zachary Kaplan, Jenya Soprunova, *Lattice Size in
+  Higher Dimension*, arXiv:2209.00712 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -264,18 +269,18 @@ theorem ehrCount_prodPolytope {ι κ : Type*} [Finite ι] [Finite κ]
     ehrCount (prodPolytope P Q) q = ehrCount P q * ehrCount Q q := by
   have heq : latticeSet (prodPolytope P Q) q ≃ latticeSet P q × latticeSet Q q :=
     { toFun := fun z ↦
-        ⟨⟨z.1 ∘ Sum.inl, by
-            have hz := z.2
+        ⟨⟨z.val ∘ Sum.inl, by
+            have hz := z.property
             rw [mem_latticeSet, smul_prodPolytope, mem_prodPolytope] at hz
             exact hz.1⟩,
-          ⟨z.1 ∘ Sum.inr, by
-            have hz := z.2
+          ⟨z.val ∘ Sum.inr, by
+            have hz := z.property
             rw [mem_latticeSet, smul_prodPolytope, mem_prodPolytope] at hz
             exact hz.2⟩⟩
       invFun := fun p ↦
-        ⟨Sum.elim p.1.1 p.2.1, by
+        ⟨Sum.elim p.1.val p.2.val, by
           rw [mem_latticeSet, smul_prodPolytope, mem_prodPolytope]
-          exact ⟨p.1.2, p.2.2⟩⟩
+          exact ⟨p.1.property, p.2.property⟩⟩
       left_inv := fun z ↦ by ext t; cases t <;> rfl
       right_inv := fun p ↦ by rcases p with ⟨⟨_, _⟩, ⟨_, _⟩⟩; ext i <;> rfl }
   have := finite_latticeSet_of_isBounded hP q
@@ -313,14 +318,14 @@ theorem ehrCount_piPolytope {α : Type*} [Fintype α] {ι : α → Type*} [∀ a
     ehrCount (piPolytope P) q = ∏ a, ehrCount (P a) q := by
   have heq : latticeSet (piPolytope P) q ≃ ∀ a, latticeSet (P a) q :=
     { toFun := fun z a ↦
-        ⟨fun i ↦ z.1 ⟨a, i⟩, by
-          have hz := z.2
+        ⟨fun i ↦ z.val ⟨a, i⟩, by
+          have hz := z.property
           rw [mem_latticeSet, smul_piPolytope, mem_piPolytope] at hz
           exact hz a⟩
       invFun := fun f ↦
-        ⟨fun p ↦ (f p.1).1 p.2, by
+        ⟨fun p ↦ (f p.1).val p.2, by
           rw [mem_latticeSet, smul_piPolytope, mem_piPolytope]
-          exact fun a ↦ (f a).2⟩
+          exact fun a ↦ (f a).property⟩
       left_inv := fun z ↦ by ext ⟨a, i⟩; rfl
       right_inv := fun f ↦ by ext a i; rfl }
   have : ∀ a, Finite (latticeSet (P a) q) := fun a ↦ finite_latticeSet_of_isBounded (hP a) q
@@ -362,12 +367,12 @@ theorem ehrCount_reindexPolytope {ι κ : Type*} (e : ι ≃ κ) (P : Set (ι �
     ehrCount (reindexPolytope e P) q = ehrCount P q := by
   have heq : latticeSet (reindexPolytope e P) q ≃ latticeSet P q :=
     { toFun := fun z ↦
-        ⟨z.1 ∘ e, by
-          rcases z.2 with ⟨y, hy, hqy⟩
+        ⟨z.val ∘ e, by
+          rcases z.property with ⟨y, hy, hqy⟩
           exact ⟨y ∘ e, hy, funext fun i ↦ congrFun hqy (e i)⟩⟩
       invFun := fun z ↦
-        ⟨z.1 ∘ e.symm, by
-          rcases z.2 with ⟨x, hx, hqx⟩
+        ⟨z.val ∘ e.symm, by
+          rcases z.property with ⟨x, hx, hqx⟩
           exact ⟨x ∘ e.symm, by simpa [mem_reindexPolytope, Function.comp_def] using hx,
             funext fun k ↦ congrFun hqx (e.symm k)⟩⟩
       left_inv := fun z ↦ by ext k; simp
@@ -413,12 +418,12 @@ theorem ehrCount_constCoordPolytope {ι : Type*} (P : Set (ι → ℝ)) (c : ℤ
     ehrCount (constCoordPolytope P c) q = ehrCount P q := by
   have heq : latticeSet (constCoordPolytope P c) q ≃ latticeSet P q :=
     { toFun := fun z ↦
-        ⟨fun i ↦ z.1 (some i), by
-          rcases z.2 with ⟨y, hy, hqy⟩
+        ⟨fun i ↦ z.val (some i), by
+          rcases z.property with ⟨y, hy, hqy⟩
           exact ⟨fun i ↦ y (some i), hy.1, funext fun i ↦ congrFun hqy (some i)⟩⟩
       invFun := fun z ↦
-        ⟨Option.elim' ((q : ℤ) * c) z.1, by
-          rcases z.2 with ⟨x, hx, hqx⟩
+        ⟨Option.elim' ((q : ℤ) * c) z.val, by
+          rcases z.property with ⟨x, hx, hqx⟩
           refine ⟨Option.elim' (c : ℝ) x, ⟨hx, rfl⟩, funext fun o ↦ ?_⟩
           cases o with
           | none => simp
@@ -497,27 +502,27 @@ theorem ehrCount_image_affineEquiv {ι κ : Type*} {f : (ι → ℝ) ≃ᵃ[ℝ]
     fun w ↦ (isUnimodularAffineEquiv_dilation hf_symm q w).choose_spec.symm
   have heq : latticeSet (f '' P) q ≃ latticeSet P q :=
     { toFun := fun w ↦
-        ⟨psi w.1, by
-          rcases w.2 with ⟨_, ⟨x, hx, rfl⟩, hqw⟩
+        ⟨psi w.val, by
+          rcases w.property with ⟨_, ⟨x, hx, rfl⟩, hqw⟩
           refine ⟨x, hx, ?_⟩
-          have hqw' : (q : ℝ) • f x = intCast w.1 := hqw
-          change (q : ℝ) • x = intCast (psi w.1)
-          rw [hpsi w.1, ← hqw', ← hsymm_map (f x), AffineEquiv.symm_apply_apply]⟩
+          have hqw' : (q : ℝ) • f x = intCast w.val := hqw
+          change (q : ℝ) • x = intCast (psi w.val)
+          rw [hpsi w.val, ← hqw', ← hsymm_map (f x), AffineEquiv.symm_apply_apply]⟩
       invFun := fun z ↦
-        ⟨phi z.1, by
-          rcases z.2 with ⟨x, hx, hqx⟩
+        ⟨phi z.val, by
+          rcases z.property with ⟨x, hx, hqx⟩
           refine ⟨f x, ⟨x, hx, rfl⟩, ?_⟩
-          have hqx' : (q : ℝ) • x = intCast z.1 := hqx
-          change (q : ℝ) • f x = intCast (phi z.1)
-          rw [hphi z.1, hmap x, hqx']⟩
+          have hqx' : (q : ℝ) • x = intCast z.val := hqx
+          change (q : ℝ) • f x = intCast (phi z.val)
+          rw [hphi z.val, hmap x, hqx']⟩
       left_inv := fun w ↦ by
         apply Subtype.ext; apply intCast_injective
-        change intCast (phi (psi w.1)) = intCast w.1
+        change intCast (phi (psi w.val)) = intCast w.val
         rw [hphi, hpsi, map_add, map_smul, hinv_lin, add_assoc, ← smul_add, hf0_symm, smul_zero,
           add_zero]
       right_inv := fun z ↦ by
         apply Subtype.ext; apply intCast_injective
-        change intCast (psi (phi z.1)) = intCast z.1
+        change intCast (psi (phi z.val)) = intCast z.val
         rw [hpsi, hphi, map_add, map_smul, hinv_lin', add_assoc, ← smul_add, hsymm0_f, smul_zero,
           add_zero] }
   rw [ehrCount_def, ehrCount_def, ← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq,
@@ -621,14 +626,14 @@ theorem affineDim_prodPolytope {ι κ : Type*} [Finite ι] [Finite κ]
         refine ⟨Sum.elim u₁ v₁ - Sum.elim u₂ v₂,
           ⟨Sum.elim u₁ v₁, ⟨hu₁, hv₁⟩, Sum.elim u₂ v₂, ⟨hu₂, hv₂⟩, rfl⟩, ?_⟩
         exact Prod.ext (funext fun _ ↦ rfl) (funext fun _ ↦ rfl)
-    rw [vectorSpan_def, Submodule.map_span, LinearEquiv.coe_coe, himg,
+    rw [vectorSpan_def, Submodule.map_span, LinearEquiv.coe_toLinearMap, himg,
       Submodule.span_prod_eq ℝ hP.zero_mem_vsub_self hQ.zero_mem_vsub_self,
       ← vectorSpan_def, ← vectorSpan_def]
   have hprod_equiv :
       ((vectorSpan ℝ P).prod (vectorSpan ℝ Q) : Submodule ℝ ((ι → ℝ) × (κ → ℝ))) ≃ₗ[ℝ]
         (vectorSpan ℝ P) × (vectorSpan ℝ Q) :=
-    { toFun := fun v ↦ (⟨v.1.1, v.2.1⟩, ⟨v.1.2, v.2.2⟩)
-      invFun := fun v ↦ ⟨(v.1.1, v.2.1), ⟨v.1.2, v.2.2⟩⟩
+    { toFun := fun v ↦ (⟨v.val.1, v.property.1⟩, ⟨v.val.2, v.property.2⟩)
+      invFun := fun v ↦ ⟨(v.1.val, v.2.val), ⟨v.1.property, v.2.property⟩⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       left_inv := fun _ ↦ rfl
@@ -1344,19 +1349,22 @@ theorem irrationalInterval_not_hasEhrhartRationalSeries :
             funext fun i ↦ mul_div_cancel₀ _ hqpos.ne'⟩
     have heq : latticeSet S q ≃ Fin (⌊(q : ℝ) * Real.sqrt 2⌋₊ + 1) × Fin (q + 1) :=
       { toFun := fun z ↦
-          ⟨⟨(z.1 0).toNat, by
-            have hz := (Set.ext_iff.mp hset z.1).mp z.2
-            have hcast : (((z.1 0).toNat : ℕ) : ℝ) = (z.1 0 : ℝ) := by
+          ⟨⟨(z.val 0).toNat, by
+            have hz := (Set.ext_iff.mp hset z.val).mp z.property
+            have hcast : (((z.val 0).toNat : ℕ) : ℝ) = (z.val 0 : ℝ) := by
               exact_mod_cast Int.toNat_of_nonneg hz.1
             exact Nat.lt_succ_of_le (Nat.le_floor (hcast ▸ hz.2.1))⟩,
-           ⟨(z.1 1).toNat, by have hz := (Set.ext_iff.mp hset z.1).mp z.2; have := hz.2.2; omega⟩⟩
+           ⟨(z.val 1).toNat, by
+            have hz := (Set.ext_iff.mp hset z.val).mp z.property
+            have := hz.2.2
+            omega⟩⟩
         invFun := fun p ↦
           ⟨fun i ↦ if i = 0 then ((p.1 : ℕ) : ℤ) else ((p.2 : ℕ) : ℤ),
             (Set.ext_iff.mp hset _).mpr ⟨Int.natCast_nonneg _,
               by exact_mod_cast (Nat.le_floor_iff (by positivity)).mp (Nat.le_of_lt_succ p.1.isLt),
               Int.natCast_nonneg _, by simp; omega⟩⟩
         left_inv := fun z ↦ by
-          have hz := (Set.ext_iff.mp hset z.1).mp z.2
+          have hz := (Set.ext_iff.mp hset z.val).mp z.property
           ext i; fin_cases i
           · exact Int.toNat_of_nonneg hz.1
           · exact Int.toNat_of_nonneg hz.2.2.1

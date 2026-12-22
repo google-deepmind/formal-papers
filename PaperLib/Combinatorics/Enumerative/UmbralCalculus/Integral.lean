@@ -45,6 +45,9 @@ and `ℂ`), under standard Lean axioms.
   `doi:10.1017/CBO9781139058520`
 * F. A. Costabile, *Modern Umbral Calculus*, De Gruyter, 2019.
   `doi:10.1515/9783110652925`
+* Serkan Araci, Xiangxing Kong, Mehmet Acikgoz, Erdoğan Şen, *A New Approach to Multivariate
+  q-Euler polynomials by using Umbral calculus*, arXiv:1211.4062 (2012) (source licensed under
+  CC BY 3.0).
 -/
 
 public section

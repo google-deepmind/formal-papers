@@ -19,6 +19,11 @@ completeness, cone asymptoticity, and unique positive-ray intersection.
 
 - `TauCeti.exists_rescaleParam_hyperbolicAffineSphere`: curvature parameter rescaling for
   Blaschke-normalized hyperbolic affine spheres.
+
+## References
+
+* Pablo López-Rivera, *A uniform rate of convergence for the entropic potentials in the
+  quadratic Euclidean setting*, arXiv:2502.00084 (2025) (source licensed under CC BY 4.0).
 -/
 
 open Bundle Filter Function Manifold Metric Set Topology

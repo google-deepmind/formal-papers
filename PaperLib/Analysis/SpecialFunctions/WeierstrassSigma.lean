@@ -52,9 +52,8 @@ Weierstrass's $\zeta$-function `PeriodPair.weierstrassZeta`, and Weierstrass's e
   `PeriodPair.lattice_swap`, `PeriodPair.orientedArea_swap`,
   `PeriodPair.orientPos`, `PeriodPair.orientPos_def`, `PeriodPair.orientPos_of_pos`,
   `PeriodPair.orientPos_of_neg`, `PeriodPair.orientedArea_orientPos_pos`,
-  `PeriodPair.lattice_orientPos`, `PeriodPair.orientPos_orientPos`, `PeriodPair.orientPos_smul`,
-  `PeriodPair.weierstrassZeta_eq_of_lattice_eq`: canonical positive-orientation normalization of
-  period pairs and lattice invariance of `PeriodPair.weierstrassZeta`.
+  `PeriodPair.lattice_orientPos`, `PeriodPair.orientPos_orientPos`, `PeriodPair.orientPos_smul`:
+  canonical positive-orientation normalization of period pairs.
 * `PeriodPair.weierstrassSigma`, `PeriodPair.weierstrassSigma_def`,
   `PeriodPair.weierstrassSigma_eq_of_orientedArea_pos`, `PeriodPair.weierstrassSigma_eq_orientPos`:
   the Weierstrass $\sigma$-function for arbitrary period pairs.
@@ -79,6 +78,11 @@ Weierstrass's $\zeta$-function `PeriodPair.weierstrassZeta`, and Weierstrass's e
   `PeriodPair.deriv_weierstrassSigma_lemniscatic_zero`,
   `PeriodPair.weierstrassSigma_lemniscatic_I_mul`: non-vacuity and quarter-turn symmetry
   witnesses on `PeriodPair.lemniscatic`.
+
+## References
+
+* Andrei K. Svinin, *Somos-4 equation and related equations*, arXiv:2307.05866 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -187,7 +191,7 @@ end UpperHalfPlane
 
 namespace PeriodPair
 
-/-! ### Orientation Normalization and Lattice Invariance of `ζ` -/
+/-! ### Orientation Normalization -/
 
 /-- Swapping the two periods `(ω₁, ω₂)` of a period pair to `(ω₂, ω₁)`. -/
 def swap (L : PeriodPair) : PeriodPair where
@@ -291,16 +295,6 @@ theorem orientPos_smul (L : PeriodPair) (c : ℂˣ) : (c • L).orientPos = c �
   · have hc : ¬ 0 < (c • L).orientedArea := mt hpos.mp hL
     simp only [orientPos_def, hL, hc, ↓reduceIte]
     ext <;> simp
-
-/-- The Weierstrass $\zeta$-function depends only on the period lattice, not on the chosen basis.
--/
-theorem weierstrassZeta_eq_of_lattice_eq {L L' : PeriodPair} (h : L.lattice = L'.lattice) :
-    L.weierstrassZeta = L'.weierstrassZeta := by
-  ext z
-  let e : L.lattice ≃ L'.lattice := (LinearEquiv.ofEq L.lattice L'.lattice h).toEquiv
-  have hsum := L.hasSum_weierstrassZeta z
-  rw [← e.symm.hasSum_iff] at hsum
-  exact (hsum.congr_fun fun _ ↦ rfl).unique (L'.hasSum_weierstrassZeta z)
 
 /-! ### Definition, Regularity, Parity, Zeros, and Logarithmic Derivative of `σ` -/
 
@@ -473,7 +467,7 @@ theorem weierstrassSigma_eq_zero_iff (L : PeriodPair) (z : ℂ) :
 /-- At every lattice point $l \in \Lambda_L$, $\sigma_L(l) = 0$. -/
 theorem weierstrassSigma_coe (L : PeriodPair) (l : L.lattice) :
     L.weierstrassSigma l = 0 :=
-  (L.weierstrassSigma_eq_zero_iff l).mpr l.2
+  (L.weierstrassSigma_eq_zero_iff l).mpr l.property
 
 private lemma hasDerivAt_weierstrassSigma_div_of_pos (L : PeriodPair) (hL : 0 < L.orientedArea)
     {z : ℂ} (hz : z ∉ L.lattice) :
@@ -512,7 +506,7 @@ private lemma hasDerivAt_weierstrassSigma_div_of_pos (L : PeriodPair) (hL : 0 < 
         = (u • τ.periodPair).weierstrassZeta ((u : ℂ) * (z / L.ω₂)) := by
             rw [hu]; congr 1; exact (mul_div_cancel₀ z hω₂).symm
       _ = L.ω₂⁻¹ * τ.periodPair.weierstrassZeta (z / L.ω₂) := by
-            rw [weierstrassZeta_smul]; rfl
+            rw [weierstrassZeta_smul, div_eq_inv_mul]; rfl
   have hη₂ : L.quasiPeriod ⟨L.ω₂, L.ω₂_mem_lattice⟩ =
       L.ω₂⁻¹ * τ.periodPair.quasiPeriod ⟨1, τ.one_mem_lattice_periodPair⟩ := by
     calc L.quasiPeriod ⟨L.ω₂, L.ω₂_mem_lattice⟩
@@ -520,7 +514,7 @@ private lemma hasDerivAt_weierstrassSigma_div_of_pos (L : PeriodPair) (hL : 0 < 
       _ = (u • τ.periodPair).weierstrassZeta ((u : ℂ) * (1 : ℂ)) := by
             rw [hu]; simp [u]
       _ = L.ω₂⁻¹ * τ.periodPair.weierstrassZeta 1 := by
-            rw [weierstrassZeta_smul]; rfl
+            rw [weierstrassZeta_smul, div_eq_inv_mul]; rfl
       _ = L.ω₂⁻¹ * τ.periodPair.quasiPeriod ⟨1, τ.one_mem_lattice_periodPair⟩ := by
             rw [τ.periodPair.weierstrassZeta_coe ⟨1, τ.one_mem_lattice_periodPair⟩]
   rw [hη₂, hζ]
@@ -617,7 +611,7 @@ private lemma weierstrassSigma_smul_of_pos (L : PeriodPair) (hL : 0 < L.oriented
         ⟨(c • L).ω₂, (c • L).ω₂_mem_lattice⟩ := by
       ext
       simp
-    rwa [hl] at hq
+    rwa [hl, div_eq_inv_mul] at hq
   rw [hτ, hη, smul_ω₂]
   have harg : (c : ℂ) * z / ((c : ℂ) * L.ω₂) = z / L.ω₂ :=
     mul_div_mul_left z L.ω₂ c.ne_zero
@@ -658,7 +652,7 @@ private lemma weierstrassSigma_add_int_mul_of_pos (L : PeriodPair) (hL : 0 < L.o
   have hsign : (-1 : ℂ) ^ (m + n + m * n) =
       (-1 : ℂ) ^ (m + n) * cexp ((m : ℂ) * (n : ℂ) * π * I) := by
     have hmn : cexp ((m : ℂ) * (n : ℂ) * π * I) = (-1 : ℂ) ^ (m * n) := by
-      have h := Complex.exp_int_mul (π * I) (m * n)
+      have h := Complex.exp_intCast_mul (m * n) (π * I)
       rw [Complex.exp_pi_mul_I] at h
       rw [← h]
       congr 1
@@ -764,7 +758,7 @@ theorem weierstrassSigma_add_coe (L : PeriodPair) (l : L.lattice) :
     ∃ ε : ℂ, (ε = 1 ∨ ε = -1) ∧
       ∀ z : ℂ, L.weierstrassSigma (z + l) =
         ε * cexp (L.quasiPeriod l * (z + (l : ℂ) / 2)) * L.weierstrassSigma z := by
-  obtain ⟨m, n, hmn⟩ := PeriodPair.mem_lattice.mp l.2
+  obtain ⟨m, n, hmn⟩ := PeriodPair.mem_lattice.mp l.property
   have hη : L.quasiPeriod l =
       (m : ℂ) * L.quasiPeriod ⟨L.ω₁, L.ω₁_mem_lattice⟩ +
         (n : ℂ) * L.quasiPeriod ⟨L.ω₂, L.ω₂_mem_lattice⟩ :=

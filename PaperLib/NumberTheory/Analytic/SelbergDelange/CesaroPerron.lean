@@ -37,6 +37,11 @@ truncation error.
 - `AnalyticNumberTheory.norm_sum_sub_cesaroDiff_le_of_bound` and
   `AnalyticNumberTheory.norm_sum_sub_cesaroDiff_le`: finite-difference unsmoothing inequalities
   recovering `∑_{1 ≤ n ≤ x} a n` from `(I(x + h) - I(x)) / h`.
+
+## References
+
+* Nicolas Robles, *Heath-Brown identities for fractional powers of $ζ$*, arXiv:2608.07198 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -66,6 +66,8 @@ integer lattices.
 * C. S. Iliopoulos, *Worst-case complexity bounds on algorithms for computing the canonical
   structure of finite abelian groups and the Hermite and Smith normal forms of an integer matrix*,
   SIAM Journal on Computing **18** (1989), 658–669, doi:10.1137/0218045.
+* Smayan Agarwal, Aalok Thakkar, *Stochastic Languages at Sub-stochastic Cost*, arXiv:2510.19276
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 open Matrix
@@ -80,8 +82,8 @@ public section
 /-- The leading `r × r` principal submatrix of `X : Matrix (Fin m) (Fin (n + 1)) ℤ`. -/
 def leadingSubmatrix {m n : ℕ} (X : Matrix (Fin m) (Fin (n + 1)) ℤ)
     (r : ℕ) (hr : r ≤ m) (hrn : r ≤ n) : Matrix (Fin r) (Fin r) ℤ :=
-  X.submatrix (fun a : Fin r ↦ ⟨a.1, lt_of_lt_of_le a.2 hr⟩)
-    (fun b : Fin r ↦ ⟨b.1, lt_of_lt_of_le b.2 (Nat.le_succ_of_le hrn)⟩)
+  X.submatrix (fun a : Fin r ↦ ⟨a.val, lt_of_lt_of_le a.isLt hr⟩)
+    (fun b : Fin r ↦ ⟨b.val, lt_of_lt_of_le b.isLt (Nat.le_succ_of_le hrn)⟩)
 
 /-- The leading `r × r` principal minor `Δ_r(X)` of `X : Matrix (Fin m) (Fin (n + 1)) ℤ`. -/
 def leadingMinor {m n : ℕ} (X : Matrix (Fin m) (Fin (n + 1)) ℤ)
@@ -94,8 +96,9 @@ def borderedSubmatrix {m n : ℕ} (X : Matrix (Fin m) (Fin (n + 1)) ℤ)
     (r : ℕ) (hr : r ≤ m) (hrn : r ≤ n) (i : Fin m) (j : Fin (n + 1)) :
     Matrix (Fin (r + 1)) (Fin (r + 1)) ℤ :=
   X.submatrix
-    (Fin.snoc (fun a : Fin r ↦ (⟨a.1, lt_of_lt_of_le a.2 hr⟩ : Fin m)) i)
-    (Fin.snoc (fun b : Fin r ↦ (⟨b.1, lt_of_lt_of_le b.2 (Nat.le_succ_of_le hrn)⟩ : Fin (n + 1))) j)
+    (Fin.snoc (fun a : Fin r ↦ (⟨a.val, lt_of_lt_of_le a.isLt hr⟩ : Fin m)) i)
+    (Fin.snoc (fun b : Fin r ↦ (⟨b.val, lt_of_lt_of_le b.isLt (Nat.le_succ_of_le hrn)⟩ : Fin (n +
+      1))) j)
 
 /-- The order-`r` bordered minor `Δ_r(X; i, j)` of `X : Matrix (Fin m) (Fin (n + 1)) ℤ`. -/
 def borderedMinor {m n : ℕ} (X : Matrix (Fin m) (Fin (n + 1)) ℤ)
@@ -112,7 +115,8 @@ def augMatrix {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℤ) (b : Fin m → ℤ) :
 theorem leadingSubmatrix_apply {m n : ℕ} (X : Matrix (Fin m) (Fin (n + 1)) ℤ)
     (r : ℕ) (hr : r ≤ m) (hrn : r ≤ n) (a b : Fin r) :
     leadingSubmatrix X r hr hrn a b =
-      X ⟨a.1, lt_of_lt_of_le a.2 hr⟩ ⟨b.1, lt_of_lt_of_le b.2 (Nat.le_succ_of_le hrn)⟩ := by
+      X ⟨a.val, lt_of_lt_of_le a.isLt hr⟩ ⟨b.val,
+        lt_of_lt_of_le b.isLt (Nat.le_succ_of_le hrn)⟩ := by
   rfl
 
 /-- Unfolding `leadingMinor` as the determinant of `leadingSubmatrix`. -/
@@ -146,7 +150,8 @@ theorem borderedSubmatrix_apply_castSucc_castSucc {m n : ℕ}
     (X : Matrix (Fin m) (Fin (n + 1)) ℤ) (r : ℕ) (hr : r ≤ m) (hrn : r ≤ n)
     (i : Fin m) (j : Fin (n + 1)) (a b : Fin r) :
     borderedSubmatrix X r hr hrn i j a.castSucc b.castSucc =
-      X ⟨a.1, lt_of_lt_of_le a.2 hr⟩ ⟨b.1, lt_of_lt_of_le b.2 (Nat.le_succ_of_le hrn)⟩ := by
+      X ⟨a.val, lt_of_lt_of_le a.isLt hr⟩ ⟨b.val,
+        lt_of_lt_of_le b.isLt (Nat.le_succ_of_le hrn)⟩ := by
   simp only [borderedSubmatrix, submatrix_apply, Fin.snoc_castSucc]
 
 /-- Right-border entry evaluation of `borderedSubmatrix`. -/
@@ -155,7 +160,7 @@ theorem borderedSubmatrix_apply_castSucc_last {m n : ℕ}
     (X : Matrix (Fin m) (Fin (n + 1)) ℤ) (r : ℕ) (hr : r ≤ m) (hrn : r ≤ n)
     (i : Fin m) (j : Fin (n + 1)) (a : Fin r) :
     borderedSubmatrix X r hr hrn i j a.castSucc (Fin.last r) =
-      X ⟨a.1, lt_of_lt_of_le a.2 hr⟩ j := by
+      X ⟨a.val, lt_of_lt_of_le a.isLt hr⟩ j := by
   simp only [borderedSubmatrix, submatrix_apply, Fin.snoc_castSucc, Fin.snoc_last]
 
 /-- Bottom-border entry evaluation of `borderedSubmatrix`. -/
@@ -164,7 +169,7 @@ theorem borderedSubmatrix_apply_last_castSucc {m n : ℕ}
     (X : Matrix (Fin m) (Fin (n + 1)) ℤ) (r : ℕ) (hr : r ≤ m) (hrn : r ≤ n)
     (i : Fin m) (j : Fin (n + 1)) (b : Fin r) :
     borderedSubmatrix X r hr hrn i j (Fin.last r) b.castSucc =
-      X i ⟨b.1, lt_of_lt_of_le b.2 (Nat.le_succ_of_le hrn)⟩ := by
+      X i ⟨b.val, lt_of_lt_of_le b.isLt (Nat.le_succ_of_le hrn)⟩ := by
   simp only [borderedSubmatrix, submatrix_apply, Fin.snoc_castSucc, Fin.snoc_last]
 
 /-- Bottom-right entry evaluation of `borderedSubmatrix`. -/
@@ -179,11 +184,11 @@ theorem borderedSubmatrix_apply_last_last {m n : ℕ}
 theorem leadingSubmatrix_augMatrix {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℤ) (b : Fin m → ℤ)
     (r : ℕ) (hr : r ≤ m) (hrn : r ≤ n) :
     leadingSubmatrix (augMatrix A b) r hr hrn =
-      A.submatrix (fun a : Fin r ↦ ⟨a.1, lt_of_lt_of_le a.2 hr⟩)
-        (fun c : Fin r ↦ ⟨c.1, lt_of_lt_of_le c.2 hrn⟩) := by
+      A.submatrix (fun a : Fin r ↦ ⟨a.val, lt_of_lt_of_le a.isLt hr⟩)
+        (fun c : Fin r ↦ ⟨c.val, lt_of_lt_of_le c.isLt hrn⟩) := by
   ext a c
-  have hc : (⟨c.1, lt_of_lt_of_le c.2 (Nat.le_succ_of_le hrn)⟩ : Fin (n + 1)) =
-      (⟨c.1, lt_of_lt_of_le c.2 hrn⟩ : Fin n).castSucc := rfl
+  have hc : (⟨c.val, lt_of_lt_of_le c.isLt (Nat.le_succ_of_le hrn)⟩ : Fin (n + 1)) =
+      (⟨c.val, lt_of_lt_of_le c.isLt hrn⟩ : Fin n).castSucc := rfl
   rw [leadingSubmatrix_apply, hc, augMatrix_castSucc, submatrix_apply]
 
 /-- The order-`0` leading principal minor equals `1`. -/
@@ -219,11 +224,11 @@ theorem leadingMinor_succ {m n r : ℕ} (X : Matrix (Fin m) (Fin (n + 1)) ℤ)
 
 /-- Any order-`r` bordered minor vanishes when the column index satisfies `j < r`. -/
 theorem borderedMinor_eq_zero_of_col_lt {m n r : ℕ} (X : Matrix (Fin m) (Fin (n + 1)) ℤ)
-    (hr : r ≤ m) (hrn : r ≤ n) (i : Fin m) (j : Fin (n + 1)) (hj : j.1 < r) :
+    (hr : r ≤ m) (hrn : r ≤ n) (i : Fin m) (j : Fin (n + 1)) (hj : j.val < r) :
     borderedMinor X r hr hrn i j = 0 := by
   unfold borderedMinor
   refine Matrix.det_zero_of_column_eq
-    (i := Fin.castSucc ⟨j.1, hj⟩) (j := Fin.last r) (Fin.castSucc_ne_last _) ?_
+    (i := Fin.castSucc ⟨j.val, hj⟩) (j := Fin.last r) (Fin.castSucc_ne_last _) ?_
   intro a
   simp only [borderedSubmatrix, submatrix_apply, Fin.snoc_castSucc, Fin.snoc_last]
 
@@ -231,23 +236,23 @@ theorem borderedMinor_eq_zero_of_col_lt {m n r : ℕ} (X : Matrix (Fin m) (Fin (
 theorem leadingMinor_submatrix_perm_fix {m n r : ℕ} (X : Matrix (Fin m) (Fin (n + 1)) ℤ)
     (hr : r ≤ m) (hrn : r ≤ n)
     (σ : Equiv.Perm (Fin m)) (τ : Equiv.Perm (Fin (n + 1)))
-    (hσ : ∀ a : Fin m, a.1 < r → σ a = a)
-    (hτ : ∀ b : Fin (n + 1), b.1 < r → τ b = b) :
+    (hσ : ∀ a : Fin m, a.val < r → σ a = a)
+    (hτ : ∀ b : Fin (n + 1), b.val < r → τ b = b) :
     leadingMinor (X.submatrix σ τ) r hr hrn = leadingMinor X r hr hrn := by
   unfold leadingMinor
   congr 1
   ext a b
   simp only [leadingSubmatrix, submatrix_apply]
-  rw [hσ ⟨a.1, lt_of_lt_of_le a.2 hr⟩ a.2,
-    hτ ⟨b.1, lt_of_lt_of_le b.2 (Nat.le_succ_of_le hrn)⟩ b.2]
+  rw [hσ ⟨a.val, lt_of_lt_of_le a.isLt hr⟩ a.isLt,
+    hτ ⟨b.val, lt_of_lt_of_le b.isLt (Nat.le_succ_of_le hrn)⟩ b.isLt]
 
 /-- Row and column permutations fixing all indices `< r` equivariantly permute the order-`r`
 bordered minors. -/
 theorem borderedMinor_submatrix_perm_fix {m n r : ℕ} (X : Matrix (Fin m) (Fin (n + 1)) ℤ)
     (hr : r ≤ m) (hrn : r ≤ n)
     (σ : Equiv.Perm (Fin m)) (τ : Equiv.Perm (Fin (n + 1)))
-    (hσ : ∀ a : Fin m, a.1 < r → σ a = a)
-    (hτ : ∀ b : Fin (n + 1), b.1 < r → τ b = b)
+    (hσ : ∀ a : Fin m, a.val < r → σ a = a)
+    (hτ : ∀ b : Fin (n + 1), b.val < r → τ b = b)
     (i : Fin m) (j : Fin (n + 1)) :
     borderedMinor (X.submatrix σ τ) r hr hrn i j = borderedMinor X r hr hrn (σ i) (τ j) := by
   unfold borderedMinor
@@ -257,19 +262,19 @@ theorem borderedMinor_submatrix_perm_fix {m n r : ℕ} (X : Matrix (Fin m) (Fin 
   · refine Fin.lastCases ?_ (fun b' ↦ ?_) b
     · simp only [borderedSubmatrix, submatrix_apply, Fin.snoc_last]
     · simp only [borderedSubmatrix, submatrix_apply, Fin.snoc_last, Fin.snoc_castSucc]
-      rw [hτ ⟨b'.1, lt_of_lt_of_le b'.2 (Nat.le_succ_of_le hrn)⟩ b'.2]
+      rw [hτ ⟨b'.val, lt_of_lt_of_le b'.isLt (Nat.le_succ_of_le hrn)⟩ b'.isLt]
   · refine Fin.lastCases ?_ (fun b' ↦ ?_) b
     · simp only [borderedSubmatrix, submatrix_apply, Fin.snoc_last, Fin.snoc_castSucc]
-      rw [hσ ⟨a'.1, lt_of_lt_of_le a'.2 hr⟩ a'.2]
+      rw [hσ ⟨a'.val, lt_of_lt_of_le a'.isLt hr⟩ a'.isLt]
     · simp only [borderedSubmatrix, submatrix_apply, Fin.snoc_castSucc]
-      rw [hσ ⟨a'.1, lt_of_lt_of_le a'.2 hr⟩ a'.2,
-        hτ ⟨b'.1, lt_of_lt_of_le b'.2 (Nat.le_succ_of_le hrn)⟩ b'.2]
+      rw [hσ ⟨a'.val, lt_of_lt_of_le a'.isLt hr⟩ a'.isLt,
+        hτ ⟨b'.val, lt_of_lt_of_le b'.isLt (Nat.le_succ_of_le hrn)⟩ b'.isLt]
 
 /-- Swapping row `r` with a row `p ≥ r` and column `r` with a column `q ≥ r` preserves the
 order-`r` leading minor. -/
 theorem leadingMinor_submatrix_swap {m n r : ℕ} (X : Matrix (Fin m) (Fin (n + 1)) ℤ)
     (hr : r < m) (hrn : r ≤ n)
-    (p : Fin m) (hp : r ≤ p.1) (q : Fin (n + 1)) (hq : r ≤ q.1) :
+    (p : Fin m) (hp : r ≤ p.val) (q : Fin (n + 1)) (hq : r ≤ q.val) :
     leadingMinor (X.submatrix (Equiv.swap ⟨r, hr⟩ p) (Equiv.swap ⟨r, Nat.lt_succ_of_le hrn⟩ q))
       r (Nat.le_of_lt hr) hrn = leadingMinor X r (Nat.le_of_lt hr) hrn := by
   refine leadingMinor_submatrix_perm_fix X (Nat.le_of_lt hr) hrn _ _ ?_ ?_
@@ -286,7 +291,7 @@ theorem leadingMinor_submatrix_swap {m n r : ℕ} (X : Matrix (Fin m) (Fin (n + 
 bordered minors by applying the swaps to `(i, j)`. -/
 theorem borderedMinor_submatrix_swap {m n r : ℕ} (X : Matrix (Fin m) (Fin (n + 1)) ℤ)
     (hr : r < m) (hrn : r ≤ n)
-    (p : Fin m) (hp : r ≤ p.1) (q : Fin (n + 1)) (hq : r ≤ q.1)
+    (p : Fin m) (hp : r ≤ p.val) (q : Fin (n + 1)) (hq : r ≤ q.val)
     (i : Fin m) (j : Fin (n + 1)) :
     borderedMinor (X.submatrix (Equiv.swap ⟨r, hr⟩ p) (Equiv.swap ⟨r, Nat.lt_succ_of_le hrn⟩ q))
       r (Nat.le_of_lt hr) hrn i j =
@@ -312,11 +317,12 @@ private theorem borderedMinor_cast_rat_eq_schur {m n r : ℕ}
     (i : Fin m) (j : Fin (n + 1)) :
     (borderedMinor X r hr hrn i j : ℚ) =
       B.det * ((X i j : ℚ) -
-        ∑ a : Fin r, (∑ b : Fin r, (X i ⟨b.1, lt_of_lt_of_le b.2 (Nat.le_succ_of_le hrn)⟩ : ℚ) *
-          (⅟B) b a) * (X ⟨a.1, lt_of_lt_of_le a.2 hr⟩ j : ℚ)) := by
-  let u₁ : Matrix (Fin r) (Fin 1) ℚ := fun a _ ↦ (X ⟨a.1, lt_of_lt_of_le a.2 hr⟩ j : ℚ)
+        ∑ a : Fin r, (∑ b : Fin r, (X i ⟨b.val,
+          lt_of_lt_of_le b.isLt (Nat.le_succ_of_le hrn)⟩ : ℚ) *
+          (⅟B) b a) * (X ⟨a.val, lt_of_lt_of_le a.isLt hr⟩ j : ℚ)) := by
+  let u₁ : Matrix (Fin r) (Fin 1) ℚ := fun a _ ↦ (X ⟨a.val, lt_of_lt_of_le a.isLt hr⟩ j : ℚ)
   let w₁ : Matrix (Fin 1) (Fin r) ℚ :=
-    fun _ b ↦ (X i ⟨b.1, lt_of_lt_of_le b.2 (Nat.le_succ_of_le hrn)⟩ : ℚ)
+    fun _ b ↦ (X i ⟨b.val, lt_of_lt_of_le b.isLt (Nat.le_succ_of_le hrn)⟩ : ℚ)
   let e₁ : Matrix (Fin 1) (Fin 1) ℚ := fun _ _ ↦ (X i j : ℚ)
   have hcast :
       (borderedMinor X r hr hrn i j : ℚ) =
@@ -379,9 +385,9 @@ theorem desnanotJacobi_borderedMinor {m n r : ℕ} (X : Matrix (Fin m) (Fin (n +
   let _ : Invertible B := Matrix.invertibleOfIsUnitDet B hBunit
   let ρ : Fin 2 → Fin m := ![⟨r, hr⟩, i]
   let γ : Fin 2 → Fin (n + 1) := ![⟨r, Nat.lt_succ_of_lt hrn⟩, j]
-  let U : Matrix (Fin r) (Fin 2) ℚ := fun a t ↦ (X ⟨a.1, lt_of_lt_of_le a.2 hr0⟩ (γ t) : ℚ)
+  let U : Matrix (Fin r) (Fin 2) ℚ := fun a t ↦ (X ⟨a.val, lt_of_lt_of_le a.isLt hr0⟩ (γ t) : ℚ)
   let W : Matrix (Fin 2) (Fin r) ℚ :=
-    fun s b ↦ (X (ρ s) ⟨b.1, lt_of_lt_of_le b.2 (Nat.le_succ_of_le hrn0)⟩ : ℚ)
+    fun s b ↦ (X (ρ s) ⟨b.val, lt_of_lt_of_le b.isLt (Nat.le_succ_of_le hrn0)⟩ : ℚ)
   let E : Matrix (Fin 2) (Fin 2) ℚ := fun s t ↦ (X (ρ s) (γ t) : ℚ)
   have hcast :
       (borderedMinor X (r + 1) hr hrn i j : ℚ) =
@@ -521,14 +527,14 @@ of `A` is a rational linear combination of the top `r` rows with coefficients de
 private theorem lower_row_rat_linear_comb {m n r : ℕ} (A : Matrix (Fin m) (Fin n) ℤ) (b : Fin m → ℤ)
     (hr : r ≤ m) (hrn : r ≤ n)
     (hd : leadingMinor (augMatrix A b) r hr hrn ≠ 0)
-    (hzero : ∀ i : Fin m, r ≤ i.1 → ∀ j : Fin n, r ≤ j.1 →
+    (hzero : ∀ i : Fin m, r ≤ i.val → ∀ j : Fin n, r ≤ j.val →
       borderedMinor (augMatrix A b) r hr hrn i j.castSucc = 0)
-    (i : Fin m) (hi : r ≤ i.1) :
+    (i : Fin m) (hi : r ≤ i.val) :
     ∃ c : Fin r → ℚ,
-      (∀ j : Fin n, (A i j : ℚ) = ∑ a : Fin r, c a * (A ⟨a.1, lt_of_lt_of_le a.2 hr⟩ j : ℚ)) ∧
+      (∀ j : Fin n, (A i j : ℚ) = ∑ a : Fin r, c a * (A ⟨a.val, lt_of_lt_of_le a.isLt hr⟩ j : ℚ)) ∧
       (borderedMinor (augMatrix A b) r hr hrn i (Fin.last n) : ℚ) =
         (leadingMinor (augMatrix A b) r hr hrn : ℚ) *
-          ((b i : ℚ) - ∑ a : Fin r, c a * (b ⟨a.1, lt_of_lt_of_le a.2 hr⟩ : ℚ)) := by
+          ((b i : ℚ) - ∑ a : Fin r, c a * (b ⟨a.val, lt_of_lt_of_le a.isLt hr⟩ : ℚ)) := by
   let X := augMatrix A b
   let B : Matrix (Fin r) (Fin r) ℚ := (leadingSubmatrix X r hr hrn).map (Int.cast : ℤ → ℚ)
   have hBdet : B.det = (leadingMinor X r hr hrn : ℚ) := by
@@ -537,18 +543,18 @@ private theorem lower_row_rat_linear_comb {m n r : ℕ} (A : Matrix (Fin m) (Fin
   have hBne : B.det ≠ 0 := by rw [hBdet]; exact_mod_cast hd
   let _ : Invertible B := Matrix.invertibleOfIsUnitDet B (isUnit_iff_ne_zero.mpr hBne)
   refine ⟨fun a ↦ ∑ k : Fin r,
-    (X i ⟨k.1, lt_of_lt_of_le k.2 (Nat.le_succ_of_le hrn)⟩ : ℚ) * (⅟B) k a, ?_, ?_⟩
+    (X i ⟨k.val, lt_of_lt_of_le k.isLt (Nat.le_succ_of_le hrn)⟩ : ℚ) * (⅟B) k a, ?_, ?_⟩
   · intro j
     have hbm0 : borderedMinor X r hr hrn i j.castSucc = 0 := by
-      by_cases hj : j.1 < r
+      by_cases hj : j.val < r
       · exact borderedMinor_eq_zero_of_col_lt X hr hrn i j.castSucc hj
       · exact hzero i hi j (Nat.le_of_not_lt hj)
     have hschur := borderedMinor_cast_rat_eq_schur X hr hrn B rfl i j.castSucc
     rw [hbm0, Int.cast_zero] at hschur
     have hsub : (X i j.castSucc : ℚ) -
         ∑ a : Fin r, (∑ k : Fin r,
-          (X i ⟨k.1, lt_of_lt_of_le k.2 (Nat.le_succ_of_le hrn)⟩ : ℚ) * (⅟B) k a) *
-          (X ⟨a.1, lt_of_lt_of_le a.2 hr⟩ j.castSucc : ℚ) = 0 := by
+          (X i ⟨k.val, lt_of_lt_of_le k.isLt (Nat.le_succ_of_le hrn)⟩ : ℚ) * (⅟B) k a) *
+          (X ⟨a.val, lt_of_lt_of_le a.isLt hr⟩ j.castSucc : ℚ) = 0 := by
       rcases mul_eq_zero.mp hschur.symm with h | h
       · exact absurd h hBne
       · exact h
@@ -564,14 +570,14 @@ solution. -/
 theorem not_exists_int_mulVec_of_borderedMinor_rhs_ne_zero {m n r : ℕ}
     (A : Matrix (Fin m) (Fin n) ℤ) (b : Fin m → ℤ) (hr : r ≤ m) (hrn : r ≤ n)
     (hd : leadingMinor (augMatrix A b) r hr hrn ≠ 0)
-    (hzero : ∀ i : Fin m, r ≤ i.1 → ∀ j : Fin n, r ≤ j.1 →
+    (hzero : ∀ i : Fin m, r ≤ i.val → ∀ j : Fin n, r ≤ j.val →
       borderedMinor (augMatrix A b) r hr hrn i j.castSucc = 0)
-    (hrhs : ∃ i : Fin m, r ≤ i.1 ∧ borderedMinor (augMatrix A b) r hr hrn i (Fin.last n) ≠ 0) :
+    (hrhs : ∃ i : Fin m, r ≤ i.val ∧ borderedMinor (augMatrix A b) r hr hrn i (Fin.last n) ≠ 0) :
     ¬ ∃ x : Fin n → ℤ, A *ᵥ x = b := by
   rintro ⟨x, hx⟩
   rcases hrhs with ⟨i, hi, hne⟩
   rcases lower_row_rat_linear_comb A b hr hrn hd hzero i hi with ⟨c, hrow, hbm⟩
-  have hbi : (b i : ℚ) = ∑ a : Fin r, c a * (b ⟨a.1, lt_of_lt_of_le a.2 hr⟩ : ℚ) := by
+  have hbi : (b i : ℚ) = ∑ a : Fin r, c a * (b ⟨a.val, lt_of_lt_of_le a.isLt hr⟩ : ℚ) := by
     have hxi : (b i : ℚ) = ∑ j : Fin n, (A i j : ℚ) * (x j : ℚ) := by
       have := congr_fun hx i
       simp only [Matrix.mulVec, dotProduct] at this
@@ -581,9 +587,9 @@ theorem not_exists_int_mulVec_of_borderedMinor_rhs_ne_zero {m n r : ℕ}
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun a _ ↦ ?_
     simp_rw [mul_assoc, ← Finset.mul_sum]
-    have hxa : (b ⟨a.1, lt_of_lt_of_le a.2 hr⟩ : ℚ) =
-        ∑ j : Fin n, (A ⟨a.1, lt_of_lt_of_le a.2 hr⟩ j : ℚ) * (x j : ℚ) := by
-      have := congr_fun hx ⟨a.1, lt_of_lt_of_le a.2 hr⟩
+    have hxa : (b ⟨a.val, lt_of_lt_of_le a.isLt hr⟩ : ℚ) =
+        ∑ j : Fin n, (A ⟨a.val, lt_of_lt_of_le a.isLt hr⟩ j : ℚ) * (x j : ℚ) := by
+      have := congr_fun hx ⟨a.val, lt_of_lt_of_le a.isLt hr⟩
       simp only [Matrix.mulVec, dotProduct] at this
       exact_mod_cast this.symm
     rw [hxa]
@@ -596,26 +602,26 @@ if it holds on the top `r` rows. -/
 theorem int_mulVec_eq_iff_topRows {m n r : ℕ}
     (A : Matrix (Fin m) (Fin n) ℤ) (b : Fin m → ℤ) (hr : r ≤ m) (hrn : r ≤ n)
     (hd : leadingMinor (augMatrix A b) r hr hrn ≠ 0)
-    (hzero : ∀ i : Fin m, r ≤ i.1 → ∀ j : Fin n, r ≤ j.1 →
+    (hzero : ∀ i : Fin m, r ≤ i.val → ∀ j : Fin n, r ≤ j.val →
       borderedMinor (augMatrix A b) r hr hrn i j.castSucc = 0)
-    (hrhs : ∀ i : Fin m, r ≤ i.1 →
+    (hrhs : ∀ i : Fin m, r ≤ i.val →
       borderedMinor (augMatrix A b) r hr hrn i (Fin.last n) = 0)
     (x : Fin n → ℤ) :
     A *ᵥ x = b ↔
-      A.submatrix (fun k : Fin r ↦ ⟨k.1, lt_of_lt_of_le k.2 hr⟩) id *ᵥ x =
-        fun k : Fin r ↦ b ⟨k.1, lt_of_lt_of_le k.2 hr⟩ := by
+      A.submatrix (fun k : Fin r ↦ ⟨k.val, lt_of_lt_of_le k.isLt hr⟩) id *ᵥ x =
+        fun k : Fin r ↦ b ⟨k.val, lt_of_lt_of_le k.isLt hr⟩ := by
   constructor
   · intro hx
     ext k
-    simpa [Matrix.mulVec, dotProduct] using congr_fun hx ⟨k.1, lt_of_lt_of_le k.2 hr⟩
+    simpa [Matrix.mulVec, dotProduct] using congr_fun hx ⟨k.val, lt_of_lt_of_le k.isLt hr⟩
   · intro htop
     ext i
-    by_cases hi : i.1 < r
-    · simpa [Matrix.mulVec, dotProduct] using congr_fun htop ⟨i.1, hi⟩
-    · have hge : r ≤ i.1 := Nat.le_of_not_lt hi
+    by_cases hi : i.val < r
+    · simpa [Matrix.mulVec, dotProduct] using congr_fun htop ⟨i.val, hi⟩
+    · have hge : r ≤ i.val := Nat.le_of_not_lt hi
       rcases lower_row_rat_linear_comb A b hr hrn hd hzero i hge with ⟨c, hrow, hbm⟩
       rw [hrhs i hge, Int.cast_zero] at hbm
-      have hbi : (b i : ℚ) = ∑ a : Fin r, c a * (b ⟨a.1, lt_of_lt_of_le a.2 hr⟩ : ℚ) := by
+      have hbi : (b i : ℚ) = ∑ a : Fin r, c a * (b ⟨a.val, lt_of_lt_of_le a.isLt hr⟩ : ℚ) := by
         have hdq : (leadingMinor (augMatrix A b) r hr hrn : ℚ) ≠ 0 := by exact_mod_cast hd
         rcases mul_eq_zero.mp hbm.symm with h | h
         · exact absurd h hdq
@@ -628,8 +634,8 @@ theorem int_mulVec_eq_iff_topRows {m n r : ℕ}
       rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun a _ ↦ ?_
       simp_rw [mul_assoc, ← Finset.mul_sum]
-      have hta : (b ⟨a.1, lt_of_lt_of_le a.2 hr⟩ : ℚ) =
-          ∑ j : Fin n, (A ⟨a.1, lt_of_lt_of_le a.2 hr⟩ j : ℚ) * (x j : ℚ) := by
+      have hta : (b ⟨a.val, lt_of_lt_of_le a.isLt hr⟩ : ℚ) =
+          ∑ j : Fin n, (A ⟨a.val, lt_of_lt_of_le a.isLt hr⟩ j : ℚ) * (x j : ℚ) := by
         have := congr_fun htop a
         simp only [Matrix.mulVec, dotProduct, submatrix_apply, id_eq] at this
         exact_mod_cast this.symm
@@ -641,14 +647,14 @@ theorem int_mulVec_eq_iff_topRows {m n r : ℕ}
 theorem exists_int_mulVec_iff_topRows {m n r : ℕ}
     (A : Matrix (Fin m) (Fin n) ℤ) (b : Fin m → ℤ) (hr : r ≤ m) (hrn : r ≤ n)
     (hd : leadingMinor (augMatrix A b) r hr hrn ≠ 0)
-    (hzero : ∀ i : Fin m, r ≤ i.1 → ∀ j : Fin n, r ≤ j.1 →
+    (hzero : ∀ i : Fin m, r ≤ i.val → ∀ j : Fin n, r ≤ j.val →
       borderedMinor (augMatrix A b) r hr hrn i j.castSucc = 0)
-    (hrhs : ∀ i : Fin m, r ≤ i.1 →
+    (hrhs : ∀ i : Fin m, r ≤ i.val →
       borderedMinor (augMatrix A b) r hr hrn i (Fin.last n) = 0) :
     (∃ x : Fin n → ℤ, A *ᵥ x = b) ↔
       (∃ x : Fin n → ℤ,
-        A.submatrix (fun k : Fin r ↦ ⟨k.1, lt_of_lt_of_le k.2 hr⟩) id *ᵥ x =
-          fun k : Fin r ↦ b ⟨k.1, lt_of_lt_of_le k.2 hr⟩) :=
+        A.submatrix (fun k : Fin r ↦ ⟨k.val, lt_of_lt_of_le k.isLt hr⟩) id *ᵥ x =
+          fun k : Fin r ↦ b ⟨k.val, lt_of_lt_of_le k.isLt hr⟩) :=
   exists_congr (int_mulVec_eq_iff_topRows A b hr hrn hd hzero hrhs)
 
 /-! ### Modulo-Determinant Integer Feasibility Equivalence -/
@@ -662,10 +668,11 @@ theorem exists_int_mulVec_iff_mod_det {r n : ℕ} (A : Matrix (Fin r) (Fin n) �
     (∃ x : Fin n → ℤ, A *ᵥ x = b) ↔
       (∃ (x : Fin n → ℤ) (u : Fin r → ℤ),
         A *ᵥ x +
-          ((A.submatrix id (fun k : Fin r ↦ ⟨k.1, lt_of_lt_of_le k.2 hrn⟩)).det.natAbs : ℤ) • u =
+          ((A.submatrix id (fun k : Fin r ↦ ⟨k.val,
+            lt_of_lt_of_le k.isLt hrn⟩)).det.natAbs : ℤ) • u =
           b) := by
   let B : Matrix (Fin r) (Fin r) ℤ :=
-    A.submatrix id (fun k : Fin r ↦ ⟨k.1, lt_of_lt_of_le k.2 hrn⟩)
+    A.submatrix id (fun k : Fin r ↦ ⟨k.val, lt_of_lt_of_le k.isLt hrn⟩)
   constructor
   · rintro ⟨x, hx⟩
     exact ⟨x, 0, by simp [hx]⟩
@@ -683,21 +690,21 @@ theorem exists_int_mulVec_iff_mod_det {r n : ℕ} (A : Matrix (Fin r) (Fin n) �
         _ = (s * B.det) • u := by
               rw [Matrix.smul_mulVec, Matrix.one_mulVec, smul_smul]
         _ = (B.det.natAbs : ℤ) • u := by rw [hs]
-    let y : Fin n → ℤ := fun j ↦ if h : j.1 < r then w ⟨j.1, h⟩ else 0
+    let y : Fin n → ℤ := fun j ↦ if h : j.val < r then w ⟨j.val, h⟩ else 0
     have hAy : A *ᵥ y = B *ᵥ w := by
       ext i
       simp only [Matrix.mulVec, dotProduct, B, submatrix_apply, id_eq]
-      let emb : Fin r → Fin n := fun k ↦ ⟨k.1, lt_of_lt_of_le k.2 hrn⟩
+      let emb : Fin r → Fin n := fun k ↦ ⟨k.val, lt_of_lt_of_le k.isLt hrn⟩
       have hemb : Function.Injective emb := fun k₁ k₂ h ↦ Fin.ext (congrArg (Fin.val : Fin n → ℕ) h)
       rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.image emb))]
       · rw [Finset.sum_image (fun k₁ _ k₂ _ h ↦ hemb h)]
         refine Finset.sum_congr rfl fun k _ ↦ ?_
-        simp [emb, y, k.2]
+        simp [emb, y, k.isLt]
       · intro j _ hj
-        have hnr : ¬ j.1 < r := by
+        have hnr : ¬ j.val < r := by
           intro hlt
           apply hj
-          exact Finset.mem_image.mpr ⟨⟨j.1, hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩
+          exact Finset.mem_image.mpr ⟨⟨j.val, hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩
         simp [y, hnr]
     refine ⟨x + y, ?_⟩
     rw [Matrix.mulVec_add, hAy, hBw, hxu]
@@ -709,12 +716,12 @@ generated by the vectors in `cols` together with the scaled standard basis vecto
 `startRow ≤ k < r`. -/
 def modColLattice (r : ℕ) (cols : List (Fin r → ℤ)) (D startRow : ℕ) : AddSubgroup (Fin r → ℤ) :=
   AddSubgroup.closure
-    ({v | v ∈ cols} ∪ {v | ∃ k : Fin r, startRow ≤ k.1 ∧ v = Pi.single k (D : ℤ)})
+    ({v | v ∈ cols} ∪ {v | ∃ k : Fin r, startRow ≤ k.val ∧ v = Pi.single k (D : ℤ)})
 
 /-- The suffix column span `Σ_s(T)`: the additive subgroup of `Fin r → ℤ` generated by columns
 `s, ..., r - 1` of `T : Matrix (Fin r) (Fin r) ℤ`. -/
 def suffixColSpan {r : ℕ} (T : Matrix (Fin r) (Fin r) ℤ) (s : ℕ) : AddSubgroup (Fin r → ℤ) :=
-  AddSubgroup.closure {v | ∃ j : Fin r, s ≤ j.1 ∧ v = fun i ↦ T i j}
+  AddSubgroup.closure {v | ∃ j : Fin r, s ≤ j.val ∧ v = fun i ↦ T i j}
 
 /-- Every vector in `cols` belongs to `modColLattice r cols D s`. -/
 theorem mem_modColLattice_of_mem {r : ℕ} {cols : List (Fin r → ℤ)} {D s : ℕ} {v : Fin r → ℤ}
@@ -723,7 +730,7 @@ theorem mem_modColLattice_of_mem {r : ℕ} {cols : List (Fin r → ℤ)} {D s : 
 
 /-- Every tail basis vector `D • e_k` with `s ≤ k` belongs to `modColLattice r cols D s`. -/
 theorem basis_smul_mem_modColLattice {r : ℕ} (cols : List (Fin r → ℤ)) (D s : ℕ)
-    (k : Fin r) (hk : s ≤ k.1) : Pi.single k (D : ℤ) ∈ modColLattice r cols D s :=
+    (k : Fin r) (hk : s ≤ k.val) : Pi.single k (D : ℤ) ∈ modColLattice r cols D s :=
   AddSubgroup.subset_closure (Or.inr ⟨k, hk, rfl⟩)
 
 /-- `modColLattice` depends on `cols` only through its set of elements. -/
@@ -822,8 +829,8 @@ theorem mem_modColLattice_zero_iff {r n : ℕ} (A : Matrix (Fin r) (Fin n) ℤ) 
 /-- Splitting off the `i`-th scaled standard basis vector `D • e_i` from the tail increments
 `startRow` from `i` to `i + 1`. -/
 theorem modColLattice_split_basis (r : ℕ) (cols : List (Fin r → ℤ)) (D : ℕ) (i : Fin r) :
-    modColLattice r cols D i.1 =
-      modColLattice r (Pi.single i (D : ℤ) :: cols) D (i.1 + 1) := by
+    modColLattice r cols D i.val =
+      modColLattice r (Pi.single i (D : ℤ) :: cols) D (i.val + 1) := by
   unfold modColLattice
   congr 1
   ext v
@@ -831,7 +838,7 @@ theorem modColLattice_split_basis (r : ℕ) (cols : List (Fin r → ℤ)) (D : �
   constructor
   · rintro (hv | ⟨k, hk, rfl⟩)
     · exact Or.inl (Or.inr hv)
-    · by_cases hki : k.1 = i.1
+    · by_cases hki : k.val = i.val
       · have heq : k = i := Fin.ext hki
         subst heq
         exact Or.inl (Or.inl rfl)
@@ -844,14 +851,14 @@ theorem modColLattice_split_basis (r : ℕ) (cols : List (Fin r → ℤ)) (D : �
 /-- Helper: any vector vanishing on coordinates `< s` whose coordinates `≥ s` are multiples of `D`
 belongs to `modColLattice r cols D s`. -/
 private theorem mem_modColLattice_of_tail_dvd {r : ℕ} (cols : List (Fin r → ℤ)) (D s : ℕ)
-    (δ : Fin r → ℤ) (hlt : ∀ k : Fin r, k.1 < s → δ k = 0)
-    (hdvd : ∀ k : Fin r, s ≤ k.1 → (D : ℤ) ∣ δ k) :
+    (δ : Fin r → ℤ) (hlt : ∀ k : Fin r, k.val < s → δ k = 0)
+    (hdvd : ∀ k : Fin r, s ≤ k.val → (D : ℤ) ∣ δ k) :
     δ ∈ modColLattice r cols D s := by
   have hsum :
-      δ = ∑ k : Fin r, if s ≤ k.1 then (δ k / (D : ℤ)) • Pi.single k (D : ℤ) else 0 := by
+      δ = ∑ k : Fin r, if s ≤ k.val then (δ k / (D : ℤ)) • Pi.single k (D : ℤ) else 0 := by
     ext a
     simp only [Finset.sum_apply]
-    by_cases ha : s ≤ a.1
+    by_cases ha : s ≤ a.val
     · rw [Finset.sum_eq_single a]
       · simp only [ha, ↓reduceIte, Pi.smul_apply, Pi.single_eq_same, smul_eq_mul]
         exact (Int.ediv_mul_cancel (hdvd a ha)).symm
@@ -876,12 +883,12 @@ private theorem mem_modColLattice_of_tail_dvd {r : ℕ} (cols : List (Fin r → 
 congruent to `w` modulo `D` on coordinates `≥ s` leaves `modColLattice` unchanged. -/
 theorem modColLattice_replace_mod {r : ℕ} (l₁ l₂ : List (Fin r → ℤ))
     (w w' : Fin r → ℤ) (D s : ℕ)
-    (hlt : ∀ k : Fin r, k.1 < s → w' k = w k)
-    (hdvd : ∀ k : Fin r, s ≤ k.1 → (D : ℤ) ∣ w' k - w k) :
+    (hlt : ∀ k : Fin r, k.val < s → w' k = w k)
+    (hdvd : ∀ k : Fin r, s ≤ k.val → (D : ℤ) ∣ w' k - w k) :
     modColLattice r (l₁ ++ w :: l₂) D s = modColLattice r (l₁ ++ w' :: l₂) D s := by
   have hsub : ∀ (a b : Fin r → ℤ),
-      (∀ k : Fin r, k.1 < s → b k = a k) →
-      (∀ k : Fin r, s ≤ k.1 → (D : ℤ) ∣ b k - a k) →
+      (∀ k : Fin r, k.val < s → b k = a k) →
+      (∀ k : Fin r, s ≤ k.val → (D : ℤ) ∣ b k - a k) →
       modColLattice r (l₁ ++ a :: l₂) D s ≤ modColLattice r (l₁ ++ b :: l₂) D s := by
     intro a b hlt' hdvd'
     refine (AddSubgroup.closure_le _).mpr ?_
@@ -908,8 +915,8 @@ theorem modColLattice_replace_mod {r : ℕ} (l₁ l₂ : List (Fin r → ℤ))
 
 /-- Special case of `modColLattice_replace_mod` for the head column. -/
 theorem modColLattice_cons_mod {r : ℕ} (w w' : Fin r → ℤ) (cols : List (Fin r → ℤ)) (D s : ℕ)
-    (hlt : ∀ k : Fin r, k.1 < s → w' k = w k)
-    (hdvd : ∀ k : Fin r, s ≤ k.1 → (D : ℤ) ∣ w' k - w k) :
+    (hlt : ∀ k : Fin r, k.val < s → w' k = w k)
+    (hdvd : ∀ k : Fin r, s ≤ k.val → (D : ℤ) ∣ w' k - w k) :
     modColLattice r (w :: cols) D s = modColLattice r (w' :: cols) D s :=
   modColLattice_replace_mod [] cols w w' D s hlt hdvd
 
@@ -917,8 +924,8 @@ theorem modColLattice_cons_mod {r : ℕ} (w w' : Fin r → ℤ) (cols : List (Fi
 modulo `D` on coordinates `≥ s` and equal on `< s` preserves `modColLattice`. -/
 theorem modColLattice_set_mod {r : ℕ} (cols : List (Fin r → ℤ)) (c : ℕ) (hc : c < cols.length)
     (w' : Fin r → ℤ) (D s : ℕ)
-    (hlt : ∀ k : Fin r, k.1 < s → w' k = cols[c] k)
-    (hdvd : ∀ k : Fin r, s ≤ k.1 → (D : ℤ) ∣ w' k - cols[c] k) :
+    (hlt : ∀ k : Fin r, k.val < s → w' k = cols[c] k)
+    (hdvd : ∀ k : Fin r, s ≤ k.val → (D : ℤ) ∣ w' k - cols[c] k) :
     modColLattice r (cols.set c w') D s = modColLattice r cols D s := by
   have h1 : cols = cols.take c ++ cols[c] :: cols.drop (c + 1) := by
     simp
@@ -1006,11 +1013,11 @@ theorem modColLattice_cons_set_unimodular {r : ℕ} (v : Fin r → ℤ) (cols : 
 /-- Characterization of `suffixColSpan T s` as integer combinations of columns `j ≥ s` of `T`. -/
 theorem mem_suffixColSpan_iff {r : ℕ} (T : Matrix (Fin r) (Fin r) ℤ) (s : ℕ) (v : Fin r → ℤ) :
     v ∈ suffixColSpan T s ↔
-      ∃ y : Fin r → ℤ, (∀ j : Fin r, j.1 < s → y j = 0) ∧ T *ᵥ y = v := by
+      ∃ y : Fin r → ℤ, (∀ j : Fin r, j.val < s → y j = 0) ∧ T *ᵥ y = v := by
   constructor
   · intro hv
     let S : AddSubgroup (Fin r → ℤ) :=
-      { carrier := {w | ∃ y : Fin r → ℤ, (∀ j : Fin r, j.1 < s → y j = 0) ∧ T *ᵥ y = w}
+      { carrier := {w | ∃ y : Fin r → ℤ, (∀ j : Fin r, j.val < s → y j = 0) ∧ T *ᵥ y = w}
         zero_mem' := ⟨0, fun _ _ ↦ rfl, by simp⟩
         add_mem' := by
           rintro _ _ ⟨y₁, hy₁, rfl⟩ ⟨y₂, hy₂, rfl⟩
@@ -1031,11 +1038,11 @@ theorem mem_suffixColSpan_iff {r : ℕ} (T : Matrix (Fin r) (Fin r) ℤ) (s : �
     exact hle hv
   · rintro ⟨y, hy, rfl⟩
     have hsum :
-        T *ᵥ y = ∑ j : Fin r, if s ≤ j.1 then y j • (fun i : Fin r ↦ T i j) else 0 := by
+        T *ᵥ y = ∑ j : Fin r, if s ≤ j.val then y j • (fun i : Fin r ↦ T i j) else 0 := by
       ext i
       simp only [Matrix.mulVec, dotProduct, Finset.sum_apply]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      by_cases hj : s ≤ j.1
+      by_cases hj : s ≤ j.val
       · simp [hj, mul_comm]
       · simp [hj, hy j (Nat.lt_of_not_ge hj)]
     rw [hsum]
@@ -1043,7 +1050,7 @@ theorem mem_suffixColSpan_iff {r : ℕ} (T : Matrix (Fin r) (Fin r) ℤ) (s : �
     split_ifs with hj
     · refine zsmul_mem ?_ (y j)
       exact AddSubgroup.subset_closure
-        (show (fun i : Fin r ↦ T i j) ∈ {w | ∃ k : Fin r, s ≤ k.1 ∧ w = fun i ↦ T i k} from
+        (show (fun i : Fin r ↦ T i j) ∈ {w | ∃ k : Fin r, s ≤ k.val ∧ w = fun i ↦ T i k} from
           ⟨j, hj, rfl⟩)
     · exact zero_mem _
 
@@ -1062,7 +1069,7 @@ theorem mem_suffixColSpan_of_le {r : ℕ} (T : Matrix (Fin r) (Fin r) ℤ) {s : 
   rw [mem_suffixColSpan_iff]
   constructor
   · rintro ⟨y, hy, rfl⟩
-    have hy0 : y = 0 := funext fun j ↦ hy j (lt_of_lt_of_le j.2 hs)
+    have hy0 : y = 0 := funext fun j ↦ hy j (lt_of_lt_of_le j.isLt hs)
     simp [hy0]
   · rintro rfl
     exact ⟨0, fun _ _ ↦ rfl, by simp⟩
@@ -1089,7 +1096,7 @@ theorem modColLattice_eq_suffixColSpan_zero {r : ℕ} (T : Matrix (Fin r) (Fin r
   constructor
   · rintro (⟨j, rfl⟩ | ⟨k, hk, _⟩)
     · exact ⟨j, rfl⟩
-    · exact absurd hk (Nat.not_le_of_lt k.2)
+    · exact absurd hk (Nat.not_le_of_lt k.isLt)
   · rintro ⟨j, rfl⟩
     exact Or.inl ⟨j, rfl⟩
 
@@ -1101,12 +1108,12 @@ theorem basis_smul_mem_suffixColSpan {r : ℕ} (T : Matrix (Fin r) (Fin r) ℤ) 
     (hlower : ∀ a b : Fin r, a < b → T a b = 0)
     (hdiag : ∀ a : Fin r, 0 < T a a)
     (hbasis : ∀ k : Fin r, Pi.single k (D : ℤ) ∈ suffixColSpan T 0)
-    (s : ℕ) (k : Fin r) (hsk : s ≤ k.1) :
+    (s : ℕ) (k : Fin r) (hsk : s ≤ k.val) :
     Pi.single k (D : ℤ) ∈ suffixColSpan T s := by
   rcases (mem_suffixColSpan_zero_iff T _).mp (hbasis k) with ⟨y, hy⟩
   rw [mem_suffixColSpan_iff]
   refine ⟨y, ?_, hy⟩
-  have hzero : ∀ n : ℕ, ∀ (a : Fin r), a.1 = n → a.1 < s → y a = 0 := by
+  have hzero : ∀ n : ℕ, ∀ (a : Fin r), a.val = n → a.val < s → y a = 0 := by
     intro n
     refine Nat.strong_induction_on n fun n ih a han has ↦ ?_
     have hrow : (T *ᵥ y) a = 0 := by
@@ -1117,7 +1124,7 @@ theorem basis_smul_mem_suffixColSpan {r : ℕ} (T : Matrix (Fin r) (Fin r) ℤ) 
       simp only [Matrix.mulVec, dotProduct]
       refine Finset.sum_eq_single a (fun b _ hba ↦ ?_) (fun ha ↦ absurd (Finset.mem_univ a) ha)
       rcases lt_or_gt_of_ne hba with hlt | hgt
-      · have hyb : y b = 0 := ih b.1 (by omega) b rfl (by omega)
+      · have hyb : y b = 0 := ih b.val (by omega) b rfl (by omega)
         simp [hyb]
       · simp [hlower a b hgt]
     rw [hsum] at hrow
@@ -1125,23 +1132,23 @@ theorem basis_smul_mem_suffixColSpan {r : ℕ} (T : Matrix (Fin r) (Fin r) ℤ) 
     · exact absurd hT (ne_of_gt (hdiag a))
     · exact hy0
   intro j hj
-  exact hzero j.1 j rfl hj
+  exact hzero j.val j rfl hj
 
 /-- Helper: if `D • e_k ∈ suffixColSpan T s` for all `s ≤ k`, then vectors agreeing on `< s` and
 congruent modulo `D` on `≥ s` have the same membership in `suffixColSpan T s`. -/
 private theorem mem_suffixColSpan_iff_of_tail_dvd {r : ℕ} (T : Matrix (Fin r) (Fin r) ℤ)
-    (D s : ℕ) (hbasis : ∀ k : Fin r, s ≤ k.1 → Pi.single k (D : ℤ) ∈ suffixColSpan T s)
+    (D s : ℕ) (hbasis : ∀ k : Fin r, s ≤ k.val → Pi.single k (D : ℤ) ∈ suffixColSpan T s)
     (v w : Fin r → ℤ)
-    (hlt : ∀ a : Fin r, a.1 < s → v a = w a)
-    (hdvd : ∀ a : Fin r, s ≤ a.1 → (D : ℤ) ∣ v a - w a) :
+    (hlt : ∀ a : Fin r, a.val < s → v a = w a)
+    (hdvd : ∀ a : Fin r, s ≤ a.val → (D : ℤ) ∣ v a - w a) :
     v ∈ suffixColSpan T s ↔ w ∈ suffixColSpan T s := by
   have hdiff : v - w ∈ suffixColSpan T s := by
     have hsum :
         v - w = ∑ a : Fin r,
-          if s ≤ a.1 then ((v a - w a) / (D : ℤ)) • Pi.single a (D : ℤ) else 0 := by
+          if s ≤ a.val then ((v a - w a) / (D : ℤ)) • Pi.single a (D : ℤ) else 0 := by
       ext b
       simp only [Pi.sub_apply, Finset.sum_apply]
-      by_cases hb : s ≤ b.1
+      by_cases hb : s ≤ b.val
       · rw [Finset.sum_eq_single b]
         · simp only [hb, ↓reduceIte, Pi.smul_apply, Pi.single_eq_same, smul_eq_mul]
           exact (Int.ediv_mul_cancel (hdvd b hb)).symm
@@ -1188,20 +1195,20 @@ theorem mem_suffixColSpan_step_iff {r : ℕ} (T : Matrix (Fin r) (Fin r) ℤ) (D
     (hdiag : ∀ a : Fin r, 0 < T a a)
     (hbasis : ∀ k : Fin r, Pi.single k (D : ℤ) ∈ suffixColSpan T 0)
     (i : Fin r) (u : Fin r → ℤ) (hu : ∀ a : Fin r, a < i → u a = 0) :
-    u ∈ suffixColSpan T i.1 ↔
+    u ∈ suffixColSpan T i.val ↔
       T i i ∣ u i ∧
         (fun a : Fin r ↦ if a ≤ i then 0 else (u a - (u i / T i i) * T a i) % (D : ℤ)) ∈
-          suffixColSpan T (i.1 + 1) := by
+          suffixColSpan T (i.val + 1) := by
   let q : ℤ := u i / T i i
   let v : Fin r → ℤ := u - q • (fun a : Fin r ↦ T a i)
   let u' : Fin r → ℤ := fun a ↦ if a ≤ i then 0 else (u a - q * T a i) % (D : ℤ)
-  have htail_basis : ∀ k : Fin r, i.1 + 1 ≤ k.1 →
-      Pi.single k (D : ℤ) ∈ suffixColSpan T (i.1 + 1) :=
-    fun k hk ↦ basis_smul_mem_suffixColSpan T D hlower hdiag hbasis (i.1 + 1) k hk
+  have htail_basis : ∀ k : Fin r, i.val + 1 ≤ k.val →
+      Pi.single k (D : ℤ) ∈ suffixColSpan T (i.val + 1) :=
+    fun k hk ↦ basis_smul_mem_suffixColSpan T D hlower hdiag hbasis (i.val + 1) k hk
   have hv_iff_u' : T i i ∣ u i →
-      (v ∈ suffixColSpan T (i.1 + 1) ↔ u' ∈ suffixColSpan T (i.1 + 1)) := by
+      (v ∈ suffixColSpan T (i.val + 1) ↔ u' ∈ suffixColSpan T (i.val + 1)) := by
     intro hdvd_ui
-    refine mem_suffixColSpan_iff_of_tail_dvd T D (i.1 + 1) htail_basis v u' ?_ ?_
+    refine mem_suffixColSpan_iff_of_tail_dvd T D (i.val + 1) htail_basis v u' ?_ ?_
     · intro a ha
       have hai : a ≤ i := Fin.le_def.mpr (Nat.le_of_lt_succ ha)
       simp only [u', hai, ↓reduceIte, v, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
@@ -1218,7 +1225,7 @@ theorem mem_suffixColSpan_step_iff {r : ℕ} (T : Matrix (Fin r) (Fin r) ℤ) (D
       linarith [Int.emod_add_mul_ediv (u a - q * T a i) (D : ℤ)]
   constructor
   · intro hmem
-    rcases (mem_suffixColSpan_iff T i.1 u).mp hmem with ⟨y, hy, hTy⟩
+    rcases (mem_suffixColSpan_iff T i.val u).mp hmem with ⟨y, hy, hTy⟩
     have hui : u i = T i i * y i := by
       rw [← hTy]
       simp only [Matrix.mulVec, dotProduct]
@@ -1236,7 +1243,7 @@ theorem mem_suffixColSpan_step_iff {r : ℕ} (T : Matrix (Fin r) (Fin r) ℤ) (D
     · intro j hj
       by_cases hji : j = i
       · subst hji; simp
-      · have hlt : j.1 < i.1 := by omega
+      · have hlt : j.val < i.val := by omega
         simp [hy j hlt, Pi.single_eq_of_ne hji]
     · rw [Matrix.mulVec_sub, hTy]
       ext a
@@ -1248,12 +1255,12 @@ theorem mem_suffixColSpan_step_iff {r : ℕ} (T : Matrix (Fin r) (Fin r) ℤ) (D
         simp [Pi.single_eq_of_ne hji]
       · intro hi; exact absurd (Finset.mem_univ i) hi
   · rintro ⟨hdvd_ui, hu'⟩
-    have hv_mem : v ∈ suffixColSpan T (i.1 + 1) := (hv_iff_u' hdvd_ui).mpr hu'
-    have hle : suffixColSpan T (i.1 + 1) ≤ suffixColSpan T i.1 := by
+    have hv_mem : v ∈ suffixColSpan T (i.val + 1) := (hv_iff_u' hdvd_ui).mpr hu'
+    have hle : suffixColSpan T (i.val + 1) ≤ suffixColSpan T i.val := by
       refine AddSubgroup.closure_mono ?_
       rintro w ⟨j, hj, rfl⟩
       exact ⟨j, Nat.le_of_succ_le hj, rfl⟩
-    have hcol : (fun a : Fin r ↦ T a i) ∈ suffixColSpan T i.1 :=
+    have hcol : (fun a : Fin r ↦ T a i) ∈ suffixColSpan T i.val :=
       AddSubgroup.subset_closure ⟨i, le_rfl, rfl⟩
     have hu_eq : u = v + q • (fun a : Fin r ↦ T a i) := by
       dsimp [v]

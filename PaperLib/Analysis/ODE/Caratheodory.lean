@@ -48,6 +48,11 @@ uniqueness and $L^1$-AC adjoint duality, and concrete positive/negative witnesse
   `ODE.eqOn_zero_of_backwardAdjoint_terminal_zero`,
   `ODE.eqOn_zero_of_backwardAdjoint_initial_zero`, `ODE.inner_adjoint_sub_eq_integral`.
 * `ODE.isCaratheodoryLipschitzOn_indicator_mul`, `ODE.not_isCaratheodoryLipschitzOn_sq`.
+
+## References
+
+* R. B. Vinter, *Multifunctions of Bounded Variation, Preliminary Version I*, arXiv:1411.0155
+  (2014) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -404,7 +409,7 @@ private noncomputable def bieleckiScale {k : ℝ → ℝ} {a b : ℝ} (hab : a �
     have h := intervalIntegral.continuousOn_primitive_interval (by rwa [uIcc_of_le hab])
     rw [uIcc_of_le hab] at h
     exact (Real.continuous_exp.comp
-      (continuous_const.mul (h.comp_continuous continuous_subtype_val Subtype.prop))).smul
+      (continuous_const.mul (h.comp_continuous continuous_subtypeVal Subtype.prop))).smul
       u.continuous⟩
 
 private lemma bieleckiScale_neg_cancel {k : ℝ → ℝ} {a b : ℝ} (hab : a ≤ b)
@@ -421,7 +426,7 @@ private noncomputable def caratheodoryPicard {f : ℝ → E → E} {a b : ℝ} {
       rw [uIcc_of_le hf.le]; exact hf.integrableOn_comp u.continuous.Icc_extend'.continuousOn
     have h := intervalIntegral.continuousOn_primitive_interval hI
     rw [uIcc_of_le hf.le] at h
-    exact continuous_const.add (h.comp_continuous continuous_subtype_val Subtype.prop)⟩
+    exact continuous_const.add (h.comp_continuous continuous_subtypeVal Subtype.prop)⟩
 
 private noncomputable def caratheodoryContraction {f : ℝ → E → E} {a b : ℝ} {k : ℝ → ℝ}
     (hf : IsCaratheodoryLipschitzOn f a b k) (x₀ : E) (w : C(Icc a b, E)) : C(Icc a b, E) :=
@@ -440,7 +445,7 @@ private lemma contractingWith_caratheodoryContraction {f : ℝ → E → E} {a b
   have ha : a ∈ Icc a b := left_mem_Icc.mpr hf.le
   have hi (u : C(Icc a b, E)) : IntervalIntegrable (fun s ↦ f s (IccExtend hf.le u s)) volume a t :=
     intervalIntegrable_of_integrableOn_Icc
-      (hf.integrableOn_comp u.continuous.Icc_extend'.continuousOn) ha t.2 t.2.1
+      (hf.integrableOn_comp u.continuous.Icc_extend'.continuousOn) ha t.property t.property.1
   have hK_cont : ContinuousOn K (Icc a b) := by
     have h := intervalIntegral.continuousOn_primitive_interval
       (uIcc_of_le hf.le ▸ hf.integrableOn_bound)
@@ -449,13 +454,13 @@ private lemma contractingWith_caratheodoryContraction {f : ℝ → E → E} {a b
     intervalIntegrable_of_integrableOn_Icc
       ((integrableOn_mul_continuousOn hf.integrableOn_bound
         (Real.continuous_exp.comp_continuousOn (continuousOn_const.mul hK_cont))).mul_const _)
-      ha t.2 t.2.1
+      ha t.property t.property.1
   have hpt : ∀ᵐ s, s ∈ Ioc a (t : ℝ) →
       ‖f s (IccExtend hf.le u₁ s) - f s (IccExtend hf.le u₂ s)‖ ≤
         k s * Real.exp (2 * K s) * dist w₁ w₂ := by
     filter_upwards [(ae_restrict_iff' measurableSet_Icc).mp hf.ae_lipschitz,
       (ae_restrict_iff' measurableSet_Icc).mp hf.ae_nonneg] with s hslip hsk hst
-    have hsb : s ∈ Icc a b := ⟨hst.1.le, hst.2.trans t.2.2⟩
+    have hsb : s ∈ Icc a b := ⟨hst.1.le, hst.2.trans t.property.2⟩
     rw [IccExtend_of_mem hf.le u₁ hsb, IccExtend_of_mem hf.le u₂ hsb]
     have hdiff : ‖u₁ ⟨s, hsb⟩ - u₂ ⟨s, hsb⟩‖ ≤ Real.exp (2 * K s) * dist w₁ w₂ := by
       change ‖Real.exp (2 * K s) • w₁ ⟨s, hsb⟩ - Real.exp (2 * K s) • w₂ ⟨s, hsb⟩‖ ≤ _
@@ -473,11 +478,11 @@ private lemma contractingWith_caratheodoryContraction {f : ℝ → E → E} {a b
     rw [add_sub_add_left_eq_sub, ← intervalIntegral.integral_sub (hi u₁) (hi u₂)]
     calc ‖∫ s in a..(t : ℝ), (f s (IccExtend hf.le u₁ s) - f s (IccExtend hf.le u₂ s))‖
       _ ≤ ∫ s in a..(t : ℝ), k s * Real.exp (2 * K s) * dist w₁ w₂ :=
-          intervalIntegral.norm_integral_le_of_norm_le t.2.1 hpt hdom_int
+          intervalIntegral.norm_integral_le_of_norm_le t.property.1 hpt hdom_int
       _ = (∫ s in a..(t : ℝ), k s * Real.exp (2 * K s)) * dist w₁ w₂ :=
           intervalIntegral.integral_mul_const _ _
       _ = ((Real.exp (2 * K t) - 1) / 2) * dist w₁ w₂ := by
-          rw [integral_mul_exp_two_mul_integral hf.le hf.integrableOn_bound t.2]
+          rw [integral_mul_exp_two_mul_integral hf.le hf.integrableOn_bound t.property]
       _ ≤ (Real.exp (2 * K t) / 2) * dist w₁ w₂ :=
           mul_le_mul_of_nonneg_right (by linarith) dist_nonneg
   rw [dist_eq_norm]

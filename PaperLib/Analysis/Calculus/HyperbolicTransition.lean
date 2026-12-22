@@ -94,6 +94,12 @@ with complete regularity, support, monotonicity, derivative-bound, and `L^p` int
   `Real.smoothPlateauCutoff_five_half_six`, `Real.smoothPlateauCutoff_neg_width_witness`,
   `Real.tsupport_smoothPlateauCutoff_neg_radius_witness`,
   `Real.smoothPlateauCutoff_neg_radius_tanh_witness`.
+
+## References
+
+* Ambre Chabert, *Weakly turbulent solution to Schrödinger equation on the two-dimensional torus
+  with real potential decaying at infinity*, arXiv:2305.15939 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

@@ -300,10 +300,10 @@ theorem card_filter_subset_maximalIndepFinsets [Finite V] (G : SimpleGraph V) {I
     rw [mem_maximalIndepFinsets_iff, maximal_isIndepSet_coe_iff_aux]
     refine ⟨fun a ha b hb hab hadj ↦ hSind (by simpa using ha) (by simpa using hb)
       (Subtype.coe_ne_coe.mpr hab) hadj, fun w hw ↦ ?_⟩
-    obtain ⟨u, huS, huw⟩ := hSdom w.1 (by simpa using hw)
+    obtain ⟨u, huS, huw⟩ := hSdom w.val (by simpa using hw)
     have huU : u ∈ U := fun hucl ↦ by
       rcases (G.mem_setClosedNeighborSet (I : Set V) u).mp hucl with huI | ⟨x, hxI, hxu⟩
-      · exact w.2 ((G.mem_setClosedNeighborSet (I : Set V) w.1).mpr (Or.inr ⟨u, huI, huw⟩))
+      · exact w.property ((G.mem_setClosedNeighborSet (I : Set V) w.val).mpr (Or.inr ⟨u, huI, huw⟩))
       · exact hSind (hIS hxI) huS hxu.ne hxu
     exact ⟨⟨u, huU⟩, by simpa using huS, huw⟩
   · intro S₁ hS₁ S₂ hS₂ hpre
@@ -331,8 +331,9 @@ theorem card_filter_subset_maximalIndepFinsets [Finite V] (G : SimpleGraph V) {I
           Function.Embedding.coe_subtype] at ha hb
         rcases ha with haI | ⟨a', ha'T, rfl⟩ <;> rcases hb with hbI | ⟨b', hb'T, rfl⟩
         · exact hI haI hbI hab hadj
-        · exact b'.2 ((G.mem_setClosedNeighborSet (I : Set V) b'.1).mpr (Or.inr ⟨a, haI, hadj⟩))
-        · exact a'.2 ((G.mem_setClosedNeighborSet (I : Set V) a'.1).mpr
+        · exact b'.property ((G.mem_setClosedNeighborSet (I : Set V) b'.val).mpr
+            (Or.inr ⟨a, haI, hadj⟩))
+        · exact a'.property ((G.mem_setClosedNeighborSet (I : Set V) a'.val).mpr
             (Or.inr ⟨b, hbI, hadj.symm⟩))
         · exact hTind ha'T hb'T (Subtype.coe_ne_coe.mp hab) hadj
       · intro w hw
@@ -342,13 +343,13 @@ theorem card_filter_subset_maximalIndepFinsets [Finite V] (G : SimpleGraph V) {I
           · exact ⟨u, Finset.mem_union_left _ huI, huw⟩
         · obtain ⟨u, huT, huw⟩ := hTdom ⟨w, hwcl⟩ fun h ↦
             hw (Finset.mem_union_right _ (Finset.mem_map.mpr ⟨⟨w, hwcl⟩, h, rfl⟩))
-          exact ⟨u.1, Finset.mem_union_right _ (Finset.mem_map.mpr ⟨u, huT, rfl⟩), huw⟩
+          exact ⟨u.val, Finset.mem_union_right _ (Finset.mem_map.mpr ⟨u, huT, rfl⟩), huw⟩
     · ext x
       simp only [S, Finset.mem_preimage, Finset.mem_union, Finset.mem_map,
         Function.Embedding.coe_subtype, Subtype.exists, exists_and_right, exists_eq_right,
-        x.2, exists_true_left]
+        x.property, exists_true_left]
       exact ⟨fun h ↦ h.resolve_left fun hxI ↦
-        x.2 ((G.mem_setClosedNeighborSet (I : Set V) x.1).mpr (Or.inl hxI)), Or.inr⟩
+        x.property ((G.mem_setClosedNeighborSet (I : Set V) x.val).mpr (Or.inl hxI)), Or.inr⟩
 
 /-- The maximal independent sets of `G` containing a fixed vertex `v` are in bijection with
 the maximal independent sets of `G.induce (G.closedNeighborSet v)ᶜ`. -/
@@ -391,10 +392,10 @@ theorem misCount_le_sum_induce_sdiff_subset [Finite V] (G : SimpleGraph V) (J : 
     rw [mem_maximalIndepFinsets_iff, maximal_isIndepSet_coe_iff_aux]
     refine ⟨fun a ha b hb hab hadj ↦ hSind (by simpa using ha) (by simpa using hb)
       (Subtype.coe_ne_coe.mpr hab) hadj, fun w hw ↦ ?_⟩
-    obtain ⟨u, huS, huw⟩ := hSdom w.1 (by simpa using hw)
+    obtain ⟨u, huS, huw⟩ := hSdom w.val (by simpa using hw)
     have huU : u ∈ U (S ∩ J) := fun hu_bad ↦ by
       rcases hu_bad with huJ | huN
-      · exact w.2 (Or.inr (Set.mem_biUnion (Finset.mem_inter.mpr ⟨huS, huJ⟩) huw))
+      · exact w.property (Or.inr (Set.mem_biUnion (Finset.mem_inter.mpr ⟨huS, huJ⟩) huw))
       · rcases Set.mem_iUnion₂.mp huN with ⟨v, hvSJ, hvu⟩
         exact hSind (Finset.mem_inter.mp hvSJ).1 huS hvu.ne hvu
     exact ⟨⟨u, huU⟩, by simpa using huS, huw⟩
@@ -413,7 +414,7 @@ theorem misCount_le_sum_induce_sdiff_subset [Finite V] (G : SimpleGraph V) (J : 
       · have hxU₁ : x ∈ U (S₁ ∩ J) := fun h ↦ h.elim hxJ hxN
         have hheq := (Sigma.ext_iff.mp heq).2
         have hcast : ∀ {I₁ I₂ : Finset V} (h : I₁ = I₂) {T₁ : Finset (U I₁)} {T₂ : Finset (U I₂)},
-            HEq T₁ T₂ → ∀ z : U I₁, z ∈ T₁ ↔ (⟨z.1, h ▸ z.2⟩ : U I₂) ∈ T₂ := by
+            HEq T₁ T₂ → ∀ z : U I₁, z ∈ T₁ ↔ (⟨z.val, h ▸ z.property⟩ : U I₂) ∈ T₂ := by
           rintro I₁ _ rfl T₁ _ hT z
           cases eq_of_heq hT
           rfl
@@ -454,7 +455,7 @@ theorem misCount_le_add_induce_compl [Finite V] (G : SimpleGraph V) (v : V) :
     rintro (rfl | rfl)
     · exact ⟨Or.inl rfl, by simp [IsIndepSet]⟩
     · exact ⟨Or.inr rfl, by simp [IsIndepSet]⟩
-  rw [hfilt, Finset.sum_pair (Finset.singleton_ne_empty v).symm] at hle
+  rw [hfilt, Finset.sum_pair (Finset.singleton_nonempty v).ne_empty.symm] at hle
   have h0 : ((({v} : Finset V) : Set V) ∪ ⋃ u ∈ (∅ : Finset V), G.neighborSet u)ᶜ =
       ({v}ᶜ : Set V) := by ext x; simp
   have h1 : ((({v} : Finset V) : Set V) ∪ ⋃ u ∈ ({v} : Finset V), G.neighborSet u)ᶜ =
@@ -539,8 +540,8 @@ theorem misCount_eq_prod_connectedComponent [Finite V] (G : SimpleGraph V)
     refine ⟨fun a ha b hb hab hadj ↦
         hSind (by simpa using ha) (by simpa using hb) (Subtype.coe_ne_coe.mpr hab) hadj,
       fun w hw ↦ ?_⟩
-    obtain ⟨u, huS, huw⟩ := hSdom w.1 (by simpa using hw)
-    exact ⟨⟨u, (c.mem_supp_congr_adj huw).mpr w.2⟩, by simpa using huS, huw⟩
+    obtain ⟨u, huS, huw⟩ := hSdom w.val (by simpa using hw)
+    exact ⟨⟨u, (c.mem_supp_congr_adj huw).mpr w.property⟩, by simpa using huS, huw⟩
   · intro S₁ _ S₂ _ heq
     ext v
     simpa using Finset.ext_iff.mp (congrFun heq (G.connectedComponentMk v))
@@ -583,15 +584,15 @@ theorem misCount_eq_prod_connectedComponent [Finite V] (G : SimpleGraph V)
             (hfc (G.connectedComponentMk w)))).2
         obtain ⟨u, hu, huw⟩ := hdom ⟨w, ConnectedComponent.connectedComponentMk_mem⟩
           fun h ↦ hw ((hmemS w).mpr h)
-        exact ⟨u.1, by
+        exact ⟨u.val, by
           simp only [S, Finset.mem_biUnion, Finset.mem_univ, true_and, Finset.mem_map,
             Function.Embedding.coe_subtype]
           exact ⟨G.connectedComponentMk w, u, hu, rfl⟩, huw⟩
     · funext c
       ext x
-      have hceq : G.connectedComponentMk x.1 = c := (c.mem_supp_iff x.1).mp x.2
+      have hceq : G.connectedComponentMk x.val = c := (c.mem_supp_iff x.val).mp x.property
       simp only [Finset.mem_preimage, hmemS]
-      exact hcast hceq x.1 ConnectedComponent.connectedComponentMk_mem x.2
+      exact hcast hceq x.val ConnectedComponent.connectedComponentMk_mem x.property
 
 /-- In a finite graph of maximum degree `≤ 1`, twice the number of edges equals the number of
 non-isolated vertices, i.e., `|V| - |{v | d(v) = 0}|`. -/
@@ -659,7 +660,7 @@ theorem misCount_eq_two_pow_card_edgeFinset_of_forall_degree_le_one
       have : Subsingleton c.supp := by rw [hsupp]; infer_instance
       have hedge : c.toSimpleGraph.edgeSet = ∅ := by
         ext e
-        induction e with | h a b =>
+        induction e with | mk a b =>
           simp [Subsingleton.elim a b]
       rw [(G.induce c.supp).misCount_eq_one_of_subsingleton, hedge, Set.ncard_empty, pow_zero]
     · obtain ⟨w, hw⟩ := Finset.card_pos.mp (by rw [G.card_neighborFinset_eq_degree]; omega :
@@ -684,7 +685,7 @@ theorem misCount_eq_two_pow_card_edgeFinset_of_forall_degree_le_one
       let w' : c.supp := ⟨w, hwc⟩
       have huw' : u' ≠ w' := fun h ↦ huw.ne (congrArg Subtype.val h)
       have hmem : ∀ a : c.supp, a = u' ∨ a = w' := fun a ↦
-        (hsupp ▸ a.2 : a.1 ∈ ({u, w} : Set V)).elim
+        (hsupp ▸ a.property : a.val ∈ ({u, w} : Set V)).elim
           (fun h ↦ Or.inl (Subtype.ext h)) (fun h ↦ Or.inr (Subtype.ext h))
       have htop : G.induce c.supp = ⊤ := by
         ext a b
@@ -695,7 +696,7 @@ theorem misCount_eq_two_pow_card_edgeFinset_of_forall_degree_le_one
           Finset.card_pair huw.ne]
       have hedge : c.toSimpleGraph.edgeSet = {s(u', w')} := by
         ext e
-        induction e with | h a b =>
+        induction e with | mk a b =>
           change (G.induce c.supp).Adj a b ↔ s(a, b) = s(u', w')
           rw [htop, top_adj, Sym2.eq_iff]
           rcases hmem a with rfl | rfl <;> rcases hmem b with rfl | rfl <;>
@@ -720,30 +721,30 @@ section PathAndCycle
 
 private def pathGraphInduceIciIso (n k : ℕ) (hk : k ≤ n) :
     (pathGraph n).induce {i : Fin n | k ≤ i.val} ≃g pathGraph (n - k) where
-  toFun i := ⟨i.1.val - k, by have hi : k ≤ i.1.val := i.2; have := i.1.isLt; omega⟩
+  toFun i := ⟨i.val.val - k, by have hi : k ≤ i.val.val := i.property; have := i.val.isLt; omega⟩
   invFun j := ⟨⟨j.val + k, by have := j.isLt; omega⟩, by simp⟩
-  left_inv i := by ext; have hi : k ≤ i.1.val := i.2; dsimp; omega
+  left_inv i := by ext; have hi : k ≤ i.val.val := i.property; dsimp; omega
   right_inv j := by ext; dsimp; omega
   map_rel_iff' := by
     intro a b
-    change (pathGraph (n - k)).Adj _ _ ↔ (pathGraph n).Adj a.1 b.1
+    change (pathGraph (n - k)).Adj _ _ ↔ (pathGraph n).Adj a.val b.val
     simp only [pathGraph_adj]
-    have ha : k ≤ a.1.val := a.2; have hb : k ≤ b.1.val := b.2; dsimp; omega
+    have ha : k ≤ a.val.val := a.property; have hb : k ≤ b.val.val := b.property; dsimp; omega
 
 private def cycleGraphInduceIcoIso {n a b : ℕ} (ha : 1 ≤ a) (hb : b ≤ n - 1) :
     (cycleGraph n).induce {i : Fin n | a ≤ i.val ∧ i.val < b} ≃g pathGraph (b - a) where
-  toFun i := ⟨i.1.val - a, by have hi : a ≤ i.1.val ∧ i.1.val < b := i.2; omega⟩
+  toFun i := ⟨i.val.val - a, by have hi : a ≤ i.val.val ∧ i.val.val < b := i.property; omega⟩
   invFun j := ⟨⟨j.val + a, by have := j.isLt; omega⟩, by
     have := j.isLt; exact ⟨by simp, by dsimp; omega⟩⟩
-  left_inv i := by ext; have hi : a ≤ i.1.val ∧ i.1.val < b := i.2; dsimp; omega
+  left_inv i := by ext; have hi : a ≤ i.val.val ∧ i.val.val < b := i.property; dsimp; omega
   right_inv j := by ext; dsimp; omega
   map_rel_iff' := by
     intro u v
-    change (pathGraph (b - a)).Adj _ _ ↔ (cycleGraph n).Adj u.1 v.1
+    change (pathGraph (b - a)).Adj _ _ ↔ (cycleGraph n).Adj u.val v.val
     rw [pathGraph_adj, cycleGraph_adj']
-    have hu : a ≤ u.1.val ∧ u.1.val < b := u.2
-    have hv : a ≤ v.1.val ∧ v.1.val < b := v.2
-    have := u.1.isLt; have := v.1.isLt; dsimp
+    have hu : a ≤ u.val.val ∧ u.val.val < b := u.property
+    have hv : a ≤ v.val.val ∧ v.val.val < b := v.property
+    have := u.val.isLt; have := v.val.isLt; dsimp
     have hsub : ∀ {x y : Fin n}, 1 ≤ x.val → x.val < n - 1 → 1 ≤ y.val → y.val < n - 1 →
         ((x - y).val = 1 ↔ y.val + 1 = x.val) := by
       intro x y hx1 hx2 hy1 hy2

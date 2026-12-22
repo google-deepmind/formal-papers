@@ -45,6 +45,11 @@ subring:
   `Algebra.isPI_of_finite_subring_le_center`, `Algebra.isPI_of_finite_center`,
   `Matrix.minPIDegree_eq_two_mul`, `Matrix.piDegree_eq`,
   `Matrix.minPIDegree_and_piDegree_fin_two_int`.
+
+## References
+
+* Sanu Bera, Sugata Mandal, Soumendu Nandy, *Quantum Heisenberg Enveloping Algebra*,
+  arXiv:2402.03793 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -371,11 +376,11 @@ theorem satisfiesPoly_standardPoly_of_span_subring_le_center {A : Type*} [Ring A
     (hs : ∀ a : A, a ∈ Submodule.span C (s : Set A)) :
     SatisfiesPoly ℤ A (FreeAlgebra.standardPoly ℤ (s.card + 1)) := by
   let _ : Algebra (Subring.center A) A :=
-    ((Subring.center A).subtype).toAlgebra' fun z a ↦ (Subring.mem_center_iff.mp z.2 a).symm
+    ((Subring.center A).subtype).toAlgebra' fun z a ↦ (Subring.mem_center_iff.mp z.property a).symm
   have hspan : ∀ a : A, a ∈ Submodule.span (Subring.center A) (s : Set A) := fun a ↦
     Submodule.span_induction (fun _ hx ↦ Submodule.subset_span hx) (zero_mem _)
       (fun _ _ _ _ ↦ add_mem)
-      (fun c _ _ hx ↦ Submodule.smul_mem _ (⟨c.1, hC c.2⟩ : Subring.center A) hx) (hs a)
+      (fun c _ _ hx ↦ Submodule.smul_mem _ (⟨c.val, hC c.property⟩ : Subring.center A) hx) (hs a)
   intro v; rw [FreeAlgebra.lift_standardPoly]
   exact standardIdentity_eq_zero_of_mem_span_finset_card_lt (R := Subring.center A)
     (Nat.lt_succ_self s.card) fun i ↦ hspan (v i)

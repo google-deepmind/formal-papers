@@ -14,6 +14,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import Mathlib.Topology.ContinuousMap.StoneWeierstrass
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.PairShift
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjointMaximal
 import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.DominatedConvergence
 import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.MatrixElement
 import TauCeti.MeasureTheory.VectorMeasure.Uniqueness
@@ -92,7 +93,7 @@ def expISymbol (t : ℝ) : BoundedBorelFunction ℝ :=
 
 /-- Multiplicativity `expISymbol (s + t) = expISymbol s * expISymbol t`. -/
 theorem expISymbol_add (s t : ℝ) : expISymbol (s + t) = expISymbol s * expISymbol t := by
-  ext x; simp only [expISymbol_apply, BoundedBorelFunction.mul_apply, ← Complex.exp_add]
+  ext x; simp only [expISymbol_apply, _root_.mul_apply, ← Complex.exp_add]
   congr 1; push_cast; ring
 
 @[simp] theorem star_expISymbol (t : ℝ) : star (expISymbol t) = expISymbol (-t) := by
@@ -109,12 +110,12 @@ def pvmUnitaryGroup (P : ProjValMeasure ℝ H) : TauCeti.Semigroups.StronglyCont
     rw [expISymbol_add, map_mul, mul_apply_eq_comp]
   continuousAt_zero' x := by
     have hlim : Tendsto (fun t : ℝ ↦ P.integral (expISymbol t) x) (𝓝 0) (𝓝 (P.integral 1 x)) :=
-      P.tendsto_integral_apply_filter_of_dominated_convergence (M := 1)
+      P.tendsto_integral_apply_filter_of_dominated_convergence (M := 1) x
         (Eventually.of_forall fun t ↦ Eventually.of_forall fun lam ↦ by
           simp [Complex.norm_exp, show (Complex.I * (t : ℂ) * (lam : ℂ)).re = 0 by simp])
         (Eventually.of_forall fun lam ↦ by
           simpa using (show Continuous fun t : ℝ ↦
-            Complex.exp (Complex.I * (t : ℂ) * (lam : ℂ)) by fun_prop).tendsto 0) x
+            Complex.exp (Complex.I * (t : ℂ) * (lam : ℂ)) by fun_prop).tendsto 0)
     simpa [ContinuousAt, expISymbol_zero] using hlim
 
 @[simp] theorem pvmUnitaryGroup_apply (P : ProjValMeasure ℝ H) (t : ℝ) (x : H) :
@@ -141,11 +142,12 @@ private def cayleySphere (t : ℝ) : Metric.sphere (0 : ℂ) 1 :=
 `A.resolvent (-i)` must coincide with `A.spectralPVM hA`. -/
 theorem eq_spectralPVM_of_integral_resolvent {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A)
     {Q : ProjValMeasure ℝ H} {hz : (-Complex.I).im ≠ 0}
-    (hQ : Q.integral (LinearPMap.resolventSymbol (-Complex.I) hz) = A.resolvent (-Complex.I)) :
+    (hQ : Q.integral (BoundedBorelFunction.resolventSymbol (-Complex.I) hz) =
+      A.resolvent (-Complex.I)) :
     Q = A.spectralPVM hA := by
   set P := A.spectralPVM hA
-  have hPQ : Q.integral (LinearPMap.resolventSymbol (-Complex.I) hz) =
-      P.integral (LinearPMap.resolventSymbol (-Complex.I) hz) :=
+  have hPQ : Q.integral (BoundedBorelFunction.resolventSymbol (-Complex.I) hz) =
+      P.integral (BoundedBorelFunction.resolventSymbol (-Complex.I) hz) :=
     hQ.trans (LinearPMap.spectralPVM_resolvent hA hz).symm
   set S1 := Metric.sphere (0 : ℂ) 1
   have hcs : Continuous cayleySphere := Continuous.subtype_mk
@@ -155,30 +157,29 @@ theorem eq_spectralPVM_of_integral_resolvent {A : H →ₗ.[ℂ] H} (hA : IsSelf
   set Pc : ProjValMeasure S1 H := P.map cayleySphere hcs.measurable
   set Qc : ProjValMeasure S1 H := Q.map cayleySphere hcs.measurable
   have hcomp (R : ProjValMeasure ℝ H) : (R.map cayleySphere hcs.measurable).map
-      (fun z : S1 ↦ LinearPMap.inverseCayley (z : ℂ))
-      (LinearPMap.measurable_inverseCayley.comp measurable_subtype_coe) = R := by
+      (fun z : S1 ↦ Complex.inverseCayleyCoord (z : ℂ))
+      (Complex.measurable_inverseCayleyCoord.comp measurable_subtypeVal) = R := by
     rw [ProjValMeasure.map_map]
-    simpa only [show (fun z : S1 ↦ LinearPMap.inverseCayley (z : ℂ)) ∘ cayleySphere = id from
-      funext fun t ↦ LinearPMap.inverseCayley_div_sub_add_I t] using R.map_id
+    simpa only [show (fun z : S1 ↦ Complex.inverseCayleyCoord (z : ℂ)) ∘ cayleySphere = id from
+      funext fun t ↦ by simp [cayleySphere]] using R.map_id
   suffices hPQc : Qc = Pc by
     rw [← hcomp Q, ← hcomp P]; exact congrArg (fun R : ProjValMeasure S1 H ↦ R.map _ _) hPQc
-  let zId : C(S1, ℂ) := ⟨fun z : S1 ↦ (z : ℂ), continuous_subtype_val⟩
+  let zId : C(S1, ℂ) := ⟨fun z : S1 ↦ (z : ℂ), continuous_subtypeVal⟩
   have hgen : Qc.integral (BoundedBorelFunction.ofContinuousMap zId) =
       Pc.integral (BoundedBorelFunction.ofContinuousMap zId) := by
     rw [ProjValMeasure.integral_map, ProjValMeasure.integral_map]
     have hfun : BoundedBorelFunction.compStarAlgHom' cayleySphere hcs.measurable
         (BoundedBorelFunction.ofContinuousMap zId) =
-        1 + (2 * Complex.I) • LinearPMap.resolventSymbol (-Complex.I) hz := by
+        1 + (2 * Complex.I) • BoundedBorelFunction.resolventSymbol (-Complex.I) hz := by
       ext t
       simp only [BoundedBorelFunction.compStarAlgHom'_apply,
-        BoundedBorelFunction.ofContinuousMap_apply, BoundedBorelFunction.add_apply,
-        BoundedBorelFunction.one_apply, BoundedBorelFunction.smul_apply,
-        LinearPMap.resolventSymbol_apply, zId, cayleySphere, ContinuousMap.coe_mk]
+        BoundedBorelFunction.ofContinuousMap_apply, _root_.add_apply, _root_.one_apply,
+        _root_.smul_apply, smul_eq_mul, BoundedBorelFunction.resolventSymbol_apply, zId,
+        cayleySphere, ContinuousMap.coe_mk]
       have hd : (t : ℂ) + Complex.I ≠ 0 := fun h ↦ by
         have := congrArg Complex.im h; simp at this
-      have hd' : -Complex.I - (t : ℂ) ≠ 0 := fun h ↦ by
-        have := congrArg Complex.im h; simp at this
-      field_simp [hd, hd']; ring
+      rw [show -Complex.I - (t : ℂ) = -((t : ℂ) + Complex.I) by ring, inv_neg]
+      field_simp [hd]; ring
     rw [hfun, _root_.map_add, map_one, _root_.map_smul, _root_.map_add, map_one, _root_.map_smul,
       hPQ]
   let S : StarSubalgebra ℂ C(S1, ℂ) :=
@@ -238,14 +239,14 @@ theorem complexGenerator_pvmUnitaryGroup_spectralPVM {A : H →ₗ.[ℂ] H} (hA 
   set P := A.spectralPVM hA; set U := pvmUnitaryGroup P
   have hU : U.IsUnitary := isUnitary_pvmUnitaryGroup P
   have hz0 : (-Complex.I).im ≠ 0 := by simp
-  let rNegI := LinearPMap.resolventSymbol (-Complex.I) hz0
+  let rNegI := BoundedBorelFunction.resolventSymbol (-Complex.I) hz0
   have hle : A ≤ U.stoneGenerator hU := by
     have hstep (x : A.domain) :
         Tendsto (fun t : ℝ ↦ (1 / t) • (U t (x : H) - (x : H))) (𝓝[>] 0) (𝓝 (Complex.I • A x)) := by
       set y : H := (-Complex.I) • (x : H) - A x
       have hxy : (x : H) = P.integral rNegI y := by
         dsimp [P, rNegI]; rw [LinearPMap.spectralPVM_resolvent hA hz0]
-        exact (LinearPMap.resolvent_smul_sub_apply hA.neg_I_mem_resolventSet x).symm
+        exact (LinearPMap.resolvent_smul_sub_apply hA.neg_I_mem_continuousResolventSet x).symm
       have hIAx : Complex.I • A x = P.integral (rNegI - algebraMap ℂ _ Complex.I) y := by
         rw [_root_.map_sub P.integral, Algebra.algebraMap_eq_smul_one, _root_.map_smul P.integral,
           map_one P.integral, _root_.sub_apply, _root_.smul_apply, one_apply_eq_self, ← hxy]
@@ -257,20 +258,20 @@ theorem complexGenerator_pvmUnitaryGroup_spectralPVM {A : H →ₗ.[ℂ] H} (hA 
           _root_.map_sub P.integral, map_one P.integral, _root_.smul_apply, _root_.sub_apply,
           one_apply_eq_self, one_div, ← Complex.coe_smul, Complex.ofReal_inv]
       simp_rw [hFeq, hIAx]
-      refine P.tendsto_integral_apply_filter_of_dominated_convergence (M := 1) ?_ ?_ y
+      refine P.tendsto_integral_apply_filter_of_dominated_convergence (M := 1) y ?_ ?_
       · filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
         refine Eventually.of_forall fun s ↦ ?_
-        simp only [F, BoundedBorelFunction.mul_apply, BoundedBorelFunction.smul_apply,
-          BoundedBorelFunction.sub_apply, expISymbol_apply, BoundedBorelFunction.one_apply,
-          norm_mul, norm_inv, Complex.norm_real, Real.norm_eq_abs, abs_of_pos ht]
+        simp only [F, _root_.mul_apply, _root_.smul_apply, smul_eq_mul, _root_.sub_apply,
+          expISymbol_apply, _root_.one_apply, norm_mul, norm_inv, Complex.norm_real,
+          Real.norm_eq_abs, abs_of_pos ht]
         have h1 : ‖Complex.exp (Complex.I * (t : ℂ) * (s : ℂ)) - 1‖ ≤ t * |s| := by
           have := norm_exp_I_mul_sub_one_le (t * s); rw [abs_mul, abs_of_pos ht] at this
           simpa [mul_assoc, Complex.ofReal_mul] using this
         have h2 : ‖rNegI s‖ ≤ (1 + s ^ 2)⁻¹.sqrt := by
           rw [← Real.sqrt_sq (norm_nonneg _)]
           refine le_of_eq (congrArg Real.sqrt ?_)
-          dsimp [rNegI]; rw [LinearPMap.resolventSymbol_apply, norm_inv, inv_pow, Complex.sq_norm,
-            Complex.normSq_apply]
+          dsimp [rNegI]; rw [BoundedBorelFunction.resolventSymbol_apply, norm_inv, inv_pow,
+            Complex.sq_norm, Complex.normSq_apply]
           simp; ring_nf
         have h3 : |s| * (1 + s ^ 2)⁻¹.sqrt ≤ 1 := by
           rw [← Real.sqrt_sq_eq_abs, ← Real.sqrt_mul (sq_nonneg s)]
@@ -292,23 +293,22 @@ theorem complexGenerator_pvmUnitaryGroup_spectralPVM {A : H →ₗ.[ℂ] H} (hA 
         have hden : -Complex.I - (s : ℂ) ≠ 0 := fun h ↦ by
           have := congrArg Complex.im h; simp at this
         rw [show Complex.I * (s : ℂ) * rNegI s = rNegI s - Complex.I by
-          dsimp [rNegI]; rw [LinearPMap.resolventSymbol_apply]; field_simp [hden]
+          dsimp [rNegI]; rw [BoundedBorelFunction.resolventSymbol_apply]; field_simp [hden]
           linear_combination -Complex.I_sq] at hlim
         exact hlim.congr fun t ↦ by
           rw [slope_def_module, sub_zero, Complex.ofReal_zero, mul_zero, zero_mul, Complex.exp_zero]
-          simp only [F, BoundedBorelFunction.mul_apply, BoundedBorelFunction.smul_apply,
-            BoundedBorelFunction.sub_apply, expISymbol_apply, BoundedBorelFunction.one_apply,
-            Complex.real_smul, Complex.ofReal_inv]
+          simp only [F, _root_.mul_apply, _root_.smul_apply, smul_eq_mul, _root_.sub_apply,
+            expISymbol_apply, _root_.one_apply, Complex.real_smul, Complex.ofReal_inv]
     refine ⟨fun x hx ↦ ?_, fun x y hxy ↦ ?_⟩
     · rw [U.stoneGenerator_domain, U.mem_complexDomain_iff, U.mem_domain_iff_tendsto]
       exact ⟨Complex.I • A ⟨x, hx⟩, hstep ⟨x, hx⟩⟩
     · have hyU : (y : H) ∈ U.domain := by
-        rw [← U.mem_complexDomain_iff hU, ← U.stoneGenerator_domain hU]; exact y.2
+        rw [← U.mem_complexDomain_iff hU, ← U.stoneGenerator_domain hU]; exact y.property
       rw [U.stoneGenerator_apply, U.complexGenerator_apply,
         U.generator_eq_of_tendsto hyU (hxy ▸ hstep x), smul_smul, neg_mul, Complex.I_mul_I,
         neg_neg, one_smul]
   rw [U.complexGenerator_eq_I_smul_stoneGenerator hU,
-    ← hA.eq_of_le (U.isSelfAdjoint_stoneGenerator hU) hle]
+    ← LinearPMap.eq_of_le_of_isSelfAdjoint hA (U.isSelfAdjoint_stoneGenerator hU) hle]
 
 end SpectralUnitary
 
@@ -330,12 +330,13 @@ private lemma spectralPVM_addBounded_one {T : H →ₗ.[ℂ] H} (hT : IsSelfAdjo
   refine eq_spectralPVM_of_integral_resolvent
     (T.isSelfAdjoint_addBounded hT (IsSelfAdjoint.one _)) (hz := hzim) ?_
   rw [ProjValMeasure.integral_map, show BoundedBorelFunction.compStarAlgHom' (fun r : ℝ ↦ r + 1)
-    measurable_add_one (LinearPMap.resolventSymbol (-Complex.I) hzim) =
-      LinearPMap.resolventSymbol (-Complex.I - 1) hz1 by
+    measurable_add_one (BoundedBorelFunction.resolventSymbol (-Complex.I) hzim) =
+      BoundedBorelFunction.resolventSymbol (-Complex.I - 1) hz1 by
     ext r; simp only [BoundedBorelFunction.compStarAlgHom'_apply,
-      LinearPMap.resolventSymbol_apply]; push_cast; ring_nf,
+      BoundedBorelFunction.resolventSymbol_apply]; push_cast; ring_nf,
     LinearPMap.spectralPVM_resolvent hT hz1]
-  have hz : -Complex.I - 1 ∈ T.resolventSet := hT.mem_resolventSet_of_im_ne_zero hz1
+  have hz : -Complex.I - 1 ∈ T.continuousResolventSet :=
+    hT.mem_continuousResolventSet_of_im_ne_zero hz1
   symm; refine LinearPMap.resolvent_eq_of_isResolventAt
     ⟨fun y ↦ (LinearPMap.addBounded_domain T 1).symm ▸ LinearPMap.resolvent_mem_domain hz y,
       fun y ↦ ?_, fun x ↦ ?_⟩
@@ -352,7 +353,7 @@ private lemma spectralPVM_addBounded_one {T : H →ₗ.[ℂ] H} (hT : IsSelfAdjo
     rw [hT_eq]
     rw [sub_smul, one_smul] at h
     linear_combination (norm := module) h
-  · have hxT : (x : H) ∈ T.domain := LinearPMap.addBounded_domain T 1 ▸ x.2
+  · have hxT : (x : H) ∈ T.domain := LinearPMap.addBounded_domain T 1 ▸ x.property
     have h := LinearPMap.resolvent_smul_sub_apply hz ⟨(x : H), hxT⟩
     rw [LinearPMap.addBounded_apply, one_apply_eq_self]
     have hlin : (-Complex.I) • (x : H) - (T ⟨(x : H), hxT⟩ + (x : H)) =
@@ -386,7 +387,7 @@ theorem norm_sq_addBounded_one_rpow_half {T : H →ₗ.[ℂ] H} (hT : IsSelfAdjo
     (hT_nn : T.IsNonnegative) (x : (T.rpow hT hT_nn (1 / 2)).domain) :
     ‖(T.addBounded 1).rpow (T.isSelfAdjoint_addBounded hT (IsSelfAdjoint.one _))
         (T.isNonnegative_addBounded hT_nn zero_le_one) (1 / 2)
-        ⟨(x : H), (addBounded_one_rpow_half_domain hT hT_nn).symm ▸ x.2⟩‖ ^ 2 =
+        ⟨(x : H), (addBounded_one_rpow_half_domain hT hT_nn).symm ▸ x.property⟩‖ ^ 2 =
       ‖T.rpow hT hT_nn (1 / 2) x‖ ^ 2 + ‖(x : H)‖ ^ 2 := by
   rw [LinearPMap.norm_sq_rpow_apply, LinearPMap.norm_sq_rpow_apply, spectralPVM_addBounded_one hT,
     ProjValMeasure.map_diag, integral_map measurable_add_one.aemeasurable
@@ -399,7 +400,7 @@ theorem norm_sq_addBounded_one_rpow_half {T : H →ₗ.[ℂ] H} (hT : IsSelfAdjo
     simp only [max_eq_left hr, max_eq_left hr1, ← Real.sqrt_eq_rpow, Real.sq_sqrt hr,
       Real.sq_sqrt hr1]
   rw [integral_congr_ae hae, integral_add
-    ((LinearPMap.mem_rpow_domain_iff hT hT_nn (1 / 2) _).mp x.2) (integrable_const (1 : ℝ)),
+    ((LinearPMap.mem_rpow_domain_iff hT hT_nn (1 / 2) _).mp x.property) (integrable_const (1 : ℝ)),
     integral_const, Measure.real, (T.spectralPVM hT).diag_univ, ENNReal.toReal_pow, toReal_eNorm,
     smul_eq_mul, mul_one]
 
@@ -452,7 +453,7 @@ theorem rpow_scalar_toPMap_top {c : ℝ} (hc : 0 ≤ c) (p : ℝ) :
   have hpvm : ((B : H →ₗ[ℂ] H).toPMap ⊤).spectralPVM hB = diracPVM c := by
     symm
     refine eq_spectralPVM_of_integral_resolvent hB (hz := hzim) ?_
-    rw [diracPVM_integral, LinearPMap.resolventSymbol_apply (-Complex.I) hzim]; symm
+    rw [diracPVM_integral, BoundedBorelFunction.resolventSymbol_apply (-Complex.I) hzim]; symm
     exact LinearPMap.resolvent_eq_of_isResolventAt ⟨fun _ ↦ Submodule.mem_top, fun y ↦ by
       change (-Complex.I) • (((-Complex.I - (c : ℂ))⁻¹) • y) -
         (c : ℂ) • (((-Complex.I - (c : ℂ))⁻¹) • y) = y
@@ -472,10 +473,9 @@ theorem rpow_scalar_toPMap_top {c : ℝ} (hc : 0 ≤ c) (p : ℝ) :
   refine tendsto_nhds_unique hlim (tendsto_const_nhds.congr' ?_)
   filter_upwards [Filter.Ici_mem_atTop M] with m (hm : M ≤ m)
   rw [hpvm, diracPVM_integral, smul_apply, ContinuousLinearMap.id_apply,
-    LinearPMap.borelCutSymbol_apply,
-    ite_eq_left_iff.mpr fun h ↦ (h (hM.trans (Nat.cast_le.mpr hm))).elim, max_eq_left hc]
-  change (((c ^ p : ℝ) : ℂ) • x) =
-    ((((((c ^ p : ℝ) : ℂ) • .id ℂ H : H →L[ℂ] H) : H →ₗ[ℂ] H).toPMap ⊤) ⟨x, h₂⟩)
+    BoundedBorelFunction.truncate_apply, Set.indicator_of_mem (by
+      simpa [Complex.norm_real, Real.norm_eq_abs] using hM.trans (Nat.cast_le.mpr hm)),
+    max_eq_left hc]
   rfl
 
 end SpectralShiftAndScalar
@@ -566,26 +566,27 @@ def lpDirectSum (T : ∀ i, E i →ₗ.[ℂ] E i) : lp E 2 →ₗ.[ℂ] lp E 2 w
   domain := lpDirectSumDomain T
   toFun :=
     { toFun := fun Ψ ↦
-        let hdom : Ψ.1 ∈ lpDirectSumDomain T := Ψ.2
-        ⟨fun i ↦ T i ⟨Ψ.1 i, hdom.choose i⟩,
+        let hdom : Ψ.val ∈ lpDirectSumDomain T := Ψ.property
+        ⟨fun i ↦ T i ⟨Ψ.val i, hdom.choose i⟩,
           (memℓp_gen_iff (p := 2) (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)).mpr
             (by simpa using hdom.choose_spec)⟩
       map_add' := fun Ψ Φ ↦ lp.ext <| funext fun i ↦ by
-        let hΨ : Ψ.1 ∈ lpDirectSumDomain T := Ψ.2
-        let hΦ : Φ.1 ∈ lpDirectSumDomain T := Φ.2
-        let hΨΦ : (Ψ + Φ).1 ∈ lpDirectSumDomain T := (Ψ + Φ).2
-        have heq : (⟨(Ψ + Φ).1 i, hΨΦ.choose i⟩ : (T i).domain) =
-            ⟨Ψ.1 i, hΨ.choose i⟩ + ⟨Φ.1 i, hΦ.choose i⟩ :=
-          Subtype.ext (by change (Ψ.1 + Φ.1) i = Ψ.1 i + Φ.1 i; rw [lp.coeFn_add, Pi.add_apply])
-        change T i ⟨(Ψ + Φ).1 i, hΨΦ.choose i⟩ = _
-        rw [lp.coeFn_add, Pi.add_apply, heq]; exact (T i).map_add _ _
+        let hΨ : Ψ.val ∈ lpDirectSumDomain T := Ψ.property
+        let hΦ : Φ.val ∈ lpDirectSumDomain T := Φ.property
+        let hΨΦ : (Ψ + Φ).val ∈ lpDirectSumDomain T := (Ψ + Φ).property
+        have heq : (⟨(Ψ + Φ).val i, hΨΦ.choose i⟩ : (T i).domain) =
+            ⟨Ψ.val i, hΨ.choose i⟩ + ⟨Φ.val i, hΦ.choose i⟩ :=
+          Subtype.ext (by
+            change (Ψ.val + Φ.val) i = Ψ.val i + Φ.val i; rw [FunLike.coe_add, Pi.add_apply])
+        change T i ⟨(Ψ + Φ).val i, hΨΦ.choose i⟩ = _
+        rw [FunLike.coe_add, Pi.add_apply, heq]; exact (T i).map_add _ _
       map_smul' := fun c Ψ ↦ lp.ext <| funext fun i ↦ by
-        let hΨ : Ψ.1 ∈ lpDirectSumDomain T := Ψ.2
-        let hcΨ : (c • Ψ).1 ∈ lpDirectSumDomain T := (c • Ψ).2
-        have heq : (⟨(c • Ψ).1 i, hcΨ.choose i⟩ : (T i).domain) = c • ⟨Ψ.1 i, hΨ.choose i⟩ :=
-          Subtype.ext (by change (c • Ψ.1) i = c • Ψ.1 i; rw [lp.coeFn_smul, Pi.smul_apply])
-        change T i ⟨(c • Ψ).1 i, hcΨ.choose i⟩ = _
-        rw [RingHom.id_apply, lp.coeFn_smul, Pi.smul_apply, heq]; exact (T i).map_smul c _ }
+        let hΨ : Ψ.val ∈ lpDirectSumDomain T := Ψ.property
+        let hcΨ : (c • Ψ).val ∈ lpDirectSumDomain T := (c • Ψ).property
+        have heq : (⟨(c • Ψ).val i, hcΨ.choose i⟩ : (T i).domain) = c • ⟨Ψ.val i, hΨ.choose i⟩ :=
+          Subtype.ext (by change (c • Ψ.val) i = c • Ψ.val i; rw [FunLike.coe_smul, Pi.smul_apply])
+        change T i ⟨(c • Ψ).val i, hcΨ.choose i⟩ = _
+        rw [RingHom.id_apply, FunLike.coe_smul, Pi.smul_apply, heq]; exact (T i).map_smul c _ }
 
 @[simp] theorem lpDirectSum_domain (T : ∀ i, E i →ₗ.[ℂ] E i) :
     (lpDirectSum T).domain = lpDirectSumDomain T := rfl
@@ -613,7 +614,8 @@ theorem norm_sq_lpDirectSum_apply (T : ∀ i, E i →ₗ.[ℂ] E i) (Ψ : (lpDir
 /-- If every `T i` is nonnegative, then `lpDirectSum T` is nonnegative on `lp E 2`. -/
 theorem isNonnegative_lpDirectSum {T : ∀ i, E i →ₗ.[ℂ] E i} (hT_nn : ∀ i, (T i).IsNonnegative) :
     (lpDirectSum T).IsNonnegative := by
-  rw [LinearPMap.isNonnegative_iff]; intro Ψ; obtain ⟨hΨ, _⟩ := mem_lpDirectSum_domain_iff.mp Ψ.2
+  rw [LinearPMap.isNonnegative_iff]; intro Ψ
+  obtain ⟨hΨ, _⟩ := mem_lpDirectSum_domain_iff.mp Ψ.property
   have hsum : Summable fun i : ι ↦ ⟪(Ψ : lp E 2) i, (lpDirectSum T Ψ) i⟫_ℂ :=
     Summable.of_norm <| Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _)
       (fun i ↦ (norm_inner_le_norm _ _).trans <| by
@@ -644,7 +646,7 @@ theorem addBounded_one_lpDirectSum (T : ∀ i, E i →ₗ.[ℂ] E i) :
   have h₁' : Ψ ∈ (lpDirectSum T).domain := LinearPMap.addBounded_domain (lpDirectSum T) 1 ▸ h₁
   obtain ⟨h₁i, _⟩ := mem_lpDirectSum_domain_iff.mp h₁'
   obtain ⟨h₂i, _⟩ := mem_lpDirectSum_domain_iff.mp h₂
-  rw [LinearPMap.addBounded_apply, lp.coeFn_add, Pi.add_apply, one_apply_eq_self,
+  rw [LinearPMap.addBounded_apply, FunLike.coe_add, Pi.add_apply, one_apply_eq_self,
     lpDirectSum_apply T ⟨Ψ, h₁'⟩ i (h₁i i), lpDirectSum_apply _ ⟨Ψ, h₂⟩ i (h₂i i),
     LinearPMap.addBounded_apply, one_apply_eq_self]
 
@@ -656,15 +658,15 @@ variable [∀ i, CompleteSpace (E i)]
 theorem isSelfAdjoint_lpDirectSum {T : ∀ i, E i →ₗ.[ℂ] E i} (hT : ∀ i, IsSelfAdjoint (T i)) :
     IsSelfAdjoint (lpDirectSum T) := by
   have hsym : (lpDirectSum T).IsFormalAdjoint (lpDirectSum T) := fun Ψ Φ ↦ by
-    obtain ⟨hΨ, _⟩ := mem_lpDirectSum_domain_iff.mp Ψ.2
-    obtain ⟨hΦ, _⟩ := mem_lpDirectSum_domain_iff.mp Φ.2
+    obtain ⟨hΨ, _⟩ := mem_lpDirectSum_domain_iff.mp Ψ.property
+    obtain ⟨hΦ, _⟩ := mem_lpDirectSum_domain_iff.mp Φ.property
     rw [lp.inner_eq_tsum, lp.inner_eq_tsum]; exact tsum_congr fun i ↦ by
       rw [lpDirectSum_apply T Ψ i (hΨ i), lpDirectSum_apply T Φ i (hΦ i)]
       exact (hT i).isFormalAdjoint ⟨_, hΨ i⟩ ⟨_, hΦ i⟩
   have hsurj (z : ℂ) (hz : |z.im| = 1) (Φ : lp E 2) :
       ∃ Ψ : (lpDirectSum T).domain, lpDirectSum T Ψ - z • (Ψ : lp E 2) = Φ := by
     have hzim : z.im ≠ 0 := fun h0 ↦ by simp [h0] at hz
-    have hres (i : ι) := (hT i).mem_resolventSet_of_im_ne_zero hzim
+    have hres (i : ι) := (hT i).mem_continuousResolventSet_of_im_ne_zero hzim
     let u : lp E 2 := -lpDiagCLM zero_le_one (fun i ↦ (T i).resolvent z)
       (fun i ↦ by simpa [hz] using (hT i).norm_resolvent_le hzim) Φ
     have hu_eq (i : ι) : u i = -((T i).resolvent z (Φ i)) := rfl
@@ -680,7 +682,7 @@ theorem isSelfAdjoint_lpDirectSum {T : ∀ i, E i →ₗ.[ℂ] E i} (hT : ∀ i,
       ⟨hu_dom, (memℓp_two_iff_summable_sq.mp (((lp.memℓp u).const_smul z).add (lp.memℓp Φ))).congr
         fun i ↦ by change ‖z • u i + Φ i‖ ^ 2 = _; rw [hTu i]⟩
     refine ⟨⟨u, hu_mem⟩, lp.ext <| funext fun i ↦ ?_⟩
-    rw [lp.coeFn_sub, Pi.sub_apply, lpDirectSum_apply T _ i (hu_dom i), hTu i, lp.coeFn_smul,
+    rw [FunLike.coe_sub, Pi.sub_apply, lpDirectSum_apply T _ i (hu_dom i), hTu i, FunLike.coe_smul,
       Pi.smul_apply, add_sub_cancel_left]
   refine LinearPMap.isSelfAdjoint_of_surjective_addSub (lpDirectSum T) hsym (fun Φ ↦ ?_)
     (hsurj Complex.I (by simp))
@@ -735,39 +737,40 @@ private lemma spectralPVM_lpDirectSum {T : ∀ i, E i →ₗ.[ℂ] E i} (hT : �
   rw [lpDirectSumPVM_integral]; symm; refine LinearPMap.resolvent_eq_of_isResolventAt ?_
   have hz : (-Complex.I).im ≠ 0 := by simp
   have hRi (i : ι) : ((T i).spectralPVM (hT i)).integral
-      (LinearPMap.resolventSymbol (-Complex.I) hz) = (T i).resolvent (-Complex.I) :=
+      (BoundedBorelFunction.resolventSymbol (-Complex.I) hz) = (T i).resolvent (-Complex.I) :=
     LinearPMap.spectralPVM_resolvent (hT i) hz
-  let R := lpDiagCLM (norm_nonneg (LinearPMap.resolventSymbol (-Complex.I) hz))
-    (fun i ↦ ((T i).spectralPVM (hT i)).integral (LinearPMap.resolventSymbol (-Complex.I) hz))
+  let R := lpDiagCLM (norm_nonneg (BoundedBorelFunction.resolventSymbol (-Complex.I) hz))
+    (fun i ↦ ((T i).spectralPVM (hT i)).integral
+      (BoundedBorelFunction.resolventSymbol (-Complex.I) hz))
     (fun i ↦ ((T i).spectralPVM (hT i)).norm_integral_le
-      (norm_nonneg _) (LinearPMap.resolventSymbol (-Complex.I) hz).norm_coe_le_norm)
+      (norm_nonneg _) (BoundedBorelFunction.resolventSymbol (-Complex.I) hz).norm_coe_le_norm)
   have hR_eq (Φ : lp E 2) (i : ι) : (R Φ) i = (T i).resolvent (-Complex.I) (Φ i) := by
     simp only [R, lpDiagCLM_apply, hRi]
   have hdom (Φ : lp E 2) (i : ι) : (R Φ) i ∈ (T i).domain := by
-    rw [hR_eq]; exact LinearPMap.resolvent_mem_domain (hT i).neg_I_mem_resolventSet (Φ i)
+    rw [hR_eq]; exact LinearPMap.resolvent_mem_domain (hT i).neg_I_mem_continuousResolventSet (Φ i)
   refine ⟨fun Φ ↦ mem_lpDirectSum_domain_iff.mpr ⟨hdom Φ, ?_⟩,
     fun Φ ↦ lp.ext <| funext fun i ↦ ?_, fun Ψ ↦ lp.ext <| funext fun i ↦ ?_⟩
   · refine (memℓp_two_iff_summable_sq.mp
       (((lp.memℓp (R Φ)).const_smul (-Complex.I)).sub (lp.memℓp Φ))).congr fun i ↦ ?_
     have hsub : (⟨(R Φ) i, hdom Φ i⟩ : (T i).domain) =
         ⟨(T i).resolvent (-Complex.I) (Φ i),
-          LinearPMap.resolvent_mem_domain (hT i).neg_I_mem_resolventSet (Φ i)⟩ :=
+          LinearPMap.resolvent_mem_domain (hT i).neg_I_mem_continuousResolventSet (Φ i)⟩ :=
       Subtype.ext (hR_eq Φ i)
     have hlhs : ‖T i ⟨(R Φ) i, hdom Φ i⟩‖ = ‖(-Complex.I) • (R Φ) i - Φ i‖ := by
-      rw [hsub, LinearPMap.apply_resolvent (hT i).neg_I_mem_resolventSet (Φ i), hR_eq]
+      rw [hsub, LinearPMap.apply_resolvent (hT i).neg_I_mem_continuousResolventSet (Φ i), hR_eq]
     exact congrArg (· ^ 2) hlhs.symm
-  · rw [lp.coeFn_sub, Pi.sub_apply, lp.coeFn_smul, Pi.smul_apply,
+  · rw [FunLike.coe_sub, Pi.sub_apply, FunLike.coe_smul, Pi.smul_apply,
       lpDirectSum_apply T _ i (hdom Φ i)]
     have hsub : (⟨(R Φ) i, hdom Φ i⟩ : (T i).domain) = ⟨(T i).resolvent (-Complex.I) (Φ i),
-        LinearPMap.resolvent_mem_domain (hT i).neg_I_mem_resolventSet (Φ i)⟩ :=
+        LinearPMap.resolvent_mem_domain (hT i).neg_I_mem_continuousResolventSet (Φ i)⟩ :=
       Subtype.ext (hR_eq Φ i)
     change (-Complex.I) • (R Φ) i - T i ⟨(R Φ) i, hdom Φ i⟩ = Φ i
     rw [hsub, hR_eq]
-    exact LinearPMap.smul_sub_apply_resolvent (hT i).neg_I_mem_resolventSet (Φ i)
-  · obtain ⟨hΨ, _⟩ := mem_lpDirectSum_domain_iff.mp Ψ.2
-    rw [hR_eq, lp.coeFn_sub, Pi.sub_apply, lp.coeFn_smul, Pi.smul_apply,
+    exact LinearPMap.smul_sub_apply_resolvent (hT i).neg_I_mem_continuousResolventSet (Φ i)
+  · obtain ⟨hΨ, _⟩ := mem_lpDirectSum_domain_iff.mp Ψ.property
+    rw [hR_eq, FunLike.coe_sub, Pi.sub_apply, FunLike.coe_smul, Pi.smul_apply,
       lpDirectSum_apply T Ψ i (hΨ i)]
-    exact LinearPMap.resolvent_smul_sub_apply (hT i).neg_I_mem_resolventSet ⟨_, hΨ i⟩
+    exact LinearPMap.resolvent_smul_sub_apply (hT i).neg_I_mem_continuousResolventSet ⟨_, hΨ i⟩
 
 /-- Fractional powers of `lpDirectSum T` act coordinatewise as `lpDirectSum` of `(T i).rpow`. -/
 theorem rpow_lpDirectSum [Countable ι] {T : ∀ i, E i →ₗ.[ℂ] E i} (hT : ∀ i, IsSelfAdjoint (T i))
@@ -793,7 +796,9 @@ theorem rpow_lpDirectSum [Countable ι] {T : ∀ i, E i →ₗ.[ℂ] E i} (hT : 
   obtain ⟨h₂i, _⟩ := mem_lpDirectSum_domain_iff.mp h₂
   have h1 : Tendsto (fun m : ℕ ↦
       (((lpDirectSum T).spectralPVM (isSelfAdjoint_lpDirectSum hT)).integral
-        (LinearPMap.borelCutSymbol _ (LinearPMap.measurable_max_zero_rpow p) m) Ψ) i) atTop
+        (BoundedBorelFunction.truncate (fun r : ℝ ↦ (((max r 0) ^ p : ℝ) : ℂ))
+          (Complex.continuous_ofReal.measurable.comp (LinearPMap.measurable_max_zero_rpow p))
+          (m : ℝ)) Ψ) i) atTop
       (𝓝 (((lpDirectSum T).rpow (isSelfAdjoint_lpDirectSum hT)
         (isNonnegative_lpDirectSum hT_nn) p ⟨Ψ, h₁⟩) i)) := by
     simpa only [Function.comp_def, lpEvalCLM_apply] using

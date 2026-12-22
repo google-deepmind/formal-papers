@@ -1,7 +1,10 @@
 module
 
 public import Mathlib.GroupTheory.SpecificGroups.Dihedral
-public import TauCeti.GroupTheory.Commutator
+public import TauCeti.GroupTheory.Commutator.Basic
+public import TauCeti.GroupTheory.Commutator.Map
+public import TauCeti.GroupTheory.Commutator.Product
+public import TauCeti.GroupTheory.Commutator.Subgroup
 
 import Mathlib.GroupTheory.Schreier
 import TauCeti.GroupTheory.Perm.FinThree.Basic
@@ -50,6 +53,11 @@ realizing a group as a central quotient `E ⧸ Subgroup.center E`:
   `Group.instIsCapableMultiplicativeZModTwoProd`,
   `Group.not_isCapable_multiplicative_zmod_two`,
   `Group.perm_fin_three_capable_nonNilpotent_witness`
+
+## References
+
+* Pavel Shumyatsky, *Bounded conjugacy classes, commutators, and approximate subgroups*,
+  arXiv:2102.11857 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -389,7 +397,7 @@ theorem exponent_commutator_dvd_index_center :
     exact dvd_zero _
   · have : (center G).FiniteIndex := ⟨h0⟩
     rw [Monoid.exponent_dvd_iff_forall_pow_eq_one]
-    exact fun x ↦ Subtype.ext (pow_index_center_eq_one_of_mem_commutator x.2)
+    exact fun x ↦ Subtype.ext (pow_index_center_eq_one_of_mem_commutator x.property)
 
 /-- If the central quotient `G ⧸ Subgroup.center G` is finite, then the set of simple commutators
 `commutatorSet G` is finite. -/

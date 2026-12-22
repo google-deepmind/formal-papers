@@ -79,6 +79,11 @@ $C^*$-algebras:
 - `WeakDual.vectorFunctional`, `CStarAlgebra.noncomm_euclideanFinTwo_clm`,
   `CStarAlgebra.supportProjection_vectorFunctional_finTwo_single_zero`,
   `CStarAlgebra.isFaithful_normalizedTrace_finTwo`.
+
+## References
+
+* J. P. McCarthy, *The Ergodic Theorem for Random Walks on Finite Quantum Groups*,
+  arXiv:2004.01234 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -115,7 +120,7 @@ private lemma finite_spectrum_real_of_finiteDimensional [CStarAlgebra A] [Finite
 private lemma leftIdealGram_mem [CStarAlgebra A] [FiniteDimensional ℂ A] {L : Submodule ℂ A}
     (hL : ∀ (a : A) ⦃x : A⦄, x ∈ L → a * x ∈ L) :
     (∑ i, star (Module.finBasis ℂ L i : A) * (Module.finBasis ℂ L i : A)) ∈ L :=
-  L.sum_mem fun i _ ↦ hL (star (Module.finBasis ℂ L i : A)) (Module.finBasis ℂ L i).2
+  L.sum_mem fun i _ ↦ hL (star (Module.finBasis ℂ L i : A)) (Module.finBasis ℂ L i).property
 
 section
 
@@ -497,18 +502,11 @@ section StarOrdered
 
 variable [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
 
-private noncomputable def toPositiveLinearMap (ω : WeakDual ℂ A) (hω : ω.IsPositive) :
-    A →ₚ[ℂ] ℂ :=
-  PositiveLinearMap.mk₀ (toStrongDual ω : A →ₗ[ℂ] ℂ) fun _ ha ↦ hω _ ha
-
-private noncomputable def toPositiveContinuousLinearMap (ω : WeakDual ℂ A) (hω : ω.IsPositive) :
-    A →P[ℂ] ℂ :=
-  PositiveContinuousLinearMap.mk₀ (toStrongDual ω) fun _ ha ↦ hω _ ha
-
 /-- Positive functionals are $*$-preserving: $\omega(x^*) = \overline{\omega(x)}$. -/
 theorem IsPositive.map_star {ω : WeakDual ℂ A} (hω : ω.IsPositive) (x : A) :
-    ω (star x) = star (ω x) :=
-  StarHomClass.map_star (toPositiveLinearMap ω hω) x
+    ω (star x) = star (ω x) := by
+  simpa only [toPositiveLinearMap_apply ω hω] using
+    StarHomClass.map_star (toPositiveLinearMap ω hω) x
 
 /-- **Cauchy--Schwarz inequality** for positive weak-$*$ functionals:
 $\|\omega(y^* z)\|^2 \le \mathrm{Re}\,\omega(y^* y) \cdot \mathrm{Re}\,\omega(z^* z)$. -/
@@ -521,7 +519,8 @@ theorem IsPositive.norm_map_star_mul_sq_le {ω : WeakDual ℂ A} (hω : ω.IsPos
   have hz_re : ‖ω (star z * z)‖ = (ω (star z * z)).re :=
     (congrArg Complex.re (Complex.eq_coe_norm_of_nonneg hz_nn)).symm
   rw [← hy_re, ← hz_re]
-  exact PositiveLinearMap.norm_map_star_mul_sq_le (toPositiveLinearMap ω hω) y z
+  simpa only [toPositiveLinearMap_apply ω hω] using
+    PositiveLinearMap.norm_map_star_mul_sq_le (toPositiveLinearMap ω hω) y z
 
 /-- A positive functional $\omega$ is faithful if and only if $\mathrm{Re}\,\omega(a) > 0$ for
 every nonzero $a \in A_+$. -/
@@ -590,12 +589,10 @@ theorem mem_leftNullIdeal_iff {ω : WeakDual ℂ A} (hω : ω.IsPositive) {x : A
 /-- Every positive functional vanishes on its left null ideal $N_\omega$. -/
 theorem IsPositive.apply_eq_zero_of_mem_leftNullIdeal {ω : WeakDual ℂ A} (hω : ω.IsPositive)
     {x : A} (hx : x ∈ ω.leftNullIdeal hω) : ω x = 0 := by
-  have hle := PositiveContinuousLinearMap.norm_map_le_sqrt_opNorm_mul
-    (toPositiveContinuousLinearMap ω hω) x
+  have hle := norm_apply_sq_le_mul_of_map_nonneg hω x
   have hxx : ω (star x * x) = 0 := (mem_leftNullIdeal_iff hω).mp hx
-  change ‖ω x‖ ≤ √‖toStrongDual ω‖ * √‖ω (star x * x)‖ at hle
-  rw [hxx, norm_zero, Real.sqrt_zero, mul_zero] at hle
-  exact norm_eq_zero.mp (le_antisymm hle (norm_nonneg _))
+  rw [hxx, norm_zero, mul_zero] at hle
+  exact norm_eq_zero.mp (sq_eq_zero_iff.mp (le_antisymm hle (sq_nonneg _)))
 
 /-- The left null ideal $N_\omega$ of any positive functional $\omega$ is a closed left ideal of
 $A$. -/
@@ -843,7 +840,7 @@ theorem exists_isFaithful_mem_stateSpace [Nontrivial A] [FiniteDimensional ℂ A
     obtain ⟨ψ, hψs, hψx⟩ := Set.mem_iUnion₂.mp (hs_cover hx)
     exact Set.mem_iUnion₂.mpr ⟨ψ, hs_fin.mem_toFinset.mpr hψs, hψx⟩
   have ht_ne : t.Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro h0
     have hmem := ht_cover h1_mem
     simp [h0] at hmem

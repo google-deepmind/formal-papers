@@ -74,7 +74,7 @@ lemma mkOfStrongMono_def {A B₀ : B} (m : A ⟶ B₀) [StrongMono m] :
 /-- Underlying subobject of `PaperLib.CategoryTheory.StrongSubobject.mkOfStrongMono m`. -/
 @[simp, grind =]
 lemma val_mkOfStrongMono {A B₀ : B} (m : A ⟶ B₀) [StrongMono m] :
-    (mkOfStrongMono m).1 = Subobject.mk m := by
+    (mkOfStrongMono m).val = Subobject.mk m := by
   rfl
 
 end StrongSubobject
@@ -106,18 +106,18 @@ lemma range_map_subobjectMk_arrow {A B₀ : B} (m : A ⟶ B₀) [Mono m] :
 /-- Map sending a strong subobject `S : StrongSubobject B₀` to the subset
 `Set.range (U.map S.1.arrow) ⊆ U.obj B₀`. -/
 noncomputable def strongSubobjectToSet (B₀ : B) (S : StrongSubobject B₀) : Set (U.obj B₀) :=
-  Set.range (U.map S.1.arrow)
+  Set.range (U.map S.val.arrow)
 
 /-- Unfolding equation for `PaperLib.CategoryTheory.TopologicalOver.strongSubobjectToSet`. -/
 lemma strongSubobjectToSet_def (B₀ : B) :
-    strongSubobjectToSet U B₀ = fun S ↦ Set.range (U.map S.1.arrow) := by
+    strongSubobjectToSet U B₀ = fun S ↦ Set.range (U.map S.val.arrow) := by
   rfl
 
 /-- Evaluating `strongSubobjectToSet U B₀` on `S : StrongSubobject B₀` gives the range
 `Set.range (U.map S.1.arrow)`. -/
 @[simp, grind =]
 lemma strongSubobjectToSet_apply (B₀ : B) (S : StrongSubobject B₀) :
-    strongSubobjectToSet U B₀ S = Set.range (U.map S.1.arrow) := by
+    strongSubobjectToSet U B₀ S = Set.range (U.map S.val.arrow) := by
   rfl
 
 /-- Applying `strongSubobjectToSet U B₀` to `StrongSubobject.mkOfStrongMono m` recovers
@@ -152,13 +152,13 @@ lemma strongSubobjectToSet_le_iff {B₀ : B} (S₁ S₂ : StrongSubobject B₀) 
   constructor
   · intro hle
     rintro _ ⟨x, rfl⟩
-    refine ⟨U.map (Subobject.ofLE S₁.1 S₂.1 hle) x, ?_⟩
+    refine ⟨U.map (Subobject.ofLE S₁.val S₂.val hle) x, ?_⟩
     have h₁ := ConcreteCategory.congr_hom (congrArg U.map (Subobject.ofLE_arrow hle)) x
     rwa [Functor.map_comp, types_comp_apply] at h₁
   · intro hsub
-    have hm₂ : IsInitialInjection U S₂.1.arrow :=
-      (strongMono_iff_isInitialInjection U S₂.1.arrow).1 S₂.2
-    obtain ⟨f, hf, -⟩ := hm₂.existsUnique_factor S₁.1.arrow hsub
+    have hm₂ : IsInitialInjection U S₂.val.arrow :=
+      (strongMono_iff_isInitialInjection U S₂.val.arrow).1 S₂.property
+    obtain ⟨f, hf, -⟩ := hm₂.existsUnique_factor S₁.val.arrow hsub
     exact Subobject.le_of_comm f hf
 
 /-- Let `B` be topological over `Type u` via `U`. Then `strongSubobjectToSet U B₀` is injective:
@@ -176,7 +176,7 @@ initial lift of `Subtype.val : s → U.obj B₀`. -/
 lemma strongSubobjectToSet_surjective (B₀ : B) :
     Function.Surjective (strongSubobjectToSet U B₀) := by
   intro s
-  let src : Unit → s → U.obj B₀ := fun _ x ↦ x.1
+  let src : Unit → s → U.obj B₀ := fun _ x ↦ x.val
   let A : B := initialLiftObj U (Y := fun _ : Unit ↦ B₀) src
   let e : U.obj A = s := initialLiftMapObj U (Y := fun _ : Unit ↦ B₀) src
   let m : A ⟶ B₀ := initialLiftHom U (Y := fun _ : Unit ↦ B₀) src ()
@@ -202,7 +202,7 @@ lemma strongSubobjectToSet_surjective (B₀ : B) :
     have hm_apply := hInit.map_apply () x
     dsimp [src, m] at hm_apply
     rw [hm_apply]
-    exact (e ▸ x : s).2
+    exact (e ▸ x : s).property
   · intro hy
     refine ⟨e.symm ▸ (⟨y, hy⟩ : s), ?_⟩
     have hm_apply := hInit.map_apply () (e.symm ▸ (⟨y, hy⟩ : s))
@@ -240,13 +240,13 @@ lemma strongSubobjectToSet_strongSubobjectOrderIso_symm_apply (B₀ : B) (s : Se
 `(strongSubobjectOrderIso U B₀).symm s` equals `s`. -/
 @[simp, grind =]
 lemma range_map_strongSubobjectOrderIso_symm_apply (B₀ : B) (s : Set (U.obj B₀)) :
-    Set.range (U.map ((strongSubobjectOrderIso U B₀).symm s).1.arrow) = s :=
+    Set.range (U.map ((strongSubobjectOrderIso U B₀).symm s).val.arrow) = s :=
   strongSubobjectToSet_strongSubobjectOrderIso_symm_apply U B₀ s
 
 /-- Applying `(strongSubobjectOrderIso U B₀).symm` to `Set.range (U.map S.1.arrow)` recovers `S`. -/
 @[simp, grind =]
 lemma strongSubobjectOrderIso_symm_range_map_arrow (B₀ : B) (S : StrongSubobject B₀) :
-    (strongSubobjectOrderIso U B₀).symm (Set.range (U.map S.1.arrow)) = S :=
+    (strongSubobjectOrderIso U B₀).symm (Set.range (U.map S.val.arrow)) = S :=
   (strongSubobjectOrderIso U B₀).symm_apply_apply S
 
 /-- Left-inverse identity for `strongSubobjectOrderIso` and `strongSubobjectToSet`. -/
@@ -307,7 +307,7 @@ lemma strongSubobjectOrderIsoIdType_def (X : Type u) :
 /-- Evaluating `strongSubobjectOrderIsoIdType X` on `S` yields `Set.range S.1.arrow`. -/
 @[simp, grind =]
 lemma strongSubobjectOrderIsoIdType_apply (X : Type u) (S : StrongSubobject X) :
-    strongSubobjectOrderIsoIdType X S = Set.range S.1.arrow := by
+    strongSubobjectOrderIsoIdType X S = Set.range S.val.arrow := by
   rfl
 
 /-- Positive non-vacuity witness for `StrongSubobject` in `MarkedSet` over `ℕ` with nontrivial
@@ -345,7 +345,7 @@ lemma exists_subobject_not_strongMono_arrow_nontrivial :
       ((TopologicalOver.strongMono_iff_isInitialInjection MarkedSet.forgetFunctor m).1 hm_strong)).1
   obtain ⟨g₀, -⟩ := ((isInitialMorphism_iff MarkedSet.forgetFunctor m).1 hm_init (Z := B₀) id).2
     ⟨𝟙 B₀, fun _ ↦ rfl⟩
-  have hle : true ≤ false := g₀.2 (0 : ℕ)
+  have hle : true ≤ false := g₀.property (0 : ℕ)
   exact absurd hle (by decide)
 
 end PaperLib.CategoryTheory

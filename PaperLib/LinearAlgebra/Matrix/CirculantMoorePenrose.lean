@@ -52,6 +52,11 @@ matrices*, Linear Algebra Appl. **8** (1974), 25–33.
      `rowCirculant ![2, -1, -1]` with pseudoinverse `rowCirculant ![2 / 9, -1 / 9, -1 / 9]`.
    - `Matrix.pinv_rowCirculant_fin2_ones_witness`: rank-1 `2 × 2` complex singular circulant
      `rowCirculant ![1, 1]` with pseudoinverse `rowCirculant ![1 / 4, 1 / 4]`.
+
+## References
+
+* Krisztián Dsupin, Szabolcs Tengely, *Discrete logarithm problem in some families of sandpile
+  groups*, arXiv:2011.08296 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -482,7 +487,7 @@ theorem pinv_rowCirculant_fin3_laplacian_witness :
         norm_num at hval
       have hrn := LinearMap.finrank_range_add_finrank_ker (rowCirculant a).mulVecLin
       rw [Module.finrank_fintype_fun_eq_card, Fintype.card_fin] at hrn
-      change (rowCirculant a).rank + Module.finrank ℝ _ = 3 at hrn
+      rw [Matrix.finrank_range_mulVecLin] at hrn
       omega
     have hge : 2 ≤ (rowCirculant a).rank := by
       have hsub : (rowCirculant a).submatrix (Fin.castLE (by decide) : Fin 2 → Fin 3)

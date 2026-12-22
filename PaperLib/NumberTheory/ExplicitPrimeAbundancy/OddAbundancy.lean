@@ -6,6 +6,7 @@ public import Mathlib.NumberTheory.FactorisationProperties
 public import Mathlib.RingTheory.Radical.NatInt
 
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Data.Nat.Prime.Nth
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Positivity
@@ -40,6 +41,12 @@ structural consequences:
   `Nat.le_of_nielsen`, `Nat.le_base_of_nielsen`,
   `Nat.factorization_sigma_one_sq_eq_of_odd_perfect`,
   `Nat.exists_finset_card_ge_four_not_dvd_sigma_of_nielsen`.
+
+## References
+
+* Richard Fearon, Henry Foushee, Benjamin Porosoff, Alexander Skula, Joshua Zelinsky, et al.,
+  *Complete characterization of $2$-near perfect numbers with exactly 2 prime factors*,
+  arXiv:2508.06651 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -200,8 +207,8 @@ theorem Perfect.exists_eq_prime_pow_mul_sq_of_odd {n : ℕ} (ho : Odd n) (hp : n
   have hn_ndvd2 : ¬ 2 ∣ n := fun h2 ↦ by
     have := odd_iff.mp ho; have := Nat.mod_eq_zero_of_dvd h2; omega
   have hsum_v2 : ∑ p ∈ n.primeFactors, (g p).factorization 2 = 1 := by
-    rw [← Finsupp.finsetSum_apply, ← factorization_prod hg_ne, hsig_prod,
-      factorization_mul two_ne_zero hn0, Finsupp.add_apply, prime_two.factorization_self,
+    rw [← sum_apply, ← factorization_prod hg_ne, hsig_prod,
+      factorization_mul two_ne_zero hn0, add_apply, prime_two.factorization_self,
       factorization_eq_zero_of_not_dvd hn_ndvd2]
   have hex_q : ∃ q ∈ n.primeFactors, (g q).factorization 2 ≠ 0 := by
     by_contra! hall; have := Finset.sum_eq_zero hall; omega
@@ -349,7 +356,7 @@ theorem minFac_le_card_primeFactors_of_two_le_abundancyIndex {n : ℕ}
   have hlt_prod :
       (∏ i : Fin k, (σ 1 ((emb i) ^ n.factorization (emb i)) : ℚ) /
           (((emb i) ^ n.factorization (emb i) : ℕ) : ℚ)) <
-        ∏ i : Fin k, ((p₀ + i.1 : ℕ) : ℚ) / (((p₀ + i.1 : ℚ)) - 1) := by
+        ∏ i : Fin k, ((p₀ + i.val : ℕ) : ℚ) / (((p₀ + i.val : ℚ)) - 1) := by
     refine Finset.prod_lt_prod_of_nonempty₀ (fun i _ ↦ ?_) (fun i _ ↦ ?_)
       ⟨⟨0, hk_pos⟩, mem_univ _⟩
     · have hpr : (emb i).Prime := prime_of_mem_primeFactors (orderEmbOfFin_mem S rfl i)
@@ -357,10 +364,11 @@ theorem minFac_le_card_primeFactors_of_two_le_abundancyIndex {n : ℕ}
         (pow_ne_zero _ hpr.ne_zero))) (Nat.cast_pos.mpr (pow_pos hpr.pos _))
     · have hpr : (emb i).Prime := prime_of_mem_primeFactors (orderEmbOfFin_mem S rfl i)
       have h1 := sigma_one_pow_div_lt_div_pred hpr (n.factorization (emb i))
-      have h2 := div_pred_le_div_pred_of_le (Nat.le_add_right_of_le hp₀_pr.two_le) (hemb_ge i.1 i.2)
+      have h2 := div_pred_le_div_pred_of_le (Nat.le_add_right_of_le hp₀_pr.two_le)
+        (hemb_ge i.val i.isLt)
       simpa [Nat.cast_add] using h1.trans_le h2
   have hprod_eval :
-      (∏ i : Fin k, ((p₀ + i.1 : ℕ) : ℚ) / (((p₀ : ℚ) + (i.1 : ℚ)) - 1)) =
+      (∏ i : Fin k, ((p₀ + i.val : ℕ) : ℚ) / (((p₀ : ℚ) + (i.val : ℚ)) - 1)) =
         ((p₀ : ℚ) + (k : ℚ) - 1) / ((p₀ : ℚ) - 1) := by
     rw [Fin.prod_univ_eq_prod_range
       (fun j ↦ ((p₀ + j : ℕ) : ℚ) / (((p₀ : ℚ) + (j : ℚ)) - 1)) k]
@@ -473,7 +481,7 @@ theorem prod_nth_prime_succ_le_radical_of_odd {a k : ℕ} (ha : Odd a)
     exact Finset.prod_le_prod_of_subset_of_one_le (Finset.subset_univ _) fun i _ _ ↦
       (hS _ (orderEmbOfFin_mem S rfl i)).1.one_le
   rw [← Fin.prod_univ_eq_prod_range (fun j ↦ Nat.nth Nat.Prime (j + 1)) k, hrad_eq]
-  exact (Finset.prod_le_prod fun j _ ↦ hemb_ge j.1 (j.2.trans_le hk)).trans hsub_le
+  exact (Finset.prod_le_prod fun j _ ↦ hemb_ge j.val (j.isLt.trans_le hk)).trans hsub_le
 
 /-- Minimality of $945$: every odd natural number $n$ with abundancy index $2 \le I(n)$ satisfies
 $945 \le n$. -/
@@ -814,7 +822,7 @@ theorem factorization_sigma_one_sq_eq_of_odd_perfect {n q e m : ℕ}
   have hfac := congr_arg (fun k : ℕ ↦ k.factorization q) hperf_eq
   rw [factorization_mul hsig_qe0 hsig_m20, factorization_mul two_ne_zero (mul_ne_zero hqe0 hm20),
     factorization_mul hqe0 hm20] at hfac
-  simp only [Finsupp.add_apply, factorization_eq_zero_of_not_dvd hndvd_sig_qe,
+  simp only [add_apply, factorization_eq_zero_of_not_dvd hndvd_sig_qe,
     factorization_eq_zero_of_not_dvd hndvd_two, factorization_eq_zero_of_not_dvd hndvd_m2,
     hq.factorization_pow, Finsupp.single_eq_same] at hfac
   omega
@@ -902,7 +910,7 @@ theorem exists_finset_card_ge_four_not_dvd_sigma_of_nielsen
     sq_eq_prod_primeFactors_pow hm0 ▸
       sigma_one_prod_prime_pow (fun _ h ↦ prime_of_mem_primeFactors h) _
   have hsum5 : ∑ p ∈ m.primeFactors, (g p).factorization q = 5 := by
-    rw [← Finsupp.finsetSum_apply, ← factorization_prod hg_ne, ← hsig_prod, hfac5]
+    rw [← sum_apply, ← factorization_prod hg_ne, ← hsig_prod, hfac5]
   set D := m.primeFactors.filter (fun p ↦ q ∣ g p)
   set S := m.primeFactors.filter (fun p ↦ ¬ q ∣ g p)
   have hD_le5 : D.card ≤ 5 := calc

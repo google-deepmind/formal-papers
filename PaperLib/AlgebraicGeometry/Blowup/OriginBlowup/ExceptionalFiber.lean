@@ -3,11 +3,16 @@ module
 public import PaperLib.AlgebraicGeometry.Blowup.OriginBlowup.Charts
 public import TauCeti.AlgebraicGeometry.Blowup.Exceptional
 
-import PaperLib.AlgebraicGeometry.Blowup.NormalCone
 import Mathlib.RingTheory.MvPolynomial.Ideal
 import Mathlib.RingTheory.Regular.IsSMulRegular
 import TauCeti.AlgebraicGeometry.Blowup.BaseChange
 import TauCeti.AlgebraicGeometry.Blowup.ExceptionalDivisor
+import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
+import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.BaseChange
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ClosedImmersion
+import TauCeti.RingTheory.MvPolynomial.RegularSequence
+import TauCeti.RingTheory.ReesAlgebra.AssociatedGraded
 
 /-!
 # The Origin Blowup of Affine Space: Exceptional Fiber and Dimension Dichotomy
@@ -67,19 +72,16 @@ section ExceptionalProjSpace
 variable (R : Type u) [CommRing R] (n : ℕ)
 
 private noncomputable def radialToAssociatedGraded :
-    @GradedRingHom ℕ (MvPolynomial (Fin (n + 1)) R) (originIdeal R n).AssociatedGraded _ _ _
-      (DirectSum.commRing (originIdeal R n).GradedPiece).toCommSemiring.toSemiring _ _
-      (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R)
-      (Ideal.AssociatedGraded.grade (originIdeal R n)) :=
-  (reesAlgebra.toAssociatedGradedGradedHom (originIdeal R n)).comp (originBlowupRadialHom R n)
+    MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R →+*ᵍ
+      Ideal.AssociatedGraded.grade (originIdeal R n) :=
+  (reesAlgebra.gradedToAssociatedGraded (originIdeal R n)).comp (originBlowupRadialHom R n)
 
 private lemma radialToAssociatedGraded_decompose (p : MvPolynomial (Fin (n + 1)) R) (d : ℕ) :
     radialToAssociatedGraded R n
         (DirectSum.decompose (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R) p d) =
       (DirectSum.decompose (Ideal.AssociatedGraded.grade (originIdeal R n))
         (radialToAssociatedGraded R n p) d : (originIdeal R n).AssociatedGraded) :=
-  @GradedRingHom.map_directSumDecompose ℕ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-    (Ideal.AssociatedGraded.gradedAlgebra (originIdeal R n)) (radialToAssociatedGraded R n) p d
+  GradedRingHom.map_directSumDecompose _ _ (radialToAssociatedGraded R n)
 
 private lemma radialToAssociatedGraded_of_isHomogeneous {d : ℕ} {p : MvPolynomial (Fin (n + 1)) R}
     (hp : p.IsHomogeneous d) :
@@ -87,7 +89,7 @@ private lemma radialToAssociatedGraded_of_isHomogeneous {d : ℕ} {p : MvPolynom
       Ideal.AssociatedGraded.mk (originIdeal R n) d
         ⟨p, mem_pow_originIdeal_of_isHomogeneous R n hp⟩ := by
   dsimp only [radialToAssociatedGraded]
-  rw [GradedRingHom.comp_apply, reesAlgebra.toAssociatedGradedGradedHom_apply,
+  rw [GradedRingHom.comp_apply, reesAlgebra.gradedToAssociatedGraded_apply,
     show originBlowupRadialHom R n p = ⟨Polynomial.monomial d p,
       reesAlgebra.monomial_mem.mpr (mem_pow_originIdeal_of_isHomogeneous R n hp)⟩ from
       Subtype.ext (coe_originBlowupRadialHom_of_isHomogeneous R n hp),
@@ -124,23 +126,22 @@ private lemma radialToAssociatedGraded_bijective :
       obtain ⟨pa, rfl⟩ := ha; obtain ⟨pb, rfl⟩ := hb; exact ⟨pa + pb, map_add _ _ _⟩
     | of d q =>
       induction q using Submodule.Quotient.induction_on with | _ x =>
-      let p := MvPolynomial.homogeneousComponent d x.1
-      have hp_sub : p - x.1 ∈ originIdeal R n ^ (d + 1) := by
-        have hx := (MvPolynomial.mem_pow_idealOfVars_iff' d x.1).mp x.2
-        refine (MvPolynomial.mem_pow_idealOfVars_iff' (d + 1) (p - x.1)).mpr fun s hs ↦ ?_
-        rw [MvPolynomial.coeff_sub, MvPolynomial.coeff_homogeneousComponent]
+      let p := MvPolynomial.homogeneousComponent d x.val
+      have hp_sub : p - x.val ∈ originIdeal R n ^ (d + 1) := by
+        have hx := (MvPolynomial.mem_pow_idealOfVars_iff' d x.val).mp x.property
+        refine (MvPolynomial.mem_pow_idealOfVars_iff' (d + 1) (p - x.val)).mpr fun s hs ↦ ?_
+        rw [AddMonoidAlgebra.coeff_sub, sub_apply, MvPolynomial.coeff_homogeneousComponent]
         split_ifs with hsd; · exact sub_self _
         · rw [hx s (by omega), sub_zero]
       refine ⟨p, ?_⟩
       rw [radialToAssociatedGraded_of_isHomogeneous R n
-        (MvPolynomial.homogeneousComponent_isHomogeneous d x.1), ← Ideal.AssociatedGraded.mk_apply]
+        (MvPolynomial.homogeneousComponent_isHomogeneous d x.val), ←
+            Ideal.AssociatedGraded.mk_apply]
       exact (Ideal.AssociatedGraded.mk_eq_mk_iff _ x).mpr hp_sub
 
 private noncomputable def associatedGradedToMvPoly :
-    @GradedRingHom ℕ (originIdeal R n).AssociatedGraded (MvPolynomial (Fin (n + 1)) R) _ _
-      (DirectSum.commRing (originIdeal R n).GradedPiece).toCommSemiring.toSemiring _ _ _
-      (Ideal.AssociatedGraded.grade (originIdeal R n))
-      (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R) :=
+    Ideal.AssociatedGraded.grade (originIdeal R n) →+*ᵍ
+      MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R :=
   let eqv := Equiv.ofBijective (radialToAssociatedGraded R n)
     (radialToAssociatedGraded_bijective R n)
   let hinj := (radialToAssociatedGraded_bijective R n).injective
@@ -148,11 +149,7 @@ private noncomputable def associatedGradedToMvPoly :
   { toFun := eqv.symm
     map_one' := hinj (by rw [hinv, map_one]), map_zero' := hinj (by rw [hinv, map_zero])
     map_add' a b := hinj (by rw [hinv, map_add, hinv, hinv])
-    map_mul' a b := hinj (by
-      change radialToAssociatedGraded R n (eqv.symm ((DirectSum.commRing _).mul a b)) =
-        radialToAssociatedGraded R n (eqv.symm a * eqv.symm b)
-      rw [hinv, map_mul, hinv, hinv]
-      exact Ideal.AssociatedGraded.mul_eq_semiring_mul (originIdeal R n) a b)
+    map_mul' a b := hinj (by rw [hinv, map_mul, hinv, hinv])
     map_mem {d w} hw := by
       let p := eqv.symm w
       have hp : radialToAssociatedGraded R n
@@ -164,46 +161,83 @@ private noncomputable def associatedGradedToMvPoly :
       rw [← hinj hp]; exact SetLike.coe_mem _ }
 
 private noncomputable def projectiveNormalConeOriginIsoProjSpace :
-    (originIdeal R n).projectiveNormalCone ≅
+    Proj (Ideal.AssociatedGraded.grade (originIdeal R n)) ≅
       Proj (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R) :=
   Proj.mapIso (radialToAssociatedGraded R n) (associatedGradedToMvPoly R n)
     (Equiv.ofBijective _ (radialToAssociatedGraded_bijective R n)).apply_symm_apply
     (Equiv.ofBijective _ (radialToAssociatedGraded_bijective R n)).symm_apply_apply
 
+private noncomputable def projAssociatedGradedι :
+    Proj (Ideal.AssociatedGraded.grade (originIdeal R n)) ⟶
+      Proj (reesAlgebra.grade (originIdeal R n)) :=
+  Proj.map (reesAlgebra.gradedToAssociatedGraded (originIdeal R n))
+    (HomogeneousIdeal.irrelevant_le_map_of_surjective _
+      (reesAlgebra.gradedToAssociatedGraded_surjective (originIdeal R n)))
+
+private lemma ker_projAssociatedGradedι :
+    (projAssociatedGradedι R n).ker = affineBlowupExceptionalIdeal (originIdeal R n) := by
+  let I := originIdeal R n
+  let q := Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I))
+  have : IsClosedImmersion q :=
+    IsClosedImmersion.spec_of_surjective _ (Ideal.Quotient.mk_surjective (I := I))
+  have hpb : IsPullback (projAssociatedGradedι R n)
+      (Proj.toSpecCoeff (Ideal.AssociatedGraded.grade I))
+      (Proj.toSpecCoeff (reesAlgebra.grade I)) q := by
+    refine Proj.isPullback_map_of_isBaseChange (𝒜 := reesAlgebra.grade I)
+      (S := MvPolynomial (Fin (n + 1)) R ⧸ I) (B := I.AssociatedGraded)
+      (ℬ := Ideal.AssociatedGraded.grade I) (reesAlgebra.gradedToAssociatedGraded I) ?_ ?_
+    · intro r
+      rw [reesAlgebra.gradedToAssociatedGraded_apply]
+      exact (reesAlgebra.toAssociatedGraded I).commutes r
+    · convert reesAlgebra.isBaseChange_toAssociatedGraded I using 1
+      exact LinearMap.ext fun x ↦ reesAlgebra.gradedToAssociatedGraded_apply I x
+  rw [affineBlowupExceptionalIdeal_def, Scheme.IdealSheafData.ker_eq_comap_of_isPullback q hpb,
+    Scheme.Hom.ker_Spec_map, CommRingCat.hom_ofHom, Ideal.mk_ker]
+
 /-- **Exceptional fiber isomorphism with `ℙⁿ_R`**: the scheme-theoretic exceptional fiber
-`(affineBlowupExceptionalIdeal (MvPolynomial (Fin (n + 1)) R) (originIdeal R n)).subscheme` of the
-origin blowup is canonically isomorphic over `Spec R` to projective `n`-space
+`(affineBlowupExceptionalIdeal (originIdeal R n)).subscheme` of the origin blowup is canonically
+isomorphic over `Spec R` to projective `n`-space
 `Proj (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R)`. -/
 @[no_expose] noncomputable def originBlowupExceptionalIsoProjSpace :
-    (affineBlowupExceptionalIdeal (MvPolynomial (Fin (n + 1)) R) (originIdeal R n)).subscheme ≅
+    (affineBlowupExceptionalIdeal (originIdeal R n)).subscheme ≅
       Proj (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R) :=
-  (originIdeal R n).projectiveNormalConeIsoExceptional.symm ≪≫
+  have : IsClosedImmersion (projAssociatedGradedι R n) :=
+    Proj.isClosedImmersion_map _ _ (reesAlgebra.gradedToAssociatedGraded_surjective _)
+  eqToIso (congrArg Scheme.IdealSheafData.subscheme (ker_projAssociatedGradedι R n).symm) ≪≫
+    (asIso (projAssociatedGradedι R n).toImage).symm ≪≫
     projectiveNormalConeOriginIsoProjSpace R n
 
 /-- The forward direction of `originBlowupExceptionalIsoProjSpace` is the restriction of the radial
 projection `originBlowupToProjSpace` to the exceptional subscheme. -/
 theorem originBlowupExceptionalIsoProjSpace_hom :
     (originBlowupExceptionalIsoProjSpace R n).hom =
-      (affineBlowupExceptionalIdeal (MvPolynomial (Fin (n + 1)) R) (originIdeal R n)).subschemeι ≫
+      (affineBlowupExceptionalIdeal (originIdeal R n)).subschemeι ≫
         originBlowupToProjSpace R n := by
+  have : IsClosedImmersion (projAssociatedGradedι R n) :=
+    Proj.isClosedImmersion_map _ _ (reesAlgebra.gradedToAssociatedGraded_surjective _)
   let rad : Proj (reesAlgebra.grade (originIdeal R n)) ⟶
       Proj (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R) :=
     Proj.map (originBlowupRadialHom R n) (irrelevant_le_map_originBlowupRadialHom R n)
   have hcomp : (projectiveNormalConeOriginIsoProjSpace R n).hom =
-      (originIdeal R n).projectiveNormalConeι ≫ rad := by
-    rw [Ideal.projectiveNormalConeι_def]
-    exact (Proj.mapIso_hom _ _ _ _).trans ((Proj.map_congr rfl _ _).trans (Proj.map_comp _ _ _ _))
+      projAssociatedGradedι R n ≫ rad :=
+    (Proj.mapIso_hom _ _ _ _).trans ((Proj.map_congr rfl _ _).trans (Proj.map_comp _ _ _ _))
+  have htoImage : inv (projAssociatedGradedι R n).toImage ≫ projAssociatedGradedι R n =
+      (projAssociatedGradedι R n).ker.subschemeι := by
+    rw [IsIso.inv_comp_eq, Scheme.Hom.toImage_imageι]
   rw [originBlowupToProjSpace_def]
-  change (originIdeal R n).projectiveNormalConeIsoExceptional.inv ≫
+  change (eqToIso (congrArg Scheme.IdealSheafData.subscheme
+      (ker_projAssociatedGradedι R n).symm)).hom ≫
+      inv (projAssociatedGradedι R n).toImage ≫
       (projectiveNormalConeOriginIsoProjSpace R n).hom =
-    (affineBlowupExceptionalIdeal (MvPolynomial (Fin (n + 1)) R) (originIdeal R n)).subschemeι ≫ rad
-  rw [hcomp, ← Category.assoc, Ideal.projectiveNormalConeIsoExceptional_inv_projectiveNormalConeι]
+    (affineBlowupExceptionalIdeal (originIdeal R n)).subschemeι ≫ rad
+  rw [hcomp, ← Category.assoc (inv _), htoImage, ← Category.assoc, eqToIso.hom,
+    Scheme.IdealSheafData.eqToHom_subschemeι (ker_projAssociatedGradedι R n).symm]
 
 /-- Restricting `originBlowupToProjSpace` to the exceptional divisor gives
 `(originBlowupExceptionalIsoProjSpace R n).hom`. -/
 @[simp]
 theorem subschemeι_originBlowupToProjSpace :
-    (affineBlowupExceptionalIdeal (MvPolynomial (Fin (n + 1)) R) (originIdeal R n)).subschemeι ≫
+    (affineBlowupExceptionalIdeal (originIdeal R n)).subschemeι ≫
         originBlowupToProjSpace R n =
       (originBlowupExceptionalIsoProjSpace R n).hom :=
   (originBlowupExceptionalIsoProjSpace_hom R n).symm
@@ -212,12 +246,11 @@ theorem subschemeι_originBlowupToProjSpace :
 @[simp]
 theorem subschemeι_originBlowupToProjSpace_assoc {Z : Scheme.{u}}
     (h : Proj (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R) ⟶ Z) :
-    (affineBlowupExceptionalIdeal (MvPolynomial (Fin (n + 1)) R) (originIdeal R n)).subschemeι ≫
+    (affineBlowupExceptionalIdeal (originIdeal R n)).subschemeι ≫
         originBlowupToProjSpace R n ≫ h =
       (originBlowupExceptionalIsoProjSpace R n).hom ≫ h := by
-  let subι : (affineBlowupExceptionalIdeal (MvPolynomial (Fin (n + 1)) R)
-      (originIdeal R n)).subscheme ⟶ originBlowup R n :=
-    (affineBlowupExceptionalIdeal (MvPolynomial (Fin (n + 1)) R) (originIdeal R n)).subschemeι
+  let subι : (affineBlowupExceptionalIdeal (originIdeal R n)).subscheme ⟶ originBlowup R n :=
+    (affineBlowupExceptionalIdeal (originIdeal R n)).subschemeι
   exact (Category.assoc subι _ h).symm.trans (congrArg (· ≫ h)
     (subschemeι_originBlowupToProjSpace R n))
 
@@ -226,7 +259,7 @@ radial projection is the identity on `ℙⁿ_R`. -/
 @[reassoc]
 theorem originBlowupExceptionalIsoProjSpace_inv_originBlowupToProjSpace :
     (originBlowupExceptionalIsoProjSpace R n).inv ≫
-        (affineBlowupExceptionalIdeal (MvPolynomial (Fin (n + 1)) R) (originIdeal R n)).subschemeι ≫
+        (affineBlowupExceptionalIdeal (originIdeal R n)).subschemeι ≫
            originBlowupToProjSpace R n =
       𝟙 (Proj (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R)) := by
   rw [subschemeι_originBlowupToProjSpace, Iso.inv_hom_id]
@@ -237,11 +270,10 @@ morphisms to `Spec (.of R)`. -/
 theorem originBlowupExceptionalIsoProjSpace_hom_toSpecCoeff :
     (originBlowupExceptionalIsoProjSpace R n).hom ≫
         Proj.toSpecCoeff (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R) =
-      (affineBlowupExceptionalIdeal (MvPolynomial (Fin (n + 1)) R) (originIdeal R n)).subschemeι ≫
+      (affineBlowupExceptionalIdeal (originIdeal R n)).subschemeι ≫
         originBlowupToSpec R n := by
-  let subι : (affineBlowupExceptionalIdeal (MvPolynomial (Fin (n + 1)) R)
-      (originIdeal R n)).subscheme ⟶ originBlowup R n :=
-    (affineBlowupExceptionalIdeal (MvPolynomial (Fin (n + 1)) R) (originIdeal R n)).subschemeι
+  let subι : (affineBlowupExceptionalIdeal (originIdeal R n)).subscheme ⟶ originBlowup R n :=
+    (affineBlowupExceptionalIdeal (originIdeal R n)).subschemeι
   change (originBlowupExceptionalIsoProjSpace R n).hom ≫ _ = subι ≫ originBlowupToSpec R n
   rw [originBlowupExceptionalIsoProjSpace_hom]
   change (subι ≫ originBlowupToProjSpace R n) ≫ _ = _
@@ -252,7 +284,7 @@ morphisms to `Spec (.of R)`. -/
 @[simp]
 theorem originBlowupExceptionalIsoProjSpace_inv_toSpec :
     (originBlowupExceptionalIsoProjSpace R n).inv ≫
-        (affineBlowupExceptionalIdeal (MvPolynomial (Fin (n + 1)) R) (originIdeal R n)).subschemeι ≫
+        (affineBlowupExceptionalIdeal (originIdeal R n)).subschemeι ≫
           originBlowupToSpec R n =
       Proj.toSpecCoeff (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R) := by
   rw [← originBlowupExceptionalIsoProjSpace_hom_toSpecCoeff, Iso.inv_hom_id_assoc]
@@ -262,12 +294,11 @@ theorem originBlowupExceptionalIsoProjSpace_inv_toSpec :
 theorem originBlowupExceptionalIsoProjSpace_inv_toSpec_assoc {Z : Scheme.{u}}
     (h : Spec (.of R) ⟶ Z) :
     (originBlowupExceptionalIsoProjSpace R n).inv ≫
-        (affineBlowupExceptionalIdeal (MvPolynomial (Fin (n + 1)) R) (originIdeal R n)).subschemeι ≫
+        (affineBlowupExceptionalIdeal (originIdeal R n)).subschemeι ≫
           originBlowupToSpec R n ≫ h =
       Proj.toSpecCoeff (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R) ≫ h := by
-  let subι : (affineBlowupExceptionalIdeal (MvPolynomial (Fin (n + 1)) R)
-      (originIdeal R n)).subscheme ⟶ originBlowup R n :=
-    (affineBlowupExceptionalIdeal (MvPolynomial (Fin (n + 1)) R) (originIdeal R n)).subschemeι
+  let subι : (affineBlowupExceptionalIdeal (originIdeal R n)).subscheme ⟶ originBlowup R n :=
+    (affineBlowupExceptionalIdeal (originIdeal R n)).subschemeι
   change (originBlowupExceptionalIsoProjSpace R n).inv ≫ subι ≫ originBlowupToSpec R n ≫ h = _
   rw [← Category.assoc subι, ← Category.assoc]
   exact congrArg (· ≫ h) (originBlowupExceptionalIsoProjSpace_inv_toSpec R n)
@@ -303,8 +334,8 @@ instance instNontrivialOriginBlowup [Nontrivial R] (n : ℕ) : Nontrivial (origi
   obtain ⟨𝔪, h𝔪⟩ := Ideal.exists_maximal R; have := h𝔪.isPrime
   let ev₀ : MvPolynomial (Fin (n + 1)) R →+* R := MvPolynomial.eval 0
   let ev₁ : MvPolynomial (Fin (n + 1)) R →+* R := MvPolynomial.eval fun _ ↦ 1
-  let p₀ : PrimeSpectrum (MvPolynomial (Fin (n + 1)) R) := ⟨𝔪.comap ev₀, Ideal.comap_isPrime ev₀ 𝔪⟩
-  let p₁ : PrimeSpectrum (MvPolynomial (Fin (n + 1)) R) := ⟨𝔪.comap ev₁, Ideal.comap_isPrime ev₁ 𝔪⟩
+  let p₀ : PrimeSpectrum (MvPolynomial (Fin (n + 1)) R) := ⟨𝔪.comap ev₀, Ideal.comap_isPrime 𝔪 ev₀⟩
+  let p₁ : PrimeSpectrum (MvPolynomial (Fin (n + 1)) R) := ⟨𝔪.comap ev₁, Ideal.comap_isPrime 𝔪 ev₁⟩
   refine ⟨originBlowupChartι R n 0 p₀, originBlowupChartι R n 0 p₁, fun h ↦ ?_⟩
   have h1 : (1 : R) ∈ 𝔪 := by
     have hp := congrArg PrimeSpectrum.asIdeal
@@ -318,29 +349,10 @@ private lemma isSMulRegular_quotient_X_zero_X_one {n : ℕ} (hn : 0 < n) :
     IsSMulRegular
       (MvPolynomial (Fin (n + 1)) R ⧸ Ideal.span {MvPolynomial.X (R := R) (0 : Fin (n + 1))})
       (MvPolynomial.X (R := R) (⟨1, Nat.succ_lt_succ hn⟩ : Fin (n + 1))) := by
-  let x₀ : MvPolynomial (Fin (n + 1)) R := MvPolynomial.X 0
-  let i₁ : Fin (n + 1) := ⟨1, Nat.succ_lt_succ hn⟩; let x₁ : MvPolynomial (Fin (n + 1)) R := .X i₁
-  have hi₁_mem : i₁ ∈ ({0} : Set (Fin (n + 1)))ᶜ := fun h ↦
-    Nat.one_ne_zero (congrArg Fin.val (Set.mem_singleton_iff.mp h))
-  let kill₀ : MvPolynomial (Fin (n + 1)) R →ₐ[R] MvPolynomial (Fin (n + 1)) R :=
-    MvPolynomial.aeval fun k ↦ if k ∈ ({0} : Set (Fin (n + 1)))ᶜ then .X k else 0
-  have hker : Ideal.span {x₀} = RingHom.ker kill₀ := by
-    simpa only [Set.image_singleton, x₀, kill₀] using
-      MvPolynomial.span_X_image_eq_ker_aeval_ite_mem (R := R) ({0} : Set (Fin (n + 1)))
-  have hx₀ : kill₀ x₀ = 0 := by
-    rw [show kill₀ x₀ = _ from MvPolynomial.aeval_X _ 0]
-    exact ite_eq_right_iff.mpr fun h ↦ False.elim (h (Set.mem_singleton 0))
-  have hx₁ : kill₀ x₁ = x₁ := by
-    rw [show kill₀ x₁ = _ from MvPolynomial.aeval_X _ i₁]
-    exact ite_eq_left_iff.mpr fun h ↦ absurd hi₁_mem h
-  refine (isSMulRegular_iff_right_eq_zero_of_smul (M := _ ⧸ Ideal.span {x₀})).mpr fun q hq ↦ ?_
-  obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective q; rw [Ideal.Quotient.eq_zero_iff_mem]
-  obtain ⟨r, hr⟩ := Ideal.mem_span_singleton.mp (Ideal.Quotient.eq_zero_iff_mem.mp <|
-    (map_mul _ x₁ p).trans ((Algebra.smul_def x₁ (Ideal.Quotient.mk _ p)).symm.trans hq))
-  have hkill : x₁ * kill₀ p = 0 := by
-    have h0 := congrArg kill₀ hr; rwa [map_mul, map_mul, hx₁, hx₀, zero_mul] at h0
-  rw [hker, RingHom.mem_ker]
-  exact (mem_nonZeroDivisors_iff.mp (mvPolynomial_X_mem_nonZeroDivisors i₁)).1 (kill₀ p) hkill
+  have h := MvPolynomial.isSMulRegular_quotient_span_X_image (R := R) ({0} : Set (Fin (n + 1)))
+    (i := ⟨1, Nat.succ_lt_succ hn⟩)
+    fun h ↦ Nat.one_ne_zero (congrArg Fin.val (Set.mem_singleton_iff.mp h))
+  rwa [Set.image_singleton] at h
 
 private lemma isSMulRegular_map_of_flat {A B : Type*} [CommRing A] [CommRing B]
     {φ : A →+* B} (hφ : φ.Flat) (I : Ideal A) {r : A} (hreg : IsSMulRegular (A ⧸ I) r) :

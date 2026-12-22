@@ -36,8 +36,7 @@ on $\ell^p(\iota)$ and $2$-orthonormal bases from finite Hilbert-space orthonorm
   `PaperLib.NormedSpace.IsFinitePOrthonormalBasis.finrank_eq_card`,
   `PaperLib.NormedSpace.IsFinitePOrthonormalBasis.completeSpace`: algebraic, analytic, and
   dimensional API.
-* `PaperLib.NormedSpace.piLpBasisFun`, `PaperLib.NormedSpace.piLpCoordCLM`,
-  `PaperLib.NormedSpace.isFinitePOrthonormalBasis_piLp`,
+* `PaperLib.NormedSpace.isFinitePOrthonormalBasis_piLp`,
   `PaperLib.InnerProductSpace.isFinitePOrthonormalBasis_orthonormalBasis`: canonical
   $p$-orthonormal bases on $\ell^p(\iota)$ and finite-dimensional Hilbert spaces.
 * `PaperLib.NormedSpace.isFinitePOrthonormalBasis_ell3_finThree`,
@@ -52,6 +51,8 @@ on $\ell^p(\iota)$ and $2$-orthonormal bases from finite Hilbert-space orthonorm
   18 (2003), no. 2–4, 117–126, `doi:10.1023/a:1021364413257`.
 - F. Albiac and N. J. Kalton, *Topics in Banach Space Theory*, 2nd ed., Graduate Texts in
   Mathematics 233, Springer, 2016, `doi:10.1007/978-3-319-31557-7`.
+* K. Mahesh Krishna, *Functional Ghobber-Jaming Uncertainty Principle*, arXiv:2306.01014 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -386,100 +387,37 @@ theorem isFinitePOrthonormalBasis_iff_isPOrthonormalBasis
         _ = ‖c‖ := Θ.symm.norm_map c
         _ = (∑ j : ι, ‖a j‖ ^ p) ^ (1 / p) := by
           rw [lp.norm_eq_tsum_rpow (by rw [hp_toReal]; exact hp_pos), tsum_fintype, hp_toReal]
+          rfl
     exact IsFinitePOrthonormalBasis.mk' hp hspan hbio hnorm
 
 end BasicProperties
 
 section CanonicalExamples
 
-/-- Standard unit basis vectors of `PiLp (ENNReal.ofReal p) (fun _ : ι ↦ 𝕜)`. -/
-def piLpBasisFun (p : ℝ) (𝕜 : Type*) [RCLike 𝕜] (ι : Type*) [DecidableEq ι]
-    (j : ι) : PiLp (ENNReal.ofReal p) (fun _ : ι ↦ 𝕜) :=
-  WithLp.toLp (ENNReal.ofReal p) (Pi.single j (1 : 𝕜))
-
-/-- Definitional unfolding of `piLpBasisFun`. -/
-lemma piLpBasisFun_def (p : ℝ) (𝕜 : Type*) [RCLike 𝕜] (ι : Type*) [DecidableEq ι]
-    (j : ι) :
-    piLpBasisFun p 𝕜 ι j = WithLp.toLp (ENNReal.ofReal p) (Pi.single j (1 : 𝕜)) := by
-  rw [piLpBasisFun]
-
-/-- Coordinate evaluation of `piLpBasisFun`. -/
-@[simp, grind =]
-lemma piLpBasisFun_apply (p : ℝ) (𝕜 : Type*) [RCLike 𝕜] (ι : Type*) [DecidableEq ι]
-    (j k : ι) :
-    piLpBasisFun p 𝕜 ι j k = if k = j then (1 : 𝕜) else 0 := by
-  rw [piLpBasisFun_def, PiLp.toLp_apply, Pi.single_apply]
-
-/-- Coordinate evaluation functionals on `PiLp (ENNReal.ofReal p) (fun _ : ι ↦ 𝕜)`. -/
-def piLpCoordCLM (p : ℝ) [Fact (1 ≤ ENNReal.ofReal p)] (𝕜 : Type*) [RCLike 𝕜]
-    (ι : Type*) [Fintype ι] (j : ι) :
-    StrongDual 𝕜 (PiLp (ENNReal.ofReal p) (fun _ : ι ↦ 𝕜)) :=
-  LinearMap.mkContinuous
-    { toFun := fun x ↦ x j
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl }
-    1
-    fun x ↦ by rw [one_mul]; exact PiLp.norm_apply_le x j
-
-/-- Definitional unfolding of `piLpCoordCLM`. -/
-lemma piLpCoordCLM_def (p : ℝ) [Fact (1 ≤ ENNReal.ofReal p)] (𝕜 : Type*) [RCLike 𝕜]
-    (ι : Type*) [Fintype ι] (j : ι) :
-    piLpCoordCLM p 𝕜 ι j =
-      LinearMap.mkContinuous
-        { toFun := fun x ↦ x j
-          map_add' := fun _ _ ↦ rfl
-          map_smul' := fun _ _ ↦ rfl }
-        1
-        fun x ↦ by rw [one_mul]; exact PiLp.norm_apply_le x j := by
-  rw [piLpCoordCLM]
-
-/-- Evaluation of `piLpCoordCLM` on a vector of `PiLp`. -/
-@[simp, grind =]
-lemma piLpCoordCLM_apply (p : ℝ) [Fact (1 ≤ ENNReal.ofReal p)] (𝕜 : Type*) [RCLike 𝕜]
-    (ι : Type*) [Fintype ι] (j : ι) (x : PiLp (ENNReal.ofReal p) (fun _ : ι ↦ 𝕜)) :
-    piLpCoordCLM p 𝕜 ι j x = x j := by
-  rw [piLpCoordCLM_def]
-  rfl
-
-private lemma sum_mul_ite_eq_self {𝕜 ι : Type*} [CommRing 𝕜] [Fintype ι] [DecidableEq ι]
-    (a : ι → 𝕜) (k : ι) :
-    ∑ j : ι, a j * (if k = j then (1 : 𝕜) else 0) = a k := by
-  have hterm : (fun j : ι ↦ a j * (if k = j then (1 : 𝕜) else 0)) =
-      fun j : ι ↦ if j = k then a k else 0 := by
-    ext j; split_ifs with h1 h2 <;> simp_all
-  rw [hterm, Finset.sum_ite_eq' Finset.univ k (fun _ ↦ a k)]
-  simp
-
-/-- The canonical coordinate pair `(piLpCoordCLM p 𝕜 ι, piLpBasisFun p 𝕜 ι)` is a finite
-$p$-orthonormal basis for `PiLp (ENNReal.ofReal p) (fun _ : ι ↦ 𝕜)` whenever `1 < p`. -/
+/-- The canonical coordinate pair `(PiLp.proj (ENNReal.ofReal p) (fun _ : ι ↦ 𝕜),
+PiLp.basisFun (ENNReal.ofReal p) 𝕜 ι)` is a finite $p$-orthonormal basis for
+`PiLp (ENNReal.ofReal p) (fun _ : ι ↦ 𝕜)` whenever `1 < p`. -/
 theorem isFinitePOrthonormalBasis_piLp {p : ℝ} (hp : 1 < p) [Fact (1 ≤ ENNReal.ofReal p)]
     (𝕜 : Type*) [RCLike 𝕜] (ι : Type*) [Fintype ι] [DecidableEq ι] :
-    IsFinitePOrthonormalBasis p (piLpCoordCLM p 𝕜 ι) (piLpBasisFun p 𝕜 ι) := by
+    IsFinitePOrthonormalBasis p
+      (PiLp.proj (ENNReal.ofReal p) (fun _ : ι ↦ 𝕜))
+      (PiLp.basisFun (ENNReal.ofReal p) 𝕜 ι) := by
   have hp_pos : 0 < p := lt_trans zero_lt_one hp
   have hp_toReal : (ENNReal.ofReal p).toReal = p := ENNReal.toReal_ofReal hp_pos.le
-  have hspan : Submodule.span 𝕜 (Set.range (piLpBasisFun p 𝕜 ι)) = ⊤ := by
-    rw [eq_top_iff]
-    intro x _
-    have hx : x = ∑ j : ι, x j • piLpBasisFun p 𝕜 ι j := by
-      ext k
-      simp only [WithLp.ofLp_sum, WithLp.ofLp_smul, Finset.sum_apply, Pi.smul_apply,
-        smul_eq_mul, piLpBasisFun_apply]
-      exact (sum_mul_ite_eq_self (fun j ↦ x j) k).symm
-    rw [hx]
-    exact Submodule.sum_mem _ fun j _ ↦
-      Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_range_self j))
-  have hbio : ∀ j k : ι, piLpCoordCLM p 𝕜 ι j (piLpBasisFun p 𝕜 ι k) =
-      if j = k then 1 else 0 := by
+  have hspan : Submodule.span 𝕜 (Set.range (PiLp.basisFun (ENNReal.ofReal p) 𝕜 ι)) = ⊤ :=
+    (PiLp.basisFun (ENNReal.ofReal p) 𝕜 ι).span_eq
+  have hbio : ∀ j k : ι,
+      PiLp.proj (𝕜 := 𝕜) (ENNReal.ofReal p) (fun _ : ι ↦ 𝕜) j
+        (PiLp.basisFun (ENNReal.ofReal p) 𝕜 ι k) = if j = k then 1 else 0 := by
     intro j k
-    simp only [piLpCoordCLM_apply, piLpBasisFun_apply]
-  have hnorm : ∀ a : ι → 𝕜, ‖∑ j : ι, a j • piLpBasisFun p 𝕜 ι j‖ =
+    simp only [PiLp.proj_apply, PiLp.basisFun_apply, PiLp.single_apply]
+  have hnorm : ∀ a : ι → 𝕜, ‖∑ j : ι, a j • PiLp.basisFun (ENNReal.ofReal p) 𝕜 ι j‖ =
       (∑ j : ι, ‖a j‖ ^ p) ^ (1 / p) := by
     intro a
-    have htoLp : ∑ j : ι, a j • piLpBasisFun p 𝕜 ι j = WithLp.toLp (ENNReal.ofReal p) a := by
-      ext k
-      simp only [WithLp.ofLp_sum, WithLp.ofLp_smul, Finset.sum_apply, Pi.smul_apply,
-        smul_eq_mul, piLpBasisFun_apply]
-      exact sum_mul_ite_eq_self a k
+    have htoLp : ∑ j : ι, a j • PiLp.basisFun (ENNReal.ofReal p) 𝕜 ι j =
+        WithLp.toLp (ENNReal.ofReal p) a := by
+      simpa only [PiLp.basisFun_repr, WithLp.ofLp_toLp] using
+        (PiLp.basisFun (ENNReal.ofReal p) 𝕜 ι).sum_repr (WithLp.toLp (ENNReal.ofReal p) a)
     rw [htoLp, PiLp.norm_eq_sum (by rw [hp_toReal]; exact hp_pos), hp_toReal]
   exact IsFinitePOrthonormalBasis.mk' hp hspan hbio hnorm
 
@@ -492,7 +430,8 @@ $3$-orthonormal basis. -/
 theorem isFinitePOrthonormalBasis_ell3_finThree :
     ∃ (p : ℝ) (_ : Fact (1 ≤ ENNReal.ofReal p)),
       IsFinitePOrthonormalBasis p
-        (piLpCoordCLM p ℝ (Fin 3)) (piLpBasisFun p ℝ (Fin 3)) := by
+        (PiLp.proj (ENNReal.ofReal p) (fun _ : Fin 3 ↦ ℝ))
+        (PiLp.basisFun (ENNReal.ofReal p) ℝ (Fin 3)) := by
   let _ : Fact (1 ≤ ENNReal.ofReal 3) := ⟨ENNReal.one_le_ofReal.mpr (by norm_num)⟩
   exact ⟨3, inferInstance, isFinitePOrthonormalBasis_piLp (by norm_num) ℝ (Fin 3)⟩
 

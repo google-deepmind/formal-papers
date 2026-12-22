@@ -99,7 +99,7 @@ private lemma vec3_eq_sum_single (v : Vec3) : v = ∑ i : Fin 3, v i • single 
 private lemma inner_fderiv_sub_swap_eq_inner_curl3D_cross
     {A : Vec3 → Vec3} {y : Vec3} (hA : DifferentiableAt ℝ A y) (u v : Vec3) :
     ⟪fderiv ℝ A y u, v⟫_ℝ - ⟪fderiv ℝ A y v, u⟫_ℝ =
-      ⟪curl3D A y, cross3D u v⟫_ℝ := by
+      ⟪curl3D A y, euclideanCrossProduct u v⟫_ℝ := by
   have hexpand : ∀ a b : Vec3, ⟪fderiv ℝ A y a, b⟫_ℝ =
       ∑ j : Fin 3, ∑ i : Fin 3, a i * b j * fderiv ℝ (fun z ↦ A z j) y (single i 1) := by
     intro a b
@@ -109,15 +109,16 @@ private lemma inner_fderiv_sub_swap_eq_inner_curl3D_cross
     exact Finset.sum_comm
   rw [hexpand u v, hexpand v u, PiLp.inner_apply]
   simp only [Fin.sum_univ_three, RCLike.inner_apply, conj_trivial, curl3D_apply_zero,
-    curl3D_apply_one, curl3D_apply_two, partialDeriv3D_apply, basisVec3D_def,
-    cross3D_apply_zero, cross3D_apply_one, cross3D_apply_two]
+    curl3D_apply_one, curl3D_apply_two, TauCeti.coordinateDeriv_singleton,
+    euclideanCrossProduct_apply_zero, euclideanCrossProduct_apply_one,
+    euclideanCrossProduct_apply_two]
   ring
 
 private lemma extDeriv_pullbackInnerForm_pair {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {A : Vec3 → Vec3} {σ : E → Vec3} {x : E}
     (hA : ContDiffAt ℝ 1 A (σ x)) (hσ : ContDiffAt ℝ 2 σ x) (u v : E) :
     extDeriv (pullbackInnerForm A σ) x ![u, v] =
-      ⟪curl3D A (σ x), cross3D (fderiv ℝ σ x u) (fderiv ℝ σ x v)⟫_ℝ := by
+      ⟪curl3D A (σ x), euclideanCrossProduct (fderiv ℝ σ x u) (fderiv ℝ σ x v)⟫_ℝ := by
   have hω_diff : DifferentiableAt ℝ (pullbackInnerForm A σ) x :=
     (contDiffAt_pullbackInnerForm hA hσ).differentiableAt one_ne_zero
   have hσ_diff : DifferentiableAt ℝ σ x := hσ.differentiableAt two_ne_zero
@@ -195,14 +196,14 @@ private lemma fderiv_sphereChartVec3_zero_one (a θ φ : ℝ) :
   exact h2.unique h1
 
 private lemma cross_sphereChartVec3_basis (a θ φ : ℝ) :
-    cross3D (WithLp.toLp 2 (coordBasisTheta a θ φ))
+    euclideanCrossProduct (WithLp.toLp 2 (coordBasisTheta a θ φ))
       (WithLp.toLp 2 (coordBasisPhi a θ φ)) =
       -(a ^ 2 * Real.cos θ) • WithLp.toLp 2 (unitNormal θ φ) := by
   have hsc : Real.sin φ ^ 2 + Real.cos φ ^ 2 = 1 := Real.sin_sq_add_cos_sq φ
   ext i; fin_cases i <;>
-    simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, cross3D_apply_zero,
-      cross3D_apply_one, cross3D_apply_two, coordBasisTheta_def, coordBasisPhi_def,
-      unitNormal_def, Matrix.cons_val, PiLp.smul_apply, smul_eq_mul]
+    simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, euclideanCrossProduct_apply_zero,
+      euclideanCrossProduct_apply_one, euclideanCrossProduct_apply_two, coordBasisTheta_def,
+      coordBasisPhi_def, unitNormal_def, Matrix.cons_val, PiLp.smul_apply, smul_eq_mul]
   · ring
   · ring
   · calc
@@ -244,7 +245,7 @@ theorem extDeriv_surfacePullbackOneForm {A : Vec3 → Vec3} {σ : ℝ × ℝ →
     (hA : ContDiffAt ℝ 1 A (σ z)) (hσ : ContDiffAt ℝ 2 σ z) :
     extDeriv (surfacePullbackOneForm A σ) z ![(1, 0), (0, 1)] =
       ⟪curl3D A (σ z),
-        cross3D (fderiv ℝ σ z (1, 0)) (fderiv ℝ σ z (0, 1))⟫_ℝ :=
+        euclideanCrossProduct (fderiv ℝ σ z (1, 0)) (fderiv ℝ σ z (0, 1))⟫_ℝ :=
   extDeriv_pullbackInnerForm_pair hA hσ (1, 0) (0, 1)
 
 end ParametricPullback
@@ -263,7 +264,7 @@ theorem integral2_vecCurl_cross_eq_boundary
       ContDiffAt ℝ 1 A (σ z) ∧ ContDiffAt ℝ 2 σ z) :
     (∫ s in a₁..b₁, ∫ t in a₂..b₂,
       ⟪curl3D A (σ (s, t)),
-        cross3D (fderiv ℝ σ (s, t) (1, 0)) (fderiv ℝ σ (s, t) (0, 1))⟫_ℝ) =
+        euclideanCrossProduct (fderiv ℝ σ (s, t) (1, 0)) (fderiv ℝ σ (s, t) (0, 1))⟫_ℝ) =
       ((∫ t in a₂..b₂, ⟪A (σ (b₁, t)), fderiv ℝ σ (b₁, t) (0, 1)⟫_ℝ) -
         ∫ t in a₂..b₂, ⟪A (σ (a₁, t)), fderiv ℝ σ (a₁, t) (0, 1)⟫_ℝ) -
       ((∫ s in a₁..b₁, ⟪A (σ (s, b₂)), fderiv ℝ σ (s, b₂) (1, 0)⟫_ℝ) -
@@ -277,7 +278,7 @@ theorem integral2_vecCurl_cross_eq_boundary
       extDeriv (surfacePullbackOneForm A σ) (s, t) ![(1, 0), (0, 1)]) =
       ∫ s in a₁..b₁, ∫ t in a₂..b₂,
         ⟪curl3D A (σ (s, t)),
-          cross3D (fderiv ℝ σ (s, t) (1, 0)) (fderiv ℝ σ (s, t) (0, 1))⟫_ℝ := by
+          euclideanCrossProduct (fderiv ℝ σ (s, t) (1, 0)) (fderiv ℝ σ (s, t) (0, 1))⟫_ℝ := by
     refine intervalIntegral.integral_congr fun s hs ↦
       intervalIntegral.integral_congr fun t ht ↦ ?_
     exact extDeriv_surfacePullbackOneForm (hreg (s, t) ⟨hs, ht⟩).1 (hreg (s, t) ⟨hs, ht⟩).2
@@ -297,7 +298,7 @@ theorem integral_sub_integral_eq_flux_of_homotopy
       (∫ s in a₁..b₁, ⟪A (σ (s, a₂)), fderiv ℝ (fun u ↦ σ (u, a₂)) s 1⟫_ℝ) =
       ∫ s in a₁..b₁, ∫ t in a₂..b₂,
         ⟪curl3D A (σ (s, t)),
-          cross3D (fderiv ℝ σ (s, t) (0, 1)) (fderiv ℝ σ (s, t) (1, 0))⟫_ℝ := by
+          euclideanCrossProduct (fderiv ℝ σ (s, t) (0, 1)) (fderiv ℝ σ (s, t) (1, 0))⟫_ℝ := by
   have hrect := integral2_vecCurl_cross_eq_boundary hreg
   have hb₁_zero : (∫ t in a₂..b₂, ⟪A (σ (b₁, t)), fderiv ℝ σ (b₁, t) (0, 1)⟫_ℝ) = 0 := by
     have h0 : ∀ t ∈ Set.uIcc a₂ b₂, ⟪A (σ (b₁, t)), fderiv ℝ σ (b₁, t) (0, 1)⟫_ℝ = 0 :=
@@ -322,15 +323,15 @@ theorem integral_sub_integral_eq_flux_of_homotopy
     rw [hfn, fderiv_apply_one_eq_deriv, hcomp.deriv]
   have hswap : -(∫ s in a₁..b₁, ∫ t in a₂..b₂,
       ⟪curl3D A (σ (s, t)),
-        cross3D (fderiv ℝ σ (s, t) (1, 0)) (fderiv ℝ σ (s, t) (0, 1))⟫_ℝ) =
+        euclideanCrossProduct (fderiv ℝ σ (s, t) (1, 0)) (fderiv ℝ σ (s, t) (0, 1))⟫_ℝ) =
       ∫ s in a₁..b₁, ∫ t in a₂..b₂,
         ⟪curl3D A (σ (s, t)),
-          cross3D (fderiv ℝ σ (s, t) (0, 1)) (fderiv ℝ σ (s, t) (1, 0))⟫_ℝ := by
+          euclideanCrossProduct (fderiv ℝ σ (s, t) (0, 1)) (fderiv ℝ σ (s, t) (1, 0))⟫_ℝ := by
     rw [← intervalIntegral.integral_neg]
     refine intervalIntegral.integral_congr fun s _ ↦ ?_
     rw [← intervalIntegral.integral_neg]
     refine intervalIntegral.integral_congr fun t _ ↦ ?_
-    rw [← inner_neg_right, cross3D_anticomm, neg_neg]
+    rw [← inner_neg_right, euclideanCrossProduct_anticomm, neg_neg]
   rw [hslice b₂ Set.right_mem_uIcc, hslice a₂ Set.left_mem_uIcc, ← hswap]
   rw [hb₁_zero, ha₁_zero, sub_zero, zero_sub] at hrect
   linarith
@@ -419,7 +420,7 @@ theorem shiftedSphericalZone_stokes
       innerSL_apply_apply]
   have hlhs : (∫ θ in θ₁..θ₂, ∫ φ in (0 : ℝ)..(2 * Real.pi),
       ⟪curl3D A (σ (θ, φ)),
-        cross3D (fderiv ℝ σ (θ, φ) (1, 0)) (fderiv ℝ σ (θ, φ) (0, 1))⟫_ℝ) =
+        euclideanCrossProduct (fderiv ℝ σ (θ, φ) (1, 0)) (fderiv ℝ σ (θ, φ) (0, 1))⟫_ℝ) =
       -(∫ θ in θ₁..θ₂, ∫ φ in (0 : ℝ)..(2 * Real.pi),
         ⟪curl3D A (c + WithLp.toLp 2 (Geometry.Sphere.spherePoint a θ φ)),
           WithLp.toLp 2 (Geometry.Sphere.unitNormal θ φ)⟫_ℝ * (a ^ 2 * Real.cos θ)) := by
@@ -556,7 +557,7 @@ theorem extDeriv_complexPullbackOneForm {A : Vec3 → Vec3} {σ : ℂ → Vec3} 
     (hA : ContDiffAt ℝ 1 A (σ w)) (hσ : ContDiffAt ℝ 2 σ w) :
     extDeriv (complexPullbackOneForm A σ) w ![1, I] =
       ⟪curl3D A (σ w),
-        cross3D (fderiv ℝ σ w 1) (fderiv ℝ σ w I)⟫_ℝ :=
+        euclideanCrossProduct (fderiv ℝ σ w 1) (fderiv ℝ σ w I)⟫_ℝ :=
   extDeriv_pullbackInnerForm_pair hA hσ 1 I
 
 /-- **Planar-immersed annular Kelvin–Stokes theorem.** For $0 \le r_1 \le r_0$ and a $C^2$
@@ -570,7 +571,8 @@ theorem annulus_vecCurl_eq_boundary
     (hreg : ∀ w ∈ {w : ℂ | r₁ ≤ ‖w‖ ∧ ‖w‖ ≤ r₀},
       ContDiffAt ℝ 1 A (σ w) ∧ ContDiffAt ℝ 2 σ w) :
     (∫ w in {w : ℂ | r₁ ≤ ‖w‖ ∧ ‖w‖ ≤ r₀},
-      ⟪curl3D A (σ w), cross3D (fderiv ℝ σ w 1) (fderiv ℝ σ w I)⟫_ℝ) =
+      ⟪curl3D A (σ w),
+        euclideanCrossProduct (fderiv ℝ σ w 1) (fderiv ℝ σ w I)⟫_ℝ) =
       (∫ θ in (-Real.pi)..Real.pi,
         ⟪A (σ (circleMap 0 r₀ θ)),
           fderiv ℝ σ (circleMap 0 r₀ θ) (circleMap 0 r₀ θ * I)⟫_ℝ) -
@@ -587,7 +589,8 @@ theorem annulus_vecCurl_eq_boundary
   have hcongr : (∫ w in {w : ℂ | r₁ ≤ ‖w‖ ∧ ‖w‖ ≤ r₀},
       extDeriv (complexPullbackOneForm A σ) w ![1, I]) =
       ∫ w in {w : ℂ | r₁ ≤ ‖w‖ ∧ ‖w‖ ≤ r₀},
-        ⟪curl3D A (σ w), cross3D (fderiv ℝ σ w 1) (fderiv ℝ σ w I)⟫_ℝ :=
+        ⟪curl3D A (σ w),
+          euclideanCrossProduct (fderiv ℝ σ w 1) (fderiv ℝ σ w I)⟫_ℝ :=
     setIntegral_congr_fun
       ((isClosed_le continuous_const continuous_norm).measurableSet.inter
         (isClosed_le continuous_norm continuous_const).measurableSet)

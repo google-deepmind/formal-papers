@@ -35,9 +35,15 @@ exact connectedness criteria, and minimal `4`-vertex separation and realization 
   `SimpleGraph.connected_thresholdBagGraph_true_iff`,
   `SimpleGraph.isCograph_and_c4Free_not_isThresholdGraph_twoK2Graph`,
   `SimpleGraph.diamondGraphIsoThresholdSeqGraph`, `SimpleGraph.diamondGraphIsoThresholdBagGraph`
+
+## References
+
+* Luiz Emilio Allem, Carlos Hoppen, João Lazzarin, Lucas Siviero Sibemberg, Fernando Colman
+  Tura, *The minimum number of distinct eigenvalues of a threshold graph is at most $4$*,
+  arXiv:2505.13024 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace SimpleGraph
 
@@ -234,7 +240,7 @@ section CreationSequenceAndBags
 
 /-- The creation-sequence threshold graph on `Fin n` associated to `b : Fin n → Bool`: distinct
 vertices `u ≠ v` are adjacent if and only if `b (max u v) = true`. -/
-def thresholdSeqGraph {n : ℕ} (b : Fin n → Bool) : SimpleGraph (Fin n) where
+@[expose] def thresholdSeqGraph {n : ℕ} (b : Fin n → Bool) : SimpleGraph (Fin n) where
   Adj u v := u ≠ v ∧ b (max u v) = true
   symm := ⟨fun u v h ↦ ⟨h.1.symm, max_comm u v ▸ h.2⟩⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
@@ -304,7 +310,7 @@ theorem compl_thresholdSeqGraph {n : ℕ} (b : Fin n → Bool) :
 
 /-- Alternating bag-type parity at `0`-indexed bag `i : ℕ`: `true` encodes a clique-join (`⊗`) bag
 and `false` encodes an independent-union (`∪`) bag, starting with `startJoin` at `i = 0`. -/
-def thresholdBagType (startJoin : Bool) (i : ℕ) : Bool :=
+@[expose] def thresholdBagType (startJoin : Bool) (i : ℕ) : Bool :=
   if i % 2 = 0 then startJoin else !startJoin
 
 /-- Definitional expansion of `SimpleGraph.thresholdBagType`. -/
@@ -342,7 +348,7 @@ theorem not_thresholdBagType (startJoin : Bool) (i : ℕ) :
 
 /-- The alternating bag threshold graph on `Σ i : Fin r, Fin (a i)` with initial bag flag
 `startJoin : Bool` and bag sizes `a : Fin r → ℕ`. -/
-def thresholdBagGraph {r : ℕ} (startJoin : Bool) (a : Fin r → ℕ) :
+@[expose] def thresholdBagGraph {r : ℕ} (startJoin : Bool) (a : Fin r → ℕ) :
     SimpleGraph (Σ i : Fin r, Fin (a i)) where
   Adj u v := u ≠ v ∧ thresholdBagType startJoin (max u.1 v.1).val = true
   symm := ⟨fun u v h ↦ ⟨h.1.symm, max_comm u.1 v.1 ▸ h.2⟩⟩
@@ -388,7 +394,7 @@ theorem compl_thresholdBagGraph {r : ℕ} (startJoin : Bool) (a : Fin r → ℕ)
 
 /-- Canonical equivalence splitting `Σ i : Fin (r + 1), Fin (a i)` into the first `r` bags and the
 last bag `Fin (a (Fin.last r))`. -/
-def thresholdBagSuccEquiv {r : ℕ} (a : Fin (r + 1) → ℕ) :
+@[expose] def thresholdBagSuccEquiv {r : ℕ} (a : Fin (r + 1) → ℕ) :
     (Σ i : Fin (r + 1), Fin (a i)) ≃
       (Σ i : Fin r, Fin ((a ∘ Fin.castSucc) i)) ⊕ Fin (a (Fin.last r)) where
   toFun u := Fin.lastCases (motive := fun i ↦ Fin (a i) → _)
@@ -417,7 +423,7 @@ def thresholdBagSuccEquiv {r : ℕ} (a : Fin (r + 1) → ℕ) :
 
 /-- Last-bag cotree decomposition when `thresholdBagType startJoin r = false`: peeling the last
 independent bag splits `thresholdBagGraph startJoin a` as a disjoint sum with `⊥`. -/
-def thresholdBagGraphSuccIsoSumBot {r : ℕ} {startJoin : Bool} (a : Fin (r + 1) → ℕ)
+@[expose] def thresholdBagGraphSuccIsoSumBot {r : ℕ} {startJoin : Bool} (a : Fin (r + 1) → ℕ)
     (htype : thresholdBagType startJoin r = false) :
     thresholdBagGraph startJoin a ≃g
       thresholdBagGraph startJoin (a ∘ Fin.castSucc) ⊕g
@@ -462,7 +468,7 @@ def thresholdBagGraphSuccIsoSumBot {r : ℕ} {startJoin : Bool} (a : Fin (r + 1)
 
 /-- Last-bag cotree decomposition when `thresholdBagType startJoin r = true`: peeling the last
 clique-join bag splits `thresholdBagGraph startJoin a` as a complete join with `⊤`. -/
-def thresholdBagGraphSuccIsoJoinTop {r : ℕ} {startJoin : Bool} (a : Fin (r + 1) → ℕ)
+@[expose] def thresholdBagGraphSuccIsoJoinTop {r : ℕ} {startJoin : Bool} (a : Fin (r + 1) → ℕ)
     (htype : thresholdBagType startJoin r = true) :
     thresholdBagGraph startJoin a ≃g
       (thresholdBagGraph startJoin (a ∘ Fin.castSucc)).join
@@ -632,8 +638,8 @@ private lemma exists_iso_thresholdSeqGraph_aux :
           (∃ v : T, ∀ u : T, u ≠ v → ((H.induce U).induce T).Adj v u) := fun T hT ↦ by
       rcases hextr (Subtype.val '' T) (hT.image _) with ⟨⟨_, ⟨v, hvT, rfl⟩⟩, hv⟩ |
           ⟨⟨_, ⟨v, hvT, rfl⟩⟩, hv⟩
-      · exact .inl ⟨⟨v, hvT⟩, fun ⟨u, huT⟩ hadj ↦ hv ⟨u.1, u, huT, rfl⟩ hadj⟩
-      · exact .inr ⟨⟨v, hvT⟩, fun ⟨u, huT⟩ hne ↦ hv ⟨u.1, u, huT, rfl⟩ fun hval ↦
+      · exact .inl ⟨⟨v, hvT⟩, fun ⟨u, huT⟩ hadj ↦ hv ⟨u.val, u, huT, rfl⟩ hadj⟩
+      · exact .inr ⟨⟨v, hvT⟩, fun ⟨u, huT⟩ hne ↦ hv ⟨u.val, u, huT, rfl⟩ fun hval ↦
           hne (Subtype.ext (Subtype.ext (Subtype.mk.inj hval)))⟩
     obtain ⟨b', hb'0, ⟨e'⟩⟩ :=
       exists_iso_thresholdSeqGraph_aux (m + 1) (H.induce U) (by omega) hextrU
@@ -892,7 +898,7 @@ theorem isSplit_and_c4Free_twoK2Free_not_isThresholdGraph_pathGraph_four :
     isSplit_pathGraph_four.isEmpty_twoK2Graph_embedding, not_isThresholdGraph_pathGraph_four⟩
 
 /-- Explicit isomorphism `diamondGraph ≃g thresholdSeqGraph ![false, false, true, true]`. -/
-def diamondGraphIsoThresholdSeqGraph :
+@[expose] def diamondGraphIsoThresholdSeqGraph :
     diamondGraph ≃g thresholdSeqGraph ![false, false, true, true] where
   toFun | 0 => 0 | 1 => 2 | 2 => 3 | 3 => 1
   invFun | 0 => 0 | 1 => 3 | 2 => 1 | 3 => 2
@@ -911,6 +917,7 @@ def diamondGraphIsoThresholdSeqGraph :
   fin_cases u <;> rfl
 
 /-- Explicit isomorphism identifying `diamondGraph` with `thresholdBagGraph false ![2, 2]`. -/
+@[expose]
 def diamondGraphIsoThresholdBagGraph : diamondGraph ≃g thresholdBagGraph false ![2, 2] where
   toFun | 0 => ⟨0, ⟨0, by decide⟩⟩ | 1 => ⟨1, ⟨0, by decide⟩⟩
         | 2 => ⟨1, ⟨1, by decide⟩⟩ | 3 => ⟨0, ⟨1, by decide⟩⟩

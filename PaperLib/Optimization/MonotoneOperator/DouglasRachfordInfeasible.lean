@@ -30,6 +30,12 @@ concrete non-vacuity witnesses in $\mathbb{R}^2$.
 - Non-vacuity & sharpness witnesses:
   `MonotoneOperator.feasible_square_pair_witness_finTwo`,
   `MonotoneOperator.disjoint_square_pair_witness_finTwo`.
+
+## References
+
+* Panagiotis D. Grontas, Anastasios Tsiamis, John Lygeros, *Operator Splitting for Convex
+  Constrained Markov Decision Processes*, arXiv:2412.14002 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section

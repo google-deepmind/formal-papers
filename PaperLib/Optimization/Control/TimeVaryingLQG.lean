@@ -1,6 +1,7 @@
 module
 
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
@@ -51,6 +52,12 @@ Reusable foundations for discrete-time finite-horizon time-varying linear-quadra
   `Optimization.purifiedToOutputPolicy_outputToPurifiedGain`,
   `Optimization.purifiedToOutputPolicy_traj_eq`, `Optimization.purifiedToOutputPolicy_cost_eq`,
   `Optimization.exists_purifiedToOutputPolicy_bijection_fin_one`.
+
+## References
+
+* Alain Schöbi, Nicolas Lanzetti, Florian Dörfler, Raffaello D'Andrea, Antonio Terpin,
+  *Distributionally Robust Linear Quadratic Gaussian Regulator with Stationary Distributions*,
+  arXiv:2410.22826 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,7 +81,7 @@ def tvStateRollout (A : Fin T → Matrix n n ℝ) (B : Fin T → Matrix n m ℝ)
     (fun k ih hk ↦
       let s : Fin T := ⟨k, hk⟩
       A s *ᵥ ih (Nat.le_of_succ_le hk) + B s *ᵥ u s + v s)
-    t.1 (Nat.le_of_lt_succ t.2)
+    t.val (Nat.le_of_lt_succ t.isLt)
 
 /-- Definitional recursion characterization of `tvStateRollout`. -/
 lemma tvStateRollout_def (A : Fin T → Matrix n n ℝ) (B : Fin T → Matrix n m ℝ)
@@ -84,7 +91,7 @@ lemma tvStateRollout_def (A : Fin T → Matrix n n ℝ) (B : Fin T → Matrix n 
         (fun k ih hk ↦
           let s : Fin T := ⟨k, hk⟩
           A s *ᵥ ih (Nat.le_of_succ_le hk) + B s *ᵥ u s + v s)
-        t.1 (Nat.le_of_lt_succ t.2) := by
+        t.val (Nat.le_of_lt_succ t.isLt) := by
   rw [tvStateRollout]
 
 /-- Initial state `tvStateRollout A B x₀ u v 0 = x₀`. -/
@@ -149,13 +156,13 @@ private lemma closedLoopPrefix_congr (A : Fin T → Matrix n n ℝ) (B : Fin T �
     {k₁ k₂ : ℕ} (hk : k₁ = k₂) (hk₁ : k₁ ≤ T) (hk₂ : k₂ ≤ T) :
     (∀ s : Fin (k₁ + 1),
       (closedLoopPrefix A B C π x₀ v w k₁ hk₁).1 s =
-        (closedLoopPrefix A B C π x₀ v w k₂ hk₂).1 ⟨s.1, by omega⟩) ∧
+        (closedLoopPrefix A B C π x₀ v w k₂ hk₂).1 ⟨s.val, by omega⟩) ∧
     (∀ τ : Fin k₁,
       (closedLoopPrefix A B C π x₀ v w k₁ hk₁).2.1 τ =
-        (closedLoopPrefix A B C π x₀ v w k₂ hk₂).2.1 ⟨τ.1, by omega⟩) ∧
+        (closedLoopPrefix A B C π x₀ v w k₂ hk₂).2.1 ⟨τ.val, by omega⟩) ∧
     (∀ τ : Fin k₁,
       (closedLoopPrefix A B C π x₀ v w k₁ hk₁).2.2 τ =
-        (closedLoopPrefix A B C π x₀ v w k₂ hk₂).2.2 ⟨τ.1, by omega⟩) := by
+        (closedLoopPrefix A B C π x₀ v w k₂ hk₂).2.2 ⟨τ.val, by omega⟩) := by
   subst hk
   exact ⟨fun _ ↦ rfl, fun _ ↦ rfl, fun _ ↦ rfl⟩
 
@@ -165,13 +172,13 @@ private lemma closedLoopPrefix_eq (A : Fin T → Matrix n n ℝ) (B : Fin T → 
     ∀ (k : ℕ) (hk : k ≤ T),
       (∀ s : Fin (k + 1),
         (closedLoopPrefix A B C π x₀ v w k hk).1 s =
-          (closedLoopTraj A B C π x₀ v w).1 ⟨s.1, by omega⟩) ∧
+          (closedLoopTraj A B C π x₀ v w).1 ⟨s.val, by omega⟩) ∧
       (∀ τ : Fin k,
         (closedLoopPrefix A B C π x₀ v w k hk).2.1 τ =
-          (closedLoopTraj A B C π x₀ v w).2.1 ⟨τ.1, by omega⟩) ∧
+          (closedLoopTraj A B C π x₀ v w).2.1 ⟨τ.val, by omega⟩) ∧
       (∀ τ : Fin k,
         (closedLoopPrefix A B C π x₀ v w k hk).2.2 τ =
-          (closedLoopTraj A B C π x₀ v w).2.2 ⟨τ.1, by omega⟩) := by
+          (closedLoopTraj A B C π x₀ v w).2.2 ⟨τ.val, by omega⟩) := by
   suffices hstep : ∀ (k : ℕ) (hk : k + 1 ≤ T),
       (∀ s : Fin (k + 1),
         (closedLoopPrefix A B C π x₀ v w k (Nat.le_of_succ_le hk)).1 s =
@@ -185,13 +192,13 @@ private lemma closedLoopPrefix_eq (A : Fin T → Matrix n n ℝ) (B : Fin T → 
     suffices hdiff : ∀ (d k : ℕ) (hk : k + d ≤ T),
         (∀ s : Fin (k + 1),
           (closedLoopPrefix A B C π x₀ v w k (by omega)).1 s =
-            (closedLoopPrefix A B C π x₀ v w (k + d) hk).1 ⟨s.1, by omega⟩) ∧
+            (closedLoopPrefix A B C π x₀ v w (k + d) hk).1 ⟨s.val, by omega⟩) ∧
         (∀ τ : Fin k,
           (closedLoopPrefix A B C π x₀ v w k (by omega)).2.1 τ =
-            (closedLoopPrefix A B C π x₀ v w (k + d) hk).2.1 ⟨τ.1, by omega⟩) ∧
+            (closedLoopPrefix A B C π x₀ v w (k + d) hk).2.1 ⟨τ.val, by omega⟩) ∧
         (∀ τ : Fin k,
           (closedLoopPrefix A B C π x₀ v w k (by omega)).2.2 τ =
-            (closedLoopPrefix A B C π x₀ v w (k + d) hk).2.2 ⟨τ.1, by omega⟩) by
+            (closedLoopPrefix A B C π x₀ v w (k + d) hk).2.2 ⟨τ.val, by omega⟩) by
       intro k hk
       obtain ⟨hx, hu, hy⟩ := hdiff (T - k) k (by omega)
       obtain ⟨cx, cu, cy⟩ := closedLoopPrefix_congr A B C π x₀ v w (Nat.add_sub_of_le hk)
@@ -207,9 +214,9 @@ private lemma closedLoopPrefix_eq (A : Fin T → Matrix n n ℝ) (B : Fin T → 
         obtain ⟨ihx, ihu, ihy⟩ := ih k (by omega)
         obtain ⟨sx, su, sy⟩ := hstep (k + d) (by omega)
         refine ⟨fun s ↦ ?_, fun τ ↦ ?_, fun τ ↦ ?_⟩
-        · exact (ihx s).trans (sx ⟨s.1, by omega⟩)
-        · exact (ihu τ).trans (su ⟨τ.1, by omega⟩)
-        · exact (ihy τ).trans (sy ⟨τ.1, by omega⟩)
+        · exact (ihx s).trans (sx ⟨s.val, by omega⟩)
+        · exact (ihu τ).trans (su ⟨τ.val, by omega⟩)
+        · exact (ihy τ).trans (sy ⟨τ.val, by omega⟩)
   intro k hk
   refine ⟨fun s ↦ ?_, fun τ ↦ ?_, fun τ ↦ ?_⟩
   · simp [closedLoopPrefix, Fin.snoc_castSucc]
@@ -230,15 +237,16 @@ private lemma closedLoopPrefix_eq (A : Fin T → Matrix n n ℝ) (B : Fin T → 
     (x₀ : n → ℝ) (v : Fin T → n → ℝ) (w : Fin T → p → ℝ) (t : Fin T) :
     (closedLoopTraj A B C π x₀ v w).2.2 t =
       C t *ᵥ (closedLoopTraj A B C π x₀ v w).1 t.castSucc + w t := by
-  have hy := (closedLoopPrefix_eq A B C π x₀ v w (t.1 + 1) (Nat.succ_le_of_lt t.2)).2.2
-    (Fin.last t.1)
-  have hx := (closedLoopPrefix_eq A B C π x₀ v w t.1 (Nat.le_of_lt t.2)).1 (Fin.last t.1)
-  have hlast : (closedLoopPrefix A B C π x₀ v w (t.1 + 1) (Nat.succ_le_of_lt t.2)).2.2
-      (Fin.last t.1) =
-    C t *ᵥ (closedLoopPrefix A B C π x₀ v w t.1 (Nat.le_of_lt t.2)).1 (Fin.last t.1) + w t := by
+  have hy := (closedLoopPrefix_eq A B C π x₀ v w (t.val + 1) (Nat.succ_le_of_lt t.isLt)).2.2
+    (Fin.last t.val)
+  have hx := (closedLoopPrefix_eq A B C π x₀ v w t.val (Nat.le_of_lt t.isLt)).1 (Fin.last t.val)
+  have hlast : (closedLoopPrefix A B C π x₀ v w (t.val + 1) (Nat.succ_le_of_lt t.isLt)).2.2
+      (Fin.last t.val) =
+    C t *ᵥ (closedLoopPrefix A B C π x₀ v w t.val (Nat.le_of_lt t.isLt)).1 (Fin.last t.val) +
+        w t := by
     simp [Fin.snoc_last]
-  have ht1 : (⟨(Fin.last t.1).1, by omega⟩ : Fin T) = t := Fin.ext rfl
-  have ht2 : (⟨(Fin.last t.1).1, by omega⟩ : Fin (T + 1)) = t.castSucc := Fin.ext rfl
+  have ht1 : (⟨(Fin.last t.val).val, by omega⟩ : Fin T) = t := Fin.ext rfl
+  have ht2 : (⟨(Fin.last t.val).val, by omega⟩ : Fin (T + 1)) = t.castSucc := Fin.ext rfl
   rw [ht1] at hy; rw [ht2] at hx
   rw [← hy, hlast, hx]
 
@@ -248,16 +256,16 @@ private lemma closedLoopPrefix_eq (A : Fin T → Matrix n n ℝ) (B : Fin T → 
     (x₀ : n → ℝ) (v : Fin T → n → ℝ) (w : Fin T → p → ℝ) (t : Fin T) :
     (closedLoopTraj A B C π x₀ v w).2.1 t =
       π t (fun τ : Fin (t + 1) ↦
-        (closedLoopTraj A B C π x₀ v w).2.2 ⟨τ.1, by omega⟩) := by
-  have hu := (closedLoopPrefix_eq A B C π x₀ v w (t.1 + 1) (Nat.succ_le_of_lt t.2)).2.1
-    (Fin.last t.1)
-  have hy := (closedLoopPrefix_eq A B C π x₀ v w (t.1 + 1) (Nat.succ_le_of_lt t.2)).2.2
-  have hlast : (closedLoopPrefix A B C π x₀ v w (t.1 + 1) (Nat.succ_le_of_lt t.2)).2.1
-      (Fin.last t.1) =
-    π t (fun τ : Fin (t.1 + 1) ↦
-      (closedLoopPrefix A B C π x₀ v w (t.1 + 1) (Nat.succ_le_of_lt t.2)).2.2 τ) := by
+        (closedLoopTraj A B C π x₀ v w).2.2 ⟨τ.val, by omega⟩) := by
+  have hu := (closedLoopPrefix_eq A B C π x₀ v w (t.val + 1) (Nat.succ_le_of_lt t.isLt)).2.1
+    (Fin.last t.val)
+  have hy := (closedLoopPrefix_eq A B C π x₀ v w (t.val + 1) (Nat.succ_le_of_lt t.isLt)).2.2
+  have hlast : (closedLoopPrefix A B C π x₀ v w (t.val + 1) (Nat.succ_le_of_lt t.isLt)).2.1
+      (Fin.last t.val) =
+    π t (fun τ : Fin (t.val + 1) ↦
+      (closedLoopPrefix A B C π x₀ v w (t.val + 1) (Nat.succ_le_of_lt t.isLt)).2.2 τ) := by
     simp [Fin.snoc_last]
-  have ht1 : (⟨(Fin.last t.1).1, by omega⟩ : Fin T) = t := Fin.ext rfl
+  have ht1 : (⟨(Fin.last t.val).val, by omega⟩ : Fin T) = t := Fin.ext rfl
   rw [ht1] at hu
   rw [← hu, hlast]
   congr 1; funext τ; exact hy τ
@@ -269,20 +277,20 @@ private lemma closedLoopPrefix_eq (A : Fin T → Matrix n n ℝ) (B : Fin T → 
     (closedLoopTraj A B C π x₀ v w).1 t.succ =
       A t *ᵥ (closedLoopTraj A B C π x₀ v w).1 t.castSucc +
         B t *ᵥ (closedLoopTraj A B C π x₀ v w).2.1 t + v t := by
-  have hx1 := (closedLoopPrefix_eq A B C π x₀ v w (t.1 + 1) (Nat.succ_le_of_lt t.2)).1
-    (Fin.last (t.1 + 1))
-  have hx0 := (closedLoopPrefix_eq A B C π x₀ v w t.1 (Nat.le_of_lt t.2)).1 (Fin.last t.1)
-  have hu := (closedLoopPrefix_eq A B C π x₀ v w (t.1 + 1) (Nat.succ_le_of_lt t.2)).2.1
-    (Fin.last t.1)
-  have hlast : (closedLoopPrefix A B C π x₀ v w (t.1 + 1) (Nat.succ_le_of_lt t.2)).1
-      (Fin.last (t.1 + 1)) =
-    A t *ᵥ (closedLoopPrefix A B C π x₀ v w t.1 (Nat.le_of_lt t.2)).1 (Fin.last t.1) +
-      B t *ᵥ (closedLoopPrefix A B C π x₀ v w (t.1 + 1) (Nat.succ_le_of_lt t.2)).2.1
-        (Fin.last t.1) + v t := by
+  have hx1 := (closedLoopPrefix_eq A B C π x₀ v w (t.val + 1) (Nat.succ_le_of_lt t.isLt)).1
+    (Fin.last (t.val + 1))
+  have hx0 := (closedLoopPrefix_eq A B C π x₀ v w t.val (Nat.le_of_lt t.isLt)).1 (Fin.last t.val)
+  have hu := (closedLoopPrefix_eq A B C π x₀ v w (t.val + 1) (Nat.succ_le_of_lt t.isLt)).2.1
+    (Fin.last t.val)
+  have hlast : (closedLoopPrefix A B C π x₀ v w (t.val + 1) (Nat.succ_le_of_lt t.isLt)).1
+      (Fin.last (t.val + 1)) =
+    A t *ᵥ (closedLoopPrefix A B C π x₀ v w t.val (Nat.le_of_lt t.isLt)).1 (Fin.last t.val) +
+      B t *ᵥ (closedLoopPrefix A B C π x₀ v w (t.val + 1) (Nat.succ_le_of_lt t.isLt)).2.1
+        (Fin.last t.val) + v t := by
     simp [Fin.snoc_last]
-  have ht1 : (⟨(Fin.last (t.1 + 1)).1, by omega⟩ : Fin (T + 1)) = t.succ := Fin.ext rfl
-  have ht0 : (⟨(Fin.last t.1).1, by omega⟩ : Fin (T + 1)) = t.castSucc := Fin.ext rfl
-  have htu : (⟨(Fin.last t.1).1, by omega⟩ : Fin T) = t := Fin.ext rfl
+  have ht1 : (⟨(Fin.last (t.val + 1)).val, by omega⟩ : Fin (T + 1)) = t.succ := Fin.ext rfl
+  have ht0 : (⟨(Fin.last t.val).val, by omega⟩ : Fin (T + 1)) = t.castSucc := Fin.ext rfl
+  have htu : (⟨(Fin.last t.val).val, by omega⟩ : Fin T) = t := Fin.ext rfl
   rw [ht1] at hx1; rw [ht0] at hx0; rw [htu] at hu
   rw [← hx1, hlast, hx0, hu]
 
@@ -588,12 +596,12 @@ private lemma stateTransitionProd_split [Fintype n] [DecidableEq n] (A : Fin T �
 $(t, \cdot)$ equal to $\Phi(0, t)$. -/
 def batchStateMatrix [Fintype n] [DecidableEq n] (A : Fin T → Matrix n n ℝ) :
     Matrix (Fin (T + 1) × n) n ℝ :=
-  Matrix.of fun r j ↦ stateTransitionProd A 0 r.1.1 r.2 j
+  Matrix.of fun r j ↦ stateTransitionProd A 0 r.1.val r.2 j
 
 /-- Entry `(r, j)` of `batchStateMatrix A`. -/
 @[simp, grind =] lemma batchStateMatrix_apply [Fintype n] [DecidableEq n]
     (A : Fin T → Matrix n n ℝ) (r : Fin (T + 1) × n) (j : n) :
-    batchStateMatrix A r j = stateTransitionProd A 0 r.1.1 r.2 j := by
+    batchStateMatrix A r j = stateTransitionProd A 0 r.1.val r.2 j := by
   rw [batchStateMatrix]; rfl
 
 /-- Stacked disturbance-to-state impulse matrix $G \in \mathbb{R}^{(T+1)n \times Tn}$ with
@@ -601,13 +609,13 @@ $(t, s)$ block equal to $\Phi(s + 1, t)$ for $s < t$ and $0$ otherwise. -/
 def batchProcessMatrix [Fintype n] [DecidableEq n] (A : Fin T → Matrix n n ℝ) :
     Matrix (Fin (T + 1) × n) (Fin T × n) ℝ :=
   Matrix.of fun r c ↦
-    if c.1.1 < r.1.1 then stateTransitionProd A (c.1.1 + 1) r.1.1 r.2 c.2 else 0
+    if c.1.val < r.1.val then stateTransitionProd A (c.1.val + 1) r.1.val r.2 c.2 else 0
 
 /-- Entry `(r, c)` of `batchProcessMatrix A`. -/
 @[simp, grind =] lemma batchProcessMatrix_apply [Fintype n] [DecidableEq n]
     (A : Fin T → Matrix n n ℝ) (r : Fin (T + 1) × n) (c : Fin T × n) :
     batchProcessMatrix A r c =
-      if c.1.1 < r.1.1 then stateTransitionProd A (c.1.1 + 1) r.1.1 r.2 c.2 else 0 := by
+      if c.1.val < r.1.val then stateTransitionProd A (c.1.val + 1) r.1.val r.2 c.2 else 0 := by
   rw [batchProcessMatrix]; rfl
 
 /-- Block-diagonal input matrix $\mathrm{blkdiag}(B_0, \dots, B_{T-1}) \in
@@ -701,13 +709,13 @@ theorem convex_causalGainSet : Convex ℝ (causalGainSet T m p) := by
 
 private def VanishesBelowShift {α β : Type*} (k : ℕ)
     (M : Matrix (Fin T × α) (Fin T × β) ℝ) : Prop :=
-  ∀ ⦃t s : Fin T⦄, t.1 < s.1 + k → ∀ (i : α) (j : β), M (t, i) (s, j) = 0
+  ∀ ⦃t s : Fin T⦄, t.val < s.val + k → ∀ (i : α) (j : β), M (t, i) (s, j) = 0
 
 private lemma vanishesBelowShift_zero_iff {α β : Type*}
     (M : Matrix (Fin T × α) (Fin T × β) ℝ) :
     VanishesBelowShift 0 M ↔ IsBlockLowerTriangular M := by
-  refine ⟨fun h t s hts i j ↦ h (Nat.add_zero s.1 ▸ Fin.lt_def.mp hts) i j,
-    fun h t s hts i j ↦ h (Fin.lt_def.mpr (Nat.add_zero s.1 ▸ hts)) i j⟩
+  refine ⟨fun h t s hts i j ↦ h (Nat.add_zero s.val ▸ Fin.lt_def.mp hts) i j,
+    fun h t s hts i j ↦ h (Fin.lt_def.mpr (Nat.add_zero s.val ▸ hts)) i j⟩
 
 private lemma vanishesBelowShift_one {α : Type*} [DecidableEq α] [DecidableEq (Fin T)] :
     VanishesBelowShift 0 (1 : Matrix (Fin T × α) (Fin T × α) ℝ) := by
@@ -722,7 +730,7 @@ private lemma vanishesBelowShift_mul {α β γ : Type*} [Fintype β] {k₁ k₂ 
   intro t s hts i j
   simp only [Matrix.mul_apply, Fintype.sum_prod_type]
   refine Finset.sum_eq_zero fun r _ ↦ Finset.sum_eq_zero fun l _ ↦ ?_
-  by_cases htr : t.1 < r.1 + k₁
+  by_cases htr : t.val < r.val + k₁
   · rw [h₁ htr i l, zero_mul]
   · rw [h₂ (by omega) l j, mul_zero]
 
@@ -798,11 +806,11 @@ private lemma vanishesBelowShift_batchObs_mul_batchInput [Fintype n] [DecidableE
       simp only [Matrix.mul_apply, Fintype.sum_prod_type, batchProcessMatrix_apply,
         batchInputBlockMatrix_apply]
       refine Finset.sum_eq_zero fun q _ ↦ Finset.sum_eq_zero fun a _ ↦ ?_
-      by_cases h1 : q.1 < t.castSucc.1
+      by_cases h1 : q.val < t.castSucc.val
       · by_cases h2 : q = s
         · subst h2; exfalso; simp at h1; omega
         · simp [h2]
-      · have h1' : ¬q.1 < t.1 := by simpa using h1
+      · have h1' : ¬q.val < t.val := by simpa using h1
         simp [h1']
     rw [hzero, mul_zero]
   · have hobs : batchObsMatrix C (t, i) (r, l) = 0 := by rw [batchObsMatrix_apply]; simp [hr]
@@ -810,24 +818,24 @@ private lemma vanishesBelowShift_batchObs_mul_batchInput [Fintype n] [DecidableE
 
 /-- Extract a causal `LinearOutputGain` from the lower-triangular blocks of a batch matrix. -/
 def linearGainOfBlock (M : Matrix (Fin T × m) (Fin T × p) ℝ) : LinearOutputGain T m p :=
-  fun t τ ↦ Matrix.of fun i j ↦ M (t, i) (⟨τ.1, by omega⟩, j)
+  fun t τ ↦ Matrix.of fun i j ↦ M (t, i) (⟨τ.val, by omega⟩, j)
 
 /-- Entry `(i, j)` of block `(t, τ)` in `linearGainOfBlock M`. -/
 @[simp, grind =] lemma linearGainOfBlock_apply (M : Matrix (Fin T × m) (Fin T × p) ℝ)
     (t : Fin T) (τ : Fin (t + 1)) (i : m) (j : p) :
-    linearGainOfBlock M t τ i j = M (t, i) (⟨τ.1, by omega⟩, j) := by
+    linearGainOfBlock M t τ i j = M (t, i) (⟨τ.val, by omega⟩, j) := by
   rw [linearGainOfBlock]; rfl
 
 /-- Embed a causal `LinearOutputGain` as a block lower-triangular batch matrix. -/
 def blockOfLinearGain (G : LinearOutputGain T m p) : Matrix (Fin T × m) (Fin T × p) ℝ :=
   Matrix.of fun r c ↦
-    if h : c.1.1 ≤ r.1.1 then G r.1 ⟨c.1.1, Nat.lt_succ_of_le h⟩ r.2 c.2 else 0
+    if h : c.1.val ≤ r.1.val then G r.1 ⟨c.1.val, Nat.lt_succ_of_le h⟩ r.2 c.2 else 0
 
 /-- Entry `(r, c)` of `blockOfLinearGain G`. -/
 @[simp, grind =] lemma blockOfLinearGain_apply (G : LinearOutputGain T m p)
     (r : Fin T × m) (c : Fin T × p) :
     blockOfLinearGain G r c =
-      if h : c.1.1 ≤ r.1.1 then G r.1 ⟨c.1.1, Nat.lt_succ_of_le h⟩ r.2 c.2 else 0 := by
+      if h : c.1.val ≤ r.1.val then G r.1 ⟨c.1.val, Nat.lt_succ_of_le h⟩ r.2 c.2 else 0 := by
   rw [blockOfLinearGain]; rfl
 
 private lemma isBlockLowerTriangular_blockOfLinearGain (G : LinearOutputGain T m p) :
@@ -841,7 +849,7 @@ private lemma isBlockLowerTriangular_blockOfLinearGain (G : LinearOutputGain T m
     linearGainOfBlock (blockOfLinearGain G) = G := by
   funext t τ i j
   rw [linearGainOfBlock_apply, blockOfLinearGain_apply]
-  have hle : τ.1 ≤ t.1 := Nat.le_of_lt_succ τ.2
+  have hle : τ.val ≤ t.val := Nat.le_of_lt_succ τ.isLt
   simp [hle]
 
 /-- Recovering a block lower-triangular matrix `K` after extracting its lower-triangular blocks
@@ -851,7 +859,7 @@ lemma blockOfLinearGain_linearGainOfBlock {K : Matrix (Fin T × m) (Fin T × p) 
     blockOfLinearGain (linearGainOfBlock K) = K := by
   ext ⟨t, i⟩ ⟨s, j⟩
   rw [blockOfLinearGain_apply]
-  by_cases hst : s.1 ≤ t.1
+  by_cases hst : s.val ≤ t.val
   · simp [hst, linearGainOfBlock_apply]
   · have hts : t < s := Fin.lt_def.mpr (Nat.lt_of_not_ge hst)
     simp [hst, hK hts i j]
@@ -1053,8 +1061,8 @@ private lemma packState_tvStateRollout [Fintype n] [Fintype m] [DecidableEq n]
   have hroll : ∀ (k : ℕ) (hk : k ≤ T),
       tvStateRollout A B x₀ u v ⟨k, Nat.lt_succ_of_le hk⟩ =
         stateTransitionProd A 0 k *ᵥ x₀ +
-          ∑ s ∈ Finset.univ.filter (fun s : Fin T ↦ s.1 < k),
-            stateTransitionProd A (s.1 + 1) k *ᵥ (B s *ᵥ u s + v s) := by
+          ∑ s ∈ Finset.univ.filter (fun s : Fin T ↦ s.val < k),
+            stateTransitionProd A (s.val + 1) k *ᵥ (B s *ᵥ u s + v s) := by
     intro k; induction k with
     | zero =>
         intro hk
@@ -1069,32 +1077,32 @@ private lemma packState_tvStateRollout [Fintype n] [Fintype m] [DecidableEq n]
         rw [hs, tvStateRollout_succ, ← hc, ih (Nat.le_of_succ_le hk)]
         rw [Matrix.mulVec_add, Matrix.mulVec_sum, Matrix.mulVec_mulVec,
           ← stateTransitionProd_succ_of_le A (Nat.zero_le k) hk]
-        have hfilt : Finset.univ.filter (fun s : Fin T ↦ s.1 < k + 1) =
-            insert t (Finset.univ.filter (fun s : Fin T ↦ s.1 < k)) := by
+        have hfilt : Finset.univ.filter (fun s : Fin T ↦ s.val < k + 1) =
+            insert t (Finset.univ.filter (fun s : Fin T ↦ s.val < k)) := by
           ext s
           simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
             Fin.ext_iff, t]
           omega
         rw [hfilt, Finset.sum_insert (by simp [t]), stateTransitionProd_self, Matrix.one_mulVec]
-        have hsum : ∑ s ∈ Finset.univ.filter (fun s : Fin T ↦ s.1 < k),
-              A t *ᵥ (stateTransitionProd A (s.1 + 1) k *ᵥ (B s *ᵥ u s + v s)) =
-            ∑ s ∈ Finset.univ.filter (fun s : Fin T ↦ s.1 < k),
-              stateTransitionProd A (s.1 + 1) (k + 1) *ᵥ (B s *ᵥ u s + v s) := by
+        have hsum : ∑ s ∈ Finset.univ.filter (fun s : Fin T ↦ s.val < k),
+              A t *ᵥ (stateTransitionProd A (s.val + 1) k *ᵥ (B s *ᵥ u s + v s)) =
+            ∑ s ∈ Finset.univ.filter (fun s : Fin T ↦ s.val < k),
+              stateTransitionProd A (s.val + 1) (k + 1) *ᵥ (B s *ᵥ u s + v s) := by
           refine Finset.sum_congr rfl fun s hs' ↦ ?_
-          have hsk : s.1 + 1 ≤ k := by simp at hs'; omega
+          have hsk : s.val + 1 ≤ k := by simp at hs'; omega
           rw [Matrix.mulVec_mulVec, ← stateTransitionProd_succ_of_le A hsk hk]
         rw [hsum]; abel
   ext ⟨t, i⟩
-  have ht := congrFun (hroll t.1 (Nat.le_of_lt_succ t.2)) i
+  have ht := congrFun (hroll t.val (Nat.le_of_lt_succ t.isLt)) i
   simp only [packState, Pi.add_apply, Matrix.mulVec, dotProduct, batchStateMatrix_apply,
     batchInputMatrix_def, ← Matrix.mulVec_mulVec, batchProcessMatrix_apply,
     batchInputBlockMatrix_apply, packStepVec, Fintype.sum_prod_type] at ht ⊢
   rw [ht, Finset.sum_apply, Finset.sum_filter]
   have hBv : ∀ s : Fin T,
-      (stateTransitionProd A (s.1 + 1) t.1 *ᵥ (B s *ᵥ u s + v s)) i =
-        (∑ j : n, stateTransitionProd A (s.1 + 1) t.1 i j *
+      (stateTransitionProd A (s.val + 1) t.val *ᵥ (B s *ᵥ u s + v s)) i =
+        (∑ j : n, stateTransitionProd A (s.val + 1) t.val i j *
           ∑ q : Fin T, ∑ r : m, (if s = q then B s j r else 0) * u q r) +
-        ∑ j : n, stateTransitionProd A (s.1 + 1) t.1 i j * v s j := by
+        ∑ j : n, stateTransitionProd A (s.val + 1) t.val i j * v s j := by
     intro s
     rw [Matrix.mulVec_add, Pi.add_apply]
     congr 1
@@ -1106,14 +1114,15 @@ private lemma packState_tvStateRollout [Fintype n] [Fintype m] [DecidableEq n]
     simp
   simp_rw [hBv]
   have hif : ∀ s : Fin T,
-      (if s.1 < t.1 then
-        (∑ j : n, stateTransitionProd A (s.1 + 1) t.1 i j *
+      (if s.val < t.val then
+        (∑ j : n, stateTransitionProd A (s.val + 1) t.val i j *
           ∑ q : Fin T, ∑ r : m, (if s = q then B s j r else 0) * u q r) +
-        ∑ j : n, stateTransitionProd A (s.1 + 1) t.1 i j * v s j
+        ∑ j : n, stateTransitionProd A (s.val + 1) t.val i j * v s j
       else 0) =
-      (∑ j : n, (if s.1 < t.1 then stateTransitionProd A (s.1 + 1) t.1 i j else 0) *
+      (∑ j : n, (if s.val < t.val then stateTransitionProd A (s.val + 1) t.val i j else 0) *
         ∑ q : Fin T, ∑ r : m, (if s = q then B s j r else 0) * u q r) +
-      ∑ j : n, (if s.1 < t.1 then stateTransitionProd A (s.1 + 1) t.1 i j else 0) * v s j := by
+      ∑ j : n, (if s.val < t.val then stateTransitionProd A (s.val +
+          1) t.val i j else 0) * v s j := by
     intro s; split_ifs <;> simp
   simp_rw [hif, Finset.sum_add_distrib]
   abel
@@ -1141,31 +1150,31 @@ private lemma packStepVec_linearGain_input [Fintype n] [Fintype m] [Fintype p]
   simp only [packStepVec, closedLoopTraj_input, LinearOutputGain.toPolicy_apply, Finset.sum_apply,
     Matrix.mulVec, dotProduct, blockOfLinearGain_apply, Fintype.sum_prod_type]
   have hsplit : ∀ s : Fin T,
-      (∑ j : p, (if h : s.1 ≤ t.1 then G t ⟨s.1, Nat.lt_succ_of_le h⟩ i j else 0) *
+      (∑ j : p, (if h : s.val ≤ t.val then G t ⟨s.val, Nat.lt_succ_of_le h⟩ i j else 0) *
         (closedLoopTraj A B C G.toPolicy x₀ v w).2.2 s j) =
-      if h : s.1 ≤ t.1 then
-        ∑ j : p, G t ⟨s.1, Nat.lt_succ_of_le h⟩ i j *
+      if h : s.val ≤ t.val then
+        ∑ j : p, G t ⟨s.val, Nat.lt_succ_of_le h⟩ i j *
           (closedLoopTraj A B C G.toPolicy x₀ v w).2.2 s j
       else 0 := by
-    intro s; by_cases hs : s.1 ≤ t.1 <;> simp [hs]
+    intro s; by_cases hs : s.val ≤ t.val <;> simp [hs]
   simp_rw [hsplit]
-  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun s : Fin T ↦ s.1 ≤ t.1)]
-  have hzero : ∑ s ∈ Finset.univ.filter (fun s : Fin T ↦ ¬s.1 ≤ t.1),
-      (if h : s.1 ≤ t.1 then
-        ∑ j : p, G t ⟨s.1, Nat.lt_succ_of_le h⟩ i j *
+  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun s : Fin T ↦ s.val ≤ t.val)]
+  have hzero : ∑ s ∈ Finset.univ.filter (fun s : Fin T ↦ ¬s.val ≤ t.val),
+      (if h : s.val ≤ t.val then
+        ∑ j : p, G t ⟨s.val, Nat.lt_succ_of_le h⟩ i j *
           (closedLoopTraj A B C G.toPolicy x₀ v w).2.2 s j
       else 0) = 0 := by
     refine Finset.sum_eq_zero fun s hs ↦ ?_
-    have hs' : ¬s.1 ≤ t.1 := (Finset.mem_filter.mp hs).2
+    have hs' : ¬s.val ≤ t.val := (Finset.mem_filter.mp hs).2
     simp only [hs', ↓reduceDIte]
   rw [hzero, add_zero]
-  refine Finset.sum_bij (fun (τ : Fin (t + 1)) _ ↦ (⟨τ.1, by omega⟩ : Fin T))
-    (fun τ _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, Nat.le_of_lt_succ τ.2⟩)
+  refine Finset.sum_bij (fun (τ : Fin (t + 1)) _ ↦ (⟨τ.val, by omega⟩ : Fin T))
+    (fun τ _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, Nat.le_of_lt_succ τ.isLt⟩)
     (fun τ₁ _ τ₂ _ h ↦ Fin.ext (Fin.mk.inj h))
-    (fun s hs ↦ ⟨⟨s.1, Nat.lt_succ_of_le (Finset.mem_filter.mp hs).2⟩,
+    (fun s hs ↦ ⟨⟨s.val, Nat.lt_succ_of_le (Finset.mem_filter.mp hs).2⟩,
       Finset.mem_univ _, Fin.ext rfl⟩)
     (fun τ _ ↦ ?_)
-  have hle : τ.1 ≤ t.1 := Nat.le_of_lt_succ τ.2
+  have hle : τ.val ≤ t.val := Nat.le_of_lt_succ τ.isLt
   simp only [hle, ↓reduceDIte]
 
 /-- Closed-loop state and input vectors under `purifiedToOutputPolicy A B C K` for

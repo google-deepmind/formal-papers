@@ -295,7 +295,7 @@ theorem norm_wkpFreqCutoff1D_self_le (k : ℕ) (R : ℝ) (u : Wkp (volume : Meas
   have hsq : ‖wkpFreqCutoff1D k 0 R u‖ ^ 2 ≤ ‖u‖ ^ 2 := by
     rw [norm_sq_wkp_eq_sum_iterDeriv1D, norm_sq_wkp_eq_sum_iterDeriv1D]
     exact Finset.sum_le_sum fun j _ ↦ pow_le_pow_left₀ (norm_nonneg _)
-      (norm_wkpIterDeriv1D_wkpFreqCutoff1D_le j.1 k 0 (Nat.lt_succ_iff.mp j.2) R u) 2
+      (norm_wkpIterDeriv1D_wkpFreqCutoff1D_le j.val k 0 (Nat.lt_succ_iff.mp j.isLt) R u) 2
   nlinarith [norm_nonneg (wkpFreqCutoff1D k 0 R u), norm_nonneg u]
 
 /-- Strong `L²`-convergence of `∂_x^j (P_R u)` to `∂_x^j u` as `R → ∞`. -/
@@ -353,12 +353,12 @@ theorem tendsto_wkpFreqCutoff1D_self (k : ℕ) (u : Wkp (volume : Measure ℝ) �
   have hsq : Tendsto (fun R : ℝ ↦ ‖wkpFreqCutoff1D k 0 R u - u‖ ^ 2) atTop (𝓝 0) := by
     simp_rw [norm_sq_wkp_eq_sum_iterDeriv1D k, map_sub]
     have hsum : Tendsto (fun R : ℝ ↦
-        ∑ j : Fin (k + 1), ‖wkpIterDeriv1D j.1 k (Nat.lt_succ_iff.mp j.2)
-          (wkpFreqCutoff1D k 0 R u) - wkpIterDeriv1D j.1 k (Nat.lt_succ_iff.mp j.2) u‖ ^ 2)
+        ∑ j : Fin (k + 1), ‖wkpIterDeriv1D j.val k (Nat.lt_succ_iff.mp j.isLt)
+          (wkpFreqCutoff1D k 0 R u) - wkpIterDeriv1D j.val k (Nat.lt_succ_iff.mp j.isLt) u‖ ^ 2)
         atTop (𝓝 (∑ _j : Fin (k + 1), (0 : ℝ))) :=
       tendsto_finsetSum _ fun j _ ↦ by
         simpa using (tendsto_iff_norm_sub_tendsto_zero.mp
-          (tendsto_wkpIterDeriv1D_wkpFreqCutoff1D j.1 k 0 (Nat.lt_succ_iff.mp j.2) u)).pow 2
+          (tendsto_wkpIterDeriv1D_wkpFreqCutoff1D j.val k 0 (Nat.lt_succ_iff.mp j.isLt) u)).pow 2
     simpa using hsum
   have hsqrt : Tendsto (fun R : ℝ ↦ Real.sqrt (‖wkpFreqCutoff1D k 0 R u - u‖ ^ 2))
       atTop (𝓝 (Real.sqrt 0)) :=

@@ -60,6 +60,8 @@ Cygan balls on scaled imaginary-quadratic grids.
   ISBN `0-19-853793-X`.
 - E. Falbel and J. R. Parker (2006), "The geometry of the Eisenstein–Picard modular group",
   *Duke Math. J.* 131(2), 249–289, DOI `10.1215/s0012-7094-06-13123-x`.
+* Tiehong Zhao, *Generators for the Euclidean Picard Modular Groups*, arXiv:1006.3331 (2010)
+  (source licensed under CC-PDDC).
 
 ## Tags
 
@@ -163,23 +165,23 @@ $\{ p \in \mathbf{H}^2_{\mathbb{C}} \mid |\langle z, q_\infty \rangle| =
 representative $z$ of $p$. -/
 @[expose] noncomputable def isometricSphere (G : PU21) : Set Plane :=
   let M : U21 := (PU21.mk_surjective G).choose
-  { p | ‖hermForm p.1.rep qInfVec‖ = ‖hermForm p.1.rep (U21.mat M⁻¹ *ᵥ qInfVec)‖ }
+  { p | ‖hermForm p.val.rep qInfVec‖ = ‖hermForm p.val.rep (U21.mat M⁻¹ *ᵥ qInfVec)‖ }
 
 /-- Characterization of `isometricSphere G` independent of the choice of lift `M : U21` and
 homogeneous representative `z : Fin 3 → ℂ`. -/
 theorem mem_isometricSphere_iff_of_mk {G : PU21} {M : U21} (hM : PU21.mk M = G)
-    {p : Plane} {z : Fin 3 → ℂ} (hz : z ≠ 0) (hp : Projectivization.mk ℂ z hz = p.1) :
+    {p : Plane} {z : Fin 3 → ℂ} (hz : z ≠ 0) (hp : Projectivization.mk ℂ z hz = p.val) :
     p ∈ isometricSphere G ↔
       ‖hermForm z qInfVec‖ = ‖hermForm z (U21.mat M⁻¹ *ᵥ qInfVec)‖ := by
   let M₀ : U21 := (PU21.mk_surjective G).choose
   have hM₀ : PU21.mk M₀ = G := (PU21.mk_surjective G).choose_spec
   obtain ⟨u, hu⟩ := PU21.mk_eq_mk_iff.mp (hM.trans hM₀.symm)
   obtain ⟨a, ha⟩ := Projectivization.exists_smul_eq_mk_rep ℂ z hz
-  have hrep : (a : ℂ) • z = p.1.rep := by simpa [hp, Units.smul_def] using ha
+  have hrep : (a : ℂ) • z = p.val.rep := by simpa [hp, Units.smul_def] using ha
   have hMinv : U21.mat M₀⁻¹ *ᵥ qInfVec = ((u⁻¹ : Circle) : ℂ) • (U21.mat M⁻¹ *ᵥ qInfVec) := by
     rw [hu, mul_inv_rev, U21.mat_mul, ← map_inv U21.scalar, U21.scalar_def, Matrix.smul_mul,
       Matrix.one_mul, Matrix.smul_mulVec]
-  change ‖hermForm p.1.rep qInfVec‖ = ‖hermForm p.1.rep (U21.mat M₀⁻¹ *ᵥ qInfVec)‖ ↔ _
+  change ‖hermForm p.val.rep qInfVec‖ = ‖hermForm p.val.rep (U21.mat M₀⁻¹ *ᵥ qInfVec)‖ ↔ _
   rw [← hrep, hMinv, hermForm_smul_left, hermForm_smul_left, hermForm_smul_right, norm_mul,
     norm_mul, norm_mul, norm_star, Circle.norm_coe, one_mul]
   exact mul_right_inj' (norm_ne_zero_iff.mpr a.ne_zero)
@@ -189,7 +191,7 @@ $\mathcal{B}_0 = \mathrm{isometricSphere}(\mathrm{PU21.mk}\; I_0)$: a point
 $p = [z] \in \mathbf{H}^2_{\mathbb{C}}$ lies on $\mathcal{B}_0$ if and only if
 $\|z_0\| = \|z_2\|$. -/
 theorem mem_isometricSphere_I0_iff {p : Plane} {z : Fin 3 → ℂ} (hz : z ≠ 0)
-    (hp : Projectivization.mk ℂ z hz = p.1) :
+    (hp : Projectivization.mk ℂ z hz = p.val) :
     p ∈ isometricSphere (PU21.mk I0) ↔ ‖z 0‖ = ‖z 2‖ := by
   rw [mem_isometricSphere_iff_of_mk rfl hz hp]
   have hI0inv : I0⁻¹ = I0 := inv_eq_of_mul_eq_one_right I0_sq
@@ -409,16 +411,16 @@ theorem smul_isometricSphere (S : IsomHeisenberg) (G : PU21) :
     ext i; fin_cases i <;>
       simp [K, Matrix.mulVec, dotProduct, Fin.sum_univ_three, isomHeisMat_mat, qInfVec_def]
   rw [Set.mem_smul_set_iff_inv_smul_mem]
-  have hp_inv : Projectivization.mk ℂ (U21.mat K⁻¹ *ᵥ p.1.rep)
-      (U21.mulVec_ne_zero K⁻¹ p.1.rep_ne_zero) = ((S : PU21)⁻¹ • p).1 := by
-    calc Projectivization.mk ℂ (U21.mat K⁻¹ *ᵥ p.1.rep)
-            (U21.mulVec_ne_zero K⁻¹ p.1.rep_ne_zero)
-        = PU21.mk K⁻¹ • Projectivization.mk ℂ p.1.rep p.1.rep_ne_zero :=
-          (PU21_mk_smul_mk K⁻¹ p.1.rep p.1.rep_ne_zero).symm
-      _ = PU21.mk K⁻¹ • p.1 := congrArg (PU21.mk K⁻¹ • ·) (Projectivization.mk_rep p.1)
-      _ = ((S : PU21)⁻¹ • p).1 := by rw [hS, ← map_inv, PU21_smul_plane_val]
-  rw [mem_isometricSphere_iff_of_mk rfl (U21.mulVec_ne_zero K⁻¹ p.1.rep_ne_zero) hp_inv,
-    mem_isometricSphere_iff_of_mk hGS.symm p.1.rep_ne_zero (Projectivization.mk_rep p.1),
+  have hp_inv : Projectivization.mk ℂ (U21.mat K⁻¹ *ᵥ p.val.rep)
+      (U21.mulVec_ne_zero K⁻¹ p.val.rep_ne_zero) = ((S : PU21)⁻¹ • p).val := by
+    calc Projectivization.mk ℂ (U21.mat K⁻¹ *ᵥ p.val.rep)
+            (U21.mulVec_ne_zero K⁻¹ p.val.rep_ne_zero)
+        = PU21.mk K⁻¹ • Projectivization.mk ℂ p.val.rep p.val.rep_ne_zero :=
+          (PU21_mk_smul_mk K⁻¹ p.val.rep p.val.rep_ne_zero).symm
+      _ = PU21.mk K⁻¹ • p.val := congrArg (PU21.mk K⁻¹ • ·) (Projectivization.mk_rep p.val)
+      _ = ((S : PU21)⁻¹ • p).val := by rw [hS, ← map_inv, PU21_smul_plane_val]
+  rw [mem_isometricSphere_iff_of_mk rfl (U21.mulVec_ne_zero K⁻¹ p.val.rep_ne_zero) hp_inv,
+    mem_isometricSphere_iff_of_mk hGS.symm p.val.rep_ne_zero (Projectivization.mk_rep p.val),
     U21.hermForm_mulVec_left, U21.hermForm_mulVec_left, inv_inv, hKq, Matrix.mulVec_mulVec,
     ← U21.mat_mul, mul_inv_rev, inv_inv]
 

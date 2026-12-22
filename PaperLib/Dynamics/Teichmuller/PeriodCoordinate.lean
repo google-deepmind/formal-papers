@@ -74,7 +74,7 @@ lemma isClosedTriangulation_iff (V E F : Type*) [Fintype V] [Fintype E] [Fintype
     IsClosedTriangulation V E F g ↔
       3 * Fintype.card F = 2 * Fintype.card E ∧
         (Fintype.card V : ℤ) - Fintype.card E + Fintype.card F = 2 - 2 * (g : ℤ) :=
-  ⟨fun h ↦ ⟨h.1, h.2⟩, fun h ↦ ⟨h.1, h.2⟩⟩
+  ⟨fun h ↦ ⟨h.three_card_faces_eq_two_card_edges, h.euler_char⟩, fun h ↦ ⟨h.1, h.2⟩⟩
 
 /-- Transport of `IsClosedTriangulation` across bijections of vertices, edges, and faces. -/
 theorem IsClosedTriangulation.congr {V E F V' E' F' : Type*} [Fintype V] [Fintype E] [Fintype F]
@@ -103,7 +103,7 @@ angle sums. -/
       (∀ c, 0 < θ c) ∧ (∀ f, ∑ i : Fin 3, θ (f, i) = Real.pi) ∧
         ∀ v, ∑ c ∈ Finset.univ.filter (fun c ↦ vert c = v), θ c =
           2 * Real.pi * ((κ v : ℝ) + 1) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3⟩, fun h ↦ ⟨h.1, h.2.1, h.2.2⟩⟩
+  ⟨fun h ↦ ⟨h.angle_pos, h.sum_face_eq_pi, h.sum_vertex_eq⟩, fun h ↦ ⟨h.1, h.2.1, h.2.2⟩⟩
 
 /-- Exact integer face count `|F| = 2 (2g - 2 + |V|)` for any closed oriented triangulation. -/
 theorem card_faces_int_of_isClosedTriangulation {V E F : Type*} [Fintype V] [Fintype E]
@@ -209,7 +209,7 @@ private lemma sum_erase_eq_sum_subtype_ne {V M : Type*} [Fintype V] [DecidableEq
 zero-sum `0`-chains away from a chosen base vertex `v₀ : V`. -/
 noncomputable def reducedZeroHomologyLinearEquiv {V : Type*} [Fintype V] (v₀ : V) :
     reducedZeroHomology V ≃ₗ[ℤ] ({v : V // v ≠ v₀} → ℤ) where
-  toFun c u := c.1 u.1
+  toFun c u := c.val u.val
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   invFun u := by
@@ -222,9 +222,9 @@ noncomputable def reducedZeroHomologyLinearEquiv {V : Type*} [Fintype V] (v₀ :
     classical
     ext v; by_cases hv : v = v₀
     · subst hv; simp only [↓reduceDIte]
-      have hc : ∑ x : V, c.1 x = 0 := c.2
+      have hc : ∑ x : V, c.val x = 0 := c.property
       rw [← Finset.add_sum_erase _ _ (Finset.mem_univ v),
-        sum_erase_eq_sum_subtype_ne v (fun w ↦ c.1 w.1) c.1 (fun _ _ ↦ rfl)] at hc
+        sum_erase_eq_sum_subtype_ne v (fun w ↦ c.val w.val) c.val (fun _ _ ↦ rfl)] at hc
       omega
     · simp [hv]
   right_inv u := by classical ext ⟨v, hv⟩; simp [hv]
@@ -232,12 +232,12 @@ noncomputable def reducedZeroHomologyLinearEquiv {V : Type*} [Fintype V] (v₀ :
 /-- Definitional formula for `Dynamics.reducedZeroHomologyLinearEquiv`. -/
 lemma reducedZeroHomologyLinearEquiv_def {V : Type*} [Fintype V] (v₀ : V)
     (c : reducedZeroHomology V) :
-    reducedZeroHomologyLinearEquiv v₀ c = fun u ↦ c.1 u.1 := by rfl
+    reducedZeroHomologyLinearEquiv v₀ c = fun u ↦ c.val u.val := by rfl
 
 /-- Evaluation of `Dynamics.reducedZeroHomologyLinearEquiv` at a non-base vertex. -/
 @[simp, grind =] lemma reducedZeroHomologyLinearEquiv_apply {V : Type*} [Fintype V] (v₀ : V)
     (c : reducedZeroHomology V) (u : {v : V // v ≠ v₀}) :
-    reducedZeroHomologyLinearEquiv v₀ c u = c.1 u.1 := by rfl
+    reducedZeroHomologyLinearEquiv v₀ c u = c.val u.val := by rfl
 
 /-- Evaluation of `(reducedZeroHomologyLinearEquiv v₀).symm` at a vertex `v ≠ v₀`. -/
 @[simp] lemma reducedZeroHomologyLinearEquiv_symm_apply_ne {V : Type*} [Fintype V] (v₀ : V)
@@ -252,7 +252,7 @@ lemma reducedZeroHomologyLinearEquiv_def {V : Type*} [Fintype V] (v₀ : V)
     (v₀ : V) (u : {v : V // v ≠ v₀} → ℤ) :
     ((reducedZeroHomologyLinearEquiv v₀).symm u : V → ℤ) v₀ = -∑ w : {v : V // v ≠ v₀}, u w := by
   have hc : ∑ v : V, ((reducedZeroHomologyLinearEquiv v₀).symm u : V → ℤ) v = 0 :=
-    ((reducedZeroHomologyLinearEquiv v₀).symm u).2
+    ((reducedZeroHomologyLinearEquiv v₀).symm u).property
   rw [← Finset.add_sum_erase _ _ (Finset.mem_univ v₀),
     sum_erase_eq_sum_subtype_ne v₀ u _ (fun x hx ↦
       reducedZeroHomologyLinearEquiv_symm_apply_ne v₀ u hx)] at hc
@@ -304,7 +304,7 @@ surjectivity. -/
     (bdry : H_rel →ₗ[ℤ] reducedZeroHomology V) :
     IsRelativeHomologySeq ι bdry ↔
       Function.Injective ι ∧ Function.Exact ι bdry ∧ Function.Surjective bdry :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3⟩, fun h ↦ ⟨h.1, h.2.1, h.2.2⟩⟩
+  ⟨fun h ↦ ⟨h.injective_incl, h.exact, h.surjective_bdry⟩, fun h ↦ ⟨h.1, h.2.1, h.2.2⟩⟩
 
 /-- Characterization of `IsRelativeHomologySeq` via `LinearMap.range ι = LinearMap.ker bdry`. -/
 theorem isRelativeHomologySeq_iff_range_eq_ker {H_abs H_rel V : Type*} [AddCommGroup H_abs]

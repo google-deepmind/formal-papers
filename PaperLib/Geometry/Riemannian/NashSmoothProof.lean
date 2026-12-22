@@ -132,7 +132,7 @@ private theorem inner_fderiv_self_eq_zero_of_norm_const {n d : ℕ}
   have hconst : (fun y ↦ inner ℝ (f y) (f y)) = fun _ ↦ R ^ 2 := funext fun y ↦ by
     rw [real_inner_self_eq_norm_sq, hnorm y]
   have h0 : fderiv ℝ (fun y ↦ inner ℝ (f y) (f y)) z = 0 := by
-    rw [hconst, fderiv_fun_const, Pi.zero_apply]
+    rw [hconst, fderiv_fun_const]
   have heq := congrArg (fun L ↦ L u) (hinner.fderiv.symm.trans h0)
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply,
     fderivInnerCLM_apply, zero_apply] at heq

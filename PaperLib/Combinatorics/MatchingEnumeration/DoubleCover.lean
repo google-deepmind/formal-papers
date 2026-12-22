@@ -86,14 +86,14 @@ theorem hasNoIsolatedVertices_bipartiteDoubleCover_iff (G : SimpleGraph V) :
 private def neighborEquivInl (G : SimpleGraph V) (v : V) :
     G.bipartiteDoubleCover.neighborSet (.inl v) ≃ G.neighborSet v where
   toFun | ⟨.inl _, h⟩ => False.elim h | ⟨.inr u, h⟩ => ⟨u, h⟩
-  invFun u := ⟨.inr u.1, u.2⟩
+  invFun u := ⟨.inr u.val, u.property⟩
   left_inv | ⟨.inl _, h⟩ => False.elim h | ⟨.inr _, _⟩ => rfl
   right_inv _ := rfl
 
 private def neighborEquivInr (G : SimpleGraph V) (v : V) :
     G.bipartiteDoubleCover.neighborSet (.inr v) ≃ G.neighborSet v where
   toFun | ⟨.inl u, h⟩ => ⟨u, h⟩ | ⟨.inr _, h⟩ => False.elim h
-  invFun u := ⟨.inl u.1, u.2⟩
+  invFun u := ⟨.inl u.val, u.property⟩
   left_inv | ⟨.inl _, _⟩ => rfl | ⟨.inr _, h⟩ => False.elim h
   right_inv _ := rfl
 
@@ -269,9 +269,9 @@ private lemma altWalk_first_repeat {G : SimpleGraph U} (N₁ N₂ : Finset (Sym2
       ((matchingPartner_eq_self_iff hN₂ u₀).mp hboth.2)
   have hex_rep : ∃ j, ∃ i < j, x i = x j := by
     obtain ⟨a, b, hab, hxeq⟩ := Fintype.exists_ne_map_eq_of_card_lt
-      (fun m : Fin (Fintype.card U + 1) ↦ x m.1) (by simp)
-    rcases lt_trichotomy a.1 b.1 with hlt | heq | hgt
-    exacts [⟨b.1, a.1, hlt, hxeq⟩, (hab (Fin.ext heq)).elim, ⟨a.1, b.1, hgt, hxeq.symm⟩]
+      (fun m : Fin (Fintype.card U + 1) ↦ x m.val) (by simp)
+    rcases lt_trichotomy a.val b.val with hlt | heq | hgt
+    exacts [⟨b.val, a.val, hlt, hxeq⟩, (hab (Fin.ext heq)).elim, ⟨a.val, b.val, hgt, hxeq.symm⟩]
   let _ : DecidablePred (fun n ↦ ∃ i < n, x i = x n) := Classical.decPred _
   let j₀ : ℕ := Nat.find hex_rep
   obtain ⟨i₀, hi₀_lt, hi₀_eq⟩ := Nat.find_spec hex_rep
@@ -1129,13 +1129,14 @@ private lemma edgeMatchingCount_card_bipartiteDoubleCover_le_prod_bregmanWeight
   have hbip : K.IsBipartiteWith (X : Set (V ⊕ V)) (Y : Set (V ⊕ V)) :=
     G.isBipartiteWith_bipartiteDoubleCover_map
   have hcount : K.edgeMatchingCount (Fintype.card V) =
-      Fintype.card {f : X ≃ Y // ∀ x : X, K.Adj x.1 (f x).1} := by
+      Fintype.card {f : X ≃ Y // ∀ x : X, K.Adj x.val (f x).val} := by
     rw [← show #X = Fintype.card V by simp [X], hbip.edgeMatchingCount_card_left,
       Nat.card_eq_fintype_card]
     exact Fintype.card_congr
-      ⟨fun f ↦ ⟨Equiv.ofBijective f.1
-          ((Fintype.bijective_iff_injective_and_card f.1).mpr ⟨f.2.1, hXY_card⟩), f.2.2⟩,
-       fun f ↦ ⟨f.1, f.1.injective, f.2⟩,
+      ⟨fun f ↦ ⟨Equiv.ofBijective f.val
+          ((Fintype.bijective_iff_injective_and_card f.val).mpr ⟨f.property.1, hXY_card⟩),
+              f.property.2⟩,
+       fun f ↦ ⟨f.val, f.val.injective, f.property⟩,
        fun _ ↦ Subtype.ext rfl, fun _ ↦ Subtype.ext (Equiv.ext fun _ ↦ rfl)⟩
   have hprod : (∏ x ∈ X, Real.bregmanWeight (K.degree x)) =
       ∏ v : V, Real.bregmanWeight (G.degree v) := by

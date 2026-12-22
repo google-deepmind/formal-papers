@@ -364,8 +364,8 @@ private lemma rectInt_eq_zero_of_locally_exact {η : ℂ → (ℂ →L[ℝ] ℂ)
   have hgrid : ∀ N : ℕ, 0 < N →
       let dx := (x₂ - x₁) / N; let dy := (y₂ - y₁) / N
       rectInt η x₁ x₂ y₁ y₂ = ∑ i : Fin N, ∑ j : Fin N,
-        rectInt η (x₁ + i * dx) (x₁ + (i.1 + 1 : ℕ) * dx)
-          (y₁ + j * dy) (y₁ + (j.1 + 1 : ℕ) * dy) := fun N hN ↦ by
+        rectInt η (x₁ + i * dx) (x₁ + (i.val + 1 : ℕ) * dx)
+          (y₁ + j * dy) (y₁ + (j.val + 1 : ℕ) * dy) := fun N hN ↦ by
     intro dx dy
     have hsumH (y₁' y₂' : ℝ) : ∀ k : ℕ, rectInt η x₁ (x₁ + k * dx) y₁' y₂' =
         ∑ i ∈ Finset.range k, rectInt η (x₁ + i * dx) (x₁ + (i + 1 : ℕ) * dx) y₁' y₂' := by
@@ -404,13 +404,13 @@ private lemma rectInt_eq_zero_of_locally_exact {η : ℂ → (ℂ →L[ℝ] ℂ)
   rw [hgrid N hN]
   refine Finset.sum_eq_zero fun i _ ↦ Finset.sum_eq_zero fun j _ ↦ ?_
   set dx := (x₂ - x₁) / N; set dy := (y₂ - y₁) / N
-  set a := x₁ + i * dx; set b := x₁ + (i.1 + 1 : ℕ) * dx
-  set c := y₁ + j * dy; set d := y₁ + (j.1 + 1 : ℕ) * dy
+  set a := x₁ + i * dx; set b := x₁ + (i.val + 1 : ℕ) * dx
+  set c := y₁ + j * dy; set d := y₁ + (j.val + 1 : ℕ) * dy
   have hmem_seg (u v : ℝ) (k : Fin N) : u + k * ((v - u) / N) ∈ uIcc u v := by
-    have hk0 : (0 : ℝ) ≤ (k.1 : ℝ) / N := by positivity
-    have hk1 : (k.1 : ℝ) / N ≤ 1 := by
-      rw [div_le_one (Nat.cast_pos.mpr hN)]; exact_mod_cast k.2.le
-    have heq : u + k * ((v - u) / N) = (1 - (k.1 : ℝ) / N) * u + ((k.1 : ℝ) / N) * v := by ring
+    have hk0 : (0 : ℝ) ≤ (k.val : ℝ) / N := by positivity
+    have hk1 : (k.val : ℝ) / N ≤ 1 := by
+      rw [div_le_one (Nat.cast_pos.mpr hN)]; exact_mod_cast k.isLt.le
+    have heq : u + k * ((v - u) / N) = (1 - (k.val : ℝ) / N) * u + ((k.val : ℝ) / N) * v := by ring
     rw [heq, uIcc_eq_union]
     rcases le_total u v with h | h
     · left; exact ⟨by nlinarith, by nlinarith⟩
@@ -960,25 +960,26 @@ theorem isAbelianStratum_torusStratum :
       · exact isContinuousFamily_torusTranslationStructure
           ((s.continuousOn.mono hes.le).domRestrict)
       · intro y
-        change (torusTranslationStructure (s y.1)).IsMarkedDiffeoEquiv
-          (torusTranslationStructure (sec y.1))
-        rw [isMarkedDiffeoEquiv_torusTranslationStructure_iff, hsec, hs_proj y.1 (hes ▸ y.2)]
+        change (torusTranslationStructure (s y.val)).IsMarkedDiffeoEquiv
+          (torusTranslationStructure (sec y.val))
+        rw [isMarkedDiffeoEquiv_torusTranslationStructure_iff, hsec, hs_proj y.val
+            (hes ▸ y.property)]
       · intro j
         exact ⟨contMDiff_torusLoop j, ⟨0, (torusLoop_zero_one j).1.symm⟩,
           ⟨0, (torusLoop_zero_one j).2.symm⟩⟩
       · intro y
-        have hsy := hs_proj y.1 (hes ▸ y.2)
-        have harea_y : torusStratumArea y.1 = torusConeArea (s y.1) := by
-          have h1 : torusConeArea (s y.1) = (torusPeriodConeToPosSL2 (s y.1)).1 ^ 2 := by
-            change torusConeArea (s y.1) = (√(torusConeArea (s y.1))) ^ 2
-            exact (Real.sq_sqrt (s y.1).2.le).symm
+        have hsy := hs_proj y.val (hes ▸ y.property)
+        have harea_y : torusStratumArea y.val = torusConeArea (s y.val) := by
+          have h1 : torusConeArea (s y.val) = (torusPeriodConeToPosSL2 (s y.val)).1 ^ 2 := by
+            change torusConeArea (s y.val) = (√(torusConeArea (s y.val))) ^ 2
+            exact (Real.sq_sqrt (s y.val).property.le).symm
           conv_lhs => rw [← hsy]
           rw [torusPeriodConeProj_def, torusStratumArea_def, ← h1]
-        have hey : (e y.1 : PeriodSpace 2) = (s y.1).1 := he_eq y.1 y.2
+        have hey : (e y.val : PeriodSpace 2) = (s y.val).val := he_eq y.val y.property
         refine ⟨fun j ↦ ?_, ?_⟩
         · let j' : Fin 2 := j
-          have hj : periodSpaceToComplex 2 (e y.1) j' =
-              (torusTranslationStructure (s y.1)).pathPeriod (torusLoop j') := by
+          have hj : periodSpaceToComplex 2 (e y.val) j' =
+              (torusTranslationStructure (s y.val)).pathPeriod (torusLoop j') := by
             rw [hey, torusTranslationStructure_pathPeriod_torusLoop]
           exact hj
         · dsimp only
@@ -989,13 +990,13 @@ theorem isAbelianStratum_torusStratum :
           simp only [Fin.sum_univ_one, Fin.val_zero, add_zero, periodSpaceToComplex_apply,
             Complex.add_re, Complex.add_im, Complex.ofReal_re, Complex.ofReal_im, Complex.mul_re,
             Complex.mul_im, Complex.I_re, Complex.I_im, mul_zero, mul_one, sub_zero, zero_add]
-          let q2 : PeriodSpace 2 := e y.1
-          have hq2 : q2 = (s y.1).1 := hey
-          have h0 : q2.1 0 = (s y.1).1.1 0 := congrFun (congrArg Prod.fst hq2) 0
-          have h1' : q2.1 1 = (s y.1).1.1 1 := congrFun (congrArg Prod.fst hq2) 1
-          have h2 : q2.2 0 = (s y.1).1.2 0 := congrFun (congrArg Prod.snd hq2) 0
-          have h3 : q2.2 1 = (s y.1).1.2 1 := congrFun (congrArg Prod.snd hq2) 1
-          change (s y.1).1.1 0 * (s y.1).1.2 1 - (s y.1).1.1 1 * (s y.1).1.2 0 =
+          let q2 : PeriodSpace 2 := e y.val
+          have hq2 : q2 = (s y.val).val := hey
+          have h0 : q2.1 0 = (s y.val).val.1 0 := congrFun (congrArg Prod.fst hq2) 0
+          have h1' : q2.1 1 = (s y.val).val.1 1 := congrFun (congrArg Prod.fst hq2) 1
+          have h2 : q2.2 0 = (s y.val).val.2 0 := congrFun (congrArg Prod.snd hq2) 0
+          have h3 : q2.2 1 = (s y.val).val.2 1 := congrFun (congrArg Prod.snd hq2) 1
+          change (s y.val).val.1 0 * (s y.val).val.2 1 - (s y.val).val.1 1 * (s y.val).val.2 0 =
             q2.1 0 * q2.2 1 - q2.2 0 * q2.1 1
           rw [h0, h1', h2, h3]; ring
     · intro x₀ β hβ hβ0

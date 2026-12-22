@@ -32,6 +32,11 @@ All proofs use only standard Lean axioms.
 * `MvPolynomial.normalizedJacobianDet`, `MvPolynomial.normalizedJacobianDet_def`.
 * `MvPolynomial.deformDenomProd`, `MvPolynomial.deformDenomProd_def`.
 * `MvPolynomial.trace_formalQuotMulMatrix_eq_laurentConstCoeff`.
+
+## References
+
+* Lixiang Chen, Edwin R. van Dam, Changjiang Bu, *Spectra of power hypergraphs and signed graphs
+  via parity-closed walks*, arXiv:2302.10496 (2023) (source licensed under CC BY 4.0).
 -/
 
 namespace MvPolynomial
@@ -127,7 +132,7 @@ private lemma ama_coeff_finset_sum {R M ι : Type*} [Semiring R] (s : Finset ι)
   | empty => simp [AddMonoidAlgebra.coeff_zero]
   | insert a s ha ih =>
     rw [Finset.sum_insert ha, Finset.sum_insert ha, AddMonoidAlgebra.coeff_add,
-      Finsupp.add_apply, ih]
+      add_apply, ih]
 
 private lemma single_pow_eq (e : Fin m → ℤ) (n : ℕ) :
     (AddMonoidAlgebra.single e (1 : K)) ^ n = AddMonoidAlgebra.single (n • e) (1 : K) := by
@@ -586,8 +591,8 @@ private lemma hasBiDegLe_sum {ι : Type*} {D : ℕ} (s : Finset ι) (F : ι → 
   | empty => intro _ _ h; simp at h
   | insert a s ha ih =>
     intro β α h
-    rw [Finset.sum_insert ha, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
-      AddMonoidAlgebra.coeff_add, Finsupp.add_apply] at h
+    rw [Finset.sum_insert ha, AddMonoidAlgebra.coeff_add, add_apply,
+      AddMonoidAlgebra.coeff_add, add_apply] at h
     by_cases h1 : ((F a).coeff β).coeff α = 0
     · rw [h1, zero_add] at h; exact ih (fun i hi ↦ hF i (Finset.mem_insert_of_mem hi)) β α h
     · exact hF a (Finset.mem_insert_self a s) β α h1
@@ -610,18 +615,18 @@ private lemma hasBiDegLe_C_monomial (α : Fin m →₀ ℕ) (r : R) :
     HasBiDegLe (α.sum fun _ n ↦ n) (C (monomial α r) : BiPoly R m) := fun β γ h ↦ by
   by_cases hβ : β = 0
   · subst hβ; simp only [coeff_C, ite_true, coeff_monomial] at h
-    have hγ : α = γ := by by_contra hne; exact h (ite_eq_right_iff.mpr fun heq ↦ absurd heq hne)
+    have hγ : γ = α := by by_contra hne; exact h (ite_eq_right_iff.mpr fun heq ↦ absurd heq hne)
     subst hγ; simp
-  · exact absurd (by simp [Ne.symm hβ]) h
+  · exact absurd (by simp [hβ]) h
 
 private lemma hasBiDegLe_monomial_C (β₀ : Fin m →₀ ℕ) (r : R) :
     HasBiDegLe (β₀.sum fun _ n ↦ n) (monomial β₀ (C r) : BiPoly R m) := fun β γ h ↦ by
   rw [coeff_monomial] at h
-  by_cases hβ : β₀ = β
+  by_cases hβ : β = β₀
   · subst hβ; simp only [ite_true] at h
     by_cases hγ : γ = 0
     · subst hγ; simp
-    · exact absurd (by simp [Ne.symm hγ]) h
+    · exact absurd (by simp [hγ]) h
   · exact absurd (by simp [hβ]) h
 
 private lemma hasBiDegLe_prod {ι : Type*} (s : Finset ι) (D : ι → ℕ) (F : ι → BiPoly R m)
@@ -709,13 +714,15 @@ private noncomputable def resFormW (k : ℕ) (G : Fin m → MvPolynomial (Fin m)
     rw [hsub (F₁ + F₂) support_add, hsub F₁ Finset.subset_union_left,
       hsub F₂ Finset.subset_union_right, ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun β _ ↦ by
-      rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, map_add, map_add]
+      rw [AddMonoidAlgebra.coeff_add, add_apply, map_add, map_add]
   map_smul' c F := by
     simp only [RingHom.id_apply, Finset.smul_sum]
     have hsub : (c • F).support ⊆ F.support := fun β hβ ↦ by
-      rw [mem_support_iff] at hβ ⊢; exact fun h0 ↦ hβ (by rw [coeff_smul, h0, smul_zero])
+      rw [mem_support_iff] at hβ ⊢; exact fun h0 ↦ hβ <| by
+        rw [AddMonoidAlgebra.coeff_smul, smul_apply, h0, smul_zero]
     rw [Finset.sum_subset hsub fun β _ hβ ↦ by rw [notMem_support_iff.mp hβ, map_zero, map_zero]]
-    exact Finset.sum_congr rfl fun β _ ↦ by rw [coeff_smul, map_smul, smul_monomial]
+    exact Finset.sum_congr rfl fun β _ ↦ by
+      rw [AddMonoidAlgebra.coeff_smul, smul_apply, map_smul, smul_monomial]
 
 private lemma coeff_resFormW (k : ℕ) (G : Fin m → MvPolynomial (Fin m) K)
     (F : BiPoly (PowerSeries K) m) (β : Fin m →₀ ℕ) :
@@ -723,11 +730,11 @@ private lemma coeff_resFormW (k : ℕ) (G : Fin m → MvPolynomial (Fin m) K)
   change (∑ γ ∈ F.support, monomial γ (resForm k G (F.coeff γ))).coeff β = _
   rw [coeff_sum]
   by_cases hβ : β ∈ F.support
-  · rw [Finset.sum_eq_single β (fun γ _ hne ↦ by simp [coeff_monomial, hne])
+  · rw [Finset.sum_eq_single β (fun γ _ hne ↦ by simp [coeff_monomial, hne.symm])
       (fun h ↦ absurd hβ h), coeff_monomial, ite_eq_left_iff.mpr fun h ↦ absurd rfl h]
   · rw [notMem_support_iff.mp hβ, map_zero]
     exact Finset.sum_eq_zero fun γ hγ ↦ by
-      simp [coeff_monomial, show γ ≠ β from fun h ↦ hβ (h ▸ hγ)]
+      simp [coeff_monomial, show β ≠ γ from fun h ↦ hβ (h ▸ hγ)]
 
 private lemma resFormW_C (k : ℕ) (G : Fin m → MvPolynomial (Fin m) K) (p : PolyPS K m) :
     resFormW k G (C p) = C (resForm k G p) :=
@@ -745,7 +752,7 @@ private lemma resFormW_C_mul_eq_zero_of_mem_formalQuotIdeal (k : ℕ)
     (G : Fin m → MvPolynomial (Fin m) K) {h : PolyPS K m} (hh : h ∈ formalQuotIdeal k G)
     (F : BiPoly (PowerSeries K) m) : resFormW k G (C h * F) = 0 :=
   MvPolynomial.ext _ _ fun β ↦ by
-    rw [coeff_resFormW, coeff_C_mul, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+    rw [coeff_resFormW, coeff_C_mul, AddMonoidAlgebra.coeff_zero, zero_apply]
     exact resForm_eq_zero_of_mem_formalQuotIdeal k G (Ideal.mul_mem_right _ _ hh)
 
 private lemma totalDegree_defPoly_le {k : ℕ} {G : Fin m → MvPolynomial (Fin m) K}
@@ -757,7 +764,7 @@ private lemma totalDegree_defPoly_le {k : ℕ} {G : Fin m → MvPolynomial (Fin 
         (C PowerSeries.X * MvPolynomial.map PowerSeries.C (G i)).totalDegree := by
       rw [MvPolynomial.totalDegree, MvPolynomial.totalDegree]
       refine Finset.sup_mono fun α hα ↦ ?_
-      rw [mem_support_iff, AddMonoidAlgebra.coeff_neg, Finsupp.neg_apply, neg_ne_zero] at hα
+      rw [mem_support_iff, AddMonoidAlgebra.coeff_neg, neg_apply, neg_ne_zero] at hα
       exact mem_support_iff.mpr hα
     refine hneg.trans ((totalDegree_mul _ _).trans ?_)
     rw [totalDegree_C, zero_add]; exact (totalDegree_map_C_le (G i)).trans (hG i)
@@ -781,7 +788,7 @@ private lemma resFormW_bezoutDet {k : ℕ} (hk : 1 ≤ k) {G : Fin m → MvPolyn
     hasBiDegLe_det (bezoutMatrix k G) fun i j ↦ hasBiDegLe_diffQuot j (totalDegree_defPoly_le hG i)
   refine MvPolynomial.ext _ _ fun β ↦ ?_
   rw [coeff_resFormW, coeff_C]
-  by_cases hβ : 0 = β
+  by_cases hβ : β = 0
   · subst hβ; simp
   · rw [ite_eq_right_iff.mpr fun h ↦ absurd h hβ]
     by_cases hc0 : (bezoutMatrix k G).det.coeff β = 0
@@ -789,7 +796,7 @@ private lemma resFormW_bezoutDet {k : ℕ} (hk : 1 ≤ k) {G : Fin m → MvPolyn
     · refine resForm_eq_zero_of_totalDegree_add_lt hG ?_
       have hβpos : 1 ≤ β.sum (fun _ n ↦ n) := by
         obtain ⟨j, hj⟩ : ∃ j, β j ≠ 0 := by
-          by_contra hall; push Not at hall; exact (Ne.symm hβ) (Finsupp.ext hall)
+          by_contra hall; push Not at hall; exact hβ (Finsupp.ext hall)
         have hle : β j ≤ β.sum (fun _ n ↦ n) := by
           rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl)]
           exact Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ j)
@@ -866,13 +873,13 @@ private lemma exists_bezout_dual_basis {k : ℕ} (hk : 1 ≤ k) {G : Fin m → M
     have hFcoeff : ∀ α', (F α').coeff β = (Δ.coeff β).coeff α' := fun α' ↦ by
       simp only [F, coeff_sum, coeff_monomial]
       by_cases hβ : β ∈ Δ.support
-      · rw [Finset.sum_eq_single β (fun _ _ hne ↦ ite_eq_right_iff.mpr fun h ↦ absurd h hne)
+      · rw [Finset.sum_eq_single β (fun _ _ hne ↦ ite_eq_right_iff.mpr fun h ↦ absurd h.symm hne)
           (fun h ↦ absurd hβ h), ite_eq_left_iff.mpr fun h ↦ absurd rfl h]
-      · rw [notMem_support_iff.mp hβ, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+      · rw [notMem_support_iff.mp hβ, AddMonoidAlgebra.coeff_zero, zero_apply]
         exact Finset.sum_eq_zero fun γ hγ ↦ ite_eq_right_iff.mpr fun h ↦ absurd (h ▸ hγ) hβ
     by_cases hα : α ∈ s
     · rw [Finset.sum_eq_single α
-        (fun _ _ hne ↦ by rw [coeff_monomial, ite_eq_right_iff.mpr fun h ↦ absurd h hne])
+        (fun _ _ hne ↦ by rw [coeff_monomial, ite_eq_right_iff.mpr fun h ↦ absurd h.symm hne])
         (fun h ↦ absurd hα h), coeff_monomial, ite_eq_left_iff.mpr fun h ↦ absurd rfl h, hFcoeff]
     · have h0 : (Δ.coeff β).coeff α = 0 := by
         by_contra hne
@@ -880,7 +887,7 @@ private lemma exists_bezout_dual_basis {k : ℕ} (hk : 1 ≤ k) {G : Fin m → M
           mem_support_iff.mpr hne⟩)
       rw [h0]
       exact (Finset.sum_eq_zero fun α' hα' ↦ by
-        rw [coeff_monomial]; exact ite_eq_right_iff.mpr fun (h : α' = α) ↦ absurd (h ▸ hα') hα).symm
+        rw [coeff_monomial]; exact ite_eq_right_iff.mpr fun (h : α = α') ↦ absurd (h ▸ hα') hα).symm
   let u : ReducedExp m k → PolyPS K m := fun e ↦ ∑ α ∈ s, monomial α (formalQuotRedPS k G (F α) e)
   let E : (Fin m →₀ ℕ) → PolyPS K m := fun α ↦
     F α - ∑ e : ReducedExp m k, C (formalQuotRedPS k G (F α) e) * reducedMonomial e

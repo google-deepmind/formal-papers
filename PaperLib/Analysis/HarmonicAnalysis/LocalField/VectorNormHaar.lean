@@ -46,6 +46,11 @@ local field $K$, reusing `TauCeti.integerBox`, `TauCeti.localLatticeBox`,
   `LocalFieldAnalysis.localVecHaar_real_localVecSphere`,
   `LocalFieldAnalysis.localVecNorm_padic_two_witness`: normalized product Haar measure on $K^n$,
   exact volumes/scaling, and $\mathbb{Q}_2^2$ witnesses.
+
+## References
+
+* Alexandra V. Antoniouk, Anatoly N. Kochubei, *Non-Archimedean Kelvin Transformation*,
+  arXiv:2511.02858 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

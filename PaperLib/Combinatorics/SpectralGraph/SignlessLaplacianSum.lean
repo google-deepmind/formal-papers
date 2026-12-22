@@ -29,6 +29,11 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`).
 - **Concrete `[Nontrivial]` and sharpness witnesses (`SimpleGraph`)**:
   `SimpleGraph.signlessLapSpectralRadius_top_sum_bot_witness`,
   `SimpleGraph.exists_lt_signlessLapSpectralRadius_eq_of_not_connected`.
+
+## References
+
+* Peng-Li Zhang, Lihua Feng, Weijun Liu, Xiao-Dong Zhang, *The Q-index and connectivity of
+  graphs*, arXiv:2109.07656 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

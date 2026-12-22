@@ -52,6 +52,11 @@ spaces:
   generalized gradient formula for finite maxima of $C^{1,1}$ functions.
 - `NonsmoothOptimization.not_clarkeGradSet_add_eq_without_weaklyConvex`: sharpness counterexample
   showing exact Clarke sum equality fails without weak convexity.
+
+## References
+
+* Vyacheslav Kungurtsev, *Distributed Stochastic Nonsmooth Nonconvex Optimization*,
+  arXiv:1911.00844 (2019) (source licensed under CC0 1.0).
 -/
 
 public section

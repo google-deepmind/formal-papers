@@ -12,7 +12,9 @@ import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.IntervalCases
-import TauCeti.Combinatorics.SimpleGraph.Bipartite
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.Components
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.MooreBound
 
 /-!
 # Strength Bounds, Complete Multipartite Stability, and Bipartite Separation
@@ -45,6 +47,11 @@ canonical Mathlib `SimpleGraph` carriers:
    - `SimpleGraph.indepNum_le_of_isMatching`,
    - `SimpleGraph.IsBipartiteWith.indepNum_eq_of_isMatching`,
    - `SimpleGraph.IsBipartiteWith.card_add_minDegree_lt_two_mul_card_sub_indepNum`.
+
+## References
+
+* Rikio Ichishima, Francesc A. Muntaner-Batle, Yukio Takahashi, *A method to compute the
+  strength using bounds*, arXiv:2311.14923 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -156,17 +163,17 @@ theorem strength_le_two_mul_card_sub_indepNum [Fintype V] (G : SimpleGraph V) :
           have := Finset.mem_univ v
           simp only [Finset.mem_sdiff, Finset.mem_univ, true_and, not_not, R] at h
           exact h⟩)
-      invFun := Sum.elim (fun i ↦ (eR.symm i).1) (fun j ↦ (eS.symm j).1)
+      invFun := Sum.elim (fun i ↦ (eR.symm i).val) (fun j ↦ (eS.symm j).val)
       left_inv := fun v ↦ by
         by_cases h : v ∈ R
         · simp [h]
         · simp [h]
       right_inv := by
         rintro (i | j)
-        · have hm : (eR.symm i).1 ∈ R := (eR.symm i).2
+        · have hm : (eR.symm i).val ∈ R := (eR.symm i).property
           simp [hm]
-        · have hm : (eS.symm j).1 ∈ S := (eS.symm j).2
-          have hnm : (eS.symm j).1 ∉ R := by simp [R, hm]
+        · have hm : (eS.symm j).val ∈ S := (eS.symm j).property
+          have hnm : (eS.symm j).val ∉ R := by simp [R, hm]
           simp [hnm] }
   have hind_le : G.indepNum ≤ Fintype.card V := hS.card_eq ▸ hS_le
   let eFin : V ≃ Fin (Nat.card V) :=
@@ -534,7 +541,7 @@ theorem indepNum_sdiff_completeMultipartiteGraphFin (k : ℕ) (p : Fin k → ℕ
           exact hui ▸ Ne.symm hne
         exact hS.isIndepSet huS hvS (fun h ↦ hne (h ▸ hui)) hadj
       let emb : {x // x ∈ S} ↪ Fin (p i₀) :=
-        ⟨fun ⟨x, hx⟩ ↦ ⟨x.2.1, by rw [← hall x hx]; exact x.2.2⟩,
+        ⟨fun ⟨x, hx⟩ ↦ ⟨x.2.val, by rw [← hall x hx]; exact x.2.isLt⟩,
           fun ⟨⟨i₁, j₁⟩, h₁⟩ ⟨⟨i₂, j₂⟩, h₂⟩ heq ↦ by
             have h1 := hall ⟨i₁, j₁⟩ h₁
             have h2 := hall ⟨i₂, j₂⟩ h₂
@@ -657,9 +664,9 @@ theorem indepNum_le_of_isMatching [Fintype V] {G : SimpleGraph V} {M : G.Subgrap
     have h2 : 2 * M.coe.edgeFinset.card = MV.card := by
       rw [← M.coe.sum_degrees_eq_twice_card_edges]
       have hdeg : ∀ v : M.verts, M.degree v = 1 := fun v ↦ by
-        obtain ⟨w, hvw, hw⟩ := hM v.2
+        obtain ⟨w, hvw, hw⟩ := hM v.property
         simpa using degree_eq_one_iff_existsUnique_adj (G := M.coe) (v := v) |>.mpr
-          ⟨⟨w, M.edge_vert hvw.symm⟩, hvw, fun y hy ↦ Subtype.ext (hw y.1 hy)⟩
+          ⟨⟨w, M.edge_vert hvw.symm⟩, hvw, fun y hy ↦ Subtype.ext (hw y.val hy)⟩
       simp [hdeg, MV, Set.toFinset_card]
     let φ : M.coe.edgeSet → M.edgeSet := fun ⟨e, he⟩ ↦
       ⟨e.map Subtype.val, by
@@ -680,7 +687,7 @@ theorem indepNum_le_of_isMatching [Fintype V] {G : SimpleGraph V} {M : G.Subgrap
   have hsplit : S.card = (S ∩ MV).card + (S \ MV).card :=
     (Finset.card_inter_add_card_sdiff S MV).symm
   have hinj : Function.Injective (fun v : {x // x ∈ S ∩ MV} ↦
-      hM.toEdge ⟨v.1, Set.mem_toFinset.mp (Finset.mem_inter.mp v.2).2⟩) := by
+      hM.toEdge ⟨v.val, Set.mem_toFinset.mp (Finset.mem_inter.mp v.property).2⟩) := by
     intro ⟨u, hu⟩ ⟨v, hv⟩ heq
     by_contra hne
     have huv_ne : u ≠ v := fun h ↦ hne (Subtype.ext h)

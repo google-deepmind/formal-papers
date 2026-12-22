@@ -40,6 +40,11 @@ tour `τ` and any Hamiltonian tour `σ` on `m ≥ 2` vertices under a symmetric 
   `Optimization.rosenkrantz_stearns_lewis_nearestNeighbor_bound_ceil_logb`.
 - `Optimization.nnWitnessPos`, `Optimization.nnWitnessCost`, `Optimization.nnWitnessOptTour`,
   `Optimization.exists_nearestNeighborTour_strictly_suboptimal_fin4`.
+
+## References
+
+* Nicholas Rios, Jie Xu, *Experimental Designs for Optimizing Last-Mile Delivery*,
+  arXiv:2410.17392 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -54,56 +59,56 @@ variable {V : Type*}
 
 /-- Cyclic successor on `Fin m`, mapping `i` to `(i + 1) mod m`. -/
 def cyclicNext {m : ℕ} (i : Fin m) : Fin m :=
-  ⟨(i.1 + 1) % m, Nat.mod_lt _ (Fin.pos i)⟩
+  ⟨(i.val + 1) % m, Nat.mod_lt _ (Fin.pos i)⟩
 
 theorem cyclicNext_def {m : ℕ} (i : Fin m) :
-    cyclicNext i = ⟨(i.1 + 1) % m, Nat.mod_lt _ (Fin.pos i)⟩ := rfl
+    cyclicNext i = ⟨(i.val + 1) % m, Nat.mod_lt _ (Fin.pos i)⟩ := rfl
 
 @[simp, grind =]
-theorem cyclicNext_coe_of_lt {m : ℕ} {i : Fin m} (h : i.1 + 1 < m) :
-    (cyclicNext i).1 = i.1 + 1 :=
+theorem cyclicNext_coe_of_lt {m : ℕ} {i : Fin m} (h : i.val + 1 < m) :
+    (cyclicNext i).val = i.val + 1 :=
   Nat.mod_eq_of_lt h
 
 @[simp, grind =]
-theorem cyclicNext_coe_of_eq {m : ℕ} {i : Fin m} (h : i.1 + 1 = m) :
-    (cyclicNext i).1 = 0 := by
+theorem cyclicNext_coe_of_eq {m : ℕ} {i : Fin m} (h : i.val + 1 = m) :
+    (cyclicNext i).val = 0 := by
   simp [cyclicNext, h]
 
 /-- Cyclic predecessor on `Fin m`, mapping `i` to `(i + m - 1) mod m`. -/
 private def cyclicPrev {m : ℕ} (i : Fin m) : Fin m :=
-  ⟨(i.1 + m - 1) % m, Nat.mod_lt _ (Fin.pos i)⟩
+  ⟨(i.val + m - 1) % m, Nat.mod_lt _ (Fin.pos i)⟩
 
 private lemma cyclicNext_cyclicPrev {m : ℕ} (i : Fin m) :
     cyclicNext (cyclicPrev i) = i := by
   have hm : 0 < m := Fin.pos i
   ext
   dsimp [cyclicNext, cyclicPrev]
-  have h1 : i.1 + m - 1 + 1 = i.1 + m := by omega
-  rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, h1, Nat.add_mod_right, Nat.mod_eq_of_lt i.2]
+  have h1 : i.val + m - 1 + 1 = i.val + m := by omega
+  rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, h1, Nat.add_mod_right, Nat.mod_eq_of_lt i.isLt]
 
 private lemma cyclicPrev_cyclicNext {m : ℕ} (i : Fin m) :
     cyclicPrev (cyclicNext i) = i := by
   have hm : 0 < m := Fin.pos i
   ext
   dsimp [cyclicNext, cyclicPrev]
-  by_cases h : i.1 + 1 < m
+  by_cases h : i.val + 1 < m
   · rw [Nat.mod_eq_of_lt h]
-    have h2 : i.1 + 1 + m - 1 = i.1 + m := by omega
-    rw [h2, Nat.add_mod_right, Nat.mod_eq_of_lt i.2]
-  · have heq : i.1 + 1 = m := by omega
+    have h2 : i.val + 1 + m - 1 = i.val + m := by omega
+    rw [h2, Nat.add_mod_right, Nat.mod_eq_of_lt i.isLt]
+  · have heq : i.val + 1 = m := by omega
     rw [heq, Nat.mod_self]
-    have h2 : 0 + m - 1 = i.1 := by omega
-    rw [h2, Nat.mod_eq_of_lt i.2]
+    have h2 : 0 + m - 1 = i.val := by omega
+    rw [h2, Nat.mod_eq_of_lt i.isLt]
 
 private lemma cyclicNext_ne_self {m : ℕ} (hm : 2 ≤ m) (i : Fin m) :
     cyclicNext i ≠ i := by
   intro h
   have hval := congrArg Fin.val h
   dsimp [cyclicNext] at hval
-  by_cases hlt : i.1 + 1 < m
+  by_cases hlt : i.val + 1 < m
   · rw [Nat.mod_eq_of_lt hlt] at hval
     omega
-  · have heq : i.1 + 1 = m := by omega
+  · have heq : i.val + 1 = m := by omega
     rw [heq, Nat.mod_self] at hval
     omega
 
@@ -159,8 +164,8 @@ theorem cyclicTourCost_succ_eq_tourCost {m : ℕ} (hm : 0 < m) (c : V → V → 
   congr 1
   · refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [tourStepCost_def]
-    have hlt : (i.castSucc).1 + 1 < k + 2 := by
-      have := i.2
+    have hlt : (i.castSucc).val + 1 < k + 2 := by
+      have := i.isLt
       simp only [Fin.val_castSucc]
       omega
     have hnext : cyclicNext i.castSucc = i.succ := by
@@ -168,7 +173,7 @@ theorem cyclicTourCost_succ_eq_tourCost {m : ℕ} (hm : 0 < m) (c : V → V → 
       rw [cyclicNext_coe_of_lt hlt, Fin.val_castSucc, Fin.val_succ]
     rw [hnext]
   · rw [tourStepCost_def]
-    have heq : (Fin.last (k + 1)).1 + 1 = k + 2 := by
+    have heq : (Fin.last (k + 1)).val + 1 = k + 2 := by
       simp [Fin.last]
     have hnext : cyclicNext (Fin.last (k + 1)) = 0 := by
       ext
@@ -217,10 +222,10 @@ private lemma modFin_add_self {m : ℕ} (hm : 0 < m) (t : ℕ) :
   rw [Nat.add_mod_right]
 
 private lemma modFin_eq_of_lt {m : ℕ} (hm : 0 < m) (i : Fin m) :
-    modFin hm i.1 = i := by
+    modFin hm i.val = i := by
   ext
   dsimp [modFin]
-  exact Nat.mod_eq_of_lt i.2
+  exact Nat.mod_eq_of_lt i.isLt
 
 private lemma sum_Ico_modFin_eq_cyclicTourCost {m : ℕ} (hm : 0 < m) (c : V → V → ℝ)
     (σ : Fin m → V) {a : ℕ} (ha : a ≤ m) :
@@ -249,7 +254,7 @@ private lemma sum_Ico_modFin_eq_cyclicTourCost {m : ℕ} (hm : 0 < m) (c : V →
     hfull]
 
 private def subcycleBoundary {m k : ℕ} (hk : 0 < k) (p : Fin k → Fin m) (r : ℕ) : ℕ :=
-  if h : r < k then (p ⟨r, h⟩).1 else (p ⟨0, hk⟩).1 + m
+  if h : r < k then (p ⟨r, h⟩).val else (p ⟨0, hk⟩).val + m
 
 private lemma subcycleBoundary_le_succ {m k : ℕ} (hk : 0 < k) {p : Fin k → Fin m}
     (hp : StrictMono p) {r : ℕ} (hr : r < k) :
@@ -257,7 +262,7 @@ private lemma subcycleBoundary_le_succ {m k : ℕ} (hk : 0 < k) {p : Fin k → F
   simp only [subcycleBoundary, hr, ↓reduceDIte]
   split_ifs with hr1
   · exact le_of_lt (hp (Nat.lt_succ_self r))
-  · have := (p ⟨r, hr⟩).2
+  · have := (p ⟨r, hr⟩).isLt
     omega
 
 private lemma subcycleBoundary_zero_le {m k : ℕ} (hk : 0 < k) {p : Fin k → Fin m}
@@ -298,27 +303,27 @@ theorem subcycle_cost_le_cyclicTourCost {m k : ℕ} (hk : 0 < k) {c : V → V �
     rw [modFin_succ]
   have hchord : ∀ j : Fin k,
       c (σ (p j)) (σ (p (cyclicNext j))) ≤
-        ∑ t ∈ Finset.Ico (subcycleBoundary hk p j.1) (subcycleBoundary hk p (j.1 + 1)),
+        ∑ t ∈ Finset.Ico (subcycleBoundary hk p j.val) (subcycleBoundary hk p (j.val + 1)),
           tourStepCost c σ (modFin hm t) := by
     intro j
-    have hleft : f (subcycleBoundary hk p j.1) = σ (p j) := by
-      simp [f, subcycleBoundary, j.2, modFin_eq_of_lt hm (p j)]
-    have hright : f (subcycleBoundary hk p (j.1 + 1)) = σ (p (cyclicNext j)) := by
-      by_cases hj : j.1 + 1 < k
-      · have hnext : cyclicNext j = ⟨j.1 + 1, hj⟩ := by
+    have hleft : f (subcycleBoundary hk p j.val) = σ (p j) := by
+      simp [f, subcycleBoundary, j.isLt, modFin_eq_of_lt hm (p j)]
+    have hright : f (subcycleBoundary hk p (j.val + 1)) = σ (p (cyclicNext j)) := by
+      by_cases hj : j.val + 1 < k
+      · have hnext : cyclicNext j = ⟨j.val + 1, hj⟩ := by
           ext; exact cyclicNext_coe_of_lt hj
         simp [f, subcycleBoundary, hj, hnext, modFin_eq_of_lt hm]
-      · have heq : j.1 + 1 = k := by omega
+      · have heq : j.val + 1 = k := by omega
         have hnext : cyclicNext j = ⟨0, hk⟩ := by
           ext; exact cyclicNext_coe_of_eq heq
         simp [f, subcycleBoundary, hj, hnext, modFin_add_self hm, modFin_eq_of_lt hm]
     rw [← hleft, ← hright]
-    refine (cost_le_sum_Ico h_self h_tri f (subcycleBoundary_le_succ hk hp j.2)).trans ?_
+    refine (cost_le_sum_Ico h_self h_tri f (subcycleBoundary_le_succ hk hp j.isLt)).trans ?_
     refine le_of_eq (Finset.sum_congr rfl fun t _ ↦ hstep t)
   have hsum_le :
       (∑ j : Fin k, c (σ (p j)) (σ (p (cyclicNext j)))) ≤
         ∑ j : Fin k,
-          ∑ t ∈ Finset.Ico (subcycleBoundary hk p j.1) (subcycleBoundary hk p (j.1 + 1)),
+          ∑ t ∈ Finset.Ico (subcycleBoundary hk p j.val) (subcycleBoundary hk p (j.val + 1)),
             tourStepCost c σ (modFin hm t) :=
     Finset.sum_le_sum fun j _ ↦ hchord j
   refine hsum_le.trans ?_
@@ -326,12 +331,12 @@ theorem subcycle_cost_le_cyclicTourCost {m k : ℕ} (hk : 0 < k) {c : V → V �
     (fun r ↦ ∑ t ∈ Finset.Ico (subcycleBoundary hk p r) (subcycleBoundary hk p (r + 1)),
       tourStepCost c σ (modFin hm t))]
   rw [sum_range_subcycleBoundary hk hp (fun t ↦ tourStepCost c σ (modFin hm t)) k le_rfl]
-  have h0 : subcycleBoundary hk p 0 = (p ⟨0, hk⟩).1 := by
+  have h0 : subcycleBoundary hk p 0 = (p ⟨0, hk⟩).val := by
     simp [subcycleBoundary, hk]
-  have hk_end : subcycleBoundary hk p k = (p ⟨0, hk⟩).1 + m := by
+  have hk_end : subcycleBoundary hk p k = (p ⟨0, hk⟩).val + m := by
     simp [subcycleBoundary]
   rw [h0, hk_end,
-    sum_Ico_modFin_eq_cyclicTourCost hm c σ (le_of_lt (p ⟨0, hk⟩).2)]
+    sum_Ico_modFin_eq_cyclicTourCost hm c σ (le_of_lt (p ⟨0, hk⟩).isLt)]
 
 /-- Under a symmetric metric cost function `c`, twice the distance between any two vertices visited
 by a cyclic tour `σ` is at most `cyclicTourCost c σ`. -/
@@ -408,12 +413,12 @@ and at every non-final step `i` (`i + 1 < m`), the next visited vertex `τ (cycl
 `c (τ i) (τ j)` over all remaining unvisited positions `j > i`. -/
 def IsNearestNeighborTour {m : ℕ} (c : V → V → ℝ) (τ : Fin m → V) : Prop :=
   Function.Bijective τ ∧
-    ∀ i j : Fin m, i.1 + 1 < m → i < j → tourStepCost c τ i ≤ c (τ i) (τ j)
+    ∀ i j : Fin m, i.val + 1 < m → i < j → tourStepCost c τ i ≤ c (τ i) (τ j)
 
 theorem isNearestNeighborTour_def {m : ℕ} (c : V → V → ℝ) (τ : Fin m → V) :
     IsNearestNeighborTour c τ ↔
       Function.Bijective τ ∧
-        ∀ i j : Fin m, i.1 + 1 < m → i < j → tourStepCost c τ i ≤ c (τ i) (τ j) :=
+        ∀ i j : Fin m, i.val + 1 < m → i < j → tourStepCost c τ i ≤ c (τ i) (τ j) :=
   Iff.rfl
 
 private lemma exists_partial_nearestNeighborTour {m : ℕ} (hm : 0 < m)
@@ -421,31 +426,31 @@ private lemma exists_partial_nearestNeighborTour {m : ℕ} (hm : 0 < m)
     ∀ n < m, ∃ τ : Fin m → Fin m,
       τ ⟨0, hm⟩ = v₀ ∧
       Function.Bijective τ ∧
-      ∀ i j : Fin m, i.1 < n → i < j → tourStepCost c τ i ≤ c (τ i) (τ j)
+      ∀ i j : Fin m, i.val < n → i < j → tourStepCost c τ i ≤ c (τ i) (τ j)
   | 0, _ => by
     refine ⟨Equiv.swap ⟨0, hm⟩ v₀, Equiv.swap_apply_left ⟨0, hm⟩ v₀,
       (Equiv.swap ⟨0, hm⟩ v₀).bijective, ?_⟩
     intro i _ hi
-    exact absurd hi (Nat.not_lt_zero i.1)
+    exact absurd hi (Nat.not_lt_zero i.val)
   | n + 1, hn => by
     obtain ⟨τ, hτ0, hτbij, hτrec⟩ :=
       exists_partial_nearestNeighborTour hm c v₀ n (Nat.lt_of_succ_lt hn)
     let in_fin : Fin m := ⟨n, Nat.lt_of_succ_lt hn⟩
     let in1_fin : Fin m := ⟨n + 1, hn⟩
-    let U : Finset (Fin m) := Finset.univ.filter (fun j : Fin m ↦ n < j.1)
+    let U : Finset (Fin m) := Finset.univ.filter (fun j : Fin m ↦ n < j.val)
     have hU : U.Nonempty := ⟨in1_fin, Finset.mem_filter.mpr ⟨Finset.mem_univ _, Nat.lt_succ_self n⟩⟩
     obtain ⟨jstar, hjstarU, hjstar_min⟩ :=
       Finset.exists_min_image U (fun j ↦ c (τ in_fin) (τ j)) hU
-    have hjstar_gt : n < jstar.1 := (Finset.mem_filter.mp hjstarU).2
+    have hjstar_gt : n < jstar.val := (Finset.mem_filter.mp hjstarU).2
     let sw : Equiv.Perm (Fin m) := Equiv.swap in1_fin jstar
-    have hsw_fix : ∀ k : Fin m, k.1 ≤ n → sw k = k := by
+    have hsw_fix : ∀ k : Fin m, k.val ≤ n → sw k = k := by
       intro k hk
       have hk1 : k ≠ in1_fin := by
         intro h; have := congrArg Fin.val h; dsimp [in1_fin] at this; omega
       have hk2 : k ≠ jstar := by
         intro h; have := congrArg Fin.val h; omega
       exact Equiv.swap_apply_of_ne_of_ne hk1 hk2
-    have hsw_gt : ∀ k : Fin m, n < k.1 → n < (sw k).1 := by
+    have hsw_gt : ∀ k : Fin m, n < k.val → n < (sw k).val := by
       intro k hk
       by_cases h1 : k = in1_fin
       · subst h1; dsimp [sw]; rw [Equiv.swap_apply_left]; exact hjstar_gt
@@ -455,15 +460,15 @@ private lemma exists_partial_nearestNeighborTour {m : ℕ} (hm : 0 < m)
     refine ⟨τ ∘ sw, ?_, hτbij.comp sw.bijective, ?_⟩
     · simp [Function.comp_apply, hsw_fix ⟨0, hm⟩ (Nat.zero_le n), hτ0]
     · intro i j hi hij
-      have hi_lt_m : i.1 + 1 < m := by omega
-      have hnext : cyclicNext i = ⟨i.1 + 1, hi_lt_m⟩ := by
+      have hi_lt_m : i.val + 1 < m := by omega
+      have hnext : cyclicNext i = ⟨i.val + 1, hi_lt_m⟩ := by
         ext; exact cyclicNext_coe_of_lt hi_lt_m
       rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ hi) with hilt | hieq
       · have hsw_i : sw i = i := hsw_fix i (le_of_lt hilt)
         have hsw_next : sw (cyclicNext i) = cyclicNext i := by
-          rw [hnext]; exact hsw_fix ⟨i.1 + 1, hi_lt_m⟩ hilt
+          rw [hnext]; exact hsw_fix ⟨i.val + 1, hi_lt_m⟩ hilt
         have hij' : i < sw j := by
-          by_cases hj_le : j.1 ≤ n
+          by_cases hj_le : j.val ≤ n
           · rw [hsw_fix j hj_le]; exact hij
           · exact Fin.lt_def.mpr (lt_trans hilt (hsw_gt j (Nat.lt_of_not_le hj_le)))
         have hstep := hτrec i (sw j) hilt hij'
@@ -475,8 +480,8 @@ private lemma exists_partial_nearestNeighborTour {m : ℕ} (hm : 0 < m)
           rw [hi_eq]; exact hsw_fix in_fin le_rfl
         have hsw_next : sw (cyclicNext i) = jstar := by
           rw [hnext_eq]; exact Equiv.swap_apply_left in1_fin jstar
-        have hj_gt : n < j.1 := by
-          have : i.1 < j.1 := hij
+        have hj_gt : n < j.val := by
+          have : i.val < j.val := hij
           omega
         have hsw_j_mem : sw j ∈ U :=
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, hsw_gt j hj_gt⟩
@@ -575,16 +580,16 @@ theorem nearestNeighbor_subset_double_bound {m : ℕ} {c : V → V → ℝ}
       rw [← hτw j, ← hτw (cyclicNext j)]
       rcases lt_or_gt_of_ne hne with hlt | hgt
       · have hmin : a j = w j := min_eq_left (le_of_lt hlt)
-        have hlt_m : (w j).1 + 1 < m := by
-          have : (w j).1 < (w (cyclicNext j)).1 := hlt
-          have := (w (cyclicNext j)).2
+        have hlt_m : (w j).val + 1 < m := by
+          have : (w j).val < (w (cyclicNext j)).val := hlt
+          have := (w (cyclicNext j)).isLt
           omega
         rw [hmin]
         exact hτ.2 (w j) (w (cyclicNext j)) hlt_m hlt
       · have hmin : a j = w (cyclicNext j) := min_eq_right (le_of_lt hgt)
-        have hlt_m : (w (cyclicNext j)).1 + 1 < m := by
-          have : (w (cyclicNext j)).1 < (w j).1 := hgt
-          have := (w j).2
+        have hlt_m : (w (cyclicNext j)).val + 1 < m := by
+          have : (w (cyclicNext j)).val < (w j).val := hgt
+          have := (w j).isLt
           omega
         rw [hmin, h_symm (τ (w j)) (τ (w (cyclicNext j)))]
         exact hτ.2 (w (cyclicNext j)) (w j) hlt_m hgt
@@ -674,49 +679,49 @@ theorem nearestNeighbor_even_split_block_bound {m : ℕ} {c : V → V → ℝ}
   exact htotal_le.trans (hfiber_sum.le.trans ha_sum)
 
 private lemma card_filter_lt_fin {m : ℕ} {t : ℕ} (ht : t ≤ m) :
-    (Finset.univ.filter (fun i : Fin m ↦ i.1 < t)).card = t := by
+    (Finset.univ.filter (fun i : Fin m ↦ i.val < t)).card = t := by
   let emb : Fin t ↪ Fin m :=
-    ⟨fun i ↦ ⟨i.1, lt_of_lt_of_le i.2 ht⟩, fun a b h ↦ by
+    ⟨fun i ↦ ⟨i.val, lt_of_lt_of_le i.isLt ht⟩, fun a b h ↦ by
       have := congrArg Fin.val h
       exact Fin.ext this⟩
-  have heq : Finset.univ.filter (fun i : Fin m ↦ i.1 < t) = Finset.univ.map emb := by
+  have heq : Finset.univ.filter (fun i : Fin m ↦ i.val < t) = Finset.univ.map emb := by
     ext i
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map]
     constructor
     · intro hi
-      exact ⟨⟨i.1, hi⟩, rfl⟩
+      exact ⟨⟨i.val, hi⟩, rfl⟩
     · rintro ⟨j, rfl⟩
-      exact j.2
+      exact j.isLt
   rw [heq, Finset.card_map, Finset.card_fin]
 
 private lemma card_filter_Ico_fin {m : ℕ} {r t : ℕ} (hrt : r + t ≤ m) :
-    (Finset.univ.filter (fun i : Fin m ↦ r ≤ i.1 ∧ i.1 < r + t)).card = t := by
+    (Finset.univ.filter (fun i : Fin m ↦ r ≤ i.val ∧ i.val < r + t)).card = t := by
   let emb : Fin t ↪ Fin m :=
-    ⟨fun i ↦ ⟨r + i.1, by omega⟩, fun a b h ↦ by
+    ⟨fun i ↦ ⟨r + i.val, by omega⟩, fun a b h ↦ by
       have := congrArg Fin.val h
       ext; dsimp at this; omega⟩
   have heq :
-      Finset.univ.filter (fun i : Fin m ↦ r ≤ i.1 ∧ i.1 < r + t) = Finset.univ.map emb := by
+      Finset.univ.filter (fun i : Fin m ↦ r ≤ i.val ∧ i.val < r + t) = Finset.univ.map emb := by
     ext i
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map]
     constructor
     · rintro ⟨h1, h2⟩
-      refine ⟨⟨i.1 - r, by omega⟩, ?_⟩
+      refine ⟨⟨i.val - r, by omega⟩, ?_⟩
       ext
       exact Nat.add_sub_of_le h1
     · rintro ⟨j, rfl⟩
-      exact ⟨Nat.le_add_right r j.1, Nat.add_lt_add_left j.2 r⟩
+      exact ⟨Nat.le_add_right r j.val, Nat.add_lt_add_left j.isLt r⟩
   rw [heq, Finset.card_map, Finset.card_fin]
 
 private lemma sum_dyadic_blocks_eq_filter_lt_pow {m : ℕ} (hm : 0 < m) (g : Fin m → ℝ) :
     ∀ L : ℕ,
       g ⟨0, hm⟩ +
           (∑ s ∈ Finset.range L,
-            ∑ i ∈ Finset.univ.filter (fun i : Fin m ↦ 2 ^ s ≤ i.1 ∧ i.1 < 2 ^ (s + 1)), g i) =
-        ∑ i ∈ Finset.univ.filter (fun i : Fin m ↦ i.1 < 2 ^ L), g i
+            ∑ i ∈ Finset.univ.filter (fun i : Fin m ↦ 2 ^ s ≤ i.val ∧ i.val < 2 ^ (s + 1)), g i) =
+        ∑ i ∈ Finset.univ.filter (fun i : Fin m ↦ i.val < 2 ^ L), g i
   | 0 => by
     rw [Finset.range_zero, Finset.sum_empty, add_zero, pow_zero]
-    have h0 : Finset.univ.filter (fun i : Fin m ↦ i.1 < 1) = {⟨0, hm⟩} := by
+    have h0 : Finset.univ.filter (fun i : Fin m ↦ i.val < 1) = {⟨0, hm⟩} := by
       ext i
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton, Fin.ext_iff]
       omega
@@ -724,15 +729,15 @@ private lemma sum_dyadic_blocks_eq_filter_lt_pow {m : ℕ} (hm : 0 < m) (g : Fin
   | L + 1 => by
     rw [Finset.sum_range_succ, ← add_assoc, sum_dyadic_blocks_eq_filter_lt_pow hm g L]
     have hdisj :
-        Disjoint (Finset.univ.filter (fun i : Fin m ↦ i.1 < 2 ^ L))
-          (Finset.univ.filter (fun i : Fin m ↦ 2 ^ L ≤ i.1 ∧ i.1 < 2 ^ (L + 1))) := by
+        Disjoint (Finset.univ.filter (fun i : Fin m ↦ i.val < 2 ^ L))
+          (Finset.univ.filter (fun i : Fin m ↦ 2 ^ L ≤ i.val ∧ i.val < 2 ^ (L + 1))) := by
       rw [Finset.disjoint_filter]
       intro i _ h1 h2
       omega
     have hunion :
-        Finset.univ.filter (fun i : Fin m ↦ i.1 < 2 ^ L) ∪
-            Finset.univ.filter (fun i : Fin m ↦ 2 ^ L ≤ i.1 ∧ i.1 < 2 ^ (L + 1)) =
-          Finset.univ.filter (fun i : Fin m ↦ i.1 < 2 ^ (L + 1)) := by
+        Finset.univ.filter (fun i : Fin m ↦ i.val < 2 ^ L) ∪
+            Finset.univ.filter (fun i : Fin m ↦ 2 ^ L ≤ i.val ∧ i.val < 2 ^ (L + 1)) =
+          Finset.univ.filter (fun i : Fin m ↦ i.val < 2 ^ (L + 1)) := by
       ext i
       simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
       have hpow : 2 ^ L ≤ 2 ^ (L + 1) :=
@@ -760,17 +765,17 @@ theorem rosenkrantz_stearns_lewis_nearestNeighbor_bound {m : ℕ} (hm : 2 ≤ m)
   have h0_bound : f (π ⟨0, hm_pos⟩) ≤ (1 / 2 : ℝ) * cyclicTourCost c σ :=
     tourStepCost_le_half_cyclicTourCost h_self h_symm h_tri τ hσ.2 (π ⟨0, hm_pos⟩)
   have hblock_bound : ∀ s : ℕ,
-      (∑ i ∈ Finset.univ.filter (fun i : Fin m ↦ 2 ^ s ≤ i.1 ∧ i.1 < 2 ^ (s + 1)), f (π i)) ≤
+      (∑ i ∈ Finset.univ.filter (fun i : Fin m ↦ 2 ^ s ≤ i.val ∧ i.val < 2 ^ (s + 1)), f (π i)) ≤
         (1 / 2 : ℝ) * cyclicTourCost c σ := by
     intro s
     let r : ℕ := 2 ^ s
     let t : ℕ := min (2 ^ (s + 1)) m - 2 ^ s
     rcases Nat.eq_zero_or_pos t with ht0 | ht_pos
     · have hempty :
-          Finset.univ.filter (fun i : Fin m ↦ 2 ^ s ≤ i.1 ∧ i.1 < 2 ^ (s + 1)) = ∅ := by
+          Finset.univ.filter (fun i : Fin m ↦ 2 ^ s ≤ i.val ∧ i.val < 2 ^ (s + 1)) = ∅ := by
         ext i
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
-        have hi := i.2
+        have hi := i.isLt
         have hmin : min (2 ^ (s + 1)) m ≤ 2 ^ s := Nat.sub_eq_zero_iff_le.mp ht0
         omega
       rw [hempty, Finset.sum_empty]
@@ -785,13 +790,13 @@ theorem rosenkrantz_stearns_lewis_nearestNeighbor_bound {m : ℕ} (hm : 2 ≤ m)
         have h2 : 2 ^ (s + 1) = r + r := by
           dsimp [r]; rw [pow_succ, mul_two]
         omega
-      let I₁ : Finset (Fin m) := Finset.univ.filter (fun i : Fin m ↦ i.1 < t)
-      let I₂ : Finset (Fin m) := Finset.univ.filter (fun i : Fin m ↦ r ≤ i.1 ∧ i.1 < r + t)
+      let I₁ : Finset (Fin m) := Finset.univ.filter (fun i : Fin m ↦ i.val < t)
+      let I₂ : Finset (Fin m) := Finset.univ.filter (fun i : Fin m ↦ r ≤ i.val ∧ i.val < r + t)
       have hI₂_eq :
-          Finset.univ.filter (fun i : Fin m ↦ 2 ^ s ≤ i.1 ∧ i.1 < 2 ^ (s + 1)) = I₂ := by
+          Finset.univ.filter (fun i : Fin m ↦ 2 ^ s ≤ i.val ∧ i.val < 2 ^ (s + 1)) = I₂ := by
         ext i
         simp only [I₂, Finset.mem_filter, Finset.mem_univ, true_and, hrt_eq, lt_min_iff]
-        have hi := i.2
+        have hi := i.isLt
         dsimp [r]
         tauto
       have hI_disj : Disjoint I₁ I₂ := by
@@ -813,7 +818,7 @@ theorem rosenkrantz_stearns_lewis_nearestNeighbor_bound {m : ℕ} (hm : 2 ≤ m)
       have hM_S₁ : ∀ x ∈ S₁, M ≤ f x := by
         intro x hx
         rcases Finset.mem_map.mp hx with ⟨i, hiI₁, rfl⟩
-        have hi_lt : i.1 < t := (Finset.mem_filter.mp hiI₁).2
+        have hi_lt : i.val < t := (Finset.mem_filter.mp hiI₁).2
         have hi_le_r : i ≤ r_fin := Fin.le_def.mpr (le_trans (le_of_lt hi_lt) ht_le_r)
         exact hπ_anti hi_le_r
       have hM_S₂ : ∀ x ∈ S₂, f x ≤ M := by
@@ -831,20 +836,20 @@ theorem rosenkrantz_stearns_lewis_nearestNeighbor_bound {m : ℕ} (hm : 2 ≤ m)
   have hsum_all :
       f (π ⟨0, hm_pos⟩) +
           (∑ s ∈ Finset.range L,
-            ∑ i ∈ Finset.univ.filter (fun i : Fin m ↦ 2 ^ s ≤ i.1 ∧ i.1 < 2 ^ (s + 1)),
+            ∑ i ∈ Finset.univ.filter (fun i : Fin m ↦ 2 ^ s ≤ i.val ∧ i.val < 2 ^ (s + 1)),
               f (π i)) =
         cyclicTourCost c τ := by
     rw [sum_dyadic_blocks_eq_filter_lt_pow hm_pos (fun i ↦ f (π i)) L]
     have hpow : m ≤ 2 ^ L := Nat.le_pow_clog (by decide) m
-    have huniv : Finset.univ.filter (fun i : Fin m ↦ i.1 < 2 ^ L) = Finset.univ := by
+    have huniv : Finset.univ.filter (fun i : Fin m ↦ i.val < 2 ^ L) = Finset.univ := by
       ext i
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
-      exact lt_of_lt_of_le i.2 hpow
+      exact lt_of_lt_of_le i.isLt hpow
     rw [huniv]
     exact Equiv.sum_comp π f
   have hrange_bound :
       (∑ s ∈ Finset.range L,
-          ∑ i ∈ Finset.univ.filter (fun i : Fin m ↦ 2 ^ s ≤ i.1 ∧ i.1 < 2 ^ (s + 1)),
+          ∑ i ∈ Finset.univ.filter (fun i : Fin m ↦ 2 ^ s ≤ i.val ∧ i.val < 2 ^ (s + 1)),
             f (π i)) ≤
         (L : ℝ) * ((1 / 2 : ℝ) * cyclicTourCost c σ) := by
     refine (Finset.sum_le_sum fun s _ ↦ hblock_bound s).trans ?_

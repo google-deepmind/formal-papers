@@ -1,6 +1,6 @@
 module
 
-public meta import Batteries.Tactic.Lint.Basic
+public meta import Batteries.Linter.Basic
 public meta import PaperLib.Meta.Linter.Common
 public meta import Lean.Linter.Basic
 
@@ -39,10 +39,10 @@ partial def isUnconstrainedPropOrPred (type : Expr) : MetaM Bool := do
   | .sort .zero => return true
   | _ => return false
 
-open Batteries.Tactic.Lint in
+open Batteries.Linter in
 /-- Post-build environment linter flagging `structure`/`class` declarations with
 direct (non-subobject) fields of type `Prop` or `... → Prop`. -/
-@[env_linter] public def structurePropField : Batteries.Tactic.Lint.Linter where
+@[env_linter] public def structurePropField : Batteries.Linter where
   noErrorsFound := "No structures with unconstrained Prop or (... → Prop) fields"
   errorsFound := "FOUND structures with unconstrained Prop or (... → Prop) fields"
   test declName := do

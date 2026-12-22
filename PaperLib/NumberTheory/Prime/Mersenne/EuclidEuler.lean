@@ -40,6 +40,8 @@ All results are proved unconditionally under standard Lean axioms (`0` `sorry`,
   University Press, 2008, doi:10.1093/oso/9780199219858.001.0001.
 - P. Ribenboim, *The New Book of Prime Number Records*, Springer, 1996,
   doi:10.1007/978-1-4612-0759-7.
+* Karl Dilcher, Larry Ericksen, *Colored base-3 partitions, sequences of polynomials, and
+  perfect numbers*, arXiv:2509.03147 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

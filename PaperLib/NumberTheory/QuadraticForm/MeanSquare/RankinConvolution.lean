@@ -39,6 +39,11 @@ Picard-character ideal-norm arithmetic functions under standard Lean axioms.
   identity expressing `(picCharCoeff D hD χ).pmul (picCharCoeff D hD ψ)` as the Dirichlet
   convolution of `picCharCoeff D hD (χ * ψ⁻¹) * picCharCoeff D hD (χ * ψ)` with the
   square-Möbius and finite ramified correction factors `sqMob (C₀ ∪ R₀) * ramFin R₀ ε`.
+
+## References
+
+* Zhipeng Lu, Xianchang Meng, *Asymptotic estimate on the distance energy of lattices*,
+  arXiv:2211.12682 (2022) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -140,27 +145,27 @@ noncomputable def picCharCoeff (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1) [Fact (�
 theorem picCharCoeff_def (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1) [Fact (¬ IsSquare D)]
     (χ : Pic (numberFieldOrder D hD) →* ℂˣ) :
     ⇑(picCharCoeff D hD χ) = fun n ↦
-      ∑ J ∈ normFiber (QuadraticAlgebra ℚ (D : ℚ) 0) n,
+      ∑ J ∈ Ideal.absNormFiber (𝓞 (QuadraticAlgebra ℚ (D : ℚ) 0)) n,
         @dite ℂ ((J : Ideal (𝓞 (QuadraticAlgebra ℚ (D : ℚ) 0))) ∈
             integralIdealsPrimeTo (numberFieldOrder D hD).conductorModulus)
           (Classical.propDecidable _)
           (fun hJ ↦ ((χ ((numberFieldOrder D hD).picClass ⟨J, hJ⟩) : ℂˣ) : ℂ))
           (fun _ ↦ 0) := by
   funext n
-  exact normCoeff_eq_sum_normFiber (QuadraticAlgebra ℚ (D : ℚ) 0) (picCharIdealFn D hD χ) n
+  exact normCoeff_eq_sum_absNormFiber (QuadraticAlgebra ℚ (D : ℚ) 0) (picCharIdealFn D hD χ) n
 
 /-- Pointwise evaluation of `picCharCoeff`. -/
 @[simp]
 theorem picCharCoeff_apply (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1) [Fact (¬ IsSquare D)]
     (χ : Pic (numberFieldOrder D hD) →* ℂˣ) (n : ℕ) :
     picCharCoeff D hD χ n =
-      ∑ J ∈ normFiber (QuadraticAlgebra ℚ (D : ℚ) 0) n,
+      ∑ J ∈ Ideal.absNormFiber (𝓞 (QuadraticAlgebra ℚ (D : ℚ) 0)) n,
         @dite ℂ ((J : Ideal (𝓞 (QuadraticAlgebra ℚ (D : ℚ) 0))) ∈
             integralIdealsPrimeTo (numberFieldOrder D hD).conductorModulus)
           (Classical.propDecidable _)
           (fun hJ ↦ ((χ ((numberFieldOrder D hD).picClass ⟨J, hJ⟩) : ℂˣ) : ℂ))
           (fun _ ↦ 0) :=
-  normCoeff_eq_sum_normFiber (QuadraticAlgebra ℚ (D : ℚ) 0) (picCharIdealFn D hD χ) n
+  normCoeff_eq_sum_absNormFiber (QuadraticAlgebra ℚ (D : ℚ) 0) (picCharIdealFn D hD χ) n
 
 /-- `picCharCoeff D hD χ n` vanishes whenever `n` is not coprime to `D.conductorPart`. -/
 theorem picCharCoeff_eq_zero_of_not_coprime {D : ℤ} (hD : D % 4 = 0 ∨ D % 4 = 1)
@@ -170,7 +175,7 @@ theorem picCharCoeff_eq_zero_of_not_coprime {D : ℤ} (hD : D % 4 = 0 ∨ D % 4 
   rw [picCharCoeff_apply]
   refine Finset.sum_eq_zero fun J hJ ↦ ?_
   have hN : Ideal.absNorm (J : Ideal (𝓞 (QuadraticAlgebra ℚ (D : ℚ) 0))) = n :=
-    (mem_normFiber _).mp hJ
+    Ideal.mem_absNormFiber.mp hJ
   have hnot : (J : Ideal (𝓞 (QuadraticAlgebra ℚ (D : ℚ) 0))) ∉
       integralIdealsPrimeTo (numberFieldOrder D hD).conductorModulus := by
     rw [mem_integralIdealsPrimeTo_conductorModulus_iff_coprime hD J, hN]
@@ -187,11 +192,11 @@ private theorem picCharCoeff_one_eq_ite {D : ℤ} (hD : D % 4 = 0 ∨ D % 4 = 1)
     [Fact (¬ IsSquare D)] (n : ℕ) :
     picCharCoeff D hD 1 n =
       if n.Coprime D.conductorPart then
-        (#(normFiber (QuadraticAlgebra ℚ (D : ℚ) 0) n) : ℂ)
+        (#(Ideal.absNormFiber (𝓞 (QuadraticAlgebra ℚ (D : ℚ) 0)) n) : ℂ)
       else 0 := by
   by_cases hcop : n.Coprime D.conductorPart
   · rw [picCharCoeff_apply, ite_eq_left hcop]
-    have hsum : ∀ J ∈ normFiber (QuadraticAlgebra ℚ (D : ℚ) 0) n,
+    have hsum : ∀ J ∈ Ideal.absNormFiber (𝓞 (QuadraticAlgebra ℚ (D : ℚ) 0)) n,
         (@dite ℂ ((J : Ideal (𝓞 (QuadraticAlgebra ℚ (D : ℚ) 0))) ∈
             integralIdealsPrimeTo (numberFieldOrder D hD).conductorModulus)
           (Classical.propDecidable _)
@@ -201,7 +206,8 @@ private theorem picCharCoeff_one_eq_ite {D : ℤ} (hD : D % 4 = 0 ∨ D % 4 = 1)
       intro J hJ
       have hmem : (J : Ideal (𝓞 (QuadraticAlgebra ℚ (D : ℚ) 0))) ∈
           integralIdealsPrimeTo (numberFieldOrder D hD).conductorModulus := by
-        rw [mem_integralIdealsPrimeTo_conductorModulus_iff_coprime hD J, (mem_normFiber _).mp hJ]
+        rw [mem_integralIdealsPrimeTo_conductorModulus_iff_coprime hD J,
+          Ideal.mem_absNormFiber.mp hJ]
         exact hcop
       rw [dite_eq_left hmem]
       simp
@@ -220,7 +226,7 @@ noncomputable def picTrivialCoeff (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1) [Fact
 theorem picTrivialCoeff_apply (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1) [Fact (¬ IsSquare D)] (n : ℕ) :
     picTrivialCoeff D hD n =
       if n.Coprime D.conductorPart then
-        (#(normFiber (QuadraticAlgebra ℚ (D : ℚ) 0) n) : ℝ)
+        (#(Ideal.absNormFiber (𝓞 (QuadraticAlgebra ℚ (D : ℚ) 0)) n) : ℝ)
       else 0 := by
   change (picCharCoeff D hD 1 n).re = _
   rw [picCharCoeff_one_eq_ite hD n]
@@ -230,7 +236,7 @@ theorem picTrivialCoeff_apply (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1) [Fact (¬
 theorem picTrivialCoeff_def (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1) [Fact (¬ IsSquare D)] :
     ⇑(picTrivialCoeff D hD) = fun n ↦
       if n.Coprime D.conductorPart then
-        (#(normFiber (QuadraticAlgebra ℚ (D : ℚ) 0) n) : ℝ)
+        (#(Ideal.absNormFiber (𝓞 (QuadraticAlgebra ℚ (D : ℚ) 0)) n) : ℝ)
       else 0 := by
   funext n
   exact picTrivialCoeff_apply D hD n
@@ -270,18 +276,18 @@ theorem norm_picCharCoeff_le {D : ℤ} (hD : D % 4 = 0 ∨ D % 4 = 1) [Fact (¬ 
   by_cases hcop : n.Coprime D.conductorPart
   · rw [picCharCoeff_apply, picTrivialCoeff_apply, ite_eq_left hcop]
     refine (norm_sum_le _ _).trans ?_
-    calc ∑ J ∈ normFiber (QuadraticAlgebra ℚ (D : ℚ) 0) n,
+    calc ∑ J ∈ Ideal.absNormFiber (𝓞 (QuadraticAlgebra ℚ (D : ℚ) 0)) n,
             ‖@dite ℂ ((J : Ideal (𝓞 (QuadraticAlgebra ℚ (D : ℚ) 0))) ∈
                 integralIdealsPrimeTo (numberFieldOrder D hD).conductorModulus)
               (Classical.propDecidable _)
               (fun hJ ↦ ((χ ((numberFieldOrder D hD).picClass ⟨J, hJ⟩) : ℂˣ) : ℂ))
               (fun _ ↦ 0)‖
-        ≤ ∑ _J ∈ normFiber (QuadraticAlgebra ℚ (D : ℚ) 0) n, (1 : ℝ) := by
+        ≤ ∑ _J ∈ Ideal.absNormFiber (𝓞 (QuadraticAlgebra ℚ (D : ℚ) 0)) n, (1 : ℝ) := by
           refine Finset.sum_le_sum fun J _ ↦ ?_
           split_ifs
           · exact (norm_picChar_eq_one hD χ _).le
           · simp
-      _ = (#(normFiber (QuadraticAlgebra ℚ (D : ℚ) 0) n) : ℝ) := by simp
+      _ = (#(Ideal.absNormFiber (𝓞 (QuadraticAlgebra ℚ (D : ℚ) 0)) n) : ℝ) := by simp
   · rw [picCharCoeff_eq_zero_of_not_coprime hD χ hcop, picTrivialCoeff_apply, ite_eq_right hcop,
       norm_zero]
 

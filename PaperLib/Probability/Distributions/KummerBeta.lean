@@ -45,6 +45,11 @@ Nagar & Gupta 2002) and its four-parameter affine location-scale family on $(b, 
   `ProbabilityTheory.kummerBetaAffineMeasure`,
   `ProbabilityTheory.kummerBetaAffineMeasure_eq_withDensity`,
   `ProbabilityTheory.isProbabilityMeasure_kummerBetaAffineMeasure`.
+
+## References
+
+* Zachary M. Pisano, *Conjugate Bayesian analysis of compound-symmetric Gaussian models*,
+  arXiv:2212.13612 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -223,8 +228,7 @@ private lemma integrableOn_kummerBetaKernel_Ioo {α β : ℝ} (hα : 0 < α) (h�
     IntegrableOn (fun x ↦ x ^ (α - 1) * (1 - x) ^ (β - 1) * Real.exp (-lam * x))
       (Ioo (0 : ℝ) 1) := by
   have hbeta : IntegrableOn (fun x ↦ x ^ (α - 1) * (1 - x) ^ (β - 1)) (Ioo (0 : ℝ) 1) :=
-    (TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow hα hβ ⟨le_rfl, zero_le_one⟩
-      ⟨zero_le_one, le_rfl⟩).1.mono_set Ioo_subset_Ioc_self
+    (TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow hα hβ).1.mono_set Ioo_subset_Ioc_self
   have hexp_meas : AEStronglyMeasurable (fun x : ℝ ↦ Real.exp (-lam * x))
       (volume.restrict (Ioo (0 : ℝ) 1)) :=
     (Continuous.aestronglyMeasurable (by fun_prop))
@@ -400,8 +404,7 @@ theorem hasPDF_of_hasLaw_kummerBetaMeasure {Ω : Type*} [MeasurableSpace Ω] {P 
     (hX : HasLaw X (kummerBetaMeasure α β lam) P) :
     HasPDF X P volume := by
   rw [kummerBetaMeasure_of_pos hα hβ] at hX
-  exact TauCeti.Probability.hasPDF_of_hasLaw_withDensity
-    (measurable_kummerBetaPDF α β lam).aemeasurable hX
+  exact hX.hasPDF (measurable_kummerBetaPDF α β lam).aemeasurable
 
 /-- The canonical Lebesgue density of a random variable with law `kummerBetaMeasure α β lam`
 equals `kummerBetaPDF α β lam` almost everywhere. -/
@@ -410,8 +413,7 @@ theorem pdf_eq_kummerBetaPDF_of_hasLaw {Ω : Type*} [MeasurableSpace Ω] {P : Me
     (hX : HasLaw X (kummerBetaMeasure α β lam) P) :
     pdf X P volume =ᵐ[volume] kummerBetaPDF α β lam := by
   rw [kummerBetaMeasure_of_pos hα hβ] at hX
-  exact TauCeti.Probability.pdf_eq_of_hasLaw_withDensity
-    (measurable_kummerBetaPDF α β lam).aemeasurable hX
+  exact hX.pdf_eq (measurable_kummerBetaPDF α β lam).aemeasurable
 
 /-- `kummerBetaMeasure` assigns zero mass to `(-∞, 0]`. -/
 @[simp]
@@ -837,8 +839,7 @@ theorem hasPDF_of_hasLaw_kummerBetaAffineMeasure {Ω : Type*} [MeasurableSpace �
     (hY : HasLaw Y (kummerBetaAffineMeasure α β lam a b) P) :
     HasPDF Y P volume := by
   rw [kummerBetaAffineMeasure_eq_withDensity hα hβ lam ha b] at hY
-  exact TauCeti.Probability.hasPDF_of_hasLaw_withDensity
-    (measurable_kummerBetaAffinePDF α β lam a b).aemeasurable hY
+  exact hY.hasPDF (measurable_kummerBetaAffinePDF α β lam a b).aemeasurable
 
 /-- The canonical Lebesgue density of a random variable with law
 `kummerBetaAffineMeasure α β lam a b` equals `kummerBetaAffinePDF α β lam a b` a.e. -/
@@ -847,8 +848,7 @@ theorem pdf_eq_kummerBetaAffinePDF_of_hasLaw {Ω : Type*} [MeasurableSpace Ω] {
     (hY : HasLaw Y (kummerBetaAffineMeasure α β lam a b) P) :
     pdf Y P volume =ᵐ[volume] kummerBetaAffinePDF α β lam a b := by
   rw [kummerBetaAffineMeasure_eq_withDensity hα hβ lam ha b] at hY
-  exact TauCeti.Probability.pdf_eq_of_hasLaw_withDensity
-    (measurable_kummerBetaAffinePDF α β lam a b).aemeasurable hY
+  exact hY.pdf_eq (measurable_kummerBetaAffinePDF α β lam a b).aemeasurable
 
 /-- Unit scale and zero shift recover the standard Kummer-Beta measure. -/
 theorem kummerBetaAffineMeasure_one_zero {α β : ℝ} (hα : 0 < α) (hβ : 0 < β) (lam : ℝ) :

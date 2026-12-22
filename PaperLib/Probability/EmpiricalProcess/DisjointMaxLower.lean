@@ -22,6 +22,12 @@ together with a concrete joint non-vacuity witness under the uniform distributio
 
 - `ProbabilityTheory.ae_eventually_max_empirical_sub_mean_ge_of_disjoint`
 - `ProbabilityTheory.exists_nontrivial_disjointMaxLower_witness`
+
+## References
+
+* Cheikh Tidiane Seck, Salha Mamane, *Strong uniform convergence rates of the linear wavelet
+  estimator of a multivariate copula density*, arXiv:2303.05627 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -118,7 +124,7 @@ private theorem pi_fail_real_le_of_disjoint {S : Type*} [MeasurableSpace S]
     change ∀ᵐ s ∂P, h i s = g i s
     rw [MeasureTheory.ae_iff]
     refine measure_mono_null (fun s hs => ?_)
-      (measure_iUnion_null fun j : {j : Fin K // j < i} => hdisj i j.1 j.2.ne')
+      (measure_iUnion_null fun j : {j : Fin K // j < i} => hdisj i j.val j.property.ne')
     simp only [mem_ofPred_eq, h] at hs
     have hs_not : s ∉ A i := fun hmem => hs (Set.indicator_of_mem hmem (g i))
     have hgi0 : g i s ≠ 0 := fun hz => hs (by rw [Set.indicator_of_notMem hs_not, hz])
@@ -197,13 +203,13 @@ private theorem pi_fail_real_le_of_disjoint {S : Type*} [MeasurableSpace S]
         Measure.infinitePi (fun _ : ℕ => P)
             {y : ℕ → S | (∑ l ∈ Finset.range n, Measure.dirac (y l)) ∈ B_pois} =
           (Measure.pi fun _ : Fin n => P) E_fail_ind := by
-      let φ : (ℕ → S) → (Fin n → S) := fun y l => y l.1
-      have hφ_meas : Measurable φ := measurable_pi_iff.2 fun l => measurable_pi_apply l.1
+      let φ : (ℕ → S) → (Fin n → S) := fun y l => y l.val
+      have hφ_meas : Measurable φ := measurable_pi_iff.2 fun l => measurable_pi_apply l.val
       have hφ_law :
           (Measure.infinitePi fun _ : ℕ => P).map φ = Measure.pi fun _ : Fin n => P :=
         ((iIndepFun_infinitePi (fun _ : ℕ => measurable_id)).precomp Fin.val_injective).hasLaw_pi
           (fun (l : Fin n) =>
-            (measurePreserving_eval_infinitePi (fun _ : ℕ => P) l.1).hasLaw) |>.map_eq
+            (measurePreserving_eval_infinitePi (fun _ : ℕ => P) l.val).hasLaw) |>.map_eq
       have hpre : {y : ℕ → S | (∑ l ∈ Finset.range n, Measure.dirac (y l)) ∈ B_pois} =
           φ ⁻¹' E_fail_ind := by
         ext y
@@ -305,7 +311,7 @@ private theorem pi_fail_real_le_of_disjoint {S : Type*} [MeasurableSpace S]
   have hprod_le : ∏ i : Fin K, P_pois.real (F i) ≤
       Real.exp (-((K : ℝ) * ((1 / 2 : ℝ) * Real.exp (-(1 - ε / 2) * L)))) :=
     (Finset.prod_le_prod₀ (fun _ _ => measureReal_nonneg) fun i _ => hFi_le i).trans_eq <| by
-      simp [← Real.exp_nat_mul]
+      simp [← Real.exp_natCast_mul]
   calc (Measure.pi fun _ : Fin n => P).real E_fail
     _ = (Measure.pi fun _ : Fin n => P).real E_fail_ind := hE_congr
     _ ≤ 8 * Real.sqrt (n : ℝ) * P_pois.real B_pois := hpi_le_pois
@@ -400,11 +406,11 @@ private theorem ae_eventually_max_empirical_sub_mean_ge_of_disjoint_fixed
               Real.sqrt (2 * |Real.log (a n)| / ((n : ℝ) * ∫ s, (g n i s) ^ 2 ∂P)) * B
         _ ≤ 1 * ((ε / 20) / B) * B := by gcongr; linarith
         _ = ε / 20 := by field_simp [hB_pos.ne']
-    let φ : Ω → Fin n → S := fun ω l => X l.1 ω
-    have hφ_meas : Measurable φ := measurable_pi_iff.2 fun l => hX_meas l.1
+    let φ : Ω → Fin n → S := fun ω l => X l.val ω
+    have hφ_meas : Measurable φ := measurable_pi_iff.2 fun l => hX_meas l.val
     have hφ_law : μ.map φ = Measure.pi fun _ : Fin n => P :=
       (hX_indep.precomp Fin.val_injective).hasLaw_pi
-        (fun (l : Fin n) => ⟨(hX_meas l.1).aemeasurable, hX_law l.1⟩) |>.map_eq
+        (fun (l : Fin n) => ⟨(hX_meas l.val).aemeasurable, hX_law l.val⟩) |>.map_eq
     let E_fail : Set (Fin n → S) :=
       {x | ∀ i : Fin (k n), ∑ l : Fin n, g n i (x l) - (n : ℝ) * ∫ s, g n i s ∂P <
         (1 - ε) * Real.sqrt ((n : ℝ) * Var[g n i; P] * (2 * |Real.log (a n)|))}

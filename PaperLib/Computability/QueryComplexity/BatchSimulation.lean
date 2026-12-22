@@ -16,7 +16,7 @@ import Mathlib.Tactic.Ring
 
 This module constructs Pătrașcu's $T$-round parallel batch simulation of $Q = |J|$ adaptive
 cell-probe queries by an asymmetric two-player deterministic communication protocol
-(`Cslib.Communication.Protocol`) strictly under standard Lean axioms (`propext`,
+(`PaperLib.Communication.Protocol`) strictly under standard Lean axioms (`propext`,
 `Classical.choice`, `Quot.sound`).
 
 ## Main definitions
@@ -58,7 +58,7 @@ open scoped BigOperators
 
 namespace PaperLib.CellProbe
 
-open PaperLib.CommunicationComplexity Cslib.Communication
+open PaperLib.CommunicationComplexity PaperLib.Communication
 
 /-! ### 1. Single-Round Subset-Encoding Alice Bit Budget -/
 
@@ -131,20 +131,20 @@ private def activeProbeSet {X O : Type*} {J : Type*} [Fintype J] {S w : ℕ}
 private lemma mem_activeProbeSet_of_node {X O : Type*} {J : Type*} [Fintype J] {S w : ℕ}
     {U : X → J → DTree (Fin S) (Word w) O} {x : X} {j : J} {c : Fin S}
     {k : Word w → DTree (Fin S) (Word w) O} (h : U x j = .node c k) :
-    c ∈ (activeProbeSet U x).1 := by
+    c ∈ (activeProbeSet U x).val := by
   refine Finset.mem_biUnion.mpr ⟨j, Finset.mem_univ j, ?_⟩
   simp [activeProbeCell, h]
 
 private def readSortedWords {S Q w : ℕ} (M : Memory S w) (l : List (Fin S)) :
     Fin Q → Word w :=
-  fun r ↦ if hr : r.1 < l.length then M l[r.1] else fun _ ↦ false
+  fun r ↦ if hr : r.val < l.length then M l[r.val] else fun _ ↦ false
 
-private def packBatchWords {Q w : ℕ} (W_vec : Fin Q → Word w) : Cslib.BitString (Q * w) :=
+private def packBatchWords {Q w : ℕ} (W_vec : Fin Q → Word w) : FixedBitString (Q * w) :=
   fun idx ↦
     let p := finProdFinEquiv.symm idx
     W_vec p.1 p.2
 
-private def unpackBatchWords {Q w : ℕ} (bits : Cslib.BitString (Q * w)) : Fin Q → Word w :=
+private def unpackBatchWords {Q w : ℕ} (bits : FixedBitString (Q * w)) : Fin Q → Word w :=
   fun r i ↦ bits (finProdFinEquiv (r, i))
 
 private lemma unpackBatchWords_packBatchWords {Q w : ℕ} (W_vec : Fin Q → Word w) :
@@ -152,16 +152,55 @@ private lemma unpackBatchWords_packBatchWords {Q w : ℕ} (W_vec : Fin Q → Wor
   funext r i
   simp [unpackBatchWords, packBatchWords]
 
+private lemma protocol_run_swap {X Y Z : Type*} (P : Protocol X Y Z) (y : Y) (x : X) :
+    P.swap.run y x = P.run x y := by
+  induction P with
+  | output z => rfl
+  | alice send p₀ p₁ ih₀ ih₁ =>
+    simp only [Protocol.swap, Protocol.run_bob, Protocol.run_alice]
+    cases send x <;> simp [ih₀, ih₁]
+  | bob send p₀ p₁ ih₀ ih₁ =>
+    simp only [Protocol.swap, Protocol.run_alice, Protocol.run_bob]
+    cases send y <;> simp [ih₀, ih₁]
+
+private lemma protocol_run_bobSend {X Y Z : Type*} (n : ℕ) (msg : Y → Fin n → Bool)
+    (cont : (Fin n → Bool) → Protocol X Y Z) (x : X) (y : Y) :
+    (Protocol.bobSend n msg cont).run x y = (cont (msg y)).run x y := by
+  rw [Protocol.bobSend, protocol_run_swap, Protocol.run_aliceSend, protocol_run_swap]
+
+private lemma protocol_run_comap {X X' Y Y' Z : Type*} (fX : X' → X) (fY : Y' → Y)
+    (P : Protocol X Y Z) (x : X') (y : Y') :
+    (P.comap fX fY).run x y = P.run (fX x) (fY y) := by
+  induction P with
+  | output z => rfl
+  | alice send p₀ p₁ ih₀ ih₁ =>
+    simp only [Protocol.comap, Protocol.run_alice, Function.comp_apply, ih₀, ih₁]
+  | bob send p₀ p₁ ih₀ ih₁ =>
+    simp only [Protocol.comap, Protocol.run_bob, Function.comp_apply, ih₀, ih₁]
+
+private lemma protocol_run_map {X Y Z Z' : Type*} (h : Z → Z')
+    (P : Protocol X Y Z) (x : X) (y : Y) :
+    (P.map h).run x y = h (P.run x y) := by
+  induction P with
+  | output z => rfl
+  | alice send p₀ p₁ ih₀ ih₁ =>
+    simp only [Protocol.map, Protocol.run_alice]
+    cases send x <;> simp [ih₀, ih₁]
+  | bob send p₀ p₁ ih₀ ih₁ =>
+    simp only [Protocol.map, Protocol.run_bob]
+    cases send y <;> simp [ih₀, ih₁]
+
 private def stepBatchTree {S Q w : ℕ} {O : Type*}
     (C₀ : {C : Finset (Fin S) // C.card ≤ Q}) (W_vec : Fin Q → Word w) :
     DTree (Fin S) (Word w) O → DTree (Fin S) (Word w) O
   | .leaf o => .leaf o
   | .node c k =>
-      if hc : c ∈ C₀.1 then
-        let l₀ := C₀.1.sort (· ≤ ·)
+      if hc : c ∈ C₀.val then
+        let l₀ := C₀.val.sort (· ≤ ·)
         have hmem : c ∈ l₀ := (Finset.mem_sort (· ≤ ·)).mpr hc
         have hlt : l₀.idxOf c < Q :=
-          (List.idxOf_lt_length_of_mem hmem).trans_le ((Finset.length_sort (· ≤ ·)).trans_le C₀.2)
+          (List.idxOf_lt_length_of_mem hmem).trans_le ((Finset.length_sort (· ≤
+            ·)).trans_le C₀.property)
         k (W_vec ⟨l₀.idxOf c, hlt⟩)
       else
         k fun _ ↦ false
@@ -183,7 +222,7 @@ private noncomputable def batchSimAux {X Input Output : Type*} {J : Type*} [Fint
       let enc := Fintype.equivFin {C : Finset (Fin S) // C.card ≤ Q}
       aliceSendFin (fun x ↦ enc (activeProbeSet U x)) fun u ↦
         let C₀ := enc.symm u
-        let l₀ := C₀.1.sort (· ≤ ·)
+        let l₀ := C₀.val.sort (· ≤ ·)
         Protocol.bobSend (Q * w)
           (fun y ↦ packBatchWords (readSortedWords (preprocess y) l₀))
           fun bits ↦
@@ -195,7 +234,7 @@ private lemma aliceCost_batchSimAux_le {X Input Output : Type*} {J : Type*} [Fin
     (U : X → J → DTree (Fin S) (Word w) Output) :
     aliceCost (batchSimAux preprocess T U) ≤ T * batchAliceBitBudget S (Fintype.card J) := by
   induction T generalizing U with
-  | zero => simp [batchSimAux]
+  | zero => simp [batchSimAux, aliceCost_output]
   | succ T ih =>
     dsimp only [batchSimAux]
     refine (aliceCost_aliceSendFin_le fun u ↦ aliceCost_bobSend_le fun bits ↦ ih _).trans_eq ?_
@@ -206,7 +245,7 @@ private lemma bobCost_batchSimAux_le {X Input Output : Type*} {J : Type*} [Finty
     (U : X → J → DTree (Fin S) (Word w) Output) :
     bobCost (batchSimAux preprocess T U) ≤ T * Fintype.card J * w := by
   induction T generalizing U with
-  | zero => simp [batchSimAux]
+  | zero => simp [batchSimAux, bobCost_output]
   | succ T ih =>
     dsimp only [batchSimAux]
     refine (bobCost_aliceSendFin_le fun u ↦ bobCost_bobSend_le fun bits ↦ ih _).trans_eq ?_
@@ -231,10 +270,10 @@ private lemma run_batchSimAux_of_depth_le {X Input Output : Type*} {J : Type*} [
       omega
   | succ T ih =>
     dsimp only [batchSimAux]
-    rw [run_aliceSendFin, Protocol.run_bobSend]
+    rw [run_aliceSendFin, protocol_run_bobSend]
     simp only [Equiv.symm_apply_apply, unpackBatchWords_packBatchWords]
     let C₀ := activeProbeSet U x
-    let l₀ := C₀.1.sort (· ≤ ·)
+    let l₀ := C₀.val.sort (· ≤ ·)
     let W_vec : Fin (Fintype.card J) → Word w := readSortedWords (preprocess y) l₀
     have hstep : ∀ j : J,
         (stepBatchTree C₀ W_vec (U x j)).depth ≤ T ∧
@@ -245,11 +284,11 @@ private lemma run_batchSimAux_of_depth_le {X Input Output : Type*} {J : Type*} [
       | leaf o => simp [stepBatchTree]
       | node c k =>
         rw [hU] at hj
-        have hc : c ∈ C₀.1 := mem_activeProbeSet_of_node hU
+        have hc : c ∈ C₀.val := mem_activeProbeSet_of_node hU
         have hmem : c ∈ l₀ := (Finset.mem_sort (· ≤ ·)).mpr hc
         have hlt_len : l₀.idxOf c < l₀.length := List.idxOf_lt_length_of_mem hmem
         have hlt_Q : l₀.idxOf c < Fintype.card J :=
-          hlt_len.trans_le ((Finset.length_sort (· ≤ ·)).trans_le C₀.2)
+          hlt_len.trans_le ((Finset.length_sort (· ≤ ·)).trans_le C₀.property)
         have hword : W_vec ⟨l₀.idxOf c, hlt_Q⟩ = preprocess y c := by
           simp only [W_vec, readSortedWords, hlt_len, ↓reduceDIte, List.getElem_idxOf]
         simp only [stepBatchTree, hc, ↓reduceDIte]
@@ -393,7 +432,7 @@ theorem exists_protocol_of_solves_withinProbes
     (P₀.comap fX fY).map fun g x ↦ g (fX x)
   refine ⟨aliceFinish ψ P₁, ?_, ?_, ?_⟩
   · funext x y
-    simp only [P₁, run_aliceFinish, Protocol.run_map, Protocol.run_comap, hEval₀]
+    simp only [P₁, run_aliceFinish, protocol_run_map, protocol_run_comap, hEval₀]
     congr 1; funext j; exact StaticScheme.solves_iff.mp hSolves (fY y) (fX x j)
   · simp only [P₁, aliceCost_aliceFinish, aliceCost_map, aliceCost_comap]
     exact Nat.add_le_add_right ha₀ 1

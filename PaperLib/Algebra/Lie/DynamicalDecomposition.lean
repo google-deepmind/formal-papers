@@ -41,6 +41,12 @@ the complexified endomorphism `ξ_ℂ` decomposes `ℂ ⊗[ℝ] L` into generali
   `LieEquiv.centerSubalgebra_symm`: reversal symmetry for `ξ⁻¹`.
 * `LieEquiv.map_unstableSubalgebra_eq`, `LieEquiv.map_stableSubalgebra_eq`,
   `LieEquiv.map_centerSubalgebra_eq`: naturality under surjective Lie homomorphisms.
+
+## References
+
+* Thiago Cavalheiro, Alexandre Santana, João Cossich, Victor Ayala, *Controllability of
+  discrete-time linear systems on solvable Lie groups*, arXiv:2302.00145 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -295,7 +301,7 @@ private noncomputable def eigenspaceSubalgebraℂ (ξ : L ≃ₗ⁅ℝ⁆ L) (P 
     (hP : ∀ α β : ℂ, P α → P β → P (α * β)) : LieSubalgebra ℂ (ℂ ⊗[ℝ] L) where
   toSubmodule := ⨆ (α : {α : ℂ // P α}),
     maxGenEigenspace ((complexifiedMap ξ : ℂ ⊗[ℝ] L →ₗ⁅ℂ⁆ ℂ ⊗[ℝ] L) :
-      Module.End ℂ (ℂ ⊗[ℝ] L)) α.1
+      Module.End ℂ (ℂ ⊗[ℝ] L)) α.val
   lie_mem' {x y} hx hy := by
     induction hx using Submodule.iSup_induction' with
     | zero => simp
@@ -305,7 +311,7 @@ private noncomputable def eigenspaceSubalgebraℂ (ξ : L ≃ₗ⁅ℝ⁆ L) (P 
       | zero => simp
       | add c d _ _ hc hd => rw [lie_add]; exact Submodule.add_mem _ hc hd
       | mem β b hb =>
-        refine Submodule.mem_iSup_of_mem ⟨α.1 * β.1, hP α.1 β.1 α.2 β.2⟩ ?_
+        refine Submodule.mem_iSup_of_mem ⟨α.val * β.val, hP α.val β.val α.property β.property⟩ ?_
         exact (complexifiedMap ξ : ℂ ⊗[ℝ] L →ₗ⁅ℂ⁆ ℂ ⊗[ℝ] L).lie_mem_maxGenEigenspace_mul ha hb
 
 private noncomputable def eigenspaceSubalgebraℝ (ξ : L ≃ₗ⁅ℝ⁆ L) (P : ℂ → Prop)
@@ -323,7 +329,7 @@ private theorem mem_eigenspaceSubalgebraℝ_iff (ξ : L ≃ₗ⁅ℝ⁆ L) (P : 
     x ∈ eigenspaceSubalgebraℝ ξ P hP ↔
       1 ⊗ₜ[ℝ] x ∈ ⨆ (α : {α : ℂ // P α}),
         maxGenEigenspace ((complexifiedMap ξ : ℂ ⊗[ℝ] L →ₗ⁅ℂ⁆ ℂ ⊗[ℝ] L) :
-          Module.End ℂ (ℂ ⊗[ℝ] L)) α.1 :=
+          Module.End ℂ (ℂ ⊗[ℝ] L)) α.val :=
   Iff.rfl
 
 private theorem eigenspaceSubalgebraℝ_congr (ξ : L ≃ₗ⁅ℝ⁆ L) {P Q : ℂ → Prop}
@@ -339,13 +345,13 @@ private theorem eigenspaceSubalgebraℝ_congr (ξ : L ≃ₗ⁅ℝ⁆ L) {P Q : 
     induction hx using Submodule.iSup_induction' with
     | zero => simp
     | add a b _ _ ha hb => exact Submodule.add_mem _ ha hb
-    | mem α a ha => exact Submodule.mem_iSup_of_mem ⟨α.1, (hPQ α.1).mp α.2⟩ ha
+    | mem α a ha => exact Submodule.mem_iSup_of_mem ⟨α.val, (hPQ α.val).mp α.property⟩ ha
   · generalize hu : (1 : ℂ) ⊗ₜ[ℝ] x = u at hx
     clear hu
     induction hx using Submodule.iSup_induction' with
     | zero => simp
     | add a b _ _ ha hb => exact Submodule.add_mem _ ha hb
-    | mem α a ha => exact Submodule.mem_iSup_of_mem ⟨α.1, (hPQ α.1).mpr α.2⟩ ha
+    | mem α a ha => exact Submodule.mem_iSup_of_mem ⟨α.val, (hPQ α.val).mpr α.property⟩ ha
 
 /-- The **unstable Lie subalgebra** `𝔤⁺` of `ξ : L ≃ₗ⁅ℝ⁆ L`, consisting of elements whose
 complexification lies in the direct sum of generalized eigenspaces with `‖α‖ > 1`. -/
@@ -358,7 +364,7 @@ theorem unstableSubalgebra_def (ξ : L ≃ₗ⁅ℝ⁆ L) (x : L) :
     x ∈ ξ.unstableSubalgebra ↔
       1 ⊗ₜ[ℝ] x ∈ ⨆ (α : {α : ℂ // 1 < ‖α‖}),
         maxGenEigenspace ((complexifiedMap ξ : ℂ ⊗[ℝ] L →ₗ⁅ℂ⁆ ℂ ⊗[ℝ] L) :
-          Module.End ℂ (ℂ ⊗[ℝ] L)) α.1 :=
+          Module.End ℂ (ℂ ⊗[ℝ] L)) α.val :=
   Iff.rfl
 
 /-- The **stable Lie subalgebra** `𝔤⁻` of `ξ : L ≃ₗ⁅ℝ⁆ L`, consisting of elements whose
@@ -375,7 +381,7 @@ theorem stableSubalgebra_def (ξ : L ≃ₗ⁅ℝ⁆ L) (x : L) :
     x ∈ ξ.stableSubalgebra ↔
       1 ⊗ₜ[ℝ] x ∈ ⨆ (α : {α : ℂ // ‖α‖ < 1}),
         maxGenEigenspace ((complexifiedMap ξ : ℂ ⊗[ℝ] L →ₗ⁅ℂ⁆ ℂ ⊗[ℝ] L) :
-          Module.End ℂ (ℂ ⊗[ℝ] L)) α.1 :=
+          Module.End ℂ (ℂ ⊗[ℝ] L)) α.val :=
   Iff.rfl
 
 /-- The **center Lie subalgebra** `𝔤⁰` of `ξ : L ≃ₗ⁅ℝ⁆ L`, consisting of elements whose
@@ -389,7 +395,7 @@ theorem centerSubalgebra_def (ξ : L ≃ₗ⁅ℝ⁆ L) (x : L) :
     x ∈ ξ.centerSubalgebra ↔
       1 ⊗ₜ[ℝ] x ∈ ⨆ (α : {α : ℂ // ‖α‖ = 1}),
         maxGenEigenspace ((complexifiedMap ξ : ℂ ⊗[ℝ] L →ₗ⁅ℂ⁆ ℂ ⊗[ℝ] L) :
-          Module.End ℂ (ℂ ⊗[ℝ] L)) α.1 :=
+          Module.End ℂ (ℂ ⊗[ℝ] L)) α.val :=
   Iff.rfl
 
 /-- The **center-unstable Lie subalgebra** `𝔤⁺⁰` of `ξ : L ≃ₗ⁅ℝ⁆ L` (`‖α‖ ≥ 1`). -/
@@ -402,7 +408,7 @@ theorem centerUnstableSubalgebra_def (ξ : L ≃ₗ⁅ℝ⁆ L) (x : L) :
     x ∈ ξ.centerUnstableSubalgebra ↔
       1 ⊗ₜ[ℝ] x ∈ ⨆ (α : {α : ℂ // 1 ≤ ‖α‖}),
         maxGenEigenspace ((complexifiedMap ξ : ℂ ⊗[ℝ] L →ₗ⁅ℂ⁆ ℂ ⊗[ℝ] L) :
-          Module.End ℂ (ℂ ⊗[ℝ] L)) α.1 :=
+          Module.End ℂ (ℂ ⊗[ℝ] L)) α.val :=
   Iff.rfl
 
 /-- The **center-stable Lie subalgebra** `𝔤⁻⁰` of `ξ : L ≃ₗ⁅ℝ⁆ L` (`‖α‖ ≤ 1`). -/
@@ -418,28 +424,28 @@ theorem centerStableSubalgebra_def (ξ : L ≃ₗ⁅ℝ⁆ L) (x : L) :
     x ∈ ξ.centerStableSubalgebra ↔
       1 ⊗ₜ[ℝ] x ∈ ⨆ (α : {α : ℂ // ‖α‖ ≤ 1}),
         maxGenEigenspace ((complexifiedMap ξ : ℂ ⊗[ℝ] L →ₗ⁅ℂ⁆ ℂ ⊗[ℝ] L) :
-          Module.End ℂ (ℂ ⊗[ℝ] L)) α.1 :=
+          Module.End ℂ (ℂ ⊗[ℝ] L)) α.val :=
   Iff.rfl
 
 private theorem tmulConj_mem_iSup_iff (ξ : L ≃ₗ⁅ℝ⁆ L) (P : ℂ → Prop)
     (hPconj : ∀ α : ℂ, P (starRingEnd ℂ α) ↔ P α) (u : ℂ ⊗[ℝ] L) :
     TauCeti.tmulConj L u ∈ (⨆ (α : {α : ℂ // P α}),
         maxGenEigenspace ((complexifiedMap ξ : ℂ ⊗[ℝ] L →ₗ⁅ℂ⁆ ℂ ⊗[ℝ] L) :
-          Module.End ℂ (ℂ ⊗[ℝ] L)) α.1) ↔
+          Module.End ℂ (ℂ ⊗[ℝ] L)) α.val) ↔
       u ∈ (⨆ (α : {α : ℂ // P α}),
         maxGenEigenspace ((complexifiedMap ξ : ℂ ⊗[ℝ] L →ₗ⁅ℂ⁆ ℂ ⊗[ℝ] L) :
-          Module.End ℂ (ℂ ⊗[ℝ] L)) α.1) := by
+          Module.End ℂ (ℂ ⊗[ℝ] L)) α.val) := by
   let S := ⨆ (α : {α : ℂ // P α}),
     maxGenEigenspace ((complexifiedMap ξ : ℂ ⊗[ℝ] L →ₗ⁅ℂ⁆ ℂ ⊗[ℝ] L) :
-      Module.End ℂ (ℂ ⊗[ℝ] L)) α.1
+      Module.End ℂ (ℂ ⊗[ℝ] L)) α.val
   have hfwd : ∀ v : ℂ ⊗[ℝ] L, v ∈ S → TauCeti.tmulConj L v ∈ S := by
     intro v hv
     induction hv using Submodule.iSup_induction' with
     | zero => simp
     | add a b _ _ ha hb => rw [map_add]; exact Submodule.add_mem _ ha hb
     | mem α a ha =>
-      refine Submodule.mem_iSup_of_mem ⟨starRingEnd ℂ α.1, (hPconj α.1).mpr α.2⟩ ?_
-      exact (tmulConj_mem_maxGenEigenspace_iff ξ α.1 a).mpr ha
+      refine Submodule.mem_iSup_of_mem ⟨starRingEnd ℂ α.val, (hPconj α.val).mpr α.property⟩ ?_
+      exact (tmulConj_mem_maxGenEigenspace_iff ξ α.val a).mpr ha
   refine ⟨fun h ↦ ?_, hfwd u⟩
   have h' := hfwd (TauCeti.tmulConj L u) h
   simpa only [TauCeti.tmulConj_tmulConj] using h'
@@ -463,17 +469,17 @@ private theorem sup_eigenspaceSubalgebraℝ_of_or (ξ : L ≃ₗ⁅ℝ⁆ L)
   let f : Module.End ℂ (ℂ ⊗[ℝ] L) :=
     ((complexifiedMap ξ : ℂ ⊗[ℝ] L →ₗ⁅ℂ⁆ ℂ ⊗[ℝ] L) : Module.End ℂ (ℂ ⊗[ℝ] L))
   have hindep := Module.End.independent_maxGenEigenspace f
-  let SP := ⨆ (α : {α : ℂ // P α}), maxGenEigenspace f α.1
-  let SQ := ⨆ (α : {α : ℂ // Q α}), maxGenEigenspace f α.1
-  let SPQ := ⨆ (α : {α : ℂ // P α ∨ Q α}), maxGenEigenspace f α.1
+  let SP := ⨆ (α : {α : ℂ // P α}), maxGenEigenspace f α.val
+  let SQ := ⨆ (α : {α : ℂ // Q α}), maxGenEigenspace f α.val
+  let SPQ := ⨆ (α : {α : ℂ // P α ∨ Q α}), maxGenEigenspace f α.val
   have hSPQ_eq : SP ⊔ SQ = SPQ := by
     apply le_antisymm
-    · refine sup_le (iSup_le fun α ↦ le_iSup_of_le ⟨α.1, Or.inl α.2⟩ le_rfl)
-        (iSup_le fun α ↦ le_iSup_of_le ⟨α.1, Or.inr α.2⟩ le_rfl)
+    · refine sup_le (iSup_le fun α ↦ le_iSup_of_le ⟨α.val, Or.inl α.property⟩ le_rfl)
+        (iSup_le fun α ↦ le_iSup_of_le ⟨α.val, Or.inr α.property⟩ le_rfl)
     · refine iSup_le fun α ↦ ?_
-      rcases α.2 with h1 | h2
-      · exact le_sup_of_le_left (le_iSup_of_le ⟨α.1, h1⟩ le_rfl)
-      · exact le_sup_of_le_right (le_iSup_of_le ⟨α.1, h2⟩ le_rfl)
+      rcases α.property with h1 | h2
+      · exact le_sup_of_le_left (le_iSup_of_le ⟨α.val, h1⟩ le_rfl)
+      · exact le_sup_of_le_right (le_iSup_of_le ⟨α.val, h2⟩ le_rfl)
   have hDisjℂ : Disjoint SP SQ := by
     rw [show SP = ⨆ α ∈ {α : ℂ | P α}, maxGenEigenspace f α by simp [SP, iSup_subtype],
       show SQ = ⨆ α ∈ {α : ℂ | Q α}, maxGenEigenspace f α by simp [SQ, iSup_subtype]]
@@ -612,10 +618,10 @@ theorem lie_mem_unstable_of_mem_centerUnstable (ξ : L ≃ₗ⁅ℝ⁆ L) {x y :
     | zero => simp
     | add c d _ _ hc hd => rw [lie_add]; exact Submodule.add_mem _ hc hd
     | mem β b hb =>
-      refine Submodule.mem_iSup_of_mem ⟨α.1 * β.1, ?_⟩
+      refine Submodule.mem_iSup_of_mem ⟨α.val * β.val, ?_⟩
         ((complexifiedMap ξ : ℂ ⊗[ℝ] L →ₗ⁅ℂ⁆ ℂ ⊗[ℝ] L).lie_mem_maxGenEigenspace_mul ha hb)
       rw [norm_mul]
-      exact one_lt_mul_of_le_of_lt α.2 β.2
+      exact one_lt_mul_of_le_of_lt α.property β.property
 
 /-- `𝔤⁻` is a Lie ideal of `𝔤⁻⁰` (brackets of `𝔤⁻⁰` with `𝔤⁻` lie in `𝔤⁻`). -/
 theorem lie_mem_stable_of_mem_centerStable (ξ : L ≃ₗ⁅ℝ⁆ L) {x y : L}
@@ -637,12 +643,12 @@ theorem lie_mem_stable_of_mem_centerStable (ξ : L ≃ₗ⁅ℝ⁆ L) {x y : L}
     | zero => simp
     | add c d _ _ hc hd => rw [lie_add]; exact Submodule.add_mem _ hc hd
     | mem β b hb =>
-      refine Submodule.mem_iSup_of_mem ⟨α.1 * β.1, ?_⟩
+      refine Submodule.mem_iSup_of_mem ⟨α.val * β.val, ?_⟩
         ((complexifiedMap ξ : ℂ ⊗[ℝ] L →ₗ⁅ℂ⁆ ℂ ⊗[ℝ] L).lie_mem_maxGenEigenspace_mul ha hb)
       rw [norm_mul]
-      calc ‖α.1‖ * ‖β.1‖ ≤ 1 * ‖β.1‖ := mul_le_mul_of_nonneg_right α.2 (norm_nonneg _)
-        _ = ‖β.1‖ := one_mul _
-        _ < 1 := β.2
+      calc ‖α.val‖ * ‖β.val‖ ≤ 1 * ‖β.val‖ := mul_le_mul_of_nonneg_right α.property (norm_nonneg _)
+        _ = ‖β.val‖ := one_mul _
+        _ < 1 := β.property
 
 /-- Reversal symmetry: the unstable subalgebra of `ξ⁻¹` is the stable subalgebra of `ξ`. -/
 @[simp]
@@ -665,11 +671,11 @@ theorem unstableSubalgebra_symm (ξ : L ≃ₗ⁅ℝ⁆ L) :
     | zero => simp
     | add a b _ _ ha hb => exact Submodule.add_mem _ ha hb
     | mem α a ha =>
-      have hα : α.1 ≠ 0 := fun h0 ↦ by have h1 := α.2; simp [h0] at h1; linarith
-      rw [heq α.1 hα] at ha
-      refine Submodule.mem_iSup_of_mem ⟨α.1⁻¹, ?_⟩ ha
+      have hα : α.val ≠ 0 := fun h0 ↦ by have h1 := α.property; simp [h0] at h1; linarith
+      rw [heq α.val hα] at ha
+      refine Submodule.mem_iSup_of_mem ⟨α.val⁻¹, ?_⟩ ha
       rw [norm_inv]
-      exact inv_lt_one_of_one_lt₀ α.2
+      exact inv_lt_one_of_one_lt₀ α.property
   · intro hx
     generalize hu : (1 : ℂ) ⊗ₜ[ℝ] x = u at hx
     clear hu
@@ -677,13 +683,13 @@ theorem unstableSubalgebra_symm (ξ : L ≃ₗ⁅ℝ⁆ L) :
     | zero => simp
     | add a b _ _ ha hb => exact Submodule.add_mem _ ha hb
     | mem α a ha =>
-      by_cases hα : α.1 = 0
+      by_cases hα : α.val = 0
       · rw [hα, maxGenEigenspace_zero_eq_bot, Submodule.mem_bot] at ha
         simp [ha]
-      · refine Submodule.mem_iSup_of_mem ⟨α.1⁻¹, ?_⟩ ?_
+      · refine Submodule.mem_iSup_of_mem ⟨α.val⁻¹, ?_⟩ ?_
         · rw [norm_inv]
-          exact (one_lt_inv₀ (norm_pos_iff.mpr hα)).mpr α.2
-        · rw [heq α.1⁻¹ (inv_ne_zero hα), inv_inv]
+          exact (one_lt_inv₀ (norm_pos_iff.mpr hα)).mpr α.property
+        · rw [heq α.val⁻¹ (inv_ne_zero hα), inv_inv]
           exact ha
 
 /-- Reversal symmetry: the stable subalgebra of `ξ⁻¹` is the unstable subalgebra of `ξ`. -/
@@ -715,8 +721,8 @@ theorem centerSubalgebra_symm (ξ : L ≃ₗ⁅ℝ⁆ L) :
     | zero => simp
     | add a b _ _ ha hb => exact Submodule.add_mem _ ha hb
     | mem α a ha =>
-      rw [heq α.1 α.2] at ha
-      exact Submodule.mem_iSup_of_mem ⟨α.1⁻¹, by simp [α.2]⟩ ha
+      rw [heq α.val α.property] at ha
+      exact Submodule.mem_iSup_of_mem ⟨α.val⁻¹, by simp [α.property]⟩ ha
   · intro hx
     generalize hu : (1 : ℂ) ⊗ₜ[ℝ] x = u at hx
     clear hu
@@ -724,8 +730,8 @@ theorem centerSubalgebra_symm (ξ : L ≃ₗ⁅ℝ⁆ L) :
     | zero => simp
     | add a b _ _ ha hb => exact Submodule.add_mem _ ha hb
     | mem α a ha =>
-      refine Submodule.mem_iSup_of_mem ⟨α.1⁻¹, by simp [α.2]⟩ ?_
-      rw [heq α.1⁻¹ (by simp [α.2]), inv_inv]
+      refine Submodule.mem_iSup_of_mem ⟨α.val⁻¹, by simp [α.property]⟩ ?_
+      rw [heq α.val⁻¹ (by simp [α.property]), inv_inv]
       exact ha
 
 /-- `ξ` preserves its unstable subalgebra. -/
@@ -752,7 +758,7 @@ theorem map_mem_unstableSubalgebra_iff (ξ : L ≃ₗ⁅ℝ⁆ L) (x : L) :
     | mem α a ha =>
       refine Submodule.mem_iSup_of_mem α ?_
       exact Module.End.mapsTo_maxGenEigenspace_of_comm (by
-        ext u; simp [mul_apply_eq_comp]) α.1 ha
+        ext u; simp [mul_apply_eq_comp]) α.val ha
   · intro hx
     generalize hu : (1 : ℂ) ⊗ₜ[ℝ] x = u at hx
     clear hu
@@ -760,7 +766,7 @@ theorem map_mem_unstableSubalgebra_iff (ξ : L ≃ₗ⁅ℝ⁆ L) (x : L) :
     | zero => simp
     | add a b _ _ ha hb => rw [map_add]; exact Submodule.add_mem _ ha hb
     | mem α a ha =>
-      refine Submodule.mem_iSup_of_mem α (hinv α.1 ⟨a, ha, rfl⟩)
+      refine Submodule.mem_iSup_of_mem α (hinv α.val ⟨a, ha, rfl⟩)
 
 /-- `ξ` preserves its stable subalgebra. -/
 theorem map_mem_stableSubalgebra_iff (ξ : L ≃ₗ⁅ℝ⁆ L) (x : L) :
@@ -786,7 +792,7 @@ theorem map_mem_centerSubalgebra_iff (ξ : L ≃ₗ⁅ℝ⁆ L) (x : L) :
     | mem α a ha =>
       refine Submodule.mem_iSup_of_mem α ?_
       exact Module.End.mapsTo_maxGenEigenspace_of_comm (by
-        ext u; simp [mul_apply_eq_comp]) α.1 ha
+        ext u; simp [mul_apply_eq_comp]) α.val ha
   · intro hx
     generalize hu : (1 : ℂ) ⊗ₜ[ℝ] x = u at hx
     clear hu
@@ -795,7 +801,7 @@ theorem map_mem_centerSubalgebra_iff (ξ : L ≃ₗ⁅ℝ⁆ L) (x : L) :
     | add a b _ _ ha hb => rw [map_add]; exact Submodule.add_mem _ ha hb
     | mem α a ha =>
       refine Submodule.mem_iSup_of_mem α ?_
-      exact Module.End.mapsTo_maxGenEigenspace_of_comm (Commute.refl _) α.1 ha
+      exact Module.End.mapsTo_maxGenEigenspace_of_comm (Commute.refl _) α.val ha
 
 section FiniteDim
 
@@ -864,12 +870,12 @@ private theorem isNilpotent_eigenspaceSubalgebra_of_norm_gt (ξ : L ≃ₗ⁅ℝ
     ((complexifiedMap ξ : ℂ ⊗[ℝ] L →ₗ⁅ℂ⁆ ℂ ⊗[ℝ] L) : Module.End ℂ (ℂ ⊗[ℝ] L))
   have hfin : {α : ℂ | maxGenEigenspace f α ≠ ⊥}.Finite := by
     have hli : LinearIndependent ℂ (fun α : {α : ℂ // maxGenEigenspace f α ≠ ⊥} ↦
-        (Classical.choose (Submodule.exists_mem_ne_zero_of_ne_bot α.2) : ℂ ⊗[ℝ] L)) :=
+        (Classical.choose (Submodule.exists_mem_ne_zero_of_ne_bot α.property) : ℂ ⊗[ℝ] L)) :=
       (Module.End.independent_maxGenEigenspace f).comp Subtype.coe_injective
         |>.linearIndependent _ (fun α ↦ Classical.choose_spec
-          (Submodule.exists_mem_ne_zero_of_ne_bot α.2) |>.1)
+          (Submodule.exists_mem_ne_zero_of_ne_bot α.property) |>.1)
         (fun α ↦ (Classical.choose_spec
-          (Submodule.exists_mem_ne_zero_of_ne_bot α.2)).2)
+          (Submodule.exists_mem_ne_zero_of_ne_bot α.property)).2)
     let _ : Finite {α : ℂ // maxGenEigenspace f α ≠ ⊥} := hli.finite
     exact Set.toFinite _
   let S₀ : Finset ℂ := hfin.toFinset.filter (fun α ↦ 1 < ‖α‖)
@@ -900,12 +906,12 @@ private theorem isNilpotent_eigenspaceSubalgebra_of_norm_gt (ξ : L ≃ₗ⁅ℝ
     have key : ∀ n : ℕ, ∀ z ∈ LieModule.lowerCentralSeries ℝ ξ.unstableSubalgebra
         ξ.unstableSubalgebra n,
         ∀ (u : ℂ ⊗[ℝ] L), u = 1 ⊗ₜ[ℝ] (z : L) →
-          u ∈ ⨆ (α : {α : ℂ // α ∈ S₀ ∧ r ^ n * r ≤ ‖α‖}), maxGenEigenspace f α.1 := by
+          u ∈ ⨆ (α : {α : ℂ // α ∈ S₀ ∧ r ^ n * r ≤ ‖α‖}), maxGenEigenspace f α.val := by
       intro n
       induction n with
       | zero =>
         intro z _ u rfl
-        have hz : (z : L) ∈ ξ.unstableSubalgebra := z.2
+        have hz : (z : L) ∈ ξ.unstableSubalgebra := z.property
         rw [unstableSubalgebra_def] at hz
         generalize hw : (1 : ℂ) ⊗ₜ[ℝ] (z : L) = w at hz
         clear hw
@@ -913,14 +919,14 @@ private theorem isNilpotent_eigenspaceSubalgebra_of_norm_gt (ξ : L ≃ₗ⁅ℝ
         | zero => simp
         | add a b _ _ ha hb => exact Submodule.add_mem _ ha hb
         | mem α a ha =>
-          by_cases hne : maxGenEigenspace f α.1 = ⊥
+          by_cases hne : maxGenEigenspace f α.val = ⊥
           · rw [hne, Submodule.mem_bot] at ha; simp [ha]
-          · have hmemS : α.1 ∈ S₀ :=
-              Finset.mem_filter.mpr ⟨hfin.mem_toFinset.mpr hne, α.2⟩
-            have hle : r ^ 0 * r ≤ ‖α.1‖ := by
+          · have hmemS : α.val ∈ S₀ :=
+              Finset.mem_filter.mpr ⟨hfin.mem_toFinset.mpr hne, α.property⟩
+            have hle : r ^ 0 * r ≤ ‖α.val‖ := by
               rw [pow_zero, one_mul]
               exact Finset.min'_le _ _ (Finset.mem_image_of_mem _ hmemS)
-            exact Submodule.mem_iSup_of_mem ⟨α.1, hmemS, hle⟩ ha
+            exact Submodule.mem_iSup_of_mem ⟨α.val, hmemS, hle⟩ ha
       | succ n ih =>
         intro z hz u rfl
         rw [LieModule.lowerCentralSeries_succ, ← LieSubmodule.mem_toSubmodule,
@@ -928,7 +934,7 @@ private theorem isNilpotent_eigenspaceSubalgebra_of_norm_gt (ξ : L ≃ₗ⁅ℝ
         induction hz using Submodule.span_induction with
         | mem w hw =>
           obtain ⟨a, _, b, hb, rfl⟩ := hw
-          have ha : (a : L) ∈ ξ.unstableSubalgebra := a.2
+          have ha : (a : L) ∈ ξ.unstableSubalgebra := a.property
           rw [unstableSubalgebra_def] at ha
           have hbu := ih b hb (1 ⊗ₜ[ℝ] (b : L)) rfl
           have hlie : (1 : ℂ) ⊗ₜ[ℝ] ((⁅a, b⁆ : ξ.unstableSubalgebra) : L) =
@@ -945,28 +951,28 @@ private theorem isNilpotent_eigenspaceSubalgebra_of_norm_gt (ξ : L ≃ₗ⁅ℝ
             | zero => simp
             | add y z _ _ hy hz => rw [lie_add]; exact Submodule.add_mem _ hy hz
             | mem β y hy =>
-              by_cases hneα : maxGenEigenspace f α.1 = ⊥
+              by_cases hneα : maxGenEigenspace f α.val = ⊥
               · rw [hneα, Submodule.mem_bot] at hx
                 simp [hx]
               · have hxy :=
                   (complexifiedMap ξ : ℂ ⊗[ℝ] L →ₗ⁅ℂ⁆ ℂ ⊗[ℝ] L).lie_mem_maxGenEigenspace_mul hx hy
-                by_cases hne : maxGenEigenspace f (α.1 * β.1) = ⊥
+                by_cases hne : maxGenEigenspace f (α.val * β.val) = ⊥
                 · rw [hne, Submodule.mem_bot] at hxy; simp [hxy]
-                · have hrα : r ≤ ‖α.1‖ :=
+                · have hrα : r ≤ ‖α.val‖ :=
                     Finset.min'_le _ _ (Finset.mem_image_of_mem _
-                      (Finset.mem_filter.mpr ⟨hfin.mem_toFinset.mpr hneα, α.2⟩))
-                  have hmul_gt : 1 < ‖α.1 * β.1‖ := by
+                      (Finset.mem_filter.mpr ⟨hfin.mem_toFinset.mpr hneα, α.property⟩))
+                  have hmul_gt : 1 < ‖α.val * β.val‖ := by
                     rw [norm_mul]
-                    exact one_lt_mul_of_le_of_lt α.2.le
+                    exact one_lt_mul_of_le_of_lt α.property.le
                       (lt_of_lt_of_le hr_gt (le_trans (le_mul_of_one_le_left
-                        (zero_lt_one.trans hr_gt).le (one_le_pow₀ hr_gt.le)) β.2.2))
-                  have hmemS : α.1 * β.1 ∈ S₀ :=
+                        (zero_lt_one.trans hr_gt).le (one_le_pow₀ hr_gt.le)) β.property.2))
+                  have hmemS : α.val * β.val ∈ S₀ :=
                     Finset.mem_filter.mpr ⟨hfin.mem_toFinset.mpr hne, hmul_gt⟩
-                  have hle : r ^ (n + 1) * r ≤ ‖α.1 * β.1‖ := by
+                  have hle : r ^ (n + 1) * r ≤ ‖α.val * β.val‖ := by
                     rw [norm_mul, pow_succ, mul_assoc, ← mul_assoc]
-                    exact (mul_le_mul β.2.2 hrα (zero_lt_one.trans hr_gt).le
+                    exact (mul_le_mul β.property.2 hrα (zero_lt_one.trans hr_gt).le
                       (norm_nonneg _)).trans_eq (mul_comm _ _)
-                  exact Submodule.mem_iSup_of_mem ⟨α.1 * β.1, hmemS, hle⟩ hxy
+                  exact Submodule.mem_iSup_of_mem ⟨α.val * β.val, hmemS, hle⟩ hxy
         | zero => simp
         | smul c w _ hw =>
           have hsmul : (1 : ℂ) ⊗ₜ[ℝ] ((c • w : ξ.unstableSubalgebra) : L) =
@@ -993,13 +999,13 @@ private theorem isNilpotent_eigenspaceSubalgebra_of_norm_gt (ξ : L ≃ₗ⁅ℝ
           _ < r * r ^ k := mul_lt_mul_of_pos_left hk hr0
           _ = r ^ (k + 1) := by rw [pow_succ']
       linarith
-    have hbot : (⨆ (α : {α : ℂ // α ∈ S₀ ∧ r ^ k * r ≤ ‖α‖}), maxGenEigenspace f α.1) = ⊥ :=
+    have hbot : (⨆ (α : {α : ℂ // α ∈ S₀ ∧ r ^ k * r ≤ ‖α‖}), maxGenEigenspace f α.val) = ⊥ :=
       iSup_eq_bot.mpr fun α ↦ (hempty α).elim
     rw [hbot, Submodule.mem_bot] at hmem
     exact Subtype.ext (eq_of_tmul_eq (by simpa using hmem))
   · rw [LieRing.IsNilpotent, LieModule.isNilpotent_iff ℝ]
     refine ⟨0, eq_bot_iff.mpr fun z _ ↦ ?_⟩
-    have hz : (z : L) ∈ ξ.unstableSubalgebra := z.2
+    have hz : (z : L) ∈ ξ.unstableSubalgebra := z.property
     rw [unstableSubalgebra_def] at hz
     have hzero : (1 : ℂ) ⊗ₜ[ℝ] (z : L) = 0 := by
       generalize hw : (1 : ℂ) ⊗ₜ[ℝ] (z : L) = w at hz
@@ -1008,10 +1014,10 @@ private theorem isNilpotent_eigenspaceSubalgebra_of_norm_gt (ξ : L ≃ₗ⁅ℝ
       | zero => rfl
       | add a b _ _ ha hb => rw [ha, hb, add_zero]
       | mem α a ha =>
-        by_cases hne : maxGenEigenspace f α.1 = ⊥
+        by_cases hne : maxGenEigenspace f α.val = ⊥
         · rw [hne, Submodule.mem_bot] at ha; exact ha
         · exfalso
-          exact hS₀ ⟨α.1, Finset.mem_filter.mpr ⟨hfin.mem_toFinset.mpr hne, α.2⟩⟩
+          exact hS₀ ⟨α.val, Finset.mem_filter.mpr ⟨hfin.mem_toFinset.mpr hne, α.property⟩⟩
     exact Subtype.ext (eq_of_tmul_eq (by simpa using hzero))
 
 /-- In finite dimensions, `𝔤⁺` is nilpotent. -/
@@ -1028,7 +1034,7 @@ theorem isNilpotent_stableSubalgebra (ξ : L ≃ₗ⁅ℝ⁆ L) :
 private noncomputable def eigenspaceSubmoduleℝ (ξ : L ≃ₗ⁅ℝ⁆ L) (P : ℂ → Prop) : Submodule ℝ L :=
   (⨆ (α : {α : ℂ // P α}),
     maxGenEigenspace ((complexifiedMap ξ : ℂ ⊗[ℝ] L →ₗ⁅ℂ⁆ ℂ ⊗[ℝ] L) :
-      Module.End ℂ (ℂ ⊗[ℝ] L)) α.1).restrictScalars ℝ
+      Module.End ℂ (ℂ ⊗[ℝ] L)) α.val).restrictScalars ℝ
     |>.comap (toComplexLieHom L).toLinearMap
 
 omit [FiniteDimensional ℝ L] in
@@ -1036,7 +1042,7 @@ private theorem mem_eigenspaceSubmoduleℝ_iff (ξ : L ≃ₗ⁅ℝ⁆ L) (P : �
     x ∈ eigenspaceSubmoduleℝ ξ P ↔
       1 ⊗ₜ[ℝ] x ∈ ⨆ (α : {α : ℂ // P α}),
         maxGenEigenspace ((complexifiedMap ξ : ℂ ⊗[ℝ] L →ₗ⁅ℂ⁆ ℂ ⊗[ℝ] L) :
-          Module.End ℂ (ℂ ⊗[ℝ] L)) α.1 :=
+          Module.End ℂ (ℂ ⊗[ℝ] L)) α.val :=
   Iff.rfl
 
 private theorem isCompl_eigenspaceSubmoduleℝ (ξ : L ≃ₗ⁅ℝ⁆ L) (P : ℂ → Prop)
@@ -1047,8 +1053,8 @@ private theorem isCompl_eigenspaceSubmoduleℝ (ξ : L ≃ₗ⁅ℝ⁆ L) (P : �
   have htop : ⨆ α : ℂ, maxGenEigenspace f α = ⊤ :=
     Module.End.iSup_maxGenEigenspace_eq_top f
   have hindep := Module.End.independent_maxGenEigenspace f
-  let SP := ⨆ (α : {α : ℂ // P α}), maxGenEigenspace f α.1
-  let SQ := ⨆ (α : {α : ℂ // ¬ P α}), maxGenEigenspace f α.1
+  let SP := ⨆ (α : {α : ℂ // P α}), maxGenEigenspace f α.val
+  let SQ := ⨆ (α : {α : ℂ // ¬ P α}), maxGenEigenspace f α.val
   have hDisjℂ : Disjoint SP SQ := by
     rw [show SP = ⨆ α ∈ {α : ℂ | P α}, maxGenEigenspace f α by simp [SP, iSup_subtype],
       show SQ = ⨆ α ∈ {α : ℂ | ¬ P α}, maxGenEigenspace f α by simp [SQ, iSup_subtype]]
@@ -1245,7 +1251,7 @@ private theorem map_incl_eigenspaceSubalgebraℝ_eq (ξ : L ≃ₗ⁅ℝ⁆ L) (
       simp [LinearMap.sub_apply, LinearMap.smul_apply, map_sub, map_smul, hcommℂ]
   have hle : (eigenspaceSubalgebraℝ ξN P hP).map N.incl ≤ N ⊓ eigenspaceSubalgebraℝ ξ P hP := by
     rintro y ⟨x, hx, rfl⟩
-    refine ⟨x.2, ?_⟩
+    refine ⟨x.property, ?_⟩
     change x ∈ eigenspaceSubalgebraℝ ξN P hP at hx
     change (N.incl x : L) ∈ eigenspaceSubalgebraℝ ξ P hP
     rw [mem_eigenspaceSubalgebraℝ_iff] at hx ⊢

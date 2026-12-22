@@ -34,6 +34,11 @@ Hilbert-space theory of the constant-coefficient first-order differential operat
   `RealLineSobolev.orthogonal_range_realLineSubDerivL`,
   `RealLineSobolev.surjective_realLineAddDerivL`, `RealLineSobolev.surjective_realLineSubDerivL`,
   `RealLineSobolev.realLineAddDerivEquiv`, `RealLineSobolev.realLineSubDerivEquiv`
+
+## References
+
+* Urs Frauenfelder, *V-shaped action functional with delay*, arXiv:2206.06735 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -202,8 +207,8 @@ private lemma exists_h1_of_ortho_testFunction (σ : ℝ) (g : Lp ℝ 2 (volume :
         simp only [Pi.smul_apply, smul_eq_mul, innerSL_apply_apply, RCLike.inner_apply,
           conj_trivial]
   refine ⟨W1p.mk (e.symm g) (e.symm (σ • g)) hfderiv, ?_, ?_⟩
-  · rw [h1ValueL_def, comp_apply, W1p.valueL_apply, W1p.value_mk]; exact e.apply_symm_apply g
-  · rw [h1DerivL_def, comp_apply, W1p.gradientL_apply, W1p.gradient_mk]
+  · rw [h1ValueL_def, comp_apply, W1p.value_mk]; exact e.apply_symm_apply g
+  · rw [h1DerivL_def, comp_apply, W1p.gradient_mk]
     exact e.apply_symm_apply (σ • g)
 
 /-- Orthogonal complement of the range of `realLineAddDerivL` is trivial (`(range D₊)ᗮ = ⊥`). -/

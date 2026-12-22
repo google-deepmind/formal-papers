@@ -5,7 +5,6 @@ public import PaperLib.Analysis.EllipticPDE.DomainGeometry
 public import PaperLib.Analysis.EllipticPDE.NonDivergence
 public import TauCeti.Analysis.PDE.Ellipticity.Basic
 
-import PaperLib.Analysis.EllipticPDE.SchauderBoundaryPullback
 import PaperLib.Analysis.EllipticPDE.ChartBootstrap
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Holder.Interpolation
@@ -21,8 +20,6 @@ Schauder estimate (`TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.Scaled`), g
 interpolation (`DomainGeometry`), and the non-divergence maximum principle
 (`TauCeti.Analysis.PDE.MaximumPrinciple.NonDivergence`) to establish:
 
-* `TauCeti.PDE.holderOnWith_of_local_compact`: patching local `α`-Hölder regularity onto any
-  compact set.
 * `TauCeti.PDE.exists_global_c2alpha_bootstrap_from_c1alpha`: global `C^{2,α}` bootstrap and
   a priori bound from `C^{1,α}` bounds and interior local `C^{2,α}` regularity.
 * `TauCeti.PDE.exists_global_dirichlet_c2alpha_estimate`: the coercive global a priori estimate
@@ -38,61 +35,6 @@ namespace TauCeti.PDE
 
 open Metric Set Topology
 open scoped NNReal
-
-/-- Patching local `α`-Hölder continuity onto any compact set `K`. -/
-theorem holderOnWith_of_local_compact {E F : Type*} [PseudoMetricSpace E]
-    [NormedAddCommGroup F] {α : ℝ≥0} (hα : 0 < α) {g : E → F} {K : Set E}
-    (hK : IsCompact K) (hloc : ∀ x ∈ K, ∃ T ∈ 𝓝 x, ∃ C : ℝ≥0, HolderOnWith C α g T) :
-    ∃ C : ℝ≥0, HolderOnWith C α g K := by
-  have hcont : ContinuousOn g K := fun x hx ↦ by
-    obtain ⟨T, hT, C, hC⟩ := hloc x hx
-    exact ((hC.continuousOn hα).continuousAt hT).continuousWithinAt
-  obtain ⟨M₀, hM₀⟩ := hK.exists_bound_of_continuousOn hcont
-  set M : ℝ := max M₀ 0
-  have hM : 0 ≤ M := le_max_right _ _
-  have hMbdd : ∀ x ∈ K, ‖g x‖ ≤ M := fun x hx ↦ (hM₀ x hx).trans (le_max_left _ _)
-  have hball : ∀ x : K, ∃ r : ℝ, 0 < r ∧ ∃ C : ℝ≥0, HolderOnWith C α g (ball x.1 r) := fun x ↦ by
-    obtain ⟨T, hT, C, hC⟩ := hloc x.1 x.2
-    obtain ⟨r, hr, hsub⟩ := Metric.mem_nhds_iff.mp hT
-    exact ⟨r, hr, C, hC.mono hsub⟩
-  choose r_fn hr_fn C_fn hC_fn using hball
-  obtain ⟨s, hs⟩ := hK.elim_finite_subcover (fun x : K ↦ ball x.1 (r_fn x)) (fun _ ↦ isOpen_ball)
-    (fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, mem_ball_self (hr_fn ⟨x, hx⟩)⟩)
-  obtain ⟨δ, hδ, hleb⟩ := lebesgue_number_lemma_of_metric hK
-    (fun y : {x : K // x ∈ s} ↦ isOpen_ball (x := y.1.1) (ε := r_fn y.1))
-    (fun x hx ↦ by
-      obtain ⟨y, hy, hxy⟩ := mem_iUnion₂.mp (hs hx)
-      exact mem_iUnion.mpr ⟨⟨y, hy⟩, hxy⟩)
-  set C_loc : ℝ≥0 := ∑ y ∈ s, C_fn y
-  set C_far : ℝ≥0 := (2 * M / δ ^ (α : ℝ)).toNNReal
-  refine ⟨max C_loc C_far, HolderOnWith.of_dist_le fun x hx z hz ↦ ?_⟩
-  by_cases hxz : dist x z < δ
-  · obtain ⟨⟨y, hy⟩, hsub⟩ := hleb x hx
-    have hx' : x ∈ ball y.1 (r_fn y) := hsub (mem_ball_self hδ)
-    have hz' : z ∈ ball y.1 (r_fn y) := hsub (by rwa [mem_ball, dist_comm])
-    have hd := (hC_fn y).dist_le hx' hz'
-    have hCy : (C_fn y : ℝ) ≤ (max C_loc C_far : ℝ≥0) := by
-      exact_mod_cast (Finset.single_le_sum (fun _ _ ↦ zero_le) hy).trans (le_max_left _ _)
-    exact hd.trans (mul_le_mul_of_nonneg_right hCy (Real.rpow_nonneg dist_nonneg _))
-  · push Not at hxz
-    have hδα : 0 < δ ^ (α : ℝ) := Real.rpow_pos_of_pos hδ _
-    have hpow : δ ^ (α : ℝ) ≤ dist x z ^ (α : ℝ) :=
-      Real.rpow_le_rpow hδ.le hxz α.coe_nonneg
-    have hfar : 2 * M / δ ^ (α : ℝ) ≤ (max C_loc C_far : ℝ≥0) := by
-      have h1 : (C_far : ℝ) ≤ (max C_loc C_far : ℝ≥0) := by exact_mod_cast le_max_right C_loc C_far
-      rwa [Real.coe_toNNReal _ (by positivity)] at h1
-    calc dist (g x) (g z) = ‖g x - g z‖ := dist_eq_norm _ _
-      _ ≤ ‖g x‖ + ‖g z‖ := norm_sub_le _ _
-      _ ≤ M + M := add_le_add (hMbdd x hx) (hMbdd z hz)
-      _ = (2 * M / δ ^ (α : ℝ)) * δ ^ (α : ℝ) := by field_simp [hδα.ne']; ring
-      _ ≤ (max C_loc C_far : ℝ≥0) * dist x z ^ (α : ℝ) :=
-          mul_le_mul hfar hpow hδα.le (by positivity)
-
-private lemma norm_fderiv_fderiv_eq_be {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] (f : E → F) (x : E) :
-    ‖fderiv ℝ (fderiv ℝ f) x‖ = ‖iteratedFDeriv ℝ 2 f x‖ := by
-  rw [← TauCeti.continuousMultilinearCurryFin2_iteratedFDeriv_two f x,
-    LinearIsometryEquiv.norm_map]
 
 /-- **Global `C^{2,α}` bootstrap from `C^{1,α}` bounds and local interior `C^{2,α}` regularity.**
 Given a bounded `C^{2,α}` domain `Ω ⊆ ℝ^{m+1}`, ellipticity constants `0 < lam`, `Lam`, and
@@ -125,7 +67,7 @@ theorem exists_global_c2alpha_bootstrap_from_c1alpha {m : ℕ} {α : ℝ≥0} (h
         (∀ x ∈ Ω, ‖iteratedFDeriv ℝ 2 u x‖ ≤ C * (Mf + M₁ + K₁)) ∧
         HolderOnWith (C * (Mf + M₁ + K₁)).toNNReal α (iteratedFDeriv ℝ 2 u) Ω := by
   -- 1. Cover `frontier Ω` with finitely many local boundary bootstrap charts.
-  choose ch_fn hch_x₀ using fun z : frontier Ω ↦ exists_c2AlphaChart hΩ z.2
+  choose ch_fn hch_x₀ using fun z : frontier Ω ↦ exists_c2AlphaChart hΩ z.property
   choose r_fn C_fn hr_fn _ hC_fn hboot_fn using fun z : frontier Ω ↦
     exists_chart_boundary_c2alpha_bootstrap hα hα1 hΩ (ch_fn z) hlam hM
   have hfr_compact : IsCompact (frontier Ω) :=
@@ -173,11 +115,11 @@ theorem exists_global_c2alpha_bootstrap_from_c1alpha {m : ℕ} {α : ℝ≥0} (h
     linarith [dist_triangle y w x]
   -- 3. Lebesgue number for the finite open cover `{subDomain (r_z / 2) | z ∈ t} ∪ {U_int}`.
   let cov : Option {z : frontier Ω // z ∈ t} → Set (EuclideanSpace ℝ (Fin (m + 1)))
-    | some z => (ch_fn z.1).subDomain (r_fn z.1 / 2)
+    | some z => (ch_fn z.val).subDomain (r_fn z.val / 2)
     | none => U_int
   have hcov_open : ∀ i, IsOpen (cov i) := fun i ↦ by
     cases i with
-    | some z => exact (ch_fn z.1).isOpen_subDomain (r_fn z.1 / 2)
+    | some z => exact (ch_fn z.val).isOpen_subDomain (r_fn z.val / 2)
     | none => exact hU_int_open
   have hcov_sub : closure Ω ⊆ ⋃ i, cov i := fun x hx ↦ by
     by_cases hxW : x ∈ W_bdry
@@ -188,15 +130,21 @@ theorem exists_global_c2alpha_bootstrap_from_c1alpha {m : ℕ} {α : ℝ≥0} (h
     lebesgue_number_lemma_of_metric hΩ.isCompact_closure hcov_open hcov_sub
   set δ_cov : ℝ := min δ_leb (δ_int / 2)
   have hδ_cov : 0 < δ_cov := lt_min hδ_leb (half_pos hδ_int)
-  -- 4. Interior scaled Schauder constant and global `C¹ → C^{0,α}` constant.
-  obtain ⟨C_hol, hC_hol, hhol1⟩ := exists_holderOnWith_of_contDiffOn_one hα1.le hΩ
-  set M_sc : ℝ≥0 := (M_coeff * δ_int ^ (α : ℝ)).toNNReal
+  -- 4. Interior scaled Schauder constant with lower-order terms.
+  set scale_max : ℝ := max (δ_int ^ (α : ℝ))
+    (max δ_int (max (δ_int ^ (1 + (α : ℝ))) (max (δ_int ^ 2) (δ_int ^ (2 + (α : ℝ))))))
+  have hscale_nonneg : 0 ≤ scale_max :=
+    hδ_int.le.trans ((le_max_left _ _).trans (le_max_right _ _))
+  set M_sc : ℝ≥0 := (M_coeff * scale_max).toNNReal
+  have hM_sc_coe : (M_sc : ℝ) = M_coeff * scale_max :=
+    Real.coe_toNNReal _ (mul_nonneg hM hscale_nonneg)
+  have hsc_bound : ∀ t : ℝ, t ≤ scale_max → (M_coeff.toNNReal : ℝ) * t ≤ M_sc := fun t ht ↦ by
+    rw [Real.coe_toNNReal _ hM, hM_sc_coe]
+    exact mul_le_mul_of_nonneg_left ht hM
   obtain ⟨C_sc, hC_sc, hscaled⟩ :=
-    exists_holderOnWith_iteratedFDeriv_two_closedBall_of_sum_smul_fderiv_fderiv_of_mul_rpow_le
+    exists_holderOnWith_iteratedFDeriv_two_closedBall_of_sum_smul_fderiv_fderiv_add_fderiv_add_mul
       (n := m) hα hα1 lam Lam M_sc
-  set C_top : ℝ := 1 + M_coeff * (C_hol + 3)
-  have hC_top : 0 < C_top := by positivity
-  set C_sc_eff : ℝ := C_sc * (δ_int ^ (-(2 + (α : ℝ))) + C_top)
+  set C_sc_eff : ℝ := C_sc * (δ_int ^ (-(2 + (α : ℝ))) + 1)
   have hC_sc_eff : 0 ≤ C_sc_eff := by positivity
   set C_int_sup : ℝ := 8 / δ_int ^ 2 + 3 * C_sc_eff * (δ_int / 2) ^ (α : ℝ)
   have hC_int_sup : 0 < C_int_sup := by positivity
@@ -206,71 +154,45 @@ theorem exists_global_c2alpha_bootstrap_from_c1alpha {m : ℕ} {α : ℝ≥0} (h
   set C_final : ℝ := max C_sup C_hol_gl
   have hC_final_pos : 0 < C_final := lt_of_lt_of_le hC_sup_pos (le_max_left _ _)
   refine ⟨C_final, hC_final_pos, fun {a b c u M₁ Mf K₁} hEll ha hb hc hc_nonpos hM₁ hMf
-      hu_cont hu_cd hu_fr hu0 hdu0 hdu_hol hu_loc hLu0 hLu_hol ↦ ?_⟩
+      hu_cont hu_cd hu_fr hu0 hdu0 hdu_hol _ hLu0 hLu_hol ↦ ?_⟩
   set S_tot : ℝ := Mf + M₁ + (K₁ : ℝ)
   have hS_tot : 0 ≤ S_tot := by positivity
-  -- Hölder bound for the pure top-order part `L_top u = L u - Du(b) - c * u` on `Ω`.
-  have hLtop_hol : HolderOnWith (C_top * S_tot).toNNReal α
-      (fun x ↦ ∑ i, ∑ j, a x i j • fderiv ℝ (fderiv ℝ u) x
-        (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)) Ω := by
-    have hu_hol : HolderOnWith (C_hol * M₁).toNNReal α u Ω :=
-      hhol1 hM₁ (hu_cd.of_le one_le_two)
-        (fun x hx ↦ by rw [Real.norm_eq_abs]; exact hu0 x hx) hdu0
-    have hcu_hol : HolderOnWith (M_coeff * (C_hol * M₁) + M_coeff * M₁).toNNReal α
-        (fun x ↦ c x * u x) Ω :=
-      holderOnWith_mul_real_pb hM hM hM₁ (by positivity) hc.1 hc.2 hu0 hu_hol
-    have hdu_hol' : HolderOnWith ((K₁ : ℝ)).toNNReal α (fderiv ℝ u) Ω := by
-      simpa only [Real.toNNReal_coe] using hdu_hol
-    have hdb_hol : HolderOnWith (M₁ * M_coeff + (K₁ : ℝ) * M_coeff).toNNReal α
-        (fun x ↦ fderiv ℝ u x (b x)) Ω :=
-      holderOnWith_clm_apply_pb hM₁ K₁.coe_nonneg hM hM hdu0 hdu_hol' hb.1 hb.2
-    have hsub1 := holderOnWith_sub_pb hMf (by positivity) hLu_hol hdb_hol
-    have hsub2 := holderOnWith_sub_pb (by positivity) (by positivity) hsub1 hcu_hol
-    have hEq : Set.EqOn
-        (fun x ↦ (nonDivergenceOp a b c u x - fderiv ℝ u x (b x)) - c x * u x)
-        (fun x ↦ ∑ i, ∑ j, a x i j • fderiv ℝ (fderiv ℝ u) x
-          (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)) Ω := fun x _ ↦ by
-      simp only [nonDivergenceOp_apply, smul_eq_mul]
-      ring
-    have hcongr : HolderOnWith (Mf + (M₁ * M_coeff + (K₁ : ℝ) * M_coeff) +
-        (M_coeff * (C_hol * M₁) + M_coeff * M₁)).toNNReal α
-        (fun x ↦ ∑ i, ∑ j, a x i j • fderiv ℝ (fderiv ℝ u) x
-          (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)) Ω := by
-      intro x hx y hy
-      rw [← hEq hx, ← hEq hy]
-      exact hsub2 x hx y hy
-    refine hcongr.mono_const (Real.toNNReal_mono ?_)
-    have hMf_le : Mf ≤ S_tot := by simp only [S_tot]; linarith [K₁.coe_nonneg]
-    have hM₁_le : M₁ ≤ S_tot := by simp only [S_tot]; linarith [K₁.coe_nonneg]
-    have hK₁_le : (K₁ : ℝ) ≤ S_tot := by simp only [S_tot]; linarith
-    calc Mf + (M₁ * M_coeff + (K₁ : ℝ) * M_coeff) + (M_coeff * (C_hol * M₁) + M_coeff * M₁)
-        ≤ S_tot + (S_tot * M_coeff + S_tot * M_coeff) +
-            (M_coeff * (C_hol * S_tot) + M_coeff * S_tot) := by gcongr
-      _ = C_top * S_tot := by simp only [C_top]; ring
   -- Local interior `C^{2,α}` bound on `closedBall w δ_int` for every `w ∈ U_int`.
   have hint_est : ∀ w ∈ U_int,
       HolderOnWith (C_sc_eff * S_tot).toNNReal α (iteratedFDeriv ℝ 2 u) (closedBall w δ_int) ∧
       ‖iteratedFDeriv ℝ 2 u w‖ ≤ C_int_sup * S_tot := fun w hw ↦ by
     have hball_Ω : ball w (2 * δ_int) ⊆ Ω := hU_int_ball2 w hw
-    have hsc := hscaled (a := a) (x₀ := w) (r := δ_int) (Ka := M_coeff.toNNReal)
-      (Mu := M₁.toNNReal) (K := (C_top * S_tot).toNNReal) (u := u)
+    have hsc := hscaled (a := a) (b := b) (c := c) (x₀ := w) (r := δ_int)
+      (Ka := M_coeff.toNNReal) (Kb := M_coeff.toNNReal) (Mb := M_coeff.toNNReal)
+      (Kc := M_coeff.toNNReal) (Mc := M_coeff.toNNReal)
+      (Mu := M₁.toNNReal) (K := Mf.toNNReal) (u := u)
       hδ_int (hEll.mono_set hball_Ω) (fun i j ↦ (ha i j).2.mono hball_Ω)
-      (by
-        simp only [M_sc]
-        rw [Real.coe_toNNReal _ hM, Real.coe_toNNReal _ (by positivity)])
+      (hsc_bound _ (le_max_left _ _))
+      (hb.2.mono hball_Ω)
+      (fun x hx ↦ by rw [Real.coe_toNNReal _ hM]; exact hb.1 x (hball_Ω hx))
+      (hsc_bound _ ((le_max_left _ _).trans (le_max_right _ _)))
+      (hsc_bound _ (((le_max_left _ _).trans (le_max_right _ _)).trans (le_max_right _ _)))
+      (hc.2.mono hball_Ω)
+      (fun x hx ↦ by rw [Real.coe_toNNReal _ hM]; exact hc.1 x (hball_Ω hx))
+      (hsc_bound _
+        ((((le_max_left _ _).trans (le_max_right _ _)).trans (le_max_right _ _)).trans
+          (le_max_right _ _)))
+      (hsc_bound _
+        ((((le_max_right _ _).trans (le_max_right _ _)).trans (le_max_right _ _)).trans
+          (le_max_right _ _)))
       (hu_cd.mono hball_Ω)
       (fun x hx ↦ by rw [Real.coe_toNNReal _ hM₁]; exact hu0 x (hball_Ω hx))
-      (fun ρ hρ ↦ by
-        exact holderOnWith_of_local_compact hα (isCompact_closedBall w ρ) fun y hy ↦
-          hu_loc y (hball_Ω (closedBall_subset_ball hρ hy)))
-      (hLtop_hol.mono hball_Ω)
+      (fun x hx y hy ↦ by
+        simpa only [nonDivergenceOp_apply, smul_eq_mul] using
+          hLu_hol x (hball_Ω hx) y (hball_Ω hy))
     have hhol_w : HolderOnWith (C_sc_eff * S_tot).toNNReal α
         (iteratedFDeriv ℝ 2 u) (closedBall w δ_int) := by
       refine hsc.mono_const (Real.toNNReal_mono ?_)
-      rw [Real.coe_toNNReal _ hM₁, Real.coe_toNNReal _ (by positivity)]
+      rw [Real.coe_toNNReal _ hM₁, Real.coe_toNNReal _ hMf]
       have hM₁_le : M₁ ≤ S_tot := by simp only [S_tot]; linarith [K₁.coe_nonneg]
-      calc C_sc * (δ_int ^ (-(2 + (α : ℝ))) * M₁ + C_top * S_tot)
-          ≤ C_sc * (δ_int ^ (-(2 + (α : ℝ))) * S_tot + C_top * S_tot) := by gcongr
+      have hMf_le : Mf ≤ S_tot := by simp only [S_tot]; linarith [K₁.coe_nonneg]
+      calc C_sc * (δ_int ^ (-(2 + (α : ℝ))) * M₁ + Mf)
+          ≤ C_sc * (δ_int ^ (-(2 + (α : ℝ))) * S_tot + S_tot) := by gcongr
         _ = C_sc_eff * S_tot := by simp only [C_sc_eff]; ring
     refine ⟨hhol_w, ?_⟩
     have hcb_sub : closedBall w δ_int ⊆ Ω :=
@@ -291,10 +213,10 @@ theorem exists_global_c2alpha_bootstrap_from_c1alpha {m : ℕ} {α : ℝ≥0} (h
     obtain ⟨i, hi⟩ := mem_iUnion.mp (hcov_sub (subset_closure hx))
     cases i with
     | some z =>
-        have hch := (hboot_fn z.1 hEll ha hb hc hc_nonpos hM₁ hMf hu_cont hu_cd hu_fr hu0 hdu0
+        have hch := (hboot_fn z.val hEll ha hb hc hc_nonpos hM₁ hMf hu_cont hu_cd hu_fr hu0 hdu0
           hdu_hol hLu0 hLu_hol).1 x ⟨hi, hx⟩
         exact hch.trans (mul_le_mul_of_nonneg_right
-          ((hC_fn_le z.1 z.2).trans (le_max_left _ _)) hS_tot)
+          ((hC_fn_le z.val z.property).trans (le_max_left _ _)) hS_tot)
     | none =>
         exact (hint_est x hi).2.trans (mul_le_mul_of_nonneg_right (le_max_right _ _) hS_tot)
   -- Global `α`-Hölder bound on `D²u` over `Ω`.
@@ -309,13 +231,13 @@ theorem exists_global_c2alpha_bootstrap_from_c1alpha {m : ℕ} {α : ℝ≥0} (h
         exact hxy.trans_le (min_le_left _ _))
       cases i with
       | some z =>
-          have hch := (hboot_fn z.1 hEll ha hb hc hc_nonpos hM₁ hMf hu_cont hu_cd hu_fr hu0 hdu0
+          have hch := (hboot_fn z.val hEll ha hb hc hc_nonpos hM₁ hMf hu_cont hu_cd hu_fr hu0 hdu0
             hdu_hol hLu0 hLu_hol).2
           have hd := hch.dist_le ⟨hx_cov, hx⟩ ⟨hy_cov, hy⟩
-          have hCz : 0 ≤ C_fn z.1 := (hC_fn z.1).le
+          have hCz : 0 ≤ C_fn z.val := (hC_fn z.val).le
           rw [Real.coe_toNNReal _ (by positivity)] at hd
-          have hle : C_fn z.1 ≤ C_hol_gl :=
-            (hC_fn_le z.1 z.2).trans ((le_max_left _ _).trans (le_max_left _ _))
+          have hle : C_fn z.val ≤ C_hol_gl :=
+            (hC_fn_le z.val z.property).trans ((le_max_left _ _).trans (le_max_left _ _))
           exact hd.trans (by gcongr)
       | none =>
           have hcb_x : x ∈ closedBall x δ_int := mem_closedBall_self hδ_int.le
@@ -415,7 +337,7 @@ theorem exists_global_dirichlet_c2alpha_estimate {m : ℕ} {α : ℝ≥0} (hα :
     hhol1 hM₁₂ (u.contDiffOn_two.fderiv_of_isOpen hΩ.isOpen (by norm_num))
       (fun x hx ↦ (hdu0 x hx).trans (le_max_left _ _))
       (fun x hx ↦ by
-        rw [norm_fderiv_fderiv_eq_be]
+        rw [TauCeti.norm_fderiv_fderiv]
         exact (hd20 x hx).trans (le_max_right _ _))
   -- Apply global `C^{2,α}` bootstrap with `M₁' = M₀ + M₁₂` and `K₁ = (C_hol * M₁₂).toNNReal`.
   have hu_loc : ∀ x ∈ Ω, ∃ T ∈ 𝓝 x, ∃ K : ℝ≥0,
@@ -449,8 +371,8 @@ theorem exists_global_dirichlet_c2alpha_estimate {m : ℕ} {α : ℝ≥0} (hα :
     rwa [hcancel] at hi
   have hM₁_le : M₁ ≤ 1 / 2 * (Mf + M₀ + M₁₂) + C_intp * M₀ := by
     refine (BoundedContinuousFunction.norm_le (by positivity)).mpr fun x ↦ ?_
-    rw [← u.fderiv_eq x.2]
-    exact (h_abs x.1 x.2).1
+    rw [← u.fderiv_eq x.property]
+    exact (h_abs x.val x.property).1
   have hM₂_le : M₂ ≤ 1 / 2 * (Mf + M₀ + M₁₂) + C_intp * M₀ := by
     refine csSup_le hS_ne ?_
     rintro _ ⟨x, hx, rfl⟩
@@ -481,7 +403,7 @@ theorem exists_global_dirichlet_c2alpha_estimate {m : ℕ} {α : ℝ≥0} (hα :
   have hM₀_bound : M₀ ≤ C_max * Mf := by
     refine (BoundedContinuousFunction.norm_le (by positivity)).mpr fun x ↦ ?_
     rw [Real.norm_eq_abs, u.value_apply x]
-    exact hu_cl_max x.1 x.2
+    exact hu_cl_max x.val x.property
   have hM₁₂_Mf : M₁₂ ≤ C₁₂ * Mf := by
     calc M₁₂ ≤ Mf + (1 + 2 * C_intp) * M₀ := hM₁₂_bound
       _ ≤ Mf + (1 + 2 * C_intp) * (C_max * Mf) := by gcongr
@@ -493,12 +415,12 @@ theorem exists_global_dirichlet_c2alpha_estimate {m : ℕ} {α : ℝ≥0} (hα :
       (TauCeti.holderOnWith_fderiv_fderiv_iff_iteratedFDeriv_two _).mpr hH_est
     have hH_sub : HolderWith (C_glue * (Mf + M₀ + M₁₂)).toNNReal α u.hess := by
       intro x y
-      rw [← u.fderiv_fderiv_eq x.2, ← u.fderiv_fderiv_eq y.2]
-      exact hH_ff x.1 x.2 y.1 y.2
+      rw [← u.fderiv_fderiv_eq x.property, ← u.fderiv_fderiv_eq y.property]
+      exact hH_ff x.val x.property y.val y.property
     have hnorm := HolderSpace.norm_le_of_norm_le_of_holderWith hM₂
       (fun x ↦ by
-        rw [← u.fderiv_fderiv_eq x.2, norm_fderiv_fderiv_eq_be]
-        exact hd20 x.1 x.2)
+        rw [← u.fderiv_fderiv_eq x.property, TauCeti.norm_fderiv_fderiv]
+        exact hd20 x.val x.property)
       hH_sub
     rw [Real.coe_toNNReal _ (by positivity)] at hnorm
     have hM₂_Mf : M₂ ≤ C₁₂ * Mf := (le_max_right M₁ M₂).trans hM₁₂_Mf

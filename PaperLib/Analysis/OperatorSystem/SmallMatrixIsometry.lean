@@ -6,7 +6,7 @@ import PaperLib.Analysis.OperatorSystem.MatrixIsometryCayley
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import Mathlib.Analysis.InnerProductSpace.Orthogonal
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
-import TauCeti.Analysis.CStarAlgebra.MatrixOrder
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 
 /-!
 # Small-Size Rigidity of Hermitian Matrix Order Isomorphisms
@@ -25,6 +25,11 @@ $A \mapsto A \oplus \psi(A)$ or $A \mapsto A^{\mathsf{T}} \oplus \psi(A)$.
 - `Matrix.isEasyMatrixIsometry_of_cstarNorm_eq_of_le_two_mul_sub_two`: for $d \ge 2$ and
   $r \le 2d - 2$, every unital `⋆`-preserving `ℂ`-linear map preserving the C⋆-spectral norm on
   Hermitian matrices is an easy matrix isometry.
+
+## References
+
+* Martin Berger, Tom Drescher, Tim Netzer, *Classifying linear matrix inequalities via abstract
+  operator systems*, arXiv:2301.11054 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -523,8 +528,8 @@ private lemma pair_matrixUnit_structure {d r : ℕ}
       have hH_sp : ψ H = U * Λ * Uᴴ := by
         simpa [U, Λ, Unitary.conjStarAlgAut_apply, Function.comp_def,
           Matrix.star_eq_conjTranspose] using hH_herm.spectral_theorem
-      have hUU : U * Uᴴ = 1 := mem_unitaryGroup_iff.mp hH_herm.eigenvectorUnitary.2
-      have hUU' : Uᴴ * U = 1 := mem_unitaryGroup_iff'.mp hH_herm.eigenvectorUnitary.2
+      have hUU : U * Uᴴ = 1 := mem_unitaryGroup_iff.mp hH_herm.eigenvectorUnitary.property
+      have hUU' : Uᴴ * U = 1 := mem_unitaryGroup_iff'.mp hH_herm.eigenvectorUnitary.property
       have heig_sq : ∀ a : Fin r, hH_herm.eigenvalues a ^ 2 ≤ 1 := fun a ↦ by
         let va := (hH_herm.eigenvectorBasis a).ofLp
         have hva : star va ⬝ᵥ va = 1 := by
@@ -1037,29 +1042,30 @@ theorem IsHermitianOrderIso.isEasyMatrixIsometry_of_le_two_mul_sub_two {d r : �
     IsEasyMatrixIsometry φ := by
   obtain ⟨W, _, hall2⟩ := hφ.exists_unitary_all_rankOne_and_rankTwo hd hr
   let ψ : Matrix (Fin d) (Fin d) ℂ →ₗ[ℂ] Matrix (Fin r) (Fin r) ℂ :=
-    { toFun := fun A ↦ φ (W.1 * A * W.1ᴴ)
+    { toFun := fun A ↦ φ (W.val * A * W.valᴴ)
       map_add' := fun A B ↦ by rw [Matrix.mul_add, Matrix.add_mul, map_add]
       map_smul' := fun c A ↦ by rw [Matrix.mul_smul, Matrix.smul_mul, map_smul]; rfl }
-  have hWW : W.1 * W.1ᴴ = 1 := mem_unitaryGroup_iff.mp W.2
-  have hWW' : W.1ᴴ * W.1 = 1 := mem_unitaryGroup_iff'.mp W.2
+  have hWW : W.val * W.valᴴ = 1 := mem_unitaryGroup_iff.mp W.property
+  have hWW' : W.valᴴ * W.val = 1 := mem_unitaryGroup_iff'.mp W.property
   have hψ_iso : IsHermitianOrderIso ψ :=
-    ⟨by change φ (W.1 * 1 * W.1ᴴ) = 1; rw [Matrix.mul_one, hWW, hφ.map_one],
+    ⟨by change φ (W.val * 1 * W.valᴴ) = 1; rw [Matrix.mul_one, hWW, hφ.map_one],
      fun A ↦ by
-       change φ (W.1 * Aᴴ * W.1ᴴ) = (φ (W.1 * A * W.1ᴴ))ᴴ
+       change φ (W.val * Aᴴ * W.valᴴ) = (φ (W.val * A * W.valᴴ))ᴴ
        rw [← hφ.map_conjTranspose]; simp [conjTranspose_mul, Matrix.mul_assoc],
      fun A _ ↦ by
-       change A.PosSemidef ↔ (φ (W.1 * A * W.1ᴴ)).PosSemidef
+       change A.PosSemidef ↔ (φ (W.val * A * W.valᴴ)).PosSemidef
        rw [← hφ.posSemidef_iff_of_all]
-       refine ⟨fun h ↦ h.mul_mul_conjTranspose_same W.1, fun h ↦ ?_⟩
-       have h' := h.mul_mul_conjTranspose_same W.1ᴴ
-       have heq : W.1ᴴ * (W.1 * A * W.1ᴴ) * (W.1ᴴ)ᴴ = A := by
-         calc W.1ᴴ * (W.1 * A * W.1ᴴ) * (W.1ᴴ)ᴴ
-             = (W.1ᴴ * W.1) * A * (W.1ᴴ * W.1) := by
+       refine ⟨fun h ↦ h.mul_mul_conjTranspose_same W.val, fun h ↦ ?_⟩
+       have h' := h.mul_mul_conjTranspose_same W.valᴴ
+       have heq : W.valᴴ * (W.val * A * W.valᴴ) * (W.valᴴ)ᴴ = A := by
+         calc W.valᴴ * (W.val * A * W.valᴴ) * (W.valᴴ)ᴴ
+             = (W.valᴴ * W.val) * A * (W.valᴴ * W.val) := by
                simp only [conjTranspose_conjTranspose, Matrix.mul_assoc]
            _ = A := by rw [hWW', Matrix.one_mul, Matrix.mul_one]
        rwa [heq] at h'⟩
   have hsingle_conj : ∀ i : Fin d,
-      W.1 * Matrix.single i i 1 * W.1ᴴ = vecMulVec (W.1.col i) (star (W.1.col i)) := fun i ↦ by
+      W.val * Matrix.single i i 1 * W.valᴴ = vecMulVec (W.val.col i) (star (W.val.col i)) :=
+          fun i ↦ by
     ext a b; rw [Matrix.mul_apply, Finset.sum_eq_single i]
     · simp [Matrix.mul_apply, Matrix.single, conjTranspose_apply, vecMulVec_apply]
     · intro x _ hxi; simp [Matrix.mul_apply, Matrix.single, Ne.symm hxi]
@@ -1072,41 +1078,41 @@ theorem IsHermitianOrderIso.isEasyMatrixIsometry_of_le_two_mul_sub_two {d r : �
   have hψ_easy := isEasyMatrixIsometry_of_finrank_two hψ_iso hd hψ2
   rw [hφ.isEasyMatrixIsometry_iff_exists_compression]
   obtain ⟨V, hV | hV⟩ := hψ_iso.isEasyMatrixIsometry_iff_exists_compression.mp hψ_easy
-  · refine ⟨V * W.1ᴴ, Or.inl fun B ↦ ?_⟩
-    have hB : W.1 * (W.1ᴴ * B * W.1) * W.1ᴴ = B := by
-      calc W.1 * (W.1ᴴ * B * W.1) * W.1ᴴ = (W.1 * W.1ᴴ) * B * (W.1 * W.1ᴴ) := by
+  · refine ⟨V * W.valᴴ, Or.inl fun B ↦ ?_⟩
+    have hB : W.val * (W.valᴴ * B * W.val) * W.valᴴ = B := by
+      calc W.val * (W.valᴴ * B * W.val) * W.valᴴ = (W.val * W.valᴴ) * B * (W.val * W.valᴴ) := by
             simp only [Matrix.mul_assoc]
         _ = B := by rw [hWW, Matrix.one_mul, Matrix.mul_one]
-    have hstep := congrArg (fun M ↦ W.1 * M * W.1ᴴ) (hV (W.1ᴴ * B * W.1))
-    change W.1 * (Vᴴ * φ (W.1 * (W.1ᴴ * B * W.1) * W.1ᴴ) * V) * W.1ᴴ =
-      W.1 * (W.1ᴴ * B * W.1) * W.1ᴴ at hstep
+    have hstep := congrArg (fun M ↦ W.val * M * W.valᴴ) (hV (W.valᴴ * B * W.val))
+    change W.val * (Vᴴ * φ (W.val * (W.valᴴ * B * W.val) * W.valᴴ) * V) * W.valᴴ =
+      W.val * (W.valᴴ * B * W.val) * W.valᴴ at hstep
     rw [hB] at hstep
-    calc (V * W.1ᴴ)ᴴ * φ B * (V * W.1ᴴ)
-        = W.1 * (Vᴴ * φ B * V) * W.1ᴴ := by
+    calc (V * W.valᴴ)ᴴ * φ B * (V * W.valᴴ)
+        = W.val * (Vᴴ * φ B * V) * W.valᴴ := by
           simp only [conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc]
       _ = B := hstep
-  · refine ⟨V * W.1ᵀ, Or.inr fun B ↦ ?_⟩
-    let U : Matrix (Fin d) (Fin d) ℂ := W.1.map star
-    have hUh : (W.1ᵀ)ᴴ = U := by ext i j; simp [U, conjTranspose_apply, transpose_apply]
-    have hUU : U * W.1ᵀ = 1 := by
+  · refine ⟨V * W.valᵀ, Or.inr fun B ↦ ?_⟩
+    let U : Matrix (Fin d) (Fin d) ℂ := W.val.map star
+    have hUh : (W.valᵀ)ᴴ = U := by ext i j; simp [U, conjTranspose_apply, transpose_apply]
+    have hUU : U * W.valᵀ = 1 := by
       have htr_one := congrArg Matrix.transpose hWW
       rw [Matrix.transpose_mul, Matrix.transpose_one,
-        show (W.1ᴴ)ᵀ = U by ext i j; simp [U, transpose_apply, conjTranspose_apply]] at htr_one
+        show (W.valᴴ)ᵀ = U by ext i j; simp [U, transpose_apply, conjTranspose_apply]] at htr_one
       exact htr_one
-    have hB : W.1 * (W.1ᴴ * B * W.1) * W.1ᴴ = B := by
-      calc W.1 * (W.1ᴴ * B * W.1) * W.1ᴴ = (W.1 * W.1ᴴ) * B * (W.1 * W.1ᴴ) := by
+    have hB : W.val * (W.valᴴ * B * W.val) * W.valᴴ = B := by
+      calc W.val * (W.valᴴ * B * W.val) * W.valᴴ = (W.val * W.valᴴ) * B * (W.val * W.valᴴ) := by
             simp only [Matrix.mul_assoc]
         _ = B := by rw [hWW, Matrix.one_mul, Matrix.mul_one]
-    have htr : (W.1ᴴ * B * W.1)ᵀ = W.1ᵀ * Bᵀ * U := by
+    have htr : (W.valᴴ * B * W.val)ᵀ = W.valᵀ * Bᵀ * U := by
       ext i j; simp [U, Matrix.mul_apply, transpose_apply, conjTranspose_apply, mul_assoc, mul_comm]
-    have hstep := congrArg (fun M ↦ U * M * W.1ᵀ) (hV (W.1ᴴ * B * W.1))
-    change U * (Vᴴ * φ (W.1 * (W.1ᴴ * B * W.1) * W.1ᴴ) * V) * W.1ᵀ =
-      U * (W.1ᴴ * B * W.1)ᵀ * W.1ᵀ at hstep
+    have hstep := congrArg (fun M ↦ U * M * W.valᵀ) (hV (W.valᴴ * B * W.val))
+    change U * (Vᴴ * φ (W.val * (W.valᴴ * B * W.val) * W.valᴴ) * V) * W.valᵀ =
+      U * (W.valᴴ * B * W.val)ᵀ * W.valᵀ at hstep
     rw [hB, htr] at hstep
-    calc (V * W.1ᵀ)ᴴ * φ B * (V * W.1ᵀ)
-        = U * (Vᴴ * φ B * V) * W.1ᵀ := by
+    calc (V * W.valᵀ)ᴴ * φ B * (V * W.valᵀ)
+        = U * (Vᴴ * φ B * V) * W.valᵀ := by
           simp only [conjTranspose_mul, hUh, Matrix.mul_assoc]
-      _ = (U * W.1ᵀ) * Bᵀ * (U * W.1ᵀ) := by
+      _ = (U * W.valᵀ) * Bᵀ * (U * W.valᵀ) := by
           simpa only [Matrix.mul_assoc] using hstep
       _ = Bᵀ := by rw [hUU, Matrix.one_mul, Matrix.mul_one]
 

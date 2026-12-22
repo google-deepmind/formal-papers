@@ -9,7 +9,9 @@ public import PaperLib.Analysis.LinearCanonicalTransform.OneDim
 public import PaperLib.Analysis.LinearCanonicalTransform.SL2Factorization
 public import PaperLib.Analysis.UnboundedOperator.Multiplication
 public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.HilbertBasis
-public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Schwartz
+public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Schwartz.Basic
+public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Schwartz.Complex
+public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Schwartz.Seminorm
 
 import Mathlib.Analysis.Distribution.SchwartzSpace.Deriv
 import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
@@ -60,12 +62,12 @@ operators) differ by a global phase $\mathrm{e}^{\mathrm{i}\varphi}$.
   `MeasureTheory.lct1DSchwartzEquiv_symm_positionSchwartzCLM`,
   `MeasureTheory.lct1DSchwartzEquiv_symm_momentumSchwartzCLM`: Fourier, chirp, dilation, and
   general `SL(2, ℝ)` symplectic covariance on `𝓢(ℝ, ℂ)`.
-* `MeasureTheory.hermiteComplexSchwartz`,
-  `MeasureTheory.hermiteComplexSchwartz_toLp`,
-  `MeasureTheory.position_add_I_smul_momentum_hermiteComplexSchwartz`,
-  `MeasureTheory.position_add_I_smul_momentum_hermiteComplexSchwartz_zero`,
-  `MeasureTheory.position_sub_I_smul_momentum_hermiteComplexSchwartz`: complex Hermite Schwartz
-  functions and annihilation/creation ladder relations.
+* `MeasureTheory.positionSchwartzCLM_complexHermiteSchwartzMap`,
+  `MeasureTheory.momentumSchwartzCLM_complexHermiteSchwartzMap`,
+  `MeasureTheory.position_add_I_smul_momentum_complexHermiteSchwartzMap`,
+  `MeasureTheory.position_add_I_smul_momentum_complexHermiteSchwartzMap_zero`,
+  `MeasureTheory.position_sub_I_smul_momentum_complexHermiteSchwartzMap`: position, momentum, and
+  annihilation/creation ladder relations on `TauCeti.complexHermiteSchwartzMap`.
 * `MeasureTheory.positionOp`, `MeasureTheory.isSelfAdjoint_positionOp`,
   `MeasureTheory.momentumOp`, `MeasureTheory.isSelfAdjoint_momentumOp`,
   `MeasureTheory.positionOp_toLp`, `MeasureTheory.momentumOp_toLp`,
@@ -93,6 +95,8 @@ operators) differ by a global phase $\mathrm{e}^{\mathrm{i}\varphi}$.
 * M. Reed and B. Simon, *Methods of Modern Mathematical Physics I: Functional Analysis*,
   Academic Press (1980), Section VIII.5.
 * K. Schmüdgen, *Unbounded Self-adjoint Operators on Hilbert Space*, Springer (2012), Section 1.5.
+* Bogdan Mielnik, Jesús Fuentes, *Conceptual Problems in Quantum Squeezing*, arXiv:2406.06529
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -501,72 +505,46 @@ end SchwartzHeisenberg
 
 section HermiteLadder
 
-/-- The `n`-th Hermite function embedded into complex Schwartz space `𝓢(ℝ, ℂ)`. -/
-def hermiteComplexSchwartz (n : ℕ) : 𝓢(ℝ, ℂ) :=
-  (TauCeti.hermiteSchwartzMap n).postcompCLM Complex.ofRealCLM
-
-theorem hermiteComplexSchwartz_def (n : ℕ) :
-    hermiteComplexSchwartz n = (TauCeti.hermiteSchwartzMap n).postcompCLM Complex.ofRealCLM := by
-  rfl
-
-@[simp, grind =]
-theorem hermiteComplexSchwartz_apply (n : ℕ) (x : ℝ) :
-    hermiteComplexSchwartz n x = (TauCeti.hermiteFunction n x : ℂ) := by
-  rw [hermiteComplexSchwartz_def, SchwartzMap.postcompCLM_apply, Complex.ofRealCLM_apply,
-    TauCeti.hermiteSchwartzMap_apply]
-
-/-- In `L²(ℝ; ℂ)`, `hermiteComplexSchwartz n` coincides with `TauCeti.hermiteFunctionLp ℂ n`. -/
-@[simp]
-theorem hermiteComplexSchwartz_toLp (n : ℕ) :
-    (hermiteComplexSchwartz n).toLp 2 = TauCeti.hermiteFunctionLp ℂ n := by
-  apply Lp.ext
-  have h1 := (hermiteComplexSchwartz n).coeFn_toLp 2 (volume : Measure ℝ)
-  have h2 := TauCeti.coeFn_hermiteFunctionLp (𝕜 := ℂ) n
-  filter_upwards [h1, h2] with x hx1 hx2
-  rw [hx1, hx2, hermiteComplexSchwartz_apply]
-  exact_mod_cast rfl
-
-private lemma deriv_hermiteComplexSchwartz (n : ℕ) (x : ℝ) :
-    deriv (hermiteComplexSchwartz n) x = ((deriv (TauCeti.hermiteFunction n) x : ℝ) : ℂ) := by
-  have hfun : (⇑(hermiteComplexSchwartz n) : ℝ → ℂ) =
-      fun y : ℝ ↦ (TauCeti.hermiteFunction n y : ℂ) := by
-    funext y
-    exact hermiteComplexSchwartz_apply n y
-  rw [hfun, (TauCeti.hasDerivAt_hermiteFunction n x).ofReal_comp.deriv,
+private lemma deriv_complexHermiteSchwartzMap (n : ℕ) (x : ℝ) :
+    deriv (TauCeti.complexHermiteSchwartzMap n) x =
+      ((deriv (TauCeti.hermiteFunction n) x : ℝ) : ℂ) := by
+  rw [TauCeti.coe_complexHermiteSchwartzMap,
+    (TauCeti.hasDerivAt_hermiteFunction n x).ofReal_comp.deriv,
     TauCeti.deriv_hermiteFunction]
 
 /-- Position action on the `n`-th complex Hermite Schwartz function. -/
-theorem positionSchwartzCLM_hermiteComplexSchwartz (n : ℕ) :
-    positionSchwartzCLM (hermiteComplexSchwartz n) =
-      ((Real.sqrt (((n : ℝ) + 1) / 2) : ℝ) : ℂ) • hermiteComplexSchwartz (n + 1) +
-        ((Real.sqrt ((n : ℝ) / 2) : ℝ) : ℂ) • hermiteComplexSchwartz (n - 1) := by
+theorem positionSchwartzCLM_complexHermiteSchwartzMap (n : ℕ) :
+    positionSchwartzCLM (TauCeti.complexHermiteSchwartzMap n) =
+      ((Real.sqrt (((n : ℝ) + 1) / 2) : ℝ) : ℂ) • TauCeti.complexHermiteSchwartzMap (n + 1) +
+        ((Real.sqrt ((n : ℝ) / 2) : ℝ) : ℂ) • TauCeti.complexHermiteSchwartzMap (n - 1) := by
   ext x
-  simp only [positionSchwartzCLM_apply, hermiteComplexSchwartz_apply, add_apply,
+  simp only [positionSchwartzCLM_apply, TauCeti.complexHermiteSchwartzMap_apply, add_apply,
     smul_apply, smul_eq_mul]
   exact_mod_cast TauCeti.mul_hermiteFunction n x
 
 /-- Momentum action on the `n`-th complex Hermite Schwartz function. -/
-theorem momentumSchwartzCLM_hermiteComplexSchwartz (n : ℕ) :
-    momentumSchwartzCLM (hermiteComplexSchwartz n) =
+theorem momentumSchwartzCLM_complexHermiteSchwartzMap (n : ℕ) :
+    momentumSchwartzCLM (TauCeti.complexHermiteSchwartzMap n) =
       (Complex.I * ((Real.sqrt (((n : ℝ) + 1) / 2) : ℝ) : ℂ)) •
-          hermiteComplexSchwartz (n + 1) -
+          TauCeti.complexHermiteSchwartzMap (n + 1) -
         (Complex.I * ((Real.sqrt ((n : ℝ) / 2) : ℝ) : ℂ)) •
-          hermiteComplexSchwartz (n - 1) := by
+          TauCeti.complexHermiteSchwartzMap (n - 1) := by
   ext x
-  rw [momentumSchwartzCLM_apply, deriv_hermiteComplexSchwartz, TauCeti.deriv_hermiteFunction,
-    sub_apply, smul_apply, smul_apply, hermiteComplexSchwartz_apply, hermiteComplexSchwartz_apply,
-    smul_eq_mul, smul_eq_mul]
+  rw [momentumSchwartzCLM_apply, deriv_complexHermiteSchwartzMap, TauCeti.deriv_hermiteFunction,
+    sub_apply, smul_apply, smul_apply, TauCeti.complexHermiteSchwartzMap_apply,
+    TauCeti.complexHermiteSchwartzMap_apply, smul_eq_mul, smul_eq_mul]
   push_cast
   ring
 
 /-- Complex annihilation ladder relation `(q + i p) ψₙ = √(2n) ψ_{n-1}` on `𝓢(ℝ, ℂ)`. -/
-theorem position_add_I_smul_momentum_hermiteComplexSchwartz (n : ℕ) :
-    positionSchwartzCLM (hermiteComplexSchwartz n) +
-        Complex.I • momentumSchwartzCLM (hermiteComplexSchwartz n) =
-      ((Real.sqrt (2 * (n : ℝ)) : ℝ) : ℂ) • hermiteComplexSchwartz (n - 1) := by
+theorem position_add_I_smul_momentum_complexHermiteSchwartzMap (n : ℕ) :
+    positionSchwartzCLM (TauCeti.complexHermiteSchwartzMap n) +
+        Complex.I • momentumSchwartzCLM (TauCeti.complexHermiteSchwartzMap n) =
+      ((Real.sqrt (2 * (n : ℝ)) : ℝ) : ℂ) • TauCeti.complexHermiteSchwartzMap (n - 1) := by
   ext x
   simp only [add_apply, smul_apply, smul_eq_mul, positionSchwartzCLM_apply,
-    momentumSchwartzCLM_apply, deriv_hermiteComplexSchwartz, hermiteComplexSchwartz_apply]
+    momentumSchwartzCLM_apply, deriv_complexHermiteSchwartzMap,
+    TauCeti.complexHermiteSchwartzMap_apply]
   have hII : Complex.I * (-Complex.I * ((deriv (TauCeti.hermiteFunction n) x : ℝ) : ℂ)) =
       ((deriv (TauCeti.hermiteFunction n) x : ℝ) : ℂ) := by
     calc
@@ -578,20 +556,21 @@ theorem position_add_I_smul_momentum_hermiteComplexSchwartz (n : ℕ) :
   exact_mod_cast TauCeti.mul_add_deriv_hermiteFunction n x
 
 /-- Ground-state annihilation `(q + i p) ψ₀ = 0` on `𝓢(ℝ, ℂ)`. -/
-theorem position_add_I_smul_momentum_hermiteComplexSchwartz_zero :
-    positionSchwartzCLM (hermiteComplexSchwartz 0) +
-        Complex.I • momentumSchwartzCLM (hermiteComplexSchwartz 0) = 0 := by
-  rw [position_add_I_smul_momentum_hermiteComplexSchwartz 0]
+theorem position_add_I_smul_momentum_complexHermiteSchwartzMap_zero :
+    positionSchwartzCLM (TauCeti.complexHermiteSchwartzMap 0) +
+        Complex.I • momentumSchwartzCLM (TauCeti.complexHermiteSchwartzMap 0) = 0 := by
+  rw [position_add_I_smul_momentum_complexHermiteSchwartzMap 0]
   simp
 
 /-- Complex creation ladder relation `(q - i p) ψₙ = √(2(n+1)) ψ_{n+1}` on `𝓢(ℝ, ℂ)`. -/
-theorem position_sub_I_smul_momentum_hermiteComplexSchwartz (n : ℕ) :
-    positionSchwartzCLM (hermiteComplexSchwartz n) -
-        Complex.I • momentumSchwartzCLM (hermiteComplexSchwartz n) =
-      ((Real.sqrt (2 * ((n : ℝ) + 1)) : ℝ) : ℂ) • hermiteComplexSchwartz (n + 1) := by
+theorem position_sub_I_smul_momentum_complexHermiteSchwartzMap (n : ℕ) :
+    positionSchwartzCLM (TauCeti.complexHermiteSchwartzMap n) -
+        Complex.I • momentumSchwartzCLM (TauCeti.complexHermiteSchwartzMap n) =
+      ((Real.sqrt (2 * ((n : ℝ) + 1)) : ℝ) : ℂ) • TauCeti.complexHermiteSchwartzMap (n + 1) := by
   ext x
   simp only [sub_apply, smul_apply, smul_eq_mul, positionSchwartzCLM_apply,
-    momentumSchwartzCLM_apply, deriv_hermiteComplexSchwartz, hermiteComplexSchwartz_apply]
+    momentumSchwartzCLM_apply, deriv_complexHermiteSchwartzMap,
+    TauCeti.complexHermiteSchwartzMap_apply]
   have hII : Complex.I * (-Complex.I * ((deriv (TauCeti.hermiteFunction n) x : ℝ) : ℂ)) =
       ((deriv (TauCeti.hermiteFunction n) x : ℝ) : ℂ) := by
     calc
@@ -635,16 +614,17 @@ theorem isSelfAdjoint_positionOp : IsSelfAdjoint positionOp :=
 /-- Maximal unbounded momentum operator `P = 𝓕_ang⁻¹ Q 𝓕_ang` on
 `Lp ℂ 2 (volume : Measure ℝ)`. -/
 def momentumOp : Lp ℂ 2 (volume : Measure ℝ) →ₗ.[ℂ] Lp ℂ 2 (volume : Measure ℝ) :=
-  positionOp.unitaryConj angularFourierLIE.symm
+  positionOp.conj angularFourierLIE.symm.toContinuousLinearEquiv.toLinearEquiv
 
 theorem momentumOp_def :
-    momentumOp = positionOp.unitaryConj angularFourierLIE.symm := by
+    momentumOp = positionOp.conj angularFourierLIE.symm.toContinuousLinearEquiv.toLinearEquiv := by
   rfl
 
 @[simp]
 theorem mem_momentumOp_domain_iff (f : Lp ℂ 2 (volume : Measure ℝ)) :
     f ∈ momentumOp.domain ↔ angularFourierLIE f ∈ positionOp.domain := by
-  rw [momentumOp_def, LinearPMap.mem_unitaryConj_domain_iff, LinearIsometryEquiv.symm_symm]
+  rw [momentumOp_def, LinearPMap.mem_conj_domain_iff]
+  rfl
 
 /-- Evaluation of `momentumOp` via unitary Fourier conjugation of `positionOp`. -/
 theorem momentumOp_apply (f : momentumOp.domain) :
@@ -653,7 +633,7 @@ theorem momentumOp_apply (f : momentumOp.domain) :
         (positionOp ⟨angularFourierLIE (f : Lp ℂ 2 (volume : Measure ℝ)),
           (mem_momentumOp_domain_iff (f : Lp ℂ 2 (volume : Measure ℝ))).mp f.property⟩) := by
   unfold momentumOp at f ⊢
-  rw [LinearPMap.unitaryConj_apply]
+  rw [LinearPMap.conj_apply]
   rfl
 
 private lemma positionOp_congr {x y : Lp ℂ 2 (volume : Measure ℝ)}
@@ -670,14 +650,14 @@ private lemma momentumOp_congr {x y : Lp ℂ 2 (volume : Measure ℝ)}
 
 /-- The maximal momentum operator `momentumOp` is self-adjoint on `Lp ℂ 2 (volume : Measure ℝ)`. -/
 theorem isSelfAdjoint_momentumOp : IsSelfAdjoint momentumOp :=
-  LinearPMap.isSelfAdjoint_unitaryConj isSelfAdjoint_positionOp
+  isSelfAdjoint_positionOp.conj angularFourierLIE.symm
 
 /-- Every Schwartz function `f.toLp 2` lies in `positionOp.domain`. -/
 theorem toLp_mem_positionOp_domain (f : 𝓢(ℝ, ℂ)) :
     (f.toLp 2 : Lp ℂ 2 (volume : Measure ℝ)) ∈ positionOp.domain := by
   rw [mem_positionOp_domain_iff]
-  refine ((positionSchwartzCLM f).memLp 2 volume).ae_eq ?_
-  have h2 := f.coeFn_toLp 2 (volume : Measure ℝ)
+  refine ((positionSchwartzCLM f).memLp 2 (by norm_num) volume).ae_eq ?_
+  have h2 := f.coeFn_toLp (p := 2) (by norm_num) (volume : Measure ℝ)
   filter_upwards [h2] with x hx2
   rw [hx2, positionSchwartzCLM_apply]
 
@@ -686,8 +666,8 @@ theorem positionOp_toLp (f : 𝓢(ℝ, ℂ)) :
     positionOp ⟨f.toLp 2, toLp_mem_positionOp_domain f⟩ = (positionSchwartzCLM f).toLp 2 := by
   apply Lp.ext
   have h1 := positionOp_apply_ae ⟨f.toLp 2, toLp_mem_positionOp_domain f⟩
-  have h2 := (positionSchwartzCLM f).coeFn_toLp 2 (volume : Measure ℝ)
-  have h3 := f.coeFn_toLp 2 (volume : Measure ℝ)
+  have h2 := (positionSchwartzCLM f).coeFn_toLp (p := 2) (by norm_num) (volume : Measure ℝ)
+  have h3 := f.coeFn_toLp (p := 2) (by norm_num) (volume : Measure ℝ)
   filter_upwards [h1, h2, h3] with x hx1 hx2 hx3
   rw [hx1, hx2, hx3, positionSchwartzCLM_apply]
 
@@ -709,36 +689,36 @@ theorem momentumOp_toLp (f : 𝓢(ℝ, ℂ)) :
 /-- Every Hermite basis vector `TauCeti.hermiteFunctionLp ℂ n` lies in `positionOp.domain`. -/
 theorem hermiteFunctionLp_mem_positionOp_domain (n : ℕ) :
     TauCeti.hermiteFunctionLp ℂ n ∈ positionOp.domain := by
-  rw [← hermiteComplexSchwartz_toLp n]
-  exact toLp_mem_positionOp_domain (hermiteComplexSchwartz n)
+  rw [← TauCeti.toLp_complexHermiteSchwartzMap n]
+  exact toLp_mem_positionOp_domain (TauCeti.complexHermiteSchwartzMap n)
 
 /-- Every Hermite basis vector `TauCeti.hermiteFunctionLp ℂ n` lies in `momentumOp.domain`. -/
 theorem hermiteFunctionLp_mem_momentumOp_domain (n : ℕ) :
     TauCeti.hermiteFunctionLp ℂ n ∈ momentumOp.domain := by
-  rw [← hermiteComplexSchwartz_toLp n]
-  exact toLp_mem_momentumOp_domain (hermiteComplexSchwartz n)
+  rw [← TauCeti.toLp_complexHermiteSchwartzMap n]
+  exact toLp_mem_momentumOp_domain (TauCeti.complexHermiteSchwartzMap n)
 
 private lemma positionOp_hermiteFunctionLp_eq_toLp (n : ℕ) :
     positionOp ⟨TauCeti.hermiteFunctionLp ℂ n, hermiteFunctionLp_mem_positionOp_domain n⟩ =
-      (positionSchwartzCLM (hermiteComplexSchwartz n)).toLp 2 :=
-  (positionOp_congr _ _ (hermiteComplexSchwartz_toLp n).symm).trans
-    (positionOp_toLp (hermiteComplexSchwartz n))
+      (positionSchwartzCLM (TauCeti.complexHermiteSchwartzMap n)).toLp 2 :=
+  (positionOp_congr _ _ (TauCeti.toLp_complexHermiteSchwartzMap n).symm).trans
+    (positionOp_toLp (TauCeti.complexHermiteSchwartzMap n))
 
 private lemma momentumOp_hermiteFunctionLp_eq_toLp (n : ℕ) :
     momentumOp ⟨TauCeti.hermiteFunctionLp ℂ n, hermiteFunctionLp_mem_momentumOp_domain n⟩ =
-      (momentumSchwartzCLM (hermiteComplexSchwartz n)).toLp 2 :=
-  (momentumOp_congr _ _ (hermiteComplexSchwartz_toLp n).symm).trans
-    (momentumOp_toLp (hermiteComplexSchwartz n))
+      (momentumSchwartzCLM (TauCeti.complexHermiteSchwartzMap n)).toLp 2 :=
+  (momentumOp_congr _ _ (TauCeti.toLp_complexHermiteSchwartzMap n).symm).trans
+    (momentumOp_toLp (TauCeti.complexHermiteSchwartzMap n))
 
 /-- Action of `positionOp` on the `n`-th Hermite basis vector. -/
 theorem positionOp_hermiteFunctionLp (n : ℕ) :
     positionOp ⟨TauCeti.hermiteFunctionLp ℂ n, hermiteFunctionLp_mem_positionOp_domain n⟩ =
       ((Real.sqrt (((n : ℝ) + 1) / 2) : ℝ) : ℂ) • TauCeti.hermiteFunctionLp ℂ (n + 1) +
         ((Real.sqrt ((n : ℝ) / 2) : ℝ) : ℂ) • TauCeti.hermiteFunctionLp ℂ (n - 1) := by
-  rw [positionOp_hermiteFunctionLp_eq_toLp, positionSchwartzCLM_hermiteComplexSchwartz]
+  rw [positionOp_hermiteFunctionLp_eq_toLp, positionSchwartzCLM_complexHermiteSchwartzMap]
   change (SchwartzMap.toLpCLM ℂ (E := ℝ) ℂ 2 volume) _ = _
   rw [map_add, map_smul, map_smul, SchwartzMap.toLpCLM_apply, SchwartzMap.toLpCLM_apply,
-    hermiteComplexSchwartz_toLp, hermiteComplexSchwartz_toLp]
+    TauCeti.toLp_complexHermiteSchwartzMap, TauCeti.toLp_complexHermiteSchwartzMap]
 
 /-- Action of `momentumOp` on the `n`-th Hermite basis vector. -/
 theorem momentumOp_hermiteFunctionLp (n : ℕ) :
@@ -747,10 +727,10 @@ theorem momentumOp_hermiteFunctionLp (n : ℕ) :
           TauCeti.hermiteFunctionLp ℂ (n + 1) -
         (Complex.I * ((Real.sqrt ((n : ℝ) / 2) : ℝ) : ℂ)) •
           TauCeti.hermiteFunctionLp ℂ (n - 1) := by
-  rw [momentumOp_hermiteFunctionLp_eq_toLp, momentumSchwartzCLM_hermiteComplexSchwartz]
+  rw [momentumOp_hermiteFunctionLp_eq_toLp, momentumSchwartzCLM_complexHermiteSchwartzMap]
   change (SchwartzMap.toLpCLM ℂ (E := ℝ) ℂ 2 volume) _ = _
   rw [map_sub, map_smul, map_smul, SchwartzMap.toLpCLM_apply, SchwartzMap.toLpCLM_apply,
-    hermiteComplexSchwartz_toLp, hermiteComplexSchwartz_toLp]
+    TauCeti.toLp_complexHermiteSchwartzMap, TauCeti.toLp_complexHermiteSchwartzMap]
 
 /-- `L²` annihilation ladder relation `(Q + i P) ψₙ = √(2n) ψ_{n-1}`. -/
 theorem positionOp_add_I_smul_momentumOp_hermiteFunctionLp (n : ℕ) :
@@ -760,11 +740,11 @@ theorem positionOp_add_I_smul_momentumOp_hermiteFunctionLp (n : ℕ) :
       ((Real.sqrt (2 * (n : ℝ)) : ℝ) : ℂ) • TauCeti.hermiteFunctionLp ℂ (n - 1) := by
   rw [positionOp_hermiteFunctionLp_eq_toLp, momentumOp_hermiteFunctionLp_eq_toLp]
   change (SchwartzMap.toLpCLM ℂ (E := ℝ) ℂ 2 volume)
-      (positionSchwartzCLM (hermiteComplexSchwartz n)) +
+      (positionSchwartzCLM (TauCeti.complexHermiteSchwartzMap n)) +
     Complex.I • (SchwartzMap.toLpCLM ℂ (E := ℝ) ℂ 2 volume)
-      (momentumSchwartzCLM (hermiteComplexSchwartz n)) = _
-  rw [← map_smul, ← map_add, position_add_I_smul_momentum_hermiteComplexSchwartz, map_smul,
-    SchwartzMap.toLpCLM_apply, hermiteComplexSchwartz_toLp]
+      (momentumSchwartzCLM (TauCeti.complexHermiteSchwartzMap n)) = _
+  rw [← map_smul, ← map_add, position_add_I_smul_momentum_complexHermiteSchwartzMap, map_smul,
+    SchwartzMap.toLpCLM_apply, TauCeti.toLp_complexHermiteSchwartzMap]
 
 /-- `L²` ground-state annihilation `(Q + i P) ψ₀ = 0`. -/
 theorem positionOp_add_I_smul_momentumOp_hermiteFunctionLp_zero :
@@ -783,11 +763,11 @@ theorem positionOp_sub_I_smul_momentumOp_hermiteFunctionLp (n : ℕ) :
       ((Real.sqrt (2 * ((n : ℝ) + 1)) : ℝ) : ℂ) • TauCeti.hermiteFunctionLp ℂ (n + 1) := by
   rw [positionOp_hermiteFunctionLp_eq_toLp, momentumOp_hermiteFunctionLp_eq_toLp]
   change (SchwartzMap.toLpCLM ℂ (E := ℝ) ℂ 2 volume)
-      (positionSchwartzCLM (hermiteComplexSchwartz n)) -
+      (positionSchwartzCLM (TauCeti.complexHermiteSchwartzMap n)) -
     Complex.I • (SchwartzMap.toLpCLM ℂ (E := ℝ) ℂ 2 volume)
-      (momentumSchwartzCLM (hermiteComplexSchwartz n)) = _
-  rw [← map_smul, ← map_sub, position_sub_I_smul_momentum_hermiteComplexSchwartz, map_smul,
-    SchwartzMap.toLpCLM_apply, hermiteComplexSchwartz_toLp]
+      (momentumSchwartzCLM (TauCeti.complexHermiteSchwartzMap n)) = _
+  rw [← map_smul, ← map_sub, position_sub_I_smul_momentum_complexHermiteSchwartzMap, map_smul,
+    SchwartzMap.toLpCLM_apply, TauCeti.toLp_complexHermiteSchwartzMap]
 
 /-- For `f : 𝓢(ℝ, ℂ)`, `P (f.toLp 2)` lies in `positionOp.domain`. -/
 theorem momentumOp_toLp_mem_positionOp_domain (f : 𝓢(ℝ, ℂ)) :
@@ -1028,9 +1008,9 @@ private lemma hermite_preimage_eq
     ∃ f : 𝓢(ℝ, ℂ),
       U₂.symm (TauCeti.hermiteFunctionLp ℂ n) = f.toLp 2 ∧
         TauCeti.hermiteFunctionLp ℂ n = U₂ (f.toLp 2) := by
-  obtain ⟨f, hf⟩ := hsch (hermiteComplexSchwartz n)
+  obtain ⟨f, hf⟩ := hsch (TauCeti.complexHermiteSchwartzMap n)
   have h2 : TauCeti.hermiteFunctionLp ℂ n = U₂ (f.toLp 2) := by
-    rw [← hermiteComplexSchwartz_toLp n, hf]
+    rw [← TauCeti.toLp_complexHermiteSchwartzMap n, hf]
   exact ⟨f, U₂.symm_apply_eq.mpr h2, h2⟩
 
 /-- **Phase Uniqueness of Unitary Heisenberg Representations on the Schwartz Core**:
@@ -1110,26 +1090,6 @@ theorem exists_eq_exp_I_mul_of_heisenberg_eq
   rw [hW_apply, U₂.symm_apply_apply, smul_apply, ContinuousLinearMap.id_apply, ← hexp] at hg
   exact hg
 
-private lemma unitaryConj_trans {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-    (A : H →ₗ.[ℂ] H) (V₁ V₂ : H ≃ₗᵢ[ℂ] H) :
-    (A.unitaryConj V₁).unitaryConj V₂ = A.unitaryConj (V₁.trans V₂) := by
-  refine LinearPMap.ext ?_ fun x hx1 hx2 ↦ ?_
-  · ext x
-    simp only [LinearPMap.mem_unitaryConj_domain_iff, LinearIsometryEquiv.symm_trans,
-      LinearIsometryEquiv.trans_apply]
-  · rw [LinearPMap.unitaryConj_apply, LinearPMap.unitaryConj_apply, LinearPMap.unitaryConj_apply]
-    rfl
-
-private lemma unitaryConj_refl {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-    (A : H →ₗ.[ℂ] H) :
-    A.unitaryConj (LinearIsometryEquiv.refl ℂ H) = A := by
-  refine LinearPMap.ext ?_ fun x hx1 hx2 ↦ ?_
-  · ext x
-    rw [LinearPMap.mem_unitaryConj_domain_iff]
-    rfl
-  · rw [LinearPMap.unitaryConj_apply]
-    rfl
-
 private lemma linearPMap_congr_op {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
     {A B : H →ₗ.[ℂ] H} (hAB : A = B) (x : H) (hxA : x ∈ A.domain) (hxB : x ∈ B.domain) :
     A ⟨x, hxA⟩ = B ⟨x, hxB⟩ := by
@@ -1137,44 +1097,57 @@ private lemma linearPMap_congr_op {H : Type*} [NormedAddCommGroup H] [InnerProdu
   rfl
 
 /-- **Phase Uniqueness via Equality of Unitary-Conjugated Self-Adjoint Operators**:
-if `positionOp.unitaryConj U₁.symm = positionOp.unitaryConj U₂.symm` and
-`momentumOp.unitaryConj U₁.symm = momentumOp.unitaryConj U₂.symm`, then
-`U₁ = exp(i φ) • U₂` for some `φ : ℝ`. -/
+if `positionOp.conj U₁.symm.toContinuousLinearEquiv.toLinearEquiv =
+positionOp.conj U₂.symm.toContinuousLinearEquiv.toLinearEquiv` and similarly for `momentumOp`,
+then `U₁ = exp(i φ) • U₂` for some `φ : ℝ`. -/
 theorem exists_eq_exp_I_mul_of_unitaryConj_eq
     (U₁ U₂ : Lp ℂ 2 (volume : Measure ℝ) ≃ₗᵢ[ℂ] Lp ℂ 2 (volume : Measure ℝ))
-    (hQ : positionOp.unitaryConj U₁.symm = positionOp.unitaryConj U₂.symm)
-    (hP : momentumOp.unitaryConj U₁.symm = momentumOp.unitaryConj U₂.symm) :
+    (hQ : positionOp.conj U₁.symm.toContinuousLinearEquiv.toLinearEquiv =
+      positionOp.conj U₂.symm.toContinuousLinearEquiv.toLinearEquiv)
+    (hP : momentumOp.conj U₁.symm.toContinuousLinearEquiv.toLinearEquiv =
+      momentumOp.conj U₂.symm.toContinuousLinearEquiv.toLinearEquiv) :
     ∃ φ : ℝ,
       (U₁ : Lp ℂ 2 (volume : Measure ℝ) →L[ℂ] Lp ℂ 2 (volume : Measure ℝ)) =
         Complex.exp (Complex.I * (φ : ℂ)) •
           (U₂ : Lp ℂ 2 (volume : Measure ℝ) →L[ℂ] Lp ℂ 2 (volume : Measure ℝ)) := by
   let W : Lp ℂ 2 (volume : Measure ℝ) ≃ₗᵢ[ℂ] Lp ℂ 2 (volume : Measure ℝ) :=
     U₁.symm.trans U₂
-  have hWQ : positionOp.unitaryConj W = positionOp := by
-    rw [← unitaryConj_trans, hQ, unitaryConj_trans, LinearIsometryEquiv.symm_trans_self,
-      unitaryConj_refl]
-  have hWP : momentumOp.unitaryConj W = momentumOp := by
-    rw [← unitaryConj_trans, hP, unitaryConj_trans, LinearIsometryEquiv.symm_trans_self,
-      unitaryConj_refl]
+  let eW : Lp ℂ 2 (volume : Measure ℝ) ≃ₗ[ℂ] Lp ℂ 2 (volume : Measure ℝ) :=
+    W.toContinuousLinearEquiv.toLinearEquiv
+  have heW : eW =
+      U₁.symm.toContinuousLinearEquiv.toLinearEquiv.trans
+        U₂.toContinuousLinearEquiv.toLinearEquiv :=
+    LinearEquiv.ext fun _ ↦ rfl
+  have hU2_symm :
+      U₂.symm.toContinuousLinearEquiv.toLinearEquiv.trans
+        U₂.toContinuousLinearEquiv.toLinearEquiv =
+          LinearEquiv.refl ℂ (Lp ℂ 2 (volume : Measure ℝ)) :=
+    LinearEquiv.ext fun x ↦ U₂.apply_symm_apply x
+  have hWQ : positionOp.conj eW = positionOp := by
+    rw [heW, LinearPMap.conj_trans, hQ, ← LinearPMap.conj_trans, hU2_symm, LinearPMap.conj_refl]
+  have hWP : momentumOp.conj eW = momentumOp := by
+    rw [heW, LinearPMap.conj_trans, hP, ← LinearPMap.conj_trans, hU2_symm, LinearPMap.conj_refl]
   have hq_mem : ∀ n : ℕ, W (TauCeti.hermiteFunctionLp ℂ n) ∈ positionOp.domain := by
     intro n
     rw [← hWQ]
-    exact LinearPMap.map_mem_unitaryConj_domain W positionOp
+    exact LinearPMap.map_mem_conj_domain (e := eW)
       ⟨TauCeti.hermiteFunctionLp ℂ n, hermiteFunctionLp_mem_positionOp_domain n⟩
   have hp_mem : ∀ n : ℕ, W (TauCeti.hermiteFunctionLp ℂ n) ∈ momentumOp.domain := by
     intro n
     rw [← hWP]
-    exact LinearPMap.map_mem_unitaryConj_domain W momentumOp
+    exact LinearPMap.map_mem_conj_domain (e := eW)
       ⟨TauCeti.hermiteFunctionLp ℂ n, hermiteFunctionLp_mem_momentumOp_domain n⟩
   have hq_comm : ∀ n : ℕ,
       positionOp ⟨W (TauCeti.hermiteFunctionLp ℂ n), hq_mem n⟩ =
         W (positionOp ⟨TauCeti.hermiteFunctionLp ℂ n,
           hermiteFunctionLp_mem_positionOp_domain n⟩) := by
     intro n
-    have hinter := LinearPMap.unitaryConj_apply_map W positionOp
+    have hinter := LinearPMap.conj_apply_map (e := eW)
       ⟨TauCeti.hermiteFunctionLp ℂ n, hermiteFunctionLp_mem_positionOp_domain n⟩
+      (h := LinearPMap.map_mem_conj_domain (e := eW)
+        ⟨TauCeti.hermiteFunctionLp ℂ n, hermiteFunctionLp_mem_positionOp_domain n⟩)
     have hcongr := linearPMap_congr_op hWQ.symm (W (TauCeti.hermiteFunctionLp ℂ n))
-      (hq_mem n) (LinearPMap.map_mem_unitaryConj_domain W positionOp
+      (hq_mem n) (LinearPMap.map_mem_conj_domain (e := eW)
         ⟨TauCeti.hermiteFunctionLp ℂ n, hermiteFunctionLp_mem_positionOp_domain n⟩)
     exact hcongr.trans hinter
   have hp_comm : ∀ n : ℕ,
@@ -1182,10 +1155,12 @@ theorem exists_eq_exp_I_mul_of_unitaryConj_eq
         W (momentumOp ⟨TauCeti.hermiteFunctionLp ℂ n,
           hermiteFunctionLp_mem_momentumOp_domain n⟩) := by
     intro n
-    have hinter := LinearPMap.unitaryConj_apply_map W momentumOp
+    have hinter := LinearPMap.conj_apply_map (e := eW)
       ⟨TauCeti.hermiteFunctionLp ℂ n, hermiteFunctionLp_mem_momentumOp_domain n⟩
+      (h := LinearPMap.map_mem_conj_domain (e := eW)
+        ⟨TauCeti.hermiteFunctionLp ℂ n, hermiteFunctionLp_mem_momentumOp_domain n⟩)
     have hcongr := linearPMap_congr_op hWP.symm (W (TauCeti.hermiteFunctionLp ℂ n))
-      (hp_mem n) (LinearPMap.map_mem_unitaryConj_domain W momentumOp
+      (hp_mem n) (LinearPMap.map_mem_conj_domain (e := eW)
         ⟨TauCeti.hermiteFunctionLp ℂ n, hermiteFunctionLp_mem_momentumOp_domain n⟩)
     exact hcongr.trans hinter
   obtain ⟨c, hc⟩ := exists_eq_smul_id_of_comm_positionOp_momentumOp
@@ -1265,10 +1240,10 @@ theorem lct1DLIE_fourierMatrix_eq_exp_smul_angularFourierLIE :
 theorem lct1DLIE_neg_one_hermiteFunctionLp (n : ℕ) :
     lct1DLIE (-1 : SL(2, ℝ)) (TauCeti.hermiteFunctionLp ℂ n) =
       (Complex.I * (-1 : ℂ) ^ n) • TauCeti.hermiteFunctionLp ℂ n := by
-  rw [← hermiteComplexSchwartz_toLp n, lct1DLIE_toLp]
+  rw [← TauCeti.toLp_complexHermiteSchwartzMap n, lct1DLIE_toLp]
   have hsch :
-      lct1DSchwartz (-1 : SL(2, ℝ)) (hermiteComplexSchwartz n) =
-        (Complex.I * (-1 : ℂ) ^ n) • hermiteComplexSchwartz n := by
+      lct1DSchwartz (-1 : SL(2, ℝ)) (TauCeti.complexHermiteSchwartzMap n) =
+        (Complex.I * (-1 : ℂ) ^ n) • TauCeti.complexHermiteSchwartzMap n := by
     ext u
     have hb : ((-1 : SL(2, ℝ)) : Matrix (Fin 2) (Fin 2) ℝ) 0 1 = 0 := by simp
     rw [lct1DSchwartz_apply_of_eq_zero hb]
@@ -1282,7 +1257,7 @@ theorem lct1DLIE_neg_one_hermiteFunctionLp (n : ℕ) :
     rw [h11, h10]
     simp only [Complex.ofReal_neg, Complex.ofReal_one, zero_mul, zero_div, Complex.ofReal_zero,
       Complex.exp_zero, mul_one, neg_mul, one_mul, hhalf, smul_apply, smul_eq_mul,
-      hermiteComplexSchwartz_apply, TauCeti.hermiteFunction_neg]
+      TauCeti.complexHermiteSchwartzMap_apply, TauCeti.hermiteFunction_neg]
     push_cast
     ring
   rw [hsch]
@@ -1294,21 +1269,22 @@ the ground-state Hermite Schwartz function and hence differs from the identity u
 conjugation. -/
 theorem lct1DLIE_neg_one_symm_positionOp_ne :
     (lct1DLIE (-1 : SL(2, ℝ))).symm
-        (positionOp ⟨lct1DLIE (-1 : SL(2, ℝ)) ((hermiteComplexSchwartz 0).toLp 2),
-          lct1DLIE_toLp_mem_positionOp_domain (-1 : SL(2, ℝ)) (hermiteComplexSchwartz 0)⟩) ≠
-      positionOp ⟨(hermiteComplexSchwartz 0).toLp 2,
-        toLp_mem_positionOp_domain (hermiteComplexSchwartz 0)⟩ := by
+        (positionOp ⟨lct1DLIE (-1 : SL(2, ℝ)) ((TauCeti.complexHermiteSchwartzMap 0).toLp 2),
+          lct1DLIE_toLp_mem_positionOp_domain (-1 : SL(2, ℝ))
+            (TauCeti.complexHermiteSchwartzMap 0)⟩) ≠
+      positionOp ⟨(TauCeti.complexHermiteSchwartzMap 0).toLp 2,
+        toLp_mem_positionOp_domain (TauCeti.complexHermiteSchwartzMap 0)⟩ := by
   rw [lct1DLIE_symm_positionOp_lct1DLIE_toLp]
   have h00 : ((-1 : SL(2, ℝ)) : Matrix (Fin 2) (Fin 2) ℝ) 0 0 = -1 := by simp
   have h01 : ((-1 : SL(2, ℝ)) : Matrix (Fin 2) (Fin 2) ℝ) 0 1 = 0 := by simp
   rw [h00, h01, Complex.ofReal_neg, Complex.ofReal_one, Complex.ofReal_zero, zero_smul, add_zero,
     neg_one_smul]
   have hpos :
-      positionOp ⟨(hermiteComplexSchwartz 0).toLp 2,
-          toLp_mem_positionOp_domain (hermiteComplexSchwartz 0)⟩ =
+      positionOp ⟨(TauCeti.complexHermiteSchwartzMap 0).toLp 2,
+          toLp_mem_positionOp_domain (TauCeti.complexHermiteSchwartzMap 0)⟩ =
         ((Real.sqrt (1 / 2 : ℝ) : ℝ) : ℂ) • TauCeti.hermiteFunctionLp ℂ 1 := by
     rw [positionOp_congr _ (hermiteFunctionLp_mem_positionOp_domain 0)
-        (hermiteComplexSchwartz_toLp 0),
+        (TauCeti.toLp_complexHermiteSchwartzMap 0),
       positionOp_hermiteFunctionLp 0]
     simp
   rw [hpos]

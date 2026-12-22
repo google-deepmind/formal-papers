@@ -47,6 +47,12 @@ boundedly regular set families in real normed and proper metric spaces:
   `Optimization.isBoundedlyRegularFamily_of_properSpace`,
   `Optimization.isBoundedlyRegularFamily_finiteDimensional`,
   `Optimization.exists_not_isBoundedlyRegularFamily_of_not_isClosed`.
+
+## References
+
+* Kay Barshad, Yair Censor, Walaa Moursi, Tyler Weames, Henry Wolkowicz, *A necessary condition
+  for the guarantee of the superiorization method*, arXiv:2502.03867 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

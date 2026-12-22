@@ -137,7 +137,7 @@ private lemma cycle_sum_on_block_le (z : JamesSpace 𝕜 p) {a b k : ℕ} (m : F
   · obtain ⟨c, hc⟩ : ∃ c, S.card = c + 1 :=
       ⟨S.card - 1, (Nat.sub_add_cancel (Finset.card_pos.2 hSne)).symm⟩
     let eS : Fin (c + 1) ≃o S := S.orderIsoOfFin hc
-    let mS : Fin (c + 1) ↪o ℕ := OrderEmbedding.ofStrictMono (fun j ↦ m (eS j).1)
+    let mS : Fin (c + 1) ↪o ℕ := OrderEmbedding.ofStrictMono (fun j ↦ m (eS j).val)
       (fun u v huv ↦ m.strictMono (eS.strictMono huv))
     have hiS {i : Fin (k + 1)} (hi : i ∈ E) : i ∈ S :=
       Finset.mem_filter.2 ⟨Finset.mem_univ _, (Finset.mem_filter.1 hi).2.1⟩
@@ -147,24 +147,24 @@ private lemma cycle_sum_on_block_le (z : JamesSpace 𝕜 p) {a b k : ℕ} (m : F
         eS.symm ⟨cycleNext i, hcnS hi⟩ = cycleNext (eS.symm ⟨i, hiS hi⟩) := by
       set u : Fin (c + 1) := eS.symm ⟨i, hiS hi⟩
       set v : Fin (c + 1) := eS.symm ⟨cycleNext i, hcnS hi⟩
-      have hu_val : (eS u).1 = i := by simp [u]
-      have hv_val : (eS v).1 = cycleNext i := by simp [v]
-      by_cases hik : i.1 < k
-      · have hcn : (cycleNext i).1 = i.1 + 1 := by rw [cycleNext_of_lt hik]
+      have hu_val : (eS u).val = i := by simp [u]
+      have hv_val : (eS v).val = cycleNext i := by simp [v]
+      by_cases hik : i.val < k
+      · have hcn : (cycleNext i).val = i.val + 1 := by rw [cycleNext_of_lt hik]
         have huv : u < v := by
           rw [← eS.lt_iff_lt, ← Subtype.coe_lt_coe, hu_val, hv_val, Fin.lt_def, hcn]; omega
-        have huc : u.1 < c := by have := v.2; omega
-        apply Fin.ext; rw [show (cycleNext u).1 = u.1 + 1 by rw [cycleNext_of_lt huc]]
+        have huc : u.val < c := by have := v.isLt; omega
+        apply Fin.ext; rw [show (cycleNext u).val = u.val + 1 by rw [cycleNext_of_lt huc]]
         by_contra hne
-        have hlt : u.1 + 1 < v.1 := lt_of_le_of_ne huv (Ne.symm hne)
-        let mid : Fin (c + 1) := ⟨u.1 + 1, by have := v.2; omega⟩
-        have hm1 : i < (eS mid).1 := by
+        have hlt : u.val + 1 < v.val := lt_of_le_of_ne huv (Ne.symm hne)
+        let mid : Fin (c + 1) := ⟨u.val + 1, by have := v.isLt; omega⟩
+        have hm1 : i < (eS mid).val := by
           rw [← hu_val, Subtype.coe_lt_coe, eS.lt_iff_lt]
           exact Fin.lt_def.2 (by dsimp [mid]; omega)
-        have hm2 : (eS mid).1 < cycleNext i := by
+        have hm2 : (eS mid).val < cycleNext i := by
           rw [← hv_val, Subtype.coe_lt_coe, eS.lt_iff_lt]; exact Fin.lt_def.2 hlt
         rw [Fin.lt_def] at hm1 hm2; rw [hcn] at hm2; omega
-      · have hiL : i = Fin.last k := Fin.ext (by have := i.2; simp only [Fin.val_last]; omega)
+      · have hiL : i = Fin.last k := Fin.ext (by have := i.isLt; simp only [Fin.val_last]; omega)
         have hcn : cycleNext i = 0 := by rw [hiL, cycleNext_last]
         have hu_max : u = Fin.last c := le_antisymm (Fin.le_last u)
           (by rw [← eS.le_iff_le, ← Subtype.coe_le_coe, hu_val, hiL]; exact Fin.le_last _)
@@ -172,15 +172,17 @@ private lemma cycle_sum_on_block_le (z : JamesSpace 𝕜 p) {a b k : ℕ} (m : F
           (by rw [← eS.le_iff_le, ← Subtype.coe_le_coe, hv_val, hcn]; exact Fin.zero_le _)
           (Fin.zero_le v)
         rw [hu_max, hv_min, cycleNext_last]
-    let φ : E ↪ Fin (c + 1) := ⟨fun x ↦ eS.symm ⟨x.1, hiS x.2⟩, fun x y h ↦ Subtype.ext <| by
-      have h1 := congrArg (fun w ↦ (eS w).1) h; simpa using h1⟩
+    let φ : E ↪ Fin (c + 1) :=
+      ⟨fun x ↦ eS.symm ⟨x.val, hiS x.property⟩, fun x y h ↦ Subtype.ext <| by
+        have h1 := congrArg (fun w ↦ (eS w).val) h; simpa using h1⟩
     calc ∑ i ∈ E, ‖z (m (cycleNext i)) - z (m i)‖ ^ p
-        = ∑ x ∈ E.attach, ‖z (m (cycleNext x.1)) - z (m x.1)‖ ^ p := (Finset.sum_attach E _).symm
+        = ∑ x ∈ E.attach, ‖z (m (cycleNext x.val)) - z (m x.val)‖ ^ p :=
+          (Finset.sum_attach E _).symm
       _ = ∑ j ∈ E.attach.map φ, ‖z (mS (cycleNext j)) - z (mS j)‖ ^ p := by
           rw [Finset.sum_map]; refine Finset.sum_congr rfl fun ⟨i, hi⟩ _ ↦ ?_
-          have h1 : mS (φ ⟨i, hi⟩) = m i := by change m (eS (eS.symm ⟨i, hiS hi⟩)).1 = m i; simp
+          have h1 : mS (φ ⟨i, hi⟩) = m i := by change m (eS (eS.symm ⟨i, hiS hi⟩)).val = m i; simp
           have h2 : mS (cycleNext (φ ⟨i, hi⟩)) = m (cycleNext i) := by
-            change m (eS (cycleNext (eS.symm ⟨i, hiS hi⟩))).1 = m (cycleNext i)
+            change m (eS (cycleNext (eS.symm ⟨i, hiS hi⟩))).val = m (cycleNext i)
             rw [← hsucc_eq hi]; simp
           rw [h1, h2]
       _ ≤ ∑ j : Fin (c + 1), ‖z (mS (cycleNext j)) - z (mS j)‖ ^ p :=
@@ -263,24 +265,24 @@ theorem norm_rpow_sum_disjoint_blocks_le {N : ℕ} (z : Fin N → JamesSpace �
         ⟨fun hi ↦ ⟨Sr.min'_le i (Finset.mem_filter.2 ⟨Finset.mem_univ _, hi⟩),
           Sr.le_max' i (Finset.mem_filter.2 ⟨Finset.mem_univ _, hi⟩)⟩,
          fun ⟨h1, h2⟩ ↦ ⟨hu_in.1.trans (m.monotone h1), (m.monotone h2).trans_lt hv_in.2⟩⟩
-      let prevu : Fin (k + 1) := if _ : u.1 = 0 then Fin.last k else ⟨u.1 - 1, by omega⟩
+      let prevu : Fin (k + 1) := if _ : u.val = 0 then Fin.last k else ⟨u.val - 1, by omega⟩
       have hentry (i : Fin (k + 1)) (hi : i ≠ prevu) :
           ¬(inB r (m (cycleNext i)) ∧ ¬inB r (m i)) := by
         rw [hmem_iff, hmem_iff]; rintro ⟨⟨h1, h2⟩, hnot⟩
-        by_cases hik : i.1 < k
-        · have hcn : (cycleNext i).1 = i.1 + 1 := by rw [cycleNext_of_lt hik]
-          have hne : i.1 + 1 ≠ u.1 := fun h ↦ hi (Fin.ext (by
-            simp only [prevu, show ¬u.1 = 0 by omega, ↓reduceDIte]; omega))
+        by_cases hik : i.val < k
+        · have hcn : (cycleNext i).val = i.val + 1 := by rw [cycleNext_of_lt hik]
+          have hne : i.val + 1 ≠ u.val := fun h ↦ hi (Fin.ext (by
+            simp only [prevu, show ¬u.val = 0 by omega, ↓reduceDIte]; omega))
           simp only [Fin.le_def, hcn] at h1 h2 hnot; omega
-        · have hiL : i = Fin.last k := Fin.ext (by have := i.2; simp only [Fin.val_last]; omega)
+        · have hiL : i = Fin.last k := Fin.ext (by have := i.isLt; simp only [Fin.val_last]; omega)
           subst hiL; rw [cycleNext_last] at h1
           exact hi (by simp [prevu, Nat.eq_zero_of_le_zero (Fin.le_def.1 h1)])
       have hexit (i : Fin (k + 1)) (hi : i ≠ v) :
           ¬(inB r (m i) ∧ ¬inB r (m (cycleNext i))) := by
         rw [hmem_iff, hmem_iff]; rintro ⟨⟨h1, h2⟩, hnot⟩
-        have hlt : i.1 < v.1 := lt_of_le_of_ne (Fin.le_def.1 h2) (fun h ↦ hi (Fin.ext h))
-        have hik : i.1 < k := by have := v.2; omega
-        have hcn : (cycleNext i).1 = i.1 + 1 := by rw [cycleNext_of_lt hik]
+        have hlt : i.val < v.val := lt_of_le_of_ne (Fin.le_def.1 h2) (fun h ↦ hi (Fin.ext h))
+        have hik : i.val < k := by have := v.isLt; omega
+        have hcn : (cycleNext i).val = i.val + 1 := by rw [cycleNext_of_lt hik]
         simp only [Fin.le_def, hcn] at h1 hnot; omega
       dsimp only [bnd]; rw [Finset.sum_add_distrib]
       have hsingle {P : Fin (k + 1) → Prop} [DecidablePred P] (idx : Fin (k + 1))
@@ -376,65 +378,66 @@ private lemma exists_supported_tuple_sum_ge (v : JamesSpace 𝕜 p) {C D : ℕ} 
     ⟨fun hi ↦ ⟨S.min'_le i (Finset.mem_filter.2 ⟨Finset.mem_univ _, hi⟩),
       S.le_max' i (Finset.mem_filter.2 ⟨Finset.mem_univ _, hi⟩)⟩,
      fun ⟨h1, h2⟩ ↦ ⟨hu_in.1.trans (m.monotone h1), (m.monotone h2).trans_lt hw_in.2⟩⟩
-  have huw : u.1 ≤ w.1 := Fin.le_def.1 (S.min'_le w (S.max'_mem hSne))
-  have hwk_lt : w.1 < k + 1 := w.2
-  let c : ℕ := w.1 - u.1
-  have huwc : u.1 + c = w.1 := Nat.add_sub_of_le huw
+  have huw : u.val ≤ w.val := Fin.le_def.1 (S.min'_le w (S.max'_mem hSne))
+  have hwk_lt : w.val < k + 1 := w.isLt
+  let c : ℕ := w.val - u.val
+  have huwc : u.val + c = w.val := Nat.add_sub_of_le huw
   let raw : Fin (c + 3) → ℕ := fun j ↦
-    if j.1 = 0 then C - 1 else if h : j.1 ≤ c + 1 then m ⟨u.1 + (j.1 - 1), by omega⟩ else D
+    if j.val = 0 then C - 1 else if h : j.val ≤ c + 1 then m ⟨u.val + (j.val - 1), by omega⟩ else D
   have hraw_0 : raw 0 = C - 1 := rfl
   have hraw_mid {r : ℕ} (hr1 : 0 < r) (hr2 : r ≤ c + 1) (hr3 : r < c + 3) :
-      raw ⟨r, hr3⟩ = m ⟨u.1 + (r - 1), by omega⟩ := by
+      raw ⟨r, hr3⟩ = m ⟨u.val + (r - 1), by omega⟩ := by
     change (if r = 0 then _ else _) = _; rw [ite_eq_right hr1.ne', dite_eq_left hr2]
   have hraw_last : raw (Fin.last (c + 2)) = D := by
     change (if c + 2 = 0 then _ else if h : c + 2 ≤ c + 1 then _ else D) = D
     rw [ite_eq_right (by omega), dite_eq_right (by omega)]
   have hraw_mono : StrictMono raw := Fin.strictMono_iff_lt_succ.2 fun j ↦ by
-    by_cases hj0 : j.1 = 0
+    by_cases hj0 : j.val = 0
     · rw [show j.castSucc = 0 from Fin.ext hj0, hraw_0,
         show j.succ = ⟨1, by omega⟩ from Fin.ext (by simp [Fin.val_succ, hj0]),
         hraw_mid zero_lt_one (by omega) (by omega)]
       simp only [Nat.sub_self, add_zero, Fin.eta]; have := hu_in.1; omega
-    · by_cases hjc : j.1 < c + 1
-      · rw [show j.castSucc = ⟨j.1, by omega⟩ from rfl, hraw_mid (by omega) (by omega) (by omega),
-          show j.succ = ⟨j.1 + 1, by omega⟩ from rfl, hraw_mid (by omega) (by omega) (by omega)]
+    · by_cases hjc : j.val < c + 1
+      · rw [show j.castSucc = ⟨j.val, by omega⟩ from rfl, hraw_mid (by omega) (by omega) (by omega),
+          show j.succ = ⟨j.val + 1, by omega⟩ from rfl, hraw_mid (by omega) (by omega) (by omega)]
         exact m.strictMono (Fin.lt_def.2 (by dsimp; omega))
-      · have hj_eq : j.1 = c + 1 := by have := j.2; omega
+      · have hj_eq : j.val = c + 1 := by have := j.isLt; omega
         rw [show j.castSucc = ⟨c + 1, by omega⟩ from Fin.ext hj_eq,
           hraw_mid (by omega) le_rfl (by omega),
           show j.succ = Fin.last (c + 2) from Fin.ext (by simp [Fin.val_succ, hj_eq]), hraw_last,
-          show (⟨u.1 + (c + 1 - 1), by omega⟩ : Fin (k + 1)) = w from Fin.ext (by dsimp; omega)]
+          show (⟨u.val + (c + 1 - 1), by omega⟩ : Fin (k + 1)) = w from Fin.ext (by dsimp; omega)]
         exact hw_in.2
   let m' : Fin (c + 2 + 1) ↪o ℕ := OrderEmbedding.ofStrictMono raw hraw_mono
   refine ⟨c + 2, m', fun i ↦ ⟨hraw_0.symm.le.trans (m'.monotone (Fin.zero_le i)),
     (m'.monotone (Fin.le_last i)).trans_eq hraw_last⟩, ?_⟩
-  have hint_eq : ∑ i ∈ Finset.univ.filter (fun i : Fin (k + 1) ↦ u.1 ≤ i.1 ∧ i.1 < w.1),
+  have hint_eq : ∑ i ∈ Finset.univ.filter (fun i : Fin (k + 1) ↦ u.val ≤ i.val ∧ i.val < w.val),
       ‖v (m (cycleNext i)) - v (m i)‖ ^ p =
-      ∑ r : Fin c, ‖v (m' ⟨r.1 + 2, by omega⟩) - v (m' ⟨r.1 + 1, by omega⟩)‖ ^ p := by
-    let f : Fin c ↪ Fin (k + 1) := ⟨fun r ↦ ⟨u.1 + r.1, by omega⟩, fun a b h ↦ Fin.ext (by
+      ∑ r : Fin c, ‖v (m' ⟨r.val + 2, by omega⟩) - v (m' ⟨r.val + 1, by omega⟩)‖ ^ p := by
+    let f : Fin c ↪ Fin (k + 1) := ⟨fun r ↦ ⟨u.val + r.val, by omega⟩, fun a b h ↦ Fin.ext (by
       have h1 := congrArg Fin.val h; dsimp at h1; omega)⟩
-    have hmap : Finset.univ.filter (fun i : Fin (k + 1) ↦ u.1 ≤ i.1 ∧ i.1 < w.1) =
+    have hmap : Finset.univ.filter (fun i : Fin (k + 1) ↦ u.val ≤ i.val ∧ i.val < w.val) =
         Finset.univ.map f := by
       ext i; rw [Finset.mem_filter, Finset.mem_map]; simp only [Finset.mem_univ, true_and]
-      refine ⟨fun ⟨h1, h2⟩ ↦ ⟨⟨i.1 - u.1, by omega⟩, Fin.ext ?_⟩, ?_⟩
-      · change u.1 + (i.1 - u.1) = i.1; omega
-      · rintro ⟨r, hr⟩; rw [← hr]; change u.1 ≤ u.1 + r.1 ∧ u.1 + r.1 < w.1; have := r.2; omega
+      refine ⟨fun ⟨h1, h2⟩ ↦ ⟨⟨i.val - u.val, by omega⟩, Fin.ext ?_⟩, ?_⟩
+      · change u.val + (i.val - u.val) = i.val; omega
+      · rintro ⟨r, hr⟩; rw [← hr]
+        change u.val ≤ u.val + r.val ∧ u.val + r.val < w.val; have := r.isLt; omega
     rw [hmap, Finset.sum_map]; refine Finset.sum_congr rfl fun r _ ↦ ?_
-    have hfr_val : (f r).1 = u.1 + r.1 := rfl
-    have hfk : (f r).1 < k := by rw [hfr_val]; have := r.2; omega
-    have hcn : cycleNext (f r) = ⟨u.1 + r.1 + 1, by have := r.2; omega⟩ := by
+    have hfr_val : (f r).val = u.val + r.val := rfl
+    have hfk : (f r).val < k := by rw [hfr_val]; have := r.isLt; omega
+    have hcn : cycleNext (f r) = ⟨u.val + r.val + 1, by have := r.isLt; omega⟩ := by
       rw [cycleNext_of_lt hfk]; ext; dsimp; rw [hfr_val]
-    have hm1 : m' ⟨r.1 + 1, by omega⟩ = m (f r) := by
-      change raw ⟨r.1 + 1, _⟩ = m (f r); rw [hraw_mid (by omega) (by omega) (by omega)]
+    have hm1 : m' ⟨r.val + 1, by omega⟩ = m (f r) := by
+      change raw ⟨r.val + 1, _⟩ = m (f r); rw [hraw_mid (by omega) (by omega) (by omega)]
       exact congrArg m (Fin.ext (by dsimp [f]; omega))
-    have hm2 : m' ⟨r.1 + 2, by omega⟩ = m (cycleNext (f r)) := by
-      rw [hcn]; change raw ⟨r.1 + 2, _⟩ = _; rw [hraw_mid (by omega) (by omega) (by omega)]
+    have hm2 : m' ⟨r.val + 2, by omega⟩ = m (cycleNext (f r)) := by
+      rw [hcn]; change raw ⟨r.val + 2, _⟩ = _; rw [hraw_mid (by omega) (by omega) (by omega)]
       exact congrArg m (Fin.ext (by dsimp; omega))
     rw [hm1, hm2]
-  let prevu : Fin (k + 1) := if _ : u.1 = 0 then Fin.last k else ⟨u.1 - 1, by omega⟩
-  have hout_le : ∑ i ∈ Finset.univ.filter (fun i : Fin (k + 1) ↦ ¬(u.1 ≤ i.1 ∧ i.1 < w.1)),
+  let prevu : Fin (k + 1) := if _ : u.val = 0 then Fin.last k else ⟨u.val - 1, by omega⟩
+  have hout_le : ∑ i ∈ Finset.univ.filter (fun i : Fin (k + 1) ↦ ¬(u.val ≤ i.val ∧ i.val < w.val)),
       ‖v (m (cycleNext i)) - v (m i)‖ ^ p ≤ 2 ^ p * (‖v (m u)‖ ^ p + ‖v (m w)‖ ^ p) := by
-    let outC := Finset.univ.filter (fun i : Fin (k + 1) ↦ ¬(u.1 ≤ i.1 ∧ i.1 < w.1))
+    let outC := Finset.univ.filter (fun i : Fin (k + 1) ↦ ¬(u.val ≤ i.val ∧ i.val < w.val))
     have hzero : ∀ i ∈ outC, i ∉ ({prevu, w} : Finset (Fin (k + 1))) →
         ‖v (m (cycleNext i)) - v (m i)‖ ^ p = 0 := by
       intro i hi hnot
@@ -443,17 +446,17 @@ private lemma exists_supported_tuple_sum_ge (v : JamesSpace 𝕜 p) {C D : ℕ} 
       have hi_out : ¬(u ≤ i ∧ i ≤ w) := fun ⟨h1, h2⟩ ↦
         hnot_in ⟨Fin.le_def.1 h1, lt_of_le_of_ne (Fin.le_def.1 h2) (fun heq ↦ hnot.2 (Fin.ext heq))⟩
       have hcn_out : ¬(u ≤ cycleNext i ∧ cycleNext i ≤ w) := by
-        by_cases hik : i.1 < k
-        · have hcn : (cycleNext i).1 = i.1 + 1 := by rw [cycleNext_of_lt hik]
-          have hne_u : i.1 + 1 ≠ u.1 := fun h ↦ hnot.1 (Fin.ext (by
-            simp only [prevu, show ¬u.1 = 0 by omega, ↓reduceDIte]; omega))
-          have hne_w : i.1 ≠ w.1 := fun h ↦ hnot.2 (Fin.ext h)
+        by_cases hik : i.val < k
+        · have hcn : (cycleNext i).val = i.val + 1 := by rw [cycleNext_of_lt hik]
+          have hne_u : i.val + 1 ≠ u.val := fun h ↦ hnot.1 (Fin.ext (by
+            simp only [prevu, show ¬u.val = 0 by omega, ↓reduceDIte]; omega))
+          have hne_w : i.val ≠ w.val := fun h ↦ hnot.2 (Fin.ext h)
           simp only [Fin.le_def, hcn] at hi_out ⊢; omega
-        · have hiL : i = Fin.last k := Fin.ext (by have := i.2; simp only [Fin.val_last]; omega)
+        · have hiL : i = Fin.last k := Fin.ext (by have := i.isLt; simp only [Fin.val_last]; omega)
           subst hiL; rw [cycleNext_last]
-          have hu0 : u.1 ≠ 0 := fun h ↦ hnot.1 (by simp [prevu, h])
-          have hwL : w.1 ≠ k := fun h ↦ hnot.2 (Fin.ext h.symm)
-          have hwk : w.1 < k := lt_of_le_of_ne (Fin.is_le w) hwL
+          have hu0 : u.val ≠ 0 := fun h ↦ hnot.1 (by simp [prevu, h])
+          have hwL : w.val ≠ k := fun h ↦ hnot.2 (Fin.ext h.symm)
+          have hwk : w.val < k := lt_of_le_of_ne (Fin.is_le w) hwL
           simp only [Fin.le_def, Fin.val_zero]; omega
       rw [hv_supp _ (mt (hmem_iff _).1 hcn_out), hv_supp _ (mt (hmem_iff _).1 hi_out),
         sub_self, norm_zero, Real.zero_rpow hp0.ne']
@@ -465,9 +468,9 @@ private lemma exists_supported_tuple_sum_ge (v : JamesSpace 𝕜 p) {C D : ℕ} 
       exact Finset.sum_le_sum_of_subset_of_nonneg (fun i hi ↦ (Finset.mem_filter.1 hi).2)
         (fun _ _ _ ↦ by positivity)
     have hcnp : cycleNext prevu = u := by
-      by_cases hu0 : u.1 = 0
+      by_cases hu0 : u.val = 0
       · rw [show prevu = Fin.last k by simp [prevu, hu0], cycleNext_last]; exact Fin.ext hu0.symm
-      · have hpk : prevu.1 < k := by dsimp [prevu]; simp [hu0]; have := u.2; omega
+      · have hpk : prevu.val < k := by dsimp [prevu]; simp [hu0]; have := u.isLt; omega
         rw [cycleNext_of_lt hpk]; ext; dsimp [prevu]; simp [hu0]; omega
     by_cases hpw : prevu = w
     · rw [hpw, Finset.pair_eq_singleton, Finset.sum_singleton, show cycleNext w = u from hpw ▸ hcnp]
@@ -476,14 +479,14 @@ private lemma exists_supported_tuple_sum_ge (v : JamesSpace 𝕜 p) {C D : ℕ} 
         (add_rpow_le_two_rpow_mul_add (norm_nonneg _) (norm_nonneg _) hp0.le))
     · rw [Finset.sum_pair hpw, hcnp] at hsub_le
       have hprev_out : ¬(u ≤ prevu ∧ prevu ≤ w) := by
-        by_cases hu0 : u.1 = 0
+        by_cases hu0 : u.val = 0
         · simp only [prevu, hu0, ↓reduceDIte, Fin.le_def, Fin.val_last]
           exact fun ⟨_, h2⟩ ↦ hpw (Fin.ext (by simp [prevu, hu0]; omega))
         · simp only [prevu, hu0, ↓reduceDIte, Fin.le_def]; omega
       have hcnw_out : ¬(u ≤ cycleNext w ∧ cycleNext w ≤ w) := by
-        by_cases hwk : w.1 < k
+        by_cases hwk : w.val < k
         · rw [cycleNext_of_lt hwk]; simp only [Fin.le_def]; omega
-        · have hwL : w = Fin.last k := Fin.ext (by have := w.2; simp only [Fin.val_last]; omega)
+        · have hwL : w = Fin.last k := Fin.ext (by have := w.isLt; simp only [Fin.val_last]; omega)
           rw [hwL, cycleNext_last]
           exact fun ⟨h1, _⟩ ↦ hpw (by simp [prevu, Nat.eq_zero_of_le_zero (Fin.le_def.1 h1), hwL])
       rw [hv_supp _ (mt (hmem_iff _).1 hprev_out), sub_zero,
@@ -492,7 +495,7 @@ private lemma exists_supported_tuple_sum_ge (v : JamesSpace 𝕜 p) {C D : ℕ} 
         (Real.one_le_rpow one_le_two hp0.le))
   have hm'_sum : ∑ j : Fin (c + 2), ‖v (m' j.succ) - v (m' j.castSucc)‖ ^ p =
       ‖v (m u)‖ ^ p +
-        (∑ r : Fin c, ‖v (m' ⟨r.1 + 2, by omega⟩) - v (m' ⟨r.1 + 1, by omega⟩)‖ ^ p) +
+        (∑ r : Fin c, ‖v (m' ⟨r.val + 2, by omega⟩) - v (m' ⟨r.val + 1, by omega⟩)‖ ^ p) +
         ‖v (m w)‖ ^ p := by
     rw [Fin.sum_univ_castSucc, Fin.sum_univ_succ]
     have h0 : ‖v (m' (0 : Fin (c + 1)).castSucc.succ) -
@@ -514,20 +517,20 @@ private lemma exists_supported_tuple_sum_ge (v : JamesSpace 𝕜 p) {C D : ℕ} 
       rw [show (Fin.last (c + 1)).succ = Fin.last (c + 2) from rfl, hvD, hvw, zero_sub, norm_neg]
     have hmid : (∑ r : Fin c,
         ‖v (m' r.succ.castSucc.succ) - v (m' r.succ.castSucc.castSucc)‖ ^ p) =
-        ∑ r : Fin c, ‖v (m' ⟨r.1 + 2, by omega⟩) - v (m' ⟨r.1 + 1, by omega⟩)‖ ^ p :=
+        ∑ r : Fin c, ‖v (m' ⟨r.val + 2, by omega⟩) - v (m' ⟨r.val + 1, by omega⟩)‖ ^ p :=
       Finset.sum_congr rfl fun r _ ↦ by
-        rw [show r.succ.castSucc.succ = (⟨r.1 + 2, by omega⟩ : Fin (c + 3)) from
+        rw [show r.succ.castSucc.succ = (⟨r.val + 2, by omega⟩ : Fin (c + 3)) from
           Fin.ext (by simp [Fin.val_succ]),
-          show r.succ.castSucc.castSucc = (⟨r.1 + 1, by omega⟩ : Fin (c + 3)) from
+          show r.succ.castSucc.castSucc = (⟨r.val + 1, by omega⟩ : Fin (c + 3)) from
           Fin.ext (by simp [Fin.val_succ])]
     rw [h0, hmid, hlast]
   have hsplit := (Finset.sum_filter_add_sum_filter_not Finset.univ
-    (fun i : Fin (k + 1) ↦ u.1 ≤ i.1 ∧ i.1 < w.1)
+    (fun i : Fin (k + 1) ↦ u.val ≤ i.val ∧ i.val < w.val)
     (fun i ↦ ‖v (m (cycleNext i)) - v (m i)‖ ^ p)).symm
   have htot_le :
       2 * δ ^ p ≤ (∑ j : Fin (c + 2), ‖v (m' j.succ) - v (m' j.castSucc)‖ ^ p) * 2 ^ p := by
     have hint_nn :
-        0 ≤ ∑ r : Fin c, ‖v (m' ⟨r.1 + 2, by omega⟩) - v (m' ⟨r.1 + 1, by omega⟩)‖ ^ p :=
+        0 ≤ ∑ r : Fin c, ‖v (m' ⟨r.val + 2, by omega⟩) - v (m' ⟨r.val + 1, by omega⟩)‖ ^ p :=
       Finset.sum_nonneg fun _ _ ↦ by positivity
     rw [hm'_sum, mul_comm _ (2 ^ p)]
     linarith [le_mul_of_one_le_left hint_nn (Real.one_le_rpow one_le_two hp0.le)]
@@ -811,8 +814,8 @@ theorem exists_tendsto_bidual_coord (Φ : StrongDual 𝕜 (StrongDual 𝕜 (Jame
     · simp [hr, show (r + 1) % 2 = 1 by omega, show (r + 1) / 2 = r / 2 by omega, hP_lt _]
     · simp [hr, show (r + 1) % 2 = 0 by omega, show (r + 1) / 2 = r / 2 + 1 by omega, hP_step _]
   let m : Fin (k + 1) ↪o ℕ :=
-    OrderEmbedding.ofStrictMono (fun i ↦ raw i.1) (fun _ _ h ↦ hraw_strict h)
-  let emb : Fin K ↪ Fin k := ⟨fun s ↦ ⟨2 * s.1, by omega⟩, fun s t h ↦ Fin.ext (by
+    OrderEmbedding.ofStrictMono (fun i ↦ raw i.val) (fun _ _ h ↦ hraw_strict h)
+  let emb : Fin K ↪ Fin k := ⟨fun s ↦ ⟨2 * s.val, by omega⟩, fun s t h ↦ Fin.ext (by
     have h1 := congrArg Fin.val h; dsimp at h1; omega)⟩
   have hlow : (K : ℝ) * ε ^ p ≤
       ∑ j : Fin k, ‖Φ (coordCLM 𝕜 p (m j.succ)) - Φ (coordCLM 𝕜 p (m j.castSucc))‖ ^ p := by
@@ -820,13 +823,13 @@ theorem exists_tendsto_bidual_coord (Φ : StrongDual 𝕜 (StrongDual 𝕜 (Jame
       _ ≤ ∑ s : Fin K,
             ‖Φ (coordCLM 𝕜 p (m (emb s).succ)) - Φ (coordCLM 𝕜 p (m (emb s).castSucc))‖ ^ p :=
           Finset.sum_le_sum fun s _ ↦ by
-            have hm1 : m (emb s).succ = (seqP s.1).2 := by
-              change raw (2 * s.1 + 1) = _; dsimp [raw]
-              rw [ite_eq_right (by omega), show (2 * s.1 + 1) / 2 = s.1 by omega]
-            have hm0 : m (emb s).castSucc = (seqP s.1).1 := by
-              change raw (2 * s.1) = _; dsimp [raw]
-              rw [ite_eq_left (by omega), show (2 * s.1) / 2 = s.1 by omega]
-            rw [hm1, hm0]; exact Real.rpow_le_rpow hε.le (hP_dist s.1) hp0.le
+            have hm1 : m (emb s).succ = (seqP s.val).2 := by
+              change raw (2 * s.val + 1) = _; dsimp [raw]
+              rw [ite_eq_right (by omega), show (2 * s.val + 1) / 2 = s.val by omega]
+            have hm0 : m (emb s).castSucc = (seqP s.val).1 := by
+              change raw (2 * s.val) = _; dsimp [raw]
+              rw [ite_eq_left (by omega), show (2 * s.val) / 2 = s.val by omega]
+            rw [hm1, hm0]; exact Real.rpow_le_rpow hε.le (hP_dist s.val) hp0.le
       _ = ∑ j ∈ Finset.univ.map emb,
             ‖Φ (coordCLM 𝕜 p (m j.succ)) - Φ (coordCLM 𝕜 p (m j.castSucc))‖ ^ p := by
           rw [Finset.sum_map]
@@ -880,19 +883,22 @@ private theorem exists_bidualLimit :
     · exact ⟨0, by simp⟩
     · rintro f₁ f₂ _ _ ⟨l₁, hl₁⟩ ⟨l₂, hl₂⟩; exact ⟨l₁ + l₂, (hl₁.add hl₂).congr fun _ ↦ rfl⟩
     · rintro c f₁ _ ⟨l₁, hl₁⟩; exact ⟨c • l₁, (hl₁.const_smul c).congr fun _ ↦ rfl⟩
-  have hbound (f : S) : ‖(hev_const f.1 f.2).choose‖ ≤ 1 * ‖f‖ :=
-    le_of_tendsto (hev_const f.1 f.2).choose_spec.norm (Eventually.of_forall fun n ↦ by
-      calc ‖f.1 (∑ i ∈ Finset.range n, basisVec 𝕜 p i)‖
-          ≤ ‖f.1‖ * ‖∑ i ∈ Finset.range n, basisVec 𝕜 p i‖ := f.1.le_opNorm _
-        _ ≤ ‖f.1‖ * 1 := mul_le_mul_of_nonneg_left (norm_sum_range_basisVec_le_one 𝕜 p n)
-            (norm_nonneg f.1)
+  have hbound (f : S) : ‖(hev_const f.val f.property).choose‖ ≤ 1 * ‖f‖ :=
+    le_of_tendsto (hev_const f.val f.property).choose_spec.norm (Eventually.of_forall fun n ↦ by
+      calc ‖f.val (∑ i ∈ Finset.range n, basisVec 𝕜 p i)‖
+          ≤ ‖f.val‖ * ‖∑ i ∈ Finset.range n, basisVec 𝕜 p i‖ := f.val.le_opNorm _
+        _ ≤ ‖f.val‖ * 1 := mul_le_mul_of_nonneg_left (norm_sum_range_basisVec_le_one 𝕜 p n)
+            (norm_nonneg f.val)
         _ = 1 * ‖f‖ := by rw [mul_one, one_mul]; rfl)
   let φ : StrongDual 𝕜 S := LinearMap.mkContinuous
-    { toFun := fun f ↦ (hev_const f.1 f.2).choose
-      map_add' := fun f₁ f₂ ↦ tendsto_nhds_unique (hev_const (f₁ + f₂).1 (f₁ + f₂).2).choose_spec
-        ((hev_const f₁.1 f₁.2).choose_spec.add (hev_const f₂.1 f₂.2).choose_spec)
-      map_smul' := fun c f₁ ↦ tendsto_nhds_unique (hev_const (c • f₁).1 (c • f₁).2).choose_spec
-        ((hev_const f₁.1 f₁.2).choose_spec.const_smul c) } 1 hbound
+    { toFun := fun f ↦ (hev_const f.val f.property).choose
+      map_add' := fun f₁ f₂ ↦
+        tendsto_nhds_unique (hev_const (f₁ + f₂).val (f₁ + f₂).property).choose_spec
+          ((hev_const f₁.val f₁.property).choose_spec.add
+            (hev_const f₂.val f₂.property).choose_spec)
+      map_smul' := fun c f₁ ↦
+        tendsto_nhds_unique (hev_const (c • f₁).val (c • f₁).property).choose_spec
+        ((hev_const f₁.val f₁.property).choose_spec.const_smul c) } 1 hbound
   obtain ⟨Λ, hΛ_ext, hΛ_norm⟩ := exists_extension_norm_eq S φ
   have hΛ_coord (n : ℕ) : Λ (coordCLM 𝕜 p n) = 1 := by
     have hnS : coordCLM 𝕜 p n ∈ S := Submodule.subset_span (mem_range_self n)
@@ -1148,10 +1154,10 @@ theorem isCompactOperator_of_lt {𝕜 : Type*} {p q : ℝ} [RCLike 𝕜] [Fact (
       exact Set.mem_iUnion₂.2 ⟨y, hys, by rwa [mem_ball]⟩
     let step (s : Finset (JamesSpace 𝕜 p)) : JamesSpace 𝕜 q := (hex_next s).choose
     let seqX : ℕ → JamesSpace 𝕜 q := fun k ↦ Nat.strongRecOn k fun m ih ↦
-      step ((Finset.range m).attach.image fun i ↦ T (ih i.1 (Finset.mem_range.1 i.2)))
+      step ((Finset.range m).attach.image fun i ↦ T (ih i.val (Finset.mem_range.1 i.property)))
     have hX_spec (k : ℕ) : ‖seqX k‖ ≤ 1 ∧
-        ∀ y ∈ (Finset.range k).attach.image (fun i ↦ T (seqX i.1)), ε ≤ dist (T (seqX k)) y := by
-      have heq : seqX k = step ((Finset.range k).attach.image fun i ↦ T (seqX i.1)) :=
+        ∀ y ∈ (Finset.range k).attach.image (fun i ↦ T (seqX i.val)), ε ≤ dist (T (seqX k)) y := by
+      have heq : seqX k = step ((Finset.range k).attach.image fun i ↦ T (seqX i.val)) :=
         Nat.strongRecOn_eq _ k
       rw [heq]; exact (hex_next _).choose_spec
     refine ⟨ε, seqX, hε, fun k ↦ (hX_spec k).1, fun j k hjk ↦ ?_⟩
@@ -1307,17 +1313,18 @@ theorem isCompactOperator_of_lt {𝕜 : Type*} {p q : ℝ} [RCLike 𝕜] [Fact (
     have hMp_gt : 2 < (M : ℝ) ^ (1 / p) := hM₂ M (le_trans (le_max_right _ _) (le_max_left _ _))
     linarith [mul_lt_mul_of_pos_right hMp_gt (show 0 < ε / 12 by positivity)]
   have hdisj_u : Pairwise fun r s : Fin M ↦
-      Bseq r.1 ≤ Aseq s.1 ∨ Bseq s.1 ≤ Aseq r.1 := fun r s hrs ↦
-    (lt_or_gt_of_ne (Fin.val_ne_of_ne hrs)).imp (hB_le_A r.1 s.1) (hB_le_A s.1 r.1)
+      Bseq r.val ≤ Aseq s.val ∨ Bseq s.val ≤ Aseq r.val := fun r s hrs ↦
+    (lt_or_gt_of_ne (Fin.val_ne_of_ne hrs)).imp (hB_le_A r.val s.val) (hB_le_A s.val r.val)
   have hTu_upp : ‖T (∑ s ∈ Finset.range M, useq s)‖ < Kconst * (M : ℝ) ^ (1 / q) := by
     rw [(Fin.sum_univ_eq_sum_range useq M).symm]
-    calc ‖T (∑ r : Fin M, useq r.1)‖
-        ≤ ‖T‖ * ‖∑ r : Fin M, useq r.1‖ := T.le_opNorm _
+    calc ‖T (∑ r : Fin M, useq r.val)‖
+        ≤ ‖T‖ * ‖∑ r : Fin M, useq r.val‖ := T.le_opNorm _
       _ ≤ ‖T‖ * (2 ^ ((q + 1) / q) * 4 * (M : ℝ) ^ (1 / q)) :=
           mul_le_mul_of_nonneg_left
-            (norm_sum_disjoint_blocks_le (fun r ↦ useq r.1) (fun r ↦ Aseq r.1) (fun r ↦ Bseq r.1)
-              (by positivity) (fun r n hn ↦ hgu_supp ((state r.1).1, (state r.1).2, r.1) n hn)
-              (fun r ↦ hgu_norm ((state r.1).1, (state r.1).2, r.1)) hdisj_u) (norm_nonneg T)
+            (norm_sum_disjoint_blocks_le (fun r ↦ useq r.val) (fun r ↦ Aseq r.val)
+              (fun r ↦ Bseq r.val)
+              (by positivity) (fun r n hn ↦ hgu_supp ((state r.val).1, (state r.val).2, r.val) n hn)
+              (fun r ↦ hgu_norm ((state r.val).1, (state r.val).2, r.val)) hdisj_u) (norm_nonneg T)
       _ < Kconst * (M : ℝ) ^ (1 / q) := by
           dsimp [Kconst]
           have hMq_pos : 0 < (M : ℝ) ^ (1 / q) := Real.rpow_pos_of_pos hM_pos _

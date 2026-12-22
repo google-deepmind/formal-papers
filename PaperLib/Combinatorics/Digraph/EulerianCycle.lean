@@ -75,6 +75,8 @@ down to `1 ≤ n` via a zero-arc singleton path.
   2009, Ch. 1 and Ch. 4, doi:10.1007/978-1-84800-998-1.
 * R. Diestel, *Graph Theory*, 6th ed., Graduate Texts in Mathematics 173, Springer, 2025,
   Ch. 1 and Ch. 10, doi:10.1007/978-3-662-70107-2.
+* Jiangdong Ai, Gregory Gutin, Fankang He, Anders Yeo, *Note on Long Directed Cycles in Eulerian
+  Digraphs*, arXiv:2510.26426 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

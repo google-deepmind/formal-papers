@@ -386,7 +386,7 @@ theorem card_starLits_add_triLits (hV : IsCKRFamily V) : (starLits V).card +
   cases hk : litKind V l with
   | empty => simp [(litKind_empty_iff hV).mp hk]
   | star c => exact ⟨fun _ ↦ (litKind_star_spec hk).1, fun _ ↦ Or.inl ⟨c, rfl⟩⟩
-  | triangle T => exact ⟨fun _ ↦ nonempty_iff_ne_empty.mpr (fun he ↦ by
+  | triangle T => exact ⟨fun _ ↦ ne_empty_iff_nonempty.mp (fun he ↦ by
       rw [← litKind_empty_iff hV, hk] at he; cases he), fun _ ↦ Or.inr ⟨T, rfl⟩⟩
 
 /-- Total number of star and triangle literals is at most `2n`. -/
@@ -487,7 +487,7 @@ theorem halfEdge_partition_le : (starHalfEdges V).card + (triHalfEdges V).card +
     rw [hc] at hT; cases hT
   have hd2 : Disjoint (starHalfEdges V ∪ triHalfEdges V) (deadHalfEdges V) :=
     disjoint_left.mpr fun _ h1 h2 ↦ by rcases mem_union.mp h1 with h | h <;>
-      exact (nonempty_iff_ne_empty.mp (mem_filter.mp h).2.2.2.1) (mem_deadHalfEdges.mp h2).2.2
+      exact (ne_empty_iff_nonempty.mpr (mem_filter.mp h).2.2.2.1) (mem_deadHalfEdges.mp h2).2.2
   have hd3 : Disjoint (starHalfEdges V ∪ triHalfEdges V ∪ deadHalfEdges V)
       (twoCycleHalfEdges V) := disjoint_left.mpr fun _ h1 h2 ↦ by
     have h2' := (mem_filter.mp h2).2
@@ -919,7 +919,7 @@ private theorem tcPart_starHE (hV : IsCKRFamily V) {i : Fin 3} (hi : i ≠ 2) {v
   have h3t : IsThirdLit V v l₃ := (huniq l₃).mpr rfl
   have hstar : ∃ c, litKind V l₃ = .star c := by
     cases hk : litKind V l₃ with
-    | empty => exact absurd ((litKind_empty_iff hV).mp hk) (nonempty_iff_ne_empty.mp ⟨v, h3t.1⟩)
+    | empty => exact absurd ((litKind_empty_iff hV).mp hk) (ne_empty_iff_nonempty.mpr ⟨v, h3t.1⟩)
     | star c => exact ⟨c, rfl⟩
     | triangle T => exact absurd (by
         simp only [twoCycClass, show ∃ l, IsThirdLit V v l ∧ ∃ T', litKind V l = .triangle T' from
@@ -997,7 +997,7 @@ theorem bound_H (hV : IsCKRFamily V) :
       have hne : (V.filter fun w ↦ w l.1 = litSign l.2 ∧ w l'.1 = litSign l'.2).Nonempty :=
         ⟨v, mem_filter.mpr ⟨hvV, (mem_litVecs.mp hlm).2, (mem_litVecs.mp hl'm).2⟩⟩
       cases hk' : litKind V l' with
-      | empty => exact absurd ((litKind_empty_iff hV).mp hk') (nonempty_iff_ne_empty.mp ⟨v, hl'm⟩)
+      | empty => exact absurd ((litKind_empty_iff hV).mp hk') (ne_empty_iff_nonempty.mpr ⟨v, hl'm⟩)
       | star c' => exact absurd ⟨l, hlv, l', hl',
           mem_filter.mpr ⟨mem_univ _, hk, hnot2, hne, c', hk'⟩⟩ hno
       | triangle T => exact mem_image.mpr ⟨(l, l'), mem_filter.mpr

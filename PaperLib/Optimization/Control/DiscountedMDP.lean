@@ -59,6 +59,11 @@ evaluation and optimality operators, and Puterman's Bellman optimality theorem.
 - `Optimization.DiscountedMDP.twoState_bellman_optimal_example`,
   `Optimization.DiscountedMDP.undiscounted_bellman_nonunique_example`: Non-vacuity and undiscounted
   sharpness witnesses.
+
+## References
+
+* Simone Baldassarri, Maike C. de Jongh, *Optimal strategies for controlled growth in metastable
+  Kawasaki dynamics*, arXiv:2603.18903 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

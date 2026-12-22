@@ -40,6 +40,12 @@ established.
 - `Nat.exists_prime_lt_and_lt_three_halves_mul_rat`: rational form $q < p < \frac{3}{2} q$ for
   $q \ge 8$.
 - `Nat.not_exists_prime_gt_seven_lt_three_halves`: sharpness witness at $x = 7$.
+
+## References
+
+* Gianluca Amato, Maximilian F. Hasler, Giuseppe Melfi, Maurizio Parton, *Primitive abundant and
+  weird numbers with many prime factors*, arXiv:1802.07178 (2018) (source licensed under CC BY
+  4.0).
 -/
 
 public section

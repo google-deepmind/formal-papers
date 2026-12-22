@@ -78,6 +78,9 @@ All new `PaperLib` declarations are proved under standard Lean axioms.
 * H. H. Schaefer, *Topological Vector Spaces* (1971), Springer-Verlag,
   DOI `10.1007/978-1-4684-9928-5`.
 * F. Trèves, *Topological Vector Spaces, Distributions and Kernels* (1967), Academic Press.
+* Sanne ter Horst, Niels Jakob Laustsen, *Equivalence after extension and Schur coupling for
+  Fredholm operators on Banach spaces*, arXiv:2210.16926 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -329,21 +332,17 @@ private theorem seminorm_le_inv_smul_smul {q : Seminorm 𝕜 E} {C : ℝ≥0} (h
 /-- Helper equivalence between `(C • q).LocalCompletion` and `q.LocalCompletion` when `C ≠ 0`. -/
 private noncomputable def localCompletionSmulEquiv {q : Seminorm 𝕜 E} {C : ℝ≥0} (hC : C ≠ 0) :
     (C • q).LocalCompletion ≃L[𝕜] q.LocalCompletion :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (Seminorm.localLinking (p := q) (q := C • q) (C := C⁻¹) (seminorm_le_inv_smul_smul hC))
     (Seminorm.localLinking (p := C • q) (q := q) (C := C) le_rfl)
-    (fun x ↦ by
-      have h := Seminorm.localLinking_comp (p := C • q) (q := q) (r := C • q)
-        (C₁ := C) (C₂ := C⁻¹) (C₃ := 1) le_rfl (seminorm_le_inv_smul_smul hC) (by simp)
-      have h' := DFunLike.congr_fun h x
-      simpa only [ContinuousLinearMap.comp_apply, Seminorm.localLinking_id,
-        ContinuousLinearMap.id_apply] using h')
-    (fun x ↦ by
+    (by
       have h := Seminorm.localLinking_comp (p := q) (q := C • q) (r := q)
         (C₁ := C⁻¹) (C₂ := C) (C₃ := 1) (seminorm_le_inv_smul_smul hC) le_rfl (by simp)
-      have h' := DFunLike.congr_fun h x
-      simpa only [ContinuousLinearMap.comp_apply, Seminorm.localLinking_id,
-        ContinuousLinearMap.id_apply] using h')
+      simpa only [Seminorm.localLinking_id] using h)
+    (by
+      have h := Seminorm.localLinking_comp (p := C • q) (q := q) (r := C • q)
+        (C₁ := C) (C₂ := C⁻¹) (C₃ := 1) le_rfl (seminorm_le_inv_smul_smul hC) (by simp)
+      simpa only [Seminorm.localLinking_id] using h)
 
 private theorem seminorm_smul_le_smul {p q : Seminorm 𝕜 E} (C : ℝ≥0) (h : p ≤ q) :
     C • p ≤ C • q := fun x ↦ mul_le_mul_of_nonneg_left (h x) C.coe_nonneg
@@ -497,15 +496,17 @@ private noncomputable def localCompletionCompEquiv (e : E ≃ₗ[𝕜] F) (p : S
   let inv : p.LocalCompletion →L[𝕜] (p.comp e.toLinearMap).LocalCompletion :=
     p.localCompletionLift ((p.comp e.toLinearMap).toLocalCompletion.comp e.symm.toLinearMap) 1
       fun y ↦ by simp
-  ContinuousLinearEquiv.equivOfInverse fwd inv
-    (fun x ↦ by
-      induction x using (p.comp e.toLinearMap).localCompletionInduction with
-      | hclosed => exact isClosed_eq (inv.continuous.comp fwd.continuous) continuous_id
-      | ih a => simp [fwd, inv])
-    (fun y ↦ by
+  ContinuousLinearEquiv.ofContinuousLinearMap fwd inv
+    (by
+      ext y
       induction y using p.localCompletionInduction with
       | hclosed => exact isClosed_eq (fwd.continuous.comp inv.continuous) continuous_id
       | ih b => simp [fwd, inv])
+    (by
+      ext x
+      induction x using (p.comp e.toLinearMap).localCompletionInduction with
+      | hclosed => exact isClosed_eq (inv.continuous.comp fwd.continuous) continuous_id
+      | ih a => simp [fwd, inv])
 
 omit [TopologicalSpace E] [TopologicalSpace F] in
 private theorem localLinkingOfLe_comp_equiv (e : E ≃ₗ[𝕜] F) {p : Seminorm 𝕜 E} {q : Seminorm 𝕜 F}
@@ -645,14 +646,16 @@ theorem IsSchwartzSpace.finiteDimensional_of_normed {𝕜 E : Type*} [RCLike �
     let g : p.LocalCompletion →L[𝕜] UniformSpace.Completion E :=
       p.localCompletionLift (UniformSpace.Completion.toComplL (S := 𝕜) (α := E)).toLinearMap 1
         fun x ↦ by simp [p]
-    ContinuousLinearEquiv.equivOfInverse f.fromCompletion g
-      (fun x ↦ by
-        induction x using UniformSpace.Completion.induction_on with
-        | hp => exact isClosed_eq (g.continuous.comp f.fromCompletion.continuous) continuous_id
-        | ih a => simp [f, g, ContinuousLinearMap.fromCompletion_apply_coe])
-      (fun y ↦ by
+    ContinuousLinearEquiv.ofContinuousLinearMap f.fromCompletion g
+      (by
+        ext y
         induction y using p.localCompletionInduction with
         | hclosed => exact isClosed_eq (f.fromCompletion.continuous.comp g.continuous) continuous_id
+        | ih a => simp [f, g, ContinuousLinearMap.fromCompletion_apply_coe])
+      (by
+        ext x
+        induction x using UniformSpace.Completion.induction_on with
+        | hp => exact isClosed_eq (g.continuous.comp f.fromCompletion.continuous) continuous_id
         | ih a => simp [f, g, ContinuousLinearMap.fromCompletion_apply_coe])
   have hcomp_id : IsCompactOperator (ContinuousLinearMap.id 𝕜 p.LocalCompletion) := by
     have hcomp_eq : ContinuousLinearMap.id 𝕜 p.LocalCompletion =
@@ -704,7 +707,7 @@ theorem IsSchwartzSpace.isCompact_of_isClosed_isVonNBounded {𝕜 E : Type*} [RC
     rw [Metric.mem_closedBall, dist_zero_right, Seminorm.norm_toLocalCompletion]
     exact (hR x hxK).le
   obtain ⟨t, ht_sub, ht_fin, hcover⟩ := Metric.finite_approx_of_totallyBounded htot 1 one_pos
-  choose g hgK hg_eq using fun y : t ↦ ht_sub y.2
+  choose g hgK hg_eq using fun y : t ↦ ht_sub y.property
   have : Finite t := ht_fin.to_subtype
   refine ⟨Set.range g, Set.finite_range g, fun x hxK ↦ ?_⟩
   have hx_mem : p.toLocalCompletion x ∈ p.toLocalCompletion '' K := ⟨x, hxK, rfl⟩
@@ -754,7 +757,7 @@ theorem IsNuclearSpace.submodule {𝕜 E : Type*} [RCLike 𝕜] [AddCommGroup E]
   obtain ⟨hE, hhE_cont, hhE_hilb, hpE_le_hE⟩ := h.exists_isHilbert_between hpE_cont
   obtain ⟨qE, hqE_cont, hhE_le_qE, hnuc⟩ := h.exists_le_mem_nuclearOperators hE hhE_cont
   let q : Seminorm 𝕜 S := qE.comp S.subtype
-  have hq_cont : Continuous q := hqE_cont.comp continuous_subtype_val
+  have hq_cont : Continuous q := hqE_cont.comp continuous_subtypeVal
   have hpq : p ≤ q := fun x ↦ (hp_le x).trans ((hpE_le_hE x).trans (hhE_le_qE x))
   refine ⟨q, hq_cont, hpq, ?_⟩
   -- Factor `localLinkingOfLe hpq : q.LocalCompletion →L[𝕜] p.LocalCompletion` through

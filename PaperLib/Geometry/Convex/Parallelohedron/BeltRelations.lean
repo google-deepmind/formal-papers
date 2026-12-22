@@ -38,6 +38,8 @@ parallelohedron in a finite-dimensional real inner product space:
   **9** (1954), 11--31.
 - P. McMullen, *Convex bodies which tile space by translation*, Mathematika **27** (1980),
   113--121.
+* Nir Lev, Máté Matolcsi, *The Fuglede conjecture for convex domains is true in all dimensions*,
+  arXiv:1904.12262 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 

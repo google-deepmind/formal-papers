@@ -42,6 +42,11 @@ stable under residue-zero Cartier operators.
   `LaurentSeries.DiscAnalyticElement.toPowerSeries_cartier`,
   `LaurentSeries.DiscAnalyticElement.norm_cartier_le`: formal power series embedding and stability
   under derivations, expansion, and residue-zero Cartier operators.
+
+## References
+
+* Daniel Vargas-Montoya, *On the Algebraic Independence of $E$- and $G$-Functions, I: A $p$-adic
+  Criterion*, arXiv:2502.00768 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -85,30 +90,30 @@ theorem mem_topologicalClosure_ofRatFunc_iff (x : AmiceRing K) :
 @[instance_reducible] noncomputable instance instAdd : Add (AnalyticElement K) where
   add f g := ⟨f.val + g.val, (mem_topologicalClosure_ofRatFunc_iff _).mp <|
     (AmiceRing.ofRatFunc (K := K)).range.topologicalClosure.add_mem
-      ((mem_topologicalClosure_ofRatFunc_iff _).mpr f.2)
-      ((mem_topologicalClosure_ofRatFunc_iff _).mpr g.2)⟩
+      ((mem_topologicalClosure_ofRatFunc_iff _).mpr f.property)
+      ((mem_topologicalClosure_ofRatFunc_iff _).mpr g.property)⟩
 
 @[instance_reducible] noncomputable instance instNeg : Neg (AnalyticElement K) where
   neg f := ⟨-f.val, (mem_topologicalClosure_ofRatFunc_iff _).mp <|
     (AmiceRing.ofRatFunc (K := K)).range.topologicalClosure.neg_mem
-      ((mem_topologicalClosure_ofRatFunc_iff _).mpr f.2)⟩
+      ((mem_topologicalClosure_ofRatFunc_iff _).mpr f.property)⟩
 
 @[instance_reducible] noncomputable instance instSub : Sub (AnalyticElement K) where
   sub f g := ⟨f.val - g.val, (mem_topologicalClosure_ofRatFunc_iff _).mp <|
     (AmiceRing.ofRatFunc (K := K)).range.topologicalClosure.sub_mem
-      ((mem_topologicalClosure_ofRatFunc_iff _).mpr f.2)
-      ((mem_topologicalClosure_ofRatFunc_iff _).mpr g.2)⟩
+      ((mem_topologicalClosure_ofRatFunc_iff _).mpr f.property)
+      ((mem_topologicalClosure_ofRatFunc_iff _).mpr g.property)⟩
 
 @[instance_reducible] noncomputable instance instMul : Mul (AnalyticElement K) where
   mul f g := ⟨f.val * g.val, (mem_topologicalClosure_ofRatFunc_iff _).mp <|
     (AmiceRing.ofRatFunc (K := K)).range.topologicalClosure.mul_mem
-      ((mem_topologicalClosure_ofRatFunc_iff _).mpr f.2)
-      ((mem_topologicalClosure_ofRatFunc_iff _).mpr g.2)⟩
+      ((mem_topologicalClosure_ofRatFunc_iff _).mpr f.property)
+      ((mem_topologicalClosure_ofRatFunc_iff _).mpr g.property)⟩
 
 @[instance_reducible] noncomputable instance instSMul : SMul K (AnalyticElement K) where
   smul c f := ⟨c • f.val, (mem_topologicalClosure_ofRatFunc_iff _).mp <|
     Subalgebra.smul_mem (AmiceRing.ofRatFunc (K := K)).range.topologicalClosure
-      ((mem_topologicalClosure_ofRatFunc_iff _).mpr f.2) c⟩
+      ((mem_topologicalClosure_ofRatFunc_iff _).mpr f.property) c⟩
 
 @[simp] theorem val_zero : (0 : AnalyticElement K).val = 0 := rfl
 
@@ -211,7 +216,8 @@ theorem exists_inv_mem_closure {x : AmiceRing K}
   inv f := by
     classical
     exact if h : f.val = 0 then 0
-      else ⟨(exists_inv_mem_closure f.2 h).choose, (exists_inv_mem_closure f.2 h).choose_spec.1⟩
+      else ⟨(exists_inv_mem_closure f.property h).choose,
+        (exists_inv_mem_closure f.property h).choose_spec.1⟩
 
 @[instance_reducible]
 noncomputable instance instDiv : Div (AnalyticElement K) := ⟨fun f g ↦ f * g⁻¹⟩
@@ -238,7 +244,7 @@ theorem dist_val (f g : AnalyticElement K) : dist f.val g.val = dist f g := by
     classical
     have hfv : f.val ≠ 0 := fun h0 ↦ hf (ext h0)
     change f.val * (if h : f.val = 0 then (0 : AnalyticElement K) else _).val = 1
-    simp only [hfv, ↓reduceDIte]; exact (exists_inv_mem_closure f.2 hfv).choose_spec.2
+    simp only [hfv, ↓reduceDIte]; exact (exists_inv_mem_closure f.property hfv).choose_spec.2
   inv_zero := ext <| by
     classical
     change (if h : (0 : AmiceRing K) = 0 then (0 : AnalyticElement K) else _).val = 0
@@ -263,7 +269,7 @@ instance instCompleteSpace : CompleteSpace (AnalyticElement K) := by
     obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.mp hF ε hε
     exact ⟨N, fun k hk l hl ↦ by rw [dist_val]; exact hN k hk l hl⟩
   obtain ⟨y, hy⟩ := cauchySeq_tendsto_of_complete hFc
-  refine ⟨⟨y, isClosed_closure.mem_of_tendsto hy (Eventually.of_forall fun k ↦ (F k).2)⟩,
+  refine ⟨⟨y, isClosed_closure.mem_of_tendsto hy (Eventually.of_forall fun k ↦ (F k).property)⟩,
     Metric.tendsto_atTop.mpr fun ε hε ↦ ?_⟩
   obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp hy ε hε
   exact ⟨N, fun k hk ↦ by rw [← dist_val]; exact hN k hk⟩
@@ -317,7 +323,7 @@ theorem toAmice_ofRatFunc (r : RatFunc K) :
 /-- `ofRatFunc` has dense range in `AnalyticElement K`. -/
 theorem denseRange_ofRatFunc : DenseRange (ofRatFunc (K := K)) := fun f ↦ by
   rw [Metric.mem_closure_range_iff]; intro ε hε
-  obtain ⟨_, ⟨r, rfl⟩, hy⟩ := Metric.mem_closure_iff.mp f.2 ε hε
+  obtain ⟨_, ⟨r, rfl⟩, hy⟩ := Metric.mem_closure_iff.mp f.property ε hε
   exact ⟨r, by rw [← dist_val]; exact hy⟩
 
 /-- Isometric functoriality of `AnalyticElement` along a norm-preserving field homomorphism. -/
@@ -325,7 +331,7 @@ noncomputable def map {K' : Type v} [NormedField K'] [IsUltrametricDist K'] [Com
     (φ : K →+* K') (hφ : ∀ x, ‖φ x‖ = ‖x‖) : AnalyticElement K →+* AnalyticElement K' where
   toFun f := ⟨AmiceRing.map φ hφ f.val, closure_mono
     (by rintro _ ⟨_, ⟨r, rfl⟩, rfl⟩; exact ⟨_, (AmiceRing.map_ofRatFunc φ hφ r).symm⟩)
-    (image_closure_subset_closure_image (AmiceRing.continuous_map φ hφ) ⟨f.val, f.2, rfl⟩)⟩
+    (image_closure_subset_closure_image (AmiceRing.continuous_map φ hφ) ⟨f.val, f.property, rfl⟩)⟩
   map_one' := ext (map_one _)
   map_mul' f g := ext (map_mul _ f.val g.val)
   map_zero' := ext (map_zero _)
@@ -360,7 +366,7 @@ theorem deriv_mem_closure (f : AnalyticElement K) :
     AmiceRing.deriv f.val ∈ closure (Set.range (AmiceRing.ofRatFunc (K := K))) :=
   closure_mono
     (by rintro _ ⟨_, ⟨r, rfl⟩, rfl⟩; exact ⟨RatFunc.deriv r, (AmiceRing.deriv_ofRatFunc r).symm⟩)
-    (image_closure_subset_closure_image AmiceRing.continuous_deriv ⟨f.val, f.2, rfl⟩)
+    (image_closure_subset_closure_image AmiceRing.continuous_deriv ⟨f.val, f.property, rfl⟩)
 
 /-- Continuous formal $K$-derivation $\frac{d}{dZ}$ on `AnalyticElement K`. -/
 noncomputable def deriv : Derivation K (AnalyticElement K) (AnalyticElement K) :=
@@ -525,7 +531,8 @@ theorem amiceFrobeniusLift_mem_closure (m : ℕ) (hm : m ≠ 0) (σ : K →+* K)
   have hcont : Continuous (amiceFrobeniusLift m hm σ hσ) :=
     (Isometry.of_dist_eq fun a b ↦ by
       rw [dist_eq_norm, dist_eq_norm, ← map_sub, norm_amiceFrobeniusLift]).continuous
-  refine closure_mono (fun _ ↦ ?_) (image_closure_subset_closure_image hcont ⟨f.val, f.2, rfl⟩)
+  refine closure_mono (fun _ ↦ ?_)
+    (image_closure_subset_closure_image hcont ⟨f.val, f.property, rfl⟩)
   rintro ⟨_, ⟨r, rfl⟩, rfl⟩
   let Q' : K[X] := Polynomial.expand K m (r.denom.map σ)
   let P' : K[X] := Polynomial.expand K m (r.num.map σ)
@@ -1119,7 +1126,7 @@ private lemma exists_expand_multiple_openUnitDisc {K : Type u} {L : Type v}
     exact hj₀ (by simpa [h0] using hc.symm)
   have hR_deg : R.natDegree < p :=
     (Polynomial.natDegree_sum_le _ _).trans_lt <| (Finset.sup_lt_iff hp_pos).mpr fun j _ ↦
-      (Polynomial.natDegree_C_mul_X_pow_le (v j) j).trans_lt j.2
+      (Polynomial.natDegree_C_mul_X_pow_le (v j) j).trans_lt j.isLt
   have hexp_dvd (P : L[X]) : Polynomial.X ^ p - Polynomial.C y ∣
       Polynomial.expand L p P - Polynomial.C (P.eval y) := by
     induction P using Polynomial.induction_on' with
@@ -1184,15 +1191,15 @@ variable {K : Type u} {L : Type v}
 open-disc analytic element to its nonnegative-degree formal power series. -/
 noncomputable def toPowerSeries (hKL : ∀ x : K, ‖algebraMap K L x‖ = ‖x‖) :
     DiscAnalyticElement K L →ₐ[K] K⟦X⟧ where
-  toFun f := PowerSeries.mk fun m : ℕ ↦ (AnalyticElement.toAmice f.1).coeff m
+  toFun f := PowerSeries.mk fun m : ℕ ↦ (AnalyticElement.toAmice f.val).coeff m
   map_one' := by ext m; rcases m with _ | m <;> simp
   map_mul' f g := by
     obtain ⟨Ff, hFf⟩ := (AmiceRing.mem_range_ofBoundedPowerSeries_iff _).mpr
-      ((mem_discAnalyticElement_iff hKL f.1).mp f.2)
+      ((mem_discAnalyticElement_iff hKL f.val).mp f.property)
     obtain ⟨Fg, hFg⟩ := (AmiceRing.mem_range_ofBoundedPowerSeries_iff _).mpr
-      ((mem_discAnalyticElement_iff hKL g.1).mp g.2)
+      ((mem_discAnalyticElement_iff hKL g.val).mp g.property)
     ext m
-    have hmul : AnalyticElement.toAmice (f * g).1 = AmiceRing.ofBoundedPowerSeries (Ff * Fg) := by
+    have hmul : AnalyticElement.toAmice (f * g).val = AmiceRing.ofBoundedPowerSeries (Ff * Fg) := by
       rw [Subalgebra.coe_mul, map_mul, ← hFf, ← hFg, map_mul]
     simp only [PowerSeries.coeff_mk, hmul, AmiceRing.coeff_ofBoundedPowerSeries_natCast,
       Subring.coe_mul, PowerSeries.coeff_mul]
@@ -1203,8 +1210,8 @@ noncomputable def toPowerSeries (hKL : ∀ x : K, ‖algebraMap K L x‖ = ‖x�
 
 @[simp] theorem coeff_toPowerSeries (hKL : ∀ x : K, ‖algebraMap K L x‖ = ‖x‖)
     (f : DiscAnalyticElement K L) (m : ℕ) :
-    (toPowerSeries hKL f).coeff m = (AnalyticElement.toAmice f.1).coeff m :=
-  PowerSeries.coeff_mk m (fun m : ℕ ↦ (AnalyticElement.toAmice f.1).coeff m)
+    (toPowerSeries hKL f).coeff m = (AnalyticElement.toAmice f.val).coeff m :=
+  PowerSeries.coeff_mk m (fun m : ℕ ↦ (AnalyticElement.toAmice f.val).coeff m)
 
 /-- `toPowerSeries` is injective. -/
 theorem toPowerSeries_injective (hKL : ∀ x : K, ‖algebraMap K L x‖ = ‖x‖) :
@@ -1212,19 +1219,20 @@ theorem toPowerSeries_injective (hKL : ∀ x : K, ‖algebraMap K L x‖ = ‖x�
   apply Subtype.ext; apply AnalyticElement.ext; apply AmiceRing.ext; intro n
   by_cases hn : 0 ≤ n
   · simpa [Int.toNat_of_nonneg hn] using congrArg (PowerSeries.coeff n.toNat) h
-  · simpa using ((mem_discAnalyticElement_iff hKL f.1).mp f.2 n (not_le.mp hn)).trans
-      ((mem_discAnalyticElement_iff hKL g.1).mp g.2 n (not_le.mp hn)).symm
+  · simpa using ((mem_discAnalyticElement_iff hKL f.val).mp f.property n (not_le.mp hn)).trans
+      ((mem_discAnalyticElement_iff hKL g.val).mp g.property n (not_le.mp hn)).symm
 
 /-- An open-disc analytic element has Gauss norm at most `1` if and only if all of its formal
 power series coefficients have norm at most `1`. -/
 theorem norm_le_one_iff_forall_norm_coeff_toPowerSeries_le_one
     (hKL : ∀ x : K, ‖algebraMap K L x‖ = ‖x‖) (f : DiscAnalyticElement K L) :
     ‖f‖ ≤ 1 ↔ ∀ m : ℕ, ‖(toPowerSeries hKL f).coeff m‖ ≤ 1 := by
-  change ‖f.1.val‖ ≤ 1 ↔ _; rw [AmiceRing.norm_le_iff]
+  change ‖f.val.val‖ ≤ 1 ↔ _; rw [AmiceRing.norm_le_iff]
   refine ⟨fun h m ↦ by simpa using h m, fun h n ↦ ?_⟩
   by_cases hn : 0 ≤ n
   · simpa [Int.toNat_of_nonneg hn] using h n.toNat
-  · rw [show f.1.val.coeff n = 0 from (mem_discAnalyticElement_iff hKL f.1).mp f.2 n (not_le.mp hn),
+  · rw [show f.val.val.coeff n = 0 from
+      (mem_discAnalyticElement_iff hKL f.val).mp f.property n (not_le.mp hn),
       norm_zero]; exact zero_le_one
 
 /-- `DiscAnalyticElement K L` is stable under `AnalyticElement.deriv`. -/
@@ -1259,7 +1267,7 @@ private lemma coe_mul_eq_of_ofRatFunc_div {A B : K[X]} (hB0 : B ≠ 0)
     {F : PowerSeries.HasGaussNorm.subring K 1}
     (hF : AmiceRing.ofBoundedPowerSeries F =
       AmiceRing.ofRatFunc (algebraMap K[X] (RatFunc K) A / algebraMap K[X] (RatFunc K) B)) :
-    (B : K⟦X⟧) * F.1 = (A : K⟦X⟧) := by
+    (B : K⟦X⟧) * F.val = (A : K⟦X⟧) := by
   have hm : AmiceRing.ofPolynomial B * AmiceRing.ofBoundedPowerSeries F =
       AmiceRing.ofPolynomial A := by rw [hF]; exact AmiceRing.ofRatFunc_div_mul_ofPolynomial A hB0
   ext m; have h1 := congrArg (fun x : AmiceRing K ↦ x.coeff m) hm
@@ -1271,8 +1279,8 @@ private lemma coe_mul_eq_of_ofRatFunc_div {A B : K[X]} (hB0 : B ≠ 0)
 omit [CompleteSpace L] in
 theorem amiceCartier_mem_closure_and_disc (hKL : ∀ x : K, ‖algebraMap K L x‖ = ‖x‖)
     (p : ℕ) [Fact p.Prime] (f : DiscAnalyticElement K L) :
-    amiceCartier p f.1.val ∈ closure (Set.range (AmiceRing.ofRatFunc (K := K))) ∧
-      ∀ n : ℤ, n < 0 → (amiceCartier p f.1.val).coeff n = 0 := by
+    amiceCartier p f.val.val ∈ closure (Set.range (AmiceRing.ofRatFunc (K := K))) ∧
+      ∀ n : ℤ, n < 0 → (amiceCartier p f.val.val).coeff n = 0 := by
   have hp_prime : p.Prime := Fact.out
   have hp0 : p ≠ 0 := hp_prime.ne_zero
   have hcont : Continuous (amiceCartier (K := K) p) :=
@@ -1295,14 +1303,15 @@ theorem amiceCartier_mem_closure_and_disc (hKL : ∀ x : K, ‖algebraMap K L x�
     obtain ⟨Fs, hFs⟩ := (AmiceRing.mem_range_ofBoundedPowerSeries_iff _).mpr
       (fun _ hn ↦ coeff_ofRatFunc_eq_zero_of_mem_openUnitDisc hKL hs_mem hn)
     have hBr := coe_mul_eq_of_ofRatFunc_div (fun h0 ↦ hB 0 (by simp) (by simp [h0])) hFr
-    have hQexp_Fr : PowerSeries.expand p hp0 (Q : K⟦X⟧) * Fr.1 = ((A * C : K[X]) : K⟦X⟧) := by
+    have hQexp_Fr : PowerSeries.expand p hp0 (Q : K⟦X⟧) * Fr.val = ((A * C : K[X]) : K⟦X⟧) := by
       rw [powerSeries_expand_coe p hp0, ← hBC]
-      calc ((B * C : K[X]) : K⟦X⟧) * Fr.1 = (C : K⟦X⟧) * ((B : K⟦X⟧) * Fr.1) := by push_cast; ring
+      calc ((B * C : K[X]) : K⟦X⟧) * Fr.val
+          = (C : K⟦X⟧) * ((B : K⟦X⟧) * Fr.val) := by push_cast; ring
         _ = ((A * C : K[X]) : K⟦X⟧) := by rw [hBr]; push_cast; ring
-    have hcart_eq : (Q : K⟦X⟧) * PowerSeries.cartier K p 0 Fr.1 = (Q : K⟦X⟧) * Fs.1 := by
-      rw [← PowerSeries.cartier_expand_mul p 0 hp0 hp_prime.pos (Q : K⟦X⟧) Fr.1, hQexp_Fr, hP',
+    have hcart_eq : (Q : K⟦X⟧) * PowerSeries.cartier K p 0 Fr.val = (Q : K⟦X⟧) * Fs.val := by
+      rw [← PowerSeries.cartier_expand_mul p 0 hp0 hp_prime.pos (Q : K⟦X⟧) Fr.val, hQexp_Fr, hP',
         coe_mul_eq_of_ofRatFunc_div hQ0 hFs]
-    have hps_eq : PowerSeries.cartier K p 0 Fr.1 = Fs.1 := mul_left_cancel₀
+    have hps_eq : PowerSeries.cartier K p 0 Fr.val = Fs.val := mul_left_cancel₀
       (fun h0 ↦ hQ0 (Polynomial.coe_inj.mp (h0.trans Polynomial.coe_zero.symm))) hcart_eq
     apply AmiceRing.ext; intro n
     by_cases hn : 0 ≤ n
@@ -1316,14 +1325,14 @@ theorem amiceCartier_mem_closure_and_disc (hKL : ∀ x : K, ‖algebraMap K L x�
         coeff_ofRatFunc_eq_zero_of_mem_openUnitDisc hKL hs_mem (not_le.mp hn)]
   let S0 : Set (AmiceRing K) := AmiceRing.ofRatFunc ''
     (RatFunc.isRegularOnOpenUnitDiscSubalgebra K L : Set (RatFunc K))
-  have hf_clos : f.1.val ∈ closure S0 := by
-    have hmem : (f.1 : AnalyticElement K) ∈ ((RatFunc.isRegularOnOpenUnitDiscSubalgebra K L).map
-        (AnalyticElement.ofRatFunc (K := K))).topologicalClosure := f.2
+  have hf_clos : f.val.val ∈ closure S0 := by
+    have hmem : (f.val : AnalyticElement K) ∈ ((RatFunc.isRegularOnOpenUnitDiscSubalgebra K L).map
+        (AnalyticElement.ofRatFunc (K := K))).topologicalClosure := f.property
     rw [← SetLike.mem_coe, Subalgebra.topologicalClosure_coe, Subalgebra.coe_map] at hmem
     exact closure_mono (by rintro _ ⟨_, ⟨r, hr, rfl⟩, rfl⟩; exact ⟨r, hr, rfl⟩)
       (image_closure_subset_closure_image AnalyticElement.isometry_toAmice.continuous
-        ⟨f.1, hmem, rfl⟩)
-  have hcart_clos : amiceCartier p f.1.val ∈ closure S0 := closure_mono
+        ⟨f.val, hmem, rfl⟩)
+  have hcart_clos : amiceCartier p f.val.val ∈ closure S0 := closure_mono
     (by rintro _ ⟨_, ⟨r, hr, rfl⟩, rfl⟩; obtain ⟨s, hs, heq⟩ := hrat r hr; exact ⟨s, hs, heq.symm⟩)
     (image_closure_subset_closure_image hcont ⟨_, hf_clos, rfl⟩)
   exact ⟨closure_mono (by rintro _ ⟨r, _, rfl⟩; exact ⟨r, rfl⟩) hcart_clos, fun n hn ↦ by
@@ -1333,7 +1342,7 @@ theorem amiceCartier_mem_closure_and_disc (hKL : ∀ x : K, ‖algebraMap K L x�
 operator maps `DiscAnalyticElement K L` into itself. -/
 noncomputable def cartier (hKL : ∀ x : K, ‖algebraMap K L x‖ = ‖x‖) (p : ℕ) [Fact p.Prime]
     (f : DiscAnalyticElement K L) : DiscAnalyticElement K L :=
-  ⟨⟨amiceCartier p f.1.val, (amiceCartier_mem_closure_and_disc hKL p f).1⟩,
+  ⟨⟨amiceCartier p f.val.val, (amiceCartier_mem_closure_and_disc hKL p f).1⟩,
     (mem_discAnalyticElement_iff hKL _).mpr (amiceCartier_mem_closure_and_disc hKL p f).2⟩
 
 /-- `toPowerSeries` intertwines `DiscAnalyticElement.cartier` with the residue-zero formal power
@@ -1342,7 +1351,7 @@ series Cartier operator `PowerSeries.cartier K p 0`. -/
     (p : ℕ) [Fact p.Prime] (f : DiscAnalyticElement K L) :
     toPowerSeries hKL (cartier hKL p f) = PowerSeries.cartier K p 0 (toPowerSeries hKL f) := by
   ext m; rw [coeff_toPowerSeries, PowerSeries.coeff_cartier, add_zero, coeff_toPowerSeries]
-  change (if 0 ≤ (m : ℤ) then f.1.val.coeff ((p : ℤ) * (m : ℤ)) else 0) = _
+  change (if 0 ≤ (m : ℤ) then f.val.val.coeff ((p : ℤ) * (m : ℤ)) else 0) = _
   rw [ite_eq_left_iff.mpr fun h ↦ (h (Int.natCast_nonneg m)).elim, ← Nat.cast_mul]; rfl
 
 /-- Uniqueness of `cartier hKL p f` via its formal power series expansion. -/
@@ -1356,7 +1365,7 @@ theorem eq_cartier_of_toPowerSeries_eq (hKL : ∀ x : K, ‖algebraMap K L x‖ 
 the Gauss norm. -/
 theorem norm_cartier_le (hKL : ∀ x : K, ‖algebraMap K L x‖ = ‖x‖) (p : ℕ) [Fact p.Prime]
     (f : DiscAnalyticElement K L) : ‖cartier hKL p f‖ ≤ ‖f‖ :=
-  norm_amiceCartier_le p f.1.val
+  norm_amiceCartier_le p f.val.val
 
 end Consequences
 

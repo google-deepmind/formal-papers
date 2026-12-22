@@ -2,6 +2,8 @@ module
 
 public import PaperLib.Analysis.Matrix.SchattenNorm
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
+public import Mathlib.Analysis.Normed.Lp.PiLp
+public import Mathlib.Data.Matrix.Composition
 
 import PaperLib.Analysis.Matrix.SchattenDuhamel
 import Mathlib.Analysis.Complex.Hadamard
@@ -9,6 +11,7 @@ import Mathlib.Analysis.MeanInequalities
 import TauCeti.Analysis.Complex.VerticalStrip.Basic
 import TauCeti.Analysis.InnerProductSpace.BlockSum
 import TauCeti.Analysis.InnerProductSpace.SingularValues
+import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
 
 /-!
@@ -20,8 +23,7 @@ Direct-sum singular value identities, finite-dimensional Riesz–Thorin complex 
 
 ## Main declarations
 
-- **Direct-sum isometry & block-diagonal singular values**:
-  `EuclideanSpace.prodLinearIsometryEquiv`, `Matrix.toEuclideanLin_fromBlocks_diag`,
+- **Block-diagonal singular values**: `Matrix.toEuclideanLin_fromBlocks_diag`,
   `Matrix.singularValues_toEuclideanLin_fromBlocks_{diag,offDiag,diag_conjTranspose,diag_comm}`,
   `TauCeti.UnitarilyInvariantSeminorm.map_fromBlocks_{diag_conjTranspose,offDiag,diag_comm}`,
   `TauCeti.UnitarilyInvariantSeminorm.map_fromBlocks_diag_le_of_kyFanSum_le`,
@@ -31,12 +33,17 @@ Direct-sum singular value identities, finite-dimensional Riesz–Thorin complex 
   `Matrix.l2_opNorm_blockDiagonal_le`.
 - **Riesz–Thorin interpolation (`(S^2, op) → S^p`, `2 ≤ p`)**:
   `Matrix.schattenNorm_linearMap_le_interp_two_l2_opNorm`.
-- **Bhatia–Kittaneh partitioned Schatten inequalities (Theorem 1.1)**: `Matrix.partitionBlock`,
+- **Bhatia–Kittaneh partitioned Schatten inequalities (Theorem 1.1)**:
   `Matrix.exists_dual_schattenNorm_one_trace_eq`,
   `Matrix.schattenNorm_rpow_block_{two_le,le_two,fin_two_le,fin_le_two}`,
   `Matrix.schattenNorm_rpow_fromBlocks_{two_le,le_two}`.
 - **Sharpness and equality witnesses**:
   `Matrix.schattenNorm_rpow_fromBlocks_{diag_witness,allOnes_witness}`.
+
+## References
+
+* Jana Hamza, Hassan Issa, *Generalized Numerical Radius Inequalities for Schatten p-Norms*,
+  arXiv:2204.02469 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -46,54 +53,7 @@ noncomputable section
 open Complex Complex.HadamardThreeLines Filter InnerProductSpace
 open scoped BigOperators ENNReal Matrix Matrix.Norms.L2Operator
 
-/-! ### 1. Direct-Sum Isometry and Block-Diagonal Singular Value Identities -/
-
-section DirectSumIsometry
-
-/-- Canonical linear isometric equivalence identifying the `L²` product
-`WithLp 2 (EuclideanSpace 𝕜 m × EuclideanSpace 𝕜 n)` with `EuclideanSpace 𝕜 (m ⊕ n)`. -/
-def EuclideanSpace.prodLinearIsometryEquiv (𝕜 m n : Type*) [RCLike 𝕜] [Fintype m] [Fintype n] :
-    WithLp 2 (EuclideanSpace 𝕜 m × EuclideanSpace 𝕜 n) ≃ₗᵢ[𝕜] EuclideanSpace 𝕜 (m ⊕ n) where
-  toFun p := WithLp.toLp 2 (Sum.elim p.fst.ofLp p.snd.ofLp)
-  invFun x := WithLp.toLp 2 (WithLp.toLp 2 (x.ofLp ∘ Sum.inl), WithLp.toLp 2 (x.ofLp ∘ Sum.inr))
-  map_add' _ _ := PiLp.ext fun i ↦ by cases i <;> rfl
-  map_smul' _ _ := PiLp.ext fun i ↦ by cases i <;> rfl
-  left_inv _ := WithLp.ofLp_injective 2 <| Prod.ext (PiLp.ext fun _ ↦ rfl) (PiLp.ext fun _ ↦ rfl)
-  right_inv _ := PiLp.ext fun i ↦ by cases i <;> rfl
-  norm_map' p := (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp <| by
-    simp [WithLp.prod_norm_sq_eq_of_L2, PiLp.norm_sq_eq_of_L2, Fintype.sum_sum_type]
-
-/-- Definitional expansion of `EuclideanSpace.prodLinearIsometryEquiv`. -/
-theorem EuclideanSpace.prodLinearIsometryEquiv_def (𝕜 m n : Type*) [RCLike 𝕜]
-    [Fintype m] [Fintype n] :
-    EuclideanSpace.prodLinearIsometryEquiv 𝕜 m n =
-      { toFun := fun p ↦ WithLp.toLp 2 (Sum.elim p.fst.ofLp p.snd.ofLp)
-        invFun := fun x ↦
-          WithLp.toLp 2 (WithLp.toLp 2 (x.ofLp ∘ Sum.inl), WithLp.toLp 2 (x.ofLp ∘ Sum.inr))
-        map_add' := fun _ _ ↦ PiLp.ext fun i ↦ by cases i <;> rfl
-        map_smul' := fun _ _ ↦ PiLp.ext fun i ↦ by cases i <;> rfl
-        left_inv := fun _ ↦ WithLp.ofLp_injective 2 <| Prod.ext (PiLp.ext fun _ ↦ rfl)
-          (PiLp.ext fun _ ↦ rfl)
-        right_inv := fun _ ↦ PiLp.ext fun i ↦ by cases i <;> rfl
-        norm_map' := fun p ↦ (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp <| by
-          simp [WithLp.prod_norm_sq_eq_of_L2, PiLp.norm_sq_eq_of_L2, Fintype.sum_sum_type] } :=
-  LinearIsometryEquiv.ext fun _ ↦ rfl
-
-/-- Application formula for `EuclideanSpace.prodLinearIsometryEquiv`. -/
-@[simp, grind =]
-theorem EuclideanSpace.prodLinearIsometryEquiv_apply {𝕜 m n : Type*} [RCLike 𝕜]
-    [Fintype m] [Fintype n] (p : WithLp 2 (EuclideanSpace 𝕜 m × EuclideanSpace 𝕜 n)) :
-    EuclideanSpace.prodLinearIsometryEquiv 𝕜 m n p =
-      WithLp.toLp 2 (Sum.elim p.fst.ofLp p.snd.ofLp) := rfl
-
-/-- Inverse application formula for `EuclideanSpace.prodLinearIsometryEquiv`. -/
-@[simp, grind =]
-theorem EuclideanSpace.prodLinearIsometryEquiv_symm_apply {𝕜 m n : Type*} [RCLike 𝕜]
-    [Fintype m] [Fintype n] (x : EuclideanSpace 𝕜 (m ⊕ n)) :
-    (EuclideanSpace.prodLinearIsometryEquiv 𝕜 m n).symm x =
-      WithLp.toLp 2 (WithLp.toLp 2 (x.ofLp ∘ Sum.inl), WithLp.toLp 2 (x.ofLp ∘ Sum.inr)) := rfl
-
-end DirectSumIsometry
+/-! ### 1. Block-Diagonal Singular Value Identities -/
 
 namespace Matrix
 
@@ -101,18 +61,19 @@ section BlockDiagonalSV
 
 variable {𝕜 m₁ m₂ n₁ n₂ : Type*} [RCLike 𝕜] [Fintype m₁] [Fintype m₂] [Fintype n₁] [Fintype n₂]
 
-/-- Under `EuclideanSpace.prodLinearIsometryEquiv`, a block-diagonal matrix `fromBlocks A 0 0 B`
-induces the `L²` orthogonal direct sum `(A.toEuclideanLin.prodMap B.toEuclideanLin).withLpMap 2`. -/
+/-- Under `PiLp.sumPiLpEquivProdLpPiLp`, a block-diagonal matrix `fromBlocks A 0 0 B` induces the
+`L²` orthogonal direct sum `(A.toEuclideanLin.prodMap B.toEuclideanLin).withLpMap 2`. -/
 theorem toEuclideanLin_fromBlocks_diag [DecidableEq n₁] [DecidableEq n₂]
     (A : Matrix m₁ n₁ 𝕜) (B : Matrix m₂ n₂ 𝕜) :
     (fromBlocks A 0 0 B).toEuclideanLin =
-      (EuclideanSpace.prodLinearIsometryEquiv 𝕜 m₁ m₂ :
-          WithLp 2 (EuclideanSpace 𝕜 m₁ × EuclideanSpace 𝕜 m₂) →ₗ[𝕜] EuclideanSpace 𝕜 (m₁ ⊕ m₂)) ∘ₗ
+      ((PiLp.sumPiLpEquivProdLpPiLp (𝕜 := 𝕜) 2 (fun _ : m₁ ⊕ m₂ ↦ 𝕜)).symm :
+          WithLp 2 (EuclideanSpace 𝕜 m₁ × EuclideanSpace 𝕜 m₂) →ₗ[𝕜]
+            EuclideanSpace 𝕜 (m₁ ⊕ m₂)) ∘ₗ
         ((A.toEuclideanLin.prodMap B.toEuclideanLin).withLpMap 2) ∘ₗ
-        ((EuclideanSpace.prodLinearIsometryEquiv 𝕜 n₁ n₂).symm :
+        ((PiLp.sumPiLpEquivProdLpPiLp (𝕜 := 𝕜) 2 (fun _ : n₁ ⊕ n₂ ↦ 𝕜)) :
           EuclideanSpace 𝕜 (n₁ ⊕ n₂) →ₗ[𝕜]
             WithLp 2 (EuclideanSpace 𝕜 n₁ × EuclideanSpace 𝕜 n₂)) := by
-  ext x i; cases i <;> simp [toLpLin_apply, fromBlocks_mulVec, WithLp.map]
+  ext x i; cases i <;> simp [toLpLin_apply, fromBlocks_mulVec, WithLp.map, Function.comp_def]
 
 /-- The singular values of `fromBlocks A 0 0 B` agree with those of the orthogonal direct sum
 of the linear maps induced by `A` and `B`. -/
@@ -210,10 +171,10 @@ theorem map_fromBlocks_diag_le_of_kyFanSum_le {n₁ n₂ : Type*}
     (hB : ∀ k, B.toEuclideanLin.kyFanSum k ≤ D.toEuclideanLin.kyFanSum k) :
     N (Matrix.fromBlocks A 0 0 B).toEuclideanLin ≤
       N (Matrix.fromBlocks C 0 0 D).toEuclideanLin := by
-  let N' := arrowCongr (EuclideanSpace.prodLinearIsometryEquiv 𝕜 n₁ n₂).symm
-    (EuclideanSpace.prodLinearIsometryEquiv 𝕜 m₁ m₂).symm N
-  simpa only [N', arrowCongr_apply, LinearIsometryEquiv.symm_symm,
-    ← Matrix.toEuclideanLin_fromBlocks_diag] using N'.map_prodMap_withLpMap_le hA hB
+  let N' := arrowCongr (PiLp.sumPiLpEquivProdLpPiLp (𝕜 := 𝕜) 2 (fun _ : n₁ ⊕ n₂ ↦ 𝕜))
+    (PiLp.sumPiLpEquivProdLpPiLp (𝕜 := 𝕜) 2 (fun _ : m₁ ⊕ m₂ ↦ 𝕜)) N
+  simpa only [N', arrowCongr_apply, ← Matrix.toEuclideanLin_fromBlocks_diag] using
+    N'.map_prodMap_withLpMap_le hA hB
 
 end TauCeti.UnitarilyInvariantSeminorm
 
@@ -352,8 +313,9 @@ private lemma ncard_singularValues_blockDiagonal [Fintype o] [DecidableEq o]
   let e : Module.End.eigenspace (LinearMap.adjoint T ∘ₗ T) μ ≃ₗ[𝕜]
       Π k : o, Module.End.eigenspace
         (LinearMap.adjoint (B k).toEuclideanLin ∘ₗ (B k).toEuclideanLin) μ :=
-    { toFun := fun x k ↦ ⟨WithLp.toLp 2 (fun b ↦ x.1 (b, k)), (hmem x.1).mp x.2 k⟩
-      invFun := fun y ↦ ⟨WithLp.toLp 2 (fun bk ↦ (y bk.2).1 bk.1), (hmem _).mpr fun k ↦ (y k).2⟩
+    { toFun := fun x k ↦ ⟨WithLp.toLp 2 (fun b ↦ x.val (b, k)), (hmem x.val).mp x.property k⟩
+      invFun := fun y ↦ ⟨WithLp.toLp 2 (fun bk ↦ (y bk.2).val bk.1), (hmem _).mpr fun k ↦
+          (y k).property⟩
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl
       left_inv := fun _ ↦ Subtype.ext (PiLp.ext fun ⟨_, _⟩ ↦ rfl)
       right_inv := fun _ ↦ funext fun _ ↦ Subtype.ext (PiLp.ext fun _ ↦ rfl) }
@@ -761,26 +723,6 @@ end RieszThorin
 
 /-! ### 3. Bhatia–Kittaneh Schatten-Norm Partition Inequalities -/
 
-section PartitionBlock
-
-variable {α ι₁ ι₂ m n : Type*}
-
-/-- Extract the `(i, j)`-th `m × n` block from a block-partitioned matrix
-`T : Matrix (ι₁ × m) (ι₂ × n) α`. -/
-def partitionBlock (T : Matrix (ι₁ × m) (ι₂ × n) α) (i : ι₁) (j : ι₂) : Matrix m n α :=
-  Matrix.of fun a b ↦ T (i, a) (j, b)
-
-/-- Definitional expansion of `Matrix.partitionBlock`. -/
-theorem partitionBlock_def (T : Matrix (ι₁ × m) (ι₂ × n) α) (i : ι₁) (j : ι₂) :
-    partitionBlock T i j = Matrix.of fun a b ↦ T (i, a) (j, b) := rfl
-
-/-- Entrywise evaluation of `Matrix.partitionBlock`. -/
-@[simp, grind =]
-theorem partitionBlock_apply (T : Matrix (ι₁ × m) (ι₂ × n) α) (i : ι₁) (j : ι₂) (a : m) (b : n) :
-    partitionBlock T i j a b = T (i, a) (j, b) := rfl
-
-end PartitionBlock
-
 section DualWitness
 
 variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n]
@@ -908,9 +850,9 @@ theorem exists_dual_schattenNorm_one_trace_eq [DecidableEq m] {p q : ℝ}
       · have hiF : (i : ℕ) < dF := lt_of_not_ge fun h ↦ hσ (T.singularValues_of_finrank_le_right h)
         rw [show T (v i) = (T.singularValues i : ℂ) • w ⟨i, hiF⟩ from by
             rw [T.apply_rightSingularBasis i, ← hw i ⟨i, hiF⟩ rfl hσ]; rfl,
-          map_smul, hB_apply ⟨i, hiF⟩, dite_eq_left i.2, smul_smul, inner_smul_right,
+          map_smul, hB_apply ⟨i, hiF⟩, dite_eq_left i.isLt, smul_smul, inner_smul_right,
           orthonormal_iff_ite.mp v.orthonormal i i, ite_eq_left rfl, mul_one]
-        dsimp [c]; rw [ite_eq_left i.2, ← Complex.ofReal_mul]; congr 1
+        dsimp [c]; rw [ite_eq_left i.isLt, ← Complex.ofReal_mul]; congr 1
         have hσpos := lt_of_le_of_ne (T.singularValues_nonneg _) (Ne.symm hσ)
         rw [Real.div_rpow hσpos.le hS_A.le, ← mul_div_assoc,
           mul_comm (T.singularValues i) _, ← Real.rpow_add_one hσpos.ne' (p - 1)]; ring_nf,
@@ -922,70 +864,35 @@ end DualWitness
 
 section PartitionedInequalities
 
-private lemma l2_opNorm_submatrix_le {c d a b : Type*}
-    [Fintype c] [Fintype d] [DecidableEq d] [Fintype a] [Fintype b] [DecidableEq b]
-    (M : Matrix c d ℂ) (rowEmb : a → c) (colEmb : b → d)
-    (hrow : Function.Injective rowEmb) (hcol : Function.Injective colEmb) :
-    ‖M.submatrix rowEmb colEmb‖ ≤ ‖M‖ := by
-  classical
-  rw [l2_opNorm_def]; refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg M) fun x ↦ ?_
-  let x' : EuclideanSpace ℂ d := WithLp.toLp 2 fun j ↦ ∑ k : b, if colEmb k = j then x k else 0
-  have hx' : ‖x'‖ = ‖x‖ := (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp <| by
-    simp only [x', PiLp.norm_sq_eq_of_L2]
-    simp_rw [fun j : d ↦ show ‖∑ k : b, if colEmb k = j then x.ofLp k else 0‖ ^ 2 =
-        ∑ k : b, if colEmb k = j then ‖x.ofLp k‖ ^ 2 else 0 from by
-      by_cases hj : ∃ k : b, colEmb k = j
-      · obtain ⟨k₀, hk₀⟩ := hj
-        rw [Finset.sum_eq_single k₀ (fun _ _ hk ↦ ite_eq_right
-              fun h ↦ hk (hcol (h.trans hk₀.symm))) (by simp),
-          Finset.sum_eq_single k₀ (fun _ _ hk ↦ ite_eq_right
-              fun h ↦ hk (hcol (h.trans hk₀.symm))) (by simp), ite_eq_left hk₀, ite_eq_left hk₀]
-      · push Not at hj; simp [hj]]
-    rw [Finset.sum_comm]; exact Finset.sum_congr rfl fun _ _ ↦ by simp
-  have hx_bd : ‖M.toEuclideanLin x'‖ ≤ ‖M‖ * ‖x‖ := by
-    rw [← hx', l2_opNorm_def]
-    exact ((toEuclideanLin.trans LinearMap.toContinuousLinearMap) M).le_opNorm x'
-  refine le_trans ((sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_) hx_bd
-  simp only [PiLp.norm_sq_eq_of_L2]
-  calc ∑ i : a, ‖((M.submatrix rowEmb colEmb).toEuclideanLin x) i‖ ^ 2
-      = ∑ i : a, ‖(M.toEuclideanLin x') (rowEmb i)‖ ^ 2 := Finset.sum_congr rfl fun i _ ↦ by
-        congr 2; simp only [toLpLin_apply, mulVec, dotProduct, submatrix_apply, x', mul_ite,
-          mul_zero, Finset.mul_sum]; rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun k _ ↦ ?_
-        rw [Finset.sum_eq_single (colEmb k) (fun _ _ hj ↦ by simp [hj.symm]) (by simp)]; simp
-    _ = ∑ j ∈ Finset.univ.image rowEmb, ‖(M.toEuclideanLin x').ofLp j‖ ^ 2 :=
-        (Finset.sum_image (f := fun j ↦ ‖(M.toEuclideanLin x').ofLp j‖ ^ 2)
-          (fun _ _ _ _ h ↦ hrow h)).symm
-    _ ≤ ∑ j : c, ‖(M.toEuclideanLin x') j‖ ^ 2 :=
-        Finset.sum_le_univ_sum_of_nonneg fun _ ↦ sq_nonneg _
-
 private lemma l2_opNorm_le_sqrt_card_mul_block_bound {κ₁ κ₂ a b : Type*}
     [Fintype κ₁] [Fintype κ₂] [Fintype a] [Fintype b] [DecidableEq κ₂] [DecidableEq b]
     (K : Matrix (κ₁ × a) (κ₂ × b) ℂ) {C : ℝ} (hC : 0 ≤ C)
-    (hK : ∀ i j, ‖partitionBlock K i j‖ ≤ C) :
+    (hK : ∀ i j, ‖(comp κ₁ κ₂ a b ℂ).symm K i j‖ ≤ C) :
     ‖K‖ ≤ Real.sqrt (Fintype.card κ₁ * Fintype.card κ₂) * C := by
   rw [l2_opNorm_def]; refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun x ↦
     (sq_le_sq₀ (norm_nonneg _) (by positivity)).mp ?_
   let xj : κ₂ → EuclideanSpace ℂ b := fun j ↦ WithLp.toLp 2 fun r ↦ x (j, r)
+  let Kb := (comp κ₁ κ₂ a b ℂ).symm K
   have hsq : ‖K.toEuclideanLin x‖ ^ 2 ≤ (Fintype.card κ₁ * Fintype.card κ₂ : ℝ) *
       (C * ‖x‖) ^ 2 := by
     simp only [PiLp.norm_sq_eq_of_L2, Fintype.sum_prod_type]
     calc ∑ i : κ₁, ∑ r : a, ‖(K.toEuclideanLin x) (i, r)‖ ^ 2
-        = ∑ i : κ₁, ∑ r : a, ‖∑ j : κ₂, ((partitionBlock K i j).toEuclideanLin (xj j)) r‖ ^ 2 :=
+        = ∑ i : κ₁, ∑ r : a, ‖∑ j : κ₂, ((Kb i j).toEuclideanLin (xj j)) r‖ ^ 2 :=
           Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by
-            simp [toLpLin_apply, mulVec, dotProduct, Fintype.sum_prod_type, xj]
+            simp [Kb, toLpLin_apply, mulVec, dotProduct, Fintype.sum_prod_type, xj]
       _ ≤ ∑ i : κ₁, ∑ r : a, (Fintype.card κ₂ : ℝ) *
-            ∑ j : κ₂, ‖((partitionBlock K i j).toEuclideanLin (xj j)) r‖ ^ 2 :=
+            ∑ j : κ₂, ‖((Kb i j).toEuclideanLin (xj j)) r‖ ^ 2 :=
           Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun r _ ↦
             (pow_le_pow_left₀ (norm_nonneg _) (norm_sum_le _ _) 2).trans <| by
               simpa using sq_sum_le_card_mul_sum_sq (s := (Finset.univ : Finset κ₂))
-                (f := fun j ↦ ‖((partitionBlock K i j).toEuclideanLin (xj j)) r‖)
+                (f := fun j ↦ ‖((Kb i j).toEuclideanLin (xj j)) r‖)
       _ = (Fintype.card κ₂ : ℝ) *
-            ∑ i : κ₁, ∑ j : κ₂, ‖(partitionBlock K i j).toEuclideanLin (xj j)‖ ^ 2 := by
+            ∑ i : κ₁, ∑ j : κ₂, ‖(Kb i j).toEuclideanLin (xj j)‖ ^ 2 := by
           rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun _ _ ↦ ?_
           rw [← Finset.mul_sum]; congr 1; rw [Finset.sum_comm]; simp [PiLp.norm_sq_eq_of_L2]
       _ ≤ (Fintype.card κ₂ : ℝ) * ∑ i : κ₁, ∑ j : κ₂, (C * ‖xj j‖) ^ 2 :=
           mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun j _ ↦
-            pow_le_pow_left₀ (norm_nonneg _) (((partitionBlock K i j).l2_opNorm_mulVec (xj j)).trans
+            pow_le_pow_left₀ (norm_nonneg _) (((Kb i j).l2_opNorm_mulVec (xj j)).trans
               (mul_le_mul_of_nonneg_right (hK i j) (norm_nonneg _))) 2) (Nat.cast_nonneg _)
       _ = (Fintype.card κ₁ * Fintype.card κ₂ : ℝ) * (C * ‖x‖) ^ 2 := by
           simp only [mul_pow, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← Finset.mul_sum,
@@ -995,7 +902,7 @@ private lemma l2_opNorm_le_sqrt_card_mul_block_bound {κ₁ κ₂ a b : Type*}
 
 private def blockLiftLM (ι₁ ι₂ m n : Type*) [DecidableEq ι₁] [DecidableEq ι₂] :
     Matrix (ι₁ × m) (ι₂ × n) ℂ →ₗ[ℂ] Matrix (m × (ι₁ × ι₂)) (n × (ι₁ × ι₂)) ℂ where
-  toFun T := blockDiagonal fun p : ι₁ × ι₂ ↦ partitionBlock T p.1 p.2
+  toFun T := blockDiagonal fun p : ι₁ × ι₂ ↦ (comp ι₁ ι₂ m n ℂ).symm T p.1 p.2
   map_add' _ _ := by
     ext ⟨_, ⟨_, _⟩⟩ ⟨_, ⟨_, _⟩⟩; simp [blockDiagonal_apply]; split_ifs <;> simp
   map_smul' _ _ := by
@@ -1010,7 +917,8 @@ private lemma blockCollapseLM_blockLiftLM {ι₁ ι₂ m n : Type*} [DecidableEq
     (T : Matrix (ι₁ × m) (ι₂ × n) ℂ) :
     blockCollapseLM ι₁ ι₂ m n (blockLiftLM ι₁ ι₂ m n T) = T := by
   ext ⟨i, a⟩ ⟨j, b⟩
-  change (blockDiagonal fun p : ι₁ × ι₂ ↦ partitionBlock T p.1 p.2) (a, (i, j)) (b, (i, j)) = _
+  change (blockDiagonal fun p : ι₁ × ι₂ ↦ (comp ι₁ ι₂ m n ℂ).symm T p.1 p.2) (a, (i, j))
+      (b, (i, j)) = _
   simp
 
 private lemma schattenNorm_reindex {m₁ m₂ n₁ n₂ : Type*}
@@ -1023,7 +931,7 @@ private lemma schattenNorm_reindex {m₁ m₂ n₁ n₂ : Type*}
       A.toEuclideanLin.singularValues := by
     rw [show (Matrix.reindex e₁ e₂ A).toEuclideanLin =
         (L₁ : _ →ₗ[ℂ] _) ∘ₗ A.toEuclideanLin ∘ₗ (L₂.symm : _ →ₗ[ℂ] _) from by
-      ext x i; simp only [L₁, L₂, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      ext x i; simp only [L₁, L₂, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         LinearIsometryEquiv.piLpCongrLeft_symm, toLpLin_apply, mulVec, dotProduct, reindex_apply,
         submatrix_apply]
       change (∑ j, A (e₁.symm i) (e₂.symm j) * x.ofLp j) = ∑ j, A (e₁.symm i) j * x.ofLp (e₂ j)
@@ -1041,7 +949,7 @@ private def blockEmbedMat {ι₁ ι₂ m n : Type*} [DecidableEq ι₁] [Decidab
 
 private def sliceProdEquiv {ι a : Type*} [DecidableEq ι] (i : ι) :
     a ⊕ ({i' : ι // i' ≠ i} × a) ≃ ι × a where
-  toFun := Sum.elim (fun x ↦ (i, x)) (fun p ↦ (p.1.1, p.2))
+  toFun := Sum.elim (fun x ↦ (i, x)) (fun p ↦ (p.1.val, p.2))
   invFun p := if h : p.1 = i then .inl p.2 else .inr (⟨p.1, h⟩, p.2)
   left_inv x := by rcases x with x | ⟨⟨_, hi'⟩, x⟩ <;> simp [*]
   right_inv x := by rcases x with ⟨_, _⟩; dsimp; split_ifs with h <;> simp [h]
@@ -1060,7 +968,8 @@ private lemma schattenNorm_blockEmbedMat {ι₁ ι₂ m n : Type*} [Fintype ι�
 
 private lemma trace_blockTransposeMul {ι₁ ι₂ m n : Type*} [Fintype ι₁] [Fintype ι₂]
     [Fintype m] [Fintype n] (W : Matrix (ι₂ × n) (ι₁ × m) ℂ) (T : Matrix (ι₁ × m) (ι₂ × n) ℂ) :
-    (W * T).trace = ∑ i : ι₁, ∑ j : ι₂, (partitionBlock W j i * partitionBlock T i j).trace := by
+    (W * T).trace = ∑ i : ι₁, ∑ j : ι₂,
+      ((comp ι₂ ι₁ n m ℂ).symm W j i * (comp ι₁ ι₂ m n ℂ).symm T i j).trace := by
   simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Fintype.sum_prod_type]
   rw [Finset.sum_comm, Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm, Finset.sum_comm]
   exact Finset.sum_congr rfl fun _ _ ↦ by rw [Finset.sum_comm]; rfl
@@ -1077,21 +986,23 @@ theorem schattenNorm_rpow_block_two_le {ι₁ ι₂ m n : Type*}
     [Fintype ι₁] [Fintype ι₂] [DecidableEq ι₂] [Fintype m] [Fintype n] [DecidableEq n]
     {p : ℝ} (hp : 2 ≤ p) (T : Matrix (ι₁ × m) (ι₂ × n) ℂ) :
     (Fintype.card ι₁ * Fintype.card ι₂ : ℝ) ^ (1 - p / 2) * schattenNorm p T ^ p ≤
-        ∑ i : ι₁, ∑ j : ι₂, schattenNorm p (partitionBlock T i j) ^ p ∧
-      ∑ i : ι₁, ∑ j : ι₂, schattenNorm p (partitionBlock T i j) ^ p ≤ schattenNorm p T ^ p := by
+        ∑ i : ι₁, ∑ j : ι₂, schattenNorm p ((comp ι₁ ι₂ m n ℂ).symm T i j) ^ p ∧
+      ∑ i : ι₁, ∑ j : ι₂, schattenNorm p ((comp ι₁ ι₂ m n ℂ).symm T i j) ^ p ≤
+        schattenNorm p T ^ p := by
   classical
   have hp0 : 0 < p := lt_of_lt_of_le (by norm_num) hp
   let Ψ := blockLiftLM ι₁ ι₂ m n; let Θ := blockCollapseLM ι₁ ι₂ m n
   have hΨ_2 (X : Matrix (ι₁ × m) (ι₂ × n) ℂ) : schattenNorm 2 (Ψ X) ≤ 1 * schattenNorm 2 X := by
     rw [one_mul]; refine (sq_le_sq₀ (schattenNorm_nonneg 2 _) (schattenNorm_nonneg 2 _)).mp ?_
     have hsq (r : ℝ) : r ^ (2 : ℕ) = r ^ (2 : ℝ) := (Real.rpow_natCast r 2).symm
-    change schattenNorm 2 (blockDiagonal fun p : ι₁ × ι₂ ↦ partitionBlock X p.1 p.2) ^ (2 : ℕ) ≤ _
+    change schattenNorm 2
+      (blockDiagonal fun p : ι₁ × ι₂ ↦ (comp ι₁ ι₂ m n ℂ).symm X p.1 p.2) ^ (2 : ℕ) ≤ _
     rw [hsq, schattenNorm_rpow_blockDiagonal (by norm_num), schattenNorm_two_sq_eq_sum_norm_sq]
-    simp_rw [← hsq, schattenNorm_two_sq_eq_sum_norm_sq, partitionBlock_apply, Fintype.sum_prod_type]
+    simp_rw [← hsq, schattenNorm_two_sq_eq_sum_norm_sq, comp_symm_apply, Fintype.sum_prod_type]
     exact le_of_eq (Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm)
   have hΨ_inf (X : Matrix (ι₁ × m) (ι₂ × n) ℂ) : ‖Ψ X‖ ≤ 1 * ‖X‖ := by
     rw [one_mul]; exact l2_opNorm_blockDiagonal_le _ (norm_nonneg X) fun ij ↦
-      l2_opNorm_submatrix_le X (fun a ↦ (ij.1, a)) (fun b ↦ (ij.2, b))
+      l2_opNorm_submatrix_le X (e := fun a ↦ (ij.1, a)) (f := fun b ↦ (ij.2, b))
         (fun _ _ h ↦ (Prod.ext_iff.mp h).2) (fun _ _ h ↦ (Prod.ext_iff.mp h).2)
   have hΘ_2 (M : Matrix (m × (ι₁ × ι₂)) (n × (ι₁ × ι₂)) ℂ) :
       schattenNorm 2 (Θ M) ≤ 1 * schattenNorm 2 M := by
@@ -1108,14 +1019,14 @@ theorem schattenNorm_rpow_block_two_le {ι₁ ι₂ m n : Type*}
   have hΘ_inf (M : Matrix (m × (ι₁ × ι₂)) (n × (ι₁ × ι₂)) ℂ) :
       ‖Θ M‖ ≤ Real.sqrt (Fintype.card ι₁ * Fintype.card ι₂) * ‖M‖ :=
     l2_opNorm_le_sqrt_card_mul_block_bound (Θ M) (norm_nonneg M) fun i j ↦
-      l2_opNorm_submatrix_le M (fun a ↦ (a, (i, j))) (fun b ↦ (b, (i, j)))
+      l2_opNorm_submatrix_le M (e := fun a ↦ (a, (i, j))) (f := fun b ↦ (b, (i, j)))
         (fun _ _ h ↦ (Prod.ext_iff.mp h).1) (fun _ _ h ↦ (Prod.ext_iff.mp h).1)
   refine ⟨?_, ?_⟩
   · rcases Nat.eq_zero_or_pos (Fintype.card ι₁ * Fintype.card ι₂) with hzero | hpos
     · have hT0 : T = 0 := by rcases Nat.mul_eq_zero.mp hzero with h1 | h2 <;>
         [have := Fintype.card_eq_zero_iff.mp h1; have := Fintype.card_eq_zero_iff.mp h2] <;>
         exact Subsingleton.elim T 0
-      subst hT0; simp [hp0, Real.zero_rpow hp0.ne', show ∀ i j, partitionBlock
+      subst hT0; simp [hp0, Real.zero_rpow hp0.ne', show ∀ i j, (comp ι₁ ι₂ m n ℂ).symm
         (0 : Matrix (ι₁ × m) (ι₂ × n) ℂ) i j = 0 from fun _ _ ↦ rfl]
     · have hcard : 0 < (Fintype.card ι₁ * Fintype.card ι₂ : ℝ) := by exact_mod_cast hpos
       have hrt := schattenNorm_linearMap_le_interp_two_l2_opNorm Θ zero_le_one
@@ -1124,7 +1035,7 @@ theorem schattenNorm_rpow_block_two_le {ι₁ ι₂ m n : Type*}
       have hrpow := Real.rpow_le_rpow (schattenNorm_nonneg p _) hrt hp0.le
       rw [Real.mul_rpow (Real.rpow_nonneg (Real.sqrt_nonneg _) _) (schattenNorm_nonneg p _),
         ← Real.rpow_mul (Real.sqrt_nonneg _), Real.sqrt_eq_rpow, ← Real.rpow_mul hcard.le,
-        show Ψ T = blockDiagonal fun ij : ι₁ × ι₂ ↦ partitionBlock T ij.1 ij.2 from rfl,
+        show Ψ T = blockDiagonal fun ij : ι₁ × ι₂ ↦ (comp ι₁ ι₂ m n ℂ).symm T ij.1 ij.2 from rfl,
         schattenNorm_rpow_blockDiagonal hp0, Fintype.sum_prod_type,
         show (1 / 2 : ℝ) * ((1 - 2 / p) * p) = p / 2 - 1 by field_simp [hp0.ne']] at hrpow
       have hmul := mul_le_mul_of_nonneg_left hrpow (Real.rpow_nonneg hcard.le (1 - p / 2))
@@ -1134,8 +1045,8 @@ theorem schattenNorm_rpow_block_two_le {ι₁ ι₂ m n : Type*}
       hΨ_2 hΨ_inf hp T
     simp only [Real.one_rpow, one_mul] at hrt
     have hrpow := Real.rpow_le_rpow (schattenNorm_nonneg p _) hrt hp0.le
-    change schattenNorm p (blockDiagonal fun ij : ι₁ × ι₂ ↦ partitionBlock T ij.1 ij.2) ^ p ≤ _
-      at hrpow
+    change schattenNorm p
+      (blockDiagonal fun ij : ι₁ × ι₂ ↦ (comp ι₁ ι₂ m n ℂ).symm T ij.1 ij.2) ^ p ≤ _ at hrpow
     rwa [schattenNorm_rpow_blockDiagonal hp0, Fintype.sum_prod_type] at hrpow
 
 /-- **Bhatia–Kittaneh norm-partition inequalities for `1 ≤ p ≤ 2` (Theorem 1.1, eq. 4).**
@@ -1145,11 +1056,13 @@ For any partitioned matrix `T : Matrix (ι₁ × m) (ι₂ × n) ℂ` over finit
 theorem schattenNorm_rpow_block_le_two {ι₁ ι₂ m n : Type*}
     [Fintype ι₁] [Fintype ι₂] [DecidableEq ι₂] [Fintype m] [Fintype n] [DecidableEq n]
     {p : ℝ} (hp1 : 1 ≤ p) (hp2 : p ≤ 2) (T : Matrix (ι₁ × m) (ι₂ × n) ℂ) :
-    schattenNorm p T ^ p ≤ ∑ i : ι₁, ∑ j : ι₂, schattenNorm p (partitionBlock T i j) ^ p ∧
-      ∑ i : ι₁, ∑ j : ι₂, schattenNorm p (partitionBlock T i j) ^ p ≤
+    schattenNorm p T ^ p ≤
+        ∑ i : ι₁, ∑ j : ι₂, schattenNorm p ((comp ι₁ ι₂ m n ℂ).symm T i j) ^ p ∧
+      ∑ i : ι₁, ∑ j : ι₂, schattenNorm p ((comp ι₁ ι₂ m n ℂ).symm T i j) ^ p ≤
         (Fintype.card ι₁ * Fintype.card ι₂ : ℝ) ^ (1 - p / 2) * schattenNorm p T ^ p := by
+  let Tb := (comp ι₁ ι₂ m n ℂ).symm T
   rcases eq_or_lt_of_le hp2 with rfl | hp_lt
-  · simp_rw [Real.rpow_two, schattenNorm_two_sq_eq_sum_norm_sq, partitionBlock_apply,
+  · simp_rw [Real.rpow_two, schattenNorm_two_sq_eq_sum_norm_sq, comp_symm_apply,
       Fintype.sum_prod_type]
     have hcomm : ∑ x : ι₁, ∑ x_1 : ι₂, ∑ a : m, ∑ b : n, ‖T (x, a) (x_1, b)‖ ^ 2 =
         ∑ x : ι₁, ∑ a : m, ∑ x_1 : ι₂, ∑ b : n, ‖T (x, a) (x_1, b)‖ ^ 2 :=
@@ -1157,33 +1070,33 @@ theorem schattenNorm_rpow_block_le_two {ι₁ ι₂ m n : Type*}
     rw [hcomm]; norm_num
   classical
   rcases eq_or_lt_of_le hp1 with rfl | hp_gt
-  · have hlower : schattenNorm 1 T ≤ ∑ i : ι₁, ∑ j : ι₂, schattenNorm 1 (partitionBlock T i j) := by
-      nth_rw 1 [show T = ∑ i : ι₁, ∑ j : ι₂, blockEmbedMat i j (partitionBlock T i j) from by
-        ext ⟨i', _⟩ ⟨j', _⟩; simp only [Matrix.sum_apply, blockEmbedMat, Matrix.of_apply,
-          partitionBlock_apply]
+  · have hlower : schattenNorm 1 T ≤ ∑ i : ι₁, ∑ j : ι₂, schattenNorm 1 (Tb i j) := by
+      nth_rw 1 [show T = ∑ i : ι₁, ∑ j : ι₂, blockEmbedMat i j (Tb i j) from by
+        ext ⟨i', _⟩ ⟨j', _⟩; simp only [Matrix.sum_apply, blockEmbedMat, Matrix.of_apply, Tb,
+          comp_symm_apply]
         rw [Finset.sum_eq_single i' (fun _ _ h ↦ Finset.sum_eq_zero fun _ _ ↦ by simp [h.symm])
           (by simp), Finset.sum_eq_single j' (fun _ _ h ↦ by simp [h.symm]) (by simp)]; simp]
       exact (schattenNorm_one_sum_le _ _).trans (Finset.sum_le_sum fun _ _ ↦
         (schattenNorm_one_sum_le _ _).trans (Finset.sum_le_sum fun _ _ ↦
           (schattenNorm_blockEmbedMat zero_lt_one _ _ _).le))
     choose U hU_norm hU_tr using fun i : ι₁ ↦ fun j : ι₂ ↦
-      exists_l2_opNorm_le_one_trace_eq (partitionBlock T i j)
-    let V : Matrix (ι₂ × n) (ι₁ × m) ℂ := Matrix.of fun jb ia ↦ U ia.1 jb.1 jb.2 ia.2
-    have hupper : ∑ i : ι₁, ∑ j : ι₂, schattenNorm 1 (partitionBlock T i j) ≤
+      exists_l2_opNorm_le_one_trace_eq (Tb i j)
+    let V : Matrix (ι₂ × n) (ι₁ × m) ℂ := comp ι₂ ι₁ n m ℂ fun j i ↦ U i j
+    have hV_blk (j : ι₂) (i : ι₁) : (comp ι₂ ι₁ n m ℂ).symm V j i = U i j := by ext; rfl
+    have hupper : ∑ i : ι₁, ∑ j : ι₂, schattenNorm 1 (Tb i j) ≤
         (Fintype.card ι₁ * Fintype.card ι₂ : ℝ) ^ (1 - (1 : ℝ) / 2) * schattenNorm 1 T := calc
-      ∑ i : ι₁, ∑ j : ι₂, schattenNorm 1 (partitionBlock T i j) = ‖(V * T).trace‖ := by
-        rw [trace_blockTransposeMul, show (∑ i : ι₁, ∑ j : ι₂, (partitionBlock V j i *
-            partitionBlock T i j).trace) = (∑ i : ι₁, ∑ j : ι₂,
-              schattenNorm 1 (partitionBlock T i j) : ℂ) from by
-          simp only [show ∀ j i, partitionBlock V j i = U i j from fun _ _ ↦ by ext; rfl, hU_tr]]
-        simp only [← Complex.ofReal_sum, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg
-          (Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ schattenNorm_nonneg 1 _)]
+      ∑ i : ι₁, ∑ j : ι₂, schattenNorm 1 (Tb i j) = ‖(V * T).trace‖ := by
+        rw [trace_blockTransposeMul, show (∑ i : ι₁, ∑ j : ι₂, ((comp ι₂ ι₁ n m ℂ).symm V j i *
+            Tb i j).trace) = (∑ i : ι₁, ∑ j : ι₂, schattenNorm 1 (Tb i j) : ℂ) from by
+          simp only [hV_blk, hU_tr]]
+        simp only [← Complex.ofReal_sum, Complex.norm_real, Real.norm_eq_abs]
+        exact (abs_of_nonneg (Finset.sum_nonneg fun _ _ ↦
+          Finset.sum_nonneg fun _ _ ↦ schattenNorm_nonneg 1 _)).symm
       _ ≤ schattenNorm 1 (V * T) := norm_trace_le_schattenNorm_one _
       _ ≤ ‖V‖ * schattenNorm 1 T := schattenNorm_mul_le_l2_opNorm_mul zero_lt_one _ _
       _ ≤ (Real.sqrt (Fintype.card ι₂ * Fintype.card ι₁) * 1) * schattenNorm 1 T :=
           mul_le_mul_of_nonneg_right (l2_opNorm_le_sqrt_card_mul_block_bound V zero_le_one
-            fun j i ↦ by rw [show partitionBlock V j i = U i j by ext; rfl]; exact hU_norm i j)
-            (schattenNorm_nonneg 1 T)
+            fun j i ↦ by rw [hV_blk]; exact hU_norm i j) (schattenNorm_nonneg 1 T)
       _ = (Fintype.card ι₁ * Fintype.card ι₂ : ℝ) ^ (1 - (1 : ℝ) / 2) * schattenNorm 1 T := by
           rw [mul_one, mul_comm (Fintype.card ι₂ : ℝ), Real.sqrt_eq_rpow]; norm_num
     simpa only [Real.rpow_one] using ⟨hlower, hupper⟩
@@ -1192,31 +1105,30 @@ theorem schattenNorm_rpow_block_le_two {ι₁ ι₂ m n : Type*}
     dsimp only [q]; have hp1' : p - 1 ≠ 0 := by linarith
     rw [inv_div]; field_simp [hp0.ne', hp1']; ring⟩
   have hq2 : 2 ≤ q := by dsimp only [q]; rw [le_div_iff₀ (by linarith)]; linarith
-  have hq0 := hpq.symm.pos; set S := ∑ i : ι₁, ∑ j : ι₂, schattenNorm p (partitionBlock T i j) ^ p
+  have hq0 := hpq.symm.pos; set S := ∑ i : ι₁, ∑ j : ι₂, schattenNorm p (Tb i j) ^ p
   have hS_nn : 0 ≤ S := Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦
     Real.rpow_nonneg (schattenNorm_nonneg p _) _
   have hlower : schattenNorm p T ^ p ≤ S := by
     obtain ⟨W, hW_norm, hW_tr⟩ := exists_dual_schattenNorm_one_trace_eq hpq T
+    let Wb := (comp ι₂ ι₁ n m ℂ).symm W
     have hnorm_T : schattenNorm p T ≤ (∑ i : ι₁, ∑ j : ι₂,
-        schattenNorm q (partitionBlock W j i) ^ q) ^ (1 / q) * S ^ (1 / p) := calc
+        schattenNorm q (Wb j i) ^ q) ^ (1 / q) * S ^ (1 / p) := calc
       schattenNorm p T = ‖(W * T).trace‖ := by
         rw [hW_tr, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (schattenNorm_nonneg p T)]
-      _ ≤ ∑ ij : ι₁ × ι₂, ‖(partitionBlock W ij.2 ij.1 * partitionBlock T ij.1 ij.2).trace‖ := by
+      _ ≤ ∑ ij : ι₁ × ι₂, ‖(Wb ij.2 ij.1 * Tb ij.1 ij.2).trace‖ := by
           rw [trace_blockTransposeMul, ← Fintype.sum_prod_type (f := fun ij : ι₁ × ι₂ ↦
-            (partitionBlock W ij.2 ij.1 * partitionBlock T ij.1 ij.2).trace)]; exact norm_sum_le _ _
-      _ ≤ ∑ ij : ι₁ × ι₂,
-            schattenNorm 1 (partitionBlock W ij.2 ij.1 * partitionBlock T ij.1 ij.2) :=
+            (Wb ij.2 ij.1 * Tb ij.1 ij.2).trace)]; exact norm_sum_le _ _
+      _ ≤ ∑ ij : ι₁ × ι₂, schattenNorm 1 (Wb ij.2 ij.1 * Tb ij.1 ij.2) :=
           Finset.sum_le_sum fun _ _ ↦ norm_trace_le_schattenNorm_one _
-      _ ≤ ∑ ij : ι₁ × ι₂, schattenNorm q (partitionBlock W ij.2 ij.1) *
-            schattenNorm p (partitionBlock T ij.1 ij.2) :=
+      _ ≤ ∑ ij : ι₁ × ι₂, schattenNorm q (Wb ij.2 ij.1) * schattenNorm p (Tb ij.1 ij.2) :=
           Finset.sum_le_sum fun _ _ ↦ schattenNorm_mul_le hq0 hp0 zero_lt_one
             (by simpa using hpq.symm.inv_add_inv_eq_one.symm) _ _
-      _ ≤ (∑ ij : ι₁ × ι₂, schattenNorm q (partitionBlock W ij.2 ij.1) ^ q) ^ (1 / q) *
-            (∑ ij : ι₁ × ι₂, schattenNorm p (partitionBlock T ij.1 ij.2) ^ p) ^ (1 / p) :=
+      _ ≤ (∑ ij : ι₁ × ι₂, schattenNorm q (Wb ij.2 ij.1) ^ q) ^ (1 / q) *
+            (∑ ij : ι₁ × ι₂, schattenNorm p (Tb ij.1 ij.2) ^ p) ^ (1 / p) :=
           Real.inner_le_Lp_mul_Lq_of_nonneg Finset.univ hpq.symm
             (fun _ _ ↦ schattenNorm_nonneg q _) (fun _ _ ↦ schattenNorm_nonneg p _)
       _ = _ := by simp_rw [Fintype.sum_prod_type]; rfl
-    have hW_sum : ∑ i : ι₁, ∑ j : ι₂, schattenNorm q (partitionBlock W j i) ^ q ≤ 1 := by
+    have hW_sum : ∑ i : ι₁, ∑ j : ι₂, schattenNorm q (Wb j i) ^ q ≤ 1 := by
       have hW_bk := (schattenNorm_rpow_block_two_le hq2 W).2; rw [Finset.sum_comm] at hW_bk
       exact hW_bk.trans (Real.rpow_le_one (schattenNorm_nonneg q W) hW_norm hq0.le)
     have hp_rpow := Real.rpow_le_rpow (schattenNorm_nonneg p T) (hnorm_T.trans
@@ -1233,16 +1145,16 @@ theorem schattenNorm_rpow_block_le_two {ι₁ ι₂ m n : Type*}
       simp [S] at hS_pos
   have hcard : 0 < (Fintype.card ι₁ * Fintype.card ι₂ : ℝ) := by exact_mod_cast hpos
   choose U hU_norm hU_tr using fun i : ι₁ ↦ fun j : ι₂ ↦
-    exists_dual_schattenNorm_one_trace_eq hpq (partitionBlock T i j)
+    exists_dual_schattenNorm_one_trace_eq hpq (Tb i j)
   let W_blk (i : ι₁) (j : ι₂) : Matrix n m ℂ :=
-    ((schattenNorm p (partitionBlock T i j) ^ (p - 1) : ℝ) : ℂ) • U i j
-  let W : Matrix (ι₂ × n) (ι₁ × m) ℂ := Matrix.of fun jb ia ↦ W_blk ia.1 jb.1 jb.2 ia.2
+    ((schattenNorm p (Tb i j) ^ (p - 1) : ℝ) : ℂ) • U i j
+  let W : Matrix (ι₂ × n) (ι₁ × m) ℂ := comp ι₂ ι₁ n m ℂ fun j i ↦ W_blk i j
+  have hW_blk (j : ι₂) (i : ι₁) : (comp ι₂ ι₁ n m ℂ).symm W j i = W_blk i j := by ext; rfl
   have hW_tr : (W * T).trace = (S : ℂ) := by
     rw [trace_blockTransposeMul]; simp only [S, Complex.ofReal_sum]
     refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [show partitionBlock W j i = W_blk i j by ext; rfl, Matrix.smul_mul, trace_smul,
-      smul_eq_mul, hU_tr i j, ← Complex.ofReal_mul]; congr 1
-    by_cases h0 : schattenNorm p (partitionBlock T i j) = 0
+    rw [hW_blk, Matrix.smul_mul, trace_smul, smul_eq_mul, hU_tr i j, ← Complex.ofReal_mul]; congr 1
+    by_cases h0 : schattenNorm p (Tb i j) = 0
     · simp [h0, Real.zero_rpow hp0.ne']
     · rw [← Real.rpow_add_one (lt_of_le_of_ne (schattenNorm_nonneg p _) (Ne.symm h0)).ne'
         (p - 1)]; ring_nf
@@ -1251,10 +1163,9 @@ theorem schattenNorm_rpow_block_le_two {ι₁ ι₂ m n : Type*}
     have hlow := (schattenNorm_rpow_block_two_le hq2 W).1
     rw [mul_comm (Fintype.card ι₂ : ℝ), Finset.sum_comm] at hlow
     have hmul := mul_le_mul_of_nonneg_left (hlow.trans (Finset.sum_le_sum fun i _ ↦
-      Finset.sum_le_sum fun j _ ↦ show schattenNorm q (partitionBlock W j i) ^ q ≤
-          schattenNorm p (partitionBlock T i j) ^ p from by
-        rw [show partitionBlock W j i = W_blk i j by ext; rfl, schattenNorm_smul hq0,
-          Complex.norm_real, Real.norm_eq_abs,
+      Finset.sum_le_sum fun j _ ↦ show schattenNorm q ((comp ι₂ ι₁ n m ℂ).symm W j i) ^ q ≤
+          schattenNorm p (Tb i j) ^ p from by
+        rw [hW_blk, schattenNorm_smul hq0, Complex.norm_real, Real.norm_eq_abs,
           abs_of_nonneg (Real.rpow_nonneg (schattenNorm_nonneg p _) _),
           Real.mul_rpow (Real.rpow_nonneg (schattenNorm_nonneg p _) _) (schattenNorm_nonneg q _),
           ← Real.rpow_mul (schattenNorm_nonneg p _), hpq.sub_one_mul_conj]
@@ -1295,8 +1206,8 @@ theorem schattenNorm_rpow_block_le_two {ι₁ ι₂ m n : Type*}
 theorem schattenNorm_rpow_block_fin_two_le {r : ℕ} {m : Type*} [Fintype m] [DecidableEq m]
     {p : ℝ} (hp : 2 ≤ p) (T : Matrix (Fin r × m) (Fin r × m) ℂ) :
     (r : ℝ) ^ (2 - p) * schattenNorm p T ^ p ≤
-        ∑ i : Fin r, ∑ j : Fin r, schattenNorm p (partitionBlock T i j) ^ p ∧
-      ∑ i : Fin r, ∑ j : Fin r, schattenNorm p (partitionBlock T i j) ^ p ≤
+        ∑ i : Fin r, ∑ j : Fin r, schattenNorm p ((comp (Fin r) (Fin r) m m ℂ).symm T i j) ^ p ∧
+      ∑ i : Fin r, ∑ j : Fin r, schattenNorm p ((comp (Fin r) (Fin r) m m ℂ).symm T i j) ^ p ≤
         schattenNorm p T ^ p := by
   have hp0 : 0 < p := lt_of_lt_of_le (by norm_num) hp; rcases Nat.eq_zero_or_pos r with rfl | hr
   · rw [Subsingleton.elim T 0, schattenNorm_zero hp0, Real.zero_rpow hp0.ne']; simp
@@ -1307,8 +1218,9 @@ theorem schattenNorm_rpow_block_fin_two_le {r : ℕ} {m : Type*} [Fintype m] [De
 `‖T‖_p ^ p ≤ ∑ i, ∑ j, ‖T_{ij}‖_p ^ p ≤ r ^ (2 - p) * ‖T‖_p ^ p`. -/
 theorem schattenNorm_rpow_block_fin_le_two {r : ℕ} {m : Type*} [Fintype m] [DecidableEq m]
     {p : ℝ} (hp1 : 1 ≤ p) (hp2 : p ≤ 2) (T : Matrix (Fin r × m) (Fin r × m) ℂ) :
-    schattenNorm p T ^ p ≤ ∑ i : Fin r, ∑ j : Fin r, schattenNorm p (partitionBlock T i j) ^ p ∧
-      ∑ i : Fin r, ∑ j : Fin r, schattenNorm p (partitionBlock T i j) ^ p ≤
+    schattenNorm p T ^ p ≤
+        ∑ i : Fin r, ∑ j : Fin r, schattenNorm p ((comp (Fin r) (Fin r) m m ℂ).symm T i j) ^ p ∧
+      ∑ i : Fin r, ∑ j : Fin r, schattenNorm p ((comp (Fin r) (Fin r) m m ℂ).symm T i j) ^ p ≤
         (r : ℝ) ^ (2 - p) * schattenNorm p T ^ p := by
   have hp0 : 0 < p := lt_of_lt_of_le zero_lt_one hp1; rcases Nat.eq_zero_or_pos r with rfl | hr
   · rw [Subsingleton.elim T 0, schattenNorm_zero hp0, Real.zero_rpow hp0.ne']; simp
@@ -1335,7 +1247,9 @@ private lemma schattenNorm_twoByTwoEmbed {m₁ m₂ n₁ n₂ : Type*}
     {p : ℝ} (hp : 0 < p) (A : Matrix m₁ n₁ ℂ) (B : Matrix m₁ n₂ ℂ)
     (C : Matrix m₂ n₁ ℂ) (D : Matrix m₂ n₂ ℂ) :
     schattenNorm p (twoByTwoEmbed A B C D) = schattenNorm p (fromBlocks A B C D) ∧
-      ∑ i : Fin 2, ∑ j : Fin 2, schattenNorm p (partitionBlock (twoByTwoEmbed A B C D) i j) ^ p =
+      ∑ i : Fin 2, ∑ j : Fin 2,
+          schattenNorm p ((comp (Fin 2) (Fin 2) (m₁ ⊕ m₂) (n₁ ⊕ n₂) ℂ).symm
+            (twoByTwoEmbed A B C D) i j) ^ p =
         schattenNorm p A ^ p + schattenNorm p B ^ p + schattenNorm p C ^ p +
           schattenNorm p D ^ p := by
   let T := twoByTwoEmbed A B C D; refine ⟨?_, ?_⟩
@@ -1346,10 +1260,14 @@ private lemma schattenNorm_twoByTwoEmbed {m₁ m₂ n₁ n₂ : Type*}
       schattenNorm_fromBlocks_diag hp, schattenNorm_zero hp, Real.zero_rpow hp.ne', add_zero,
       ← Real.rpow_mul (schattenNorm_nonneg p _), mul_one_div_cancel hp.ne', Real.rpow_one]
   · simp only [Fin.sum_univ_two]
-    rw [show partitionBlock T 0 0 = fromBlocks A 0 0 0 by ext (i | i) (j | j) <;> rfl,
-      show partitionBlock T 0 1 = fromBlocks 0 B 0 0 by ext (i | i) (j | j) <;> rfl,
-      show partitionBlock T 1 0 = fromBlocks 0 0 C 0 by ext (i | i) (j | j) <;> rfl,
-      show partitionBlock T 1 1 = fromBlocks 0 0 0 D by ext (i | i) (j | j) <;> rfl,
+    rw [show (comp (Fin 2) (Fin 2) (m₁ ⊕ m₂) (n₁ ⊕ n₂) ℂ).symm T 0 0 =
+          fromBlocks A 0 0 0 by ext (i | i) (j | j) <;> rfl,
+      show (comp (Fin 2) (Fin 2) (m₁ ⊕ m₂) (n₁ ⊕ n₂) ℂ).symm T 0 1 =
+          fromBlocks 0 B 0 0 by ext (i | i) (j | j) <;> rfl,
+      show (comp (Fin 2) (Fin 2) (m₁ ⊕ m₂) (n₁ ⊕ n₂) ℂ).symm T 1 0 =
+          fromBlocks 0 0 C 0 by ext (i | i) (j | j) <;> rfl,
+      show (comp (Fin 2) (Fin 2) (m₁ ⊕ m₂) (n₁ ⊕ n₂) ℂ).symm T 1 1 =
+          fromBlocks 0 0 0 D by ext (i | i) (j | j) <;> rfl,
       schattenNorm_rpow_fromBlocks_diag hp, schattenNorm_fromBlocks_offDiag,
       schattenNorm_rpow_fromBlocks_diag hp, schattenNorm_fromBlocks_offDiag,
       schattenNorm_rpow_fromBlocks_diag hp, schattenNorm_rpow_fromBlocks_diag hp]

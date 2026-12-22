@@ -1,13 +1,14 @@
 module
 
+public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import PaperLib.Geometry.Convex.Blaschke
 public import PaperLib.Geometry.Convex.MixedVolume.Properties
 public import PaperLib.Geometry.Convex.Tomography.CauchySurfaceArea
-public import PaperLib.Geometry.ConvexBoundary.ConvexPerimeter
 
 import PaperLib.Geometry.Convex.DualCurvature.Basic
 import PaperLib.Geometry.Convex.MixedVolume.CauchyProjection
 import Mathlib.Analysis.Convex.Radon
+import TauCeti.Analysis.BoundedVariation.ParallelVolume
 import TauCeti.Analysis.Convex.Caratheodory
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
@@ -52,6 +53,11 @@ radius-`2` parallel body), proves the polygonal perimeter upper bound, and suppl
   `ConvexBody.planarPerimeter_singleton_add_two_unitBall`,
   `ConvexBody.exists_pairwise_dist_ge_two_fin_seven_planarPerimeter_lt`: polygonal upper bound
   and `Q = 1`, `Q = 7` sharpness witnesses showing `4π + 2Q` fails outside `2 ≤ Q ≤ 4`.
+
+## References
+
+* Alexander R. Klotz, Caleb J. Anderson, Michael S. Dimitriyev, *Chirality Effects in Molecular
+  Chainmail*, arXiv:2406.13590 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -122,7 +128,7 @@ private lemma continuous_innerSupportFun_sphere_neg (K : ConvexBody ℝ²) :
     Continuous (fun u : sphere (0 : ℝ²) 1 ↦ K.innerSupportFun (-(u : ℝ²))) := by
   have hsph : Continuous (fun u : sphere (0 : ℝ²) 1 ↦
       (⟨-(u : ℝ²), by simp⟩ : sphere (0 : ℝ²) 1)) :=
-    continuous_subtype_val.neg.subtype_mk _
+    continuous_subtypeVal.neg.subtype_mk _
   exact (Convex.continuous_innerSupportFun_sphere K).comp hsph
 
 private lemma integrable_innerSupportFun_sphere (K : ConvexBody ℝ²) :
@@ -145,15 +151,15 @@ theorem planarPerimeter_add (K L : ConvexBody ℝ²) :
   simp_rw [innerSupportFun_add]
   exact integral_add (integrable_innerSupportFun_sphere K) (integrable_innerSupportFun_sphere L)
 
-/-- The planar perimeter of `unitBall 2` equals `2 * π`. -/
+/-- The planar perimeter of `closedUnitBall ℝ²` equals `2 * π`. -/
 @[simp]
-theorem planarPerimeter_unitBall : (unitBall 2).planarPerimeter = 2 * Real.pi := by
+theorem planarPerimeter_unitBall : (closedUnitBall ℝ²).planarPerimeter = 2 * Real.pi := by
   rw [planarPerimeter_def, intrinsicVolume_one_unitBall_fin_two]
 
 /-- **Steiner's planar parallel-body perimeter formula**: for any convex body `K : ConvexBody ℝ²`
-and `0 ≤ r`, `(K + r • unitBall 2).planarPerimeter = K.planarPerimeter + 2 * π * r`. -/
+and `0 ≤ r`, `(K + r • closedUnitBall ℝ²).planarPerimeter = K.planarPerimeter + 2 * π * r`. -/
 theorem planarPerimeter_add_smul_unitBall (K : ConvexBody ℝ²) {r : ℝ} (hr : 0 ≤ r) :
-    (K + r • unitBall 2).planarPerimeter = K.planarPerimeter + 2 * Real.pi * r := by
+    (K + r • closedUnitBall ℝ²).planarPerimeter = K.planarPerimeter + 2 * Real.pi * r := by
   rw [planarPerimeter_add, planarPerimeter_smul hr, planarPerimeter_unitBall]
   ring
 
@@ -167,9 +173,10 @@ private lemma integral_sphere_comp_linearIsometryEquiv (U : ℝ² ≃ₗᵢ[ℝ]
       by rw [U.map_toSphere volume, U.measurePreserving.map_eq]⟩
   let gH : sphere (0 : ℝ²) 1 ≃ₜ sphere (0 : ℝ²) 1 :=
     ⟨⟨g, Subtype.map U.symm fun _ hx ↦ by simpa using hx,
-      fun u ↦ Subtype.ext (U.symm_apply_apply u.1), fun u ↦ Subtype.ext (U.apply_symm_apply u.1)⟩,
-      (U.continuous.comp continuous_subtype_val).subtype_mk _,
-      (U.symm.continuous.comp continuous_subtype_val).subtype_mk _⟩
+      fun u ↦ Subtype.ext (U.symm_apply_apply u.val), fun u ↦ Subtype.ext
+          (U.apply_symm_apply u.val)⟩,
+      (U.continuous.comp continuous_subtypeVal).subtype_mk _,
+      (U.symm.continuous.comp continuous_subtypeVal).subtype_mk _⟩
   exact hg_mp.integral_comp gH.measurableEmbedding (fun u : sphere (0 : ℝ²) 1 ↦ f (u : ℝ²))
 
 private lemma integral_sphere_innerSupportFun_neg (K : ConvexBody ℝ²) :
@@ -187,21 +194,22 @@ private lemma integral_sphere_abs_inner (w : ℝ²) :
 
 private lemma integrable_sphere_abs_inner (w : ℝ²) :
     Integrable (fun u : sphere (0 : ℝ²) 1 ↦ |⟪(u : ℝ²), w⟫|) (volume : Measure ℝ²).toSphere :=
-  (continuous_abs.comp ((continuous_subtype_val (p := fun x : ℝ² ↦ x ∈ sphere 0 1)).inner
+  (continuous_abs.comp ((continuous_subtypeVal (p := fun x : ℝ² ↦ x ∈ sphere 0 1)).inner
     continuous_const)).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
 
-/-- Adding any positive radius ball `r • unitBall n` (`0 < r`) produces a convex body with
-nonempty interior. -/
+/-- Adding any positive radius ball `r • closedUnitBall (EuclideanSpace ℝ (Fin n))` (`0 < r`)
+produces a convex body with nonempty interior. -/
 theorem interior_add_smul_unitBall_nonempty {n : ℕ} (K : ConvexBody (EuclideanSpace ℝ (Fin n)))
     {r : ℝ} (hr : 0 < r) :
-    (interior ((K + r • unitBall n : ConvexBody (EuclideanSpace ℝ (Fin n))) :
+    (interior ((K + r • closedUnitBall (EuclideanSpace ℝ (Fin n)) :
+      ConvexBody (EuclideanSpace ℝ (Fin n))) :
       Set (EuclideanSpace ℝ (Fin n)))).Nonempty := by
   obtain ⟨x₀, hx₀⟩ := K.nonempty
   refine ⟨x₀, mem_interior.mpr ⟨Metric.ball x₀ r, fun y hy ↦ ?_, Metric.isOpen_ball,
     Metric.mem_ball_self hr⟩⟩
   rw [coe_add, coe_smul]
   refine ⟨x₀, hx₀, y - x₀, ⟨r⁻¹ • (y - x₀), ?_, ?_⟩, add_sub_cancel x₀ y⟩
-  · rw [coe_unitBall, Metric.mem_closedBall, dist_zero_right, norm_smul,
+  · rw [coe_closedUnitBall, Metric.mem_closedBall, dist_zero_right, norm_smul,
       Real.norm_of_nonneg (inv_nonneg.mpr hr.le), ← mul_inv_cancel₀ hr.ne', mul_comm]
     have hy' : ‖y - x₀‖ < r := by simpa [Metric.mem_ball, dist_eq_norm] using hy
     exact mul_le_mul_of_nonneg_right hy'.le (inv_nonneg.mpr hr.le)
@@ -222,13 +230,13 @@ theorem planarPerimeter_eq_perimeter_toReal (K : ConvexBody ℝ²)
         K.innerSupportFun (planarRot90 (u : ℝ²))) := by
       have hsph : Continuous (fun u : sphere (0 : ℝ²) 1 ↦
           (⟨planarRot90 (u : ℝ²), by simp⟩ : sphere (0 : ℝ²) 1)) :=
-        (planarRot90.continuous.comp continuous_subtype_val).subtype_mk _
+        (planarRot90.continuous.comp continuous_subtypeVal).subtype_mk _
       exact (Convex.continuous_innerSupportFun_sphere K).comp hsph
     have hcont_neg : Continuous (fun u : sphere (0 : ℝ²) 1 ↦
         K.innerSupportFun (-(planarRot90 (u : ℝ²)))) := by
       have hsph : Continuous (fun u : sphere (0 : ℝ²) 1 ↦
           (⟨-(planarRot90 (u : ℝ²)), by simp⟩ : sphere (0 : ℝ²) 1)) :=
-        ((planarRot90.continuous.comp continuous_subtype_val).neg).subtype_mk _
+        ((planarRot90.continuous.comp continuous_subtypeVal).neg).subtype_mk _
       exact (Convex.continuous_innerSupportFun_sphere K).comp hsph
     have hneg_rot : ∀ x : ℝ², -planarRot90 x =
         (planarRot90.trans (LinearIsometryEquiv.neg ℝ)) x := fun x ↦ by
@@ -251,7 +259,7 @@ theorem planarPerimeter_eq_hausdorffMeasure_frontier_toReal (K : ConvexBody ℝ�
     (hK : (interior (K : Set ℝ²)).Nonempty) :
     K.planarPerimeter = (μHE[1] (frontier (K : Set ℝ²))).toReal := by
   rw [planarPerimeter_eq_perimeter_toReal K hK,
-    K.convex.perimeter_eq_euclideanHausdorffMeasure_frontier_of_nonempty_interior hK,
+    K.convex.perimeter_eq_euclideanHausdorffMeasure_frontier K.isCompact.isBounded hK,
     finrank_euclideanSpace_fin]
 
 end PlanarPerimeterCore
@@ -781,18 +789,19 @@ centers in `K` at pairwise distance at least `2`. -/
 theorem four_pi_add_two_mul_le_planarPerimeter_add_two_unitBall {K : ConvexBody ℝ²} {Q : ℕ}
     (hQ2 : 2 ≤ Q) (hQ4 : Q ≤ 4) (p : Fin Q → ℝ²)
     (hdist : Pairwise (fun i j ↦ 2 ≤ dist (p i) (p j))) (hp : ∀ i, p i ∈ K) :
-    4 * Real.pi + 2 * (Q : ℝ) ≤ (K + (2 : ℝ) • unitBall 2).planarPerimeter := by
+    4 * Real.pi + 2 * (Q : ℝ) ≤ (K + (2 : ℝ) • closedUnitBall ℝ²).planarPerimeter := by
   rw [planarPerimeter_add_smul_unitBall K (by norm_num)]
   have h := mul_le_planarPerimeter_of_le_four hQ2 hQ4 p hdist hp
   linarith
 
 /-- Same outer parallel lower bound `4π + 2Q` expressed in terms of `1`-dimensional Euclidean
-Hausdorff measure `μHE[1]` on the frontier of `K + 2 • unitBall 2`. -/
+Hausdorff measure `μHE[1]` on the frontier of `K + 2 • closedUnitBall ℝ²`. -/
 theorem four_pi_add_two_mul_le_hausdorffMeasure_frontier_add_two_unitBall
     {K : ConvexBody ℝ²} {Q : ℕ} (hQ2 : 2 ≤ Q) (hQ4 : Q ≤ 4) (p : Fin Q → ℝ²)
     (hdist : Pairwise (fun i j ↦ 2 ≤ dist (p i) (p j))) (hp : ∀ i, p i ∈ K) :
     4 * Real.pi + 2 * (Q : ℝ) ≤
-      (μHE[1] (frontier ((K + (2 : ℝ) • unitBall 2 : ConvexBody ℝ²) : Set ℝ²))).toReal := by
+      (μHE[1] (frontier
+        ((K + (2 : ℝ) • closedUnitBall ℝ² : ConvexBody ℝ²) : Set ℝ²))).toReal := by
   rw [← planarPerimeter_eq_hausdorffMeasure_frontier_toReal _
     (interior_add_smul_unitBall_nonempty K (by norm_num))]
   exact four_pi_add_two_mul_le_planarPerimeter_add_two_unitBall hQ2 hQ4 p hdist hp
@@ -937,10 +946,10 @@ theorem planarPerimeter_convexHull_le_sum {m : ℕ} [NeZero m] (v : Fin m → �
 
 /-- For `Q = 1`, the outer radius-`2` parallel body of a singleton has perimeter `4π < 4π + 2`. -/
 theorem planarPerimeter_singleton_add_two_unitBall (x : ℝ²) :
-    (singleton x + (2 : ℝ) • unitBall 2).planarPerimeter = 4 * Real.pi := by
+    (singleton x + (2 : ℝ) • closedUnitBall ℝ²).planarPerimeter = 4 * Real.pi := by
   have hx : singleton x = x +ᵥ singleton (0 : ℝ²) := by
     ext y; simp [mem_vadd_set, eq_comm]
-  have h0 : (0 : ConvexBody ℝ²) = (0 : ℝ) • unitBall 2 := by
+  have h0 : (0 : ConvexBody ℝ²) = (0 : ℝ) • closedUnitBall ℝ² := by
     ext y; simp [Set.mem_zero]
   rw [planarPerimeter_add_smul_unitBall _ (by norm_num), hx, planarPerimeter_vadd,
     singleton_zero, h0, planarPerimeter_smul (le_refl 0), zero_mul, zero_add]
@@ -1021,13 +1030,13 @@ private lemma dist_hexPoint_succ (k : Fin 6) : dist (hexPoint k) (hexPoint (k + 
 
 /-- **`Q = 7` sharpness counterexample**: there exist `7` points `p : Fin 7 → ℝ²` at pairwise
 distance at least `2` whose convex hull `K` satisfies `K.planarPerimeter ≤ 12 < 14 = 2 * 7`, so
-`(K + 2 • unitBall 2).planarPerimeter ≤ 4π + 12 < 4π + 14`. Thus the `4π + 2Q` bound genuinely
-requires `2 ≤ Q ≤ 4`. -/
+`(K + 2 • closedUnitBall ℝ²).planarPerimeter ≤ 4π + 12 < 4π + 14`. Thus the `4π + 2Q` bound
+genuinely requires `2 ≤ Q ≤ 4`. -/
 theorem exists_pairwise_dist_ge_two_fin_seven_planarPerimeter_lt :
     ∃ (p : Fin 7 → ℝ²) (K : ConvexBody ℝ²),
       Pairwise (fun i j ↦ 2 ≤ dist (p i) (p j)) ∧ (∀ i, p i ∈ K) ∧
         K.planarPerimeter ≤ 12 ∧ K.planarPerimeter < 2 * (7 : ℝ) ∧
-        (K + (2 : ℝ) • unitBall 2).planarPerimeter < 4 * Real.pi + 2 * (7 : ℝ) := by
+        (K + (2 : ℝ) • closedUnitBall ℝ²).planarPerimeter < 4 * Real.pi + 2 * (7 : ℝ) := by
   let K : ConvexBody ℝ² :=
     ⟨convexHull ℝ (Set.range hexPoint), convex_convexHull ℝ (Set.range hexPoint),
       (Set.finite_range hexPoint).isCompact.convexHull, (Set.range_nonempty hexPoint).convexHull⟩

@@ -44,6 +44,11 @@ $\mathrm{red}$ on single-column bounded semistandard Young tableaux
   `SymplecticTableau.redFinset_eq_self_iff`, `SymplecticTableau.redCol_eq_self_iff`,
   `SymplecticTableau.redColLen_le_min`, `SymplecticTableau.even_sub_redColLen`: symplecticity,
   fixed-point characterization, and codomain bounds of the reduction map.
+
+## References
+
+* Olga Azenhas, *The inverse reduction map of a symplectic column by decreasing the rank by
+  one*, arXiv:2607.25976 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -727,11 +732,11 @@ theorem isSymplecticFinset_redFinset (s : Finset ℕ) : IsSymplecticFinset (redF
   obtain ⟨i, ⟨hi1, hi2, hviol, hprev⟩, _⟩ := existsUnique_min_not_isSymplectic T hT_not
   obtain ⟨_, hy_eq, hx_eq⟩ := minViolation_eq T hi1 hi2 hviol (hprev (i - 1) (by omega))
   rw [YoungDiagram.colLen_vertical_zero] at hi2
-  let y := T.1 (i - 1) 0
-  let x := T.1 i 0
+  let y := T.val (i - 1) 0
+  let x := T.val i 0
   have hx_val : x = 2 * i - 1 := hx_eq
-  have hyx : y + 1 = x := by change T.1 (i - 1) 0 + 1 = T.1 i 0; omega
-  have hxodd : ¬ Even x := by change ¬ Even (T.1 i 0); rw [Nat.even_iff]; omega
+  have hyx : y + 1 = x := by change T.val (i - 1) 0 + 1 = T.val i 0; omega
+  have hxodd : ¬ Even x := by change ¬ Even (T.val i 0); rw [Nat.even_iff]; omega
   have hy_red : y ∈ redFinset s := by
     rw [← toColFinset_ofColFinset (redFinset s) hm_red rfl, mem_toColFinset]
     exact ⟨i - 1, by omega, rfl⟩
@@ -820,8 +825,8 @@ theorem isSymplecticFinset_redFinset (s : Finset ℕ) : IsSymplecticFinset (redF
         have hr : r < (redFinset s).card := hri.trans hi2
         simp only [hr, ↓reduceDIte]
         refine ⟨orderEmbOfFin_mem _ _ _, ?_⟩
-        change (redFinset s).orderEmbOfFin rfl ⟨r, hr⟩ < T.1 i 0
-        have hti : T.1 i 0 = (redFinset s).orderEmbOfFin rfl ⟨i, hi2⟩ := by
+        change (redFinset s).orderEmbOfFin rfl ⟨r, hr⟩ < T.val i 0
+        have hti : T.val i 0 = (redFinset s).orderEmbOfFin rfl ⟨i, hi2⟩ := by
           simp [T, ofColFinset_apply, hi2]
         rw [hti]
         exact ((redFinset s).orderEmbOfFin rfl).strictMono (Fin.mk_lt_mk.mpr hri)

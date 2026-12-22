@@ -54,6 +54,11 @@ matrices over rings and over `ℝ`.
   `NumericalAnalysis.Parareal.pararealError_sup_le`: Parareal error relative to `seqTraj` /
   `pararealIter` on seminormed groups, finite-step termination, growth stability, entrywise
   Toeplitz-power error domination, and the Gander–Vandewalle contraction estimate.
+
+## References
+
+* Gobinda Garai, Bankim C. Mandal, *Linear and Nonlinear Parareal Methods for the Cahn-Hilliard
+  Equation*, arXiv:2304.14074 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -78,8 +83,8 @@ lemma descProd_const (β : R) (q d : ℕ) :
 `Matrix.blockBidiagPosInv n (fun _ ↦ β)`. -/
 lemma blockBidiagPosInv_const_apply (n : ℕ) (β : R) (i j : Fin n) :
     Matrix.blockBidiagPosInv n (fun _ ↦ β) i j =
-      if j.1 ≤ i.1 then β ^ (i.1 - j.1) else 0 := by
-  by_cases hij : j.1 ≤ i.1
+      if j.val ≤ i.val then β ^ (i.val - j.val) else 0 := by
+  by_cases hij : j.val ≤ i.val
   · rw [Matrix.blockBidiagPosInv_apply_of_le n _ hij, ite_eq_left hij, descProd_const]
   · rw [Matrix.blockBidiagPosInv_apply_of_lt n _ (Fin.val_fin_lt.mp (lt_of_not_ge hij)),
       ite_eq_right hij]
@@ -93,17 +98,17 @@ theorem isUnit_blockBidiagNeg (n : ℕ) (Λ : ℕ → R) : IsUnit (Matrix.blockB
 /-- Strict subdiagonal shift matrix $S_n(\alpha) \in R^{n \times n}$ with $\alpha$ on the first
 subdiagonal ($i = j + 1$) and $0$ elsewhere. -/
 def subdiagShiftMatrix (n : ℕ) (α : R) : Matrix (Fin n) (Fin n) R :=
-  Matrix.of fun i j ↦ if i.1 = j.1 + 1 then α else 0
+  Matrix.of fun i j ↦ if i.val = j.val + 1 then α else 0
 
 /-- Definitional unfolding of `subdiagShiftMatrix`. -/
 lemma subdiagShiftMatrix_def (n : ℕ) (α : R) :
-    subdiagShiftMatrix n α = Matrix.of (fun i j ↦ if i.1 = j.1 + 1 then α else 0) := by
+    subdiagShiftMatrix n α = Matrix.of (fun i j ↦ if i.val = j.val + 1 then α else 0) := by
   rfl
 
 /-- Entrywise evaluation of `subdiagShiftMatrix`. -/
 @[simp, grind =]
 lemma subdiagShiftMatrix_apply (n : ℕ) (α : R) (i j : Fin n) :
-    subdiagShiftMatrix n α i j = if i.1 = j.1 + 1 then α else 0 := by
+    subdiagShiftMatrix n α i j = if i.val = j.val + 1 then α else 0 := by
   rfl
 
 /-- Relates `subdiagShiftMatrix n α` to `1 - Matrix.blockBidiagNeg n (fun _ ↦ α)`. -/
@@ -111,12 +116,12 @@ lemma subdiagShiftMatrix_eq_one_sub_blockBidiagNeg (n : ℕ) (α : R) :
     subdiagShiftMatrix n α = 1 - Matrix.blockBidiagNeg n (fun _ ↦ α) := by
   ext i j
   rw [Matrix.sub_apply, subdiagShiftMatrix_apply]
-  by_cases h1 : i.1 = j.1
+  by_cases h1 : i.val = j.val
   · have hij : i = j := Fin.ext h1
     subst hij
     simp
   · have hij : i ≠ j := fun h ↦ h1 (congrArg Fin.val h)
-    by_cases h2 : i.1 = j.1 + 1
+    by_cases h2 : i.val = j.val + 1
     · rw [ite_eq_left h2, Matrix.one_apply_ne hij,
         Matrix.blockBidiagNeg_apply_subdiag n (fun _ ↦ α) h2, zero_sub, neg_neg]
     · simp [h1, h2, Matrix.one_apply_ne hij]
@@ -124,18 +129,18 @@ lemma subdiagShiftMatrix_eq_one_sub_blockBidiagNeg (n : ℕ) (α : R) :
 /-- Strictly lower-triangular geometric Toeplitz matrix $T_n(\beta) \in R^{n \times n}$ with
 $(i, j)$ entry $\beta^{i - j - 1}$ for $j < i$ and $0$ for $i \le j$. -/
 def strictLowerToeplitz (n : ℕ) (β : R) : Matrix (Fin n) (Fin n) R :=
-  Matrix.of fun i j ↦ if j.1 < i.1 then β ^ (i.1 - j.1 - 1) else 0
+  Matrix.of fun i j ↦ if j.val < i.val then β ^ (i.val - j.val - 1) else 0
 
 /-- Definitional unfolding of `strictLowerToeplitz`. -/
 lemma strictLowerToeplitz_def (n : ℕ) (β : R) :
     strictLowerToeplitz n β =
-      Matrix.of (fun i j ↦ if j.1 < i.1 then β ^ (i.1 - j.1 - 1) else 0) := by
+      Matrix.of (fun i j ↦ if j.val < i.val then β ^ (i.val - j.val - 1) else 0) := by
   rfl
 
 /-- Entrywise evaluation of `strictLowerToeplitz`. -/
 @[simp, grind =]
 lemma strictLowerToeplitz_apply (n : ℕ) (β : R) (i j : Fin n) :
-    strictLowerToeplitz n β i j = if j.1 < i.1 then β ^ (i.1 - j.1 - 1) else 0 := by
+    strictLowerToeplitz n β i j = if j.val < i.val then β ^ (i.val - j.val - 1) else 0 := by
   rfl
 
 
@@ -144,8 +149,8 @@ Pascal's hockey-stick identity over any ring `R`. -/
 theorem strictLowerToeplitz_pow_apply (n : ℕ) (β : R) :
     ∀ {k : ℕ}, 1 ≤ k → ∀ i j : Fin n,
       (strictLowerToeplitz n β ^ k) i j =
-        if j.1 + k ≤ i.1 then
-          ((Nat.choose (i.1 - j.1 - 1) (k - 1) : ℕ) : R) * β ^ (i.1 - j.1 - k)
+        if j.val + k ≤ i.val then
+          ((Nat.choose (i.val - j.val - 1) (k - 1) : ℕ) : R) * β ^ (i.val - j.val - k)
         else 0
   | 0, hk, _, _ => absurd hk (by omega)
   | 1, _, i, j => by
@@ -157,30 +162,32 @@ theorem strictLowerToeplitz_pow_apply (n : ℕ) (β : R) :
     rw [pow_succ', Matrix.mul_apply]
     have hterm : ∀ r : Fin n,
         strictLowerToeplitz n β i r * (strictLowerToeplitz n β ^ (k + 1)) r j =
-          if j.1 + (k + 1) ≤ r.1 ∧ r.1 < i.1 then
-            ((Nat.choose (r.1 - j.1 - 1) k : ℕ) : R) * β ^ (i.1 - j.1 - (k + 2))
+          if j.val + (k + 1) ≤ r.val ∧ r.val < i.val then
+            ((Nat.choose (r.val - j.val - 1) k : ℕ) : R) * β ^ (i.val - j.val - (k + 2))
           else 0 := by
       intro r
       rw [strictLowerToeplitz_apply, ih r j]
-      by_cases h1 : r.1 < i.1
-      · by_cases h2 : j.1 + (k + 1) ≤ r.1
-        · have hexp : (i.1 - r.1 - 1) + (r.1 - j.1 - (k + 1)) = i.1 - j.1 - (k + 2) := by omega
+      by_cases h1 : r.val < i.val
+      · by_cases h2 : j.val + (k + 1) ≤ r.val
+        · have hexp :
+              (i.val - r.val - 1) + (r.val - j.val - (k + 1)) = i.val - j.val - (k + 2) := by
+            omega
           simp only [h1, h2, Nat.add_sub_cancel, and_self, ite_true]
-          rw [← mul_assoc, (Nat.cast_commute (Nat.choose (r.1 - j.1 - 1) k)
-            (β ^ (i.1 - r.1 - 1))).symm.eq, mul_assoc, ← pow_add, hexp]
+          rw [← mul_assoc, (Nat.cast_commute (Nat.choose (r.val - j.val - 1) k)
+            (β ^ (i.val - r.val - 1))).symm.eq, mul_assoc, ← pow_add, hexp]
         · simp [h1, h2]
       · simp [h1]
     simp_rw [hterm]
-    by_cases hij : j.1 + (k + 2) ≤ i.1
+    by_cases hij : j.val + (k + 2) ≤ i.val
     · have hfilter :
           (∑ r : Fin n,
-            if j.1 + (k + 1) ≤ r.1 ∧ r.1 < i.1 then
-              ((Nat.choose (r.1 - j.1 - 1) k : ℕ) : R) * β ^ (i.1 - j.1 - (k + 2))
+            if j.val + (k + 1) ≤ r.val ∧ r.val < i.val then
+              ((Nat.choose (r.val - j.val - 1) k : ℕ) : R) * β ^ (i.val - j.val - (k + 2))
             else 0) =
-            (∑ r ∈ Finset.Ico (j.1 + (k + 1)) i.1,
-              ((Nat.choose (r - j.1 - 1) k : ℕ) : R)) * β ^ (i.1 - j.1 - (k + 2)) := by
+            (∑ r ∈ Finset.Ico (j.val + (k + 1)) i.val,
+              ((Nat.choose (r - j.val - 1) k : ℕ) : R)) * β ^ (i.val - j.val - (k + 2)) := by
         rw [Finset.sum_mul, ← Finset.sum_filter]
-        refine Finset.sum_bij (fun r _ ↦ r.1) ?_ ?_ ?_ ?_
+        refine Finset.sum_bij (fun r _ ↦ r.val) ?_ ?_ ?_ ?_
         · intro r hr
           rw [Finset.mem_filter] at hr
           exact Finset.mem_Ico.mpr hr.2
@@ -195,10 +202,10 @@ theorem strictLowerToeplitz_pow_apply (n : ℕ) (β : R) :
       have hk1 : k + 2 - 1 = k + 1 := by omega
       rw [hk1]
       have hcast_sum :
-          (∑ r ∈ Finset.Ico (j.1 + (k + 1)) i.1, ((Nat.choose (r - j.1 - 1) k : ℕ) : R)) =
-            ((∑ m ∈ Finset.Icc k (i.1 - j.1 - 2), Nat.choose m k : ℕ) : R) := by
+          (∑ r ∈ Finset.Ico (j.val + (k + 1)) i.val, ((Nat.choose (r - j.val - 1) k : ℕ) : R)) =
+            ((∑ m ∈ Finset.Icc k (i.val - j.val - 2), Nat.choose m k : ℕ) : R) := by
         rw [Nat.cast_sum]
-        refine Finset.sum_bij (fun r _ ↦ r - j.1 - 1) ?_ ?_ ?_ ?_
+        refine Finset.sum_bij (fun r _ ↦ r - j.val - 1) ?_ ?_ ?_ ?_
         · intro r hr
           rw [Finset.mem_Ico] at hr
           exact Finset.mem_Icc.mpr ⟨by omega, by omega⟩
@@ -207,17 +214,17 @@ theorem strictLowerToeplitz_pow_apply (n : ℕ) (β : R) :
           omega
         · intro m hm
           rw [Finset.mem_Icc] at hm
-          refine ⟨m + j.1 + 1, Finset.mem_Ico.mpr ⟨by omega, by omega⟩, by omega⟩
+          refine ⟨m + j.val + 1, Finset.mem_Ico.mpr ⟨by omega, by omega⟩, by omega⟩
         · intro r _
           rfl
-      have hhockey := Nat.sum_Icc_choose (i.1 - j.1 - 2) k
-      have hsub1 : (i.1 - j.1 - 2) + 1 = i.1 - j.1 - 1 := by omega
+      have hhockey := Nat.sum_Icc_choose (i.val - j.val - 2) k
+      have hsub1 : (i.val - j.val - 2) + 1 = i.val - j.val - 1 := by omega
       rw [hsub1] at hhockey
       rw [hcast_sum, hhockey]
     · have hzero :
           (∑ r : Fin n,
-            if j.1 + (k + 1) ≤ r.1 ∧ r.1 < i.1 then
-              ((Nat.choose (r.1 - j.1 - 1) k : ℕ) : R) * β ^ (i.1 - j.1 - (k + 2))
+            if j.val + (k + 1) ≤ r.val ∧ r.val < i.val then
+              ((Nat.choose (r.val - j.val - 1) k : ℕ) : R) * β ^ (i.val - j.val - (k + 2))
             else 0) = 0 :=
         Finset.sum_eq_zero fun r _ ↦ ite_eq_right (by omega)
       rw [hzero, ite_eq_right hij]
@@ -249,7 +256,7 @@ theorem blockBidiagNeg_inv (n : ℕ) (Λ : ℕ → R) :
 `Matrix.blockBidiagNeg n (fun _ ↦ β)` over any commutative ring `R`. -/
 theorem blockBidiagNeg_const_inv_apply (n : ℕ) (β : R) (i j : Fin n) :
     (Matrix.blockBidiagNeg n (fun _ ↦ β))⁻¹ i j =
-      if j.1 ≤ i.1 then β ^ (i.1 - j.1) else 0 := by
+      if j.val ≤ i.val then β ^ (i.val - j.val) else 0 := by
   rw [blockBidiagNeg_inv, blockBidiagPosInv_const_apply]
 
 /-- Explicit matrix factorization
@@ -260,24 +267,24 @@ theorem blockBidiagPosInv_const_mul_subdiagShiftMatrix (n : ℕ) (α β : R) :
       α • strictLowerToeplitz n β := by
   ext i j
   rw [Matrix.mul_apply, Matrix.smul_apply, smul_eq_mul, strictLowerToeplitz_apply]
-  by_cases hij : j.1 < i.1
-  · have hsucc_lt : j.1 + 1 < n := by omega
-    let r₀ : Fin n := ⟨j.1 + 1, hsucc_lt⟩
+  by_cases hij : j.val < i.val
+  · have hsucc_lt : j.val + 1 < n := by omega
+    let r₀ : Fin n := ⟨j.val + 1, hsucc_lt⟩
     rw [Finset.sum_eq_single r₀]
-    · have hr0_eq : r₀.1 = j.1 + 1 := rfl
-      have hr0_le : r₀.1 ≤ i.1 := by omega
-      have hexp : i.1 - r₀.1 = i.1 - j.1 - 1 := by dsimp [r₀]; omega
+    · have hr0_eq : r₀.val = j.val + 1 := rfl
+      have hr0_le : r₀.val ≤ i.val := by omega
+      have hexp : i.val - r₀.val = i.val - j.val - 1 := by dsimp [r₀]; omega
       rw [blockBidiagPosInv_const_apply, subdiagShiftMatrix_apply, ite_eq_left hr0_le,
         ite_eq_left hr0_eq, ite_eq_left hij, hexp, mul_comm]
     · intro r _ hne
-      have hr_ne : r.1 ≠ j.1 + 1 := fun h ↦ hne (Fin.ext h)
+      have hr_ne : r.val ≠ j.val + 1 := fun h ↦ hne (Fin.ext h)
       rw [subdiagShiftMatrix_apply, ite_eq_right hr_ne, mul_zero]
     · intro hr0
       exact absurd (Finset.mem_univ r₀) hr0
   · rw [ite_eq_right hij, mul_zero]
     exact Finset.sum_eq_zero fun r _ ↦ by
-      by_cases hr : r.1 = j.1 + 1
-      · have hnot : ¬ r.1 ≤ i.1 := by omega
+      by_cases hr : r.val = j.val + 1
+      · have hnot : ¬ r.val ≤ i.val := by omega
         rw [blockBidiagPosInv_const_apply, subdiagShiftMatrix_apply, ite_eq_right hnot, zero_mul]
       · rw [subdiagShiftMatrix_apply, ite_eq_right hr, mul_zero]
 
@@ -308,17 +315,17 @@ theorem sum_abs_strictLowerToeplitz_pow_le {n : ℕ} (hn : 1 ≤ n) {β : ℝ} (
   have hpow1_row : ∀ i : Fin n,
       ∑ j : Fin n, |(strictLowerToeplitz n β) i j| ≤ (1 - β ^ (n - 1)) / (1 - β) := by
     intro i
-    have hrow : ∑ j : Fin n, |(strictLowerToeplitz n β) i j| = ∑ m ∈ Finset.range i.1, β ^ m := by
+    have hrow : ∑ j : Fin n, |(strictLowerToeplitz n β) i j| = ∑ m ∈ Finset.range i.val, β ^ m := by
       have hterm : ∀ j : Fin n,
           |(strictLowerToeplitz n β) i j| =
-            if j.1 < i.1 then β ^ (i.1 - j.1 - 1) else 0 := by
+            if j.val < i.val then β ^ (i.val - j.val - 1) else 0 := by
         intro j
         rw [strictLowerToeplitz_apply]
         split_ifs
         · exact abs_of_nonneg (pow_nonneg hβ0 _)
         · exact abs_zero
       simp_rw [hterm, ← Finset.sum_filter]
-      refine Finset.sum_bij (fun j _ ↦ i.1 - j.1 - 1) ?_ ?_ ?_ ?_
+      refine Finset.sum_bij (fun j _ ↦ i.val - j.val - 1) ?_ ?_ ?_ ?_
       · intro j hj
         rw [Finset.mem_filter] at hj
         exact Finset.mem_range.mpr (by omega)
@@ -327,15 +334,15 @@ theorem sum_abs_strictLowerToeplitz_pow_le {n : ℕ} (hn : 1 ≤ n) {β : ℝ} (
         exact Fin.ext (by omega)
       · intro m hm
         rw [Finset.mem_range] at hm
-        have hlt : i.1 - 1 - m < n := by have := i.isLt; omega
-        refine ⟨⟨i.1 - 1 - m, hlt⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp; omega⟩,
+        have hlt : i.val - 1 - m < n := by have := i.isLt; omega
+        refine ⟨⟨i.val - 1 - m, hlt⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp; omega⟩,
           ?_⟩
         dsimp
         omega
       · intro j _
         rfl
     rw [hrow]
-    have hle_sum : ∑ m ∈ Finset.range i.1, β ^ m ≤ ∑ m ∈ Finset.range (n - 1), β ^ m :=
+    have hle_sum : ∑ m ∈ Finset.range i.val, β ^ m ≤ ∑ m ∈ Finset.range (n - 1), β ^ m :=
       Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono (by have := i.isLt; omega))
         fun _ _ _ ↦ pow_nonneg hβ0 _
     have hgeom : (∑ m ∈ Finset.range (n - 1), β ^ m) = (1 - β ^ (n - 1)) / (1 - β) := by
@@ -387,7 +394,8 @@ theorem sum_abs_strictLowerToeplitz_pow_le {n : ℕ} (hn : 1 ≤ n) {β : ℝ} (
     | succ m =>
       have hterm_le : ∀ j : Fin n,
           |(strictLowerToeplitz n β ^ (m + 1)) i j| ≤
-            if j.1 + (m + 1) ≤ i.1 then ((Nat.choose (i.1 - j.1 - 1) m : ℕ) : ℝ) else 0 := by
+            if j.val + (m + 1) ≤
+              i.val then ((Nat.choose (i.val - j.val - 1) m : ℕ) : ℝ) else 0 := by
         intro j
         rw [strictLowerToeplitz_pow_apply n β (by omega) i j]
         split_ifs
@@ -397,16 +405,16 @@ theorem sum_abs_strictLowerToeplitz_pow_le {n : ℕ} (hn : 1 ≤ n) {β : ℝ} (
       have hsum_le := Finset.sum_le_sum fun j (_ : j ∈ Finset.univ) ↦ hterm_le j
       have hbinom_row :
           (∑ j : Fin n,
-            if j.1 + (m + 1) ≤ i.1 then ((Nat.choose (i.1 - j.1 - 1) m : ℕ) : ℝ) else 0) =
-            ((Nat.choose i.1 (m + 1) : ℕ) : ℝ) := by
+            if j.val + (m + 1) ≤ i.val then ((Nat.choose (i.val - j.val - 1) m : ℕ) : ℝ) else 0) =
+            ((Nat.choose i.val (m + 1) : ℕ) : ℝ) := by
         rw [← Finset.sum_filter]
-        by_cases hm_le : m + 1 ≤ i.1
+        by_cases hm_le : m + 1 ≤ i.val
         · have hcast :
-              (∑ j ∈ Finset.univ.filter (fun j : Fin n ↦ j.1 + (m + 1) ≤ i.1),
-                ((Nat.choose (i.1 - j.1 - 1) m : ℕ) : ℝ)) =
-                ((∑ r ∈ Finset.Icc m (i.1 - 1), Nat.choose r m : ℕ) : ℝ) := by
+              (∑ j ∈ Finset.univ.filter (fun j : Fin n ↦ j.val + (m + 1) ≤ i.val),
+                ((Nat.choose (i.val - j.val - 1) m : ℕ) : ℝ)) =
+                ((∑ r ∈ Finset.Icc m (i.val - 1), Nat.choose r m : ℕ) : ℝ) := by
             rw [Nat.cast_sum]
-            refine Finset.sum_bij (fun j _ ↦ i.1 - j.1 - 1) ?_ ?_ ?_ ?_
+            refine Finset.sum_bij (fun j _ ↦ i.val - j.val - 1) ?_ ?_ ?_ ?_
             · intro j hj
               rw [Finset.mem_filter] at hj
               exact Finset.mem_Icc.mpr ⟨by omega, by omega⟩
@@ -415,25 +423,25 @@ theorem sum_abs_strictLowerToeplitz_pow_le {n : ℕ} (hn : 1 ≤ n) {β : ℝ} (
               exact Fin.ext (by omega)
             · intro r hr
               rw [Finset.mem_Icc] at hr
-              have hlt : i.1 - 1 - r < n := by have := i.isLt; omega
-              refine ⟨⟨i.1 - 1 - r, hlt⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+              have hlt : i.val - 1 - r < n := by have := i.isLt; omega
+              refine ⟨⟨i.val - 1 - r, hlt⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
                 by dsimp; omega⟩, ?_⟩
               dsimp
               omega
             · intro j _
               rfl
-          have hhockey := Nat.sum_Icc_choose (i.1 - 1) m
-          have hsub : (i.1 - 1) + 1 = i.1 := by omega
+          have hhockey := Nat.sum_Icc_choose (i.val - 1) m
+          have hsub : (i.val - 1) + 1 = i.val := by omega
           rw [hsub] at hhockey
           rw [hcast, hhockey]
         · have hzero :
-              (∑ j ∈ Finset.univ.filter (fun j : Fin n ↦ j.1 + (m + 1) ≤ i.1),
-                ((Nat.choose (i.1 - j.1 - 1) m : ℕ) : ℝ)) = 0 :=
+              (∑ j ∈ Finset.univ.filter (fun j : Fin n ↦ j.val + (m + 1) ≤ i.val),
+                ((Nat.choose (i.val - j.val - 1) m : ℕ) : ℝ)) = 0 :=
             Finset.sum_eq_zero fun j hj ↦ by
               rw [Finset.mem_filter] at hj
               omega
           rw [hzero, Nat.choose_eq_zero_of_lt (by omega), Nat.cast_zero]
-      have hmono : Nat.choose i.1 (m + 1) ≤ Nat.choose (n - 1) (m + 1) :=
+      have hmono : Nat.choose i.val (m + 1) ≤ Nat.choose (n - 1) (m + 1) :=
         Nat.choose_le_choose (m + 1) (by have := i.isLt; omega)
       exact hsum_le.trans ((hbinom_row.le).trans (Nat.cast_le.mpr hmono))
   intro i
@@ -596,7 +604,7 @@ theorem pararealError_norm_le_vec (G F : ℕ → E → E) (u₀ : E) (N : ℕ)
     {α β : ℝ} (hα : 0 ≤ α) (hβ : 0 ≤ β)
     (hG : ∀ n < N, ∀ u v : E, ‖G n u - G n v‖ ≤ β * ‖u - v‖)
     (hFG : ∀ n < N, ∀ u v : E, ‖(F n u - G n u) - (F n v - G n v)‖ ≤ α * ‖u - v‖) :
-    let e : ℕ → Fin N → ℝ := fun k i ↦ ‖pararealError G F u₀ k (i.1 + 1)‖
+    let e : ℕ → Fin N → ℝ := fun k i ↦ ‖pararealError G F u₀ k (i.val + 1)‖
     (∀ k (i : Fin N), e (k + 1) i ≤ Matrix.mulVec (α • strictLowerToeplitz N β) (e k) i) ∧
       (∀ k (i : Fin N),
         e (k + 1) i ≤
@@ -604,32 +612,33 @@ theorem pararealError_norm_le_vec (G F : ℕ → E → E) (u₀ : E) (N : ℕ)
   intro e
   have hrec : ∀ k (i : Fin N),
       e (k + 1) i ≤
-        (if hi : 0 < i.1 then β * e (k + 1) ⟨i.1 - 1, by omega⟩ else 0) +
-          (if hi : 0 < i.1 then α * e k ⟨i.1 - 1, by omega⟩ else 0) := by
+        (if hi : 0 < i.val then β * e (k + 1) ⟨i.val - 1, by omega⟩ else 0) +
+          (if hi : 0 < i.val then α * e k ⟨i.val - 1, by omega⟩ else 0) := by
     intro k i
-    have herr : pararealError G F u₀ (k + 1) (i.1 + 1) =
-        (G i.1 (seqTraj F u₀ i.1) - G i.1 (pararealIter G F u₀ (seqTraj G u₀) (k + 1) i.1)) +
-          ((F i.1 (seqTraj F u₀ i.1) - G i.1 (seqTraj F u₀ i.1)) -
-            (F i.1 (pararealIter G F u₀ (seqTraj G u₀) k i.1) -
-              G i.1 (pararealIter G F u₀ (seqTraj G u₀) k i.1))) := by
+    have herr : pararealError G F u₀ (k + 1) (i.val + 1) =
+        (G i.val (seqTraj F u₀ i.val) - G i.val (pararealIter G F u₀ (seqTraj G u₀) (k +
+          1) i.val)) +
+          ((F i.val (seqTraj F u₀ i.val) - G i.val (seqTraj F u₀ i.val)) -
+            (F i.val (pararealIter G F u₀ (seqTraj G u₀) k i.val) -
+              G i.val (pararealIter G F u₀ (seqTraj G u₀) k i.val))) := by
       rw [pararealError_def, seqTraj_succ, pararealIter_succ, pararealStep_succ]
       abel
-    have h1 : ‖pararealError G F u₀ (k + 1) (i.1 + 1)‖ ≤
-        β * ‖pararealError G F u₀ (k + 1) i.1‖ + α * ‖pararealError G F u₀ k i.1‖ := by
+    have h1 : ‖pararealError G F u₀ (k + 1) (i.val + 1)‖ ≤
+        β * ‖pararealError G F u₀ (k + 1) i.val‖ + α * ‖pararealError G F u₀ k i.val‖ := by
       rw [herr]
       refine (norm_add_le _ _).trans ?_
-      exact add_le_add (hG i.1 i.isLt _ _) (hFG i.1 i.isLt _ _)
-    rcases Nat.eq_zero_or_pos i.1 with hi0 | hipos
+      exact add_le_add (hG i.val i.isLt _ _) (hFG i.val i.isLt _ _)
+    rcases Nat.eq_zero_or_pos i.val with hi0 | hipos
     · simp only [e, hi0, pararealError_slice_zero, norm_zero, mul_zero, add_zero, lt_self_iff_false,
         ↓reduceDIte] at h1 ⊢
       exact h1
-    · have hipred : i.1 - 1 + 1 = i.1 := Nat.sub_add_cancel hipos
+    · have hipred : i.val - 1 + 1 = i.val := Nat.sub_add_cancel hipos
       simp only [e, hipos, ↓reduceDIte]
       simpa [hipred] using h1
   have hone : ∀ k (i : Fin N),
       e (k + 1) i ≤ Matrix.mulVec (α • strictLowerToeplitz N β) (e k) i := by
     intro k i
-    have hbidiag : ∀ m ≤ N - 1, ∀ (j : Fin N), j.1 ≤ m →
+    have hbidiag : ∀ m ≤ N - 1, ∀ (j : Fin N), j.val ≤ m →
         e (k + 1) j ≤
           Matrix.mulVec (Matrix.blockBidiagPosInv N (fun _ ↦ β))
             (Matrix.mulVec (subdiagShiftMatrix N α) (e k)) j := by
@@ -637,7 +646,7 @@ theorem pararealError_norm_le_vec (G F : ℕ → E → E) (u₀ : E) (N : ℕ)
       induction m with
       | zero =>
         intro _ j hj
-        have hj0 : j.1 = 0 := Nat.eq_zero_of_le_zero hj
+        have hj0 : j.val = 0 := Nat.eq_zero_of_le_zero hj
         have h0 := hrec k j
         simp only [hj0, lt_self_iff_false, ↓reduceDIte, add_zero] at h0
         have hrhs :
@@ -647,13 +656,13 @@ theorem pararealError_norm_le_vec (G F : ℕ → E → E) (u₀ : E) (N : ℕ)
             Matrix.mulVec (subdiagShiftMatrix N α) (e k) = 0
           rw [dotProduct]
           exact Finset.sum_eq_zero fun r _ ↦ by
-            by_cases hr : r.1 ≤ j.1
-            · have hr0 : r.1 = 0 := by omega
+            by_cases hr : r.val ≤ j.val
+            · have hr0 : r.val = 0 := by omega
               have hsub0 : Matrix.mulVec (subdiagShiftMatrix N α) (e k) r = 0 := by
                 change (subdiagShiftMatrix N α) r ⬝ᵥ (e k) = 0
                 rw [dotProduct]
                 exact Finset.sum_eq_zero fun s _ ↦ by
-                  simp [subdiagShiftMatrix_apply, show r.1 ≠ s.1 + 1 by omega]
+                  simp [subdiagShiftMatrix_apply, show r.val ≠ s.val + 1 by omega]
               rw [hsub0, mul_zero]
             · simp [blockBidiagPosInv_const_apply, hr]
         rw [hrhs]
@@ -662,11 +671,11 @@ theorem pararealError_norm_le_vec (G F : ℕ → E → E) (u₀ : E) (N : ℕ)
         intro hm j hj
         rcases lt_or_eq_of_le hj with hj_lt | hj_eq
         · exact ih (by omega) j (Nat.lt_succ_iff.mp hj_lt)
-        · have hjpos : 0 < j.1 := by omega
-          let jpred : Fin N := ⟨j.1 - 1, by omega⟩
+        · have hjpos : 0 < j.val := by omega
+          let jpred : Fin N := ⟨j.val - 1, by omega⟩
           have hj_rec := hrec k j
           simp only [hjpos, ↓reduceDIte] at hj_rec
-          have hjpred_le : jpred.1 ≤ m := by dsimp [jpred]; omega
+          have hjpred_le : jpred.val ≤ m := by dsimp [jpred]; omega
           have hih := ih (by omega) jpred hjpred_le
           have hmul_ih := mul_le_mul_of_nonneg_left hih hβ
           have hstep1 : e (k + 1) j ≤
@@ -678,10 +687,10 @@ theorem pararealError_norm_le_vec (G F : ℕ → E → E) (u₀ : E) (N : ℕ)
           have hsub_j : Matrix.mulVec (subdiagShiftMatrix N α) (e k) j = α * e k jpred := by
             change (subdiagShiftMatrix N α) j ⬝ᵥ (e k) = α * e k jpred
             rw [dotProduct, Finset.sum_eq_single jpred]
-            · have hjeq : j.1 = jpred.1 + 1 := by dsimp [jpred]; omega
+            · have hjeq : j.val = jpred.val + 1 := by dsimp [jpred]; omega
               rw [subdiagShiftMatrix_apply, ite_eq_left hjeq]
             · intro s _ hs
-              have hne : j.1 ≠ s.1 + 1 := fun h ↦ hs (Fin.ext (by dsimp [jpred]; omega))
+              have hne : j.val ≠ s.val + 1 := fun h ↦ hs (Fin.ext (by dsimp [jpred]; omega))
               rw [subdiagShiftMatrix_apply, ite_eq_right hne, zero_mul]
             · intro hs
               exact absurd (Finset.mem_univ jpred) hs
@@ -725,19 +734,19 @@ theorem pararealError_norm_le_vec (G F : ℕ → E → E) (u₀ : E) (N : ℕ)
                 have hzero :
                     β * (Matrix.blockBidiagPosInv N (fun _ ↦ β) jpred j *
                       Matrix.mulVec (subdiagShiftMatrix N α) (e k) j) = 0 := by
-                  have hnot : ¬ j.1 ≤ jpred.1 := by dsimp [jpred]; omega
+                  have hnot : ¬ j.val ≤ jpred.val := by dsimp [jpred]; omega
                   simp [blockBidiagPosInv_const_apply, hnot]
                 rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ j), hzero, zero_add]
               rw [← herase]
               refine Finset.sum_congr rfl fun r hr ↦ ?_
               have hr_ne : r ≠ j := (Finset.mem_erase.mp hr).1
-              have hr_val_ne : r.1 ≠ j.1 := fun h ↦ hr_ne (Fin.ext h)
-              by_cases hr_lt : r.1 ≤ jpred.1
-              · have hr_le : r.1 ≤ j.1 := by dsimp [jpred] at hr_lt; omega
-                have hexp : j.1 - r.1 = (jpred.1 - r.1) + 1 := by dsimp [jpred]; omega
+              have hr_val_ne : r.val ≠ j.val := fun h ↦ hr_ne (Fin.ext h)
+              by_cases hr_lt : r.val ≤ jpred.val
+              · have hr_le : r.val ≤ j.val := by dsimp [jpred] at hr_lt; omega
+                have hexp : j.val - r.val = (jpred.val - r.val) + 1 := by dsimp [jpred]; omega
                 rw [blockBidiagPosInv_const_apply, blockBidiagPosInv_const_apply,
                   ite_eq_left hr_le, ite_eq_left hr_lt, hexp, pow_succ', mul_assoc]
-              · have hnot : ¬ r.1 ≤ j.1 := by dsimp [jpred] at hr_lt; omega
+              · have hnot : ¬ r.val ≤ j.val := by dsimp [jpred] at hr_lt; omega
                 rw [blockBidiagPosInv_const_apply, blockBidiagPosInv_const_apply,
                   ite_eq_right hnot, ite_eq_right hr_lt, zero_mul, mul_zero]
             rw [hj_split, hdiag, one_mul, hoff, add_comm]
@@ -797,7 +806,7 @@ theorem pararealError_sup_le (G F : ℕ → E → E) (u₀ : E) {N : ℕ} (hN : 
         min (((1 - β ^ (N - 1)) / (1 - β)) ^ (k + 1)) (Nat.choose (N - 1) (k + 1)) *
         Finset.sup' (Finset.Icc 1 N) (Finset.nonempty_Icc.mpr hN)
           (fun j ↦ ‖pararealError G F u₀ 0 j‖) := by
-  let e : ℕ → Fin N → ℝ := fun r i ↦ ‖pararealError G F u₀ r (i.1 + 1)‖
+  let e : ℕ → Fin N → ℝ := fun r i ↦ ‖pararealError G F u₀ r (i.val + 1)‖
   let M : ℝ := Finset.sup' (Finset.Icc 1 N) (Finset.nonempty_Icc.mpr hN)
     (fun j ↦ ‖pararealError G F u₀ 0 j‖)
   have hM0 : 0 ≤ M :=
@@ -810,7 +819,7 @@ theorem pararealError_sup_le (G F : ℕ → E → E) (u₀ : E) {N : ℕ} (hN : 
   refine Finset.sup'_le _ _ fun j hj ↦ ?_
   rw [Finset.mem_Icc] at hj
   let idx : Fin N := ⟨j - 1, by omega⟩
-  have hidx_eq : idx.1 + 1 = j := by dsimp [idx]; omega
+  have hidx_eq : idx.val + 1 = j := by dsimp [idx]; omega
   have hj_le : ‖pararealError G F u₀ (k + 1) j‖ ≤
       α ^ (k + 1) * Matrix.mulVec (strictLowerToeplitz N β ^ (k + 1)) (e 0) idx := by
     simpa [e, hidx_eq] using hpow_vec idx

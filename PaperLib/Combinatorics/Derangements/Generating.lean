@@ -69,6 +69,11 @@ numbers and the parity-split alternating binomial convolution of subfactorials:
   `Nat.rencontreNumber_pred_sub_mul_of_le`, `Nat.sum_alternating_choose_mul_numDerangements`:
   integer linear difference identities for adjacent rencontre numbers and parity-split alternating
   binomial convolution of subfactorials.
+
+## References
+
+* Yahia Djemmada, Levent Kargın, Mümün Can, *Partial Deranged Bell Numbers and Their
+  Combinatorial Properties*, arXiv:2507.21643 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

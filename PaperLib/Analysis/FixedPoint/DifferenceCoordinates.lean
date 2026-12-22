@@ -31,6 +31,12 @@ together with its unconstrained Hilbert least-squares theory over real inner-pro
   consecutive-difference minimization and unit-sum Anderson minimization, consecutive-difference
   normal equations, unconditional existence, and uniqueness under linear independence of
   consecutive residual differences.
+
+## References
+
+* Dongdong Liu, Ting Hu, Xifu Liu, *Restarted Nonnegativity Preserving Tensor Splitting Methods
+  via Relaxed Anderson Acceleration for Solving Multi-linear Systems*, arXiv:2211.10857 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -59,7 +65,7 @@ lemma andersonWeightToDiff_apply {m : ℕ} (α : Fin (m + 1) → R) (i : Fin m) 
 /-- Bridge from `andersonWeightToDiff` to `TauCeti.prefixSum`: the $i$-th prefix coordinate equals
 the partial sum of the first $i + 1$ entries of $\alpha$. -/
 lemma andersonWeightToDiff_eq_prefixSum {m : ℕ} (α : Fin (m + 1) → R) (i : Fin m) :
-    andersonWeightToDiff α i = TauCeti.prefixSum (i.1 + 1) α := by
+    andersonWeightToDiff α i = TauCeti.prefixSum (i.val + 1) α := by
   rw [andersonWeightToDiff_apply, TauCeti.prefixSum_def]
   congr 1
   ext r
@@ -83,7 +89,7 @@ lemma andersonWeightToDiff_succ {m : ℕ} (α : Fin (m + 2) → R) (k : Fin m) :
       andersonWeightToDiff α k.castSucc + α k.succ.castSucc := by
   rw [andersonWeightToDiff_eq_prefixSum, andersonWeightToDiff_eq_prefixSum,
     Fin.val_succ, Fin.val_castSucc,
-    TauCeti.prefixSum_succ (show k.1 + 1 < m + 2 by omega)]
+    TauCeti.prefixSum_succ (show k.val + 1 < m + 2 by omega)]
   rfl
 
 /-- `andersonWeightToDiff` maps the zero tuple to $0$. -/
@@ -230,19 +236,19 @@ $\{\alpha \in R^{m+1} \mid \sum_{j=0}^m \alpha_j = 1\}$. -/
 def andersonDiffUnitSumEquiv (m : ℕ) :
     (Fin m → R) ≃ {α : Fin (m + 1) → R // ∑ j : Fin (m + 1), α j = 1} where
   toFun θ := ⟨andersonDiffToWeight θ, sum_andersonDiffToWeight θ⟩
-  invFun α := andersonWeightToDiff α.1
+  invFun α := andersonWeightToDiff α.val
   left_inv θ := andersonWeightToDiff_andersonDiffToWeight θ
-  right_inv α := Subtype.ext (andersonDiffToWeight_andersonWeightToDiff_of_sum_eq_one α.2)
+  right_inv α := Subtype.ext (andersonDiffToWeight_andersonWeightToDiff_of_sum_eq_one α.property)
 
 variable (R) in
 /-- Explicit formula unfolding `andersonDiffUnitSumEquiv`. -/
 lemma andersonDiffUnitSumEquiv_def (m : ℕ) :
     andersonDiffUnitSumEquiv R m =
       { toFun := fun θ ↦ ⟨andersonDiffToWeight θ, sum_andersonDiffToWeight θ⟩
-        invFun := fun α ↦ andersonWeightToDiff α.1
+        invFun := fun α ↦ andersonWeightToDiff α.val
         left_inv := andersonWeightToDiff_andersonDiffToWeight
         right_inv := fun α ↦
-          Subtype.ext (andersonDiffToWeight_andersonWeightToDiff_of_sum_eq_one α.2) } :=
+          Subtype.ext (andersonDiffToWeight_andersonWeightToDiff_of_sum_eq_one α.property) } :=
   rfl
 
 /-- Forward evaluation of `andersonDiffUnitSumEquiv` coerces to `andersonDiffToWeight`. -/
@@ -257,7 +263,7 @@ lemma coe_andersonDiffUnitSumEquiv_apply {m : ℕ} (θ : Fin m → R) :
 @[simp, grind =]
 lemma andersonDiffUnitSumEquiv_symm_apply {m : ℕ}
     (α : {α : Fin (m + 1) → R // ∑ j : Fin (m + 1), α j = 1}) :
-    (andersonDiffUnitSumEquiv R m).symm α = andersonWeightToDiff α.1 :=
+    (andersonDiffUnitSumEquiv R m).symm α = andersonWeightToDiff α.val :=
   rfl
 
 end ConsecutiveDifferenceWeights
@@ -282,17 +288,17 @@ $\{\alpha \in \mathbb{R}^{m+1} \mid \mathrm{IsAffineWeight}\,\alpha\}$. -/
 def andersonDiffWeightEquiv (m : ℕ) :
     (Fin m → ℝ) ≃ {α : Fin (m + 1) → ℝ // IsAffineWeight α} where
   toFun θ := ⟨andersonDiffToWeight θ, isAffineWeight_andersonDiffToWeight θ⟩
-  invFun α := andersonWeightToDiff α.1
+  invFun α := andersonWeightToDiff α.val
   left_inv θ := andersonWeightToDiff_andersonDiffToWeight θ
-  right_inv α := Subtype.ext (andersonDiffToWeight_andersonWeightToDiff α.2)
+  right_inv α := Subtype.ext (andersonDiffToWeight_andersonWeightToDiff α.property)
 
 /-- Explicit formula unfolding `andersonDiffWeightEquiv`. -/
 lemma andersonDiffWeightEquiv_def (m : ℕ) :
     andersonDiffWeightEquiv m =
       { toFun := fun θ ↦ ⟨andersonDiffToWeight θ, isAffineWeight_andersonDiffToWeight θ⟩
-        invFun := fun α ↦ andersonWeightToDiff α.1
+        invFun := fun α ↦ andersonWeightToDiff α.val
         left_inv := andersonWeightToDiff_andersonDiffToWeight
-        right_inv := fun α ↦ Subtype.ext (andersonDiffToWeight_andersonWeightToDiff α.2) } :=
+        right_inv := fun α ↦ Subtype.ext (andersonDiffToWeight_andersonWeightToDiff α.property) } :=
   rfl
 
 /-- Forward evaluation of `andersonDiffWeightEquiv` coerces to `andersonDiffToWeight`. -/
@@ -306,7 +312,7 @@ lemma coe_andersonDiffWeightEquiv_apply {m : ℕ} (θ : Fin m → ℝ) :
 @[simp, grind =]
 lemma andersonDiffWeightEquiv_symm_apply {m : ℕ}
     (α : {α : Fin (m + 1) → ℝ // IsAffineWeight α}) :
-    (andersonDiffWeightEquiv m).symm α = andersonWeightToDiff α.1 :=
+    (andersonDiffWeightEquiv m).symm α = andersonWeightToDiff α.val :=
   rfl
 
 /-- Compatibility between `andersonDiffWeightEquiv` and `affineWeightEquiv`: composing the two
@@ -379,7 +385,7 @@ theorem span_range_succ_sub_castSucc_eq {m : ℕ} (w : Fin (m + 1) → E) :
         rw [← hjs, hdecomp, hjc]
         exact sub_mem (ih hn'.le) (Submodule.subset_span ⟨j, rfl⟩)
     rintro _ ⟨i, rfl⟩
-    exact hmem (i.1 + 1) i.2
+    exact hmem (i.val + 1) i.isLt
 
 /-- Let $R$ be a ring and $E$ be a left $R$-module. Undamped Anderson iterate update in
 consecutive-difference coordinates:

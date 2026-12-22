@@ -79,6 +79,11 @@ variance and concentration theorems whose statements do not mention `Function.up
   `ProbabilityTheory.measureReal_abs_boolSinObservable_sub_integral_ge_le`,
   `ProbabilityTheory.not_hasBoundedDifferences_eval_finTwo`,
   `ProbabilityTheory.exists_not_hasBoundedDifferences`
+
+## References
+
+* W. T. Gowers, O. Janzer, *Improved bounds for the Erdős-Rogers function*, arXiv:1804.11302
+  (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -41,16 +41,16 @@ variable {S : Type u} [TopologicalSpace S] [T2Space S]
 theorem line_image {Z : Set ℂ} {a b : ℂ} (hl : IsLineWithEnds Z a b) {g : ℂ → S}
     (hc : ContinuousOn g Z) (hi : InjOn g Z) : IsLineWithEnds (g '' Z) (g a) (g b) := by
   obtain ⟨f, h0, h1⟩ := hl
-  let e : unitInterval → S := fun t => g (f t).1
+  let e : unitInterval → S := fun t => g (f t).val
   have hec : Continuous e :=
-    hc.comp_continuous (continuous_subtype_val.comp f.continuous) fun t => (f t).2
+    hc.comp_continuous (continuous_subtypeVal.comp f.continuous) fun t => (f t).property
   have hei : Function.Injective e := fun x y he =>
-    f.injective (Subtype.ext (hi (f x).2 (f y).2 he))
+    f.injective (Subtype.ext (hi (f x).property (f y).property he))
   have hr : range e = g '' Z := by
     ext y
     constructor
     · rintro ⟨t, rfl⟩
-      exact ⟨_, (f t).2, rfl⟩
+      exact ⟨_, (f t).property, rfl⟩
     · rintro ⟨z, hz, rfl⟩
       exact ⟨f.symm ⟨z, hz⟩, by simp [e]⟩
   have hem := hec.isClosedEmbedding hei
@@ -64,42 +64,42 @@ omit [T2Space S] in
 @[nolint unusedArguments] theorem line_start {L : Set S} {u v : S} (h : IsLineWithEnds L u v) : u ∈
     L := by
   obtain ⟨f, h0, -⟩ := h
-  exact h0 ▸ (f 0).2
+  exact h0 ▸ (f 0).property
 
 omit [T2Space S] in
 @[nolint unusedArguments] theorem line_end {L : Set S} {u v : S} (h : IsLineWithEnds L u v) : v ∈
     L := by
   obtain ⟨f, -, h1⟩ := h
-  exact h1 ▸ (f 1).2
+  exact h1 ▸ (f 1).property
 
 omit [T2Space S] in
 @[nolint unusedArguments] theorem line_preconn {L : Set S} {u v : S}
     (h : IsLineWithEnds L u v) : IsPreconnected L := by
   obtain ⟨f, -, -⟩ := h
-  have hr : range (fun c : unitInterval => (f c).1) = L := by
+  have hr : range (fun c : unitInterval => (f c).val) = L := by
     ext z
     constructor
     · rintro ⟨c, rfl⟩
-      exact (f c).2
+      exact (f c).property
     · intro hz
       exact ⟨f.symm ⟨z, hz⟩, by simp⟩
   rw [← hr]
-  exact isPreconnected_range (continuous_subtype_val.comp f.continuous)
+  exact isPreconnected_range (continuous_subtypeVal.comp f.continuous)
 
 omit [T2Space S] in
 /-- An O-arc is preconnected. -/
 @[nolint unusedArguments] theorem isPreconnected_of_oArc {F : Set S}
     (hF : IsOArc F) : IsPreconnected F := by
   obtain ⟨f⟩ := hF
-  have hr : range (fun c : Circle => (f c).1) = F := by
+  have hr : range (fun c : Circle => (f c).val) = F := by
     ext z
     constructor
     · rintro ⟨c, rfl⟩
-      exact (f c).2
+      exact (f c).property
     · intro hz
       exact ⟨f.symm ⟨z, hz⟩, by simp⟩
   rw [← hr]
-  exact isPreconnected_range (continuous_subtype_val.comp f.continuous)
+  exact isPreconnected_range (continuous_subtypeVal.comp f.continuous)
 
 /-- Lines from `a` that meet only in `a` form a drawing. -/
 theorem exists_star {a : S} {L : S → Set S} {R : Set S} (hR : R.Finite) :

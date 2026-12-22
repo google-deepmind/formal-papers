@@ -26,8 +26,6 @@ canonical bipartite closed walks yields `ℙ(‖n⁻¹ W Wᵀ‖ > 32 (2 + c)) �
 
 ## Main results
 
-* `Matrix.PosSemidef.l2_opNorm_pow_le_trace_pow`: for a positive semidefinite real matrix `A`,
-  `‖A‖ ^ k ≤ (A ^ k).trace`.
 * `Matrix.l2_opNorm_anisotropicSampleCovariance_le`:
   `‖anisotropicSampleCovariance A Z‖ ≤ ‖A‖ * ‖sampleCovariance Z‖`.
 * `Matrix.l2_opNorm_anisoSampleCov_sub_le`: stability of
@@ -46,49 +44,6 @@ open scoped ENNReal Matrix Matrix.Norms.L2Operator MatrixOrder Sym2
 namespace Matrix
 
 section SpectralNormHelpers
-
-/-- For a positive-semidefinite real `p × p` matrix `A` (`0 < p`), the `k`-th power of its
-Euclidean operator norm is bounded by `trace (A ^ k)`. -/
-theorem PosSemidef.l2_opNorm_pow_le_trace_pow {p : ℕ} (hp : 0 < p)
-    {A : Matrix (Fin p) (Fin p) ℝ} (hA : A.PosSemidef) (k : ℕ) :
-    ‖A‖ ^ k ≤ (A ^ k).trace := by
-  have : Nonempty (Fin p) := ⟨⟨0, hp⟩⟩
-  set hH := hA.isHermitian
-  set U : Matrix (Fin p) (Fin p) ℝ := (hH.eigenvectorUnitary : Matrix (Fin p) (Fin p) ℝ)
-  have hU_mul : star U * U = 1 := by
-    exact_mod_cast Unitary.coe_star_mul_self hH.eigenvectorUnitary
-  have hU_mul' : U * star U = 1 := by
-    exact_mod_cast Unitary.coe_mul_star_self hH.eigenvectorUnitary
-  have hspec : A = U * diagonal hH.eigenvalues * star U := by
-    simpa [U, Unitary.conjStarAlgAut_apply, RCLike.ofReal_real_eq_id] using hH.spectral_theorem
-  have hpow : ∀ m : ℕ, A ^ m = U * diagonal (fun i ↦ hH.eigenvalues i ^ m) * star U := by
-    intro m
-    induction m with
-    | zero =>
-      simp [Matrix.diagonal_one, hU_mul']
-    | succ m ih =>
-      conv_lhs => rw [pow_succ, ih]; arg 2; rw [hspec]
-      calc
-        U * diagonal (fun i ↦ hH.eigenvalues i ^ m) * star U *
-            (U * diagonal hH.eigenvalues * star U)
-            = U * diagonal (fun i ↦ hH.eigenvalues i ^ m) * (star U * U) *
-                diagonal hH.eigenvalues * star U := by simp only [Matrix.mul_assoc]
-        _ = U * (diagonal (fun i ↦ hH.eigenvalues i ^ m) * diagonal hH.eigenvalues) * star U := by
-              rw [hU_mul, Matrix.mul_one]; simp only [Matrix.mul_assoc]
-        _ = U * diagonal (fun i ↦ hH.eigenvalues i ^ (m + 1)) * star U := by
-              rw [Matrix.diagonal_mul_diagonal]
-              simp only [pow_succ]
-  have htr : (A ^ k).trace = ∑ i : Fin p, hH.eigenvalues i ^ k := by
-    rw [hpow k, Matrix.trace_mul_cycle, hU_mul, Matrix.one_mul, Matrix.trace_diagonal]
-  rw [htr, hA.l2_opNorm_eq_eigenvalues₀_zero]
-  set e : Fin (Fintype.card (Fin p)) ≃ Fin p :=
-    Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card (Fin p)))
-  set i₀ : Fin p := e ⟨0, by simpa using hp⟩
-  have hi₀ : hH.eigenvalues i₀ = hH.eigenvalues₀ ⟨0, by simpa using hp⟩ := by
-    simp [Matrix.IsHermitian.eigenvalues, i₀, e]
-  rw [← hi₀]
-  exact Finset.single_le_sum
-    (fun i _ ↦ pow_nonneg (hA.eigenvalues_nonneg i) k) (Finset.mem_univ i₀)
 
 /-- For positive-semidefinite `A`, `‖CFC.sqrt A‖ ^ 2 = ‖A‖`. -/
 theorem PosSemidef.l2_opNorm_sqrt_sq {p : ℕ} {A : Matrix (Fin p) (Fin p) ℝ}
@@ -569,10 +524,10 @@ private lemma isCanonicalWalk_canonWalkAt {p n k v : ℕ} (hv : 0 < v)
   set w := canonWalkAt v hv r c
   -- The map `u ↦ ⟨walkRank r c u, _⟩` is a bijection `walkVerts r c → Fin v`.
   let φ (u : {y : Fin p ⊕ Fin n // y ∈ walkVerts r c}) : Fin v :=
-    ⟨walkRank r c u.1, hcard ▸ walkRank_lt r c u.2⟩
+    ⟨walkRank r c u.val, hcard ▸ walkRank_lt r c u.property⟩
   have hφ_inj : Function.Injective φ := fun u1 u2 h ↦ by
     apply Subtype.ext
-    exact walkRank_injOn r c u1.2 u2.2 (congrArg Fin.val h)
+    exact walkRank_injOn r c u1.property u2.property (congrArg Fin.val h)
   have hφ_bij : Function.Bijective φ := by
     rw [Fintype.bijective_iff_injective_and_card]
     exact ⟨hφ_inj, by simp [Fintype.card_coe, hcard]⟩
@@ -586,9 +541,9 @@ private lemma isCanonicalWalk_canonWalkAt {p n k v : ℕ} (hv : 0 < v)
     rcases Finset.mem_image.mp hu with ⟨s, _, rfl⟩
     exact ⟨s, by rw [hw_eq s]; exact hux⟩
   have hfv_eq : ∀ u : {y : Fin p ⊕ Fin n // y ∈ walkVerts r c},
-      firstVisit w (φ u) = walkFV r c u.1 := fun u ↦ by
+      firstVisit w (φ u) = walkFV r c u.val := fun u ↦ by
     have hfilt : (Finset.univ.filter fun s : Fin (2 * k) ↦ w s = φ u) =
-        Finset.univ.filter fun s : Fin (2 * k) ↦ bipartiteWalk r c s = u.1 := by
+        Finset.univ.filter fun s : Fin (2 * k) ↦ bipartiteWalk r c s = u.val := by
       ext s
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, hw_eq s]
       constructor
@@ -599,7 +554,7 @@ private lemma isCanonicalWalk_canonWalkAt {p n k v : ℕ} (hv : 0 < v)
     obtain ⟨u1, rfl⟩ := hφ_bij.2 x1
     obtain ⟨u2, rfl⟩ := hφ_bij.2 x2
     rw [hfv_eq u1, hfv_eq u2]
-    exact (walkRank_lt_iff r c u1.2 u2.2).mp hlt
+    exact (walkRank_lt_iff r c u1.property u2.property).mp hlt
   have hno_loop : ∀ s : Fin (2 * k), w s ≠ w (finRotate (2 * k) s) := fun s h ↦
     bipartiteWalk_no_loop r c s ((canonWalkAt_eq_iff hv r c hcard s _).mp h)
   have hedge_iff : ∀ s t : Fin (2 * k),
@@ -643,7 +598,7 @@ private lemma card_bipartite_fiber_le {p n k v : ℕ} (hk : 1 ≤ k) (hv : 0 < v
     Fib.card ≤ n * (p + n) ^ (v - 1) := by
   by_cases hempty : Fib = ∅
   · simp [hempty]
-  obtain ⟨rc0, hrc0⟩ := Finset.nonempty_iff_ne_empty.mpr hempty
+  obtain ⟨rc0, hrc0⟩ := Finset.ne_empty_iff_nonempty.mp hempty
   obtain ⟨hcard0, hw0, h2_0⟩ := hFib rc0 hrc0
   have hcw : IsCanonicalWalk w := hw0 ▸ isCanonicalWalk_canonWalkAt hv rc0.1 rc0.2 hcard0 h2_0
   set Vp := Finset.univ.filter fun x : Fin v ↦ firstVisit w x % 2 = 0
@@ -679,8 +634,8 @@ private lemma card_bipartite_fiber_le {p n k v : ℕ} (hk : 1 ≤ k) (hv : 0 < v
   -- Inject `Fib` into `({x // x ∈ Vp} → Fin p) × ({x // x ∈ Vn} → Fin n)`.
   let dec (rc : (Fin k → Fin p) × (Fin k → Fin n)) :
       ({x : Fin v // x ∈ Vp} → Fin p) × ({x : Fin v // x ∈ Vn} → Fin n) :=
-    (fun x ↦ rc.1 ⟨firstVisit w x.1 / 2, by have := firstVisit_lt hcw x.1; omega⟩,
-     fun x ↦ rc.2 ⟨firstVisit w x.1 / 2, by have := firstVisit_lt hcw x.1; omega⟩)
+    (fun x ↦ rc.1 ⟨firstVisit w x.val / 2, by have := firstVisit_lt hcw x.val; omega⟩,
+     fun x ↦ rc.2 ⟨firstVisit w x.val / 2, by have := firstVisit_lt hcw x.val; omega⟩)
   have hinj : Set.InjOn dec ↑Fib := by
     intro rc1 hrc1 rc2 hrc2 hdec
     obtain ⟨hcard1, hw1, _⟩ := hFib rc1 hrc1
@@ -1080,7 +1035,8 @@ theorem tendsto_measure_l2_opNorm_sampleCovariance_gt {Ω : Type*} [MeasurableSp
   -- Integrability and nonnegativity of `ω ↦ ((sampleCovariance (W j ω)) ^ (k j)).trace`.
   have htr_nn : ∀ ω, 0 ≤ ((Matrix.sampleCovariance (W j ω)) ^ (k j)).trace := fun ω ↦
     (pow_nonneg (norm_nonneg _) _).trans
-      ((Matrix.posSemidef_sampleCovariance (W j ω)).l2_opNorm_pow_le_trace_pow hp_pos (k j))
+      ((Matrix.posSemidef_sampleCovariance (W j ω)).l2_opNorm_pow_le_re_trace_pow (k j)
+        (fun _ ↦ ⟨⟨0, hp_pos⟩⟩))
   have htr_int : Integrable (fun ω ↦ ((Matrix.sampleCovariance (W j ω)) ^ (k j)).trace) P := by
     have heq : (fun ω ↦ ((Matrix.sampleCovariance (W j ω)) ^ (k j)).trace) =
         fun ω ↦ ((n j : ℝ)⁻¹) ^ (k j) *
@@ -1099,7 +1055,8 @@ theorem tendsto_measure_l2_opNorm_sampleCovariance_gt {Ω : Type*} [MeasurableSp
       {ω | (32 * (2 + c)) ^ (k j) ≤ ((Matrix.sampleCovariance (W j ω)) ^ (k j)).trace} := by
     intro ω hω
     exact (pow_le_pow_left₀ hthr_pos.le (le_of_lt hω) (k j)).trans
-      ((Matrix.posSemidef_sampleCovariance (W j ω)).l2_opNorm_pow_le_trace_pow hp_pos (k j))
+      ((Matrix.posSemidef_sampleCovariance (W j ω)).l2_opNorm_pow_le_re_trace_pow (k j)
+        (fun _ ↦ ⟨⟨0, hp_pos⟩⟩))
   have hmk := mul_meas_ge_le_integral_of_nonneg
     (ae_of_all P htr_nn) htr_int ((32 * (2 + c)) ^ (k j))
   have h2pow : ((n j : ℝ) + 2) ^ 2 ≤ (2 : ℝ) ^ (k j) := by

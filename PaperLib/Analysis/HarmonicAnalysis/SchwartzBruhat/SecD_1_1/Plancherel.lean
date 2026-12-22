@@ -353,7 +353,7 @@ theorem Integrable.coeFn_plancherelIsometry_toLp {μ : Measure G} [μ.IsHaarMeas
         simp
       dsimp only
       rw [hlint, heLp, ← hpow]
-      exact pow_le_pow_left' (hgl2 n).le 2
+      exact pow_le_pow_left (hgl2 n).le 2
     · rw [ENNReal.tsum_geometric, ENNReal.inv_lt_top]
       exact tsub_pos_of_lt (ENNReal.inv_lt_one.2 (by norm_num : (1 : ℝ≥0∞) < 4))
   filter_upwards [(ae_lt_top' (AEMeasurable.tsum hmeas) hsum_lt.ne).mono fun _ h ↦ h.ne] with χ hχ
@@ -417,7 +417,7 @@ private theorem exists_fin_fourierTransform_sum_norm_sq_pos
       (Filter.univ_mem : Set.univ ∈ 𝓝 (1 : G))
     let f : G → ℂ := fun g ↦ (φ g : ℂ) * star (χ g : ℂ)
     have hfc : Continuous f := (Complex.continuous_ofReal.comp φ.continuous).mul
-      (continuous_star.comp (continuous_subtype_val.comp (map_continuous χ)))
+      (continuous_star.comp (continuous_subtypeVal.comp (map_continuous χ)))
     have hfs : HasCompactSupport f :=
       HasCompactSupport.of_support_subset_isCompact φ.hasCompactSupport fun g hg ↦
         subset_tsupport (φ : G → ℝ) fun h0 ↦ hg (by simp [f, h0])
@@ -443,13 +443,13 @@ private theorem exists_fin_fourierTransform_sum_norm_sq_pos
       ((continuous_fourierTransform ((hfc γ).integrable_of_hasCompactSupport (hfs γ))).norm.pow 2)
   obtain ⟨t, ht⟩ := hK.elim_finite_subcover U hU_open fun χ _ ↦ Set.mem_iUnion.mpr ⟨χ, hfpos χ⟩
   let e : Fin t.card ≃ t := (Fintype.equivFinOfCardEq (Fintype.card_coe t)).symm
-  refine ⟨t.card, fun i ↦ f (e i).1, fun i ↦ hfc (e i).1, fun i ↦ hfs (e i).1, fun χ hχ ↦ ?_⟩
+  refine ⟨t.card, fun i ↦ f (e i).val, fun i ↦ hfc (e i).val, fun i ↦ hfs (e i).val, fun χ hχ ↦ ?_⟩
   obtain ⟨γ, hγt, hχU⟩ := Set.mem_iUnion₂.mp (ht hχ)
   let i₀ : Fin t.card := e.symm ⟨γ, hγt⟩
-  have hpos₀ : 0 < ‖fourierTransform μ (f (e i₀).1) χ‖ ^ 2 := by
-    rwa [show (e i₀).1 = γ from congrArg Subtype.val (e.apply_symm_apply ⟨γ, hγt⟩)]
+  have hpos₀ : 0 < ‖fourierTransform μ (f (e i₀).val) χ‖ ^ 2 := by
+    rwa [show (e i₀).val = γ from congrArg Subtype.val (e.apply_symm_apply ⟨γ, hγt⟩)]
   exact lt_of_lt_of_le hpos₀ <| Finset.single_le_sum (f := fun i : Fin t.card ↦
-    ‖fourierTransform μ (f (e i).1) χ‖ ^ 2) (fun _ _ ↦ sq_nonneg _) (Finset.mem_univ i₀)
+    ‖fourierTransform μ (f (e i).val) χ‖ ^ 2) (fun _ _ ↦ sq_nonneg _) (Finset.mem_univ i₀)
 
 end DualCoverHelper
 
@@ -684,7 +684,7 @@ variable {G : Type*} [Monoid G] [TopologicalSpace G] [MeasurableSpace G] [BorelS
 private lemma memLp_mulChar (μ : Measure G) (ψ : PontryaginDual G) (u : Lp ℂ 2 μ) :
     MemLp (fun g ↦ (ψ g : ℂ) * u g) 2 μ := by
   have hcont : Continuous (fun g : G ↦ (ψ g : ℂ)) :=
-    continuous_subtype_val.comp (map_continuous ψ)
+    continuous_subtypeVal.comp (map_continuous ψ)
   refine (Lp.memLp u).of_le (hcont.aestronglyMeasurable.mul (Lp.aestronglyMeasurable u))
     (.of_forall fun g ↦ ?_)
   rw [norm_mul, Circle.norm_coe, one_mul]
@@ -831,7 +831,7 @@ theorem Lp.plancherelEquiv_mulChar
   have hf₂ : MemLp f 2 μ := hfc.memLp_of_hasCompactSupport hfs
   have hw_eq : w = hf₂.toLp f := Lp.ext (hw.trans hf₂.coeFn_toLp.symm)
   let fψ : G → ℂ := fun g ↦ f g * (ψ g : ℂ)
-  have hfψc : Continuous fψ := hfc.mul (continuous_subtype_val.comp (map_continuous ψ))
+  have hfψc : Continuous fψ := hfc.mul (continuous_subtypeVal.comp (map_continuous ψ))
   have hfψs : HasCompactSupport fψ := hfs.mul_right
   have hfψ₁ : Integrable fψ μ := hfψc.integrable_of_hasCompactSupport hfψs
   have hfψ₂ : MemLp fψ 2 μ := hfψc.memLp_of_hasCompactSupport hfψs

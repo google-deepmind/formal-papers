@@ -39,6 +39,12 @@ systems on `EuclideanSpace ℝ ι`:
 - `ODE.nonMetzlerLinearField`, `ODE.nonMetzlerLinearField_def`,
   `ODE.nonMetzlerLinearField_apply_zero`, `ODE.nonMetzlerLinearField_apply_one`,
   `ODE.exists_not_isMonotoneControl_fin_two`.
+
+## References
+
+* Luke S. Baker, Saif R. Kazi, Anatoly Zlotnik, *Transitions from Monotonicity to Chaos in Gas
+  Mixture Dynamics in Pipeline Networks*, arXiv:2303.17692 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -379,7 +385,7 @@ private lemma local_sol_in_ball_aux {ι μ κ : Type*} [Fintype ι] [Fintype μ]
     rw [max_eq_left dist_nonneg] at h1
     have hclip : dist (clampBall x₀ hδ_neg y₁) (clampBall x₀ hδ_neg y₂) ≤ dist y₁ y₂ := by
       simpa [NNReal.coe_one] using (clampBall_lip x₀ hδ_neg).dist_le_mul y₁ y₂
-    exact h1.trans (mul_le_mul_of_nonneg_left hclip K.2)
+    exact h1.trans (mul_le_mul_of_nonneg_left hclip K.val_nonneg)
   have hv_bound : ∀ y, ‖v y‖ ≤ M := fun y ↦ by
     change ‖g (clampBall x₀ hδ_neg y) u₀ w‖ ≤ M
     have hmc := clampBall_mem_ball x₀ hδ hδ_neg hcard y
@@ -395,7 +401,7 @@ private lemma local_sol_in_ball_aux {ι μ κ : Type*} [Fintype ι] [Fintype μ]
       have hadd := norm_add_le (g x₀ u₀ d₀) (g (clampBall x₀ hδ_neg y) u₀ w - g x₀ u₀ d₀)
       rwa [add_sub_cancel] at hadd
     have h3 : (K : ℝ) * dist (clampBall x₀ hδ_neg y, u₀, w) (x₀, u₀, d₀) ≤ (K : ℝ) * max rx rd :=
-      mul_le_mul_of_nonneg_left h2 K.2
+      mul_le_mul_of_nonneg_left h2 K.val_nonneg
     linarith only [hnorm, h1, h3, hM_ge]
   obtain ⟨x, hx_cont, hx_0, hx_ball, hx_dIcc, hx_dIoo⟩ :=
     sol_mem_ball_of_bound hτ.1.le hv_lip hv_bound

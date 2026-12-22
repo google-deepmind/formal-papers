@@ -3,7 +3,7 @@ module
 public import PaperLib.NumberTheory.Diophantine.DiophantineTuple.RingTuple
 public import Mathlib.NumberTheory.Zsqrtd.Basic
 
-import PaperLib.NumberTheory.Zsqrtd.GeneralizedPell
+import PaperLib.NumberTheory.Pell.GeneralizedPell.Basic
 import PaperLib.NumberTheory.Zsqrtd.ImaginaryOrder
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
@@ -66,6 +66,11 @@ and $(4m + 2, 4k + 2)$.
   `PaperLib.Zsqrtd.infinite_isRingDiophantineTuple_four_of_five_classes`: existence of infinitely
   many $D(n)$-quadruples in $\mathbb{Z}[\sqrt{d}]$ across the five non-excluded residue classes of
   Chakraborty, Gupta, and Hoque (2023).
+
+## References
+
+* Kalyan Chakraborty, Shubham Gupta, Azizul Hoque, *Diophantine $D(n)$-quadruples in
+  $\mathbb{Z}[\sqrt{4k + 2}]$*, arXiv:2302.04145 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -156,8 +161,8 @@ suppose $3n = (c + \alpha)(c - \alpha)$ with $c \ne 0$ and $c^2 \ne 4n$. If an i
 $A \subseteq R$ has the property that every $a \in A$ admits $r, b \in R$ satisfying $a + 2r = c$
 and $ab + n = r^2$, then $R$ contains infinitely many ring $D(n)$-quadruples. -/
 theorem infinite_isRingDiophantineTuple_four_of_euler {R : Type*} [CommRing R] [IsDomain R]
-    [CharZero R] {n c α : R} (h3n : 3 * n = (c + α) * (c - α)) (hc : c ≠ 0) (hc2 : c ^ 2 ≠ 4 * n)
-    {A : Set R} (hA : A.Infinite)
+    [CharZero R] {n c α : R} (h3n : 3 * n = (c + α) * (c - α)) (hc : c ≠ 0)
+    (hc2 : c ^ 2 ≠ 4 * n) {A : Set R} (hA : A.Infinite)
     (hrel : ∀ a ∈ A, ∃ r b : R, a + 2 * r = c ∧ a * b + n = r ^ 2) :
     {S : Finset R | IsRingDiophantineTuple S n 4}.Infinite := by
   classical
@@ -190,7 +195,8 @@ theorem infinite_isRingDiophantineTuple_four_of_euler {R : Type*} [CommRing R] [
   refine hgood (hunion.subset fun a ha ↦ ?_)
   rcases hrel a ha.1 with ⟨r, b, hcr, hrb⟩
   have hnot : a ∉ bad := ha.2
-  have ha0 : a ≠ 0 := fun h ↦ hnot (Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inl h)))))))
+  have ha0 : a ≠ 0 :=
+    fun h ↦ hnot (Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inl h)))))))
   have h4ab : 4 * a * b = a ^ 2 - 2 * c * a + K := by
     dsimp only [K]
     linear_combination (2 * r + c - a) * hcr + 4 * hrb
@@ -260,7 +266,8 @@ $u \in U$ with $u \ne 0$, $\mu u^2 + \lambda q \ne 0$, and
 $(\mu u^2 + \lambda q)^2 \ne 16 n u^2$. -/
 theorem exists_eulerFactor_of_infinite {R : Type*} [CommRing R] [IsDomain R]
     {μ lam q n : R} (hμ : μ ≠ 0) {U : Set R} (hU : U.Infinite) :
-    ∃ u ∈ U, u ≠ 0 ∧ μ * u ^ 2 + lam * q ≠ 0 ∧ (μ * u ^ 2 + lam * q) ^ 2 ≠ 16 * n * u ^ 2 := by
+    ∃ u ∈ U, u ≠ 0 ∧ μ * u ^ 2 + lam * q ≠ 0 ∧
+      (μ * u ^ 2 + lam * q) ^ 2 ≠ 16 * n * u ^ 2 := by
   let bad : Set R :=
     ({0} ∪ {u : R | μ * u ^ 2 + 0 * u + lam * q = 0}) ∪
     {u : R | μ ^ 2 * u ^ 4 + (2 * μ * lam * q - 16 * n) * u ^ 2 + (lam * q) ^ 2 = 0}
@@ -302,7 +309,8 @@ private lemma im_sq_even {d : ℤ} (z : ℤ√d) : (z * z).im % 2 = 0 := by
 
 /-- If $n \in \mathbb{Z}[\sqrt{d}]$ has odd $\sqrt{d}$-coefficient, then no $D(n)$-quadruple
 exists in $\mathbb{Z}[\sqrt{d}]$. -/
-theorem not_exists_isRingDiophantineTuple_four_of_im_odd {d : ℤ} {n : ℤ√d} (hn : n.im % 2 = 1) :
+theorem not_exists_isRingDiophantineTuple_four_of_im_odd {d : ℤ} {n : ℤ√d}
+    (hn : n.im % 2 = 1) :
     ¬ ∃ S : Finset (ℤ√d), PaperLib.Finset.IsRingDiophantineTuple S n 4 := by
   rintro ⟨S, hS⟩
   let f : ℤ√d → Fin 3 := fun z ↦
@@ -358,28 +366,29 @@ theorem not_exists_isRingDiophantineTuple_four_of_im_odd {d : ℤ} {n : ℤ√d}
   simp at hle
 
 private def modFourColorFin (x y : Fin 4) : Fin 3 :=
-  match x.1, y.1 with
+  match x.val, y.val with
   | 0, 2 | 2, 0 | 2, 2 => ⟨1, by decide⟩
   | 1, 2 | 1, 3 | 2, 1 | 2, 3 | 3, 0 | 3, 3 => ⟨2, by decide⟩
   | _, _ => ⟨0, by decide⟩
 
 private def isSqModFour (u v : Fin 4) : Bool :=
-  (u.1 == 0 && v.1 == 0) || (u.1 == 1 && v.1 == 0) ||
-  (u.1 == 2 && v.1 == 0) || (u.1 == 3 && v.1 == 2)
+  (u.val == 0 && v.val == 0) || (u.val == 1 && v.val == 0) ||
+  (u.val == 2 && v.val == 0) || (u.val == 3 && v.val == 2)
 
 private lemma modFourColorFin_ne_of_isSqModFour (a₁ a₂ b₁ b₂ : Fin 4)
-    (h : isSqModFour ⟨(a₁.1 * b₁.1 + 2 * a₂.1 * b₂.1) % 4, Nat.mod_lt _ (by decide)⟩
-      ⟨(a₁.1 * b₂.1 + a₂.1 * b₁.1 + 2) % 4, Nat.mod_lt _ (by decide)⟩ = true) :
+    (h : isSqModFour ⟨(a₁.val * b₁.val + 2 * a₂.val * b₂.val) % 4, Nat.mod_lt _ (by decide)⟩
+      ⟨(a₁.val * b₂.val + a₂.val * b₁.val + 2) % 4, Nat.mod_lt _ (by decide)⟩ = true) :
     modFourColorFin a₁ a₂ ≠ modFourColorFin b₁ b₂ := by
   fin_cases a₁ <;> revert a₂ b₁ b₂ h <;> decide
 
 private lemma isSqModFour_sq (u v : Fin 4) :
-    isSqModFour ⟨(u.1 * u.1 + 2 * v.1 * v.1) % 4, Nat.mod_lt _ (by decide)⟩
-      ⟨(2 * u.1 * v.1) % 4, Nat.mod_lt _ (by decide)⟩ = true := by
+    isSqModFour ⟨(u.val * u.val + 2 * v.val * v.val) % 4, Nat.mod_lt _ (by decide)⟩
+      ⟨(2 * u.val * v.val) % 4, Nat.mod_lt _ (by decide)⟩ = true := by
   fin_cases u <;> fin_cases v <;> decide
 
 private lemma isSqModFour_of_sq {d : ℤ} (hd4 : d % 4 = 2) (r : ℤ√d) :
-    isSqModFour ⟨((r * r).re % 4).toNat, by omega⟩ ⟨((r * r).im % 4).toNat, by omega⟩ = true := by
+    isSqModFour ⟨((r * r).re % 4).toNat, by omega⟩
+      ⟨((r * r).im % 4).toNat, by omega⟩ = true := by
   have hre : (r * r).re = r.re * r.re + d * r.im * r.im := Zsqrtd.re_mul r r
   have him : (r * r).im = 2 * r.re * r.im := by rw [Zsqrtd.im_mul]; ring
   obtain ⟨qd, hqd⟩ : ∃ q, d = 4 * q + 2 := ⟨d / 4, by omega⟩
@@ -413,9 +422,9 @@ private lemma isSqModFour_of_sq {d : ℤ} (hd4 : d % 4 = 2) (r : ℤ√d) :
   let u : Fin 4 := ⟨(r.re % 4).toNat, by omega⟩
   let v : Fin 4 := ⟨(r.im % 4).toNat, by omega⟩
   have hfin1 : (⟨((r * r).re % 4).toNat, by omega⟩ : Fin 4) =
-      ⟨(u.1 * u.1 + 2 * v.1 * v.1) % 4, Nat.mod_lt _ (by decide)⟩ := Fin.ext h1
+      ⟨(u.val * u.val + 2 * v.val * v.val) % 4, Nat.mod_lt _ (by decide)⟩ := Fin.ext h1
   have hfin2 : (⟨((r * r).im % 4).toNat, by omega⟩ : Fin 4) =
-      ⟨(2 * u.1 * v.1) % 4, Nat.mod_lt _ (by decide)⟩ := Fin.ext h2
+      ⟨(2 * u.val * v.val) % 4, Nat.mod_lt _ (by decide)⟩ := Fin.ext h2
   rw [hfin1, hfin2]
   exact isSqModFour_sq u v
 
@@ -582,7 +591,8 @@ theorem emod_48_eq_ten_of_pell_neg_one_six {d : ℤ} (hd4 : d % 4 = 2)
     have hx1_odd : x₁ % 2 = 1 := by
       have hdy : (d * y₁ ^ 2) % 2 = 0 := by
         rw [Int.mul_emod, show d % 2 = 0 by omega]; simp
-      have hsq : x₁ ^ 2 % 2 = (x₁ % 2 * (x₁ % 2)) % 2 := by rw [sq]; exact Int.mul_emod x₁ x₁ 2
+      have hsq : x₁ ^ 2 % 2 = (x₁ % 2 * (x₁ % 2)) % 2 := by
+        rw [sq]; exact Int.mul_emod x₁ x₁ 2
       have hx : x₁ % 2 = 0 ∨ x₁ % 2 = 1 := by omega
       rcases hx with hx | hx <;> rw [hx] at hsq <;> omega
     have hx1_8 : x₁ ^ 2 % 8 = 1 := sq_emod_eight_of_odd hx1_odd
@@ -599,7 +609,8 @@ theorem emod_48_eq_ten_of_pell_neg_one_six {d : ℤ} (hd4 : d % 4 = 2)
     have hx2_even : x₂ % 2 = 0 := by
       have hdy : (d * y₂ ^ 2) % 2 = 0 := by
         rw [Int.mul_emod, show d % 2 = 0 by omega]; simp
-      have hsq : x₂ ^ 2 % 2 = (x₂ % 2 * (x₂ % 2)) % 2 := by rw [sq]; exact Int.mul_emod x₂ x₂ 2
+      have hsq : x₂ ^ 2 % 2 = (x₂ % 2 * (x₂ % 2)) % 2 := by
+        rw [sq]; exact Int.mul_emod x₂ x₂ 2
       have hx : x₂ % 2 = 0 ∨ x₂ % 2 = 1 := by omega
       rcases hx with hx | hx <;> rw [hx] at hsq <;> omega
     have hx2_16 := sq_emod_sixteen_of_even hx2_even
@@ -789,20 +800,23 @@ private lemma exists_unit_mod_twelve {d : ℤ} (hd48 : d % 48 = 10)
       dsimp only [U] <;> omega
   exact ⟨U, V, hU_ge, hV_ge, hUV, hU12, hV12⟩
 
-private lemma genPell_mod_twelve {d U V x₀ y₀ : ℤ} (hU : U % 12 = 1) (hV : V % 12 = 0) :
-    ∀ n : ℕ, Pell.genPellX d U V x₀ y₀ n % 12 = x₀ % 12 ∧
-      Pell.genPellY d U V x₀ y₀ n % 12 = y₀ % 12
+private lemma genPell_mod_twelve {d C : ℤ} {a : Pell.Solution₁ d}
+    (ha_x : a.x % 12 = 1) (ha_y : a.y % 12 = 0)
+    (s₀ : PaperLib.NumberTheory.Pell.GenSolution d C) :
+    ∀ n : ℕ, (a ^ n • s₀).x % 12 = s₀.x % 12 ∧ (a ^ n • s₀).y % 12 = s₀.y % 12
   | 0 => by simp
   | n + 1 => by
-    obtain ⟨ihx, ihy⟩ := genPell_mod_twelve hU hV n
-    obtain ⟨qU, hqU⟩ : ∃ qU, U = 12 * qU + 1 := ⟨U / 12, by omega⟩
-    obtain ⟨qV, hqV⟩ : ∃ qV, V = 12 * qV := ⟨V / 12, by omega⟩
-    have hx := Pell.genPellX_succ d U V x₀ y₀ n
-    have hy := Pell.genPellY_succ d U V x₀ y₀ n
-    set X := Pell.genPellX d U V x₀ y₀ n
-    set Y := Pell.genPellY d U V x₀ y₀ n
-    have hx' : U * X + d * V * Y = 12 * (qU * X + d * qV * Y) + X := by rw [hqU, hqV]; ring
-    have hy' : V * X + U * Y = 12 * (qV * X + qU * Y) + Y := by rw [hqU, hqV]; ring
+    obtain ⟨ihx, ihy⟩ := genPell_mod_twelve ha_x ha_y s₀ n
+    obtain ⟨qa, hqa⟩ : ∃ qa, a.x = 12 * qa + 1 := ⟨a.x / 12, by omega⟩
+    obtain ⟨qb, hqb⟩ : ∃ qb, a.y = 12 * qb := ⟨a.y / 12, by omega⟩
+    have hx := PaperLib.NumberTheory.Pell.GenSolution.x_pow_smul_succ a s₀ n
+    have hy := PaperLib.NumberTheory.Pell.GenSolution.y_pow_smul_succ a s₀ n
+    set X := (a ^ n • s₀).x
+    set Y := (a ^ n • s₀).y
+    have hx' : a.x * X + d * a.y * Y = 12 * (qa * X + d * qb * Y) + X := by
+      rw [hqa, hqb]; ring
+    have hy' : a.y * X + a.x * Y = 12 * (qb * X + qa * Y) + Y := by
+      rw [hqa, hqb]; ring
     exact ⟨by omega, by omega⟩
 
 private lemma infinite_genPell_orbit {d C x₀ y₀ : ℤ} (hd48 : d % 48 = 10)
@@ -811,53 +825,56 @@ private lemma infinite_genPell_orbit {d C x₀ y₀ : ℤ} (hd48 : d % 48 = 10)
     {z : ℤ√d | z.norm = C ∧ z.re % 12 = x₀ % 12 ∧ z.im % 12 = y₀ % 12}.Infinite := by
   have hd_pos : 0 < d := pos_of_exists_pell_neg_one hneg1
   obtain ⟨U, V, hU_ge, hV_ge, hUV, hU12, hV12⟩ := exists_unit_mod_twelve hd48 hneg1
-  have hmono : StrictMono (Pell.genPellX d U V x₀ y₀) :=
-    Pell.genPellX_strictMono (by omega) (by omega) hV_ge hx₀ hy₀
+  let a : Pell.Solution₁ d := Pell.Solution₁.mk U V hUV
+  let s₀ : PaperLib.NumberTheory.Pell.GenSolution d C :=
+    PaperLib.NumberTheory.Pell.GenSolution.mk x₀ y₀ hsol
+  have hmono : StrictMono fun n : ℕ ↦ (a ^ n • s₀).x :=
+    PaperLib.NumberTheory.Pell.GenSolution.x_pow_smul_strictMono (by omega)
+      (by simpa [a] using (by omega : 1 ≤ U)) (by simpa [a] using hV_ge)
+      (by simpa [s₀] using hx₀) (by simpa [s₀] using hy₀)
   refine Set.infinite_of_injective_forall_mem
-    (f := fun n : ℕ ↦ Pell.genPellZsqrtd d U V x₀ y₀ n) ?_ ?_
+    (f := fun n : ℕ ↦ ((a ^ n • s₀ : PaperLib.NumberTheory.Pell.GenSolution d C) : ℤ√d))
+    ?_ ?_
   · intro m n hmn
-    exact hmono.injective (by simpa [Pell.genPellX_def] using congrArg Zsqrtd.re hmn)
+    exact hmono.injective (congrArg Zsqrtd.re hmn)
   · intro n
-    have hnorm : (Pell.genPellZsqrtd d U V x₀ y₀ n).norm = C := by
-      rw [Zsqrtd.norm_eq_iff_isGenPellSolution]
-      exact Pell.isGenPellSolution_genPell hUV (by rwa [Pell.isGenPellSolution_iff]) n
-    have hmod := genPell_mod_twelve (d := d) (x₀ := x₀) (y₀ := y₀) hU12 hV12 n
-    exact ⟨hnorm, by simpa [Pell.genPellX_def] using hmod.1,
-      by simpa [Pell.genPellY_def] using hmod.2⟩
+    have hmod := genPell_mod_twelve (a := a) (by simpa [a] using hU12)
+      (by simpa [a] using hV12) s₀ n
+    exact ⟨(a ^ n • s₀).norm_eq, hmod.1, hmod.2⟩
 
 private lemma infinite_neg_re {d : ℤ} {P : ℤ√d → Prop} (h : {z : ℤ√d | P z}.Infinite) :
     {z : ℤ√d | P ⟨-z.re, z.im⟩}.Infinite := by
   have := h.to_subtype
   refine Set.infinite_of_injective_forall_mem
-    (f := fun z : {z : ℤ√d | P z} ↦ (⟨-z.1.re, z.1.im⟩ : ℤ√d)) ?_ ?_
+    (f := fun z : {z : ℤ√d | P z} ↦ (⟨-z.val.re, z.val.im⟩ : ℤ√d)) ?_ ?_
   · intro a b hab
-    have hab' : (⟨-a.1.re, a.1.im⟩ : ℤ√d) = ⟨-b.1.re, b.1.im⟩ := hab
+    have hab' : (⟨-a.val.re, a.val.im⟩ : ℤ√d) = ⟨-b.val.re, b.val.im⟩ := hab
     apply Subtype.ext
     apply Zsqrtd.ext
     · have := congrArg Zsqrtd.re hab'; dsimp at this; omega
     · have := congrArg Zsqrtd.im hab'; exact this
   · intro z
-    have hz : (⟨-(-z.1.re), z.1.im⟩ : ℤ√d) = z.1 := by ext <;> simp
-    change P ⟨-(-z.1.re), z.1.im⟩
+    have hz : (⟨-(-z.val.re), z.val.im⟩ : ℤ√d) = z.val := by ext <;> simp
+    change P ⟨-(-z.val.re), z.val.im⟩
     rw [hz]
-    exact z.2
+    exact z.property
 
 private lemma infinite_neg_im {d : ℤ} {P : ℤ√d → Prop} (h : {z : ℤ√d | P z}.Infinite) :
     {z : ℤ√d | P ⟨z.re, -z.im⟩}.Infinite := by
   have := h.to_subtype
   refine Set.infinite_of_injective_forall_mem
-    (f := fun z : {z : ℤ√d | P z} ↦ (⟨z.1.re, -z.1.im⟩ : ℤ√d)) ?_ ?_
+    (f := fun z : {z : ℤ√d | P z} ↦ (⟨z.val.re, -z.val.im⟩ : ℤ√d)) ?_ ?_
   · intro a b hab
-    have hab' : (⟨a.1.re, -a.1.im⟩ : ℤ√d) = ⟨b.1.re, -b.1.im⟩ := hab
+    have hab' : (⟨a.val.re, -a.val.im⟩ : ℤ√d) = ⟨b.val.re, -b.val.im⟩ := hab
     apply Subtype.ext
     apply Zsqrtd.ext
     · have := congrArg Zsqrtd.re hab'; exact this
     · have := congrArg Zsqrtd.im hab'; dsimp at this; omega
   · intro z
-    have hz : (⟨z.1.re, -(-z.1.im)⟩ : ℤ√d) = z.1 := by ext <;> simp
-    change P ⟨z.1.re, -(-z.1.im)⟩
+    have hz : (⟨z.val.re, -(-z.val.im)⟩ : ℤ√d) = z.val := by ext <;> simp
+    change P ⟨z.val.re, -(-z.val.im)⟩
     rw [hz]
-    exact z.2
+    exact z.property
 
 /-- There exist infinitely many elements of norm $1$ in $\mathbb{Z}[\sqrt{d}]$ with
 $\mathrm{re} \equiv 1 \pmod{6}$ and $\mathrm{im} \equiv 0 \pmod{6}$. -/
@@ -881,17 +898,21 @@ theorem infinite_norm_eq_one_mod_four {d : ℤ} (hd4 : d % 4 = 2)
   rintro z ⟨hn, hre, him⟩
   exact ⟨hn, by omega, by omega⟩
 
-private lemma infinite_genPell_sign_class {d C x₀ y₀ m₁ m₂ s₁ s₂ : ℤ} (hd48 : d % 48 = 10)
+private lemma infinite_genPell_sign_class {d C x₀ y₀ m₁ m₂ s₁ s₂ : ℤ}
+    (hd48 : d % 48 = 10)
     (hneg1 : ∃ x y : ℤ, x ^ 2 - d * y ^ 2 = -1) (hx₀ : 1 ≤ x₀) (hy₀ : 1 ≤ y₀)
     (h0 : x₀ ^ 2 - d * y₀ ^ 2 = C) (hm₁ : m₁ ∣ 12) (hm₂ : m₂ ∣ 12)
-    (hs₁ : x₀ % m₁ = s₁ ∨ (-x₀) % m₁ = s₁) (hs₂ : y₀ % m₂ = s₂ ∨ (-y₀) % m₂ = s₂) :
+    (hs₁ : x₀ % m₁ = s₁ ∨ (-x₀) % m₁ = s₁)
+    (hs₂ : y₀ % m₂ = s₂ ∨ (-y₀) % m₂ = s₂) :
     {z : ℤ√d | z.norm = C ∧ z.re % m₁ = s₁ ∧ z.im % m₂ = s₂}.Infinite := by
   have horb := infinite_genPell_orbit hd48 hneg1 hx₀ hy₀ h0
-  have hfix1 : {z : ℤ√d | z.norm = C ∧ z.re % m₁ = s₁ ∧ z.im % 12 = y₀ % 12}.Infinite := by
+  have hfix1 :
+      {z : ℤ√d | z.norm = C ∧ z.re % m₁ = s₁ ∧ z.im % 12 = y₀ % 12}.Infinite := by
     rcases hs₁ with hs₁ | hs₁
     · refine horb.mono ?_
       rintro z ⟨hn, hre, him⟩
-      exact ⟨hn, by rw [← Int.emod_emod_of_dvd z.re hm₁, hre, Int.emod_emod_of_dvd x₀ hm₁, hs₁],
+      exact ⟨hn,
+        by rw [← Int.emod_emod_of_dvd z.re hm₁, hre, Int.emod_emod_of_dvd x₀ hm₁, hs₁],
         him⟩
     · refine (infinite_neg_re horb).mono ?_
       rintro z ⟨hn, hre, him⟩
@@ -905,7 +926,8 @@ private lemma infinite_genPell_sign_class {d C x₀ y₀ m₁ m₂ s₁ s₂ : �
   rcases hs₂ with hs₂ | hs₂
   · refine hfix1.mono ?_
     rintro z ⟨hn, hre, him⟩
-    exact ⟨hn, hre, by rw [← Int.emod_emod_of_dvd z.im hm₂, him, Int.emod_emod_of_dvd y₀ hm₂, hs₂]⟩
+    exact ⟨hn, hre,
+      by rw [← Int.emod_emod_of_dvd z.im hm₂, him, Int.emod_emod_of_dvd y₀ hm₂, hs₂]⟩
   · refine (infinite_neg_im hfix1).mono ?_
     rintro z ⟨hn, hre, him⟩
     dsimp at hn hre him
@@ -939,7 +961,8 @@ theorem infinite_norm_eq_neg_one_mod_six {d : ℤ} (hd4 : d % 4 = 2)
     (by rw [Zsqrtd.norm_def]; linear_combination h1)
   have hmod1 : x₁ % 6 = 3 := hmod.1
   have hmod2 : y₁ % 6 = 1 ∨ y₁ % 6 = 5 := hmod.2
-  exact infinite_genPell_sign_class hd48 ⟨x, y, hxy⟩ hx1 hy1 h1 ⟨2, by ring⟩ ⟨2, by ring⟩
+  exact infinite_genPell_sign_class hd48 ⟨x, y, hxy⟩ hx1 hy1 h1
+    ⟨2, by ring⟩ ⟨2, by ring⟩
     (Or.inl hmod1) (by rcases hmod2 with h | h <;> [exact Or.inl h; exact Or.inr (by omega)])
 
 /-- For every choice of signs $s_1 \in \{4, 8\}$ and $s_2 \in \{1, 5\}$, there exist infinitely many
@@ -960,7 +983,8 @@ theorem infinite_norm_eq_six_signs {d : ℤ} (hd4 : d % 4 = 2)
       rw [h] at h1
       have hx1_sq : x₁ ^ 2 = 6 := by linear_combination h1
       have : x₁ % 4 = 0 ∨ x₁ % 4 = 1 ∨ x₁ % 4 = 2 ∨ x₁ % 4 = 3 := by omega
-      have hsq : x₁ ^ 2 % 4 = (x₁ % 4 * (x₁ % 4)) % 4 := by rw [sq]; exact Int.mul_emod x₁ x₁ 4
+      have hsq : x₁ ^ 2 % 4 = (x₁ % 4 * (x₁ % 4)) % 4 := by
+        rw [sq]; exact Int.mul_emod x₁ x₁ 4
       rcases this with t | t | t | t <;> rw [t] at hsq <;> omega
     have : 0 ≤ y₁ := abs_nonneg y
     omega
@@ -1013,7 +1037,8 @@ theorem infinite_norm_eq_neg_six_signs {d : ℤ} (hd4 : d % 4 = 2)
     (by rw [Zsqrtd.norm_def]; linear_combination h0)
   have hmod1 : x₀ % 12 = 2 ∨ x₀ % 12 = 10 := hmod.1
   have hmod2 : y₀ % 6 = 1 ∨ y₀ % 6 = 5 := hmod.2
-  exact infinite_genPell_sign_class hd48 ⟨x₁, y₁, h₁⟩ hx0 hy0 h0 ⟨1, by ring⟩ ⟨2, by ring⟩
+  exact infinite_genPell_sign_class hd48 ⟨x₁, y₁, h₁⟩ hx0 hy0 h0
+    ⟨1, by ring⟩ ⟨2, by ring⟩
     (by rcases hmod1 with h | h <;> rcases hs₁ with rfl | rfl <;>
       first | exact Or.inl h | exact Or.inr (by omega))
     (by rcases hmod2 with h | h <;> rcases hs₂ with rfl | rfl <;>
@@ -1021,7 +1046,8 @@ theorem infinite_norm_eq_neg_six_signs {d : ℤ} (hd4 : d % 4 = 2)
 
 /-! ### Five residue classes of Chakraborty, Gupta, and Hoque (2023, Theorem 1.1) -/
 
-private lemma exists_r_b_of_unit_norm {d : ℤ} {a c n : ℤ√d} (hnorm : a.norm = 1 ∨ a.norm = -1)
+private lemma exists_r_b_of_unit_norm {d : ℤ} {a c n : ℤ√d}
+    (hnorm : a.norm = 1 ∨ a.norm = -1)
     (hre : (c.re - a.re) % 2 = 0) (him : (c.im - a.im) % 2 = 0) :
     ∃ r b : ℤ√d, a + 2 * r = c ∧ a * b + n = r ^ 2 := by
   let r : ℤ√d := ⟨(c.re - a.re) / 2, (c.im - a.im) / 2⟩
@@ -1064,8 +1090,8 @@ private lemma euler_of_unit_factor {d : ℤ} (hd4 : d % 4 = 2)
     {S : Finset (ℤ√d) | PaperLib.Finset.IsRingDiophantineTuple S n 4}.Infinite := by
   have := PaperLib.Zsqrtd.isDomain_of_not_isSquare (not_isSquare_of_emod_four_eq_two hd4)
   obtain ⟨u, huU, _, h1, h2⟩ :=
-    PaperLib.Finset.exists_eulerFactor_of_infinite (μ := (3 : ℤ√d)) (lam := 1) (q := n) (n := n)
-      (by norm_num) hU
+    PaperLib.Finset.exists_eulerFactor_of_infinite
+      (μ := (3 : ℤ√d)) (lam := 1) (q := n) (n := n) (by norm_num) hU
   let v : ℤ√d := if u.norm = 1 then star u else -star u
   have huv : u * v = 1 := by
     rcases hU_unit u huU with h | h
@@ -1215,8 +1241,8 @@ theorem infinite_isRingDiophantineTuple_four_of_mod_four_two_two {d : ℤ} (hd4 
   have hU : {u : ℤ√d | u.norm = 6 ∧ u.re % 12 = 4 ∧ u.im % 6 = 5}.Infinite :=
     infinite_norm_eq_six_signs hd4 hneg1 h6 (Or.inl rfl) (Or.inr rfl)
   obtain ⟨u, huU, _, h1, h2⟩ :=
-    PaperLib.Finset.exists_eulerFactor_of_infinite (μ := (1 : ℤ√d)) (lam := 6) (q := q) (n := n)
-      one_ne_zero hU
+    PaperLib.Finset.exists_eulerFactor_of_infinite
+      (μ := (1 : ℤ√d)) (lam := 6) (q := q) (n := n) one_ne_zero hU
   rcases huU with ⟨hu_n, hu_r, hu_i⟩
   have huv : u * star u = 6 := by
     apply Zsqrtd.ext

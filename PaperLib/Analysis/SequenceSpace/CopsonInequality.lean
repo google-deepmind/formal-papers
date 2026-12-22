@@ -39,6 +39,11 @@ at the critical exponent `c = 3 / 2`:
   `SequenceSpace.discrete_copson_improved_finset`,
   `SequenceSpace.discrete_copson_improved_finsupp`,
   `SequenceSpace.discrete_copson_improved_lt`, `SequenceSpace.copsonWeight_optimal`.
+
+## References
+
+* Bikram Das, Atanu Manna, *On the improvements of Hardy and Copson inequalities*,
+  arXiv:2209.02612 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -74,6 +74,11 @@ unconditional base cases, and concrete non-vacuity and sharpness witnesses.
      `SimpleGraph.not_exists_acyclic_edgePartition_top_fin_five_two`,
      `SimpleGraph.exists_acyclic_maximalTwoDensity_le_completeGraph_fin_four`,
      `SimpleGraph.not_maximalFourThirdsDensity_lt_max_completeGraph_fin_two`.
+
+## References
+
+* Micha Christoph, Anders Martinsson, Raphael Steiner, Yuval Wigderson, *Resolution of the
+  Kohayakawa-Kreuter conjecture*, arXiv:2402.03045 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -132,8 +137,8 @@ private lemma subsingleton_simpleCycle_of_copy {H : SimpleGraph W} {G : SimpleGr
 private def copyOfConnectedComponentOfCopy {H : SimpleGraph W} {G : SimpleGraph V}
     (f : Copy H G) (C : H.ConnectedComponent) :
     Copy (H.induce C.supp) (G.induce (G.connectedComponentMk (f C.out)).supp) :=
-  ⟨⟨fun x ↦ ⟨f x.1, by
-      have hr : H.Reachable C.out x.1 := C.reachable_of_mem_supp C.out_eq x.2
+  ⟨⟨fun x ↦ ⟨f x.val, by
+      have hr : H.Reachable C.out x.val := C.reachable_of_mem_supp C.out_eq x.property
       exact ConnectedComponent.sound (hr.symm.map f.toHom)⟩,
     fun hadj ↦ f.toHom.map_rel hadj⟩,
     fun _ _ h ↦ Subtype.ext (f.injective (congrArg Subtype.val h))⟩
@@ -258,7 +263,7 @@ variable {V : Type*}
 private lemma ncard_edgeSet_induce_empty (G : SimpleGraph V) :
     (G.induce ((∅ : Finset V) : Set V)).edgeSet.ncard = 0 := by
   have hbot : (G.induce ((∅ : Finset V) : Set V)) = ⊥ := by
-    ext x; exact (Finset.notMem_empty x.1 (Finset.mem_coe.mp x.2)).elim
+    ext x; exact (Finset.notMem_empty x.val (Finset.mem_coe.mp x.property)).elim
   rw [hbot, edgeSet_bot, Set.ncard_empty]
 
 private lemma ncard_edgeSet_induce_sub_le_of_isUnicyclic [Fintype V] {G : SimpleGraph V}
@@ -273,8 +278,8 @@ private lemma ncard_edgeSet_induce_sub_le_of_isUnicyclic [Fintype V] {G : Simple
   rw [Nat.card_coe_set_eq, Set.ncard_coe_finset] at hbound
   let f : (G.induce (T : Set V)).edgeFinset → Option (G₀.induce (T : Set V)).edgeFinset :=
     fun e ↦
-      if h : Sym2.map Subtype.val e.1 = e₀ then none
-      else some ⟨e.1, by
+      if h : Sym2.map Subtype.val e.val = e₀ then none
+      else some ⟨e.val, by
         rcases e with ⟨e, he⟩
         induction e using Sym2.ind with
         | _ a b =>
@@ -283,8 +288,8 @@ private lemma ncard_edgeSet_induce_sub_le_of_isUnicyclic [Fintype V] {G : Simple
           exact ⟨he, fun heq ↦ h (Set.mem_singleton_iff.mp heq)⟩⟩
   have hf : Function.Injective f := fun e₁ e₂ heq ↦ by
     dsimp only [f] at heq
-    by_cases h₁ : Sym2.map Subtype.val e₁.1 = e₀ <;>
-      by_cases h₂ : Sym2.map Subtype.val e₂.1 = e₀
+    by_cases h₁ : Sym2.map Subtype.val e₁.val = e₀ <;>
+      by_cases h₂ : Sym2.map Subtype.val e₂.val = e₀
     · exact Subtype.ext ((Sym2.map.injective Subtype.val_injective) (h₁.trans h₂.symm))
     · simp only [h₁, h₂, ↓reduceDIte] at heq; cases heq
     · simp only [h₁, h₂, ↓reduceDIte] at heq; cases heq
@@ -343,38 +348,39 @@ private lemma forall_finset_ncard_edgeSet_induce_le_of_isAcyclic_or_isUnicyclic 
   let split : (G.induce (S : Set V)).edgeFinset →
       Σ C : G.ConnectedComponent, (G.induce (SC C : Set V)).edgeFinset :=
     fun e ↦
-      ⟨G.connectedComponentMk e.1.out.1.1,
-        ⟨s(⟨e.1.out.1.1, Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨e.1.out.1.2, rfl⟩)⟩,
-          ⟨e.1.out.2.1, Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨e.1.out.2.2, by
-            have hadj : G.Adj e.1.out.1.1 e.1.out.2.1 := by
-              have h' : (G.induce (S : Set V)).Adj e.1.out.1 e.1.out.2 := by
+      ⟨G.connectedComponentMk e.val.out.1.val,
+        ⟨s(⟨e.val.out.1.val, Finset.mem_coe.mpr
+            (Finset.mem_filter.mpr ⟨e.val.out.1.property, rfl⟩)⟩,
+          ⟨e.val.out.2.val, Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨e.val.out.2.property, by
+            have hadj : G.Adj e.val.out.1.val e.val.out.2.val := by
+              have h' : (G.induce (S : Set V)).Adj e.val.out.1 e.val.out.2 := by
                 rw [← mem_edgeSet, Sym2.mk_fst_out_snd_out]
-                exact mem_edgeFinset.mp e.2
+                exact mem_edgeFinset.mp e.property
               exact h'
             exact (ConnectedComponent.connectedComponentMk_eq_of_adj hadj).symm⟩)⟩),
           by
             rw [mem_edgeFinset]
-            have hadj : (G.induce (S : Set V)).Adj e.1.out.1 e.1.out.2 := by
+            have hadj : (G.induce (S : Set V)).Adj e.val.out.1 e.val.out.2 := by
               rw [← mem_edgeSet, Sym2.mk_fst_out_snd_out]
-              exact mem_edgeFinset.mp e.2
+              exact mem_edgeFinset.mp e.property
             exact hadj⟩⟩
   have hsplit_inj : Function.Injective split := fun e₁ e₂ heq ↦ by
-    have hmap : Sym2.map (fun x : (S : Set V) ↦ x.1) e₁.1 =
-        Sym2.map (fun x : (S : Set V) ↦ x.1) e₂.1 := by
-      have hval : Sym2.map (fun x : (SC (split e₁).1 : Set V) ↦ x.1) (split e₁).2.1 =
-          Sym2.map (fun x : (SC (split e₂).1 : Set V) ↦ x.1) (split e₂).2.1 :=
+    have hmap : Sym2.map (fun x : (S : Set V) ↦ x.val) e₁.val =
+        Sym2.map (fun x : (S : Set V) ↦ x.val) e₂.val := by
+      have hval : Sym2.map (fun x : (SC (split e₁).1 : Set V) ↦ x.val) (split e₁).2.val =
+          Sym2.map (fun x : (SC (split e₂).1 : Set V) ↦ x.val) (split e₂).2.val :=
         congrArg (fun p : Σ C : G.ConnectedComponent,
           (G.induce (SC C : Set V)).edgeFinset ↦
-          Sym2.map (fun x : (SC p.1 : Set V) ↦ x.1) p.2.1) heq
-      have h1 : Sym2.map (fun x : (SC (split e₁).1 : Set V) ↦ x.1) (split e₁).2.1 =
-          Sym2.map (fun x : (S : Set V) ↦ x.1) e₁.1 := by
+          Sym2.map (fun x : (SC p.1 : Set V) ↦ x.val) p.2.val) heq
+      have h1 : Sym2.map (fun x : (SC (split e₁).1 : Set V) ↦ x.val) (split e₁).2.val =
+          Sym2.map (fun x : (S : Set V) ↦ x.val) e₁.val := by
         dsimp [split]
-        conv_rhs => rw [← Sym2.mk_fst_out_snd_out e₁.1]
+        conv_rhs => rw [← Sym2.mk_fst_out_snd_out e₁.val]
         rfl
-      have h2 : Sym2.map (fun x : (SC (split e₂).1 : Set V) ↦ x.1) (split e₂).2.1 =
-          Sym2.map (fun x : (S : Set V) ↦ x.1) e₂.1 := by
+      have h2 : Sym2.map (fun x : (SC (split e₂).1 : Set V) ↦ x.val) (split e₂).2.val =
+          Sym2.map (fun x : (S : Set V) ↦ x.val) e₂.val := by
         dsimp [split]
-        conv_rhs => rw [← Sym2.mk_fst_out_snd_out e₂.1]
+        conv_rhs => rw [← Sym2.mk_fst_out_snd_out e₂.val]
         rfl
       rwa [← h1, ← h2]
     exact Subtype.ext ((Sym2.map.injective Subtype.val_injective) hmap)
@@ -390,17 +396,17 @@ private lemma forall_finset_ncard_edgeSet_induce_le_of_isAcyclic_or_isUnicyclic 
     by_cases hne : (SC C).Nonempty
     · have hsubC : (SC C : Set V) ⊆ C.supp := fun v hv ↦
         (Finset.mem_filter.mp (Finset.mem_coe.mp hv)).2
-      let T : Finset C.supp := Finset.univ.filter fun x : C.supp ↦ x.1 ∈ SC C
+      let T : Finset C.supp := Finset.univ.filter fun x : C.supp ↦ x.val ∈ SC C
       have hTcard : T.card = (SC C).card :=
-        Finset.card_bij (fun x _ ↦ x.1)
+        Finset.card_bij (fun x _ ↦ x.val)
           (fun _ hx ↦ (Finset.mem_filter.mp hx).2)
           (fun _ _ _ _ h ↦ Subtype.ext h)
           (fun v hv ↦ ⟨⟨v, hsubC hv⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hv⟩, rfl⟩)
       have hTne : T.Nonempty := Finset.card_pos.mp (hTcard ▸ Finset.card_pos.mpr hne)
       have hiso : G.induce (SC C : Set V) ≃g (G.induce C.supp).induce (T : Set C.supp) :=
-        { toFun := fun x ↦ ⟨⟨x.1, hsubC x.2⟩, Finset.mem_coe.mpr
-            (Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2⟩)⟩
-          invFun := fun y ↦ ⟨y.1.1, (Finset.mem_filter.mp (Finset.mem_coe.mp y.2)).2⟩
+        { toFun := fun x ↦ ⟨⟨x.val, hsubC x.property⟩, Finset.mem_coe.mpr
+            (Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.property⟩)⟩
+          invFun := fun y ↦ ⟨y.val.val, (Finset.mem_filter.mp (Finset.mem_coe.mp y.property)).2⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl
           map_rel_iff' := Iff.rfl }
@@ -501,20 +507,21 @@ private lemma card_internalEdges_ofSimpleGraph_le (G : SimpleGraph V)
   refine (Finset.card_bij
     (fun (e : Sym2 (S : Set V)) he ↦
       (⟨Sym2.map Subtype.val e, by
-        induction e with | h u v =>
+        induction e with | mk u v =>
           have hadj := (G.induce (S : Set V)).mem_edgeSet.mp (mem_edgeFinset.mp he)
           exact G.mem_edgeSet.mpr hadj⟩ :
         (Graph.ofSimpleGraph G).edgeSet))
     (fun e he ↦ by
       rw [@Graph.mem_internalEdges V (Sym2 V) (Graph.ofSimpleGraph G) hE]
-      induction e with | h u v =>
-        have huv : G.Adj u.1 v.1 := (G.induce (S : Set V)).mem_edgeSet.mp (mem_edgeFinset.mp he)
-        obtain ⟨u', hu', hu_eq⟩ := Finset.mem_map.mp (Finset.mem_coe.mp u.2)
-        obtain ⟨v', hv', hv_eq⟩ := Finset.mem_map.mp (Finset.mem_coe.mp v.2)
-        have hu_val : u'.1 = u.1 := hu_eq
-        have hv_val : v'.1 = v.1 := hv_eq
+      induction e with | mk u v =>
+        have huv : G.Adj u.val v.val :=
+          (G.induce (S : Set V)).mem_edgeSet.mp (mem_edgeFinset.mp he)
+        obtain ⟨u', hu', hu_eq⟩ := Finset.mem_map.mp (Finset.mem_coe.mp u.property)
+        obtain ⟨v', hv', hv_eq⟩ := Finset.mem_map.mp (Finset.mem_coe.mp v.property)
+        have hu_val : u'.val = u.val := hu_eq
+        have hv_val : v'.val = v.val := hv_eq
         exact ⟨u', hu', v', hv', by
-          change s(u.1, v.1) = s(u'.1, v'.1) ∧ _
+          change s(u.val, v.val) = s(u'.val, v'.val) ∧ _
           rw [hu_val, hv_val]
           exact ⟨rfl, G.mem_edgeSet.mpr huv⟩⟩)
     (fun _ _ _ _ h ↦ Sym2.map.injective Subtype.val_injective (Subtype.ext_iff.mp h))
@@ -522,10 +529,10 @@ private lemma card_internalEdges_ofSimpleGraph_le (G : SimpleGraph V)
       obtain ⟨x, hx, y, hy, hlink⟩ :=
         (@Graph.mem_internalEdges V (Sym2 V) (Graph.ofSimpleGraph G) hE S' e).mp he
       rw [Graph.ofSimpleGraph_isLink] at hlink
-      have hxS : x.1 ∈ (S : Set V) := Finset.mem_coe.mpr (Finset.mem_map_of_mem _ hx)
-      have hyS : y.1 ∈ (S : Set V) := Finset.mem_coe.mpr (Finset.mem_map_of_mem _ hy)
-      have huv : G.Adj x.1 y.1 := G.mem_edgeSet.mp (hlink.1 ▸ hlink.2)
-      exact ⟨s(⟨x.1, hxS⟩, ⟨y.1, hyS⟩),
+      have hxS : x.val ∈ (S : Set V) := Finset.mem_coe.mpr (Finset.mem_map_of_mem _ hx)
+      have hyS : y.val ∈ (S : Set V) := Finset.mem_coe.mpr (Finset.mem_map_of_mem _ hy)
+      have huv : G.Adj x.val y.val := G.mem_edgeSet.mp (hlink.1 ▸ hlink.2)
+      exact ⟨s(⟨x.val, hxS⟩, ⟨y.val, hyS⟩),
         mem_edgeFinset.mpr ((G.induce (S : Set V)).mem_edgeSet.mpr huv),
         Subtype.ext hlink.1.symm⟩)).ge
 
@@ -558,12 +565,12 @@ theorem isPseudoforest_iff_exists_orientation_outDegree_le_one [Fintype V] {G : 
       _ = (D.induce (S : Set V)).arcCount := hDS.arcCount_eq_card_edgeFinset.symm
       _ = ∑ v : (S : Set V), (D.induce (S : Set V)).outDegree v :=
         (D.induce (S : Set V)).sum_outDegree_eq_arcCount.symm
-      _ ≤ ∑ v : (S : Set V), D.outDegree v.1 := Finset.sum_le_sum fun v _ ↦ by
+      _ ≤ ∑ v : (S : Set V), D.outDegree v.val := Finset.sum_le_sum fun v _ ↦ by
         rw [Digraph.outDegree_def, Digraph.outDegree_def]
         refine (Set.ncard_image_of_injective _ Subtype.val_injective).symm.trans_le ?_
         exact Set.ncard_le_ncard (by rintro _ ⟨w, hw, rfl⟩; exact Digraph.induce_adj.mp hw)
           (Set.toFinite _)
-      _ ≤ ∑ _v : (S : Set V), 1 := Finset.sum_le_sum fun v _ ↦ hout v.1
+      _ ≤ ∑ _v : (S : Set V), 1 := Finset.sum_le_sum fun v _ ↦ hout v.val
       _ = S.card := by simp
 
 /-- `[Finite V]` out-neighbor-cardinality orientation characterization of
@@ -605,28 +612,28 @@ private lemma ncard_edgeSet_induce_toSimpleGraphInclusive_le_of_subsingleton
   classical
   let H := D.toSimpleGraphInclusive.induce (S : Set V)
   have hedge : ∀ e : H.edgeFinset,
-      D.Adj e.1.out.1.1 e.1.out.2.1 ∨ D.Adj e.1.out.2.1 e.1.out.1.1 := fun e ↦ by
-    have hadj : H.Adj e.1.out.1 e.1.out.2 := by
+      D.Adj e.val.out.1.val e.val.out.2.val ∨ D.Adj e.val.out.2.val e.val.out.1.val := fun e ↦ by
+    have hadj : H.Adj e.val.out.1 e.val.out.2 := by
       rw [← mem_edgeSet, Sym2.mk_fst_out_snd_out]
-      exact mem_edgeFinset.mp e.2
+      exact mem_edgeFinset.mp e.property
     exact hadj.2
   let tail : H.edgeFinset → S := fun e ↦
-    if D.Adj e.1.out.1.1 e.1.out.2.1 then e.1.out.1 else e.1.out.2
+    if D.Adj e.val.out.1.val e.val.out.2.val then e.val.out.1 else e.val.out.2
   let head : H.edgeFinset → S := fun e ↦
-    if D.Adj e.1.out.1.1 e.1.out.2.1 then e.1.out.2 else e.1.out.1
-  have hadj_th : ∀ e : H.edgeFinset, D.Adj (tail e).1 (head e).1 := fun e ↦ by
+    if D.Adj e.val.out.1.val e.val.out.2.val then e.val.out.2 else e.val.out.1
+  have hadj_th : ∀ e : H.edgeFinset, D.Adj (tail e).val (head e).val := fun e ↦ by
     dsimp [tail, head]
     split_ifs with h
     · exact h
     · exact (hedge e).resolve_left h
-  have hsym_th : ∀ e : H.edgeFinset, s(tail e, head e) = e.1 := fun e ↦ by
+  have hsym_th : ∀ e : H.edgeFinset, s(tail e, head e) = e.val := fun e ↦ by
     dsimp [tail, head]
     split_ifs
-    · exact Sym2.mk_fst_out_snd_out e.1
+    · exact Sym2.mk_fst_out_snd_out e.val
     · rw [Sym2.eq_swap]
-      exact Sym2.mk_fst_out_snd_out e.1
+      exact Sym2.mk_fst_out_snd_out e.val
   have hinj : Function.Injective tail := fun e₁ e₂ heq ↦ by
-    have hhead : head e₁ = head e₂ := Subtype.ext <| hD (tail e₁).1
+    have hhead : head e₁ = head e₂ := Subtype.ext <| hD (tail e₁).val
       (hadj_th e₁) (heq ▸ hadj_th e₂)
     exact Subtype.ext ((hsym_th e₁).symm.trans (by rw [heq, hhead]; exact hsym_th e₂))
   have hle := Fintype.card_le_of_injective tail hinj
@@ -693,11 +700,11 @@ theorem isPseudoforest_toSimpleGraphInclusive_of_subsingleton_outNeighborSet
     intro T
     let T' : Finset V := T.map ⟨Subtype.val, Subtype.val_injective⟩
     have hiso : H.induce (T : Set (S : Set V)) ≃g G.induce (T' : Set V) :=
-      { toFun := fun x ↦ ⟨x.1.1, Finset.mem_coe.mpr (Finset.mem_map_of_mem _ x.2)⟩
-        invFun := fun y ↦ ⟨⟨y.1, by
-          obtain ⟨x, _, hxy⟩ := Finset.mem_map.mp (Finset.mem_coe.mp y.2)
-          exact hxy ▸ x.2⟩, by
-          obtain ⟨x, hx, hxy⟩ := Finset.mem_map.mp (Finset.mem_coe.mp y.2)
+      { toFun := fun x ↦ ⟨x.val.val, Finset.mem_coe.mpr (Finset.mem_map_of_mem _ x.property)⟩
+        invFun := fun y ↦ ⟨⟨y.val, by
+          obtain ⟨x, _, hxy⟩ := Finset.mem_map.mp (Finset.mem_coe.mp y.property)
+          exact hxy ▸ x.property⟩, by
+          obtain ⟨x, hx, hxy⟩ := Finset.mem_map.mp (Finset.mem_coe.mp y.property)
           exact Finset.mem_coe.mpr (by convert hx using 1; exact Subtype.ext hxy.symm)⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
@@ -710,30 +717,30 @@ theorem isPseudoforest_toSimpleGraphInclusive_of_subsingleton_outNeighborSet
     exact (ncard_edgeSet_induce_toSimpleGraphInclusive_le_of_subsingleton hD T').trans
       (by simp [T'])
   let inclC : H →g (G.induce C.supp) :=
-    { toFun := fun x ↦ ⟨x.1, by
-        have hx := Finset.mem_coe.mp x.2
+    { toFun := fun x ↦ ⟨x.val, by
+        have hx := Finset.mem_coe.mp x.property
         simp only [S, Finset.mem_union, List.mem_toFinset, List.mem_map] at hx
-        rcases hx with (⟨y, _, hxy⟩ | ⟨y, _, hxy⟩) | ⟨y, _, hxy⟩ <;> exact hxy ▸ y.2⟩
+        rcases hx with (⟨y, _, hxy⟩ | ⟨y, _, hxy⟩) | ⟨y, _, hxy⟩ <;> exact hxy ▸ y.property⟩
       map_rel' := id }
   have hinclC_inj : Function.Injective inclC := fun _ _ h ↦
-    Subtype.ext (congrArg (fun z : C.supp ↦ z.1) h)
-  let sS : Set C.supp := {z : C.supp | z.1 ∈ S}
+    Subtype.ext (congrArg (fun z : C.supp ↦ z.val) h)
+  let sS : Set C.supp := {z : C.supp | z.val ∈ S}
   let hisoS : (G.induce C.supp).induce sS ≃g H :=
-    { toFun := fun x ↦ ⟨x.1.1, x.2⟩
-      invFun := fun y ↦ ⟨inclC y, y.2⟩
+    { toFun := fun x ↦ ⟨x.val.val, x.property⟩
+      invFun := fun y ↦ ⟨inclC y, y.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_rel_iff' := Iff.rfl }
   have hS1 : ∀ z ∈ c₁.support, z ∈ sS := fun z hz ↦ by
-    change z.1 ∈ S
+    change z.val ∈ S
     simp only [S, Finset.mem_union, List.mem_toFinset, List.mem_map]
     exact Or.inl (Or.inl ⟨z, hz, rfl⟩)
   have hS2 : ∀ z ∈ c₂.support, z ∈ sS := fun z hz ↦ by
-    change z.1 ∈ S
+    change z.val ∈ S
     simp only [S, Finset.mem_union, List.mem_toFinset, List.mem_map]
     exact Or.inl (Or.inr ⟨z, hz, rfl⟩)
   have hSp : ∀ z ∈ p.support, z ∈ sS := fun z hz ↦ by
-    change z.1 ∈ S
+    change z.val ∈ S
     simp only [S, Finset.mem_union, List.mem_toFinset, List.mem_map]
     exact Or.inr ⟨z, hz, rfl⟩
   have hu1 : u₁ ∈ sS := hS1 u₁ (Walk.start_mem_support c₁)
@@ -760,7 +767,7 @@ theorem isPseudoforest_toSimpleGraphInclusive_of_subsingleton_outNeighborSet
     ((isCycle_liftWalkInduce c₂ hS2 hu2 hc₂).map hisoS.injective)
   have heqD : (SimpleCycle.ofWalk c₁D hc₁D).edges = (SimpleCycle.ofWalk c₂D hc₂D).edges :=
     congrArg SimpleCycle.edges ((hHpf Dcomp).elim _ _)
-  let proj : Sym2 Dcomp.supp → Sym2 C.supp := Sym2.map (fun x ↦ inclC x.1)
+  let proj : Sym2 Dcomp.supp → Sym2 C.supp := Sym2.map (fun x ↦ inclC x.val)
   have hproj_inj : Function.Injective proj :=
     Sym2.map.injective (fun _ _ h ↦ Subtype.ext (hinclC_inj h))
   have hmap_comp : ∀ l : List (Sym2 Dcomp.supp),
@@ -776,8 +783,8 @@ theorem isPseudoforest_toSimpleGraphInclusive_of_subsingleton_outNeighborSet
       refine List.map_congr_left fun e _ ↦ ?_
       induction e using Sym2.ind with
       | _ x y =>
-        have hx : inclC (hisoS.toHom x) = x.1 := Subtype.ext rfl
-        have hy : inclC (hisoS.toHom y) = y.1 := Subtype.ext rfl
+        have hx : inclC (hisoS.toHom x) = x.val := Subtype.ext rfl
+        have hy : inclC (hisoS.toHom y) = y.val := Subtype.ext rfl
         simp only [Function.comp_apply, Sym2.map_mk, hx, hy]
   have hmap1 : c₁D.edges.map proj = c₁.edges := by
     rw [hmap_comp, edges_liftWalkInduce c₁H hReach1 _ _]
@@ -914,16 +921,16 @@ private lemma ncard_le_mul_cycleMatroid_rk_of_maximalOneDensity_le [Finite V]
         have := Finset.card_pos.mpr hSne; omega
       have hsub : Subsingleton (S : Set V) :=
         ⟨fun x y ↦ Subtype.ext (Finset.card_le_one.mp hS1.le
-          x.1 (Finset.mem_coe.mp x.2) y.1 (Finset.mem_coe.mp y.2))⟩
+          x.val (Finset.mem_coe.mp x.property) y.val (Finset.mem_coe.mp y.property))⟩
       have h0 : (H.induce C.supp).edgeSet = ∅ := by
         ext e
         induction e using Sym2.ind with
         | _ x y =>
           simp only [mem_edgeSet, induce_adj, Set.mem_empty_iff_false, iff_false]
           intro hadj
-          have hx : (⟨x.1, by rw [hS_eq]; exact x.2⟩ : (S : Set V)) =
-              ⟨y.1, by rw [hS_eq]; exact y.2⟩ := hsub.elim _ _
-          exact hadj.ne (congrArg (fun z : (S : Set V) ↦ z.1) hx)
+          have hx : (⟨x.val, by rw [hS_eq]; exact x.property⟩ : (S : Set V)) =
+              ⟨y.val, by rw [hS_eq]; exact y.property⟩ := hsub.elim _ _
+          exact hadj.ne (congrArg (fun z : (S : Set V) ↦ z.val) hx)
       rw [h0, Set.ncard_empty]
       exact Nat.zero_le _
   have hsum_verts : ∑ C : H.ConnectedComponent, C.supp.ncard = Nat.card V :=

@@ -518,10 +518,11 @@ private lemma dual_entropy_induction_pi {S ι : Type*} [MeasurableSpace S]
           β * ∑ i, f j (x i)) ∂(Measure.pi μ) := by
   induction n generalizing s with
   | zero =>
-    have hP_ent : 0 ≤ (Measure.pi μ).entropy g := Measure.entropy_nonneg (ae_of_all _ hg0)
-      (integrable_of_abs_le hg_meas fun x ↦ by rw [abs_of_nonneg (hg0 x)]; exact hg_bdd x)
-      (integrable_of_abs_le (hg_meas.mul hg_meas.log) fun x ↦
-        abs_mul_log_le_of_nonneg_le (hg0 x) (hg_bdd x))
+    have hP_ent : 0 ≤ (Measure.pi μ).entropy g :=
+      Measure.entropy_nonneg (Measure.pi μ) (ae_of_all _ hg0)
+        (integrable_of_abs_le hg_meas fun x ↦ by rw [abs_of_nonneg (hg0 x)]; exact hg_bdd x)
+        (integrable_of_abs_le (hg_meas.mul hg_meas.log) fun x ↦
+          abs_mul_log_le_of_nonneg_le (hg0 x) (hg_bdd x))
     simp only [Finset.univ_eq_empty, Finset.sum_empty, mul_zero, add_zero, integral_mul_const,
       hg_int1, one_mul, integral_const, probReal_univ, one_smul]
     linarith
@@ -550,8 +551,7 @@ private lemma dual_entropy_induction_pi {S ι : Type*} [MeasurableSpace S]
       integrable_of_abs_le (hg'_meas.mul hg'_meas.log) fun p ↦
         abs_mul_log_le_of_nonneg_le (hg'0 p) (hg'_bdd p)
     have hent_eq : (Measure.pi μ).entropy g = (P'.prod μ₀).entropy g' :=
-      (hmp.entropy_comp hg_meas.aestronglyMeasurable
-        (hg_meas.mul hg_meas.log).aestronglyMeasurable).symm
+      (hmp.entropy_comp hg_meas.aemeasurable).symm
     let G : (Fin n → S) → ℝ := fun x' ↦ ∫ y, g' (x', y) ∂μ₀
     have hchain := Measure.entropy_prod_eq_add hg'0 hg'_int hg'log_int
     have hG_meas : Measurable G :=
@@ -613,26 +613,33 @@ private lemma dual_entropy_induction_pi {S ι : Type*} [MeasurableSpace S]
         hg'_meas.comp (measurable_const.prodMk measurable_id)
       have hZsl : Measurable fun y : S ↦ Z_prod (x', y) :=
         hZ_meas.comp (measurable_const.prodMk measurable_id)
-      have hdv := Measure.integral_mul_sub_mul_log_integral_exp_le_entropy
+      have hWg : Integrable (fun y ↦ (γ * Z_prod (x', y)) * g' (x', y)) μ₀ :=
+        (integrable_of_abs_le (hsl.mul (hZsl.const_mul γ))
+          (C := C * (|γ| * J.sup' hJ (fun j ↦ |s j| + n + 1))) fun y ↦ by
+            dsimp only [Pi.mul_apply]
+            rw [abs_mul, abs_of_nonneg (hg'0 _), abs_mul]
+            exact mul_le_mul (hg'_bdd _)
+              (mul_le_mul_of_nonneg_left (abs_finset_sup'_le J hJ hZ_bdd (x', y)) (abs_nonneg _))
+              (mul_nonneg (abs_nonneg _) (abs_nonneg _)) hC0).congr
+          (ae_of_all _ fun y ↦ mul_comm _ _)
+      have hdv := μ₀.integral_mul_le_entropy_add_mul_log_integral_exp
         (ae_of_all _ fun y ↦ hg'0 (x', y))
         (integrable_of_abs_le hsl fun y ↦ by rw [abs_of_nonneg (hg'0 _)]; exact hg'_bdd _)
         (integrable_of_abs_le (hsl.mul hsl.log) fun y ↦
           abs_mul_log_le_of_nonneg_le (hg'0 (x', y)) (hg'_bdd _))
-        (integrable_of_abs_le (hsl.mul (hZsl.const_mul γ))
-          (C := C * (|γ| * J.sup' hJ (fun j ↦ |s j| + n + 1))) fun y ↦ by
-            rw [abs_mul, abs_of_nonneg (hg'0 _), abs_mul]
-            exact mul_le_mul (hg'_bdd _)
-              (mul_le_mul_of_nonneg_left (abs_finset_sup'_le J hJ hZ_bdd (x', y)) (abs_nonneg _))
-              (mul_nonneg (abs_nonneg _) (abs_nonneg _)) hC0)
         (integrable_exp_of_bdd (μ := μ₀) hZsl (fun y ↦ abs_finset_sup'_le J hJ hZ_bdd (x', y)) γ)
-      have hmul_u : ∫ y, g' (x', y) * (γ * Z_prod (x', y)) ∂μ₀ =
+        hWg
+      have hmul_u : ∫ y, (γ * Z_prod (x', y)) * g' (x', y) ∂μ₀ =
           γ * ∫ y, g' (x', y) * Z_prod (x', y) ∂μ₀ := by
         rw [← integral_const_mul]; exact integral_congr_ae (ae_of_all _ fun y ↦ by ring)
       have h1G := mul_le_mul_of_nonneg_left
         (hstep 0 (fun j ↦ s j + ∑ k : Fin n, f j (x' k))) (hG0 x')
       rw [hmul_u] at hdv; dsimp only [G, Z_prod, H, μ₀] at hdv h1G ⊢; linarith
     have hlhs1 := hgZ_int.integral_prod_left.const_mul γ
-    have hlhs2 := Measure.integrable_entropy_prod_right hg'0 hg'_int hg'log_int
+    have hGlog_int : Integrable (fun x' ↦ G x' * Real.log (G x')) P' :=
+      integrable_of_abs_le (hG_meas.mul hG_meas.log) fun x' ↦
+        abs_mul_log_le_of_nonneg_le (hG0 x') (hG_bdd x')
+    have hlhs2 := Measure.integrable_entropy_prod_left P' μ₀ g' hg'log_int hGlog_int
     have hrhs1 : Integrable (fun x' ↦ γ * (G x' * ∫ y, H (x', y) ∂μ₀)) P' :=
       (hGH_int.integral_prod_left.congr (ae_of_all _ fun x' ↦ by
         dsimp only; rw [integral_const_mul])).const_mul γ

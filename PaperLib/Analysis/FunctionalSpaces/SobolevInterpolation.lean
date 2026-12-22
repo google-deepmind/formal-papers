@@ -71,8 +71,8 @@ private lemma eLpNorm_one_norm_rpow_half_mul_fderiv_le {E F' : Type*} [NormedAdd
 
 private lemma memLp_and_toReal_of_eLpNorm_gn_le {E F' : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [MeasurableSpace E] (μ : Measure E) [NormedAddCommGroup F']
-    [NormedSpace ℝ F'] {p q : ℝ≥0} {K θ : ℝ} {u : E → F'} (hK : 0 ≤ K) (hθ : θ ∈ Set.Icc (0 : ℝ) 1)
-    (hu : MemSobolevW1 u q 2 μ)
+    [NormedSpace ℝ F'] {p q : ℝ≥0} {K θ : ℝ} {u : E → F'} (hp : 0 < p) (hK : 0 ≤ K)
+    (hθ : θ ∈ Set.Icc (0 : ℝ) 1) (hu : MemSobolevW1 u q 2 μ)
     (hle : eLpNorm u p μ ≤
       ENNReal.ofReal K * eLpNorm u q μ ^ (1 - θ) * eLpNorm (fderiv ℝ u) 2 μ ^ θ) :
     MemLp u p μ ∧
@@ -83,7 +83,8 @@ private lemma memLp_and_toReal_of_eLpNorm_gn_le {E F' : Type*} [NormedAddCommGro
     ENNReal.mul_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top
       (ENNReal.rpow_ne_top_of_nonneg (sub_nonneg.mpr hθ.2) hu.memLp.eLpNorm_ne_top))
       (ENNReal.rpow_ne_top_of_nonneg hθ.1 hu.memLp_fderiv.eLpNorm_ne_top)
-  refine ⟨memLp_iff.mpr (hle.trans_lt hnt.lt_top), hle, ?_⟩
+  refine ⟨(memLp_iff_eLpNorm_of_pos (ENNReal.coe_pos.mpr hp)).mpr (hle.trans_lt hnt.lt_top), hle,
+    ?_⟩
   have hr := ENNReal.toReal_mono hnt hle
   rwa [ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_ofReal hK,
     ← ENNReal.toReal_rpow, ← ENNReal.toReal_rpow] at hr
@@ -114,7 +115,8 @@ theorem eLpNorm_le_gagliardoNirenberg_real {F' : Type*} [NormedAddCommGroup F']
   have hf_lt : eLpNorm f 1 volume < ∞ := hf_eLp.trans_lt <| ENNReal.mul_lt_top
     (ENNReal.rpow_lt_top_of_nonneg (by positivity) hv.memLp.eLpNorm_ne_top)
     hv.memLp_fderiv.eLpNorm_lt_top
-  have hf_int : Integrable f volume := memLp_one_iff_integrable.mp (memLp_iff.mpr hf_lt)
+  have hf_int : Integrable f volume :=
+    memLp_one_iff_integrable.mp ((memLp_iff_eLpNorm_of_pos one_pos).mpr hf_lt)
   have hf_eq : ∫ t, f t = (eLpNorm f 1 volume).toReal := by
     simpa [Real.norm_eq_abs, show ∀ t, |f t| = f t from fun t ↦ abs_of_nonneg (by positivity)] using
       integral_norm_rpow_eq_toReal_eLpNorm volume (s := 1) one_ne_zero hf_meas
@@ -217,7 +219,8 @@ theorem eLpNorm_le_gagliardoNirenberg_real {F' : Type*} [NormedAddCommGroup F']
   have hθ_icc : θ ∈ Set.Icc (0 : ℝ) 1 :=
     ⟨gagliardoNirenbergExponent_nonneg two_pos hq0 (mod_cast hqp) (by norm_num),
       gagliardoNirenbergExponent_le_one two_pos hq0 (mod_cast hqp) (by norm_num)⟩
-  exact ⟨(memLp_and_toReal_of_eLpNorm_gn_le volume (by positivity) hθ_icc hv hbound).1, hbound⟩
+  exact ⟨(memLp_and_toReal_of_eLpNorm_gn_le volume (hq.trans_le hqp) (by positivity) hθ_icc hv
+    hbound).1, hbound⟩
 
 /-! ### Arbitrary 1D, 2D, and unified (`1 ≤ n`, `r = 2`) whole-space inequalities -/
 
@@ -262,7 +265,8 @@ theorem exists_pos_eLpNorm_le_gagliardoNirenberg_dim_one {F' : Type*} [NormedAdd
   let K : ℝ := (((q : ℝ) + 2) / 4) ^ θ * (c : ℝ) ^ (-θ)
   have hK_pos : 0 < K :=
     mul_pos (Real.rpow_pos_of_pos (by positivity) _) (Real.rpow_pos_of_pos (mod_cast hc_pos) _)
-  refine ⟨K, hK_pos, fun {u} hu ↦ memLp_and_toReal_of_eLpNorm_gn_le μ hK_pos.le hθ_icc hu ?_⟩
+  refine ⟨K, hK_pos, fun {u} hu ↦
+    memLp_and_toReal_of_eLpNorm_gn_le μ (hq.trans_le hqp) hK_pos.le hθ_icc hu ?_⟩
   let v : ℝ → F' := u ∘ φ
   have hv_cd : ContDiff ℝ 1 v := hu.contDiff.comp φ.contDiff
   have hsc_u (s : ℝ≥0) : eLpNorm u s μ = (c : ℝ≥0∞) ^ (s : ℝ)⁻¹ * eLpNorm v s volume := by
@@ -293,8 +297,10 @@ theorem exists_pos_eLpNorm_le_gagliardoNirenberg_dim_one {F' : Type*} [NormedAdd
     rw [ENNReal.rpow_neg, ENNReal.inv_lt_top]
     exact ENNReal.rpow_pos (ENNReal.coe_pos.mpr hc_pos) hc_nt
   have hv_sob : MemSobolevW1 v q 2 volume :=
-    ⟨hv_cd, memLp_iff.mpr (hinv_u.symm ▸ ENNReal.mul_lt_top (hcpow_lt _) hu.memLp.eLpNorm_lt_top),
-      memLp_iff.mpr (hinv_du.symm ▸ ENNReal.mul_lt_top (hcpow_lt _) hu.memLp_fderiv.eLpNorm_lt_top)⟩
+    ⟨hv_cd, (memLp_iff_eLpNorm_of_pos (ENNReal.coe_pos.mpr hq)).mpr
+        (hinv_u.symm ▸ ENNReal.mul_lt_top (hcpow_lt _) hu.memLp.eLpNorm_lt_top),
+      (memLp_iff_eLpNorm_of_pos two_pos).mpr
+        (hinv_du.symm ▸ ENNReal.mul_lt_top (hcpow_lt _) hu.memLp_fderiv.eLpNorm_lt_top)⟩
   have hbal : (p : ℝ)⁻¹ + (-(q : ℝ)⁻¹ * (1 - θ) + -(2 : ℝ)⁻¹ * θ) = -θ := by
     have hb : -(1 : ℝ) / p = θ * (1 - 1 / 2) + (1 - θ) * (-(1 : ℝ) / q) := by
       simpa [θ] using neg_dim_div_eq_gagliardoNirenberg_balance (n := 1) hp0.ne' hq0.ne'
@@ -491,7 +497,8 @@ theorem exists_pos_eLpNorm_le_gagliardoNirenberg_dim_two {F' : Type*} [NormedAdd
   have hθ_icc : θ ∈ Set.Icc (0 : ℝ) 1 :=
     ⟨gagliardoNirenbergExponent_nonneg two_pos hq0 (mod_cast hqp) (by norm_num),
       gagliardoNirenbergExponent_le_one two_pos hq0 (mod_cast hqp) (by norm_num)⟩
-  refine ⟨K, hK, fun {u} hu ↦ memLp_and_toReal_of_eLpNorm_gn_le μ hK.le hθ_icc hu ?_⟩
+  refine ⟨K, hK, fun {u} hu ↦
+    memLp_and_toReal_of_eLpNorm_gn_le μ (hq.trans_le hqp) hK.le hθ_icc hu ?_⟩
   have hCpre_nt : ENNReal.ofReal K * eLpNorm u q μ ^ (1 - θ) ≠ ∞ :=
     ENNReal.mul_ne_top ENNReal.ofReal_ne_top
       (ENNReal.rpow_ne_top_of_nonneg (sub_nonneg.mpr hθ_icc.2) hu.memLp.eLpNorm_ne_top)
@@ -549,7 +556,8 @@ theorem exists_pos_eLpNorm_le_gagliardoNirenberg_two {F' : Type*} [NormedAddComm
     have hθ_icc : θ ∈ Set.Icc (0 : ℝ) 1 :=
       ⟨gagliardoNirenbergExponent_nonneg two_pos hq0 hqp_real fun _ ↦ hqp_real.trans (hpr h3),
         gagliardoNirenbergExponent_le_one two_pos hq0 hqp_real fun _ ↦ hpr h3⟩
-    refine ⟨_, hKpos, fun {u} hu ↦ memLp_and_toReal_of_eLpNorm_gn_le μ hKpos.le hθ_icc hu ?_⟩
+    refine ⟨_, hKpos, fun {u} hu ↦
+      memLp_and_toReal_of_eLpNorm_gn_le μ (hq.trans_le hqp) hKpos.le hθ_icc hu ?_⟩
     rw [← ENNReal.ofReal_rpow_of_pos hCpos, ENNReal.ofReal_coe_nnreal]
     exact eLpNorm_le_mul_rpow_fderiv_gagliardoNirenberg μ hu.contDiff hu.memLp
       (r := (2 : ℝ≥0)) (by norm_num) h2n hq hqp (hpr h3)

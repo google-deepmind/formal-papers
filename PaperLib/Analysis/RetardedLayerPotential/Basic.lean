@@ -11,7 +11,7 @@ import Mathlib.Topology.Connected.PathConnected
 import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Ball.Basic
 import TauCeti.Analysis.Sobolev.LipschitzDomain.ContDiff
-import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure
+import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Basic
 import TauCeti.Geometry.Euclidean.Volume.Sphere
 
 /-!
@@ -212,7 +212,7 @@ theorem euclideanHausdorffMeasure_frontier_pos_and_lt_top
     (hD_lip : D.IsLipschitzDomain (EuclideanSpace ℝ (Fin 2))) :
     0 < μHE[2] (frontier D) ∧ μHE[2] (frontier D) < ⊤ := by
   classical
-  obtain ⟨hK, x₀, hx₀⟩ :=
+  obtain ⟨_, x₀, hx₀⟩ :=
     isCompact_and_nonempty_frontier_of_nonempty_isBounded hD_ne hD_lip.isOpen hD_bdd
   have hfinrank : Module.finrank ℝ E2 = 2 := finrank_euclideanSpace_fin
   constructor
@@ -239,35 +239,8 @@ theorem euclideanHausdorffMeasure_frontier_pos_and_lt_top
     have hle2 := hchart'.volume_le_euclideanHausdorffMeasure_frontier_inter
     rw [hfinrank] at hle2
     exact ((hpos_ball.trans_le hle1).trans_le hle2).trans_le (measure_mono inter_subset_left)
-  · have hcharts : ∀ x : frontier D, ∃ (L : ℝ≥0)
-        (e : E3 ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E2)) (φ : E2 → ℝ) (a b : ℝ),
-        e x.1 = 0 ∧ D.IsLipschitzChartWith L e φ a b := by
-      intro x
-      obtain ⟨L, hAt⟩ :=
-        Set.isLipschitzDomain_iff_forall_exists_isLipschitzDomainAtWith.mp hD_lip x.1 x.2
-      obtain ⟨e, φ, a, b, hex, hchart⟩ := (Set.isLipschitzDomainAtWith_iff D L x.1).mp hAt
-      exact ⟨L, e, φ, a, b, hex, hchart⟩
-    choose L e φ a b hex hchart using hcharts
-    let U : E3 → Set E3 := fun x ↦
-      if hx : x ∈ frontier D then e ⟨x, hx⟩ ⁻¹' normalCylinder (a ⟨x, hx⟩) (b ⟨x, hx⟩) else univ
-    obtain ⟨t, htF, hcover⟩ := hK.elim_nhds_subcover U fun x hx ↦ by
-      simpa only [U, hx, ↓reduceDIte] using
-        (hchart ⟨x, hx⟩).preimage_normalCylinder_mem_nhds (hex ⟨x, hx⟩)
-    have hsub : frontier D ⊆ ⋃ x ∈ t, frontier D ∩ U x := fun y hy ↦ by
-      obtain ⟨x, hxt, hyx⟩ := mem_iUnion₂.mp (hcover hy)
-      exact mem_iUnion₂.mpr ⟨x, hxt, hy, hyx⟩
-    refine lt_of_le_of_lt ((measure_mono hsub).trans (measure_biUnion_finset_le t _))
-      (ENNReal.sum_lt_top.mpr fun x hxt ↦ ?_)
-    have hxF : x ∈ frontier D := htF x hxt
-    simp only [U, hxF, ↓reduceDIte]
-    have hle := (hchart ⟨x, hxF⟩).euclideanHausdorffMeasure_frontier_inter_le
-    rw [hfinrank] at hle
-    refine lt_of_le_of_lt hle (ENNReal.mul_lt_top (by finiteness) ?_)
-    have hball : normalGraphEmbedding (φ ⟨x, hxF⟩) ⁻¹' normalCylinder (a ⟨x, hxF⟩) (b ⟨x, hxF⟩) ⊆
-        ball 0 (b ⟨x, hxF⟩) := fun z hz ↦ by
-      simp only [mem_preimage, mem_normalCylinder] at hz
-      simpa [mem_ball, dist_zero_right] using hz.2.2
-    exact lt_of_le_of_lt (measure_mono hball) measure_ball_lt_top
+  · simpa [finrank_euclideanSpace_fin] using
+      hD_lip.euclideanHausdorffMeasure_frontier_lt_top hD_bdd
 
 private lemma integrableOn_and_integral_inv_norm_ball_fin_two {b : ℝ} (hb : 0 < b) :
     IntegrableOn (fun z : E2 ↦ ‖z‖⁻¹) (ball 0 b) volume ∧

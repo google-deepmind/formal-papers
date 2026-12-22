@@ -22,6 +22,11 @@ All results are proved under standard Lean axioms.
   base-disjoint hyperedges of an intersecting `5`-partite hypergraph agree on part `2`.
 - `Hypergraph.IsPartiteWith.vertexCoverNum_le_four_of_four_one_split`: `τ(H) ≤ 4` when `5`
   base-disjoint hyperedges of an intersecting `5`-partite hypergraph split `4` vs `1` on part `2`.
+
+## References
+
+* Patrick White, *Tuza's Ryser-conjecture claim for four-partite hypergraphs with matching
+  number two*, arXiv:2609.14281 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -125,7 +130,7 @@ theorem IsPartiteWith.vertexCoverNum_le_four_of_const_coord {H : Hypergraph V} {
         exact ⟨hP.partVertex hg 3, hP.partVertex_mem_edge hg 3, Finset.mem_coe.mpr
           (Finset.mem_insert_of_mem
             (Finset.mem_image.mpr ⟨t, Finset.mem_univ t, mem_fiveTupleFiber_iff.mp ht⟩))⟩
-    · obtain ⟨z₀, hz₀⟩ := Finset.nonempty_iff_ne_empty.mpr hE₃
+    · obtain ⟨z₀, hz₀⟩ := Finset.ne_empty_iff_nonempty.mp hE₃
       have him_e : (Finset.univ.image e).card ≤ 2 :=
         image_card_le_two_of_fiveTupleMulti_two_three e hsmall.2 hz₀
       have hD₃ : D₃.card * 3 ≤ 5 := card_fiveTupleMulti_mul_le_five d 3
@@ -422,7 +427,7 @@ private lemma vertexCoverNum_le_four_of_four_one_image_le_two [DecidableEq V]
       ⟨Finset.mem_image.mpr ⟨t, Finset.mem_univ t, mem_fiveTupleFiber_iff.mp ht⟩, he3⟩
     rw [hE₃] at hmem
     exact Finset.notMem_empty _ hmem
-  obtain ⟨zStar, hzStar⟩ := Finset.nonempty_iff_ne_empty.mpr hE₃
+  obtain ⟨zStar, hzStar⟩ := Finset.ne_empty_iff_nonempty.mp hE₃
   have hz3 : 3 ≤ (fiveTupleFiber e zStar).card := (mem_fiveTupleMulti_iff.mp hzStar).2
   by_cases hgood : ∀ z : V, z ≠ zStar →
       ((Finset.univ.erase s₄).filter fun t ↦ e t = z).card ≤ 1

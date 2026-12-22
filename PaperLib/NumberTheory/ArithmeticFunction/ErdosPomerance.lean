@@ -33,6 +33,11 @@ The proof transfers `ArithmeticFunction.tendsto_erdosKac_logLogPrimeSum` via
 
 * `ArithmeticFunction.tendsto_erdosPomerance_totient`: the Erdős–Pomerance Gaussian central limit
   theorem for `ω(φ(n))`.
+
+## References
+
+* Sudhir Pujahari, Punya Plaban Satpathy, *Erdős-Kac type theorem for the number of scattering
+  geodesics on modular surface*, arXiv:2506.07474 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

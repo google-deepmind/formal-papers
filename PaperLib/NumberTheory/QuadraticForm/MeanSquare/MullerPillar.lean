@@ -40,6 +40,11 @@ higher-dimensional case (`m ≥ 3`) remains a registered megatheorem pillar with
   `TauCeti.BinaryQuadraticForm.muller_reprCount_sq_sum_Icc_zero`,
   `TauCeti.BinaryQuadraticForm.muller_reprCount_sq_sum_isEquivalent`: unconditional corollaries for
   primitive positive-definite binary quadratic forms `f : TauCeti.BinaryQuadraticForm ℤ`.
+
+## References
+
+* Zhipeng Lu, Xianchang Meng, *Asymptotic estimate on the distance energy of lattices*,
+  arXiv:2211.12682 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -102,7 +107,7 @@ theorem muller_gramReprCount_sq_sum_Icc_zero_higher {m : ℕ} (hm : 3 ≤ m)
     exact Real.one_le_rpow hx he_pos
   refine (hconst.add hO).congr' ?_ EventuallyEq.rfl
   filter_upwards [eventually_ge_atTop (0 : ℝ)] with x _
-  rw [sum_Icc_zero_eq_one_add_sum_Icc_one hQ.1 x]
+  rw [sum_Icc_zero_eq_one_add_sum_Icc_one hQ.isEvenPosDefGram x]
   ring
 
 /-- `Icc 0 ⌊x⌋₊` summatory version of `ModularForm.muller_gramReprCount_sq_sum_binary` (`m = 2`).
@@ -120,7 +125,7 @@ theorem muller_gramReprCount_sq_sum_Icc_zero_binary {Q : Matrix (Fin 2) (Fin 2) 
     exact hx
   refine (hconst.add hO).congr' ?_ EventuallyEq.rfl
   filter_upwards [eventually_ge_atTop (0 : ℝ)] with x _
-  rw [sum_Icc_zero_eq_one_add_sum_Icc_one hQ.1 x]
+  rw [sum_Icc_zero_eq_one_add_sum_Icc_one hQ.isEvenPosDefGram x]
   ring
 
 /-- Leading-order asymptotic equivalence (`~`) in dimension `m ≥ 3` from W. Müller's Theorem 6.1.
@@ -185,7 +190,7 @@ theorem muller_gramReprCount_sq_sum_isEquivalent_binary {Q : Matrix (Fin 2) (Fin
   rw [Asymptotics.IsEquivalent]
   have hO := muller_gramReprCount_sq_sum_binary hQ
   have hdet : 1 ≤ Q.det.natAbs := by
-    have hp := hQ.1.det_pos; omega
+    have hp := hQ.isEvenPosDefGram.det_pos; omega
   have hA : mullerBinaryConst Q.det.natAbs ≠ 0 := (mullerBinaryConst_pos hdet).ne'
   have ho : (fun x : ℝ ↦ x) =o[Filter.atTop]
       (fun x : ℝ ↦ mullerBinaryConst Q.det.natAbs * x * Real.log x) := by
@@ -210,7 +215,7 @@ theorem tendsto_gramReprCount_sq_sum_div_binary {Q : Matrix (Fin 2) (Fin 2) ℤ}
         (∑ n ∈ Finset.Icc 1 ⌊x⌋₊, (gramReprCount Q n : ℝ) ^ 2) / (x * Real.log x))
       Filter.atTop (𝓝 (mullerBinaryConst Q.det.natAbs)) := by
   have heq := muller_gramReprCount_sq_sum_isEquivalent_binary hQ
-  have hdet : 1 ≤ Q.det.natAbs := by have hp := hQ.1.det_pos; omega
+  have hdet : 1 ≤ Q.det.natAbs := by have hp := hQ.isEvenPosDefGram.det_pos; omega
   have hA : mullerBinaryConst Q.det.natAbs ≠ 0 := (mullerBinaryConst_pos hdet).ne'
   have hz : ∀ᶠ x : ℝ in Filter.atTop, mullerBinaryConst Q.det.natAbs * x * Real.log x ≠ 0 := by
     filter_upwards [eventually_gt_atTop (1 : ℝ)] with x hx

@@ -47,6 +47,11 @@ infimum-truncated $L^\infty$ Dudley entropy integral bounds.
   `ProbabilityTheory.exists_pac_rademacher_witness`,
   `ProbabilityTheory.exists_truncated_dudley_witness`: `[Nontrivial]` non-vacuity and sharpness
   witnesses.
+
+## References
+
+* Liang Chen, *A Note on the High-dimensional Sparse Fourier Transform in the Continuous
+  Setting*, arXiv:2102.10939 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -247,9 +252,9 @@ theorem hasCountablePointwiseDense_image_of_continuous {Θ α : Type*} [Topologi
     (hD_cnt.image _).image Φ, ?_⟩
   rintro _ ⟨θ, hθ, rfl⟩
   obtain ⟨u, hu_mem, hu_tend⟩ := mem_closure_iff_seq_limit.mp (hD_dense ⟨θ, hθ⟩)
-  exact ⟨fun k ↦ Φ (u k).1, fun k ↦ mem_image_of_mem Φ (mem_image_of_mem _ (hu_mem k)),
+  exact ⟨fun k ↦ Φ (u k).val, fun k ↦ mem_image_of_mem Φ (mem_image_of_mem _ (hu_mem k)),
     fun x ↦ (hcont x).continuousAt.tendsto.comp
-      (continuous_subtype_val.continuousAt.tendsto.comp hu_tend)⟩
+      (continuous_subtypeVal.continuousAt.tendsto.comp hu_tend)⟩
 
 section FunctionalInvariance
 variable {α κ : Type*} [Fintype κ]
@@ -627,7 +632,7 @@ theorem IsSupNet.supCoveringNumber_le_card {α : Type*} {Ω : Set α} {ε : ℝ}
 @[simp] theorem supCoveringNumber_eq_zero {α : Type*} {Ω : Set α} {ε : ℝ} {ℱ : Set (α → ℝ)} :
     supCoveringNumber Ω ε ℱ = 0 ↔ ℱ = ∅ := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ supCoveringNumber_empty Ω ε⟩
-  by_contra hne; obtain ⟨f, hf⟩ := Set.nonempty_iff_ne_empty.mpr hne
+  by_contra hne; obtain ⟨f, hf⟩ := Set.ne_empty_iff_nonempty.mp hne
   have h1 : (1 : ℕ∞) ≤ supCoveringNumber Ω ε ℱ := le_iInf₂ fun 𝒩 h𝒩 ↦ by
     obtain ⟨g, hg, _⟩ := h𝒩 f hf; exact_mod_cast Finset.card_pos.mpr ⟨g, hg⟩
   rw [h] at h1; exact not_lt_of_ge h1 (by decide)
@@ -635,7 +640,7 @@ theorem IsSupNet.supCoveringNumber_le_card {α : Type*} {Ω : Set α} {ε : ℝ}
 /-- `0 < supCoveringNumber Ω ε ℱ` if and only if `ℱ.Nonempty`. -/
 @[simp] theorem supCoveringNumber_pos_iff {α : Type*} {Ω : Set α} {ε : ℝ} {ℱ : Set (α → ℝ)} :
     0 < supCoveringNumber Ω ε ℱ ↔ ℱ.Nonempty := by
-  rw [pos_iff_ne_zero, ne_eq, supCoveringNumber_eq_zero, Set.nonempty_iff_ne_empty]
+  rw [pos_iff_ne_zero, ne_eq, supCoveringNumber_eq_zero, ← ne_eq, Set.ne_empty_iff_nonempty]
 
 /-- The uniform covering number of a singleton class for `0 ≤ ε` is `1`. -/
 @[simp] theorem supCoveringNumber_singleton {α : Type*} (Ω : Set α) {ε : ℝ} (hε : 0 ≤ ε)
@@ -682,7 +687,7 @@ theorem exists_isSupNet_card_le_of_supCoveringNumber_le {α : Type*} {Ω : Set �
     exact hlt.ne (iInf_eq_top.mpr fun 𝒩 ↦ iInf_eq_top.mpr fun h𝒩 ↦ False.elim (hnone 𝒩 h𝒩))
   have : Nonempty {𝒩 : Finset (α → ℝ) // IsSupNet Ω ε ℱ 𝒩} := ⟨⟨hex.choose, hex.choose_spec⟩⟩
   obtain ⟨⟨𝒩₀, h𝒩₀⟩, hmin⟩ :=
-    ENat.exists_eq_iInf (fun 𝒩 : {𝒩 : Finset (α → ℝ) // IsSupNet Ω ε ℱ 𝒩} ↦ (𝒩.1.card : ℕ∞))
+    ENat.exists_eq_iInf (fun 𝒩 : {𝒩 : Finset (α → ℝ) // IsSupNet Ω ε ℱ 𝒩} ↦ (𝒩.val.card : ℕ∞))
   refine ⟨𝒩₀, h𝒩₀, ?_⟩
   have hmin' : (𝒩₀.card : ℕ∞) = supCoveringNumber Ω ε ℱ := by
     rw [hmin, supCoveringNumber_def, iInf_subtype]

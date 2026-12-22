@@ -13,8 +13,8 @@ additive subgroup $\Gamma \le M$ inside an additive commutative group $M$, the d
 `PaperLib.AddCommGroup.IsDivisible`, the finite rational rank mixin
   `PaperLib.AddCommGroup.HasFiniteRatRank` and
 rational rank characterizations for `AddCommGroup.ratRank` and `AddCommGroup.cardinalRatRank` via
-$\mathbb{Q} \otimes_{\mathbb{Z}} \Gamma$, and multiplicative and additive torsion permanence,
-singleton-centralizer morphisms, and dependent-product equivalences.
+$\mathbb{Q} \otimes_{\mathbb{Z}} \Gamma$, and multiplicative and additive torsion permanence
+and dependent-product equivalences.
 
 ## Main declarations
 
@@ -34,9 +34,13 @@ singleton-centralizer morphisms, and dependent-product equivalences.
 - `IsMulTorsion.prod`, `isMulTorsion_prod_iff`, `IsMulTorsion.pi`,
   `not_isMulTorsion_of_surjective_prod`, `Subgroup.isMulTorsion_iff_of_finiteIndex`,
   `Subgroup.exists_not_isOfFinOrder_iff_of_finiteIndex`: torsion and infinite-order permanence.
-- `MulEquiv.centralizerSingleton`, `Subgroup.centralizerSubgroupHom`, `MulEquiv.piFinZero`,
-  `MulEquiv.piFinSucc`, `MulEquiv.piFinTwo`, `MulEquiv.piCongrLeft'`: centralizer and dependent
-  product morphisms and equivalences.
+- `MulEquiv.piFinZero`, `MulEquiv.piFinSucc`, `MulEquiv.piFinTwo`, `MulEquiv.piCongrLeft'`:
+  dependent product equivalences.
+
+## References
+
+* Emiliano Ambrosi, *Perfect points of abelian varieties*, arXiv:2103.16568 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -225,19 +229,18 @@ lemma isDivisible_iff (M : Type*) [AddCommGroup M] :
   ⟨fun h ↦ h.exists_nsmul_eq, fun h ↦ ⟨h⟩⟩
 
 /-- An additive commutative group $M$ satisfies `PaperLib.AddCommGroup.IsDivisible` if and only if
-  it admits
-a `DivisibleBy` structure over $\mathbb{N}$. -/
+it satisfies `IsDivisibleBy M ℕ`. -/
 theorem isDivisible_iff_divisibleByNat (M : Type*) [AddCommGroup M] :
-    IsDivisible M ↔ Nonempty (DivisibleBy M ℕ) :=
-  ⟨fun h ↦ ⟨divisibleByOfSMulRightSurj M ℕ fun hn x ↦
-      h.exists_nsmul_eq x _ (Nat.pos_of_ne_zero hn)⟩,
-    fun ⟨_⟩ ↦ ⟨fun x _ hn ↦ DivisibleBy.surjective_smul M ℕ hn.ne' x⟩⟩
+    IsDivisible M ↔ IsDivisibleBy M ℕ :=
+  ⟨fun h ↦ (isDivisibleBy_iff_smul_surjective M ℕ).mpr fun hn x ↦
+      h.exists_nsmul_eq x _ (Nat.pos_of_ne_zero hn),
+    fun _ ↦ ⟨fun x _ hn ↦ IsDivisibleBy.surjective_smul M ℕ hn.ne' x⟩⟩
 
-/-- Every `DivisibleBy M ℕ` additive commutative group satisfies
-  `PaperLib.AddCommGroup.IsDivisible`. -/
-instance instIsDivisibleOfDivisibleByNat (M : Type*) [AddCommGroup M] [DivisibleBy M ℕ] :
+/-- Every `IsDivisibleBy M ℕ` additive commutative group satisfies
+`PaperLib.AddCommGroup.IsDivisible`. -/
+instance instIsDivisibleOfDivisibleByNat (M : Type*) [AddCommGroup M] [IsDivisibleBy M ℕ] :
     IsDivisible M :=
-  (isDivisible_iff_divisibleByNat M).mpr ⟨inferInstance⟩
+  (isDivisible_iff_divisibleByNat M).mpr inferInstance
 
 /-- Divisibility of additive commutative groups is invariant under additive group isomorphisms. -/
 theorem isDivisible_congr {M N : Type*} [AddCommGroup M] [AddCommGroup N] (e : M ≃+ N) :
@@ -352,7 +355,8 @@ theorem ratRank_eq_zero_iff {Γ : Type*} [AddCommGroup Γ] (hΓ : HasFiniteRatRa
   · intro hsub x
     obtain ⟨m, hm⟩ := (IsLocalizedModule.eq_zero_iff (nonZeroDivisors ℤ) mkG).mp
       (Subsingleton.elim (mkG x) 0)
-    exact isOfFinAddOrder_iff_zsmul_eq_zero.mpr ⟨m.1, mem_nonZeroDivisors_iff_ne_zero.mp m.2,
+    exact isOfFinAddOrder_iff_zsmul_eq_zero.mpr ⟨m.val, mem_nonZeroDivisors_iff_ne_zero.mp
+        m.property,
       by simpa only [Submonoid.smul_def] using hm⟩
   · intro htor
     refine ⟨fun u v ↦ ?_⟩
@@ -419,9 +423,9 @@ noncomputable def divisionSubgroupRatEquiv (Γ : AddSubgroup M) :
       let incl := (AddSubgroup.inclusion (le_divisionSubgroup Γ)).toIntLinearMap
       refine fun z ↦ TensorProduct.inductionOn z (fun q y ↦ ?_)
         (fun _ _ ⟨a, ha⟩ ⟨b, hb⟩ ↦ ⟨a + b, by rw [map_add, ha, hb]⟩)
-      obtain ⟨n, hn, hny⟩ := y.2
-      refine ⟨(q / (n : ℚ)) ⊗ₜ[ℤ] ⟨n • y.1, hny⟩, ?_⟩
-      have hy_eq : incl ⟨n • y.1, hny⟩ = (n : ℤ) • y := Subtype.ext (natCast_zsmul y.1 n).symm
+      obtain ⟨n, hn, hny⟩ := y.property
+      refine ⟨(q / (n : ℚ)) ⊗ₜ[ℤ] ⟨n • y.val, hny⟩, ?_⟩
+      have hy_eq : incl ⟨n • y.val, hny⟩ = (n : ℤ) • y := Subtype.ext (natCast_zsmul y.val n).symm
       rw [LinearMap.baseChange_tmul, hy_eq, TensorProduct.tmul_smul, TensorProduct.smul_tmul',
         zsmul_eq_mul, Int.cast_natCast, mul_div_cancel₀ q (Nat.cast_ne_zero.mpr hn.ne')]⟩
 
@@ -433,21 +437,23 @@ lemma divisionSubgroupRatEquiv_def (Γ : AddSubgroup M) :
 /-- Evaluation of `(divisionSubgroupRatEquiv AddSubgroup) Γ` on a pure tensor $q \otimes g$. -/
 @[simp, grind =]
 theorem divisionSubgroupRatEquiv_tmul (Γ : AddSubgroup M) (q : ℚ) (g : Γ) :
-    divisionSubgroupRatEquiv Γ (q ⊗ₜ[ℤ] g) = q ⊗ₜ[ℤ] ⟨g.1, le_divisionSubgroup Γ g.2⟩ := by rfl
+    divisionSubgroupRatEquiv Γ (q ⊗ₜ[ℤ] g) =
+        q ⊗ₜ[ℤ] ⟨g.val, le_divisionSubgroup Γ g.property⟩ := by rfl
 
 /-- Evaluation of `((divisionSubgroupRatEquiv AddSubgroup) Γ).symm` on an embedded pure tensor. -/
 @[simp, grind =]
 theorem divisionSubgroupRatEquiv_symm_tmul (Γ : AddSubgroup M) (q : ℚ) (g : Γ) :
-    (divisionSubgroupRatEquiv Γ).symm (q ⊗ₜ[ℤ] ⟨g.1, le_divisionSubgroup Γ g.2⟩) = q ⊗ₜ[ℤ] g :=
+    (divisionSubgroupRatEquiv Γ).symm (q ⊗ₜ[ℤ] ⟨g.val, le_divisionSubgroup Γ g.property⟩) =
+        q ⊗ₜ[ℤ] g :=
   (divisionSubgroupRatEquiv Γ).symm_apply_apply (q ⊗ₜ[ℤ] g)
 
 /-- Inverse formula for `(divisionSubgroupRatEquiv AddSubgroup)` given $n \cdot y \in \Gamma$. -/
 theorem divisionSubgroupRatEquiv_symm_nsmul (Γ : AddSubgroup M) (q : ℚ)
-    (y : divisionSubgroup Γ) {n : ℕ} (hn : 0 < n) (hny : n • y.1 ∈ Γ) :
-    (divisionSubgroupRatEquiv Γ).symm (q ⊗ₜ[ℤ] y) = (q / (n : ℚ)) ⊗ₜ[ℤ] ⟨n • y.1, hny⟩ := by
+    (y : divisionSubgroup Γ) {n : ℕ} (hn : 0 < n) (hny : n • y.val ∈ Γ) :
+    (divisionSubgroupRatEquiv Γ).symm (q ⊗ₜ[ℤ] y) = (q / (n : ℚ)) ⊗ₜ[ℤ] ⟨n • y.val, hny⟩ := by
   apply (divisionSubgroupRatEquiv Γ).injective
-  have hy_eq : (⟨n • y.1, le_divisionSubgroup Γ hny⟩ : divisionSubgroup Γ) = (n : ℤ) • y :=
-    Subtype.ext (natCast_zsmul y.1 n).symm
+  have hy_eq : (⟨n • y.val, le_divisionSubgroup Γ hny⟩ : divisionSubgroup Γ) = (n : ℤ) • y :=
+    Subtype.ext (natCast_zsmul y.val n).symm
   rw [LinearEquiv.apply_symm_apply, divisionSubgroupRatEquiv_tmul, hy_eq, TensorProduct.tmul_smul,
     TensorProduct.smul_tmul', zsmul_eq_mul, Int.cast_natCast,
     mul_div_cancel₀ q (Nat.cast_ne_zero.mpr hn.ne')]
@@ -547,21 +553,21 @@ theorem le_divisionSubgroup_of_surjective_baseChange {Γ₀ Γ : AddSubgroup M} 
   intro x hx
   obtain ⟨u, hu⟩ := hsurj ((1 : ℚ) ⊗ₜ[ℤ] ⟨x, hx⟩)
   obtain ⟨⟨y₀, d⟩, hdu⟩ := IsLocalizedModule.surj (nonZeroDivisors ℤ) mkG₀ u
-  have heq : mkG (d.1 • ⟨x, hx⟩ - incl y₀) = 0 := by
+  have heq : mkG (d.val • ⟨x, hx⟩ - incl y₀) = 0 := by
     rw [map_sub, map_zsmul]
-    have hdu' : d.1 • u = mkG₀ y₀ := by simpa only [Submonoid.smul_def] using hdu
+    have hdu' : d.val • u = mkG₀ y₀ := by simpa only [Submonoid.smul_def] using hdu
     have h1 : mkG ⟨x, hx⟩ = (1 : ℚ) ⊗ₜ[ℤ] ⟨x, hx⟩ := by rfl
     have h2 : mkG (incl y₀) = incl.baseChange ℚ (mkG₀ y₀) := by rfl
     rw [h1, ← hu, h2, ← hdu', map_zsmul, sub_self]
   obtain ⟨m, hm⟩ := (IsLocalizedModule.eq_zero_iff (nonZeroDivisors ℤ) mkG).mp heq
-  have hmd0 : m.1 * d.1 ≠ 0 := mul_ne_zero (mem_nonZeroDivisors_iff_ne_zero.mp m.2)
-    (mem_nonZeroDivisors_iff_ne_zero.mp d.2)
-  have hsub0 : (m.1 * d.1) • x = m.1 • y₀.1 := by
+  have hmd0 : m.val * d.val ≠ 0 := mul_ne_zero (mem_nonZeroDivisors_iff_ne_zero.mp m.property)
+    (mem_nonZeroDivisors_iff_ne_zero.mp d.property)
+  have hsub0 : (m.val * d.val) • x = m.val • y₀.val := by
     have hval := congrArg Subtype.val hm
     simp only [Submonoid.smul_def, smul_sub, AddSubgroup.coe_sub, AddSubgroup.coe_zsmul,
       ZeroMemClass.coe_zero, sub_eq_zero] at hval
     rwa [mul_smul]
-  exact mem_divisionSubgroup_of_zsmul hmd0 (hsub0.symm ▸ zsmul_mem y₀.2 m.1)
+  exact mem_divisionSubgroup_of_zsmul hmd0 (hsub0.symm ▸ zsmul_mem y₀.property m.val)
 
 /-- An additive subgroup $\Gamma \le M$ has finite rational rank if and only if $\Gamma$ is
 contained in the division subgroup $\overline{\Gamma_0}^{\mathrm{div}}$ of some finitely generated
@@ -577,27 +583,27 @@ theorem hasFiniteRatRank_iff_le_divisionSubgroup_fg (Γ : AddSubgroup M) :
       (isLocalizedModule_iff_isBaseChange (nonZeroDivisors ℤ) ℚ _).mpr
         (TensorProduct.isBaseChange ℤ Γ ℚ)
     obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := ℚ) (M := ℚ ⊗[ℤ] Γ)
-    choose f hf using fun v : s ↦ IsLocalizedModule.surj (nonZeroDivisors ℤ) mkG v.1
+    choose f hf using fun v : s ↦ IsLocalizedModule.surj (nonZeroDivisors ℤ) mkG v.val
     classical
-    let S : Finset M := s.attach.image (fun v ↦ (f v).1.1)
+    let S : Finset M := s.attach.image (fun v ↦ (f v).1.val)
     let Γ₀ : AddSubgroup M := AddSubgroup.closure (S : Set M)
     have hle : Γ₀ ≤ Γ := (AddSubgroup.closure_le Γ).mpr fun a ha ↦ by
-      obtain ⟨v, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp ha); exact (f v).1.2
+      obtain ⟨v, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp ha); exact (f v).1.property
     let incl : Γ₀ →ₗ[ℤ] Γ := (AddSubgroup.inclusion hle).toIntLinearMap
     have hsurj : Function.Surjective (incl.baseChange ℚ) := by
       rw [← LinearMap.range_eq_top, eq_top_iff, ← hs, Submodule.span_le]
       intro v hv
       let v' : s := ⟨v, hv⟩
-      have hd0 : ((f v').2.1 : ℚ) ≠ 0 :=
-        Int.cast_ne_zero.mpr (mem_nonZeroDivisors_iff_ne_zero.mp (f v').2.2)
-      have hmemS : (f v').1.1 ∈ Γ₀ := AddSubgroup.subset_closure
+      have hd0 : ((f v').2.val : ℚ) ≠ 0 :=
+        Int.cast_ne_zero.mpr (mem_nonZeroDivisors_iff_ne_zero.mp (f v').2.property)
+      have hmemS : (f v').1.val ∈ Γ₀ := AddSubgroup.subset_closure
         (Finset.mem_coe.mpr (Finset.mem_image.mpr ⟨v', Finset.mem_attach s v', rfl⟩))
-      refine ⟨((f v').2.1 : ℚ)⁻¹ ⊗ₜ[ℤ] ⟨(f v').1.1, hmemS⟩, ?_⟩
-      have hg : incl ⟨(f v').1.1, hmemS⟩ = (f v').1 := Subtype.ext rfl
-      have hfv : (1 : ℚ) ⊗ₜ[ℤ] (f v').1 = (f v').2.1 • v := by
+      refine ⟨((f v').2.val : ℚ)⁻¹ ⊗ₜ[ℤ] ⟨(f v').1.val, hmemS⟩, ?_⟩
+      have hg : incl ⟨(f v').1.val, hmemS⟩ = (f v').1 := Subtype.ext rfl
+      have hfv : (1 : ℚ) ⊗ₜ[ℤ] (f v').1 = (f v').2.val • v := by
         simpa only [Submonoid.smul_def, TensorProduct.mk_apply, mkG] using (hf v').symm
-      have h1 : ((f v').2.1 : ℚ)⁻¹ ⊗ₜ[ℤ] (f v').1 =
-          ((f v').2.1 : ℚ)⁻¹ • ((1 : ℚ) ⊗ₜ[ℤ] (f v').1) := by
+      have h1 : ((f v').2.val : ℚ)⁻¹ ⊗ₜ[ℤ] (f v').1 =
+          ((f v').2.val : ℚ)⁻¹ • ((1 : ℚ) ⊗ₜ[ℤ] (f v').1) := by
         rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
       rw [LinearMap.baseChange_tmul, hg, h1, hfv, ← Int.cast_smul_eq_zsmul ℚ, smul_smul,
         inv_mul_cancel₀ hd0, one_smul]
@@ -610,7 +616,7 @@ end PaperLib.AddSubgroup
 
 end RationalRank
 
-/-! ### Torsion Permanence, Centralizers, and Indexed Product Equivalences -/
+/-! ### Torsion Permanence and Indexed Product Equivalences -/
 
 namespace PaperLib.GroupTheory.Torsion
 
@@ -706,95 +712,7 @@ theorem Subgroup.exists_not_isOfFinOrder_iff_of_finiteIndex {G : Type*} [Group G
 
 end TorsionPermanence
 
-section CentralizerAndInlInr
-
-/-- A multiplicative group isomorphism $e : G \simeq^* H$ restricts to a multiplicative group
-isomorphism between the centralizer of $\{g\}$ in $G$ and the centralizer of $\{e(g)\}$ in $H$. -/
-@[expose, to_additive PaperLib.GroupTheory.Torsion.AddEquiv.centralizerSingleton
-  /-- An additive group isomorphism $e : G \simeq^+ H$ restricts to an additive group isomorphism
-  between the centralizer of $\{g\}$ in $G$ and the centralizer of $\{e(g)\}$ in $H$. -/]
-def MulEquiv.centralizerSingleton {G H : Type*} [Group G] [Group H] (e : G ≃* H) (g : G) :
-    Subgroup.centralizer ({g} : Set G) ≃* Subgroup.centralizer ({e g} : Set H) where
-  toFun x := ⟨e x.1, by
-    rw [Subgroup.mem_centralizer_iff]; rintro _ ⟨rfl⟩
-    rw [← e.map_mul, Subgroup.mem_centralizer_iff.mp x.2 g (Set.mem_singleton g), e.map_mul]⟩
-  invFun y := ⟨e.symm y.1, by
-    rw [Subgroup.mem_centralizer_iff]; rintro _ ⟨rfl⟩
-    apply e.injective
-    rw [e.map_mul, e.apply_symm_apply,
-      Subgroup.mem_centralizer_iff.mp y.2 (e g) (Set.mem_singleton (e g)), e.map_mul,
-      e.apply_symm_apply]⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
-  map_mul' x₁ x₂ := Subtype.ext (e.map_mul x₁.1 x₂.1)
-
-/-- Definitional equation for `MulEquiv.centralizerSingleton`. -/
-@[to_additive
-  PaperLib.GroupTheory.Torsion.AddEquiv.centralizerSingleton_def
-  /-- Definitional equation for `(MulEquiv.centralizerSingleton AddEquiv)`. -/]
-lemma MulEquiv.centralizerSingleton_def {G H : Type*} [Group G] [Group H]
-    (e : G ≃* H) (g : G) (x : Subgroup.centralizer ({g} : Set G)) :
-    (MulEquiv.centralizerSingleton e) g x = ⟨e x.1, ((MulEquiv.centralizerSingleton e) g x).2⟩ :=
-      rfl
-
-/-- Coercion of `MulEquiv.centralizerSingleton` agrees with applying `e`. -/
-@[to_additive (attr := simp, grind =)
-  PaperLib.GroupTheory.Torsion.AddEquiv.centralizerSingleton_apply_coe
-  /-- Coercion of `(MulEquiv.centralizerSingleton AddEquiv)` agrees with applying `e`. -/]
-lemma MulEquiv.centralizerSingleton_apply_coe {G H : Type*} [Group G] [Group H]
-    (e : G ≃* H) (g : G) (x : Subgroup.centralizer ({g} : Set G)) :
-    (((MulEquiv.centralizerSingleton e) g x : Subgroup.centralizer ({e g} : Set H)) : H) = e x.1
-      := by rfl
-
-/-- Coercion of `(MulEquiv.centralizerSingleton e g).symm` agrees with applying `e.symm`. -/
-@[to_additive (attr := simp, grind =)
-  PaperLib.GroupTheory.Torsion.AddEquiv.centralizerSingleton_symm_apply_coe
-  /-- Coercion of `((MulEquiv.centralizerSingleton AddEquiv) e g).symm` agrees with applying
-    `e.symm`. -/]
-lemma MulEquiv.centralizerSingleton_symm_apply_coe {G H : Type*} [Group G] [Group H]
-    (e : G ≃* H) (g : G) (y : Subgroup.centralizer ({e g} : Set H)) :
-    ((((MulEquiv.centralizerSingleton e) g).symm y : Subgroup.centralizer ({g} : Set G)) : G) =
-      e.symm y.1 := by rfl
-
-/-- For a subgroup $K \le G$ and an element $g \in K$, the canonical inclusion homomorphism
-$C_K(\{g\}) \to C_G(\{g\})$ from the centralizer in $K$ to the centralizer in $G$. -/
-@[expose, to_additive PaperLib.GroupTheory.Torsion.AddAddSubgroup.centralizerAddSubgroupHom
-  /-- For an additive subgroup $K \le G$ and an element $g \in K$, the canonical inclusion
-  homomorphism from the centralizer of $\{g\}$ in $K$ to the centralizer of $\{g\}$ in $G$. -/]
-def Subgroup.centralizerSubgroupHom {G : Type*} [Group G] (K : Subgroup G) (g : K) :
-    Subgroup.centralizer ({g} : Set K) →* Subgroup.centralizer ({(g : G)} : Set G) where
-  toFun x := ⟨x.1.1, by
-    rw [Subgroup.mem_centralizer_iff]; rintro _ ⟨rfl⟩
-    exact congrArg Subtype.val (Subgroup.mem_centralizer_iff.mp x.2 g (Set.mem_singleton g))⟩
-  map_one' := by rfl
-  map_mul' _ _ := by rfl
-
-/-- Definitional equation for `Subgroup.centralizerSubgroupHom`. -/
-@[to_additive
-  PaperLib.GroupTheory.Torsion.AddAddSubgroup.centralizerAddSubgroupHom_def
-  /-- Definitional equation for `AddSubgroup.centralizerAddSubgroupHom`. -/]
-lemma Subgroup.centralizerSubgroupHom_def {G : Type*} [Group G] (K : Subgroup G) (g : K)
-    (x : Subgroup.centralizer ({g} : Set K)) :
-    Subgroup.centralizerSubgroupHom K g x =
-      ⟨x.1.1, (Subgroup.centralizerSubgroupHom K g x).2⟩ := by rfl
-
-/-- Coercion of `Subgroup.centralizerSubgroupHom K g x` to `G` equals `(x.1 : G)`. -/
-@[to_additive (attr := simp, grind =)
-  PaperLib.GroupTheory.Torsion.AddAddSubgroup.centralizerAddSubgroupHom_apply_coe
-  /-- Coercion of `AddSubgroup.centralizerAddSubgroupHom K g x` to `G` equals `(x.1 : G)`. -/]
-lemma Subgroup.centralizerSubgroupHom_apply_coe {G : Type*} [Group G] {K : Subgroup G} {g : K}
-    (x : Subgroup.centralizer ({g} : Set K)) :
-    ((Subgroup.centralizerSubgroupHom K g x :
-      Subgroup.centralizer ({(g : G)} : Set G)) : G) = (x.1 : G) := by rfl
-
-/-- The canonical homomorphism $C_K(\{g\}) \to C_G(\{g\})$ is injective. -/
-@[to_additive PaperLib.GroupTheory.Torsion.AddAddSubgroup.centralizerAddSubgroupHom_injective
-  /-- The canonical additive homomorphism between singleton centralizers in $K \le G$ and in $G$
-  is injective. -/]
-theorem Subgroup.centralizerSubgroupHom_injective {G : Type*} [Group G] (K : Subgroup G) (g : K) :
-    Function.Injective (Subgroup.centralizerSubgroupHom K g) := fun _ _ hxy ↦
-  Subtype.ext (Subtype.ext
-    (congrArg (fun z : Subgroup.centralizer ({(g : G)} : Set G) ↦ (z : G)) hxy))
+section InlInr
 
 /-- In a binary product of groups $G \times H$, the supremum of the ranges of the left and right
 inclusions `MonoidHom.inl` and `MonoidHom.inr` is the whole product group. -/
@@ -807,7 +725,7 @@ theorem MonoidHom.sup_inl_range_inr_range_eq_top {G H : Type*} [Group G] [Group 
   have hxy : (x, y) = (x, (1 : H)) * ((1 : G), y) := by ext <;> simp
   exact hxy ▸ Subgroup.mul_mem_sup ⟨x, rfl⟩ ⟨y, rfl⟩
 
-end CentralizerAndInlInr
+end InlInr
 end PaperLib.GroupTheory.Torsion
 
 section PiMulEquiv

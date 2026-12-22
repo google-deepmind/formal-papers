@@ -47,6 +47,11 @@ completeness and quadratic Casimir identities.
   `Matrix.sum_sq_eq_of_isSUNGeneratorFamily`: the $\mathfrak{su}(N)$ completeness identity
   $\sum_a T_a X T_a = 2(\mathrm{Tr}(X) I - N^{-1} X)$ and quadratic Casimir sum
   $\sum_a T_a^2 = 2(N - N^{-1}) I$.
+
+## References
+
+* Dorje C. Brody, Rishindra Melanathuru, *Decoherence from universal tomographic measurements*,
+  arXiv:2511.07369 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -137,18 +142,18 @@ section GellMannConstruction
 
 private def strictPairFinValAux {N : ℕ} (p : {p : Fin N × Fin N // p.1 < p.2}) :
     {k : ℕ // k < N.choose 2} :=
-  ⟨p.1.2.val.choose 2 + p.1.1.val, by
-    have hij : p.1.1.val < p.1.2.val := p.2
-    have hjN : p.1.2.val + 1 ≤ N := p.1.2.isLt
-    have hsucc : p.1.2.val.choose 2 + p.1.2.val = (p.1.2.val + 1).choose 2 := by
+  ⟨p.val.2.val.choose 2 + p.val.1.val, by
+    have hij : p.val.1.val < p.val.2.val := p.property
+    have hjN : p.val.2.val + 1 ≤ N := p.val.2.isLt
+    have hsucc : p.val.2.val.choose 2 + p.val.2.val = (p.val.2.val + 1).choose 2 := by
       rw [Nat.choose_succ_succ, Nat.choose_one_right]
       ring
-    have hle : (p.1.2.val + 1).choose 2 ≤ N.choose 2 := Nat.choose_le_choose 2 hjN
+    have hle : (p.val.2.val + 1).choose 2 ≤ N.choose 2 := Nat.choose_le_choose 2 hjN
     omega⟩
 
 private def strictPairFinVal {N : ℕ} (p : {p : Fin N × Fin N // p.1 < p.2}) :
     Fin (N.choose 2) :=
-  ⟨(strictPairFinValAux p).1, (strictPairFinValAux p).2⟩
+  ⟨(strictPairFinValAux p).val, (strictPairFinValAux p).property⟩
 
 private lemma strictPairFinVal_injective (N : ℕ) :
     Function.Injective (strictPairFinVal (N := N)) := by
@@ -234,8 +239,8 @@ private noncomputable def gellMannDiag (N : ℕ) (k : Fin (N - 1)) : Matrix (Fin
 private noncomputable def gellMannOfIndex (N : ℕ) :
     ({p : Fin N × Fin N // p.1 < p.2} ⊕ {p : Fin N × Fin N // p.1 < p.2}) ⊕ Fin (N - 1) →
       Matrix (Fin N) (Fin N) ℂ
-  | Sum.inl (Sum.inl p) => gellMannSym N p.1.1 p.1.2
-  | Sum.inl (Sum.inr p) => gellMannAntisym N p.1.1 p.1.2
+  | Sum.inl (Sum.inl p) => gellMannSym N p.val.1 p.val.2
+  | Sum.inl (Sum.inr p) => gellMannAntisym N p.val.1 p.val.2
   | Sum.inr k => gellMannDiag N k
 
 /-- The explicit family of $N^2 - 1$ generalized Gell-Mann matrices in `Matrix (Fin N) (Fin N) ℂ`:
@@ -408,7 +413,7 @@ private lemma trace_gellMannDiag_mul_self {N : ℕ} (k : Fin (N - 1)) :
 
 private lemma trace_gellMannSym_mul_sym_of_ne {N : ℕ}
     {p q : {p : Fin N × Fin N // p.1 < p.2}} (hpq : p ≠ q) :
-    (gellMannSym N p.1.1 p.1.2 * gellMannSym N q.1.1 q.1.2).trace = 0 := by
+    (gellMannSym N p.val.1 p.val.2 * gellMannSym N q.val.1 q.val.2).trace = 0 := by
   rcases p with ⟨⟨i₁, j₁⟩, hij₁⟩
   rcases q with ⟨⟨i₂, j₂⟩, hij₂⟩
   have hi₁ : i₁.val < j₁.val := hij₁
@@ -435,7 +440,7 @@ private lemma trace_gellMannSym_mul_sym_of_ne {N : ℕ}
 
 private lemma trace_gellMannAntisym_mul_antisym_of_ne {N : ℕ}
     {p q : {p : Fin N × Fin N // p.1 < p.2}} (hpq : p ≠ q) :
-    (gellMannAntisym N p.1.1 p.1.2 * gellMannAntisym N q.1.1 q.1.2).trace = 0 := by
+    (gellMannAntisym N p.val.1 p.val.2 * gellMannAntisym N q.val.1 q.val.2).trace = 0 := by
   rcases p with ⟨⟨i₁, j₁⟩, hij₁⟩
   rcases q with ⟨⟨i₂, j₂⟩, hij₂⟩
   have hi₁ : i₁.val < j₁.val := hij₁
@@ -462,7 +467,7 @@ private lemma trace_gellMannAntisym_mul_antisym_of_ne {N : ℕ}
 
 private lemma trace_gellMannSym_mul_antisym {N : ℕ}
     (p q : {p : Fin N × Fin N // p.1 < p.2}) :
-    (gellMannSym N p.1.1 p.1.2 * gellMannAntisym N q.1.1 q.1.2).trace = 0 := by
+    (gellMannSym N p.val.1 p.val.2 * gellMannAntisym N q.val.1 q.val.2).trace = 0 := by
   rcases p with ⟨⟨i₁, j₁⟩, hij₁⟩
   rcases q with ⟨⟨i₂, j₂⟩, hij₂⟩
   have hi₁ : i₁.val < j₁.val := hij₁
@@ -521,8 +526,8 @@ private lemma trace_gellMannDiag_mul_diag_of_lt {N : ℕ} {k l : Fin (N - 1)} (h
 theorem isHermitian_gellMann (N : ℕ) (a : Fin (N ^ 2 - 1)) : (gellMann N a).IsHermitian := by
   dsimp only [gellMann]
   rcases (gellMannIndexEquiv N).symm a with (p | p) | k
-  · exact isHermitian_gellMannSym p.1.1 p.1.2
-  · exact isHermitian_gellMannAntisym p.1.1 p.1.2
+  · exact isHermitian_gellMannSym p.val.1 p.val.2
+  · exact isHermitian_gellMannAntisym p.val.1 p.val.2
   · exact isHermitian_gellMannDiag k
 
 /-- Every generalized Gell-Mann matrix `gellMann N a` has zero trace. -/
@@ -530,8 +535,8 @@ theorem isHermitian_gellMann (N : ℕ) (a : Fin (N ^ 2 - 1)) : (gellMann N a).Is
 theorem trace_gellMann (N : ℕ) (a : Fin (N ^ 2 - 1)) : (gellMann N a).trace = 0 := by
   dsimp only [gellMann]
   rcases (gellMannIndexEquiv N).symm a with (p | p) | k
-  · exact trace_gellMannSym_of_lt p.2
-  · exact trace_gellMannAntisym_of_lt p.2
+  · exact trace_gellMannSym_of_lt p.property
+  · exact trace_gellMannAntisym_of_lt p.property
   · exact trace_gellMannDiag k
 
 /-- Every generalized Gell-Mann matrix satisfies `(gellMann N a * gellMann N a).trace = 2`. -/
@@ -540,8 +545,8 @@ theorem trace_gellMann_mul_self (N : ℕ) (a : Fin (N ^ 2 - 1)) :
     (gellMann N a * gellMann N a).trace = 2 := by
   dsimp only [gellMann]
   rcases (gellMannIndexEquiv N).symm a with (p | p) | k
-  · exact trace_gellMannSym_mul_self p.2
-  · exact trace_gellMannAntisym_mul_self p.2
+  · exact trace_gellMannSym_mul_self p.property
+  · exact trace_gellMannAntisym_mul_self p.property
   · exact trace_gellMannDiag_mul_self k
 
 /-- Distinct generalized Gell-Mann matrices are trace-orthogonal:
@@ -555,15 +560,15 @@ theorem trace_gellMann_mul_ne (N : ℕ) {a b : Fin (N ^ 2 - 1)} (hab : a ≠ b) 
     rcases hyb : (gellMannIndexEquiv N).symm b with (q | q) | l
   · exact trace_gellMannSym_mul_sym_of_ne (fun h ↦ hxy (by rw [hxa, hyb, h]))
   · exact trace_gellMannSym_mul_antisym p q
-  · exact trace_gellMannSym_mul_diag p.2 l
+  · exact trace_gellMannSym_mul_diag p.property l
   · rw [Matrix.trace_mul_comm]
     exact trace_gellMannSym_mul_antisym q p
   · exact trace_gellMannAntisym_mul_antisym_of_ne (fun h ↦ hxy (by rw [hxa, hyb, h]))
-  · exact trace_gellMannAntisym_mul_diag p.2 l
+  · exact trace_gellMannAntisym_mul_diag p.property l
   · rw [Matrix.trace_mul_comm]
-    exact trace_gellMannSym_mul_diag q.2 k
+    exact trace_gellMannSym_mul_diag q.property k
   · rw [Matrix.trace_mul_comm]
-    exact trace_gellMannAntisym_mul_diag q.2 k
+    exact trace_gellMannAntisym_mul_diag q.property k
   · have hkl : k ≠ l := fun h ↦ hxy (by rw [hxa, hyb, h])
     rcases lt_or_gt_of_ne hkl with h | h
     · exact trace_gellMannDiag_mul_diag_of_lt h

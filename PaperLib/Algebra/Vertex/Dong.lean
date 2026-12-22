@@ -1,8 +1,10 @@
 module
 
-public import PaperLib.Algebra.Vertex.Hasse
 public import Mathlib.Algebra.Polynomial.Derivation
 public import TauCeti.Algebra.Vertex.Commutative
+public import TauCeti.Algebra.Vertex.FormalDistribution
+public import TauCeti.Algebra.Vertex.HasseDeriv
+public import TauCeti.Algebra.Vertex.NthProduct
 
 import TauCeti.Algebra.Vertex.Dong
 import TauCeti.Data.Nat.Choose.Sum
@@ -10,16 +12,15 @@ import TauCeti.Data.Nat.Choose.Sum
 /-!
 # Locality Closure, Dong's Lemma, and Locality-Order Separation
 
-Linear and Hasse-derivative closure of mutual locality (`VertexOperator.IsLocalOfOrder`), Dong's
-Lemma with sharp piecewise locality bounds for all $n$-th field products over arbitrary commutative
-rings, and the polynomial / Heisenberg locality-separation witnesses over arbitrary nontrivial
-commutative rings.
+Linear closure of mutual locality (`VertexOperator.IsLocalOfOrder`), Dong's Lemma with sharp
+piecewise locality bounds for all $n$-th field products (`VertexOperator.nthProduct`) over
+arbitrary commutative rings, and the polynomial / Heisenberg locality-separation witnesses over
+arbitrary nontrivial commutative rings.
 
 ## Main declarations
 
-- `VertexOperator.IsLocalOfOrder.add_left`, `VertexOperator.IsLocalOfOrder.smul_left`,
-  `PaperLib.Algebra.Vertex.VertexOperator.IsLocalOfOrder.hasseDeriv_left`,
-  `PaperLib.Algebra.Vertex.VertexOperator.IsLocalOfOrder.hasseDeriv`
+- `VertexOperator.IsLocalOfOrder.neg_left`, `VertexOperator.IsLocalOfOrder.sub_left`,
+  `VertexOperator.IsLocalOfOrder.sum_left`
 - `VertexOperator.IsLocalOfOrder.hasseDeriv_normalOrder_left`,
   `PaperLib.Algebra.Vertex.VertexOperator.IsLocalOfOrder.normalOrder_left`,
   `PaperLib.Algebra.Vertex.VertexOperator.IsLocalOfOrder.nthProduct_left`,
@@ -35,7 +36,7 @@ public section
 
 noncomputable section
 
-open Finset PaperLib.Algebra.Vertex.VertexOperator
+open Finset
 open scoped VertexOperator
 
 namespace VertexOperator
@@ -43,19 +44,50 @@ namespace VertexOperator
 
 section LocalityAndDong
 variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
-private theorem sum_antidiagonal_choose_mul_choose {M : Type*} [AddCommMonoid M]
-    (f : ℕ → ℕ → M) (M₀ r : ℕ) :
-    ∑ ij ∈ antidiagonal (M₀ + r), ((M₀ + r).choose ij.1 * ij.1.choose r) • f ij.1 ij.2 =
-      (M₀ + r).choose r • ∑ ij ∈ antidiagonal M₀, M₀.choose ij.1 • f (ij.1 + r) ij.2 := by
-  rw [Nat.sum_antidiagonal_eq_sum_range_succ
-      (fun i j ↦ ((M₀ + r).choose i * i.choose r) • f i j),
-    Nat.sum_antidiagonal_eq_sum_range_succ (fun i j ↦ M₀.choose i • f (i + r) j),
-    Nat.succ_eq_add_one, Nat.succ_eq_add_one, show M₀ + r + 1 = r + (M₀ + 1) by omega,
-    sum_range_add, sum_eq_zero fun i hi ↦ by
-      rw [Nat.choose_eq_zero_of_lt (mem_range.mp hi), mul_zero, zero_smul], zero_add, smul_sum]
-  exact sum_congr rfl fun i _ ↦ by
-    rw [show M₀ + r - (r + i) = M₀ - i by omega, add_comm r i,
-      Nat.choose_mul (Nat.le_add_left r i), Nat.add_sub_cancel, Nat.add_sub_cancel, mul_smul]
+
+private theorem neg_one_pow_mul_choose_neg_succ (i k : ℕ) :
+    (-1 : ℤ) ^ k * Ring.choose (-(i : ℤ) - 1) k = ((i + k).choose k : ℤ) := by
+  rw [show -(i : ℤ) - 1 = -((i : ℤ) + 1) by omega, Ring.choose_neg,
+    show (i : ℤ) + 1 + k - 1 = ↑(i + k) by omega, Ring.choose_natCast, Units.smul_def,
+    smul_eq_mul, Int.coe_negOnePow_natCast, ← mul_assoc, ← pow_add, ← two_mul,
+    (even_two_mul k).neg_one_pow, one_mul]
+
+private theorem normalOrder_hasseDeriv_apply (k : ℕ) (A B : VertexOperator R V) (n : ℤ) (v : V) :
+    ((normalOrder (hasseDeriv k A) B)[[n]]) v =
+      (∑ᶠ j : ℕ, (j + k).choose k • (A[[-(j : ℤ) - k - 1]]) ((B[[n + j]]) v)) +
+      ∑ᶠ j : ℕ, (-1 : ℤ) ^ k • (j + k).choose k •
+        (B[[n - j - k - 1]]) ((A[[(j : ℤ)]]) v) := by
+  obtain ⟨P, hP⟩ := B.exists_forall_ncoeff_apply_eq_zero v
+  obtain ⟨Q, hQ⟩ := A.exists_forall_ncoeff_apply_eq_zero v; let P' := P + n.natAbs
+  rw [ncoeff_normalOrder, normalOrderCoeff_eq_sum (hasseDeriv k A) B n v (P := P') (Q := Q + k)
+    (fun _ _ ↦ hP _ (by omega))
+    (fun _ _ ↦ by rw [ncoeff_hasseDeriv, LinearMap.smul_apply, LinearMap.smul_apply,
+      hQ _ (by omega), smul_zero, smul_zero])]
+  have h1 : (∑ᶠ j : ℕ, (j + k).choose k • (A[[-(j : ℤ) - k - 1]]) ((B[[n + j]]) v)) =
+      ∑ i ∈ range P', ((hasseDeriv k A)[[-(i : ℤ) - 1]]) ((B[[n + i]]) v) := by
+    rw [finsum_eq_sum_of_support_subset _ (s := range P') fun _ hj ↦ by
+      rw [mem_coe, mem_range]; by_contra! hge
+      exact hj (by dsimp only; rw [hP _ (by omega), map_zero, smul_zero])]
+    exact sum_congr rfl fun i _ ↦ by
+      rw [ncoeff_hasseDeriv, LinearMap.smul_apply, LinearMap.smul_apply, smul_smul,
+        neg_one_pow_mul_choose_neg_succ, natCast_zsmul,
+        show -(i : ℤ) - 1 - k = -(i : ℤ) - k - 1 by omega]
+  have h2 : (∑ᶠ j : ℕ, (-1 : ℤ) ^ k • (j + k).choose k •
+        (B[[n - j - k - 1]]) ((A[[(j : ℤ)]]) v)) =
+      ∑ i ∈ range (Q + k), (B[[n - i - 1]]) (((hasseDeriv k A)[[(i : ℤ)]]) v) := by
+    rw [finsum_eq_sum_of_support_subset _ (s := range Q) fun _ hj ↦ by
+      rw [mem_coe, mem_range]; by_contra! hge
+      exact hj (by dsimp only; rw [hQ _ (by omega), map_zero, smul_zero, smul_zero])]
+    have hz : ∑ i ∈ range k, (B[[n - i - 1]]) (((hasseDeriv k A)[[(i : ℤ)]]) v) = 0 :=
+      sum_eq_zero fun i hi ↦ by
+        rw [ncoeff_hasseDeriv, Ring.choose_natCast, Nat.choose_eq_zero_of_lt (mem_range.mp hi),
+          Nat.cast_zero, zero_smul, smul_zero, LinearMap.zero_apply, map_zero]
+    rw [add_comm Q k, sum_range_add, hz, zero_add]; exact sum_congr rfl fun j _ ↦ by
+      rw [ncoeff_hasseDeriv, Ring.choose_natCast, LinearMap.smul_apply, LinearMap.smul_apply,
+        map_zsmul, map_zsmul, natCast_zsmul, add_comm k j,
+        show n - ↑(j + k) - 1 = n - j - k - 1 by omega,
+        show (↑(j + k) : ℤ) - k = (j : ℤ) by omega]
+  rw [h1, h2]
 
 private abbrev Dist3 (M : Type*) := ℤ → ℤ → ℤ → M
 
@@ -351,53 +383,6 @@ private theorem map_dongI_apply {k : ℕ} (L : Module.End R V) {Y : VertexOperat
   exact sum_congr rfl fun _ _ ↦ by simp only [map_nsmul]
 
 namespace IsLocalOfOrder
-/-- The zero field is mutually local of every order `N` on the left with any field. -/
-@[simp]
-theorem zero_left (B : VertexOperator R V) (N : ℕ) :
-    (0 : VertexOperator R V).IsLocalOfOrder B N := isLocalOfOrder_iff.mpr fun _ _ ↦ by simp
-
-/-- The zero field is mutually local of every order `N` on the right with any field. -/
-@[simp]
-theorem zero_right (A : VertexOperator R V) (N : ℕ) :
-    A.IsLocalOfOrder (0 : VertexOperator R V) N := isLocalOfOrder_iff.mpr fun _ _ ↦ by simp
-
-/-- Mutual locality of order `N` is closed under addition in the first argument. -/
-theorem add_left {A₁ A₂ B : VertexOperator R V} {N : ℕ}
-    (h₁ : A₁.IsLocalOfOrder B N) (h₂ : A₂.IsLocalOfOrder B N) :
-    (A₁ + A₂).IsLocalOfOrder B N := by
-  rw [isLocalOfOrder_iff]; intro m n
-  have heq : ∀ ij ∈ antidiagonal N, N.choose ij.1 • (-1 : ℤ) ^ ij.2 •
-        ((A₁ + A₂)[[m + ij.1]] * B[[n + ij.2]] - B[[n + ij.2]] * (A₁ + A₂)[[m + ij.1]]) =
-      N.choose ij.1 • (-1 : ℤ) ^ ij.2 •
-        (A₁[[m + ij.1]] * B[[n + ij.2]] - B[[n + ij.2]] * A₁[[m + ij.1]]) +
-      N.choose ij.1 • (-1 : ℤ) ^ ij.2 •
-        (A₂[[m + ij.1]] * B[[n + ij.2]] - B[[n + ij.2]] * A₂[[m + ij.1]]) := by
-    intro _ _; simp only [map_add, Pi.add_apply, add_mul, mul_add]
-    rw [← smul_add, ← smul_add]; congr 2; abel
-  rw [sum_congr rfl heq, sum_add_distrib, isLocalOfOrder_iff.mp h₁ m n,
-    isLocalOfOrder_iff.mp h₂ m n, add_zero]
-
-/-- Mutual locality of order `N` is closed under addition in the second argument. -/
-theorem add_right {A B₁ B₂ : VertexOperator R V} {N : ℕ}
-    (h₁ : A.IsLocalOfOrder B₁ N) (h₂ : A.IsLocalOfOrder B₂ N) :
-    A.IsLocalOfOrder (B₁ + B₂) N := (h₁.symm.add_left h₂.symm).symm
-
-/-- Mutual locality of order `N` is closed under `R`-scalar multiplication on the left. -/
-theorem smul_left {A B : VertexOperator R V} {N : ℕ} (r : R) (h : A.IsLocalOfOrder B N) :
-    (r • A).IsLocalOfOrder B N := by
-  rw [isLocalOfOrder_iff]; intro m n
-  have heq : ∀ ij ∈ antidiagonal N, N.choose ij.1 • (-1 : ℤ) ^ ij.2 •
-        ((r • A)[[m + ij.1]] * B[[n + ij.2]] - B[[n + ij.2]] * (r • A)[[m + ij.1]]) =
-      r • (N.choose ij.1 • (-1 : ℤ) ^ ij.2 •
-        (A[[m + ij.1]] * B[[n + ij.2]] - B[[n + ij.2]] * A[[m + ij.1]])) := by
-    intro _ _; simp only [map_smul, Pi.smul_apply, smul_mul_assoc, mul_smul_comm, ← smul_sub]
-    rw [smul_comm r, smul_comm r]
-  rw [sum_congr rfl heq, ← smul_sum, isLocalOfOrder_iff.mp h m n, smul_zero]
-
-/-- Mutual locality of order `N` is closed under `R`-scalar multiplication on the right. -/
-theorem smul_right {A B : VertexOperator R V} {N : ℕ} (r : R) (h : A.IsLocalOfOrder B N) :
-    A.IsLocalOfOrder (r • B) N := (h.symm.smul_left r).symm
-
 /-- Mutual locality of order `N` is closed under negation on the left. -/
 theorem neg_left {A B : VertexOperator R V} {N : ℕ} (h : A.IsLocalOfOrder B N) :
     (-A).IsLocalOfOrder B N := by
@@ -426,7 +411,7 @@ theorem sum_left {ι : Type*} (s : Finset ι) {A : ι → VertexOperator R V}
     (∑ i ∈ s, A i).IsLocalOfOrder B N := by
   classical
   induction s using Finset.induction_on with
-  | empty => simp
+  | empty => simpa using zero_left B N
   | insert i s hi ih =>
     rw [sum_insert hi]
     exact (h i (mem_insert_self i s)).add_left (ih fun j hj ↦ h j (mem_insert_of_mem hj))
@@ -440,8 +425,7 @@ theorem sum_right {ι : Type*} {A : VertexOperator R V} (s : Finset ι)
 theorem hasseDeriv_normalOrder_left {A B C : VertexOperator R V} {N₁ N₂ N₃ : ℕ}
     (h12 : A.IsLocalOfOrder B N₁) (h13 : A.IsLocalOfOrder C N₂) (h23 : B.IsLocalOfOrder C N₃)
     (k : ℕ) :
-    (VertexOperator.normalOrder
-      (PaperLib.Algebra.Vertex.VertexOperator.hasseDeriv k A) B).IsLocalOfOrder C
+    (VertexOperator.normalOrder (VertexOperator.hasseDeriv k A) B).IsLocalOfOrder C
       (N₁ + N₂ + N₃ + k + 1) := by
   rw [isLocalOfOrder_iff]; intro n₀ p₀; ext v
   let F₁ : Dist3 V := fun m n p ↦ (A[[m]]) ((B[[n]]) ((C[[p]]) v))
@@ -520,10 +504,8 @@ theorem hasseDeriv_normalOrder_left {A B C : VertexOperator R V} {N₁ N₂ N₃
     rwa [show N₁ + (k + 1) + N₂ + N₃ = N₁ + N₂ + N₃ + k + 1 by omega] at h
   have heval := congrFun (congrFun (congrFun hbound 0) n₀) p₀; rw [delta23_pow_apply] at heval
   have hg0 : ∀ b q : ℤ, g 0 b q =
-      (((VertexOperator.normalOrder
-          (PaperLib.Algebra.Vertex.VertexOperator.hasseDeriv k A) B)[[b]] * C[[q]] -
-        C[[q]] * (VertexOperator.normalOrder
-          (PaperLib.Algebra.Vertex.VertexOperator.hasseDeriv k A) B)[[b]]) v) := by
+      (((VertexOperator.normalOrder (VertexOperator.hasseDeriv k A) B)[[b]] * C[[q]] -
+        C[[q]] * (VertexOperator.normalOrder (VertexOperator.hasseDeriv k A) B)[[b]]) v) := by
     intro b q
     simp only [g, Pi.add_apply, Pi.sub_apply, Pi.smul_apply, swap12, LinearMap.sub_apply,
       mul_apply_eq_comp, normalOrder_hasseDeriv_apply]
@@ -569,58 +551,13 @@ namespace PaperLib.Algebra.Vertex.VertexOperator.IsLocalOfOrder
 section SharpLocalityAndDong
 variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
 
-/-- Applying `hasseDeriv k` to the left field increases a locality bound by `k`. -/
-theorem hasseDeriv_left {A B : VertexOperator R V} {N : ℕ} (h : A.IsLocalOfOrder B N) (k : ℕ) :
-    (hasseDeriv k A).IsLocalOfOrder B (N + k) := by
-  rw [VertexOperator.isLocalOfOrder_iff]; intro m n
-  have hterm : ∀ ij ∈ antidiagonal (N + k), (N + k).choose ij.1 • (-1 : ℤ) ^ ij.2 •
-        ((hasseDeriv k A)[[m + ij.1]] * B[[n + ij.2]] -
-          B[[n + ij.2]] * (hasseDeriv k A)[[m + ij.1]]) =
-      ∑ uv ∈ antidiagonal k, ((-1 : ℤ) ^ k * Ring.choose m uv.1) •
-        (((N + k).choose ij.1 * ij.1.choose uv.2) • (-1 : ℤ) ^ ij.2 •
-          (A[[m + ij.1 - k]] * B[[n + ij.2]] - B[[n + ij.2]] * A[[m + ij.1 - k]])) := by
-    intro ij _; have hcomm : (hasseDeriv k A)[[m + ij.1]] * B[[n + ij.2]] -
-          B[[n + ij.2]] * (hasseDeriv k A)[[m + ij.1]] =
-        (-1 : ℤ) ^ k • Ring.choose (m + ij.1) k •
-          (A[[m + ij.1 - k]] * B[[n + ij.2]] - B[[n + ij.2]] * A[[m + ij.1 - k]]) := by
-      rw [ncoeff_hasseDeriv]; simp only [smul_mul_assoc, mul_smul_comm]; module
-    rw [hcomm, Ring.add_choose_eq k (Commute.all m (ij.1 : ℤ))]
-    simp_rw [Ring.choose_natCast]; rw [sum_smul, smul_sum, smul_sum, smul_sum]
-    exact sum_congr rfl fun _ _ ↦ by
-      simp only [← natCast_zsmul (G := Module.End R V), smul_smul]; congr 1; push_cast; ring
-  rw [sum_congr rfl hterm, sum_comm]; refine sum_eq_zero fun uv huv ↦ ?_; rw [← smul_sum]
-  have huv_eq : k = uv.1 + uv.2 := (mem_antidiagonal.mp huv).symm
-  have hN : N + k = (N + uv.1) + uv.2 := by omega
-  have hinner : ∑ ij ∈ antidiagonal (N + k),
-      ((N + k).choose ij.1 * ij.1.choose uv.2) • (-1 : ℤ) ^ ij.2 •
-        (A[[m + ij.1 - k]] * B[[n + ij.2]] - B[[n + ij.2]] * A[[m + ij.1 - k]]) =
-      ((N + uv.1) + uv.2).choose uv.2 • ∑ ij ∈ antidiagonal (N + uv.1),
-        (N + uv.1).choose ij.1 • (-1 : ℤ) ^ ij.2 • (A[[(m - uv.1) + ij.1]] * B[[n + ij.2]] -
-            B[[n + ij.2]] * A[[(m - uv.1) + ij.1]]) := by
-    rw [hN, VertexOperator.sum_antidiagonal_choose_mul_choose
-      (fun i j ↦ (-1 : ℤ) ^ j • (A[[m + i - k]] * B[[n + j]] - B[[n + j]] * A[[m + i - k]]))
-      (N + uv.1) uv.2]
-    congr 1; exact sum_congr rfl fun ij _ ↦ by
-      rw [show m + ↑(ij.1 + uv.2) - (k : ℤ) = m - uv.1 + ij.1 by omega]
-  rw [hinner, VertexOperator.isLocalOfOrder_iff.mp (h.mono (Nat.le_add_right N uv.1)) (m - uv.1) n,
-    smul_zero, smul_zero]
-
-/-- Applying `hasseDeriv k` to the right field increases a locality bound by `k`. -/
-theorem hasseDeriv_right {A B : VertexOperator R V} {N : ℕ} (h : A.IsLocalOfOrder B N) (k : ℕ) :
-    A.IsLocalOfOrder (hasseDeriv k B) (N + k) := (hasseDeriv_left h.symm k).symm
-
-/-- Applying `hasseDeriv k` and `hasseDeriv l` raises a locality bound from `N` to `N + k + l`. -/
-theorem hasseDeriv {A B : VertexOperator R V} {N : ℕ} (h : A.IsLocalOfOrder B N) (k l : ℕ) :
-    (PaperLib.Algebra.Vertex.VertexOperator.hasseDeriv k A).IsLocalOfOrder
-      (PaperLib.Algebra.Vertex.VertexOperator.hasseDeriv l B) (N + k + l) :=
-  hasseDeriv_right (hasseDeriv_left h k) l
-
 /-- **Dong's Lemma for normal-ordered products (left).** -/
 theorem normalOrder_left {A B C : VertexOperator R V} {N₁ N₂ N₃ : ℕ}
     (h12 : A.IsLocalOfOrder B N₁) (h13 : A.IsLocalOfOrder C N₂)
     (h23 : B.IsLocalOfOrder C N₃) :
     (VertexOperator.normalOrder A B).IsLocalOfOrder C (N₁ + N₂ + N₃ + 1) := by
-  simpa using VertexOperator.IsLocalOfOrder.hasseDeriv_normalOrder_left h12 h13 h23 0
+  simpa [VertexOperator.hasseDeriv_zero] using
+    VertexOperator.IsLocalOfOrder.hasseDeriv_normalOrder_left h12 h13 h23 0
 
 /-- **Dong's Lemma for normal-ordered products (right).** -/
 theorem normalOrder_right {A B C : VertexOperator R V} {N₁ N₂ N₃ : ℕ}
@@ -634,15 +571,16 @@ order `N₁ + N₂ + N₃` when `n ≥ 0` and `N₁ + N₂ + N₃ + k + 1` when 
 theorem nthProduct_left {A B C : VertexOperator R V} {N₁ N₂ N₃ : ℕ}
     (h12 : A.IsLocalOfOrder B N₁) (h13 : A.IsLocalOfOrder C N₂) (h23 : B.IsLocalOfOrder C N₃)
     (n : ℤ) :
-    (nthProduct n A B).IsLocalOfOrder C (N₁ + N₂ + N₃ + (-n).toNat) := by
+    (VertexOperator.nthProduct n A B).IsLocalOfOrder C (N₁ + N₂ + N₃ + (-n).toNat) := by
   cases n with
   | ofNat k =>
     rw [Int.ofNat_eq_natCast, Int.toNat_of_nonpos (by omega : -(k : ℤ) ≤ 0), add_zero,
-      nthProduct_natCast]
+      VertexOperator.nthProduct_natCast]
     exact VertexOperator.IsLocalOfOrder.nonnegResidueProduct_left h12 h13 h23 k
   | negSucc k =>
     have htoNat : (-Int.negSucc k).toNat = k + 1 := rfl
-    rw [htoNat, ← add_assoc, show Int.negSucc k = -(k : ℤ) - 1 by omega, nthProduct_neg_succ]
+    rw [htoNat, ← add_assoc, show Int.negSucc k = -(k : ℤ) - 1 by omega,
+      VertexOperator.nthProduct_neg_natCast_sub_one]
     exact VertexOperator.IsLocalOfOrder.hasseDeriv_normalOrder_left h12 h13 h23 k
 
 /-- **Dong's Lemma for unified `ℤ`-indexed field products (right)**: `(A, B_{(n)} C)` is local of
@@ -650,7 +588,7 @@ order `N₁ + N₂ + N₃` when `n ≥ 0` and `N₁ + N₂ + N₃ + k + 1` when 
 theorem nthProduct_right {A B C : VertexOperator R V} {N₁ N₂ N₃ : ℕ}
     (h12 : B.IsLocalOfOrder C N₁) (h13 : A.IsLocalOfOrder B N₂) (h23 : A.IsLocalOfOrder C N₃)
     (n : ℤ) :
-    A.IsLocalOfOrder (nthProduct n B C) (N₁ + N₂ + N₃ + (-n).toNat) :=
+    A.IsLocalOfOrder (VertexOperator.nthProduct n B C) (N₁ + N₂ + N₃ + (-n).toNat) :=
   (nthProduct_left h12 h13.symm h23.symm n).symm
 
 end SharpLocalityAndDong

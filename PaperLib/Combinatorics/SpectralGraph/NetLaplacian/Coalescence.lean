@@ -35,6 +35,11 @@ Pointed vertex coalescence, separating-vertex decompositions, complete half-nega
   `SignedSimpleGraph.completeHalfNegJoin`, `SignedSimpleGraph.toSimpleGraph_completeHalfNegJoin`,
   `SignedSimpleGraph.netDegree_completeHalfNegJoin_inl`,
   `SignedSimpleGraph.netDegree_completeHalfNegJoin_inr`
+
+## References
+
+* Zhuang Xiong, *The nullity of the net Laplacian matrix of a signed graph*, arXiv:2310.12784
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -117,9 +122,9 @@ theorem coalesceInl_ne_coalesceInr {u : V₁} {v : V₂} {x : V₁} {y : V₂}
 
 private noncomputable def optionSubtypeEquiv {α : Type*} (w : α) :
     Option {a : α // a ≠ w} ≃ α where
-  toFun | none => w | some a => a.1
+  toFun | none => w | some a => a.val
   invFun a := by classical exact if h : a = w then none else some ⟨a, h⟩
-  left_inv o := by classical rcases o with _ | a <;> [simp; simp [a.2]]
+  left_inv o := by classical rcases o with _ | a <;> [simp; simp [a.property]]
   right_inv a := by classical by_cases h : a = w <;> simp [h]
 
 /-- Vertex count formula for coalescence: `|V(Γ₁ · Γ₂)| + 1 = |V₁| + |V₂|`. -/
@@ -314,13 +319,13 @@ theorem toSimpleGraph_coalesce_connected {Γ₁ : SignedSimpleGraph V₁} {Γ₂
   refine (SimpleGraph.connected_iff_exists_forall_reachable _).mpr ⟨none, fun a ↦ ?_⟩
   rcases a with _ | (x | y)
   · rfl
-  · simpa [coalesceInlHom, coalesceInl_of_ne v x.2] using
-      (h₁.preconnected u x.1).map (coalesceInlHom Γ₁ Γ₂ u v)
-  · simpa [coalesceInrHom, coalesceInr_of_ne u y.2] using
-      (h₂.preconnected v y.1).map (coalesceInrHom Γ₁ Γ₂ u v)
+  · simpa [coalesceInlHom, coalesceInl_of_ne v x.property] using
+      (h₁.preconnected u x.val).map (coalesceInlHom Γ₁ Γ₂ u v)
+  · simpa [coalesceInrHom, coalesceInr_of_ne u y.property] using
+      (h₂.preconnected v y.val).map (coalesceInrHom Γ₁ Γ₂ u v)
 
 private def coalesceProjLeft (u : V₁) (v : V₂) : CoalesceVertex u v → V₁
-  | none => u | some (.inl x) => x.1 | some (.inr _) => u
+  | none => u | some (.inl x) => x.val | some (.inr _) => u
 
 @[simp] private lemma coalesceProjLeft_inl (u : V₁) (v : V₂) (x : V₁) :
     coalesceProjLeft u v (coalesceInl u v x) = x := by
@@ -437,7 +442,7 @@ theorem coalesce_adjSign_inl_inr (Γ₁ : SignedSimpleGraph V₁) (Γ₂ : Signe
 
 private lemma sum_option_subtype {α : Type*} [Fintype α] (w : α) (f : α → ℤ)
     [Fintype {a : α // a ≠ w}] :
-    f w + ∑ a : {a : α // a ≠ w}, f a.1 = ∑ a : α, f a := by
+    f w + ∑ a : {a : α // a ≠ w}, f a.val = ∑ a : α, f a := by
   rw [← Fintype.sum_equiv (optionSubtypeEquiv w) (fun o ↦ f (optionSubtypeEquiv w o)) f
     fun _ ↦ rfl, Fintype.sum_option]
   rfl
@@ -456,7 +461,7 @@ private lemma sum_coalesceVertex {u : V₁} {v : V₂} [inst : Fintype (Coalesce
 `Γ₁`. -/
 theorem coalesce_netDegree_some_inl (Γ₁ : SignedSimpleGraph V₁) (Γ₂ : SignedSimpleGraph V₂)
     (u : V₁) (v : V₂) [Fintype V₁] [Fintype (CoalesceVertex u v)] (x : {x : V₁ // x ≠ u}) :
-    (Γ₁.coalesce Γ₂ u v).netDegree (some (.inl x)) = Γ₁.netDegree x.1 := by
+    (Γ₁.coalesce Γ₂ u v).netDegree (some (.inl x)) = Γ₁.netDegree x.val := by
   classical
   have _ : Finite (CoalesceVertex u v) := inferInstance
   have _ : Finite {y : V₂ // y ≠ v} := Finite.of_injective
@@ -464,27 +469,27 @@ theorem coalesce_netDegree_some_inl (Γ₁ : SignedSimpleGraph V₁) (Γ₂ : Si
     (fun _ _ h ↦ Sum.inr.inj (Option.some.inj h))
   let _ := Fintype.ofFinite {x' : V₁ // x' ≠ u}; let _ := Fintype.ofFinite {y : V₂ // y ≠ v}
   rw [netDegree_eq_sum_adjSign, sum_coalesceVertex]
-  have hnone : (Γ₁.coalesce Γ₂ u v).adjSign none (some (.inl x)) = Γ₁.adjSign u x.1 := by
-    simpa [coalesceInl_of_ne v x.2] using coalesce_adjSign_inl Γ₁ Γ₂ u v u x.1
+  have hnone : (Γ₁.coalesce Γ₂ u v).adjSign none (some (.inl x)) = Γ₁.adjSign u x.val := by
+    simpa [coalesceInl_of_ne v x.property] using coalesce_adjSign_inl Γ₁ Γ₂ u v u x.val
   have hinl : ∑ x' : {x' : V₁ // x' ≠ u},
       (Γ₁.coalesce Γ₂ u v).adjSign (some (.inl x')) (some (.inl x)) =
-      ∑ x' : {x' : V₁ // x' ≠ u}, Γ₁.adjSign x'.1 x.1 := Finset.sum_congr rfl fun x' _ ↦ by
-    simpa [coalesceInl_of_ne v x'.2, coalesceInl_of_ne v x.2] using
-      coalesce_adjSign_inl Γ₁ Γ₂ u v x'.1 x.1
+      ∑ x' : {x' : V₁ // x' ≠ u}, Γ₁.adjSign x'.val x.val := Finset.sum_congr rfl fun x' _ ↦ by
+    simpa [coalesceInl_of_ne v x'.property, coalesceInl_of_ne v x.property] using
+      coalesce_adjSign_inl Γ₁ Γ₂ u v x'.val x.val
   have hinr : ∑ y : {y : V₂ // y ≠ v},
       (Γ₁.coalesce Γ₂ u v).adjSign (some (.inr y)) (some (.inl x)) = 0 :=
     Finset.sum_eq_zero fun y _ ↦ by
       rw [adjSign_symm]
-      simpa [coalesceInl_of_ne v x.2, coalesceInr_of_ne u y.2] using
-        coalesce_adjSign_inl_inr Γ₁ Γ₂ x.2 y.2
-  rw [hnone, hinl, hinr, add_zero, sum_option_subtype u (fun x' ↦ Γ₁.adjSign x' x.1),
+      simpa [coalesceInl_of_ne v x.property, coalesceInr_of_ne u y.property] using
+        coalesce_adjSign_inl_inr Γ₁ Γ₂ x.property y.property
+  rw [hnone, hinl, hinr, add_zero, sum_option_subtype u (fun x' ↦ Γ₁.adjSign x' x.val),
     ← netDegree_eq_sum_adjSign]
 
 /-- Net degree of a non-glued vertex from `Γ₂` in `Γ₁.coalesce Γ₂ u v` equals its net degree in
 `Γ₂`. -/
 theorem coalesce_netDegree_some_inr (Γ₁ : SignedSimpleGraph V₁) (Γ₂ : SignedSimpleGraph V₂)
     (u : V₁) (v : V₂) [Fintype V₂] [Fintype (CoalesceVertex u v)] (y : {y : V₂ // y ≠ v}) :
-    (Γ₁.coalesce Γ₂ u v).netDegree (some (.inr y)) = Γ₂.netDegree y.1 := by
+    (Γ₁.coalesce Γ₂ u v).netDegree (some (.inr y)) = Γ₂.netDegree y.val := by
   classical
   have _ : Finite (CoalesceVertex v u) :=
     Finite.of_equiv (CoalesceVertex u v) (coalesceSymm Γ₁ Γ₂ u v).toEquiv
@@ -501,16 +506,16 @@ theorem coalesce_netDegree_none (Γ₁ : SignedSimpleGraph V₁) (Γ₂ : Signed
   rw [netDegree_eq_sum_adjSign, sum_coalesceVertex, adjSign_self, zero_add]
   have hinl : ∑ x : {x : V₁ // x ≠ u},
       (Γ₁.coalesce Γ₂ u v).adjSign (some (.inl x)) none =
-      ∑ x : {x : V₁ // x ≠ u}, Γ₁.adjSign x.1 u := Finset.sum_congr rfl fun x _ ↦ by
-    simpa [coalesceInl_of_ne v x.2] using coalesce_adjSign_inl Γ₁ Γ₂ u v x.1 u
+      ∑ x : {x : V₁ // x ≠ u}, Γ₁.adjSign x.val u := Finset.sum_congr rfl fun x _ ↦ by
+    simpa [coalesceInl_of_ne v x.property] using coalesce_adjSign_inl Γ₁ Γ₂ u v x.val u
   have hinr : ∑ y : {y : V₂ // y ≠ v},
       (Γ₁.coalesce Γ₂ u v).adjSign (some (.inr y)) none =
-      ∑ y : {y : V₂ // y ≠ v}, Γ₂.adjSign y.1 v := Finset.sum_congr rfl fun y _ ↦ by
-    simpa [coalesceInr_of_ne u y.2] using coalesce_adjSign_inr Γ₁ Γ₂ u v y.1 v
-  have hs₁ : ∑ x : {x : V₁ // x ≠ u}, Γ₁.adjSign x.1 u = Γ₁.netDegree u := by
+      ∑ y : {y : V₂ // y ≠ v}, Γ₂.adjSign y.val v := Finset.sum_congr rfl fun y _ ↦ by
+    simpa [coalesceInr_of_ne u y.property] using coalesce_adjSign_inr Γ₁ Γ₂ u v y.val v
+  have hs₁ : ∑ x : {x : V₁ // x ≠ u}, Γ₁.adjSign x.val u = Γ₁.netDegree u := by
     have h := sum_option_subtype u (fun x ↦ Γ₁.adjSign x u)
     rwa [adjSign_self, zero_add, ← netDegree_eq_sum_adjSign] at h
-  have hs₂ : ∑ y : {y : V₂ // y ≠ v}, Γ₂.adjSign y.1 v = Γ₂.netDegree v := by
+  have hs₂ : ∑ y : {y : V₂ // y ≠ v}, Γ₂.adjSign y.val v = Γ₂.netDegree v := by
     have h := sum_option_subtype v (fun y ↦ Γ₂.adjSign y v)
     rwa [adjSign_self, zero_add, ← netDegree_eq_sum_adjSign] at h
   rw [hinl, hinr, hs₁, hs₂]
@@ -544,7 +549,7 @@ theorem IsCoalescenceDecomp.mem_right {Γ : SignedSimpleGraph V} {w : V} {V₁ V
 private lemma decomp_val_inl {w : V} {V₁ V₂ : Set V} (hw₁ : w ∈ V₁) (hw₂ : w ∈ V₂)
     (x : V₁) :
     Option.elim (coalesceInl (⟨w, hw₁⟩ : V₁) (⟨w, hw₂⟩ : V₂) x) w
-      (Sum.elim (fun z ↦ z.1.1) (fun z ↦ z.1.1)) = x.1 := by
+      (Sum.elim (fun z ↦ z.val.val) (fun z ↦ z.val.val)) = x.val := by
   classical by_cases hx : x = ⟨w, hw₁⟩
   · subst hx; simp
   · simp [coalesceInl_of_ne _ hx]
@@ -552,7 +557,7 @@ private lemma decomp_val_inl {w : V} {V₁ V₂ : Set V} (hw₁ : w ∈ V₁) (h
 private lemma decomp_val_inr {w : V} {V₁ V₂ : Set V} (hw₁ : w ∈ V₁) (hw₂ : w ∈ V₂)
     (y : V₂) :
     Option.elim (coalesceInr (⟨w, hw₁⟩ : V₁) (⟨w, hw₂⟩ : V₂) y) w
-      (Sum.elim (fun z ↦ z.1.1) (fun z ↦ z.1.1)) = y.1 := by
+      (Sum.elim (fun z ↦ z.val.val) (fun z ↦ z.val.val)) = y.val := by
   classical by_cases hy : y = ⟨w, hw₂⟩
   · subst hy; simp
   · simp [coalesceInr_of_ne _ hy]
@@ -561,12 +566,13 @@ private lemma decomp_adj_iff {Γ : SignedSimpleGraph V} {w : V} {V₁ V₂ : Set
     (h : Γ.IsCoalescenceDecomp w V₁ V₂) (G : SimpleGraph V) (hG : G ≤ Γ.toSimpleGraph)
     (a b : CoalesceVertex (⟨w, h.mem_left⟩ : V₁) (⟨w, h.mem_right⟩ : V₂)) :
     ((∃ (x₁ x₂ : V₁), coalesceInl (⟨w, h.mem_left⟩ : V₁) (⟨w, h.mem_right⟩ : V₂) x₁ = a ∧
-          coalesceInl (⟨w, h.mem_left⟩ : V₁) (⟨w, h.mem_right⟩ : V₂) x₂ = b ∧ G.Adj x₁.1 x₂.1) ∨
+          coalesceInl (⟨w, h.mem_left⟩ : V₁) (⟨w, h.mem_right⟩ : V₂) x₂ = b ∧ G.Adj x₁.val x₂.val) ∨
         (∃ (y₁ y₂ : V₂), coalesceInr (⟨w, h.mem_left⟩ : V₁) (⟨w, h.mem_right⟩ : V₂) y₁ = a ∧
-          coalesceInr (⟨w, h.mem_left⟩ : V₁) (⟨w, h.mem_right⟩ : V₂) y₂ = b ∧ G.Adj y₁.1 y₂.1)) ↔
+          coalesceInr (⟨w, h.mem_left⟩ : V₁) (⟨w, h.mem_right⟩ : V₂) y₂ = b ∧
+              G.Adj y₁.val y₂.val)) ↔
       G.Adj
-        (Option.elim a w (Sum.elim (fun x ↦ x.1.1) (fun y ↦ y.1.1)))
-        (Option.elim b w (Sum.elim (fun x ↦ x.1.1) (fun y ↦ y.1.1))) := by
+        (Option.elim a w (Sum.elim (fun x ↦ x.val.val) (fun y ↦ y.val.val)))
+        (Option.elim b w (Sum.elim (fun x ↦ x.val.val) (fun y ↦ y.val.val))) := by
   classical
   let u : V₁ := ⟨w, h.mem_left⟩; let v : V₂ := ⟨w, h.mem_right⟩
   constructor
@@ -576,16 +582,20 @@ private lemma decomp_adj_iff {Γ : SignedSimpleGraph V} {w : V} {V₁ V₂ : Set
   · intro hadj
     rcases a with _ | (x | y) <;> rcases b with _ | (x' | y')
     · exact False.elim (G.irrefl hadj)
-    · exact Or.inl ⟨u, x'.1, coalesceInl_self u v, coalesceInl_of_ne v x'.2, hadj⟩
-    · exact Or.inr ⟨v, y'.1, coalesceInr_self u v, coalesceInr_of_ne u y'.2, hadj⟩
-    · exact Or.inl ⟨x.1, u, coalesceInl_of_ne v x.2, coalesceInl_self u v, hadj⟩
-    · exact Or.inl ⟨x.1, x'.1, coalesceInl_of_ne v x.2, coalesceInl_of_ne v x'.2, hadj⟩
-    · exact False.elim (h.2.2 x.1.1 x.1.2 y'.1.1 y'.1.2
-        (fun heq ↦ x.2 (Subtype.ext heq)) (fun heq ↦ y'.2 (Subtype.ext heq)) (hG hadj))
-    · exact Or.inr ⟨y.1, v, coalesceInr_of_ne u y.2, coalesceInr_self u v, hadj⟩
-    · exact False.elim (h.2.2 x'.1.1 x'.1.2 y.1.1 y.1.2
-        (fun heq ↦ x'.2 (Subtype.ext heq)) (fun heq ↦ y.2 (Subtype.ext heq)) (hG hadj.symm))
-    · exact Or.inr ⟨y.1, y'.1, coalesceInr_of_ne u y.2, coalesceInr_of_ne u y'.2, hadj⟩
+    · exact Or.inl ⟨u, x'.val, coalesceInl_self u v, coalesceInl_of_ne v x'.property, hadj⟩
+    · exact Or.inr ⟨v, y'.val, coalesceInr_self u v, coalesceInr_of_ne u y'.property, hadj⟩
+    · exact Or.inl ⟨x.val, u, coalesceInl_of_ne v x.property, coalesceInl_self u v, hadj⟩
+    · exact Or.inl ⟨x.val, x'.val, coalesceInl_of_ne v x.property, coalesceInl_of_ne v
+        x'.property, hadj⟩
+    · exact False.elim (h.2.2 x.val.val x.val.property y'.val.val y'.val.property
+        (fun heq ↦ x.property (Subtype.ext heq)) (fun heq ↦ y'.property (Subtype.ext heq))
+            (hG hadj))
+    · exact Or.inr ⟨y.val, v, coalesceInr_of_ne u y.property, coalesceInr_self u v, hadj⟩
+    · exact False.elim (h.2.2 x'.val.val x'.val.property y.val.val y.val.property
+        (fun heq ↦ x'.property (Subtype.ext heq)) (fun heq ↦ y.property (Subtype.ext heq))
+            (hG hadj.symm))
+    · exact Or.inr ⟨y.val, y'.val, coalesceInr_of_ne u y.property, coalesceInr_of_ne u
+        y'.property, hadj⟩
 
 private lemma decomp_match_eq {V : Type*} {w : V} {V₁ V₂ : Set V}
     (h1 : V₁ ∪ V₂ = Set.univ) (hw₁ : w ∈ V₁) (hw₂ : w ∈ V₂) (z : V) :
@@ -598,8 +608,8 @@ private lemma decomp_match_eq {V : Type*} {w : V} {V₁ V₂ : Set V}
           some (.inr ⟨⟨z, ((Set.mem_union z V₁ V₂).mp (h1 ▸ Set.mem_univ z)).resolve_left hz₁⟩,
             fun heq ↦ hz (congrArg Subtype.val heq)⟩) :
           CoalesceVertex (⟨w, hw₁⟩ : V₁) (⟨w, hw₂⟩ : V₂)))
-      w (Sum.elim (fun x : {x : V₁ // x ≠ ⟨w, hw₁⟩} ↦ x.1.1)
-        (fun y : {y : V₂ // y ≠ ⟨w, hw₂⟩} ↦ y.1.1)) = z := by
+      w (Sum.elim (fun x : {x : V₁ // x ≠ ⟨w, hw₁⟩} ↦ x.val.val)
+        (fun y : {y : V₂ // y ≠ ⟨w, hw₂⟩} ↦ y.val.val)) = z := by
   classical
   by_cases hz : z = w
   · simp [hz]
@@ -617,7 +627,7 @@ noncomputable def isoCoalesceOfDecomp {Γ : SignedSimpleGraph V} {w : V} {V₁ V
       else
         some (.inr ⟨⟨z, ((Set.mem_union z V₁ V₂).mp (h.1 ▸ Set.mem_univ z)).resolve_left hz₁⟩,
           fun heq ↦ hz (congrArg Subtype.val heq)⟩)
-  invFun a := Option.elim a w (Sum.elim (fun x ↦ x.1.1) (fun y ↦ y.1.1))
+  invFun a := Option.elim a w (Sum.elim (fun x ↦ x.val.val) (fun y ↦ y.val.val))
   left_inv z := by exact decomp_match_eq h.1 h.mem_left h.mem_right z
   right_inv a := by
     classical

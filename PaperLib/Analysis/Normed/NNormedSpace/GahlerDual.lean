@@ -70,6 +70,8 @@ both constants on `EuclideanSpace ℝ (Fin 2)` (`ℓ²₂`) and `Fin 2 → ℝ` 
   no. 1, 151–161.
 * Y. E. P. Pangalela and H. Gunawan, *The $n$-dual space of the space of $p$-summable sequences*,
   Math. Bohem. **138** (2013), no. 4, 439–448.
+* Akshay S. Rane, *A note on the 2-dual space of $L^p[0,1]$*, arXiv:2106.04394 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

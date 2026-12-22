@@ -58,6 +58,11 @@ products in Euclidean space `EuclideanSpace ℝ (Fin d)`:
   `Convex.exists_diamSimplex_symmUnitCube_two`,
   `Convex.exists_inscribedSimplex_symmUnitCube_two`,
   `Convex.exists_mahlerCircumSimplex_symmUnitCube_two`
+
+## References
+
+* Nóra Frankl, Attila Jung, István Tomon, *The Quantitative Fractional Helly theorem*,
+  arXiv:2402.12268 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1156,7 +1161,7 @@ private lemma pow_succ_div_factorial_le {d : ℕ} (hd : 1 ≤ d) :
     ((d + 1 : ℝ) ^ (d + 1)) / (d.factorial : ℝ) ≤ (2 * Real.exp 2) ^ d := by
   have h1 := pow_div_factorial_le_exp d
   have h2 : Real.exp (d + 1 : ℝ) ≤ (Real.exp 2) ^ d := by
-    rw [← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul]
     have hd1 : (1 : ℝ) ≤ (d : ℝ) := by exact_mod_cast hd
     exact Real.exp_le_exp.mpr (by linarith)
   calc ((d + 1 : ℝ) ^ (d + 1)) / (d.factorial : ℝ)

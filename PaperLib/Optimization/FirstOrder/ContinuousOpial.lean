@@ -13,7 +13,10 @@ import Mathlib.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Continuous-Time Opial Weak Convergence Principle in Hilbert Spaces
@@ -60,6 +63,9 @@ sharpness witnesses.
   Spaces*, 2nd ed., Springer, 2017, `doi:10.1007/978-3-319-48311-5`.
 * A. Cegielski, *Iterative Methods for Fixed Point Problems in Hilbert Spaces*, Springer, 2012,
   `doi:10.1007/978-3-642-30901-4`.
+* Szilárd Csaba László, *On the strong convergence of the trajectories of a Tikhonov regularized
+  second order dynamical system with asymptotically vanishing damping*, arXiv:2202.08980 (2022)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 

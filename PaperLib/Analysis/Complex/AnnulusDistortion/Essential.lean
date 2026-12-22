@@ -44,6 +44,12 @@ continua across biholomorphisms of conformal disks, essential subannuli
   `Complex.IsEssentialSubannulus.ringModulus_le`, `Complex.ringModulus_openAnnulusAt_add`,
   `Complex.ringModulus_ge_of_openAnnulusAt_subset`: Grötzsch's superadditivity and monotonicity of
   `Complex.ringModulus` and concentric collar modulus lower bounds.
+
+## References
+
+* Volker Mayer, Mariusz Urbański, *The exact value of Hausdorff dimension of escaping sets of
+  class $\mathcal{B}$ meromorphic functions*, arXiv:2103.02254 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -85,7 +91,7 @@ private lemma hasContinuousLogOn_zpow {X : Type*} [TopologicalSpace X] {g : X �
     TauCeti.HasContinuousLogOn (fun x ↦ g x ^ k) S := by
   obtain ⟨L, hLc, hLeq⟩ := TauCeti.hasContinuousLogOn_iff.mp hg
   exact TauCeti.hasContinuousLogOn_iff.mpr
-    ⟨fun x ↦ k * L x, continuousOn_const.mul hLc, fun x hx ↦ by rw [exp_int_mul, hLeq x hx]⟩
+    ⟨fun x ↦ k * L x, continuousOn_const.mul hLc, fun x hx ↦ by rw [exp_intCast_mul, hLeq x hx]⟩
 
 /-- **Laurent-Homotopy Factorization on Concentric Annuli**: for `0 < r₁ < r₂` and any continuous
 zero-free map `f` on `openAnnulusAt 0 r₁ r₂`, there exists `k : ℤ` such that `z ↦ f z * z ^ (-k)`
@@ -152,7 +158,7 @@ theorem exists_int_zpow_mul_hasContinuousLogOn_openAnnulusAt {r₁ r₂ : ℝ}
   have hG_exp : ∀ w ∈ S, exp (G w) = f (exp w) * (exp w) ^ (-k) := fun w hw ↦ by
     have h2 : exp (H w) = f (exp w) := hHeq hw
     dsimp [G]; rw [exp_sub, h2, div_eq_mul_inv, ← exp_neg,
-      show -(k * w) = (-k : ℤ) * w by push_cast; ring, exp_int_mul]
+      show -(k * w) = (-k : ℤ) * w by push_cast; ring, exp_intCast_mul]
   let U₁ : Set ℂ := openAnnulusAt 0 r₁ r₂ ∩ slitPlane
   let U₂ : Set ℂ := openAnnulusAt 0 r₁ r₂ ∩ {z | -z ∈ slitPlane}
   have hU₁o : IsOpen U₁ := (isOpen_openAnnulusAt 0 r₁ r₂).inter isOpen_slitPlane
@@ -1143,17 +1149,17 @@ theorem sum_ringModulus_le {ι : Type*} (I : Finset ι) {A : ι → Set ℂ} {B 
   have hB_mod : ringModulus B = (2 * π)⁻¹ * Real.log (s₂ / s₁) :=
     ringModulus_eq_of_isConformalAnnulusWith (isConformalAnnulusWith_iff.mpr ⟨hs₁, hs, gB, hgB⟩)
   have hex_i : ∀ j : I, ∃ (r₁ r₂ : ℝ) (g : ℂ → ℂ), 0 < r₁ ∧ r₁ < r₂ ∧
-      IsBiholomorphicOn g (openAnnulusAt 0 r₁ r₂) (φ '' A j.1) ∧
+      IsBiholomorphicOn g (openAnnulusAt 0 r₁ r₂) (φ '' A j.val) ∧
       (∀ τ ∈ Ioo r₁ r₂,
         g '' openAnnulusAt 0 r₁ τ ⊆ TauCeti.filledHull (g '' sphere 0 τ) \ (g '' sphere 0 τ) ∧
         g '' openAnnulusAt 0 τ r₂ ⊆ (TauCeti.filledHull (g '' sphere 0 τ))ᶜ) := fun j ↦
-    exists_oriented_annulus_param_all (hφ.isEssentialSubannulus_image (hess j.1 j.2)).1
+    exists_oriented_annulus_param_all (hφ.isEssentialSubannulus_image (hess j.val j.property)).1
   choose ri₁ ri₂ gi hri₁ hri hgi horient using hex_i
-  have hAi_mod : ∀ j : I, ringModulus (A j.1) = (2 * π)⁻¹ * Real.log (ri₂ j / ri₁ j) := fun j ↦ by
-    have hφA : IsBiholomorphicOn φ (A j.1) (φ '' A j.1) :=
-      (isBiholomorphicOn_iff_of_isOpen (hess j.1 j.2).1.isOpen).mpr
-        ⟨(isBiholomorphicOn_iff.mp hφ).1.mono (hess j.1 j.2).2.2.1,
-          (hφbij.injOn.mono (hess j.1 j.2).2.2.1).bijOn_image⟩
+  have hAi_mod : ∀ j : I, ringModulus (A j.val) = (2 * π)⁻¹ * Real.log (ri₂ j / ri₁ j) := fun j ↦ by
+    have hφA : IsBiholomorphicOn φ (A j.val) (φ '' A j.val) :=
+      (isBiholomorphicOn_iff_of_isOpen (hess j.val j.property).1.isOpen).mpr
+        ⟨(isBiholomorphicOn_iff.mp hφ).1.mono (hess j.val j.property).2.2.1,
+          (hφbij.injOn.mono (hess j.val j.property).2.2.1).bijOn_image⟩
     exact hφA.ringModulus_eq.trans (ringModulus_eq_of_isConformalAnnulusWith
       (isConformalAnnulusWith_iff.mpr ⟨hri₁ j, hri j, gi j, hgi j⟩))
   let ai : I → ℕ → ℝ := fun j k ↦ ri₁ j + (ri₂ j - ri₁ j) / (3 * ((k : ℝ) + 1))
@@ -1182,7 +1188,7 @@ theorem sum_ringModulus_le {ι : Type*} (I : Finset ι) {A : ι → Set ℂ} {B 
           ⟨ha1.trans_le (mem_closedAnnulusAt.mp hz).1,
            (mem_closedAnnulusAt.mp hz).2.trans_lt hb2⟩).trans
         (isBiholomorphicOn_iff.mp (hgi j)).2.1.image_eq.subset).trans
-        ((image_mono (hess j.1 j.2).2.2.1).trans hφbij.image_eq.subset)
+        ((image_mono (hess j.val j.property).2.2.1).trans hφbij.image_eq.subset)
     let Kall : Set ℂ := ⋃ j : I, Kj j
     have hKall_comp : IsCompact Kall := isCompact_iUnion hKj_comp
     have hKall_sub : Kall ⊆ openAnnulusAt 0 s₁ s₂ := iUnion_subset hKj_sub
@@ -1219,7 +1225,7 @@ theorem sum_ringModulus_le {ι : Type*} (I : Finset ι) {A : ι → Set ℂ} {B 
         by rw [sub_zero]; linarith [hε.1]⟩
     let e := orthonormalBasisOneI.repr
     let zE : EuclideanSpace ℝ (Fin 2) := 0
-    let Uj : I → Set (EuclideanSpace ℝ (Fin 2)) := fun j ↦ e '' (φ '' A j.1)
+    let Uj : I → Set (EuclideanSpace ℝ (Fin 2)) := fun j ↦ e '' (φ '' A j.val)
     let Γj : I → Set (ℝ → EuclideanSpace ℝ (Fin 2)) := fun j ↦
       connectingCurves (e '' (gi j '' sphere 0 (ai j k))) (e '' (gi j '' sphere 0 (bi j k)))
         (e '' (gi j '' openAnnulusAt 0 (ai j k) (bi j k)))
@@ -1230,19 +1236,21 @@ theorem sum_ringModulus_le {ι : Type*} (I : Finset ι) {A : ι → Set ℂ} {B 
         PaperLib.MeasureTheory.conformalModulusExt 2 (Γj j) =
           ENNReal.ofReal (MeasureTheory.unitSphereArea 2 / Real.log (bi j k / ai j k)) := fun j ↦ by
       obtain ⟨ha1, hab, hb2⟩ := hab_props j k
-      have hess_j := hφ.isEssentialSubannulus_image (hess j.1 j.2)
+      have hess_j := hφ.isEssentialSubannulus_image (hess j.val j.property)
       exact curveFamilyMinorized_and_modulus_subannulus hs₁ hε (hri₁ j) ha1 hab hb2 (hgi j)
-        hess_j.2.2.1 (hess j.1 j.2 |>.zero_mem_filledHull_image hs₁ hs hφ) (horient j) (hKj_ε j)
+        hess_j.2.2.1 (hess j.val j.property |>.zero_mem_filledHull_image hs₁ hs hφ) (horient j)
+            (hKj_ε j)
     have hdisj_U : ((Finset.univ : Finset I) : Set I).PairwiseDisjoint Uj := by
       intro j₁ _ j₂ _ hne
       refine disjoint_left.mpr ?_
       rintro x ⟨w₁, ⟨z₁, hz₁, hw₁⟩, hx₁⟩ ⟨w₂, ⟨z₂, hz₂, hw₂⟩, hx₂⟩
       have hφeq : φ z₁ = φ z₂ := hw₁.trans ((e.injective (hx₁.trans hx₂.symm)).trans hw₂.symm)
-      have hzeq : z₁ = z₂ := hφbij.injOn ((hess j₁.1 j₁.2).2.2.1 hz₁)
-        ((hess j₂.1 j₂.2).2.2.1 hz₂) hφeq
-      exact disjoint_left.mp (hdisj j₁.2 j₂.2 (Subtype.coe_ne_coe.mpr hne)) hz₁ (hzeq ▸ hz₂)
+      have hzeq : z₁ = z₂ := hφbij.injOn ((hess j₁.val j₁.property).2.2.1 hz₁)
+        ((hess j₂.val j₂.property).2.2.1 hz₂) hφeq
+      exact disjoint_left.mp (hdisj j₁.property j₂.property (Subtype.coe_ne_coe.mpr hne)) hz₁
+          (hzeq ▸ hz₂)
     have hmeas_U : ∀ j ∈ (Finset.univ : Finset I), MeasurableSet (Uj j) := fun j _ ↦
-      (e.toHomeomorph.isOpenMap _ (hφ.isEssentialSubannulus_image (hess j.1 j.2)).1.isOpen
+      (e.toHomeomorph.isOpenMap _ (hφ.isEssentialSubannulus_image (hess j.val j.property)).1.isOpen
         |>.measurableSet)
     have hω_pos : 0 < MeasureTheory.unitSphereArea 2 := MeasureTheory.unitSphereArea_pos Nat.two_pos
     have hΓj_mod : ∀ j : I, PaperLib.MeasureTheory.conformalModulus 2 (Γj j) =

@@ -434,7 +434,7 @@ lemma anBot_eventually_mem_or_notMem (φ : anPowerBotLang.Formula (Fin 1)) :
       · exact ⟨d, fun _ hx ↦ hx.2.le⟩
     choose b hb using hℐbdd
     have hU_bdd : ∃ B : ℝ, ∀ x ∈ P ∪ ⋃₀ ℐ, x ≤ B := by
-      let S_bd : Set ℝ := P ∪ (fun I : ℐ ↦ b I.1 I.2) '' Set.univ
+      let S_bd : Set ℝ := P ∪ (fun I : ℐ ↦ b I.val I.property) '' Set.univ
       have hfin : S_bd.Finite := by
         let _ : Fintype ℐ := hℐfin.fintype
         exact hPfin.union (Set.finite_univ.image _)
@@ -607,7 +607,7 @@ theorem exists_uniform_logDeriv_bound {n : ℕ} (t : anPowerBotLang.Term (Fin n 
     · fin_cases j; simp [xM]
   have hasymp : ∀ s : Set.Ioo (1 : ℝ) 2,
       ∃ q : ℚ, ∃ c : ℝ, 0 < c ∧
-        Tendsto (fun M : ℝ ↦ evalTerm t (uM M) (s.1 * xM M) * M ^ (-(q : ℝ))) atTop (𝓝 c) := by
+        Tendsto (fun M : ℝ ↦ evalTerm t (uM M) (s.val * xM M) * M ^ (-(q : ℝ))) atTop (𝓝 c) := by
     intro ⟨s, hs1, hs2⟩
     have hdef : (toOMinimalStructureOfRealExpansion isOMinimal_anPower_bot).IsEventuallyDefinableFun
         (fun M : ℝ ↦ evalTerm t (uM M) (s * xM M)) := by
@@ -637,8 +637,8 @@ theorem exists_uniform_logDeriv_bound {n : ℕ} (t : anPowerBotLang.Term (Fin n 
   have hex_ab : ∃ (a b : ℝ) (ha : a ∈ Set.Ioo (1 : ℝ) 2) (hb : b ∈ Set.Ioo (1 : ℝ) 2),
       a < b ∧ qExp ⟨a, ha⟩ = qExp ⟨b, hb⟩ := by
     rcases lt_or_gt_of_ne (Subtype.coe_ne_coe.mpr hs_ne) with hlt | hgt
-    · exact ⟨s₁.1, s₂.1, s₁.2, s₂.2, hlt, hq_eq⟩
-    · exact ⟨s₂.1, s₁.1, s₂.2, s₁.2, hgt, hq_eq.symm⟩
+    · exact ⟨s₁.val, s₂.val, s₁.property, s₂.property, hlt, hq_eq⟩
+    · exact ⟨s₂.val, s₁.val, s₂.property, s₁.property, hgt, hq_eq.symm⟩
   obtain ⟨a, b, ha, hb, hab, hqab⟩ := hex_ab
   let q : ℚ := qExp ⟨a, ha⟩
   let ca : ℝ := cLead ⟨a, ha⟩

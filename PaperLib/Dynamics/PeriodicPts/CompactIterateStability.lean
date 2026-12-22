@@ -66,6 +66,8 @@ proved unconditionally under standard Lean axioms.
   doi:10.1017/cbo9780511809187.
 * [M. Brin and G. Stuck, *Introduction to Dynamical Systems*][brin_stuck_2002], Cambridge
   University Press, 2002, doi:10.1017/cbo9780511755316.
+* Yihan Wang, *On an existence problem of periodic points in intervals whose images cover
+  themselves*, arXiv:2205.07225 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

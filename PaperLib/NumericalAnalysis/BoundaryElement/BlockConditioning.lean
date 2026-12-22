@@ -52,6 +52,12 @@ low-frequency Euclidean condition-number convergence:
 - `BoundaryElement.continuousAt_l2CondNumber_of_isUnit`,
   `BoundaryElement.eventually_isUnit_and_tendsto_l2CondNumber`,
   `BoundaryElement.tendsto_l2CondNumber_of_tendsto_isUnit`.
+
+## References
+
+* Chien V. Le, Kristof Cools, *Suppressing Low-Frequency Cancellation Errors in Far-Field
+  Computation with the MFIE, Müller, and Multitrace Müller Integral Equations*, arXiv:2608.08314
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

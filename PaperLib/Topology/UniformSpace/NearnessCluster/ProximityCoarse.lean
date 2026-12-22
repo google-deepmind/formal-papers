@@ -62,6 +62,8 @@ the Higson compactification, under standard Lean axioms.
   Mathematical Physics **59**, Cambridge University Press, 1970.
 - J. Roe, *Lectures on Coarse Geometry*, University Lecture Series **31**, American Mathematical
   Society, 2003, Proposition 2.39.
+* Shahab Kalantari, *A concept for resemblance in large scale geometry*, arXiv:2301.09092 (2023)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -191,7 +193,8 @@ theorem isNearness_iff {X : Type*} {𝔑 : Set (Set (Set X))} :
         (∀ ⦃𝒜 ℬ : Set (Set X)⦄, 𝒜 ∈ 𝔑 → Corefines 𝒜 ℬ → ℬ ∈ 𝔑) ∧
         (∀ ⦃𝒜 : Set (Set X)⦄, 𝒜 ∈ 𝔑 → (∅ : Set X) ∉ 𝒜) ∧
         (∀ ⦃𝒜 ℬ : Set (Set X)⦄, 𝒜 ∉ 𝔑 → ℬ ∉ 𝔑 → familyJoin 𝒜 ℬ ∉ 𝔑) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4⟩, fun ⟨h₁, h₂, h₃, h₄⟩ ↦ ⟨h₁, h₂, h₃, h₄⟩⟩
+  ⟨fun h ↦ ⟨h.mem_of_sInter_nonempty, h.mem_of_corefines, h.empty_notMem, h.not_mem_familyJoin⟩,
+      fun ⟨h₁, h₂, h₃, h₄⟩ ↦ ⟨h₁, h₂, h₃, h₄⟩⟩
 
 /-- Every nearness is downward closed under subfamily inclusion. -/
 theorem IsNearness.mem_of_subset {X : Type*} {𝔑 : Set (Set (Set X))} (h𝔑 : IsNearness 𝔑)
@@ -209,7 +212,7 @@ theorem IsNearness.mem_or_mem_of_familyJoin {X : Type*} {𝔑 : Set (Set (Set X)
 /-- A singleton family $\{A\}$ belongs to a nearness $\mathfrak{N}$ iff $A$ is nonempty. -/
 theorem IsNearness.singleton_mem_iff {X : Type*} {𝔑 : Set (Set (Set X))} (h𝔑 : IsNearness 𝔑)
     {A : Set X} : {A} ∈ 𝔑 ↔ A.Nonempty := by
-  refine ⟨fun h ↦ nonempty_iff_ne_empty.mpr ?_, fun h ↦ h𝔑.mem_of_sInter_nonempty (by simpa)⟩
+  refine ⟨fun h ↦ ne_empty_iff_nonempty.mp ?_, fun h ↦ h𝔑.mem_of_sInter_nonempty (by simpa)⟩
   rintro rfl
   exact h𝔑.empty_notMem h (mem_singleton ∅)
 
@@ -564,7 +567,7 @@ theorem IsProximityCluster.empty_notMem {δ : EfremovicProximity X} {𝒞 : Set 
 theorem IsProximityCluster.univ_mem {δ : EfremovicProximity X} {𝒞 : Set (Set X)}
     (h𝒞 : IsProximityCluster δ 𝒞) : Set.univ ∈ 𝒞 := by
   refine h𝒞.mem_of_forall_rel fun B hB ↦ ?_
-  obtain ⟨x, hx⟩ := nonempty_iff_ne_empty.mpr fun hBe ↦ h𝒞.empty_notMem (hBe ▸ hB)
+  obtain ⟨x, hx⟩ := ne_empty_iff_nonempty.mp fun hBe ↦ h𝒞.empty_notMem (hBe ▸ hB)
   exact δ.rel_of_inter_nonempty ⟨x, mem_univ x, hx⟩
 
 /-- Proximity clusters are upward closed under subset inclusion. -/
@@ -960,7 +963,7 @@ theorem le_topologicalCoarseSpace_higsonUnit :
   have hg_ne : g χ₁ ≠ g χ₂ := by simpa [g] using hf_ne
   let ε : ℝ := dist (g χ₁) (g χ₂) / 2
   have hf_var : HasVanishingVariation ((f : X →ᵇ ℂ) : X → ℂ) :=
-    isHigsonFunction_iff.mp (mem_higsonStarSubalgebra_iff.mp f.2)
+    isHigsonFunction_iff.mp (mem_higsonStarSubalgebra_iff.mp f.property)
   obtain ⟨B, hB, hfB⟩ := (hasVanishingVariation_def _).mp hf_var hE ε
     (half_pos (dist_pos.mpr hg_ne))
   obtain ⟨K, hK, hBK⟩ := IsProperCoarseSpace.isBounded_iff_subset_isCompact.mp hB

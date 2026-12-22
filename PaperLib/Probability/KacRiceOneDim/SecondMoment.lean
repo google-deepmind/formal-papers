@@ -44,6 +44,11 @@ theorem for centered `C²` Gaussian processes:
   `kacRiceDensity2_eq_integral_multivariateGaussianPDFReal`, `continuousOn_kacCovQuad`,
   `continuousOn_offDiag_kacRiceDensity2`, `aestronglyMeasurable_kacRiceDensity2_Icc`,
   `lintegral_ncard_zeroSet_mul_Icc_disjoint_eq`
+
+## References
+
+* Louis Gass, *Variance of the number of zeros of dependent Gaussian trigonometric polynomials*,
+  arXiv:2103.08002 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -201,7 +206,7 @@ theorem kacRiceDensity2_eq_integral_multivariateGaussianPDFReal {r : ℝ → ℝ
         (kacCovQuad r s t)⁻¹.toEuclideanLin (WithLp.toLp 2 (Sum.elim 0 y))⟫ =
         ⟪y, (kacSchurCov r s t)⁻¹.toEuclideanLin y⟫ := fun y ↦ by
     rw [← hblock]
-    simp [EuclideanSpace.inner_eq_star_dotProduct, Matrix.ofLp_toLpLin, Matrix.toLin'_apply,
+    simp [EuclideanSpace.inner_eq_star_dotProduct, Matrix.ofLp_toLpLin,
       Matrix.mulVec, dotProduct, Fintype.sum_sum_type]
   have hc : (2 * Real.pi) ^ (-(Fintype.card (Fin 2 ⊕ Fin 2) : ℝ) / 2) *
       (kacCovQuad r s t).det ^ (-(1 : ℝ) / 2) =
@@ -405,8 +410,7 @@ private lemma continuousAt_quadSignKernel
   have hquad_M₀ : ∀ w : EuclideanSpace ℝ (Fin 2 ⊕ Fin 2),
       c₀ * ‖w‖ ^ 2 ≤ ⟪w, M₀⁻¹.toEuclideanLin w⟫ := fun w ↦ by
     have h := (hq_lo () w).1
-    rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, Matrix.ofLp_toLpLin,
-      Matrix.toLin'_apply, dotProduct_comm]
+    rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, Matrix.ofLp_toLpLin, dotProduct_comm]
     rwa [Matrix.toQuadraticForm'_apply] at h
   have hcinv : ContinuousAt (fun M : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) ℝ ↦ M⁻¹) M₀ :=
     continuousAt_matrix_inv M₀ (by

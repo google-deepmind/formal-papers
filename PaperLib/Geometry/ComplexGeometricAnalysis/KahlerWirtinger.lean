@@ -172,19 +172,19 @@ theorem exists_holomorphicChart [FiniteDimensional ℂ E] {n : ℕ}
     exact e₀.map_source (mem_chart_source E x₀)
   let U : Opens (Fin n → ℂ) := ⟨e.source, e.open_source⟩
   let z₀ : U := ⟨0, h0_mem⟩
-  let ψ : U → M := fun z ↦ e₀.symm (T z.1)
+  let ψ : U → M := fun z ↦ e₀.symm (T z.val)
   have hT_smooth : ContMDiff 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, E) ∞ T :=
     (L.contDiff.add contDiff_const).contMDiff
   have hTinv_smooth : ContMDiff 𝓘(ℂ, E) 𝓘(ℂ, Fin n → ℂ) ∞ T.symm :=
     (L.symm.contDiff.comp (contDiff_id.sub contDiff_const)).contMDiff
   have hψ_smooth : ContMDiff 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, E) ∞ ψ := by
     intro z
-    have hz : T z.1 ∈ e₀.target := z.2.2
-    have h1 : ContMDiffAt 𝓘(ℂ, E) 𝓘(ℂ, E) ∞ e₀.symm (T z.1) :=
-      (contMDiffOn_chart_symm (I := 𝓘(ℂ, E)) (x := x₀) (T z.1) hz).contMDiffAt
+    have hz : T z.val ∈ e₀.target := z.property.2
+    have h1 : ContMDiffAt 𝓘(ℂ, E) 𝓘(ℂ, E) ∞ e₀.symm (T z.val) :=
+      (contMDiffOn_chart_symm (I := 𝓘(ℂ, E)) (x := x₀) (T z.val) hz).contMDiffAt
         (e₀.open_target.mem_nhds hz)
-    have h2 : ContMDiffAt 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, E) ∞ (fun w : U ↦ T w.1) z :=
-      (hT_smooth z.1).comp z (contMDiff_subtype_val (U := U) z)
+    have h2 : ContMDiffAt 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, E) ∞ (fun w : U ↦ T w.val) z :=
+      (hT_smooth z.val).comp z (contMDiff_subtypeVal (U := U) z)
     exact h1.comp z h2
   let invF : M → U := fun y ↦ if hy : y ∈ e₀.source then ⟨T.symm (e₀ y), ⟨mem_univ _, by
     change T (T.symm (e₀ y)) ∈ e₀.target
@@ -195,14 +195,14 @@ theorem exists_holomorphicChart [FiniteDimensional ℂ E] {n : ℕ}
       invFun := invF
       source := Set.univ
       target := e₀.source
-      map_source' := fun z _ ↦ e₀.map_target z.2.2
+      map_source' := fun z _ ↦ e₀.map_target z.property.2
       map_target' := fun _ _ ↦ mem_univ _
       left_inv' := fun z _ ↦ by
-        have hmem : ψ z ∈ e₀.source := e₀.map_target z.2.2
-        have hzT : T z.1 ∈ e₀.target := z.2.2
+        have hmem : ψ z ∈ e₀.source := e₀.map_target z.property.2
+        have hzT : T z.val ∈ e₀.target := z.property.2
         simp only [invF, hmem, ↓reduceDIte]
         apply Subtype.ext
-        change T.symm (e₀ (e₀.symm (T z.1))) = z.1
+        change T.symm (e₀ (e₀.symm (T z.val))) = z.val
         rw [e₀.right_inv hzT, T.symm_apply_apply]
       right_inv' := fun y hy ↦ by
         simp only [invF, hy, ↓reduceDIte, ψ]
@@ -292,8 +292,8 @@ def extZero {F : Type*} [Zero F] {U : Opens (Fin n → ℂ)} (f : U → F) (w : 
   classical exact if h : w ∈ U then f ⟨w, h⟩ else 0
 
 theorem extZero_coe {F : Type*} [Zero F] {U : Opens (Fin n → ℂ)} (f : U → F) (z : U) :
-    extZero f z.1 = f z := by
-  classical simp [extZero, z.2]
+    extZero f z.val = f z := by
+  classical simp [extZero, z.property]
 
 @[simp] theorem extZero_of_mem {F : Type*} [Zero F] {U : Opens (Fin n → ℂ)} (f : U → F)
     {w : Fin n → ℂ} (hw : w ∈ U) : extZero f w = f ⟨w, hw⟩ := by
@@ -310,30 +310,30 @@ theorem extZero_eventuallyEq_of_mem {F : Type*} [Zero F] {U : Opens (Fin n → �
 theorem contDiffAt_extZero_of_contMDiffAt {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     {U : Opens (Fin n → ℂ)} {k : ℕ∞ω} {f : U → F} {z : U}
     (hf : ContMDiffAt 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, F) k f z) :
-    ContDiffAt ℝ k (extZero f) z.1 := by
+    ContDiffAt ℝ k (extZero f) z.val := by
   have hsub : ContMDiffAt 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, F) k (extZero f ∘ Subtype.val) z := by
     simpa only [Function.comp_def, extZero_coe] using hf
   have hopen := ((contDiffWithinAt_localInvariantProp (I := 𝓘(ℝ, Fin n → ℂ)) (I' := 𝓘(ℝ, F))
-    (n := k)).liftPropAt_iff_comp_subtype_val (U := U) (extZero f) z).2 hsub
+    (n := k)).liftPropAt_iff_comp_subtypeVal (U := U) (extZero f) z).2 hsub
   exact contMDiffAt_iff_contDiffAt.mp hopen
 
 theorem mvfderiv_eq_fderiv_extZero {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     {U : Opens (Fin n → ℂ)} {f : U → F} {z : U}
     (hf : MDifferentiableAt 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, F) f z) (v : Fin n → ℂ) :
-    mvfderiv 𝓘(ℝ, Fin n → ℂ) f z v = fderiv ℝ (extZero f) z.1 v := by
+    mvfderiv 𝓘(ℝ, Fin n → ℂ) f z v = fderiv ℝ (extZero f) z.val v := by
   have hsub : MDifferentiableAt 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, F) (extZero f ∘ Subtype.val) z := by
     simpa only [Function.comp_def, extZero_coe] using hf
-  have hdiff_m : MDifferentiableAt 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, F) (extZero f) z.1 :=
+  have hdiff_m : MDifferentiableAt 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, F) (extZero f) z.val :=
     ((differentiableWithinAt_localInvariantProp (I := 𝓘(ℝ, Fin n → ℂ))
-      (I' := 𝓘(ℝ, F))).liftPropAt_iff_comp_subtype_val (U := U) (extZero f) z).2 hsub
-  have hdiff : DifferentiableAt ℝ (extZero f) z.1 :=
+      (I' := 𝓘(ℝ, F))).liftPropAt_iff_comp_subtypeVal (U := U) (extZero f) z).2 hsub
+  have hdiff : DifferentiableAt ℝ (extZero f) z.val :=
     mdifferentiableAt_iff_differentiableAt.mp hdiff_m
   have hcomp : f = extZero f ∘ Subtype.val := funext fun w ↦ (extZero_coe f w).symm
   let vt : TangentSpace 𝓘(ℝ, Fin n → ℂ) z := v
-  change mvfderiv 𝓘(ℝ, Fin n → ℂ) f z vt = fderiv ℝ (extZero f) z.1 v
+  change mvfderiv 𝓘(ℝ, Fin n → ℂ) f z vt = fderiv ℝ (extZero f) z.val v
   conv_lhs => rw [hcomp]
   rw [mvfderiv_comp_apply_of_differentiableAt hdiff
-    (contMDiff_subtype_val.mdifferentiableAt one_ne_zero) vt,
+    (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero) vt,
     TauCeti.Manifold.mvfderiv_subtype_val_apply]
 
 /-- Holomorphic Wirtinger derivative `∂_a f = (1/2)(∂_{x_a} f - i ∂_{y_a} f)`. -/
@@ -763,7 +763,7 @@ theorem contMDiff_constVF (v : Fin n → ℂ) :
   rw [heq]
   exact ((contMDiff_vectorSpace_iff_contDiff (n := ∞)).2
     (contDiff_const (c := v))).mpullback_vectorField
-    (contMDiff_subtype_val.of_le (show (∞ : ℕ∞ω) ≤ ω from le_top))
+    (contMDiff_subtypeVal.of_le (show (∞ : ℕ∞ω) ≤ ω from le_top))
     (fun z ↦ by
       rw [TauCeti.Manifold.mfderiv_subtype_val]
       exact ContinuousLinearMap.isInvertible_equiv) (by simp)
@@ -779,7 +779,7 @@ theorem contMDiff_constVF (v : Fin n → ℂ) :
       contDiffAt_const).mdifferentiableAt one_ne_zero)
     (((contMDiffAt_vectorSpace_iff_contDiffAt (n := 1)).2
       contDiffAt_const).mdifferentiableAt one_ne_zero)
-    (contMDiff_subtype_val.contMDiffAt (n := ∞) (x := z)) (by simp)
+    (contMDiff_subtypeVal.contMDiffAt (n := ∞) (x := z)) (by simp)
   rw [← h]
   simp only [VectorField.mpullback, mlieBracket_const_model_space, map_zero]
 
@@ -803,12 +803,12 @@ theorem contMDiff_hermMat_entry (α : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U) 
 
 /-- Smoothness of `extZero (fun z ↦ hermMat α z)` at every point of `U`. -/
 theorem contDiffAt_extZero_hermMat (α : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U) (z : U) :
-    ContDiffAt ℝ ∞ (extZero (hermMat α)) z.1 := by
+    ContDiffAt ℝ ∞ (extZero (hermMat α)) z.val := by
   refine contDiffAt_pi.mpr fun a ↦ contDiffAt_pi.mpr fun b ↦ ?_
-  have hab : ContDiffAt ℝ ∞ (extZero (fun y : U ↦ hermMat α y a b)) z.1 :=
+  have hab : ContDiffAt ℝ ∞ (extZero (fun y : U ↦ hermMat α y a b)) z.val :=
     contDiffAt_extZero_of_contMDiffAt (contMDiff_hermMat_entry α a b z)
   refine hab.congr_of_eventuallyEq ?_
-  filter_upwards [U.isOpen.mem_nhds z.2] with w hw
+  filter_upwards [U.isOpen.mem_nhds z.property] with w hw
   simp [extZero_of_mem _ hw]
 
 /-- The Hermitian matrix of a `J`-invariant `2`-form is Hermitian. -/
@@ -941,13 +941,13 @@ theorem eval₂_eq_of_hermMat_eq {α β : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ)
 theorem hermMat_realIDelDelBar (φ : C^∞⟮𝓘(ℝ, Fin n → ℂ), U; 𝓘(ℝ, ℝ), ℝ⟯) (z : U) (a b : Fin n) :
     hermMat (realIDelDelBar (Fin n → ℂ) φ) z a b =
       2 * wirtDelBar (fun w ↦ wirtDel (fun u ↦ (extZero (F := ℝ) (φ : U → ℝ) u : ℂ)) w b)
-        z.1 a := by
-  have hφ : ContDiffAt ℝ 2 (extZero (φ : U → ℝ)) z.1 :=
+        z.val a := by
+  have hφ : ContDiffAt ℝ 2 (extZero (φ : U → ℝ)) z.val :=
     contDiffAt_extZero_of_contMDiffAt ((φ.contMDiff.of_le (by simp)).contMDiffAt)
   have hext (u v : Fin n → ℂ) :
       (realIDelDelBar (Fin n → ℂ) φ).eval₂ z u v =
-        (2⁻¹ : ℝ) * (fderiv ℝ (fun w ↦ fderiv ℝ (extZero (φ : U → ℝ)) w (Complex.I • u)) z.1 v -
-          fderiv ℝ (fun w ↦ fderiv ℝ (extZero (φ : U → ℝ)) w (Complex.I • v)) z.1 u) := by
+        (2⁻¹ : ℝ) * (fderiv ℝ (fun w ↦ fderiv ℝ (extZero (φ : U → ℝ)) w (Complex.I • u)) z.val v -
+          fderiv ℝ (fun w ↦ fderiv ℝ (extZero (φ : U → ℝ)) w (Complex.I • v)) z.val u) := by
     have hU := (contMDiff_constVF (U := U) u z).mdifferentiableAt (by simp)
     have hV := (contMDiff_constVF (U := U) v z).mdifferentiableAt (by simp)
     let ut : TangentSpace 𝓘(ℝ, Fin n → ℂ) z := u
@@ -956,13 +956,13 @@ theorem hermMat_realIDelDelBar (φ : C^∞⟮𝓘(ℝ, Fin n → ℂ), U; 𝓘(�
     rw [SmoothBundleForm.eval₂_apply, coe_realIDelDelBar]
     have h1 := SmoothForm.mextDeriv_apply_one (φ := realHalfDC (Fin n → ℂ) φ) hU hV
     rw [mlieBracket_constVF] at h1
-    change (mextDeriv (realHalfDC (Fin n → ℂ) φ).1 z ![u, v]) = _
-    have hzero : (realHalfDC (Fin n → ℂ) φ).1 z ![0] = 0 := by
+    change (mextDeriv (realHalfDC (Fin n → ℂ) φ).val z ![u, v]) = _
+    have hzero : (realHalfDC (Fin n → ℂ) φ).val z ![0] = 0 := by
       rw [realHalfDC_apply]; dsimp only; rw [map_zero, map_zero, mul_zero]
     rw [show (![u, v] : Fin 2 → TangentSpace 𝓘(ℝ, Fin n → ℂ) z) =
         ![constVF (U := U) u z, constVF (U := U) v z] from rfl, h1, hzero, sub_zero]
     have hfun (w : Fin n → ℂ) :
-        (fun y : U ↦ (realHalfDC (Fin n → ℂ) φ).1 y ![constVF (U := U) w y]) =
+        (fun y : U ↦ (realHalfDC (Fin n → ℂ) φ).val y ![constVF (U := U) w y]) =
           (-(2⁻¹ : ℝ)) • fun y : U ↦ mvfderiv 𝓘(ℝ, Fin n → ℂ) φ y (constVF (Complex.I • w) y) := by
       funext y
       rw [realHalfDC_apply, Pi.smul_apply, smul_eq_mul]
@@ -974,20 +974,21 @@ theorem hermMat_realIDelDelBar (φ : C^∞⟮𝓘(ℝ, Fin n → ℂ), U; 𝓘(�
         MDifferentiableAt 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ)
           (fun y : U ↦ mvfderiv 𝓘(ℝ, Fin n → ℂ) φ y (constVF (Complex.I • w) y)) z := by
       have hsmooth : ContDiffAt ℝ 1 (fun y ↦ fderiv ℝ (extZero (φ : U → ℝ)) y (Complex.I • w))
-          z.1 :=
+          z.val :=
         (hφ.fderiv_right (m := 1) (by norm_num)).clm_apply contDiffAt_const
       have hmd_sub : ContMDiffAt 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ) 1
           ((fun y ↦ fderiv ℝ (extZero (φ : U → ℝ)) y (Complex.I • w)) ∘ Subtype.val) z :=
-        (contMDiffAt_iff_contDiffAt.mpr hsmooth).comp z contMDiff_subtype_val.contMDiffAt
+        (contMDiffAt_iff_contDiffAt.mpr hsmooth).comp z contMDiff_subtypeVal.contMDiffAt
       have heq_f : (fun y : U ↦ mvfderiv 𝓘(ℝ, Fin n → ℂ) φ y (constVF (Complex.I • w) y)) =
           (fun y ↦ fderiv ℝ (extZero (φ : U → ℝ)) y (Complex.I • w)) ∘ Subtype.val :=
         funext fun y ↦ mvfderiv_eq_fderiv_extZero (φ.contMDiff.mdifferentiableAt (by simp)) _
       rw [heq_f]
       exact hmd_sub.mdifferentiableAt one_ne_zero
     have heq_ev (w : Fin n → ℂ) :
-        extZero (fun y : U ↦ mvfderiv 𝓘(ℝ, Fin n → ℂ) φ y (constVF (Complex.I • w) y)) =ᶠ[nhds z.1]
+        extZero (fun y : U ↦ mvfderiv 𝓘(ℝ, Fin n →
+            ℂ) φ y (constVF (Complex.I • w) y)) =ᶠ[nhds z.val]
           fun y ↦ fderiv ℝ (extZero (φ : U → ℝ)) y (Complex.I • w) := by
-      filter_upwards [U.isOpen.mem_nhds z.2] with y hy
+      filter_upwards [U.isOpen.mem_nhds z.property] with y hy
       rw [extZero_of_mem _ hy]
       exact mvfderiv_eq_fderiv_extZero (φ.contMDiff.mdifferentiableAt (by simp)) (Complex.I • w)
     rw [hfun v, hfun u, mvfderiv_const_smul_field, mvfderiv_const_smul_field,
@@ -1004,15 +1005,15 @@ theorem hermMat_realIDelDelBar (φ : C^∞⟮𝓘(ℝ, Fin n → ℂ), U; 𝓘(�
     simp only [smul_eq_mul]
     ring
   have hsymm (u v : Fin n → ℂ) :
-      fderiv ℝ (fun w ↦ fderiv ℝ (extZero (φ : U → ℝ)) w v) z.1 u =
-        fderiv ℝ (fun w ↦ fderiv ℝ (extZero (φ : U → ℝ)) w u) z.1 v := by
+      fderiv ℝ (fun w ↦ fderiv ℝ (extZero (φ : U → ℝ)) w v) z.val u =
+        fderiv ℝ (fun w ↦ fderiv ℝ (extZero (φ : U → ℝ)) w u) z.val v := by
     have h2 (x y : Fin n → ℂ) :
-        fderiv ℝ (fun w ↦ fderiv ℝ (extZero (φ : U → ℝ)) w y) z.1 x =
-          fderiv ℝ (fderiv ℝ (extZero (φ : U → ℝ))) z.1 x y := by
-      have hD : DifferentiableAt ℝ (fderiv ℝ (extZero (φ : U → ℝ))) z.1 :=
+        fderiv ℝ (fun w ↦ fderiv ℝ (extZero (φ : U → ℝ)) w y) z.val x =
+          fderiv ℝ (fderiv ℝ (extZero (φ : U → ℝ))) z.val x y := by
+      have hD : DifferentiableAt ℝ (fderiv ℝ (extZero (φ : U → ℝ))) z.val :=
         (hφ.fderiv_right (m := 1) (by norm_num)).differentiableAt (by simp)
       exact congrArg (fun L ↦ L x)
-        ((ContinuousLinearMap.apply ℝ ℝ y).hasFDerivAt.comp z.1 hD.hasFDerivAt).fderiv
+        ((ContinuousLinearMap.apply ℝ ℝ y).hasFDerivAt.comp z.val hD.hasFDerivAt).fderiv
     rw [h2 u v, h2 v u]
     exact (hφ.isSymmSndFDerivAt (by simp)).eq u v
   rw [hermMat_apply, hext (stdReVec a) (stdImVec b), hext (stdReVec a) (stdReVec b),
@@ -1032,7 +1033,7 @@ theorem hermMat_realIDelDelBar (φ : C^∞⟮𝓘(ℝ, Fin n → ℂ), U; 𝓘(�
 theorem wedgePow_interleaveStd_eq_factorial_mul_det_re
     {σ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
     (hσ : σ.Invariant (SmoothAlmostComplexStructure.ofComplexManifold (Fin n → ℂ) U)) (z : U) :
-    (σ.wedgePow n).1 z (interleaveStd n) = (n.factorial : ℝ) * (hermMat σ z).det.re := by
+    (σ.wedgePow n).val z (interleaveStd n) = (n.factorial : ℝ) * (hermMat σ z).det.re := by
   have hH : (hermMat σ z).IsHermitian := hermMat_isHermitian hσ z
   let Umat := hH.eigenvectorUnitary
   let lam : Fin n → ℝ := hH.eigenvalues
@@ -1043,11 +1044,11 @@ theorem wedgePow_interleaveStd_eq_factorial_mul_det_re
       (by
         apply LinearMap.ext; intro v
         simp only [LinearMap.comp_apply, Matrix.mulVecLin_apply, Matrix.mulVec_mulVec,
-          LinearMap.id_apply, Unitary.mul_star_self_of_mem Umat.2, Matrix.one_mulVec])
+          LinearMap.id_apply, Unitary.mul_star_self_of_mem Umat.property, Matrix.one_mulVec])
       (by
         apply LinearMap.ext; intro v
         simp only [LinearMap.comp_apply, Matrix.mulVecLin_apply, Matrix.mulVec_mulVec,
-          LinearMap.id_apply, Unitary.star_mul_self_of_mem Umat.2, Matrix.one_mulVec])
+          LinearMap.id_apply, Unitary.star_mul_self_of_mem Umat.property, Matrix.one_mulVec])
   let b : Module.Basis (Fin n × Fin 2) ℝ (Fin n → ℂ) :=
     (stdRealBasis n).map (f.restrictScalars ℝ)
   have hf_re (j : Fin n) : b (j, 0) = (hH.eigenvectorBasis j : Fin n → ℂ) := by
@@ -1074,9 +1075,9 @@ theorem wedgePow_interleaveStd_eq_factorial_mul_det_re
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl }
       continuous_id
-  let α : (Fin n → ℂ) [⋀^Fin 2]→L[ℝ] ℝ := (σ.1 z).compContinuousLinearMap ιT
+  let α : (Fin n → ℂ) [⋀^Fin 2]→L[ℝ] ℝ := (σ.val z).compContinuousLinearMap ιT
   have hα_eval (u v : Fin n → ℂ) : α ![u, v] = σ.eval₂ z u v := by
-    change (σ.1 z) (ιT ∘ ![u, v]) = σ.eval₂ z (ιT u) (ιT v)
+    change (σ.val z) (ιT ∘ ![u, v]) = σ.eval₂ z (ιT u) (ιT v)
     rw [SmoothBundleForm.eval₂_apply]
     congr 1
   have hdiag : IsDiagTwoForm b α lam := by
@@ -1128,12 +1129,11 @@ theorem wedgePow_interleaveStd_eq_factorial_mul_det_re
       LinearMap.det ((f : (Fin n → ℂ) →ₗ[ℂ] (Fin n → ℂ)).restrictScalars ℝ) = 1 := by
     rw [LinearMap.det_restrictScalars_eq_normSq]
     have hdetC : LinearMap.det (f : (Fin n → ℂ) →ₗ[ℂ] (Fin n → ℂ)) =
-        (Umat : Matrix (Fin n) (Fin n) ℂ).det := by
-      change LinearMap.det (Matrix.toLin' (Umat : Matrix (Fin n) (Fin n) ℂ)) = _
-      exact LinearMap.det_toLin' _
+        (Umat : Matrix (Fin n) (Fin n) ℂ).det :=
+      Matrix.det_mulVecLin _
     rw [hdetC]
     have hU : (star (Umat : Matrix (Fin n) (Fin n) ℂ)) * (Umat : Matrix (Fin n) (Fin n) ℂ) = 1 :=
-      Unitary.star_mul_self_of_mem Umat.2
+      Unitary.star_mul_self_of_mem Umat.property
     have hdetU := congrArg Matrix.det hU
     rw [Matrix.det_mul, Matrix.det_one, Matrix.star_eq_conjTranspose, Matrix.det_conjTranspose]
       at hdetU
@@ -1142,9 +1142,9 @@ theorem wedgePow_interleaveStd_eq_factorial_mul_det_re
       simpa only [RCLike.star_def, Complex.star_def] using hdetU
     exact Complex.ofReal_injective hnorm
   rw [hdet_f_one, one_mul] at hdet_change
-  have hα_pow : (α.wedgePow n) (interleaveStd n) = ((σ.1 z).wedgePow n) (interleaveStd n) := by
+  have hα_pow : (α.wedgePow n) (interleaveStd n) = ((σ.val z).wedgePow n) (interleaveStd n) := by
     have h1 := congrArg (fun g : (Fin n → ℂ) [⋀^Fin (2 * n)]→L[ℝ] ℝ ↦ g (interleaveStd n))
-      (ContinuousAlternatingMap.wedgePow_compContinuousLinearMap (σ.1 z) ιT n)
+      (ContinuousAlternatingMap.wedgePow_compContinuousLinearMap (σ.val z) ιT n)
     exact h1.symm
   rw [SmoothForm.wedgePow_apply, ← hα_pow, ← hdet_change, hwp, hH.det_eq_prod_eigenvalues]
   congr 1

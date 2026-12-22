@@ -29,6 +29,11 @@ noise-loading, and drift perturbations (`0 < α ≤ 1`, `μ i > 0`), together wi
 * `ProbabilityTheory.exists_tendstoInMeasure_sub_of_linearized_recursion_and_not`: active
   positive and sharpness witnesses for linearized stochastic approximation stability on
   `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Shiru Li, Yong Xia, Zi Xu, *Simultaneous perturbation stochastic approximation: towards
+  one-measurement per iteration*, arXiv:2203.03075 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

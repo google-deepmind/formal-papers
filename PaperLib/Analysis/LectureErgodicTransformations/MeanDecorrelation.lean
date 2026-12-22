@@ -71,17 +71,17 @@ probability measures, and concrete separation witnesses on the two-point probabi
 
 ## Source correspondence
 
-- `\label{sec:mean_decorrelation}`: module overview of mean ergodic convergence, Cesàro
+- module overview of mean ergodic convergence, Cesàro
   decorrelation, and mutual singularity of ergodic measures.
-- `\label{subsec:l1_mean_ergodic}`, `\label{thm:l1_mean_ergodic}`:
+-:
   `MeasureTheory.tendsto_eLpNorm_one_birkhoffAverage_sub_condExp`,
   `MeasureTheory.tendsto_integral_abs_birkhoffAverage_sub_condExp_of_integrable`.
-- `\label{subsec:ergodic_characterizations}`, `\label{prop:ergodic_condexp_and_mean}`:
+-:
   `Ergodic.condExp_invariants_ae_eq_average`,
   `Ergodic.condExp_invariants_ae_eq_integral`,
   `Ergodic.tendsto_eLpNorm_two_birkhoffAverage_sub_average`,
   `Ergodic.tendsto_integral_abs_birkhoffAverage_sub_average`.
-- `\label{thm:ergodic_characterizations_tfae}`:
+-
   `MeasureTheory.MeasurePreserving.ergodic_iff_fixedSpace_ae_eq_const`,
   `MeasureTheory.MeasurePreserving.ergodic_iff_tendsto_eLpNorm_two_birkhoffAverage_sub_average`,
   `MeasureTheory.MeasurePreserving.ergodic_iff_tendsto_integral_abs_birkhoffAverage_sub_average`,
@@ -90,9 +90,9 @@ probability measures, and concrete separation witnesses on the two-point probabi
   `MeasureTheory.MeasurePreserving.ergodic_iff_exists_measure_inter_ne_zero`,
   `MeasureTheory.MeasurePreserving.ergodic_iff_exists_pos_measure_inter_ne_zero`,
   `MeasureTheory.MeasurePreserving.ergodic_tfae`.
-- `\label{subsec:ergodic_mutually_singular}`, `\label{thm:ergodic_eq_or_mutually_singular}`:
+-:
   `Ergodic.eq_or_mutuallySingular`, `Ergodic.mutuallySingular_of_ne`.
-- `\label{subsec:mean_decorrelation_witnesses}`, `\label{prop:mean_decorrelation_witnesses}`:
+-:
   `MeasureTheory.uniformBoolMeasure`, `MeasureTheory.uniformBoolMeasure_def`,
   `MeasureTheory.instIsProbabilityMeasureUniformBoolMeasure`,
   `MeasureTheory.uniformBoolMeasure_singleton`,
@@ -103,6 +103,11 @@ probability measures, and concrete separation witnesses on the two-point probabi
   `MeasureTheory.ergodic_id_dirac_bool`,
   `MeasureTheory.mutuallySingular_dirac_bool`,
   `MeasureTheory.exists_nontrivial_ergodic_and_not_ergodic`.
+
+## References
+
+* Jiyuan Tan, Jose Blanchet, Vasilis Syrgkanis, *Estimation of Treatment Effects in Extreme and
+  Unobserved Data*, arXiv:2506.14051 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

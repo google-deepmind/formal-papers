@@ -28,6 +28,11 @@ and the stationary polarized coloring obstruction from a slim $\kappa$-Kurepa tr
   `Order.IsKurepaTree.exists_almostDisjoint_functions`, `Cardinal.cofOmegaCardinals`,
   `Cardinal.IsWeaklyInaccessible.isStationary_cofOmegaCardinals`,
   `Order.IsSlimKurepaTree.exists_coloring_no_monochromatic_stationary`.
+
+## References
+
+* Shimon Garti, Saharon Shelah, *Aristotelian poetry*, arXiv:2109.04682 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -97,23 +102,24 @@ theorem isCofinalBranch_image_orderIso_iff (e : S ≃o T) (hS : IsSetTheoreticTr
 def cofinalBranchesEquivOfOrderIso (e : S ≃o T) (hS : IsSetTheoreticTree S)
     (hT : IsSetTheoreticTree T) (κ : Cardinal.{u}) :
     cofinalBranches hS κ ≃ cofinalBranches hT κ where
-  toFun b := ⟨e '' b.1, mem_cofinalBranches_iff.mpr
-    ((mem_cofinalBranches_iff.mp b.2).image_orderIso e hT)⟩
-  invFun c := ⟨e.symm '' c.1, mem_cofinalBranches_iff.mpr
-    ((mem_cofinalBranches_iff.mp c.2).image_orderIso e.symm hS)⟩
+  toFun b := ⟨e '' b.val, mem_cofinalBranches_iff.mpr
+    ((mem_cofinalBranches_iff.mp b.property).image_orderIso e hT)⟩
+  invFun c := ⟨e.symm '' c.val, mem_cofinalBranches_iff.mpr
+    ((mem_cofinalBranches_iff.mp c.property).image_orderIso e.symm hS)⟩
   left_inv b := Subtype.ext <| by
-    change e.symm '' (e '' b.1) = b.1; rw [Set.image_image]; simp [e.symm_apply_apply]
+    change e.symm '' (e '' b.val) = b.val; rw [Set.image_image]; simp [e.symm_apply_apply]
   right_inv c := Subtype.ext <| by
-    change e '' (e.symm '' c.1) = c.1; rw [Set.image_image]; simp [e.apply_symm_apply]
+    change e '' (e.symm '' c.val) = c.val; rw [Set.image_image]; simp [e.apply_symm_apply]
 
 @[simp, grind =] theorem cofinalBranchesEquivOfOrderIso_apply (e : S ≃o T)
     (hS : IsSetTheoreticTree S) (hT : IsSetTheoreticTree T) (κ : Cardinal.{u})
-    (b : cofinalBranches hS κ) : (cofinalBranchesEquivOfOrderIso e hS hT κ b).1 = e '' b.1 := rfl
+    (b : cofinalBranches hS κ) : (cofinalBranchesEquivOfOrderIso e hS hT κ b).val =
+        e '' b.val := rfl
 
 @[simp, grind =] theorem cofinalBranchesEquivOfOrderIso_symm_apply (e : S ≃o T)
     (hS : IsSetTheoreticTree S) (hT : IsSetTheoreticTree T) (κ : Cardinal.{u})
     (c : cofinalBranches hT κ) :
-    ((cofinalBranchesEquivOfOrderIso e hS hT κ).symm c).1 = e.symm '' c.1 := rfl
+    ((cofinalBranchesEquivOfOrderIso e hS hT κ).symm c).val = e.symm '' c.val := rfl
 
 /-- Order-isomorphic set-theoretic trees have the same cardinal number of cofinal branches. -/
 theorem mk_cofinalBranches_congr (e : S ≃o T) (hS : IsSetTheoreticTree S)
@@ -210,16 +216,16 @@ theorem IsCofinalBranch.eq_setOf_nodeAt (h : IsKappaTree κ T) {b : Set T}
 /-- On a $\kappa$-tree, every $\kappa$-cofinal branch `b` is order-isomorphic to `κ.ord.ToType`. -/
 noncomputable def IsCofinalBranch.orderIsoToType (h : IsKappaTree κ T) {b : Set T}
     (hb : IsCofinalBranch h.isSetTheoreticTree κ b) : κ.ord.ToType ≃o b :=
-  have hlt : ∀ x : b, treeHeight h.isSetTheoreticTree x.1 <
+  have hlt : ∀ x : b, treeHeight h.isSetTheoreticTree x.val <
       Ordinal.type (α := κ.ord.ToType) LT.lt :=
-    fun x ↦ (Ordinal.type_toType κ.ord).symm ▸ h.treeHeight_lt x.1
+    fun x ↦ (Ordinal.type_toType κ.ord).symm ▸ h.treeHeight_lt x.val
   { toFun := fun i ↦ ⟨hb.nodeAt (Ordinal.typein LT.lt i) (Ordinal.typein_lt_self i),
       hb.nodeAt_mem _ _⟩
-    invFun := fun x ↦ Ordinal.enum LT.lt ⟨treeHeight h.isSetTheoreticTree x.1, hlt x⟩
+    invFun := fun x ↦ Ordinal.enum LT.lt ⟨treeHeight h.isSetTheoreticTree x.val, hlt x⟩
     left_inv := fun i ↦ Ordinal.typein_injective LT.lt <| (Ordinal.typein_enum LT.lt _).trans
       (hb.treeHeight_nodeAt (Ordinal.typein LT.lt i) (Ordinal.typein_lt_self i))
     right_inv := fun x ↦ Subtype.ext
-      ((hb.eq_nodeAt_of_mem (Ordinal.typein_lt_self _) x.2
+      ((hb.eq_nodeAt_of_mem (Ordinal.typein_lt_self _) x.property
         (Ordinal.typein_enum LT.lt (hlt x)).symm).symm)
     map_rel_iff' := fun {i j} ↦
       (hb.nodeAt_le_nodeAt_iff (Ordinal.typein_lt_self i) (Ordinal.typein_lt_self j)).trans
@@ -415,14 +421,14 @@ theorem isSlimKurepaTree_iff_of_orderIso {S : Type u} [PartialOrder S] (e : S �
       have hB : IsKappaTree κ B := (isKappaTree_iff_of_orderIso f).mp hA
       refine ⟨hB, fun β hβ ↦ ?_, ?_⟩
       · refine (Cardinal.mk_congr {
-          toFun := fun y ↦ ⟨f.symm y.1, by
+          toFun := fun y ↦ ⟨f.symm y.val, by
             rw [mem_treeLevel_iff, ← treeHeight_orderIso_apply f hA.isSetTheoreticTree
-              hB.isSetTheoreticTree, f.apply_symm_apply]; exact mem_treeLevel_iff.mp y.2⟩
-          invFun := fun x ↦ ⟨f x.1, by
+              hB.isSetTheoreticTree, f.apply_symm_apply]; exact mem_treeLevel_iff.mp y.property⟩
+          invFun := fun x ↦ ⟨f x.val, by
             rw [mem_treeLevel_iff, treeHeight_orderIso_apply f hA.isSetTheoreticTree
-              hB.isSetTheoreticTree]; exact mem_treeLevel_iff.mp x.2⟩
-          left_inv := fun y ↦ Subtype.ext (f.apply_symm_apply y.1)
-          right_inv := fun x ↦ Subtype.ext (f.symm_apply_apply x.1) }).trans_le (hlev β hβ)
+              hB.isSetTheoreticTree]; exact mem_treeLevel_iff.mp x.property⟩
+          left_inv := fun y ↦ Subtype.ext (f.apply_symm_apply y.val)
+          right_inv := fun x ↦ Subtype.ext (f.symm_apply_apply x.val) }).trans_le (hlev β hβ)
       · rwa [← mk_cofinalBranches_congr f hA.isSetTheoreticTree hB.isSetTheoreticTree κ]
   exact ⟨fwd e, fwd e.symm⟩
 
@@ -546,13 +552,13 @@ noncomputable def cofinalBranchesEndExtensionTreeEquiv {κ : Cardinal.{u}} (hκ 
   have : NoMaxOrder κ.ord.ToType := Ordinal.isSuccPrelimit_type_lt_iff.mp hlim
   let branchSet (f : κ.ord.ToType → ULift.{u} Bool) :
       Set (EndExtensionTree κ.ord.ToType (ULift.{u} Bool)) :=
-    Set.range fun x : κ.ord.ToType ↦ ⟨x, fun i ↦ f i.1⟩
+    Set.range fun x : κ.ord.ToType ↦ ⟨x, fun i ↦ f i.val⟩
   have branchOf : ∀ f, IsCofinalBranch hT κ (branchSet f) := fun f ↦ by
     refine ⟨isTreeChain_iff.mpr ?_, fun α hα ↦ ?_⟩
     · rintro _ ⟨x, rfl⟩ _ ⟨y, rfl⟩ _
       exact (le_total x y).imp (fun hxy ↦ ⟨hxy, fun _ _ ↦ rfl⟩) (fun hyx ↦ ⟨hyx, fun _ _ ↦ rfl⟩)
     · have hα' : α < Ordinal.type (α := κ.ord.ToType) LT.lt := by rwa [Ordinal.type_toType]
-      exact ⟨⟨Ordinal.enum LT.lt ⟨α, hα'⟩, fun i ↦ f i.1⟩, Set.mem_range_self _, by
+      exact ⟨⟨Ordinal.enum LT.lt ⟨α, hα'⟩, fun i ↦ f i.val⟩, Set.mem_range_self _, by
         rw [mem_treeLevel_iff, treeHeight_endExtensionTree_lift, Ordinal.lift_id]
         exact Ordinal.typein_enum LT.lt hα'⟩
   have len_nodeAt : ∀ {b : Set _} (hb : IsCofinalBranch hT κ b)
@@ -565,7 +571,7 @@ noncomputable def cofinalBranchesEndExtensionTreeEquiv {κ : Cardinal.{u}} (hκ 
       rw [treeHeight_endExtensionTree_lift, Ordinal.lift_id]
       exact Ordinal.typein_lt_self s.len
   let inv : cofinalBranches hT κ → κ.ord.ToType → ULift.{u} Bool := fun b x ↦
-    let hb := mem_cofinalBranches_iff.mp b.2; let y := (exists_gt x).choose
+    let hb := mem_cofinalBranches_iff.mp b.property; let y := (exists_gt x).choose
     (hb.nodeAt (rk y) (Ordinal.typein_lt_self y)).val
       ⟨x, (len_nodeAt hb y).symm ▸ (exists_gt x).choose_spec⟩
   refine {
@@ -573,19 +579,19 @@ noncomputable def cofinalBranchesEndExtensionTreeEquiv {κ : Cardinal.{u}} (hκ 
     invFun := inv
     left_inv := fun f ↦ funext fun x ↦ by
       let y : κ.ord.ToType := (exists_gt x).choose
-      have hEq : (⟨y, fun i ↦ f i.1⟩ : EndExtensionTree κ.ord.ToType (ULift.{u} Bool)) =
+      have hEq : (⟨y, fun i ↦ f i.val⟩ : EndExtensionTree κ.ord.ToType (ULift.{u} Bool)) =
           (branchOf f).nodeAt (rk y) (Ordinal.typein_lt_self y) :=
         (branchOf f).eq_nodeAt_of_mem (Ordinal.typein_lt_self y) (Set.mem_range_self y)
           (by rw [treeHeight_endExtensionTree_lift, Ordinal.lift_id])
       exact EndExtensionTree.val_eq_of_le hEq.symm.le _
     right_inv := fun b ↦ Subtype.ext <| by
-      let hb := mem_cofinalBranches_iff.mp b.2; change branchSet (inv b) = b.1
+      let hb := mem_cofinalBranches_iff.mp b.property; change branchSet (inv b) = b.val
       have hnode_eq : ∀ (α : Ordinal.{u}) (hα : α < κ.ord),
           (branchOf (inv b)).nodeAt α hα = hb.nodeAt α hα := fun α hα ↦ by
         have hα' : α < Ordinal.type (α := κ.ord.ToType) LT.lt := by rwa [Ordinal.type_toType]
         let z : κ.ord.ToType := Ordinal.enum LT.lt ⟨α, hα'⟩
         have hz : rk z = α := Ordinal.typein_enum LT.lt hα'
-        have h1 : (⟨z, fun i ↦ inv b i.1⟩ : EndExtensionTree κ.ord.ToType (ULift.{u} Bool)) =
+        have h1 : (⟨z, fun i ↦ inv b i.val⟩ : EndExtensionTree κ.ord.ToType (ULift.{u} Bool)) =
             (branchOf (inv b)).nodeAt α hα :=
           (branchOf (inv b)).eq_nodeAt_of_mem hα (Set.mem_range_self z)
             (by rw [treeHeight_endExtensionTree_lift, Ordinal.lift_id]; exact hz)
@@ -647,14 +653,14 @@ theorem IsKappaTree.exists_mem_stationary_nodeAt_injective {κ : Cardinal.{u}} (
     {b : (Order.succ θ).ord.ToType → cofinalBranches h.isSetTheoreticTree κ}
     (hb : Function.Injective b) :
     ∃ y ∈ S, Function.Injective (fun i : (Order.succ θ).ord.ToType ↦
-      (mem_cofinalBranches_iff.mp (b i).2).nodeAt
+      (mem_cofinalBranches_iff.mp (b i).property).nodeAt
         (Ordinal.typein LT.lt y) (Ordinal.typein_lt_self y)) := by
   let I := (Order.succ θ).ord.ToType; let P := {p : I × I // p.1 ≠ p.2}
-  have hbi (i : I) := mem_cofinalBranches_iff.mp (b i).2
+  have hbi (i : I) := mem_cofinalBranches_iff.mp (b i).property
   have hdiv : ∀ p : P, ∃ β₀ < κ.ord, ∀ (β : Ordinal.{u}) (hβ : β < κ.ord), β₀ ≤ β →
-      (hbi p.1.1).nodeAt β hβ ≠ (hbi p.1.2).nodeAt β hβ := fun p ↦
-    IsCofinalBranch.exists_forall_nodeAt_ne_of_ne h (hbi p.1.1) (hbi p.1.2)
-      (fun hEq ↦ p.2 (hb (Subtype.ext hEq)))
+      (hbi p.val.1).nodeAt β hβ ≠ (hbi p.val.2).nodeAt β hβ := fun p ↦
+    IsCofinalBranch.exists_forall_nodeAt_ne_of_ne h (hbi p.val.1) (hbi p.val.2)
+      (fun hEq ↦ p.property (hb (Subtype.ext hEq)))
   choose β₀ hβ₀_lt hβ₀_ne using hdiv
   have hβ₀' : ∀ p : P, β₀ p < Ordinal.type (α := κ.ord.ToType) LT.lt :=
     fun p ↦ (Ordinal.type_toType κ.ord).symm ▸ hβ₀_lt p
@@ -728,8 +734,8 @@ theorem IsVerySlimKappaTree.mk_cofinalBranches_lt {κ : Cardinal.{u}} (hκ₀ : 
   obtain ⟨y, hyS, hy_inj⟩ :=
     h.isKappaTree.exists_mem_stationary_nodeAt_injective hκ₀ hκ hθ_succ_lt hS hb_inj
   let g : (Order.succ θ).ord.ToType → treeLevel hT (rk y) := fun i ↦
-    ⟨(mem_cofinalBranches_iff.mp (b i).2).nodeAt (rk y) (Ordinal.typein_lt_self y),
-      (mem_cofinalBranches_iff.mp (b i).2).nodeAt_mem_treeLevel _ _⟩
+    ⟨(mem_cofinalBranches_iff.mp (b i).property).nodeAt (rk y) (Ordinal.typein_lt_self y),
+      (mem_cofinalBranches_iff.mp (b i).property).nodeAt_mem_treeLevel _ _⟩
   have hg_inj : Function.Injective g := fun _ _ hij ↦ hy_inj (congrArg Subtype.val hij)
   exact (Order.lt_succ θ).not_ge <| (Cardinal.mk_ord_toType (Order.succ θ)).symm.trans_le
     ((Cardinal.mk_le_of_injective hg_inj).trans_eq (hθ_eq y hyS))
@@ -760,7 +766,7 @@ theorem IsKurepaTree.exists_almostDisjoint_functions {T : Type u} [PartialOrder 
   let hT := hK.isOmega1Tree.isSetTheoreticTree
   obtain ⟨⟨b, hb_inj⟩⟩ := (Cardinal.le_def _ _).mp
     ((Cardinal.mk_ord_toType (Cardinal.aleph.{u} 2)).trans_le hK.aleph_two_le_mk_cofinalBranches)
-  have hb (α) := mem_cofinalBranches_iff.mp (b α).2
+  have hb (α) := mem_cofinalBranches_iff.mp (b α).property
   have hcnt : ∀ j : (Cardinal.aleph.{u} 1).ord.ToType,
       ∃ g : treeLevel hT (Ordinal.typein LT.lt j) → ℕ, Function.Injective g := fun j ↦ by
     have : Countable (treeLevel hT (Ordinal.typein LT.lt j)) :=
@@ -947,29 +953,29 @@ theorem IsSlimKurepaTree.exists_coloring_no_monochromatic_stationary {κ : Cardi
     ∃ c : (Order.succ κ).ord.ToType → Cardinal.cofOmegaCardinals κ → ℕ,
       ¬ ∃ (A : Set (Order.succ κ).ord.ToType) (T_sub : Set κ.ord.ToType) (n : ℕ),
         typeLT A = κ.ord ∧ T_sub ⊆ Cardinal.cofOmegaCardinals κ ∧ IsStationary T_sub ∧
-        ∀ a ∈ A, ∀ b : Cardinal.cofOmegaCardinals κ, b.1 ∈ T_sub → c a b = n := by
+        ∀ a ∈ A, ∀ b : Cardinal.cofOmegaCardinals κ, b.val ∈ T_sub → c a b = n := by
   classical
   let X := κ.ord.ToType; let hT := hSK.isKappaTree.isSetTheoreticTree
   let rk := Ordinal.typein (α := X) LT.lt
   have := isRegularCardinalOrder_ord_toType hκ; have hcofX := aleph0_lt_cof_ord_toType hκ₀ hκ
   obtain ⟨⟨br, hbr_inj⟩⟩ := (Cardinal.le_def _ _).mp
     ((Cardinal.mk_ord_toType (Order.succ κ)).trans_le hSK.succ_le_mk_cofinalBranches)
-  have hbr (a) := mem_cofinalBranches_iff.mp (br a).2
+  have hbr (a) := mem_cofinalBranches_iff.mp (br a).property
   choose seq hseq_strict hseq_lub using fun b : Cardinal.cofOmegaCardinals κ ↦
-    Cardinal.mem_cofOmegaSet_iff.mp (Cardinal.mem_cofOmegaCardinals_iff.mp b.2).1
+    Cardinal.mem_cofOmegaSet_iff.mp (Cardinal.mem_cofOmegaCardinals_iff.mp b.property).1
   have hemb_ex : ∀ b : Cardinal.cofOmegaCardinals κ,
-      ∃ e : treeLevel hT (rk b.1) → Set.Iio b.1, Function.Injective e := fun b ↦ by
-    have hle : #(treeLevel hT (rk b.1)) ≤ #(Set.Iio b.1) :=
-      (hSK.mk_treeLevel_le (Ordinal.typein_lt_self b.1)).trans_eq
-        ((max_eq_left (Cardinal.aleph0_le_card_typein_of_mem_cofOmegaCardinals b.2)).trans
-          (Ordinal.card_typein (r := LT.lt) b.1))
+      ∃ e : treeLevel hT (rk b.val) → Set.Iio b.val, Function.Injective e := fun b ↦ by
+    have hle : #(treeLevel hT (rk b.val)) ≤ #(Set.Iio b.val) :=
+      (hSK.mk_treeLevel_le (Ordinal.typein_lt_self b.val)).trans_eq
+        ((max_eq_left (Cardinal.aleph0_le_card_typein_of_mem_cofOmegaCardinals b.property)).trans
+          (Ordinal.card_typein (r := LT.lt) b.val))
     obtain ⟨⟨e, he⟩⟩ := (Cardinal.le_def _ _).mp hle; exact ⟨e, he⟩
   choose emb hemb_inj using hemb_ex
-  have hidx_ex : ∀ (b : Cardinal.cofOmegaCardinals κ) (u : treeLevel hT (rk b.1)),
-      ∃ n : ℕ, (emb b u).1 < seq b n := fun b u ↦ by
-    obtain ⟨_, ⟨n, rfl⟩, hun, _⟩ := (hseq_lub b).exists_between (emb b u).2; exact ⟨n, hun⟩
+  have hidx_ex : ∀ (b : Cardinal.cofOmegaCardinals κ) (u : treeLevel hT (rk b.val)),
+      ∃ n : ℕ, (emb b u).val < seq b n := fun b u ↦ by
+    obtain ⟨_, ⟨n, rfl⟩, hun, _⟩ := (hseq_lub b).exists_between (emb b u).property; exact ⟨n, hun⟩
   choose idx hidx_lt using hidx_ex
-  refine ⟨fun a b ↦ idx b ⟨(hbr a).nodeAt (rk b.1) (Ordinal.typein_lt_self b.1),
+  refine ⟨fun a b ↦ idx b ⟨(hbr a).nodeAt (rk b.val) (Ordinal.typein_lt_self b.val),
     (hbr a).nodeAt_mem_treeLevel _ _⟩, ?_⟩
   rintro ⟨A, T_sub, n, hA_type, hT_sub, hT_stat, hmono⟩
   let g : X → X := fun y ↦ if hy : y ∈ T_sub then seq ⟨y, hT_sub hy⟩ n else y
@@ -998,7 +1004,7 @@ theorem IsSlimKurepaTree.exists_coloring_no_monochromatic_stationary {κ : Cardi
       Cardinal.card_ord]
     exact hθ_succ_lt.le
   obtain ⟨⟨φ, hφ_inj⟩⟩ := (Cardinal.le_def _ _).mp hA_card
-  have hcomp_inj : Function.Injective (fun i : (Order.succ θ).ord.ToType ↦ br (φ i).1) :=
+  have hcomp_inj : Function.Injective (fun i : (Order.succ θ).ord.ToType ↦ br (φ i).val) :=
     fun _ _ hij ↦ hφ_inj (Subtype.ext (hbr_inj hij))
   obtain ⟨y, ⟨hy_sub, hy_g⟩, hy_inj⟩ :=
     hSK.isKappaTree.exists_mem_stationary_nodeAt_injective hκ₀ hκ hθ_succ_lt hT₀ hcomp_inj
@@ -1006,14 +1012,14 @@ theorem IsSlimKurepaTree.exists_coloring_no_monochromatic_stationary {κ : Cardi
   have hseq_y : seq by_el n = z₀ := by
     rw [Set.mem_preimage, Set.mem_singleton_iff] at hy_g
     simpa only [g, hy_sub, ↓reduceDIte] using hy_g
-  let nodeOf (i : (Order.succ θ).ord.ToType) : treeLevel hT (rk by_el.1) :=
-    ⟨(hbr (φ i).1).nodeAt (rk by_el.1) (Ordinal.typein_lt_self by_el.1),
-      (hbr (φ i).1).nodeAt_mem_treeLevel _ _⟩
+  let nodeOf (i : (Order.succ θ).ord.ToType) : treeLevel hT (rk by_el.val) :=
+    ⟨(hbr (φ i).val).nodeAt (rk by_el.val) (Ordinal.typein_lt_self by_el.val),
+      (hbr (φ i).val).nodeAt_mem_treeLevel _ _⟩
   let ψ : (Order.succ θ).ord.ToType → Set.Iio z₀ := fun i ↦
-    ⟨(emb by_el (nodeOf i)).1, hseq_y ▸ hmono (φ i).1 (φ i).2 by_el hy_sub ▸
+    ⟨(emb by_el (nodeOf i)).val, hseq_y ▸ hmono (φ i).val (φ i).property by_el hy_sub ▸
       hidx_lt by_el (nodeOf i)⟩
   have hψ_inj : Function.Injective ψ := fun i j hij ↦ by
-    have hval : (ψ i).1 = (ψ j).1 := congrArg Subtype.val hij
+    have hval : (ψ i).val = (ψ j).val := congrArg Subtype.val hij
     exact hy_inj (congrArg Subtype.val (hemb_inj by_el (Subtype.ext hval)))
   exact (Order.lt_succ θ).not_ge
     ((Cardinal.mk_ord_toType (Order.succ θ)).symm.trans_le (Cardinal.mk_le_of_injective hψ_inj))
@@ -1033,7 +1039,7 @@ theorem IsSlimKurepaTree.exists_total_coloring_no_monochromatic_stationary {κ :
   refine ⟨fun a y ↦ if hy : y ∈ Cardinal.cofOmegaCardinals κ then c₀ a ⟨y, hy⟩ else 0, ?_⟩
   rintro ⟨A, T_sub, n, hA, hT_sub, hT_stat, hmono⟩
   exact hc₀ ⟨A, T_sub, n, hA, hT_sub, hT_stat, fun a ha b hb ↦ by
-    simpa only [b.2, ↓reduceDIte] using hmono a ha b.1 hb⟩
+    simpa only [b.property, ↓reduceDIte] using hmono a ha b.val hb⟩
 end SlimKurepaColoring
 end Order
 

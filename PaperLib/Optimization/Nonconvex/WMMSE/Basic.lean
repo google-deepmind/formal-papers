@@ -10,12 +10,17 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import PaperLib.Optimization.Nonconvex.MajorizationMinimization.Basic
 
 /-!
 # Complex MMSE and Rate-WMMSE Variational Duality
 
-Foundational scalar theory for the complex linear minimum mean-squared error (MMSE) equalizer and
-the variational weighted MMSE (WMMSE) reformulation of logarithmic achievable rates:
+Foundational scalar specialization to `ℂ` for the linear minimum mean-squared error (MMSE)
+equalizer and the variational weighted MMSE (WMMSE) reformulation of logarithmic achievable rates,
+factored onto the `RCLike`-polymorphic `PaperLib.Optimization.mmseAffine`,
+`PaperLib.Optimization.mmseOptEqualizer`, `PaperLib.Optimization.mmseMin`,
+`PaperLib.Optimization.wmseNat`, and `PaperLib.Optimization.wmseLogb` carriers in
+`PaperLib.Optimization.Nonconvex.MajorizationMinimization.Basic`:
 
 1. **Complex scalar MSE and completion of squares**: `PaperLib.Optimization.complexMSE` and its
    exact quadratic completion `PaperLib.Optimization.complexMSE_eq_completion` around the
@@ -62,6 +67,12 @@ the variational weighted MMSE (WMMSE) reformulation of logarithmic achievable ra
   `PaperLib.Optimization.bitWMSE_eq_iff`.
 * `PaperLib.Optimization.bitWMSE_rate_duality`, `PaperLib.Optimization.bitWMSE_rate_duality_eq`,
   `PaperLib.Optimization.bitWMSE_rate_duality_eq_iff`.
+
+## References
+
+* Bojiang Li, Wen Chen, Zhendong Li, Qingqing Wu, Nan Cheng, et al., *Robust Weighted Sum-Rate
+  Maximization for Transmissive RIS Transmitter Enabled RSMA Networks*, arXiv:2307.12307 (2023)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -76,25 +87,26 @@ section ComplexMSE
 
 /-- Complex scalar mean-squared error `|g|² T - 2 Re(g h) + 1` for total received power `T : ℝ`,
 channel coefficient `h : ℂ`, and linear equalizer `g : ℂ`. -/
-def complexMSE (T : ℝ) (h g : ℂ) : ℝ :=
-  Complex.normSq g * T - 2 * (g * h).re + 1
+noncomputable def complexMSE (T : ℝ) (h g : ℂ) : ℝ :=
+  mmseAffine T h g
 
 /-- Definitional unfolding of `PaperLib.Optimization.complexMSE`. -/
 theorem complexMSE_def (T : ℝ) (h g : ℂ) :
-    complexMSE T h g = Complex.normSq g * T - 2 * (g * h).re + 1 := by rfl
+    complexMSE T h g = Complex.normSq g * T - 2 * (g * h).re + 1 := by
+  rw [complexMSE, mmseAffine_def, Complex.normSq_eq_norm_sq, RCLike.re_eq_complex_re]
 
 /-- When the channel coefficient `h` vanishes, `complexMSE T 0 g` reduces to
 `Complex.normSq g * T + 1`. -/
 @[simp]
 theorem complexMSE_zero_right (T : ℝ) (g : ℂ) :
     complexMSE T 0 g = Complex.normSq g * T + 1 := by
-  simp [complexMSE_def]
+  rw [complexMSE, mmseAffine_zero_channel, Complex.normSq_eq_norm_sq]
 
 /-- When the equalizer `g` vanishes, `complexMSE T h 0` equals `1`. -/
 @[simp]
 theorem complexMSE_zero_eq (T : ℝ) (h : ℂ) :
-    complexMSE T h 0 = 1 := by
-  simp [complexMSE_def]
+    complexMSE T h 0 = 1 :=
+  mmseAffine_zero_right T h
 
 /-- Completion of squares for `PaperLib.Optimization.complexMSE`: when `Complex.normSq h = S` and
 `S + I ≠ 0`, `complexMSE (S + I) h g` splits into `(S + I) * |g - h* / (S + I)|² + I / (S + I)`. -/
@@ -102,14 +114,9 @@ theorem complexMSE_eq_completion {S I : ℝ} {h g : ℂ}
     (hS : Complex.normSq h = S) (hSI : S + I ≠ 0) :
     complexMSE (S + I) h g =
       (S + I) * Complex.normSq (g - star h / (S + I)) + I / (S + I) := by
-  have hS_re : h.re * h.re + h.im * h.im = S := by
-    simpa [Complex.normSq_apply] using hS
-  rw [complexMSE_def, ← Complex.ofReal_add, Complex.star_def]
-  simp only [Complex.normSq_apply, Complex.sub_re, Complex.sub_im, Complex.mul_re,
-    Complex.div_ofReal_re, Complex.div_ofReal_im, Complex.conj_re, Complex.conj_im]
-  field_simp [hSI]
-  rw [← hS_re]
-  ring
+  rw [complexMSE, mmseAffine_eq_mmseMin_add hSI h g, mmseMin_def, mmseOptEqualizer_def,
+    ← Complex.normSq_eq_norm_sq, hS, add_sub_cancel_left, ← Complex.normSq_eq_norm_sq, add_comm]
+  simp
 
 end ComplexMSE
 
@@ -120,17 +127,18 @@ section MMSEEqualizer
 /-- Scalar complex linear MMSE equalizer `h* / T` for channel coefficient `h : ℂ` and total
 received power `T : ℝ`. -/
 noncomputable def mmseEqualizer (T : ℝ) (h : ℂ) : ℂ :=
-  star h / T
+  mmseOptEqualizer T h
 
 /-- Definitional unfolding of `PaperLib.Optimization.mmseEqualizer`. -/
 theorem mmseEqualizer_def (T : ℝ) (h : ℂ) :
-    mmseEqualizer T h = star h / T := by rfl
+    mmseEqualizer T h = star h / T :=
+  mmseOptEqualizer_def T h
 
 /-- The MMSE equalizer vanishes when the channel coefficient `h` is zero. -/
 @[simp]
 theorem mmseEqualizer_zero (T : ℝ) :
-    mmseEqualizer T 0 = 0 := by
-  simp [mmseEqualizer_def]
+    mmseEqualizer T 0 = 0 :=
+  mmseOptEqualizer_zero_right T
 
 /-- Value of `PaperLib.Optimization.complexMSE` at the MMSE equalizer: when
 `Complex.normSq h = S` and `S + I ≠ 0`,
@@ -138,16 +146,17 @@ theorem mmseEqualizer_zero (T : ℝ) :
 theorem complexMSE_mmseEqualizer {S I : ℝ} {h : ℂ}
     (hS : Complex.normSq h = S) (hSI : S + I ≠ 0) :
     complexMSE (S + I) h (mmseEqualizer (S + I) h) = I / (S + I) := by
-  rw [complexMSE_eq_completion hS hSI, mmseEqualizer_def, ← Complex.ofReal_add, sub_self,
-    Complex.normSq_zero, mul_zero, zero_add]
+  rw [complexMSE, mmseEqualizer, mmseAffine_mmseOptEqualizer hSI h, mmseMin_def,
+    ← Complex.normSq_eq_norm_sq, hS, add_sub_cancel_left]
 
 /-- Global optimality of `PaperLib.Optimization.mmseEqualizer` under positive total power
 `0 < S + I`. -/
 theorem complexMSE_mmseEqualizer_le {S I : ℝ} {h g : ℂ}
     (hS : Complex.normSq h = S) (hSI : 0 < S + I) :
     complexMSE (S + I) h (mmseEqualizer (S + I) h) ≤ complexMSE (S + I) h g := by
-  rw [complexMSE_mmseEqualizer hS hSI.ne', complexMSE_eq_completion hS hSI.ne']
-  exact le_add_of_nonneg_left (mul_nonneg hSI.le (Complex.normSq_nonneg _))
+  let _ := hS
+  rw [complexMSE, complexMSE, mmseEqualizer, mmseAffine_mmseOptEqualizer hSI.ne' h]
+  exact mmseMin_le_mmseAffine hSI h g
 
 /-- Global optimality of `PaperLib.Optimization.mmseEqualizer` under nonnegative
 interference-plus-noise power `0 ≤ I` (including the zero-power boundary `S = 0, I = 0`). -/
@@ -156,8 +165,7 @@ theorem complexMSE_mmseEqualizer_le_of_nonneg {S I : ℝ} {h g : ℂ}
     complexMSE (S + I) h (mmseEqualizer (S + I) h) ≤ complexMSE (S + I) h g := by
   have hS0 : 0 ≤ S := hS ▸ Complex.normSq_nonneg h
   rcases eq_or_lt_of_le (add_nonneg hS0 hI) with h0 | hpos
-  · have hS_eq : S = 0 := by linarith
-    have hh : h = 0 := Complex.normSq_eq_zero.mp (hS.trans hS_eq)
+  · have hh : h = 0 := Complex.normSq_eq_zero.mp (hS.trans (by linarith))
     subst hh
     simp [← h0]
   · exact complexMSE_mmseEqualizer_le hS hpos
@@ -176,9 +184,9 @@ theorem complexMSE_mmseEqualizer_eq_iff {S I : ℝ} {h g : ℂ}
     (hS : Complex.normSq h = S) (hSI : 0 < S + I) :
     complexMSE (S + I) h g = complexMSE (S + I) h (mmseEqualizer (S + I) h) ↔
       g = mmseEqualizer (S + I) h := by
-  rw [complexMSE_eq_completion hS hSI.ne', complexMSE_mmseEqualizer hS hSI.ne',
-    add_eq_right, mul_eq_zero, or_iff_right hSI.ne', Complex.normSq_eq_zero,
-    sub_eq_zero, mmseEqualizer_def, Complex.ofReal_add]
+  let _ := hS
+  rw [complexMSE, complexMSE, mmseEqualizer, mmseAffine_mmseOptEqualizer hSI.ne' h]
+  exact mmseAffine_eq_mmseMin_iff hSI h g
 
 /-- Strict suboptimality of the unconjugated equalizer `h / (S + I)` whenever `h.im ≠ 0`,
 `Complex.normSq h = S`, `0 ≤ S`, and `0 < I`. -/
@@ -258,61 +266,42 @@ section RateWMMSE
 
 /-- Natural-logarithm (nat-unit) weighted MSE variational functional `ω * ε - Real.log ω`. -/
 noncomputable def natWMSE (ω ε : ℝ) : ℝ :=
-  ω * ε - Real.log ω
+  wmseNat ω ε
 
 /-- Definitional unfolding of `PaperLib.Optimization.natWMSE`. -/
 theorem natWMSE_def (ω ε : ℝ) :
-    natWMSE ω ε = ω * ε - Real.log ω := by rfl
+    natWMSE ω ε = ω * ε - Real.log ω :=
+  wmseNat_def ω ε
 
 /-- Sharp variational lower bound for `PaperLib.Optimization.natWMSE`: for `0 < ω` and `0 < ε`,
 `1 + Real.log ε ≤ natWMSE ω ε`. -/
 theorem natWMSE_ge_one_add_log {ω ε : ℝ} (hω : 0 < ω) (hε : 0 < ε) :
-    1 + Real.log ε ≤ natWMSE ω ε := by
-  have hle : Real.log (ω * ε) ≤ ω * ε - 1 := Real.log_le_sub_one_of_pos (mul_pos hω hε)
-  rw [Real.log_mul hω.ne' hε.ne'] at hle
-  rw [natWMSE_def]
-  linarith
+    1 + Real.log ε ≤ natWMSE ω ε :=
+  one_add_log_le_wmseNat hω hε
 
 /-- Attainment of the variational bound for `PaperLib.Optimization.natWMSE` at `ω = ε⁻¹`
 (`ε ≠ 0`). -/
 theorem natWMSE_inv_eq {ε : ℝ} (hε : ε ≠ 0) :
     natWMSE ε⁻¹ ε = 1 + Real.log ε := by
-  rw [natWMSE_def, inv_mul_cancel₀ hε, Real.log_inv]
+  rw [natWMSE, wmseNat_def, inv_mul_cancel₀ hε, Real.log_inv]
   ring
 
 /-- Equality characterization for `PaperLib.Optimization.natWMSE` (`0 < ω`, `0 < ε`):
 `natWMSE ω ε = 1 + Real.log ε` if and only if `ω = ε⁻¹`. -/
 theorem natWMSE_eq_iff {ω ε : ℝ} (hω : 0 < ω) (hε : 0 < ε) :
-    natWMSE ω ε = 1 + Real.log ε ↔ ω = ε⁻¹ := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ natWMSE_inv_eq hε.ne'⟩
-  have hlog : Real.log (ω * ε) = ω * ε - 1 := by
-    rw [Real.log_mul hω.ne' hε.ne']
-    rw [natWMSE_def] at h
-    linarith
-  have hone : ω * ε = 1 := by
-    by_contra hne
-    have hpos : 0 < ω * ε := mul_pos hω hε
-    have hlt := Real.add_one_lt_exp (Real.log_ne_zero_of_pos_of_ne_one hpos hne)
-    rw [Real.exp_log hpos] at hlt
-    linarith
-  exact eq_inv_of_mul_eq_one_left hone
+    natWMSE ω ε = 1 + Real.log ε ↔ ω = ε⁻¹ :=
+  wmseNat_eq_one_add_log_iff hω hε
 
 /-- Base-2 (bit-unit) weighted MSE variational functional
 `(ω * ε - 1) / Real.log 2 - Real.logb 2 ω + 1`. -/
 noncomputable def bitWMSE (ω ε : ℝ) : ℝ :=
-  (ω * ε - 1) / Real.log 2 - Real.logb 2 ω + 1
+  wmseLogb 2 ω (ε / Real.log 2) + (1 - (Real.log 2)⁻¹)
 
 /-- Definitional unfolding of `PaperLib.Optimization.bitWMSE`. -/
 theorem bitWMSE_def (ω ε : ℝ) :
-    bitWMSE ω ε = (ω * ε - 1) / Real.log 2 - Real.logb 2 ω + 1 := by rfl
-
-private lemma log_two_pos : 0 < Real.log 2 :=
-  Real.log_pos (by norm_num)
-
-private lemma bitWMSE_eq_natWMSE_div (ω ε : ℝ) :
-    bitWMSE ω ε = (natWMSE ω ε - 1 - Real.log ε) / Real.log 2 + 1 + Real.logb 2 ε := by
-  rw [bitWMSE_def, natWMSE_def, Real.logb, Real.logb]
-  have h2 : Real.log 2 ≠ 0 := log_two_pos.ne'
+    bitWMSE ω ε = (ω * ε - 1) / Real.log 2 - Real.logb 2 ω + 1 := by
+  rw [bitWMSE, wmseLogb_def]
+  have h2 : Real.log 2 ≠ 0 := (Real.log_pos one_lt_two).ne'
   field_simp [h2]
   ring
 
@@ -320,36 +309,30 @@ private lemma bitWMSE_eq_natWMSE_div (ω ε : ℝ) :
 `1 + Real.logb 2 ε ≤ bitWMSE ω ε`. -/
 theorem bitWMSE_ge_one_add_logb {ω ε : ℝ} (hω : 0 < ω) (hε : 0 < ε) :
     1 + Real.logb 2 ε ≤ bitWMSE ω ε := by
-  rw [bitWMSE_eq_natWMSE_div]
-  have hnat : 0 ≤ (natWMSE ω ε - 1 - Real.log ε) / Real.log 2 :=
-    div_nonneg (by linarith [natWMSE_ge_one_add_log hω hε]) log_two_pos.le
+  have h2 : 0 < Real.log 2 := Real.log_pos one_lt_two
+  have h := inv_log_add_logb_le_wmseLogb one_lt_two hω (div_pos hε h2)
+  rw [Real.logb_div hε.ne' h2.ne'] at h
+  rw [bitWMSE]
   linarith
 
 /-- Attainment of the variational bound for `PaperLib.Optimization.bitWMSE` at `ω = ε⁻¹`
 (`ε ≠ 0`). -/
 theorem bitWMSE_inv_eq {ε : ℝ} (hε : ε ≠ 0) :
     bitWMSE ε⁻¹ ε = 1 + Real.logb 2 ε := by
-  rw [bitWMSE_def, inv_mul_cancel₀ hε, sub_self, zero_div, zero_sub, Real.logb_inv]
+  rw [bitWMSE, wmseLogb_def, Real.logb_inv]
+  have h2 : Real.log 2 ≠ 0 := (Real.log_pos one_lt_two).ne'
+  field_simp [hε, h2]
   ring
 
 /-- Equality characterization for `PaperLib.Optimization.bitWMSE` (`0 < ω`, `0 < ε`):
 `bitWMSE ω ε = 1 + Real.logb 2 ε` if and only if `ω = ε⁻¹`. -/
 theorem bitWMSE_eq_iff {ω ε : ℝ} (hω : 0 < ω) (hε : 0 < ε) :
     bitWMSE ω ε = 1 + Real.logb 2 ε ↔ ω = ε⁻¹ := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ bitWMSE_inv_eq hε.ne'⟩
-  rw [bitWMSE_eq_natWMSE_div] at h
-  have hdiv : (natWMSE ω ε - 1 - Real.log ε) / Real.log 2 = 0 := by linarith
-  have hsub : natWMSE ω ε - 1 - Real.log ε = 0 :=
-    (div_eq_zero_iff.mp hdiv).resolve_right log_two_pos.ne'
-  exact (natWMSE_eq_iff hω hε).mp (by linarith)
-
-private lemma one_add_logb_mmse_eq {S I : ℝ} (hS0 : 0 ≤ S) (hI0 : 0 < I) :
-    1 + Real.logb 2 (I / (S + I)) = 1 - Real.logb 2 (1 + S / I) := by
-  have hSI : 0 < S + I := add_pos_of_nonneg_of_pos hS0 hI0
-  have hinv : I / (S + I) = (1 + S / I)⁻¹ := by
-    field_simp [hI0.ne', hSI.ne']
-    ring
-  rw [hinv, Real.logb_inv, sub_eq_add_neg]
+  have h2 : 0 < Real.log 2 := Real.log_pos one_lt_two
+  have hiff := wmseLogb_eq_min_iff one_lt_two hω (div_pos hε h2)
+  rw [Real.logb_div hε.ne' h2.ne', div_mul_cancel₀ _ h2.ne'] at hiff
+  rw [bitWMSE, ← hiff]
+  constructor <;> intro h <;> linarith
 
 /-- Joint rate-WMMSE variational duality: for `0 ≤ S`, `0 < I`, `Complex.normSq h = S`,
 `0 < ω`, and any `g : ℂ`, `1 - Real.logb 2 (1 + S / I) ≤ bitWMSE ω (complexMSE (S + I) h g)`. -/
@@ -357,16 +340,21 @@ theorem bitWMSE_rate_duality {S I ω : ℝ} {h : ℂ} (hS0 : 0 ≤ S) (hI0 : 0 <
     (hS : Complex.normSq h = S) (hω : 0 < ω) (g : ℂ) :
     1 - Real.logb 2 (1 + S / I) ≤ bitWMSE ω (complexMSE (S + I) h g) := by
   have hSI : 0 < S + I := add_pos_of_nonneg_of_pos hS0 hI0
-  have hmmse_pos : 0 < I / (S + I) := div_pos hI0 hSI
-  have hmse_le : I / (S + I) ≤ complexMSE (S + I) h g := by
-    rw [← complexMSE_mmseEqualizer hS hSI.ne']
-    exact complexMSE_mmseEqualizer_le hS hSI
+  have hnorm : ‖h‖ ^ 2 = S := by simpa [Complex.normSq_eq_norm_sq] using hS
+  have hmmse_pos : 0 < mmseMin (S + I) h :=
+    mmseMin_pos_of_normSq_lt (by linarith : ‖h‖ ^ 2 < S + I)
+  have hmse_le : mmseMin (S + I) h ≤ complexMSE (S + I) h g :=
+    mmseMin_le_mmseAffine hSI h g
   have hmse_pos : 0 < complexMSE (S + I) h g := lt_of_lt_of_le hmmse_pos hmse_le
-  have hlog : Real.logb 2 (I / (S + I)) ≤ Real.logb 2 (complexMSE (S + I) h g) := by
+  have h2 : 0 < Real.log 2 := Real.log_pos one_lt_two
+  have hlog : Real.logb 2 (mmseMin (S + I) h) ≤ Real.logb 2 (complexMSE (S + I) h g) := by
     rw [Real.logb, Real.logb]
-    exact div_le_div_of_nonneg_right (Real.log_le_log hmmse_pos hmse_le) log_two_pos.le
+    exact div_le_div_of_nonneg_right (Real.log_le_log hmmse_pos hmse_le) h2.le
+  have hrate : Real.logb 2 (mmseMin (S + I) h) = -Real.logb 2 (1 + S / I) := by
+    have hr := logb_one_add_sinr_eq_neg_logb_mmseMin one_lt_two h hI0
+    rw [hnorm] at hr
+    linarith
   have hbit := bitWMSE_ge_one_add_logb hω hmse_pos
-  rw [← one_add_logb_mmse_eq hS0 hI0]
   linarith
 
 /-- Equality attainment in `PaperLib.Optimization.bitWMSE_rate_duality` at the optimal weight
@@ -376,11 +364,21 @@ theorem bitWMSE_rate_duality_eq {S I : ℝ} {h : ℂ} (hS0 : 0 ≤ S) (hI0 : 0 <
     bitWMSE ((S + I) / I) (complexMSE (S + I) h (mmseEqualizer (S + I) h)) =
       1 - Real.logb 2 (1 + S / I) := by
   have hSI : 0 < S + I := add_pos_of_nonneg_of_pos hS0 hI0
-  have hmmse_ne : (I / (S + I)) ≠ 0 := (div_pos hI0 hSI).ne'
-  rw [complexMSE_mmseEqualizer hS hSI.ne']
-  have hinv : (S + I) / I = (I / (S + I))⁻¹ := by
-    field_simp [hI0.ne', hSI.ne']
-  rw [hinv, bitWMSE_inv_eq hmmse_ne, one_add_logb_mmse_eq hS0 hI0]
+  have hnorm : ‖h‖ ^ 2 = S := by simpa [Complex.normSq_eq_norm_sq] using hS
+  have hmmse_eq : mmseMin (S + I) h = I / (S + I) := by
+    rw [← hnorm, mmseMin_add_normSq_eq]
+  have hmmse_ne : mmseMin (S + I) h ≠ 0 := by
+    rw [hmmse_eq]
+    exact (div_pos hI0 hSI).ne'
+  have hinv : (S + I) / I = (mmseMin (S + I) h)⁻¹ := by
+    rw [hmmse_eq, inv_div]
+  have hrate : Real.logb 2 (mmseMin (S + I) h) = -Real.logb 2 (1 + S / I) := by
+    have hr := logb_one_add_sinr_eq_neg_logb_mmseMin one_lt_two h hI0
+    rw [hnorm] at hr
+    linarith
+  rw [complexMSE, mmseEqualizer, mmseAffine_mmseOptEqualizer hSI.ne' h, hinv,
+    bitWMSE_inv_eq hmmse_ne, hrate]
+  ring
 
 /-- Joint uniqueness of the saddle point in `PaperLib.Optimization.bitWMSE_rate_duality`:
 `bitWMSE ω (complexMSE (S + I) h g) = 1 - Real.logb 2 (1 + S / I)` if and only if
@@ -391,32 +389,36 @@ theorem bitWMSE_rate_duality_eq_iff {S I ω : ℝ} {h : ℂ} (hS0 : 0 ≤ S) (hI
       ω = (S + I) / I ∧ g = mmseEqualizer (S + I) h := by
   refine ⟨fun heq ↦ ?_, fun ⟨h1, h2⟩ ↦ h1 ▸ h2 ▸ bitWMSE_rate_duality_eq hS0 hI0 hS⟩
   have hSI : 0 < S + I := add_pos_of_nonneg_of_pos hS0 hI0
-  have hmmse_pos : 0 < I / (S + I) := div_pos hI0 hSI
-  have hmse_le : I / (S + I) ≤ complexMSE (S + I) h g := by
-    rw [← complexMSE_mmseEqualizer hS hSI.ne']
-    exact complexMSE_mmseEqualizer_le hS hSI
+  have hnorm : ‖h‖ ^ 2 = S := by simpa [Complex.normSq_eq_norm_sq] using hS
+  have hmmse_eq : mmseMin (S + I) h = I / (S + I) := by
+    rw [← hnorm, mmseMin_add_normSq_eq]
+  have hmmse_pos : 0 < mmseMin (S + I) h :=
+    mmseMin_pos_of_normSq_lt (by linarith : ‖h‖ ^ 2 < S + I)
+  have hmse_le : mmseMin (S + I) h ≤ complexMSE (S + I) h g :=
+    mmseMin_le_mmseAffine hSI h g
   have hmse_pos : 0 < complexMSE (S + I) h g := lt_of_lt_of_le hmmse_pos hmse_le
-  have hlog_le : Real.logb 2 (I / (S + I)) ≤ Real.logb 2 (complexMSE (S + I) h g) := by
+  have h2 : 0 < Real.log 2 := Real.log_pos one_lt_two
+  have hlog_le : Real.logb 2 (mmseMin (S + I) h) ≤ Real.logb 2 (complexMSE (S + I) h g) := by
     rw [Real.logb, Real.logb]
-    exact div_le_div_of_nonneg_right (Real.log_le_log hmmse_pos hmse_le) log_two_pos.le
+    exact div_le_div_of_nonneg_right (Real.log_le_log hmmse_pos hmse_le) h2.le
+  have hrate : Real.logb 2 (mmseMin (S + I) h) = -Real.logb 2 (1 + S / I) := by
+    have hr := logb_one_add_sinr_eq_neg_logb_mmseMin one_lt_two h hI0
+    rw [hnorm] at hr
+    linarith
   have hbit := bitWMSE_ge_one_add_logb hω hmse_pos
-  rw [← one_add_logb_mmse_eq hS0 hI0] at heq
-  have hmse_eq : complexMSE (S + I) h g = I / (S + I) := by
-    have hlog_eq : Real.log (I / (S + I)) = Real.log (complexMSE (S + I) h g) := by
-      have hlogb_eq : Real.logb 2 (I / (S + I)) = Real.logb 2 (complexMSE (S + I) h g) := by
-        linarith
-      rw [Real.logb, Real.logb] at hlogb_eq
-      exact (div_left_inj₀ log_two_pos.ne').mp hlogb_eq
+  have hmse_eq : complexMSE (S + I) h g = mmseMin (S + I) h := by
+    have hlogb_eq : Real.logb 2 (mmseMin (S + I) h) = Real.logb 2 (complexMSE (S + I) h g) := by
+      linarith
+    rw [Real.logb, Real.logb] at hlogb_eq
+    have hlog_eq := (div_left_inj₀ h2.ne').mp hlogb_eq
     exact (Real.log_injOn_pos hmmse_pos hmse_pos hlog_eq).symm
   have hg : g = mmseEqualizer (S + I) h :=
-    (complexMSE_mmseEqualizer_eq_iff hS hSI).mp
-      (hmse_eq.trans (complexMSE_mmseEqualizer hS hSI.ne').symm)
+    (mmseAffine_eq_mmseMin_iff hSI h g).mp hmse_eq
   have hω_eq : ω = (S + I) / I := by
     have hbit_eq : bitWMSE ω (complexMSE (S + I) h g) =
         1 + Real.logb 2 (complexMSE (S + I) h g) := by
       linarith
-    rw [(bitWMSE_eq_iff hω hmse_pos).mp hbit_eq, hmse_eq]
-    field_simp [hI0.ne', hSI.ne']
+    rw [(bitWMSE_eq_iff hω hmse_pos).mp hbit_eq, hmse_eq, hmmse_eq, inv_div]
   exact ⟨hω_eq, hg⟩
 
 end RateWMMSE

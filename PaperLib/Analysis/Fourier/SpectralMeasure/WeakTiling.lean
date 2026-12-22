@@ -36,6 +36,11 @@ witnesses (`[0, 1)^d`, `∅`, `{x}`, and `[0, 1) ∪ [2, 4)`).
   `MeasureTheory.not_weaklyTilesComplement_empty`,
   `MeasureTheory.not_weaklyTilesComplement_singleton`,
   `MeasureTheory.not_weaklyTilesComplementReal_gappedSlab`
+
+## References
+
+* Aditya Ramabadran, Johannes van Vliet, *Spectrality of Product Sets with a Perturbed Interval
+  Factor*, arXiv:2508.15159 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -382,7 +387,7 @@ theorem WeaklyTilesComplement.volume_pos {d : ℕ} {Ω : Set (EuclideanSpace ℝ
     (h : WeaklyTilesComplement Ω) : 0 < volume Ω := by
   obtain ⟨μ, hmeas, hfin, hae⟩ := h
   by_contra hle
-  have hvol0 : volume Ω = 0 := le_zero_iff.mp (not_lt.mp hle)
+  have hvol0 : volume Ω = 0 := nonpos_iff_eq_zero.mp (not_lt.mp hle)
   have hc_univ : Ωᶜ =ᵐ[volume] Set.univ :=
     ae_eq_set.mpr ⟨by simp, by simpa [Set.sdiff_eq_compl_inter] using hvol0⟩
   have hbot : ∀ᵐ x ∂(volume : Measure (EuclideanSpace ℝ (Fin d))), False := by
@@ -474,7 +479,7 @@ theorem isSpectralPair_of_tilesAtLevelAE_zLattice {d : ℕ}
     filter_upwards [htile] with y ⟨hsumm, hsum⟩
     let eneg : (Fin d → ℤ) ≃ Set.range (zLatticeVec (d := d)) :=
       (Equiv.neg (Fin d → ℤ)).trans e
-    have hfun : (fun m : Fin d → ℤ ↦ Ω.indicator 1 (y - (eneg m).1)) =
+    have hfun : (fun m : Fin d → ℤ ↦ Ω.indicator 1 (y - (eneg m).val)) =
         fun m : Fin d → ℤ ↦ if y + zLatticeVec m ∈ Ω then (1 : ℝ) else 0 := funext fun m ↦ by
       change Ω.indicator 1 (y - zLatticeVec (-m)) = _
       rw [zLatticeVec_neg, sub_neg_eq_add]
@@ -523,7 +528,7 @@ theorem isSpectralPair_of_tilesAtLevelAE_zLattice {d : ℕ}
     have h1 : ⟪b (e k), PLp⟫_ℂ = ∫ y in unitCubeIco d, ∑' m : Fin d → ℤ, F (y + zLatticeVec m) := by
       rw [hb (e k), L2.inner_def]
       refine integral_congr_ae ?_
-      filter_upwards [expCharLp_ae_eq ν (e k).1, hP_memLp.coeFn_toLp] with y hy1 hy2
+      filter_upwards [expCharLp_ae_eq ν (e k).val, hP_memLp.coeFn_toLp] with y hy1 hy2
       rw [hy1, hy2, RCLike.inner_apply, ← Complex.star_def, star_expChar, mul_comm]
       dsimp only [P]; rw [← tsum_mul_left]
       refine tsum_congr fun m ↦ ?_
@@ -581,7 +586,7 @@ theorem isSpectralPair_of_tilesAtLevelAE_zLattice {d : ℕ}
     rwa [hPLp_norm, eq_comm] at hn
   simp only [Complex.reCLM_apply, hterm, hnorm_inner] at hparseval
   have hsum_neg : (∑' l : Set.range (zLatticeVec (d := d)),
-      ‖fourierMeasure (volume.restrict Ω) (ξ + l.1)‖ ^ 2) =
+      ‖fourierMeasure (volume.restrict Ω) (ξ + l.val)‖ ^ 2) =
       ∑' k : Fin d → ℤ, ‖⟪b (e k), PLp⟫_ℂ‖ ^ 2 := by
     let eneg : (Fin d → ℤ) ≃ Set.range (zLatticeVec (d := d)) := (Equiv.neg (Fin d → ℤ)).trans e
     rw [← eneg.tsum_eq]
@@ -615,7 +620,7 @@ theorem isSpectralPair_of_isAddFundamentalDomain_zLattice {d : ℕ}
     have hOver_ae : ∀ᵐ x ∂volume, x ∉ Over := ae_iff.mpr (by simpa using hOver)
     filter_upwards [hfund.ae_covers, hOver_ae] with x ⟨⟨_, m₀, hm₀⟩, hx₀⟩ hnot
     have hx₀_add : zLatticeVec m₀ + x ∈ Ω := by simpa [← hm₀] using hx₀
-    have huniq : ∀ s : Set.range (zLatticeVec (d := d)), x - s.1 ∈ Ω → s = e (-m₀) := by
+    have huniq : ∀ s : Set.range (zLatticeVec (d := d)), x - s.val ∈ Ω → s = e (-m₀) := by
       rintro ⟨_, m, rfl⟩ hm; by_contra hne
       have hne_m : m₀ ≠ -m := fun heq ↦
         hne (Subtype.ext (congrArg zLatticeVec (neg_eq_iff_eq_neg.mpr heq).symm))
@@ -625,7 +630,7 @@ theorem isSpectralPair_of_isAddFundamentalDomain_zLattice {d : ℕ}
           add_comm] using hm⟩⟩⟩)
     refine ⟨summable_of_ne_finset_zero (s := {e (-m₀)}) fun s hs ↦
       Set.indicator_of_notMem (fun hm ↦ hs (Finset.mem_singleton.mpr (huniq s hm))) _, ?_⟩
-    have hx₀' : x - (e (-m₀)).1 ∈ Ω := by
+    have hx₀' : x - (e (-m₀)).val ∈ Ω := by
       change x - zLatticeVec (-m₀) ∈ Ω; rwa [zLatticeVec_neg, sub_neg_eq_add, add_comm]
     rw [tsum_eq_single (e (-m₀)) fun s hs ↦ Set.indicator_of_notMem
       (fun hm ↦ hs (huniq s hm)) _, Set.indicator_of_mem hx₀']; rfl
@@ -812,7 +817,7 @@ theorem not_weaklyTilesComplementReal_gappedSlab :
           {y | x - y ∈ E}.indicator (fun _ ↦ 1) from funext fun y ↦ by
             by_cases hy : x - y ∈ E <;> simp [S, hxE, hy],
         lintegral_indicator hm, setLIntegral_one]
-      exact le_zero_iff.mp ((Measure.restrict_le_self _).trans_eq
+      exact nonpos_iff_eq_zero.mp ((Measure.restrict_le_self _).trans_eq
         (hμx.trans (Set.indicator_of_notMem (not_not.mpr hxE) _)))
     rw [← hlhs, hprod, hrhs]
   have hμ_null : μ (Set.Ioo (-4 : ℝ) 4) = 0 := by
@@ -831,9 +836,9 @@ theorem not_weaklyTilesComplementReal_gappedSlab :
     have hmono : μ (Set.Ioo (-4 : ℝ) 4) ≤
         μ ({y | volume {x | x ∈ E ∧ x - y ∈ E} ≠ 0} ∩ Set.Ioo (-4 : ℝ) 4) :=
       measure_mono fun y hy ↦ ⟨(hvol_pos y hy).ne', hy⟩
-    exact le_zero_iff.mp (hmono.trans_eq hzero_set)
+    exact nonpos_iff_eq_zero.mp (hmono.trans_eq hzero_set)
   have h12_null : ∀ x ∈ Set.Ioo (1 : ℝ) 2, μ {y | x - y ∈ E} = 0 := fun x ⟨hx1, hx2⟩ ↦
-    le_zero_iff.mp ((measure_mono fun y hy ↦ by
+    nonpos_iff_eq_zero.mp ((measure_mono fun y hy ↦ by
       dsimp only [Set.mem_ofPred_eq, E] at hy
       rcases hy with ⟨h0, h1⟩ | ⟨h2, h4⟩ <;> exact ⟨by linarith, by linarith⟩).trans_eq hμ_null)
   have hbot : ∀ᵐ x ∂(volume.restrict (Set.Ioo (1 : ℝ) 2)), False := by

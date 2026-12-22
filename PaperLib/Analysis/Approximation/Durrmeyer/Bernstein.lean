@@ -40,6 +40,11 @@ standard Lean axioms.
   `Polynomial.bernsteinDurrmeyer_eq_sum_shiftedLegendreRodrigues`,
   `Polynomial.bernsteinDurrmeyer_comp_eq_sum_shiftedLegendreRodrigues`,
   `Polynomial.bernsteinDurrmeyer_comm`, `MeasureTheory.bernsteinDurrmeyerCLM_comm`.
+
+## References
+
+* Ulrich Abel, Ana Maria Acu, Margareta Heilmann, Ioan Raşa, *Kernels for composition of
+  positive linear operators*, arXiv:2506.23579 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

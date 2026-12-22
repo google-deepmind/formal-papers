@@ -519,23 +519,24 @@ abbrev IsotropyGroup (e : G) (_he : 𝒢.IsIdentity e) : Type u := {g : G // �
 noncomputable instance instGroupIsotropyGroup (e : G) (he : 𝒢.IsIdentity e) :
     Group (𝒢.IsotropyGroup e he) where
   one := ⟨e, 𝒢.dom_eq_of_isIdentity he, 𝒢.ran_eq_of_isIdentity he⟩
-  mul a b := ⟨𝒢.mul a.1 b.1 (𝒢.comp_iff_dom_eq_ran.mpr (a.2.1.trans b.2.2.symm)),
-    (𝒢.dom_mul _).trans b.2.1, (𝒢.ran_mul _).trans a.2.2⟩
-  inv a := ⟨𝒢.inv a.1, (𝒢.dom_inv a.1).trans a.2.2, (𝒢.ran_inv a.1).trans a.2.1⟩
+  mul a b := ⟨𝒢.mul a.val b.val (𝒢.comp_iff_dom_eq_ran.mpr (a.property.1.trans b.property.2.symm)),
+    (𝒢.dom_mul _).trans b.property.1, (𝒢.ran_mul _).trans a.property.2⟩
+  inv a := ⟨𝒢.inv a.val, (𝒢.dom_inv a.val).trans a.property.2, (𝒢.ran_inv a.val).trans a.property.1⟩
   mul_assoc _ _ _ := Subtype.ext (𝒢.mul_assoc _ _).symm
   one_mul _ := Subtype.ext (𝒢.mul_left_of_isIdentity he _)
   mul_one _ := Subtype.ext (𝒢.mul_right_of_isIdentity he _)
-  inv_mul_cancel a := Subtype.ext ((𝒢.mul_inv_self a.1).trans a.2.1)
+  inv_mul_cancel a := Subtype.ext ((𝒢.mul_inv_self a.val).trans a.property.1)
 
-@[simp] lemma isotropyGroup_coe_one {e} (he : 𝒢.IsIdentity e) : (1 : 𝒢.IsotropyGroup e he).1 = e :=
+@[simp] lemma isotropyGroup_coe_one {e} (he : 𝒢.IsIdentity e) : (1 : 𝒢.IsotropyGroup e he).val =
+  e :=
   rfl
 
 @[simp] lemma isotropyGroup_coe_mul {e} (he : 𝒢.IsIdentity e) (a b : 𝒢.IsotropyGroup e he) :
-    (a * b : 𝒢.IsotropyGroup e he).1 =
-      𝒢.mul a.1 b.1 (𝒢.comp_iff_dom_eq_ran.mpr (a.2.1.trans b.2.2.symm)) := rfl
+    (a * b : 𝒢.IsotropyGroup e he).val =
+      𝒢.mul a.val b.val (𝒢.comp_iff_dom_eq_ran.mpr (a.property.1.trans b.property.2.symm)) := rfl
 
 @[simp] lemma isotropyGroup_coe_inv {e} (he : 𝒢.IsIdentity e) (a : 𝒢.IsotropyGroup e he) :
-    (a⁻¹ : 𝒢.IsotropyGroup e he).1 = 𝒢.inv a.1 := rfl
+    (a⁻¹ : 𝒢.IsotropyGroup e he).val = 𝒢.inv a.val := rfl
 
 /-- The isotropy bundle `Iso(𝒢) = {g ∈ G | d(g) = r(g)}`. -/
 def isotropyBundle : Set G := {g : G | 𝒢.dom g = 𝒢.ran g}
@@ -1002,16 +1003,16 @@ section ToCat
 variable {G : Type u} (𝒢 : PartialGroupoid G)
 /-- View `𝒢 : PartialGroupoid G` as a `CategoryTheory.Groupoid` on `𝒢.identities` (`f ≫ g = gf`). -/
 @[instance_reducible] noncomputable def toCatGroupoid : Groupoid.{u} 𝒢.identities where
-  Hom e₁ e₂ := {g : G // 𝒢.dom g = e₁.1 ∧ 𝒢.ran g = e₂.1}
-  id e := ⟨e.1, 𝒢.dom_eq_of_isIdentity e.2, 𝒢.ran_eq_of_isIdentity e.2⟩
-  comp f g := ⟨𝒢.mul g.1 f.1 (𝒢.comp_iff_dom_eq_ran.mpr (g.2.1.trans f.2.2.symm)),
-    (𝒢.dom_mul _).trans f.2.1, (𝒢.ran_mul _).trans g.2.2⟩
-  id_comp {X _} _ := Subtype.ext (𝒢.mul_right_of_isIdentity X.2 _)
-  comp_id {_ Y} _ := Subtype.ext (𝒢.mul_left_of_isIdentity Y.2 _)
+  Hom e₁ e₂ := {g : G // 𝒢.dom g = e₁.val ∧ 𝒢.ran g = e₂.val}
+  id e := ⟨e.val, 𝒢.dom_eq_of_isIdentity e.property, 𝒢.ran_eq_of_isIdentity e.property⟩
+  comp f g := ⟨𝒢.mul g.val f.val (𝒢.comp_iff_dom_eq_ran.mpr (g.property.1.trans f.property.2.symm)),
+    (𝒢.dom_mul _).trans f.property.1, (𝒢.ran_mul _).trans g.property.2⟩
+  id_comp {X _} _ := Subtype.ext (𝒢.mul_right_of_isIdentity X.property _)
+  comp_id {_ Y} _ := Subtype.ext (𝒢.mul_left_of_isIdentity Y.property _)
   assoc _ _ _ := Subtype.ext (𝒢.mul_assoc _ _)
-  inv f := ⟨𝒢.inv f.1, (𝒢.dom_inv f.1).trans f.2.2, (𝒢.ran_inv f.1).trans f.2.1⟩
-  inv_comp f := Subtype.ext ((𝒢.mul_self_inv f.1).trans f.2.2)
-  comp_inv f := Subtype.ext ((𝒢.mul_inv_self f.1).trans f.2.1)
+  inv f := ⟨𝒢.inv f.val, (𝒢.dom_inv f.val).trans f.property.2, (𝒢.ran_inv f.val).trans f.property.1⟩
+  inv_comp f := Subtype.ext ((𝒢.mul_self_inv f.val).trans f.property.2)
+  comp_inv f := Subtype.ext ((𝒢.mul_inv_self f.val).trans f.property.1)
 
 /-- Multiplicative equivalence `IsotropyGroup 𝒢 e he ≃* End ⟨e, he⟩` in `𝒢.toCatGroupoid`. -/
 noncomputable def isotropyGroupMulEquivEnd (e : G) (he : 𝒢.IsIdentity e) :
@@ -1024,8 +1025,9 @@ noncomputable def isotropyGroupMulEquivEnd (e : G) (he : 𝒢.IsIdentity e) :
 noncomputable def isotropyGroupMulEquivAut (e : G) (he : 𝒢.IsIdentity e) :
     𝒢.IsotropyGroup e he ≃* @Aut 𝒢.identities 𝒢.toCatGroupoid.toCategory ⟨e, he⟩ :=
   let _ : Groupoid.{u} 𝒢.identities := 𝒢.toCatGroupoid
-  ⟨⟨fun a ↦ .of ⟨a, (a⁻¹ : 𝒢.IsotropyGroup e he), Subtype.ext ((𝒢.mul_inv_self a.1).trans a.2.1),
-      Subtype.ext ((𝒢.mul_self_inv a.1).trans a.2.2)⟩,
+  ⟨⟨fun a ↦ .of ⟨a, (a⁻¹ : 𝒢.IsotropyGroup e he),
+    Subtype.ext ((𝒢.mul_inv_self a.val).trans a.property.1),
+      Subtype.ext ((𝒢.mul_self_inv a.val).trans a.property.2)⟩,
     fun f ↦ f.asIso.hom, fun _ ↦ rfl, fun _ ↦ by ext1; exact CategoryTheory.Iso.ext rfl⟩,
     fun _ _ ↦ by ext1; exact CategoryTheory.Iso.ext rfl⟩
 end ToCat
@@ -1077,15 +1079,16 @@ end OfCat
 /-- Bijection between the identities of `ofCatGroupoid C` and the objects of `C`. -/
 def ofCatGroupoidIdentitiesEquiv (C : Type u) [Groupoid.{v} C] :
     (ofCatGroupoid C).identities ≃ C :=
-  ⟨fun e ↦ e.1.1, fun x ↦ ⟨⟨x, x, 𝟙 x⟩, ofCatGroupoid_isIdentity_id x⟩,
+  ⟨fun e ↦ e.val.1, fun x ↦ ⟨⟨x, x, 𝟙 x⟩, ofCatGroupoid_isIdentity_id x⟩,
     fun ⟨_, hp⟩ ↦ by obtain ⟨_, rfl⟩ := ofCatGroupoid_isIdentity_iff.mp hp; rfl, fun _ ↦ rfl⟩
 
 /-- Multiplicative equivalence between the isotropy group at `⟨x, x, 𝟙 x⟩` and `End x`. -/
 noncomputable def ofCatGroupoidIsotropyMulEquivEnd (C : Type u) [Groupoid.{v} C] (x : C) :
     (ofCatGroupoid C).IsotropyGroup ⟨x, x, 𝟙 x⟩ (ofCatGroupoid_isIdentity_id x) ≃* End x :=
   MulEquiv.symm ⟨⟨fun f ↦ ⟨⟨x, x, f.asHom⟩, ofCatGroupoid_dom _, ofCatGroupoid_ran _⟩,
-    fun a ↦ .of (eqToHom (congrArg Sigma.fst ((ofCatGroupoid_dom a.1).symm.trans a.2.1)).symm ≫
-      a.1.2.2 ≫ eqToHom (congrArg Sigma.fst ((ofCatGroupoid_ran a.1).symm.trans a.2.2))),
+    fun a ↦
+      .of (eqToHom (congrArg Sigma.fst ((ofCatGroupoid_dom a.val).symm.trans a.property.1)).symm ≫
+      a.val.2.2 ≫ eqToHom (congrArg Sigma.fst ((ofCatGroupoid_ran a.val).symm.trans a.property.2))),
     fun _ ↦ by ext; simp, fun ⟨⟨_, _, _⟩, hd, hr⟩ ↦ by
       rw [ofCatGroupoid_dom] at hd; rw [ofCatGroupoid_ran] at hr
       cases (Sigma.mk.inj hd).1; cases (Sigma.mk.inj hr).1; exact Subtype.ext (by simp)⟩,
@@ -1097,7 +1100,7 @@ noncomputable def isoOfCatGroupoidToCatGroupoid {G : Type u} (𝒢 : PartialGrou
     𝒢.Iso (@ofCatGroupoid 𝒢.identities 𝒢.toCatGroupoid) := by
   let _ : Groupoid.{u} 𝒢.identities := 𝒢.toCatGroupoid
   let e : G ≃ Σ x y : 𝒢.identities, x ⟶ y :=
-    ⟨fun g ↦ ⟨⟨𝒢.dom g, by simp⟩, ⟨𝒢.ran g, by simp⟩, ⟨g, rfl, rfl⟩⟩, (·.2.2.1), fun _ ↦ rfl,
+    ⟨fun g ↦ ⟨⟨𝒢.dom g, by simp⟩, ⟨𝒢.ran g, by simp⟩, ⟨g, rfl, rfl⟩⟩, (·.2.2.val), fun _ ↦ rfl,
       fun ⟨x, y, ⟨g, hd, hr⟩⟩ ↦ by
         have hx : (⟨𝒢.dom g, by simp⟩ : 𝒢.identities) = x := Subtype.ext hd
         have hy : (⟨𝒢.ran g, by simp⟩ : 𝒢.identities) = y := Subtype.ext hr
@@ -1106,7 +1109,7 @@ noncomputable def isoOfCatGroupoidToCatGroupoid {G : Type u} (𝒢 : PartialGrou
     rcases p with ⟨x₁, y₁, g⟩; rcases q with ⟨x₂, y₂, h⟩
     have heq : y₂ = x₁ := (@ofCatGroupoid_comp_iff _ 𝒢.toCatGroupoid _ _).mp hc
     subst heq; rw [@ofCatGroupoid_mul?_eq _ 𝒢.toCatGroupoid _ _ _ g h, Option.map_some]
-    exact 𝒢.mul?_eq_some (𝒢.comp_iff_dom_eq_ran.mpr (g.2.1.trans h.2.2.symm))
+    exact 𝒢.mul?_eq_some (𝒢.comp_iff_dom_eq_ran.mpr (g.property.1.trans h.property.2.symm))
   exact ⟨e, isHom_equiv_symm e.symm hrev, hrev⟩
 
 /-! ### Concrete `[Nontrivial]` Witnesses -/

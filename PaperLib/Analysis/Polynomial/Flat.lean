@@ -52,9 +52,26 @@ strictly weaker than ultraflatness.
 - `Polynomial.IsLittlewoodPoly`, `Polynomial.isLittlewoodPoly_def`,
   `Polynomial.isLittlewoodPoly_iff`, `Polynomial.IsLittlewoodPoly.l2Norm_eq_sqrt`,
   `Polynomial.IsLittlewoodPoly.ne_zero`, `Polynomial.IsLittlewoodPoly.sqrt_le_circleSupNorm`,
+  `Polynomial.isLittlewoodPoly_partialSumPoly_one`, `Polynomial.not_isLittlewoodPoly_one_one`,
   `Polynomial.ErdosNewmanUltraflatConjecture`, `Polynomial.erdosNewmanUltraflatConjecture_def`,
   `Polynomial.erdosNewmanUltraflatConjecture_iff`,
   `Polynomial.not_isUltraflat_of_erdosNewmanUltraflatConjecture`.
+- `Polynomial.IsUnimodularPoly`, `Polynomial.isUnimodularPoly_def`,
+  `Polynomial.isUnimodularPoly_iff`, `Polynomial.isUnimodularPoly_iff_exists_coeff`,
+  `Polynomial.IsUnimodularPoly.ne_zero`, `Polynomial.IsUnimodularPoly.natDegree_eq`,
+  `Polynomial.IsUnimodularPoly.degree_eq`, `Polynomial.IsUnimodularPoly.support_eq`,
+  `Polynomial.IsUnimodularPoly.sq_l2Norm_eq`, `Polynomial.IsUnimodularPoly.l2Norm_eq_sqrt`,
+  `Polynomial.IsUnimodularPoly.circleLpNorm_two_eq_sqrt`,
+  `Polynomial.IsUnimodularPoly.mahlerMeasure_le_sqrt`,
+  `Polynomial.IsUnimodularPoly.circleAverage_norm_eval_sq`,
+  `Polynomial.IsUnimodularPoly.integral_norm_eval_exp_sq`,
+  `Polynomial.IsUnimodularPoly.sqrt_le_circleSupNorm`,
+  `Polynomial.IsUnimodularPoly.sInf_norm_eval_sphere_le_sqrt`,
+  `Polynomial.isLittlewoodPoly_X_mul_iff`,
+  `Polynomial.isUnimodularPoly_of_isLittlewoodPoly_X_mul`,
+  `Polynomial.IsLittlewoodPoly.isUnimodularPoly_divX`,
+  `Polynomial.isUnimodularPoly_one_add_X`, `Polynomial.isUnimodularPoly_sum_X_pow`,
+  `Polynomial.not_isUnimodularPoly_zero`, `Polynomial.not_isUnimodularPoly_one_X`.
 - `Polynomial.fejerDipPoly`, `Polynomial.fejerDipPoly_def`,
   `Polynomial.norm_eval_fejerDipPoly_eq`, `Polynomial.half_le_norm_eval_fejerDipPoly`,
   `Polynomial.norm_eval_fejerDipPoly_le_one`, `Polynomial.norm_eval_fejerDipPoly_one`,
@@ -63,7 +80,7 @@ strictly weaker than ultraflatness.
   `Polynomial.not_isUltraflat_fejerDipPoly`.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -78,7 +95,7 @@ section CircleLpNorm
 /-- The unit-circle $L^\alpha$ norm
 $\|p\|_\alpha = \bigl(\frac{1}{2\pi}\int_0^{2\pi} |p(e^{i\theta})|^\alpha\,d\theta\bigr)^{1/\alpha}$
 of a complex polynomial. -/
-def circleLpNorm (p : ℂ[X]) (α : ℝ) : ℝ :=
+@[expose] def circleLpNorm (p : ℂ[X]) (α : ℝ) : ℝ :=
   (Real.circleAverage (fun z ↦ ‖p.eval z‖ ^ α) 0 1) ^ α⁻¹
 
 /-- Unfolding equation for `Polynomial.circleLpNorm`. -/
@@ -312,7 +329,7 @@ section PartialSumPoly
 
 /-- The $n$-th partial-sum polynomial $\sum_{m = 1}^n a_m X^m$ associated with a coefficient
 sequence `a : ℕ → R`. -/
-def partialSumPoly {R : Type*} [Semiring R] (a : ℕ → R) (n : ℕ) : R[X] :=
+@[expose] def partialSumPoly {R : Type*} [Semiring R] (a : ℕ → R) (n : ℕ) : R[X] :=
   ∑ m ∈ Finset.Icc 1 n, monomial m (a m)
 
 /-- Unfolding equation for `Polynomial.partialSumPoly`. -/
@@ -337,7 +354,7 @@ theorem partialSumPoly_succ {R : Type*} [Semiring R] (a : ℕ → R) (n : ℕ) :
     (partialSumPoly a n).coeff k = if 1 ≤ k ∧ k ≤ n then a k else 0 := by
   rw [partialSumPoly_def, finsetSum_coeff]
   simp_rw [coeff_monomial_apply]
-  rw [Finset.sum_ite_eq']
+  rw [Finset.sum_ite_eq]
   simp
 
 /-- Evaluation of `Polynomial.partialSumPoly`. -/
@@ -487,7 +504,7 @@ theorem l2Norm_derivative_eq_iff {p : ℂ[X]} {n : ℕ} (h : p.natDegree ≤ n) 
 @[simp, grind =] theorem l2Norm_derivative_monomial (n : ℕ) (c : ℂ) :
     (monomial n c).derivative.l2Norm = (n : ℝ) * (monomial n c).l2Norm :=
   (l2Norm_derivative_eq_iff (natDegree_monomial_le c)).mpr fun k hkn ↦ by
-    rw [coeff_monomial_apply, ite_eq_right hkn.ne']
+    rw [coeff_monomial_apply, ite_eq_right hkn.ne]
 
 end L2BernsteinZygmund
 
@@ -498,7 +515,7 @@ section Flatness
 private lemma sphere_zero_one_nonempty : (Metric.sphere (0 : ℂ) 1).Nonempty := ⟨1, by simp⟩
 
 /-- The unit-circle flatness deviation $\sup_{|z|=1} \bigl| |p(z)| / \|p\|_2 - 1 \bigr|$. -/
-def circleFlatDeviation (p : ℂ[X]) : ℝ :=
+@[expose] def circleFlatDeviation (p : ℂ[X]) : ℝ :=
   sSup ((fun z : ℂ ↦ |‖p.eval z‖ / p.l2Norm - 1|) '' Metric.sphere 0 1)
 
 /-- Unfolding equation for `Polynomial.circleFlatDeviation`. -/
@@ -543,7 +560,7 @@ theorem circleFlatDeviation_le_iff {p : ℂ[X]} {M : ℝ} :
 
 /-- A sequence `P : ℕ → ℂ[X]` is **ultraflat** if $P_n \ne 0$ eventually and
 $\sup_{|z|=1} \bigl| |P_n(z)| / \|P_n\|_2 - 1 \bigr| \to 0$ as $n \to \infty$. -/
-def IsUltraflat (P : ℕ → ℂ[X]) : Prop :=
+@[expose] def IsUltraflat (P : ℕ → ℂ[X]) : Prop :=
   (∀ᶠ n in Filter.atTop, P n ≠ 0) ∧
     Filter.Tendsto (fun n ↦ (P n).circleFlatDeviation) Filter.atTop (nhds 0)
 
@@ -578,7 +595,7 @@ theorem isUltraflat_iff (P : ℕ → ℂ[X]) :
 
 /-- A sequence `P : ℕ → ℂ[X]` is **$L^\alpha$-flat** if $P_n \ne 0$ eventually and
 $\|P_n\|_\alpha / \|P_n\|_2 \to 1$ as $n \to \infty$. -/
-def IsLpFlat (α : ℝ) (P : ℕ → ℂ[X]) : Prop :=
+@[expose] def IsLpFlat (α : ℝ) (P : ℕ → ℂ[X]) : Prop :=
   (∀ᶠ n in Filter.atTop, P n ≠ 0) ∧
     Filter.Tendsto (fun n ↦ (P n).circleLpNorm α / (P n).l2Norm) Filter.atTop (nhds 1)
 
@@ -829,7 +846,7 @@ section Littlewood
 /-- A polynomial $p \in \mathbb{C}[X]$ is a **Littlewood polynomial** of degree $n$ (in the
 $1$-indexed convention $\sum_{k=1}^n \varepsilon_k X^k$, $\varepsilon_k \in \{1, -1\}$) if its
 coefficients on $\{1, \dots, n\}$ lie in $\{1, -1\}$ and all other coefficients vanish. -/
-def IsLittlewoodPoly (n : ℕ) (p : ℂ[X]) : Prop :=
+@[expose] def IsLittlewoodPoly (n : ℕ) (p : ℂ[X]) : Prop :=
   (∀ k ∈ Finset.Icc 1 n, p.coeff k = 1 ∨ p.coeff k = -1) ∧
     (∀ k ∉ Finset.Icc 1 n, p.coeff k = 0)
 
@@ -892,7 +909,7 @@ theorem not_isLittlewoodPoly_one_one : ¬ IsLittlewoodPoly 1 (1 : ℂ[X]) := by
 `Prop`):
 there exists a uniform constant $c > 0$ such that every Littlewood polynomial $p$ of degree
 $n \ge 2$ satisfies $\|p\|_{\mathbb{T}} > (1 + c)\sqrt{n}$. -/
-def ErdosNewmanUltraflatConjecture : Prop :=
+@[expose] def ErdosNewmanUltraflatConjecture : Prop :=
   ∃ c > 0, ∀ n ≥ 2, ∀ p : ℂ[X], IsLittlewoodPoly n p → (1 + c) * √(n : ℝ) < p.circleSupNorm
 
 /-- Unfolding equation for `Polynomial.ErdosNewmanUltraflatConjecture`. -/
@@ -931,6 +948,193 @@ theorem not_isUltraflat_of_erdosNewmanUltraflatConjecture
 
 end Littlewood
 
+/-! ### Unimodular Polynomials and Littlewood Shifts -/
+
+section UnimodularPoly
+
+/-- A polynomial $p \in \mathbb{C}[X]$ is **unimodular** of degree $n$ ($p \in \mathcal{K}_n$) if
+$|p_k| = 1$ for all $0 \le k \le n$ and $p_k = 0$ for all $k > n$. -/
+@[expose] def IsUnimodularPoly (n : ℕ) (p : ℂ[X]) : Prop :=
+  (∀ k ≤ n, ‖p.coeff k‖ = 1) ∧ ∀ k > n, p.coeff k = 0
+
+/-- Unfolding equation for `Polynomial.IsUnimodularPoly`. -/
+theorem isUnimodularPoly_def (n : ℕ) (p : ℂ[X]) :
+    IsUnimodularPoly n p ↔ p.natDegree ≤ n ∧ ∀ k ≤ n, ‖p.coeff k‖ = 1 := by
+  rw [IsUnimodularPoly, natDegree_le_iff_coeff_eq_zero, and_comm]
+
+/-- Coefficient characterization of `Polynomial.IsUnimodularPoly`. -/
+@[grind =] theorem isUnimodularPoly_iff (n : ℕ) (p : ℂ[X]) :
+    IsUnimodularPoly n p ↔ (∀ k ≤ n, ‖p.coeff k‖ = 1) ∧ ∀ k > n, p.coeff k = 0 := Iff.rfl
+
+/-- Characterization of `Polynomial.IsUnimodularPoly` by existence of unimodular coefficients
+$a_0, \dots, a_n \in \mathbb{C}$ with $p = \sum_{k=0}^n a_k X^k$. -/
+theorem isUnimodularPoly_iff_exists_coeff {n : ℕ} {p : ℂ[X]} :
+    IsUnimodularPoly n p ↔
+      ∃ a : ℕ → ℂ, (∀ k ≤ n, ‖a k‖ = 1) ∧ p = ∑ k ∈ Finset.range (n + 1), C (a k) * X ^ k := by
+  rw [isUnimodularPoly_iff]
+  constructor
+  · rintro ⟨hnorm, hzero⟩
+    exact ⟨p.coeff, hnorm, p.as_sum_range_C_mul_X_pow'
+      (Nat.lt_succ_of_le (natDegree_le_iff_coeff_eq_zero.mpr hzero))⟩
+  · rintro ⟨a, ha, rfl⟩
+    have hcoeff : ∀ k : ℕ,
+        (∑ j ∈ Finset.range (n + 1), C (a j) * X ^ j).coeff k =
+          if k ≤ n then a k else 0 := fun k ↦ by
+      rw [finsetSum_coeff]; simp_rw [coeff_C_mul, coeff_X_pow, mul_ite, mul_one, mul_zero]
+      rw [Finset.sum_ite_eq]; simp
+    exact ⟨fun k hk ↦ by rw [hcoeff k, ite_eq_left hk]; exact ha k hk,
+      fun k hk ↦ by rw [hcoeff k, ite_eq_right (not_le_of_gt hk)]⟩
+
+/-- Every unimodular polynomial is nonzero. -/
+theorem IsUnimodularPoly.ne_zero {n : ℕ} {p : ℂ[X]} (hp : IsUnimodularPoly n p) : p ≠ 0 :=
+  fun h0 ↦ (zero_ne_one : (0 : ℝ) ≠ 1) <| by simpa [h0] using hp.1 0 (Nat.zero_le n)
+
+/-- Every unimodular polynomial of parameter $n$ has exact natural degree $n$. -/
+theorem IsUnimodularPoly.natDegree_eq {n : ℕ} {p : ℂ[X]} (hp : IsUnimodularPoly n p) :
+    p.natDegree = n :=
+  natDegree_eq_of_le_of_coeff_ne_zero (natDegree_le_iff_coeff_eq_zero.mpr hp.2) fun hn0 ↦
+    (zero_ne_one : (0 : ℝ) ≠ 1) <| by simpa [hn0] using hp.1 n le_rfl
+
+/-- Every unimodular polynomial of parameter $n$ has exact algebraic degree $n$. -/
+theorem IsUnimodularPoly.degree_eq {n : ℕ} {p : ℂ[X]} (hp : IsUnimodularPoly n p) :
+    p.degree = n := by
+  rw [degree_eq_natDegree hp.ne_zero, hp.natDegree_eq]
+
+/-- The support of any unimodular polynomial $p \in \mathcal{K}_n$ is `{0, 1, ..., n}`. -/
+theorem IsUnimodularPoly.support_eq {n : ℕ} {p : ℂ[X]} (hp : IsUnimodularPoly n p) :
+    p.support = Finset.range (n + 1) := by
+  ext k
+  rw [mem_support_iff, Finset.mem_range, Nat.lt_succ_iff]
+  refine ⟨fun hk ↦ ?_, fun hk h0 ↦ ?_⟩
+  · by_contra! hgt; exact hk (hp.2 k hgt)
+  · have h1 := hp.1 k hk; simp [h0] at h1
+
+/-- Every unimodular polynomial of degree $n$ has squared $\ell^2$ norm $n + 1$. -/
+theorem IsUnimodularPoly.sq_l2Norm_eq {n : ℕ} {p : ℂ[X]} (hp : IsUnimodularPoly n p) :
+    p.l2Norm ^ 2 = (n : ℝ) + 1 := by
+  rw [p.sq_l2Norm_eq_sum_range, hp.natDegree_eq]
+  exact (Finset.sum_congr rfl fun k hk ↦ by
+    rw [hp.1 k (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)), one_pow]).trans (by simp)
+
+/-- Every unimodular polynomial of degree $n$ has coefficient $\ell^2$ norm $\sqrt{n + 1}$. -/
+theorem IsUnimodularPoly.l2Norm_eq_sqrt {n : ℕ} {p : ℂ[X]} (hp : IsUnimodularPoly n p) :
+    p.l2Norm = √((n : ℝ) + 1) := by
+  rw [← Real.sqrt_sq p.l2Norm_nonneg, hp.sq_l2Norm_eq]
+
+/-- Every unimodular polynomial of degree $n$ has unit-circle $L^2$ norm $\sqrt{n + 1}$. -/
+theorem IsUnimodularPoly.circleLpNorm_two_eq_sqrt {n : ℕ} {p : ℂ[X]} (hp : IsUnimodularPoly n p) :
+    p.circleLpNorm 2 = √((n : ℝ) + 1) := by
+  rw [circleLpNorm_two, hp.l2Norm_eq_sqrt]
+
+/-- Every unimodular polynomial of degree $n$ satisfies Landau's bound $M(p) \le \sqrt{n + 1}$. -/
+theorem IsUnimodularPoly.mahlerMeasure_le_sqrt {n : ℕ} {p : ℂ[X]} (hp : IsUnimodularPoly n p) :
+    p.mahlerMeasure ≤ √((n : ℝ) + 1) :=
+  hp.l2Norm_eq_sqrt ▸ p.mahlerMeasure_le_l2Norm
+
+/-- Parseval circle-average formula $\frac{1}{2\pi}\int_0^{2\pi} |p(e^{it})|^2\,\mathrm{d}t = n + 1$
+for $p \in \mathcal{K}_n$. -/
+theorem IsUnimodularPoly.circleAverage_norm_eval_sq {n : ℕ} {p : ℂ[X]}
+    (hp : IsUnimodularPoly n p) :
+    Real.circleAverage (fun z ↦ ‖p.eval z‖ ^ 2) 0 1 = (n : ℝ) + 1 := by
+  rw [← p.sq_l2Norm_eq_circleAverage, hp.sq_l2Norm_eq]
+
+/-- Parseval integral formula $\int_0^{2\pi} |p(e^{it})|^2\,\mathrm{d}t = 2\pi(n + 1)$ for
+$p \in \mathcal{K}_n$. -/
+theorem IsUnimodularPoly.integral_norm_eval_exp_sq {n : ℕ} {p : ℂ[X]}
+    (hp : IsUnimodularPoly n p) :
+    ∫ t in (0 : ℝ)..(2 * π), ‖p.eval (Complex.exp (Complex.I * t))‖ ^ 2 =
+      2 * π * ((n : ℝ) + 1) := by
+  have havg := hp.circleAverage_norm_eval_sq
+  rw [Real.circleAverage_def, smul_eq_mul] at havg
+  have hcongr :
+      (∫ θ in (0 : ℝ)..(2 * π), ‖p.eval (circleMap 0 1 θ)‖ ^ 2) =
+        ∫ t in (0 : ℝ)..(2 * π), ‖p.eval (Complex.exp (Complex.I * t))‖ ^ 2 := by
+    refine intervalIntegral.integral_congr fun t _ ↦ ?_
+    simp [circleMap_zero, mul_comm]
+  rw [hcongr, inv_mul_eq_iff_eq_mul₀ Real.two_pi_pos.ne'] at havg
+  exact havg
+
+/-- Lower bound $\sqrt{n + 1} \le \|p\|_{\mathbb{T}}$ on the unit-circle maximum of any
+unimodular polynomial $p \in \mathcal{K}_n$. -/
+theorem IsUnimodularPoly.sqrt_le_circleSupNorm {n : ℕ} {p : ℂ[X]} (hp : IsUnimodularPoly n p) :
+    √((n : ℝ) + 1) ≤ p.circleSupNorm :=
+  hp.l2Norm_eq_sqrt ▸ p.l2Norm_le_circleSupNorm
+
+/-- Upper bound $\inf_{|z|=1} |p(z)| \le \sqrt{n + 1}$ on the unit-circle minimum of any
+unimodular polynomial $p \in \mathcal{K}_n$. -/
+theorem IsUnimodularPoly.sInf_norm_eval_sphere_le_sqrt {n : ℕ} {p : ℂ[X]}
+    (hp : IsUnimodularPoly n p) :
+    sInf ((fun z : ℂ ↦ ‖p.eval z‖) '' Metric.sphere 0 1) ≤ √((n : ℝ) + 1) := by
+  set S : Set ℝ := (fun z : ℂ ↦ ‖p.eval z‖) '' Metric.sphere 0 1
+  have hne : S.Nonempty := ⟨‖p.eval 1‖, 1, by simp, rfl⟩
+  have hbdd : BddBelow S := ⟨0, by rintro _ ⟨z, _, rfl⟩; exact norm_nonneg _⟩
+  have hm_nonneg : 0 ≤ sInf S := le_csInf hne (by rintro _ ⟨z, _, rfl⟩; exact norm_nonneg _)
+  have hle : sInf S ≤ p.circleLpNorm 2 :=
+    le_circleLpNorm_of_le_norm_eval two_pos hm_nonneg fun z hz ↦ csInf_le hbdd ⟨z, hz, rfl⟩
+  rwa [p.circleLpNorm_two, hp.l2Norm_eq_sqrt] at hle
+
+/-- Shifting $p$ by $X$ gives a $1$-indexed Littlewood polynomial iff $\deg p \le n$ and
+$p_0, \dots, p_n \in \{1, -1\}$. -/
+theorem isLittlewoodPoly_X_mul_iff (n : ℕ) (p : ℂ[X]) :
+    IsLittlewoodPoly (n + 1) (X * p) ↔
+      p.natDegree ≤ n ∧ ∀ k ≤ n, p.coeff k = 1 ∨ p.coeff k = -1 := by
+  rw [isLittlewoodPoly_iff, natDegree_le_iff_coeff_eq_zero]
+  refine ⟨fun ⟨hmem, hzero⟩ ↦
+      ⟨fun k hk ↦ by simpa only [coeff_X_mul] using hzero (k + 1) (by omega),
+       fun k hk ↦ by simpa only [coeff_X_mul] using hmem (k + 1) ⟨by omega, by omega⟩⟩,
+    fun ⟨hzero, hmem⟩ ↦ ⟨fun k hk ↦ ?_, fun k hk ↦ ?_⟩⟩
+  · obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k ≠ 0)
+    simpa only [coeff_X_mul] using hmem m (by omega)
+  · rcases eq_or_ne k 0 with rfl | hk0
+    · simp
+    · obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk0
+      simpa only [coeff_X_mul] using hzero m (by omega)
+
+/-- If $X p$ is a $1$-indexed Littlewood polynomial of degree $n + 1$, then $p$ is unimodular. -/
+theorem isUnimodularPoly_of_isLittlewoodPoly_X_mul {n : ℕ} {p : ℂ[X]}
+    (hp : IsLittlewoodPoly (n + 1) (X * p)) : IsUnimodularPoly n p := by
+  obtain ⟨hdeg, hcoeff⟩ := (isLittlewoodPoly_X_mul_iff n p).mp hp
+  rw [isUnimodularPoly_def]
+  exact ⟨hdeg, fun k hk ↦ by rcases hcoeff k hk with h1 | h1 <;> simp [h1]⟩
+
+/-- Dividing a $1$-indexed Littlewood polynomial of degree $n + 1$ by $X$ gives a polynomial in
+$\mathcal{K}_n$. -/
+theorem IsLittlewoodPoly.isUnimodularPoly_divX {n : ℕ} {p : ℂ[X]}
+    (hp : IsLittlewoodPoly (n + 1) p) : IsUnimodularPoly n p.divX := by
+  rw [isLittlewoodPoly_iff] at hp; rw [isUnimodularPoly_iff]
+  exact ⟨fun k hk ↦ by
+      rw [coeff_divX]; rcases hp.1 (k + 1) ⟨by omega, by omega⟩ with h1 | h1 <;> simp [h1],
+    fun k hk ↦ by rw [coeff_divX]; exact hp.2 (k + 1) (by omega)⟩
+
+/-- Concrete membership witness: $1 + X$ is a unimodular polynomial of degree $1$. -/
+theorem isUnimodularPoly_one_add_X : IsUnimodularPoly 1 (1 + X : ℂ[X]) := by
+  rw [isUnimodularPoly_iff]
+  refine ⟨fun k hk ↦ ?_, fun k hk ↦ ?_⟩
+  · obtain rfl | rfl : k = 0 ∨ k = 1 := by omega
+    · simp
+    · simp [coeff_one, coeff_X]
+  · rw [coeff_add, coeff_one, coeff_X]; simp [show k ≠ 0 by omega, show k ≠ 1 by omega]
+
+/-- Positive witness: the Dirichlet geometric polynomial $\sum_{k=0}^n X^k$ is unimodular of
+degree $n$. -/
+theorem isUnimodularPoly_sum_X_pow (n : ℕ) :
+    IsUnimodularPoly n (∑ k ∈ Finset.range (n + 1), (X : ℂ[X]) ^ k) := by
+  have hcoeff : ∀ j : ℕ,
+      (∑ k ∈ Finset.range (n + 1), (X : ℂ[X]) ^ k).coeff j = if j ≤ n then 1 else 0 := fun j ↦ by
+    rw [finsetSum_coeff]; simp_rw [coeff_X_pow]; rw [Finset.sum_ite_eq]; simp
+  exact ⟨fun j hj ↦ by rw [hcoeff j, ite_eq_left hj, norm_one],
+    fun j hj ↦ by rw [hcoeff j, ite_eq_right (not_le_of_gt hj)]⟩
+
+/-- Non-membership witness: the zero polynomial is never unimodular. -/
+theorem not_isUnimodularPoly_zero (n : ℕ) : ¬ IsUnimodularPoly n (0 : ℂ[X]) :=
+  fun h ↦ h.ne_zero rfl
+
+/-- Nonzero non-membership witness: $X$ is not unimodular of degree $1$. -/
+theorem not_isUnimodularPoly_one_X : ¬ IsUnimodularPoly 1 (X : ℂ[X]) :=
+  fun h ↦ by simpa using h.1 0 (Nat.zero_le 1)
+
+end UnimodularPoly
+
 /-! ### Fejér-Dip Separation Family -/
 
 section FejerDip
@@ -939,7 +1143,7 @@ section FejerDip
 $Q_m(X) = X^{m - 1} - \frac{1}{2 m^2}\bigl(\sum_{k=0}^{m-1} X^k\bigr)^2 \in \mathbb{C}[X]$,
 which separates $L^\alpha$-flatness (for all $\alpha > 0$) and $\|Q_m\|_{\mathbb{T}} / \|Q_m\|_2
 \to 1$ from ultraflatness. -/
-def fejerDipPoly (m : ℕ) : ℂ[X] :=
+@[expose] def fejerDipPoly (m : ℕ) : ℂ[X] :=
   X ^ (m - 1) - C ((1 / (2 * (m : ℝ) ^ 2) : ℝ) : ℂ) * (∑ k ∈ Finset.range m, X ^ k) ^ 2
 
 /-- Unfolding equation for `Polynomial.fejerDipPoly`. -/

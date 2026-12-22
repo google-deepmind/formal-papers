@@ -39,6 +39,11 @@ a finite-dimensional smooth Riemannian manifold `(M, I)` into a real inner produ
   `RiemannianGeometry.ricciTensor_eq_gauss_immersion`,
   `RiemannianGeometry.scalarCurvature_eq_gauss_immersion`: Gauss curvature equation and its Ricci
   and scalar curvature contractions.
+
+## References
+
+* Anton Petrunin, *Gromov’s Tori Are Optimal*, arXiv:2304.00886 (2023) (source licensed under
+  CC0 1.0).
 -/
 
 public section
@@ -168,11 +173,11 @@ theorem immersionMeanCurvature_eq_sum {f : M → F} {x : M} {ι : Type*} [Fintyp
     (immersionSecondFundamentalForm I f x).compr₂ (innerₗ F ν)
   have h1 : (∑ k, ⟪ν, immersionSecondFundamentalForm I f x
       (stdOrthonormalBasis ℝ (TangentSpace I x) k)
-      (stdOrthonormalBasis ℝ (TangentSpace I x) k)⟫) = TauCeti.bilinFormTrace B :=
-    (TauCeti.bilinFormTrace_eq_sum B (stdOrthonormalBasis ℝ (TangentSpace I x))).symm
+      (stdOrthonormalBasis ℝ (TangentSpace I x) k)⟫) = LinearMap.BilinMap.metricTrace B :=
+    (LinearMap.BilinMap.metricTrace_eq_sum B (stdOrthonormalBasis ℝ (TangentSpace I x))).symm
   have h2 : (∑ k, ⟪ν, immersionSecondFundamentalForm I f x (b k) (b k)⟫) =
-      TauCeti.bilinFormTrace B :=
-    (TauCeti.bilinFormTrace_eq_sum B b).symm
+      LinearMap.BilinMap.metricTrace B :=
+    (LinearMap.BilinMap.metricTrace_eq_sum B b).symm
   exact h1.trans h2.symm
 
 /-- **The vector Gauss formula.** For a map `f : M → F` that is `C²` at `x` and a vector field `Y`
@@ -204,7 +209,7 @@ theorem immersionSecondFundamentalForm_mem_orthogonal {f : M → F} {x : M}
   rw [← hu, ← hv, immersionSecondFundamentalForm_apply_of_mdifferentiableAt hf _ hY,
     ContinuousLinearMap.coe_coe, inner_sub_left, ← hg x _ w,
     (isLeviCivitaConnection_leviCivitaConnection (I := I) (M := M)).inner_apply_eq_inner_mvfderiv
-      hf hg hX hY w,
+      hf (.of_forall hg) hX hY w,
     sub_self]
 
 /-- For a `C²` isometric immersion `f : M → F`, the mean curvature vector lies in the normal space
@@ -301,7 +306,7 @@ private theorem inner_leviCivitaConnection_second_eq {f : M → F}
   rw [← hsplit] at hd_split
   have hgauss_nav :=
     (isLeviCivitaConnection_leviCivitaConnection (I := I) (M := M)).inner_apply_eq_inner_mvfderiv
-      (hf2 x) hg (hUd x) (hconnVWd x) (Z x)
+      (hf2 x) (.of_forall hg) (hUd x) (hconnVWd x) (Z x)
   have hgauss_Z : ⟪immersionSecondFundamentalForm I f x (V x) (W x),
       mvfderiv I (fun y ↦ mvfderiv I f y (Z y)) x (U x)⟫ =
       ⟪immersionSecondFundamentalForm I f x (U x) (Z x),
@@ -349,7 +354,7 @@ theorem riemannCurvatureTensor_eq_gauss_immersion {f : M → F}
     ((contMDiff_mlieBracket hX hY) x).mdifferentiableAt (by simp)
   have hgauss_br :=
     (isLeviCivitaConnection_leviCivitaConnection (I := I) (M := M)).inner_apply_eq_inner_mvfderiv
-      hf2 hg hbr_d (hWd x) (Z x)
+      hf2 (.of_forall hg) hbr_d (hWd x) (Z x)
   rw [riemannCurvatureTensor_apply, curvatureTensor_apply (leviCivitaConnection I M) x hX hY hW,
     curvatureOperator_apply, inner_sub_left, inner_sub_left,
     inner_leviCivitaConnection_second_eq hf hg hX hY hW hZ x,

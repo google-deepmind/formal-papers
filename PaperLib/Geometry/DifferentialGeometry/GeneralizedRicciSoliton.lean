@@ -123,7 +123,7 @@ structure IsSteadyGradientGeneralizedRicciSoliton (I : ModelWithCorners ℝ E H)
   /-- The coupled generalized Maxwell equation
   $\Delta^g H + \mathcal{L}_{\nabla f} H = 0$ holds globally. -/
   maxwell_eq :
-    SmoothForm.hodgeLaplacian o hm H + ⟨TauCeti.mlieDerivForm (mgradient I f) H.1,
+    SmoothForm.hodgeLaplacian o hm H + ⟨TauCeti.mlieDerivForm (mgradient I f) H.val,
       SmoothForm.mlieDerivForm_mem_smoothBundleForms H (by
         let _ : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
         exact contMDiff_mgradient (n := ∞) contMDiff)⟩ = 0
@@ -157,7 +157,7 @@ its defining equations. -/
         (∀ (x : M) (u v : TangentSpace I x),
           (CovariantDerivative.leviCivitaConnection I M).ricciTensor x u v +
             hessian I f x u v - (1 / 2 : ℝ) * threeFormCircProd I H x u v = 0) ∧
-        SmoothForm.hodgeLaplacian o hm H + ⟨TauCeti.mlieDerivForm (mgradient I f) H.1,
+        SmoothForm.hodgeLaplacian o hm H + ⟨TauCeti.mlieDerivForm (mgradient I f) H.val,
           SmoothForm.mlieDerivForm_mem_smoothBundleForms H (by
             let _ : IsManifold I (∞ + 1) M := by
               simpa using (inferInstance : IsManifold I ∞ M)
@@ -220,14 +220,14 @@ theorem IsSteadyGradientGeneralizedRicciSoliton.isClosed_codifferential_add_inte
     {H : SmoothForm I M ℝ 3} {f : M → ℝ}
     (hsol : IsSteadyGradientGeneralizedRicciSoliton I o hm H f) :
     TauCeti.mextDerivₗ I 2 (SmoothForm.codifferential o hm H +
-      ⟨RoughForm.interior (mgradient I f) H.1, (H.isSmoothForm.interior (by
+      ⟨RoughForm.interior (mgradient I f) H.val, (H.isSmoothForm.interior (by
         let _ : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
         exact contMDiff_mgradient (n := ∞) hsol.contMDiff)).mem_smoothBundleForms⟩) = 0 := by
   rw [map_add, ← hodgeLaplacian_threeForm_eq_mextDeriv_codifferential o hm hsol.isClosed]
-  have hcartan : TauCeti.mextDerivₗ I 2 ⟨RoughForm.interior (mgradient I f) H.1,
+  have hcartan : TauCeti.mextDerivₗ I 2 ⟨RoughForm.interior (mgradient I f) H.val,
       (H.isSmoothForm.interior
         (contMDiff_mgradient_infty hsol.contMDiff)).mem_smoothBundleForms⟩ =
-      ⟨TauCeti.mlieDerivForm (mgradient I f) H.1, SmoothForm.mlieDerivForm_mem_smoothBundleForms H
+      ⟨TauCeti.mlieDerivForm (mgradient I f) H.val, SmoothForm.mlieDerivForm_mem_smoothBundleForms H
         (contMDiff_mgradient_infty hsol.contMDiff)⟩ := by
     apply Subtype.ext; rw [TauCeti.mextDerivₗ_apply]
     exact (SmoothForm.mlieDerivForm_eq_mextDeriv_interior
@@ -257,7 +257,8 @@ private theorem alternatingFormEquiv_wedgeLeft
   suffices h : L₁ = L₂ from LinearMap.congr_fun h y
   refine exteriorPower.linearMap_ext (R := ℝ) (M := V) (n := l) (AlternatingMap.ext fun v ↦ ?_)
   change L₁ (exteriorPower.ιMulti ℝ l v) = L₂ (exteriorPower.ιMulti ℝ l v)
-  dsimp only [L₁, L₂, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.coe_mk, AddHom.coe_mk]
+  dsimp only [L₁, L₂, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.coe_mk,
+    AddHom.coe_mk]
   have hsub : exteriorPower.wedge ℝ V 1 l (exteriorPower.ιMulti ℝ 1 ![u])
       (exteriorPower.ιMulti ℝ l v) = exteriorPower.ιMulti ℝ (1 + l) (Fin.append ![u] v) :=
     Subtype.ext (by simp only [exteriorPower.coe_wedge, exteriorPower.ιMulti_apply_coe,
@@ -305,20 +306,20 @@ private theorem mextDeriv_ofFunction_eq_alternatingFormEquiv {f : M → ℝ} (x 
 private theorem codifferential_exp_neg_smul {m l : ℕ}
     (o : TauCeti.Manifold.Orientation I M (Fin m)) (hm : 2 + 1 + l = m)
     (H : SmoothForm I M ℝ 3) {f : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) ∞ f) (x : M) :
-    let uH : SmoothForm I M ℝ 3 := ⟨fun y ↦ Real.exp (-f y) • H.1 y,
+    let uH : SmoothForm I M ℝ 3 := ⟨fun y ↦ Real.exp (-f y) • H.val y,
       (H.isSmoothForm.fun_smul (Real.contDiff_exp.contMDiff.comp hf.neg)).mem_smoothBundleForms⟩
-    (SmoothForm.codifferential o hm uH).1 x = Real.exp (-f x) •
-      ((SmoothForm.codifferential o hm H).1 x + RoughForm.interior (mgradient I f) H.1 x) := by
+    (SmoothForm.codifferential o hm uH).val x = Real.exp (-f x) •
+      ((SmoothForm.codifferential o hm H).val x + RoughForm.interior (mgradient I f) H.val x) := by
   intro uH; have hlk : l + 1 + 2 = m := by omega
   have hu : ContMDiff I 𝓘(ℝ) ∞ (fun y ↦ Real.exp (-f y)) :=
     Real.contDiff_exp.contMDiff.comp hf.neg
-  have hstar_uH : TauCeti.RoughForm.hodgeStar o hm uH.1 =
-      fun y ↦ Real.exp (-f y) • TauCeti.RoughForm.hodgeStar o hm H.1 y := by
+  have hstar_uH : TauCeti.RoughForm.hodgeStar o hm uH.val =
+      fun y ↦ Real.exp (-f y) • TauCeti.RoughForm.hodgeStar o hm H.val y := by
     funext y; let := o.fact_finrank_tangentSpace y
     rw [TauCeti.RoughForm.hodgeStar_apply, TauCeti.RoughForm.hodgeStar_apply, map_smul]
   have hdu : TauCeti.mextDeriv (TauCeti.RoughForm.ofFunction I (fun y ↦ Real.exp (-f y))) x =
       (-Real.exp (-f x)) • TauCeti.mextDeriv (TauCeti.RoughForm.ofFunction I f) x := by
-    ext v; rw [ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+    ext v; rw [smul_apply, smul_eq_mul,
       TauCeti.mextDeriv_ofFunction, ContinuousAlternatingMap.ofSubsingleton_apply_apply,
       TauCeti.mextDeriv_ofFunction, ContinuousAlternatingMap.ofSubsingleton_apply_apply]
     have hderiv : HasDerivAt (Real.exp ∘ fun t : ℝ ↦ -t) (-Real.exp (-f x)) (f x) := by
@@ -331,25 +332,25 @@ private theorem codifferential_exp_neg_smul {m l : ℕ}
       ContinuousLinearMap.comp_apply, mvfderiv_eq_fderiv, (HasDerivAt.hasFDerivAt hderiv).fderiv]
     simp [mvfderiv, mul_comm]
   have hstarH_diff : MDifferentiableAt I (I.prod 𝓘(ℝ, E [⋀^Fin l]→L[ℝ] ℝ)) (fun y ↦
-      TotalSpace.mk' (E [⋀^Fin l]→L[ℝ] ℝ) y (TauCeti.RoughForm.hodgeStar o hm H.1 y)) x := by
+      TotalSpace.mk' (E [⋀^Fin l]→L[ℝ] ℝ) y (TauCeti.RoughForm.hodgeStar o hm H.val y)) x := by
     simpa only [SmoothForm.coe_hodgeStar] using (SmoothForm.hodgeStar o hm H).mdifferentiableAt x
-  have hd_uH : TauCeti.mextDeriv (TauCeti.RoughForm.hodgeStar o hm uH.1) x =
+  have hd_uH : TauCeti.mextDeriv (TauCeti.RoughForm.hodgeStar o hm uH.val) x =
       (-Real.exp (-f x)) •
         ContinuousAlternatingMap.domDomCongr (finCongr (by omega : 0 + 1 + l = l + 1))
           ((TauCeti.mextDeriv (TauCeti.RoughForm.ofFunction I f) x).wedge
-            (TauCeti.RoughForm.hodgeStar o hm H.1 x)) +
-      Real.exp (-f x) • TauCeti.mextDeriv (TauCeti.RoughForm.hodgeStar o hm H.1) x := by
+            (TauCeti.RoughForm.hodgeStar o hm H.val x)) +
+      Real.exp (-f x) • TauCeti.mextDeriv (TauCeti.RoughForm.hodgeStar o hm H.val) x := by
     ext v; simp only [hstar_uH,
       TauCeti.mextDeriv_fun_smul (hu.mdifferentiableAt (by simp)) hstarH_diff v,
-      TauCeti.RoughForm.wedge_apply, ContinuousAlternatingMap.add_apply,
-      ContinuousAlternatingMap.smul_apply, ContinuousAlternatingMap.domDomCongr_apply,
+      TauCeti.RoughForm.wedge_apply, add_apply,
+      smul_apply, ContinuousAlternatingMap.domDomCongr_apply,
       ContinuousAlternatingMap.wedge_def, ContinuousAlternatingMap.pairedWedge_apply,
       ContinuousLinearMap.mul_apply', hdu, smul_eq_mul, Finset.mul_sum,
       Units.smul_def, zsmul_eq_mul, finCongr, Equiv.coe_fn_mk]
     congr 1; refine Finset.sum_congr rfl fun σ _ ↦ ?_; ring
   have hmf := mextDeriv_ofFunction_eq_alternatingFormEquiv (I := I) (f := f) x
   let := o.fact_finrank_tangentSpace x
-  let Hx : TangentSpace I x [⋀^Fin (2 + 1)]→L[ℝ] ℝ := H.1 x
+  let Hx : TangentSpace I x [⋀^Fin (2 + 1)]→L[ℝ] ℝ := H.val x
   rw [SmoothForm.codifferential_apply o hm hlk uH, SmoothForm.codifferential_apply o hm hlk H,
     Submodule.coe_smul, Submodule.coe_smul, Pi.smul_apply, Pi.smul_apply,
     SmoothForm.coe_hodgeStar, SmoothForm.coe_hodgeStar,
@@ -363,13 +364,13 @@ private theorem codifferential_exp_neg_smul {m l : ℕ}
           (ContinuousAlternatingMap.domDomCongr (finCongr (by omega : 0 + 1 + l = l + 1))
             ((TauCeti.alternatingFormEquiv (TangentSpace I x) 1
                 (exteriorPower.ιMulti ℝ 1 ![mgradient I f x])).wedge
-              (TauCeti.RoughForm.hodgeStar o hm H.1 x)))) +
+              (TauCeti.RoughForm.hodgeStar o hm H.val x)))) +
         Real.exp (-f x) • ((o.orientationAt x).formHodgeStar
           (hlk.trans (o.fact_finrank_tangentSpace x).out.symm)
-          (TauCeti.mextDeriv (TauCeti.RoughForm.hodgeStar o hm H.1) x))) =
+          (TauCeti.mextDeriv (TauCeti.RoughForm.hodgeStar o hm H.val) x))) =
     Real.exp (-f x) • ((-1 : ℝ) ^ (m * (2 + 2) + 1) •
         ((o.orientationAt x).formHodgeStar (hlk.trans (o.fact_finrank_tangentSpace x).out.symm)
-          (TauCeti.mextDeriv (TauCeti.RoughForm.hodgeStar o hm H.1) x)) +
+          (TauCeti.mextDeriv (TauCeti.RoughForm.hodgeStar o hm H.val) x)) +
       Hx.curryLeft (mgradient I f x))
   rw [curryLeft_eq_smul_formHodgeStar_wedge_formHodgeStar (V := TangentSpace I x)
     (o.orientationAt x) (hm.trans (o.fact_finrank_tangentSpace x).out.symm)
@@ -392,33 +393,33 @@ theorem IsSteadyGradientGeneralizedRicciSoliton.codifferential_add_interior_eq_z
     {H : SmoothForm I M ℝ 3} {f : M → ℝ}
     (hsol : IsSteadyGradientGeneralizedRicciSoliton I o hm H f) :
     SmoothForm.codifferential o hm H +
-      ⟨RoughForm.interior (mgradient I f) H.1, (H.isSmoothForm.interior (by
+      ⟨RoughForm.interior (mgradient I f) H.val, (H.isSmoothForm.interior (by
         let _ : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
         exact contMDiff_mgradient (n := ∞) hsol.contMDiff)).mem_smoothBundleForms⟩ = 0 := by
   have : NeZero m := ⟨by omega⟩
   let β : SmoothForm I M ℝ 2 := SmoothForm.codifferential o hm H +
-    ⟨RoughForm.interior (mgradient I f) H.1,
+    ⟨RoughForm.interior (mgradient I f) H.val,
       (H.isSmoothForm.interior (contMDiff_mgradient_infty hsol.contMDiff)).mem_smoothBundleForms⟩
-  let uH : SmoothForm I M ℝ 3 := ⟨fun y ↦ Real.exp (-f y) • H.1 y, (H.isSmoothForm.fun_smul
+  let uH : SmoothForm I M ℝ 3 := ⟨fun y ↦ Real.exp (-f y) • H.val y, (H.isSmoothForm.fun_smul
     (Real.contDiff_exp.contMDiff.comp hsol.contMDiff.neg)).mem_smoothBundleForms⟩
-  let wβ : SmoothForm I M ℝ 2 := ⟨fun y ↦ Real.exp (-f y / 2) • β.1 y, (β.isSmoothForm.fun_smul
+  let wβ : SmoothForm I M ℝ 2 := ⟨fun y ↦ Real.exp (-f y / 2) • β.val y, (β.isSmoothForm.fun_smul
     (Real.contDiff_exp.contMDiff.comp (hsol.contMDiff.neg.div_const 2))).mem_smoothBundleForms⟩
   have hadj := SmoothForm.integralTopForm_inner_mextDeriv_eq_inner_codifferential o hm β uH
     (.inl ((TauCeti.mem_compactlySupportedForms I).mpr (_root_.isClosed_tsupport _).isCompact))
   rw [hsol.isClosed_codifferential_add_interior] at hadj
   have hzero_lhs : TauCeti.integralTopForm o
       (fun x ↦ TauCeti.alternatingFormInner (TangentSpace I x) (2 + 1)
-        ((0 : SmoothForm I M ℝ (2 + 1)).1 x) (uH.1 x) • riemannianVolumeForm o x) = 0 := by
+        ((0 : SmoothForm I M ℝ (2 + 1)).val x) (uH.val x) • riemannianVolumeForm o x) = 0 := by
     convert TauCeti.integralTopForm_zero o using 2; ext x; simp
   rw [hzero_lhs, eq_comm] at hadj
   have hpt : (fun x ↦ TauCeti.alternatingFormInner (TangentSpace I x) 2
-      (β.1 x) ((SmoothForm.codifferential o hm uH).1 x) • riemannianVolumeForm o x) =
+      (β.val x) ((SmoothForm.codifferential o hm uH).val x) • riemannianVolumeForm o x) =
       fun x ↦ TauCeti.alternatingFormInner (TangentSpace I x) 2
-        (wβ.1 x) (wβ.1 x) • riemannianVolumeForm o x := by
+        (wβ.val x) (wβ.val x) • riemannianVolumeForm o x := by
     funext x; congr 1; rw [codifferential_exp_neg_smul o hm H hsol.contMDiff x]
-    change TauCeti.alternatingFormInner (TangentSpace I x) 2 (β.1 x) (Real.exp (-f x) • β.1 x) =
+    change TauCeti.alternatingFormInner (TangentSpace I x) 2 (β.val x) (Real.exp (-f x) • β.val x) =
       TauCeti.alternatingFormInner (TangentSpace I x) 2
-        (Real.exp (-f x / 2) • β.1 x) (Real.exp (-f x / 2) • β.1 x)
+        (Real.exp (-f x / 2) • β.val x) (Real.exp (-f x / 2) • β.val x)
     simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, ← mul_assoc, ← Real.exp_add]
     congr 2; ring
   rw [hpt] at hadj
@@ -427,7 +428,7 @@ theorem IsSteadyGradientGeneralizedRicciSoliton.codifferential_add_interior_eq_z
       o (show 2 + (l + 1) = m by omega) ((TauCeti.mem_compactlySupportedForms I).mpr
         (_root_.isClosed_tsupport _).isCompact)).mp hadj
   apply Subtype.ext; funext x
-  exact (smul_eq_zero.mp (congrArg (fun φ : SmoothForm I M ℝ 2 ↦ φ.1 x) hwβ_zero)).resolve_left
+  exact (smul_eq_zero.mp (congrArg (fun φ : SmoothForm I M ℝ 2 ↦ φ.val x) hwβ_zero)).resolve_left
     (Real.exp_ne_zero _)
 
 omit [FiniteDimensional ℝ E] [IsManifold I ∞ M]
@@ -449,8 +450,8 @@ theorem IsSteadyGradientGeneralizedRicciSoliton.mvfderiv_dilaton_eq_inner
     {hm : 2 + 1 + l = m} {H : SmoothForm I M ℝ 3} {f : M → ℝ}
     (hsol : IsSteadyGradientGeneralizedRicciSoliton I o hm H f) (p : M) (v : TangentSpace I p) :
     mvfderiv I (dilatonFunctional H f) p v = TauCeti.alternatingFormInner (TangentSpace I p) 2
-      ((SmoothForm.codifferential o hm H).1 p + RoughForm.interior (mgradient I f) H.1 p)
-      (ContinuousAlternatingMap.curryLeft (H.1 p) v) := by
+      ((SmoothForm.codifferential o hm H).val p + RoughForm.interior (mgradient I f) H.val p)
+      (ContinuousAlternatingMap.curryLeft (H.val p) v) := by
   let _ : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
   let cov := CovariantDerivative.leviCivitaConnection I M
   have hcov := CovariantDerivative.isMetricCompatible_leviCivitaConnection (I := I) (M := M)
@@ -477,7 +478,8 @@ theorem IsSteadyGradientGeneralizedRicciSoliton.mvfderiv_dilaton_eq_inner
     simp only [FiberBundle.extend_apply_self] at hm_in
     rw [show (fun y ↦ ‖mgradient I f y‖ ^ 2) = fun y ↦ inner ℝ (mgradient I f y) (mgradient I f y)
       from funext fun y ↦ (real_inner_self_eq_norm_sq _).symm,
-      hm_in, real_inner_comm _ (mgradient I f p), ← two_mul, ← hessian_def]
+      hm_in, real_inner_comm _ (mgradient I f p), ← two_mul,
+      ← ModelWithCorners.hessian_eq_inner_leviCivitaConnection_mgradient]
   have hhom : ContMDiffOn I (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
       (fun y ↦ TotalSpace.mk' (E →L[ℝ] E) y (cov (mgradient I f) y)) Set.univ :=
     (inferInstance : CovariantDerivative.ContMDiffCovariantDerivative cov ∞).contMDiff.contMDiff
@@ -497,7 +499,7 @@ theorem IsSteadyGradientGeneralizedRicciSoliton.mvfderiv_dilaton_eq_inner
         mvfderiv_zero, zero_apply]
     have hric_diff := cov.mdifferentiableAt_ricciTensor_apply (he_diff r) (he_diff i)
     have hhess_diff : MDifferentiableAt I 𝓘(ℝ) (fun q ↦ hessian I f q (e r q) (e i q)) p := by
-      simp only [hessian_def]
+      simp only [ModelWithCorners.hessian_eq_inner_leviCivitaConnection_mgradient]
       exact mdifferentiableAt_inner
         (((hhom.contMDiffAt Filter.univ_mem).mdifferentiableAt (by simp)).clm_bundle_apply
           (he_diff r)) (he_diff i)
@@ -537,7 +539,7 @@ theorem IsSteadyGradientGeneralizedRicciSoliton.mvfderiv_dilaton_eq_inner
       dsimp only [cov] at hd1 hd2 ⊢
       simp only [hessForm, ContinuousLinearMap.coe_comp, Function.comp_apply, innerSL_apply_apply,
         zero_apply, map_zero, sub_zero] at hd1 hd2
-      simp only [hessian_def] at h1 ⊢
+      simp only [ModelWithCorners.hessian_eq_inner_leviCivitaConnection_mgradient] at h1 ⊢
       rw [← hd1, hd2, ← h1]
       exact inner_secondCovariantDerivative_mgradient_comm hsol.contMDiff p (b i) (b r) (b i)
     rw [hd_ric, hd_hess] at h0; linarith
@@ -552,7 +554,7 @@ theorem IsSteadyGradientGeneralizedRicciSoliton.mvfderiv_dilaton_eq_inner
     have hbianchi := hcov.two_mul_sum_derivRicciTensor_eq_mvfderiv_scalarCurvature ht p b (b r)
     have hboch := sum_inner_secondCovariantDerivative_mgradient_self hsol.contMDiff p b (b r)
     simp only [cov] at hbianchi hboch ⊢; linarith
-  have hSdiff := cov.contMDiff_scalarCurvature.mdifferentiable (by simp) p
+  have hSdiff := (cov.contMDiff_scalarCurvature (n := (⊤ : ℕ∞))).mdifferentiable (by simp) p
   have hLdiff := (contMDiff_laplaceBeltrami (n := ∞) (m := ∞) (k := ∞) le_rfl (by simp)
     hsol.contMDiff).mdifferentiable (by simp) p
   have hNdiff := (contMDiff_norm_sq_mgradient (n := ∞) hsol.contMDiff).mdifferentiable (by simp) p
@@ -588,8 +590,8 @@ theorem IsSteadyGradientGeneralizedRicciSoliton.mvfderiv_dilaton_eq_inner
   have heinst_v := hsol.einstein_eq p v (mgradient I f p)
   have hcirc_v : threeFormCircProd I H p v (mgradient I f p) =
       TauCeti.alternatingFormInner (TangentSpace I p) 2
-        (RoughForm.interior (mgradient I f) H.1 p)
-        (ContinuousAlternatingMap.curryLeft (H.1 p) v) := by
+        (RoughForm.interior (mgradient I f) H.val p)
+        (ContinuousAlternatingMap.curryLeft (H.val p) v) := by
     rw [threeFormCircProd_comm, threeFormCircProd_def, RoughForm.interior_apply_eq_curryLeft]; rfl
   rw [hcirc_v] at heinst_v
   rw [hd_dil, hd_norm_grad, map_add, LinearMap.add_apply]
@@ -605,12 +607,12 @@ theorem IsSteadyGradientGeneralizedRicciSoliton.mvfderiv_dilaton_eq_zero [T2Spac
     [I.Boundaryless] {m l : ℕ} {o : TauCeti.Manifold.Orientation I M (Fin m)} {hm : 2 + 1 + l = m}
     {H : SmoothForm I M ℝ 3} {f : M → ℝ}
     (hsol : IsSteadyGradientGeneralizedRicciSoliton I o hm H f)
-    (hgauge : SmoothForm.codifferential o hm H + ⟨RoughForm.interior (mgradient I f) H.1,
+    (hgauge : SmoothForm.codifferential o hm H + ⟨RoughForm.interior (mgradient I f) H.val,
       (H.isSmoothForm.interior (by
         let _ : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
         exact contMDiff_mgradient (n := ∞) hsol.contMDiff)).mem_smoothBundleForms⟩ =
       0) (x : M) : mvfderiv I (dilatonFunctional H f) x = 0 := by
-  ext v; have hx := congrArg (fun φ : SmoothForm I M ℝ 2 ↦ φ.1 x) hgauge
+  ext v; have hx := congrArg (fun φ : SmoothForm I M ℝ 2 ↦ φ.val x) hgauge
   rw [Submodule.coe_add, Pi.add_apply, ZeroMemClass.coe_zero, Pi.zero_apply] at hx
   rw [hsol.mvfderiv_dilaton_eq_inner x v, zero_apply, hx, map_zero, LinearMap.zero_apply]
 
@@ -622,7 +624,7 @@ theorem IsSteadyGradientGeneralizedRicciSoliton.dilaton_eq_const [T2Space M] [I.
     [PreconnectedSpace M] {m l : ℕ} {o : TauCeti.Manifold.Orientation I M (Fin m)}
     {hm : 2 + 1 + l = m} {H : SmoothForm I M ℝ 3} {f : M → ℝ}
     (hsol : IsSteadyGradientGeneralizedRicciSoliton I o hm H f)
-    (hgauge : SmoothForm.codifferential o hm H + ⟨RoughForm.interior (mgradient I f) H.1,
+    (hgauge : SmoothForm.codifferential o hm H + ⟨RoughForm.interior (mgradient I f) H.val,
       (H.isSmoothForm.interior (by
         let _ : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
         exact contMDiff_mgradient (n := ∞) hsol.contMDiff)).mem_smoothBundleForms⟩ =
@@ -718,7 +720,8 @@ theorem not_isSteadyGradientGeneralizedRicciSoliton_vol_euclideanSpace
     exact Finset.sum_eq_zero fun i _ ↦ ricciTensor_euclideanSpace_eq_zero 3 (0 : E3) (b0 i) (b0 i)
   have hlap : laplaceBeltrami 𝓘(ℝ, E3) (fun _ ↦ c) (0 : E3) = 0 := by
     rw [laplaceBeltrami_eq_sum_hessian 𝓘(ℝ, E3) (fun _ ↦ c) (0 : E3) b0]
-    exact Finset.sum_eq_zero fun i _ ↦ by simp [hessian_def, mgradient_const]
+    exact Finset.sum_eq_zero fun i _ ↦ by
+      simp [ModelWithCorners.hessian_eq_inner_leviCivitaConnection_mgradient]
   let _ := o.fact_finrank_tangentSpace (0 : E3)
   let bpos : OrthonormalBasis (Fin 3) ℝ (TangentSpace 𝓘(ℝ, E3) (0 : E3)) :=
     (o.orientationAt (0 : E3)).finOrthonormalBasis (by omega) Fact.out

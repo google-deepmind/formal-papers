@@ -8,10 +8,10 @@ public import PaperLib.Analysis.Sobolev.PeriodicReal.Embedding
 public import PaperLib.Analysis.ODE.Hill.FloquetMonodromy
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 
-import PaperLib.Analysis.Spectral.CompactCoercive
 import Mathlib.Analysis.Normed.Operator.Bilinear
 import Mathlib.Analysis.Normed.Operator.Compact.Basic
 import TauCeti.Analysis.InnerProductSpace.LaxMilgram
+import TauCeti.Analysis.InnerProductSpace.Variational.Spectrum
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
@@ -44,6 +44,12 @@ period `L > 0`.
   `HillOperator.isHillSol_hillEigenfunction`, `HillOperator.isHillSol_hillEigenfunction_lift`,
   `HillOperator.hillForm_eq_tsum`, `HillOperator.mem_range_hillOp_iff`,
   `HillOperator.exists_contDiff_hillOp_eq_of_ortho`.
+
+## References
+
+* Giovana Alves, Fábio Natali, *Monotonicity of the period map for the equation
+  $-\varphi''+\varphi-\varphi^{k}=0$*, arXiv:2212.07561 (2022) (source licensed under CC BY
+  4.0).
 -/
 public section
 
@@ -707,39 +713,39 @@ private def hillSpectralTriple :
         hillShiftedBilin L Q (hillResolventMu0 L Q) (t.2.2 n) v =
           t.2.1 n * ⟪(t.2.2 n).val, v.val⟫_ℝ } :=
   let h := (isCoercive_hillShiftedBilin L Q
-    (hillResolventMu0_lt L Q)).exists_hilbertBasis_nat_forall_apply_eq_smul_inner
+    (hillResolventMu0_lt L Q)).exists_hilbertBasis_nat_monotone
     (AddCircle.isCompactOperator_toL2 L) (denseRange_periodicH1_toL2 L)
     (hillShiftedBilin_symm L Q (hillResolventMu0 L Q))
     (AddCircle.not_finiteDimensional_realL2 L)
   ⟨(h.choose, h.choose_spec.choose, h.choose_spec.choose_spec.choose), by
     have hspec := h.choose_spec.choose_spec.choose_spec
-    refine ⟨hspec.1, hspec.2.1, hspec.2.2.1, fun n ↦ ?_, fun n v ↦ ?_⟩
+    refine ⟨hspec.2.2.1, hspec.1, hspec.2.1, fun n ↦ ?_, fun n v ↦ ?_⟩
     · simpa [AddCircle.PeriodicH.toL2_apply] using hspec.2.2.2.1 n
     · simpa [AddCircle.PeriodicH.toL2_apply] using hspec.2.2.2.2.1 n v⟩
 
 /-- The `n`-th periodic Hill eigenvalue `λₙ(Q)` (`n ∈ ℕ`, ordered nondecreasingly with
 multiplicity). -/
 def hillEigenvalue (n : ℕ) : ℝ :=
-  (hillSpectralTriple L Q).1.2.1 n - hillResolventMu0 L Q
+  (hillSpectralTriple L Q).val.2.1 n - hillResolventMu0 L Q
 
 /-- Orthonormal Hilbert basis of `L²(AddCircle L)` formed by the periodic Hill eigenfunctions. -/
 def hillEigenbasis :
     HilbertBasis ℕ ℝ (Lp ℝ 2 (volume : Measure (AddCircle L))) :=
-  (hillSpectralTriple L Q).1.1
+  (hillSpectralTriple L Q).val.1
 
 private theorem hillEigenvalue_add_mu0_pos (n : ℕ) :
     0 < hillEigenvalue L Q n + hillResolventMu0 L Q := by
   unfold hillEigenvalue
-  linarith [(hillSpectralTriple L Q).2.1 n]
+  linarith [(hillSpectralTriple L Q).property.1 n]
 
 private theorem hillEigenfunction_exists (n : ℕ) :
     ∃ u : AddCircle.PeriodicH L 2,
       u.val = hillEigenbasis L Q n ∧ hillOp L Q u = hillEigenvalue L Q n • u.val := by
-  let w := (hillSpectralTriple L Q).1.2.2 n
-  have hw_val : w.val = hillEigenbasis L Q n := (hillSpectralTriple L Q).2.2.2.2.1 n
+  let w := (hillSpectralTriple L Q).val.2.2 n
+  have hw_val : w.val = hillEigenbasis L Q n := (hillSpectralTriple L Q).property.2.2.2.1 n
   have hfor : ∀ v : AddCircle.PeriodicH L 1,
       hillForm L Q w v = ⟪hillEigenvalue L Q n • w.val, v.val⟫_ℝ := fun v ↦ by
-    have heq := (hillSpectralTriple L Q).2.2.2.2.2 n v
+    have heq := (hillSpectralTriple L Q).property.2.2.2.2 n v
     rw [hillShiftedBilin_apply] at heq
     rw [inner_smul_left, RCLike.conj_to_real]
     unfold hillEigenvalue
@@ -773,15 +779,15 @@ theorem orthonormal_hillEigenfunction :
 /-- Nondecreasing monotonicity of the Hill eigenvalue sequence `n ↦ λₙ(Q)`. -/
 theorem monotone_hillEigenvalue : Monotone (hillEigenvalue L Q) := fun _ _ hmn ↦ by
   unfold hillEigenvalue
-  linarith [(hillSpectralTriple L Q).2.2.1 hmn]
+  linarith [(hillSpectralTriple L Q).property.2.1 hmn]
 
 /-- Divergence of `hillEigenvalue L Q n` to `+∞` as `n → ∞`. -/
 theorem tendsto_hillEigenvalue_atTop : Tendsto (hillEigenvalue L Q) atTop atTop := by
   have heq : hillEigenvalue L Q =
-      fun n ↦ (hillSpectralTriple L Q).1.2.1 n + (-hillResolventMu0 L Q) := by
+      fun n ↦ (hillSpectralTriple L Q).val.2.1 n + (-hillResolventMu0 L Q) := by
     funext n; unfold hillEigenvalue; ring
   rw [heq]
-  exact (hillSpectralTriple L Q).2.2.2.1.atTop_add tendsto_const_nhds
+  exact (hillSpectralTriple L Q).property.2.2.1.atTop_add tendsto_const_nhds
 
 /-- Weak variational identity for the `n`-th Hill eigenfunction. -/
 theorem hillForm_hillEigenfunction_right (n : ℕ) (v : AddCircle.PeriodicH L 1) :
@@ -834,7 +840,7 @@ theorem isHillSol_hillEigenfunction (n : ℕ) :
       Lp.coeFn_sub (AddCircle.mulContL2 L Q (hillEigenfunction L Q n).val)
         (hillEigenvalue L Q n • (hillEigenfunction L Q n).val),
       Lp.coeFn_smul (hillEigenvalue L Q n) (hillEigenfunction L Q n).val] with x hx1 hx2 hx3 hx4
-    rw [hx1, hx3, Pi.sub_apply, hx2, hx4, Pi.smul_apply, smul_eq_mul, ContinuousMap.sub_apply,
+    rw [hx1, hx3, Pi.sub_apply, hx2, hx4, Pi.smul_apply, smul_eq_mul, sub_apply,
       ContinuousMap.const_apply]; ring
   rw [hmul]
   calc

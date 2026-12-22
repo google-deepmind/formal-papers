@@ -45,6 +45,11 @@ families with nontrivial witnesses on `Fin 2`.
   `BooleanFunction.pBiasedMeasure_cliqueFamily_eq_of_card_eq`,
   `BooleanFunction.thresholdProb_cliqueFamily_eq_of_card_eq`,
   `BooleanFunction.criticalProb_cliqueFamily_eq_of_card_eq`
+
+## References
+
+* Jinyoung Park, Huy Tuan Pham, *A Proof of the Kahn-Kalai Conjecture*, arXiv:2203.17207 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -272,7 +277,7 @@ theorem sum_pBiasedWeight_eq_one (p : ℝ) : ∑ A : Finset X, pBiasedWeight p A
   rw [pBiasedMeasure_def, Finset.sum_eq_single ∅]
   · simp [pBiasedWeight_def]
   · intro A _ hA
-    have hNe := Finset.card_ne_zero.mpr (Finset.nonempty_iff_ne_empty.mpr hA)
+    have hNe := Finset.card_ne_zero.mpr (Finset.ne_empty_iff_nonempty.mp hA)
     simp [pBiasedWeight_def, zero_pow hNe]
   · exact fun hAbs ↦ absurd (Finset.mem_univ ∅) hAbs
 
@@ -694,7 +699,7 @@ theorem hasDerivAt_pBiasedMeasure {ℱ : Set (Finset X)} (hℱ : IsUpperSet ℱ)
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   rw [pBiasedCoordInf_eq_sum_compl hℱ p x, sum_finset_split ({x} : Finset X),
     show ({x} : Finset X).powerset = {∅, {x}} by ext S; simp [Finset.subset_singleton_iff],
-    Finset.sum_pair (Finset.singleton_ne_empty x).symm, ← Finset.sum_add_distrib]
+    Finset.sum_pair (Finset.singleton_nonempty x).ne_empty.symm, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun A₂ hA₂ ↦ ?_
   have hxNot : x ∉ A₂ := fun hx ↦
     (Finset.mem_compl.mp (Finset.mem_powerset.mp hA₂ hx)) (Finset.mem_singleton_self x)
@@ -734,7 +739,7 @@ theorem pBiasedTotalInf_pos_of_isNontrivialUpperSet {ℱ : Set (Finset X)}
   obtain ⟨A, hAs, hMin⟩ := Finset.exists_min_image (Finset.univ.filter (· ∈ ℱ)) Finset.card
     ⟨Finset.univ, by simp [hℱ.univ_mem]⟩
   have hA : A ∈ ℱ := (Finset.mem_filter.mp hAs).2
-  obtain ⟨x, hxA⟩ := Finset.nonempty_iff_ne_empty.mpr fun hEq ↦ hℱ.empty_notMem (hEq ▸ hA)
+  obtain ⟨x, hxA⟩ := Finset.ne_empty_iff_nonempty.mp fun hEq ↦ hℱ.empty_notMem (hEq ▸ hA)
   have hEr : A.erase x ∉ ℱ := fun hMem ↦ by
     have hLe := hMin (A.erase x) (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hMem⟩)
     have hLt := Finset.card_erase_lt_of_mem hxA; omega

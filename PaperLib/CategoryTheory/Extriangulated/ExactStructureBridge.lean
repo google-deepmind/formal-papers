@@ -35,6 +35,11 @@ from `PaperLib.CategoryTheory.Extriangulated.Defs`.
   `CategoryTheory.ExtriangulatedStructure.exists_realizes_ne_zero_ofAbelian_intMod`,
   `CategoryTheory.ExtriangulatedStructure.exists_realizes_zero_ofAbelian_intMod`:
   non-degenerate non-split and split witnesses on `ModuleCat.{0} ℤ`.
+
+## References
+
+* Jing He, Chenbei Xie, Panyue Zhou, *Homotopy cartesian squares in extriangulated categories*,
+  arXiv:2206.11429 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

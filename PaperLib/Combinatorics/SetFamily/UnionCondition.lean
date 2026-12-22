@@ -50,6 +50,11 @@ lifting for left-compressed and coordinatewise shifted families:
 - `Finset.exists_hasUnionProperty_and_not_fin_six`,
   `Finset.exists_isLeftCompressed_shadow_fin_three`: concrete `[Nontrivial]` positive and
   negative witnesses.
+
+## References
+
+* Hongliang Lu, Xuechun Zhang, *A proof of Frankl-Kupavskii's conjecture on edge-union
+  condition*, arXiv:2206.06218 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -116,11 +121,11 @@ theorem hasUnionProperty_iff_forall_subset_card_le {s q : ℕ} {ℱ : Finset (Fi
     · obtain ⟨A₀, hA₀⟩ := hne
       let eM : M ≃ Fin #M := Fintype.equivFinOfCardEq (Fintype.card_coe M)
       let e : Fin s → Finset α :=
-        fun i ↦ if hi : i.val < #M then (eM.symm ⟨i.val, hi⟩).1 else A₀
+        fun i ↦ if hi : i.val < #M then (eM.symm ⟨i.val, hi⟩).val else A₀
       have he : ∀ i, e i ∈ ℱ := fun i ↦ by
         dsimp only [e]
         split_ifs with hi
-        · exact hM (eM.symm ⟨i.val, hi⟩).2
+        · exact hM (eM.symm ⟨i.val, hi⟩).property
         · exact hM hA₀
       have hsub : M.biUnion id ⊆ univ.biUnion e := fun x hx ↦ by
         obtain ⟨A, hAM, hxA⟩ := mem_biUnion.mp hx

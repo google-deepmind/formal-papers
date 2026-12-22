@@ -7,6 +7,7 @@ public import Mathlib.NumberTheory.PrimeCounting
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Data.Finset.NatDivisors
 import Mathlib.NumberTheory.Chebyshev
+public import TauCeti.NumberTheory.Divisors
 
 /-!
 # Chebyshev--Mertens Prime Sums, Divisor Moments, and Divisor--Totient Second Moments
@@ -41,7 +42,7 @@ moment of the divisor--totient weight $\tau(d)\sqrt{d}/\varphi(d)$, following:
   elementary Chebyshev--Mertens upper bounds on prime logarithmic and reciprocal sums
 - `Nat.prod_primeFactors_one_add_div_eq_sum_filter_squarefree`: finite Euler product expansion over
   squarefree divisors
-- `Nat.sum_Icc_sum_divisors`, `Nat.card_divisors_mul_le`, `Nat.sum_Icc_inv_le_log_add_one`,
+- `Nat.sum_Icc_sum_divisors`, `Nat.sum_Icc_inv_le_log_add_one`,
   `Nat.sum_Icc_card_divisors_pow_div_le`: hyperbola divisor-sum reindexing, general
   submultiplicativity of $\tau$, and logarithmic divisor moment bounds
 - `Nat.divisorRpowBoundConst`, `Nat.card_divisors_le_divisorRpowBoundConst_mul_rpow`: explicit
@@ -386,13 +387,6 @@ theorem sum_Icc_sum_divisors {β : Type*} [AddCommMonoid β] (M : ℕ) (F : ℕ 
   rw [Nat.mul_div_cancel_left q ha_pos]
 
 open scoped Pointwise in
-/-- Unconditional submultiplicativity of the divisor-counting function: for all
-$a, b \in \mathbb{N}$, $\tau(a b) \le \tau(a) \tau(b)$. -/
-theorem card_divisors_mul_le (a b : ℕ) :
-    (a * b).divisors.card ≤ a.divisors.card * b.divisors.card := by
-  rw [Nat.divisors_mul]
-  exact Finset.card_mul_le
-
 /-- Elementary logarithmic upper bound on the harmonic sum: for every integer $M \ge 1$,
 $\sum_{m=1}^M \frac{1}{m} \le \log M + 1$. -/
 theorem sum_Icc_inv_le_log_add_one {M : ℕ} (hM : 1 ≤ M) :

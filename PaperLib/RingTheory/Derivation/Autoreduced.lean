@@ -73,6 +73,9 @@ sets and indexed families on `MvPolynomial (ι × ℕ) R`, all verified under st
 - F. Boulier, D. Lazard, and F. Ollivier, *Computing representations for radicals of finitely
   generated differential ideals*, Applicable Algebra in Engineering, Communication and Computing 20
   (2009), 73–121, `doi:10.1007/s00200-009-0091-7`.
+* C. Valencia-Negrete, J. Flores, M. Perez, M. Romero de Terreros, M. Favela, *A Differential
+  Algebraic Framework for Boundary Layer $α$-Models*, arXiv:2609.16442 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

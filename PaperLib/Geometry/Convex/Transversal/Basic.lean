@@ -45,6 +45,11 @@ transversal geometry over real vector spaces, real normed spaces, and `Euclidean
   `Convex.bipartiteLineTransversalConjecture_iff_fintype`,
   `Convex.lineTransversalConjecture_of_bipartite`, `Convex.hasLineTransversal_of_le_three`,
   `Convex.hasLineTransversal_of_le_two`, `Convex.exists_lineTransversal_card_ge_of_le_two`.
+
+## References
+
+* Imre Barany, *Pairwise intersecting convex sets and cylinders in $\R^3$*, arXiv:2104.02148
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -348,7 +353,7 @@ theorem isHyperplaneTransversal_iff_exists_linearMap {ι : Type*} (F : ι → Se
     have hf : f ≠ 0 := fun h0 ↦ by
       obtain ⟨y, hy⟩ := L.direction.mkQ_surjective (φ.symm 1)
       have h0y : f y = 0 := DFunLike.congr_fun h0 y
-      simp only [f, LinearMap.comp_apply, hy, LinearEquiv.coe_coe,
+      simp only [f, LinearMap.comp_apply, hy, LinearEquiv.coe_toLinearMap,
         LinearEquiv.apply_symm_apply, one_ne_zero] at h0y
     refine ⟨⟨f, f x₀, hf, ?_⟩, hhit⟩
     ext x; change x ∈ L ↔ f x = f x₀; rw [← sub_eq_zero, ← map_sub]

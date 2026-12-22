@@ -48,6 +48,11 @@ undirected multigraphs with loops and parallel edges (`Graph α β`) following N
   `Graph.modularityScore_pair_compl_eq_mul_volume_sub`: modularity API and structural identities.
 * `Graph.modularity_banana_fin_two`, `Graph.exists_loop_multigraph_modularity_eq_quarter`:
   concrete non-vacuity and exact modularity witnesses.
+
+## References
+
+* Katarzyna Rybarczyk, Małgorzata Sulkowska, *Modularity of preferential attachment graphs*,
+  arXiv:2501.06771 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -703,8 +708,8 @@ theorem exists_loop_multigraph_modularity_eq_quarter :
         G.edgeExpansion = 2 ∧ G.modularity = 1 / 4 := by
   let G : Graph (Fin 2) (Fin 8) :=
     { vertexSet := Set.univ, edgeSet := Set.univ
-      IsLink := fun e x y ↦ (e.1 < 3 ∧ x = 0 ∧ y = 0) ∨ (3 ≤ e.1 ∧ e.1 < 6 ∧ x = 1 ∧ y = 1) ∨
-        (6 ≤ e.1 ∧ ((x = 0 ∧ y = 1) ∨ (x = 1 ∧ y = 0)))
+      IsLink := fun e x y ↦ (e.val < 3 ∧ x = 0 ∧ y = 0) ∨ (3 ≤ e.val ∧ e.val < 6 ∧ x = 1 ∧ y = 1) ∨
+        (6 ≤ e.val ∧ ((x = 0 ∧ y = 1) ∨ (x = 1 ∧ y = 0)))
       isLink_symm := fun _ _ ↦ ⟨fun _ _ h ↦ by
         rcases h with ⟨h1, rfl, rfl⟩ | ⟨h1, h2, rfl, rfl⟩ | ⟨h1, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩
         exacts [Or.inl ⟨h1, rfl, rfl⟩, Or.inr (Or.inl ⟨h1, h2, rfl, rfl⟩),
@@ -714,9 +719,9 @@ theorem exists_loop_multigraph_modularity_eq_quarter :
           rcases h2 with ⟨_, rfl, rfl⟩ | ⟨_, _, rfl, rfl⟩ | ⟨_, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩ <;> omega
       edge_mem_iff_exists_isLink := fun e ↦ by
         simp only [mem_univ, true_iff]
-        by_cases h3 : e.1 < 3
+        by_cases h3 : e.val < 3
         · exact ⟨0, 0, Or.inl ⟨h3, rfl, rfl⟩⟩
-        · by_cases h6 : e.1 < 6
+        · by_cases h6 : e.val < 6
           exacts [⟨1, 1, Or.inr (Or.inl ⟨by omega, h6, rfl, rfl⟩)⟩,
             ⟨0, 1, Or.inr (Or.inr ⟨by omega, Or.inl ⟨rfl, rfl⟩⟩)⟩] }
   have hV_univ : V(G) = Set.univ := rfl

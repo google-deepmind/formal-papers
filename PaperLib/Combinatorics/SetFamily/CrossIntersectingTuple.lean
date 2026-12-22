@@ -51,6 +51,11 @@ product conjecture of Frankl–Tokushige.
   `BooleanFunction.exists_supercritical_gt_prod_fin_four`: canonical open biased cross-intersecting
   conjecture of Frankl–Tokushige, finite-type equivalence, unconditional boundary/star cases, and
   supercritical failure above $(r - 1) / r$.
+
+## References
+
+* Fan Chang, Hong Liu, Miao Liu, *A sharp $p$-biased product bound for $r$-cross-intersecting
+  families*, arXiv:2606.15618 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -398,16 +403,16 @@ private lemma card_colorClass_fiber [DecidableEq X] {r : ℕ} (i : Fin r) (B : F
       (r - 1) ^ (Fintype.card X - B.card) := by
   let e : {c : X → Fin r // colorClass c i = B} ≃ (↥(Bᶜ) → {j : Fin r // j ≠ i}) :=
     { toFun := fun ⟨c, hc⟩ x ↦
-        ⟨c x.1, fun hEq ↦ by
-          let y : X := x.1
+        ⟨c x.val, fun hEq ↦ by
+          let y : X := x.val
           have hy : y ∈ B := by rw [← hc, mem_colorClass_iff]; exact hEq
-          exact (Finset.mem_compl.mp x.2) hy⟩
+          exact (Finset.mem_compl.mp x.property) hy⟩
       invFun := fun d ↦
-        ⟨fun x ↦ if hx : x ∈ B then i else (d ⟨x, Finset.mem_compl.mpr hx⟩).1, by
+        ⟨fun x ↦ if hx : x ∈ B then i else (d ⟨x, Finset.mem_compl.mpr hx⟩).val, by
           ext x
           by_cases hx : x ∈ B
           · simp [hx]
-          · simp [hx, (d ⟨x, Finset.mem_compl.mpr hx⟩).2]⟩
+          · simp [hx, (d ⟨x, Finset.mem_compl.mpr hx⟩).property]⟩
       left_inv := fun ⟨c, hc⟩ ↦ by
         ext x
         by_cases hx : x ∈ B

@@ -55,6 +55,11 @@ $\mathbb{R}$-modules and real normed spaces:
   `birkhoffIrregularSet_prod_add_eq_of_left_empty`,
   `exists_mem_birkhoffIrregularSet_shift_bool`, `notMem_birkhoffIrregularSet_const_false`:
   product-system decompositions and symbolic non-vacuity and non-tautology witnesses.
+
+## References
+
+* Tianlong Zhang, Ercai Chen, Xiaoyao Zhou, *Irregular set and metric mean dimension with
+  potential*, arXiv:2407.17079 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

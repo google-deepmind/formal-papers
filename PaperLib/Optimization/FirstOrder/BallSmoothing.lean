@@ -411,11 +411,11 @@ private lemma radKernel_eq_zero_of_lt (n : ℕ) {r : ℝ} (hr : r < 1 - ((n : �
   have h1 : 1 < ((n : ℝ) + 3) * (1 - r) := by
     calc (1 : ℝ) = ((n : ℝ) + 3) * ((n : ℝ) + 3)⁻¹ := (mul_inv_cancel₀ hc.ne').symm
       _ < ((n : ℝ) + 3) * (1 - r) := mul_lt_mul_of_pos_left (by linarith) hc
-  rw [radKernel, Real.smoothTransition.deriv_of_one_lt h1, mul_zero]
+  rw [radKernel, Real.smoothTransition.deriv_of_one_le h1.le, mul_zero]
 
 private lemma radKernel_eq_zero_of_one_lt (n : ℕ) {r : ℝ} (hr : 1 < r) : radKernel n r = 0 := by
   have hc : (0 : ℝ) < (n : ℝ) + 3 := by positivity
-  rw [radKernel, Real.smoothTransition.deriv_of_neg (mul_neg_of_pos_of_neg hc (sub_neg.2 hr)),
+  rw [radKernel, Real.smoothTransition.deriv_of_nonpos (mul_neg_of_pos_of_neg hc (sub_neg.2 hr)).le,
     mul_zero]
 
 private lemma inv_add_three_lt_half (n : ℕ) : ((n : ℝ) + 3)⁻¹ < 1 / 2 := by
@@ -575,8 +575,8 @@ theorem integral_ball_inner_grad_eq_toSphere {h : E → ℝ} {g : E → E}
   let G : sphere (0 : E) 1 → ℝ → ℝ := fun s r ↦ r ^ (d - 1) * h (r • (s : E)) * ⟪(s : E), v⟫
   have hG_cont : Continuous fun p : sphere (0 : E) 1 × ℝ ↦ G p.1 p.2 :=
     ((continuous_pow _).comp continuous_snd).mul
-      (hcont.comp (continuous_snd.smul (continuous_subtype_val.comp continuous_fst))) |>.mul
-      ((continuous_subtype_val.comp continuous_fst).inner continuous_const)
+      (hcont.comp (continuous_snd.smul (continuous_subtypeVal.comp continuous_fst))) |>.mul
+      ((continuous_subtypeVal.comp continuous_fst).inner continuous_const)
   have hK_comp : IsCompact ((univ : Set (sphere (0 : E) 1)) ×ˢ Icc (1 / 2 : ℝ) 1) :=
     isCompact_univ.prod isCompact_Icc
   obtain ⟨M₂, hM₂⟩ := hK_comp.exists_bound_of_continuousOn hG_cont.continuousOn
@@ -710,8 +710,8 @@ theorem integral_zerothOrderOracle_eq_ballSmoothGrad [Nontrivial E] {L μ : ℝ}
   have hd_pos : (0 : ℝ) < d := Nat.cast_pos.2 finrank_pos
   refine ext_inner_right ℝ fun v ↦ ?_
   have hcont_o : Continuous (zerothOrderOracle μ f x) := by
-    refine continuous_const.smul ((Continuous.sub ?_ continuous_const).smul continuous_subtype_val)
-    exact h.continuous.comp (continuous_const.add (continuous_const.smul continuous_subtype_val))
+    refine continuous_const.smul ((Continuous.sub ?_ continuous_const).smul continuous_subtypeVal)
+    exact h.continuous.comp (continuous_const.add (continuous_const.smul continuous_subtypeVal))
   have hint_o : Integrable (zerothOrderOracle μ f x) (TauCeti.Probability.uniformSphereMeasure E) :=
     hcont_o.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   have hLHS_inner : ⟪∫ s : sphere (0 : E) 1, zerothOrderOracle μ f x s
@@ -729,7 +729,7 @@ theorem integral_zerothOrderOracle_eq_ballSmoothGrad [Nontrivial E] {L μ : ℝ}
           ∂TauCeti.Probability.uniformSphereMeasure E = 0 := by
       have hint_s : Integrable (fun s : sphere (0 : E) 1 ↦ (s : E))
           (TauCeti.Probability.uniformSphereMeasure E) :=
-        continuous_subtype_val.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+        continuous_subtypeVal.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
       have hcomm : (fun s : sphere (0 : E) 1 ↦ ⟪(s : E), v⟫) =
           fun s : sphere (0 : E) 1 ↦ ⟪v, (s : E)⟫ :=
         funext fun s ↦ real_inner_comm _ _
@@ -737,12 +737,12 @@ theorem integral_zerothOrderOracle_eq_ballSmoothGrad [Nontrivial E] {L μ : ℝ}
         TauCeti.Probability.integral_coe_uniformSphereMeasure, inner_zero_right, zero_mul]
     have h1 : Integrable (fun s : sphere (0 : E) 1 ↦ ⟪(s : E), v⟫ * f (x + μ • (s : E)))
         (TauCeti.Probability.uniformSphereMeasure E) :=
-      ((continuous_subtype_val.inner continuous_const).mul
-        (h.continuous.comp (continuous_const.add (continuous_const.smul continuous_subtype_val))))
+      ((continuous_subtypeVal.inner continuous_const).mul
+        (h.continuous.comp (continuous_const.add (continuous_const.smul continuous_subtypeVal))))
         |>.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
     have h2 : Integrable (fun s : sphere (0 : E) 1 ↦ ⟪(s : E), v⟫ * f x)
         (TauCeti.Probability.uniformSphereMeasure E) :=
-      ((continuous_subtype_val.inner continuous_const).mul_const _)
+      ((continuous_subtypeVal.inner continuous_const).mul_const _)
         |>.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
     have hfun : (fun s : sphere (0 : E) 1 ↦ ⟪zerothOrderOracle μ f x s, v⟫) =
         fun s : sphere (0 : E) 1 ↦ ((d : ℝ) / μ) *

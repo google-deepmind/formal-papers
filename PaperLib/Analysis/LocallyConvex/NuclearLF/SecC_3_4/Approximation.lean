@@ -16,6 +16,7 @@ import Mathlib.Topology.Sequences
 import TauCeti.Analysis.Normed.Module.ApproximationProperty.CompactOperator
 import TauCeti.Analysis.Normed.Module.ApproximationProperty.TensorProduct
 import TauCeti.Analysis.Normed.Module.Dual.Functoriality
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Precomp
 
 /-!
 # Metric approximation property of inner product spaces and Hilbert duals

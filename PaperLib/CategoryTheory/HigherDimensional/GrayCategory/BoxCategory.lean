@@ -38,6 +38,11 @@ $1$-cells, and $2$-cells enriched with $3$-cells (globes between parallel $2$-ce
 - `CategoryTheory.BoxCategory.homTwoCategory`, `CategoryTheory.BoxCategory.ofTwoCategory`.
 - `CategoryTheory.BoxCategory.NonStrictTwoCatBox`,
   `CategoryTheory.BoxCategory.not_twoCategory_nonStrictTwoCatBox`.
+
+## References
+
+* Edward Morehouse, *$2$-Categories from a Gray Perspective*, arXiv:2203.08783 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

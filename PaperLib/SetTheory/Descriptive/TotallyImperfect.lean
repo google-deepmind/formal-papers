@@ -5,6 +5,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 public import Mathlib.Topology.Baire.BaireMeasurable
 
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import Mathlib.Topology.Baire.CompleteMetrizable
 import TauCeti.SetTheory.Descriptive.PerfectSet
 
 /-!
@@ -40,6 +41,11 @@ existence of Bernstein sets in arbitrary second-countable complete metric spaces
   `Descriptive.IsBernsteinSet.not_baireMeasurableSet`, `Descriptive.exists_isBernsteinSet`:
   total imperfection, Oxtoby's non-measurability theorem, non-Baire-measurability, and existence of
   Bernstein sets.
+
+## References
+
+* M. Laczkovich, *Translating measurable sets*, arXiv:2602.01190 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -152,15 +158,7 @@ end PerfectDiameterAvoidance
 
 section RealPerfectAndPositiveMeasure
 
-open Set MeasureTheory Cardinal
-open scoped Cardinal
-
-/-- Every nonempty perfect subset $P \subseteq \mathbb{R}$ has cardinality equal to the continuum
-$\mathfrak{c}$. -/
-theorem _root_.Perfect.mk_eq_continuum_real {P : Set ℝ} (hP : Perfect P) (hne : P.Nonempty) :
-    #P = 𝔠 :=
-  card_eq_continuum_of_isClosed_not_countable_real hP.closed
-    (not_countable_of_perfect_nonempty hP hne)
+open Set
 
 /-- Open-interval diameter avoidance for nonempty perfect subsets of $\mathbb{R}$. -/
 theorem _root_.Perfect.exists_pos_forall_not_subset_iUnion_Ioo_real {P : Set ℝ} (hP : Perfect P)
@@ -210,7 +208,7 @@ theorem exists_isCompact_perfect_nonempty_subset_of_volume_ne_zero
     calc 0 < volume K := hK_pos
       _ ≤ volume V + volume P := hKP ▸ measure_union_le V P
       _ = volume P := by rw [hV_cnt.measure_zero volume, zero_add]
-  exact ⟨P, hPK.trans (hK_sub.trans hE₀_sub), hK_comp.of_isClosed_subset hP_perf.closed hPK,
+  exact ⟨P, hPK.trans (hK_sub.trans hE₀_sub), hK_comp.of_isClosed_subset hP_perf.isClosed hPK,
     hP_perf, nonempty_of_measure_ne_zero hP_pos.ne', hP_pos.ne'⟩
 
 /-- Every Lebesgue null-measurable subset $E \subseteq \mathbb{R}$ of positive measure has
@@ -265,7 +263,7 @@ intersects every nonempty perfect subset $P \subseteq X$. -/
 theorem isTotallyImperfect_iff_forall_perfect_inter_compl_nonempty {A : Set X} :
     IsTotallyImperfect A ↔ ∀ P : Set X, Perfect P → P.Nonempty → (P ∩ Aᶜ).Nonempty := by
   refine ⟨fun hA P hP hne ↦ ?_, fun h P hP hne hsub ↦ ?_⟩
-  · rw [nonempty_iff_ne_empty]
+  · rw [← ne_empty_iff_nonempty]
     intro h_empty
     exact hA P hP hne
       (disjoint_compl_right_iff_subset.mp (disjoint_iff_inter_eq_empty.mpr h_empty))
@@ -283,10 +281,11 @@ theorem IsTotallyImperfect.mono {A B : Set X} (hB : IsTotallyImperfect B) (hAB :
 
 private lemma homeomorph_perfect_image (e : X ≃ₜ Y) {P : Set X} (hP : Perfect P) :
     Perfect (e '' P) := by
-  refine ⟨e.isClosed_image.mpr hP.closed, preperfect_iff_nhds.mpr ?_⟩
+  refine ⟨e.isClosed_image.mpr hP.isClosed, preperfect_iff_nhds.mpr ?_⟩
   rintro _ ⟨x, hxP, rfl⟩ U hU
   obtain ⟨z, ⟨hzU, hzP⟩, hzx⟩ :=
-    preperfect_iff_nhds.mp hP.acc x hxP (e ⁻¹' U) (e.continuous.continuousAt.preimage_mem_nhds hU)
+    preperfect_iff_nhds.mp hP.preperfect x hxP (e ⁻¹' U)
+        (e.continuous.continuousAt.preimage_mem_nhds hU)
   exact ⟨e z, ⟨hzU, mem_image_of_mem e hzP⟩, e.injective.ne hzx⟩
 
 /-- Homeomorphisms preserve and reflect totally imperfect subsets under direct image. -/
@@ -480,7 +479,7 @@ theorem exists_isClosed_not_countable_subset_inter_of_mem_residual {X : Type*}
   have : PolishSpace S := hS_gδ.polishSpace
   have hS_ana : AnalyticSet S := by
     rw [← Subtype.range_val (s := S), ← image_univ]
-    exact isClosed_univ.analyticSet.image_of_continuous continuous_subtype_val
+    exact isClosed_univ.analyticSet.image_of_continuous continuous_subtypeVal
   have hS_unc : ¬ S.Countable := by
     intro hcnt
     have hGc_meagre : IsMeagre Gᶜ := by
@@ -640,8 +639,9 @@ theorem exists_isBernsteinSet (X : Type u) [MetricSpace X] [CompleteSpace X]
   rcases isEmpty_or_nonempty Perf with hEmpty | hNonempty
   · exact ⟨∅, fun P hP hne ↦ (hEmpty.false ⟨P, hP, hne⟩).elim⟩
   · have hf_inj :
-        Function.Injective (fun P : Perf ↦ (⟨P.1, P.2.1.closed⟩ : {F : Set X | IsClosed F})) :=
-      fun _ _ h ↦ Subtype.ext (congrArg (fun s : {F : Set X | IsClosed F} ↦ s.1) h)
+        Function.Injective (fun P : Perf ↦
+            (⟨P.val, P.property.1.isClosed⟩ : {F : Set X | IsClosed F})) :=
+      fun _ _ h ↦ Subtype.ext (congrArg (fun s : {F : Set X | IsClosed F} ↦ s.val) h)
     have hcard : #Perf ≤ #((Cardinal.continuum.{u}).ord.ToType) := by
       rw [Cardinal.mk_toType, Cardinal.card_ord]
       exact (Cardinal.mk_le_of_injective hf_inj).trans (card_isClosed_le_continuum X)
@@ -650,20 +650,20 @@ theorem exists_isBernsteinSet (X : Type u) [MetricSpace X] [CompleteSpace X]
     have hP_surj : Function.Surjective P := Function.invFun_surjective g.injective
     let step (i : (Cardinal.continuum.{u}).ord.ToType)
         (prev : ∀ j : (Cardinal.continuum.{u}).ord.ToType, j < i → X × X) : X × X :=
-      (exists_pair_sdiff_bernsteinAvoidSet (P i).2.1 (P i).2.2
-        (fun j : {j // j < i} ↦ prev j.1 j.2)).choose
+      (exists_pair_sdiff_bernsteinAvoidSet (P i).property.1 (P i).property.2
+        (fun j : {j // j < i} ↦ prev j.val j.property)).choose
     let seq : (Cardinal.continuum.{u}).ord.ToType → X × X := WellFounded.fix wellFounded_lt step
     have hspec (i : (Cardinal.continuum.{u}).ord.ToType) :
-        (seq i).1 ∈ (P i).1 \ bernsteinAvoidSet (fun j : {j // j < i} ↦ seq j.1) ∧
-          (seq i).2 ∈ (P i).1 \ bernsteinAvoidSet (fun j : {j // j < i} ↦ seq j.1) ∧
+        (seq i).1 ∈ (P i).val \ bernsteinAvoidSet (fun j : {j // j < i} ↦ seq j.val) ∧
+          (seq i).2 ∈ (P i).val \ bernsteinAvoidSet (fun j : {j // j < i} ↦ seq j.val) ∧
           (seq i).2 ≠ (seq i).1 := by
       dsimp only [seq]
       rw [WellFounded.fix_eq wellFounded_lt step i]
-      exact (exists_pair_sdiff_bernsteinAvoidSet (P i).2.1 (P i).2.2
-        (fun j : {j // j < i} ↦ seq j.1)).choose_spec
+      exact (exists_pair_sdiff_bernsteinAvoidSet (P i).property.1 (P i).property.2
+        (fun j : {j // j < i} ↦ seq j.val)).choose_spec
     refine ⟨range (fun i ↦ (seq i).1), fun Q hQ hne ↦ ?_⟩
     obtain ⟨i, hi⟩ := hP_surj ⟨Q, hQ, hne⟩
-    have hQi : (P i).1 = Q := congrArg Subtype.val hi
+    have hQi : (P i).val = Q := congrArg Subtype.val hi
     refine ⟨⟨(seq i).1, hQi ▸ (hspec i).1.1, ⟨i, rfl⟩⟩,
       ⟨(seq i).2, hQi ▸ (hspec i).2.1.1, ?_⟩⟩
     rintro ⟨j, hj_eq⟩

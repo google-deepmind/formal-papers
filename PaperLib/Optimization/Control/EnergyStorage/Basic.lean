@@ -47,6 +47,12 @@ under standard Lean axioms.
   `EnergyStorage.summable_infiniteObj_of_summable_price`,
   `EnergyStorage.continuousOn_infiniteSeriesObj_of_summable_price`,
   `EnergyStorage.isCompact_infiniteFeasibleSet`, `EnergyStorage.exists_isMaxOn_infiniteSeriesObj`.
+
+## References
+
+* Eléa Prat, Richard M. Lusby, Juan Miguel Morales, Salvador Pineda, Pierre Pinson, *How long is
+  long enough? Finite-horizon approximation of energy storage scheduling problems*,
+  arXiv:2411.17463 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -190,22 +196,22 @@ theorem Schedule.restrict_def {T : ℕ} (H : ℕ) (hHT : H ≤ T) (x : Schedule 
 
 /-- Truncate an infinite-horizon schedule to a finite horizon `T`. -/
 def InfiniteSchedule.trunc (T : ℕ) (x : InfiniteSchedule) : Schedule T where
-  pCharge t := x.pCharge t.1
-  pDischarge t := x.pDischarge t.1
-  state t := x.state t.1
+  pCharge t := x.pCharge t.val
+  pDischarge t := x.pDischarge t.val
+  state t := x.state t.val
 
 /-- Definitional equation unfolding `InfiniteSchedule.trunc`. -/
 theorem InfiniteSchedule.trunc_def (T : ℕ) (x : InfiniteSchedule) :
-    x.trunc T = ⟨fun t ↦ x.pCharge t.1, fun t ↦ x.pDischarge t.1, fun t ↦ x.state t.1⟩ := rfl
+    x.trunc T = ⟨fun t ↦ x.pCharge t.val, fun t ↦ x.pDischarge t.val, fun t ↦ x.state t.val⟩ := rfl
 
 @[simp, grind =] theorem InfiniteSchedule.trunc_pCharge (T : ℕ) (x : InfiniteSchedule)
-    (t : Fin T) : (x.trunc T).pCharge t = x.pCharge t.1 := rfl
+    (t : Fin T) : (x.trunc T).pCharge t = x.pCharge t.val := rfl
 
 @[simp, grind =] theorem InfiniteSchedule.trunc_pDischarge (T : ℕ) (x : InfiniteSchedule)
-    (t : Fin T) : (x.trunc T).pDischarge t = x.pDischarge t.1 := rfl
+    (t : Fin T) : (x.trunc T).pDischarge t = x.pDischarge t.val := rfl
 
 @[simp, grind =] theorem InfiniteSchedule.trunc_state (T : ℕ) (x : InfiniteSchedule)
-    (t : Fin (T + 1)) : (x.trunc T).state t = x.state t.1 := rfl
+    (t : Fin (T + 1)) : (x.trunc T).state t = x.state t.val := rfl
 
 @[simp] theorem InfiniteSchedule.restrict_trunc {T : ℕ} (H : ℕ) (hHT : H ≤ T)
     (x : InfiniteSchedule) : (x.trunc T).restrict H hHT = x.trunc H := by ext t <;> rfl
@@ -213,59 +219,61 @@ theorem InfiniteSchedule.trunc_def (T : ℕ) (x : InfiniteSchedule) :
 /-- Splice two finite-horizon schedules `x₁ : Schedule T₁` (on `[0, T₁]`) and
 `x₂ : Schedule T₂` (on `[T₁, T₁ + T₂]`) into a schedule over `T₁ + T₂` steps. -/
 def Schedule.splice {T₁ T₂ : ℕ} (x₁ : Schedule T₁) (x₂ : Schedule T₂) : Schedule (T₁ + T₂) where
-  pCharge t := if h : t.1 < T₁ then x₁.pCharge ⟨t.1, h⟩ else x₂.pCharge ⟨t.1 - T₁, by omega⟩
+  pCharge t := if h : t.val < T₁ then x₁.pCharge ⟨t.val, h⟩ else x₂.pCharge ⟨t.val - T₁, by omega⟩
   pDischarge t :=
-    if h : t.1 < T₁ then x₁.pDischarge ⟨t.1, h⟩ else x₂.pDischarge ⟨t.1 - T₁, by omega⟩
+    if h : t.val < T₁ then x₁.pDischarge ⟨t.val, h⟩ else x₂.pDischarge ⟨t.val - T₁, by omega⟩
   state t :=
-    if h : t.1 ≤ T₁ then x₁.state ⟨t.1, Nat.lt_succ_of_le h⟩ else x₂.state ⟨t.1 - T₁, by omega⟩
+    if h : t.val ≤
+      T₁ then x₁.state ⟨t.val, Nat.lt_succ_of_le h⟩ else x₂.state ⟨t.val - T₁, by omega⟩
 
 /-- Definitional equation unfolding `Schedule.splice`. -/
 theorem Schedule.splice_def {T₁ T₂ : ℕ} (x₁ : Schedule T₁) (x₂ : Schedule T₂) :
     x₁.splice x₂ =
-      ⟨fun t ↦ if h : t.1 < T₁ then x₁.pCharge ⟨t.1, h⟩ else x₂.pCharge ⟨t.1 - T₁, by omega⟩,
-        fun t ↦ if h : t.1 < T₁ then x₁.pDischarge ⟨t.1, h⟩ else x₂.pDischarge ⟨t.1 - T₁, by omega⟩,
-        fun t ↦ if h : t.1 ≤ T₁ then x₁.state ⟨t.1, Nat.lt_succ_of_le h⟩
-          else x₂.state ⟨t.1 - T₁, by omega⟩⟩ := rfl
+      ⟨fun t ↦ if h : t.val < T₁ then x₁.pCharge ⟨t.val, h⟩ else x₂.pCharge ⟨t.val - T₁, by omega⟩,
+        fun t ↦ if h : t.val < T₁ then x₁.pDischarge ⟨t.val, h⟩ else x₂.pDischarge ⟨t.val -
+          T₁, by omega⟩,
+        fun t ↦ if h : t.val ≤ T₁ then x₁.state ⟨t.val, Nat.lt_succ_of_le h⟩
+          else x₂.state ⟨t.val - T₁, by omega⟩⟩ := rfl
 
 @[simp, grind =] theorem Schedule.splice_pCharge_castAdd {T₁ T₂ : ℕ} (x₁ : Schedule T₁)
     (x₂ : Schedule T₂) (t : Fin T₁) : (x₁.splice x₂).pCharge (Fin.castAdd T₂ t) = x₁.pCharge t :=
-  dite_eq_left t.2
+  dite_eq_left t.isLt
 
 @[simp, grind =] theorem Schedule.splice_pCharge_natAdd {T₁ T₂ : ℕ} (x₁ : Schedule T₁)
     (x₂ : Schedule T₂) (t : Fin T₂) : (x₁.splice x₂).pCharge (Fin.natAdd T₁ t) = x₂.pCharge t := by
-  simp [Schedule.splice, Fin.val_natAdd, show ¬ (T₁ + t.1 < T₁) by omega]
+  simp [Schedule.splice, Fin.val_natAdd, show ¬ (T₁ + t.val < T₁) by omega]
 
 @[simp, grind =] theorem Schedule.splice_pDischarge_castAdd {T₁ T₂ : ℕ} (x₁ : Schedule T₁)
     (x₂ : Schedule T₂) (t : Fin T₁) :
-    (x₁.splice x₂).pDischarge (Fin.castAdd T₂ t) = x₁.pDischarge t := dite_eq_left t.2
+    (x₁.splice x₂).pDischarge (Fin.castAdd T₂ t) = x₁.pDischarge t := dite_eq_left t.isLt
 
 @[simp, grind =] theorem Schedule.splice_pDischarge_natAdd {T₁ T₂ : ℕ} (x₁ : Schedule T₁)
     (x₂ : Schedule T₂) (t : Fin T₂) :
     (x₁.splice x₂).pDischarge (Fin.natAdd T₁ t) = x₂.pDischarge t := by
-  simp [Schedule.splice, Fin.val_natAdd, show ¬ (T₁ + t.1 < T₁) by omega]
+  simp [Schedule.splice, Fin.val_natAdd, show ¬ (T₁ + t.val < T₁) by omega]
 
 @[simp] theorem Schedule.splice_state_zero {T₁ T₂ : ℕ} (x₁ : Schedule T₁) (x₂ : Schedule T₂) :
     (x₁.splice x₂).state 0 = x₁.state 0 := by simp [Schedule.splice]
 
 /-- Evaluate `(x₁.splice x₂).state` on the left segment `[0, T₁]`. -/
 theorem Schedule.splice_state_left {T₁ T₂ : ℕ} (x₁ : Schedule T₁) (x₂ : Schedule T₂)
-    (t : Fin (T₁ + 1)) : (x₁.splice x₂).state ⟨t.1, by omega⟩ = x₁.state t :=
-  dite_eq_left (Nat.lt_succ_iff.mp t.2)
+    (t : Fin (T₁ + 1)) : (x₁.splice x₂).state ⟨t.val, by omega⟩ = x₁.state t :=
+  dite_eq_left (Nat.lt_succ_iff.mp t.isLt)
 
 /-- Evaluate `(x₁.splice x₂).state` on the right segment `[T₁, T₁ + T₂]` when the boundary
 states match (`x₁.state (Fin.last T₁) = x₂.state 0`). -/
 theorem Schedule.splice_state_add {T₁ T₂ : ℕ} (x₁ : Schedule T₁) (x₂ : Schedule T₂)
     (hmatch : x₁.state (Fin.last T₁) = x₂.state 0) (t : Fin (T₂ + 1)) :
-    (x₁.splice x₂).state ⟨T₁ + t.1, by omega⟩ = x₂.state t := by
+    (x₁.splice x₂).state ⟨T₁ + t.val, by omega⟩ = x₂.state t := by
   simp only [Schedule.splice]; split_ifs with hle
-  · have ht : t.1 = 0 := by omega
-    rw [show (⟨T₁ + t.1, Nat.lt_succ_of_le hle⟩ : Fin (T₁ + 1)) = Fin.last T₁ from
+  · have ht : t.val = 0 := by omega
+    rw [show (⟨T₁ + t.val, Nat.lt_succ_of_le hle⟩ : Fin (T₁ + 1)) = Fin.last T₁ from
       Fin.ext (by simp [ht]), show t = 0 from Fin.ext ht, hmatch]
-  · rw [show (⟨T₁ + t.1 - T₁, by omega⟩ : Fin (T₂ + 1)) = t from Fin.ext (by simp)]
+  · rw [show (⟨T₁ + t.val - T₁, by omega⟩ : Fin (T₂ + 1)) = t from Fin.ext (by simp)]
 
 @[simp] theorem Schedule.restrict_splice_left {T₁ T₂ : ℕ} (x₁ : Schedule T₁) (x₂ : Schedule T₂) :
     (x₁.splice x₂).restrict T₁ (Nat.le_add_right T₁ T₂) = x₁ := by
-  ext t <;> [exact dite_eq_left t.2; exact dite_eq_left t.2;
+  ext t <;> [exact dite_eq_left t.isLt; exact dite_eq_left t.isLt;
     exact Schedule.splice_state_left x₁ x₂ t]
 
 /-- Construct a finite-horizon schedule from an initial state `s0` and net storage power profile
@@ -277,7 +285,7 @@ noncomputable def Schedule.ofNetRate (dev : Device) (T : ℕ) (s0 : ℝ) (u : Fi
   pDischarge t := dev.etaDischarge * max (-u t) 0
   state t := Nat.rec s0 (fun k s ↦ if hk : k < T then
     dev.rho * s + dev.dt * (dev.etaCharge * (max (u ⟨k, hk⟩) 0 / dev.etaCharge) -
-      (1 / dev.etaDischarge) * (dev.etaDischarge * max (-u ⟨k, hk⟩) 0)) else s) t.1
+      (1 / dev.etaDischarge) * (dev.etaDischarge * max (-u ⟨k, hk⟩) 0)) else s) t.val
 
 /-- Componentwise expansion of `Schedule.ofNetRate`, exposing its `pCharge` and `pDischarge`
 fields. -/
@@ -302,7 +310,7 @@ theorem Schedule.ofNetRate_def (dev : Device) (T : ℕ) (s0 : ℝ) (u : Fin T �
       dev.rho * (Schedule.ofNetRate dev T s0 u).state t.castSucc +
         dev.dt * (dev.etaCharge * (Schedule.ofNetRate dev T s0 u).pCharge t -
           (1 / dev.etaDischarge) * (Schedule.ofNetRate dev T s0 u).pDischarge t) :=
-  dite_eq_left t.2
+  dite_eq_left t.isLt
 
 private lemma max_zero_mul_max_neg_zero (a : ℝ) : max a 0 * max (-a) 0 = 0 := by
   rcases le_total a 0 with ha | ha <;> simp [ha]
@@ -455,10 +463,11 @@ structure IsInfiniteFeasible (dev : Device) (x : InfiniteSchedule) : Prop where
 finite-horizon schedule. -/
 theorem IsInfiniteFeasible.trunc {dev : Device} {x : InfiniteSchedule}
     (hx : IsInfiniteFeasible dev x) (T : ℕ) : IsFeasible dev T (x.trunc T) :=
-  ⟨hx.state_zero, fun t ↦ hx.state_succ t.1, fun t ↦ hx.sMin_le_state t.1,
-    fun t ↦ hx.state_le_sMax t.1, fun t ↦ hx.pCharge_nonneg t.1, fun t ↦ hx.pCharge_le_max t.1,
-    fun t ↦ hx.pDischarge_nonneg t.1, fun t ↦ hx.pDischarge_le_max t.1,
-    fun t ↦ hx.complementarity t.1⟩
+  ⟨hx.state_zero, fun t ↦ hx.state_succ t.val, fun t ↦ hx.sMin_le_state t.val,
+    fun t ↦ hx.state_le_sMax t.val, fun t ↦ hx.pCharge_nonneg t.val,
+      fun t ↦ hx.pCharge_le_max t.val,
+    fun t ↦ hx.pDischarge_nonneg t.val, fun t ↦ hx.pDischarge_le_max t.val,
+    fun t ↦ hx.complementarity t.val⟩
 
 /-- An infinite schedule is feasible if and only if every finite-horizon truncation `x.trunc T`
 is feasible. -/
@@ -512,7 +521,7 @@ theorem infinitePartialObj_def (dev : Device) (price : ℕ → ℝ) (N : ℕ) (x
 `x.trunc N`. -/
 theorem infinitePartialObj_eq_objective_trunc (dev : Device) (price : ℕ → ℝ) (N : ℕ)
     (x : InfiniteSchedule) :
-    infinitePartialObj dev price N x = objective dev N (fun t ↦ price t.1) (x.trunc N) :=
+    infinitePartialObj dev price N x = objective dev N (fun t ↦ price t.val) (x.trunc N) :=
   (Fin.sum_univ_eq_sum_range (fun t ↦ dev.dt * price t * (x.pDischarge t - x.pCharge t)) N).symm
 
 /-- Infinite-horizon revenue series `∑' t : ℕ, dev.dt * price t * (pDischarge t - pCharge t)`. -/
@@ -671,7 +680,7 @@ theorem state_last_eq_sum (dev : Device) {T : ℕ} (x : Schedule T)
     (hstep : ∀ t : Fin T, x.state t.succ = dev.rho * x.state t.castSucc +
       dev.dt * (dev.etaCharge * x.pCharge t - (1 / dev.etaDischarge) * x.pDischarge t)) :
     x.state (Fin.last T) = dev.rho ^ T * x.state 0 + dev.dt * ∑ k : Fin T,
-      dev.rho ^ (T - 1 - k.1) *
+      dev.rho ^ (T - 1 - k.val) *
         (dev.etaCharge * x.pCharge k - (1 / dev.etaDischarge) * x.pDischarge k) := by
   have h := state_eq_sum dev x hstep T le_rfl; change x.state (Fin.last T) = _ at h
   rw [h, ← Fin.sum_univ_eq_sum_range (fun k ↦ if hk : k < T then dev.rho ^ (T - 1 - k) *
@@ -686,7 +695,7 @@ theorem infiniteState_eq_sum_between (dev : Device) (x : InfiniteSchedule)
     {i j : ℕ} (hij : i ≤ j) : x.state j = dev.rho ^ (j - i) * x.state i +
       dev.dt * ∑ k ∈ Finset.Ico i j, dev.rho ^ (j - 1 - k) *
         (dev.etaCharge * x.pCharge k - (1 / dev.etaDischarge) * x.pDischarge k) := by
-  have h := state_eq_sum_between dev (x.trunc j) (fun t ↦ hstep t.1) hij le_rfl
+  have h := state_eq_sum_between dev (x.trunc j) (fun t ↦ hstep t.val) hij le_rfl
   change x.state j = dev.rho ^ (j - i) * x.state i + dev.dt * ∑ k ∈ Finset.Ico i j,
     if hk : k < j then dev.rho ^ (j - 1 - k) *
       (dev.etaCharge * x.pCharge k - (1 / dev.etaDischarge) * x.pDischarge k) else 0 at h
@@ -715,14 +724,14 @@ private lemma splice_state_castAdd_succ {T₁ T₂ : ℕ} (x₁ : Schedule T₁)
 private lemma splice_state_natAdd_castSucc {T₁ T₂ : ℕ} (x₁ : Schedule T₁) (x₂ : Schedule T₂)
     (hmatch : x₁.state (Fin.last T₁) = x₂.state 0) (t₂ : Fin T₂) :
     (x₁.splice x₂).state (Fin.natAdd T₁ t₂).castSucc = x₂.state t₂.castSucc := by
-  rw [show (Fin.natAdd T₁ t₂).castSucc = ⟨T₁ + t₂.castSucc.1, by omega⟩ from
+  rw [show (Fin.natAdd T₁ t₂).castSucc = ⟨T₁ + t₂.castSucc.val, by omega⟩ from
     Fin.ext (by simp [Fin.val_castSucc, Fin.val_natAdd])]
   exact Schedule.splice_state_add x₁ x₂ hmatch t₂.castSucc
 
 private lemma splice_state_natAdd_succ {T₁ T₂ : ℕ} (x₁ : Schedule T₁) (x₂ : Schedule T₂)
     (hmatch : x₁.state (Fin.last T₁) = x₂.state 0) (t₂ : Fin T₂) :
     (x₁.splice x₂).state (Fin.natAdd T₁ t₂).succ = x₂.state t₂.succ := by
-  rw [show (Fin.natAdd T₁ t₂).succ = ⟨T₁ + t₂.succ.1, by omega⟩ from
+  rw [show (Fin.natAdd T₁ t₂).succ = ⟨T₁ + t₂.succ.val, by omega⟩ from
     Fin.ext (by simp [Fin.val_succ, Fin.val_natAdd, Nat.add_assoc])]
   exact Schedule.splice_state_add x₁ x₂ hmatch t₂.succ
 
@@ -949,9 +958,9 @@ private lemma isCompact_image_of_closed_subset_feasibleFrom {dev : Device}
     (hS_sub : S ⊆ {x : Schedule T | IsFeasibleFrom dev s0 T x}) : IsCompact S := by
   refine isCompact_of_surjOn_netRate
     (fun u : Fin T → Set.Icc (-dev.pDischargeMax / dev.etaDischarge)
-      (dev.etaCharge * dev.pChargeMax) ↦ Schedule.ofNetRate dev T s0 (fun t ↦ (u t).1))
+      (dev.etaCharge * dev.pChargeMax) ↦ Schedule.ofNetRate dev T s0 (fun t ↦ (u t).val))
     ((continuous_ofNetRate dev T s0).comp
-      (continuous_pi fun t ↦ continuous_subtype_val.comp (continuous_apply t)))
+      (continuous_pi fun t ↦ continuous_subtypeVal.comp (continuous_apply t)))
     hS_closed fun x hxS ↦ ?_
   have hx := hS_sub hxS
   exact ⟨fun t ↦ ⟨dev.etaCharge * x.pCharge t - (1 / dev.etaDischarge) * x.pDischarge t,
@@ -1129,14 +1138,14 @@ subspace topology of the product space `InfiniteSchedule`. -/
 theorem continuous_infiniteSeriesObj_of_summable_price (dev : Device) (price : ℕ → ℝ)
     (hprice : Summable (fun t ↦ |price t|)) :
     Continuous (fun x : {x : InfiniteSchedule // IsInfiniteFeasible dev x} ↦
-      infiniteSeriesObj dev price x.1) := by
+      infiniteSeriesObj dev price x.val) := by
   have hf_cont : ∀ t : ℕ, Continuous (fun x : {x : InfiniteSchedule // IsInfiniteFeasible dev x} ↦
-      dev.dt * price t * (x.1.pDischarge t - x.1.pCharge t)) := fun t ↦ continuous_const.mul
-    (((continuous_infiniteSchedule_pDischarge t).comp continuous_subtype_val).sub
-      ((continuous_infiniteSchedule_pCharge t).comp continuous_subtype_val))
+      dev.dt * price t * (x.val.pDischarge t - x.val.pCharge t)) := fun t ↦ continuous_const.mul
+    (((continuous_infiniteSchedule_pDischarge t).comp continuous_subtypeVal).sub
+      ((continuous_infiniteSchedule_pCharge t).comp continuous_subtypeVal))
   simpa only [infiniteSeriesObj] using continuous_tsum hf_cont
     (hprice.mul_left (|dev.dt| * (dev.pDischargeMax + dev.pChargeMax)))
-    (fun t x ↦ norm_infiniteObj_term_le price x.2 t)
+    (fun t x ↦ norm_infiniteObj_term_le price x.property t)
 
 /-- Under absolutely summable prices, `infiniteSeriesObj dev price` is `ContinuousOn` the
 infinite-horizon feasible set `{x : InfiniteSchedule | IsInfiniteFeasible dev x}`. -/
@@ -1172,9 +1181,9 @@ theorem isCompact_infiniteFeasibleSet {dev : Device} (hc : 0 < dev.etaCharge)
     IsCompact {x : InfiniteSchedule | IsInfiniteFeasible dev x} := by
   refine isCompact_of_surjOn_netRate
     (fun u : ℕ → Set.Icc (-dev.pDischargeMax / dev.etaDischarge)
-      (dev.etaCharge * dev.pChargeMax) ↦ infiniteOfNetRate dev (fun t ↦ (u t).1))
+      (dev.etaCharge * dev.pChargeMax) ↦ infiniteOfNetRate dev (fun t ↦ (u t).val))
     ((continuous_infiniteOfNetRate dev).comp
-      (continuous_pi fun t ↦ continuous_subtype_val.comp (continuous_apply t)))
+      (continuous_pi fun t ↦ continuous_subtypeVal.comp (continuous_apply t)))
     (by simp_rw [isInfiniteFeasible_iff]
         exact isClosed_storage_set dev dev.sInit (fun x : InfiniteSchedule ↦ x.state 0)
           (continuous_infiniteSchedule_state 0) (fun t (x : InfiniteSchedule) ↦ x.state t)

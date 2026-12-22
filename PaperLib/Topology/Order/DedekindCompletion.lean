@@ -135,19 +135,19 @@ private lemma isOpen_preimage_Ioi_of_gap {X : Type*} [LinearOrder X] {S : Set X}
   by_cases hmin : ∃ y, IsLeast (S ∩ Ioi a) y
   · rcases (S ∩ Iio a).eq_empty_or_nonempty with hemp | hne
     · convert isOpen_univ; ext z; simp only [mem_preimage, mem_Ioi, mem_univ, iff_true]
-      exact (lt_trichotomy z.1 a).elim
-        (fun h ↦ (eq_empty_iff_forall_notMem.mp hemp z.1 ⟨z.2, h⟩).elim)
-        fun h ↦ h.elim (fun h ↦ (ha (h ▸ z.2)).elim) id
+      exact (lt_trichotomy z.val a).elim
+        (fun h ↦ (eq_empty_iff_forall_notMem.mp hemp z.val ⟨z.property, h⟩).elim)
+        fun h ↦ h.elim (fun h ↦ (ha (h ▸ z.property)).elim) id
     · obtain ⟨x, hx⟩ := hgap a ha hmin hne
       convert isOpen_Ioi (a := (⟨x, hx.1.1⟩ : ↥S)); ext z
-      refine ⟨fun hza ↦ hx.1.2.trans hza, fun hxz ↦ (lt_trichotomy z.1 a).elim
-        (fun h ↦ ((show x < z.1 from hxz).not_ge (hx.2 ⟨z.2, h⟩)).elim)
-        fun h ↦ h.elim (fun h ↦ (ha (h ▸ z.2)).elim) id⟩
+      refine ⟨fun hza ↦ hx.1.2.trans hza, fun hxz ↦ (lt_trichotomy z.val a).elim
+        (fun h ↦ ((show x < z.val from hxz).not_ge (hx.2 ⟨z.property, h⟩)).elim)
+        fun h ↦ h.elim (fun h ↦ (ha (h ▸ z.property)).elim) id⟩
   · convert isOpen_biUnion (s := (Subtype.val ⁻¹' Ioi a : Set ↥S))
       (f := fun w : ↥S ↦ Ioi w) fun _ _ ↦ isOpen_Ioi
     refine Subset.antisymm (fun z hz ↦ ?_) fun z hz ↦ by
       simp only [mem_iUnion, mem_Ioi] at hz; obtain ⟨_, hwa, hwz⟩ := hz; exact hwa.trans hwz
-    have hnb : ¬ z.1 ∈ lowerBounds (S ∩ Ioi a) := fun hlb ↦ hmin ⟨z.1, ⟨z.2, hz⟩, hlb⟩
+    have hnb : ¬ z.val ∈ lowerBounds (S ∩ Ioi a) := fun hlb ↦ hmin ⟨z.val, ⟨z.property, hz⟩, hlb⟩
     simp only [mem_lowerBounds, not_forall, not_le] at hnb; obtain ⟨w, hw, hwz⟩ := hnb
     exact mem_biUnion (show (⟨w, hw.1⟩ : ↥S) ∈ Subtype.val ⁻¹' Ioi a from hw.2) hwz
 
@@ -166,8 +166,8 @@ private lemma continuous_orderIso_preorder {α β : Type*} [LinearOrder α] [Lin
 
 private def dualSubtypeOrderIso {X : Type*} [Preorder X] (S : Set X) :
     (↥S)ᵒᵈ ≃o ↥(ofDual ⁻¹' S : Set Xᵒᵈ) where
-  toFun x := ⟨toDual (ofDual x).1, (ofDual x).2⟩
-  invFun x := toDual ⟨ofDual x.1, x.2⟩
+  toFun x := ⟨toDual (ofDual x).val, (ofDual x).property⟩
+  invFun x := toDual ⟨ofDual x.val, x.property⟩
   left_inv _ := rfl; right_inv _ := rfl; map_rel_iff' := Iff.rfl
 
 /-- Exact criterion for a subspace $S \subseteq X$ of a LOTS $X$ to inherit its intrinsic order
@@ -183,22 +183,23 @@ theorem OrderTopology.orderTopology_subtype_iff {X : Type*} [LinearOrder X] [Top
   refine ⟨fun hOT ↦ ⟨?_, ?_⟩, fun ⟨hL, hR⟩ ↦ ?_⟩
   · intro a ha ⟨y, hy⟩ ⟨x₀, hx₀⟩
     have hmem : (Subtype.val ⁻¹' Ioi a : Set ↥S) ∈ 𝓝[≤] (⟨y, hy.1.1⟩ : ↥S) :=
-      mem_nhdsWithin_of_mem_nhds ((isOpen_Ioi.preimage continuous_subtype_val).mem_nhds hy.1.2)
+      mem_nhdsWithin_of_mem_nhds ((isOpen_Ioi.preimage continuous_subtypeVal).mem_nhds hy.1.2)
     have hlt : ∃ u : ↥S, u < ⟨y, hy.1.1⟩ := ⟨⟨x₀, hx₀.1⟩, hx₀.2.trans hy.1.2⟩
     obtain ⟨z, hzy, hIoc⟩ := (nhdsLE_basis_of_exists_lt hlt).mem_iff.mp hmem
-    have hza : z.1 < a := (lt_trichotomy z.1 a).elim id fun h ↦
-      h.elim (fun h ↦ (ha (h ▸ z.2)).elim) fun h ↦ (hzy.not_ge (hy.2 ⟨z.2, h⟩)).elim
-    exact ⟨z.1, ⟨z.2, hza⟩, fun w hw ↦ le_of_not_gt fun hzw ↦
+    have hza : z.val < a := (lt_trichotomy z.val a).elim id fun h ↦
+      h.elim (fun h ↦ (ha (h ▸ z.property)).elim) fun h ↦ (hzy.not_ge (hy.2 ⟨z.property, h⟩)).elim
+    exact ⟨z.val, ⟨z.property, hza⟩, fun w hw ↦ le_of_not_gt fun hzw ↦
       hw.2.not_gt (hIoc (show (⟨w, hw.1⟩ : ↥S) ∈ Ioc z ⟨y, hy.1.1⟩ from
         ⟨hzw, (hw.2.trans hy.1.2).le⟩))⟩
   · intro a ha ⟨x, hx⟩ ⟨y₀, hy₀⟩
     have hmem : (Subtype.val ⁻¹' Iio a : Set ↥S) ∈ 𝓝[≥] (⟨x, hx.1.1⟩ : ↥S) :=
-      mem_nhdsWithin_of_mem_nhds ((isOpen_Iio.preimage continuous_subtype_val).mem_nhds hx.1.2)
+      mem_nhdsWithin_of_mem_nhds ((isOpen_Iio.preimage continuous_subtypeVal).mem_nhds hx.1.2)
     have hgt : ∃ u : ↥S, ⟨x, hx.1.1⟩ < u := ⟨⟨y₀, hy₀.1⟩, hx.1.2.trans hy₀.2⟩
     obtain ⟨z, hxz, hIco⟩ := (nhdsGE_basis_of_exists_gt hgt).mem_iff.mp hmem
-    have haz : a < z.1 := (lt_trichotomy z.1 a).elim (fun h ↦ (hxz.not_ge (hx.2 ⟨z.2, h⟩)).elim)
-      fun h ↦ h.elim (fun h ↦ (ha (h ▸ z.2)).elim) id
-    exact ⟨z.1, ⟨z.2, haz⟩, fun w hw ↦ le_of_not_gt fun hwz ↦
+    have haz : a < z.val :=
+        (lt_trichotomy z.val a).elim (fun h ↦ (hxz.not_ge (hx.2 ⟨z.property, h⟩)).elim)
+      fun h ↦ h.elim (fun h ↦ (ha (h ▸ z.property)).elim) id
+    exact ⟨z.val, ⟨z.property, haz⟩, fun w hw ↦ le_of_not_gt fun hwz ↦
       hw.2.not_gt (hIco (show (⟨w, hw.1⟩ : ↥S) ∈ Ico ⟨x, hx.1.1⟩ z from
         ⟨(hx.1.2.trans hw.2).le, hwz⟩))⟩
   · refine ⟨le_antisymm (induced_topology_le_preorder fun {_ _} ↦ Iff.rfl) ?_⟩
@@ -242,7 +243,7 @@ theorem IsClosed.orderTopology_subtype {X : Type*} [ConditionallyCompleteLinearO
 theorem Dense.denselyOrdered_subtype {X : Type*} [LinearOrder X] [TopologicalSpace X]
     [OrderTopology X] [DenselyOrdered X] {S : Set X} (hS : Dense S) : DenselyOrdered ↥S :=
   ⟨fun x y hxy ↦ let ⟨z, hzI, hzS⟩ :=
-    hS.inter_open_nonempty (Ioo x.1 y.1) isOpen_Ioo (nonempty_Ioo.mpr hxy)
+    hS.inter_open_nonempty (Ioo x.val y.val) isOpen_Ioo (nonempty_Ioo.mpr hxy)
     ⟨⟨z, hzS⟩, hzI.1, hzI.2⟩⟩
 
 /-- In a densely ordered LOTS $X$, every dense subset $S$ inherits its intrinsic order topology. -/
@@ -292,16 +293,16 @@ theorem OrderTopology.not_orderTopology_subtype_denselyOrdered_real :
     ∃ S : Set ℝ, DenselyOrdered ↥S ∧ ¬ OrderTopology ↥S := by
   let S : Set ℝ := Iio (0 : ℝ) ∪ Ici 1
   refine ⟨S, ⟨fun x y hxy ↦ ?_⟩, fun hOT ↦ ?_⟩
-  · have : x.1 < y.1 := hxy
-    rcases x.2 with hx | hx
-    · rcases y.2 with hy | hy
-      · exact ⟨⟨(x.1 + y.1) / 2, Or.inl (by simp only [mem_Iio] at hx hy ⊢; linarith)⟩,
-          by change x.1 < _; linarith, by change _ < y.1; linarith⟩
-      · exact ⟨⟨x.1 / 2, Or.inl (by simp only [mem_Iio] at hx ⊢; linarith)⟩,
-          by simp only [mem_Iio] at hx; change x.1 < _; linarith,
-          by simp only [mem_Iio, mem_Ici] at hx hy; change _ < y.1; linarith⟩
-    · exact ⟨⟨(x.1 + y.1) / 2, Or.inr (by simp only [mem_Ici] at hx ⊢; linarith)⟩,
-        by change x.1 < _; linarith, by change _ < y.1; linarith⟩
+  · have : x.val < y.val := hxy
+    rcases x.property with hx | hx
+    · rcases y.property with hy | hy
+      · exact ⟨⟨(x.val + y.val) / 2, Or.inl (by simp only [mem_Iio] at hx hy ⊢; linarith)⟩,
+          by change x.val < _; linarith, by change _ < y.val; linarith⟩
+      · exact ⟨⟨x.val / 2, Or.inl (by simp only [mem_Iio] at hx ⊢; linarith)⟩,
+          by simp only [mem_Iio] at hx; change x.val < _; linarith,
+          by simp only [mem_Iio, mem_Ici] at hx hy; change _ < y.val; linarith⟩
+    · exact ⟨⟨(x.val + y.val) / 2, Or.inr (by simp only [mem_Ici] at hx ⊢; linarith)⟩,
+        by change x.val < _; linarith, by change _ < y.val; linarith⟩
   · have hmin : IsLeast (S ∩ Ioi (1 / 2 : ℝ)) 1 := ⟨⟨Or.inr le_rfl, by norm_num⟩,
       fun _ ⟨hx, hgt⟩ ↦ hx.elim (fun h0 ↦ by simp only [mem_Iio, mem_Ioi] at h0 hgt; linarith) id⟩
     obtain ⟨m, hm⟩ := ((OrderTopology.orderTopology_subtype_iff (S := S)).mp hOT).1 (1 / 2)
@@ -330,38 +331,40 @@ theorem OrderTopology.not_orderTopology_subtype_dense_denselyOrdered :
         ⟨mkS (-1) (by norm_num), by change (-1 : ℝ) < 0; norm_num⟩
       obtain ⟨l, hl0, hIoc⟩ := (nhdsLE_basis_of_exists_lt hlt).mem_iff.mp
         (mem_nhdsWithin_of_mem_nhds (hU.mem_nhds h0U))
-      have : l.1 < 0 := hl0
-      exact ⟨mkS (l.1 / 2) (by linarith),
-        hIoc ⟨by change l.1 < l.1 / 2; linarith, by change l.1 / 2 ≤ 0; linarith⟩,
-        mkS_mem (l.1 / 2) (by linarith)⟩
+      have : l.val < 0 := hl0
+      exact ⟨mkS (l.val / 2) (by linarith),
+        hIoc ⟨by change l.val < l.val / 2; linarith, by change l.val / 2 ≤ 0; linarith⟩,
+        mkS_mem (l.val / 2) (by linarith)⟩
     · exact subset_closure hx
-  · have : x.1.1 < y.1.1 := hxy
-    have hxlt : x.1.1 < 0 := x.1.2.elim
-      (fun hx0 ↦ lt_of_le_of_ne hx0 fun heq ↦ x.2 (Subtype.ext heq))
+  · have : x.val.val < y.val.val := hxy
+    have hxlt : x.val.val < 0 := x.val.property.elim
+      (fun hx0 ↦ lt_of_le_of_ne hx0 fun heq ↦ x.property (Subtype.ext heq))
       (fun hx1 ↦ by
-        have : x.1.1 = 1 := mem_singleton_iff.mp hx1
-        have : y.1.1 ≤ 1 := y.1.2.elim (fun h ↦ (show y.1.1 ≤ 0 from h).trans zero_le_one)
+        have : x.val.val = 1 := mem_singleton_iff.mp hx1
+        have : y.val.val ≤ 1 :=
+            y.val.property.elim (fun h ↦ (show y.val.val ≤ 0 from h).trans zero_le_one)
           (fun h ↦ (mem_singleton_iff.mp h).le)
         linarith)
-    rcases y.1.2 with hy0 | hy1
-    · have : y.1.1 < 0 := lt_of_le_of_ne hy0 fun heq ↦ y.2 (Subtype.ext heq)
-      exact ⟨⟨mkS _ (by linarith), mkS_mem ((x.1.1 + y.1.1) / 2) (by linarith)⟩,
-        by change x.1.1 < (x.1.1 + y.1.1) / 2; linarith,
-        by change (x.1.1 + y.1.1) / 2 < y.1.1; linarith⟩
-    · have : y.1.1 = 1 := mem_singleton_iff.mp hy1
-      exact ⟨⟨mkS _ (by linarith), mkS_mem (x.1.1 / 2) (by linarith)⟩,
-        by change x.1.1 < x.1.1 / 2; linarith, by change x.1.1 / 2 < y.1.1; linarith⟩
+    rcases y.val.property with hy0 | hy1
+    · have : y.val.val < 0 := lt_of_le_of_ne hy0 fun heq ↦ y.property (Subtype.ext heq)
+      exact ⟨⟨mkS _ (by linarith), mkS_mem ((x.val.val + y.val.val) / 2) (by linarith)⟩,
+        by change x.val.val < (x.val.val + y.val.val) / 2; linarith,
+        by change (x.val.val + y.val.val) / 2 < y.val.val; linarith⟩
+    · have : y.val.val = 1 := mem_singleton_iff.mp hy1
+      exact ⟨⟨mkS _ (by linarith), mkS_mem (x.val.val / 2) (by linarith)⟩,
+        by change x.val.val < x.val.val / 2; linarith,
+        by change x.val.val / 2 < y.val.val; linarith⟩
   · have hmin : IsLeast (S ∩ Ioi zeroX) oneX :=
       ⟨⟨fun h ↦ by simpa [oneX, zeroX] using congr_arg Subtype.val h,
           by change (0 : ℝ) < 1; norm_num⟩,
-      fun x ⟨_, hgt⟩ ↦ x.2.elim (fun h0 ↦ absurd hgt (not_lt.mpr h0))
+      fun x ⟨_, hgt⟩ ↦ x.property.elim (fun h0 ↦ absurd hgt (not_lt.mpr h0))
         (fun h1 ↦ le_of_eq (Subtype.ext (mem_singleton_iff.mp h1).symm))⟩
     obtain ⟨m, hm⟩ := ((OrderTopology.orderTopology_subtype_iff (S := S)).mp hOT).1 zeroX
       (fun h ↦ h rfl) ⟨oneX, hmin⟩
       ⟨mkS (-1) (by norm_num), mkS_mem (-1) (by norm_num), by change (-1 : ℝ) < 0; norm_num⟩
-    have : m.1 < 0 := hm.1.2
-    linarith [show m.1 / 2 ≤ m.1 from hm.2 ⟨mkS_mem (m.1 / 2) (by linarith),
-      by change m.1 / 2 < 0; linarith⟩]
+    have : m.val < 0 := hm.1.2
+    linarith [show m.val / 2 ≤ m.val from hm.2 ⟨mkS_mem (m.val / 2) (by linarith),
+      by change m.val / 2 < 0; linarith⟩]
 
 universe u
 
@@ -371,19 +374,19 @@ theorem Dense.cellularity_subtype {X : Type u} [TopologicalSpace X] {S : Set X} 
   refine le_antisymm ?_ ?_
   · rw [cellularity_def ↥S]; refine csSup_le (nonempty_cellularity_set ↥S) fun κ ⟨D, hD, hκ⟩ ↦ ?_
     subst hκ; classical
-    choose g hg_open hg_pre using fun V : ↥D ↦ isOpen_induced_iff.mp (hD.isOpen V.2)
+    choose g hg_open hg_pre using fun V : ↥D ↦ isOpen_induced_iff.mp (hD.isOpen V.property)
     have hg_inj : Function.Injective g :=
       fun V₁ V₂ h ↦ Subtype.ext (by rw [← hg_pre V₁, ← hg_pre V₂, h])
     have hC : IsCellularFamily (range g) := isCellularFamily_iff.mpr ⟨by
-      rintro _ ⟨V, rfl⟩; obtain ⟨x, hx⟩ := hD.nonempty V.2
-      exact ⟨hg_open V, ⟨x.1, by rwa [← mem_preimage, hg_pre V]⟩⟩, by
+      rintro _ ⟨V, rfl⟩; obtain ⟨x, hx⟩ := hD.nonempty V.property
+      exact ⟨hg_open V, ⟨x.val, by rwa [← mem_preimage, hg_pre V]⟩⟩, by
       rintro _ ⟨V₁, rfl⟩ _ ⟨V₂, rfl⟩ hne; refine disjoint_left.mpr fun x hx₁ hx₂ ↦ ?_
       obtain ⟨s, hs, hsS⟩ :=
         hS.inter_open_nonempty _ ((hg_open V₁).inter (hg_open V₂)) ⟨x, hx₁, hx₂⟩
-      exact disjoint_left.mp (hD.pairwiseDisjoint V₁.2 V₂.2
+      exact disjoint_left.mp (hD.pairwiseDisjoint V₁.property V₂.property
         (Subtype.coe_ne_coe.mpr fun h ↦ hne (congr_arg g h)))
-        (show (⟨s, hsS⟩ : ↥S) ∈ V₁.1 by rw [← hg_pre V₁]; exact hs.1)
-        (show (⟨s, hsS⟩ : ↥S) ∈ V₂.1 by rw [← hg_pre V₂]; exact hs.2)⟩
+        (show (⟨s, hsS⟩ : ↥S) ∈ V₁.val by rw [← hg_pre V₁]; exact hs.1)
+        (show (⟨s, hsS⟩ : ↥S) ∈ V₂.val by rw [← hg_pre V₂]; exact hs.2)⟩
     exact (Cardinal.mk_range_eq g hg_inj).symm ▸ card_le_cellularity_of_isCellularFamily hC
   · rw [cellularity_def X]; refine csSup_le (nonempty_cellularity_set X) fun κ ⟨C, hC, hκ⟩ ↦ ?_
     subst hκ
@@ -391,7 +394,7 @@ theorem Dense.cellularity_subtype {X : Type u} [TopologicalSpace X] {S : Set X} 
       isCellularFamily_iff.mpr ⟨by
         rintro _ ⟨U, hU, rfl⟩
         obtain ⟨s, hsU, hsS⟩ := hS.inter_open_nonempty U (hC.isOpen hU) (hC.nonempty hU)
-        exact ⟨(hC.isOpen hU).preimage continuous_subtype_val, ⟨⟨s, hsS⟩, hsU⟩⟩, by
+        exact ⟨(hC.isOpen hU).preimage continuous_subtypeVal, ⟨⟨s, hsS⟩, hsU⟩⟩, by
         rintro _ ⟨U₁, hU₁, rfl⟩ _ ⟨U₂, hU₂, rfl⟩ hne
         exact (hC.pairwiseDisjoint hU₁ hU₂ fun h ↦ hne (congr_arg _ h)).preimage Subtype.val⟩
     have hinj : InjOn (Set.preimage (Subtype.val : ↥S → X)) C := fun U₁ hU₁ U₂ hU₂ heq ↦
@@ -414,8 +417,8 @@ theorem Dense.separableSpace_of_subtype {X : Type*} [TopologicalSpace X] {S : Se
   refine ⟨⟨Subtype.val '' D, hDc.image _, dense_iff_inter_open.mpr fun U hU hUne ↦ ?_⟩⟩
   obtain ⟨s, hsU, hsS⟩ := hS.inter_open_nonempty U hU hUne
   obtain ⟨d, hdU, hdD⟩ := hDd.inter_open_nonempty (Subtype.val ⁻¹' U)
-    (hU.preimage continuous_subtype_val) ⟨⟨s, hsS⟩, hsU⟩
-  exact ⟨d.1, hdU, mem_image_of_mem _ hdD⟩
+    (hU.preimage continuous_subtypeVal) ⟨⟨s, hsS⟩, hsU⟩
+  exact ⟨d.val, hdU, mem_image_of_mem _ hdD⟩
 
 /-- In a LOTS $X$, a dense subspace $S \subseteq X$ is separable iff $X$ is separable. -/
 theorem Dense.separableSpace_subtype_iff {X : Type*} [LinearOrder X] [TopologicalSpace X]
@@ -533,11 +536,12 @@ universe u v
 /-- Canonical order isomorphism transferring `o.ToType` along `Ordinal.lift.{u, v}`. -/
 noncomputable def liftToTypeIso (o : Ordinal.{v}) : o.ToType ≃o (Ordinal.lift.{u, v} o).ToType := by
   let fwd : Set.Iio o → Set.Iio (Ordinal.lift.{u, v} o) :=
-    fun x ↦ ⟨Ordinal.lift.{u, v} x.1, Ordinal.lift_lt.mpr x.2⟩
+    fun x ↦ ⟨Ordinal.lift.{u, v} x.val, Ordinal.lift_lt.mpr x.property⟩
   have hmem : ∀ y : Set.Iio (Ordinal.lift.{u, v} o),
-      ∃ x : Set.Iio o, Ordinal.lift.{u, v} x.1 = y.1 := fun y ↦ by
-    obtain ⟨a, ha⟩ := liftInitialSeg.{u, v}.mem_range_of_rel (by rw [liftInitialSeg_coe]; exact y.2)
-    rw [liftInitialSeg_coe] at ha; exact ⟨⟨a, Ordinal.lift_lt.{u, v}.mp (ha ▸ y.2)⟩, ha⟩
+      ∃ x : Set.Iio o, Ordinal.lift.{u, v} x.val = y.val := fun y ↦ by
+    obtain ⟨a, ha⟩ :=
+        liftInitialSeg.{u, v}.mem_range_of_rel (by rw [liftInitialSeg_coe]; exact y.property)
+    rw [liftInitialSeg_coe] at ha; exact ⟨⟨a, Ordinal.lift_lt.{u, v}.mp (ha ▸ y.property)⟩, ha⟩
   exact ToType.mk.symm.trans (OrderIso.trans
     { toFun := fwd, invFun := fun y ↦ Classical.choose (hmem y)
       left_inv := fun x ↦ Subtype.ext (Ordinal.lift_inj.mp (Classical.choose_spec (hmem (fwd x))))
@@ -546,7 +550,7 @@ noncomputable def liftToTypeIso (o : Ordinal.{v}) : o.ToType ≃o (Ordinal.lift.
 
 @[simp, grind =]
 lemma toOrd_liftToTypeIso (o : Ordinal.{v}) (x : o.ToType) :
-    ((liftToTypeIso.{u, v} o x).toOrd : Ordinal.{max u v}) = Ordinal.lift.{u, v} x.toOrd.1 := by
+    ((liftToTypeIso.{u, v} o x).toOrd : Ordinal.{max u v}) = Ordinal.lift.{u, v} x.toOrd.val := by
   simp [liftToTypeIso]
 
 /-- Canonical order isomorphism transferring `(Cardinal.aleph.{0} 1).ord.ToType` to universe `u`. -/
@@ -604,37 +608,38 @@ private lemma two_mul_add_one_lt_two {a : Ordinal.{u}} : 2 * a + 1 < 2 * a + 2 :
 
 private noncomputable def succToType (a : (Cardinal.aleph.{u} 1).ord.ToType) :
     (Cardinal.aleph.{u} 1).ord.ToType :=
-  ToType.mk ⟨a.toOrd.1 + 1, add_one_lt_omega_one a.toOrd.2⟩
+  ToType.mk ⟨a.toOrd.val + 1, add_one_lt_omega_one a.toOrd.property⟩
 
 private lemma lt_succToType (a : (Cardinal.aleph.{u} 1).ord.ToType) : a < succToType a := by
   simpa [succToType] using ToType.mk.strictMono
-    (show a.toOrd < ⟨a.toOrd.1 + 1, add_one_lt_omega_one a.toOrd.2⟩ from Order.lt_succ a.toOrd.1)
+    (show a.toOrd < ⟨a.toOrd.val +
+        1, add_one_lt_omega_one a.toOrd.property⟩ from Order.lt_succ a.toOrd.val)
 
 private noncomputable def omega1Interval {X : Type*} [LinearOrder X]
     (f : (Cardinal.aleph.{u} 1).ord.ToType ↪o X) (a : (Cardinal.aleph.{u} 1).ord.ToType) : Set X :=
   Ioo
-    (f (ToType.mk ⟨2 * a.toOrd.1, (Order.lt_succ _).trans
-      (two_mul_add_one_lt_two.trans (two_mul_add_two_lt_omega_one a.toOrd.2))⟩))
-    (f (ToType.mk ⟨2 * a.toOrd.1 + 2, two_mul_add_two_lt_omega_one a.toOrd.2⟩))
+    (f (ToType.mk ⟨2 * a.toOrd.val, (Order.lt_succ _).trans
+      (two_mul_add_one_lt_two.trans (two_mul_add_two_lt_omega_one a.toOrd.property))⟩))
+    (f (ToType.mk ⟨2 * a.toOrd.val + 2, two_mul_add_two_lt_omega_one a.toOrd.property⟩))
 
 private lemma omega1Interval_nonempty {X : Type*} [LinearOrder X]
     (f : (Cardinal.aleph.{u} 1).ord.ToType ↪o X) (a : (Cardinal.aleph.{u} 1).ord.ToType) :
     (omega1Interval f a).Nonempty :=
-  ⟨f (ToType.mk ⟨2 * a.toOrd.1 + 1,
-      two_mul_add_one_lt_two.trans (two_mul_add_two_lt_omega_one a.toOrd.2)⟩),
-    f.strictMono (ToType.mk.strictMono (Order.lt_succ (2 * a.toOrd.1))),
+  ⟨f (ToType.mk ⟨2 * a.toOrd.val + 1,
+      two_mul_add_one_lt_two.trans (two_mul_add_two_lt_omega_one a.toOrd.property)⟩),
+    f.strictMono (ToType.mk.strictMono (Order.lt_succ (2 * a.toOrd.val))),
     f.strictMono (ToType.mk.strictMono two_mul_add_one_lt_two)⟩
 
 private lemma omega1Interval_ltSet {X : Type*} [LinearOrder X]
     (f : (Cardinal.aleph.{u} 1).ord.ToType ↪o X) {a b : (Cardinal.aleph.{u} 1).ord.ToType}
     (hab : a < b) : LtSet (omega1Interval f a) (omega1Interval f b) := fun _ hx _ hy ↦
-  have h1 : a.toOrd.1 + 1 ≤ b.toOrd.1 := Order.succ_le_iff.mpr (ToType.mk.symm.strictMono hab)
-  have hle : (⟨2 * a.toOrd.1 + 2, two_mul_add_two_lt_omega_one a.toOrd.2⟩ :
-      Set.Iio (Cardinal.aleph.{u} 1).ord) ≤ ⟨2 * b.toOrd.1, (Order.lt_succ _).trans
-        (two_mul_add_one_lt_two.trans (two_mul_add_two_lt_omega_one b.toOrd.2))⟩ :=
-    calc (2 : Ordinal.{u}) * a.toOrd.1 + 2 = 2 * a.toOrd.1 + 2 * 1 := by simp
-      _ = 2 * (a.toOrd.1 + 1) := (mul_add 2 a.toOrd.1 1).symm
-      _ ≤ 2 * b.toOrd.1 := mul_le_mul_right h1 2
+  have h1 : a.toOrd.val + 1 ≤ b.toOrd.val := Order.succ_le_iff.mpr (ToType.mk.symm.strictMono hab)
+  have hle : (⟨2 * a.toOrd.val + 2, two_mul_add_two_lt_omega_one a.toOrd.property⟩ :
+      Set.Iio (Cardinal.aleph.{u} 1).ord) ≤ ⟨2 * b.toOrd.val, (Order.lt_succ _).trans
+        (two_mul_add_one_lt_two.trans (two_mul_add_two_lt_omega_one b.toOrd.property))⟩ :=
+    calc (2 : Ordinal.{u}) * a.toOrd.val + 2 = 2 * a.toOrd.val + 2 * 1 := by simp
+      _ = 2 * (a.toOrd.val + 1) := (mul_add 2 a.toOrd.val 1).symm
+      _ ≤ 2 * b.toOrd.val := mul_le_mul_right h1 2
   hx.2.trans_le (f.monotone (ToType.mk.monotone hle)) |>.trans hy.1
 
 private lemma isCountablyGenerated_biInf_Ioi {Y : Type u} [LinearOrder Y]
@@ -642,14 +647,14 @@ private lemma isCountablyGenerated_biInf_Ioi {Y : Type u} [LinearOrder Y]
     Filter.IsCountablyGenerated (⨅ a ∈ Iio y, 𝓟 (Ioi a)) := by
   by_cases hcof : ∃ C : Set Y, C.Countable ∧ C ⊆ Iio y ∧ ∀ a < y, ∃ c ∈ C, a ≤ c
   · obtain ⟨C, hCcnt, hCsub, hCcof⟩ := hcof
-    have heq : (⨅ a ∈ Iio y, 𝓟 (Ioi a)) = ⨅ c : ↥C, 𝓟 (Ioi c.1) :=
-      le_antisymm (le_iInf fun c ↦ iInf₂_le c.1 (hCsub c.2)) <|
+    have heq : (⨅ a ∈ Iio y, 𝓟 (Ioi a)) = ⨅ c : ↥C, 𝓟 (Ioi c.val) :=
+      le_antisymm (le_iInf fun c ↦ iInf₂_le c.val (hCsub c.property)) <|
         le_iInf₂ fun a hay ↦ let ⟨c, hcC, hac⟩ := hCcof a hay
           iInf_le_of_le ⟨c, hcC⟩ (principal_mono.mpr (Ioi_subset_Ioi hac))
     rw [heq]; have : Countable ↥C := hCcnt.to_subtype; exact inferInstance
   · exfalso
     have hstep : ∀ C : Set Y, C.Countable → C ⊆ Iio y →
-        ∃ a : {x : Y // x < y}, ∀ c ∈ C, c < a.1 := fun C hCcnt hCsub ↦ by
+        ∃ a : {x : Y // x < y}, ∀ c ∈ C, c < a.val := fun C hCcnt hCsub ↦ by
       have hnot : ¬ ∀ a < y, ∃ c ∈ C, a ≤ c := fun h ↦ hcof ⟨C, hCcnt, hCsub, h⟩
       push Not at hnot; obtain ⟨a, hay, ha⟩ := hnot; exact ⟨⟨a, hay⟩, ha⟩
     have hcnt : ∀ {α : Ordinal.{u}}, α < (Cardinal.aleph.{u} 1).ord → Countable (Set.Iio α) :=
@@ -660,20 +665,23 @@ private lemma isCountablyGenerated_biInf_Ioi {Y : Type u} [LinearOrder Y]
         α < (Cardinal.aleph.{u} 1).ord → {x : Y // x < y} := fun α ih hα ↦ by
       classical
       have := hcnt hα
-      exact Classical.choose (hstep (range fun β : Set.Iio α ↦ (ih β.1 β.2 (β.2.trans hα)).1)
-        (countable_range _) (by rintro _ ⟨β, rfl⟩; exact (ih β.1 β.2 (β.2.trans hα)).2))
+      exact Classical.choose (hstep (range fun β : Set.Iio α ↦ (ih β.val β.property
+          (β.property.trans hα)).val)
+        (countable_range _) (by rintro _ ⟨β, rfl⟩; exact (ih β.val β.property
+            (β.property.trans hα)).property))
     let g := WellFoundedLT.fix recFun
     have hg_lt : ∀ {β α : Ordinal.{u}} (hβα : β < α) (hα : α < (Cardinal.aleph.{u} 1).ord),
-        (g β (hβα.trans hα)).1 < (g α hα).1 := fun {β α} hβα hα ↦ by
+        (g β (hβα.trans hα)).val < (g α hα).val := fun {β α} hβα hα ↦ by
       have := hcnt hα
       have hfix : g α hα = recFun α (fun γ _ ↦ g γ) hα :=
         congr_fun (WellFoundedLT.fix_eq recFun α) hα
       rw [hfix]
-      exact Classical.choose_spec (hstep (range fun γ : Set.Iio α ↦ (g γ.1 (γ.2.trans hα)).1)
-        (countable_range _) (by rintro _ ⟨γ, rfl⟩; exact (g γ.1 (γ.2.trans hα)).2))
+      exact Classical.choose_spec (hstep (range fun γ : Set.Iio α ↦ (g γ.val
+          (γ.property.trans hα)).val)
+        (countable_range _) (by rintro _ ⟨γ, rfl⟩; exact (g γ.val (γ.property.trans hα)).property))
         _ ⟨⟨β, hβα⟩, rfl⟩
     exact hempty.false (OrderEmbedding.ofStrictMono
-      (fun a : (Cardinal.aleph.{u} 1).ord.ToType ↦ (g a.toOrd.1 a.toOrd.2).1)
+      (fun a : (Cardinal.aleph.{u} 1).ord.ToType ↦ (g a.toOrd.val a.toOrd.property).val)
       fun _ _ hab ↦ hg_lt (ToType.mk.symm.strictMono hab) _)
 
 end Helpers
@@ -690,7 +698,7 @@ theorem isEmpty_omega1_embedding_of_dense {X : Set Y} (hX : Dense X)
   classical
   choose g hg using fun a ↦
     let ⟨x, hxI, hxX⟩ := hX.inter_open_nonempty _ isOpen_Ioo (omega1Interval_nonempty f a)
-    (⟨⟨x, hxX⟩, hxI⟩ : ∃ x : ↥X, x.1 ∈ omega1Interval f a)
+    (⟨⟨x, hxX⟩, hxI⟩ : ∃ x : ↥X, x.val ∈ omega1Interval f a)
   exact h.false (OrderEmbedding.ofStrictMono g fun _ _ hab ↦
     omega1Interval_ltSet f hab (hg _) (hg _))⟩
 
@@ -720,18 +728,18 @@ theorem isEmpty_omega1_embedding_of_firstCountableTopology [FirstCountableTopolo
     simp only [mem_upperBounds, mem_range, not_forall, not_le] at hnot
     obtain ⟨_, ⟨a, rfl⟩, hla⟩ := hnot; exact ⟨a, l, hls, hIoc, hla⟩
   choose α l hls hIoc hla using hl
-  have hβ_lt : (⨆ n : ℕ, (α n).toOrd.1) + 1 < (Cardinal.aleph.{u} 1).ord :=
+  have hβ_lt : (⨆ n : ℕ, (α n).toOrd.val) + 1 < (Cardinal.aleph.{u} 1).ord :=
     add_one_lt_omega_one <| lt_of_lt_of_eq (Ordinal.iSup_lt_omega_one fun n ↦
-      lt_of_lt_of_eq (α n).toOrd.2 (Cardinal.ord_aleph 1)) (Cardinal.ord_aleph 1).symm
-  let β : (Cardinal.aleph.{u} 1).ord.ToType := ToType.mk ⟨(⨆ n : ℕ, (α n).toOrd.1) + 1, hβ_lt⟩
+      lt_of_lt_of_eq (α n).toOrd.property (Cardinal.ord_aleph 1)) (Cardinal.ord_aleph 1).symm
+  let β : (Cardinal.aleph.{u} 1).ord.ToType := ToType.mk ⟨(⨆ n : ℕ, (α n).toOrd.val) + 1, hβ_lt⟩
   obtain ⟨n, -, hn⟩ := hU.toHasBasis.mem_iff.mp (isOpen_Ioi.mem_nhds (hlt_s β))
   have hβα : β < α n := f.strictMono.lt_iff_lt.mp (hn (hIoc n ⟨hla n, (hlt_s (α n)).le⟩))
   have hlt' : α n < β := by
-    have hord : (α n).toOrd.1 < (⨆ k : ℕ, (α k).toOrd.1) + 1 :=
-      lt_of_le_of_lt (Ordinal.le_iSup (fun k ↦ (α k).toOrd.1) n)
-        (Order.lt_succ (⨆ k : ℕ, (α k).toOrd.1))
+    have hord : (α n).toOrd.val < (⨆ k : ℕ, (α k).toOrd.val) + 1 :=
+      lt_of_le_of_lt (Ordinal.le_iSup (fun k ↦ (α k).toOrd.val) n)
+        (Order.lt_succ (⨆ k : ℕ, (α k).toOrd.val))
     simpa [β] using ToType.mk.strictMono
-      (show (α n).toOrd < ⟨(⨆ k : ℕ, (α k).toOrd.1) + 1, hβ_lt⟩ from hord)
+      (show (α n).toOrd < ⟨(⨆ k : ℕ, (α k).toOrd.val) + 1, hβ_lt⟩ from hord)
   exact hlt'.not_gt hβα⟩
 
 /-- Dual of `isEmpty_omega1_embedding_of_firstCountableTopology`: every first-countable LOTS in
@@ -912,21 +920,22 @@ theorem firstCountableTopology_omega1 :
   refine ⟨fun a ↦ ?_⟩; rw [nhds_eq_order a]
   have hcnt : (Set.Iio a).Countable :=
     ((Cardinal.countable_Iio_of_lt_omega_one
-      (lt_of_lt_of_eq a.toOrd.2 (Cardinal.ord_aleph 1))).preimage
-      (f := fun x : (Cardinal.aleph.{0} 1).ord.ToType ↦ x.toOrd.1)
+      (lt_of_lt_of_eq a.toOrd.property (Cardinal.ord_aleph 1))).preimage
+      (f := fun x : (Cardinal.aleph.{0} 1).ord.ToType ↦ x.toOrd.val)
       fun _ _ h ↦ ToType.mk.symm.injective (Subtype.ext h)).mono fun _ hx ↦
         ToType.mk.symm.strictMono hx
   have : Filter.IsCountablyGenerated (⨅ x ∈ Iio a, 𝓟 (Ioi x)) := by
-    rw [show (⨅ x ∈ Iio a, 𝓟 (Ioi x)) = ⨅ x : ↥(Set.Iio a), 𝓟 (Ioi x.1) from iInf_subtype']
+    rw [show (⨅ x ∈ Iio a, 𝓟 (Ioi x)) = ⨅ x : ↥(Set.Iio a), 𝓟 (Ioi x.val) from iInf_subtype']
     have : Countable ↥(Set.Iio a) := hcnt.to_subtype; exact inferInstance
   have : Filter.IsCountablyGenerated (⨅ b ∈ Ioi a, 𝓟 (Iio b)) := by
     rw [show (⨅ b ∈ Ioi a, 𝓟 (Iio b)) = 𝓟 (Iio (succToType a)) from
       le_antisymm (iInf₂_le (succToType a) (lt_succToType a)) (le_iInf₂ fun b hab ↦
         principal_mono.mpr (Iio_subset_Iio <| by
-          have hle : a.toOrd.1 + 1 ≤ b.toOrd.1 :=
+          have hle : a.toOrd.val + 1 ≤ b.toOrd.val :=
             Order.succ_le_iff.mpr (ToType.mk.symm.strictMono hab)
           simpa [succToType] using ToType.mk.monotone (show
-            (⟨a.toOrd.1 + 1, add_one_lt_omega_one a.toOrd.2⟩ : Set.Iio _) ≤ b.toOrd from hle)))]
+            (⟨a.toOrd.val + 1, add_one_lt_omega_one a.toOrd.property⟩ : Set.Iio _) ≤
+                b.toOrd from hle)))]
     exact inferInstance
   exact inferInstance
 

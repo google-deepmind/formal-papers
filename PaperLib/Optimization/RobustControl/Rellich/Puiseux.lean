@@ -33,6 +33,11 @@ removable singularities.
 - `RobustControl.exists_analyticOnNhd_pow_splitting`: any monic degree-`d` holomorphic polynomial
   family on `ball 0 ρ` splits after a positive power substitution `z = t ^ N` into holomorphic
   linear factors `∏ i, (X - C (η i t))` on a smaller disc `ball 0 r`.
+
+## References
+
+* P. Apkarian, D. Noll, L. Ravanbod, *Non-smooth optimization for robust control of
+  infinite-dimensional systems*, arXiv:1804.11320 (2018) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -310,7 +315,7 @@ private lemma exists_analyticOnNhd_gcd_factor {d' j₁ : ℕ} {P : ℂ → ℂ[X
     have hρ₂_le : ρ₂ ≤ ρ₁ := half_le_self hρ₁.le
     let c₀ : ℂ → Fin j₁ → ℂ := fun z i ↦
       (psc (P z) (derivative (P z)) (d' + 1) d' j₁)⁻¹ *
-        (subresultant (P z) (derivative (P z)) (d' + 1) d' j₁).coeff i.1
+        (subresultant (P z) (derivative (P z)) (d' + 1) d' j₁).coeff i.val
     have hc₀_ana : ∀ i : Fin j₁, AnalyticOnNhd ℂ (fun z ↦ c₀ z i) (ball 0 ρ₁ \ {0}) :=
       fun i z hz ↦ by
         have hpsc_ana : AnalyticAt ℂ
@@ -319,20 +324,20 @@ private lemma exists_analyticOnNhd_gcd_factor {d' j₁ : ℕ} {P : ℂ → ℂ[X
             (fun k _ ↦ hPall k z hz.1) (fun k _ ↦ hQall k z hz.1) j₁ j₁
           simpa only [subresultantCoeff_self] using hsc
         exact (hpsc_ana.inv (hDne z hz)).mul (analyticAt_coeff_subresultant (m := d' + 1) (n := d')
-          (fun k _ ↦ hPall k z hz.1) (fun k _ ↦ hQall k z hz.1) j₁ i.1)
+          (fun k _ ↦ hPall k z hz.1) (fun k _ ↦ hQall k z hz.1) j₁ i.val)
     have hball2_sub : closedBall (0 : ℂ) ρ₂ ⊆ ball (0 : ℂ) ρ₁ :=
       closedBall_subset_ball (half_lt_self hρ₁)
     let Ck : Fin (d' + 1) → ℝ := fun k ↦
-      sSup ((fun z ↦ ‖(P z).coeff k.1‖) '' closedBall (0 : ℂ) ρ₂)
-    have hCk_bd : ∀ k : Fin (d' + 1), ∀ z ∈ closedBall (0 : ℂ) ρ₂, ‖(P z).coeff k.1‖ ≤ Ck k :=
+      sSup ((fun z ↦ ‖(P z).coeff k.val‖) '' closedBall (0 : ℂ) ρ₂)
+    have hCk_bd : ∀ k : Fin (d' + 1), ∀ z ∈ closedBall (0 : ℂ) ρ₂, ‖(P z).coeff k.val‖ ≤ Ck k :=
       fun k z hz ↦ le_csSup (isCompact_closedBall (0 : ℂ) ρ₂ |>.image_of_continuousOn
-        (fun w hw ↦ (hPall k.1 w (hball2_sub hw)).continuousAt.norm.continuousWithinAt)).bddAbove
+        (fun w hw ↦ (hPall k.val w (hball2_sub hw)).continuousAt.norm.continuousWithinAt)).bddAbove
         ⟨z, hz, rfl⟩
     let B₀ : ℝ := ∑ k : Fin (d' + 1), |Ck k|
     have hB₀ : 0 ≤ B₀ + 1 := by positivity
     have hroot_le : ∀ z ∈ closedBall (0 : ℂ) ρ₂, ∀ w : ℂ, (P z).IsRoot w → ‖w‖ ≤ B₀ + 1 := by
       intro z hz w hw
-      let cp : Fin (d' + 1) → ℂ := fun k ↦ (P z).coeff k.1
+      let cp : Fin (d' + 1) → ℂ := fun k ↦ (P z).coeff k.val
       have hPz_eq : TauCeti.Polynomial.monicOfCoeff cp = P z :=
         TauCeti.Polynomial.monicOfCoeff_coeff
           (hmonic z (hball2_sub hz)).1 (hmonic z (hball2_sub hz)).2
@@ -366,13 +371,13 @@ private lemma exists_analyticOnNhd_gcd_factor {d' j₁ : ℕ} {P : ℂ → ℂ[X
         have hP_rt : (P z).IsRoot w := by
           rw [IsRoot, hq', eval_mul, (isRoot_of_mem_roots hw).eq_zero, zero_mul]
         exact hroot_le z (ball_subset_closedBall hz.1) w hP_rt
-      have hc₀_eq : c₀ z i = gz.coeff i.1 := by
+      have hc₀_eq : c₀ z i = gz.coeff i.val := by
         dsimp only [c₀]
         rw [hsub, coeff_C_mul, ← mul_assoc, inv_mul_cancel₀ (hDne z hz1), one_mul]
-      calc ‖c₀ z i‖ = ‖gz.coeff i.1‖ := by rw [hc₀_eq]
-        _ = ‖(Multiset.map (fun x ↦ X - C x) gz.roots).prod.coeff i.1‖ := by rw [← hgz_eq]
+      calc ‖c₀ z i‖ = ‖gz.coeff i.val‖ := by rw [hc₀_eq]
+        _ = ‖(Multiset.map (fun x ↦ X - C x) gz.roots).prod.coeff i.val‖ := by rw [← hgz_eq]
         _ ≤ (1 + (B₀ + 1)) ^ gz.roots.card :=
-            multiset_prod_X_sub_C_coeff_norm_le hB₀ gz.roots hgz_roots i.1
+            multiset_prod_X_sub_C_coeff_norm_le hB₀ gz.roots hgz_roots i.val
         _ = (1 + (B₀ + 1)) ^ j₁ := by rw [hgz_card]
     let c : ℂ → Fin j₁ → ℂ := fun z i ↦
       Function.update (fun w ↦ c₀ w i) 0 (limUnder (𝓝[≠] (0 : ℂ)) (fun w ↦ c₀ w i)) z
@@ -400,7 +405,7 @@ private lemma exists_analyticOnNhd_gcd_factor {d' j₁ : ℕ} {P : ℂ → ℂ[X
       have hgz_deg : gz.natDegree = j₁ := by
         rw [natDegree_normalize]; exact hgcd_deg z hz1
       have hGz_eq : G z = gz := calc
-        G z = TauCeti.Polynomial.monicOfCoeff (fun i : Fin j₁ ↦ gz.coeff i.1) := by
+        G z = TauCeti.Polynomial.monicOfCoeff (fun i : Fin j₁ ↦ gz.coeff i.val) := by
           dsimp only [G]; congr 1; funext i
           dsimp only [c, c₀]
           rw [Function.update_of_ne hz.2, hsub, coeff_C_mul, ← mul_assoc,

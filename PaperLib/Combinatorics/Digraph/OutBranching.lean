@@ -46,7 +46,7 @@ DirectedPathCycle}`:
    non-final out-branching at `0` of `cycleFinThree ⊔ ⟨fun u v ↦ u = 0 ∧ v = 2⟩` whose elementary
    swap at `(1, 2)` yields `directedPath 3`.
 
-### Boundary regimes (`\label{rem:digraph_out_branching_boundary}`)
+### Boundary regimes
 Because `IsRootedTree` implies connectivity and hence `Nonempty V`, no out-branching exists on an
 empty vertex type. On arbitrary (possibly infinite) vertex types, `IsOutBranchingAt` still
 guarantees unique reachability from `r`, `isOutBranchingAt_iff_isAcyclic`, level monotonicity, and
@@ -91,6 +91,11 @@ self-loop `(r, r)` triggers `CanElementarySwap` at `(r, r)` and prevents finalit
   `Digraph.isOutBranchingAt_cycleFinThree_sup_outStar`,
   `Digraph.not_isFinalOutBranching_cycleFinThree_sup_outStar`,
   `Digraph.elementarySwap_outStar_two_eq_orientedPath`
+
+## References
+
+* Jiangdong Ai, Gregory Gutin, Fankang He, Anders Yeo, *Note on Long Directed Cycles in Eulerian
+  Digraphs*, arXiv:2510.26426 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -63,6 +63,11 @@ and resolvable spaces in general topology:
   `PaperLib.TopologicalSpace.isSubmaximalSpace_of_discreteTopology`,
   `PaperLib.TopologicalSpace.isResolvableSpace_real`,
   `PaperLib.TopologicalSpace.not_isSubmaximalSpace_real`: resolvable spaces and witnesses.
+
+## References
+
+* Anika Njamcul, Aleksandar Pavlović, *On topology expansion using ideals*, arXiv:2312.03197
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

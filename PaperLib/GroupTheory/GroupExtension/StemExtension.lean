@@ -1,11 +1,14 @@
 module
 
 public import Mathlib.GroupTheory.SpecificGroups.Alternating
+public import TauCeti.GroupTheory.Commutator.Basic
 public import TauCeti.GroupTheory.GroupExtension.UniversalCentralExtension
 
 import Mathlib.Algebra.Module.CharacterModule
 import Mathlib.GroupTheory.SpecificGroups.Alternating.Simple
-import TauCeti.GroupTheory.Commutator
+import TauCeti.GroupTheory.Commutator.Map
+import TauCeti.GroupTheory.Commutator.Product
+import TauCeti.GroupTheory.Commutator.Subgroup
 import TauCeti.GroupTheory.DerivedCentralQuotient
 
 /-!
@@ -15,11 +18,11 @@ A central extension $p \colon E \to G$ (`MonoidHom.IsCentralExtension`) is a **s
 extension** (`MonoidHom.IsStemExtension`) if $\ker(p) \le Z(E) \cap [E, E]$. A group $E$ is
 **quasisimple** (`Group.IsQuasisimple`) if $E = [E, E]$ is perfect and $E / Z(E)$ is simple.
 Building on `TauCeti.GroupTheory.GroupExtension.UniversalCentralExtension` and
-`TauCeti.GroupTheory.Commutator` (where `lem:central-extension-commutator-lifting`(ii) already
-appears as `MonoidHom.eq_of_comp_eq_of_ker_le_center`), we formalize stem extensions, quasisimple
-groups, commutator lifting and derived subgroups of central extensions, uniqueness of universal
-central extensions up to unique isomorphism over $G$, and the classification of stem central
-extensions as quotients of universal central extensions.
+`TauCeti.GroupTheory.Commutator` (where `MonoidHom.commutatorElement_eq_of_ker_le_center` and
+`MonoidHom.eq_of_comp_eq_of_ker_le_center` already appear), we formalize stem extensions,
+quasisimple groups, derived subgroups of central extensions, uniqueness of universal central
+extensions up to unique isomorphism over $G$, and the classification of stem central extensions as
+quotients of universal central extensions.
 
 ## Main declarations
 
@@ -28,8 +31,7 @@ extensions as quotients of universal central extensions.
 * `Group.IsQuasisimple`, `Group.isQuasisimple_iff`, `Group.IsQuasisimple.nontrivial`,
   `Group.IsQuasisimple.not_isMulCommutative_quotient_center`,
   `Group.IsQuasisimple.of_isSimpleGroup`, `MonoidHom.IsStemExtension.isQuasisimple_of_isSimpleGroup`
-* `MonoidHom.commutatorElement_eq_of_ker_le_center`,
-  `MonoidHom.IsCentralExtension.map_commutator_eq_top`,
+* `MonoidHom.IsCentralExtension.map_commutator_eq_top`,
   `MonoidHom.IsCentralExtension.isPerfect_commutator`,
   `MonoidHom.IsCentralExtension.isStemExtension_comp_commutator_subtype`,
   `MonoidHom.IsCentralExtension.eq_commutator_of_isPerfect_of_map_eq_top`
@@ -189,16 +191,6 @@ namespace MonoidHom
 section CommutatorLifting
 variable {E G : Type*} [Group E] [Group G]
 
-/-- **Commutator lifting across central kernels**: if $\ker(p) \le Z(E)$, then $[x, y]$ in $E$
-depends only on $p(x)$ and $p(y)$ in $G$. -/
-theorem commutatorElement_eq_of_ker_le_center {p : E →* G} (hp : p.ker ≤ center E)
-    {x₁ x₂ y₁ y₂ : E} (hx : p x₁ = p x₂) (hy : p y₁ = p y₂) : ⁅x₁, y₁⁆ = ⁅x₂, y₂⁆ := by
-  have hzx : x₁⁻¹ * x₂ ∈ center E := hp (by rw [mem_ker, map_mul, map_inv, hx, inv_mul_cancel])
-  have hzy : y₁⁻¹ * y₂ ∈ center E := hp (by rw [mem_ker, map_mul, map_inv, hy, inv_mul_cancel])
-  calc ⁅x₁, y₁⁆ = ⁅x₁ * (x₁⁻¹ * x₂), y₁ * (y₁⁻¹ * y₂)⁆ :=
-        (TauCeti.commutatorElement_mul_mul_of_mem_center hzx hzy).symm
-    _ = ⁅x₂, y₂⁆ := by rw [mul_inv_cancel_left, mul_inv_cancel_left]
-
 namespace IsCentralExtension
 section PerfectBase
 variable [Group.IsPerfect G] {p : E →* G}
@@ -227,7 +219,7 @@ theorem isStemExtension_comp_commutator_subtype (hp : p.IsCentralExtension) :
   have := hp.isPerfect_commutator
   refine ⟨⟨?_, fun x hx ↦ mem_center_iff.mpr fun y ↦ Subtype.ext ?_⟩, ?_⟩
   · rw [← range_eq_top, range_comp, subtype_range]; exact hp.map_commutator_eq_top
-  · exact mem_center_iff.mp (hp.ker_le_center hx) y.1
+  · exact mem_center_iff.mp (hp.ker_le_center hx) y.val
   · rw [Group.IsPerfect.commutator_eq_top (G := ↥(commutator E))]; exact le_top
 
 end PerfectBase

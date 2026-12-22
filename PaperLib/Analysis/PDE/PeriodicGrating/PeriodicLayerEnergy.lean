@@ -26,6 +26,11 @@ quasi-periodic Dirichlet Helmholtz eigenfunctions in `LayerPeriodicH10`:
 
 Foundational results proved under standard Lean axioms (`propext`, `Classical.choice`,
 `Quot.sound`).
+
+## References
+
+* Jue Wang, Yujie Wang, Lei Zhang, Enxi Zheng, *Near-field reconstruction of periodic structures
+  with superimposed illumination*, arXiv:2404.07763 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

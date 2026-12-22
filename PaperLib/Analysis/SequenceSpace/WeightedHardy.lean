@@ -39,6 +39,11 @@ This module develops the generalized weighted discrete Hardy inequality in one d
   `SequenceSpace.discrete_weighted_hardy_optimal`.
 * `SequenceSpace.hardyPotentialWeight_power_gt`, `SequenceSpace.discrete_weighted_hardy_power_lt`,
   `SequenceSpace.hardyPotentialWeight_power_optimal`.
+
+## References
+
+* Bikram Das, Atanu Manna, *On the improvements of Hardy and Copson inequalities*,
+  arXiv:2209.02612 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

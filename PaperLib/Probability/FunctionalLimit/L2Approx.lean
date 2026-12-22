@@ -64,6 +64,11 @@ infinite-dimensional Gaussian quadratic forms:
   `ProbabilityTheory.gaussianWeightedChiSqSum_fintype`.
 * `ProbabilityTheory.gaussianWeightedChiSqSum_geom_witness`,
   `ProbabilityTheory.not_summable_sq_divergent_gaussianChiSq_witness`.
+
+## References
+
+* Saparya Suresh, Sudheesh K. Kattumannil, Sujit Ghosh, *A new categorical correlation measure*,
+  arXiv:2610.34932 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -112,7 +117,7 @@ theorem tendstoInDistribution_of_truncation [l.IsCountablyGenerated] [l'.NeBot]
         map_bounded' := ⟨M, hF_bdd⟩ }
     have hWZ_int : Tendsto (fun k ↦ ∫ x, F x ∂((P'' k).map (W k))) l'
         (𝓝 (∫ x, F x ∂(P'.map Z))) := by
-      simpa only [ProbabilityMeasure.coe_mk, BoundedContinuousFunction.coe_mk, F_bcf] using
+      simpa only [Measure.coe_toProbabilityMeasure, BoundedContinuousFunction.coe_mk, F_bcf] using
         ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.mp hWZ.tendsto F_bcf
     rw [Metric.tendsto_nhds]
     intro ε hε
@@ -130,7 +135,7 @@ theorem tendstoInDistribution_of_truncation [l.IsCountablyGenerated] [l'.NeBot]
     obtain ⟨k, hk_W, hk_close⟩ := hk_ev.exists
     have hYW_int : Tendsto (fun i ↦ ∫ x, F x ∂((P i).map (Y k i))) l
         (𝓝 (∫ x, F x ∂((P'' k).map (W k)))) := by
-      simpa only [ProbabilityMeasure.coe_mk, BoundedContinuousFunction.coe_mk, F_bcf] using
+      simpa only [Measure.coe_toProbabilityMeasure, BoundedContinuousFunction.coe_mk, F_bcf] using
         ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.mp (hYW k).tendsto F_bcf
     have hi_YW : ∀ᶠ i in l,
         |∫ x, F x ∂((P i).map (Y k i)) - ∫ x, F x ∂((P'' k).map (W k))| < ε / 4 :=
@@ -193,7 +198,8 @@ theorem tendstoInDistribution_of_truncation [l.IsCountablyGenerated] [l'.NeBot]
             M * η ≤ (M + 1) * η := mul_le_mul_of_nonneg_right (by linarith) hη_pos.le
             _ = ε / 4 := by dsimp [η]; field_simp
         _ = ε / 2 := by ring
-    simp only [ProbabilityMeasure.coe_mk, Real.dist_eq] at hk_W hi_YW_lt ⊢
+    simp only [Real.dist_eq] at hk_W hi_YW_lt ⊢
+    simp only [Measure.coe_toProbabilityMeasure]
     have h_tri1 := abs_sub_le (∫ x, F x ∂((P i).map (X i)))
       (∫ x, F x ∂((P i).map (Y k i))) (∫ x, F x ∂(P'.map Z))
     have h_tri2 := abs_sub_le (∫ x, F x ∂((P i).map (Y k i)))

@@ -34,6 +34,11 @@ that is hereditarily irreducible of period $2$ and non-ergodic.
   non-abelian witness on $\mathcal{B}(\mathbb{C}^2)$ preserving
   `CStarAlgebra.normalizedTraceFinTwo`, which is a hereditarily irreducible unital Schwarz map of
   peripheral period $2$ and admits a $\Phi$-cyclic partition of period $2$.
+
+## References
+
+* J. P. McCarthy, *The Ergodic Theorem for Random Walks on Finite Quantum Groups*,
+  arXiv:2004.01234 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -292,7 +297,7 @@ theorem ker_sub_smul_eq_span_unitary {Φ : A →ₗ[ℂ] A} (hΦ : Φ.IsSchwarzM
       LinearMap.mem_range] at hker1
     rcases hker1 with ⟨c, hc⟩
     rw [Algebra.linearMap_apply, Algebra.algebraMap_eq_smul_one] at hc
-    have hus : (u : A) * star (u : A) = 1 := Unitary.mul_star_self_of_mem u.2
+    have hus : (u : A) * star (u : A) = 1 := Unitary.mul_star_self_of_mem u.property
     have hy_eq : y = c • (u : A) := by
       calc y = ((u : A) * star (u : A)) * y := by rw [hus, one_mul]
         _ = (u : A) * (star (u : A) * y) := by rw [mul_assoc]
@@ -326,10 +331,10 @@ theorem finite_peripheralSpectrum {Φ : A →ₗ[ℂ] A} (hΦ : Φ.IsSchwarzMap)
   have hle : CStarAlgebra.peripheralPeriod Φ ≤ Module.finrank ℂ A := by
     have : Fintype ↥(spectrum ℂ Φ ∩ Metric.sphere (0 : ℂ) 1) := hinter_fin.fintype
     let v : ↥(spectrum ℂ Φ ∩ Metric.sphere (0 : ℂ) 1) → A := fun μ ↦
-      (Module.End.hasEigenvalue_iff_mem_spectrum.mpr μ.2.1).exists_hasEigenvector.choose
+      (Module.End.hasEigenvalue_iff_mem_spectrum.mpr μ.property.1).exists_hasEigenvector.choose
     have hv_eig : ∀ μ : ↥(spectrum ℂ Φ ∩ Metric.sphere (0 : ℂ) 1),
         Module.End.HasEigenvector Φ (μ : ℂ) (v μ) := fun μ ↦
-      (Module.End.hasEigenvalue_iff_mem_spectrum.mpr μ.2.1).exists_hasEigenvector.choose_spec
+      (Module.End.hasEigenvalue_iff_mem_spectrum.mpr μ.property.1).exists_hasEigenvector.choose_spec
     have hli : LinearIndependent ℂ v :=
       Module.End.eigenvectors_linearIndependent Φ (spectrum ℂ Φ ∩ Metric.sphere (0 : ℂ) 1) v hv_eig
     calc CStarAlgebra.peripheralPeriod Φ
@@ -413,8 +418,9 @@ theorem peripheralSpectrum_eq_range_exp {Φ : A →ₗ[ℂ] A} (hΦ : Φ.IsSchwa
         rw [Units.val_inv_eq_inv_val]; exact hΦ.peripheralSpectrum_star_mem hu }
   have hcard_H : Nat.card H = d := by
     have heq : ↥(spectrum ℂ Φ ∩ Metric.sphere (0 : ℂ) 1) ≃ H :=
-      { toFun := fun z ↦ ⟨Units.mk0 z.1 (fun h0 ↦ by have hz := z.2.2; simp [h0] at hz), z.2⟩
-        invFun := fun u ↦ ⟨(u.1 : ℂ), u.2⟩
+      { toFun := fun z ↦
+          ⟨Units.mk0 z.val (fun h0 ↦ by have hz := z.property.2; simp [h0] at hz), z.property⟩
+        invFun := fun u ↦ ⟨(u.val : ℂ), u.property⟩
         left_inv := fun _ ↦ Subtype.ext rfl
         right_inv := fun _ ↦ Subtype.ext (Units.ext rfl) }
     rw [← Nat.card_congr heq]; rfl
@@ -528,7 +534,7 @@ theorem dvd_peripheralPeriod {Φ : A →ₗ[ℂ] A} (hΦ : Φ.IsSchwarzMap)
   let d := CStarAlgebra.peripheralPeriod Φ
   have hd_pos : 0 < d := (hΦ.finite_peripheralSpectrum).2.1
   have hη_pow_d : η ^ d = 1 := by
-    rw [← hk_eq, ← Complex.exp_nat_mul]
+    rw [← hk_eq, ← Complex.exp_natCast_mul]
     have hexp_arg : (d : ℂ) * (2 * Real.pi * Complex.I * (k.val : ℂ) / d) =
         ((k.val : ℤ) : ℂ) * (2 * Real.pi * Complex.I) := by
       have hd_ne : (d : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hd_pos.ne'
@@ -651,7 +657,7 @@ private lemma fourierProj_isProjPartitionOfUnity {d : ℕ} [NeZero d] {u : unita
         rw [← pow_add, Nat.add_sub_cancel' (Nat.mod_lt r hd_pos).le, hu_pow_d]
       have h2 : (u : A) ^ r * (u : A) ^ (d - r % d) = 1 := by rw [hu_pow_mod r, h1]
       have hstar_u : star ((u : A) ^ r) * (u : A) ^ r = 1 := by
-        have hmem : (u : A) ^ r ∈ unitary A := (unitary A).pow_mem u.2 r
+        have hmem : (u : A) ^ r ∈ unitary A := (unitary A).pow_mem u.property r
         exact Unitary.star_mul_self_of_mem hmem
       calc star ((u : A) ^ r) = star ((u : A) ^ r) * ((u : A) ^ r * (u : A) ^ (d - r % d)) := by
             rw [h2, mul_one]
@@ -790,7 +796,7 @@ theorem exists_unitary_pow_eq_one_cyclicProjPartition {Φ : A →ₗ[ℂ] A} (h�
   let β : ℂ := Complex.exp ((Complex.arg α / d : ℝ) * Complex.I)
   have hβ_norm : ‖β‖ = 1 := Complex.norm_exp_ofReal_mul_I (Complex.arg α / d)
   have hβ_pow : β ^ d = α := by
-    dsimp [β]; rw [← Complex.exp_nat_mul]
+    dsimp [β]; rw [← Complex.exp_natCast_mul]
     have hmul : (d : ℂ) * ((Complex.arg α / d : ℝ) * Complex.I) = Complex.arg α * Complex.I := by
       push_cast; field_simp [hd_ne]
     rw [hmul]; simpa [hα_norm] using Complex.norm_mul_exp_arg_mul_I α
@@ -804,7 +810,7 @@ theorem exists_unitary_pow_eq_one_cyclicProjPartition {Φ : A →ₗ[ℂ] A} (h�
     refine ⟨?_, ?_⟩
     · rw [star_smul, star_star, smul_mul_smul_comm, Unitary.coe_star_mul_self v, hβ_mul_star,
         one_smul]
-    · have hvs : (v : A) * star (v : A) = 1 := Unitary.mul_star_self_of_mem v.2
+    · have hvs : (v : A) * star (v : A) = 1 := Unitary.mul_star_self_of_mem v.property
       rw [star_smul, star_star, smul_mul_smul_comm, hvs, hstar_mul_β, one_smul]
   let u : unitary A := ⟨u_val, hu_mem⟩
   have hu_eig_zeta : Φ (u : A) = ζ⁻¹ • (u : A) := by
@@ -822,7 +828,7 @@ theorem exists_unitary_pow_eq_one_cyclicProjPartition {Φ : A →ₗ[ℂ] A} (h�
           mul_smul_comm, smul_smul, pow_succ']
   have hexp_pow (j : ZMod d) (r : ℕ) :
       Complex.exp (2 * Real.pi * Complex.I * (j.val : ℂ) * (r : ℂ) / d) = (ζ ^ j.val) ^ r := by
-    dsimp [ζ]; rw [← Complex.exp_nat_mul, ← Complex.exp_nat_mul]; congr 1; ring
+    dsimp [ζ]; rw [← Complex.exp_natCast_mul, ← Complex.exp_natCast_mul]; congr 1; ring
   let p : ZMod d → A := fun j ↦
     (d : ℂ)⁻¹ • ∑ r : Fin d,
       Complex.exp (2 * Real.pi * Complex.I * (j.val : ℂ) * (r.val : ℂ) / d) • (u : A) ^ r.val

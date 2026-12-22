@@ -28,6 +28,11 @@ Edmonds–Nash-Williams rank formulas, and Edmonds' matroid covering and base pa
   `k`-fold matroid union and its subset-rank formula.
 - `Matroid.exists_indep_iUnion_eq_ground_iff`, `Matroid.exists_pairwiseDisjoint_isBase_iff`:
   Edmonds' matroid covering theorem and base packing theorem.
+
+## References
+
+* Mateja Šajna, Andrew Wagner, *Covering hypergraphs are eulerian*, arXiv:2101.04561 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -689,9 +694,9 @@ noncomputable def mulUnion (M : Matroid α) [M.Finite] (k : ℕ) : Matroid α :=
   (Nat.rec (motive := fun _ ↦ { N : Matroid α // N.E = M.E })
     ⟨loopyOn M.E, loopyOn_ground M.E⟩
     (fun _ prev ↦
-      let _ : prev.1.Finite := ⟨by rw [prev.2]; exact M.ground_finite⟩
-      ⟨M.matroidUnion prev.1, by rw [matroidUnion_ground, prev.2, union_self]⟩)
-    k).1
+      let _ : prev.val.Finite := ⟨by rw [prev.property]; exact M.ground_finite⟩
+      ⟨M.matroidUnion prev.val, by rw [matroidUnion_ground, prev.property, union_self]⟩)
+    k).val
 
 /-- Ground set of `M.mulUnion k`. -/
 @[simp, grind =]
@@ -699,9 +704,9 @@ theorem mulUnion_ground (M : Matroid α) [M.Finite] (k : ℕ) : (M.mulUnion k).E
   (Nat.rec (motive := fun _ ↦ { N : Matroid α // N.E = M.E })
     ⟨loopyOn M.E, loopyOn_ground M.E⟩
     (fun _ prev ↦
-      let _ : prev.1.Finite := ⟨by rw [prev.2]; exact M.ground_finite⟩
-      ⟨M.matroidUnion prev.1, by rw [matroidUnion_ground, prev.2, union_self]⟩)
-    k).2
+      let _ : prev.val.Finite := ⟨by rw [prev.property]; exact M.ground_finite⟩
+      ⟨M.matroidUnion prev.val, by rw [matroidUnion_ground, prev.property, union_self]⟩)
+    k).property
 
 /-- Every `k`-fold matroid union `M.mulUnion k` of a finite matroid `M` is finite. -/
 instance instFiniteMulUnion (M : Matroid α) [M.Finite] (k : ℕ) :
@@ -770,7 +775,7 @@ theorem mulUnion_rk_le (M : Matroid α) [M.Finite] (k : ℕ) {X A : Set α} (hA 
   induction k generalizing X A with
   | zero =>
     have hrk0 : (loopyOn M.E).rk X = 0 := rk_eq_zero_of_forall_not_isNonloop fun e _ hnl ↦
-      singleton_ne_empty e (loopyOn_indep_iff.mp hnl.indep)
+      (singleton_nonempty e).ne_empty (loopyOn_indep_iff.mp hnl.indep)
     rw [mulUnion_zero, hrk0, zero_mul, zero_add]; exact Nat.zero_le _
   | succ k ih =>
     rw [mulUnion_succ]
@@ -778,7 +783,7 @@ theorem mulUnion_rk_le (M : Matroid α) [M.Finite] (k : ℕ) {X A : Set α} (hA 
     have hle := matroidUnion_rk_le M (M.mulUnion k) X A (hE_eq.symm ▸ hA)
     rw [hE_eq] at hle
     have h_ih := ih (subset_inter Subset.rfl (hA.trans inter_subset_right))
-    rw [inter_eq_self_of_subset_left (hA.trans inter_subset_right), sdiff_self, ncard_empty,
+    rw [inter_eq_self_of_subset_left (hA.trans inter_subset_right), Set.sdiff_self, ncard_empty,
       add_zero] at h_ih
     rw [add_mul, one_mul]; omega
 
@@ -788,8 +793,8 @@ theorem exists_mulUnion_rk_eq (M : Matroid α) [M.Finite] (k : ℕ) (X : Set α)
   induction k generalizing X with
   | zero =>
     have hrk0 : (loopyOn M.E).rk X = 0 := rk_eq_zero_of_forall_not_isNonloop fun e _ hnl ↦
-      singleton_ne_empty e (loopyOn_indep_iff.mp hnl.indep)
-    exact ⟨X ∩ M.E, Subset.rfl, by rw [mulUnion_zero, hrk0, zero_mul, sdiff_self, ncard_empty]⟩
+      (singleton_nonempty e).ne_empty (loopyOn_indep_iff.mp hnl.indep)
+    exact ⟨X ∩ M.E, Subset.rfl, by rw [mulUnion_zero, hrk0, zero_mul, Set.sdiff_self, ncard_empty]⟩
   | succ k ih =>
     rw [mulUnion_succ]
     obtain ⟨B, hB, hBeq⟩ := exists_matroidUnion_rk_eq M (M.mulUnion k) X

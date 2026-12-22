@@ -5,7 +5,6 @@ public import PaperLib.Analysis.OperatorAlgebraClassification.GlimmSupernatural
 public import PaperLib.Analysis.OperatorAlgebraClassification.MatrixK0
 public import PaperLib.Analysis.OperatorAlgebraClassification.SimplePurelyInfinite
 public import PaperLib.Analysis.OperatorAlgebraClassification.UnitaryK1
-public import PaperLib.Meta.Megatheorem
 
 import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 import PaperLib.Analysis.OperatorAlgebraClassification.Kirchberg.KirchbergIntertwining
@@ -51,7 +50,7 @@ classification theorem and its corollaries under standard Lean axioms.
   `CStarAlgebra.kirchberg_phillips_homotopy_corollaries`.
 -/
 
-@[expose] public section
+public section
 noncomputable section
 
 open TopologicalSpace
@@ -65,6 +64,7 @@ section TracialStateSpaceSection
 
 /-- The weak-$*$ tracial state space $T(A) \subseteq A^*$ of a unital ordered $C^*$-algebra $A$,
 inheriting the subspace weak-$*$ topology from `WeakDual ℂ A`. -/
+@[expose]
 def TracialStateSpace (A : Type*) [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A] : Type _ :=
   {φ : WeakDual ℂ A // ∃ τ : A →ₚ[ℂ] ℂ, τ.IsTracialState ∧ PositiveLinearMap.toWeakDual τ = φ}
 
@@ -88,7 +88,7 @@ instance instCoeWeakDual : Coe (TracialStateSpace A) (WeakDual ℂ A) := ⟨Subt
   Subtype.ext (DFunLike.ext _ _ h)
 
 /-- Package a tracial state `τ : A →ₚ[ℂ] ℂ` as an element of `TracialStateSpace A`. -/
-def ofTracialState (τ : A →ₚ[ℂ] ℂ) (hτ : τ.IsTracialState) : TracialStateSpace A :=
+@[expose] def ofTracialState (τ : A →ₚ[ℂ] ℂ) (hτ : τ.IsTracialState) : TracialStateSpace A :=
   ⟨PositiveLinearMap.toWeakDual τ, τ, hτ, rfl⟩
 
 /-- Coercion of `ofTracialState τ hτ` to `WeakDual ℂ A` equals `toWeakDual τ`. -/
@@ -96,16 +96,16 @@ def ofTracialState (τ : A →ₚ[ℂ] ℂ) (hτ : τ.IsTracialState) : TracialS
     (ofTracialState τ hτ : WeakDual ℂ A) = PositiveLinearMap.toWeakDual τ := rfl
 
 /-- Underlying positive linear map `A →ₚ[ℂ] ℂ` represented by `τ : TracialStateSpace A`. -/
-def toPositiveLinearMap (τ : TracialStateSpace A) : A →ₚ[ℂ] ℂ := Classical.choose τ.2
+def toPositiveLinearMap (τ : TracialStateSpace A) : A →ₚ[ℂ] ℂ := Classical.choose τ.property
 
 /-- The positive linear map represented by `τ : TracialStateSpace A` is a tracial state. -/
 theorem toPositiveLinearMap_isTracialState (τ : TracialStateSpace A) :
-    τ.toPositiveLinearMap.IsTracialState := (Classical.choose_spec τ.2).1
+    τ.toPositiveLinearMap.IsTracialState := (Classical.choose_spec τ.property).1
 
 /-- Recovering the weak-$*$ functional from `toPositiveLinearMap`. -/
 @[simp, grind =] theorem toWeakDual_toPositiveLinearMap (τ : TracialStateSpace A) :
     PositiveLinearMap.toWeakDual τ.toPositiveLinearMap = (τ : WeakDual ℂ A) :=
-  (Classical.choose_spec τ.2).2
+  (Classical.choose_spec τ.property).2
 
 /-- Pointwise evaluation agreement between `toPositiveLinearMap` and coercion to `WeakDual ℂ A`. -/
 @[simp, grind =] theorem toPositiveLinearMap_apply (τ : TracialStateSpace A) (a : A) :
@@ -123,7 +123,7 @@ theorem toPositiveLinearMap_isTracialState (τ : TracialStateSpace A) :
   Subtype.ext (toWeakDual_toPositiveLinearMap τ)
 
 /-- Canonical real-valued $K_0$-trace pairing `K_0(A) →+ ℝ` induced by `τ : TracialStateSpace A`. -/
-def k0TraceHom (τ : TracialStateSpace A) : StarProjection.OrderedK0 A →+ ℝ :=
+@[expose] def k0TraceHom (τ : TracialStateSpace A) : StarProjection.OrderedK0 A →+ ℝ :=
   τ.toPositiveLinearMap_isTracialState.k0TraceHom
 
 /-- The $K_0$-trace homomorphism of `ofTracialState τ hτ` agrees with `hτ.k0TraceHom`. -/
@@ -197,11 +197,12 @@ private lemma continuous_comap (e : A ≃⋆ₐ[ℂ] B) : Continuous (comap e) :
   refine Continuous.subtype_mk (WeakDual.continuous_of_continuous_eval fun a ↦ ?_) _
   change Continuous (fun τ : TracialStateSpace B ↦ (comap e τ : WeakDual ℂ A) a)
   simp only [coe_comap_apply]
-  exact (WeakDual.eval_continuous (e a)).comp
-    (continuous_subtype_val : Continuous (Subtype.val : TracialStateSpace B → WeakDual ℂ B))
+  exact WeakDual.continuous_eval
+    (continuous_subtypeVal : Continuous (Subtype.val : TracialStateSpace B → WeakDual ℂ B)) (e a)
 
 /-- Contravariant weak-$*$ homeomorphism $T(B) \simeq_t T(A)$ induced by $e : A \simeq_{\star a} B$
 via pullback $\tau \mapsto \tau \circ e$. -/
+@[expose]
 def equivOfStarAlgEquiv (e : A ≃⋆ₐ[ℂ] B) : TracialStateSpace B ≃ₜ TracialStateSpace A where
   toFun := comap e
   invFun := comap e.symm
@@ -268,7 +269,7 @@ instance instUniqueComplex : Unique (TracialStateSpace ℂ) where
 
 /-- Every complex matrix algebra $\mathrm{M}_k(\mathbb{C})$ ($k \ge 1$) admits a unique tracial
 state, given by `CStarMatrix.normalizedTrace k`. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def uniqueCStarMatrix {k : ℕ} (hk : 1 ≤ k) :
     Unique (TracialStateSpace (CStarMatrix (Fin k) (Fin k) ℂ)) :=
   let _ : NeZero k := ⟨by omega⟩
@@ -345,7 +346,7 @@ structure ElliottInvariantEquiv (A B : Type*) [CStarAlgebra A] [PartialOrder A]
 namespace ElliottInvariantEquiv
 
 /-- Identity Elliott invariant equivalence on `A`. -/
-def refl (A : Type*) [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A] :
+@[expose] def refl (A : Type*) [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A] :
     ElliottInvariantEquiv A A where
   k0Equiv := AddEquiv.refl _
   map_positiveCone _ := Iff.rfl
@@ -360,7 +361,7 @@ variable {A B C : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
   [CStarAlgebra C] [PartialOrder C] [StarOrderedRing C]
 
 /-- Inverse Elliott invariant equivalence `e.symm : ElliottInvariantEquiv B A`. -/
-def symm (e : ElliottInvariantEquiv A B) : ElliottInvariantEquiv B A where
+@[expose] def symm (e : ElliottInvariantEquiv A B) : ElliottInvariantEquiv B A where
   k0Equiv := e.k0Equiv.symm
   map_positiveCone g := by
     have h := e.map_positiveCone (e.k0Equiv.symm g)
@@ -381,7 +382,7 @@ def symm (e : ElliottInvariantEquiv A B) : ElliottInvariantEquiv B A where
     rw [AddEquiv.apply_symm_apply, Homeomorph.apply_symm_apply] at h; exact h.symm
 
 /-- Composition of Elliott invariant equivalences `e₁.trans e₂ : ElliottInvariantEquiv A C`. -/
-def trans (e₁ : ElliottInvariantEquiv A B) (e₂ : ElliottInvariantEquiv B C) :
+@[expose] def trans (e₁ : ElliottInvariantEquiv A B) (e₂ : ElliottInvariantEquiv B C) :
     ElliottInvariantEquiv A C where
   k0Equiv := e₁.k0Equiv.trans e₂.k0Equiv
   map_positiveCone g := (e₂.map_positiveCone (e₁.k0Equiv g)).trans (e₁.map_positiveCone g)
@@ -396,7 +397,7 @@ def trans (e₁ : ElliottInvariantEquiv A B) (e₂ : ElliottInvariantEquiv B C) 
 
 /-- Functorial Elliott invariant equivalence induced by a unital $*$-isomorphism
 `Φ : A ≃⋆ₐ[ℂ] B`. -/
-def ofStarAlgEquiv (Φ : A ≃⋆ₐ[ℂ] B) : ElliottInvariantEquiv A B where
+@[expose] def ofStarAlgEquiv (Φ : A ≃⋆ₐ[ℂ] B) : ElliottInvariantEquiv A B where
   k0Equiv := StarProjection.OrderedK0.congrStarAlgEquiv Φ
   map_positiveCone _ := StarProjection.OrderedK0.congrStarAlgEquiv_mem_positiveCone_iff Φ
   map_k0Unit := StarProjection.OrderedK0.map_k0Unit Φ
@@ -528,7 +529,7 @@ abbrev carStage (n : ℕ) : Type := CStarMatrix (Fin (2 ^ n)) (Fin (2 ^ n)) ℂ
 
 /-- The unital doubled block-diagonal step embedding
 $\mathrm{M}_{2^n}(\mathbb{C}) \to \mathrm{M}_{2^{n+1}}(\mathbb{C})$, $X \mapsto X \oplus X$. -/
-def carStep (n : ℕ) : carStage n →⋆ₐ[ℂ] carStage (n + 1) where
+@[expose] def carStep (n : ℕ) : carStage n →⋆ₐ[ℂ] carStage (n + 1) where
   toFun X := CStarMatrix.reindexₐ ℂ ℂ (finCongr (by rw [Nat.pow_succ, mul_two]))
     (CStarMatrix.blockDiagStarAlgHom (2 ^ n) (2 ^ n) (X, X))
   map_one' := by
@@ -560,7 +561,7 @@ def carStep (n : ℕ) : carStage n →⋆ₐ[ℂ] carStage (n + 1) where
 
 /-- Unital connecting $*$-homomorphisms $\alpha_{m, n} : \mathrm{M}_{2^m}(\mathbb{C}) \to
 \mathrm{M}_{2^n}(\mathbb{C})$ ($m \le n$) of the CAR ($2^\infty$) UHF inductive system. -/
-def carConnect : ∀ (m n : ℕ), m ≤ n → (carStage m →⋆ₐ[ℂ] carStage n)
+@[expose] def carConnect : ∀ (m n : ℕ), m ≤ n → (carStage m →⋆ₐ[ℂ] carStage n)
   | _, 0, h => (Nat.le_zero.mp h) ▸ StarAlgHom.id ℂ (carStage 0)
   | m, n + 1, h =>
     if hmn : m = n + 1 then hmn ▸ StarAlgHom.id ℂ (carStage (n + 1))
@@ -603,10 +604,9 @@ instance instDirectedSystemCarConnect :
     change ((carConnect _ _ h₂).comp (carConnect _ _ h₁)) x = carConnect _ _ (h₁.trans h₂) x
     rw [carConnect_comp h₁ h₂]
 
-/-- **standard Lean axioms CAR stage properties:** every stage $\mathrm{M}_{2^n}(\mathbb{C})$
-of the CAR
-inductive system is separable, simple, nuclear, in the UCT bootstrap class $\mathcal{N}$, with
-trivial $K_1$ and unique tracial state. -/
+/-- **Under standard Lean axioms, CAR stage properties:** every stage $\mathrm{M}_{2^n}(\mathbb{C})$
+of the CAR inductive system is separable, simple, nuclear, in the UCT bootstrap class
+$\mathcal{N}$, with trivial $K_1$ and unique tracial state. -/
 theorem carStage_properties (n : ℕ) :
     SeparableSpace (carStage n) ∧ IsSimpleCStarAlgebra (carStage n) ∧
       IsNuclearCStarAlgebra (carStage n) ∧ InBootstrapClass (carStage n) ∧
@@ -617,7 +617,8 @@ theorem carStage_properties (n : ℕ) :
     ⟨TracialStateSpace.uniqueCStarMatrix Nat.one_le_two_pow⟩⟩
 
 private def carStepRetract (n : ℕ) : carStage (n + 1) →CP carStage n :=
-  (CStarMatrix.compressLeftCP (2 ^ n) (2 ^ n)).comp
+  PaperLib.Analysis.OperatorAlgebraClassification.comp
+    (CStarMatrix.compressLeftCP (2 ^ n) (2 ^ n))
     (CompletelyPositiveMap.ofNonUnitalStarAlgHom
       (CStarMatrix.reindexₐ ℂ ℂ
         (finCongr (by rw [Nat.pow_succ, mul_two]))).symm.toNonUnitalStarAlgHom)
@@ -631,13 +632,15 @@ private lemma carStepRetract_carStep (n : ℕ) (X : carStage n) :
   simp [carStepRetract, carStep_apply]
 
 private def carRetract : ∀ (m n : ℕ), m ≤ n → (carStage n →CP carStage m)
-  | _, 0, h => (Nat.le_zero.mp h) ▸ CompletelyPositiveMap.id (carStage 0)
+  | _, 0, h => (Nat.le_zero.mp h) ▸ PaperLib.Analysis.OperatorAlgebraClassification.id (carStage 0)
   | m, n + 1, h =>
-    if hmn : m = n + 1 then hmn ▸ CompletelyPositiveMap.id (carStage (n + 1))
-    else (carRetract m n (Nat.le_of_lt_succ (lt_of_le_of_ne h hmn))).comp (carStepRetract n)
+    if hmn : m = n + 1 then hmn ▸ PaperLib.Analysis.OperatorAlgebraClassification.id (carStage (n
+      + 1))
+    else PaperLib.Analysis.OperatorAlgebraClassification.comp
+      (carRetract m n (Nat.le_of_lt_succ (lt_of_le_of_ne h hmn))) (carStepRetract n)
 
 private lemma carRetract_refl (m : ℕ) :
-    carRetract m m le_rfl = CompletelyPositiveMap.id (carStage m) := by
+    carRetract m m le_rfl = PaperLib.Analysis.OperatorAlgebraClassification.id (carStage m) := by
   cases m with
   | zero => rfl
   | succ n => simp [carRetract]
@@ -655,22 +658,22 @@ private lemma carRetract_isContractive {m n : ℕ} (h : m ≤ n) :
       exact (ih _).comp (carStepRetract_isContractive n)
 
 private lemma carRetract_comp {m n k : ℕ} (h₁ : m ≤ n) (h₂ : n ≤ k) :
-    (carRetract m n h₁).comp (carRetract n k h₂) = carRetract m k (h₁.trans h₂) := by
+    PaperLib.Analysis.OperatorAlgebraClassification.comp (carRetract m n h₁) (carRetract n k h₂) =
+      carRetract m k (h₁.trans h₂) := by
   induction k generalizing m n with
   | zero =>
     obtain rfl : n = 0 := Nat.le_zero.mp h₂
     obtain rfl : m = 0 := Nat.le_zero.mp h₁
-    apply CompletelyPositiveMap.ext; intro _; rfl
+    ext; rfl
   | succ k ih =>
     by_cases hnk : n = k + 1
-    · subst hnk; rw [carRetract_refl]; apply CompletelyPositiveMap.ext; intro _; rfl
+    · subst hnk; rw [carRetract_refl]; ext; rfl
     · have hnk_le : n ≤ k := Nat.le_of_lt_succ (lt_of_le_of_ne h₂ hnk)
       have hmk : m ≠ k + 1 := by omega
       simp only [carRetract, hnk, ↓reduceDIte, hmk]
-      apply CompletelyPositiveMap.ext; intro x
-      change carRetract m n h₁ (carRetract n k hnk_le (carStepRetract k x)) =
-        carRetract m k (h₁.trans hnk_le) (carStepRetract k x)
-      rw [← ih h₁ hnk_le]; rfl
+      refine DFunLike.ext _ _ fun x ↦ ?_
+      simpa only [PaperLib.Analysis.OperatorAlgebraClassification.comp_apply] using
+        DFunLike.congr_fun (ih h₁ hnk_le) (carStepRetract k x)
 
 private lemma carRetract_carConnect {m n : ℕ} (h : m ≤ n) (X : carStage m) :
     carRetract m n h (carConnect m n h X) = X := by
@@ -682,7 +685,10 @@ private lemma carRetract_carConnect {m n : ℕ} (h : m ≤ n) (X : carStage m) :
     by_cases hmn : m = n + 1
     · subst hmn; simp [carRetract_refl, carConnect_refl]
     · have hmn_le : m ≤ n := Nat.le_of_lt_succ (lt_of_le_of_ne h hmn)
-      simp only [carRetract, carConnect, hmn, ↓reduceDIte, CompletelyPositiveMap.comp_apply,
+      simp
+        only
+        [carRetract,
+        carConnect, hmn, ↓reduceDIte, PaperLib.Analysis.OperatorAlgebraClassification.comp_apply,
         StarAlgHom.comp_apply, carStepRetract_carStep]
       exact ih hmn_le X
 
@@ -692,9 +698,9 @@ private lemma norm_carConnect {m n : ℕ} (h : m ≤ n) (X : carStage m) :
     have h1 := (carRetract_isContractive h) (carConnect m n h X)
     rwa [carRetract_carConnect] at h1
 
-/-- **standard Lean axioms CAR UHF limit properties:** every $C^*$-inductive limit cocone
-$(A_\infty, \mu)$
-of the CAR ($2^\infty$) system belongs to the UCT bootstrap class $\mathcal{N}$ and is separable. -/
+/-- **Under standard Lean axioms, CAR UHF limit properties:** every $C^*$-inductive limit cocone
+$(A_\infty, \mu)$ of the CAR ($2^\infty$) system belongs to the UCT bootstrap class $\mathcal{N}$
+and is separable. -/
 theorem inBootstrapClass_and_separable_of_isInductiveLimitCocone_car
     {A_inf : Type} [NonUnitalCStarAlgebra A_inf] (μ : ∀ n, carStage n →⋆ₙₐ[ℂ] A_inf)
     (hlim : PaperLib.CStarAlgebra.IsInductiveLimitCocone
@@ -707,8 +713,9 @@ theorem inBootstrapClass_and_separable_of_isInductiveLimitCocone_car
   have hnorm_μ (n : ℕ) (x : carStage n) : ‖μ n x‖ = ‖x‖ := by
     rw [hlim.2.1 n x]
     have hconst : (fun k : {k : ℕ // n ≤ k} ↦
-        ‖(carConnect n k.1 k.2).toNonUnitalStarAlgHom x‖) = fun _ ↦ ‖x‖ :=
-      funext fun k ↦ norm_carConnect k.2 x
+        ‖(carConnect n k.val k.property).toNonUnitalStarAlgHom x‖) = fun _ ↦ ‖x‖ :=
+      funext fun k ↦ norm_carConnect k.property x
+    have : Nonempty {k : ℕ // n ≤ k} := ⟨⟨n, le_rfl⟩⟩
     rw [hconst, ciInf_const]
   have hinj_μ (n : ℕ) : Function.Injective (μ n) := fun x y hxy ↦ by
     have h0 : ‖μ n (x - y)‖ = 0 := by rw [map_sub, hxy, sub_self, norm_zero]
@@ -719,8 +726,8 @@ theorem inBootstrapClass_and_separable_of_isInductiveLimitCocone_car
   have hretract_exists (m : ℕ) :
       ∃ ρ : A_inf →CP carStage m, ρ.IsContractive ∧ ∀ x : carStage m, ρ (μ m x) = x := by
     classical
-    have hmem_ex (y : U) : ∃ n : ℕ, ∃ x : carStage n, μ n x = y.1 := by
-      rcases Set.mem_iUnion.mp y.2 with ⟨n, x, hx⟩
+    have hmem_ex (y : U) : ∃ n : ℕ, ∃ x : carStage n, μ n x = y.val := by
+      rcases Set.mem_iUnion.mp y.property with ⟨n, x, hx⟩
       exact ⟨n, x, hx⟩
     let f0 (y : U) : carStage m :=
       let n := (hmem_ex y).choose
@@ -747,13 +754,17 @@ theorem inBootstrapClass_and_separable_of_isInductiveLimitCocone_car
             (carConnect n' (max m n') (le_max_right m n') x') =
           carRetract m N ((le_max_left m n').trans hN1)
             (carConnect n' N ((le_max_right m n').trans hN1) x') := by
-        rw [← carRetract_comp (le_max_left m n') hN1, CompletelyPositiveMap.comp_apply,
+        rw [←
+          carRetract_comp
+          (le_max_left m n') hN1, PaperLib.Analysis.OperatorAlgebraClassification.comp_apply,
           ← carConnect_comp (le_max_right m n') hN1, StarAlgHom.comp_apply, carRetract_carConnect]
       have hR : carRetract m (max m n) (le_max_left m n)
             (carConnect n (max m n) (le_max_right m n) x) =
           carRetract m N ((le_max_left m n).trans hN2)
             (carConnect n N ((le_max_right m n).trans hN2) x) := by
-        rw [← carRetract_comp (le_max_left m n) hN2, CompletelyPositiveMap.comp_apply,
+        rw [←
+          carRetract_comp
+          (le_max_left m n) hN2, PaperLib.Analysis.OperatorAlgebraClassification.comp_apply,
           ← carConnect_comp (le_max_right m n) hN2, StarAlgHom.comp_apply, carRetract_carConnect]
       rw [hL, hR, hconn_eq]
     have hlip : LipschitzWith 1 f0 := LipschitzWith.of_dist_le_mul fun y₁ y₂ ↦ by
@@ -770,13 +781,17 @@ theorem inBootstrapClass_and_separable_of_isInductiveLimitCocone_car
             (carConnect n₁ (max m n₁) (le_max_right m n₁) x₁) =
           carRetract m N ((le_max_left m n₁).trans hN1)
             (carConnect n₁ N ((le_max_right m n₁).trans hN1) x₁) := by
-        rw [← carRetract_comp (le_max_left m n₁) hN1, CompletelyPositiveMap.comp_apply,
+        rw [←
+          carRetract_comp
+          (le_max_left m n₁) hN1, PaperLib.Analysis.OperatorAlgebraClassification.comp_apply,
           ← carConnect_comp (le_max_right m n₁) hN1, StarAlgHom.comp_apply, carRetract_carConnect]
       have hR : carRetract m (max m n₂) (le_max_left m n₂)
             (carConnect n₂ (max m n₂) (le_max_right m n₂) x₂) =
           carRetract m N ((le_max_left m n₂).trans hN2)
             (carConnect n₂ N ((le_max_right m n₂).trans hN2) x₂) := by
-        rw [← carRetract_comp (le_max_left m n₂) hN2, CompletelyPositiveMap.comp_apply,
+        rw [←
+          carRetract_comp
+          (le_max_left m n₂) hN2, PaperLib.Analysis.OperatorAlgebraClassification.comp_apply,
           ← carConnect_comp (le_max_right m n₂) hN2, StarAlgHom.comp_apply, carRetract_carConnect]
       rw [hL, hR, dist_eq_norm, Subtype.dist_eq, dist_eq_norm, ← map_sub]
       calc ‖carRetract m N _ (carConnect n₁ N _ x₁ - carConnect n₂ N _ x₂)‖
@@ -801,7 +816,9 @@ theorem inBootstrapClass_and_separable_of_isInductiveLimitCocone_car
           (carConnect n (max m n) (le_max_right m n) x) =
           carRetract m n hn (carConnect (max m n) n hge
             (carConnect n (max m n) (le_max_right m n) x)) := by
-        rw [← carRetract_comp (le_max_left m n) hge, CompletelyPositiveMap.comp_apply,
+        rw [←
+          carRetract_comp
+          (le_max_left m n) hge, PaperLib.Analysis.OperatorAlgebraClassification.comp_apply,
           carRetract_carConnect]
       rw [h1, ← StarAlgHom.comp_apply, carConnect_comp, carConnect_refl]; rfl
     have hf_add : ∀ a b : A_inf, f (a + b) = f a + f b := by
@@ -938,11 +955,11 @@ theorem inBootstrapClass_and_separable_of_isInductiveLimitCocone_car
     InBootstrapClass.of_inductiveLimit _ μ hlim hA_spec fun n ↦ (carStage_properties n).2.2.2.1
   exact ⟨hboot, hboot.separableSpace⟩
 
-/-- **standard Lean axioms CAR vs triadic UHF and scaled-vs-unscaled sharpness:** the dyadic
-and triadic
-supernatural dimension groups $\mathbb{Q}(2^\infty)$ and $\mathbb{Q}(3^\infty)$ are non-isomorphic,
-$\mathbb{Q}(2^\infty)$ is non-cyclic with unique normalized state, and $\mathbb{Q}(2^\infty)$ vs
-$\mathbb{Q}(3 \cdot 2^\infty)$ are order-isomorphic unscaled yet not unitally order-isomorphic. -/
+/-- **Under standard Lean axioms, CAR vs triadic UHF and scaled-vs-unscaled sharpness:** the
+dyadic and triadic supernatural dimension groups $\mathbb{Q}(2^\infty)$ and
+$\mathbb{Q}(3^\infty)$ are non-isomorphic, $\mathbb{Q}(2^\infty)$ is non-cyclic with unique
+normalized state, and $\mathbb{Q}(2^\infty)$ vs $\mathbb{Q}(3 \cdot 2^\infty)$ are
+order-isomorphic unscaled yet not unitally order-isomorphic. -/
 theorem car_triadic_supernatural_sharpness :
     IsEmpty (TauCeti.Supernatural.ratSubgroup TauCeti.Supernatural.dyadicSupernatural ≃+o
         TauCeti.Supernatural.ratSubgroup TauCeti.Supernatural.triadicSupernatural) ∧
@@ -1033,13 +1050,12 @@ theorem isEmpty_starAlgEquiv_cstarMatrix_of_isKirchbergAlgebra {A : Type*} [CSta
   ⟨⟨fun e ↦ not_isKirchbergAlgebra_cstarMatrix k (e.isKirchbergAlgebra_iff.mp hA)⟩,
    ⟨fun e ↦ not_isKirchbergAlgebra_complex (e.isKirchbergAlgebra_iff.mp hA)⟩⟩
 
-/-- **standard Lean axioms Kirchberg-hypothesis sharpness for homotopy rigidity and UCT
-$K$-theory:**
-the constant inclusion $\iota : \mathbb{C} \hookrightarrow C([0, 1], \mathbb{C})$ is a unital
-homotopy equivalence between separable unital UCT $C^*$-algebras inducing a unit-preserving
-$K_0$-isomorphism and a $K_1$-isomorphism, yet neither algebra is Kirchberg, no $*$-isomorphism
-$\mathbb{C} \simeq_{\star a} C([0, 1], \mathbb{C})$ exists, and hence $\iota$ is not homotopic to
-any $*$-isomorphism. -/
+/-- **Under standard Lean axioms, Kirchberg-hypothesis sharpness for homotopy rigidity and UCT
+$K$-theory:** the constant inclusion $\iota : \mathbb{C} \hookrightarrow C([0, 1], \mathbb{C})$
+is a unital homotopy equivalence between separable unital UCT $C^*$-algebras inducing a
+unit-preserving $K_0$-isomorphism and a $K_1$-isomorphism, yet neither algebra is Kirchberg, no
+$*$-isomorphism $\mathbb{C} \simeq_{\star a} C([0, 1], \mathbb{C})$ exists, and hence $\iota$ is
+not homotopic to any $*$-isomorphism. -/
 theorem homotopyEquiv_not_isKirchberg_sharpness :
     ∃ f : ℂ →⋆ₐ[ℂ] C(unitInterval, ℂ),
       IsUnitalHomotopyEquiv f ∧
@@ -1061,11 +1077,12 @@ theorem homotopyEquiv_not_isKirchberg_sharpness :
       commutes' := fun _ ↦ rfl, map_star' := fun _ ↦ rfl }
   let mulUnit : unitInterval × unitInterval → unitInterval := fun p ↦
     ⟨(p.1 : ℝ) * (p.2 : ℝ),
-      ⟨mul_nonneg p.1.2.1 p.2.2.1, (mul_le_of_le_one_left p.2.2.1 p.1.2.2).trans p.2.2.2⟩⟩
+      ⟨mul_nonneg p.1.property.1 p.2.property.1,
+          (mul_le_of_le_one_left p.2.property.1 p.1.property.2).trans p.2.property.2⟩⟩
   have hmul_cont : Continuous mulUnit :=
     Continuous.subtype_mk
-      ((continuous_subtype_val.comp continuous_fst).mul
-        (continuous_subtype_val.comp continuous_snd)) _
+      ((continuous_subtypeVal.comp continuous_fst).mul
+        (continuous_subtypeVal.comp continuous_snd)) _
   let H (t : unitInterval) : C(unitInterval, ℂ) →⋆ₐ[ℂ] C(unitInterval, ℂ) :=
     { toFun := fun h ↦ ⟨fun s ↦ h (mulUnit (t, s)),
         h.continuous.comp (hmul_cont.comp (continuous_const.prodMk continuous_id))⟩
@@ -1104,7 +1121,7 @@ theorem homotopyEquiv_not_isKirchberg_sharpness :
     exact hK.2.2.not_isTracialState τ hτ
   have hempty : IsEmpty (ℂ ≃⋆ₐ[ℂ] C(unitInterval, ℂ)) := ⟨fun e ↦ by
     let x : C(unitInterval, ℂ) :=
-      ⟨fun t ↦ ((t : ℝ) : ℂ), Complex.continuous_ofReal.comp continuous_subtype_val⟩
+      ⟨fun t ↦ ((t : ℝ) : ℂ), Complex.continuous_ofReal.comp continuous_subtypeVal⟩
     have hx : x = (e.symm x) • (1 : C(unitInterval, ℂ)) := calc
       x = e (e.symm x) := (e.apply_symm_apply x).symm
       _ = e ((e.symm x) • (1 : ℂ)) := by simp
@@ -1139,7 +1156,7 @@ end StandardAxiomsBaseCases
 
 /-! ### Section 3: Kirchberg–Phillips UCT-Free Homotopy Classification & Corollaries -/
 
-section ClassificationMegatheorems
+section KirchbergPhillipsClassification
 
 /-- **Kirchberg–Phillips UCT-free homotopy classification theorem** (Phillips 2000, *Doc. Math.* 5,
 49–114, Theorem 4.2.1 & Corollary 4.2.2; Kirchberg–Phillips 2000, *J. Reine Angew. Math.* 525,
@@ -1152,10 +1169,6 @@ theorem kirchberg_phillips_homotopy_classification.{u}
     {f : A →⋆ₐ[ℂ] B} (hf : IsUnitalHomotopyEquiv f) :
     ∃ Φ : A ≃⋆ₐ[ℂ] B, HomotopicStarAlgHom Φ.toStarAlgHom f :=
   Kirchberg.kirchberg_phillips_homotopy_classification_proof hA hB hf
-
-/-- Empty `Prop` inductive placeholder reserving a hygiene slot; it is not an axiom and is never
-referenced. -/
-private inductive HygieneSlot.megatheoremAx : Prop
 
 /-- **Kirchberg–Phillips UCT-free homotopy corollaries:** for unital Kirchberg algebras $A$ and $B$:
 1. $A \simeq_{\star a} B$ if and only if there exists a unital homotopy equivalence
@@ -1180,6 +1193,6 @@ theorem kirchberg_phillips_homotopy_corollaries.{u}
     exact ⟨Φ, hhom, StarProjection.OrderedK0.map_eq_of_homotopicStarAlgHom hhom,
       K1Group.map_eq_of_homotopicStarAlgHom hhom⟩
 
-end ClassificationMegatheorems
+end KirchbergPhillipsClassification
 
 end CStarAlgebra

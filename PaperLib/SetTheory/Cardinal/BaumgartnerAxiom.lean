@@ -98,6 +98,8 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   `doi:10.1007/978-3-662-12831-2`, ISBN `978-3-540-51700-9`.
 - S. Todorčević, *Walks on Ordinals and Their Characteristics*, Birkhäuser, Basel, 2007,
   `doi:10.1007/978-3-7643-8529-3`, ISBN `978-3-7643-8528-6`.
+* Paul Szeptycki, Hongwei Wen, *Normality in the square of the Sorgenfrey Line*,
+  arXiv:2511.12327 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -443,14 +445,15 @@ theorem BaumgartnerAxiom.nonempty_orderIso (hBA : BaumgartnerAxiom) {A B : Set �
 
 /-- Negation induces an order isomorphism `(Neg.neg '' A) ≃o Aᵒᵈ` for any `A : Set ℝ`. -/
 private def imageNegOrderIsoDual (A : _root_.Set ℝ) : (Neg.neg '' A : _root_.Set ℝ) ≃o Aᵒᵈ where
-  toFun y := OrderDual.toDual ⟨-y.1, by
-    rcases y.2 with ⟨x, hxA, hxy⟩
+  toFun y := OrderDual.toDual ⟨-y.val, by
+    rcases y.property with ⟨x, hxA, hxy⟩
     rwa [← hxy, neg_neg]⟩
-  invFun x := ⟨-(OrderDual.ofDual x).1, (OrderDual.ofDual x).1, (OrderDual.ofDual x).2, rfl⟩
-  left_inv y := Subtype.ext (neg_neg y.1)
-  right_inv x := OrderDual.toDual.injective (Subtype.ext (neg_neg (OrderDual.ofDual x).1))
+  invFun x := ⟨-(OrderDual.ofDual x).val, (OrderDual.ofDual x).val,
+      (OrderDual.ofDual x).property, rfl⟩
+  left_inv y := Subtype.ext (neg_neg y.val)
+  right_inv x := OrderDual.toDual.injective (Subtype.ext (neg_neg (OrderDual.ofDual x).val))
   map_rel_iff' {y₁ y₂} := by
-    change -y₂.1 ≤ -y₁.1 ↔ y₁.1 ≤ y₂.1
+    change -y₂.val ≤ -y₁.val ↔ y₁.val ≤ y₂.val
     exact neg_le_neg_iff
 
 /-- **Order-Reversing Self-Duality under Baumgartner's Axiom**: under
@@ -468,7 +471,7 @@ theorem not_nonempty_orderIso_univ_irrational :
     ¬ Nonempty ((_root_.Set.univ : _root_.Set ℝ) ≃o {x : ℝ | Irrational x}) := by
   rintro ⟨e⟩
   let I : _root_.Set ℝ := {x : ℝ | Irrational x}
-  let C : _root_.Set I := {y : I | y.1 < 0}
+  let C : _root_.Set I := {y : I | y.val < 0}
   -- Step 1: Show `e.symm '' C` is nonempty and bounded above in `Set.univ : Set ℝ`, hence has a
   -- least upper bound `s` whose image `z = e s` is a least upper bound of `C` in `I`.
   have hsqrt2_pos : 0 < Real.sqrt 2 := Real.sqrt_pos.mpr zero_lt_two
@@ -483,7 +486,7 @@ theorem not_nonempty_orderIso_univ_irrational :
   have hSR_ne : S_R.Nonempty := hS_ne.image _
   have hSR_bdd : BddAbove S_R := by
     obtain ⟨M, hM⟩ := hS_bdd
-    exact ⟨M.1, fun _ ⟨u, hu, hux⟩ ↦ hux ▸ Subtype.coe_le_coe.mpr (hM hu)⟩
+    exact ⟨M.val, fun _ ⟨u, hu, hux⟩ ↦ hux ▸ Subtype.coe_le_coe.mpr (hM hu)⟩
   let s : (_root_.Set.univ : _root_.Set ℝ) := ⟨sSup S_R, trivial⟩
   have hs_lub : IsLUB (e.symm '' C) s := by
     refine ⟨fun u hu ↦ Subtype.mk_le_mk.mpr (le_csSup hSR_bdd ⟨u, hu, rfl⟩),
@@ -497,7 +500,7 @@ theorem not_nonempty_orderIso_univ_irrational :
     have hle : s ≤ e.symm b := hs_lub.2 fun u ⟨y, hyC, huy⟩ ↦ huy ▸ e.symm.monotone (hb y hyC)
     simpa using e.monotone hle
   -- Step 2: Use density of irrational numbers between `z` and `0` to contradict `IsLUB C z`.
-  have hz_ne_zero : z.1 ≠ 0 := fun h0 ↦ not_irrational_zero (h0 ▸ z.2)
+  have hz_ne_zero : z.val ≠ 0 := fun h0 ↦ not_irrational_zero (h0 ▸ z.property)
   rcases lt_or_gt_of_ne hz_ne_zero with hz_neg | hz_pos
   · obtain ⟨w, hw_irr, hzw, hw0⟩ := exists_irrational_btwn hz_neg
     have hw_le : (⟨w, hw_irr⟩ : I) ≤ z := hz_ub ⟨w, hw_irr⟩ hw0
@@ -543,7 +546,7 @@ private lemma countable_right_isolated (S : Set ℝ) :
     {x ∈ S | ∃ r > x, S ∩ Set.Ioo x r = ∅}.Countable := by
   classical
   let R := {x ∈ S | ∃ r > x, S ∩ Set.Ioo x r = ∅}
-  have hq : ∀ x : R, ∃ q : ℚ, x.1 < (q : ℝ) ∧ S ∩ Set.Ioo x.1 (q : ℝ) = ∅ := by
+  have hq : ∀ x : R, ∃ q : ℚ, x.val < (q : ℝ) ∧ S ∩ Set.Ioo x.val (q : ℝ) = ∅ := by
     rintro ⟨x, _, r, hxr, hemp⟩
     obtain ⟨q, hxq, hqr⟩ := exists_rat_btwn hxr
     refine ⟨q, hxq, Set.eq_empty_iff_forall_notMem.mpr fun z hz ↦ ?_⟩
@@ -555,10 +558,11 @@ private lemma countable_right_isolated (S : Set ℝ) :
     intro x₁ x₂ hfeq
     by_contra hne
     rcases lt_or_gt_of_ne (Subtype.coe_ne_coe.mpr hne) with hlt | hgt
-    · have hmem : x₂.1 ∈ S ∩ Set.Ioo x₁.1 (f x₁ : ℝ) := ⟨x₂.2.1, hlt, hfeq ▸ hf_gt x₂⟩
+    · have hmem : x₂.val ∈ S ∩ Set.Ioo x₁.val (f x₁ : ℝ) := ⟨x₂.property.1, hlt, hfeq ▸ hf_gt x₂⟩
       rw [hf_emp x₁] at hmem
       exact hmem
-    · have hmem : x₁.1 ∈ S ∩ Set.Ioo x₂.1 (f x₂ : ℝ) := ⟨x₁.2.1, hgt, hfeq.symm ▸ hf_gt x₁⟩
+    · have hmem : x₁.val ∈ S ∩ Set.Ioo x₂.val (f x₂ : ℝ) :=
+        ⟨x₁.property.1, hgt, hfeq.symm ▸ hf_gt x₁⟩
       rw [hf_emp x₂] at hmem
       exact hmem
   exact Set.countable_coe_iff.mp (Function.Injective.countable hfinj)
@@ -618,11 +622,11 @@ theorem exists_subset_mk_eq_aleph_one_orderIso_isAlephOneDenseReal {X : Set ℝ}
   obtain ⟨X₀, hX₀_sub, hX₀_mk, _⟩ := Set.exists_mk_eq_aleph_one_subset_of_not_countable hX
   -- Step 2: Remove all rational open intervals meeting `X₀` countably.
   let I_idx := {p : ℚ × ℚ // p.1 < p.2 ∧ (X₀ ∩ Set.Ioo (p.1 : ℝ) p.2).Countable}
-  let U : Set ℝ := ⋃ p : I_idx, Set.Ioo (p.1.1 : ℝ) p.1.2
+  let U : Set ℝ := ⋃ p : I_idx, Set.Ioo (p.val.1 : ℝ) p.val.2
   have hX₀U_cnt : (X₀ ∩ U).Countable := by
-    have heq : X₀ ∩ U = ⋃ p : I_idx, X₀ ∩ Set.Ioo (p.1.1 : ℝ) p.1.2 := Set.inter_iUnion _ _
+    have heq : X₀ ∩ U = ⋃ p : I_idx, X₀ ∩ Set.Ioo (p.val.1 : ℝ) p.val.2 := Set.inter_iUnion _ _
     rw [heq]
-    exact Set.countable_iUnion fun p ↦ p.2.2
+    exact Set.countable_iUnion fun p ↦ p.property.2
   let X₁ : Set ℝ := X₀ \ U
   have hX₁_mk : Cardinal.mk X₁ = Cardinal.aleph 1 := by
     have heq : X₁ = X₀ \ (X₀ ∩ U) := by
@@ -683,9 +687,9 @@ theorem exists_subset_mk_eq_aleph_one_orderIso_isAlephOneDenseReal {X : Set ℝ}
   have hY_ne : Y.Nonempty := nonempty_of_mk_eq_aleph_one hY_mk
   -- Step 5: Extract a countable order-dense, coinitial, cofinal skeleton `Q₀ ⊆ Y`.
   let J_idx := {p : ℚ × ℚ // p.1 < p.2 ∧ (Y ∩ Set.Ioo (p.1 : ℝ) p.2).Nonempty}
-  let pick : J_idx → ℝ := fun p ↦ p.2.2.choose
-  have hpick_mem : ∀ p : J_idx, pick p ∈ Y ∩ Set.Ioo (p.1.1 : ℝ) p.1.2 :=
-    fun p ↦ p.2.2.choose_spec
+  let pick : J_idx → ℝ := fun p ↦ p.property.2.choose
+  have hpick_mem : ∀ p : J_idx, pick p ∈ Y ∩ Set.Ioo (p.val.1 : ℝ) p.val.2 :=
+    fun p ↦ p.property.2.choose_spec
   let Q₀ : Set ℝ := Set.range pick
   have hQ₀_sub : Q₀ ⊆ Y := by
     rintro _ ⟨p, rfl⟩
@@ -702,15 +706,15 @@ theorem exists_subset_mk_eq_aleph_one_orderIso_isAlephOneDenseReal {X : Set ℝ}
     fun hy hyr ↦ nonempty_of_mk_eq_aleph_one (hY_right hy hyr)
   have hY_left_ne : ∀ {y l : ℝ}, y ∈ Y → l < y → (Y ∩ Set.Ioo l y).Nonempty :=
     fun hy hly ↦ nonempty_of_mk_eq_aleph_one (hY_left hy hly)
-  have hQ₀_below : ∀ y : Y, ∃ q : Q₀, q.1 < y.1 := fun y ↦
-    let ⟨q, hqQ, _, hqy⟩ := hQ₀_hit (hY_left_ne y.2 (sub_lt_self y.1 zero_lt_one))
+  have hQ₀_below : ∀ y : Y, ∃ q : Q₀, q.val < y.val := fun y ↦
+    let ⟨q, hqQ, _, hqy⟩ := hQ₀_hit (hY_left_ne y.property (sub_lt_self y.val zero_lt_one))
     ⟨⟨q, hqQ⟩, hqy⟩
-  have hQ₀_above : ∀ y : Y, ∃ q : Q₀, y.1 < q.1 := fun y ↦
-    let ⟨q, hqQ, hyq, _⟩ := hQ₀_hit (hY_right_ne y.2 (lt_add_of_pos_right y.1 zero_lt_one))
+  have hQ₀_above : ∀ y : Y, ∃ q : Q₀, y.val < q.val := fun y ↦
+    let ⟨q, hqQ, hyq, _⟩ := hQ₀_hit (hY_right_ne y.property (lt_add_of_pos_right y.val zero_lt_one))
     ⟨⟨q, hqQ⟩, hyq⟩
-  have hQ₀_between : ∀ {y₁ y₂ : Y}, y₁ < y₂ → ∃ q : Q₀, y₁.1 < q.1 ∧ q.1 < y₂.1 :=
+  have hQ₀_between : ∀ {y₁ y₂ : Y}, y₁ < y₂ → ∃ q : Q₀, y₁.val < q.val ∧ q.val < y₂.val :=
     fun {y₁ _} hlt ↦
-      let ⟨q, hqQ, h1, h2⟩ := hQ₀_hit (hY_right_ne y₁.2 (Subtype.coe_lt_coe.mpr hlt))
+      let ⟨q, hqQ, h1, h2⟩ := hQ₀_hit (hY_right_ne y₁.property (Subtype.coe_lt_coe.mpr hlt))
       ⟨⟨q, hqQ⟩, h1, h2⟩
   have : Countable Q₀ := hQ₀_cnt.to_subtype
   have : Nonempty Q₀ :=
@@ -719,40 +723,40 @@ theorem exists_subset_mk_eq_aleph_one_orderIso_isAlephOneDenseReal {X : Set ℝ}
     ⟨q⟩
   have : NoMinOrder Q₀ :=
     ⟨fun q ↦
-      let ⟨q', hq'⟩ := hQ₀_below ⟨q.1, hQ₀_sub q.2⟩
+      let ⟨q', hq'⟩ := hQ₀_below ⟨q.val, hQ₀_sub q.property⟩
       ⟨q', hq'⟩⟩
   have : NoMaxOrder Q₀ :=
     ⟨fun q ↦
-      let ⟨q', hq'⟩ := hQ₀_above ⟨q.1, hQ₀_sub q.2⟩
+      let ⟨q', hq'⟩ := hQ₀_above ⟨q.val, hQ₀_sub q.property⟩
       ⟨q', hq'⟩⟩
   have : DenselyOrdered Q₀ :=
     ⟨fun q₁ q₂ hlt ↦
       let ⟨q, h1, h2⟩ :=
-        hQ₀_between (y₁ := ⟨q₁.1, hQ₀_sub q₁.2⟩) (y₂ := ⟨q₂.1, hQ₀_sub q₂.2⟩)
+        hQ₀_between (y₁ := ⟨q₁.val, hQ₀_sub q₁.property⟩) (y₂ := ⟨q₂.val, hQ₀_sub q₂.property⟩)
           (Subtype.mk_lt_mk.mpr (Subtype.coe_lt_coe.mpr hlt))
       ⟨q, h1, h2⟩⟩
   -- Step 6: Cantor isomorphism `φ : Q₀ ≃o ℚ` and Dedekind-cut map `Φ : Y → ℝ`.
   obtain ⟨φ⟩ := _root_.Order.iso_of_countable_dense Q₀ ℚ
-  let cutSet : Y → Set ℝ := fun y ↦ (fun q : Q₀ ↦ (φ q : ℝ)) '' {q : Q₀ | q.1 < y.1}
+  let cutSet : Y → Set ℝ := fun y ↦ (fun q : Q₀ ↦ (φ q : ℝ)) '' {q : Q₀ | q.val < y.val}
   have hcut_ne : ∀ y : Y, (cutSet y).Nonempty := fun y ↦
     let ⟨q, hqy⟩ := hQ₀_below y
     ⟨(φ q : ℝ), q, hqy, rfl⟩
-  have hcut_bdd_of_le : ∀ {y : Y} {q : Q₀}, y.1 ≤ q.1 → ∀ r ∈ cutSet y, r ≤ (φ q : ℝ) := by
+  have hcut_bdd_of_le : ∀ {y : Y} {q : Q₀}, y.val ≤ q.val → ∀ r ∈ cutSet y, r ≤ (φ q : ℝ) := by
     rintro y q hyq _ ⟨q', hq'y, rfl⟩
     exact Rat.cast_le.mpr (φ.monotone (Subtype.mk_lt_mk.mpr (hq'y.trans_le hyq)).le)
   have hcut_bdd : ∀ y : Y, BddAbove (cutSet y) := fun y ↦
     let ⟨q, hyq⟩ := hQ₀_above y
     ⟨(φ q : ℝ), hcut_bdd_of_le hyq.le⟩
   let Φ : Y → ℝ := fun y ↦ sSup (cutSet y)
-  have hΦ_le_of_le : ∀ {y : Y} {q : Q₀}, y.1 ≤ q.1 → Φ y ≤ (φ q : ℝ) :=
+  have hΦ_le_of_le : ∀ {y : Y} {q : Q₀}, y.val ≤ q.val → Φ y ≤ (φ q : ℝ) :=
     fun hyq ↦ csSup_le (hcut_ne _) (hcut_bdd_of_le hyq)
-  have hle_Φ_of_lt : ∀ {q : Q₀} {y : Y}, q.1 < y.1 → (φ q : ℝ) ≤ Φ y :=
+  have hle_Φ_of_lt : ∀ {q : Q₀} {y : Y}, q.val < y.val → (φ q : ℝ) ≤ Φ y :=
     fun {q _} hqy ↦ le_csSup (hcut_bdd _) ⟨q, hqy, rfl⟩
   have hΦ_strictMono : StrictMono Φ := by
     intro y₁ y₂ hlt
     obtain ⟨q₁, hy₁q₁, hq₁y₂⟩ := hQ₀_between hlt
     obtain ⟨q₂, hq₁q₂, hq₂y₂⟩ :=
-      hQ₀_between (y₁ := ⟨q₁.1, hQ₀_sub q₁.2⟩) (y₂ := y₂) (Subtype.mk_lt_mk.mpr hq₁y₂)
+      hQ₀_between (y₁ := ⟨q₁.val, hQ₀_sub q₁.property⟩) (y₂ := y₂) (Subtype.mk_lt_mk.mpr hq₁y₂)
     have hqlt : q₁ < q₂ := Subtype.mk_lt_mk.mpr hq₁q₂
     have hφlt : (φ q₁ : ℝ) < (φ q₂ : ℝ) := Rat.cast_lt.mpr (φ.strictMono hqlt)
     exact ((hΦ_le_of_le hy₁q₁.le).trans_lt hφlt).trans_le (hle_Φ_of_lt hq₂y₂)
@@ -767,23 +771,24 @@ theorem exists_subset_mk_eq_aleph_one_orderIso_isAlephOneDenseReal {X : Set ℝ}
     have hrr : r₁ < r₂ := Rat.cast_lt.mp hr₁r₂
     let q₁ : Q₀ := φ.symm r₁
     let q₂ : Q₀ := φ.symm r₂
-    have hq₁q₂ : q₁.1 < q₂.1 := Subtype.coe_lt_coe.mpr (φ.symm.strictMono hrr)
-    have hcard_mid : Cardinal.mk ↥(Y ∩ Set.Ioo q₁.1 q₂.1) = Cardinal.aleph 1 :=
-      hY_right (hQ₀_sub q₁.2) hq₁q₂
-    let g : ↥(Y ∩ Set.Ioo q₁.1 q₂.1) → ↥(D ∩ Set.Ioo u v) := fun z ↦
-      ⟨Φ ⟨z.1, z.2.1⟩, ⟨⟨z.1, z.2.1⟩, rfl⟩, by
-        have hlo : u < Φ ⟨z.1, z.2.1⟩ := by
-          have h1 : (r₁ : ℝ) ≤ Φ ⟨z.1, z.2.1⟩ := by
-            simpa [q₁] using (hle_Φ_of_lt z.2.2.1 : (φ q₁ : ℝ) ≤ Φ ⟨z.1, z.2.1⟩)
+    have hq₁q₂ : q₁.val < q₂.val := Subtype.coe_lt_coe.mpr (φ.symm.strictMono hrr)
+    have hcard_mid : Cardinal.mk ↥(Y ∩ Set.Ioo q₁.val q₂.val) = Cardinal.aleph 1 :=
+      hY_right (hQ₀_sub q₁.property) hq₁q₂
+    let g : ↥(Y ∩ Set.Ioo q₁.val q₂.val) → ↥(D ∩ Set.Ioo u v) := fun z ↦
+      ⟨Φ ⟨z.val, z.property.1⟩, ⟨⟨z.val, z.property.1⟩, rfl⟩, by
+        have hlo : u < Φ ⟨z.val, z.property.1⟩ := by
+          have h1 : (r₁ : ℝ) ≤ Φ ⟨z.val, z.property.1⟩ := by
+            simpa [q₁] using (hle_Φ_of_lt z.property.2.1 : (φ q₁ : ℝ) ≤ Φ ⟨z.val, z.property.1⟩)
           exact hur₁.trans_le h1
-        have hhi : Φ ⟨z.1, z.2.1⟩ < v := by
-          have h2 : Φ ⟨z.1, z.2.1⟩ ≤ (r₂ : ℝ) := by
-            simpa [q₂] using (hΦ_le_of_le z.2.2.2.le : Φ ⟨z.1, z.2.1⟩ ≤ (φ q₂ : ℝ))
+        have hhi : Φ ⟨z.val, z.property.1⟩ < v := by
+          have h2 : Φ ⟨z.val, z.property.1⟩ ≤ (r₂ : ℝ) := by
+            simpa [q₂] using (hΦ_le_of_le z.property.2.2.le : Φ ⟨z.val, z.property.1⟩ ≤ (φ q₂ : ℝ))
           exact h2.trans_lt hr₂v
         exact ⟨hlo, hhi⟩⟩
     have hg_inj : Function.Injective g := fun z₁ z₂ hgeq ↦ by
-      have hΦeq : Φ ⟨z₁.1, z₁.2.1⟩ = Φ ⟨z₂.1, z₂.2.1⟩ := congrArg Subtype.val hgeq
-      have hYeq : (⟨z₁.1, z₁.2.1⟩ : Y) = ⟨z₂.1, z₂.2.1⟩ := hΦ_strictMono.injective hΦeq
+      have hΦeq : Φ ⟨z₁.val, z₁.property.1⟩ = Φ ⟨z₂.val, z₂.property.1⟩ := congrArg Subtype.val hgeq
+      have hYeq : (⟨z₁.val, z₁.property.1⟩ : Y) = ⟨z₂.val, z₂.property.1⟩ :=
+          hΦ_strictMono.injective hΦeq
       exact Subtype.ext (congrArg (Subtype.val : Y → ℝ) hYeq)
     refine le_antisymm ?_ ?_
     · exact (Cardinal.mk_le_mk_of_subset Set.inter_subset_left).trans_eq hD_mk

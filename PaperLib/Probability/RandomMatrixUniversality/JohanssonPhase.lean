@@ -295,7 +295,7 @@ private lemma integral_two_sin_sq_div_one_sub_exp {u : ℂ} (hu : ‖u‖ < 1) :
     have hf_rew (φ : ℝ) : f n φ = u ^ n * Complex.exp (((n : ℤ) : ℂ) * (φ : ℂ) * Complex.I) -
         (u ^ n / 2) * Complex.exp ((((n : ℤ) + 2 : ℤ) : ℂ) * (φ : ℂ) * Complex.I) -
         (u ^ n / 2) * Complex.exp ((((n : ℤ) - 2 : ℤ) : ℂ) * (φ : ℂ) * Complex.I) := by
-      dsimp only [f]; rw [h2sin, mul_pow, ← Complex.exp_nat_mul]
+      dsimp only [f]; rw [h2sin, mul_pow, ← exp_natCast_mul]
       have hmul (k : ℤ) : Complex.exp ((k : ℂ) * (φ : ℂ) * Complex.I) *
           Complex.exp ((n : ℂ) * ((φ : ℂ) * Complex.I)) =
           Complex.exp ((((n : ℤ) + k : ℤ) : ℂ) * (φ : ℂ) * Complex.I) := by

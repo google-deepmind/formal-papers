@@ -6,7 +6,10 @@ public import TauCeti.Probability.Distributions.Chi.Basic
 
 import PaperLib.Combinatorics.Enumerative.CentralBinomial
 import PaperLib.Probability.BrownianMotion.BridgeMaxTail
-import TauCeti.Combinatorics.Enumerative.Catalan
+import TauCeti.Combinatorics.Enumerative.Catalan.Basic
+import TauCeti.Combinatorics.Enumerative.Catalan.Determinant
+import TauCeti.Combinatorics.Enumerative.Catalan.Hankel
+import TauCeti.Combinatorics.Enumerative.Catalan.Triangulation
 import TauCeti.Probability.Distributions.Chi.Gaussian
 import TauCeti.Probability.Distributions.Chi.Moments
 
@@ -235,7 +238,7 @@ theorem map_eval_stdBrownianExcursionMeasure {t : unitInterval}
     (ht0 : 0 < (t : ℝ)) (ht1 : (t : ℝ) < 1) :
     (stdBrownianExcursionMeasure : Measure C(unitInterval, ℝ)).map (fun e ↦ e t) =
       chiMeasure 3 (Real.sqrt ((t : ℝ) * (1 - (t : ℝ)))) := by
-  let v : ℝ≥0 := ⟨(t : ℝ) * (1 - (t : ℝ)), mul_nonneg t.2.1 (sub_nonneg.mpr t.2.2)⟩
+  let v : ℝ≥0 := ⟨(t : ℝ) * (1 - (t : ℝ)), mul_nonneg t.property.1 (sub_nonneg.mpr t.property.2)⟩
   have hv : v ≠ 0 := by
     intro h
     have hpos : 0 < (t : ℝ) * (1 - (t : ℝ)) := mul_pos ht0 (sub_pos.mpr ht1)
@@ -390,7 +393,7 @@ theorem integral_eval_stdBrownianExcursionMeasure (t : unitInterval) :
     ∫ e : C(unitInterval, ℝ), e t
       ∂(stdBrownianExcursionMeasure : Measure C(unitInterval, ℝ)) =
       2 * Real.sqrt (2 / Real.pi) * Real.sqrt ((t : ℝ) * (1 - (t : ℝ))) := by
-  rcases t.2.1.eq_or_lt with ht0 | ht0
+  rcases t.property.1.eq_or_lt with ht0 | ht0
   · have ht_eq : t = 0 := Subtype.ext ht0.symm
     subst ht_eq
     have hae : (fun e : C(unitInterval, ℝ) ↦ e 0) =ᵐ[(stdBrownianExcursionMeasure :
@@ -398,7 +401,7 @@ theorem integral_eval_stdBrownianExcursionMeasure (t : unitInterval) :
       ae_eval_zero_one_stdBrownianExcursionMeasure.mono fun e he ↦ he.1
     rw [integral_congr_ae hae]
     simp
-  · rcases t.2.2.eq_or_lt with ht1 | ht1
+  · rcases t.property.2.eq_or_lt with ht1 | ht1
     · have ht_eq : t = 1 := Subtype.ext ht1
       subst ht_eq
       have hae : (fun e : C(unitInterval, ℝ) ↦ e 1) =ᵐ[(stdBrownianExcursionMeasure :
@@ -433,7 +436,7 @@ theorem integral_sq_eval_stdBrownianExcursionMeasure (t : unitInterval) :
     ∫ e : C(unitInterval, ℝ), (e t) ^ 2
       ∂(stdBrownianExcursionMeasure : Measure C(unitInterval, ℝ)) =
       3 * (t : ℝ) * (1 - (t : ℝ)) := by
-  rcases t.2.1.eq_or_lt with ht0 | ht0
+  rcases t.property.1.eq_or_lt with ht0 | ht0
   · have ht_eq : t = 0 := Subtype.ext ht0.symm
     subst ht_eq
     have hae : (fun e : C(unitInterval, ℝ) ↦ (e 0) ^ 2) =ᵐ[(stdBrownianExcursionMeasure :
@@ -441,7 +444,7 @@ theorem integral_sq_eval_stdBrownianExcursionMeasure (t : unitInterval) :
       ae_eval_zero_one_stdBrownianExcursionMeasure.mono fun e he ↦ by simp [he.1]
     rw [integral_congr_ae hae]
     simp
-  · rcases t.2.2.eq_or_lt with ht1 | ht1
+  · rcases t.property.2.eq_or_lt with ht1 | ht1
     · have ht_eq : t = 1 := Subtype.ext ht1
       subst ht_eq
       have hae : (fun e : C(unitInterval, ℝ) ↦ (e 1) ^ 2) =ᵐ[(stdBrownianExcursionMeasure :
@@ -735,13 +738,13 @@ theorem normalizedInorderExcursion_eq_affine_on_subinterval (t : BinaryTree α) 
 /-- Global nonnegativity of `t.normalizedInorderExcursion` on `unitInterval`. -/
 theorem normalizedInorderExcursion_nonneg (t : BinaryTree α) (s : unitInterval) :
     0 ≤ t.normalizedInorderExcursion s := by
-  rcases eq_or_lt_of_le s.2.2 with hs1 | hs1
+  rcases eq_or_lt_of_le s.property.2 with hs1 | hs1
   · have hs_eq : s = 1 := Subtype.ext hs1
     rw [hs_eq, normalizedInorderExcursion_apply_one]
   · let M : ℕ := 2 * t.numNodes + 2
     have hM_pos : (0 : ℝ) < M := by positivity
     let j : ℕ := ⌊(M : ℝ) * (s : ℝ)⌋₊
-    have hMs_nn : 0 ≤ (M : ℝ) * (s : ℝ) := mul_nonneg hM_pos.le s.2.1
+    have hMs_nn : 0 ≤ (M : ℝ) * (s : ℝ) := mul_nonneg hM_pos.le s.property.1
     have hj_lt : j < M := by
       rw [← Nat.cast_lt (α := ℝ)]
       exact (Nat.floor_le hMs_nn).trans_lt (by nlinarith)
@@ -820,8 +823,8 @@ theorem two_mul_integral_normalizedInorderExcursion (t : BinaryTree α) :
       congr 1; ext s
       exact congrArg t.normalizedInorderExcursion (Set.projIcc_val zero_le_one s).symm
     rw [hcoe]
-    exact (unitInterval.measurePreserving_coe.integral_comp
-      unitInterval.measurableEmbedding_coe Ψ).trans
+    exact (unitInterval.measurePreserving_subtypeVal.integral_comp
+      unitInterval.measurableEmbedding_subtypeVal Ψ).trans
       (by rw [MeasureTheory.integral_Icc_eq_integral_Ioc,
         intervalIntegral.integral_of_le zero_le_one])
   rw [← hunit, integral_normalizedInorderExcursion]

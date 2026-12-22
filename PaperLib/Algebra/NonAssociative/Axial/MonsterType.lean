@@ -36,6 +36,11 @@ including positive definiteness and Norton's inequality.
   `AxialAlgebra.Matsuo3C.isMajoranaAlgebra_one_fourth`,
   `AxialAlgebra.Matsuo3C.isSimple_of_ne`, `AxialAlgebra.Matsuo3C.isSimple_iff`,
   `AxialAlgebra.Matsuo3C.isSimple_one_fourth`
+
+## References
+
+* Andrey Mamontov, Sergey Shpectorov, Victor Zhelyabin, *Radicals in primitive axial algebras*,
+  arXiv:2602.11984 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -501,14 +506,15 @@ private lemma miyamoto_map_nonUnitalAlgEquiv [Field K] [NonUnitalNonAssocCommRin
   obtain ⟨u, v, rfl, -⟩ := Submodule.existsUnique_add_of_isCompl
     (isCompl_posSubspace_negSubspace ha) x
   set ha' := map_nonUnitalAlgEquiv_axis ha e
-  have hu' : e u.1 ∈ posSubspace G (e a) := by
-    rw [posSubspace_def]; exact hmap (posSubspace_def G a ▸ u.2)
-  have hv' : e v.1 ∈ negSubspace G (e a) := by
-    rw [negSubspace_def]; exact hmap (negSubspace_def G a ▸ v.2)
+  have hu' : e u.val ∈ posSubspace G (e a) := by
+    rw [posSubspace_def]; exact hmap (posSubspace_def G a ▸ u.property)
+  have hv' : e v.val ∈ negSubspace G (e a) := by
+    rw [negSubspace_def]; exact hmap (negSubspace_def G a ▸ v.property)
   rw [map_add e, map_add (miyamoto ha'), map_add (miyamoto ha),
     miyamoto_apply_of_mem_posSubspace ha' hu',
     miyamoto_apply_of_mem_negSubspace ha' hv',
-    miyamoto_apply_of_mem_posSubspace ha u.2, miyamoto_apply_of_mem_negSubspace ha v.2,
+    miyamoto_apply_of_mem_posSubspace ha u.property, miyamoto_apply_of_mem_negSubspace ha
+        v.property,
     map_add e, map_neg e]
 
 variable [NonUnitalNonAssocCommRing A] [NonUnitalNonAssocCommRing A']

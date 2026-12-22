@@ -24,8 +24,8 @@ section PerturbedDefect
 lemma integral_pertExtTermMean_eq {N : ℕ} (hN : 1 ≤ N) (m : ℕ) (β_eff h : ℝ)
     (u : Fin N → ℝ) (p : Fin N) :
     (∫ q, pertExtTermMean N m β_eff h u p q ∂pertExtGZMeasure N m) =
-      pertScale N * pertWeight p.1 * u p *
-        (1 - ∫ Q, (Q (0, 1) : ℝ) ^ (p.1 + 1)
+      pertScale N * pertWeight p.val * u p *
+        (1 - ∫ Q, (Q (0, 1) : ℝ) ^ (p.val + 1)
           ∂(pertExtOverlapLawAt N m β_eff h u : Measure OverlapArray)) := by
   let ψ1 : (Fin 1 → (Fin (N + m) → Bool)) → ℝ := fun _ ↦ 1
   have hibp := pertExtIBP_z hN m 1 ⟨0, Nat.zero_lt_one⟩ β_eff h (pertScale N) u p ψ1
@@ -47,12 +47,12 @@ lemma integral_pertExtTermMean_eq {N : ℕ} (hN : 1 ≤ N) (m : ℕ) (β_eff h :
       fun τ ↦ by dsimp only [ψ1, eqv1]; rw [Fin.prod_univ_one, mul_one]; rfl]
     rfl
   let Φ2 : (Fin 2 × Fin 2 → Set.Icc (-1 : ℝ) 1) → ℝ :=
-    fun A ↦ (A (0, 1) : ℝ) ^ (p.1 + 1)
+    fun A ↦ (A (0, 1) : ℝ) ^ (p.val + 1)
   have hΦ2c : Continuous Φ2 :=
-    (continuous_subtype_val.comp (continuous_apply (0, 1))).pow (p.1 + 1)
+    (continuous_subtypeVal.comp (continuous_apply (0, 1))).pow (p.val + 1)
   have hΦ2b : ∀ A, |Φ2 A| ≤ 1 := fun A ↦ by
     rw [abs_pow]
-    exact pow_le_one₀ (abs_nonneg _) (abs_le.mpr (A (0, 1)).2)
+    exact pow_le_one₀ (abs_nonneg _) (abs_le.mpr (A (0, 1)).property)
   have hov2 := integral_pertExtOverlapLawAt_principal
     hN m β_eff h u 2 hΦ2c.measurable ⟨1, hΦ2b⟩
   let eqv2 :
@@ -66,22 +66,22 @@ lemma integral_pertExtTermMean_eq {N : ℕ} (hN : 1 ≤ N) (m : ℕ) (β_eff h :
           ψ1 τ * ((∑ i : Fin 1,
               (siteOverlap Finset.univ
                 (isingSpin ∘ pertExtSpinRestr (τ ⟨0, Nat.zero_lt_one⟩))
-                (isingSpin ∘ pertExtSpinRestr (τ i))) ^ (p.1 + 1)) -
+                (isingSpin ∘ pertExtSpinRestr (τ i))) ^ (p.val + 1)) -
             ((1 : ℕ) : ℝ) * ∑ σ' : Fin (N + m) → Bool,
               pertExtWeight β_eff h (pertScale N) u q.1 q.2 σ' *
                 (siteOverlap Finset.univ
                   (isingSpin ∘ pertExtSpinRestr (τ ⟨0, Nat.zero_lt_one⟩))
-                  (isingSpin ∘ pertExtSpinRestr σ')) ^ (p.1 + 1))) =
+                  (isingSpin ∘ pertExtSpinRestr σ')) ^ (p.val + 1))) =
         1 - ∑ τ : Fin 2 → (Fin (N + m) → Bool),
           (∏ i : Fin 2, pertExtWeight β_eff h (pertScale N) u q.1 q.2 (τ i)) *
             (siteOverlap Finset.univ (isingSpin ∘ pertExtSpinRestr (τ 0))
-              (isingSpin ∘ pertExtSpinRestr (τ 1))) ^ (p.1 + 1) := by
+              (isingSpin ∘ pertExtSpinRestr (τ 1))) ^ (p.val + 1) := by
     rw [Fintype.sum_equiv eqv1 _ (fun σ ↦
         pertExtWeight β_eff h (pertScale N) u q.1 q.2 σ *
           (1 - ∑ σ' : Fin (N + m) → Bool,
             pertExtWeight β_eff h (pertScale N) u q.1 q.2 σ' *
               (siteOverlap Finset.univ (isingSpin ∘ pertExtSpinRestr σ)
-                (isingSpin ∘ pertExtSpinRestr σ')) ^ (p.1 + 1)))
+                (isingSpin ∘ pertExtSpinRestr σ')) ^ (p.val + 1)))
       fun τ ↦ by
         dsimp only [ψ1, eqv1]
         rw [Fin.prod_univ_one, Fin.sum_univ_one]
@@ -93,7 +93,7 @@ lemma integral_pertExtTermMean_eq {N : ℕ} (hN : 1 ≤ N) (m : ℕ) (β_eff h :
         pertExtWeight β_eff h (pertScale N) u q.1 q.2 s.1 *
           (pertExtWeight β_eff h (pertScale N) u q.1 q.2 s.2 *
             (siteOverlap Finset.univ (isingSpin ∘ pertExtSpinRestr s.1)
-              (isingSpin ∘ pertExtSpinRestr s.2)) ^ (p.1 + 1)))
+              (isingSpin ∘ pertExtSpinRestr s.2)) ^ (p.val + 1)))
       fun τ ↦ by simp [eqv2, Fin.prod_univ_two, mul_assoc], Fintype.sum_prod_type]
     refine Finset.sum_congr rfl fun σ _ ↦ by dsimp only; rw [← Finset.mul_sum]
   have hRHS_int :
@@ -101,16 +101,16 @@ lemma integral_pertExtTermMean_eq {N : ℕ} (hN : 1 ≤ N) (m : ℕ) (β_eff h :
         (1 - ∑ τ : Fin 2 → (Fin (N + m) → Bool),
           (∏ i : Fin 2, pertExtWeight β_eff h (pertScale N) u q.1 q.2 (τ i)) *
             (siteOverlap Finset.univ (isingSpin ∘ pertExtSpinRestr (τ 0))
-              (isingSpin ∘ pertExtSpinRestr (τ 1))) ^ (p.1 + 1))
+              (isingSpin ∘ pertExtSpinRestr (τ 1))) ^ (p.val + 1))
         ∂pertExtGZMeasure N m) =
-        1 - ∫ Q, (Q (0, 1) : ℝ) ^ (p.1 + 1)
+        1 - ∫ Q, (Q (0, 1) : ℝ) ^ (p.val + 1)
           ∂(pertExtOverlapLawAt N m β_eff h u : Measure OverlapArray) := by
     have hcont2 : Continuous
         (fun q : (Fin (N + m) × Fin (N + m) → ℝ) × (PertSpinIdx N N → ℝ) ↦
           ∑ τ : Fin 2 → (Fin (N + m) → Bool),
             (∏ i : Fin 2, pertExtWeight β_eff h (pertScale N) u q.1 q.2 (τ i)) *
               (siteOverlap Finset.univ (isingSpin ∘ pertExtSpinRestr (τ 0))
-                (isingSpin ∘ pertExtSpinRestr (τ 1))) ^ (p.1 + 1)) :=
+                (isingSpin ∘ pertExtSpinRestr (τ 1))) ^ (p.val + 1)) :=
       continuous_finsetSum Finset.univ fun τ _ ↦
         (continuous_finsetProd Finset.univ fun i _ ↦
           continuous_pertExtWeight_gz N m β_eff h (pertScale N) u (τ i)).mul
@@ -120,7 +120,7 @@ lemma integral_pertExtTermMean_eq {N : ℕ} (hN : 1 ≤ N) (m : ℕ) (β_eff h :
           ∑ τ : Fin 2 → (Fin (N + m) → Bool),
             (∏ i : Fin 2, pertExtWeight β_eff h (pertScale N) u q.1 q.2 (τ i)) *
               (siteOverlap Finset.univ (isingSpin ∘ pertExtSpinRestr (τ 0))
-                (isingSpin ∘ pertExtSpinRestr (τ 1))) ^ (p.1 + 1))
+                (isingSpin ∘ pertExtSpinRestr (τ 1))) ^ (p.val + 1))
         (pertExtGZMeasure N m) := by
       refine Integrable.of_bound hcont2.aestronglyMeasurable 1 (.of_forall fun q ↦ ?_)
       rw [Real.norm_eq_abs]
@@ -129,7 +129,7 @@ lemma integral_pertExtTermMean_eq {N : ℕ} (hN : 1 ≤ N) (m : ℕ) (β_eff h :
               (∏ i : Fin 2,
                 pertExtWeight β_eff h (pertScale N) u q.1 q.2 (τ i)) *
                 |(siteOverlap Finset.univ (isingSpin ∘ pertExtSpinRestr (τ 0))
-                  (isingSpin ∘ pertExtSpinRestr (τ 1))) ^ (p.1 + 1)| := by
+                  (isingSpin ∘ pertExtSpinRestr (τ 1))) ^ (p.val + 1)| := by
             refine (Finset.abs_sum_le_sum_abs _ _).trans_eq ?_
             exact Finset.sum_congr rfl fun τ _ ↦ by
               rw [abs_mul, abs_of_nonneg (Finset.prod_nonneg fun i _ ↦
@@ -147,7 +147,7 @@ lemma integral_pertExtTermMean_eq {N : ℕ} (hN : 1 ≤ N) (m : ℕ) (β_eff h :
             simp [sum_pertExtWeight]
     rw [integral_sub (integrable_const 1) hint2, integral_const, probReal_univ, one_smul]
     congr 1
-    have hov2' : (∫ Q, (Q (0, 1) : ℝ) ^ (p.1 + 1)
+    have hov2' : (∫ Q, (Q (0, 1) : ℝ) ^ (p.val + 1)
           ∂(pertExtOverlapLawAt N m β_eff h u : Measure OverlapArray)) =
         ∫ Q, Φ2 (overlapPrincipal 2 Q)
           ∂(pertExtOverlapLawAt N m β_eff h u : Measure OverlapArray) := by
@@ -167,9 +167,9 @@ lemma pertExtGG_monomial_eq {N : ℕ} (hN : 1 ≤ N) (m : ℕ) {n : ℕ} (hn : 1
       Ψ (fun idx ↦ ⟨siteOverlap Finset.univ (isingSpin ∘ pertExtSpinRestr (τ idx.1))
         (isingSpin ∘ pertExtSpinRestr (τ idx.2)), siteOverlap_ising_mem_Icc _ _⟩)
     let E1 : ℝ := ∫ q, pertExtTermMean N m β_eff h u p q ∂pertExtGZMeasure N m
-    pertScale N * pertWeight p.1 * u p * (n : ℝ) *
+    pertScale N * pertWeight p.val * u p * (n : ℝ) *
         ghirlandaGuerraDefect n (pertExtOverlapLawAt N m β_eff h u) Ψ
-          (fun x ↦ (x : ℝ) ^ (p.1 + 1)) =
+          (fun x ↦ (x : ℝ) ^ (p.val + 1)) =
       ∫ q : (Fin (N + m) × Fin (N + m) → ℝ) × (PertSpinIdx N N → ℝ),
         ∑ τ : Fin n → (Fin (N + m) → Bool),
           (∏ i : Fin n, pertExtWeight β_eff h (pertScale N) u q.1 q.2 (τ i)) *
@@ -189,42 +189,42 @@ lemma pertExtGG_monomial_eq {N : ℕ} (hN : 1 ≤ N) (m : ℕ) {n : ℕ} (hn : 1
               ψτ τ ∂pertExtGZMeasure N m :=
     integral_pertExtOverlapLawAt_principal hN m β_eff h u n hΨm ⟨M, hM⟩
   let Φn : (Fin (n + 1) × Fin (n + 1) → Set.Icc (-1 : ℝ) 1) → ℝ := fun A ↦
-    Ψ (fun idx ↦ A (⟨idx.1.1, Nat.lt_succ_of_lt idx.1.2⟩,
-        ⟨idx.2.1, Nat.lt_succ_of_lt idx.2.2⟩)) *
-      (A (⟨0, Nat.zero_lt_succ n⟩, ⟨n, Nat.lt_succ_self n⟩) : ℝ) ^ (p.1 + 1)
+    Ψ (fun idx ↦ A (⟨idx.1.val, Nat.lt_succ_of_lt idx.1.isLt⟩,
+        ⟨idx.2.val, Nat.lt_succ_of_lt idx.2.isLt⟩)) *
+      (A (⟨0, Nat.zero_lt_succ n⟩, ⟨n, Nat.lt_succ_self n⟩) : ℝ) ^ (p.val + 1)
   have hΦn_m : Measurable Φn := by
     have h1 : Measurable (fun A : Fin (n + 1) × Fin (n + 1) → Set.Icc (-1 : ℝ) 1 ↦
-        Ψ (fun idx ↦ A (⟨idx.1.1, Nat.lt_succ_of_lt idx.1.2⟩,
-          ⟨idx.2.1, Nat.lt_succ_of_lt idx.2.2⟩))) :=
+        Ψ (fun idx ↦ A (⟨idx.1.val, Nat.lt_succ_of_lt idx.1.isLt⟩,
+          ⟨idx.2.val, Nat.lt_succ_of_lt idx.2.isLt⟩))) :=
       hΨm.comp (continuous_pi fun idx ↦ continuous_apply
-        ((⟨idx.1.1, Nat.lt_succ_of_lt idx.1.2⟩, ⟨idx.2.1, Nat.lt_succ_of_lt idx.2.2⟩) :
+        ((⟨idx.1.val, Nat.lt_succ_of_lt idx.1.isLt⟩, ⟨idx.2.val, Nat.lt_succ_of_lt idx.2.isLt⟩) :
           Fin (n + 1) × Fin (n + 1))).measurable
     have h2 : Measurable (fun A : Fin (n + 1) × Fin (n + 1) → Set.Icc (-1 : ℝ) 1 ↦
-        (A (⟨0, Nat.zero_lt_succ n⟩, ⟨n, Nat.lt_succ_self n⟩) : ℝ) ^ (p.1 + 1)) :=
-      ((continuous_subtype_val.comp (continuous_apply
+        (A (⟨0, Nat.zero_lt_succ n⟩, ⟨n, Nat.lt_succ_self n⟩) : ℝ) ^ (p.val + 1)) :=
+      ((continuous_subtypeVal.comp (continuous_apply
         ((⟨0, Nat.zero_lt_succ n⟩, ⟨n, Nat.lt_succ_self n⟩) :
-          Fin (n + 1) × Fin (n + 1)))).pow (p.1 + 1)).measurable
+          Fin (n + 1) × Fin (n + 1)))).pow (p.val + 1)).measurable
     exact h1.mul h2
   have hΦn_b : ∀ A, |Φn A| ≤ max M 0 := fun A ↦ by
     dsimp only [Φn]
     rw [abs_mul, abs_pow]
     exact (mul_le_mul ((hM _).trans (le_max_left M 0))
-      (pow_le_one₀ (abs_nonneg _) (abs_le.mpr (A _).2))
+      (pow_le_one₀ (abs_nonneg _) (abs_le.mpr (A _).property))
       (by positivity) (le_max_right M 0)).trans_eq (mul_one _)
   have hcov_n :=
     integral_pertExtOverlapLawAt_principal hN m β_eff h u (n + 1) hΦn_m ⟨max M 0, hΦn_b⟩
   have hQn_eval :
-      (∫ Q, Ψ (overlapPrincipal n Q) * (Q (0, n) : ℝ) ^ (p.1 + 1) ∂μ) =
+      (∫ Q, Ψ (overlapPrincipal n Q) * (Q (0, n) : ℝ) ^ (p.val + 1) ∂μ) =
         ∫ q : (Fin (N + m) × Fin (N + m) → ℝ) × (PertSpinIdx N N → ℝ),
           ∑ τ : Fin n → (Fin (N + m) → Bool),
             (∏ i : Fin n, pertExtWeight β_eff h (pertScale N) u q.1 q.2 (τ i)) *
               ψτ τ * ∑ σ' : Fin (N + m) → Bool,
                 pertExtWeight β_eff h (pertScale N) u q.1 q.2 σ' *
                   (siteOverlap Finset.univ (isingSpin ∘ pertExtSpinRestr (τ ⟨0, hn⟩))
-                    (isingSpin ∘ pertExtSpinRestr σ')) ^ (p.1 + 1)
+                    (isingSpin ∘ pertExtSpinRestr σ')) ^ (p.val + 1)
           ∂pertExtGZMeasure N m := by
     have hcomp :
-        (fun Q : OverlapArray ↦ Ψ (overlapPrincipal n Q) * (Q (0, n) : ℝ) ^ (p.1 + 1)) =
+        (fun Q : OverlapArray ↦ Ψ (overlapPrincipal n Q) * (Q (0, n) : ℝ) ^ (p.val + 1)) =
         fun Q ↦ Φn (overlapPrincipal (n + 1) Q) := by
       ext Q; dsimp only [Φn]; simp only [overlapPrincipal_apply]
       congr 1; congr 1; ext idx; simp [overlapPrincipal_apply]
@@ -246,7 +246,7 @@ lemma pertExtGG_monomial_eq {N : ℕ} (hN : 1 ≤ N) (m : ℕ) {n : ℕ} (hn : 1
             (∏ i : Fin n, pertExtWeight β_eff h (pertScale N) u q.1 q.2 (s.1 i)) *
               ψτ s.1 * (pertExtWeight β_eff h (pertScale N) u q.1 q.2 s.2 *
                 (siteOverlap Finset.univ (isingSpin ∘ pertExtSpinRestr (s.1 ⟨0, hn⟩))
-                  (isingSpin ∘ pertExtSpinRestr s.2)) ^ (p.1 + 1)) := by
+                  (isingSpin ∘ pertExtSpinRestr s.2)) ^ (p.val + 1)) := by
       refine Fintype.sum_equiv eqv_n _ _ fun τ' ↦ ?_
       dsimp only [eqv_n, Equiv.coe_fn_mk, Φn, ψτ]
       rw [Fin.prod_univ_castSucc]
@@ -254,7 +254,7 @@ lemma pertExtGG_monomial_eq {N : ℕ} (hN : 1 ≤ N) (m : ℕ) {n : ℕ} (hn : 1
           (⟨0, hn⟩ : Fin n).castSucc := rfl
       have hneq : (⟨n, Nat.lt_succ_self n⟩ : Fin (n + 1)) = Fin.last n := rfl
       have hidx (i : Fin n) :
-          (⟨(i : ℕ), Nat.lt_succ_of_lt i.2⟩ : Fin (n + 1)) = i.castSucc := rfl
+          (⟨(i : ℕ), Nat.lt_succ_of_lt i.isLt⟩ : Fin (n + 1)) = i.castSucc := rfl
       rw [h0eq, hneq]
       simp_rw [hidx]
       ring
@@ -262,27 +262,27 @@ lemma pertExtGG_monomial_eq {N : ℕ} (hN : 1 ≤ N) (m : ℕ) {n : ℕ} (hn : 1
     rw [hsum_eq, Fintype.sum_prod_type]
     refine Finset.sum_congr rfl fun τ _ ↦ by dsimp only; rw [← Finset.mul_sum]
   have hQℓ_eval (ℓ : ℕ) (hℓ : ℓ ∈ Finset.Ico 1 n) :
-      (∫ Q, Ψ (overlapPrincipal n Q) * (Q (0, ℓ) : ℝ) ^ (p.1 + 1) ∂μ) =
+      (∫ Q, Ψ (overlapPrincipal n Q) * (Q (0, ℓ) : ℝ) ^ (p.val + 1) ∂μ) =
         ∫ q : (Fin (N + m) × Fin (N + m) → ℝ) × (PertSpinIdx N N → ℝ),
           ∑ τ : Fin n → (Fin (N + m) → Bool),
             (∏ i : Fin n, pertExtWeight β_eff h (pertScale N) u q.1 q.2 (τ i)) *
               ψτ τ * (siteOverlap Finset.univ (isingSpin ∘ pertExtSpinRestr (τ ⟨0, hn⟩))
                 (isingSpin ∘
-                  pertExtSpinRestr (τ ⟨ℓ, (Finset.mem_Ico.mp hℓ).2⟩))) ^ (p.1 + 1)
+                  pertExtSpinRestr (τ ⟨ℓ, (Finset.mem_Ico.mp hℓ).2⟩))) ^ (p.val + 1)
           ∂pertExtGZMeasure N m := by
     have hℓ_lt : ℓ < n := (Finset.mem_Ico.mp hℓ).2
     let Φℓ : (Fin n × Fin n → Set.Icc (-1 : ℝ) 1) → ℝ := fun A ↦
-      Ψ A * (A (⟨0, hn⟩, ⟨ℓ, hℓ_lt⟩) : ℝ) ^ (p.1 + 1)
+      Ψ A * (A (⟨0, hn⟩, ⟨ℓ, hℓ_lt⟩) : ℝ) ^ (p.val + 1)
     have hΦℓ_m : Measurable Φℓ :=
-      hΨm.mul (((continuous_subtype_val.comp (continuous_apply _)).pow (p.1 + 1)).measurable)
+      hΨm.mul (((continuous_subtypeVal.comp (continuous_apply _)).pow (p.val + 1)).measurable)
     have hΦℓ_b : ∀ A, |Φℓ A| ≤ max M 0 := fun A ↦ by
       dsimp only [Φℓ]
       rw [abs_mul, abs_pow]
       exact (mul_le_mul ((hM _).trans (le_max_left M 0))
-        (pow_le_one₀ (abs_nonneg _) (abs_le.mpr (A _).2))
+        (pow_le_one₀ (abs_nonneg _) (abs_le.mpr (A _).property))
         (by positivity) (le_max_right M 0)).trans_eq (mul_one _)
     have hcomp :
-        (fun Q : OverlapArray ↦ Ψ (overlapPrincipal n Q) * (Q (0, ℓ) : ℝ) ^ (p.1 + 1)) =
+        (fun Q : OverlapArray ↦ Ψ (overlapPrincipal n Q) * (Q (0, ℓ) : ℝ) ^ (p.val + 1)) =
         fun Q ↦ Φℓ (overlapPrincipal n Q) := by
       ext Q; dsimp only [Φℓ]; simp only [overlapPrincipal_apply]
     rw [hcomp,
@@ -336,19 +336,19 @@ lemma pertExtGG_monomial_eq {N : ℕ} (hN : 1 ≤ N) (m : ℕ) {n : ℕ} (hn : 1
           (∏ i : Fin n, pertExtWeight β_eff h (pertScale N) u q.1 q.2 (τ i)) *
             ψτ τ * (siteOverlap Finset.univ (isingSpin ∘ pertExtSpinRestr (τ ⟨0, hn⟩))
               (isingSpin ∘
-                pertExtSpinRestr (τ ⟨ℓ, (Finset.mem_Ico.mp hℓ).2⟩))) ^ (p.1 + 1))
+                pertExtSpinRestr (τ ⟨ℓ, (Finset.mem_Ico.mp hℓ).2⟩))) ^ (p.val + 1))
         (pertExtGZMeasure N m) := by
     have heq : (fun q : (Fin (N + m) × Fin (N + m) → ℝ) × (PertSpinIdx N N → ℝ) ↦
         ∑ τ : Fin n → (Fin (N + m) → Bool),
           (∏ i : Fin n, pertExtWeight β_eff h (pertScale N) u q.1 q.2 (τ i)) *
             ψτ τ * (siteOverlap Finset.univ (isingSpin ∘ pertExtSpinRestr (τ ⟨0, hn⟩))
               (isingSpin ∘
-                pertExtSpinRestr (τ ⟨ℓ, (Finset.mem_Ico.mp hℓ).2⟩))) ^ (p.1 + 1)) =
+                pertExtSpinRestr (τ ⟨ℓ, (Finset.mem_Ico.mp hℓ).2⟩))) ^ (p.val + 1)) =
         fun q ↦ ∑ τ : Fin n → (Fin (N + m) → Bool),
           (∏ i : Fin n, pertExtWeight β_eff h (pertScale N) u q.1 q.2 (τ i)) *
             (ψτ τ * (siteOverlap Finset.univ (isingSpin ∘ pertExtSpinRestr (τ ⟨0, hn⟩))
               (isingSpin ∘
-                pertExtSpinRestr (τ ⟨ℓ, (Finset.mem_Ico.mp hℓ).2⟩))) ^ (p.1 + 1)) := by
+                pertExtSpinRestr (τ ⟨ℓ, (Finset.mem_Ico.mp hℓ).2⟩))) ^ (p.val + 1)) := by
       ext q; exact Finset.sum_congr rfl fun τ _ ↦ mul_assoc _ _ _
     rw [heq]
     exact hint_fn _ ⟨max M 0, fun τ ↦ by
@@ -363,7 +363,7 @@ lemma pertExtGG_monomial_eq {N : ℕ} (hN : 1 ≤ N) (m : ℕ) {n : ℕ} (hn : 1
             ψτ τ * ∑ σ' : Fin (N + m) → Bool,
               pertExtWeight β_eff h (pertScale N) u q.1 q.2 σ' *
                 (siteOverlap Finset.univ (isingSpin ∘ pertExtSpinRestr (τ ⟨0, hn⟩))
-                  (isingSpin ∘ pertExtSpinRestr σ')) ^ (p.1 + 1))
+                  (isingSpin ∘ pertExtSpinRestr σ')) ^ (p.val + 1))
         (pertExtGZMeasure N m) := by
     have hcont : Continuous
         (fun q : (Fin (N + m) × Fin (N + m) → ℝ) × (PertSpinIdx N N → ℝ) ↦
@@ -372,7 +372,7 @@ lemma pertExtGG_monomial_eq {N : ℕ} (hN : 1 ≤ N) (m : ℕ) {n : ℕ} (hn : 1
               ψτ τ * ∑ σ' : Fin (N + m) → Bool,
                 pertExtWeight β_eff h (pertScale N) u q.1 q.2 σ' *
                   (siteOverlap Finset.univ (isingSpin ∘ pertExtSpinRestr (τ ⟨0, hn⟩))
-                    (isingSpin ∘ pertExtSpinRestr σ')) ^ (p.1 + 1)) :=
+                    (isingSpin ∘ pertExtSpinRestr σ')) ^ (p.val + 1)) :=
       continuous_finsetSum Finset.univ fun τ _ ↦
         ((continuous_finsetProd Finset.univ fun i _ ↦
           continuous_pertExtWeight_gz N m β_eff h (pertScale N) u (τ i)).mul
@@ -385,12 +385,12 @@ lemma pertExtGG_monomial_eq {N : ℕ} (hN : 1 ≤ N) (m : ℕ) {n : ℕ} (hn : 1
         |∑ σ' : Fin (N + m) → Bool,
           pertExtWeight β_eff h (pertScale N) u q.1 q.2 σ' *
             (siteOverlap Finset.univ (isingSpin ∘ pertExtSpinRestr (τ ⟨0, hn⟩))
-              (isingSpin ∘ pertExtSpinRestr σ')) ^ (p.1 + 1)| ≤ 1 := by
+              (isingSpin ∘ pertExtSpinRestr σ')) ^ (p.val + 1)| ≤ 1 := by
       calc |∑ σ' : Fin (N + m) → Bool, _|
           ≤ ∑ σ' : Fin (N + m) → Bool,
               pertExtWeight β_eff h (pertScale N) u q.1 q.2 σ' *
                 |(siteOverlap Finset.univ (isingSpin ∘ pertExtSpinRestr (τ ⟨0, hn⟩))
-                  (isingSpin ∘ pertExtSpinRestr σ')) ^ (p.1 + 1)| := by
+                  (isingSpin ∘ pertExtSpinRestr σ')) ^ (p.val + 1)| := by
             refine (Finset.abs_sum_le_sum_abs _ _).trans_eq ?_
             exact Finset.sum_congr rfl fun σ' _ ↦ by
               rw [abs_mul, abs_of_nonneg (pertExtWeight_nonneg _ _ _ _ _ _ _)]
@@ -428,24 +428,24 @@ lemma pertExtGG_monomial_eq {N : ℕ} (hN : 1 ≤ N) (m : ℕ) {n : ℕ} (hn : 1
           (∏ i : Fin n, pertExtWeight β_eff h (pertScale N) u q.1 q.2 (τ i)) *
             ψτ τ * ((∑ i : Fin n,
                 (siteOverlap Finset.univ (isingSpin ∘ pertExtSpinRestr (τ ⟨0, hn⟩))
-                  (isingSpin ∘ pertExtSpinRestr (τ i))) ^ (p.1 + 1)) -
+                  (isingSpin ∘ pertExtSpinRestr (τ i))) ^ (p.val + 1)) -
               (n : ℝ) * ∑ σ' : Fin (N + m) → Bool,
                 pertExtWeight β_eff h (pertScale N) u q.1 q.2 σ' *
                   (siteOverlap Finset.univ (isingSpin ∘ pertExtSpinRestr (τ ⟨0, hn⟩))
-                    (isingSpin ∘ pertExtSpinRestr σ')) ^ (p.1 + 1))
+                    (isingSpin ∘ pertExtSpinRestr σ')) ^ (p.val + 1))
         ∂pertExtGZMeasure N m) =
         (∫ Q, Ψ (overlapPrincipal n Q) ∂μ) +
           (∑ ℓ ∈ Finset.Ico 1 n,
-            ∫ Q, Ψ (overlapPrincipal n Q) * (Q (0, ℓ) : ℝ) ^ (p.1 + 1) ∂μ) -
-          (n : ℝ) * ∫ Q, Ψ (overlapPrincipal n Q) * (Q (0, n) : ℝ) ^ (p.1 + 1) ∂μ := by
+            ∫ Q, Ψ (overlapPrincipal n Q) * (Q (0, ℓ) : ℝ) ^ (p.val + 1) ∂μ) -
+          (n : ℝ) * ∫ Q, Ψ (overlapPrincipal n Q) * (Q (0, n) : ℝ) ^ (p.val + 1) ∂μ := by
     obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.pos_iff_ne_zero.mp hn)
     have hsum_i (τ : Fin (k + 1) → (Fin (N + m) → Bool)) :
         (∑ i : Fin (k + 1),
           (siteOverlap Finset.univ (isingSpin ∘ pertExtSpinRestr (τ ⟨0, Nat.succ_pos k⟩))
-            (isingSpin ∘ pertExtSpinRestr (τ i))) ^ (p.1 + 1)) =
+            (isingSpin ∘ pertExtSpinRestr (τ i))) ^ (p.val + 1)) =
           1 + ∑ j : Fin k,
             (siteOverlap Finset.univ (isingSpin ∘ pertExtSpinRestr (τ ⟨0, Nat.succ_pos k⟩))
-              (isingSpin ∘ pertExtSpinRestr (τ j.succ))) ^ (p.1 + 1) := by
+              (isingSpin ∘ pertExtSpinRestr (τ j.succ))) ^ (p.val + 1) := by
       rw [Fin.sum_univ_succ]
       congr 1
       have h0 : (⟨0, Nat.succ_pos k⟩ : Fin (k + 1)) = 0 := rfl
@@ -456,12 +456,12 @@ lemma pertExtGG_monomial_eq {N : ℕ} (hN : 1 ≤ N) (m : ℕ) {n : ℕ} (hn : 1
             pertExtWeight β_eff h (pertScale N) u q.1 q.2 (τ i)) *
             ψτ τ * ((∑ i : Fin (k + 1), (siteOverlap Finset.univ
                 (isingSpin ∘ pertExtSpinRestr (τ ⟨0, Nat.succ_pos k⟩))
-                (isingSpin ∘ pertExtSpinRestr (τ i))) ^ (p.1 + 1)) -
+                (isingSpin ∘ pertExtSpinRestr (τ i))) ^ (p.val + 1)) -
               ((k + 1 : ℕ) : ℝ) * ∑ σ' : Fin (N + m) → Bool,
                 pertExtWeight β_eff h (pertScale N) u q.1 q.2 σ' *
                   (siteOverlap Finset.univ
                     (isingSpin ∘ pertExtSpinRestr (τ ⟨0, Nat.succ_pos k⟩))
-                    (isingSpin ∘ pertExtSpinRestr σ')) ^ (p.1 + 1))) =
+                    (isingSpin ∘ pertExtSpinRestr σ')) ^ (p.val + 1))) =
           (∑ τ : Fin (k + 1) → (Fin (N + m) → Bool),
             (∏ i : Fin (k + 1),
               pertExtWeight β_eff h (pertScale N) u q.1 q.2 (τ i)) * ψτ τ) +
@@ -469,7 +469,7 @@ lemma pertExtGG_monomial_eq {N : ℕ} (hN : 1 ≤ N) (m : ℕ) {n : ℕ} (hn : 1
             (∏ i : Fin (k + 1),
               pertExtWeight β_eff h (pertScale N) u q.1 q.2 (τ i)) * ψτ τ *
               (siteOverlap Finset.univ (isingSpin ∘ pertExtSpinRestr (τ ⟨0, Nat.succ_pos k⟩))
-                (isingSpin ∘ pertExtSpinRestr (τ j.succ))) ^ (p.1 + 1)) -
+                (isingSpin ∘ pertExtSpinRestr (τ j.succ))) ^ (p.val + 1)) -
           ((k + 1 : ℕ) : ℝ) * ∑ τ : Fin (k + 1) → (Fin (N + m) → Bool),
             (∏ i : Fin (k + 1),
               pertExtWeight β_eff h (pertScale N) u q.1 q.2 (τ i)) * ψτ τ *
@@ -477,7 +477,7 @@ lemma pertExtGG_monomial_eq {N : ℕ} (hN : 1 ≤ N) (m : ℕ) {n : ℕ} (hn : 1
                 pertExtWeight β_eff h (pertScale N) u q.1 q.2 σ' *
                   (siteOverlap Finset.univ
                     (isingSpin ∘ pertExtSpinRestr (τ ⟨0, Nat.succ_pos k⟩))
-                    (isingSpin ∘ pertExtSpinRestr σ')) ^ (p.1 + 1) := by
+                    (isingSpin ∘ pertExtSpinRestr σ')) ^ (p.val + 1) := by
       simp_rw [hsum_i, mul_sub, mul_add, mul_one, Finset.mul_sum, Finset.sum_sub_distrib,
         Finset.sum_add_distrib]
       refine congrArg₂ (fun a b : ℝ ↦ a - b) (congrArg₂ (fun a b : ℝ ↦ a + b) rfl ?_) ?_
@@ -489,9 +489,9 @@ lemma pertExtGG_monomial_eq {N : ℕ} (hN : 1 ≤ N) (m : ℕ) {n : ℕ} (hn : 1
             (∏ i : Fin (k + 1),
               pertExtWeight β_eff h (pertScale N) u q.1 q.2 (τ i)) * ψτ τ *
               (siteOverlap Finset.univ (isingSpin ∘ pertExtSpinRestr (τ ⟨0, Nat.succ_pos k⟩))
-                (isingSpin ∘ pertExtSpinRestr (τ j.succ))) ^ (p.1 + 1))
+                (isingSpin ∘ pertExtSpinRestr (τ j.succ))) ^ (p.val + 1))
           (pertExtGZMeasure N m) :=
-      hint_ℓ (j.1 + 1) (Finset.mem_Ico.mpr ⟨Nat.succ_pos j.1, Nat.succ_lt_succ j.2⟩)
+      hint_ℓ (j.val + 1) (Finset.mem_Ico.mpr ⟨Nat.succ_pos j.val, Nat.succ_lt_succ j.isLt⟩)
     rw [integral_congr_ae (.of_forall hpt_split)]
     have hint1 : Integrable
         (fun q : (Fin (N + m) × Fin (N + m) → ℝ) × (PertSpinIdx N N → ℝ) ↦
@@ -502,7 +502,7 @@ lemma pertExtGG_monomial_eq {N : ℕ} (hN : 1 ≤ N) (m : ℕ) {n : ℕ} (hn : 1
             (∏ i : Fin k.succ,
               pertExtWeight β_eff h (pertScale N) u q.1 q.2 (τ i)) * ψτ τ *
               (siteOverlap Finset.univ (isingSpin ∘ pertExtSpinRestr (τ ⟨0, Nat.succ_pos k⟩))
-                (isingSpin ∘ pertExtSpinRestr (τ j.succ))) ^ (p.1 + 1)))
+                (isingSpin ∘ pertExtSpinRestr (τ j.succ))) ^ (p.val + 1)))
         (pertExtGZMeasure N m) :=
       hint_ψ.add (integrable_finsetSum Finset.univ fun j _ ↦ hint_j j)
     have hint2 : Integrable
@@ -514,7 +514,7 @@ lemma pertExtGG_monomial_eq {N : ℕ} (hN : 1 ≤ N) (m : ℕ) {n : ℕ} (hn : 1
                 pertExtWeight β_eff h (pertScale N) u q.1 q.2 σ' *
                   (siteOverlap Finset.univ
                     (isingSpin ∘ pertExtSpinRestr (τ ⟨0, Nat.succ_pos k⟩))
-                    (isingSpin ∘ pertExtSpinRestr σ')) ^ (p.1 + 1))
+                    (isingSpin ∘ pertExtSpinRestr σ')) ^ (p.val + 1))
         (pertExtGZMeasure N m) :=
       hint_n_term.const_mul ((k + 1 : ℕ) : ℝ)
     rw [integral_sub hint1 hint2,
@@ -525,19 +525,19 @@ lemma pertExtGG_monomial_eq {N : ℕ} (hN : 1 ≤ N) (m : ℕ) {n : ℕ} (hn : 1
     congr 1
     have hIco_eq :
         (∑ ℓ ∈ Finset.Ico 1 k.succ,
-          ∫ Q, Ψ (overlapPrincipal k.succ Q) * (Q (0, ℓ) : ℝ) ^ (p.1 + 1) ∂μ) =
+          ∫ Q, Ψ (overlapPrincipal k.succ Q) * (Q (0, ℓ) : ℝ) ^ (p.val + 1) ∂μ) =
         ∑ j : Fin k,
-          ∫ Q, Ψ (overlapPrincipal k.succ Q) * (Q (0, j.1 + 1) : ℝ) ^ (p.1 + 1) ∂μ := by
+          ∫ Q, Ψ (overlapPrincipal k.succ Q) * (Q (0, j.val + 1) : ℝ) ^ (p.val + 1) ∂μ := by
       rw [← Finset.sum_Ico_add' (f := fun ℓ ↦
-          ∫ Q, Ψ (overlapPrincipal k.succ Q) * (Q (0, ℓ) : ℝ) ^ (p.1 + 1) ∂μ) 0 k 1]
+          ∫ Q, Ψ (overlapPrincipal k.succ Q) * (Q (0, ℓ) : ℝ) ^ (p.val + 1) ∂μ) 0 k 1]
       refine Finset.sum_bij (fun x hx ↦ ⟨x, (Finset.mem_Ico.mp hx).2⟩)
         (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Fin.ext_iff.mp h)
-        (fun j _ ↦ ⟨j.1, Finset.mem_Ico.mpr ⟨Nat.zero_le _, j.2⟩, rfl⟩)
+        (fun j _ ↦ ⟨j.val, Finset.mem_Ico.mpr ⟨Nat.zero_le _, j.isLt⟩, rfl⟩)
         (fun _ _ ↦ rfl)
     rw [hIco_eq]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    exact (hQℓ_eval (j.1 + 1)
-      (Finset.mem_Ico.mpr ⟨Nat.succ_pos j.1, Nat.succ_lt_succ j.2⟩)).symm
+    exact (hQℓ_eval (j.val + 1)
+      (Finset.mem_Ico.mpr ⟨Nat.succ_pos j.val, Nat.succ_lt_succ j.isLt⟩)).symm
   have hcomb :
       (∫ Q, Ψ (overlapPrincipal n Q) ∂μ) * E1 -
         ∫ q : (Fin (N + m) × Fin (N + m) → ℝ) × (PertSpinIdx N N → ℝ),
@@ -545,9 +545,9 @@ lemma pertExtGG_monomial_eq {N : ℕ} (hN : 1 ≤ N) (m : ℕ) {n : ℕ} (hn : 1
             (∏ i : Fin n, pertExtWeight β_eff h (pertScale N) u q.1 q.2 (τ i)) *
               ψτ τ * pertTermField p q.2 (pertExtSpinRestr (τ ⟨0, hn⟩))
           ∂pertExtGZMeasure N m =
-        pertScale N * pertWeight p.1 * u p * (n : ℝ) *
+        pertScale N * pertWeight p.val * u p * (n : ℝ) *
           ghirlandaGuerraDefect n (pertExtOverlapLawAt N m β_eff h u) Ψ
-            (fun x ↦ (x : ℝ) ^ (p.1 + 1)) := by
+            (fun x ↦ (x : ℝ) ^ (p.val + 1)) := by
     have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.pos_iff_ne_zero.mp hn)
     dsimp only [E1]
     rw [hibp_n, hRHS_ibp, hE1]
@@ -577,9 +577,9 @@ lemma pertExtGG_monomial_eq {N : ℕ} (hN : 1 ≤ N) (m : ℕ) {n : ℕ} (hn : 1
             ψτ τ * pertTermField p q.2 (pertExtSpinRestr (τ ⟨0, hn⟩)))
         (pertExtGZMeasure N m) := by
     let B (q : (Fin (N + m) × Fin (N + m) → ℝ) × (PertSpinIdx N N → ℝ)) : ℝ :=
-      (Real.sqrt ((N : ℝ) ^ (p.1 + 1)))⁻¹ * ∑ α : Fin (p.1 + 1) → Fin N, |q.2 ⟨p, α⟩|
+      (Real.sqrt ((N : ℝ) ^ (p.val + 1)))⁻¹ * ∑ α : Fin (p.val + 1) → Fin N, |q.2 ⟨p, α⟩|
     have hB_int : Integrable B (pertExtGZMeasure N m) := by
-      have hz_mem (α : Fin (p.1 + 1) → Fin N) :
+      have hz_mem (α : Fin (p.val + 1) → Fin N) :
           Integrable (fun z : PertSpinIdx N N → ℝ ↦ |z ⟨p, α⟩|)
             (pertCouplingMeasure N N) :=
         (measurePreserving_eval (fun _ : PertSpinIdx N N ↦ gaussianReal 0 1) ⟨p, α⟩
@@ -639,9 +639,9 @@ lemma abs_ghirlandaGuerraDefect_ext_monomial_le {N : ℕ} (hN : 1 ≤ N) (m : �
     {n : ℕ} (hn : 1 ≤ n) (β_eff h : ℝ) (u : Fin N → ℝ) (p : Fin N)
     {Ψ : (Fin n × Fin n → Set.Icc (-1 : ℝ) 1) → ℝ}
     (hΨm : Measurable Ψ) {M : ℝ} (hM : ∀ A, |Ψ A| ≤ M) :
-    |pertScale N * pertWeight p.1 * u p * (n : ℝ) *
+    |pertScale N * pertWeight p.val * u p * (n : ℝ) *
         ghirlandaGuerraDefect n (pertExtOverlapLawAt N m β_eff h u) Ψ
-          (fun x ↦ (x : ℝ) ^ (p.1 + 1))| ≤
+          (fun x ↦ (x : ℝ) ^ (p.val + 1))| ≤
       M * ((∫ q, Real.sqrt (pertExtTermVar N m β_eff h u p q) ∂pertExtGZMeasure N m) +
         ∫ q, |pertExtTermMean N m β_eff h u p q -
           ∫ q', pertExtTermMean N m β_eff h u p q' ∂pertExtGZMeasure N m|
@@ -651,9 +651,9 @@ lemma abs_ghirlandaGuerraDefect_ext_monomial_le {N : ℕ} (hN : 1 ≤ N) (m : �
   set E1 : ℝ := ∫ q', pertExtTermMean N m β_eff h u p q' ∂pertExtGZMeasure N m
   rw [hgg]
   let B (q : (Fin (N + m) × Fin (N + m) → ℝ) × (PertSpinIdx N N → ℝ)) : ℝ :=
-    (Real.sqrt ((N : ℝ) ^ (p.1 + 1)))⁻¹ * ∑ α : Fin (p.1 + 1) → Fin N, |q.2 ⟨p, α⟩|
+    (Real.sqrt ((N : ℝ) ^ (p.val + 1)))⁻¹ * ∑ α : Fin (p.val + 1) → Fin N, |q.2 ⟨p, α⟩|
   have hB_int : Integrable B (pertExtGZMeasure N m) := by
-    have hz_mem (α : Fin (p.1 + 1) → Fin N) :
+    have hz_mem (α : Fin (p.val + 1) → Fin N) :
         Integrable (fun z : PertSpinIdx N N → ℝ ↦ |z ⟨p, α⟩|)
           (pertCouplingMeasure N N) :=
       (measurePreserving_eval (fun _ : PertSpinIdx N N ↦ gaussianReal 0 1) ⟨p, α⟩

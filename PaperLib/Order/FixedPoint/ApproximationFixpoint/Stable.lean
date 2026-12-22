@@ -64,6 +64,8 @@ complete lattice `L`:
   2018 (DOI: 10.1017/s1471068418000108).
 - B. A. Davey, H. A. Priestley, *Introduction to Lattices and Order*, Cambridge University Press,
   2002 (DOI: 10.1017/cbo9780511809088).
+* Samuele Pollaci, *Fixpoint Semantics for DatalogMTL with Negation*, arXiv:2601.03841 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -247,21 +249,21 @@ theorem le_upperEval_of_le_map {A : ConsistentPair L →o ConsistentPair L}
 @[expose] def lowerIntervalOp (A : ConsistentPair L →o ConsistentPair L) (y : L)
     (hy : ∀ z : L, ∀ h : z ≤ y, ConsistentPair.lowerEval A z y h ≤ y) :
     Set.Iic y →o Set.Iic y where
-  toFun z := ⟨ConsistentPair.lowerEval A z.1 y z.2, hy z.1 z.2⟩
-  monotone' z₁ z₂ hz := ConsistentPair.lowerEval_mono_anti A hz le_rfl z₁.2 z₂.2
+  toFun z := ⟨ConsistentPair.lowerEval A z.val y z.property, hy z.val z.property⟩
+  monotone' z₁ z₂ hz := ConsistentPair.lowerEval_mono_anti A hz le_rfl z₁.property z₂.property
 
 /-- Bundled monotone self-map $w \mapsto A_2(x, w)$ on `Set.Icc x ⊤` (`[x, \top]`). -/
 @[expose] def upperIntervalOp (A : ConsistentPair L →o ConsistentPair L) (x : L)
     (hx : ∀ w : L, ∀ h : x ≤ w, x ≤ ConsistentPair.upperEval A x w h) :
     Set.Icc x (⊤ : L) →o Set.Icc x (⊤ : L) where
-  toFun w := ⟨ConsistentPair.upperEval A x w.1 w.2.1, hx w.1 w.2.1, le_top⟩
-  monotone' w₁ w₂ hw := ConsistentPair.upperEval_anti_mono A le_rfl hw w₂.2.1 w₁.2.1
+  toFun w := ⟨ConsistentPair.upperEval A x w.val w.property.1, hx w.val w.property.1, le_top⟩
+  monotone' w₁ w₂ hw := ConsistentPair.upperEval_anti_mono A le_rfl hw w₂.property.1 w₁.property.1
 
 /-- Evaluation of `PaperLib.Order.lowerIntervalOp`. -/
 @[simp]
 lemma lowerIntervalOp_coe (A : ConsistentPair L →o ConsistentPair L) (y : L)
     (hy : ∀ z : L, ∀ h : z ≤ y, ConsistentPair.lowerEval A z y h ≤ y) (z : Set.Iic y) :
-    (lowerIntervalOp A y hy z : L) = ConsistentPair.lowerEval A z.1 y z.2 :=
+    (lowerIntervalOp A y hy z : L) = ConsistentPair.lowerEval A z.val y z.property :=
   rfl
 
 /-- Evaluation of `PaperLib.Order.upperIntervalOp`. -/
@@ -269,20 +271,20 @@ lemma lowerIntervalOp_coe (A : ConsistentPair L →o ConsistentPair L) (y : L)
 lemma upperIntervalOp_coe (A : ConsistentPair L →o ConsistentPair L) (x : L)
     (hx : ∀ w : L, ∀ h : x ≤ w, x ≤ ConsistentPair.upperEval A x w h)
     (w : Set.Icc x (⊤ : L)) :
-    (upperIntervalOp A x hx w : L) = ConsistentPair.upperEval A x w.1 w.2.1 :=
+    (upperIntervalOp A x hx w : L) = ConsistentPair.upperEval A x w.val w.property.1 :=
   rfl
 
 /-- The Knaster–Tarski least fixpoint of `PaperLib.Order.lowerIntervalOp` on `Set.Iic y` coincides
 with `PaperLib.Order.lowerStableRevision A y`. -/
 theorem lfp_lowerIntervalOp_eq (A : ConsistentPair L →o ConsistentPair L) (y : L)
     (hy : ∀ z : L, ∀ h : z ≤ y, ConsistentPair.lowerEval A z y h ≤ y) :
-    (OrderHom.lfp (lowerIntervalOp A y hy)).1 = lowerStableRevision A y := by
+    (OrderHom.lfp (lowerIntervalOp A y hy)).val = lowerStableRevision A y := by
   let f := lowerIntervalOp A y hy
   refine le_antisymm ?_ ?_
   · refine le_sInf ?_
     rintro z ⟨hz, hpre⟩
     exact OrderHom.lfp_le f (a := ⟨z, hz⟩) hpre
-  · refine sInf_le ⟨(OrderHom.lfp f).2, ?_⟩
+  · refine sInf_le ⟨(OrderHom.lfp f).property, ?_⟩
     have hfix : f (OrderHom.lfp f) = OrderHom.lfp f := OrderHom.map_lfp f
     exact (congrArg Subtype.val hfix).le
 
@@ -291,7 +293,7 @@ with `PaperLib.Order.upperStableRevision A x`. -/
 theorem lfp_upperIntervalOp_eq (A : ConsistentPair L →o ConsistentPair L) (x : L)
     (hx : ∀ w : L, ∀ h : x ≤ w, x ≤ ConsistentPair.upperEval A x w h) :
     (@OrderHom.lfp (Set.Icc x (⊤ : L))
-      (@Set.Icc.completeLattice L _ x ⊤ ⟨le_top⟩) (upperIntervalOp A x hx)).1 =
+      (@Set.Icc.completeLattice L _ x ⊤ ⟨le_top⟩) (upperIntervalOp A x hx)).val =
       upperStableRevision A x := by
   let instCC := @Set.Icc.completeLattice L _ x ⊤ ⟨le_top⟩
   let g := upperIntervalOp A x hx
@@ -299,7 +301,7 @@ theorem lfp_upperIntervalOp_eq (A : ConsistentPair L →o ConsistentPair L) (x :
   · refine le_sInf ?_
     rintro w ⟨hw, hpre⟩
     exact @OrderHom.lfp_le (Set.Icc x (⊤ : L)) instCC g ⟨w, hw, le_top⟩ hpre
-  · refine sInf_le ⟨(@OrderHom.lfp (Set.Icc x (⊤ : L)) instCC g).2.1, ?_⟩
+  · refine sInf_le ⟨(@OrderHom.lfp (Set.Icc x (⊤ : L)) instCC g).property.1, ?_⟩
     have hfix : g (@OrderHom.lfp (Set.Icc x (⊤ : L)) instCC g) =
         @OrderHom.lfp (Set.Icc x (⊤ : L)) instCC g :=
       @OrderHom.map_lfp (Set.Icc x (⊤ : L)) instCC g
@@ -340,10 +342,10 @@ theorem isStableFixpoint_iff_lfp {A : ConsistentPair L →o ConsistentPair L}
       ∃ (hp : p ≤ A p),
         A p = p ∧
         p.fst = (OrderHom.lfp (lowerIntervalOp A p.snd
-          (fun _ hz ↦ lowerEval_le_of_le_map hA hp hz))).1 ∧
+          (fun _ hz ↦ lowerEval_le_of_le_map hA hp hz))).val ∧
         p.snd = (@OrderHom.lfp (Set.Icc p.fst (⊤ : L))
           (@Set.Icc.completeLattice L _ p.fst ⊤ ⟨le_top⟩) (upperIntervalOp A p.fst
-          (fun _ hw ↦ le_upperEval_of_le_map hA hp hw))).1 := by
+          (fun _ hw ↦ le_upperEval_of_le_map hA hp hw))).val := by
   constructor
   · intro hst
     have hp : p ≤ A p := hst.1.symm.le
@@ -401,17 +403,17 @@ private lemma lowerStableRevision_fixed_of_le_map {A : ConsistentPair L →o Con
         ConsistentPair.lowerEval A (lowerStableRevision A p.snd) p.snd h =
           lowerStableRevision A p.snd := by
   let f := lowerIntervalOp A p.snd (fun _ hz ↦ lowerEval_le_of_le_map hA hp hz)
-  have heq : (OrderHom.lfp f).1 = lowerStableRevision A p.snd := lfp_lowerIntervalOp_eq A p.snd _
-  have hle : lowerStableRevision A p.snd ≤ p.snd := heq ▸ (OrderHom.lfp f).2
+  have heq : (OrderHom.lfp f).val = lowerStableRevision A p.snd := lfp_lowerIntervalOp_eq A p.snd _
+  have hle : lowerStableRevision A p.snd ≤ p.snd := heq ▸ (OrderHom.lfp f).property
   refine ⟨hle, hle, ?_⟩
-  have hfix : (f (OrderHom.lfp f)).1 = (OrderHom.lfp f).1 :=
+  have hfix : (f (OrderHom.lfp f)).val = (OrderHom.lfp f).val :=
     congrArg Subtype.val (OrderHom.map_lfp f)
   rw [lowerIntervalOp_coe] at hfix
   have hmk : ConsistentPair.mk' (lowerStableRevision A p.snd) p.snd hle =
-      ConsistentPair.mk' (OrderHom.lfp f).1 p.snd (OrderHom.lfp f).2 :=
+      ConsistentPair.mk' (OrderHom.lfp f).val p.snd (OrderHom.lfp f).property :=
     ConsistentPair.ext (by simp [heq]) (by simp)
-  have hfix' : (A (ConsistentPair.mk' (OrderHom.lfp f).1 p.snd (OrderHom.lfp f).2)).fst =
-      (OrderHom.lfp f).1 := by
+  have hfix' : (A (ConsistentPair.mk' (OrderHom.lfp f).val p.snd (OrderHom.lfp f).property)).fst =
+      (OrderHom.lfp f).val := by
     simpa [ConsistentPair.lowerEval_def] using hfix
   rw [ConsistentPair.lowerEval_def, hmk, hfix', heq]
 
@@ -423,7 +425,7 @@ private lemma upperStableRevision_fixed_of_le_map {A : ConsistentPair L →o Con
           upperStableRevision A p.fst := by
   let instCC := @Set.Icc.completeLattice L _ p.fst ⊤ ⟨le_top⟩
   let g := upperIntervalOp A p.fst (fun _ hw ↦ le_upperEval_of_le_map hA hp hw)
-  have heq : (@OrderHom.lfp (Set.Icc p.fst (⊤ : L)) instCC g).1 =
+  have heq : (@OrderHom.lfp (Set.Icc p.fst (⊤ : L)) instCC g).val =
       upperStableRevision A p.fst :=
     lfp_upperIntervalOp_eq A p.fst _
   have hp_mem :
@@ -432,15 +434,15 @@ private lemma upperStableRevision_fixed_of_le_map {A : ConsistentPair L →o Con
     rw [← snd_eq_upperEval]
     exact (ConsistentPair.le_iff.mp hp).2
   have hge : p.fst ≤ upperStableRevision A p.fst :=
-    heq ▸ (@OrderHom.lfp (Set.Icc p.fst (⊤ : L)) instCC g).2.1
+    heq ▸ (@OrderHom.lfp (Set.Icc p.fst (⊤ : L)) instCC g).property.1
   refine ⟨hge, sInf_le hp_mem, hge, ?_⟩
-  have hfix : (g (@OrderHom.lfp (Set.Icc p.fst (⊤ : L)) instCC g)).1 =
-      (@OrderHom.lfp (Set.Icc p.fst (⊤ : L)) instCC g).1 :=
+  have hfix : (g (@OrderHom.lfp (Set.Icc p.fst (⊤ : L)) instCC g)).val =
+      (@OrderHom.lfp (Set.Icc p.fst (⊤ : L)) instCC g).val :=
     congrArg Subtype.val (@OrderHom.map_lfp (Set.Icc p.fst (⊤ : L)) instCC g)
   rw [upperIntervalOp_coe] at hfix
   have hmk : ConsistentPair.mk' p.fst (upperStableRevision A p.fst) hge =
-      ConsistentPair.mk' p.fst (@OrderHom.lfp (Set.Icc p.fst (⊤ : L)) instCC g).1
-        (@OrderHom.lfp (Set.Icc p.fst (⊤ : L)) instCC g).2.1 :=
+      ConsistentPair.mk' p.fst (@OrderHom.lfp (Set.Icc p.fst (⊤ : L)) instCC g).val
+        (@OrderHom.lfp (Set.Icc p.fst (⊤ : L)) instCC g).property.1 :=
     ConsistentPair.ext (by simp) (by simp [heq])
   rw [ConsistentPair.upperEval_def, hmk, ← ConsistentPair.upperEval_def, hfix, heq]
 
@@ -483,32 +485,32 @@ private lemma reliableStep_le {A : ConsistentPair L →o ConsistentPair L}
 private noncomputable def reliableRevision (A : ConsistentPair L →o ConsistentPair L)
     (hA : IsExactApproximator A) (p : { p : ConsistentPair L // p ∈ reliableSet A }) :
     ConsistentPair L :=
-  ConsistentPair.mk' (lowerStableRevision A p.1.snd) (upperStableRevision A p.1.fst)
-    (reliableStep_le hA p.2)
+  ConsistentPair.mk' (lowerStableRevision A p.val.snd) (upperStableRevision A p.val.fst)
+    (reliableStep_le hA p.property)
 
 private lemma le_reliableRevision {A : ConsistentPair L →o ConsistentPair L}
     (hA : IsExactApproximator A) (p : { p : ConsistentPair L // p ∈ reliableSet A }) :
-    p.1 ≤ reliableRevision A hA p := by
+    p.val ≤ reliableRevision A hA p := by
   rw [ConsistentPair.le_iff]
   simp only [reliableRevision, ConsistentPair.fst_mk', ConsistentPair.snd_mk']
-  exact ⟨p.2.2.1, p.2.2.2.1⟩
+  exact ⟨p.property.2.1, p.property.2.2.1⟩
 
 private lemma reliableRevision_mem {A : ConsistentPair L →o ConsistentPair L}
     (hA : IsExactApproximator A) (p : { p : ConsistentPair L // p ∈ reliableSet A }) :
     reliableRevision A hA p ∈ reliableSet A := by
-  obtain ⟨hp_map, hx_le, _, h_all⟩ := p.2
+  obtain ⟨hp_map, hx_le, _, h_all⟩ := p.property
   obtain ⟨_, hfx'⟩ := lowerStableRevision_fixed_of_le_map hA hp_map
   obtain ⟨hy'_ge, hy'_le, hfy'⟩ := upperStableRevision_fixed_of_le_map hA hp_map
-  let x' := lowerStableRevision A p.1.snd
-  let y' := upperStableRevision A p.1.fst
-  let hxy' : x' ≤ y' := reliableStep_le hA p.2
+  let x' := lowerStableRevision A p.val.snd
+  let y' := upperStableRevision A p.val.fst
+  let hxy' : x' ≤ y' := reliableStep_le hA p.property
   let p' := reliableRevision A hA p
   have hp'_fst : p'.fst = x' := ConsistentPair.fst_mk' x' y' hxy'
   have hp'_snd : p'.snd = y' := ConsistentPair.snd_mk' x' y' hxy'
   have hup_p' : ConsistentPair.upperEval A x' y' hxy' ≤ y' := by
     calc
       ConsistentPair.upperEval A x' y' hxy' ≤
-          ConsistentPair.upperEval A p.1.fst y' hfy'.choose :=
+          ConsistentPair.upperEval A p.val.fst y' hfy'.choose :=
         ConsistentPair.upperEval_anti_mono A hx_le le_rfl hfy'.choose hxy'
       _ = y' := hfy'.choose_spec
   have hp'_le_map : p' ≤ A p' := by
@@ -520,7 +522,7 @@ private lemma reliableRevision_mem {A : ConsistentPair L →o ConsistentPair L}
         rfl
       rw [hlow_eq]
       calc
-        x' = ConsistentPair.lowerEval A x' p.1.snd hfx'.choose := hfx'.choose_spec.symm
+        x' = ConsistentPair.lowerEval A x' p.val.snd hfx'.choose := hfx'.choose_spec.symm
         _ ≤ ConsistentPair.lowerEval A x' y' hxy' :=
           ConsistentPair.lowerEval_mono_anti A le_rfl hy'_le hfx'.choose hxy'
     · rw [hp'_snd]
@@ -542,7 +544,7 @@ private lemma reliableRevision_mem {A : ConsistentPair L →o ConsistentPair L}
     have h_x'_u : x' ≤ q.fst := by
       refine sInf_le ⟨q.le_coord.trans hp_q2, ?_⟩
       calc
-        ConsistentPair.lowerEval A q.fst p.1.snd (q.le_coord.trans hp_q2) ≤
+        ConsistentPair.lowerEval A q.fst p.val.snd (q.le_coord.trans hp_q2) ≤
             ConsistentPair.lowerEval A q.fst q.snd q.le_coord :=
           ConsistentPair.lowerEval_mono_anti A le_rfl hp_q2 (q.le_coord.trans hp_q2) q.le_coord
         _ = (A q).fst := (fst_eq_lowerEval A q).symm
@@ -551,7 +553,7 @@ private lemma reliableRevision_mem {A : ConsistentPair L →o ConsistentPair L}
       let z := y' ⊓ q.snd
       have hzv : z ≤ q.snd := inf_le_right
       have hzy' : z ≤ y' := inf_le_left
-      have hxz : p.1.fst ≤ z := le_inf hy'_ge (hp_q1.trans q.le_coord)
+      have hxz : p.val.fst ≤ z := le_inf hy'_ge (hp_q1.trans q.le_coord)
       have hz_y' : ConsistentPair.lowerEval A z q.snd hzv ≤ y' := by
         have h1 := ConsistentPair.lowerEval_mono_anti A le_rfl hzv hzv le_rfl
         have h2 := lowerEval_eq_upperEval_of_exact hA z
@@ -569,7 +571,7 @@ private lemma reliableRevision_mem {A : ConsistentPair L →o ConsistentPair L}
     refine ⟨h_x'_u, hq_hi y' h_z_v ?_⟩
     calc
       ConsistentPair.upperEval A q.fst y' h_z_v ≤
-          ConsistentPair.upperEval A p.1.fst y' hfy'.choose :=
+          ConsistentPair.upperEval A p.val.fst y' hfy'.choose :=
         ConsistentPair.upperEval_anti_mono A hp_q1 le_rfl hfy'.choose h_z_v
       _ = y' := hfy'.choose_spec
 
@@ -594,7 +596,7 @@ private lemma cSup_mem_reliableSet {A : ConsistentPair L →o ConsistentPair L}
   have hs_map : s ≤ A s := by
     refine ChainCompletePartialOrder.cSup_le c' (A s) ?_
     rintro _ ⟨p, hp, rfl⟩
-    exact p.2.1.trans (A.mono (ChainCompletePartialOrder.le_cSup c' p.1 ⟨p, hp, rfl⟩))
+    exact p.property.1.trans (A.mono (ChainCompletePartialOrder.le_cSup c' p.val ⟨p, hp, rfl⟩))
   have hy_le : lowerStableRevision A s.snd ≤ s.snd :=
     sInf_le ⟨le_rfl, lowerEval_le_of_le_map hA hs_map le_rfl⟩
   have hs_lo : s.fst ≤ lowerStableRevision A s.snd := by
@@ -602,10 +604,10 @@ private lemma cSup_mem_reliableSet {A : ConsistentPair L →o ConsistentPair L}
     have hsu : s ≤ u := by
       refine ChainCompletePartialOrder.cSup_le c' u ?_
       rintro _ ⟨p, hp, rfl⟩
-      have hps : p.1 ≤ s := ChainCompletePartialOrder.le_cSup c' p.1 ⟨p, hp, rfl⟩
+      have hps : p.val ≤ s := ChainCompletePartialOrder.le_cSup c' p.val ⟨p, hp, rfl⟩
       rw [ConsistentPair.le_iff]
       simp only [u, ConsistentPair.fst_mk', ConsistentPair.snd_mk']
-      exact ⟨p.2.2.1.trans (lowerStableRevision_anti (ConsistentPair.le_iff.mp hps).2),
+      exact ⟨p.property.2.1.trans (lowerStableRevision_anti (ConsistentPair.le_iff.mp hps).2),
         (ConsistentPair.le_iff.mp hps).2⟩
     simpa [u] using (ConsistentPair.le_iff.mp hsu).1
   refine ⟨hs_map, hs_lo, ?_, fun q hq ↦ ?_⟩
@@ -614,7 +616,7 @@ private lemma cSup_mem_reliableSet {A : ConsistentPair L →o ConsistentPair L}
     exact (ConsistentPair.le_iff.mp hs_map).2
   · refine ChainCompletePartialOrder.cSup_le c' q ?_
     rintro _ ⟨p, hp, rfl⟩
-    exact p.2.2.2.2 q hq
+    exact p.property.2.2.2 q hq
 
 @[instance_reducible]
 private noncomputable def reliableChainComplete {A : ConsistentPair L →o ConsistentPair L}
@@ -622,9 +624,9 @@ private noncomputable def reliableChainComplete {A : ConsistentPair L →o Consi
     ChainCompletePartialOrder { p : ConsistentPair L // p ∈ reliableSet A } where
   toPartialOrder := Subtype.partialOrder _
   cSup c := ⟨ChainCompletePartialOrder.cSup (reliableChainLift c), cSup_mem_reliableSet hA c⟩
-  le_cSup c p hp := ChainCompletePartialOrder.le_cSup (reliableChainLift c) p.1 ⟨p, hp, rfl⟩
+  le_cSup c p hp := ChainCompletePartialOrder.le_cSup (reliableChainLift c) p.val ⟨p, hp, rfl⟩
   cSup_le c b h :=
-    ChainCompletePartialOrder.cSup_le (reliableChainLift c) b.1 fun _ ⟨p, hp, hEq⟩ ↦
+    ChainCompletePartialOrder.cSup_le (reliableChainLift c) b.val fun _ ⟨p, hp, hEq⟩ ↦
       hEq ▸ h p hp
 
 /-- Existence of a $\le_p$-least stable fixpoint for every exact approximator on a complete
@@ -641,34 +643,34 @@ lemma exists_least_stableFixpoint {A : ConsistentPair L →o ConsistentPair L}
     ⟨⟨⊥, bot_mem_reliableSet A⟩⟩ fun p ↦ by
       change (p : ConsistentPair L) ≤ reliableRevision A hA p
       exact le_reliableRevision hA p
-  have hw_eq : w.1 = reliableRevision A hA w := (congrArg _root_.Subtype.val hw).symm
-  have hw_fst : w.1.fst = lowerStableRevision A w.1.snd := by
+  have hw_eq : w.val = reliableRevision A hA w := (congrArg _root_.Subtype.val hw).symm
+  have hw_fst : w.val.fst = lowerStableRevision A w.val.snd := by
     simpa [reliableRevision] using congrArg ConsistentPair.fst hw_eq
-  have hw_snd : w.1.snd = upperStableRevision A w.1.fst := by
+  have hw_snd : w.val.snd = upperStableRevision A w.val.fst := by
     simpa [reliableRevision] using congrArg ConsistentPair.snd hw_eq
-  obtain ⟨hlo_le, hfx⟩ := lowerStableRevision_fixed_of_le_map hA w.2.1
-  obtain ⟨hhi_ge, _, hfy⟩ := upperStableRevision_fixed_of_le_map hA w.2.1
-  have hw_fix : A w.1 = w.1 := by
+  obtain ⟨hlo_le, hfx⟩ := lowerStableRevision_fixed_of_le_map hA w.property.1
+  obtain ⟨hhi_ge, _, hfy⟩ := upperStableRevision_fixed_of_le_map hA w.property.1
+  have hw_fix : A w.val = w.val := by
     refine ConsistentPair.ext ?_ ?_
     · rw [fst_eq_lowerEval]
       calc
-        ConsistentPair.lowerEval A w.1.fst w.1.snd w.1.le_coord =
-            ConsistentPair.lowerEval A (lowerStableRevision A w.1.snd) w.1.snd hlo_le := by
+        ConsistentPair.lowerEval A w.val.fst w.val.snd w.val.le_coord =
+            ConsistentPair.lowerEval A (lowerStableRevision A w.val.snd) w.val.snd hlo_le := by
           rw [ConsistentPair.lowerEval_def, ConsistentPair.lowerEval_def]
           exact congrArg (fun q ↦ (A q).fst) (ConsistentPair.ext (by simp [hw_fst]) (by simp))
-        _ = lowerStableRevision A w.1.snd := hfx.choose_spec
-        _ = w.1.fst := hw_fst.symm
+        _ = lowerStableRevision A w.val.snd := hfx.choose_spec
+        _ = w.val.fst := hw_fst.symm
     · rw [snd_eq_upperEval]
       calc
-        ConsistentPair.upperEval A w.1.fst w.1.snd w.1.le_coord =
-            ConsistentPair.upperEval A w.1.fst (upperStableRevision A w.1.fst) hhi_ge := by
+        ConsistentPair.upperEval A w.val.fst w.val.snd w.val.le_coord =
+            ConsistentPair.upperEval A w.val.fst (upperStableRevision A w.val.fst) hhi_ge := by
           rw [ConsistentPair.upperEval_def, ConsistentPair.upperEval_def]
           exact congrArg (fun q ↦ (A q).snd) (ConsistentPair.ext (by simp) (by simp [hw_snd]))
-        _ = upperStableRevision A w.1.fst := hfy.choose_spec
-        _ = w.1.snd := hw_snd.symm
-  have hw_st : IsStableFixpoint A w.1 :=
-    (isStableFixpoint_iff_revisions A w.1).mpr ⟨hw_fix, hw_fst, hw_snd⟩
-  exact ⟨w.1, hw_st, w.2.2.2.2⟩
+        _ = upperStableRevision A w.val.fst := hfy.choose_spec
+        _ = w.val.snd := hw_snd.symm
+  have hw_st : IsStableFixpoint A w.val :=
+    (isStableFixpoint_iff_revisions A w.val).mpr ⟨hw_fix, hw_fst, hw_snd⟩
+  exact ⟨w.val, hw_st, w.property.2.2.2⟩
 
 /-- The **well-founded fixpoint** of an exact approximator $A : L^c \to_o L^c$ on a complete
 lattice $L$: the unique $\le_p$-least stable fixpoint of $A$. -/

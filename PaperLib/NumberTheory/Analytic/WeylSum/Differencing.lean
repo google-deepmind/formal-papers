@@ -68,7 +68,7 @@ private lemma norm_phaseExpSum_sq_eq {P : ℕ} {J : Finset ℤ}
     · intro h₀ hh₀
       rw [Set.mem_image]; rw [Finset.mem_coe, Finset.mem_filter] at hh₀
       exact ⟨m₁ + h₀, Finset.mem_coe.mpr hh₀.2, by omega⟩
-    · intro m₂ _; rw [star_stdExp, ← stdExp_add, fwdDiff_apply]
+    · intro m₂ _; rw [star_stdExp, ← stdExp_add, fwdDiff]
       exact congrArg stdExp (by rw [add_comm m₁, sub_add_cancel]; ring)
   rw [Finset.sum_congr rfl hpair, Finset.sum_comm]; refine Finset.sum_congr rfl fun h₀ _ ↦ ?_
   rw [← Finset.sum_filter, phaseExpSum_def]
@@ -201,7 +201,7 @@ private lemma iterFwdDiff_add {j : ℕ} (h : Fin j → ℤ) (Φ₁ Φ₂ : ℤ �
   | succ j ih =>
     rw [iterFwdDiff_succ, iterFwdDiff_succ, iterFwdDiff_succ,
       show fwdDiff (h 0) (fun m ↦ Φ₁ m + Φ₂ m) = fun m ↦ fwdDiff (h 0) Φ₁ m + fwdDiff (h 0) Φ₂ m
-        by ext m; simp [fwdDiff_apply]; ring]
+        by ext m; simp [fwdDiff]; ring]
     exact ih (Fin.tail h) (fwdDiff (h 0) Φ₁) (fwdDiff (h 0) Φ₂)
 
 private lemma iterFwdDiff_const_mul {j : ℕ} (h : Fin j → ℤ) (c : ℝ) (Φ : ℤ → ℝ) :
@@ -211,7 +211,7 @@ private lemma iterFwdDiff_const_mul {j : ℕ} (h : Fin j → ℤ) (c : ℝ) (Φ 
   | succ j ih =>
     rw [iterFwdDiff_succ, iterFwdDiff_succ,
       show fwdDiff (h 0) (fun m ↦ c * Φ m) = fun m ↦ c * fwdDiff (h 0) Φ m
-        by ext m; simp [fwdDiff_apply]; ring]
+        by ext m; simp [fwdDiff]; ring]
     exact ih (Fin.tail h) (fwdDiff (h 0) Φ)
 
 private lemma iterFwdDiff_zero_phase {j : ℕ} (h : Fin j → ℤ) :
@@ -239,7 +239,7 @@ private lemma fwdDiff_int_pow (h₀ : ℤ) (d : ℕ) :
     fwdDiff h₀ (fun m : ℤ ↦ (m : ℝ) ^ d) =
       fun m : ℤ ↦ ∑ r ∈ Finset.range d, ((d.choose r : ℝ) * (h₀ : ℝ) ^ (d - r)) * (m : ℝ) ^ r := by
   ext m
-  rw [fwdDiff_apply, show ((m + h₀ : ℤ) : ℝ) = (m : ℝ) + (h₀ : ℝ) by push_cast; rfl,
+  rw [fwdDiff, show ((m + h₀ : ℤ) : ℝ) = (m : ℝ) + (h₀ : ℝ) by push_cast; rfl,
     add_pow, Finset.sum_range_succ]
   simp only [Nat.sub_self, pow_zero, mul_one, Nat.choose_self, Nat.cast_one, add_sub_cancel_right]
   exact Finset.sum_congr rfl fun r _ ↦ by ring

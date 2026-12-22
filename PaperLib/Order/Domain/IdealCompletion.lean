@@ -53,6 +53,11 @@ Scott-continuous ideal lifting `Order.Ideal.map` of monotone maps:
   `Order.Ideal.scottContinuous_map_const_zero`,
   `Order.Ideal.not_isInflationaryOperator_map_const_zero`: separating `[Nontrivial]` benchmarks on
   `Order.Ideal ℕ`.
+
+## References
+
+* Miara Sung, *Jump Closure and Limit Uniformization in the Ideal Completion of the Turing
+  Degrees*, arXiv:2608.25925 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -348,7 +353,7 @@ theorem map_principal {P Q : Type*} [Preorder P] [Preorder Q] (f : P → Q) (hf 
 /-- **Scott-Continuity of Canonical Ideal Lifting**: for any monotone map `f : P → Q` between
 preorders, `Order.Ideal.map f hf : Order.Ideal P → Order.Ideal Q` is Scott-continuous. -/
 theorem scottContinuous_map {P Q : Type*} [Preorder P] [Preorder Q] (f : P → Q) (hf : Monotone f) :
-    ScottContinuous (map f hf) := by
+    UpperScottContinuous (map f hf) := by
   intro 𝒟 h𝒟ne h𝒟dir I hI
   have hIeq : I = sUnionIdeal 𝒟 h𝒟ne h𝒟dir := hI.unique (isLUB_sUnionIdeal h𝒟ne h𝒟dir)
   refine ⟨?_, fun B hB y hy ↦ ?_⟩
@@ -413,7 +418,7 @@ theorem isInflationaryOperator_map_natSucc :
 
 /-- Positive `[Nontrivial]` benchmark: lifting `Nat.succ` to `Order.Ideal ℕ` is Scott-continuous. -/
 theorem scottContinuous_map_natSucc :
-    ScottContinuous (map Nat.succ (show Monotone Nat.succ from fun _ _ ↦ Nat.succ_le_succ)) :=
+    UpperScottContinuous (map Nat.succ (show Monotone Nat.succ from fun _ _ ↦ Nat.succ_le_succ)) :=
   scottContinuous_map Nat.succ (show Monotone Nat.succ from fun _ _ ↦ Nat.succ_le_succ)
 
 /-- Positive `[Nontrivial]` benchmark: no principal ideal `Order.Ideal.principal n` of `ℕ` is fixed
@@ -440,7 +445,7 @@ theorem map_natSucc_eq_self_iff {I : Order.Ideal ℕ} :
 /-- Negative `[Nontrivial]` benchmark: lifting the constant-zero map `fun _ : ℕ ↦ 0` to
 `Order.Ideal ℕ` is Scott-continuous. -/
 theorem scottContinuous_map_const_zero :
-    ScottContinuous
+    UpperScottContinuous
       (map (fun _ : ℕ ↦ (0 : ℕ)) (show Monotone (fun _ : ℕ ↦ (0 : ℕ)) from fun _ _ _ ↦ le_rfl)) :=
   scottContinuous_map _ (show Monotone (fun _ : ℕ ↦ (0 : ℕ)) from fun _ _ _ ↦ le_rfl)
 

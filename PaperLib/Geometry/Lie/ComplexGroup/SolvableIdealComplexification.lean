@@ -27,6 +27,11 @@ This module develops two structural bridges for finite-dimensional complex analy
    subgroup `H_I` is normal in `G`, commutator relations `⁅I, I⁆ ≤ J` pass to topological
    closures `⁅H_I.topologicalClosure, H_I.topologicalClosure⁆ ≤ H_J.topologicalClosure`, and when
    `I` is solvable, `H_I.topologicalClosure` is a solvable group.
+
+## References
+
+* Oleg Aristov, *The structure of the linearizer of a connected complex Lie group*,
+  arXiv:2203.04145 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -291,14 +296,14 @@ theorem tangentAd_mem_lieIdeal [ConnectedSpace G]
           (∀ X ∈ I, tangentAd (I := 𝓘(ℂ, E)) g⁻¹ X ∈ I) }
       one_mem' := by
         refine ⟨fun X hX ↦ ?_, fun X hX ↦ ?_⟩
-        · rw [tangentAd_one, LieEquiv.refl_apply]; exact hX
-        · rw [inv_one, tangentAd_one, LieEquiv.refl_apply]; exact hX
+        · simpa using hX
+        · simpa using hX
       mul_mem' := by
         intro a b ha hb
         refine ⟨fun X hX ↦ ?_, fun X hX ↦ ?_⟩
-        · rw [tangentAd_mul, LieEquiv.trans_apply]
+        · rw [map_mul]
           exact ha.1 _ (hb.1 _ hX)
-        · rw [mul_inv_rev, tangentAd_mul, LieEquiv.trans_apply]
+        · rw [mul_inv_rev, map_mul]
           exact hb.2 _ (ha.2 _ hX)
       inv_mem' := fun {a} ha ↦ ⟨ha.2, by simpa using ha.1⟩ }
   have hexp : ∀ Y : GroupLieAlgebra 𝓘(ℂ, E) G, ∀ X ∈ I,

@@ -67,6 +67,8 @@ All results are proved unconditionally under standard Lean axioms.
   Knot Theory and its Ramifications 1(4), 343--406, doi:10.1142/s0218216592000203, MR1194995.
 * S. Mac Lane, *Categories for the Working Mathematician* (1998), Graduate Texts in Mathematics 5,
   Ch. I and Ch. IV, doi:10.1007/978-1-4757-4721-8, ISBN 978-0-387-98403-2, MR1712872.
+* Pedro Lopes, Manpreet Singh, *Constructing an infinite family of quandles from a quandle*,
+  arXiv:2211.13360 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 

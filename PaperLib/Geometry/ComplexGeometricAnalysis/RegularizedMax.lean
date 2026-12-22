@@ -402,15 +402,15 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 private lemma realHalfDC_comp_fun {f : ℝ → ℝ} (hf : ContDiff ℝ ∞ f)
     (g : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
     (realHalfDC E (⟨f ∘ g, hf.contMDiff.comp g.contMDiff⟩ :
-        C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯)).1 =
-      fun y ↦ deriv f (g y) • (realHalfDC E g).1 y := by
+        C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯)).val =
+      fun y ↦ deriv f (g y) • (realHalfDC E g).val y := by
   let fg : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯ := ⟨f ∘ g, hf.contMDiff.comp g.contMDiff⟩
-  change (realHalfDC E fg).1 = _
+  change (realHalfDC E fg).val = _
   funext y
   ext v
   have hv : v = ![v 0] := funext fun i ↦ by fin_cases i; rfl
   rw [hv]
-  rw [ContinuousAlternatingMap.smul_apply, smul_eq_mul, realHalfDC_apply fg, realHalfDC_apply g]
+  rw [smul_apply, smul_eq_mul, realHalfDC_apply fg, realHalfDC_apply g]
   have hfg_fun : (fg : M → ℝ) = f ∘ g := rfl
   rw [hfg_fun, mvfderiv_scalar_comp (g.contMDiff.mdifferentiableAt (by simp))
     ((hf.differentiable (by simp)) (g y))]
@@ -430,14 +430,14 @@ theorem realIDelDelBar_comp_eval₂_J {f : ℝ → ℝ} (hf : ContDiff ℝ ∞ f
         (2⁻¹ : ℝ) * deriv (deriv f) (g x) *
           ((mvfderiv 𝓘(ℝ, E) g x v) ^ 2 + (mvfderiv 𝓘(ℝ, E) g x (J x v)) ^ 2) := by
   intro fg J
-  have hcomp_1form : (realHalfDC E fg).1 = fun y ↦ deriv f (g y) • (realHalfDC E g).1 y :=
+  have hcomp_1form : (realHalfDC E fg).val = fun y ↦ deriv f (g y) • (realHalfDC E g).val y :=
     realHalfDC_comp_fun hf g
   have hh_smooth : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, ℝ) ∞ (fun y ↦ deriv f (g y)) :=
     ((contDiff_infty_iff_deriv.mp hf).2.contMDiff).comp g.contMDiff
   have hh_diff : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, ℝ) (fun y ↦ deriv f (g y)) x :=
     hh_smooth.mdifferentiableAt (by simp)
   have hα_diff : MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ))
-      (fun y ↦ TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ) y ((realHalfDC E g).1 y)) x :=
+      (fun y ↦ TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ) y ((realHalfDC E g).val y)) x :=
     (realHalfDC E g).mdifferentiableAt x
   rw [SmoothBundleForm.eval₂_apply, coe_realIDelDelBar, hcomp_1form,
     mextDeriv_fun_smul_apply hh_diff hα_diff v (J x v)]
@@ -653,7 +653,7 @@ private lemma realIDelDelBar_logQuadBump_exact (a b ε : ℝ) (ha : 0 < a) (hb :
     rw [hfn, hd_comp.fderiv]
     simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
     rw [mul_left_comm, ← mul_assoc ε, mul_inv_cancel₀ hε.ne', one_mul]
-  let Θ : (ℂ × ℂ) → (ℂ × ℂ) [⋀^Fin 1]→L[ℝ] ℝ := (realHalfDC (ℂ × ℂ) φ).1
+  let Θ : (ℂ × ℂ) → (ℂ × ℂ) [⋀^Fin 1]→L[ℝ] ℝ := (realHalfDC (ℂ × ℂ) φ).val
   have hdΘ : Differentiable ℝ Θ :=
     (isSmoothForm_modelSpace_iff.1 (realHalfDC (ℂ × ℂ) φ).isSmoothForm).differentiable (by simp)
   have hΘ_apply (w u : ℂ × ℂ) :
@@ -661,7 +661,7 @@ private lemma realIDelDelBar_logQuadBump_exact (a b ε : ℝ) (ha : 0 < a) (hb :
     have hu : (fun _ : Fin 1 ↦ (u : TangentSpace 𝓘(ℝ, ℂ × ℂ) w)) =
         ![(NormedSpace.fromTangentSpace (𝕜 := ℝ) w).symm u] := by
       ext i <;> fin_cases i <;> rfl
-    change (realHalfDC (ℂ × ℂ) φ).1 w (fun _ ↦ u) = _
+    change (realHalfDC (ℂ × ℂ) φ).val w (fun _ ↦ u) = _
     rw [hu, realHalfDC_apply, mvfderiv_eq_fderiv_apply]
     have hJu : (SmoothAlmostComplexStructure.ofComplexManifold (ℂ × ℂ) (ℂ × ℂ) w
         ((NormedSpace.fromTangentSpace (𝕜 := ℝ) w).symm u) : ℂ × ℂ) = Complex.I • u :=
@@ -733,7 +733,7 @@ private lemma realIDelDelBar_logQuadBump_exact (a b ε : ℝ) (ha : 0 < a) (hb :
       fin_cases i <;> rfl
     rw [hv_eq]
     exact ((congrArg (fun A : (ℂ × ℂ) [⋀^Fin 2]→L[ℝ] ℝ ↦ A ![v, Complex.I • v])
-      (mextDeriv_eq_extDeriv (realHalfDC (ℂ × ℂ) φ).1 z)).trans
+      (mextDeriv_eq_extDeriv (realHalfDC (ℂ × ℂ) φ).val z)).trans
       (extDeriv_apply_pair_of_differentiableAt (hdΘ z) v (Complex.I • v)))
   rw [heval_step]
   change fderiv ℝ (fun w : ℂ × ℂ ↦ Θ w (fun _ ↦ Complex.I • v)) z v -

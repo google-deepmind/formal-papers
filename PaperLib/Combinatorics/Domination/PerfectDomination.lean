@@ -72,6 +72,12 @@ on `SimpleGraph` carriers under standard Lean axioms.
   `SimpleGraph.isPerfectCode_starGraph_singleton`,
   `SimpleGraph.perfectDominationNumber_starGraph_four`,
   `SimpleGraph.isEfficientClosedDomination_starGraph_four`.
+
+## References
+
+* A. Cabrera Martinez, C. Garcia-Gomez, J. A. Rodriguez-Velazquez, *Perfect domination, Roman
+  domination and perfect Roman domination in lexicographic product graphs*, arXiv:2101.02023
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

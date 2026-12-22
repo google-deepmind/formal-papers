@@ -4,9 +4,10 @@ public import PaperLib.Analysis.Normed.SpreadingBasis.Basic
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 
 import Mathlib.Analysis.Normed.Module.FiniteDimension
-import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Analysis.Normed.Operator.Extend
 import Mathlib.Analysis.SpecialFunctions.Exp
+import TauCeti.Analysis.Normed.Lp.Basic
+import TauCeti.Analysis.Normed.Module.Dual.Norming
 
 /-!
 # Mazur's Basic Sequence Theorem
@@ -27,111 +28,21 @@ bounded by `4`, and consequently contains a normalized basic sequence.
   infinite-dimensional.
 - `NormedSpace.exists_schauderBasis_subspace_lp_two`: concrete instantiation of Mazur's basic
   sequence theorem on `ℓ²(ℕ, ℝ)`.
+
+## References
+
+* Jerzy Grzybowski, Hubert Przybycien, *Order Cancellation Law in a Semigroup of Closed Convex
+  Sets*, arXiv:2109.01418 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
 
 open Filter Function Metric Set
-open scoped BigOperators ENNReal Topology
+open scoped BigOperators Topology
 
 namespace NormedSpace
 
 section MazurBasicSequence
-
-/-- Finite-dimensional dual norming net: on any finite-dimensional subspace `F` of a real normed
-space `X`, for every `ε > 0` there is a finite set of dual functionals in the unit ball of `X*`
-that `(1 + ε)`-norms every vector of `F`. -/
-private lemma exists_finset_dual_norming
-    {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
-    (F : Submodule ℝ X) [FiniteDimensional ℝ F] {ε : ℝ} (hε : 0 < ε) :
-    ∃ S : Finset (StrongDual ℝ X),
-      (∀ f ∈ S, ‖f‖ ≤ 1) ∧
-      ∀ x ∈ F, ∃ f ∈ S, ‖x‖ ≤ (1 + ε) * |f x| := by
-  classical
-  by_cases hsub : Subsingleton F
-  · refine ⟨{0}, by simp, fun x hx ↦ ⟨0, Finset.mem_singleton_self 0, ?_⟩⟩
-    have hx0 : (⟨x, hx⟩ : F) = 0 := Subsingleton.elim _ _
-    have hx' : x = 0 := congrArg Subtype.val hx0
-    simp [hx']
-  · rw [not_subsingleton_iff_nontrivial] at hsub
-    set δ : ℝ := ε / (2 * (1 + ε))
-    have hδ : 0 < δ := by positivity
-    have hK : IsCompact (Metric.sphere (0 : F) 1) := isCompact_sphere (0 : F) 1
-    have hK_ne : (Metric.sphere (0 : F) 1).Nonempty := by
-      obtain ⟨u, hu⟩ := exists_ne (0 : F)
-      refine ⟨‖u‖⁻¹ • u, ?_⟩
-      rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_eq_abs,
-        abs_of_pos (inv_pos.mpr (norm_pos_iff.mpr hu)),
-        inv_mul_cancel₀ (norm_ne_zero_iff.mpr hu)]
-    have hdual : ∀ u : Metric.sphere (0 : F) 1, ∃ g : StrongDual ℝ X,
-        ‖g‖ = 1 ∧ g (u.1 : X) = 1 := by
-      intro u
-      have hunorm : ‖(u.1 : X)‖ = 1 := mem_sphere_zero_iff_norm.mp u.2
-      obtain ⟨g, hg1, hg2⟩ := exists_dual_vector ℝ (u.1 : X) (by simp [hunorm])
-      exact ⟨g, hg1, by simp [hg2, hunorm]⟩
-    choose g hg1 hg2 using hdual
-    obtain ⟨T, hcov⟩ := hK.elim_finite_subcover
-      (fun u : Metric.sphere (0 : F) 1 ↦ Metric.ball u.1 δ)
-      (fun _ ↦ Metric.isOpen_ball)
-      (fun u hu ↦ Set.mem_iUnion_of_mem ⟨u, hu⟩ (Metric.mem_ball_self hδ))
-    have hT_ne : T.Nonempty := by
-      obtain ⟨u₀, hu₀⟩ := hK_ne
-      rcases Set.mem_iUnion₂.mp (hcov hu₀) with ⟨u, huT, _⟩
-      exact ⟨u, huT⟩
-    refine ⟨T.image g, ?_, ?_⟩
-    · intro f hf
-      obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp hf
-      exact (hg1 u).le
-    · intro x hx
-      by_cases hx0 : x = 0
-      · obtain ⟨u₀, hu₀T⟩ := hT_ne
-        refine ⟨g u₀, Finset.mem_image_of_mem g hu₀T, ?_⟩
-        simp [hx0]
-      · set v : F := ‖x‖⁻¹ • ⟨x, hx⟩
-        have hv_mem : v ∈ Metric.sphere (0 : F) 1 := by
-          rw [mem_sphere_zero_iff_norm]
-          change ‖‖x‖⁻¹ • x‖ = 1
-          rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr (norm_pos_iff.mpr hx0)),
-            inv_mul_cancel₀ (norm_ne_zero_iff.mpr hx0)]
-        rcases Set.mem_iUnion₂.mp (hcov hv_mem) with ⟨u, huT, hvu⟩
-        have hgu1 : ‖g u‖ = 1 := hg1 u
-        have hgu2 : g u (u.1 : X) = 1 := hg2 u
-        have hdist : ‖(v : X) - (u.1 : X)‖ < δ := by
-          simpa [dist_eq_norm] using Metric.mem_ball.mp hvu
-        have hdiff : |g u (v : X) - 1| ≤ δ := by
-          have h1 : g u (v : X) - 1 = g u ((v : X) - (u.1 : X)) := by
-            rw [map_sub, hgu2]
-          rw [h1]
-          calc
-            |g u ((v : X) - (u.1 : X))| = ‖g u ((v : X) - (u.1 : X))‖ := (Real.norm_eq_abs _).symm
-            _ ≤ ‖g u‖ * ‖(v : X) - (u.1 : X)‖ := (g u).le_opNorm _
-            _ = ‖(v : X) - (u.1 : X)‖ := by rw [hgu1, one_mul]
-            _ ≤ δ := hdist.le
-        have hv_abs : 1 - δ ≤ |g u (v : X)| := by
-          have hlow := (abs_le.mp hdiff).1
-          by_cases hpos' : 0 ≤ g u (v : X)
-          · rw [abs_of_nonneg hpos']; linarith
-          · push Not at hpos'; rw [abs_of_neg hpos']; linarith
-        have hv_eval : |g u (v : X)| = ‖x‖⁻¹ * |g u x| := by
-          have hcoe : (v : X) = ‖x‖⁻¹ • x := rfl
-          rw [hcoe, map_smul, smul_eq_mul, abs_mul,
-            abs_of_pos (inv_pos.mpr (norm_pos_iff.mpr hx0))]
-        have hstep1 : (1 - δ) * ‖x‖ ≤ |g u x| := by
-          rw [hv_eval] at hv_abs
-          have hpos : 0 < ‖x‖ := norm_pos_iff.mpr hx0
-          have hmul := mul_le_mul_of_nonneg_left hv_abs hpos.le
-          rwa [← mul_assoc, mul_inv_cancel₀ hpos.ne', one_mul, mul_comm] at hmul
-        have halg : 1 ≤ (1 + ε) * (1 - δ) := by
-          dsimp [δ]
-          have h1e : (0 : ℝ) < 1 + ε := by linarith
-          field_simp [h1e.ne']
-          linarith
-        refine ⟨g u, Finset.mem_image_of_mem g huT, ?_⟩
-        calc
-          ‖x‖ = 1 * ‖x‖ := (one_mul _).symm
-          _ ≤ ((1 + ε) * (1 - δ)) * ‖x‖ := mul_le_mul_of_nonneg_right halg (norm_nonneg x)
-          _ = (1 + ε) * ((1 - δ) * ‖x‖) := by ring
-          _ ≤ (1 + ε) * |g u x| := mul_le_mul_of_nonneg_left hstep1 (by linarith)
 
 /-- Kernel step in infinite dimensions: given any finite-dimensional subspace `F` of an
 infinite-dimensional real normed space `X` and `ε > 0`, there exists a unit vector `y ∈ X` such
@@ -140,11 +51,12 @@ private lemma exists_norm_one_forall_le_mul_norm_add_smul
     {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] (hX : ¬ FiniteDimensional ℝ X)
     (F : Submodule ℝ X) [FiniteDimensional ℝ F] {ε : ℝ} (hε : 0 < ε) :
     ∃ y : X, ‖y‖ = 1 ∧ ∀ x ∈ F, ∀ t : ℝ, ‖x‖ ≤ (1 + ε) * ‖x + t • y‖ := by
-  obtain ⟨S, hS_norm, hS_net⟩ := exists_finset_dual_norming F hε
+  obtain ⟨S, hS_norm, hS_net⟩ :=
+    Submodule.exists_finset_strongDual_norming F (by linarith : (1 : ℝ) < 1 + ε)
   let Φ : X →ₗ[ℝ] (S → ℝ) :=
-    { toFun := fun x f ↦ f.1 x
-      map_add' := fun x y ↦ by ext f; exact map_add f.1 x y
-      map_smul' := fun c x ↦ by ext f; exact map_smul f.1 c x }
+    { toFun := fun x f ↦ f.val x
+      map_add' := fun x y ↦ by ext f; exact map_add f.val x y
+      map_smul' := fun c x ↦ by ext f; exact map_smul f.val c x }
   have hker_ne : LinearMap.ker Φ ≠ ⊥ := by
     intro hbot
     exact hX (FiniteDimensional.of_injective Φ (LinearMap.ker_eq_bot.mp hbot))
@@ -159,9 +71,8 @@ private lemma exists_norm_one_forall_le_mul_norm_add_smul
     have hfeq : f (x + t • (‖z‖⁻¹ • z)) = f x := by
       rw [map_add, map_smul, hfy, smul_zero, add_zero]
     calc
-      ‖x‖ ≤ (1 + ε) * |f x| := hfx
-      _ = (1 + ε) * |f (x + t • (‖z‖⁻¹ • z))| := by rw [hfeq]
-      _ = (1 + ε) * ‖f (x + t • (‖z‖⁻¹ • z))‖ := by rw [Real.norm_eq_abs]
+      ‖x‖ ≤ (1 + ε) * ‖f x‖ := hfx
+      _ = (1 + ε) * ‖f (x + t • (‖z‖⁻¹ • z))‖ := by rw [hfeq]
       _ ≤ (1 + ε) * (‖f‖ * ‖x + t • (‖z‖⁻¹ • z)‖) :=
         mul_le_mul_of_nonneg_left (f.le_opNorm _) (by linarith)
       _ ≤ (1 + ε) * (1 * ‖x + t • (‖z‖⁻¹ • z)‖) :=
@@ -286,7 +197,7 @@ private lemma exists_mazur_sequence
       · rintro ⟨j, hjk, rfl⟩
         exact ⟨⟨j, Nat.lt_succ_of_le hjk⟩, hst_eq k j hjk⟩
       · rintro ⟨i, rfl⟩
-        exact ⟨i.1, Nat.le_of_lt_succ i.2, (hst_eq k i.1 (Nat.le_of_lt_succ i.2)).symm⟩
+        exact ⟨i.val, Nat.le_of_lt_succ i.isLt, (hst_eq k i.val (Nat.le_of_lt_succ i.isLt)).symm⟩
     rw [hrange] at hx
     simpa only [e, hst_last k] using hyOf_bound k (st k) x hx t
   have hprod_step : ∀ {m n : ℕ} (hmn : m ≤ n) (a : ℕ → ℝ),
@@ -402,7 +313,7 @@ theorem exists_schauderBasis_subspace_of_not_finiteDimensional
     rw [_root_.mem_closure_iff]
     intro U hU hyU
     obtain ⟨V, hV, rfl⟩ := isOpen_induced_iff.mp hU
-    have hyV : (y : X) ∈ closure (F₀ : Set X) := y.2
+    have hyV : (y : X) ∈ closure (F₀ : Set X) := y.property
     obtain ⟨w, hwV, hwF⟩ := _root_.mem_closure_iff.mp hyV V hV hyU
     exact ⟨⟨w, Submodule.le_topologicalClosure F₀ hwF⟩, hwV, ⟨⟨w, hwF⟩, rfl⟩⟩
   let e₀ : ℕ → F₀ := fun i ↦ ⟨e i, Submodule.subset_span (Set.mem_range_self i)⟩
@@ -432,7 +343,7 @@ theorem exists_schauderBasis_subspace_of_not_finiteDimensional
     exact Finset.sum_subset hsub fun i _ hi ↦ by
       rw [Finsupp.notMem_support_iff.mp hi, zero_smul]
   let P_lin (m : ℕ) : F₀ →ₗ[ℝ] Y :=
-    ∑ i ∈ Finset.range m, ((Finsupp.lapply i).comp B.repr.toLinearMap).smulRight (ι (e₀ i))
+    ∑ i ∈ Finset.range m, (B.coord i).smulRight (ι (e₀ i))
   have hP_lin_apply (m : ℕ) (z : F₀) :
       P_lin m z = ∑ i ∈ Finset.range m, B.repr z i • ι (e₀ i) := by
     simp [P_lin]
@@ -453,13 +364,13 @@ theorem exists_schauderBasis_subspace_of_not_finiteDimensional
       change ‖((P_lin (k + 1) z : Y) : X)‖ ≤ 2 * ‖((ι z : Y) : X)‖
       rw [hcoe1, hcoe2]
       exact h_mon (le_max_left k _) (fun i ↦ B.repr z i)
-  let φ_lin (m : ℕ) : F₀ →ₗ[ℝ] ℝ := (Finsupp.lapply m).comp B.repr.toLinearMap
+  let φ_lin (m : ℕ) : F₀ →ₗ[ℝ] ℝ := B.coord m
   have hφ_lin_norm (m : ℕ) (z : F₀) : ‖φ_lin m z‖ ≤ 4 * ‖ι z‖ := by
     have hdiff : ((P_lin (m + 1) z - P_lin m z : Y) : X) = B.repr z m • e m := by
       rw [Submodule.coe_sub, hP_lin_apply, hP_lin_apply]
       simp [ι, e₀, Finset.sum_range_succ]
     calc
-      ‖φ_lin m z‖ = |B.repr z m| := Real.norm_eq_abs _
+      ‖φ_lin m z‖ = |B.repr z m| := by simp [φ_lin]
       _ = |B.repr z m| * ‖e m‖ := by rw [he_norm m, mul_one]
       _ = ‖B.repr z m • e m‖ := (norm_smul (B.repr z m) (e m)).symm
       _ = ‖((P_lin (m + 1) z - P_lin m z : Y) : X)‖ := by rw [hdiff]
@@ -561,10 +472,10 @@ theorem exists_isBasicSequence_of_not_finiteDimensional
       apply Submodule.topologicalClosure_mono
       rw [Submodule.span_le]
       rintro _ ⟨i, rfl⟩
-      exact (sb i).2
+      exact (sb i).property
     · intro y hy
       have htend : Tendsto (fun n ↦ ((sb.proj n ⟨y, hy⟩ : Y) : X)) atTop (𝓝 y) :=
-        (continuous_subtype_val.tendsto ⟨y, hy⟩).comp (sb.tendsto_proj ⟨y, hy⟩)
+        (continuous_subtypeVal.tendsto ⟨y, hy⟩).comp (sb.tendsto_proj ⟨y, hy⟩)
       refine (Submodule.span ℝ (Set.range b)).isClosed_topologicalClosure.mem_of_tendsto
         htend (Eventually.of_forall fun n ↦ ?_)
       apply Submodule.le_topologicalClosure
@@ -593,27 +504,8 @@ theorem exists_isBasicSequence_of_not_finiteDimensional
 
 /-- The real Hilbert sequence space `ℓ²(ℕ, ℝ)` is infinite-dimensional. -/
 theorem not_finiteDimensional_lp_two :
-    ¬ FiniteDimensional ℝ (lp (fun _ : ℕ ↦ ℝ) 2) := by
-  intro hfin
-  let u : ℕ → lp (fun _ : ℕ ↦ ℝ) 2 := fun n ↦ lp.single 2 n 1
-  have hu_mem (n : ℕ) : u n ∈ Metric.closedBall (0 : lp (fun _ : ℕ ↦ ℝ) 2) 1 := by
-    rw [mem_closedBall_zero_iff, lp.norm_single (by norm_num : (0 : ℝ≥0∞) < 2)]
-    norm_num
-  have hcomp : IsCompact (Metric.closedBall (0 : lp (fun _ : ℕ ↦ ℝ) 2) 1) :=
-    isCompact_closedBall _ _
-  obtain ⟨_, -, φ, hφ_mono, hφ_tendsto⟩ := hcomp.isSeqCompact hu_mem
-  obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.mp hφ_tendsto.cauchySeq (1 / 2) (by norm_num)
-  have hlt : φ N < φ (N + 1) := hφ_mono (Nat.lt_succ_self N)
-  have hdist_lt : dist (u (φ N)) (u (φ (N + 1))) < 1 / 2 :=
-    hN N le_rfl (N + 1) (Nat.le_succ N)
-  have hcoord : (u (φ N) - u (φ (N + 1))) (φ N) = 1 := by
-    simp [u, lp.single_apply, hlt.ne]
-  have hdist_ge : (1 : ℝ) ≤ dist (u (φ N)) (u (φ (N + 1))) := by
-    rw [dist_eq_norm]
-    calc
-      (1 : ℝ) = ‖(u (φ N) - u (φ (N + 1))) (φ N)‖ := by rw [hcoord, Real.norm_eq_abs, abs_one]
-      _ ≤ ‖u (φ N) - u (φ (N + 1))‖ := lp.norm_apply_le_norm (by norm_num) _ _
-  linarith
+    ¬ FiniteDimensional ℝ (lp (fun _ : ℕ ↦ ℝ) 2) :=
+  lp.not_finite
 
 /-- Concrete non-degenerate witness of Mazur's basic sequence theorem on `ℓ²(ℕ, ℝ)`. -/
 theorem exists_schauderBasis_subspace_lp_two :
@@ -621,7 +513,7 @@ theorem exists_schauderBasis_subspace_lp_two :
       IsClosed (Y : Set (lp (fun _ : ℕ ↦ ℝ) 2)) ∧ 1 ≤ C ∧
       (∀ i : ℕ, ‖(sb i : lp (fun _ : ℕ ↦ ℝ) 2)‖ = 1) ∧
       (∀ (i : ℕ) (y : Y), ‖sb.coord i y‖ ≤ C * ‖y‖) :=
-  exists_schauderBasis_subspace_of_not_finiteDimensional not_finiteDimensional_lp_two
+  exists_schauderBasis_subspace_of_not_finiteDimensional lp.not_finite
 
 end MazurBasicSequence
 

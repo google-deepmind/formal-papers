@@ -36,6 +36,11 @@ coning / ball-from-sphere gluing on Mathlib's `Topology.RelCWComplex` and `Topol
    Regular `[0, 1]` (`unitIntervalCWComplex`, `isRegular_unitInterval`), non-regular `S^{n+1}`
    (`hasCellClosureProperty_sphereCWComplex_not_isRegular`), and a finite 2-complex failing
    `HasCellClosureProperty` (`exists_nontrivial_not_hasCellClosureProperty`).
+
+## References
+
+* Huanchen Bao, Xuhua He, *Product structure and regularity theorem for totally nonnegative flag
+  varieties*, arXiv:2203.02137 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -198,15 +203,15 @@ def euclideanSphereHomeomorphSphere (n : ℕ) :
 @[simp, grind =] theorem coe_euclideanClosedBallHomeomorphClosedBall_apply (n : ℕ)
     (x : closedBall (0 : EuclideanSpace ℝ (Fin n)) 1) :
     (euclideanClosedBallHomeomorphClosedBall n x : Fin n → ℝ) =
-      (EuclideanSpace.equiv (Fin n) ℝ).unitBallHomeomorph x.1 := by rfl
+      (EuclideanSpace.equiv (Fin n) ℝ).unitBallHomeomorph x.val := by rfl
 @[simp, grind =] theorem coe_euclideanBallHomeomorphBall_apply (n : ℕ)
     (x : ball (0 : EuclideanSpace ℝ (Fin n)) 1) :
     (euclideanBallHomeomorphBall n x : Fin n → ℝ) =
-      (EuclideanSpace.equiv (Fin n) ℝ).unitBallHomeomorph x.1 := by rfl
+      (EuclideanSpace.equiv (Fin n) ℝ).unitBallHomeomorph x.val := by rfl
 @[simp, grind =] theorem coe_euclideanSphereHomeomorphSphere_apply (n : ℕ)
     (x : sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :
     (euclideanSphereHomeomorphSphere n x : Fin n → ℝ) =
-      (EuclideanSpace.equiv (Fin n) ℝ).unitBallHomeomorph x.1 := by rfl
+      (EuclideanSpace.equiv (Fin n) ℝ).unitBallHomeomorph x.val := by rfl
 
 variable {X : Type*} [TopologicalSpace X] {C D : Set X} [RelCWComplex C D]
 
@@ -236,25 +241,25 @@ def closedCellHomeomorph (n : ℕ) (i : cell C n) :
   congrArg Subtype.val ((closedCellHomeomorph (C := C) n i).apply_symm_apply x)
 @[simp] theorem closedCellHomeomorph_symm_apply_map (n : ℕ) (i : cell C n)
     (y : closedBall (0 : Fin n → ℝ) 1) :
-    (closedCellHomeomorph (C := C) n i).symm ⟨map n i y, ⟨y.1, y.2, rfl⟩⟩ = y :=
+    (closedCellHomeomorph (C := C) n i).symm ⟨map n i y, ⟨y.val, y.property, rfl⟩⟩ = y :=
   (closedCellHomeomorph (C := C) n i).symm_apply_apply y
 @[grind =] theorem closedCellHomeomorph_mem_openCell_iff (n : ℕ) (i : cell C n)
     (y : closedBall (0 : Fin n → ℝ) 1) :
     (closedCellHomeomorph (C := C) n i y : X) ∈ openCell (C := C) n i ↔
       (y : Fin n → ℝ) ∈ ball 0 1 :=
-  ⟨fun ⟨_, hz, hzy⟩ ↦ injOn_map_closedBall n i (ball_subset_closedBall hz) y.2 hzy ▸ hz,
-    fun hy ↦ ⟨y.1, hy, rfl⟩⟩
+  ⟨fun ⟨_, hz, hzy⟩ ↦ injOn_map_closedBall n i (ball_subset_closedBall hz) y.property hzy ▸ hz,
+    fun hy ↦ ⟨y.val, hy, rfl⟩⟩
 @[grind =] theorem closedCellHomeomorph_mem_cellFrontier_iff (n : ℕ) (i : cell C n)
     (y : closedBall (0 : Fin n → ℝ) 1) :
     (closedCellHomeomorph (C := C) n i y : X) ∈ cellFrontier (C := C) n i ↔
       (y : Fin n → ℝ) ∈ sphere 0 1 :=
-  ⟨fun ⟨_, hz, hzy⟩ ↦ injOn_map_closedBall n i (sphere_subset_closedBall hz) y.2 hzy ▸ hz,
-    fun hy ↦ ⟨y.1, hy, rfl⟩⟩
+  ⟨fun ⟨_, hz, hzy⟩ ↦ injOn_map_closedBall n i (sphere_subset_closedBall hz) y.property hzy ▸ hz,
+    fun hy ↦ ⟨y.val, hy, rfl⟩⟩
 
 /-- On `ball 0 1`, `closedCellHomeomorph` agrees with `TauCeti.openCellHomeomorph`. -/
 theorem closedCellHomeomorph_eq_openCellHomeomorph (n : ℕ) (i : cell C n)
     (y : ball (0 : Fin n → ℝ) 1) :
-    (closedCellHomeomorph (C := C) n i ⟨y.1, ball_subset_closedBall y.2⟩ : X) =
+    (closedCellHomeomorph (C := C) n i ⟨y.val, ball_subset_closedBall y.property⟩ : X) =
       TauCeti.openCellHomeomorph n i y :=
   (TauCeti.openCellHomeomorph_apply n i y).symm
 
@@ -274,7 +279,7 @@ def cellFrontierHomeomorph (n : ℕ) (i : cell C n) :
 /-- On `sphere 0 1`, `closedCellHomeomorph` agrees with `cellFrontierHomeomorph`. -/
 theorem closedCellHomeomorph_eq_cellFrontierHomeomorph (n : ℕ) (i : cell C n)
     (y : sphere (0 : Fin n → ℝ) 1) :
-    (closedCellHomeomorph (C := C) n i ⟨y.1, sphere_subset_closedBall y.2⟩ : X) =
+    (closedCellHomeomorph (C := C) n i ⟨y.val, sphere_subset_closedBall y.property⟩ : X) =
       cellFrontierHomeomorph (C := C) n i y := by rfl
 
 /-- Euclidean closed-ball homeomorphism onto `closedCell n i`, sending `ball 0 1` to `openCell n i`
@@ -317,7 +322,7 @@ end Homeomorphisms
 instance Subcomplex.instIsRegular {X : Type*} [TopologicalSpace X] [T2Space X] {C D : Set X}
     [RelCWComplex C D] [RelCWComplex.IsRegular C] (E : Subcomplex C) :
     RelCWComplex.IsRegular (E : Set X) where
-  isEmbedding_restrict_map n i := RelCWComplex.IsRegular.isEmbedding_restrict_map (C := C) n i.1
+  isEmbedding_restrict_map n i := RelCWComplex.IsRegular.isEmbedding_restrict_map (C := C) n i.val
 
 /-- Transporting a relative CW complex along a closed embedding preserves and reflects
 regularity. -/
@@ -330,7 +335,7 @@ theorem isRegular_of_isClosedEmbedding_iff.{u} {X Y : Type u} [TopologicalSpace 
       (closedBall (0 : Fin n → ℝ) 1).domRestrict (@map Y _ C' D' (hf.relCWComplex hC hD) n i) =
         f ∘ (closedBall (0 : Fin n → ℝ) 1).domRestrict
           (map (C := C) n (hf.relCWComplexCellEquiv hC hD n i)) := by
-    ext y; exact congrFun (hf.coe_map_relCWComplex hC hD n i) y.1
+    ext y; exact congrFun (hf.coe_map_relCWComplex hC hD n i) y.val
   refine ⟨fun h ↦ ⟨fun n i ↦ ?_⟩, fun h ↦ ⟨fun n i ↦ ?_⟩⟩
   · let i' := (hf.relCWComplexCellEquiv hC hD n).symm i
     have hemb := h.isEmbedding_restrict_map n i'
@@ -487,13 +492,13 @@ variable {X : Type*} [TopologicalSpace X] [T2Space X] {C D : Set X} [RelCWComple
 
 /-- Order embedding of a subcomplex's face poset into `FacePoset C`. -/
 def Subcomplex.facePosetEmbedding (E : Subcomplex C) : FacePoset (E : Set X) ↪o FacePoset C where
-  toFun e := ⟨e.dim, e.index.1⟩
+  toFun e := ⟨e.dim, e.index.val⟩
   inj' e₁ e₂ h := by
     cases e₁; cases e₂; simp only [FacePoset.mk.injEq] at h
     obtain ⟨rfl, hi⟩ := h; exact congrArg _ (Subtype.ext (eq_of_heq hi))
   map_rel_iff' := Iff.rfl
 @[simp, grind =] theorem Subcomplex.facePosetEmbedding_apply (E : Subcomplex C)
-    (e : FacePoset (E : Set X)) : E.facePosetEmbedding e = ⟨e.dim, e.index.1⟩ := by rfl
+    (e : FacePoset (E : Set X)) : E.facePosetEmbedding e = ⟨e.dim, e.index.val⟩ := by rfl
 
 /-- The image of a subcomplex's face poset in `FacePoset C` is downward-closed. -/
 theorem Subcomplex.isLowerSet_range_facePosetEmbedding (E : Subcomplex C) :
@@ -501,7 +506,7 @@ theorem Subcomplex.isLowerSet_range_facePosetEmbedding (E : Subcomplex C) :
   rintro _ _ hle ⟨e, rfl⟩; rename_i e'
   have hsub : openCell (C := C) e'.dim e'.index ⊆ E :=
     ((openCell_subset_closedCell e'.dim e'.index).trans hle).trans
-      (E.closedCell_subset_of_mem e.index.2)
+      (E.closedCell_subset_of_mem e.index.property)
   have hmem : e'.index ∈ E.I e'.dim := by_contra fun hnot ↦
     let ⟨x, hx⟩ := openCell_nonempty (C := C) e'.dim e'.index
     (E.disjoint_openCell_subcomplex_of_notMem hnot).notMem_of_mem_left hx (hsub hx)
@@ -611,7 +616,7 @@ def closedCellSubcomplex [HasCellClosureProperty C] (e : FacePoset C) : Subcompl
   union' := by
     rw [empty_union]
     refine subset_antisymm (iUnion₂_subset fun m j ↦
-      (RelCWComplex.openCell_subset_closedCell m j.1).trans j.2) ?_
+      (RelCWComplex.openCell_subset_closedCell m j.val).trans j.property) ?_
     rw [closedCell_eq_iUnion_openCell]
     exact iUnion₂_subset fun e' he' ↦
       subset_iUnion_of_subset e'.dim (subset_iUnion_of_subset ⟨e'.index, he'⟩ Subset.rfl)
@@ -699,17 +704,17 @@ private lemma cellFrontier_subset_closure_diff_skeletonLT (k : ℕ) (i : cell C 
   let U : Set (sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) :=
     (fun u ↦ (φ u : X)) ⁻¹' (closure A)ᶜ
   have hU_open : IsOpen U :=
-    isClosed_closure.isOpen_compl.preimage (continuous_subtype_val.comp φ.continuous)
+    isClosed_closure.isOpen_compl.preimage (continuous_subtypeVal.comp φ.continuous)
   have hU_ne : U.Nonempty := ⟨φ.symm ⟨x, hxF⟩, by
     change (φ (φ.symm ⟨x, hxF⟩) : X) ∉ closure A; simpa using hxnot⟩
   obtain ⟨I, hI⟩ := CWComplex.cellFrontier_subset_finite_openCell (C := C) (k + 1) i
-  let idxFin : Finset (Σ m : Fin k, cell C m.1) := Finset.univ.sigma fun m : Fin k ↦ I m.1
-  let K : (Σ m : Fin k, cell C m.1) → Set (sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) :=
-    fun p ↦ (fun u ↦ (φ u : X)) ⁻¹' closedCell (C := C) p.1.1 p.2
+  let idxFin : Finset (Σ m : Fin k, cell C m.val) := Finset.univ.sigma fun m : Fin k ↦ I m.val
+  let K : (Σ m : Fin k, cell C m.val) → Set (sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) :=
+    fun p ↦ (fun u ↦ (φ u : X)) ⁻¹' closedCell (C := C) p.1.val p.2
   have hK_closed : ∀ p ∈ idxFin, IsClosed (K p) := fun p _ ↦
-    RelCWComplex.isClosed_closedCell.preimage (continuous_subtype_val.comp φ.continuous)
+    RelCWComplex.isClosed_closedCell.preimage (continuous_subtypeVal.comp φ.continuous)
   have hU_cov : U ⊆ ⋃ p ∈ idxFin, K p := fun u hu ↦ by
-    have huF : (φ u : X) ∈ F := (φ u).2
+    have huF : (φ u : X) ∈ F := (φ u).property
     have hu_sk : (φ u : X) ∈ (skeletonLT C (k : ℕ∞) : Set X) :=
       by_contra fun hnot ↦ hu (subset_closure ⟨huF, hnot⟩)
     obtain ⟨m, hm, j, hj, hxj⟩ := by simpa [mem_iUnion] using hI huF
@@ -730,10 +735,10 @@ private lemma cellFrontier_subset_closure_diff_skeletonLT (k : ℕ) (i : cell C 
       (E := EuclideanSpace ℝ (Fin k)) (F := EuclideanSpace ℝ (Fin k))
       (c.continuousOn.mono inter_subset_right) (c.injOn.mono inter_subset_right) rfl
   let ψ := closedCellHomeomorphEuclidean (C := C) m j
-  let incl : ↥W' → closedCell (C := C) m j := fun w ↦ ⟨(φ w.1 : X), hW_sub w.2.1⟩
+  let incl : ↥W' → closedCell (C := C) m j := fun w ↦ ⟨(φ w.val : X), hW_sub w.property.1⟩
   have hincl_emb : IsEmbedding incl := IsEmbedding.of_comp
-    ((continuous_subtype_val.comp (φ.continuous.comp continuous_subtype_val)).subtype_mk _)
-    continuous_subtype_val
+    ((continuous_subtypeVal.comp (φ.continuous.comp continuous_subtypeVal)).subtype_mk _)
+    continuous_subtypeVal
     ((IsEmbedding.subtypeVal (p := (· ∈ F))).comp (φ.isEmbedding.comp IsEmbedding.subtypeVal))
   have hle := hc_openEmb.finrank_le_of_isEmbedding
     (IsEmbedding.subtypeVal.comp (ψ.symm.isEmbedding.comp hincl_emb))
@@ -747,7 +752,7 @@ private lemma openCell_subset_cellFrontier_of_nonempty_inter (k : ℕ) (i : cell
   set F : Set X := cellFrontier (C := C) (k + 1) i
   let T : Set (openCell (C := C) k j) := Subtype.val ⁻¹' F
   have hT_ne : T.Nonempty := let ⟨x, hxo, hxF⟩ := hne; ⟨⟨x, hxo⟩, hxF⟩
-  have hT_closed : IsClosed T := RelCWComplex.isClosed_cellFrontier.preimage continuous_subtype_val
+  have hT_closed : IsClosed T := RelCWComplex.isClosed_cellFrontier.preimage continuous_subtypeVal
   have hT_open : IsOpen T := by
     let φ : sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1 ≃ₜ F :=
       cellFrontierHomeomorphEuclidean (C := C) (k + 1) i
@@ -765,10 +770,10 @@ private lemma openCell_subset_cellFrontier_of_nonempty_inter (k : ℕ) (i : cell
       else 0
     have hf_cont : ContinuousOn f V := by
       rw [continuousOn_iff_continuous_domRestrict]
-      exact (continuous_subtype_val.comp <| ψ.symm.continuous.comp <|
-        (continuous_subtype_val.comp (φ.continuous.comp continuous_subtype_val)).subtype_mk
-          fun v : ↥V ↦ v.2).congr fun v ↦ by
-        have hv : (φ v.1 : X) ∈ openCell (C := C) k j := v.2
+      exact (continuous_subtypeVal.comp <| ψ.symm.continuous.comp <|
+        (continuous_subtypeVal.comp (φ.continuous.comp continuous_subtypeVal)).subtype_mk
+          fun v : ↥V ↦ v.property).congr fun v ↦ by
+        have hv : (φ v.val : X) ∈ openCell (C := C) k j := v.property
         simp [f, dite_eq_left hv]
     have hf_inj : InjOn f V := fun u₁ hu₁ u₂ hu₂ heq ↦ by
       have h₁ : (φ u₁ : X) ∈ openCell (C := C) k j := hu₁
@@ -784,18 +789,18 @@ private lemma openCell_subset_cellFrontier_of_nonempty_inter (k : ℕ) (i : cell
         (ψ.symm z : EuclideanSpace ℝ (Fin k))) ⁻¹' (f '' V) := by
       ext z; simp only [T, mem_preimage, mem_image]
       refine ⟨fun hzF ↦ ?_, fun ⟨u, huV, huEq⟩ ↦ ?_⟩
-      · have hval : (φ (φ.symm ⟨z.1, hzF⟩) : X) = z.1 :=
-          congrArg Subtype.val (φ.apply_symm_apply ⟨z.1, hzF⟩)
-        have hmem : (φ (φ.symm ⟨z.1, hzF⟩) : X) ∈ openCell (C := C) k j := hval.symm ▸ z.2
-        refine ⟨φ.symm ⟨z.1, hzF⟩, hmem, ?_⟩
+      · have hval : (φ (φ.symm ⟨z.val, hzF⟩) : X) = z.val :=
+          congrArg Subtype.val (φ.apply_symm_apply ⟨z.val, hzF⟩)
+        have hmem : (φ (φ.symm ⟨z.val, hzF⟩) : X) ∈ openCell (C := C) k j := hval.symm ▸ z.property
+        refine ⟨φ.symm ⟨z.val, hzF⟩, hmem, ?_⟩
         simp only [f, dite_eq_left hmem]
         exact congrArg (fun p : openCell (C := C) k j ↦ (ψ.symm p : EuclideanSpace ℝ (Fin k)))
           (Subtype.ext hval)
       · have hu : (φ u : X) ∈ openCell (C := C) k j := huV
         simp only [f, dite_eq_left hu] at huEq
         exact congrArg (Subtype.val : openCell (C := C) k j → X)
-          (ψ.symm.injective (Subtype.ext huEq)) ▸ (φ u).2
-    rw [hT_eq]; exact himg_open.preimage (continuous_subtype_val.comp ψ.symm.continuous)
+          (ψ.symm.injective (Subtype.ext huEq)) ▸ (φ u).property
+    rw [hT_eq]; exact himg_open.preimage (continuous_subtypeVal.comp ψ.symm.continuous)
   have : ConnectedSpace (openCell (C := C) k j) :=
     have : ConnectedSpace (ball (0 : Fin k → ℝ) 1) := isConnected_iff_connectedSpace.mp
       ((convex_ball (0 : Fin k → ℝ) 1).isConnected (nonempty_ball.mpr zero_lt_one))
@@ -885,7 +890,7 @@ private def radialConeFunBetween (ψ : sphere (0 : E) 1 → sphere (0 : F) 1)
   exact if hx : (x : E) = 0 then ⟨0, mem_closedBall_self zero_le_one⟩ else
     ⟨‖(x : E)‖ • (ψ ⟨‖(x : E)‖⁻¹ • (x : E), norm_inv_smul_mem_sphere hx⟩ : F), by
       rw [mem_closedBall_zero_iff, norm_smul, Real.norm_eq_abs, abs_of_nonneg (norm_nonneg _),
-        norm_eq_of_mem_sphere, mul_one]; exact mem_closedBall_zero_iff.mp x.2⟩
+        norm_eq_of_mem_sphere, mul_one]; exact mem_closedBall_zero_iff.mp x.property⟩
 
 private lemma radialConeFunBetween_zero (ψ : sphere (0 : E) 1 → sphere (0 : F) 1)
     {x : closedBall (0 : E) 1} (hx : (x : E) = 0) : (radialConeFunBetween ψ x : F) = 0 := by
@@ -913,14 +918,14 @@ private lemma continuous_radialConeFunBetween {ψ : sphere (0 : E) 1 → sphere 
     have hcontOn : ContinuousOn (radialConeFunBetween ψ) U := by
       rw [continuousOn_iff_continuous_domRestrict]
       have hval : Continuous (fun y : U ↦ ((y : closedBall (0 : E) 1) : E)) :=
-        continuous_subtype_val.comp continuous_subtype_val
+        continuous_subtypeVal.comp continuous_subtypeVal
       have hdir : Continuous (fun y : U ↦
           (⟨‖((y : closedBall (0 : E) 1) : E)‖⁻¹ • ((y : closedBall (0 : E) 1) : E),
-            norm_inv_smul_mem_sphere y.2⟩ : sphere (0 : E) 1)) :=
-        ((hval.norm.inv₀ fun y ↦ norm_ne_zero_iff.mpr y.2).smul hval).subtype_mk _
-      exact ((hval.norm.smul (continuous_subtype_val.comp (hψ.comp hdir))).congr
-        fun y ↦ (radialConeFunBetween_ne_zero ψ y.2).symm).subtype_mk _
-    exact hcontOn.continuousAt ((isOpen_ne.preimage continuous_subtype_val).mem_nhds hx)
+            norm_inv_smul_mem_sphere y.property⟩ : sphere (0 : E) 1)) :=
+        ((hval.norm.inv₀ fun y ↦ norm_ne_zero_iff.mpr y.property).smul hval).subtype_mk _
+      exact ((hval.norm.smul (continuous_subtypeVal.comp (hψ.comp hdir))).congr
+        fun y ↦ (radialConeFunBetween_ne_zero ψ y.property).symm).subtype_mk _
+    exact hcontOn.continuousAt ((isOpen_ne.preimage continuous_subtypeVal).mem_nhds hx)
 
 private lemma radialConeFunBetween_left_inv (ψ : sphere (0 : E) 1 ≃ₜ sphere (0 : F) 1)
     (x : closedBall (0 : E) 1) : radialConeFunBetween ψ.symm (radialConeFunBetween ψ x) = x := by
@@ -968,11 +973,11 @@ def radialConeHomeomorphBetween (ψ : sphere (0 : E) 1 ≃ₜ sphere (0 : F) 1) 
 /-- On `sphere (0 : E) 1`, `radialConeHomeomorphBetween ψ` agrees with `ψ`. -/
 theorem radialConeHomeomorphBetween_of_mem_sphere (ψ : sphere (0 : E) 1 ≃ₜ sphere (0 : F) 1)
     (x : closedBall (0 : E) 1) (hx : (x : E) ∈ sphere 0 1) :
-    (radialConeHomeomorphBetween ψ x : F) = (ψ ⟨x.1, hx⟩ : F) := by
-  have hx0 : (x : E) ≠ 0 := ne_zero_of_mem_unit_sphere ⟨x.1, hx⟩
+    (radialConeHomeomorphBetween ψ x : F) = (ψ ⟨x.val, hx⟩ : F) := by
+  have hx0 : (x : E) ≠ 0 := ne_zero_of_mem_unit_sphere ⟨x.val, hx⟩
   have hnorm : ‖(x : E)‖ = 1 := mem_sphere_zero_iff_norm.mp hx
   have hu : (⟨‖(x : E)‖⁻¹ • (x : E), norm_inv_smul_mem_sphere hx0⟩ : sphere (0 : E) 1) =
-      ⟨x.1, hx⟩ := by ext; simp [hnorm]
+      ⟨x.val, hx⟩ := by ext; simp [hnorm]
   change (radialConeFunBetween ψ x : F) = _
   rw [radialConeFunBetween_ne_zero ψ hx0, hu, hnorm, one_smul]
 
@@ -993,9 +998,9 @@ def homeomorphClosedBallOfBijectiveOnBallAndSphere {E K : Type*} [NormedAddCommG
   have hbij : Bijective f := by
     refine ⟨fun x y hxy ↦ ?_, fun k ↦ ?_⟩
     · have hx : (x : E) ∈ sphere (0 : E) 1 ∨ (x : E) ∈ ball (0 : E) 1 :=
-        (lt_or_eq_of_le (mem_closedBall.mp x.2)).symm
+        (lt_or_eq_of_le (mem_closedBall.mp x.property)).symm
       have hy : (y : E) ∈ sphere (0 : E) 1 ∨ (y : E) ∈ ball (0 : E) 1 :=
-        (lt_or_eq_of_le (mem_closedBall.mp y.2)).symm
+        (lt_or_eq_of_le (mem_closedBall.mp y.property)).symm
       rcases hx with hx | hx <;> rcases hy with hy | hy
       · exact hsphere.injOn hx hy hxy
       · exact (hball.mapsTo hy (hxy ▸ hsphere.mapsTo hx)).elim
@@ -1019,13 +1024,13 @@ variable {E F K : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 private def boundaryHomeomorphOfBallHomeomorph {B : Set K} (h : closedBall (0 : E) 1 ≃ₜ K)
     (hB : ∀ x : closedBall (0 : E) 1, h x ∈ B ↔ (x : E) ∈ sphere 0 1) :
     sphere (0 : E) 1 ≃ₜ B where
-  toFun u := ⟨h ⟨u.1, sphere_subset_closedBall u.2⟩, (hB _).mpr u.2⟩
-  invFun b := ⟨(h.symm b.1 : E), (hB (h.symm b.1)).mp (by simp)⟩
+  toFun u := ⟨h ⟨u.val, sphere_subset_closedBall u.property⟩, (hB _).mpr u.property⟩
+  invFun b := ⟨(h.symm b.val : E), (hB (h.symm b.val)).mp (by simp)⟩
   left_inv _ := by ext; simp
   right_inv _ := by ext; simp
-  continuous_toFun := (h.continuous.comp (continuous_subtype_val.subtype_mk _)).subtype_mk _
+  continuous_toFun := (h.continuous.comp (continuous_subtypeVal.subtype_mk _)).subtype_mk _
   continuous_invFun :=
-    (continuous_subtype_val.comp (h.symm.continuous.comp continuous_subtype_val)).subtype_mk _
+    (continuous_subtypeVal.comp (h.symm.continuous.comp continuous_subtypeVal)).subtype_mk _
 
 /-- **Boundary-prescribed radial reparametrization**: if `h : closedBall (0 : E) 1 ≃ₜ K` sends
 `sphere 0 1` onto `B ⊆ K`, then *any* prescribed homeomorphism `eB : sphere (0 : F) 1 ≃ₜ B`
@@ -1040,11 +1045,11 @@ theorem extendSphereHomeomorphToClosedBall_of_mem_sphere {B : Set K}
     (h : closedBall (0 : E) 1 ≃ₜ K)
     (hB : ∀ x : closedBall (0 : E) 1, h x ∈ B ↔ (x : E) ∈ sphere 0 1)
     (eB : sphere (0 : F) 1 ≃ₜ B) (x : closedBall (0 : F) 1) (hx : (x : F) ∈ sphere 0 1) :
-    extendSphereHomeomorphToClosedBall h hB eB x = (eB ⟨x.1, hx⟩ : K) := by
+    extendSphereHomeomorphToClosedBall h hB eB x = (eB ⟨x.val, hx⟩ : K) := by
   change h (radialConeHomeomorphBetween
-    (eB.trans (boundaryHomeomorphOfBallHomeomorph h hB).symm) x) = (eB ⟨x.1, hx⟩ : K)
+    (eB.trans (boundaryHomeomorphOfBallHomeomorph h hB).symm) x) = (eB ⟨x.val, hx⟩ : K)
   have hsub : radialConeHomeomorphBetween
-      (eB.trans (boundaryHomeomorphOfBallHomeomorph h hB).symm) x = h.symm (eB ⟨x.1, hx⟩ : K) :=
+      (eB.trans (boundaryHomeomorphOfBallHomeomorph h hB).symm) x = h.symm (eB ⟨x.val, hx⟩ : K) :=
     Subtype.ext (radialConeHomeomorphBetween_of_mem_sphere _ x hx)
   rw [hsub, h.apply_symm_apply]
 
@@ -1060,8 +1065,8 @@ theorem extendSphereHomeomorphToClosedBall_mem_boundary_iff {B : Set K}
 private def coneToClosedBall {A : Type*} [TopologicalSpace A]
     (e : A ≃ₜ sphere (0 : E) 1) (p : unitInterval × A) : closedBall (0 : E) 1 :=
   ⟨(p.1 : ℝ) • (e p.2 : E), by
-    rw [mem_closedBall_zero_iff, norm_smul, Real.norm_eq_abs, abs_of_nonneg p.1.2.1,
-      norm_eq_of_mem_sphere, mul_one]; exact p.1.2.2⟩
+    rw [mem_closedBall_zero_iff, norm_smul, Real.norm_eq_abs, abs_of_nonneg p.1.property.1,
+      norm_eq_of_mem_sphere, mul_one]; exact p.1.property.2⟩
 
 /-- **Cone-over-sphere homeomorphism to closed ball**: a Hausdorff quotient
 `q : unitInterval × A → K` collapsing `{0} × A` to one point and injective elsewhere, with
@@ -1078,14 +1083,15 @@ def homeomorphClosedBallOfQuotientCone {A : Type*} [Nontrivial E]
     let ⟨v, hv⟩ := exists_ne (0 : E); ⟨‖v‖⁻¹ • v, norm_inv_smul_mem_sphere hv⟩
   let a₀ : A := e.symm ⟨hS_ne.some, hS_ne.some_mem⟩
   have hF_cont : Continuous (coneToClosedBall e) :=
-    ((continuous_subtype_val.comp continuous_fst).smul
-      (continuous_subtype_val.comp (e.continuous.comp continuous_snd))).subtype_mk _
+    ((continuous_subtypeVal.comp continuous_fst).smul
+      (continuous_subtypeVal.comp (e.continuous.comp continuous_snd))).subtype_mk _
   have hF_eq : ∀ p₁ p₂ : unitInterval × A,
       coneToClosedBall e p₁ = coneToClosedBall e p₂ ↔ (p₁.1 = 0 ∧ p₂.1 = 0) ∨ p₁ = p₂ := by
     rintro ⟨t₁, a₁⟩ ⟨t₂, a₂⟩; refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
     · have hval : (t₁ : ℝ) • (e a₁ : E) = (t₂ : ℝ) • (e a₂ : E) := congrArg Subtype.val h
       have ht : t₁ = t₂ := Subtype.ext <| by
-        simpa [norm_smul, Real.norm_eq_abs, abs_of_nonneg t₁.2.1, abs_of_nonneg t₂.2.1,
+        simpa [norm_smul, Real.norm_eq_abs, abs_of_nonneg t₁.property.1,
+          abs_of_nonneg t₂.property.1,
           norm_eq_of_mem_sphere] using congrArg norm hval
       subst ht; by_cases ht0 : (t₁ : ℝ) = 0
       · exact Or.inl ⟨Subtype.ext ht0, Subtype.ext ht0⟩
@@ -1096,7 +1102,7 @@ def homeomorphClosedBallOfQuotientCone {A : Type*} [Nontrivial E]
   have hF_surj : Surjective (coneToClosedBall e) := fun x ↦ by
     by_cases hx : (x : E) = 0
     · exact ⟨(0, a₀), Subtype.ext (by simp [coneToClosedBall, hx])⟩
-    · refine ⟨(⟨‖(x : E)‖, norm_nonneg _, mem_closedBall_zero_iff.mp x.2⟩,
+    · refine ⟨(⟨‖(x : E)‖, norm_nonneg _, mem_closedBall_zero_iff.mp x.property⟩,
         e.symm ⟨‖(x : E)‖⁻¹ • (x : E), norm_inv_smul_mem_sphere hx⟩), Subtype.ext ?_⟩
       simp [coneToClosedBall, smul_smul, mul_inv_cancel₀ (norm_ne_zero_iff.mpr hx)]
   have htoFun_q : ∀ p, coneToClosedBall e (hq_surj (q p)).choose = coneToClosedBall e p := fun p ↦
@@ -1266,7 +1272,7 @@ theorem hasCellClosureProperty_sphereCWComplex_not_isRegular (n : ℕ) :
     let e₀ : EuclideanSpace ℝ (Fin (n + 2)) := EuclideanSpace.single 0 1
     have he₀ : ‖e₀‖ = 1 := by simp [e₀]
     refine ⟨⟨e₀, by simpa [S] using he₀⟩, ⟨-e₀, by simpa [S] using he₀⟩, fun h ↦ ?_⟩
-    have hv := congrArg (fun p : S ↦ (p.1 : EuclideanSpace ℝ (Fin (n + 2))) 0) h
+    have hv := congrArg (fun p : S ↦ (p.val : EuclideanSpace ℝ (Fin (n + 2))) 0) h
     simp [e₀] at hv; norm_num at hv
   have hnotreg : ¬ CWComplex.IsRegular S := by
     rw [CWComplex.isRegular_iff_injOn_sphere]; intro hinj
@@ -1459,7 +1465,7 @@ theorem exists_nontrivial_not_hasCellClosureProperty :
   exact ⟨C, hCW,
     ⟨⟨((-1 : ℝ), 0, 0), mem_iUnion.mpr ⟨0, mem_iUnion.mpr ⟨false, 0, by simp, rfl⟩⟩⟩,
       ⟨((1 : ℝ), 0, 0), mem_iUnion.mpr ⟨0, mem_iUnion.mpr ⟨true, 0, by simp, rfl⟩⟩⟩,
-      fun h ↦ by have h1 := congrArg (fun p : C ↦ p.1.1) h; norm_num at h1⟩,
+      fun h ↦ by have h1 := congrArg (fun p : C ↦ p.val.1) h; norm_num at h1⟩,
     hnot_ccp, fun hreg ↦ hnot_ccp (@IsRegular.instHasCellClosureProperty _ _ _ _ hCW hreg)⟩
 
 end CWComplex

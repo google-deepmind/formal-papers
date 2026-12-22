@@ -40,6 +40,11 @@ formalized unconditionally under standard Lean axioms.
   `PaperLib.Module.omegaLength_pi_const`, `PaperLib.Module.omegaLength_pi_finset_compl_bot`,
   `PaperLib.Module.omegaLength_pi_univ_const`: finite product, coordinate-support, and
   uniform-power formulas.
+
+## References
+
+* Yang Xu, Haibin Kan, Guangyue Han, *A Galois Connection Approach to Wei-Type Duality
+  Theorems*, arXiv:2011.13599 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -91,7 +96,8 @@ theorem omegaCompositionLength_pos_iff (s : CompositionSeries (Submodule R M))
     0 < omegaCompositionLength s W ↔
       ∃ (j : Fin s.length) (i : ι), TauCeti.IsCompositionFactorAt s j (W i) := by
   rw [Nat.pos_iff_ne_zero, omegaCompositionLength_def, Nat.card_ne_zero]
-  exact ⟨fun h ↦ h.1.elim fun j ↦ ⟨j.1, j.2⟩, fun ⟨j, i, hij⟩ ↦ ⟨⟨⟨j, i, hij⟩⟩, inferInstance⟩⟩
+  exact ⟨fun h ↦ h.1.elim fun j ↦ ⟨j.val, j.property⟩, fun ⟨j, i, hij⟩ ↦ ⟨⟨⟨j, i, hij⟩⟩,
+    inferInstance⟩⟩
 
 /-- `omegaCompositionLength s W = 0` iff no step factor matches any `W i`. -/
 theorem omegaCompositionLength_eq_zero_iff (s : CompositionSeries (Submodule R M))
@@ -235,14 +241,16 @@ theorem omegaCompositionLength_take_eq_sum_ite (s : CompositionSeries (Submodule
     [DecidablePred fun j : Fin s.length ↦ ∃ i : ι, TauCeti.IsCompositionFactorAt s j (W i)] :
     omegaCompositionLength (s.take k) W =
       ∑ j : Fin (s.take k).length,
-        if ∃ i : ι, TauCeti.IsCompositionFactorAt s ⟨j.1, lt_of_lt_of_le j.2 (Fin.is_le k)⟩ (W i)
+        if ∃ i : ι, TauCeti.IsCompositionFactorAt s ⟨j.val,
+          lt_of_lt_of_le j.isLt (Fin.is_le k)⟩ (W i)
         then 1 else 0 := by
   classical
   rw [omegaCompositionLength_eq_sum_ite]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   have hfac :
       (∃ i : ι, TauCeti.IsCompositionFactorAt (s.take k) j (W i)) ↔
-        ∃ i : ι, TauCeti.IsCompositionFactorAt s ⟨j.1, lt_of_lt_of_le j.2 (Fin.is_le k)⟩ (W i) :=
+        ∃ i : ι, TauCeti.IsCompositionFactorAt s ⟨j.val,
+          lt_of_lt_of_le j.isLt (Fin.is_le k)⟩ (W i) :=
     exists_congr fun i ↦ TauCeti.isCompositionFactorAt_congr_of_eq rfl rfl
   simp [hfac]
 
@@ -608,38 +616,39 @@ private noncomputable def subquotientEquivImageComapMkQ
   let rQ : Submodule R q := r'.comap p'.mkQ
   let r : Submodule R M := rQ.map q.subtype
   let e1 : ↥r ≃ₗ[R] ↥rQ :=
-    { toFun := fun x ↦ ⟨⟨x.1, by rcases x.2 with ⟨y, _, hyx⟩; exact hyx ▸ y.2⟩,
-        by rcases x.2 with ⟨y, hy, hyx⟩; exact (Subtype.ext hyx : y = ⟨x.1, _⟩) ▸ hy⟩
-      invFun := fun y ↦ ⟨y.1.1, y.1, y.2, rfl⟩
+    { toFun := fun x ↦ ⟨⟨x.val, by rcases x.property with ⟨y, _, hyx⟩; exact hyx ▸ y.property⟩,
+        by rcases x.property with ⟨y, hy, hyx⟩; exact (Subtype.ext hyx : y = ⟨x.val, _⟩) ▸ hy⟩
+      invFun := fun y ↦ ⟨y.val.val, y.val, y.property, rfl⟩
       left_inv := fun ⟨_, _⟩ ↦ rfl
       right_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
-  have he1_val : ∀ x : ↥r, ((e1 x : ↥q) : M) = x.1 := fun _ ↦ rfl
+  have he1_val : ∀ x : ↥r, ((e1 x : ↥q) : M) = x.val := fun _ ↦ rfl
   have hcomap : (Submodule.comap r.subtype p).map e1.toLinearMap =
       Submodule.comap rQ.subtype p' := by
     ext ⟨y, hy⟩
-    simp only [Submodule.mem_map, Submodule.mem_comap, LinearEquiv.coe_coe,
+    simp only [Submodule.mem_map, Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
       Submodule.subtype_apply, p']
     constructor
     · rintro ⟨⟨z, hz⟩, hzp, hze⟩
-      have hval : (z : M) = y.1 := by
+      have hval : (z : M) = y.val := by
         have h1 : ((e1 ⟨z, hz⟩ : ↥q) : M) = (y : M) :=
           congrArg Subtype.val (congrArg Subtype.val hze)
         rwa [he1_val ⟨z, hz⟩] at h1
       rwa [← hval]
     · intro hyp
       have hyr : (y : M) ∈ r := ⟨y, hy, rfl⟩
-      refine ⟨⟨y.1, hyr⟩, hyp, ?_⟩
+      refine ⟨⟨y.val, hyr⟩, hyp, ?_⟩
       apply Subtype.ext
       apply Subtype.ext
-      exact he1_val ⟨y.1, hyr⟩
+      exact he1_val ⟨y.val, hyr⟩
   let e2 := Submodule.Quotient.equiv _ _ e1 hcomap
-  have hrQ_surj : Function.Surjective ((p'.mkQ.comp rQ.subtype).codRestrict r' fun y ↦ y.2) := by
+  have hrQ_surj : Function.Surjective ((p'.mkQ.comp rQ.subtype).codRestrict r' fun y ↦ y.property)
+    := by
     rintro ⟨z, hz⟩
     obtain ⟨y, rfl⟩ := p'.mkQ_surjective z
     exact ⟨⟨y, hz⟩, rfl⟩
-  have hker : LinearMap.ker ((p'.mkQ.comp rQ.subtype).codRestrict r' fun y ↦ y.2) =
+  have hker : LinearMap.ker ((p'.mkQ.comp rQ.subtype).codRestrict r' fun y ↦ y.property) =
       Submodule.comap rQ.subtype p' := by
     ext ⟨y, hy⟩
     rw [LinearMap.mem_ker, Submodule.mem_comap, Subtype.ext_iff]
@@ -670,7 +679,7 @@ theorem omegaLength_step_up [IsNoetherian R M] [IsArtinian R M]
     ∃ hk : k < u.length, ∃ i : ι, TauCeti.IsCompositionFactorAt u ⟨k, hk⟩ (W i)
   have hex : ∃ k, P k := by
     obtain ⟨j, i, hij⟩ := hpos
-    exact ⟨j.1, j.2, i, hij⟩
+    exact ⟨j.val, j.isLt, i, hij⟩
   let j₀ : ℕ := Nat.find hex
   have hj₀_spec : P j₀ := Nat.find_spec hex
   have hj₀_lt : j₀ < u.length := hj₀_spec.1
@@ -689,36 +698,36 @@ theorem omegaLength_step_up [IsNoetherian R M] [IsArtinian R M]
     simpa [p', Submodule.mem_comap] using hx
   have hrq : r ≤ q := by
     rintro x ⟨y, _, rfl⟩
-    exact y.2
+    exact y.property
   have htake : Submodule.omegaCompositionLength (u.take k₀) W = 1 := by
     rw [Submodule.omegaCompositionLength_take_eq_sum_ite]
     have hsplit : ∀ j : Fin (u.take k₀).length,
         (if ∃ i : ι, TauCeti.IsCompositionFactorAt u
-            ⟨j.1, lt_of_lt_of_le j.2 (Fin.is_le k₀)⟩ (W i) then 1 else 0) =
-          if j.1 = j₀ then 1 else 0 := by
+            ⟨j.val, lt_of_lt_of_le j.isLt (Fin.is_le k₀)⟩ (W i) then 1 else 0) =
+          if j.val = j₀ then 1 else 0 := by
       intro j
-      by_cases hj : j.1 = j₀
+      by_cases hj : j.val = j₀
       · have hposj : ∃ i : ι, TauCeti.IsCompositionFactorAt u
-            ⟨j.1, lt_of_lt_of_le j.2 (Fin.is_le k₀)⟩ (W i) := by
+            ⟨j.val, lt_of_lt_of_le j.isLt (Fin.is_le k₀)⟩ (W i) := by
           obtain ⟨_, i, hi⟩ := hj₀_spec
-          have heq : (⟨j.1, lt_of_lt_of_le j.2 (Fin.is_le k₀)⟩ : Fin u.length) =
+          have heq : (⟨j.val, lt_of_lt_of_le j.isLt (Fin.is_le k₀)⟩ : Fin u.length) =
               ⟨j₀, hj₀_lt⟩ := Fin.ext hj
           rw [heq]
           exact ⟨i, hi⟩
         exact (ite_eq_left_iff.mpr fun h ↦ absurd hposj h).trans
           (ite_eq_left_iff.mpr fun h ↦ absurd hj h).symm
-      · have hjlt : j.1 < j₀ := by
-          have hj_lt : j.1 < j₀ + 1 := j.2
+      · have hjlt : j.val < j₀ := by
+          have hj_lt : j.val < j₀ + 1 := j.isLt
           omega
         have hneg : ¬ ∃ i : ι, TauCeti.IsCompositionFactorAt u
-            ⟨j.1, lt_of_lt_of_le j.2 (Fin.is_le k₀)⟩ (W i) := by
+            ⟨j.val, lt_of_lt_of_le j.isLt (Fin.is_le k₀)⟩ (W i) := by
           rintro ⟨i, hi⟩
-          exact hmin j.1 hjlt ⟨lt_of_lt_of_le j.2 (Fin.is_le k₀), i, hi⟩
+          exact hmin j.val hjlt ⟨lt_of_lt_of_le j.isLt (Fin.is_le k₀), i, hi⟩
         exact (ite_eq_right_iff.mpr fun h ↦ absurd h hneg).trans
           (ite_eq_right_iff.mpr fun h ↦ absurd h hj).symm
     simp_rw [hsplit]
     have hcard :
-        Finset.card (Finset.univ.filter fun j : Fin (u.take k₀).length ↦ j.1 = j₀) = 1 := by
+        Finset.card (Finset.univ.filter fun j : Fin (u.take k₀).length ↦ j.val = j₀) = 1 := by
       have hj0mem : j₀ < (u.take k₀).length := Nat.lt_succ_self j₀
       rw [Finset.card_eq_one]
       refine ⟨⟨j₀, hj0mem⟩, Finset.ext fun j ↦ ?_⟩
@@ -777,7 +786,7 @@ theorem omegaLength_step_down_between [IsNoetherian R M] [IsArtinian R M]
     simpa [p', Submodule.mem_comap] using hx
   have hrq : r ≤ q := by
     rintro x ⟨y, _, rfl⟩
-    exact y.2
+    exact y.property
   have htake : Submodule.omegaCompositionLength (u.take j₁.castSucc) W + 1 =
       Submodule.omegaCompositionLength u W := by
     rw [Submodule.omegaCompositionLength_take_eq_sum_ite,
@@ -785,23 +794,23 @@ theorem omegaLength_step_down_between [IsNoetherian R M] [IsArtinian R M]
     have htake_sum :
         (∑ j : Fin (u.take j₁.castSucc).length,
           if ∃ i : ι, TauCeti.IsCompositionFactorAt u
-              ⟨j.1, lt_of_lt_of_le j.2 (Fin.is_le j₁.castSucc)⟩ (W i) then 1 else 0) =
+              ⟨j.val, lt_of_lt_of_le j.isLt (Fin.is_le j₁.castSucc)⟩ (W i) then 1 else 0) =
         ∑ j : Fin u.length,
           if j < j₁ ∧ ∃ i : ι, TauCeti.IsCompositionFactorAt u j (W i) then 1 else 0 := by
       rw [← Finset.card_filter, ← Finset.card_filter]
       refine Finset.card_bij
-        (fun j _ ↦ ⟨j.1, lt_of_lt_of_le j.2 (Fin.is_le j₁.castSucc)⟩) ?_ ?_ ?_
+        (fun j _ ↦ ⟨j.val, lt_of_lt_of_le j.isLt (Fin.is_le j₁.castSucc)⟩) ?_ ?_ ?_
       · intro j hj
         rw [Finset.mem_filter] at hj ⊢
         refine ⟨Finset.mem_univ _, ?_, hj.2⟩
-        exact j.2
+        exact j.isLt
       · intro a _ b _ hab
         ext
         exact congrArg (Fin.val : Fin u.length → ℕ) hab
       · intro j hj
         rw [Finset.mem_filter] at hj
-        have hjlt : j.1 < (u.take j₁.castSucc).length := hj.2.1
-        refine ⟨⟨j.1, hjlt⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj.2.2⟩, ?_⟩
+        have hjlt : j.val < (u.take j₁.castSucc).length := hj.2.1
+        refine ⟨⟨j.val, hjlt⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj.2.2⟩, ?_⟩
         ext; rfl
     rw [htake_sum]
     have hsplit :
@@ -932,7 +941,7 @@ private noncomputable def piComplBotLinearEquiv (E : Type*) {M : Type v}
     ↥(Submodule.pi I (fun _ ↦ (⊥ : Submodule R M))) ≃ₗ[R] ({e : E // e ∉ I} → M) := by
   classical
   refine
-    { toFun := fun α e ↦ α.1 e.1
+    { toFun := fun α e ↦ α.val e.val
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       invFun := fun β ↦
@@ -953,10 +962,10 @@ private noncomputable def piComplBotLinearEquiv (E : Type*) {M : Type v}
 private def piUnivLinearEquiv (E : Type*) {M : Type v} [AddCommGroup M] [Module R M]
     (p : E → Submodule R M) :
     ↥(Submodule.pi Set.univ p) ≃ₗ[R] (∀ e : E, ↥(p e)) where
-  toFun α e := ⟨α.1 e, α.2 e (Set.mem_univ e)⟩
+  toFun α e := ⟨α.val e, α.property e (Set.mem_univ e)⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  invFun β := ⟨fun e ↦ (β e).1, fun e _ ↦ (β e).2⟩
+  invFun β := ⟨fun e ↦ (β e).val, fun e _ ↦ (β e).property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 

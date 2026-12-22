@@ -28,6 +28,11 @@ interpretation constructors and positive and negative non-vacuity witnesses on o
 - `FirstOrder.Language.translateTerm`, `FirstOrder.Language.translateBoundedFormula`,
   `FirstOrder.Language.Interpretation.ofAtomic`, `FirstOrder.Language.Interpretation.ofGraph`:
   recursive term and bounded-formula translation and atomic and graph constructors.
+
+## References
+
+* J K Truss, *Interpreting the weak monadic second order theory of the ordered rationals*,
+  arXiv:2108.09790 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -60,7 +65,7 @@ structure Interpretation (L₁ : Language.{u₁, v₁}) (N : Type w₁) [L₁.St
   surjective_coord : Function.Surjective coord
   /-- Two domain tuples have the same `coord`-image iff they satisfy `equivFormula` in `M`. -/
   realize_equivFormula_iff : ∀ x y : {x : Fin dim → M // domainFormula.Realize x},
-    equivFormula.Realize (Sum.elim x.1 y.1) ↔ coord x = coord y
+    equivFormula.Realize (Sum.elim x.val y.val) ↔ coord x = coord y
   /-- Translation of partitioned `L₁`-formulas to partitioned `L₂[[A]]`-formulas. -/
   translateFormula : ∀ {m k : ℕ}, L₁.Formula (Fin m ⊕ Fin k) →
     L₂[[A]].Formula ((Fin m × Fin dim) ⊕ (Fin k × Fin dim))
@@ -70,8 +75,8 @@ structure Interpretation (L₁ : Language.{u₁, v₁}) (N : Type w₁) [L₁.St
     (x : Fin m → {v : Fin dim → M // domainFormula.Realize v})
     (y : Fin k → {v : Fin dim → M // domainFormula.Realize v}),
     (translateFormula φ).Realize
-      (Sum.elim (fun p : Fin m × Fin dim ↦ (x p.1).1 p.2)
-        (fun q : Fin k × Fin dim ↦ (y q.1).1 q.2)) ↔
+      (Sum.elim (fun p : Fin m × Fin dim ↦ (x p.1).val p.2)
+        (fun q : Fin k × Fin dim ↦ (y q.1).val q.2)) ↔
       φ.Realize (Sum.elim (fun i : Fin m ↦ coord (x i)) (fun j : Fin k ↦ coord (y j)))
 
 section InterpretationAPI
@@ -96,14 +101,14 @@ theorem Interpretation.translateUnaryFormula_def (I : Interpretation L₁ N L₂
 their `coord`-images. -/
 theorem Interpretation.realize_translateUnaryFormula_iff (I : Interpretation L₁ N L₂ M A) {n : ℕ}
     (φ : L₁.Formula (Fin n)) (x : Fin n → {v : Fin I.dim → M // I.domainFormula.Realize v}) :
-    (I.translateUnaryFormula φ).Realize (fun p : Fin n × Fin I.dim ↦ (x p.1).1 p.2) ↔
+    (I.translateUnaryFormula φ).Realize (fun p : Fin n × Fin I.dim ↦ (x p.1).val p.2) ↔
       φ.Realize (fun i : Fin n ↦ I.coord (x i)) := by
   simp only [Interpretation.translateUnaryFormula, Formula.realize_relabel]
-  rw [show (fun p : Fin n × Fin I.dim ↦ (x p.1).1 p.2) ∘
+  rw [show (fun p : Fin n × Fin I.dim ↦ (x p.1).val p.2) ∘
         Sum.elim id (fun q : Fin 0 × Fin I.dim ↦ Fin.elim0 q.1) =
-      Sum.elim (fun p : Fin n × Fin I.dim ↦ (x p.1).1 p.2)
+      Sum.elim (fun p : Fin n × Fin I.dim ↦ (x p.1).val p.2)
         (fun q : Fin 0 × Fin I.dim ↦ (Fin.elim0 q.1 :
-          {v : Fin I.dim → M // I.domainFormula.Realize v}).1 q.2) by
+          {v : Fin I.dim → M // I.domainFormula.Realize v}).val q.2) by
     ext (p | ⟨q, _⟩); · rfl
     exact Fin.elim0 q, I.realize_translateFormula_iff, Formula.realize_relabel]
   rfl
@@ -126,7 +131,7 @@ theorem Interpretation.realize_translateSentence_iff (I : Interpretation L₁ N 
   simp only [Sentence.Realize, Interpretation.translateSentence, Formula.realize_relabel]
   rw [show (default : Empty → M) ∘ (fun p : Fin 0 × Fin I.dim ↦ Fin.elim0 p.1) =
       fun p : Fin 0 × Fin I.dim ↦ (Fin.elim0 p.1 :
-        {v : Fin I.dim → M // I.domainFormula.Realize v}).1 p.2 by ext ⟨i, _⟩; exact Fin.elim0 i,
+        {v : Fin I.dim → M // I.domainFormula.Realize v}).val p.2 by ext ⟨i, _⟩; exact Fin.elim0 i,
     I.realize_translateUnaryFormula_iff, Formula.realize_relabel,
     show (fun i : Fin 0 ↦ I.coord (Fin.elim0 i)) ∘ Empty.elim = (default : Empty → N) by
       ext e; exact Empty.elim e]
@@ -153,7 +158,7 @@ theorem Interpretation.nonempty_domain (I : Interpretation L₁ N L₂ M A) [Non
 @[instance_reducible]
 def Interpretation.equivSetoid (I : Interpretation L₁ N L₂ M A) :
     Setoid {x : Fin I.dim → M // I.domainFormula.Realize x} where
-  r x y := I.equivFormula.Realize (Sum.elim x.1 y.1)
+  r x y := I.equivFormula.Realize (Sum.elim x.val y.val)
   iseqv := {
     refl x := (I.realize_equivFormula_iff x x).mpr rfl
     symm h := (I.realize_equivFormula_iff _ _).mpr ((I.realize_equivFormula_iff _ _).mp h).symm
@@ -511,15 +516,15 @@ variable {d : ℕ} (domainFormula : L₂[[A]].Formula (Fin d))
   (relFormula : ∀ {l : ℕ}, L₁.Relations l → L₂[[A]].Formula (Fin l × Fin d))
   (hsurj : Function.Surjective coord)
   (hequiv : ∀ x y : {x : Fin d → M // domainFormula.Realize x},
-    equivFormula.Realize (Sum.elim x.1 y.1) ↔ coord x = coord y)
+    equivFormula.Realize (Sum.elim x.val y.val) ↔ coord x = coord y)
   (hfun : ∀ {l : ℕ} (f : L₁.Functions l)
     (x : Fin l → {v : Fin d → M // domainFormula.Realize v})
     (y : {v : Fin d → M // domainFormula.Realize v}),
-    (funFormula f).Realize (Sum.elim (fun p : Fin l × Fin d ↦ (x p.1).1 p.2) y.1) ↔
+    (funFormula f).Realize (Sum.elim (fun p : Fin l × Fin d ↦ (x p.1).val p.2) y.val) ↔
       Structure.funMap f (fun i ↦ coord (x i)) = coord y)
   (hrel : ∀ {l : ℕ} (R : L₁.Relations l)
     (x : Fin l → {v : Fin d → M // domainFormula.Realize v}),
-    (relFormula R).Realize (fun p : Fin l × Fin d ↦ (x p.1).1 p.2) ↔
+    (relFormula R).Realize (fun p : Fin l × Fin d ↦ (x p.1).val p.2) ↔
       Structure.RelMap R (fun i ↦ coord (x i)))
 
 include hsurj hequiv hfun in
@@ -529,23 +534,24 @@ theorem realize_translateTerm_iff {γ : Type*} (t : L₁.Term γ)
     (x : γ → {v : Fin d → M // domainFormula.Realize v})
     (y : {v : Fin d → M // domainFormula.Realize v}) :
     (translateTerm domainFormula equivFormula funFormula t).Realize
-      (Sum.elim (fun p : γ × Fin d ↦ (x p.1).1 p.2) y.1) ↔
+      (Sum.elim (fun p : γ × Fin d ↦ (x p.1).val p.2) y.val) ↔
       t.realize (fun a ↦ coord (x a)) = coord y := by
   induction t generalizing y with
   | var i =>
     simp only [translateTerm_var, Formula.realize_relabel, Term.realize_var]
-    rw [show Sum.elim (fun p : γ × Fin d ↦ (x p.1).1 p.2) y.1 ∘
-          Sum.map (fun j : Fin d ↦ (i, j)) id = Sum.elim (x i).1 y.1 by ext (_ | _) <;> rfl, hequiv]
+    rw [show Sum.elim (fun p : γ × Fin d ↦ (x p.1).val p.2) y.val ∘
+          Sum.map (fun j : Fin d ↦ (i, j)) id =
+            Sum.elim (x i).val y.val by ext (_ | _) <;> rfl, hequiv]
   | @func l f ts ih =>
     simp only [translateTerm_func, Formula.realize_iExs, Formula.realize_inf, Formula.realize_iInf,
       Formula.realize_relabel, Term.realize_func]
     have hcomp1 (w : Fin l × Fin d → M) (r : Fin l) :
-        Sum.elim (Sum.elim (fun p : γ × Fin d ↦ (x p.1).1 p.2) y.1) w ∘
+        Sum.elim (Sum.elim (fun p : γ × Fin d ↦ (x p.1).val p.2) y.val) w ∘
           Sum.elim (Sum.inl ∘ Sum.inl) (fun j : Fin d ↦ Sum.inr (r, j)) =
-        Sum.elim (fun p : γ × Fin d ↦ (x p.1).1 p.2) (fun j ↦ w (r, j)) := by ext (_ | _) <;> rfl
+        Sum.elim (fun p : γ × Fin d ↦ (x p.1).val p.2) (fun j ↦ w (r, j)) := by ext (_ | _) <;> rfl
     have hcomp2 (w : Fin l × Fin d → M) :
-        Sum.elim (Sum.elim (fun p : γ × Fin d ↦ (x p.1).1 p.2) y.1) w ∘
-          Sum.elim Sum.inr (Sum.inl ∘ Sum.inr) = Sum.elim w y.1 := by ext (_ | _) <;> rfl
+        Sum.elim (Sum.elim (fun p : γ × Fin d ↦ (x p.1).val p.2) y.val) w ∘
+          Sum.elim Sum.inr (Sum.inl ∘ Sum.inr) = Sum.elim w y.val := by ext (_ | _) <;> rfl
     simp only [hcomp1, hcomp2]
     refine ⟨fun ⟨w, hw1, hw2⟩ ↦ ?_, fun h ↦ ?_⟩
     · let w' : Fin l → {v : Fin d → M // domainFormula.Realize v} :=
@@ -554,8 +560,8 @@ theorem realize_translateTerm_iff {γ : Type*} (t : L₁.Term γ)
         (ih r (w' r)).mp (hw1 r).2
       simpa only [hts] using (hfun f w' y).mp hw2
     · choose w' hw' using fun r : Fin l ↦ hsurj ((ts r).realize (fun a ↦ coord (x a)))
-      refine ⟨fun p : Fin l × Fin d ↦ (w' p.1).1 p.2,
-        fun r ↦ ⟨(w' r).2, (ih r (w' r)).mpr (hw' r).symm⟩, ?_⟩
+      refine ⟨fun p : Fin l × Fin d ↦ (w' p.1).val p.2,
+        fun r ↦ ⟨(w' r).property, (ih r (w' r)).mpr (hw' r).symm⟩, ?_⟩
       rw [hfun f w' y]; simpa only [hw'] using h
 
 include hsurj hequiv hfun hrel in
@@ -565,7 +571,7 @@ theorem realize_translateBoundedFormula_iff {α : Type*} {k : ℕ} (φ : L₁.Bo
     (x : α → {v : Fin d → M // domainFormula.Realize v})
     (xs : Fin k → {v : Fin d → M // domainFormula.Realize v}) :
     (translateBoundedFormula domainFormula equivFormula funFormula relFormula φ).Realize
-      (fun p : (α ⊕ Fin k) × Fin d ↦ (Sum.elim x xs p.1).1 p.2) ↔
+      (fun p : (α ⊕ Fin k) × Fin d ↦ (Sum.elim x xs p.1).val p.2) ↔
       φ.Realize (fun a ↦ coord (x a)) (fun i ↦ coord (xs i)) := by
   induction φ with
   | falsum => rfl
@@ -579,16 +585,17 @@ theorem realize_translateBoundedFormula_iff {α : Type*} {k : ℕ} (φ : L₁.Bo
     refine ⟨fun ⟨w, hw, ht₁, ht₂⟩ ↦ ((hterm t₁ ⟨w, hw⟩).mp ht₁).trans
       ((hterm t₂ ⟨w, hw⟩).mp ht₂).symm, fun h ↦ ?_⟩
     obtain ⟨u, hu⟩ := hsurj (t₁.realize (fun z ↦ coord (Sum.elim x xs z)))
-    exact ⟨u.1, u.2, (hterm t₁ u).mpr hu.symm, (hterm t₂ u).mpr (h.symm.trans hu.symm)⟩
+    exact ⟨u.val, u.property, (hterm t₁ u).mpr hu.symm, (hterm t₂ u).mpr (h.symm.trans hu.symm)⟩
   | @rel _ l R ts =>
     have hterm := realize_translateTerm_iff domainFormula equivFormula coord funFormula
       hsurj hequiv hfun (x := Sum.elim x xs)
     have hsum : Sum.elim (fun a ↦ coord (x a)) (fun i ↦ coord (xs i)) =
         fun z : α ⊕ Fin _ ↦ coord (Sum.elim x xs z) := by ext (_ | _) <;> rfl
     have hcomp (w : Fin l × Fin d → M) (r : Fin l) :
-        Sum.elim (fun p : (α ⊕ Fin _) × Fin d ↦ (Sum.elim x xs p.1).1 p.2) w ∘
+        Sum.elim (fun p : (α ⊕ Fin _) × Fin d ↦ (Sum.elim x xs p.1).val p.2) w ∘
           Sum.elim Sum.inl (fun j : Fin d ↦ Sum.inr (r, j)) =
-        Sum.elim (fun p : (α ⊕ Fin _) × Fin d ↦ (Sum.elim x xs p.1).1 p.2) (fun j ↦ w (r, j)) := by
+        Sum.elim (fun p : (α ⊕ Fin _) × Fin d ↦ (Sum.elim x xs p.1).val p.2) (fun j ↦ w (r,
+          j)) := by
       ext (_ | _) <;> rfl
     simp only [translateBoundedFormula_rel, Formula.realize_iExs, Formula.realize_inf,
       Formula.realize_iInf, Formula.realize_relabel, BoundedFormula.Realize, hsum, hcomp,
@@ -600,8 +607,8 @@ theorem realize_translateBoundedFormula_iff {α : Type*} {k : ℕ} (φ : L₁.Bo
         (hterm (ts r) (w' r)).mp (hw1 r).2
       simpa only [hts] using (hrel R w').mp hw2
     · choose w' hw' using fun r : Fin l ↦ hsurj ((ts r).realize (fun z ↦ coord (Sum.elim x xs z)))
-      refine ⟨fun p : Fin l × Fin d ↦ (w' p.1).1 p.2,
-        fun r ↦ ⟨(w' r).2, (hterm (ts r) (w' r)).mpr (hw' r).symm⟩, ?_⟩
+      refine ⟨fun p : Fin l × Fin d ↦ (w' p.1).val p.2,
+        fun r ↦ ⟨(w' r).property, (hterm (ts r) (w' r)).mpr (hw' r).symm⟩, ?_⟩
       rw [hrel R w']; simpa only [hw'] using h
   | imp φ₁ φ₂ ih₁ ih₂ =>
     simp only [translateBoundedFormula_imp, Formula.realize_imp, BoundedFormula.realize_imp,
@@ -616,7 +623,7 @@ theorem realize_translateBoundedFormula_iff {α : Type*} {k : ℕ} (φ : L₁.Bo
       ext i; exact Fin.lastCases (by simp) (fun _ ↦ by simp) i
     refine ⟨fun h z ↦ ?_, fun h w hw ↦ ?_⟩
     · obtain ⟨u, rfl⟩ := hsurj z
-      have hu := h u.1 u.2
+      have hu := h u.val u.property
       rwa [snocCoordVar_comp Subtype.val x xs u,
         ih (Fin.snoc (α := fun _ ↦ {v : Fin d → M // domainFormula.Realize v}) xs u),
         hsnoc u] at hu
@@ -633,15 +640,15 @@ theorem realize_ofAtomic_translateFormula_iff {m k : ℕ} (φ : L₁.Formula (Fi
     (y : Fin k → {v : Fin d → M // domainFormula.Realize v}) :
     ((translateBoundedFormula domainFormula equivFormula funFormula relFormula φ).relabel
       ofAtomicRelabel).Realize
-        (Sum.elim (fun p : Fin m × Fin d ↦ (x p.1).1 p.2)
-          (fun q : Fin k × Fin d ↦ (y q.1).1 q.2)) ↔
+        (Sum.elim (fun p : Fin m × Fin d ↦ (x p.1).val p.2)
+          (fun q : Fin k × Fin d ↦ (y q.1).val q.2)) ↔
       φ.Realize (Sum.elim (fun i : Fin m ↦ coord (x i)) (fun j : Fin k ↦ coord (y j))) := by
   simp only [Formula.realize_relabel]
   have hcomp :
-      (Sum.elim (fun p : Fin m × Fin d ↦ (x p.1).1 p.2)
-        (fun q : Fin k × Fin d ↦ (y q.1).1 q.2)) ∘ ofAtomicRelabel =
+      (Sum.elim (fun p : Fin m × Fin d ↦ (x p.1).val p.2)
+        (fun q : Fin k × Fin d ↦ (y q.1).val q.2)) ∘ ofAtomicRelabel =
       fun p : ((Fin m ⊕ Fin k) ⊕ Fin 0) × Fin d ↦
-        (Sum.elim (Sum.elim x y) Fin.elim0 p.1).1 p.2 := by
+        (Sum.elim (Sum.elim x y) Fin.elim0 p.1).val p.2 := by
     ext ⟨(_ | _) | z, _⟩; · rfl
     · rfl
     · exact Fin.elim0 z
@@ -674,17 +681,17 @@ noncomputable def Interpretation.ofAtomic (d : ℕ) (domainFormula : L₂[[A]].F
     (equivFormula : L₂[[A]].Formula (Fin d ⊕ Fin d))
     (coord : {x : Fin d → M // domainFormula.Realize x} → N) (hsurj : Function.Surjective coord)
     (hequiv : ∀ x y : {x : Fin d → M // domainFormula.Realize x},
-      equivFormula.Realize (Sum.elim x.1 y.1) ↔ coord x = coord y)
+      equivFormula.Realize (Sum.elim x.val y.val) ↔ coord x = coord y)
     (funFormula : ∀ {l : ℕ}, L₁.Functions l → L₂[[A]].Formula ((Fin l × Fin d) ⊕ Fin d))
     (hfun : ∀ {l : ℕ} (f : L₁.Functions l)
       (x : Fin l → {v : Fin d → M // domainFormula.Realize v})
       (y : {v : Fin d → M // domainFormula.Realize v}),
-      (funFormula f).Realize (Sum.elim (fun p : Fin l × Fin d ↦ (x p.1).1 p.2) y.1) ↔
+      (funFormula f).Realize (Sum.elim (fun p : Fin l × Fin d ↦ (x p.1).val p.2) y.val) ↔
         Structure.funMap f (fun i ↦ coord (x i)) = coord y)
     (relFormula : ∀ {l : ℕ}, L₁.Relations l → L₂[[A]].Formula (Fin l × Fin d))
     (hrel : ∀ {l : ℕ} (R : L₁.Relations l)
       (x : Fin l → {v : Fin d → M // domainFormula.Realize v}),
-      (relFormula R).Realize (fun p : Fin l × Fin d ↦ (x p.1).1 p.2) ↔
+      (relFormula R).Realize (fun p : Fin l × Fin d ↦ (x p.1).val p.2) ↔
         Structure.RelMap R (fun i ↦ coord (x i))) :
     Interpretation L₁ N L₂ M A where
   dim := d
@@ -704,17 +711,17 @@ variable (d : ℕ) (domainFormula : L₂[[A]].Formula (Fin d))
   (equivFormula : L₂[[A]].Formula (Fin d ⊕ Fin d))
   (coord : {x : Fin d → M // domainFormula.Realize x} → N) (hsurj : Function.Surjective coord)
   (hequiv : ∀ x y : {x : Fin d → M // domainFormula.Realize x},
-    equivFormula.Realize (Sum.elim x.1 y.1) ↔ coord x = coord y)
+    equivFormula.Realize (Sum.elim x.val y.val) ↔ coord x = coord y)
   (funFormula : ∀ {l : ℕ}, L₁.Functions l → L₂[[A]].Formula ((Fin l × Fin d) ⊕ Fin d))
   (hfun : ∀ {l : ℕ} (f : L₁.Functions l)
     (x : Fin l → {v : Fin d → M // domainFormula.Realize v})
     (y : {v : Fin d → M // domainFormula.Realize v}),
-    (funFormula f).Realize (Sum.elim (fun p : Fin l × Fin d ↦ (x p.1).1 p.2) y.1) ↔
+    (funFormula f).Realize (Sum.elim (fun p : Fin l × Fin d ↦ (x p.1).val p.2) y.val) ↔
       Structure.funMap f (fun i ↦ coord (x i)) = coord y)
   (relFormula : ∀ {l : ℕ}, L₁.Relations l → L₂[[A]].Formula (Fin l × Fin d))
   (hrel : ∀ {l : ℕ} (R : L₁.Relations l)
     (x : Fin l → {v : Fin d → M // domainFormula.Realize v}),
-    (relFormula R).Realize (fun p : Fin l × Fin d ↦ (x p.1).1 p.2) ↔
+    (relFormula R).Realize (fun p : Fin l × Fin d ↦ (x p.1).val p.2) ↔
       Structure.RelMap R (fun i ↦ coord (x i)))
 
 /-- The tuple dimension of `Interpretation.ofAtomic` is `d`. -/
@@ -767,16 +774,17 @@ theorem realize_ofGraphRelFormula_iff {d : ℕ} (domainFormula : L₂[[A]].Formu
     (coord : {x : Fin d → M // domainFormula.Realize x} → V)
     (adjFormula : L₂[[A]].Formula (Fin d ⊕ Fin d))
     (hadj : ∀ x y : {x : Fin d → M // domainFormula.Realize x},
-      adjFormula.Realize (Sum.elim x.1 y.1) ↔
+      adjFormula.Realize (Sum.elim x.val y.val) ↔
         Structure.RelMap Language.adj ![coord x, coord y])
     {l : ℕ} (R : Language.graph.Relations l)
     (x : Fin l → {v : Fin d → M // domainFormula.Realize v}) :
-    (ofGraphRelFormula adjFormula R).Realize (fun p : Fin l × Fin d ↦ (x p.1).1 p.2) ↔
+    (ofGraphRelFormula adjFormula R).Realize (fun p : Fin l × Fin d ↦ (x p.1).val p.2) ↔
       Structure.RelMap R (fun i ↦ coord (x i)) := by
   rcases R with _ | _
   simp only [ofGraphRelFormula_adj, Formula.realize_relabel]
-  have hcomp : (fun p : Fin 2 × Fin d ↦ (x p.1).1 p.2) ∘
-      Sum.elim (fun j : Fin d ↦ (0, j)) (fun j : Fin d ↦ (1, j)) = Sum.elim (x 0).1 (x 1).1 := by
+  have hcomp : (fun p : Fin 2 × Fin d ↦ (x p.1).val p.2) ∘
+      Sum.elim (fun j : Fin d ↦ (0, j)) (fun j : Fin d ↦ (1, j)) =
+        Sum.elim (x 0).val (x 1).val := by
     ext (_ | _) <;> rfl
   rw [hcomp, show (fun i : Fin 2 ↦ coord (x i)) = ![coord (x 0), coord (x 1)] from
     funext (Fin.forall_fin_two.mpr ⟨rfl, rfl⟩), hadj]
@@ -788,10 +796,10 @@ noncomputable def Interpretation.ofGraph (d : ℕ) (domainFormula : L₂[[A]].Fo
     (equivFormula : L₂[[A]].Formula (Fin d ⊕ Fin d))
     (coord : {x : Fin d → M // domainFormula.Realize x} → V) (hsurj : Function.Surjective coord)
     (hequiv : ∀ x y : {x : Fin d → M // domainFormula.Realize x},
-      equivFormula.Realize (Sum.elim x.1 y.1) ↔ coord x = coord y)
+      equivFormula.Realize (Sum.elim x.val y.val) ↔ coord x = coord y)
     (adjFormula : L₂[[A]].Formula (Fin d ⊕ Fin d))
     (hadj : ∀ x y : {x : Fin d → M // domainFormula.Realize x},
-      adjFormula.Realize (Sum.elim x.1 y.1) ↔
+      adjFormula.Realize (Sum.elim x.val y.val) ↔
         Structure.RelMap Language.adj ![coord x, coord y]) :
     Interpretation Language.graph V L₂ M A :=
   Interpretation.ofAtomic d domainFormula equivFormula coord hsurj hequiv
@@ -802,10 +810,10 @@ variable (d : ℕ) (domainFormula : L₂[[A]].Formula (Fin d))
   (equivFormula : L₂[[A]].Formula (Fin d ⊕ Fin d))
   (coord : {x : Fin d → M // domainFormula.Realize x} → V) (hsurj : Function.Surjective coord)
   (hequiv : ∀ x y : {x : Fin d → M // domainFormula.Realize x},
-    equivFormula.Realize (Sum.elim x.1 y.1) ↔ coord x = coord y)
+    equivFormula.Realize (Sum.elim x.val y.val) ↔ coord x = coord y)
   (adjFormula : L₂[[A]].Formula (Fin d ⊕ Fin d))
   (hadj : ∀ x y : {x : Fin d → M // domainFormula.Realize x},
-    adjFormula.Realize (Sum.elim x.1 y.1) ↔
+    adjFormula.Realize (Sum.elim x.val y.val) ↔
       Structure.RelMap Language.adj ![coord x, coord y])
 
 /-- Definitional unfolding of `Interpretation.ofGraph` in terms of `Interpretation.ofAtomic`. -/
@@ -868,13 +876,13 @@ noncomputable def finTwoNatInterpretation (A : Set ℕ) :
     ((Language.order.lhomWithConstants A).onFormula
       ((natZeroOrderFormula.relabel (fun _ ↦ Sum.inl (0 : Fin 1))).iff
         (natZeroOrderFormula.relabel (fun _ ↦ Sum.inr (0 : Fin 1)))))
-    (fun x ↦ if x.1 0 = 0 then 0 else 1)
+    (fun x ↦ if x.val 0 = 0 then 0 else 1)
     (fun ⟨b, hb⟩ ↦ ⟨⟨fun _ ↦ b, Formula.realize_top.mpr trivial⟩,
       by rcases b with _ | _ | _ <;> [rfl; rfl; omega]⟩)
     (fun x y ↦ by
       simp only [LHom.realize_onFormula, Formula.realize_iff, Formula.realize_relabel,
         realize_natZeroOrderFormula_iff]
-      by_cases hx : x.1 0 = 0 <;> by_cases hy : y.1 0 = 0 <;> simp [hx, hy])
+      by_cases hx : x.val 0 = 0 <;> by_cases hy : y.val 0 = 0 <;> simp [hx, hy])
     (fun f ↦ Empty.elim f) (fun f ↦ Empty.elim f)
     (fun | .le => (Language.order.lhomWithConstants A).onFormula
           ((natZeroOrderFormula.relabel (fun _ ↦ ((1 : Fin 2), (0 : Fin 1)))).imp
@@ -883,9 +891,9 @@ noncomputable def finTwoNatInterpretation (A : Set ℕ) :
       rcases R with _ | _
       simp only [LHom.realize_onFormula, Formula.realize_imp, Formula.realize_relabel,
         realize_natZeroOrderFormula_iff]
-      change ((x 1).1 0 = 0 → (x 0).1 0 = 0) ↔
-        (if (x 0).1 0 = 0 then (0 : Fin 2) else 1) ≤ (if (x 1).1 0 = 0 then 0 else 1)
-      by_cases h0 : (x 0).1 0 = 0 <;> by_cases h1 : (x 1).1 0 = 0 <;> simp [h0, h1])
+      change ((x 1).val 0 = 0 → (x 0).val 0 = 0) ↔
+        (if (x 0).val 0 = 0 then (0 : Fin 2) else 1) ≤ (if (x 1).val 0 = 0 then 0 else 1)
+      by_cases h0 : (x 0).val 0 = 0 <;> by_cases h1 : (x 1).val 0 = 0 <;> simp [h0, h1])
 
 /-- The tuple dimension of `finTwoNatInterpretation A` is `1`. -/
 @[simp, grind =] theorem finTwoNatInterpretation_dim (A : Set ℕ) :
@@ -899,7 +907,7 @@ noncomputable def finTwoNatInterpretation (A : Set ℕ) :
 `1`. -/
 @[simp, grind =] theorem finTwoNatInterpretation_coord (A : Set ℕ)
     (x : {v : Fin 1 → ℕ // (⊤ : Language.order[[A]].Formula (Fin 1)).Realize v}) :
-    (finTwoNatInterpretation A).coord x = if x.1 0 = 0 then 0 else 1 := rfl
+    (finTwoNatInterpretation A).coord x = if x.val 0 = 0 then 0 else 1 := rfl
 
 /-- The coordinate map of `finTwoNatInterpretation A` is non-injective (`1` and `2` lie in the same
 equivalence class over `1 : Fin 2`). -/
@@ -909,7 +917,7 @@ theorem not_injective_finTwoNatInterpretation_coord (A : Set ℕ) :
   have h12 :
       (finTwoNatInterpretation A).coord ⟨fun _ ↦ 1, Formula.realize_top.mpr trivial⟩ =
         (finTwoNatInterpretation A).coord ⟨fun _ ↦ 2, Formula.realize_top.mpr trivial⟩ := rfl
-  have heq := congrArg (fun u ↦ u.1 ⟨0, by simp⟩) (hinj h12)
+  have heq := congrArg (fun u ↦ u.val ⟨0, by simp⟩) (hinj h12)
   dsimp at heq; omega
 
 /-- Over `Language.order`, `(Fin 2, ≤)` is interpretable in `(ℕ, ≤)` over every `A : Set ℕ`. -/

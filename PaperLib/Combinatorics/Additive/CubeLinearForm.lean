@@ -3,7 +3,11 @@ module
 public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.LinearAlgebra.Pi
-public import TauCeti.Probability.Distributions.Uniform.Finite
+public import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+public import TauCeti.Probability.Distributions.Uniform.Finite.Hoeffding
+public import TauCeti.Probability.Distributions.Uniform.Finite.Inclusion
+public import TauCeti.Probability.Distributions.Uniform.Finite.Moments
+public import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Positivity
@@ -52,6 +56,11 @@ evaluated on combinatorial cubes `S ^ n ⊆ (Fin n → ZMod p)`:
   `Finset.cubeDensity_forall_mem_eq_prod`, `Finset.cubeDensity_forall_eq_prod`,
   `Finset.cubeDensity_eq_sum_filter`, `Finset.cubeDensity_forall_mem_eq`:
   discrete cube density, product factorization, partition summation, and coordinate slices.
+
+## References
+
+* Thomas Karam, *On small densities defined without pseudorandomness*, arXiv:2405.04391 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -282,7 +291,7 @@ theorem isSeparated_one_iff_linearIndependent (φ : ι → (Fin n → ZMod p) �
   · intro h a ha
     have hne : (∑ i, a i • φ i) ≠ 0 := fun h0 ↦ ha (funext (h a h0))
     exact Finset.card_pos.mpr
-      (Finset.nonempty_iff_ne_empty.mpr ((zmodSupport_eq_empty_iff _).not.mpr hne))
+      (Finset.ne_empty_iff_nonempty.mp ((zmodSupport_eq_empty_iff _).not.mpr hne))
 
 /-- Every `r`-separated finite family of `ZMod p`-linear forms with `1 ≤ r` is linearly
 independent over `ZMod p`. -/

@@ -50,6 +50,8 @@ between strong collapsibility and trees for finite one-dimensional simplicial co
 - D. Fernández-Ternero, E. Macías-Virgós, E. Minuz, and J. A. Vilches,
   *Simplicial Lusternik--Schnirelmann category*, Publ. Mat. **63** (2019), 265–293,
   doi:10.5565/publmat6311909.
+* Nursultan Kuanyshov, Islam Yeginbay, *Arboricity and Simplicial Geometric Category of Wedges
+  and Joins of Graphs*, arXiv:2609.20606 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -267,7 +269,7 @@ theorem ElementaryStrongCollapsesTo.sameStrongHomotopyType
         · simp [rFun, hxv, hx]
       exact (K.isRelLowerSet_faces (hdom.insert_mem hσ hvσ)).2 hsub
         (Finset.Nonempty.mono Finset.subset_union_right (K.isRelLowerSet_faces hσ).1)
-    · rw [hr_eq hvσ, Finset.union_idempotent]
+    · rw [hr_eq hvσ, Finset.union_self]
       exact hσ
   · have hx' : ({x} : Finset α) ∈ K.deletion {v} := mem_vertices.mp hx
     have hxv : x ≠ v := fun heq ↦ (mem_deletion.mp hx').2 (by simp [heq])
@@ -559,7 +561,7 @@ private theorem reflTransGen_adj_iff_reachable_induce {α : Type*} [DecidableEq 
         exact (ih hb).trans hadj.reachable
   · obtain ⟨w⟩ := h
     have hwalk : ∀ {a b : K.vertices}, (K.oneSkeleton.induce K.vertices).Walk a b →
-        Relation.ReflTransGen K.Adj a.1 b.1 := by
+        Relation.ReflTransGen K.Adj a.val b.val := by
       intro a b p
       induction p with
       | nil => exact Relation.ReflTransGen.refl
@@ -647,31 +649,32 @@ private theorem isDominatedBy_of_unique_neighbor_of_card_le_two {α : Type*} [De
     {K : PreAbstractSimplicialComplex α} (hdim : ∀ σ ∈ K, σ.card ≤ 2)
     {v₀ u₀ : K.vertices} (hadj : (K.oneSkeleton.induce K.vertices).Adj v₀ u₀)
     (huniq : ∀ w : K.vertices, (K.oneSkeleton.induce K.vertices).Adj v₀ w → w = u₀) :
-    IsDominatedBy K v₀.1 u₀.1 := by
-  refine isDominatedBy_iff.mpr ⟨v₀.2, fun h ↦ hadj.ne (Subtype.ext h.symm), fun σ hσ hvσ ↦ ?_⟩
+    IsDominatedBy K v₀.val u₀.val := by
+  refine isDominatedBy_iff.mpr ⟨v₀.property, fun h ↦ hadj.ne
+      (Subtype.ext h.symm), fun σ hσ hvσ ↦ ?_⟩
   have hle : σ.card ≤ 2 := hdim σ hσ
-  have hpos : 0 < σ.card := Finset.card_pos.mpr ⟨v₀.1, hvσ⟩
+  have hpos : 0 < σ.card := Finset.card_pos.mpr ⟨v₀.val, hvσ⟩
   rcases (by omega : σ.card = 1 ∨ σ.card = 2) with h1 | h2
   · obtain ⟨x, rfl⟩ := Finset.card_eq_one.mp h1
-    have hx : v₀.1 = x := Finset.mem_singleton.mp hvσ
+    have hx : v₀.val = x := Finset.mem_singleton.mp hvσ
     subst hx
-    have hpair : ({v₀.1, u₀.1} : Finset α) ∈ K := (oneSkeleton_adj.mp hadj).2
+    have hpair : ({v₀.val, u₀.val} : Finset α) ∈ K := (oneSkeleton_adj.mp hadj).2
     simpa [Finset.pair_comm] using hpair
   · obtain ⟨x, y, hxy, rfl⟩ := Finset.card_eq_two.mp h2
-    have hu_mem : u₀.1 ∈ ({x, y} : Finset α) := by
+    have hu_mem : u₀.val ∈ ({x, y} : Finset α) := by
       rcases Finset.mem_insert.mp hvσ with rfl | hvy
       · have hy : y ∈ K.vertices := mem_vertices_of_mem hσ (by simp)
         have hvw : (K.oneSkeleton.induce K.vertices).Adj v₀ ⟨y, hy⟩ :=
           oneSkeleton_adj.mpr ⟨hxy, hσ⟩
-        have heq : y = u₀.1 := congrArg Subtype.val (huniq ⟨y, hy⟩ hvw)
+        have heq : y = u₀.val := congrArg Subtype.val (huniq ⟨y, hy⟩ hvw)
         rw [← heq]
         simp
-      · have hv_eq : v₀.1 = y := Finset.mem_singleton.mp hvy
+      · have hv_eq : v₀.val = y := Finset.mem_singleton.mp hvy
         subst hv_eq
         have hx : x ∈ K.vertices := mem_vertices_of_mem hσ (by simp)
         have hvw : (K.oneSkeleton.induce K.vertices).Adj v₀ ⟨x, hx⟩ :=
           oneSkeleton_adj.mpr ⟨hxy.symm, by simpa [Finset.pair_comm] using hσ⟩
-        have heq : x = u₀.1 := congrArg Subtype.val (huniq ⟨x, hx⟩ hvw)
+        have heq : x = u₀.val := congrArg Subtype.val (huniq ⟨x, hx⟩ hvw)
         rw [← heq]
         simp
     rwa [Finset.insert_eq_self.mpr hu_mem]
@@ -684,17 +687,17 @@ private theorem mem_vertices_deletion_singleton {α : Type*}
 
 private def induceDeletionIso {α : Type*} [DecidableEq α]
     (K : PreAbstractSimplicialComplex α) (v₀ : K.vertices) :
-    (K.deletion {v₀.1}).oneSkeleton.induce (K.deletion {v₀.1}).vertices ≃g
+    (K.deletion {v₀.val}).oneSkeleton.induce (K.deletion {v₀.val}).vertices ≃g
       (K.oneSkeleton.induce K.vertices).induce {v₀}ᶜ where
-  toFun x := ⟨⟨x.1, (mem_vertices_deletion_singleton.mp x.2).1⟩,
-    fun h ↦ (mem_vertices_deletion_singleton.mp x.2).2 (congrArg Subtype.val h)⟩
-  invFun y := ⟨y.1.1, mem_vertices_deletion_singleton.mpr
-    ⟨y.1.2, fun h ↦ y.2 (Subtype.ext h)⟩⟩
+  toFun x := ⟨⟨x.val, (mem_vertices_deletion_singleton.mp x.property).1⟩,
+    fun h ↦ (mem_vertices_deletion_singleton.mp x.property).2 (congrArg Subtype.val h)⟩
+  invFun y := ⟨y.val.val, mem_vertices_deletion_singleton.mpr
+    ⟨y.val.property, fun h ↦ y.property (Subtype.ext h)⟩⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' {x y} := by
-    have hxne : x.1 ≠ v₀.1 := (mem_vertices_deletion_singleton.mp x.2).2
-    have hyne : y.1 ≠ v₀.1 := (mem_vertices_deletion_singleton.mp y.2).2
+    have hxne : x.val ≠ v₀.val := (mem_vertices_deletion_singleton.mp x.property).2
+    have hyne : y.val ≠ v₀.val := (mem_vertices_deletion_singleton.mp y.property).2
     simp only [_root_.SimpleGraph.induce_adj, oneSkeleton_adj, mem_deletion,
       Finset.singleton_subset_iff, Finset.mem_insert, Finset.mem_singleton, not_or]
     exact and_congr_right fun _ ↦ ⟨fun h ↦ ⟨h, hxne.symm, hyne.symm⟩, And.left⟩
@@ -721,10 +724,10 @@ private theorem isStronglyCollapsible_of_isTree_aux {α : Type*} [DecidableEq α
           hnon_ss fun a ha b hb ↦ congrArg Subtype.val (h ⟨a, ha⟩ ⟨b, hb⟩)
       have hfin_v : Finite K.vertices := (isFinite_def K |>.mp hK).to_subtype
       obtain ⟨v₀, ⟨u₀, hadj₀, hu₀⟩, htree_del⟩ := exists_leaf_of_isTree_finite htree
-      have hdom : IsDominatedBy K v₀.1 u₀.1 :=
+      have hdom : IsDominatedBy K v₀.val u₀.val :=
         isDominatedBy_of_unique_neighbor_of_card_le_two hdim hadj₀ hu₀
-      let L := K.deletion {v₀.1}
-      have hKL : ElementaryStrongCollapsesTo K L := ⟨v₀.1, u₀.1, hdom, rfl⟩
+      let L := K.deletion {v₀.val}
+      have hKL : ElementaryStrongCollapsesTo K L := ⟨v₀.val, u₀.val, hdom, rfl⟩
       have hL_fin : L.IsFinite := hKL.isFinite hK
       have hL_dim : ∀ σ ∈ L, σ.card ≤ 2 := fun _ hσ ↦ hdim _ (hKL.le hσ)
       have hL_tree : (L.oneSkeleton.induce L.vertices).IsTree :=
@@ -734,7 +737,7 @@ private theorem isStronglyCollapsible_of_isTree_aux {α : Type*} [DecidableEq α
         exact ⟨z, hz⟩
       have hL_sub : L.vertices ⊂ K.vertices := by
         refine Set.ssubset_iff_subset_ne.mpr ⟨vertices_mono deletion_le, fun heq ↦ ?_⟩
-        have hvL : v₀.1 ∈ L.vertices := by rw [heq]; exact v₀.2
+        have hvL : v₀.val ∈ L.vertices := by rw [heq]; exact v₀.property
         exact (mem_deletion.mp (mem_vertices.mp hvL)).2 Finset.Subset.rfl
       have hL_lt : L.vertices.ncard < K.vertices.ncard :=
         Set.ncard_lt_ncard hL_sub (isFinite_def K |>.mp hK)

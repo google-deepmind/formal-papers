@@ -1,9 +1,11 @@
 module
 
+public import Mathlib.FieldTheory.Finite.Basic
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import TauCeti.RingTheory.WittVector.Units
 
 import Mathlib.Data.Nat.Choose.Dvd
+import Mathlib.Data.Nat.Prime.Int
 
 /-!
 # `δ`-Rings, Joyal's `W₂`-Section Theorem, and Distinguished Elements
@@ -20,6 +22,11 @@ A `δ`-ring (`DeltaRing p A`) at a prime `p` is a commutative ring `A` with a `p
 * `DeltaRing.wittTwoSection`, `DeltaRing.ofWittTwoSection`, `DeltaRing.equivWittTwoSection`.
 * `DeltaRing.IsDistinguished`, `DeltaRing.isDistinguished_iff_p_mem_span`,
   `DeltaRing.isDistinguished_mul_of_isUnit_iff`, `DeltaRing.isDistinguished_natCast_p`.
+
+## References
+
+* Maximilian Hauck, *A stacky comparison of the Hodge and Nygaard filtrations*, arXiv:2505.03546
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -680,7 +687,7 @@ variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A]
 @[expose] noncomputable def equivWittTwoSection :
     DeltaRing p A ≃ { s : A →+* TruncatedWittVector p 2 A // ∀ a : A, (s a).coeff 0 = a } where
   toFun inst := ⟨@wittTwoSection p _ A _ inst, fun a ↦ @wittTwoSection_coeff_zero p _ A _ inst a⟩
-  invFun s := ofWittTwoSection p s.1 s.2
+  invFun s := ofWittTwoSection p s.val s.property
   left_inv inst := by ext a; rfl
   right_inv := fun ⟨s, hs⟩ ↦ Subtype.ext <| RingHom.ext fun a ↦
     TruncatedWittVector.ext (Fin.forall_fin_two.mpr ⟨(hs a).symm, rfl⟩)
@@ -693,7 +700,7 @@ variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A]
 /-- The inverse map of `equivWittTwoSection` constructs a `δ`-ring via `ofWittTwoSection`. -/
 @[simp, grind =] theorem equivWittTwoSection_symm_apply
     (s : { s : A →+* TruncatedWittVector p 2 A // ∀ a : A, (s a).coeff 0 = a }) :
-    equivWittTwoSection.symm s = ofWittTwoSection p s.1 s.2 := rfl
+    equivWittTwoSection.symm s = ofWittTwoSection p s.val s.property := rfl
 end WittTwoAPI
 /-- An element `d` of a `δ`-ring `A` is *distinguished* if `δ(d)` is a unit in `A`. -/
 @[expose]
@@ -808,7 +815,7 @@ noncomputable scoped instance instLocalizationAtPrimeInt :
   have hdvd : (p : ℤ) ∣ a * (s : ℤ) ^ (p - 1) - a ^ p := by
     rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
     have hs : ((s : ℤ) : ZMod p) ≠ 0 := fun hd ↦
-      s.2 (Ideal.mem_span_singleton.mpr ((ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp hd))
+      s.property (Ideal.mem_span_singleton.mpr ((ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp hd))
     push_cast; rw [ZMod.pow_card_sub_one_eq_one hs, ZMod.pow_card, mul_one, sub_self]
   obtain ⟨k, hk⟩ := hdvd
   refine ⟨algebraMap ℤ R k * ↑(u ^ p)⁻¹, (u ^ p).isUnit.mul_left_injective ?_⟩

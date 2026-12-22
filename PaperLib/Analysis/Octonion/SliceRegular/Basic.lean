@@ -68,6 +68,11 @@ octonions $\mathbb{O} = \mathrm{CayleyDickson}(\mathbb{H})$:
   `TauCeti.DivisionOctonionReal.isLeftSliceRegularOn_tsum_pow_mul`,
   `TauCeti.DivisionOctonionReal.IsSliceRegularOn.isLeftSliceRegularOn`,
   `TauCeti.DivisionOctonionReal.not_isLeftSliceRegularOn_star`.
+
+## References
+
+* Sabir Ahammed, Molla Basir Ahamed, *Improved and Refined Bohr-Type Inequalities for Slice
+  Regular Functions over Octonions*, arXiv:2507.01981 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -935,7 +940,7 @@ theorem IsLeftSliceRegularOn.sum {ι : Type*} (s : Finset ι)
     (hf : ∀ i ∈ s, IsLeftSliceRegularOn (f i) U) :
     IsLeftSliceRegularOn (fun x ↦ ∑ i ∈ s, f i x) U := by
   intro I hI z hz
-  choose b hb using fun (i : s) ↦ hf i.1 i.2 hI z hz
+  choose b hb using fun (i : s) ↦ hf i.val i.property hI z hz
   classical
   refine ⟨∑ i ∈ s, if h : i ∈ s then b ⟨i, h⟩ else 0, ?_⟩
   exact HasLeftSliceDerivAt.sum s fun i hi ↦ by simpa [hi] using hb ⟨i, hi⟩

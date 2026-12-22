@@ -57,6 +57,11 @@ contrapositive along surjective graded morphisms.
   `GradedAlgebra.matrix_two_rat_homogeneousNilpotent_witness`: general reduced identification and
   `[Nontrivial]` witnesses on `DualNumber ℚ`, `ℚ[X]`, `MvPolynomial ℕ (DualNumber ℚ)`, and
   noncommutative `Matrix (Fin 2) (Fin 2) ℚ`.
+
+## References
+
+* Kai Wang, Guodong Zhou, *A Symmetric Counterexample to the Snashall--Solberg Conjecture*,
+  arXiv:2608.17706 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -253,7 +258,8 @@ theorem homogeneousNilpotentIdeal_le_comap (f : 𝒜 →ₐᵍ[R] ℬ) :
       (homogeneousNilpotentIdeal ℬ).asIdeal.comap f.toAlgHom := by
   rw [asIdeal_homogeneousNilpotentIdeal_le_iff]
   intro i a ha hnil
-  rw [Ideal.mem_comap, GradedAlgHom.coe_toAlgHom]
+  rw [Ideal.mem_comap]
+  change f a ∈ (homogeneousNilpotentIdeal ℬ).asIdeal
   exact TwoSidedIdeal.mem_asIdeal.mp
     (mem_homogeneousNilpotentIdeal_of_mem (f.map_mem ha) (hnil.map f))
 

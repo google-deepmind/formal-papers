@@ -372,7 +372,7 @@ theorem theorem_7_2_cell {α : Type u} {β : Type v} {G : Hypergraph α β}
               hec₂⟩))
         · exact ⟨hc₂, hc_out⟩
       have hvc₂ : v ∈ (π.cellGraph c₂).vertexSet := by
-        have hends := (π.cellGraph_le c₂ hc₂).3 e hec₂
+        have hends := (π.cellGraph_le c₂ hc₂).ends_eq e hec₂
         exact (π.cellGraph c₂).vertex_mem_of_inc
           (by change v ∈ (π.cellGraph c₂).ends e; rw [← hends]; exact hinc)
       exact hA_inter_I₂ ⟨hvA, mem_iUnion₂.mpr ⟨c₂, ⟨hc₂_I₂, hc₂⟩, hvc₂⟩⟩
@@ -752,10 +752,10 @@ theorem theorem_7_2_cell {α : Type u} {β : Type v} {G : Hypergraph α β}
       by_contra hne
       exact Nat.find_min hex_ne hj ⟨hj4, hne⟩
     refine ⟨⟨m, by omega⟩, fun i hi => ?_, ?_⟩
-    · have hi_lt_m : i.1 < m := hi
-      have hi4 : i.1 < 4 := by omega
-      rw [hτ_new i.1 hi4 i.2, hτ_old i.1 hi4 i.2]
-      exact hm_min i.1 hi_lt_m hi4
+    · have hi_lt_m : i.val < m := hi
+      have hi4 : i.val < 4 := by omega
+      rw [hτ_new i.val hi4 i.isLt, hτ_old i.val hi4 i.isLt]
+      exact hm_min i.val hi_lt_m hi4
     · rw [hτ_new m hm_lt4 (by omega), hτ_old m hm_lt4 (by omega)]
       dsimp only [t_new, t_old] at hm_ne ⊢
       split_ifs at hm_ne ⊢ with hcard_m
@@ -816,9 +816,9 @@ theorem theorem_7_2_cell {α : Type u} {β : Type v} {G : Hypergraph α β}
       have hn₀_not_bd : n₀ ∉ bd π.S := fun h => hn₀_open.2 (hbd_sub ⟨hn₀_open.1, h⟩)
       have hn₀_not_N' : n₀ ∉ Γ'.N := fun h => (hN'_sub h).2 hn₀_open
       refine ⟨⟨4, by decide⟩, fun i hi => ?_, ?_⟩
-      · have hi4 : i.1 < 4 := hi
-        rw [hτ_new i.1 hi4 i.2, hτ_old i.1 hi4 i.2]
-        exact hex_ne i.1 hi4
+      · have hi4 : i.val < 4 := hi
+        rw [hτ_new i.val hi4 i.isLt, hτ_old i.val hi4 i.isLt]
+        exact hex_ne i.val hi4
       · have hssub : Γ'.N \ bd π.S ⊂ π.Γ.N \ bd π.S :=
           ⟨sdiff_le_sdiff_right (hN'_sub.trans sdiff_subset),
             fun h => hn₀_not_N' (h ⟨hn₀_N, hn₀_not_bd⟩).1⟩

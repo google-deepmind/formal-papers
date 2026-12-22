@@ -226,7 +226,7 @@ theorem Homeomorph.totallyPathDisconnectedSpace_iff (e : X ≃ₜ Y) :
 /-- Any subspace of a totally path-disconnected space is totally path-disconnected. -/
 instance instTotallyPathDisconnectedSpaceSubtype [TotallyPathDisconnectedSpace X] (s : Set X) :
     TotallyPathDisconnectedSpace s :=
-  Continuous.totallyPathDisconnectedSpace continuous_subtype_val Subtype.val_injective
+  Continuous.totallyPathDisconnectedSpace continuous_subtypeVal Subtype.val_injective
 
 /-- Binary products of totally path-disconnected spaces are totally path-disconnected. -/
 instance instTotallyPathDisconnectedSpaceProd [TotallyPathDisconnectedSpace X]
@@ -686,7 +686,7 @@ def connectedComponentsEquivZerothHomotopy :
   invFun := _root_.ZerothHomotopy.lift
     (fun x ↦ _root_.CategoryTheory.ConnectedComponents.mk (_root_.FundamentalGroupoid.mk x))
     fun _ _ γ ↦ _root_.Quotient.sound (Zigzag.of_hom ⟦γ⟧)
-  left_inv c := _root_.Quotient.inductionOn' c fun _ ↦ rfl
+  left_inv c := Quotient.inductionOn c fun _ ↦ rfl
   right_inv c := by induction c with | mk _ => rfl
 
 /-- Evaluation of `connectedComponentsEquivZerothHomotopy X` on a categorical component class. -/
@@ -708,7 +708,7 @@ theorem connectedComponentsEquivZerothHomotopy_map (f : C(X, Y))
     connectedComponentsEquivZerothHomotopy Y
         ((_root_.FundamentalGroupoid.map f).mapConnectedComponents c) =
       ZerothHomotopy.map f (connectedComponentsEquivZerothHomotopy X c) :=
-  _root_.Quotient.inductionOn' c fun _ ↦ rfl
+  Quotient.inductionOn c fun _ ↦ rfl
 
 /-- Function-level naturality of `connectedComponentsEquivZerothHomotopy` with respect to
 `FundamentalGroupoid.map f`. -/
@@ -793,7 +793,8 @@ scoped instance instFullMapPathComponent (x₀ : X) :
   map_surjective {a b} p :=
     _root_.Quotient.inductionOn (p : _root_.Path.Homotopic.Quotient (a.as : X) (b.as : X))
       fun γ ↦
-        ⟨_root_.Path.Homotopic.Quotient.mk (γ.codRestrict (γ.mem_pathComponent_of_mem a.as.2)), by
+        ⟨_root_.Path.Homotopic.Quotient.mk (γ.codRestrict
+          (γ.mem_pathComponent_of_mem a.as.property)), by
           change (_root_.Path.Homotopic.Quotient.mk _).map (_root_.ContinuousMap.subtypeVal _) = _
           rw [← _root_.Path.Homotopic.Quotient.mk_map]
           exact congrArg _root_.Path.Homotopic.Quotient.mk (_root_.Path.map_codRestrict γ _)⟩
@@ -826,7 +827,7 @@ def pathComponentToComponent (x₀ : X) :
   (_root_.CategoryTheory.ConnectedComponents.mk
     (_root_.FundamentalGroupoid.mk x₀)).objectProperty.lift
     (_root_.FundamentalGroupoid.map (_root_.ContinuousMap.subtypeVal (pathComponent x₀)))
-    (fun a ↦ _root_.Quotient.sound' (zigzag_iff_joined.mpr a.as.2.symm))
+    (fun a ↦ _root_.Quotient.sound' (zigzag_iff_joined.mpr a.as.property.symm))
 
 /-- On objects, `pathComponentToComponent x₀` preserves the underlying point in `X`. -/
 @[simp, grind =]

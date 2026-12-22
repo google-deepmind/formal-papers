@@ -44,9 +44,15 @@ representation, permutation symmetry, and the affine exponential dispersion law.
 * `HirotaBilinear.hirotaDispersionPoly`, `HirotaBilinear.hirota_exp_affine`,
   `HirotaBilinear.hirota_exp_inner`:
   dispersion polynomial and affine exponential bilinear law.
+
+## References
+
+* Wen-Hui Zhu, Jian-Guo Liu, *Stripe solitons and lump solutions to a generalized (3 +
+  1)-dimensional B-type Kadomtsev-Petviashvili equation with variable coefficients in fluid
+  dynamics*, arXiv:1911.07230 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -60,7 +66,7 @@ open scoped ContDiff RealInnerProductSpace
 section SublistDef
 
 /-- Ordered sublist of `L` retaining entries whose index belongs to `S : Finset (Fin L.length)`. -/
-def sublistAt {α : Type*} : (L : List α) → Finset (Fin L.length) → List α
+@[expose] def sublistAt {α : Type*} : (L : List α) → Finset (Fin L.length) → List α
   | [], _ => []
   | v :: L, S =>
     let tail := sublistAt L (Finset.univ.filter fun j : Fin L.length ↦ j.succ ∈ S)
@@ -100,7 +106,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- Finite-order Hirota bilinear operator `D_L(f · g)(p)` along a list of directions `L`
 in a real normed vector space `E`. -/
-def hirota : List E → (E → ℝ) → (E → ℝ) → E → ℝ
+@[expose] def hirota : List E → (E → ℝ) → (E → ℝ) → E → ℝ
   | [], f, g, p => f p * g p
   | v :: L, f, g, p =>
     hirota L (fun q ↦ lineDeriv ℝ f q v) g p - hirota L f (fun q ↦ lineDeriv ℝ g q v) p
@@ -122,7 +128,7 @@ theorem hirota_cons (v : E) (L : List E) (f g : E → ℝ) (p : E) :
       hirota L (fun q ↦ lineDeriv ℝ f q v) g p - hirota L f (fun q ↦ lineDeriv ℝ g q v) p := rfl
 
 /-- Coordinate Hirota bilinear operator `D_α(f · g)(p)` along index list `α` on `ℝ^d`. -/
-def hirotaCoord {d : ℕ} (α : List (Fin d)) (f g : EuclideanSpace ℝ (Fin d) → ℝ)
+@[expose] def hirotaCoord {d : ℕ} (α : List (Fin d)) (f g : EuclideanSpace ℝ (Fin d) → ℝ)
     (p : EuclideanSpace ℝ (Fin d)) : ℝ :=
   hirota (α.map (EuclideanSpace.single · (1 : ℝ))) f g p
 
@@ -356,7 +362,7 @@ theorem _root_.Filter.EventuallyEq.hirota_eq {f₁ f₂ g₁ g₂ : E → ℝ} {
   (hf.hirota_left L).trans (hg.hirota_right L)
 
 /-- Inductive slice-differentiability predicate along all sublists of `L` near `p`. -/
-def SliceDiffAt : List E → (E → ℝ) → E → Prop
+@[expose] def SliceDiffAt : List E → (E → ℝ) → E → Prop
   | [], _, _ => True
   | v :: L, f, p =>
     (∀ᶠ q in 𝓝 p, LineDifferentiableAt ℝ f q v) ∧
@@ -555,7 +561,7 @@ section ShiftAndPerm
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- Standard coordinate basis vectors on `Fin m → ℝ` in order `[0, …, m - 1]`. -/
-def piCoordDirs (m : ℕ) : List (Fin m → ℝ) :=
+@[expose] def piCoordDirs (m : ℕ) : List (Fin m → ℝ) :=
   List.ofFn (fun j : Fin m ↦ Pi.single j (1 : ℝ))
 
 @[simp, grind =]
@@ -946,7 +952,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- Inner-product dispersion polynomial `P_L(w) = ∏ v ∈ L, ⟪w, v⟫` on a real inner product
 space. -/
-def hirotaDispersionPoly {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+@[expose] def hirotaDispersionPoly {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
     (L : List H) (w : H) : ℝ :=
   (L.map fun v ↦ ⟪w, v⟫).prod
 

@@ -484,11 +484,11 @@ private noncomputable def oddFreeSeq (h2 : IsUnit (2 : R)) : ℕ → MonoidAlgeb
   | n + 1 =>
     if Odd (n + 1) then MonoidAlgebra.single (FreeMonoid.of (n / 2)) 1
     else -(↑h2.unit⁻¹ : R) • ∑ k ∈ (Finset.range n).attach,
-      (-1 : R) ^ (k.1 + 1) • (oddFreeSeq h2 (k.1 + 1) * oddFreeSeq h2 (n - k.1))
+      (-1 : R) ^ (k.val + 1) • (oddFreeSeq h2 (k.val + 1) * oddFreeSeq h2 (n - k.val))
 termination_by m => m
 decreasing_by
-  · exact Nat.succ_lt_succ (mem_range.mp k.2)
-  · have := mem_range.mp k.2; omega
+  · exact Nat.succ_lt_succ (mem_range.mp k.property)
+  · have := mem_range.mp k.property; omega
 
 private lemma oddFreeSeq_zero (h2 : IsUnit (2 : R)) : oddFreeSeq h2 0 = 1 := by rw [oddFreeSeq]
 
@@ -627,13 +627,13 @@ noncomputable def weightProj (n : ℕ) : NSym R →ₗ[R] weightSubmodule R n :=
     if h : compWeight α = n then ⟨HBasis α, HBasis_mem_weightSubmodule h⟩ else 0
 
 @[simp] theorem weightProj_HBasis (n : ℕ) (α : List ℕ+) :
-    (weightProj R n (HBasis α)).1 = if compWeight α = n then HBasis α else 0 := by
+    (weightProj R n (HBasis α)).val = if compWeight α = n then HBasis α else 0 := by
   rw [← basisH_apply (R := R) α, weightProj, Module.Basis.constr_basis, basisH_apply]
   split_ifs <;> rfl
 
 /-- On elements of `weightSubmodule R n`, `weightProj R n` acts as the identity. -/
 theorem weightProj_of_mem {n : ℕ} {f : NSym R} (hf : f ∈ weightSubmodule R n) :
-    (weightProj R n f).1 = f := by
+    (weightProj R n f).val = f := by
   conv_lhs => rw [eq_sum_compsOfWeight_coeffH_smul_HBasis hf]
   rw [map_sum, Submodule.coe_sum]; conv_rhs => rw [eq_sum_compsOfWeight_coeffH_smul_HBasis hf]
   exact sum_congr rfl fun α hα ↦ by
@@ -707,6 +707,7 @@ theorem fundamentalQSym_def (β : List ℕ+) [DecidablePred fun γ ↦ Coarsens 
   have hev := DFunLike.congr_fun hlin (RBasis α : NSym R)
   simp only [LinearMap.flip_apply, Module.Basis.coord_apply] at hev
   rw [hev, ← basisR_apply, Module.Basis.repr_self, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 /-- The ribbon Schur basis $\{R_\alpha\}$ and Gessel's fundamental basis $\{F_\beta\}$ form a dual
 pair. -/
@@ -756,9 +757,9 @@ variable (R) in
 @[no_expose] noncomputable def nsymWeightDualEquiv (n : ℕ) :
     weightSubmodule R n ≃ₗ[R] Module.Dual R (qsymWeightSubmodule R n) := by
   let bH (α : {γ : List ℕ+ // γ ∈ compsOfWeight n}) : weightSubmodule R n :=
-    ⟨HBasis α.1, HBasis_mem_weightSubmodule (mem_compsOfWeight_iff.mp α.2)⟩
+    ⟨HBasis α.val, HBasis_mem_weightSubmodule (mem_compsOfWeight_iff.mp α.property)⟩
   let bM (α : {γ : List ℕ+ // γ ∈ compsOfWeight n}) : qsymWeightSubmodule R n :=
-    ⟨monomialQSym α.1, monomialQSym_mem_qsymWeightSubmodule (mem_compsOfWeight_iff.mp α.2)⟩
+    ⟨monomialQSym α.val, monomialQSym_mem_qsymWeightSubmodule (mem_compsOfWeight_iff.mp α.property)⟩
   exact LinearEquiv.ofBijective (nsymWeightPairing R n)
     (finite_pair_duality (nsymWeightPairing R n) bH bM
       (fun α β ↦ by
@@ -769,17 +770,17 @@ variable (R) in
         simp only [Submodule.coe_sum, Submodule.coe_smul, nsymWeightPairing, LinearMap.compl₂_apply,
           LinearMap.comp_apply, Submodule.coe_subtype, bH, bM, nsymQSymPairing_apply_monomialQSym]
         rw [← Finset.attach_eq_univ, Finset.sum_attach (compsOfWeight n)
-          (fun γ ↦ coeffH γ f.1 • (HBasis γ : NSym R))]
-        exact eq_sum_compsOfWeight_coeffH_smul_HBasis f.2)
+          (fun γ ↦ coeffH γ f.val • (HBasis γ : NSym R))]
+        exact eq_sum_compsOfWeight_coeffH_smul_HBasis f.property)
       (fun g hg ↦ Subtype.ext <| ext_coeffM fun α ↦ by
         rw [Submodule.coe_zero, map_zero]
         by_cases hw : compWeight α = n
         · simpa [nsymWeightPairing, bH, nsymQSymPairing_HBasis_apply] using
             hg ⟨α, mem_compsOfWeight_iff.mpr hw⟩
-        · exact g.2 α hw)).2.2
+        · exact g.property α hw)).2.2
 
 @[simp] theorem nsymWeightDualEquiv_apply (n : ℕ) (f : weightSubmodule R n)
-    (g : qsymWeightSubmodule R n) : nsymWeightDualEquiv R n f g = nsymQSymPairing f.1 g.1 := by
+    (g : qsymWeightSubmodule R n) : nsymWeightDualEquiv R n f g = nsymQSymPairing f.val g.val := by
   unfold nsymWeightDualEquiv; rfl
 
 /-- Predicate for a strong composition whose parts are all odd positive integers. -/
@@ -938,32 +939,32 @@ variable (R) in
 @[no_expose] noncomputable def eulerianPeakPairing (n : ℕ) :
     eulerianWeightSubmodule R n →ₗ[R] peakSubmodule R n →ₗ[R] R where
   toFun x :=
-    { toFun := fun g ↦ nsymQSymPairing (Classical.choose ((Submodule.mem_map).mp x.2)) g.1
-      map_add' := fun g₁ g₂ ↦ map_add _ g₁.1 g₂.1
-      map_smul' := fun r g ↦ map_smul _ r g.1 }
+    { toFun := fun g ↦ nsymQSymPairing (Classical.choose ((Submodule.mem_map).mp x.property)) g.val
+      map_add' := fun g₁ g₂ ↦ map_add _ g₁.val g₂.val
+      map_smul' := fun r g ↦ map_smul _ r g.val }
   map_add' x y := by
-    ext g; have hx := Classical.choose_spec ((Submodule.mem_map).mp x.2)
-    have hy := Classical.choose_spec ((Submodule.mem_map).mp y.2)
-    have hxy := Classical.choose_spec ((Submodule.mem_map).mp (x + y).2)
-    have h0 := g.2.2 _ (Submodule.sub_mem _ hxy.1 (Submodule.add_mem _ hx.1 hy.1))
+    ext g; have hx := Classical.choose_spec ((Submodule.mem_map).mp x.property)
+    have hy := Classical.choose_spec ((Submodule.mem_map).mp y.property)
+    have hxy := Classical.choose_spec ((Submodule.mem_map).mp (x + y).property)
+    have h0 := g.property.2 _ (Submodule.sub_mem _ hxy.1 (Submodule.add_mem _ hx.1 hy.1))
       (by change (mkEulerianAlgHom R).toLinearMap _ = 0
           rw [map_sub, map_add, hxy.2, hx.2, hy.2]; exact sub_self _)
     rw [map_sub, map_add, LinearMap.sub_apply, LinearMap.add_apply] at h0; exact sub_eq_zero.mp h0
   map_smul' r x := by
-    ext g; have hx := Classical.choose_spec ((Submodule.mem_map).mp x.2)
-    have hrx := Classical.choose_spec ((Submodule.mem_map).mp (r • x).2)
-    have h0 := g.2.2 _ (Submodule.sub_mem _ hrx.1 (Submodule.smul_mem _ r hx.1))
+    ext g; have hx := Classical.choose_spec ((Submodule.mem_map).mp x.property)
+    have hrx := Classical.choose_spec ((Submodule.mem_map).mp (r • x).property)
+    have h0 := g.property.2 _ (Submodule.sub_mem _ hrx.1 (Submodule.smul_mem _ r hx.1))
       (by change (mkEulerianAlgHom R).toLinearMap _ = 0
           rw [map_sub, map_smul, hrx.2, hx.2]; exact sub_self _)
     rw [map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply] at h0; exact sub_eq_zero.mp h0
 
 @[simp] theorem eulerianPeakPairing_mkEulerianAlgHom (n : ℕ) {f : NSym R}
     (hf : f ∈ weightSubmodule R n) (g : peakSubmodule R n) :
-    eulerianPeakPairing R n ⟨mkEulerianAlgHom R f, ⟨f, hf, rfl⟩⟩ g = nsymQSymPairing f g.1 := by
+    eulerianPeakPairing R n ⟨mkEulerianAlgHom R f, ⟨f, hf, rfl⟩⟩ g = nsymQSymPairing f g.val := by
   unfold eulerianPeakPairing
   let x : eulerianWeightSubmodule R n := ⟨mkEulerianAlgHom R f, ⟨f, hf, rfl⟩⟩
-  have hx := Classical.choose_spec ((Submodule.mem_map).mp x.2)
-  have h0 := g.2.2 _ (Submodule.sub_mem _ hx.1 hf)
+  have hx := Classical.choose_spec ((Submodule.mem_map).mp x.property)
+  have h0 := g.property.2 _ (Submodule.sub_mem _ hx.1 hf)
     (by change (mkEulerianAlgHom R).toLinearMap _ = 0; rw [map_sub, hx.2]; exact sub_self _)
   rw [map_sub, LinearMap.sub_apply] at h0; exact sub_eq_zero.mp h0
 
@@ -1016,11 +1017,11 @@ private lemma oddFreeSeq_coeff_eq_zero_of_weight_ne (h2 : IsUnit (2 : R)) :
         rw [oddFreeSeq_zero, MonoidAlgebra.one_def, MonoidAlgebra.coeff_single,
           Finsupp.single_apply, ite_eq_right]; rintro rfl; exact hne rfl
       | succ j =>
-        change (Finsupp.lapply w : (FreeMonoid ℕ →₀ R) →ₗ[R] R)
+        change FunLike.evalLinearMap R (FreeMonoid ℕ →₀ R) w
           (oddFreeSeq h2 (2 * (j + 1))).coeff = 0
         rw [oddFreeSeq_even h2 j, MonoidAlgebra.coeff_smul, MonoidAlgebra.coeff_sum, map_smul,
           map_sum, sum_eq_zero fun r hr ↦ by
-            rw [MonoidAlgebra.coeff_smul, map_smul, Finsupp.lapply_apply,
+            rw [MonoidAlgebra.coeff_smul, map_smul, FunLike.evalLinearMap_apply,
               coeff_mul_eq_zero_of_weight (ih (r + 1) (by have := mem_range.mp hr; omega))
                 (ih (2 * j + 1 - r) (by omega)) w
                 (by rw [show r + 1 + (2 * j + 1 - r) = 2 * (j + 1) by
@@ -1056,8 +1057,8 @@ private lemma eulerianOddFreeEquiv_symm_flagF_odd (h2 : IsUnit (2 : R)) {α : Li
 @[no_expose] noncomputable def eulerianOddCoord (h2 : IsUnit (2 : R)) (β : List ℕ+) :
     EulerianAlg R →ₗ[R] R where
   toFun x := ((eulerianOddFreeEquiv h2).symm x).coeff (FreeMonoid.ofList (oddWordOfComp β))
-  map_add' x y := by rw [map_add, MonoidAlgebra.coeff_add, Finsupp.add_apply]
-  map_smul' r x := by rw [map_smul, MonoidAlgebra.coeff_smul, Finsupp.smul_apply, RingHom.id_apply]
+  map_add' x y := by rw [map_add, MonoidAlgebra.coeff_add, add_apply]
+  map_smul' r x := by rw [map_smul, MonoidAlgebra.coeff_smul, smul_apply, RingHom.id_apply]
 
 /-- Coordinate evaluation of `eulerianOddCoord` on `eulerianFlagF` for odd compositions. -/
 theorem eulerianOddCoord_eulerianFlagF_odd (h2 : IsUnit (2 : R)) {α β : List ℕ+}
@@ -1068,7 +1069,7 @@ theorem eulerianOddCoord_eulerianFlagF_odd (h2 : IsUnit (2 : R)) {α β : List �
     (FreeMonoid.ofList (oddWordOfComp β)) = _
   rw [eulerianOddFreeEquiv_symm_flagF_odd h2 hα, MonoidAlgebra.coeff_single, Finsupp.single_apply]
   refine if_congr ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩ rfl rfl
-  have hl : oddWordOfComp α = oddWordOfComp β := congrArg FreeMonoid.toList h
+  have hl : oddWordOfComp α = oddWordOfComp β := congrArg FreeMonoid.toList h.symm
   rw [← compOfOddWord_oddWordOfComp hα, ← compOfOddWord_oddWordOfComp hβ, hl]
 
 private lemma eulerianWeightSubmodule_eq_sum_odd (h2 : IsUnit (2 : R)) {n : ℕ}
@@ -1079,20 +1080,20 @@ private lemma eulerianWeightSubmodule_eq_sum_odd (h2 : IsUnit (2 : R)) {n : ℕ}
   change mkEulerianAlgHom R f =
     ∑ β ∈ oddCompsOfWeight n, eulerianOddCoord h2 β (mkEulerianAlgHom R f) • eulerianFlagF R β
   apply (eulerianOddFreeEquiv h2).symm.injective; rw [map_sum]; ext w
-  change (Finsupp.lapply w : (FreeMonoid ℕ →₀ R) →ₗ[R] R)
+  change FunLike.evalLinearMap R (FreeMonoid ℕ →₀ R) w
     ((eulerianOddFreeEquiv h2).symm (mkEulerianAlgHom R f)).coeff =
-    (Finsupp.lapply w : (FreeMonoid ℕ →₀ R) →ₗ[R] R) (∑ β ∈ oddCompsOfWeight n,
+    FunLike.evalLinearMap R (FreeMonoid ℕ →₀ R) w (∑ β ∈ oddCompsOfWeight n,
       (eulerianOddFreeEquiv h2).symm
         (eulerianOddCoord h2 β (mkEulerianAlgHom R f) • eulerianFlagF R β)).coeff
-  rw [MonoidAlgebra.coeff_sum, map_sum, Finsupp.lapply_apply]
+  rw [MonoidAlgebra.coeff_sum, map_sum, FunLike.evalLinearMap_apply]
   have hterm : ∀ β ∈ oddCompsOfWeight n,
-      (Finsupp.lapply w : (FreeMonoid ℕ →₀ R) →ₗ[R] R) ((eulerianOddFreeEquiv h2).symm
+      FunLike.evalLinearMap R (FreeMonoid ℕ →₀ R) w ((eulerianOddFreeEquiv h2).symm
         (eulerianOddCoord h2 β (mkEulerianAlgHom R f) • eulerianFlagF R β)).coeff =
-      if FreeMonoid.ofList (oddWordOfComp β) = w then
+      if w = FreeMonoid.ofList (oddWordOfComp β) then
         eulerianOddCoord h2 β (mkEulerianAlgHom R f) else 0 := fun β hβ ↦ by
-    rw [Finsupp.lapply_apply, map_smul,
+    rw [FunLike.evalLinearMap_apply, map_smul,
       eulerianOddFreeEquiv_symm_flagF_odd h2 (mem_oddCompsOfWeight_iff.mp hβ).2,
-      MonoidAlgebra.coeff_smul, Finsupp.smul_apply, MonoidAlgebra.coeff_single,
+      MonoidAlgebra.coeff_smul, smul_apply, MonoidAlgebra.coeff_single,
       Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero]
   rw [sum_congr rfl hterm]
   by_cases hw : compWeight (compOfOddWord w.toList) = n
@@ -1100,24 +1101,24 @@ private lemma eulerianWeightSubmodule_eq_sum_odd (h2 : IsUnit (2 : R)) {n : ℕ}
     have hof : FreeMonoid.ofList (oddWordOfComp β₀) = w := by
       rw [oddWordOfComp_compOfOddWord, FreeMonoid.ofList_toList]
     rw [sum_eq_single β₀]
-    · rw [ite_eq_left hof]
+    · rw [ite_eq_left hof.symm]
       change _ = ((eulerianOddFreeEquiv h2).symm (mkEulerianAlgHom R f)).coeff
         (FreeMonoid.ofList (oddWordOfComp β₀)); rw [hof]
     · intro β hβ hne; rw [ite_eq_right]; intro heq; apply hne
-      have hl : oddWordOfComp β = w.toList := congrArg FreeMonoid.toList heq
+      have hl : oddWordOfComp β = w.toList := congrArg FreeMonoid.toList heq.symm
       rw [← compOfOddWord_oddWordOfComp (mem_oddCompsOfWeight_iff.mp hβ).2, hl]
     · exact fun h ↦ absurd (mem_oddCompsOfWeight_iff.mpr ⟨hw, compOfOddWord_isOddComp _⟩) h
   · have hz : ((eulerianOddFreeEquiv h2).symm (mkEulerianAlgHom R f)).coeff w = 0 := by
-      change (Finsupp.lapply w : (FreeMonoid ℕ →₀ R) →ₗ[R] R)
+      change FunLike.evalLinearMap R (FreeMonoid ℕ →₀ R) w
         ((eulerianOddFreeEquiv h2).symm (mkEulerianAlgHom R f)).coeff = 0
       rw [eq_sum_compsOfWeight_coeffH_smul_HBasis hf, map_sum, map_sum, MonoidAlgebra.coeff_sum,
         map_sum]; refine sum_eq_zero fun α hα ↦ ?_
-      rw [Finsupp.lapply_apply, map_smul, map_smul, ← eulerianFlagF_def,
-        MonoidAlgebra.coeff_smul, Finsupp.smul_apply, eulerianOddFreeEquiv_symm_flagF_homog h2 α w
+      rw [FunLike.evalLinearMap_apply, map_smul, map_smul, ← eulerianFlagF_def,
+        MonoidAlgebra.coeff_smul, smul_apply, eulerianOddFreeEquiv_symm_flagF_homog h2 α w
           (by rw [mem_compsOfWeight_iff.mp hα]; exact hw), smul_zero]
     rw [hz]; symm; refine sum_eq_zero fun β hβ ↦ ?_
     rw [ite_eq_right]; intro heq; apply hw
-    have hl : oddWordOfComp β = w.toList := congrArg FreeMonoid.toList heq
+    have hl : oddWordOfComp β = w.toList := congrArg FreeMonoid.toList heq.symm
     rw [← hl, compOfOddWord_oddWordOfComp (mem_oddCompsOfWeight_iff.mp hβ).2]
     exact (mem_oddCompsOfWeight_iff.mp hβ).1
 
@@ -1162,33 +1163,33 @@ theorem oddPeakQSym_mem_peakSubmodule (h2 : IsUnit (2 : R)) {n : ℕ} {β : List
 
 private lemma eulerianPeak_duality_data (h2 : IsUnit (2 : R)) (n : ℕ) :
     let e := fun α : {γ : List ℕ+ // γ ∈ oddCompsOfWeight n} ↦
-      (⟨eulerianFlagF R α.1,
-        eulerianFlagF_mem_eulerianWeightSubmodule (mem_oddCompsOfWeight_iff.mp α.2).1⟩ :
+      (⟨eulerianFlagF R α.val,
+        eulerianFlagF_mem_eulerianWeightSubmodule (mem_oddCompsOfWeight_iff.mp α.property).1⟩ :
         eulerianWeightSubmodule R n)
     let f := fun β : {γ : List ℕ+ // γ ∈ oddCompsOfWeight n} ↦
-      (⟨oddPeakQSym h2 β.1,
-        oddPeakQSym_mem_peakSubmodule h2 (mem_oddCompsOfWeight_iff.mp β.2).1⟩ :
+      (⟨oddPeakQSym h2 β.val,
+        oddPeakQSym_mem_peakSubmodule h2 (mem_oddCompsOfWeight_iff.mp β.property).1⟩ :
         peakSubmodule R n)
     (LinearIndependent R e ∧ ⊤ ≤ Submodule.span R (Set.range e)) ∧
     (LinearIndependent R f ∧ ⊤ ≤ Submodule.span R (Set.range f)) ∧
     Function.Bijective (eulerianPeakPairing R n) := by
   intro e f; refine finite_pair_duality (eulerianPeakPairing R n) e f
-    (fun α β ↦ (eulerianPeakPairing_flagF_oddPeakQSym h2 α.2 β.2).trans
+    (fun α β ↦ (eulerianPeakPairing_flagF_oddPeakQSym h2 α.property β.property).trans
       (if_congr Subtype.ext_iff.symm rfl rfl))
     (fun x ↦ Subtype.ext <| by
       rcases x with ⟨_, ⟨u, hu, rfl⟩⟩
       let x₀ : eulerianWeightSubmodule R n := ⟨mkEulerianAlgHom R u, ⟨u, hu, rfl⟩⟩
-      change x₀.1 = (∑ i, eulerianPeakPairing R n x₀ (f i) • e i).1
+      change x₀.val = (∑ i, eulerianPeakPairing R n x₀ (f i) • e i).val
       rw [Submodule.coe_sum]
-      have hsum : ∑ i, (eulerianPeakPairing R n x₀ (f i) • e i).1 =
+      have hsum : ∑ i, (eulerianPeakPairing R n x₀ (f i) • e i).val =
           ∑ i : {γ : List ℕ+ // γ ∈ oddCompsOfWeight n},
-            eulerianOddCoord h2 i.1 (mkEulerianAlgHom R u) • eulerianFlagF R i.1 :=
+            eulerianOddCoord h2 i.val (mkEulerianAlgHom R u) • eulerianFlagF R i.val :=
         sum_congr rfl fun i _ ↦ by
           rw [Submodule.coe_smul, eulerianPeakPairing_mkEulerianAlgHom n hu (f i),
-            nsymQSymPairing_oddPeakQSym h2 hu (mem_oddCompsOfWeight_iff.mp i.2).1]
+            nsymQSymPairing_oddPeakQSym h2 hu (mem_oddCompsOfWeight_iff.mp i.property).1]
       rw [hsum, ← Finset.attach_eq_univ, Finset.sum_attach (oddCompsOfWeight n)
         (fun γ ↦ eulerianOddCoord h2 γ (mkEulerianAlgHom R u) • eulerianFlagF R γ)]
-      exact eulerianWeightSubmodule_eq_sum_odd h2 x₀.2)
+      exact eulerianWeightSubmodule_eq_sum_odd h2 x₀.property)
     (fun g hg ↦ Subtype.ext <| ext_coeffM fun α ↦ by
       rw [Submodule.coe_zero, map_zero]
       by_cases hw : compWeight α = n
@@ -1197,7 +1198,7 @@ private lemma eulerianPeak_duality_data (h2 : IsUnit (2 : R)) (n : ℕ) :
         have hx : (⟨mkEulerianAlgHom R (HBasis α),
             ⟨HBasis α, HBasis_mem_weightSubmodule hw, rfl⟩⟩ : eulerianWeightSubmodule R n) =
           ∑ β : {γ : List ℕ+ // γ ∈ oddCompsOfWeight n},
-            eulerianOddCoord h2 β.1 (eulerianFlagF R α) • e β := Subtype.ext <| by
+            eulerianOddCoord h2 β.val (eulerianFlagF R α) • e β := Subtype.ext <| by
           simp only [Submodule.coe_sum, Submodule.coe_smul, e]
           rw [← Finset.attach_eq_univ, Finset.sum_attach (oddCompsOfWeight n)
             (fun γ ↦ eulerianOddCoord h2 γ (eulerianFlagF R α) • eulerianFlagF R γ)]
@@ -1205,7 +1206,7 @@ private lemma eulerianPeak_duality_data (h2 : IsUnit (2 : R)) (n : ℕ) :
             (eulerianFlagF_mem_eulerianWeightSubmodule (R := R) hw)
         rw [hx, map_sum, LinearMap.sum_apply]
         exact sum_eq_zero fun β _ ↦ by rw [map_smul, LinearMap.smul_apply, hg β, smul_zero]
-      · exact g.2.1 α hw)
+      · exact g.property.1 α hw)
 
 /-- When $2 \in R^\times$, the odd-composition flag-$f$ elements form an $R$-basis of
 `eulerianWeightSubmodule R n`. -/
@@ -1215,7 +1216,7 @@ private lemma eulerianPeak_duality_data (h2 : IsUnit (2 : R)) (n : ℕ) :
 
 @[simp] theorem eulerianWeightBasis_apply (h2 : IsUnit (2 : R)) (n : ℕ)
     (α : {γ : List ℕ+ // γ ∈ oddCompsOfWeight n}) :
-    (eulerianWeightBasis h2 n α).1 = eulerianFlagF R α.1 := by
+    (eulerianWeightBasis h2 n α).val = eulerianFlagF R α.val := by
   unfold eulerianWeightBasis; rw [Module.Basis.coe_mk]
 
 /-- When $2 \in R^\times$, the dual odd-composition peak elements $\{P_\beta\}$ form an $R$-basis
@@ -1226,7 +1227,7 @@ of `peakSubmodule R n`. -/
 
 @[simp] theorem peakBasis_apply (h2 : IsUnit (2 : R)) (n : ℕ)
     (β : {γ : List ℕ+ // γ ∈ oddCompsOfWeight n}) :
-    (peakBasis h2 n β).1 = oddPeakQSym h2 β.1 := by unfold peakBasis; rw [Module.Basis.coe_mk]
+    (peakBasis h2 n β).val = oddPeakQSym h2 β.val := by unfold peakBasis; rw [Module.Basis.coe_mk]
 
 /-- **Eulerian–peak graded duality**: when $2 \in R^\times$, `eulerianPeakPairing R n` induces an
 $R$-linear isomorphism `eulerianWeightSubmodule R n ≃ₗ[R] Module.Dual R (peakSubmodule R n)`. -/
@@ -1346,12 +1347,12 @@ theorem oddPeakQSym_one_one_mem_peakSubmodule (h2 : IsUnit (2 : R)) :
   have h2e : eulerianOddCoord h2 [(1 : ℕ+), 1] (eulerianFlagF R [(2 : ℕ+)]) = ↑h2.unit⁻¹ := by
     change ((eulerianOddFreeEquiv h2).symm (eulerianFlagF R [(2 : ℕ+)])).coeff
       (FreeMonoid.ofList (oddWordOfComp [(1 : ℕ+), 1])) = _
-    have hw_eq : FreeMonoid.of 0 * FreeMonoid.of 0 =
-        FreeMonoid.ofList (oddWordOfComp [(1 : ℕ+), 1]) := rfl
+    have hw_eq : FreeMonoid.ofList (oddWordOfComp [(1 : ℕ+), 1]) =
+        FreeMonoid.of 0 * FreeMonoid.of 0 := rfl
     rw [← eulerianGen_pnat (2 : ℕ+), eulerianOddFreeEquiv_symm_eulerianGen,
       show (2 : ℕ+).val = 2 * (0 + 1) from rfl, oddFreeSeq_even h2 0, Finset.sum_range_one,
       pow_one, neg_one_smul, smul_neg, neg_smul, neg_neg, oddFreeSeq_odd h2 0,
-      MonoidAlgebra.single_mul_single, one_mul, MonoidAlgebra.coeff_smul, Finsupp.smul_apply,
+      MonoidAlgebra.single_mul_single, one_mul, MonoidAlgebra.coeff_smul, smul_apply,
       MonoidAlgebra.coeff_single, Finsupp.single_apply, ite_eq_left hw_eq, smul_eq_mul, mul_one]
   have heq : oddPeakQSym h2 [(1 : ℕ+), 1] =
       monomialQSym [(1 : ℕ+), 1] + (↑h2.unit⁻¹ : R) • monomialQSym [(2 : ℕ+)] := by

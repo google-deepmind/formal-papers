@@ -30,6 +30,12 @@ discrete Fourier transform `Matrix.kronUnitaryDFT` and their low-rank difference
   `Matrix.conjTranspose_kronUnitaryDFT_mul_multilevelCirculant_mul_kronUnitaryDFT`,
   `Matrix.isHermitian_multilevelCirculant_of_real`, and
   `Matrix.rank_multilevelToeplitz_sub_multilevelCirculant_le`.
+
+## References
+
+* Paola Ferrari, Isabella Furci, Stefano Serra-Capizzano, *Multilevel symmetrized Toeplitz
+  structures and spectral distribution results for the related matrix-sequences*,
+  arXiv:2011.10835 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -352,10 +358,10 @@ private lemma sum_cexp_dft_diff (m : ℕ) [NeZero m] (u v : Fin m) :
     have hm_ne : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hm_pos.ne'
     have hterm (h : Fin m) :
         Complex.exp (2 * Real.pi * Complex.I * (d : ℂ) * (h.val : ℂ) / (m : ℂ)) = w ^ h.val := by
-      rw [← Complex.exp_nat_mul]; congr 1; ring
+      rw [← exp_natCast_mul]; congr 1; ring
     simp_rw [hterm, Fin.sum_univ_eq_sum_range]
     have hwm : w ^ m = 1 := by
-      rw [← Complex.exp_nat_mul]
+      rw [← exp_natCast_mul]
       have harg : (m : ℂ) * (2 * Real.pi * Complex.I * (d : ℂ) / (m : ℂ)) =
           (d : ℂ) * (2 * Real.pi * Complex.I) := by field_simp [hm_ne]
       rw [harg, Complex.exp_int_mul_two_pi_mul_I]

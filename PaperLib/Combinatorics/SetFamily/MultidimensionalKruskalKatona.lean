@@ -41,6 +41,8 @@ iterated form.
 - P. Frankl (1984), *A new short proof for the Kruskal–Katona theorem*, Discrete Math. 48,
   327–329.
 - B. Bukh, *Multidimensional Kruskal–Katona theorem*.
+* Boris Bukh, *Radon partitions in convexity spaces*, arXiv:1009.2384 (2010) (source licensed
+  under CC-PDDC).
 -/
 
 public section
@@ -253,10 +255,10 @@ private def colexIso (n r : ℕ) : Fin #(colexSpace n r) ≃o ↥(colexSpace n r
   (colexSpace n r).orderIsoOfFin rfl
 
 private def setAt (n r : ℕ) (z : Fin #(colexSpace n r)) : Finset (Fin n) :=
-  ofColex ((colexIso n r) z).1
+  ofColex ((colexIso n r) z).val
 
 private lemma setAt_card {n r : ℕ} (z : Fin #(colexSpace n r)) : #(setAt n r z) = r := by
-  obtain ⟨B, hB, hBz⟩ := mem_image.mp ((colexIso n r) z).2
+  obtain ⟨B, hB, hBz⟩ := mem_image.mp ((colexIso n r) z).property
   rw [setAt, ← hBz, ofColex_toColex]; exact (mem_powersetCard.mp hB).2
 
 private lemma setAt_injective (n r : ℕ) : Function.Injective (setAt n r) :=
@@ -495,7 +497,7 @@ private lemma mem_shadow_singleton_emb {α β : Type*} [DecidableEq α] [Decidab
 private lemma pre_map_eq {α : Type*} [DecidableEq α] (U : Finset α)
     (e : ↥U ≃ Fin (Fintype.card ↥U)) {S : Finset α} (hSU : S ⊆ U) :
     ((S.subtype (· ∈ U)).map e.toEmbedding).map
-      ⟨fun k ↦ (e.symm k).1, Subtype.val_injective.comp e.symm.injective⟩ = S := by
+      ⟨fun k ↦ (e.symm k).val, Subtype.val_injective.comp e.symm.injective⟩ = S := by
   ext a; simp only [mem_map, mem_subtype, Function.Embedding.coeFn_mk]
   exact ⟨fun ⟨_, ⟨b, hbS, rfl⟩, h⟩ ↦ h ▸ by simpa using hbS,
     fun ha ↦ ⟨e ⟨a, hSU ha⟩, ⟨⟨a, hSU ha⟩, ha, rfl⟩, by simp⟩⟩
@@ -509,7 +511,7 @@ theorem kruskal_katona_real {α : Type*} [DecidableEq α] {r : ℕ} (hr : 1 ≤ 
     Ring.choose x (r - 1) ≤ (#(∂ 𝒜) : ℝ) := by
   let U : Finset α := 𝒜.biUnion id; let e := Fintype.equivFin ↥U
   let f : Fin (Fintype.card ↥U) ↪ α :=
-    ⟨fun k ↦ (e.symm k).1, Subtype.val_injective.comp e.symm.injective⟩
+    ⟨fun k ↦ (e.symm k).val, Subtype.val_injective.comp e.symm.injective⟩
   let pre (S : Finset α) := (S.subtype (· ∈ U)).map e.toEmbedding
   have hsub_U {S : Finset α} (hS : S ∈ 𝒜) : S ⊆ U := subset_biUnion_of_mem id hS
   have hinj : (𝒜 : Set (Finset α)).InjOn pre := fun S₁ h₁ S₂ h₂ h ↦ by
@@ -556,16 +558,16 @@ private noncomputable def chooseOrderIso (r : ℕ) (hr : 1 ≤ r) :
     Set.Ici (r : ℝ) ≃o Set.Ici (1 : ℝ) :=
   let hr' : ((r - 1 : ℕ) : ℝ) ≤ r := Nat.cast_le.mpr (Nat.sub_le r 1)
   let f : Set.Ici (r : ℝ) → Set.Ici (1 : ℝ) := fun t ↦
-    ⟨Ring.choose t.1 r, (chooseReal_self r) ▸ (chooseReal_strictMonoOn hr).monotoneOn
-      (Set.mem_Ici.mpr hr') (Set.mem_Ici.mpr (hr'.trans t.2)) t.2⟩
+    ⟨Ring.choose t.val r, (chooseReal_self r) ▸ (chooseReal_strictMonoOn hr).monotoneOn
+      (Set.mem_Ici.mpr hr') (Set.mem_Ici.mpr (hr'.trans t.property)) t.property⟩
   have hf : StrictMono f := fun a b hab ↦ chooseReal_strictMonoOn hr
-    (Set.mem_Ici.mpr (hr'.trans a.2)) (Set.mem_Ici.mpr (hr'.trans b.2)) hab
+    (Set.mem_Ici.mpr (hr'.trans a.property)) (Set.mem_Ici.mpr (hr'.trans b.property)) hab
   { toEquiv := Equiv.ofBijective f ⟨hf.injective, fun y ↦
-      let ⟨t, ht, hty⟩ := chooseReal_surjOn hr y.2; ⟨⟨t, ht⟩, Subtype.ext hty⟩⟩
+      let ⟨t, ht, hty⟩ := chooseReal_surjOn hr y.property; ⟨⟨t, ht⟩, Subtype.ext hty⟩⟩
     map_rel_iff' := fun {_ _} ↦ hf.le_iff_le }
 
 private noncomputable def tau (r : ℕ) (hr : 1 ≤ r) (u : ℝ) : ℝ :=
-  if hu : 1 ≤ u then ((chooseOrderIso r hr).symm ⟨u, hu⟩).1 else (r : ℝ)
+  if hu : 1 ≤ u then ((chooseOrderIso r hr).symm ⟨u, hu⟩).val else (r : ℝ)
 
 private lemma choose_tau {r : ℕ} (hr : 1 ≤ r) {u : ℝ} (hu : 1 ≤ u) :
     Ring.choose (tau r hr u) r = u := by
@@ -574,7 +576,7 @@ private lemma choose_tau {r : ℕ} (hr : 1 ≤ r) {u : ℝ} (hu : 1 ≤ u) :
 
 private lemma tau_choose {r : ℕ} (hr : 1 ≤ r) {t : ℝ} (ht : (r : ℝ) ≤ t) :
     tau r hr (Ring.choose t r) = t := by
-  have hc1 : 1 ≤ Ring.choose t r := ((chooseOrderIso r hr) ⟨t, ht⟩).2
+  have hc1 : 1 ≤ Ring.choose t r := ((chooseOrderIso r hr) ⟨t, ht⟩).property
   simp only [tau, hc1, ↓reduceDIte]
   exact congrArg Subtype.val ((chooseOrderIso r hr).symm_apply_apply ⟨t, ht⟩)
 
@@ -590,9 +592,9 @@ private lemma tau_gt {r : ℕ} (hr : 1 ≤ r) {u : ℝ} (hu : 1 < u) : (r : ℝ)
   tau_one hr ▸ tau_strictMonoOn hr (Set.mem_Ici.mpr le_rfl) (Set.mem_Ici.mpr hu.le) hu
 
 private lemma tau_continuousOn {r : ℕ} (hr : 1 ≤ r) : ContinuousOn (tau r hr) (Set.Ici 1) :=
-  continuousOn_iff_continuous_domRestrict.mpr <| (continuous_subtype_val.comp
+  continuousOn_iff_continuous_domRestrict.mpr <| (continuous_subtypeVal.comp
     (chooseOrderIso r hr).symm.continuous).congr fun x ↦ by
-      have hx : 1 ≤ (x : ℝ) := x.2; simp [tau, hx]
+      have hx : 1 ≤ (x : ℝ) := x.property; simp [tau, hx]
 
 private lemma tau_hasDerivAt {r : ℕ} (hr : 1 ≤ r) {u : ℝ} (hu : 1 < u) :
     HasDerivAt (tau r hr)
@@ -623,7 +625,7 @@ private lemma psi_of_one_le {r : ℕ} (hr : 1 ≤ r) {u : ℝ} (hu : 1 ≤ u) :
 
 private lemma psi_choose {r : ℕ} (hr : 1 ≤ r) {t : ℝ} (ht : (r : ℝ) ≤ t) :
     psi r hr (Ring.choose t r) = Ring.choose t (r - 1) := by
-  have h1 : 1 ≤ Ring.choose t r := ((chooseOrderIso r hr) ⟨t, ht⟩).2
+  have h1 : 1 ≤ Ring.choose t r := ((chooseOrderIso r hr) ⟨t, ht⟩).property
   rw [psi_of_one_le hr h1, tau_choose hr ht]
 
 private lemma psi_pos {r : ℕ} (hr : 1 ≤ r) {u : ℝ} (hu : 0 < u) : 0 < psi r hr u := by
@@ -1137,11 +1139,11 @@ private lemma downset_of_compressed {n d r : ℕ} {ℱ : Finset (Fin d → Finse
   refine ⟨card_image_of_injOn fun S₁ h₁ S₂ h₂ heq ↦ funext fun i ↦
     idxOfTotal_inj (hℱ S₁ (mem_coe.mp h₁) i) (hℱ S₂ (mem_coe.mp h₂) i) (congrFun heq i),
     fun z hz i ↦ let ⟨S, hS, hSz⟩ := mem_image.mp hz; hSz ▸ by
-      dsimp only; rw [idxOfTotal_eq (hℱ S hS i)]; exact (idxOf n r (hℱ S hS i)).2,
+      dsimp only; rw [idxOfTotal_eq (hℱ S hS i)]; exact (idxOf n r (hℱ S hS i)).isLt,
     fun z hz w hw ↦ ?_⟩
   obtain ⟨S, hS, rfl⟩ := mem_image.mp hz
   have hbnd (i : Fin d) : w i < #(colexSpace n r) := (hw i).trans_lt <| by
-    dsimp only; rw [idxOfTotal_eq (hℱ S hS i)]; exact (idxOf n r (hℱ S hS i)).2
+    dsimp only; rw [idxOfTotal_eq (hℱ S hS i)]; exact (idxOf n r (hℱ S hS i)).isLt
   let T : Fin d → Finset (Fin n) := fun i ↦ setAt n r ⟨w i, hbnd i⟩
   have hpref : ∀ m ≤ d, (fun i : Fin d ↦ if (i : ℕ) < m then T i else S i) ∈ ℱ := by
     intro m; induction m with
@@ -1384,7 +1386,7 @@ private lemma multidimensional_kruskal_katona_fin {n d r : ℕ} (hr : 1 ≤ r) {
     (hx : (r : ℝ) ≤ x) {ℱ : Finset (Fin d → Finset (Fin n))}
     (hℱ : ∀ S ∈ ℱ, ∀ i : Fin d, #(S i) = r) (hcard : (Ring.choose x r) ^ d ≤ (#ℱ : ℝ)) :
     (Ring.choose x (r - 1)) ^ d ≤ (#(prodShadow ℱ) : ℝ) := by
-  have hx1 : (1 : ℝ) ≤ Ring.choose x r := ((chooseOrderIso r hr) ⟨x, hx⟩).2
+  have hx1 : (1 : ℝ) ≤ Ring.choose x r := ((chooseOrderIso r hr) ⟨x, hx⟩).property
   have hℱ_ne : ℱ.Nonempty :=
     card_pos.mp (by exact_mod_cast (lt_of_lt_of_le (pow_pos (by linarith) d) hcard))
   rcases Nat.eq_zero_or_pos d with rfl | hd
@@ -1398,7 +1400,7 @@ private lemma multidimensional_kruskal_katona_fin {n d r : ℕ} (hr : 1 ≤ r) {
         erase_mem_shadow (mem_singleton_self (S i)) ha
     · obtain ⟨hsz, hc, hsh, hcomp⟩ := compressPrefix_spec r d le_rfl hℱ
       let D := (compressPrefix r d le_rfl ℱ).image fun S i ↦ idxOfTotal n r (S i)
-      obtain ⟨hDcard, hDbnd, hDdown⟩ := downset_of_compressed hsz (fun j ↦ hcomp j j.2) rfl
+      obtain ⟨hDcard, hDbnd, hDdown⟩ := downset_of_compressed hsz (fun j ↦ hcomp j j.isLt) rfl
       have hDne : D.Nonempty := by rw [← card_pos, hDcard, hc]; exact hℱ_ne.card_pos
       have hxD : Ring.choose x r ≤ (#D : ℝ) ^ (1 / (d : ℝ)) := by
         rw [show Ring.choose x r = ((Ring.choose x r) ^ d) ^ (1 / (d : ℝ)) from by
@@ -1424,7 +1426,7 @@ theorem multidimensional_kruskal_katona {α : Type*} [DecidableEq α] {d r : ℕ
     (Ring.choose x (r - 1)) ^ d ≤ (#(prodShadow ℱ) : ℝ) := by
   let U : Finset α := ℱ.biUnion fun S ↦ univ.biUnion S; let e := Fintype.equivFin ↥U
   let f : Fin (Fintype.card ↥U) ↪ α :=
-    ⟨fun k ↦ (e.symm k).1, Subtype.val_injective.comp e.symm.injective⟩
+    ⟨fun k ↦ (e.symm k).val, Subtype.val_injective.comp e.symm.injective⟩
   let pre (S : Fin d → Finset α) (i : Fin d) := ((S i).subtype (· ∈ U)).map e.toEmbedding
   have hsub_U {S : Fin d → Finset α} (hS : S ∈ ℱ) (i : Fin d) : S i ⊆ U :=
     (subset_biUnion_of_mem S (mem_univ i)).trans

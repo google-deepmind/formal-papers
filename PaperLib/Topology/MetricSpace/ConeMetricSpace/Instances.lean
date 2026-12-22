@@ -83,6 +83,8 @@ cone normality from cone solidity in infinite dimensions:
 - A. Granas and J. Dugundji, *Fixed Point Theory*, Springer-Verlag, New York, 2003,
   doi:10.1007/978-0-387-21593-8.
 - W. Rudin, *Functional Analysis*, McGraw-Hill, New York, 1991, ISBN 978-0-07-054236-5.
+* Rahul Mondal, *Rough Cauchy Sequences in a Cone Metric Space*, arXiv:2107.11343 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -115,7 +117,7 @@ variable {K : Type*} [TopologicalSpace K]
 with the pointwise inequality $\forall t \in K,\; f(t) \le g(t)$. -/
 theorem coneLe_posConeContinuousMap_iff {f g : C(K, ℝ)} :
     coneLe (posConeContinuousMap K) f g ↔ ∀ t : K, f t ≤ g t := by
-  simp only [coneLe_iff, mem_posConeContinuousMap_iff, ContinuousMap.sub_apply, sub_nonneg]
+  simp only [coneLe_iff, mem_posConeContinuousMap_iff, sub_apply, sub_nonneg]
 
 /-- Pointwise absolute-difference map $d_{C(K)}(f, g)(t) = |f(t) - g(t)|$ on $C(K, \mathbb{R})$. -/
 @[expose]
@@ -155,7 +157,7 @@ theorem isConeMetric_absSubContinuousMap :
     exact sub_eq_zero.mp (abs_eq_zero.mp (DFunLike.congr_fun hfg t))
   · rw [coneLe_posConeContinuousMap_iff]
     intro t
-    simp only [absSubContinuousMap_apply, ContinuousMap.add_apply]
+    simp only [absSubContinuousMap_apply, add_apply]
     exact abs_sub_le (f t) (h t) (g t)
 
 end ContinuousMapTopological
@@ -168,7 +170,7 @@ variable {K : Type*} [TopologicalSpace K] [CompactSpace K]
 theorem norm_absSubContinuousMap (f g : C(K, ℝ)) : ‖absSubContinuousMap f g‖ = ‖f - g‖ := by
   rw [ContinuousMap.norm_eq_iSup_norm, ContinuousMap.norm_eq_iSup_norm]
   refine iSup_congr fun t ↦ ?_
-  simp only [absSubContinuousMap_apply, ContinuousMap.sub_apply, Real.norm_eq_abs, abs_abs]
+  simp only [absSubContinuousMap_apply, sub_apply, Real.norm_eq_abs, abs_abs]
 
 /-- On a nonempty compact space $K$, the pointwise nonnegative cone `posConeContinuousMap K` is a
 Huang–Zhang cone in the Banach space $C(K, \mathbb{R})$. -/
@@ -220,7 +222,7 @@ theorem mem_interior_posConeContinuousMap_iff {f : C(K, ℝ)} :
       refine mem_interior.mpr ⟨ball f (f t₀), fun g hg t ↦ ?_, isOpen_ball, mem_ball_self hm⟩
       rw [mem_ball, dist_eq_norm, (g - f).norm_lt_iff hm] at hg
       have hgt : |g t - f t| < f t₀ := by
-        simpa only [ContinuousMap.sub_apply, Real.norm_eq_abs] using hg t
+        simpa only [sub_apply, Real.norm_eq_abs] using hg t
       have hmin : f t₀ ≤ f t := ht₀ (Set.mem_univ t)
       linarith [(abs_lt.mp hgt).1]
 
@@ -234,7 +236,7 @@ theorem interior_posConeContinuousMap_eq :
 coincides with the pointwise strict inequality $\forall t \in K,\; f(t) < g(t)$. -/
 theorem coneLl_posConeContinuousMap_iff {f g : C(K, ℝ)} :
     coneLl (posConeContinuousMap K) f g ↔ ∀ t : K, f t < g t := by
-  simp only [coneLl_iff, mem_interior_posConeContinuousMap_iff, ContinuousMap.sub_apply, sub_pos]
+  simp only [coneLl_iff, mem_interior_posConeContinuousMap_iff, sub_apply, sub_pos]
 
 /-- Every positive constant map belongs to the interior of `posConeContinuousMap K` on a compact
 space $K$. -/
@@ -262,7 +264,7 @@ theorem isSymmetricNormalWith_posConeContinuousMap :
   intro t
   rw [Real.norm_eq_abs]
   have habs : |p t| ≤ c t :=
-    abs_le.mpr ⟨by linarith [hnpc t, ContinuousMap.neg_apply p t], hpc t⟩
+    abs_le.mpr ⟨by linarith [hnpc t, neg_apply p t], hpc t⟩
   exact habs.trans (c.apply_le_norm t)
 
 /-- On a compact space $K$, `posConeContinuousMap K` is normal with constant $1$. -/
@@ -342,7 +344,7 @@ theorem isBoundedSeq_absSubContinuousMap_iff {u : ℕ → C(K, ℝ)} :
     rw [coneLl_posConeContinuousMap_iff]
     intro t
     have hle : |u m t - u n t| ≤ ‖u m - u n‖ := by
-      simpa only [ContinuousMap.sub_apply, Real.norm_eq_abs] using (u m - u n).norm_coe_le_norm t
+      simpa only [sub_apply, Real.norm_eq_abs] using (u m - u n).norm_coe_le_norm t
     have hlt : ‖u m - u n‖ < c := by
       have hm0 : ‖u m - u n‖ ≤ max M 0 := (hM m n).trans (le_max_left M 0)
       linarith
@@ -383,7 +385,7 @@ theorem not_finiteDimensional_continuousMap_unitInterval :
       by dsimp only [mid]; linarith [hab n, hb_le n]⟩⟩
   let tent : ℕ → C(Set.Icc (0 : ℝ) 1, ℝ) := fun n ↦
     ⟨fun t ↦ max 0 (rad n - |(t : ℝ) - mid n|),
-      continuous_const.max (continuous_const.sub (continuous_subtype_val.sub continuous_const).abs)⟩
+      continuous_const.max (continuous_const.sub (continuous_subtypeVal.sub continuous_const).abs)⟩
   have htent_self : ∀ n : ℕ, tent n (pt n) = rad n := fun n ↦ by
     change max 0 (rad n - |mid n - mid n|) = rad n
     rw [sub_self, abs_zero, sub_zero, max_eq_right (hrad_pos n).le]
@@ -414,12 +416,12 @@ theorem not_finiteDimensional_continuousMap_unitInterval :
     rw [linearIndependent_iff']
     intro s c hsum k hk
     have heval : (∑ n ∈ s, c n • tent n) (pt k) = 0 := by rw [hsum]; rfl
-    rw [ContinuousMap.coe_sum, Finset.sum_apply] at heval
+    rw [FunLike.coe_sum, Finset.sum_apply] at heval
     have hsingle : ∑ n ∈ s, (c n • tent n) (pt k) = c k * rad k := by
       rw [Finset.sum_eq_single k]
-      · simp only [ContinuousMap.smul_apply, smul_eq_mul, htent_self]
+      · simp only [smul_apply, smul_eq_mul, htent_self]
       · intro n _ hnk
-        simp only [ContinuousMap.smul_apply, smul_eq_mul, htent_ne hnk, mul_zero]
+        simp only [smul_apply, smul_eq_mul, htent_ne hnk, mul_zero]
       · intro hnot
         exact (hnot hk).elim
     rw [hsingle] at heval
@@ -446,7 +448,7 @@ lemma mem_posConeLpTwo_iff {u : lp (fun _ : ℕ ↦ ℝ) 2} :
 coordinatewise inequality $\forall i \in \mathbb{N},\; u_i \le v_i$. -/
 theorem coneLe_posConeLpTwo_iff {u v : lp (fun _ : ℕ ↦ ℝ) 2} :
     coneLe posConeLpTwo u v ↔ ∀ i : ℕ, u i ≤ v i := by
-  simp only [coneLe_iff, mem_posConeLpTwo_iff, lp.coeFn_sub, Pi.sub_apply, sub_nonneg]
+  simp only [coneLe_iff, mem_posConeLpTwo_iff, FunLike.coe_sub, Pi.sub_apply, sub_nonneg]
 
 /-- Coordinatewise absolute-difference map $d_{\ell^2}(u, v)_i = |u_i - v_i|$ on
 $\ell^2(\mathbb{N})$. -/
@@ -488,7 +490,7 @@ theorem not_finiteDimensional_lpTwo : ¬ FiniteDimensional ℝ (lp (fun _ : ℕ 
     rw [linearIndependent_iff']
     intro s c hsum k hk
     have heval : (∑ i ∈ s, c i • basisSeq i) k = 0 := by rw [hsum]; rfl
-    rw [lp.coeFn_sum, Finset.sum_apply] at heval
+    rw [FunLike.coe_sum, Finset.sum_apply] at heval
     have hsingle : ∑ i ∈ s, (c i • basisSeq i) k = c k := by
       rw [Finset.sum_eq_single k]
       · simp [basisSeq]
@@ -563,10 +565,11 @@ theorem isConeMetric_absSubLpTwo : IsConeMetric posConeLpTwo absSubLpTwo := by
   · refine ⟨fun huv ↦ ?_, fun huv ↦ huv ▸ absSubLpTwo_self u⟩
     ext i
     have hi : absSubLpTwo u v i = (0 : lp (fun _ : ℕ ↦ ℝ) 2) i := by rw [huv]
-    simpa only [absSubLpTwo_apply, lp.coeFn_zero, Pi.zero_apply, abs_eq_zero, sub_eq_zero] using hi
+    simpa only [absSubLpTwo_apply, FunLike.coe_zero, Pi.zero_apply, abs_eq_zero, sub_eq_zero]
+      using hi
   · rw [coneLe_posConeLpTwo_iff]
     intro i
-    simp only [lp.coeFn_add, Pi.add_apply, absSubLpTwo_apply]
+    simp only [FunLike.coe_add, Pi.add_apply, absSubLpTwo_apply]
     exact abs_sub_le (u i) (w i) (v i)
 
 /-- The coordinatewise nonnegative cone `posConeLpTwo` in $\ell^2(\mathbb{N})$ has empty

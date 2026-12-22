@@ -376,7 +376,7 @@ theorem IsRibbonMove.ribbonEquiv {β γ : MarkovBraid} (h : IsRibbonMove β γ) 
 namespace RibbonEquiv
 
 /-- Balanced ribbon equivalence is an equivalence relation. -/
-theorem equivalence : Equivalence RibbonEquiv := Relation.EqvGen.is_equivalence IsRibbonMove
+theorem equivalence : Equivalence RibbonEquiv := Relation.EqvGen.equivalence IsRibbonMove
 
 /-- Balanced ribbon equivalence is reflexive. -/
 @[refl] theorem refl (β : MarkovBraid) : RibbonEquiv β β := Relation.EqvGen.refl β

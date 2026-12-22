@@ -26,6 +26,12 @@ witnesses on `TauCeti.Probability.rademacherMeasure`.
   `ProbabilityTheory.IndepFun.isPosAssociated_sumElim`,
   `ProbabilityTheory.iIndepFun.isPosAssociated`, `ProbabilityTheory.exists_isPosAssociated`,
   `ProbabilityTheory.exists_not_isPosAssociated`.
+
+## References
+
+* Frédérique Watbled, *Sharp asymptotics for the free energy of 1+1 dimensional directed
+  polymers in an infinitely divisible environment*, arXiv:1208.1024 (2012) (source licensed
+  under CC BY 3.0).
 -/
 
 public section
@@ -930,7 +936,7 @@ theorem iIndepFun.isPosAssociated {P : Measure Ω} [IsProbabilityMeasure P]
         (fun u ↦ (hXm_meas u).aemeasurable) (fun v ↦ (hXm_meas v).aemeasurable)
       let σ : ↥(insert a s) → ↥({a} : Finset ι) ⊕ ↥s := fun w ↦
         if hwa : (w : ι) = a then Sum.inl ⟨a, Finset.mem_singleton_self a⟩
-        else Sum.inr ⟨w, (Finset.mem_insert.mp w.2).resolve_left hwa⟩
+        else Sum.inr ⟨w, (Finset.mem_insert.mp w.property).resolve_left hwa⟩
       have h_eq : (fun w : ↥(insert a s) ↦ Xm w) =
           fun w ↦ Sum.elim (fun u : ↥({a} : Finset ι) ↦ Xm u) (fun v : ↥s ↦ Xm v) (σ w) := by
         ext w ω; dsimp [σ]; split_ifs with hwa; exacts [by simp [hwa], rfl]

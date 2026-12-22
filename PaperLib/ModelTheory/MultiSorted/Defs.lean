@@ -485,10 +485,10 @@ noncomputable def amalgamate {ι : Type*} (Lᵢ : ι → L.Sublanguage) {M : S �
     (str : ∀ i, (Lᵢ i).toLanguage.MSStructure M) :
     (⨆ i, Lᵢ i).toLanguage.MSStructure M where
   funMap f x :=
-    let hex := (mem_iSup_functions_iff Lᵢ).mp f.2
-    (str hex.choose).funMap ⟨f.1, hex.choose_spec⟩ x
+    let hex := (mem_iSup_functions_iff Lᵢ).mp f.property
+    (str hex.choose).funMap ⟨f.val, hex.choose_spec⟩ x
   relMap {n σ} r :=
-    { x | ∃ (i : ι) (hi : r.1 ∈ (Lᵢ i).relations n σ), x ∈ (str i).relMap ⟨r.1, hi⟩ }
+    { x | ∃ (i : ι) (hi : r.val ∈ (Lᵢ i).relations n σ), x ∈ (str i).relMap ⟨r.val, hi⟩ }
 
 /-- Every compatible family of `(Lᵢ i).toLanguage`-structures agreeing on pairwise intersections
 `Lᵢ i ⊓ Lᵢ j` is recovered as the `i`-th reduct of `amalgamate Lᵢ str`. -/
@@ -500,16 +500,16 @@ theorem reduct_amalgamate {ι : Type*} (Lᵢ : ι → L.Sublanguage) {M : S → 
     (i : ι) : reduct (le_iSup Lᵢ i) (amalgamate Lᵢ str) = str i := by
   refine MSStructure.ext ?_ ?_
   · funext n σ s f x
-    set hex := (mem_iSup_functions_iff Lᵢ).mp ((le_iff.mp (le_iSup Lᵢ i)).1 n σ s f.2)
-    have hmem : f.1 ∈ (Lᵢ hex.choose ⊓ Lᵢ i).functions n σ s := ⟨hex.choose_spec, f.2⟩
+    set hex := (mem_iSup_functions_iff Lᵢ).mp ((le_iff.mp (le_iSup Lᵢ i)).1 n σ s f.property)
+    have hmem : f.val ∈ (Lᵢ hex.choose ⊓ Lᵢ i).functions n σ s := ⟨hex.choose_spec, f.property⟩
     exact congrArg
-      (fun (st : (Lᵢ hex.choose ⊓ Lᵢ i).toLanguage.MSStructure M) ↦ st.funMap ⟨f.1, hmem⟩ x)
+      (fun (st : (Lᵢ hex.choose ⊓ Lᵢ i).toLanguage.MSStructure M) ↦ st.funMap ⟨f.val, hmem⟩ x)
       (hcompat hex.choose i)
   · funext n σ r; ext x
-    refine ⟨fun ⟨k, hk, hx⟩ ↦ ?_, fun hx ↦ ⟨i, r.2, hx⟩⟩
-    have hmem : r.1 ∈ (Lᵢ k ⊓ Lᵢ i).relations n σ := ⟨hk, r.2⟩
+    refine ⟨fun ⟨k, hk, hx⟩ ↦ ?_, fun hx ↦ ⟨i, r.property, hx⟩⟩
+    have hmem : r.val ∈ (Lᵢ k ⊓ Lᵢ i).relations n σ := ⟨hk, r.property⟩
     exact Eq.mp (congrArg
-      (fun (st : (Lᵢ k ⊓ Lᵢ i).toLanguage.MSStructure M) ↦ x ∈ st.relMap ⟨r.1, hmem⟩)
+      (fun (st : (Lᵢ k ⊓ Lᵢ i).toLanguage.MSStructure M) ↦ x ∈ st.relMap ⟨r.val, hmem⟩)
       (hcompat k i)) hx
 
 /-- Uniqueness of structure amalgamation on `⨆ i, Lᵢ i`. -/
@@ -523,17 +523,17 @@ theorem amalgamate_unique {ι : Type*} (Lᵢ : ι → L.Sublanguage) {M : S → 
     intro i j; rw [← hst i, ← hst j, reduct_trans, reduct_trans]
   refine MSStructure.ext ?_ ?_
   · funext n σ s f x
-    obtain ⟨i, hi⟩ := (mem_iSup_functions_iff Lᵢ).mp f.2
-    have h₁ := congrArg (fun (s₀ : (Lᵢ i).toLanguage.MSStructure M) ↦ s₀.funMap ⟨f.1, hi⟩ x)
+    obtain ⟨i, hi⟩ := (mem_iSup_functions_iff Lᵢ).mp f.property
+    have h₁ := congrArg (fun (s₀ : (Lᵢ i).toLanguage.MSStructure M) ↦ s₀.funMap ⟨f.val, hi⟩ x)
       (hst i)
-    have h₂ := congrArg (fun (s₀ : (Lᵢ i).toLanguage.MSStructure M) ↦ s₀.funMap ⟨f.1, hi⟩ x)
+    have h₂ := congrArg (fun (s₀ : (Lᵢ i).toLanguage.MSStructure M) ↦ s₀.funMap ⟨f.val, hi⟩ x)
       (reduct_amalgamate Lᵢ str hcompat i)
     exact h₁.trans h₂.symm
   · funext n σ r; ext x
-    obtain ⟨i, hi⟩ := (mem_iSup_relations_iff Lᵢ).mp r.2
-    have h₁ := congrArg (fun (s₀ : (Lᵢ i).toLanguage.MSStructure M) ↦ x ∈ s₀.relMap ⟨r.1, hi⟩)
+    obtain ⟨i, hi⟩ := (mem_iSup_relations_iff Lᵢ).mp r.property
+    have h₁ := congrArg (fun (s₀ : (Lᵢ i).toLanguage.MSStructure M) ↦ x ∈ s₀.relMap ⟨r.val, hi⟩)
       (hst i)
-    have h₂ := congrArg (fun (s₀ : (Lᵢ i).toLanguage.MSStructure M) ↦ x ∈ s₀.relMap ⟨r.1, hi⟩)
+    have h₂ := congrArg (fun (s₀ : (Lᵢ i).toLanguage.MSStructure M) ↦ x ∈ s₀.relMap ⟨r.val, hi⟩)
       (reduct_amalgamate Lᵢ str hcompat i)
     exact Iff.of_eq (h₁.trans h₂.symm)
 
@@ -922,8 +922,8 @@ abbrev Carrier (A : L.Substructure M) : S → Type w₁ := fun s ↦ ↥(A.carri
 /-- Induced `L`-structure on the underlying subtype family of a substructure `A`. -/
 instance instMSStructureCarrier (A : L.Substructure M) :
     L.MSStructure (fun s ↦ ↥(A.carrier s)) where
-  funMap f x := ⟨MSStructure.funMap f (fun i ↦ (x i).1), A.fun_mem f _ (fun i ↦ (x i).2)⟩
-  relMap r := { x | (fun i ↦ (x i).1) ∈ MSStructure.relMap r }
+  funMap f x := ⟨MSStructure.funMap f (fun i ↦ (x i).val), A.fun_mem f _ (fun i ↦ (x i).property)⟩
+  relMap r := { x | (fun i ↦ (x i).val) ∈ MSStructure.relMap r }
 
 /-- Canonical inclusion `L`-embedding `A.Carrier ↪[L] M`. -/
 def subtype (A : L.Substructure M) : A.Carrier ↪[L] M :=
@@ -931,7 +931,7 @@ def subtype (A : L.Substructure M) : A.Carrier ↪[L] M :=
 
 /-- Evaluation of `A.subtype` on `x : A.Carrier s`. -/
 @[simp] lemma subtype_apply (A : L.Substructure M) (s : S) (x : A.Carrier s) :
-    A.subtype s x = x.1 := rfl
+    A.subtype s x = x.val := rfl
 
 /-- Direct image of a substructure along `f : M →[L] N`. -/
 def map {N : S → Type w₂} [L.MSStructure N] (f : M →[L] N) (A : L.Substructure M) :

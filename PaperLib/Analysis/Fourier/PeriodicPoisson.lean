@@ -9,6 +9,7 @@ import Mathlib.Analysis.Fourier.PoissonSummation
 import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Data.ZMod.Count
+import TauCeti.Data.ZMod.FinEquiv
 
 /-!
 # Periodic Poisson Summation and Band-Limited Schwartz Majorants
@@ -41,6 +42,11 @@ compact intervals on `ℝ`.
   `SchwartzMap.dyadicBandMajorant`, `SchwartzMap.dyadicBandCutoff`, and
   `SchwartzMap.dyadicBandFourierBound`: nonnegative real-valued band-limited Fejér–Schwartz kernel
   and majorants of `[a, b]` and `[1, 2]`.
+
+## References
+
+* Ikuya Kaneko, *On a Finite Field Analogue of van der Corput Differencing*, arXiv:2312.02525
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -382,7 +388,7 @@ theorem tsum_periodic_mul_schwartz {c : ℕ} [NeZero c] {K : ℤ → ℂ}
   rw [hsplit]
   have hpoisson (a : ℕ) :
       K a * ∑' q : ℤ, f ((a : ℝ) / (c : ℝ) + (q : ℝ)) =
-        ∑' m : ℤ, (c : ℂ)⁻¹ * (K a * fourier m (((a : ℝ) / (c : ℝ) : ℝ) : UnitAddCircle) *
+        ∑' m : ℤ, (c : ℂ)⁻¹ * (K a * AddCircle.fourier m (((a : ℝ) / (c : ℝ) : ℝ) : UnitAddCircle) *
           𝓕 (V : ℝ → ℂ) ((m : ℝ) / (c : ℝ))) := by
     rw [SchwartzMap.tsum_eq_tsum_fourier f ((a : ℝ) / (c : ℝ)), ← tsum_mul_left]
     congr 1 with m
@@ -390,17 +396,17 @@ theorem tsum_periodic_mul_schwartz {c : ℕ} [NeZero c] {K : ℤ → ℂ}
   simp_rw [hpoisson]
   have hsummable_term (a : ℕ) (_ha : a ∈ Finset.range c) :
       Summable (fun m : ℤ ↦ (c : ℂ)⁻¹ *
-        (K a * fourier m (((a : ℝ) / (c : ℝ) : ℝ) : UnitAddCircle) *
+        (K a * AddCircle.fourier m (((a : ℝ) / (c : ℝ) : ℝ) : UnitAddCircle) *
           𝓕 (V : ℝ → ℂ) ((m : ℝ) / (c : ℝ)))) := by
     refine Summable.of_norm_bounded ((summable_norm_int_schwartz (𝓕 f)).mul_left ‖K a‖) fun m ↦ ?_
-    have hnorm_char : ‖fourier m (((a : ℝ) / (c : ℝ) : ℝ) : UnitAddCircle)‖ = 1 :=
+    have hnorm_char : ‖AddCircle.fourier m (((a : ℝ) / (c : ℝ) : ℝ) : UnitAddCircle)‖ = 1 :=
       (AddCircle.toCircle (m • (((a : ℝ) / (c : ℝ) : ℝ) : UnitAddCircle))).norm_coe
     have hnorm_f : ‖(𝓕 f : 𝓢(ℝ, ℂ)) (m : ℝ)‖ =
         ‖(c : ℂ)⁻¹‖ * ‖𝓕 (V : ℝ → ℂ) ((m : ℝ) / (c : ℝ))‖ := by
       rw [SchwartzMap.fourier_coe, hf_fourier m, norm_mul]
-    calc ‖(c : ℂ)⁻¹ * (K a * fourier m (((a : ℝ) / (c : ℝ) : ℝ) : UnitAddCircle) *
+    calc ‖(c : ℂ)⁻¹ * (K a * AddCircle.fourier m (((a : ℝ) / (c : ℝ) : ℝ) : UnitAddCircle) *
             𝓕 (V : ℝ → ℂ) ((m : ℝ) / (c : ℝ)))‖
-        = ‖K a‖ * ‖fourier m (((a : ℝ) / (c : ℝ) : ℝ) : UnitAddCircle)‖ *
+        = ‖K a‖ * ‖AddCircle.fourier m (((a : ℝ) / (c : ℝ) : ℝ) : UnitAddCircle)‖ *
             (‖(c : ℂ)⁻¹‖ * ‖𝓕 (V : ℝ → ℂ) ((m : ℝ) / (c : ℝ))‖) := by
           simp only [norm_mul]; ring
       _ = ‖K a‖ * ‖(𝓕 f : 𝓢(ℝ, ℂ)) (m : ℝ)‖ := by rw [hnorm_char, mul_one, ← hnorm_f]
@@ -412,7 +418,7 @@ theorem tsum_periodic_mul_schwartz {c : ℕ} [NeZero c] {K : ℤ → ℂ}
   rw [periodicDFT_apply]
   congr 1
   refine Finset.sum_congr rfl fun a _ ↦ ?_
-  rw [fourier_coe_apply]
+  rw [AddCircle.fourier_coe_apply]
   congr 2
   push_cast; ring
 

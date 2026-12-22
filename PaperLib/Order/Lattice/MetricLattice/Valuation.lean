@@ -63,6 +63,8 @@ distributive lattices:
   `doi:10.1073/pnas.22.2.92`.
 - George Grätzer, *Lattice Theory: Foundation*, Springer, Basel, 2011,
   `doi:10.1007/978-3-0348-0018-1`, ISBN `978-3-0348-0018-1`.
+* Andreas Lochmann, *Irreducible Elements in Metric Lattices*, arXiv:1005.5155 (2010) (source
+  licensed under CC BY 3.0).
 -/
 
 public section

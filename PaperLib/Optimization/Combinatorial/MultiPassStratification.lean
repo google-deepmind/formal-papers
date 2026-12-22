@@ -60,6 +60,11 @@ kernel partitions (`Finpartition.ker`) and refinement hierarchies over joint att
   `Optimization.tierA_union_passes_le_intersection`,
   `Optimization.exists_intersection_strictly_more_tierA_than_sequential`,
   `Optimization.exists_non_injective_union_passes_not_le_intersection`.
+
+## References
+
+* Vikram Govindan, Wei Xie, *On the Stratification of Product Portfolios*, arXiv:2106.02917
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

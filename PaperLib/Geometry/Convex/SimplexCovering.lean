@@ -53,6 +53,12 @@ Three foundational results in finite-dimensional convex geometry and metric entr
   `Metric.two_le_coveringNumber_euclideanStdSimplex_two`,
   `Metric.coveringNumber_euclideanStdSimplex_two_le`,
   `Metric.coveringNumber_euclideanStdSimplex_two_large_eq`.
+
+## References
+
+* Sunrit Chakraborty, Rayleigh Lei, XuanLong Nguyen, *Learning topic hierarchies by
+  tree-directed latent variable models*, arXiv:2408.14327 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section

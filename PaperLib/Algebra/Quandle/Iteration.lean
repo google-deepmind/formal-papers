@@ -894,59 +894,59 @@ private theorem isLatin_of_pairwise_distinct_cycleLengths_aux :
         refine ih (Nat.card S) hcardS S le_rfl ⟨x, hxS⟩ ?_ ?_
         · intro a b hab
           have hσ_sub : ∀ (k : ℕ) (u : S),
-              (((Rack.act' (⟨x, hxS⟩ : S) ^ k) u : S) : Q) = (σ ^ k) u.1 := by
+              (((Rack.act' (⟨x, hxS⟩ : S) ^ k) u : S) : Q) = (σ ^ k) u.val := by
             intro k u
             induction k generalizing u with
             | zero => rfl
             | succ k hk =>
               rw [pow_succ', pow_succ', Equiv.Perm.mul_apply, Equiv.Perm.mul_apply]
-              change ((⟨x, hxS⟩ : S) ◃ (Rack.act' ⟨x, hxS⟩ ^ k) u).1 = σ ((σ ^ k) u.1)
+              change ((⟨x, hxS⟩ : S) ◃ (Rack.act' ⟨x, hxS⟩ ^ k) u).val = σ ((σ ^ k) u.val)
               rw [Subrack.coe_act, hk u]
               rfl
           have hper_sub : ∀ u : S,
               Function.minimalPeriod (⇑(Rack.act' (⟨x, hxS⟩ : S))) u =
-                Function.minimalPeriod (⇑σ) u.1 := by
+                Function.minimalPeriod (⇑σ) u.val := by
             intro u
             apply dvd_antisymm
             · have hp : Function.IsPeriodicPt (⇑(Rack.act' (⟨x, hxS⟩ : S)))
-                  (Function.minimalPeriod (⇑σ) u.1) u := by
-                change ((Rack.act' (⟨x, hxS⟩ : S) ^ Function.minimalPeriod (⇑σ) u.1) u) = u
+                  (Function.minimalPeriod (⇑σ) u.val) u := by
+                change ((Rack.act' (⟨x, hxS⟩ : S) ^ Function.minimalPeriod (⇑σ) u.val) u) = u
                 apply Subtype.ext
                 rw [hσ_sub]
-                exact Function.isPeriodicPt_minimalPeriod (⇑σ) u.1
+                exact Function.isPeriodicPt_minimalPeriod (⇑σ) u.val
               exact hp.minimalPeriod_dvd
             · have hp : Function.IsPeriodicPt (⇑σ)
-                  (Function.minimalPeriod (⇑(Rack.act' (⟨x, hxS⟩ : S))) u) u.1 := by
-                change (σ ^ Function.minimalPeriod (⇑(Rack.act' (⟨x, hxS⟩ : S))) u) u.1 = u.1
+                  (Function.minimalPeriod (⇑(Rack.act' (⟨x, hxS⟩ : S))) u) u.val := by
+                change (σ ^ Function.minimalPeriod (⇑(Rack.act' (⟨x, hxS⟩ : S))) u) u.val = u.val
                 rw [← hσ_sub]
                 exact congrArg Subtype.val
                   (Function.isPeriodicPt_minimalPeriod (⇑(Rack.act' (⟨x, hxS⟩ : S))) u)
               exact hp.minimalPeriod_dvd
           rw [hper_sub a, hper_sub b] at hab
-          obtain ⟨i, hi⟩ := hdist a.1 b.1 hab
-          have hmpos : 0 < Function.minimalPeriod (⇑σ) a.1 := hper_pos a.1
-          let k : ℕ := Int.toNat (i % (Function.minimalPeriod (⇑σ) a.1 : ℤ))
-          have hk_eq : (k : ℤ) = i % (Function.minimalPeriod (⇑σ) a.1 : ℤ) :=
+          obtain ⟨i, hi⟩ := hdist a.val b.val hab
+          have hmpos : 0 < Function.minimalPeriod (⇑σ) a.val := hper_pos a.val
+          let k : ℕ := Int.toNat (i % (Function.minimalPeriod (⇑σ) a.val : ℤ))
+          have hk_eq : (k : ℤ) = i % (Function.minimalPeriod (⇑σ) a.val : ℤ) :=
             Int.toNat_of_nonneg (Int.emod_nonneg i (by omega))
-          have hk_act : (σ ^ (k : ℤ)) a.1 = (σ ^ i) a.1 := by
-            let m : ℤ := Function.minimalPeriod (⇑σ) a.1
+          have hk_act : (σ ^ (k : ℤ)) a.val = (σ ^ i) a.val := by
+            let m : ℤ := Function.minimalPeriod (⇑σ) a.val
             have hi_eq : m * (i / m) + (k : ℤ) = i := by
               rw [hk_eq]
               exact Int.mul_ediv_add_emod i m
-            have hpow_fix : (σ ^ m) a.1 = a.1 := by
-              change (σ ^ (Function.minimalPeriod (⇑σ) a.1 : ℤ)) a.1 = a.1
+            have hpow_fix : (σ ^ m) a.val = a.val := by
+              change (σ ^ (Function.minimalPeriod (⇑σ) a.val : ℤ)) a.val = a.val
               rw [zpow_natCast]
-              exact Function.isPeriodicPt_minimalPeriod (⇑σ) a.1
-            have hzpow_fix : ∀ q : ℤ, (σ ^ (m * q)) a.1 = a.1 := by
+              exact Function.isPeriodicPt_minimalPeriod (⇑σ) a.val
+            have hzpow_fix : ∀ q : ℤ, (σ ^ (m * q)) a.val = a.val := by
               intro q
               rw [zpow_mul]
               induction q using Int.induction_on with
               | zero => simp
               | succ r hr => rw [zpow_add, zpow_one, Equiv.Perm.mul_apply, hpow_fix, hr]
               | pred r hr =>
-                have hinv : (σ ^ m)⁻¹ a.1 = a.1 := by
+                have hinv : (σ ^ m)⁻¹ a.val = a.val := by
                   apply (σ ^ m).injective
-                  change (σ ^ m) ((σ ^ m)⁻¹ a.1) = (σ ^ m) a.1
+                  change (σ ^ m) ((σ ^ m)⁻¹ a.val) = (σ ^ m) a.val
                   rw [← Equiv.Perm.mul_apply, mul_inv_cancel, Equiv.Perm.one_apply, hpow_fix]
                 rw [zpow_sub, zpow_one, Equiv.Perm.mul_apply, hinv, hr]
             conv_rhs => rw [← hi_eq, add_comm]
@@ -955,7 +955,7 @@ private theorem isLatin_of_pairwise_distinct_cycleLengths_aux :
           apply Subtype.ext
           rw [zpow_natCast, hσ_sub, ← zpow_natCast, hk_act, hi]
         · intro a b hab
-          exact Subtype.ext (hfix a.1 b.1 (congrArg Subtype.val hab))
+          exact Subtype.ext (hfix a.val b.val (congrArg Subtype.val hab))
       obtain ⟨⟨y', hy'S⟩, hy'eq⟩ := (hS_latin ⟨x, hxS⟩).surjective ⟨L y, hLxS⟩
       have hy'_act : y' ◃ x = L y := congrArg Subtype.val hy'eq
       have hτ_y' : τ y' = y' := hy'S

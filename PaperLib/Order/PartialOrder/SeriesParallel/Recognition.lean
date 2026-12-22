@@ -64,6 +64,8 @@ and $N$-free partially ordered sets under standard Lean axioms:
   Discrete Appl. Math. 12 (1985), 279–291. DOI: `10.1016/0166-218x(85)90030-7`.
 - P. A. Grillet, *Maximal chains and antichains*, Fund. Math. 65 (1969), 157–167.
   DOI: `10.4064/fm-65-2-157-167`.
+* Robert Ghrist, Julian Gould, Miguel Lopez, *Lattice-Valued Bottleneck Duality*,
+  arXiv:2410.00315 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -124,9 +126,9 @@ private lemma exists_minimal_le_univ {P : Type*} [PartialOrder P] [Finite P] (x 
 
 private lemma eqvGen_commonUpper_of_compConnected {P : Type*} [PartialOrder P] [Finite P]
     {x y : P} (hconn : CompConnected P x y) :
-    ∀ {mx my : {m : P // Minimal (fun _ ↦ True) m}}, mx.1 ≤ x → my.1 ≤ y →
+    ∀ {mx my : {m : P // Minimal (fun _ ↦ True) m}}, mx.val ≤ x → my.val ≤ y →
       Relation.EqvGen (fun m₁ m₂ : {m : P // Minimal (fun _ ↦ True) m} ↦
-        ∃ z : P, m₁.1 ≤ z ∧ m₂.1 ≤ z) mx my := by
+        ∃ z : P, m₁.val ≤ z ∧ m₂.val ≤ z) mx my := by
   rw [compConnected_iff] at hconn
   induction hconn with
   | rel u v huv =>
@@ -195,12 +197,12 @@ theorem IsNFree.isOrdinalSumDecomposable_of_not_isSumDecomposable
         intro m_goal hm_goal
         by_contra hnot_goal
         obtain ⟨my, hmyM, hmy_le⟩ := exists_minimal_le_univ y
-        have hrel : Relation.EqvGen (fun m₁ m₂ : ↥M ↦ ∃ z : P, m₁.1 ≤ z ∧ m₂.1 ≤ z)
+        have hrel : Relation.EqvGen (fun m₁ m₂ : ↥M ↦ ∃ z : P, m₁.val ≤ z ∧ m₂.val ≤ z)
             ⟨my, hmyM⟩ ⟨m_goal, hm_goal⟩ :=
           eqvGen_commonUpper_of_compConnected
             ((not_isSumDecomposable_iff_forall_compConnected.mp hconn) y m_goal) hmy_le le_rfl
         obtain ⟨⟨m₁, hm₁M⟩, ⟨m₂, hm₂M⟩, hm₁y, hm₂ny, hstep⟩ :=
-          exists_edge_across_of_eqvGen (p := fun m : ↥M ↦ m.1 ≤ y) hrel hmy_le hnot_goal
+          exists_edge_across_of_eqvGen (p := fun m : ↥M ↦ m.val ≤ y) hrel hmy_le hnot_goal
         have ⟨z, hm₁z, hm₂z⟩ : ∃ z : P, m₁ ≤ z ∧ m₂ ≤ z :=
           hstep.elim id fun ⟨z, h₂, h₁⟩ ↦ ⟨z, h₁, h₂⟩
         have hm₁₂_ne : m₁ ≠ m₂ := fun h ↦ hm₂ny (h ▸ hm₁y)

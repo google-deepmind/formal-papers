@@ -47,6 +47,11 @@ This module formalizes two additive-combinatorial results on finite integer sums
   `[(4 / η) * X, (K / η) * X]` by iterated sumsets of `Finset.Icc x₀ (x₀ + L - 1)`.
 * `Finset.exists_arithProg_subset_four_mul_nsmul_witness`,
   `Finset.mem_biUnion_nsmul_Icc_of_le_witness`: concrete non-vacuity witnesses.
+
+## References
+
+* Ben Green, *Waring's problem with restricted digits*, arXiv:2309.09383 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

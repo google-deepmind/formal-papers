@@ -78,6 +78,8 @@ Lean axioms.
   Providence, RI, 1996, doi:10.1090/mmono/150.
 * K. B. Oldham, J. Myland, and J. Spanier, *An Atlas of Functions*, Springer, New York, 2008,
   doi:10.1007/978-0-387-48807-3.
+* Louis Gass, *Variance of the number of zeros of dependent Gaussian trigonometric polynomials*,
+  arXiv:2103.08002 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

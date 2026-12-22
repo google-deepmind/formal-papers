@@ -63,6 +63,11 @@ displacement scaling identity.
   `Combinatorics.sum_expandKParking`, `Combinatorics.kParkingDisp_one_expandKParking`:
   `k`-fold block expansion, injectivity, block-constant image, `1`-parking equivalence, sum
   formula, and exact displacement scaling.
+
+## References
+
+* John Irving, Amarpreet Rattan, *$k$-Factorizations of the full cycle and generalized Mahonian
+  statistics on $k$-forests*, arXiv:2110.13906 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -75,21 +80,21 @@ namespace Combinatorics
 nondecreasing rearrangement `p ∘ Tuple.sort p` satisfies `p (Tuple.sort p i) ≤ k * i.1` for every
 `i : Fin n`. -/
 def IsKParkingFunction (k : ℕ) {n : ℕ} (p : Fin n → ℕ) : Prop :=
-  ∀ i : Fin n, p (Tuple.sort p i) ≤ k * i.1
+  ∀ i : Fin n, p (Tuple.sort p i) ≤ k * i.val
 
 /-- Definitional unfolding of `Combinatorics.IsKParkingFunction`. -/
 theorem isKParkingFunction_def (k : ℕ) {n : ℕ} (p : Fin n → ℕ) :
-    IsKParkingFunction k p = ∀ i : Fin n, p (Tuple.sort p i) ≤ k * i.1 := by
+    IsKParkingFunction k p = ∀ i : Fin n, p (Tuple.sort p i) ≤ k * i.val := by
   rfl
 
 /-- Rearrangement characterization of `Combinatorics.IsKParkingFunction`. -/
 theorem isKParkingFunction_iff {k n : ℕ} {p : Fin n → ℕ} :
-    IsKParkingFunction k p ↔ ∀ i : Fin n, p (Tuple.sort p i) ≤ k * i.1 := by
+    IsKParkingFunction k p ↔ ∀ i : Fin n, p (Tuple.sort p i) ≤ k * i.val := by
   rfl
 
 private theorem sort_apply_le_iff_card_le {n : ℕ} (p : Fin n → ℕ) (m : Fin n) (t : ℕ) :
     p (Tuple.sort p m) ≤ t ↔
-      m.1 + 1 ≤ (Finset.univ.filter fun i : Fin n ↦ p i ≤ t).card := by
+      m.val + 1 ≤ (Finset.univ.filter fun i : Fin n ↦ p i ≤ t).card := by
   have hmono : Monotone (p ∘ Tuple.sort p) := Tuple.monotone_sort p
   have hsort :=
     (Tuple.lt_card_le_iff_apply_le_of_monotone hmono (j := m) (a := t)).symm
@@ -103,14 +108,14 @@ private theorem sort_apply_le_iff_card_le {n : ℕ} (p : Fin n → ℕ) (m : Fin
 
 private theorem isKParkingFunction_iff_forall_card_le (k : ℕ) {n : ℕ} (p : Fin n → ℕ) :
     IsKParkingFunction k p ↔
-      ∀ m : Fin n, m.1 + 1 ≤ (Finset.univ.filter fun i : Fin n ↦ p i ≤ k * m.1).card :=
-  forall_congr' fun m ↦ sort_apply_le_iff_card_le p m (k * m.1)
+      ∀ m : Fin n, m.val + 1 ≤ (Finset.univ.filter fun i : Fin n ↦ p i ≤ k * m.val).card :=
+  forall_congr' fun m ↦ sort_apply_le_iff_card_le p m (k * m.val)
 
 /-- Decidability instance for `Combinatorics.IsKParkingFunction`. -/
 instance instDecidableIsKParkingFunction (k : ℕ) {n : ℕ} (p : Fin n → ℕ) :
     Decidable (IsKParkingFunction k p) :=
   decidable_of_iff
-    (∀ m : Fin n, m.1 + 1 ≤ (Finset.univ.filter fun i : Fin n ↦ p i ≤ k * m.1).card)
+    (∀ m : Fin n, m.val + 1 ≤ (Finset.univ.filter fun i : Fin n ↦ p i ≤ k * m.val).card)
     (by exact (isKParkingFunction_iff_forall_card_le k p).symm)
 
 /-- Fuss–Catalan `k`-parking functions are invariant under permuting the coordinates. -/
@@ -133,19 +138,19 @@ theorem isKParkingFunction_of_le {k n : ℕ} {p q : Fin n → ℕ}
 /-- A tuple `p : Fin n → ℕ` is a `k`-parking function if and only if some permutation of its
 coordinates satisfies `p (σ i) ≤ k * i.1` for every `i : Fin n`. -/
 theorem isKParkingFunction_iff_exists_perm_le (k : ℕ) {n : ℕ} (p : Fin n → ℕ) :
-    IsKParkingFunction k p ↔ ∃ σ : Equiv.Perm (Fin n), ∀ i : Fin n, p (σ i) ≤ k * i.1 := by
+    IsKParkingFunction k p ↔ ∃ σ : Equiv.Perm (Fin n), ∀ i : Fin n, p (σ i) ≤ k * i.val := by
   constructor
   · intro hp
     exact ⟨Tuple.sort p, hp⟩
   · rintro ⟨σ, hσ⟩
     rw [← isKParkingFunction_comp_equiv k p σ, isKParkingFunction_iff_forall_card_le]
     intro m
-    have hcard_fin : (Finset.univ.filter fun i : Fin n ↦ i ≤ m).card = m.1 + 1 := by
-      rw [← Finset.card_range (m.1 + 1)]
-      refine Finset.card_bij (fun i _ ↦ i.1)
+    have hcard_fin : (Finset.univ.filter fun i : Fin n ↦ i ≤ m).card = m.val + 1 := by
+      rw [← Finset.card_range (m.val + 1)]
+      refine Finset.card_bij (fun i _ ↦ i.val)
         (fun i hi ↦ Finset.mem_range.mpr (Nat.lt_succ_of_le (Finset.mem_filter.mp hi).2))
         (fun _ _ _ _ h ↦ Fin.ext h)
-        (fun j hj ↦ ⟨⟨j, lt_of_lt_of_le (Finset.mem_range.mp hj) m.2⟩,
+        (fun j hj ↦ ⟨⟨j, lt_of_lt_of_le (Finset.mem_range.mp hj) m.isLt⟩,
           Finset.mem_filter.mpr
             ⟨Finset.mem_univ _, Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)⟩, rfl⟩)
     rw [← hcard_fin]
@@ -157,9 +162,9 @@ theorem isKParkingFunction_iff_exists_perm_le (k : ℕ) {n : ℕ} (p : Fin n →
 theorem IsKParkingFunction.apply_le {k n : ℕ} {p : Fin n → ℕ}
     (hp : IsKParkingFunction k p) (i : Fin n) : p i ≤ k * (n - 1) := by
   let j := (Tuple.sort p).symm i
-  have hj : j.1 ≤ n - 1 := Nat.le_sub_one_of_lt j.2
+  have hj : j.val ≤ n - 1 := Nat.le_sub_one_of_lt j.isLt
   calc p i = p (Tuple.sort p j) := by simp [j]
-    _ ≤ k * j.1 := hp j
+    _ ≤ k * j.val := hp j
     _ ≤ k * (n - 1) := Nat.mul_le_mul_left k hj
 
 /-- Every coordinate of a `k`-parking function of length `n` is strictly less than `k * n + 1`. -/
@@ -195,7 +200,7 @@ are bounded by `k * (n - 1)` and at least `m + 1` entries are `≤ k * m` for ev
 theorem isKParkingFunction_iff_card_le_mul (k : ℕ) {n : ℕ} (p : Fin n → ℕ) :
     IsKParkingFunction k p ↔
       (∀ i, p i ≤ k * (n - 1)) ∧
-        ∀ m : Fin n, m.1 + 1 ≤ (Finset.univ.filter fun i : Fin n ↦ p i ≤ k * m.1).card := by
+        ∀ m : Fin n, m.val + 1 ≤ (Finset.univ.filter fun i : Fin n ↦ p i ≤ k * m.val).card := by
   rw [isKParkingFunction_iff_forall_card_le]
   exact ⟨fun h ↦ ⟨fun i ↦ ((isKParkingFunction_iff_forall_card_le k p).mpr h).apply_le i, h⟩,
     fun h ↦ h.2⟩
@@ -216,36 +221,36 @@ theorem isKParkingFunction_iff_mul_card_lt {k n : ℕ} (hk : 0 < k) (p : Fin n �
       omega
     let m : Fin n := ⟨(d - 1) / k,
       (Nat.div_lt_iff_lt_mul hk).mpr (by rw [mul_comm]; omega)⟩
-    have hkm_lt : k * m.1 < d := by
-      have hle : k * m.1 ≤ d - 1 := by
+    have hkm_lt : k * m.val < d := by
+      have hle : k * m.val ≤ d - 1 := by
         simpa [m, mul_comm] using Nat.div_mul_le_self (d - 1) k
       omega
-    have hd_le : d ≤ k * (m.1 + 1) := by
+    have hd_le : d ≤ k * (m.val + 1) := by
       have hmod := Nat.div_add_mod (d - 1) k
       have hlt : (d - 1) % k < k := Nat.mod_lt _ hk
       dsimp only [m]
       rw [mul_add, mul_one]
       omega
     have hsub :
-        (Finset.univ.filter fun i : Fin n ↦ p i ≤ k * m.1) ⊆
+        (Finset.univ.filter fun i : Fin n ↦ p i ≤ k * m.val) ⊆
           Finset.univ.filter fun i : Fin n ↦ p i < d := by
       intro i hi
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
       exact lt_of_le_of_lt hi hkm_lt
     exact hd_le.trans (Nat.mul_le_mul_left k ((hp m).trans (Finset.card_le_card hsub)))
   · intro hd m
-    have hd_ub : k * m.1 + 1 ≤ k * n := by
-      have hm1 : k * (m.1 + 1) ≤ k * n := Nat.mul_le_mul_left k m.2
+    have hd_ub : k * m.val + 1 ≤ k * n := by
+      have hm1 : k * (m.val + 1) ≤ k * n := Nat.mul_le_mul_left k m.isLt
       linarith
-    have hstep := hd (k * m.1 + 1) (Nat.succ_pos _) hd_ub
+    have hstep := hd (k * m.val + 1) (Nat.succ_pos _) hd_ub
     have hfilt :
-        (Finset.univ.filter fun i : Fin n ↦ p i < k * m.1 + 1) =
-          Finset.univ.filter fun i : Fin n ↦ p i ≤ k * m.1 :=
+        (Finset.univ.filter fun i : Fin n ↦ p i < k * m.val + 1) =
+          Finset.univ.filter fun i : Fin n ↦ p i ≤ k * m.val :=
       Finset.filter_congr fun _ _ ↦ Nat.lt_succ_iff
     rw [hfilt] at hstep
     by_contra hnot
-    have hle : (Finset.univ.filter fun i : Fin n ↦ p i ≤ k * m.1).card ≤ m.1 := by omega
-    have hmul : k * (Finset.univ.filter fun i : Fin n ↦ p i ≤ k * m.1).card ≤ k * m.1 :=
+    have hle : (Finset.univ.filter fun i : Fin n ↦ p i ≤ k * m.val).card ≤ m.val := by omega
+    have hmul : k * (Finset.univ.filter fun i : Fin n ↦ p i ≤ k * m.val).card ≤ k * m.val :=
       Nat.mul_le_mul_left k hle
     omega
 
@@ -273,7 +278,7 @@ theorem mem_kParkingFunctions {k n : ℕ} {p : Fin n → ℕ} :
 natural-number coercion `fun i ↦ (x i).1` is a `1`-parking function. -/
 @[simp]
 theorem isKParkingFunction_one_coe_iff {n : ℕ} (x : Fin n → Fin n) :
-    IsKParkingFunction 1 (fun i ↦ (x i).1) ↔ IsParkingFunction x := by
+    IsKParkingFunction 1 (fun i ↦ (x i).val) ↔ IsParkingFunction x := by
   rw [isKParkingFunction_iff_exists_perm_le, isParkingFunction_iff_exists_perm_le]
   simp
 
@@ -282,9 +287,9 @@ functions `Fin n → Fin n`. -/
 def kParkingEquivParkingFunctions (n : ℕ) :
     {p : Fin n → ℕ // IsKParkingFunction 1 p} ≃ {x : Fin n → Fin n // IsParkingFunction x} where
   toFun p :=
-    ⟨fun i ↦ ⟨p.1 i, by simpa using p.2.apply_lt_mul Nat.one_pos i⟩,
-      (isKParkingFunction_one_coe_iff _).mp p.2⟩
-  invFun x := ⟨fun i ↦ (x.1 i).1, (isKParkingFunction_one_coe_iff x.1).mpr x.2⟩
+    ⟨fun i ↦ ⟨p.val i, by simpa using p.property.apply_lt_mul Nat.one_pos i⟩,
+      (isKParkingFunction_one_coe_iff _).mp p.property⟩
+  invFun x := ⟨fun i ↦ (x.val i).val, (isKParkingFunction_one_coe_iff x.val).mpr x.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -292,23 +297,23 @@ def kParkingEquivParkingFunctions (n : ℕ) :
 @[simp, grind =]
 theorem kParkingEquivParkingFunctions_apply_coe {n : ℕ}
     (p : {p : Fin n → ℕ // IsKParkingFunction 1 p}) (i : Fin n) :
-    ((kParkingEquivParkingFunctions n p).1 i : ℕ) = p.1 i := by
+    ((kParkingEquivParkingFunctions n p).val i : ℕ) = p.val i := by
   rfl
 
 /-- Coordinate evaluation of `(Combinatorics.kParkingEquivParkingFunctions n).symm`. -/
 @[simp, grind =]
 theorem kParkingEquivParkingFunctions_symm_apply {n : ℕ}
     (x : {x : Fin n → Fin n // IsParkingFunction x}) (i : Fin n) :
-    ((kParkingEquivParkingFunctions n).symm x).1 i = (x.1 i).1 := by
+    ((kParkingEquivParkingFunctions n).symm x).val i = (x.val i).val := by
   rfl
 
 /-- Canonical equivalence between `k`-parking functions `Fin n → ℕ` and bounded `k`-parking
 functions valued in `Fin (k * n + 1)`. -/
 def kParkingEquivBounded (k n : ℕ) :
     {p : Fin n → ℕ // IsKParkingFunction k p} ≃
-      {p : Fin n → Fin (k * n + 1) // IsKParkingFunction k (fun i ↦ (p i).1)} where
-  toFun p := ⟨fun i ↦ ⟨p.1 i, p.2.apply_lt_succ i⟩, p.2⟩
-  invFun q := ⟨fun i ↦ (q.1 i).1, q.2⟩
+      {p : Fin n → Fin (k * n + 1) // IsKParkingFunction k (fun i ↦ (p i).val)} where
+  toFun p := ⟨fun i ↦ ⟨p.val i, p.property.apply_lt_succ i⟩, p.property⟩
+  invFun q := ⟨fun i ↦ (q.val i).val, q.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -316,14 +321,14 @@ def kParkingEquivBounded (k n : ℕ) :
 @[simp, grind =]
 theorem kParkingEquivBounded_apply_coe {k n : ℕ}
     (p : {p : Fin n → ℕ // IsKParkingFunction k p}) (i : Fin n) :
-    ((kParkingEquivBounded k n p).1 i : ℕ) = p.1 i := by
+    ((kParkingEquivBounded k n p).val i : ℕ) = p.val i := by
   rfl
 
 /-- Coordinate evaluation of `(Combinatorics.kParkingEquivBounded k n).symm`. -/
 @[simp, grind =]
 theorem kParkingEquivBounded_symm_apply {k n : ℕ}
-    (q : {p : Fin n → Fin (k * n + 1) // IsKParkingFunction k (fun i ↦ (p i).1)}) (i : Fin n) :
-    ((kParkingEquivBounded k n).symm q).1 i = (q.1 i).1 := by
+    (q : {p : Fin n → Fin (k * n + 1) // IsKParkingFunction k (fun i ↦ (p i).val)}) (i : Fin n) :
+    ((kParkingEquivBounded k n).symm q).val i = (q.val i).val := by
   rfl
 
 /-! ### Raney–Pollak Fuss–Catalan circular enumeration -/
@@ -613,9 +618,9 @@ theorem kParkingDisp_comp_equiv (k : ℕ) {n : ℕ} (p : Fin n → ℕ) (σ : Eq
 
 private theorem kParkingDisp_eq_sum_sub_sort (k : ℕ) {n : ℕ} (p : Fin n → ℕ) :
     kParkingDisp k p =
-      ∑ i : Fin n, ((k : ℤ) * (i.1 : ℤ) - (p (Tuple.sort p i) : ℤ)) := by
-  have hsum_id : ∑ i : Fin n, (i.1 : ℤ) = (Nat.choose n 2 : ℤ) := by
-    have hnat : ∑ i : Fin n, i.1 = Nat.choose n 2 := by
+      ∑ i : Fin n, ((k : ℤ) * (i.val : ℤ) - (p (Tuple.sort p i) : ℤ)) := by
+  have hsum_id : ∑ i : Fin n, (i.val : ℤ) = (Nat.choose n 2 : ℤ) := by
+    have hnat : ∑ i : Fin n, i.val = Nat.choose n 2 := by
       rw [Fin.sum_univ_eq_sum_range (fun j : ℕ ↦ j) n, Finset.sum_range_id, Nat.choose_two_right]
     exact_mod_cast hnat
   have hsum_p : ∑ i : Fin n, (p (Tuple.sort p i) : ℤ) = ∑ i : Fin n, (p i : ℤ) :=
@@ -635,7 +640,7 @@ theorem IsKParkingFunction.kParkingDisp_nonneg {k n : ℕ} {p : Fin n → ℕ}
     (hp : IsKParkingFunction k p) : 0 ≤ kParkingDisp k p := by
   rw [kParkingDisp_eq_sum_sub_sort]
   refine Finset.sum_nonneg fun i _ ↦ ?_
-  have hi : (p (Tuple.sort p i) : ℤ) ≤ (k : ℤ) * (i.1 : ℤ) := by exact_mod_cast hp i
+  have hi : (p (Tuple.sort p i) : ℤ) ≤ (k : ℤ) * (i.val : ℤ) := by exact_mod_cast hp i
   linarith
 
 /-- Every `k`-parking function of length `n` has `k`-displacement at most `k * n.choose 2`. -/
@@ -648,11 +653,11 @@ theorem IsKParkingFunction.kParkingDisp_le {k n : ℕ} {p : Fin n → ℕ}
 rearrangement equals `fun i ↦ k * i.1`. -/
 theorem IsKParkingFunction.kParkingDisp_eq_zero_iff {k n : ℕ} {p : Fin n → ℕ}
     (hp : IsKParkingFunction k p) :
-    kParkingDisp k p = 0 ↔ ∀ i : Fin n, p (Tuple.sort p i) = k * i.1 := by
+    kParkingDisp k p = 0 ↔ ∀ i : Fin n, p (Tuple.sort p i) = k * i.val := by
   rw [kParkingDisp_eq_sum_sub_sort]
   have hnonneg : ∀ i ∈ (Finset.univ : Finset (Fin n)),
-      0 ≤ (k : ℤ) * (i.1 : ℤ) - (p (Tuple.sort p i) : ℤ) := fun i _ ↦ by
-    have hi : (p (Tuple.sort p i) : ℤ) ≤ (k : ℤ) * (i.1 : ℤ) := by exact_mod_cast hp i
+      0 ≤ (k : ℤ) * (i.val : ℤ) - (p (Tuple.sort p i) : ℤ) := fun i _ ↦ by
+    have hi : (p (Tuple.sort p i) : ℤ) ≤ (k : ℤ) * (i.val : ℤ) := by exact_mod_cast hp i
     linarith
   rw [Finset.sum_eq_zero_iff_of_nonneg hnonneg]
   refine forall_congr' fun i ↦ ?_
@@ -664,33 +669,33 @@ theorem IsKParkingFunction.kParkingDisp_eq_zero_iff {k n : ℕ} {p : Fin n → �
 /-- The `k`-fold block expansion `Fin (k * n) → ℕ` repeating each coordinate of `p : Fin n → ℕ`
 across a contiguous block of length `k`. -/
 def expandKParking (k : ℕ) {n : ℕ} (p : Fin n → ℕ) : Fin (k * n) → ℕ :=
-  fun idx ↦ p ⟨idx.1 / k,
+  fun idx ↦ p ⟨idx.val / k,
     (Nat.div_lt_iff_lt_mul (Nat.pos_of_ne_zero fun h ↦ by simp [h] at idx; exact idx.elim0)).mpr
-      (mul_comm k n ▸ idx.2)⟩
+      (mul_comm k n ▸ idx.isLt)⟩
 
 /-- Definitional unfolding of `Combinatorics.expandKParking`. -/
 theorem expandKParking_def (k : ℕ) {n : ℕ} (p : Fin n → ℕ) :
-    expandKParking k p = fun idx ↦ p ⟨idx.1 / k,
+    expandKParking k p = fun idx ↦ p ⟨idx.val / k,
       (Nat.div_lt_iff_lt_mul (Nat.pos_of_ne_zero fun h ↦ by simp [h] at idx; exact idx.elim0)).mpr
-        (mul_comm k n ▸ idx.2)⟩ := by
+        (mul_comm k n ▸ idx.isLt)⟩ := by
   rfl
 
 /-- Coordinate evaluation of `Combinatorics.expandKParking`. -/
 @[grind =]
 theorem expandKParking_apply (k : ℕ) {n : ℕ} (p : Fin n → ℕ) (idx : Fin (k * n)) :
-    expandKParking k p idx = p ⟨idx.1 / k,
+    expandKParking k p idx = p ⟨idx.val / k,
       (Nat.div_lt_iff_lt_mul (Nat.pos_of_ne_zero fun h ↦ by simp [h] at idx; exact idx.elim0)).mpr
-        (mul_comm k n ▸ idx.2)⟩ := by
+        (mul_comm k n ▸ idx.isLt)⟩ := by
   rfl
 
 /-- Evaluating `Combinatorics.expandKParking k p` inside the `i`-th block `i.1 * k + r` (`r < k`)
 recovers `p i`. -/
 @[simp, grind =]
 theorem expandKParking_mul_add {k n : ℕ} (p : Fin n → ℕ) (i : Fin n) {r : ℕ}
-    (hr : r < k) {h : i.1 * k + r < k * n} :
-    expandKParking k p ⟨i.1 * k + r, h⟩ = p i := by
+    (hr : r < k) {h : i.val * k + r < k * n} :
+    expandKParking k p ⟨i.val * k + r, h⟩ = p i := by
   have hk : 0 < k := Nat.zero_le r |>.trans_lt hr
-  have hdiv : (i.1 * k + r) / k = i.1 := by
+  have hdiv : (i.val * k + r) / k = i.val := by
     rw [Nat.add_comm, Nat.add_mul_div_right _ _ hk, Nat.div_eq_of_lt hr, zero_add]
   simp only [expandKParking_apply]
   congr 1
@@ -702,51 +707,51 @@ theorem expandKParking_one {n : ℕ} (p : Fin n → ℕ) (idx : Fin (1 * n)) :
     expandKParking 1 p idx = p (Fin.cast (one_mul n) idx) := by
   simp only [expandKParking_apply]
   congr 1
-  exact Fin.ext (Nat.div_one idx.1)
+  exact Fin.ext (Nat.div_one idx.val)
 
 private theorem block_index_lt {k n : ℕ} (i : Fin n) {r : ℕ} (hr : r < k) :
-    i.1 * k + r < k * n := by
-  calc i.1 * k + r < i.1 * k + k := Nat.add_lt_add_left hr _
-    _ = (i.1 + 1) * k := (Nat.succ_mul i.1 k).symm
-    _ ≤ n * k := Nat.mul_le_mul_right k i.2
+    i.val * k + r < k * n := by
+  calc i.val * k + r < i.val * k + k := Nat.add_lt_add_left hr _
+    _ = (i.val + 1) * k := (Nat.succ_mul i.val k).symm
+    _ ≤ n * k := Nat.mul_le_mul_right k i.isLt
     _ = k * n := mul_comm n k
 
 private def blockEquiv {k n : ℕ} (hk : 0 < k) : Fin n × Fin k ≃ Fin (k * n) where
-  toFun x := ⟨x.1.1 * k + x.2.1, block_index_lt x.1 x.2.2⟩
+  toFun x := ⟨x.1.val * k + x.2.val, block_index_lt x.1 x.2.isLt⟩
   invFun idx :=
-    (⟨idx.1 / k, (Nat.div_lt_iff_lt_mul hk).mpr (mul_comm k n ▸ idx.2)⟩,
-      ⟨idx.1 % k, Nat.mod_lt idx.1 hk⟩)
+    (⟨idx.val / k, (Nat.div_lt_iff_lt_mul hk).mpr (mul_comm k n ▸ idx.isLt)⟩,
+      ⟨idx.val % k, Nat.mod_lt idx.val hk⟩)
   left_inv := fun ⟨i, r⟩ ↦ by
-    have hdiv : (i.1 * k + r.1) / k = i.1 := by
-      rw [Nat.add_comm, Nat.add_mul_div_right _ _ hk, Nat.div_eq_of_lt r.2, zero_add]
-    have hmod : (i.1 * k + r.1) % k = r.1 := by
-      rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt r.2]
+    have hdiv : (i.val * k + r.val) / k = i.val := by
+      rw [Nat.add_comm, Nat.add_mul_div_right _ _ hk, Nat.div_eq_of_lt r.isLt, zero_add]
+    have hmod : (i.val * k + r.val) % k = r.val := by
+      rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt r.isLt]
     exact Prod.ext (Fin.ext hdiv) (Fin.ext hmod)
-  right_inv idx := Fin.ext (Nat.div_add_mod' idx.1 k)
+  right_inv idx := Fin.ext (Nat.div_add_mod' idx.val k)
 
 /-- When `0 < k`, `Combinatorics.expandKParking k` is injective. -/
 theorem expandKParking_injective {k n : ℕ} (hk : 0 < k) :
     Function.Injective (expandKParking k (n := n)) := by
   intro p₁ p₂ hp
   funext i
-  have hi := congrFun hp ⟨i.1 * k + 0, block_index_lt i hk⟩
+  have hi := congrFun hp ⟨i.val * k + 0, block_index_lt i hk⟩
   simpa only [expandKParking_mul_add _ i hk] using hi
 
 /-- When `0 < k`, the range of `Combinatorics.expandKParking k` consists precisely of tuples that
 are constant on every `k`-element quotient block. -/
 theorem range_expandKParking {k n : ℕ} (hk : 0 < k) :
     Set.range (expandKParking k (n := n)) =
-      {q : Fin (k * n) → ℕ | ∀ a b : Fin (k * n), a.1 / k = b.1 / k → q a = q b} := by
+      {q : Fin (k * n) → ℕ | ∀ a b : Fin (k * n), a.val / k = b.val / k → q a = q b} := by
   ext q
   simp only [Set.mem_range]
-  change (∃ y, expandKParking k y = q) ↔ ∀ a b : Fin (k * n), a.1 / k = b.1 / k → q a = q b
+  change (∃ y, expandKParking k y = q) ↔ ∀ a b : Fin (k * n), a.val / k = b.val / k → q a = q b
   constructor
   · rintro ⟨p, rfl⟩ a b hab
     simp only [expandKParking_apply]
     congr 1
     exact Fin.ext hab
   · intro hq
-    refine ⟨fun i ↦ q ⟨i.1 * k + 0, block_index_lt i hk⟩, funext fun idx ↦ ?_⟩
+    refine ⟨fun i ↦ q ⟨i.val * k + 0, block_index_lt i hk⟩, funext fun idx ↦ ?_⟩
     simp only [expandKParking_apply, add_zero]
     apply hq
     rw [Nat.mul_div_cancel _ hk]
@@ -777,8 +782,8 @@ theorem isKParkingFunction_one_expandKParking_iff {k n : ℕ} (hk : 0 < k) (p : 
           (Finset.univ.filter fun i : Fin n ↦ p i < d) ×ˢ (Finset.univ : Finset (Fin k)) := by
       ext ⟨i, r⟩
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_product, and_true]
-      rw [show blockEquiv hk (i, r) = ⟨i.1 * k + r.1, block_index_lt i r.2⟩ from rfl,
-        expandKParking_mul_add p i r.2]
+      rw [show blockEquiv hk (i, r) = ⟨i.val * k + r.val, block_index_lt i r.isLt⟩ from rfl,
+        expandKParking_mul_add p i r.isLt]
     rw [hprod, Finset.card_product, Finset.card_univ, Fintype.card_fin, mul_comm]
   rw [hcard]
 
@@ -791,7 +796,7 @@ theorem sum_expandKParking (k : ℕ) {n : ℕ} (p : Fin n → ℕ) :
     simp
   · rw [← (blockEquiv hk).sum_comp]
     have hval : ∀ x : Fin n × Fin k, expandKParking k p (blockEquiv hk x) = p x.1 :=
-      fun ⟨i, r⟩ ↦ expandKParking_mul_add p i r.2
+      fun ⟨i, r⟩ ↦ expandKParking_mul_add p i r.isLt
     simp only [hval]
     rw [Fintype.sum_prod_type]
     simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul,

@@ -45,6 +45,11 @@ arrival orderings (`DirectedMultigraph.isOutTree_firstArrivalTreeEdges_of_tour`,
   `DirectedMultigraph.isOutTree_firstArrivalTreeEdges_iff_isTree`,
   `DirectedMultigraph.exists_anchoredEulerianTour_arrivalList_iff`,
   `DirectedMultigraph.exists_anchoredEulerianTour_arrivalList_iff_isTree`
+
+## References
+
+* Eve Vidalis, *A Combinatorial Proof of Buryak-Feigin-Nakajima*, arXiv:2208.09310 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -266,12 +271,12 @@ theorem IsAnchoredEulerianTour.isTGraph {G : DirectedMultigraph V E} {r : V} {m 
     simp [Finset.eq_empty_of_isEmpty]
   · let φ : Fin m ≃ E := Equiv.ofBijective tour h.1
     let σ : Fin m ≃ Fin m :=
-      { toFun := fun i ↦ if hi : i.1 + 1 < m then ⟨i.1 + 1, hi⟩ else ⟨0, hm⟩
+      { toFun := fun i ↦ if hi : i.val + 1 < m then ⟨i.val + 1, hi⟩ else ⟨0, hm⟩
         invFun := fun j ↦
-          if hj : j.1 = 0 then ⟨m - 1, Nat.sub_lt hm zero_lt_one⟩ else ⟨j.1 - 1, by omega⟩
-        left_inv := fun i ↦ by ext; by_cases hi : i.1 + 1 < m <;> [simp [hi]; (simp [hi]; omega)]
+          if hj : j.val = 0 then ⟨m - 1, Nat.sub_lt hm zero_lt_one⟩ else ⟨j.val - 1, by omega⟩
+        left_inv := fun i ↦ by ext; by_cases hi : i.val + 1 < m <;> [simp [hi]; (simp [hi]; omega)]
         right_inv := fun j ↦ by
-          ext; have hjlt := j.2; by_cases hj : j.1 = 0
+          ext; have hjlt := j.isLt; by_cases hj : j.val = 0
           · simp only [hj, ↓reduceDIte]; split_ifs with hlt <;> [omega; rfl]
           · simp only [hj, ↓reduceDIte]; split_ifs with hlt <;> [(dsimp; omega); omega] }
     let ψ : E ≃ E := φ.symm.trans (σ.trans φ)
@@ -279,7 +284,7 @@ theorem IsAnchoredEulerianTour.isTGraph {G : DirectedMultigraph V E} {r : V} {m 
       let i : Fin m := φ.symm e
       have htour_i : tour i = e := φ.apply_symm_apply e
       change G.src (tour (σ i)) = G.tgt e; rw [← htour_i]; dsimp [σ]; split_ifs with hi
-      · exact (h.2.2 i.1 hi).symm
+      · exact (h.2.2 i.val hi).symm
       · rw [show i = ⟨m - 1, Nat.sub_lt hm zero_lt_one⟩ from Fin.ext (by dsimp; omega),
           (h.2.1 hm).1, (h.2.1 hm).2]
     refine Finset.card_bij (fun e _ ↦ ψ e)
@@ -407,18 +412,18 @@ theorem IsAnchoredEulerianTour.eq_of_tourArrivalList_eq {G : DirectedMultigraph 
             ((List.finRange m).drop (j + 1)).map tour₂ := by
         refine List.map_congr_left fun x hx ↦ ?_
         rcases List.mem_iff_getElem.mp hx with ⟨t, ht, hxt⟩
-        have hgt : j < x.1 := by
+        have hgt : j < x.val := by
           simp only [List.getElem_drop, List.getElem_finRange] at hxt; rw [← hxt]; dsimp; omega
-        have hidx : (⟨m - 1 - (m - 1 - x.1), by omega⟩ : Fin m) = x := Fin.ext (by dsimp; omega)
-        simpa [hidx] using ih (m - 1 - x.1) (by omega) (by omega)
+        have hidx : (⟨m - 1 - (m - 1 - x.val), by omega⟩ : Fin m) = x := Fin.ext (by dsimp; omega)
+        simpa [hidx] using ih (m - 1 - x.val) (by omega) (by omega)
       have heq_v : G.tourArrivalList tour₁ v = G.tourArrivalList tour₂ v := congrFun harr v
       rw [G.tourArrivalList_eq_filter tour₁ v, G.tourArrivalList_eq_filter tour₂ v, hsplit] at heq_v
       simp only [List.map_append, List.map_singleton, List.filter_append, List.filter_cons,
         List.filter_nil, hv₁, hv₂, decide_true, hsuff_map, List.append_cancel_right_eq] at heq_v
       simpa using congrArg List.getLast? heq_v
   funext i
-  have hidx : (⟨m - 1 - (m - 1 - i.1), by omega⟩ : Fin m) = i := Fin.ext (by dsimp; omega)
-  simpa [hidx] using hback (m - 1 - i.1) (by omega)
+  have hidx : (⟨m - 1 - (m - 1 - i.val), by omega⟩ : Fin m) = i := Fin.ext (by dsimp; omega)
+  simpa [hidx] using hback (m - 1 - i.val) (by omega)
 
 end EulerianTour
 
@@ -500,14 +505,14 @@ private theorem tourArrivalList_head_index_le {G : DirectedMultigraph V E} {m : 
     i₀ ≤ j := by
   classical
   by_contra hlt
-  have hij : j.1 < i₀.1 := not_le.mp hlt
-  have hsplit := (List.take_append_drop i₀.1 (List.finRange m)).symm
-  have hj_mem_take : j ∈ (List.finRange m).take i₀.1 := by
-    have hlen : j.1 < ((List.finRange m).take i₀.1).length := by simp [hij]
-    have hget : ((List.finRange m).take i₀.1)[j.1] = j := by simp
+  have hij : j.val < i₀.val := not_le.mp hlt
+  have hsplit := (List.take_append_drop i₀.val (List.finRange m)).symm
+  have hj_mem_take : j ∈ (List.finRange m).take i₀.val := by
+    have hlen : j.val < ((List.finRange m).take i₀.val).length := by simp [hij]
+    have hget : ((List.finRange m).take i₀.val)[j.val] = j := by simp
     exact hget ▸ List.getElem_mem hlen
   have htourj_mem :
-      tour j ∈ (((List.finRange m).take i₀.1).map tour).filter (fun e ↦ G.tgt e = u) :=
+      tour j ∈ (((List.finRange m).take i₀.val).map tour).filter (fun e ↦ G.tgt e = u) :=
     List.mem_filter.mpr ⟨List.mem_map_of_mem hj_mem_take, by simp [hj]⟩
   obtain ⟨e₁, tl, hpref⟩ := List.exists_cons_of_ne_nil (List.ne_nil_of_mem htourj_mem)
   rw [G.tourArrivalList_eq_filter tour u, hsplit, List.map_append, List.filter_append,
@@ -516,9 +521,9 @@ private theorem tourArrivalList_head_index_le {G : DirectedMultigraph V E} {m : 
     ⟨k, hk_take, hktour⟩
   have hki₀ : k = i₀ := hinj (hktour.trans hhead); subst hki₀
   rcases List.mem_iff_getElem.mp hk_take with ⟨t, ht, hget⟩
-  simp only [List.length_take, List.length_finRange, Nat.min_eq_left (Nat.le_of_lt k.2),
+  simp only [List.length_take, List.length_finRange, Nat.min_eq_left (Nat.le_of_lt k.isLt),
     List.getElem_take, List.getElem_finRange] at ht hget
-  have hval : t = k.1 := congrArg Fin.val hget
+  have hval : t = k.val := congrArg Fin.val hget
   omega
 
 /-- For any `r`-anchored Eulerian tour `tour` of a finite directed multigraph `G` in which every
@@ -542,35 +547,35 @@ theorem isOutTree_firstArrivalTreeEdges_of_tour [Fintype V] [Fintype E]
     obtain ⟨e, -⟩ := hin v hvr; obtain ⟨i, -⟩ := htour.1.2 e
     exact Nat.pos_of_ne_zero (Fin.pos i).ne'
   let φ : Fin m ≃ E := Equiv.ofBijective tour htour.1
-  let firstEdge : {u : V // u ≠ r} → E := fun u ↦ (arr u.1).head (hne u.1 u.2)
-  have hfirst_head : ∀ u : {u : V // u ≠ r}, (arr u.1).head? = some (firstEdge u) :=
-    fun u ↦ List.head?_eq_some_head (hne u.1 u.2)
+  let firstEdge : {u : V // u ≠ r} → E := fun u ↦ (arr u.val).head (hne u.val u.property)
+  have hfirst_head : ∀ u : {u : V // u ≠ r}, (arr u.val).head? = some (firstEdge u) :=
+    fun u ↦ List.head?_eq_some_head (hne u.val u.property)
   have hfirst_mem : ∀ u : {u : V // u ≠ r}, firstEdge u ∈ T :=
-    fun u ↦ (mem_firstArrivalTreeEdges r arr _).mpr ⟨u.1, u.2, hfirst_head u⟩
-  have hfirst_tgt : ∀ u : {u : V // u ≠ r}, G.tgt (firstEdge u) = u.1 :=
-    fun u ↦ ((harr u.1).2 _).mp (List.head_mem (hne u.1 u.2))
-  have hreach_idx : ∀ k : ℕ, ∀ u : {u : V // u ≠ r}, (φ.symm (firstEdge u)).1 = k →
-      G.ReachesIn T r u.1 := by
+    fun u ↦ (mem_firstArrivalTreeEdges r arr _).mpr ⟨u.val, u.property, hfirst_head u⟩
+  have hfirst_tgt : ∀ u : {u : V // u ≠ r}, G.tgt (firstEdge u) = u.val :=
+    fun u ↦ ((harr u.val).2 _).mp (List.head_mem (hne u.val u.property))
+  have hreach_idx : ∀ k : ℕ, ∀ u : {u : V // u ≠ r}, (φ.symm (firstEdge u)).val = k →
+      G.ReachesIn T r u.val := by
     intro k; induction k using Nat.strong_induction_on with
     | ind k ih =>
       intro u hk
       let i₀ : Fin m := φ.symm (firstEdge u)
-      have hi₀_lt : i₀.1 < m := i₀.2
+      have hi₀_lt : i₀.val < m := i₀.isLt
       have htour_i₀ : tour i₀ = firstEdge u := φ.apply_symm_apply _
       let w : V := G.src (firstEdge u)
-      have hstep_wu : G.ReachesIn T w u.1 := by
+      have hstep_wu : G.ReachesIn T w u.val := by
         have hs := ReachesIn.single (G := G) (hfirst_mem u); rwa [hfirst_tgt u] at hs
-      rcases Nat.eq_zero_or_pos i₀.1 with hi0 | hipos
+      rcases Nat.eq_zero_or_pos i₀.val with hi0 | hipos
       · have hw_r : w = r := by
           change G.src (firstEdge u) = r
           rw [← htour_i₀, (Fin.ext hi0 : i₀ = ⟨0, hm⟩)]; exact htour.src_zero hm
         rwa [hw_r] at hstep_wu
       · by_cases hwr : w = r
         · rwa [hwr] at hstep_wu
-        · let j : Fin m := ⟨i₀.1 - 1, by omega⟩
-          have hj_val : j.1 = i₀.1 - 1 := rfl
-          have hj1 : j.1 + 1 < m := by omega
-          have hj_succ : (⟨j.1 + 1, hj1⟩ : Fin m) = i₀ := Fin.ext (by dsimp; omega)
+        · let j : Fin m := ⟨i₀.val - 1, by omega⟩
+          have hj_val : j.val = i₀.val - 1 := rfl
+          have hj1 : j.val + 1 < m := by omega
+          have hj_succ : (⟨j.val + 1, hj1⟩ : Fin m) = i₀ := Fin.ext (by dsimp; omega)
           have htgt_j : G.tgt (tour j) = w := by
             rw [htour.tgt_eq_src_succ hj1, hj_succ, htour_i₀]
           let wSub : {x : V // x ≠ r} := ⟨w, hwr⟩
@@ -578,10 +583,10 @@ theorem isOutTree_firstArrivalTreeEdges_of_tour [Fintype V] [Fintype E]
           have hhead_w : (arr w).head? = some (tour iw) := by
             change (arr w).head? = some (φ (φ.symm (firstEdge wSub)))
             rw [φ.apply_symm_apply]; exact hfirst_head wSub
-          have hle : iw.1 ≤ j.1 := tourArrivalList_head_index_le htour.1.1 hhead_w htgt_j
-          have hi₀_k : i₀.1 = k := hk
-          exact (ih iw.1 (by omega) wSub rfl).trans hstep_wu
-  exact hreach_idx (φ.symm (firstEdge ⟨v, hvr⟩)).1 ⟨v, hvr⟩ rfl
+          have hle : iw.val ≤ j.val := tourArrivalList_head_index_le htour.1.1 hhead_w htgt_j
+          have hi₀_k : i₀.val = k := hk
+          exact (ih iw.val (by omega) wSub rfl).trans hstep_wu
+  exact hreach_idx (φ.symm (firstEdge ⟨v, hvr⟩)).val ⟨v, hvr⟩ rfl
 
 private structure BackState (V E : Type*) where
   curr : V
@@ -786,9 +791,9 @@ theorem existsUnique_anchoredEulerianTour_of_isOutTree [Fintype V] [Fintype E]
   refine existsUnique_of_exists_of_unique ?_ fun tour₁ tour₂ ⟨h₁, ha₁⟩ ⟨h₂, ha₂⟩ ↦
     h₁.eq_of_tourArrivalList_eq h₂ (ha₁.trans ha₂.symm)
   rcases Nat.eq_zero_or_pos (Fintype.card E) with hM0 | hMpos
-  · let tour : Fin (Fintype.card E) → E := fun i ↦ (by have := i.2; omega : False).elim
+  · let tour : Fin (Fintype.card E) → E := fun i ↦ (by have := i.isLt; omega : False).elim
     have hemp : IsEmpty E := Fintype.card_eq_zero_iff.mp hM0
-    refine ⟨tour, ⟨⟨fun i ↦ (by have := i.2; omega : False).elim, fun e ↦ hemp.elim e⟩,
+    refine ⟨tour, ⟨⟨fun i ↦ (by have := i.isLt; omega : False).elim, fun e ↦ hemp.elim e⟩,
       fun hm ↦ (by omega : False).elim, fun _ hi ↦ (by omega : False).elim⟩, ?_⟩
     funext v
     have hfr : List.finRange (Fintype.card E) = [] := by rw [hM0]; rfl
@@ -807,7 +812,7 @@ theorem existsUnique_anchoredEulerianTour_of_isOutTree [Fintype V] [Fintype E]
         (by simpa using hne : (st.rem v).reverse ≠ [])
       exact hinv.not_mem_rev_of_mem_fwd harr (hrev_eq ▸ List.mem_cons_self) (hmem_fwd e)
     have hcurr_r : st.curr = r := hinv.curr_eq_root_of_rem_nil hbal harr (hrem_nil st.curr)
-    let tour : Fin (Fintype.card E) → E := fun i ↦ st.fwd[i.1]'(hlen_M.symm ▸ i.2)
+    let tour : Fin (Fintype.card E) → E := fun i ↦ st.fwd[i.val]'(hlen_M.symm ▸ i.isLt)
     have hmap_tour : (List.finRange (Fintype.card E)).map tour = st.fwd :=
       List.ext_getElem (by simp [hlen_M]) fun i _ _ ↦ by simp [tour]
     have hsurj : Function.Surjective tour := fun e ↦ by

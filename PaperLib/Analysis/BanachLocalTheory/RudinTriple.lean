@@ -68,6 +68,12 @@ kernels:
   `IsRudinTriple.opNorm_orthoProjCLM_eq_integral`: complete reproducing kernel theory.
 - `IsRudinTriple.of_finite_group`, `IsRudinTriple.circle`,
   `IsRudinTriple.circle_twoDim_witness`: concrete nontrivial Rudin triple witnesses.
+
+## References
+
+* Andreas Defant, Daniel Galicer, Martín Mansilla, Mieczysław Mastyło, Santiago Muro,
+  *Ryll-Wojtaszczyk Formulas for bihomogeneous polynomials on the sphere*, arXiv:2411.12579
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -90,7 +96,7 @@ omit [T2Space K] in
 /-- Equicontinuity of the unit ball of a finite-dimensional subspace `M ⊆ C(K, 𝕜)`. -/
 private theorem exists_open_nhds_norm_sub_le (M : Submodule 𝕜 C(K, 𝕜)) [FiniteDimensional 𝕜 M]
     {ε : ℝ} (hε : 0 < ε) (x : K) :
-    ∃ U : Set K, IsOpen U ∧ x ∈ U ∧ ∀ y ∈ U, ∀ f : M, ‖f.1 y - f.1 x‖ ≤ ε * ‖f‖ := by
+    ∃ U : Set K, IsOpen U ∧ x ∈ U ∧ ∀ y ∈ U, ∀ f : M, ‖f.val y - f.val x‖ ≤ ε * ‖f‖ := by
   let b := Module.finBasis 𝕜 M
   let φ : Fin (Module.finrank 𝕜 M) → M →L[𝕜] 𝕜 := fun i ↦ (b.coord i).toContinuousLinearMap
   set C : ℝ := ∑ i : Fin (Module.finrank 𝕜 M), ‖φ i‖
@@ -98,23 +104,23 @@ private theorem exists_open_nhds_norm_sub_le (M : Submodule 𝕜 C(K, 𝕜)) [Fi
   have hC1_pos : 0 < C + 1 := by linarith
   set δ : ℝ := ε / (C + 1)
   have hδ_pos : 0 < δ := div_pos hε hC1_pos
-  let U : Set K := ⋂ i : Fin (Module.finrank 𝕜 M), {y : K | ‖(b i).1 y - (b i).1 x‖ < δ}
+  let U : Set K := ⋂ i : Fin (Module.finrank 𝕜 M), {y : K | ‖(b i).val y - (b i).val x‖ < δ}
   have hU_open : IsOpen U := isOpen_iInter_of_finite fun i ↦
-    isOpen_lt ((b i).1.continuous.sub continuous_const).norm continuous_const
+    isOpen_lt ((b i).val.continuous.sub continuous_const).norm continuous_const
   refine ⟨U, hU_open, mem_iInter.2 fun i ↦ by simpa using hδ_pos, fun y hy f ↦ ?_⟩
   have hf_eq : f = ∑ i, φ i f • b i := (b.sum_repr f).symm
-  have hval : ∀ z : K, f.1 z = ∑ i, φ i f * (b i).1 z := fun z ↦ by
+  have hval : ∀ z : K, f.val z = ∑ i, φ i f * (b i).val z := fun z ↦ by
     conv_lhs => rw [hf_eq]
-    simp [ContinuousMap.coe_sum]
-  have hdiff : f.1 y - f.1 x = ∑ i, φ i f * ((b i).1 y - (b i).1 x) := by
+    simp
+  have hdiff : f.val y - f.val x = ∑ i, φ i f * ((b i).val y - (b i).val x) := by
     rw [hval y, hval x, ← Finset.sum_sub_distrib]
     exact Finset.sum_congr rfl fun i _ ↦ by ring
   rw [hdiff]
-  calc ‖∑ i, φ i f * ((b i).1 y - (b i).1 x)‖
-      ≤ ∑ i, ‖φ i f * ((b i).1 y - (b i).1 x)‖ := norm_sum_le _ _
-    _ = ∑ i, ‖φ i f‖ * ‖(b i).1 y - (b i).1 x‖ := by simp_rw [norm_mul]
+  calc ‖∑ i, φ i f * ((b i).val y - (b i).val x)‖
+      ≤ ∑ i, ‖φ i f * ((b i).val y - (b i).val x)‖ := norm_sum_le _ _
+    _ = ∑ i, ‖φ i f‖ * ‖(b i).val y - (b i).val x‖ := by simp_rw [norm_mul]
     _ ≤ ∑ i, (‖φ i‖ * ‖f‖) * δ := Finset.sum_le_sum fun i _ ↦ by
-        have hi : ‖(b i).1 y - (b i).1 x‖ < δ := by simpa [U] using mem_iInter.1 hy i
+        have hi : ‖(b i).val y - (b i).val x‖ < δ := by simpa [U] using mem_iInter.1 hy i
         exact mul_le_mul ((φ i).le_opNorm f) hi.le (norm_nonneg _) (by positivity)
     _ = (C * δ) * ‖f‖ := by rw [← Finset.sum_mul, ← Finset.sum_mul]; ring
     _ ≤ ε * ‖f‖ := mul_le_mul_of_nonneg_right
@@ -125,12 +131,12 @@ private theorem exists_approx_factorization_piLp_top (M : Submodule 𝕜 C(K, �
     [FiniteDimensional 𝕜 M] {ε : ℝ} (hε : 0 < ε) :
     ∃ (N : ℕ) (E : M →L[𝕜] PiLp ∞ (fun _ : Fin N ↦ 𝕜))
       (R : PiLp ∞ (fun _ : Fin N ↦ 𝕜) →L[𝕜] C(K, 𝕜)),
-      ‖E‖ ≤ 1 ∧ ‖R‖ ≤ 1 ∧ ∀ f : M, ‖R (E f) - f.1‖ ≤ ε * ‖f‖ := by
+      ‖E‖ ≤ 1 ∧ ‖R‖ ≤ 1 ∧ ∀ f : M, ‖R (E f) - f.val‖ ≤ ε * ‖f‖ := by
   choose U hU_open hxU hU_osc using fun x : K ↦ exists_open_nhds_norm_sub_le M hε x
   obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover U hU_open fun x _ ↦ mem_iUnion.2 ⟨x, hxU x⟩
   let N : ℕ := t.card
   let e : Fin N ≃ t := t.equivFin.symm
-  let pts : Fin N → K := fun i ↦ (e i).1
+  let pts : Fin N → K := fun i ↦ (e i).val
   let V : Fin N → Set K := fun i ↦ U (pts i)
   have hV_cover : (univ : Set K) ⊆ ⋃ i : Fin N, V i := fun y hy ↦ by
     obtain ⟨x, hx⟩ := mem_iUnion.1 (ht hy)
@@ -142,23 +148,23 @@ private theorem exists_approx_factorization_piLp_top (M : Submodule 𝕜 C(K, �
   have hψ_sum_eq : ∀ y : K, ∑ i : Fin N, ψ i y = 1 := fun y ↦ by
     simpa [Finset.sum_apply] using hψ_sum (mem_univ y)
   let E_lin : M →ₗ[𝕜] PiLp ∞ (fun _ : Fin N ↦ 𝕜) :=
-    { toFun := fun f ↦ WithLp.toLp ∞ (fun i ↦ f.1 (pts i))
+    { toFun := fun f ↦ WithLp.toLp ∞ (fun i ↦ f.val (pts i))
       map_add' := fun _ _ ↦ by ext i; rfl
       map_smul' := fun _ _ ↦ by ext i; rfl }
   let E : M →L[𝕜] PiLp ∞ (fun _ : Fin N ↦ 𝕜) := E_lin.mkContinuous 1 fun f ↦ by
     rw [one_mul, PiLp.norm_eq_ciSup]
     rcases isEmpty_or_nonempty (Fin N) with hN | hN
     · simp
-    · exact ciSup_le fun i ↦ f.1.norm_coe_le_norm (pts i)
+    · exact ciSup_le fun i ↦ f.val.norm_coe_le_norm (pts i)
   let R_lin : PiLp ∞ (fun _ : Fin N ↦ 𝕜) →ₗ[𝕜] C(K, 𝕜) :=
     { toFun := fun a ↦ ⟨fun y ↦ ∑ i : Fin N, (RCLike.ofReal (ψ i y) : 𝕜) * a i, by fun_prop⟩
       map_add' := fun a b ↦ by
         ext y
-        simp only [ContinuousMap.coe_mk, ContinuousMap.add_apply, PiLp.add_apply, mul_add,
+        simp only [ContinuousMap.coe_mk, add_apply, PiLp.add_apply, mul_add,
           Finset.sum_add_distrib]
       map_smul' := fun c a ↦ by
         ext y
-        simp only [ContinuousMap.coe_mk, ContinuousMap.smul_apply, PiLp.smul_apply, smul_eq_mul,
+        simp only [ContinuousMap.coe_mk, smul_apply, PiLp.smul_apply, smul_eq_mul,
           RingHom.id_apply, Finset.mul_sum]
         exact Finset.sum_congr rfl fun i _ ↦ by ring }
   let R : PiLp ∞ (fun _ : Fin N ↦ 𝕜) →L[𝕜] C(K, 𝕜) := R_lin.mkContinuous 1 fun a ↦ by
@@ -179,14 +185,14 @@ private theorem exists_approx_factorization_piLp_top (M : Submodule 𝕜 C(K, �
   intro y
   have hsum_cast : (∑ i : Fin N, (RCLike.ofReal (ψ i y) : 𝕜)) = 1 := by
     rw [← map_sum, hψ_sum_eq y, map_one]
-  have hdiff : (R (E f) - f.1) y =
-      ∑ i : Fin N, (RCLike.ofReal (ψ i y) : 𝕜) * (f.1 (pts i) - f.1 y) := by
-    change (∑ i : Fin N, (RCLike.ofReal (ψ i y) : 𝕜) * f.1 (pts i)) - f.1 y = _
-    conv_lhs => rw [← one_mul (f.1 y), ← hsum_cast, Finset.sum_mul, ← Finset.sum_sub_distrib]
+  have hdiff : (R (E f) - f.val) y =
+      ∑ i : Fin N, (RCLike.ofReal (ψ i y) : 𝕜) * (f.val (pts i) - f.val y) := by
+    change (∑ i : Fin N, (RCLike.ofReal (ψ i y) : 𝕜) * f.val (pts i)) - f.val y = _
+    conv_lhs => rw [← one_mul (f.val y), ← hsum_cast, Finset.sum_mul, ← Finset.sum_sub_distrib]
     exact Finset.sum_congr rfl fun i _ ↦ by ring
   rw [hdiff]
-  calc ‖∑ i : Fin N, (RCLike.ofReal (ψ i y) : 𝕜) * (f.1 (pts i) - f.1 y)‖
-      ≤ ∑ i : Fin N, ‖(RCLike.ofReal (ψ i y) : 𝕜) * (f.1 (pts i) - f.1 y)‖ := norm_sum_le _ _
+  calc ‖∑ i : Fin N, (RCLike.ofReal (ψ i y) : 𝕜) * (f.val (pts i) - f.val y)‖
+      ≤ ∑ i : Fin N, ‖(RCLike.ofReal (ψ i y) : 𝕜) * (f.val (pts i) - f.val y)‖ := norm_sum_le _ _
     _ ≤ ∑ i : Fin N, ψ i y * (ε * ‖f‖) := Finset.sum_le_sum fun i _ ↦ by
         rw [norm_mul, RCLike.norm_ofReal, abs_of_nonneg (hψ_nonneg i y)]
         by_cases h0 : ψ i y = 0
@@ -202,7 +208,7 @@ private theorem exists_approx_factorization_piLp_top (M : Submodule 𝕜 C(K, �
 private theorem relativeProjectionConstant_range_le_of_retraction_continuousMap
     (M : Submodule 𝕜 C(K, 𝕜)) [FiniteDimensional 𝕜 M]
     {X : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X] (j : M →ₗᵢ[𝕜] X)
-    (P : C(K, 𝕜) →L[𝕜] M) (hP : ∀ y : M, P y.1 = y) :
+    (P : C(K, 𝕜) →L[𝕜] M) (hP : ∀ y : M, P y.val = y) :
     (LinearMap.range j.toLinearMap).relativeProjectionConstant ≤ ‖P‖ₑ := by
   have _ : CompleteSpace M := FiniteDimensional.completeSpace 𝕜 M
   have hstep : ∀ ε : ℝ, 0 < ε → ‖P‖ * ε < 1 →
@@ -231,13 +237,13 @@ private theorem relativeProjectionConstant_range_le_of_retraction_continuousMap
     let D : M →L[𝕜] M := (1 : M →L[𝕜] M) - T
     have hD_le : ‖D‖ ≤ ‖P‖ * ε :=
       ContinuousLinearMap.opNorm_le_bound _ (mul_nonneg (norm_nonneg P) hε.le) fun f ↦ by
-        have hDf : D f = P (f.1 - R (E f)) := by
-          change f - P (A (j f)) = P (f.1 - R (E f))
+        have hDf : D f = P (f.val - R (E f)) := by
+          change f - P (A (j f)) = P (f.val - R (E f))
           rw [hAj f, map_sub, hP f]
         rw [hDf]
-        calc ‖P (f.1 - R (E f))‖
-            ≤ ‖P‖ * ‖f.1 - R (E f)‖ := P.le_opNorm _
-          _ = ‖P‖ * ‖R (E f) - f.1‖ := by rw [norm_sub_rev]
+        calc ‖P (f.val - R (E f))‖
+            ≤ ‖P‖ * ‖f.val - R (E f)‖ := P.le_opNorm _
+          _ = ‖P‖ * ‖R (E f) - f.val‖ := by rw [norm_sub_rev]
           _ ≤ ‖P‖ * (ε * ‖f‖) := mul_le_mul_of_nonneg_left (hRE_approx f) (norm_nonneg P)
           _ = ‖P‖ * ε * ‖f‖ := by ring
     let u : (M →L[𝕜] M)ˣ := Units.oneSub D (hD_le.trans_lt hPε)
@@ -557,7 +563,7 @@ private theorem eq_of_forall_integral_mul_star_eq (hR : IsRudinTriple μ m) {u v
   have hzero : ∫ z, d z * star (d z) ∂μ = 0 := by
     have hpt : (fun z : K ↦ d z * star (d z)) =
         fun z : K ↦ d z * star (u z) - d z * star (v z) := by
-      funext z; simp only [d, ContinuousMap.sub_apply, star_sub, mul_sub]
+      funext z; simp only [d, sub_apply, star_sub, mul_sub]
     rw [hpt, integral_sub hint1 hint2, h d, sub_self]
   exact sub_eq_zero.1 (hR.eq_zero_of_integral_mul_star_eq_zero hzero)
 
@@ -674,14 +680,14 @@ theorem orthoProjCLM_eq_orthoProjLp (hR : IsRudinTriple μ m) (S : Submodule ℂ
 
 private theorem toLp_orthoProjLp (hR : IsRudinTriple μ m) (S : Submodule ℂ C(K, ℂ))
     [FiniteDimensional ℂ S] (f : Lp ℂ 2 μ) :
-    ContinuousMap.toLp 2 μ ℂ (hR.orthoProjLp S f).1 =
+    ContinuousMap.toLp 2 μ ℂ (hR.orthoProjLp S f).val =
       (have _ := lpSubmodule_hasOrthogonalProjection hR S;
         (lpSubmodule (μ := μ) S).starProjection f) := by
   have _ : FiniteDimensional ℂ (lpSubmodule (μ := μ) S) := lpSubmodule_finiteDimensional hR S
   have _ : (lpSubmodule (μ := μ) S).HasOrthogonalProjection :=
     lpSubmodule_hasOrthogonalProjection hR S
   change (lpSubmoduleEquiv hR S
-    ((lpSubmoduleEquiv hR S).symm ((lpSubmodule (μ := μ) S).orthogonalProjectionOnto f))).1 = _
+    ((lpSubmoduleEquiv hR S).symm ((lpSubmodule (μ := μ) S).orthogonalProjectionOnto f))).val = _
   rw [(lpSubmoduleEquiv hR S).apply_symm_apply]
   rfl
 
@@ -689,47 +695,48 @@ private theorem toLp_orthoProjLp (hR : IsRudinTriple μ m) (S : Submodule ℂ C(
 @[simp]
 theorem orthoProjCLM_apply_mem (hR : IsRudinTriple μ m) (S : Submodule ℂ C(K, ℂ))
     [FiniteDimensional ℂ S] (f : S) :
-    hR.orthoProjCLM S f.1 = f := by
+    hR.orthoProjCLM S f.val = f := by
   have _ : μ.IsOpenPosMeasure := hR.isOpenPosMeasure
   have _ : (lpSubmodule (μ := μ) S).HasOrthogonalProjection :=
     lpSubmodule_hasOrthogonalProjection hR S
   apply Subtype.ext
   apply ContinuousMap.toLp_injective (p := 2) (𝕜 := ℂ) μ
   rw [orthoProjCLM_eq_orthoProjLp, toLp_orthoProjLp]
-  exact Submodule.starProjection_eq_self_iff.2 (Submodule.mem_map_of_mem f.2)
+  exact Submodule.starProjection_eq_self_iff.2 (Submodule.mem_map_of_mem f.property)
 
 /-- Orthogonality of the residual `f - π_S f` against every `s ∈ S` in `L²(μ)`. -/
 theorem orthoProjCLM_orthogonal (hR : IsRudinTriple μ m) (S : Submodule ℂ C(K, ℂ))
     [FiniteDimensional ℂ S] (f : C(K, ℂ)) {s : C(K, ℂ)} (hs : s ∈ S) :
-    ∫ x, star (s x) * (f x - (hR.orthoProjCLM S f).1 x) ∂μ = 0 := by
+    ∫ x, star (s x) * (f x - (hR.orthoProjCLM S f).val x) ∂μ = 0 := by
   have _ : (lpSubmodule (μ := μ) S).HasOrthogonalProjection :=
     lpSubmodule_hasOrthogonalProjection hR S
   have hinner : inner ℂ (ContinuousMap.toLp 2 μ ℂ s)
-      (ContinuousMap.toLp 2 μ ℂ (f - (hR.orthoProjCLM S f).1)) = 0 := by
+      (ContinuousMap.toLp 2 μ ℂ (f - (hR.orthoProjCLM S f).val)) = 0 := by
     rw [map_sub, orthoProjCLM_eq_orthoProjLp, toLp_orthoProjLp]
     have h0 := Submodule.starProjection_inner_eq_zero (K := lpSubmodule (μ := μ) S)
       (ContinuousMap.toLp 2 μ ℂ f) (ContinuousMap.toLp 2 μ ℂ s) (Submodule.mem_map_of_mem hs)
     rw [← inner_conj_symm, h0, map_zero]
   rw [ContinuousMap.inner_toLp] at hinner
-  simpa only [ContinuousMap.sub_apply, RCLike.star_def, mul_comm] using hinner
+  simpa only [sub_apply, RCLike.star_def, mul_comm] using hinner
 
 /-- **`G`-equivariance of `π_S`.** For every finite-dimensional `G`-invariant subspace
 `S ⊆ C(K, ℂ)`, the orthogonal projection `π_S` commutes with the group action on `C(K, ℂ)`. -/
 theorem orthoProjCLM_compSmul (hR : IsRudinTriple μ m) (S : Submodule ℂ C(K, ℂ))
     [FiniteDimensional ℂ S] (hS : S.IsSmulInvariant G) (g : G) (f : C(K, ℂ)) :
-    (hR.orthoProjCLM S (ContinuousMap.compSmulCLM g f)).1 =
-      ContinuousMap.compSmulCLM g (hR.orthoProjCLM S f).1 := by
-  set u : C(K, ℂ) := (hR.orthoProjCLM S (ContinuousMap.compSmulCLM g f)).1
-  set v : C(K, ℂ) := ContinuousMap.compSmulCLM g (hR.orthoProjCLM S f).1
+    (hR.orthoProjCLM S (ContinuousMap.compSmulCLM g f)).val =
+      ContinuousMap.compSmulCLM g (hR.orthoProjCLM S f).val := by
+  set u : C(K, ℂ) := (hR.orthoProjCLM S (ContinuousMap.compSmulCLM g f)).val
+  set v : C(K, ℂ) := ContinuousMap.compSmulCLM g (hR.orthoProjCLM S f).val
   have huv_mem : u - v ∈ S :=
-    S.sub_mem (hR.orthoProjCLM S (ContinuousMap.compSmulCLM g f)).2 (hS g _ (hR.orthoProjCLM S f).2)
+    S.sub_mem (hR.orthoProjCLM S (ContinuousMap.compSmulCLM g f)).property (hS g _
+        (hR.orthoProjCLM S f).property)
   have horth_u : ∫ x, star ((u - v) x) * (f (g • x) - u x) ∂μ = 0 := by
     simpa [u] using hR.orthoProjCLM_orthogonal S (ContinuousMap.compSmulCLM g f) huv_mem
   have horth_v : ∫ x, star ((u - v) x) * (f (g • x) - v x) ∂μ = 0 := by
     let s' : C(K, ℂ) := ContinuousMap.compSmulCLM g⁻¹ (u - v)
     have h0 := hR.orthoProjCLM_orthogonal S f (hS g⁻¹ (u - v) huv_mem)
     let integrand : C(K, ℂ) :=
-      ⟨fun y ↦ star (s' y) * (f y - (hR.orthoProjCLM S f).1 y), by fun_prop⟩
+      ⟨fun y ↦ star (s' y) * (f y - (hR.orthoProjCLM S f).val y), by fun_prop⟩
     have hshift := hR.integral_smul g integrand
     have hEq : (fun x : K ↦ integrand (g • x)) =
         fun x : K ↦ star ((u - v) x) * (f (g • x) - v x) :=
@@ -744,7 +751,7 @@ theorem orthoProjCLM_compSmul (hR : IsRudinTriple μ m) (S : Submodule ℂ C(K, 
     have hpt : (fun x : K ↦ (u - v) x * star ((u - v) x)) =
         fun x : K ↦ star ((u - v) x) * (f (g • x) - v x) -
           star ((u - v) x) * (f (g • x) - u x) :=
-      funext fun x ↦ by simp only [ContinuousMap.sub_apply]; ring
+      funext fun x ↦ by simp only [sub_apply]; ring
     rw [hpt, integral_sub hint_v hint_u, horth_v, horth_u, sub_zero]
   exact sub_eq_zero.1 (hR.eq_zero_of_integral_mul_star_eq_zero hzero)
 
@@ -758,11 +765,11 @@ private noncomputable def orthoBasisS (hR : IsRudinTriple μ m) (S : Submodule �
 
 private theorem toLp_orthoBasisS (hR : IsRudinTriple μ m) (S : Submodule ℂ C(K, ℂ))
     [FiniteDimensional ℂ S] (j : Fin (Module.finrank ℂ (lpSubmodule (μ := μ) S))) :
-    ContinuousMap.toLp 2 μ ℂ (orthoBasisS hR S j).1 =
+    ContinuousMap.toLp 2 μ ℂ (orthoBasisS hR S j).val =
       (have _ := lpSubmodule_finiteDimensional hR S;
         (stdOrthonormalBasis ℂ (lpSubmodule (μ := μ) S) j : Lp ℂ 2 μ)) := by
   have _ : FiniteDimensional ℂ (lpSubmodule (μ := μ) S) := lpSubmodule_finiteDimensional hR S
-  change (lpSubmoduleEquiv hR S (orthoBasisS hR S j)).1 = _
+  change (lpSubmoduleEquiv hR S (orthoBasisS hR S j)).val = _
   dsimp only [orthoBasisS]
   rw [(lpSubmoduleEquiv hR S).apply_symm_apply]
 
@@ -771,7 +778,7 @@ with respect to `L²(μ)`, given in an `L²(μ)`-orthonormal basis `(f_j)` of `S
 `k_S (x, y) = ∑ j, star (f_j x) * f_j y`. -/
 noncomputable def reproducingKernel (hR : IsRudinTriple μ m) (S : Submodule ℂ C(K, ℂ))
     [FiniteDimensional ℂ S] : C(K × K, ℂ) :=
-  ⟨fun p ↦ ∑ j, star ((orthoBasisS hR S j).1 p.1) * (orthoBasisS hR S j).1 p.2, by fun_prop⟩
+  ⟨fun p ↦ ∑ j, star ((orthoBasisS hR S j).val p.1) * (orthoBasisS hR S j).val p.2, by fun_prop⟩
 
 /-- The section `y ↦ k_S (x, y)` of the reproducing kernel as an element of `C(K, ℂ)`. -/
 noncomputable def reproducingKernelSection (hR : IsRudinTriple μ m) (S : Submodule ℂ C(K, ℂ))
@@ -794,10 +801,10 @@ theorem reproducingKernelSection_apply (hR : IsRudinTriple μ m) (S : Submodule 
 private theorem reproducingKernelSection_eq_sum (hR : IsRudinTriple μ m) (S : Submodule ℂ C(K, ℂ))
     [FiniteDimensional ℂ S] (x : K) :
     hR.reproducingKernelSection S x =
-      ∑ j, star ((orthoBasisS hR S j).1 x) • (orthoBasisS hR S j).1 := by
+      ∑ j, star ((orthoBasisS hR S j).val x) • (orthoBasisS hR S j).val := by
   ext y
-  change ∑ j, star ((orthoBasisS hR S j).1 x) * (orthoBasisS hR S j).1 y = _
-  simp [ContinuousMap.coe_sum]
+  change ∑ j, star ((orthoBasisS hR S j).val x) * (orthoBasisS hR S j).val y = _
+  simp
 
 /-- **Membership of kernel sections in `S`.** For every `x : K`, the continuous function
 `y ↦ k_S (x, y)` belongs to `S`. -/
@@ -805,15 +812,15 @@ theorem reproducingKernel_mem (hR : IsRudinTriple μ m) (S : Submodule ℂ C(K, 
     [FiniteDimensional ℂ S] (x : K) :
     hR.reproducingKernelSection S x ∈ S := by
   rw [reproducingKernelSection_eq_sum]
-  exact S.sum_mem fun j _ ↦ S.smul_mem _ (orthoBasisS hR S j).2
+  exact S.sum_mem fun j _ ↦ S.smul_mem _ (orthoBasisS hR S j).property
 
 /-- **Conjugate symmetry of the reproducing kernel.** For all `x, y : K`,
 `k_S (x, y) = star (k_S (y, x))`. -/
 theorem reproducingKernel_conj_symm (hR : IsRudinTriple μ m) (S : Submodule ℂ C(K, ℂ))
     [FiniteDimensional ℂ S] (x y : K) :
     hR.reproducingKernel S (x, y) = star (hR.reproducingKernel S (y, x)) := by
-  change (∑ j, star ((orthoBasisS hR S j).1 x) * (orthoBasisS hR S j).1 y) =
-    star (∑ j, star ((orthoBasisS hR S j).1 y) * (orthoBasisS hR S j).1 x)
+  change (∑ j, star ((orthoBasisS hR S j).val x) * (orthoBasisS hR S j).val y) =
+    star (∑ j, star ((orthoBasisS hR S j).val y) * (orthoBasisS hR S j).val x)
   rw [star_sum]
   exact Finset.sum_congr rfl fun j _ ↦ by rw [star_mul, star_star, mul_comm]
 
@@ -821,7 +828,7 @@ theorem reproducingKernel_conj_symm (hR : IsRudinTriple μ m) (S : Submodule ℂ
 `x : K`, `(π_S f).1 x = ⟪toLp (k_S (x, ·)), f⟫_ℂ`. -/
 theorem orthoProjLp_apply_eq_inner (hR : IsRudinTriple μ m) (S : Submodule ℂ C(K, ℂ))
     [FiniteDimensional ℂ S] (f : Lp ℂ 2 μ) (x : K) :
-    (hR.orthoProjLp S f).1 x =
+    (hR.orthoProjLp S f).val x =
       inner ℂ (ContinuousMap.toLp 2 μ ℂ (hR.reproducingKernelSection S x)) f := by
   have _ : FiniteDimensional ℂ (lpSubmodule (μ := μ) S) := lpSubmodule_finiteDimensional hR S
   have _ : (lpSubmodule (μ := μ) S).HasOrthogonalProjection :=
@@ -835,14 +842,14 @@ theorem orthoProjLp_apply_eq_inner (hR : IsRudinTriple μ m) (S : Submodule ℂ 
         inner ℂ (b j : Lp ℂ 2 μ) f := fun j ↦ by
       change inner ℂ (b j : Lp ℂ 2 μ) ((lpSubmodule (μ := μ) S).starProjection f) = _
       rw [← Submodule.inner_starProjection_left_eq_right,
-        Submodule.starProjection_eq_self_iff.2 (b j).2]
+        Submodule.starProjection_eq_self_iff.2 (b j).property]
     change (lpSubmoduleEquiv hR S).symm ((lpSubmodule (μ := μ) S).orthogonalProjectionOnto f) = _
     rw [hrepr, map_sum]
     exact Finset.sum_congr rfl fun j _ ↦ by rw [map_smul, hcoeff j]; rfl
-  have hlhs : (hR.orthoProjLp S f).1 x =
-      ∑ j, inner ℂ (b j : Lp ℂ 2 μ) f * (orthoBasisS hR S j).1 x := by
+  have hlhs : (hR.orthoProjLp S f).val x =
+      ∑ j, inner ℂ (b j : Lp ℂ 2 μ) f * (orthoBasisS hR S j).val x := by
     rw [hproj]
-    simp [ContinuousMap.coe_sum]
+    simp
   rw [hlhs, reproducingKernelSection_eq_sum, map_sum, sum_inner]
   exact Finset.sum_congr rfl fun j _ ↦ by
     rw [map_smul, inner_smul_left, RCLike.star_def, starRingEnd_self_apply, toLp_orthoBasisS,
@@ -852,7 +859,7 @@ theorem orthoProjLp_apply_eq_inner (hR : IsRudinTriple μ m) (S : Submodule ℂ 
 `(π_S f).1 x = ∫ y, f y * star (k_S (x, y)) ∂μ`. -/
 theorem orthoProjLp_apply_eq_integral (hR : IsRudinTriple μ m) (S : Submodule ℂ C(K, ℂ))
     [FiniteDimensional ℂ S] (f : Lp ℂ 2 μ) (x : K) :
-    (hR.orthoProjLp S f).1 x = ∫ y, f y * star (hR.reproducingKernel S (x, y)) ∂μ := by
+    (hR.orthoProjLp S f).val x = ∫ y, f y * star (hR.reproducingKernel S (x, y)) ∂μ := by
   rw [orthoProjLp_apply_eq_inner, L2.inner_def]
   refine integral_congr_ae ?_
   filter_upwards [(hR.reproducingKernelSection S x).coeFn_toLp (p := 2) (𝕜 := ℂ) μ] with y hy
@@ -862,7 +869,7 @@ theorem orthoProjLp_apply_eq_integral (hR : IsRudinTriple μ m) (S : Submodule �
 `(π_S f).1 x = ∫ y, f y * star (k_S (x, y)) ∂μ`. -/
 theorem orthoProjCLM_apply_eq_integral (hR : IsRudinTriple μ m) (S : Submodule ℂ C(K, ℂ))
     [FiniteDimensional ℂ S] (f : C(K, ℂ)) (x : K) :
-    (hR.orthoProjCLM S f).1 x = ∫ y, f y * star (hR.reproducingKernel S (x, y)) ∂μ := by
+    (hR.orthoProjCLM S f).val x = ∫ y, f y * star (hR.reproducingKernel S (x, y)) ∂μ := by
   rw [orthoProjCLM_eq_orthoProjLp, orthoProjLp_apply_eq_inner, ContinuousMap.inner_toLp]
   simp only [reproducingKernelSection_apply, RCLike.star_def]
 
@@ -871,7 +878,7 @@ theorem orthoProjCLM_apply_eq_integral (hR : IsRudinTriple μ m) (S : Submodule 
 `x : K` coincides with `hR.reproducingKernel S`. -/
 theorem reproducingKernel_unique (hR : IsRudinTriple μ m) (S : Submodule ℂ C(K, ℂ))
     [FiniteDimensional ℂ S] {k : C(K × K, ℂ)}
-    (hk : ∀ (f : C(K, ℂ)) (x : K), (hR.orthoProjCLM S f).1 x = ∫ y, f y * star (k (x, y)) ∂μ) :
+    (hk : ∀ (f : C(K, ℂ)) (x : K), (hR.orthoProjCLM S f).val x = ∫ y, f y * star (k (x, y)) ∂μ) :
     k = hR.reproducingKernel S := by
   ext ⟨x, y⟩
   let u : C(K, ℂ) := ⟨fun z ↦ k (x, z), k.continuous.comp (continuous_const.prodMk continuous_id)⟩
@@ -891,8 +898,8 @@ theorem reproducingKernel_smul (hR : IsRudinTriple μ m) (S : Submodule ℂ C(K,
     change ∫ z, f z * star (hR.reproducingKernel S (g • x, z)) ∂μ =
       ∫ z, f z * star (hR.reproducingKernel S (x, g⁻¹ • z)) ∂μ
     rw [← hR.orthoProjCLM_apply_eq_integral S f (g • x)]
-    have hcomm : (hR.orthoProjCLM S f).1 (g • x) =
-        (hR.orthoProjCLM S (ContinuousMap.compSmulCLM g f)).1 x := by
+    have hcomm : (hR.orthoProjCLM S f).val (g • x) =
+        (hR.orthoProjCLM S (ContinuousMap.compSmulCLM g f)).val x := by
       have h := congrArg (fun h' : C(K, ℂ) ↦ h' x) (hR.orthoProjCLM_compSmul S hS g f)
       simpa using h.symm
     rw [hcomm, hR.orthoProjCLM_apply_eq_integral S (ContinuousMap.compSmulCLM g f) x]
@@ -915,15 +922,15 @@ theorem reproducingKernel_diag (hR : IsRudinTriple μ m) (S : Submodule ℂ C(K,
     simp_rw [hconst, integral_const]; simp
   rw [hint_const]
   have hint_j : ∀ j : Fin (Module.finrank ℂ (lpSubmodule (μ := μ) S)),
-      Integrable (fun y : K ↦ star ((orthoBasisS hR S j).1 y) * (orthoBasisS hR S j).1 y) μ :=
+      Integrable (fun y : K ↦ star ((orthoBasisS hR S j).val y) * (orthoBasisS hR S j).val y) μ :=
     fun j ↦ integrable_continuousMap_measure
-      ⟨fun y ↦ star ((orthoBasisS hR S j).1 y) * (orthoBasisS hR S j).1 y, by fun_prop⟩
-  change ∫ y, (∑ j, star ((orthoBasisS hR S j).1 y) * (orthoBasisS hR S j).1 y) ∂μ = _
+      ⟨fun y ↦ star ((orthoBasisS hR S j).val y) * (orthoBasisS hR S j).val y, by fun_prop⟩
+  change ∫ y, (∑ j, star ((orthoBasisS hR S j).val y) * (orthoBasisS hR S j).val y) ∂μ = _
   rw [integral_finsetSum _ fun j _ ↦ hint_j j]
   have hone : ∀ j : Fin (Module.finrank ℂ (lpSubmodule (μ := μ) S)),
-      ∫ y, star ((orthoBasisS hR S j).1 y) * (orthoBasisS hR S j).1 y ∂μ = 1 := fun j ↦ by
+      ∫ y, star ((orthoBasisS hR S j).val y) * (orthoBasisS hR S j).val y ∂μ = 1 := fun j ↦ by
     have hinner := ContinuousMap.inner_toLp (μ := μ) (𝕜 := ℂ)
-      (orthoBasisS hR S j).1 (orthoBasisS hR S j).1
+      (orthoBasisS hR S j).val (orthoBasisS hR S j).val
     rw [toLp_orthoBasisS, inner_self_eq_norm_sq_to_K (𝕜 := ℂ)] at hinner
     have hnorm1 : ‖((stdOrthonormalBasis ℂ (lpSubmodule (μ := μ) S) j : lpSubmodule (μ := μ) S) :
         Lp ℂ 2 μ)‖ = 1 :=
@@ -939,10 +946,10 @@ theorem integral_norm_sq_reproducingKernel (hR : IsRudinTriple μ m) (S : Submod
     [FiniteDimensional ℂ S] (hS : S.IsSmulInvariant G) (x : K) :
     ∫ y, ‖hR.reproducingKernel S (x, y)‖ ^ 2 ∂μ = (Module.finrank ℂ S : ℝ) := by
   let kx : S := ⟨hR.reproducingKernelSection S x, hR.reproducingKernel_mem S x⟩
-  have hrepr := hR.orthoProjCLM_apply_eq_integral S kx.1 x
+  have hrepr := hR.orthoProjCLM_apply_eq_integral S kx.val x
   rw [hR.orthoProjCLM_apply_mem S kx] at hrepr
-  have hlhs : kx.1 x = (Module.finrank ℂ S : ℂ) := hR.reproducingKernel_diag S hS x
-  have hpt : (fun y : K ↦ kx.1 y * star (hR.reproducingKernel S (x, y))) =
+  have hlhs : kx.val x = (Module.finrank ℂ S : ℂ) := hR.reproducingKernel_diag S hS x
+  have hpt : (fun y : K ↦ kx.val y * star (hR.reproducingKernel S (x, y))) =
       fun y : K ↦ ((‖hR.reproducingKernel S (x, y)‖ ^ 2 : ℝ) : ℂ) := funext fun y ↦ by
     change hR.reproducingKernel S (x, y) * star (hR.reproducingKernel S (x, y)) = _
     rw [RCLike.star_def, RCLike.mul_conj]
@@ -979,7 +986,7 @@ theorem opNorm_orthoProjCLM_eq_integral (hR : IsRudinTriple μ m) (S : Submodule
     exact hR.integral_smul_real g⁻¹ F
   have hle : ‖hR.orthoProjCLM S‖ ≤ ∫ y, ‖hR.reproducingKernel S (x, y)‖ ∂μ := by
     refine ContinuousLinearMap.opNorm_le_bound _ (integral_nonneg fun _ ↦ norm_nonneg _) fun f ↦ ?_
-    change ‖(hR.orthoProjCLM S f).1‖ ≤ (∫ y, ‖hR.reproducingKernel S (x, y)‖ ∂μ) * ‖f‖
+    change ‖(hR.orthoProjCLM S f).val‖ ≤ (∫ y, ‖hR.reproducingKernel S (x, y)‖ ∂μ) * ‖f‖
     rw [ContinuousMap.norm_le _
       (mul_nonneg (integral_nonneg fun _ ↦ norm_nonneg _) (norm_nonneg f))]
     intro z
@@ -1018,7 +1025,7 @@ theorem opNorm_orthoProjCLM_eq_integral (hR : IsRudinTriple μ m) (S : Submodule
         (((continuous_norm.comp ((hR.reproducingKernel S).continuous.comp
           (continuous_const.prodMk continuous_id))).pow 2)).div hdenom_cont
           fun y ↦ (hdenom_pos y).ne'⟩
-    have hval : (hR.orthoProjCLM S fε).1 x = ((∫ y, gε y ∂μ : ℝ) : ℂ) := by
+    have hval : (hR.orthoProjCLM S fε).val x = ((∫ y, gε y ∂μ : ℝ) : ℂ) := by
       rw [hR.orthoProjCLM_apply_eq_integral S fε x]
       have hpt : (fun y : K ↦ fε y * star (hR.reproducingKernel S (x, y))) =
           fun y : K ↦ ((gε y : ℝ) : ℂ) := funext fun y ↦ by
@@ -1036,8 +1043,8 @@ theorem opNorm_orthoProjCLM_eq_integral (hR : IsRudinTriple μ m) (S : Submodule
       calc ∫ y, gε y ∂μ
           = ‖((∫ y, gε y ∂μ : ℝ) : ℂ)‖ := by
             rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hg_nonneg]
-        _ = ‖(hR.orthoProjCLM S fε).1 x‖ := by rw [← hval]
-        _ ≤ ‖(hR.orthoProjCLM S fε).1‖ := (hR.orthoProjCLM S fε).1.norm_coe_le_norm x
+        _ = ‖(hR.orthoProjCLM S fε).val x‖ := by rw [← hval]
+        _ ≤ ‖(hR.orthoProjCLM S fε).val‖ := (hR.orthoProjCLM S fε).val.norm_coe_le_norm x
         _ ≤ ‖hR.orthoProjCLM S‖ * ‖fε‖ := (hR.orthoProjCLM S).le_opNorm fε
         _ ≤ ‖hR.orthoProjCLM S‖ * 1 :=
             mul_le_mul_of_nonneg_left hfε_norm (ContinuousLinearMap.opNorm_nonneg _)
@@ -1110,7 +1117,7 @@ theorem circle :
   exists_dense_invariant_span := by
     let e : ℤ → C(Circle, ℂ) := fun n ↦
       ⟨fun z ↦ (z : ℂ) ^ n,
-        (continuous_subtype_val).zpow₀ n fun z ↦ Or.inl (Circle.coe_ne_zero z)⟩
+        (continuous_subtypeVal).zpow₀ n fun z ↦ Or.inl (Circle.coe_ne_zero z)⟩
     let S : ℤ → Submodule ℂ C(Circle, ℂ) := fun n ↦ Submodule.span ℂ {e n}
     refine ⟨Set.range S, ?_, ?_⟩
     · rintro _ ⟨n, rfl⟩
@@ -1184,7 +1191,7 @@ theorem circle_twoDim_witness :
         (∀ x : Circle, IsRudinTriple.circle.reproducingKernel S (x, x) = 2) ∧
         NormedSpace.projectionConstant ℂ S = S.relativeProjectionConstant := by
   let e₀ : C(Circle, ℂ) := 1
-  let e₁ : C(Circle, ℂ) := ⟨fun z ↦ (z : ℂ), continuous_subtype_val⟩
+  let e₁ : C(Circle, ℂ) := ⟨fun z ↦ (z : ℂ), continuous_subtypeVal⟩
   let S : Submodule ℂ C(Circle, ℂ) := Submodule.span ℂ ({e₀, e₁} : Set C(Circle, ℂ))
   have _ : FiniteDimensional ℂ S := FiniteDimensional.span_of_finite ℂ (Set.toFinite _)
   have hS_inv : S.IsSmulInvariant Circle := by
@@ -1207,15 +1214,15 @@ theorem circle_twoDim_witness :
     intro c hc
     have h1 : c 0 + c 1 = 0 := by
       have h := congrArg (fun f : C(Circle, ℂ) ↦ f 1) hc
-      simp only [Fin.sum_univ_two, ContinuousMap.coe_add, ContinuousMap.coe_smul,
-        ContinuousMap.coe_zero, Pi.add_apply, Pi.smul_apply, Pi.zero_apply, smul_eq_mul,
+      simp only [Fin.sum_univ_two, FunLike.coe_add, FunLike.coe_smul,
+        FunLike.coe_zero, Pi.add_apply, Pi.smul_apply, Pi.zero_apply, smul_eq_mul,
         Matrix.cons_val_zero, Matrix.cons_val_one] at h
       change c 0 * 1 + c 1 * ((1 : Circle) : ℂ) = 0 at h
       simpa using h
     have hm1 : c 0 - c 1 = 0 := by
       have h := congrArg (fun f : C(Circle, ℂ) ↦ f (-1)) hc
-      simp only [Fin.sum_univ_two, ContinuousMap.coe_add, ContinuousMap.coe_smul,
-        ContinuousMap.coe_zero, Pi.add_apply, Pi.smul_apply, Pi.zero_apply, smul_eq_mul,
+      simp only [Fin.sum_univ_two, FunLike.coe_add, FunLike.coe_smul,
+        FunLike.coe_zero, Pi.add_apply, Pi.smul_apply, Pi.zero_apply, smul_eq_mul,
         Matrix.cons_val_zero, Matrix.cons_val_one] at h
       change c 0 * 1 + c 1 * ((-1 : Circle) : ℂ) = 0 at h
       simpa [Circle.coe_neg, sub_eq_add_neg] using h

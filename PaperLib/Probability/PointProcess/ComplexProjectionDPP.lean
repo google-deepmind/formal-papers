@@ -202,7 +202,7 @@ theorem det_one_sub_eq_sum_minors {α R : Type*} [Fintype α] [DecidableEq α] [
         rw [← hof, Equiv.Perm.sign_ofSubtype]
       rw [hsign, Units.smul_def, Units.smul_def, zsmul_eq_mul, zsmul_eq_mul]
       have hprod : ∏ i ∈ S, (-M (σ i) i) =
-          (-1 : R) ^ S.card * ∏ i : {x // x ∈ S}, M (τ i).1 i.1 := by
+          (-1 : R) ^ S.card * ∏ i : {x // x ∈ S}, M (τ i).val i.val := by
         rw [Finset.prod_neg, ← Finset.prod_coe_sort S (fun i ↦ M (σ i) i)]
         rfl
       rw [hprod]
@@ -211,16 +211,16 @@ theorem det_one_sub_eq_sum_minors {α R : Type*} [Fintype α] [DecidableEq α] [
 
 private lemma det_one_sub_finset {ι R : Type*} [DecidableEq ι] [CommRing R]
     (S : Finset ι) (G : ι → ι → R) :
-    (1 - Matrix.of fun i j : S ↦ G i.1 j.1).det =
-      ∑ U ∈ S.powerset, (-1 : R) ^ U.card * (Matrix.of fun i j : U ↦ G i.1 j.1).det := by
+    (1 - Matrix.of fun i j : S ↦ G i.val j.val).det =
+      ∑ U ∈ S.powerset, (-1 : R) ^ U.card * (Matrix.of fun i j : U ↦ G i.val j.val).det := by
   rw [det_one_sub_eq_sum_minors]
   refine Finset.sum_bij'
     (fun (T : Finset S) _ ↦ T.map ⟨Subtype.val, Subtype.val_injective⟩)
     (fun (U : Finset ι) (hU : U ∈ S.powerset) ↦
-      U.attach.map ⟨fun u : U ↦ (⟨u.1, Finset.mem_powerset.mp hU u.2⟩ : S),
+      U.attach.map ⟨fun u : U ↦ (⟨u.val, Finset.mem_powerset.mp hU u.property⟩ : S),
         fun a b h ↦ Subtype.ext (congrArg (Subtype.val : S → ι) h)⟩)
     (fun T _ ↦ Finset.mem_powerset.mpr fun x hx ↦ by
-      obtain ⟨y, _, rfl⟩ := Finset.mem_map.mp hx; exact y.2)
+      obtain ⟨y, _, rfl⟩ := Finset.mem_map.mp hx; exact y.property)
     (fun _ _ ↦ Finset.mem_univ _)
     (fun T _ ↦ by
       ext ⟨x, hx⟩
@@ -238,20 +238,20 @@ private lemma det_one_sub_finset {ι R : Type*} [DecidableEq ι] [CommRing R]
       ext x
       simp only [Finset.mem_map, Finset.mem_attach, Function.Embedding.coeFn_mk, true_and]
       constructor
-      · rintro ⟨_, ⟨y, rfl⟩, rfl⟩; exact y.2
+      · rintro ⟨_, ⟨y, rfl⟩, rfl⟩; exact y.property
       · intro hx; exact ⟨⟨x, Finset.mem_powerset.mp hU hx⟩, ⟨⟨x, hx⟩, rfl⟩, rfl⟩)
     (fun T _ ↦ by
       rw [Finset.card_map]
       congr 1
       let e : {x // x ∈ T} ≃ {x // x ∈ T.map ⟨Subtype.val, Subtype.val_injective⟩} :=
-        { toFun := fun x ↦ ⟨x.1.1, Finset.mem_map.mpr ⟨x.1, x.2, rfl⟩⟩
+        { toFun := fun x ↦ ⟨x.val.val, Finset.mem_map.mpr ⟨x.val, x.property, rfl⟩⟩
           invFun := fun y ↦
-            have hyS : y.1 ∈ S := by
-              obtain ⟨z, _, hz⟩ := Finset.mem_map.mp y.2; exact hz ▸ z.2
-            have hyT : (⟨y.1, hyS⟩ : S) ∈ T := by
-              obtain ⟨z, hzT, hz⟩ := Finset.mem_map.mp y.2
-              exact (Subtype.ext hz : z = ⟨y.1, hyS⟩) ▸ hzT
-            ⟨⟨y.1, hyS⟩, hyT⟩
+            have hyS : y.val ∈ S := by
+              obtain ⟨z, _, hz⟩ := Finset.mem_map.mp y.property; exact hz ▸ z.property
+            have hyT : (⟨y.val, hyS⟩ : S) ∈ T := by
+              obtain ⟨z, hzT, hz⟩ := Finset.mem_map.mp y.property
+              exact (Subtype.ext hz : z = ⟨y.val, hyS⟩) ▸ hzT
+            ⟨⟨y.val, hyS⟩, hyT⟩
           left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
           right_inv := fun _ ↦ Subtype.ext rfl }
       rw [← Matrix.det_reindex_self e]
@@ -263,21 +263,21 @@ private lemma measureFredholmTermC_finset_sum_rankOne {X : Type u} [MeasurableSp
     measureFredholmTermC μ (fun u v ↦ ∑ i ∈ F, a i u * b i v) k =
       (k.factorial : ℂ) *
         ∑ S ∈ F.powersetCard k,
-          (Matrix.of fun i j : S ↦ ∫ u, a i.1 u * b j.1 u ∂μ).det := by
+          (Matrix.of fun i j : S ↦ ∫ u, a i.val u * b j.val u ∂μ).det := by
   rw [measureFredholmTermC_def]
   have hdet_eq (x : Fin k → X) :
       (Matrix.of fun r s : Fin k ↦ ∑ i ∈ F, a i (x r) * b i (x s)).det =
         ∑ f : Fin k → F, ∑ σ : Equiv.Perm (Fin k),
           ((Equiv.Perm.sign σ : ℤ) : ℂ) *
-            ∏ r : Fin k, (a (f (σ r)).1 (x r) * b (f r).1 (x r)) := by
+            ∏ r : Fin k, (a (f (σ r)).val (x r) * b (f r).val (x r)) := by
     rw [Matrix.det_apply]
     have hexp (σ : Equiv.Perm (Fin k)) :
         ∏ r : Fin k, (Matrix.of fun r s : Fin k ↦ ∑ i ∈ F, a i (x r) * b i (x s)) (σ r) r =
           ∑ f : Fin k → F,
-            ∏ r : Fin k, (a (f (σ⁻¹ r)).1 (x r) * b (f r).1 (x r)) := by
+            ∏ r : Fin k, (a (f (σ⁻¹ r)).val (x r) * b (f r).val (x r)) := by
       simp only [Matrix.of_apply]
       have hsum (r : Fin k) : ∑ i ∈ F, a i (x (σ r)) * b i (x r) =
-          ∑ i : F, a i.1 (x (σ r)) * b i.1 (x r) := (Finset.sum_coe_sort F _).symm
+          ∑ i : F, a i.val (x (σ r)) * b i.val (x r) := (Finset.sum_coe_sort F _).symm
       simp_rw [hsum, Fintype.prod_sum, Finset.prod_mul_distrib]
       refine Finset.sum_congr rfl fun f _ ↦ ?_
       congr 1
@@ -294,20 +294,20 @@ private lemma measureFredholmTermC_finset_sum_rankOne {X : Type u} [MeasurableSp
   have hint (f : Fin k → F) (σ : Equiv.Perm (Fin k)) :
       Integrable (fun x : Fin k → X ↦
         ((Equiv.Perm.sign σ : ℤ) : ℂ) *
-          ∏ r : Fin k, (a (f (σ r)).1 (x r) * b (f r).1 (x r)))
+          ∏ r : Fin k, (a (f (σ r)).val (x r) * b (f r).val (x r)))
         (Measure.pi fun _ : Fin k ↦ μ) :=
-    (Integrable.fintype_prod fun r ↦ hab _ (f (σ r)).2 _ (f r).2).const_mul _
+    (Integrable.fintype_prod fun r ↦ hab _ (f (σ r)).property _ (f r).property).const_mul _
   rw [integral_finsetSum _ fun f _ ↦ integrable_finsetSum _ fun σ _ ↦ hint f σ]
   have hf_int (f : Fin k → F) :
       ∫ x : Fin k → X, (∑ σ : Equiv.Perm (Fin k),
         ((Equiv.Perm.sign σ : ℤ) : ℂ) *
-          ∏ r : Fin k, (a (f (σ r)).1 (x r) * b (f r).1 (x r)))
+          ∏ r : Fin k, (a (f (σ r)).val (x r) * b (f r).val (x r)))
         ∂(Measure.pi fun _ : Fin k ↦ μ) =
-      (Matrix.of fun r s : Fin k ↦ ∫ u, a (f r).1 u * b (f s).1 u ∂μ).det := by
+      (Matrix.of fun r s : Fin k ↦ ∫ u, a (f r).val u * b (f s).val u ∂μ).det := by
     rw [integral_finsetSum _ fun σ _ ↦ hint f σ, Matrix.det_apply]
     refine Finset.sum_congr rfl fun σ _ ↦ ?_
     rw [integral_const_mul, MeasureTheory.integral_fintype_prod_eq_prod
-      (μ := fun _ : Fin k ↦ μ) (f := fun r u ↦ a (f (σ r)).1 u * b (f r).1 u)]
+      (μ := fun _ : Fin k ↦ μ) (f := fun r u ↦ a (f (σ r)).val u * b (f r).val u)]
     simp [Units.smul_def, zsmul_eq_mul]
   simp_rw [hf_int]
   rw [← Finset.sum_filter_of_ne (p := fun f : Fin k → F ↦ Function.Injective f) (by
@@ -317,12 +317,12 @@ private lemma measureFredholmTermC_finset_sum_rankOne {X : Type u} [MeasurableSp
     push Not at hnot
     obtain ⟨r₁, r₂, heq, hne_r⟩ := hnot
     exact hne (Matrix.det_zero_of_row_eq hne_r (funext fun s ↦ by simp [heq])))]
-  let img (f : Fin k → F) : Finset ι := Finset.univ.image fun r ↦ (f r).1
+  let img (f : Fin k → F) : Finset ι := Finset.univ.image fun r ↦ (f r).val
   have hmaps : ∀ f ∈ Finset.univ.filter (fun f : Fin k → F ↦ Function.Injective f),
       img f ∈ F.powersetCard k := fun f hf ↦ by
     have hinj : Function.Injective f := (Finset.mem_filter.mp hf).2
     refine Finset.mem_powersetCard.mpr ⟨fun x hx ↦ ?_, ?_⟩
-    · obtain ⟨r, _, rfl⟩ := Finset.mem_image.mp hx; exact (f r).2
+    · obtain ⟨r, _, rfl⟩ := Finset.mem_image.mp hx; exact (f r).property
     · rw [Finset.card_image_of_injective _ (fun r₁ r₂ h ↦ hinj (Subtype.ext h)), Finset.card_fin]
   rw [← Finset.sum_fiberwise_of_maps_to hmaps, Finset.mul_sum]
   refine Finset.sum_congr rfl fun S hS ↦ ?_
@@ -330,19 +330,19 @@ private lemma measureFredholmTermC_finset_sum_rankOne {X : Type u} [MeasurableSp
   have hScard : S.card = k := (Finset.mem_powersetCard.mp hS).2
   have hconst : ∀ f ∈ (Finset.univ.filter fun f : Fin k → F ↦ Function.Injective f).filter
       (fun f ↦ img f = S),
-      (Matrix.of fun r s : Fin k ↦ ∫ u, a (f r).1 u * b (f s).1 u ∂μ).det =
-        (Matrix.of fun i j : S ↦ ∫ u, a i.1 u * b j.1 u ∂μ).det := by
+      (Matrix.of fun r s : Fin k ↦ ∫ u, a (f r).val u * b (f s).val u ∂μ).det =
+        (Matrix.of fun i j : S ↦ ∫ u, a i.val u * b j.val u ∂μ).det := by
     intro f hf
     have hinj : Function.Injective f := (Finset.mem_filter.mp (Finset.mem_filter.mp hf).1).2
     have himg : img f = S := (Finset.mem_filter.mp hf).2
     let ψ : Fin k ≃ S := Equiv.ofBijective
-      (fun r ↦ ⟨(f r).1, himg ▸ Finset.mem_image.mpr ⟨r, Finset.mem_univ _, rfl⟩⟩)
+      (fun r ↦ ⟨(f r).val, himg ▸ Finset.mem_image.mpr ⟨r, Finset.mem_univ _, rfl⟩⟩)
       ⟨fun r₁ r₂ h ↦ hinj (Subtype.ext (congrArg (Subtype.val : S → ι) h)),
        fun ⟨x, hx⟩ ↦ by
          rw [← himg] at hx
          obtain ⟨r, _, rfl⟩ := Finset.mem_image.mp hx
          exact ⟨r, rfl⟩⟩
-    have hψ_symm (s : S) : (f (ψ.symm s)).1 = s.1 :=
+    have hψ_symm (s : S) : (f (ψ.symm s)).val = s.val :=
       congrArg Subtype.val (ψ.apply_symm_apply s)
     rw [← Matrix.det_reindex_self ψ]
     congr 1
@@ -356,17 +356,17 @@ private lemma measureFredholmTermC_finset_sum_rankOne {X : Type u} [MeasurableSp
     let equivSet : (Fin k ≃ S) ≃
         {f : Fin k → F // f ∈ (Finset.univ.filter fun f : Fin k → F ↦ Function.Injective f).filter
           (fun f ↦ img f = S)} :=
-      { toFun := fun ψ ↦ ⟨fun r ↦ ⟨(ψ r).1, hSF (ψ r).2⟩, by
+      { toFun := fun ψ ↦ ⟨fun r ↦ ⟨(ψ r).val, hSF (ψ r).property⟩, by
           simp only [Finset.mem_filter, Finset.mem_univ, true_and]
           refine ⟨fun r₁ r₂ h ↦ ψ.injective (Subtype.ext (congrArg (Subtype.val : F → ι) h)), ?_⟩
           ext x
           simp only [img, Finset.mem_image, Finset.mem_univ, true_and]
-          exact ⟨fun ⟨r, hr⟩ ↦ hr ▸ (ψ r).2, fun hx ↦ ⟨ψ.symm ⟨x, hx⟩, by simp⟩⟩⟩
+          exact ⟨fun ⟨r, hr⟩ ↦ hr ▸ (ψ r).property, fun hx ↦ ⟨ψ.symm ⟨x, hx⟩, by simp⟩⟩⟩
         invFun := fun ⟨f, hf⟩ ↦
           have hinj : Function.Injective f := (Finset.mem_filter.mp (Finset.mem_filter.mp hf).1).2
           have himg : img f = S := (Finset.mem_filter.mp hf).2
           Equiv.ofBijective
-            (fun r ↦ ⟨(f r).1, himg ▸ Finset.mem_image.mpr ⟨r, Finset.mem_univ _, rfl⟩⟩)
+            (fun r ↦ ⟨(f r).val, himg ▸ Finset.mem_image.mpr ⟨r, Finset.mem_univ _, rfl⟩⟩)
             ⟨fun r₁ r₂ h ↦ hinj (Subtype.ext (congrArg (Subtype.val : S → ι) h)),
              fun ⟨x, hx⟩ ↦ by
                rw [← himg] at hx
@@ -386,7 +386,7 @@ theorem measureFredholmDetC_finset_sum_rankOne {X : Type u} [MeasurableSpace X]
     {μ : Measure X} [SigmaFinite μ] {ι : Type*} [DecidableEq ι] (F : Finset ι)
     {a b : ι → X → ℂ} (hab : ∀ i ∈ F, ∀ j ∈ F, Integrable (fun u ↦ a i u * b j u) μ) :
     measureFredholmDetC μ (fun u v ↦ ∑ i ∈ F, a i u * b i v) =
-      (1 - Matrix.of fun i j : F ↦ ∫ u, a i.1 u * b j.1 u ∂μ).det := by
+      (1 - Matrix.of fun i j : F ↦ ∫ u, a i.val u * b j.val u ∂μ).det := by
   rw [measureFredholmDetC_def]
   have hvanish (k : ℕ) (hk : k ∉ Finset.range (F.card + 1)) :
       (-1 : ℂ) ^ k / (k.factorial : ℂ) *
@@ -401,7 +401,7 @@ theorem measureFredholmDetC_finset_sum_rankOne {X : Type u} [MeasurableSpace X]
       (-1 : ℂ) ^ k / (k.factorial : ℂ) *
         measureFredholmTermC μ (fun u v ↦ ∑ i ∈ F, a i u * b i v) k =
       ∑ S ∈ F.powersetCard k,
-        (-1 : ℂ) ^ S.card * (Matrix.of fun i j : S ↦ ∫ u, a i.1 u * b j.1 u ∂μ).det := by
+        (-1 : ℂ) ^ S.card * (Matrix.of fun i j : S ↦ ∫ u, a i.val u * b j.val u ∂μ).det := by
     rw [measureFredholmTermC_finset_sum_rankOne F hab k]
     have hfac : (k.factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero k)
     rw [← mul_assoc, div_mul_cancel₀ _ hfac, Finset.mul_sum]
@@ -431,26 +431,26 @@ theorem sum_bernoulli_det_one_sub_submatrix {ι : Type*} [DecidableEq ι] (F : F
     (lam : ι → ℝ) (G : ι → ι → ℂ) :
     ∑ S ∈ F.powerset,
       ((∏ i ∈ S, (lam i : ℂ)) * (∏ i ∈ F \ S, (1 - (lam i : ℂ)))) *
-        (1 - Matrix.of fun i j : S ↦ G i.1 j.1).det =
-      (1 - Matrix.of fun i j : F ↦ (lam i.1 : ℂ) * G i.1 j.1).det := by
+        (1 - Matrix.of fun i j : S ↦ G i.val j.val).det =
+      (1 - Matrix.of fun i j : F ↦ (lam i.val : ℂ) * G i.val j.val).det := by
   simp_rw [det_one_sub_finset _ G, Finset.mul_sum]
   rw [det_one_sub_finset F (fun i j ↦ (lam i : ℂ) * G i j)]
   have hlhs :
       ∑ S ∈ F.powerset, ∑ U ∈ S.powerset,
         ((∏ i ∈ S, (lam i : ℂ)) * (∏ i ∈ F \ S, (1 - (lam i : ℂ)))) *
-          ((-1 : ℂ) ^ U.card * (Matrix.of fun i j : U ↦ G i.1 j.1).det) =
+          ((-1 : ℂ) ^ U.card * (Matrix.of fun i j : U ↦ G i.val j.val).det) =
       ∑ U ∈ F.powerset,
         (∑ S ∈ F.powerset.filter (U ⊆ ·),
           (∏ i ∈ S, (lam i : ℂ)) * (∏ i ∈ F \ S, (1 - (lam i : ℂ)))) *
-          ((-1 : ℂ) ^ U.card * (Matrix.of fun i j : U ↦ G i.1 j.1).det) := by
+          ((-1 : ℂ) ^ U.card * (Matrix.of fun i j : U ↦ G i.val j.val).det) := by
     have hinner (S : Finset ι) (hS : S ∈ F.powerset) :
         ∑ U ∈ S.powerset,
           ((∏ i ∈ S, (lam i : ℂ)) * (∏ i ∈ F \ S, (1 - (lam i : ℂ)))) *
-            ((-1 : ℂ) ^ U.card * (Matrix.of fun i j : U ↦ G i.1 j.1).det) =
+            ((-1 : ℂ) ^ U.card * (Matrix.of fun i j : U ↦ G i.val j.val).det) =
         ∑ U ∈ F.powerset,
           if U ⊆ S then
             ((∏ i ∈ S, (lam i : ℂ)) * (∏ i ∈ F \ S, (1 - (lam i : ℂ)))) *
-              ((-1 : ℂ) ^ U.card * (Matrix.of fun i j : U ↦ G i.1 j.1).det)
+              ((-1 : ℂ) ^ U.card * (Matrix.of fun i j : U ↦ G i.val j.val).det)
           else 0 := by
       rw [← Finset.sum_filter]
       refine Finset.sum_congr ?_ fun _ _ ↦ rfl
@@ -511,11 +511,11 @@ theorem sum_bernoulli_det_one_sub_submatrix {ι : Type*} [DecidableEq ι] (F : F
     rw [hsum1, mul_one]
   rw [hbern]
   have hcol :
-      (∏ i ∈ U, (lam i : ℂ)) * (Matrix.of fun i j : U ↦ G i.1 j.1).det =
-        (Matrix.of fun i j : U ↦ (lam i.1 : ℂ) * G i.1 j.1).det := by
+      (∏ i ∈ U, (lam i : ℂ)) * (Matrix.of fun i j : U ↦ G i.val j.val).det =
+        (Matrix.of fun i j : U ↦ (lam i.val : ℂ) * G i.val j.val).det := by
     rw [← Finset.prod_coe_sort U (fun i ↦ (lam i : ℂ))]
-    exact (Matrix.det_mul_column (fun i : U ↦ (lam i.1 : ℂ))
-      (Matrix.of fun i j : U ↦ G i.1 j.1)).symm
+    exact (Matrix.det_mul_column (fun i : U ↦ (lam i.val : ℂ))
+      (Matrix.of fun i j : U ↦ G i.val j.val)).symm
   rw [← hcol]
   ring
 
@@ -778,7 +778,7 @@ private lemma ofMeasure_sum_dirac_of_injective {X : Type u} [MetricSpace X] [Pro
     rw [PointConfig.toMeasure_def, Measure.sum_apply _ hA, LocallyFiniteMeasure.toMeasure_sum,
       measure_finset_sum_apply]
     simp_rw [LocallyFiniteMeasure.toMeasure_dirac]
-    have heq := (Equiv.ofInjective x hx).tsum_eq (fun y : Set.range x ↦ Measure.dirac y.1 A)
+    have heq := (Equiv.ofInjective x hx).tsum_eq (fun y : Set.range x ↦ Measure.dirac y.val A)
     rw [← heq, tsum_fintype]
     rfl
   rw [← hto, PointConfig.ofMeasure_toMeasure]
@@ -1120,27 +1120,27 @@ def complexProjDppLawFinset {X : Type u} [TopologicalSpace X] [MeasurableSpace X
     {ι : Type*} (μ : Measure X) (S : Finset ι) (e : ι → X → ℂ) :
     Measure (LocallyFiniteMeasure X) :=
   complexProjDppLaw μ
-    (fun i : Fin S.card ↦ e ((Fintype.equivFinOfCardEq (Fintype.card_coe S)).symm i).1)
+    (fun i : Fin S.card ↦ e ((Fintype.equivFinOfCardEq (Fintype.card_coe S)).symm i).val)
 
 /-- Definitional unfolding of `complexProjDppLawFinset`. -/
 theorem complexProjDppLawFinset_def {X : Type u} [TopologicalSpace X] [MeasurableSpace X]
     {ι : Type*} (μ : Measure X) (S : Finset ι) (e : ι → X → ℂ) :
     complexProjDppLawFinset μ S e =
       complexProjDppLaw μ
-        (fun i : Fin S.card ↦ e ((Fintype.equivFinOfCardEq (Fintype.card_coe S)).symm i).1) :=
+        (fun i : Fin S.card ↦ e ((Fintype.equivFinOfCardEq (Fintype.card_coe S)).symm i).val) :=
   (rfl)
 
 /-- `complexProjDppLawFinset μ S e` agrees with `complexProjDppLaw μ (fun i ↦ e (ψ i).1)` for any
 enumeration `ψ : Fin S.card ≃ S`. -/
 theorem complexProjDppLawFinset_eq_of_equiv {X : Type u} [TopologicalSpace X] [MeasurableSpace X]
     {ι : Type*} (μ : Measure X) (S : Finset ι) (e : ι → X → ℂ) (ψ : Fin S.card ≃ S) :
-    complexProjDppLawFinset μ S e = complexProjDppLaw μ (fun i : Fin S.card ↦ e (ψ i).1) := by
+    complexProjDppLawFinset μ S e = complexProjDppLaw μ (fun i : Fin S.card ↦ e (ψ i).val) := by
   let ψ₀ : Fin S.card ≃ S := (Fintype.equivFinOfCardEq (Fintype.card_coe S)).symm
   let σ : Equiv.Perm (Fin S.card) := ψ₀.trans ψ.symm
-  have hcomp : (fun i : Fin S.card ↦ e (ψ₀ i).1) = (fun i : Fin S.card ↦ e (ψ i).1) ∘ σ := by
+  have hcomp : (fun i : Fin S.card ↦ e (ψ₀ i).val) = (fun i : Fin S.card ↦ e (ψ i).val) ∘ σ := by
     ext i; simp [σ]
   rw [complexProjDppLawFinset_def]
-  change complexProjDppLaw μ (fun i : Fin S.card ↦ e (ψ₀ i).1) = _
+  change complexProjDppLaw μ (fun i : Fin S.card ↦ e (ψ₀ i).val) = _
   rw [hcomp, complexProjDppLaw_comp_equiv]
 
 /-- Normalization of `complexProjDppLawFinset` for an `L²(μ)`-orthonormal family on `S`. -/
@@ -1153,11 +1153,11 @@ theorem isProbabilityMeasure_complexProjDppLawFinset
     IsProbabilityMeasure (complexProjDppLawFinset μ S e) := by
   let ψ : Fin S.card ≃ S := (Fintype.equivFinOfCardEq (Fintype.card_coe S)).symm
   rw [complexProjDppLawFinset_def]
-  exact isProbabilityMeasure_complexProjDppLaw (fun i ↦ he_L2 _ (ψ i).2) fun i j ↦ by
-    rw [hortho _ (ψ i).2 _ (ψ j).2]
+  exact isProbabilityMeasure_complexProjDppLaw (fun i ↦ he_L2 _ (ψ i).property) fun i j ↦ by
+    rw [hortho _ (ψ i).property _ (ψ j).property]
     by_cases hij : i = j
     · subst hij; simp
-    · have hne : (ψ i).1 ≠ (ψ j).1 := fun h ↦ hij (ψ.injective (Subtype.ext h))
+    · have hne : (ψ i).val ≠ (ψ j).val := fun h ↦ hij (ψ.injective (Subtype.ext h))
       simp [hij, hne]
 
 /-- Simplicity and support localization for `complexProjDppLawFinset`. -/
@@ -1171,7 +1171,7 @@ theorem complexProjDppLawFinset_simple_and_supported
           (η : Measure X) Bᶜ = 0}ᶜ = 0 := by
   let ψ : Fin S.card ≃ S := (Fintype.equivFinOfCardEq (Fintype.card_coe S)).symm
   rw [complexProjDppLawFinset_def]
-  exact complexProjDppLaw_simple_and_supported hB_meas fun i x hx ↦ he_supp _ (ψ i).2 x hx
+  exact complexProjDppLaw_simple_and_supported hB_meas fun i x hx ↦ he_supp _ (ψ i).property x hx
 
 /-- Almost everywhere PGF bound for `complexProjDppLawFinset`. -/
 theorem ae_abs_pgf_le_complexProjDppLawFinset
@@ -1200,11 +1200,11 @@ theorem integrable_pgf_complexProjDppLawFinset
       (complexProjDppLawFinset μ S e) := by
   let ψ : Fin S.card ≃ S := (Fintype.equivFinOfCardEq (Fintype.card_coe S)).symm
   rw [complexProjDppLawFinset_def]
-  exact integrable_pgf_complexProjDppLaw (fun i ↦ he_L2 _ (ψ i).2) (fun i j ↦ by
-      rw [hortho _ (ψ i).2 _ (ψ j).2]
+  exact integrable_pgf_complexProjDppLaw (fun i ↦ he_L2 _ (ψ i).property) (fun i j ↦ by
+      rw [hortho _ (ψ i).property _ (ψ j).property]
       by_cases hij : i = j
       · subst hij; simp
-      · have hne : (ψ i).1 ≠ (ψ j).1 := fun h ↦ hij (ψ.injective (Subtype.ext h))
+      · have hne : (ψ i).val ≠ (ψ j).val := fun h ↦ hij (ψ.injective (Subtype.ext h))
         simp [hij, hne])
     hg_meas hg_bdd hbdd
 
@@ -1221,15 +1221,16 @@ theorem integral_pgf_complexProjDppLawFinset
         ∏ x ∈ ((PointConfig.ofMeasure (η : Measure X)).finite_inter hbdd).toFinset, (1 - g x)
       ∂(complexProjDppLawFinset μ S e) : ℝ) : ℂ) =
       (1 - Matrix.of fun i j : S ↦
-        ∫ u, (g u : ℂ) * starRingEnd ℂ (e i.1 u) * e j.1 u ∂μ).det := by
+        ∫ u, (g u : ℂ) * starRingEnd ℂ (e i.val u) * e j.val u ∂μ).det := by
   let ψ : Fin S.card ≃ S := (Fintype.equivFinOfCardEq (Fintype.card_coe S)).symm
   rw [complexProjDppLawFinset_def,
-    integral_pgf_complexProjDppLaw (fun i ↦ he_meas _ (ψ i).2) (fun i ↦ he_L2 _ (ψ i).2)
+    integral_pgf_complexProjDppLaw (fun i ↦ he_meas _ (ψ i).property) (fun i ↦ he_L2 _
+        (ψ i).property)
       (fun i j ↦ by
-        rw [hortho _ (ψ i).2 _ (ψ j).2]
+        rw [hortho _ (ψ i).property _ (ψ j).property]
         by_cases hij : i = j
         · subst hij; simp
-        · have hne : (ψ i).1 ≠ (ψ j).1 := fun h ↦ hij (ψ.injective (Subtype.ext h))
+        · have hne : (ψ i).val ≠ (ψ j).val := fun h ↦ hij (ψ.injective (Subtype.ext h))
           simp [hij, hne])
       hg_meas hg_bdd hbdd]
   rw [← Matrix.det_reindex_self ψ]

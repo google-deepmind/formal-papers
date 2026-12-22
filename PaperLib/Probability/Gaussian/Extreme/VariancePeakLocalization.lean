@@ -46,6 +46,8 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`).
   ISBN 978-0-387-48112-8.
 * V. I. Piterbarg, *Asymptotic Methods in the Theory of Gaussian Processes and Fields*,
   Translations of Mathematical Monographs, Vol. 148, Amer. Math. Soc., 1996, ISBN 0-8218-0423-5.
+* Krzysztof Bisewski, Grigori Jasnovidov, *On the speed of convergence of Piterbarg constants*,
+  arXiv:2209.13972 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -185,24 +187,24 @@ theorem continuousOn_variance_of_isGaussianProcess {Ω : Type*} [MeasurableSpace
     rw [← hcf, (hgp.hasGaussianLaw_eval t).map_eq_gaussianReal, charFun_gaussianReal,
       Complex.norm_exp]
     simp [Real.coe_toNNReal _ (variance_nonneg _ P)]
-  have hφ_lim : Tendsto (fun n ↦ φ (u n).1) atTop (𝓝 (φ s.1)) := by
+  have hφ_lim : Tendsto (fun n ↦ φ (u n).val) atTop (𝓝 (φ s.val)) := by
     refine tendsto_integral_of_dominated_convergence (fun _ ↦ (1 : ℝ))
       (fun n ↦ ((Complex.continuous_exp.comp
         (Complex.continuous_ofReal.mul continuous_const)).aestronglyMeasurable.comp_aemeasurable
-        (hgp.aemeasurable (u n).1))) (integrable_const (1 : ℝ))
+        (hgp.aemeasurable (u n).val))) (integrable_const (1 : ℝ))
       (fun _ ↦ .of_forall fun ω ↦ by rw [Complex.norm_exp_ofReal_mul_I]) ?_
     filter_upwards [hcont] with ω hω
     have hlim_u : Tendsto (fun n ↦ (u n : ℝ)) atTop (𝓝[Set.Icc a b] (s : ℝ)) :=
       tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
-        ((continuous_subtype_val.tendsto s).comp hus) (.of_forall fun n ↦ (u n).2)
+        ((continuous_subtypeVal.tendsto s).comp hus) (.of_forall fun n ↦ (u n).property)
     exact Complex.continuous_exp.continuousAt.tendsto.comp
       ((Complex.continuous_ofReal.continuousAt.tendsto.comp
-        ((hω s.1 s.2).tendsto.comp hlim_u)).mul_const Complex.I)
+        ((hω s.val s.property).tendsto.comp hlim_u)).mul_const Complex.I)
   have hvar_eq (t : ℝ) : Var[X t; P] = -2 * Real.log ‖φ t‖ := by
     rw [hφ_norm t, Real.log_exp]; ring
-  have hcont_fn : ContinuousAt (fun z : ℂ ↦ -2 * Real.log ‖z‖) (φ s.1) :=
+  have hcont_fn : ContinuousAt (fun z : ℂ ↦ -2 * Real.log ‖z‖) (φ s.val) :=
     continuousAt_const.mul ((Real.continuousAt_log (norm_ne_zero_iff.mpr
-      (by rw [← norm_ne_zero_iff, hφ_norm s.1]; exact (Real.exp_pos _).ne'))).comp
+      (by rw [← norm_ne_zero_iff, hφ_norm s.val]; exact (Real.exp_pos _).ne'))).comp
         continuous_norm.continuousAt)
   simpa only [Function.comp_def, Set.domRestrict_apply, hvar_eq] using hcont_fn.tendsto.comp hφ_lim
 
@@ -315,10 +317,10 @@ theorem borell_tis_Icc_tail_negligible_one {Ω : Type*} [MeasurableSpace Ω] {P 
   · obtain ⟨D, hD_cnt, hD_sub, hD_clos⟩ :=
       TopologicalSpace.exists_countable_dense_subset (Set.Icc c d)
     have : Countable D := hD_cnt.to_subtype
-    have hD_zero : ∀ q : D, ∀ᵐ ω ∂P, X q.1 ω = 0 := fun q ↦ by
-      have hae := ae_eq_integral_of_variance_eq_zero (hgp.hasGaussianLaw_eval q.1).memLp_two
-        (le_antisymm ((hv_le q.1 (hD_sub q.2)).trans_eq hv0.symm) (variance_nonneg _ _))
-      rwa [hmean q.1 (hD_sub q.2)] at hae
+    have hD_zero : ∀ q : D, ∀ᵐ ω ∂P, X q.val ω = 0 := fun q ↦ by
+      have hae := ae_eq_integral_of_variance_eq_zero (hgp.hasGaussianLaw_eval q.val).memLp_two
+        (le_antisymm ((hv_le q.val (hD_sub q.property)).trans_eq hv0.symm) (variance_nonneg _ _))
+      rwa [hmean q.val (hD_sub q.property)] at hae
     have hae_sup0 : ∀ᵐ ω ∂P, sSup ((X · ω) '' Set.Icc c d) = 0 := by
       filter_upwards [hcont, ae_all_iff.mpr hD_zero] with ω hω_cont hω_zero
       have hzero_Icc : ∀ t ∈ Set.Icc c d, X t ω = 0 := fun t ht ↦ eq_of_forall_dist_le fun ε hε ↦ by
@@ -343,12 +345,12 @@ theorem borell_tis_Icc_tail_negligible_one {Ω : Type*} [MeasurableSpace Ω] {P 
   · set T := Set.Icc c d
     have : Nonempty T := ⟨⟨c, left_mem_Icc.mpr hcd⟩⟩
     have : CompactSpace T := isCompact_iff_compactSpace.mp isCompact_Icc
-    set X' : T → Ω → ℝ := fun t ω ↦ X t.1 ω
+    set X' : T → Ω → ℝ := fun t ω ↦ X t.val ω
     have hX'_sup_eq : ∀ ω, (⨆ t : T, X' t ω) = sSup ((X · ω) '' Set.Icc c d) := fun ω ↦ by
       rw [iSup, show range (fun t : T ↦ X' t ω) = (X · ω) '' Set.Icc c d by ext y; simp [X', T]]
     set m : ℝ := ∫ ω', ⨆ t : T, X' t ω' ∂P
     have hvar_bdd : BddAbove (range fun t : T ↦ Var[X' t; P]) :=
-      ⟨v_max, Set.forall_mem_range.mpr fun t ↦ hv_le t.1 t.2⟩
+      ⟨v_max, Set.forall_mem_range.mpr fun t ↦ hv_le t.val t.property⟩
     have hvar_sup_pos : 0 < ⨆ t : T, Var[X' t; P] :=
       lt_of_lt_of_le hv_pos (le_ciSup hvar_bdd ⟨t_max, ht_max_mem⟩)
     refine squeeze_zero'
@@ -358,7 +360,7 @@ theorem borell_tis_Icc_tail_negligible_one {Ω : Type*} [MeasurableSpace Ω] {P 
     filter_upwards [eventually_ge_atTop (max 1 m)] with u hu
     have hu_pos : 0 < u := by linarith [le_max_left 1 m]
     have hconc := measureReal_iSup_sub_integral_ge_le (hgp.comp_right Subtype.val)
-      (fun t ↦ hmean t.1 t.2)
+      (fun t ↦ hmean t.val t.property)
       (hcont.mono fun ω hω ↦ continuousOn_iff_continuous_domRestrict.mp hω)
       (by linarith [le_max_right 1 m] : 0 ≤ u - m)
     have hborell : P.real {ω | u ≤ sSup ((X · ω) '' Set.Icc c d)} ≤
@@ -373,7 +375,7 @@ theorem borell_tis_Icc_tail_negligible_one {Ω : Type*} [MeasurableSpace Ω] {P 
         show -(1 / 2 : ℝ) * (u - m) ^ 2 / v_max = -((1 / 2 : ℝ) * (u - m) ^ 2 / v_max) by ring,
         neg_le_neg_iff]
       exact div_le_div_of_nonneg_left (by positivity) hvar_sup_pos
-        (ciSup_le fun t ↦ hv_le t.1 t.2)
+        (ciSup_le fun t ↦ hv_le t.val t.property)
     exact div_le_div_of_nonneg_right hborell
       (mul_nonneg (Real.rpow_nonneg hu_pos.le _) (gaussianQ_nonneg u))
 

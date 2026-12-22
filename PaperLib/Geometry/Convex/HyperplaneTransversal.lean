@@ -86,6 +86,11 @@ line-projection closest scalars:
   `Convex.lineProjScalar_neg`, `Convex.continuous_lineProjScalar`,
   `Convex.lineProjScalar_smul_mem_starProjection`,
   `Convex.norm_lineProjScalar_smul_le_of_mem_starProjection`
+
+## References
+
+* Daniel McGinnis, *A complex analogue of the Goodman-Pollack-Wenger theorem*, arXiv:2303.16467
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -541,12 +546,12 @@ private lemma exists_subfinset_image_eq {α β : Type*} {𝓕₀ : Finset α}
     {φ : α → β} {S₀ : Finset β} (hS₀ : (S₀ : Set β) ⊆ φ '' (𝓕₀ : Set α)) :
     ∃ 𝓖 ⊆ 𝓕₀, 𝓖.card ≤ S₀.card ∧ φ '' (𝓖 : Set α) = (S₀ : Set β) := by
   classical
-  choose f hf_mem hf_eq using fun u : S₀ ↦ by simpa using hS₀ u.2
+  choose f hf_mem hf_eq using fun u : S₀ ↦ by simpa using hS₀ u.property
   refine ⟨S₀.attach.image f, fun x hx ↦ ?_, Finset.card_image_le.trans (by simp),
     Subset.antisymm ?_ fun y hy ↦
       ⟨f ⟨y, hy⟩, Finset.mem_image_of_mem f (Finset.mem_attach _ ⟨y, hy⟩), hf_eq ⟨y, hy⟩⟩⟩
   · obtain ⟨u, -, rfl⟩ := Finset.mem_image.mp hx; exact hf_mem u
-  · rintro _ ⟨x, hx, rfl⟩; obtain ⟨u, -, rfl⟩ := Finset.mem_image.mp hx; exact hf_eq u ▸ u.2
+  · rintro _ ⟨x, hx, rfl⟩; obtain ⟨u, -, rfl⟩ := Finset.mem_image.mp hx; exact hf_eq u ▸ u.property
 
 /-- **Kirchberger Reduction for Consistent Separation**: when `F` is finite-dimensional over `ℝ`,
 `Convex.SeparatesConsistently 𝓕 P` holds if and only if there exists `φ : ↥𝓕 → F` landing in `P`
@@ -597,7 +602,7 @@ private lemma exists_weights_of_mem_convexHull_biUnion {𝓕 : Finset (Set E)}
       (∀ A ∈ 𝓖, 0 ≤ w A) ∧ ∑ A ∈ 𝓖, w A = 1 ∧
       (∀ A ∈ 𝓖, q A ∈ (A : Set E)) ∧ ∑ A ∈ 𝓖, w A • q A = x := by
   classical
-  choose q₀ hq₀ using fun A : ↥𝓕 ↦ h𝓕_ne A.1 A.2
+  choose q₀ hq₀ using fun A : ↥𝓕 ↦ h𝓕_ne A.val A.property
   let C : Set E := {z | ∃ (w : ↥𝓕 → ℝ) (q : ↥𝓕 → E),
     (∀ A ∈ 𝓖, 0 ≤ w A) ∧ ∑ A ∈ 𝓖, w A = 1 ∧
     (∀ A ∈ 𝓖, q A ∈ (A : Set E)) ∧ ∑ A ∈ 𝓖, w A • q A = z}
@@ -627,7 +632,7 @@ private lemma exists_weights_of_mem_convexHull_biUnion {𝓕 : Finset (Set E)}
       · have hw_pos : 0 < w A := lt_of_le_of_ne
           (add_nonneg (mul_nonneg hα (hw₁_nn A hA)) (mul_nonneg hβ (hw₂_nn A hA)))
           (Ne.symm hw0)
-        exact h𝓕_conv A.1 A.2 (hq₁_mem A hA) (hq₂_mem A hA)
+        exact h𝓕_conv A.val A.property (hq₁_mem A hA) (hq₂_mem A hA)
           (div_nonneg (mul_nonneg hα (hw₁_nn A hA)) hw_pos.le)
           (div_nonneg (mul_nonneg hβ (hw₂_nn A hA)) hw_pos.le)
           (by rw [← add_div, div_self hw0])
@@ -736,7 +741,7 @@ theorem separatesConsistently_iff_affine_dependence {𝓕 : Finset (Set E)} {P :
       exists_weights_of_mem_convexHull_biUnion h𝓕_conv h𝓕_ne hx₁
     obtain ⟨w₂, q₂, hw₂_nn, hw₂_sum, hq₂_mem, hw₂_eq⟩ :=
       exists_weights_of_mem_convexHull_biUnion h𝓕_conv h𝓕_ne hx₂
-    choose q₀ hq₀ using fun C : ↥𝓕 ↦ h𝓕_ne C.1 C.2
+    choose q₀ hq₀ using fun C : ↥𝓕 ↦ h𝓕_ne C.val C.property
     let r : ↥𝓕 → ℝ := fun C ↦
       if C ∈ 𝓕₁p then w₁ C / a C else if C ∈ 𝓕₂m then w₂ C / (-a C) else 0
     let p : ↥𝓕 → E := fun C ↦
@@ -779,7 +784,7 @@ theorem separatesConsistently_iff_affine_dependence {𝓕 : Finset (Set E)} {P :
     by_cases hinter : (𝓕₁ ∩ 𝓕₂).Nonempty
     · obtain ⟨A₀, hA₀⟩ := hinter
       obtain ⟨hA₀₁, hA₀₂⟩ := Finset.mem_inter.mp hA₀
-      obtain ⟨x, hx⟩ := h𝓕_ne A₀.1 A₀.2
+      obtain ⟨x, hx⟩ := h𝓕_ne A₀.val A₀.property
       exact ⟨x, subset_convexHull ℝ _ (mem_iUnion₂.mpr ⟨A₀, hA₀₁, hx⟩),
         subset_convexHull ℝ _ (mem_iUnion₂.mpr ⟨A₀, hA₀₂, hx⟩)⟩
     · have hdisj : Disjoint 𝓕₁ 𝓕₂ :=

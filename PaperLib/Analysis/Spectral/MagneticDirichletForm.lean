@@ -50,6 +50,12 @@ All declarations are proved under standard Lean axioms.
   `MagneticDirichlet.sesqEnergyForm`, `MagneticDirichlet.energyForm`, `MagneticDirichlet.energy`,
   `MagneticDirichlet.valueCLM_injective`, `MagneticDirichlet.denseRange_valueCLM`: magnetic Sobolev
   form domain, bounded sesquilinear energy form, closability, and dense range in `L²(Ω; ℂ)`.
+
+## References
+
+* Matthias Baur, Timo Weidl, *Eigenvalues of the magnetic Dirichlet Laplacian with constant
+  magnetic field on disks in the strong field limit*, arXiv:2402.01474 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -530,14 +536,15 @@ theorem dense_coreDomain (Ω : Opens (EuclideanSpace ℝ (Fin 2))) :
 
 private def coreLaplacianFun (Ω : Opens (EuclideanSpace ℝ (Fin 2))) (B : ℝ)
     (x : coreDomain Ω) : Lp ℂ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin 2)))) :=
-  ((x.2.choose_spec.1.magLaplace B).memLp 2).toLp (magLaplaceSmooth B x.2.choose)
+  ((x.property.choose_spec.1.magLaplace B).memLp 2).toLp (magLaplaceSmooth B x.property.choose)
 
 private theorem coreLaplacianFun_eq {Ω : Opens (EuclideanSpace ℝ (Fin 2))} (B : ℝ)
     (x : coreDomain Ω) {φ : EuclideanSpace ℝ (Fin 2) → ℂ} (hφ : IsTestFunOn Ω φ)
     (hx : (x : Lp ℂ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin 2))))) =
       (hφ.memLp 2).toLp φ) :
     coreLaplacianFun Ω B x = ((hφ.magLaplace B).memLp 2).toLp (magLaplaceSmooth B φ) := by
-  have hcx := IsTestFunOn.eq_of_toLp_eq x.2.choose_spec.1 hφ (x.2.choose_spec.2.symm.trans hx)
+  have hcx := IsTestFunOn.eq_of_toLp_eq x.property.choose_spec.1 hφ
+      (x.property.choose_spec.2.symm.trans hx)
   exact MemLp.toLp_congr _ _ (Eventually.of_forall fun z ↦ by rw [hcx])
 
 /-- Classical magnetic Laplacian on the test-function core `C_c^∞(Ω; ℂ) ⊆ L²(Ω; ℂ)`. -/
@@ -548,8 +555,8 @@ def coreLaplacian (Ω : Opens (EuclideanSpace ℝ (Fin 2))) (B : ℝ) :
   toFun :=
     { toFun := coreLaplacianFun Ω B
       map_add' := fun x y ↦ by
-        obtain ⟨φx, hx, heqx⟩ := x.2
-        obtain ⟨φy, hy, heqy⟩ := y.2
+        obtain ⟨φx, hx, heqx⟩ := x.property
+        obtain ⟨φy, hy, heqy⟩ := y.property
         rw [coreLaplacianFun_eq B x hx heqx, coreLaplacianFun_eq B y hy heqy,
           coreLaplacianFun_eq B (x + y) (hx.add hy)
             (by rw [AddSubmonoid.coe_add, heqx, heqy, ← (hx.memLp 2).toLp_add (hy.memLp 2)]),
@@ -557,7 +564,7 @@ def coreLaplacian (Ω : Opens (EuclideanSpace ℝ (Fin 2))) (B : ℝ) :
         exact MemLp.toLp_congr _ _
           (Eventually.of_forall (congrFun (magLaplaceSmooth_add B hx.1 hy.1)))
       map_smul' := fun c x ↦ by
-        obtain ⟨φx, hx, heqx⟩ := x.2
+        obtain ⟨φx, hx, heqx⟩ := x.property
         rw [RingHom.id_apply, coreLaplacianFun_eq B x hx heqx,
           coreLaplacianFun_eq B (c • x) (hx.const_smul c)
             (by rw [SetLike.val_smul, heqx, ← (hx.memLp 2).toLp_const_smul c]),
@@ -595,8 +602,8 @@ private theorem inner_toLp_eq_setIntegral {E : Type*} [NormedAddCommGroup E] [In
 theorem isFormalAdjoint_coreLaplacian (Ω : Opens (EuclideanSpace ℝ (Fin 2))) (B : ℝ) :
     (coreLaplacian Ω B).IsFormalAdjoint (coreLaplacian Ω B) := by
   intro x y
-  have hxmem : (x : Lp ℂ 2 _) ∈ coreDomain Ω := by rw [← coreLaplacian_domain Ω B]; exact x.2
-  have hymem : (y : Lp ℂ 2 _) ∈ coreDomain Ω := by rw [← coreLaplacian_domain Ω B]; exact y.2
+  have hxmem : (x : Lp ℂ 2 _) ∈ coreDomain Ω := by rw [← coreLaplacian_domain Ω B]; exact x.property
+  have hymem : (y : Lp ℂ 2 _) ∈ coreDomain Ω := by rw [← coreLaplacian_domain Ω B]; exact y.property
   obtain ⟨φ, hφ, hx⟩ := hxmem
   obtain ⟨ψ, hψ, hy⟩ := hymem
   rw [show x = ⟨(hφ.memLp 2).toLp φ, hφ.mem_coreLaplacian_domain B⟩ from Subtype.ext hx,
@@ -611,7 +618,7 @@ theorem hasLowerBound_coreLaplacian (Ω : Opens (EuclideanSpace ℝ (Fin 2))) (B
     (coreLaplacian Ω B).HasLowerBound 0 := by
   rw [LinearPMap.hasLowerBound_def]
   intro x
-  have hxmem : (x : Lp ℂ 2 _) ∈ coreDomain Ω := by rw [← coreLaplacian_domain Ω B]; exact x.2
+  have hxmem : (x : Lp ℂ 2 _) ∈ coreDomain Ω := by rw [← coreLaplacian_domain Ω B]; exact x.property
   obtain ⟨φ, hφ, hx⟩ := hxmem
   rw [show x = ⟨(hφ.memLp 2).toLp φ, hφ.mem_coreLaplacian_domain B⟩ from Subtype.ext hx,
     coreLaplacian_toLp B hφ]
@@ -731,14 +738,14 @@ theorem inner_formDomain {Ω : Opens (EuclideanSpace ℝ (Fin 2))} {B : ℝ}
     (u v : FormDomain Ω B) :
     ⟪u, v⟫_ℂ = ⟪valueCLM Ω B u, valueCLM Ω B v⟫_ℂ + ⟪magGradCLM Ω B u, magGradCLM Ω B v⟫_ℂ := by
   unfold valueCLM magGradCLM
-  exact WithLp.prod_inner_apply u.1 v.1
+  exact WithLp.prod_inner_apply u.val v.val
 
 /-- Graph squared-norm identity `‖u‖² = ‖valueCLM u‖² + ‖magGradCLM u‖²` on `FormDomain Ω B`. -/
 theorem norm_sq_formDomain {Ω : Opens (EuclideanSpace ℝ (Fin 2))} {B : ℝ}
     (u : FormDomain Ω B) :
     ‖u‖ ^ 2 = ‖valueCLM Ω B u‖ ^ 2 + ‖magGradCLM Ω B u‖ ^ 2 := by
   unfold valueCLM magGradCLM
-  exact WithLp.prod_norm_sq_eq_of_L2 u.1
+  exact WithLp.prod_norm_sq_eq_of_L2 u.val
 
 theorem norm_valueCLM_le_norm {Ω : Opens (EuclideanSpace ℝ (Fin 2))} {B : ℝ}
     (u : FormDomain Ω B) : ‖valueCLM Ω B u‖ ≤ ‖u‖ := by
@@ -757,7 +764,7 @@ theorem exists_seq_ofTestFun_tendsto {Ω : Opens (EuclideanSpace ℝ (Fin 2))} {
       Tendsto (fun k ↦ ofTestFun B (φ k) (hφ k)) atTop (𝓝 u) := by
   obtain ⟨J, hJ_mem, hJ_tend⟩ :=
     mem_closure_iff_seq_limit.mp
-      (u.2 : u.1 ∈ closure (SetLike.coe (testJetSubmodule Ω B)))
+      (u.property : u.val ∈ closure (SetLike.coe (testJetSubmodule Ω B)))
   have hJ_ex : ∀ k, ∃ (φ : EuclideanSpace ℝ (Fin 2) → ℂ) (hφ : IsTestFunOn Ω φ),
       J k = WithLp.toLp 2 ((hφ.memLp 2).toLp φ, (hφ.memLp_magGrad B 2).toLp (magGrad B φ)) := by
     intro k; exact hJ_mem k

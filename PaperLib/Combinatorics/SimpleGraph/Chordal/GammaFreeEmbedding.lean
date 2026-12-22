@@ -57,6 +57,9 @@ Under standard Lean axioms, this module establishes:
   78 (2015), 207–218, Theorem 3. doi:10.1002/jgt.21802
 * A. Lubiw, *Doubly lexical orderings of matrices*, SIAM J. Comput. 16 (1987), 854–879.
   doi:10.1137/0216057
+* Bogdan Alecu, Vladimir E. Alekseev, Aistis Atminas, Vadim Lozin, Viktor Zamaraev, *Graph
+  parameters, implicit representations and factorial properties*, arXiv:2303.04453 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -97,7 +100,7 @@ the same dimensions with the same free entries are equal. -/
 theorem eq_of_isFreeGammaEntry_iff {m n : ℕ} {M₁ M₂ : Fin m → Fin n → Bool}
     (hΓ₁ : ¬ HasGammaSubmatrix M₁) (hΓ₂ : ¬ HasGammaSubmatrix M₂)
     (hfree : ∀ i j, IsFreeGammaEntry M₁ i j ↔ IsFreeGammaEntry M₂ i j) : M₁ = M₂ := by
-  have haux : ∀ s : ℕ, ∀ (i : Fin m) (j : Fin n), i.1 + j.1 = s → M₁ i j = M₂ i j := by
+  have haux : ∀ s : ℕ, ∀ (i : Fin m) (j : Fin n), i.val + j.val = s → M₁ i j = M₂ i j := by
     intro s
     induction s using Nat.strong_induction_on with
     | ind s ih =>
@@ -105,13 +108,13 @@ theorem eq_of_isFreeGammaEntry_iff {m n : ℕ} {M₁ M₂ : Fin m → Fin n → 
       have hforced_iff : IsForcedGammaEntry M₁ i j ↔ IsForcedGammaEntry M₂ i j := by
         constructor <;> rintro ⟨i₁, j₁, hi, hj, h11, h12, h21⟩
         · refine ⟨i₁, j₁, hi, hj, ?_, ?_, ?_⟩
-          · rwa [← ih (i₁.1 + j₁.1) (by omega) i₁ j₁ rfl]
-          · rwa [← ih (i₁.1 + j.1) (by omega) i₁ j rfl]
-          · rwa [← ih (i.1 + j₁.1) (by omega) i j₁ rfl]
+          · rwa [← ih (i₁.val + j₁.val) (by omega) i₁ j₁ rfl]
+          · rwa [← ih (i₁.val + j.val) (by omega) i₁ j rfl]
+          · rwa [← ih (i.val + j₁.val) (by omega) i j₁ rfl]
         · refine ⟨i₁, j₁, hi, hj, ?_, ?_, ?_⟩
-          · rwa [ih (i₁.1 + j₁.1) (by omega) i₁ j₁ rfl]
-          · rwa [ih (i₁.1 + j.1) (by omega) i₁ j rfl]
-          · rwa [ih (i.1 + j₁.1) (by omega) i j₁ rfl]
+          · rwa [ih (i₁.val + j₁.val) (by omega) i₁ j₁ rfl]
+          · rwa [ih (i₁.val + j.val) (by omega) i₁ j rfl]
+          · rwa [ih (i.val + j₁.val) (by omega) i j₁ rfl]
       by_cases hf : IsForcedGammaEntry M₁ i j
       · have h1 : M₁ i j = true := by
           by_contra hne
@@ -128,7 +131,7 @@ theorem eq_of_isFreeGammaEntry_iff {m n : ℕ} {M₁ M₂ : Fin m → Fin n → 
         exact Bool.eq_iff_iff.mpr
           ⟨fun h1 ↦ ((hfree i j).mp ⟨h1, hf⟩).1, fun h2 ↦ ((hfree i j).mpr ⟨h2, hf₂⟩).1⟩
   funext i j
-  exact haux (i.1 + j.1) i j rfl
+  exact haux (i.val + j.val) i j rfl
 
 private lemma unique_col_of_isFreeGammaEntry_and_earlier_row {m n : ℕ}
     {M : Fin m → Fin n → Bool} {i₁ i₂ : Fin m} {j₁ j₂ : Fin n} (hi : i₁ < i₂)
@@ -312,8 +315,8 @@ private lemma card_le_card_peelSet_add {m n : ℕ} (D : ℕ) (E₀ : Finset (Fin
       omega
 
 private lemma card_fin_lt_le {k : ℕ} (t : ℕ) :
-    (Finset.univ.filter fun s : Fin k ↦ s.1 < t).card ≤ t := by
-  set prev : Finset (Fin k) := Finset.univ.filter fun s : Fin k ↦ s.1 < t
+    (Finset.univ.filter fun s : Fin k ↦ s.val < t).card ≤ t := by
+  set prev : Finset (Fin k) := Finset.univ.filter fun s : Fin k ↦ s.val < t
   have hinj_val : Set.InjOn Fin.val (prev : Set (Fin k)) := fun _ _ _ _ h ↦ Fin.ext h
   have hsub : prev.image Fin.val ⊆ Finset.range t := by
     intro x hx
@@ -348,8 +351,8 @@ private lemma exists_tree_matrix_embedding {k m n : ℕ} (hk : 1 ≤ k)
     have hle : (hT.ancestorFinset r₀ u).card ≤ Fintype.card (Fin k) := Finset.card_le_univ _
     simp only [Fintype.card_fin, vertexLength_def] at hcard hle
     omega
-  have hpar_lt : ∀ s : Fin k, 0 < s.1 →
-      (ord.symm (hT.treeParent r₀ (ord s))).1 < s.1 := by
+  have hpar_lt : ∀ s : Fin k, 0 < s.val →
+      (ord.symm (hT.treeParent r₀ (ord s))).val < s.val := by
     intro s hs
     have hne_r₀ : ord s ≠ r₀ := fun h ↦ by
       have : s = ⟨0, hk⟩ := ord.injective (h.trans hord_zero.symm)
@@ -362,7 +365,7 @@ private lemma exists_tree_matrix_embedding {k m n : ℕ} (hk : 1 ≤ k)
     have hmono := hord_mono hle
     rw [ord.apply_symm_apply] at hmono
     omega
-  have hadj_prev_iff : ∀ {s₁ s₂ : Fin k}, s₁.1 < s₂.1 →
+  have hadj_prev_iff : ∀ {s₁ s₂ : Fin k}, s₁.val < s₂.val →
       (T.Adj (ord s₁) (ord s₂) ↔ ord s₁ = hT.treeParent r₀ (ord s₂)) := by
     intro s₁ s₂ hlt
     have hne_r₀ : ord s₂ ≠ r₀ := fun h ↦ by
@@ -383,15 +386,15 @@ private lemma exists_tree_matrix_embedding {k m n : ℕ} (hk : 1 ≤ k)
   obtain ⟨⟨i₀, j₀⟩, hij₀⟩ := hne
   let Inv (t : ℕ) (φ : Fin k → Fin m ⊕ Fin n) : Prop :=
     φ ⟨0, hk⟩ = .inl i₀ ∧
-    (∀ s : Fin k, s.1 < t → ((φ s).isLeft ↔ Even (T.dist r₀ (ord s)))) ∧
-    (∀ s₁ s₂ : Fin k, s₁.1 < t → s₂.1 < t → φ s₁ = φ s₂ → s₁ = s₂) ∧
-    (∀ s : Fin k, s.1 < t → 0 < s.1 →
+    (∀ s : Fin k, s.val < t → ((φ s).isLeft ↔ Even (T.dist r₀ (ord s)))) ∧
+    (∀ s₁ s₂ : Fin k, s₁.val < t → s₂.val < t → φ s₁ = φ s₂ → s₁ = s₂) ∧
+    (∀ s : Fin k, s.val < t → 0 < s.val →
       let p := ord.symm (hT.treeParent r₀ (ord s))
       (∀ i j, φ p = .inl i → φ s = .inr j →
         (i, j) ∈ peelSet (2 * k) E₀ (k - T.dist r₀ (ord s))) ∧
       (∀ i j, φ p = .inr j → φ s = .inl i →
         (i, j) ∈ peelSet (2 * k) E₀ (k - T.dist r₀ (ord s)))) ∧
-    (∀ s₁ s₂ : Fin k, s₁.1 < t → s₂.1 < t → ∀ i j,
+    (∀ s₁ s₂ : Fin k, s₁.val < t → s₂.val < t → ∀ i j,
       φ s₁ = .inl i → φ s₂ = .inr j → (M i j = true ↔ T.Adj (ord s₁) (ord s₂)))
   have hbuild : ∀ t : ℕ, 1 ≤ t → t ≤ k → ∃ φ : Fin k → Fin m ⊕ Fin n, Inv t φ := by
     intro t ht1 htk
@@ -412,25 +415,25 @@ private lemma exists_tree_matrix_embedding {k m n : ℕ} (hk : 1 ≤ k)
       obtain ⟨φ, h0, hside, hinj, hpeel, hadj⟩ := ih (by omega)
       let s₀ : Fin k := ⟨t, htk⟩
       let p : Fin k := ord.symm (hT.treeParent r₀ (ord s₀))
-      have hs₀_pos : 0 < s₀.1 := by dsimp [s₀]; omega
+      have hs₀_pos : 0 < s₀.val := by dsimp [s₀]; omega
       have hs₀_ne_r₀ : ord s₀ ≠ r₀ := fun h ↦ by
         have : s₀ = ⟨0, hk⟩ := ord.injective (h.trans hord_zero.symm)
         have hval : t = 0 := congrArg Fin.val this
         omega
-      have hp_lt : p.1 < t := hpar_lt s₀ hs₀_pos
+      have hp_lt : p.val < t := hpar_lt s₀ hs₀_pos
       have hp_ne_s₀ : p ≠ s₀ := fun h ↦ by
-        have : p.1 = t := congrArg Fin.val h
+        have : p.val = t := congrArg Fin.val h
         omega
       have hdist_p_add : T.dist r₀ (ord p) + 1 = T.dist r₀ (ord s₀) := by
         simpa [p, vertexLength_def] using hT.vertexLength_treeParent_add_one (o := r₀) hs₀_ne_r₀
       have hdist_s₀_lt : T.dist r₀ (ord s₀) < k := hdist_lt (ord s₀)
-      let prev : Finset (Fin k) := Finset.univ.filter fun s : Fin k ↦ s.1 < t
+      let prev : Finset (Fin k) := Finset.univ.filter fun s : Fin k ↦ s.val < t
       have hprev_card : prev.card ≤ t := card_fin_lt_le t
-      have hfree_edge : ∀ {s₁ s₂ : Fin k}, s₁.1 < t → s₂.1 < t →
+      have hfree_edge : ∀ {s₁ s₂ : Fin k}, s₁.val < t → s₂.val < t →
           T.Adj (ord s₁) (ord s₂) → ∀ i j, φ s₁ = .inl i → φ s₂ = .inr j →
           IsFreeGammaEntry M i j := by
         intro s₁ s₂ h1 h2 hadj12 i j hφ1 hφ2
-        rcases lt_trichotomy s₁.1 s₂.1 with hlt | heq | hgt
+        rcases lt_trichotomy s₁.val s₂.val with hlt | heq | hgt
         · have hpar := (hadj_prev_iff hlt).mp hadj12
           have hp_eq : ord.symm (hT.treeParent r₀ (ord s₂)) = s₁ := by
             rw [← hpar, ord.symm_apply_apply]
@@ -453,12 +456,12 @@ private lemma exists_tree_matrix_embedding {k m n : ℕ} (hk : 1 ≤ k)
         cases hφp : φ p with
         | inl _ => exact absurd ((hside p hp_lt).mp (by simp [hφp])) hp_odd
         | inr jp =>
-            have hp_pos : 0 < p.1 := by
+            have hp_pos : 0 < p.val := by
               by_contra h0p
               have hp0 : p = ⟨0, hk⟩ := Fin.ext (by dsimp; omega)
               rw [hp0, hord_zero, T.dist_self] at hdist_p_add; omega
             let g : Fin k := ord.symm (hT.treeParent r₀ (ord p))
-            have hg_lt_t : g.1 < t := lt_trans (hpar_lt p hp_pos) hp_lt
+            have hg_lt_t : g.val < t := lt_trans (hpar_lt p hp_pos) hp_lt
             have hp_ne_r₀ : ord p ≠ r₀ := fun h ↦ by
               have : p = ⟨0, hk⟩ := ord.injective (h.trans hord_zero.symm)
               rw [this] at hp_pos; exact Nat.lt_irrefl 0 hp_pos
@@ -494,7 +497,7 @@ private lemma exists_tree_matrix_embedding {k m n : ℕ} (hk : 1 ≤ k)
                   intro s hs q₁ hq₁ q₂ hq₂ ⟨hsnep, j₁, hφs₁, hM1⟩ ⟨_, j₂, hφs₂, hM2⟩
                   have hj12 : j₁ = j₂ := Sum.inr.inj (hφs₁.symm.trans hφs₂)
                   subst hj12
-                  have hs_lt : s.1 < t := (Finset.mem_filter.mp hs).2
+                  have hs_lt : s.val < t := (Finset.mem_filter.mp hs).2
                   have hq₁_2 : q₁.2 = jp := (Finset.mem_filter.mp hq₁).2.1
                   have hq₂_2 : q₂.2 = jp := (Finset.mem_filter.mp hq₂).2.1
                   have hq₁_free : IsFreeGammaEntry M q₁.1 jp := by
@@ -539,25 +542,25 @@ private lemma exists_tree_matrix_embedding {k m n : ℕ} (hk : 1 ≤ k)
                 · intro s hs
                   by_cases hss : s = s₀
                   · subst hss; simp [φ', heven]
-                  · have hs' : s.1 < t := by have : s.1 ≠ t := fun h ↦ hss (Fin.ext h); omega
+                  · have hs' : s.val < t := by have : s.val ≠ t := fun h ↦ hss (Fin.ext h); omega
                     simpa [φ', hss] using hside s hs'
                 · intro s₁ s₂ h1 h2 heq
                   by_cases h10 : s₁ = s₀ <;> by_cases h20 : s₂ = s₀
                   · exact h10.trans h20.symm
                   · exfalso; subst h10
-                    have h2' : s₂.1 < t := by have : s₂.1 ≠ t := fun h ↦ h20 (Fin.ext h); omega
+                    have h2' : s₂.val < t := by have : s₂.val ≠ t := fun h ↦ h20 (Fin.ext h); omega
                     simp only [φ', Function.update_self, Function.update_of_ne h20] at heq
                     exact hq_notBad (Finset.mem_union_left _
                       (Finset.mem_filter.mpr ⟨hq_cand, s₂,
                         Finset.mem_filter.mpr ⟨Finset.mem_univ _, h2'⟩, heq.symm⟩))
                   · exfalso; subst h20
-                    have h1' : s₁.1 < t := by have : s₁.1 ≠ t := fun h ↦ h10 (Fin.ext h); omega
+                    have h1' : s₁.val < t := by have : s₁.val ≠ t := fun h ↦ h10 (Fin.ext h); omega
                     simp only [φ', Function.update_self, Function.update_of_ne h10] at heq
                     exact hq_notBad (Finset.mem_union_left _
                       (Finset.mem_filter.mpr ⟨hq_cand, s₁,
                         Finset.mem_filter.mpr ⟨Finset.mem_univ _, h1'⟩, heq⟩))
-                  · have h1' : s₁.1 < t := by have : s₁.1 ≠ t := fun h ↦ h10 (Fin.ext h); omega
-                    have h2' : s₂.1 < t := by have : s₂.1 ≠ t := fun h ↦ h20 (Fin.ext h); omega
+                  · have h1' : s₁.val < t := by have : s₁.val ≠ t := fun h ↦ h10 (Fin.ext h); omega
+                    have h2' : s₂.val < t := by have : s₂.val ≠ t := fun h ↦ h20 (Fin.ext h); omega
                     simp only [φ', Function.update_of_ne h10, Function.update_of_ne h20] at heq
                     exact hinj s₁ s₂ h1' h2' heq
                 · intro s hs hpos
@@ -576,10 +579,10 @@ private lemma exists_tree_matrix_embedding {k m n : ℕ} (hk : 1 ≤ k)
                       subst hi; subst hj
                       have hqeq : (q.1, q.2) = q := Prod.eta q
                       rw [← hq_2, hqeq]; exact hq_Esub
-                  · have hs' : s.1 < t := by have : s.1 ≠ t := fun h ↦ hss (Fin.ext h); omega
+                  · have hs' : s.val < t := by have : s.val ≠ t := fun h ↦ hss (Fin.ext h); omega
                     have hp'_ne : ord.symm (hT.treeParent r₀ (ord s)) ≠ s₀ := fun h ↦ by
                       have hlt := hpar_lt s hpos
-                      have : (ord.symm (hT.treeParent r₀ (ord s))).1 = t := congrArg Fin.val h
+                      have : (ord.symm (hT.treeParent r₀ (ord s))).val = t := congrArg Fin.val h
                       omega
                     simpa [φ', Function.update_of_ne hss, Function.update_of_ne hp'_ne] using
                       hpeel s hs' hpos
@@ -587,7 +590,7 @@ private lemma exists_tree_matrix_embedding {k m n : ℕ} (hk : 1 ≤ k)
                   have h2_ne : s₂ ≠ s₀ := fun h20 ↦ by
                     subst h20; simp only [φ', Function.update_self] at hφ2
                     exact absurd hφ2 (by simp)
-                  have h2' : s₂.1 < t := by have : s₂.1 ≠ t := fun h ↦ h2_ne (Fin.ext h); omega
+                  have h2' : s₂.val < t := by have : s₂.val ≠ t := fun h ↦ h2_ne (Fin.ext h); omega
                   simp only [φ', Function.update_of_ne h2_ne] at hφ2
                   by_cases h10 : s₁ = s₀
                   · subst h10
@@ -612,7 +615,7 @@ private lemma exists_tree_matrix_embedding {k m n : ℕ} (hk : 1 ≤ k)
                         have := (hadj_prev_iff h2').mp hadj'.symm
                         exact hs2p (ord.injective (this.trans (ord.apply_symm_apply _).symm))
                       exact iff_of_false hMfalse hTnot
-                  · have h1' : s₁.1 < t := by have : s₁.1 ≠ t := fun h ↦ h10 (Fin.ext h); omega
+                  · have h1' : s₁.val < t := by have : s₁.val ≠ t := fun h ↦ h10 (Fin.ext h); omega
                     simp only [φ', Function.update_of_ne h10] at hφ1
                     exact hadj s₁ s₂ h1' h2' i j hφ1 hφ2
       · -- Odd distance: `φ p = .inl ip`.
@@ -661,20 +664,20 @@ private lemma exists_tree_matrix_embedding {k m n : ℕ} (hk : 1 ≤ k)
                   exact hq_notBad (Finset.mem_filter.mpr ⟨hq_cand, s, hs, hEq⟩)
                 · intro s hs hsnep i hφs
                   exfalso
-                  have hs_lt : s.1 < t := (Finset.mem_filter.mp hs).2
+                  have hs_lt : s.val < t := (Finset.mem_filter.mp hs).2
                   have hse : Even (T.dist r₀ (ord s)) := (hside s hs_lt).mp (by simp [hφs])
                   have hsle : T.dist r₀ (ord s) ≤ 1 := by
                     rw [← hdist1]; exact hord_mono (Fin.le_def.mpr hs_lt.le)
                   have hs0' : T.dist r₀ (ord s) = 0 := by obtain ⟨r, hr⟩ := hse; omega
                   have hsr₀ : ord s = r₀ := (hT.vertexLength_eq_zero_iff (o := r₀)).mp hs0'
                   exact hsnep ((ord.injective (hsr₀.trans hord_zero.symm)).trans hp0.symm)
-              · have hp_pos : 0 < p.1 := by
+              · have hp_pos : 0 < p.val := by
                   by_contra h0p
                   have hp0 : p = ⟨0, hk⟩ := Fin.ext (by dsimp; omega)
                   rw [hp0, hord_zero, T.dist_self] at hdist_p_add
                   exact hdist1 (by omega)
                 let g : Fin k := ord.symm (hT.treeParent r₀ (ord p))
-                have hg_lt_t : g.1 < t := lt_trans (hpar_lt p hp_pos) hp_lt
+                have hg_lt_t : g.val < t := lt_trans (hpar_lt p hp_pos) hp_lt
                 have hp_ne_r₀ : ord p ≠ r₀ := fun h ↦ by
                   have : p = ⟨0, hk⟩ := ord.injective (h.trans hord_zero.symm)
                   rw [this] at hp_pos; exact Nat.lt_irrefl 0 hp_pos
@@ -707,7 +710,7 @@ private lemma exists_tree_matrix_embedding {k m n : ℕ} (hk : 1 ≤ k)
                       intro s hs q₁ hq₁ q₂ hq₂ ⟨hsnep, i₁, hφs₁, hM1⟩ ⟨_, i₂, hφs₂, hM2⟩
                       have hi12 : i₁ = i₂ := Sum.inl.inj (hφs₁.symm.trans hφs₂)
                       subst hi12
-                      have hs_lt : s.1 < t := (Finset.mem_filter.mp hs).2
+                      have hs_lt : s.val < t := (Finset.mem_filter.mp hs).2
                       have hq₁_1 : q₁.1 = ip := (Finset.mem_filter.mp hq₁).2.1
                       have hq₂_1 : q₂.1 = ip := (Finset.mem_filter.mp hq₂).2.1
                       have hq₁_free : IsFreeGammaEntry M ip q₁.2 := by
@@ -761,21 +764,21 @@ private lemma exists_tree_matrix_embedding {k m n : ℕ} (hk : 1 ≤ k)
             · intro s hs
               by_cases hss : s = s₀
               · subst hss; simp [φ', heven]
-              · have hs' : s.1 < t := by have : s.1 ≠ t := fun h ↦ hss (Fin.ext h); omega
+              · have hs' : s.val < t := by have : s.val ≠ t := fun h ↦ hss (Fin.ext h); omega
                 simpa [φ', hss] using hside s hs'
             · intro s₁ s₂ h1 h2 heq
               by_cases h10 : s₁ = s₀ <;> by_cases h20 : s₂ = s₀
               · exact h10.trans h20.symm
               · exfalso; subst h10
-                have h2' : s₂.1 < t := by have : s₂.1 ≠ t := fun h ↦ h20 (Fin.ext h); omega
+                have h2' : s₂.val < t := by have : s₂.val ≠ t := fun h ↦ h20 (Fin.ext h); omega
                 simp only [φ', Function.update_self, Function.update_of_ne h20] at heq
                 exact hj_unused s₂ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h2'⟩) heq.symm
               · exfalso; subst h20
-                have h1' : s₁.1 < t := by have : s₁.1 ≠ t := fun h ↦ h10 (Fin.ext h); omega
+                have h1' : s₁.val < t := by have : s₁.val ≠ t := fun h ↦ h10 (Fin.ext h); omega
                 simp only [φ', Function.update_self, Function.update_of_ne h10] at heq
                 exact hj_unused s₁ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h1'⟩) heq
-              · have h1' : s₁.1 < t := by have : s₁.1 ≠ t := fun h ↦ h10 (Fin.ext h); omega
-                have h2' : s₂.1 < t := by have : s₂.1 ≠ t := fun h ↦ h20 (Fin.ext h); omega
+              · have h1' : s₁.val < t := by have : s₁.val ≠ t := fun h ↦ h10 (Fin.ext h); omega
+                have h2' : s₂.val < t := by have : s₂.val ≠ t := fun h ↦ h20 (Fin.ext h); omega
                 simp only [φ', Function.update_of_ne h10, Function.update_of_ne h20] at heq
                 exact hinj s₁ s₂ h1' h2' heq
             · intro s hs hpos
@@ -793,10 +796,10 @@ private lemma exists_tree_matrix_embedding {k m n : ℕ} (hk : 1 ≤ k)
                 · intro _ _ _ hφs
                   simp only [φ', Function.update_self] at hφs
                   exact absurd hφs (by simp)
-              · have hs' : s.1 < t := by have : s.1 ≠ t := fun h ↦ hss (Fin.ext h); omega
+              · have hs' : s.val < t := by have : s.val ≠ t := fun h ↦ hss (Fin.ext h); omega
                 have hp'_ne : ord.symm (hT.treeParent r₀ (ord s)) ≠ s₀ := fun h ↦ by
                   have hlt := hpar_lt s hpos
-                  have : (ord.symm (hT.treeParent r₀ (ord s))).1 = t := congrArg Fin.val h
+                  have : (ord.symm (hT.treeParent r₀ (ord s))).val = t := congrArg Fin.val h
                   omega
                 simpa [φ', Function.update_of_ne hss, Function.update_of_ne hp'_ne] using
                   hpeel s hs' hpos
@@ -804,7 +807,7 @@ private lemma exists_tree_matrix_embedding {k m n : ℕ} (hk : 1 ≤ k)
               have h1_ne : s₁ ≠ s₀ := fun h10 ↦ by
                 subst h10; simp only [φ', Function.update_self] at hφ1
                 exact absurd hφ1 (by simp)
-              have h1' : s₁.1 < t := by have : s₁.1 ≠ t := fun h ↦ h1_ne (Fin.ext h); omega
+              have h1' : s₁.val < t := by have : s₁.val ≠ t := fun h ↦ h1_ne (Fin.ext h); omega
               simp only [φ', Function.update_of_ne h1_ne] at hφ1
               by_cases h20 : s₂ = s₀
               · subst h20
@@ -827,18 +830,18 @@ private lemma exists_tree_matrix_embedding {k m n : ℕ} (hk : 1 ≤ k)
                     have := (hadj_prev_iff h1').mp hadj'
                     exact hs1p (ord.injective (this.trans (ord.apply_symm_apply _).symm))
                   exact iff_of_false hMfalse hTnot
-              · have h2' : s₂.1 < t := by have : s₂.1 ≠ t := fun h ↦ h20 (Fin.ext h); omega
+              · have h2' : s₂.val < t := by have : s₂.val ≠ t := fun h ↦ h20 (Fin.ext h); omega
                 simp only [φ', Function.update_of_ne h20] at hφ2
                 exact hadj s₁ s₂ h1' h2' i j' hφ1 hφ2
   obtain ⟨φ, _, hside, hinj, _, hadj⟩ := hbuild k hk le_rfl
-  refine ⟨fun u ↦ φ (ord.symm u), fun u₁ u₂ h ↦ ord.symm.injective (hinj _ _ (ord.symm u₁).2
-    (ord.symm u₂).2 h), ?_, ?_⟩
+  refine ⟨fun u ↦ φ (ord.symm u), fun u₁ u₂ h ↦ ord.symm.injective (hinj _ _ (ord.symm u₁).isLt
+    (ord.symm u₂).isLt h), ?_, ?_⟩
   · intro u v i j hu hv
     simpa [ord.apply_symm_apply] using
-      hadj (ord.symm u) (ord.symm v) (ord.symm u).2 (ord.symm v).2 i j hu hv
+      hadj (ord.symm u) (ord.symm v) (ord.symm u).isLt (ord.symm v).isLt i j hu hv
   · intro u v huv heq
-    have hside_u := hside (ord.symm u) (ord.symm u).2
-    have hside_v := hside (ord.symm v) (ord.symm v).2
+    have hside_u := hside (ord.symm u) (ord.symm u).isLt
+    have hside_v := hside (ord.symm v) (ord.symm v).isLt
     rw [ord.apply_symm_apply] at hside_u hside_v
     have hpar : Even (T.dist r₀ u) ↔ ¬ Even (T.dist r₀ v) := by
       rcases (hT.adj_iff_isChild_or_isChild (o := r₀)).mp huv with hc | hc
@@ -861,7 +864,7 @@ biadjacency matrix for `(eR, eC)`, then `M` has at most `2 * k ^ 2 * (m + n)` fr
 theorem card_isFreeGammaEntry_le_of_isTree_free {V : Type*} {G : SimpleGraph V}
     {S U : Set V} (hbip : G.IsBipartiteWith S U)
     {m n : ℕ} (eR : Fin m ≃ S) (eC : Fin n ≃ U) {M : Fin m → Fin n → Bool}
-    (hM : ∀ i j, M i j = true ↔ G.Adj (eR i).1 (eC j).1) (hΓ : ¬ HasGammaSubmatrix M)
+    (hM : ∀ i j, M i j = true ↔ G.Adj (eR i).val (eC j).val) (hΓ : ¬ HasGammaSubmatrix M)
     {k : ℕ} (hk : 1 ≤ k) (T : SimpleGraph (Fin k)) (hT : T.IsTree)
     (hfree : G.IsInducedSubgraphFree T) [DecidablePred fun p : Fin m × Fin n ↦
       IsFreeGammaEntry M p.1 p.2] :
@@ -877,7 +880,7 @@ theorem card_isFreeGammaEntry_le_of_isTree_free {V : Type*} {G : SimpleGraph V}
   have hne : (peelSet (2 * k) E₀ k).Nonempty := Finset.card_pos.mp (by omega)
   obtain ⟨φ, hφ_inj, hφ_adj, hφ_bip⟩ := exists_tree_matrix_embedding hk T hT hΓ E₀
     (fun p ↦ by simp [E₀]) hne
-  let f : Fin k → V := fun u ↦ Sum.elim (fun i ↦ (eR i).1) (fun j ↦ (eC j).1) (φ u)
+  let f : Fin k → V := fun u ↦ Sum.elim (fun i ↦ (eR i).val) (fun j ↦ (eC j).val) (φ u)
   have hf_inj : Function.Injective f := by
     intro u₁ u₂ h
     apply hφ_inj
@@ -889,12 +892,14 @@ theorem card_isFreeGammaEntry_le_of_isTree_free {V : Type*} {G : SimpleGraph V}
             exact congrArg Sum.inl (eR.injective (Subtype.ext h))
         | inr j₂ =>
             simp only [f, h1, h2, Sum.elim_inl, Sum.elim_inr] at h
-            exact absurd (Set.disjoint_left.mp hbip.disjoint (eR i₁).2 (h ▸ (eC j₂).2)) id
+            exact absurd (Set.disjoint_left.mp hbip.disjoint (eR i₁).property (h ▸
+                (eC j₂).property)) id
     | inr j₁ =>
         cases h2 : φ u₂ with
         | inl i₂ =>
             simp only [f, h1, h2, Sum.elim_inl, Sum.elim_inr] at h
-            exact absurd (Set.disjoint_left.mp hbip.disjoint (eR i₂).2 (h.symm ▸ (eC j₁).2)) id
+            exact absurd (Set.disjoint_left.mp hbip.disjoint (eR i₂).property (h.symm ▸
+                (eC j₁).property)) id
         | inr j₂ =>
             simp only [f, h1, h2, Sum.elim_inr] at h
             exact congrArg Sum.inr (eC.injective (Subtype.ext h))
@@ -907,8 +912,8 @@ theorem card_isFreeGammaEntry_le_of_isTree_free {V : Type*} {G : SimpleGraph V}
             simp only [f, h1, h2, Sum.elim_inl]
             constructor
             · intro hadj
-              have hmemU : (eR i₂).1 ∈ U := hbip.mem_of_mem_adj (eR i₁).2 hadj
-              exact absurd (Set.disjoint_left.mp hbip.disjoint (eR i₂).2 hmemU) id
+              have hmemU : (eR i₂).val ∈ U := hbip.mem_of_mem_adj (eR i₁).property hadj
+              exact absurd (Set.disjoint_left.mp hbip.disjoint (eR i₂).property hmemU) id
             · intro hTuv
               have := hφ_bip u v hTuv
               simp [h1, h2] at this
@@ -925,8 +930,8 @@ theorem card_isFreeGammaEntry_le_of_isTree_free {V : Type*} {G : SimpleGraph V}
             simp only [f, h1, h2, Sum.elim_inr]
             constructor
             · intro hadj
-              have hmemS : (eC j₂).1 ∈ S := hbip.symm.mem_of_mem_adj (eC j₁).2 hadj
-              exact absurd (Set.disjoint_left.mp hbip.disjoint hmemS (eC j₂).2) id
+              have hmemS : (eC j₂).val ∈ S := hbip.symm.mem_of_mem_adj (eC j₁).property hadj
+              exact absurd (Set.disjoint_left.mp hbip.disjoint hmemS (eC j₂).property) id
             · intro hTuv
               have := hφ_bip u v hTuv
               simp [h1, h2] at this
@@ -1135,7 +1140,7 @@ private theorem isFreeGammaEntry_allTrue_two_zero_one :
       ¬ IsForcedGammaEntry (fun (_ : Fin 2) (_ : Fin 2) ↦ true) 0 1 := by
   have hnf : ¬ IsForcedGammaEntry (fun (_ : Fin 2) (_ : Fin 2) ↦ true) 0 1 := by
     rintro ⟨i₁, _, hi, _⟩
-    exact Nat.not_lt_zero i₁.1 hi
+    exact Nat.not_lt_zero i₁.val hi
   exact ⟨isFreeGammaEntry_iff.mpr ⟨rfl, hnf⟩, hnf⟩
 
 end Witnesses

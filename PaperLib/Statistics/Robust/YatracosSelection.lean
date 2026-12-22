@@ -145,7 +145,7 @@ private lemma half_tvDist_eq_iSup_abs_measureReal_sub (μ ν : Measure X)
 
 private lemma measurable_probabilityMeasure_real (S : Set X) (hS : MeasurableSet S) :
     Measurable (fun P : ProbabilityMeasure X ↦ (P : Measure X).real S) :=
-  ENNReal.measurable_toReal.comp ((Measure.measurable_coe hS).comp measurable_subtype_coe)
+  ENNReal.measurable_toReal.comp ((Measure.measurable_coe hS).comp measurable_subtypeVal)
 
 section CountablyGenerated
 
@@ -158,7 +158,7 @@ private lemma nonempty_probabilityMeasureCodeIndex :
 private lemma bddAbove_abs_measureReal_sub (P Q : ProbabilityMeasure X) :
     BddAbove
       (Set.range fun C : TauCeti.MeasureTheory.ProbabilityMeasureCodeIndex X ↦
-        |(P : Measure X).real C.1 - (Q : Measure X).real C.1|) := by
+        |(P : Measure X).real C.val - (Q : Measure X).real C.val|) := by
   refine ⟨1, ?_⟩
   rintro _ ⟨C, rfl⟩
   have hC := TauCeti.MeasureTheory.measurableSet_probabilityMeasureCodeIndex C
@@ -168,7 +168,7 @@ private lemma bddAbove_abs_measureReal_sub (P Q : ProbabilityMeasure X) :
 private lemma exists_codeIndex_symmDiff_lt (P Q : ProbabilityMeasure X) {B : Set X}
     (hB : MeasurableSet B) {ε : ℝ≥0∞} (hε : 0 < ε) :
     ∃ C : TauCeti.MeasureTheory.ProbabilityMeasureCodeIndex X,
-      ((P : Measure X) + (Q : Measure X)) (symmDiff C.1 B) < ε := by
+      ((P : Measure X) + (Q : Measure X)) (symmDiff C.val B) < ε := by
   let μ : Measure X := (P : Measure X) + (Q : Measure X)
   have _ : IsFiniteMeasure μ := inferInstance
   have h'C : ∃ D : Set (Set X), D.Countable ∧
@@ -188,7 +188,7 @@ probability measures equals the countable supremum over the canonical generating
 theorem half_tvDist_eq_iSup_probabilityMeasureCodeIndex (P Q : ProbabilityMeasure X) :
     (1 / 2 : ℝ) * MeasureTheory.tvDist (P : Measure X) (Q : Measure X) =
       ⨆ C : TauCeti.MeasureTheory.ProbabilityMeasureCodeIndex X,
-        |(P : Measure X).real C.1 - (Q : Measure X).real C.1| := by
+        |(P : Measure X).real C.val - (Q : Measure X).real C.val| := by
   have hne := nonempty_probabilityMeasureCodeIndex (X := X)
   have hbdd := bddAbove_abs_measureReal_sub P Q
   apply le_antisymm
@@ -199,42 +199,42 @@ theorem half_tvDist_eq_iSup_probabilityMeasureCodeIndex (P Q : ProbabilityMeasur
       refine le_of_forall_pos_le_add fun δ hδ ↦ ?_
       obtain ⟨C, hlt⟩ := exists_codeIndex_symmDiff_lt P Q hB (ENNReal.ofReal_pos.mpr hδ)
       have hC := TauCeti.MeasureTheory.measurableSet_probabilityMeasureCodeIndex C
-      have hP_diff : |(P : Measure X).real B - (P : Measure X).real C.1| ≤
-          (P : Measure X).real (symmDiff B C.1) :=
+      have hP_diff : |(P : Measure X).real B - (P : Measure X).real C.val| ≤
+          (P : Measure X).real (symmDiff B C.val) :=
         abs_measureReal_sub_le_measureReal_symmDiff hB.nullMeasurableSet hC.nullMeasurableSet
-      have hQ_diff : |(Q : Measure X).real C.1 - (Q : Measure X).real B| ≤
-          (Q : Measure X).real (symmDiff C.1 B) :=
+      have hQ_diff : |(Q : Measure X).real C.val - (Q : Measure X).real B| ≤
+          (Q : Measure X).real (symmDiff C.val B) :=
         abs_measureReal_sub_le_measureReal_symmDiff hC.nullMeasurableSet hB.nullMeasurableSet
-      have hsum_diff : (P : Measure X).real (symmDiff C.1 B) +
-          (Q : Measure X).real (symmDiff C.1 B) < δ := by
-        have hsum_eq : (P : Measure X).real (symmDiff C.1 B) +
-            (Q : Measure X).real (symmDiff C.1 B) =
-            ((P : Measure X) + (Q : Measure X)).real (symmDiff C.1 B) := by
+      have hsum_diff : (P : Measure X).real (symmDiff C.val B) +
+          (Q : Measure X).real (symmDiff C.val B) < δ := by
+        have hsum_eq : (P : Measure X).real (symmDiff C.val B) +
+            (Q : Measure X).real (symmDiff C.val B) =
+            ((P : Measure X) + (Q : Measure X)).real (symmDiff C.val B) := by
           rw [Measure.real, Measure.real, Measure.real, add_apply,
             ENNReal.toReal_add (measure_ne_top _ _) (measure_ne_top _ _)]
         rw [hsum_eq]
         exact ENNReal.toReal_lt_of_lt_ofReal hlt
       have hPQ_tri : |(P : Measure X).real B - (Q : Measure X).real B| ≤
-          |(P : Measure X).real C.1 - (Q : Measure X).real C.1| +
-            ((P : Measure X).real (symmDiff C.1 B) +
-              (Q : Measure X).real (symmDiff C.1 B)) := by
-        have hBC : symmDiff B C.1 = symmDiff C.1 B := symmDiff_comm B C.1
+          |(P : Measure X).real C.val - (Q : Measure X).real C.val| +
+            ((P : Measure X).real (symmDiff C.val B) +
+              (Q : Measure X).real (symmDiff C.val B)) := by
+        have hBC : symmDiff B C.val = symmDiff C.val B := symmDiff_comm B C.val
         rw [hBC] at hP_diff
         have h1 : |(P : Measure X).real B - (Q : Measure X).real B| ≤
-            |(P : Measure X).real B - (P : Measure X).real C.1| +
-              |(P : Measure X).real C.1 - (Q : Measure X).real C.1| +
-              |(Q : Measure X).real C.1 - (Q : Measure X).real B| := by
+            |(P : Measure X).real B - (P : Measure X).real C.val| +
+              |(P : Measure X).real C.val - (Q : Measure X).real C.val| +
+              |(Q : Measure X).real C.val - (Q : Measure X).real B| := by
           calc
             |(P : Measure X).real B - (Q : Measure X).real B|
-                = |((P : Measure X).real B - (P : Measure X).real C.1) +
-                    ((P : Measure X).real C.1 - (Q : Measure X).real C.1) +
-                    ((Q : Measure X).real C.1 - (Q : Measure X).real B)| := by ring_nf
-            _ ≤ |((P : Measure X).real B - (P : Measure X).real C.1) +
-                  ((P : Measure X).real C.1 - (Q : Measure X).real C.1)| +
-                  |(Q : Measure X).real C.1 - (Q : Measure X).real B| := abs_add_le _ _
-            _ ≤ |(P : Measure X).real B - (P : Measure X).real C.1| +
-                  |(P : Measure X).real C.1 - (Q : Measure X).real C.1| +
-                  |(Q : Measure X).real C.1 - (Q : Measure X).real B| := by
+                = |((P : Measure X).real B - (P : Measure X).real C.val) +
+                    ((P : Measure X).real C.val - (Q : Measure X).real C.val) +
+                    ((Q : Measure X).real C.val - (Q : Measure X).real B)| := by ring_nf
+            _ ≤ |((P : Measure X).real B - (P : Measure X).real C.val) +
+                  ((P : Measure X).real C.val - (Q : Measure X).real C.val)| +
+                  |(Q : Measure X).real C.val - (Q : Measure X).real B| := abs_add_le _ _
+            _ ≤ |(P : Measure X).real B - (P : Measure X).real C.val| +
+                  |(P : Measure X).real C.val - (Q : Measure X).real C.val| +
+                  |(Q : Measure X).real C.val - (Q : Measure X).real B| := by
                 gcongr; exact abs_add_le _ _
         linarith
       have hle_sup := le_ciSup hbdd C
@@ -253,14 +253,14 @@ theorem measurable_tvDist :
   have _ := nonempty_probabilityMeasureCodeIndex (X := X)
   have h_sup : Measurable (fun p : ProbabilityMeasure X × ProbabilityMeasure X ↦
       ⨆ C : TauCeti.MeasureTheory.ProbabilityMeasureCodeIndex X,
-        |(p.1 : Measure X).real C.1 - (p.2 : Measure X).real C.1|) := by
+        |(p.1 : Measure X).real C.val - (p.2 : Measure X).real C.val|) := by
     refine measurable_of_Ioi fun c ↦ ?_
     have hpre : (fun p : ProbabilityMeasure X × ProbabilityMeasure X ↦
           ⨆ C : TauCeti.MeasureTheory.ProbabilityMeasureCodeIndex X,
-            |(p.1 : Measure X).real C.1 - (p.2 : Measure X).real C.1|) ⁻¹' Ioi c =
+            |(p.1 : Measure X).real C.val - (p.2 : Measure X).real C.val|) ⁻¹' Ioi c =
         ⋃ C : TauCeti.MeasureTheory.ProbabilityMeasureCodeIndex X,
           {p : ProbabilityMeasure X × ProbabilityMeasure X |
-            c < |(p.1 : Measure X).real C.1 - (p.2 : Measure X).real C.1|} := by
+            c < |(p.1 : Measure X).real C.val - (p.2 : Measure X).real C.val|} := by
       ext p
       simp only [mem_preimage, mem_Ioi, mem_iUnion, mem_ofPred_eq]
       exact lt_ciSup_iff (bddAbove_abs_measureReal_sub p.1 p.2)
@@ -268,15 +268,15 @@ theorem measurable_tvDist :
     refine MeasurableSet.iUnion fun C ↦ ?_
     have hC := TauCeti.MeasureTheory.measurableSet_probabilityMeasureCodeIndex C
     have hm : Measurable (fun p : ProbabilityMeasure X × ProbabilityMeasure X ↦
-        |(p.1 : Measure X).real C.1 - (p.2 : Measure X).real C.1|) :=
+        |(p.1 : Measure X).real C.val - (p.2 : Measure X).real C.val|) :=
       continuous_abs.measurable.comp
-        (((measurable_probabilityMeasure_real C.1 hC).comp measurable_fst).sub
-          ((measurable_probabilityMeasure_real C.1 hC).comp measurable_snd))
+        (((measurable_probabilityMeasure_real C.val hC).comp measurable_fst).sub
+          ((measurable_probabilityMeasure_real C.val hC).comp measurable_snd))
     exact measurableSet_lt measurable_const hm
   have h_eq : (fun p : ProbabilityMeasure X × ProbabilityMeasure X ↦
         MeasureTheory.tvDist (p.1 : Measure X) (p.2 : Measure X)) =
       fun p ↦ 2 * ⨆ C : TauCeti.MeasureTheory.ProbabilityMeasureCodeIndex X,
-        |(p.1 : Measure X).real C.1 - (p.2 : Measure X).real C.1| := by
+        |(p.1 : Measure X).real C.val - (p.2 : Measure X).real C.val| := by
     ext p
     rw [← half_tvDist_eq_iSup_probabilityMeasureCodeIndex p.1 p.2]
     ring
@@ -319,11 +319,11 @@ private lemma codeEnum_surjective : Function.Surjective (codeEnum X) :=
 private lemma exists_codeEnum_half_tvDist_sub_le (P Q : ProbabilityMeasure X) {τ : ℝ}
     (hτ : 0 < τ) :
     ∃ k : ℕ, (1 / 2 : ℝ) * MeasureTheory.tvDist (P : Measure X) (Q : Measure X) - τ ≤
-      |(P : Measure X).real (codeEnum X k).1 - (Q : Measure X).real (codeEnum X k).1| := by
+      |(P : Measure X).real (codeEnum X k).val - (Q : Measure X).real (codeEnum X k).val| := by
   have _ := nonempty_probabilityMeasureCodeIndex (X := X)
   have hlt : (1 / 2 : ℝ) * MeasureTheory.tvDist (P : Measure X) (Q : Measure X) - τ <
       ⨆ C : TauCeti.MeasureTheory.ProbabilityMeasureCodeIndex X,
-        |(P : Measure X).real C.1 - (Q : Measure X).real C.1| := by
+        |(P : Measure X).real C.val - (Q : Measure X).real C.val| := by
     rw [← half_tvDist_eq_iSup_probabilityMeasureCodeIndex]
     linarith
   obtain ⟨C, hC⟩ := exists_lt_of_lt_ciSup hlt
@@ -352,8 +352,8 @@ theorem approxYatracosCode_nonpos {τ : ℝ} (hτ : τ ≤ 0) (P Q : Probability
 theorem half_tvDist_le_abs_approxYatracosCode_add {τ : ℝ} (hτ : 0 < τ)
     (P Q : ProbabilityMeasure X) :
     (1 / 2 : ℝ) * MeasureTheory.tvDist (P : Measure X) (Q : Measure X) ≤
-      |(P : Measure X).real (approxYatracosCode τ P Q).1 -
-        (Q : Measure X).real (approxYatracosCode τ P Q).1| + τ := by
+      |(P : Measure X).real (approxYatracosCode τ P Q).val -
+        (Q : Measure X).real (approxYatracosCode τ P Q).val| + τ := by
   classical
   have hdef : approxYatracosCode τ P Q =
       codeEnum X (Nat.find (exists_codeEnum_half_tvDist_sub_le P Q hτ)) := by
@@ -366,15 +366,15 @@ theorem half_tvDist_le_abs_approxYatracosCode_add {τ : ℝ} (hτ : 0 < τ)
 private lemma measurableSet_codeIndex_witness (k : ℕ) (τ : ℝ) :
     MeasurableSet {p : ProbabilityMeasure X × ProbabilityMeasure X |
       (1 / 2 : ℝ) * MeasureTheory.tvDist (p.1 : Measure X) (p.2 : Measure X) - τ ≤
-        |(p.1 : Measure X).real (codeEnum X k).1 -
-          (p.2 : Measure X).real (codeEnum X k).1|} := by
+        |(p.1 : Measure X).real (codeEnum X k).val -
+          (p.2 : Measure X).real (codeEnum X k).val|} := by
   have hk := TauCeti.MeasureTheory.measurableSet_probabilityMeasureCodeIndex (codeEnum X k)
   have hm_lhs : Measurable (fun p : ProbabilityMeasure X × ProbabilityMeasure X ↦
       (1 / 2 : ℝ) * MeasureTheory.tvDist (p.1 : Measure X) (p.2 : Measure X) - τ) :=
     (measurable_tvDist.const_mul (1 / 2 : ℝ)).sub_const τ
   have hm_rhs : Measurable (fun p : ProbabilityMeasure X × ProbabilityMeasure X ↦
-      |(p.1 : Measure X).real (codeEnum X k).1 -
-        (p.2 : Measure X).real (codeEnum X k).1|) :=
+      |(p.1 : Measure X).real (codeEnum X k).val -
+        (p.2 : Measure X).real (codeEnum X k).val|) :=
     continuous_abs.measurable.comp
       (((measurable_probabilityMeasure_real _ hk).comp measurable_fst).sub
         ((measurable_probabilityMeasure_real _ hk).comp measurable_snd))
@@ -405,12 +405,12 @@ theorem measurableSet_approxYatracosCode_eq (τ : ℝ)
     have hfind : {p : ProbabilityMeasure X × ProbabilityMeasure X |
         Nat.find (exists_codeEnum_half_tvDist_sub_le p.1 p.2 hτ) = k} =
         {p | (1 / 2 : ℝ) * MeasureTheory.tvDist (p.1 : Measure X) (p.2 : Measure X) - τ ≤
-          |(p.1 : Measure X).real (codeEnum X k).1 -
-            (p.2 : Measure X).real (codeEnum X k).1|} \
+          |(p.1 : Measure X).real (codeEnum X k).val -
+            (p.2 : Measure X).real (codeEnum X k).val|} \
           ⋃ j : ℕ, ⋃ (_ : j < k),
             {p | (1 / 2 : ℝ) * MeasureTheory.tvDist (p.1 : Measure X) (p.2 : Measure X) - τ ≤
-              |(p.1 : Measure X).real (codeEnum X j).1 -
-                (p.2 : Measure X).real (codeEnum X j).1|} := by
+              |(p.1 : Measure X).real (codeEnum X j).val -
+                (p.2 : Measure X).real (codeEnum X j).val|} := by
       ext p
       simp only [mem_ofPred_eq, mem_sdiff, mem_iUnion, exists_prop, not_exists, not_and]
       rw [Nat.find_eq_iff]
@@ -569,7 +569,7 @@ def yatracosScoreWith {m : ℕ} [NeZero m]
     (H : Fin m → ProbabilityMeasure X)
     (f : TauCeti.MeasureTheory.ProbabilityMeasureCodeIndex X → ℝ) (i : Fin m) : ℝ :=
   Finset.univ.sup' Finset.univ_nonempty fun jk : Fin m × Fin m ↦
-    |(H i : Measure X).real (B jk).1 - f (B jk)|
+    |(H i : Measure X).real (B jk).val - f (B jk)|
 
 /-- Definitional formula for `ProbabilityTheory.yatracosScoreWith`. -/
 theorem yatracosScoreWith_def {m : ℕ} [NeZero m]
@@ -578,7 +578,7 @@ theorem yatracosScoreWith_def {m : ℕ} [NeZero m]
     (f : TauCeti.MeasureTheory.ProbabilityMeasureCodeIndex X → ℝ) (i : Fin m) :
     yatracosScoreWith B H f i =
       Finset.univ.sup' Finset.univ_nonempty fun jk : Fin m × Fin m ↦
-        |(H i : Measure X).real (B jk).1 - f (B jk)| := by
+        |(H i : Measure X).real (B jk).val - f (B jk)| := by
   unfold yatracosScoreWith
   rfl
 
@@ -587,9 +587,9 @@ theorem le_yatracosScoreWith {m : ℕ} [NeZero m]
     (B : Fin m × Fin m → TauCeti.MeasureTheory.ProbabilityMeasureCodeIndex X)
     (H : Fin m → ProbabilityMeasure X)
     (f : TauCeti.MeasureTheory.ProbabilityMeasureCodeIndex X → ℝ) (i j k : Fin m) :
-    |(H i : Measure X).real (B (j, k)).1 - f (B (j, k))| ≤ yatracosScoreWith B H f i := by
+    |(H i : Measure X).real (B (j, k)).val - f (B (j, k))| ≤ yatracosScoreWith B H f i := by
   rw [yatracosScoreWith_def]
-  exact Finset.le_sup' (fun jk : Fin m × Fin m ↦ |(H i : Measure X).real (B jk).1 - f (B jk)|)
+  exact Finset.le_sup' (fun jk : Fin m × Fin m ↦ |(H i : Measure X).real (B jk).val - f (B jk)|)
     (Finset.mem_univ (j, k))
 
 /-- Uniform bound on `yatracosScoreWith` from a pointwise bound across all `j, k : Fin m`. -/
@@ -597,7 +597,7 @@ theorem yatracosScoreWith_le {m : ℕ} [NeZero m]
     (B : Fin m × Fin m → TauCeti.MeasureTheory.ProbabilityMeasureCodeIndex X)
     (H : Fin m → ProbabilityMeasure X)
     (f : TauCeti.MeasureTheory.ProbabilityMeasureCodeIndex X → ℝ) {i : Fin m} {b : ℝ}
-    (hb : ∀ j k : Fin m, |(H i : Measure X).real (B (j, k)).1 - f (B (j, k))| ≤ b) :
+    (hb : ∀ j k : Fin m, |(H i : Measure X).real (B (j, k)).val - f (B (j, k))| ≤ b) :
     yatracosScoreWith B H f i ≤ b := by
   rw [yatracosScoreWith_def]
   exact Finset.sup'_le _ _ fun jk _ ↦ hb jk.1 jk.2
@@ -610,7 +610,7 @@ private lemma exists_min_yatracosScoreWith {m : ℕ} [NeZero m]
       yatracosScoreWith B H f ⟨r, h⟩ ≤ yatracosScoreWith B H f j := by
   obtain ⟨i, _, hi⟩ := Finset.exists_min_image Finset.univ (yatracosScoreWith B H f)
     Finset.univ_nonempty
-  exact ⟨i.1, i.2, fun j ↦ hi j (Finset.mem_univ j)⟩
+  exact ⟨i.val, i.isLt, fun j ↦ hi j (Finset.mem_univ j)⟩
 
 /-- Deterministic tie-broken minimizer index of `yatracosScoreWith` over `Fin m`. -/
 def yatracosSelectorWith {m : ℕ} [NeZero m]
@@ -628,9 +628,9 @@ theorem yatracosSelectorWith_eq_iff {m : ℕ} [NeZero m]
     (f : TauCeti.MeasureTheory.ProbabilityMeasureCodeIndex X → ℝ) (i₀ : Fin m) :
     yatracosSelectorWith B H f = i₀ ↔
       (∀ j : Fin m, yatracosScoreWith B H f i₀ ≤ yatracosScoreWith B H f j) ∧
-        ∀ k : Fin m, k.1 < i₀.1 → yatracosScoreWith B H f i₀ < yatracosScoreWith B H f k := by
+        ∀ k : Fin m, k.val < i₀.val → yatracosScoreWith B H f i₀ < yatracosScoreWith B H f k := by
   classical
-  have hval : (yatracosSelectorWith B H f).1 =
+  have hval : (yatracosSelectorWith B H f).val =
       Nat.find (exists_min_yatracosScoreWith B H f) := by
     unfold yatracosSelectorWith
     dsimp only; convert rfl
@@ -639,9 +639,9 @@ theorem yatracosSelectorWith_eq_iff {m : ℕ} [NeZero m]
   · rintro ⟨⟨_, hle⟩, hlt⟩
     refine ⟨hle, fun k hk ↦ ?_⟩
     by_contra! hle_k
-    exact hlt k.1 hk ⟨k.2, fun j ↦ hle_k.trans (hle j)⟩
+    exact hlt k.val hk ⟨k.isLt, fun j ↦ hle_k.trans (hle j)⟩
   · rintro ⟨hle, hlt⟩
-    refine ⟨⟨i₀.2, hle⟩, fun r hr ⟨hr_lt, hmin⟩ ↦ ?_⟩
+    refine ⟨⟨i₀.isLt, hle⟩, fun r hr ⟨hr_lt, hmin⟩ ↦ ?_⟩
     exact absurd (hmin i₀) (not_le.mpr (hlt ⟨r, hr_lt⟩ hr))
 
 /-- Minimality of `yatracosSelectorWith` against every candidate index `j : Fin m`. -/
@@ -663,8 +663,8 @@ theorem half_tvDist_yatracosSelectorWith_le {m : ℕ} [NeZero m]
     (q : ProbabilityMeasure X) {τ₁ τ₂ : ℝ}
     (hB : ∀ j k : Fin m,
       (1 / 2 : ℝ) * MeasureTheory.tvDist (H j : Measure X) (H k : Measure X) ≤
-        |(H j : Measure X).real (B (j, k)).1 - (H k : Measure X).real (B (j, k)).1| + τ₁)
-    (hf : ∀ j k : Fin m, |(q : Measure X).real (B (j, k)).1 - f (B (j, k))| ≤ τ₂)
+        |(H j : Measure X).real (B (j, k)).val - (H k : Measure X).real (B (j, k)).val| + τ₁)
+    (hf : ∀ j k : Fin m, |(q : Measure X).real (B (j, k)).val - f (B (j, k))| ≤ τ₂)
     (iStar : Fin m) :
     (1 / 2 : ℝ) *
         MeasureTheory.tvDist (H (yatracosSelectorWith B H f) : Measure X) (q : Measure X) ≤
@@ -686,22 +686,22 @@ theorem half_tvDist_yatracosSelectorWith_le {m : ℕ} [NeZero m]
     have hC := TauCeti.MeasureTheory.measurableSet_probabilityMeasureCodeIndex (B (j, k))
     have hHq := abs_measureReal_sub_le_half_tvDist (H iStar : Measure X) (q : Measure X) hC
     have hqf := hf j k
-    have hsplit : (H iStar : Measure X).real (B (j, k)).1 - f (B (j, k)) =
-        ((H iStar : Measure X).real (B (j, k)).1 - (q : Measure X).real (B (j, k)).1) +
-          ((q : Measure X).real (B (j, k)).1 - f (B (j, k))) := by
+    have hsplit : (H iStar : Measure X).real (B (j, k)).val - f (B (j, k)) =
+        ((H iStar : Measure X).real (B (j, k)).val - (q : Measure X).real (B (j, k)).val) +
+          ((q : Measure X).real (B (j, k)).val - f (B (j, k))) := by
       ring
     rw [hsplit]
     exact (abs_add_le _ _).trans (add_le_add hHq hqf)
   have hpair_abs :
-      |(H iHat : Measure X).real (B (iHat, iStar)).1 -
-          (H iStar : Measure X).real (B (iHat, iStar)).1| ≤
+      |(H iHat : Measure X).real (B (iHat, iStar)).val -
+          (H iStar : Measure X).real (B (iHat, iStar)).val| ≤
         yatracosScoreWith B H f iHat + yatracosScoreWith B H f iStar := by
     have h1 := le_yatracosScoreWith B H f iHat iHat iStar
     have h2 := le_yatracosScoreWith B H f iStar iHat iStar
-    have hsplit : (H iHat : Measure X).real (B (iHat, iStar)).1 -
-          (H iStar : Measure X).real (B (iHat, iStar)).1 =
-        ((H iHat : Measure X).real (B (iHat, iStar)).1 - f (B (iHat, iStar))) -
-          ((H iStar : Measure X).real (B (iHat, iStar)).1 - f (B (iHat, iStar))) := by
+    have hsplit : (H iHat : Measure X).real (B (iHat, iStar)).val -
+          (H iStar : Measure X).real (B (iHat, iStar)).val =
+        ((H iHat : Measure X).real (B (iHat, iStar)).val - f (B (iHat, iStar))) -
+          ((H iStar : Measure X).real (B (iHat, iStar)).val - f (B (iHat, iStar))) := by
       ring
     rw [hsplit]
     exact (abs_sub _ _).trans (add_le_add h1 h2)
@@ -711,13 +711,13 @@ theorem half_tvDist_yatracosSelectorWith_le {m : ℕ} [NeZero m]
 and sample `S : Fin n → X`. -/
 def yatracosSelector {m n : ℕ} [NeZero m] (τ : ℝ) (H : Fin m → ProbabilityMeasure X)
     (S : Fin n → X) : Fin m :=
-  yatracosSelectorWith (yatracosMatrix τ H) H fun c ↦ sampleEventFreq c.1 S
+  yatracosSelectorWith (yatracosMatrix τ H) H fun c ↦ sampleEventFreq c.val S
 
 /-- Definitional formula for `ProbabilityTheory.yatracosSelector`. -/
 theorem yatracosSelector_def {m n : ℕ} [NeZero m] (τ : ℝ) (H : Fin m → ProbabilityMeasure X)
     (S : Fin n → X) :
     yatracosSelector τ H S =
-      yatracosSelectorWith (yatracosMatrix τ H) H fun c ↦ sampleEventFreq c.1 S := by
+      yatracosSelectorWith (yatracosMatrix τ H) H fun c ↦ sampleEventFreq c.val S := by
   unfold yatracosSelector
   rfl
 
@@ -738,15 +738,15 @@ the pairwise Yatracos matrix approximate `q` within `τ₂`. -/
 theorem half_tvDist_yatracosSelection_le_of_forall {m n : ℕ} [NeZero m] {τ₁ τ₂ : ℝ} (hτ₁ : 0 < τ₁)
     (H : Fin m → ProbabilityMeasure X) (S : Fin n → X) (q : ProbabilityMeasure X)
     (hf : ∀ j k : Fin m,
-      |sampleEventFreq (yatracosMatrix τ₁ H (j, k)).1 S -
-        (q : Measure X).real (yatracosMatrix τ₁ H (j, k)).1| ≤ τ₂)
+      |sampleEventFreq (yatracosMatrix τ₁ H (j, k)).val S -
+        (q : Measure X).real (yatracosMatrix τ₁ H (j, k)).val| ≤ τ₂)
     (iStar : Fin m) :
     (1 / 2 : ℝ) * MeasureTheory.tvDist (yatracosSelection τ₁ H S : Measure X) (q : Measure X) ≤
       3 * ((1 / 2 : ℝ) * MeasureTheory.tvDist (H iStar : Measure X) (q : Measure X)) +
         2 * τ₂ + τ₁ := by
   rw [yatracosSelection_def, yatracosSelector_def]
   refine half_tvDist_yatracosSelectorWith_le (yatracosMatrix τ₁ H) H
-    (fun c ↦ sampleEventFreq c.1 S) q ?_ ?_ iStar
+    (fun c ↦ sampleEventFreq c.val S) q ?_ ?_ iStar
   · intro j k
     exact half_tvDist_le_abs_approxYatracosCode_add hτ₁ (H j) (H k)
   · intro j k
@@ -768,11 +768,11 @@ private lemma measurable_finset_univ_sup' {α ι : Type*} [MeasurableSpace α] [
 private lemma measurable_yatracosScoreWith {m n : ℕ} [NeZero m]
     (M : Fin m × Fin m → TauCeti.MeasureTheory.ProbabilityMeasureCodeIndex X) (i : Fin m) :
     Measurable (fun p : (Fin m → ProbabilityMeasure X) × (Fin n → X) ↦
-      yatracosScoreWith M p.1 (fun c ↦ sampleEventFreq c.1 p.2) i) := by
+      yatracosScoreWith M p.1 (fun c ↦ sampleEventFreq c.val p.2) i) := by
   rw [show (fun p : (Fin m → ProbabilityMeasure X) × (Fin n → X) ↦
-      yatracosScoreWith M p.1 (fun c ↦ sampleEventFreq c.1 p.2) i) =
+      yatracosScoreWith M p.1 (fun c ↦ sampleEventFreq c.val p.2) i) =
       fun p ↦ Finset.univ.sup' Finset.univ_nonempty (fun jk : Fin m × Fin m ↦
-        |(p.1 i : Measure X).real (M jk).1 - sampleEventFreq (M jk).1 p.2|) by
+        |(p.1 i : Measure X).real (M jk).val - sampleEventFreq (M jk).val p.2|) by
     ext p; exact yatracosScoreWith_def M p.1 _ i]
   refine measurable_finset_univ_sup' Finset.univ_nonempty _ fun jk ↦ ?_
   have hM := TauCeti.MeasureTheory.measurableSet_probabilityMeasureCodeIndex (M jk)
@@ -784,42 +784,42 @@ private lemma measurable_yatracosScoreWith {m n : ℕ} [NeZero m]
 private lemma measurableSet_yatracosSelectorWith_eq {m n : ℕ} [NeZero m]
     (M : Fin m × Fin m → TauCeti.MeasureTheory.ProbabilityMeasureCodeIndex X) (i₀ : Fin m) :
     MeasurableSet {p : (Fin m → ProbabilityMeasure X) × (Fin n → X) |
-      yatracosSelectorWith M p.1 (fun c ↦ sampleEventFreq c.1 p.2) = i₀} := by
+      yatracosSelectorWith M p.1 (fun c ↦ sampleEventFreq c.val p.2) = i₀} := by
   have hmin : ∀ r : Fin m, MeasurableSet
       {p : (Fin m → ProbabilityMeasure X) × (Fin n → X) | ∀ j : Fin m,
-        yatracosScoreWith M p.1 (fun c ↦ sampleEventFreq c.1 p.2) r ≤
-          yatracosScoreWith M p.1 (fun c ↦ sampleEventFreq c.1 p.2) j} := fun r ↦ by
+        yatracosScoreWith M p.1 (fun c ↦ sampleEventFreq c.val p.2) r ≤
+          yatracosScoreWith M p.1 (fun c ↦ sampleEventFreq c.val p.2) j} := fun r ↦ by
     have heq : {p : (Fin m → ProbabilityMeasure X) × (Fin n → X) | ∀ j : Fin m,
-        yatracosScoreWith M p.1 (fun c ↦ sampleEventFreq c.1 p.2) r ≤
-          yatracosScoreWith M p.1 (fun c ↦ sampleEventFreq c.1 p.2) j} =
-        ⋂ j : Fin m, {p | yatracosScoreWith M p.1 (fun c ↦ sampleEventFreq c.1 p.2) r ≤
-          yatracosScoreWith M p.1 (fun c ↦ sampleEventFreq c.1 p.2) j} := by
+        yatracosScoreWith M p.1 (fun c ↦ sampleEventFreq c.val p.2) r ≤
+          yatracosScoreWith M p.1 (fun c ↦ sampleEventFreq c.val p.2) j} =
+        ⋂ j : Fin m, {p | yatracosScoreWith M p.1 (fun c ↦ sampleEventFreq c.val p.2) r ≤
+          yatracosScoreWith M p.1 (fun c ↦ sampleEventFreq c.val p.2) j} := by
       ext p; simp
     rw [heq]
     exact MeasurableSet.iInter fun j ↦
       measurableSet_le (measurable_yatracosScoreWith M r) (measurable_yatracosScoreWith M j)
   have hlt_all : MeasurableSet {p : (Fin m → ProbabilityMeasure X) × (Fin n → X) |
-      ∀ k : Fin m, k.1 < i₀.1 →
-        yatracosScoreWith M p.1 (fun c ↦ sampleEventFreq c.1 p.2) i₀ <
-          yatracosScoreWith M p.1 (fun c ↦ sampleEventFreq c.1 p.2) k} := by
+      ∀ k : Fin m, k.val < i₀.val →
+        yatracosScoreWith M p.1 (fun c ↦ sampleEventFreq c.val p.2) i₀ <
+          yatracosScoreWith M p.1 (fun c ↦ sampleEventFreq c.val p.2) k} := by
     have heq : {p : (Fin m → ProbabilityMeasure X) × (Fin n → X) |
-        ∀ k : Fin m, k.1 < i₀.1 →
-          yatracosScoreWith M p.1 (fun c ↦ sampleEventFreq c.1 p.2) i₀ <
-            yatracosScoreWith M p.1 (fun c ↦ sampleEventFreq c.1 p.2) k} =
-        ⋂ k : Fin m, ⋂ (_ : k.1 < i₀.1),
-          {p | yatracosScoreWith M p.1 (fun c ↦ sampleEventFreq c.1 p.2) i₀ <
-            yatracosScoreWith M p.1 (fun c ↦ sampleEventFreq c.1 p.2) k} := by
+        ∀ k : Fin m, k.val < i₀.val →
+          yatracosScoreWith M p.1 (fun c ↦ sampleEventFreq c.val p.2) i₀ <
+            yatracosScoreWith M p.1 (fun c ↦ sampleEventFreq c.val p.2) k} =
+        ⋂ k : Fin m, ⋂ (_ : k.val < i₀.val),
+          {p | yatracosScoreWith M p.1 (fun c ↦ sampleEventFreq c.val p.2) i₀ <
+            yatracosScoreWith M p.1 (fun c ↦ sampleEventFreq c.val p.2) k} := by
       ext p; simp
     rw [heq]
     exact MeasurableSet.iInter fun k ↦ MeasurableSet.iInter fun _ ↦
       measurableSet_lt (measurable_yatracosScoreWith M i₀) (measurable_yatracosScoreWith M k)
   have h_eq : {p : (Fin m → ProbabilityMeasure X) × (Fin n → X) |
-        yatracosSelectorWith M p.1 (fun c ↦ sampleEventFreq c.1 p.2) = i₀} =
-      {p | ∀ j : Fin m, yatracosScoreWith M p.1 (fun c ↦ sampleEventFreq c.1 p.2) i₀ ≤
-          yatracosScoreWith M p.1 (fun c ↦ sampleEventFreq c.1 p.2) j} ∩
-        {p | ∀ k : Fin m, k.1 < i₀.1 →
-          yatracosScoreWith M p.1 (fun c ↦ sampleEventFreq c.1 p.2) i₀ <
-            yatracosScoreWith M p.1 (fun c ↦ sampleEventFreq c.1 p.2) k} := by
+        yatracosSelectorWith M p.1 (fun c ↦ sampleEventFreq c.val p.2) = i₀} =
+      {p | ∀ j : Fin m, yatracosScoreWith M p.1 (fun c ↦ sampleEventFreq c.val p.2) i₀ ≤
+          yatracosScoreWith M p.1 (fun c ↦ sampleEventFreq c.val p.2) j} ∩
+        {p | ∀ k : Fin m, k.val < i₀.val →
+          yatracosScoreWith M p.1 (fun c ↦ sampleEventFreq c.val p.2) i₀ <
+            yatracosScoreWith M p.1 (fun c ↦ sampleEventFreq c.val p.2) k} := by
     ext p
     simp only [mem_ofPred_eq, mem_inter_iff]
     exact yatracosSelectorWith_eq_iff M p.1 _ i₀
@@ -837,7 +837,7 @@ theorem measurableSet_yatracosSelector_eq {m n : ℕ} [NeZero m] (τ : ℝ) (i�
         yatracosSelector τ p.1 p.2 = i₀} =
       ⋃ M : Fin m × Fin m → TauCeti.MeasureTheory.ProbabilityMeasureCodeIndex X,
         ((Prod.fst ⁻¹' {H | yatracosMatrix τ H = M}) ∩
-          {p | yatracosSelectorWith M p.1 (fun c ↦ sampleEventFreq c.1 p.2) = i₀}) := by
+          {p | yatracosSelectorWith M p.1 (fun c ↦ sampleEventFreq c.val p.2) = i₀}) := by
     ext p
     simp only [mem_ofPred_eq, mem_iUnion, mem_inter_iff, mem_preimage, yatracosSelector_def]
     exact ⟨fun h ↦ ⟨yatracosMatrix τ p.1, rfl, h⟩, fun ⟨M, hM, h⟩ ↦ hM ▸ h⟩
@@ -867,7 +867,7 @@ theorem measurable_yatracosSelection {m n : ℕ} [NeZero m] (τ : ℝ) :
     have hm : Measurable (fun p : (Fin m → ProbabilityMeasure X) × (Fin n → X) ↦
         (p.1 i : Measure X) A) :=
       (Measure.measurable_coe hA).comp
-        (measurable_subtype_coe.comp ((measurable_pi_apply i).comp measurable_fst))
+        (measurable_subtypeVal.comp ((measurable_pi_apply i).comp measurable_fst))
     exact measurableSet_lt measurable_const hm
   exact hF.subtype_mk
 
@@ -903,7 +903,7 @@ theorem yatracosSelection_tvDist_confidence {m n : ℕ} [NeZero m]
             MeasureTheory.tvDist (yatracosSelection (ε / 3) H S : Measure X) (p : Measure X) ≤
           3 * ((1 / 2 : ℝ) * MeasureTheory.tvDist (H i : Measure X) (p : Measure X)) + ε} := by
   have hn_pos : 0 < n := (yatracosSampleComplexity_pos m ε δ).trans_le hn
-  let B : Fin m × Fin m → Set X := fun jk ↦ (yatracosMatrix (ε / 3) H jk).1
+  let B : Fin m × Fin m → Set X := fun jk ↦ (yatracosMatrix (ε / 3) H jk).val
   have hB : ∀ jk, MeasurableSet (B jk) := fun jk ↦
     TauCeti.MeasureTheory.measurableSet_probabilityMeasureCodeIndex _
   have hhoeff := uniform_hoeffding_set_confidence hn_pos p hB hδ0 hδ1
@@ -930,8 +930,8 @@ theorem yatracosSelection_tvDist_confidence {m n : ℕ} [NeZero m]
     nlinarith
   refine hhoeff.trans (measureReal_mono fun S hS i ↦ ?_)
   have h_all : ∀ j k : Fin m,
-      |sampleEventFreq (yatracosMatrix (ε / 3) H (j, k)).1 S -
-        (p : Measure X).real (yatracosMatrix (ε / 3) H (j, k)).1| ≤ ε / 3 := fun j k ↦
+      |sampleEventFreq (yatracosMatrix (ε / 3) H (j, k)).val S -
+        (p : Measure X).real (yatracosMatrix (ε / 3) H (j, k)).val| ≤ ε / 3 := fun j k ↦
     (hS (j, k)).trans hsqrt_le
   have hsel := half_tvDist_yatracosSelection_le_of_forall (div_pos hε three_pos) H S p h_all i
   linarith
@@ -995,8 +995,8 @@ additive approximation inequality `(1 / 2) * tvDist P Q ≤ |P.real B - Q.real B
 for `P = Measure.dirac false` and `Q = Measure.dirac true`. -/
 theorem exists_yatracosSelection_sharpness :
     ∃ P Q : ProbabilityMeasure Bool,
-      |(P : Measure Bool).real (approxYatracosCode 0 P Q).1 -
-        (Q : Measure Bool).real (approxYatracosCode 0 P Q).1| + 0 <
+      |(P : Measure Bool).real (approxYatracosCode 0 P Q).val -
+        (Q : Measure Bool).real (approxYatracosCode 0 P Q).val| + 0 <
         (1 / 2 : ℝ) * MeasureTheory.tvDist (P : Measure Bool) (Q : Measure Bool) := by
   let P : ProbabilityMeasure Bool := ⟨Measure.dirac false, inferInstance⟩
   let Q : ProbabilityMeasure Bool := ⟨Measure.dirac true, inferInstance⟩

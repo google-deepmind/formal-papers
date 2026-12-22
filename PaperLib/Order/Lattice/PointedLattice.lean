@@ -135,19 +135,19 @@ lemma mk_apply (f : L → M) (hf : PointedLattice.IsHom f) (x : L) : mk f hf x =
 lemma ext {f g : PointedLatticeHom L M} (h : ∀ x : L, f x = g x) : f = g := DFunLike.ext f g h
 
 /-- Every bundled `PointedLatticeHom` satisfies `PointedLattice.IsHom`. -/
-lemma isHom (f : PointedLatticeHom L M) : PointedLattice.IsHom f := f.2
+lemma isHom (f : PointedLatticeHom L M) : PointedLattice.IsHom f := f.property
 
 /-- A bundled pointed lattice homomorphism preserves binary joins. -/
 @[simp, grind =]
-lemma map_sup (f : PointedLatticeHom L M) (x y : L) : f (x ⊔ y) = f x ⊔ f y := f.2.1 x y
+lemma map_sup (f : PointedLatticeHom L M) (x y : L) : f (x ⊔ y) = f x ⊔ f y := f.property.1 x y
 
 /-- A bundled pointed lattice homomorphism preserves binary meets. -/
 @[simp, grind =]
-lemma map_inf (f : PointedLatticeHom L M) (x y : L) : f (x ⊓ y) = f x ⊓ f y := f.2.2.1 x y
+lemma map_inf (f : PointedLatticeHom L M) (x y : L) : f (x ⊓ y) = f x ⊓ f y := f.property.2.1 x y
 
 /-- A bundled pointed lattice homomorphism preserves the unit constant `1`. -/
 @[simp, grind =]
-lemma map_one (f : PointedLatticeHom L M) : f 1 = 1 := f.2.2.2
+lemma map_one (f : PointedLatticeHom L M) : f 1 = 1 := f.property.2.2
 
 /-- Every bundled pointed lattice homomorphism is monotone. -/
 lemma monotone (f : PointedLatticeHom L M) : Monotone f := f.isHom.monotone
@@ -184,13 +184,13 @@ lemma ext {f g : PointedLatticeEmbedding L M} (h : ∀ x : L, f x = g x) : f = g
   DFunLike.ext f g h
 
 /-- Every bundled `PointedLatticeEmbedding` satisfies `PointedLattice.IsEmbedding`. -/
-lemma isEmbedding (f : PointedLatticeEmbedding L M) : PointedLattice.IsEmbedding f := f.2
+lemma isEmbedding (f : PointedLatticeEmbedding L M) : PointedLattice.IsEmbedding f := f.property
 
 /-- Every bundled pointed lattice embedding is injective. -/
-lemma injective (f : PointedLatticeEmbedding L M) : Function.Injective f := f.2.2
+lemma injective (f : PointedLatticeEmbedding L M) : Function.Injective f := f.property.2
 
 /-- Underlying `PointedLatticeHom` of a `PointedLatticeEmbedding`. -/
-def toHom (f : PointedLatticeEmbedding L M) : PointedLatticeHom L M := ⟨f.1, f.2.1⟩
+def toHom (f : PointedLatticeEmbedding L M) : PointedLatticeHom L M := ⟨f.val, f.property.1⟩
 
 /-- Pointwise evaluation of `PointedLatticeEmbedding.toHom`. -/
 @[simp, grind =]
@@ -198,15 +198,17 @@ lemma toHom_apply (f : PointedLatticeEmbedding L M) (x : L) : f.toHom x = f x :=
 
 /-- A bundled pointed lattice embedding preserves binary joins. -/
 @[simp, grind =]
-lemma map_sup (f : PointedLatticeEmbedding L M) (x y : L) : f (x ⊔ y) = f x ⊔ f y := f.2.1.1 x y
+lemma map_sup (f : PointedLatticeEmbedding L M) (x y : L) : f (x ⊔ y) = f x ⊔ f y :=
+    f.property.1.1 x y
 
 /-- A bundled pointed lattice embedding preserves binary meets. -/
 @[simp, grind =]
-lemma map_inf (f : PointedLatticeEmbedding L M) (x y : L) : f (x ⊓ y) = f x ⊓ f y := f.2.1.2.1 x y
+lemma map_inf (f : PointedLatticeEmbedding L M) (x y : L) : f (x ⊓ y) = f x ⊓ f y :=
+    f.property.1.2.1 x y
 
 /-- A bundled pointed lattice embedding preserves the unit constant `1`. -/
 @[simp, grind =]
-lemma map_one (f : PointedLatticeEmbedding L M) : f 1 = 1 := f.2.1.2.2
+lemma map_one (f : PointedLatticeEmbedding L M) : f 1 = 1 := f.property.1.2.2
 
 /-- A bundled pointed lattice embedding preserves and reflects the lattice order. -/
 @[simp, grind =]
@@ -228,7 +230,7 @@ lemma pointedLatticeIso_def :
 
 /-- `FunLike` instance on `PointedLatticeIso L M`. -/
 instance instFunLike : FunLike (PointedLatticeIso L M) L M where
-  coe e := e.1
+  coe e := e.val
   coe_injective _ _ h := Subtype.ext (DFunLike.coe_injective h)
 
 /-- Construct a `PointedLatticeIso` from an `Equiv` and a `PointedLattice.IsIso` proof. -/
@@ -244,23 +246,23 @@ lemma ext {e₁ e₂ : PointedLatticeIso L M} (h : ∀ x : L, e₁ x = e₂ x) :
   DFunLike.ext e₁ e₂ h
 
 /-- Underlying bijection `L ≃ M` of a `PointedLatticeIso`. -/
-def toEquiv (e : PointedLatticeIso L M) : L ≃ M := e.1
+def toEquiv (e : PointedLatticeIso L M) : L ≃ M := e.val
 
 /-- Pointwise evaluation of `PointedLatticeIso.toEquiv`. -/
 @[simp, grind =]
 lemma toEquiv_apply (e : PointedLatticeIso L M) (x : L) : e.toEquiv x = e x := rfl
 
 /-- Every bundled pointed lattice isomorphism is bijective. -/
-lemma bijective (e : PointedLatticeIso L M) : Function.Bijective e := e.1.bijective
+lemma bijective (e : PointedLatticeIso L M) : Function.Bijective e := e.val.bijective
 
 /-- Every bundled pointed lattice isomorphism is injective. -/
-lemma injective (e : PointedLatticeIso L M) : Function.Injective e := e.1.injective
+lemma injective (e : PointedLatticeIso L M) : Function.Injective e := e.val.injective
 
 /-- Every bundled pointed lattice isomorphism is surjective. -/
-lemma surjective (e : PointedLatticeIso L M) : Function.Surjective e := e.1.surjective
+lemma surjective (e : PointedLatticeIso L M) : Function.Surjective e := e.val.surjective
 
 /-- Inverse pointed lattice isomorphism `M → L`. -/
-def symm (e : PointedLatticeIso L M) : PointedLatticeIso M L := ⟨e.1.symm, e.2.symm⟩
+def symm (e : PointedLatticeIso L M) : PointedLatticeIso M L := ⟨e.val.symm, e.property.symm⟩
 
 /-- Taking the inverse of a pointed lattice isomorphism twice yields the original isomorphism. -/
 @[simp, grind =]
@@ -269,16 +271,16 @@ lemma symm_symm (e : PointedLatticeIso L M) : e.symm.symm = e := rfl
 /-- Applying a pointed lattice isomorphism after its inverse is the identity. -/
 @[simp, grind =]
 lemma apply_symm_apply (e : PointedLatticeIso L M) (y : M) : e (e.symm y) = y :=
-  e.1.apply_symm_apply y
+  e.val.apply_symm_apply y
 
 /-- Applying the inverse of a pointed lattice isomorphism after it is the identity. -/
 @[simp, grind =]
 lemma symm_apply_apply (e : PointedLatticeIso L M) (x : L) : e.symm (e x) = x :=
-  e.1.symm_apply_apply x
+  e.val.symm_apply_apply x
 
 /-- Underlying `PointedLatticeEmbedding` of a `PointedLatticeIso`. -/
 def toEmbedding (e : PointedLatticeIso L M) : PointedLatticeEmbedding L M :=
-  ⟨e.1, e.2.isEmbedding⟩
+  ⟨e.val, e.property.isEmbedding⟩
 
 /-- Pointwise evaluation of `PointedLatticeIso.toEmbedding`. -/
 @[simp, grind =]
@@ -286,15 +288,15 @@ lemma toEmbedding_apply (e : PointedLatticeIso L M) (x : L) : e.toEmbedding x = 
 
 /-- A bundled pointed lattice isomorphism preserves binary joins. -/
 @[simp, grind =]
-lemma map_sup (e : PointedLatticeIso L M) (x y : L) : e (x ⊔ y) = e x ⊔ e y := e.2.1 x y
+lemma map_sup (e : PointedLatticeIso L M) (x y : L) : e (x ⊔ y) = e x ⊔ e y := e.property.1 x y
 
 /-- A bundled pointed lattice isomorphism preserves binary meets. -/
 @[simp, grind =]
-lemma map_inf (e : PointedLatticeIso L M) (x y : L) : e (x ⊓ y) = e x ⊓ e y := e.2.2.1 x y
+lemma map_inf (e : PointedLatticeIso L M) (x y : L) : e (x ⊓ y) = e x ⊓ e y := e.property.2.1 x y
 
 /-- A bundled pointed lattice isomorphism preserves the unit constant `1`. -/
 @[simp, grind =]
-lemma map_one (e : PointedLatticeIso L M) : e 1 = 1 := e.2.2.2
+lemma map_one (e : PointedLatticeIso L M) : e 1 = 1 := e.property.2.2
 
 /-- A bundled pointed lattice isomorphism preserves and reflects the lattice order. -/
 @[simp, grind =]
@@ -303,7 +305,7 @@ lemma map_le_map_iff (e : PointedLatticeIso L M) {x y : L} : e x ≤ e y ↔ x �
 
 /-- Underlying `OrderIso` `L ≃o M` of a `PointedLatticeIso`. -/
 def toOrderIso (e : PointedLatticeIso L M) : L ≃o M where
-  toEquiv := e.1
+  toEquiv := e.val
   map_rel_iff' := e.map_le_map_iff
 
 /-- Pointwise evaluation of `PointedLatticeIso.toOrderIso`. -/
@@ -396,7 +398,7 @@ lemma PointedLatticeEmbedding.trans_apply (f : PointedLatticeEmbedding L M)
 /-- Composition of pointed lattice isomorphisms. -/
 def PointedLatticeIso.trans (e₁ : PointedLatticeIso L M) (e₂ : PointedLatticeIso M N) :
     PointedLatticeIso L N :=
-  ⟨e₁.toEquiv.trans e₂.toEquiv, e₂.2.comp e₁.2⟩
+  ⟨e₁.toEquiv.trans e₂.toEquiv, e₂.property.comp e₁.property⟩
 
 /-- Pointwise evaluation of `PointedLatticeIso.trans`. -/
 @[simp, grind =]
@@ -514,39 +516,39 @@ lemma positiveCone_def : PositiveCone L = {x : L // (1 : L) ≤ x} := rfl
 
 /-- Lattice structure on `PositiveCone L` inherited from `L`. -/
 instance instLattice : Lattice (PositiveCone L) where
-  le a b := a.1 ≤ b.1
-  lt a b := a.1 < b.1
-  le_refl a := le_refl a.1
-  le_trans a b c := le_trans (a := a.1) (b := b.1) (c := c.1)
-  lt_iff_le_not_ge a b := lt_iff_le_not_ge (a := a.1) (b := b.1)
+  le a b := a.val ≤ b.val
+  lt a b := a.val < b.val
+  le_refl a := le_refl a.val
+  le_trans a b c := le_trans (a := a.val) (b := b.val) (c := c.val)
+  lt_iff_le_not_ge a b := lt_iff_le_not_ge (a := a.val) (b := b.val)
   le_antisymm _ _ hab hba := Subtype.ext (le_antisymm hab hba)
-  sup a b := ⟨a.1 ⊔ b.1, le_trans a.2 le_sup_left⟩
-  inf a b := ⟨a.1 ⊓ b.1, le_inf a.2 b.2⟩
-  le_sup_left a b := @le_sup_left L _ a.1 b.1
-  le_sup_right a b := @le_sup_right L _ a.1 b.1
-  sup_le a b c := @sup_le L _ a.1 b.1 c.1
-  inf_le_left a b := @inf_le_left L _ a.1 b.1
-  inf_le_right a b := @inf_le_right L _ a.1 b.1
-  le_inf a b c := @le_inf L _ a.1 b.1 c.1
+  sup a b := ⟨a.val ⊔ b.val, le_trans a.property le_sup_left⟩
+  inf a b := ⟨a.val ⊓ b.val, le_inf a.property b.property⟩
+  le_sup_left a b := @le_sup_left L _ a.val b.val
+  le_sup_right a b := @le_sup_right L _ a.val b.val
+  sup_le a b c := @sup_le L _ a.val b.val c.val
+  inf_le_left a b := @inf_le_left L _ a.val b.val
+  inf_le_right a b := @inf_le_right L _ a.val b.val
+  le_inf a b c := @le_inf L _ a.val b.val c.val
 
 /-- Distinguished unit constant `1` on `PositiveCone L`. -/
 instance instOne : One (PositiveCone L) := ⟨⟨1, le_rfl⟩⟩
 
 /-- Two elements of `PositiveCone L` are equal iff their underlying elements in `L` coincide. -/
 @[ext]
-lemma ext {a b : PositiveCone L} (h : a.1 = b.1) : a = b := Subtype.ext h
+lemma ext {a b : PositiveCone L} (h : a.val = b.val) : a = b := Subtype.ext h
 
 /-- The underlying value of `1 : PositiveCone L` is `1 : L`. -/
 @[simp, grind =]
-lemma val_one : (1 : PositiveCone L).1 = 1 := rfl
+lemma val_one : (1 : PositiveCone L).val = 1 := rfl
 
 /-- The underlying value of a join in `PositiveCone L` is the join in `L`. -/
 @[simp, grind =]
-lemma val_sup (a b : PositiveCone L) : (a ⊔ b).1 = a.1 ⊔ b.1 := rfl
+lemma val_sup (a b : PositiveCone L) : (a ⊔ b).val = a.val ⊔ b.val := rfl
 
 /-- The underlying value of a meet in `PositiveCone L` is the meet in `L`. -/
 @[simp, grind =]
-lemma val_inf (a b : PositiveCone L) : (a ⊓ b).1 = a.1 ⊓ b.1 := rfl
+lemma val_inf (a b : PositiveCone L) : (a ⊓ b).val = a.val ⊓ b.val := rfl
 
 /-- Order comparison on `PositiveCone L` agrees with the order on `L`. -/
 @[grind =]
@@ -560,10 +562,10 @@ def subtypeEmbedding : PointedLatticeEmbedding (PositiveCone L) L :=
 
 /-- Pointwise evaluation of `PositiveCone.subtypeEmbedding`. -/
 @[simp, grind =]
-lemma subtypeEmbedding_apply (a : PositiveCone L) : subtypeEmbedding L a = a.1 := rfl
+lemma subtypeEmbedding_apply (a : PositiveCone L) : subtypeEmbedding L a = a.val := rfl
 
 /-- The positive cone of any pointed lattice is dually integral. -/
-theorem isDuallyIntegral : IsDuallyIntegral (PositiveCone L) := fun x ↦ x.2
+theorem isDuallyIntegral : IsDuallyIntegral (PositiveCone L) := fun x ↦ x.property
 
 /-- The positive cone of any pointed lattice is prime-pointed. -/
 theorem isPrime : IsPrime (PositiveCone L) := fun x _ _ ↦ Or.inl (isDuallyIntegral x)
@@ -582,39 +584,39 @@ lemma negativeCone_def : NegativeCone L = {x : L // x ≤ (1 : L)} := rfl
 
 /-- Lattice structure on `NegativeCone L` inherited from `L`. -/
 instance instLattice : Lattice (NegativeCone L) where
-  le a b := a.1 ≤ b.1
-  lt a b := a.1 < b.1
-  le_refl a := le_refl a.1
-  le_trans a b c := le_trans (a := a.1) (b := b.1) (c := c.1)
-  lt_iff_le_not_ge a b := lt_iff_le_not_ge (a := a.1) (b := b.1)
+  le a b := a.val ≤ b.val
+  lt a b := a.val < b.val
+  le_refl a := le_refl a.val
+  le_trans a b c := le_trans (a := a.val) (b := b.val) (c := c.val)
+  lt_iff_le_not_ge a b := lt_iff_le_not_ge (a := a.val) (b := b.val)
   le_antisymm _ _ hab hba := Subtype.ext (le_antisymm hab hba)
-  sup a b := ⟨a.1 ⊔ b.1, sup_le a.2 b.2⟩
-  inf a b := ⟨a.1 ⊓ b.1, le_trans inf_le_left a.2⟩
-  le_sup_left a b := @le_sup_left L _ a.1 b.1
-  le_sup_right a b := @le_sup_right L _ a.1 b.1
-  sup_le a b c := @sup_le L _ a.1 b.1 c.1
-  inf_le_left a b := @inf_le_left L _ a.1 b.1
-  inf_le_right a b := @inf_le_right L _ a.1 b.1
-  le_inf a b c := @le_inf L _ a.1 b.1 c.1
+  sup a b := ⟨a.val ⊔ b.val, sup_le a.property b.property⟩
+  inf a b := ⟨a.val ⊓ b.val, le_trans inf_le_left a.property⟩
+  le_sup_left a b := @le_sup_left L _ a.val b.val
+  le_sup_right a b := @le_sup_right L _ a.val b.val
+  sup_le a b c := @sup_le L _ a.val b.val c.val
+  inf_le_left a b := @inf_le_left L _ a.val b.val
+  inf_le_right a b := @inf_le_right L _ a.val b.val
+  le_inf a b c := @le_inf L _ a.val b.val c.val
 
 /-- Distinguished unit constant `1` on `NegativeCone L`. -/
 instance instOne : One (NegativeCone L) := ⟨⟨1, le_rfl⟩⟩
 
 /-- Two elements of `NegativeCone L` are equal iff their underlying elements in `L` coincide. -/
 @[ext]
-lemma ext {a b : NegativeCone L} (h : a.1 = b.1) : a = b := Subtype.ext h
+lemma ext {a b : NegativeCone L} (h : a.val = b.val) : a = b := Subtype.ext h
 
 /-- The underlying value of `1 : NegativeCone L` is `1 : L`. -/
 @[simp, grind =]
-lemma val_one : (1 : NegativeCone L).1 = 1 := rfl
+lemma val_one : (1 : NegativeCone L).val = 1 := rfl
 
 /-- The underlying value of a join in `NegativeCone L` is the join in `L`. -/
 @[simp, grind =]
-lemma val_sup (a b : NegativeCone L) : (a ⊔ b).1 = a.1 ⊔ b.1 := rfl
+lemma val_sup (a b : NegativeCone L) : (a ⊔ b).val = a.val ⊔ b.val := rfl
 
 /-- The underlying value of a meet in `NegativeCone L` is the meet in `L`. -/
 @[simp, grind =]
-lemma val_inf (a b : NegativeCone L) : (a ⊓ b).1 = a.1 ⊓ b.1 := rfl
+lemma val_inf (a b : NegativeCone L) : (a ⊓ b).val = a.val ⊓ b.val := rfl
 
 /-- Order comparison on `NegativeCone L` agrees with the order on `L`. -/
 @[grind =]
@@ -628,17 +630,17 @@ def subtypeEmbedding : PointedLatticeEmbedding (NegativeCone L) L :=
 
 /-- Pointwise evaluation of `NegativeCone.subtypeEmbedding`. -/
 @[simp, grind =]
-lemma subtypeEmbedding_apply (a : NegativeCone L) : subtypeEmbedding L a = a.1 := rfl
+lemma subtypeEmbedding_apply (a : NegativeCone L) : subtypeEmbedding L a = a.val := rfl
 
 /-- The negative cone of any pointed lattice is integral. -/
-theorem isIntegral : IsIntegral (NegativeCone L) := fun x ↦ x.2
+theorem isIntegral : IsIntegral (NegativeCone L) := fun x ↦ x.property
 
 /-- A pointed lattice `L` is irreducible-pointed if and only if its negative cone `NegativeCone L`
 is irreducible-pointed. -/
 theorem isIrreducible_iff : IsIrreducible (NegativeCone L) ↔ IsIrreducible L :=
   ⟨fun h x y hxy ↦ (h ⟨x, hxy ▸ le_sup_left⟩ ⟨y, hxy ▸ le_sup_right⟩ (Subtype.ext hxy)).imp
      (congrArg Subtype.val) (congrArg Subtype.val),
-   fun h x y hxy ↦ (h x.1 y.1 (congrArg Subtype.val hxy)).imp Subtype.ext Subtype.ext⟩
+   fun h x y hxy ↦ (h x.val y.val (congrArg Subtype.val hxy)).imp Subtype.ext Subtype.ext⟩
 
 /-- The negative cone `NegativeCone L` is prime-pointed if and only if `L` is
 irreducible-pointed. -/

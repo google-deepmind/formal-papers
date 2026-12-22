@@ -321,7 +321,7 @@ private lemma barnesFactor_locally_summable :
       rw [barnesFactor_def]
       have hpow : (1 + w) ^ (k + 1) = Complex.exp (((k : ℂ) + 1) * Complex.log (1 + w)) := by
         rw [show ((k : ℂ) + 1) = (((k + 1 : ℕ) : ℂ)) by push_cast; rfl,
-          Complex.exp_nat_mul, Complex.exp_log h1w_ne]
+          exp_natCast_mul, Complex.exp_log h1w_ne]
       rw [hpow, ← Complex.exp_add]
       congr 1
       have hmC : ((k : ℂ) + 1) ≠ 0 := by

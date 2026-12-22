@@ -56,6 +56,11 @@ Reusable one-dimensional uniform-mesh piecewise-linear (`P₁`) nodal interpolat
   `FiniteElement.norm_sub_p1OrthProjCLM_le_uniformModulus`, `FiniteElement.tendsto_p1OrthProjCLM`,
   `FiniteElement.norm_sub_p1OrthProjCLM_le_sq`,
   `FiniteElement.norm_sub_p1OrthProjCLM_le_sq_of_contDiffOn`.
+
+## References
+
+* Daniele Avitabile, *Projection methods for Neural Field equations*, arXiv:2112.03244 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -135,7 +140,7 @@ theorem strictMono_p1Node (a b : ℝ) (hab : a < b) (n : ℕ) (hn : 0 < n) :
 def p1HatFun (a b : ℝ) (hab : a < b) (n : ℕ) (hn : 0 < n) (i : Fin (n + 1)) : C(Icc a b, ℝ) :=
   ⟨fun x ↦ max 0 (1 - |(x : ℝ) - (p1Node a b hab n hn i : ℝ)| / p1Step a b n),
     continuous_const.max (continuous_const.sub
-      ((continuous_subtype_val.sub continuous_const).abs.div_const (p1Step a b n)))⟩
+      ((continuous_subtypeVal.sub continuous_const).abs.div_const (p1Step a b n)))⟩
 
 /-- Definitional formula for `FiniteElement.p1HatFun`. -/
 theorem p1HatFun_def (a b : ℝ) (hab : a < b) (n : ℕ) (hn : 0 < n) (i : Fin (n + 1)) :
@@ -198,9 +203,9 @@ theorem exists_cell_of_mem_Icc (a b : ℝ) (hab : a < b) (n : ℕ) (hn : 0 < n) 
         ext; simp [Fin.val_last]; omega
       rw [hsucc, coe_p1Node_last, hxb]
   · set t : ℝ := ((x : ℝ) - a) / p1Step a b n
-    have ht_nonneg : 0 ≤ t := div_nonneg (sub_nonneg.mpr x.2.1) hh.le
+    have ht_nonneg : 0 ≤ t := div_nonneg (sub_nonneg.mpr x.property.1) hh.le
     have ht_lt : t < n := by
-      have hlt_b : (x : ℝ) < b := lt_of_le_of_ne x.2.2 hxb
+      have hlt_b : (x : ℝ) < b := lt_of_le_of_ne x.property.2 hxb
       rw [div_lt_iff₀ hh, p1Step_def, mul_div_cancel₀ _ hn'.ne']; linarith
     refine ⟨⟨⌊t⌋₊, (Nat.floor_lt ht_nonneg).mpr ht_lt⟩, ?_, ?_⟩
     · simp only [coe_p1Node, Fin.val_castSucc, ← p1Step_def]
@@ -349,15 +354,15 @@ theorem p1InterpCLM_eq_lineMap (a b : ℝ) (hab : a < b) (n : ℕ) (hn : 0 < n)
 
 /-- Uniform modulus of continuity of `v : C(Set.Icc a b, ℝ)` at scale `h : ℝ`. -/
 def uniformModulus {a b : ℝ} (v : C(Icc a b, ℝ)) (h : ℝ) : ℝ :=
-  sSup { r : ℝ | ∃ x y : Icc a b, |x.1 - y.1| ≤ h ∧ r = |v x - v y| }
+  sSup { r : ℝ | ∃ x y : Icc a b, |x.val - y.val| ≤ h ∧ r = |v x - v y| }
 
 /-- Definitional formula for `FiniteElement.uniformModulus`. -/
 theorem uniformModulus_def {a b : ℝ} (v : C(Icc a b, ℝ)) (h : ℝ) :
     uniformModulus v h =
-      sSup { r : ℝ | ∃ x y : Icc a b, |x.1 - y.1| ≤ h ∧ r = |v x - v y| } := rfl
+      sSup { r : ℝ | ∃ x y : Icc a b, |x.val - y.val| ≤ h ∧ r = |v x - v y| } := rfl
 
 private lemma bddAbove_uniformModulus_set {a b : ℝ} (v : C(Icc a b, ℝ)) (h : ℝ) :
-    BddAbove { r : ℝ | ∃ x y : Icc a b, |x.1 - y.1| ≤ h ∧ r = |v x - v y| } := by
+    BddAbove { r : ℝ | ∃ x y : Icc a b, |x.val - y.val| ≤ h ∧ r = |v x - v y| } := by
   refine ⟨2 * ‖v‖, ?_⟩
   rintro _ ⟨x, y, _, rfl⟩
   have hx : |v x| ≤ ‖v‖ := Real.norm_eq_abs (v x) ▸ ContinuousMap.norm_coe_le_norm v x
@@ -370,7 +375,7 @@ theorem uniformModulus_nonneg {a b : ℝ} (v : C(Icc a b, ℝ)) (h : ℝ) : 0 �
 
 /-- Pointwise difference bound `|v x - v y| ≤ uniformModulus v h` when `|x - y| ≤ h`. -/
 theorem abs_sub_le_uniformModulus {a b : ℝ} (v : C(Icc a b, ℝ)) {h : ℝ} {x y : Icc a b}
-    (hxy : |x.1 - y.1| ≤ h) : |v x - v y| ≤ uniformModulus v h :=
+    (hxy : |x.val - y.val| ≤ h) : |v x - v y| ≤ uniformModulus v h :=
   le_csSup (bddAbove_uniformModulus_set v h) ⟨x, y, hxy, rfl⟩
 
 /-- Vanishing of `uniformModulus v h` as `h → 0⁺` for any `v : C(Set.Icc a b, ℝ)`. -/
@@ -385,7 +390,7 @@ theorem tendsto_uniformModulus_zero {a b : ℝ} (v : C(Icc a b, ℝ)) :
   have hle : uniformModulus v h ≤ ε / 2 := by
     rw [uniformModulus_def]
     rcases Set.eq_empty_or_nonempty
-        { r : ℝ | ∃ x y : Icc a b, |x.1 - y.1| ≤ h ∧ r = |v x - v y| } with hemp | hne
+        { r : ℝ | ∃ x y : Icc a b, |x.val - y.val| ≤ h ∧ r = |v x - v y| } with hemp | hne
     · rw [hemp, Real.sSup_empty]; linarith
     · refine csSup_le hne fun _ ⟨x, y, hxy, hr⟩ ↦ hr ▸ ?_
       have hlt : dist x y < δ := by rw [Subtype.dist_eq, Real.dist_eq]; exact hxy.trans_lt hh.2
@@ -412,14 +417,14 @@ theorem norm_sub_p1InterpCLM_le_uniformModulus (a b : ℝ) (hab : a < b) (n : �
   have hh_pos : 0 < p1Step a b n := p1Step_pos hab hn
   set x₀ := p1Node a b hab n hn k.castSucc
   set x₁ := p1Node a b hab n hn k.succ
-  set θ : ℝ := (x.1 - x₀.1) / p1Step a b n
+  set θ : ℝ := (x.val - x₀.val) / p1Step a b n
   have hθ0 : 0 ≤ θ := div_nonneg (sub_nonneg.mpr hx1) hh_pos.le
   have h1θ0 : 0 ≤ 1 - θ := sub_nonneg.mpr ((div_le_one hh_pos).mpr (by linarith))
-  rw [ContinuousMap.sub_apply, p1InterpCLM_eq_lineMap a b hab n hn v k hx1 hx2,
+  rw [sub_apply, p1InterpCLM_eq_lineMap a b hab n hn v k hx1 hx2,
     AffineMap.lineMap_apply_module, smul_eq_mul, smul_eq_mul, Real.norm_eq_abs]
-  have hd0 : |x.1 - x₀.1| ≤ (b - a) / n := by
+  have hd0 : |x.val - x₀.val| ≤ (b - a) / n := by
     rw [abs_of_nonneg (sub_nonneg.mpr hx1), ← p1Step_def]; linarith
-  have hd1 : |x.1 - x₁.1| ≤ (b - a) / n := by
+  have hd1 : |x.val - x₁.val| ≤ (b - a) / n := by
     rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr hx2), ← p1Step_def]; linarith
   calc |v x - ((1 - θ) * v x₀ + θ * v x₁)|
       = |(1 - θ) * (v x - v x₀) + θ * (v x - v x₁)| := by ring_nf
@@ -534,21 +539,21 @@ theorem norm_sub_p1InterpCLM_le_sq (a b : ℝ) (hab : a < b) (n : ℕ) (hn : 0 <
     {v : ℝ → ℝ} (hvc : ContinuousOn v (Icc a b)) (hvd : DifferentiableOn ℝ v (Ioo a b))
     (hvd2 : DifferentiableOn ℝ (deriv v) (Ioo a b)) {M : ℝ} (hM : 0 ≤ M)
     (hbdd : ∀ x ∈ Ioo a b, |iteratedDeriv 2 v x| ≤ M) :
-    ‖(⟨fun x : Icc a b ↦ v x.1, hvc.comp_continuous continuous_subtype_val fun x ↦ x.2⟩ :
+    ‖(⟨fun x : Icc a b ↦ v x.val, hvc.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩ :
         C(Icc a b, ℝ)) -
       p1InterpCLM a b hab n hn
-        ⟨fun x : Icc a b ↦ v x.1, hvc.comp_continuous continuous_subtype_val fun x ↦ x.2⟩‖ ≤
+        ⟨fun x : Icc a b ↦ v x.val, hvc.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩‖ ≤
       ((b - a) / n) ^ 2 / 8 * M := by
   let vMap : C(Icc a b, ℝ) :=
-    ⟨fun x : Icc a b ↦ v x.1, hvc.comp_continuous continuous_subtype_val fun x ↦ x.2⟩
+    ⟨fun x : Icc a b ↦ v x.val, hvc.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩
   refine (ContinuousMap.norm_le _ (by positivity)).mpr fun x ↦ ?_
   obtain ⟨k, hx1, hx2⟩ := exists_cell_of_mem_Icc a b hab n hn x
   set c : ℝ := (p1Node a b hab n hn k.castSucc : ℝ)
   set d : ℝ := (p1Node a b hab n hn k.succ : ℝ)
   have hstep : d - c = p1Step a b n := coe_p1Node_succ_sub_castSucc a b hab n hn k
   have hcd : c < d := by linarith [p1Step_pos hab hn]
-  have hc_mem : c ∈ Icc a b := (p1Node a b hab n hn k.castSucc).2
-  have hd_mem : d ∈ Icc a b := (p1Node a b hab n hn k.succ).2
+  have hc_mem : c ∈ Icc a b := (p1Node a b hab n hn k.castSucc).property
+  have hd_mem : d ∈ Icc a b := (p1Node a b hab n hn k.succ).property
   have hsub_ioo : Ioo c d ⊆ Ioo a b := fun t ht ↦ ⟨hc_mem.1.trans_lt ht.1, ht.2.trans_le hd_mem.2⟩
   change ‖vMap x - p1InterpCLM a b hab n hn vMap x‖ ≤ ((b - a) / n) ^ 2 / 8 * M
   rw [p1InterpCLM_eq_lineMap a b hab n hn vMap k hx1 hx2, Real.norm_eq_abs]
@@ -565,12 +570,12 @@ theorem norm_sub_p1InterpCLM_le_sq (a b : ℝ) (hab : a < b) (n : ℕ) (hn : 0 <
 theorem norm_sub_p1InterpCLM_le_sq_of_contDiffOn (a b : ℝ) (hab : a < b) (n : ℕ) (hn : 0 < n)
     {v : ℝ → ℝ} (hv : ContDiffOn ℝ 2 v (Icc a b)) {M : ℝ} (hM : 0 ≤ M)
     (hbdd : ∀ x ∈ Ioo a b, |iteratedDeriv 2 v x| ≤ M) :
-    ‖(⟨fun x : Icc a b ↦ v x.1,
-          hv.continuousOn.comp_continuous continuous_subtype_val fun x ↦ x.2⟩ :
+    ‖(⟨fun x : Icc a b ↦ v x.val,
+          hv.continuousOn.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩ :
         C(Icc a b, ℝ)) -
       p1InterpCLM a b hab n hn
-        ⟨fun x : Icc a b ↦ v x.1,
-          hv.continuousOn.comp_continuous continuous_subtype_val fun x ↦ x.2⟩‖ ≤
+        ⟨fun x : Icc a b ↦ v x.val,
+          hv.continuousOn.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩‖ ≤
       ((b - a) / n) ^ 2 / 8 * M := by
   have hv_ioo : ContDiffOn ℝ 2 v (Ioo a b) := hv.mono Ioo_subset_Icc_self
   have hvd : DifferentiableOn ℝ v (Ioo a b) := by
@@ -702,7 +707,7 @@ theorem continuousToL2Icc_injective {a b : ℝ} (hab : a < b) :
   set d : ℝ := min b ((x₀ : ℝ) + δ / 2)
   have hc_lt_d : c < d := by
     simp only [c, d, lt_min_iff, max_lt_iff]
-    exact ⟨⟨hab, by linarith [x₀.2.2]⟩, ⟨by linarith [x₀.2.1], by linarith⟩⟩
+    exact ⟨⟨hab, by linarith [x₀.property.2]⟩, ⟨by linarith [x₀.property.1], by linarith⟩⟩
   have hcd_sub_icc : Ioo c d ⊆ Icc a b := fun t ht ↦
     ⟨(le_max_left _ _).trans ht.1.le, ht.2.le.trans (min_le_left _ _)⟩
   have hae0 : IccExtend hab.le w =ᵐ[volume.restrict (Icc a b)] (0 : ℝ → ℝ) :=
@@ -877,13 +882,14 @@ theorem norm_sub_p1OrthProjCLM_le_sq (a b : ℝ) (hab : a < b) (n : ℕ) (hn : 0
     (hvd2 : DifferentiableOn ℝ (deriv v) (Ioo a b)) {M : ℝ} (hM : 0 ≤ M)
     (hbdd : ∀ x ∈ Ioo a b, |iteratedDeriv 2 v x| ≤ M) :
     ‖continuousToL2Icc a b
-        ⟨fun x : Icc a b ↦ v x.1, hvc.comp_continuous continuous_subtype_val fun x ↦ x.2⟩ -
+        ⟨fun x : Icc a b ↦ v x.val, hvc.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩ -
       p1OrthProjCLM a b hab n hn
         (continuousToL2Icc a b
-          ⟨fun x : Icc a b ↦ v x.1, hvc.comp_continuous continuous_subtype_val fun x ↦ x.2⟩)‖ ≤
+          ⟨fun x : Icc a b ↦ v x.val, hvc.comp_continuous continuous_subtypeVal fun x ↦
+              x.property⟩)‖ ≤
       Real.sqrt (b - a) * (((b - a) / n) ^ 2 / 8 * M) := by
   let vMap : C(Icc a b, ℝ) :=
-    ⟨fun x : Icc a b ↦ v x.1, hvc.comp_continuous continuous_subtype_val fun x ↦ x.2⟩
+    ⟨fun x : Icc a b ↦ v x.val, hvc.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩
   calc ‖continuousToL2Icc a b vMap - p1OrthProjCLM a b hab n hn (continuousToL2Icc a b vMap)‖
       ≤ ‖continuousToL2Icc a b vMap - continuousToL2Icc a b (p1InterpCLM a b hab n hn vMap)‖ :=
         norm_sub_p1OrthProjCLM_le a b hab n hn _
@@ -901,15 +907,16 @@ theorem norm_sub_p1OrthProjCLM_le_sq_of_contDiffOn (a b : ℝ) (hab : a < b) (n 
     {v : ℝ → ℝ} (hv : ContDiffOn ℝ 2 v (Icc a b)) {M : ℝ} (hM : 0 ≤ M)
     (hbdd : ∀ x ∈ Ioo a b, |iteratedDeriv 2 v x| ≤ M) :
     ‖continuousToL2Icc a b
-        ⟨fun x : Icc a b ↦ v x.1,
-          hv.continuousOn.comp_continuous continuous_subtype_val fun x ↦ x.2⟩ -
+        ⟨fun x : Icc a b ↦ v x.val,
+          hv.continuousOn.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩ -
       p1OrthProjCLM a b hab n hn
         (continuousToL2Icc a b
-          ⟨fun x : Icc a b ↦ v x.1,
-            hv.continuousOn.comp_continuous continuous_subtype_val fun x ↦ x.2⟩)‖ ≤
+          ⟨fun x : Icc a b ↦ v x.val,
+            hv.continuousOn.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩)‖ ≤
       Real.sqrt (b - a) * (((b - a) / n) ^ 2 / 8 * M) := by
   let vMap : C(Icc a b, ℝ) :=
-    ⟨fun x : Icc a b ↦ v x.1, hv.continuousOn.comp_continuous continuous_subtype_val fun x ↦ x.2⟩
+    ⟨fun x : Icc a b ↦ v x.val, hv.continuousOn.comp_continuous continuous_subtypeVal fun x ↦
+        x.property⟩
   calc ‖continuousToL2Icc a b vMap - p1OrthProjCLM a b hab n hn (continuousToL2Icc a b vMap)‖
       ≤ ‖continuousToL2Icc a b vMap - continuousToL2Icc a b (p1InterpCLM a b hab n hn vMap)‖ :=
         norm_sub_p1OrthProjCLM_le a b hab n hn _
@@ -928,13 +935,13 @@ uniform `P₁` interpolation error equals `1 = h ^ 2 / 8 * 2`, attaining exact e
 `FiniteElement.norm_sub_p1InterpCLM_le_sq`. -/
 theorem norm_sub_p1InterpCLM_sq_sharp_witness :
     (∀ x ∈ Ioo (-1 : ℝ) 1, |iteratedDeriv 2 (fun t : ℝ ↦ t ^ 2) x| = 2) ∧
-      ‖(⟨fun x : Icc (-1 : ℝ) 1 ↦ (x : ℝ) ^ 2, continuous_subtype_val.pow 2⟩ :
+      ‖(⟨fun x : Icc (-1 : ℝ) 1 ↦ (x : ℝ) ^ 2, continuous_subtypeVal.pow 2⟩ :
           C(Icc (-1 : ℝ) 1, ℝ)) -
         p1InterpCLM (-1) 1 (by norm_num) 1 Nat.one_pos
-          ⟨fun x : Icc (-1 : ℝ) 1 ↦ (x : ℝ) ^ 2, continuous_subtype_val.pow 2⟩‖ = 1 ∧
+          ⟨fun x : Icc (-1 : ℝ) 1 ↦ (x : ℝ) ^ 2, continuous_subtypeVal.pow 2⟩‖ = 1 ∧
       (((1 : ℝ) - (-1)) / (1 : ℕ)) ^ 2 / 8 * 2 = 1 := by
   let hab : (-1 : ℝ) < 1 := by norm_num
-  let vMap : C(Icc (-1 : ℝ) 1, ℝ) := ⟨fun x ↦ (x : ℝ) ^ 2, continuous_subtype_val.pow 2⟩
+  let vMap : C(Icc (-1 : ℝ) 1, ℝ) := ⟨fun x ↦ (x : ℝ) ^ 2, continuous_subtypeVal.pow 2⟩
   have hderiv1 : deriv (fun t : ℝ ↦ t ^ 2) = fun t : ℝ ↦ 2 * t := by
     ext t; have h := (hasDerivAt_pow 2 t).deriv; rwa [Nat.cast_ofNat, pow_one] at h
   have hderiv2 : ∀ x : ℝ, iteratedDeriv 2 (fun t : ℝ ↦ t ^ 2) x = 2 := fun x ↦ by
@@ -955,7 +962,7 @@ theorem norm_sub_p1InterpCLM_sq_sharp_witness :
         h0, h1]
       simp [vMap, mid, p1Step_def]
     have hmid_err : ‖(vMap - p1InterpCLM (-1) 1 hab 1 Nat.one_pos vMap) mid‖ = 1 := by
-      rw [ContinuousMap.sub_apply, hmid_interp]; simp [vMap, mid]
+      rw [sub_apply, hmid_interp]; simp [vMap, mid]
     have hpt := ContinuousMap.norm_coe_le_norm
       (vMap - p1InterpCLM (-1) 1 hab 1 Nat.one_pos vMap) mid
     rwa [hmid_err] at hpt

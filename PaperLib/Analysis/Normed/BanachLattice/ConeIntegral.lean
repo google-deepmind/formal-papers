@@ -42,6 +42,9 @@ standard Lean axioms.
   Math. 7 (1955), 289–305 (`doi:10.4153/cjm-1955-032-1`).
 - H. Amann, *Fixed point equations and nonlinear eigenvalue problems in ordered Banach spaces*,
   SIAM Rev. 18 (1976), 620–709 (`doi:10.1137/1018114`).
+* Eduard Emelyanov, Nazife Erkursun-Ozcan, Svetlana Gorokhova, *Relatively uniformly continuous
+  semigroups on ordered vector spaces*, arXiv:2412.21074 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section

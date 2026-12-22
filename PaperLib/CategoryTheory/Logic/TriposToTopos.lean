@@ -2,10 +2,10 @@ module
 
 public import PaperLib.CategoryTheory.Logic.ElementaryTopos
 public import PaperLib.CategoryTheory.Logic.ImplicativeAlgebra
-public import Mathlib.CategoryTheory.Limits.Shapes.FiniteLimits
 
 import Mathlib.CategoryTheory.Adjunction.Limits
 import Mathlib.CategoryTheory.Limits.Constructions.LimitsOfProductsAndEqualizers
+import Mathlib.CategoryTheory.Limits.Shapes.FiniteLimits
 import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 
 /-!
@@ -42,9 +42,11 @@ the cartesian Hyland–Johnstone–Pitts tripos-to-topos category (`CategoryTheo
   Mathematical Structures in Computer Science 30(5), 458–510.
 - A. M. Pitts (2002), *Tripos theory in retrospect*, Mathematical Structures in Computer Science
   12(3), 265–279.
+* Samuele Maschio, *Implicative models of intuitionistic set theory*, arXiv:2301.11740 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 universe w w' v u
 
@@ -78,6 +80,7 @@ namespace SetTripos
 
 /-- The classical Boolean power-set tripos over `Type u`, with `Set X` fibers and generic
 predicate `{p : ULift.{u} Prop | p.down}`. -/
+@[expose]
 def powerSetTripos : SetTripos.{u, u} where
   toHyperdoctrine := Hyperdoctrine.powerSetHyperdoctrine.{u}
   hasFrobenius := Hyperdoctrine.hasFrobenius_powerSetHyperdoctrine.{u}
@@ -200,11 +203,11 @@ lemma le_subst_ex_of_witness (P : SetTripos.{w, u}) {Γ X Y : Type u}
 `{p : Γ × X // g p.1 = f p.2}`. -/
 lemma subst_ex_inf_le (P : SetTripos.{w, u}) {Γ X Y : Type u}
     (g : Γ → Y) (f : X → Y) (φ : P.fiber X) (ψ χ : P.fiber Γ)
-    (h : P.subst (fun p : {p : Γ × X // g p.1 = f p.2} ↦ p.1.2) φ ⊓
-        P.subst (fun p ↦ p.1.1) ψ ≤ P.subst (fun p ↦ p.1.1) χ) :
+    (h : P.subst (fun p : {p : Γ × X // g p.1 = f p.2} ↦ p.val.2) φ ⊓
+        P.subst (fun p ↦ p.val.1) ψ ≤ P.subst (fun p ↦ p.val.1) χ) :
     P.subst g (P.ex f φ) ⊓ ψ ≤ χ := by
-  rw [P.subst_ex_of_types (fun p : {p : Γ × X // g p.1 = f p.2} ↦ p.1.2)
-    (fun p ↦ p.1.1) f g (fun p ↦ p.2.symm)
+  rw [P.subst_ex_of_types (fun p : {p : Γ × X // g p.1 = f p.2} ↦ p.val.2)
+    (fun p ↦ p.val.1) f g (fun p ↦ p.property.symm)
     (fun h1 h2 ↦ Subtype.ext (Prod.ext h2 h1))
     (fun x y' hxy ↦ ⟨⟨(y', x), hxy.symm⟩, rfl, rfl⟩) φ,
     ← P.ex_inf_subst, P.ex_le_iff]
@@ -238,11 +241,13 @@ structure TriposIso (P : Hyperdoctrine.{w} (Type u)) (Q : Hyperdoctrine.{w'} (Ty
 namespace TriposIso
 
 /-- Identity tripos isomorphism `TriposIso P P`. -/
+@[expose]
 def refl (P : Hyperdoctrine.{w} (Type u)) : TriposIso P P where
   fiberIso _ := OrderIso.refl _
   reindex_natural _ _ := rfl
 
 /-- Inverse tripos isomorphism `TriposIso P Q → TriposIso Q P`. -/
+@[expose]
 def symm {P : Hyperdoctrine.{w} (Type u)} {Q : Hyperdoctrine.{w'} (Type u)}
     (e : TriposIso P Q) : TriposIso Q P where
   fiberIso X := (e.fiberIso X).symm
@@ -251,6 +256,7 @@ def symm {P : Hyperdoctrine.{w} (Type u)} {Q : Hyperdoctrine.{w'} (Type u)}
     rw [OrderIso.apply_symm_apply, e.reindex_natural, OrderIso.apply_symm_apply]
 
 /-- Composition of tripos isomorphisms. -/
+@[expose]
 def trans {P : Hyperdoctrine.{w} (Type u)} {Q : Hyperdoctrine.{w'} (Type u)}
     {R : Hyperdoctrine.{v} (Type u)}
     (e₁ : TriposIso P Q) (e₂ : TriposIso Q R) : TriposIso P R where
@@ -301,6 +307,7 @@ section ImplicativeTripos
 namespace ImplicativeAlgebra
 
 /-- The setoid on `X → A` induced by uniform implicative equivalence `A.equiv`. -/
+@[expose]
 def equivSetoid (A : ImplicativeAlgebra.{u}) (X : Type*) : Setoid (X → A) where
   r := A.equiv
   iseqv := A.equiv_equivalence
@@ -477,27 +484,28 @@ lemma quotient_mk_le_iff (A : ImplicativeAlgebra.{u}) {X : Type*} (φ ψ : X →
 /-- Galois adjunction characterization for fiberwise existential quantification in `A`. -/
 theorem entails_iExists_fib_iff (A : ImplicativeAlgebra.{u}) {X Y : Type u}
     (f : X → Y) (φ : X → A) (ψ : Y → A) :
-    A.entails (fun y ↦ A.iExists (fun p : {x : X // f x = y} ↦ φ p.1)) ψ ↔
+    A.entails (fun y ↦ A.iExists (fun p : {x : X // f x = y} ↦ φ p.val)) ψ ↔
       A.entails (fun x ↦ φ x) (fun x ↦ ψ (f x)) := by
   constructor
   · intro h
     let t : LTerm A := .lam (.lam (.app (.var 1) (.lam (.app (.var 0) (.var 1)))))
     have ht : t.IsPure := by simp [t]
     let env : ℕ → A := fun _ ↦ A.iComb
-    have hmem : (LTerm.app t (.const (⨅ y, A.imp (A.iExists (fun p : {x // f x = y} ↦ φ p.1))
+    have hmem : (LTerm.app t (.const (⨅ y, A.imp (A.iExists (fun p : {x // f x = y} ↦ φ p.val))
         (ψ y)))).eval A env ∈ A.separator :=
       LTerm.eval_mem_separator ⟨ht.paramsIn A.separator, h⟩ fun _ ↦ A.iComb_mem_separator
     refine A.separator_upper hmem (le_iInf fun x ↦ ?_)
-    have hr : (LTerm.const (⨅ y, A.imp (A.iExists (fun p : {x' // f x' = y} ↦ φ p.1)) (ψ y))).eval A
-        env ≤ A.imp (A.iExists (fun p : {x' // f x' = f x} ↦ φ p.1)) (ψ (f x)) :=
+    have hr : (LTerm.const (⨅ y, A.imp (A.iExists (fun p : {x' // f x' =
+        y} ↦ φ p.val)) (ψ y))).eval A
+        env ≤ A.imp (A.iExists (fun p : {x' // f x' = f x} ↦ φ p.val)) (ψ (f x)) :=
       iInf_le _ (f x)
     have hle : t.eval A env ≤
-        A.imp (A.imp (A.iExists (fun p : {x' // f x' = f x} ↦ φ p.1)) (ψ (f x)))
+        A.imp (A.imp (A.iExists (fun p : {x' // f x' = f x} ↦ φ p.val)) (ψ (f x)))
           (A.imp (φ x) (ψ (f x))) := by
       refine lam_rule fun r hr' ↦ lam_rule fun a ha ↦ ?_
       have hex : (LTerm.lam (.app (.var 0) ((LTerm.var 0).shift 0))).eval A
           (fun n ↦ Nat.casesOn n a (fun m ↦ Nat.casesOn m r env)) ≤
-          A.iExists (fun p : {x' // f x' = f x} ↦ φ p.1) :=
+          A.iExists (fun p : {x' // f x' = f x} ↦ φ p.val) :=
         existsIntro_rule (⟨x, rfl⟩ : {x' // f x' = f x}) ha
       exact app_rule hr' hex
     exact app_rule hle hr
@@ -513,20 +521,20 @@ theorem entails_iExists_fib_iff (A : ImplicativeAlgebra.{u}) {X Y : Type u}
         ⨅ x, A.imp (φ x) (ψ (f x)) := le_rfl
     have hle : t.eval A env ≤
         A.imp (⨅ x, A.imp (φ x) (ψ (f x)))
-          (A.imp (A.iExists (fun p : {x // f x = y} ↦ φ p.1)) (ψ y)) := by
+          (A.imp (A.iExists (fun p : {x // f x = y} ↦ φ p.val)) (ψ y)) := by
       refine lam_rule fun r hr' ↦ lam_rule fun e he ↦ ?_
       refine existsElim_rule he fun p a ha ↦ ?_
-      have hy : ψ (f p.1) = ψ y := congrArg ψ p.2
-      have hrp : r ≤ A.imp (φ p.1) (ψ y) := by
+      have hy : ψ (f p.val) = ψ y := congrArg ψ p.property
+      have hrp : r ≤ A.imp (φ p.val) (ψ y) := by
         rw [← hy]
-        exact hr'.trans (iInf_le _ p.1)
+        exact hr'.trans (iInf_le _ p.val)
       exact app_rule hrp ha
     exact app_rule hle hr
 
 /-- Galois adjunction characterization for fiberwise universal quantification in `A`. -/
 theorem entails_iForall_fib_iff (A : ImplicativeAlgebra.{u}) {X Y : Type u}
     (f : X → Y) (ψ : Y → A) (φ : X → A) :
-    A.entails ψ (fun y ↦ A.iForall (fun p : {x : X // f x = y} ↦ φ p.1)) ↔
+    A.entails ψ (fun y ↦ A.iForall (fun p : {x : X // f x = y} ↦ φ p.val)) ↔
       A.entails (fun x ↦ ψ (f x)) (fun x ↦ φ x) := by
   simp only [A.entails_def, A.iForall_def, A.imp_iInf]
   constructor
@@ -535,9 +543,9 @@ theorem entails_iForall_fib_iff (A : ImplicativeAlgebra.{u}) {X Y : Type u}
     exact (iInf_le _ (f x)).trans (iInf_le _ (⟨x, rfl⟩ : {x' : X // f x' = f x}))
   · intro h
     refine A.separator_upper h (le_iInf fun y ↦ le_iInf fun p ↦ ?_)
-    have hy : ψ (f p.1) = ψ y := congrArg ψ p.2
+    have hy : ψ (f p.val) = ψ y := congrArg ψ p.property
     rw [← hy]
-    exact iInf_le _ p.1
+    exact iInf_le _ p.val
 
 end ImplicativeAlgebra
 
@@ -547,6 +555,7 @@ namespace SetTripos
 induces a set-based tripos `implicativeTripos A : SetTripos.{u, u}` whose fiber over `X : Type u` is
 the Heyting quotient `_root_.Quotient (A.equivSetoid X)` and whose generic predicate is
 `_root_.Quotient.mk (A.equivSetoid A.carrier) id` on `A.carrier`. -/
+@[expose]
 def implicativeTripos (A : ImplicativeAlgebra.{u}) : SetTripos.{u, u} where
   fiber X := _root_.Quotient (A.equivSetoid X)
   reindex f :=
@@ -558,7 +567,7 @@ def implicativeTripos (A : ImplicativeAlgebra.{u}) : SetTripos.{u, u} where
   reindex_comp _ _ := _root_.Quotient.ind fun _ ↦ rfl
   existsQuant f :=
     _root_.Quotient.lift
-      (fun φ ↦ _root_.Quotient.mk _ (fun y ↦ A.iExists (fun p : {x // f x = y} ↦ φ p.1)))
+      (fun φ ↦ _root_.Quotient.mk _ (fun y ↦ A.iExists (fun p : {x // f x = y} ↦ φ p.val)))
       (fun φ₁ φ₂ h ↦ _root_.Quotient.sound
         ⟨(A.entails_iExists_fib_iff f φ₁ _).mpr
             (A.entails_trans h.1 ((A.entails_iExists_fib_iff f φ₂ _).mp (A.entails_refl _))),
@@ -568,7 +577,7 @@ def implicativeTripos (A : ImplicativeAlgebra.{u}) : SetTripos.{u, u} where
     A.entails_iExists_fib_iff f φ ψ
   forallQuant f :=
     _root_.Quotient.lift
-      (fun φ ↦ _root_.Quotient.mk _ (fun y ↦ A.iForall (fun p : {x // f x = y} ↦ φ p.1)))
+      (fun φ ↦ _root_.Quotient.mk _ (fun y ↦ A.iForall (fun p : {x // f x = y} ↦ φ p.val)))
       (fun φ₁ φ₂ h ↦ _root_.Quotient.sound
         ⟨(A.entails_iForall_fib_iff f _ φ₂).mpr
             (A.entails_trans ((A.entails_iForall_fib_iff f _ φ₁).mp (A.entails_refl _)) h.1),
@@ -585,17 +594,17 @@ def implicativeTripos (A : ImplicativeAlgebra.{u}) : SetTripos.{u, u} where
         simp only [A.iExists_def, le_iInf_iff]
         intro c
         refine (iInf_le _ c).trans (A.imp_antitone_left (le_iInf fun p ↦ ?_))
-        obtain ⟨w, hgw, hfw⟩ := ((Types.isPullback_iff g' f f' g).mp h).2.2 p.1 y' p.2
-        have hEq : φ (g' w) = φ p.1 := congrArg φ hgw
+        obtain ⟨w, hgw, hfw⟩ := ((Types.isPullback_iff g' f f' g).mp h).2.2 p.val y' p.property
+        have hEq : φ (g' w) = φ p.val := congrArg φ hgw
         rw [← hEq]
-        exact iInf_le (fun q : {w : W // f' w = y'} ↦ A.imp (φ (g' q.1)) c) ⟨w, hfw⟩)
+        exact iInf_le (fun q : {w : W // f' w = y'} ↦ A.imp (φ (g' q.val)) c) ⟨w, hfw⟩)
       (A.entails_of_le fun y' ↦ by
         simp only [A.iExists_def, le_iInf_iff]
         intro c
         refine (iInf_le _ c).trans (A.imp_antitone_left (le_iInf fun q ↦ ?_))
-        have hComm : f (g' q.1) = g y' :=
-          (ConcreteCategory.congr_hom h.w q.1).trans (congrArg g q.2)
-        exact iInf_le (fun p : {x : X // f x = g y'} ↦ A.imp (φ p.1) c) ⟨g' q.1, hComm⟩)⟩
+        have hComm : f (g' q.val) = g y' :=
+          (ConcreteCategory.congr_hom h.w q.val).trans (congrArg g q.property)
+        exact iInf_le (fun p : {x : X // f x = g y'} ↦ A.imp (φ p.val) c) ⟨g' q.val, hComm⟩)⟩
   genericCarrier := A.carrier
   genericPred := _root_.Quotient.mk (A.equivSetoid A.carrier) id
   classifies := _root_.Quotient.ind fun φ ↦ ⟨φ, rfl⟩
@@ -650,6 +659,7 @@ namespace TriposSet
 variable {P : SetTripos.{w, u}}
 
 /-- Diagonal existence predicate `E_X(x) := (x ~_X x)` in `P.fiber X.carrier`. -/
+@[expose]
 def eqDiag (X : TriposSet P) : P.fiber X.carrier :=
   P.subst (fun x ↦ (x, x)) X.rel
 
@@ -779,18 +789,19 @@ lemma subst_ex_of_total {X Y : TriposSet P} (F : FunctionalRel X Y) {Γ : Type u
     _ ≤ χ := by
         refine P.subst_ex_inf_le x _root_.Prod.fst F.rel ψ χ ?_
         let k : {p : Γ × X.carrier × Y.carrier // x p.1 = p.2.1} → Γ × Y.carrier :=
-          fun q ↦ (q.1.1, q.1.2.2)
-        have hF : P.subst (fun q : {p : Γ × X.carrier × Y.carrier // x p.1 = p.2.1} ↦ q.1.2) F.rel =
+          fun q ↦ (q.val.1, q.val.2.2)
+        have hF : P.subst (fun q : {p : Γ × X.carrier × Y.carrier // x p.1 =
+            p.2.1} ↦ q.val.2) F.rel =
             P.subst k (P.subst (fun p : Γ × Y.carrier ↦ (x p.1, p.2)) F.rel) := by
           rw [← P.subst_comp]
-          have hf : (fun q : {p : Γ × X.carrier × Y.carrier // x p.1 = p.2.1} ↦ q.1.2) =
+          have hf : (fun q : {p : Γ × X.carrier × Y.carrier // x p.1 = p.2.1} ↦ q.val.2) =
               (fun p : Γ × Y.carrier ↦ (x p.1, p.2)) ∘ k := by
-            funext q; exact Prod.ext q.2.symm rfl
+            funext q; exact Prod.ext q.property.symm rfl
           rw [hf]
-        have hψ : P.subst (fun q : {p : Γ × X.carrier × Y.carrier // x p.1 = p.2.1} ↦ q.1.1) ψ =
+        have hψ : P.subst (fun q : {p : Γ × X.carrier × Y.carrier // x p.1 = p.2.1} ↦ q.val.1) ψ =
             P.subst k (P.subst _root_.Prod.fst ψ) := by
           rw [← P.subst_comp]
-        have hχ : P.subst (fun q : {p : Γ × X.carrier × Y.carrier // x p.1 = p.2.1} ↦ q.1.1) χ =
+        have hχ : P.subst (fun q : {p : Γ × X.carrier × Y.carrier // x p.1 = p.2.1} ↦ q.val.1) χ =
             P.subst k (P.subst _root_.Prod.fst χ) := by
           rw [← P.subst_comp]
         rw [hF, hψ, hχ, ← P.subst_inf]
@@ -834,6 +845,7 @@ theorem eq_of_le {X Y : TriposSet P} {F G : FunctionalRel X Y} (h : F.rel ≤ G.
     _ = P.subst _root_.Prod.fst F.rel := rfl
 
 /-- Identity functional relation on `X : TriposSet P`. -/
+@[expose]
 def id (X : TriposSet P) : FunctionalRel X X where
   rel := X.rel
   strict := by
@@ -852,6 +864,7 @@ def id (X : TriposSet P) : FunctionalRel X X where
 
 /-- Relational composition `F ; G` of functional relations `F : FunctionalRel X Y` and
 `G : FunctionalRel Y Z`. -/
+@[expose]
 def comp {X Y Z : TriposSet P} (F : FunctionalRel X Y) (G : FunctionalRel Y Z) :
     FunctionalRel X Z where
   rel :=
@@ -888,29 +901,29 @@ def comp {X Y Z : TriposSet P} (F : FunctionalRel X Y) (G : FunctionalRel Y Z) :
     let Q := {p : (X.carrier × X.carrier × Z.carrier × Z.carrier) ×
       (X.carrier × Y.carrier × Z.carrier) // (p.1.2.1, p.1.2.2.1) = (p.2.1, p.2.2.2)}
     refine P.le_subst_ex_of_witness
-      (fun q : Q ↦ (q.1.1.1, q.1.1.2.2.2))
-      π (fun q : Q ↦ (q.1.1.1, q.1.2.2.1, q.1.1.2.2.2)) rfl ?_
+      (fun q : Q ↦ (q.val.1.1, q.val.1.2.2.2))
+      π (fun q : Q ↦ (q.val.1.1, q.val.2.2.1, q.val.1.2.2.2)) rfl ?_
     simp only [body, P.subst_inf, ← P.subst_comp, Function.comp_def]
     refine le_inf ?_ ?_
-    · have hf : P.subst (fun q : Q ↦ (q.1.1.2.1, q.1.2.2.1)) F.rel =
-          P.subst (fun q : Q ↦ (q.1.2.1, q.1.2.2.1)) F.rel := by
-        congr 2; funext q; exact Prod.ext (Prod.ext_iff.mp q.2).1 rfl
+    · have hf : P.subst (fun q : Q ↦ (q.val.1.2.1, q.val.2.2.1)) F.rel =
+          P.subst (fun q : Q ↦ (q.val.2.1, q.val.2.2.1)) F.rel := by
+        congr 2; funext q; exact Prod.ext (Prod.ext_iff.mp q.property).1 rfl
       refine le_trans ?_
-        (F.subst_relExt (fun q : Q ↦ q.1.1.1) (fun q : Q ↦ q.1.1.2.1)
-          (fun q : Q ↦ q.1.2.2.1) (fun q : Q ↦ q.1.2.2.1))
+        (F.subst_relExt (fun q : Q ↦ q.val.1.1) (fun q : Q ↦ q.val.1.2.1)
+          (fun q : Q ↦ q.val.2.2.1) (fun q : Q ↦ q.val.2.2.1))
       refine le_inf (le_inf (inf_le_right.trans inf_le_left) ?_) ?_
       · rw [hf]; exact inf_le_left.trans inf_le_left
       · exact (inf_le_left.trans inf_le_left).trans
-          (F.subst_strict_rel_right (fun q : Q ↦ q.1.2.1) (fun q : Q ↦ q.1.2.2.1))
-    · have hg : P.subst (fun q : Q ↦ (q.1.2.2.1, q.1.1.2.2.1)) G.rel =
-          P.subst (fun q : Q ↦ (q.1.2.2.1, q.1.2.2.2)) G.rel := by
-        congr 2; funext q; exact Prod.ext rfl (Prod.ext_iff.mp q.2).2
+          (F.subst_strict_rel_right (fun q : Q ↦ q.val.2.1) (fun q : Q ↦ q.val.2.2.1))
+    · have hg : P.subst (fun q : Q ↦ (q.val.2.2.1, q.val.1.2.2.1)) G.rel =
+          P.subst (fun q : Q ↦ (q.val.2.2.1, q.val.2.2.2)) G.rel := by
+        congr 2; funext q; exact Prod.ext rfl (Prod.ext_iff.mp q.property).2
       refine le_trans ?_
-        (G.subst_relExt (fun q : Q ↦ q.1.2.2.1) (fun q : Q ↦ q.1.2.2.1)
-          (fun q : Q ↦ q.1.1.2.2.1) (fun q : Q ↦ q.1.1.2.2.2))
+        (G.subst_relExt (fun q : Q ↦ q.val.2.2.1) (fun q : Q ↦ q.val.2.2.1)
+          (fun q : Q ↦ q.val.1.2.2.1) (fun q : Q ↦ q.val.1.2.2.2))
       refine le_inf (le_inf ?_ ?_) (inf_le_right.trans inf_le_right)
       · exact (inf_le_left.trans inf_le_right).trans
-          (G.subst_strict_rel_left (fun q : Q ↦ q.1.2.2.1) (fun q : Q ↦ q.1.2.2.2))
+          (G.subst_strict_rel_left (fun q : Q ↦ q.val.2.2.1) (fun q : Q ↦ q.val.2.2.2))
       · rw [hg]; exact inf_le_left.trans inf_le_right
   singleValued := by
     let body : P.fiber (X.carrier × Y.carrier × Z.carrier) :=
@@ -925,40 +938,40 @@ def comp {X Y Z : TriposSet P} (F : FunctionalRel X Y) (G : FunctionalRel Y Z) :
     let Q₁ := {p : (X.carrier × Z.carrier × Z.carrier) ×
       (X.carrier × Y.carrier × Z.carrier) // (p.1.1, p.1.2.1) = (p.2.1, p.2.2.2)}
     let Q := {r : Q₁ × (X.carrier × Y.carrier × Z.carrier) //
-      (r.1.1.1.1, r.1.1.1.2.2) = (r.2.1, r.2.2.2)}
-    have hx : ∀ q : Q, q.1.1.1.2.1 = q.1.2.1 := fun q ↦
-      (Prod.ext_iff.mp q.1.1.2).1.symm.trans (Prod.ext_iff.mp q.2).1
-    have hf1 : P.subst (fun q : Q ↦ (q.1.2.1, q.1.1.1.2.2.1)) F.rel =
-        P.subst (fun q : Q ↦ (q.1.1.1.2.1, q.1.1.1.2.2.1)) F.rel := by
+      (r.1.val.1.1, r.1.val.1.2.2) = (r.2.1, r.2.2.2)}
+    have hx : ∀ q : Q, q.val.1.val.2.1 = q.val.2.1 := fun q ↦
+      (Prod.ext_iff.mp q.val.1.property).1.symm.trans (Prod.ext_iff.mp q.property).1
+    have hf1 : P.subst (fun q : Q ↦ (q.val.2.1, q.val.1.val.2.2.1)) F.rel =
+        P.subst (fun q : Q ↦ (q.val.1.val.2.1, q.val.1.val.2.2.1)) F.rel := by
       congr 2; funext q; exact Prod.ext (hx q).symm rfl
-    have hY : P.subst (fun q : Q ↦ (q.1.2.1, q.1.2.2.1)) F.rel ⊓
-        P.subst (fun q : Q ↦ (q.1.1.1.2.1, q.1.1.1.2.2.1)) F.rel ≤
-        P.subst (fun q : Q ↦ (q.1.2.2.1, q.1.1.1.2.2.1)) Y.rel := by
+    have hY : P.subst (fun q : Q ↦ (q.val.2.1, q.val.2.2.1)) F.rel ⊓
+        P.subst (fun q : Q ↦ (q.val.1.val.2.1, q.val.1.val.2.2.1)) F.rel ≤
+        P.subst (fun q : Q ↦ (q.val.2.2.1, q.val.1.val.2.2.1)) Y.rel := by
       rw [← hf1]
-      exact F.subst_singleValued (fun q : Q ↦ q.1.2.1) (fun q : Q ↦ q.1.2.2.1)
-        (fun q : Q ↦ q.1.1.1.2.2.1)
-    have hG2 : (P.subst (fun q : Q ↦ (q.1.2.1, q.1.2.2.1)) F.rel ⊓
-          P.subst (fun q : Q ↦ (q.1.1.1.2.1, q.1.1.1.2.2.1)) F.rel) ⊓
-        P.subst (fun q : Q ↦ (q.1.1.1.2.2.1, q.1.1.1.2.2.2)) G.rel ≤
-        P.subst (fun q : Q ↦ (q.1.2.2.1, q.1.1.1.2.2.2)) G.rel := by
+      exact F.subst_singleValued (fun q : Q ↦ q.val.2.1) (fun q : Q ↦ q.val.2.2.1)
+        (fun q : Q ↦ q.val.1.val.2.2.1)
+    have hG2 : (P.subst (fun q : Q ↦ (q.val.2.1, q.val.2.2.1)) F.rel ⊓
+          P.subst (fun q : Q ↦ (q.val.1.val.2.1, q.val.1.val.2.2.1)) F.rel) ⊓
+        P.subst (fun q : Q ↦ (q.val.1.val.2.2.1, q.val.1.val.2.2.2)) G.rel ≤
+        P.subst (fun q : Q ↦ (q.val.2.2.1, q.val.1.val.2.2.2)) G.rel := by
       refine le_trans ?_
-        (G.subst_relExt (fun q : Q ↦ q.1.2.2.1) (fun q : Q ↦ q.1.1.1.2.2.1)
-          (fun q : Q ↦ q.1.1.1.2.2.2) (fun q : Q ↦ q.1.1.1.2.2.2))
+        (G.subst_relExt (fun q : Q ↦ q.val.2.2.1) (fun q : Q ↦ q.val.1.val.2.2.1)
+          (fun q : Q ↦ q.val.1.val.2.2.2) (fun q : Q ↦ q.val.1.val.2.2.2))
       refine le_inf (le_inf (inf_le_left.trans hY) inf_le_right) ?_
       exact inf_le_right.trans
-        (G.subst_strict_rel_right (fun q : Q ↦ q.1.1.1.2.2.1) (fun q : Q ↦ q.1.1.1.2.2.2))
-    have hZ : P.subst (fun q : Q ↦ (q.1.2.2.2, q.1.1.1.2.2.2)) Z.rel ≤
-        P.subst (fun q : Q ↦ (q.1.1.1.1.2.1, q.1.1.1.1.2.2)) Z.rel := by
-      have heq : P.subst (fun q : Q ↦ (q.1.2.2.2, q.1.1.1.2.2.2)) Z.rel =
-          P.subst (fun q : Q ↦ (q.1.1.1.1.2.2, q.1.1.1.1.2.1)) Z.rel := by
+        (G.subst_strict_rel_right (fun q : Q ↦ q.val.1.val.2.2.1) (fun q : Q ↦ q.val.1.val.2.2.2))
+    have hZ : P.subst (fun q : Q ↦ (q.val.2.2.2, q.val.1.val.2.2.2)) Z.rel ≤
+        P.subst (fun q : Q ↦ (q.val.1.val.1.2.1, q.val.1.val.1.2.2)) Z.rel := by
+      have heq : P.subst (fun q : Q ↦ (q.val.2.2.2, q.val.1.val.2.2.2)) Z.rel =
+          P.subst (fun q : Q ↦ (q.val.1.val.1.2.2, q.val.1.val.1.2.1)) Z.rel := by
         congr 2; funext q
-        exact Prod.ext (Prod.ext_iff.mp q.2).2.symm (Prod.ext_iff.mp q.1.1.2).2.symm
+        exact Prod.ext (Prod.ext_iff.mp q.property).2.symm (Prod.ext_iff.mp q.val.1.property).2.symm
       rw [heq]
       exact Z.subst_swap_rel _ _
     refine le_trans ?_ hZ
     refine le_trans ?_
-      (G.subst_singleValued (fun q : Q ↦ q.1.2.2.1) (fun q : Q ↦ q.1.2.2.2)
-        (fun q : Q ↦ q.1.1.1.2.2.2))
+      (G.subst_singleValued (fun q : Q ↦ q.val.2.2.1) (fun q : Q ↦ q.val.2.2.2)
+        (fun q : Q ↦ q.val.1.val.2.2.2))
     refine le_inf (inf_le_left.trans inf_le_right) ?_
     exact (le_inf (le_inf (inf_le_left.trans inf_le_left) (inf_le_right.trans inf_le_left))
       (inf_le_right.trans inf_le_right)).trans hG2
@@ -1038,22 +1051,22 @@ lemma comp_assoc_eq {X Y Z W : TriposSet P}
   let Q := {p : (X.carrier × Z.carrier × W.carrier) ×
     (X.carrier × Y.carrier × Z.carrier) // (p.1.1, p.1.2.1) = (p.2.1, p.2.2.2)}
   refine P.le_subst_ex_of_witness
-    (fun q : Q ↦ (q.1.1.1, q.1.1.2.2))
+    (fun q : Q ↦ (q.val.1.1, q.val.1.2.2))
     (fun t : X.carrier × Y.carrier × W.carrier ↦ (t.1, t.2.2))
-    (fun q : Q ↦ (q.1.1.1, q.1.2.2.1, q.1.1.2.2)) rfl ?_
+    (fun q : Q ↦ (q.val.1.1, q.val.2.2.1, q.val.1.2.2)) rfl ?_
   simp only [bodyFG, P.subst_inf, ← P.subst_comp, Function.comp_def]
-  have hF : P.subst (fun q : Q ↦ (q.1.2.1, q.1.2.2.1)) F.rel =
-      P.subst (fun q : Q ↦ (q.1.1.1, q.1.2.2.1)) F.rel := by
-    congr 2; funext q; exact Prod.ext (Prod.ext_iff.mp q.2).1.symm rfl
+  have hF : P.subst (fun q : Q ↦ (q.val.2.1, q.val.2.2.1)) F.rel =
+      P.subst (fun q : Q ↦ (q.val.1.1, q.val.2.2.1)) F.rel := by
+    congr 2; funext q; exact Prod.ext (Prod.ext_iff.mp q.property).1.symm rfl
   refine le_inf (hF ▸ (inf_le_left.trans inf_le_left)) ?_
   refine P.le_subst_ex_of_witness
-    (fun q : Q ↦ (q.1.2.2.1, q.1.1.2.2))
+    (fun q : Q ↦ (q.val.2.2.1, q.val.1.2.2))
     (fun t : Y.carrier × Z.carrier × W.carrier ↦ (t.1, t.2.2))
-    (fun q : Q ↦ (q.1.2.2.1, q.1.1.2.1, q.1.1.2.2)) rfl ?_
+    (fun q : Q ↦ (q.val.2.2.1, q.val.1.2.1, q.val.1.2.2)) rfl ?_
   simp only [P.subst_inf, ← P.subst_comp, Function.comp_def]
-  have hG : P.subst (fun q : Q ↦ (q.1.2.2.1, q.1.1.2.1)) G.rel =
-      P.subst (fun q : Q ↦ (q.1.2.2.1, q.1.2.2.2)) G.rel := by
-    congr 2; funext q; exact Prod.ext rfl (Prod.ext_iff.mp q.2).2
+  have hG : P.subst (fun q : Q ↦ (q.val.2.2.1, q.val.1.2.1)) G.rel =
+      P.subst (fun q : Q ↦ (q.val.2.2.1, q.val.2.2.2)) G.rel := by
+    congr 2; funext q; exact Prod.ext rfl (Prod.ext_iff.mp q.property).2
   rw [hG]
   exact le_inf (inf_le_left.trans inf_le_right) inf_le_right
 
@@ -1061,6 +1074,7 @@ end FunctionalRel
 
 /-- Setoid of mutually entailing functional relations `X ⟶ Y` (which collapses to strict equality
 by `FunctionalRel.eq_of_le`). -/
+@[expose]
 def functionalRelSetoid (X Y : TriposSet P) : Setoid (FunctionalRel X Y) where
   r F G := F.rel ≤ G.rel ∧ G.rel ≤ F.rel
   iseqv :=
@@ -1093,7 +1107,7 @@ instance instCategory : Category.{w} (TriposSet P) where
     congrArg (_root_.Quotient.mk _) (FunctionalRel.comp_assoc_eq F G H)
 
 /-- Terminal object `1 = (PUnit, ⊤)` in `TriposSet P`. -/
-@[reducible]
+@[expose, reducible]
 def terminalObj (P : SetTripos.{w, u}) : TriposSet P where
   carrier := PUnit.{u + 1}
   rel := ⊤
@@ -1101,6 +1115,7 @@ def terminalObj (P : SetTripos.{w, u}) : TriposSet P where
   trans := by rw [P.subst_top]; exact le_top
 
 /-- Canonical functional relation `X ⟶ terminalObj P`. -/
+@[expose]
 def terminalFrom (X : TriposSet P) : FunctionalRel X (terminalObj P) where
   rel := P.subst _root_.Prod.fst X.eqDiag
   strict := by
@@ -1120,6 +1135,7 @@ def terminalFrom (X : TriposSet P) : FunctionalRel X (terminalObj P) where
       (by rw [← P.subst_comp, P.subst_id])
 
 /-- `terminalObj P` is terminal in `TriposSet P`. -/
+@[expose]
 def isTerminalTerminalObj (P : SetTripos.{w, u}) : IsTerminal (terminalObj P) :=
   IsTerminal.ofUnique (h := fun X ↦
     { default := _root_.Quotient.mk _ (terminalFrom X)
@@ -1130,7 +1146,7 @@ instance instHasTerminal : HasTerminal (TriposSet P) :=
   (isTerminalTerminalObj P).hasTerminal
 
 /-- Binary product `(X × Y, ~_X ⊓ ~_Y)` in `TriposSet P`. -/
-@[reducible]
+@[expose, reducible]
 def prodObj (X Y : TriposSet P) : TriposSet P where
   carrier := X.carrier × Y.carrier
   rel :=
@@ -1150,6 +1166,7 @@ def prodObj (X Y : TriposSet P) : TriposSet P where
         (Y.subst_trans_rel (fun t : T ↦ t.1.2) (fun t : T ↦ t.2.1.2) (fun t : T ↦ t.2.2.2))
 
 /-- First projection functional relation `prodObj X Y ⟶ X`. -/
+@[expose]
 def prodFst (X Y : TriposSet P) : FunctionalRel (prodObj X Y) X where
   rel :=
     P.subst (fun p : (prodObj X Y).carrier × X.carrier ↦ (p.1.1, p.2)) X.rel ⊓
@@ -1193,6 +1210,7 @@ def prodFst (X Y : TriposSet P) : FunctionalRel (prodObj X Y) X where
       (by simp only [P.subst_inf, ← P.subst_comp, Function.comp_def]; exact le_rfl)
 
 /-- Second projection functional relation `prodObj X Y ⟶ Y`. -/
+@[expose]
 def prodSnd (X Y : TriposSet P) : FunctionalRel (prodObj X Y) Y where
   rel :=
     P.subst (fun p : (prodObj X Y).carrier × Y.carrier ↦ p.1.1) X.eqDiag ⊓
@@ -1236,6 +1254,7 @@ def prodSnd (X Y : TriposSet P) : FunctionalRel (prodObj X Y) Y where
       (by simp only [P.subst_inf, ← P.subst_comp, Function.comp_def]; exact le_rfl)
 
 /-- Pairing functional relation `Z ⟶ prodObj X Y`. -/
+@[expose]
 def prodLift {Z X Y : TriposSet P} (F : FunctionalRel Z X) (G : FunctionalRel Z Y) :
     FunctionalRel Z (prodObj X Y) where
   rel :=
@@ -1353,6 +1372,7 @@ lemma eq_prodLift_of_comp {Z X Y : TriposSet P} (H : FunctionalRel Z (prodObj X 
     exact le_inf (by rw [P.subst_id]) hr
 
 /-- `prodObj X Y` with `prodFst X Y` and `prodSnd X Y` is a binary product in `TriposSet P`. -/
+@[expose]
 def isLimitProdObj (X Y : TriposSet P) :
     IsLimit (BinaryFan.mk (P := prodObj X Y) (X := X) (Y := Y)
       (_root_.Quotient.mk (functionalRelSetoid (prodObj X Y) X) (prodFst X Y))
@@ -1434,6 +1454,7 @@ end TriposSet
 
 /-- Transport a `TriposSet P` along a tripos isomorphism `e : TriposIso P.toHyperdoctrine
 Q.toHyperdoctrine`. -/
+@[expose]
 def TriposIso.mapTriposSet {P : SetTripos.{w, u}} {Q : SetTripos.{w', u}}
     (e : TriposIso P.toHyperdoctrine Q.toHyperdoctrine) (X : TriposSet P) : TriposSet Q where
   carrier := X.carrier

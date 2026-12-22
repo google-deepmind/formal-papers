@@ -42,6 +42,11 @@ show that Nikulin's anisotropic module `q_2^{(5)}(5)` defines an element of exac
   `gaussSignHom_wittClass_oddCyclic_five_two`, `wittClass_oddCyclic_five_two_ne_zero`,
   `addOrderOf_wittClass_oddCyclic_five_two`, `ker_gaussSignHom_ne_bot`: surjective modulo-`8`
   Gauss-sign homomorphism and sharp order-`8` and order-`2` kernel witnesses.
+
+## References
+
+* Shaul Zemel, *Integral Bases and Invariant Vectors for Weil Representations*, arXiv:2106.03247
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -56,16 +61,16 @@ section WittGroup
 
 /-- The Witt equivalence setoid on `{ A : FiniteQuadraticModule.{0} // A.IsNondegenerate }`. -/
 @[expose] def wittSetoid : Setoid { A : FiniteQuadraticModule.{0} // A.IsNondegenerate } where
-  r X Y := WittEquiv X.1 Y.1
+  r X Y := WittEquiv X.val Y.val
   iseqv :=
-    { refl := fun X ↦ X.2.wittEquiv_refl
+    { refl := fun X ↦ X.property.wittEquiv_refl
       symm := fun h ↦ wittEquiv_symm h
-      trans := fun {X Y Z} hXY hYZ ↦ X.2.wittEquiv_trans Y.2 Z.2 hXY hYZ }
+      trans := fun {X Y Z} hXY hYZ ↦ X.property.wittEquiv_trans Y.property Z.property hXY hYZ }
 
 /-- Equivalence relation of `wittSetoid` unfolded to `WittEquiv`. -/
 @[simp]
 theorem wittSetoid_rel_iff (X Y : { A : FiniteQuadraticModule.{0} // A.IsNondegenerate }) :
-    wittSetoid X Y ↔ WittEquiv X.1 Y.1 := Iff.rfl
+    wittSetoid X Y ↔ WittEquiv X.val Y.val := Iff.rfl
 
 /-- **The Witt group** of nondegenerate finite quadratic modules, defined as the quotient of
 `{ A : FiniteQuadraticModule.{0} // A.IsNondegenerate }` by `WittEquiv`. -/
@@ -80,14 +85,15 @@ instance instZeroWittGroup : Zero WittGroup where
 noncomputable instance instNegWittGroup : Neg WittGroup where
   neg := Quotient.lift
     (fun X : { A : FiniteQuadraticModule.{0} // A.IsNondegenerate } ↦
-      Quotient.mk wittSetoid ⟨X.1.neg, X.1.isNondegenerate_neg.mpr X.2⟩)
-    fun X Y (h : WittEquiv X.1 Y.1) ↦ Quotient.sound ((wittEquiv_neg_iff X.1 Y.1).mpr h)
+      Quotient.mk wittSetoid ⟨X.val.neg, X.val.isNondegenerate_neg.mpr X.property⟩)
+    fun X Y (h : WittEquiv X.val Y.val) ↦ Quotient.sound ((wittEquiv_neg_iff X.val Y.val).mpr h)
 
 /-- Addition `[A] + [B] := [A.prod B]` on `WittGroup`. -/
 noncomputable instance instAddWittGroup : Add WittGroup where
   add := Quotient.lift₂
     (fun (X Y : { A : FiniteQuadraticModule.{0} // A.IsNondegenerate }) ↦
-      Quotient.mk wittSetoid ⟨X.1.prod Y.1, (X.1.isNondegenerate_prod Y.1).mpr ⟨X.2, Y.2⟩⟩)
+      Quotient.mk wittSetoid
+        ⟨X.val.prod Y.val, (X.val.isNondegenerate_prod Y.val).mpr ⟨X.property, Y.property⟩⟩)
     fun _ _ _ _ (hX : WittEquiv _ _) (hY : WittEquiv _ _) ↦ Quotient.sound (hX.prod hY)
 
 /-- Abelian group structure on `WittGroup` induced by orthogonal sums and form negation. -/
@@ -95,22 +101,22 @@ noncomputable instance instAddCommGroupWittGroup : AddCommGroup WittGroup where
   nsmul := nsmulRec
   zsmul := zsmulRec
   add_assoc x y z := Quotient.inductionOn₃ x y z fun X Y Z ↦
-    Quotient.sound (X.2.wittEquiv_prod_assoc Y.2 Z.2)
+    Quotient.sound (X.property.wittEquiv_prod_assoc Y.property Z.property)
   zero_add x := Quotient.inductionOn x fun X ↦ Quotient.sound <|
-    Isometry.wittEquiv (prodSubsingletonLeftIsometry zero X.1)
-      ((zero.isNondegenerate_prod X.1).mpr ⟨isNondegenerate_zero, X.2⟩)
+    Isometry.wittEquiv (prodSubsingletonLeftIsometry zero X.val)
+      ((zero.isNondegenerate_prod X.val).mpr ⟨isNondegenerate_zero, X.property⟩)
   add_zero x := Quotient.inductionOn x fun X ↦ Quotient.sound <|
-    Isometry.wittEquiv (prodSubsingletonRightIsometry X.1 zero)
-      ((X.1.isNondegenerate_prod zero).mpr ⟨X.2, isNondegenerate_zero⟩)
+    Isometry.wittEquiv (prodSubsingletonRightIsometry X.val zero)
+      ((X.val.isNondegenerate_prod zero).mpr ⟨X.property, isNondegenerate_zero⟩)
   neg_add_cancel x := Quotient.inductionOn x fun X ↦ Quotient.sound <| by
-    change WittEquiv (X.1.neg.prod X.1) zero
+    change WittEquiv (X.val.neg.prod X.val) zero
     rw [wittEquiv_zero_iff]
-    have hmet : (X.1.neg.prod X.1.neg.neg).IsMetabolic :=
-      (X.1.isNondegenerate_neg.mpr X.2).isMetabolic_prod_neg
+    have hmet : (X.val.neg.prod X.val.neg.neg).IsMetabolic :=
+      (X.val.isNondegenerate_neg.mpr X.property).isMetabolic_prod_neg
     rwa [neg_neg] at hmet
   add_comm x y := Quotient.inductionOn₂ x y fun X Y ↦ Quotient.sound <|
-    Isometry.wittEquiv (QuadraticMap.IsometryEquiv.prodComm X.1.quadratic Y.1.quadratic)
-      ((X.1.isNondegenerate_prod Y.1).mpr ⟨X.2, Y.2⟩)
+    Isometry.wittEquiv (QuadraticMap.IsometryEquiv.prodComm X.val.quadratic Y.val.quadratic)
+      ((X.val.isNondegenerate_prod Y.val).mpr ⟨X.property, Y.property⟩)
 
 /-- The Witt class `[A] ∈ WittGroup` of a nondegenerate finite quadratic module `A`. -/
 @[expose] noncomputable def wittClass (A : FiniteQuadraticModule.{u}) (hA : A.IsNondegenerate) :
@@ -123,8 +129,8 @@ theorem wittClass_def (A : FiniteQuadraticModule.{u}) (hA : A.IsNondegenerate) :
 
 private theorem mk_wittSetoid_eq_wittClass
     (X : { A : FiniteQuadraticModule.{0} // A.IsNondegenerate }) :
-    Quotient.mk wittSetoid X = X.1.wittClass X.2 :=
-  Quotient.sound (Isometry.wittEquiv X.1.smallModelIsometry.symm X.2)
+    Quotient.mk wittSetoid X = X.val.wittClass X.property :=
+  Quotient.sound (Isometry.wittEquiv X.val.smallModelIsometry.symm X.property)
 
 /-- Two nondegenerate modules have equal Witt classes if and only if they are Witt equivalent. -/
 @[simp]
@@ -177,10 +183,9 @@ theorem wittClass_neg {A : FiniteQuadraticModule.{u}} (hA : A.neg.IsNondegenerat
 @[simp]
 theorem wittClass_orthogonalQuotient {A : FiniteQuadraticModule.{u}} (hA : A.IsNondegenerate)
     {H : AddSubgroup A} (hH : A.IsIsotropic H) :
-    (A.orthogonalQuotient H hH).wittClass
-        (IsNondegenerate.isNondegenerate_orthogonalQuotient A hA hH) =
+    (A.orthogonalQuotient H hH).wittClass (hA.isNondegenerate_orthogonalQuotient hH) =
       A.wittClass hA :=
-  (wittClass_eq_iff (IsNondegenerate.isNondegenerate_orthogonalQuotient A hA hH) hA).mpr
+  (wittClass_eq_iff (hA.isNondegenerate_orthogonalQuotient hH) hA).mpr
     (wittEquiv_symm (hA.wittEquiv_orthogonalQuotient hH))
 
 /-- Passing to the anisotropic core preserves the Witt class. -/
@@ -216,7 +221,7 @@ theorem wittClass_pi {ι : Type v} [Fintype ι] (B : ι → FiniteQuadraticModul
 /-- Every element of `WittGroup` is represented by a small nondegenerate module. -/
 theorem exists_wittClass_eq (x : WittGroup) :
     ∃ (A : FiniteQuadraticModule.{0}) (hA : A.IsNondegenerate), A.wittClass hA = x :=
-  Quotient.inductionOn x fun X ↦ ⟨X.1, X.2, (mk_wittSetoid_eq_wittClass X).symm⟩
+  Quotient.inductionOn x fun X ↦ ⟨X.val, X.property, (mk_wittSetoid_eq_wittClass X).symm⟩
 
 /-- Every element of `WittGroup` is represented by a small anisotropic nondegenerate module. -/
 theorem exists_anisotropic_wittClass_eq (x : WittGroup) :
@@ -400,14 +405,14 @@ theorem four_nsmul_wittClass_eq_zero_of_odd {A : FiniteQuadraticModule.{u}}
 Witt equivalence. -/
 @[expose] noncomputable def gaussSignHom : WittGroup →+ ZMod 8 where
   toFun := Quotient.lift
-    (fun X : { A : FiniteQuadraticModule.{0} // A.IsNondegenerate } ↦ X.1.gaussSign)
-    fun X Y (h : WittEquiv X.1 Y.1) ↦ h.gaussSign_eq X.2 Y.2
+    (fun X : { A : FiniteQuadraticModule.{0} // A.IsNondegenerate } ↦ X.val.gaussSign)
+    fun X Y (h : WittEquiv X.val Y.val) ↦ h.gaussSign_eq X.property Y.property
   map_zero' := gaussSign_zero
-  map_add' x y := Quotient.inductionOn₂ x y fun X Y ↦ gaussSign_prod X.2 Y.2
+  map_add' x y := Quotient.inductionOn₂ x y fun X Y ↦ gaussSign_prod X.property Y.property
 
 /-- Action of `gaussSignHom` on quotient representatives. -/
 theorem gaussSignHom_def (X : { A : FiniteQuadraticModule.{0} // A.IsNondegenerate }) :
-    gaussSignHom (Quotient.mk wittSetoid X) = X.1.gaussSign := rfl
+    gaussSignHom (Quotient.mk wittSetoid X) = X.val.gaussSign := rfl
 
 /-- `gaussSignHom` evaluates on `A.wittClass hA` to `A.gaussSign`. -/
 @[simp, grind =]

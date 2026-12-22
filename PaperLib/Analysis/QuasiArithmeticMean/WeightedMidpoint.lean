@@ -31,6 +31,11 @@ subintervals, and glues them into a global continuous, strictly increasing midpo
   `MeasureTheory.wqmGlobalMidGen_left`, `MeasureTheory.wqmGlobalMidGen_eq_normGen`,
   `MeasureTheory.wqmGlobalMidGen_strictMonoOn`, `MeasureTheory.wqmGlobalMidGen_continuousOn`,
   `MeasureTheory.wqmGlobalMidGen_mid`.
+
+## References
+
+* Daniel Lazarev, *A Structural Characterization of Entropy Functionals*, arXiv:2608.13917
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

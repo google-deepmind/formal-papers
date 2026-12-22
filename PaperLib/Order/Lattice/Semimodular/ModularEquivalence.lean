@@ -46,6 +46,11 @@ Dedekind and Birkhoff:
 - **Witnesses**: `Order.SevenSemimodular.not_isLowerModularLattice`,
   `Order.SevenSemimodular.dual_isLowerModularLattice_and_not_isModular`,
   `Order.finThreeProd_semimodular_and_isModularLattice`, `Order.finThreeProd_rank_sup_add_inf`.
+
+## References
+
+* Christian Herrmann, Dale R. Worley, *S-Glued sums of lattices*, arXiv:2409.10738 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -305,9 +310,9 @@ private lemma rank_add_rank_toDual_of_isLowerModularLattice {L : Type*} [Lattice
       ← Order.intervalLength_bot_eq_height, Order.coe_intervalLength (bot_le : ⊥ ≤ x),
       ← Order.krullDim_orderDual (α := Set.Icc (⊥ : L) x)]
     refine Order.krullDim_eq_of_orderIso
-      { toFun := fun y ↦ OrderDual.toDual ⟨OrderDual.ofDual y.1, y.2.2, y.2.1⟩
-        invFun := fun z ↦ ⟨OrderDual.toDual (OrderDual.ofDual z).1,
-          (OrderDual.ofDual z).2.2, (OrderDual.ofDual z).2.1⟩
+      { toFun := fun y ↦ OrderDual.toDual ⟨OrderDual.ofDual y.val, y.property.2, y.property.1⟩
+        invFun := fun z ↦ ⟨OrderDual.toDual (OrderDual.ofDual z).val,
+          (OrderDual.ofDual z).property.2, (OrderDual.ofDual z).property.1⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
         map_rel_iff' := Iff.rfl }
@@ -354,7 +359,7 @@ private lemma finiteDimensionalOrder_Icc {L : Type*} [Preorder L] [FiniteDimensi
   refine Order.finiteDimensionalOrder_iff_krullDim_ne_bot_and_top.mpr ⟨?_, ?_⟩
   · exact Order.krullDim_ne_bot_iff.mpr ⟨⟨a, le_rfl, hab⟩⟩
   · have hle : Order.krullDim (Set.Icc a b) ≤ Order.krullDim L :=
-      Order.krullDim_le_of_strictMono Subtype.val (Subtype.strictMono_coe _)
+      Order.krullDim_le_of_strictMono Subtype.val (Subtype.val_strictMono _)
     intro htop
     rw [htop] at hle
     exact Order.krullDim_ne_top_of_finiteDimensionalOrder (top_unique hle)

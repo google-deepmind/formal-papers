@@ -50,6 +50,12 @@ signatures.
   `SimpleGraph.Iso.edgeMagicValences_eq`,
   `SimpleGraph.Iso.isPerfectSuperEdgeMagic_iff`,
   `SimpleGraph.Iso.isPerfectEdgeMagic_iff`.
+
+## References
+
+* Yukio Takahashi, Francesc A. Muntaner-Batle, Rikio Ichishima, *Some results concerning the
+  valences of (super) edge-magic graphs*, arXiv:2306.15986 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -467,8 +473,8 @@ private lemma Iso.edgeSet_ncard_eq (φ : G ≃g H) : G.edgeSet.ncard = H.edgeSet
 private lemma Iso.edgeSet_nonempty_iff (φ : G ≃g H) :
     G.edgeSet.Nonempty ↔ H.edgeSet.Nonempty := by
   constructor <;> rintro ⟨e, he⟩
-  · exact ⟨φ.mapEdgeSet ⟨e, he⟩, (φ.mapEdgeSet ⟨e, he⟩).2⟩
-  · exact ⟨φ.symm.mapEdgeSet ⟨e, he⟩, (φ.symm.mapEdgeSet ⟨e, he⟩).2⟩
+  · exact ⟨φ.mapEdgeSet ⟨e, he⟩, (φ.mapEdgeSet ⟨e, he⟩).property⟩
+  · exact ⟨φ.symm.mapEdgeSet ⟨e, he⟩, (φ.symm.mapEdgeSet ⟨e, he⟩).property⟩
 
 /-- Graph isomorphisms preserve the super edge-magic candidate set $S_G$. -/
 theorem Iso.superEdgeMagicValenceCandidates_eq [Fintype V] [Fintype W] (φ : G ≃g H) :

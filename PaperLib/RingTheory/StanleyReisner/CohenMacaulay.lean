@@ -69,6 +69,12 @@ building on `PaperLib.RingTheory.StanleyReisner.ShellableCM`:
   `PreAbstractSimplicialComplex.edgePlusVertexFinThree`,
   `PreAbstractSimplicialComplex.edgePlusVertexFinThree_def`,
   `PreAbstractSimplicialComplex.not_isCohenMacaulay_stanleyReisnerRing_edgePlusVertexFinThree`
+
+## References
+
+* Imran Anwar, Mughees Ghayas, Azhar Javed, *Cohen--Macaulayness of
+  $\mathrm{Inc}(\mathbb{N})$-Invariant Chains of Edge Ideals*, arXiv:2609.03566 (2026) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -211,25 +217,26 @@ private lemma ringKrullDim_quotient_minimalPrime_face {K : PreAbstractSimplicial
     let A := K.StanleyReisnerRing k
     (F.card : WithBot ℕ∞) =
       ringKrullDim (A ⧸ (MvPolynomial.coordVarIdeal k (F : Set V)ᶜ).map
-        (MvPolynomial.stanleyReisnerMk k K.faceIdeal)) := by
+        (MvPolynomial.stanleyReisnerMk k K.faceIdeal).toRingHom) := by
   have hFfac : K.faceIdeal.IsFacet (F : Set V) := maximal_face_isFacet hF
   have hleI : MvPolynomial.stanleyReisnerIdeal k K.faceIdeal ≤
       MvPolynomial.coordVarIdeal k (F : Set V)ᶜ :=
     PaperLib.MvPolynomial.stanleyReisnerIdeal_le_coordVarIdeal_compl k
       (LowerSet.isFacet_iff.mp hFfac).1
-  have hcoe : (⇑(MvPolynomial.stanleyReisnerMk k K.faceIdeal) :
+  have hcoe : (⇑(MvPolynomial.stanleyReisnerMk k K.faceIdeal).toRingHom :
       MvPolynomial V k → K.StanleyReisnerRing k) =
       Ideal.Quotient.mk (MvPolynomial.stanleyReisnerIdeal k K.faceIdeal) :=
-    funext fun x ↦ by rw [MvPolynomial.stanleyReisnerMk_def]; rfl
+    funext fun x ↦ by
+      rw [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, MvPolynomial.stanleyReisnerMk_def]; rfl
   have hmap : (MvPolynomial.coordVarIdeal k (F : Set V)ᶜ).map
-      (MvPolynomial.stanleyReisnerMk k K.faceIdeal) =
+      (MvPolynomial.stanleyReisnerMk k K.faceIdeal).toRingHom =
       (MvPolynomial.coordVarIdeal k (F : Set V)ᶜ).map
         (Ideal.Quotient.mk (MvPolynomial.stanleyReisnerIdeal k K.faceIdeal)) := by
     simp only [Ideal.map, hcoe]
   change (F.card : WithBot ℕ∞) =
     ringKrullDim ((MvPolynomial V k ⧸ MvPolynomial.stanleyReisnerIdeal k K.faceIdeal) ⧸
       (MvPolynomial.coordVarIdeal k (F : Set V)ᶜ).map
-        (MvPolynomial.stanleyReisnerMk k K.faceIdeal))
+        (MvPolynomial.stanleyReisnerMk k K.faceIdeal).toRingHom)
   rw [hmap, ringKrullDim_eq_of_ringEquiv (DoubleQuot.quotQuotEquivQuotOfLE hleI),
     PaperLib.MvPolynomial.ringKrullDim_quotient_coordVarIdeal_compl,
     ringKrullDim_eq_zero_of_field, zero_add, Nat.card_coe_set_eq, Set.ncard_coe_finset]
@@ -237,17 +244,18 @@ private lemma ringKrullDim_quotient_minimalPrime_face {K : PreAbstractSimplicial
 omit [Finite V] in
 private lemma isMaximal_homogMaximalIdeal {K : PreAbstractSimplicialComplex V} :
     ((MvPolynomial.coordVarIdeal k Set.univ).map
-      (MvPolynomial.stanleyReisnerMk k K.faceIdeal)).IsMaximal := by
+      (MvPolynomial.stanleyReisnerMk k K.faceIdeal).toRingHom).IsMaximal := by
   have hle : MvPolynomial.stanleyReisnerIdeal k K.faceIdeal ≤
       MvPolynomial.coordVarIdeal k (∅ : Set V)ᶜ :=
     PaperLib.MvPolynomial.stanleyReisnerIdeal_le_coordVarIdeal_compl k
       (LowerSet.empty_mem_iff_ne_bot.mpr K.faceIdeal_ne_bot)
-  have hcoe : (⇑(MvPolynomial.stanleyReisnerMk k K.faceIdeal) :
+  have hcoe : (⇑(MvPolynomial.stanleyReisnerMk k K.faceIdeal).toRingHom :
       MvPolynomial V k → K.StanleyReisnerRing k) =
       Ideal.Quotient.mk (MvPolynomial.stanleyReisnerIdeal k K.faceIdeal) :=
-    funext fun x ↦ by rw [MvPolynomial.stanleyReisnerMk_def]; rfl
+    funext fun x ↦ by
+      rw [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, MvPolynomial.stanleyReisnerMk_def]; rfl
   have hmap : (MvPolynomial.coordVarIdeal k (∅ : Set V)ᶜ).map
-      (MvPolynomial.stanleyReisnerMk k K.faceIdeal) =
+      (MvPolynomial.stanleyReisnerMk k K.faceIdeal).toRingHom =
       (MvPolynomial.coordVarIdeal k (∅ : Set V)ᶜ).map
         (Ideal.Quotient.mk (MvPolynomial.stanleyReisnerIdeal k K.faceIdeal)) := by
     simp only [Ideal.map, hcoe]
@@ -354,21 +362,21 @@ theorem card_eq_of_isCohenMacaulay_stanleyReisnerRing {K : PreAbstractSimplicial
     F₁.card = F₂.card := by
   let A := K.StanleyReisnerRing k
   let m : Ideal A := (MvPolynomial.coordVarIdeal k Set.univ).map
-    (MvPolynomial.stanleyReisnerMk k K.faceIdeal)
+    (MvPolynomial.stanleyReisnerMk k K.faceIdeal).toRingHom
   have hm_max : m.IsMaximal := isMaximal_homogMaximalIdeal (k := k)
   have hmin1 : (MvPolynomial.coordVarIdeal k (F₁ : Set V)ᶜ).map
-      (MvPolynomial.stanleyReisnerMk k K.faceIdeal) ∈ minimalPrimes A := by
+      (MvPolynomial.stanleyReisnerMk k K.faceIdeal).toRingHom ∈ minimalPrimes A := by
     rw [PaperLib.MvPolynomial.minimalPrimes_stanleyReisnerRing]
     exact ⟨(F₁ : Set V), LowerSet.mem_facets_iff.mpr (maximal_face_isFacet hF₁), rfl⟩
   have hmin2 : (MvPolynomial.coordVarIdeal k (F₂ : Set V)ᶜ).map
-      (MvPolynomial.stanleyReisnerMk k K.faceIdeal) ∈ minimalPrimes A := by
+      (MvPolynomial.stanleyReisnerMk k K.faceIdeal).toRingHom ∈ minimalPrimes A := by
     rw [PaperLib.MvPolynomial.minimalPrimes_stanleyReisnerRing]
     exact ⟨(F₂ : Set V), LowerSet.mem_facets_iff.mpr (maximal_face_isFacet hF₂), rfl⟩
   have hle1 : (MvPolynomial.coordVarIdeal k (F₁ : Set V)ᶜ).map
-      (MvPolynomial.stanleyReisnerMk k K.faceIdeal) ≤ m :=
+      (MvPolynomial.stanleyReisnerMk k K.faceIdeal).toRingHom ≤ m :=
     Ideal.map_mono (MvPolynomial.coordVarIdeal_mono k (Set.subset_univ _))
   have hle2 : (MvPolynomial.coordVarIdeal k (F₂ : Set V)ᶜ).map
-      (MvPolynomial.stanleyReisnerMk k K.faceIdeal) ≤ m :=
+      (MvPolynomial.stanleyReisnerMk k K.faceIdeal).toRingHom ≤ m :=
     Ideal.map_mono (MvPolynomial.coordVarIdeal_mono k (Set.subset_univ _))
   have hd1 := ringKrullDim_quotient_eq_height_homog hCM _ hmin1 m hle1
   have hd2 := ringKrullDim_quotient_eq_height_homog hCM _ hmin2 m hle2
@@ -565,7 +573,7 @@ theorem isShellable_one_iff_preconnected {V : Type*} [Finite V]
             obtain ⟨z, hz⟩ := hne
             exact ⟨z, Finset.mem_of_mem_erase hz, hier hz⟩
           have hz₀z : K.oneSkeleton.Reachable z₀ z :=
-            ih i.1 hik (Nat.lt_trans hik hk) z hzFi z₀ hz₀
+            ih i.val hik (Nat.lt_trans hik hk) z hzFi z₀ hz₀
           have hzw : K.oneSkeleton.Reachable z w := by
             by_cases heq : z = w
             · exact heq ▸ SimpleGraph.Reachable.refl z
@@ -583,13 +591,13 @@ theorem isShellable_one_iff_preconnected {V : Type*} [Finite V]
     rw [hKeq, PreAbstractSimplicialComplex.mem_ofFacets_iff] at huK hvK
     obtain ⟨_, ju, hju⟩ := huK
     obtain ⟨_, jv, hjv⟩ := hvK
-    have hm_pos : 0 < m := Nat.zero_lt_of_lt ju.2
+    have hm_pos : 0 < m := Nat.zero_lt_of_lt ju.isLt
     have hcard0 : 0 < (F ⟨0, hm_pos⟩).card := by
       rw [(PreAbstractSimplicialComplex.isShellingOrder_iff.mp hF).1 ⟨0, hm_pos⟩]
       decide
     obtain ⟨z₀, hz₀⟩ := Finset.card_pos.mp hcard0
-    have hzu := hreach ju.1 ju.2 u (hju (hu_sub (Finset.mem_singleton_self u))) z₀ hz₀
-    have hzv := hreach jv.1 jv.2 v (hjv (hv_sub (Finset.mem_singleton_self v))) z₀ hz₀
+    have hzu := hreach ju.val ju.isLt u (hju (hu_sub (Finset.mem_singleton_self u))) z₀ hz₀
+    have hzv := hreach jv.val jv.isLt v (hjv (hv_sub (Finset.mem_singleton_self v))) z₀ hz₀
     exact hzu.symm.trans hzv
   · rintro ⟨hpure, hconn⟩
     rw [isShellable_iff]
@@ -611,11 +619,11 @@ theorem isShellable_one_iff_preconnected {V : Type*} [Finite V]
       have he₀E : e₀ ∈ E := (hmemE e₀).mpr ⟨he₀K, he₀card⟩
       have hex_list : ∀ n : ℕ, ∀ L : List (Finset V),
           L.Nodup → L ≠ [] → (∀ e ∈ L, e ∈ E) →
-          (∀ k : Fin L.length, 0 < k.1 → ∃ i : Fin L.length, i < k ∧
+          (∀ k : Fin L.length, 0 < k.val → ∃ i : Fin L.length, i < k ∧
             (L[i] ∩ L[k]).Nonempty) →
           E.card - L.length = n →
           ∃ L' : List (Finset V), L'.Nodup ∧ (∀ e : Finset V, e ∈ E ↔ e ∈ L') ∧
-            (∀ k : Fin L'.length, 0 < k.1 → ∃ i : Fin L'.length, i < k ∧
+            (∀ k : Fin L'.length, 0 < k.val → ∃ i : Fin L'.length, i < k ∧
               (L'[i] ∩ L'[k]).Nonempty) := by
         intro n
         induction n with
@@ -685,25 +693,25 @@ theorem isShellable_one_iff_preconnected {V : Type*} [Finite V]
             · exact hsub e he
             · rw [List.mem_singleton] at he
               exact he ▸ henextE
-          have hchain1 : ∀ k : Fin L1.length, 0 < k.1 → ∃ i : Fin L1.length, i < k ∧
+          have hchain1 : ∀ k : Fin L1.length, 0 < k.val → ∃ i : Fin L1.length, i < k ∧
               (L1[i] ∩ L1[k]).Nonempty := by
             intro k hk
-            by_cases hk_old : k.1 < (eh :: et).length
-            · obtain ⟨i, hik, hi⟩ := hchain ⟨k.1, hk_old⟩ hk
-              refine ⟨⟨i.1, i.2.trans (by simp [L1])⟩, hik, ?_⟩
-              have h1 : L1[i.1]'(i.2.trans (by simp [L1])) = (eh :: et)[i.1] :=
-                List.getElem_append_left i.2
-              have h2 : L1[k.1]'k.2 = (eh :: et)[k.1]'hk_old :=
+            by_cases hk_old : k.val < (eh :: et).length
+            · obtain ⟨i, hik, hi⟩ := hchain ⟨k.val, hk_old⟩ hk
+              refine ⟨⟨i.val, i.isLt.trans (by simp [L1])⟩, hik, ?_⟩
+              have h1 : L1[i.val]'(i.isLt.trans (by simp [L1])) = (eh :: et)[i.val] :=
+                List.getElem_append_left i.isLt
+              have h2 : L1[k.val]'k.isLt = (eh :: et)[k.val]'hk_old :=
                 List.getElem_append_left hk_old
               simpa [h1, h2] using hi
-            · have hk_lt : k.1 < (eh :: et).length + 1 := by simpa [L1] using k.2
-              have hk_eq : k.1 = (eh :: et).length := by omega
+            · have hk_lt : k.val < (eh :: et).length + 1 := by simpa [L1] using k.isLt
+              have hk_eq : k.val = (eh :: et).length := by omega
               obtain ⟨i₀, hi₀, heprev_eq⟩ := List.getElem_of_mem heprevL
               refine ⟨⟨i₀, hi₀.trans (by simp [L1])⟩,
                 Fin.mk_lt_mk.mpr (by rw [hk_eq]; exact hi₀), ?_⟩
               have h1 : L1[i₀]'(hi₀.trans (by simp [L1])) = eprev := by
                 rw [List.getElem_append_left hi₀, heprev_eq]
-              have h2 : L1[k.1]'k.2 = enext := by
+              have h2 : L1[k.val]'k.isLt = enext := by
                 simp only [L1, hk_eq, List.getElem_append_right le_rfl, Nat.sub_self,
                   List.getElem_cons_zero]
               simpa [h1, h2] using hinter
@@ -719,14 +727,14 @@ theorem isShellable_one_iff_preconnected {V : Type*} [Finite V]
           change 0 < k at hk
           omega)
         (by simp)
-      let F : Fin L'.length → Finset V := fun j ↦ L'[j.1]
+      let F : Fin L'.length → Finset V := fun j ↦ L'[j.val]
       have hinter_erase : ∀ ⦃i j : Fin L'.length⦄, i < j → ∀ z ∈ F i ∩ F j,
           ∃ x ∈ F j, F i ∩ F j = (F j).erase x := by
         intro i j hij z hz
         have hFi_card : (F i).card = 2 :=
-          ((hmemE (F i)).mp ((hmemL' (F i)).mpr (List.getElem_mem i.2))).2
+          ((hmemE (F i)).mp ((hmemL' (F i)).mpr (List.getElem_mem i.isLt))).2
         have hFj_card : (F j).card = 2 :=
-          ((hmemE (F j)).mp ((hmemL' (F j)).mpr (List.getElem_mem j.2))).2
+          ((hmemE (F j)).mp ((hmemL' (F j)).mpr (List.getElem_mem j.isLt))).2
         obtain ⟨hzFi, hzFj⟩ := Finset.mem_inter.mp hz
         have hFj_gt1 : 1 < (F j).card := by rw [hFj_card]; decide
         obtain ⟨x, hxFj, hxz⟩ := Finset.exists_mem_ne hFj_gt1 z
@@ -750,7 +758,7 @@ theorem isShellable_one_iff_preconnected {V : Type*} [Finite V]
       have hFshell : PreAbstractSimplicialComplex.IsShellingOrder 1 F := by
         refine PreAbstractSimplicialComplex.isShellingOrder_iff_finset.mpr
           ⟨fun j ↦ ?_, fun i j hij ↦ ?_⟩
-        · exact ((hmemE (F j)).mp ((hmemL' (F j)).mpr (List.getElem_mem j.2))).2
+        · exact ((hmemE (F j)).mp ((hmemL' (F j)).mpr (List.getElem_mem j.isLt))).2
         · by_cases hij_ne : (F i ∩ F j).Nonempty
           · obtain ⟨z, hz⟩ := hij_ne
             obtain ⟨x, hxFj, hinter_eq⟩ := hinter_erase hij z hz
@@ -767,7 +775,7 @@ theorem isShellable_one_iff_preconnected {V : Type*} [Finite V]
         obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem ((hmemL' τ).mp ((hmemE τ).mpr ⟨hτK, hτcard⟩))
         exact ⟨(K.isRelLowerSet_faces hσ).1, ⟨j, hj⟩, hστ⟩
       · rintro ⟨_, j, hσj⟩
-        have hjK := ((hmemE (F j)).mp ((hmemL' (F j)).mpr (List.getElem_mem j.2))).1
+        have hjK := ((hmemE (F j)).mp ((hmemL' (F j)).mpr (List.getElem_mem j.isLt))).1
         exact K.isRelLowerSet_faces hjK |>.2 hσj (by assumption)
 
 /-- On a nonempty finite vertex set `V`, a `1`-dimensional abstract simplicial complex `K` is
@@ -902,14 +910,14 @@ theorem not_isCohenMacaulay_edgeRing_twoDisjointEdgesCompl :
     (twoDisjointEdgesCompl.edgeRingAlgEquivStanleyReisnerRing ℚ).toRingEquiv.isCohenMacaulay
   let A := twoDisjointEdgesCompl.indepComplex.StanleyReisnerRing ℚ
   let m : Ideal A := (MvPolynomial.coordVarIdeal ℚ Set.univ).map
-    (MvPolynomial.stanleyReisnerMk ℚ twoDisjointEdgesCompl.indepComplex.faceIdeal)
+    (MvPolynomial.stanleyReisnerMk ℚ twoDisjointEdgesCompl.indepComplex.faceIdeal).toRingHom
   have hm_max : m.IsMaximal := PreAbstractSimplicialComplex.isMaximal_homogMaximalIdeal (k := ℚ)
   have : m.IsMaximal := hm_max
   let Am := Localization.AtPrime m
   have hCM_loc : Module.IsCohenMacaulay Am Am := hSR.isCohenMacaulay_localization m
   have hdim : ringKrullDim Am = 2 := by
     have hmin : (MvPolynomial.coordVarIdeal ℚ (({0, 1} : Finset (Fin 4)) : Set (Fin 4))ᶜ).map
-        (MvPolynomial.stanleyReisnerMk ℚ twoDisjointEdgesCompl.indepComplex.faceIdeal) ∈
+        (MvPolynomial.stanleyReisnerMk ℚ twoDisjointEdgesCompl.indepComplex.faceIdeal).toRingHom ∈
         minimalPrimes A := by
       rw [PaperLib.MvPolynomial.minimalPrimes_stanleyReisnerRing]
       refine ⟨(({0, 1} : Finset (Fin 4)) : Set (Fin 4)), ?_, rfl⟩
@@ -918,7 +926,8 @@ theorem not_isCohenMacaulay_edgeRing_twoDisjointEdgesCompl :
           ⟨mem_indepComplex_iff.mpr ⟨by simp, h01_ind⟩,
             fun τ hτ hle ↦ hmax01.2 (mem_indepComplex_iff.mp hτ).2 hle⟩)
     have hle : (MvPolynomial.coordVarIdeal ℚ (({0, 1} : Finset (Fin 4)) : Set (Fin 4))ᶜ).map
-        (MvPolynomial.stanleyReisnerMk ℚ twoDisjointEdgesCompl.indepComplex.faceIdeal) ≤ m :=
+        (MvPolynomial.stanleyReisnerMk ℚ twoDisjointEdgesCompl.indepComplex.faceIdeal).toRingHom ≤
+        m :=
       Ideal.map_mono (MvPolynomial.coordVarIdeal_mono ℚ (Set.subset_univ _))
     have hd := @PreAbstractSimplicialComplex.ringKrullDim_quotient_eq_height_homog
       ℚ _ (Fin 4) _ twoDisjointEdgesCompl.indepComplex.toPreAbstractSimplicialComplex
@@ -980,7 +989,7 @@ theorem not_isCohenMacaulay_edgeRing_twoDisjointEdgesCompl :
             · rw [Finset.mem_singleton.mp hx0]; simp
           exact h01_ind.mono (by simpa using hsub)
         have hν_coeff : ((MvPolynomial.X 0 + MvPolynomial.X 2) * q).coeff ν = q.coeff μ := by
-          simp only [add_mul, AddMonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply,
+          simp only [add_mul, AddMonoidAlgebra.coeff_add, FunLike.coe_add, Pi.add_apply,
             MvPolynomial.coeff_X_mul']
           have h0mem : (0 : Fin 4) ∈ ν.support := by
             rw [Finsupp.mem_support_iff]
@@ -1016,7 +1025,7 @@ theorem not_isCohenMacaulay_edgeRing_twoDisjointEdgesCompl :
             · rw [Finset.mem_singleton.mp hx2]; simp
           exact h23_ind.mono (by simpa using hsub)
         have hν_coeff : ((MvPolynomial.X 0 + MvPolynomial.X 2) * q).coeff ν = q.coeff μ := by
-          simp only [add_mul, AddMonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply,
+          simp only [add_mul, AddMonoidAlgebra.coeff_add, FunLike.coe_add, Pi.add_apply,
             MvPolynomial.coeff_X_mul']
           have h2mem : (2 : Fin 4) ∈ ν.support := by
             rw [Finsupp.mem_support_iff]
@@ -1064,7 +1073,7 @@ theorem not_isCohenMacaulay_edgeRing_twoDisjointEdgesCompl :
     rw [Localization.mk_eq_mk_iff, Localization.r_iff_exists]
     obtain ⟨c, hc⟩ := hab
     refine ⟨c, ?_⟩
-    have hmul : f * (c.1 * (s₂.1 * a₁)) = f * (c.1 * (s₁.1 * a₂)) := by
+    have hmul : f * (c.val * (s₂.val * a₁)) = f * (c.val * (s₁.val * a₂)) := by
       linear_combination hc
     exact hf_reg hmul
   have hmem_iff : ∀ y : Am,
@@ -1095,9 +1104,9 @@ theorem not_isCohenMacaulay_edgeRing_twoDisjointEdgesCompl :
     obtain ⟨gP, hgP⟩ := MvPolynomial.stanleyReisnerMk_surjective ℚ
       twoDisjointEdgesCompl.indepComplex.faceIdeal gA
     obtain ⟨sP, hsP⟩ := MvPolynomial.stanleyReisnerMk_surjective ℚ
-      twoDisjointEdgesCompl.indepComplex.faceIdeal sA.1
+      twoDisjointEdgesCompl.indepComplex.faceIdeal sA.val
     obtain ⟨cP, hcP⟩ := MvPolynomial.stanleyReisnerMk_surjective ℚ
-      twoDisjointEdgesCompl.indepComplex.faceIdeal cA.1
+      twoDisjointEdgesCompl.indepComplex.faceIdeal cA.val
     have hdiff : cP * (sP * MvPolynomial.X 0) - cP * (gP * (MvPolynomial.X 0 + MvPolynomial.X 2)) ∈
         twoDisjointEdgesCompl.edgeIdeal ℚ := by
       rw [twoDisjointEdgesCompl.edgeIdeal_eq_stanleyReisnerIdeal_indepLowerSet ℚ,
@@ -1135,7 +1144,7 @@ theorem not_isCohenMacaulay_edgeRing_twoDisjointEdgesCompl :
       omega
     have hc0 : cP.coeff 0 ≠ 0 := by
       intro hc0
-      have hcP_m : cA.1 ∈ m := by
+      have hcP_m : cA.val ∈ m := by
         have hsub : cP - MvPolynomial.C (cP.coeff 0) ∈
             MvPolynomial.coordVarIdeal ℚ Set.univ := by
           rw [MvPolynomial.mem_coordVarIdeal_iff]
@@ -1147,10 +1156,10 @@ theorem not_isCohenMacaulay_edgeRing_twoDisjointEdgesCompl :
           exact ⟨i, Set.mem_univ i, hi⟩
         rw [hc0, map_zero, sub_zero] at hsub
         exact hcP ▸ Ideal.mem_map_of_mem _ hsub
-      exact cA.2 hcP_m
+      exact cA.property hcP_m
     have hs0 : sP.coeff 0 ≠ 0 := by
       intro hs0
-      have hsP_m : sA.1 ∈ m := by
+      have hsP_m : sA.val ∈ m := by
         have hsub : sP - MvPolynomial.C (sP.coeff 0) ∈
             MvPolynomial.coordVarIdeal ℚ Set.univ := by
           rw [MvPolynomial.mem_coordVarIdeal_iff]
@@ -1162,7 +1171,7 @@ theorem not_isCohenMacaulay_edgeRing_twoDisjointEdgesCompl :
           exact ⟨i, Set.mem_univ i, hi⟩
         rw [hs0, map_zero, sub_zero] at hsub
         exact hsP ▸ Ideal.mem_map_of_mem _ hsub
-      exact sA.2 hsP_m
+      exact sA.property hsP_m
     have h0_le : ∀ i : Fin 4, Finsupp.single (0 : Fin 4) 1 i ≤ 1 := fun i ↦ by
       fin_cases i <;> simp
     have h0_sum : (∑ i : Fin 4, Finsupp.single (0 : Fin 4) 1 i) = 1 := by simp
@@ -1194,11 +1203,13 @@ theorem not_isCohenMacaulay_edgeRing_twoDisjointEdgesCompl :
     have hexpr : cP * (sP * MvPolynomial.X 0) - cP * (gP * (MvPolynomial.X 0 + MvPolynomial.X 2)) =
         MvPolynomial.X 0 * (cP * sP - cP * gP) - MvPolynomial.X 2 * (cP * gP) := by
       ring
-    rw [hexpr, MvPolynomial.coeff_sub, hcoeff_X_mul 0 0, hcoeff_X_mul 2 0, ite_eq_left rfl,
-      ite_eq_right (by decide : (2 : Fin 4) ≠ 0), sub_zero, MvPolynomial.coeff_sub, hcoeff_mul0,
+    rw [hexpr, AddMonoidAlgebra.coeff_sub, FunLike.coe_sub, Pi.sub_apply, hcoeff_X_mul 0 0,
+      hcoeff_X_mul 2 0, ite_eq_left rfl, ite_eq_right (by decide : (2 : Fin 4) ≠ 0), sub_zero,
+      AddMonoidAlgebra.coeff_sub, FunLike.coe_sub, Pi.sub_apply, hcoeff_mul0,
       hcoeff_mul0] at hcoeff0
-    rw [hexpr, MvPolynomial.coeff_sub, hcoeff_X_mul 0 2, hcoeff_X_mul 2 2,
-      ite_eq_right (by decide : (0 : Fin 4) ≠ 2), ite_eq_left rfl, zero_sub, hcoeff_mul0] at hcoeff2
+    rw [hexpr, AddMonoidAlgebra.coeff_sub, FunLike.coe_sub, Pi.sub_apply, hcoeff_X_mul 0 2,
+      hcoeff_X_mul 2 2, ite_eq_right (by decide : (0 : Fin 4) ≠ 2), ite_eq_left rfl, zero_sub,
+      hcoeff_mul0] at hcoeff2
     have hcs : cP.coeff 0 * sP.coeff 0 = 0 := by
       linear_combination hcoeff0 - hcoeff2
     exact mul_ne_zero hc0 hs0 hcs
@@ -1211,7 +1222,8 @@ theorem not_isCohenMacaulay_edgeRing_twoDisjointEdgesCompl :
       rw [Ideal.map_le_iff_le_comap, MvPolynomial.coordVarIdeal_def, Ideal.span_le]
       rintro _ ⟨i, -, rfl⟩
       rw [SetLike.mem_coe, Ideal.mem_comap, Ideal.mem_comap, Submodule.mem_colon_singleton,
-        Submodule.mem_bot, ← MvPolynomial.stanleyReisnerVar_def]
+        Submodule.mem_bot, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
+        ← MvPolynomial.stanleyReisnerVar_def]
       dsimp only [x₀]
       rw [← Submodule.Quotient.mk_smul, smul_eq_mul, ← map_mul, hmem_iff]
       have hadj_zero : ∀ u v : Fin 4, twoDisjointEdgesCompl.Adj u v →
@@ -1274,7 +1286,8 @@ theorem not_isCohenMacaulay_edgeRing_twoDisjointEdgesCompl :
     AssociatedPrimes.mem_iff.mpr
       ⟨inferInstance, x₀, by rw [← hm_colon, Ideal.IsPrime.radical inferInstance]⟩
   have hdepth_quot : IsLocalRing.depth (ModuleCat.of Am (QuotSMulTop f_loc Am)) = 0 :=
-    IsLocalRing.depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes.2 hmem_assoc
+    (Ideal.FG.depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes
+      (IsNoetherian.noetherian (IsLocalRing.maximalIdeal Am))).2 hmem_assoc
   have hsucc := IsLocalRing.depth_quotSMulTop_succ_eq_depth hf_loc_reg hf_loc_mem
   rw [hdepth_quot, zero_add] at hsucc
   have hdepth_Am : (IsLocalRing.depth (ModuleCat.of Am Am) : WithBot ℕ∞) = 2 := by

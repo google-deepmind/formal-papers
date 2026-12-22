@@ -44,6 +44,11 @@ inequality, and concrete `[Nontrivial]` witnesses on `Fin 2` and `Fin 3`.
   `ProbabilityTheory.singularGap_biasedCycleFinThree_pos`,
   `ProbabilityTheory.biasedCycleFinThree_singularGap_witness`: concrete `[Nontrivial]` reversible,
   periodic, and non-reversible witnesses on `Fin 2` and `Fin 3`.
+
+## References
+
+* Jason Gaitonde, Elchanan Mossel, *On Algorithmic Robustness of Corrupted Markov Chains*,
+  arXiv:2507.15176 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -396,16 +401,16 @@ private lemma pos_of_pos_of_isStationaryMeasure {P : Matrix S S ℝ} {π : S →
 
 private lemma sum_subtype_pos (p : S → Prop) [DecidablePred p] (g : S → ℝ)
     (hg : ∀ x, ¬ p x → g x = 0) :
-    ∑ x : {x : S // p x}, g x.1 = ∑ x : S, g x := by
-  have hsub : ∑ x : {x : S // p x}, g x.1 = ∑ x ∈ univ.filter p, g x := by
+    ∑ x : {x : S // p x}, g x.val = ∑ x : S, g x := by
+  have hsub : ∑ x : {x : S // p x}, g x.val = ∑ x ∈ univ.filter p, g x := by
     symm; exact Finset.sum_subtype (univ.filter p) (p := p) (fun x ↦ by simp) g
   rw [hsub, sum_filter]
   exact sum_congr rfl fun x _ ↦ by by_cases hx : p x <;> simp [hx, hg x]
 
 private lemma weightedLpNorm_top_subtype_pos {π : S → ℝ} (f : S → ℝ) :
     weightedLpNorm π f ⊤ =
-      weightedLpNorm (fun x : {x : S // 0 < π x} ↦ π x.1)
-        (fun x : {x : S // 0 < π x} ↦ f x.1) ⊤ := by
+      weightedLpNorm (fun x : {x : S // 0 < π x} ↦ π x.val)
+        (fun x : {x : S // 0 < π x} ↦ f x.val) ⊤ := by
   simp only [weightedLpNorm_top]
   congr 1; ext r
   simp only [Set.mem_insert_iff, Set.mem_ofPred_eq, Subtype.exists]
@@ -496,33 +501,34 @@ theorem sum_abs_sub_vecMul_pow_le_of_singularGap [DecidableEq S]
       (1 - γ) ^ t * Real.sqrt (2 * weightedLpNorm π (fun x ↦ μ x / π x) ⊤) := by
   classical
   let Spos := {x : S // 0 < π x}
-  let π_sub : Spos → ℝ := fun x ↦ π x.1
-  let P_sub : Matrix Spos Spos ℝ := fun x y ↦ P x.1 y.1
-  let μ_sub : Spos → ℝ := fun x ↦ μ x.1
-  have hπ_sub_pos : ∀ x : Spos, 0 < π_sub x := fun x ↦ x.2
+  let π_sub : Spos → ℝ := fun x ↦ π x.val
+  let P_sub : Matrix Spos Spos ℝ := fun x y ↦ P x.val y.val
+  let μ_sub : Spos → ℝ := fun x ↦ μ x.val
+  have hπ_sub_pos : ∀ x : Spos, 0 < π_sub x := fun x ↦ x.property
   have hclosed (m : ℕ) {x y : S} (hx : 0 < π x) (hy : π y = 0) : (P ^ m) x y = 0 := by
     by_contra hne
     have hpos : 0 < (P ^ m) x y := lt_of_le_of_ne ((hP.pow m).nonneg x y) (Ne.symm hne)
     linarith [pos_of_pos_of_isStationaryMeasure (hP.pow m) (hstat.pow m) hπ.nonneg hx hpos]
   have hP_sub : IsStochasticMatrix P_sub := by
-    refine ⟨fun x y ↦ hP.nonneg x.1 y.1, fun x ↦ ?_⟩
-    exact (sum_subtype_pos (fun z ↦ 0 < π z) (fun y ↦ P x.1 y) fun y hy ↦ by
-      simpa using hclosed 1 x.2 (le_antisymm (not_lt.mp hy) (hπ.nonneg y))).trans (hP.row_sum x.1)
+    refine ⟨fun x y ↦ hP.nonneg x.val y.val, fun x ↦ ?_⟩
+    exact (sum_subtype_pos (fun z ↦ 0 < π z) (fun y ↦ P x.val y) fun y hy ↦ by
+      simpa using hclosed 1 x.property (le_antisymm (not_lt.mp hy) (hπ.nonneg y))).trans
+          (hP.row_sum x.val)
   have hπ_sub : IsProbDist π_sub := by
-    refine ⟨fun x ↦ x.2.le, ?_⟩
+    refine ⟨fun x ↦ x.property.le, ?_⟩
     exact (sum_subtype_pos (fun z ↦ 0 < π z) π fun x hx ↦
       le_antisymm (not_lt.mp hx) (hπ.nonneg x)).trans hπ.sum_eq_one
   have hstat_sub : IsStationaryMeasure P_sub π_sub := by
     rw [isStationaryMeasure_iff]; ext y; simp only [Matrix.vecMul, dotProduct]
-    refine (sum_subtype_pos (fun z ↦ 0 < π z) (fun x ↦ π x * P x y.1) fun x hx ↦ by
+    refine (sum_subtype_pos (fun z ↦ 0 < π z) (fun x ↦ π x * P x y.val) fun x hx ↦ by
       simp [le_antisymm (not_lt.mp hx) (hπ.nonneg x)]).trans ?_
-    have hy := congrFun ((isStationaryMeasure_iff P π).mp hstat) y.1
+    have hy := congrFun ((isStationaryMeasure_iff P π).mp hstat) y.val
     simpa [Matrix.vecMul, dotProduct] using hy
   have hμ_sub : IsProbDist μ_sub := by
-    refine ⟨fun x ↦ hμ.nonneg x.1, ?_⟩
+    refine ⟨fun x ↦ hμ.nonneg x.val, ?_⟩
     exact (sum_subtype_pos (fun z ↦ 0 < π z) μ fun x hx ↦
       habs x (le_antisymm (not_lt.mp hx) (hπ.nonneg x))).trans hμ.sum_eq_one
-  have hpow_sub (m : ℕ) (x y : Spos) : (P_sub ^ m) x y = (P ^ m) x.1 y.1 := by
+  have hpow_sub (m : ℕ) (x y : Spos) : (P_sub ^ m) x y = (P ^ m) x.val y.val := by
     induction m generalizing x y with
     | zero =>
       by_cases hxy : x = y
@@ -530,15 +536,16 @@ theorem sum_abs_sub_vecMul_pow_le_of_singularGap [DecidableEq S]
       · simp [hxy, Subtype.ext_iff.not.mp hxy]
     | succ m ih =>
       rw [pow_succ, pow_succ, Matrix.mul_apply, Matrix.mul_apply]
-      simp_rw [show ∀ z : Spos, (P_sub ^ m) x z * P_sub z y = (P ^ m) x.1 z.1 * P z.1 y.1 from
+      simp_rw [show ∀ z : Spos, (P_sub ^ m) x z * P_sub z y =
+          (P ^ m) x.val z.val * P z.val y.val from
         fun z ↦ by rw [ih x z]]
-      exact sum_subtype_pos (fun w ↦ 0 < π w) (fun z ↦ (P ^ m) x.1 z * P z y.1) fun z hz ↦ by
-        simp [hclosed m x.2 (le_antisymm (not_lt.mp hz) (hπ.nonneg z))]
-  have hvec_sub (y : Spos) : (μ_sub ᵥ* P_sub ^ t) y = (μ ᵥ* P ^ t) y.1 := by
+      exact sum_subtype_pos (fun w ↦ 0 < π w) (fun z ↦ (P ^ m) x.val z * P z y.val) fun z hz ↦ by
+        simp [hclosed m x.property (le_antisymm (not_lt.mp hz) (hπ.nonneg z))]
+  have hvec_sub (y : Spos) : (μ_sub ᵥ* P_sub ^ t) y = (μ ᵥ* P ^ t) y.val := by
     simp only [Matrix.vecMul, dotProduct]
-    simp_rw [show ∀ x : Spos, μ_sub x * (P_sub ^ t) x y = μ x.1 * (P ^ t) x.1 y.1 from
+    simp_rw [show ∀ x : Spos, μ_sub x * (P_sub ^ t) x y = μ x.val * (P ^ t) x.val y.val from
       fun x ↦ by rw [hpow_sub t x y]]
-    exact sum_subtype_pos (fun z ↦ 0 < π z) (fun x ↦ μ x * (P ^ t) x y.1) fun x hx ↦ by
+    exact sum_subtype_pos (fun z ↦ 0 < π z) (fun x ↦ μ x * (P ^ t) x y.val) fun x hx ↦ by
       simp [habs x (le_antisymm (not_lt.mp hx) (hπ.nonneg x))]
   have hvec_zero (y : S) (hy : π y = 0) : (μ ᵥ* P ^ t) y = 0 := by
     simp only [Matrix.vecMul, dotProduct]
@@ -552,7 +559,7 @@ theorem sum_abs_sub_vecMul_pow_le_of_singularGap [DecidableEq S]
     rintro r (rfl | ⟨g, hg_mean, hg_pos, rfl⟩)
     · exact meanZeroL2OpNorm_nonneg P π
     · let f : S → ℝ := fun x ↦ if hx : 0 < π x then g ⟨x, hx⟩ else 0
-      have hf_sub (x : Spos) : f x.1 = g x := by simp [f, x.2]
+      have hf_sub (x : Spos) : f x.val = g x := by simp [f, x.property]
       have hf_mean : l2Inner π f (fun _ ↦ 1) = 0 := by
         rw [l2Inner_def, ← sum_subtype_pos (fun z ↦ 0 < π z) (fun x ↦ π x * (f x * 1))
           fun x hx ↦ by simp [le_antisymm (not_lt.mp hx) (hπ.nonneg x)]]
@@ -564,9 +571,9 @@ theorem sum_abs_sub_vecMul_pow_le_of_singularGap [DecidableEq S]
         rw [← sum_subtype_pos (fun z ↦ 0 < π z) (fun x ↦ π x * (f x) ^ 2) fun x hx ↦ by
           simp [le_antisymm (not_lt.mp hx) (hπ.nonneg x)]]
         exact sum_congr rfl fun x _ ↦ by rw [hf_sub]
-      have hPf_sub (x : Spos) : (P *ᵥ f) x.1 = (P_sub *ᵥ g) x := by
+      have hPf_sub (x : Spos) : (P *ᵥ f) x.val = (P_sub *ᵥ g) x := by
         simp only [Matrix.mulVec, dotProduct]
-        rw [← sum_subtype_pos (fun z ↦ 0 < π z) (fun y ↦ P x.1 y * f y) fun y hy ↦ by
+        rw [← sum_subtype_pos (fun z ↦ 0 < π z) (fun y ↦ P x.val y * f y) fun y hy ↦ by
           simp [f, hy]]
         exact sum_congr rfl fun y _ ↦ by rw [hf_sub]
       have hPf_norm : weightedL2Norm π (P *ᵥ f) = weightedL2Norm π_sub (P_sub *ᵥ g) := by

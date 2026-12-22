@@ -64,6 +64,11 @@ witnesses, and the specialization at `q = RatFunc.X` over `RatFunc ℚ`.
   matrix and character
   representations, nontriviality, non-membership of `K₁` in the image of `sl2Subalgebra`, and
   rational-function field witnesses.
+
+## References
+
+* Pascal Baseilhac, *Freidel-Maillet type presentations of $U_q(sl_2)$*, arXiv:2106.11715 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

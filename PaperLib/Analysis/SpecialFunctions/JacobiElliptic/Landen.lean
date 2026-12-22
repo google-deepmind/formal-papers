@@ -2,7 +2,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Basic
 import TauCeti.Analysis.SpecialFunctions.EllipticIntegral.Gauss
-import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Addition
+import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Addition.Basic
 
 /-!
 # Landen's Transformation for Real Jacobi Elliptic Functions
@@ -41,6 +41,11 @@ the Jacobi elliptic functions `sn`, `cn`, `dn`, and the Jacobi amplitude `am`.
   `JacobiElliptic.arcsin_landenDescModulus_mul_jacobiSn`,
   `JacobiElliptic.jacobiAm_eq_half_add_arcsin`: Landen's amplitude sum identity, oscillatory
   amplitude difference identity, and two-term amplitude recurrence.
+
+## References
+
+* Luc Haine, *On a generalization of Jacobi's elegantissima*, arXiv:2305.06717 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

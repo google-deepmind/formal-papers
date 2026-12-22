@@ -4,7 +4,7 @@ public import PaperLib.AlgebraicGeometry.Divisor.VarietyDivisor.Varieties
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.LinearAlgebra.Projectivization.Basic
 public import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.PolynomialQuotient
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Quotient
 public import TauCeti.AlgebraicGeometry.Scheme.CohenMacaulay
 public import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 
@@ -76,6 +76,11 @@ witnesses for multiplicative character sums over projective schemes over finite 
   `AlgebraicGeometry.rojasLeon_base_case_conic_le`,
   `AlgebraicGeometry.exists_not_rojasLeon_bound_of_trivialChar`,
   `AlgebraicGeometry.exists_not_smooth_rojasLeon_bound_doubleLine`.
+
+## References
+
+* Shamil Asgarli, Chi Hoi Yip, *Mutual position of two smooth quadrics over finite fields*,
+  arXiv:2404.06754 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -156,7 +161,7 @@ theorem homogeneousSpanIdeal_def (hG : ∀ i, (G i).IsHomogeneous (a i)) :
 dehomogenizations `TauCeti.dehomogenize j (G i)`. -/
 theorem map_dehomogenize_homogeneousSpanIdeal (hG : ∀ i, (G i).IsHomogeneous (a i))
     (j : Fin (N + 1)) :
-    (homogeneousSpanIdeal hG).toIdeal.map (TauCeti.dehomogenize j) =
+    (homogeneousSpanIdeal hG).toIdeal.map (TauCeti.dehomogenize (R := R) j) =
       Ideal.span (Set.range fun i ↦ TauCeti.dehomogenize j (G i)) := by
   rw [toIdeal_homogeneousSpanIdeal, Ideal.map_span, ← Set.range_comp]
   rfl
@@ -203,7 +208,7 @@ by the dehomogenized family together with `dehomogenize j H` and `dehomogenize j
 theorem map_dehomogenize_homogeneousIntersectionIdeal
     (hG : ∀ i, (G i).IsHomogeneous (a i)) (hH : H.IsHomogeneous d) (hZ : Z.IsHomogeneous e)
     (j : Fin (N + 1)) :
-    (homogeneousIntersectionIdeal hG hH hZ).toIdeal.map (TauCeti.dehomogenize j) =
+    (homogeneousIntersectionIdeal hG hH hZ).toIdeal.map (TauCeti.dehomogenize (R := R) j) =
       Ideal.span ((Set.range fun i ↦ TauCeti.dehomogenize j (G i)) ∪
         {TauCeti.dehomogenize j H, TauCeti.dehomogenize j Z}) := by
   rw [toIdeal_homogeneousIntersectionIdeal, Ideal.map_span, Set.image_union, ← Set.range_comp,
@@ -215,7 +220,7 @@ ideal `(dehomogenize j H, dehomogenize j Z)`. -/
 theorem map_dehomogenize_homogeneousIntersectionIdeal_zero {a₀ : Fin 0 → ℕ}
     {G₀ : Fin 0 → MvPolynomial (Fin (N + 1)) R} (hG₀ : ∀ i, (G₀ i).IsHomogeneous (a₀ i))
     (hH : H.IsHomogeneous d) (hZ : Z.IsHomogeneous e) (j : Fin (N + 1)) :
-    (homogeneousIntersectionIdeal hG₀ hH hZ).toIdeal.map (TauCeti.dehomogenize j) =
+    (homogeneousIntersectionIdeal hG₀ hH hZ).toIdeal.map (TauCeti.dehomogenize (R := R) j) =
       Ideal.span {TauCeti.dehomogenize j H, TauCeti.dehomogenize j Z} := by
   rw [map_dehomogenize_homogeneousIntersectionIdeal, Set.range_eq_empty, Set.empty_union]
 
@@ -238,15 +243,6 @@ end HomogeneousSubschemes
 end MvPolynomial
 
 /-! ### 2. Singular locus and singular Krull dimension of a scheme -/
-
-private lemma topologicalKrullDim_eq_bot_iff_isEmpty {T : Type*} [TopologicalSpace T] :
-    topologicalKrullDim T = ⊥ ↔ IsEmpty T := by
-  rw [topologicalKrullDim, Order.krullDim_eq_bot_iff]
-  refine ⟨fun h ↦
-      ⟨fun x ↦ h.false ⟨closure {x}, isIrreducible_singleton.closure, isClosed_closure⟩⟩,
-    fun h ↦ ⟨fun s ↦ ?_⟩⟩
-  obtain ⟨x, _⟩ := s.isIrreducible.nonempty
-  exact h.false x
 
 section
 open PaperLib.AlgebraicGeometry.Scheme
@@ -349,7 +345,7 @@ theorem singularDim_eq_neg_one_iff_topologicalKrullDim_eq_bot (W : Scheme.{u}) :
 /-- `W.singularDim = -1` holds if and only if `nonRegularLocus W = ∅`. -/
 theorem singularDim_eq_neg_one_iff_singularLocus_eq_empty (W : Scheme.{u}) :
     W.singularDim = -1 ↔ nonRegularLocus W = ∅ := by
-  rw [singularDim_eq_neg_one_iff_topologicalKrullDim_eq_bot, topologicalKrullDim_eq_bot_iff_isEmpty,
+  rw [singularDim_eq_neg_one_iff_topologicalKrullDim_eq_bot, TauCeti.topologicalKrullDim_eq_bot_iff,
     Set.isEmpty_coe_sort]
 
 /-- For a locally Noetherian scheme `W`, `W.singularDim = -1` if and only if `W` is regular. -/
@@ -416,7 +412,8 @@ theorem isPureDimensional_proj_iff {F : Type u} [Field F] {N m : ℕ}
     (I : HomogeneousIdeal (homogeneousSubmodule (Fin (N + 1)) F)) :
     TauCeti.IsPureDimensional m (Proj I.quotientGrading) ↔
       ∀ j : Fin (N + 1), TauCeti.IsPureDimensional m
-        (PrimeSpectrum (MvPolynomial (Fin N) F ⧸ I.toIdeal.map (TauCeti.dehomogenize j))) := by
+        (PrimeSpectrum (MvPolynomial (Fin N) F ⧸
+          I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := F) j)))) := by
   let ι (j : Fin (N + 1)) := Proj.awayι I.quotientGrading
     (Ideal.Quotient.mk I.toIdeal (X j)) (I.mk_X_mem_quotientGrading j) one_pos
   have hcov (x : Proj I.quotientGrading) : ∃ j : Fin (N + 1), x ∈ Set.range (ι j) := by
@@ -443,8 +440,8 @@ theorem topologicalKrullDim_singularLocus_proj_eq_iSup {R : Type u} [CommRing R]
     (I : HomogeneousIdeal (homogeneousSubmodule (Fin (N + 1)) R)) :
     topologicalKrullDim ↥(nonRegularLocus (Proj I.quotientGrading)) =
       ⨆ j : Fin (N + 1), topologicalKrullDim
-        ↥(TauCeti.Excellence.regularLocus
-          (MvPolynomial (Fin N) R ⧸ I.toIdeal.map (TauCeti.dehomogenize j)))ᶜ := by
+        ↥(TauCeti.Excellence.regularLocus (MvPolynomial (Fin N) R ⧸
+          I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := R) j))))ᶜ := by
   let W := Proj I.quotientGrading
   let Aj (j : Fin (N + 1)) := Away I.quotientGrading (Ideal.Quotient.mk I.toIdeal (X j))
   let ι (j : Fin (N + 1)) : Spec (.of (Aj j)) ⟶ W :=
@@ -454,7 +451,7 @@ theorem topologicalKrullDim_singularLocus_proj_eq_iSup {R : Type u} [CommRing R]
       ι j ⁻¹' nonRegularLocus W = nonRegularLocus (Spec (.of (Aj j))) :=
     Scheme.preimage_singularLocus_of_isOpenImmersion (ι j)
   let g (j : Fin (N + 1)) : ↥(nonRegularLocus (Spec (.of (Aj j)))) → ↥(nonRegularLocus W) :=
-    fun y ↦ ⟨ι j y.1, by rw [← Set.mem_preimage, hpre]; exact y.2⟩
+    fun y ↦ ⟨ι j y.val, by rw [← Set.mem_preimage, hpre]; exact y.property⟩
   have hg (j : Fin (N + 1)) : Topology.IsOpenEmbedding (g j) := by
     have hemb := (ι j).isOpenEmbedding.restrictPreimage (nonRegularLocus W)
     exact hemb.comp (Homeomorph.setCongr (hpre j)).symm.isOpenEmbedding
@@ -473,7 +470,8 @@ theorem topologicalKrullDim_singularLocus_proj_eq_iSup {R : Type u} [CommRing R]
     exact ⟨j, ⟨y, hy⟩, Subtype.ext hyz⟩
   rw [TauCeti.topologicalKrullDim_eq_iSup_of_isOpenEmbedding g hg hcov]
   refine iSup_congr fun j ↦ ?_
-  let Rj := MvPolynomial (Fin N) R ⧸ I.toIdeal.map (TauCeti.dehomogenize j)
+  let Rj := MvPolynomial (Fin N) R ⧸
+    I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := R) j))
   let e : Aj j ≃+* Rj := (I.awayEquivDehomogenize j).toRingEquiv
   have hspec :
       nonRegularLocus (Spec (.of (Aj j))) = (TauCeti.Excellence.regularLocus (Aj j))ᶜ :=
@@ -566,7 +564,8 @@ theorem isPureDimensional_projectiveClosedSubscheme_zero {F : Type u} [Field F] 
     TauCeti.IsPureDimensional N (projectiveClosedSubscheme hG) := by
   rw [(homogeneousSpanIdeal hG).isPureDimensional_proj_iff]
   intro j
-  have heq : (homogeneousSpanIdeal hG).toIdeal.map (TauCeti.dehomogenize j) = ⊥ := by
+  have heq : (homogeneousSpanIdeal hG).toIdeal.map
+      (RingHomClass.toRingHom (TauCeti.dehomogenize (R := F) j)) = ⊥ := by
     rw [map_dehomogenize_homogeneousSpanIdeal, Set.range_eq_empty, Ideal.span_empty]
   rw [(PrimeSpectrum.homeomorphOfRingEquiv
       ((Ideal.quotEquivOfEq heq).trans (RingEquiv.quotientBot (MvPolynomial (Fin N) F)))
@@ -1029,14 +1028,19 @@ private lemma doubleLine_geometry (F : Type u) [Field F] :
     Nonempty W ∧ TauCeti.IsPureDimensional 0 W ∧ W.singularDim = 0 := by
   intro hG0 hH hZ W
   let I := MvPolynomial.homogeneousIntersectionIdeal hG0 hH hZ
-  have hI0 : I.toIdeal.map (TauCeti.dehomogenize (0 : Fin 3)) = ⊤ := by
+  let J (j : Fin 3) : Ideal (MvPolynomial (Fin 2) F) :=
+    I.toIdeal.map (TauCeti.dehomogenize (R := F) j)
+  have hI0 : J 0 = ⊤ := by
+    dsimp only [J]
     rw [MvPolynomial.map_dehomogenize_homogeneousIntersectionIdeal_zero, Ideal.eq_top_iff_one]
     exact Ideal.subset_span (by simp)
-  have hI1 : I.toIdeal.map (TauCeti.dehomogenize (1 : Fin 3)) = ⊤ := by
+  have hI1 : J 1 = ⊤ := by
+    dsimp only [J]
     rw [MvPolynomial.map_dehomogenize_homogeneousIntersectionIdeal_zero, Ideal.eq_top_iff_one]
     exact Ideal.subset_span (by simp)
-  have hI2 : I.toIdeal.map (TauCeti.dehomogenize (2 : Fin 3)) =
+  have hI2 : J 2 =
       Ideal.span ({(X 1 : MvPolynomial (Fin 2) F) ^ 2, X 0} : Set (MvPolynomial (Fin 2) F)) := by
+    dsimp only [J]
     rw [MvPolynomial.map_dehomogenize_homogeneousIntersectionIdeal_zero]
     have hd1 : TauCeti.dehomogenize (2 : Fin 3) ((X 1 : MvPolynomial (Fin 3) F) ^ 2) =
         (X 1 : MvPolynomial (Fin 2) F) ^ 2 := by
@@ -1063,18 +1067,15 @@ private lemma doubleLine_geometry (F : Type u) [Field F] :
     rw [I.isPureDimensional_proj_iff]
     intro j
     fin_cases j
-    · change TauCeti.IsPureDimensional 0
-        (PrimeSpectrum (MvPolynomial (Fin 2) F ⧸ I.toIdeal.map (TauCeti.dehomogenize 0)))
-      have : Subsingleton (MvPolynomial (Fin 2) F ⧸ I.toIdeal.map (TauCeti.dehomogenize 0)) :=
+    · change TauCeti.IsPureDimensional 0 (PrimeSpectrum (MvPolynomial (Fin 2) F ⧸ J 0))
+      have : Subsingleton (MvPolynomial (Fin 2) F ⧸ J 0) :=
         Ideal.Quotient.subsingleton_iff.mpr hI0
       exact TauCeti.isPureDimensional_of_isEmpty 0 _
-    · change TauCeti.IsPureDimensional 0
-        (PrimeSpectrum (MvPolynomial (Fin 2) F ⧸ I.toIdeal.map (TauCeti.dehomogenize 1)))
-      have : Subsingleton (MvPolynomial (Fin 2) F ⧸ I.toIdeal.map (TauCeti.dehomogenize 1)) :=
+    · change TauCeti.IsPureDimensional 0 (PrimeSpectrum (MvPolynomial (Fin 2) F ⧸ J 1))
+      have : Subsingleton (MvPolynomial (Fin 2) F ⧸ J 1) :=
         Ideal.Quotient.subsingleton_iff.mpr hI1
       exact TauCeti.isPureDimensional_of_isEmpty 0 _
-    · change TauCeti.IsPureDimensional 0
-        (PrimeSpectrum (MvPolynomial (Fin 2) F ⧸ I.toIdeal.map (TauCeti.dehomogenize 2)))
+    · change TauCeti.IsPureDimensional 0 (PrimeSpectrum (MvPolynomial (Fin 2) F ⧸ J 2))
       let e2 := (Ideal.quotEquivOfEq hI2).trans (doubleLineQuotEquiv F)
       rw [(PrimeSpectrum.homeomorphOfRingEquiv e2).isPureDimensional_iff]
       have : DiscreteTopology (PrimeSpectrum (TrivSqZeroExt F F)) := inferInstance
@@ -1087,34 +1088,33 @@ private lemma doubleLine_geometry (F : Type u) [Field F] :
     have hhomeo :
         {p : PrimeSpectrum (TrivSqZeroExt F F) //
           p ∈ (TauCeti.Excellence.regularLocus (TrivSqZeroExt F F))ᶜ} ≃ₜ
-          {q : PrimeSpectrum (MvPolynomial (Fin 2) F ⧸ I.toIdeal.map (TauCeti.dehomogenize 2)) //
-            q ∈ (TauCeti.Excellence.regularLocus
-              (MvPolynomial (Fin 2) F ⧸ I.toIdeal.map (TauCeti.dehomogenize 2)))ᶜ} := by
+          {q : PrimeSpectrum (MvPolynomial (Fin 2) F ⧸ J 2) //
+            q ∈ (TauCeti.Excellence.regularLocus (MvPolynomial (Fin 2) F ⧸ J 2))ᶜ} := by
       refine Homeomorph.subtype (PrimeSpectrum.homeomorphOfRingEquiv e2.symm) fun p ↦ ?_
       rw [Set.mem_compl_iff, Set.mem_compl_iff]
       exact not_congr (Set.ext_iff.mp (TauCeti.Excellence.regularLocus_ringEquiv e2) p).symm
     refine le_antisymm (iSup_le fun j ↦ ?_) ?_
     · fin_cases j
-      · change topologicalKrullDim ↥(TauCeti.Excellence.regularLocus
-          (MvPolynomial (Fin 2) F ⧸ I.toIdeal.map (TauCeti.dehomogenize 0)))ᶜ ≤ 0
-        have : Subsingleton (MvPolynomial (Fin 2) F ⧸ I.toIdeal.map (TauCeti.dehomogenize 0)) :=
+      · change topologicalKrullDim
+            ↥(TauCeti.Excellence.regularLocus (MvPolynomial (Fin 2) F ⧸ J 0))ᶜ ≤ 0
+        have : Subsingleton (MvPolynomial (Fin 2) F ⧸ J 0) :=
           Ideal.Quotient.subsingleton_iff.mpr hI0
-        have he : IsEmpty ↥(TauCeti.Excellence.regularLocus
-            (MvPolynomial (Fin 2) F ⧸ I.toIdeal.map (TauCeti.dehomogenize 0)))ᶜ :=
+        have he : IsEmpty
+            ↥(TauCeti.Excellence.regularLocus (MvPolynomial (Fin 2) F ⧸ J 0))ᶜ :=
           inferInstance
-        rw [topologicalKrullDim_eq_bot_iff_isEmpty.mpr he]
+        rw [TauCeti.topologicalKrullDim_eq_bot_iff.mpr he]
         exact bot_le
-      · change topologicalKrullDim ↥(TauCeti.Excellence.regularLocus
-          (MvPolynomial (Fin 2) F ⧸ I.toIdeal.map (TauCeti.dehomogenize 1)))ᶜ ≤ 0
-        have : Subsingleton (MvPolynomial (Fin 2) F ⧸ I.toIdeal.map (TauCeti.dehomogenize 1)) :=
+      · change topologicalKrullDim
+            ↥(TauCeti.Excellence.regularLocus (MvPolynomial (Fin 2) F ⧸ J 1))ᶜ ≤ 0
+        have : Subsingleton (MvPolynomial (Fin 2) F ⧸ J 1) :=
           Ideal.Quotient.subsingleton_iff.mpr hI1
-        have he : IsEmpty ↥(TauCeti.Excellence.regularLocus
-            (MvPolynomial (Fin 2) F ⧸ I.toIdeal.map (TauCeti.dehomogenize 1)))ᶜ :=
+        have he : IsEmpty
+            ↥(TauCeti.Excellence.regularLocus (MvPolynomial (Fin 2) F ⧸ J 1))ᶜ :=
           inferInstance
-        rw [topologicalKrullDim_eq_bot_iff_isEmpty.mpr he]
+        rw [TauCeti.topologicalKrullDim_eq_bot_iff.mpr he]
         exact bot_le
-      · change topologicalKrullDim ↥(TauCeti.Excellence.regularLocus
-          (MvPolynomial (Fin 2) F ⧸ I.toIdeal.map (TauCeti.dehomogenize 2)))ᶜ ≤ 0
+      · change topologicalKrullDim
+            ↥(TauCeti.Excellence.regularLocus (MvPolynomial (Fin 2) F ⧸ J 2))ᶜ ≤ 0
         rw [← hhomeo.isHomeomorph.topologicalKrullDim_eq]
         have : DiscreteTopology ↥(TauCeti.Excellence.regularLocus (TrivSqZeroExt F F))ᶜ :=
           inferInstance

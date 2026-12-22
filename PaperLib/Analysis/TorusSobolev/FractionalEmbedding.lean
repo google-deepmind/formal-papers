@@ -5,7 +5,9 @@ public import PaperLib.Analysis.TorusSobolev.Fractional
 import Mathlib.Analysis.Calculus.SmoothSeries
 import Mathlib.Analysis.PSeries
 import TauCeti.Algebra.Module.ZLattice.Summable
+import TauCeti.Analysis.Fourier.Fejer
 import TauCeti.Analysis.Fourier.Monomial
+import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 
 /-!
 # Real-Order Periodic Sobolev Spaces on the Unit Torus: Embedding and Smoothness
@@ -44,6 +46,11 @@ on `UnitAddTorus d = (ℝ / ℤ)^d` (`[Fintype d]`).
   `UnitAddTorus.exists_smoothFunctions_ae_eq_iff_forall_memFracSobolev_nat`,
   `UnitAddTorus.mem_smoothFunctions_iff_forall_memFracSobolev_coeff`: exact characterization of
   `TauCeti.UnitAddTorus.smoothFunctions d` via all real (or integer) Sobolev orders.
+
+## References
+
+* Sally Zhu, Zhenhao Li, *On the Smoothness and Regularity of the Chess Billiard Flow and the
+  Poincaré Problem*, arXiv:2210.13384 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -452,10 +459,10 @@ def toContinuousMapCLM {s : ℝ} (hs : (Fintype.card d : ℝ) / 2 < s) :
   LinearMap.mkContinuous
     { toFun := fun u ↦ ⟨sobolevRep u.val, continuous_sobolevRep hs u.mem⟩
       map_add' := fun u v ↦ ContinuousMap.ext fun z ↦ by
-        simp only [ContinuousMap.coe_mk, ContinuousMap.add_apply, val_add]
+        simp only [ContinuousMap.coe_mk, add_apply, val_add]
         exact sobolevRep_add hs hs u.mem v.mem z
       map_smul' := fun c u ↦ ContinuousMap.ext fun z ↦ by
-        simp only [ContinuousMap.coe_mk, RingHom.id_apply, ContinuousMap.smul_apply, smul_eq_mul,
+        simp only [ContinuousMap.coe_mk, RingHom.id_apply, smul_apply, smul_eq_mul,
           val_smul]
         exact sobolevRep_smul c u.val z }
     (Real.sqrt (∑' n : d → ℤ, torusBracketSq n ^ (-s))) fun u ↦ by
@@ -499,95 +506,52 @@ end Representative
 
 section CriticalCounterexample
 
-private def fejerKernel1D (N : ℕ) (t : UnitAddCircle) : ℝ :=
-  (N : ℝ)⁻¹ * ‖∑ m ∈ Finset.range N, fourier (m : ℤ) t‖ ^ 2
-
-private theorem fejerKernel1D_nonneg (N : ℕ) (t : UnitAddCircle) : 0 ≤ fejerKernel1D N t := by
-  dsimp only [fejerKernel1D]; positivity
-
-@[fun_prop]
-private theorem continuous_fejerKernel1D (N : ℕ) : Continuous (fejerKernel1D N) := by
-  change Continuous fun t ↦ (N : ℝ)⁻¹ * ‖∑ m ∈ Finset.range N, fourier (m : ℤ) t‖ ^ 2
-  fun_prop
-
-private theorem card_filter_sub_eq (N : ℕ) (n : ℤ) :
-    ((Finset.range N ×ˢ Finset.range N).filter (fun mp : ℕ × ℕ ↦ (mp.1 : ℤ) - mp.2 = n)).card =
-      N - n.natAbs := by
-  rw [← Finset.card_range (N - n.natAbs)]
-  refine (Finset.card_bij (fun j _ ↦ if 0 ≤ n then (j + n.natAbs, j) else (j, j + n.natAbs))
-    (fun j hj ↦ ?_) (fun j₁ _ j₂ _ h ↦ ?_) (fun mp hmp ↦ ?_)).symm
-  · rw [Finset.mem_range] at hj
-    rw [Finset.mem_filter, Finset.mem_product, Finset.mem_range, Finset.mem_range]
-    split_ifs with hn
-    · refine ⟨⟨by omega, by omega⟩, ?_⟩; omega
-    · refine ⟨⟨by omega, by omega⟩, ?_⟩; omega
-  · split_ifs at h with hn
-    · exact (Prod.ext_iff.1 h).2
-    · exact (Prod.ext_iff.1 h).1
-  · rw [Finset.mem_filter, Finset.mem_product, Finset.mem_range, Finset.mem_range] at hmp
-    refine ⟨if 0 ≤ n then mp.2 else mp.1, Finset.mem_range.2 (by split_ifs <;> omega), ?_⟩
-    ext <;> split_ifs <;> omega
-
 private theorem ofReal_fejerKernel1D_eq {N : ℕ} (hN : 0 < N) (t : UnitAddCircle) :
-    ((fejerKernel1D N t : ℝ) : ℂ) =
+    ((TauCeti.fejerKernel N t : ℝ) : ℂ) =
       ∑ n ∈ Finset.Ioo (-(N : ℤ)) N,
-        (((N - n.natAbs : ℕ) : ℝ) / (N : ℝ) : ℂ) * fourier (-n) t := by
-  let S : Finset ℕ := Finset.range N
-  let w : ℂ := ∑ m ∈ S, fourier (m : ℤ) t
-  have hnorm_sq : ((‖w‖ ^ 2 : ℝ) : ℂ) = w * star w := by
-    calc ((‖w‖ ^ 2 : ℝ) : ℂ) = (‖w‖ : ℂ) ^ 2 := Complex.ofReal_pow _ _
-      _ = (starRingEnd ℂ) w * w := (Complex.conj_mul' w).symm
-      _ = star w * w := rfl
-      _ = w * star w := mul_comm _ _
-  have hstar : star w = ∑ p ∈ S, fourier (-(p : ℤ)) t := by
-    dsimp only [w]; rw [star_sum]
-    exact Finset.sum_congr rfl fun p _ ↦ (fourier_neg (n := (p : ℤ)) (x := t)).symm
-  have hdouble : w * star w =
-      ∑ mp ∈ S ×ˢ S, fourier ((mp.1 : ℤ) - mp.2) t := by
-    rw [hstar, Finset.sum_mul_sum, ← Finset.sum_product']
-    refine Finset.sum_congr rfl fun mp _ ↦ ?_
-    rw [← fourier_add, sub_eq_add_neg]
-  have hmaps : ∀ mp ∈ S ×ˢ S, (mp.2 : ℤ) - mp.1 ∈ Finset.Ioo (-(N : ℤ)) N := fun mp hmp ↦ by
-    rw [Finset.mem_product, Finset.mem_range, Finset.mem_range] at hmp
-    rw [Finset.mem_Ioo]; omega
-  have hfib := Finset.sum_fiberwise_of_maps_to (s := S ×ˢ S) (t := Finset.Ioo (-(N : ℤ)) N)
-    (g := fun mp : ℕ × ℕ ↦ (mp.2 : ℤ) - mp.1) hmaps
-    (f := fun mp : ℕ × ℕ ↦ fourier ((mp.1 : ℤ) - mp.2) t)
-  have hgroup : ∑ mp ∈ S ×ˢ S, fourier ((mp.1 : ℤ) - mp.2) t =
-      ∑ n ∈ Finset.Ioo (-(N : ℤ)) N, ((N - n.natAbs : ℕ) : ℂ) * fourier (-n) t := by
-    rw [← hfib]
-    refine Finset.sum_congr rfl fun n _ ↦ ?_
-    have hconst : ∑ mp ∈ (S ×ˢ S).filter (fun mp : ℕ × ℕ ↦ (mp.2 : ℤ) - mp.1 = n),
-        fourier ((mp.1 : ℤ) - mp.2) t =
-        ∑ _mp ∈ (S ×ˢ S).filter (fun mp : ℕ × ℕ ↦ (mp.2 : ℤ) - mp.1 = n), fourier (-n) t :=
-      Finset.sum_congr rfl fun mp hmp ↦ by
-        rw [Finset.mem_filter] at hmp
-        rw [show (mp.1 : ℤ) - mp.2 = -n by omega]
-    rw [hconst, Finset.sum_const, nsmul_eq_mul]
-    congr 1
-    have hflt : (S ×ˢ S).filter (fun mp : ℕ × ℕ ↦ (mp.2 : ℤ) - mp.1 = n) =
-        (S ×ˢ S).filter (fun mp : ℕ × ℕ ↦ (mp.1 : ℤ) - mp.2 = -n) := by
-      ext mp; simp only [Finset.mem_filter]; constructor <;> intro ⟨h1, h2⟩ <;> exact ⟨h1, by omega⟩
-    rw [hflt, card_filter_sub_eq N (-n), Int.natAbs_neg]
-  dsimp only [fejerKernel1D]
-  rw [Complex.ofReal_mul, Complex.ofReal_inv, Complex.ofReal_natCast,
-    show ((‖∑ m ∈ S, fourier (m : ℤ) t‖ ^ 2 : ℝ) : ℂ) = ((‖w‖ ^ 2 : ℝ) : ℂ) from rfl,
-    hnorm_sq, hdouble, hgroup, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun n _ ↦ ?_
+        (((N - n.natAbs : ℕ) : ℝ) / (N : ℝ) : ℂ) * AddCircle.fourier (-n) t := by
+  have hsum := TauCeti.sum_Icc_max_sub_abs_mul_fourier (T := (1 : ℝ)) (M := N) (K := N) le_rfl t
+  have hIoo : ∑ n ∈ Finset.Icc (-(N : ℤ)) N,
+      ((max (0 : ℝ) ((N : ℝ) - |(n : ℝ)|) : ℝ) : ℂ) * AddCircle.fourier n t =
+      ∑ n ∈ Finset.Ioo (-(N : ℤ)) N,
+        ((N - n.natAbs : ℕ) : ℂ) * AddCircle.fourier (-n) t := by
+    have hsub : Finset.Ioo (-(N : ℤ)) N ⊆ Finset.Icc (-(N : ℤ)) N := Finset.Ioo_subset_Icc_self
+    rw [← Finset.sum_subset hsub]
+    · refine Finset.sum_nbij' (fun n ↦ -n) (fun n ↦ -n)
+        (fun n hn ↦ by rw [Finset.mem_Ioo] at hn ⊢; omega)
+        (fun n hn ↦ by rw [Finset.mem_Ioo] at hn ⊢; omega)
+        (fun n _ ↦ neg_neg n) (fun n _ ↦ neg_neg n) fun n hn ↦ ?_
+      rw [Finset.mem_Ioo] at hn
+      have hle : n.natAbs ≤ N := by omega
+      have habs : |(n : ℝ)| = (n.natAbs : ℝ) := by rw [Nat.cast_natAbs, Int.cast_abs]
+      rw [habs, max_eq_right (sub_nonneg.2 (Nat.cast_le.2 hle)), ← Nat.cast_sub hle,
+        Int.natAbs_neg, neg_neg]
+      push_cast; rfl
+    · intro n hn hnot
+      rw [Finset.mem_Icc] at hn; rw [Finset.mem_Ioo] at hnot
+      have habs : |(n : ℝ)| = (N : ℝ) := by
+        rcases (show n = -(N : ℤ) ∨ n = N by omega) with rfl | rfl <;>
+          simp [abs_of_nonneg (Nat.cast_nonneg (α := ℝ) N)]
+      simp [habs]
   have hN0 : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hN.ne'
-  push_cast
-  ring
+  rw [hIoo] at hsum
+  have hdiv := congrArg ((N : ℂ)⁻¹ * ·) hsum.symm
+  rw [← mul_assoc, inv_mul_cancel₀ hN0, one_mul, Finset.mul_sum] at hdiv
+  rw [hdiv]
+  refine Finset.sum_congr rfl fun n _ ↦ ?_
+  push_cast; ring
 
 private def fejerKernel {d : Type*} [Fintype d] (N : ℕ) (z : UnitAddTorus d) : ℝ :=
-  ∏ i : d, fejerKernel1D N (z i)
+  ∏ i : d, TauCeti.fejerKernel N (z i)
 
 private theorem fejerKernel_nonneg {d : Type*} [Fintype d] (N : ℕ) (z : UnitAddTorus d) :
     0 ≤ fejerKernel N z :=
-  Finset.prod_nonneg fun i _ ↦ fejerKernel1D_nonneg N (z i)
+  Finset.prod_nonneg fun i _ ↦ TauCeti.fejerKernel_nonneg N (z i)
 
 private theorem continuous_fejerKernel {d : Type*} [Fintype d] (N : ℕ) :
     Continuous (fejerKernel (d := d) N) := by
-  change Continuous fun z : UnitAddTorus d ↦ ∏ i : d, fejerKernel1D N (z i)
+  have := TauCeti.continuous_fejerKernel (T := (1 : ℝ)) N
+  change Continuous fun z : UnitAddTorus d ↦ ∏ i : d, TauCeti.fejerKernel N (z i)
   fun_prop
 
 private theorem ofReal_fejerKernel_eq {d : Type*} [Fintype d] [DecidableEq d] {N : ℕ}
@@ -599,7 +563,7 @@ private theorem ofReal_fejerKernel_eq {d : Type*} [Fintype d] [DecidableEq d] {N
   push_cast
   simp_rw [ofReal_fejerKernel1D_eq hN]
   rw [Finset.prod_univ_sum (fun _ : d ↦ Finset.Ioo (-(N : ℤ)) N)
-    (fun i n ↦ (((N - n.natAbs : ℕ) : ℝ) / (N : ℝ) : ℂ) * fourier (-n) (z i))]
+    (fun i n ↦ (((N - n.natAbs : ℕ) : ℝ) / (N : ℝ) : ℂ) * AddCircle.fourier (-n) (z i))]
   refine Finset.sum_congr rfl fun m _ ↦ ?_
   rw [Finset.prod_mul_distrib]
   rfl

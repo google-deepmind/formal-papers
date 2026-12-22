@@ -39,6 +39,11 @@ fields, and complete normed fields.
   `QCalculus.rogersSzego`.
 * `QCalculus.stieltjesWigert_neg_eq_sum_qBinom`: Gaussian $q$-binomial expansion
   $\mathrm{S}_n(-x; q) = (q; q)_n^{-1} \sum_{k = 0}^n \binom{n}{k}_q q^{k^2} x^k$.
+
+## References
+
+* Ronald Orozco López, *Homogeneous Linear Calculus of Order 1 and a $λ$-Taylor Formula*,
+  arXiv:2506.22976 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

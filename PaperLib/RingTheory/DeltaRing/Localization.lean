@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.RingTheory.WittVector.Truncated.Basic
 public import PaperLib.AlgebraicGeometry.Prismatization.DeltaRing
 
 open scoped DeltaRing
@@ -13,8 +14,6 @@ formulas on unit inverses and fractions, the unit criterion in `W₂(B)`, and un
 of `δ`-rings together with its universal mapping property.
 
 ## Main declarations
-* `TruncatedWittVector.constantCoeff`, `TruncatedWittVector.map`: zeroth-coordinate projection and
-  functorial ring homomorphism on `TruncatedWittVector p n`.
 * `DeltaRing.IsDeltaConstant`, `DeltaRing.rankOneSubmonoid`,
   `DeltaRing.IsDeltaConstant.iterate_frobeniusLift_eq_pow_pow`: `δ`-constant (rank-one) elements,
   their multiplicative submonoid, and iterated Frobenius powers.
@@ -37,90 +36,6 @@ of `δ`-rings together with its universal mapping property.
 -/
 
 public section
-
-namespace TruncatedWittVector
-
-/-- Zeroth Witt coordinate `TruncatedWittVector p n R →+* R` for `n ≠ 0`. -/
-@[expose]
-def constantCoeff (p n : ℕ) [Fact p.Prime] [NeZero n] (R : Type*) [CommRing R] :
-    TruncatedWittVector p n R →+* R where
-  toFun x := x.coeff 0
-  map_zero' := coeff_zero p n R 0
-  map_one' := by
-    change (WittVector.truncateFun n (1 : WittVector p R)).coeff 0 = 1
-    rw [WittVector.coeff_truncateFun, Fin.val_zero, WittVector.one_coeff_zero]
-  map_add' x y := by
-    change (WittVector.truncateFun n (x.out + y.out)).coeff 0 = x.coeff 0 + y.coeff 0
-    rw [WittVector.coeff_truncateFun, Fin.val_zero, WittVector.add_coeff_zero,
-      ← Fin.val_zero (n := n), coeff_out, coeff_out]
-  map_mul' x y := by
-    change (WittVector.truncateFun n (x.out * y.out)).coeff 0 = x.coeff 0 * y.coeff 0
-    rw [WittVector.coeff_truncateFun, Fin.val_zero, WittVector.mul_coeff_zero,
-      ← Fin.val_zero (n := n), coeff_out, coeff_out]
-
-/-- `TruncatedWittVector.constantCoeff` evaluates at the zeroth Witt coordinate `x.coeff 0`. -/
-@[simp, grind =]
-theorem constantCoeff_apply {p n : ℕ} [Fact p.Prime] [NeZero n] {R : Type*} [CommRing R]
-    (x : TruncatedWittVector p n R) : constantCoeff p n R x = x.coeff 0 := rfl
-
-private theorem mk_map_coeff_truncate {p n : ℕ} [Fact p.Prime] {A B : Type*}
-    [CommRing A] [CommRing B] (f : A →+* B) (z : WittVector p A) :
-    (mk p fun i : Fin n ↦ f ((WittVector.truncateFun n z).coeff i)) =
-      WittVector.truncate n (WittVector.map f z) := by
-  ext i
-  rw [coeff_mk, WittVector.coeff_truncateFun, WittVector.coeff_truncate, WittVector.map_coeff]
-
-/-- Functorial ring homomorphism `TruncatedWittVector p n A →+* TruncatedWittVector p n B`
-induced coordinatewise by `f : A →+* B`. -/
-@[expose]
-def map {p n : ℕ} [Fact p.Prime] {A B : Type*} [CommRing A] [CommRing B] (f : A →+* B) :
-    TruncatedWittVector p n A →+* TruncatedWittVector p n B where
-  toFun x := mk p fun i ↦ f (x.coeff i)
-  map_zero' := by
-    change (mk p fun i : Fin n ↦ f ((WittVector.truncateFun n 0).coeff i)) = 0
-    rw [mk_map_coeff_truncate, map_zero, map_zero]
-  map_one' := by
-    change (mk p fun i : Fin n ↦ f ((WittVector.truncateFun n 1).coeff i)) = 1
-    rw [mk_map_coeff_truncate, map_one, map_one]
-  map_add' x y := by
-    have hx : (mk p fun i : Fin n ↦ f (x.coeff i)) =
-        WittVector.truncate n (WittVector.map f x.out) := by
-      simpa only [truncateFun_out] using mk_map_coeff_truncate (n := n) f x.out
-    have hy : (mk p fun i : Fin n ↦ f (y.coeff i)) =
-        WittVector.truncate n (WittVector.map f y.out) := by
-      simpa only [truncateFun_out] using mk_map_coeff_truncate (n := n) f y.out
-    change (mk p fun i : Fin n ↦ f ((WittVector.truncateFun n (x.out + y.out)).coeff i)) = _
-    rw [mk_map_coeff_truncate, map_add, map_add, hx, hy]
-  map_mul' x y := by
-    have hx : (mk p fun i : Fin n ↦ f (x.coeff i)) =
-        WittVector.truncate n (WittVector.map f x.out) := by
-      simpa only [truncateFun_out] using mk_map_coeff_truncate (n := n) f x.out
-    have hy : (mk p fun i : Fin n ↦ f (y.coeff i)) =
-        WittVector.truncate n (WittVector.map f y.out) := by
-      simpa only [truncateFun_out] using mk_map_coeff_truncate (n := n) f y.out
-    change (mk p fun i : Fin n ↦ f ((WittVector.truncateFun n (x.out * y.out)).coeff i)) = _
-    rw [mk_map_coeff_truncate, map_mul, map_mul, hx, hy]
-
-section MapAPI
-variable {p n : ℕ} [Fact p.Prime] {A B C : Type*} [CommRing A] [CommRing B] [CommRing C]
-/-- The `i`-th Witt coordinate of `TruncatedWittVector.map f x` is `f (x.coeff i)`. -/
-@[simp, grind =]
-theorem coeff_map (f : A →+* B) (x : TruncatedWittVector p n A) (i : Fin n) :
-    (map f x).coeff i = f (x.coeff i) := rfl
-
-/-- `TruncatedWittVector.map` sends the identity ring homomorphism to the identity. -/
-@[simp, grind =]
-theorem map_id : map (RingHom.id A) = RingHom.id (TruncatedWittVector p n A) := by
-  ext x i
-  rfl
-
-/-- Composition law for `TruncatedWittVector.map`. -/
-theorem map_comp (g : B →+* C) (f : A →+* B) :
-    (map (p := p) (n := n) g).comp (map f) = map (g.comp f) := by
-  ext x i
-  rfl
-end MapAPI
-end TruncatedWittVector
 
 namespace DeltaRing
 
@@ -380,28 +295,6 @@ end UnitFormulas
 
 section WittTwoUnits
 
-private theorem ghostComponent_one_apply {p : ℕ} [Fact p.Prime] {B : Type*} [CommRing B]
-    (z : WittVector p B) :
-    WittVector.ghostComponent 1 z = z.coeff 0 ^ p + (p : B) * z.coeff 1 := by
-  rw [WittVector.ghostComponent_apply, wittPolynomial_one]
-  simp
-  ring
-
-private theorem ghostComponent_one_out {p : ℕ} [Fact p.Prime] {B : Type*} [CommRing B]
-    (x : TruncatedWittVector p 2 B) :
-    WittVector.ghostComponent 1 x.out = x.coeff 0 ^ p + (p : B) * x.coeff 1 := by
-  rw [ghostComponent_one_apply]
-  exact congrArg₂ (· + ·) (congrArg (· ^ p) (TruncatedWittVector.coeff_out x 0))
-    (congrArg ((p : B) * ·) (TruncatedWittVector.coeff_out x 1))
-
-private theorem ghostComponent_one_out_truncate {p : ℕ} [Fact p.Prime] {B : Type*} [CommRing B]
-    (z : WittVector p B) :
-    WittVector.ghostComponent 1 (WittVector.truncateFun 2 z).out =
-      WittVector.ghostComponent 1 z := by
-  rw [ghostComponent_one_out, ghostComponent_one_apply,
-    WittVector.coeff_truncateFun, WittVector.coeff_truncateFun]
-  rfl
-
 /-- First ghost component `w₁(x₀, x₁) = x₀ ^ p + p * x₁` on `TruncatedWittVector p 2 B` as a ring
 homomorphism. -/
 @[expose]
@@ -410,17 +303,14 @@ def wittTwoGhostOneHom (p : ℕ) [Fact p.Prime] (B : Type*) [CommRing B] :
   toFun x := x.coeff 0 ^ p + (p : B) * x.coeff 1
   map_zero' := by simp [zero_pow (Fact.out : p.Prime).ne_zero]
   map_one' := by
-    rw [← ghostComponent_one_out]
-    change WittVector.ghostComponent 1 (WittVector.truncateFun 2 1).out = 1
-    rw [ghostComponent_one_out_truncate, map_one]
+    simpa only [TruncatedWittVector.ghostComponent_one] using
+      map_one (TruncatedWittVector.ghostComponent (p := p) (n := 2) (R := B) 1)
   map_add' x y := by
-    rw [← ghostComponent_one_out, ← ghostComponent_one_out, ← ghostComponent_one_out]
-    change WittVector.ghostComponent 1 (WittVector.truncateFun 2 (x.out + y.out)).out = _
-    rw [ghostComponent_one_out_truncate, map_add]
+    simpa only [TruncatedWittVector.ghostComponent_one] using
+      map_add (TruncatedWittVector.ghostComponent (p := p) (n := 2) (R := B) 1) x y
   map_mul' x y := by
-    rw [← ghostComponent_one_out, ← ghostComponent_one_out, ← ghostComponent_one_out]
-    change WittVector.ghostComponent 1 (WittVector.truncateFun 2 (x.out * y.out)).out = _
-    rw [ghostComponent_one_out_truncate, map_mul]
+    simpa only [TruncatedWittVector.ghostComponent_one] using
+      map_mul (TruncatedWittVector.ghostComponent (p := p) (n := 2) (R := B) 1) x y
 
 /-- Evaluation formula for `DeltaRing.wittTwoGhostOneHom`:
 `wittTwoGhostOneHom p B x = x.coeff 0 ^ p + p * x.coeff 1`. -/
@@ -448,27 +338,12 @@ def wittTwoUnit {p : ℕ} [Fact p.Prime] {B : Type*} [CommRing B] (x : Truncated
     if i = 0 then (↑u₀⁻¹ : B) else -(↑u₁⁻¹ : B) * (↑u₀⁻¹ : B) ^ p * x.coeff 1
   have hxy : x * y = 1 := by
     refine TruncatedWittVector.ext (Fin.forall_fin_two.mpr ⟨?_, ?_⟩)
-    · have hc0 := map_mul (TruncatedWittVector.constantCoeff p 2 B) x y
-      have hy0 : y.coeff 0 = (↑u₀⁻¹ : B) := rfl
-      rw [TruncatedWittVector.constantCoeff_apply] at hc0
-      rw [hc0, TruncatedWittVector.constantCoeff_apply, TruncatedWittVector.constantCoeff_apply,
-        hu₀, hy0, Units.mul_inv]
-      exact (map_one (TruncatedWittVector.constantCoeff p 2 B)).symm
-    · have hmul1 : (x * y).coeff 1 =
-          x.coeff 0 ^ p * y.coeff 1 + y.coeff 0 ^ p * x.coeff 1 +
-            (p : B) * x.coeff 1 * y.coeff 1 := by
-        change (WittVector.truncateFun 2 (x.out * y.out)).coeff 1 = _
-        rw [WittVector.coeff_truncateFun, Fin.val_one, WittVector.mul_coeff_one,
-          ← TruncatedWittVector.coeff_out x 0, ← TruncatedWittVector.coeff_out y 0,
-          ← TruncatedWittVector.coeff_out x 1, ← TruncatedWittVector.coeff_out y 1]
-        rfl
-      have hy0 : y.coeff 0 = (↑u₀⁻¹ : B) := rfl
+    · have hy0 : y.coeff 0 = (↑u₀⁻¹ : B) := rfl
+      rw [TruncatedWittVector.mul_coeff_zero, TruncatedWittVector.one_coeff_zero, hu₀, hy0,
+        Units.mul_inv]
+    · have hy0 : y.coeff 0 = (↑u₀⁻¹ : B) := rfl
       have hy1 : y.coeff 1 = -(↑u₁⁻¹ : B) * (↑u₀⁻¹ : B) ^ p * x.coeff 1 := rfl
-      have h1 : (1 : TruncatedWittVector p 2 B).coeff 1 = 0 := by
-        change (WittVector.truncateFun 2 1).coeff 1 = 0
-        rw [WittVector.coeff_truncateFun, Fin.val_one]
-        exact WittVector.one_coeff_eq_of_pos p B 1 one_pos
-      rw [hmul1, hy0, hy1, h1]
+      rw [TruncatedWittVector.mul_coeff_one, TruncatedWittVector.one_coeff_one, hy0, hy1]
       calc
         x.coeff 0 ^ p * (-(↑u₁⁻¹ : B) * (↑u₀⁻¹ : B) ^ p * x.coeff 1) +
             (↑u₀⁻¹ : B) ^ p * x.coeff 1 +
@@ -506,19 +381,16 @@ theorem wittTwoUnit_inv_coeff_one {p : ℕ} [Fact p.Prime] {B : Type*} [CommRing
 theorem wittTwo_isUnit_iff {p : ℕ} [Fact p.Prime] {B : Type*} [CommRing B]
     {x : TruncatedWittVector p 2 B} :
     IsUnit x ↔ IsUnit (x.coeff 0) ∧ IsUnit (x.coeff 0 ^ p + (p : B) * x.coeff 1) := by
-  refine ⟨fun hx ↦ ⟨hx.map (TruncatedWittVector.constantCoeff p 2 B),
-    hx.map (wittTwoGhostOneHom p B)⟩, ?_⟩
-  rintro ⟨⟨u₀, hu₀⟩, ⟨u₁, hu₁⟩⟩
-  exact (wittTwoUnit x u₀ u₁ hu₀.symm hu₁.symm).isUnit
+  rw [TruncatedWittVector.isUnit_iff_isUnit_ghostComponents, TruncatedWittVector.ghostComponent_one]
 end WittTwoUnits
 
 private theorem isUnit_map_wittTwoSection_of_localization {p : ℕ} [Fact p.Prime] {A : Type*}
     [CommRing A] [DeltaRing p A] {S : Submonoid A} {B : Type*} [CommRing B] [Algebra A B]
     [IsLocalization S B] (hS : ∀ s : S, IsUnit (algebraMap A B (frobeniusLift p (s : A))))
     (s : S) :
-    IsUnit (((TruncatedWittVector.map (algebraMap A B)).comp (wittTwoSection p A)) (s : A)) := by
-  rw [wittTwo_isUnit_iff, RingHom.comp_apply, TruncatedWittVector.coeff_map,
-    TruncatedWittVector.coeff_map, wittTwoSection_coeff_zero, wittTwoSection_coeff_one]
+    IsUnit (((TruncatedWittVector.map 2 (algebraMap A B)).comp (wittTwoSection p A)) (s : A)) := by
+  rw [wittTwo_isUnit_iff, RingHom.comp_apply, TruncatedWittVector.map_coeff,
+    TruncatedWittVector.map_coeff, wittTwoSection_coeff_zero, wittTwoSection_coeff_one]
   refine ⟨IsLocalization.map_units B s, ?_⟩
   have hφ : (algebraMap A B (s : A)) ^ p + (p : B) * algebraMap A B (delta p (s : A)) =
       algebraMap A B (frobeniusLift p (s : A)) := by
@@ -535,13 +407,16 @@ noncomputable def ofIsLocalization (p : ℕ) [Fact p.Prime] {A : Type*} [CommRin
   let hg := isUnit_map_wittTwoSection_of_localization hS
   let σ : B →+* TruncatedWittVector p 2 B := IsLocalization.lift hg
   have hσ : ∀ b : B, (σ b).coeff 0 = b := by
-    have hext : (TruncatedWittVector.constantCoeff p 2 B).comp σ = RingHom.id B := by
+    have hext : (TruncatedWittVector.constantCoeff (p := p) (A := B) (n := 2)).comp σ =
+        RingHom.id B := by
       refine IsLocalization.ringHom_ext S ?_
       ext a
-      rw [RingHom.comp_assoc, RingHom.comp_apply, RingHom.comp_apply, IsLocalization.lift_eq hg a]
-      rfl
+      rw [RingHom.comp_assoc, RingHom.comp_apply, RingHom.comp_apply, IsLocalization.lift_eq hg a,
+        RingHom.comp_apply, TruncatedWittVector.constantCoeff_apply,
+        TruncatedWittVector.map_coeff, wittTwoSection_coeff_zero, RingHom.id_comp]
     intro b
-    exact RingHom.congr_fun hext b
+    simpa only [RingHom.comp_apply, TruncatedWittVector.constantCoeff_apply,
+      RingHom.id_apply] using RingHom.congr_fun hext b
   ofWittTwoSection p σ hσ
 
 /-- Canonical `δ`-ring homomorphism `A →δ[p] B` upgrading `algebraMap A B` for
@@ -556,7 +431,7 @@ noncomputable def algebraMapDeltaRingHom (p : ℕ) [Fact p.Prime] {A : Type*} [C
     map_delta' := fun a ↦ by
       have hg := isUnit_map_wittTwoSection_of_localization hS
       change algebraMap A B (delta p a) = (IsLocalization.lift hg (algebraMap A B a)).coeff 1
-      rw [IsLocalization.lift_eq hg a, RingHom.comp_apply, TruncatedWittVector.coeff_map,
+      rw [IsLocalization.lift_eq hg a, RingHom.comp_apply, TruncatedWittVector.map_coeff,
         wittTwoSection_coeff_one] }
 
 section LocalizationAPI
@@ -700,13 +575,14 @@ noncomputable def liftDeltaRingHomEquiv
   { toFun := fun f ↦
       ⟨f.comp (algebraMapDeltaRingHom p hS), fun s ↦
         (IsLocalization.map_units B s).map f.toRingHom⟩
-    invFun := fun g ↦ liftDeltaRingHom hS g.1 g.2
+    invFun := fun g ↦ liftDeltaRingHom hS g.val g.property
     left_inv := fun f ↦ by
       ext b
       refine RingHom.congr_fun (IsLocalization.ringHom_ext S ?_) b
       ext a
       exact liftDeltaRingHom_algebraMap hS (f.comp (algebraMapDeltaRingHom p hS)) _ a
-    right_inv := fun g ↦ Subtype.ext (liftDeltaRingHom_comp_algebraMapDeltaRingHom hS g.1 g.2) }
+    right_inv := fun g ↦ Subtype.ext
+        (liftDeltaRingHom_comp_algebraMapDeltaRingHom hS g.val g.property) }
 
 /-- Forward evaluation of `DeltaRing.liftDeltaRingHomEquiv` precomposes with
 `DeltaRing.algebraMapDeltaRingHom`. -/
@@ -723,7 +599,7 @@ theorem liftDeltaRingHomEquiv_apply_coe
 theorem liftDeltaRingHomEquiv_symm_apply
     (hS : ∀ s : S, IsUnit (algebraMap A B (frobeniusLift p (s : A)))) {C : Type*} [CommRing C]
     [DeltaRing p C] (g : { g : A →δ[p] C // ∀ s : S, IsUnit (g (s : A)) }) :
-    (liftDeltaRingHomEquiv hS C).symm g = liftDeltaRingHom hS g.1 g.2 := rfl
+    (liftDeltaRingHomEquiv hS C).symm g = liftDeltaRingHom hS g.val g.property := rfl
 end LocalizationAPI
 
 /-- Any two `δ`-ring structures on a localization `B = S⁻¹A` making `algebraMap A B` commute with
@@ -758,7 +634,8 @@ theorem eq_of_isLocalization {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A] [
 noncomputable def ofIsLocalizationMapsTo (p : ℕ) [Fact p.Prime] {A : Type*} [CommRing A]
     [DeltaRing p A] {S : Submonoid A} (B : Type*) [CommRing B] [Algebra A B] [IsLocalization S B]
     (hS : ∀ s ∈ S, frobeniusLift p s ∈ S) : DeltaRing p B :=
-  ofIsLocalization p (B := B) fun s ↦ IsLocalization.map_units B ⟨frobeniusLift p s.1, hS s.1 s.2⟩
+  ofIsLocalization p (B :=
+      B) fun s ↦ IsLocalization.map_units B ⟨frobeniusLift p s.val, hS s.val s.property⟩
 
 /-- `algebraMap A B` commutes with `DeltaRing.delta` under `ofIsLocalizationMapsTo`. -/
 theorem delta_algebraMap_ofIsLocalizationMapsTo {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A]
@@ -767,7 +644,7 @@ theorem delta_algebraMap_ofIsLocalizationMapsTo {p : ℕ} [Fact p.Prime] {A : Ty
     @delta p _ B _ (ofIsLocalizationMapsTo p B hS) (algebraMap A B a) =
       algebraMap A B (delta p a) :=
   delta_algebraMap_ofIsLocalization
-    (fun s ↦ IsLocalization.map_units B ⟨frobeniusLift p s.1, hS s.1 s.2⟩) a
+    (fun s ↦ IsLocalization.map_units B ⟨frobeniusLift p s.val, hS s.val s.property⟩) a
 
 /-- Explicit pure-fraction formula for `δ(a / s)` when `S` is stable under `frobeniusLift p`:
 `δ(a / s) = (s ^ p * δ(a) - a ^ p * δ(s)) / (s ^ p * φ(s))`. -/
@@ -776,12 +653,14 @@ theorem delta_mk'_ofIsLocalizationMapsTo {p : ℕ} [Fact p.Prime] {A : Type*} [C
     (hS : ∀ s ∈ S, frobeniusLift p s ∈ S) (a : A) (s : S) :
     @delta p _ B _ (ofIsLocalizationMapsTo p B hS) (IsLocalization.mk' B a s) =
       IsLocalization.mk' B ((s : A) ^ p * delta p a - a ^ p * delta p (s : A))
-        ⟨(s : A) ^ p * frobeniusLift p (s : A), S.mul_mem (S.pow_mem s.2 p) (hS s.1 s.2)⟩ := by
+        ⟨(s : A) ^ p * frobeniusLift p (s : A), S.mul_mem (S.pow_mem s.property p)
+            (hS s.val s.property)⟩ := by
   have hS' : ∀ t : S, IsUnit (algebraMap A B (frobeniusLift p (t : A))) :=
-    fun t ↦ IsLocalization.map_units B ⟨frobeniusLift p t.1, hS t.1 t.2⟩
+    fun t ↦ IsLocalization.map_units B ⟨frobeniusLift p t.val, hS t.val t.property⟩
   change @delta p _ B _ (ofIsLocalization p hS') (IsLocalization.mk' B a s) = _
   rw [delta_mk' hS' a s]
-  let d : S := ⟨(s : A) ^ p * frobeniusLift p (s : A), S.mul_mem (S.pow_mem s.2 p) (hS s.1 s.2)⟩
+  let d : S := ⟨(s : A) ^ p * frobeniusLift p (s : A), S.mul_mem (S.pow_mem s.property p)
+      (hS s.val s.property)⟩
   apply (IsLocalization.map_units B d).mul_left_inj.mp
   rw [IsLocalization.mk'_spec]
   have hd : algebraMap A B (d : A) =

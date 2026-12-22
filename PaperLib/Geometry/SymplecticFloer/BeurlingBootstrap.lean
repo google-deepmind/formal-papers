@@ -25,7 +25,8 @@ import TauCeti.Analysis.Sobolev.Local.Morrey
 import TauCeti.Analysis.Sobolev.Local.SmoothCoefficients
 import TauCeti.Analysis.Sobolev.Mollification.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 
 /-!
 # Complex Beurling elliptic bootstrap for `W^{1,p}_loc` pseudoholomorphic curves
@@ -160,7 +161,8 @@ private theorem beurlingLp_conjWirtinger_eq_wirtinger_of_hasWeakFDerivOn
     have h := tendsto_eLpNorm_normed_convolution_sub (E := ℂ) (F := F) (mu := volume)
       hp_top hρ_tendsto h_bar_memLp
     refine h.congr fun n ↦ eLpNorm_congr_ae ?_
-    filter_upwards [(SchwartzMap.conjWirtingerDerivCLM F (Φ n)).coeFn_toLp p volume,
+    filter_upwards [(SchwartzMap.conjWirtingerDerivCLM F (Φ n)).coeFn_toLp (p := p)
+        (zero_lt_one.trans hp).ne' volume,
       h_bar_memLp.coeFn_toLp] with z hz₁ hz₂
     rw [Pi.sub_apply, Pi.sub_apply, hz₁, hz₂, hbar_fn n]
   have h_tendsto_wir :
@@ -170,7 +172,8 @@ private theorem beurlingLp_conjWirtinger_eq_wirtinger_of_hasWeakFDerivOn
     have h := tendsto_eLpNorm_normed_convolution_sub (E := ℂ) (F := F) (mu := volume)
       hp_top hρ_tendsto h_wir_memLp
     refine h.congr fun n ↦ eLpNorm_congr_ae ?_
-    filter_upwards [(SchwartzMap.wirtingerDerivCLM F (Φ n)).coeFn_toLp p volume,
+    filter_upwards [(SchwartzMap.wirtingerDerivCLM F (Φ n)).coeFn_toLp (p := p)
+        (zero_lt_one.trans hp).ne' volume,
       h_wir_memLp.coeFn_toLp] with z hz₁ hz₂
     rw [Pi.sub_apply, Pi.sub_apply, hz₁, hz₂, hwir_fn n]
   have h_tendsto_B := ((beurlingLp (F := F) p hp hp_top).continuous.tendsto _).comp h_tendsto_bar
@@ -261,7 +264,7 @@ private theorem wirtingerDeriv_cauchyTransform_ae_eq_beurlingLp_of_holderWith
     simpa only [Pi.add_def, ← sub_eq_add_neg] using h
   have hdiff_mem (n : ℕ) :
       ∃ d : supportedHolderSubmodule (Y := F) β (closedBall 0 (r + 1)),
-        (∀ x, d.1 x = g n x - f x) ∧
+        (∀ x, d.val x = g n x - f x) ∧
         ‖d‖ ≤ (⨆ x : ℂ, ‖g n x - f x‖) +
           ((H + H : ℝ≥0) : ℝ) ^ ((β / α : ℝ≥0) : ℝ) *
             (2 * ⨆ x : ℂ, ‖g n x - f x‖) ^ ((1 - β / α : ℝ≥0) : ℝ) := by
@@ -370,10 +373,10 @@ private theorem wirtingerDeriv_cauchyTransform_ae_eq_beurlingLp_of_holderWith
     have h_op_le (n : ℕ) (w : closedBall (0 : ℂ) (N : ℝ)) :
         ‖wirtingerDeriv (cauchyTransform (g n)) w 1 -
           wirtingerDeriv (cauchyTransform f) w 1‖ ≤ ‖op‖ * ‖d n‖ := by
-      have h_sub : cauchyTransform ((d n).1 : ℂ → F) =
+      have h_sub : cauchyTransform ((d n).val : ℂ → F) =
           fun z ↦ cauchyTransform (g n) z - cauchyTransform f z := by
         funext z
-        have h1 : ((d n).1 : ℂ → F) = g n + (-f) :=
+        have h1 : ((d n).val : ℂ → F) = g n + (-f) :=
           funext fun x ↦ by rw [hd_apply n x, Pi.add_apply, Pi.neg_apply, sub_eq_add_neg]
         have hneg : cauchyTransform (-f) z = -cauchyTransform f z := by
           simp only [cauchyTransform_apply, Pi.neg_apply, smul_neg, integral_neg]
@@ -385,22 +388,22 @@ private theorem wirtingerDeriv_cauchyTransform_ae_eq_beurlingLp_of_holderWith
       have hdf : DifferentiableAt ℝ (cauchyTransform f) (w : ℂ) :=
         (hfcpt.contDiff_cauchyTransform_of_holderWith_iteratedFDeriv hα hα1
           (contDiff_zero.2 hfc) hH_f0).differentiable (by simp) w
-      have hfd_sub : fderiv ℝ (cauchyTransform ((d n).1 : ℂ → F)) (w : ℂ) =
+      have hfd_sub : fderiv ℝ (cauchyTransform ((d n).val : ℂ → F)) (w : ℂ) =
           fderiv ℝ (cauchyTransform (g n)) (w : ℂ) - fderiv ℝ (cauchyTransform f) (w : ℂ) := by
         rw [h_sub]
         exact (hdg.hasFDerivAt.sub hdf.hasFDerivAt).fderiv
       have hwir_sub : wirtingerDeriv (cauchyTransform (g n)) (w : ℂ) 1 -
           wirtingerDeriv (cauchyTransform f) (w : ℂ) 1 =
-          wirtingerOne (fderiv ℝ (cauchyTransform ((d n).1 : ℂ → F)) (w : ℂ)) := by
+          wirtingerOne (fderiv ℝ (cauchyTransform ((d n).val : ℂ → F)) (w : ℂ)) := by
         rw [hfd_sub, map_sub, congrFun (wirtingerDeriv_one_eq_comp _) w,
           congrFun (wirtingerDeriv_one_eq_comp _) w, Function.comp_apply, Function.comp_apply]
       rw [hwir_sub]
-      have hop_eq : op (d n) w = fderiv ℝ (cauchyTransform ((d n).1 : ℂ → F)) (w : ℂ) := by
+      have hop_eq : op (d n) w = fderiv ℝ (cauchyTransform ((d n).val : ℂ → F)) (w : ℂ) := by
         rw [cauchyDerivativeCLM_apply]
         exact congrArg (fun φ ↦ fderiv ℝ φ (w : ℂ)) (funext (cauchyTransform_apply _)).symm
-      calc ‖wirtingerOne (fderiv ℝ (cauchyTransform ((d n).1 : ℂ → F)) (w : ℂ))‖
+      calc ‖wirtingerOne (fderiv ℝ (cauchyTransform ((d n).val : ℂ → F)) (w : ℂ))‖
           ≤ ‖(wirtingerOne : (ℂ →L[ℝ] F) →L[ℝ] F)‖ *
-              ‖fderiv ℝ (cauchyTransform ((d n).1 : ℂ → F)) (w : ℂ)‖ :=
+              ‖fderiv ℝ (cauchyTransform ((d n).val : ℂ → F)) (w : ℂ)‖ :=
             (wirtingerOne (F := F)).le_opNorm _
         _ ≤ 1 * ‖op (d n) w‖ := by
             rw [hop_eq]
@@ -456,7 +459,7 @@ private theorem wirtingerDeriv_cauchyTransform_ae_eq_beurlingLp_of_holderWith
           wirtingerDeriv (cauchyTransform f) u 1‖) ?_ ⟨w, hw⟩
       obtain ⟨C, hC⟩ := (isCompact_closedBall (0 : ℂ) (N : ℝ)).exists_bound_of_continuousOn
         (h1.sub h2).norm.continuousOn
-      exact ⟨C, by rintro _ ⟨u, rfl⟩; simpa using hC u u.2⟩
+      exact ⟨C, by rintro _ ⟨u, rfl⟩; simpa using hC u u.property⟩
     have hbd := eLpNorm_le_of_ae_bound (μ := μN) (p := p)
       (f := fun w ↦ wirtingerDeriv (cauchyTransform (g n)) w 1 -
         wirtingerDeriv (cauchyTransform f) w 1)
@@ -513,7 +516,7 @@ private theorem exists_bound_iteratedFDeriv_ball {E W : Type*}
   have hbi (i : Fin (k + 1)) : ∃ c : ℝ, ∀ x ∈ closedBall z₀ r₁,
       ‖iteratedFDeriv ℝ i f x‖ ≤ c := by
     have hc := ((hf.continuousOn_iteratedFDerivWithin (m := i)
-      (by exact_mod_cast Nat.le_of_lt_succ i.2) isOpen_ball.uniqueDiffOn).mono
+      (by exact_mod_cast Nat.le_of_lt_succ i.isLt) isOpen_ball.uniqueDiffOn).mono
       (closedBall_subset_ball h12)).congr fun x hx ↦
       (iteratedFDerivWithin_of_isOpen i isOpen_ball (closedBall_subset_ball h12 hx)).symm
     exact (isCompact_closedBall z₀ r₁).exists_bound_of_continuousOn hc
@@ -677,41 +680,22 @@ private theorem exists_ball_contDiffOn_holderOnWith_comp.{u₁, u₂}
     rw [h_it_eq hx, h_it_eq hy]
     exact hH_P x y
 
-/-- Closedness of the supported `C^{k,α}` submodule inside `CkHolderSpace`. -/
-private theorem isClosed_supportedCkHolderSubmodule
-    {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] (k : ℕ) (α : ℝ≥0) (s : Set E) :
-    IsClosed
-      (supportedCkHolderSubmodule (E := E) (F := F) k α s : Set (CkHolderSpace k α E F)) := by
-  have heq : (supportedCkHolderSubmodule (E := E) (F := F) k α s : Set (CkHolderSpace k α E F)) =
-      ⋂ x : {x : E // x ∉ s}, {f : CkHolderSpace k α E F | f x.1 = 0} := by
-    ext f
-    simp [mem_supportedCkHolderSubmodule_iff]
-  rw [heq]
-  refine isClosed_iInter fun x ↦ isClosed_eq ?_ continuous_const
-  refine continuous_iff_continuousAt.mpr fun f ↦ Metric.continuousAt_iff.mpr fun ε hε ↦
-    ⟨ε, hε, fun g hfg ↦ ?_⟩
-  rw [dist_eq_norm] at hfg ⊢
-  calc ‖g x.1 - f x.1‖ = ‖(g - f) x.1‖ := by rw [ckHolder_sub_apply]
-    _ ≤ ‖g - f‖ := (g - f).norm_apply_le x.1
-    _ < ε := hfg
-
 private theorem beurlingCutoff_contDiffOn {n k : ℕ} {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1)
     (f : supportedCkHolderSubmodule (E := ℂ) (F := EuclideanSpace ℂ (Fin n)) k α (closedBall 0 2)) :
     ContDiffOn ℝ k
-      (fun w ↦ wirtingerDeriv (cauchyTransform (f.1 : ℂ → EuclideanSpace ℂ (Fin n))) w 1)
+      (fun w ↦ wirtingerDeriv (cauchyTransform (f.val : ℂ → EuclideanSpace ℂ (Fin n))) w 1)
       (ball 0 3) := by
-  have hc : HasCompactSupport (f.1 : ℂ → EuclideanSpace ℂ (Fin n)) :=
+  have hc : HasCompactSupport (f.val : ℂ → EuclideanSpace ℂ (Fin n)) :=
     HasCompactSupport.of_support_subset_isCompact (isCompact_closedBall 0 2)
-      (support_subset_of_mem_supportedCkHolderSubmodule f.2)
-  exact (hc.contDiff_wirtingerDeriv_cauchyTransform_of_holderWith hα hα1 f.1.contDiff
-    f.1.memHolder_iteratedFDeriv.holderWith).contDiffOn
+      (support_subset_of_mem_supportedCkHolderSubmodule f.property)
+  exact (hc.contDiff_wirtingerDeriv_cauchyTransform_of_holderWith hα hα1 f.val.contDiff
+    f.val.memHolder_iteratedFDeriv.holderWith).contDiffOn
 
 private theorem beurlingCutoff_deriv_bound {n k : ℕ} {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1)
     (f : supportedCkHolderSubmodule (E := ℂ) (F := EuclideanSpace ℂ (Fin n)) k α (closedBall 0 2))
     (i : ℕ) (hi : i ≤ k) (x : ℂ) (hx : x ∈ ball (0 : ℂ) 3) :
     ‖iteratedFDeriv ℝ i
-        (fun w ↦ wirtingerDeriv (cauchyTransform (f.1 : ℂ → EuclideanSpace ℂ (Fin n))) w 1) x‖ ≤
+        (fun w ↦ wirtingerDeriv (cauchyTransform (f.val : ℂ → EuclideanSpace ℂ (Fin n))) w 1) x‖ ≤
       ‖beurlingCkCLM (F := EuclideanSpace ℂ (Fin n)) (c := 0) k hα hα1 (r := 2) (R := 3)
         (by norm_num) (by norm_num) f‖₊ := by
   let idx : Fin (k + 1) := ⟨i, Nat.lt_succ_of_le hi⟩
@@ -727,7 +711,7 @@ private theorem beurlingCutoff_holderOnWith {n k : ℕ} {α : ℝ≥0} (hα : 0 
       ‖beurlingCkCLM (F := EuclideanSpace ℂ (Fin n)) (c := 0) k hα hα1 (r := 2) (R := 3)
         (by norm_num) (by norm_num) f‖₊ α
       (iteratedFDeriv ℝ k
-        (fun w ↦ wirtingerDeriv (cauchyTransform (f.1 : ℂ → EuclideanSpace ℂ (Fin n))) w 1))
+        (fun w ↦ wirtingerDeriv (cauchyTransform (f.val : ℂ → EuclideanSpace ℂ (Fin n))) w 1))
       (ball 0 3) := by
   let Bop := beurlingCkCLM (F := EuclideanSpace ℂ (Fin n)) (c := 0) k hα hα1
     (r := 2) (R := 3) (by norm_num) (by norm_num)
@@ -736,11 +720,11 @@ private theorem beurlingCutoff_holderOnWith {n k : ℕ} {α : ℝ≥0} (hα : 0 
   have hy' : y ∈ closedBall (0 : ℂ) 3 := ball_subset_closedBall hy
   have heq_x : (Bop f).2 ⟨x, hx'⟩ =
       iteratedFDeriv ℝ k
-        (fun w ↦ wirtingerDeriv (cauchyTransform (f.1 : ℂ → EuclideanSpace ℂ (Fin n))) w 1) x :=
+        (fun w ↦ wirtingerDeriv (cauchyTransform (f.val : ℂ → EuclideanSpace ℂ (Fin n))) w 1) x :=
     beurlingCkCLM_apply_snd k hα hα1 (by norm_num) (by norm_num) f ⟨x, hx'⟩
   have heq_y : (Bop f).2 ⟨y, hy'⟩ =
       iteratedFDeriv ℝ k
-        (fun w ↦ wirtingerDeriv (cauchyTransform (f.1 : ℂ → EuclideanSpace ℂ (Fin n))) w 1) y :=
+        (fun w ↦ wirtingerDeriv (cauchyTransform (f.val : ℂ → EuclideanSpace ℂ (Fin n))) w 1) y :=
     beurlingCkCLM_apply_snd k hα hα1 (by norm_num) (by norm_num) f ⟨y, hy'⟩
   rw [← heq_x, ← heq_y]
   have hle : ‖(Bop f).2‖₊ ≤ ‖Bop f‖₊ := by
@@ -768,29 +752,29 @@ private def beurlingCutoffCLM {n k : ℕ} {α : ℝ≥0} (hα : 0 < α) (hα1 : 
       map_add' := fun f g ↦ by
         refine CkHolderSpace.ext fun z ↦ ?_
         simp only [toFun, CkHolderSpace.cutoff_apply, CkHolderSpace.coe_add, Pi.add_apply]
-        have hcf : HasCompactSupport (f.1 : ℂ → EuclideanSpace ℂ (Fin n)) :=
+        have hcf : HasCompactSupport (f.val : ℂ → EuclideanSpace ℂ (Fin n)) :=
           HasCompactSupport.of_support_subset_isCompact (isCompact_closedBall 0 2)
-            (support_subset_of_mem_supportedCkHolderSubmodule f.2)
-        have hcg : HasCompactSupport (g.1 : ℂ → EuclideanSpace ℂ (Fin n)) :=
+            (support_subset_of_mem_supportedCkHolderSubmodule f.property)
+        have hcg : HasCompactSupport (g.val : ℂ → EuclideanSpace ℂ (Fin n)) :=
           HasCompactSupport.of_support_subset_isCompact (isCompact_closedBall 0 2)
-            (support_subset_of_mem_supportedCkHolderSubmodule g.2)
-        have hfg : ((f + g).1 : ℂ → EuclideanSpace ℂ (Fin n)) =
-            (f.1 : ℂ → EuclideanSpace ℂ (Fin n)) + (g.1 : ℂ → EuclideanSpace ℂ (Fin n)) := by
+            (support_subset_of_mem_supportedCkHolderSubmodule g.property)
+        have hfg : ((f + g).val : ℂ → EuclideanSpace ℂ (Fin n)) =
+            (f.val : ℂ → EuclideanSpace ℂ (Fin n)) + (g.val : ℂ → EuclideanSpace ℂ (Fin n)) := by
           rw [Submodule.coe_add, CkHolderSpace.coe_add]
-        have hTadd : cauchyTransform ((f + g).1 : ℂ → EuclideanSpace ℂ (Fin n)) =
-            fun w ↦ cauchyTransform (f.1 : ℂ → EuclideanSpace ℂ (Fin n)) w +
-              cauchyTransform (g.1 : ℂ → EuclideanSpace ℂ (Fin n)) w := by
+        have hTadd : cauchyTransform ((f + g).val : ℂ → EuclideanSpace ℂ (Fin n)) =
+            fun w ↦ cauchyTransform (f.val : ℂ → EuclideanSpace ℂ (Fin n)) w +
+              cauchyTransform (g.val : ℂ → EuclideanSpace ℂ (Fin n)) w := by
           rw [hfg]
-          exact cauchyTransform_add f.1.contDiff.continuous hcf g.1.contDiff.continuous hcg
-        have hdf : DifferentiableAt ℝ (cauchyTransform (f.1 : ℂ → EuclideanSpace ℂ (Fin n))) z :=
-          (hcf.contDiff_cauchyTransform_of_holderWith_iteratedFDeriv hα hα1 f.1.contDiff
-            f.1.memHolder_iteratedFDeriv.holderWith).differentiable (by simp) z
-        have hdg : DifferentiableAt ℝ (cauchyTransform (g.1 : ℂ → EuclideanSpace ℂ (Fin n))) z :=
-          (hcg.contDiff_cauchyTransform_of_holderWith_iteratedFDeriv hα hα1 g.1.contDiff
-            g.1.memHolder_iteratedFDeriv.holderWith).differentiable (by simp) z
-        have hfd : fderiv ℝ (cauchyTransform ((f + g).1 : ℂ → EuclideanSpace ℂ (Fin n))) z =
-            fderiv ℝ (cauchyTransform (f.1 : ℂ → EuclideanSpace ℂ (Fin n))) z +
-              fderiv ℝ (cauchyTransform (g.1 : ℂ → EuclideanSpace ℂ (Fin n))) z := by
+          exact cauchyTransform_add f.val.contDiff.continuous hcf g.val.contDiff.continuous hcg
+        have hdf : DifferentiableAt ℝ (cauchyTransform (f.val : ℂ → EuclideanSpace ℂ (Fin n))) z :=
+          (hcf.contDiff_cauchyTransform_of_holderWith_iteratedFDeriv hα hα1 f.val.contDiff
+            f.val.memHolder_iteratedFDeriv.holderWith).differentiable (by simp) z
+        have hdg : DifferentiableAt ℝ (cauchyTransform (g.val : ℂ → EuclideanSpace ℂ (Fin n))) z :=
+          (hcg.contDiff_cauchyTransform_of_holderWith_iteratedFDeriv hα hα1 g.val.contDiff
+            g.val.memHolder_iteratedFDeriv.holderWith).differentiable (by simp) z
+        have hfd : fderiv ℝ (cauchyTransform ((f + g).val : ℂ → EuclideanSpace ℂ (Fin n))) z =
+            fderiv ℝ (cauchyTransform (f.val : ℂ → EuclideanSpace ℂ (Fin n))) z +
+              fderiv ℝ (cauchyTransform (g.val : ℂ → EuclideanSpace ℂ (Fin n))) z := by
           rw [hTadd]
           exact (hdf.hasFDerivAt.add hdg.hasFDerivAt).fderiv
         rw [congrFun (wirtingerDeriv_one_eq_comp _) z, congrFun (wirtingerDeriv_one_eq_comp _) z,
@@ -800,19 +784,19 @@ private def beurlingCutoffCLM {n k : ℕ} {α : ℝ≥0} (hα : 0 < α) (hα1 : 
         refine CkHolderSpace.ext fun z ↦ ?_
         simp only [toFun, CkHolderSpace.cutoff_apply, CkHolderSpace.coe_smul, Pi.smul_apply,
           RingHom.id_apply]
-        have hcf : HasCompactSupport (f.1 : ℂ → EuclideanSpace ℂ (Fin n)) :=
+        have hcf : HasCompactSupport (f.val : ℂ → EuclideanSpace ℂ (Fin n)) :=
           HasCompactSupport.of_support_subset_isCompact (isCompact_closedBall 0 2)
-            (support_subset_of_mem_supportedCkHolderSubmodule f.2)
-        have hTsmul : cauchyTransform ((c • f).1 : ℂ → EuclideanSpace ℂ (Fin n)) =
-            fun w ↦ c • cauchyTransform (f.1 : ℂ → EuclideanSpace ℂ (Fin n)) w := by
+            (support_subset_of_mem_supportedCkHolderSubmodule f.property)
+        have hTsmul : cauchyTransform ((c • f).val : ℂ → EuclideanSpace ℂ (Fin n)) =
+            fun w ↦ c • cauchyTransform (f.val : ℂ → EuclideanSpace ℂ (Fin n)) w := by
           funext w
           simp only [cauchyTransform_apply, Submodule.coe_smul, CkHolderSpace.coe_smul,
             Pi.smul_apply, ← smul_comm c, integral_smul]
-        have hdf : DifferentiableAt ℝ (cauchyTransform (f.1 : ℂ → EuclideanSpace ℂ (Fin n))) z :=
-          (hcf.contDiff_cauchyTransform_of_holderWith_iteratedFDeriv hα hα1 f.1.contDiff
-            f.1.memHolder_iteratedFDeriv.holderWith).differentiable (by simp) z
-        have hfd : fderiv ℝ (cauchyTransform ((c • f).1 : ℂ → EuclideanSpace ℂ (Fin n))) z =
-            c • fderiv ℝ (cauchyTransform (f.1 : ℂ → EuclideanSpace ℂ (Fin n))) z := by
+        have hdf : DifferentiableAt ℝ (cauchyTransform (f.val : ℂ → EuclideanSpace ℂ (Fin n))) z :=
+          (hcf.contDiff_cauchyTransform_of_holderWith_iteratedFDeriv hα hα1 f.val.contDiff
+            f.val.memHolder_iteratedFDeriv.holderWith).differentiable (by simp) z
+        have hfd : fderiv ℝ (cauchyTransform ((c • f).val : ℂ → EuclideanSpace ℂ (Fin n))) z =
+            c • fderiv ℝ (cauchyTransform (f.val : ℂ → EuclideanSpace ℂ (Fin n))) z := by
           rw [hTsmul]
           exact (hdf.hasFDerivAt.const_smul c).fderiv
         rw [congrFun (wirtingerDeriv_one_eq_comp _) z, congrFun (wirtingerDeriv_one_eq_comp _) z,
@@ -835,7 +819,7 @@ private theorem beurlingCutoffCLM_apply {n k : ℕ} {α : ℝ≥0} (hα : 0 < α
     (f : supportedCkHolderSubmodule (E := ℂ) (F := EuclideanSpace ℂ (Fin n)) k α (closedBall 0 2))
     (z : ℂ) :
     beurlingCutoffCLM hα hα1 hη hη_supp hNη f z =
-      η z • wirtingerDeriv (cauchyTransform (f.1 : ℂ → EuclideanSpace ℂ (Fin n))) z 1 :=
+      η z • wirtingerDeriv (cauchyTransform (f.val : ℂ → EuclideanSpace ℂ (Fin n))) z 1 :=
   CkHolderSpace.cutoff_apply _ _ _ _ _ _ _ _ _ z
 
 /-- Fixed-point and `L^p`-uniqueness core of one `C^{k,α} → C^{k+1,α}` bootstrap step. -/
@@ -861,7 +845,7 @@ private theorem bootstrap_step_solve_beltrami
     (g_ck : supportedCkHolderSubmodule (E := ℂ) (F := EuclideanSpace ℂ (Fin n)) k α
       (closedBall 0 2))
     (hDv_eq_g : (fun z ↦ conjWirtingerOne (EuclideanSpace ℂ (Fin n)) (D_v z) -
-      M_ε z (wirtingerOne (D_v z))) =ᵐ[volume] fun z ↦ g_ck.1 z) :
+      M_ε z (wirtingerOne (D_v z))) =ᵐ[volume] fun z ↦ g_ck.val z) :
     ContDiffOn ℝ (k + 1 : ℕ) v (ball 0 (1 / 2)) ∧
       ∃ H_v : ℝ≥0, HolderOnWith H_v α (iteratedFDeriv ℝ (k + 1) v) (ball 0 (1 / 2)) := by
   let T_B := beurlingCutoffCLM (n := n) (k := k) hα_pos hα_lt1 hη₀_sm hη₀_supp hNη
@@ -879,23 +863,23 @@ private theorem bootstrap_step_solve_beltrami
   have hck_sub (a b : CkHolderSpace k α ℂ (EuclideanSpace ℂ (Fin n))) (z : ℂ) :
       (a - b) z = a z - b z := ckHolder_sub_apply a b z
   let Φ_map (f : S) : S :=
-    ⟨g_ck.1 + ev.compCkHolder₂ hα_lt1.le M_ε (T_B f), by
+    ⟨g_ck.val + ev.compCkHolder₂ hα_lt1.le M_ε (T_B f), by
       rw [mem_supportedCkHolderSubmodule_iff]
       intro z hz
-      have h1 := (mem_supportedCkHolderSubmodule_iff.1 g_ck.2) z hz
+      have h1 := (mem_supportedCkHolderSubmodule_iff.1 g_ck.property) z hz
       have h2 := (mem_supportedCkHolderSubmodule_iff.1 hM_ε_supp2) z hz
       simp only [CkHolderSpace.coe_add, Pi.add_apply, ContinuousLinearMap.compCkHolder₂_apply,
         ev, ContinuousLinearMap.id_apply, h1, h2, zero_apply, add_zero]⟩
   have hΦ_contr : ContractingWith (1 / 2 : ℝ≥0) Φ_map := by
     refine ⟨by norm_num, LipschitzWith.of_dist_le_mul fun f₁ f₂ ↦ ?_⟩
     rw [dist_eq_norm, dist_eq_norm]
-    have hsub : (Φ_map f₁ - Φ_map f₂).1 =
+    have hsub : (Φ_map f₁ - Φ_map f₂).val =
         ev.compCkHolder₂ hα_lt1.le M_ε (T_B (f₁ - f₂)) := by
       refine CkHolderSpace.ext fun z ↦ ?_
       simp only [Submodule.coe_sub, Φ_map, hck_sub, CkHolderSpace.coe_add, Pi.add_apply,
         ContinuousLinearMap.compCkHolder₂_apply, ev, ContinuousLinearMap.id_apply, map_sub]
       abel_nf
-    change ‖(Φ_map f₁ - Φ_map f₂).1‖ ≤ (1 / 2 : ℝ) * ‖f₁ - f₂‖
+    change ‖(Φ_map f₁ - Φ_map f₂).val‖ ≤ (1 / 2 : ℝ) * ‖f₁ - f₂‖
     rw [hsub]
     calc ‖ev.compCkHolder₂ hα_lt1.le M_ε (T_B (f₁ - f₂))‖
         ≤ (k + 7 : ℝ) * 2 ^ k * ‖ev‖ * ‖M_ε‖ * ‖T_B (f₁ - f₂)‖ :=
@@ -909,9 +893,9 @@ private theorem bootstrap_step_solve_beltrami
   have hh_fix : Φ_map h_star = h_star :=
     @ContractingWith.fixedPoint_isFixedPt S _ (1 / 2) Φ_map hΦ_contr ⟨0⟩ hS_comp
   have hh_eq_pt (z : ℂ) :
-      h_star.1 z - M_ε z (wirtingerDeriv (cauchyTransform
-          (h_star.1 : ℂ → EuclideanSpace ℂ (Fin n))) z 1) = g_ck.1 z := by
-    have h1 : (Φ_map h_star).1 z = h_star.1 z := congrArg (fun f : S ↦ f.1 z) hh_fix
+      h_star.val z - M_ε z (wirtingerDeriv (cauchyTransform
+          (h_star.val : ℂ → EuclideanSpace ℂ (Fin n))) z 1) = g_ck.val z := by
+    have h1 : (Φ_map h_star).val z = h_star.val z := congrArg (fun f : S ↦ f.val z) hh_fix
     simp only [Φ_map, CkHolderSpace.coe_add, Pi.add_apply,
       ContinuousLinearMap.compCkHolder₂_apply, ev, ContinuousLinearMap.id_apply,
       T_B, beurlingCutoffCLM_apply] at h1
@@ -922,11 +906,11 @@ private theorem bootstrap_step_solve_beltrami
     · have hMz : M_ε z = 0 := (mem_supportedCkHolderSubmodule_iff.1 hM_ε_supp2) z hz2
       rw [hMz, zero_apply, add_zero] at h1
       rw [hMz, zero_apply, sub_zero, ← h1]
-  have hh_cpt : HasCompactSupport (h_star.1 : ℂ → EuclideanSpace ℂ (Fin n)) :=
+  have hh_cpt : HasCompactSupport (h_star.val : ℂ → EuclideanSpace ℂ (Fin n)) :=
     HasCompactSupport.of_support_subset_isCompact (isCompact_closedBall 0 2)
-      (support_subset_of_mem_supportedCkHolderSubmodule h_star.2)
-  have hh_memLp : MemLp (h_star.1 : ℂ → EuclideanSpace ℂ (Fin n)) p volume :=
-    h_star.1.contDiff.continuous.memLp_of_hasCompactSupport hh_cpt
+      (support_subset_of_mem_supportedCkHolderSubmodule h_star.property)
+  have hh_memLp : MemLp (h_star.val : ℂ → EuclideanSpace ℂ (Fin n)) p volume :=
+    h_star.val.contDiff.continuous.memLp_of_hasCompactSupport hh_cpt
   have hbar_memLp :
       MemLp (fun z ↦ conjWirtingerOne (EuclideanSpace ℂ (Fin n)) (D_v z)) p volume :=
     (conjWirtingerOne (EuclideanSpace ℂ (Fin n))).comp_memLp' hDv_memLp
@@ -936,15 +920,15 @@ private theorem bootstrap_step_solve_beltrami
     @beurlingLp_conjWirtinger_eq_wirtinger_of_hasWeakFDerivOn (EuclideanSpace ℂ (Fin n))
       _ _ _ _ _ v D_v p hfact hp1 hp_top hv_cpt hv_weak hDv_memLp
   have h_B_hstar : (fun z ↦ wirtingerDeriv (cauchyTransform
-      (h_star.1 : ℂ → EuclideanSpace ℂ (Fin n))) z 1) =ᵐ[volume] B_Lp (hh_memLp.toLp _) := by
-    have hH0 : HolderWith (3 * ‖h_star.1‖₊) α
-        (h_star.1 : ℂ → EuclideanSpace ℂ (Fin n)) := by
-      have := h_star.1.holderWith_iteratedFDeriv_of_le hα_lt1.le (Nat.zero_le k)
+      (h_star.val : ℂ → EuclideanSpace ℂ (Fin n))) z 1) =ᵐ[volume] B_Lp (hh_memLp.toLp _) := by
+    have hH0 : HolderWith (3 * ‖h_star.val‖₊) α
+        (h_star.val : ℂ → EuclideanSpace ℂ (Fin n)) := by
+      have := h_star.val.holderWith_iteratedFDeriv_of_le hα_lt1.le (Nat.zero_le k)
       rwa [← holderOnWith_univ, holderOnWith_iteratedFDeriv_zero_iff, holderOnWith_univ] at this
     exact @wirtingerDeriv_cauchyTransform_ae_eq_beurlingLp_of_holderWith
       (EuclideanSpace ℂ (Fin n)) _ _ _ _ _ _
-      (h_star.1 : ℂ → EuclideanSpace ℂ (Fin n)) (3 * ‖h_star.1‖₊) α 2 hα_pos hα_lt1
-      (by norm_num) hH0 (support_subset_of_mem_supportedCkHolderSubmodule h_star.2)
+      (h_star.val : ℂ → EuclideanSpace ℂ (Fin n)) (3 * ‖h_star.val‖₊) α 2 hα_pos hα_lt1
+      (by norm_num) hH0 (support_subset_of_mem_supportedCkHolderSubmodule h_star.property)
       p hfact hp1 hp_top hh_memLp
   let Δ : Lp (EuclideanSpace ℂ (Fin n)) p volume := hbar_memLp.toLp _ - hh_memLp.toLp _
   have hΔ_ae : ∀ᵐ z ∂volume, Δ z = M_ε z ((B_Lp Δ) z) := by
@@ -982,30 +966,30 @@ private theorem bootstrap_step_solve_beltrami
     exact norm_eq_zero.mp (by linarith [norm_nonneg Δ])
   have hbar_ae_hstar :
       (fun z ↦ conjWirtingerOne (EuclideanSpace ℂ (Fin n)) (D_v z)) =ᵐ[volume]
-        (h_star.1 : ℂ → EuclideanSpace ℂ (Fin n)) := by
+        (h_star.val : ℂ → EuclideanSpace ℂ (Fin n)) := by
     have hEqLp : hbar_memLp.toLp _ = hh_memLp.toLp _ := sub_eq_zero.mp hΔ_zero
     filter_upwards [hbar_memLp.coeFn_toLp, hh_memLp.coeFn_toLp] with z h1 h2
     rw [← h1, hEqLp, h2]
   have hv_bar :
-      HasWeakConjWirtingerDerivOn volume ⊤ v (h_star.1 : ℂ → EuclideanSpace ℂ (Fin n)) :=
+      HasWeakConjWirtingerDerivOn volume ⊤ v (h_star.val : ℂ → EuclideanSpace ℂ (Fin n)) :=
     hv_weak.hasWeakConjWirtingerDerivOn.congr_ae_deriv
       (by rw [Opens.coe_top, Measure.restrict_univ]; exact hbar_ae_hstar)
-  have hh_int : Integrable (h_star.1 : ℂ → EuclideanSpace ℂ (Fin n)) volume :=
-    h_star.1.contDiff.continuous.integrable_of_hasCompactSupport hh_cpt
+  have hh_int : Integrable (h_star.val : ℂ → EuclideanSpace ℂ (Fin n)) volume :=
+    h_star.val.contDiff.continuous.integrable_of_hasCompactSupport hh_cpt
   obtain ⟨φ, hφ_hol, hv_ae⟩ := hv_bar.exists_differentiableOn_ae_eq_cauchyTransform_add hh_int
   have hφ_diff : Differentiable ℂ φ := differentiableOn_univ.mp (by rwa [Opens.coe_top] at hφ_hol)
   have hφ_sm : ContDiff ℝ ∞ φ := (Differentiable.contDiff (n := ∞) hφ_diff).restrict_scalars ℝ
   have hT_cd :
-      ContDiff ℝ (k + 1 : ℕ) (cauchyTransform (h_star.1 : ℂ → EuclideanSpace ℂ (Fin n))) :=
+      ContDiff ℝ (k + 1 : ℕ) (cauchyTransform (h_star.val : ℂ → EuclideanSpace ℂ (Fin n))) :=
     hh_cpt.contDiff_cauchyTransform_of_holderWith_iteratedFDeriv hα_pos hα_lt1
-      h_star.1.contDiff h_star.1.memHolder_iteratedFDeriv.holderWith
-  have hv_eq_all : v = cauchyTransform (h_star.1 : ℂ → EuclideanSpace ℂ (Fin n)) + φ := by
+      h_star.val.contDiff h_star.val.memHolder_iteratedFDeriv.holderWith
+  have hv_eq_all : v = cauchyTransform (h_star.val : ℂ → EuclideanSpace ℂ (Fin n)) + φ := by
     rw [Opens.coe_top, Measure.restrict_univ] at hv_ae
     exact MeasureTheory.Measure.eq_of_ae_eq hv_ae hv_cont (hT_cd.continuous.add hφ_sm.continuous)
   let Top := cauchyTransformCkCLM (F := EuclideanSpace ℂ (Fin n)) (c := 0) k hα_pos hα_lt1
     (r := 2) (R := 1) (by norm_num) (by norm_num)
   have hH_T : HolderOnWith ‖(Top h_star).2‖₊ α
-      (iteratedFDeriv ℝ (k + 1) (cauchyTransform (h_star.1 : ℂ → EuclideanSpace ℂ (Fin n))))
+      (iteratedFDeriv ℝ (k + 1) (cauchyTransform (h_star.val : ℂ → EuclideanSpace ℂ (Fin n))))
       (ball 0 (1 / 2)) := by
     intro x hx y hy
     have hx' : x ∈ closedBall (0 : ℂ) 1 :=
@@ -1035,15 +1019,15 @@ private theorem bootstrap_step_solve_beltrami
   refine ⟨by rw [hv_eq_all]; exact (hT_cd.add (hφ_sm.of_le (by simp))).contDiffOn,
     ‖(Top h_star).2‖₊ + ((max M₂ 0).toNNReal + 2 * (max M₁ 0).toNNReal), fun x hx y hy ↦ ?_⟩
   have h_add (z : ℂ) : iteratedFDeriv ℝ (k + 1) v z =
-      iteratedFDeriv ℝ (k + 1) (cauchyTransform (h_star.1 : ℂ → EuclideanSpace ℂ (Fin n))) z +
+      iteratedFDeriv ℝ (k + 1) (cauchyTransform (h_star.val : ℂ → EuclideanSpace ℂ (Fin n))) z +
         iteratedFDeriv ℝ (k + 1) φ z := by
     rw [hv_eq_all]
     exact iteratedFDeriv_add_apply hT_cd.contDiffAt (hφ_sm.of_le (by simp)).contDiffAt
   calc edist (iteratedFDeriv ℝ (k + 1) v x) (iteratedFDeriv ℝ (k + 1) v y)
       ≤ edist (iteratedFDeriv ℝ (k + 1)
-            (cauchyTransform (h_star.1 : ℂ → EuclideanSpace ℂ (Fin n))) x)
+            (cauchyTransform (h_star.val : ℂ → EuclideanSpace ℂ (Fin n))) x)
           (iteratedFDeriv ℝ (k + 1)
-            (cauchyTransform (h_star.1 : ℂ → EuclideanSpace ℂ (Fin n))) y) +
+            (cauchyTransform (h_star.val : ℂ → EuclideanSpace ℂ (Fin n))) y) +
         edist (iteratedFDeriv ℝ (k + 1) φ x) (iteratedFDeriv ℝ (k + 1) φ y) := by
         rw [h_add x, h_add y]; exact edist_add_add_le _ _ _ _
     _ ≤ (‖(Top h_star).2‖₊ : ℝ≥0∞) * edist x y ^ (α : ℝ) +
@@ -1193,19 +1177,17 @@ public theorem bootstrap_step_euclid
           (hmaps_Ω.mono_left hcl_sub)
       have hterm_cont :
           ContinuousOn (fun z ↦ (fderiv ℝ χ₀ z).smulRight (w z)) (closedBall 0 1) :=
-        (ContinuousLinearMap.smulRightL ℝ ℂ
+        (StrongDual.smulRightL ℝ ℂ
           (EuclideanSpace ℂ (Fin n))).isBoundedBilinearMap.continuous.comp_continuousOn
           ((hχ₀_sm.continuous_fderiv (by simp)).continuousOn.prodMk hw_cont)
       obtain ⟨C₂, hC₂⟩ :=
         (isCompact_closedBall (0 : ℂ) 1).exists_bound_of_continuousOn hterm_cont
       have hmeas := hterm_cont.aestronglyMeasurable (μ := volume) measurableSet_closedBall
-      have hbd := eLpNorm_le_of_ae_bound (p := p) hmeas
+      have : IsFiniteMeasure (volume.restrict (closedBall (0 : ℂ) 1)) :=
+        ⟨by simpa [Measure.restrict_apply_univ] using
+          measure_closedBall_lt_top (x := (0 : ℂ)) (r := 1)⟩
+      exact MemLp.of_bound hmeas C₂
         (by filter_upwards [ae_restrict_mem measurableSet_closedBall] with z hz; exact hC₂ z hz)
-      have hvol_fin : volume.restrict (closedBall (0 : ℂ) 1) Set.univ ≠ (⊤ : ℝ≥0∞) := by
-        simpa [Measure.restrict_apply_univ] using
-          (measure_closedBall_lt_top (x := (0 : ℂ)) (r := 1)).ne
-      exact hbd.trans_lt (ENNReal.mul_lt_top
-        (ENNReal.rpow_lt_top_of_nonneg (by positivity) hvol_fin) ENNReal.ofReal_lt_top)
     have hDv_cl : MemLp D_v p (volume.restrict (closedBall 0 1)) := hχ_Dv1.add hχ_Dv2
     have hind : D_v = (closedBall 0 1).indicator D_v := (indicator_eq_self.2 hsupp_Dv).symm
     rw [hind, memLp_indicator_iff_restrict measurableSet_closedBall.nullMeasurableSet]
@@ -1318,7 +1300,7 @@ public theorem bootstrap_step_euclid
   let g_ck : supportedCkHolderSubmodule (E := ℂ) (F := EuclideanSpace ℂ (Fin n)) k α
       (closedBall 0 2) := ⟨g_ck_val, hg_ck_supp⟩
   have hg_ck_apply (z : ℂ) :
-      g_ck.1 z =
+      g_ck.val z =
         conjWirtingerOne (EuclideanSpace ℂ (Fin n)) ((fderiv ℝ χ₀ z).smulRight (w z)) -
         M_ε z (wirtingerOne ((fderiv ℝ χ₀ z).smulRight (w z))) := by
     simp only [g_ck, g_ck_val, g_bar, g_wir, hck_sub, CkHolderSpace.coe_add, Pi.add_apply,
@@ -1326,7 +1308,7 @@ public theorem bootstrap_step_euclid
       hw₁_eq, hwI_eq, conjWirtingerOne_apply, wirtingerOne_apply, halfCLM_apply, iCLM_apply,
       ContinuousLinearMap.smulRight_apply, smul_eq_mul, mul_one]
   have hDv_eq_g : (fun z ↦ conjWirtingerOne (EuclideanSpace ℂ (Fin n)) (D_v z) -
-      M_ε z (wirtingerOne (D_v z))) =ᵐ[volume] fun z ↦ g_ck.1 z := by
+      M_ε z (wirtingerOne (D_v z))) =ᵐ[volume] fun z ↦ g_ck.val z := by
     have hDw_all : ∀ᵐ z ∂volume, z ∈ ball (0 : ℂ) 2 →
         conjWirtingerOne (EuclideanSpace ℂ (Fin n)) (D_w z) = M (w z) (wirtingerOne (D_w z)) :=
       (ae_restrict_iff' measurableSet_ball).1 hDw_beltrami

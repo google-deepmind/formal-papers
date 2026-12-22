@@ -57,6 +57,11 @@ orders. All proofs rely only on standard Lean axioms.
 * `ContinuousLinearMap.exists_sharpOrder_not_starOrder_euclideanSpace_fin_two`,
   `ContinuousLinearMap.exists_minusOrder_not_starOrder_not_sharpOrder_euclideanSpace_fin_two`:
   strict separation witnesses on `EuclideanSpace 𝕜 (Fin 2)`.
+
+## References
+
+* Guillermina Fongi, María Celeste Gonzalez, *Proper splittings of Hilbert space operators*,
+  arXiv:2403.10247 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -960,12 +965,12 @@ private theorem exists_idempotent_range_ker_of_isCompl {S : H →L[𝕜] H}
     have h0 : S (u : H) + (v : H) = 0 := huv
     have hmem : S (u : H) ∈ S.range ⊓ S.ker := by
       refine ⟨⟨(u : H), rfl⟩, ?_⟩
-      have hv : -((v : ↥S.ker) : H) ∈ S.ker := S.ker.neg_mem v.2
+      have hv : -((v : ↥S.ker) : H) ∈ S.ker := S.ker.neg_mem v.property
       rw [add_eq_zero_iff_eq_neg.mp h0]
       exact hv
     rw [hS.disjoint.eq_bot, Submodule.mem_bot] at hmem
     have hv0 : (v : H) = 0 := by simpa only [hmem, zero_add] using h0
-    have hu_ker : (u : H) ∈ S.ker ⊓ S.kerᗮ := ⟨hmem, u.2⟩
+    have hu_ker : (u : H) ∈ S.ker ⊓ S.kerᗮ := ⟨hmem, u.property⟩
     rw [S.ker.orthogonal_disjoint.eq_bot, Submodule.mem_bot] at hu_ker
     exact Prod.ext (Subtype.ext hu_ker) (Subtype.ext hv0)
   have hA_range : A.range = ⊤ := by
@@ -1023,12 +1028,12 @@ private theorem exists_idempotent_range_ker_of_isCompl {S : H →L[𝕜] H}
     rw [he_apply] at hx ⊢
     have hSu : S u = 0 := by rwa [hQ_eval] at hx
     rw [hSu, zero_add]
-    exact v.2
+    exact v.property
   · ext x
     exact hQ_on_range (S x) ⟨x, rfl⟩
   · ext x
     obtain ⟨⟨u, v⟩, rfl⟩ := e.surjective x
-    rw [he_apply, comp_apply, hQ_eval, map_add, show S v = 0 from v.2, add_zero]
+    rw [he_apply, comp_apply, hQ_eval, map_add, show S v = 0 from v.property, add_zero]
 
 /-- **Range-decomposition characterization of the sharp order for group-invertible operators.**
 When `IsCompl S.range S.ker`, `S.SharpOrder T` holds if and only if `S.range` and `(T - S).range`

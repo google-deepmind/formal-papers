@@ -556,7 +556,7 @@ private lemma exists_atsExpHull_approx_of_atsCompactC2 {f : ℝ → ℝ} (hf : f
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     congr 1
     have hpow : (Real.exp (-x)) ^ (k + 2) = Real.exp (-((k + 2 : ℕ) : ℝ) * x) := by
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       congr 1
       ring
     rw [hpow]
@@ -881,7 +881,7 @@ theorem isMartingaleProblemSolution_atsTestDomain_of_expNegTest
       have ht2 := norm_sub_le (f (R u ω)) (f (R 0 ω))
       simp only [Real.norm_eq_abs] at ht1 ht2
       linarith [h₀ (R u ω), h₀ (R 0 ω)]
-    refine ⟨hadp_M, fun s t hst ↦ ?_⟩
+    refine ⟨hadp_M, fun {s t} hst ↦ ?_⟩
     refine ae_eq_of_forall_setIntegral_eq_of_sigmaFinite' (ℱ.le s)
       (fun _ _ _ ↦ integrable_condExp.integrableOn)
       (fun _ _ _ ↦ (hM_int s).integrableOn)

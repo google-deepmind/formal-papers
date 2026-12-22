@@ -115,7 +115,7 @@ private theorem baryOpp_connected (hconn : M.IsConnected) (d₁ d₂ : M.D) :
       rw [M.edgeRev_inv]; exact .single (hedge a)
   obtain ⟨g, hg⟩ := (M.isConnected_iff.mp hconn).2.exists_smul_eq d₁ d₂
   have hg_eq : (g : Equiv.Perm M.D) d₁ = d₂ := hg
-  rw [← hg_eq]; exact (hle g.2).1 d₁
+  rw [← hg_eq]; exact (hle g.property).1 d₁
 
 /-- The barycentric oriented triangulation on `M.D` associated to a connected finite ribbon graph
 `M`: each dart `d : M.D` gives a triangle `[V_src(d), V_tgt(d), V_center(faceOf d)]`, glued across
@@ -218,55 +218,59 @@ private theorem stdTriBary_side2 (s : I) :
   exact ⟨by simpa using h.2.1, by simpa using h.2.2, h.1⟩
 
 theorem stdTriBary_v0 :
-    stdTriBary 0 stdTriV0.1 = 1 ∧ stdTriBary 1 stdTriV0.1 = 0 ∧ stdTriBary 2 stdTriV0.1 = 0 := by
+    stdTriBary 0 stdTriV0.val = 1 ∧ stdTriBary 1 stdTriV0.val = 0 ∧
+        stdTriBary 2 stdTriV0.val = 0 := by
   have h := stdTriBary_side0 0
   have hv : regularPolyParam 3 0 0 = regularPolyVertex 3 0 := regularPolyParam_zero 3 0
   simpa [stdTriV0, hv] using h
 
 theorem stdTriBary_v1 :
-    stdTriBary 0 stdTriV1.1 = 0 ∧ stdTriBary 1 stdTriV1.1 = 1 ∧ stdTriBary 2 stdTriV1.1 = 0 := by
+    stdTriBary 0 stdTriV1.val = 0 ∧ stdTriBary 1 stdTriV1.val = 1 ∧
+        stdTriBary 2 stdTriV1.val = 0 := by
   have h := stdTriBary_side1 0
   have hv : regularPolyParam 3 1 0 = regularPolyVertex 3 1 := regularPolyParam_zero 3 1
   simpa [stdTriV1, hv] using h
 
 theorem stdTriBary_v2 :
-    stdTriBary 0 stdTriV2.1 = 0 ∧ stdTriBary 1 stdTriV2.1 = 0 ∧ stdTriBary 2 stdTriV2.1 = 1 := by
+    stdTriBary 0 stdTriV2.val = 0 ∧ stdTriBary 1 stdTriV2.val = 0 ∧
+        stdTriBary 2 stdTriV2.val = 1 := by
   have h := stdTriBary_side2 0
   have hv : regularPolyParam 3 2 0 = regularPolyVertex 3 2 := regularPolyParam_zero 3 2
   simpa [stdTriV2, hv] using h
 
 /-- Two points of `stdTriangle` with equal barycentric coordinates are equal. -/
 theorem stdTriangle_ext_bary {z w : stdTriangle}
-    (h0 : stdTriBary 0 z.1 = stdTriBary 0 w.1) (h1 : stdTriBary 1 z.1 = stdTriBary 1 w.1)
-    (h2 : stdTriBary 2 z.1 = stdTriBary 2 w.1) : z = w := by
+    (h0 : stdTriBary 0 z.val = stdTriBary 0 w.val) (h1 : stdTriBary 1 z.val = stdTriBary 1 w.val)
+    (h2 : stdTriBary 2 z.val = stdTriBary 2 w.val) : z = w := by
   apply Subtype.ext
-  rw [← stdTriBary_reconstruct z.1, ← stdTriBary_reconstruct w.1, h0, h1, h2]
+  rw [← stdTriBary_reconstruct z.val, ← stdTriBary_reconstruct w.val, h0, h1, h2]
 
 /-- Explicit 5-stratum equivalence relation on `M.D × stdTriangle` matching the barycentric
 triangulation quotient: face centers (`c = 1`), map vertices (`c = 0`, `a = 1 ∨ b = 1`), open map
 edges (`c = 0`, `0 < a, b`), open spokes (`0 < c < 1`, `a = 0 ∨ b = 0`), and open dart interiors
 (`0 < a, b, c`). -/
 @[expose] def baryEqv (x y : M.D × stdTriangle) : Prop :=
-  (stdTriBary 2 x.2.1 = 1 ∧ stdTriBary 2 y.2.1 = 1 ∧ M.faceOf x.1 = M.faceOf y.1) ∨
-  (stdTriBary 2 x.2.1 = 0 ∧ stdTriBary 2 y.2.1 = 0 ∧
-    ((stdTriBary 0 x.2.1 = 1 ∧ stdTriBary 0 y.2.1 = 1 ∧ M.vertexOf x.1 = M.vertexOf y.1) ∨
-     (stdTriBary 0 x.2.1 = 1 ∧ stdTriBary 1 y.2.1 = 1 ∧
+  (stdTriBary 2 x.2.val = 1 ∧ stdTriBary 2 y.2.val = 1 ∧ M.faceOf x.1 = M.faceOf y.1) ∨
+  (stdTriBary 2 x.2.val = 0 ∧ stdTriBary 2 y.2.val = 0 ∧
+    ((stdTriBary 0 x.2.val = 1 ∧ stdTriBary 0 y.2.val = 1 ∧ M.vertexOf x.1 = M.vertexOf y.1) ∨
+     (stdTriBary 0 x.2.val = 1 ∧ stdTriBary 1 y.2.val = 1 ∧
         M.vertexOf x.1 = M.vertexOf (M.edgeRev y.1)) ∨
-     (stdTriBary 1 x.2.1 = 1 ∧ stdTriBary 0 y.2.1 = 1 ∧
+     (stdTriBary 1 x.2.val = 1 ∧ stdTriBary 0 y.2.val = 1 ∧
         M.vertexOf (M.edgeRev x.1) = M.vertexOf y.1) ∨
-     (stdTriBary 1 x.2.1 = 1 ∧ stdTriBary 1 y.2.1 = 1 ∧
+     (stdTriBary 1 x.2.val = 1 ∧ stdTriBary 1 y.2.val = 1 ∧
         M.vertexOf (M.edgeRev x.1) = M.vertexOf (M.edgeRev y.1)))) ∨
-  (stdTriBary 2 x.2.1 = 0 ∧ stdTriBary 2 y.2.1 = 0 ∧
-    0 < stdTriBary 0 x.2.1 ∧ 0 < stdTriBary 1 x.2.1 ∧
+  (stdTriBary 2 x.2.val = 0 ∧ stdTriBary 2 y.2.val = 0 ∧
+    0 < stdTriBary 0 x.2.val ∧ 0 < stdTriBary 1 x.2.val ∧
     ((x.1 = y.1 ∧ x.2 = y.2) ∨
-     (y.1 = M.edgeRev x.1 ∧ stdTriBary 0 y.2.1 = stdTriBary 1 x.2.1 ∧
-       stdTriBary 1 y.2.1 = stdTriBary 0 x.2.1))) ∨
-  (0 < stdTriBary 2 x.2.1 ∧ stdTriBary 2 x.2.1 < 1 ∧ stdTriBary 2 y.2.1 = stdTriBary 2 x.2.1 ∧
-    ((stdTriBary 0 x.2.1 = 0 ∧ stdTriBary 0 y.2.1 = 0 ∧ x.1 = y.1) ∨
-     (stdTriBary 1 x.2.1 = 0 ∧ stdTriBary 1 y.2.1 = 0 ∧ x.1 = y.1) ∨
-     (stdTriBary 0 x.2.1 = 0 ∧ stdTriBary 1 y.2.1 = 0 ∧ y.1 = M.facePerm x.1) ∨
-     (stdTriBary 1 x.2.1 = 0 ∧ stdTriBary 0 y.2.1 = 0 ∧ x.1 = M.facePerm y.1))) ∨
-  (0 < stdTriBary 0 x.2.1 ∧ 0 < stdTriBary 1 x.2.1 ∧ 0 < stdTriBary 2 x.2.1 ∧ x = y)
+     (y.1 = M.edgeRev x.1 ∧ stdTriBary 0 y.2.val = stdTriBary 1 x.2.val ∧
+       stdTriBary 1 y.2.val = stdTriBary 0 x.2.val))) ∨
+  (0 < stdTriBary 2 x.2.val ∧ stdTriBary 2 x.2.val < 1 ∧
+      stdTriBary 2 y.2.val = stdTriBary 2 x.2.val ∧
+    ((stdTriBary 0 x.2.val = 0 ∧ stdTriBary 0 y.2.val = 0 ∧ x.1 = y.1) ∨
+     (stdTriBary 1 x.2.val = 0 ∧ stdTriBary 1 y.2.val = 0 ∧ x.1 = y.1) ∨
+     (stdTriBary 0 x.2.val = 0 ∧ stdTriBary 1 y.2.val = 0 ∧ y.1 = M.facePerm x.1) ∨
+     (stdTriBary 1 x.2.val = 0 ∧ stdTriBary 0 y.2.val = 0 ∧ x.1 = M.facePerm y.1))) ∨
+  (0 < stdTriBary 0 x.2.val ∧ 0 < stdTriBary 1 x.2.val ∧ 0 < stdTriBary 2 x.2.val ∧ x = y)
 
 private theorem vertexOf_facePerm (d : M.D) :
     M.vertexOf (M.facePerm d) = M.vertexOf (M.edgeRev d) := by
@@ -274,22 +278,22 @@ private theorem vertexOf_facePerm (d : M.D) :
   simpa using (M.vertexOf_rot (M.rot⁻¹ (M.edgeRev d))).symm
 
 private theorem baryEqv_refl (x : M.D × stdTriangle) : baryEqv M x x := by
-  have hx := (mem_stdTriangle_iff x.2.1).mp x.2.2
-  have h0 := hx 0; have h1 := hx 1; have h2 := hx 2; have hsum := stdTriBary_sum x.2.1
-  by_cases hc1 : stdTriBary 2 x.2.1 = 1
+  have hx := (mem_stdTriangle_iff x.2.val).mp x.2.property
+  have h0 := hx 0; have h1 := hx 1; have h2 := hx 2; have hsum := stdTriBary_sum x.2.val
+  by_cases hc1 : stdTriBary 2 x.2.val = 1
   · exact Or.inl ⟨hc1, hc1, rfl⟩
-  by_cases hc0 : stdTriBary 2 x.2.1 = 0
-  · by_cases ha1 : stdTriBary 0 x.2.1 = 1
+  by_cases hc0 : stdTriBary 2 x.2.val = 0
+  · by_cases ha1 : stdTriBary 0 x.2.val = 1
     · exact Or.inr (Or.inl ⟨hc0, hc0, Or.inl ⟨ha1, ha1, rfl⟩⟩)
-    by_cases hb1 : stdTriBary 1 x.2.1 = 1
+    by_cases hb1 : stdTriBary 1 x.2.val = 1
     · exact Or.inr (Or.inl ⟨hc0, hc0, Or.inr (Or.inr (Or.inr ⟨hb1, hb1, rfl⟩))⟩)
     · exact Or.inr (Or.inr (Or.inl ⟨hc0, hc0, lt_of_le_of_ne h0 (fun h ↦ hb1 (by linarith)),
         lt_of_le_of_ne h1 (fun h ↦ ha1 (by linarith)), Or.inl ⟨rfl, rfl⟩⟩))
-  · have hc_pos : 0 < stdTriBary 2 x.2.1 := lt_of_le_of_ne h2 (Ne.symm hc0)
-    have hc_lt : stdTriBary 2 x.2.1 < 1 := lt_of_le_of_ne (by linarith) hc1
-    by_cases ha0 : stdTriBary 0 x.2.1 = 0
+  · have hc_pos : 0 < stdTriBary 2 x.2.val := lt_of_le_of_ne h2 (Ne.symm hc0)
+    have hc_lt : stdTriBary 2 x.2.val < 1 := lt_of_le_of_ne (by linarith) hc1
+    by_cases ha0 : stdTriBary 0 x.2.val = 0
     · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨hc_pos, hc_lt, rfl, Or.inl ⟨ha0, ha0, rfl⟩⟩)))
-    by_cases hb0 : stdTriBary 1 x.2.1 = 0
+    by_cases hb0 : stdTriBary 1 x.2.val = 0
     · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨hc_pos, hc_lt, rfl, Or.inr (Or.inl ⟨hb0, hb0, rfl⟩)⟩)))
     · exact Or.inr (Or.inr (Or.inr (Or.inr
         ⟨lt_of_le_of_ne h0 (Ne.symm ha0), lt_of_le_of_ne h1 (Ne.symm hb0), hc_pos, rfl⟩)))
@@ -319,7 +323,7 @@ private theorem baryEqv_symm {x y : M.D × stdTriangle} (h : baryEqv M x y) : ba
 
 private theorem baryEqv_trans {x y z : M.D × stdTriangle}
     (hxy : baryEqv M x y) (hyz : baryEqv M y z) : baryEqv M x z := by
-  have hy := (mem_stdTriangle_iff y.2.1).mp y.2.2; have hysum := stdTriBary_sum y.2.1
+  have hy := (mem_stdTriangle_iff y.2.val).mp y.2.property; have hysum := stdTriBary_sum y.2.val
   rcases hxy with ⟨hcx, hcy, hfxy⟩ | ⟨hcx, hcy, hvxy⟩ | ⟨hcx, hcy, hax, hbx, hexy⟩ |
     ⟨hc_pos, hc_lt, hcy, hsxy⟩ | ⟨_, _, _, rfl⟩
   · rcases hyz with ⟨_, hcz, hfyz⟩ | ⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _, _⟩ | ⟨_, _, _, _⟩
@@ -345,7 +349,7 @@ private theorem baryEqv_trans {x y z : M.D × stdTriangle}
     all_goals linarith
   · rcases hyz with ⟨_, _⟩ | ⟨_, _, hvyz⟩ | ⟨_, hcz, _, _, heyz⟩ | ⟨_, _⟩ | ⟨_, _, _, _⟩
     · linarith
-    · have hy_pos : 0 < stdTriBary 0 y.2.1 ∧ 0 < stdTriBary 1 y.2.1 := by
+    · have hy_pos : 0 < stdTriBary 0 y.2.val ∧ 0 < stdTriBary 1 y.2.val := by
         rcases hexy with ⟨_, hz⟩ | ⟨_, h0, h1⟩
         · exact ⟨hz ▸ hax, hz ▸ hbx⟩
         · exact ⟨h0 ▸ hbx, h1 ▸ hax⟩
@@ -387,9 +391,9 @@ private theorem baryEqv_of_triangulationRel {hconn : M.IsConnected} {x y : M.D �
   have hsy : ((unitInterval.symm s : I) : ℝ) = 1 - (s : ℝ) := unitInterval.coe_symm_eq s
   interval_cases i
   · have hbx := stdTriBary_side0 s; have hby := stdTriBary_side0 (unitInterval.symm s)
-    have hx_eq : x.2.1 = regularPolyParam 3 0 s := hx2
+    have hx_eq : x.2.val = regularPolyParam 3 0 s := hx2
     have hy1_eq : y.1 = M.edgeRev d := hy1
-    have hy2_eq : y.2.1 = regularPolyParam 3 0 (unitInterval.symm s) := hy2
+    have hy2_eq : y.2.val = regularPolyParam 3 0 (unitInterval.symm s) := hy2
     rw [← hx_eq] at hbx; rw [← hy2_eq, hsy] at hby
     by_cases hs0 : (s : ℝ) = 0
     · exact Or.inr (Or.inl ⟨hbx.2.2, hby.2.2, Or.inr (Or.inl ⟨by linarith, by linarith,
@@ -397,26 +401,26 @@ private theorem baryEqv_of_triangulationRel {hconn : M.IsConnected} {x y : M.D �
     by_cases hs1 : (s : ℝ) = 1
     · exact Or.inr (Or.inl ⟨hbx.2.2, hby.2.2, Or.inr (Or.inr (Or.inl ⟨by linarith, by linarith,
         by rw [hx1, hy1_eq]⟩))⟩)
-    · have := lt_of_le_of_ne s.2.1 (Ne.symm hs0); have := lt_of_le_of_ne s.2.2 hs1
+    · have := lt_of_le_of_ne s.property.1 (Ne.symm hs0); have := lt_of_le_of_ne s.property.2 hs1
       exact Or.inr (Or.inr (Or.inl ⟨hbx.2.2, hby.2.2, by linarith, by linarith,
         Or.inr ⟨by rw [hx1, hy1_eq], by linarith, by linarith⟩⟩))
   · have hbx := stdTriBary_side1 s; have hby := stdTriBary_side2 (unitInterval.symm s)
-    have hx_eq : x.2.1 = regularPolyParam 3 1 s := hx2
+    have hx_eq : x.2.val = regularPolyParam 3 1 s := hx2
     have hy1_eq : y.1 = M.facePerm d := hy1
-    have hy2_eq : y.2.1 = regularPolyParam 3 2 (unitInterval.symm s) := hy2
+    have hy2_eq : y.2.val = regularPolyParam 3 2 (unitInterval.symm s) := hy2
     rw [← hx_eq] at hbx; rw [← hy2_eq, hsy] at hby
     by_cases hs1 : (s : ℝ) = 1
     · exact Or.inl ⟨by linarith, by linarith, by rw [hx1, hy1_eq, M.faceOf_facePerm]⟩
     by_cases hs0 : (s : ℝ) = 0
     · exact Or.inr (Or.inl ⟨by linarith, by linarith, Or.inr (Or.inr (Or.inl ⟨by linarith,
         by linarith, by rw [hx1, hy1_eq, vertexOf_facePerm]⟩))⟩)
-    · have := lt_of_le_of_ne s.2.1 (Ne.symm hs0); have := lt_of_le_of_ne s.2.2 hs1
+    · have := lt_of_le_of_ne s.property.1 (Ne.symm hs0); have := lt_of_le_of_ne s.property.2 hs1
       exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by linarith, by linarith, by linarith,
         Or.inr (Or.inr (Or.inl ⟨hbx.1, hby.2.1, by rw [hx1, hy1_eq]⟩))⟩)))
   · have hbx := stdTriBary_side2 s; have hby := stdTriBary_side1 (unitInterval.symm s)
-    have hx_eq : x.2.1 = regularPolyParam 3 2 s := hx2
+    have hx_eq : x.2.val = regularPolyParam 3 2 s := hx2
     have hy1_eq : y.1 = M.facePerm⁻¹ d := hy1
-    have hy2_eq : y.2.1 = regularPolyParam 3 1 (unitInterval.symm s) := hy2
+    have hy2_eq : y.2.val = regularPolyParam 3 1 (unitInterval.symm s) := hy2
     rw [← hx_eq] at hbx; rw [← hy2_eq, hsy] at hby
     by_cases hs0 : (s : ℝ) = 0
     · exact Or.inl ⟨by linarith, by linarith, by
@@ -424,7 +428,7 @@ private theorem baryEqv_of_triangulationRel {hconn : M.IsConnected} {x y : M.D �
     by_cases hs1 : (s : ℝ) = 1
     · exact Or.inr (Or.inl ⟨by linarith, by linarith, Or.inr (Or.inl ⟨by linarith, by linarith,
         by rw [hx1, hy1_eq]; simpa using vertexOf_facePerm M (M.facePerm⁻¹ d)⟩)⟩)
-    · have := lt_of_le_of_ne s.2.1 (Ne.symm hs0); have := lt_of_le_of_ne s.2.2 hs1
+    · have := lt_of_le_of_ne s.property.1 (Ne.symm hs0); have := lt_of_le_of_ne s.property.2 hs1
       exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by linarith, by linarith, by linarith,
         Or.inr (Or.inr (Or.inr ⟨hbx.2.1, hby.1, by rw [hx1, hy1_eq]; simp⟩))⟩)))
 
@@ -442,17 +446,17 @@ private theorem eqvGen_of_baryEqv {hconn : M.IsConnected} {x y : M.D × stdTrian
       (M.facePerm d, ⟨regularPolyParam 3 2 (unitInterval.symm s),
         regularPolyParam_mem_regularPolygon 3 2 _⟩) :=
     Relation.EqvGen.rel _ _ ⟨d, 1, s, rfl, rfl, rfl, rfl⟩
-  have hv2_eq (z : stdTriangle) (hz : stdTriBary 2 z.1 = 1) : z = stdTriV2 := by
-    have hge := (mem_stdTriangle_iff z.1).mp z.2; have hsum := stdTriBary_sum z.1
+  have hv2_eq (z : stdTriangle) (hz : stdTriBary 2 z.val = 1) : z = stdTriV2 := by
+    have hge := (mem_stdTriangle_iff z.val).mp z.property; have hsum := stdTriBary_sum z.val
     exact stdTriangle_ext_bary (by linarith [hge 0, hge 1, stdTriBary_v2.1])
       (by linarith [hge 0, hge 1, stdTriBary_v2.2.1]) (by linarith [stdTriBary_v2.2.2])
-  have hv0_eq (z : stdTriangle) (hz : stdTriBary 0 z.1 = 1) : z = stdTriV0 := by
-    have hge := (mem_stdTriangle_iff z.1).mp z.2; have hsum := stdTriBary_sum z.1
+  have hv0_eq (z : stdTriangle) (hz : stdTriBary 0 z.val = 1) : z = stdTriV0 := by
+    have hge := (mem_stdTriangle_iff z.val).mp z.property; have hsum := stdTriBary_sum z.val
     exact stdTriangle_ext_bary (by linarith [stdTriBary_v0.1])
       (by linarith [hge 1, hge 2, stdTriBary_v0.2.1])
       (by linarith [hge 1, hge 2, stdTriBary_v0.2.2])
-  have hv1_eq (z : stdTriangle) (hz : stdTriBary 1 z.1 = 1) : z = stdTriV1 := by
-    have hge := (mem_stdTriangle_iff z.1).mp z.2; have hsum := stdTriBary_sum z.1
+  have hv1_eq (z : stdTriangle) (hz : stdTriBary 1 z.val = 1) : z = stdTriV1 := by
+    have hge := (mem_stdTriangle_iff z.val).mp z.property; have hsum := stdTriBary_sum z.val
     exact stdTriangle_ext_bary (by linarith [hge 0, hge 2, stdTriBary_v1.1])
       (by linarith [stdTriBary_v1.2.1]) (by linarith [hge 0, hge 2, stdTriBary_v1.2.2])
   have hface_step (d : M.D) :
@@ -516,8 +520,9 @@ private theorem eqvGen_of_baryEqv {hconn : M.IsConnected} {x y : M.D × stdTrian
           (by simpa using hv0_v1 (M.edgeRev d₂)))
   · rcases he with ⟨rfl, rfl⟩ | ⟨rfl, h0, h1⟩
     · exact Relation.EqvGen.refl _
-    · have hz1_mem := (mem_stdTriangle_iff z₁.1).mp z₁.2; have hsum1 := stdTriBary_sum z₁.1
-      let s : I := ⟨stdTriBary 1 z₁.1, hz1_mem 1, by linarith [hz1_mem 0]⟩
+    · have hz1_mem := (mem_stdTriangle_iff z₁.val).mp z₁.property; have hsum1 :=
+        stdTriBary_sum z₁.val
+      let s : I := ⟨stdTriBary 1 z₁.val, hz1_mem 1, by linarith [hz1_mem 0]⟩
       have hz1_eq : z₁ = ⟨regularPolyParam 3 0 s, regularPolyParam_mem_regularPolygon 3 0 s⟩ :=
         stdTriangle_ext_bary (by linarith [(stdTriBary_side0 s).1])
           (by linarith [(stdTriBary_side0 s).2.1]) (by linarith [(stdTriBary_side0 s).2.2])
@@ -527,14 +532,14 @@ private theorem eqvGen_of_baryEqv {hconn : M.IsConnected} {x y : M.D × stdTrian
         exact stdTriangle_ext_bary (by linarith [hb.1])
           (by linarith [hb.2.1]) (by linarith [hb.2.2])
       rw [hz1_eq, hz2_eq]; exact hrel0 d₁ s
-  · have hsum1 := stdTriBary_sum z₁.1; have hsum2 := stdTriBary_sum z₂.1
+  · have hsum1 := stdTriBary_sum z₁.val; have hsum2 := stdTriBary_sum z₂.val
     rcases hs with ⟨hx0, hy0, hdeq⟩ | ⟨hx1, hy1, hdeq⟩ | ⟨hx0, hy1, hdeq⟩ | ⟨hx1, hy0, hdeq⟩
     · dsimp only at hx0 hy0 hdeq hcy
       have hz : z₁ = z₂ := stdTriangle_ext_bary (by linarith) (by linarith) hcy.symm; rw [hdeq, hz]
     · dsimp only at hx1 hy1 hdeq hcy
       have hz : z₁ = z₂ := stdTriangle_ext_bary (by linarith) (by linarith) hcy.symm; rw [hdeq, hz]
     · dsimp only at hx0 hy1 hdeq hcy hc_pos hc_lt
-      let s : I := ⟨stdTriBary 2 z₁.1, hc_pos.le, hc_lt.le⟩
+      let s : I := ⟨stdTriBary 2 z₁.val, hc_pos.le, hc_lt.le⟩
       have hz1_eq : z₁ = ⟨regularPolyParam 3 1 s, regularPolyParam_mem_regularPolygon 3 1 s⟩ :=
         stdTriangle_ext_bary (by linarith [(stdTriBary_side1 s).1])
           (by linarith [(stdTriBary_side1 s).2.1]) (by linarith [(stdTriBary_side1 s).2.2])
@@ -545,7 +550,7 @@ private theorem eqvGen_of_baryEqv {hconn : M.IsConnected} {x y : M.D × stdTrian
           (by linarith [hb.2.1]) (by linarith [hb.2.2])
       rw [hdeq, hz1_eq, hz2_eq]; exact hrel1 d₁ s
     · dsimp only at hx1 hy0 hdeq hcy hc_pos hc_lt
-      let s : I := ⟨stdTriBary 2 z₂.1, (hcy ▸ hc_pos).le, (hcy ▸ hc_lt).le⟩
+      let s : I := ⟨stdTriBary 2 z₂.val, (hcy ▸ hc_pos).le, (hcy ▸ hc_lt).le⟩
       have hz2_eq : z₂ = ⟨regularPolyParam 3 1 s, regularPolyParam_mem_regularPolygon 3 1 s⟩ :=
         stdTriangle_ext_bary (by linarith [(stdTriBary_side1 s).1])
           (by linarith [(stdTriBary_side1 s).2.1]) (by linarith [(stdTriBary_side1 s).2.2])
@@ -577,24 +582,24 @@ theorem equilateralQuotMk_eq_iff {M : RibbonGraph.{0}} {hconn : M.IsConnected}
 from `stdTriBary 2 z.1` (equals `1` at face centers, `0` on the `1`-skeleton of `M`). -/
 @[expose] def centerHeight {M : RibbonGraph.{0}} {hconn : M.IsConnected} :
     EquilateralSurface M hconn → ℝ :=
-  Quotient.lift (fun p : M.D × stdTriangle ↦ stdTriBary 2 p.2.1) fun a b hab ↦ by
+  Quotient.lift (fun p : M.D × stdTriangle ↦ stdTriBary 2 p.2.val) fun a b hab ↦ by
     rcases (equilateralQuotMk_eq_iff (hconn := hconn)).mp (Quotient.sound hab) with
       ⟨h1, h2, _⟩ | ⟨h1, h2, _⟩ | ⟨h1, h2, _⟩ | ⟨_, _, h2, _⟩ | ⟨_, _, _, heq⟩
     · exact h1.trans h2.symm
     · exact h1.trans h2.symm
     · exact h1.trans h2.symm
     · exact h2.symm
-    · exact congrArg (fun p : M.D × stdTriangle ↦ stdTriBary 2 p.2.1) heq
+    · exact congrArg (fun p : M.D × stdTriangle ↦ stdTriBary 2 p.2.val) heq
 
 @[simp] theorem centerHeight_equilateralQuotMk {M : RibbonGraph.{0}} {hconn : M.IsConnected}
     (d : M.D) (z : stdTriangle) :
-    centerHeight (equilateralQuotMk (hconn := hconn) d z) = stdTriBary 2 z.1 := rfl
+    centerHeight (equilateralQuotMk (hconn := hconn) d z) = stdTriBary 2 z.val := rfl
 
 theorem continuous_centerHeight {M : RibbonGraph.{0}} {hconn : M.IsConnected} :
     Continuous (centerHeight (M := M) (hconn := hconn)) := by
   let _ : TopologicalSpace M.D := ⊥; have _ : DiscreteTopology M.D := ⟨rfl⟩
   exact ((continuous_stdTriBary 2).comp
-    (continuous_subtype_val.comp continuous_snd)).quotient_lift _
+    (continuous_subtypeVal.comp continuous_snd)).quotient_lift _
 
 /-! ### Canonical Cell-Center Embeddings -/
 
@@ -667,9 +672,9 @@ theorem vertexPoint_ne_faceCenter {M : RibbonGraph.{0}} {hconn : M.IsConnected}
 theorem dartCenter_injective {M : RibbonGraph.{0}} {hconn : M.IsConnected} :
     Function.Injective (dartCenter (M := M) (hconn := hconn)) := by
   intro d₁ d₂ h; rw [dartCenter, dartCenter, equilateralQuotMk_eq_iff] at h
-  have h0 : stdTriBary 0 stdTriBarycenter.1 = 1 / 3 := by simp [stdTriBarycenter]
-  have h1 : stdTriBary 1 stdTriBarycenter.1 = 1 / 3 := by simp [stdTriBarycenter]
-  have h2 : stdTriBary 2 stdTriBarycenter.1 = 1 / 3 := by simp [stdTriBarycenter]
+  have h0 : stdTriBary 0 stdTriBarycenter.val = 1 / 3 := by simp [stdTriBarycenter]
+  have h1 : stdTriBary 1 stdTriBarycenter.val = 1 / 3 := by simp [stdTriBarycenter]
+  have h2 : stdTriBary 2 stdTriBarycenter.val = 1 / 3 := by simp [stdTriBarycenter]
   rcases h with ⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _, _, hs⟩ | ⟨_, _, _, heq⟩
   · linarith
   · linarith
@@ -683,7 +688,7 @@ theorem dartCenter_ne_vertexPoint {M : RibbonGraph.{0}} {hconn : M.IsConnected}
   obtain ⟨d', rfl⟩ := M.vertexOf_surjective v; intro h
   have hc := congrArg (centerHeight (hconn := hconn)) h
   simp only [dartCenter, vertexPoint_vertexOf, centerHeight_equilateralQuotMk] at hc
-  have h2 : stdTriBary 2 stdTriBarycenter.1 = 1 / 3 := by simp [stdTriBarycenter]
+  have h2 : stdTriBary 2 stdTriBarycenter.val = 1 / 3 := by simp [stdTriBarycenter]
   linarith [stdTriBary_v0.2.2]
 
 end BarycentricTriangulation
@@ -760,8 +765,8 @@ private theorem eulerChar_hyperbolicSurface (g : ℕ) (hg : 2 ≤ g)
       induction b using Quotient.inductionOn with | _ b =>
       have hcov : ∀ j : Fin (4 * g), j ∈ sp.cycle 0 := fun j ↦ by
         rw [hyperbolicCommPairing_cycle_eq_univ g hg 0]; exact Finset.mem_univ j
-      exact Quotient.sound ((sp.mem_cycle_iff_sameCycle a.1 b.1).1 (sp.mem_cycle_trans
-        (sp.mem_cycle_comm.1 (hcov a.1)) (hcov b.1)))⟩
+      exact Quotient.sound ((sp.mem_cycle_iff_sameCycle a.val b.val).1 (sp.mem_cycle_trans
+        (sp.mem_cycle_comm.1 (hcov a.val)) (hcov b.val)))⟩
     have hne : Nonempty sp.FiniteVertexCycle :=
       ⟨Quotient.mk'' ⟨0,
         by simp [TauCeti.UpperHalfPlane.CompactConvexPolygon.vertex_toConvexPolygon]⟩⟩
@@ -839,14 +844,14 @@ private def closedBallFin2HomeoStdTriangle :
     (diskToRegularPolygon 3 (by decide))
 
 private theorem diskToRegularPolygon_mem_interior_iff (w : Metric.closedBall (0 : ℂ) 1) :
-    w.1 ∈ Metric.ball (0 : ℂ) 1 ↔
-      0 < stdTriBary 0 (diskToRegularPolygon 3 (by decide) w).1 ∧
-      0 < stdTriBary 1 (diskToRegularPolygon 3 (by decide) w).1 ∧
-      0 < stdTriBary 2 (diskToRegularPolygon 3 (by decide) w).1 := by
-  have hpos_of_ball : w.1 ∈ Metric.ball (0 : ℂ) 1 →
-      ∀ j : Fin 3, 0 < stdTriBary j (diskToRegularPolygon 3 (by decide) w).1 := fun hw j ↦ by
-    set z0 := (diskToRegularPolygon 3 (by decide) w).1
-    have hge := (mem_stdTriangle_iff z0).mp (diskToRegularPolygon 3 (by decide) w).2
+    w.val ∈ Metric.ball (0 : ℂ) 1 ↔
+      0 < stdTriBary 0 (diskToRegularPolygon 3 (by decide) w).val ∧
+      0 < stdTriBary 1 (diskToRegularPolygon 3 (by decide) w).val ∧
+      0 < stdTriBary 2 (diskToRegularPolygon 3 (by decide) w).val := by
+  have hpos_of_ball : w.val ∈ Metric.ball (0 : ℂ) 1 →
+      ∀ j : Fin 3, 0 < stdTriBary j (diskToRegularPolygon 3 (by decide) w).val := fun hw j ↦ by
+    set z0 := (diskToRegularPolygon 3 (by decide) w).val
+    have hge := (mem_stdTriangle_iff z0).mp (diskToRegularPolygon 3 (by decide) w).property
     refine lt_of_le_of_ne (hge j) fun heq ↦ ?_
     have hsum := stdTriBary_sum z0
     have hside : ∃ (k : Fin 3) (s : I), z0 = regularPolyParam 3 k s := by
@@ -854,21 +859,21 @@ private theorem diskToRegularPolygon_mem_interior_iff (w : Metric.closedBall (0 
       · have heq' : stdTriBary 0 z0 = 0 := heq.symm
         let s : I := ⟨stdTriBary 2 z0, hge 2, by linarith [hge 1]⟩
         exact ⟨1, s, congrArg Subtype.val (stdTriangle_ext_bary
-          (z := ⟨z0, (diskToRegularPolygon 3 (by decide) w).2⟩)
+          (z := ⟨z0, (diskToRegularPolygon 3 (by decide) w).property⟩)
           (w := ⟨regularPolyParam 3 1 s, regularPolyParam_mem_regularPolygon 3 1 s⟩)
           (by linarith [(stdTriBary_side1 s).1]) (by linarith [(stdTriBary_side1 s).2.1])
           (by linarith [(stdTriBary_side1 s).2.2]))⟩
       · have heq' : stdTriBary 1 z0 = 0 := heq.symm
         let s : I := ⟨stdTriBary 0 z0, hge 0, by linarith [hge 2]⟩
         exact ⟨2, s, congrArg Subtype.val (stdTriangle_ext_bary
-          (z := ⟨z0, (diskToRegularPolygon 3 (by decide) w).2⟩)
+          (z := ⟨z0, (diskToRegularPolygon 3 (by decide) w).property⟩)
           (w := ⟨regularPolyParam 3 2 s, regularPolyParam_mem_regularPolygon 3 2 s⟩)
           (by linarith [(stdTriBary_side2 s).1]) (by linarith [(stdTriBary_side2 s).2.1])
           (by linarith [(stdTriBary_side2 s).2.2]))⟩
       · have heq' : stdTriBary 2 z0 = 0 := heq.symm
         let s : I := ⟨stdTriBary 1 z0, hge 1, by linarith [hge 0]⟩
         exact ⟨0, s, congrArg Subtype.val (stdTriangle_ext_bary
-          (z := ⟨z0, (diskToRegularPolygon 3 (by decide) w).2⟩)
+          (z := ⟨z0, (diskToRegularPolygon 3 (by decide) w).property⟩)
           (w := ⟨regularPolyParam 3 0 s, regularPolyParam_mem_regularPolygon 3 0 s⟩)
           (by linarith [(stdTriBary_side0 s).1]) (by linarith [(stdTriBary_side0 s).2.1])
           (by linarith [(stdTriBary_side0 s).2.2]))⟩
@@ -876,9 +881,9 @@ private theorem diskToRegularPolygon_mem_interior_iff (w : Metric.closedBall (0 
     have heq_w : diskToRegularPolygon 3 (by decide) w =
         diskToRegularPolygon 3 (by decide) ⟨diskArc 3 k s, diskArc_mem_closedBall 3 k s⟩ :=
       Subtype.ext (by rw [diskToRegularPolygon_diskArc 3 (by decide)]; exact hz0_eq)
-    have hw_val : w.1 = diskArc 3 k s :=
+    have hw_val : w.val = diskArc 3 k s :=
       congrArg Subtype.val ((diskToRegularPolygon 3 (by decide)).injective heq_w)
-    have hnorm1 : ‖w.1‖ = 1 := by
+    have hnorm1 : ‖w.val‖ = 1 := by
       rw [hw_val, diskArc_def,
         show 2 * Real.pi * Complex.I * ((k.val : ℝ) + (s : ℝ)) / (3 : ℕ) =
           ((2 * Real.pi * ((k.val : ℝ) + (s : ℝ)) / 3 : ℝ) : ℂ) * Complex.I by push_cast; ring,
@@ -886,25 +891,25 @@ private theorem diskToRegularPolygon_mem_interior_iff (w : Metric.closedBall (0 
     rw [Metric.mem_ball, dist_zero_right] at hw; linarith
   refine ⟨fun hw ↦ ⟨hpos_of_ball hw 0, hpos_of_ball hw 1, hpos_of_ball hw 2⟩, fun hpos ↦ ?_⟩
   by_contra hnot
-  have hnorm1 : ‖w.1‖ = 1 := by
-    have hle : ‖w.1‖ ≤ 1 := by simpa [dist_zero_right] using Metric.mem_closedBall.mp w.2
+  have hnorm1 : ‖w.val‖ = 1 := by
+    have hle : ‖w.val‖ ≤ 1 := by simpa [dist_zero_right] using Metric.mem_closedBall.mp w.property
     rw [Metric.mem_ball, dist_zero_right] at hnot; linarith
-  let θ : ℝ := Complex.arg w.1
+  let θ : ℝ := Complex.arg w.val
   let a : ℝ := if 0 ≤ θ then θ / (2 * Real.pi) else (θ + 2 * Real.pi) / (2 * Real.pi)
   have hpi : 0 < 2 * Real.pi := by positivity
   have ha0 : 0 ≤ a := by
     dsimp only [a]; split_ifs with h
     · exact div_nonneg h hpi.le
-    · exact div_nonneg (by linarith [Complex.neg_pi_lt_arg w.1]) hpi.le
+    · exact div_nonneg (by linarith [Complex.neg_pi_lt_arg w.val]) hpi.le
   have ha1 : a < 1 := by
     dsimp only [a]; split_ifs with h
-    · rw [div_lt_one hpi]; linarith [Complex.arg_le_pi w.1, Real.pi_pos]
+    · rw [div_lt_one hpi]; linarith [Complex.arg_le_pi w.val, Real.pi_pos]
     · push Not at h; rw [div_lt_one hpi]; linarith
   let n : ℕ := Nat.floor (3 * a)
   have hn : n < 3 := (Nat.floor_lt (by linarith)).mpr (by norm_num; linarith)
   let t : I := ⟨3 * a - (n : ℝ), sub_nonneg.mpr (Nat.floor_le (by linarith)),
     by linarith [Nat.lt_floor_add_one (3 * a)]⟩
-  have hwt : w.1 = diskArc 3 ⟨n, hn⟩ t := by
+  have hwt : w.val = diskArc 3 ⟨n, hn⟩ t := by
     rw [diskArc_def]
     have hC : ((n : ℝ) : ℂ) + ((t : ℝ) : ℂ) = ((3 * a : ℝ) : ℂ) := by
       exact_mod_cast (show (n : ℝ) + (t : ℝ) = 3 * a by dsimp only [t]; ring)
@@ -918,7 +923,7 @@ private theorem diskToRegularPolygon_mem_interior_iff (w : Metric.closedBall (0 
             (θ : ℂ) * Complex.I + 2 * Real.pi * Complex.I by push_cast; ring,
           Complex.exp_add, Complex.exp_two_pi_mul_I, mul_one]
     rw [hexp_a]
-    have hnorm := Complex.norm_mul_exp_arg_mul_I w.1
+    have hnorm := Complex.norm_mul_exp_arg_mul_I w.val
     rw [hnorm1, Complex.ofReal_one, one_mul] at hnorm; exact hnorm.symm
   have hw' : w = ⟨diskArc 3 ⟨n, hn⟩ t, diskArc_mem_closedBall 3 ⟨n, hn⟩ t⟩ := Subtype.ext hwt
   rw [hw', diskToRegularPolygon_diskArc 3 (by decide) ⟨n, hn⟩ t] at hpos
@@ -933,12 +938,12 @@ private theorem diskToRegularPolygon_mem_interior_iff (w : Metric.closedBall (0 
 
 private theorem closedBallFin2HomeoStdTriangle_mem_interior_iff
     (x : Metric.closedBall (0 : Fin 2 → ℝ) 1) :
-    x.1 ∈ Metric.ball (0 : Fin 2 → ℝ) 1 ↔
-      0 < stdTriBary 0 (closedBallFin2HomeoStdTriangle x).1 ∧
-      0 < stdTriBary 1 (closedBallFin2HomeoStdTriangle x).1 ∧
-      0 < stdTriBary 2 (closedBallFin2HomeoStdTriangle x).1 := by
-  have h1 : x.1 ∈ Metric.ball (0 : Fin 2 → ℝ) 1 ↔
-      (closedBallHomeomorphOfFinrankEq (E := Fin 2 → ℝ) (F := ℂ) (by simp) x).1 ∈
+    x.val ∈ Metric.ball (0 : Fin 2 → ℝ) 1 ↔
+      0 < stdTriBary 0 (closedBallFin2HomeoStdTriangle x).val ∧
+      0 < stdTriBary 1 (closedBallFin2HomeoStdTriangle x).val ∧
+      0 < stdTriBary 2 (closedBallFin2HomeoStdTriangle x).val := by
+  have h1 : x.val ∈ Metric.ball (0 : Fin 2 → ℝ) 1 ↔
+      (closedBallHomeomorphOfFinrankEq (E := Fin 2 → ℝ) (F := ℂ) (by simp) x).val ∈
         Metric.ball (0 : ℂ) 1 := by
     rw [Metric.mem_ball, Metric.mem_ball, dist_zero_right, dist_zero_right,
       coe_closedBallHomeomorphOfFinrankEq_apply,
@@ -1031,7 +1036,7 @@ private theorem continuousOn_baryTwoCellMap (d : M.D) :
   rw [continuousOn_iff_continuous_domRestrict]
   exact ((continuous_equilateralQuotMk (hconn := hconn) d).comp
     closedBallFin2HomeoStdTriangle.continuous).congr fun y ↦
-      (baryTwoCellMap_of_mem M hconn d y.2).symm
+      (baryTwoCellMap_of_mem M hconn d y.property).symm
 
 private theorem injOn_baryOneCellMap (c : M.Edge ⊕ M.D) :
     Set.InjOn (baryOneCellMap M hconn c) (Metric.ball (0 : Fin 1 → ℝ) 1) := by
@@ -1047,7 +1052,7 @@ private theorem injOn_baryOneCellMap (c : M.Edge ⊕ M.D) :
       · linarith
       · rcases hv with ⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _⟩ <;> linarith
       · rcases hcase with ⟨_, hz⟩ | ⟨hrev, _⟩
-        · have := congrArg (fun w : stdTriangle ↦ stdTriBary 1 w.1) hz; linarith
+        · have := congrArg (fun w : stdTriangle ↦ stdTriBary 1 w.val) hz; linarith
         · exact absurd hrev.symm (M.edgeRev_ne (edgeRep M e))
       all_goals linarith
     | inr d =>
@@ -1064,7 +1069,7 @@ private theorem injOn_baryTwoCellMap (d : M.D) :
   rw [baryTwoCellMap_of_mem M hconn d hx_cl, baryTwoCellMap_of_mem M hconn d hy_cl,
     equilateralQuotMk_eq_iff] at heq
   have hpos := (closedBallFin2HomeoStdTriangle_mem_interior_iff ⟨x, hx_cl⟩).mp hx
-  have hsum := stdTriBary_sum (closedBallFin2HomeoStdTriangle ⟨x, hx_cl⟩).1
+  have hsum := stdTriBary_sum (closedBallFin2HomeoStdTriangle ⟨x, hx_cl⟩).val
   rcases heq with ⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _, _, hs⟩ | ⟨_, _, _, heq'⟩
   · linarith [hpos.1, hpos.2.1]
   · linarith [hpos.2.2]
@@ -1106,7 +1111,8 @@ private theorem oneCell_ball_not_zeroCell (c : M.Edge ⊕ M.D) {x : Fin 1 → �
       · linarith
       · rcases hv with ⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _⟩ <;> linarith
       · rcases hcase with ⟨_, hz⟩ | ⟨_, _, _⟩
-        · have := congrArg (fun w : stdTriangle ↦ stdTriBary 1 w.1) hz; linarith [stdTriBary_v0.2.1]
+        · have := congrArg (fun w : stdTriangle ↦ stdTriBary 1 w.val) hz; linarith
+            [stdTriBary_v0.2.1]
         · linarith [stdTriBary_v0.2.1]
       all_goals linarith
     | inr f =>
@@ -1130,12 +1136,12 @@ private theorem oneCell_ball_not_zeroCell (c : M.Edge ⊕ M.D) {x : Fin 1 → �
 
 private theorem twoCell_ball_not_zero_or_one (d : M.D) {x : Fin 2 → ℝ}
     (hx : x ∈ Metric.ball (0 : Fin 2 → ℝ) 1) {d' : M.D} {z' : stdTriangle}
-    (hbdr : stdTriBary 0 z'.1 = 0 ∨ stdTriBary 1 z'.1 = 0 ∨ stdTriBary 2 z'.1 = 0) :
+    (hbdr : stdTriBary 0 z'.val = 0 ∨ stdTriBary 1 z'.val = 0 ∨ stdTriBary 2 z'.val = 0) :
     baryTwoCellMap M hconn d x ≠ equilateralQuotMk (hconn := hconn) d' z' := by
   have hx_cl := Metric.ball_subset_closedBall hx
   rw [baryTwoCellMap_of_mem M hconn d hx_cl, ne_eq, equilateralQuotMk_eq_iff]
   have hpos := (closedBallFin2HomeoStdTriangle_mem_interior_iff ⟨x, hx_cl⟩).mp hx
-  have hsum := stdTriBary_sum (closedBallFin2HomeoStdTriangle ⟨x, hx_cl⟩).1
+  have hsum := stdTriBary_sum (closedBallFin2HomeoStdTriangle ⟨x, hx_cl⟩).val
   rintro (⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _, _, hs⟩ | ⟨_, _, _, heq⟩)
   · linarith [hpos.1, hpos.2.1]
   · linarith [hpos.2.2]
@@ -1176,14 +1182,14 @@ private theorem baryOneCellMap_sphere_endpoint (c : M.Edge ⊕ M.D) {x : Fin 1 �
 
 private theorem closedBallFin2_sphere_bdr {x : Fin 2 → ℝ}
     (hx : x ∈ Metric.sphere (0 : Fin 2 → ℝ) 1) :
-    let z := (closedBallFin2HomeoStdTriangle ⟨x, Metric.sphere_subset_closedBall hx⟩).1
+    let z := (closedBallFin2HomeoStdTriangle ⟨x, Metric.sphere_subset_closedBall hx⟩).val
     stdTriBary 0 z = 0 ∨ stdTriBary 1 z = 0 ∨ stdTriBary 2 z = 0 := by
   dsimp only
   have hx_cl := Metric.sphere_subset_closedBall hx
   have hnot : ¬ (x ∈ Metric.ball (0 : Fin 2 → ℝ) 1) := by
     rw [Metric.mem_sphere, dist_zero_right] at hx; rw [Metric.mem_ball, dist_zero_right]; linarith
-  have hge := (mem_stdTriangle_iff (closedBallFin2HomeoStdTriangle ⟨x, hx_cl⟩).1).mp
-    (closedBallFin2HomeoStdTriangle ⟨x, hx_cl⟩).2
+  have hge := (mem_stdTriangle_iff (closedBallFin2HomeoStdTriangle ⟨x, hx_cl⟩).val).mp
+    (closedBallFin2HomeoStdTriangle ⟨x, hx_cl⟩).property
   by_contra hall; push Not at hall
   exact hnot ((closedBallFin2HomeoStdTriangle_mem_interior_iff ⟨x, hx_cl⟩).mpr
     ⟨lt_of_le_of_ne (hge 0) (Ne.symm hall.1), lt_of_le_of_ne (hge 1) (Ne.symm hall.2.1),
@@ -1279,7 +1285,7 @@ private theorem pairwiseDisjoint_baryCellMap :
     rw [baryTwoCellMap_of_mem M hconn d hx_cl, baryTwoCellMap_of_mem M hconn d' hy_cl,
       equilateralQuotMk_eq_iff] at h
     have hpos := (closedBallFin2HomeoStdTriangle_mem_interior_iff ⟨y, hy_cl⟩).mp hy
-    have hsum := stdTriBary_sum (closedBallFin2HomeoStdTriangle ⟨y, hy_cl⟩).1
+    have hsum := stdTriBary_sum (closedBallFin2HomeoStdTriangle ⟨y, hy_cl⟩).val
     rcases h with ⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _, _, hs⟩ | ⟨_, _, _, heq⟩
     · linarith [hpos.1, hpos.2.1]
     · linarith [hpos.2.2]
@@ -1318,16 +1324,17 @@ private theorem mapsTo_baryCellMap :
   | 2, d => fun x hx ↦ by
     have hx_cl := Metric.sphere_subset_closedBall hx
     set z := closedBallFin2HomeoStdTriangle ⟨x, hx_cl⟩
-    have hge := (mem_stdTriangle_iff z.1).mp z.2; have hsum := stdTriBary_sum z.1
+    have hge := (mem_stdTriangle_iff z.val).mp z.property; have hsum := stdTriBary_sum z.val
     change baryTwoCellMap M hconn d x ∈ _; rw [baryTwoCellMap_of_mem M hconn d hx_cl]
     have hpt (t : I) : ∃ u ∈ Metric.closedBall (0 : Fin 1 → ℝ) 1, fin1ToI u = t := by
       let u : Fin 1 → ℝ := fun _ ↦ 2 * (t : ℝ) - 1
       have hu : u ∈ Metric.closedBall (0 : Fin 1 → ℝ) 1 := by
         rw [Metric.mem_closedBall, dist_zero_right, pi_norm_le_iff_of_nonneg zero_le_one]
-        intro i; rw [Real.norm_eq_abs, abs_le]; constructor <;> linarith [t.2.1, t.2.2]
+        intro i; rw [Real.norm_eq_abs, abs_le]; constructor <;> linarith [t.property.1,
+            t.property.2]
       exact ⟨u, hu, Subtype.ext (by rw [fin1ToI_of_mem_closedBall hu]; dsimp only [u]; ring)⟩
     rcases closedBallFin2_sphere_bdr hx with h0 | h1 | h2
-    · let t : I := ⟨stdTriBary 2 z.1, hge 2, by linarith [hge 1]⟩
+    · let t : I := ⟨stdTriBary 2 z.val, hge 2, by linarith [hge 1]⟩
       obtain ⟨u, hu, hut⟩ := hpt t
       refine mem_iUnion₂.mpr ⟨1, one_lt_two, mem_iUnion.mpr ⟨Sum.inr d, u, hu, ?_⟩⟩
       change equilateralQuotMk (hconn := hconn) d
@@ -1336,7 +1343,7 @@ private theorem mapsTo_baryCellMap :
       · rw [hut]; exact (stdTriBary_side1 t).1.trans h0.symm
       · rw [hut]; linarith [(stdTriBary_side1 t).2.1]
       · rw [hut]; linarith [(stdTriBary_side1 t).2.2]
-    · let t : I := ⟨stdTriBary 2 z.1, hge 2, by linarith [hge 0]⟩
+    · let t : I := ⟨stdTriBary 2 z.val, hge 2, by linarith [hge 0]⟩
       obtain ⟨u, hu, hut⟩ := hpt t
       refine mem_iUnion₂.mpr ⟨1, one_lt_two, mem_iUnion.mpr ⟨Sum.inr (M.facePerm⁻¹ d), u, hu, ?_⟩⟩
       change equilateralQuotMk (hconn := hconn) (M.facePerm⁻¹ d)
@@ -1350,7 +1357,7 @@ private theorem mapsTo_baryCellMap :
         rw [hut]; linarith [(stdTriBary_side2 (unitInterval.symm t)).2.2]
     · let e := M.edgeOf d
       rcases M.edgeOf_eq_edgeOf_iff.mp (edgeOf_edgeRep M e) with hd | hd
-      · let t : I := ⟨stdTriBary 1 z.1, hge 1, by linarith [hge 0]⟩
+      · let t : I := ⟨stdTriBary 1 z.val, hge 1, by linarith [hge 0]⟩
         obtain ⟨u, hu, hut⟩ := hpt t
         refine mem_iUnion₂.mpr ⟨1, one_lt_two, mem_iUnion.mpr ⟨Sum.inl e, u, hu, ?_⟩⟩
         change equilateralQuotMk (hconn := hconn) (edgeRep M e)
@@ -1359,7 +1366,7 @@ private theorem mapsTo_baryCellMap :
         · rw [hut]; linarith [(stdTriBary_side0 t).1]
         · rw [hut]; linarith [(stdTriBary_side0 t).2.1]
         · rw [hut]; linarith [(stdTriBary_side0 t).2.2]
-      · let t : I := ⟨stdTriBary 0 z.1, hge 0, by linarith [hge 1]⟩
+      · let t : I := ⟨stdTriBary 0 z.val, hge 0, by linarith [hge 1]⟩
         obtain ⟨u, hu, hut⟩ := hpt t
         refine mem_iUnion₂.mpr ⟨1, one_lt_two, mem_iUnion.mpr ⟨Sum.inl e, u, hu, ?_⟩⟩
         change equilateralQuotMk (hconn := hconn) (edgeRep M e)
@@ -1378,9 +1385,9 @@ private theorem iUnion_image_baryCellMap :
   refine eq_univ_of_forall fun p ↦ ?_
   obtain ⟨d, z, rfl⟩ := equilateralQuotMk_surjective (hconn := hconn) p
   let x := closedBallFin2HomeoStdTriangle.symm z
-  refine mem_iUnion₂.mpr ⟨2, d, x.1, x.2, ?_⟩
-  change baryTwoCellMap M hconn d x.1 = equilateralQuotMk (hconn := hconn) d z
-  rw [baryTwoCellMap_of_mem M hconn d x.2]
+  refine mem_iUnion₂.mpr ⟨2, d, x.val, x.property, ?_⟩
+  change baryTwoCellMap M hconn d x.val = equilateralQuotMk (hconn := hconn) d z
+  rw [baryTwoCellMap_of_mem M hconn d x.property]
   exact congrArg (equilateralQuotMk (hconn := hconn) d)
     (closedBallFin2HomeoStdTriangle.apply_symm_apply z)
 

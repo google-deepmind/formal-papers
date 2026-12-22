@@ -63,6 +63,11 @@ unconditional equivalence `Group.primePowerCoveringConjectureOne_iff_two`, and c
   `Group.primePowerCoveringConjectureOne_iff_two`.
 - **Concrete witnesses**: `Subgroup.primePowerCoveringSet_kleinFour_alternatingGroup_fin_four`,
   `Subgroup.not_primePowerCoveringSet_bot_eq_top_multiplicative_zmod_two`.
+
+## References
+
+* Michael Giudici, Luke Morgan, Cheryl E. Praeger, *Prime power coverings of groups*,
+  arXiv:2412.15543 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -376,7 +381,7 @@ theorem le_of_primePowerCoveringSet_eq_of_normal [Finite A] {U G : Subgroup A} [
     intro v hv
     have hv_pp : Group.IsPrimePowerOrder (v : A) := Group.isPrimePowerOrder_subtype_iff.mpr hv
     have hv_cov : (v : A) ∈ U.primePowerCoveringSet :=
-      primePowerSet_subset_primePowerCoveringSet U ⟨v.2, hv_pp⟩
+      primePowerSet_subset_primePowerCoveringSet U ⟨v.property, hv_pp⟩
     rw [h, primePowerCoveringSet_eq_primePowerSet_of_normal] at hv_cov
     exact hv_cov.1
   exact hsub hu_mem
@@ -414,8 +419,8 @@ namespace MulAut
 /-- Action of `MulAut G` on the subtype `{x : G // Group.IsPrimePowerElement p x}`. -/
 instance instMulActionPrimePowerElement (G : Type*) [Group G] (p : ℕ) :
     MulAction (MulAut G) {x : G // Group.IsPrimePowerElement p x} where
-  smul φ x := ⟨φ x.1, ⟨x.2.1, by
-    simpa [orderOf_injective φ.toMonoidHom φ.injective x.1] using x.2.2⟩⟩
+  smul φ x := ⟨φ x.val, ⟨x.property.1, by
+    simpa [orderOf_injective φ.toMonoidHom φ.injective x.val] using x.property.2⟩⟩
   one_smul x := Subtype.ext rfl
   mul_smul φ ψ x := Subtype.ext rfl
 
@@ -430,10 +435,10 @@ namespace ConjAct
 /-- Action of `ConjAct G` on the subtype `{x : G // Group.IsPrimePowerElement p x}`. -/
 instance instMulActionPrimePowerElement (G : Type*) [Group G] (p : ℕ) :
     MulAction (ConjAct G) {x : G // Group.IsPrimePowerElement p x} where
-  smul g x := ⟨g • x.1, by
-    simpa [ConjAct.smul_def] using Group.isPrimePowerElement_conj x.2 (ConjAct.ofConjAct g)⟩
+  smul g x := ⟨g • x.val, by
+    simpa [ConjAct.smul_def] using Group.isPrimePowerElement_conj x.property (ConjAct.ofConjAct g)⟩
   one_smul x := Subtype.ext (one_smul _ _)
-  mul_smul g h x := Subtype.ext (mul_smul g h x.1)
+  mul_smul g h x := Subtype.ext (mul_smul g h x.val)
 
 /-- Orbit quotient of `p`-elements of `G` under `ConjAct G`. -/
 abbrev primePowerOrbits (G : Type*) [Group G] (p : ℕ) : Type _ :=
@@ -537,13 +542,13 @@ private def primePowerAutOrbitsEquiv {G H : Type*} [Group G] [Group H] (e : G �
     MulAut.primePowerOrbits G p ≃ MulAut.primePowerOrbits H p :=
   let eSub : {x : G // Group.IsPrimePowerElement p x} ≃
       {y : H // Group.IsPrimePowerElement p y} :=
-    { toFun := fun x ↦ ⟨e x.1,
-        (Group.isPrimePowerElement_map_injective (f := e.toMonoidHom) e.injective).mpr x.2⟩
-      invFun := fun y ↦ ⟨e.symm y.1,
+    { toFun := fun x ↦ ⟨e x.val,
+        (Group.isPrimePowerElement_map_injective (f := e.toMonoidHom) e.injective).mpr x.property⟩
+      invFun := fun y ↦ ⟨e.symm y.val,
         (Group.isPrimePowerElement_map_injective
-          (f := e.symm.toMonoidHom) e.symm.injective).mpr y.2⟩
-      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1) }
+          (f := e.symm.toMonoidHom) e.symm.injective).mpr y.property⟩
+      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val) }
   { toFun := Quotient.map eSub fun a b hab ↦ by
       change MulAction.orbitRel (MulAut H) {y : H // Group.IsPrimePowerElement p y}
         (eSub a) (eSub b)
@@ -551,8 +556,8 @@ private def primePowerAutOrbitsEquiv {G H : Type*} [Group G] [Group H] (e : G �
       rw [MulAction.orbitRel_apply, MulAction.mem_orbit_iff] at hab ⊢
       obtain ⟨φ, hφ⟩ := hab
       refine ⟨MulAut.congr e φ, Subtype.ext ?_⟩
-      have hval : φ b.1 = a.1 := congrArg Subtype.val hφ
-      change (MulAut.congr e φ) (e b.1) = e a.1
+      have hval : φ b.val = a.val := congrArg Subtype.val hφ
+      change (MulAut.congr e φ) (e b.val) = e a.val
       simp [MulAut.congr_apply, hval]
     invFun := Quotient.map eSub.symm fun a b hab ↦ by
       change MulAction.orbitRel (MulAut G) {x : G // Group.IsPrimePowerElement p x}
@@ -561,8 +566,8 @@ private def primePowerAutOrbitsEquiv {G H : Type*} [Group G] [Group H] (e : G �
       rw [MulAction.orbitRel_apply, MulAction.mem_orbit_iff] at hab ⊢
       obtain ⟨ψ, hψ⟩ := hab
       refine ⟨MulAut.congr e.symm ψ, Subtype.ext ?_⟩
-      have hval : ψ b.1 = a.1 := congrArg Subtype.val hψ
-      change (MulAut.congr e.symm ψ) (e.symm b.1) = e.symm a.1
+      have hval : ψ b.val = a.val := congrArg Subtype.val hψ
+      change (MulAut.congr e.symm ψ) (e.symm b.val) = e.symm a.val
       simp [MulAut.congr_apply, hval]
     left_inv := fun q ↦ by
       obtain ⟨x, rfl⟩ := Quotient.mk_surjective q
@@ -575,13 +580,13 @@ private def primePowerConjOrbitsEquiv {G H : Type*} [Group G] [Group H] (e : G �
     ConjAct.primePowerOrbits G p ≃ ConjAct.primePowerOrbits H p :=
   let eSub : {x : G // Group.IsPrimePowerElement p x} ≃
       {y : H // Group.IsPrimePowerElement p y} :=
-    { toFun := fun x ↦ ⟨e x.1,
-        (Group.isPrimePowerElement_map_injective (f := e.toMonoidHom) e.injective).mpr x.2⟩
-      invFun := fun y ↦ ⟨e.symm y.1,
+    { toFun := fun x ↦ ⟨e x.val,
+        (Group.isPrimePowerElement_map_injective (f := e.toMonoidHom) e.injective).mpr x.property⟩
+      invFun := fun y ↦ ⟨e.symm y.val,
         (Group.isPrimePowerElement_map_injective
-          (f := e.symm.toMonoidHom) e.symm.injective).mpr y.2⟩
-      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1) }
+          (f := e.symm.toMonoidHom) e.symm.injective).mpr y.property⟩
+      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val) }
   { toFun := Quotient.map eSub fun a b hab ↦ by
       change MulAction.orbitRel (ConjAct H) {y : H // Group.IsPrimePowerElement p y}
         (eSub a) (eSub b)
@@ -589,9 +594,9 @@ private def primePowerConjOrbitsEquiv {G H : Type*} [Group G] [Group H] (e : G �
       rw [MulAction.orbitRel_apply, MulAction.mem_orbit_iff] at hab ⊢
       obtain ⟨g, hg⟩ := hab
       refine ⟨ConjAct.toConjAct (e (ConjAct.ofConjAct g)), Subtype.ext ?_⟩
-      have hval : ConjAct.ofConjAct g * b.1 * (ConjAct.ofConjAct g)⁻¹ = a.1 :=
+      have hval : ConjAct.ofConjAct g * b.val * (ConjAct.ofConjAct g)⁻¹ = a.val :=
         congrArg Subtype.val hg
-      change ConjAct.toConjAct (e (ConjAct.ofConjAct g)) • (e b.1) = e a.1
+      change ConjAct.toConjAct (e (ConjAct.ofConjAct g)) • (e b.val) = e a.val
       rw [ConjAct.smul_def, ConjAct.ofConjAct_toConjAct, ← map_inv, ← map_mul, ← map_mul,
         hval]
     invFun := Quotient.map eSub.symm fun a b hab ↦ by
@@ -601,9 +606,9 @@ private def primePowerConjOrbitsEquiv {G H : Type*} [Group G] [Group H] (e : G �
       rw [MulAction.orbitRel_apply, MulAction.mem_orbit_iff] at hab ⊢
       obtain ⟨g, hg⟩ := hab
       refine ⟨ConjAct.toConjAct (e.symm (ConjAct.ofConjAct g)), Subtype.ext ?_⟩
-      have hval : ConjAct.ofConjAct g * b.1 * (ConjAct.ofConjAct g)⁻¹ = a.1 :=
+      have hval : ConjAct.ofConjAct g * b.val * (ConjAct.ofConjAct g)⁻¹ = a.val :=
         congrArg Subtype.val hg
-      change ConjAct.toConjAct (e.symm (ConjAct.ofConjAct g)) • (e.symm b.1) = e.symm a.1
+      change ConjAct.toConjAct (e.symm (ConjAct.ofConjAct g)) • (e.symm b.val) = e.symm a.val
       rw [ConjAct.smul_def, ConjAct.ofConjAct_toConjAct, ← map_inv, ← map_mul, ← map_mul,
         hval]
     left_inv := fun q ↦ by
@@ -723,7 +728,7 @@ theorem eq_top_of_autPrimePowerCoveringSet_eq_of_satisfiesGuralnickSaxlCovering
     · intro htpp
       have ht_cov : (t : A) ∈ T.primePowerCoveringSet :=
         Subgroup.primePowerSet_subset_primePowerCoveringSet T
-          ⟨t.2, isPrimePowerOrder_subtype_iff.mpr htpp⟩
+          ⟨t.property, isPrimePowerOrder_subtype_iff.mpr htpp⟩
       rw [← hcov, Subgroup.mem_primePowerCoveringSet_iff] at ht_cov
       obtain ⟨x, hxU, hxpp, a, hax⟩ := ht_cov
       have hxT : x ∈ T := hUT hxU

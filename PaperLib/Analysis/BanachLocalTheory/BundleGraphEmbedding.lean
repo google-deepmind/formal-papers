@@ -57,6 +57,11 @@ axioms, proving the obstruction and embedding theorems of Baudier et al. (2017) 
 ## Formalization notes
 
 None.
+
+## References
+
+* Yoël Perreau, *On the embeddability of countably branching bundle graphs into dual spaces*,
+  arXiv:2104.10494 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -78,57 +83,58 @@ def rootTreeSeq (n : ℕ) : CountableTreeSeq n := ⟨[], Nat.zero_le n⟩
 
 theorem rootTreeSeq_def (n : ℕ) : rootTreeSeq n = ⟨[], Nat.zero_le n⟩ := by rfl
 
-@[simp, grind =] theorem val_rootTreeSeq (n : ℕ) : (rootTreeSeq n).1 = [] := by rfl
+@[simp, grind =] theorem val_rootTreeSeq (n : ℕ) : (rootTreeSeq n).val = [] := by rfl
 
 /-- Prefix truncation `s|_k` of `s : CountableTreeSeq n` to at most `k` entries. -/
 def truncTreeSeq {n : ℕ} (s : CountableTreeSeq n) (k : ℕ) : CountableTreeSeq n :=
-  ⟨s.1.take k, by have := s.2; simp only [List.length_take]; omega⟩
+  ⟨s.val.take k, by have := s.property; simp only [List.length_take]; omega⟩
 
 theorem truncTreeSeq_def {n : ℕ} (s : CountableTreeSeq n) (k : ℕ) :
-    truncTreeSeq s k = ⟨s.1.take k, by have := s.2; simp only [List.length_take]; omega⟩ := by rfl
+    truncTreeSeq s k =
+      ⟨s.val.take k, by have := s.property; simp only [List.length_take]; omega⟩ := by rfl
 
 @[simp, grind =] theorem val_truncTreeSeq {n : ℕ} (s : CountableTreeSeq n) (k : ℕ) :
-    (truncTreeSeq s k).1 = s.1.take k := by rfl
+    (truncTreeSeq s k).val = s.val.take k := by rfl
 
 @[simp, grind =] theorem truncTreeSeq_zero {n : ℕ} (s : CountableTreeSeq n) :
     truncTreeSeq s 0 = rootTreeSeq n := by ext; simp
 
 @[simp, grind =] theorem truncTreeSeq_of_length_le {n : ℕ} (s : CountableTreeSeq n) {k : ℕ}
-    (hk : s.1.length ≤ k) : truncTreeSeq s k = s := by ext; simp [List.take_of_length_le hk]
+    (hk : s.val.length ≤ k) : truncTreeSeq s k = s := by ext; simp [List.take_of_length_le hk]
 
-/-- One-step child extension `s ⌢ k` in `CountableTreeSeq n` when `s.1.length + 1 ≤ n`. -/
-def childTreeSeq {n : ℕ} (s : CountableTreeSeq n) (k : ℕ) (h : s.1.length + 1 ≤ n) :
-    CountableTreeSeq n := ⟨s.1 ++ [k], by simpa using h⟩
+/-- One-step child extension `s ⌢ k` in `CountableTreeSeq n` when `s.val.length + 1 ≤ n`. -/
+def childTreeSeq {n : ℕ} (s : CountableTreeSeq n) (k : ℕ) (h : s.val.length + 1 ≤ n) :
+    CountableTreeSeq n := ⟨s.val ++ [k], by simpa using h⟩
 
-theorem childTreeSeq_def {n : ℕ} (s : CountableTreeSeq n) (k : ℕ) (h : s.1.length + 1 ≤ n) :
-    childTreeSeq s k h = ⟨s.1 ++ [k], by simpa using h⟩ := by rfl
+theorem childTreeSeq_def {n : ℕ} (s : CountableTreeSeq n) (k : ℕ) (h : s.val.length + 1 ≤ n) :
+    childTreeSeq s k h = ⟨s.val ++ [k], by simpa using h⟩ := by rfl
 
 @[simp, grind =]
-theorem val_childTreeSeq {n : ℕ} (s : CountableTreeSeq n) (k : ℕ) (h : s.1.length + 1 ≤ n) :
-    (childTreeSeq s k h).1 = s.1 ++ [k] := by rfl
+theorem val_childTreeSeq {n : ℕ} (s : CountableTreeSeq n) (k : ℕ) (h : s.val.length + 1 ≤ n) :
+    (childTreeSeq s k h).val = s.val ++ [k] := by rfl
 
 /-- Strict prefix ancestor relation on `CountableTreeSeq n`: `s` is a proper prefix of `t`. -/
-def IsTreeStrictAncestor {n : ℕ} (s t : CountableTreeSeq n) : Prop := s.1 <+: t.1 ∧ s ≠ t
+def IsTreeStrictAncestor {n : ℕ} (s t : CountableTreeSeq n) : Prop := s.val <+: t.val ∧ s ≠ t
 
 theorem isTreeStrictAncestor_def {n : ℕ} (s t : CountableTreeSeq n) :
-    IsTreeStrictAncestor s t = (s.1 <+: t.1 ∧ s ≠ t) := by rfl
+    IsTreeStrictAncestor s t = (s.val <+: t.val ∧ s ≠ t) := by rfl
 
 @[simp, grind =] theorem isTreeStrictAncestor_iff {n : ℕ} {s t : CountableTreeSeq n} :
-    IsTreeStrictAncestor s t ↔ s.1 <+: t.1 ∧ s ≠ t := by rfl
+    IsTreeStrictAncestor s t ↔ s.val <+: t.val ∧ s ≠ t := by rfl
 
 /-- Strict tree ancestry holds if and only if `s` is a prefix of `t` of strictly smaller length. -/
 theorem isTreeStrictAncestor_iff_prefix_and_length_lt {n : ℕ} {s t : CountableTreeSeq n} :
-    IsTreeStrictAncestor s t ↔ s.1 <+: t.1 ∧ s.1.length < t.1.length := by
+    IsTreeStrictAncestor s t ↔ s.val <+: t.val ∧ s.val.length < t.val.length := by
   rw [isTreeStrictAncestor_iff]
   refine ⟨fun ⟨hp, hne⟩ ↦ ⟨hp, ?_⟩, fun ⟨hp, hlt⟩ ↦ ⟨hp, ?_⟩⟩
   · refine lt_of_le_of_ne hp.length_le fun heq ↦ hne (Subtype.ext ?_)
     rcases hp with ⟨u, hu⟩
     have hu0 : u = [] := by
-      have hlen : (s.1 ++ u).length = s.1.length := hu ▸ heq.symm
+      have hlen : (s.val ++ u).length = s.val.length := hu ▸ heq.symm
       rw [List.length_append] at hlen
       exact List.eq_nil_of_length_eq_zero (by omega)
     simpa [hu0] using hu
-  · exact fun heq ↦ (ne_of_lt hlt) (congrArg (fun u : CountableTreeSeq n ↦ u.1.length) heq)
+  · exact fun heq ↦ (ne_of_lt hlt) (congrArg (fun u : CountableTreeSeq n ↦ u.val.length) heq)
 
 /-- A bijection `σ : ℕ ≃ CountableTreeSeq n` is a compatible linear ordering of $T_n$ if every
 strict ancestor of `σ i` appears at an index strictly smaller than `i`. -/
@@ -212,8 +218,8 @@ def IsGoodLpTree (p : ℝ≥0∞) [Fact (1 ≤ p)] {n : ℕ} {X : Type*}
     (σ : ℕ ≃ CountableTreeSeq n) (x : CountableTreeSeq n → X) : Prop :=
   1 ≤ C ∧ 1 ≤ D ∧ IsCompatibleTreeOrder σ ∧ (∀ s, ‖x s‖ = 1) ∧
     IsBasicSequenceWith D (fun i ↦ x (σ i)) ∧
-    ∀ (s : CountableTreeSeq n), s.1.length = n →
-      AreEquivTuples (C ^ 2) (fun i : Fin (n + 1) ↦ x (truncTreeSeq s i.1))
+    ∀ (s : CountableTreeSeq n), s.val.length = n →
+      AreEquivTuples (C ^ 2) (fun i : Fin (n + 1) ↦ x (truncTreeSeq s i.val))
         (fun i : Fin (n + 1) ↦ WithLp.toLp p (Pi.single i (1 : ℝ)))
 
 theorem isGoodLpTree_def (p : ℝ≥0∞) [Fact (1 ≤ p)] {n : ℕ} {X : Type*}
@@ -222,8 +228,8 @@ theorem isGoodLpTree_def (p : ℝ≥0∞) [Fact (1 ≤ p)] {n : ℕ} {X : Type*}
     IsGoodLpTree p C D σ x =
       (1 ≤ C ∧ 1 ≤ D ∧ IsCompatibleTreeOrder σ ∧ (∀ s, ‖x s‖ = 1) ∧
         IsBasicSequenceWith D (fun i ↦ x (σ i)) ∧
-        ∀ (s : CountableTreeSeq n), s.1.length = n →
-          AreEquivTuples (C ^ 2) (fun i : Fin (n + 1) ↦ x (truncTreeSeq s i.1))
+        ∀ (s : CountableTreeSeq n), s.val.length = n →
+          AreEquivTuples (C ^ 2) (fun i : Fin (n + 1) ↦ x (truncTreeSeq s i.val))
             (fun i : Fin (n + 1) ↦ WithLp.toLp p (Pi.single i (1 : ℝ)))) := by rfl
 
 @[simp, grind =] theorem isGoodLpTree_iff {p : ℝ≥0∞} [Fact (1 ≤ p)] {n : ℕ} {X : Type*}
@@ -232,8 +238,8 @@ theorem isGoodLpTree_def (p : ℝ≥0∞) [Fact (1 ≤ p)] {n : ℕ} {X : Type*}
     IsGoodLpTree p C D σ x ↔
       1 ≤ C ∧ 1 ≤ D ∧ IsCompatibleTreeOrder σ ∧ (∀ s, ‖x s‖ = 1) ∧
         IsBasicSequenceWith D (fun i ↦ x (σ i)) ∧
-        ∀ (s : CountableTreeSeq n), s.1.length = n →
-          AreEquivTuples (C ^ 2) (fun i : Fin (n + 1) ↦ x (truncTreeSeq s i.1))
+        ∀ (s : CountableTreeSeq n), s.val.length = n →
+          AreEquivTuples (C ^ 2) (fun i : Fin (n + 1) ↦ x (truncTreeSeq s i.val))
             (fun i : Fin (n + 1) ↦ WithLp.toLp p (Pi.single i (1 : ℝ))) := by rfl
 
 /-- A real seminormed space `X` contains good $\ell_p$-trees of arbitrary height almost
@@ -289,12 +295,12 @@ theorem exists_isCompatibleTreeOrder {n : ℕ} (hn : 1 ≤ n) :
   have hinf : Infinite (CountableTreeSeq n) := infinite_countableTreeSeq hn
   obtain ⟨e₀⟩ := nonempty_equiv_of_countable (α := CountableTreeSeq n) (β := ℕ)
   let term : CountableTreeSeq n → ℕ → ℕ := fun s k ↦ e₀ (truncTreeSeq s k) + 1
-  let rank : CountableTreeSeq n → ℕ := fun s ↦ ∑ k ∈ Finset.range (s.1.length + 1), term s k
+  let rank : CountableTreeSeq n → ℕ := fun s ↦ ∑ k ∈ Finset.range (s.val.length + 1), term s k
   have he_lt_rank : ∀ s : CountableTreeSeq n, e₀ s < rank s := fun s ↦ by
-    have hmem : s.1.length ∈ Finset.range (s.1.length + 1) := Finset.mem_range.mpr (by omega)
-    have hle : term s s.1.length ≤ rank s :=
+    have hmem : s.val.length ∈ Finset.range (s.val.length + 1) := Finset.mem_range.mpr (by omega)
+    have hle : term s s.val.length ≤ rank s :=
       Finset.single_le_sum (f := term s) (fun _ _ ↦ Nat.zero_le _) hmem
-    have hself : term s s.1.length = e₀ s + 1 := by simp [term]
+    have hself : term s s.val.length = e₀ s + 1 := by simp [term]
     omega
   let code : CountableTreeSeq n → ℕ := fun s ↦ rank s ^ 2 + e₀ s
   have hcode_lt : ∀ {a b : CountableTreeSeq n}, rank a < rank b → code a < code b :=
@@ -309,19 +315,20 @@ theorem exists_isCompatibleTreeOrder {n : ℕ} (hn : 1 ≤ n) :
   have hanc_rank : ∀ {s t : CountableTreeSeq n}, IsTreeStrictAncestor s t → rank s < rank t := by
     intro s t hst
     rcases isTreeStrictAncestor_iff_prefix_and_length_lt.mp hst with ⟨⟨u, hu⟩, hlt⟩
-    have hsub : Finset.range (s.1.length + 1) ⊆ Finset.range (t.1.length + 1) :=
+    have hsub : Finset.range (s.val.length + 1) ⊆ Finset.range (t.val.length + 1) :=
       Finset.range_mono (by omega)
-    have htrunc_eq : ∀ k ∈ Finset.range (s.1.length + 1), term t k = term s k := fun k hk ↦ by
+    have htrunc_eq : ∀ k ∈ Finset.range (s.val.length + 1), term t k = term s k := fun k hk ↦ by
       dsimp only [term]; congr 2; ext
       rw [val_truncTreeSeq, val_truncTreeSeq, ← hu, List.take_append_of_le_length]
       exact Nat.le_of_lt_succ (Finset.mem_range.mp hk)
     have hdecomp : rank t =
-        (∑ k ∈ Finset.range (t.1.length + 1) \ Finset.range (s.1.length + 1), term t k) +
+        (∑ k ∈ Finset.range (t.val.length + 1) \ Finset.range (s.val.length + 1), term t k) +
           rank s := by
       dsimp only [rank]; rw [← Finset.sum_sdiff (f := term t) hsub, Finset.sum_congr rfl htrunc_eq]
-    have hmem : t.1.length ∈ Finset.range (t.1.length + 1) \ Finset.range (s.1.length + 1) := by
+    have hmem : t.val.length ∈
+        Finset.range (t.val.length + 1) \ Finset.range (s.val.length + 1) := by
       rw [Finset.mem_sdiff, Finset.mem_range, Finset.mem_range]; omega
-    have hpos : 0 < ∑ k ∈ Finset.range (t.1.length + 1) \ Finset.range (s.1.length + 1),
+    have hpos : 0 < ∑ k ∈ Finset.range (t.val.length + 1) \ Finset.range (s.val.length + 1),
         term t k :=
       lt_of_lt_of_le (Nat.succ_pos _)
         (Finset.single_le_sum (f := term t) (fun _ _ ↦ Nat.zero_le _) hmem)
@@ -365,9 +372,9 @@ theorem hasAlmostIsometricGoodLpTrees_top_c0 :
     nlinarith
   · intro s hs
     refine ⟨1, 1, zero_lt_one, zero_lt_one, by nlinarith, fun a ↦ ?_⟩
-    let idx : Fin (n + 1) → ℕ := fun i ↦ σ.symm (truncTreeSeq s i.1)
+    let idx : Fin (n + 1) → ℕ := fun i ↦ σ.symm (truncTreeSeq s i.val)
     have hidx_inj : Function.Injective idx := fun i j hij ↦ by
-      have hlen := congrArg (fun u : CountableTreeSeq n ↦ u.1.length) (σ.symm.injective hij)
+      have hlen := congrArg (fun u : CountableTreeSeq n ↦ u.val.length) (σ.symm.injective hij)
       simp only [val_truncTreeSeq, List.length_take, hs] at hlen; ext; omega
     have hsum_idx : ∀ i₀ : Fin (n + 1),
         (∑ i : Fin (n + 1), if idx i₀ = idx i then a i else 0) = a i₀ := fun i₀ ↦ by
@@ -375,11 +382,11 @@ theorem hasAlmostIsometricGoodLpTrees_top_c0 :
       · simp
       · exact fun i _ hne ↦ ite_eq_right_iff.mpr fun heq ↦ absurd (hidx_inj heq).symm hne
       · exact fun hi₀ ↦ absurd (Finset.mem_univ i₀) hi₀
-    have hnorm_eq : ‖∑ i : Fin (n + 1), a i • x (truncTreeSeq s i.1)‖ =
+    have hnorm_eq : ‖∑ i : Fin (n + 1), a i • x (truncTreeSeq s i.val)‖ =
         ‖∑ i : Fin (n + 1), a i • WithLp.toLp ⊤ (Pi.single i (1 : ℝ))‖ := by
-      have hlhs_apply : ∀ j : ℕ, (∑ i : Fin (n + 1), a i • x (truncTreeSeq s i.1)) j =
+      have hlhs_apply : ∀ j : ℕ, (∑ i : Fin (n + 1), a i • x (truncTreeSeq s i.val)) j =
           ∑ i : Fin (n + 1), if j = idx i then a i else 0 := fun j ↦ by
-        rw [ZeroAtInftyContinuousMap.coe_sum, Finset.sum_apply]
+        rw [sum_apply]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         simp [x, idx, ZeroAtInftyContinuousMap.smul_single_one,
           ZeroAtInftyContinuousMap.single_apply]
@@ -396,7 +403,7 @@ theorem hasAlmostIsometricGoodLpTrees_top_c0 :
           rw [hsum_zero, norm_zero]; exact norm_nonneg _
       · rw [PiLp.norm_eq_ciSup]; refine ciSup_le fun i₀ ↦ ?_
         have hle := ZeroAtInftyContinuousMap.norm_coe_le_norm
-          (∑ i : Fin (n + 1), a i • x (truncTreeSeq s i.1)) (idx i₀)
+          (∑ i : Fin (n + 1), a i • x (truncTreeSeq s i.val)) (idx i₀)
         rwa [hlhs_apply (idx i₀), hsum_idx i₀] at hle
     simp [hnorm_eq]
 
@@ -653,18 +660,18 @@ theorem exists_biLipschitz_lt_six_add_of_hasAlmostIsometricGoodLpTrees_top
   rcases NormedSpace.isGoodLpTree_iff.mp hgood with
     ⟨hC₀, hD₀, hcompat_ord, hnorm, hbasic_seq, hbranch_eq⟩
   have hcompat : ∀ ⦃s t : {s : List ℕ // s.length ≤ N}⦄,
-      s.1 <+: t.1 → s ≠ t → σ.symm s < σ.symm t :=
+      s.val <+: t.val → s ≠ t → σ.symm s < σ.symm t :=
     fun s t hpref hne ↦ NormedSpace.isCompatibleTreeOrder_iff_symm_lt.mp hcompat_ord
       (NormedSpace.isTreeStrictAncestor_iff.mpr ⟨hpref, hne⟩)
   have hbasic : ∀ ⦃m k : ℕ⦄, m ≤ k → ∀ a : ℕ → ℝ,
       ‖∑ i ∈ Finset.range m, a i • x (σ i)‖ ≤
         (1 + δ) * ‖∑ i ∈ Finset.range k, a i • x (σ i)‖ :=
     NormedSpace.isBasicSequenceWith_iff.mp hbasic_seq
-  have hbranch : ∀ (s : {s : List ℕ // s.length ≤ N}), s.1.length = N →
+  have hbranch : ∀ (s : {s : List ℕ // s.length ≤ N}), s.val.length = N →
       ∃ A B : ℝ, 0 < A ∧ 0 < B ∧ A * B ≤ (1 + δ) ^ 2 ∧ ∀ a : Fin (N + 1) → ℝ,
         A⁻¹ * ‖∑ i, a i • WithLp.toLp (⊤ : ℝ≥0∞) (Pi.single i (1 : ℝ))‖ ≤
-          ‖∑ i, a i • x ⟨s.1.take i.1, by have := s.2; simp; omega⟩‖ ∧
-        ‖∑ i, a i • x ⟨s.1.take i.1, by have := s.2; simp; omega⟩‖ ≤
+          ‖∑ i, a i • x ⟨s.val.take i.val, by have := s.property; simp; omega⟩‖ ∧
+        ‖∑ i, a i • x ⟨s.val.take i.val, by have := s.property; simp; omega⟩‖ ≤
           B * ‖∑ i, a i • WithLp.toLp (⊤ : ℝ≥0∞) (Pi.single i (1 : ℝ))‖ := by
     intro s hs
     rcases NormedSpace.areEquivTuples_iff.mp (hbranch_eq s hs) with

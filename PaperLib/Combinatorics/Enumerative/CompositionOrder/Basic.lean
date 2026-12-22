@@ -52,6 +52,11 @@ support-covering theory:
 - `subcomp`, `subcomp_le`, `subcomp_univ`, `supp`, `mem_supp_iff`, `mem_supp_iff_orderEmbedding`,
   `occ`, `occ_eq_sum_supp`, `occ_eq_sum_supp_prod`, `occ_pos_iff_le`, `occ_mono`, `occ_reverse`,
   `IsCovered`, `isCovered_iff_biUnion`, `le_of_isCovered`, `isCovered_reverse_iff`.
+
+## References
+
+* Murray Tannock, Michael Albert, *Prolific Compositions*, arXiv:1904.05533 (2019) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -296,10 +301,11 @@ theorem reverse_injective : Function.Injective reverse := reverse_involutive.inj
     u.snocOne.reverse = u.reverse.consOne := PosComposition.ext (by simp)
 
 theorem part_reverse (u : PosComposition) (i : Fin u.reverse.length) :
-    u.reverse.part i = u.part ⟨u.length - 1 - i.1, by have := i.isLt; simp at this; omega⟩ := by
-  have hlt : u.length - 1 - i.1 < u.blocks.length := by
+    u.reverse.part i = u.part ⟨u.length - 1 - i.val, by have := i.isLt; simp at this; omega⟩ := by
+  have hlt : u.length - 1 - i.val < u.blocks.length := by
     have := i.isLt; simp [length_def] at this ⊢; omega
-  change u.blocks.reverse[i.1] = u.blocks[u.length - 1 - i.1]'hlt; rw [List.getElem_reverse]; rfl
+  change u.blocks.reverse[i.val] =
+      u.blocks[u.length - 1 - i.val]'hlt; rw [List.getElem_reverse]; rfl
 
 /-- The all-ones composition `[1, ..., 1]` of size `n : ℕ+`. -/
 def ones (n : ℕ+) : PosComposition :=
@@ -381,8 +387,8 @@ theorem length_toComposition (u : PosComposition) : u.toComposition.length = u.l
 @[simp, grind =] theorem blocksFun_toComposition (u : PosComposition)
     (i : Fin u.toComposition.length) :
     u.toComposition.blocksFun i = u.part (i.cast (length_toComposition u)) := by
-  change (u.blocks.map PNat.val)[i.1] =
-    (u.blocks[i.1]'(i.isLt.trans_eq (length_toComposition u)) : ℕ)
+  change (u.blocks.map PNat.val)[i.val] =
+    (u.blocks[i.val]'(i.isLt.trans_eq (length_toComposition u)) : ℕ)
   exact List.getElem_map PNat.val
 
 private lemma pmap_val_eq :
@@ -447,14 +453,14 @@ def equivSigmaComposition : PosComposition ≃ Σ n : ℕ+, Composition n where
 
 /-- Canonical bijection between positive compositions of fixed size `n > 0` and `Composition n`. -/
 def ofSizeEquiv (n : ℕ) (hn : 0 < n) : { u : PosComposition // u.size = n } ≃ Composition n where
-  toFun u := u.1.toComposition.cast u.2
+  toFun u := u.val.toComposition.cast u.property
   invFun c := ⟨ofComposition hn c, size_ofComposition hn c⟩
   left_inv u := Subtype.ext (by rcases u with ⟨u, rfl⟩; exact ofComposition_toComposition u)
   right_inv c := Composition.ext (by simp)
 
 @[simp, grind =] theorem ofSizeEquiv_apply (n : ℕ) (hn : 0 < n)
     (u : { u : PosComposition // u.size = n }) :
-    ofSizeEquiv n hn u = u.1.toComposition.cast u.2 := rfl
+    ofSizeEquiv n hn u = u.val.toComposition.cast u.property := rfl
 
 @[simp, grind =] theorem ofSizeEquiv_symm_apply (n : ℕ) (hn : 0 < n) (c : Composition n) :
     (ofSizeEquiv n hn).symm c = ⟨ofComposition hn c, size_ofComposition hn c⟩ := rfl
@@ -665,7 +671,7 @@ theorem le_iff_exists_partition_embedding {u v : PosComposition} :
     simp only [OrderEmbedding.coe_ofStrictMono, hraw_idx, e.eq_iff_eq]
   · rintro ⟨φ, hφ⟩
     have hrep : ∀ i : Fin cu.length, ∃ x : Fin u.size, cu.index x = i := fun i ↦
-      ⟨cu.embedding i ⟨0, cu.blocks_pos' i.1 i.isLt⟩, cu.index_embedding i _⟩
+      ⟨cu.embedding i ⟨0, cu.blocks_pos' i.val i.isLt⟩, cu.index_embedding i _⟩
     let rep : Fin cu.length → Fin u.size := fun i ↦ (hrep i).choose
     have hrep_spec : ∀ i : Fin cu.length, cu.index (rep i) = i := fun i ↦ (hrep i).choose_spec
     let eFun : Fin cu.length → Fin cv.length := fun i ↦ cv.index (φ (rep i))
@@ -750,7 +756,7 @@ theorem toLayeredPerm_injective {u v : PosComposition} (hsz : u.size = v.size)
 
 theorem toLayeredPerm_fiber_injective (n : ℕ) :
     Function.Injective fun u : { u : PosComposition // u.size = n } ↦
-      Equiv.permCongr (finCongr u.2) (toLayeredPerm u.1) := by
+      Equiv.permCongr (finCongr u.property) (toLayeredPerm u.val) := by
   rintro ⟨u, hu⟩ ⟨v, hv⟩ h; have hsz : u.size = v.size := hu.trans hv.symm
   have h' : Equiv.permCongr (finCongr hsz) (toLayeredPerm u) = toLayeredPerm v := by
     ext x; have hx := Equiv.Perm.ext_iff.mp h (x.cast hv)
@@ -838,10 +844,10 @@ private lemma sum_val_insertIdx_one :
   cases ins with
   | incPart i =>
     rw [size_def, blocks_applyInsertion_incPart, part_def, size_def]
-    exact sum_val_set_add_one v.blocks i.1 i.isLt
+    exact sum_val_set_add_one v.blocks i.val i.isLt
   | insertOne gap =>
     rw [size_def, blocks_applyInsertion_insertOne, size_def]
-    exact sum_val_insertIdx_one v.blocks gap.1 (Nat.lt_succ_iff.mp gap.isLt)
+    exact sum_val_insertIdx_one v.blocks gap.val (Nat.lt_succ_iff.mp gap.isLt)
 
 private lemma dominatedSubword_set_add_one :
     ∀ (l : List ℕ+) (i : ℕ) (hi : i < l.length),
@@ -859,10 +865,10 @@ theorem lt_applyInsertion (v : PosComposition) (ins : OneInsertion v) :
   cases ins with
   | incPart i =>
     rw [le_iff, blocks_applyInsertion_incPart, part_def]
-    exact dominatedSubword_set_add_one v.blocks i.1 i.isLt
+    exact dominatedSubword_set_add_one v.blocks i.val i.isLt
   | insertOne gap =>
     rw [le_iff, blocks_applyInsertion_insertOne]
-    exact (List.sublist_insertIdx v.blocks gap.1 1).dominatedSubword
+    exact (List.sublist_insertIdx v.blocks gap.val 1).dominatedSubword
 
 private lemma exists_oneInsertion_list :
     ∀ (l₁ l₂ : List ℕ+), l₁ ≠ [] → Order.DominatedSubword (· ≤ ·) l₁ l₂ → l₁ ≠ l₂ →
@@ -970,7 +976,7 @@ theorem part_subcomp (v : PosComposition) (X : Finset (Fin v.length)) (hX : X.No
     {k : ℕ} (hk : X.card = k) (i : Fin k) :
     (v.subcomp X hX).part (i.cast (hk.symm.trans (length_subcomp v X hX).symm)) =
       v.part (X.orderEmbOfFin hk i) := by
-  change ((Finset.sort X (· ≤ ·)).map v.part)[(i.cast _).1] = v.part (X.orderEmbOfFin hk i)
+  change ((Finset.sort X (· ≤ ·)).map v.part)[(i.cast _).val] = v.part (X.orderEmbOfFin hk i)
   rw [List.getElem_map]; simp only [Fin.val_cast, Finset.orderEmbOfFin_apply]; rfl
 
 theorem subcomp_le (v : PosComposition) (X : Finset (Fin v.length)) (hX : X.Nonempty) :
@@ -1017,10 +1023,10 @@ theorem mem_supp_iff_orderEmbedding {u v : PosComposition} {X : Finset (Fin v.le
     refine ⟨X.orderEmbOfFin hcard, Finset.map_orderEmbOfFin_univ X hcard, fun i ↦ ?_⟩
     have hlen1 : ((Finset.sort X (· ≤ ·)).map v.part).length ≤ u.blocks.length := by
       rw [List.length_map, Finset.length_sort, hcard]; rfl
-    have hlen2 : i.1 < ((Finset.sort X (· ≤ ·)).map v.part).length := by
+    have hlen2 : i.val < ((Finset.sort X (· ≤ ·)).map v.part).length := by
       rw [List.length_map, Finset.length_sort, hcard]; exact i.isLt
     have hf2 := Order.DominatedSubword.forall₂_of_length_le hle hlen1
-    have hi := (List.forall₂_iff_get.mp hf2).2 i.1 i.isLt hlen2
+    have hi := (List.forall₂_iff_get.mp hf2).2 i.val i.isLt hlen2
     simpa [part, Finset.orderEmbOfFin_apply] using hi
   · rintro ⟨e, rfl, hle⟩
     rw [supp, Finset.mem_filter, Finset.mem_powersetCard]
@@ -1100,7 +1106,7 @@ private lemma zipWith_prod_eq_fin_prod {n : ℕ} (f : Fin n → ℕ+) :
     ∀ (k : ℕ) (e : Fin k ↪o Fin n) (l : List ℕ+) (hl : l.length = k),
       (((List.finRange k).map e).zipWith
           (fun j (a : ℕ+) ↦ Nat.choose (f j : ℕ) (a : ℕ)) l).prod =
-        ∏ i : Fin k, Nat.choose (f (e i) : ℕ) (l[i.1]'(hl.symm ▸ i.isLt) : ℕ)
+        ∏ i : Fin k, Nat.choose (f (e i) : ℕ) (l[i.val]'(hl.symm ▸ i.isLt) : ℕ)
   | 0, _, [], _ => rfl
   | k + 1, e, a :: l, hl => by
     have hl' : l.length = k := by simpa using hl
@@ -1113,7 +1119,7 @@ theorem occ_eq_sum_supp_prod (u v : PosComposition) :
     occ u v =
       ∑ X ∈ (supp u v).attach,
         ∏ i : Fin u.length,
-          Nat.choose (v.part (X.1.orderEmbOfFin (card_eq_of_mem_supp X.2) i) : ℕ)
+          Nat.choose (v.part (X.val.orderEmbOfFin (card_eq_of_mem_supp X.property) i) : ℕ)
             (u.part i : ℕ) := by
   rw [occ_eq_sum_supp, ← Finset.sum_attach (supp u v)]
   refine Finset.sum_congr rfl fun ⟨X, hX⟩ _ ↦ ?_
@@ -1283,7 +1289,7 @@ private lemma mem_supp_reverse_map {u v : PosComposition} {X : Finset (Fin v.len
   rcases mem_supp_iff_orderEmbedding.mp hX with ⟨f, rfl, hf⟩
   let e := Fin.revPerm.trans (finCongr (length_reverse v).symm)
   let revIdx : Fin u.reverse.length → Fin u.length := fun i ↦
-    ⟨u.length - 1 - i.1, by have := i.isLt; simp at this; omega⟩
+    ⟨u.length - 1 - i.val, by have := i.isLt; simp at this; omega⟩
   let f' : Fin u.reverse.length ↪o Fin v.reverse.length :=
     OrderEmbedding.ofStrictMono (fun i ↦ e (f (revIdx i))) fun i₁ i₂ hlt ↦ by
       have hlt' : revIdx i₂ < revIdx i₁ := by
@@ -1294,9 +1300,9 @@ private lemma mem_supp_reverse_map {u v : PosComposition} {X : Finset (Fin v.len
   refine mem_supp_iff_orderEmbedding.mpr ⟨f', ?_, fun i ↦ ?_⟩
   · ext y; simp only [Finset.mem_map, Finset.mem_univ, true_and, Equiv.coe_toEmbedding]
     refine ⟨fun ⟨i, hi⟩ ↦ ⟨f (revIdx i), ⟨_, rfl⟩, hi⟩, fun ⟨_, ⟨j, rfl⟩, hy⟩ ↦ ?_⟩
-    refine ⟨⟨u.length - 1 - j.1, by simp; omega⟩, ?_⟩
-    have hj : revIdx ⟨u.length - 1 - j.1, by simp; omega⟩ = j := Fin.ext (by simp [revIdx]; omega)
-    change e (f (revIdx ⟨u.length - 1 - j.1, _⟩)) = y; rw [hj]; exact hy
+    refine ⟨⟨u.length - 1 - j.val, by simp; omega⟩, ?_⟩
+    have hj : revIdx ⟨u.length - 1 - j.val, by simp; omega⟩ = j := Fin.ext (by simp [revIdx]; omega)
+    change e (f (revIdx ⟨u.length - 1 - j.val, _⟩)) = y; rw [hj]; exact hy
   · rw [part_reverse]
     have hp : v.reverse.part (f' i) = v.part (f (revIdx i)) := by
       simp only [f', OrderEmbedding.coe_ofStrictMono, e, Equiv.trans_apply, Fin.revPerm_apply,

@@ -33,6 +33,12 @@ Cartesian symmetric multicategories, and multilinear multicategories of semimodu
   `CategoryTheory.Multifunctor.ofPreservesFiniteProducts`, `CategoryTheory.forgetMultilinear`,
   `CategoryTheory.underlyingSemimoduleEquiv`, `CategoryTheory.intMulMultihom`: Cartesian and
   `R`-multilinear symmetric multicategories and integer witnesses.
+
+## References
+
+* Dylan Rupel, David I. Spivak, *The operad of temporal wiring diagrams: formalizing a graphical
+  language for discrete-time processes*, arXiv:1307.6894 (2013) (source licensed under CC BY
+  3.0).
 -/
 
 @[expose] public section
@@ -194,10 +200,13 @@ theorem unary_postcomp_assoc {X : I → C} {Y Z W : C} (θ : Multihom X Y)
       reindex (Equiv.uniqueSigma (α := PUnit) (fun _ ↦ I)).symm (comp g (fun _ ↦ θ)))) := by
   let uI := (Equiv.uniqueSigma (α := PUnit) (fun _ ↦ I)).symm
   let u₁ := (Equiv.uniqueSigma (α := PUnit) (fun _ ↦ PUnit)).symm
+  have heq : uI.trans (u₁.sigmaCongrLeft.trans (Equiv.sigmaAssoc fun _ _ : PUnit ↦ I)) =
+      uI.trans (Equiv.sigmaCongrRight fun _ : PUnit ↦ uI) := Equiv.ext fun _ ↦ rfl
   refine ((congrArg (reindex uI) <| (reindex_comp u₁ (comp h (fun _ ↦ g)) (fun _ ↦ θ)).trans <|
     (congrArg (reindex _) (comp_assoc h (fun _ ↦ g) (fun _ _ ↦ θ))).trans
       (reindex_trans _ (Equiv.sigmaAssoc fun _ _ : PUnit ↦ I) _).symm).trans
-    (reindex_trans _ _ _).symm).trans ((reindex_eq_of_eq (Equiv.ext fun _ ↦ rfl) rfl rfl _).trans
+    (reindex_trans _ _ _).symm).trans ((reindex_eq_of_eq heq rfl rfl
+      (comp h fun _ ↦ comp g fun _ ↦ θ)).trans
       ((congrArg (reindex uI) (comp_reindex (fun _ : PUnit ↦ uI) h
         (fun _ ↦ comp g (fun _ ↦ θ)))).trans (reindex_trans _ _ _).symm).symm)
 
@@ -210,9 +219,12 @@ theorem unary_precomp_assoc {X Y Z : I → C} {W : C}
     reindex (Equiv.sigmaPUnit I).symm (comp (reindex (Equiv.sigmaPUnit I).symm (comp θ g)) f) := by
   let rI := (Equiv.sigmaPUnit I).symm
   let u₁ := (Equiv.uniqueSigma (α := PUnit) (fun _ ↦ PUnit)).symm
+  have heq : rI.trans (Equiv.sigmaCongrRight fun _ : I ↦ u₁) =
+      rI.trans (rI.sigmaCongrLeft.trans (Equiv.sigmaAssoc fun (_ : I) (_ : PUnit) ↦ PUnit)) :=
+    Equiv.ext fun _ ↦ rfl
   refine ((congrArg (reindex rI) (comp_reindex (fun _ : I ↦ u₁) θ
     (fun i ↦ comp (g i) (fun _ ↦ f i)))).trans (reindex_trans _ _ _).symm).trans
-    ((reindex_eq_of_eq (Equiv.ext fun _ ↦ rfl) rfl rfl _).trans ?_)
+    ((reindex_eq_of_eq heq rfl rfl (comp θ fun i ↦ comp (g i) fun _ ↦ f i)).trans ?_)
   exact ((congrArg (reindex rI) <| (reindex_comp rI (comp θ g)
     (fun p : Σ _ : I, PUnit ↦ f p.1)).trans <| (congrArg (reindex _)
       (comp_assoc θ g (fun i _ ↦ f i))).trans
@@ -229,9 +241,12 @@ theorem unary_postcomp_precomp {X Y : I → C} {Z W : C}
       (comp (reindex (Equiv.uniqueSigma (α := PUnit) (fun _ ↦ I)).symm
         (comp h (fun _ ↦ θ))) f) := by
   let uI := (Equiv.uniqueSigma (α := PUnit) (fun _ ↦ I)).symm; let rI := (Equiv.sigmaPUnit I).symm
+  have heq : uI.trans (Equiv.sigmaCongrRight fun _ : PUnit ↦ rI) =
+      rI.trans (uI.sigmaCongrLeft.trans (Equiv.sigmaAssoc fun (_ : PUnit) (_ : I) ↦ PUnit)) :=
+    Equiv.ext fun _ ↦ rfl
   refine ((congrArg (reindex uI) (comp_reindex (fun _ : PUnit ↦ rI) h (fun _ ↦ comp θ f))).trans
     (reindex_trans _ _ _).symm).trans
-    ((reindex_eq_of_eq (Equiv.ext fun _ ↦ rfl) rfl rfl _).trans ?_)
+    ((reindex_eq_of_eq heq rfl rfl (comp h fun _ ↦ comp θ f)).trans ?_)
   exact ((congrArg (reindex rI) <| (reindex_comp uI (comp h (fun _ ↦ θ))
     (fun p : Σ _ : PUnit, I ↦ f p.2)).trans <| (congrArg (reindex _)
       (comp_assoc h (fun _ ↦ θ) (fun _ i ↦ f i))).trans
@@ -337,8 +352,11 @@ instance instCategory : Category.{max u₁ v₂} (Multifunctor C D) where
             (unary_precomp_assoc (fun i ↦ η.app (X i)) (fun i ↦ ζ.app (X i)) (H.map θ)).symm }
   id_comp η := by
     ext X
-    exact (reindex_eq_of_eq (Equiv.ext fun ⟨⟩ ↦ rfl) rfl rfl _).trans
-      (SymmetricMulticategory.comp_id (η.app X))
+    exact (reindex_eq_of_eq
+      (Equiv.ext fun ⟨⟩ ↦ rfl :
+        (Equiv.uniqueSigma (α := PUnit) (fun _ ↦ PUnit)).symm = (Equiv.sigmaPUnit PUnit).symm)
+      rfl rfl (SymmetricMulticategory.comp (η.app X)
+        (fun _ ↦ SymmetricMulticategory.id _))).trans (SymmetricMulticategory.comp_id (η.app X))
   comp_id η := by ext X; exact SymmetricMulticategory.id_comp (η.app X)
   assoc η₁ η₂ η₃ := by ext X; exact (unary_postcomp_assoc (η₁.app X) (η₂.app X) (η₃.app X)).symm
 
@@ -369,8 +387,10 @@ instance instCategory : Category.{v, u} (UnderlyingCat C) where
   comp f g := reindex (Equiv.uniqueSigma (α := PUnit) (fun _ ↦ PUnit)).symm
     (SymmetricMulticategory.comp g (fun _ ↦ f))
   id_comp {X _} f :=
-    (reindex_eq_of_eq (Equiv.ext fun ⟨⟩ ↦ rfl) rfl rfl
-      (SymmetricMulticategory.comp f (fun _ ↦ SymmetricMulticategory.id X.as))).trans
+    (reindex_eq_of_eq
+      (Equiv.ext fun ⟨⟩ ↦ rfl :
+        (Equiv.uniqueSigma (α := PUnit) (fun _ ↦ PUnit)).symm = (Equiv.sigmaPUnit PUnit).symm)
+      rfl rfl (SymmetricMulticategory.comp f (fun _ ↦ SymmetricMulticategory.id X.as))).trans
       (SymmetricMulticategory.comp_id f)
   comp_id f := SymmetricMulticategory.id_comp f
   assoc f g h := (unary_postcomp_assoc f g h).symm
@@ -415,8 +435,10 @@ end Restriction
   map {_ G} η :=
     { app := fun X ↦ η.app X.as
       naturality := fun {X _} f ↦ (η.naturality f).trans <|
-        reindex_eq_of_eq (Equiv.ext fun ⟨⟩ ↦ rfl) rfl rfl
-          (SymmetricMulticategory.comp (G.map f) (fun _ ↦ η.app X.as)) }
+        reindex_eq_of_eq
+          (Equiv.ext fun ⟨⟩ ↦ rfl :
+            (Equiv.sigmaPUnit PUnit).symm = (Equiv.uniqueSigma (α := PUnit) (fun _ ↦ PUnit)).symm)
+          rfl rfl (SymmetricMulticategory.comp (G.map f) (fun _ ↦ η.app X.as)) }
 
 /-- Object-map characterization of `underlying2Functor C D`. -/
 lemma underlying2Functor_def (C : Type u₁) [SymmetricMulticategory.{v₁, u₁} C]
@@ -557,8 +579,13 @@ private lemma exists_eq_mk_const {I : Type} [Finite I] {X₀ : A} {Y : UnaryMult
     simp only [congrProfile_rfl, UnaryMulticat.comp_hom, hφ, H.map_comp]
     refine (reindex_trans _ (Equiv.uniqueSigma (α := PUnit) (fun _ ↦ PUnit)).symm
       (SymmetricMulticategory.comp (H.map g) (fun _ ↦ H.map f₀))).symm.trans
-      ((reindex_eq_of_eq (equiv_sigma_punit_eq _ _) rfl rfl
-        (SymmetricMulticategory.comp (H.map g) (fun _ ↦ H.map f₀))).trans ?_)
+      ((reindex_eq_of_eq
+        (equiv_sigma_punit_eq
+          ((((Equiv.sigmaCongrRight fun i ↦ (φ i).equiv).trans (Equiv.sigmaPUnit I)).trans
+            e).trans (Equiv.uniqueSigma (α := PUnit) (fun _ ↦ PUnit)).symm)
+          ((Equiv.sigmaCongrRight fun i ↦ (φ i).equiv).trans
+            (Equiv.sigmaCongrLeft (β := fun _ : PUnit.{1} ↦ PUnit.{1}) e)))
+        rfl rfl (SymmetricMulticategory.comp (H.map g) (fun _ ↦ H.map f₀))).trans ?_)
     exact ((comp_reindex (fun i ↦ (φ i).equiv) (reindex e (H.map g)) (fun _ ↦ H.map f₀)).trans <|
       (congrArg (reindex (Equiv.sigmaCongrRight fun i ↦ (φ i).equiv))
         (reindex_comp e (H.map g) (fun _ ↦ H.map f₀))).trans (reindex_trans _ _ _).symm).symm
@@ -593,11 +620,18 @@ exhibiting `UnaryMulticat` as left 2-adjoint to `UnderlyingCat`. -/
 def unaryMultifunctorEquiv (A : Type u₁) [Category.{v₁, u₁} A]
     (D : Type u₂) [SymmetricMulticategory.{v₂, u₂} D] :
     Multifunctor (UnaryMulticat A) D ≌ (A ⥤ UnderlyingCat D) where
-  functor := { obj := fun F ↦ (underlyingUnaryEquiv A).inverse ⋙ F.toFunctor, map := fun {_ _} η ↦
+  functor := { obj := fun F ↦ (underlyingUnaryEquiv A).inverse ⋙ F.toFunctor, map := fun {_ G} η ↦
     { app := fun X ↦ η.app ⟨X⟩,
           naturality := fun {X _} f ↦ (η.naturality (⟨Equiv.refl PUnit, fun _ ↦ f⟩ :
             UnaryMultihom (fun _ : PUnit ↦ ⟨X⟩) _)).trans <|
-              reindex_eq_of_eq (Equiv.ext fun ⟨⟩ ↦ rfl) rfl rfl _ } }
+              reindex_eq_of_eq
+                (Equiv.ext fun ⟨⟩ ↦ rfl :
+                  (Equiv.sigmaPUnit PUnit).symm =
+                    (Equiv.uniqueSigma (α := PUnit) (fun _ ↦ PUnit)).symm)
+                rfl rfl (SymmetricMulticategory.comp
+                  (G.map (⟨Equiv.refl PUnit, fun _ ↦ f⟩ :
+                    UnaryMultihom (fun _ : PUnit ↦ ⟨X⟩) _))
+                  (fun _ ↦ η.app ⟨X⟩)) } }
   inverse := { obj := UnaryMulticat.liftMultifunctor, map := fun {H₁ H₂} β ↦
     { app := fun X ↦ β.app X.as,
           naturality := fun {I} _ {_ Y} θ ↦ by
@@ -606,13 +640,18 @@ def unaryMultifunctorEquiv (A : Type u₁) [Category.{v₁, u₁} A]
             dsimp only [UnaryMulticat.liftMultifunctor]; rw [congrProfile_rfl, congrProfile_rfl]
             refine ((congrArg (reindex _) (comp_reindex (fun _ : PUnit ↦ e) (β.app Y.as)
               (fun _ ↦ H₁.map f))).trans (reindex_trans _ _ _).symm).trans ((reindex_eq_of_eq
-                (e₂ := e.trans (Equiv.uniqueSigma (α := PUnit) (fun _ ↦ PUnit)).symm)
-                (equiv_sigma_punit_eq _ _) rfl rfl _).trans ?_)
+                (equiv_sigma_punit_eq
+                  ((Equiv.uniqueSigma (α := PUnit) (fun _ ↦ I)).symm.trans
+                    (Equiv.sigmaCongrRight fun _ : PUnit ↦ e))
+                  (e.trans (Equiv.uniqueSigma (α := PUnit) (fun _ ↦ PUnit)).symm))
+                rfl rfl (SymmetricMulticategory.comp (β.app Y.as) (fun _ ↦ H₁.map f))).trans ?_)
             refine ((reindex_trans _ _ _).trans <| (congrArg (reindex e) (β.naturality f)).trans
               (reindex_trans _ _ _).symm).trans ((reindex_eq_of_eq
-                (e₂ := (Equiv.sigmaPUnit I).symm.trans
-                  (Equiv.sigmaCongrLeft (β := fun _ : PUnit.{1} ↦ PUnit.{1}) e))
-                (equiv_sigma_punit_eq _ _) rfl rfl _).trans ?_)
+                (equiv_sigma_punit_eq
+                  (e.trans (Equiv.uniqueSigma (α := PUnit) (fun _ ↦ PUnit)).symm)
+                  ((Equiv.sigmaPUnit I).symm.trans
+                    (Equiv.sigmaCongrLeft (β := fun _ : PUnit.{1} ↦ PUnit.{1}) e)))
+                rfl rfl (SymmetricMulticategory.comp (H₂.map f) (fun _ ↦ β.app X₀))).trans ?_)
             exact ((congrArg (reindex _) (reindex_comp e (H₂.map f) (fun _ ↦ β.app X₀))).trans
               (reindex_trans _ _ _).symm).symm } }
   unitIso := NatIso.ofComponents

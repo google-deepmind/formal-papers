@@ -4,23 +4,23 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import PaperLib.Combinatorics.DistanceSpectrum.Determinant
+public import PaperLib.Combinatorics.DistanceSpectrum.PendantPaths
 public import PaperLib.Combinatorics.SimpleGraph.CycleSpace
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
 public import Mathlib.Combinatorics.SimpleGraph.Sum
 
 import PaperLib.Combinatorics.GraphMinor.TreeAttachment
-import PaperLib.Combinatorics.SimpleGraph.Bandwidth.DistancePowers
-import PaperLib.Combinatorics.SimpleGraph.CoTreeBridge
 import PaperLib.LinearAlgebra.Determinant.UpperHessenberg
 import Mathlib.Data.Rat.Cast.Defs
 import Mathlib.LinearAlgebra.Matrix.Block
+import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import TauCeti.Combinatorics.SimpleGraph.Acyclic
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
+import TauCeti.Combinatorics.SimpleGraph.SpanningForest
 
 /-!
 # Distance Matrix Determinants of Trees, Cycles, and Unicyclic Graphs
@@ -47,6 +47,11 @@ formulas for unicyclic graphs, and concrete positive and negative witnesses.
 - **Concrete witnesses (`SimpleGraph`)**: `det_distanceMatrix_pathGraph_four`,
   `det_distanceMatrix_cycleGraph_three`, `det_distanceMatrix_cycleGraph_four`,
   `not_det_distanceMatrix_attachPendantPaths_indep_disconnected`.
+
+## References
+
+* Shi-Cai Gong, Ju-Li Zhang, Guang-Hui Xu, *On the determinant of the distance matrix of a
+  bicyclic graph*, arXiv:1308.2281 (2013) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -54,6 +59,229 @@ public section
 open scoped Matrix
 
 namespace SimpleGraph
+
+section DetHelpers
+
+private lemma Iso.det_distanceMatrix_eq {V W : Type*} [Fintype V] [Fintype W]
+    [DecidableEq V] [DecidableEq W] {G : SimpleGraph V} {H : SimpleGraph W}
+    (e : G ≃g H) (R : Type*) [CommRing R] :
+    (G.distanceMatrix R).det = (H.distanceMatrix R).det := by
+  rw [← e.reindex_distanceMatrix R, Matrix.det_reindex_self]
+
+private lemma det_congr_of_det_eq_one {α R : Type*} [Fintype α] [DecidableEq α] [CommRing R]
+    {P M : Matrix α α R} (hP : P.det = 1) : (P * M * Pᵀ).det = M.det := by
+  rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose, hP, one_mul, mul_one]
+
+private lemma det_fromBlocks_congr_diag {α R : Type*} [Fintype α] [DecidableEq α] [CommRing R]
+    (C : Matrix Unit Unit R) (u : Matrix Unit α R) (v : Matrix α Unit R)
+    {P M : Matrix α α R} (hP : P.det = 1) :
+    (Matrix.fromBlocks C u v M).det = (Matrix.fromBlocks C (u * Pᵀ) (P * v) (P * M * Pᵀ)).det := by
+  let Q : Matrix (Unit ⊕ α) (Unit ⊕ α) R := Matrix.fromBlocks 1 0 0 P
+  have hQ : Q.det = 1 := by
+    dsimp only [Q]; rw [Matrix.det_fromBlocks_zero₁₂, Matrix.det_one, hP, one_mul]
+  rw [← det_congr_of_det_eq_one hQ]; congr 1
+  rw [show Qᵀ = Matrix.fromBlocks (1 : Matrix Unit Unit R) 0 0 Pᵀ by
+    simp [Q, Matrix.fromBlocks_transpose]]
+  dsimp only [Q]; rw [Matrix.fromBlocks_multiply, Matrix.fromBlocks_multiply]
+  simp only [Matrix.one_mul, Matrix.mul_one, Matrix.zero_mul, Matrix.mul_zero, add_zero, zero_add]
+
+private lemma det_fromBlocks_border_two {α R : Type*} [Fintype α] [DecidableEq α] [CommRing R]
+    (a b : R) (C : Matrix Unit Unit R) (d : α → R) (M : Matrix α α R) :
+    (Matrix.fromBlocks (Matrix.of fun (_ _ : Unit) ↦ a)
+      (Matrix.of fun _ x ↦ Sum.elim (fun _ ↦ b) (fun _ ↦ 0) x)
+      (Matrix.of fun x _ ↦ Sum.elim (fun _ ↦ b) (fun _ ↦ 0) x)
+      (Matrix.fromBlocks C (Matrix.of fun _ j ↦ d j) (Matrix.of fun i _ ↦ d i) M)).det =
+      a * (Matrix.fromBlocks C (Matrix.of fun _ j ↦ d j) (Matrix.of fun i _ ↦ d i) M).det -
+        b * b * M.det := by
+  classical
+  let B := Matrix.fromBlocks C (Matrix.of fun _ j ↦ d j) (Matrix.of fun i _ ↦ d i) M
+  let W := Matrix.fromBlocks (Matrix.of fun (_ _ : Unit) ↦ a)
+    (Matrix.of fun _ x ↦ Sum.elim (fun _ ↦ b) (fun _ ↦ 0) x)
+    (Matrix.of fun x _ ↦ Sum.elim (fun _ ↦ b) (fun _ ↦ 0) x) B
+  let r₁ : Unit ⊕ (Unit ⊕ α) → R := Sum.elim (fun _ ↦ a) (fun _ ↦ 0)
+  let r₂ : Unit ⊕ (Unit ⊕ α) → R := Sum.elim (fun _ ↦ 0) (Sum.elim (fun _ ↦ b) (fun _ ↦ 0))
+  have hsplit : W.det = (W.updateRow (.inl ()) r₁).det + (W.updateRow (.inl ()) r₂).det := by
+    have h := Matrix.det_updateRow_add W (.inl ()) r₁ r₂
+    rwa [← (show W (.inl ()) = r₁ + r₂ by ext (_ | (_ | _)) <;> simp [W, r₁, r₂]),
+      Matrix.updateRow_eq_self] at h
+  have h1 : (W.updateRow (.inl ()) r₁).det = a * B.det := by
+    rw [show W.updateRow (.inl ()) r₁ = Matrix.fromBlocks (Matrix.of fun (_ _ : Unit) ↦ a) 0
+        (Matrix.of fun x _ ↦ Sum.elim (fun _ ↦ b) (fun _ ↦ 0) x) B by
+      ext (_ | (_ | _)) (_ | (_ | _)) <;> simp [W, r₁],
+      Matrix.det_fromBlocks_zero₁₂, Matrix.det_unique]; rfl
+  have h2 : (W.updateRow (.inl ()) r₂).det = -(b * b * M.det) := by
+    let σ : Equiv.Perm (Unit ⊕ (Unit ⊕ α)) := Equiv.swap (.inl ()) (.inr (.inl ()))
+    have hperm := Matrix.det_permute σ (W.updateRow (.inl ()) r₂)
+    rw [Equiv.Perm.sign_swap (by simp), show (W.updateRow (.inl ()) r₂).submatrix σ id =
+        Matrix.fromBlocks (Matrix.of fun (_ _ : Unit) ↦ b)
+          (Matrix.of fun _ x ↦ Sum.elim (fun _ ↦ C () ()) d x) 0
+          (Matrix.fromBlocks (Matrix.of fun (_ _ : Unit) ↦ b) 0
+            (Matrix.of fun i _ ↦ d i) M) by
+      ext (_ | (_ | _)) (_ | (_ | _)) <;> simp [W, B, r₂, σ, Equiv.swap_apply_of_ne_of_ne],
+      Matrix.det_fromBlocks_zero₂₁, Matrix.det_fromBlocks_zero₁₂, Matrix.det_unique] at hperm
+    simp only [Matrix.of_apply, Units.val_neg, Units.val_one, Int.cast_neg, Int.cast_one,
+      neg_mul, one_mul] at hperm
+    linear_combination hperm
+  change W.det = _; rw [hsplit, h1, h2]; ring
+
+private def attachOneEquiv (V : Type*) : Unit ⊕ V ≃ V ⊕ Fin 1 ⊕ Fin 0 where
+  toFun := Sum.elim (fun _ ↦ .inr (.inl 0)) Sum.inl
+  invFun := Sum.elim Sum.inr (Sum.elim (fun _ ↦ .inl ()) Fin.elim0)
+  left_inv := by rintro (_ | _) <;> rfl
+  right_inv := by
+    rintro (v | i | j) <;> first | exact Fin.elim0 j | rfl | ((obtain rfl := Fin.eq_zero i); rfl)
+
+private lemma attachPendantPaths_one_congr {V : Type*} [Fintype V] [DecidableEq V]
+    {G : SimpleGraph V} (hG : G.Connected) (u : V) (R : Type*) [CommRing R] :
+    let B : Matrix Unit V R := Matrix.of fun _ v ↦ if v = u then (-1 : R) else 0
+    let P : Matrix (Unit ⊕ V) (Unit ⊕ V) R := Matrix.fromBlocks 1 B 0 1
+    P.det = 1 ∧
+    P * (((G.attachPendantPaths u 1 0).distanceMatrix R).reindex
+      (attachOneEquiv V).symm (attachOneEquiv V).symm) * Pᵀ =
+      Matrix.fromBlocks (Matrix.of fun (_ _ : Unit) ↦ (-2 : R))
+        (Matrix.of fun (_ : Unit) (_ : V) ↦ (1 : R))
+        (Matrix.of fun (_ : V) (_ : Unit) ↦ (1 : R)) (G.distanceMatrix R) ∧
+    P * (Matrix.of fun (_ : Unit ⊕ V) (_ : Unit) ↦ (1 : R)) =
+      Matrix.of fun x (_ : Unit) ↦ Sum.elim (fun _ ↦ (0 : R)) (fun _ ↦ 1) x := by
+  intro B P
+  have hM : ((G.attachPendantPaths u 1 0).distanceMatrix R).reindex
+      (attachOneEquiv V).symm (attachOneEquiv V).symm =
+      Matrix.fromBlocks (Matrix.of fun (_ _ : Unit) ↦ (0 : R))
+        (Matrix.of fun (_ : Unit) v ↦ (G.dist v u : R) + 1)
+        (Matrix.of fun v (_ : Unit) ↦ (G.dist v u : R) + 1) (G.distanceMatrix R) := by
+    ext (_ | v₁) (_ | v₂) <;> simp [attachOneEquiv, hG.dist_attachPendantPaths_inr_inl_inl,
+      hG.dist_attachPendantPaths_inl_inr_inl, hG.dist_attachPendantPaths_inl_inl]
+  refine ⟨by dsimp only [P]; simp, ?_, ?_⟩
+  · rw [hM, show Pᵀ = Matrix.fromBlocks (1 : Matrix Unit Unit R) 0 Bᵀ 1 by
+      simp [P, Matrix.fromBlocks_transpose]]
+    dsimp only [P]; rw [Matrix.fromBlocks_multiply, Matrix.fromBlocks_multiply]
+    congr 1
+    · ext _ _; simp [B, Matrix.mul_apply, G.dist_comm]; ring
+    · ext _ _; simp [B, Matrix.mul_apply, G.dist_comm]
+    · ext _ _; simp [B, Matrix.mul_apply, G.dist_comm]
+    · ext _ _; simp
+  · ext (_ | v) _ <;> simp [P, B, Matrix.mul_apply, Matrix.one_apply]
+
+private lemma det_distanceMatrix_attachPendantPaths_one_eq {V : Type*} [Fintype V] [DecidableEq V]
+    {G : SimpleGraph V} (hG : G.Connected) (u : V) (R : Type*) [CommRing R] :
+    ((G.attachPendantPaths u 1 0).distanceMatrix R).det =
+      (Matrix.fromBlocks (Matrix.of fun (_ _ : Unit) ↦ (-2 : R))
+        (Matrix.of fun (_ : Unit) (_ : V) ↦ (1 : R))
+        (Matrix.of fun (_ : V) (_ : Unit) ↦ (1 : R)) (G.distanceMatrix R)).det := by
+  obtain ⟨hP, hcongr, _⟩ := attachPendantPaths_one_congr hG u R
+  rw [← hcongr, det_congr_of_det_eq_one hP, Matrix.det_reindex_self]
+
+private lemma det_distanceMatrix_attachPendantPaths_one_indep {V : Type*} [Fintype V]
+    [DecidableEq V] {G : SimpleGraph V} (hG : G.Connected) (u₁ u₂ : V) (R : Type*) [CommRing R] :
+    ((G.attachPendantPaths u₁ 1 0).distanceMatrix R).det =
+      ((G.attachPendantPaths u₂ 1 0).distanceMatrix R).det := by
+  rw [det_distanceMatrix_attachPendantPaths_one_eq hG u₁ R,
+    det_distanceMatrix_attachPendantPaths_one_eq hG u₂ R]
+
+private def pendantTip {V : Type*} (u : V) : (n : ℕ) → V ⊕ Fin n ⊕ Fin 0
+  | 0 => .inl u | k + 1 => .inr (.inl ⟨k, Nat.lt_succ_self k⟩)
+
+private def attachPendantPathsSuccIso {V : Type*} (G : SimpleGraph V) (u : V) (n : ℕ) :
+    G.attachPendantPaths u (n + 1) 0 ≃g
+      (G.attachPendantPaths u n 0).attachPendantPaths (pendantTip u n) 1 0 where
+  toEquiv :=
+    { toFun
+      | .inl v => .inl (.inl v)
+      | .inr (.inl ⟨i, hi⟩) => if h : i < n then .inl (.inr (.inl ⟨i, h⟩)) else .inr (.inl 0)
+      | .inr (.inr j) => Fin.elim0 j
+      invFun
+      | .inl (.inl v) => .inl v | .inl (.inr (.inl i)) => .inr (.inl i.castSucc)
+      | .inl (.inr (.inr j)) => Fin.elim0 j | .inr (.inl _) => .inr (.inl ⟨n, Nat.lt_succ_self n⟩)
+      | .inr (.inr j) => Fin.elim0 j
+      left_inv := by
+        rintro (v | ⟨i, hi⟩ | j) <;> first | exact Fin.elim0 j | rfl |
+          (dsimp only; split_ifs with h <;> [rfl; simp [show i = n by omega]])
+      right_inv := by
+        rintro ((v | ⟨i, hi⟩ | j) | i | j) <;>
+          first | exact Fin.elim0 j | rfl | simp [hi] | ((obtain rfl := Fin.eq_zero i); simp) }
+  map_rel_iff' := fun {x y} ↦ match x, y with
+    | .inr (.inr j), _ | _, .inr (.inr j) => Fin.elim0 j
+    | .inl _, .inl _ => by simp
+    | .inl _, .inr (.inl ⟨_, hi⟩) | .inr (.inl ⟨_, hi⟩), .inl _ => by
+      simp only [Equiv.coe_fn_mk]; split_ifs <;> [simp; (cases n <;> simp [pendantTip] <;> omega)]
+    | .inr (.inl ⟨_, hi₁⟩), .inr (.inl ⟨_, hi₂⟩) => by
+      simp only [Equiv.coe_fn_mk]; split_ifs <;> first
+        | (simp; done) | (simp; omega)
+        | (cases n <;> [omega; (simp [pendantTip, Fin.ext_iff]; omega)])
+
+private lemma det_distanceMatrix_attachPendantPaths_add_two {V : Type*} [Fintype V] [DecidableEq V]
+    {G : SimpleGraph V} (hG : G.Connected) (u : V) (n : ℕ) (R : Type*) [CommRing R] :
+    ((G.attachPendantPaths u (n + 2) 0).distanceMatrix R).det =
+      -4 * ((G.attachPendantPaths u (n + 1) 0).distanceMatrix R).det -
+        4 * ((G.attachPendantPaths u n 0).distanceMatrix R).det := by
+  classical
+  let Vn := V ⊕ Fin n ⊕ Fin 0; let Gn := G.attachPendantPaths u n 0; let tip := pendantTip u n
+  have hGn : Gn.Connected := hG.attachPendantPaths u n 0
+  rw [(attachPendantPathsSuccIso G u (n + 1)).det_distanceMatrix_eq R,
+    det_distanceMatrix_attachPendantPaths_one_eq (hG.attachPendantPaths u (n + 1) 0) _ R,
+    (attachPendantPathsSuccIso G u n).det_distanceMatrix_eq R]
+  let e := (attachPendantPathsSuccIso G u n).toEquiv.trans (attachOneEquiv _).symm
+  rw [← Matrix.det_reindex_self (Equiv.sumCongr (Equiv.refl Unit) e),
+    show (Matrix.fromBlocks (Matrix.of fun (_ _ : Unit) ↦ (-2 : R))
+        (Matrix.of fun _ _ ↦ (1 : R)) (Matrix.of fun _ _ ↦ (1 : R))
+        ((G.attachPendantPaths u (n + 1) 0).distanceMatrix R)).reindex
+        (Equiv.sumCongr (Equiv.refl Unit) e) (Equiv.sumCongr (Equiv.refl Unit) e) =
+        Matrix.fromBlocks (Matrix.of fun (_ _ : Unit) ↦ (-2 : R))
+          (Matrix.of fun _ _ ↦ (1 : R)) (Matrix.of fun _ _ ↦ (1 : R))
+          (((Gn.attachPendantPaths tip 1 0).distanceMatrix R).reindex
+            (attachOneEquiv _).symm (attachOneEquiv _).symm) by
+      ext (_ | x₁) (_ | x₂) <;> try rfl
+      exact congrArg Nat.cast ((attachPendantPathsSuccIso G u n).symm.dist_eq _ _)]
+  obtain ⟨hP, hPcongr, hP1⟩ := attachPendantPaths_one_congr hGn tip R
+  set P : Matrix (Unit ⊕ Vn) (Unit ⊕ Vn) R :=
+    Matrix.fromBlocks 1 (Matrix.of fun (_ : Unit) v ↦ if v = tip then (-1 : R) else 0) 0 1
+  have h1Pt : (Matrix.of fun (_ : Unit) (_ : Unit ⊕ Vn) ↦ (1 : R)) * Pᵀ =
+      Matrix.of fun _ x ↦ Sum.elim (fun _ ↦ (0 : R)) (fun _ ↦ 1) x := by
+    have ht := congrArg Matrix.transpose hP1; rw [Matrix.transpose_mul] at ht; exact ht
+  rw [det_fromBlocks_congr_diag _ _ _ hP, hPcongr, hP1, h1Pt]
+  let Bgn := Matrix.fromBlocks (Matrix.of fun (_ _ : Unit) ↦ (-2 : R))
+    (Matrix.of fun _ _ ↦ (1 : R)) (Matrix.of fun _ _ ↦ (1 : R)) (Gn.distanceMatrix R)
+  let C : Matrix Unit (Unit ⊕ Vn) R :=
+    Matrix.of fun _ x ↦ Sum.elim (fun _ ↦ (-1 : R)) (fun _ ↦ 0) x
+  let S : Matrix (Unit ⊕ (Unit ⊕ Vn)) (Unit ⊕ (Unit ⊕ Vn)) R := Matrix.fromBlocks 1 C 0 1
+  have hS : S.det = 1 := by dsimp only [S]; simp
+  rw [← det_congr_of_det_eq_one hS,
+    show S * Matrix.fromBlocks (Matrix.of fun (_ _ : Unit) ↦ (-2 : R))
+        (Matrix.of fun _ x ↦ Sum.elim (fun _ ↦ (0 : R)) (fun _ ↦ 1) x)
+        (Matrix.of fun x _ ↦ Sum.elim (fun _ ↦ (0 : R)) (fun _ ↦ 1) x) Bgn * Sᵀ =
+        Matrix.fromBlocks (Matrix.of fun (_ _ : Unit) ↦ (-4 : R))
+          (Matrix.of fun _ x ↦ Sum.elim (fun _ ↦ (2 : R)) (fun _ ↦ 0) x)
+          (Matrix.of fun x _ ↦ Sum.elim (fun _ ↦ (2 : R)) (fun _ ↦ 0) x) Bgn by
+      rw [show Sᵀ = Matrix.fromBlocks (1 : Matrix Unit Unit R) 0 Cᵀ 1 by
+        simp [S, Matrix.fromBlocks_transpose]]
+      dsimp only [S]; rw [Matrix.fromBlocks_multiply, Matrix.fromBlocks_multiply]
+      congr 1
+      · ext _ _; simp [C, Bgn, Matrix.mul_apply, Function.swap]; ring
+      · ext _ (_ | v) <;> simp [C, Bgn, Matrix.mul_apply]
+      · ext (_ | v) _ <;> simp [C, Bgn, Matrix.mul_apply, Function.swap]
+      · ext (_ | v₁) (_ | v₂) <;> simp [Bgn]]
+  dsimp only [Bgn]
+  rw [det_fromBlocks_border_two, det_distanceMatrix_attachPendantPaths_one_eq hGn tip R]; ring
+
+private lemma det_eq_zero_of_four_rows_relation {α R : Type*} [Fintype α] [DecidableEq α]
+    [CommRing R] (A : Matrix α α R) {i₀ i₁ i₂ i₃ : α}
+    (h₀₁ : i₀ ≠ i₁) (h₀₂ : i₀ ≠ i₂) (h₀₃ : i₀ ≠ i₃)
+    (hrow : ∀ j : α, A i₀ j + A i₂ j = A i₁ j + A i₃ j) : A.det = 0 := by
+  let A₁ := A.updateRow i₀ (A i₀ + A i₂); let A₂ := A₁.updateRow i₀ (A₁ i₀ - A i₁)
+  have h1 : A.det = A₁.det := by simpa [A₁] using (Matrix.det_updateRow_add_smul_self A h₀₂ 1).symm
+  have h2 : A₁.det = A₂.det := by
+    have h := Matrix.det_updateRow_add_smul_self A₁ h₀₁ (-1)
+    rw [show A₁ i₁ = A i₁ from Matrix.updateRow_ne h₀₁.symm, neg_one_smul, ← sub_eq_add_neg] at h
+    exact h.symm
+  have h3 : A₂.det = (A₂.updateRow i₀ (A₂ i₀ - A i₃)).det := by
+    have h := Matrix.det_updateRow_add_smul_self A₂ h₀₃ (-1)
+    rw [show A₂ i₃ = A i₃ by simp [A₂, A₁, Matrix.updateRow_ne h₀₃.symm], neg_one_smul,
+      ← sub_eq_add_neg] at h; exact h.symm
+  rw [h1, h2, h3]
+  refine Matrix.det_eq_zero_of_row_eq_zero i₀ fun j ↦ ?_
+  simp only [Matrix.updateRow_self, Pi.sub_apply, A₂, A₁, Pi.add_apply]; linear_combination hrow j
+
+end DetHelpers
 
 /-! ### 1. Planted-Tree Determinant Collapse onto an Induced Subgraph -/
 
@@ -66,25 +294,25 @@ private lemma exists_pendant_outside {V W : Type*} [Fintype V] [Fintype W]
     (hOut : Fintype.card W < Fintype.card V) :
     ∃ v : V, v ∉ Set.range e ∧ G.degree v = 1 := by
   classical
-  obtain ⟨T_H, hT_le, hT_tree⟩ := hH.exists_spanning_tree
-  let S_del : Finset (Sym2 V) := (H.coTree T_H).edgeFinset.image (Sym2.map e)
+  obtain ⟨T_H, hT_sf⟩ := H.exists_isSpanningForest
+  have hT_le : T_H ≤ H := hT_sf.le; have hT_tree : T_H.IsTree := hT_sf.isTree hH
+  let S_del : Finset (Sym2 V) := (H.edgeFinset \ T_H.edgeFinset).image (Sym2.map e)
   let G' : SimpleGraph V := G.deleteEdges (S_del : Set (Sym2 V))
   have hG'_adj_out : ∀ {v w : V}, v ∉ Set.range e → (G'.Adj v w ↔ G.Adj v w) := fun {v w} hv ↦ by
     rw [deleteEdges_adj, Finset.mem_coe]
     refine ⟨And.left, fun hadj ↦ ⟨hadj, fun hmem ↦ ?_⟩⟩
     rcases Finset.mem_image.mp hmem with ⟨y, _, heq⟩
-    obtain ⟨a, _, rfl⟩ := Sym2.mem_map.mp (heq ▸ (by simp : v ∈ s(v, w)))
-    exact hv ⟨a, rfl⟩
+    obtain ⟨a, _, rfl⟩ := Sym2.mem_map.mp (heq ▸ (by simp : v ∈ s(v, w))); exact hv ⟨a, rfl⟩
   have hS_sub : S_del ⊆ G.edgeFinset := fun x hx ↦ by
     rcases Finset.mem_image.mp hx with ⟨y, hy, rfl⟩
     induction y using Sym2.ind with | _ a b =>
-      exact mem_edgeFinset.mpr (e.map_adj_iff.mpr ((coTree_adj H T_H a b).mp
-        (mem_edgeFinset.mp hy)).1)
+      exact mem_edgeFinset.mpr (e.map_adj_iff.mpr (mem_edgeFinset.mp (Finset.mem_sdiff.mp hy).1))
   have hG'_card : G'.edgeFinset.card + 1 = Fintype.card V := by
     have h1 := Finset.card_sdiff_add_card_eq_card hS_sub
-    have h2 : S_del.card = (H.coTree T_H).edgeFinset.card :=
+    have h2 : S_del.card = (H.edgeFinset \ T_H.edgeFinset).card :=
       Finset.card_image_of_injective _ (Sym2.map.injective e.injective)
-    have h3 := card_edgeFinset_coTree_add_card_verts hT_le hT_tree
+    have h3 := Finset.card_sdiff_add_card_eq_card (edgeFinset_subset_edgeFinset.mpr hT_le)
+    have h4 := hT_tree.card_edgeFinset
     have : 1 ≤ Fintype.card W := @Fintype.card_pos W _ hH.nonempty
     rw [edgeFinset_deleteEdges S_del] at *; omega
   let eT : T_H →g G' :=
@@ -94,11 +322,10 @@ private lemma exists_pendant_outside {V W : Type*} [Fintype V] [Fintype W]
         refine ⟨e.map_adj_iff.mpr (hT_le hab), fun hmem ↦ ?_⟩
         rcases Finset.mem_image.mp hmem with ⟨y, hy, heq⟩
         obtain rfl : y = s(a, b) := Sym2.map.injective e.injective heq
-        exact ((coTree_adj H T_H a b).mp (mem_edgeFinset.mp hy)).2 hab }
+        exact (Finset.mem_sdiff.mp hy).2 (mem_edgeFinset.mpr hab) }
   have hG'_conn : G'.Connected := by
     have : Nonempty V := hG.nonempty
-    refine Connected.mk fun x y ↦ ?_
-    obtain ⟨p⟩ := hG x y
+    refine Connected.mk fun x y ↦ ?_; obtain ⟨p⟩ := hG x y
     induction p with
     | nil => exact .refl _
     | @cons u v w huv _ ih =>
@@ -112,12 +339,12 @@ private lemma exists_pendant_outside {V W : Type*} [Fintype V] [Fintype W]
       · exact Adj.reachable (deleteEdges_adj.mpr ⟨huv, hmem⟩)
   have hG'_tree : G'.IsTree := by
     rw [isTree_iff_connected_and_card, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
-    have hcard : Fintype.card G'.edgeSet = G'.edgeFinset.card := by convert G'.edgeFinset_card.symm
+    have : Fintype.card G'.edgeSet = G'.edgeFinset.card := by convert G'.edgeFinset_card.symm
     exact ⟨hG'_conn, by omega⟩
   let s : Finset V := Finset.univ.filter (· ∉ Set.range e)
   have hs_ne : s.Nonempty := by
     by_contra hemp; rw [Finset.not_nonempty_iff_eq_empty, Finset.filter_eq_empty_iff] at hemp
-    have hle := Fintype.card_le_of_surjective e fun v ↦ by
+    have := Fintype.card_le_of_surjective e fun v ↦ by
       by_contra hv; exact hemp (Finset.mem_univ v) hv
     omega
   let w₀ : W := hH.nonempty.some
@@ -144,9 +371,7 @@ private lemma exists_pendant_outside {V W : Type*} [Fintype V] [Fintype W]
     by_contra hwu
     have hvw' : G'.Adj v w := (hG'_adj_out hv_out).mpr hvw
     have hne_edge : s(v, w) ≠ s(v, u) := fun heq ↦ by
-      rcases Sym2.eq_iff.mp heq with ⟨_, h2⟩ | ⟨h1, _⟩
-      · exact hwu h2
-      · exact huv.ne h1
+      rcases Sym2.eq_iff.mp heq with ⟨_, h2⟩ | ⟨h1, _⟩; exacts [hwu h2, huv.ne h1]
     have hw_side : w ∈ G'.bridgeReachSet v u :=
       (hvw'.mem_bridgeReachSet_iff hne_edge).mp (G'.self_mem_bridgeReachSet v u)
     have hbr_uv : G'.IsBridge s(u, v) := hG'_tree.isBridge_of_adj huv.symm
@@ -163,41 +388,14 @@ private lemma notMem_support_of_isPath_of_adj_unique {V : Type*} {G : SimpleGrap
     ∀ {a b : V}, v ≠ a → v ≠ b → {p : G.Walk a b} → p.IsPath → v ∉ p.support
   | _, _, ha, _, .nil, _ => by simp [ha]
   | a, _, ha, hb, .cons h q, hp => by
-    rename_i z
-    simp only [Walk.support_cons, List.mem_cons, not_or]
-    refine ⟨ha, ?_⟩
+    rename_i z; simp only [Walk.support_cons, List.mem_cons, not_or]; refine ⟨ha, ?_⟩
     by_cases hzv : v = z
-    · subst hzv
-      cases q with
+    · subst hzv; cases q with
       | nil => exact (hb rfl).elim
       | @cons _ w _ h' r =>
         obtain rfl : a = w := huniq a w h.symm h'
         have hnd := hp.support_nodup; simp [r.start_mem_support] at hnd
     · exact notMem_support_of_isPath_of_adj_unique huniq hzv hb hp.of_cons
-
-private def attachPendantOneTwoIso {V : Type*} (G : SimpleGraph V) (u : V) :
-    (G.attachPendantPaths u 1 0).attachPendantPaths (.inr (.inl 0)) 1 0 ≃g
-      G.attachPendantPaths u 2 0 where
-  toEquiv :=
-    { toFun
-      | .inl (.inl v) => .inl v | .inl (.inr (.inl _)) => .inr (.inl 0)
-      | .inl (.inr (.inr j)) => Fin.elim0 j | .inr (.inl _) => .inr (.inl 1)
-      | .inr (.inr j) => Fin.elim0 j
-      invFun
-      | .inl v => .inl (.inl v) | .inr (.inl ⟨0, _⟩) => .inl (.inr (.inl 0))
-      | .inr (.inl ⟨1, _⟩) => .inr (.inl 0) | .inr (.inl ⟨i + 2, hi⟩) => absurd hi (by omega)
-      | .inr (.inr j) => Fin.elim0 j
-      left_inv := by
-        rintro ((v | ⟨i, hi⟩ | j) | ⟨i, hi⟩ | j) <;>
-          first | exact Fin.elim0 j | rfl | (obtain rfl : i = 0 := (by omega); rfl)
-      right_inv := by
-        rintro (v | ⟨_ | _ | i, hi⟩ | j) <;> first | exact Fin.elim0 j | rfl | omega }
-  map_rel_iff' := by
-    rintro ((v₁ | ⟨i₁, hi₁⟩ | j₁) | ⟨k₁, hk₁⟩ | l₁) ((v₂ | ⟨i₂, hi₂⟩ | j₂) | ⟨k₂, hk₂⟩ | l₂)
-    all_goals first
-      | exact Fin.elim0 j₁ | exact Fin.elim0 j₂ | exact Fin.elim0 l₁ | exact Fin.elim0 l₂
-      | ((try obtain rfl : i₁ = 0 := by omega); (try obtain rfl : i₂ = 0 := by omega);
-         (try obtain rfl : k₁ = 0 := by omega); (try obtain rfl : k₂ = 0 := by omega); simp)
 
 private def attachPendantSwapOneIso {V : Type*} (G : SimpleGraph V) (u₁ u₂ : V) :
     (G.attachPendantPaths u₁ 1 0).attachPendantPaths (.inl u₂) 1 0 ≃g
@@ -236,52 +434,40 @@ private lemma det_distanceMatrix_attachPendantPaths_ind
     have hbij : Function.Bijective e :=
       (Fintype.bijective_iff_injective_and_card e).mpr ⟨e.injective, by omega⟩
     let iso : H ≃g G := { toEquiv := Equiv.ofBijective e hbij, map_rel_iff' := e.map_rel_iff }
-    rw [Nat.zero_add]
-    exact ((attachPendantPathsCongrIso iso w₀ k 0).det_distanceMatrix_eq R).symm
+    rw [Nat.zero_add]; exact ((attachPendantPathsCongrIso iso w₀ k 0).det_distanceMatrix_eq R).symm
   | succ m ih =>
     intro V _ _ G _ hG e hEdge hm k
     obtain ⟨v, hv_out, hv_deg⟩ := exists_pendant_outside hG hH e hEdge (by omega)
     obtain ⟨u, huv, hu_uniq⟩ := degree_eq_one_iff_existsUnique_adj.mp hv_deg
-    have huv_ne : u ≠ v := huv.ne.symm
-    let S₁ : Set V := {x | x ≠ v}
-    let G₁ : SimpleGraph S₁ := G.induce S₁
+    let S₁ : Set V := {x | x ≠ v}; let G₁ : SimpleGraph S₁ := G.induce S₁
     let : DecidableRel (G.induce {x : V | x ≠ v}).Adj :=
-      fun a b ↦ inferInstanceAs (Decidable (G.Adj a.1 b.1))
-    let u' : S₁ := ⟨u, huv_ne⟩
+      fun a b ↦ inferInstanceAs (Decidable (G.Adj a.val b.val))
+    let u' : S₁ := ⟨u, huv.ne.symm⟩
     let e₁ : H ↪g G₁ :=
-      { toFun := fun w ↦ ⟨e w, fun h ↦ hv_out ⟨w, h⟩⟩
-        inj' := fun _ _ h ↦ e.injective (congrArg Subtype.val h)
-        map_rel_iff' := fun {a b} ↦ e.map_rel_iff }
+      ⟨⟨fun w ↦ ⟨e w, fun h ↦ hv_out ⟨w, h⟩⟩, fun _ _ h ↦ e.injective (congrArg Subtype.val h)⟩,
+        fun {a b} ↦ e.map_rel_iff⟩
     have hG₁_conn : G₁.Connected := by
-      have : Nonempty S₁ := ⟨e₁ w₀⟩
-      refine Connected.mk fun x y ↦ ?_
-      obtain ⟨p, hp_path, _⟩ := (hG x.1 y.1).exists_path_of_dist
+      have : Nonempty S₁ := ⟨e₁ w₀⟩; refine Connected.mk fun x y ↦ ?_
+      obtain ⟨p, hp_path, _⟩ := (hG x.val y.val).exists_path_of_dist
       refine ⟨p.induce S₁ fun z hz hzv ↦ notMem_support_of_isPath_of_adj_unique
         (fun w₁ w₂ h₁ h₂ ↦ (hu_uniq w₁ h₁).trans (hu_uniq w₂ h₂).symm)
-        x.2.symm y.2.symm hp_path (hzv ▸ hz)⟩
+        x.property.symm y.property.symm hp_path (hzv ▸ hz)⟩
     have hV₁_card : Fintype.card S₁ + 1 = Fintype.card V := by
       have h := Fintype.card_subtype_compl (fun x : V ↦ x = v)
       have hpos : 1 ≤ Fintype.card V := Fintype.card_pos_iff.mpr ⟨v⟩
       rw [Fintype.card_subtype_eq] at h
-      have hsub : Fintype.card S₁ = Fintype.card {x : V // ¬x = v} := rfl
-      omega
+      have : Fintype.card S₁ = Fintype.card {x : V // ¬x = v} := rfl; omega
     have hG₁_edge : G₁.edgeFinset.card + 1 = G.edgeFinset.card := by
       have himg : G₁.edgeFinset.image (Sym2.map Subtype.val) = G.edgeFinset.erase s(v, u) := by
-        ext x
-        induction x using Sym2.ind with | _ a b =>
+        ext x; induction x using Sym2.ind with | _ a b =>
           simp only [Finset.mem_image, mem_edgeFinset, Finset.mem_erase, G.mem_edgeSet]
-          refine ⟨?_, ?_⟩
-          · rintro ⟨y, hy, heq⟩
-            induction y using Sym2.ind with | _ a' b' =>
-              refine ⟨fun h ↦ ?_, ?_⟩
-              · obtain ⟨z, _, hzv⟩ := Sym2.mem_map.mp (heq ▸ h ▸ (by simp : v ∈ s(v, u)))
-                exact z.2 hzv
-              · rcases Sym2.eq_iff.mp heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-                exacts [hy, hy.symm]
-          · rintro ⟨hne, hab⟩
-            have ha_ne : a ≠ v := fun h ↦ hne (by subst h; rw [hu_uniq b hab])
-            have hb_ne : b ≠ v := fun h ↦ hne (by subst h; rw [hu_uniq a hab.symm, Sym2.eq_swap])
-            exact ⟨s(⟨a, ha_ne⟩, ⟨b, hb_ne⟩), hab, rfl⟩
+          refine ⟨?_, fun ⟨hne, hab⟩ ↦ ⟨s(⟨a, fun h ↦ hne (by subst h; rw [hu_uniq b hab])⟩,
+            ⟨b, fun h ↦ hne (by subst h; rw [hu_uniq a hab.symm, Sym2.eq_swap])⟩), hab, rfl⟩⟩
+          rintro ⟨y, hy, heq⟩; induction y using Sym2.ind with | _ a' b' =>
+            refine ⟨fun h ↦ ?_, ?_⟩
+            · obtain ⟨z, _, hzv⟩ := Sym2.mem_map.mp (heq ▸ h ▸ (by simp : v ∈ s(v, u)))
+              exact z.property hzv
+            · rcases Sym2.eq_iff.mp heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩; exacts [hy, hy.symm]
       have hcard := congrArg Finset.card himg
       rw [Finset.card_image_of_injective _ (Sym2.map.injective Subtype.val_injective),
         Finset.card_erase_of_mem (mem_edgeFinset.mpr huv)] at hcard
@@ -294,18 +480,14 @@ private lemma det_distanceMatrix_attachPendantPaths_ind
         invFun := Sum.elim Subtype.val (Sum.elim (fun _ ↦ v) Fin.elim0)
         left_inv := fun x ↦ by by_cases hx : x = v <;> simp [hx]
         right_inv := by
-          rintro (x | ⟨i, hi⟩ | j)
-          · have hx : x.1 ≠ v := x.2; simp [hx]
-          · obtain rfl : i = 0 := by omega
-            simp
-          · exact Fin.elim0 j
+          rintro (x | i | j) <;> first | exact Fin.elim0 j |
+            simp [show x.val ≠ v from x.property] | ((obtain rfl := Fin.eq_zero i); simp)
         map_rel_iff' := fun {a b} ↦ by
           by_cases ha : a = v <;> by_cases hb : b = v
           · simp [ha, hb]
-          · have hvb : v ≠ b := Ne.symm hb
-            simp [ha, hvb, attachPendantPaths_adj_inr_inl_inl, u', hadj_v b, eq_comm]
-          · have hva : v ≠ a := Ne.symm ha
-            simp [hb, hva, attachPendantPaths_adj_inl_inr_inl, u', G.adj_comm, hadj_v a, eq_comm]
+          · simp [ha, Ne.symm hb, attachPendantPaths_adj_inr_inl_inl, u', hadj_v b, eq_comm]
+          · simp [hb, Ne.symm ha, attachPendantPaths_adj_inl_inr_inl, u', G.adj_comm, hadj_v a,
+              eq_comm]
           · simp [ha, hb, G₁] }
     have hk0 : ((G.attachPendantPaths (e w₀) 0 0).distanceMatrix R).det =
         ((H.attachPendantPaths w₀ (m + 1 + 0) 0).distanceMatrix R).det := by
@@ -315,21 +497,17 @@ private lemma det_distanceMatrix_attachPendantPaths_ind
     have hk1 : ((G.attachPendantPaths (e w₀) 1 0).distanceMatrix R).det =
         ((H.attachPendantPaths w₀ (m + 1 + 1) 0).distanceMatrix R).det := by
       have hiso_ew₀ : hisoG (e w₀) = .inl (e₁ w₀) := by
-        have hne : e w₀ ≠ v := fun h ↦ hv_out ⟨w₀, h⟩
-        dsimp [hisoG, e₁]; split_ifs with h
-        · exact (hne h).elim
-        · rfl
+        simp [hisoG, show e w₀ ≠ v from fun h ↦ hv_out ⟨w₀, h⟩]; rfl
       have hiso1 : G.attachPendantPaths (e w₀) 1 0 ≃g
           (G₁.attachPendantPaths (e₁ w₀) 1 0).attachPendantPaths (.inl u') 1 0 :=
         (hiso_ew₀ ▸ attachPendantPathsCongrIso hisoG (e w₀) 1 0).trans
           (attachPendantSwapOneIso G₁ u' (e₁ w₀))
       rw [hiso1.det_distanceMatrix_eq R,
         det_distanceMatrix_attachPendantPaths_one_indep
-          (hG₁_conn.attachPendantPaths (e₁ w₀) 1 0) (.inl u') (.inr (.inl 0)) R,
-        (attachPendantOneTwoIso G₁ (e₁ w₀)).det_distanceMatrix_eq R, hIH 2]
+          (hG₁_conn.attachPendantPaths (e₁ w₀) 1 0) (.inl u') (pendantTip (e₁ w₀) 1) R,
+        (attachPendantPathsSuccIso G₁ (e₁ w₀) 1).symm.det_distanceMatrix_eq R, hIH 2]
     induction k using Nat.twoStepInduction with
-    | zero => exact hk0
-    | one => exact hk1
+    | zero => exact hk0 | one => exact hk1
     | more j ih0 ih1 =>
       rw [det_distanceMatrix_attachPendantPaths_add_two hG (e w₀) j R, ih0, ih1,
         show m + 1 + (j + 2) = (m + 1 + j) + 2 by omega,
@@ -391,19 +569,18 @@ private lemma det_distanceMatrix_bot_attachPendantPaths_succ (k : ℕ) (R : Type
     rw [(attachPendantPathsZeroZeroIso (⊥ : SimpleGraph Unit) ()).det_distanceMatrix_eq R]
     exact Matrix.det_eq_zero_of_row_eq_zero () fun j ↦ by simp
   have hx1 : (((⊥ : SimpleGraph Unit).attachPendantPaths () 1 0).distanceMatrix R).det = -1 := by
-    rw [det_distanceMatrix_attachPendantPaths_one_eq hbot () R]
-    have hbotM : (⊥ : SimpleGraph Unit).distanceMatrix R = 0 := by ext _ _; simp
+    rw [det_distanceMatrix_attachPendantPaths_one_eq hbot () R,
+      show (⊥ : SimpleGraph Unit).distanceMatrix R = 0 by ext _ _; simp]
     let e : Unit ⊕ Unit ≃ Fin 2 :=
       { toFun := Sum.elim (fun _ ↦ 0) (fun _ ↦ 1)
         invFun := fun i ↦ if i = 0 then .inl () else .inr ()
         left_inv := by rintro (_ | _) <;> rfl
         right_inv := fun i ↦ by fin_cases i <;> rfl }
-    rw [hbotM, ← Matrix.det_reindex_self e]; simp [Matrix.det_fin_two, e]
+    rw [← Matrix.det_reindex_self e]; simp [Matrix.det_fin_two, e]
   have hx2 : (((⊥ : SimpleGraph Unit).attachPendantPaths () 2 0).distanceMatrix R).det = 4 := by
     rw [det_distanceMatrix_attachPendantPaths_add_two hbot () 0 R, hx1, hx0]; ring
   induction k using Nat.twoStepInduction with
-  | zero => simpa using hx1
-  | one => rw [hx2]; ring
+  | zero => simpa using hx1 | one => rw [hx2]; ring
   | more j ih0 ih1 =>
     rw [show j + 2 + 1 = (j + 1) + 2 by omega,
       det_distanceMatrix_attachPendantPaths_add_two hbot () (j + 1) R, ih1, ih0]
@@ -415,9 +592,8 @@ theorem det_distanceMatrix_pathGraph {n : ℕ} (hn : 1 ≤ n) (R : Type*) [CommR
     ((pathGraph n).distanceMatrix R).det =
       (-1 : R) ^ (n - 1) * ((n : R) - 1) * (2 : R) ^ (n - 2) := by
   rcases Nat.eq_or_lt_of_le hn with rfl | h2
-  · have hzero : (pathGraph 1).distanceMatrix R = 0 := by
-      ext i j; simp [Fin.eq_zero i, Fin.eq_zero j]
-    simp [hzero]
+  · rw [show (pathGraph 1).distanceMatrix R = 0 by ext i j; simp [Fin.eq_zero i, Fin.eq_zero j]]
+    simp
   · obtain ⟨k, rfl⟩ : ∃ k, n = k + 2 := ⟨n - 2, by omega⟩
     rw [(pathGraphAttachPendantIso (k + 1)).det_distanceMatrix_eq R,
       det_distanceMatrix_bot_attachPendantPaths_succ k R,
@@ -456,42 +632,24 @@ end GrahamPollack
 section EvenCycles
 
 private lemma connected_cycleGraph' {n : ℕ} (hn : 1 ≤ n) : (cycleGraph n).Connected := by
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  exact connected_cycleGraph_add_one
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩; exact connected_cycleGraph_add_one
 
 private lemma dist_cycleGraph_of_le {n : ℕ} {u v : Fin n} (h : u.val ≤ v.val) :
     (cycleGraph n).dist u v = min (v.val - u.val) (n - (v.val - u.val)) := by
-  have : NeZero n := u.neZero
-  have hvu : (v - u).val = v.val - u.val := Fin.sub_val_of_le (Fin.le_iff_val_le_val.mpr h)
-  rw [dist_cycleGraph_eq_min, min_comm, hvu]
-  rcases eq_or_lt_of_le h with heq | hlt
-  · obtain rfl : u = v := Fin.ext heq; simp
-  · have hne : v - u ≠ 0 := fun h0 ↦ by
-      have := congrArg Fin.val h0; rw [hvu] at this; simp at this; omega
-    rw [show (u - v).val = n - (v.val - u.val) by
-      rw [show u - v = -(v - u) by abel, Fin.val_neg, ite_eq_right_iff.mpr fun h ↦ absurd h hne,
-        hvu]]
+  rw [cycleGraph_dist, Nat.dist_eq_sub_of_le h]
 
 private lemma dist_cycleGraph_add_antipodal {k : ℕ} (hk : 2 ≤ k) (a y : Fin (2 * k)) :
     (cycleGraph (2 * k)).dist a y + (cycleGraph (2 * k)).dist (a + ⟨k, by omega⟩) y = k := by
   have : NeZero (2 * k) := ⟨by omega⟩
-  have hdist : ∀ u v : Fin (2 * k), (cycleGraph (2 * k)).dist u v =
-      if u.val ≤ v.val then min (v.val - u.val) (2 * k - (v.val - u.val))
-      else min (u.val - v.val) (2 * k - (u.val - v.val)) := fun u v ↦ by
-    split_ifs with h
-    · exact dist_cycleGraph_of_le h
-    · rw [SimpleGraph.dist_comm]; exact dist_cycleGraph_of_le (Nat.le_of_not_le h)
   have hadd : (a + ⟨k, by omega⟩ : Fin (2 * k)).val =
       if a.val < k then a.val + k else a.val - k := by
     rw [Fin.val_add]; dsimp only; have ha := a.isLt
     split_ifs with h
     · exact Nat.mod_eq_of_lt (by omega)
     · rw [Nat.mod_eq_sub_mod (by omega : 2 * k ≤ a.val + k),
-        Nat.mod_eq_of_lt (by omega : a.val + k - 2 * k < 2 * k)]
-      omega
-  rw [hdist a y, hdist (a + ⟨k, by omega⟩) y, hadd]
-  have := a.isLt; have := y.isLt
-  split_ifs <;> omega
+        Nat.mod_eq_of_lt (by omega : a.val + k - 2 * k < 2 * k)]; omega
+  rw [cycleGraph_dist, cycleGraph_dist, hadd]
+  have := a.isLt; have := y.isLt; simp only [Nat.dist]; split_ifs <;> omega
 
 /-- Distance-matrix determinant of a pendant path attached to an even cycle `cycleGraph (2 * k)`
 (`k ≥ 2`) vanishes over every commutative ring `R`. -/
@@ -499,35 +657,31 @@ theorem det_distanceMatrix_cycleGraph_attachPendantPaths_even {k : ℕ} (hk : 2 
     (R : Type*) [CommRing R] :
     (((cycleGraph (2 * k)).attachPendantPaths ⟨0, by omega⟩ n 0).distanceMatrix R).det = 0 := by
   have : NeZero (2 * k) := ⟨by omega⟩
-  have hC : (cycleGraph (2 * k)).Connected := connected_cycleGraph' (by omega)
-  let i₀ : Fin (2 * k) ⊕ Fin n ⊕ Fin 0 := .inl ⟨0, by omega⟩
-  let i₁ : Fin (2 * k) ⊕ Fin n ⊕ Fin 0 := .inl ⟨1, by omega⟩
-  let i₂ : Fin (2 * k) ⊕ Fin n ⊕ Fin 0 := .inl ⟨k, by omega⟩
-  let i₃ : Fin (2 * k) ⊕ Fin n ⊕ Fin 0 := .inl ⟨k + 1, by omega⟩
-  have h₀₁ : i₀ ≠ i₁ := by intro h; have := congrArg Fin.val (Sum.inl.inj h); simp at this
-  have h₀₂ : i₀ ≠ i₂ := by
-    intro h; have := congrArg Fin.val (Sum.inl.inj h); dsimp at this; omega
-  have h₀₃ : i₀ ≠ i₃ := by intro h; have := congrArg Fin.val (Sum.inl.inj h); simp at this
+  let Gc := cycleGraph (2 * k); have hC : Gc.Connected := connected_cycleGraph' (by omega)
+  change ((Gc.attachPendantPaths ⟨0, by omega⟩ n 0).distanceMatrix R).det = 0
+  let V' := Fin (2 * k) ⊕ Fin n ⊕ Fin 0
+  let i₀ : V' := .inl ⟨0, by omega⟩; let i₁ : V' := .inl ⟨1, by omega⟩
+  let i₂ : V' := .inl ⟨k, by omega⟩; let i₃ : V' := .inl ⟨k + 1, by omega⟩
+  have h₀₁ : i₀ ≠ i₁ := fun h ↦ by have := congrArg Fin.val (Sum.inl.inj h); simp at this
+  have h₀₂ : i₀ ≠ i₂ := fun h ↦ by have := congrArg Fin.val (Sum.inl.inj h); dsimp at this; omega
+  have h₀₃ : i₀ ≠ i₃ := fun h ↦ by have := congrArg Fin.val (Sum.inl.inj h); simp at this
   refine det_eq_zero_of_four_rows_relation _ h₀₁ h₀₂ h₀₃ fun j ↦ ?_
-  have hk0 : (⟨0, by omega⟩ + ⟨k, by omega⟩ : Fin (2 * k)) = ⟨k, by omega⟩ := by
-    ext; rw [Fin.val_add]; simp [Nat.mod_eq_of_lt (by omega : k < 2 * k)]
-  have hk1 : (⟨1, by omega⟩ + ⟨k, by omega⟩ : Fin (2 * k)) = ⟨k + 1, by omega⟩ := by
-    ext; rw [Fin.val_add]; simp [Nat.mod_eq_of_lt (by omega : 1 + k < 2 * k)]; omega
-  rcases j with y | r | s
-  · simp only [i₀, i₁, i₂, i₃, distanceMatrix_apply, hC.dist_attachPendantPaths_inl_inl]
+  have hpair : ∀ y : Fin (2 * k), Gc.dist ⟨0, by omega⟩ y + Gc.dist ⟨k, by omega⟩ y =
+      Gc.dist ⟨1, by omega⟩ y + Gc.dist ⟨k + 1, by omega⟩ y := fun y ↦ by
+    have hk0 : (⟨0, by omega⟩ + ⟨k, by omega⟩ : Fin (2 * k)) = ⟨k, by omega⟩ := by
+      ext; rw [Fin.val_add]; simp [Nat.mod_eq_of_lt (by omega : k < 2 * k)]
+    have hk1 : (⟨1, by omega⟩ + ⟨k, by omega⟩ : Fin (2 * k)) = ⟨k + 1, by omega⟩ := by
+      ext; rw [Fin.val_add]; simp [Nat.mod_eq_of_lt (by omega : 1 + k < 2 * k)]; omega
     have ha := dist_cycleGraph_add_antipodal hk ⟨0, by omega⟩ y
     have hb := dist_cycleGraph_add_antipodal hk ⟨1, by omega⟩ y
-    rw [hk0] at ha; rw [hk1] at hb
-    simpa only [Nat.cast_add] using congrArg (Nat.cast : ℕ → R) (ha.trans hb.symm)
-  · simp only [i₀, i₁, i₂, i₃, distanceMatrix_apply, hC.dist_attachPendantPaths_inl_inr_inl]
-    have ha := dist_cycleGraph_add_antipodal hk ⟨0, by omega⟩ ⟨0, by omega⟩
-    have hb := dist_cycleGraph_add_antipodal hk ⟨1, by omega⟩ ⟨0, by omega⟩
-    rw [hk0] at ha; rw [hk1] at hb
-    have hnat : (cycleGraph (2 * k)).dist ⟨0, by omega⟩ ⟨0, by omega⟩ + r.val + 1 +
-        ((cycleGraph (2 * k)).dist ⟨k, by omega⟩ ⟨0, by omega⟩ + r.val + 1) =
-        (cycleGraph (2 * k)).dist ⟨1, by omega⟩ ⟨0, by omega⟩ + r.val + 1 +
-        ((cycleGraph (2 * k)).dist ⟨k + 1, by omega⟩ ⟨0, by omega⟩ + r.val + 1) := by omega
-    simpa only [Nat.cast_add, add_assoc] using congrArg (Nat.cast : ℕ → R) hnat
+    rw [hk0] at ha; rw [hk1] at hb; exact ha.trans hb.symm
+  rcases j with y | r | s
+  · simp only [i₀, i₁, i₂, i₃, distanceMatrix_apply, hC.dist_attachPendantPaths_inl_inl]
+    simpa only [Nat.cast_add] using congrArg (Nat.cast : ℕ → R) (hpair y)
+  · simp only [i₀, i₁, i₂, i₃, distanceMatrix_apply, hC.dist_attachPendantPaths_inl_inr_inl,
+      Nat.cast_add]
+    have h0 := congrArg (Nat.cast : ℕ → R) (hpair ⟨0, by omega⟩)
+    simp only [Nat.cast_add] at h0; linear_combination h0
   · exact Fin.elim0 s
 
 /-- Distance-matrix determinant of an even cycle `cycleGraph (2 * k)` (`k ≥ 2`) is `0` over
@@ -632,22 +786,18 @@ private lemma oddCycleDp_eq_sub (k : ℕ) (x y : Fin k ⊕ Fin k) :
         Nat.cast_sub (by omega : j₂.val ≤ k),
         show ((j₁.val : ℤ) - j₂.val).natAbs = j₁.val - j₂.val by omega, Nat.cast_sub h]; ring
 
-private lemma oddCycle_reduce_dp (k : ℕ) :
-    (((cycleGraph (2 * k + 1)).distanceMatrix ℚ).reindex
-      (oddCycleEquiv k).symm (oddCycleEquiv k).symm).det =
-      (Matrix.fromBlocks (0 : Matrix Unit Unit ℚ)
+private lemma oddCycle_reduce_dp_eq (k : ℕ) :
+    let P : Matrix (Unit ⊕ (Fin k ⊕ Fin k)) (Unit ⊕ (Fin k ⊕ Fin k)) ℚ :=
+      Matrix.fromBlocks 1 0 (Matrix.of fun _ _ ↦ -1) 1
+    P * (((cycleGraph (2 * k + 1)).distanceMatrix ℚ).reindex
+      (oddCycleEquiv k).symm (oddCycleEquiv k).symm) * Pᵀ =
+      Matrix.fromBlocks (0 : Matrix Unit Unit ℚ)
         (Matrix.of fun _ x ↦ oddCycleD1 k x) (Matrix.of fun x _ ↦ oddCycleD1 k x)
-        (oddCycleDp k)).det := by
-  let M : Matrix (Unit ⊕ (Fin k ⊕ Fin k)) (Unit ⊕ (Fin k ⊕ Fin k)) ℚ :=
-    ((cycleGraph (2 * k + 1)).distanceMatrix ℚ).reindex
-      (oddCycleEquiv k).symm (oddCycleEquiv k).symm
-  let P : Matrix (Unit ⊕ (Fin k ⊕ Fin k)) (Unit ⊕ (Fin k ⊕ Fin k)) ℚ :=
-    Matrix.fromBlocks 1 0 (Matrix.of fun _ _ ↦ -1) 1
-  have hP : P.det = 1 := by dsimp only [P]; simp
-  rw [show M.det = (P * M * Pᵀ).det by
-    rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose, hP, one_mul, mul_one]]
-  congr 1
-  have hM_blocks : M = Matrix.fromBlocks (0 : Matrix Unit Unit ℚ)
+        (oddCycleDp k) := by
+  intro P
+  let M := ((cycleGraph (2 * k + 1)).distanceMatrix ℚ).reindex
+    (oddCycleEquiv k).symm (oddCycleEquiv k).symm
+  have hM : M = Matrix.fromBlocks (0 : Matrix Unit Unit ℚ)
       (Matrix.of fun _ x ↦ oddCycleD1 k x) (Matrix.of fun x _ ↦ oddCycleD1 k x)
       (Matrix.of fun x y ↦ ((cycleGraph (2 * k + 1)).dist
         (oddCycleEquiv k (.inr x)) (oddCycleEquiv k (.inr y)) : ℚ)) := by
@@ -658,8 +808,8 @@ private lemma oddCycle_reduce_dp (k : ℕ) :
     · rfl
   have hPt : Pᵀ = Matrix.fromBlocks (1 : Matrix Unit Unit ℚ) (Matrix.of fun _ _ ↦ -1) 0 1 := by
     ext (_ | _) (_ | _) <;> simp [P, eq_comm, Matrix.one_apply]
-  dsimp only [P]
-  rw [hM_blocks, hPt, Matrix.fromBlocks_multiply]
+  change P * M * Pᵀ = _; dsimp only [P]
+  rw [hM, hPt, Matrix.fromBlocks_multiply]
   simp only [Matrix.zero_mul, Matrix.one_mul, zero_add]
   rw [Matrix.fromBlocks_multiply]
   simp only [Matrix.mul_zero, Matrix.mul_one, add_zero]
@@ -670,6 +820,14 @@ private lemma oddCycle_reduce_dp (k : ℕ) :
     simp only [Matrix.add_apply, Matrix.mul_apply, Fintype.univ_punit, Finset.sum_singleton,
       Matrix.of_apply, Matrix.zero_apply, neg_mul, one_mul]
     rw [oddCycleDp_eq_sub]; ring
+
+private lemma oddCycle_reduce_dp (k : ℕ) :
+    (((cycleGraph (2 * k + 1)).distanceMatrix ℚ).reindex
+      (oddCycleEquiv k).symm (oddCycleEquiv k).symm).det =
+      (Matrix.fromBlocks (0 : Matrix Unit Unit ℚ)
+        (Matrix.of fun _ x ↦ oddCycleD1 k x) (Matrix.of fun x _ ↦ oddCycleD1 k x)
+        (oddCycleDp k)).det := by
+  rw [← oddCycle_reduce_dp_eq k, det_congr_of_det_eq_one (by simp)]
 
 private noncomputable def oddCycleS (k : ℕ) : Matrix (Fin k) (Fin k) ℚ :=
   Matrix.of fun i m ↦ if m.val ≤ i.val then 1 else 0
@@ -975,13 +1133,12 @@ private lemma det_oddCycle_core_rat (k : ℕ) :
         | .inl m => .inr (.inl m) | .inr (.inl ()) => .inl () | .inr (.inr j) => .inr (.inr j)
         left_inv := by rintro (_ | m | j) <;> rfl
         right_inv := by rintro (m | _ | j) <;> rfl }
-    rw [← Matrix.det_reindex_self e]
     let R_blk : Matrix (Fin k) (Unit ⊕ Fin k) ℚ :=
       Matrix.of fun m x ↦ match x with | .inl _ => 1 | .inr j => oddCycleB k m j
     let T_blk : Matrix (Unit ⊕ Fin k) (Unit ⊕ Fin k) ℚ :=
       Matrix.fromBlocks (0 : Matrix Unit Unit ℚ) (Matrix.of fun _ _ ↦ 1)
         (Matrix.of fun _ _ ↦ 1) ((-2 : ℚ) • 1)
-    rw [show (Matrix.fromBlocks (0 : Matrix Unit Unit ℚ)
+    rw [← Matrix.det_reindex_self e, show (Matrix.fromBlocks (0 : Matrix Unit Unit ℚ)
         (Matrix.of fun _ (_ : Fin k ⊕ Fin k) ↦ (1 : ℚ))
         (Matrix.of fun (_ : Fin k ⊕ Fin k) _ ↦ (1 : ℚ))
         (Matrix.fromBlocks ((-2 : ℚ) • (1 : Matrix (Fin k) (Fin k) ℚ)) (oddCycleB k)
@@ -999,8 +1156,7 @@ private lemma det_oddCycle_core_rat (k : ℕ) :
         Matrix.fromBlocks ((-2 : ℚ) • 1) R_blk 0 M_schur by
       dsimp only [L₁]; rw [Matrix.fromBlocks_multiply]
       simp only [Matrix.one_mul, Matrix.zero_mul, add_zero]
-      congr 1
-      · simp [smul_smul]
+      congr 1; · simp [smul_smul]
       · have hC_eq := oddCycle_schur_C k
         ext (_ | j₁) (_ | j₂)
         · simp [T_blk, R_blk, M_schur, Matrix.mul_apply]; ring
@@ -1017,7 +1173,6 @@ private lemma det_oddCycle_core_rat (k : ℕ) :
     rw [Matrix.det_mul, show L₁.det = 1 by dsimp only [L₁]; simp, one_mul,
       Matrix.det_fromBlocks_zero₂₁, Matrix.det_smul, Matrix.det_one, mul_one,
       Fintype.card_fin] at hdet₁
-    rw [hdet₁]
     let w : Fin k → ℚ := fun j ↦ -((j.val + 1 : ℕ) : ℚ) / (2 * k + 1)
     let V : Matrix (Unit ⊕ Fin k) (Unit ⊕ Fin k) ℚ :=
       Matrix.fromBlocks (1 : Matrix Unit Unit ℚ) 0 (Matrix.of fun j _ ↦ -w j) 1
@@ -1027,17 +1182,14 @@ private lemma det_oddCycle_core_rat (k : ℕ) :
       dsimp only [M_schur, V]; rw [Matrix.fromBlocks_multiply]
       simp only [Matrix.mul_one, Matrix.mul_zero, zero_add]
       congr 1
-      · ext _ _
-        simp only [Matrix.add_apply, Matrix.mul_apply, Matrix.of_apply]
+      · ext _ _; simp only [Matrix.add_apply, Matrix.mul_apply, Matrix.of_apply]
         have hdot : (∑ j : Fin k, fvec j * -w j) = (k : ℚ) / (2 * (2 * k + 1)) := by
           rw [Finset.sum_eq_single ⟨k - 1, by omega⟩]
           · simp [fvec, w, Nat.sub_add_cancel hk, Nat.cast_sub hk]; field_simp; ring
           · intro j _ hj; have := Fin.ext_iff.ne.mp hj; dsimp at this
             simp [fvec, show j.val + 1 ≠ k by omega]
           · intro hm; exact (hm (Finset.mem_univ _)).elim
-        rw [hdot]
-        have hne0 : (2 * (k : ℚ) + 1) ≠ 0 := by positivity
-        field_simp [hne0]; ring
+        rw [hdot]; field_simp [show (2 * (k : ℚ) + 1) ≠ 0 by positivity]; ring
       · ext j _
         simpa [Matrix.mulVec, dotProduct, Matrix.mul_apply, fvec, w, add_comm, sub_eq_add_neg]
           using sub_eq_zero.mpr (congrFun (oddCycleCk_mulVec_w hk) j).symm)
@@ -1045,7 +1197,7 @@ private lemma det_oddCycle_core_rat (k : ℕ) :
       Matrix.det_fromBlocks_zero₂₁,
       Matrix.det_unique (Matrix.of fun (_ _ : Unit) ↦ (k : ℚ) * (k + 1) / (2 * k + 1)),
       Matrix.of_apply, det_oddCycleCk k] at hdet₂
-    rw [hdet₂, show (-2 : ℚ) = (-1 : ℚ) * 2 by ring, mul_pow]
+    rw [hdet₁, hdet₂, show (-2 : ℚ) = (-1 : ℚ) * 2 by ring, mul_pow]
     have h2 : (2 : ℚ) ^ k ≠ 0 := pow_ne_zero k (by norm_num)
     have h2k : (2 * (k : ℚ) + 1) ≠ 0 := by positivity
     push_cast; field_simp [h2, h2k]; ring_nf; rw [mul_comm k 2, pow_mul]; norm_num
@@ -1056,47 +1208,22 @@ private lemma oddCycle_det_rat (k : ℕ) :
   have hcongr := oddCycle_diagS_congr k
   let T_S : Matrix (Fin k ⊕ Fin k) (Fin k ⊕ Fin k) ℚ :=
     Matrix.fromBlocks (oddCycleS k) 0 0 (oddCycleSRev k)
-  let A : Matrix (Fin k ⊕ Fin k) (Fin k ⊕ Fin k) ℚ :=
-    Matrix.fromBlocks ((-2 : ℚ) • 1) (oddCycleB k) (oddCycleB k)ᵀ ((-2 : ℚ) • 1)
-  have hTS_det : T_S.det = 1 := by
+  have hTS : T_S.det = 1 := by
     dsimp only [T_S]; rw [Matrix.det_fromBlocks_zero₁₂, oddCycleS_det, oddCycleSRev_det, mul_one]
   have hcore := det_oddCycle_core_rat k
-  refine ⟨?_, ?_⟩
-  · rw [← hcongr.1, Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose, hTS_det, one_mul, mul_one]
-    exact hcore.1
-  · rw [← Matrix.det_reindex_self (oddCycleEquiv k).symm, oddCycle_reduce_dp k]
-    let Q : Matrix (Unit ⊕ (Fin k ⊕ Fin k)) (Unit ⊕ (Fin k ⊕ Fin k)) ℚ :=
-      Matrix.fromBlocks (1 : Matrix Unit Unit ℚ) 0 0 T_S
-    have hQ_det : Q.det = 1 := by
-      dsimp only [Q]; rw [Matrix.det_fromBlocks_zero₁₂, Matrix.det_one, hTS_det, mul_one]
-    have hQmul : Q * Matrix.fromBlocks (0 : Matrix Unit Unit ℚ)
-        (Matrix.of fun _ (_ : Fin k ⊕ Fin k) ↦ (1 : ℚ))
-        (Matrix.of fun (_ : Fin k ⊕ Fin k) _ ↦ (1 : ℚ)) A * Qᵀ =
-        Matrix.fromBlocks (0 : Matrix Unit Unit ℚ)
-          (Matrix.of fun _ x ↦ oddCycleD1 k x)
-          (Matrix.of fun x _ ↦ oddCycleD1 k x) (oddCycleDp k) := by
-      rw [show Qᵀ = Matrix.fromBlocks (1 : Matrix Unit Unit ℚ) 0 0 T_Sᵀ by
-        ext (_ | _) (_ | _) <;> rfl]
-      dsimp only [Q]; rw [Matrix.fromBlocks_multiply]
-      simp only [Matrix.zero_mul, Matrix.mul_zero, Matrix.one_mul, add_zero, zero_add]
-      rw [Matrix.fromBlocks_multiply]
-      simp only [Matrix.mul_zero, Matrix.mul_one, add_zero, zero_add]
-      congr 1
-      · ext _ x; simpa [Matrix.mul_apply, Matrix.mulVec, dotProduct] using congrFun hcongr.2 x
-      · ext x _; simpa [Matrix.mul_apply, Matrix.mulVec, dotProduct] using congrFun hcongr.2 x
-      · exact hcongr.1
-    rw [← hQmul, Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose, hQ_det, one_mul, mul_one]
-    exact hcore.2
+  refine ⟨by rw [← hcongr.1, det_congr_of_det_eq_one hTS]; exact hcore.1, ?_⟩
+  rw [← Matrix.det_reindex_self (oddCycleEquiv k).symm, oddCycle_reduce_dp k, ← hcore.2]
+  symm; rw [det_fromBlocks_congr_diag _ _ _ hTS, hcongr.1]; congr 2
+  · ext _ x; simpa [Matrix.mul_apply, Matrix.mulVec, dotProduct] using congrFun hcongr.2 x
+  · ext x _; simpa [Matrix.mul_apply, Matrix.mulVec, dotProduct] using congrFun hcongr.2 x
 
 private lemma det_distanceMatrix_cast {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     (c : ℤ) (h : (G.distanceMatrix ℚ).det = (c : ℚ)) (R : Type*) [CommRing R] :
     (G.distanceMatrix R).det = (c : R) := by
-  have hZ : (G.distanceMatrix ℤ).det = c := by
-    apply Int.cast_injective (α := ℚ)
+  have hZ : (G.distanceMatrix ℤ).det = c := Int.cast_injective (α := ℚ) <| by
     have hd := (Int.castRingHom ℚ).map_det (G.distanceMatrix ℤ)
-    rw [show (Int.castRingHom ℚ).mapMatrix (G.distanceMatrix ℤ) = G.distanceMatrix ℚ by
+    rwa [show (Int.castRingHom ℚ).mapMatrix (G.distanceMatrix ℤ) = G.distanceMatrix ℚ by
       ext i j; simp [RingHom.mapMatrix_apply, Matrix.map_apply, distanceMatrix_apply], h] at hd
-    exact hd
   have hdR := (Int.castRingHom R).map_det (G.distanceMatrix ℤ)
   rw [show (Int.castRingHom R).mapMatrix (G.distanceMatrix ℤ) = G.distanceMatrix R by
     ext i j; simp [RingHom.mapMatrix_apply, Matrix.map_apply, distanceMatrix_apply], hZ] at hdR
@@ -1123,102 +1250,28 @@ theorem det_distanceMatrix_cycleGraph_attachPendantPaths_odd_succ (k n : ℕ) (R
     exact det_distanceMatrix_cycleGraph_attachPendantPaths_odd_zero k R
   have hx1_rat : (((cycleGraph (2 * k + 1)).attachPendantPaths 0 1 0).distanceMatrix ℚ).det =
       -(2 * (k : ℚ) * (k + 1) + (2 * k + 1)) := by
-    rw [det_distanceMatrix_attachPendantPaths_one_eq hC 0 ℚ]
-    let e : Fin 2 ⊕ ((Fin k ⊕ Fin k) ⊕ Empty) ≃ Unit ⊕ Fin (2 * k + 1) :=
-      { toFun
-        | .inl i => if i.val = 0 then .inr (oddCycleEquiv k (.inl ())) else .inl ()
-        | .inr (.inl x) => .inr (oddCycleEquiv k (.inr x)) | .inr (.inr y) => Empty.elim y
-        invFun
-        | .inl () => .inl 1
-        | .inr v => match (oddCycleEquiv k).symm v with
-          | .inl () => .inl 0 | .inr x => .inr (.inl x)
-        left_inv := by rintro (i | (x | y)) <;> [fin_cases i <;> simp; simp; exact Empty.elim y]
-        right_inv := by
-          rintro (_ | v)
-          · rfl
-          · have hv := (oddCycleEquiv k).apply_symm_apply v
-            rw [← hv]; cases (oddCycleEquiv k).symm v <;> simp }
-    rw [← Matrix.det_reindex_self e.symm]
-    let M : Matrix (Fin 2 ⊕ ((Fin k ⊕ Fin k) ⊕ Empty))
-        (Fin 2 ⊕ ((Fin k ⊕ Fin k) ⊕ Empty)) ℚ :=
-      (Matrix.fromBlocks (Matrix.of fun (_ _ : Unit) ↦ (-2 : ℚ))
-        (Matrix.of fun (_ : Unit) (_ : Fin (2 * k + 1)) ↦ 1)
-        (Matrix.of fun (_ : Fin (2 * k + 1)) (_ : Unit) ↦ 1)
-        ((cycleGraph (2 * k + 1)).distanceMatrix ℚ)).reindex e.symm e.symm
-    let K : Matrix ((Fin k ⊕ Fin k) ⊕ Empty) (Fin 2) ℚ :=
-      Matrix.of fun _ i ↦ if i = 0 then -1 else 0
-    let P : Matrix (Fin 2 ⊕ ((Fin k ⊕ Fin k) ⊕ Empty))
-        (Fin 2 ⊕ ((Fin k ⊕ Fin k) ⊕ Empty)) ℚ := Matrix.fromBlocks 1 0 K 1
-    have hP : P.det = 1 := by dsimp only [P]; simp
-    have hPM : P * M * Pᵀ = Matrix.fromBlocks
-        (Matrix.of fun i j : Fin 2 ↦ if i = j then (if i = 0 then (0 : ℚ) else -2) else 1)
-        (Matrix.of fun i x ↦ if i = 0 then Sum.elim (oddCycleD1 k) Empty.elim x else 0)
-        (Matrix.of fun x j ↦ if j = 0 then Sum.elim (oddCycleD1 k) Empty.elim x else 0)
-        (Matrix.fromBlocks (oddCycleDp k) 0 0 (0 : Matrix Empty Empty ℚ)) := by
-      have hM_eq : M = Matrix.fromBlocks
-          (Matrix.of fun i j : Fin 2 ↦ if i = j then (if i = 0 then (0 : ℚ) else -2) else 1)
-          (Matrix.of fun i x ↦ match x with
-            | .inl y => if i = 0 then oddCycleD1 k y else 1 | .inr z => Empty.elim z)
-          (Matrix.of fun x j ↦ match x with
-            | .inl y => if j = 0 then oddCycleD1 k y else 1 | .inr z => Empty.elim z)
-          (Matrix.fromBlocks
-            (Matrix.of fun x y ↦ ((cycleGraph (2 * k + 1)).dist
-              (oddCycleEquiv k (.inr x)) (oddCycleEquiv k (.inr y)) : ℚ))
-            0 0 (0 : Matrix Empty Empty ℚ)) := by
-        ext (i₁ | (x₁ | y₁)) (i₂ | (x₂ | y₂))
-        all_goals try exact Empty.elim y₁
-        all_goals try exact Empty.elim y₂
-        · fin_cases i₁ <;> fin_cases i₂ <;> simp [M, e, oddCycleEquiv]
-        · rcases i₁ with ⟨_ | _ | i₁, hi₁⟩
-          · simp only [M, Matrix.reindex_apply, Matrix.submatrix_apply, Equiv.symm_symm, e,
-              Equiv.coe_fn_mk, Matrix.fromBlocks_apply₁₂, Matrix.fromBlocks_apply₂₂,
-              Matrix.of_apply, distanceMatrix_apply, ↓reduceIte]
-            exact dist_oddCycleEquiv_zero k x₂
-          · simp [M, e]
-          · omega
-        · rcases i₂ with ⟨_ | _ | i₂, hi₂⟩
-          · simp only [M, Matrix.reindex_apply, Matrix.submatrix_apply, Equiv.symm_symm, e,
-              Equiv.coe_fn_mk, Matrix.fromBlocks_apply₂₁, Matrix.fromBlocks_apply₂₂,
-              Matrix.of_apply, distanceMatrix_apply, ↓reduceIte]
-            rw [SimpleGraph.dist_comm]; exact dist_oddCycleEquiv_zero k x₁
-          · simp [M, e]
-          · omega
-        · rfl
-      dsimp only [P]
-      rw [hM_eq, show Pᵀ = Matrix.fromBlocks (1 : Matrix (Fin 2) (Fin 2) ℚ) Kᵀ 0 1 by
-        ext (i | _) (j | _) <;> simp [P, eq_comm, Matrix.one_apply], Matrix.fromBlocks_multiply]
-      simp only [Matrix.zero_mul, Matrix.one_mul]
-      rw [Matrix.fromBlocks_multiply]
-      simp only [Matrix.mul_zero, Matrix.mul_one, add_zero]
-      congr 1
-      · ext i (x | z)
-        · rcases i with ⟨_ | _ | i, hi⟩ <;> simp [Matrix.mul_apply, K]
-        · exact Empty.elim z
-      · ext (x | z) j
-        · rcases j with ⟨_ | _ | j, hj⟩ <;> simp [Matrix.mul_apply, K]
-        · exact Empty.elim z
-      · ext (x₁ | z₁) (x₂ | z₂)
-        all_goals try exact Empty.elim z₁
-        all_goals try exact Empty.elim z₂
-        simp [Matrix.mul_apply, K, Fin.sum_univ_two, oddCycleDp_eq_sub]; ring
-    change M.det = _
-    rw [show M.det = (P * M * Pᵀ).det by
-      rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose, hP, one_mul, mul_one],
-      hPM, det_fromBlocks_wedge_pendant]
-    have hempty : (0 : Matrix Empty Empty ℚ).det = 1 := Matrix.det_isEmpty
-    have hW0 : (Matrix.fromBlocks (0 : Matrix Unit Unit ℚ)
-        (Matrix.of fun _ x ↦ Sum.elim (oddCycleD1 k) Empty.elim x)
-        (Matrix.of fun x _ ↦ Sum.elim (oddCycleD1 k) Empty.elim x)
-        (Matrix.fromBlocks (oddCycleDp k) 0 0 (0 : Matrix Empty Empty ℚ))).det =
-        (k : ℚ) * (k + 1) := by
-      rw [det_fromBlocks_wedge_zero, hempty, mul_one,
-        Matrix.det_eq_zero_of_row_eq_zero (.inl () : Unit ⊕ Empty) (fun j ↦ by
-          rcases j with _ | y
-          · simp
-          · exact y.elim),
-        zero_mul, add_zero, ← oddCycle_reduce_dp k, Matrix.det_reindex_self]
-      exact (oddCycle_det_rat k).2
-    rw [hW0, (oddCycle_det_rat k).1, hempty, mul_one]; ring
+    rw [det_distanceMatrix_attachPendantPaths_one_eq hC 0 ℚ,
+      ← Matrix.det_reindex_self (Equiv.sumCongr (Equiv.refl Unit) (oddCycleEquiv k).symm),
+      show (Matrix.fromBlocks (Matrix.of fun (_ _ : Unit) ↦ (-2 : ℚ))
+          (Matrix.of fun _ _ ↦ 1) (Matrix.of fun _ _ ↦ 1)
+          ((cycleGraph (2 * k + 1)).distanceMatrix ℚ)).reindex
+          (Equiv.sumCongr (Equiv.refl Unit) (oddCycleEquiv k).symm)
+          (Equiv.sumCongr (Equiv.refl Unit) (oddCycleEquiv k).symm) =
+          Matrix.fromBlocks (Matrix.of fun (_ _ : Unit) ↦ (-2 : ℚ))
+            (Matrix.of fun _ _ ↦ 1) (Matrix.of fun _ _ ↦ 1)
+            (((cycleGraph (2 * k + 1)).distanceMatrix ℚ).reindex
+              (oddCycleEquiv k).symm (oddCycleEquiv k).symm) by ext (_ | _) (_ | _) <;> rfl]
+    let P : Matrix (Unit ⊕ (Fin k ⊕ Fin k)) (Unit ⊕ (Fin k ⊕ Fin k)) ℚ :=
+      Matrix.fromBlocks 1 0 (Matrix.of fun _ _ ↦ -1) 1
+    have hP1 : P * (Matrix.of fun (_ : Unit ⊕ (Fin k ⊕ Fin k)) (_ : Unit) ↦ (1 : ℚ)) =
+        Matrix.of fun x (_ : Unit) ↦ Sum.elim (fun _ ↦ (1 : ℚ)) (fun _ ↦ 0) x := by
+      ext (_ | (a | b)) _ <;> simp [P, Matrix.mul_apply, Matrix.one_apply]
+    have h1Pt : (Matrix.of fun (_ : Unit) (_ : Unit ⊕ (Fin k ⊕ Fin k)) ↦ (1 : ℚ)) * Pᵀ =
+        Matrix.of fun (_ : Unit) x ↦ Sum.elim (fun _ ↦ (1 : ℚ)) (fun _ ↦ 0) x := by
+      have ht := congrArg Matrix.transpose hP1; rw [Matrix.transpose_mul] at ht; exact ht
+    rw [det_fromBlocks_congr_diag (P := P) _ _ _ (by dsimp only [P]; simp), hP1, h1Pt,
+      oddCycle_reduce_dp_eq k, det_fromBlocks_border_two, ← oddCycle_reduce_dp k,
+      Matrix.det_reindex_self, (oddCycle_det_rat k).2, (oddCycle_det_rat k).1]; ring
   have hx1 : (((cycleGraph (2 * k + 1)).attachPendantPaths 0 1 0).distanceMatrix R).det =
       -(2 * (k : R) * (k + 1) + (2 * k + 1)) := by
     simpa using det_distanceMatrix_cast ((cycleGraph (2 * k + 1)).attachPendantPaths 0 1 0)
@@ -1227,8 +1280,7 @@ theorem det_distanceMatrix_cycleGraph_attachPendantPaths_odd_succ (k n : ℕ) (R
       -(2 * (k : R) * (k + 1) + 2 * (2 * k + 1)) * (-2 : R) := by
     rw [det_distanceMatrix_attachPendantPaths_add_two hC 0 0 R, hx1, hx0]; ring
   induction n using Nat.twoStepInduction with
-  | zero => simpa using hx1
-  | one => simpa using hx2
+  | zero => simpa using hx1 | one => simpa using hx2
   | more j ih0 ih1 =>
     rw [show j + 2 + 1 = (j + 1) + 1 + 1 by rfl,
       det_distanceMatrix_attachPendantPaths_add_two hC 0 (j + 1) R, ih1, ih0, pow_succ, pow_succ]
@@ -1259,14 +1311,10 @@ private lemma IsUnicyclic.exists_cycleGraph_embedding {V : Type*} [Fintype V]
     {m : ℕ} (hm : γ.length = m) :
     Nonempty (cycleGraph m ↪g G) := by
   classical
-  subst hm
-  obtain ⟨u, c, hc, rfl⟩ := γ.exists_ofWalk_eq
-  rw [SimpleCycle.length_ofWalk]
-  have hlen3 : 3 ≤ c.length := hc.three_le_length
-  have : NeZero c.length := ⟨by omega⟩
+  subst hm; obtain ⟨u, c, hc, rfl⟩ := γ.exists_ofWalk_eq; rw [SimpleCycle.length_ofWalk]
+  have hlen3 : 3 ≤ c.length := hc.three_le_length; have : NeZero c.length := ⟨by omega⟩
   let f : Fin c.length → V := fun i ↦ c.getVert i.val
-  have hinj : Function.Injective f := fun i j hij ↦
-    Fin.ext (hc.getVert_injOn' (Nat.le_sub_one_of_lt i.isLt) (Nat.le_sub_one_of_lt j.isLt) hij)
+  have hinj : Function.Injective f := fun i j hij ↦ Fin.ext (hc.getVert_injOn' i.isLt j.isLt hij)
   have h1val : (1 : Fin c.length).val = 1 := by
     rw [Fin.val_one']; exact Nat.mod_eq_of_lt (by omega)
   have hadj_succ : ∀ i : Fin c.length, G.Adj (f i) (f (i + 1)) := fun i ↦ by
@@ -1295,7 +1343,7 @@ private lemma IsUnicyclic.exists_cycleGraph_embedding {V : Type*} [Fintype V]
     Walk.mapLe_toDeleteEdges_eq _ _
   have hp_del_len : p_del.length = c.length - 1 := by
     rw [← Walk.length_map (Hom.ofLE (G.deleteEdges_le _)) p_del, hp_map']; exact hlen_drop
-  have hp_del_getVert : ∀ k : ℕ, k < c.length → p_del.getVert k = c.getVert k := fun k hk ↦ by
+  have hp_del_getVert : ∀ k < c.length, p_del.getVert k = c.getVert k := fun k hk ↦ by
     have hmap : (p_del.map (Hom.ofLE (G.deleteEdges_le _))).getVert k = p_del.getVert k :=
       Walk.getVert_map (Hom.ofLE _) p_del k
     rw [← hmap, hp_map', Walk.getVert_dropLast hk]
@@ -1308,10 +1356,9 @@ private lemma IsUnicyclic.exists_cycleGraph_embedding {V : Type*} [Fintype V]
     · have hj_eq : j + 1 = 0 := by
         ext; rw [Fin.val_add, h1val, hwrap.2, Nat.sub_add_cancel (by omega : 1 ≤ c.length),
           Nat.mod_self]; rfl
-      have hi_eq : i = 0 := Fin.ext hwrap.1; rw [hi_eq, ← hj_eq]
+      rw [show i = 0 from Fin.ext hwrap.1, ← hj_eq]
       exact (TauCeti.cycleGraph_adj_add_one hlen3 j).symm
-    · have hne_edge : s(f i, f j) ≠ s(c.penultimate, u) := by
-        intro heq
+    · have hne_edge : s(f i, f j) ≠ s(c.penultimate, u) := fun heq ↦ by
         have hf0 : f 0 = u := c.getVert_zero
         have hfl : f ⟨c.length - 1, by omega⟩ = c.penultimate := hpen_eq.symm
         rcases Sym2.eq_iff.mp heq with ⟨h1, h2⟩ | ⟨h1, h2⟩
@@ -1328,16 +1375,14 @@ private lemma IsUnicyclic.exists_cycleGraph_embedding {V : Type*} [Fintype V]
       rw [show j = i + 1 by ext; rw [Fin.val_add, h1val, Nat.mod_eq_of_lt (by omega)]; omega]
       exact TauCeti.cycleGraph_adj_add_one hlen3 i
   · rcases TauCeti.eq_add_one_or_eq_add_one_of_cycleGraph_adj hab with rfl | rfl
-    · exact hadj_succ i
-    · exact (hadj_succ j).symm
+    exacts [hadj_succ i, (hadj_succ j).symm]
 
 private lemma card_edgeFinset_cycleGraph' {m : ℕ} (hm : 3 ≤ m) :
     (cycleGraph m).edgeFinset.card = m := by
   obtain ⟨r, rfl⟩ : ∃ r, m = r + 3 := ⟨m - 3, by omega⟩
   have hsum := (cycleGraph (r + 3)).sum_degrees_eq_twice_card_edges
-  have hdeg : ∀ v : Fin (r + 3), (cycleGraph (r + 3)).degree v = 2 := fun _ ↦
-    cycleGraph_degree_three_le
-  simp only [hdeg, Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul] at hsum; omega
+  simp only [cycleGraph_degree_three_le, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+    smul_eq_mul] at hsum; omega
 
 /-- **Bapat–Kirkland–Neumann vanishing theorem**: any unicyclic graph whose unique simple cycle has
 even length has `det D(G) = 0` over every commutative ring `R`. -/
@@ -1398,17 +1443,13 @@ theorem not_det_distanceMatrix_attachPendantPaths_indep_disconnected :
     ((G.attachPendantPaths (.inl 0) 1 0).distanceMatrix ℤ).det ≠
       ((G.attachPendantPaths (.inr 0) 1 0).distanceMatrix ℤ).det := by
   intro G
-  let G₁ := G.attachPendantPaths (.inl 0) 1 0
-  let G₂ := G.attachPendantPaths (.inr 0) 1 0
+  let G₁ := G.attachPendantPaths (.inl 0) 1 0; let G₂ := G.attachPendantPaths (.inr 0) 1 0
   have hdet2 : (G₂.distanceMatrix ℤ).det = 0 := by
     refine Matrix.det_eq_zero_of_row_eq_zero (.inl (.inl 0)) fun y ↦ ?_
     simp only [distanceMatrix_apply, Nat.cast_eq_zero, dist_eq_zero_iff_eq_or_not_reachable]
     by_cases hy : y = .inl (.inl 0)
     · exact .inl hy.symm
-    · refine .inr fun ⟨p⟩ ↦ hy ?_
-      cases p with
-      | nil => rfl
-      | @cons _ z _ hadj _ =>
+    · refine .inr fun ⟨p⟩ ↦ hy ?_; cases p with | nil => rfl | @cons _ z _ hadj _ =>
         rcases z with (a | b) | i | j <;>
           first | exact Fin.elim0 j | simp [G₂, G, attachPendantPaths_adj_inl_inr_inl] at hadj
   let e : Fin 2 ⊕ Fin 2 ≃ (Fin 1 ⊕ Fin 2) ⊕ Fin 1 ⊕ Fin 0 :=
@@ -1420,12 +1461,9 @@ theorem not_det_distanceMatrix_attachPendantPaths_indep_disconnected :
       | .inr (.inl _) => .inl 1 | .inr (.inr j) => Fin.elim0 j
       left_inv := by rintro (i | j) <;> [fin_cases i <;> rfl; fin_cases j <;> rfl]
       right_inv := by
-        rintro ((i | j) | ⟨k, hk⟩ | l)
-        · fin_cases i; rfl
-        · fin_cases j <;> rfl
-        · obtain rfl : k = 0 := by omega
-          rfl
-        · exact Fin.elim0 l }
+        rintro ((i | j) | k | l)
+        all_goals first
+          | exact Fin.elim0 l | (fin_cases i; rfl) | (fin_cases j <;> rfl) | (fin_cases k; rfl) }
   let P : (Fin 1 ⊕ Fin 2) ⊕ Fin 1 ⊕ Fin 0 → Prop
     | .inl (.inl _) => True | .inr _ => True | .inl (.inr _) => False
   have hP_adj : ∀ a b, G₁.Adj a b → (P a ↔ P b) := by
@@ -1439,23 +1477,20 @@ theorem not_det_distanceMatrix_attachPendantPaths_indep_disconnected :
       Matrix.fromBlocks (Matrix.of fun i j : Fin 2 ↦ if i = j then (0 : ℤ) else 1) 0 0
         (Matrix.of fun i j : Fin 2 ↦ if i = j then (0 : ℤ) else 1) := by
     ext (i₁ | j₁) (i₂ | j₂)
-    · by_cases hij : i₁ = i₂
-      · subst hij; simp
+    · by_cases hij : i₁ = i₂; · subst hij; simp
       · have hadj : G₁.Adj (e (.inl i₁)) (e (.inl i₂)) := by
           fin_cases i₁ <;> fin_cases i₂ <;> simp [G₁, G, e] at hij ⊢
         simp [hij, G₁.dist_eq_one_iff_adj.mpr hadj]
     · simp [edist_eq_top_of_not_reachable (hreach_inl (x := i₁) (y := j₂)), dist]
     · simp [edist_eq_top_of_not_reachable (fun h ↦ hreach_inl h.symm :
         ¬ G₁.Reachable (e (.inr j₁)) (e (.inl i₂))), dist]
-    · by_cases hij : j₁ = j₂
-      · subst hij; simp
+    · by_cases hij : j₁ = j₂; · subst hij; simp
       · have hadj : G₁.Adj (e (.inr j₁)) (e (.inr j₂)) := by
           fin_cases j₁ <;> fin_cases j₂ <;> simp [G₁, G, e] at hij ⊢
         simp [hij, G₁.dist_eq_one_iff_adj.mpr hadj]
   rw [show (G₁.distanceMatrix ℤ).det = 1 by
     rw [← Matrix.det_reindex_self e.symm, hM1, Matrix.det_fromBlocks_zero₁₂, Matrix.det_fin_two]
-    norm_num, hdet2]
-  decide
+    norm_num, hdet2]; decide
 
 end UnicyclicAndWitnesses
 

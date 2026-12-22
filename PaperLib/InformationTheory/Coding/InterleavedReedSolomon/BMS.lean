@@ -11,7 +11,11 @@ public import Mathlib.Probability.Distributions.Uniform
 import PaperLib.InformationTheory.Coding.InterleavedReedSolomon.BKY
 import PaperLib.InformationTheory.Coding.SpherePacking
 import Mathlib.RingTheory.Polynomial.DegreeLT
-import TauCeti.Probability.Distributions.Uniform.Finite
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Hoeffding
+import TauCeti.Probability.Distributions.Uniform.Finite.Inclusion
+import TauCeti.Probability.Distributions.Uniform.Finite.Moments
+import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 
 /-!
 # Brown–Minder–Shokrollahi Reduction, Exponential Bound, and Concrete Witnesses
@@ -60,6 +64,9 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   Press, Cambridge, 2003, ISBN 978-0-521-78280-7.
 * F. J. MacWilliams and N. J. A. Sloane, *The Theory of Error-Correcting Codes*, North-Holland
   Mathematical Library 16, North-Holland, Amsterdam, 1977, ISBN 0-444-85193-3.
+* E. Guerrini, R. Lebreton, I. Zappatore, *Polynomial Linear System Solving with Errors by
+  Simultaneous Polynomial Reconstruction of Interleaved Reed-Solomon Codes*, arXiv:1907.04401
+  (2019) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -87,20 +94,21 @@ size `(r * s) × E.card`, whose `((i, a), j)` entry is `H_{a, j} * yE i j` where
 `H = grsVandermonde α (grsNodalUnit hα) s` is the canonical GRS parity-check matrix. -/
 @[expose] def bmsSyndromeMatrix (α : ι → F) (hα : Function.Injective α) (s : ℕ) (E : Finset ι)
     {r : ℕ} (yE : Fin r → E → F) : Matrix (Fin r × Fin s) E F :=
-  Matrix.of fun (i, a) j ↦ (grsVandermonde α (grsNodalUnit hα) s a j.1 : F) * yE i j
+  Matrix.of fun (i, a) j ↦ (grsVandermonde α (grsNodalUnit hα) s a j.val : F) * yE i j
 
 /-- Defining matrix equation for `bmsSyndromeMatrix`. -/
 theorem bmsSyndromeMatrix_def (α : ι → F) (hα : Function.Injective α) (s : ℕ) (E : Finset ι)
     {r : ℕ} (yE : Fin r → E → F) :
     bmsSyndromeMatrix α hα s E yE =
-      Matrix.of fun (i, a) j ↦ (grsVandermonde α (grsNodalUnit hα) s a j.1 : F) * yE i j := rfl
+      Matrix.of fun (i, a) j ↦
+        (grsVandermonde α (grsNodalUnit hα) s a j.val : F) * yE i j := rfl
 
 /-- Entry formula for `bmsSyndromeMatrix`. -/
 @[simp, grind =]
 theorem bmsSyndromeMatrix_apply (α : ι → F) (hα : Function.Injective α) (s : ℕ) (E : Finset ι)
     {r : ℕ} (yE : Fin r → E → F) (i : Fin r) (a : Fin s) (j : E) :
     bmsSyndromeMatrix α hα s E yE (i, a) j =
-      (grsVandermonde α (grsNodalUnit hα) s a j.1 : F) * yE i j := rfl
+      (grsVandermonde α (grsNodalUnit hα) s a j.val : F) * yE i j := rfl
 
 private lemma isParityCheckMatrix_grsVandermonde_nodalUnit {α : ι → F}
     (hα : Function.Injective α) {k : ℕ} (hk : k ≤ Fintype.card ι) :
@@ -116,13 +124,13 @@ private def bmsShiftEquiv {r k e : ℕ} {f : Fin r → F[X]}
     ((Fin r → Polynomial.degreeLT F (k + e)) × Polynomial.degreeLT F (e + 1)) ≃ₗ[F]
       ((Fin r → Polynomial.degreeLT F (k + e)) × Polynomial.degreeLT F (e + 1)) where
   toFun p :=
-    (fun i ↦ ⟨(p.1 i).1 - p.2.1 * f i,
-      (Polynomial.degreeLT F (k + e)).sub_mem (p.1 i).2
-        (sprMul_mem_degreeLT_add p.2.2 (hf i))⟩, p.2)
+    (fun i ↦ ⟨(p.1 i).val - p.2.val * f i,
+      (Polynomial.degreeLT F (k + e)).sub_mem (p.1 i).property
+        (sprMul_mem_degreeLT_add p.2.property (hf i))⟩, p.2)
   invFun p :=
-    (fun i ↦ ⟨(p.1 i).1 + p.2.1 * f i,
-      (Polynomial.degreeLT F (k + e)).add_mem (p.1 i).2
-        (sprMul_mem_degreeLT_add p.2.2 (hf i))⟩, p.2)
+    (fun i ↦ ⟨(p.1 i).val + p.2.val * f i,
+      (Polynomial.degreeLT F (k + e)).add_mem (p.1 i).property
+        (sprMul_mem_degreeLT_add p.2.property (hf i))⟩, p.2)
   left_inv _ := Prod.ext (funext fun _ ↦ Subtype.ext (by simp)) rfl
   right_inv _ := Prod.ext (funext fun _ ↦ Subtype.ext (by simp)) rfl
   map_add' _ _ := Prod.ext
@@ -137,7 +145,7 @@ private lemma bmsShiftEquiv_map_sprKeyEquationPolyKer [DecidableEq ι] (α : ι 
     (sprKeyEquationPolyKer α r k E.card (sprSpliceY α E f yE)).map
         (bmsShiftEquiv hf).toLinearMap =
       sprKeyEquationPolyKer α r k E.card
-        (sprSpliceY α E 0 (fun i j ↦ yE i j - (f i).eval (α j.1))) := by
+        (sprSpliceY α E 0 (fun i j ↦ yE i j - (f i).eval (α j.val))) := by
   ext ⟨m', Λ⟩
   rw [Submodule.mem_map_equiv]
   simp only [mem_sprKeyEquationPolyKer, bmsShiftEquiv, LinearEquiv.coe_symm_mk,
@@ -153,7 +161,7 @@ private lemma sum_grsVandermonde_mul_eq_sum_coe {α : ι → F}
     (hα : Function.Injective α) {s : ℕ} (E : Finset ι) (a : Fin s) {w : ι → F}
     (hw : ∀ j ∉ E, w j = 0) :
     (∑ j : ι, grsVandermonde α (grsNodalUnit hα) s a j * w j) =
-      ∑ j : E, grsVandermonde α (grsNodalUnit hα) s a j.1 * w j.1 := by
+      ∑ j : E, grsVandermonde α (grsNodalUnit hα) s a j.val * w j.val := by
   classical
   rw [← Finset.sum_subset (Finset.subset_univ E) fun j _ hj ↦ by simp [hw j hj],
     ← Finset.sum_coe_sort E]
@@ -161,7 +169,7 @@ private lemma sum_grsVandermonde_mul_eq_sum_coe {α : ι → F}
 omit [Fintype ι] in
 private def evalDegreeLTMap (α : ι → F) (E : Finset ι) :
     Polynomial.degreeLT F (E.card + 1) →ₗ[F] (E → F) where
-  toFun Λ j := Λ.1.eval (α j.1)
+  toFun Λ j := Λ.val.eval (α j.val)
   map_add' _ _ := by ext; simp
   map_smul' _ _ := by ext; simp
 
@@ -175,10 +183,11 @@ private lemma surjective_eval_degreeLT {α : ι → F}
     rw [LinearMap.mem_ker, funext_iff, Submodule.mem_span_singleton]
     constructor
     · intro h0
-      obtain ⟨c, hc⟩ := eq_smul_sprErrorLocator_of_eval_eq_zero hα Λ.2 (fun j hj ↦ h0 ⟨j, hj⟩)
+      obtain ⟨c, hc⟩ :=
+        eq_smul_sprErrorLocator_of_eval_eq_zero hα Λ.property (fun j hj ↦ h0 ⟨j, hj⟩)
       exact ⟨c, Subtype.ext hc.symm⟩
     · rintro ⟨c, rfl⟩ j
-      simp [evalDegreeLTMap, eval_sprErrorLocator_eq_zero_of_mem α j.2]
+      simp [evalDegreeLTMap, eval_sprErrorLocator_eq_zero_of_mem α j.property]
   have hker_dim : Module.finrank F (LinearMap.ker (evalDegreeLTMap α E)) = 1 := by
     rw [hevalE_ker, finrank_span_singleton]
     intro h0
@@ -195,24 +204,24 @@ private def bmsProjMap [DecidableEq ι] {α : ι → F} (hα : Function.Injectiv
     sprKeyEquationPolyKer α r k E.card (sprSpliceY α E 0 zE) →ₗ[F]
       LinearMap.ker (bmsSyndromeMatrix α hα (Fintype.card ι - (k + E.card)) E zE).mulVecLin where
   toFun p :=
-    ⟨fun j ↦ p.1.2.1.eval (α j.1), by
+    ⟨fun j ↦ p.val.2.val.eval (α j.val), by
       have hpcm := isParityCheckMatrix_grsVandermonde_nodalUnit hα hkE
       rw [LinearCode.isParityCheckMatrix_def, Matrix.checkedBy_def] at hpcm
       rw [LinearMap.mem_ker, Matrix.mulVecLin_apply]
       ext ⟨i, a⟩
       simp only [Matrix.mulVec_apply, dotProduct, Matrix.row_apply, Pi.zero_apply]
-      have hmem : (fun j : ι ↦ (p.1.1 i).1.eval (α j)) ∈ reedSolomonCode α (k + E.card) :=
-        mem_reedSolomonCode.mpr ⟨(p.1.1 i).1, (p.1.1 i).2, fun _ ↦ rfl⟩
+      have hmem : (fun j : ι ↦ (p.val.1 i).val.eval (α j)) ∈ reedSolomonCode α (k + E.card) :=
+        mem_reedSolomonCode.mpr ⟨(p.val.1 i).val, (p.val.1 i).property, fun _ ↦ rfl⟩
       rw [← hpcm, LinearMap.mem_ker, Matrix.mulVecLin_apply] at hmem
       have ha := congrFun hmem a
       simp only [Matrix.mulVec_apply, dotProduct, Matrix.row_apply, Pi.zero_apply] at ha
       rw [← ha, sum_grsVandermonde_mul_eq_sum_coe hα E a (fun j hj ↦ by
-        have h0 := p.2 i j
+        have h0 := p.property i j
         rwa [sprSpliceY_apply_notMem α 0 zE i hj, Pi.zero_apply,
           Polynomial.eval_zero, zero_mul] at h0)]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      have hjE := p.2 i j.1
-      rw [sprSpliceY_apply_mem α 0 zE i j.2] at hjE
+      have hjE := p.property i j.val
+      rw [sprSpliceY_apply_mem α 0 zE i j.property] at hjE
       rw [bmsSyndromeMatrix_apply, hjE]
       ring⟩
   map_add' _ _ := by ext; simp
@@ -226,9 +235,9 @@ private lemma bmsProjMap_surjective [DecidableEq ι] {α : ι → F} (hα : Func
   intro ⟨v, hv⟩
   obtain ⟨Λ, hΛv⟩ := surjective_eval_degreeLT hα E v
   have hrow : ∀ i : Fin r, ∃ m_i : Polynomial.degreeLT F (k + E.card),
-      ∀ j : ι, m_i.1.eval (α j) = sprSpliceY α E 0 zE i j * Λ.1.eval (α j) := by
+      ∀ j : ι, m_i.val.eval (α j) = sprSpliceY α E 0 zE i j * Λ.val.eval (α j) := by
     intro i
-    let w : ι → F := fun j ↦ sprSpliceY α E 0 zE i j * Λ.1.eval (α j)
+    let w : ι → F := fun j ↦ sprSpliceY α E 0 zE i j * Λ.val.eval (α j)
     have hw_mem : w ∈ reedSolomonCode α (k + E.card) := by
       rw [← hpcm, LinearMap.mem_ker, Matrix.mulVecLin_apply]
       ext a
@@ -242,8 +251,8 @@ private lemma bmsProjMap_surjective [DecidableEq ι] {α : ι → F} (hα : Func
         Pi.zero_apply] at hvia
       rw [← hvia]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      have hjv : Λ.1.eval (α j.1) = v j := congrFun hΛv j
-      simp only [w, sprSpliceY_apply_mem α 0 zE i j.2, hjv]
+      have hjv : Λ.val.eval (α j.val) = v j := congrFun hΛv j
+      simp only [w, sprSpliceY_apply_mem α 0 zE i j.property, hjv]
       ring
     obtain ⟨m_i, hm_deg, hm_eval⟩ := mem_reedSolomonCode.mp hw_mem
     exact ⟨⟨m_i, hm_deg⟩, hm_eval⟩
@@ -277,9 +286,9 @@ private lemma finrank_ker_bmsProjMap [DecidableEq ι] {α : ι → F} (hα : Fun
     rw [LinearMap.mem_ker, Submodule.mem_span_singleton]
     constructor
     · intro h0
-      have hΛroots : ∀ j ∈ E, Λ.1.eval (α j) = 0 := fun j hj ↦
-        congrArg (fun x ↦ x.1 ⟨j, hj⟩) h0
-      obtain ⟨c, hc⟩ := eq_smul_sprErrorLocator_of_eval_eq_zero hα Λ.2 hΛroots
+      have hΛroots : ∀ j ∈ E, Λ.val.eval (α j) = 0 := fun j hj ↦
+        congrArg (fun x ↦ x.val ⟨j, hj⟩) h0
+      obtain ⟨c, hc⟩ := eq_smul_sprErrorLocator_of_eval_eq_zero hα Λ.property hΛroots
       have hm0 : ∀ i, mPoly i = 0 := fun i ↦ by
         apply (grsEncodingEquiv hα 1 hkE).injective
         ext j
@@ -292,15 +301,15 @@ private lemma finrank_ker_bmsProjMap [DecidableEq ι] {α : ι → F} (hα : Fun
         (Subtype.ext (by simp [gen, hc])))⟩
     · rintro ⟨c, hc⟩
       ext j
-      have hΛc : Λ.1 = c • sprErrorLocator α E :=
+      have hΛc : Λ.val = c • sprErrorLocator α E :=
         congrArg (fun x : sprKeyEquationPolyKer α r k E.card (sprSpliceY α E 0 zE) ↦
-          (x.1.2 : F[X])) hc.symm
-      change Λ.1.eval (α j.1) = 0
-      rw [hΛc, Polynomial.eval_smul, eval_sprErrorLocator_eq_zero_of_mem α j.2, smul_zero]
+          (x.val.2 : F[X])) hc.symm
+      change Λ.val.eval (α j.val) = 0
+      rw [hΛc, Polynomial.eval_smul, eval_sprErrorLocator_eq_zero_of_mem α j.property, smul_zero]
   refine finrank_submodule_eq_one_of_eq_span_singleton (fun h0 ↦ ?_) hker_eq
   exact sprErrorLocator_ne_zero α E
     (congrArg (fun x : sprKeyEquationPolyKer α r k E.card (sprSpliceY α E 0 zE) ↦
-      (x.1.2 : F[X])) h0)
+      (x.val.2 : F[X])) h0)
 
 /-- Exact kernel-dimension identity relating the SPR key-equation matrix and the BMS syndrome
 matrix: when `k + E.card ≤ Fintype.card ι` and `s = Fintype.card ι - (k + E.card)`,
@@ -313,9 +322,9 @@ theorem finrank_ker_sprKeyEquationMatrix_eq_one_add_finrank_ker_bmsSyndromeMatri
         (LinearMap.ker (sprKeyEquationMatrix α r k E.card (sprSpliceY α E f yE)).mulVecLin) =
       1 + Module.finrank F
         (LinearMap.ker (bmsSyndromeMatrix α hα s E
-          (fun i j ↦ yE i j - (f i).eval (α j.1))).mulVecLin) := by
+          (fun i j ↦ yE i j - (f i).eval (α j.val))).mulVecLin) := by
   subst hs
-  let zE : Fin r → E → F := fun i j ↦ yE i j - (f i).eval (α j.1)
+  let zE : Fin r → E → F := fun i j ↦ yE i j - (f i).eval (α j.val)
   -- Step 1: Shift the polynomial kernel to zero message polynomials via `bmsShiftEquiv`.
   rw [(kerSprKeyEquationEquiv α r k E.card (sprSpliceY α E f yE)).finrank_eq,
     ((bmsShiftEquiv hf).ofSubmodules _ _
@@ -337,7 +346,7 @@ theorem finrank_ker_sprKeyEquationMatrix_eq_one_iff_ker_bmsSyndromeMatrix
         (LinearMap.ker (sprKeyEquationMatrix α r k E.card (sprSpliceY α E f yE)).mulVecLin) =
         1 ↔
       LinearMap.ker (bmsSyndromeMatrix α hα s E
-        (fun i j ↦ yE i j - (f i).eval (α j.1))).mulVecLin = ⊥ := by
+        (fun i j ↦ yE i j - (f i).eval (α j.val))).mulVecLin = ⊥ := by
   rw [finrank_ker_sprKeyEquationMatrix_eq_one_add_finrank_ker_bmsSyndromeMatrix hα hkE hs hf yE]
   exact ⟨fun h ↦ Submodule.finrank_eq_zero.mp (by omega), fun h ↦ by rw [h, finrank_bot, add_zero]⟩
 
@@ -375,7 +384,7 @@ private lemma rank_grsVandermonde_nodalUnit_submatrix_eq_min
   · have hs_le : s ≤ (Finset.univ : Finset ι).card := by rw [Finset.card_univ]; exact Nat.sub_le _ _
     obtain ⟨T, hST, hTs⟩ := Finset.exists_superset_card_eq hSs hs_le
     have hli_col : LinearIndependent F H_S.col := by
-      change LinearIndependent F fun j : S ↦ H.col j.1
+      change LinearIndependent F fun j : S ↦ H.col j.val
       exact (hli_s T hTs).mono (Finset.coe_subset.mpr hST)
     have hrk : H_S.rank = Fintype.card S := by
       rw [← Matrix.rank_transpose]; exact hli_col.rank_matrix
@@ -408,22 +417,22 @@ private lemma bms_fiber_card [Fintype F] [DecidableEq F] [DecidableEq ι]
   let e := E.card
   let s := Fintype.card ι - (k + e)
   let H := grsVandermonde α (grsNodalUnit hα) s
-  let Mv : Matrix (Fin s) E F := Matrix.of fun a j ↦ H a j.1 * v j
+  let Mv : Matrix (Fin s) E F := Matrix.of fun a j ↦ H a j.val * v j
   let S : Finset E := Finset.univ.filter fun j : E ↦ v j ≠ 0
   have hS_card : S.card = hammingDist 0 v := by
     simp only [hammingDist, S]
     exact congrArg Finset.card (Finset.filter_congr fun j _ ↦ by simp [eq_comm])
   let HS : Matrix (Fin s) (S.image Subtype.val) F := H.submatrix id Subtype.val
   have hMv_rank : Mv.rank = HS.rank := by
-    rw [Matrix.rank_eq_finrank_span_cols, Matrix.rank_eq_finrank_span_cols]
+    rw [← Matrix.finrank_span_range_col, ← Matrix.finrank_span_range_col]
     refine congrArg (fun M : Submodule F (Fin s → F) ↦ Module.finrank F M) (le_antisymm ?_ ?_)
     · rw [Submodule.span_le]
       rintro _ ⟨j, rfl⟩
       by_cases hj : j ∈ S
-      · have hj_im : j.1 ∈ S.image Subtype.val := Finset.mem_image_of_mem _ hj
-        have hcol : Mv.col j = v j • HS.col ⟨j.1, hj_im⟩ := by ext a; simp [Mv, HS, mul_comm]
+      · have hj_im : j.val ∈ S.image Subtype.val := Finset.mem_image_of_mem _ hj
+        have hcol : Mv.col j = v j • HS.col ⟨j.val, hj_im⟩ := by ext a; simp [Mv, HS, mul_comm]
         rw [hcol]
-        exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨j.1, hj_im⟩, rfl⟩)
+        exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨j.val, hj_im⟩, rfl⟩)
       · have hjv : v j = 0 := by simpa [S] using hj
         have hcol : Mv.col j = 0 := by ext a; simp [Mv, hjv]
         rw [hcol]
@@ -432,7 +441,7 @@ private lemma bms_fiber_card [Fintype F] [DecidableEq F] [DecidableEq ι]
       rintro _ ⟨⟨j₁, hj₁⟩, rfl⟩
       obtain ⟨j, hjS, rfl⟩ := Finset.mem_image.mp hj₁
       have hjv : v j ≠ 0 := (Finset.mem_filter.mp hjS).2
-      have hcol : HS.col ⟨j.1, Finset.mem_image_of_mem _ hjS⟩ = (v j)⁻¹ • Mv.col j := by
+      have hcol : HS.col ⟨j.val, Finset.mem_image_of_mem _ hjS⟩ = (v j)⁻¹ • Mv.col j := by
         ext a
         simp only [HS, Mv, Matrix.col_apply, Matrix.submatrix_apply, Matrix.of_apply, id_eq,
           Pi.smul_apply, smul_eq_mul]
@@ -445,8 +454,8 @@ private lemma bms_fiber_card [Fintype F] [DecidableEq F] [DecidableEq ι]
   have hker_dim : Module.finrank F (LinearMap.ker Mv.mulVecLin) =
       e - min s (hammingDist 0 v) := by
     have hrn := Mv.mulVecLin.finrank_range_add_finrank_ker
-    rw [Module.finrank_fintype_fun_eq_card, Fintype.card_coe] at hrn
-    change Mv.rank + Module.finrank F (LinearMap.ker Mv.mulVecLin) = e at hrn
+    rw [Module.finrank_fintype_fun_eq_card, Fintype.card_coe, Matrix.range_mulVecLin,
+      Matrix.finrank_span_range_col] at hrn
     rw [hMv_rank, hHS_rank] at hrn
     omega
   have hker_card : Nat.card (LinearMap.ker Mv.mulVecLin) =
@@ -459,7 +468,7 @@ private lemma bms_fiber_card [Fintype F] [DecidableEq F] [DecidableEq ι]
         Prod.forall, Matrix.mulVec_apply, dotProduct, Matrix.row_apply, bmsSyndromeMatrix_apply,
         Mv, Matrix.of_apply]
       refine forall₂_congr fun i a ↦ ?_
-      have heq : (∑ j : E, H a j.1 * zE i j * v j) = ∑ j : E, H a j.1 * v j * zE i j :=
+      have heq : (∑ j : E, H a j.val * zE i j * v j) = ∑ j : E, H a j.val * v j * zE i j :=
         Finset.sum_congr rfl fun j _ ↦ by ring
       rw [heq]
   have hbij : (Finset.univ.filter fun zE : Fin r → E → F ↦
@@ -468,8 +477,8 @@ private lemma bms_fiber_card [Fintype F] [DecidableEq F] [DecidableEq ι]
     rw [← Fintype.card_coe, ← Nat.card_eq_fintype_card]
     refine Nat.card_congr
       { toFun := fun ⟨zE, hzE⟩ i ↦ ⟨zE i, (hR_iff zE).mp (Finset.mem_filter.mp hzE).2 i⟩
-        invFun := fun g ↦ ⟨fun i ↦ (g i).1,
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, (hR_iff _).mpr fun i ↦ (g i).2⟩⟩
+        invFun := fun g ↦ ⟨fun i ↦ (g i).val,
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, (hR_iff _).mpr fun i ↦ (g i).property⟩⟩
         left_inv := fun ⟨_, _⟩ ↦ rfl
         right_inv := fun _ ↦ rfl }
   rw [hbij, Nat.card_pi, Finset.prod_const, Finset.card_univ, Fintype.card_fin, hker_card,
@@ -498,7 +507,7 @@ private lemma bms_double_count_bound [Fintype F] [DecidableEq ι]
           (LinearMap.ker (sprKeyEquationMatrix α r k e (sprSpliceY α E f yE)).mulVecLin)).card =
       (Finset.univ.filter fun zE : Fin r → E → F ↦
         LinearMap.ker (bmsSyndromeMatrix α hα s E zE).mulVecLin ≠ ⊥).card := by
-    refine Finset.card_bij (fun yE _ i j ↦ yE i j - (f i).eval (α j.1)) ?_ ?_ ?_
+    refine Finset.card_bij (fun yE _ i j ↦ yE i j - (f i).eval (α j.val)) ?_ ?_ ?_
     · intro yE hyE
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hyE ⊢
       have hiff := finrank_ker_sprKeyEquationMatrix_eq_one_iff_ker_bmsSyndromeMatrix
@@ -509,13 +518,14 @@ private lemma bms_double_count_bound [Fintype F] [DecidableEq ι]
       ext i j
       exact sub_left_inj.mp (congrFun (congrFun h i) j)
     · intro zE hzE
-      refine ⟨fun i j ↦ zE i j + (f i).eval (α j.1), ?_, funext fun _ ↦ funext fun _ ↦ by ring⟩
+      refine ⟨fun i j ↦ zE i j + (f i).eval (α j.val), ?_, funext fun _ ↦ funext fun _ ↦ by ring⟩
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hzE ⊢
       have hge := one_le_finrank_ker_sprKeyEquationMatrix_of_isSPRInstance
-        (isSPRInstance_sprSpliceY α k hf (fun i j ↦ zE i j + (f i).eval (α j.1)))
+        (isSPRInstance_sprSpliceY α k hf (fun i j ↦ zE i j + (f i).eval (α j.val)))
       have hiff := finrank_ker_sprKeyEquationMatrix_eq_one_iff_ker_bmsSyndromeMatrix
-        hα hkE rfl hf (fun i j ↦ zE i j + (f i).eval (α j.1))
-      have hsimp : (fun i (j : E) ↦ zE i j + (f i).eval (α j.1) - (f i).eval (α j.1)) = zE := by
+        hα hkE rfl hf (fun i j ↦ zE i j + (f i).eval (α j.val))
+      have hsimp :
+          (fun i (j : E) ↦ zE i j + (f i).eval (α j.val) - (f i).eval (α j.val)) = zE := by
         ext i j; ring
       rw [hsimp] at hiff
       dsimp only [e]
@@ -835,14 +845,14 @@ local instance instFactPrimeFiveIRS : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
 /-- Good error-site assignment on `{0, 1}` giving independent error columns `(1, 0)` and `(0, 1)`
 relative to `zmodFiveF`. -/
 @[expose] def zmodFiveYGood : Fin 2 → zmodFiveE → ZMod 5
-  | 0, j => if j.1 = 0 then 2 else 1
-  | 1, j => if j.1 = 0 then 0 else 2
+  | 0, j => if j.val = 0 then 2 else 1
+  | 1, j => if j.val = 0 then 0 else 2
 
 /-- Proportional error-site assignment on `{0, 1}` giving error columns `(1, 1)` and `(1, 1)`
 relative to `zmodFiveF`. -/
 @[expose] def zmodFiveYBad : Fin 2 → zmodFiveE → ZMod 5
   | 0, _ => 2
-  | 1, j => if j.1 = 0 then 1 else 2
+  | 1, j => if j.val = 0 then 1 else 2
 
 private lemma zmodFiveE_card : zmodFiveE.card = 2 := by decide
 
@@ -859,7 +869,7 @@ private lemma bmsSyndromeMatrix_zmodFive_mulVec (hα_inj : Function.Injective zm
     let j1 : zmodFiveE := ⟨1, by simp [zmodFiveE]⟩
     (bmsSyndromeMatrix zmodFiveAlpha hα_inj
       (Fintype.card (ZMod 5) - (2 + zmodFiveE.card)) zmodFiveE
-      (fun i j ↦ yE i j - (zmodFiveF i).eval (zmodFiveAlpha j.1)) *ᵥ v) (i, a) =
+      (fun i j ↦ yE i j - (zmodFiveF i).eval (zmodFiveAlpha j.val)) *ᵥ v) (i, a) =
     (grsNodalUnit hα_inj (0 : ZMod 5) : ZMod 5) *
       (yE i j0 - (zmodFiveF i).eval 0) * v j0 +
     (grsNodalUnit hα_inj (1 : ZMod 5) : ZMod 5) *
@@ -923,7 +933,7 @@ theorem finrank_ker_sprKeyEquationMatrix_zmod_five_good :
   have hval10 : zmodFiveYGood 1 j0 - (zmodFiveF 1).eval 0 = 0 := by
     simp [zmodFiveYGood, zmodFiveF, j0]
   have hval11 : zmodFiveYGood 1 j1 - (zmodFiveF 1).eval 1 = 1 := by
-    have hne : j1.1 ≠ 0 := by decide
+    have hne : j1.val ≠ 0 := by decide
     simp only [zmodFiveYGood, zmodFiveF, j1, Polynomial.eval_X, hne, ↓reduceIte]
     decide
   rw [hval00, hval01, mul_one, mul_zero, zero_mul, add_zero] at h0
@@ -960,7 +970,7 @@ theorem one_lt_finrank_ker_sprKeyEquationMatrix_zmod_five_bad :
     else -(grsNodalUnit hα_inj (0 : ZMod 5) : ZMod 5)
   have hv_mem : v ∈ LinearMap.ker (bmsSyndromeMatrix zmodFiveAlpha hα_inj
       (Fintype.card (ZMod 5) - (2 + zmodFiveE.card)) zmodFiveE
-      (fun i j ↦ zmodFiveYBad i j - (zmodFiveF i).eval (zmodFiveAlpha j.1))).mulVecLin := by
+      (fun i j ↦ zmodFiveYBad i j - (zmodFiveF i).eval (zmodFiveAlpha j.val))).mulVecLin := by
     rw [LinearMap.mem_ker, Matrix.mulVecLin_apply]
     ext ⟨i, a⟩
     rw [bmsSyndromeMatrix_zmodFive_mulVec hα_inj, Pi.zero_apply]
@@ -982,7 +992,7 @@ theorem one_lt_finrank_ker_sprKeyEquationMatrix_zmod_five_bad :
         simp only [zmodFiveYBad, zmodFiveF, j0, Polynomial.eval_X, ↓reduceIte]
         decide
       have h11 : zmodFiveYBad 1 j1 - (zmodFiveF 1).eval 1 = 1 := by
-        have hne : j1.1 ≠ 0 := by decide
+        have hne : j1.val ≠ 0 := by decide
         simp only [zmodFiveYBad, zmodFiveF, j1, Polynomial.eval_X, hne, ↓reduceIte]
         decide
       rw [h10, h11]

@@ -73,6 +73,8 @@ proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`
   Springer, 1993, `doi:10.1007/978-94-017-1043-5`.
 * J.-B. Hiriart-Urruty and C. Lemaréchal, *Fundamentals of Convex Analysis*, Springer, 2001,
   `doi:10.1007/978-3-642-56468-0`.
+* Paolo Leonetti, *On non-symmetric $t$-convexity*, arXiv:2608.00067 (2026) (source licensed
+  under CC0 1.0).
 
 ## Tags
 

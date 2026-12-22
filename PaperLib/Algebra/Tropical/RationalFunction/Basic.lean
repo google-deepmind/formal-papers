@@ -39,6 +39,11 @@ fractions `Tropical.RatFunc σ`, with real evaluation, real-point extensionality
   `Tropical.RatFunc.liftFromEval`, `Tropical.RatFunc.algHom_ext`
 * `Tropical.exists_noncancel_mvPolynomial_fin_one`,
   `Tropical.not_isCancelMulZero_mvPolynomial_fin_one`
+
+## References
+
+* JuAe Song, *Congruences on tropical rational function semifields and tropical curves*,
+  arXiv:2305.04204 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -429,9 +434,9 @@ private lemma mem_nonZeroDivisors_iff_ne_zero {σ : Type*} {f : PolyFunc σ} :
 
 private lemma loc_r_iff_mul_eq {σ : Type*} {a c : PolyFunc σ}
     {b d : nonZeroDivisors (PolyFunc σ)} :
-    Localization.r (nonZeroDivisors (PolyFunc σ)) (a, b) (c, d) ↔ a * d.1 = c * b.1 := by
+    Localization.r (nonZeroDivisors (PolyFunc σ)) (a, b) (c, d) ↔ a * d.val = c * b.val := by
   rw [Localization.r_iff_exists]
-  exact ⟨fun ⟨t, ht⟩ ↦ mul_left_cancel₀ (mem_nonZeroDivisors_iff_ne_zero.mp t.2)
+  exact ⟨fun ⟨t, ht⟩ ↦ mul_left_cancel₀ (mem_nonZeroDivisors_iff_ne_zero.mp t.property)
     (by simpa [mul_assoc, mul_left_comm, mul_comm] using ht),
     fun h ↦ ⟨1, by simpa [mul_comm] using h⟩⟩
 
@@ -445,19 +450,19 @@ noncomputable instance instSemifield (σ : Type*) : Semifield (RatFunc σ) := by
   exact
     { inv := fun z ↦ Localization.liftOn z
         (fun a b ↦ if h : a = 0 then (0 : Localization (nonZeroDivisors (PolyFunc σ)))
-          else Localization.mk b.1 ⟨a, mem_nonZeroDivisors_iff_ne_zero.mpr h⟩)
+          else Localization.mk b.val ⟨a, mem_nonZeroDivisors_iff_ne_zero.mpr h⟩)
         (fun {a c b d} hr ↦ by
           rw [loc_r_iff_mul_eq] at hr
-          have hb : (b : PolyFunc σ) ≠ 0 := mem_nonZeroDivisors_iff_ne_zero.mp b.2
-          have hd : (d : PolyFunc σ) ≠ 0 := mem_nonZeroDivisors_iff_ne_zero.mp d.2
+          have hb : (b : PolyFunc σ) ≠ 0 := mem_nonZeroDivisors_iff_ne_zero.mp b.property
+          have hd : (d : PolyFunc σ) ≠ 0 := mem_nonZeroDivisors_iff_ne_zero.mp d.property
           by_cases ha : a = 0
           · have hc : c = 0 := (mul_eq_zero.mp (by simpa [ha] using hr.symm)).resolve_right hb
             simp only [ha, hc, ↓reduceDIte]; rfl
           · have hc : c ≠ 0 := fun hc0 ↦ mul_ne_zero ha hd (by simpa [hc0] using hr)
             simp only [ha, hc, ↓reduceDIte]
-            change (Localization.mk b.1 ⟨a, mem_nonZeroDivisors_iff_ne_zero.mpr ha⟩ :
+            change (Localization.mk b.val ⟨a, mem_nonZeroDivisors_iff_ne_zero.mpr ha⟩ :
               Localization (nonZeroDivisors (PolyFunc σ))) =
-              Localization.mk d.1 ⟨c, mem_nonZeroDivisors_iff_ne_zero.mpr hc⟩
+              Localization.mk d.val ⟨c, mem_nonZeroDivisors_iff_ne_zero.mpr hc⟩
             rw [Localization.mk_eq_mk_iff, loc_r_iff_mul_eq]; simpa [mul_comm] using hr.symm)
       exists_pair_ne := ⟨0, 1, fun h ↦ by
         have h' : (Localization.mk (0 : PolyFunc σ) 1 :
@@ -477,7 +482,7 @@ noncomputable instance instSemifield (σ : Type*) : Semifield (RatFunc σ) := by
           have ha : a ≠ 0 := fun ha0 ↦ hz (ha0 ▸ Localization.mk_zero b)
           change Localization.mk a b *
             (if h : a = 0 then (0 : Localization (nonZeroDivisors (PolyFunc σ)))
-             else Localization.mk b.1 ⟨a, mem_nonZeroDivisors_iff_ne_zero.mpr h⟩) =
+             else Localization.mk b.val ⟨a, mem_nonZeroDivisors_iff_ne_zero.mpr h⟩) =
             (1 : Localization (nonZeroDivisors (PolyFunc σ)))
           split_ifs with h0
           · exact absurd h0 ha
@@ -520,7 +525,7 @@ theorem ofPolyFunc_def (σ : Type*) :
 theorem ofPolyFunc_injective (σ : Type*) : Function.Injective (ofPolyFunc σ) := fun _ _ hfg ↦ by
   rw [ofPolyFunc_def] at hfg
   obtain ⟨c, hc⟩ := (IsLocalization.eq_iff_exists (nonZeroDivisors (PolyFunc σ)) (RatFunc σ)).mp hfg
-  exact mul_left_cancel₀ (mem_nonZeroDivisors_iff_ne_zero.mp c.2) hc
+  exact mul_left_cancel₀ (mem_nonZeroDivisors_iff_ne_zero.mp c.property) hc
 
 @[simp]
 theorem ofPolyFunc_eq_zero_iff {f : PolyFunc σ} : ofPolyFunc σ f = 0 ↔ f = 0 :=
@@ -540,7 +545,7 @@ noncomputable def C (σ : Type*) :
 theorem exists_eq_div (f : RatFunc σ) :
     ∃ (a b : PolyFunc σ), b ≠ 0 ∧ f = ofPolyFunc σ a / ofPolyFunc σ b := by
   obtain ⟨⟨a, b⟩, h⟩ := IsLocalization.surj (nonZeroDivisors (PolyFunc σ)) f
-  have hb : (b : PolyFunc σ) ≠ 0 := mem_nonZeroDivisors_iff_ne_zero.mp b.2
+  have hb : (b : PolyFunc σ) ≠ 0 := mem_nonZeroDivisors_iff_ne_zero.mp b.property
   exact ⟨a, b, hb, (eq_div_iff (mt ofPolyFunc_eq_zero_iff.mp hb)).mpr h⟩
 
 /-- Every nonzero tropical rational function is a quotient of two nonzero polynomial functions. -/
@@ -553,7 +558,8 @@ theorem exists_eq_div_ne_zero {f : RatFunc σ} (hf : f ≠ 0) :
 noncomputable def evalReal (x : σ → ℝ) :
     RatFunc σ →ₐ[MaxTropical (WithBot ℝ)] MaxTropical (WithBot ℝ) :=
   IsLocalization.liftAlgHom (M := nonZeroDivisors (PolyFunc σ)) (f := PolyFunc.evalReal x) fun b ↦
-    IsUnit.mk0 _ (PolyFunc.evalReal_ne_zero_of_ne_zero (mem_nonZeroDivisors_iff_ne_zero.mp b.2) x)
+    IsUnit.mk0 _ (PolyFunc.evalReal_ne_zero_of_ne_zero
+      (mem_nonZeroDivisors_iff_ne_zero.mp b.property) x)
 
 @[simp, grind =]
 theorem evalReal_ofPolyFunc (x : σ → ℝ) (f : PolyFunc σ) :
@@ -719,7 +725,7 @@ variable {σ K : Type*} [Semifield K] [Algebra (MaxTropical (WithBot ℝ)) K]
 noncomputable def liftAlgHomOfPolyFunc (φ : PolyFunc σ →ₐ[MaxTropical (WithBot ℝ)] K)
     (hφ : ∀ p : PolyFunc σ, p ≠ 0 → φ p ≠ 0) : RatFunc σ →ₐ[MaxTropical (WithBot ℝ)] K :=
   IsLocalization.liftAlgHom (M := nonZeroDivisors (PolyFunc σ)) (f := φ) fun b ↦
-    IsUnit.mk0 _ (hφ b.1 (mem_nonZeroDivisors_iff_ne_zero.mp b.2))
+    IsUnit.mk0 _ (hφ b.val (mem_nonZeroDivisors_iff_ne_zero.mp b.property))
 
 @[simp, grind =]
 theorem liftAlgHomOfPolyFunc_ofPolyFunc (φ : PolyFunc σ →ₐ[MaxTropical (WithBot ℝ)] K)

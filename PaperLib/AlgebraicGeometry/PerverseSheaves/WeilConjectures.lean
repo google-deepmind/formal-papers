@@ -624,10 +624,10 @@ private lemma exists_coprime_rat_zeta_of_dwork
   rw [mul_left_comm, hDwork, ← Polynomial.coe_mul, hcross, Polynomial.coe_mul, mul_comm]
 
 private lemma fin_eq_of_rpow_half_eq {n q : ℕ} (hq : 1 < q) {j₁ j₂ : Fin n}
-    (heq : (q : ℝ) ^ ((j₁.1 : ℝ) / 2) = (q : ℝ) ^ ((j₂.1 : ℝ) / 2)) : j₁ = j₂ := by
+    (heq : (q : ℝ) ^ ((j₁.val : ℝ) / 2) = (q : ℝ) ^ ((j₂.val : ℝ) / 2)) : j₁ = j₂ := by
   have hgt : (1 : ℝ) < (q : ℝ) := by exact_mod_cast hq
   have hexp := (Real.rpow_right_inj (by positivity) hgt.ne').mp heq
-  exact Fin.ext (Nat.cast_injective (by linarith : (j₁.1 : ℝ) = (j₂.1 : ℝ)))
+  exact Fin.ext (Nat.cast_injective (by linarith : (j₁.val : ℝ) = (j₂.val : ℝ)))
 
 private lemma ellAdic_charpoly_prod_eq_rat_zeta
     {k : Type u} [Field k] [Finite k] {X : Scheme.{u}} {d : ℕ} (a : X ⟶ Spec (.of k))
@@ -635,17 +635,17 @@ private lemma ellAdic_charpoly_prod_eq_rat_zeta
     (hcop : IsCoprime A₁ B₁) (hzeta : B₁.toPowerSeries * a.hasseWeilZeta = A₁.toPowerSeries)
     {K : Type} [Field K] [CharZero K] (ι : K →+* ℂ)
     {P_ℓ : Fin (2 * d + 1) → Polynomial K} (hPℓ0 : ∀ j, (P_ℓ j).coeff 0 = 1)
-    (hzeta_ℓ : (∏ j ∈ Finset.univ.filter (fun j : Fin (2 * d + 1) ↦ Even j.1),
+    (hzeta_ℓ : (∏ j ∈ Finset.univ.filter (fun j : Fin (2 * d + 1) ↦ Even j.val),
         (P_ℓ j).toPowerSeries) * a.hasseWeilZeta.map (Rat.castHom K) =
-      ∏ j ∈ Finset.univ.filter (fun j : Fin (2 * d + 1) ↦ Odd j.1), (P_ℓ j).toPowerSeries)
+      ∏ j ∈ Finset.univ.filter (fun j : Fin (2 * d + 1) ↦ Odd j.val), (P_ℓ j).toPowerSeries)
     (hQpure : ∀ (j : Fin (2 * d + 1)) (ρ : ℂ), ((P_ℓ j).map ι).IsRoot ρ →
-      ‖ρ⁻¹‖ = (Nat.card k : ℝ) ^ ((j.1 : ℝ) / 2)) :
-    (∏ j ∈ Finset.univ.filter (fun j : Fin (2 * d + 1) ↦ Even j.1), (P_ℓ j).map ι =
+      ‖ρ⁻¹‖ = (Nat.card k : ℝ) ^ ((j.val : ℝ) / 2)) :
+    (∏ j ∈ Finset.univ.filter (fun j : Fin (2 * d + 1) ↦ Even j.val), (P_ℓ j).map ι =
         B₁.map (algebraMap ℚ ℂ)) ∧
-      (∏ j ∈ Finset.univ.filter (fun j : Fin (2 * d + 1) ↦ Odd j.1), (P_ℓ j).map ι =
+      (∏ j ∈ Finset.univ.filter (fun j : Fin (2 * d + 1) ↦ Odd j.val), (P_ℓ j).map ι =
         A₁.map (algebraMap ℚ ℂ)) := by
-  let evens := Finset.univ.filter (fun j : Fin (2 * d + 1) ↦ Even j.1)
-  let odds := Finset.univ.filter (fun j : Fin (2 * d + 1) ↦ Odd j.1)
+  let evens := Finset.univ.filter (fun j : Fin (2 * d + 1) ↦ Even j.val)
+  let odds := Finset.univ.filter (fun j : Fin (2 * d + 1) ↦ Odd j.val)
   let Q : Fin (2 * d + 1) → ℂ[X] := fun j ↦ (P_ℓ j).map ι
   let AC : ℂ[X] := A₁.map (algebraMap ℚ ℂ)
   let BC : ℂ[X] := B₁.map (algebraMap ℚ ℂ)
@@ -681,7 +681,7 @@ private lemma ellAdic_charpoly_prod_eq_rat_zeta
     obtain ⟨j₁, hj₁, hj₁r⟩ := h1; obtain ⟨j₂, hj₂, hj₂r⟩ := h2
     have hj_eq := fin_eq_of_rpow_half_eq (Finite.one_lt_card (α := k))
       ((hQpure j₁ ρ hj₁r).symm.trans (hQpure j₂ ρ hj₂r))
-    have hodd2 : Odd j₂.1 := (Finset.mem_filter.mp hj₂).2
+    have hodd2 : Odd j₂.val := (Finset.mem_filter.mp hj₂).2
     rw [← hj_eq] at hodd2
     exact (Nat.not_even_iff_odd.mpr hodd2) (Finset.mem_filter.mp hj₁).2
   have hcop_AB : IsCoprime AC BC := hcop.map (Polynomial.mapRingHom (algebraMap ℚ ℂ))
@@ -711,23 +711,23 @@ private lemma poly_eq_of_prod_eq_of_pure
     {d q : ℕ} (hq : 1 < q) {Q R : Fin (2 * d + 1) → ℂ[X]}
     (hQ0 : ∀ j, (Q j).coeff 0 = 1) (hR0 : ∀ j, (R j).coeff 0 = 1)
     (hQpure : ∀ (j : Fin (2 * d + 1)) (ρ : ℂ),
-      (Q j).IsRoot ρ → ‖ρ⁻¹‖ = (q : ℝ) ^ ((j.1 : ℝ) / 2))
+      (Q j).IsRoot ρ → ‖ρ⁻¹‖ = (q : ℝ) ^ ((j.val : ℝ) / 2))
     (hRpure : ∀ (j : Fin (2 * d + 1)) (ρ : ℂ),
-      (R j).IsRoot ρ → ‖ρ⁻¹‖ = (q : ℝ) ^ ((j.1 : ℝ) / 2))
-    (hev_eq : (∏ j ∈ Finset.univ.filter (fun j : Fin (2 * d + 1) ↦ Even j.1), Q j) =
-      ∏ j ∈ Finset.univ.filter (fun j : Fin (2 * d + 1) ↦ Even j.1), R j)
-    (hod_eq : (∏ j ∈ Finset.univ.filter (fun j : Fin (2 * d + 1) ↦ Odd j.1), Q j) =
-      ∏ j ∈ Finset.univ.filter (fun j : Fin (2 * d + 1) ↦ Odd j.1), R j)
+      (R j).IsRoot ρ → ‖ρ⁻¹‖ = (q : ℝ) ^ ((j.val : ℝ) / 2))
+    (hev_eq : (∏ j ∈ Finset.univ.filter (fun j : Fin (2 * d + 1) ↦ Even j.val), Q j) =
+      ∏ j ∈ Finset.univ.filter (fun j : Fin (2 * d + 1) ↦ Even j.val), R j)
+    (hod_eq : (∏ j ∈ Finset.univ.filter (fun j : Fin (2 * d + 1) ↦ Odd j.val), Q j) =
+      ∏ j ∈ Finset.univ.filter (fun j : Fin (2 * d + 1) ↦ Odd j.val), R j)
     (i : Fin (2 * d + 1)) : Q i = R i := by
   classical
-  let evens := Finset.univ.filter (fun j : Fin (2 * d + 1) ↦ Even j.1)
-  let odds := Finset.univ.filter (fun j : Fin (2 * d + 1) ↦ Odd j.1)
+  let evens := Finset.univ.filter (fun j : Fin (2 * d + 1) ↦ Even j.val)
+  let odds := Finset.univ.filter (fun j : Fin (2 * d + 1) ↦ Odd j.val)
   have hne {X : Fin (2 * d + 1) → ℂ[X]} (hX : ∀ j, (X j).coeff 0 = 1) j : X j ≠ 0 :=
     fun h ↦ by have hc := hX j; rw [h, Polynomial.coeff_zero] at hc; exact zero_ne_one hc
-  let pred : ℂ → Prop := fun ρ ↦ ‖ρ⁻¹‖ = (q : ℝ) ^ ((i.1 : ℝ) / 2)
+  let pred : ℂ → Prop := fun ρ ↦ ‖ρ⁻¹‖ = (q : ℝ) ^ ((i.val : ℝ) / 2)
   have hfilt {X : Fin (2 * d + 1) → ℂ[X]} (hX0 : ∀ j, (X j).coeff 0 = 1)
       (hXp : ∀ (j : Fin (2 * d + 1)) (ρ : ℂ),
-        (X j).IsRoot ρ → ‖ρ⁻¹‖ = (q : ℝ) ^ ((j.1 : ℝ) / 2))
+        (X j).IsRoot ρ → ‖ρ⁻¹‖ = (q : ℝ) ^ ((j.val : ℝ) / 2))
       (s : Finset (Fin (2 * d + 1))) (his : i ∈ s) :
       Multiset.filter pred (∏ j ∈ s, X j).roots = (X i).roots := by
     rw [roots_finset_prod s X fun j _ ↦ hne hX0 j, multiset_filter_finset_sum]
@@ -741,7 +741,7 @@ private lemma poly_eq_of_prod_eq_of_pure
     have hr := congrArg (Multiset.filter pred ∘ Polynomial.roots) hs
     dsimp only [Function.comp_apply] at hr
     rwa [hfilt hQ0 hQpure s his, hfilt hR0 hRpure s his] at hr
-  rcases Nat.even_or_odd i.1 with hev_i | hodd_i
+  rcases Nat.even_or_odd i.val with hev_i | hodd_i
   · exact complex_poly_eq_of_coeff_zero_one_of_roots_eq (hQ0 i) (hR0 i)
       (hroots_eq_of evens (Finset.mem_filter.mpr ⟨Finset.mem_univ i, hev_i⟩) hev_eq)
   · exact complex_poly_eq_of_coeff_zero_one_of_roots_eq (hQ0 i) (hR0 i)
@@ -828,16 +828,16 @@ theorem deligne_weil_theorem
     (a : X ⟶ Spec (.of k)) [IsProper a] [SmoothOfRelativeDimension d a] :
     ∃ P : Fin (2 * d + 1) → Polynomial ℤ,
       (∀ i, (P i).coeff 0 = 1) ∧
-      (∏ i ∈ Finset.univ.filter (fun i : Fin (2 * d + 1) ↦ Even i.1),
+      (∏ i ∈ Finset.univ.filter (fun i : Fin (2 * d + 1) ↦ Even i.val),
           ((P i).map (Int.castRingHom ℚ) : PowerSeries ℚ)) * a.hasseWeilZeta =
-        ∏ i ∈ Finset.univ.filter (fun i : Fin (2 * d + 1) ↦ Odd i.1),
+        ∏ i ∈ Finset.univ.filter (fun i : Fin (2 * d + 1) ↦ Odd i.val),
           ((P i).map (Int.castRingHom ℚ) : PowerSeries ℚ) ∧
       (∀ (i : Fin (2 * d + 1)) (ρ : ℂ),
         ((P i).map (Int.castRingHom ℂ)).IsRoot ρ →
-          ‖ρ⁻¹‖ = (Nat.card k : ℝ) ^ ((i.1 : ℝ) / 2)) ∧
+          ‖ρ⁻¹‖ = (Nat.card k : ℝ) ^ ((i.val : ℝ) / 2)) ∧
       (∀ i : Fin (2 * d + 1),
         (P i).reverse.comp (Polynomial.C ((Nat.card k : ℤ) ^ d) * Polynomial.X) =
-          Polynomial.C (P i).leadingCoeff * P ⟨2 * d - i.1, by omega⟩) := by
+          Polynomial.C (P i).leadingCoeff * P ⟨2 * d - i.val, by omega⟩) := by
   have : Smooth a := SmoothOfRelativeDimension.smooth (n := d) (f := a)
   obtain ⟨A_Z, B_Z, A₁, B₁, hAZ0, hBZ0, hA₁0, hB₁0, hcop, hdvdA, hdvdB, hzeta_Q⟩ :=
     exists_coprime_rat_zeta_of_dwork a
@@ -848,23 +848,23 @@ theorem deligne_weil_theorem
     PaperLib.AlgebraicGeometry.PerverseSheaves.grothendieck_lefschetz_poincare_duality
       (d := d) a ℓ₀ hℓ₀
   let P₀ : Fin (2 * d + 1) → Polynomial K₀ := fun i ↦
-    let : FiniteDimensional K₀ ((geometricBaseChange a).EllAdicCohomologyAlgClosed ℓ₀ i.1) :=
-      hfin i.1
-    (geometricFrobeniusEnd a ℓ₀ i.1).charpoly.reverse
-  let evens := Finset.univ.filter (fun i : Fin (2 * d + 1) ↦ Even i.1)
-  let odds := Finset.univ.filter (fun i : Fin (2 * d + 1) ↦ Odd i.1)
+    let : FiniteDimensional K₀ ((geometricBaseChange a).EllAdicCohomologyAlgClosed ℓ₀ i.val) :=
+      hfin i.val
+    (geometricFrobeniusEnd a ℓ₀ i.val).charpoly.reverse
+  let evens := Finset.univ.filter (fun i : Fin (2 * d + 1) ↦ Even i.val)
+  let odds := Finset.univ.filter (fun i : Fin (2 * d + 1) ↦ Odd i.val)
   let c : Fin (2 * d + 1) → ℕ → K₀ := fun i m ↦
-    LinearMap.trace K₀ _ ((geometricFrobeniusEnd a ℓ₀ i.1) ^ m)
+    LinearMap.trace K₀ _ ((geometricFrobeniusEnd a ℓ₀ i.val) ^ m)
   have hP₀0 (i : Fin (2 * d + 1)) : (P₀ i).coeff 0 = 1 := by
-    have := hfin i.1
+    have := hfin i.val
     exact charpoly_reverse_coeff_zero _
   have hinv (i : Fin (2 * d + 1)) : PowerSeries.seqZeta (c i) * (P₀ i).toPowerSeries = 1 := by
-    let : FiniteDimensional K₀ ((geometricBaseChange a).EllAdicCohomologyAlgClosed ℓ₀ i.1) :=
-      hfin i.1
-    exact seqZeta_trace_pow_mul_charpoly_reverse (geometricFrobeniusEnd a ℓ₀ i.1)
+    let : FiniteDimensional K₀ ((geometricBaseChange a).EllAdicCohomologyAlgClosed ℓ₀ i.val) :=
+      hfin i.val
+    exact seqZeta_trace_pow_mul_charpoly_reverse (geometricFrobeniusEnd a ℓ₀ i.val)
   have hP₀_eq : ∀ (j : Fin (2 * d + 1))
-      [FiniteDimensional K₀ ((geometricBaseChange a).EllAdicCohomologyAlgClosed ℓ₀ j.1)],
-      P₀ j = (geometricFrobeniusEnd a ℓ₀ j.1).charpoly.reverse :=
+      [FiniteDimensional K₀ ((geometricBaseChange a).EllAdicCohomologyAlgClosed ℓ₀ j.val)],
+      P₀ j = (geometricFrobeniusEnd a ℓ₀ j.val).charpoly.reverse :=
     fun j _ ↦ Polynomial.coe_injective (R := K₀) <|
       (PowerSeries.isUnit_seqZeta (c j)).mul_left_cancel
         ((hinv j).trans (seqZeta_trace_pow_mul_charpoly_reverse _).symm)
@@ -873,16 +873,16 @@ theorem deligne_weil_theorem
     have hsum (m : ℕ) (hm : 1 ≤ m) :
         (a.extensionPointCount m : K₀) + ∑ i ∈ odds, c i m = ∑ i ∈ evens, c i m := by
       have h := htrace m hm
-      change (a.extensionPointCount m : K₀) = ∑ i : Fin (2 * d + 1), (-1 : K₀) ^ i.1 * c i m at h
-      have hev : ∑ i ∈ evens, (-1 : K₀) ^ i.1 * c i m = ∑ i ∈ evens, c i m :=
+      change (a.extensionPointCount m : K₀) = ∑ i : Fin (2 * d + 1), (-1 : K₀) ^ i.val * c i m at h
+      have hev : ∑ i ∈ evens, (-1 : K₀) ^ i.val * c i m = ∑ i ∈ evens, c i m :=
         Finset.sum_congr rfl fun i hi ↦ by rw [(Finset.mem_filter.mp hi).2.neg_one_pow, one_mul]
-      have hodd : ∑ i ∈ odds, (-1 : K₀) ^ i.1 * c i m = -∑ i ∈ odds, c i m := by
+      have hodd : ∑ i ∈ odds, (-1 : K₀) ^ i.val * c i m = -∑ i ∈ odds, c i m := by
         rw [← Finset.sum_neg_distrib]
         exact Finset.sum_congr rfl fun i hi ↦ by
           rw [(Finset.mem_filter.mp hi).2.neg_one_pow, neg_one_mul]
       rw [show (Finset.univ : Finset (Fin (2 * d + 1))) = evens ∪ odds by
           ext i; simp only [Finset.mem_univ, Finset.mem_union, Finset.mem_filter, true_and,
-            true_iff, evens, odds]; exact Nat.even_or_odd i.1,
+            true_iff, evens, odds]; exact Nat.even_or_odd i.val,
         Finset.sum_union (Finset.disjoint_left.mpr fun i h1 h2 ↦
           (Nat.not_even_iff_odd.mpr (Finset.mem_filter.mp h2).2) (Finset.mem_filter.mp h1).2),
         hev, hodd] at h
@@ -904,9 +904,9 @@ theorem deligne_weil_theorem
             (∏ i ∈ evens, (P₀ i).toPowerSeries)) * (∏ i ∈ odds, (P₀ i).toPowerSeries) := by ring
       _ = ∏ i ∈ odds, (P₀ i).toPowerSeries := by rw [hzeta_eq, hprod evens, one_mul]
   have h_pure_of (ι : K₀ →+* ℂ) (j : Fin (2 * d + 1)) (ρ : ℂ) (hρ : ((P₀ j).map ι).IsRoot ρ) :
-      ‖ρ⁻¹‖ = (Nat.card k : ℝ) ^ ((j.1 : ℝ) / 2) := by
-    obtain ⟨hfin_j, hpure_j⟩ := deligne_weil_purity_smooth_proper a ℓ₀ hℓ₀ ι j.1
-    have : FiniteDimensional K₀ ((geometricBaseChange a).EllAdicCohomologyAlgClosed ℓ₀ j.1) :=
+      ‖ρ⁻¹‖ = (Nat.card k : ℝ) ^ ((j.val : ℝ) / 2) := by
+    obtain ⟨hfin_j, hpure_j⟩ := deligne_weil_purity_smooth_proper a ℓ₀ hℓ₀ ι j.val
+    have : FiniteDimensional K₀ ((geometricBaseChange a).EllAdicCohomologyAlgClosed ℓ₀ j.val) :=
       hfin_j
     rw [hP₀_eq j] at hρ
     exact reverse_charpoly_isRoot_norm_inv ι hpure_j hρ
@@ -920,9 +920,9 @@ theorem deligne_weil_theorem
   obtain ⟨hP₀_ev, hP₀_od⟩ := ellAdic_charpoly_prod_eq_rat_zeta a hA₁0 hB₁0 hcop hzeta_Q
     ι₀ hP₀0 hzeta₀ (h_pure_of ι₀)
   have hP₀_prodK {p : ℕ → Prop} [DecidablePred p] {C_Q : Polynomial ℚ}
-      (hC : ∏ j ∈ Finset.univ.filter (fun j : Fin (2 * d + 1) ↦ p j.1), (P₀ j).map ι₀ =
+      (hC : ∏ j ∈ Finset.univ.filter (fun j : Fin (2 * d + 1) ↦ p j.val), (P₀ j).map ι₀ =
         C_Q.map (algebraMap ℚ ℂ)) :
-      ∏ j ∈ Finset.univ.filter (fun j : Fin (2 * d + 1) ↦ p j.1), P₀ j =
+      ∏ j ∈ Finset.univ.filter (fun j : Fin (2 * d + 1) ↦ p j.val), P₀ j =
         C_Q.map (Rat.castHom K₀) :=
     Polynomial.map_injective ι₀ ι₀.injective <| by
       rw [Polynomial.map_prod, hC, Polynomial.map_map]; congr 1; ext x; simp
@@ -934,7 +934,7 @@ theorem deligne_weil_theorem
         Polynomial.natTrailingDegree_eq_zero.mpr (Or.inr (by simp [hP₀0 j])), hP₀0 j]
     have hdvd_AB : P₀ j ∣ (A₁ * B₁).map (Rat.castHom K₀) := by
       rw [Polynomial.map_mul]
-      rcases Nat.even_or_odd j.1 with hj | hj
+      rcases Nat.even_or_odd j.val with hj | hj
       · exact dvd_mul_of_dvd_right (by
           rw [← hP₀_evK]
           exact Finset.dvd_prod_of_mem _ (Finset.mem_filter.mpr ⟨Finset.mem_univ j, hj⟩)) _
@@ -1016,7 +1016,7 @@ theorem deligne_weil_theorem
       rw [Polynomial.map_prod]; simpa only [← hP₀_rat] using hP₀_odK
   have hP_int (j : Fin (2 * d + 1)) :
       ∃ P : Polynomial ℤ, P.coeff 0 = 1 ∧ P.map (Int.castRingHom ℚ) = P_Q j := by
-    rcases Nat.even_or_odd j.1 with hj | hj
+    rcases Nat.even_or_odd j.val with hj | hj
     · exact exists_int_poly_of_coeff_zero_one_of_dvd (hP_Q0 j) hBZ0 <| dvd_trans (by
         rw [← hP_Q_ev]
         exact Finset.dvd_prod_of_mem _ (Finset.mem_filter.mpr ⟨Finset.mem_univ j, hj⟩)) hdvdB
@@ -1044,12 +1044,12 @@ theorem deligne_weil_theorem
     rw [hmap] at hρ
     exact h_pure_of ι₀ i ρ hρ
   · intro i
-    let j : Fin (2 * d + 1) := ⟨2 * d - i.1, by omega⟩
+    let j : Fin (2 * d + 1) := ⟨2 * d - i.val, by omega⟩
     obtain ⟨B, hB, hFG⟩ := hpd i
-    have : FiniteDimensional K₀ ((geometricBaseChange a).EllAdicCohomologyAlgClosed ℓ₀ i.1) :=
-      hfin i.1
-    have : FiniteDimensional K₀ ((geometricBaseChange a).EllAdicCohomologyAlgClosed ℓ₀ j.1) :=
-      hfin j.1
+    have : FiniteDimensional K₀ ((geometricBaseChange a).EllAdicCohomologyAlgClosed ℓ₀ i.val) :=
+      hfin i.val
+    have : FiniteDimensional K₀ ((geometricBaseChange a).EllAdicCohomologyAlgClosed ℓ₀ j.val) :=
+      hfin j.val
     have hqd_ne : ((Nat.card k : K₀) ^ d) ≠ 0 :=
       pow_ne_zero d (Nat.cast_ne_zero.mpr (Nat.card_pos (α := k)).ne')
     have hfun := charpoly_reverse_poincare_functional_eq hqd_ne B hB hFG
@@ -1081,17 +1081,17 @@ theorem deligne_weil_poincare_betti_symmetry
     (a : X ⟶ Spec (.of k)) [IsProper a] [SmoothOfRelativeDimension d a] :
     ∃ P : Fin (2 * d + 1) → Polynomial ℤ,
       (∀ i, (P i).coeff 0 = 1) ∧
-      (∏ i ∈ Finset.univ.filter (fun i : Fin (2 * d + 1) ↦ Even i.1),
+      (∏ i ∈ Finset.univ.filter (fun i : Fin (2 * d + 1) ↦ Even i.val),
           ((P i).map (Int.castRingHom ℚ) : PowerSeries ℚ)) * a.hasseWeilZeta =
-        ∏ i ∈ Finset.univ.filter (fun i : Fin (2 * d + 1) ↦ Odd i.1),
+        ∏ i ∈ Finset.univ.filter (fun i : Fin (2 * d + 1) ↦ Odd i.val),
           ((P i).map (Int.castRingHom ℚ) : PowerSeries ℚ) ∧
       (∀ (i : Fin (2 * d + 1)) (ρ : ℂ),
         ((P i).map (Int.castRingHom ℂ)).IsRoot ρ →
-          ‖ρ⁻¹‖ = (Nat.card k : ℝ) ^ ((i.1 : ℝ) / 2)) ∧
+          ‖ρ⁻¹‖ = (Nat.card k : ℝ) ^ ((i.val : ℝ) / 2)) ∧
       (∀ i : Fin (2 * d + 1),
         (P i).reverse.comp (Polynomial.C ((Nat.card k : ℤ) ^ d) * Polynomial.X) =
-          Polynomial.C (P i).leadingCoeff * P ⟨2 * d - i.1, by omega⟩) ∧
-      (∀ i : Fin (2 * d + 1), (P ⟨2 * d - i.1, by omega⟩).natDegree = (P i).natDegree) := by
+          Polynomial.C (P i).leadingCoeff * P ⟨2 * d - i.val, by omega⟩) ∧
+      (∀ i : Fin (2 * d + 1), (P ⟨2 * d - i.val, by omega⟩).natDegree = (P i).natDegree) := by
   obtain ⟨P, h0, hrat, hpure, hpd⟩ := deligne_weil_theorem (d := d) a
   have hcard_ne : ((Nat.card k : ℤ) ^ d) ≠ 0 := by
     have hk : 0 < Nat.card k := Nat.card_pos; exact pow_ne_zero d (by omega)
@@ -1106,29 +1106,29 @@ theorem deligne_weil_complex_factorization_and_trace
     {k : Type u} [Field k] [Finite k] {X : Scheme.{u}} {d : ℕ}
     (a : X ⟶ Spec (.of k)) [IsProper a] [SmoothOfRelativeDimension d a] :
     ∃ (P : Fin (2 * d + 1) → Polynomial ℤ) (α : Fin (2 * d + 1) → Multiset ℂ),
-      (∀ i : Fin (2 * d + 1), (P ⟨2 * d - i.1, by omega⟩).natDegree = (P i).natDegree) ∧
+      (∀ i : Fin (2 * d + 1), (P ⟨2 * d - i.val, by omega⟩).natDegree = (P i).natDegree) ∧
       (∀ i : Fin (2 * d + 1), (α i).card = (P i).natDegree) ∧
-      (∀ (i : Fin (2 * d + 1)), ∀ z ∈ α i, ‖z‖ = (Nat.card k : ℝ) ^ ((i.1 : ℝ) / 2)) ∧
+      (∀ (i : Fin (2 * d + 1)), ∀ z ∈ α i, ‖z‖ = (Nat.card k : ℝ) ^ ((i.val : ℝ) / 2)) ∧
       (∀ i : Fin (2 * d + 1),
         (P i).map (Int.castRingHom ℂ) =
           ((α i).map fun z ↦ 1 - Polynomial.C z * Polynomial.X).prod) ∧
       (∀ m : ℕ, 1 ≤ m →
         (a.extensionPointCount m : ℂ) =
-          ∑ i : Fin (2 * d + 1), (-1 : ℂ) ^ i.1 * ((α i).map fun z ↦ z ^ m).sum) := by
+          ∑ i : Fin (2 * d + 1), (-1 : ℂ) ^ i.val * ((α i).map fun z ↦ z ^ m).sum) := by
   obtain ⟨P, h0, hrat, hpure, _, hbetti⟩ := deligne_weil_poincare_betti_symmetry (d := d) a
   let α : Fin (2 * d + 1) → Multiset ℂ := fun i ↦
     ((P i).map (Int.castRingHom ℂ)).roots.map Inv.inv
   have hfac (i : Fin (2 * d + 1)) := complex_factorization_of_coeff_zero_eq_one (P i) (h0 i)
   have hcard (i : Fin (2 * d + 1)) : (α i).card = (P i).natDegree := (hfac i).1
   have hnorm (i : Fin (2 * d + 1)) (z : ℂ) (hz : z ∈ α i) :
-      ‖z‖ = (Nat.card k : ℝ) ^ ((i.1 : ℝ) / 2) := by
+      ‖z‖ = (Nat.card k : ℝ) ^ ((i.val : ℝ) / 2) := by
     obtain ⟨ρ, hρ, rfl⟩ := (hfac i).2.1 z hz; exact hpure i ρ hρ
   have hpoly (i : Fin (2 * d + 1)) :
       (P i).map (Int.castRingHom ℂ) =
         ((α i).map fun z ↦ 1 - Polynomial.C z * Polynomial.X).prod := (hfac i).2.2
   refine ⟨P, α, hbetti, hcard, hnorm, hpoly, fun m hm ↦ ?_⟩
-  let evens := Finset.univ.filter (fun i : Fin (2 * d + 1) ↦ Even i.1)
-  let odds := Finset.univ.filter (fun i : Fin (2 * d + 1) ↦ Odd i.1)
+  let evens := Finset.univ.filter (fun i : Fin (2 * d + 1) ↦ Even i.val)
+  let odds := Finset.univ.filter (fun i : Fin (2 * d + 1) ↦ Odd i.val)
   let Pc : Fin (2 * d + 1) → ℂ⟦X⟧ := fun i ↦
     (((P i).map (Int.castRingHom ℂ) : Polynomial ℂ) : PowerSeries ℂ)
   let Zc : ℂ⟦X⟧ := a.hasseWeilZeta.map (algebraMap ℚ ℂ)
@@ -1179,14 +1179,14 @@ theorem deligne_weil_complex_factorization_and_trace
     rw [← mul_assoc, mul_inv_cancel₀ hm_ne, one_mul]
   simp only [hcancel, Finset.sum_neg_distrib] at hmul
   have hsplit :
-      ∑ i : Fin (2 * d + 1), (-1 : ℂ) ^ i.1 * ((α i).map fun z ↦ z ^ m).sum =
+      ∑ i : Fin (2 * d + 1), (-1 : ℂ) ^ i.val * ((α i).map fun z ↦ z ^ m).sum =
         (∑ i ∈ evens, ((α i).map fun z ↦ z ^ m).sum) -
           ∑ i ∈ odds, ((α i).map fun z ↦ z ^ m).sum := by
     have hunion : (Finset.univ : Finset (Fin (2 * d + 1))) = evens ∪ odds := by
       ext i
       simp only [Finset.mem_univ, Finset.mem_union, Finset.mem_filter, true_and, true_iff,
         evens, odds]
-      exact Nat.even_or_odd i.1
+      exact Nat.even_or_odd i.val
     have hdisj : Disjoint evens odds := Finset.disjoint_left.mpr fun i hev hodd ↦
       (Nat.not_even_iff_odd.mpr (Finset.mem_filter.mp hodd).2) (Finset.mem_filter.mp hev).2
     rw [hunion, Finset.sum_union hdisj, sub_eq_add_neg, ← Finset.sum_neg_distrib]
@@ -1206,29 +1206,30 @@ theorem deligne_weil_point_count_bound
     {k : Type u} [Field k] [Finite k] {X : Scheme.{u}} {d : ℕ}
     (a : X ⟶ Spec (.of k)) [IsProper a] [SmoothOfRelativeDimension d a] :
     ∃ b : Fin (2 * d + 1) → ℕ,
-      (∀ i : Fin (2 * d + 1), b ⟨2 * d - i.1, by omega⟩ = b i) ∧
+      (∀ i : Fin (2 * d + 1), b ⟨2 * d - i.val, by omega⟩ = b i) ∧
       (∀ m : ℕ, 1 ≤ m →
         (a.extensionPointCount m : ℝ) ≤
-          ∑ i : Fin (2 * d + 1), (b i : ℝ) * (Nat.card k : ℝ) ^ ((m * i.1 : ℝ) / 2)) := by
+          ∑ i : Fin (2 * d + 1), (b i : ℝ) * (Nat.card k : ℝ) ^ ((m * i.val : ℝ) / 2)) := by
   obtain ⟨P, α, hbetti, hcard, hnorm, _, htrace⟩ :=
     deligne_weil_complex_factorization_and_trace (d := d) a
   refine ⟨fun i ↦ (P i).natDegree, hbetti, fun m hm ↦ ?_⟩
   rw [show (a.extensionPointCount m : ℝ) = ‖(a.extensionPointCount m : ℂ)‖ from
     (Complex.norm_natCast _).symm, htrace m hm]
   calc
-    ‖∑ i : Fin (2 * d + 1), (-1 : ℂ) ^ i.1 * ((α i).map fun z ↦ z ^ m).sum‖
-        ≤ ∑ i : Fin (2 * d + 1), ‖(-1 : ℂ) ^ i.1 * ((α i).map fun z ↦ z ^ m).sum‖ :=
+    ‖∑ i : Fin (2 * d + 1), (-1 : ℂ) ^ i.val * ((α i).map fun z ↦ z ^ m).sum‖
+        ≤ ∑ i : Fin (2 * d + 1), ‖(-1 : ℂ) ^ i.val * ((α i).map fun z ↦ z ^ m).sum‖ :=
           norm_sum_le _ _
     _ = ∑ i : Fin (2 * d + 1), ‖((α i).map fun z ↦ z ^ m).sum‖ :=
           Finset.sum_congr rfl fun i _ ↦ by
             rw [norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul]
-    _ ≤ ∑ i : Fin (2 * d + 1), ((P i).natDegree : ℝ) * (Nat.card k : ℝ) ^ ((m * i.1 : ℝ) / 2) := by
+    _ ≤ ∑ i : Fin (2 * d +
+      1), ((P i).natDegree : ℝ) * (Nat.card k : ℝ) ^ ((m * i.val : ℝ) / 2) := by
           refine Finset.sum_le_sum fun i _ ↦ ?_
           have hms : ‖((α i).map fun z ↦ z ^ m).sum‖ ≤ ((α i).map fun z ↦ ‖z ^ m‖).sum := by
             simpa [Multiset.map_map] using norm_multiset_sum_le ((α i).map fun z ↦ z ^ m)
           have hconst :
               ((α i).map fun z ↦ ‖z ^ m‖) =
-                Multiset.replicate (α i).card ((Nat.card k : ℝ) ^ ((m * i.1 : ℝ) / 2)) := by
+                Multiset.replicate (α i).card ((Nat.card k : ℝ) ^ ((m * i.val : ℝ) / 2)) := by
             rw [Multiset.eq_replicate]
             refine ⟨Multiset.card_map _ _, fun r hr ↦ ?_⟩
             rcases Multiset.mem_map.mp hr with ⟨z, hz, rfl⟩
@@ -1245,11 +1246,11 @@ theorem deligne_weil_point_count_bound_of_finrank
     {k : Type u} [Field k] [Finite k] {X : Scheme.{u}} {d : ℕ}
     (a : X ⟶ Spec (.of k)) [IsProper a] [SmoothOfRelativeDimension d a] :
     ∃ b : Fin (2 * d + 1) → ℕ,
-      (∀ i : Fin (2 * d + 1), b ⟨2 * d - i.1, by omega⟩ = b i) ∧
+      (∀ i : Fin (2 * d + 1), b ⟨2 * d - i.val, by omega⟩ = b i) ∧
       (∀ (m : ℕ) (L : Type u) [Field L] [Algebra k L],
         1 ≤ m → Module.finrank k L = m →
           (a.numberOfRationalPoints L : ℝ) ≤
-            ∑ i : Fin (2 * d + 1), (b i : ℝ) * (Nat.card k : ℝ) ^ ((m * i.1 : ℝ) / 2)) := by
+            ∑ i : Fin (2 * d + 1), (b i : ℝ) * (Nat.card k : ℝ) ^ ((m * i.val : ℝ) / 2)) := by
   obtain ⟨b, hsym, hbound⟩ := deligne_weil_point_count_bound (d := d) a
   refine ⟨b, hsym, fun m L _ _ hm hdeg ↦ ?_⟩
   rw [a.numberOfRationalPoints_eq_extensionPointCount L hdeg (by omega)]
@@ -1265,20 +1266,20 @@ the exact conclusion of `deligne_weil_theorem` at `d = 0` without using any mega
 theorem deligne_weil_base_case_spec_field (k : Type u) [Field k] [Finite k] :
     ∃ P : Fin (2 * 0 + 1) → Polynomial ℤ,
       (∀ i, (P i).coeff 0 = 1) ∧
-      (∏ i ∈ Finset.univ.filter (fun i : Fin (2 * 0 + 1) ↦ Even i.1),
+      (∏ i ∈ Finset.univ.filter (fun i : Fin (2 * 0 + 1) ↦ Even i.val),
           ((P i).map (Int.castRingHom ℚ) : PowerSeries ℚ)) *
           (𝟙 (Spec (.of k)) : Spec (.of k) ⟶ Spec (.of k)).hasseWeilZeta =
-        ∏ i ∈ Finset.univ.filter (fun i : Fin (2 * 0 + 1) ↦ Odd i.1),
+        ∏ i ∈ Finset.univ.filter (fun i : Fin (2 * 0 + 1) ↦ Odd i.val),
           ((P i).map (Int.castRingHom ℚ) : PowerSeries ℚ) ∧
       (∀ (i : Fin (2 * 0 + 1)) (ρ : ℂ),
         ((P i).map (Int.castRingHom ℂ)).IsRoot ρ →
-          ‖ρ⁻¹‖ = (Nat.card k : ℝ) ^ ((i.1 : ℝ) / 2)) ∧
+          ‖ρ⁻¹‖ = (Nat.card k : ℝ) ^ ((i.val : ℝ) / 2)) ∧
       (∀ i : Fin (2 * 0 + 1),
         (P i).reverse.comp (Polynomial.C ((Nat.card k : ℤ) ^ 0) * Polynomial.X) =
-          Polynomial.C (P i).leadingCoeff * P ⟨2 * 0 - i.1, by omega⟩) := by
+          Polynomial.C (P i).leadingCoeff * P ⟨2 * 0 - i.val, by omega⟩) := by
   refine ⟨fun _ ↦ 1 - Polynomial.X, fun _ ↦ by simp, ?_, ?_, ?_⟩
-  · have hev : Finset.univ.filter (fun i : Fin 1 ↦ Even i.1) = {0} := by decide
-    have hodd : Finset.univ.filter (fun i : Fin 1 ↦ Odd i.1) = ∅ := by decide
+  · have hev : Finset.univ.filter (fun i : Fin 1 ↦ Even i.val) = {0} := by decide
+    have hodd : Finset.univ.filter (fun i : Fin 1 ↦ Odd i.val) = ∅ := by decide
     rw [hev, hodd, Finset.prod_singleton, Finset.prod_empty]
     simpa [mul_comm] using Scheme.Hom.hasseWeilZeta_id_mul_one_sub_X (F := k)
   · intro i ρ hρ
@@ -1330,30 +1331,30 @@ for every `n : ℕ` without using any megatheorem. -/
 theorem deligne_weil_base_case_projectiveSpace (k : Type u) [Field k] [Finite k] (n : ℕ) :
     ∃ P : Fin (2 * n + 1) → Polynomial ℤ,
       (∀ i, (P i).coeff 0 = 1) ∧
-      (∏ i ∈ Finset.univ.filter (fun i : Fin (2 * n + 1) ↦ Even i.1),
+      (∏ i ∈ Finset.univ.filter (fun i : Fin (2 * n + 1) ↦ Even i.val),
           ((P i).map (Int.castRingHom ℚ) : PowerSeries ℚ)) *
           (projectiveSpace k n ↘ Spec (.of k)).hasseWeilZeta =
-        ∏ i ∈ Finset.univ.filter (fun i : Fin (2 * n + 1) ↦ Odd i.1),
+        ∏ i ∈ Finset.univ.filter (fun i : Fin (2 * n + 1) ↦ Odd i.val),
           ((P i).map (Int.castRingHom ℚ) : PowerSeries ℚ) ∧
       (∀ (i : Fin (2 * n + 1)) (ρ : ℂ),
         ((P i).map (Int.castRingHom ℂ)).IsRoot ρ →
-          ‖ρ⁻¹‖ = (Nat.card k : ℝ) ^ ((i.1 : ℝ) / 2)) ∧
+          ‖ρ⁻¹‖ = (Nat.card k : ℝ) ^ ((i.val : ℝ) / 2)) ∧
       (∀ i : Fin (2 * n + 1),
         (P i).reverse.comp (Polynomial.C ((Nat.card k : ℤ) ^ n) * Polynomial.X) =
-          Polynomial.C (P i).leadingCoeff * P ⟨2 * n - i.1, by omega⟩) := by
+          Polynomial.C (P i).leadingCoeff * P ⟨2 * n - i.val, by omega⟩) := by
   classical
   let q : ℕ := Nat.card k
   have hq_pos : 0 < q := Nat.card_pos
   let P : Fin (2 * n + 1) → Polynomial ℤ := fun i ↦
-    if Even i.1 then 1 - Polynomial.C ((q : ℤ) ^ (i.1 / 2)) * Polynomial.X else 1
+    if Even i.val then 1 - Polynomial.C ((q : ℤ) ^ (i.val / 2)) * Polynomial.X else 1
   refine ⟨P, fun i ↦ by dsimp only [P]; split_ifs <;> simp, ?_, ?_, ?_⟩
   · have hodd_prod :
-        (∏ i ∈ Finset.univ.filter (fun i : Fin (2 * n + 1) ↦ Odd i.1),
+        (∏ i ∈ Finset.univ.filter (fun i : Fin (2 * n + 1) ↦ Odd i.val),
           ((P i).map (Int.castRingHom ℚ) : PowerSeries ℚ)) = 1 :=
       Finset.prod_eq_one fun i hi ↦ by
         simp [P, Nat.not_even_iff_odd.mpr (Finset.mem_filter.mp hi).2]
     have hev_prod :
-        (∏ i ∈ Finset.univ.filter (fun i : Fin (2 * n + 1) ↦ Even i.1),
+        (∏ i ∈ Finset.univ.filter (fun i : Fin (2 * n + 1) ↦ Even i.val),
           ((P i).map (Int.castRingHom ℚ) : PowerSeries ℚ)) =
           ∏ r ∈ Finset.range (n + 1), (1 - PowerSeries.C ((q : ℚ) ^ r) * PowerSeries.X) := by
       refine (Finset.prod_bij (fun (r : ℕ) (hr : r ∈ Finset.range (n + 1)) ↦
@@ -1363,7 +1364,7 @@ theorem deligne_weil_base_case_projectiveSpace (k : Type u) [Field k] [Finite k]
       · intro i hi
         rcases (Finset.mem_filter.mp hi).2 with ⟨r, hr⟩
         refine ⟨r, Finset.mem_range.mpr (by omega), Fin.ext ?_⟩
-        change 2 * r = i.1; omega
+        change 2 * r = i.val; omega
       · intro r hr
         have hev : Even (2 * r) := ⟨r, by omega⟩
         have hlt : 2 * r < 2 * n + 1 := by have := Finset.mem_range.mp hr; omega
@@ -1378,7 +1379,7 @@ theorem deligne_weil_base_case_projectiveSpace (k : Type u) [Field k] [Finite k]
     dsimp only [P] at hρ
     split_ifs at hρ with hev
     · rcases hev with ⟨r, hr⟩
-      have hdiv : i.1 / 2 = r := by omega
+      have hdiv : i.val / 2 = r := by omega
       rw [hdiv] at hρ
       have hρ' : (1 : ℂ) = (q : ℂ) ^ r * ρ := by
         simpa [Polynomial.IsRoot.def] using
@@ -1387,22 +1388,22 @@ theorem deligne_weil_base_case_projectiveSpace (k : Type u) [Field k] [Finite k]
       have hinv : ρ⁻¹ = (q : ℂ) ^ r := by
         apply mul_left_cancel₀ hρ0; rw [mul_inv_cancel₀ hρ0, mul_comm, ← hρ']
       rw [hinv, norm_pow, Complex.norm_natCast]
-      have hexp : (i.1 : ℝ) / 2 = (r : ℝ) := by
-        have hi : (i.1 : ℝ) = 2 * (r : ℝ) := by exact_mod_cast (show i.1 = 2 * r by omega)
+      have hexp : (i.val : ℝ) / 2 = (r : ℝ) := by
+        have hi : (i.val : ℝ) = 2 * (r : ℝ) := by exact_mod_cast (show i.val = 2 * r by omega)
         linarith
       rw [hexp, Real.rpow_natCast]
     · simp at hρ
   · intro i
-    have hev_iff : Even (2 * n - i.1) ↔ Even i.1 := by
-      rw [Nat.even_sub (by omega : i.1 ≤ 2 * n)]; simp [even_two]
+    have hev_iff : Even (2 * n - i.val) ↔ Even i.val := by
+      rw [Nat.even_sub (by omega : i.val ≤ 2 * n)]; simp [even_two]
     dsimp only [P]
-    by_cases hev : Even i.1
-    · have hev' : Even (2 * n - i.1) := hev_iff.mpr hev
+    by_cases hev : Even i.val
+    · have hev' : Even (2 * n - i.val) := hev_iff.mpr hev
       simp only [hev, hev', ↓reduceIte]
       rcases hev with ⟨r, hr⟩
       have hrn : r ≤ n := by omega
-      have hdiv1 : i.1 / 2 = r := by omega
-      have hdiv2 : (2 * n - i.1) / 2 = n - r := by omega
+      have hdiv1 : i.val / 2 = r := by omega
+      have hdiv2 : (2 * n - i.val) / 2 = n - r := by omega
       rw [hdiv1, hdiv2]
       have hqr_ne : ((q : ℤ) ^ r) ≠ 0 := pow_ne_zero r (by omega)
       rw [one_sub_C_mul_X_reverse ((q : ℤ) ^ r) hqr_ne,
@@ -1410,7 +1411,7 @@ theorem deligne_weil_base_case_projectiveSpace (k : Type u) [Field k] [Finite k]
         Polynomial.sub_comp, Polynomial.X_comp, Polynomial.C_comp, mul_sub, mul_one,
         ← mul_assoc, ← map_mul, neg_mul, ← pow_add, Nat.add_sub_of_le hrn]
       simp only [q, map_neg]; ring
-    · have hev' : ¬ Even (2 * n - i.1) := fun h ↦ hev (hev_iff.mp h)
+    · have hev' : ¬ Even (2 * n - i.val) := fun h ↦ hev (hev_iff.mp h)
       simp only [hev, hev', ↓reduceIte]
       have hrev1 : (1 : Polynomial ℤ).reverse = 1 := by simpa using Polynomial.reverse_C (1 : ℤ)
       rw [hrev1]; simp

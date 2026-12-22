@@ -67,6 +67,8 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`).
   `doi:10.1007/978-3-662-35347-9`.
 - D. H. Fremlin, *Tensor products of Archimedean vector lattices*, Amer. J. Math. **94** (1972),
   no. 3, 777–798, `doi:10.2307/2373758`.
+* Stefano Ciaci, *Locally almost square Banach lattices*, arXiv:2210.13306 (2022) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 

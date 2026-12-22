@@ -61,17 +61,17 @@ theorem exists_polar_isometry_on_proj_tracial {τ : M →ₚ[ℂ] ℂ}
       centerTrace hτ_tr hfaith hτ_ul (V * star V) = centerTrace hτ_tr hfaith hτ_ul Q ∧
       ‖τ.toGNS (V - X)‖ ≤ ‖τ.toGNS (star X * X - Q)‖ := by
   let E := centerTrace hτ_tr hfaith hτ_ul
-  let T : H →L[ℂ] H := X.1
+  let T : H →L[ℂ] H := X.val
   obtain ⟨W, B, hB_nn, hB_sa, hB_sq, hB_eq, hW_eq, hWB, hW_src, hW_rng, hW_src_B, hW_pi,
     hstarW_rng⟩ := polar_factor_basic X
-  have hker_sub : ∀ ξ : H, (1 - Q.1) ξ ∈ T.ker := fun ξ ↦ by
+  have hker_sub : ∀ ξ : H, (1 - Q.val) ξ ∈ T.ker := fun ξ ↦ by
     rw [LinearMap.mem_ker]
     have h0 : X * (1 - Q) = 0 := by rw [mul_sub, mul_one, hXQ, sub_self]
     exact DFunLike.congr_fun (congrArg Subtype.val h0) ξ
   have hWQ : W * Q = W := by
     have h0 : W * (1 - Q) = 0 := by
       apply Subtype.ext; ext ξ
-      change (W : H →L[ℂ] H) ((1 - Q.1) ξ) = 0
+      change (W : H →L[ℂ] H) ((1 - Q.val) ξ) = 0
       rw [hW_eq]; exact T.polarFactor_apply_of_mem_ker (hker_sub ξ)
     rw [mul_sub, mul_one, sub_eq_zero] at h0; exact h0.symm
   have hcW : c * W = W := by
@@ -101,9 +101,9 @@ theorem exists_polar_isometry_on_proj_tracial {τ : M →ₚ[ℂ] ℂ}
   have hBQ : B * Q = B := by
     have h0 : B * (1 - Q) = 0 := by
       apply Subtype.ext; ext ξ
-      change (B : H →L[ℂ] H) ((1 - Q.1) ξ) = 0
+      change (B : H →L[ℂ] H) ((1 - Q.val) ξ) = 0
       rw [hB_eq]
-      change (1 - Q.1) ξ ∈ T.modulus.ker
+      change (1 - Q.val) ξ ∈ T.modulus.ker
       rw [T.ker_modulus]
       exact hker_sub ξ
     rw [mul_sub, mul_one, sub_eq_zero] at h0; exact h0.symm
@@ -223,7 +223,7 @@ theorem exists_unitary_polar_completion_tracial {τ : M →ₚ[ℂ] ℂ}
   have hB_le1 : B ≤ 1 := by
     have hnormB : ‖B‖ ≤ 1 := by
       have h1 : ‖B‖ = ‖(B : H →L[ℂ] H)‖ := rfl
-      rw [h1, hB_eq, X.1.norm_modulus]; exact hX
+      rw [h1, hB_eq, X.val.norm_modulus]; exact hX
     calc B ≤ ((‖B‖ : ℝ) : ℂ) • (1 : M) := le_norm_smul_one_of_nonneg hB_nn
       _ ≤ ((1 : ℝ) : ℂ) • (1 : M) :=
           smul_le_smul_of_nonneg hnormB (isStarProjection_nonneg isStarProjection_one_mem)

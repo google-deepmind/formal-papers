@@ -48,6 +48,11 @@ counterexamples demonstrating the necessity of the closed-range and closed-basis
 - `PaperLib.TopologicalSpace.not_isClosedMap_some_cofiniteTopology`,
   `PaperLib.TopologicalSpace.exists_not_denseRange_forall_subbasis_eq_univ`: sharpness witnesses
   for closed maps and dense range.
+
+## References
+
+* Amartya Goswami, *Some classes of subsemimodule spaces*, arXiv:2303.00267 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

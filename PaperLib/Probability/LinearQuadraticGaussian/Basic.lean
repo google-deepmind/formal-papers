@@ -4,6 +4,8 @@ public import PaperLib.Optimization.Control.Riccati.Basic
 public import PaperLib.Probability.Filtering.EnsembleFilter
 public import PaperLib.Probability.Filtering.KalmanRecursion
 
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
+
 /-!
 # Finite-Horizon LQG Moments, Riccati Decoupling, and Predictor Kalman Bounds
 
@@ -69,6 +71,11 @@ predictor-form Kalman filtering, built directly on `Matrix.lqrControlHessian`, `
 - Non-vacuity witnesses: `ProbabilityTheory.exists_vecSecondMoment_nontrivial_fin_two`,
   `ProbabilityTheory.exists_predictorKalmanNoise_le_fin_two`,
   `ProbabilityTheory.exists_lqrGain_fromBlocks_independent_smul_fin_two`.
+
+## References
+
+* Behrooz Amini, Robert R. Bitmead, *LQG Control Performance with Low Bitrate Periodic Coding*,
+  arXiv:2004.03648 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

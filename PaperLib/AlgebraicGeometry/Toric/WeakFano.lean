@@ -206,7 +206,8 @@ theorem ker_torusCoordHom_eq_toricBinomialIdeal (a : ι → N) :
     obtain ⟨d₀, _, rfl⟩ := Finset.mem_image.1 hg
     have hcoeff : ∑ d ∈ f.support.filter (fun d ↦ φ d = φ d₀), f.coeff d = 0 := by
       let ev : AddMonoidAlgebra R N →+ R :=
-        (Finsupp.applyAddHom (φ d₀)).comp AddMonoidAlgebra.coeffAddEquiv.toAddMonoidHom
+        (FunLike.evalAddMonoidHom (N →₀ R) (φ d₀)).comp
+          AddMonoidAlgebra.coeffAddEquiv.toAddMonoidHom
       have h0 : ev (torusCoordHom R a f) = 0 := by rw [hf, map_zero]
       rw [f.as_sum, map_sum, map_sum] at h0
       have hs : ∀ d : ι →₀ ℕ, ev (torusCoordHom R a (MvPolynomial.monomial d (f.coeff d))) =
@@ -214,6 +215,7 @@ theorem ker_torusCoordHom_eq_toricBinomialIdeal (a : ι → N) :
         rw [torusCoordHom_monomial]
         change (AddMonoidAlgebra.single (φ d) (f.coeff d)).coeff (φ d₀) = _
         rw [AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+        exact if_congr eq_comm rfl rfl
       simpa only [hs, ← Finset.sum_filter] using h0
     have hzero : ∑ d ∈ f.support.filter (fun d ↦ φ d = φ d₀),
         MvPolynomial.C (f.coeff d) * MvPolynomial.monomial d₀ (1 : R) = 0 := by
@@ -278,9 +280,17 @@ strictly positive integer relation and generates `N`. -/
 noncomputable def toricQuotientAlgEquiv (a : ι → N) (hpos : HasPositiveRelation a)
     (hspan : AddSubgroup.closure (Set.range a) = ⊤) :
     (MvPolynomial ι R ⧸ toricBinomialIdeal R a) ≃ₐ[R] AddMonoidAlgebra R N :=
-  (Ideal.quotientEquivAlgOfEq R (ker_torusCoordHom_eq_toricBinomialIdeal R a).symm).trans
-    (Ideal.quotientKerAlgEquivOfSurjective
-      (torusCoordHom_surjective_of_hasPositiveRelation R hpos hspan))
+  AlgEquiv.ofBijective
+    (Ideal.Quotient.liftₐ (toricBinomialIdeal R a) (torusCoordHom R a) fun p hp ↦ by
+      rw [← ker_torusCoordHom_eq_toricBinomialIdeal R a] at hp
+      exact hp)
+    ⟨fun x y hxy ↦ Quotient.inductionOn₂ x y (fun p q hpq ↦ by
+      refine Ideal.Quotient.eq.2 ?_
+      rw [← ker_torusCoordHom_eq_toricBinomialIdeal R a, RingHom.mem_ker, AlgHom.toRingHom_eq_coe,
+        RingHom.coe_coe, map_sub, sub_eq_zero]
+      exact hpq) hxy,
+    fun y ↦ let ⟨p, hp⟩ := torusCoordHom_surjective_of_hasPositiveRelation R hpos hspan y
+      ⟨Ideal.Quotient.mk _ p, hp⟩⟩
 
 @[simp, grind =] theorem toricQuotientAlgEquiv_mk (a : ι → N) (hpos : HasPositiveRelation a)
     (hspan : AddSubgroup.closure (Set.range a) = ⊤) (f : MvPolynomial ι R) :
@@ -411,7 +421,7 @@ private lemma mem_sectionPolytope_neg_canonical_of_le {Φ : Fan i} (hreg : Φ.Is
     Φ.lattice.realCharacter m ∈
       Φ.sectionPolytope (Φ.divisorOfSupportFunction (-Φ.canonicalSupportFunction hreg)) := by
   rw [mem_sectionPolytope_iff]; intro ρ
-  rw [map_neg, Φ.divisorOfSupportFunction_canonicalSupportFunction hreg, Finsupp.coe_neg,
+  rw [map_neg, Φ.divisorOfSupportFunction_canonicalSupportFunction hreg, FunLike.coe_neg,
     Pi.neg_apply, canonicalDivisor_apply, neg_neg, Φ.lattice.realCharacter_apply]
   exact_mod_cast hm ρ
 
@@ -455,7 +465,7 @@ theorem isFano_iff_exists_character (Φ : Fan i) :
     refine ⟨m, (neg_canonicalSupportFunction_eq_realCharacter_on_cone_iff hreg hσ.prop m).1 hmeq,
       fun ρ hρ ↦ ?_⟩
     have hnot : i (Φ.rayGenerator ρ) ∉ σ := fun hmem ↦ hρ <| by
-      change ρ.toCone.1 ≤ σ
+      change ρ.toCone.val ≤ σ
       rw [Φ.toCone_eq_hull_rayGenerator ρ, PointedCone.hull, Submodule.span_le]
       rintro _ rfl; exact hmem
     have hlt := hmlt ⟨i (Φ.rayGenerator ρ), Φ.rayGenerator_mem_support ρ⟩ hnot
@@ -475,7 +485,7 @@ theorem isFano_iff_exists_character (Φ : Fan i) :
     obtain ⟨m, hmeq, hmlt⟩ := hchar σ hσ
     refine ⟨m, (neg_canonicalSupportFunction_eq_realCharacter_on_cone_iff hreg hσ.prop m).2 hmeq,
       fun y hy ↦ ?_⟩
-    obtain ⟨τ, hτ, hyτ⟩ := Φ.mem_support.1 y.2
+    obtain ⟨τ, hτ, hyτ⟩ := Φ.mem_support.1 y.property
     obtain ⟨c, _, hc0, hsum, hψy⟩ := neg_canonicalSupportFunction_on_cone_sum hreg hτ hyτ
     have hex : ∃ ρ₀ ∈ c.support, ¬ ρ₀.toCone ≤ ⟨σ, hσ.prop⟩ := by
       by_contra hall; push Not at hall; apply hy; rw [← hsum]
@@ -563,7 +573,7 @@ theorem mem_extCone_of_mem_extSemigroup {Φ : Fan i} {x : ℤ × N} (hx : x ∈ 
 private lemma exists_nat_comb_of_isRegularCone {Φ : Fan i} {σ : PointedCone ℝ V}
     (hσ : σ ∈ Φ.cones) (hreg : IsRegularCone i σ) {x : N} (hx : i x ∈ σ) :
     ∃ c : {r : Φ.Ray // r.toCone ≤ ⟨σ, hσ⟩} → ℕ,
-      x = ∑ ρ : {r : Φ.Ray // r.toCone ≤ ⟨σ, hσ⟩}, c ρ • Φ.rayGenerator ρ.1 := by
+      x = ∑ ρ : {r : Φ.Ray // r.toCone ≤ ⟨σ, hσ⟩}, c ρ • Φ.rayGenerator ρ.val := by
   classical
   have _ := ToricRay.finite_of_fg (Φ.isToricCone hσ).fg
   let _ := Fintype.ofFinite (ToricRay σ)
@@ -607,8 +617,9 @@ private lemma exists_nat_comb_of_isRegularCone {Φ : Fan i} {σ : PointedCone �
         Finset.sum_eq_zero fun j _ ↦ by rw [hzero j, zero_smul], add_zero]
     exact Finset.sum_congr rfl fun r _ ↦ by rw [← natCast_zsmul, Int.toNat_of_nonneg (hnonneg r)]
   let e := Φ.rayEquiv ⟨σ, hσ⟩
-  have hbe : ∀ ρ : {r : Φ.Ray // r.toCone ≤ ⟨σ, hσ⟩}, b (Sum.inl (e ρ)) = Φ.rayGenerator ρ.1 :=
-    fun ρ ↦ by rw [hgen (e ρ), rayEquiv_apply, Φ.primitiveGenerator_toToricRay ⟨σ, hσ⟩ ρ.1 ρ.2]
+  have hbe : ∀ ρ : {r : Φ.Ray // r.toCone ≤ ⟨σ, hσ⟩}, b (Sum.inl (e ρ)) = Φ.rayGenerator ρ.val :=
+    fun ρ ↦ by rw [hgen (e ρ), rayEquiv_apply, Φ.primitiveGenerator_toToricRay ⟨σ, hσ⟩ ρ.val
+        ρ.property]
   refine ⟨fun ρ ↦ (b.repr x (Sum.inl (e ρ))).toNat, ?_⟩
   conv_lhs => rw [hx_sum, ← e.sum_comp (fun r ↦ (b.repr x (Sum.inl r)).toNat • b (Sum.inl r))]
   exact Finset.sum_congr rfl fun ρ _ ↦ by rw [hbe ρ]
@@ -631,7 +642,7 @@ private lemma extFunctional_nonneg_on_extCone {Φ : Fan i} {m : N →+ ℤ}
 private lemma isWeakFano_exists_comb_character {Φ : Fan i} (hΦ : Φ.IsWeakFano) (x : N) :
     ∃ (σ : PointedCone ℝ V) (hσ : σ ∈ Φ.cones)
       (c : {r : Φ.Ray // r.toCone ≤ ⟨σ, hσ⟩} → ℕ) (m : N →+ ℤ),
-      x = ∑ ρ, c ρ • Φ.rayGenerator ρ.1 ∧
+      x = ∑ ρ, c ρ • Φ.rayGenerator ρ.val ∧
       m x = -∑ ρ, (c ρ : ℤ) ∧
       (∀ ρ : Φ.Ray, -1 ≤ m (Φ.rayGenerator ρ)) := by
   obtain ⟨σ, hσ, hxσ⟩ := Φ.isComplete_iff.1 hΦ.isComplete (i x)
@@ -640,22 +651,22 @@ private lemma isWeakFano_exists_comb_character {Φ : Fan i} (hΦ : Φ.IsWeakFano
   refine ⟨σ, hσ, c, m, hcx, ?_, hmge⟩
   rw [hcx, map_sum, ← Finset.sum_neg_distrib]
   exact Finset.sum_congr rfl fun ρ _ ↦ by
-    rw [map_nsmul, hmeq ρ.1 ρ.2, nsmul_eq_mul, mul_neg_one]
+    rw [map_nsmul, hmeq ρ.val ρ.property, nsmul_eq_mul, mul_neg_one]
 
 private lemma mem_extSemigroup_of_comb_and_le {Φ : Fan i} {σ : PointedCone ℝ V} (hσ : σ ∈ Φ.cones)
     {c : {r : Φ.Ray // r.toCone ≤ ⟨σ, hσ⟩} → ℕ} {x₀ : ℤ} {x : N}
-    (hcx : x = ∑ ρ : {r : Φ.Ray // r.toCone ≤ ⟨σ, hσ⟩}, c ρ • Φ.rayGenerator ρ.1)
+    (hcx : x = ∑ ρ : {r : Φ.Ray // r.toCone ≤ ⟨σ, hσ⟩}, c ρ • Φ.rayGenerator ρ.val)
     (hdiff : 0 ≤ x₀ - ∑ ρ : {r : Φ.Ray // r.toCone ≤ ⟨σ, hσ⟩}, (c ρ : ℤ)) :
     (x₀, x) ∈ Φ.extSemigroup := by
   let k : ℕ := (x₀ - ∑ ρ : {r : Φ.Ray // r.toCone ≤ ⟨σ, hσ⟩}, (c ρ : ℤ)).toNat
   rw [show (x₀, x) = k • ((1 : ℤ), (0 : N)) +
-      ∑ ρ : {r : Φ.Ray // r.toCone ≤ ⟨σ, hσ⟩}, c ρ • ((1 : ℤ), Φ.rayGenerator ρ.1) by
+      ∑ ρ : {r : Φ.Ray // r.toCone ≤ ⟨σ, hσ⟩}, c ρ • ((1 : ℤ), Φ.rayGenerator ρ.val) by
     ext
     · simp only [Prod.fst_add, Prod.smul_fst, mul_one, Prod.fst_sum, nsmul_eq_mul, k,
         Int.toNat_of_nonneg hdiff, sub_add_cancel]
     · simp only [Prod.snd_add, Prod.smul_snd, smul_zero, zero_add, Prod.snd_sum, hcx]]
   exact add_mem (nsmul_mem Φ.one_zero_mem_extSemigroup k)
-    (sum_mem fun ρ _ ↦ nsmul_mem (Φ.one_rayGenerator_mem_extSemigroup ρ.1) (c ρ))
+    (sum_mem fun ρ _ ↦ nsmul_mem (Φ.one_rayGenerator_mem_extSemigroup ρ.val) (c ρ))
 
 /-- Saturation of the extended semigroup for weak Fano fans: every `(x₀, x) ∈ ℤ × N` mapping into
 `Φ.extCone` belongs to `Φ.extSemigroup`. -/
@@ -753,7 +764,7 @@ theorem IsComplete.one_zero_mem_interior_extCone {Φ : Fan i} (hcomp : Φ.IsComp
       isOpen_lt (((B.coord j).continuous_of_finiteDimensional).comp continuous_snd).abs
         continuous_const),
     ⟨by norm_num, Set.mem_iInter.2 fun j ↦ by
-      simp only [Set.mem_ofPred_eq, map_zero, Finsupp.coe_zero, Pi.zero_apply, abs_zero]
+      simp only [Set.mem_ofPred_eq, map_zero, FunLike.coe_zero, Pi.zero_apply, abs_zero]
       positivity⟩⟩
   rintro ⟨t, v⟩ ⟨ht, hv⟩
   have hvj : ∀ j, |B.repr v j| < 1 / (2 * M) := fun j ↦ Set.mem_iInter.1 hv j
@@ -838,26 +849,26 @@ variable {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V] {i : N �
 /-- A finite set `P` of rays of `Φ` is a *primitive collection* when its rays do not lie in any
 common cone of `Φ`, while every proper subset of `P` does. -/
 def IsPrimitiveCollection (Φ : Fan i) (P : Finset Φ.Ray) : Prop :=
-  (¬ ∃ σ ∈ Φ.cones, ∀ ρ ∈ P, ρ.toCone.1 ≤ σ) ∧
-    ∀ Q : Finset Φ.Ray, Q ⊂ P → ∃ σ ∈ Φ.cones, ∀ ρ ∈ Q, ρ.toCone.1 ≤ σ
+  (¬ ∃ σ ∈ Φ.cones, ∀ ρ ∈ P, ρ.toCone.val ≤ σ) ∧
+    ∀ Q : Finset Φ.Ray, Q ⊂ P → ∃ σ ∈ Φ.cones, ∀ ρ ∈ Q, ρ.toCone.val ≤ σ
 
 /-- Definitional unfolding of `Fan.IsPrimitiveCollection`. -/
 theorem isPrimitiveCollection_def (Φ : Fan i) (P : Finset Φ.Ray) :
     Φ.IsPrimitiveCollection P ↔
-      (¬ ∃ σ ∈ Φ.cones, ∀ ρ ∈ P, ρ.toCone.1 ≤ σ) ∧
-        ∀ Q : Finset Φ.Ray, Q ⊂ P → ∃ σ ∈ Φ.cones, ∀ ρ ∈ Q, ρ.toCone.1 ≤ σ := Iff.rfl
+      (¬ ∃ σ ∈ Φ.cones, ∀ ρ ∈ P, ρ.toCone.val ≤ σ) ∧
+        ∀ Q : Finset Φ.Ray, Q ⊂ P → ∃ σ ∈ Φ.cones, ∀ ρ ∈ Q, ρ.toCone.val ≤ σ := Iff.rfl
 
 @[grind =] theorem isPrimitiveCollection_iff (Φ : Fan i) (P : Finset Φ.Ray) :
     Φ.IsPrimitiveCollection P ↔
-      (¬ ∃ σ ∈ Φ.cones, ∀ ρ ∈ P, ρ.toCone.1 ≤ σ) ∧
-        ∀ Q : Finset Φ.Ray, Q ⊂ P → ∃ σ ∈ Φ.cones, ∀ ρ ∈ Q, ρ.toCone.1 ≤ σ := Iff.rfl
+      (¬ ∃ σ ∈ Φ.cones, ∀ ρ ∈ P, ρ.toCone.val ≤ σ) ∧
+        ∀ Q : Finset Φ.Ray, Q ⊂ P → ∃ σ ∈ Φ.cones, ∀ ρ ∈ Q, ρ.toCone.val ≤ σ := Iff.rfl
 
 /-- On a nonempty fan, every primitive collection is nonempty. -/
 theorem IsPrimitiveCollection.nonempty {Φ : Fan i} [Nonempty Φ.cones] {P : Finset Φ.Ray}
     (hP : Φ.IsPrimitiveCollection P) : P.Nonempty := by
   by_contra hemp; rw [Finset.not_nonempty_iff_eq_empty] at hemp
   obtain ⟨σ₀⟩ := ‹Nonempty Φ.cones›
-  exact hP.1 ⟨σ₀.1, σ₀.2, fun ρ hρ ↦ (Finset.notMem_empty ρ (hemp ▸ hρ)).elim⟩
+  exact hP.1 ⟨σ₀.val, σ₀.property, fun ρ hρ ↦ (Finset.notMem_empty ρ (hemp ▸ hρ)).elim⟩
 
 /-- On a nonempty fan, every primitive collection has at least two rays. -/
 theorem IsPrimitiveCollection.two_le_card {Φ : Fan i} [Nonempty Φ.cones] {P : Finset Φ.Ray}
@@ -865,7 +876,7 @@ theorem IsPrimitiveCollection.two_le_card {Φ : Fan i} [Nonempty Φ.cones] {P : 
   by_contra hlt
   have h1 : P.card = 1 := by have := Finset.card_pos.2 hP.nonempty; omega
   obtain ⟨ρ, rfl⟩ := Finset.card_eq_one.1 h1
-  exact hP.1 ⟨ρ.toCone.1, ρ.toCone.2, fun _ hν ↦ (Finset.mem_singleton.1 hν) ▸ le_rfl⟩
+  exact hP.1 ⟨ρ.toCone.val, ρ.toCone.property, fun _ hν ↦ (Finset.mem_singleton.1 hν) ▸ le_rfl⟩
 
 /-- The *Stanley–Reisner ideal* `SR_R(Φ) ⊆ MvPolynomial Φ.Ray R` generated by squarefree monomials
 of primitive collections of `Φ`. -/
@@ -881,12 +892,12 @@ theorem stanleyReisnerIdeal_def (Φ : Fan i) (R : Type*) [CommSemiring R] :
         {P : Finset Φ.Ray | Φ.IsPrimitiveCollection P}) := (rfl)
 
 private lemma exists_primitiveCollection_subset {Φ : Fan i} {S : Finset Φ.Ray}
-    (hS : ¬ ∃ σ ∈ Φ.cones, ∀ ρ ∈ S, ρ.toCone.1 ≤ σ) :
+    (hS : ¬ ∃ σ ∈ Φ.cones, ∀ ρ ∈ S, ρ.toCone.val ≤ σ) :
     ∃ P ⊆ S, Φ.IsPrimitiveCollection P := by
   classical
   induction hn : S.card using Nat.strong_induction_on generalizing S with
   | ind k ih =>
-    by_cases hprop : ∀ Q : Finset Φ.Ray, Q ⊂ S → ∃ σ ∈ Φ.cones, ∀ ρ ∈ Q, ρ.toCone.1 ≤ σ
+    by_cases hprop : ∀ Q : Finset Φ.Ray, Q ⊂ S → ∃ σ ∈ Φ.cones, ∀ ρ ∈ Q, ρ.toCone.val ≤ σ
     · exact ⟨S, Finset.Subset.rfl, hS, hprop⟩
     · rw [not_forall] at hprop; obtain ⟨Q, hQ⟩ := hprop; rw [Classical.not_imp] at hQ
       obtain ⟨P, hPQ, hP⟩ := ih Q.card (hn ▸ Finset.card_lt_card hQ.1) hQ.2 rfl
@@ -897,7 +908,7 @@ subsets `S` not contained in any cone of `Φ`. -/
 theorem stanleyReisnerIdeal_eq_span_not_cone (Φ : Fan i) (R : Type*) [CommSemiring R] :
     Φ.stanleyReisnerIdeal R =
       Ideal.span ((fun S : Finset Φ.Ray ↦ ∏ ρ ∈ S, (MvPolynomial.X ρ : MvPolynomial Φ.Ray R)) ''
-        {S : Finset Φ.Ray | ¬ ∃ σ ∈ Φ.cones, ∀ ρ ∈ S, ρ.toCone.1 ≤ σ}) := by
+        {S : Finset Φ.Ray | ¬ ∃ σ ∈ Φ.cones, ∀ ρ ∈ S, ρ.toCone.val ≤ σ}) := by
   classical
   refine le_antisymm ?_ ?_
   · rw [stanleyReisnerIdeal_def, Ideal.span_le]
@@ -939,7 +950,7 @@ theorem exists_character_sum_ne_zero_of_isRegularCone {Φ : Fan i} {σ : Pointed
       · subst heq; simp [r, r₀]
       · have hrne : r ≠ r₀ := fun h ↦ heq <| Subtype.ext <| Subtype.ext <| by
           simpa only [r, r₀, Ray.toPointedCone_toToricRay] using congrArg ToricRay.toPointedCone h
-        simp [heq, hrne]
+        simp [heq, hrne.symm]
     rw [hcoord]; split_ifs with h <;> [subst h; skip] <;> simp
   rw [Finset.sum_congr rfl hterm, Finset.sum_ite_eq' S ρ₀]; simp only [hρ₀, ↓reduceIte]
   exact Units.ne_zero (lam ρ₀ * y (Multiplicative.ofAdd (Φ.rayGenerator ρ₀)))
@@ -1131,7 +1142,8 @@ theorem not_hasPositiveRelation_and_not_surjective_torusCoordHom_finOne :
     fun hsurj ↦ ?_⟩
   obtain ⟨f, hf⟩ := hsurj (AddMonoidAlgebra.single (-1 : ℤ) (1 : ℚ))
   let ev : AddMonoidAlgebra ℚ ℤ →+ ℚ :=
-    (Finsupp.applyAddHom (-1 : ℤ)).comp AddMonoidAlgebra.coeffAddEquiv.toAddMonoidHom
+    (FunLike.evalAddMonoidHom (ℤ →₀ ℚ) (-1 : ℤ)).comp
+      AddMonoidAlgebra.coeffAddEquiv.toAddMonoidHom
   have h1 : ev (torusCoordHom ℚ a f) = 1 := by
     rw [hf]; change (AddMonoidAlgebra.single (-1 : ℤ) (1 : ℚ)).coeff (-1 : ℤ) = 1
     rw [AddMonoidAlgebra.coeff_single]; simp
@@ -1162,10 +1174,10 @@ theorem isPrimitiveCollection_projectiveLineFan_pair :
       Finset projectiveLineFan.Ray) := by
   refine ⟨?_, fun Q hQ ↦ ?_⟩
   · rintro ⟨σ, hσ, hle⟩
-    have h1 : (1 : Fin 1 → ℝ) ∈ projectiveLinePosRay.toCone.1 := by
+    have h1 : (1 : Fin 1 → ℝ) ∈ projectiveLinePosRay.toCone.val := by
       simpa [rayGenerator_projectiveLinePosRay, intCast_finOne_one] using
         projectiveLineFan.rayGenerator_mem projectiveLinePosRay
-    have hm1 : (-1 : Fin 1 → ℝ) ∈ projectiveLineNegRay.toCone.1 := by
+    have hm1 : (-1 : Fin 1 → ℝ) ∈ projectiveLineNegRay.toCone.val := by
       simpa [rayGenerator_projectiveLineNegRay, intCast_finOne_one] using
         projectiveLineFan.rayGenerator_mem projectiveLineNegRay
     rcases (mem_projectiveLineFan_cones σ).1 hσ with rfl | rfl | rfl
@@ -1181,13 +1193,13 @@ theorem isPrimitiveCollection_projectiveLineFan_pair :
       exact ⟨⊥, (mem_projectiveLineFan_cones ⊥).2 (Or.inl rfl),
         fun _ h ↦ (Finset.notMem_empty _ h).elim⟩
     · obtain ⟨ρ, rfl⟩ := Finset.card_eq_one.1 h1
-      exact ⟨ρ.toCone.1, ρ.toCone.2, fun _ hν ↦ (Finset.mem_singleton.1 hν) ▸ le_rfl⟩
+      exact ⟨ρ.toCone.val, ρ.toCone.property, fun _ hν ↦ (Finset.mem_singleton.1 hν) ▸ le_rfl⟩
 
 /-- The singleton `{ρ_+}` of `ℙ¹` is not a primitive collection. -/
 theorem not_isPrimitiveCollection_projectiveLineFan_singleton :
     ¬ projectiveLineFan.IsPrimitiveCollection ({projectiveLinePosRay} :
       Finset projectiveLineFan.Ray) := fun h ↦
-  h.1 ⟨projectiveLinePosRay.toCone.1, projectiveLinePosRay.toCone.2,
+  h.1 ⟨projectiveLinePosRay.toCone.val, projectiveLinePosRay.toCone.property,
     fun _ hν ↦ (Finset.mem_singleton.1 hν) ▸ le_rfl⟩
 
 /-- The Stanley–Reisner ideal of `ℙ¹` is generated by `X ρ_+ * X ρ_-`. -/
@@ -1220,7 +1232,7 @@ private lemma primGen_of_hull_pair {i : (Fin 2 → ℤ) →+ (Fin 2 → ℝ)} {�
       ((toricRayEquivOfLinearIndependent ![i u, i v] hli (hull_pair_eq_range (i u) (i v))).symm k) =
       ![u, v] k := by
   let e := toricRayEquivOfLinearIndependent ![i u, i v] hli (hull_pair_eq_range (i u) (i v))
-  have hmem : i (![u, v] k) ∈ (e.symm k).1.1 := by
+  have hmem : i (![u, v] k) ∈ (e.symm k).val.toSubmodule := by
     have hk : ![i u, i v] k = i (![u, v] k) := by fin_cases k <;> rfl
     rw [← hk]
     exact (apply_mem_iff_toricRayEquivOfLinearIndependent ![i u, i v] hli
@@ -1254,7 +1266,7 @@ private lemma starSubdivision_pair_cones {i : (Fin 2 → ℤ) →+ (Fin 2 → �
     · exact Or.inr (e.injective (by simp [r₁, hk]))
   have hA : ToricRay.faceFinset (PointedCone.IsFaceOf.refl σ) (Φ.isToricCone hσ).fg = {r₀, r₁} := by
     ext r; simp only [ToricRay.mem_faceFinset, Finset.mem_insert, Finset.mem_singleton]
-    exact ⟨fun _ ↦ hr_cases r, fun _ ↦ r.1.isFaceOf.le⟩
+    exact ⟨fun _ ↦ hr_cases r, fun _ ↦ r.val.isFaceOf.le⟩
   have hrne : r₀ ≠ r₁ := fun h ↦ by have := congrArg e h; simp [r₀, r₁] at this
   have hbar : Φ.barycenterVector hσ = u + v := by
     rw [Fan.barycenterVector_def, hA, Finset.sum_pair hrne, hgen₀, hgen₁]

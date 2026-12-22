@@ -18,7 +18,14 @@ import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.NumberTheory.LSeries.RiemannZeta
-import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Archimedean
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Bounds
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.ExponentialMellin
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Integrability
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.MellinShift
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.RealFactor
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Values
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
@@ -51,6 +58,9 @@ All results are proved under standard Lean axioms.
   auf der kritischen Linie*, Invent. Math. 41 (3), 233–251.
 - E. C. Titchmarsh (1986), *The Theory of the Riemann Zeta-Function*, 2nd ed., Oxford University
   Press, Chapter VII.
+* Jan Moser, *Jacob's ladders and wander from Hardy-Littlewood integral (1918) to the
+  $ζ$-Platonic cube form of equivalent of the Fermat-Wiles theorem*, arXiv:2610.37723 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -438,7 +448,7 @@ private lemma main_voronoi_term_integral {L w : ℂ} (hL0 : 0 ≤ L.im)
         Complex.exp (-u * (Real.log A : ℂ)) := by
       have h4_eq : (4 * (Real.pi : ℂ) ^ 2) = ((4 * Real.pi ^ 2 : ℝ) : ℂ) := by push_cast; rfl
       have hk_eq : (k : ℂ) = ((k : ℝ) : ℂ) := by push_cast; rfl
-      rw [h4_eq, hk_eq, ← Complex.mul_cpow_ofReal_nonneg (by positivity) hk_pos.le,
+      rw [h4_eq, hk_eq, ← Complex.ofReal_mul_cpow (by positivity),
         ← Complex.ofReal_mul,
         show (4 * Real.pi ^ 2 : ℝ) * (k : ℝ) = A from rfl,
         Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr hA_pos.ne'),
@@ -728,7 +738,7 @@ private lemma summable_norm_cexp_neg_voronoi {w : ℂ} (hw_re : 0 < w.re) :
   have hr_pow : r ^ (p.1 + 1) * r ^ (p.2 + 1) =
       Real.exp (-(c / 2) * (((p.1 + 1 : ℕ) : ℝ) + ((p.2 + 1 : ℕ) : ℝ))) := by
     dsimp only [r]
-    rw [← Real.exp_nat_mul, ← Real.exp_nat_mul, ← Real.exp_add]
+    rw [← Real.exp_natCast_mul, ← Real.exp_natCast_mul, ← Real.exp_add]
     congr 1; ring
   rw [hr_pow]
   exact Real.exp_le_exp.mpr (by nlinarith)
@@ -836,10 +846,9 @@ theorem integral_neg_half_mellinZetaSqIntegrand_sub_voronoi_le :
         tsum_mul_tsum_of_summable_norm hsum_norm hsum_norm]
       refine tsum_congr fun p ↦ ?_
       have hm_pos : (0 : ℝ) < (p.1 : ℝ) + 1 := by positivity
-      have hn_pos : (0 : ℝ) < (p.2 : ℝ) + 1 := by positivity
       have h1 : (((p.1 + 1) * (p.2 + 1) : ℕ) : ℂ) =
           (((p.1 : ℝ) + 1 : ℝ) : ℂ) * (((p.2 : ℝ) + 1 : ℝ) : ℂ) := by push_cast; ring
-      rw [h1, show s - 1 = -(1 - s) by ring, Complex.mul_cpow_ofReal_nonneg hm_pos.le hn_pos.le,
+      rw [h1, show s - 1 = -(1 - s) by ring, Complex.ofReal_mul_cpow hm_pos.le,
         Complex.cpow_neg, Complex.cpow_neg]
       push_cast; ring
     rw [mellinZetaSqIntegrand_def, Gamma_mul_riemannZeta_sq_neg_half y, hzeta_sq,
@@ -1097,7 +1106,7 @@ private lemma norm_double_exp_series_ge {w : ℂ} (hw_re : 0 < w.re)
     have hre : (-(4 * (Real.pi : ℂ) ^ 2 * (((p.1 + 1) * (p.2 + 1) : ℕ) : ℂ)) / w).re =
         -(((p.1 + 1) * (p.2 + 1) : ℕ) : ℝ) * x := by
       rw [hrew, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero]
-    rw [Complex.norm_exp, hre, ← Real.exp_nat_mul]
+    rw [Complex.norm_exp, hre, ← Real.exp_natCast_mul]
     congr 1; ring
   have hf00_norm : ‖f (0, 0)‖ = r := by simpa using hf_norm_eq (0, 0)
   have htail_bd : ‖∑' p : ℕ × ℕ, f_tail p‖ ≤ r / 2 := by

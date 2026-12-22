@@ -52,6 +52,11 @@ witnesses.
   `PaperLib.RibbonGraph.isConnected_deleteEdge_torusBouquet`,
   `PaperLib.RibbonGraph.eulerChar_deleteEdge_torusBouquet`:
   nontrivial witnesses separating planar bridge splitting from non-planar same-face deletion.
+
+## References
+
+* Joren Brunekreef, Luca Lionni, Johannes Thürigen, *One-matrix differential reformulation of
+  two-matrix models*, arXiv:2108.00540 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -125,15 +130,15 @@ theorem skipStep_inv_skipStep [DecidableEq α] (σ : Perm α) (a b : α) {x : α
 /-- The **two-point cycle-skipping permutation** (first-return map) of `σ` on
 `{x : α // x ≠ a ∧ x ≠ b}`, skipping `a` and `b` along cycles of `σ`. -/
 @[expose] def skipPerm [DecidableEq α] (σ : Perm α) (a b : α) : Perm {x : α // x ≠ a ∧ x ≠ b} where
-  toFun x := ⟨skipStep σ a b x.1, skipStep_ne σ a b x.2⟩
-  invFun x := ⟨skipStep σ⁻¹ a b x.1, skipStep_ne σ⁻¹ a b x.2⟩
-  left_inv x := Subtype.ext (skipStep_inv_skipStep σ a b x.2)
-  right_inv x := Subtype.ext (by simpa using skipStep_inv_skipStep σ⁻¹ a b x.2)
+  toFun x := ⟨skipStep σ a b x.val, skipStep_ne σ a b x.property⟩
+  invFun x := ⟨skipStep σ⁻¹ a b x.val, skipStep_ne σ⁻¹ a b x.property⟩
+  left_inv x := Subtype.ext (skipStep_inv_skipStep σ a b x.property)
+  right_inv x := Subtype.ext (by simpa using skipStep_inv_skipStep σ⁻¹ a b x.property)
 
 /-- Value of `skipPerm σ a b` on a subtype element. -/
 @[simp, grind =]
 theorem skipPerm_apply_val [DecidableEq α] (σ : Perm α) (a b : α) (x : {x : α // x ≠ a ∧ x ≠ b}) :
-    (skipPerm σ a b x).1 = skipStep σ a b x.1 := (rfl)
+    (skipPerm σ a b x).val = skipStep σ a b x.val := (rfl)
 
 /-- Skipping `{a, b}` along `σ⁻¹` is the inverse of skipping `{a, b}` along `σ`. -/
 @[simp]
@@ -143,7 +148,7 @@ theorem skipPerm_inv [DecidableEq α] (σ : Perm α) (a b : α) :
 
 /-- Applying `skipPerm σ a b` stays in the same cycle of `σ`. -/
 theorem skipPerm_sameCycle [DecidableEq α] (σ : Perm α) (a b : α) (x : {x : α // x ≠ a ∧ x ≠ b}) :
-    σ.SameCycle x.1 (skipPerm σ a b x).1 := by
+    σ.SameCycle x.val (skipPerm σ a b x).val := by
   rw [skipPerm_apply_val, skipStep_def]; split_ifs
   · exact ⟨1, by simp⟩
   · exact ⟨2, by simp [pow_two]⟩
@@ -153,11 +158,11 @@ theorem skipPerm_sameCycle [DecidableEq α] (σ : Perm α) (a b : α) (x : {x : 
 in the same cycle of `σ`. -/
 theorem sameCycle_skipPerm_iff [DecidableEq α] [Finite α] (σ : Perm α) (a b : α)
     (x y : {x : α // x ≠ a ∧ x ≠ b}) :
-    (skipPerm σ a b).SameCycle x y ↔ σ.SameCycle x.1 y.1 := by
+    (skipPerm σ a b).SameCycle x y ↔ σ.SameCycle x.val y.val := by
   constructor
   · rintro ⟨k, rfl⟩
     induction k using Int.induction_on with
-    | zero => exact SameCycle.refl σ x.1
+    | zero => exact SameCycle.refl σ x.val
     | succ k ih =>
       rw [add_comm (k : ℤ) 1, zpow_add, zpow_one, Perm.mul_apply]
       exact ih.trans (skipPerm_sameCycle σ a b _)
@@ -167,27 +172,28 @@ theorem sameCycle_skipPerm_iff [DecidableEq α] [Finite α] (σ : Perm α) (a b 
       rw [Perm.inv_def, Equiv.apply_symm_apply] at hback
       exact ih.trans hback.symm
   · intro hxy
-    obtain ⟨n, -, hn⟩ := hxy.exists_pos_pow_eq_of_mem_periodicPts (σ.injective.mem_periodicPts x.1)
+    obtain ⟨n, -, hn⟩ :=
+        hxy.exists_pos_pow_eq_of_mem_periodicPts (σ.injective.mem_periodicPts x.val)
     induction n using Nat.strong_induction_on generalizing x with
     | _ n ih =>
       cases n with
       | zero => simp only [pow_zero, Perm.one_apply] at hn; rw [Subtype.ext hn]
       | succ m =>
-        have hstep : ∃ k : ℕ, 1 ≤ k ∧ k ≤ m + 1 ∧ (σ ^ k) x.1 = (skipPerm σ a b x).1 := by
+        have hstep : ∃ k : ℕ, 1 ≤ k ∧ k ≤ m + 1 ∧ (σ ^ k) x.val = (skipPerm σ a b x).val := by
           rw [skipPerm_apply_val, skipStep_def]; split_ifs with h1 h2
           · exact ⟨1, by omega, by omega, by simp⟩
           · have hm1 : 1 ≤ m := by
               by_contra hm0; have : m = 0 := by omega
-              subst this; rw [pow_one] at hn; exact h1 (hn ▸ y.2)
+              subst this; rw [pow_one] at hn; exact h1 (hn ▸ y.property)
             exact ⟨2, by omega, by omega, by simp [pow_two]⟩
           · have hm2 : 2 ≤ m := by
               by_contra hm1
               rcases (by omega : m = 0 ∨ m = 1) with rfl | rfl
-              · rw [pow_one] at hn; exact h1 (hn ▸ y.2)
-              · rw [pow_two, Perm.mul_apply] at hn; exact h2 (hn ▸ y.2)
+              · rw [pow_one] at hn; exact h1 (hn ▸ y.property)
+              · rw [pow_two, Perm.mul_apply] at hn; exact h2 (hn ▸ y.property)
             exact ⟨3, by omega, by omega, by simp [pow_succ]⟩
         obtain ⟨k, hk1, hkm, hsk⟩ := hstep
-        have hrem : (σ ^ (m + 1 - k)) (skipPerm σ a b x).1 = y.1 := by
+        have hrem : (σ ^ (m + 1 - k)) (skipPerm σ a b x).val = y.val := by
           rw [← hsk, ← Perm.mul_apply, ← pow_add, Nat.sub_add_cancel hkm]; exact hn
         have hrec := ih (m + 1 - k) (by omega) (skipPerm σ a b x)
           ((skipPerm_sameCycle σ a b x).symm.trans hxy) hrem
@@ -267,7 +273,8 @@ theorem orbitCount_skipPerm_add_dropped [DecidableEq α] [Finite α] (σ : Perm 
   have hmemR (q : Qall) :
       q ∈ R ↔ ∃ x : α, x ≠ a ∧ x ≠ b ∧ Quotient.mk (SameCycle.setoid σ) x = q := by
     simp only [R, Finset.mem_image, Finset.mem_univ, true_and]
-    exact ⟨fun ⟨qs, hqs⟩ ↦ Quotient.inductionOn qs (fun x h ↦ ⟨x.1, x.2.1, x.2.2, h⟩) hqs,
+    exact ⟨fun ⟨qs, hqs⟩ ↦ Quotient.inductionOn qs
+        (fun x h ↦ ⟨x.val, x.property.1, x.property.2, h⟩) hqs,
       fun ⟨x, hxa, hxb, hx⟩ ↦ ⟨Quotient.mk (SameCycle.setoid (skipPerm σ a b)) ⟨x, hxa, hxb⟩, hx⟩⟩
   have hcompl : Rᶜ.card + R.card = orbitCount σ := by
     rw [Finset.card_compl_add_card, orbitCount_def, Nat.card_eq_fintype_card]
@@ -380,7 +387,7 @@ private noncomputable def fiberCycleEquiv {α ι : Type*} [Fintype α] [Decidabl
         have hval : (σ^[i.val]) x₀ = (σ^[j.val]) x₀ := by
           simpa [Perm.coe_pow] using congrArg Subtype.val hij
         exact Fin.ext (Function.iterate_injOn_Iio_minimalPeriod
-          (hdeg ▸ i.2) (hdeg ▸ j.2) hval),
+          (hdeg ▸ i.isLt) (hdeg ▸ j.isLt) hval),
        by rw [Fintype.card_fin, hcard]⟩)
 
 /-- Cyclic enumeration of the darts around the vertex of `d₀`, sending `i` to
@@ -393,11 +400,11 @@ noncomputable def vertexCycleEquiv (d₀ : M.D) :
 /-- Evaluation of `vertexCycleEquiv` on an index `i`. -/
 @[simp, grind =]
 theorem vertexCycleEquiv_apply_val (d₀ : M.D) (i : Fin (M.vertexDegree (M.vertexOf d₀))) :
-    (M.vertexCycleEquiv d₀ i).1 = (M.rot ^ i.val) d₀ := (rfl)
+    (M.vertexCycleEquiv d₀ i).val = (M.rot ^ i.val) d₀ := (rfl)
 
 /-- Advancing the cyclic index by `1` in `vertexCycleEquiv` applies `M.rot`. -/
 theorem vertexCycleEquiv_add_one (d₀ : M.D) (i : Fin (M.vertexDegree (M.vertexOf d₀))) :
-    (M.vertexCycleEquiv d₀ (i + 1)).1 = M.rot (M.vertexCycleEquiv d₀ i).1 := by
+    (M.vertexCycleEquiv d₀ (i + 1)).val = M.rot (M.vertexCycleEquiv d₀ i).val := by
   simp only [vertexCycleEquiv_apply_val, Perm.coe_pow]
   have h1 : (i + 1).val = (i.val + 1) % Function.minimalPeriod M.rot d₀ := by
     rw [← M.vertexDegree_vertexOf_eq_minimalPeriod, Fin.val_add, Fin.val_one']; simp
@@ -413,11 +420,11 @@ noncomputable def faceCycleEquiv (d₀ : M.D) :
 /-- Evaluation of `faceCycleEquiv` on an index `i`. -/
 @[simp, grind =]
 theorem faceCycleEquiv_apply_val (d₀ : M.D) (i : Fin (M.faceDegree (M.faceOf d₀))) :
-    (M.faceCycleEquiv d₀ i).1 = (M.facePerm ^ i.val) d₀ := (rfl)
+    (M.faceCycleEquiv d₀ i).val = (M.facePerm ^ i.val) d₀ := (rfl)
 
 /-- Advancing the cyclic index by `1` in `faceCycleEquiv` applies `M.facePerm`. -/
 theorem faceCycleEquiv_add_one (d₀ : M.D) (i : Fin (M.faceDegree (M.faceOf d₀))) :
-    (M.faceCycleEquiv d₀ (i + 1)).1 = M.facePerm (M.faceCycleEquiv d₀ i).1 := by
+    (M.faceCycleEquiv d₀ (i + 1)).val = M.facePerm (M.faceCycleEquiv d₀ i).val := by
   simp only [faceCycleEquiv_apply_val, Perm.coe_pow]
   have h1 : (i + 1).val = (i.val + 1) % Function.minimalPeriod M.facePerm d₀ := by
     rw [← M.faceDegree_faceOf_eq_minimalPeriod, Fin.val_add, Fin.val_one']; simp
@@ -450,7 +457,7 @@ theorem IsConnected.iso_eq_of_apply_eq {M N : RibbonGraph.{u}} (hM : M.IsConnect
   ext d
   obtain ⟨σ, hσ⟩ := hpre.exists_smul_eq d₀ d
   have hσ' : (σ : Perm M.D) d₀ = d := hσ
-  exact hσ' ▸ (hle σ.2 d₀).mp hd₀
+  exact hσ' ▸ (hle σ.property d₀).mp hd₀
 
 /-- **Rooted automorphism rigidity.** An automorphism of a connected ribbon graph that fixes a
 single dart is the identity isomorphism. -/
@@ -558,29 +565,29 @@ theorem eulerChar_le_two_mul_componentCount :
   edgeRev := M.edgeRev.subtypePerm hedge
   isPerfectMatching_edgeRev := by
     rw [isPerfectMatching_iff]
-    exact ⟨fun d ↦ Subtype.ext (M.edgeRev_apply_apply d.1),
-      fun d h ↦ M.edgeRev_ne d.1 (congrArg Subtype.val h)⟩
+    exact ⟨fun d ↦ Subtype.ext (M.edgeRev_apply_apply d.val),
+      fun d h ↦ M.edgeRev_ne d.val (congrArg Subtype.val h)⟩
 
 /-- Evaluation of `rot` on `M.restrict`. -/
 @[simp, grind =]
 theorem restrict_rot_apply (P : M.D → Prop) [DecidablePred P]
     (hrot : ∀ d, P (M.rot d) ↔ P d) (hedge : ∀ d, P (M.edgeRev d) ↔ P d)
     (d : (M.restrict P hrot hedge).D) :
-    ((M.restrict P hrot hedge).rot d).1 = M.rot d.1 := (rfl)
+    ((M.restrict P hrot hedge).rot d).val = M.rot d.val := (rfl)
 
 /-- Evaluation of `edgeRev` on `M.restrict`. -/
 @[simp, grind =]
 theorem restrict_edgeRev_apply (P : M.D → Prop) [DecidablePred P]
     (hrot : ∀ d, P (M.rot d) ↔ P d) (hedge : ∀ d, P (M.edgeRev d) ↔ P d)
     (d : (M.restrict P hrot hedge).D) :
-    ((M.restrict P hrot hedge).edgeRev d).1 = M.edgeRev d.1 := (rfl)
+    ((M.restrict P hrot hedge).edgeRev d).val = M.edgeRev d.val := (rfl)
 
 /-- Evaluation of `facePerm` on `M.restrict`. -/
 @[simp, grind =]
 theorem restrict_facePerm_apply (P : M.D → Prop) [DecidablePred P]
     (hrot : ∀ d, P (M.rot d) ↔ P d) (hedge : ∀ d, P (M.edgeRev d) ↔ P d)
     (d : (M.restrict P hrot hedge).D) :
-    ((M.restrict P hrot hedge).facePerm d).1 = M.facePerm d.1 := by
+    ((M.restrict P hrot hedge).facePerm d).val = M.facePerm d.val := by
   have h1 : (M.restrict P hrot hedge).facePerm d =
       (M.restrict P hrot hedge).rot⁻¹ ((M.restrict P hrot hedge).edgeRev d) := by
     rw [(M.restrict P hrot hedge).facePerm_eq_rot_inv_mul_edgeRev, Perm.mul_apply]
@@ -598,13 +605,13 @@ theorem isConnected_componentRibbonGraph (c : M.ConnectedComponent) :
   rw [(M.componentRibbonGraph c).isConnected_iff]
   obtain ⟨d₀, hd₀⟩ := M.componentOf_surjective c
   refine ⟨⟨⟨d₀, hd₀⟩⟩, ⟨fun x y ↦ ?_⟩⟩
-  obtain ⟨g, hg⟩ := M.componentOf_eq_componentOf_iff.mp (y.2.trans x.2.symm)
+  obtain ⟨g, hg⟩ := M.componentOf_eq_componentOf_iff.mp (y.property.trans x.property.symm)
   have hgmem : (g : Perm M.D) ∈ Subgroup.closure ({M.rot, M.edgeRev} : Set (Perm M.D)) := by
-    rw [← M.monodromyGroup_def]; exact g.2
+    rw [← M.monodromyGroup_def]; exact g.property
   have hreach : ∀ τ ∈ Subgroup.closure ({M.rot, M.edgeRev} : Set (Perm M.D)),
-      ∀ (a : (M.componentRibbonGraph c).D) (ha : M.componentOf (τ a.1) = c),
+      ∀ (a : (M.componentRibbonGraph c).D) (ha : M.componentOf (τ a.val) = c),
       ∃ h : (M.componentRibbonGraph c).monodromyGroup,
-        (h : Perm (M.componentRibbonGraph c).D) a = ⟨τ a.1, ha⟩ := by
+        (h : Perm (M.componentRibbonGraph c).D) a = ⟨τ a.val, ha⟩ := by
     intro τ hτ
     refine Subgroup.closure_induction
       (fun ρ hρ a ha ↦ ?_) (fun a ha ↦ ⟨1, Subtype.ext rfl⟩)
@@ -615,25 +622,26 @@ theorem isConnected_componentRibbonGraph (c : M.ConnectedComponent) :
           (M.componentRibbonGraph c).rot_mem_monodromyGroup⟩, Subtype.ext rfl⟩
       · exact ⟨⟨(M.componentRibbonGraph c).edgeRev,
           (M.componentRibbonGraph c).edgeRev_mem_monodromyGroup⟩, Subtype.ext rfl⟩
-    · have ha₂ : M.componentOf (ρ₂ a.1) = c :=
-        (M.componentOf_eq_componentOf_iff.mpr ⟨⟨ρ₂, by rwa [M.monodromyGroup_def]⟩, rfl⟩).trans a.2
+    · have ha₂ : M.componentOf (ρ₂ a.val) = c :=
+        (M.componentOf_eq_componentOf_iff.mpr ⟨⟨ρ₂, by rwa [M.monodromyGroup_def]⟩, rfl⟩).trans
+            a.property
       obtain ⟨h₂, hh₂⟩ := ih₂ a ha₂
-      obtain ⟨h₁, hh₁⟩ := ih₁ ⟨ρ₂ a.1, ha₂⟩ ha
+      obtain ⟨h₁, hh₁⟩ := ih₁ ⟨ρ₂ a.val, ha₂⟩ ha
       refine ⟨h₁ * h₂, ?_⟩
-      change (h₁ : Perm _) ((h₂ : Perm _) a) = ⟨ρ₁ (ρ₂ a.1), ha⟩; rw [hh₂, hh₁]
-    · have ha' : M.componentOf (ρ (ρ⁻¹ a.1)) = c := by simp [a.2]
-      obtain ⟨h, hh⟩ := ih ⟨ρ⁻¹ a.1, ha⟩ ha'
+      change (h₁ : Perm _) ((h₂ : Perm _) a) = ⟨ρ₁ (ρ₂ a.val), ha⟩; rw [hh₂, hh₁]
+    · have ha' : M.componentOf (ρ (ρ⁻¹ a.val)) = c := by simp [a.property]
+      obtain ⟨h, hh⟩ := ih ⟨ρ⁻¹ a.val, ha⟩ ha'
       refine ⟨h⁻¹, ?_⟩
-      let b : (M.componentRibbonGraph c).D := ⟨ρ⁻¹ a.1, ha⟩
+      let b : (M.componentRibbonGraph c).D := ⟨ρ⁻¹ a.val, ha⟩
       have hh' : (h : Perm _) b = a := hh.trans (Subtype.ext (by simp))
       have hinv : (h : Perm _)⁻¹ ((h : Perm _) b) = b := (h : Perm _).symm_apply_apply b
       exact (congrArg (⇑(h : Perm _)⁻¹) hh'.symm).trans hinv
-  obtain ⟨h, hh⟩ := hreach g.1 hgmem x (by rw [hg]; exact y.2)
+  obtain ⟨h, hh⟩ := hreach g.val hgmem x (by rw [hg]; exact y.property)
   exact ⟨h, hh.trans (Subtype.ext hg)⟩
 
 private theorem subtypePerm_zpow_val {α : Type*} (σ : Perm α) {P : α → Prop}
     (hP : ∀ x, P (σ x) ↔ P x) (x : {a : α // P a}) (m : ℤ) :
-    ((σ.subtypePerm hP ^ m) x).1 = (σ ^ m) x.1 := by
+    ((σ.subtypePerm hP ^ m) x).val = (σ ^ m) x.val := by
   induction m using Int.induction_on with
   | zero => rfl
   | succ m ih =>
@@ -651,7 +659,7 @@ private theorem orbitCount_eq_sum_fiber {α ι : Type*} [Finite α] [Fintype ι]
   classical
   let τ (i : ι) : Perm {a : α // p a = i} :=
     σ.subtypePerm (p := fun a ↦ p a = i) fun a ↦ by rw [hp a]
-  have hsc (i : ι) (x y : {a : α // p a = i}) : (τ i).SameCycle x y ↔ σ.SameCycle x.1 y.1 :=
+  have hsc (i : ι) (x y : {a : α // p a = i}) : (τ i).SameCycle x y ↔ σ.SameCycle x.val y.val :=
     ⟨fun ⟨k, hk⟩ ↦ ⟨k, (subtypePerm_zpow_val σ _ x k).symm.trans (congrArg Subtype.val hk)⟩,
      fun ⟨k, hk⟩ ↦ ⟨k, Subtype.ext ((subtypePerm_zpow_val σ _ x k).trans hk)⟩⟩
   let _ : ∀ i : ι, Fintype (Quotient (SameCycle.setoid (τ i))) := fun _ ↦ Fintype.ofFinite _
@@ -662,8 +670,8 @@ private theorem orbitCount_eq_sum_fiber {α ι : Type*} [Finite α] [Fintype ι]
     rintro ⟨i₁, q₁⟩ ⟨i₂, q₂⟩ h
     induction q₁ using Quotient.inductionOn with | _ x =>
     induction q₂ using Quotient.inductionOn with | _ y =>
-    have hxy : σ.SameCycle x.1 y.1 := Quotient.exact h
-    have hi : i₁ = i₂ := x.2.symm.trans ((hxy.apply_eq_of_apply_eq hp).trans y.2)
+    have hxy : σ.SameCycle x.val y.val := Quotient.exact h
+    have hi : i₁ = i₂ := x.property.symm.trans ((hxy.apply_eq_of_apply_eq hp).trans y.property)
     subst hi; exact congrArg (Sigma.mk i₁) (Quotient.sound ((hsc i₁ x y).mpr hxy))
   have hsurj : Function.Surjective φ := fun q ↦ by
     obtain ⟨x, rfl⟩ := Quotient.exists_rep q; exact ⟨⟨p x, Quotient.mk _ ⟨x, rfl⟩⟩, rfl⟩
@@ -748,18 +756,18 @@ theorem card_deleteDart_add_two (d : M.D) :
       exact ⟨fun h ↦ h2 (by rw [← h, M.edgeRev_apply_apply]), fun h ↦ h1 (M.edgeRev.injective h)⟩
   isPerfectMatching_edgeRev := by
     rw [isPerfectMatching_iff]
-    exact ⟨fun x ↦ Subtype.ext (M.edgeRev_apply_apply x.1),
-      fun x h ↦ M.edgeRev_ne x.1 (congrArg Subtype.val h)⟩
+    exact ⟨fun x ↦ Subtype.ext (M.edgeRev_apply_apply x.val),
+      fun x h ↦ M.edgeRev_ne x.val (congrArg Subtype.val h)⟩
 
 /-- Evaluation of `rot` on `M.deleteEdge d`. -/
 @[simp, grind =]
 theorem deleteEdge_rot_apply (d : M.D) (x : (M.deleteEdge d).D) :
-    ((M.deleteEdge d).rot x).1 = skipStep M.rot d (M.edgeRev d) x.1 := (rfl)
+    ((M.deleteEdge d).rot x).val = skipStep M.rot d (M.edgeRev d) x.val := (rfl)
 
 /-- Evaluation of `edgeRev` on `M.deleteEdge d`. -/
 @[simp, grind =]
 theorem deleteEdge_edgeRev_apply (d : M.D) (x : (M.deleteEdge d).D) :
-    ((M.deleteEdge d).edgeRev x).1 = M.edgeRev x.1 := (rfl)
+    ((M.deleteEdge d).edgeRev x).val = M.edgeRev x.val := (rfl)
 
 /-- Deleting an edge decreases `edgeCount` by `1`. -/
 theorem edgeCount_deleteEdge_add_one (d : M.D) :
@@ -779,37 +787,37 @@ theorem facePerm_deleteEdge (d : M.D) :
       skipPerm (M.facePerm * Equiv.swap d (M.edgeRev d)) d (M.edgeRev d) := by
   ext x
   let y : {z : M.D // z ≠ d ∧ z ≠ M.edgeRev d} :=
-    ⟨M.edgeRev x.1, M.deleteEdge_edgeRev_apply d x ▸ ((M.deleteEdge d).edgeRev x).2⟩
-  have hfp_def : ((M.deleteEdge d).facePerm x).1 =
-      (skipPerm M.rot⁻¹ d (M.edgeRev d) y).1 := by
+    ⟨M.edgeRev x.val, M.deleteEdge_edgeRev_apply d x ▸ ((M.deleteEdge d).edgeRev x).property⟩
+  have hfp_def : ((M.deleteEdge d).facePerm x).val =
+      (skipPerm M.rot⁻¹ d (M.edgeRev d) y).val := by
     rw [(M.deleteEdge d).facePerm_eq_rot_inv_mul_edgeRev, Perm.mul_apply]
-    change ((skipPerm M.rot d (M.edgeRev d))⁻¹ ((M.deleteEdge d).edgeRev x)).1 = _
+    change ((skipPerm M.rot d (M.edgeRev d))⁻¹ ((M.deleteEdge d).edgeRev x)).val = _
     rw [skipPerm_inv]; rfl
   apply Subtype.ext; rw [hfp_def, skipPerm_apply_val]
   let φs : Perm M.D := M.facePerm * Equiv.swap d (M.edgeRev d)
   have hφ (z : M.D) : M.facePerm z = M.rot⁻¹ (M.edgeRev z) := by
     rw [M.facePerm_eq_rot_inv_mul_edgeRev, Perm.mul_apply]
-  have h1 : φs x.1 = M.rot⁻¹ (M.edgeRev x.1) := by
-    simp only [φs, Perm.mul_apply, Equiv.swap_apply_of_ne_of_ne x.2.1 x.2.2, hφ]
+  have h1 : φs x.val = M.rot⁻¹ (M.edgeRev x.val) := by
+    simp only [φs, Perm.mul_apply, Equiv.swap_apply_of_ne_of_ne x.property.1 x.property.2, hφ]
   have hφd : φs d = M.rot⁻¹ d := by
     simp only [φs, Perm.mul_apply, Equiv.swap_apply_left, hφ, M.edgeRev_apply_apply]
   have hφd' : φs (M.edgeRev d) = M.rot⁻¹ (M.edgeRev d) := by
     simp only [φs, Perm.mul_apply, Equiv.swap_apply_right, hφ]
-  have h2 : ¬ (M.rot⁻¹ (M.edgeRev x.1) ≠ d ∧ M.rot⁻¹ (M.edgeRev x.1) ≠ M.edgeRev d) →
-      φs (M.rot⁻¹ (M.edgeRev x.1)) = M.rot⁻¹ (M.rot⁻¹ (M.edgeRev x.1)) := fun h ↦ by
-    rcases (by tauto : M.rot⁻¹ (M.edgeRev x.1) = d ∨ M.rot⁻¹ (M.edgeRev x.1) = M.edgeRev d) with
+  have h2 : ¬ (M.rot⁻¹ (M.edgeRev x.val) ≠ d ∧ M.rot⁻¹ (M.edgeRev x.val) ≠ M.edgeRev d) →
+      φs (M.rot⁻¹ (M.edgeRev x.val)) = M.rot⁻¹ (M.rot⁻¹ (M.edgeRev x.val)) := fun h ↦ by
+    rcases (by tauto : M.rot⁻¹ (M.edgeRev x.val) = d ∨ M.rot⁻¹ (M.edgeRev x.val) = M.edgeRev d) with
       h' | h'
     · rw [h', hφd]
     · rw [h', hφd']
-  change skipStep M.rot⁻¹ d (M.edgeRev d) (M.edgeRev x.1) = skipStep φs d (M.edgeRev d) x.1
+  change skipStep M.rot⁻¹ d (M.edgeRev d) (M.edgeRev x.val) = skipStep φs d (M.edgeRev d) x.val
   simp only [skipStep_def, h1]; split_ifs with ha hb hc hd
   · rfl
   · exact (h2 ha).symm
   · exact absurd (h2 ha ▸ hb) hc
   · exact absurd (h2 ha ▸ hd) hb
   · rw [h2 ha]
-    rcases (by tauto : M.rot⁻¹ (M.rot⁻¹ (M.edgeRev x.1)) = d ∨
-        M.rot⁻¹ (M.rot⁻¹ (M.edgeRev x.1)) = M.edgeRev d) with h | h
+    rcases (by tauto : M.rot⁻¹ (M.rot⁻¹ (M.edgeRev x.val)) = d ∨
+        M.rot⁻¹ (M.rot⁻¹ (M.edgeRev x.val)) = M.edgeRev d) with h | h
     · rw [h, hφd]
     · rw [h, hφd']
 
@@ -929,18 +937,18 @@ def Iso.deleteEdge {M N : RibbonGraph.{u}} (e : M.Iso N) (d : M.D) :
     rw [← e.map_edgeRev d]
     exact and_congr e.dart.apply_eq_iff_eq.not.symm e.dart.apply_eq_iff_eq.not.symm
   map_rot x := Subtype.ext <| by
-    change e.dart (skipStep M.rot d (M.edgeRev d) x.1) =
-      skipStep N.rot (e.dart d) (N.edgeRev (e.dart d)) (e.dart x.1)
+    change e.dart (skipStep M.rot d (M.edgeRev d) x.val) =
+      skipStep N.rot (e.dart d) (N.edgeRev (e.dart d)) (e.dart x.val)
     rw [← e.map_edgeRev d, skipStep_def, skipStep_def]
     have hrot (z : M.D) : N.rot (e.dart z) = e.dart (M.rot z) := (e.map_rot z).symm
     rw [hrot, hrot, hrot]; simp only [ne_eq, e.dart.apply_eq_iff_eq]; split_ifs <;> rfl
-  map_edgeRev x := Subtype.ext (e.map_edgeRev x.1)
+  map_edgeRev x := Subtype.ext (e.map_edgeRev x.val)
 
 /-- Action of `Iso.deleteEdge` on darts. -/
 @[simp, grind =]
 theorem Iso.deleteEdge_dart_apply {M N : RibbonGraph.{u}} (e : M.Iso N) (d : M.D)
     (x : (M.deleteEdge d).D) :
-    ((e.deleteEdge d).dart x).1 = e.dart x.1 := (rfl)
+    ((e.deleteEdge d).dart x).val = e.dart x.val := (rfl)
 
 end EdgeDeletion
 
@@ -956,7 +964,7 @@ private theorem card_deleteEdge_D_pos {M : RibbonGraph.{u}} {d : M.D} (hE : 2 �
   omega
 
 private theorem componentOf_deleteEdge_eq_of_sameCycle_rot (M : RibbonGraph.{u}) (d : M.D)
-    {x y : (M.deleteEdge d).D} (h : M.rot.SameCycle x.1 y.1) :
+    {x y : (M.deleteEdge d).D} (h : M.rot.SameCycle x.val y.val) :
     (M.deleteEdge d).componentOf x = (M.deleteEdge d).componentOf y := by
   obtain ⟨k, hk⟩ := (sameCycle_skipPerm_iff M.rot d (M.edgeRev d) x y).mpr h
   exact ((M.deleteEdge d).componentOf_eq_componentOf_iff.mpr
@@ -964,32 +972,32 @@ private theorem componentOf_deleteEdge_eq_of_sameCycle_rot (M : RibbonGraph.{u})
 
 private theorem exists_rot_neighbor_componentOf_eq {M : RibbonGraph.{u}} (hM : M.IsConnected)
     (d : M.D) (y : (M.deleteEdge d).D) :
-    (∃ a : (M.deleteEdge d).D, M.rot.SameCycle a.1 d ∧
+    (∃ a : (M.deleteEdge d).D, M.rot.SameCycle a.val d ∧
         (M.deleteEdge d).componentOf y = (M.deleteEdge d).componentOf a) ∨
-      (∃ b : (M.deleteEdge d).D, M.rot.SameCycle b.1 (M.edgeRev d) ∧
+      (∃ b : (M.deleteEdge d).D, M.rot.SameCycle b.val (M.edgeRev d) ∧
         (M.deleteEdge d).componentOf y = (M.deleteEdge d).componentOf b) := by
   let P (z : (M.deleteEdge d).D) : Prop :=
-    (∃ a : (M.deleteEdge d).D, M.rot.SameCycle a.1 d ∧
+    (∃ a : (M.deleteEdge d).D, M.rot.SameCycle a.val d ∧
         (M.deleteEdge d).componentOf z = (M.deleteEdge d).componentOf a) ∨
-      (∃ b : (M.deleteEdge d).D, M.rot.SameCycle b.1 (M.edgeRev d) ∧
+      (∃ b : (M.deleteEdge d).D, M.rot.SameCycle b.val (M.edgeRev d) ∧
         (M.deleteEdge d).componentOf z = (M.deleteEdge d).componentOf b)
   have hstep_rot (k : ℤ) (z : (M.deleteEdge d).D) :
-      (∃ h : (M.rot ^ k) z.1 ≠ d ∧ (M.rot ^ k) z.1 ≠ M.edgeRev d,
-        (M.deleteEdge d).componentOf z = (M.deleteEdge d).componentOf ⟨(M.rot ^ k) z.1, h⟩) ∨
+      (∃ h : (M.rot ^ k) z.val ≠ d ∧ (M.rot ^ k) z.val ≠ M.edgeRev d,
+        (M.deleteEdge d).componentOf z = (M.deleteEdge d).componentOf ⟨(M.rot ^ k) z.val, h⟩) ∨
       P z := by
-    by_cases h1 : (M.rot ^ k) z.1 = d
+    by_cases h1 : (M.rot ^ k) z.val = d
     · exact Or.inr (Or.inl ⟨z, ⟨k, h1⟩, rfl⟩)
-    · by_cases h2 : (M.rot ^ k) z.1 = M.edgeRev d
+    · by_cases h2 : (M.rot ^ k) z.val = M.edgeRev d
       · exact Or.inr (Or.inr ⟨z, ⟨k, h2⟩, rfl⟩)
       · exact Or.inl ⟨⟨h1, h2⟩, componentOf_deleteEdge_eq_of_sameCycle_rot M d ⟨k, rfl⟩⟩
   let Q (τ : Perm M.D) : Prop :=
     ∀ z : (M.deleteEdge d).D,
-      (∃ h : τ z.1 ≠ d ∧ τ z.1 ≠ M.edgeRev d,
-        (M.deleteEdge d).componentOf z = (M.deleteEdge d).componentOf ⟨τ z.1, h⟩) ∨ P z
-  have hQ_one : Q 1 := fun z ↦ Or.inl ⟨z.2, rfl⟩
+      (∃ h : τ z.val ≠ d ∧ τ z.val ≠ M.edgeRev d,
+        (M.deleteEdge d).componentOf z = (M.deleteEdge d).componentOf ⟨τ z.val, h⟩) ∨ P z
+  have hQ_one : Q 1 := fun z ↦ Or.inl ⟨z.property, rfl⟩
   have hQ_mul : ∀ {τ₁ τ₂}, Q τ₁ → Q τ₂ → Q (τ₁ * τ₂) := fun {τ₁ τ₂} h₁ h₂ z ↦ by
     rcases h₂ z with ⟨h₂z, hcomp₂⟩ | hPz
-    · rcases h₁ ⟨τ₂ z.1, h₂z⟩ with ⟨h₁z, hcomp₁⟩ | hP₂
+    · rcases h₁ ⟨τ₂ z.val, h₂z⟩ with ⟨h₁z, hcomp₁⟩ | hP₂
       · exact Or.inl ⟨h₁z, hcomp₂.trans hcomp₁⟩
       · exact Or.inr (hP₂.elim (fun ⟨a, ha, h⟩ ↦ Or.inl ⟨a, ha, hcomp₂.trans h⟩)
           (fun ⟨b, hb, h⟩ ↦ Or.inr ⟨b, hb, hcomp₂.trans h⟩))
@@ -1006,22 +1014,23 @@ private theorem exists_rot_neighbor_componentOf_eq {M : RibbonGraph.{u}} (hM : M
     · exact ⟨by simpa only [zpow_one] using hstep_rot 1,
         by simpa only [zpow_neg_one] using hstep_rot (-1)⟩
     · have hse : Q M.edgeRev := fun z ↦
-        Or.inl ⟨((M.deleteEdge d).edgeRev z).2, ((M.deleteEdge d).componentOf_edgeRev z).symm⟩
+        Or.inl ⟨((M.deleteEdge d).edgeRev z).property,
+            ((M.deleteEdge d).componentOf_edgeRev z).symm⟩
       exact ⟨hse, by rw [M.edgeRev_inv]; exact hse⟩
-  obtain ⟨g, hg⟩ := (M.isConnected_iff.mp hM).2.exists_smul_eq y.1 d
-  exact ((hle g.2).1 y).elim (fun ⟨hgd, _⟩ ↦ absurd hg hgd.1) id
+  obtain ⟨g, hg⟩ := (M.isConnected_iff.mp hM).2.exists_smul_eq y.val d
+  exact ((hle g.property).1 y).elim (fun ⟨hgd, _⟩ ↦ absurd hg hgd.1) id
 
 /-- Deleting an edge from a connected ribbon graph leaves at most `2` connected components. -/
 theorem IsConnected.componentCount_deleteEdge_le_two {M : RibbonGraph.{u}} (hM : M.IsConnected)
     (d : M.D) : (M.deleteEdge d).componentCount ≤ 2 := by
   classical
   let pick (w : M.D) : Finset (M.deleteEdge d).ConnectedComponent :=
-    if h : ∃ a : (M.deleteEdge d).D, M.rot.SameCycle a.1 w then
+    if h : ∃ a : (M.deleteEdge d).D, M.rot.SameCycle a.val w then
       {(M.deleteEdge d).componentOf h.choose}
     else ∅
-  have hmem (w : M.D) (a : (M.deleteEdge d).D) (ha : M.rot.SameCycle a.1 w) :
+  have hmem (w : M.D) (a : (M.deleteEdge d).D) (ha : M.rot.SameCycle a.val w) :
       (M.deleteEdge d).componentOf a ∈ pick w := by
-    have hex : ∃ a' : (M.deleteEdge d).D, M.rot.SameCycle a'.1 w := ⟨a, ha⟩
+    have hex : ∃ a' : (M.deleteEdge d).D, M.rot.SameCycle a'.val w := ⟨a, ha⟩
     have hEq : pick w = {(M.deleteEdge d).componentOf hex.choose} := by
       dsimp only [pick]; split_ifs; rfl
     rw [hEq, Finset.mem_singleton]
@@ -1045,10 +1054,10 @@ theorem IsConnected.isConnected_deleteEdge_of_rot_eq {M : RibbonGraph.{u}} (hM :
     (M.deleteEdge d).IsConnected := by
   obtain ⟨y₀⟩ := Fintype.card_pos_iff.mp (card_deleteEdge_D_pos (d := d) hE)
   have hall_b (y : (M.deleteEdge d).D) :
-      ∃ b : (M.deleteEdge d).D, M.rot.SameCycle b.1 (M.edgeRev d) ∧
+      ∃ b : (M.deleteEdge d).D, M.rot.SameCycle b.val (M.edgeRev d) ∧
         (M.deleteEdge d).componentOf y = (M.deleteEdge d).componentOf b := by
     rcases exists_rot_neighbor_componentOf_eq hM d y with ⟨a, ha, _⟩ | hb
-    · exact absurd (ha.symm.eq_of_left hd).symm a.2.1
+    · exact absurd (ha.symm.eq_of_left hd).symm a.property.1
     · exact hb
   obtain ⟨b₀, _, _⟩ := hall_b y₀
   rw [(M.deleteEdge d).isConnected_iff_componentCount_eq_one,
@@ -1084,7 +1093,7 @@ theorem IsConnected.isConnected_deleteEdge_of_faceOf_ne {M : RibbonGraph.{u}} (h
     obtain ⟨y₁, rfl⟩ := (M.deleteEdge d).componentOf_surjective c₁
     obtain ⟨y₂, rfl⟩ := (M.deleteEdge d).componentOf_surjective c₂
     have hto_d (y : (M.deleteEdge d).D) :
-        ∃ a : (M.deleteEdge d).D, M.rot.SameCycle a.1 d ∧
+        ∃ a : (M.deleteEdge d).D, M.rot.SameCycle a.val d ∧
           (M.deleteEdge d).componentOf y = (M.deleteEdge d).componentOf a := by
       rcases exists_rot_neighbor_componentOf_eq hM d y with ha | ⟨b, hb, hyb⟩
       · exact ha
@@ -1115,23 +1124,23 @@ theorem IsConnected.isConnected_deleteEdge_of_faceOf_ne {M : RibbonGraph.{u}} (h
       obtain ⟨y₁, rfl⟩ := (M.deleteEdge d).componentOf_surjective c₁
       obtain ⟨y₂, rfl⟩ := (M.deleteEdge d).componentOf_surjective c₂
       exact (hto_a y₁).trans (hto_a y₂).symm
-    have hfb : M.facePerm d = b.1 := by rw [M.facePerm_eq_rot_inv_mul_edgeRev, Perm.mul_apply]
+    have hfb : M.facePerm d = b.val := by rw [M.facePerm_eq_rot_inv_mul_edgeRev, Perm.mul_apply]
     have hstep_face (x : (M.deleteEdge d).D)
-        (hx : M.facePerm x.1 ≠ d ∧ M.facePerm x.1 ≠ M.edgeRev d) :
-        (M.deleteEdge d).componentOf ⟨M.facePerm x.1, hx⟩ = (M.deleteEdge d).componentOf x := by
-      have hfp : ((M.deleteEdge d).facePerm x).1 = M.facePerm x.1 := by
-        have h1 : ((M.deleteEdge d).facePerm x).1 =
-            skipStep (M.facePerm * Equiv.swap d (M.edgeRev d)) d (M.edgeRev d) x.1 :=
-          congrArg (fun σ : Perm (M.DeleteDart d) ↦ (σ x).1) (M.facePerm_deleteEdge d)
-        have h2 : (M.facePerm * Equiv.swap d (M.edgeRev d)) x.1 = M.facePerm x.1 := by
-          rw [Perm.mul_apply, Equiv.swap_apply_of_ne_of_ne x.2.1 x.2.2]
+        (hx : M.facePerm x.val ≠ d ∧ M.facePerm x.val ≠ M.edgeRev d) :
+        (M.deleteEdge d).componentOf ⟨M.facePerm x.val, hx⟩ = (M.deleteEdge d).componentOf x := by
+      have hfp : ((M.deleteEdge d).facePerm x).val = M.facePerm x.val := by
+        have h1 : ((M.deleteEdge d).facePerm x).val =
+            skipStep (M.facePerm * Equiv.swap d (M.edgeRev d)) d (M.edgeRev d) x.val :=
+          congrArg (fun σ : Perm (M.DeleteDart d) ↦ (σ x).val) (M.facePerm_deleteEdge d)
+        have h2 : (M.facePerm * Equiv.swap d (M.edgeRev d)) x.val = M.facePerm x.val := by
+          rw [Perm.mul_apply, Equiv.swap_apply_of_ne_of_ne x.property.1 x.property.2]
         rw [h1, skipStep_def]; simp [h2, hx.1, hx.2]
-      rw [show (⟨M.facePerm x.1, hx⟩ : (M.deleteEdge d).D) = (M.deleteEdge d).facePerm x from
+      rw [show (⟨M.facePerm x.val, hx⟩ : (M.deleteEdge d).D) = (M.deleteEdge d).facePerm x from
         Subtype.ext hfp.symm]
       exact (M.deleteEdge d).componentOf_facePerm x
-    have hpred_comp (x : (M.deleteEdge d).D) (hxd : M.facePerm x.1 = d) :
+    have hpred_comp (x : (M.deleteEdge d).D) (hxd : M.facePerm x.val = d) :
         (M.deleteEdge d).componentOf x = (M.deleteEdge d).componentOf a := by
-      have hxval : x.1 = M.edgeRev (M.rot d) := by
+      have hxval : x.val = M.edgeRev (M.rot d) := by
         have h1 := congrArg (⇑M.facePerm⁻¹) hxd
         rwa [Perm.inv_def, Equiv.symm_apply_apply, ← Perm.inv_def, M.facePerm_def, inv_inv,
           Perm.mul_apply] at h1
@@ -1142,40 +1151,40 @@ theorem IsConnected.isConnected_deleteEdge_of_faceOf_ne {M : RibbonGraph.{u}} (h
         ((SameCycle.apply_left (SameCycle.refl M.rot d)).trans ⟨-1, rfl⟩)
     obtain ⟨n, hnpos, hn⟩ := (SameCycle.refl M.facePerm d).exists_pos_pow_eq_of_mem_periodicPts
       (M.facePerm.injective.mem_periodicPts d)
-    have hret : (M.facePerm ^ (n - 1)) b.1 = d := by
+    have hret : (M.facePerm ^ (n - 1)) b.val = d := by
       rw [← hfb, ← Perm.mul_apply, ← pow_succ, Nat.sub_add_cancel hnpos]; exact hn
-    have himp : ∀ m : ℕ, (M.facePerm ^ m) b.1 = d → False := fun m ↦ by
+    have himp : ∀ m : ℕ, (M.facePerm ^ m) b.val = d → False := fun m ↦ by
       induction m using Nat.strong_induction_on with
       | _ m ih =>
         intro hm
         have hstay : ∀ j < m,
-            ∃ hj : (M.facePerm ^ j) b.1 ≠ d ∧ (M.facePerm ^ j) b.1 ≠ M.edgeRev d,
-              (M.deleteEdge d).componentOf ⟨(M.facePerm ^ j) b.1, hj⟩ =
+            ∃ hj : (M.facePerm ^ j) b.val ≠ d ∧ (M.facePerm ^ j) b.val ≠ M.edgeRev d,
+              (M.deleteEdge d).componentOf ⟨(M.facePerm ^ j) b.val, hj⟩ =
                 (M.deleteEdge d).componentOf b := fun j hj ↦ by
           induction j with
-          | zero => exact ⟨b.2, rfl⟩
+          | zero => exact ⟨b.property, rfl⟩
           | succ r ihr =>
             obtain ⟨hr, hcomp_r⟩ := ihr (by omega)
-            have hne_d : (M.facePerm ^ (r + 1)) b.1 ≠ d := fun h ↦ ih (r + 1) hj h
-            have hne_d' : (M.facePerm ^ (r + 1)) b.1 ≠ M.edgeRev d := fun h ↦ by
+            have hne_d : (M.facePerm ^ (r + 1)) b.val ≠ d := fun h ↦ ih (r + 1) hj h
+            have hne_d' : (M.facePerm ^ (r + 1)) b.val ≠ M.edgeRev d := fun h ↦ by
               exact hface (M.faceOf_eq_faceOf_iff.mpr ⟨((r + 2 : ℕ) : ℤ), by
                 rw [zpow_natCast, pow_succ, Perm.mul_apply, hfb]
                 simpa [pow_succ, Perm.mul_apply] using h⟩)
             refine ⟨⟨hne_d, hne_d'⟩, ?_⟩
-            have hstep' : (M.facePerm ^ (r + 1)) b.1 = M.facePerm ((M.facePerm ^ r) b.1) := by
+            have hstep' : (M.facePerm ^ (r + 1)) b.val = M.facePerm ((M.facePerm ^ r) b.val) := by
               rw [pow_succ', Perm.mul_apply]
-            have hcomp_eq' := hstep_face ⟨(M.facePerm ^ r) b.1, hr⟩ (hstep' ▸ ⟨hne_d, hne_d'⟩)
-            have hsub' : (⟨(M.facePerm ^ (r + 1)) b.1, ⟨hne_d, hne_d'⟩⟩ : (M.deleteEdge d).D) =
-                ⟨M.facePerm (⟨(M.facePerm ^ r) b.1, hr⟩ : (M.deleteEdge d).D).1,
+            have hcomp_eq' := hstep_face ⟨(M.facePerm ^ r) b.val, hr⟩ (hstep' ▸ ⟨hne_d, hne_d'⟩)
+            have hsub' : (⟨(M.facePerm ^ (r + 1)) b.val, ⟨hne_d, hne_d'⟩⟩ : (M.deleteEdge d).D) =
+                ⟨M.facePerm (⟨(M.facePerm ^ r) b.val, hr⟩ : (M.deleteEdge d).D).val,
                   hstep' ▸ ⟨hne_d, hne_d'⟩⟩ := Subtype.ext hstep'
             rw [hsub', hcomp_eq', hcomp_r]
         cases m with
-        | zero => exact b.2.1 (by simpa using hm)
+        | zero => exact b.property.1 (by simpa using hm)
         | succ r =>
           obtain ⟨hr, hcomp_r⟩ := hstay r (Nat.lt_succ_self r)
-          have hfr : M.facePerm ((M.facePerm ^ r) b.1) = d := by
+          have hfr : M.facePerm ((M.facePerm ^ r) b.val) = d := by
             simpa [pow_succ', Perm.mul_apply] using hm
-          exact hab_ne ((hpred_comp ⟨(M.facePerm ^ r) b.1, hr⟩ hfr).symm.trans hcomp_r)
+          exact hab_ne ((hpred_comp ⟨(M.facePerm ^ r) b.val, hr⟩ hfr).symm.trans hcomp_r)
     exact himp (n - 1) hret
 
 private theorem not_rot_stabilize_edge {M : RibbonGraph.{u}} (hM : M.IsConnected)
@@ -1197,9 +1206,9 @@ private theorem not_rot_stabilize_edge {M : RibbonGraph.{u}} (hM : M.IsConnected
         fun hz ↦ hz.elim
           (fun h ↦ Or.inr (M.edgeRev.injective (h.trans (M.edgeRev_apply_apply d).symm)))
           (fun h ↦ Or.inl (M.edgeRev.injective h))⟩
-  obtain ⟨g, hg⟩ := (M.isConnected_iff.mp hM).2.exists_smul_eq d y₀.1
-  exact ((hle g.2 d).mp (Or.inl rfl)).elim (fun h ↦ y₀.2.1 (hg.symm.trans h))
-    (fun h ↦ y₀.2.2 (hg.symm.trans h))
+  obtain ⟨g, hg⟩ := (M.isConnected_iff.mp hM).2.exists_smul_eq d y₀.val
+  exact ((hle g.property d).mp (Or.inl rfl)).elim (fun h ↦ y₀.property.1 (hg.symm.trans h))
+    (fun h ↦ y₀.property.2 (hg.symm.trans h))
 
 /-- In a connected ribbon graph with at least `2` edges, if neither `d` nor `M.edgeRev d` is a
 leaf then `droppedCycles M.rot d (M.edgeRev d) = 0`. -/

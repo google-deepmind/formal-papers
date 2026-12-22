@@ -53,6 +53,12 @@ open subsets of sober prespectral spaces.
   `Order.instCompactSpaceGratzerStoneSpace`, `Order.gratzerStoneCompactOpensIso`: the Grätzer–Stone
   localic point space `Locale.PT (Order.Ideal A)`, its compact sober prespectral topology, and the
   canonical order isomorphism `A ≃o TopologicalSpace.CompactOpens (Order.GratzerStoneSpace A)`.
+
+## References
+
+* Guram Bezhanishvili, James Madden, M. Andrew Moshier, Marcus Tressl, Joanne Walters-Wayland,
+  *Subfitness in distributive (semi)lattices*, arXiv:2404.06071 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -329,7 +335,7 @@ instance instIsDistribSupIic {A : Type*} [SemilatticeSup A] [IsDistribSup A] (a 
     IsDistribSup (Set.Iic a) where
   exists_sup_eq_of_le_sup x y z h := by
     obtain ⟨x', y', hx', hy', heq⟩ := IsDistribSup.exists_sup_eq_of_le_sup (A := A) h
-    exact ⟨⟨x', hx'.trans x.2⟩, ⟨y', hy'.trans y.2⟩, hx', hy', Subtype.ext heq⟩
+    exact ⟨⟨x', hx'.trans x.property⟩, ⟨y', hy'.trans y.property⟩, hx', hy', Subtype.ext heq⟩
 
 /-- Every principal upset `Set.Ici a` in a distributive join-semilattice inherits
 `Order.IsDistribSup`. -/
@@ -338,9 +344,9 @@ instance instIsDistribSupIci {A : Type*} [SemilatticeSup A] [IsDistribSup A] (a 
   exists_sup_eq_of_le_sup x y z h := by
     obtain ⟨x₀, y₀, hx₀, hy₀, heq⟩ := IsDistribSup.exists_sup_eq_of_le_sup (A := A) h
     refine ⟨⟨a ⊔ x₀, le_sup_left⟩, ⟨a ⊔ y₀, le_sup_left⟩,
-      sup_le x.2 hx₀, sup_le y.2 hy₀, Subtype.ext ?_⟩
-    change z.1 = (a ⊔ x₀) ⊔ (a ⊔ y₀)
-    calc z.1 = a ⊔ z.1 := (sup_eq_right.mpr z.2).symm
+      sup_le x.property hx₀, sup_le y.property hy₀, Subtype.ext ?_⟩
+    change z.val = (a ⊔ x₀) ⊔ (a ⊔ y₀)
+    calc z.val = a ⊔ z.val := (sup_eq_right.mpr z.property).symm
       _ = a ⊔ (x₀ ⊔ y₀) := by rw [heq]
       _ = (a ⊔ x₀) ⊔ (a ⊔ y₀) := by ac_rfl
 
@@ -350,7 +356,7 @@ instance instIsDistribInfIci {A : Type*} [SemilatticeInf A] [IsDistribInf A] (a 
     IsDistribInf (Set.Ici a) where
   exists_inf_eq_of_inf_le x y z h := by
     obtain ⟨x', y', hx', hy', heq⟩ := IsDistribInf.exists_inf_eq_of_inf_le (A := A) h
-    exact ⟨⟨x', x.2.trans hx'⟩, ⟨y', y.2.trans hy'⟩, hx', hy', Subtype.ext heq⟩
+    exact ⟨⟨x', x.property.trans hx'⟩, ⟨y', y.property.trans hy'⟩, hx', hy', Subtype.ext heq⟩
 
 /-- Every principal downset `Set.Iic a` in a distributive meet-semilattice inherits
 `Order.IsDistribInf`. -/
@@ -359,9 +365,9 @@ instance instIsDistribInfIic {A : Type*} [SemilatticeInf A] [IsDistribInf A] (a 
   exists_inf_eq_of_inf_le x y z h := by
     obtain ⟨x₀, y₀, hx₀, hy₀, heq⟩ := IsDistribInf.exists_inf_eq_of_inf_le (A := A) h
     refine ⟨⟨a ⊓ x₀, inf_le_left⟩, ⟨a ⊓ y₀, inf_le_left⟩,
-      le_inf x.2 hx₀, le_inf y.2 hy₀, Subtype.ext ?_⟩
-    change z.1 = (a ⊓ x₀) ⊓ (a ⊓ y₀)
-    calc z.1 = a ⊓ z.1 := (inf_eq_right.mpr z.2).symm
+      le_inf x.property hx₀, le_inf y.property hy₀, Subtype.ext ?_⟩
+    change z.val = (a ⊓ x₀) ⊓ (a ⊓ y₀)
+    calc z.val = a ⊓ z.val := (inf_eq_right.mpr z.property).symm
       _ = a ⊓ (x₀ ⊓ y₀) := by rw [heq]
       _ = (a ⊓ x₀) ⊓ (a ⊓ y₀) := by ac_rfl
 end DualityOrderIsoAndIntervals

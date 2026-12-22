@@ -36,6 +36,12 @@ theory (Stone 1949; Kneser 1952; Romanowska--Smith 1985/1990/2002):
 * `SemilatticeInf.toBarycentricAlgebra`, `Barycentric.Semilattice`,
   `Barycentric.Semilattice.instAlgebra`,
   `Barycentric.Semilattice.not_isCancellative_of_nontrivial`.
+
+## References
+
+* Anna B. Romanowska, Jonathan D. H. Smith, Anna Zamojska-Dzienio, *On the intrinsic geometry of
+  polyhedra: Convex polygon coordinates*, arXiv:2603.08757 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -48,8 +54,8 @@ open Set
 @[implicit_reducible]
 def AddTorsor.toBarycentricAlgebra (V P : Type*) [AddCommGroup V] [Module ℝ V]
     [AddTorsor V P] : Barycentric.Algebra P where
-  op p x y := AffineMap.lineMap x y p.1
-  idem p x := AffineMap.lineMap_same_apply x p.1
+  op p x y := AffineMap.lineMap x y p.val
+  idem p x := AffineMap.lineMap_same_apply x p.val
   skew_comm p x y := by
     rw [Barycentric.comp_coe, AffineMap.lineMap_apply, AffineMap.lineMap_apply,
       ← vsub_eq_zero_iff_eq]
@@ -57,30 +63,31 @@ def AddTorsor.toBarycentricAlgebra (V P : Type*) [AddCommGroup V] [Module ℝ V]
     rw [vadd_vsub_assoc, vsub_vadd_eq_vsub_sub, hyx]
     module
   skew_assoc p q x y z := by
-    have hpq : p.1 + q.1 - p.1 * q.1 ≠ 0 := by nlinarith [p.2.1, p.2.2, q.2.1, q.2.2]
-    change AffineMap.lineMap (AffineMap.lineMap x y p.1) z q.1 =
-      AffineMap.lineMap x (AffineMap.lineMap y z (Barycentric.skewDiv p q).1)
-        (Barycentric.dualMul p q).1
+    have hpq : p.val + q.val - p.val * q.val ≠ 0 := by
+        nlinarith [p.property.1, p.property.2, q.property.1, q.property.2]
+    change AffineMap.lineMap (AffineMap.lineMap x y p.val) z q.val =
+      AffineMap.lineMap x (AffineMap.lineMap y z (Barycentric.skewDiv p q).val)
+        (Barycentric.dualMul p q).val
     rw [Barycentric.skewDiv_coe, Barycentric.dualMul_coe, ← vsub_eq_zero_iff_eq]
     simp only [AffineMap.lineMap_apply]
-    have hzx : z -ᵥ (p.1 • (y -ᵥ x) +ᵥ x) = (z -ᵥ x) - p.1 • (y -ᵥ x) :=
-      vsub_vadd_eq_vsub_sub z x (p.1 • (y -ᵥ x))
+    have hzx : z -ᵥ (p.val • (y -ᵥ x) +ᵥ x) = (z -ᵥ x) - p.val • (y -ᵥ x) :=
+      vsub_vadd_eq_vsub_sub z x (p.val • (y -ᵥ x))
     have hzy : z -ᵥ y = (z -ᵥ x) - (y -ᵥ x) := (vsub_sub_vsub_cancel_right z y x).symm
     rw [vadd_vsub_assoc, hzx, vadd_vsub_vadd_cancel_right]
     have hrhs_vec :
-        (p.1 + q.1 - p.1 * q.1) •
-            (((q.1 / (p.1 + q.1 - p.1 * q.1)) • (z -ᵥ y) +ᵥ y) -ᵥ x) =
-          (p.1 * (1 - q.1)) • (y -ᵥ x) + q.1 • (z -ᵥ x) := by
-      rw [vadd_vsub_assoc, hzy, smul_add, smul_smul, mul_div_cancel₀ q.1 hpq]
-      have hsc : (p.1 + q.1 - p.1 * q.1) • (y -ᵥ x) =
-          (p.1 * (1 - q.1) + q.1) • (y -ᵥ x) := by congr 1; ring
+        (p.val + q.val - p.val * q.val) •
+            (((q.val / (p.val + q.val - p.val * q.val)) • (z -ᵥ y) +ᵥ y) -ᵥ x) =
+          (p.val * (1 - q.val)) • (y -ᵥ x) + q.val • (z -ᵥ x) := by
+      rw [vadd_vsub_assoc, hzy, smul_add, smul_smul, mul_div_cancel₀ q.val hpq]
+      have hsc : (p.val + q.val - p.val * q.val) • (y -ᵥ x) =
+          (p.val * (1 - q.val) + q.val) • (y -ᵥ x) := by congr 1; ring
       rw [hsc]; module
     rw [hrhs_vec]; module
 
 theorem AddTorsor.toBarycentricAlgebra_op (V P : Type*)
     [AddCommGroup V] [Module ℝ V] [AddTorsor V P] (p : Set.Ioo (0 : ℝ) 1) (x y : P) :
     @Barycentric.Algebra.op P (AddTorsor.toBarycentricAlgebra V P) p x y =
-      AffineMap.lineMap x y p.1 := by rfl
+      AffineMap.lineMap x y p.val := by rfl
 
 /-- Real vector spaces form barycentric algebras with
 `op p x y = (1 - p) • x + p • y = AffineMap.lineMap x y p.1`. -/
@@ -92,9 +99,9 @@ def Module.toBarycentricAlgebra (V : Type*) [AddCommGroup V] [Module ℝ V] :
 @[simp, grind =] theorem Module.toBarycentricAlgebra_op {V : Type*} [AddCommGroup V] [Module ℝ V]
     (p : Set.Ioo (0 : ℝ) 1) (x y : V) :
     @Barycentric.Algebra.op V (Module.toBarycentricAlgebra V) p x y =
-      (1 - p.1) • x + p.1 • y := by
-  change AffineMap.lineMap x y p.1 = (1 - p.1) • x + p.1 • y
-  exact AffineMap.lineMap_apply_module x y p.1
+      (1 - p.val) • x + p.val • y := by
+  change AffineMap.lineMap x y p.val = (1 - p.val) • x + p.val • y
+  exact AffineMap.lineMap_apply_module x y p.val
 
 /-- Every real affine map between real affine torsors is a barycentric algebra homomorphism. -/
 def AffineMap.toBarycentricHom {V P V' P' : Type*}
@@ -106,7 +113,7 @@ def AffineMap.toBarycentricHom {V P V' P' : Type*}
   @Barycentric.Hom.mk P P' (AddTorsor.toBarycentricAlgebra V P)
     (AddTorsor.toBarycentricAlgebra V' P') f fun p x y ↦ by
       rw [AddTorsor.toBarycentricAlgebra_op, AddTorsor.toBarycentricAlgebra_op]
-      exact f.apply_lineMap x y p.1
+      exact f.apply_lineMap x y p.val
 
 @[simp] theorem AffineMap.toBarycentricHom_toFun {V P V' P' : Type*}
     [AddCommGroup V] [Module ℝ V] [AddTorsor V P]
@@ -122,14 +129,14 @@ theorem AddTorsor.barycentricIsCancellative (V P : Type*) [AddCommGroup V] [Modu
     @Barycentric.IsCancellative P (AddTorsor.toBarycentricAlgebra V P) := by
   let _ : Barycentric.Algebra P := AddTorsor.toBarycentricAlgebra V P
   refine ⟨fun p {x y z} h ↦ ?_⟩
-  change AffineMap.lineMap x y p.1 = AffineMap.lineMap x z p.1 at h
-  have hsub : p.1 • (y -ᵥ x) = p.1 • (z -ᵥ x) := by
+  change AffineMap.lineMap x y p.val = AffineMap.lineMap x z p.val at h
+  have hsub : p.val • (y -ᵥ x) = p.val • (z -ᵥ x) := by
     simpa [AffineMap.lineMap_apply] using congrArg (· -ᵥ x) h
-  exact vsub_left_cancel (smul_right_injective V p.2.1.ne' hsub)
+  exact vsub_left_cancel (smul_right_injective V p.property.1.ne' hsub)
 
 /-- Canonical barycentric algebra instance on `ℝ`, given by `(1 - p) * x + p * y`. -/
 instance Real.instBarycentricAlgebra : Barycentric.Algebra ℝ where
-  op p x y := (1 - p.1) * x + p.1 * y
+  op p x y := (1 - p.val) * x + p.val * y
   idem p x := by ring
   skew_comm p x y := by rw [Barycentric.comp_coe]; ring
   skew_assoc p q x y z := by
@@ -137,13 +144,13 @@ instance Real.instBarycentricAlgebra : Barycentric.Algebra ℝ where
       (Module.toBarycentricAlgebra ℝ).skew_assoc p q x y z
 
 @[simp, grind =] theorem Real.barycentricAlgebra_op (p : Set.Ioo (0 : ℝ) 1) (x y : ℝ) :
-    Barycentric.Algebra.op p x y = (1 - p.1) * x + p.1 * y := by rfl
+    Barycentric.Algebra.op p x y = (1 - p.val) * x + p.val * y := by rfl
 
 /-- Cancellativity of `ℝ` as a barycentric algebra. -/
 instance Real.instBarycentricIsCancellative : Barycentric.IsCancellative ℝ where
   cancel_left p {_ _ _} h := by
     rw [Real.barycentricAlgebra_op, Real.barycentricAlgebra_op] at h
-    exact mul_left_cancel₀ p.2.1.ne' (by linarith)
+    exact mul_left_cancel₀ p.property.1.ne' (by linarith)
 
 /-- Subalgebra of a real vector space corresponding to a convex subset `s : Set V`. -/
 def Convex.toBarycentricSubalgebra {V : Type*} [AddCommGroup V] [Module ℝ V]
@@ -151,7 +158,7 @@ def Convex.toBarycentricSubalgebra {V : Type*} [AddCommGroup V] [Module ℝ V]
     @Barycentric.Subalgebra V (Module.toBarycentricAlgebra V) :=
   @Barycentric.Subalgebra.mk V (Module.toBarycentricAlgebra V) s fun p _ _ hx hy ↦ by
     rw [Module.toBarycentricAlgebra_op]
-    exact hs hx hy (sub_nonneg.mpr p.2.2.le) p.2.1.le (sub_add_cancel 1 p.1)
+    exact hs hx hy (sub_nonneg.mpr p.property.2.le) p.property.1.le (sub_add_cancel 1 p.val)
 
 /-- Every convex subset `s` of a real vector space forms a barycentric algebra. -/
 @[implicit_reducible]
@@ -164,31 +171,32 @@ def Convex.toBarycentricAlgebra {V : Type*} [AddCommGroup V] [Module ℝ V]
     [AddCommGroup V] [Module ℝ V] {s : Set V} (hs : Convex ℝ s)
     (p : Set.Ioo (0 : ℝ) 1) (x y : s) :
     ((@Barycentric.Algebra.op s (Convex.toBarycentricAlgebra hs) p x y : s) : V) =
-      (1 - p.1) • x.1 + p.1 • y.1 := by
-  change @Barycentric.Algebra.op V (Module.toBarycentricAlgebra V) p x.1 y.1 = _
-  exact Module.toBarycentricAlgebra_op p x.1 y.1
+      (1 - p.val) • x.val + p.val • y.val := by
+  change @Barycentric.Algebra.op V (Module.toBarycentricAlgebra V) p x.val y.val = _
+  exact Module.toBarycentricAlgebra_op p x.val y.val
 
 /-- Closed unit interval `unitInterval` as a barycentric subalgebra of `ℝ`. -/
 def unitInterval.barycentricSubalgebra : Barycentric.Subalgebra ℝ where
   carrier := unitInterval
   op_mem' p _ _ hx hy := by
     rw [Real.barycentricAlgebra_op]
-    exact ⟨by nlinarith [p.2.1, p.2.2, hx.1, hy.1], by nlinarith [p.2.1, p.2.2, hx.2, hy.2]⟩
+    exact ⟨by nlinarith [p.property.1, p.property.2, hx.1, hy.1], by nlinarith [p.property.1,
+        p.property.2, hx.2, hy.2]⟩
 
 /-- Closed unit interval `unitInterval` as a cancellative barycentric algebra. -/
 instance unitInterval.instBarycentricAlgebra : Barycentric.Algebra unitInterval where
-  op p x y := ⟨Barycentric.Algebra.op p x.1 y.1, by
+  op p x y := ⟨Barycentric.Algebra.op p x.val y.val, by
     rw [Real.barycentricAlgebra_op]
-    exact ⟨by nlinarith [p.2.1, p.2.2, x.2.1, y.2.1],
-      by nlinarith [p.2.1, p.2.2, x.2.2, y.2.2]⟩⟩
-  idem p x := Subtype.ext (Barycentric.Algebra.idem p x.1)
-  skew_comm p x y := Subtype.ext (Barycentric.Algebra.skew_comm p x.1 y.1)
-  skew_assoc p q x y z := Subtype.ext (Barycentric.Algebra.skew_assoc p q x.1 y.1 z.1)
+    exact ⟨by nlinarith [p.property.1, p.property.2, x.property.1, y.property.1],
+      by nlinarith [p.property.1, p.property.2, x.property.2, y.property.2]⟩⟩
+  idem p x := Subtype.ext (Barycentric.Algebra.idem p x.val)
+  skew_comm p x y := Subtype.ext (Barycentric.Algebra.skew_comm p x.val y.val)
+  skew_assoc p q x y z := Subtype.ext (Barycentric.Algebra.skew_assoc p q x.val y.val z.val)
 
 @[simp, grind =] theorem unitInterval.barycentricAlgebra_op_coe
     (p : Set.Ioo (0 : ℝ) 1) (x y : unitInterval) :
-    ((Barycentric.Algebra.op p x y : unitInterval) : ℝ) = (1 - p.1) * x.1 + p.1 * y.1 := by
-  exact Real.barycentricAlgebra_op p x.1 y.1
+    ((Barycentric.Algebra.op p x y : unitInterval) : ℝ) = (1 - p.val) * x.val + p.val * y.val := by
+  exact Real.barycentricAlgebra_op p x.val y.val
 
 /-- Cancellativity of `unitInterval` as a barycentric algebra. -/
 instance unitInterval.instBarycentricIsCancellative : Barycentric.IsCancellative unitInterval where
@@ -222,7 +230,7 @@ theorem Barycentric.Subalgebra.coe_span_eq_convexHull {V : Type*} [AddCommGroup 
             (@Barycentric.Subalgebra.span V instB S : Set V) :=
           @Barycentric.Subalgebra.op_mem V instB _ p _ _ hx hy
         rw [Module.toBarycentricAlgebra_op] at hop
-        have h1b : (1 : ℝ) - p.1 = a := by change 1 - b = a; linarith
+        have h1b : (1 : ℝ) - p.val = a := by change 1 - b = a; linarith
         rwa [h1b] at hop
 
 /-! ### Semilattice Models -/

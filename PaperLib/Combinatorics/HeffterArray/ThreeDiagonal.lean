@@ -30,6 +30,11 @@ Explicit integer constructions of three-diagonal relative Heffter arrays `H_3(n;
   `HeffterArray.supportFinset_heffter3Mod3_diag`,
   `HeffterArray.supportFinset_heffter3Mod3_outer`,
   `HeffterArray.isIntRelativeHeffterArrayInt_heffter3Mod3`.
+
+## References
+
+* Lorenzo Mella, *Completing the Existence Problem for Integer Relative Heffter Arrays
+  $\mathrm{H}_k(n;k)$*, arXiv:2609.24399 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -41,12 +46,12 @@ open scoped Finset
 
 section Helpers
 
-private lemma fin_one_val {n : ℕ} [NeZero n] (hn : 2 ≤ n) : (1 : Fin n).1 = 1 := by
+private lemma fin_one_val {n : ℕ} [NeZero n] (hn : 2 ≤ n) : (1 : Fin n).val = 1 := by
   change 1 % n = 1; exact Nat.mod_eq_of_lt (by omega)
 
 private lemma fin_three_diags_distinct {n : ℕ} [NeZero n] (hn : 3 ≤ n) (r : Fin n) :
     r ≠ r + 1 ∧ r ≠ r - 1 ∧ r + 1 ≠ r - 1 := by
-  have hv1 : (1 : Fin n).1 = 1 := fin_one_val (by omega)
+  have hv1 : (1 : Fin n).val = 1 := fin_one_val (by omega)
   have h1 : (1 : Fin n) ≠ 0 := fun h ↦ by
     have hv := congrArg Fin.val h; rw [hv1, Fin.val_zero] at hv; omega
   have h2 : (1 : Fin n) + 1 ≠ 0 := fun h ↦ by
@@ -61,19 +66,19 @@ private lemma fin_three_diags_distinct {n : ℕ} [NeZero n] (hn : 3 ≤ n) (r : 
     exact hsub
 
 private lemma fin_sub_one_val {n : ℕ} [NeZero n] (hn : 2 ≤ n) (c : Fin n) :
-    (c - 1).1 = if c.1 = 0 then n - 1 else c.1 - 1 := by
+    (c - 1).val = if c.val = 0 then n - 1 else c.val - 1 := by
   rw [Fin.val_sub, fin_one_val hn]
-  by_cases hc : c.1 = 0
+  by_cases hc : c.val = 0
   · simp [hc, Nat.mod_eq_of_lt (show n - 1 < n by omega)]
-  · have hsum : n - 1 + c.1 = n + (c.1 - 1) := by omega
-    rw [hsum, Nat.add_mod_left, Nat.mod_eq_of_lt (show c.1 - 1 < n by omega)]; simp [hc]
+  · have hsum : n - 1 + c.val = n + (c.val - 1) := by omega
+    rw [hsum, Nat.add_mod_left, Nat.mod_eq_of_lt (show c.val - 1 < n by omega)]; simp [hc]
 
 private lemma fin_add_one_val {n : ℕ} [NeZero n] (hn : 2 ≤ n) (c : Fin n) :
-    (c + 1).1 = if c.1 + 1 = n then 0 else c.1 + 1 := by
+    (c + 1).val = if c.val + 1 = n then 0 else c.val + 1 := by
   rw [Fin.val_add, fin_one_val hn]
-  by_cases hc : c.1 + 1 = n
+  by_cases hc : c.val + 1 = n
   · simp [hc]
-  · simp [hc, Nat.mod_eq_of_lt (show c.1 + 1 < n by omega)]
+  · simp [hc, Nat.mod_eq_of_lt (show c.val + 1 < n by omega)]
 
 private lemma threeDiag_mem_diags {n : ℕ} [NeZero n] (A : Fin n → Fin n → Option ℤ)
     (d s p : Fin n → ℤ)
@@ -280,29 +285,29 @@ def heffter3Mod0 (n : ℕ) : Fin n → Fin n → Option ℤ := fun r c ↦
   have _hv : NeZero n := ⟨r.pos.ne'⟩
   let m := n / 4
   if c = r then
-    some (if r.1 = 0 then -(2 * (m : ℤ) - 1)
-      else if r.1 ≤ 2 * m - 2 then (r.1 : ℤ)
-      else if r.1 = 2 * m - 1 then (4 * (m : ℤ))
-      else if r.1 = 2 * m then (2 * (m : ℤ) + 1)
-      else if r.1 = 2 * m + 1 then -(2 * (m : ℤ))
-      else -(r.1 : ℤ))
+    some (if r.val = 0 then -(2 * (m : ℤ) - 1)
+      else if r.val ≤ 2 * m - 2 then (r.val : ℤ)
+      else if r.val = 2 * m - 1 then (4 * (m : ℤ))
+      else if r.val = 2 * m then (2 * (m : ℤ) + 1)
+      else if r.val = 2 * m + 1 then -(2 * (m : ℤ))
+      else -(r.val : ℤ))
   else if c = r + 1 then
-    some (if r.1 < 2 * m - 1 then
-        if r.1 % 2 = 0 then (6 * (m : ℤ)) - ((r.1 / 2 : ℕ) : ℤ)
-        else (10 * (m : ℤ) + 1) - (((r.1 - 1) / 2 : ℕ) : ℤ)
-      else if r.1 = 2 * m - 1 then (7 * (m : ℤ) + 1)
-      else if r.1 = 2 * m then (7 * (m : ℤ))
-      else if r.1 % 2 = 1 then (11 * (m : ℤ) + 2) + (((r.1 - (2 * m + 1)) / 2 : ℕ) : ℤ)
-      else (7 * (m : ℤ) + 2) + (((r.1 - (2 * m + 2)) / 2 : ℕ) : ℤ))
+    some (if r.val < 2 * m - 1 then
+        if r.val % 2 = 0 then (6 * (m : ℤ)) - ((r.val / 2 : ℕ) : ℤ)
+        else (10 * (m : ℤ) + 1) - (((r.val - 1) / 2 : ℕ) : ℤ)
+      else if r.val = 2 * m - 1 then (7 * (m : ℤ) + 1)
+      else if r.val = 2 * m then (7 * (m : ℤ))
+      else if r.val % 2 = 1 then (11 * (m : ℤ) + 2) + (((r.val - (2 * m + 1)) / 2 : ℕ) : ℤ)
+      else (7 * (m : ℤ) + 2) + (((r.val - (2 * m + 2)) / 2 : ℕ) : ℤ))
   else if c = r - 1 then
-    some (if r.1 = 0 then -(4 * (m : ℤ) + 1)
-      else if r.1 < 2 * m then
-        if r.1 % 2 = 1 then -(10 * (m : ℤ) + 2 + (((r.1 - 1) / 2 : ℕ) : ℤ))
-        else -(6 * (m : ℤ) + 1 + (((r.1 - 2) / 2 : ℕ) : ℤ))
-      else if r.1 = 2 * m then -(9 * (m : ℤ) + 1)
-      else if r.1 = 2 * m + 1 then -(9 * (m : ℤ) + 2)
-      else if r.1 % 2 = 0 then -(5 * (m : ℤ)) + (((r.1 - (2 * m + 2)) / 2 : ℕ) : ℤ)
-      else -(9 * (m : ℤ)) + (((r.1 - (2 * m + 3)) / 2 : ℕ) : ℤ))
+    some (if r.val = 0 then -(4 * (m : ℤ) + 1)
+      else if r.val < 2 * m then
+        if r.val % 2 = 1 then -(10 * (m : ℤ) + 2 + (((r.val - 1) / 2 : ℕ) : ℤ))
+        else -(6 * (m : ℤ) + 1 + (((r.val - 2) / 2 : ℕ) : ℤ))
+      else if r.val = 2 * m then -(9 * (m : ℤ) + 1)
+      else if r.val = 2 * m + 1 then -(9 * (m : ℤ) + 2)
+      else if r.val % 2 = 0 then -(5 * (m : ℤ)) + (((r.val - (2 * m + 2)) / 2 : ℕ) : ℤ)
+      else -(9 * (m : ℤ)) + (((r.val - (2 * m + 3)) / 2 : ℕ) : ℤ))
   else none
 
 lemma heffter3Mod0_def (n : ℕ) :
@@ -310,59 +315,59 @@ lemma heffter3Mod0_def (n : ℕ) :
       have _hv : NeZero n := ⟨r.pos.ne'⟩
       let m := n / 4
       if c = r then
-        some (if r.1 = 0 then -(2 * (m : ℤ) - 1)
-          else if r.1 ≤ 2 * m - 2 then (r.1 : ℤ)
-          else if r.1 = 2 * m - 1 then (4 * (m : ℤ))
-          else if r.1 = 2 * m then (2 * (m : ℤ) + 1)
-          else if r.1 = 2 * m + 1 then -(2 * (m : ℤ))
-          else -(r.1 : ℤ))
+        some (if r.val = 0 then -(2 * (m : ℤ) - 1)
+          else if r.val ≤ 2 * m - 2 then (r.val : ℤ)
+          else if r.val = 2 * m - 1 then (4 * (m : ℤ))
+          else if r.val = 2 * m then (2 * (m : ℤ) + 1)
+          else if r.val = 2 * m + 1 then -(2 * (m : ℤ))
+          else -(r.val : ℤ))
       else if c = r + 1 then
-        some (if r.1 < 2 * m - 1 then
-            if r.1 % 2 = 0 then (6 * (m : ℤ)) - ((r.1 / 2 : ℕ) : ℤ)
-            else (10 * (m : ℤ) + 1) - (((r.1 - 1) / 2 : ℕ) : ℤ)
-          else if r.1 = 2 * m - 1 then (7 * (m : ℤ) + 1)
-          else if r.1 = 2 * m then (7 * (m : ℤ))
-          else if r.1 % 2 = 1 then (11 * (m : ℤ) + 2) + (((r.1 - (2 * m + 1)) / 2 : ℕ) : ℤ)
-          else (7 * (m : ℤ) + 2) + (((r.1 - (2 * m + 2)) / 2 : ℕ) : ℤ))
+        some (if r.val < 2 * m - 1 then
+            if r.val % 2 = 0 then (6 * (m : ℤ)) - ((r.val / 2 : ℕ) : ℤ)
+            else (10 * (m : ℤ) + 1) - (((r.val - 1) / 2 : ℕ) : ℤ)
+          else if r.val = 2 * m - 1 then (7 * (m : ℤ) + 1)
+          else if r.val = 2 * m then (7 * (m : ℤ))
+          else if r.val % 2 = 1 then (11 * (m : ℤ) + 2) + (((r.val - (2 * m + 1)) / 2 : ℕ) : ℤ)
+          else (7 * (m : ℤ) + 2) + (((r.val - (2 * m + 2)) / 2 : ℕ) : ℤ))
       else if c = r - 1 then
-        some (if r.1 = 0 then -(4 * (m : ℤ) + 1)
-          else if r.1 < 2 * m then
-            if r.1 % 2 = 1 then -(10 * (m : ℤ) + 2 + (((r.1 - 1) / 2 : ℕ) : ℤ))
-            else -(6 * (m : ℤ) + 1 + (((r.1 - 2) / 2 : ℕ) : ℤ))
-          else if r.1 = 2 * m then -(9 * (m : ℤ) + 1)
-          else if r.1 = 2 * m + 1 then -(9 * (m : ℤ) + 2)
-          else if r.1 % 2 = 0 then -(5 * (m : ℤ)) + (((r.1 - (2 * m + 2)) / 2 : ℕ) : ℤ)
-          else -(9 * (m : ℤ)) + (((r.1 - (2 * m + 3)) / 2 : ℕ) : ℤ))
+        some (if r.val = 0 then -(4 * (m : ℤ) + 1)
+          else if r.val < 2 * m then
+            if r.val % 2 = 1 then -(10 * (m : ℤ) + 2 + (((r.val - 1) / 2 : ℕ) : ℤ))
+            else -(6 * (m : ℤ) + 1 + (((r.val - 2) / 2 : ℕ) : ℤ))
+          else if r.val = 2 * m then -(9 * (m : ℤ) + 1)
+          else if r.val = 2 * m + 1 then -(9 * (m : ℤ) + 2)
+          else if r.val % 2 = 0 then -(5 * (m : ℤ)) + (((r.val - (2 * m + 2)) / 2 : ℕ) : ℤ)
+          else -(9 * (m : ℤ)) + (((r.val - (2 * m + 3)) / 2 : ℕ) : ℤ))
       else none := rfl
 
 private lemma heffter3Mod0_eq_threeDiag {n : ℕ} [NeZero n] (r c : Fin n) :
     heffter3Mod0 n r c =
       (if c = r then
-        some (if r.1 = 0 then -(2 * ((n / 4 : ℕ) : ℤ) - 1)
-          else if r.1 ≤ 2 * (n / 4) - 2 then (r.1 : ℤ)
-          else if r.1 = 2 * (n / 4) - 1 then (4 * ((n / 4 : ℕ) : ℤ))
-          else if r.1 = 2 * (n / 4) then (2 * ((n / 4 : ℕ) : ℤ) + 1)
-          else if r.1 = 2 * (n / 4) + 1 then -(2 * ((n / 4 : ℕ) : ℤ))
-          else -(r.1 : ℤ))
+        some (if r.val = 0 then -(2 * ((n / 4 : ℕ) : ℤ) - 1)
+          else if r.val ≤ 2 * (n / 4) - 2 then (r.val : ℤ)
+          else if r.val = 2 * (n / 4) - 1 then (4 * ((n / 4 : ℕ) : ℤ))
+          else if r.val = 2 * (n / 4) then (2 * ((n / 4 : ℕ) : ℤ) + 1)
+          else if r.val = 2 * (n / 4) + 1 then -(2 * ((n / 4 : ℕ) : ℤ))
+          else -(r.val : ℤ))
       else if c = r + 1 then
-        some (if r.1 < 2 * (n / 4) - 1 then
-            if r.1 % 2 = 0 then (6 * ((n / 4 : ℕ) : ℤ)) - ((r.1 / 2 : ℕ) : ℤ)
-            else (10 * ((n / 4 : ℕ) : ℤ) + 1) - (((r.1 - 1) / 2 : ℕ) : ℤ)
-          else if r.1 = 2 * (n / 4) - 1 then (7 * ((n / 4 : ℕ) : ℤ) + 1)
-          else if r.1 = 2 * (n / 4) then (7 * ((n / 4 : ℕ) : ℤ))
-          else if r.1 % 2 = 1 then
-            (11 * ((n / 4 : ℕ) : ℤ) + 2) + (((r.1 - (2 * (n / 4) + 1)) / 2 : ℕ) : ℤ)
-          else (7 * ((n / 4 : ℕ) : ℤ) + 2) + (((r.1 - (2 * (n / 4) + 2)) / 2 : ℕ) : ℤ))
+        some (if r.val < 2 * (n / 4) - 1 then
+            if r.val % 2 = 0 then (6 * ((n / 4 : ℕ) : ℤ)) - ((r.val / 2 : ℕ) : ℤ)
+            else (10 * ((n / 4 : ℕ) : ℤ) + 1) - (((r.val - 1) / 2 : ℕ) : ℤ)
+          else if r.val = 2 * (n / 4) - 1 then (7 * ((n / 4 : ℕ) : ℤ) + 1)
+          else if r.val = 2 * (n / 4) then (7 * ((n / 4 : ℕ) : ℤ))
+          else if r.val % 2 = 1 then
+            (11 * ((n / 4 : ℕ) : ℤ) + 2) + (((r.val - (2 * (n / 4) + 1)) / 2 : ℕ) : ℤ)
+          else (7 * ((n / 4 : ℕ) : ℤ) + 2) + (((r.val - (2 * (n / 4) + 2)) / 2 : ℕ) : ℤ))
       else if c = r - 1 then
-        some (if r.1 = 0 then -(4 * ((n / 4 : ℕ) : ℤ) + 1)
-          else if r.1 < 2 * (n / 4) then
-            if r.1 % 2 = 1 then -(10 * ((n / 4 : ℕ) : ℤ) + 2 + (((r.1 - 1) / 2 : ℕ) : ℤ))
-            else -(6 * ((n / 4 : ℕ) : ℤ) + 1 + (((r.1 - 2) / 2 : ℕ) : ℤ))
-          else if r.1 = 2 * (n / 4) then -(9 * ((n / 4 : ℕ) : ℤ) + 1)
-          else if r.1 = 2 * (n / 4) + 1 then -(9 * ((n / 4 : ℕ) : ℤ) + 2)
-          else if r.1 % 2 = 0 then
-            -(5 * ((n / 4 : ℕ) : ℤ)) + (((r.1 - (2 * (n / 4) + 2)) / 2 : ℕ) : ℤ)
-          else -(9 * ((n / 4 : ℕ) : ℤ)) + (((r.1 - (2 * (n / 4) + 3)) / 2 : ℕ) : ℤ))
+        some (if r.val = 0 then -(4 * ((n / 4 : ℕ) : ℤ) + 1)
+          else if r.val < 2 * (n / 4) then
+            if r.val % 2 = 1 then -(10 * ((n / 4 : ℕ) : ℤ) + 2 + (((r.val - 1) / 2 : ℕ) : ℤ))
+            else -(6 * ((n / 4 : ℕ) : ℤ) + 1 + (((r.val - 2) / 2 : ℕ) : ℤ))
+          else if r.val = 2 * (n / 4) then -(9 * ((n / 4 : ℕ) : ℤ) + 1)
+          else if r.val = 2 * (n / 4) + 1 then -(9 * ((n / 4 : ℕ) : ℤ) + 2)
+          else if r.val % 2 = 0 then
+            -(5 * ((n / 4 : ℕ) : ℤ)) + (((r.val - (2 * (n / 4) + 2)) / 2 : ℕ) : ℤ)
+          else -(9 * ((n / 4 : ℕ) : ℤ)) + (((r.val - (2 * (n / 4) + 3)) / 2 : ℕ) : ℤ))
       else none) := by
   rw [heffter3Mod0_def]
 
@@ -374,41 +379,41 @@ theorem heffter3Mod0_mem_diags {n : ℕ} [NeZero n] {r c : Fin n}
 
 @[simp] theorem heffter3Mod0_diag_apply (n : ℕ) (r : Fin n) :
     heffter3Mod0 n r r =
-      some (if r.1 = 0 then -(2 * ((n / 4 : ℕ) : ℤ) - 1)
-        else if r.1 ≤ 2 * (n / 4) - 2 then (r.1 : ℤ)
-        else if r.1 = 2 * (n / 4) - 1 then (4 * ((n / 4 : ℕ) : ℤ))
-        else if r.1 = 2 * (n / 4) then (2 * ((n / 4 : ℕ) : ℤ) + 1)
-        else if r.1 = 2 * (n / 4) + 1 then -(2 * ((n / 4 : ℕ) : ℤ))
-        else -(r.1 : ℤ)) := by
+      some (if r.val = 0 then -(2 * ((n / 4 : ℕ) : ℤ) - 1)
+        else if r.val ≤ 2 * (n / 4) - 2 then (r.val : ℤ)
+        else if r.val = 2 * (n / 4) - 1 then (4 * ((n / 4 : ℕ) : ℤ))
+        else if r.val = 2 * (n / 4) then (2 * ((n / 4 : ℕ) : ℤ) + 1)
+        else if r.val = 2 * (n / 4) + 1 then -(2 * ((n / 4 : ℕ) : ℤ))
+        else -(r.val : ℤ)) := by
   have hv : NeZero n := ⟨r.pos.ne'⟩
   rw [heffter3Mod0_eq_threeDiag]
   simp
 
 @[simp] theorem heffter3Mod0_sup_apply {n : ℕ} [NeZero n] (hn : 3 ≤ n) (r : Fin n) :
     heffter3Mod0 n r (r + 1) =
-      some (if r.1 < 2 * (n / 4) - 1 then
-          if r.1 % 2 = 0 then (6 * ((n / 4 : ℕ) : ℤ)) - ((r.1 / 2 : ℕ) : ℤ)
-          else (10 * ((n / 4 : ℕ) : ℤ) + 1) - (((r.1 - 1) / 2 : ℕ) : ℤ)
-        else if r.1 = 2 * (n / 4) - 1 then (7 * ((n / 4 : ℕ) : ℤ) + 1)
-        else if r.1 = 2 * (n / 4) then (7 * ((n / 4 : ℕ) : ℤ))
-        else if r.1 % 2 = 1 then
-          (11 * ((n / 4 : ℕ) : ℤ) + 2) + (((r.1 - (2 * (n / 4) + 1)) / 2 : ℕ) : ℤ)
-        else (7 * ((n / 4 : ℕ) : ℤ) + 2) + (((r.1 - (2 * (n / 4) + 2)) / 2 : ℕ) : ℤ)) := by
+      some (if r.val < 2 * (n / 4) - 1 then
+          if r.val % 2 = 0 then (6 * ((n / 4 : ℕ) : ℤ)) - ((r.val / 2 : ℕ) : ℤ)
+          else (10 * ((n / 4 : ℕ) : ℤ) + 1) - (((r.val - 1) / 2 : ℕ) : ℤ)
+        else if r.val = 2 * (n / 4) - 1 then (7 * ((n / 4 : ℕ) : ℤ) + 1)
+        else if r.val = 2 * (n / 4) then (7 * ((n / 4 : ℕ) : ℤ))
+        else if r.val % 2 = 1 then
+          (11 * ((n / 4 : ℕ) : ℤ) + 2) + (((r.val - (2 * (n / 4) + 1)) / 2 : ℕ) : ℤ)
+        else (7 * ((n / 4 : ℕ) : ℤ) + 2) + (((r.val - (2 * (n / 4) + 2)) / 2 : ℕ) : ℤ)) := by
   obtain ⟨h01, _, _⟩ := fin_three_diags_distinct hn r
   rw [heffter3Mod0_eq_threeDiag]
   simp [h01.symm]
 
 @[simp] theorem heffter3Mod0_sub_apply {n : ℕ} [NeZero n] (hn : 3 ≤ n) (r : Fin n) :
     heffter3Mod0 n r (r - 1) =
-      some (if r.1 = 0 then -(4 * ((n / 4 : ℕ) : ℤ) + 1)
-        else if r.1 < 2 * (n / 4) then
-          if r.1 % 2 = 1 then -(10 * ((n / 4 : ℕ) : ℤ) + 2 + (((r.1 - 1) / 2 : ℕ) : ℤ))
-          else -(6 * ((n / 4 : ℕ) : ℤ) + 1 + (((r.1 - 2) / 2 : ℕ) : ℤ))
-        else if r.1 = 2 * (n / 4) then -(9 * ((n / 4 : ℕ) : ℤ) + 1)
-        else if r.1 = 2 * (n / 4) + 1 then -(9 * ((n / 4 : ℕ) : ℤ) + 2)
-        else if r.1 % 2 = 0 then
-          -(5 * ((n / 4 : ℕ) : ℤ)) + (((r.1 - (2 * (n / 4) + 2)) / 2 : ℕ) : ℤ)
-        else -(9 * ((n / 4 : ℕ) : ℤ)) + (((r.1 - (2 * (n / 4) + 3)) / 2 : ℕ) : ℤ)) := by
+      some (if r.val = 0 then -(4 * ((n / 4 : ℕ) : ℤ) + 1)
+        else if r.val < 2 * (n / 4) then
+          if r.val % 2 = 1 then -(10 * ((n / 4 : ℕ) : ℤ) + 2 + (((r.val - 1) / 2 : ℕ) : ℤ))
+          else -(6 * ((n / 4 : ℕ) : ℤ) + 1 + (((r.val - 2) / 2 : ℕ) : ℤ))
+        else if r.val = 2 * (n / 4) then -(9 * ((n / 4 : ℕ) : ℤ) + 1)
+        else if r.val = 2 * (n / 4) + 1 then -(9 * ((n / 4 : ℕ) : ℤ) + 2)
+        else if r.val % 2 = 0 then
+          -(5 * ((n / 4 : ℕ) : ℤ)) + (((r.val - (2 * (n / 4) + 2)) / 2 : ℕ) : ℤ)
+        else -(9 * ((n / 4 : ℕ) : ℤ)) + (((r.val - (2 * (n / 4) + 3)) / 2 : ℕ) : ℤ)) := by
   obtain ⟨_, h02, h12⟩ := fin_three_diags_distinct hn r
   rw [heffter3Mod0_eq_threeDiag]
   simp [h02.symm, h12.symm]
@@ -469,65 +474,65 @@ private lemma mod0_row_zero {m r : ℕ} (hm : 1 ≤ m) (hr : r < 4 * m) :
                 show ¬ r ≤ 2 * m - 2 by omega, show ¬ r < 2 * m by omega]; omega
 
 private lemma mod0_col_zero {n m : ℕ} [NeZero n] (hn : n = 4 * m) (hm : 1 ≤ m) (c : Fin n) :
-    (if c.1 = 0 then -(2 * (m : ℤ) - 1)
-      else if c.1 ≤ 2 * m - 2 then (c.1 : ℤ)
-      else if c.1 = 2 * m - 1 then (4 * (m : ℤ))
-      else if c.1 = 2 * m then (2 * (m : ℤ) + 1)
-      else if c.1 = 2 * m + 1 then -(2 * (m : ℤ))
-      else -(c.1 : ℤ)) +
-    (if (c - 1).1 < 2 * m - 1 then
-        if (c - 1).1 % 2 = 0 then (6 * (m : ℤ)) - (((c - 1).1 / 2 : ℕ) : ℤ)
-        else (10 * (m : ℤ) + 1) - ((((c - 1).1 - 1) / 2 : ℕ) : ℤ)
-      else if (c - 1).1 = 2 * m - 1 then (7 * (m : ℤ) + 1)
-      else if (c - 1).1 = 2 * m then (7 * (m : ℤ))
-      else if (c - 1).1 % 2 = 1 then
-        (11 * (m : ℤ) + 2) + ((((c - 1).1 - (2 * m + 1)) / 2 : ℕ) : ℤ)
-      else (7 * (m : ℤ) + 2) + ((((c - 1).1 - (2 * m + 2)) / 2 : ℕ) : ℤ)) +
-    (if (c + 1).1 = 0 then -(4 * (m : ℤ) + 1)
-      else if (c + 1).1 < 2 * m then
-        if (c + 1).1 % 2 = 1 then -(10 * (m : ℤ) + 2 + ((((c + 1).1 - 1) / 2 : ℕ) : ℤ))
-        else -(6 * (m : ℤ) + 1 + ((((c + 1).1 - 2) / 2 : ℕ) : ℤ))
-      else if (c + 1).1 = 2 * m then -(9 * (m : ℤ) + 1)
-      else if (c + 1).1 = 2 * m + 1 then -(9 * (m : ℤ) + 2)
-      else if (c + 1).1 % 2 = 0 then
-        -(5 * (m : ℤ)) + ((((c + 1).1 - (2 * m + 2)) / 2 : ℕ) : ℤ)
-      else -(9 * (m : ℤ)) + ((((c + 1).1 - (2 * m + 3)) / 2 : ℕ) : ℤ)) = 0 := by
-  have hc_lt : c.1 < 4 * m := hn ▸ c.isLt
-  have hsub : (c - 1).1 = if c.1 = 0 then 4 * m - 1 else c.1 - 1 := by
+    (if c.val = 0 then -(2 * (m : ℤ) - 1)
+      else if c.val ≤ 2 * m - 2 then (c.val : ℤ)
+      else if c.val = 2 * m - 1 then (4 * (m : ℤ))
+      else if c.val = 2 * m then (2 * (m : ℤ) + 1)
+      else if c.val = 2 * m + 1 then -(2 * (m : ℤ))
+      else -(c.val : ℤ)) +
+    (if (c - 1).val < 2 * m - 1 then
+        if (c - 1).val % 2 = 0 then (6 * (m : ℤ)) - (((c - 1).val / 2 : ℕ) : ℤ)
+        else (10 * (m : ℤ) + 1) - ((((c - 1).val - 1) / 2 : ℕ) : ℤ)
+      else if (c - 1).val = 2 * m - 1 then (7 * (m : ℤ) + 1)
+      else if (c - 1).val = 2 * m then (7 * (m : ℤ))
+      else if (c - 1).val % 2 = 1 then
+        (11 * (m : ℤ) + 2) + ((((c - 1).val - (2 * m + 1)) / 2 : ℕ) : ℤ)
+      else (7 * (m : ℤ) + 2) + ((((c - 1).val - (2 * m + 2)) / 2 : ℕ) : ℤ)) +
+    (if (c + 1).val = 0 then -(4 * (m : ℤ) + 1)
+      else if (c + 1).val < 2 * m then
+        if (c + 1).val % 2 = 1 then -(10 * (m : ℤ) + 2 + ((((c + 1).val - 1) / 2 : ℕ) : ℤ))
+        else -(6 * (m : ℤ) + 1 + ((((c + 1).val - 2) / 2 : ℕ) : ℤ))
+      else if (c + 1).val = 2 * m then -(9 * (m : ℤ) + 1)
+      else if (c + 1).val = 2 * m + 1 then -(9 * (m : ℤ) + 2)
+      else if (c + 1).val % 2 = 0 then
+        -(5 * (m : ℤ)) + ((((c + 1).val - (2 * m + 2)) / 2 : ℕ) : ℤ)
+      else -(9 * (m : ℤ)) + ((((c + 1).val - (2 * m + 3)) / 2 : ℕ) : ℤ)) = 0 := by
+  have hc_lt : c.val < 4 * m := hn ▸ c.isLt
+  have hsub : (c - 1).val = if c.val = 0 then 4 * m - 1 else c.val - 1 := by
     rw [fin_sub_one_val (by omega : 2 ≤ n) c, show n - 1 = 4 * m - 1 by omega]
-  have hadd : (c + 1).1 = if c.1 + 1 = 4 * m then 0 else c.1 + 1 := by
+  have hadd : (c + 1).val = if c.val + 1 = 4 * m then 0 else c.val + 1 := by
     rw [fin_add_one_val (by omega : 2 ≤ n) c]; simp only [hn]
   rw [hsub, hadd]
-  by_cases h0 : c.1 = 0
+  by_cases h0 : c.val = 0
   · simp only [h0, ↓reduceIte, show ¬ 4 * m - 1 < 2 * m - 1 by omega,
       show 4 * m - 1 ≠ 2 * m - 1 by omega, show 4 * m - 1 ≠ 2 * m by omega,
       show (4 * m - 1) % 2 = 1 by omega, show 0 + 1 ≠ 4 * m by omega,
       show 0 + 1 ≠ 0 by omega, show 0 + 1 < 2 * m by omega,
       show (0 + 1) % 2 = 1 by omega]; omega
-  · by_cases hle : c.1 ≤ 2 * m - 2
-    · rcases Nat.mod_two_eq_zero_or_one c.1 with hev | hod
-      · simp only [h0, hle, ↓reduceIte, show c.1 - 1 < 2 * m - 1 by omega,
-          show (c.1 - 1) % 2 = 1 by omega, show c.1 + 1 ≠ 4 * m by omega,
-          show c.1 + 1 ≠ 0 by omega, show c.1 + 1 < 2 * m by omega,
-          show (c.1 + 1) % 2 = 1 by omega]; omega
-      · simp only [h0, hle, ↓reduceIte, show c.1 - 1 < 2 * m - 1 by omega,
-          show (c.1 - 1) % 2 = 0 by omega, show c.1 + 1 ≠ 4 * m by omega,
-          show c.1 + 1 ≠ 0 by omega, show c.1 + 1 < 2 * m by omega,
-          show (c.1 + 1) % 2 = 0 by omega]; omega
-    · by_cases h1 : c.1 = 2 * m - 1
+  · by_cases hle : c.val ≤ 2 * m - 2
+    · rcases Nat.mod_two_eq_zero_or_one c.val with hev | hod
+      · simp only [h0, hle, ↓reduceIte, show c.val - 1 < 2 * m - 1 by omega,
+          show (c.val - 1) % 2 = 1 by omega, show c.val + 1 ≠ 4 * m by omega,
+          show c.val + 1 ≠ 0 by omega, show c.val + 1 < 2 * m by omega,
+          show (c.val + 1) % 2 = 1 by omega]; omega
+      · simp only [h0, hle, ↓reduceIte, show c.val - 1 < 2 * m - 1 by omega,
+          show (c.val - 1) % 2 = 0 by omega, show c.val + 1 ≠ 4 * m by omega,
+          show c.val + 1 ≠ 0 by omega, show c.val + 1 < 2 * m by omega,
+          show (c.val + 1) % 2 = 0 by omega]; omega
+    · by_cases h1 : c.val = 2 * m - 1
       · simp only [h1, show 2 * m - 1 ≠ 0 by omega, show ¬ 2 * m - 1 ≤ 2 * m - 2 by omega,
           show 2 * m - 1 - 1 < 2 * m - 1 by omega, show (2 * m - 1 - 1) % 2 = 0 by omega,
           show 2 * m - 1 + 1 = 2 * m by omega, show 2 * m ≠ 4 * m by omega,
           show 2 * m ≠ 0 by omega, show ¬ 2 * m < 2 * m by omega, ↓reduceIte]; omega
-      · by_cases h2 : c.1 = 2 * m
+      · by_cases h2 : c.val = 2 * m
         · simp only [h2, show 2 * m ≠ 0 by omega, show ¬ 2 * m ≤ 2 * m - 2 by omega,
             show 2 * m ≠ 2 * m - 1 by omega,
             show ¬ 2 * m - 1 < 2 * m - 1 by omega, show 2 * m + 1 ≠ 4 * m by omega,
             show 2 * m + 1 ≠ 0 by omega, show ¬ 2 * m + 1 < 2 * m by omega,
             show 2 * m + 1 ≠ 2 * m by omega, ↓reduceIte]; omega
-        · by_cases h3 : c.1 = 2 * m + 1
+        · by_cases h3 : c.val = 2 * m + 1
           · by_cases hm1 : m = 1
-            · subst hm1; have hc3 : c.1 = 3 := by omega
+            · subst hm1; have hc3 : c.val = 3 := by omega
               simp only [hc3]; decide
             · simp only [h3, show 2 * m + 1 ≠ 0 by omega, show ¬ 2 * m + 1 ≤ 2 * m - 2 by omega,
                 show 2 * m + 1 ≠ 2 * m - 1 by omega, show 2 * m + 1 ≠ 2 * m by omega,
@@ -536,7 +541,7 @@ private lemma mod0_col_zero {n m : ℕ} [NeZero n] (hn : n = 4 * m) (hm : 1 ≤ 
                 show 2 * m + 1 + 1 ≠ 0 by omega, show ¬ 2 * m + 1 + 1 < 2 * m by omega,
                 show 2 * m + 1 + 1 ≠ 2 * m by omega, show 2 * m + 1 + 1 ≠ 2 * m + 1 by omega,
                 show (2 * m + 1 + 1) % 2 = 0 by omega, ↓reduceIte]; omega
-          · by_cases htop : c.1 = 4 * m - 1
+          · by_cases htop : c.val = 4 * m - 1
             · simp only [htop, show 4 * m - 1 ≠ 0 by omega,
                 show ¬ 4 * m - 1 ≤ 2 * m - 2 by omega, show 4 * m - 1 ≠ 2 * m - 1 by omega,
                 show 4 * m - 1 ≠ 2 * m by omega, show 4 * m - 1 ≠ 2 * m + 1 by omega,
@@ -545,19 +550,19 @@ private lemma mod0_col_zero {n m : ℕ} [NeZero n] (hn : n = 4 * m) (hm : 1 ≤ 
                 show 4 * m - 1 - 1 ≠ 2 * m by omega,
                 show (4 * m - 1 - 1) % 2 = 0 by omega,
                 show 4 * m - 1 + 1 = 4 * m by omega, ↓reduceIte]; omega
-            · rcases Nat.mod_two_eq_zero_or_one c.1 with hev | hod
+            · rcases Nat.mod_two_eq_zero_or_one c.val with hev | hod
               · simp only [h0, hle, h1, h2, h3, ↓reduceIte,
-                  show ¬ c.1 - 1 < 2 * m - 1 by omega, show c.1 - 1 ≠ 2 * m - 1 by omega,
-                  show c.1 - 1 ≠ 2 * m by omega, show (c.1 - 1) % 2 = 1 by omega,
-                  show c.1 + 1 ≠ 4 * m by omega, show c.1 + 1 ≠ 0 by omega,
-                  show ¬ c.1 + 1 < 2 * m by omega, show c.1 + 1 ≠ 2 * m by omega,
-                  show c.1 + 1 ≠ 2 * m + 1 by omega, show (c.1 + 1) % 2 = 1 by omega]; omega
+                  show ¬ c.val - 1 < 2 * m - 1 by omega, show c.val - 1 ≠ 2 * m - 1 by omega,
+                  show c.val - 1 ≠ 2 * m by omega, show (c.val - 1) % 2 = 1 by omega,
+                  show c.val + 1 ≠ 4 * m by omega, show c.val + 1 ≠ 0 by omega,
+                  show ¬ c.val + 1 < 2 * m by omega, show c.val + 1 ≠ 2 * m by omega,
+                  show c.val + 1 ≠ 2 * m + 1 by omega, show (c.val + 1) % 2 = 1 by omega]; omega
               · simp only [h0, hle, h1, h2, h3, ↓reduceIte,
-                  show ¬ c.1 - 1 < 2 * m - 1 by omega, show c.1 - 1 ≠ 2 * m - 1 by omega,
-                  show c.1 - 1 ≠ 2 * m by omega, show (c.1 - 1) % 2 = 0 by omega,
-                  show c.1 + 1 ≠ 4 * m by omega, show c.1 + 1 ≠ 0 by omega,
-                  show ¬ c.1 + 1 < 2 * m by omega, show c.1 + 1 ≠ 2 * m by omega,
-                  show c.1 + 1 ≠ 2 * m + 1 by omega, show (c.1 + 1) % 2 = 0 by omega]; omega
+                  show ¬ c.val - 1 < 2 * m - 1 by omega, show c.val - 1 ≠ 2 * m - 1 by omega,
+                  show c.val - 1 ≠ 2 * m by omega, show (c.val - 1) % 2 = 0 by omega,
+                  show c.val + 1 ≠ 4 * m by omega, show c.val + 1 ≠ 0 by omega,
+                  show ¬ c.val + 1 < 2 * m by omega, show c.val + 1 ≠ 2 * m by omega,
+                  show c.val + 1 ≠ 2 * m + 1 by omega, show (c.val + 1) % 2 = 0 by omega]; omega
 
 /-- The support of the main diagonal `D_1` of `heffter3Mod0 n` is `[1, n]` for `4 ∣ n`, `4 ≤ n`. -/
 theorem supportFinset_heffter3Mod0_diag {n : ℕ} (hdvd : 4 ∣ n) (hle : 4 ≤ n) :
@@ -570,7 +575,7 @@ theorem supportFinset_heffter3Mod0_diag {n : ℕ} (hdvd : 4 ∣ n) (hle : 4 ≤ 
   simp only [Finset.mem_image, Finset.mem_univ, true_and, Finset.mem_Icc,
     show 4 * m / 4 = m by omega]
   constructor
-  · rintro ⟨r, rfl⟩; have hr : r.1 < 4 * m := r.isLt; split_ifs <;> omega
+  · rintro ⟨r, rfl⟩; have hr : r.val < 4 * m := r.isLt; split_ifs <;> omega
   · rintro ⟨hk1, hk2⟩
     by_cases hk_le : k ≤ 2 * m - 2
     · exact ⟨⟨k, by omega⟩, by dsimp only; split_ifs <;> omega⟩
@@ -602,8 +607,8 @@ theorem supportFinset_heffter3Mod0_outer {n : ℕ} (hdvd : 4 ∣ n) (hle : 4 ≤
     Finset.mem_erase, Finset.mem_Icc, show 4 * m / 4 = m by omega]
   constructor
   · rintro (⟨r, rfl⟩ | ⟨r, rfl⟩)
-    · have hr : r.1 < 4 * m := r.isLt; split_ifs <;> omega
-    · have hr : r.1 < 4 * m := r.isLt; split_ifs <;> omega
+    · have hr : r.val < 4 * m := r.isLt; split_ifs <;> omega
+    · have hr : r.val < 4 * m := r.isLt; split_ifs <;> omega
   · rintro ⟨hk_ne, hk_lo, hk_hi⟩
     by_cases c1 : k = 4 * m + 1
     · exact Or.inl ⟨⟨0, by omega⟩, by dsimp only; split_ifs <;> omega⟩
@@ -663,24 +668,24 @@ def heffter3Mod3 (n : ℕ) : Fin n → Fin n → Option ℤ := fun r c ↦
   have _hv : NeZero n := ⟨r.pos.ne'⟩
   let m := (n - 3) / 4
   if c = r then
-    some (if r.1 = 0 then -(2 * (m : ℤ) + 1)
-      else if r.1 ≤ 2 * m then (r.1 : ℤ)
-      else if r.1 = 2 * m + 1 then (4 * (m : ℤ) + 3)
-      else -(r.1 : ℤ))
+    some (if r.val = 0 then -(2 * (m : ℤ) + 1)
+      else if r.val ≤ 2 * m then (r.val : ℤ)
+      else if r.val = 2 * m + 1 then (4 * (m : ℤ) + 3)
+      else -(r.val : ℤ))
   else if c = r + 1 then
-    some (if r.1 = 0 then (6 * (m : ℤ) + 5)
-      else if r.1 ≤ 2 * m then
-        if r.1 % 2 = 1 then (10 * (m : ℤ) + 8) - (((r.1 - 1) / 2 : ℕ) : ℤ)
-        else (6 * (m : ℤ) + 4) - (((r.1 - 2) / 2 : ℕ) : ℤ)
-      else if r.1 % 2 = 1 then (7 * (m : ℤ) + 6) + (((r.1 - (2 * m + 1)) / 2 : ℕ) : ℤ)
-      else (11 * (m : ℤ) + 10) + (((r.1 - (2 * m + 2)) / 2 : ℕ) : ℤ))
+    some (if r.val = 0 then (6 * (m : ℤ) + 5)
+      else if r.val ≤ 2 * m then
+        if r.val % 2 = 1 then (10 * (m : ℤ) + 8) - (((r.val - 1) / 2 : ℕ) : ℤ)
+        else (6 * (m : ℤ) + 4) - (((r.val - 2) / 2 : ℕ) : ℤ)
+      else if r.val % 2 = 1 then (7 * (m : ℤ) + 6) + (((r.val - (2 * m + 1)) / 2 : ℕ) : ℤ)
+      else (11 * (m : ℤ) + 10) + (((r.val - (2 * m + 2)) / 2 : ℕ) : ℤ))
   else if c = r - 1 then
-    some (if r.1 = 0 then -(4 * (m : ℤ) + 4)
-      else if r.1 ≤ 2 * m + 1 then
-        if r.1 % 2 = 1 then -(10 * (m : ℤ) + 9 + (((r.1 - 1) / 2 : ℕ) : ℤ))
-        else -(6 * (m : ℤ) + 6 + (((r.1 - 2) / 2 : ℕ) : ℤ))
-      else if r.1 % 2 = 0 then -(9 * (m : ℤ) + 8 - (((r.1 - (2 * m + 2)) / 2 : ℕ) : ℤ))
-      else -(5 * (m : ℤ) + 4 - (((r.1 - (2 * m + 3)) / 2 : ℕ) : ℤ)))
+    some (if r.val = 0 then -(4 * (m : ℤ) + 4)
+      else if r.val ≤ 2 * m + 1 then
+        if r.val % 2 = 1 then -(10 * (m : ℤ) + 9 + (((r.val - 1) / 2 : ℕ) : ℤ))
+        else -(6 * (m : ℤ) + 6 + (((r.val - 2) / 2 : ℕ) : ℤ))
+      else if r.val % 2 = 0 then -(9 * (m : ℤ) + 8 - (((r.val - (2 * m + 2)) / 2 : ℕ) : ℤ))
+      else -(5 * (m : ℤ) + 4 - (((r.val - (2 * m + 3)) / 2 : ℕ) : ℤ)))
   else none
 
 lemma heffter3Mod3_def (n : ℕ) :
@@ -688,55 +693,55 @@ lemma heffter3Mod3_def (n : ℕ) :
       have _hv : NeZero n := ⟨r.pos.ne'⟩
       let m := (n - 3) / 4
       if c = r then
-        some (if r.1 = 0 then -(2 * (m : ℤ) + 1)
-          else if r.1 ≤ 2 * m then (r.1 : ℤ)
-          else if r.1 = 2 * m + 1 then (4 * (m : ℤ) + 3)
-          else -(r.1 : ℤ))
+        some (if r.val = 0 then -(2 * (m : ℤ) + 1)
+          else if r.val ≤ 2 * m then (r.val : ℤ)
+          else if r.val = 2 * m + 1 then (4 * (m : ℤ) + 3)
+          else -(r.val : ℤ))
       else if c = r + 1 then
-        some (if r.1 = 0 then (6 * (m : ℤ) + 5)
-          else if r.1 ≤ 2 * m then
-            if r.1 % 2 = 1 then (10 * (m : ℤ) + 8) - (((r.1 - 1) / 2 : ℕ) : ℤ)
-            else (6 * (m : ℤ) + 4) - (((r.1 - 2) / 2 : ℕ) : ℤ)
-          else if r.1 % 2 = 1 then (7 * (m : ℤ) + 6) + (((r.1 - (2 * m + 1)) / 2 : ℕ) : ℤ)
-          else (11 * (m : ℤ) + 10) + (((r.1 - (2 * m + 2)) / 2 : ℕ) : ℤ))
+        some (if r.val = 0 then (6 * (m : ℤ) + 5)
+          else if r.val ≤ 2 * m then
+            if r.val % 2 = 1 then (10 * (m : ℤ) + 8) - (((r.val - 1) / 2 : ℕ) : ℤ)
+            else (6 * (m : ℤ) + 4) - (((r.val - 2) / 2 : ℕ) : ℤ)
+          else if r.val % 2 = 1 then (7 * (m : ℤ) + 6) + (((r.val - (2 * m + 1)) / 2 : ℕ) : ℤ)
+          else (11 * (m : ℤ) + 10) + (((r.val - (2 * m + 2)) / 2 : ℕ) : ℤ))
       else if c = r - 1 then
-        some (if r.1 = 0 then -(4 * (m : ℤ) + 4)
-          else if r.1 ≤ 2 * m + 1 then
-            if r.1 % 2 = 1 then -(10 * (m : ℤ) + 9 + (((r.1 - 1) / 2 : ℕ) : ℤ))
-            else -(6 * (m : ℤ) + 6 + (((r.1 - 2) / 2 : ℕ) : ℤ))
-          else if r.1 % 2 = 0 then -(9 * (m : ℤ) + 8 - (((r.1 - (2 * m + 2)) / 2 : ℕ) : ℤ))
-          else -(5 * (m : ℤ) + 4 - (((r.1 - (2 * m + 3)) / 2 : ℕ) : ℤ)))
+        some (if r.val = 0 then -(4 * (m : ℤ) + 4)
+          else if r.val ≤ 2 * m + 1 then
+            if r.val % 2 = 1 then -(10 * (m : ℤ) + 9 + (((r.val - 1) / 2 : ℕ) : ℤ))
+            else -(6 * (m : ℤ) + 6 + (((r.val - 2) / 2 : ℕ) : ℤ))
+          else if r.val % 2 = 0 then -(9 * (m : ℤ) + 8 - (((r.val - (2 * m + 2)) / 2 : ℕ) : ℤ))
+          else -(5 * (m : ℤ) + 4 - (((r.val - (2 * m + 3)) / 2 : ℕ) : ℤ)))
       else none := rfl
 
 private lemma heffter3Mod3_eq_threeDiag {n : ℕ} [NeZero n] (r c : Fin n) :
     heffter3Mod3 n r c =
       (if c = r then
-        some (if r.1 = 0 then -(2 * (((n - 3) / 4 : ℕ) : ℤ) + 1)
-          else if r.1 ≤ 2 * ((n - 3) / 4) then (r.1 : ℤ)
-          else if r.1 = 2 * ((n - 3) / 4) + 1 then (4 * (((n - 3) / 4 : ℕ) : ℤ) + 3)
-          else -(r.1 : ℤ))
+        some (if r.val = 0 then -(2 * (((n - 3) / 4 : ℕ) : ℤ) + 1)
+          else if r.val ≤ 2 * ((n - 3) / 4) then (r.val : ℤ)
+          else if r.val = 2 * ((n - 3) / 4) + 1 then (4 * (((n - 3) / 4 : ℕ) : ℤ) + 3)
+          else -(r.val : ℤ))
       else if c = r + 1 then
-        some (if r.1 = 0 then (6 * (((n - 3) / 4 : ℕ) : ℤ) + 5)
-          else if r.1 ≤ 2 * ((n - 3) / 4) then
-            if r.1 % 2 = 1 then
-              (10 * (((n - 3) / 4 : ℕ) : ℤ) + 8) - (((r.1 - 1) / 2 : ℕ) : ℤ)
-            else (6 * (((n - 3) / 4 : ℕ) : ℤ) + 4) - (((r.1 - 2) / 2 : ℕ) : ℤ)
-          else if r.1 % 2 = 1 then
+        some (if r.val = 0 then (6 * (((n - 3) / 4 : ℕ) : ℤ) + 5)
+          else if r.val ≤ 2 * ((n - 3) / 4) then
+            if r.val % 2 = 1 then
+              (10 * (((n - 3) / 4 : ℕ) : ℤ) + 8) - (((r.val - 1) / 2 : ℕ) : ℤ)
+            else (6 * (((n - 3) / 4 : ℕ) : ℤ) + 4) - (((r.val - 2) / 2 : ℕ) : ℤ)
+          else if r.val % 2 = 1 then
             (7 * (((n - 3) / 4 : ℕ) : ℤ) + 6) +
-              (((r.1 - (2 * ((n - 3) / 4) + 1)) / 2 : ℕ) : ℤ)
+              (((r.val - (2 * ((n - 3) / 4) + 1)) / 2 : ℕ) : ℤ)
           else (11 * (((n - 3) / 4 : ℕ) : ℤ) + 10) +
-            (((r.1 - (2 * ((n - 3) / 4) + 2)) / 2 : ℕ) : ℤ))
+            (((r.val - (2 * ((n - 3) / 4) + 2)) / 2 : ℕ) : ℤ))
       else if c = r - 1 then
-        some (if r.1 = 0 then -(4 * (((n - 3) / 4 : ℕ) : ℤ) + 4)
-          else if r.1 ≤ 2 * ((n - 3) / 4) + 1 then
-            if r.1 % 2 = 1 then
-              -(10 * (((n - 3) / 4 : ℕ) : ℤ) + 9 + (((r.1 - 1) / 2 : ℕ) : ℤ))
-            else -(6 * (((n - 3) / 4 : ℕ) : ℤ) + 6 + (((r.1 - 2) / 2 : ℕ) : ℤ))
-          else if r.1 % 2 = 0 then
+        some (if r.val = 0 then -(4 * (((n - 3) / 4 : ℕ) : ℤ) + 4)
+          else if r.val ≤ 2 * ((n - 3) / 4) + 1 then
+            if r.val % 2 = 1 then
+              -(10 * (((n - 3) / 4 : ℕ) : ℤ) + 9 + (((r.val - 1) / 2 : ℕ) : ℤ))
+            else -(6 * (((n - 3) / 4 : ℕ) : ℤ) + 6 + (((r.val - 2) / 2 : ℕ) : ℤ))
+          else if r.val % 2 = 0 then
             -(9 * (((n - 3) / 4 : ℕ) : ℤ) + 8 -
-              (((r.1 - (2 * ((n - 3) / 4) + 2)) / 2 : ℕ) : ℤ))
+              (((r.val - (2 * ((n - 3) / 4) + 2)) / 2 : ℕ) : ℤ))
           else -(5 * (((n - 3) / 4 : ℕ) : ℤ) + 4 -
-            (((r.1 - (2 * ((n - 3) / 4) + 3)) / 2 : ℕ) : ℤ)))
+            (((r.val - (2 * ((n - 3) / 4) + 3)) / 2 : ℕ) : ℤ)))
       else none) := by
   rw [heffter3Mod3_def]
 
@@ -748,42 +753,42 @@ theorem heffter3Mod3_mem_diags {n : ℕ} [NeZero n] {r c : Fin n}
 
 @[simp] theorem heffter3Mod3_diag_apply (n : ℕ) (r : Fin n) :
     heffter3Mod3 n r r =
-      some (if r.1 = 0 then -(2 * (((n - 3) / 4 : ℕ) : ℤ) + 1)
-        else if r.1 ≤ 2 * ((n - 3) / 4) then (r.1 : ℤ)
-        else if r.1 = 2 * ((n - 3) / 4) + 1 then (4 * (((n - 3) / 4 : ℕ) : ℤ) + 3)
-        else -(r.1 : ℤ)) := by
+      some (if r.val = 0 then -(2 * (((n - 3) / 4 : ℕ) : ℤ) + 1)
+        else if r.val ≤ 2 * ((n - 3) / 4) then (r.val : ℤ)
+        else if r.val = 2 * ((n - 3) / 4) + 1 then (4 * (((n - 3) / 4 : ℕ) : ℤ) + 3)
+        else -(r.val : ℤ)) := by
   have hv : NeZero n := ⟨r.pos.ne'⟩
   rw [heffter3Mod3_eq_threeDiag]
   simp
 
 @[simp] theorem heffter3Mod3_sup_apply {n : ℕ} [NeZero n] (hn : 3 ≤ n) (r : Fin n) :
     heffter3Mod3 n r (r + 1) =
-      some (if r.1 = 0 then (6 * (((n - 3) / 4 : ℕ) : ℤ) + 5)
-        else if r.1 ≤ 2 * ((n - 3) / 4) then
-          if r.1 % 2 = 1 then
-            (10 * (((n - 3) / 4 : ℕ) : ℤ) + 8) - (((r.1 - 1) / 2 : ℕ) : ℤ)
-          else (6 * (((n - 3) / 4 : ℕ) : ℤ) + 4) - (((r.1 - 2) / 2 : ℕ) : ℤ)
-        else if r.1 % 2 = 1 then
+      some (if r.val = 0 then (6 * (((n - 3) / 4 : ℕ) : ℤ) + 5)
+        else if r.val ≤ 2 * ((n - 3) / 4) then
+          if r.val % 2 = 1 then
+            (10 * (((n - 3) / 4 : ℕ) : ℤ) + 8) - (((r.val - 1) / 2 : ℕ) : ℤ)
+          else (6 * (((n - 3) / 4 : ℕ) : ℤ) + 4) - (((r.val - 2) / 2 : ℕ) : ℤ)
+        else if r.val % 2 = 1 then
           (7 * (((n - 3) / 4 : ℕ) : ℤ) + 6) +
-            (((r.1 - (2 * ((n - 3) / 4) + 1)) / 2 : ℕ) : ℤ)
+            (((r.val - (2 * ((n - 3) / 4) + 1)) / 2 : ℕ) : ℤ)
         else (11 * (((n - 3) / 4 : ℕ) : ℤ) + 10) +
-          (((r.1 - (2 * ((n - 3) / 4) + 2)) / 2 : ℕ) : ℤ)) := by
+          (((r.val - (2 * ((n - 3) / 4) + 2)) / 2 : ℕ) : ℤ)) := by
   obtain ⟨h01, _, _⟩ := fin_three_diags_distinct hn r
   rw [heffter3Mod3_eq_threeDiag]
   simp [h01.symm]
 
 @[simp] theorem heffter3Mod3_sub_apply {n : ℕ} [NeZero n] (hn : 3 ≤ n) (r : Fin n) :
     heffter3Mod3 n r (r - 1) =
-      some (if r.1 = 0 then -(4 * (((n - 3) / 4 : ℕ) : ℤ) + 4)
-        else if r.1 ≤ 2 * ((n - 3) / 4) + 1 then
-          if r.1 % 2 = 1 then
-            -(10 * (((n - 3) / 4 : ℕ) : ℤ) + 9 + (((r.1 - 1) / 2 : ℕ) : ℤ))
-          else -(6 * (((n - 3) / 4 : ℕ) : ℤ) + 6 + (((r.1 - 2) / 2 : ℕ) : ℤ))
-        else if r.1 % 2 = 0 then
+      some (if r.val = 0 then -(4 * (((n - 3) / 4 : ℕ) : ℤ) + 4)
+        else if r.val ≤ 2 * ((n - 3) / 4) + 1 then
+          if r.val % 2 = 1 then
+            -(10 * (((n - 3) / 4 : ℕ) : ℤ) + 9 + (((r.val - 1) / 2 : ℕ) : ℤ))
+          else -(6 * (((n - 3) / 4 : ℕ) : ℤ) + 6 + (((r.val - 2) / 2 : ℕ) : ℤ))
+        else if r.val % 2 = 0 then
           -(9 * (((n - 3) / 4 : ℕ) : ℤ) + 8 -
-            (((r.1 - (2 * ((n - 3) / 4) + 2)) / 2 : ℕ) : ℤ))
+            (((r.val - (2 * ((n - 3) / 4) + 2)) / 2 : ℕ) : ℤ))
         else -(5 * (((n - 3) / 4 : ℕ) : ℤ) + 4 -
-          (((r.1 - (2 * ((n - 3) / 4) + 3)) / 2 : ℕ) : ℤ))) := by
+          (((r.val - (2 * ((n - 3) / 4) + 3)) / 2 : ℕ) : ℤ))) := by
   obtain ⟨_, h02, h12⟩ := fin_three_diags_distinct hn r
   rw [heffter3Mod3_eq_threeDiag]
   simp [h02.symm, h12.symm]
@@ -826,73 +831,73 @@ private lemma mod3_row_zero {m r : ℕ} (hr : r < 4 * m + 3) :
         · simp only [h0, hle, h1, hod, ↓reduceIte, show ¬ r ≤ 2 * m + 1 by omega]; omega
 
 private lemma mod3_col_zero {n m : ℕ} [NeZero n] (hn : n = 4 * m + 3) (c : Fin n) :
-    (if c.1 = 0 then -(2 * (m : ℤ) + 1)
-      else if c.1 ≤ 2 * m then (c.1 : ℤ)
-      else if c.1 = 2 * m + 1 then (4 * (m : ℤ) + 3)
-      else -(c.1 : ℤ)) +
-    (if (c - 1).1 = 0 then (6 * (m : ℤ) + 5)
-      else if (c - 1).1 ≤ 2 * m then
-        if (c - 1).1 % 2 = 1 then (10 * (m : ℤ) + 8) - ((((c - 1).1 - 1) / 2 : ℕ) : ℤ)
-        else (6 * (m : ℤ) + 4) - ((((c - 1).1 - 2) / 2 : ℕ) : ℤ)
-      else if (c - 1).1 % 2 = 1 then
-        (7 * (m : ℤ) + 6) + ((((c - 1).1 - (2 * m + 1)) / 2 : ℕ) : ℤ)
-      else (11 * (m : ℤ) + 10) + ((((c - 1).1 - (2 * m + 2)) / 2 : ℕ) : ℤ)) +
-    (if (c + 1).1 = 0 then -(4 * (m : ℤ) + 4)
-      else if (c + 1).1 ≤ 2 * m + 1 then
-        if (c + 1).1 % 2 = 1 then -(10 * (m : ℤ) + 9 + ((((c + 1).1 - 1) / 2 : ℕ) : ℤ))
-        else -(6 * (m : ℤ) + 6 + ((((c + 1).1 - 2) / 2 : ℕ) : ℤ))
-      else if (c + 1).1 % 2 = 0 then
-        -(9 * (m : ℤ) + 8 - ((((c + 1).1 - (2 * m + 2)) / 2 : ℕ) : ℤ))
-      else -(5 * (m : ℤ) + 4 - ((((c + 1).1 - (2 * m + 3)) / 2 : ℕ) : ℤ))) = 0 := by
-  have hc_lt : c.1 < 4 * m + 3 := hn ▸ c.isLt
-  have hsub : (c - 1).1 = if c.1 = 0 then 4 * m + 3 - 1 else c.1 - 1 := by
+    (if c.val = 0 then -(2 * (m : ℤ) + 1)
+      else if c.val ≤ 2 * m then (c.val : ℤ)
+      else if c.val = 2 * m + 1 then (4 * (m : ℤ) + 3)
+      else -(c.val : ℤ)) +
+    (if (c - 1).val = 0 then (6 * (m : ℤ) + 5)
+      else if (c - 1).val ≤ 2 * m then
+        if (c - 1).val % 2 = 1 then (10 * (m : ℤ) + 8) - ((((c - 1).val - 1) / 2 : ℕ) : ℤ)
+        else (6 * (m : ℤ) + 4) - ((((c - 1).val - 2) / 2 : ℕ) : ℤ)
+      else if (c - 1).val % 2 = 1 then
+        (7 * (m : ℤ) + 6) + ((((c - 1).val - (2 * m + 1)) / 2 : ℕ) : ℤ)
+      else (11 * (m : ℤ) + 10) + ((((c - 1).val - (2 * m + 2)) / 2 : ℕ) : ℤ)) +
+    (if (c + 1).val = 0 then -(4 * (m : ℤ) + 4)
+      else if (c + 1).val ≤ 2 * m + 1 then
+        if (c + 1).val % 2 = 1 then -(10 * (m : ℤ) + 9 + ((((c + 1).val - 1) / 2 : ℕ) : ℤ))
+        else -(6 * (m : ℤ) + 6 + ((((c + 1).val - 2) / 2 : ℕ) : ℤ))
+      else if (c + 1).val % 2 = 0 then
+        -(9 * (m : ℤ) + 8 - ((((c + 1).val - (2 * m + 2)) / 2 : ℕ) : ℤ))
+      else -(5 * (m : ℤ) + 4 - ((((c + 1).val - (2 * m + 3)) / 2 : ℕ) : ℤ))) = 0 := by
+  have hc_lt : c.val < 4 * m + 3 := hn ▸ c.isLt
+  have hsub : (c - 1).val = if c.val = 0 then 4 * m + 3 - 1 else c.val - 1 := by
     rw [fin_sub_one_val (by omega : 2 ≤ n) c, show n - 1 = 4 * m + 3 - 1 by omega]
-  have hadd : (c + 1).1 = if c.1 + 1 = 4 * m + 3 then 0 else c.1 + 1 := by
+  have hadd : (c + 1).val = if c.val + 1 = 4 * m + 3 then 0 else c.val + 1 := by
     rw [fin_add_one_val (by omega : 2 ≤ n) c]; simp only [hn]
   rw [hsub, hadd]
-  by_cases h0 : c.1 = 0
+  by_cases h0 : c.val = 0
   · simp only [h0, ↓reduceIte, show 4 * m + 3 - 1 ≠ 0 by omega,
       show ¬ 4 * m + 3 - 1 ≤ 2 * m by omega, show (4 * m + 3 - 1) % 2 = 0 by omega,
       show 0 + 1 ≠ 4 * m + 3 by omega, show 0 + 1 ≠ 0 by omega,
       show 0 + 1 ≤ 2 * m + 1 by omega, show (0 + 1) % 2 = 1 by omega]; omega
-  · by_cases hle : c.1 ≤ 2 * m
-    · by_cases h1 : c.1 = 1
+  · by_cases hle : c.val ≤ 2 * m
+    · by_cases h1 : c.val = 1
       · simp only [h1, ↓reduceIte, show (1 : ℕ) ≠ 0 by omega, show 1 ≤ 2 * m by omega,
           show 1 - 1 = 0 by omega, show 1 + 1 ≠ 4 * m + 3 by omega, show 1 + 1 ≠ 0 by omega,
           show 1 + 1 ≤ 2 * m + 1 by omega, show (1 + 1) % 2 = 0 by omega]; omega
-      · rcases Nat.mod_two_eq_zero_or_one c.1 with hev | hod
-        · simp only [h0, hle, ↓reduceIte, show c.1 - 1 ≠ 0 by omega,
-            show c.1 - 1 ≤ 2 * m by omega, show (c.1 - 1) % 2 = 1 by omega,
-            show c.1 + 1 ≠ 4 * m + 3 by omega, show c.1 + 1 ≠ 0 by omega,
-            show c.1 + 1 ≤ 2 * m + 1 by omega, show (c.1 + 1) % 2 = 1 by omega]; omega
-        · simp only [h0, hle, ↓reduceIte, show c.1 - 1 ≠ 0 by omega,
-            show c.1 - 1 ≤ 2 * m by omega, show (c.1 - 1) % 2 = 0 by omega,
-            show c.1 + 1 ≠ 4 * m + 3 by omega, show c.1 + 1 ≠ 0 by omega,
-            show c.1 + 1 ≤ 2 * m + 1 by omega, show (c.1 + 1) % 2 = 0 by omega]; omega
-    · by_cases hmid : c.1 = 2 * m + 1
+      · rcases Nat.mod_two_eq_zero_or_one c.val with hev | hod
+        · simp only [h0, hle, ↓reduceIte, show c.val - 1 ≠ 0 by omega,
+            show c.val - 1 ≤ 2 * m by omega, show (c.val - 1) % 2 = 1 by omega,
+            show c.val + 1 ≠ 4 * m + 3 by omega, show c.val + 1 ≠ 0 by omega,
+            show c.val + 1 ≤ 2 * m + 1 by omega, show (c.val + 1) % 2 = 1 by omega]; omega
+        · simp only [h0, hle, ↓reduceIte, show c.val - 1 ≠ 0 by omega,
+            show c.val - 1 ≤ 2 * m by omega, show (c.val - 1) % 2 = 0 by omega,
+            show c.val + 1 ≠ 4 * m + 3 by omega, show c.val + 1 ≠ 0 by omega,
+            show c.val + 1 ≤ 2 * m + 1 by omega, show (c.val + 1) % 2 = 0 by omega]; omega
+    · by_cases hmid : c.val = 2 * m + 1
       · by_cases hm0 : m = 0
         · subst hm0
-          have hc1 : c.1 = 1 := by omega
+          have hc1 : c.val = 1 := by omega
           simp only [hc1]; split_ifs <;> omega
         · simp only [hmid, show 2 * m + 1 ≠ 0 by omega, show ¬ 2 * m + 1 ≤ 2 * m by omega,
             show 2 * m + 1 - 1 ≠ 0 by omega, show 2 * m + 1 - 1 ≤ 2 * m by omega,
             show (2 * m + 1 - 1) % 2 = 0 by omega, show 2 * m + 1 + 1 ≠ 4 * m + 3 by omega,
             show 2 * m + 1 + 1 ≠ 0 by omega, show ¬ 2 * m + 1 + 1 ≤ 2 * m + 1 by omega,
             show (2 * m + 1 + 1) % 2 = 0 by omega, ↓reduceIte]; omega
-      · by_cases htop : c.1 = 4 * m + 2
+      · by_cases htop : c.val = 4 * m + 2
         · simp only [htop, show 4 * m + 2 ≠ 0 by omega, show ¬ 4 * m + 2 ≤ 2 * m by omega,
             show 4 * m + 2 ≠ 2 * m + 1 by omega, show 4 * m + 2 - 1 ≠ 0 by omega,
             show ¬ 4 * m + 2 - 1 ≤ 2 * m by omega, show (4 * m + 2 - 1) % 2 = 1 by omega,
             show 4 * m + 2 + 1 = 4 * m + 3 by omega, ↓reduceIte]; omega
-        · rcases Nat.mod_two_eq_zero_or_one c.1 with hev | hod
-          · simp only [h0, hle, hmid, ↓reduceIte, show c.1 - 1 ≠ 0 by omega,
-              show ¬ c.1 - 1 ≤ 2 * m by omega, show (c.1 - 1) % 2 = 1 by omega,
-              show c.1 + 1 ≠ 4 * m + 3 by omega, show c.1 + 1 ≠ 0 by omega,
-              show ¬ c.1 + 1 ≤ 2 * m + 1 by omega, show (c.1 + 1) % 2 = 1 by omega]; omega
-          · simp only [h0, hle, hmid, ↓reduceIte, show c.1 - 1 ≠ 0 by omega,
-              show ¬ c.1 - 1 ≤ 2 * m by omega, show (c.1 - 1) % 2 = 0 by omega,
-              show c.1 + 1 ≠ 4 * m + 3 by omega, show c.1 + 1 ≠ 0 by omega,
-              show ¬ c.1 + 1 ≤ 2 * m + 1 by omega, show (c.1 + 1) % 2 = 0 by omega]; omega
+        · rcases Nat.mod_two_eq_zero_or_one c.val with hev | hod
+          · simp only [h0, hle, hmid, ↓reduceIte, show c.val - 1 ≠ 0 by omega,
+              show ¬ c.val - 1 ≤ 2 * m by omega, show (c.val - 1) % 2 = 1 by omega,
+              show c.val + 1 ≠ 4 * m + 3 by omega, show c.val + 1 ≠ 0 by omega,
+              show ¬ c.val + 1 ≤ 2 * m + 1 by omega, show (c.val + 1) % 2 = 1 by omega]; omega
+          · simp only [h0, hle, hmid, ↓reduceIte, show c.val - 1 ≠ 0 by omega,
+              show ¬ c.val - 1 ≤ 2 * m by omega, show (c.val - 1) % 2 = 0 by omega,
+              show c.val + 1 ≠ 4 * m + 3 by omega, show c.val + 1 ≠ 0 by omega,
+              show ¬ c.val + 1 ≤ 2 * m + 1 by omega, show (c.val + 1) % 2 = 0 by omega]; omega
 
 /-- The support of the main diagonal `D_0` of `heffter3Mod3 n` is `[1, n]` for `n % 4 = 3`,
 `3 ≤ n`. -/
@@ -906,7 +911,7 @@ theorem supportFinset_heffter3Mod3_diag {n : ℕ} (hmod : n % 4 = 3) (hle : 3 �
   simp only [Finset.mem_image, Finset.mem_univ, true_and, Finset.mem_Icc,
     show (4 * m + 3 - 3) / 4 = m by omega]
   constructor
-  · rintro ⟨r, rfl⟩; have hr : r.1 < 4 * m + 3 := r.isLt; split_ifs <;> omega
+  · rintro ⟨r, rfl⟩; have hr : r.val < 4 * m + 3 := r.isLt; split_ifs <;> omega
   · rintro ⟨hk1, hk2⟩
     by_cases hk_le : k ≤ 2 * m
     · exact ⟨⟨k, by omega⟩, by dsimp only; split_ifs <;> omega⟩
@@ -932,8 +937,8 @@ theorem supportFinset_heffter3Mod3_outer {n : ℕ} (hmod : n % 4 = 3) (hle : 3 �
     Finset.mem_erase, Finset.mem_Icc, show (4 * m + 3 - 3) / 4 = m by omega]
   constructor
   · rintro (⟨r, rfl⟩ | ⟨r, rfl⟩)
-    · have hr : r.1 < 4 * m + 3 := r.isLt; split_ifs <;> omega
-    · have hr : r.1 < 4 * m + 3 := r.isLt; split_ifs <;> omega
+    · have hr : r.val < 4 * m + 3 := r.isLt; split_ifs <;> omega
+    · have hr : r.val < 4 * m + 3 := r.isLt; split_ifs <;> omega
   · rintro ⟨hk_ne, hk_lo, hk_hi⟩
     by_cases c1 : k = 4 * m + 4
     · exact Or.inl ⟨⟨0, by omega⟩, by dsimp only; split_ifs <;> omega⟩

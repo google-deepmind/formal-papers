@@ -36,6 +36,11 @@ together with symmetry transport and graph isomorphisms under `mirror`, `relabel
   `KnotTheory.TaitGraph.relabelBlackTaitGraphIso`, `KnotTheory.TaitGraph.relabelWhiteTaitGraphIso`,
   `KnotTheory.TaitGraph.rotateCrossingBlackTaitGraphIso`,
   `KnotTheory.TaitGraph.rotateCrossingWhiteTaitGraphIso`.
+
+## References
+
+* Michal Jablonowski, *Squarefree Matrix Formulas for the CWR Invariant of Alternating Knots and
+  Links*, arXiv:2608.06372 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -379,34 +384,34 @@ theorem coe_whiteTaitGraphIsoOfEq {D₁ D₂ : PDCode n} (h : D₁ = D₂)
 /-- Mirroring maps black faces of `D` bijectively to white faces of `D.mirror`. -/
 noncomputable def mirrorBlackToWhiteEquiv (D : PDCode n) (hAlt : D.IsAlternating) :
     BlackFace D hAlt ≃ WhiteFace D.mirror ((isAlternating_mirror_iff D).mpr hAlt) where
-  toFun u := ⟨mirrorFaceEquiv D u.1, by rw [faceIsOver_mirror D hAlt, u.2]; rfl⟩
-  invFun v := ⟨(mirrorFaceEquiv D).symm v.1, by
-    have hv := faceIsOver_mirror D hAlt ((mirrorFaceEquiv D).symm v.1)
-    rw [(mirrorFaceEquiv D).apply_symm_apply, v.2] at hv
+  toFun u := ⟨mirrorFaceEquiv D u.val, by rw [faceIsOver_mirror D hAlt, u.property]; rfl⟩
+  invFun v := ⟨(mirrorFaceEquiv D).symm v.val, by
+    have hv := faceIsOver_mirror D hAlt ((mirrorFaceEquiv D).symm v.val)
+    rw [(mirrorFaceEquiv D).apply_symm_apply, v.property] at hv
     simpa [Bool.not_eq_false] using hv.symm⟩
-  left_inv u := Subtype.ext ((mirrorFaceEquiv D).symm_apply_apply u.1)
-  right_inv v := Subtype.ext ((mirrorFaceEquiv D).apply_symm_apply v.1)
+  left_inv u := Subtype.ext ((mirrorFaceEquiv D).symm_apply_apply u.val)
+  right_inv v := Subtype.ext ((mirrorFaceEquiv D).apply_symm_apply v.val)
 
 /-- Mirroring maps white faces of `D` bijectively to black faces of `D.mirror`. -/
 noncomputable def mirrorWhiteToBlackEquiv (D : PDCode n) (hAlt : D.IsAlternating) :
     WhiteFace D hAlt ≃ BlackFace D.mirror ((isAlternating_mirror_iff D).mpr hAlt) where
-  toFun u := ⟨mirrorFaceEquiv D u.1, by rw [faceIsOver_mirror D hAlt, u.2]; rfl⟩
-  invFun v := ⟨(mirrorFaceEquiv D).symm v.1, by
-    have hv := faceIsOver_mirror D hAlt ((mirrorFaceEquiv D).symm v.1)
-    rw [(mirrorFaceEquiv D).apply_symm_apply, v.2] at hv
+  toFun u := ⟨mirrorFaceEquiv D u.val, by rw [faceIsOver_mirror D hAlt, u.property]; rfl⟩
+  invFun v := ⟨(mirrorFaceEquiv D).symm v.val, by
+    have hv := faceIsOver_mirror D hAlt ((mirrorFaceEquiv D).symm v.val)
+    rw [(mirrorFaceEquiv D).apply_symm_apply, v.property] at hv
     simpa [Bool.not_eq_true] using hv.symm⟩
-  left_inv u := Subtype.ext ((mirrorFaceEquiv D).symm_apply_apply u.1)
-  right_inv v := Subtype.ext ((mirrorFaceEquiv D).apply_symm_apply v.1)
+  left_inv u := Subtype.ext ((mirrorFaceEquiv D).symm_apply_apply u.val)
+  right_inv v := Subtype.ext ((mirrorFaceEquiv D).apply_symm_apply v.val)
 
 @[simp]
 theorem mirrorBlackToWhiteEquiv_apply (D : PDCode n) (hAlt : D.IsAlternating)
     (u : BlackFace D hAlt) :
-    (mirrorBlackToWhiteEquiv D hAlt u).1 = mirrorFaceEquiv D u.1 := by rfl
+    (mirrorBlackToWhiteEquiv D hAlt u).val = mirrorFaceEquiv D u.val := by rfl
 
 @[simp]
 theorem mirrorWhiteToBlackEquiv_apply (D : PDCode n) (hAlt : D.IsAlternating)
     (u : WhiteFace D hAlt) :
-    (mirrorWhiteToBlackEquiv D hAlt u).1 = mirrorFaceEquiv D u.1 := by rfl
+    (mirrorWhiteToBlackEquiv D hAlt u).val = mirrorFaceEquiv D u.val := by rfl
 
 @[simp]
 theorem mirrorBlackToWhiteEquiv_blackCrossingFaces (D : PDCode n) (hAlt : D.IsAlternating)
@@ -459,36 +464,36 @@ noncomputable def relabelBlackFaceEquiv (D : PDCode n) (hAlt : D.IsAlternating)
     (half : Fin (4 * n) ≃ Fin (4 * m)) (cross : Fin n ≃ Fin m) :
     BlackFace D hAlt ≃
       BlackFace (D.relabel half cross) ((isAlternating_relabel_iff D half cross).mpr hAlt) where
-  toFun u := ⟨D.relabelFaceEquiv half cross u.1, by rw [faceIsOver_relabel D hAlt, u.2]⟩
-  invFun v := ⟨(D.relabelFaceEquiv half cross).symm v.1, by
-    have hv := faceIsOver_relabel D hAlt half cross ((D.relabelFaceEquiv half cross).symm v.1)
-    rw [(D.relabelFaceEquiv half cross).apply_symm_apply, v.2] at hv
+  toFun u := ⟨D.relabelFaceEquiv half cross u.val, by rw [faceIsOver_relabel D hAlt, u.property]⟩
+  invFun v := ⟨(D.relabelFaceEquiv half cross).symm v.val, by
+    have hv := faceIsOver_relabel D hAlt half cross ((D.relabelFaceEquiv half cross).symm v.val)
+    rw [(D.relabelFaceEquiv half cross).apply_symm_apply, v.property] at hv
     exact hv.symm⟩
-  left_inv u := Subtype.ext ((D.relabelFaceEquiv half cross).symm_apply_apply u.1)
-  right_inv v := Subtype.ext ((D.relabelFaceEquiv half cross).apply_symm_apply v.1)
+  left_inv u := Subtype.ext ((D.relabelFaceEquiv half cross).symm_apply_apply u.val)
+  right_inv v := Subtype.ext ((D.relabelFaceEquiv half cross).apply_symm_apply v.val)
 
 /-- Relabelling maps white faces of `D` bijectively to white faces of `D.relabel half cross`. -/
 noncomputable def relabelWhiteFaceEquiv (D : PDCode n) (hAlt : D.IsAlternating)
     (half : Fin (4 * n) ≃ Fin (4 * m)) (cross : Fin n ≃ Fin m) :
     WhiteFace D hAlt ≃
       WhiteFace (D.relabel half cross) ((isAlternating_relabel_iff D half cross).mpr hAlt) where
-  toFun u := ⟨D.relabelFaceEquiv half cross u.1, by rw [faceIsOver_relabel D hAlt, u.2]⟩
-  invFun v := ⟨(D.relabelFaceEquiv half cross).symm v.1, by
-    have hv := faceIsOver_relabel D hAlt half cross ((D.relabelFaceEquiv half cross).symm v.1)
-    rw [(D.relabelFaceEquiv half cross).apply_symm_apply, v.2] at hv
+  toFun u := ⟨D.relabelFaceEquiv half cross u.val, by rw [faceIsOver_relabel D hAlt, u.property]⟩
+  invFun v := ⟨(D.relabelFaceEquiv half cross).symm v.val, by
+    have hv := faceIsOver_relabel D hAlt half cross ((D.relabelFaceEquiv half cross).symm v.val)
+    rw [(D.relabelFaceEquiv half cross).apply_symm_apply, v.property] at hv
     exact hv.symm⟩
-  left_inv u := Subtype.ext ((D.relabelFaceEquiv half cross).symm_apply_apply u.1)
-  right_inv v := Subtype.ext ((D.relabelFaceEquiv half cross).apply_symm_apply v.1)
+  left_inv u := Subtype.ext ((D.relabelFaceEquiv half cross).symm_apply_apply u.val)
+  right_inv v := Subtype.ext ((D.relabelFaceEquiv half cross).apply_symm_apply v.val)
 
 @[simp]
 theorem relabelBlackFaceEquiv_apply (D : PDCode n) (hAlt : D.IsAlternating)
     (half : Fin (4 * n) ≃ Fin (4 * m)) (cross : Fin n ≃ Fin m) (u : BlackFace D hAlt) :
-    (relabelBlackFaceEquiv D hAlt half cross u).1 = D.relabelFaceEquiv half cross u.1 := by rfl
+    (relabelBlackFaceEquiv D hAlt half cross u).val = D.relabelFaceEquiv half cross u.val := by rfl
 
 @[simp]
 theorem relabelWhiteFaceEquiv_apply (D : PDCode n) (hAlt : D.IsAlternating)
     (half : Fin (4 * n) ≃ Fin (4 * m)) (cross : Fin n ≃ Fin m) (u : WhiteFace D hAlt) :
-    (relabelWhiteFaceEquiv D hAlt half cross u).1 = D.relabelFaceEquiv half cross u.1 := by rfl
+    (relabelWhiteFaceEquiv D hAlt half cross u).val = D.relabelFaceEquiv half cross u.val := by rfl
 
 @[simp]
 theorem relabelBlackFaceEquiv_blackCrossingFaces (D : PDCode n) (hAlt : D.IsAlternating)
@@ -548,13 +553,14 @@ noncomputable def rotateCrossingBlackFaceEquiv (D : PDCode n) (hAlt : D.IsAltern
     (j : Fin n) :
     BlackFace D hAlt ≃
       BlackFace (D.rotateCrossing j) ((isAlternating_rotateCrossing_iff D j).mpr hAlt) where
-  toFun u := ⟨D.rotateCrossingFaceEquiv j u.1, by rw [faceIsOver_rotateCrossing D hAlt, u.2]⟩
-  invFun v := ⟨(D.rotateCrossingFaceEquiv j).symm v.1, by
-    have hv := faceIsOver_rotateCrossing D hAlt j ((D.rotateCrossingFaceEquiv j).symm v.1)
-    rw [(D.rotateCrossingFaceEquiv j).apply_symm_apply, v.2] at hv
+  toFun u := ⟨D.rotateCrossingFaceEquiv j u.val, by rw [faceIsOver_rotateCrossing D hAlt,
+      u.property]⟩
+  invFun v := ⟨(D.rotateCrossingFaceEquiv j).symm v.val, by
+    have hv := faceIsOver_rotateCrossing D hAlt j ((D.rotateCrossingFaceEquiv j).symm v.val)
+    rw [(D.rotateCrossingFaceEquiv j).apply_symm_apply, v.property] at hv
     exact hv.symm⟩
-  left_inv u := Subtype.ext ((D.rotateCrossingFaceEquiv j).symm_apply_apply u.1)
-  right_inv v := Subtype.ext ((D.rotateCrossingFaceEquiv j).apply_symm_apply v.1)
+  left_inv u := Subtype.ext ((D.rotateCrossingFaceEquiv j).symm_apply_apply u.val)
+  right_inv v := Subtype.ext ((D.rotateCrossingFaceEquiv j).apply_symm_apply v.val)
 
 /-- Rotating crossing `j` maps white faces of `D` bijectively to white faces of
 `D.rotateCrossing j`. -/
@@ -562,23 +568,24 @@ noncomputable def rotateCrossingWhiteFaceEquiv (D : PDCode n) (hAlt : D.IsAltern
     (j : Fin n) :
     WhiteFace D hAlt ≃
       WhiteFace (D.rotateCrossing j) ((isAlternating_rotateCrossing_iff D j).mpr hAlt) where
-  toFun u := ⟨D.rotateCrossingFaceEquiv j u.1, by rw [faceIsOver_rotateCrossing D hAlt, u.2]⟩
-  invFun v := ⟨(D.rotateCrossingFaceEquiv j).symm v.1, by
-    have hv := faceIsOver_rotateCrossing D hAlt j ((D.rotateCrossingFaceEquiv j).symm v.1)
-    rw [(D.rotateCrossingFaceEquiv j).apply_symm_apply, v.2] at hv
+  toFun u := ⟨D.rotateCrossingFaceEquiv j u.val, by rw [faceIsOver_rotateCrossing D hAlt,
+      u.property]⟩
+  invFun v := ⟨(D.rotateCrossingFaceEquiv j).symm v.val, by
+    have hv := faceIsOver_rotateCrossing D hAlt j ((D.rotateCrossingFaceEquiv j).symm v.val)
+    rw [(D.rotateCrossingFaceEquiv j).apply_symm_apply, v.property] at hv
     exact hv.symm⟩
-  left_inv u := Subtype.ext ((D.rotateCrossingFaceEquiv j).symm_apply_apply u.1)
-  right_inv v := Subtype.ext ((D.rotateCrossingFaceEquiv j).apply_symm_apply v.1)
+  left_inv u := Subtype.ext ((D.rotateCrossingFaceEquiv j).symm_apply_apply u.val)
+  right_inv v := Subtype.ext ((D.rotateCrossingFaceEquiv j).apply_symm_apply v.val)
 
 @[simp]
 theorem rotateCrossingBlackFaceEquiv_apply (D : PDCode n) (hAlt : D.IsAlternating) (j : Fin n)
     (u : BlackFace D hAlt) :
-    (rotateCrossingBlackFaceEquiv D hAlt j u).1 = D.rotateCrossingFaceEquiv j u.1 := by rfl
+    (rotateCrossingBlackFaceEquiv D hAlt j u).val = D.rotateCrossingFaceEquiv j u.val := by rfl
 
 @[simp]
 theorem rotateCrossingWhiteFaceEquiv_apply (D : PDCode n) (hAlt : D.IsAlternating) (j : Fin n)
     (u : WhiteFace D hAlt) :
-    (rotateCrossingWhiteFaceEquiv D hAlt j u).1 = D.rotateCrossingFaceEquiv j u.1 := by rfl
+    (rotateCrossingWhiteFaceEquiv D hAlt j u).val = D.rotateCrossingFaceEquiv j u.val := by rfl
 
 @[simp]
 theorem rotateCrossingBlackFaceEquiv_blackCrossingFaces (D : PDCode n) (hAlt : D.IsAlternating)
@@ -958,12 +965,12 @@ noncomputable abbrev mirrorWhiteToBlackEquiv (D : PDCode n) (hAlt : D.IsAlternat
 
 theorem mirrorBlackToWhiteEquiv_apply (D : PDCode n) (hAlt : D.IsAlternating)
     (u : D.BlackFace hAlt) :
-    (D.mirrorBlackToWhiteEquiv hAlt u).1 = D.mirrorFaceEquiv u.1 :=
+    (D.mirrorBlackToWhiteEquiv hAlt u).val = D.mirrorFaceEquiv u.val :=
   KnotTheory.TaitGraph.mirrorBlackToWhiteEquiv_apply D hAlt u
 
 theorem mirrorWhiteToBlackEquiv_apply (D : PDCode n) (hAlt : D.IsAlternating)
     (u : D.WhiteFace hAlt) :
-    (D.mirrorWhiteToBlackEquiv hAlt u).1 = D.mirrorFaceEquiv u.1 :=
+    (D.mirrorWhiteToBlackEquiv hAlt u).val = D.mirrorFaceEquiv u.val :=
   KnotTheory.TaitGraph.mirrorWhiteToBlackEquiv_apply D hAlt u
 
 theorem mirrorBlackToWhiteEquiv_blackCrossingFaces (D : PDCode n) (hAlt : D.IsAlternating)
@@ -1008,12 +1015,12 @@ noncomputable abbrev relabelWhiteFaceEquiv (D : PDCode n) (hAlt : D.IsAlternatin
 
 theorem relabelBlackFaceEquiv_apply (D : PDCode n) (hAlt : D.IsAlternating)
     (half : Fin (4 * n) ≃ Fin (4 * m)) (cross : Fin n ≃ Fin m) (u : D.BlackFace hAlt) :
-    (D.relabelBlackFaceEquiv hAlt half cross u).1 = D.relabelFaceEquiv half cross u.1 :=
+    (D.relabelBlackFaceEquiv hAlt half cross u).val = D.relabelFaceEquiv half cross u.val :=
   KnotTheory.TaitGraph.relabelBlackFaceEquiv_apply D hAlt half cross u
 
 theorem relabelWhiteFaceEquiv_apply (D : PDCode n) (hAlt : D.IsAlternating)
     (half : Fin (4 * n) ≃ Fin (4 * m)) (cross : Fin n ≃ Fin m) (u : D.WhiteFace hAlt) :
-    (D.relabelWhiteFaceEquiv hAlt half cross u).1 = D.relabelFaceEquiv half cross u.1 :=
+    (D.relabelWhiteFaceEquiv hAlt half cross u).val = D.relabelFaceEquiv half cross u.val :=
   KnotTheory.TaitGraph.relabelWhiteFaceEquiv_apply D hAlt half cross u
 
 theorem relabelBlackFaceEquiv_blackCrossingFaces (D : PDCode n) (hAlt : D.IsAlternating)
@@ -1064,12 +1071,12 @@ noncomputable abbrev rotateCrossingWhiteFaceEquiv (D : PDCode n) (hAlt : D.IsAlt
 
 theorem rotateCrossingBlackFaceEquiv_apply (D : PDCode n) (hAlt : D.IsAlternating) (j : Fin n)
     (u : D.BlackFace hAlt) :
-    (D.rotateCrossingBlackFaceEquiv hAlt j u).1 = D.rotateCrossingFaceEquiv j u.1 :=
+    (D.rotateCrossingBlackFaceEquiv hAlt j u).val = D.rotateCrossingFaceEquiv j u.val :=
   KnotTheory.TaitGraph.rotateCrossingBlackFaceEquiv_apply D hAlt j u
 
 theorem rotateCrossingWhiteFaceEquiv_apply (D : PDCode n) (hAlt : D.IsAlternating) (j : Fin n)
     (u : D.WhiteFace hAlt) :
-    (D.rotateCrossingWhiteFaceEquiv hAlt j u).1 = D.rotateCrossingFaceEquiv j u.1 :=
+    (D.rotateCrossingWhiteFaceEquiv hAlt j u).val = D.rotateCrossingFaceEquiv j u.val :=
   KnotTheory.TaitGraph.rotateCrossingWhiteFaceEquiv_apply D hAlt j u
 
 theorem rotateCrossingBlackFaceEquiv_blackCrossingFaces (D : PDCode n) (hAlt : D.IsAlternating)

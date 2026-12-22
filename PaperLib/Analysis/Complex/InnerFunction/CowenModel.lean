@@ -73,7 +73,7 @@ private lemma cowen_iterate_semiconjOn {g T ψ : ℂ → ℂ} {U : Set ℂ} (hma
         cowen_iterate_semiconjOn hmaps hs n z hz]
 
 private def cowenRel (g : ℂ → ℂ) (V : Set ℂ) : (ℕ × ↥V) → (ℕ × ↥V) → Prop
-  | (n, x), (m, y) => ∃ k : ℕ, n ≤ k ∧ m ≤ k ∧ g^[k - n] x.1 = g^[k - m] y.1
+  | (n, x), (m, y) => ∃ k : ℕ, n ≤ k ∧ m ≤ k ∧ g^[k - n] x.val = g^[k - m] y.val
 
 private lemma cowenRel_equivalence (g : ℂ → ℂ) (V : Set ℂ) : Equivalence (cowenRel g V) where
   refl p := ⟨p.1, le_rfl, le_rfl, rfl⟩
@@ -99,18 +99,18 @@ private def cowenIncl (g : ℂ → ℂ) (V : Set ℂ) (n : ℕ) (x : ↥V) : Cow
 
 private lemma cowenIncl_eq_of_le {g : ℂ → ℂ} {V : Set ℂ} (hmaps : MapsTo g V V)
     {n m : ℕ} (hnm : n ≤ m) (x : ↥V) :
-    cowenIncl g V n x = cowenIncl g V m ⟨g^[m - n] x.1, hmaps.iterate (m - n) x.2⟩ :=
+    cowenIncl g V n x = cowenIncl g V m ⟨g^[m - n] x.val, hmaps.iterate (m - n) x.property⟩ :=
   Quotient.sound ⟨m, hnm, le_rfl, by simp⟩
 
 private lemma cowenIncl_eq_iff_of_le {g : ℂ → ℂ} {V : Set ℂ} (hmaps : MapsTo g V V)
     (hinj : InjOn g V) {n m : ℕ} (hnm : n ≤ m) (x y : ↥V) :
-    cowenIncl g V n x = cowenIncl g V m y ↔ g^[m - n] x.1 = y.1 := by
+    cowenIncl g V n x = cowenIncl g V m y ↔ g^[m - n] x.val = y.val := by
   constructor
   · intro heq
     obtain ⟨k, _, hmk, hk_eq⟩ := Quotient.exact heq
     have e1 : k - n = (k - m) + (m - n) := by omega
     rw [e1, Function.iterate_add_apply] at hk_eq
-    exact cowen_iterate_injOn hmaps hinj (k - m) (hmaps.iterate (m - n) x.2) y.2 hk_eq
+    exact cowen_iterate_injOn hmaps hinj (k - m) (hmaps.iterate (m - n) x.property) y.property hk_eq
   · intro heq
     rw [cowenIncl_eq_of_le hmaps hnm x]
     exact congrArg (cowenIncl g V m) (Subtype.ext heq)
@@ -136,30 +136,31 @@ private lemma isOpenEmbedding_cowenIncl {g : ℂ → ℂ} {V : Set ℂ}
       ext z; constructor
       · rintro ⟨x, hxW, hxz⟩
         rw [cowenIncl_eq_iff_of_le hmaps hinj hnm x z] at hxz
-        exact ⟨x.1, ⟨x, hxW, rfl⟩, hxz⟩
+        exact ⟨x.val, ⟨x, hxW, rfl⟩, hxz⟩
       · rintro ⟨u, ⟨x, hxW, rfl⟩, huz⟩
         exact ⟨x, hxW, (cowenIncl_eq_iff_of_le hmaps hinj hnm x z).mpr huz⟩
     rw [heq]
-    have hW_open_C : IsOpen (Subtype.val '' W : Set ℂ) := hVo.isOpenMap_subtype_val W hWo
-    have hW_sub : (Subtype.val '' W : Set ℂ) ⊆ V := by rintro _ ⟨x, -, rfl⟩; exact x.2
+    have hW_open_C : IsOpen (Subtype.val '' W : Set ℂ) := hVo.isOpenMap_subtypeVal W hWo
+    have hW_sub : (Subtype.val '' W : Set ℂ) ⊆ V := by rintro _ ⟨x, -, rfl⟩; exact x.property
     exact (TauCeti.isOpen_image_of_differentiableOn_of_injOn hW_open_C
       ((cowen_iterate_diffOn hg hmaps (m - n)).mono hW_sub)
-      ((cowen_iterate_injOn hmaps hinj (m - n)).mono hW_sub)).preimage continuous_subtype_val
+      ((cowen_iterate_injOn hmaps hinj (m - n)).mono hW_sub)).preimage continuous_subtypeVal
   · have hmn : m ≤ n := le_of_not_ge hnm
     have heq : {z : ↥V | cowenIncl g V m z ∈ cowenIncl g V n '' W} =
-        (fun z : ↥V ↦ (⟨g^[n - m] z.1, hmaps.iterate (n - m) z.2⟩ : ↥V)) ⁻¹' W := by
+        (fun z : ↥V ↦ (⟨g^[n - m] z.val, hmaps.iterate (n - m) z.property⟩ : ↥V)) ⁻¹' W := by
       ext z; constructor
       · rintro ⟨x, hxW, hxz⟩
         have hzx := (cowenIncl_eq_iff_of_le hmaps hinj hmn z x).mp hxz.symm
-        rwa [mem_preimage, show (⟨g^[n - m] z.1, hmaps.iterate (n - m) z.2⟩ : ↥V) = x from
+        rwa [mem_preimage, show (⟨g^[n - m] z.val, hmaps.iterate (n - m) z.property⟩ : ↥V) = x from
           Subtype.ext hzx]
       · intro hzW
-        exact ⟨⟨g^[n - m] z.1, hmaps.iterate (n - m) z.2⟩, hzW,
+        exact ⟨⟨g^[n - m] z.val, hmaps.iterate (n - m) z.property⟩, hzW,
           (cowenIncl_eq_of_le hmaps hmn z).symm⟩
     rw [heq]
-    have hcont : Continuous (fun z : ↥V ↦ (⟨g^[n - m] z.1, hmaps.iterate (n - m) z.2⟩ : ↥V)) :=
+    have hcont : Continuous (fun z : ↥V ↦ (⟨g^[n - m] z.val, hmaps.iterate (n -
+        m) z.property⟩ : ↥V)) :=
       Continuous.subtype_mk ((cowen_iterate_diffOn hg hmaps (n - m)).continuousOn.comp_continuous
-        continuous_subtype_val fun z ↦ z.2) _
+        continuous_subtypeVal fun z ↦ z.property) _
     exact hWo.preimage hcont
 
 private lemma cowenLimit_t2 {g : ℂ → ℂ} {V : Set ℂ} (hg : DifferentiableOn ℂ g V)
@@ -169,8 +170,8 @@ private lemma cowenLimit_t2 {g : ℂ → ℂ} {V : Set ℂ} (hg : Differentiable
   obtain ⟨⟨n₁, x₁⟩, rfl⟩ := Quotient.exists_rep p₁
   obtain ⟨⟨n₂, x₂⟩, rfl⟩ := Quotient.exists_rep p₂
   set m : ℕ := max n₁ n₂
-  let y₁ : ↥V := ⟨g^[m - n₁] x₁.1, hmaps.iterate (m - n₁) x₁.2⟩
-  let y₂ : ↥V := ⟨g^[m - n₂] x₂.1, hmaps.iterate (m - n₂) x₂.2⟩
+  let y₁ : ↥V := ⟨g^[m - n₁] x₁.val, hmaps.iterate (m - n₁) x₁.property⟩
+  let y₂ : ↥V := ⟨g^[m - n₂] x₂.val, hmaps.iterate (m - n₂) x₂.property⟩
   have hp₁ : Quotient.mk (cowenSetoid g V) (n₁, x₁) = cowenIncl g V m y₁ :=
     cowenIncl_eq_of_le hmaps (le_max_left n₁ n₂) x₁
   have hp₂ : Quotient.mk (cowenSetoid g V) (n₂, x₂) = cowenIncl g V m y₂ :=
@@ -242,7 +243,7 @@ private lemma cowenLimit_simplyConnected {g : ℂ → ℂ} {V : Set ℂ}
       refine hs.trans (Set.iUnion₂_subset fun n hn _ hz ↦ ?_)
       obtain ⟨y, rfl⟩ := hz
       have hle : n ≤ N := Finset.le_sup (f := id) hn
-      exact ⟨⟨g^[N - n] y.1, hmaps.iterate (N - n) y.2⟩,
+      exact ⟨⟨g^[N - n] y.val, hmaps.iterate (N - n) y.property⟩,
         (cowenIncl_eq_of_le hmaps hle y).symm⟩
     let eN := (hφ N).toHomeomorph
     have ha_mem : a ∈ Set.range (cowenIncl g V N) := hsub_N (Or.inl ⟨0, γ₁.source⟩)
@@ -299,7 +300,7 @@ private lemma cowenLimit_not_compact {g : ℂ → ℂ} {V : Set ℂ}
     rw [Set.mem_iUnion₂] at hz
     obtain ⟨n, hn, y, rfl⟩ := hz
     have hle : n ≤ N := Finset.le_sup (f := id) hn
-    exact ⟨⟨g^[N - n] y.1, hV.isAbsorbingDomain.mapsTo.iterate (N - n) y.2⟩,
+    exact ⟨⟨g^[N - n] y.val, hV.isAbsorbingDomain.mapsTo.iterate (N - n) y.property⟩,
       (cowenIncl_eq_of_le hV.isAbsorbingDomain.mapsTo hle y).symm⟩
   have hhomeo : ↥V ≃ₜ CowenLimit g V :=
     (hφ N).toHomeomorphOfSurjective hsurj
@@ -314,7 +315,7 @@ private lemma cowenLimit_not_compact {g : ℂ → ℂ} {V : Set ℂ}
 private lemma contMDiffAt_sub_ball_of_differentiableOn {V : Set ℂ} (hVo : IsOpen V)
     [Nonempty ↥V] {f : ℂ → ℂ} {U : Set ℂ} (hUo : IsOpen U)
     (hf_diff : DifferentiableOn ℂ f U) (hf_maps : MapsTo f U V)
-    {T : ↥V → ↥V} {x : ↥V} (hx : x.1 ∈ U) (hT : ∀ z : ↥V, z.1 ∈ U → (T z).1 = f z.1) :
+    {T : ↥V → ↥V} {x : ↥V} (hx : x.val ∈ U) (hT : ∀ z : ↥V, z.val ∈ U → (T z).val = f z.val) :
     let _ := hVo.isOpenEmbedding_subtypeVal.singletonChartedSpace
     ContMDiffAt 𝓘(ℂ) 𝓘(ℂ) ω T x := by
   let := hVo.isOpenEmbedding_subtypeVal.singletonChartedSpace
@@ -322,19 +323,19 @@ private lemma contMDiffAt_sub_ball_of_differentiableOn {V : Set ℂ} (hVo : IsOp
   let eV := hVo.isOpenEmbedding_subtypeVal.toOpenPartialHomeomorph (Subtype.val : ↥V → ℂ)
   have heV_symm : ContMDiffOn 𝓘(ℂ) 𝓘(ℂ) ω eV.symm (range (Subtype.val : ↥V → ℂ)) :=
     contMDiffOn_isOpenEmbedding_symm hVo.isOpenEmbedding_subtypeVal
-  have hfx_mem : f x.1 ∈ range (Subtype.val : ↥V → ℂ) := by
+  have hfx_mem : f x.val ∈ range (Subtype.val : ↥V → ℂ) := by
     rw [Subtype.range_val]; exact hf_maps hx
-  have hsymm_at : ContMDiffAt 𝓘(ℂ) 𝓘(ℂ) ω eV.symm (f x.1) :=
+  have hsymm_at : ContMDiffAt 𝓘(ℂ) 𝓘(ℂ) ω eV.symm (f x.val) :=
     heV_symm.contMDiffAt (by rw [Subtype.range_val]; exact hVo.mem_nhds (hf_maps hx))
   have hval : ContMDiff 𝓘(ℂ) 𝓘(ℂ) ω (Subtype.val : ↥V → ℂ) :=
     contMDiff_isOpenEmbedding hVo.isOpenEmbedding_subtypeVal
-  have hf_at : ContMDiffAt 𝓘(ℂ) 𝓘(ℂ) ω f x.1 :=
+  have hf_at : ContMDiffAt 𝓘(ℂ) 𝓘(ℂ) ω f x.val :=
     (hf_diff.analyticOnNhd hUo _ hx).contDiffAt.contMDiffAt
   have hcomp_at : ContMDiffAt 𝓘(ℂ) 𝓘(ℂ) ω (eV.symm ∘ f ∘ Subtype.val) x :=
     hsymm_at.comp x (hf_at.comp x (hval x))
   refine hcomp_at.congr_of_eventuallyEq ?_
-  filter_upwards [(hUo.preimage continuous_subtype_val).mem_nhds hx] with z hz
-  change T z = eV.symm (f z.1)
+  filter_upwards [(hUo.preimage continuous_subtypeVal).mem_nhds hx] with z hz
+  change T z = eV.symm (f z.val)
   rw [← hT z hz]
   exact (hVo.isOpenEmbedding_subtypeVal.toOpenPartialHomeomorph_left_inv Subtype.val).symm
 
@@ -350,12 +351,13 @@ private lemma cowenLimit_deck {g : ℂ → ℂ} {V : Set ℂ} [Nonempty ↥V]
   have hgV := hg.mono hV.isAbsorbingDomain.subset
   let := hVo.isOpenEmbedding_subtypeVal.singletonChartedSpace
   by_cases hjk : j ≤ k
-  · let T : ↥V → ↥V := fun z ↦ ⟨g^[k - j] z.1, hmaps.iterate (k - j) z.2⟩
+  · let T : ↥V → ↥V := fun z ↦ ⟨g^[k - j] z.val, hmaps.iterate (k - j) z.property⟩
     refine ⟨T, contMDiffAt_sub_ball_of_differentiableOn hVo hVo
-      (cowen_iterate_diffOn hgV hmaps (k - j)) (hmaps.iterate (k - j)) x.2 (fun _ _ ↦ rfl), ?_⟩
+      (cowen_iterate_diffOn hgV hmaps (k - j)) (hmaps.iterate (k -
+          j)) x.property (fun _ _ ↦ rfl), ?_⟩
     exact Eventually.of_forall fun z ↦ (cowenIncl_eq_of_le hmaps hjk z).symm
   · have hkj : k ≤ j := le_of_not_ge hjk
-    have hx_eq : x.1 = g^[j - k] y.1 :=
+    have hx_eq : x.val = g^[j - k] y.val :=
       ((cowenIncl_eq_iff_of_le hmaps hinj hkj y x).mp hxy.symm).symm
     let W₀ : Set ℂ := (g^[j - k]) '' V
     have hW₀_open : IsOpen W₀ := TauCeti.isOpen_image_of_differentiableOn_of_injOn hVo
@@ -370,21 +372,22 @@ private lemma cowenLimit_deck {g : ℂ → ℂ} {V : Set ℂ} [Nonempty ↥V]
       rw [(cowen_iterate_injOn hmaps hinj (j - k)).leftInvOn_invFunOn hw]
       exact hw
     classical
-    let T : ↥V → ↥V := fun z ↦ if hz : z.1 ∈ W₀ then ⟨inv z.1, hinv_maps hz⟩ else y
-    have hT_eq : ∀ z : ↥V, z.1 ∈ W₀ → (T z).1 = inv z.1 := fun z hz ↦ by
+    let T : ↥V → ↥V := fun z ↦ if hz : z.val ∈ W₀ then ⟨inv z.val, hinv_maps hz⟩ else y
+    have hT_eq : ∀ z : ↥V, z.val ∈ W₀ → (T z).val = inv z.val := fun z hz ↦ by
       simp only [T, hz, ↓reduceDIte]
     refine ⟨T, contMDiffAt_sub_ball_of_differentiableOn hVo hW₀_open hinv_diff hinv_maps
-      ⟨y.1, y.2, hx_eq.symm⟩ hT_eq, ?_⟩
-    filter_upwards [(hW₀_open.preimage continuous_subtype_val).mem_nhds ⟨y.1, y.2, hx_eq.symm⟩]
+      ⟨y.val, y.property, hx_eq.symm⟩ hT_eq, ?_⟩
+    filter_upwards [(hW₀_open.preimage continuous_subtypeVal).mem_nhds ⟨y.val, y.property,
+        hx_eq.symm⟩]
       with z hz
-    have hginv : g^[j - k] (T z).1 = z.1 := by
+    have hginv : g^[j - k] (T z).val = z.val := by
       rw [hT_eq z hz]
       exact Function.invFunOn_eq hz
     exact (cowenIncl_eq_iff_of_le hmaps hinj hkj (T z) z).mpr hginv
 
 private noncomputable def cowenShiftEquiv (g : ℂ → ℂ) {V : Set ℂ} (hmaps : MapsTo g V V) :
     CowenLimit g V ≃ CowenLimit g V where
-  toFun := Quotient.lift (fun p : ℕ × ↥V ↦ cowenIncl g V p.1 ⟨g p.2.1, hmaps p.2.2⟩) <| by
+  toFun := Quotient.lift (fun p : ℕ × ↥V ↦ cowenIncl g V p.1 ⟨g p.2.val, hmaps p.2.property⟩) <| by
     rintro ⟨n, x⟩ ⟨m, y⟩ ⟨k, hn, hm, heq⟩
     apply Quotient.sound
     refine ⟨k, hn, hm, ?_⟩
@@ -411,8 +414,8 @@ private lemma cowenShiftEquiv_no_fixedPt {g : ℂ → ℂ} {V : Set ℂ}
     (q : CowenLimit g V) : cowenShiftEquiv g hmaps q ≠ q := by
   obtain ⟨⟨n, x⟩, rfl⟩ := Quotient.exists_rep q
   intro heq
-  have h1 := (cowenIncl_eq_iff_of_le hmaps hinj le_rfl ⟨g x.1, hmaps x.2⟩ x).mp heq
-  exact hnofix x.1 x.2 (by simpa using h1)
+  have h1 := (cowenIncl_eq_iff_of_le hmaps hinj le_rfl ⟨g x.val, hmaps x.property⟩ x).mp heq
+  exact hnofix x.val x.property (by simpa using h1)
 
 private lemma exists_cowenOrb_mem {g : ℂ → ℂ} {V : Set ℂ} (hV : IsFundamentalSet g (ball 0 1) V)
     {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) : ∃ n : ℕ, g^[n] z ∈ V := by
@@ -511,7 +514,7 @@ private lemma contMDiffOn_cowenProj_at {g : ℂ → ℂ} {V : Set ℂ} [Nonempty
     refine (hsymm_at.comp z hgn_at).congr_of_eventuallyEq ?_
     filter_upwards [isOpen_ball.mem_nhds hz] with w hw
     change F w = eV.symm (g^[n] w)
-    have hFw : (F w).1 = g^[n] w := by
+    have hFw : (F w).val = g^[n] w := by
       dsimp only [F]
       split_ifs with h
       · rfl
@@ -697,7 +700,7 @@ private lemma hasCowenModelFor_ball_of_biholomorph_complex {g : ℂ → ℂ} {V 
       ContMDiffOn 𝓘(ℂ) 𝓘(ℂ) ω (cowenProj hV) (ball z₀ r))
     (hτ_it_incl : ∀ (N : ℕ) (x : ↥V),
       τ^[N] (cowenIncl g V N x) =
-        cowenIncl g V N ⟨g^[N] x.1, hV.isAbsorbingDomain.mapsTo.iterate N x.2⟩)
+        cowenIncl g V N ⟨g^[N] x.val, hV.isAbsorbingDomain.mapsTo.iterate N x.property⟩)
     (hcov_incl : ∀ (K : Set (CowenLimit g V)), IsCompact K →
       ∃ N : ℕ, K ⊆ Set.range (cowenIncl g V N))
     (e : CowenLimit g V ≃ₘ^ω⟮𝓘(ℂ), 𝓘(ℂ)⟯ ℂ) :
@@ -991,7 +994,7 @@ private lemma hasCowenModelFor_ball_of_biholomorph_uhp {g : ℂ → ℂ} {V : Se
       ContMDiffOn 𝓘(ℂ) 𝓘(ℂ) ω (cowenProj hV) (ball z₀ r))
     (hτ_it_incl : ∀ (N : ℕ) (x : ↥V),
       τ^[N] (cowenIncl g V N x) =
-        cowenIncl g V N ⟨g^[N] x.1, hV.isAbsorbingDomain.mapsTo.iterate N x.2⟩)
+        cowenIncl g V N ⟨g^[N] x.val, hV.isAbsorbingDomain.mapsTo.iterate N x.property⟩)
     (hcov_incl : ∀ (K : Set (CowenLimit g V)), IsCompact K →
       ∃ N : ℕ, K ⊆ Set.range (cowenIncl g V N))
     (e : CowenLimit g V ≃ₘ^ω⟮𝓘(ℂ), 𝓘(ℂ)⟯ ℍ) :
@@ -1166,8 +1169,8 @@ theorem hasCowenModelFor_of_isFundamentalSet {g : ℂ → ℂ}
             (fun q ↦ let ⟨⟨m, x⟩, hx⟩ := Quotient.exists_rep q; ⟨m, x, hx⟩)
             (cowenLimit_deck hg hV) n
         have hg_md : ContMDiff 𝓘(ℂ) 𝓘(ℂ) ω
-            (fun z : ↥V ↦ (⟨g z.1, hmapsV z.2⟩ : ↥V)) := fun z ↦
-          contMDiffAt_sub_ball_of_differentiableOn hVo hVo hgV hmapsV z.2 (fun _ _ ↦ rfl)
+            (fun z : ↥V ↦ (⟨g z.val, hmapsV z.property⟩ : ↥V)) := fun z ↦
+          contMDiffAt_sub_ball_of_differentiableOn hVo hVo hgV hmapsV z.property (fun _ _ ↦ rfl)
         exact hι.comp hg_md
       contMDiff_invFun := by
         rw [TauCeti.contMDiff_iff_chartedSpaceOfIsOpenEmbedding (I := 𝓘(ℂ)) (n := ω)
@@ -1182,17 +1185,18 @@ theorem hasCowenModelFor_of_isFundamentalSet {g : ℂ → ℂ}
           (fun q ↦ let ⟨⟨m, x⟩, hx⟩ := Quotient.exists_rep q; ⟨m, x, hx⟩)
           (cowenLimit_deck hg hV) (n + 1) }
   have hτ_it_incl : ∀ (N : ℕ) (x : ↥V),
-      τ^[N] (cowenIncl g V N x) = cowenIncl g V N ⟨g^[N] x.1, hmapsV.iterate N x.2⟩ :=
+      τ^[N] (cowenIncl g V N x) = cowenIncl g V N ⟨g^[N] x.val, hmapsV.iterate N x.property⟩ :=
     fun N x ↦ by
       have hstep : ∀ m : ℕ, ∀ y : ↥V,
-          τ^[m] (cowenIncl g V N y) = cowenIncl g V N ⟨g^[m] y.1, hmapsV.iterate m y.2⟩ := by
+          τ^[m] (cowenIncl g V N y) =
+              cowenIncl g V N ⟨g^[m] y.val, hmapsV.iterate m y.property⟩ := by
         intro m; induction m with
         | zero => intro y; rfl
         | succ m ihm =>
           intro y
           rw [Function.iterate_succ_apply', ihm y]
           apply congrArg (cowenIncl g V N)
-          exact Subtype.ext (Function.iterate_succ_apply' g m y.1).symm
+          exact Subtype.ext (Function.iterate_succ_apply' g m y.val).symm
       exact hstep N x
   have hcov_incl : ∀ (K : Set (CowenLimit g V)), IsCompact K →
       ∃ N : ℕ, K ⊆ Set.range (cowenIncl g V N) := fun K hKc ↦ by
@@ -1207,7 +1211,7 @@ theorem hasCowenModelFor_of_isFundamentalSet {g : ℂ → ℂ}
     refine ⟨N, hs.trans (Set.iUnion₂_subset fun n hn _ hz ↦ ?_)⟩
     obtain ⟨y, rfl⟩ := hz
     have hle : n ≤ N := Finset.le_sup (f := id) hn
-    exact ⟨⟨g^[N - n] y.1, hmapsV.iterate (N - n) y.2⟩,
+    exact ⟨⟨g^[N - n] y.val, hmapsV.iterate (N - n) y.property⟩,
       (cowenIncl_eq_of_le hmapsV hle y).symm⟩
   rcases noncompact_uniformization_complex_or_upperHalfPlane (CowenLimit g V) hsc hnc with
     hC | hH

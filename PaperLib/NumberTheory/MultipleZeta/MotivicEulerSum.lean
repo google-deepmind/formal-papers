@@ -56,6 +56,11 @@ Brown (2012), completely in Lean under standard Lean axioms:
   `MultipleZeta.IsCanonicalMotivicEulerSumRing.not_mem_unramifiedPiece_zeta_neg_one`
 - `MultipleZeta.HiroseSatoAlternatingTwoOneConjecture`,
   `MultipleZeta.hiroseSatoAlternatingTwoOneConjecture_def`
+
+## References
+
+* Ce Xu, Jianqiang Zhao, *On Some Unramified Families of Motivic Euler Sums*, arXiv:2309.06925
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -642,11 +647,11 @@ theorem decodeLevelTwoWord_eulerWord_zero (s : List SignedIndex) :
           eulerSignProd_nil]
         cases x with
         | pos p =>
-          have hp : max 1 (p : ℕ) = (p : ℕ) := Nat.max_eq_right p.2
+          have hp : max 1 (p : ℕ) = (p : ℕ) := Nat.max_eq_right p.property
           simp only [signedIndexBool_pos, beq_self_eq_true, ↓reduceIte, SignedIndex.pos_abs, hp]
           rfl
         | neg p =>
-          have hp : max 1 (p : ℕ) = (p : ℕ) := Nat.max_eq_right p.2
+          have hp : max 1 (p : ℕ) = (p : ℕ) := Nat.max_eq_right p.property
           have hf : (signedIndexBool (.neg p) == true) = false := rfl
           simp only [hf, SignedIndex.neg_abs, hp]
           rfl
@@ -671,13 +676,13 @@ theorem decodeLevelTwoWord_eulerWord_zero (s : List SignedIndex) :
           rw [eulerSignProd_cons]
           cases x with
           | pos p =>
-            have hp : max 1 (p : ℕ) = (p : ℕ) := Nat.max_eq_right p.2
+            have hp : max 1 (p : ℕ) = (p : ℕ) := Nat.max_eq_right p.property
             have hb : ((signedIndexBool (.pos p) == eulerSignProd (y :: ys)) ==
                 eulerSignProd (y :: ys)) = true := by cases eulerSignProd (y :: ys) <;> rfl
             simp only [hb, ↓reduceIte, SignedIndex.pos_abs, hp]
             rfl
           | neg p =>
-            have hp : max 1 (p : ℕ) = (p : ℕ) := Nat.max_eq_right p.2
+            have hp : max 1 (p : ℕ) = (p : ℕ) := Nat.max_eq_right p.property
             have hb : ((signedIndexBool (.neg p) == eulerSignProd (y :: ys)) ==
                 eulerSignProd (y :: ys)) = false := by cases eulerSignProd (y :: ys) <;> rfl
             simp only [hb, Bool.false_eq_true, ↓reduceIte, SignedIndex.neg_abs, hp]
@@ -826,7 +831,7 @@ theorem ascEulerSumReg_zero_of_admissible {s : List SignedIndex} (hs : IsAdmissi
             | pos p =>
               have hp2 : 2 ≤ (p : ℕ) := by
                 by_contra hlt
-                have hppos : 0 < (p : ℕ) := p.2
+                have hppos : 0 < (p : ℕ) := p.property
                 have hp1 : (p : ℕ) = 1 := by omega
                 exact hadm (congrArg SignedIndex.pos (Subtype.ext hp1))
               have hsub : ∃ m, (p : ℕ) - 1 = m + 1 := ⟨(p : ℕ) - 2, by omega⟩
@@ -1398,7 +1403,7 @@ theorem not_mem_unramifiedPiece_zeta_neg_one {H : MotivicEulerSumRing.{u}}
       (TensorProduct.map LinearMap.id φ
         (H.projLie 1 (H.iterInt .zero [.neg] .pos) ⊗ₜ[ℚ] (1 : ℝ))) = 0 := by
     rw [hmap, map_zero, map_zero]
-  simp only [TensorProduct.map_tmul, LinearMap.id_apply, hφ1, LinearEquiv.coe_coe,
+  simp only [TensorProduct.map_tmul, LinearMap.id_apply, hφ1, LinearEquiv.coe_toLinearMap,
     TensorProduct.rid_tmul, one_smul] at hcomp
   exact hH.projLie_one_neg_ne_zero hcomp
 

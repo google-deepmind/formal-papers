@@ -503,7 +503,7 @@ private lemma exists_dense_high_girth_large {ℓ N : ℕ} (hℓ : 3 ≤ ℓ) (hN
     rw [card_image_map_edgeFinset_cycleGraph hk3 f]
     omega
   let D : Finset (Sym2 (Fin N)) :=
-    S_short.attach.image fun s ↦ (hS_short_props s.1 s.2).2.choose
+    S_short.attach.image fun s ↦ (hS_short_props s.val s.property).2.choose
   have hD_sub : D ⊆ A := by
     intro e he
     rcases mem_image.mp he with ⟨⟨S, hS⟩, -, rfl⟩

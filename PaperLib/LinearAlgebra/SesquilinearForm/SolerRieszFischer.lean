@@ -38,6 +38,8 @@ associative division `*`-ring `K`.
   225–238, DOI `10.1007/BF02567991`.
 * S. S. Holland, Jr., *Orthomodularity in infinite dimensions: a theorem of M. Solèr*, Bull. Amer.
   Math. Soc. **32** (1995), 205–234, DOI `10.1090/S0273-0979-1995-00593-8`.
+* Bert Lindenhovius, Thomas Vetterlein, *A characterisation of orthomodular spaces by Sasaki
+  maps*, arXiv:2207.09148 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -96,8 +98,8 @@ noncomputable def swapIsometry {K : Type u} {H : Type v}
     (hxy_orth : ∀ m n, h (x m) (y n) = 0) (heq : ∀ n, h (x n) (x n) = h (y n) (y n)) :
     { Ψ : (ClosedSubspace.closure h hom.isAnisotropic (Set.range x)).toSubmodule ≃ₗ[Kᵐᵒᵖ]
           (ClosedSubspace.closure h hom.isAnisotropic (Set.range y)).toSubmodule //
-      (∀ u v, h (Ψ u).1 (Ψ v).1 = h u.1 v.1) ∧
-      ∀ n, (Ψ ⟨x n, ClosedSubspace.subset_closure (Set.range x) ⟨n, rfl⟩⟩).1 = y n } := by
+      (∀ u v, h (Ψ u).val (Ψ v).val = h u.val v.val) ∧
+      ∀ n, (Ψ ⟨x n, ClosedSubspace.subset_closure (Set.range x) ⟨n, rfl⟩⟩).val = y n } := by
   let han := hom.isAnisotropic; let _ := hom.toCompleteOrthomodularLattice
   let Dpos := ClosedSubspace.closure h han (Set.range fun n ↦ x n + y n)
   let Dneg := ClosedSubspace.closure h han (Set.range fun n ↦ x n - y n)
@@ -190,13 +192,13 @@ noncomputable def swapIsometry {K : Type u} {H : Type v}
       exact hz (R (hom.orthoProj V w)) hRw
   let _ := hx_ne 0; let _ := hy_ne 0
   exact ⟨{
-    toFun := fun u ↦ ⟨R u.1, hmap x y hx_V hy_V hRx u.1 u.2⟩
-    invFun := fun v ↦ ⟨R v.1, hmap y x hy_V hx_V hRy v.1 v.2⟩
-    left_inv := fun u ↦ Subtype.ext (hR_inv u.1 (hX_V u.2))
-    right_inv := fun v ↦ Subtype.ext (hR_inv v.1 (hY_V v.2))
-    map_add' := fun u₁ u₂ ↦ Subtype.ext (map_add R u₁.1 u₂.1)
-    map_smul' := fun a u ↦ Subtype.ext (map_smul R a u.1)
-  }, ⟨fun u v ↦ hR_iso u.1 (hX_V u.2) v.1 (hX_V v.2), hRx⟩⟩
+    toFun := fun u ↦ ⟨R u.val, hmap x y hx_V hy_V hRx u.val u.property⟩
+    invFun := fun v ↦ ⟨R v.val, hmap y x hy_V hx_V hRy v.val v.property⟩
+    left_inv := fun u ↦ Subtype.ext (hR_inv u.val (hX_V u.property))
+    right_inv := fun v ↦ Subtype.ext (hR_inv v.val (hY_V v.property))
+    map_add' := fun u₁ u₂ ↦ Subtype.ext (map_add R u₁.val u₂.val)
+    map_smul' := fun a u ↦ Subtype.ext (map_smul R a u.val)
+  }, ⟨fun u v ↦ hR_iso u.val (hX_V u.property) v.val (hX_V v.property), hRx⟩⟩
 
 private structure OrthonormalSeq {K : Type u} {H : Type v}
     [DivisionRing K] [StarRing K] [AddCommGroup H] [Module Kᵐᵒᵖ H]
@@ -277,7 +279,8 @@ private noncomputable def evenOddIso (s t : OrthonormalSeq hom)
     (heg0 : ∀ i j, h (s.e (2 * i)) (t.e (2 * j)) = 0)
     (heg1 : ∀ i j, h (s.e (2 * i + 1)) (t.e (2 * j + 1)) = 0) :
     { Φ : s.space.toSubmodule ≃ₗ[Kᵐᵒᵖ] t.space.toSubmodule //
-      (∀ u v, h (Φ u).1 (Φ v).1 = h u.1 v.1) ∧ ∀ n, (Φ ⟨s.e n, s.mem n⟩).1 = t.e n } := by
+      (∀ u v, h (Φ u).val (Φ v).val = h u.val v.val) ∧
+      ∀ n, (Φ ⟨s.e n, s.mem n⟩).val = t.e n } := by
   let _ : CharZero K := s.charZero
   obtain ⟨hE0, hE1, hE01, hEsum, hEiso⟩ := even_odd_decomp s
   obtain ⟨hG0, hG1, hG01, hGsum, _⟩ := even_odd_decomp t
@@ -295,74 +298,89 @@ private noncomputable def evenOddIso (s t : OrthonormalSeq hom)
   let pE1 (z : H) : E1.toSubmodule := ⟨hom.orthoProj E1 z, hom.orthoProj_mem E1 z⟩
   let pG0 (z : H) : G0.toSubmodule := ⟨hom.orthoProj G0 z, hom.orthoProj_mem G0 z⟩
   let pG1 (z : H) : G1.toSubmodule := ⟨hom.orthoProj G1 z, hom.orthoProj_mem G1 z⟩
-  let L (z : H) : H := (S0.1 (pE0 z)).1 + (S1.1 (pE1 z)).1
-  let Linv (z : H) : H := (S0.1.symm (pG0 z)).1 + (S1.1.symm (pG1 z)).1
-  have hleft : ∀ u : s.space.toSubmodule, Linv (L u.1) = u.1 := fun u ↦ by
-    let w0 := S0.1 (pE0 u.1); let w1 := S1.1 (pE1 u.1)
-    have hp0 : pG0 (w0.1 + w1.1) = w0 := Subtype.ext <| by
-      change hom.orthoProj G0 _ = _; rw [map_add, hom.orthoProj_apply_of_mem G0 w0.2,
-        hom.orthoProj_apply_of_mem_compl G0 ((Ortholattice.le_compl_iff_le_compl.mp hG01) w1.2),
+  let L (z : H) : H := (S0.val (pE0 z)).val + (S1.val (pE1 z)).val
+  let Linv (z : H) : H := (S0.val.symm (pG0 z)).val + (S1.val.symm (pG1 z)).val
+  have hleft : ∀ u : s.space.toSubmodule, Linv (L u.val) = u.val := fun u ↦ by
+    let w0 := S0.val (pE0 u.val); let w1 := S1.val (pE1 u.val)
+    have hp0 : pG0 (w0.val + w1.val) = w0 := Subtype.ext <| by
+      change hom.orthoProj G0 _ = _
+      rw [map_add, hom.orthoProj_apply_of_mem G0 w0.property,
+        hom.orthoProj_apply_of_mem_compl G0
+          ((Ortholattice.le_compl_iff_le_compl.mp hG01) w1.property),
         add_zero]
-    have hp1 : pG1 (w0.1 + w1.1) = w1 := Subtype.ext <| by
-      change hom.orthoProj G1 _ = _; rw [map_add, hom.orthoProj_apply_of_mem_compl G1 (hG01 w0.2),
-        hom.orthoProj_apply_of_mem G1 w1.2, zero_add]
-    calc Linv (L u.1) = (S0.1.symm w0).1 + (S1.1.symm w1).1 := by
-          change (S0.1.symm (pG0 (w0.1 + w1.1))).1 + (S1.1.symm (pG1 (w0.1 + w1.1))).1 = _
-          rw [congrArg (fun x ↦ (S0.1.symm x).1) hp0, congrArg (fun x ↦ (S1.1.symm x).1) hp1]
-      _ = u.1 := by rw [S0.1.symm_apply_apply, S1.1.symm_apply_apply]; exact hEsum u.1 u.2
-  have hright : ∀ v : t.space.toSubmodule, L (Linv v.1) = v.1 := fun v ↦ by
-    let u0 := S0.1.symm (pG0 v.1); let u1 := S1.1.symm (pG1 v.1)
-    have hp0 : pE0 (u0.1 + u1.1) = u0 := Subtype.ext <| by
-      change hom.orthoProj E0 _ = _; rw [map_add, hom.orthoProj_apply_of_mem E0 u0.2,
-        hom.orthoProj_apply_of_mem_compl E0 ((Ortholattice.le_compl_iff_le_compl.mp hE01) u1.2),
+    have hp1 : pG1 (w0.val + w1.val) = w1 := Subtype.ext <| by
+      change hom.orthoProj G1 _ = _
+      rw [map_add, hom.orthoProj_apply_of_mem_compl G1 (hG01 w0.property),
+        hom.orthoProj_apply_of_mem G1 w1.property, zero_add]
+    calc Linv (L u.val) = (S0.val.symm w0).val + (S1.val.symm w1).val := by
+          change (S0.val.symm (pG0 (w0.val + w1.val))).val +
+              (S1.val.symm (pG1 (w0.val + w1.val))).val = _
+          rw [congrArg (fun x ↦ (S0.val.symm x).val) hp0,
+            congrArg (fun x ↦ (S1.val.symm x).val) hp1]
+      _ = u.val := by
+          rw [S0.val.symm_apply_apply, S1.val.symm_apply_apply]; exact hEsum u.val u.property
+  have hright : ∀ v : t.space.toSubmodule, L (Linv v.val) = v.val := fun v ↦ by
+    let u0 := S0.val.symm (pG0 v.val); let u1 := S1.val.symm (pG1 v.val)
+    have hp0 : pE0 (u0.val + u1.val) = u0 := Subtype.ext <| by
+      change hom.orthoProj E0 _ = _
+      rw [map_add, hom.orthoProj_apply_of_mem E0 u0.property,
+        hom.orthoProj_apply_of_mem_compl E0
+          ((Ortholattice.le_compl_iff_le_compl.mp hE01) u1.property),
         add_zero]
-    have hp1 : pE1 (u0.1 + u1.1) = u1 := Subtype.ext <| by
-      change hom.orthoProj E1 _ = _; rw [map_add, hom.orthoProj_apply_of_mem_compl E1 (hE01 u0.2),
-        hom.orthoProj_apply_of_mem E1 u1.2, zero_add]
-    calc L (Linv v.1) = (S0.1 u0).1 + (S1.1 u1).1 := by
-          change (S0.1 (pE0 (u0.1 + u1.1))).1 + (S1.1 (pE1 (u0.1 + u1.1))).1 = _
-          rw [congrArg (fun x ↦ (S0.1 x).1) hp0, congrArg (fun x ↦ (S1.1 x).1) hp1]
-      _ = v.1 := by rw [S0.1.apply_symm_apply, S1.1.apply_symm_apply]; exact hGsum v.1 v.2
+    have hp1 : pE1 (u0.val + u1.val) = u1 := Subtype.ext <| by
+      change hom.orthoProj E1 _ = _
+      rw [map_add, hom.orthoProj_apply_of_mem_compl E1 (hE01 u0.property),
+        hom.orthoProj_apply_of_mem E1 u1.property, zero_add]
+    calc L (Linv v.val) = (S0.val u0).val + (S1.val u1).val := by
+          change (S0.val (pE0 (u0.val + u1.val))).val +
+              (S1.val (pE1 (u0.val + u1.val))).val = _
+          rw [congrArg (fun x ↦ (S0.val x).val) hp0, congrArg (fun x ↦ (S1.val x).val) hp1]
+      _ = v.val := by
+          rw [S0.val.apply_symm_apply, S1.val.apply_symm_apply]; exact hGsum v.val v.property
   refine ⟨{
-    toFun := fun u ↦ ⟨L u.1, t.space.toSubmodule.add_mem (hG0 (S0.1 _).2) (hG1 (S1.1 _).2)⟩
+    toFun := fun u ↦
+      ⟨L u.val, t.space.toSubmodule.add_mem (hG0 (S0.val _).property) (hG1 (S1.val _).property)⟩
     invFun := fun v ↦
-      ⟨Linv v.1, s.space.toSubmodule.add_mem (hE0 (S0.1.symm _).2) (hE1 (S1.1.symm _).2)⟩
+      ⟨Linv v.val,
+        s.space.toSubmodule.add_mem (hE0 (S0.val.symm _).property) (hE1 (S1.val.symm _).property)⟩
     left_inv := fun u ↦ Subtype.ext (hleft u)
     right_inv := fun v ↦ Subtype.ext (hright v)
     map_add' := fun u₁ u₂ ↦ Subtype.ext <| by
-      have h0 : pE0 (u₁.1 + u₂.1) = pE0 u₁.1 + pE0 u₂.1 := Subtype.ext (map_add _ _ _)
-      have h1 : pE1 (u₁.1 + u₂.1) = pE1 u₁.1 + pE1 u₂.1 := Subtype.ext (map_add _ _ _)
-      change (S0.1 (pE0 (u₁.1 + u₂.1))).1 + (S1.1 (pE1 (u₁.1 + u₂.1))).1 = _
-      rw [congrArg (fun x ↦ (S0.1 x).1) h0, congrArg (fun x ↦ (S1.1 x).1) h1, map_add, map_add]
+      have h0 : pE0 (u₁.val + u₂.val) = pE0 u₁.val + pE0 u₂.val := Subtype.ext (map_add _ _ _)
+      have h1 : pE1 (u₁.val + u₂.val) = pE1 u₁.val + pE1 u₂.val := Subtype.ext (map_add _ _ _)
+      change (S0.val (pE0 (u₁.val + u₂.val))).val + (S1.val (pE1 (u₁.val + u₂.val))).val = _
+      rw [congrArg (fun x ↦ (S0.val x).val) h0,
+        congrArg (fun x ↦ (S1.val x).val) h1, map_add, map_add]
       exact add_add_add_comm _ _ _ _
     map_smul' := fun a u ↦ Subtype.ext <| by
-      have h0 : pE0 (a • u.1) = a • pE0 u.1 := Subtype.ext (map_smul _ _ _)
-      have h1 : pE1 (a • u.1) = a • pE1 u.1 := Subtype.ext (map_smul _ _ _)
-      change (S0.1 (pE0 (a • u.1))).1 + (S1.1 (pE1 (a • u.1))).1 = _
-      rw [congrArg (fun x ↦ (S0.1 x).1) h0, congrArg (fun x ↦ (S1.1 x).1) h1, map_smul, map_smul]
+      have h0 : pE0 (a • u.val) = a • pE0 u.val := Subtype.ext (map_smul _ _ _)
+      have h1 : pE1 (a • u.val) = a • pE1 u.val := Subtype.ext (map_smul _ _ _)
+      change (S0.val (pE0 (a • u.val))).val + (S1.val (pE1 (a • u.val))).val = _
+      rw [congrArg (fun x ↦ (S0.val x).val) h0,
+        congrArg (fun x ↦ (S1.val x).val) h1, map_smul, map_smul]
       exact (smul_add a _ _).symm
   }, ⟨fun u v ↦ ?_, fun n ↦ ?_⟩⟩
-  · change h ((S0.1 (pE0 u.1)).1 + (S1.1 (pE1 u.1)).1)
-      ((S0.1 (pE0 v.1)).1 + (S1.1 (pE1 v.1)).1) = h u.1 v.1
-    rw [h.add_left, h.add_right, h.add_right, (hG01 (S0.1 _).2) _ (S1.1 _).2,
-      (apply_eq_zero_comm h).mp ((hG01 (S0.1 _).2) _ (S1.1 _).2), add_zero, zero_add,
-      S0.2.1, S1.2.1, ← hEiso u.1 u.2 v.1 v.2]
-  · change (S0.1 (pE0 (s.e n))).1 + (S1.1 (pE1 (s.e n))).1 = t.e n
+  · change h ((S0.val (pE0 u.val)).val + (S1.val (pE1 u.val)).val)
+      ((S0.val (pE0 v.val)).val + (S1.val (pE1 v.val)).val) = h u.val v.val
+    rw [h.add_left, h.add_right, h.add_right, (hG01 (S0.val _).property) _ (S1.val _).property,
+      (apply_eq_zero_comm h).mp ((hG01 (S0.val _).property) _ (S1.val _).property),
+      add_zero, zero_add, S0.property.1, S1.property.1, ← hEiso u.val u.property v.val v.property]
+  · change (S0.val (pE0 (s.e n))).val + (S1.val (pE1 (s.e n))).val = t.e n
     rcases Nat.even_or_odd' n with ⟨k, rfl | rfl⟩
     · have hm0 : s.e (2 * k) ∈ E0 := ClosedSubspace.subset_closure _ ⟨k, rfl⟩
       have he0 : pE0 (s.e (2 * k)) = ⟨s.e (2 * k), hm0⟩ :=
         Subtype.ext (hom.orthoProj_apply_of_mem E0 hm0)
       have he1 : pE1 (s.e (2 * k)) = 0 :=
         Subtype.ext (hom.orthoProj_apply_of_mem_compl E1 (hE01 hm0))
-      rw [congrArg (fun x ↦ (S0.1 x).1) he0, congrArg (fun x ↦ (S1.1 x).1) he1,
-        map_zero, ZeroMemClass.coe_zero, add_zero, S0.2.2 k]
+      rw [congrArg (fun x ↦ (S0.val x).val) he0, congrArg (fun x ↦ (S1.val x).val) he1,
+        map_zero, ZeroMemClass.coe_zero, add_zero, S0.property.2 k]
     · have hm1 : s.e (2 * k + 1) ∈ E1 := ClosedSubspace.subset_closure _ ⟨k, rfl⟩
       have he0 : pE0 (s.e (2 * k + 1)) = 0 := Subtype.ext
         (hom.orthoProj_apply_of_mem_compl E0 ((Ortholattice.le_compl_iff_le_compl.mp hE01) hm1))
       have he1 : pE1 (s.e (2 * k + 1)) = ⟨s.e (2 * k + 1), hm1⟩ :=
         Subtype.ext (hom.orthoProj_apply_of_mem E1 hm1)
-      rw [congrArg (fun x ↦ (S0.1 x).1) he0, congrArg (fun x ↦ (S1.1 x).1) he1,
-        map_zero, ZeroMemClass.coe_zero, zero_add, S1.2.2 k]
+      rw [congrArg (fun x ↦ (S0.val x).val) he0, congrArg (fun x ↦ (S1.val x).val) he1,
+        map_zero, ZeroMemClass.coe_zero, zero_add, S1.property.2 k]
 
 private def rowIdx (m n : ℕ) : ℕ :=
   if n % 2 = 0 then 2 * Nat.pair m (n / 2) + 1 else 2 * (Nat.pair m (n / 2) + 1)
@@ -393,8 +411,8 @@ private lemma OrthonormalSeq.row_perp (s : OrthonormalSeq hom) {m₁ m₂ : ℕ}
 
 private noncomputable def OrthonormalSeq.rowIso (s : OrthonormalSeq hom) (m : ℕ) :
     { Φ : s.space.toSubmodule ≃ₗ[Kᵐᵒᵖ] (s.row m).space.toSubmodule //
-      (∀ u v, h (Φ u).1 (Φ v).1 = h u.1 v.1) ∧
-      ∀ n, (Φ ⟨s.e n, s.mem n⟩).1 = (s.row m).e n } :=
+      (∀ u v, h (Φ u).val (Φ v).val = h u.val v.val) ∧
+      ∀ n, (Φ ⟨s.e n, s.mem n⟩).val = (s.row m).e n } :=
   evenOddIso s (s.row m) (fun i j ↦ s.orth (by dsimp only [row, rowIdx]; simp; omega))
     (fun i j ↦ s.orth (by
       have hm : (2 * j + 1) % 2 = 1 := by omega
@@ -405,7 +423,7 @@ private lemma OrthonormalSeq.row_cone (s : OrthonormalSeq hom) (m : ℕ) :
   ext a; constructor
   · rintro ⟨z, hz, rfl⟩; exact ⟨z, s.row_le m hz, rfl⟩
   · rintro ⟨z, hz, rfl⟩; let Φ := s.rowIso m
-    exact ⟨(Φ.1 ⟨z, hz⟩).1, (Φ.1 ⟨z, hz⟩).2, Φ.2.1 ⟨z, hz⟩ ⟨z, hz⟩⟩
+    exact ⟨(Φ.val ⟨z, hz⟩).val, (Φ.val ⟨z, hz⟩).property, Φ.property.1 ⟨z, hz⟩ ⟨z, hz⟩⟩
 
 private lemma OrthonormalSeq.zero_mem (s : OrthonormalSeq hom) : (0 : K) ∈ s.cone :=
   ⟨0, s.space.toSubmodule.zero_mem, h.zero_left 0⟩
@@ -423,23 +441,25 @@ private lemma OrthonormalSeq.add (s : OrthonormalSeq hom) {a b : K}
     (ha : a ∈ s.cone) (hb : b ∈ s.cone) : a + b ∈ s.cone := by
   obtain ⟨u, hu, rfl⟩ := ha; obtain ⟨v, hv, rfl⟩ := hb
   let Φ0 := s.rowIso 0; let Φ1 := s.rowIso 1
-  have huv := (s.row_perp (by decide : 0 ≠ 1) (Φ0.1 ⟨u, hu⟩).2) _ (Φ1.1 ⟨v, hv⟩).2
-  refine ⟨(Φ0.1 ⟨u, hu⟩).1 + (Φ1.1 ⟨v, hv⟩).1, s.space.toSubmodule.add_mem
-    (s.row_le 0 (Φ0.1 ⟨u, hu⟩).2) (s.row_le 1 (Φ1.1 ⟨v, hv⟩).2), ?_⟩
+  have huv := (s.row_perp (by decide : 0 ≠ 1) (Φ0.val ⟨u, hu⟩).property) _ (Φ1.val ⟨v, hv⟩).property
+  refine ⟨(Φ0.val ⟨u, hu⟩).val + (Φ1.val ⟨v, hv⟩).val, s.space.toSubmodule.add_mem
+    (s.row_le 0 (Φ0.val ⟨u, hu⟩).property) (s.row_le 1 (Φ1.val ⟨v, hv⟩).property), ?_⟩
   rw [h.add_left, h.add_right, h.add_right, huv, (apply_eq_zero_comm h).mp huv, add_zero, zero_add,
-    Φ0.2.1 ⟨u, hu⟩ ⟨u, hu⟩, Φ1.2.1 ⟨v, hv⟩ ⟨v, hv⟩]
+    Φ0.property.1 ⟨u, hu⟩ ⟨u, hu⟩, Φ1.property.1 ⟨v, hv⟩ ⟨v, hv⟩]
 
 private lemma OrthonormalSeq.pointed (s : OrthonormalSeq hom) (a : K) :
     a ∈ s.cone ∧ -a ∈ s.cone ↔ a = 0 := by
   refine ⟨fun ⟨⟨u, hu, huEq⟩, ⟨v, hv, hvEq⟩⟩ ↦ ?_, fun h0 ↦ by
     subst h0; rw [neg_zero]; exact ⟨s.zero_mem, s.zero_mem⟩⟩
   let Φ0 := s.rowIso 0; let Φ1 := s.rowIso 1
-  let u' := (Φ0.1 ⟨u, hu⟩).1; let v' := (Φ1.1 ⟨v, hv⟩).1
-  have huv := (s.row_perp (by decide : 0 ≠ 1) (Φ0.1 ⟨u, hu⟩).2) v' (Φ1.1 ⟨v, hv⟩).2
+  let u' := (Φ0.val ⟨u, hu⟩).val; let v' := (Φ1.val ⟨v, hv⟩).val
+  have huv := (s.row_perp (by decide : 0 ≠ 1) (Φ0.val ⟨u, hu⟩).property) v'
+    (Φ1.val ⟨v, hv⟩).property
   have huv0 : u' + v' = 0 := hom.isAnisotropic (u' + v') <| by
     rw [h.add_left, h.add_right, h.add_right, huv, (apply_eq_zero_comm h).mp huv, add_zero,
-      zero_add, Φ0.2.1 ⟨u, hu⟩ ⟨u, hu⟩, Φ1.2.1 ⟨v, hv⟩ ⟨v, hv⟩, huEq, hvEq, add_neg_cancel]
-  calc a = h u' u' := huEq.symm.trans (Φ0.2.1 ⟨u, hu⟩ ⟨u, hu⟩).symm
+      zero_add, Φ0.property.1 ⟨u, hu⟩ ⟨u, hu⟩, Φ1.property.1 ⟨v, hv⟩ ⟨v, hv⟩,
+      huEq, hvEq, add_neg_cancel]
+  calc a = h u' u' := huEq.symm.trans (Φ0.property.1 ⟨u, hu⟩ ⟨u, hu⟩).symm
     _ = h u' (u' + v') := by rw [h.add_right, huv, add_zero]
     _ = 0 := by rw [huv0, h.zero_right]
 
@@ -485,12 +505,13 @@ private lemma OrthonormalSeq.const_eq_zero (s : OrthonormalSeq hom) (q : H) (c :
   let q0 : H := hom.orthoProj s.space q; have hq0_mem : q0 ∈ s.space := hom.orthoProj_mem s.space q
   have hq0_pair : ∀ n, h (s.e n) q0 = c := fun n ↦ by
     rw [← hom.orthoProj_self_adjoint s.space, hom.orthoProj_apply_of_mem s.space (s.mem n), hq n]
-  let Sq0 : H := (S_iso.1 ⟨q0, hq0_mem⟩).1
+  let Sq0 : H := (S_iso.val ⟨q0, hq0_mem⟩).val
   have hSq0_E : Sq0 ∈ s.space :=
     (ClosedSubspace.closure_le_iff.mpr (by rintro _ ⟨n, rfl⟩; exact s.mem (n + 1)))
-      (S_iso.1 ⟨q0, hq0_mem⟩).2
+      (S_iso.val ⟨q0, hq0_mem⟩).property
   have he0_Sq0 : h (s.e 0) Sq0 = 0 := (mem_closure_compl_iff.mpr <| by
-    rintro _ ⟨n, rfl⟩; exact s.orth (by omega) : s.e 0 ∈ t.spaceᶜ) Sq0 (S_iso.1 ⟨q0, hq0_mem⟩).2
+    rintro _ ⟨n, rfl⟩; exact s.orth (by omega) : s.e 0 ∈ t.spaceᶜ)
+    Sq0 (S_iso.val ⟨q0, hq0_mem⟩).property
   have hq0_eq : op c • s.e 0 + Sq0 = q0 := by
     apply eq_of_mem_closure_of_forall_eq (s.space.toSubmodule.add_mem
       (s.space.toSubmodule.smul_mem (op c) (s.mem 0)) hSq0_E) hq0_mem
@@ -499,14 +520,14 @@ private lemma OrthonormalSeq.const_eq_zero (s : OrthonormalSeq hom) (q : H) (c :
     | zero => rw [s.one 0, one_mul, he0_Sq0, add_zero]
     | succ k =>
       dsimp only [Sq0]; rw [s.orth (by omega : k + 1 ≠ 0), zero_mul, zero_add]
-      have hSk : s.e (k + 1) = (S_iso.1 ⟨s.e k, s.mem k⟩).1 := (S_iso.2.2 k).symm
-      rw [hSk, S_iso.2.1 ⟨s.e k, s.mem k⟩ ⟨q0, hq0_mem⟩, hq0_pair k]
+      have hSk : s.e (k + 1) = (S_iso.val ⟨s.e k, s.mem k⟩).val := (S_iso.property.2 k).symm
+      rw [hSk, S_iso.property.1 ⟨s.e k, s.mem k⟩ ⟨q0, hq0_mem⟩, hq0_pair k]
   have hpyth : h q0 q0 = star c * c + h q0 q0 := by
     conv_lhs => rw [← hq0_eq]
     have ho1 : h (op c • s.e 0) Sq0 = 0 := by rw [h.op_smul_left, he0_Sq0, mul_zero]
     rw [h.add_left, h.add_right, h.add_right, ho1, (apply_eq_zero_comm h).mp ho1, add_zero,
       zero_add, h.op_smul_left, h.op_smul_right, s.one 0, one_mul,
-      S_iso.2.1 ⟨q0, hq0_mem⟩ ⟨q0, hq0_mem⟩]
+      S_iso.property.1 ⟨q0, hq0_mem⟩ ⟨q0, hq0_mem⟩]
   exact star_mul_self_eq_zero_iff.mp
     (by simpa only [sub_self, add_sub_cancel_right] using congrArg (· - h q0 q0) hpyth.symm)
 
@@ -692,11 +713,11 @@ private lemma rieszFischer_core_nonzero {K : Type u} {H : Type v}
   have hy_cone : ∀ n, (d n)⁻¹ * (4 - a n * b n) * (d n)⁻¹ ∈ s.cone := fun n ↦ by
     simpa only [star_inv₀, hd_sa n] using s.conj ((d n)⁻¹) (h4_ab n)
   choose z_pad hz_pad_mem hz_pad_eq using hy_cone
-  let y : ℕ → H := fun n ↦ ((s.rowIso (n + 2)).1 ⟨z_pad n, hz_pad_mem n⟩).1
+  let y : ℕ → H := fun n ↦ ((s.rowIso (n + 2)).val ⟨z_pad n, hz_pad_mem n⟩).val
   have hy_mem : ∀ n, y n ∈ (s.row (n + 2)).space := fun n ↦
-    ((s.rowIso (n + 2)).1 ⟨z_pad n, hz_pad_mem n⟩).2
+    ((s.rowIso (n + 2)).val ⟨z_pad n, hz_pad_mem n⟩).property
   have hy_self : ∀ n, h (y n) (y n) = (d n)⁻¹ * (4 - a n * b n) * (d n)⁻¹ := fun n ↦
-    ((s.rowIso (n + 2)).2.1 _ _).trans (hz_pad_eq n)
+    ((s.rowIso (n + 2)).property.1 _ _).trans (hz_pad_eq n)
   let g : ℕ → H := fun n ↦ v n + y n
   have hg_E : ∀ n, g n ∈ s.space := fun n ↦
     s.space.toSubmodule.add_mem (s.row_le 0 (hv_mem n)) (s.row_le (n + 2) (hy_mem n))
@@ -746,8 +767,9 @@ private lemma rieszFischer_core_nonzero {K : Type u} {H : Type v}
   let Ψ := swapIsometry hom h2ne g f' hg_ne hf'_ne hg_orth hf'_orth hgf'_orth
     (fun n ↦ (hg_self n).trans (hf'_self n).symm)
   let p : H := hom.orthoProj G (r0.e 0); have hp_G : p ∈ G := hom.orthoProj_mem G (r0.e 0)
-  let wf' : H := (Ψ.1 ⟨p, hp_G⟩).1; let x : H := op (4 : K) • wf'
-  refine ⟨x, tf.space.toSubmodule.smul_mem (op 4) (hF'_eq ▸ (Ψ.1 ⟨p, hp_G⟩).2), fun n ↦ ?_, ?_⟩
+  let wf' : H := (Ψ.val ⟨p, hp_G⟩).val; let x : H := op (4 : K) • wf'
+  refine ⟨x, tf.space.toSubmodule.smul_mem (op 4) (hF'_eq ▸ (Ψ.val ⟨p, hp_G⟩).property),
+    fun n ↦ ?_, ?_⟩
   · have hfn_sc : tf.e n = op (half * d n) • f' n := by
       dsimp only [f']; rw [smul_smul, ← op_mul, show (2 * (d n)⁻¹) * (half * d n) = 1 by
         dsimp only [half]; rw [← mul_assoc, (Commute.ofNat_left 2 ((d n)⁻¹)).eq,
@@ -758,7 +780,8 @@ private lemma rieszFischer_core_nonzero {K : Type u} {H : Type v}
         hom.orthoProj_apply_of_mem G (ClosedSubspace.subset_closure _ ⟨n, rfl⟩)]
       dsimp only [g]; rw [h.add_left, hv_r0 n,
         (s.row_perp (by omega : n + 2 ≠ 0) (hy_mem n)) (r0.e 0) (r0.mem 0), add_zero]
-    have hf'w : h (f' n) wf' = 1 := by dsimp only [wf']; rw [← Ψ.2.2 n, Ψ.2.1]; exact hgp
+    have hf'w : h (f' n) wf' = 1 := by
+      dsimp only [wf']; rw [← Ψ.property.2 n, Ψ.property.1]; exact hgp
     dsimp only [x]; rw [hfn_sc, h.op_smul_left, h.op_smul_right, hf'w, one_mul, star_mul, hd_sa n,
       hhalf_sa, (hhalf_comm (d n)).symm.eq]
     dsimp only [d]; rw [← mul_assoc half half (c n), mul_assoc (half * half) (c n) 4,
@@ -776,7 +799,8 @@ private lemma rieszFischer_core_nonzero {K : Type u} {H : Type v}
       rw [r0.one 0] at h1; exact eq_sub_of_add_eq' h1.symm
     have hxx : h x x = (16 : ℕ) * h p p := by
       dsimp only [x, wf']; rw [h.op_smul_left, h.op_smul_right, star_ofNat,
-        Ψ.2.1 ⟨p, hp_G⟩ ⟨p, hp_G⟩, (Commute.ofNat_right (h p p) 4).eq, ← mul_assoc]; norm_num
+        Ψ.property.1 ⟨p, hp_G⟩ ⟨p, hp_G⟩,
+        (Commute.ofNat_right (h p p) 4).eq, ← mul_assoc]; norm_num
     rw [show (16 : K) - h x x = (16 : ℕ) * (1 - h p p) by rw [hxx, mul_sub, mul_one]; norm_num]
     exact s.nat_mul 16 h1_pp
 
@@ -880,12 +904,12 @@ theorem exists_rieszFischer_of_cone_bounded {K : Type u} {H : Type v}
       · rw [hcn]; exact (mem_closure_compl_iff.mpr <| by
           rintro _ ⟨m, rfl⟩; exact (s.row 1).orth fun hEq ↦ hk_ne m (hEq ▸ hcn)) xF hxF_mem
       · obtain ⟨m, rfl⟩ := hk_surj n hcn; exact hxF_pair m
-    let Φ1 := s.rowIso 1; let x_sub := Φ1.1.symm ⟨xF, hle_f' hxF_mem⟩
-    refine ⟨x_sub.1, x_sub.2, fun n ↦ ?_, ?_⟩
-    · calc h (s.e n) x_sub.1 = h (Φ1.1 ⟨s.e n, s.mem n⟩).1 (Φ1.1 x_sub).1 :=
-            (Φ1.2.1 ⟨s.e n, s.mem n⟩ x_sub).symm
-        _ = c n := by rw [Φ1.2.2 n, Φ1.1.apply_symm_apply, hxF_all n]
-    · rwa [← Φ1.2.1 x_sub x_sub, Φ1.1.apply_symm_apply]
+    let Φ1 := s.rowIso 1; let x_sub := Φ1.val.symm ⟨xF, hle_f' hxF_mem⟩
+    refine ⟨x_sub.val, x_sub.property, fun n ↦ ?_, ?_⟩
+    · calc h (s.e n) x_sub.val = h (Φ1.val ⟨s.e n, s.mem n⟩).val (Φ1.val x_sub).val :=
+            (Φ1.property.1 ⟨s.e n, s.mem n⟩ x_sub).symm
+        _ = c n := by rw [Φ1.property.2 n, Φ1.val.apply_symm_apply, hxF_all n]
+    · rwa [← Φ1.property.1 x_sub x_sub, Φ1.val.apply_symm_apply]
 
 
 private lemma rieszFischer_tail_bound_aux {K : Type u} {H : Type v}
@@ -988,15 +1012,16 @@ private lemma gram_schmidt_cone_bound_row1 {K : Type u} {H : Type v}
     ((r ^ 2 : ℚ) : K) - star (h u₁ u₂) * h u₁ u₂ ∈ s.cone := by
   let _ : CharZero K := s.charZero
   obtain ⟨z_pad, hz_E, hz_eq⟩ := hb₁
-  let Φ2 := s.rowIso 2; let w_pad : H := (Φ2.1 ⟨z_pad, hz_E⟩).1; let u' : H := u₁ + w_pad
+  let Φ2 := s.rowIso 2; let w_pad : H := (Φ2.val ⟨z_pad, hz_E⟩).val; let u' : H := u₁ + w_pad
   have hu'_E : u' ∈ s.space :=
-    s.space.toSubmodule.add_mem (s.row_le 1 hu₁) (s.row_le 2 (Φ2.1 _).2)
-  have hu₁_w := (s.row_perp (by decide : 1 ≠ 2) hu₁) w_pad (Φ2.1 _).2
+    s.space.toSubmodule.add_mem (s.row_le 1 hu₁) (s.row_le 2 (Φ2.val _).property)
+  have hu₁_w := (s.row_perp (by decide : 1 ≠ 2) hu₁) w_pad (Φ2.val _).property
   have hu'_self : h u' u' = (r : K) := by
     dsimp only [u']; rw [h.add_left, h.add_right, h.add_right, hu₁_w,
-      (apply_eq_zero_comm h).mp hu₁_w, add_zero, zero_add, Φ2.2.1, hz_eq, add_sub_cancel]
+      (apply_eq_zero_comm h).mp hu₁_w, add_zero, zero_add, Φ2.property.1, hz_eq, add_sub_cancel]
   have hu'_u₂ : h u' u₂ = h u₁ u₂ := by
-    dsimp only [u']; rw [h.add_left, (s.row_perp (by decide : 2 ≠ 1) (Φ2.1 _).2) u₂ hu₂, add_zero]
+    dsimp only [u']
+    rw [h.add_left, (s.row_perp (by decide : 2 ≠ 1) (Φ2.val _).property) u₂ hu₂, add_zero]
   let z₁ : K := h u₁ u₂; let c_proj : K := ((r⁻¹ : ℚ) : K) * z₁; let v' : H := u₂ - op c_proj • u'
   have hv'_E : v' ∈ s.space :=
     s.space.toSubmodule.sub_mem (s.row_le 1 hu₂) (s.space.toSubmodule.smul_mem _ hu'_E)
@@ -1038,12 +1063,13 @@ theorem gram_schmidt_cone_bound {K : Type u} {H : Type v}
       {a : K | ∃ z ∈ ClosedSubspace.closure h hom.isAnisotropic (Set.range e), h z z = a} := by
   let s : OrthonormalSeq hom := ⟨e, he_orth, he_one⟩
   let Φ1 := s.rowIso 1
-  have hb₁' : (r : K) - h (Φ1.1 ⟨u₁, hu₁⟩).1 (Φ1.1 ⟨u₁, hu₁⟩).1 ∈ s.cone := by
-    rwa [Φ1.2.1 ⟨u₁, hu₁⟩ ⟨u₁, hu₁⟩]
-  have hb₂' : (r : K) - h (Φ1.1 ⟨u₂, hu₂⟩).1 (Φ1.1 ⟨u₂, hu₂⟩).1 ∈ s.cone := by
-    rwa [Φ1.2.1 ⟨u₂, hu₂⟩ ⟨u₂, hu₂⟩]
-  have hgs := gram_schmidt_cone_bound_row1 s (Φ1.1 ⟨u₁, hu₁⟩).2 (Φ1.1 ⟨u₂, hu₂⟩).2 hr hb₁' hb₂'
-  rwa [Φ1.2.1 ⟨u₁, hu₁⟩ ⟨u₂, hu₂⟩] at hgs
+  have hb₁' : (r : K) - h (Φ1.val ⟨u₁, hu₁⟩).val (Φ1.val ⟨u₁, hu₁⟩).val ∈ s.cone := by
+    rwa [Φ1.property.1 ⟨u₁, hu₁⟩ ⟨u₁, hu₁⟩]
+  have hb₂' : (r : K) - h (Φ1.val ⟨u₂, hu₂⟩).val (Φ1.val ⟨u₂, hu₂⟩).val ∈ s.cone := by
+    rwa [Φ1.property.1 ⟨u₂, hu₂⟩ ⟨u₂, hu₂⟩]
+  have hgs := gram_schmidt_cone_bound_row1 s
+    (Φ1.val ⟨u₁, hu₁⟩).property (Φ1.val ⟨u₂, hu₂⟩).property hr hb₁' hb₂'
+  rwa [Φ1.property.1 ⟨u₁, hu₁⟩ ⟨u₂, hu₂⟩] at hgs
 
 end RieszFischer
 

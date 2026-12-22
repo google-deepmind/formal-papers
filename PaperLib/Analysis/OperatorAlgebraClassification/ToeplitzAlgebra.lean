@@ -682,7 +682,7 @@ def shiftOp (H : Type u) [NormedAddCommGroup H] [InnerProductSpace ℂ H] :
   have hmem : ∀ ξ : SeqHilb H,
       Memℓp (fun n : ℕ ↦ match n with | 0 => (0 : H) | n + 1 => ξ n) 2 := fun ξ ↦ by
     rw [memℓp_gen_iff hpos, ← summable_nat_add_iff 1]
-    simpa only [Nat.add_eq] using (memℓp_gen_iff hpos).mp ξ.2
+    simpa only [Nat.add_eq] using (memℓp_gen_iff hpos).mp ξ.memℓp
   let f : SeqHilb H →ₗ[ℂ] SeqHilb H :=
     { toFun := fun ξ ↦ ⟨fun n ↦ match n with | 0 => 0 | n + 1 => ξ n, hmem ξ⟩
       map_add' := fun _ _ ↦ by
@@ -691,7 +691,7 @@ def shiftOp (H : Type u) [NormedAddCommGroup H] [InnerProductSpace ℂ H] :
         ext n; cases n with | zero => exact (smul_zero c).symm | succ _ => rfl }
   refine f.mkContinuous 1 fun ξ ↦ ?_
   rw [one_mul, lp.norm_eq_tsum_rpow hpos, lp.norm_eq_tsum_rpow hpos]
-  rw [((memℓp_gen_iff hpos).mp (f ξ).2).tsum_eq_zero_add]
+  rw [((memℓp_gen_iff hpos).mp (f ξ).memℓp).tsum_eq_zero_add]
   have h0 : ‖(f ξ : ℕ → H) 0‖ ^ (2 : ℝ≥0∞).toReal = 0 := by
     change ‖(0 : H)‖ ^ (2 : ℝ≥0∞).toReal = 0; simp
   rw [h0, zero_add]; rfl
@@ -701,7 +701,7 @@ def shiftAdjOp (H : Type u) [NormedAddCommGroup H] [InnerProductSpace ℂ H] :
     SeqHilb H →L[ℂ] SeqHilb H := by
   have hpos : (0 : ℝ) < (2 : ℝ≥0∞).toReal := by norm_num
   have hmem : ∀ ξ : SeqHilb H, Memℓp (fun n : ℕ ↦ ξ (n + 1)) 2 := fun ξ ↦ by
-    rw [memℓp_gen_iff hpos]; exact (summable_nat_add_iff 1).mpr ((memℓp_gen_iff hpos).mp ξ.2)
+    rw [memℓp_gen_iff hpos]; exact (summable_nat_add_iff 1).mpr ((memℓp_gen_iff hpos).mp ξ.memℓp)
   let f : SeqHilb H →ₗ[ℂ] SeqHilb H :=
     { toFun := fun ξ ↦ ⟨fun n ↦ ξ (n + 1), hmem ξ⟩
       map_add' := fun _ _ ↦ by ext n; rfl
@@ -710,7 +710,7 @@ def shiftAdjOp (H : Type u) [NormedAddCommGroup H] [InnerProductSpace ℂ H] :
   rw [one_mul, lp.norm_eq_tsum_rpow hpos, lp.norm_eq_tsum_rpow hpos]
   refine Real.rpow_le_rpow (tsum_nonneg fun _ ↦ Real.rpow_nonneg (norm_nonneg _) _) ?_
     (by norm_num)
-  rw [((memℓp_gen_iff hpos).mp ξ.2).tsum_eq_zero_add]
+  rw [((memℓp_gen_iff hpos).mp ξ.memℓp).tsum_eq_zero_add]
   exact le_add_of_nonneg_left (Real.rpow_nonneg (norm_nonneg _) _)
 
 variable {H : Type u} [NormedAddCommGroup H] [InnerProductSpace ℂ H]

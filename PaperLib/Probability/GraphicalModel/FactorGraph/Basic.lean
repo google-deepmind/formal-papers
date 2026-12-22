@@ -36,6 +36,12 @@ characterizations, and concrete finite factor graph witnesses.
 - Nontrivial concrete witnesses (`ProbabilityTheory.treeParityFactorGraph`,
   `ProbabilityTheory.cycleParityFactorGraph`, `ProbabilityTheory.unaryCheckFactorGraph`,
   `ProbabilityTheory.fourCycleFactorGraph`).
+
+## References
+
+* Ragavi Krishnamoorthy, Florian Gerhardt, Johannes Knaute, Thomas Klir, Stefan Raimund Maschek,
+  et al., *Certified decoding of quantum LDPC codes*, arXiv:2608.25545 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

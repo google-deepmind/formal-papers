@@ -2,9 +2,9 @@ module
 
 public import PaperLib.Combinatorics.SimpleGraph.MetricDimension
 public import PaperLib.LinearAlgebra.FiniteDimensional.MatrixRankCount
-public import PaperLib.NumberTheory.PseudoCographsPolar.PseudoCograph
 public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.Combinatorics.SimpleGraph.Diam
+public import TauCeti.Combinatorics.SimpleGraph.Transitive
 
 import PaperLib.LinearAlgebra.Matrix.SchurComplement
 import Mathlib.Data.Matrix.Basis
@@ -31,6 +31,11 @@ arbitrary field `F`, where two matrices `A` and `B` are adjacent iff `(A - B).ra
    `metricDim_bilinearFormsGraph_le` (`≤ q ^ (m + n - 1)`), and exact values on `⊤` and `1 × n`.
 5. **Non-vacuity and sharpness witnesses**: `H₂(1, 2)` (`metricDim = 3 < 4`) and `H₂(2, 2)`
    (`diam = 2`, sphere counts `1, 9, 6`, and `4 ≤ metricDim ≤ 8`).
+
+## References
+
+* Maximiliano Vazquez, *Default-Distance Entropy and Metric Dimension in Finite Geometries*,
+  arXiv:2608.27788 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -61,21 +66,12 @@ theorem bilinearFormsGraph_adj {F ι κ : Type*} [Field F] [Fintype κ]
     (A B : Matrix ι κ F) : (bilinearFormsGraph F ι κ).Adj A B ↔ (A - B).rank = 1 := by
   exact Iff.rfl
 
-private lemma rank_eq_zero_iff_eq_zero {F m n : Type*} [Field F] [Fintype n] {M : Matrix m n F} :
-    M.rank = 0 ↔ M = 0 := by
-  rw [← Nat.le_zero, Matrix.rank_le_iff_exists_eq_mul M 0]
-  exact ⟨fun ⟨_, _, h⟩ ↦ by ext i j; simp [h], fun h ↦ ⟨0, 0, by simp [h]⟩⟩
-
-private lemma rank_single_one {F ι κ : Type*} [Field F] [Fintype κ] [DecidableEq ι]
+private lemma rank_single_one {F ι κ : Type*} [Field F] [Finite κ] [DecidableEq ι]
     [DecidableEq κ] (i₀ : ι) (j₀ : κ) : (Matrix.single i₀ j₀ (1 : F)).rank = 1 := by
-  have heq : Matrix.single i₀ j₀ (1 : F) =
-      Matrix.vecMulVec (Pi.single i₀ (1 : F)) (Pi.single j₀ (1 : F)) := by
-    ext i j; by_cases hi : i₀ = i <;> by_cases hj : j₀ = j <;>
-      simp [Matrix.single, Matrix.vecMulVec_apply, hi, hj]
-  have hle : (Matrix.single i₀ j₀ (1 : F)).rank ≤ 1 := heq ▸ Matrix.rank_vecMulVec_le _ _
+  have hle : (Matrix.single i₀ j₀ (1 : F)).rank ≤ 1 := Matrix.rank_single_le_one i₀ j₀ 1
   have hne : Matrix.single i₀ j₀ (1 : F) ≠ 0 := fun h ↦ by
     simpa [Matrix.single] using congrFun (congrFun h i₀) j₀
-  have hpos := Nat.pos_of_ne_zero (mt rank_eq_zero_iff_eq_zero.mp hne)
+  have hpos := Nat.pos_of_ne_zero (mt Matrix.rank_eq_zero_iff.mp hne)
   omega
 
 /-- `bilinearFormsGraph F ι κ` is edgeless (`⊥`) iff `ι` or `κ` is empty. -/
@@ -96,7 +92,7 @@ theorem bilinearFormsGraph_eq_top_of_subsingleton_left (F ι κ : Type*) [Field 
   ext A B; rw [bilinearFormsGraph_adj, top_adj]
   refine ⟨fun h hab ↦ by subst hab; simp at h, fun hne ↦ ?_⟩
   have hle := (A - B).rank_le_card_height.trans (Fintype.card_le_one_iff_subsingleton.mpr ‹_›)
-  have hpos := Nat.pos_of_ne_zero (mt rank_eq_zero_iff_eq_zero.mp (sub_ne_zero.mpr hne))
+  have hpos := Nat.pos_of_ne_zero (mt Matrix.rank_eq_zero_iff.mp (sub_ne_zero.mpr hne))
   omega
 
 /-- When `κ` has at most one element, `bilinearFormsGraph F ι κ = ⊤`. -/
@@ -105,7 +101,7 @@ theorem bilinearFormsGraph_eq_top_of_subsingleton_right (F ι κ : Type*) [Field
   ext A B; rw [bilinearFormsGraph_adj, top_adj]
   refine ⟨fun h hab ↦ by subst hab; simp at h, fun hne ↦ ?_⟩
   have hle := (A - B).rank_le_card_width.trans (Fintype.card_le_one_iff_subsingleton.mpr ‹_›)
-  have hpos := Nat.pos_of_ne_zero (mt rank_eq_zero_iff_eq_zero.mp (sub_ne_zero.mpr hne))
+  have hpos := Nat.pos_of_ne_zero (mt Matrix.rank_eq_zero_iff.mp (sub_ne_zero.mpr hne))
   omega
 
 /-- For any `n : ℕ`, `bilinearFormsGraph F (Fin 1) (Fin n) = ⊤`. -/
@@ -201,7 +197,7 @@ end DefinitionAndSymmetry
 
 section RankDecomposition
 
-variable {F ι κ : Type*} [Field F] [Fintype κ]
+variable {F ι κ : Type*} [Field F] [Finite κ]
 
 private lemma rank_sum_le {α : Type*} (s : Finset α) (f : α → Matrix ι κ F) :
     (∑ k ∈ s, f k).rank ≤ ∑ k ∈ s, (f k).rank := by
@@ -227,7 +223,7 @@ theorem exists_sum_vecMulVec_rank_one (M : Matrix ι κ F) :
     have hdel : M = ∑ j ∈ Finset.univ.erase k, Matrix.vecMulVec (L.col j) (R.row j) := by
       conv_lhs => rw [hsum]
       rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ k),
-        rank_eq_zero_iff_eq_zero.mp hzero, zero_add]
+        Matrix.rank_eq_zero_iff.mp hzero, zero_add]
     have hbd := (congrArg Matrix.rank hdel).le.trans (rank_sum_le _ _)
     have hcard : (∑ j ∈ Finset.univ.erase k, (Matrix.vecMulVec (L.col j) (R.row j)).rank) ≤
         (Finset.univ.erase k).card :=
@@ -260,7 +256,7 @@ private lemma exists_walk_bilinearFormsGraph_of_rank_eq :
     ∀ (d : ℕ) (A B : Matrix ι κ F),
       (A - B).rank = d → ∃ w : (bilinearFormsGraph F ι κ).Walk A B, w.length = d
   | 0, A, B, hd => by
-    obtain rfl : A = B := sub_eq_zero.mp (rank_eq_zero_iff_eq_zero.mp hd); exact ⟨.nil, rfl⟩
+    obtain rfl : A = B := sub_eq_zero.mp (Matrix.rank_eq_zero_iff.mp hd); exact ⟨.nil, rfl⟩
   | d + 1, A, B, hd => by
     have hBA : (B - A).rank = d + 1 := by rwa [← neg_sub, Matrix.rank_neg]
     obtain ⟨u, v, hrk, hsum⟩ := exists_sum_vecMulVec_rank_one (B - A)
@@ -361,10 +357,10 @@ theorem natCard_distSphere_bilinearFormsGraph (A : Matrix ι κ F) (r : ℕ) :
       Matrix.rankCount (Fintype.card F) (Fintype.card ι) (Fintype.card κ) r := by
   let e : {B : Matrix ι κ F // (bilinearFormsGraph F ι κ).dist A B = r} ≃
       {X : Matrix ι κ F // X.rank = r} :=
-    { toFun := fun B ↦ ⟨A - B.1, by simpa [dist_bilinearFormsGraph] using B.2⟩
-      invFun := fun X ↦ ⟨A - X.1, by simp [dist_bilinearFormsGraph, X.2]⟩
-      left_inv := fun B ↦ Subtype.ext (sub_sub_cancel A B.1)
-      right_inv := fun X ↦ Subtype.ext (sub_sub_cancel A X.1) }
+    { toFun := fun B ↦ ⟨A - B.val, by simpa [dist_bilinearFormsGraph] using B.property⟩
+      invFun := fun X ↦ ⟨A - X.val, by simp [dist_bilinearFormsGraph, X.property]⟩
+      left_inv := fun B ↦ Subtype.ext (sub_sub_cancel A B.val)
+      right_inv := fun X ↦ Subtype.ext (sub_sub_cancel A X.val) }
   rw [Nat.card_congr e, Matrix.natCard_rank_eq]
 
 /-- Over a finite field `F` of order `q`, the maximum-distance sphere at radius `min |ι| |κ|`
@@ -424,16 +420,16 @@ section LShapeResolvingSet
 /-- The set of **$L$-shaped matrices** in `Matrix (Fin m) (Fin n) F`, consisting of all matrices
 whose entries `(i, j)` vanish whenever `i.1 ≠ 0` and `j.1 ≠ 0`. -/
 def lShapeMatrices (F : Type*) [Zero F] (m n : ℕ) : Set (Matrix (Fin m) (Fin n) F) :=
-  {B | ∀ (i : Fin m) (j : Fin n), i.1 ≠ 0 → j.1 ≠ 0 → B i j = 0}
+  {B | ∀ (i : Fin m) (j : Fin n), i.val ≠ 0 → j.val ≠ 0 → B i j = 0}
 
 /-- Definitional expansion of `SimpleGraph.lShapeMatrices`. -/
 theorem lShapeMatrices_def (F : Type*) [Zero F] (m n : ℕ) :
-    lShapeMatrices F m n = {B | ∀ (i : Fin m) (j : Fin n), i.1 ≠ 0 → j.1 ≠ 0 → B i j = 0} := by
+    lShapeMatrices F m n = {B | ∀ (i : Fin m) (j : Fin n), i.val ≠ 0 → j.val ≠ 0 → B i j = 0} := by
   rfl
 
 /-- Membership characterization for `SimpleGraph.lShapeMatrices`. -/
 theorem mem_lShapeMatrices {F : Type*} [Zero F] {m n : ℕ} {B : Matrix (Fin m) (Fin n) F} :
-    B ∈ lShapeMatrices F m n ↔ ∀ (i : Fin m) (j : Fin n), i.1 ≠ 0 → j.1 ≠ 0 → B i j = 0 :=
+    B ∈ lShapeMatrices F m n ↔ ∀ (i : Fin m) (j : Fin n), i.val ≠ 0 → j.val ≠ 0 → B i j = 0 :=
   Iff.rfl
 
 /-- Characterization of `SimpleGraph.lShapeMatrices` via `i ≠ 0` and `j ≠ 0` when `m, n ≥ 1`. -/
@@ -453,7 +449,7 @@ private def finZeroSumEquiv (k : ℕ) : Fin 1 ⊕ Fin k ≃ Fin (k + 1) where
 
 private def equivLShapeMatricesSucc {F : Type*} [Zero F] (m' n' : ℕ) :
     lShapeMatrices F (m' + 1) (n' + 1) ≃ F × (Fin n' → F) × (Fin m' → F) where
-  toFun B := (B.1 0 0, fun j ↦ B.1 0 j.succ, fun i ↦ B.1 i.succ 0)
+  toFun B := (B.val 0 0, fun j ↦ B.val 0 j.succ, fun i ↦ B.val i.succ 0)
   invFun p := ⟨Matrix.of fun i j ↦
       Fin.cases (Fin.cases p.1 p.2.1 j) (fun i' ↦ Fin.cases (p.2.2 i') (fun _ ↦ 0) j) i,
     fun i j hi hj ↦ by
@@ -463,7 +459,7 @@ private def equivLShapeMatricesSucc {F : Type*} [Zero F] (m' n' : ℕ) :
     ext i j; cases i using Fin.cases with
     | zero => cases j using Fin.cases <;> rfl
     | succ i' => cases j using Fin.cases <;>
-        [rfl; exact (B.2 i'.succ _ (Nat.succ_ne_zero _) (Nat.succ_ne_zero _)).symm]
+        [rfl; exact (B.property i'.succ _ (Nat.succ_ne_zero _) (Nat.succ_ne_zero _)).symm]
   right_inv _ := rfl
 
 /-- For `1 ≤ m` and `1 ≤ n`, `lShapeMatrices F m n` has cardinality `|F| ^ (m + n - 1)`. -/
@@ -481,7 +477,7 @@ theorem natCard_lShapeMatrices (F : Type*) [Zero F] [Fintype F] {m n : ℕ}
 noncomputable def lShapeMatricesFinset (F : Type*) [Zero F] [Fintype F] (m n : ℕ) :
     Finset (Matrix (Fin m) (Fin n) F) := by
   classical
-  exact Finset.univ.filter fun B ↦ ∀ (i : Fin m) (j : Fin n), i.1 ≠ 0 → j.1 ≠ 0 → B i j = 0
+  exact Finset.univ.filter fun B ↦ ∀ (i : Fin m) (j : Fin n), i.val ≠ 0 → j.val ≠ 0 → B i j = 0
 
 /-- Coercion of `lShapeMatricesFinset` to `Set` equals `lShapeMatrices`. -/
 @[simp, grind =]
@@ -546,8 +542,9 @@ private lemma rank_add_one_le_blockArrow_of_notMem_colRange {m' n' : ℕ} (α : 
       dotProduct]⟩
   have hv'_mem : v' ∈ LinearMap.range Bbot.mulVecLin :=
     ⟨Sum.elim (fun _ ↦ 1) 0, by ext i; simp [Bbot, blockArrow, Matrix.mulVec, dotProduct]⟩
-  have hlt : M.rank < Bbot.rank :=
-    Submodule.finrank_lt_finrank_of_lt (lt_of_le_of_ne hrange_le fun h ↦ hv' (h ▸ hv'_mem))
+  have hlt : M.rank < Bbot.rank := by
+    rw [← Matrix.finrank_range_mulVecLin, ← Matrix.finrank_range_mulVecLin]
+    exact Submodule.finrank_lt_finrank_of_lt (lt_of_le_of_ne hrange_le fun h ↦ hv' (h ▸ hv'_mem))
   omega
 
 private lemma rank_add_one_le_blockArrow_of_notMem_rowRange {m' n' : ℕ} (α : F)
@@ -850,21 +847,21 @@ theorem four_le_metricDim_bilinearFormsGraph_zmod_two_two_two :
   obtain ⟨S, hcard, hS⟩ := G.exists_finset_card_eq_metricDim
   rw [← hcard]; by_contra! hlt
   let code : {x : Matrix (Fin 2) (Fin 2) (ZMod 2) // x ∉ S} → (S → Bool) :=
-    fun x v ↦ decide (G.dist v.1 x.1 = 1)
+    fun x v ↦ decide (G.dist v.val x.val = 1)
   have hcode_inj : Function.Injective code := fun x y hxy ↦ Subtype.ext <| by
     by_contra hne
     obtain ⟨v, hv, hne_dist⟩ :=
       (connected_bilinearFormsGraph (ZMod 2) (Fin 2) (Fin 2)).isMetricGenerator_iff_dist
         (S : Set _) |>.mp hS hne
-    change G.dist v x.1 ≠ G.dist v y.1 at hne_dist
+    change G.dist v x.val ≠ G.dist v y.val at hne_dist
     have hbd : ∀ z ∉ S, G.dist v z = 1 ∨ G.dist v z = 2 := fun z hz ↦ by
       have hp : 0 < G.dist v z :=
         (connected_bilinearFormsGraph _ _ _).pos_dist_of_ne (fun h ↦ hz (h ▸ hv))
       have hl : G.dist v z ≤ 2 := by
         simpa [G, dist_bilinearFormsGraph] using (v - z).rank_le_width
       omega
-    have hx := hbd x.1 x.2; have hy := hbd y.1 y.2
-    have hiff : G.dist v x.1 = 1 ↔ G.dist v y.1 = 1 := by
+    have hx := hbd x.val x.property; have hy := hbd y.val y.property
+    have hiff : G.dist v x.val = 1 ↔ G.dist v y.val = 1 := by
       simpa only [code, decide_eq_decide] using congrFun hxy ⟨v, hv⟩
     omega
   have hcard_le := Fintype.card_le_of_injective code hcode_inj

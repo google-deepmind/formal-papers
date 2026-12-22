@@ -38,6 +38,11 @@ defined admits a canonical bi-order on `Group.MalcevCompletion G` extending the 
 - `Group.malcevCompletion_heisenberg_int_biOrderable_witness`,
   `Group.not_isBiOrderable_zmod_two_witness`: non-abelian positive and torsion negative
   witnesses.
+
+## References
+
+* Anatolij Dvurečenskij, Omid Zahiri, *Representation and Embedding of Pseudo MV-algebras with
+  Square Roots II. Closures*, arXiv:2306.06114 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -76,7 +81,7 @@ private lemma one_lt_pow_iff_of_biOrdered {G : Type*} [Group G] [LinearOrder G] 
     [MulRightMono G] {g : G} {n : ℕ} (hn : 0 < n) : 1 < g ^ n ↔ 1 < g := by
   refine ⟨fun h ↦ ?_, fun hg ↦ ?_⟩
   · by_contra hle
-    exact h.not_ge (pow_le_one' (not_lt.mp hle) n)
+    exact h.not_ge (pow_le_one (not_lt.mp hle) n)
   · simpa only [one_zpow, zpow_natCast, one_pow] using
       (zpow_left_strictMono_of_pos (G := G) (n := (n : ℤ)) (Int.natCast_pos.mpr hn) hg)
 
@@ -138,18 +143,18 @@ private lemma exists_pow_mem_of_finite_quotient {H : Type*} [Group H] (K : Subgr
 private noncomputable def conePullbackMap {G D : Type*} [Group G] [Group D] {ι : G →* D}
     (hι : Function.Injective ι) {H : Subgroup D} {K : Subgroup H}
     (hK : K ≤ ι.range.subgroupOf H) : K →* G where
-  toFun u := (hK u.2).choose
+  toFun u := (hK u.property).choose
   map_one' := hι <| by rw [map_one]; exact (hK (one_mem K)).choose_spec
   map_mul' u v := hι <| by
-    rw [map_mul, (hK (mul_mem u.2 v.2)).choose_spec, (hK u.2).choose_spec,
-      (hK v.2).choose_spec]
+    rw [map_mul, (hK (mul_mem u.property v.property)).choose_spec, (hK u.property).choose_spec,
+      (hK v.property).choose_spec]
     rfl
 
 private lemma conePullbackMap_spec {G D : Type*} [Group G] [Group D] {ι : G →* D}
     (hι : Function.Injective ι) {H : Subgroup D} {K : Subgroup H}
     (hK : K ≤ ι.range.subgroupOf H) (u : K) :
-    ι (conePullbackMap hι hK u) = u.1.1 :=
-  (hK u.2).choose_spec
+    ι (conePullbackMap hι hK u) = u.val.val :=
+  (hK u.property).choose_spec
 
 private lemma conePullbackMap_injective {G D : Type*} [Group G] [Group D] {ι : G →* D}
     (hι : Function.Injective ι) {H : Subgroup D} {K : Subgroup H}
@@ -179,7 +184,7 @@ private lemma mulRightMono_of_monoidHom_injective {K G : Type*} [Group K] [Group
 
 private def conjSub {H : Type*} [Group H] (K : Subgroup H) [hK : K.Normal] (w : H) (u : K) :
     K :=
-  ⟨w * u.1 * w⁻¹, hK.conj_mem _ u.2 w⟩
+  ⟨w * u.val * w⁻¹, hK.conj_mem _ u.property w⟩
 
 private lemma conjSub_one {H : Type*} [Group H] (K : Subgroup H) [K.Normal] (w : H) :
     conjSub K w 1 = 1 :=
@@ -208,7 +213,7 @@ private lemma conjSub_self_inv {H : Type*} [Group H] (K : Subgroup H) [K.Normal]
 private lemma conjSub_one_lt_of_mem_upperCentralSeries {H : Type*} [Group H] (K : Subgroup H)
     [K.Normal] [Finite (H ⧸ K)] [LinearOrder K] [MulLeftMono K] [MulRightMono K] :
     ∀ k : ℕ, ∀ (w : H) (u : K),
-      u.1 ∈ Subgroup.upperCentralSeries H k → 1 < u → 1 < conjSub K w u
+      u.val ∈ Subgroup.upperCentralSeries H k → 1 < u → 1 < conjSub K w u
   | 0, w, u, hu, h1 => by
     rw [Subgroup.upperCentralSeries_zero, Subgroup.mem_bot] at hu
     exact absurd (Subtype.ext hu) h1.ne'
@@ -218,12 +223,12 @@ private lemma conjSub_one_lt_of_mem_upperCentralSeries {H : Type*} [Group H] (K 
     let z : K := conjSub K w u * u⁻¹
     have hz_lt : z < 1 :=
       (mul_lt_mul_of_le_of_lt hle (Left.inv_lt_one_iff.mpr h1)).trans_eq (mul_one 1)
-    have hz_mem : z.1 ∈ Subgroup.upperCentralSeries H k := by
-      have hcomm : ⁅u.1, w⁆ ∈ Subgroup.upperCentralSeries H k :=
+    have hz_mem : z.val ∈ Subgroup.upperCentralSeries H k := by
+      have hcomm : ⁅u.val, w⁆ ∈ Subgroup.upperCentralSeries H k :=
         Subgroup.mem_upperCentralSeries_succ_iff.mp hu w
-      have hinv : ⁅u.1, w⁆⁻¹ ∈ Subgroup.upperCentralSeries H k := inv_mem hcomm
-      have heq : z.1 = ⁅u.1, w⁆⁻¹ := by
-        change w * u.1 * w⁻¹ * u.1⁻¹ = (u.1 * w * u.1⁻¹ * w⁻¹)⁻¹
+      have hinv : ⁅u.val, w⁆⁻¹ ∈ Subgroup.upperCentralSeries H k := inv_mem hcomm
+      have heq : z.val = ⁅u.val, w⁆⁻¹ := by
+        change w * u.val * w⁻¹ * u.val⁻¹ = (u.val * w * u.val⁻¹ * w⁻¹)⁻¹
         group
       rwa [heq]
     have hzt_lt : ∀ t : H, conjSub K t z < 1 := fun t ↦ by
@@ -256,7 +261,7 @@ private lemma conjSub_one_lt {H : Type*} [Group H] [IsNilpotent H] (K : Subgroup
     [Finite (H ⧸ K)] [LinearOrder K] [MulLeftMono K] [MulRightMono K]
     (w : H) {u : K} (hu : 1 < u) : 1 < conjSub K w u :=
   conjSub_one_lt_of_mem_upperCentralSeries K (Group.nilpotencyClass H) w u
-    (Subgroup.upperCentralSeries_nilpotencyClass (G := H) ▸ Subgroup.mem_top u.1) hu
+    (Subgroup.upperCentralSeries_nilpotencyClass (G := H) ▸ Subgroup.mem_top u.val) hu
 
 private lemma conjSub_one_le {H : Type*} [Group H] [IsNilpotent H] (K : Subgroup H) [K.Normal]
     [Finite (H ⧸ K)] [LinearOrder K] [MulLeftMono K] [MulRightMono K]
@@ -275,14 +280,14 @@ private lemma convexSubgroup_conj_mem_of_mem_upperCentralSeries {H : Type*} [Gro
     [IsNilpotent H] (K : Subgroup H) [K.Normal] [Finite (H ⧸ K)]
     [LinearOrder K] [MulLeftMono K] [MulRightMono K] :
     ∀ k : ℕ, ∀ (C : TauCeti.ConvexSubgroup K) (c : K),
-      c.1 ∈ Subgroup.upperCentralSeries H k → c ∈ C → ∀ w : H, conjSub K w c ∈ C
+      c.val ∈ Subgroup.upperCentralSeries H k → c ∈ C → ∀ w : H, conjSub K w c ∈ C
   | 0, C, c, hc, _, w => by
     rw [Subgroup.upperCentralSeries_zero, Subgroup.mem_bot] at hc
     have hc1 : c = 1 := Subtype.ext hc
     rw [hc1, conjSub_one]
     exact one_mem C
   | k + 1, C, c, hc, hcC, w => by
-    have hpos : ∀ {d : K}, d.1 ∈ Subgroup.upperCentralSeries H (k + 1) →
+    have hpos : ∀ {d : K}, d.val ∈ Subgroup.upperCentralSeries H (k + 1) →
         d ∈ C → 1 ≤ d → conjSub K w d ∈ C := fun {d} hd hdC hd1 ↦ by
       rcases hd1.lt_or_eq with hd_lt | rfl
       · by_contra hnot
@@ -294,12 +299,12 @@ private lemma convexSubgroup_conj_mem_of_mem_upperCentralSeries {H : Type*} [Gro
         have hz_notC : z ∉ C := fun hzC ↦ by
           have hmem : z * d ∈ C := mul_mem hzC hdC
           exact hnot (by simpa [z, mul_assoc] using hmem)
-        have hz_mem : z.1 ∈ Subgroup.upperCentralSeries H k := by
-          have hcomm : ⁅d.1, w⁆ ∈ Subgroup.upperCentralSeries H k :=
+        have hz_mem : z.val ∈ Subgroup.upperCentralSeries H k := by
+          have hcomm : ⁅d.val, w⁆ ∈ Subgroup.upperCentralSeries H k :=
             Subgroup.mem_upperCentralSeries_succ_iff.mp hd w
-          have hinv : ⁅d.1, w⁆⁻¹ ∈ Subgroup.upperCentralSeries H k := inv_mem hcomm
-          have heq : z.1 = ⁅d.1, w⁆⁻¹ := by
-            change w * d.1 * w⁻¹ * d.1⁻¹ = (d.1 * w * d.1⁻¹ * w⁻¹)⁻¹
+          have hinv : ⁅d.val, w⁆⁻¹ ∈ Subgroup.upperCentralSeries H k := inv_mem hcomm
+          have heq : z.val = ⁅d.val, w⁆⁻¹ := by
+            change w * d.val * w⁻¹ * d.val⁻¹ = (d.val * w * d.val⁻¹ * w⁻¹)⁻¹
             group
           rwa [heq]
         let Cz : TauCeti.ConvexSubgroup K :=
@@ -310,8 +315,8 @@ private lemma convexSubgroup_conj_mem_of_mem_upperCentralSeries {H : Type*} [Gro
           · exact hz_gt.ne' h1
           · exact hC' hzC'
         have hwinv_z_notCz : conjSub K w⁻¹ z ∉ Cz := fun hmem ↦ by
-          have hconj_z : (conjSub K w⁻¹ z).1 ∈ Subgroup.upperCentralSeries H k := by
-            change w⁻¹ * z.1 * (w⁻¹)⁻¹ ∈ Subgroup.upperCentralSeries H k
+          have hconj_z : (conjSub K w⁻¹ z).val ∈ Subgroup.upperCentralSeries H k := by
+            change w⁻¹ * z.val * (w⁻¹)⁻¹ ∈ Subgroup.upperCentralSeries H k
             exact (Subgroup.normal_of_characteristic
               (Subgroup.upperCentralSeries H k)).conj_mem _ hz_mem w⁻¹
           have hwz := convexSubgroup_conj_mem_of_mem_upperCentralSeries K k Cz
@@ -342,7 +347,7 @@ private lemma convexSubgroup_conj_mem {H : Type*} [Group H] [IsNilpotent H]
     (C : TauCeti.ConvexSubgroup K) (w : H) {c : K} (hc : c ∈ C) :
     conjSub K w c ∈ C :=
   convexSubgroup_conj_mem_of_mem_upperCentralSeries K (Group.nilpotencyClass H) C c
-    (Subgroup.upperCentralSeries_nilpotencyClass (G := H) ▸ Subgroup.mem_top c.1) hc w
+    (Subgroup.upperCentralSeries_nilpotencyClass (G := H) ▸ Subgroup.mem_top c.val) hc w
 
 private lemma finiteIndex_normalCore_of_finite_quotient {H : Type*} [Group H] (N : Subgroup H)
     [Finite (H ⧸ N)] : Finite (H ⧸ N.normalCore) := by
@@ -397,7 +402,7 @@ private lemma finite_quotient_pair_of_isolator {G D : Type*} [Group G] [Group D]
   refine Subgroup.finite_quotient_of_closure_eq_top_of_pow_mem
     (Set.Finite.insert _ (Set.finite_singleton _)) (closure_pair_eq_top a b) ?_
   intro s _
-  have hs : s.1 ∈ ι.range.isolator := hiso ▸ Subgroup.mem_top s.1
+  have hs : s.val ∈ ι.range.isolator := hiso ▸ Subgroup.mem_top s.val
   obtain ⟨e, he, hxe⟩ := Subgroup.mem_isolator_iff_exists_pow_mem.mp hs
   exact ⟨e, he, hxe⟩
 
@@ -430,7 +435,7 @@ private lemma conj_mem_extensionPositiveCone {G D : Type*} [Group G] [LinearOrde
     rw [map_one]
     have hφu : φ u = g ^ t := hι <| by
       rw [conePullbackMap_spec, map_pow, hgn]
-      change (a ^ n) ^ t = ((aH ^ n) ^ t).1
+      change (a ^ n) ^ t = ((aH ^ n) ^ t).val
       rfl
     rw [hφu]
     exact (one_lt_pow_iff_of_biOrdered ht).mpr hg
@@ -447,12 +452,12 @@ private lemma mul_mem_extensionPositiveCone_of_le {G D : Type*} [Group G] [Linea
     {ι : G →* D} {H : Subgroup D} [Group.IsNilpotent H]
     (K : Subgroup H) [K.Normal] [Finite (H ⧸ K)]
     {φ : K →* G} [LinearOrder K] [MulLeftMono K] [MulRightMono K]
-    (hφ_spec : ∀ u : K, ι (φ u) = u.1.1) (hφ_iff : ∀ u v : K, u ≤ v ↔ φ u ≤ φ v)
+    (hφ_spec : ∀ u : K, ι (φ u) = u.val.val) (hφ_iff : ∀ u v : K, u ≤ v ↔ φ u ≤ φ v)
     (x y : H) (n m : ℕ) (hn : 0 < n) (hm : 0 < m) (u₁ u₂ : K) (hu₁ : 1 < u₁) (hu₂ : 1 < u₂)
-    (hx_eq : x ^ n = u₁.1) (hy_eq : y ^ m = u₂.1) (hgen : Subgroup.closure {x, y} = ⊤)
+    (hx_eq : x ^ n = u₁.val) (hy_eq : y ^ m = u₂.val) (hgen : Subgroup.closure {x, y} = ⊤)
     (hcle : TauCeti.ConvexSubgroup.closure ({u₁} : Set K) ≤
       TauCeti.ConvexSubgroup.closure ({u₂} : Set K)) :
-    x.1 * y.1 ∈ extensionPositiveCone ι := by
+    x.val * y.val ∈ extensionPositiveCone ι := by
   let C₁ : TauCeti.ConvexSubgroup K := TauCeti.ConvexSubgroup.closure ({u₂} : Set K)
   let C₀ : TauCeti.ConvexSubgroup K := sSup {C : TauCeti.ConvexSubgroup K | u₂ ∉ C}
   have hu₂_notC₀ : u₂ ∉ C₀ := fun h ↦ by
@@ -476,12 +481,12 @@ private lemma mul_mem_extensionPositiveCone_of_le {G D : Type*} [Group G] [Linea
   let C₀' : TauCeti.ConvexSubgroup C₁.toSubgroup := TauCeti.ConvexSubgroup.comap inclC₁ C₀
   have _ : C₀'.toSubgroup.Normal := ⟨fun c hc d ↦ by
     rw [TauCeti.ConvexSubgroup.mem_toSubgroup, TauCeti.ConvexSubgroup.mem_comap] at hc ⊢
-    exact hC₀_conj d.1.1 hc⟩
+    exact hC₀_conj d.val.val hc⟩
   let Q := C₁.toSubgroup ⧸ C₀'.toSubgroup
   have _ : MulLeftMono C₁.toSubgroup :=
-    ⟨fun c _ _ hab ↦ mul_le_mul_right (Subtype.coe_le_coe.mpr hab) c.1⟩
+    ⟨fun c _ _ hab ↦ mul_le_mul_right (Subtype.coe_le_coe.mpr hab) c.val⟩
   have _ : MulRightMono C₁.toSubgroup :=
-    ⟨fun c _ _ hab ↦ mul_le_mul_left (Subtype.coe_le_coe.mpr hab) c.1⟩
+    ⟨fun c _ _ hab ↦ mul_le_mul_left (Subtype.coe_le_coe.mpr hab) c.val⟩
   let _ : LinearOrder Q := C₀'.normalQuotientLinearOrder
   have _ : MulLeftMono Q := C₀'.normalQuotientMulLeftMono
   have _ : MulRightMono Q := C₀'.normalQuotientMulRightMono
@@ -498,10 +503,10 @@ private lemma mul_mem_extensionPositiveCone_of_le {G D : Type*} [Group G] [Linea
       { toSubgroup := L'.toSubgroup.map C₁.toSubgroup.subtype
         ordConnected' := ⟨by
           rintro a ⟨a', ha', rfl⟩ b ⟨b', hb', rfl⟩ z hz
-          have hzC₁ : z ∈ C₁ := C₁.convex a'.2 b'.2 hz.1 hz.2
+          have hzC₁ : z ∈ C₁ := C₁.convex a'.property b'.property hz.1 hz.2
           refine ⟨⟨z, hzC₁⟩, ?_, rfl⟩
           exact L'.convex ha' hb' hz.1 hz.2⟩ }
-    have hLK_le_C₁ : LK ≤ C₁ := fun _ ⟨y, _, hy⟩ ↦ hy ▸ y.2
+    have hLK_le_C₁ : LK ≤ C₁ := fun _ ⟨y, _, hy⟩ ↦ hy ▸ y.property
     have hC₀_le_LK : C₀ ≤ LK := fun c hc ↦ by
       have hcC₁ : c ∈ C₁ := hC₀_lt_C₁.le hc
       refine ⟨⟨c, hcC₁⟩, (TauCeti.ConvexSubgroup.mem_comap (f := q)).mpr ?_, rfl⟩
@@ -518,7 +523,7 @@ private lemma mul_mem_extensionPositiveCone_of_le {G D : Type*} [Group G] [Linea
       rw [eq_top_iff]
       intro z _
       obtain ⟨c, rfl⟩ := QuotientGroup.mk'_surjective C₀'.toSubgroup z
-      obtain ⟨y, hyL', hyc⟩ := hC₁_le_LK c.2
+      obtain ⟨y, hyL', hyc⟩ := hC₁_le_LK c.property
       have hcL' : c ∈ L' := (Subtype.ext hyc) ▸ hyL'
       exact (TauCeti.ConvexSubgroup.mem_comap (f := q)).mp hcL'
     · left
@@ -526,7 +531,7 @@ private lemma mul_mem_extensionPositiveCone_of_le {G D : Type*} [Group G] [Linea
       rw [eq_bot_iff]
       intro z hzL
       obtain ⟨c, rfl⟩ := QuotientGroup.mk'_surjective C₀'.toSubgroup z
-      have hcLK : c.1 ∈ LK := ⟨c, (TauCeti.ConvexSubgroup.mem_comap (f := q)).mpr hzL, rfl⟩
+      have hcLK : c.val ∈ LK := ⟨c, (TauCeti.ConvexSubgroup.mem_comap (f := q)).mpr hzL, rfl⟩
       have hcC₀ : c ∈ C₀'.toSubgroup :=
         TauCeti.ConvexSubgroup.mem_toSubgroup.mpr
           (TauCeti.ConvexSubgroup.mem_comap.mpr (hLK_le_C₀ hcLK))
@@ -554,9 +559,9 @@ private lemma mul_mem_extensionPositiveCone_of_le {G D : Type*} [Group G] [Linea
       ((QuotientGroup.mk' C₀H).comp (K.subtype.comp C₁.toSubgroup.subtype)) fun c hc ↦ by
       rw [MonoidHom.mem_ker, MonoidHom.comp_apply, MonoidHom.comp_apply,
         QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff]
-      exact ⟨c.1, (TauCeti.ConvexSubgroup.mem_comap (f := inclC₁)).mp
+      exact ⟨c.val, (TauCeti.ConvexSubgroup.mem_comap (f := inclC₁)).mp
         (TauCeti.ConvexSubgroup.mem_toSubgroup.mp hc), rfl⟩
-  have hj_mk : ∀ u : C₁.toSubgroup, j (q u) = QuotientGroup.mk' C₀H u.1.1 := fun u ↦ by
+  have hj_mk : ∀ u : C₁.toSubgroup, j (q u) = QuotientGroup.mk' C₀H u.val.val := fun u ↦ by
     change QuotientGroup.lift C₀'.toSubgroup _ _ (QuotientGroup.mk u) = _
     rw [QuotientGroup.lift_mk]
     rfl
@@ -569,20 +574,20 @@ private lemma mul_mem_extensionPositiveCone_of_le {G D : Type*} [Group G] [Linea
       MonoidHom.comp_apply, MonoidHom.comp_apply, QuotientGroup.mk'_apply,
       QuotientGroup.eq_one_iff] at hz
     obtain ⟨d, hd, hde⟩ := hz
-    have hdc : d = c.1 := Subtype.ext hde
+    have hdc : d = c.val := Subtype.ext hde
     rw [Subgroup.mem_bot, QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff,
       TauCeti.ConvexSubgroup.mem_toSubgroup, TauCeti.ConvexSubgroup.mem_comap]
-    change c.1 ∈ C₀
+    change c.val ∈ C₀
     exact hdc ▸ hd
   have hj_cent : ∀ (w : H) (z : Q),
       j z = QuotientGroup.mk' C₀H w * j z * (QuotientGroup.mk' C₀H w)⁻¹ := by
     intro w z
     let conjMap : C₁.toSubgroup →* C₁.toSubgroup :=
-      { toFun := fun c ↦ ⟨conjSub K w c.1, hC₁_conj w c.2⟩
+      { toFun := fun c ↦ ⟨conjSub K w c.val, hC₁_conj w c.property⟩
         map_one' := Subtype.ext (conjSub_one K w)
         map_mul' := fun _ _ ↦ Subtype.ext (conjSub_mul K w _ _) }
     let conjInvMap : C₁.toSubgroup →* C₁.toSubgroup :=
-      { toFun := fun c ↦ ⟨conjSub K w⁻¹ c.1, hC₁_conj w⁻¹ c.2⟩
+      { toFun := fun c ↦ ⟨conjSub K w⁻¹ c.val, hC₁_conj w⁻¹ c.property⟩
         map_one' := Subtype.ext (conjSub_one K w⁻¹)
         map_mul' := fun _ _ ↦ Subtype.ext (conjSub_mul K w⁻¹ _ _) }
     let conjHom : Q →* Q :=
@@ -613,13 +618,13 @@ private lemma mul_mem_extensionPositiveCone_of_le {G D : Type*} [Group G] [Linea
           rw [QuotientGroup.mk'_apply, QuotientGroup.lift_mk, MonoidHom.comp_apply,
             QuotientGroup.mk'_apply, QuotientGroup.lift_mk, MonoidHom.comp_apply]
           apply congrArg (QuotientGroup.mk' C₀'.toSubgroup)
-          exact Subtype.ext (conjSub_self_inv K w c.1)
+          exact Subtype.ext (conjSub_self_inv K w c.val)
         right_inv := fun y ↦ by
           obtain ⟨c, rfl⟩ := QuotientGroup.mk'_surjective C₀'.toSubgroup y
           rw [QuotientGroup.mk'_apply, QuotientGroup.lift_mk, MonoidHom.comp_apply,
             QuotientGroup.mk'_apply, QuotientGroup.lift_mk, MonoidHom.comp_apply]
           apply congrArg (QuotientGroup.mk' C₀'.toSubgroup)
-          exact Subtype.ext (conjSub_inv_self K w c.1)
+          exact Subtype.ext (conjSub_inv_self K w c.val)
         map_mul' := fun a b ↦ map_mul conjHom a b
         map_le_map_iff' := by
           intro a b
@@ -627,68 +632,69 @@ private lemma mul_mem_extensionPositiveCone_of_le {G D : Type*} [Group G] [Linea
           obtain ⟨b', rfl⟩ := QuotientGroup.mk'_surjective C₀'.toSubgroup b
           change conjHom (q a') ≤ conjHom (q b') ↔ q a' ≤ q b'
           rw [hconjHom_mk a', hconjHom_mk b', hQ_le_iff, hQ_le_iff]
-          have heq_conj : conjSub K w (a'.1⁻¹ * b'.1) =
-              (conjSub K w a'.1)⁻¹ * conjSub K w b'.1 := by
+          have heq_conj : conjSub K w (a'.val⁻¹ * b'.val) =
+              (conjSub K w a'.val)⁻¹ * conjSub K w b'.val := by
             rw [conjSub_mul, conjSub_inv]
           constructor
           · rintro (hle | hmem)
             · left
-              change a'.1 ≤ b'.1
+              change a'.val ≤ b'.val
               by_contra hlt
-              have hlt' : b'.1 < a'.1 := not_le.mp (fun h ↦ hlt (Subtype.coe_le_coe.mp h))
-              have hba : 1 < b'.1⁻¹ * a'.1 := by
-                simpa only [inv_mul_cancel] using (mul_lt_mul_iff_left b'.1⁻¹).mpr hlt'
+              have hlt' : b'.val < a'.val := not_le.mp (fun h ↦ hlt (Subtype.coe_le_coe.mp h))
+              have hba : 1 < b'.val⁻¹ * a'.val := by
+                simpa only [inv_mul_cancel] using (mul_lt_mul_iff_left b'.val⁻¹).mpr hlt'
               have hconj_gt := conjSub_one_lt K w hba
               rw [conjSub_mul, conjSub_inv] at hconj_gt
-              have hgt : conjSub K w b'.1 < conjSub K w a'.1 := by
+              have hgt : conjSub K w b'.val < conjSub K w a'.val := by
                 simpa only [mul_inv_cancel_left, mul_one] using
-                  (mul_lt_mul_iff_left (conjSub K w b'.1)).mpr hconj_gt
+                  (mul_lt_mul_iff_left (conjSub K w b'.val)).mpr hconj_gt
               exact hgt.not_ge (Subtype.coe_le_coe.mp hle)
             · right
               rw [TauCeti.ConvexSubgroup.mem_comap (f := inclC₁)] at hmem ⊢
-              change (conjSub K w a'.1)⁻¹ * conjSub K w b'.1 ∈ C₀ at hmem
-              change a'.1⁻¹ * b'.1 ∈ C₀
+              change (conjSub K w a'.val)⁻¹ * conjSub K w b'.val ∈ C₀ at hmem
+              change a'.val⁻¹ * b'.val ∈ C₀
               rw [← heq_conj] at hmem
               simpa [conjSub_self_inv] using hC₀_conj w⁻¹ hmem
           · rintro (hle | hmem)
             · left
-              change conjSub K w a'.1 ≤ conjSub K w b'.1
-              have hba : 1 ≤ a'.1⁻¹ * b'.1 := by
+              change conjSub K w a'.val ≤ conjSub K w b'.val
+              have hba : 1 ≤ a'.val⁻¹ * b'.val := by
                 simpa only [inv_mul_cancel] using
-                  (mul_le_mul_iff_left a'.1⁻¹).mpr (Subtype.coe_le_coe.mp hle)
+                  (mul_le_mul_iff_left a'.val⁻¹).mpr (Subtype.coe_le_coe.mp hle)
               have hconj_ge := conjSub_one_le K w hba
               rw [heq_conj] at hconj_ge
               simpa only [mul_inv_cancel_left, mul_one] using
-                (mul_le_mul_iff_left (conjSub K w a'.1)).mpr hconj_ge
+                (mul_le_mul_iff_left (conjSub K w a'.val)).mpr hconj_ge
             · right
               rw [TauCeti.ConvexSubgroup.mem_comap (f := inclC₁)] at hmem ⊢
-              change (conjSub K w a'.1)⁻¹ * conjSub K w b'.1 ∈ C₀
-              change a'.1⁻¹ * b'.1 ∈ C₀ at hmem
+              change (conjSub K w a'.val)⁻¹ * conjSub K w b'.val ∈ C₀
+              change a'.val⁻¹ * b'.val ∈ C₀ at hmem
               rw [← heq_conj]
               exact hC₀_conj w hmem }
     have hconj_iter : ∀ (k : ℕ) (c : C₁.toSubgroup),
         (conjQ^[k]) (QuotientGroup.mk' C₀'.toSubgroup c) =
-          QuotientGroup.mk' C₀'.toSubgroup ⟨conjSub K (w ^ k) c.1, hC₁_conj (w ^ k) c.2⟩ := by
+          QuotientGroup.mk' C₀'.toSubgroup ⟨conjSub K (w ^ k) c.val, hC₁_conj
+              (w ^ k) c.property⟩ := by
       intro k
       induction k with
       | zero => intro c; simp [conjSub]
       | succ k ih =>
         intro c
         rw [Function.iterate_succ_apply', ih, pow_succ']
-        change conjHom (q ⟨conjSub K (w ^ k) c.1, _⟩) = _
+        change conjHom (q ⟨conjSub K (w ^ k) c.val, _⟩) = _
         rw [hconjHom_mk]
         apply congrArg (QuotientGroup.mk' C₀'.toSubgroup)
-        exact Subtype.ext (conjSub_comp K w (w ^ k) c.1).symm
+        exact Subtype.ext (conjSub_comp K w (w ^ k) c.val).symm
     obtain ⟨r, hr, hwr⟩ := exists_pow_mem_of_finite_quotient C₁H w
     obtain ⟨v, hv, hvw⟩ := hwr
     have hiter_id : ∀ y : Q, (conjQ^[r]) y = y := fun y ↦ by
       obtain ⟨c, rfl⟩ := QuotientGroup.mk'_surjective C₀'.toSubgroup y
       rw [hconj_iter r c]
-      have hv_eq : (⟨conjSub K (w ^ r) c.1, hC₁_conj (w ^ r) c.2⟩ : C₁.toSubgroup) =
+      have hv_eq : (⟨conjSub K (w ^ r) c.val, hC₁_conj (w ^ r) c.property⟩ : C₁.toSubgroup) =
           ⟨v, hv⟩ * c * (⟨v, hv⟩ : C₁.toSubgroup)⁻¹ :=
         Subtype.ext (Subtype.ext <| by
-          change (w ^ r) * c.1.1 * (w ^ r)⁻¹ = v.1 * c.1.1 * (v.1)⁻¹
-          exact (congrArg (fun t ↦ t * c.1.1 * t⁻¹) hvw).symm)
+          change (w ^ r) * c.val.val * (w ^ r)⁻¹ = v.val * c.val.val * (v.val)⁻¹
+          exact (congrArg (fun t ↦ t * c.val.val * t⁻¹) hvw).symm)
       rw [hv_eq, map_mul, map_mul, map_inv, hQ_comm (QuotientGroup.mk' C₀'.toSubgroup ⟨v, hv⟩),
         mul_inv_cancel_right]
     have hq_fix : conjQ z = z := by
@@ -739,10 +745,10 @@ private lemma mul_mem_extensionPositiveCone_of_le {G D : Type*} [Group G] [Linea
   let qu₁ : Q := q ⟨u₁, hu₁_C₁⟩
   let qu₂ : Q := q ⟨u₂, TauCeti.ConvexSubgroup.subset_closure _ rfl⟩
   have hxn_eq : xbar ^ n = (π.comp j) qu₁ := by
-    change π (QuotientGroup.mk' C₀H x ^ n) = π (QuotientGroup.mk' C₀H u₁.1)
+    change π (QuotientGroup.mk' C₀H x ^ n) = π (QuotientGroup.mk' C₀H u₁.val)
     rw [← map_pow, hx_eq]
   have hym_eq : ybar ^ m = (π.comp j) qu₂ := by
-    change π (QuotientGroup.mk' C₀H y ^ m) = π (QuotientGroup.mk' C₀H u₂.1)
+    change π (QuotientGroup.mk' C₀H y ^ m) = π (QuotientGroup.mk' C₀H u₂.val)
     rw [← map_pow, hy_eq]
   have hcomm_xy : Commute xbar ybar := by
     have hcomm_y_xn : Commute ybar (xbar ^ n) := by
@@ -756,12 +762,12 @@ private lemma mul_mem_extensionPositiveCone_of_le {G D : Type*} [Group G] [Linea
     exact (Group.commute_of_commute_pow_of_isLocallyNilpotent hn hcomm_y_xn).symm
   obtain ⟨k, hk, hxy_mem⟩ := exists_pow_mem_of_finite_quotient C₁H (x * y)
   obtain ⟨vxy, hvxyC₁, hvxy_eq⟩ := hxy_mem
-  have hvxy_eq' : vxy.1 = (x * y) ^ k := hvxy_eq
+  have hvxy_eq' : vxy.val = (x * y) ^ k := hvxy_eq
   let qz : Q := q ⟨vxy, hvxyC₁⟩
   have hq_pow : qz ^ (n * m) = qu₁ ^ (m * k) * qu₂ ^ (n * k) := hπj_inj <| by
     rw [map_pow, map_mul, map_pow, map_pow, ← hxn_eq, ← hym_eq]
     have hqz : (π.comp j) qz = (xbar * ybar) ^ k := by
-      change π (QuotientGroup.mk' C₀H vxy.1) = (π (QuotientGroup.mk' C₀H (x * y))) ^ k
+      change π (QuotientGroup.mk' C₀H vxy.val) = (π (QuotientGroup.mk' C₀H (x * y))) ^ k
       rw [hvxy_eq', map_pow, map_pow]
     rw [hqz, ← pow_mul, ← pow_mul, ← pow_mul, hcomm_xy.mul_pow]
     congr 2 <;> ring
@@ -782,7 +788,7 @@ private lemma mul_mem_extensionPositiveCone_of_le {G D : Type*} [Group G] [Linea
   rw [← hq_pow] at hrhs_gt
   have hqz_gt : 1 < qz := by
     by_contra hle
-    exact hrhs_gt.not_ge (pow_le_one' (not_lt.mp hle) (n * m))
+    exact hrhs_gt.not_ge (pow_le_one (not_lt.mp hle) (n * m))
   have hvxy_gt : 1 < vxy := by
     by_contra hle
     have hqz_le : qz ≤ 1 := (map_one q) ▸ q.monotone' (not_lt.mp hle)
@@ -847,9 +853,9 @@ private lemma mul_mem_extensionPositiveCone {G D : Type*} [Group G] [LinearOrder
     have hyx := mul_mem_extensionPositiveCone_of_le K (conePullbackMap_spec hι hK_le)
       hφ_iff y x (m * t₂) (n * t₁) (Nat.mul_pos hm ht₂) (Nat.mul_pos hn ht₁) u₂ u₁ hu₂ hu₁
       (pow_mul y m t₂) (pow_mul x n t₁) hgen_yx hle
-    have heq : x.1 * y.1 = x.1 * (y.1 * x.1) * (x.1)⁻¹ := by group
+    have heq : x.val * y.val = x.val * (y.val * x.val) * (x.val)⁻¹ := by group
     rw [heq]
-    exact conj_mem_extensionPositiveCone hι hiso x.1 hyx
+    exact conj_mem_extensionPositiveCone hι hiso x.val hyx
 
 end ConeClosure
 

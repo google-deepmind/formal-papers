@@ -45,6 +45,11 @@ infinite-cube contractibility theorem.
   `PaperLib.Topology.OrderedConfigurationSpace.instContractibleSpaceNatOpenUnitInterval`: binary
   Gauss sphere equivalence, non-contractibility, path-connectedness, and infinite-cube
   contractibility.
+
+## References
+
+* Florian Frick, Michael Harrison, *On inscribed trapezoids and affinely 3-regular maps*,
+  arXiv:2109.05985 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -295,7 +300,7 @@ instance instNontrivialOpenUnitInterval : Nontrivial OpenUnitInterval :=
     fun h ↦ by have := congrArg Subtype.val h; norm_num at this⟩
 
 private lemma one_sub_sq_two_mul_sub_one_pos (t : OpenUnitInterval) :
-    0 < 1 - (2 * (t : ℝ) - 1) ^ 2 := by nlinarith [t.2.1, t.2.2]
+    0 < 1 - (2 * (t : ℝ) - 1) ^ 2 := by nlinarith [t.property.1, t.property.2]
 
 private lemma radialInv_mem_Ioo (y : ℝ) :
     (1 + y / Real.sqrt (1 + y ^ 2)) / 2 ∈ Set.Ioo (0 : ℝ) 1 := by
@@ -329,7 +334,7 @@ noncomputable def openUnitIntervalHomeomorphReal : OpenUnitInterval ≃ₜ ℝ w
       Real.sqrt_inv, div_inv_eq_mul, div_mul_cancel₀ _ (Real.sqrt_pos.mpr hy).ne']
   continuous_toFun := by
     have hu : Continuous (fun t : OpenUnitInterval ↦ 2 * (t : ℝ) - 1) :=
-      (continuous_const.mul continuous_subtype_val).sub continuous_const
+      (continuous_const.mul continuous_subtypeVal).sub continuous_const
     exact hu.div (Continuous.sqrt (continuous_const.sub (hu.pow 2))) fun t ↦
       (Real.sqrt_pos.mpr (one_sub_sq_two_mul_sub_one_pos t)).ne'
   continuous_invFun := Continuous.subtype_mk ((continuous_const.add (continuous_id.div
@@ -580,16 +585,19 @@ noncomputable def retractToStdOrderConfig {I : Type} [Finite I] (L : LinearOrder
 
 private lemma chamber_line_lt {I : Type} [Finite I] (L : LinearOrder I)
     (tp : unitInterval × orderChamber L) {i j : I} (hij : L.lt i j) :
-    (1 - (tp.1 : ℝ)) * (tp.2.1 i : ℝ) + (tp.1 : ℝ) * (stdOrderConfig L i : ℝ) <
-      (1 - (tp.1 : ℝ)) * (tp.2.1 j : ℝ) + (tp.1 : ℝ) * (stdOrderConfig L j : ℝ) :=
-  convex_line_strict_lt ((mem_orderChamber_iff_forall_lt L tp.2.1).mp tp.2.2 i j hij)
-    ((mem_orderChamber_iff_forall_lt L _).mp (stdOrderConfig_mem_orderChamber L) i j hij) tp.1.2
+    (1 - (tp.1 : ℝ)) * (tp.2.val i : ℝ) + (tp.1 : ℝ) * (stdOrderConfig L i : ℝ) <
+      (1 - (tp.1 : ℝ)) * (tp.2.val j : ℝ) + (tp.1 : ℝ) * (stdOrderConfig L j : ℝ) :=
+  convex_line_strict_lt ((mem_orderChamber_iff_forall_lt L tp.2.val).mp tp.2.property i j hij)
+    ((mem_orderChamber_iff_forall_lt L _).mp
+      (stdOrderConfig_mem_orderChamber L) i j hij) tp.1.property
 
 /-- Straight-line convex homotopy in `orderChamber L` from `id` to `retractToStdOrderConfig L`. -/
 noncomputable def retractToStdOrderConfigHomotopy {I : Type} [Finite I] (L : LinearOrder I) :
     Homotopy (ContinuousMap.id (orderChamber L)) (retractToStdOrderConfig L) where
-  toFun tp := ⟨⟨fun i ↦ ⟨(1 - (tp.1 : ℝ)) * (tp.2.1 i : ℝ) + (tp.1 : ℝ) * (stdOrderConfig L i : ℝ),
-      convex_line_mem_Ioo (tp.2.1 i).2 (stdOrderConfig L i).2 tp.1.2⟩, fun i j hij ↦ by
+  toFun tp := ⟨⟨fun i ↦ ⟨(1 - (tp.1 : ℝ)) * (tp.2.val i : ℝ) +
+    (tp.1 : ℝ) * (stdOrderConfig L i : ℝ),
+      convex_line_mem_Ioo (tp.2.val i).property (stdOrderConfig L i).property tp.1.property⟩,
+        fun i j hij ↦ by
     let _ := L
     rcases lt_trichotomy i j with hlt | rfl | hgt
     · exact absurd (congrArg Subtype.val hij) (chamber_line_lt L tp hlt).ne
@@ -597,10 +605,10 @@ noncomputable def retractToStdOrderConfigHomotopy {I : Type} [Finite I] (L : Lin
     · exact absurd (congrArg Subtype.val hij).symm (chamber_line_lt L tp hgt).ne⟩,
     (mem_orderChamber_iff_forall_lt L _).mpr fun _ _ hij ↦ chamber_line_lt L tp hij⟩
   continuous_toFun := Continuous.subtype_mk (continuous_iff.mpr fun i ↦ Continuous.subtype_mk
-    (((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).mul
-      (continuous_subtype_val.comp ((continuous_eval i).comp
-        (continuous_subtype_val.comp continuous_snd)))).add
-      ((continuous_subtype_val.comp continuous_fst).mul continuous_const)) _) _
+    (((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).mul
+      (continuous_subtypeVal.comp ((continuous_eval i).comp
+        (continuous_subtypeVal.comp continuous_snd)))).add
+      ((continuous_subtypeVal.comp continuous_fst).mul continuous_const)) _) _
   map_zero_left p := Subtype.ext <| ext fun i ↦ Subtype.ext (by dsimp only; simp)
   map_one_left p := Subtype.ext <| ext fun i ↦ Subtype.ext (by dsimp only; simp)
 
@@ -623,7 +631,7 @@ noncomputable def configOpenUnitIntervalZerothHomotopyEquiv {I : Type} [Finite I
     obtain ⟨γ⟩ := PathConnectedSpace.joined
       (⟨stdOrderConfig (configLinearOrder p), stdOrderConfig_mem_orderChamber _⟩ :
         orderChamber (configLinearOrder p)) ⟨p, rfl⟩
-    exact ZerothHomotopy.sound (γ.map continuous_subtype_val)
+    exact ZerothHomotopy.sound (γ.map continuous_subtypeVal)
   right_inv := configLinearOrder_stdOrderConfig
 
 /-- Forward evaluation of `configOpenUnitIntervalZerothHomotopyEquiv` on a component class. -/
@@ -678,7 +686,7 @@ noncomputable def binaryGaussSection :
   toFun u := ⟨fun i ↦ if i = 0 then -((2 : ℝ)⁻¹ • (u : E)) else (2 : ℝ)⁻¹ • (u : E), by
     intro i j hij
     have hne := antipodal_ne (u := (u : E))
-      (norm_ne_zero_iff.mp (by rw [mem_sphere_zero_iff_norm.mp u.2]; norm_num))
+      (norm_ne_zero_iff.mp (by rw [mem_sphere_zero_iff_norm.mp u.property]; norm_num))
     fin_cases i <;> fin_cases j
     · rfl
     · exact False.elim (hne (by simpa using hij))
@@ -686,8 +694,8 @@ noncomputable def binaryGaussSection :
     · rfl⟩
   continuous_toFun := continuous_iff.mpr fun i ↦ by
     fin_cases i
-    · exact (continuous_const.smul continuous_subtype_val).neg
-    · exact continuous_const.smul continuous_subtype_val
+    · exact (continuous_const.smul continuous_subtypeVal).neg
+    · exact continuous_const.smul continuous_subtypeVal
 
 /-- First coordinate of the antipodal section `binaryGaussSection u`. -/
 @[simp, grind =] lemma binaryGaussSection_apply_zero (u : Metric.sphere (0 : E) 1) :
@@ -704,7 +712,7 @@ noncomputable def binaryGaussSection :
   change NormedSpace.normalize ((2 : ℝ)⁻¹ • (u : E) - -((2 : ℝ)⁻¹ • (u : E))) = (u : E)
   rw [show (2 : ℝ)⁻¹ • (u : E) - -((2 : ℝ)⁻¹ • (u : E)) = (u : E) by
     rw [sub_neg_eq_add, ← add_smul]; norm_num]
-  exact NormedSpace.normalize_eq_self_of_norm_eq_one (mem_sphere_zero_iff_norm.mp u.2)
+  exact NormedSpace.normalize_eq_self_of_norm_eq_one (mem_sphere_zero_iff_norm.mp u.property)
 
 /-- Swapping the two points of a binary configuration negates its Gauss direction on `S(E)`. -/
 theorem binaryGaussMap_swap (p : OrderedConfigurationSpace E (Fin 2)) :
@@ -740,8 +748,8 @@ noncomputable def binaryConfigHomotopyEquivSphere :
       have hpos : 0 < (1 - s) * ‖tp.2 1 - tp.2 0‖ + s := by
         by_cases h0 : s = 0
         · rw [h0]; simpa using hn
-        · linarith [mul_nonneg (show 0 ≤ 1 - s by dsimp [s]; linarith [tp.1.2.1]) hn.le,
-            lt_of_le_of_ne (sub_nonneg.mpr tp.1.2.2) (Ne.symm h0)]
+        · linarith [mul_nonneg (show 0 ≤ 1 - s by dsimp [s]; linarith [tp.1.property.1]) hn.le,
+            lt_of_le_of_ne (sub_nonneg.mpr tp.1.property.2) (Ne.symm h0)]
       have hne01 : (s • binaryGaussSection (binaryGaussMap tp.2) 1 + (tp.1 : ℝ) • tp.2 1) -
           (s • binaryGaussSection (binaryGaussMap tp.2) 0 + (tp.1 : ℝ) • tp.2 0) ≠ 0 := by
         rw [show (tp.1 : ℝ) = 1 - s by dsimp [s]; ring, add_comm (s • _), add_comm (s • _),
@@ -756,7 +764,7 @@ noncomputable def binaryConfigHomotopyEquivSphere :
       · rfl⟩
     continuous_toFun := continuous_iff.mpr fun i ↦ by
       have hc_t : Continuous (fun tp : unitInterval × OrderedConfigurationSpace E (Fin 2) ↦
-          (tp.1 : ℝ)) := continuous_subtype_val.comp continuous_fst
+          (tp.1 : ℝ)) := continuous_subtypeVal.comp continuous_fst
       exact ((continuous_const.sub hc_t).smul
         ((continuous_eval i).comp (binaryGaussSection.continuous.comp
           (binaryGaussMap.continuous.comp continuous_snd)))).add
@@ -905,9 +913,10 @@ private noncomputable def shiftRightConfigHomotopy {I : Type*} :
       (shiftRightConfigMap (I := I)) where
   toFun tp := ⟨fun i n ↦ match n with
     | 0 => ⟨(1 - (tp.1 : ℝ)) * (tp.2 i 0 : ℝ) + (tp.1 : ℝ) * ((default : OpenUnitInterval) : ℝ),
-        convex_line_mem_Ioo (tp.2 i 0).2 (default : OpenUnitInterval).2 tp.1.2⟩
+        convex_line_mem_Ioo (tp.2 i 0).property (default : OpenUnitInterval).property tp.1.property⟩
     | m + 1 => ⟨(1 - (tp.1 : ℝ)) * (tp.2 i (m + 1) : ℝ) + (tp.1 : ℝ) * (tp.2 i m : ℝ),
-        convex_line_mem_Ioo (tp.2 i (m + 1)).2 (tp.2 i m).2 tp.1.2⟩, fun i j hij ↦ by
+        convex_line_mem_Ioo (tp.2 i (m +
+          1)).property (tp.2 i m).property tp.1.property⟩, fun i j hij ↦ by
     by_cases ht1 : (tp.1 : ℝ) = 1
     · refine tp.2.injective (funext fun m ↦ Subtype.ext ?_)
       have hm := congrArg Subtype.val (congrFun hij (m + 1))
@@ -925,11 +934,11 @@ private noncomputable def shiftRightConfigHomotopy {I : Type*} :
   continuous_toFun := continuous_iff.mpr fun i ↦ continuous_pi fun (n : ℕ) ↦ by
     have hc_t : Continuous
         (fun tp : unitInterval × OrderedConfigurationSpace (ℕ → OpenUnitInterval) I ↦ (tp.1 : ℝ)) :=
-      continuous_subtype_val.comp continuous_fst
+      continuous_subtypeVal.comp continuous_fst
     have hc_c : ∀ k : ℕ, Continuous
         (fun tp : unitInterval × OrderedConfigurationSpace (ℕ → OpenUnitInterval) I ↦
           (tp.2 i k : ℝ)) := fun k ↦
-      continuous_subtype_val.comp
+      continuous_subtypeVal.comp
         ((continuous_apply k).comp ((continuous_eval i).comp continuous_snd))
     rcases n with _ | m
     · exact Continuous.subtype_mk
@@ -957,8 +966,8 @@ private noncomputable def shiftRightToStdFinHomotopy (m : ℕ) :
       (ContinuousMap.const _ (stdInfiniteCubeFinConfig m)) where
   toFun tp := ⟨fun i n ↦ ⟨(1 - (tp.1 : ℝ)) * (shiftRightConfigMap tp.2 i n : ℝ) +
       (tp.1 : ℝ) * (stdInfiniteCubeFinConfig m i n : ℝ),
-      convex_line_mem_Ioo (shiftRightConfigMap tp.2 i n).2
-        (stdInfiniteCubeFinConfig m i n).2 tp.1.2⟩, fun i j hij ↦ by
+      convex_line_mem_Ioo (shiftRightConfigMap tp.2 i n).property
+        (stdInfiniteCubeFinConfig m i n).property tp.1.property⟩, fun i j hij ↦ by
     by_cases ht0 : (tp.1 : ℝ) = 0
     · refine tp.2.injective (funext fun r ↦ Subtype.ext ?_)
       have hr := congrArg Subtype.val (congrFun hij (r + 1))
@@ -972,10 +981,10 @@ private noncomputable def shiftRightToStdFinHomotopy (m : ℕ) :
       have hden : ((m : ℝ) + 1) ≠ 0 := by positivity
       exact Fin.ext (by exact_mod_cast add_right_cancel ((div_left_inj₀ hden).mp hdiv))⟩
   continuous_toFun := continuous_iff.mpr fun i ↦ continuous_pi fun n ↦ Continuous.subtype_mk
-    (((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).mul
-      (continuous_subtype_val.comp ((continuous_apply n).comp ((continuous_eval i).comp
+    (((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).mul
+      (continuous_subtypeVal.comp ((continuous_apply n).comp ((continuous_eval i).comp
         (shiftRightConfigMap.continuous.comp continuous_snd))))).add
-      ((continuous_subtype_val.comp continuous_fst).mul continuous_const)) _
+      ((continuous_subtypeVal.comp continuous_fst).mul continuous_const)) _
   map_zero_left p := ext fun i ↦ funext fun n ↦ Subtype.ext (by dsimp only; simp)
   map_one_left p := ext fun i ↦ funext fun n ↦ Subtype.ext (by dsimp only; simp)
 

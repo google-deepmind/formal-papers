@@ -56,6 +56,11 @@ This module builds general commutative-semiring ideal theory on top of `Ideal.Is
   `RingEquiv.isZMaximal_map_iff`, `RingEquiv.isZSemiprime_map_iff`, `RingEquiv.isZPrime_map_iff`,
   `RingEquiv.isStronglyIrreducible_map_iff`, `RingEquiv.isZStronglyIrreducible_map_iff`,
   `RingEquiv.map_zRadical`, `RingEquiv.isZRadical_map_iff`.
+
+## References
+
+* Ahmed Maatallah, Amartya Goswami, *Further remarks on $z$-ideals of semirings*,
+  arXiv:2505.06360 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

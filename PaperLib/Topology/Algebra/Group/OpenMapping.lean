@@ -93,6 +93,11 @@ together with Bourbaki strictness / closed-range consequences and sharpness witn
   `AddMonoidHom.exists_separable_metrizable_not_isOpenMap_target`,
   `AddSubgroup.not_isClosed_range_kroneckerWindingHom`: positive witness and sharpness
   counterexamples.
+
+## References
+
+* Dinamérico P. Pombo Jr., *On exact diagrams and strict morphisms*, arXiv:2506.16585 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -203,9 +208,9 @@ theorem _root_.Set.isGδ_of_isCompletelyMetrizableSpace
         exact hdistS.trans hnε
     obtain ⟨z, hz⟩ := cauchySeq_tendsto_of_complete hx_cauchy
     have hzX : Tendsto (fun n ↦ (x n : X)) atTop (𝓝 (z : X)) :=
-      continuous_subtype_val.continuousAt.tendsto.comp hz
+      continuous_subtypeVal.continuousAt.tendsto.comp hz
     have hyz : y = (z : X) := tendsto_nhds_unique hx_tendsto hzX
-    exact hyz ▸ z.2
+    exact hyz ▸ z.property
 
 /-- **Mazurkiewicz–Sierpiński $G_\delta$ Theorem (inducing-map form)**: if `Y` is completely
 metrizable, `X` is metrizable, and `f : Y → X` is topology-inducing, then `Set.range f` is a
@@ -248,7 +253,7 @@ theorem isClosed_of_isCompletelyMetrizableSpace
   have hk_tc : k ∈ H.topologicalClosure := by rwa [← H.topologicalClosure_coe] at hk
   let W : ℕ → Set H := fun n ↦ (fun x : H ↦ k⁻¹ * (x : G)) ⁻¹' U n
   have hW_open : ∀ n, IsOpen (W n) := fun n ↦
-    (hU_open n).preimage (continuous_const.mul continuous_subtype_val)
+    (hU_open n).preimage (continuous_const.mul continuous_subtypeVal)
   have hW_dense : ∀ n, Dense (W n) := by
     intro n
     rw [dense_iff_inter_open]
@@ -259,7 +264,7 @@ theorem isClosed_of_isCompletelyMetrizableSpace
     have hk_x₀ : k⁻¹ * (x₀ : G) ∈ _root_.closure (H : Set G) := by
       rw [← H.topologicalClosure_coe]
       exact H.topologicalClosure.mul_mem (H.topologicalClosure.inv_mem hk_tc)
-        (H.le_topologicalClosure x₀.2)
+        (H.le_topologicalClosure x₀.property)
     have hV₁_open : IsOpen ((fun g : G ↦ k * g) ⁻¹' V) :=
       hV_open.preimage (continuous_const.mul continuous_id)
     have hx₀_V₁ : k⁻¹ * (x₀ : G) ∈ (fun g : G ↦ k * g) ⁻¹' V := by
@@ -286,7 +291,7 @@ theorem isClosed_of_isCompletelyMetrizableSpace
     exact fun n ↦ mem_iInter.mp hx n
   have hk_eq : k = (x : G) * (k⁻¹ * (x : G))⁻¹ := by group
   rw [hk_eq]
-  exact H.mul_mem x.2 (H.inv_mem hkx_mem)
+  exact H.mul_mem x.property (H.inv_mem hkx_mem)
 
 end Subgroup
 
@@ -513,10 +518,10 @@ theorem isOpenMap_of_separable_of_baire
         (fun z : H ↦ h⁻¹ * z) ⁻¹' interior (closure (f '' B))).Nonempty
   have hstep : ∀ (n : ℕ) (p : { q : Set G × Set G // Good q.1 q.2 }),
       ∃ p' : { q : Set G × Set G // Good q.1 q.2 },
-        closure p'.1.1 ⊆ p.1.1 ∧
-        (∀ u ∈ p'.1.1, ∀ v ∈ p'.1.1, dist u v < (1 / 2 : ℝ) ^ (n + 1)) ∧
-        closure p'.1.2 ⊆ p.1.2 ∧
-        (∀ u ∈ p'.1.2, ∀ v ∈ p'.1.2, dist u v < (1 / 2 : ℝ) ^ (n + 1)) := by
+        closure p'.val.1 ⊆ p.val.1 ∧
+        (∀ u ∈ p'.val.1, ∀ v ∈ p'.val.1, dist u v < (1 / 2 : ℝ) ^ (n + 1)) ∧
+        closure p'.val.2 ⊆ p.val.2 ∧
+        (∀ u ∈ p'.val.2, ∀ v ∈ p'.val.2, dist u v < (1 / 2 : ℝ) ^ (n + 1)) := by
     rintro n ⟨⟨A, B⟩, hA_open, hB_open, z₀, hz₀A, hz₀B⟩
     have hI_open : IsOpen (interior (closure (f '' A)) ∩
         (fun z : H ↦ h⁻¹ * z) ⁻¹' interior (closure (f '' B))) :=
@@ -549,15 +554,15 @@ theorem isOpenMap_of_separable_of_baire
   let seq : ℕ → { q : Set G × Set G // Good q.1 q.2 } :=
     Nat.rec ⟨(V₀, V₀), hGood₀⟩ fun n p ↦ (hstep n p).choose
   have hseq_spec : ∀ n,
-      closure (seq (n + 1)).1.1 ⊆ (seq n).1.1 ∧
-      (∀ u ∈ (seq (n + 1)).1.1, ∀ v ∈ (seq (n + 1)).1.1, dist u v < (1 / 2 : ℝ) ^ (n + 1)) ∧
-      closure (seq (n + 1)).1.2 ⊆ (seq n).1.2 ∧
-      (∀ u ∈ (seq (n + 1)).1.2, ∀ v ∈ (seq (n + 1)).1.2, dist u v < (1 / 2 : ℝ) ^ (n + 1)) :=
+      closure (seq (n + 1)).val.1 ⊆ (seq n).val.1 ∧
+      (∀ u ∈ (seq (n + 1)).val.1, ∀ v ∈ (seq (n + 1)).val.1, dist u v < (1 / 2 : ℝ) ^ (n + 1)) ∧
+      closure (seq (n + 1)).val.2 ⊆ (seq n).val.2 ∧
+      (∀ u ∈ (seq (n + 1)).val.2, ∀ v ∈ (seq (n + 1)).val.2, dist u v < (1 / 2 : ℝ) ^ (n + 1)) :=
     fun n ↦ (hstep n (seq n)).choose_spec
-  let A : ℕ → Set G := fun n ↦ (seq n).1.1
-  let B : ℕ → Set G := fun n ↦ (seq n).1.2
+  let A : ℕ → Set G := fun n ↦ (seq n).val.1
+  let B : ℕ → Set G := fun n ↦ (seq n).val.2
   have hw_ex : ∀ n, ∃ w : H, w ∈ interior (closure (f '' A n)) ∧
-      h⁻¹ * w ∈ interior (closure (f '' B n)) := fun n ↦ (seq n).2.2.2
+      h⁻¹ * w ∈ interior (closure (f '' B n)) := fun n ↦ (seq n).property.2.2
   choose w hwA hwB using hw_ex
   have hA_ne : ∀ n, (A n).Nonempty := fun n ↦ by
     by_contra h_empty

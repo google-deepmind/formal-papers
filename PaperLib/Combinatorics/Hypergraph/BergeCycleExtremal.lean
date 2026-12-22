@@ -30,7 +30,13 @@ division form `card_edges_le_div_mul_choose_of_isBergeFree_cycleGraph`), and wit
 ## Source correspondence
 
 * `subsec:hg_berge_cycle_extremal`, `lem:hg_konig_hall_hypergraph_reduction`,
-  `thm:hg_furedi_kostochka_luo`, `rem:hg_fkl_fin5_sharpness`. -/
+  `thm:hg_furedi_kostochka_luo`, `rem:hg_fkl_fin5_sharpness`.
+
+## References
+
+* Lihua Feng, Lu Lu, Tingzeng Wu, *Spectral extremal hypergraphs without long Berge cycles*,
+  arXiv:2609.25030 (2026) (source licensed under CC0 1.0).
+-/
 
 public section
 
@@ -264,21 +270,20 @@ theorem exists_subgraphs_isLongCycleFree_card_edges_le {r k : ℕ} (hr : 1 ≤ r
     have hℓ3 : 3 ≤ ℓ := by have := hc.three_le_length; omega
     have hne0 : NeZero ℓ := ⟨by omega⟩
     let _ : NeZero ℓ := hne0
-    have hinj_v : Function.Injective (fun i : Fin ℓ ↦ c.getVert i.1) := fun i j hEq ↦
-      Fin.ext (hc.getVert_injOn' (show i.1 ≤ c.length - 1 by omega)
-        (show j.1 ≤ c.length - 1 by omega) hEq)
-    let v : Fin ℓ ↪ V := ⟨fun i ↦ c.getVert i.1, hinj_v⟩
+    have hinj_v : Function.Injective (fun i : Fin ℓ ↦ c.getVert i.val) := fun i j hEq ↦
+      Fin.ext (hc.getVert_injOn' i.isLt j.isLt hEq)
+    let v : Fin ℓ ↪ V := ⟨fun i ↦ c.getVert i.val, hinj_v⟩
     have hedge_adj : ∀ i : Fin ℓ, G₀.Adj (v i) (v (i + 1)) := fun i ↦ by
-      have hi_lt : i.1 < c.length := i.isLt
-      change G₀.Adj (c.getVert i.1) (c.getVert (i + 1 : Fin ℓ).1)
-      by_cases hlast : i.1 + 1 = ℓ
-      · have h1 : (i + 1 : Fin ℓ).1 = 0 := by
+      have hi_lt : i.val < c.length := i.isLt
+      change G₀.Adj (c.getVert i.val) (c.getVert (i + 1 : Fin ℓ).val)
+      by_cases hlast : i.val + 1 = ℓ
+      · have h1 : (i + 1 : Fin ℓ).val = 0 := by
           rw [Fin.val_add, Fin.val_one', Nat.mod_eq_of_lt (by omega : 1 < ℓ), hlast, Nat.mod_self]
         have hadj := c.adj_getVert_succ hi_lt
-        rw [show i.1 + 1 = c.length by exact hlast, SimpleGraph.Walk.getVert_length] at hadj
+        rw [show i.val + 1 = c.length by exact hlast, SimpleGraph.Walk.getVert_length] at hadj
         rw [h1, SimpleGraph.Walk.getVert_zero]; exact hadj
-      · have hlt1 : i.1 + 1 < ℓ := by omega
-        have h1 : (i + 1 : Fin ℓ).1 = i.1 + 1 := Fin.val_add_one_of_lt' hlt1
+      · have hlt1 : i.val + 1 < ℓ := by omega
+        have h1 : (i + 1 : Fin ℓ).val = i.val + 1 := Fin.val_add_one_of_lt' hlt1
         rw [h1]; exact c.adj_getVert_succ hi_lt
     have hedge_mem : ∀ i : Fin ℓ, s(v i, v (i + 1)) ∈ P₀ := fun i ↦ (hedge_adj i).2
     have hex_e : ∀ i : Fin ℓ, ∃ e : Finset V, (e, s(v i, v (i + 1))) ∈ M := fun i ↦ by

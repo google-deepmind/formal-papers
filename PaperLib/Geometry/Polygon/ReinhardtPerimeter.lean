@@ -37,6 +37,12 @@ exact sharpness on regular odd `n`-gons alongside strict inequality on regular e
   `Polygon.reinhardt_sharpness_regular_three`, `Polygon.reinhardt_sharpness_regular_five`,
   `Polygon.reinhardt_strict_lt_regular_four`: exact sharpness for odd regular `n`-gons (`n = 3`,
   `n = 5`, and general odd `n ≥ 3`) and strict suboptimality for the unit square (`n = 4`).
+
+## References
+
+* Stijn Cambie, Arne Decadt, Yanni Dong, Tao Hu, Quanyu Tang, *On the maximum product of
+  distances of diameter $2$ point sets*, arXiv:2603.07088 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

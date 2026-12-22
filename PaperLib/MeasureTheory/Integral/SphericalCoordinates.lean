@@ -38,6 +38,11 @@ the radial Beta integral $\int_0^\infty \rho^{\alpha - 1} (1 - c \rho^\gamma)_+^
   `MeasureTheory.integral_rpow_mul_one_sub_rpow_posPart`,
   `MeasureTheory.lintegral_rpow_mul_one_sub_rpow_posPart`: one-dimensional radial Beta integral
   formulas in interval, Bochner, and `ENNReal` forms.
+
+## References
+
+* Konstantin Yu. Osipenko, *Recovery of differential operators from a noisy Fourier transform*,
+  arXiv:2404.03917 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -58,28 +63,28 @@ For $d \ge 2$, the first $d - 2$ polar angles lie in $[0, \pi]$ and the final az
 in $[0, 2\pi]$. -/
 @[expose] def sphericalBox (d : ℕ) : Set (Fin (d - 1) → ℝ) :=
   {ω | ∀ k : Fin (d - 1),
-    if k.1 + 1 < d - 1 then ω k ∈ Set.Icc 0 Real.pi else ω k ∈ Set.Icc 0 (2 * Real.pi)}
+    if k.val + 1 < d - 1 then ω k ∈ Set.Icc 0 Real.pi else ω k ∈ Set.Icc 0 (2 * Real.pi)}
 
 theorem sphericalBox_def (d : ℕ) :
     sphericalBox d =
       {ω | ∀ k : Fin (d - 1),
-        if k.1 + 1 < d - 1 then ω k ∈ Set.Icc 0 Real.pi else ω k ∈ Set.Icc 0 (2 * Real.pi)} :=
+        if k.val + 1 < d - 1 then ω k ∈ Set.Icc 0 Real.pi else ω k ∈ Set.Icc 0 (2 * Real.pi)} :=
   rfl
 
 @[simp]
 theorem mem_sphericalBox {d : ℕ} {ω : Fin (d - 1) → ℝ} :
     ω ∈ sphericalBox d ↔
       ∀ k : Fin (d - 1),
-        if k.1 + 1 < d - 1 then ω k ∈ Set.Icc 0 Real.pi else ω k ∈ Set.Icc 0 (2 * Real.pi) :=
+        if k.val + 1 < d - 1 then ω k ∈ Set.Icc 0 Real.pi else ω k ∈ Set.Icc 0 (2 * Real.pi) :=
   Iff.rfl
 
 theorem measurableSet_sphericalBox (d : ℕ) : MeasurableSet (sphericalBox d) := by
   have heq : sphericalBox d = ⋂ k : Fin (d - 1),
       {ω : Fin (d - 1) → ℝ |
-        if k.1 + 1 < d - 1 then ω k ∈ Set.Icc 0 Real.pi else ω k ∈ Set.Icc 0 (2 * Real.pi)} := by
+        if k.val + 1 < d - 1 then ω k ∈ Set.Icc 0 Real.pi else ω k ∈ Set.Icc 0 (2 * Real.pi)} := by
     ext ω; simp [sphericalBox]
   rw [heq]; refine MeasurableSet.iInter fun k ↦ ?_
-  by_cases hk : k.1 + 1 < d - 1 <;>
+  by_cases hk : k.val + 1 < d - 1 <;>
     simp only [hk, ↓reduceIte] <;> exact measurableSet_Icc.preimage (measurable_pi_apply k)
 
 /-- The unit direction vector in `EuclideanSpace ℝ (Fin d)` parametrized by Euler angles
@@ -89,27 +94,27 @@ theorem measurableSet_sphericalBox (d : ℕ) : MeasurableSet (sphericalBox d) :=
 * for $j = d - 1$, $\prod_{i < d - 1} \sin(\omega_i)$. -/
 def sphericalDir (d : ℕ) (ω : Fin (d - 1) → ℝ) : EuclideanSpace ℝ (Fin d) :=
   WithLp.toLp 2 fun j : Fin d ↦
-    if hj : j.1 + 1 < d then
-      (∏ i ∈ Finset.Iio (⟨j.1, by omega⟩ : Fin (d - 1)), Real.sin (ω i)) *
-        Real.cos (ω ⟨j.1, by omega⟩)
+    if hj : j.val + 1 < d then
+      (∏ i ∈ Finset.Iio (⟨j.val, by omega⟩ : Fin (d - 1)), Real.sin (ω i)) *
+        Real.cos (ω ⟨j.val, by omega⟩)
     else
       ∏ i : Fin (d - 1), Real.sin (ω i)
 
 theorem sphericalDir_def (d : ℕ) (ω : Fin (d - 1) → ℝ) :
     sphericalDir d ω =
       WithLp.toLp 2 fun j : Fin d ↦
-        if hj : j.1 + 1 < d then
-          (∏ i ∈ Finset.Iio (⟨j.1, by omega⟩ : Fin (d - 1)), Real.sin (ω i)) *
-            Real.cos (ω ⟨j.1, by omega⟩)
+        if hj : j.val + 1 < d then
+          (∏ i ∈ Finset.Iio (⟨j.val, by omega⟩ : Fin (d - 1)), Real.sin (ω i)) *
+            Real.cos (ω ⟨j.val, by omega⟩)
         else
           ∏ i : Fin (d - 1), Real.sin (ω i) := by
   simp only [sphericalDir]
 
 @[simp]
-theorem sphericalDir_apply_of_lt {d : ℕ} (ω : Fin (d - 1) → ℝ) {j : Fin d} (hj : j.1 + 1 < d) :
+theorem sphericalDir_apply_of_lt {d : ℕ} (ω : Fin (d - 1) → ℝ) {j : Fin d} (hj : j.val + 1 < d) :
     sphericalDir d ω j =
-      (∏ i ∈ Finset.Iio (⟨j.1, by omega⟩ : Fin (d - 1)), Real.sin (ω i)) *
-        Real.cos (ω ⟨j.1, by omega⟩) := by
+      (∏ i ∈ Finset.Iio (⟨j.val, by omega⟩ : Fin (d - 1)), Real.sin (ω i)) *
+        Real.cos (ω ⟨j.val, by omega⟩) := by
   simp [sphericalDir, hj]
 
 @[simp]
@@ -128,16 +133,16 @@ theorem sphericalDir_zero {d : ℕ} (hd : 2 ≤ d) (ω : Fin (d - 1) → ℝ) :
 private lemma sphericalDir_succ_succ (m : ℕ) (ω : Fin (m + 1) → ℝ) (k : Fin (m + 1)) :
     sphericalDir (m + 2) ω k.succ =
       Real.sin (ω 0) * sphericalDir (m + 1) (Fin.tail ω) k := by
-  by_cases hk : k.1 + 1 < m + 1
-  · have hks : k.succ.1 + 1 < m + 2 := by simp; omega
+  by_cases hk : k.val + 1 < m + 1
+  · have hks : k.succ.val + 1 < m + 2 := by simp; omega
     rw [sphericalDir_apply_of_lt (d := m + 2) ω (j := k.succ) hks,
       sphericalDir_apply_of_lt (d := m + 1) (Fin.tail ω) (j := k) hk]
     have hprod :
-        ∏ i ∈ Finset.Iio (⟨k.succ.1, by omega⟩ : Fin (m + 2 - 1)), Real.sin (ω i) =
+        ∏ i ∈ Finset.Iio (⟨k.succ.val, by omega⟩ : Fin (m + 2 - 1)), Real.sin (ω i) =
           Real.sin (ω 0) *
-            ∏ i ∈ Finset.Iio (⟨k.1, by omega⟩ : Fin (m + 1 - 1)), Real.sin (Fin.tail ω i) := by
+            ∏ i ∈ Finset.Iio (⟨k.val, by omega⟩ : Fin (m + 1 - 1)), Real.sin (Fin.tail ω i) := by
       let z0 : Fin (m + 2 - 1) := ⟨0, by omega⟩
-      have hmem0 : z0 ∈ Finset.Iio (⟨k.succ.1, by omega⟩ : Fin (m + 2 - 1)) := by
+      have hmem0 : z0 ∈ Finset.Iio (⟨k.succ.val, by omega⟩ : Fin (m + 2 - 1)) := by
         simp [z0, Fin.lt_def]
       rw [← Finset.mul_prod_erase _ _ hmem0]; congr 1; symm
       refine Finset.prod_bij (fun i _ ↦ i.succ) ?_ (fun _ _ _ _ h ↦ Fin.succ_injective _ h) ?_
@@ -149,13 +154,13 @@ private lemma sphericalDir_succ_succ (m : ℕ) (ω : Fin (m + 1) → ℝ) (k : F
         simp only [Finset.mem_erase, Finset.mem_Iio, Fin.lt_def, z0] at hi
         obtain ⟨r, rfl⟩ := Fin.exists_succ_eq.mpr hi.1
         exact ⟨r, by simp only [Finset.mem_Iio, Fin.lt_def, Fin.val_succ] at hi ⊢; omega, rfl⟩
-    have hcos : Real.cos (ω ⟨k.succ.1, by omega⟩) =
-        Real.cos (Fin.tail ω ⟨k.1, by omega⟩) := by congr 1
+    have hcos : Real.cos (ω ⟨k.succ.val, by omega⟩) =
+        Real.cos (Fin.tail ω ⟨k.val, by omega⟩) := by congr 1
     rw [hprod, hcos]; ring
-  · have hnot1 : ¬ (k.succ.1 + 1 < m + 2) := by simp; omega
-    have hnot2 : ¬ (k.1 + 1 < m + 1) := hk
-    change (if hj : k.succ.1 + 1 < m + 2 then _ else _) =
-      Real.sin (ω 0) * (if hj : k.1 + 1 < m + 1 then _ else _)
+  · have hnot1 : ¬ (k.succ.val + 1 < m + 2) := by simp; omega
+    have hnot2 : ¬ (k.val + 1 < m + 1) := hk
+    change (if hj : k.succ.val + 1 < m + 2 then _ else _) =
+      Real.sin (ω 0) * (if hj : k.val + 1 < m + 1 then _ else _)
     simp only [hnot1, hnot2, ↓reduceDIte, Fin.tail]
     exact Fin.prod_univ_succ fun i ↦ Real.sin (ω i)
 
@@ -203,18 +208,18 @@ theorem norm_sphericalCoord {d : ℕ} (hd : 2 ≤ d) (ρ : ℝ) (ω : Fin (d - 1
 /-- The angular spherical Jacobian factor
 `∏ k : Fin (d - 2), (Real.sin (ω ⟨k.1, _⟩)) ^ (d - 2 - k.1)`. -/
 @[expose] def sphericalJacobian (d : ℕ) (ω : Fin (d - 1) → ℝ) : ℝ :=
-  ∏ k : Fin (d - 2), (Real.sin (ω ⟨k.1, by omega⟩)) ^ (d - 2 - k.1)
+  ∏ k : Fin (d - 2), (Real.sin (ω ⟨k.val, by omega⟩)) ^ (d - 2 - k.val)
 
 theorem sphericalJacobian_def (d : ℕ) (ω : Fin (d - 1) → ℝ) :
     sphericalJacobian d ω =
-      ∏ k : Fin (d - 2), (Real.sin (ω ⟨k.1, by omega⟩)) ^ (d - 2 - k.1) :=
+      ∏ k : Fin (d - 2), (Real.sin (ω ⟨k.val, by omega⟩)) ^ (d - 2 - k.val) :=
   rfl
 
 private lemma sin_angle_mem_Icc {d : ℕ} (hd : 2 ≤ d) {ω : Fin (d - 1) → ℝ}
     (hω : ω ∈ sphericalBox d) (k : Fin (d - 2)) :
-    0 ≤ Real.sin (ω ⟨k.1, by omega⟩) ∧ Real.sin (ω ⟨k.1, by omega⟩) ≤ 1 := by
-  have hk : (⟨k.1, by omega⟩ : Fin (d - 1)).1 + 1 < d - 1 := by have : 2 ≤ d := hd; simp; omega
-  have hmem := hω ⟨k.1, by omega⟩
+    0 ≤ Real.sin (ω ⟨k.val, by omega⟩) ∧ Real.sin (ω ⟨k.val, by omega⟩) ≤ 1 := by
+  have hk : (⟨k.val, by omega⟩ : Fin (d - 1)).val + 1 < d - 1 := by have : 2 ≤ d := hd; simp; omega
+  have hmem := hω ⟨k.val, by omega⟩
   simp only [hk, ↓reduceIte, Set.mem_Icc] at hmem
   exact ⟨Real.sin_nonneg_of_nonneg_of_le_pi hmem.1 hmem.2, Real.sin_le_one _⟩
 
@@ -237,7 +242,7 @@ theorem sphericalJacobian_le_one {d : ℕ} (hd : 2 ≤ d) {ω : Fin (d - 1) → 
 
 private lemma continuous_sphericalDir (d : ℕ) : Continuous (sphericalDir d) := by
   refine (PiLp.continuous_toLp 2 (fun _ : Fin d ↦ ℝ)).comp (continuous_pi fun j ↦ ?_)
-  by_cases hj : j.1 + 1 < d <;> simp only [hj, ↓reduceDIte] <;> fun_prop
+  by_cases hj : j.val + 1 < d <;> simp only [hj, ↓reduceDIte] <;> fun_prop
 
 private lemma measurable_sphericalCoord_pair (d : ℕ) :
     Measurable (fun p : ℝ × (Fin (d - 1) → ℝ) ↦ sphericalCoord d p.1 p.2) :=
@@ -357,11 +362,11 @@ private lemma lintegral_eq_sum_posOrthant (m : ℕ) (g : (Fin m → ℝ) → ℝ
   rw [Set.preimage_image_eq _ (signFlip_involutive m s).injective] at h1; exact h1.symm
 
 private def chartCenter (n : ℕ) (s : Fin (n + 2) → Bool) (i : Fin (n + 1)) : ℝ :=
-  if _ : i.1 < n then Real.pi / 2
+  if _ : i.val < n then Real.pi / 2
   else if s (Fin.last (n + 1)) then Real.pi / 2 else 3 * Real.pi / 2
 
 private def chartSign (n : ℕ) (s : Fin (n + 2) → Bool) (i : Fin (n + 1)) : Bool :=
-  if _ : i.1 < n then s i.castSucc
+  if _ : i.val < n then s i.castSucc
   else if s (Fin.castSucc (Fin.last n)) then s (Fin.last (n + 1)) else !(s (Fin.last (n + 1)))
 
 private def angleChart (n : ℕ) (s : Fin (n + 2) → Bool) (θ : Fin (n + 1) → ℝ) :
@@ -392,7 +397,7 @@ private lemma measurePreserving_angleChart (n : ℕ) (s : Fin (n + 2) → Bool) 
 
 private lemma sin_angleChart_castSucc (n : ℕ) (s : Fin (n + 2) → Bool) (θ : Fin (n + 1) → ℝ)
     (k : Fin n) : Real.sin (angleChart n s θ k.castSucc) = Real.cos (θ k.castSucc) := by
-  have hk : k.castSucc.1 < n := k.2
+  have hk : k.castSucc.val < n := k.isLt
   simp only [angleChart, chartCenter, chartSign, hk, ↓reduceDIte]
   cases s k.castSucc.castSucc <;> simp only [Bool.false_eq_true, ↓reduceIte,
     Real.sin_pi_div_two_sub, Real.sin_add, Real.sin_pi_div_two, Real.cos_pi_div_two]
@@ -401,7 +406,7 @@ private lemma sin_angleChart_castSucc (n : ℕ) (s : Fin (n + 2) → Bool) (θ :
 private lemma cos_angleChart_castSucc (n : ℕ) (s : Fin (n + 2) → Bool) (θ : Fin (n + 1) → ℝ)
     (k : Fin n) : Real.cos (angleChart n s θ k.castSucc) =
       if s k.castSucc.castSucc then Real.sin (θ k.castSucc) else -Real.sin (θ k.castSucc) := by
-  have hk : k.castSucc.1 < n := k.2
+  have hk : k.castSucc.val < n := k.isLt
   simp only [angleChart, chartCenter, chartSign, hk, ↓reduceDIte]
   cases s k.castSucc.castSucc <;> simp only [Bool.false_eq_true, ↓reduceIte,
     Real.cos_pi_div_two_sub, Real.cos_add, Real.sin_pi_div_two, Real.cos_pi_div_two]
@@ -411,7 +416,7 @@ private lemma sin_angleChart_last (n : ℕ) (s : Fin (n + 2) → Bool) (θ : Fin
     Real.sin (angleChart n s θ (Fin.last n)) =
       if s (Fin.last (n + 1)) then Real.cos (θ (Fin.last n))
       else -Real.cos (θ (Fin.last n)) := by
-  have hnot : ¬ (Fin.last n).1 < n := by simp
+  have hnot : ¬ (Fin.last n).val < n := by simp
   simp only [angleChart, chartCenter, chartSign, hnot, ↓reduceDIte]
   cases s (Fin.castSucc (Fin.last n)) <;> cases s (Fin.last (n + 1)) <;>
     simp only [Bool.not_true, Bool.not_false, Bool.false_eq_true, ↓reduceIte]
@@ -426,7 +431,7 @@ private lemma cos_angleChart_last (n : ℕ) (s : Fin (n + 2) → Bool) (θ : Fin
     Real.cos (angleChart n s θ (Fin.last n)) =
       if s (Fin.last n).castSucc then Real.sin (θ (Fin.last n))
       else -Real.sin (θ (Fin.last n)) := by
-  have hnot : ¬ (Fin.last n).1 < n := by simp
+  have hnot : ¬ (Fin.last n).val < n := by simp
   simp only [angleChart, chartCenter, chartSign, hnot, ↓reduceDIte]
   cases s (Fin.castSucc (Fin.last n)) <;> cases s (Fin.last (n + 1)) <;>
     simp only [Bool.not_true, Bool.not_false, Bool.false_eq_true, ↓reduceIte]
@@ -453,16 +458,16 @@ private lemma sphericalCoord_angleChart (n : ℕ) (s : Fin (n + 2) → Bool) (ρ
     simp_rw [sin_angleChart_castSucc n s θ]; rw [sin_angleChart_last]
     cases s (Fin.last (n + 1)) <;> simp
   · obtain ⟨m, rfl⟩ := Fin.exists_castSucc_eq.mpr hlast
-    have hm_lt : m.castSucc.1 + 1 < n + 2 := by simp; omega
+    have hm_lt : m.castSucc.val + 1 < n + 2 := by simp; omega
     rw [sphericalDir_apply_of_lt (d := n + 2) (angleChart n s θ) (j := m.castSucc) hm_lt,
       orthantSpherical_castSucc]
-    have hidx : (⟨m.castSucc.1, by omega⟩ : Fin (n + 2 - 1)) = m := by ext; rfl
+    have hidx : (⟨m.castSucc.val, by omega⟩ : Fin (n + 2 - 1)) = m := by ext; rfl
     rw [hidx]
     have hprod : ∏ i ∈ Finset.Iio m, Real.sin (angleChart n s θ i) =
         ∏ i ∈ Finset.Iio m, Real.cos (θ i) := by
       refine Finset.prod_congr rfl fun i hi ↦ ?_
       simp only [Finset.mem_Iio, Fin.lt_def] at hi
-      exact sin_angleChart_castSucc n s θ ⟨i.1, lt_of_lt_of_le hi (Nat.le_of_lt_succ m.2)⟩
+      exact sin_angleChart_castSucc n s θ ⟨i.val, lt_of_lt_of_le hi (Nat.le_of_lt_succ m.isLt)⟩
     change ρ * ((∏ i ∈ Finset.Iio m, Real.sin (angleChart n s θ i)) *
       Real.cos (angleChart n s θ m)) = _
     rw [hprod]
@@ -480,12 +485,12 @@ private lemma orthantSphericalJacobian_eq_sphericalJacobian :
       simp [sphericalJacobian]
   | n + 1, s, ρ, θ => by
       rw [orthantSphericalJacobian_succ]
-      let s' : Fin (n + 2) → Bool := fun j ↦ s ⟨j.1 + 1, by omega⟩
+      let s' : Fin (n + 2) → Bool := fun j ↦ s ⟨j.val + 1, by omega⟩
       have htail : angleChart n s' (Fin.tail θ) = Fin.tail (angleChart (n + 1) s θ) := by
-        ext i; by_cases hi : i.1 < n
-        · have his : i.succ.1 < n + 1 := Nat.succ_lt_succ hi
+        ext i; by_cases hi : i.val < n
+        · have his : i.succ.val < n + 1 := Nat.succ_lt_succ hi
           simp only [angleChart, chartCenter, chartSign, hi, his, ↓reduceDIte, Fin.tail, s']; rfl
-        · have hnot : ¬ (i.succ.1 < n + 1) := by simp; omega
+        · have hnot : ¬ (i.succ.val < n + 1) := by simp; omega
           simp only [angleChart, chartCenter, chartSign, hi, hnot, ↓reduceDIte, Fin.tail, s']; rfl
       rw [orthantSphericalJacobian_eq_sphericalJacobian n s' (ρ * Real.cos (θ 0)) (Fin.tail θ),
         htail, mul_pow, pow_succ]
@@ -494,15 +499,15 @@ private lemma orthantSphericalJacobian_eq_sphericalJacobian :
             sphericalJacobian (n + 2) (Fin.tail (angleChart (n + 1) s θ)) := by
         rw [sphericalJacobian_def, sphericalJacobian_def]
         have hfin : (∏ k : Fin (n + 1 + 2 - 2),
-            Real.sin (angleChart (n + 1) s θ ⟨k.1, by omega⟩) ^ (n + 1 + 2 - 2 - k.1)) =
-            ∏ k : Fin (n + 1), Real.sin (angleChart (n + 1) s θ k.castSucc) ^ (n + 1 - k.1) := rfl
+            Real.sin (angleChart (n + 1) s θ ⟨k.val, by omega⟩) ^ (n + 1 + 2 - 2 - k.val)) =
+            ∏ k : Fin (n + 1), Real.sin (angleChart (n + 1) s θ k.castSucc) ^ (n + 1 - k.val) := rfl
         have hfin2 : (∏ k : Fin (n + 2 - 2),
-            Real.sin (Fin.tail (angleChart (n + 1) s θ) ⟨k.1, by omega⟩) ^ (n + 2 - 2 - k.1)) =
-            ∏ k : Fin n, Real.sin (angleChart (n + 1) s θ k.succ.castSucc) ^ (n - k.1) := rfl
+            Real.sin (Fin.tail (angleChart (n + 1) s θ) ⟨k.val, by omega⟩) ^ (n + 2 - 2 - k.val)) =
+            ∏ k : Fin n, Real.sin (angleChart (n + 1) s θ k.succ.castSucc) ^ (n - k.val) := rfl
         rw [hfin, hfin2, Fin.prod_univ_succ]
         simp only [Fin.castSucc_zero, Fin.val_zero, Nat.sub_zero, Fin.castSucc_succ, Fin.val_succ]
         congr 1; refine Finset.prod_congr rfl fun k _ ↦ ?_
-        have hsub : n + 1 - (k.1 + 1) = n - k.1 := by omega
+        have hsub : n + 1 - (k.val + 1) = n - k.val := by omega
         rw [hsub]
       have h0eq : (0 : Fin (n + 1 + 1)) = (0 : Fin (n + 1)).castSucc := rfl
       rw [hjac, h0eq, sin_angleChart_castSucc (n + 1) s θ 0]; ring
@@ -538,12 +543,12 @@ private lemma measurableSet_chartCell (n : ℕ) (s : Fin (n + 2) → Bool) :
 private lemma chartCell_subset_sphericalBox (n : ℕ) (s : Fin (n + 2) → Bool) :
     chartCell n s ⊆ sphericalBox (n + 2) := by
   rw [chartCell_eq_univ_pi]; intro ω hω k; have hkω := hω k (Set.mem_univ k)
-  by_cases hk : k.1 < n
-  · have hk1 : k.1 + 1 < n + 2 - 1 := by omega
+  by_cases hk : k.val < n
+  · have hk1 : k.val + 1 < n + 2 - 1 := by omega
     simp only [hk1, ↓reduceIte, angleCell, chartCenter, hk, ↓reduceDIte] at hkω ⊢
     cases hs : chartSign n s k <;> simp only [hs, Bool.false_eq_true, ↓reduceIte] at hkω <;>
       rw [Set.mem_Ioo] at hkω <;> exact ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos]⟩
-  · have hk1 : ¬ (k.1 + 1 < n + 2 - 1) := by omega
+  · have hk1 : ¬ (k.val + 1 < n + 2 - 1) := by omega
     simp only [hk1, ↓reduceIte, angleCell, chartCenter, hk, ↓reduceDIte] at hkω ⊢
     cases hs1 : s (Fin.last (n + 1)) <;> cases hs2 : chartSign n s k <;>
       simp only [hs1, hs2, Bool.false_eq_true, ↓reduceIte] at hkω <;>
@@ -556,19 +561,19 @@ private lemma pairwiseDisjoint_chartCell (n : ℕ) :
   intro ω h₁ h₂; apply hne; ext j
   have hlast1 := h₁ (Fin.last n) (Set.mem_univ _)
   have hlast2 := h₂ (Fin.last n) (Set.mem_univ _)
-  have hnot : ¬ (Fin.last n).1 < n := by simp
+  have hnot : ¬ (Fin.last n).val < n := by simp
   simp only [angleCell, chartCenter, chartSign, hnot, ↓reduceDIte] at hlast1 hlast2
-  by_cases hj : j.1 < n
-  · obtain ⟨k, rfl⟩ : ∃ k : Fin n, k.castSucc.castSucc = j := ⟨⟨j.1, hj⟩, by ext; rfl⟩
+  by_cases hj : j.val < n
+  · obtain ⟨k, rfl⟩ : ∃ k : Fin n, k.castSucc.castSucc = j := ⟨⟨j.val, hj⟩, by ext; rfl⟩
     have hkj1 := h₁ k.castSucc (Set.mem_univ _)
     have hkj2 := h₂ k.castSucc (Set.mem_univ _)
-    have hklt : k.castSucc.1 < n := k.2
+    have hklt : k.castSucc.val < n := k.isLt
     simp only [angleCell, chartCenter, chartSign, hklt, ↓reduceDIte] at hkj1 hkj2
     cases hs₁ : s₁ k.castSucc.castSucc <;> cases hs₂ : s₂ k.castSucc.castSucc <;>
       simp only [hs₁, hs₂, Bool.false_eq_true, ↓reduceIte] at hkj1 hkj2 <;>
       rw [Set.mem_Ioo] at hkj1 hkj2 <;> linarith
   · have hj_eq : j = Fin.castSucc (Fin.last n) ∨ j = Fin.last (n + 1) := by
-      rcases eq_or_ne j.1 n with hjn | hjn
+      rcases eq_or_ne j.val n with hjn | hjn
       · exact Or.inl (Fin.ext hjn)
       · exact Or.inr (Fin.ext (by simp; omega))
     generalize hb₁a : s₁ (Fin.castSucc (Fin.last n)) = b₁a at hlast1 hj_eq ⊢
@@ -593,34 +598,34 @@ private lemma ae_mem_iUnion_chartCell (n : ℕ) :
   refine (ae_restrict_iff' (measurableSet_sphericalBox (n + 2))).mpr ?_
   filter_upwards [hae_all] with ω hω hbox
   let s : Fin (n + 2) → Bool := fun j ↦
-    if _ : j.1 < n then decide (ω ⟨j.1, by omega⟩ < Real.pi / 2)
-    else if _ : j.1 = n then
+    if _ : j.val < n then decide (ω ⟨j.val, by omega⟩ < Real.pi / 2)
+    else if _ : j.val = n then
       decide (ω (Fin.last n) < Real.pi / 2 ∨ 3 * Real.pi / 2 < ω (Fin.last n))
     else decide (ω (Fin.last n) < Real.pi)
   refine Set.mem_iUnion.mpr ⟨s, ?_⟩
   rw [chartCell_eq_univ_pi]; intro i _
   obtain ⟨hne0, hne_pi2, hne_pi, hne_3pi2, hne_2pi⟩ := hω i
   have hbi := hbox i
-  by_cases hi : i.1 < n
-  · have hi1 : i.1 + 1 < n + 2 - 1 := by omega
+  by_cases hi : i.val < n
+  · have hi1 : i.val + 1 < n + 2 - 1 := by omega
     simp only [hi1, ↓reduceIte, Set.mem_Icc] at hbi
-    have hilt : i.castSucc.1 < n := hi
+    have hilt : i.castSucc.val < n := hi
     dsimp only [angleCell, chartCenter, chartSign, s]
     simp only [hi, hilt, ↓reduceDIte]
     by_cases hlt : ω i < Real.pi / 2
-    · have hlt' : ω ⟨i.castSucc.1, by omega⟩ < Real.pi / 2 := hlt
+    · have hlt' : ω ⟨i.castSucc.val, by omega⟩ < Real.pi / 2 := hlt
       simp only [hlt', decide_true, ↓reduceIte]
       rw [Set.mem_Ioo]; constructor <;> linarith [lt_of_le_of_ne hbi.1 (Ne.symm hne0)]
-    · have hlt' : ¬ ω ⟨i.castSucc.1, by omega⟩ < Real.pi / 2 := hlt
+    · have hlt' : ¬ ω ⟨i.castSucc.val, by omega⟩ < Real.pi / 2 := hlt
       simp only [hlt', decide_false, Bool.false_eq_true, ↓reduceIte]
       rw [Set.mem_Ioo]; constructor <;>
         linarith [lt_of_le_of_ne (not_lt.mp hlt) (Ne.symm hne_pi2), lt_of_le_of_ne hbi.2 hne_pi]
   · have hilast : i = Fin.last n := by ext; simp; omega
     subst hilast
-    have hi1 : ¬ ((Fin.last n).1 + 1 < n + 2 - 1) := by omega
+    have hi1 : ¬ ((Fin.last n).val + 1 < n + 2 - 1) := by omega
     simp only [hi1, ↓reduceIte, Set.mem_Icc] at hbi
-    have hnot2 : ¬ (Fin.last (n + 1)).1 < n := by simp
-    have hne2 : (Fin.last (n + 1)).1 ≠ n := by simp
+    have hnot2 : ¬ (Fin.last (n + 1)).val < n := by simp
+    have hne2 : (Fin.last (n + 1)).val ≠ n := by simp
     have hs1 : s (Fin.castSucc (Fin.last n)) =
         decide (ω (Fin.last n) < Real.pi / 2 ∨ 3 * Real.pi / 2 < ω (Fin.last n)) := by
       simp only [s, Fin.val_castSucc, Fin.val_last, lt_irrefl n, ↓reduceDIte]

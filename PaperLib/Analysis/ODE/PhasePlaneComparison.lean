@@ -66,6 +66,11 @@ singular elapsed-time bounds, quadratic elliptic integrals, and barrier-graph co
 * `ODE.exists_saddle_threshold_and_zero_witness`, `ODE.shiftedUnderdamped_unit_witness`,
   `ODE.integral_inv_sqrt_two_sub_mul_self`.
 
+## References
+
+* Daria Bolbot, Dimitrios Mitsotakis, Athanasios E. Tzavaras, *Dispersive shocks in
+  diffusive-dispersive approximations of elasticity and quantum-hydrodynamics*, arXiv:2301.00197
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

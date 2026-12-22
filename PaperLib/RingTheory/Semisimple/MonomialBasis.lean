@@ -17,6 +17,7 @@ import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.Matrix.Basis
 import TauCeti.Algebra.Algebra.Pi
+import TauCeti.LinearAlgebra.Matrix.TensorProduct
 
 /-!
 # Monomial Bases, Lagrange Projectors, and Commutative Semisimple Algebra Towers
@@ -43,6 +44,11 @@ refinement over algebraically closed fields, and concrete witnesses and sharpnes
   `Subalgebra.character_ne_of_mem_adjoin_insert`, `Subalgebra.eigenvalue_ne_of_le_adjoin_insert`:
   canonical splitting, subalgebra semisimplicity, character restriction surjectivity, primitive
   idempotent fiber splitting, and distinctness of sibling eigenvalues in simple extensions.
+
+## References
+
+* Garreth Kemp, Sanjaye Ramgoolam, *Gauge-string duality, monomial bases and graph
+  determinants*, arXiv:2603.05259 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -202,7 +208,7 @@ monomials `j ↦ ∏ k, (∑ i, x k i • P i) ^ E j k` form an `R`-basis of `A`
       invFun := fun f ↦ ∑ j : κ, f j • mon j
       map_add' := fun a b ↦ funext fun j ↦ by simp [map_add, mul_add, Finset.sum_add_distrib]
       map_smul' := fun r a ↦ funext fun j ↦ by
-        simp only [map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply,
+        simp only [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply,
           Finset.mul_sum]
         exact Finset.sum_congr rfl fun i _ ↦ mul_left_comm _ _ _
       left_inv := fun a ↦ by
@@ -233,9 +239,9 @@ monomials `j ↦ ∏ k, (∑ i, x k i • P i) ^ E j k` form an `R`-basis of `A`
             ∑ j : κ, f j * M i (e.symm j) := fun i ↦ by
           dsimp only [mon]; rw [map_sum, hsumκ]
           refine Finset.sum_congr rfl fun j _ ↦ ?_
-          rw [map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul,
+          rw [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
             hP.monomial_eq_sum_evalMatrix x E e j, map_sum, hsumι]
-          simp only [map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]
+          simp only [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
           rw [Finset.sum_eq_single i (fun i' _ hi' ↦ by simp [← hbP i', Ne.symm hi']) (by simp)]
           simp [← hbP i, mul_comm, M, monomialEvalMatrix_apply]
         simp_rw [hrepr, Finset.mul_sum]; rw [Finset.sum_comm]
@@ -693,7 +699,7 @@ private lemma card_staircase_eq {α β : Type*} [Fintype α] [Fintype β] [Decid
       Fintype.card β := by
   let S₁ : ℕ → Finset α := fun d ↦ Finset.univ.filter fun a' ↦ d ≤ (B a').card
   let M₂ : ℕ := Finset.univ.sup fun a ↦ (B a).card
-  let σ := Σ m₂ : Fin M₂, Fin (S₁ (m₂.1 + 1)).card
+  let σ := Σ m₂ : Fin M₂, Fin (S₁ (m₂.val + 1)).card
   have heq : { p : ℕ × ℕ // p.1 < (S₁ (p.2 + 1)).card } ≃ σ :=
     { toFun := fun ⟨⟨m₁, m₂⟩, hm⟩ ↦ ⟨⟨m₂, by
         obtain ⟨a, ha⟩ := Finset.card_pos.mp (Nat.zero_lt_of_lt hm)
@@ -738,22 +744,22 @@ noncomputable def basisTwoLayerMonomials {α β : Type*} [Fintype α]
   let M₂ : ℕ := Finset.univ.sup fun a ↦ (B a).card
   let κ := { p : ℕ × ℕ // p.1 < (S₁ (p.2 + 1)).card }
   have hfin : Finite κ := Finite.of_injective
-    (fun p : κ ↦ (⟨⟨p.1.1, lt_of_lt_of_le p.2 (Finset.card_filter_le _ _)⟩, ⟨p.1.2, by
-      obtain ⟨a, ha⟩ := Finset.card_pos.mp (Nat.zero_lt_of_lt p.2)
+    (fun p : κ ↦ (⟨⟨p.val.1, lt_of_lt_of_le p.property (Finset.card_filter_le _ _)⟩, ⟨p.val.2, by
+      obtain ⟨a, ha⟩ := Finset.card_pos.mp (Nat.zero_lt_of_lt p.property)
       exact lt_of_lt_of_le (Finset.mem_filter.mp ha).2
         (Finset.le_sup (f := fun a ↦ (B a).card) (Finset.mem_univ a))⟩⟩ :
       Fin (Fintype.card α) × Fin M₂)) fun ⟨⟨m₁, m₂⟩, hm⟩ ⟨⟨m₁', m₂'⟩, hm'⟩ h ↦ by
     obtain ⟨h1, h2⟩ := Prod.mk.inj h
     obtain rfl : m₁ = m₁' := Fin.mk.inj h1; obtain rfl : m₂ = m₂' := Fin.mk.inj h2; rfl
   let : Fintype κ := Fintype.ofFinite κ
-  have hspan : ⊤ ≤ Submodule.span K (Set.range fun p : κ ↦ C₁ ^ p.1.1 * C₂ ^ p.1.2) := by
-    rw [show Set.range (fun p : κ ↦ C₁ ^ p.1.1 * C₂ ^ p.1.2) =
+  have hspan : ⊤ ≤ Submodule.span K (Set.range fun p : κ ↦ C₁ ^ p.val.1 * C₂ ^ p.val.2) := by
+    rw [show Set.range (fun p : κ ↦ C₁ ^ p.val.1 * C₂ ^ p.val.2) =
         { y : A | ∃ m₁ m₂, m₁ < (S₁ (m₂ + 1)).card ∧ y = C₁ ^ m₁ * C₂ ^ m₂ } by
       ext y; simp only [Set.mem_range, Set.mem_ofPred_eq]
       exact ⟨fun ⟨⟨⟨m₁, m₂⟩, hm⟩, hy⟩ ↦ ⟨m₁, m₂, hm, hy.symm⟩,
         fun ⟨m₁, m₂, hm, hy⟩ ↦ ⟨⟨⟨m₁, m₂⟩, hm⟩, hy.symm⟩⟩,
       span_twoLayer_eq_top hP₁ hP₂ bP₂ hbP₂ B hpart x₁ hx₁ C₁ hC₁ x₂ hx₂ C₂ hC₂]
-  exact basisOfTopLeSpanOfCardEqFinrank (fun p : κ ↦ C₁ ^ p.1.1 * C₂ ^ p.1.2) hspan
+  exact basisOfTopLeSpanOfCardEqFinrank (fun p : κ ↦ C₁ ^ p.val.1 * C₂ ^ p.val.2) hspan
     ((card_staircase_eq B hdisj hcover).trans (Module.finrank_eq_card_basis bP₂).symm)
 
 end OneAndTwoLayer
@@ -765,16 +771,6 @@ end Algebra
 /-! ### 3. Canonical Splitting and Subalgebra Tower Refinement over an Algebraically Closed Field -/
 
 section CanonicalSplittingAndTowers
-
-private def matrixFinOneAlgEquiv (K : Type*) [CommSemiring K] :
-    Matrix (Fin 1) (Fin 1) K ≃ₐ[K] K where
-  toFun M := M 0 0
-  invFun c := Matrix.of fun _ _ ↦ c
-  left_inv M := by ext i j; fin_cases i; fin_cases j; rfl
-  right_inv _ := rfl
-  map_mul' M N := by simp [Matrix.mul_apply]
-  map_add' _ _ := rfl
-  commutes' _ := rfl
 
 namespace IsSemisimpleRing
 
@@ -805,7 +801,7 @@ theorem exists_algEquiv_pi_field (K A : Type*) [Field K] [IsAlgClosed K]
       (by simpa [Pi.single_mul] using hpi))
   let blockEquiv : ∀ i : Fin n, Matrix (Fin (d i)) (Fin (d i)) K ≃ₐ[K] K := fun i ↦
     (AlgEquiv.mapMatrix (AlgEquiv.refl : K ≃ₐ[K] K)).trans
-      ((Matrix.reindexAlgEquiv K K (finCongr (hd1 i))).trans (matrixFinOneAlgEquiv K))
+      ((Matrix.reindexAlgEquiv K K (finCongr (hd1 i))).trans (Matrix.finOneAlgEquiv K K).symm)
   let φ : A ≃ₐ[K] (Fin n → K) := e.trans (AlgEquiv.piCongrRight blockEquiv)
   refine ⟨n, φ, ?_⟩
   rw [φ.toLinearEquiv.finrank_eq, Module.finrank_fintype_fun_eq_card, Fintype.card_fin]
@@ -952,11 +948,11 @@ theorem exists_character_of_isPrimitiveIdempotent {e : A}
     (A →ₐ[K] K) ≃ { e : A // TauCeti.IsPrimitiveIdempotent e } where
   toFun χ := ⟨primitiveIdempotentOfCharacter K A χ,
     isPrimitiveIdempotent_primitiveIdempotentOfCharacter K A χ⟩
-  invFun e := Classical.choose (exists_character_of_isPrimitiveIdempotent K A e.2)
+  invFun e := Classical.choose (exists_character_of_isPrimitiveIdempotent K A e.property)
   left_inv χ := ((Classical.choose_spec (exists_character_of_isPrimitiveIdempotent K A
     (isPrimitiveIdempotent_primitiveIdempotentOfCharacter K A χ))).2 χ rfl).symm
   right_inv e :=
-    Subtype.ext (Classical.choose_spec (exists_character_of_isPrimitiveIdempotent K A e.2)).1
+    Subtype.ext (Classical.choose_spec (exists_character_of_isPrimitiveIdempotent K A e.property)).1
 
 @[simp]
 theorem coe_characterEquivPrimitiveIdempotent_apply (χ : A →ₐ[K] K) :
@@ -967,7 +963,7 @@ theorem apply_characterEquivPrimitiveIdempotent_symm
     (characterEquivPrimitiveIdempotent K A).symm e (e : A) = 1 := by
   have hχ : primitiveIdempotentOfCharacter K A
       ((characterEquivPrimitiveIdempotent K A).symm e) = (e : A) :=
-    (Classical.choose_spec (exists_character_of_isPrimitiveIdempotent K A e.2)).1
+    (Classical.choose_spec (exists_character_of_isPrimitiveIdempotent K A e.property)).1
   rw [← hχ]; exact apply_primitiveIdempotentOfCharacter_self K A _
 
 theorem eq_character_of_apply_primitiveIdempotent_eq_one {ψ χ : A →ₐ[K] K}
@@ -1003,7 +999,7 @@ theorem primitiveIdempotentBasis_apply (e : { e : A // TauCeti.IsPrimitiveIdempo
   classical
   simp only [primitiveIdempotentBasis, Module.Basis.reindex_apply, Module.Basis.map_apply,
     Pi.basisFun_apply]
-  exact (Classical.choose_spec (exists_character_of_isPrimitiveIdempotent K A e.2)).1
+  exact (Classical.choose_spec (exists_character_of_isPrimitiveIdempotent K A e.property)).1
 
 end CharacterAndPrimitiveIdempotent
 
@@ -1124,28 +1120,29 @@ theorem primitiveIdempotent_eq_sum_fiber_of_le
     {S₁ S₂ : Subalgebra K A} (hS : S₁ ≤ S₂) [Fintype { f : S₂ // TauCeti.IsPrimitiveIdempotent f }]
     {e : S₁} (he : TauCeti.IsPrimitiveIdempotent e)
     [DecidablePred fun f : { f : S₂ // TauCeti.IsPrimitiveIdempotent f } ↦
-      (e : A) * (f.1 : A) = (f.1 : A)] :
+      (e : A) * (f.val : A) = (f.val : A)] :
     (e : A) = ∑ f ∈ Finset.univ.filter (fun f : { f : S₂ // TauCeti.IsPrimitiveIdempotent f } ↦
-      (e : A) * (f.1 : A) = (f.1 : A)), (f.1 : A) := by
+      (e : A) * (f.val : A) = (f.val : A)), (f.val : A) := by
   have : IsSemisimpleRing S₁ := S₁.isSemisimpleRing_of_comm_finiteDimensional
   have : IsSemisimpleRing S₂ := S₂.isSemisimpleRing_of_comm_finiteDimensional
   have : Finite (S₂ →ₐ[K] K) := Finite.algHom K S₂ K
   let : Fintype (S₂ →ₐ[K] K) := Fintype.ofFinite (S₂ →ₐ[K] K)
-  have hsum_all : (∑ f : { f : S₂ // TauCeti.IsPrimitiveIdempotent f }, f.1) = (1 : S₂) := by
+  have hsum_all : (∑ f : { f : S₂ // TauCeti.IsPrimitiveIdempotent f }, f.val) = (1 : S₂) := by
     rw [← (characterEquivPrimitiveIdempotent K S₂).sum_comp
-      (fun f : { f : S₂ // TauCeti.IsPrimitiveIdempotent f } ↦ f.1)]
+      (fun f : { f : S₂ // TauCeti.IsPrimitiveIdempotent f } ↦ f.val)]
     exact (completeOrthogonalIdempotents_primitiveIdempotentOfCharacter K S₂).complete
   let ι : S₁ →ₐ[K] S₂ := Subalgebra.inclusion hS
-  have hιe : ι e = ∑ f : { f : S₂ // TauCeti.IsPrimitiveIdempotent f }, ι e * f.1 := by
+  have hιe : ι e = ∑ f : { f : S₂ // TauCeti.IsPrimitiveIdempotent f }, ι e * f.val := by
     rw [← Finset.mul_sum, hsum_all, mul_one]
-  have hA : (e : A) = ∑ f : { f : S₂ // TauCeti.IsPrimitiveIdempotent f }, (e : A) * (f.1 : A) := by
+  have hA : (e : A) =
+      ∑ f : { f : S₂ // TauCeti.IsPrimitiveIdempotent f }, (e : A) * (f.val : A) := by
     simpa [ι, map_sum, map_mul] using congrArg S₂.val hιe
   conv_lhs => rw [hA]
   rw [← Finset.sum_filter_add_sum_filter_not Finset.univ
-    (fun f : { f : S₂ // TauCeti.IsPrimitiveIdempotent f } ↦ (e : A) * (f.1 : A) = (f.1 : A)),
+    (fun f : { f : S₂ // TauCeti.IsPrimitiveIdempotent f } ↦ (e : A) * (f.val : A) = (f.val : A)),
     Finset.sum_congr rfl (fun f hf ↦ (Finset.mem_filter.mp hf).2),
     Finset.sum_eq_zero (fun f hf ↦
-      (Subalgebra.mul_primitiveIdempotent_eq_self_or_zero_of_le hS he f.2).resolve_left
+      (Subalgebra.mul_primitiveIdempotent_eq_self_or_zero_of_le hS he f.property).resolve_left
         (Finset.mem_filter.mp hf).2),
     add_zero]
 
@@ -1155,9 +1152,9 @@ theorem fiber_nonempty_of_le
     {S₁ S₂ : Subalgebra K A} (hS : S₁ ≤ S₂) [Fintype { f : S₂ // TauCeti.IsPrimitiveIdempotent f }]
     {e : S₁} (he : TauCeti.IsPrimitiveIdempotent e)
     [DecidablePred fun f : { f : S₂ // TauCeti.IsPrimitiveIdempotent f } ↦
-      (e : A) * (f.1 : A) = (f.1 : A)] :
+      (e : A) * (f.val : A) = (f.val : A)] :
     (Finset.univ.filter (fun f : { f : S₂ // TauCeti.IsPrimitiveIdempotent f } ↦
-      (e : A) * (f.1 : A) = (f.1 : A))).Nonempty := by
+      (e : A) * (f.val : A) = (f.val : A))).Nonempty := by
   obtain ⟨f, hf, hmul⟩ := Subalgebra.exists_primitiveIdempotent_fiber_of_le hS he
   exact ⟨⟨f, hf⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hmul⟩⟩
 
@@ -1214,7 +1211,7 @@ theorem character_ne_of_mem_adjoin_insert
       change χ₁ ⟨x, hS hx⟩ = χ₂ ⟨x, hS hx⟩
       rw [character_apply_of_fiber he hmul₁ hψ₁.1 hχ₁ hx (hS hx),
         character_apply_of_fiber he hmul₂ hψ₁.1 hχ₂ hx (hS hx)]
-  obtain ⟨y, hy, hyf⟩ := hle_eq (hadj f₁.2); obtain rfl : y = f₁ := Subtype.ext hyf
+  obtain ⟨y, hy, hyf⟩ := hle_eq (hadj f₁.property); obtain rfl : y = f₁ := Subtype.ext hyf
   exact false_of_distinct_primIdem_character_eq hf₁ hf₂ hne hχ₂ (hy.symm.trans hχ₁)
 
 /-- Eigenvalue form of distinctness in a simple subalgebra extension: if
@@ -1269,7 +1266,7 @@ theorem algHom_ne_of_le_adjoin_insert
       rw [character_apply_of_fiber he hmul₁ hφ₁.1 hψ₁ hx (hS hx),
         character_apply_of_fiber he hmul₂ hφ₁.1 hψ₂ hx (hS hx)]
   exact false_of_distinct_primIdem_character_eq hf₁ hf₂ hne (χ₂ := ψ₂.comp S₂.val) hψ₂
-    ((hle_eq (hadj f₁.2)).symm.trans hψ₁)
+    ((hle_eq (hadj f₁.property)).symm.trans hψ₁)
 
 end TowerRefinement
 

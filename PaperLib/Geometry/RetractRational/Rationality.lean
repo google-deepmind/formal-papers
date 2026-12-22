@@ -23,10 +23,10 @@ under standard Lean axioms:
    `MvPolynomial.IsUniformlyRetractRational`, `MvPolynomial.IsRationallyConnected`): biregular
    invariance on algebraic sets and open-dense biregular permanence for retract rationality.
 3. **Irreducibility, hierarchy, affine spaces, spheres, and separation witnesses**
-   (`\label{thm:rr-irreducibility-spheres-cusp}` (a)–(e)): irreducibility over
+   ( (a)–(e)): irreducibility over
    infinite fields, hierarchy implications, affine spaces `univ`, stereographic charts on
    `TauCeti.unitSphereLocus n` (`1 ≤ n`), zero-sphere `TauCeti.unitSphereLocus 0`, plane cuspidal
-   cubic `{z : Fin 2 → ℝ | z 1 ^ 2 = z 0 ^ 3}`, and `[Nontrivial]` witnesses for all predicates.
+   cubic `{z: Fin 2 → ℝ | z 1 ^ 2 = z 0 ^ 3}`, and `[Nontrivial]` witnesses for all predicates.
 
 ## Main declarations
 
@@ -66,6 +66,11 @@ under standard Lean axioms:
   `PaperLib.Geometry.RetractRational.isPointwiseRationallyConnected_univ`,
   `PaperLib.Geometry.RetractRational.isPointwiseRationallyConnected_unitSphereLocus`,
   `PaperLib.Geometry.RetractRational.isRationallyConnected_unitSphereLocus_zero`
+
+## References
+
+* Juliusz Banecki, *Homotopy properties of regular mappings into real retract rational
+  varieties*, arXiv:2505.11203 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -85,12 +90,14 @@ Zariski-closed. -/
 theorem IsRegularMap.preimage_isZariskiClosedIn {U : Set (σ → K)} {V : Set (τ → K)} {F : U → V}
     (hF : IsRegularMap F) {Z : Set (τ → K)} (hZ : IsZariskiClosedIn Z V) :
     IsZariskiClosedIn (Subtype.val '' (F ⁻¹' (Subtype.val ⁻¹' Z))) U := by
-  have hsub : Subtype.val '' (F ⁻¹' (Subtype.val ⁻¹' Z)) ⊆ U := by rintro _ ⟨u, _, rfl⟩; exact u.2
+  have hsub : Subtype.val '' (F ⁻¹' (Subtype.val ⁻¹' Z)) ⊆ U := by
+      rintro _ ⟨u, _, rfl⟩; exact u.property
   have hsdiff : U \ (Subtype.val '' (F ⁻¹' (Subtype.val ⁻¹' Z))) =
       Subtype.val '' (F ⁻¹' (Subtype.val ⁻¹' (V \ Z))) := by
     ext x
-    refine ⟨fun ⟨hxU, h⟩ ↦ ⟨⟨x, hxU⟩, ⟨(F ⟨x, hxU⟩).2, fun hz ↦ h ⟨⟨x, hxU⟩, hz, rfl⟩⟩, rfl⟩,
-      fun ⟨u, huVZ, hux⟩ ↦ hux ▸ ⟨u.2, fun ⟨u', hu'Z, heq⟩ ↦ huVZ.2 ((Subtype.ext heq) ▸ hu'Z)⟩⟩
+    refine ⟨fun ⟨hxU, h⟩ ↦ ⟨⟨x, hxU⟩, ⟨(F ⟨x, hxU⟩).property, fun hz ↦ h ⟨⟨x, hxU⟩, hz, rfl⟩⟩, rfl⟩,
+      fun ⟨u, huVZ, hux⟩ ↦ hux ▸ ⟨u.property, fun ⟨u', hu'Z, heq⟩ ↦ huVZ.2
+          ((Subtype.ext heq) ▸ hu'Z)⟩⟩
   rw [isZariskiClosedIn_def, hsdiff]
   exact ⟨hsub, hF.preimage_isZariskiOpenIn hZ.isZariskiOpenIn_sdiff⟩
 
@@ -99,23 +106,23 @@ theorem IsRegularMap.isZariskiIrreducible_of_surjective {U : Set (σ → K)} {V 
     {F : U → V} (hF : IsRegularMap F) (hU : IsZariskiIrreducible U)
     (hsurj : Function.Surjective F) : IsZariskiIrreducible V := by
   rw [isZariskiIrreducible_def]
-  refine ⟨let ⟨u₀, hu₀⟩ := hU.nonempty; ⟨(F ⟨u₀, hu₀⟩).1, (F ⟨u₀, hu₀⟩).2⟩,
+  refine ⟨let ⟨u₀, hu₀⟩ := hU.nonempty; ⟨(F ⟨u₀, hu₀⟩).val, (F ⟨u₀, hu₀⟩).property⟩,
     fun W₁ W₂ hW₁ hW₂ hcov ↦ ?_⟩
   obtain ⟨A₁, hA₁, hpre₁⟩ := isZariskiClosedIn_iff_exists_isAlgebraicSet.mp
     (hF.preimage_isZariskiClosedIn (isZariskiClosedIn_iff_exists_isAlgebraicSet.mpr ⟨W₁, hW₁, rfl⟩))
   obtain ⟨A₂, hA₂, hpre₂⟩ := isZariskiClosedIn_iff_exists_isAlgebraicSet.mp
     (hF.preimage_isZariskiClosedIn (isZariskiClosedIn_iff_exists_isAlgebraicSet.mpr ⟨W₂, hW₂, rfl⟩))
   have hUcov : U ⊆ A₁ ∪ A₂ := fun u hu ↦
-    (hcov (F ⟨u, hu⟩).2).elim
-      (fun h1 ↦ Or.inl (hpre₁ ▸ ⟨⟨u, hu⟩, ⟨(F ⟨u, hu⟩).2, h1⟩, rfl⟩ : u ∈ U ∩ A₁).2)
-      (fun h2 ↦ Or.inr (hpre₂ ▸ ⟨⟨u, hu⟩, ⟨(F ⟨u, hu⟩).2, h2⟩, rfl⟩ : u ∈ U ∩ A₂).2)
+    (hcov (F ⟨u, hu⟩).property).elim
+      (fun h1 ↦ Or.inl (hpre₁ ▸ ⟨⟨u, hu⟩, ⟨(F ⟨u, hu⟩).property, h1⟩, rfl⟩ : u ∈ U ∩ A₁).2)
+      (fun h2 ↦ Or.inr (hpre₂ ▸ ⟨⟨u, hu⟩, ⟨(F ⟨u, hu⟩).property, h2⟩, rfl⟩ : u ∈ U ∩ A₂).2)
   have hsub_of : ∀ (W : Set (τ → K)) (A : Set (σ → K)),
       Subtype.val '' (F ⁻¹' (Subtype.val ⁻¹' (V ∩ W))) = U ∩ A → U ⊆ A → V ⊆ W := by
     intro W A hpre hUA v hv
     obtain ⟨u, hu⟩ := hsurj ⟨v, hv⟩
-    obtain ⟨u', hu', heq⟩ := (hpre.symm ▸ ⟨u.2, hUA u.2⟩ :
-      u.1 ∈ Subtype.val '' (F ⁻¹' (Subtype.val ⁻¹' (V ∩ W))))
-    have hFv : (F u).1 ∈ V ∩ W := (Subtype.ext heq : u' = u) ▸ hu'
+    obtain ⟨u', hu', heq⟩ := (hpre.symm ▸ ⟨u.property, hUA u.property⟩ :
+      u.val ∈ Subtype.val '' (F ⁻¹' (Subtype.val ⁻¹' (V ∩ W))))
+    have hFv : (F u).val ∈ V ∩ W := (Subtype.ext heq : u' = u) ▸ hu'
     rw [hu] at hFv; exact hFv.2
   exact ((isZariskiIrreducible_def U ▸ hU).2 A₁ A₂ hA₁ hA₂ hUcov).imp
     (hsub_of W₁ A₁ hpre₁) (hsub_of W₂ A₂ hpre₂)
@@ -186,10 +193,10 @@ theorem AreBiregularlyIsomorphic.trans {A : Set (σ → K)} {B : Set (τ → K)}
 sets related by `x ∈ A ↔ x ∘ e.symm ∈ B`. -/
 theorem AreBiregularlyIsomorphic.congr_equiv (e : σ ≃ τ) {A : Set (σ → K)} {B : Set (τ → K)}
     (hAB : ∀ x : σ → K, x ∈ A ↔ x ∘ e.symm ∈ B) : AreBiregularlyIsomorphic A B := by
-  let f : A → B := fun x ↦ ⟨x.1 ∘ e.symm, (hAB x.1).mp x.2⟩
-  let g : B → A := fun y ↦ ⟨y.1 ∘ e, (hAB (y.1 ∘ e)).mpr (by
-    have hy : (y.1 ∘ e) ∘ e.symm = y.1 := funext fun j ↦ by simp
-    rw [hy]; exact y.2)⟩
+  let f : A → B := fun x ↦ ⟨x.val ∘ e.symm, (hAB x.val).mp x.property⟩
+  let g : B → A := fun y ↦ ⟨y.val ∘ e, (hAB (y.val ∘ e)).mpr (by
+    have hy : (y.val ∘ e) ∘ e.symm = y.val := funext fun j ↦ by simp
+    rw [hy]; exact y.property)⟩
   refine ⟨f, g, fun j ↦ IsRegularFunction.coord (e.symm j), fun i ↦ IsRegularFunction.coord (e i),
     funext fun x ↦ Subtype.ext (funext fun i ↦ by simp [f, g]),
     funext fun y ↦ Subtype.ext (funext fun j ↦ by simp [f, g])⟩
@@ -215,7 +222,8 @@ theorem AreBiregularlyIsomorphic.nonempty_homeomorph [TopologicalSpace K]
 theorem AreBiregularlyIsomorphic.nonempty_iff {A : Set (σ → K)} {B : Set (τ → K)}
     (h : AreBiregularlyIsomorphic A B) : A.Nonempty ↔ B.Nonempty :=
   let ⟨f, g, _, _, _, _⟩ := h
-  ⟨fun ⟨a, ha⟩ ↦ ⟨(f ⟨a, ha⟩).1, (f ⟨a, ha⟩).2⟩, fun ⟨b, hb⟩ ↦ ⟨(g ⟨b, hb⟩).1, (g ⟨b, hb⟩).2⟩⟩
+  ⟨fun ⟨a, ha⟩ ↦ ⟨(f ⟨a, ha⟩).val, (f ⟨a, ha⟩).property⟩, fun ⟨b, hb⟩ ↦ ⟨(g ⟨b, hb⟩).val,
+      (g ⟨b, hb⟩).property⟩⟩
 
 /-- Biregularly isomorphic subsets have the same Zariski irreducibility status. -/
 theorem AreBiregularlyIsomorphic.isZariskiIrreducible_iff {A : Set (σ → K)} {B : Set (τ → K)}
@@ -230,44 +238,46 @@ private lemma transport_zariskiOpenIn_of_biregular {A : Set (σ → K)} {B : Set
     {f : A → B} {g : B → A} (hf : IsRegularMap f) (hg : IsRegularMap g)
     (hgf : g ∘ f = id) (hfg : f ∘ g = id) {U : Set (σ → K)} (hU : IsZariskiOpenIn U A) :
     let U' : Set (τ → K) := Subtype.val '' (g ⁻¹' (Subtype.val ⁻¹' U))
-    IsZariskiOpenIn U' B ∧ (∀ y : B, y.1 ∈ U' ↔ (g y).1 ∈ U) ∧
-      (∀ x : A, x.1 ∈ U ↔ (f x).1 ∈ U') ∧ AreBiregularlyIsomorphic U U' ∧
+    IsZariskiOpenIn U' B ∧ (∀ y : B, y.val ∈ U' ↔ (g y).val ∈ U) ∧
+      (∀ x : A, x.val ∈ U ↔ (f x).val ∈ U') ∧ AreBiregularlyIsomorphic U U' ∧
       (IsZariskiDenseIn U A → IsZariskiDenseIn U' B) := by
   intro U'
   have hgf' : ∀ x : A, g (f x) = x := congrFun hgf
   have hfg' : ∀ y : B, f (g y) = y := congrFun hfg
   have hU'open : IsZariskiOpenIn U' B := hg.preimage_isZariskiOpenIn hU
-  have hmem_g : ∀ y : B, y.1 ∈ U' ↔ (g y).1 ∈ U := fun y ↦
+  have hmem_g : ∀ y : B, y.val ∈ U' ↔ (g y).val ∈ U := fun y ↦
     ⟨fun ⟨y', hy', heq⟩ ↦ (Subtype.ext heq : y' = y) ▸ hy', fun hy ↦ ⟨y, hy, rfl⟩⟩
-  have hmem_f : ∀ x : A, x.1 ∈ U ↔ (f x).1 ∈ U' := fun x ↦ by rw [hmem_g (f x), hgf' x]
+  have hmem_f : ∀ x : A, x.val ∈ U ↔ (f x).val ∈ U' := fun x ↦ by rw [hmem_g (f x), hgf' x]
   have hiso : AreBiregularlyIsomorphic U U' := by
     let f' : U → U' := fun x ↦
-      ⟨(f (Set.inclusion hU.subset x)).1, (hmem_f (Set.inclusion hU.subset x)).mp x.2⟩
+      ⟨(f (Set.inclusion hU.subset x)).val, (hmem_f (Set.inclusion hU.subset x)).mp x.property⟩
     let g' : U' → U := fun y ↦
-      ⟨(g (Set.inclusion hU'open.subset y)).1, (hmem_g (Set.inclusion hU'open.subset y)).mp y.2⟩
+      ⟨(g (Set.inclusion hU'open.subset y)).val, (hmem_g
+          (Set.inclusion hU'open.subset y)).mp y.property⟩
     refine ⟨f', g',
-      (hf.restrict hU.subset).codRestrict fun x ↦ (hmem_f (Set.inclusion hU.subset x)).mp x.2,
+      (hf.restrict hU.subset).codRestrict fun x ↦ (hmem_f
+          (Set.inclusion hU.subset x)).mp x.property,
       (hg.restrict hU'open.subset).codRestrict fun y ↦
-        (hmem_g (Set.inclusion hU'open.subset y)).mp y.2, funext fun x ↦ Subtype.ext ?_,
+        (hmem_g (Set.inclusion hU'open.subset y)).mp y.property, funext fun x ↦ Subtype.ext ?_,
       funext fun y ↦ Subtype.ext ?_⟩
     · have h1 : Set.inclusion hU'open.subset (f' x) = f (Set.inclusion hU.subset x) :=
         Subtype.ext rfl
-      change (g (Set.inclusion hU'open.subset (f' x))).1 = x.1; rw [h1, hgf']
+      change (g (Set.inclusion hU'open.subset (f' x))).val = x.val; rw [h1, hgf']
     · have h1 : Set.inclusion hU.subset (g' y) = g (Set.inclusion hU'open.subset y) :=
         Subtype.ext rfl
-      change (f (Set.inclusion hU.subset (g' y))).1 = y.1; rw [h1, hfg']
+      change (f (Set.inclusion hU.subset (g' y))).val = y.val; rw [h1, hfg']
   have hdense : IsZariskiDenseIn U A → IsZariskiDenseIn U' B := fun hUdense ↦ by
     rw [isZariskiDenseIn_iff_forall_zariskiOpenIn_nonempty]
     refine ⟨hU'open.subset, fun V' hV' ⟨b, hbV'⟩ ↦ ?_⟩
     let V : Set (σ → K) := Subtype.val '' (f ⁻¹' (Subtype.val ⁻¹' V'))
-    have hVne : V.Nonempty := ⟨(g ⟨b, hV'.subset hbV'⟩).1, g ⟨b, hV'.subset hbV'⟩, by
-      change (f (g ⟨b, hV'.subset hbV'⟩)).1 ∈ V'; rw [hfg']; exact hbV', rfl⟩
+    have hVne : V.Nonempty := ⟨(g ⟨b, hV'.subset hbV'⟩).val, g ⟨b, hV'.subset hbV'⟩, by
+      change (f (g ⟨b, hV'.subset hbV'⟩)).val ∈ V'; rw [hfg']; exact hbV', rfl⟩
     obtain ⟨a, ⟨a', ha'V', heq⟩, haU⟩ :=
       (isZariskiDenseIn_iff_forall_zariskiOpenIn_nonempty.mp hUdense).2 V
         (hf.preimage_isZariskiOpenIn hV') hVne
-    have hfaV' : (f ⟨a, hU.subset haU⟩).1 ∈ V' :=
+    have hfaV' : (f ⟨a, hU.subset haU⟩).val ∈ V' :=
       (Subtype.ext heq : a' = ⟨a, hU.subset haU⟩) ▸ ha'V'
-    exact ⟨(f ⟨a, hU.subset haU⟩).1, hfaV', (hmem_f ⟨a, hU.subset haU⟩).mp haU⟩
+    exact ⟨(f ⟨a, hU.subset haU⟩).val, hfaV', (hmem_f ⟨a, hU.subset haU⟩).mp haU⟩
   exact ⟨hU'open, hmem_g, hmem_f, hiso, hdense⟩
 
 end Biregular
@@ -399,21 +409,21 @@ Zariski-open subset `V ⊆ Fin n → K`. -/
 @[expose] def IsUniformlyRetractRational (Y : Set (σ → K)) : Prop :=
   IsAlgebraicSet K Y ∧
     ∀ y₀ : Y, ∃ (n : ℕ) (U : Set (σ → K)) (V : Set (Fin n → K)) (i : U → V) (r : V → U),
-      IsZariskiOpenIn U Y ∧ y₀.1 ∈ U ∧ IsZariskiOpenIn V univ ∧
+      IsZariskiOpenIn U Y ∧ y₀.val ∈ U ∧ IsZariskiOpenIn V univ ∧
         IsRegularMap i ∧ IsRegularMap r ∧ r ∘ i = id
 
 /-- Definitional equality for `MvPolynomial.IsUniformlyRetractRational`. -/
 theorem isUniformlyRetractRational_def (Y : Set (σ → K)) :
     IsUniformlyRetractRational Y = (IsAlgebraicSet K Y ∧
       ∀ y₀ : Y, ∃ (n : ℕ) (U : Set (σ → K)) (V : Set (Fin n → K)) (i : U → V) (r : V → U),
-        IsZariskiOpenIn U Y ∧ y₀.1 ∈ U ∧ IsZariskiOpenIn V univ ∧
+        IsZariskiOpenIn U Y ∧ y₀.val ∈ U ∧ IsZariskiOpenIn V univ ∧
           IsRegularMap i ∧ IsRegularMap r ∧ r ∘ i = id) := rfl
 
 @[grind =]
 theorem isUniformlyRetractRational_iff {Y : Set (σ → K)} :
     IsUniformlyRetractRational Y ↔ IsAlgebraicSet K Y ∧
       ∀ y₀ : Y, ∃ (n : ℕ) (U : Set (σ → K)) (V : Set (Fin n → K)) (i : U → V) (r : V → U),
-        IsZariskiOpenIn U Y ∧ y₀.1 ∈ U ∧ IsZariskiOpenIn V univ ∧
+        IsZariskiOpenIn U Y ∧ y₀.val ∈ U ∧ IsZariskiOpenIn V univ ∧
           IsRegularMap i ∧ IsRegularMap r ∧ r ∘ i = id := Iff.rfl
 
 /-- Every uniformly retract rational variety is an algebraic set. -/
@@ -448,29 +458,31 @@ Euclidean connected component of `Y` are joined by a regular map `γ : ℝ → Y
 `γ(1) = y₁`. -/
 @[expose] def IsRationallyConnected (Y : Set (σ → ℝ)) : Prop :=
   IsAlgebraicSet ℝ Y ∧ ∃ U : Set (σ → ℝ), ∃ hU : IsZariskiOpenIn U Y, IsZariskiDenseIn U Y ∧
-    ∀ (y₀ y₁ : U), connectedComponent (⟨y₀.1, hU.subset y₀.2⟩ : Y) =
-      connectedComponent (⟨y₁.1, hU.subset y₁.2⟩ : Y) →
+    ∀ (y₀ y₁ : U), connectedComponent (⟨y₀.val, hU.subset y₀.property⟩ : Y) =
+      connectedComponent (⟨y₁.val, hU.subset y₁.property⟩ : Y) →
       ∃ γ : ↥(univ : Set (Fin 1 → ℝ)) → Y, IsRegularMap γ ∧
-        γ ⟨0, mem_univ _⟩ = ⟨y₀.1, hU.subset y₀.2⟩ ∧
-        γ ⟨fun _ ↦ 1, mem_univ _⟩ = ⟨y₁.1, hU.subset y₁.2⟩
+        γ ⟨0, mem_univ _⟩ = ⟨y₀.val, hU.subset y₀.property⟩ ∧
+        γ ⟨fun _ ↦ 1, mem_univ _⟩ = ⟨y₁.val, hU.subset y₁.property⟩
 
 /-- Definitional equality for `MvPolynomial.IsRationallyConnected`. -/
 theorem isRationallyConnected_def (Y : Set (σ → ℝ)) :
     IsRationallyConnected Y = (IsAlgebraicSet ℝ Y ∧ ∃ U : Set (σ → ℝ), ∃ hU : IsZariskiOpenIn U Y,
-      IsZariskiDenseIn U Y ∧ ∀ (y₀ y₁ : U), connectedComponent (⟨y₀.1, hU.subset y₀.2⟩ : Y) =
-        connectedComponent (⟨y₁.1, hU.subset y₁.2⟩ : Y) →
+      IsZariskiDenseIn U Y ∧
+          ∀ (y₀ y₁ : U), connectedComponent (⟨y₀.val, hU.subset y₀.property⟩ : Y) =
+        connectedComponent (⟨y₁.val, hU.subset y₁.property⟩ : Y) →
         ∃ γ : ↥(univ : Set (Fin 1 → ℝ)) → Y, IsRegularMap γ ∧
-          γ ⟨0, mem_univ _⟩ = ⟨y₀.1, hU.subset y₀.2⟩ ∧
-          γ ⟨fun _ ↦ 1, mem_univ _⟩ = ⟨y₁.1, hU.subset y₁.2⟩) := rfl
+          γ ⟨0, mem_univ _⟩ = ⟨y₀.val, hU.subset y₀.property⟩ ∧
+          γ ⟨fun _ ↦ 1, mem_univ _⟩ = ⟨y₁.val, hU.subset y₁.property⟩) := rfl
 
 @[grind =]
 theorem isRationallyConnected_iff {Y : Set (σ → ℝ)} :
     IsRationallyConnected Y ↔ IsAlgebraicSet ℝ Y ∧ ∃ U : Set (σ → ℝ), ∃ hU : IsZariskiOpenIn U Y,
-      IsZariskiDenseIn U Y ∧ ∀ (y₀ y₁ : U), connectedComponent (⟨y₀.1, hU.subset y₀.2⟩ : Y) =
-        connectedComponent (⟨y₁.1, hU.subset y₁.2⟩ : Y) →
+      IsZariskiDenseIn U Y ∧
+          ∀ (y₀ y₁ : U), connectedComponent (⟨y₀.val, hU.subset y₀.property⟩ : Y) =
+        connectedComponent (⟨y₁.val, hU.subset y₁.property⟩ : Y) →
         ∃ γ : ↥(univ : Set (Fin 1 → ℝ)) → Y, IsRegularMap γ ∧
-          γ ⟨0, mem_univ _⟩ = ⟨y₀.1, hU.subset y₀.2⟩ ∧
-          γ ⟨fun _ ↦ 1, mem_univ _⟩ = ⟨y₁.1, hU.subset y₁.2⟩ := Iff.rfl
+          γ ⟨0, mem_univ _⟩ = ⟨y₀.val, hU.subset y₀.property⟩ ∧
+          γ ⟨fun _ ↦ 1, mem_univ _⟩ = ⟨y₁.val, hU.subset y₁.property⟩ := Iff.rfl
 
 /-- Every rationally connected real affine variety is an algebraic set. -/
 theorem IsRationallyConnected.isAlgebraicSet {Y : Set (σ → ℝ)} (hY : IsRationallyConnected Y) :
@@ -485,14 +497,14 @@ theorem IsRationallyConnected.of_areBiregularlyIsomorphic {Y : Set (σ → ℝ)}
   obtain ⟨hU'open, hmem_g, _, _, hU'dense⟩ :=
     transport_zariskiOpenIn_of_biregular hf hg hgf hfg hUopen
   refine ⟨hZ, _, hU'open, hU'dense hUdense, fun z₀ z₁ hcc ↦ ?_⟩
-  let z₀Z : Z := ⟨z₀.1, hU'open.subset z₀.2⟩
-  let z₁Z : Z := ⟨z₁.1, hU'open.subset z₁.2⟩
-  let y₀U : U := ⟨(g z₀Z).1, (hmem_g z₀Z).mp z₀.2⟩
-  let y₁U : U := ⟨(g z₁Z).1, (hmem_g z₁Z).mp z₁.2⟩
-  have hy₀_eq : (⟨y₀U.1, hUopen.subset y₀U.2⟩ : Y) = g z₀Z := Subtype.ext rfl
-  have hy₁_eq : (⟨y₁U.1, hUopen.subset y₁U.2⟩ : Y) = g z₁Z := Subtype.ext rfl
-  have hccY : connectedComponent (⟨y₀U.1, hUopen.subset y₀U.2⟩ : Y) =
-      connectedComponent (⟨y₁U.1, hUopen.subset y₁U.2⟩ : Y) := by
+  let z₀Z : Z := ⟨z₀.val, hU'open.subset z₀.property⟩
+  let z₁Z : Z := ⟨z₁.val, hU'open.subset z₁.property⟩
+  let y₀U : U := ⟨(g z₀Z).val, (hmem_g z₀Z).mp z₀.property⟩
+  let y₁U : U := ⟨(g z₁Z).val, (hmem_g z₁Z).mp z₁.property⟩
+  have hy₀_eq : (⟨y₀U.val, hUopen.subset y₀U.property⟩ : Y) = g z₀Z := Subtype.ext rfl
+  have hy₁_eq : (⟨y₁U.val, hUopen.subset y₁U.property⟩ : Y) = g z₁Z := Subtype.ext rfl
+  have hccY : connectedComponent (⟨y₀U.val, hUopen.subset y₀U.property⟩ : Y) =
+      connectedComponent (⟨y₁U.val, hUopen.subset y₁U.property⟩ : Y) := by
     rw [hy₀_eq, hy₁_eq]
     have hpre : IsPreconnected (g '' connectedComponent z₀Z) :=
       isPreconnected_connectedComponent.image g hg.continuous.continuousOn
@@ -526,7 +538,7 @@ theorem IsRetractRational.isZariskiIrreducible [Infinite K] {Y : Set (σ → K)}
   obtain ⟨u₀, hu₀⟩ := hUdense.nonempty_iff.mpr hYne
   have hVirr : IsZariskiIrreducible V :=
     (isZariskiIrreducible_univ (K := K) (σ := Fin n)).isZariskiIrreducible_of_isZariskiOpenIn
-      hVopen ⟨(i ⟨u₀, hu₀⟩).1, (i ⟨u₀, hu₀⟩).2⟩
+      hVopen ⟨(i ⟨u₀, hu₀⟩).val, (i ⟨u₀, hu₀⟩).property⟩
   exact hUdense.isZariskiIrreducible_iff.mp
     (hr.isZariskiIrreducible_of_surjective hVirr (Function.RightInverse.surjective (congrFun hri)))
 
@@ -568,16 +580,17 @@ theorem isUniformlyRetractRational_univ [Finite σ] :
   obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin σ
   obtain ⟨f, g, hf, hg, hgf, _⟩ := areBiregularlyIsomorphic_univ_of_equiv (K := K) e
   exact ⟨isAlgebraicSet_univ, fun y₀ ↦
-    ⟨n, univ, univ, f, g, isZariskiOpenIn_self univ, y₀.2, isZariskiOpenIn_self univ, hf, hg, hgf⟩⟩
+    ⟨n, univ, univ, f, g, isZariskiOpenIn_self univ, y₀.property, isZariskiOpenIn_self univ, hf,
+        hg, hgf⟩⟩
 
 /-- Every real affine space `univ : Set (σ → ℝ)` is rationally connected. -/
 theorem isRationallyConnected_univ : IsRationallyConnected (univ : Set (σ → ℝ)) := by
   refine ⟨isAlgebraicSet_univ, univ, isZariskiOpenIn_self univ, isZariskiDenseIn_self univ,
     fun y₀ y₁ _ ↦ ?_⟩
   let γ : ↥(univ : Set (Fin 1 → ℝ)) → ↥(univ : Set (σ → ℝ)) :=
-    fun t ↦ ⟨fun i ↦ (1 - t.1 0) * y₀.1 i + t.1 0 * y₁.1 i, mem_univ _⟩
+    fun t ↦ ⟨fun i ↦ (1 - t.val 0) * y₀.val i + t.val 0 * y₁.val i, mem_univ _⟩
   refine ⟨γ, fun i ↦ (IsRegularFunction.eval_mvPolynomial
-      ((1 - X 0) * C (y₀.1 i) + X 0 * C (y₁.1 i))).congr fun t ↦ by simp [γ],
+      ((1 - X 0) * C (y₀.val i) + X 0 * C (y₁.val i))).congr fun t ↦ by simp [γ],
     Subtype.ext (funext fun i ↦ by simp [γ]), Subtype.ext (funext fun i ↦ by simp [γ])⟩
 
 /-! #### Stereographic charts on unit spheres -/
@@ -607,12 +620,12 @@ theorem isZariskiOpenIn_unitSphereLocus_sdiff_neg_northPoleVec (n : ℕ) :
 
 private lemma isRegularMap_stereoNorthInv_toSphere (n : ℕ) :
     IsRegularMap (fun w : ↥(univ : Set (Fin n → ℝ)) ↦
-      (⟨TauCeti.stereoNorthInv n w.1, TauCeti.stereoNorthInv_mem_unitSphereLocus n w.1,
-        TauCeti.stereoNorthInv_ne_northPoleVec n w.1⟩ :
+      (⟨TauCeti.stereoNorthInv n w.val, TauCeti.stereoNorthInv_mem_unitSphereLocus n w.val,
+        TauCeti.stereoNorthInv_ne_northPoleVec n w.val⟩ :
         ↥(TauCeti.unitSphereLocus n \ {TauCeti.northPoleVec n}))) := fun k ↦ by
   let S : MvPolynomial (Fin n) ℝ := ∑ j : Fin n, X j ^ 2
-  have hQ : ∀ w : ↥(univ : Set (Fin n → ℝ)), eval w.1 (S + C 4) ≠ 0 :=
-    fun w ↦ eval_sum_sq_add_four_ne_zero n w.1
+  have hQ : ∀ w : ↥(univ : Set (Fin n → ℝ)), eval w.val (S + C 4) ≠ 0 :=
+    fun w ↦ eval_sum_sq_add_four_ne_zero n w.val
   cases k using Fin.cases with
   | zero =>
     exact (IsRegularFunction.div_mvPolynomial (P := S - C 4) hQ).congr
@@ -623,12 +636,12 @@ private lemma isRegularMap_stereoNorthInv_toSphere (n : ℕ) :
 
 private lemma isRegularMap_stereoSouthInv_toSphere (n : ℕ) :
     IsRegularMap (fun w : ↥(univ : Set (Fin n → ℝ)) ↦
-      (⟨TauCeti.stereoSouthInv n w.1, TauCeti.stereoSouthInv_mem_unitSphereLocus n w.1,
-        TauCeti.stereoSouthInv_ne_neg_northPoleVec n w.1⟩ :
+      (⟨TauCeti.stereoSouthInv n w.val, TauCeti.stereoSouthInv_mem_unitSphereLocus n w.val,
+        TauCeti.stereoSouthInv_ne_neg_northPoleVec n w.val⟩ :
         ↥(TauCeti.unitSphereLocus n \ {-TauCeti.northPoleVec n}))) := fun k ↦ by
   let S : MvPolynomial (Fin n) ℝ := ∑ j : Fin n, X j ^ 2
-  have hQ : ∀ w : ↥(univ : Set (Fin n → ℝ)), eval w.1 (S + C 4) ≠ 0 :=
-    fun w ↦ eval_sum_sq_add_four_ne_zero n w.1
+  have hQ : ∀ w : ↥(univ : Set (Fin n → ℝ)), eval w.val (S + C 4) ≠ 0 :=
+    fun w ↦ eval_sum_sq_add_four_ne_zero n w.val
   cases k using Fin.cases with
   | zero =>
     exact (IsRegularFunction.div_mvPolynomial (P := C 4 - S) hQ).congr
@@ -643,20 +656,20 @@ theorem areBiregularlyIsomorphic_unitSphereLocus_sdiff_northPoleVec (n : ℕ) :
     AreBiregularlyIsomorphic (TauCeti.unitSphereLocus n \ {TauCeti.northPoleVec n})
       (univ : Set (Fin n → ℝ)) := by
   let f : ↥(TauCeti.unitSphereLocus n \ {TauCeti.northPoleVec n}) → ↥(univ : Set (Fin n → ℝ)) :=
-    fun u ↦ ⟨TauCeti.stereoNorthFwd n u.1, mem_univ _⟩
+    fun u ↦ ⟨TauCeti.stereoNorthFwd n u.val, mem_univ _⟩
   let g : ↥(univ : Set (Fin n → ℝ)) → ↥(TauCeti.unitSphereLocus n \ {TauCeti.northPoleVec n}) :=
-    fun w ↦ ⟨TauCeti.stereoNorthInv n w.1, TauCeti.stereoNorthInv_mem_unitSphereLocus n w.1,
-      TauCeti.stereoNorthInv_ne_northPoleVec n w.1⟩
+    fun w ↦ ⟨TauCeti.stereoNorthInv n w.val, TauCeti.stereoNorthInv_mem_unitSphereLocus n w.val,
+      TauCeti.stereoNorthInv_ne_northPoleVec n w.val⟩
   have hQ : ∀ u : ↥(TauCeti.unitSphereLocus n \ {TauCeti.northPoleVec n}),
-      eval u.1 (1 - X 0 : MvPolynomial (Fin (n + 1)) ℝ) ≠ 0 := fun u ↦ by
-    have hu0 : u.1 0 ≠ 1 :=
-      mt (TauCeti.eq_northPoleVec_iff_of_mem_unitSphereLocus u.2.1).mpr u.2.2
+      eval u.val (1 - X 0 : MvPolynomial (Fin (n + 1)) ℝ) ≠ 0 := fun u ↦ by
+    have hu0 : u.val 0 ≠ 1 :=
+      mt (TauCeti.eq_northPoleVec_iff_of_mem_unitSphereLocus u.property.1).mpr u.property.2
     simpa [sub_eq_zero] using hu0.symm
   refine ⟨f, g, fun j ↦ (IsRegularFunction.div_mvPolynomial (P := C 2 * X j.succ) hQ).congr
       fun u ↦ by simp [f, TauCeti.stereoNorthFwd_apply],
     isRegularMap_stereoNorthInv_toSphere n,
-    funext fun u ↦ Subtype.ext (TauCeti.stereoNorthInv_stereoNorthFwd u.2.1 u.2.2),
-    funext fun w ↦ Subtype.ext (TauCeti.stereoNorthFwd_stereoNorthInv n w.1)⟩
+    funext fun u ↦ Subtype.ext (TauCeti.stereoNorthInv_stereoNorthFwd u.property.1 u.property.2),
+    funext fun w ↦ Subtype.ext (TauCeti.stereoNorthFwd_stereoNorthInv n w.val)⟩
 
 /-- South-pole stereographic projection yields a biregular isomorphism between
 `unitSphereLocus n \ {-northPoleVec n}` and `univ : Set (Fin n → ℝ)`. -/
@@ -664,36 +677,36 @@ theorem areBiregularlyIsomorphic_unitSphereLocus_sdiff_neg_northPoleVec (n : ℕ
     AreBiregularlyIsomorphic (TauCeti.unitSphereLocus n \ {-TauCeti.northPoleVec n})
       (univ : Set (Fin n → ℝ)) := by
   let f : ↥(TauCeti.unitSphereLocus n \ {-TauCeti.northPoleVec n}) → ↥(univ : Set (Fin n → ℝ)) :=
-    fun u ↦ ⟨TauCeti.stereoSouthFwd n u.1, mem_univ _⟩
+    fun u ↦ ⟨TauCeti.stereoSouthFwd n u.val, mem_univ _⟩
   let g : ↥(univ : Set (Fin n → ℝ)) → ↥(TauCeti.unitSphereLocus n \ {-TauCeti.northPoleVec n}) :=
-    fun w ↦ ⟨TauCeti.stereoSouthInv n w.1, TauCeti.stereoSouthInv_mem_unitSphereLocus n w.1,
-      TauCeti.stereoSouthInv_ne_neg_northPoleVec n w.1⟩
+    fun w ↦ ⟨TauCeti.stereoSouthInv n w.val, TauCeti.stereoSouthInv_mem_unitSphereLocus n w.val,
+      TauCeti.stereoSouthInv_ne_neg_northPoleVec n w.val⟩
   have hQ : ∀ u : ↥(TauCeti.unitSphereLocus n \ {-TauCeti.northPoleVec n}),
-      eval u.1 (1 + X 0 : MvPolynomial (Fin (n + 1)) ℝ) ≠ 0 := fun u h0 ↦ by
-    have hu0 : u.1 0 ≠ -1 :=
-      mt (TauCeti.eq_neg_northPoleVec_iff_of_mem_unitSphereLocus u.2.1).mpr u.2.2
+      eval u.val (1 + X 0 : MvPolynomial (Fin (n + 1)) ℝ) ≠ 0 := fun u h0 ↦ by
+    have hu0 : u.val 0 ≠ -1 :=
+      mt (TauCeti.eq_neg_northPoleVec_iff_of_mem_unitSphereLocus u.property.1).mpr u.property.2
     simp only [map_add, map_one, eval_X] at h0; exact hu0 (by linarith)
   refine ⟨f, g, fun j ↦ (IsRegularFunction.div_mvPolynomial (P := C 2 * X j.succ) hQ).congr
       fun u ↦ by simp [f, TauCeti.stereoSouthFwd_apply],
     isRegularMap_stereoSouthInv_toSphere n,
-    funext fun u ↦ Subtype.ext (TauCeti.stereoSouthInv_stereoSouthFwd u.2.1 u.2.2),
-    funext fun w ↦ Subtype.ext (TauCeti.stereoSouthFwd_stereoSouthInv n w.1)⟩
+    funext fun u ↦ Subtype.ext (TauCeti.stereoSouthInv_stereoSouthFwd u.property.1 u.property.2),
+    funext fun w ↦ Subtype.ext (TauCeti.stereoSouthFwd_stereoSouthInv n w.val)⟩
 
 /-- For every `n : ℕ`, the unit sphere `TauCeti.unitSphereLocus n` is uniformly retract
 rational via the north- and south-pole stereographic charts. -/
 theorem isUniformlyRetractRational_unitSphereLocus (n : ℕ) :
     IsUniformlyRetractRational (TauCeti.unitSphereLocus n) := by
   refine ⟨TauCeti.isAlgebraicSet_unitSphereLocus n, fun y₀ ↦ ?_⟩
-  by_cases hnorth : y₀.1 = TauCeti.northPoleVec n
+  by_cases hnorth : y₀.val = TauCeti.northPoleVec n
   · obtain ⟨f, g, hf, hg, hgf, _⟩ :=
       areBiregularlyIsomorphic_unitSphereLocus_sdiff_neg_northPoleVec n
     exact ⟨n, _, univ, f, g, isZariskiOpenIn_unitSphereLocus_sdiff_neg_northPoleVec n,
-      ⟨y₀.2, fun hneg ↦ northPoleVec_ne_neg n (hnorth.symm.trans hneg)⟩,
+      ⟨y₀.property, fun hneg ↦ northPoleVec_ne_neg n (hnorth.symm.trans hneg)⟩,
       isZariskiOpenIn_self univ, hf, hg, hgf⟩
   · obtain ⟨f, g, hf, hg, hgf, _⟩ :=
       areBiregularlyIsomorphic_unitSphereLocus_sdiff_northPoleVec n
     exact ⟨n, _, univ, f, g, isZariskiOpenIn_unitSphereLocus_sdiff_northPoleVec n,
-      ⟨y₀.2, hnorth⟩, isZariskiOpenIn_self univ, hf, hg, hgf⟩
+      ⟨y₀.property, hnorth⟩, isZariskiOpenIn_self univ, hf, hg, hgf⟩
 
 /-- For every `1 ≤ n`, the unit sphere `TauCeti.unitSphereLocus n` is Zariski-irreducible. -/
 theorem isZariskiIrreducible_unitSphereLocus {n : ℕ} (hn : 1 ≤ n) :
@@ -753,25 +766,25 @@ theorem isRationallyConnected_unitSphereLocus {n : ℕ} (hn : 1 ≤ n) :
   refine ⟨TauCeti.isAlgebraicSet_unitSphereLocus n, U, hUopen,
     (isZariskiIrreducible_unitSphereLocus hn).isZariskiDenseIn_of_isZariskiOpenIn hUopen hUne,
     fun y₀ y₁ _ ↦ ?_⟩
-  let w₀ := TauCeti.stereoNorthFwd n y₀.1
-  let w₁ := TauCeti.stereoNorthFwd n y₁.1
+  let w₀ := TauCeti.stereoNorthFwd n y₀.val
+  let w₁ := TauCeti.stereoNorthFwd n y₁.val
   let line : ↥(univ : Set (Fin 1 → ℝ)) → ↥(univ : Set (Fin n → ℝ)) :=
-    fun t ↦ ⟨fun j ↦ (1 - t.1 0) * w₀ j + t.1 0 * w₁ j, mem_univ _⟩
+    fun t ↦ ⟨fun j ↦ (1 - t.val 0) * w₀ j + t.val 0 * w₁ j, mem_univ _⟩
   let invMap : ↥(univ : Set (Fin n → ℝ)) → TauCeti.unitSphereLocus n :=
     Set.inclusion hUopen.subset ∘ fun w ↦
-      ⟨TauCeti.stereoNorthInv n w.1, TauCeti.stereoNorthInv_mem_unitSphereLocus n w.1,
-        TauCeti.stereoNorthInv_ne_northPoleVec n w.1⟩
+      ⟨TauCeti.stereoNorthInv n w.val, TauCeti.stereoNorthInv_mem_unitSphereLocus n w.val,
+        TauCeti.stereoNorthInv_ne_northPoleVec n w.val⟩
   refine ⟨invMap ∘ line,
     ((isRegularMap_stereoNorthInv_toSphere n).comp_inclusion hUopen.subset).comp fun j ↦
       (IsRegularFunction.eval_mvPolynomial
         ((1 - X 0) * C (w₀ j) + X 0 * C (w₁ j))).congr fun t ↦ by simp [line],
     Subtype.ext ?_, Subtype.ext ?_⟩
-  · change TauCeti.stereoNorthInv n (line ⟨0, mem_univ _⟩).1 = y₀.1
-    rw [show (line ⟨0, mem_univ _⟩).1 = w₀ by funext j; simp [line]]
-    exact TauCeti.stereoNorthInv_stereoNorthFwd y₀.2.1 y₀.2.2
-  · change TauCeti.stereoNorthInv n (line ⟨fun _ ↦ 1, mem_univ _⟩).1 = y₁.1
-    rw [show (line ⟨fun _ ↦ 1, mem_univ _⟩).1 = w₁ by funext j; simp [line]]
-    exact TauCeti.stereoNorthInv_stereoNorthFwd y₁.2.1 y₁.2.2
+  · change TauCeti.stereoNorthInv n (line ⟨0, mem_univ _⟩).val = y₀.val
+    rw [show (line ⟨0, mem_univ _⟩).val = w₀ by funext j; simp [line]]
+    exact TauCeti.stereoNorthInv_stereoNorthFwd y₀.property.1 y₀.property.2
+  · change TauCeti.stereoNorthInv n (line ⟨fun _ ↦ 1, mem_univ _⟩).val = y₁.val
+    rw [show (line ⟨fun _ ↦ 1, mem_univ _⟩).val = w₁ by funext j; simp [line]]
+    exact TauCeti.stereoNorthInv_stereoNorthFwd y₁.property.1 y₁.property.2
 
 /-- The zero-sphere `TauCeti.unitSphereLocus 0` is uniformly retract rational. -/
 theorem isUniformlyRetractRational_unitSphereLocus_zero :
@@ -810,7 +823,7 @@ theorem isAlgebraicSet_cusp : IsAlgebraicSet ℝ {z : Fin 2 → ℝ | z 1 ^ 2 = 
 theorem isZariskiIrreducible_cusp :
     IsZariskiIrreducible {z : Fin 2 → ℝ | z 1 ^ 2 = z 0 ^ 3} := by
   let φ : ↥(univ : Set (Fin 1 → ℝ)) → {z : Fin 2 → ℝ | z 1 ^ 2 = z 0 ^ 3} :=
-    fun t ↦ ⟨![t.1 0 ^ 2, t.1 0 ^ 3], by simp [Set.mem_ofPred_eq]; ring⟩
+    fun t ↦ ⟨![t.val 0 ^ 2, t.val 0 ^ 3], by simp [Set.mem_ofPred_eq]; ring⟩
   have hφ : IsRegularMap φ := fun j ↦ by
     fin_cases j
     · exact (IsRegularFunction.eval_mvPolynomial (X 0 ^ 2)).congr fun t ↦ by simp [φ]
@@ -829,15 +842,18 @@ theorem isRationalVariety_cusp : IsRationalVariety {z : Fin 2 → ℝ | z 1 ^ 2 
   let C : Set (Fin 2 → ℝ) := {z : Fin 2 → ℝ | z 1 ^ 2 = z 0 ^ 3}
   let U : Set (Fin 2 → ℝ) := C \ {0}
   let V : Set (Fin 1 → ℝ) := (univ : Set (Fin 1 → ℝ)) \ {0}
-  have hU_xne : ∀ u : U, u.1 0 ≠ 0 := fun u h0 ↦ by
-    have h1 : u.1 1 = 0 := sq_eq_zero_iff.mp (by simpa [C, h0] using u.2.1)
-    exact u.2.2 (funext fun j ↦ by fin_cases j <;> simp [h0, h1])
-  have hU_yne : ∀ u : U, u.1 1 ≠ 0 := fun u h1 ↦ hU_xne u (by simpa [C, h1] using u.2.1.symm)
+  have hU_xne : ∀ u : U, u.val 0 ≠ 0 := fun u h0 ↦ by
+    have h1 : u.val 1 = 0 := sq_eq_zero_iff.mp (by simpa [C, h0] using u.property.1)
+    exact u.property.2 (funext fun j ↦ by fin_cases j <;> simp [h0, h1])
+  have hU_yne : ∀ u : U, u.val 1 ≠ 0 :=
+      fun u h1 ↦ hU_xne u (by simpa [C, h1] using u.property.1.symm)
   let f : U → V := fun u ↦
-    ⟨fun _ ↦ u.1 1 / u.1 0, mem_univ _, fun h0 ↦ div_ne_zero (hU_yne u) (hU_xne u) (congrFun h0 0)⟩
+    ⟨fun _ ↦ u.val 1 / u.val 0, mem_univ _, fun h0 ↦ div_ne_zero (hU_yne u) (hU_xne u)
+        (congrFun h0 0)⟩
   let g : V → U := fun t ↦
-    ⟨![t.1 0 ^ 2, t.1 0 ^ 3], ⟨by simp [C, Set.mem_ofPred_eq]; ring, fun h0 ↦
-      t.2.2 (funext fun i ↦ by rw [Fin.eq_zero i]; exact eq_zero_of_pow_eq_zero (congrFun h0 0))⟩⟩
+    ⟨![t.val 0 ^ 2, t.val 0 ^ 3], ⟨by simp [C, Set.mem_ofPred_eq]; ring, fun h0 ↦
+      t.property.2 (funext fun i ↦ by
+        rw [Fin.eq_zero i]; exact eq_zero_of_pow_eq_zero (congrFun h0 0))⟩⟩
   have hf : IsRegularMap f := fun j ↦ by
     rw [Fin.eq_zero j]
     exact (IsRegularFunction.div_mvPolynomial (P := X 1) (Q := X 0)
@@ -849,10 +865,11 @@ theorem isRationalVariety_cusp : IsRationalVariety {z : Fin 2 → ℝ | z 1 ^ 2 
   have hiso : AreBiregularlyIsomorphic U V := by
     refine ⟨f, g, hf, hg, funext fun u ↦ Subtype.ext (funext fun j ↦ ?_),
       funext fun t ↦ Subtype.ext (funext fun i ↦ ?_)⟩
-    · obtain ⟨h2, h3⟩ := cusp_div_powers u.2.1 (hU_xne u); fin_cases j <;> assumption
+    · obtain ⟨h2, h3⟩ := cusp_div_powers u.property.1 (hU_xne u); fin_cases j <;> assumption
     · rw [Fin.eq_zero i]
-      have ht0 : t.1 0 ≠ 0 := fun h0 ↦ t.2.2 (funext fun k ↦ by rw [Fin.eq_zero k]; exact h0)
-      change t.1 0 ^ 3 / t.1 0 ^ 2 = t.1 0; field_simp [ht0]
+      have ht0 : t.val 0 ≠ 0 :=
+          fun h0 ↦ t.property.2 (funext fun k ↦ by rw [Fin.eq_zero k]; exact h0)
+      change t.val 0 ^ 3 / t.val 0 ^ 2 = t.val 0; field_simp [ht0]
   refine ⟨isAlgebraicSet_cusp, isZariskiIrreducible_cusp, 1, U, V,
     ⟨{0}, isAlgebraicSet_singleton 0, rfl⟩, ⟨1, by simp [C], fun h ↦ one_ne_zero (congrFun h 0)⟩,
     ⟨{0}, isAlgebraicSet_singleton 0, rfl⟩,
@@ -952,12 +969,12 @@ theorem not_isUniformlyRetractRational_cusp :
   let R : (Fin n → ℝ) → (Fin 2 → ℝ) := fun v k ↦ eval v (P' k) / eval v Q'
   let F : (Fin 2 → ℝ) → (Fin 2 → ℝ) := fun x ↦ R (I x)
   let f₁ : (Fin 2 → ℝ) → ℝ := fun x ↦ F x 0
-  have hI_on : ∀ x : U₀, I x.1 = (i₀ x).1 := fun x ↦ funext fun j ↦ (hi₀_eq x j).symm
-  have hR_on : ∀ v : V₀, R v.1 = (r₀ v).1 := fun v ↦ funext fun k ↦ (hr₀_eq v k).symm
-  have hF_on : ∀ x : U₀, F x.1 = x.1 := fun x ↦ by
-    change R (I x.1) = x.1; rw [hI_on x, hR_on (i₀ x)]
+  have hI_on : ∀ x : U₀, I x.val = (i₀ x).val := fun x ↦ funext fun j ↦ (hi₀_eq x j).symm
+  have hR_on : ∀ v : V₀, R v.val = (r₀ v).val := fun v ↦ funext fun k ↦ (hr₀_eq v k).symm
+  have hF_on : ∀ x : U₀, F x.val = x.val := fun x ↦ by
+    change R (I x.val) = x.val; rw [hI_on x, hR_on (i₀ x)]
     exact congrArg Subtype.val (congrFun hri₀ x)
-  have hI0_V₀ : I 0 ∈ V₀ := by rw [hI_on ⟨0, h0U₀⟩]; exact (i₀ ⟨0, h0U₀⟩).2
+  have hI0_V₀ : I 0 ∈ V₀ := by rw [hI_on ⟨0, h0U₀⟩]; exact (i₀ ⟨0, h0U₀⟩).property
   have hI_an : AnalyticAt ℝ I 0 := AnalyticAt.pi fun j ↦
     (AnalyticOnNhd.eval_mvPolynomial (P j) 0 (mem_univ 0)).div
       (AnalyticOnNhd.eval_mvPolynomial Q 0 (mem_univ 0)) (hQne ⟨0, h0U₀⟩)
@@ -971,7 +988,7 @@ theorem not_isUniformlyRetractRational_cusp :
     (congrFun (hF_on ⟨0, h0U₀⟩) 0) (hI_an.continuousAt (hV₀_open.mem_nhds hI0_V₀))
     (hΩ_U_open.mem_nhds (hU₀_eq ▸ h0U₀).2) (fun x hxV ↦ ?_) (fun t htΩ ↦ ?_)
   · have hFxC : F x ∈ C := hU₀.subset (by
-      change R (I x) ∈ U₀; rw [hR_on ⟨I x, hxV⟩]; exact (r₀ ⟨I x, hxV⟩).2)
+      change R (I x) ∈ U₀; rw [hR_on ⟨I x, hxV⟩]; exact (r₀ ⟨I x, hxV⟩).property)
     have hcub : 0 ≤ f₁ x ^ 3 := by change 0 ≤ F x 0 ^ 3; rw [← hFxC]; exact sq_nonneg (F x 1)
     by_contra hlt; push Not at hlt
     have hneg : f₁ x ^ 3 < 0 := by
@@ -991,8 +1008,8 @@ theorem not_areBiregularlyIsomorphic_unitSphereLocus_zero_singleton :
     ⟨TauCeti.northPoleVec 0, TauCeti.northPoleVec_mem_unitSphereLocus 0⟩
   let b : TauCeti.unitSphereLocus 0 :=
     ⟨-TauCeti.northPoleVec 0, TauCeti.neg_northPoleVec_mem_unitSphereLocus 0⟩
-  have hfab : f a = f b := Subtype.ext ((mem_singleton_iff.mp (f a).2).trans
-    (mem_singleton_iff.mp (f b).2).symm)
+  have hfab : f a = f b := Subtype.ext ((mem_singleton_iff.mp (f a).property).trans
+    (mem_singleton_iff.mp (f b).property).symm)
   have hab : a = b := (congrFun hgf a).symm.trans ((congrArg g hfab).trans (congrFun hgf b))
   exact northPoleVec_ne_neg 0 (congrArg Subtype.val hab)
 
@@ -1034,8 +1051,8 @@ public theorem isUniformlyRetractRational_zariskiProd {K σ τ : Type*} [Field K
     IsUniformlyRetractRational (MvPolynomial.zariskiProd Y₁ Y₂) := by
   rw [isUniformlyRetractRational_iff] at hY₁ hY₂ ⊢
   refine ⟨hY₁.1.zariskiProd hY₂.1, fun p ↦ ?_⟩
-  let p₁ : Y₁ := ⟨p.1 ∘ Sum.inl, (mem_zariskiProd_iff.mp p.2).1⟩
-  let p₂ : Y₂ := ⟨p.1 ∘ Sum.inr, (mem_zariskiProd_iff.mp p.2).2⟩
+  let p₁ : Y₁ := ⟨p.val ∘ Sum.inl, (mem_zariskiProd_iff.mp p.property).1⟩
+  let p₂ : Y₂ := ⟨p.val ∘ Sum.inr, (mem_zariskiProd_iff.mp p.property).2⟩
   obtain ⟨n₁, U₁, V₁, i₁, r₁, hU₁, hp₁, hV₁, hi₁, hr₁, hri₁⟩ := hY₁.2 p₁
   obtain ⟨n₂, U₂, V₂, i₂, r₂, hU₂, hp₂, hV₂, hi₂, hr₂, hri₂⟩ := hY₂.2 p₂
   let e : Fin n₁ ⊕ Fin n₂ ≃ Fin (n₁ + n₂) := finSumFinEquiv
@@ -1047,42 +1064,42 @@ public theorem isUniformlyRetractRational_zariskiProd {K σ τ : Type*} [Field K
     have hw := congrArg (w ∘ e ∈ ·) hVeq
     simpa [V, mem_zariskiProd_iff] using hw
   let iProd : MvPolynomial.zariskiProd U₁ U₂ → MvPolynomial.zariskiProd V₁ V₂ := fun z ↦
-    ⟨Sum.elim (i₁ ⟨z.1 ∘ Sum.inl, (mem_zariskiProd_iff.mp z.2).1⟩).1
-        (i₂ ⟨z.1 ∘ Sum.inr, (mem_zariskiProd_iff.mp z.2).2⟩).1,
-      sumElim_mem_zariskiProd_iff.mpr ⟨(i₁ _).2, (i₂ _).2⟩⟩
+    ⟨Sum.elim (i₁ ⟨z.val ∘ Sum.inl, (mem_zariskiProd_iff.mp z.property).1⟩).val
+        (i₂ ⟨z.val ∘ Sum.inr, (mem_zariskiProd_iff.mp z.property).2⟩).val,
+      sumElim_mem_zariskiProd_iff.mpr ⟨(i₁ _).property, (i₂ _).property⟩⟩
   have hiProd : IsRegularMap iProd :=
     (hi₁.comp (IsRegularMap.fst_zariskiProd U₁ U₂)).sumElim_zariskiProd
       (hi₂.comp (IsRegularMap.snd_zariskiProd U₁ U₂))
   let rProd : MvPolynomial.zariskiProd V₁ V₂ → MvPolynomial.zariskiProd U₁ U₂ := fun w ↦
-    ⟨Sum.elim (r₁ ⟨w.1 ∘ Sum.inl, (mem_zariskiProd_iff.mp w.2).1⟩).1
-        (r₂ ⟨w.1 ∘ Sum.inr, (mem_zariskiProd_iff.mp w.2).2⟩).1,
-      sumElim_mem_zariskiProd_iff.mpr ⟨(r₁ _).2, (r₂ _).2⟩⟩
+    ⟨Sum.elim (r₁ ⟨w.val ∘ Sum.inl, (mem_zariskiProd_iff.mp w.property).1⟩).val
+        (r₂ ⟨w.val ∘ Sum.inr, (mem_zariskiProd_iff.mp w.property).2⟩).val,
+      sumElim_mem_zariskiProd_iff.mpr ⟨(r₁ _).property, (r₂ _).property⟩⟩
   have hrProd : IsRegularMap rProd :=
     (hr₁.comp (IsRegularMap.fst_zariskiProd V₁ V₂)).sumElim_zariskiProd
       (hr₂.comp (IsRegularMap.snd_zariskiProd V₁ V₂))
   let toV : MvPolynomial.zariskiProd V₁ V₂ → V := fun w ↦
-    ⟨w.1 ∘ e.symm, by
-      change (w.1 ∘ e.symm) ∘ e ∈ MvPolynomial.zariskiProd V₁ V₂
-      rw [show (w.1 ∘ e.symm) ∘ e = w.1 from funext fun k ↦ by simp]
-      exact w.2⟩
-  let fromV : V → MvPolynomial.zariskiProd V₁ V₂ := fun v ↦ ⟨v.1 ∘ e, v.2⟩
+    ⟨w.val ∘ e.symm, by
+      change (w.val ∘ e.symm) ∘ e ∈ MvPolynomial.zariskiProd V₁ V₂
+      rw [show (w.val ∘ e.symm) ∘ e = w.val from funext fun k ↦ by simp]
+      exact w.property⟩
+  let fromV : V → MvPolynomial.zariskiProd V₁ V₂ := fun v ↦ ⟨v.val ∘ e, v.property⟩
   have htoV : IsRegularMap toV := fun j ↦ IsRegularFunction.coord (e.symm j)
   have hfromV : IsRegularMap fromV := fun j ↦ IsRegularFunction.coord (e j)
   refine ⟨n₁ + n₂, MvPolynomial.zariskiProd U₁ U₂, V, toV ∘ iProd, rProd ∘ fromV,
     isZariskiOpenIn_zariskiProd hU₁ hU₂, mem_zariskiProd_iff.mpr ⟨hp₁, hp₂⟩, hVopen,
     htoV.comp hiProd, hrProd.comp hfromV, funext fun z ↦ Subtype.ext (funext fun k ↦ ?_)⟩
   have hfv : fromV (toV (iProd z)) = iProd z :=
-    Subtype.ext (funext fun j ↦ by change (iProd z).1 (e.symm (e j)) = (iProd z).1 j; simp)
-  change (rProd (fromV (toV (iProd z)))).1 k = z.1 k
+    Subtype.ext (funext fun j ↦ by change (iProd z).val (e.symm (e j)) = (iProd z).val j; simp)
+  change (rProd (fromV (toV (iProd z)))).val k = z.val k
   rw [hfv]
   cases k with
   | inl a =>
-    have h1 := congrArg (fun u : U₁ ↦ u.1 a)
-      (congrFun hri₁ ⟨z.1 ∘ Sum.inl, (mem_zariskiProd_iff.mp z.2).1⟩)
+    have h1 := congrArg (fun u : U₁ ↦ u.val a)
+      (congrFun hri₁ ⟨z.val ∘ Sum.inl, (mem_zariskiProd_iff.mp z.property).1⟩)
     simpa [rProd, iProd, Function.comp_def] using h1
   | inr b =>
-    have h2 := congrArg (fun u : U₂ ↦ u.1 b)
-      (congrFun hri₂ ⟨z.1 ∘ Sum.inr, (mem_zariskiProd_iff.mp z.2).2⟩)
+    have h2 := congrArg (fun u : U₂ ↦ u.val b)
+      (congrFun hri₂ ⟨z.val ∘ Sum.inr, (mem_zariskiProd_iff.mp z.property).2⟩)
     simpa [rProd, iProd, Function.comp_def] using h2
 
 /-! ### 6. Pointwise rational connectedness and sphere witnesses -/
@@ -1151,54 +1168,54 @@ public theorem isPointwiseRationallyConnected_univ {σ : Type*} :
     IsPointwiseRationallyConnected (Set.univ : Set (σ → ℝ)) := by
   refine ⟨isAlgebraicSet_univ, fun y₀ y₁ _ ↦ ?_⟩
   let γ : ↥(Set.univ : Set (Fin 1 → ℝ)) → ↥(Set.univ : Set (σ → ℝ)) :=
-    fun t ↦ ⟨fun i ↦ (1 - t.1 0) * y₀.1 i + t.1 0 * y₁.1 i, mem_univ _⟩
+    fun t ↦ ⟨fun i ↦ (1 - t.val 0) * y₀.val i + t.val 0 * y₁.val i, mem_univ _⟩
   refine ⟨γ, fun i ↦ ?_, Subtype.ext (funext fun i ↦ by simp [γ]),
     Subtype.ext (funext fun i ↦ by simp [γ])⟩
   exact ((IsRegularFunction.const 1).sub (IsRegularFunction.coord 0)).mul
-      (IsRegularFunction.const (y₀.1 i)) |>.add
-    ((IsRegularFunction.coord 0).mul (IsRegularFunction.const (y₁.1 i)))
+      (IsRegularFunction.const (y₀.val i)) |>.add
+    ((IsRegularFunction.coord 0).mul (IsRegularFunction.const (y₁.val i)))
 
 private lemma exists_regular_line_in_biregular_chart {σ : Type*} {U Y : Set (σ → ℝ)} {n : ℕ}
     (hUY : U ⊆ Y) (hiso : AreBiregularlyIsomorphic U (Set.univ : Set (Fin n → ℝ)))
-    {y₀ y₁ : Y} (hy₀ : y₀.1 ∈ U) (hy₁ : y₁.1 ∈ U) :
+    {y₀ y₁ : Y} (hy₀ : y₀.val ∈ U) (hy₁ : y₁.val ∈ U) :
     ∃ γ : ↥(Set.univ : Set (Fin 1 → ℝ)) → Y, IsRegularMap γ ∧
       γ ⟨0, Set.mem_univ _⟩ = y₀ ∧ γ ⟨fun _ ↦ 1, Set.mem_univ _⟩ = y₁ := by
   obtain ⟨f, g, _, hg, hgf, _⟩ := hiso
-  let w₀ := f ⟨y₀.1, hy₀⟩
-  let w₁ := f ⟨y₁.1, hy₁⟩
+  let w₀ := f ⟨y₀.val, hy₀⟩
+  let w₁ := f ⟨y₁.val, hy₁⟩
   let ℓ : ↥(Set.univ : Set (Fin 1 → ℝ)) → ↥(Set.univ : Set (Fin n → ℝ)) :=
-    fun t ↦ ⟨fun j ↦ (1 - t.1 0) * w₀.1 j + t.1 0 * w₁.1 j, mem_univ _⟩
+    fun t ↦ ⟨fun j ↦ (1 - t.val 0) * w₀.val j + t.val 0 * w₁.val j, mem_univ _⟩
   have hℓ : IsRegularMap ℓ := fun j ↦
     ((IsRegularFunction.const 1).sub (IsRegularFunction.coord 0)).mul
-        (IsRegularFunction.const (w₀.1 j)) |>.add
-      ((IsRegularFunction.coord 0).mul (IsRegularFunction.const (w₁.1 j)))
+        (IsRegularFunction.const (w₀.val j)) |>.add
+      ((IsRegularFunction.coord 0).mul (IsRegularFunction.const (w₁.val j)))
   refine ⟨Set.inclusion hUY ∘ g ∘ ℓ, (hg.comp hℓ).comp_inclusion hUY, ?_, ?_⟩
   · have h0 : ℓ ⟨0, mem_univ _⟩ = w₀ := Subtype.ext (funext fun j ↦ by simp [ℓ])
     change Set.inclusion hUY (g (ℓ ⟨0, mem_univ _⟩)) = y₀
-    rw [h0, show g w₀ = ⟨y₀.1, hy₀⟩ from congrFun hgf ⟨y₀.1, hy₀⟩]
+    rw [h0, show g w₀ = ⟨y₀.val, hy₀⟩ from congrFun hgf ⟨y₀.val, hy₀⟩]
   · have h1 : ℓ ⟨fun _ ↦ 1, mem_univ _⟩ = w₁ := Subtype.ext (funext fun j ↦ by simp [ℓ])
     change Set.inclusion hUY (g (ℓ ⟨fun _ ↦ 1, mem_univ _⟩)) = y₁
-    rw [h1, show g w₁ = ⟨y₁.1, hy₁⟩ from congrFun hgf ⟨y₁.1, hy₁⟩]
+    rw [h1, show g w₁ = ⟨y₁.val, hy₁⟩ from congrFun hgf ⟨y₁.val, hy₁⟩]
 
 private lemma exists_regular_line_poles_unitSphereLocus {n : ℕ} (hn : 1 ≤ n) (sgn : ℝ)
     (hsgn : sgn = 1 ∨ sgn = -1) :
     ∃ γ : ↥(Set.univ : Set (Fin 1 → ℝ)) → TauCeti.unitSphereLocus n, IsRegularMap γ ∧
-      (γ ⟨0, Set.mem_univ _⟩).1 = sgn • TauCeti.northPoleVec n ∧
-      (γ ⟨fun _ ↦ 1, Set.mem_univ _⟩).1 = (-sgn) • TauCeti.northPoleVec n := by
+      (γ ⟨0, Set.mem_univ _⟩).val = sgn • TauCeti.northPoleVec n ∧
+      (γ ⟨fun _ ↦ 1, Set.mem_univ _⟩).val = (-sgn) • TauCeti.northPoleVec n := by
   have hsgn2 : sgn ^ 2 = 1 := by rcases hsgn with rfl | rfl <;> norm_num
   let S : MvPolynomial (Fin 1) ℝ := C 1 - C 2 * X 0
   let Q : MvPolynomial (Fin 1) ℝ := C 1 + S ^ 2
-  have hQne : ∀ t : ↥(Set.univ : Set (Fin 1 → ℝ)), eval t.1 Q ≠ 0 := fun t ↦ by
-    have hpos : 0 < 1 + (1 - 2 * t.1 0) ^ 2 := by positivity
+  have hQne : ∀ t : ↥(Set.univ : Set (Fin 1 → ℝ)), eval t.val Q ≠ 0 := fun t ↦ by
+    have hpos : 0 < 1 + (1 - 2 * t.val 0) ^ 2 := by positivity
     simpa [Q, S] using hpos.ne'
   let i₁ : Fin (n + 1) := ⟨1, Nat.succ_lt_succ hn⟩
   have hmem : ∀ t : ↥(Set.univ : Set (Fin 1 → ℝ)),
       (fun j : Fin (n + 1) ↦
-        if j = 0 then eval t.1 (C (2 * sgn) * S) / eval t.1 Q
-        else if j = i₁ then eval t.1 (S ^ 2 - C 1) / eval t.1 Q else 0) ∈
+        if j = 0 then eval t.val (C (2 * sgn) * S) / eval t.val Q
+        else if j = i₁ then eval t.val (S ^ 2 - C 1) / eval t.val Q else 0) ∈
       TauCeti.unitSphereLocus n := fun t ↦ by
     rw [TauCeti.mem_unitSphereLocus_iff]
-    let s := 1 - 2 * t.1 0
+    let s := 1 - 2 * t.val 0
     have hsum : ∑ j : Fin (n + 1),
         (if j = 0 then 2 * sgn * s / (1 + s ^ 2)
           else if j = i₁ then (s ^ 2 - 1) / (1 + s ^ 2) else (0 : ℝ)) ^ 2 =
@@ -1255,52 +1272,52 @@ public theorem isPointwiseRationallyConnected_unitSphereLocus (n : ℕ) :
     · subst hxy
       exact ⟨fun _ ↦ y₀, IsRegularMap.const y₀, rfl, rfl⟩
     · exfalso
-      have h0 : y₀.1 0 ^ 2 = 1 := by
-        have h := TauCeti.mem_unitSphereLocus_iff.mp y₀.2
+      have h0 : y₀.val 0 ^ 2 = 1 := by
+        have h := TauCeti.mem_unitSphereLocus_iff.mp y₀.property
         rwa [Fin.sum_univ_one] at h
-      have h1 : y₁.1 0 ^ 2 = 1 := by
-        have h := TauCeti.mem_unitSphereLocus_iff.mp y₁.2
+      have h1 : y₁.val 0 ^ 2 = 1 := by
+        have h := TauCeti.mem_unitSphereLocus_iff.mp y₁.property
         rwa [Fin.sum_univ_one] at h
-      have hne0 : y₀.1 0 ≠ y₁.1 0 := fun heq ↦
+      have hne0 : y₀.val 0 ≠ y₁.val 0 := fun heq ↦
         hxy (Subtype.ext (funext fun j ↦ by rw [Fin.eq_zero j]; exact heq))
-      have hcases0 : y₀.1 0 = 1 ∨ y₀.1 0 = -1 := sq_eq_one_iff.mp h0
-      have hcases1 : y₁.1 0 = 1 ∨ y₁.1 0 = -1 := sq_eq_one_iff.mp h1
-      let Upos : Set (TauCeti.unitSphereLocus 0) := {z | 0 < z.1 0}
+      have hcases0 : y₀.val 0 = 1 ∨ y₀.val 0 = -1 := sq_eq_one_iff.mp h0
+      have hcases1 : y₁.val 0 = 1 ∨ y₁.val 0 = -1 := sq_eq_one_iff.mp h1
+      let Upos : Set (TauCeti.unitSphereLocus 0) := {z | 0 < z.val 0}
       have hclopen : IsClopen Upos := by
-        refine ⟨?_, isOpen_lt continuous_const ((continuous_apply 0).comp continuous_subtype_val)⟩
-        have heq_cl : Upos = {z : TauCeti.unitSphereLocus 0 | 0 ≤ z.1 0} := by
+        refine ⟨?_, isOpen_lt continuous_const ((continuous_apply 0).comp continuous_subtypeVal)⟩
+        have heq_cl : Upos = {z : TauCeti.unitSphereLocus 0 | 0 ≤ z.val 0} := by
           ext z
-          have hz : z.1 0 = 1 ∨ z.1 0 = -1 := sq_eq_one_iff.mp (by
-            have h := TauCeti.mem_unitSphereLocus_iff.mp z.2
+          have hz : z.val 0 = 1 ∨ z.val 0 = -1 := sq_eq_one_iff.mp (by
+            have h := TauCeti.mem_unitSphereLocus_iff.mp z.property
             rwa [Fin.sum_univ_one] at h)
           rcases hz with hz | hz <;> (simp only [Upos, Set.mem_ofPred_eq, hz]; norm_num)
         rw [heq_cl]
-        exact isClosed_le continuous_const ((continuous_apply 0).comp continuous_subtype_val)
+        exact isClosed_le continuous_const ((continuous_apply 0).comp continuous_subtypeVal)
       rcases hcases0 with hy0 | hy0 <;> rcases hcases1 with hy1 | hy1
       · exact hne0 (hy0.trans hy1.symm)
       · have hsub := hclopen.connectedComponent_subset (show y₀ ∈ Upos by simp [Upos, hy0])
         have hy1_in : y₁ ∈ Upos := hsub (hcc ▸ mem_connectedComponent)
-        linarith [show 0 < y₁.1 0 from hy1_in]
+        linarith [show 0 < y₁.val 0 from hy1_in]
       · have hsub := hclopen.connectedComponent_subset (show y₁ ∈ Upos by simp [Upos, hy1])
         have hy0_in : y₀ ∈ Upos := hsub (hcc.symm ▸ mem_connectedComponent)
-        linarith [show 0 < y₀.1 0 from hy0_in]
+        linarith [show 0 < y₀.val 0 from hy0_in]
       · exact hne0 (hy0.trans hy1.symm)
-  · by_cases hN : y₀.1 ≠ TauCeti.northPoleVec n ∧ y₁.1 ≠ TauCeti.northPoleVec n
+  · by_cases hN : y₀.val ≠ TauCeti.northPoleVec n ∧ y₁.val ≠ TauCeti.northPoleVec n
     · exact exists_regular_line_in_biregular_chart sdiff_subset
         (areBiregularlyIsomorphic_unitSphereLocus_sdiff_northPoleVec n)
-        ⟨y₀.2, hN.1⟩ ⟨y₁.2, hN.2⟩
-    · by_cases hS : y₀.1 ≠ -TauCeti.northPoleVec n ∧ y₁.1 ≠ -TauCeti.northPoleVec n
+        ⟨y₀.property, hN.1⟩ ⟨y₁.property, hN.2⟩
+    · by_cases hS : y₀.val ≠ -TauCeti.northPoleVec n ∧ y₁.val ≠ -TauCeti.northPoleVec n
       · exact exists_regular_line_in_biregular_chart sdiff_subset
           (areBiregularlyIsomorphic_unitSphereLocus_sdiff_neg_northPoleVec n)
-          ⟨y₀.2, hS.1⟩ ⟨y₁.2, hS.2⟩
+          ⟨y₀.property, hS.1⟩ ⟨y₁.property, hS.2⟩
       · by_cases hsame : y₀ = y₁
         · subst hsame
           exact ⟨fun _ ↦ y₀, IsRegularMap.const y₀, rfl, rfl⟩
-        · have hpoles : (y₀.1 = TauCeti.northPoleVec n ∧ y₁.1 = -TauCeti.northPoleVec n) ∨
-              (y₀.1 = -TauCeti.northPoleVec n ∧ y₁.1 = TauCeti.northPoleVec n) := by
-            have hN' : y₀.1 = TauCeti.northPoleVec n ∨ y₁.1 = TauCeti.northPoleVec n := by
+        · have hpoles : (y₀.val = TauCeti.northPoleVec n ∧ y₁.val = -TauCeti.northPoleVec n) ∨
+              (y₀.val = -TauCeti.northPoleVec n ∧ y₁.val = TauCeti.northPoleVec n) := by
+            have hN' : y₀.val = TauCeti.northPoleVec n ∨ y₁.val = TauCeti.northPoleVec n := by
               by_contra hc; push Not at hc; exact hN hc
-            have hS' : y₀.1 = -TauCeti.northPoleVec n ∨ y₁.1 = -TauCeti.northPoleVec n := by
+            have hS' : y₀.val = -TauCeti.northPoleVec n ∨ y₁.val = -TauCeti.northPoleVec n := by
               by_contra hc; push Not at hc; exact hS hc
             have hne_poles : TauCeti.northPoleVec n ≠ -TauCeti.northPoleVec n := fun heq ↦ by
               have h0 := congrFun heq 0

@@ -50,6 +50,11 @@ Graham--Kolesnik exponent pairs (`CircleMethod.IsGKExponentPair`) to establish:
   `CircleMethod.exists_isGKExponentPair_ratio_one`, `CircleMethod.exponentPairRatioConjecture`
 - `CircleMethod.exists_const_abs_sum_Ioc_periodicBernoulli_mul_neg_rpow_le`,
   `CircleMethod.exists_counterexample_const_periodicBernoulli_one`
+
+## References
+
+* Joshua Stucky, *Certain floor function sums over powers*, arXiv:2208.05589 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -771,9 +776,9 @@ theorem exists_counterexample_const_periodicBernoulli_one
     rw [show (N : ℝ) + (N : ℝ) = ((2 * N : ℕ) : ℝ) by push_cast; ring,
       Nat.floor_natCast, Nat.floor_natCast,
       show (0 : ℝ) = ((0 : ℤ) : ℝ) by norm_num, Asymptotics.periodicBernoulli_intCast,
-      bernoulli_one, Rat.cast_div, Rat.cast_neg, Rat.cast_one, Rat.cast_ofNat,
+      bernoulli_one, Rat.cast_neg, Rat.cast_inv, Rat.cast_ofNat,
       Finset.sum_const, Nat.card_Ioc, show 2 * N - N = N by omega, nsmul_eq_mul, abs_mul,
-      abs_of_pos hNR_pos, show |(-1 / 2 : ℝ)| = 1 / 2 by norm_num]
+      abs_of_pos hNR_pos, show |(-(2⁻¹ : ℝ))| = 1 / 2 by norm_num]
     ring
   have hA_pow : A ^ (κ / (κ + 1)) * (N : ℝ) ^ ((κ + lam) / (κ + 1)) ≤ (N : ℝ) ^ (1 - δ) := by
     dsimp [A]

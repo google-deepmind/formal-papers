@@ -74,6 +74,12 @@ consensus recursions on `PiLp 2 (ι → E)` over any real inner product space `E
 - `Optimization.lazyCycleMatrixThree`, `Optimization.lazyCycleMatrixThree_consensus_witness`,
   `Optimization.exists_not_posSemidef_doublyStochastic_fin_three`,
   `Optimization.exists_not_doublyStochastic_posSemidef_fin_three`.
+
+## References
+
+* Zhaoye Pan, Haozhe Lei, Fan Zuo, Zilin Bian, Tao Li, *Distributed Online Convex Optimization
+  with Nonseparable Costs and Constraints*, arXiv:2602.10452 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

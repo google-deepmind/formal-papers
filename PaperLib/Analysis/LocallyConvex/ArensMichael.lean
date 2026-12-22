@@ -21,6 +21,11 @@ import Mathlib.Analysis.Complex.Basic
 Submultiplicative seminorms, local Banach completions (`LocalAlgebraCompletion`), Arens–Michael
 algebras (`IsArensMichaelAlgebra`), envelopes (`IsEnvelope`, `Envelope`), Banach-algebra
 reduction, character space invariance (`characterSpaceEquiv`), and `CharacterModule`.
+
+## References
+
+* Anar Dosi, *Taylor spectrum of a Banach module over the quantum plane*, arXiv:2412.04824
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -170,25 +175,33 @@ variable {p : Seminorm 𝕜 A} {hp : p.IsSubmultiplicative}
 noncomputable instance instNormedRing : NormedRing (LocalAlgebraCompletion p hp) where
   __ := Equiv.addCommGroup (show LocalAlgebraCompletion p hp ≃ p.LocalCompletion from
     ⟨toLocalCompletion, mk, fun _ ↦ rfl, fun _ ↦ rfl⟩)
-  mul x y := ⟨mulCLM p hp x.1 y.1⟩; one := ⟨p.toLocalCompletion 1⟩
-  left_distrib x y z := LocalAlgebraCompletion.ext (map_add (mulCLM p hp x.1) y.1 z.1)
+  mul x y := ⟨mulCLM p hp x.toLocalCompletion y.toLocalCompletion⟩; one := ⟨p.toLocalCompletion 1⟩
+  left_distrib x y z :=
+      LocalAlgebraCompletion.ext (map_add
+          (mulCLM p hp x.toLocalCompletion) y.toLocalCompletion z.toLocalCompletion)
   right_distrib x y z :=
-    LocalAlgebraCompletion.ext (DFunLike.congr_fun (map_add (mulCLM p hp) x.1 y.1) z.1)
-  zero_mul x := LocalAlgebraCompletion.ext (DFunLike.congr_fun (map_zero (mulCLM p hp)) x.1)
-  mul_zero x := LocalAlgebraCompletion.ext (map_zero (mulCLM p hp x.1))
-  mul_assoc x y z := LocalAlgebraCompletion.ext (mulCLM_assoc p hp x.1 y.1 z.1)
+    LocalAlgebraCompletion.ext (DFunLike.congr_fun (map_add
+        (mulCLM p hp) x.toLocalCompletion y.toLocalCompletion) z.toLocalCompletion)
+  zero_mul x := LocalAlgebraCompletion.ext (DFunLike.congr_fun (map_zero
+      (mulCLM p hp)) x.toLocalCompletion)
+  mul_zero x := LocalAlgebraCompletion.ext (map_zero (mulCLM p hp x.toLocalCompletion))
+  mul_assoc x y z :=
+      LocalAlgebraCompletion.ext
+          (mulCLM_assoc p hp x.toLocalCompletion y.toLocalCompletion z.toLocalCompletion)
   one_mul _ := LocalAlgebraCompletion.ext (mulCLM_one_left _ _ _)
   mul_one _ := LocalAlgebraCompletion.ext (mulCLM_one_right _ _ _)
-  norm x := ‖x.1‖; norm_mul_le x y := norm_mulCLM_le p hp x.1 y.1
+  norm x := ‖x.toLocalCompletion‖; norm_mul_le x y :=
+      norm_mulCLM_le p hp x.toLocalCompletion y.toLocalCompletion
   toMetricSpace := MetricSpace.induced toLocalCompletion
     (fun _ _ ↦ LocalAlgebraCompletion.ext) inferInstance
-  dist_eq x y := dist_eq_norm_neg_add x.1 y.1
+  dist_eq x y := dist_eq_norm_neg_add x.toLocalCompletion y.toLocalCompletion
 
-private theorem edistLC (x y : LocalAlgebraCompletion p hp) : edist x y = edist x.1 y.1 := rfl
+private theorem edistLC (x y : LocalAlgebraCompletion p hp) : edist x y =
+    edist x.toLocalCompletion y.toLocalCompletion := rfl
 
 /-- Normed `𝕜`-algebra structure on `LocalAlgebraCompletion p hp`. -/
 noncomputable instance instNormedAlgebra : NormedAlgebra 𝕜 (LocalAlgebraCompletion p hp) where
-  smul c x := ⟨c • x.1⟩
+  smul c x := ⟨c • x.toLocalCompletion⟩
   algebraMap :=
     { toFun c := ⟨p.toLocalCompletion (algebraMap 𝕜 A c)⟩
       map_one' := LocalAlgebraCompletion.ext (by rw [map_one]; rfl)
@@ -196,16 +209,17 @@ noncomputable instance instNormedAlgebra : NormedAlgebra 𝕜 (LocalAlgebraCompl
       map_mul' _ _ := LocalAlgebraCompletion.ext (by rw [map_mul, ← mulCLM_coe]; rfl)
       map_add' _ _ := LocalAlgebraCompletion.ext (by rw [map_add, map_add]; rfl) }
   commutes' c x := LocalAlgebraCompletion.ext <| by
-    change mulCLM p hp (p.toLocalCompletion (algebraMap 𝕜 A c)) x.1 =
-      mulCLM p hp x.1 (p.toLocalCompletion (algebraMap 𝕜 A c))
-    exact p.localCompletionInduction x.1 (isClosed_eq (mulCLM p hp _).continuous
+    change mulCLM p hp (p.toLocalCompletion (algebraMap 𝕜 A c)) x.toLocalCompletion =
+      mulCLM p hp x.toLocalCompletion (p.toLocalCompletion (algebraMap 𝕜 A c))
+    exact p.localCompletionInduction x.toLocalCompletion (isClosed_eq (mulCLM p hp _).continuous
       ((continuous_mulCLM p hp).comp (continuous_id.prodMk continuous_const)))
       fun _ ↦ by simp only [mulCLM_coe, Algebra.commutes]
   smul_def' c x := LocalAlgebraCompletion.ext <| by
-    change c • x.1 = mulCLM p hp (p.toLocalCompletion (algebraMap 𝕜 A c)) x.1
-    exact p.localCompletionInduction x.1 (isClosed_eq (continuous_const_smul c)
+    change c • x.toLocalCompletion =
+        mulCLM p hp (p.toLocalCompletion (algebraMap 𝕜 A c)) x.toLocalCompletion
+    exact p.localCompletionInduction x.toLocalCompletion (isClosed_eq (continuous_const_smul c)
       (mulCLM p hp _).continuous) fun _ ↦ by simp [mulCLM_coe, ← Algebra.smul_def]
-  norm_smul_le c x := norm_smul_le c x.1
+  norm_smul_le c x := norm_smul_le c x.toLocalCompletion
 
 /-- Linear isometric equivalence `LocalAlgebraCompletion p hp ≃ₗᵢ[𝕜] p.LocalCompletion`. -/
 noncomputable def equivLocalCompletion :
@@ -276,7 +290,9 @@ variable {B : Type*} [NormedRing B] [NormedAlgebra 𝕜 B] [CompleteSpace B]
 noncomputable def localAlgebraCompletionLift : LocalAlgebraCompletion p hp →A[𝕜] B :=
   let L0 := p.localCompletionLift f.toLinearMap C hf
   let L : LocalAlgebraCompletion p hp →L[𝕜] B :=
-    { toFun x := L0 x.1, map_add' x y := L0.map_add x.1 y.1, map_smul' c x := L0.map_smul c x.1
+    { toFun x := L0 x.toLocalCompletion, map_add' x y :=
+        L0.map_add x.toLocalCompletion y.toLocalCompletion, map_smul' c x :=
+            L0.map_smul c x.toLocalCompletion
       cont := L0.continuous.comp
         (Isometry.continuous fun _ _ ↦ LocalAlgebraCompletion.edistLC _ _) }
   have hL (z : A) : L (toLocalAlgebraCompletion p hp z) = f z :=
@@ -467,35 +483,37 @@ theorem IsEnvelope.of_banach [IsArensMichaelAlgebra 𝕜 Atilde] (hω_cont : Con
   have := hB.isUniformAddGroup; have := hB.t2Space; have := hB.completeSpace
   have hB_ws := hB.withSeminorms_submultiplicative
   let S_B := {q : Seminorm 𝕜 B // Continuous q ∧ q.IsSubmultiplicative}
-  let πq (q : S_B) := toLocalAlgebraCompletion q.1 q.2.2
-  have hπq (q : S_B) : Continuous (πq q) := continuous_toLocalAlgebraCompletion q.2.2 q.2.1
+  let πq (q : S_B) := toLocalAlgebraCompletion q.val q.property.2
+  have hπq (q : S_B) : Continuous (πq q) :=
+      continuous_toLocalAlgebraCompletion q.property.2 q.property.1
   have hloc (q : S_B) := hbanach _ ((πq q).comp f) ((hπq q).comp hf)
   let gq (q : S_B) := (hloc q).choose
-  have hlink {q₁ q₂ : S_B} (hle : q₁.1 ≤ q₂.1) (x : Atilde) :
-      localAlgebraLinkingOfLe q₁.2.2 q₂.2.2 hle (gq q₂ x) = gq q₁ x :=
-    let J := localAlgebraLinkingOfLe q₁.2.2 q₂.2.2 hle
+  have hlink {q₁ q₂ : S_B} (hle : q₁.val ≤ q₂.val) (x : Atilde) :
+      localAlgebraLinkingOfLe q₁.property.2 q₂.property.2 hle (gq q₂ x) = gq q₁ x :=
+    let J := localAlgebraLinkingOfLe q₁.property.2 q₂.property.2 hle
     AlgHom.congr_fun ((hloc q₁).choose_spec.2 (J.toAlgHom.comp (gq q₂))
       ⟨J.continuous.comp (hloc q₂).choose_spec.1.1, AlgHom.ext fun a ↦ by
         change J (((gq q₂).comp ω) a) = ((πq q₁).comp f) a; rw [(hloc q₂).choose_spec.1.2]
         exact localAlgebraLinkingOfLe_apply_toLocalAlgebraCompletion _ _ hle (f a)⟩) x
-  let U (x : Atilde) (p : S_B × {ε : ℝ // 0 < ε}) := {b | ‖πq p.1 b - gq p.1 x‖ < p.2.1}
+  let U (x : Atilde) (p : S_B × {ε : ℝ // 0 < ε}) := {b | ‖πq p.1 b - gq p.1 x‖ < p.2.val}
   let ℱ (x : Atilde) := ⨅ p : S_B × {ε : ℝ // 0 < ε}, 𝓟 (U x p)
-  have hbr (x : Atilde) {q₀ q' : S_B} (hle : q₀.1 ≤ q'.1) {ε₀ ε' : ℝ} (hε : ε' ≤ ε₀)
+  have hbr (x : Atilde) {q₀ q' : S_B} (hle : q₀.val ≤ q'.val) {ε₀ ε' : ℝ} (hε : ε' ≤ ε₀)
       (h₀ : 0 < ε₀) (h' : 0 < ε') : 𝓟 (U x (q', ⟨ε', h'⟩)) ≤ 𝓟 (U x (q₀, ⟨ε₀, h₀⟩)) :=
     Filter.principal_mono.mpr fun b hb ↦ by
       change ‖πq q₀ b - gq q₀ x‖ < ε₀
-      rw [show πq q₀ b - gq q₀ x = localAlgebraLinkingOfLe q₀.2.2 q'.2.2 hle (πq q' b - gq q' x)
+      rw [show πq q₀ b - gq q₀ x =
+          localAlgebraLinkingOfLe q₀.property.2 q'.property.2 hle (πq q' b - gq q' x)
         by rw [map_sub, hlink hle x, localAlgebraLinkingOfLe_apply_toLocalAlgebraCompletion]]
       exact (norm_localAlgebraLinkingOfLe_apply_le _ _ _ _).trans_lt (hb.trans_le hε)
   have : Nonempty (S_B × {ε : ℝ // 0 < ε}) :=
     ⟨⟨⟨0, continuous_const, Seminorm.isSubmultiplicative_zero⟩, ⟨1, one_pos⟩⟩⟩
   have hℱ_ne (x : Atilde) : (ℱ x).NeBot := Filter.iInf_neBot_of_directed'
-    (fun ⟨q₁, ε₁, hε₁⟩ ⟨q₂, ε₂, hε₂⟩ ↦ ⟨⟨⟨q₁.1 ⊔ q₂.1, q₁.2.1.sup q₂.2.1,
-      Seminorm.isSubmultiplicative_sup q₁.2.2 q₂.2.2⟩, ⟨min ε₁ ε₂, lt_min hε₁ hε₂⟩⟩,
+    (fun ⟨q₁, ε₁, hε₁⟩ ⟨q₂, ε₂, hε₂⟩ ↦ ⟨⟨⟨q₁.val ⊔ q₂.val, q₁.property.1.sup q₂.property.1,
+      Seminorm.isSubmultiplicative_sup q₁.property.2 q₂.property.2⟩, ⟨min ε₁ ε₂, lt_min hε₁ hε₂⟩⟩,
       hbr x le_sup_left (min_le_left _ _) hε₁ _, hbr x le_sup_right (min_le_right _ _) hε₂ _⟩)
     fun p ↦ Filter.principal_neBot_iff.mpr <| by
-      obtain ⟨b, hb⟩ := (denseRange_toLocalAlgebraCompletion p.1.1 p.1.2.2).mem_nhds
-        (Metric.ball_mem_nhds (gq p.1 x) p.2.2)
+      obtain ⟨b, hb⟩ := (denseRange_toLocalAlgebraCompletion p.1.val p.1.property.2).mem_nhds
+        (Metric.ball_mem_nhds (gq p.1 x) p.2.property)
       exact ⟨b, by simpa [U, Metric.mem_ball, dist_eq_norm] using hb⟩
   have hconv (x : Atilde) : ∃ y : B, ℱ x ≤ 𝓝 y := CompleteSpace.complete <| by
     rw [IsUniformAddGroup.cauchy_iff_tendsto]
@@ -503,8 +521,8 @@ theorem IsEnvelope.of_banach [IsArensMichaelAlgebra 𝕜 Atilde] (hω_cont : Con
     have hmem := Filter.mem_iInf_of_mem (f := fun p ↦ 𝓟 (U x p))
       (q, ⟨ε / 2, half_pos hε⟩) (Filter.mem_principal_self _)
     refine Filter.mem_of_superset (Filter.prod_mem_prod hmem hmem) fun ⟨u, v⟩ ⟨hu, hv⟩ ↦ ?_
-    change q.1 (u - v - 0) < ε
-    rw [sub_zero, ← norm_toLocalAlgebraCompletion q.1 q.2.2, show πq q (u - v) =
+    change q.val (u - v - 0) < ε
+    rw [sub_zero, ← norm_toLocalAlgebraCompletion q.val q.property.2, show πq q (u - v) =
       (πq q u - gq q x) - (πq q v - gq q x) by rw [map_sub, sub_sub_sub_cancel_right]]
     exact (norm_sub_le _ _).trans_lt (add_halves ε ▸ add_lt_add hu hv)
   let gFun (x : Atilde) := (hconv x).choose
@@ -516,7 +534,7 @@ theorem IsEnvelope.of_banach [IsArensMichaelAlgebra 𝕜 Atilde] (hω_cont : Con
   have hB_sep : ∀ {y₁ y₂ : B}, (∀ q : S_B, πq q y₁ = πq q y₂) → y₁ = y₂ := fun {y₁ y₂} h ↦ by
     by_contra hne; obtain ⟨q, hq⟩ := hB_ws.separating_of_T1 (y₁ - y₂) (sub_ne_zero.mpr hne)
     exact hq <| by
-      rw [← norm_toLocalAlgebraCompletion q.1 q.2.2, map_sub, h q, sub_self, norm_zero]
+      rw [← norm_toLocalAlgebraCompletion q.val q.property.2, map_sub, h q, sub_self, norm_zero]
   let g : Atilde →ₐ[𝕜] B :=
     { toFun := gFun, map_one' := hB_sep fun q ↦ by simp [hgFun], map_zero' := hB_sep fun q ↦ by
         simp [hgFun]
@@ -526,9 +544,10 @@ theorem IsEnvelope.of_banach [IsArensMichaelAlgebra 𝕜 Atilde] (hω_cont : Con
   have hg_cont : Continuous g :=
     have := IsArensMichaelAlgebra.isUniformAddGroup (𝕜 := 𝕜) (A := Atilde)
     hB_ws.continuous_of_continuous_comp g.toLinearMap fun q ↦ by
-      rw [show ((q.1.comp g.toLinearMap : Seminorm 𝕜 Atilde) : Atilde → ℝ) = fun x ↦ ‖gq q x‖ from
+      rw [show ((q.val.comp g.toLinearMap : Seminorm 𝕜 Atilde) : Atilde → ℝ) = fun x ↦ ‖gq q x‖ from
         funext fun x ↦ by
-          change q.1 (gFun x) = ‖gq q x‖; rw [← norm_toLocalAlgebraCompletion q.1 q.2.2, hgFun]]
+          change q.val (gFun x) =
+              ‖gq q x‖; rw [← norm_toLocalAlgebraCompletion q.val q.property.2, hgFun]]
       exact (hloc q).choose_spec.1.1.norm
   refine ⟨g, ⟨hg_cont, AlgHom.ext fun a ↦ hB_sep fun q ↦ by
     change πq q (gFun (ω a)) = πq q (f a); rw [hgFun]
@@ -594,16 +613,17 @@ variable {𝕜 : Type u₁} {A : Type u₂} [NontriviallyNormedField 𝕜] [Ring
 instance instRing : Ring (PreEnvelope 𝕜 A) :=
   Equiv.ring (show PreEnvelope 𝕜 A ≃ A from ⟨toAlgebra, mk, fun _ ↦ rfl, fun _ ↦ rfl⟩)
 
-@[simp] private theorem mul_toAlg (x y : PreEnvelope 𝕜 A) : (x * y).1 = x.1 * y.1 := rfl
+@[simp] private theorem mul_toAlg (x y : PreEnvelope 𝕜 A) : (x * y).toAlgebra =
+    x.toAlgebra * y.toAlgebra := rfl
 
 instance instAlgebra : Algebra 𝕜 (PreEnvelope 𝕜 A) where
-  smul c x := ⟨c • x.1⟩
+  smul c x := ⟨c • x.toAlgebra⟩
   algebraMap :=
     { toFun c := ⟨algebraMap 𝕜 A c⟩, map_one' := congrArg mk (by simp)
       map_mul' _ _ := congrArg mk (by simp), map_zero' := congrArg mk (by simp)
       map_add' _ _ := congrArg mk (by simp) }
-  commutes' c x := congrArg mk <| by dsimp; exact Algebra.commutes c x.1
-  smul_def' c x := congrArg mk <| by dsimp; exact Algebra.smul_def c x.1
+  commutes' c x := congrArg mk <| by dsimp; exact Algebra.commutes c x.toAlgebra
+  smul_def' c x := congrArg mk <| by dsimp; exact Algebra.smul_def c x.toAlgebra
 
 /-- Canonical `𝕜`-algebra isomorphism `PreEnvelope 𝕜 A →ₐ[𝕜] A`. -/
 def ofAlgHom : PreEnvelope 𝕜 A →ₐ[𝕜] A where
@@ -614,7 +634,7 @@ end
 def mConvexFamily (𝕜 : Type u₁) (A : Type u₂) [NontriviallyNormedField 𝕜] [Ring A] [Algebra 𝕜 A]
     [TopologicalSpace A] : SeminormFamily 𝕜 (PreEnvelope 𝕜 A)
     {p : Seminorm 𝕜 A // Continuous p ∧ p.IsSubmultiplicative} :=
-  fun q ↦ q.1.comp (ofAlgHom (𝕜 := 𝕜) (A := A)).toLinearMap
+  fun q ↦ q.val.comp (ofAlgHom (𝕜 := 𝕜) (A := A)).toLinearMap
 section
 variable {𝕜 : Type u₁} {A : Type u₂} [NontriviallyNormedField 𝕜] [Ring A] [Algebra 𝕜 A]
   [TopologicalSpace A]
@@ -628,7 +648,7 @@ theorem mConvexFamily_withSeminorms : WithSeminorms (mConvexFamily 𝕜 A) :=
   (SeminormFamily.withSeminorms_iff_uniformSpace_eq_iInf (mConvexFamily 𝕜 A)).mpr rfl
 
 theorem mConvexFamily_submultiplicative (q) : (mConvexFamily 𝕜 A q).IsSubmultiplicative :=
-  Seminorm.isSubmultiplicative_comp_algHom q.2.2 ofAlgHom
+  Seminorm.isSubmultiplicative_comp_algHom q.property.2 ofAlgHom
 
 instance instContinuousMul : ContinuousMul (PreEnvelope 𝕜 A) :=
   (mConvexFamily_withSeminorms (𝕜 := 𝕜) (A := A)).continuousMul_of_isSubmultiplicative
@@ -679,8 +699,8 @@ theorem denseRange_toEnvelope : DenseRange (toEnvelope (𝕜 := 𝕜) (A := A)) 
   obtain ⟨s, r, hr, hsr⟩ :=
     ((PreEnvelope.mConvexFamily_withSeminorms (𝕜 := 𝕜) (A := A)).mem_nhds_iff ⟨a⟩ U).mp hU
   refine Filter.mem_of_superset (s.eventually_all.mpr fun q _ ↦
-    (q.2.1.comp (continuous_id.sub continuous_const)).continuousAt.preimage_mem_nhds (by
-      change Set.Iio r ∈ 𝓝 (q.1 (a - a)); rw [sub_self, map_zero]; exact Iio_mem_nhds hr))
+    (q.property.1.comp (continuous_id.sub continuous_const)).continuousAt.preimage_mem_nhds (by
+      change Set.Iio r ∈ 𝓝 (q.val (a - a)); rw [sub_self, map_zero]; exact Iio_mem_nhds hr))
     fun _ hx ↦ hsr (Seminorm.finset_sup_apply_lt hr fun q hq ↦ hx q hq)
 
 /-- Universal property of `ArensMichael.Envelope 𝕜 A` for arbitrary target universe `v`. -/
@@ -761,19 +781,20 @@ open MulOpposite
 variable {𝕜 A : Type*} [NormedField 𝕜] [Ring A] [Algebra 𝕜 A] {γ : A →ₐ[𝕜] 𝕜}
 instance instNormedAddCommGroup : NormedAddCommGroup (CharacterModule γ) where
   __ := Equiv.addCommGroup (show CharacterModule γ ≃ 𝕜 from ⟨toVal, mk, fun _ ↦ rfl, fun _ ↦ rfl⟩)
-  norm x := ‖x.1‖
+  norm x := ‖x.toVal‖
   toMetricSpace := MetricSpace.induced toVal (fun _ _ h ↦ CharacterModule.ext h) inferInstance
-  dist_eq x y := dist_eq_norm_neg_add x.1 y.1
+  dist_eq x y := dist_eq_norm_neg_add x.toVal y.toVal
 
-private theorem norm_toVal (x : CharacterModule γ) : ‖x‖ = ‖x.1‖ := rfl
+private theorem norm_toVal (x : CharacterModule γ) : ‖x‖ = ‖x.toVal‖ := rfl
 
-private theorem edist_toVal (x y : CharacterModule γ) : edist x y = edist x.1 y.1 := rfl
+private theorem edist_toVal (x y : CharacterModule γ) : edist x y = edist x.toVal y.toVal := rfl
 
 instance instNormedSpace : NormedSpace 𝕜 (CharacterModule γ) where
-  smul c x := ⟨c * x.1⟩; one_smul x := congrArg mk (one_mul x.1)
-  mul_smul _ _ x := congrArg mk (mul_assoc _ _ x.1); smul_zero c := congrArg mk (mul_zero c)
-  zero_smul x := congrArg mk (zero_mul x.1); smul_add _ x y := congrArg mk (mul_add _ x.1 y.1)
-  add_smul _ _ x := congrArg mk (add_mul _ _ x.1); norm_smul_le c x := (norm_mul c x.1).le
+  smul c x := ⟨c * x.toVal⟩; one_smul x := congrArg mk (one_mul x.toVal)
+  mul_smul _ _ x := congrArg mk (mul_assoc _ _ x.toVal); smul_zero c := congrArg mk (mul_zero c)
+  zero_smul x := congrArg mk (zero_mul x.toVal); smul_add _ x y :=
+      congrArg mk (mul_add _ x.toVal y.toVal)
+  add_smul _ _ x := congrArg mk (add_mul _ _ x.toVal); norm_smul_le c x := (norm_mul c x.toVal).le
 
 /-- Canonical continuous `𝕜`-linear equivalence `CharacterModule γ ≃L[𝕜] 𝕜`. -/
 def equiv (γ : A →ₐ[𝕜] 𝕜) : CharacterModule γ ≃L[𝕜] 𝕜 where
@@ -795,35 +816,36 @@ instance instCompleteSpace [CompleteSpace 𝕜] : CompleteSpace (CharacterModule
   (linearIsometryEquiv γ).toIsometryEquiv.completeSpace
 
 instance (priority := 100) instModuleLeft : Module A (CharacterModule γ) where
-  smul a z := ⟨γ a * z.1⟩; smul_zero _ := congrArg mk (mul_zero _)
-  one_smul z := congrArg mk ((congrArg (· * z.1) (map_one γ)).trans (one_mul z.1))
-  mul_smul a b z := congrArg mk ((congrArg (· * z.1) (map_mul γ a b)).trans (mul_assoc _ _ _))
-  smul_add a x y := congrArg mk (mul_add (γ a) x.1 y.1)
-  add_smul a b z := congrArg mk ((congrArg (· * z.1) (map_add γ a b)).trans (add_mul _ _ _))
-  zero_smul z := congrArg mk ((congrArg (· * z.1) (map_zero γ)).trans (zero_mul z.1))
+  smul a z := ⟨γ a * z.toVal⟩; smul_zero _ := congrArg mk (mul_zero _)
+  one_smul z := congrArg mk ((congrArg (· * z.toVal) (map_one γ)).trans (one_mul z.toVal))
+  mul_smul a b z := congrArg mk ((congrArg (· * z.toVal) (map_mul γ a b)).trans (mul_assoc _ _ _))
+  smul_add a x y := congrArg mk (mul_add (γ a) x.toVal y.toVal)
+  add_smul a b z := congrArg mk ((congrArg (· * z.toVal) (map_add γ a b)).trans (add_mul _ _ _))
+  zero_smul z := congrArg mk ((congrArg (· * z.toVal) (map_zero γ)).trans (zero_mul z.toVal))
 
 @[simp, grind =] theorem smul_def_toVal (a : A) (z : CharacterModule γ) :
     (a • z).toVal = γ a * z.toVal := by rfl
 
 instance instIsScalarTowerLeft : IsScalarTower 𝕜 A (CharacterModule γ) where
-  smul_assoc c a z := congrArg mk (by change γ (c • a) * z.1 = c * (γ a * z.1); simp [mul_assoc])
+  smul_assoc c a z :=
+      congrArg mk (by change γ (c • a) * z.toVal = c * (γ a * z.toVal); simp [mul_assoc])
 
 instance (priority := 100) instModuleOpposite : Module Aᵐᵒᵖ (CharacterModule γ) where
-  smul a z := ⟨γ a.unop * z.1⟩; smul_zero _ := congrArg mk (mul_zero _)
-  one_smul z := congrArg mk ((congrArg (· * z.1) (map_one γ)).trans (one_mul z.1))
-  mul_smul a b z := congrArg mk ((congrArg (· * z.1) ((map_mul γ b.unop a.unop).trans
+  smul a z := ⟨γ a.unop * z.toVal⟩; smul_zero _ := congrArg mk (mul_zero _)
+  one_smul z := congrArg mk ((congrArg (· * z.toVal) (map_one γ)).trans (one_mul z.toVal))
+  mul_smul a b z := congrArg mk ((congrArg (· * z.toVal) ((map_mul γ b.unop a.unop).trans
     (mul_comm _ _))).trans (mul_assoc _ _ _))
-  smul_add a x y := congrArg mk (mul_add (γ a.unop) x.1 y.1)
-  add_smul a b z := congrArg mk ((congrArg (· * z.1) (map_add γ a.unop b.unop)).trans
+  smul_add a x y := congrArg mk (mul_add (γ a.unop) x.toVal y.toVal)
+  add_smul a b z := congrArg mk ((congrArg (· * z.toVal) (map_add γ a.unop b.unop)).trans
     (add_mul _ _ _))
-  zero_smul z := congrArg mk ((congrArg (· * z.1) (map_zero γ)).trans (zero_mul z.1))
+  zero_smul z := congrArg mk ((congrArg (· * z.toVal) (map_zero γ)).trans (zero_mul z.toVal))
 
 @[simp, grind =] theorem op_smul_def_toVal (a : A) (z : CharacterModule γ) :
     (op a • z).toVal = γ a * z.toVal := by rfl
 
 instance instIsScalarTowerOpposite : IsScalarTower 𝕜 Aᵐᵒᵖ (CharacterModule γ) where
   smul_assoc c a z :=
-    congrArg mk (by change γ (c • a).unop * z.1 = c * (γ a.unop * z.1); simp [mul_assoc])
+    congrArg mk (by change γ (c • a).unop * z.toVal = c * (γ a.unop * z.toVal); simp [mul_assoc])
 
 theorem continuousSMul [TopologicalSpace A] (hγ : Continuous γ) :
     ContinuousSMul A (CharacterModule γ) :=

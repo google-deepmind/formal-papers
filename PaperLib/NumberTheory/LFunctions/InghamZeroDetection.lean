@@ -36,6 +36,11 @@ unit-bucket representative extraction modulo $3$.
   and `RiemannZeta.zetaZeroOrder ρ` throughout the open critical strip `0 < ρ.re < 1`.
 - `DirichletCharacter.exists_zeroDensitySum_ingham_of_fourthMoment`: Ingham's zero-density bound
   deduced from the character-averaged fourth moment on the critical line.
+
+## References
+
+* Wei Zhang, *On an exponential sum related to the Möbius function*, arXiv:2204.04613 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -142,7 +147,7 @@ private lemma exists_sum_zeroDensityOrder_floor_bucket_le :
         rw [← changeLevel_one (one_dvd l)] at hL
         rw [← LFunction_modOne_eq (χ := (1 : DirichletCharacter ℂ 1))]
         exact (LFunction_changeLevel_eq_zero_iff (1 : DirichletCharacter ℂ 1) (one_dvd l)
-          h0 (.inr hρ1)).mp hL
+          h0.ne' (.inr hρ1)).mp hL
       refine RiemannZeta.mem_zetaZerosInClosedBall.mpr ⟨?_, ?_⟩
       · rw [Metric.mem_closedBall, dist_eq_norm]
         have hre : |(ρ - ((2 : ℂ) + (((k : ℝ) + 1 / 2 : ℝ) : ℂ) * Complex.I)).re| ≤ 2 := by
@@ -191,7 +196,7 @@ private lemma exists_sum_zeroDensityOrder_floor_bucket_le :
       have h0 : 0 < ρ.re := hσ.trans_le hre_lo
       have hL₀ : χ₀.LFunction ρ = 0 := by
         rw [← χ.changeLevel_primitiveCharacter] at hL
-        exact (LFunction_changeLevel_eq_zero_iff χ₀ χ.conductor_dvd_level h0
+        exact (LFunction_changeLevel_eq_zero_iff χ₀ χ.conductor_dvd_level h0.ne'
           (.inl hχ₀_ne)).mp hL
       have hk_lo : (k : ℝ) ≤ ρ.im := hρ_k ▸ Int.floor_le ρ.im
       have hk_hi : ρ.im < (k : ℝ) + 1 := hρ_k ▸ Int.lt_floor_add_one ρ.im

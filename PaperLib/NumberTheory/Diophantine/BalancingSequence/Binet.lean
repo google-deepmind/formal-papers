@@ -86,6 +86,9 @@ This module develops the real-analytic and Diophantine theory of the balancing-l
 * G. Everest, A. van der Poorten, I. Shparlinski, and T. Ward, *Recurrence Sequences*,
   Mathematical Surveys and Monographs 104, AMS, 2003, DOI: `10.1090/surv/104`.
 * J. Neukirch, *Algebraic Number Theory*, Springer, 1999, DOI: `10.1007/978-3-662-03983-0`.
+* Bijan Kumar Patel, Prashant Tiwari, *Diophantine Equation with Balancing-like Sequences
+  Associated to the Pillai-Tijdeman-type Problem*, arXiv:2105.15127 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

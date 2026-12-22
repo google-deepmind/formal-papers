@@ -38,6 +38,11 @@ unique factorization and prime splitting in the Eisenstein integers $\mathbb{Z}[
 - `QuadraticAlgebra.EisensteinInt.normRepCount_eq_zero_of_odd_mod_three_eq_two`,
   `QuadraticAlgebra.EisensteinInt.normRepCount_eq_six_mul_prod`,
   `QuadraticAlgebra.EisensteinInt.nonempty_normRepSet_iff`.
+
+## References
+
+* Hajrudin Fejzić, *Nontrivial Solutions to a Cubic Identity and the Factorization of
+  $n^2+n+1$*, arXiv:2508.14937 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -102,12 +107,12 @@ theorem normRepSet_finite {n : ℕ} (hn : 0 < n) : (normRepSet n).Finite := by
 
 /-- Equivalence between `normRepSet n` and `normElementSet n` via `(a, b) ↦ ⟨a, b⟩`. -/
 def normRepEquivNormElement (n : ℕ) : normRepSet n ≃ normElementSet n where
-  toFun p := ⟨⟨p.1.1, p.1.2⟩, by
+  toFun p := ⟨⟨p.val.1, p.val.2⟩, by
     rw [mem_normElementSet, ← Int.ofNat_inj, coe_natNorm, norm_mk]
-    exact p.2⟩
-  invFun z := ⟨(z.1.re, z.1.im), by
+    exact p.property⟩
+  invFun z := ⟨(z.val.re, z.val.im), by
     rw [mem_normRepSet, ← norm_eq, ← coe_natNorm]
-    exact congr_arg Nat.cast z.2⟩
+    exact congr_arg Nat.cast z.property⟩
   left_inv p := by ext <;> rfl
   right_inv z := by ext <;> rfl
 
@@ -336,7 +341,7 @@ theorem normRepCount_split_prime_pow_mul {p k m : ℕ} (hp : p.Prime) (hp3 : p %
     (fun w hw ↦ ?_)
   · simp only [S, Set.mem_prod, Set.mem_univ, true_and, mem_normElementSet] at hpair ⊢
     rw [map_mul, map_mul, map_pow, map_pow, hρ_nat, hstar_nat, hpair, ← pow_add,
-      Nat.add_sub_of_le (Nat.le_of_lt_succ pair.fst.2)]
+      Nat.add_sub_of_le (Nat.le_of_lt_succ pair.fst.isLt)]
   · simp only [S, Set.mem_prod, Set.mem_univ, true_and, mem_normElementSet] at hpair₁ hpair₂
     have hnot_dvd_ρ : ∀ z : EisensteinInt, natNorm z = m → ¬ (ρ ∣ z) := by
       intro z hz hρz
@@ -518,12 +523,12 @@ theorem normRepCount_eq_six_mul_prod {n : ℕ} (hn : 0 < n)
       have heven_m : ∀ q : ℕ, q.Prime → q % 3 = 2 → Even (m.factorization q) := by
         intro q hq hq3
         have hq_n := heven q hq hq3
-        rw [hfac_n, hfac_rk, Finsupp.add_apply, Finsupp.single_apply] at hq_n
+        rw [hfac_n, hfac_rk, add_apply, Finsupp.single_apply] at hq_n
         by_cases hrq : r = q
         · subst hrq
           have hm_r0 : m.factorization r = 0 := Nat.factorization_eq_zero_of_not_dvd hrm_not_dvd
           simp [hm_r0]
-        · simpa [hrq] using hq_n
+        · simpa [Ne.symm hrq] using hq_n
       have ih_m := ih m hm_lt hm_pos heven_m
       have hpf_n : n.primeFactors = insert r m.primeFactors := by
         rw [← hn_eq, Nat.primeFactors_mul (pow_ne_zero k hr.ne_zero) hm_pos.ne',

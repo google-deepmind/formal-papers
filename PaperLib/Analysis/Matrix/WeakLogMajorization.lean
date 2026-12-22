@@ -17,6 +17,7 @@ import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.SingularValues
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Zero-Extended Eigenvalues, Weak Log-Majorization, Tao's Block Bound, and Bhatia–Davis Schwarz
@@ -79,6 +80,11 @@ develops:
   `Matrix.PosSemidef.tendsto_normalized_trace_rpow_det`.
 - `Matrix.exists_isWeaklyLogMajorizedBy_not_isLogMajorizedBy_fin_two`,
   `Matrix.exists_tao_block_equality_fin_two`.
+
+## References
+
+* Jean-Christophe Bourin, Eun-Young Lee, *Diagonal and off-diagonal blocks of positive definite
+  partitioned matrices*, arXiv:2307.02034 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -192,11 +198,8 @@ theorem eigenvalues₀Ext_unitary_conj (A : Matrix n n 𝕜) {U : Matrix n n �
   by_cases hA : A.IsHermitian
   · have hUAU : (U * A * Uᴴ).IsHermitian := (isHermitian_unitary_conj_iff A hU).mpr hA
     rcases lt_or_ge k (Fintype.card n) with hk | hk
-    · rw [eigenvalues₀Ext_eq_eigenvalues₀ hUAU hk, eigenvalues₀Ext_eq_eigenvalues₀ hA hk]
-      have hUU' : Uᴴ * U = 1 := by simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp hU
-      have hchar : (U * A * Uᴴ).charpoly = A.charpoly := by
-        rw [charpoly_mul_comm, ← Matrix.mul_assoc, hUU', Matrix.one_mul]
-      rw [hUAU.eigenvalues₀_eq_of_charpoly_eq hA hchar]
+    · rw [eigenvalues₀Ext_eq_eigenvalues₀ hUAU hk, eigenvalues₀Ext_eq_eigenvalues₀ hA hk,
+        hA.eigenvalues₀_mul_mul_star hU hUAU]
     · rw [eigenvalues₀Ext_of_le _ hk, eigenvalues₀Ext_of_le _ hk]
   · have hUAU : ¬ (U * A * Uᴴ).IsHermitian := by rwa [isHermitian_unitary_conj_iff A hU]
     rw [eigenvalues₀Ext_of_not_isHermitian hUAU, eigenvalues₀Ext_of_not_isHermitian hA]
@@ -226,7 +229,8 @@ theorem eigenvalues₀Ext_smul_of_nonneg (A : Matrix n n 𝕜) {c : ℝ} (hc : 0
           rfl
         have hanti : Antitone fun i : Fin (Fintype.card n) ↦ c * hA.eigenvalues₀ i :=
           fun _ _ hij ↦ mul_le_mul_of_nonneg_left (hA.eigenvalues₀_antitone hij) hc
-        exact congrFun (hcT.eigenvalues_eq_of_eigenbasis finrank_euclideanSpace w hanti hw) ⟨k, hk⟩
+        exact congrFun
+          (hcT.eigenvalues_eq_of_eigenbasis finrank_euclideanSpace w.toBasis hanti hw) ⟨k, hk⟩
       · rw [eigenvalues₀Ext_of_le _ hk, eigenvalues₀Ext_of_le _ hk, mul_zero]
     · have hcA : ¬ (c • A).IsHermitian := fun h ↦
         hA (by simpa [smul_smul, inv_mul_cancel₀ hcpos.ne'] using isHermitian_real_smul h c⁻¹)
@@ -301,14 +305,14 @@ theorem eigenvalues₀Ext_fromBlocks_self (A : Matrix n n 𝕜) (k : ℕ) :
     · have hk2 : k / 2 < Fintype.card n := by omega
       rw [eigenvalues₀Ext_eq_eigenvalues₀ hM hk, eigenvalues₀Ext_eq_eigenvalues₀ hA hk2]
       let μ : Fin (Fintype.card (n ⊕ n)) → ℝ :=
-        fun i ↦ hA.eigenvalues₀ ⟨i.1 / 2, by omega⟩
+        fun i ↦ hA.eigenvalues₀ ⟨i.val / 2, by omega⟩
       have hanti : Antitone μ := fun i j hij ↦
         hA.eigenvalues₀_antitone (Fin.mk_le_mk.mpr (Nat.div_le_div_right hij))
       let e : Fin (Fintype.card n) × Fin 2 ≃ Fin (Fintype.card (n ⊕ n)) :=
-        { toFun := fun p ↦ ⟨2 * p.1.1 + p.2.1, by have := p.1.2; have := p.2.2; omega⟩
-          invFun := fun i ↦ (⟨i.1 / 2, by omega⟩, ⟨i.1 % 2, by omega⟩)
-          left_inv := fun p ↦ Prod.ext (Fin.ext (by dsimp; have := p.2.2; omega))
-            (Fin.ext (by dsimp; have := p.2.2; omega))
+        { toFun := fun p ↦ ⟨2 * p.1.val + p.2.val, by have := p.1.isLt; have := p.2.isLt; omega⟩
+          invFun := fun i ↦ (⟨i.val / 2, by omega⟩, ⟨i.val % 2, by omega⟩)
+          left_inv := fun p ↦ Prod.ext (Fin.ext (by dsimp; have := p.2.isLt; omega))
+            (Fin.ext (by dsimp; have := p.2.isLt; omega))
           right_inv := fun i ↦ Fin.ext (by dsimp; omega) }
       have hchar : (Matrix.fromBlocks A 0 0 A).charpoly =
           ∏ i : Fin (Fintype.card (n ⊕ n)), (Polynomial.X - Polynomial.C (μ i : 𝕜)) := by
@@ -329,9 +333,9 @@ theorem eigenvalues₀Ext_fromBlocks_self (A : Matrix n n 𝕜) (k : ℕ) :
           _ = ∏ i : Fin (Fintype.card (n ⊕ n)),
                 (Polynomial.X - Polynomial.C (μ i : 𝕜)) :=
               Fintype.prod_equiv e _ _ fun p ↦ by
-                have hp : (⟨(e p : ℕ) / 2, by have := p.1.2; have := p.2.2; omega⟩ :
+                have hp : (⟨(e p : ℕ) / 2, by have := p.1.isLt; have := p.2.isLt; omega⟩ :
                     Fin (Fintype.card n)) = p.1 :=
-                  Fin.ext (by dsimp [e]; have := p.2.2; omega)
+                  Fin.ext (by dsimp [e]; have := p.2.isLt; omega)
                 simp only [μ, hp]
       have hroots : ((Matrix.fromBlocks A 0 0 A).charpoly.roots.map RCLike.re) =
           Multiset.map μ Finset.univ.val := by
@@ -653,10 +657,10 @@ theorem PosSemidef.two_mul_eigenvalues₀_abs_le {A B X : Matrix n n 𝕜}
   have hup := hinter.eigenvaluesInc_le j.rev
   rw [hJMJ_herm.eigenvaluesInc_rev_eq_eigenvalues₀, IsHermitian.eigenvaluesInc_def] at hup
   have hcast :
-      (⟨j.rev.1 + (Fintype.card (n ⊕ n) - Fintype.card n), by
-        have := j.rev.2; rw [Fintype.card_sum]; omega⟩ :
+      (⟨j.rev.val + (Fintype.card (n ⊕ n) - Fintype.card n), by
+        have := j.rev.isLt; rw [Fintype.card_sum]; omega⟩ :
         Fin (Fintype.card (n ⊕ n))).rev = Fin.castLE (by simp [Fintype.card_sum]) j := by
-    ext; simp only [Fin.val_rev, Fin.val_castLE, Fintype.card_sum]; have := j.2; omega
+    ext; simp only [Fin.val_rev, Fin.val_castLE, Fintype.card_sum]; have := j.isLt; omega
   rw [hcast] at hup
   exact hsmul ▸ hmono.trans hup
 

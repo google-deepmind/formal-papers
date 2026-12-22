@@ -25,6 +25,11 @@ Bottazzi--Conde Lemma 3.3):
 - `ContinuousLinearMap.posSqrt_comp_posSqrt_eq_zero_iff_of_nonneg`
 - `ContinuousLinearMap.operatorTrace_comp_eq_zero_iff_of_nonneg`
 - `ContinuousLinearMap.operatorTrace_comp_eq_zero_iff_posSqrt`
+
+## References
+
+* Tamara Bottazzi, Cristian Conde, *Semi-inner product and angles in Schatten ideals*,
+  arXiv:2512.00227 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -481,7 +486,7 @@ private lemma tendsto_cutoff_comp_operatorTrace {A T : H →L[ℂ] H} (hA : 0 �
       rw [comp_apply, hS_off β hnot, map_zero, norm_zero, zero_pow two_ne_zero] at hβ
       exact hβ rfl
     let e_range : ι ≃ Set.range emb := Equiv.ofInjective emb hemb_inj
-    have he1 := e_range.tsum_eq (fun γ : Set.range emb ↦ ‖((1 - P n) ∘L S) (bB γ.1)‖ ^ 2)
+    have he1 := e_range.tsum_eq (fun γ : Set.range emb ↦ ‖((1 - P n) ∘L S) (bB γ.val)‖ ^ 2)
     have hsub := tsum_subtype_eq_of_support_subset hsupp
     refine (tsum_congr fun r ↦ ?_).trans (he1.trans hsub)
     rw [Equiv.ofInjective_apply, hb_emb r, comp_apply, hSw r, map_smul, norm_smul,

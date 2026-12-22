@@ -17,7 +17,9 @@ import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import TauCeti.Analysis.Calculus.Taylor.Basic
 import TauCeti.Probability.Distributions.Gaussian.Hermite.Parseval
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.RingTheory.Polynomial.Hermite.Derivative
 
@@ -68,6 +70,11 @@ One-dimensional Ornstein–Uhlenbeck / Mehler $C_0$-semigroup on $L^2(\gamma)$
   `ProbabilityTheory.mehlerL2Semigroup_mem_gaussianPolyCore`,
   `ProbabilityTheory.mem_domain_and_sq_of_mem_gaussianPolyCore`,
   `ProbabilityTheory.cd_mehlerL2Semigroup_of_mem_gaussianPolyCore`.
+
+## References
+
+* Justin Salez, *Cutoff for non-negatively curved diffusions*, arXiv:2501.01304 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -153,7 +160,7 @@ private lemma mehlerL2Op_basis (t : ℝ≥0) (n : ℕ) :
       Real.exp (-(n : ℝ) * (t : ℝ)) • TauCeti.gaussianHermiteHilbertBasis ℝ n := by
   let b := TauCeti.gaussianHermiteHilbertBasis ℝ
   apply b.repr.injective; ext m
-  rw [repr_mehlerL2Op, map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
+  rw [repr_mehlerL2Op, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
     b.repr_apply_apply, orthonormal_iff_ite.mp b.orthonormal m n]
   split_ifs with hmn
   · subst hmn; ring
@@ -430,11 +437,11 @@ theorem isSpectralGap_mehlerL2Semigroup : IsSpectralGap mehlerL2Semigroup 1 := b
   have hc0 : b.repr f 0 = 0 := by rwa [repr_zero_eq_integral]
   have hsum_lhs : HasSum (fun n : ℕ ↦ ‖b.repr (mehlerL2Semigroup t f) n‖ ^ 2)
       (‖mehlerL2Semigroup t f‖ ^ 2) := by
-    simpa only [b.repr_apply_apply] using b.hasSum_norm_sq_inner (mehlerL2Semigroup t f)
+    simpa only [b.repr_apply_apply] using b.hasSum_norm_inner_sq (mehlerL2Semigroup t f)
   have hsum_rhs : HasSum (fun n : ℕ ↦ Real.exp (-1 * (t : ℝ)) ^ 2 * ‖b.repr f n‖ ^ 2)
       (Real.exp (-1 * (t : ℝ)) ^ 2 * ‖f‖ ^ 2) := by
     have hp : HasSum (fun n : ℕ ↦ ‖b.repr f n‖ ^ 2) (‖f‖ ^ 2) := by
-      simpa only [b.repr_apply_apply] using b.hasSum_norm_sq_inner f
+      simpa only [b.repr_apply_apply] using b.hasSum_norm_inner_sq f
     exact hp.mul_left _
   refine hasSum_le (fun n ↦ ?_) hsum_lhs hsum_rhs
   rw [gaussianHermiteHilbertBasis_repr_mehlerL2Semigroup, norm_mul, mul_pow, Real.norm_eq_abs,
@@ -1196,10 +1203,12 @@ theorem mehler_eval_poly {t : ℝ} (ht : 0 ≤ t) (p : ℝ[X]) :
       rw [TauCeti.Probability.mehler_add t x
         (TauCeti.Probability.integrable_mehler_section_of_integrable ht x
           (memLp_one_iff_integrable.mp
-            ((TauCeti.memLp_two_eval_gaussianReal 0 1 r₁).mono_exponent (p := 1) one_le_two)))
+            ((TauCeti.memLp_eval_gaussianReal 0 1 r₁ (p := 2) (by norm_num)).mono_exponent
+              (p := 1) one_le_two)))
         (TauCeti.Probability.integrable_mehler_section_of_integrable ht x
           (memLp_one_iff_integrable.mp
-            ((TauCeti.memLp_two_eval_gaussianReal 0 1 r₂).mono_exponent (p := 1) one_le_two))),
+            ((TauCeti.memLp_eval_gaussianReal 0 1 r₂ (p := 2) (by norm_num)).mono_exponent
+              (p := 1) one_le_two))),
         hq₁ x, hq₂ x]⟩)
     (fun c r _ ⟨q, hq⟩ ↦ ⟨Polynomial.C c * q, fun x ↦ by
       simp only [Polynomial.smul_eq_C_mul, Polynomial.eval_mul, Polynomial.eval_C]
@@ -1333,7 +1342,7 @@ theorem cd_mehlerL2Semigroup_of_mem_gaussianPolyCore {g : Lp ℝ 2 (gaussianReal
   -- Identify `l2CarreDuChampLp mehlerL2Semigroup g g` with `lp2ToLp1 γ'' dp2_lp`:
   let dp2 : ℝ[X] := p.derivative * p.derivative
   have hdp2_mem : MemLp (fun y ↦ dp2.eval y) 2 γ'' :=
-    TauCeti.memLp_two_eval_gaussianReal 0 1 dp2
+    TauCeti.memLp_eval_gaussianReal 0 1 dp2 (by norm_num)
   let dp2_lp : Lp ℝ 2 γ'' := hdp2_mem.toLp (fun y ↦ dp2.eval y)
   have hgam_lp_eq : l2CarreDuChampLp mehlerL2Semigroup g g = lp2ToLp1 γ'' dp2_lp := by
     ext1
@@ -1358,7 +1367,7 @@ theorem cd_mehlerL2Semigroup_of_mem_gaussianPolyCore {g : Lp ℝ 2 (gaussianReal
   have hdp_meas : AEStronglyMeasurable (fun y ↦ p.derivative.eval y) γ'' :=
     (Polynomial.contDiff_eval p.derivative 0).continuous.aestronglyMeasurable
   have hdp_sq_int : Integrable (fun y ↦ (p.derivative.eval y) ^ 2) γ'' :=
-    (TauCeti.memLp_two_eval_gaussianReal 0 1 p.derivative).integrable_sq
+    (TauCeti.memLp_eval_gaussianReal 0 1 p.derivative (p := 2) (by norm_num)).integrable_sq
   filter_upwards [hgam_sg, hmarkov_ae] with x hx1 hx2
   rw [hx1, hq_der x, hx2, ← sq]
   calc (Real.exp (-(s : ℝ)) * TauCeti.Probability.mehler s (fun y ↦ p.derivative.eval y) x) ^ 2

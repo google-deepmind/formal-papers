@@ -459,8 +459,8 @@ theorem Equiv.Perm.commutingTranspositionSubgroup_fin_five_eq_alternatingGroup :
     rcases hq with ⟨c, d, hcd, rfl⟩
     have hdisj : _root_.Equiv.Perm.Disjoint (_root_.Equiv.swap a b) (_root_.Equiv.swap c d) := by
       by_contra hnd
-      rw [_root_.Equiv.Perm.disjoint_iff_disjoint_support, _root_.Equiv.Perm.support_swap hab,
-        _root_.Equiv.Perm.support_swap hcd, Finset.not_disjoint_iff] at hnd
+      rw [Equiv.Perm.disjoint_iff_disjoint_supportFinset, Equiv.Perm.supportFinset_swap hab,
+        Equiv.Perm.supportFinset_swap hcd, Finset.not_disjoint_iff] at hnd
       obtain ⟨x, hx1, hx2⟩ := hnd
       rw [Finset.mem_insert, Finset.mem_singleton] at hx1 hx2
       have hswap_eq : ∀ {u v : Fin 5}, u ≠ v → ∀ z, z = u ∨ z = v →
@@ -479,8 +479,8 @@ theorem Equiv.Perm.commutingTranspositionSubgroup_fin_five_eq_alternatingGroup :
           _root_.Equiv.swap_apply_of_ne_of_ne hxy₁.symm hy] at heval
         exact hy heval.symm
     rw [hdisj.cycleType_mul, (_root_.Equiv.Perm.isCycle_swap hab).cycleType,
-      (_root_.Equiv.Perm.isCycle_swap hcd).cycleType, _root_.Equiv.Perm.card_support_swap hab,
-      _root_.Equiv.Perm.card_support_swap hcd]
+      (_root_.Equiv.Perm.isCycle_swap hcd).cycleType, Equiv.Perm.card_supportFinset_swap hab,
+      Equiv.Perm.card_supportFinset_swap hcd]
     simp
   · intro hct
     obtain ⟨c, g, hcg, hdisj, hc_cyc, hc2⟩ := _root_.Equiv.Perm.mem_cycleType_iff.mp (by
@@ -492,9 +492,9 @@ theorem Equiv.Perm.commutingTranspositionSubgroup_fin_five_eq_alternatingGroup :
       exact (add_right_inj ({2} : Multiset ℕ)).mp hmul.symm
     have hne : c ≠ g := by
       rintro rfl
-      have hsupp : c.support = ∅ :=
-        disjoint_self.mp (_root_.Equiv.Perm.disjoint_iff_disjoint_support.mp hdisj)
-      have h1 : c = 1 := _root_.Equiv.Perm.support_eq_empty_iff.mp hsupp
+      have hsupp : c.supportFinset = ∅ :=
+        disjoint_self.mp (Equiv.Perm.disjoint_iff_disjoint_supportFinset.mp hdisj)
+      have h1 : c = 1 := Equiv.Perm.supportFinset_eq_empty_iff.mp hsupp
       rw [h1, _root_.Equiv.Perm.cycleType_one] at hct_c
       simp at hct_c
     exact ⟨c, _root_.Equiv.Perm.isSwap_iff_cycleType.mpr hct_c,

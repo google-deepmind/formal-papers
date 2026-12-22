@@ -1,9 +1,10 @@
 module
 
+public import PaperLib.Combinatorics.ExtremalGraphTheory.ZarankiewiczBound
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 public import Mathlib.Combinatorics.SimpleGraph.Extremal.Zarankiewicz
 
-import PaperLib.Combinatorics.ExtremalGraphTheory.ZarankiewiczBound
+import PaperLib.Combinatorics.ExtremalGraphTheory.FourCycleExtremal
 
 /-!
 # Complete-Graph Incidence Bipartite Graphs and Reiman's Exact Zarankiewicz Equality
@@ -18,10 +19,9 @@ its excess-row generalization, and part-preserving extremal uniqueness:
    isomorphisms `SimpleGraph.completeIncidenceGraphCongr` along equivalences `V ≃ W`, $K_{2, 2}$-
    and $C_4$-freeness, and exact vertex degrees (`2` on the left, `Fintype.card V - 1` on the right)
    and edge count `2 * (Fintype.card V).choose 2`.
-2. **Monotonicity and Reiman's exact Zarankiewicz theorem**: monotonicity of
-   `SimpleGraph.zarankiewicz` in both part sizes for `1 ≤ s` and `1 ≤ t`, the general linear-plus-
-   binomial bound `#G.edgeFinset ≤ Fintype.card S + (Fintype.card W).choose 2` for $K_{2, 2}$-free
-   bipartite subgraphs `G ≤ completeBipartiteGraph S W`, Reiman's exact equalities
+2. **Reiman's exact Zarankiewicz theorem**: the general linear-plus-binomial bound
+   `#G.edgeFinset ≤ Fintype.card S + (Fintype.card W).choose 2` for $K_{2, 2}$-free bipartite
+   subgraphs `G ≤ completeBipartiteGraph S W`, Reiman's exact equalities
    `zarankiewicz (n.choose 2) n 2 2 = 2 * n.choose 2` and
    `zarankiewicz ((q + 1).choose 2) (q + 1) 2 2 = q * (q + 1)`, and the exact excess-row formula
    `zarankiewicz m n 2 2 = m + n.choose 2` for `1 ≤ n` and `n.choose 2 ≤ m`.
@@ -52,7 +52,6 @@ its excess-row generalization, and part-preserving extremal uniqueness:
 - `SimpleGraph.degree_completeIncidenceGraph_inl`,
   `SimpleGraph.degree_completeIncidenceGraph_inr`,
   `SimpleGraph.card_edgeFinset_completeIncidenceGraph`
-- `SimpleGraph.zarankiewicz_mono_left`, `SimpleGraph.zarankiewicz_mono_right`
 - `SimpleGraph.card_edgeFinset_le_card_add_choose_two_of_free_completeBipartiteGraph_two_two`,
   `SimpleGraph.zarankiewicz_choose_two_two_two`,
   `SimpleGraph.zarankiewicz_choose_two_succ_two_two`,
@@ -63,46 +62,15 @@ its excess-row generalization, and part-preserving extremal uniqueness:
   `SimpleGraph.zarankiewicz_one_three_two_two_ne`, `SimpleGraph.zarankiewicz_one_zero_two_two_ne`,
   `SimpleGraph.not_zarankiewicz_mono_left_zero`
 
-## Source correspondence
-
-All labels below refer to Subsection `\label{subsec:egt_complete_incidence}` of Section
-`\label{sec:egt_zarankiewicz_bound}`:
-
-- `\label{def:egt_complete_incidence_graph}`: `SimpleGraph.CompleteEdge`,
-  `SimpleGraph.completeEdgeCongr`, `SimpleGraph.completeIncidenceGraph`,
-  `SimpleGraph.completeIncidenceGraph_def`,
-  `SimpleGraph.instDecidableRelCompleteIncidenceGraphAdj`,
-  `SimpleGraph.completeIncidenceGraph_adj_inl_inr`,
-  `SimpleGraph.completeIncidenceGraph_adj_inr_inl`,
-  `SimpleGraph.completeIncidenceGraph_adj_inl_inl`,
-  `SimpleGraph.completeIncidenceGraph_adj_inr_inr`,
-  `SimpleGraph.completeIncidenceGraph_le_completeBipartiteGraph`,
-  `SimpleGraph.completeIncidenceGraphCongr`.
-- `\label{prop:egt_complete_incidence_basic}`: `SimpleGraph.card_completeEdge`,
-  `SimpleGraph.free_completeBipartiteGraph_two_two_completeIncidenceGraph`,
-  `SimpleGraph.free_cycleGraph_four_completeIncidenceGraph`,
-  `SimpleGraph.degree_completeIncidenceGraph_inl`,
-  `SimpleGraph.degree_completeIncidenceGraph_inr`,
-  `SimpleGraph.card_edgeFinset_completeIncidenceGraph`.
-- `\label{thm:egt_reiman_complete_incidence}`:
-  `SimpleGraph.zarankiewicz_mono_left`, `SimpleGraph.zarankiewicz_mono_right`,
-  `SimpleGraph.card_edgeFinset_le_card_add_choose_two_of_free_completeBipartiteGraph_two_two`,
-  `SimpleGraph.zarankiewicz_choose_two_two_two`,
-  `SimpleGraph.zarankiewicz_choose_two_succ_two_two`,
-  `SimpleGraph.zarankiewicz_eq_add_choose_two`,
-  `SimpleGraph.exists_equiv_completeEdge_of_card_edgeFinset_eq`,
-  `SimpleGraph.nonempty_iso_completeIncidenceGraph_of_card_edgeFinset_eq`,
-  `SimpleGraph.zarankiewicz_ten_five`, `SimpleGraph.zarankiewicz_one_three_two_two`,
-  `SimpleGraph.zarankiewicz_one_three_two_two_ne`, `SimpleGraph.zarankiewicz_one_zero_two_two_ne`,
-  `SimpleGraph.not_zarankiewicz_mono_left_zero`.
-
 ## References
 
 - I. Reiman, *Über ein Problem von K. Zarankiewicz*, Acta Math. Acad. Sci. Hungar. **9** (1958),
   269–273.
+* Hanxin Liu, Yisheng Song, *New Bounds for Limited Zarankiewicz Numbers from $K_{5t}$ Blocks*,
+  arXiv:2609.07227 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Finset
 
@@ -124,30 +92,30 @@ theorem card_completeEdge (V : Type*) [Fintype V] [DecidableEq V] :
 
 /-- Equivalence between `CompleteEdge V` and `CompleteEdge W` induced by an equivalence `f : V ≃ W`
 via `Sym2.map`. -/
-def completeEdgeCongr {V W : Type*} (f : V ≃ W) : CompleteEdge V ≃ CompleteEdge W where
-  toFun e := ⟨e.1.map f, (Sym2.isDiag_map f.injective).not.mpr e.2⟩
-  invFun e := ⟨e.1.map f.symm, (Sym2.isDiag_map f.symm.injective).not.mpr e.2⟩
+@[expose] def completeEdgeCongr {V W : Type*} (f : V ≃ W) : CompleteEdge V ≃ CompleteEdge W where
+  toFun e := ⟨e.val.map f, (Sym2.isDiag_map f.injective).not.mpr e.property⟩
+  invFun e := ⟨e.val.map f.symm, (Sym2.isDiag_map f.symm.injective).not.mpr e.property⟩
   left_inv e := Subtype.ext <| by simp [Sym2.map_map]
   right_inv e := Subtype.ext <| by simp [Sym2.map_map]
 
 @[simp, grind =]
 theorem coe_completeEdgeCongr_apply {V W : Type*} (f : V ≃ W) (e : CompleteEdge V) :
-    (completeEdgeCongr f e).1 = e.1.map f :=
+    (completeEdgeCongr f e).val = e.val.map f :=
   rfl
 
 @[simp, grind =]
 theorem coe_completeEdgeCongr_symm_apply {V W : Type*} (f : V ≃ W) (e : CompleteEdge W) :
-    ((completeEdgeCongr f).symm e).1 = e.1.map f.symm :=
+    ((completeEdgeCongr f).symm e).val = e.val.map f.symm :=
   rfl
 
 /-- The complete-graph incidence bipartite graph $I(K_V)$ on `CompleteEdge V ⊕ V`, in which a left
 vertex `Sum.inl e` (`e : CompleteEdge V`) and a right vertex `Sum.inr v` (`v : V`) are adjacent if
 and only if `v ∈ e.1`, with no edges inside either part. -/
-def completeIncidenceGraph (V : Type*) : SimpleGraph (CompleteEdge V ⊕ V) where
+@[expose] def completeIncidenceGraph (V : Type*) : SimpleGraph (CompleteEdge V ⊕ V) where
   Adj x y :=
     match x, y with
-    | .inl e, .inr v => v ∈ e.1
-    | .inr v, .inl e => v ∈ e.1
+    | .inl e, .inr v => v ∈ e.val
+    | .inr v, .inl e => v ∈ e.val
     | _, _ => False
   symm := ⟨by rintro (e | v) (e' | v') h <;> exact h⟩
   loopless := ⟨by rintro (e | v) h <;> exact h⟩
@@ -157,8 +125,8 @@ theorem completeIncidenceGraph_def (V : Type*) :
     completeIncidenceGraph V = {
       Adj x y :=
         match x, y with
-        | .inl e, .inr v => v ∈ e.1
-        | .inr v, .inl e => v ∈ e.1
+        | .inl e, .inr v => v ∈ e.val
+        | .inr v, .inl e => v ∈ e.val
         | _, _ => False
       symm := ⟨by rintro (e | v) (e' | v') h <;> exact h⟩
       loopless := ⟨by rintro (e | v) h <;> exact h⟩
@@ -169,19 +137,19 @@ theorem completeIncidenceGraph_def (V : Type*) :
 equality. -/
 instance instDecidableRelCompleteIncidenceGraphAdj (V : Type*) [DecidableEq V] :
     DecidableRel (completeIncidenceGraph V).Adj
-  | .inl e, .inr v => inferInstanceAs (Decidable (v ∈ e.1))
-  | .inr v, .inl e => inferInstanceAs (Decidable (v ∈ e.1))
+  | .inl e, .inr v => inferInstanceAs (Decidable (v ∈ e.val))
+  | .inr v, .inl e => inferInstanceAs (Decidable (v ∈ e.val))
   | .inl _, .inl _ => instDecidableFalse
   | .inr _, .inr _ => instDecidableFalse
 
 @[simp, grind =]
 theorem completeIncidenceGraph_adj_inl_inr {V : Type*} (e : CompleteEdge V) (v : V) :
-    (completeIncidenceGraph V).Adj (Sum.inl e) (Sum.inr v) ↔ v ∈ e.1 :=
+    (completeIncidenceGraph V).Adj (Sum.inl e) (Sum.inr v) ↔ v ∈ e.val :=
   Iff.rfl
 
 @[simp, grind =]
 theorem completeIncidenceGraph_adj_inr_inl {V : Type*} (v : V) (e : CompleteEdge V) :
-    (completeIncidenceGraph V).Adj (Sum.inr v) (Sum.inl e) ↔ v ∈ e.1 :=
+    (completeIncidenceGraph V).Adj (Sum.inr v) (Sum.inl e) ↔ v ∈ e.val :=
   Iff.rfl
 
 @[simp]
@@ -202,7 +170,7 @@ theorem completeIncidenceGraph_le_completeBipartiteGraph (V : Type*) :
 
 /-- Functorial part-preserving graph isomorphism between `completeIncidenceGraph V` and
 `completeIncidenceGraph W` induced by an equivalence `f : V ≃ W`. -/
-def completeIncidenceGraphCongr {V W : Type*} (f : V ≃ W) :
+@[expose] def completeIncidenceGraphCongr {V W : Type*} (f : V ≃ W) :
     completeIncidenceGraph V ≃g completeIncidenceGraph W where
   toEquiv := (completeEdgeCongr f).sumCongr f
   map_rel_iff' {x y} := by
@@ -243,112 +211,21 @@ theorem completeIncidenceGraphCongr_symm_apply_inr {V W : Type*} (f : V ≃ W) (
     (completeIncidenceGraphCongr f).symm (Sum.inr w) = Sum.inr (f.symm w) :=
   rfl
 
-private lemma exists_rect_of_k22_copy {S W : Type*} {G : SimpleGraph (S ⊕ W)}
-    (hG : G ≤ completeBipartiteGraph S W)
-    (c : Copy (completeBipartiteGraph (Fin 2) (Fin 2)) G) :
-    ∃ (s₁ s₂ : S) (w₁ w₂ : W), s₁ ≠ s₂ ∧ w₁ ≠ w₂ ∧
-      G.Adj (Sum.inl s₁) (Sum.inr w₁) ∧ G.Adj (Sum.inl s₁) (Sum.inr w₂) ∧
-      G.Adj (Sum.inl s₂) (Sum.inr w₁) ∧ G.Adj (Sum.inl s₂) (Sum.inr w₂) := by
-  have hadj : ∀ (i : Fin 2) (j : Fin 2),
-      G.Adj (c (Sum.inl i)) (c (Sum.inr j)) := fun i j ↦
-    c.toHom.map_adj (by simp [completeBipartiteGraph_adj])
-  rcases hx0 : c (Sum.inl 0) with s₁ | w₁
-  · have hy0 : ∃ w₁ : W, c (Sum.inr 0) = Sum.inr w₁ := by
-      have h := hG (hadj 0 0)
-      rcases hy : c (Sum.inr 0) with s | w
-      · rw [hx0, hy] at h; simp [completeBipartiteGraph_adj] at h
-      · exact ⟨w, rfl⟩
-    have hy1 : ∃ w₂ : W, c (Sum.inr 1) = Sum.inr w₂ := by
-      have h := hG (hadj 0 1)
-      rcases hy : c (Sum.inr 1) with s | w
-      · rw [hx0, hy] at h; simp [completeBipartiteGraph_adj] at h
-      · exact ⟨w, rfl⟩
-    obtain ⟨w₁, hw₁⟩ := hy0
-    obtain ⟨w₂, hw₂⟩ := hy1
-    have hx1 : ∃ s₂ : S, c (Sum.inl 1) = Sum.inl s₂ := by
-      have h := hG (hadj 1 0)
-      rcases hx : c (Sum.inl 1) with s | w
-      · exact ⟨s, rfl⟩
-      · rw [hx, hw₁] at h; simp [completeBipartiteGraph_adj] at h
-    obtain ⟨s₂, hx1⟩ := hx1
-    refine ⟨s₁, s₂, w₁, w₂, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · intro hs
-      have : c (Sum.inl 0) = c (Sum.inl 1) := by rw [hx0, hx1, hs]
-      exact absurd (Sum.inl.inj (c.injective this)) (by decide)
-    · intro hw
-      have : c (Sum.inr 0) = c (Sum.inr 1) := by rw [hw₁, hw₂, hw]
-      exact absurd (Sum.inr.inj (c.injective this)) (by decide)
-    · simpa [hx0, hw₁] using hadj 0 0
-    · simpa [hx0, hw₂] using hadj 0 1
-    · simpa [hx1, hw₁] using hadj 1 0
-    · simpa [hx1, hw₂] using hadj 1 1
-  · have hy0 : ∃ s₁ : S, c (Sum.inr 0) = Sum.inl s₁ := by
-      have h := hG (hadj 0 0)
-      rcases hy : c (Sum.inr 0) with s | w
-      · exact ⟨s, rfl⟩
-      · rw [hx0, hy] at h; simp [completeBipartiteGraph_adj] at h
-    have hy1 : ∃ s₂ : S, c (Sum.inr 1) = Sum.inl s₂ := by
-      have h := hG (hadj 0 1)
-      rcases hy : c (Sum.inr 1) with s | w
-      · exact ⟨s, rfl⟩
-      · rw [hx0, hy] at h; simp [completeBipartiteGraph_adj] at h
-    obtain ⟨s₁, hs₁⟩ := hy0
-    obtain ⟨s₂, hs₂⟩ := hy1
-    have hx1 : ∃ w₂ : W, c (Sum.inl 1) = Sum.inr w₂ := by
-      have h := hG (hadj 1 0)
-      rcases hx : c (Sum.inl 1) with s | w
-      · rw [hx, hs₁] at h; simp [completeBipartiteGraph_adj] at h
-      · exact ⟨w, rfl⟩
-    obtain ⟨w₂, hx1⟩ := hx1
-    refine ⟨s₁, s₂, w₁, w₂, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · intro hs
-      have : c (Sum.inr 0) = c (Sum.inr 1) := by rw [hs₁, hs₂, hs]
-      exact absurd (Sum.inr.inj (c.injective this)) (by decide)
-    · intro hw
-      have : c (Sum.inl 0) = c (Sum.inl 1) := by rw [hx0, hx1, hw]
-      exact absurd (Sum.inl.inj (c.injective this)) (by decide)
-    · simpa [hx0, hs₁] using (hadj 0 0).symm
-    · simpa [hx1, hs₁] using (hadj 1 0).symm
-    · simpa [hx0, hs₂] using (hadj 0 1).symm
-    · simpa [hx1, hs₂] using (hadj 1 1).symm
-
 /-- For every vertex type `V`, the complete-graph incidence bipartite graph
 `completeIncidenceGraph V` is $K_{2, 2}$-free. -/
 theorem free_completeBipartiteGraph_two_two_completeIncidenceGraph (V : Type*) :
     (completeBipartiteGraph (Fin 2) (Fin 2)).Free (completeIncidenceGraph V) := by
-  rintro ⟨c⟩
+  intro hcont
   obtain ⟨e₁, e₂, v₁, v₂, he, hv, h11, h12, h21, h22⟩ :=
-    exists_rect_of_k22_copy (completeIncidenceGraph_le_completeBipartiteGraph V) c
+    exists_rect_of_k22_isContained (completeIncidenceGraph_le_completeBipartiteGraph V) hcont
   simp only [completeIncidenceGraph_adj_inl_inr] at h11 h12 h21 h22
   exact he (Subtype.ext (Sym2.eq_of_ne_mem hv h11 h12 h21 h22))
-
-private def k22IsoCycleFour : completeBipartiteGraph (Fin 2) (Fin 2) ≃g cycleGraph 4 where
-  toFun
-    | .inl 0 => 0
-    | .inl 1 => 2
-    | .inr 0 => 1
-    | .inr 1 => 3
-  invFun
-    | 0 => .inl 0
-    | 1 => .inr 0
-    | 2 => .inl 1
-    | 3 => .inr 1
-  left_inv
-    | .inl 0 => rfl
-    | .inl 1 => rfl
-    | .inr 0 => rfl
-    | .inr 1 => rfl
-  right_inv i := by fin_cases i <;> rfl
-  map_rel_iff' {x y} := by
-    rcases x with i | i <;> rcases y with j | j <;>
-      fin_cases i <;> fin_cases j <;>
-      rw [completeBipartiteGraph_adj, cycleGraph_adj] <;> decide
 
 /-- For every vertex type `V`, the complete-graph incidence bipartite graph
 `completeIncidenceGraph V` is $C_4$-free. -/
 theorem free_cycleGraph_four_completeIncidenceGraph (V : Type*) :
     (cycleGraph 4).Free (completeIncidenceGraph V) :=
-  (free_congr k22IsoCycleFour Iso.refl).mp
+  free_cycleGraph_four_iff_free_completeBipartiteGraph_two_two.mpr
     (free_completeBipartiteGraph_two_two_completeIncidenceGraph V)
 
 /-- Every left vertex `Sum.inl e` (`e : CompleteEdge V`) in `completeIncidenceGraph V` has degree
@@ -358,13 +235,13 @@ theorem degree_completeIncidenceGraph_inl {V : Type*} [Fintype V] [DecidableEq V
     (completeIncidenceGraph V).degree (Sum.inl e) = 2 := by
   rw [← card_neighborFinset_eq_degree]
   have hnb : (completeIncidenceGraph V).neighborFinset (Sum.inl e) =
-      e.1.toFinset.map ⟨Sum.inr, Sum.inr_injective⟩ := by
+      e.val.toFinset.map ⟨Sum.inr, Sum.inr_injective⟩ := by
     ext x
     cases x with
     | inl e' => simp
     | inr v => simp
   rw [hnb, Finset.card_map]
-  exact Sym2.card_toFinset_of_not_isDiag e.1 e.2
+  exact Sym2.card_toFinset_of_not_isDiag e.val e.property
 
 /-- Every right vertex `Sum.inr v` (`v : V`) in `completeIncidenceGraph V` has degree
 `Fintype.card V - 1`. -/
@@ -372,24 +249,24 @@ theorem degree_completeIncidenceGraph_inr {V : Type*} [Fintype V] [DecidableEq V
     (completeIncidenceGraph V).degree (Sum.inr v) = Fintype.card V - 1 := by
   rw [← card_neighborFinset_eq_degree]
   have hnb : (completeIncidenceGraph V).neighborFinset (Sum.inr v) =
-      (Finset.univ.filter fun e : CompleteEdge V ↦ v ∈ e.1).map ⟨Sum.inl, Sum.inl_injective⟩ := by
+      (Finset.univ.filter fun e : CompleteEdge V ↦ v ∈ e.val).map ⟨Sum.inl, Sum.inl_injective⟩ := by
     ext x
     cases x with
     | inl e => simp
     | inr v' => simp
   rw [hnb, Finset.card_map]
-  have hbij : #(Finset.univ.filter fun e : CompleteEdge V ↦ v ∈ e.1) =
+  have hbij : #(Finset.univ.filter fun e : CompleteEdge V ↦ v ∈ e.val) =
       #(Finset.univ.erase v) := by
     refine Finset.card_bij (fun e he ↦ Sym2.Mem.other (Finset.mem_filter.mp he).2)
       (fun e he ↦ ?_) (fun e₁ he₁ e₂ he₂ h ↦ ?_) (fun u hu ↦ ?_)
     · exact Finset.mem_erase.mpr
-        ⟨Sym2.other_ne e.2 (Finset.mem_filter.mp he).2, Finset.mem_univ _⟩
+        ⟨Sym2.other_ne e.property (Finset.mem_filter.mp he).2, Finset.mem_univ _⟩
     · apply Subtype.ext
       rw [← Sym2.other_spec (Finset.mem_filter.mp he₁).2,
         ← Sym2.other_spec (Finset.mem_filter.mp he₂).2, h]
     · have huv : u ≠ v := (Finset.mem_erase.mp hu).1
       let e : CompleteEdge V := ⟨s(v, u), Sym2.mk_isDiag_iff.not.mpr huv.symm⟩
-      have hv : v ∈ e.1 := Sym2.mem_mk_left v u
+      have hv : v ∈ e.val := Sym2.mem_mk_left v u
       refine ⟨e, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hv⟩, ?_⟩
       have hspec : s(v, Sym2.Mem.other hv) = s(v, u) := Sym2.other_spec hv
       rcases Sym2.eq_iff.mp hspec with ⟨_, h2⟩ | ⟨rfl, _⟩
@@ -407,74 +284,7 @@ theorem card_edgeFinset_completeIncidenceGraph (V : Type*) [Fintype V] [Decidabl
 
 end CompleteIncidenceGraph
 
-/-! ### 2. Monotonicity of `zarankiewicz` -/
-
-section Monotonicity
-
-/-- Monotonicity of `zarankiewicz` in the left part size for positive forbidden part sizes
-`1 ≤ s` and `1 ≤ t`. -/
-theorem zarankiewicz_mono_left {m₁ m₂ : ℕ} (hm : m₁ ≤ m₂) (n : ℕ) {s t : ℕ}
-    (hs : 1 ≤ s) (ht : 1 ≤ t) :
-    zarankiewicz m₁ n s t ≤ zarankiewicz m₂ n s t := by
-  classical
-  rw [zarankiewicz_le_iff (Fintype.card_fin m₁) (Fintype.card_fin n)
-    (Fintype.card_fin s) (Fintype.card_fin t)]
-  intro G _ hG hfree
-  let f : Fin m₁ ⊕ Fin n ↪ Fin m₂ ⊕ Fin n :=
-    Function.Embedding.sumMap (Fin.castLEEmb hm) (Function.Embedding.refl (Fin n))
-  let G' : SimpleGraph (Fin m₂ ⊕ Fin n) := G.map f
-  have hG' : G' ≤ completeBipartiteGraph (Fin m₂) (Fin n) := by
-    intro x y hxy
-    rcases hxy with ⟨_, a, b, hab, rfl, rfl⟩
-    have hcomp := hG hab
-    cases a <;> cases b <;> simp [f, completeBipartiteGraph_adj] at hcomp ⊢
-  have hfree' : (completeBipartiteGraph (Fin s) (Fin t)).Free G' := by
-    rintro ⟨c⟩
-    have himg : ∀ u : Fin s ⊕ Fin t, ∃ a : Fin m₁ ⊕ Fin n, f a = c u := by
-      intro u
-      cases u with
-      | inl i =>
-        have hadj : (completeBipartiteGraph (Fin s) (Fin t)).Adj
-            (Sum.inl i) (Sum.inr ⟨0, ht⟩) := by simp [completeBipartiteGraph_adj]
-        obtain ⟨_, a, _, _, ha, _⟩ := c.toHom.map_adj hadj
-        exact ⟨a, ha⟩
-      | inr j =>
-        have hadj : (completeBipartiteGraph (Fin s) (Fin t)).Adj
-            (Sum.inl ⟨0, hs⟩) (Sum.inr j) := by simp [completeBipartiteGraph_adj]
-        obtain ⟨_, _, b, _, _, hb⟩ := c.toHom.map_adj hadj
-        exact ⟨b, hb⟩
-    choose g hg using himg
-    apply hfree
-    exact ⟨{
-      toHom := {
-        toFun := g
-        map_rel' := fun {u v} huv ↦ by
-          obtain ⟨_, a, b, hab, ha, hb⟩ := c.toHom.map_adj huv
-          rw [← f.injective (ha.trans (hg u).symm), ← f.injective (hb.trans (hg v).symm)]
-          exact hab
-      }
-      injective' := fun u v huv ↦ c.injective <| by
-        change g u = g v at huv
-        exact (hg u).symm.trans ((congrArg f huv).trans (hg v))
-    }⟩
-  have hcard_le : #G.edgeFinset ≤ #G'.edgeFinset := by
-    rw [← G.card_edgeSet, ← G'.card_edgeSet]
-    exact Fintype.card_le_of_injective _ (Embedding.map f G).mapEdgeSet.injective
-  have hle := (zarankiewicz_le_iff (Fintype.card_fin m₂) (Fintype.card_fin n)
-    (Fintype.card_fin s) (Fintype.card_fin t) (zarankiewicz m₂ n s t)).mp le_rfl hG' hfree'
-  exact hcard_le.trans hle
-
-/-- Monotonicity of `zarankiewicz` in the right part size for positive forbidden part sizes
-`1 ≤ s` and `1 ≤ t`. -/
-theorem zarankiewicz_mono_right (m : ℕ) {n₁ n₂ : ℕ} (hn : n₁ ≤ n₂) {s t : ℕ}
-    (hs : 1 ≤ s) (ht : 1 ≤ t) :
-    zarankiewicz m n₁ s t ≤ zarankiewicz m n₂ s t := by
-  rw [zarankiewicz_comm m n₁ s t, zarankiewicz_comm m n₂ s t]
-  exact zarankiewicz_mono_left hn m ht hs
-
-end Monotonicity
-
-/-! ### 3. Reiman's Exact Zarankiewicz Equality and Excess-Row Generalization -/
+/-! ### 2. Reiman's Exact Zarankiewicz Equality and Excess-Row Generalization -/
 
 section ReimanExact
 
@@ -592,8 +402,8 @@ theorem zarankiewicz_eq_add_choose_two {m n : ℕ} (hn : 1 ≤ n) (hm : n.choose
         let H : SimpleGraph (L ⊕ Fin n) := {
           Adj x y :=
             match x, y with
-            | .inl (.inl e), .inr v => v ∈ e.1
-            | .inr v, .inl (.inl e) => v ∈ e.1
+            | .inl (.inl e), .inr v => v ∈ e.val
+            | .inr v, .inl (.inl e) => v ∈ e.val
             | .inl (.inr _), .inr v => v = v₀
             | .inr v, .inl (.inr _) => v = v₀
             | _, _ => False
@@ -608,9 +418,9 @@ theorem zarankiewicz_eq_add_choose_two {m n : ℕ} (hn : 1 ≤ n) (hm : n.choose
         have hH : H ≤ completeBipartiteGraph L (Fin n) := by
           rintro (x | v) (x' | v') h <;> simp [H, completeBipartiteGraph_adj] at h ⊢
         refine ⟨H, inferInstance, hH, ?_, ?_⟩
-        · rintro ⟨c⟩
+        · intro hcont
           obtain ⟨x₁, x₂, w₁, w₂, hx, hw, h11, h12, h21, h22⟩ :=
-            exists_rect_of_k22_copy hH c
+            exists_rect_of_k22_isContained hH hcont
           cases x₁ with
           | inr i =>
             dsimp [H] at h11 h12
@@ -628,11 +438,11 @@ theorem zarankiewicz_eq_add_choose_two {m n : ℕ} (hn : 1 ≤ n) (hm : n.choose
             intro e
             rw [← H.card_neighborFinset_eq_degree]
             have hnb : H.neighborFinset (Sum.inl (Sum.inl e)) =
-                e.1.toFinset.map ⟨Sum.inr, Sum.inr_injective⟩ := by
+                e.val.toFinset.map ⟨Sum.inr, Sum.inr_injective⟩ := by
               ext z
               rcases z with (e' | i) | v <;> simp [H]
             rw [hnb, Finset.card_map]
-            exact Sym2.card_toFinset_of_not_isDiag e.1 e.2
+            exact Sym2.card_toFinset_of_not_isDiag e.val e.property
           have hdeg_i : ∀ i : Fin (m - n.choose 2), H.degree (Sum.inl (Sum.inr i)) = 1 := by
             intro i
             rw [← H.card_neighborFinset_eq_degree]
@@ -651,7 +461,7 @@ theorem zarankiewicz_eq_add_choose_two {m n : ℕ} (hn : 1 ≤ n) (hm : n.choose
 
 end ReimanExact
 
-/-! ### 4. Extremal Uniqueness of the Complete-Graph Incidence Graph -/
+/-! ### 3. Extremal Uniqueness of the Complete-Graph Incidence Graph -/
 
 section ExtremalUniqueness
 
@@ -668,7 +478,7 @@ theorem exists_equiv_completeEdge_of_card_edgeFinset_eq
     (hfree : (completeBipartiteGraph (Fin 2) (Fin 2)).Free G)
     (hcard : #G.edgeFinset = 2 * (Fintype.card W).choose 2) :
     ∃ eL : S ≃ CompleteEdge W, ∀ (s : S) (w : W),
-      G.Adj (Sum.inl s) (Sum.inr w) ↔ w ∈ (eL s).1 := by
+      G.Adj (Sum.inl s) (Sum.inr w) ↔ w ∈ (eL s).val := by
   classical
   have hsum_deg : ∑ s : S, G.degree (Sum.inl s) = 2 * (Fintype.card W).choose 2 := by
     rw [sum_degree_inl_eq_card_edgeFinset hG, hcard]
@@ -714,7 +524,7 @@ theorem exists_equiv_completeEdge_of_card_edgeFinset_eq
     rw [hnb, Finset.card_map, hdeg_eq_two s] at h
     exact h
   have hpair : ∀ s : S, ∃ e : CompleteEdge W, ∀ w : W,
-      G.Adj (Sum.inl s) (Sum.inr w) ↔ w ∈ e.1 := by
+      G.Adj (Sum.inl s) (Sum.inr w) ↔ w ∈ e.val := by
     intro s
     obtain ⟨w₁, w₂, hw, hNs⟩ := Finset.card_eq_two.mp (hN_card s)
     refine ⟨⟨s(w₁, w₂), Sym2.mk_isDiag_iff.not.mpr hw⟩, fun w ↦ ?_⟩
@@ -725,14 +535,14 @@ theorem exists_equiv_completeEdge_of_card_edgeFinset_eq
   have hf_inj : Function.Injective f := by
     intro s₁ s₂ hs
     by_contra hne
-    obtain ⟨⟨w₁, w₂⟩, hrep⟩ := Quot.exists_rep (f s₁).1
+    obtain ⟨⟨w₁, w₂⟩, hrep⟩ := Quot.exists_rep (f s₁).val
     have hw_ne : w₁ ≠ w₂ := by
       intro h
-      exact (f s₁).2 (hrep ▸ Sym2.mk_isDiag_iff.mpr h)
-    have hm11 : w₁ ∈ (f s₁).1 := by rw [← hrep]; exact Sym2.mem_mk_left w₁ w₂
-    have hm12 : w₂ ∈ (f s₁).1 := by rw [← hrep]; exact Sym2.mem_mk_right w₁ w₂
-    have hm21 : w₁ ∈ (f s₂).1 := hs ▸ hm11
-    have hm22 : w₂ ∈ (f s₂).1 := hs ▸ hm12
+      exact (f s₁).property (hrep ▸ Sym2.mk_isDiag_iff.mpr h)
+    have hm11 : w₁ ∈ (f s₁).val := by rw [← hrep]; exact Sym2.mem_mk_left w₁ w₂
+    have hm12 : w₂ ∈ (f s₁).val := by rw [← hrep]; exact Sym2.mem_mk_right w₁ w₂
+    have hm21 : w₁ ∈ (f s₂).val := hs ▸ hm11
+    have hm22 : w₂ ∈ (f s₂).val := hs ▸ hm12
     apply hfree
     rw [completeBipartiteGraph_isContained_iff]
     refine ⟨{Sum.inl s₁, Sum.inl s₂}, {Sum.inr w₁, Sum.inr w₂}, ?_, ?_, ?_⟩
@@ -792,7 +602,7 @@ theorem nonempty_iso_completeIncidenceGraph_of_card_edgeFinset_eq
 
 end ExtremalUniqueness
 
-/-! ### 5. Concrete Benchmarks and Hypothesis-Sharpness Witnesses -/
+/-! ### 4. Concrete Benchmarks and Hypothesis-Sharpness Witnesses -/
 
 section Benchmarks
 

@@ -28,9 +28,13 @@ Young-orbit cut families into a single aggregated linear inequality.
 
 - **Coordinate permutation action**: `Optimization.vecPerm`, `Optimization.vecPerm_mul`,
   `Optimization.vecPerm_comp_eq`, `Optimization.vecPerm_injective`,
+  `Optimization.vecPerm_bijective`, `Optimization.vecPermEquiv`,
   `Optimization.vecPerm_inv_eq_self_iff`, `Optimization.isBinaryVec_vecPerm_iff`,
+  `Optimization.isBinaryVec_single_one`, `Optimization.vecPerm_single`,
   `Optimization.isUnitIntervalVec_vecPerm_iff`, `Optimization.sum_vecPerm`,
   `Optimization.dotProduct_vecPerm`, `Optimization.dotProduct_vecPerm_right`,
+  `Optimization.dotProduct_vecPerm_left`, `Optimization.forall_dotProduct_vecPerm_eq_iff`,
+  `Optimization.forall_isBinaryVec_dotProduct_vecPerm_eq_iff`,
   `Optimization.dotProduct_eq_forall_iff`.
 - **Young subgroups and color fibers**: `Optimization.youngSubgroup`, `Optimization.classFinset`,
   `Optimization.disjoint_classFinset`, `Optimization.sum_classFinset`,
@@ -55,9 +59,14 @@ Young-orbit cut families into a single aggregated linear inequality.
 - **Sharpness and separation witnesses**:
   `Optimization.exists_fractional_unaryThresholdLinked_ne_blockSortedDesc`,
   `Optimization.exists_fin4_twoBlock_extended_cut_separation`.
+
+## References
+
+* Christopher Hojny, Cédric Roy, *A Framework for Handling and Exploiting Symmetry in Benders
+  Decomposition*, arXiv:2511.22251 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Optimization
 
@@ -70,7 +79,7 @@ variable {ι R : Type*}
 
 /-- Left action of a coordinate permutation `π : Equiv.Perm ι` on vectors `x : ι → R`, moving the
 entry at index `i` to index `π i`, i.e., `(vecPerm π x)_j = x_{π⁻¹(j)}`. -/
-def vecPerm (π : Equiv.Perm ι) (x : ι → R) : ι → R := fun j ↦ x (π.symm j)
+@[expose] def vecPerm (π : Equiv.Perm ι) (x : ι → R) : ι → R := fun j ↦ x (π.symm j)
 
 lemma vecPerm_def (π : Equiv.Perm ι) (x : ι → R) : vecPerm π x = fun j ↦ x (π.symm j) := rfl
 
@@ -97,6 +106,37 @@ theorem vecPerm_injective (π : Equiv.Perm ι) :
     Function.Injective (vecPerm π : (ι → R) → (ι → R)) :=
   Function.LeftInverse.injective (vecPerm_inv_self π)
 
+/-- Coordinate permutation by `π` is bijective on `ι → R`. -/
+theorem vecPerm_bijective (π : Equiv.Perm ι) :
+    Function.Bijective (vecPerm π : (ι → R) → (ι → R)) :=
+  ⟨vecPerm_injective π, fun y ↦ ⟨vecPerm π⁻¹ y, vecPerm_self_inv π y⟩⟩
+
+/-- Bundled self-equivalence `(ι → R) ≃ (ι → R)` induced by coordinate permutation `π`. -/
+@[expose] def vecPermEquiv (π : Equiv.Perm ι) : (ι → R) ≃ (ι → R) where
+  toFun := vecPerm π
+  invFun := vecPerm π⁻¹
+  left_inv := vecPerm_inv_self π
+  right_inv := vecPerm_self_inv π
+
+lemma vecPermEquiv_def (π : Equiv.Perm ι) :
+    vecPermEquiv (R := R) π =
+      ⟨vecPerm π, vecPerm π⁻¹, vecPerm_inv_self π, vecPerm_self_inv π⟩ := rfl
+
+@[simp, grind =] lemma vecPermEquiv_apply (π : Equiv.Perm ι) (x : ι → R) :
+    vecPermEquiv π x = vecPerm π x := rfl
+
+@[simp, grind =] lemma vecPermEquiv_symm_apply (π : Equiv.Perm ι) (x : ι → R) :
+    (vecPermEquiv π).symm x = vecPerm π⁻¹ x := rfl
+
+/-- The identity permutation induces the identity equivalence on `ι → R`. -/
+@[simp] lemma vecPermEquiv_one : vecPermEquiv (1 : Equiv.Perm ι) = Equiv.refl (ι → R) := by
+  ext x i; rfl
+
+/-- Multiplication of permutations corresponds to composition of `vecPermEquiv`. -/
+lemma vecPermEquiv_mul (π τ : Equiv.Perm ι) :
+    vecPermEquiv (R := R) (π * τ) = (vecPermEquiv τ).trans (vecPermEquiv π) := by
+  ext x i; rfl
+
 /-- Expressing `vecPerm π x` as precomposition with `π.symm`. -/
 theorem vecPerm_comp_eq (π : Equiv.Perm ι) (x : ι → R) : vecPerm π x = x ∘ π.symm := rfl
 
@@ -105,6 +145,13 @@ theorem vecPerm_inv_eq_self_iff {c : ι → R} {π : Equiv.Perm ι} :
     vecPerm π⁻¹ c = c ↔ vecPerm π c = c :=
   ⟨fun h ↦ by simpa using (congrArg (vecPerm π) h).symm,
    fun h ↦ by simpa using (congrArg (vecPerm π⁻¹) h).symm⟩
+
+/-- `vecPerm π` maps the single-coordinate vector `Pi.single i a` to `Pi.single (π i) a`. -/
+@[simp, grind =] theorem vecPerm_single [DecidableEq ι] [Zero R] (π : Equiv.Perm ι) (i : ι)
+    (a : R) :
+    vecPerm π (Pi.single i a) = Pi.single (π i) a := by
+  ext j
+  simp only [vecPerm_apply, Pi.single_apply, Equiv.symm_apply_eq]
 
 end Basic
 
@@ -115,6 +162,18 @@ variable {ι : Type*}
 theorem isBinaryVec_vecPerm_iff {x : ι → ℝ} (π : Equiv.Perm ι) :
     IsBinaryVec (vecPerm π x) ↔ IsBinaryVec x :=
   isBinaryVec_comp_equiv_iff π.symm
+
+/-- Every standard unit vector `Pi.single i 1` over `ℝ` is binary. -/
+theorem isBinaryVec_single_one [DecidableEq ι] (i : ι) :
+    IsBinaryVec (Pi.single i (1 : ℝ)) := by
+  rw [isBinaryVec_iff]
+  intro j
+  by_cases h : j = i
+  · subst h
+    rw [Pi.single_eq_same]
+    exact isBinary_one
+  · rw [Pi.single_eq_of_ne h]
+    exact isBinary_zero
 
 /-- Coordinate permutation preserves and reflects membership in the unit hypercube `[0, 1]^ι`. -/
 theorem isUnitIntervalVec_vecPerm_iff {x : ι → ℝ} (π : Equiv.Perm ι) :
@@ -143,16 +202,41 @@ theorem dotProduct_vecPerm_right {R : Type*} [Semiring R] (π : Equiv.Perm ι) (
   simp only [dotProduct, vecPerm_apply, Equiv.Perm.inv_def, Equiv.symm_symm]
   rw [← Equiv.sum_comp π (fun j ↦ α j * z (π.symm j))]; simp
 
+/-- Left adjoint identity for `vecPerm` with respect to the standard dot product:
+`vecPerm π α ⬝ᵥ z = α ⬝ᵥ vecPerm π⁻¹ z`. -/
+theorem dotProduct_vecPerm_left {R : Type*} [Semiring R] (π : Equiv.Perm ι) (α z : ι → R) :
+    vecPerm π α ⬝ᵥ z = α ⬝ᵥ vecPerm π⁻¹ z := by
+  rw [dotProduct_vecPerm_right, inv_inv]
+
+/-- Universal `dotProduct` invariance under `vecPerm π` over a semiring holds if and only if
+`vecPerm π c = c`. -/
+theorem forall_dotProduct_vecPerm_eq_iff {R : Type*} [Semiring R]
+    {π : Equiv.Perm ι} {c : ι → R} :
+    (∀ x : ι → R, c ⬝ᵥ x = c ⬝ᵥ vecPerm π x) ↔ vecPerm π c = c := by
+  refine ⟨fun h ↦ ?_, fun hc x ↦ ?_⟩
+  · classical
+    ext i
+    have hi := h (Pi.single (π.symm i) 1)
+    rw [vecPerm_single, Equiv.apply_symm_apply, dotProduct_single_one, dotProduct_single_one] at hi
+    simpa using hi
+  · rw [dotProduct_vecPerm_right, vecPerm_inv_eq_self_iff.mpr hc]
+
+/-- Universal `dotProduct` invariance over all binary vectors `x ∈ {0, 1}^ι` holds if and only if
+`vecPerm π c = c`. -/
+theorem forall_isBinaryVec_dotProduct_vecPerm_eq_iff {π : Equiv.Perm ι} {c : ι → ℝ} :
+    (∀ x : ι → ℝ, IsBinaryVec x → c ⬝ᵥ x = c ⬝ᵥ vecPerm π x) ↔ vecPerm π c = c := by
+  refine ⟨fun h ↦ ?_, fun hc x _ ↦ forall_dotProduct_vecPerm_eq_iff.mpr hc x⟩
+  classical
+  ext i
+  have hi := h (Pi.single (π.symm i) 1) (isBinaryVec_single_one (π.symm i))
+  rw [vecPerm_single, Equiv.apply_symm_apply, dotProduct_single_one, dotProduct_single_one] at hi
+  simpa using hi
+
 /-- A linear objective `x ↦ c ⬝ᵥ x` on `ι → ℝ` is `π`-invariant for all `x` if and only if
 `vecPerm π⁻¹ c = c`. -/
 theorem dotProduct_eq_forall_iff {c : ι → ℝ} {π : Equiv.Perm ι} :
-    (∀ x : ι → ℝ, c ⬝ᵥ x = c ⬝ᵥ vecPerm π x) ↔ vecPerm π⁻¹ c = c := by
-  refine ⟨fun h ↦ ?_, fun h x ↦ by rw [dotProduct_vecPerm_right, h]⟩
-  classical
-  ext j
-  have hj := h (Pi.single j 1)
-  rw [dotProduct_vecPerm_right] at hj
-  simpa using hj.symm
+    (∀ x : ι → ℝ, c ⬝ᵥ x = c ⬝ᵥ vecPerm π x) ↔ vecPerm π⁻¹ c = c :=
+  forall_dotProduct_vecPerm_eq_iff.trans vecPerm_inv_eq_self_iff.symm
 
 end FiniteAlgebra
 end VecPerm
@@ -171,50 +255,52 @@ def youngSubgroup (cls : ι → κ) : Subgroup (Equiv.Perm ι) where
   inv_mem' h := h.symm
 
 lemma youngSubgroup_def (cls : ι → κ) :
-    (youngSubgroup cls : Set (Equiv.Perm ι)) = {π : Equiv.Perm ι | IsClassPreservingPerm cls π} :=
+    (youngSubgroup cls : Set (Equiv.Perm ι)) =
+      {π : Equiv.Perm ι | IsClassPreservingPerm cls π} := by
   rfl
 
 @[simp, grind =] lemma mem_youngSubgroup_iff {cls : ι → κ} {π : Equiv.Perm ι} :
-    π ∈ youngSubgroup cls ↔ IsClassPreservingPerm cls π := Iff.rfl
+    π ∈ youngSubgroup cls ↔ IsClassPreservingPerm cls π := by exact Iff.rfl
 
 /-- Canonical group isomorphism between the Young subgroup `youngSubgroup cls` and the direct
 product `(c : κ) → Equiv.Perm {j : ι // cls j = c}` of symmetric groups on the color fibers. -/
 def youngSubgroupMulEquiv (cls : ι → κ) :
     youngSubgroup cls ≃* ((c : κ) → Equiv.Perm {j : ι // cls j = c}) where
   toFun π c :=
-    { toFun := fun x ↦ ⟨π.1 x.1, (π.2 x.1).trans x.2⟩
-      invFun := fun x ↦ ⟨π.1.symm x.1, (π.2.symm x.1).trans x.2⟩
-      left_inv := fun x ↦ Subtype.ext (π.1.symm_apply_apply x.1)
-      right_inv := fun x ↦ Subtype.ext (π.1.apply_symm_apply x.1) }
+    { toFun := fun x ↦ ⟨π.val x.val, (π.property x.val).trans x.property⟩
+      invFun := fun x ↦ ⟨π.val.symm x.val, (π.property.symm x.val).trans x.property⟩
+      left_inv := fun x ↦ Subtype.ext (π.val.symm_apply_apply x.val)
+      right_inv := fun x ↦ Subtype.ext (π.val.apply_symm_apply x.val) }
   invFun f :=
-    ⟨{ toFun := fun j ↦ (f (cls j) ⟨j, rfl⟩).1
-       invFun := fun j ↦ ((f (cls j)).symm ⟨j, rfl⟩).1
+    ⟨{ toFun := fun j ↦ (f (cls j) ⟨j, rfl⟩).val
+       invFun := fun j ↦ ((f (cls j)).symm ⟨j, rfl⟩).val
        left_inv := fun j ↦ by
          have aux : ∀ (c : κ) (hc : cls j = c),
-             ((f (cls (f c ⟨j, hc⟩).1)).symm ⟨(f c ⟨j, hc⟩).1, rfl⟩).1 = j := fun c hc ↦ by
+             ((f (cls (f c ⟨j, hc⟩).val)).symm ⟨(f c ⟨j, hc⟩).val, rfl⟩).val = j := fun c hc ↦ by
            rcases hw : f c ⟨j, hc⟩ with ⟨y, hy⟩; subst hy
            exact congrArg Subtype.val (congrArg (f (cls y)).symm hw.symm |>.trans
              ((f (cls y)).symm_apply_apply ⟨j, hc⟩))
          exact aux (cls j) rfl
        right_inv := fun j ↦ by
          have aux : ∀ (c : κ) (hc : cls j = c),
-             (f (cls ((f c).symm ⟨j, hc⟩).1) ⟨((f c).symm ⟨j, hc⟩).1, rfl⟩).1 = j := fun c hc ↦ by
+             (f (cls ((f c).symm ⟨j, hc⟩).val) ⟨((f c).symm ⟨j, hc⟩).val, rfl⟩).val = j :=
+               fun c hc ↦ by
            rcases hw : (f c).symm ⟨j, hc⟩ with ⟨y, hy⟩; subst hy
            exact congrArg Subtype.val (congrArg (f (cls y)) hw.symm |>.trans
              ((f (cls y)).apply_symm_apply ⟨j, hc⟩))
          exact aux (cls j) rfl },
-     fun j ↦ (f (cls j) ⟨j, rfl⟩).2⟩
+     fun j ↦ (f (cls j) ⟨j, rfl⟩).property⟩
   left_inv π := by ext j; rfl
   right_inv f := by ext c ⟨j, hj⟩; cases hj; rfl
   map_mul' π₁ π₂ := by ext c ⟨j, hj⟩; rfl
 
 @[simp] lemma youngSubgroupMulEquiv_apply_coe (cls : ι → κ) (π : youngSubgroup cls) (c : κ)
     (x : {j : ι // cls j = c}) :
-    ((youngSubgroupMulEquiv cls π c x : {j : ι // cls j = c}) : ι) = π.1 x.1 := rfl
+    ((youngSubgroupMulEquiv cls π c x : {j : ι // cls j = c}) : ι) = π.val x.val := by rfl
 
 @[simp] lemma youngSubgroupMulEquiv_symm_apply_coe (cls : ι → κ)
     (f : (c : κ) → Equiv.Perm {j : ι // cls j = c}) (j : ι) :
-    ((youngSubgroupMulEquiv cls).symm f : Equiv.Perm ι) j = (f (cls j) ⟨j, rfl⟩).1 := rfl
+    ((youngSubgroupMulEquiv cls).symm f : Equiv.Perm ι) j = (f (cls j) ⟨j, rfl⟩).val := by rfl
 
 section ClassFinset
 variable [Fintype ι]
@@ -224,7 +310,7 @@ noncomputable def classFinset (cls : ι → κ) (c : κ) : Finset ι :=
   @Finset.filter ι (fun j ↦ cls j = c) (Classical.decPred _) Finset.univ
 
 lemma classFinset_def (cls : ι → κ) (c : κ) :
-    classFinset cls c = @Finset.filter ι (fun j ↦ cls j = c) (Classical.decPred _) Finset.univ :=
+    classFinset cls c = @Finset.filter ι (fun j ↦ cls j = c) (Classical.decPred _) Finset.univ := by
   rfl
 
 @[simp, grind =] lemma mem_classFinset_iff {cls : ι → κ} {c : κ} {j : ι} :
@@ -284,10 +370,10 @@ noncomputable def blockSortedDesc (G : Finset ι) (α : ι → ℝ) : Fin G.card
   fun k ↦ α (blockSortedDescEquiv G α k)
 
 lemma blockSortedDesc_def (G : Finset ι) (α : ι → ℝ) :
-    blockSortedDesc G α = fun k ↦ α (blockSortedDescEquiv G α k) := rfl
+    blockSortedDesc G α = fun k ↦ α (blockSortedDescEquiv G α k) := by rfl
 
 lemma blockSortedDesc_apply (G : Finset ι) (α : ι → ℝ) (k : Fin G.card) :
-    blockSortedDesc G α k = α (blockSortedDescEquiv G α k) := rfl
+    blockSortedDesc G α k = α (blockSortedDescEquiv G α k) := by rfl
 
 /-- There exists a bijection `e : Fin G.card ≃ G` realizing `blockSortedDesc G α`. -/
 theorem exists_equiv_blockSortedDesc (G : Finset ι) (α : ι → ℝ) :
@@ -308,10 +394,10 @@ theorem sum_blockSortedDesc (G : Finset ι) (α : ι → ℝ) :
 
 private def permRestrictFinset {G : Finset ι} {π : Equiv.Perm ι} (hπ : ∀ j, π j ∈ G ↔ j ∈ G) :
     Equiv.Perm G where
-  toFun x := ⟨π x.1, (hπ x.1).mpr x.2⟩
-  invFun x := ⟨π.symm x.1, (hπ (π.symm x.1)).mp (by simp)⟩
-  left_inv x := Subtype.ext (π.symm_apply_apply x.1)
-  right_inv x := Subtype.ext (π.apply_symm_apply x.1)
+  toFun x := ⟨π x.val, (hπ x.val).mpr x.property⟩
+  invFun x := ⟨π.symm x.val, (hπ (π.symm x.val)).mp (by simp)⟩
+  left_inv x := Subtype.ext (π.symm_apply_apply x.val)
+  right_inv x := Subtype.ext (π.apply_symm_apply x.val)
 
 /-- If `π` stabilizes `G`, then `vecPerm π α` has the same non-increasing rearrangement on `G`
 as `α`. -/
@@ -381,8 +467,8 @@ theorem dotProduct_vecPerm_le_sum_blockSortedDesc {cls : ι → κ} {π : Equiv.
 
 private noncomputable def fiberClassFinsetEquiv (cls : ι → κ) (c : κ) :
     {j : ι // cls j = c} ≃ classFinset cls c where
-  toFun x := ⟨x.1, mem_classFinset_iff.mpr x.2⟩
-  invFun x := ⟨x.1, mem_classFinset_iff.mp x.2⟩
+  toFun x := ⟨x.val, mem_classFinset_iff.mpr x.property⟩
+  invFun x := ⟨x.val, mem_classFinset_iff.mp x.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -398,16 +484,16 @@ theorem exists_mem_youngSubgroup_dotProduct_eq (cls : ι → κ) (α z : ι → 
     let eG : G ≃ G := (blockSortedDescEquiv G z).symm.trans (blockSortedDescEquiv G α)
     ((fiberClassFinsetEquiv cls c).trans eG).trans (fiberClassFinsetEquiv cls c).symm
   let πSub := (youngSubgroupMulEquiv cls).symm τ
-  refine ⟨πSub.1, πSub.2, ?_⟩
-  rw [dotProduct, ← sum_classFinset cls (fun j ↦ vecPerm πSub.1⁻¹ α j * z j)]
+  refine ⟨πSub.val, πSub.property, ?_⟩
+  rw [dotProduct, ← sum_classFinset cls (fun j ↦ vecPerm πSub.val⁻¹ α j * z j)]
   refine Finset.sum_congr rfl fun c _ ↦ ?_
-  rw [← Finset.sum_coe_sort (classFinset cls c) (fun j ↦ vecPerm πSub.1⁻¹ α j * z j),
+  rw [← Finset.sum_coe_sort (classFinset cls c) (fun j ↦ vecPerm πSub.val⁻¹ α j * z j),
     ← (blockSortedDescEquiv (classFinset cls c) z).sum_comp]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  have hπApply : πSub.1 (blockSortedDescEquiv (classFinset cls c) z k).1 =
-      (blockSortedDescEquiv (classFinset cls c) α k).1 := by
+  have hπApply : πSub.val (blockSortedDescEquiv (classFinset cls c) z k).val =
+      (blockSortedDescEquiv (classFinset cls c) α k).val := by
     change ((youngSubgroupMulEquiv cls).symm τ : Equiv.Perm ι)
-      (blockSortedDescEquiv (classFinset cls c) z k).1 = _
+      (blockSortedDescEquiv (classFinset cls c) z k).val = _
     rw [youngSubgroupMulEquiv_symm_apply_coe]
     rcases hEq : blockSortedDescEquiv (classFinset cls c) z k with ⟨y, hyG⟩
     have hy : cls y = c := mem_classFinset_iff.mp hyG
@@ -460,13 +546,13 @@ lemma isUnaryThresholdLinked_def (G : Finset ι) (z : ι → ℝ) (ζ : Fin G.ca
     IsUnaryThresholdLinked G z ζ =
       (∀ k : Fin G.card,
         ∑ j ∈ G, z j ≤ (k.val : ℝ) + ((G.card - k.val : ℕ) : ℝ) * ζ k ∧
-          ((k.val + 1 : ℕ) : ℝ) * ζ k ≤ ∑ j ∈ G, z j) := rfl
+          ((k.val + 1 : ℕ) : ℝ) * ζ k ≤ ∑ j ∈ G, z j) := by rfl
 
 @[simp, grind =] lemma isUnaryThresholdLinked_iff {G : Finset ι} {z : ι → ℝ} {ζ : Fin G.card → ℝ} :
     IsUnaryThresholdLinked G z ζ ↔
       ∀ k : Fin G.card,
         ∑ j ∈ G, z j ≤ (k.val : ℝ) + ((G.card - k.val : ℕ) : ℝ) * ζ k ∧
-          ((k.val + 1 : ℕ) : ℝ) * ζ k ≤ ∑ j ∈ G, z j := Iff.rfl
+          ((k.val + 1 : ℕ) : ℝ) * ζ k ≤ ∑ j ∈ G, z j := by exact Iff.rfl
 
 /-- Canonical `{0, 1}` unary threshold indicator vector on `G`, whose `k`-th entry equals `1` if
 and only if `k + 1 ≤ ∑_{j ∈ G} z_j`. -/
@@ -475,11 +561,11 @@ noncomputable def unaryThresholdVec (G : Finset ι) (z : ι → ℝ) (k : Fin G.
 
 lemma unaryThresholdVec_def (G : Finset ι) (z : ι → ℝ) :
     unaryThresholdVec G z = fun k : Fin G.card ↦
-      @ite ℝ (((k.val + 1 : ℕ) : ℝ) ≤ ∑ j ∈ G, z j) (Classical.propDecidable _) 1 0 := rfl
+      @ite ℝ (((k.val + 1 : ℕ) : ℝ) ≤ ∑ j ∈ G, z j) (Classical.propDecidable _) 1 0 := by rfl
 
 @[simp, grind =] lemma unaryThresholdVec_apply (G : Finset ι) (z : ι → ℝ) (k : Fin G.card) :
     unaryThresholdVec G z k =
-      @ite ℝ (((k.val + 1 : ℕ) : ℝ) ≤ ∑ j ∈ G, z j) (Classical.propDecidable _) 1 0 := rfl
+      @ite ℝ (((k.val + 1 : ℕ) : ℝ) ≤ ∑ j ∈ G, z j) (Classical.propDecidable _) 1 0 := by rfl
 
 /-- The canonical threshold indicator vector `unaryThresholdVec G z` is binary. -/
 theorem isBinaryVec_unaryThresholdVec (G : Finset ι) (z : ι → ℝ) :
@@ -570,7 +656,7 @@ theorem sum_unaryThresholdVec_eq_sum {G : Finset ι} {z : ι → ℝ}
   change S.card = m
   rw [← Fintype.card_coe S, ← Fintype.card_fin m]
   exact Fintype.card_congr
-    { toFun := fun x ↦ ⟨x.1.val, (Finset.mem_filter.mp x.2).2⟩
+    { toFun := fun x ↦ ⟨x.val.val, (Finset.mem_filter.mp x.property).2⟩
       invFun := fun i ↦ ⟨⟨i.val, lt_of_lt_of_le i.isLt hmLe⟩,
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.isLt⟩⟩
       left_inv := fun _ ↦ rfl
@@ -604,7 +690,7 @@ theorem blockSortedDesc_eq_unaryThresholdVec {G : Finset ι} {z : ι → ℝ}
     (hz : ∀ j ∈ G, IsBinary (z j)) :
     blockSortedDesc G z = unaryThresholdVec G z := by
   have hBinBlock : IsBinaryVec (blockSortedDesc G z) :=
-    isBinaryVec_iff.mpr fun k ↦ hz _ (blockSortedDescEquiv G z k).2
+    isBinaryVec_iff.mpr fun k ↦ hz _ (blockSortedDescEquiv G z k).property
   refine eq_of_isBinaryVec_of_antitone_of_sum_eq hBinBlock (isBinaryVec_unaryThresholdVec G z)
     (antitone_blockSortedDesc G z) (antitone_unaryThresholdVec G z) ?_
   rw [sum_blockSortedDesc, sum_unaryThresholdVec_eq_sum hz]
@@ -641,16 +727,16 @@ private lemma blockSortedDesc_pair_of_lt {ι : Type*} [DecidableEq ι] {G : Fins
   let k0 : Fin G.card := ⟨0, by omega⟩
   let k1 : Fin G.card := ⟨1, by omega⟩
   rcases exists_equiv_blockSortedDesc G α with ⟨e, he⟩
-  have hMem : ∀ r : Fin G.card, (e r).1 = a ∨ (e r).1 = b := fun r ↦ by
-    have hr : (e r).1 ∈ ({a, b} : Finset ι) := hG ▸ (e r).2
+  have hMem : ∀ r : Fin G.card, (e r).val = a ∨ (e r).val = b := fun r ↦ by
+    have hr : (e r).val ∈ ({a, b} : Finset ι) := hG ▸ (e r).property
     simpa using hr
-  have hNe01 : (e k0).1 ≠ (e k1).1 := fun hEq ↦ by
+  have hNe01 : (e k0).val ≠ (e k1).val := fun hEq ↦ by
     have h01 : (0 : ℕ) = 1 := congrArg Fin.val (e.injective (Subtype.ext hEq))
     omega
-  have hAnti : α (e k1).1 ≤ α (e k0).1 := by
+  have hAnti : α (e k1).val ≤ α (e k0).val := by
     have hle := antitone_blockSortedDesc G α (show k0 ≤ k1 from Fin.mk_le_mk.mpr (by omega))
     rwa [he k1, he k0] at hle
-  have hVal : (e k0).1 = a ∧ (e k1).1 = b := by
+  have hVal : (e k0).val = a ∧ (e k1).val = b := by
     rcases hMem k0 with h0a | h0b <;> rcases hMem k1 with h1a | h1b
     · exact absurd (h0a.trans h1a.symm) hNe01
     · exact ⟨h0a, h1b⟩

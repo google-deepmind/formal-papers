@@ -51,6 +51,12 @@ This module develops the two-dimensional separable bilateral Z-transform
   `Complex.not_tendsto_causalGeom2D_neg_one_slice`,
   `Complex.not_zTransform2DSummable_causalGeom2D_neg_one`, `Complex.causalGeom2D_half_witness`,
   `Complex.causalGeom2D_neg_one_half_witness`, `Complex.causalGeom2D_neg_one_neg_one_witness`.
+
+## References
+
+* Sethupathy Subramanian, Udaya Kumar, *Stable Galerkin Finite Element Scheme for the Simulation
+  of Problems Involving Conductors Moving Rectilinearly in Magnetic Fields*, arXiv:1608.01185
+  (2016) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

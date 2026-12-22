@@ -173,7 +173,7 @@ private theorem sum_freeProj_eq_self {ι : Type*} [AddCommMonoid ι] [DecidableE
   apply MonoidAlgebra.coeff_injective; ext m
   rw [show (∑ d ∈ x.coeff.support.image (wordDeg deg), freeProj k deg d x).coeff m =
       ∑ d ∈ x.coeff.support.image (wordDeg deg), (freeProj k deg d x).coeff m from
-    map_sum ((Finsupp.applyAddHom m).comp
+    map_sum ((FunLike.evalAddMonoidHom _ m).comp
       (MonoidAlgebra.coeffAddEquiv (R := k) (M := FreeSemigroup α)).toAddMonoidHom) _ _]
   by_cases hm : m ∈ x.coeff.support
   · rw [Finset.sum_eq_single (wordDeg deg m)]
@@ -409,13 +409,13 @@ noncomputable def weightedRawRelatorSet : Set (WeightedFreeAlg k V w) :=
             WeightedFreeAlg.of (.ghost e i)) ∨
     (∃ (u : V) (x y : Star u),
       r = (∑ i : Fin (min (w x.2 : ℕ) (w y.2 : ℕ)),
-            WeightedFreeAlg.of (.ghost x.2 ⟨i.1, lt_of_lt_of_le i.2 (min_le_left _ _)⟩) *
-            WeightedFreeAlg.of (.arrow y.2 ⟨i.1, lt_of_lt_of_le i.2 (min_le_right _ _)⟩))
+            WeightedFreeAlg.of (.ghost x.2 ⟨i.val, lt_of_lt_of_le i.isLt (min_le_left _ _)⟩) *
+            WeightedFreeAlg.of (.arrow y.2 ⟨i.val, lt_of_lt_of_le i.isLt (min_le_right _ _)⟩))
           - @ite _ (x = y) (Classical.propDecidable _) (WeightedFreeAlg.of (.vertex x.1)) 0) ∨
     (∃ (u : V) (hu : IsRegularVertex u) (i j : Fin (vertexWeight w u)),
       r = (∑ x ∈ (@Set.finite_univ (Star u) (isRegularVertex_iff_nonempty_star.mp hu).2).toFinset,
-            (if hi : i.1 < (w x.2 : ℕ) then WeightedFreeAlg.of (.arrow x.2 ⟨i.1, hi⟩) else 0) *
-            (if hj : j.1 < (w x.2 : ℕ) then WeightedFreeAlg.of (.ghost x.2 ⟨j.1, hj⟩) else 0)) -
+            (if hi : i.val < (w x.2 : ℕ) then WeightedFreeAlg.of (.arrow x.2 ⟨i.val, hi⟩) else 0) *
+            (if hj : j.val < (w x.2 : ℕ) then WeightedFreeAlg.of (.ghost x.2 ⟨j.val, hj⟩) else 0)) -
           if i = j then WeightedFreeAlg.of (.vertex u) else 0)}
 /-- `k`-scalar closure of `weightedRawRelatorSet k V w`. -/
 noncomputable def weightedRelatorSet : Set (WeightedFreeAlg k V w) :=
@@ -449,20 +449,20 @@ noncomputable instance instModule : Module k (WeightedLeavittPathAlgebra k V w) 
   smul c := Quotient.map' (c • ·) fun _ _ hab ↦ TwoSidedIdeal.quotientRel_def.mpr <| by
     rw [← smul_sub]
     exact smul_mem_weightedRelatorIdeal k V w c (TwoSidedIdeal.quotientRel_def.mp hab)
-  one_smul x := Quotient.inductionOn' x fun a ↦ congrArg Quotient.mk'' (one_smul k a)
-  mul_smul c₁ c₂ x := Quotient.inductionOn' x fun a ↦ congrArg Quotient.mk'' (mul_smul c₁ c₂ a)
+  one_smul x := Quotient.inductionOn x fun a ↦ congrArg Quotient.mk'' (one_smul k a)
+  mul_smul c₁ c₂ x := Quotient.inductionOn x fun a ↦ congrArg Quotient.mk'' (mul_smul c₁ c₂ a)
   smul_zero c := congrArg Quotient.mk'' (smul_zero c)
-  smul_add c x y := Quotient.inductionOn₂' x y fun a b ↦ congrArg Quotient.mk'' (smul_add c a b)
-  add_smul c₁ c₂ x := Quotient.inductionOn' x fun a ↦ congrArg Quotient.mk'' (add_smul c₁ c₂ a)
-  zero_smul x := Quotient.inductionOn' x fun a ↦ congrArg Quotient.mk'' (zero_smul k a)
+  smul_add c x y := Quotient.inductionOn₂ x y fun a b ↦ congrArg Quotient.mk'' (smul_add c a b)
+  add_smul c₁ c₂ x := Quotient.inductionOn x fun a ↦ congrArg Quotient.mk'' (add_smul c₁ c₂ a)
+  zero_smul x := Quotient.inductionOn x fun a ↦ congrArg Quotient.mk'' (zero_smul k a)
 /-- Left scalar associativity on `WeightedLeavittPathAlgebra k V w`. -/
 instance instIsScalarTower :
     IsScalarTower k (WeightedLeavittPathAlgebra k V w) (WeightedLeavittPathAlgebra k V w) :=
-  ⟨fun c x y ↦ Quotient.inductionOn₂' x y fun a b ↦ congrArg Quotient.mk'' (smul_mul_assoc c a b)⟩
+  ⟨fun c x y ↦ Quotient.inductionOn₂ x y fun a b ↦ congrArg Quotient.mk'' (smul_mul_assoc c a b)⟩
 /-- Right scalar commutativity on `WeightedLeavittPathAlgebra k V w`. -/
 instance instSMulCommClass :
     SMulCommClass k (WeightedLeavittPathAlgebra k V w) (WeightedLeavittPathAlgebra k V w) :=
-  ⟨fun c x y ↦ Quotient.inductionOn₂' x y fun a b ↦
+  ⟨fun c x y ↦ Quotient.inductionOn₂ x y fun a b ↦
     congrArg Quotient.mk'' (mul_smul_comm c a b).symm⟩
 /-- Canonical quotient homomorphism
 `WeightedFreeAlg k V w →ₙₐ[k] WeightedLeavittPathAlgebra k V w`. -/
@@ -562,8 +562,8 @@ theorem sum_ghost_mul_arrow_self {a b : V} (e : a ⟶ b) :
 /-- Relation (iii) (off-diagonal): for `x ≠ y` in `Star u`, `∑ i, ghost x.2 i * arrow y.2 i = 0`. -/
 theorem sum_ghost_mul_arrow_of_ne {u : V} {x y : Star u} (h : x ≠ y) :
     (∑ i : Fin (min (w x.2 : ℕ) (w y.2 : ℕ)),
-      ghost (k := k) (w := w) x.2 ⟨i.1, lt_of_lt_of_le i.2 (min_le_left _ _)⟩ *
-      arrow y.2 ⟨i.1, lt_of_lt_of_le i.2 (min_le_right _ _)⟩) = 0 := by
+      ghost (k := k) (w := w) x.2 ⟨i.val, lt_of_lt_of_le i.isLt (min_le_left _ _)⟩ *
+      arrow y.2 ⟨i.val, lt_of_lt_of_le i.isLt (min_le_right _ _)⟩) = 0 := by
   have h0 := (mk_eq_zero_iff k V w).mpr <|
     subset_smulClosedIdeal (Or.inr (Or.inr (Or.inl ⟨u, x, y, rfl⟩)))
   simp only [h, ↓reduceIte, sub_zero, map_sum, map_mul] at h0
@@ -571,8 +571,8 @@ theorem sum_ghost_mul_arrow_of_ne {u : V} {x y : Star u} (h : x ≠ y) :
 /-- Relation (iii) in Kronecker-delta form over `Fin (min (w x.2) (w y.2))`. -/
 theorem sum_ghost_mul_arrow {u : V} [DecidableEq (Star u)] (x y : Star u) :
     (∑ i : Fin (min (w x.2 : ℕ) (w y.2 : ℕ)),
-      ghost (k := k) (w := w) x.2 ⟨i.1, lt_of_lt_of_le i.2 (min_le_left _ _)⟩ *
-      arrow y.2 ⟨i.1, lt_of_lt_of_le i.2 (min_le_right _ _)⟩) =
+      ghost (k := k) (w := w) x.2 ⟨i.val, lt_of_lt_of_le i.isLt (min_le_left _ _)⟩ *
+      arrow y.2 ⟨i.val, lt_of_lt_of_le i.isLt (min_le_right _ _)⟩) =
       if x = y then vertex x.1 else 0 := by
   split_ifs with h
   · subst h; rw [← sum_ghost_mul_arrow_self (k := k) (w := w) x.2]
@@ -582,18 +582,19 @@ theorem sum_ghost_mul_arrow {u : V} [DecidableEq (Star u)] (x y : Star u) :
 /-- Relation (iii) in zero-padded form over `Fin n` for any `n ≥ min (w x.2) (w y.2)`. -/
 theorem sum_ghostOrZero_mul_arrowOrZero {u : V} [DecidableEq (Star u)] (x y : Star u)
     {n : ℕ} (hn : min (w x.2 : ℕ) (w y.2 : ℕ) ≤ n) :
-    (∑ i : Fin n, ghostOrZero (k := k) (w := w) x.2 i.1 * arrowOrZero y.2 i.1) =
+    (∑ i : Fin n, ghostOrZero (k := k) (w := w) x.2 i.val * arrowOrZero y.2 i.val) =
       if x = y then vertex x.1 else 0 := by
   rw [← sum_ghost_mul_arrow (k := k) (w := w) x y]
   rw [(Finset.sum_subset (Finset.filter_subset
-      (fun i : Fin n ↦ i.1 < min (w x.2 : ℕ) (w y.2 : ℕ)) Finset.univ) fun i _ hi ↦ by
+      (fun i : Fin n ↦ i.val < min (w x.2 : ℕ) (w y.2 : ℕ)) Finset.univ) fun i _ hi ↦ by
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_lt] at hi
     rcases min_le_iff.mp hi with hx | hy
     · rw [ghostOrZero_of_ge _ hx, zero_mul]
     · rw [arrowOrZero_of_ge _ hy, mul_zero]).symm]
-  refine Finset.sum_bij (fun i hi ↦ ⟨i.1, (Finset.mem_filter.mp hi).2⟩)
+  refine Finset.sum_bij (fun i hi ↦ ⟨i.val, (Finset.mem_filter.mp hi).2⟩)
     (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Fin.ext (by simpa using congrArg Fin.val h))
-    (fun j _ ↦ ⟨⟨j.1, lt_of_lt_of_le j.2 hn⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.2⟩, rfl⟩)
+    (fun j _ ↦ ⟨⟨j.val, lt_of_lt_of_le j.isLt hn⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+        j.isLt⟩, rfl⟩)
     fun i hi ↦ by
       have hlt := (Finset.mem_filter.mp hi).2
       rw [ghostOrZero_of_lt _ (lt_of_lt_of_le hlt (min_le_left _ _)),
@@ -601,8 +602,8 @@ theorem sum_ghostOrZero_mul_arrowOrZero {u : V} [DecidableEq (Star u)] (x y : St
 /-- Relation (iv) at a regular vertex `u`: weighted second Cuntz–Krieger relation. -/
 theorem sum_arrow_mul_ghost {u : V} (hu : IsRegularVertex u) (i j : Fin (vertexWeight w u)) :
     (∑ x ∈ (@Set.finite_univ (Star u) (isRegularVertex_iff_nonempty_star.mp hu).2).toFinset,
-      (if hi : i.1 < (w x.2 : ℕ) then arrow (k := k) (w := w) x.2 ⟨i.1, hi⟩ else 0) *
-      (if hj : j.1 < (w x.2 : ℕ) then ghost x.2 ⟨j.1, hj⟩ else 0)) =
+      (if hi : i.val < (w x.2 : ℕ) then arrow (k := k) (w := w) x.2 ⟨i.val, hi⟩ else 0) *
+      (if hj : j.val < (w x.2 : ℕ) then ghost x.2 ⟨j.val, hj⟩ else 0)) =
       if i = j then vertex u else 0 := by
   have h0 := (mk_eq_zero_iff k V w).mpr <|
     subset_smulClosedIdeal (Or.inr (Or.inr (Or.inr ⟨u, hu, i, j, rfl⟩)))
@@ -614,7 +615,7 @@ theorem sum_arrow_mul_ghost {u : V} (hu : IsRegularVertex u) (i j : Fin (vertexW
 theorem sum_arrowOrZero_mul_ghostOrZero {u : V} (hu : IsRegularVertex u)
     (i j : Fin (vertexWeight w u)) :
     (∑ x ∈ (@Set.finite_univ (Star u) (isRegularVertex_iff_nonempty_star.mp hu).2).toFinset,
-      arrowOrZero (k := k) (w := w) x.2 i.1 * ghostOrZero x.2 j.1) =
+      arrowOrZero (k := k) (w := w) x.2 i.val * ghostOrZero x.2 j.val) =
       if i = j then vertex u else 0 := by
   simpa only [arrowOrZero_def, ghostOrZero_def] using sum_arrow_mul_ghost (k := k) (w := w) hu i j
 
@@ -631,12 +632,12 @@ variable {A : Type w'} [NonUnitalRing A] [Module k A] [IsScalarTower k A A] [SMu
   (h_ck1_diag : ∀ ⦃a b : V⦄ (e : a ⟶ b), (∑ i : Fin (w e : ℕ), gp e i * ep e i) = vp b)
   (h_ck1_off : ∀ ⦃u : V⦄ (x y : Star u), x ≠ y →
     (∑ i : Fin (min (w x.2 : ℕ) (w y.2 : ℕ)),
-      gp x.2 ⟨i.1, lt_of_lt_of_le i.2 (min_le_left _ _)⟩ *
-      ep y.2 ⟨i.1, lt_of_lt_of_le i.2 (min_le_right _ _)⟩) = 0)
+      gp x.2 ⟨i.val, lt_of_lt_of_le i.isLt (min_le_left _ _)⟩ *
+      ep y.2 ⟨i.val, lt_of_lt_of_le i.isLt (min_le_right _ _)⟩) = 0)
   (h_ck2 : ∀ ⦃u : V⦄ (hu : IsRegularVertex u) (i j : Fin (vertexWeight w u)),
     (∑ x ∈ (@Set.finite_univ (Star u) (isRegularVertex_iff_nonempty_star.mp hu).2).toFinset,
-      (if hi : i.1 < (w x.2 : ℕ) then ep x.2 ⟨i.1, hi⟩ else 0) *
-      (if hj : j.1 < (w x.2 : ℕ) then gp x.2 ⟨j.1, hj⟩ else 0)) =
+      (if hi : i.val < (w x.2 : ℕ) then ep x.2 ⟨i.val, hi⟩ else 0) *
+      (if hj : j.val < (w x.2 : ℕ) then gp x.2 ⟨j.val, hj⟩ else 0)) =
       if i = j then vp u else 0)
 /-- Universal property of `WeightedLeavittPathAlgebra k V w`: any `(V, w)`-family `(vp, ep, gp)` in
 a non-unital `k`-algebra `A` induces a unique homomorphism
@@ -655,8 +656,8 @@ noncomputable def lift : WeightedLeavittPathAlgebra k V w →ₙₐ[k] A :=
       split_ifs with h
       · subst h; rw [WeightedFreeAlg.lift_of]
         calc _ = ∑ i : Fin (min (w x.2 : ℕ) (w x.2 : ℕ)),
-              gp x.2 ⟨i.1, lt_of_lt_of_le i.2 (min_le_left _ _)⟩ *
-              ep x.2 ⟨i.1, lt_of_lt_of_le i.2 (min_le_right _ _)⟩ :=
+              gp x.2 ⟨i.val, lt_of_lt_of_le i.isLt (min_le_left _ _)⟩ *
+              ep x.2 ⟨i.val, lt_of_lt_of_le i.isLt (min_le_right _ _)⟩ :=
             Finset.sum_congr rfl fun _ _ ↦ by simp [φ]
           _ = ∑ i : Fin (w x.2 : ℕ), gp x.2 i * ep x.2 i :=
             Fin.sum_congr' (fun i : Fin (w x.2 : ℕ) ↦ gp x.2 i * ep x.2 i) (min_self (w x.2 : ℕ))
@@ -665,11 +666,13 @@ noncomputable def lift : WeightedLeavittPathAlgebra k V w →ₙₐ[k] A :=
     · rw [map_sub, map_sum, sub_eq_zero]
       have hlhs :
           (∑ x ∈ (@Set.finite_univ (Star u) (isRegularVertex_iff_nonempty_star.mp hu).2).toFinset,
-            φ ((if hi : i.1 < (w x.2 : ℕ) then WeightedFreeAlg.of (.arrow x.2 ⟨i.1, hi⟩) else 0) *
-              (if hj : j.1 < (w x.2 : ℕ) then WeightedFreeAlg.of (.ghost x.2 ⟨j.1, hj⟩) else 0))) =
+            φ ((if hi : i.val < (w x.2 : ℕ) then WeightedFreeAlg.of
+                (.arrow x.2 ⟨i.val, hi⟩) else 0) *
+              (if hj : j.val < (w x.2 : ℕ) then WeightedFreeAlg.of
+                  (.ghost x.2 ⟨j.val, hj⟩) else 0))) =
           ∑ x ∈ (@Set.finite_univ (Star u) (isRegularVertex_iff_nonempty_star.mp hu).2).toFinset,
-            (if hi : i.1 < (w x.2 : ℕ) then ep x.2 ⟨i.1, hi⟩ else 0) *
-            (if hj : j.1 < (w x.2 : ℕ) then gp x.2 ⟨j.1, hj⟩ else 0) :=
+            (if hi : i.val < (w x.2 : ℕ) then ep x.2 ⟨i.val, hi⟩ else 0) *
+            (if hj : j.val < (w x.2 : ℕ) then gp x.2 ⟨j.val, hj⟩ else 0) :=
         Finset.sum_congr rfl fun _ _ ↦ by rw [map_mul]; congr 1 <;> split_ifs <;> simp [φ]
       rw [hlhs, h_ck2 hu i j]; split_ifs <;> simp [φ]
   quotAlgLift (weightedRelatorIdeal k V w) (mk k V w) (fun _ ↦ rfl) (mk_surjective k V w) φ
@@ -817,18 +820,18 @@ noncomputable def opNonUnitalAlgHom :
     (h_ck1_off := fun _ x y h ↦ by
       simp_rw [← MulOpposite.op_mul]; rw [sum_op]; apply congrArg MulOpposite.op
       exact (Fin.sum_congr' (fun i : Fin (min (w y.2 : ℕ) (w x.2 : ℕ)) ↦
-          ghost (k := k) (w := w) y.2 ⟨i.1, lt_of_lt_of_le i.2 (min_le_left _ _)⟩ *
-          arrow x.2 ⟨i.1, lt_of_lt_of_le i.2 (min_le_right _ _)⟩)
+          ghost (k := k) (w := w) y.2 ⟨i.val, lt_of_lt_of_le i.isLt (min_le_left _ _)⟩ *
+          arrow x.2 ⟨i.val, lt_of_lt_of_le i.isLt (min_le_right _ _)⟩)
         (min_comm (w x.2 : ℕ) (w y.2 : ℕ))).trans (sum_ghost_mul_arrow_of_ne h.symm))
     (h_ck2 := fun u hu i j ↦ by
       let S := (@Set.finite_univ (Star u) (isRegularVertex_iff_nonempty_star.mp hu).2).toFinset
       have hsum :
-          (∑ x ∈ S, (if hi : i.1 < (w x.2 : ℕ) then MulOpposite.op (ghost (k := k) (w := w) x.2
-              ⟨i.1, hi⟩) else 0) *
-            (if hj : j.1 < (w x.2 : ℕ) then MulOpposite.op (arrow x.2 ⟨j.1, hj⟩) else 0)) =
+          (∑ x ∈ S, (if hi : i.val < (w x.2 : ℕ) then MulOpposite.op (ghost (k := k) (w := w) x.2
+              ⟨i.val, hi⟩) else 0) *
+            (if hj : j.val < (w x.2 : ℕ) then MulOpposite.op (arrow x.2 ⟨j.val, hj⟩) else 0)) =
           ∑ x ∈ S, MulOpposite.op
-              ((if hj : j.1 < (w x.2 : ℕ) then arrow (k := k) (w := w) x.2 ⟨j.1, hj⟩ else 0) *
-                (if hi : i.1 < (w x.2 : ℕ) then ghost x.2 ⟨i.1, hi⟩ else 0)) :=
+              ((if hj : j.val < (w x.2 : ℕ) then arrow (k := k) (w := w) x.2 ⟨j.val, hj⟩ else 0) *
+                (if hi : i.val < (w x.2 : ℕ) then ghost x.2 ⟨i.val, hi⟩ else 0)) :=
         Finset.sum_congr rfl fun _ _ ↦ by split_ifs <;> simp [← MulOpposite.op_mul]
       rw [hsum, sum_op, sum_arrow_mul_ghost hu j i]; by_cases h : i = j <;> simp [h, eq_comm])
 /-- The canonical `k`-linear involution `*` on `WeightedLeavittPathAlgebra k V w`. -/
@@ -873,13 +876,13 @@ noncomputable def opNonUnitalAlgEquiv :
 variable {k V w}
 /-- Standard `(ℕ →₀ ℤ)`-degree on weighted quiver generators. -/
 noncomputable def weightedGenDeg : WeightedGen V w → (ℕ →₀ ℤ)
-  | .vertex _ => 0 | .arrow _ i => Finsupp.single i.1 1 | .ghost _ i => Finsupp.single i.1 (-1)
+  | .vertex _ => 0 | .arrow _ i => Finsupp.single i.val 1 | .ghost _ i => Finsupp.single i.val (-1)
 @[simp, grind =] theorem weightedGenDeg_vertex (u : V) :
     weightedGenDeg (w := w) (.vertex u) = 0 := by rfl
 @[simp, grind =] theorem weightedGenDeg_arrow {a b : V} (e : a ⟶ b) (i : Fin (w e : ℕ)) :
-    weightedGenDeg (w := w) (.arrow e i) = Finsupp.single i.1 1 := by rfl
+    weightedGenDeg (w := w) (.arrow e i) = Finsupp.single i.val 1 := by rfl
 @[simp, grind =] theorem weightedGenDeg_ghost {a b : V} (e : a ⟶ b) (i : Fin (w e : ℕ)) :
-    weightedGenDeg (w := w) (.ghost e i) = Finsupp.single i.1 (-1) := by rfl
+    weightedGenDeg (w := w) (.ghost e i) = Finsupp.single i.val (-1) := by rfl
 private theorem weightedRawRelatorSet_homogeneous :
     ∀ s ∈ weightedRawRelatorSet k V w,
       ∃ d : ℕ →₀ ℤ, s ∈ freeGrade k (weightedGenDeg (V := V) (w := w)) d := fun s hs ↦ by
@@ -890,24 +893,24 @@ private theorem weightedRawRelatorSet_homogeneous :
   · refine ⟨0, Submodule.sub_mem _ ?_ (by split_ifs <;> [exact hof _; exact Submodule.zero_mem _])⟩
     simpa [deg] using mul_mem_freeGrade deg (hof (.vertex u)) (hof (.vertex v))
   · rcases h with rfl | rfl | rfl | rfl
-    · refine ⟨Finsupp.single i.1 1, Submodule.sub_mem _ ?_ (hof (.arrow e i))⟩
+    · refine ⟨Finsupp.single i.val 1, Submodule.sub_mem _ ?_ (hof (.arrow e i))⟩
       simpa [deg] using mul_mem_freeGrade deg (hof (.vertex a)) (hof (.arrow e i))
-    · refine ⟨Finsupp.single i.1 1, Submodule.sub_mem _ ?_ (hof (.arrow e i))⟩
+    · refine ⟨Finsupp.single i.val 1, Submodule.sub_mem _ ?_ (hof (.arrow e i))⟩
       simpa [deg] using mul_mem_freeGrade deg (hof (.arrow e i)) (hof (.vertex b))
-    · refine ⟨Finsupp.single i.1 (-1), Submodule.sub_mem _ ?_ (hof (.ghost e i))⟩
+    · refine ⟨Finsupp.single i.val (-1), Submodule.sub_mem _ ?_ (hof (.ghost e i))⟩
       simpa [deg] using mul_mem_freeGrade deg (hof (.vertex b)) (hof (.ghost e i))
-    · refine ⟨Finsupp.single i.1 (-1), Submodule.sub_mem _ ?_ (hof (.ghost e i))⟩
+    · refine ⟨Finsupp.single i.val (-1), Submodule.sub_mem _ ?_ (hof (.ghost e i))⟩
       simpa [deg] using mul_mem_freeGrade deg (hof (.ghost e i)) (hof (.vertex a))
   · refine ⟨0, Submodule.sub_mem _ (Submodule.sum_mem _ fun i _ ↦ ?_)
       (by split_ifs <;> [exact hof _; exact Submodule.zero_mem _])⟩
-    rw [show (0 : ℕ →₀ ℤ) = Finsupp.single i.1 (-1) + Finsupp.single i.1 1 by
+    rw [show (0 : ℕ →₀ ℤ) = Finsupp.single i.val (-1) + Finsupp.single i.val 1 by
       rw [← Finsupp.single_add]; simp]
-    exact mul_mem_freeGrade deg (hof (.ghost x.2 ⟨i.1, lt_of_lt_of_le i.2 (min_le_left _ _)⟩))
-      (hof (.arrow y.2 ⟨i.1, lt_of_lt_of_le i.2 (min_le_right _ _)⟩))
-  · refine ⟨Finsupp.single i.1 1 + Finsupp.single j.1 (-1),
+    exact mul_mem_freeGrade deg (hof (.ghost x.2 ⟨i.val, lt_of_lt_of_le i.isLt (min_le_left _ _)⟩))
+      (hof (.arrow y.2 ⟨i.val, lt_of_lt_of_le i.isLt (min_le_right _ _)⟩))
+  · refine ⟨Finsupp.single i.val 1 + Finsupp.single j.val (-1),
       Submodule.sub_mem _ (Submodule.sum_mem _ fun x _ ↦ ?_) ?_⟩
     · split_ifs with hi hj
-      · exact mul_mem_freeGrade deg (hof (.arrow x.2 ⟨i.1, hi⟩)) (hof (.ghost x.2 ⟨j.1, hj⟩))
+      · exact mul_mem_freeGrade deg (hof (.arrow x.2 ⟨i.val, hi⟩)) (hof (.ghost x.2 ⟨j.val, hj⟩))
       all_goals simp
     · split_ifs with h
       · subst h; rw [← Finsupp.single_add]; simpa [deg] using hof (.vertex u)
@@ -940,12 +943,12 @@ theorem vertex_mem_weightedGrading (u : V) : vertex (k := k) (w := w) u ∈ weig
     ⟨WeightedFreeAlg.of (.vertex u), of_mem_freeGrade weightedGenDeg (.vertex u), rfl⟩
 /-- Every real arrow `arrow e i` lies in degree `Finsupp.single i.1 1` of `weightedGrading`. -/
 theorem arrow_mem_weightedGrading {a b : V} (e : a ⟶ b) (i : Fin (w e : ℕ)) :
-    arrow (k := k) (w := w) e i ∈ weightedGrading k V w (Finsupp.single i.1 1) :=
+    arrow (k := k) (w := w) e i ∈ weightedGrading k V w (Finsupp.single i.val 1) :=
   Submodule.mem_map.mpr
     ⟨WeightedFreeAlg.of (.arrow e i), of_mem_freeGrade weightedGenDeg (.arrow e i), rfl⟩
 /-- Every ghost arrow `ghost e i` lies in degree `Finsupp.single i.1 (-1)` of `weightedGrading`. -/
 theorem ghost_mem_weightedGrading {a b : V} (e : a ⟶ b) (i : Fin (w e : ℕ)) :
-    ghost (k := k) (w := w) e i ∈ weightedGrading k V w (Finsupp.single i.1 (-1)) :=
+    ghost (k := k) (w := w) e i ∈ weightedGrading k V w (Finsupp.single i.val (-1)) :=
   Submodule.mem_map.mpr
     ⟨WeightedFreeAlg.of (.ghost e i), of_mem_freeGrade weightedGenDeg (.ghost e i), rfl⟩
 
@@ -1008,20 +1011,20 @@ noncomputable instance instModule : Module k (RowFiniteLeavittPathAlgebra k V) w
   smul c := Quotient.map' (c • ·) fun _ _ hab ↦ TwoSidedIdeal.quotientRel_def.mpr <| by
     rw [← smul_sub]
     exact smul_mem_unweightedRelatorIdeal k V c (TwoSidedIdeal.quotientRel_def.mp hab)
-  one_smul x := Quotient.inductionOn' x fun a ↦ congrArg Quotient.mk'' (one_smul k a)
-  mul_smul c₁ c₂ x := Quotient.inductionOn' x fun a ↦ congrArg Quotient.mk'' (mul_smul c₁ c₂ a)
+  one_smul x := Quotient.inductionOn x fun a ↦ congrArg Quotient.mk'' (one_smul k a)
+  mul_smul c₁ c₂ x := Quotient.inductionOn x fun a ↦ congrArg Quotient.mk'' (mul_smul c₁ c₂ a)
   smul_zero c := congrArg Quotient.mk'' (smul_zero c)
-  smul_add c x y := Quotient.inductionOn₂' x y fun a b ↦ congrArg Quotient.mk'' (smul_add c a b)
-  add_smul c₁ c₂ x := Quotient.inductionOn' x fun a ↦ congrArg Quotient.mk'' (add_smul c₁ c₂ a)
-  zero_smul x := Quotient.inductionOn' x fun a ↦ congrArg Quotient.mk'' (zero_smul k a)
+  smul_add c x y := Quotient.inductionOn₂ x y fun a b ↦ congrArg Quotient.mk'' (smul_add c a b)
+  add_smul c₁ c₂ x := Quotient.inductionOn x fun a ↦ congrArg Quotient.mk'' (add_smul c₁ c₂ a)
+  zero_smul x := Quotient.inductionOn x fun a ↦ congrArg Quotient.mk'' (zero_smul k a)
 /-- Left scalar associativity on `RowFiniteLeavittPathAlgebra k V`. -/
 instance instIsScalarTower :
     IsScalarTower k (RowFiniteLeavittPathAlgebra k V) (RowFiniteLeavittPathAlgebra k V) :=
-  ⟨fun c x y ↦ Quotient.inductionOn₂' x y fun a b ↦ congrArg Quotient.mk'' (smul_mul_assoc c a b)⟩
+  ⟨fun c x y ↦ Quotient.inductionOn₂ x y fun a b ↦ congrArg Quotient.mk'' (smul_mul_assoc c a b)⟩
 /-- Right scalar commutativity on `RowFiniteLeavittPathAlgebra k V`. -/
 instance instSMulCommClass :
     SMulCommClass k (RowFiniteLeavittPathAlgebra k V) (RowFiniteLeavittPathAlgebra k V) :=
-  ⟨fun c x y ↦ Quotient.inductionOn₂' x y fun a b ↦
+  ⟨fun c x y ↦ Quotient.inductionOn₂ x y fun a b ↦
     congrArg Quotient.mk'' (mul_smul_comm c a b).symm⟩
 /-- Canonical quotient homomorphism
 `UnweightedFreeAlg k V →ₙₐ[k] RowFiniteLeavittPathAlgebra k V`. -/
@@ -1226,8 +1229,8 @@ private noncomputable def unitWeightToHom :
       change ∑ _ : Fin 1, _ = 0; rw [Fin.sum_univ_one]
       exact RowFiniteLeavittPathAlgebra.ghost_mul_arrow_of_ne h)
     (h_ck2 := fun u hu i j ↦ by
-      have hw := vertexWeight_unitWeight hu; have hj0 : j.1 = 0 := Nat.lt_one_iff.mp (hw ▸ j.2)
-      have hij : i = j := Fin.ext ((Nat.lt_one_iff.mp (hw ▸ i.2)).trans hj0.symm)
+      have hw := vertexWeight_unitWeight hu; have hj0 : j.val = 0 := Nat.lt_one_iff.mp (hw ▸ j.isLt)
+      have hij : i = j := Fin.ext ((Nat.lt_one_iff.mp (hw ▸ i.isLt)).trans hj0.symm)
       simp only [hij, ↓reduceIte]; rw [← RowFiniteLeavittPathAlgebra.sum_arrow_mul_ghost hu]
       exact Finset.sum_congr rfl fun _ _ ↦ by simp [hj0])
 private noncomputable def unitWeightInvHom :
@@ -1261,10 +1264,10 @@ noncomputable def weightedUnitWeightEquiv :
     apply WeightedLeavittPathAlgebra.hom_ext
     · intro u; simp only [NonUnitalAlgHom.comp_apply, unitWeightToHom, unitWeightInvHom]
       rw [WeightedLeavittPathAlgebra.lift_vertex, RowFiniteLeavittPathAlgebra.lift_vertex]; rfl
-    · intro _ _ e i; obtain rfl : i = ⟨0, Nat.zero_lt_one⟩ := Fin.ext (Nat.lt_one_iff.mp i.2)
+    · intro _ _ e i; obtain rfl : i = ⟨0, Nat.zero_lt_one⟩ := Fin.ext (Nat.lt_one_iff.mp i.isLt)
       simp only [NonUnitalAlgHom.comp_apply, unitWeightToHom, unitWeightInvHom]
       rw [WeightedLeavittPathAlgebra.lift_arrow, RowFiniteLeavittPathAlgebra.lift_arrow]; rfl
-    · intro _ _ e i; obtain rfl : i = ⟨0, Nat.zero_lt_one⟩ := Fin.ext (Nat.lt_one_iff.mp i.2)
+    · intro _ _ e i; obtain rfl : i = ⟨0, Nat.zero_lt_one⟩ := Fin.ext (Nat.lt_one_iff.mp i.isLt)
       simp only [NonUnitalAlgHom.comp_apply, unitWeightToHom, unitWeightInvHom]
       rw [WeightedLeavittPathAlgebra.lift_ghost, RowFiniteLeavittPathAlgebra.lift_ghost]; rfl :
     (unitWeightInvHom k V).comp (unitWeightToHom k V) = NonUnitalAlgHom.id k _) x
@@ -1426,24 +1429,24 @@ theorem rose_sum_arrow_mul_ghost {k : Type w} [CommRing k] {m : ℕ} (hm : 0 < m
       ghost (a := .base) (b := .base) e j) = if i = j then vertex .base else 0 := by
   let r : WeightedRoseQuiver m := .base
   have hu := isRegularVertex_weightedRoseQuiver hm r; have hw := vertexWeight_roseWeight hm n r
-  let i' : Fin (vertexWeight (roseWeight m n) r) := ⟨i.1, hw.symm ▸ i.2⟩
-  let j' : Fin (vertexWeight (roseWeight m n) r) := ⟨j.1, hw.symm ▸ j.2⟩
+  let i' : Fin (vertexWeight (roseWeight m n) r) := ⟨i.val, hw.symm ▸ i.isLt⟩
+  let j' : Fin (vertexWeight (roseWeight m n) r) := ⟨j.val, hw.symm ▸ j.isLt⟩
   have hrel := sum_arrow_mul_ghost (k := k) (w := roseWeight m n) hu i' j'
   have hbij :
       (∑ x ∈ (@Set.finite_univ (Star r) (isRegularVertex_iff_nonempty_star.mp hu).2).toFinset,
-        (if hi : i'.1 < (roseWeight m n x.2 : ℕ) then
-          arrow (k := k) (w := roseWeight m n) x.2 ⟨i'.1, hi⟩ else 0) *
-        (if hj : j'.1 < (roseWeight m n x.2 : ℕ) then ghost x.2 ⟨j'.1, hj⟩ else 0)) =
+        (if hi : i'.val < (roseWeight m n x.2 : ℕ) then
+          arrow (k := k) (w := roseWeight m n) x.2 ⟨i'.val, hi⟩ else 0) *
+        (if hj : j'.val < (roseWeight m n x.2 : ℕ) then ghost x.2 ⟨j'.val, hj⟩ else 0)) =
       ∑ e : Fin m, arrow (k := k) (w := roseWeight m n) (a := r) (b := r) e i *
         ghost (a := r) (b := r) e j := by
     refine Finset.sum_nbij' (fun x ↦ x.2) (fun e ↦ ⟨r, e⟩) (fun _ _ ↦ Finset.mem_univ _)
       (fun _ _ ↦ by simp) (fun x _ ↦ by rcases x with ⟨u, _⟩; cases u; rfl) (fun _ _ ↦ rfl)
       fun x _ ↦ ?_
     rcases x with ⟨u, e⟩; cases u
-    change (if hi : i.1 < (n : ℕ) then arrow (k := k) (w := roseWeight m n) (a := r) (b := r) e
-        ⟨i.1, hi⟩ else 0) *
-      (if hj : j.1 < (n : ℕ) then ghost (a := r) (b := r) e ⟨j.1, hj⟩ else 0) = _
-    simp only [i.2, j.2, ↓reduceDIte]; rfl
+    change (if hi : i.val < (n : ℕ) then arrow (k := k) (w := roseWeight m n) (a := r) (b := r) e
+        ⟨i.val, hi⟩ else 0) *
+      (if hj : j.val < (n : ℕ) then ghost (a := r) (b := r) e ⟨j.val, hj⟩ else 0) = _
+    simp only [i.isLt, j.isLt, ↓reduceDIte]; rfl
   rw [hbij] at hrel
   have hij : (i' = j') ↔ (i = j) := by simp [Fin.ext_iff, i', j']
   simpa [hij] using hrel

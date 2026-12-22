@@ -44,6 +44,11 @@ bidegree component extraction over any commutative ring `R` under standard Lean 
   `PathHomology.augJoinEval_joinPath_eq`, `PathHomology.augJoinEval_joinPath_of_ne`,
   `PathHomology.sum_tensorLift_joinPath_augJoinEval_eq`,
   `PathHomology.augJoinEval_mem_range_allowedSubmodule`
+
+## References
+
+* Alexander Grigor'yan, Yong Lin, Shing-Tung Yau, *Torsion of digraphs and path complexes*,
+  arXiv:2012.07302 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -71,9 +76,9 @@ theorem augOfRegular_eq {R : Type*} [CommRing R] {V : Type*} {p : ℕ}
     augOfRegular R V p v = v := by rfl
 
 private def regPathCast {p q : ℕ} (h : p = q) (γ : RegularPath V p) : RegularPath V q :=
-  ⟨γ.1 ∘ Fin.cast (by rw [h]),
+  ⟨γ.val ∘ Fin.cast (by rw [h]),
     ElementaryPath.isRegular_iff.mpr fun k ↦
-      (ElementaryPath.isRegular_iff.mp γ.2) ⟨k.1, by omega⟩⟩
+      (ElementaryPath.isRegular_iff.mp γ.property) ⟨k.val, by omega⟩⟩
 
 private theorem regPathCast_rfl {p : ℕ} (γ : RegularPath V p) : regPathCast rfl γ = γ :=
   RegularPath.ext fun _ ↦ rfl
@@ -278,8 +283,9 @@ theorem joinPath_mem_augInvariantSubmodule {PX : PathComplex X} {PY : PathComple
 /-- Linear equivalence reindexing `P.augInvariantSubmodule R i` along `h : i = j`. -/
 noncomputable def PathComplex.augInvariantCast (P : PathComplex V) (R : Type*) [CommRing R]
     {i j : ℤ} (h : i = j) : P.augInvariantSubmodule R i ≃ₗ[R] P.augInvariantSubmodule R j where
-  toFun v := ⟨augCast R V h v.1, (augCast_mem_augInvariantSubmodule_iff h).mpr v.2⟩
-  invFun w := ⟨augCast R V h.symm w.1, (augCast_mem_augInvariantSubmodule_iff h.symm).mpr w.2⟩
+  toFun v := ⟨augCast R V h v.val, (augCast_mem_augInvariantSubmodule_iff h).mpr v.property⟩
+  invFun w :=
+    ⟨augCast R V h.symm w.val, (augCast_mem_augInvariantSubmodule_iff h.symm).mpr w.property⟩
   map_add' _ _ := Subtype.ext (map_add _ _ _)
   map_smul' _ _ := Subtype.ext (map_smul _ _ _)
   left_inv v := Subtype.ext (by simp)
@@ -287,7 +293,7 @@ noncomputable def PathComplex.augInvariantCast (P : PathComplex V) (R : Type*) [
 
 @[simp, grind =] theorem PathComplex.augInvariantCast_coe (P : PathComplex V) (R : Type*)
     [CommRing R] {i j : ℤ} (h : i = j) (v : P.augInvariantSubmodule R i) :
-    (P.augInvariantCast R h v : AugmentedRegularSpace R V j) = augCast R V h v.1 := by rfl
+    (P.augInvariantCast R h v : AugmentedRegularSpace R V j) = augCast R V h v.val := by rfl
 
 @[simp] theorem PathComplex.augInvariantCast_rfl (P : PathComplex V) (R : Type*) [CommRing R]
     (i : ℤ) : P.augInvariantCast R (rfl : i = i) = LinearEquiv.refl R _ := by
@@ -318,19 +324,20 @@ noncomputable def augInvariantJoin (PX : PathComplex X) (PY : PathComplex Y) (R 
     PX.augInvariantSubmodule R i →ₗ[R] PY.augInvariantSubmodule R j →ₗ[R]
       (PX.join PY).augInvariantSubmodule R (i + j + 1) where
   toFun u :=
-    { toFun := fun v ↦ ⟨joinPath R i j u.1 v.1, joinPath_mem_augInvariantSubmodule u.2 v.2⟩
-      map_add' := fun v₁ v₂ ↦ Subtype.ext (map_add (joinPath R i j u.1) v₁.1 v₂.1)
-      map_smul' := fun r v ↦ Subtype.ext (map_smul (joinPath R i j u.1) r v.1) }
+    { toFun := fun v ↦
+        ⟨joinPath R i j u.val v.val, joinPath_mem_augInvariantSubmodule u.property v.property⟩
+      map_add' := fun v₁ v₂ ↦ Subtype.ext (map_add (joinPath R i j u.val) v₁.val v₂.val)
+      map_smul' := fun r v ↦ Subtype.ext (map_smul (joinPath R i j u.val) r v.val) }
   map_add' u₁ u₂ := LinearMap.ext fun v ↦
-    Subtype.ext (LinearMap.congr_fun (map_add (joinPath R i j) u₁.1 u₂.1) v.1)
+    Subtype.ext (LinearMap.congr_fun (map_add (joinPath R i j) u₁.val u₂.val) v.val)
   map_smul' r u := LinearMap.ext fun v ↦
-    Subtype.ext (LinearMap.congr_fun (map_smul (joinPath R i j) r u.1) v.1)
+    Subtype.ext (LinearMap.congr_fun (map_smul (joinPath R i j) r u.val) v.val)
 
 @[simp, grind =] theorem augInvariantJoin_coe (PX : PathComplex X) (PY : PathComplex Y)
     (R : Type*) [CommRing R] {i j : ℤ} (u : PX.augInvariantSubmodule R i)
     (v : PY.augInvariantSubmodule R j) :
     (augInvariantJoin PX PY R i j u v : AugmentedRegularSpace R (X ⊕ Y) (i + j + 1)) =
-      joinPath R i j u.1 v.1 := by rfl
+      joinPath R i j u.val v.val := by rfl
 
 /-- Graded Leibniz boundary rule on `augInvariantJoin` for all `i, j : ℤ`. -/
 theorem augInvariantBoundary_augInvariantJoin (PX : PathComplex X) (PY : PathComplex Y)
@@ -421,15 +428,15 @@ section ComponentExtraction
 variable {X : Type u} {Y : Type v}
 
 /-- Left augmented bidegree `(m : ℤ) - 1` for `m : Fin (r + 2)`. -/
-@[expose] def joinBidegLeft (r : ℕ) (m : Fin (r + 2)) : ℤ := (m.1 : ℤ) - 1
+@[expose] def joinBidegLeft (r : ℕ) (m : Fin (r + 2)) : ℤ := (m.val : ℤ) - 1
 
 /-- Right augmented bidegree `(r : ℤ) - (m : ℤ)` for `m : Fin (r + 2)`. -/
-@[expose] def joinBidegRight (r : ℕ) (m : Fin (r + 2)) : ℤ := (r : ℤ) - (m.1 : ℤ)
+@[expose] def joinBidegRight (r : ℕ) (m : Fin (r + 2)) : ℤ := (r : ℤ) - (m.val : ℤ)
 
-theorem joinBidegLeft_def (r : ℕ) (m : Fin (r + 2)) : joinBidegLeft r m = (m.1 : ℤ) - 1 := rfl
+theorem joinBidegLeft_def (r : ℕ) (m : Fin (r + 2)) : joinBidegLeft r m = (m.val : ℤ) - 1 := rfl
 
 theorem joinBidegRight_def (r : ℕ) (m : Fin (r + 2)) :
-    joinBidegRight r m = (r : ℤ) - (m.1 : ℤ) := rfl
+    joinBidegRight r m = (r : ℤ) - (m.val : ℤ) := rfl
 
 theorem joinBideg_add_eq (r : ℕ) (m : Fin (r + 2)) :
     joinBidegLeft r m + joinBidegRight r m + 1 = (r : ℤ) := by
@@ -439,7 +446,7 @@ theorem neg_one_le_joinBidegLeft (r : ℕ) (m : Fin (r + 2)) : -1 ≤ joinBidegL
   dsimp [joinBidegLeft]; omega
 
 theorem neg_one_le_joinBidegRight (r : ℕ) (m : Fin (r + 2)) : -1 ≤ joinBidegRight r m := by
-  dsimp [joinBidegRight]; have := m.2; omega
+  dsimp [joinBidegRight]; have := m.isLt; omega
 
 theorem joinBidegLeft_injective (r : ℕ) : Function.Injective (joinBidegLeft r) := by
   intro a b hab; dsimp [joinBidegLeft] at hab; exact Fin.ext (by omega)
@@ -500,8 +507,8 @@ theorem joinPathIndex_injective {i j : ℤ} {r : ℕ} (hi : -1 ≤ i) (hj : -1 �
 
 private theorem joinPathIndex_side {i j : ℤ} {r : ℕ} (hi : -1 ≤ i) (hj : -1 ≤ j)
     (h : i + j + 1 = (r : ℤ)) (ab : AugPath X i × AugPath Y j) :
-    (∀ m : Fin (r + 1), (m : ℤ) ≤ i → ((joinPathIndex hi hj h ab).1 m).isLeft) ∧
-      (∀ m : Fin (r + 1), i < (m : ℤ) → ((joinPathIndex hi hj h ab).1 m).isRight) := by
+    (∀ m : Fin (r + 1), (m : ℤ) ≤ i → ((joinPathIndex hi hj h ab).val m).isLeft) ∧
+      (∀ m : Fin (r + 1), i < (m : ℤ) → ((joinPathIndex hi hj h ab).val m).isRight) := by
   cases i with
   | negSucc ki =>
     cases ki with
@@ -513,7 +520,7 @@ private theorem joinPathIndex_side {i j : ℤ} {r : ℕ} (hi : -1 ≤ i) (hj : -
         subst hqr
         let b' : RegularPath Y q := ab.2
         refine ⟨fun m hm ↦ absurd hm (by rw [Int.negSucc_eq]; omega), fun m _ ↦ ?_⟩
-        change ((regPathCast rfl (b'.inr (X := X))).1 m).isRight = true
+        change ((regPathCast rfl (b'.inr (X := X))).val m).isRight = true
         rw [regPathCast_rfl, RegularPath.inr_coe, ElementaryPath.inr_apply]; rfl
     | succ _ => exact False.elim (by omega)
   | ofNat p' =>
@@ -525,9 +532,9 @@ private theorem joinPathIndex_side {i j : ℤ} {r : ℕ} (hi : -1 ≤ i) (hj : -
         subst hpr
         let a' : RegularPath X p' := ab.1
         refine ⟨fun m _ ↦ ?_, fun m hm ↦ ?_⟩
-        · change ((regPathCast rfl (a'.inl (Y := Y))).1 m).isLeft = true
+        · change ((regPathCast rfl (a'.inl (Y := Y))).val m).isLeft = true
           rw [regPathCast_rfl, RegularPath.inl_coe, ElementaryPath.inl_apply]; rfl
-        · rw [Int.ofNat_eq_natCast] at hm; exfalso; have := m.2; omega
+        · rw [Int.ofNat_eq_natCast] at hm; exfalso; have := m.isLt; omega
       | succ _ => exact False.elim (by omega)
     | ofNat q' =>
       have hpqr : p' + q' + 1 = r := by
@@ -537,17 +544,17 @@ private theorem joinPathIndex_side {i j : ℤ} {r : ℕ} (hi : -1 ≤ i) (hj : -
       let b' : RegularPath Y q' := ab.2
       refine ⟨fun m hm ↦ ?_, fun m hm ↦ ?_⟩
       · rw [Int.ofNat_eq_natCast] at hm
-        have hm' : (⟨m.1, by omega⟩ : Fin (p' + q' + 1 + 1)) =
-            ⟨(⟨m.1, by omega⟩ : Fin (p' + 1)).1, by omega⟩ := rfl
-        change ((regPathCast rfl (a'.join b')).1 m).isLeft = true
-        rw [regPathCast_rfl]; change ((a'.join b').1 ⟨m.1, by omega⟩).isLeft = true
+        have hm' : (⟨m.val, by omega⟩ : Fin (p' + q' + 1 + 1)) =
+            ⟨(⟨m.val, by omega⟩ : Fin (p' + 1)).val, by omega⟩ := rfl
+        change ((regPathCast rfl (a'.join b')).val m).isLeft = true
+        rw [regPathCast_rfl]; change ((a'.join b').val ⟨m.val, by omega⟩).isLeft = true
         rw [hm', RegularPath.join_coe, ElementaryPath.join_inl_part]; rfl
       · rw [Int.ofNat_eq_natCast] at hm
-        have hm' : (⟨m.1, by omega⟩ : Fin (p' + q' + 1 + 1)) =
-            ⟨p' + 1 + (⟨m.1 - (p' + 1), by omega⟩ : Fin (q' + 1)).1, by omega⟩ :=
+        have hm' : (⟨m.val, by omega⟩ : Fin (p' + q' + 1 + 1)) =
+            ⟨p' + 1 + (⟨m.val - (p' + 1), by omega⟩ : Fin (q' + 1)).val, by omega⟩ :=
           Fin.ext (by dsimp; omega)
-        change ((regPathCast rfl (a'.join b')).1 m).isRight = true
-        rw [regPathCast_rfl]; change ((a'.join b').1 ⟨m.1, by omega⟩).isRight = true
+        change ((regPathCast rfl (a'.join b')).val m).isRight = true
+        rw [regPathCast_rfl]; change ((a'.join b').val ⟨m.val, by omega⟩).isRight = true
         rw [hm', RegularPath.join_coe, ElementaryPath.join_inr_part]; rfl
 
 private theorem joinPathIndex_ne_of_ne {i₁ j₁ i₂ j₂ : ℤ} {r : ℕ}
@@ -684,7 +691,7 @@ private theorem joinAugEval_regBasisElem_joinPathIndex (R : Type w) [CommRing R]
     joinAugEval (X := X) (Y := Y) R hi hj h
         (regBasisElem R (joinPathIndex hi hj h (a, b))) =
       augBasisElem R a ⊗ₜ[R] augBasisElem R b := by
-  rw [joinAugEval_def, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [joinAugEval_def, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     lcomapDomain_regBasisElem_joinPathIndex]
   simpa [augBasisElem_def] using
     finsuppTensorFinsupp'_symm_single_eq_single_one_tmul R (AugPath X i) (AugPath Y j) (a, b) 1
@@ -699,7 +706,8 @@ noncomputable def augJoinEval (R : Type w) [CommRing R] (i j : ℤ) {k : ℤ}
   | Int.negSucc 0 =>
     if hi : i = -1 then
       if hj : j = -1 then
-        (Finsupp.lapply (augEmpty (X ⊕ Y))).smulRight
+        (FunLike.evalLinearMap R (AugmentedRegularSpace R (X ⊕ Y) (-1))
+          (augEmpty (X ⊕ Y))).smulRight
           (augCast R X hi.symm (augEmptyElem R X) ⊗ₜ[R] augCast R Y hj.symm (augEmptyElem R Y))
       else 0
     else 0
@@ -718,7 +726,8 @@ noncomputable def augJoinEval (R : Type w) [CommRing R] (i j : ℤ) {k : ℤ}
       w (augEmpty (X ⊕ Y)) • (augEmptyElem R X ⊗ₜ[R] augEmptyElem R Y) := by
   change (if hi : (-1 : ℤ) = -1 then
     if hj : (-1 : ℤ) = -1 then
-      (Finsupp.lapply (augEmpty (X ⊕ Y))).smulRight
+      (FunLike.evalLinearMap R (AugmentedRegularSpace R (X ⊕ Y) (-1))
+        (augEmpty (X ⊕ Y))).smulRight
         (augCast R X hi.symm (augEmptyElem R X) ⊗ₜ[R] augCast R Y hj.symm (augEmptyElem R Y))
     else 0 else 0) w = _
   simp
@@ -752,11 +761,11 @@ noncomputable def augJoinEval (R : Type w) [CommRing R] (i j : ℤ) {k : ℤ}
       subst hi1 hj1
       have hsub : h = (by decide : (-1 : ℤ) + (-1) + 1 = -1) := Subsingleton.elim _ _
       rw [hsub, augCast_rfl, LinearEquiv.refl_apply, joinPath_negOne_negOne, augJoinEval_negOne,
-        Finsupp.smul_apply, augEmptyElem_apply, smul_eq_mul, mul_one, mul_smul,
+        smul_apply, augEmptyElem_apply, smul_eq_mul, mul_one, mul_smul,
         ← TensorProduct.tmul_smul (x := augEmptyElem R X), TensorProduct.smul_tmul']
       congr 1
-      · ext a; rw [eq_augEmpty a, Finsupp.smul_apply, augEmptyElem_apply, smul_eq_mul, mul_one]
-      · ext b; rw [eq_augEmpty b, Finsupp.smul_apply, augEmptyElem_apply, smul_eq_mul, mul_one]
+      · ext a; rw [eq_augEmpty a, smul_apply, augEmptyElem_apply, smul_eq_mul, mul_one]
+      · ext b; rw [eq_augEmpty b, smul_apply, augEmptyElem_apply, smul_eq_mul, mul_one]
     | succ _ => exact False.elim (by rw [Int.negSucc_eq] at h; omega)
   | ofNat r =>
     have hr : i + j + 1 = (r : ℤ) := by simpa [Int.ofNat_eq_natCast] using h
@@ -823,7 +832,7 @@ noncomputable def augJoinEval (R : Type w) [CommRing R] (i j : ℤ) {k : ℤ}
                 rw [ha, hb]
                 simp only [map_smul, LinearMap.smul_apply]
                 rw [augCast_joinPath_augBasisElem hi' hj' hr' a b, augJoinEval_ofNat R hi hj hr,
-                  joinAugEval_def, LinearMap.comp_apply, LinearEquiv.coe_coe,
+                  joinAugEval_def, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
                   lcomapDomain_regBasisElem_of_ne R hi hj hr
                     (fun p ↦ joinPathIndex_ne_of_ne hi hj hr hi' hj' hr' hne p (a, b)),
                   map_zero, smul_zero, smul_zero]

@@ -32,6 +32,11 @@ Analytic building blocks for Harper's dyadic interval-splitting method:
 - `AnalyticNumberTheory.harper_splitting_bound`, `truncExp_one_one`,
   `div_exp_pow_le_factorial_two`, `weightedChebyshevSum_one_two`,
   `harper_splitting_bound_witness_one`.
+
+## References
+
+* Winston Heap, Junxian Li, *Simultaneous extreme values of zeta and L-functions*,
+  arXiv:2306.07777 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -69,7 +74,7 @@ theorem truncExp_succ (r : ℕ) (z : ℂ) :
 theorem div_exp_pow_le_factorial (n : ℕ) :
     ((n : ℝ) / Real.exp 1) ^ n ≤ (n.factorial : ℝ) := by
   have hpow := Real.pow_div_factorial_le_exp (n : ℝ) (Nat.cast_nonneg n) n
-  have hexp : Real.exp (n : ℝ) = (Real.exp 1) ^ n := by rw [← Real.exp_nat_mul]; simp
+  have hexp : Real.exp (n : ℝ) = (Real.exp 1) ^ n := by rw [← Real.exp_natCast_mul]; simp
   rw [div_pow, div_le_iff₀ (pow_pos (Real.exp_pos 1) n)]
   rw [hexp, div_le_iff₀ (Nat.cast_pos.mpr (Nat.factorial_pos n))] at hpow; linarith
 
@@ -121,8 +126,8 @@ theorem norm_exp_sub_truncExp_le (r : ℕ) (z : ℂ) :
 private lemma exp_five_fourth_le_four : Real.exp (5 / 4 : ℝ) ≤ 4 := by
   have he3 : Real.exp 1 < 3 := Real.exp_one_lt_d9.trans (by norm_num)
   have hpow : (Real.exp (5 / 4 : ℝ)) ^ 4 < (4 : ℝ) ^ 4 := by
-    rw [show (Real.exp (5 / 4 : ℝ)) ^ 4 = Real.exp 5 by rw [← Real.exp_nat_mul]; norm_num,
-      show Real.exp (5 : ℝ) = (Real.exp 1) ^ 5 by rw [← Real.exp_nat_mul]; norm_num]
+    rw [show (Real.exp (5 / 4 : ℝ)) ^ 4 = Real.exp 5 by rw [← Real.exp_natCast_mul]; norm_num,
+      show Real.exp (5 : ℝ) = (Real.exp 1) ^ 5 by rw [← Real.exp_natCast_mul]; norm_num]
     exact (pow_lt_pow_left₀ he3 (Real.exp_pos 1).le (by norm_num)).trans (by norm_num)
   exact (pow_le_pow_iff_left₀ (Real.exp_pos _).le (by norm_num) (by norm_num)).mp hpow.le
 
@@ -151,11 +156,10 @@ theorem norm_exp_sub_truncExp_le_half_pow {r : ℕ} {z : ℂ} (hr : 1 ≤ r)
   have hexp_mul : (Real.exp 1) ^ (r + 1) * Real.exp ((r : ℝ) / 4) ≤ 4 ^ (r + 1) := by
     rw [show (Real.exp 1) ^ (r + 1) * Real.exp ((r : ℝ) / 4) =
         Real.exp (((r + 1 : ℕ) : ℝ) + (r : ℝ) / 4) by
-      rw [← Real.exp_nat_mul, mul_one, ← Real.exp_add]]
+      rw [← Real.exp_natCast_mul, mul_one, ← Real.exp_add]]
     refine (Real.exp_le_exp.mpr (by rw [Nat.cast_add, Nat.cast_one]; linarith :
       ((r + 1 : ℕ) : ℝ) + (r : ℝ) / 4 ≤ ((r + 1 : ℕ) : ℝ) * (5 / 4))).trans ?_
-    rw [show Real.exp (((r + 1 : ℕ) : ℝ) * (5 / 4)) = (Real.exp (5 / 4)) ^ (r + 1) by
-      simpa using Real.exp_nat_mul (5 / 4 : ℝ) (r + 1)]
+    rw [Real.exp_natCast_mul]
     exact pow_le_pow_left₀ (Real.exp_pos _).le exp_five_fourth_le_four (r + 1)
   calc ‖Complex.exp z - truncExp r z‖
       ≤ ‖z‖ ^ (r + 1) / ((r + 1).factorial : ℝ) * Real.exp ‖z‖ := norm_exp_sub_truncExp_le r z
@@ -181,7 +185,7 @@ theorem exp_two_re_le_mul_norm_sq_truncExp {r : ℕ} {z : ℂ} (hr : 1 ≤ r)
   have hlower : (1 - ε) * Real.exp z.re ≤ ‖truncExp r z‖ := by linarith
   have hsq : (1 - ε) ^ 2 * Real.exp (2 * z.re) ≤ ‖truncExp r z‖ ^ 2 := by
     have h1 := pow_le_pow_left₀ (mul_nonneg (by linarith) (Real.exp_pos _).le) hlower 2
-    have hexp2 : (Real.exp z.re) ^ 2 = Real.exp (2 * z.re) := by rw [← Real.exp_nat_mul]; simp
+    have hexp2 : (Real.exp z.re) ^ 2 = Real.exp (2 * z.re) := by rw [← Real.exp_natCast_mul]; simp
     simpa [mul_pow, hexp2] using h1
   have h4_eq : 4 * (1 / 2 : ℝ) ^ r = 8 * ε := by dsimp [ε]; rw [pow_succ]; ring
   have hpoly : 1 ≤ (1 + 8 * ε) * (1 - ε) ^ 2 := by nlinarith [sq_nonneg ε, show 0 ≤ ε by positivity]

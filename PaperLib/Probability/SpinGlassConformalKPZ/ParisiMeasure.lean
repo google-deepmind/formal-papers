@@ -452,12 +452,12 @@ theorem integral_mul_pSpinCovSecondDeriv_Icc {β : ℕ → ℝ} (hβ : IsAdmissi
 C([-1, 1], \mathbb{R})$ of a mixed $p$-spin weight sequence. -/
 def pSpinMonomialSet (β : ℕ → ℝ) : Set C(Set.Icc (-1 : ℝ) 1, ℝ) :=
   {1} ∪ {g | ∃ k : ℕ, β (k + 2) ≠ 0 ∧ g = ⟨fun x : Set.Icc (-1 : ℝ) 1 ↦ (x : ℝ) ^ (k + 2),
-    continuous_subtype_val.pow (k + 2)⟩}
+    continuous_subtypeVal.pow (k + 2)⟩}
 
 lemma pSpinMonomialSet_def (β : ℕ → ℝ) :
     pSpinMonomialSet β = {1} ∪ {g | ∃ k : ℕ, β (k + 2) ≠ 0 ∧
       g = ⟨fun x : Set.Icc (-1 : ℝ) 1 ↦ (x : ℝ) ^ (k + 2),
-        continuous_subtype_val.pow (k + 2)⟩} := rfl
+        continuous_subtypeVal.pow (k + 2)⟩} := rfl
 
 @[simp] lemma one_mem_pSpinMonomialSet (β : ℕ → ℝ) :
     (1 : C(Set.Icc (-1 : ℝ) 1, ℝ)) ∈ pSpinMonomialSet β := Or.inl rfl
@@ -480,7 +480,7 @@ lemma isGenericPSpinWeights_def (β : ℕ → ℝ) :
 theorem isGenericPSpinWeights_of_forall_ne_zero {β : ℕ → ℝ} (hβ : IsAdmissiblePSpinWeights β)
     (hne : ∀ k : ℕ, β (k + 2) ≠ 0) : IsGenericPSpinWeights β := by
   refine ⟨hβ, ?_⟩
-  let xMap : C(Set.Icc (-1 : ℝ) 1, ℝ) := ⟨Subtype.val, continuous_subtype_val⟩
+  let xMap : C(Set.Icc (-1 : ℝ) 1, ℝ) := ⟨Subtype.val, continuous_subtypeVal⟩
   have hset : pSpinMonomialSet β = {1} ∪ range (fun k : ℕ ↦ xMap ^ (k + 2)) := by
     ext g; simp only [pSpinMonomialSet_def, mem_union, mem_singleton_iff, Set.mem_ofPred_eq,
       Set.mem_range]
@@ -538,7 +538,7 @@ private lemma not_dense_span_singleton_one :
     ¬ Dense (Submodule.span ℝ ({1} : Set C(Set.Icc (-1 : ℝ) 1, ℝ)) :
       Set C(Set.Icc (-1 : ℝ) 1, ℝ)) := by
   intro hdense
-  let xMap : C(Set.Icc (-1 : ℝ) 1, ℝ) := ⟨Subtype.val, continuous_subtype_val⟩
+  let xMap : C(Set.Icc (-1 : ℝ) 1, ℝ) := ⟨Subtype.val, continuous_subtypeVal⟩
   have hsub : (Submodule.span ℝ ({1} : Set C(Set.Icc (-1 : ℝ) 1, ℝ)) : Set _) ⊆
       {g : C(Set.Icc (-1 : ℝ) 1, ℝ) | g ⟨0, by norm_num, by norm_num⟩ =
         g ⟨1, by norm_num, by norm_num⟩} := fun g hg ↦ by
@@ -587,12 +587,12 @@ lemma parisiCDF_def (ζ : ParisiMeasure) (t : ℝ) :
 
 @[simp, grind =] lemma parisiCDF_one (ζ : ParisiMeasure) : parisiCDF ζ 1 = 1 := by
   have hset : {u : Set.Icc (0 : ℝ) 1 | (u : ℝ) ≤ 1} = Set.univ :=
-    Set.eq_univ_of_forall fun u ↦ u.2.2
+    Set.eq_univ_of_forall fun u ↦ u.property.2
   simp [parisiCDF_def, hset]
 
 lemma parisiCDF_of_lt_zero (ζ : ParisiMeasure) {t : ℝ} (ht : t < 0) : parisiCDF ζ t = 0 := by
   have hset : {u : Set.Icc (0 : ℝ) 1 | (u : ℝ) ≤ t} = ∅ :=
-    Set.eq_empty_of_forall_notMem fun u hu ↦ not_le_of_gt (lt_of_lt_of_le ht u.2.1) hu
+    Set.eq_empty_of_forall_notMem fun u hu ↦ not_le_of_gt (lt_of_lt_of_le ht u.property.1) hu
   simp [parisiCDF_def, hset]
 
 /-- Replica-symmetric Dirac probability measure $\delta_0 \in \mathcal{M}_{[0, 1]}$. -/
@@ -625,7 +625,7 @@ instance instNontrivialParisiMeasure : Nontrivial ParisiMeasure :=
 /-- For $\zeta = \delta_0$, $\alpha_{\delta_0}(t) = 1$ for all $t \ge 0$. -/
 theorem parisiCDF_diracZero_of_nonneg {t : ℝ} (ht : 0 ≤ t) : parisiCDF parisiDiracZero t = 1 := by
   have hmeas : MeasurableSet {u : Set.Icc (0 : ℝ) 1 | (u : ℝ) ≤ t} :=
-    (isClosed_le continuous_subtype_val continuous_const).measurableSet
+    (isClosed_le continuous_subtypeVal continuous_const).measurableSet
   simp [parisiCDF_def, Measure.real, Measure.dirac_apply' _ hmeas, ht]
 
 @[simp, grind =] lemma parisiCDF_diracZero_zero : parisiCDF parisiDiracZero 0 = 1 :=
@@ -1066,9 +1066,9 @@ private lemma abs_moment_parisiMeasure_le_one (ζ : ParisiMeasure) (n : ℕ) :
     |∫ x : Set.Icc (0 : ℝ) 1, (x : ℝ) ^ n ∂(ζ : Measure (Set.Icc (0 : ℝ) 1))| ≤ 1 := by
   refine abs_integral_le_integral_abs.trans ?_
   have hle : ∀ x : Set.Icc (0 : ℝ) 1, |(x : ℝ) ^ n| ≤ 1 := fun x ↦ by
-    rw [abs_of_nonneg (pow_nonneg x.2.1 n)]; exact pow_le_one₀ x.2.1 x.2.2
+    rw [abs_of_nonneg (pow_nonneg x.property.1 n)]; exact pow_le_one₀ x.property.1 x.property.2
   have hint := integrable_of_continuous_on_Icc (ζ : Measure _)
-    (Continuous.abs (continuous_subtype_val.pow n))
+    (Continuous.abs (continuous_subtypeVal.pow n))
   exact (integral_mono hint (integrable_const (1 : ℝ)) hle).trans (by simp)
 
 /-- Weak-$*$ continuity of `parisiMomentEnergy` on `ParisiMeasure`. -/
@@ -1076,9 +1076,9 @@ theorem continuous_parisiMomentEnergy : Continuous parisiMomentEnergy := by
   refine continuous_tsum (fun n ↦ ?_) summable_geometric_two fun n ζ ↦ ?_
   · let fn : BoundedContinuousFunction (Set.Icc (0 : ℝ) 1) ℝ :=
       BoundedContinuousFunction.mkOfCompact ⟨fun x : Set.Icc (0 : ℝ) 1 ↦ (x : ℝ) ^ n,
-        continuous_subtype_val.pow n⟩
+        continuous_subtypeVal.pow n⟩
     exact continuous_const.mul
-      ((ProbabilityMeasure.continuous_integral_boundedContinuousFunction fn).pow 2)
+      ((ProbabilityMeasure.continuous_integral fn).pow 2)
   · rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (by positivity), abs_sq]
     have hnn : (0 : ℝ) ≤ (1 / 2) ^ n := by positivity
     simpa only [one_div, inv_pow] using mul_le_of_le_one_right hnn
@@ -1087,7 +1087,7 @@ theorem continuous_parisiMomentEnergy : Continuous parisiMomentEnergy := by
 private lemma eq_of_forall_moment_eq_parisiMeasure {ζ₀ ζ₁ : ParisiMeasure}
     (hm : ∀ n : ℕ, (∫ x : Set.Icc (0 : ℝ) 1, (x : ℝ) ^ n ∂(ζ₀ : Measure _)) =
       ∫ x : Set.Icc (0 : ℝ) 1, (x : ℝ) ^ n ∂(ζ₁ : Measure _)) : ζ₀ = ζ₁ := by
-  let xMap : C(Set.Icc (0 : ℝ) 1, ℝ) := ⟨Subtype.val, continuous_subtype_val⟩
+  let xMap : C(Set.Icc (0 : ℝ) 1, ℝ) := ⟨Subtype.val, continuous_subtypeVal⟩
   let S : Submodule ℝ C(Set.Icc (0 : ℝ) 1, ℝ) := Submodule.span ℝ (range fun n : ℕ ↦ xMap ^ n)
   have hmul : ∀ a ∈ S, ∀ b ∈ S, a * b ∈ S := fun a ha b hb ↦ by
     refine Submodule.span_induction (fun f hf ↦ ?_) (by simp)
@@ -1124,13 +1124,13 @@ private lemma eq_of_forall_moment_eq_parisiMeasure {ζ₀ ζ₁ : ParisiMeasure}
       {g | (∫ x, g x ∂(ζ₀ : Measure _)) = ∫ x, g x ∂(ζ₁ : Measure _)} := fun g hg ↦ by
     refine Submodule.span_induction (fun f ⟨n, hn⟩ ↦ hn ▸ hm n) (by simp)
       (fun f₁ f₂ _ _ h₁ h₂ ↦ by
-        simp only [Set.mem_ofPred_eq, ContinuousMap.add_apply] at h₁ h₂ ⊢
+        simp only [Set.mem_ofPred_eq, add_apply] at h₁ h₂ ⊢
         rw [integral_add (integrable_of_continuous_on_Icc _ f₁.continuous)
             (integrable_of_continuous_on_Icc _ f₂.continuous),
           integral_add (integrable_of_continuous_on_Icc _ f₁.continuous)
             (integrable_of_continuous_on_Icc _ f₂.continuous), h₁, h₂])
       (fun r f _ hf ↦ by
-        simp only [Set.mem_ofPred_eq, ContinuousMap.smul_apply, smul_eq_mul,
+        simp only [Set.mem_ofPred_eq, smul_apply, smul_eq_mul,
           integral_const_mul] at hf ⊢
         rw [hf]) hg
   have hall : ∀ f : BoundedContinuousFunction (Set.Icc (0 : ℝ) 1) ℝ,
@@ -1167,7 +1167,7 @@ theorem isStrictlyConvexParisiFunctional_parisiMomentEnergy :
         ∂(ProbabilityMeasure.convexComb hab ζ₀ ζ₁ : Measure _)) =
         a.toReal * (∫ x : Set.Icc (0 : ℝ) 1, (x : ℝ) ^ n ∂(ζ₀ : Measure _)) +
         b.toReal * (∫ x : Set.Icc (0 : ℝ) 1, (x : ℝ) ^ n ∂(ζ₁ : Measure _)) := by
-    have hf : Continuous fun x : Set.Icc (0 : ℝ) 1 ↦ (x : ℝ) ^ n := continuous_subtype_val.pow n
+    have hf : Continuous fun x : Set.Icc (0 : ℝ) 1 ↦ (x : ℝ) ^ n := continuous_subtypeVal.pow n
     rw [ProbabilityMeasure.toMeasure_convexComb,
       integral_add_measure
         ((integrable_of_continuous_on_Icc (ζ₀ : Measure _) hf).smul_measure haTop)
@@ -1220,7 +1220,7 @@ theorem pos_integral_sq_of_ne_parisiDiracZero {ζ : ParisiMeasure} (hne : ζ ≠
     0 < ∫ x : Set.Icc (0 : ℝ) 1, (x : ℝ) ^ 2 ∂(ζ : Measure (Set.Icc (0 : ℝ) 1)) := by
   have hnn : 0 ≤ᶠ[ae (ζ : Measure (Set.Icc (0 : ℝ) 1))] fun x : Set.Icc (0 : ℝ) 1 ↦ (x : ℝ) ^ 2 :=
     Eventually.of_forall fun _ ↦ sq_nonneg _
-  have hint := integrable_of_continuous_on_Icc (ζ : Measure _) (continuous_subtype_val.pow 2)
+  have hint := integrable_of_continuous_on_Icc (ζ : Measure _) (continuous_subtypeVal.pow 2)
   refine lt_of_le_of_ne (integral_nonneg fun _ ↦ sq_nonneg _) fun heq ↦ hne ?_
   have hae := (integral_eq_zero_iff_of_nonneg_ae hnn hint).mp heq.symm
   refine eq_of_forall_moment_eq_parisiMeasure fun n ↦ ?_

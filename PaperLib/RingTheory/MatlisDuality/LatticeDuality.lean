@@ -79,12 +79,12 @@ theorem ker_lcomp_torsionBySet_subtype_of_fg {I : Ideal R} (hI : I.FG) :
   classical
   refine le_antisymm ?_ ?_
   · obtain ⟨s, hs⟩ := hI
-    let μ : M →ₗ[R] (s → M) := LinearMap.pi fun g ↦ LinearMap.lsmul R M g.1
+    let μ : M →ₗ[R] (s → M) := LinearMap.pi fun g ↦ LinearMap.lsmul R M g.val
     have hker : LinearMap.ker μ = Submodule.torsionBySet R M I := by
       ext x
       rw [LinearMap.mem_ker, Submodule.mem_torsionBySet_iff]
       refine ⟨fun hx ⟨a, ha⟩ ↦ ?_, fun hx ↦ funext fun g ↦
-        hx ⟨g.1, hs ▸ Submodule.subset_span g.2⟩⟩
+        hx ⟨g.val, hs ▸ Submodule.subset_span g.property⟩⟩
       suffices ∀ b ∈ Ideal.span (s : Set R), b • x = 0 from this a (hs.symm ▸ ha)
       intro b hb
       induction hb using Submodule.span_induction with
@@ -97,17 +97,17 @@ theorem ker_lcomp_torsionBySet_subtype_of_fg {I : Ideal R} (hI : I.FG) :
       rw [hker]
       exact fun x hx ↦ LinearMap.congr_fun (LinearMap.mem_ker.mp hφ) ⟨x, hx⟩
     obtain ⟨ψ, hψ⟩ := (LinearMap.exists_comp_eq_iff_ker_le μ φ).mpr hle
-    have hφ_eq : φ = ∑ g : s, g.1 • (ψ.comp (LinearMap.single R (fun _ : s ↦ M) g)) := by
+    have hφ_eq : φ = ∑ g : s, g.val • (ψ.comp (LinearMap.single R (fun _ : s ↦ M) g)) := by
       ext x
       rw [← hψ, LinearMap.comp_apply, LinearMap.sum_apply]
       conv_lhs => rw [← Finset.univ_sum_single (μ x), map_sum]
       refine Finset.sum_congr rfl fun g _ ↦ ?_
-      change ψ (LinearMap.single R (fun _ : s ↦ M) g (g.1 • x)) =
-        g.1 • ψ (LinearMap.single R (fun _ : s ↦ M) g x)
+      change ψ (LinearMap.single R (fun _ : s ↦ M) g (g.val • x)) =
+        g.val • ψ (LinearMap.single R (fun _ : s ↦ M) g x)
       rw [map_smul, map_smul]
     rw [hφ_eq]
     exact Submodule.sum_mem _ fun g _ ↦
-      Submodule.smul_mem_smul (hs ▸ Submodule.subset_span g.2) Submodule.mem_top
+      Submodule.smul_mem_smul (hs ▸ Submodule.subset_span g.property) Submodule.mem_top
   · rw [Submodule.smul_le]
     intro a ha ψ _
     rw [LinearMap.mem_ker]
@@ -115,7 +115,7 @@ theorem ker_lcomp_torsionBySet_subtype_of_fg {I : Ideal R} (hI : I.FG) :
     simp only [LinearMap.lcomp_apply', LinearMap.comp_apply, Submodule.subtype_apply,
       LinearMap.smul_apply, ← LinearMap.map_smul, LinearMap.zero_apply]
     have hx0 : (⟨a, ha⟩ : (I : Set R)) • (x : M) = 0 :=
-      (Submodule.mem_torsionBySet_iff _ _).mp x.2 ⟨a, ha⟩
+      (Submodule.mem_torsionBySet_iff _ _).mp x.property ⟨a, ha⟩
     change ψ ((⟨a, ha⟩ : (I : Set R)) • (x : M)) = 0
     rw [hx0, map_zero]
 
@@ -140,7 +140,7 @@ theorem quotientSmulTopEquivTorsionBySetDual_def {I : Ideal R} (hI : I.FG) :
 @[simp, grind =]
 theorem quotientSmulTopEquivTorsionBySetDual_mk_apply {I : Ideal R} (hI : I.FG)
     (φ : M →ₗ[R] E) (x : Submodule.torsionBySet R M I) :
-    quotientSmulTopEquivTorsionBySetDual hI (Submodule.Quotient.mk φ) x = φ x.1 := rfl
+    quotientSmulTopEquivTorsionBySetDual hI (Submodule.Quotient.mk φ) x = φ x.val := rfl
 
 /-- Applying the inverse of `Submodule.quotientSmulTopEquivTorsionBySetDual` to the restriction
 `φ.comp (Submodule.torsionBySet R M I).subtype` recovers `Submodule.Quotient.mk φ`. -/
@@ -334,12 +334,6 @@ section LocalRing
 
 variable [IsLocalRing R] {ι : IsLocalRing.ResidueField R →ₗ[R] E}
 
-omit [Small.{v} R] [Module.Injective R E] in
-private theorem nontrivial_quotient_linearMap_of_injective (hι : Function.Injective ι)
-    (𝔪 : Ideal R) (h𝔪 : 𝔪.IsMaximal) : Nontrivial (R ⧸ 𝔪 →ₗ[R] E) :=
-  ⟨ι ∘ₗ (quotientEquivResidueField h𝔪).toLinearMap, 0, fun h ↦ one_ne_zero <| hι <| by
-    simpa using LinearMap.congr_fun h ((quotientEquivResidueField h𝔪).symm 1)⟩
-
 /-- Over a local ring with `κ ↪ E` injective, `M →ₗ[R] E` is subsingleton iff `M` is. -/
 theorem subsingleton_linearMap_iff_of_injective (hι : Function.Injective ι)
     {M : Type w₁} [AddCommGroup M] [Module R M] : Subsingleton (M →ₗ[R] E) ↔ Subsingleton M :=
@@ -427,7 +421,7 @@ theorem galoisConnection_matlisOrthogonal_matlisPreorthogonal :
   intro N L
   induction L using OrderDual.rec
   simp only [Function.comp_apply, OrderDual.toDual_le_toDual, OrderDual.ofDual_toDual,
-    IsConcreteLE.le_iff, mem_matlisOrthogonal_iff, mem_matlisPreorthogonal_iff]
+    le_iff_mem_imp_mem, mem_matlisOrthogonal_iff, mem_matlisPreorthogonal_iff]
   exact ⟨fun h x hx φ hφ ↦ h hφ x hx, fun h φ hφ x hx ↦ h hx φ hφ⟩
 
 /-- Inclusion `L ≤ N.matlisOrthogonal E` holds if and only if `N ≤ L.matlisPreorthogonal`. -/
@@ -548,7 +542,7 @@ def quotientDualEquivMatlisOrthogonal (N : Submodule R M) :
       (Submodule.Quotient.mk_eq_zero N).mpr hx, map_zero]⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  invFun ψ := N.liftQ ψ.1 (fun x hx ↦ mem_matlisOrthogonal_iff.mp ψ.2 x hx)
+  invFun ψ := N.liftQ ψ.val (fun x hx ↦ mem_matlisOrthogonal_iff.mp ψ.property x hx)
   left_inv φ := LinearMap.ext fun q ↦ by
     obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective N q
     rfl
@@ -571,7 +565,7 @@ evaluates `ψ.1 x`. -/
 @[simp, grind =]
 theorem quotientDualEquivMatlisOrthogonal_symm_apply_mk (N : Submodule R M)
     (ψ : N.matlisOrthogonal E) (x : M) :
-    (quotientDualEquivMatlisOrthogonal (E := E) N).symm ψ (Submodule.Quotient.mk x) = ψ.1 x := rfl
+    (quotientDualEquivMatlisOrthogonal (E := E) N).symm ψ (Submodule.Quotient.mk x) = ψ.val x := rfl
 
 variable [Small.{v} R] [Module.Injective R E]
 
@@ -591,7 +585,7 @@ theorem quotientMatlisOrthogonalEquivDual_def (N : Submodule R M) :
 /-- Forward evaluation of `Submodule.quotientMatlisOrthogonalEquivDual N` restricts `φ` to `N`. -/
 @[simp, grind =]
 theorem quotientMatlisOrthogonalEquivDual_mk_apply (N : Submodule R M) (φ : M →ₗ[R] E) (x : N) :
-    quotientMatlisOrthogonalEquivDual (E := E) N (Submodule.Quotient.mk φ) x = φ x.1 := rfl
+    quotientMatlisOrthogonalEquivDual (E := E) N (Submodule.Quotient.mk φ) x = φ x.val := rfl
 
 /-- Applying `(Submodule.quotientMatlisOrthogonalEquivDual N).symm` to `φ.comp N.subtype` recovers
 `Submodule.Quotient.mk φ`. -/
@@ -684,7 +678,9 @@ def matlisSubmoduleOrderIsoOfBijective (hι : Function.Injective ι)
   left_inv N := matlisPreorthogonal_matlisOrthogonal_of_injective hι N
   right_inv L := OrderDual.toDual_inj.mpr
     (matlisOrthogonal_matlisPreorthogonal_of_bijective_applyₗ hι hbij (OrderDual.ofDual L))
-  map_rel_iff' {N₁ N₂} := ker_lcomp_subtype_le_iff_of_injective R hι N₂ N₁
+  map_rel_iff' {N₁ N₂} :=
+    ker_lcomp_subtype_le_iff_ge_of_forall_isMaximal
+      (nontrivial_quotient_linearMap_of_injective hι) R N₂ N₁
 
 /-- Forward application of `TauCeti.matlisSubmoduleOrderIsoOfBijective` sends `N` to
 `OrderDual.toDual (N.matlisOrthogonal E)`. -/
@@ -703,11 +699,11 @@ theorem matlisSubmoduleOrderIsoOfBijective_symm_apply (hι : Function.Injective 
     (matlisSubmoduleOrderIsoOfBijective hι hbij).symm L =
       (OrderDual.ofDual L).matlisPreorthogonal := rfl
 
-/-- `matlisSubmoduleOrderIsoOfBijective` extends `TauCeti.matlisAnnihilatorOrderEmbedding`. -/
+/-- `matlisSubmoduleOrderIsoOfBijective` extends `TauCeti.dualAnnihilatorOrderEmbedding`. -/
 theorem matlisSubmoduleOrderIsoOfBijective_toOrderEmbedding (hι : Function.Injective ι)
     (hbij : Function.Bijective (LinearMap.applyₗ : M →ₗ[R] (M →ₗ[R] E) →ₗ[R] E)) :
     (matlisSubmoduleOrderIsoOfBijective hι hbij).toOrderEmbedding =
-      matlisAnnihilatorOrderEmbedding R hι := by
+      dualAnnihilatorOrderEmbedding (nontrivial_quotient_linearMap_of_injective hι) R := by
   ext N; simp [Submodule.matlisOrthogonal_def]
 
 /-- Under Matlis biduality, `(N₁ ⊓ N₂).matlisOrthogonal E = N₁.matlisOrthogonal E ⊔
@@ -766,20 +762,20 @@ theorem not_isArtinian_finsupp_nat (k : Type*) [Field k] : ¬ IsArtinian k (ℕ 
   intro _
   let W : ℕ →o (Submodule k (ℕ →₀ k))ᵒᵈ :=
     { toFun := fun m ↦
-        OrderDual.toDual (⨅ i < m, LinearMap.ker (Finsupp.lapply (R := k) (M := k) i))
+        OrderDual.toDual (⨅ i < m, LinearMap.ker (FunLike.evalLinearMap k (ℕ →₀ k) i))
       monotone' := fun m n hmn ↦ OrderDual.toDual_le_toDual.mpr
         (biInf_mono fun i hi ↦ lt_of_lt_of_le hi hmn) }
   obtain ⟨N, hN⟩ := IsArtinian.monotone_stabilizes W
-  have heq : ⨅ i < N + 1, LinearMap.ker (Finsupp.lapply (R := k) (M := k) i) =
-      ⨅ i < N, LinearMap.ker (Finsupp.lapply (R := k) (M := k) i) :=
+  have heq : ⨅ i < N + 1, LinearMap.ker (FunLike.evalLinearMap k (ℕ →₀ k) i) =
+      ⨅ i < N, LinearMap.ker (FunLike.evalLinearMap k (ℕ →₀ k) i) :=
     OrderDual.toDual_inj.mp (hN (N + 1) (Nat.le_succ N)).symm
   have hmemN : Finsupp.single N (1 : k) ∈
-      ⨅ i < N, LinearMap.ker (Finsupp.lapply (R := k) (M := k) i) := by
-    simp only [Submodule.mem_iInf, LinearMap.mem_ker, Finsupp.lapply_apply]
+      ⨅ i < N, LinearMap.ker (FunLike.evalLinearMap k (ℕ →₀ k) i) := by
+    simp only [Submodule.mem_iInf, LinearMap.mem_ker, FunLike.evalLinearMap_apply]
     exact fun i hi ↦ Finsupp.single_eq_of_ne hi.ne
   have hmemN1 : Finsupp.single N (1 : k) ∈
-      ⨅ i < N + 1, LinearMap.ker (Finsupp.lapply (R := k) (M := k) i) := heq ▸ hmemN
-  simp only [Submodule.mem_iInf, LinearMap.mem_ker, Finsupp.lapply_apply] at hmemN1
+      ⨅ i < N + 1, LinearMap.ker (FunLike.evalLinearMap k (ℕ →₀ k) i) := heq ▸ hmemN
+  simp only [Submodule.mem_iInf, LinearMap.mem_ker, FunLike.evalLinearMap_apply] at hmemN1
   have h10 : (1 : k) = 0 := by simpa using hmemN1 N (Nat.lt_succ_self N)
   exact one_ne_zero h10
 
@@ -789,8 +785,8 @@ theorem injective_and_not_surjective_applyₗ_finsupp_nat (k : Type*) [Field k] 
       ¬ Function.Surjective (LinearMap.applyₗ : (ℕ →₀ k) →ₗ[k] ((ℕ →₀ k) →ₗ[k] k) →ₗ[k] k) := by
   refine ⟨(injective_iff_map_eq_zero _).mpr fun v hv ↦ ?_, fun hsurj ↦ ?_⟩
   · ext n
-    simpa using LinearMap.congr_fun hv (Finsupp.lapply n)
-  · let δ : ℕ → ((ℕ →₀ k) →ₗ[k] k) := fun n ↦ Finsupp.lapply n
+    simpa using LinearMap.congr_fun hv (FunLike.evalLinearMap k (ℕ →₀ k) n)
+  · let δ : ℕ → ((ℕ →₀ k) →ₗ[k] k) := fun n ↦ FunLike.evalLinearMap k (ℕ →₀ k) n
     let U : Submodule k ((ℕ →₀ k) →ₗ[k] k) := Submodule.span k (Set.range δ)
     let χ : (ℕ →₀ k) →ₗ[k] k := Finsupp.lsum k fun _ ↦ LinearMap.id
     have hχU : χ ∉ U := by

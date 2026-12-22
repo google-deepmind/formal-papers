@@ -45,6 +45,11 @@ log-concave measures, and normal approximation for isotropic unconditional conve
   `PaperLib.Convex.sSup_abs_measureReal_inner_uniformBodyMeasure_sub_cdf_le`,
   `PaperLib.Convex.sSup_abs_setIntegral_Iic_pdf_inner_sub_gaussianPDFReal_le`,
   `PaperLib.Convex.norm_const_inv_sqrt_and_toLp_three_rpow`.
+
+## References
+
+* Jakub Onufry Wojtaszczyk, *The square negative correlation property for generalized Orlicz
+  balls*, arXiv:0803.0433 (2008) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -529,7 +534,7 @@ private lemma rademacher_conditioning_eq {n : ℕ}
   have hae_slice_ω : (fun ω : ℕ → ℝ ↦ ∫ x, indE (x, ω) ∂μ) =ᵐ[rademacherSeqMeasure]
       fun _ ↦ μ.real {x | ⟪x, θ⟫ ≤ t} := by
     filter_upwards [hae_signs] with ω hω
-    let ε : Fin n → Bool := fun i ↦ decide (ω i.1 < 0)
+    let ε : Fin n → Bool := fun i ↦ decide (ω i.val < 0)
     have hsum_eq (x : EuclideanSpace ℝ (Fin n)) :
         ∑ j ∈ Finset.range n, weightedRademacherTerm θ x j ω =
           ⟪EuclideanSpace.signFlip ε x, θ⟫ := by
@@ -537,7 +542,7 @@ private lemma rademacher_conditioning_eq {n : ℕ}
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       simp only [weightedRademacherTerm, i.isLt, ↓reduceDIte, RCLike.inner_apply, conj_trivial,
         EuclideanSpace.signFlip_apply, ε]
-      rcases hω i.1 (Finset.mem_range.mpr i.isLt) with h1 | hneg1
+      rcases hω i.val (Finset.mem_range.mpr i.isLt) with h1 | hneg1
       · simp [h1]
       · simp [hneg1]
     have hmeas_inner : MeasurableSet {x : EuclideanSpace ℝ (Fin n) | ⟪x, θ⟫ ≤ t} :=
@@ -589,15 +594,17 @@ private lemma conditional_berryEsseen_bound {n : ℕ} (θ x : EuclideanSpace ℝ
   have hsum2 : ∑ j ∈ Finset.range n, ∫ ω, (X j ω) ^ 2 ∂P = ∑ i : Fin n, (θ i) ^ 2 * (x i) ^ 2 := by
     rw [← Fin.sum_univ_eq_sum_range (fun j ↦ ∫ ω, (X j ω) ^ 2 ∂P)]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [show (fun ω : ℕ → ℝ ↦ (X i.1 ω) ^ 2) = fun ω ↦ ((θ i) ^ 2 * (x i) ^ 2) * (ω i.1) ^ 2 by
+    rw [show (fun ω : ℕ → ℝ ↦ (X i.val ω) ^ 2) =
+        fun ω ↦ ((θ i) ^ 2 * (x i) ^ 2) * (ω i.val) ^ 2 by
       ext ω; rw [hX_eq]; simp only [c, i.isLt, ↓reduceDIte]; ring,
-      integral_const_mul, (rademacherSeq_coord_props i.1).2.2.1, mul_one]
+      integral_const_mul, (rademacherSeq_coord_props i.val).2.2.1, mul_one]
   have hsum3 : ∑ j ∈ Finset.range n, ∫ ω, |X j ω| ^ 3 ∂P = ∑ i : Fin n, |θ i| ^ 3 * |x i| ^ 3 := by
     rw [← Fin.sum_univ_eq_sum_range (fun j ↦ ∫ ω, |X j ω| ^ 3 ∂P)]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [show (fun ω : ℕ → ℝ ↦ |X i.1 ω| ^ 3) = fun ω ↦ (|θ i| ^ 3 * |x i| ^ 3) * |ω i.1| ^ 3 by
+    rw [show (fun ω : ℕ → ℝ ↦ |X i.val ω| ^ 3) =
+        fun ω ↦ (|θ i| ^ 3 * |x i| ^ 3) * |ω i.val| ^ 3 by
       ext ω; rw [hX_eq]; simp only [c, i.isLt, ↓reduceDIte, abs_mul, mul_pow],
-      integral_const_mul, (rademacherSeq_coord_props i.1).2.2.2.1, mul_one]
+      integral_const_mul, (rademacherSeq_coord_props i.val).2.2.2.1, mul_one]
   have hB : 0 < ∑ j ∈ Finset.range n, ∫ ω, (X j ω) ^ 2 ∂P := hsum2.symm ▸ hV
   have hsqrt_pos : 0 < √(∑ i : Fin n, (θ i) ^ 2 * (x i) ^ 2) := Real.sqrt_pos.mpr hV
   have hbe := abs_measureReal_sum_le_sub_cdf_gaussianReal_le hX_meas hind_X hint3 hmean hB
@@ -965,7 +972,7 @@ theorem norm_const_inv_sqrt_and_toLp_three_rpow {n : ℕ} (hn : 1 ≤ n) :
   have hsum_eq : (n : ℝ) * ((√(n : ℝ))⁻¹) ^ 3 = (n : ℝ) ^ (-(1 / 2 : ℝ)) := by
     rw [inv_pow, Real.sqrt_eq_rpow, ← Real.rpow_natCast ((n : ℝ) ^ (1 / 2 : ℝ)) 3,
       ← Real.rpow_mul hn_pos.le, ← Real.rpow_neg hn_pos.le]
-    conv_lhs => congr; rw [← Real.rpow_one (n : ℝ)]
+    conv_lhs => lhs; rw [← Real.rpow_one (n : ℝ)]
     rw [← Real.rpow_add hn_pos]; congr 1; norm_num
   rw [hsum_eq, ← Real.rpow_mul (Real.rpow_nonneg hn_pos.le _), ← Real.rpow_mul hn_pos.le]
   congr 1; norm_num

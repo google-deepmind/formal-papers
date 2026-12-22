@@ -53,6 +53,11 @@ asymptotic assembly.
 - `ArithmeticFunction.uniform_satheSelberg_squarefree_cardDistinctFactors`: uniform Sathe–Selberg
   asymptotic for `squarefreeCardDistinctFactorsCount k y` in the range
   `1 ≤ k ≤ C * log (log (log y))`.
+
+## References
+
+* Krzysztof Frączek, Adam Kanigowski, Mariusz Lemańczyk, *Prime number theorem for regular
+  Toeplitz subshifts*, arXiv:2004.10418 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -621,7 +626,7 @@ private lemma eventually_upper_bound_ge_two (C : ℝ) {ε : ℝ} (hε : 0 < ε) 
           ≤ (Real.exp (B' / Real.log (Real.log y))) ^ j :=
             pow_le_pow_left₀ (by positivity)
               (by linarith [Real.add_one_le_exp (B' / Real.log (Real.log y))]) j
-        _ = Real.exp ((j : ℝ) * (B' / Real.log (Real.log y))) := by rw [← Real.exp_nat_mul]
+        _ = Real.exp ((j : ℝ) * (B' / Real.log (Real.log y))) := by rw [← Real.exp_natCast_mul]
         _ ≤ Real.exp (C * B' * (Real.log (Real.log (Real.log y)) / Real.log (Real.log y))) := by
             refine Real.exp_le_exp.mpr ?_
             have h1 := mul_le_mul_of_nonneg_right hjC (div_nonneg hB'0.le hL_pos.le)

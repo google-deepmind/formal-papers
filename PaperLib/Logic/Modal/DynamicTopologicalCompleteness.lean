@@ -611,9 +611,10 @@ private theorem exists_seq_of_prefix_closed {A : ℕ → Type*} (hfin : ∀ k, F
       subst hk_eq; rw [snocFin_last]; exact hfa
   let seq : ∀ n : ℕ, {t : ∀ k : Fin n, A k.val // Ext n t} :=
     Nat.rec ⟨fun k ↦ Fin.elim0 k, hExt0⟩ fun n prev ↦
-      ⟨snocFin prev.1 (hstep n prev.1 prev.2).choose, (hstep n prev.1 prev.2).choose_spec⟩
-  let s : ∀ k : ℕ, A k := fun k ↦ (seq (k + 1)).1 ⟨k, Nat.lt_succ_self k⟩
-  have hseq_eq : ∀ n (k : Fin n), (seq n).1 k = s k.val := by
+      ⟨snocFin prev.val (hstep n prev.val prev.property).choose,
+        (hstep n prev.val prev.property).choose_spec⟩
+  let s : ∀ k : ℕ, A k := fun k ↦ (seq (k + 1)).val ⟨k, Nat.lt_succ_self k⟩
+  have hseq_eq : ∀ n (k : Fin n), (seq n).val k = s k.val := by
     intro n
     induction n with
     | zero => intro k; exact Fin.elim0 k
@@ -621,13 +622,13 @@ private theorem exists_seq_of_prefix_closed {A : ℕ → Type*} (hfin : ∀ k, F
       intro k
       by_cases hk : k.val < n
       · have hk1 : k = (⟨k.val, hk⟩ : Fin n).castSucc := Fin.ext rfl
-        rw [hk1]; change snocFin (seq n).1 _ (⟨k.val, hk⟩ : Fin n).castSucc = s k.val
+        rw [hk1]; change snocFin (seq n).val _ (⟨k.val, hk⟩ : Fin n).castSucc = s k.val
         rw [snocFin_lt]; exact ih ⟨k.val, hk⟩
       · have hk_val : k.val = n := by have := k.isLt; omega
         have hk_eq : k = ⟨n, Nat.lt_succ_self n⟩ := Fin.ext hk_val
         subst hk_eq; rfl
   refine ⟨s, fun K ↦ ?_⟩
-  obtain ⟨p, hpQ, hpeq⟩ := (seq (K + 1)).2 K le_rfl
+  obtain ⟨p, hpQ, hpeq⟩ := (seq (K + 1)).property K le_rfl
   exact (funext fun k ↦ (hpeq k).trans (hseq_eq (K + 1) k)) ▸ hpQ
 
 /-! ### Existence of good finite prefixes via $\mathrm{DTL}_0$ finite dynamic completeness -/
@@ -694,15 +695,16 @@ private theorem exists_goodPrefix.{u, w} {P : Type u} [DecidableEq P]
       rel := fun i j ↦
         if hi : i.val < (LW k).card then
           if hj : j.val < (LW k).card then
-            decide (R_M ((e k).symm ⟨i.val, hi⟩).1 ((e k).symm ⟨j.val, hj⟩).1)
+            decide (R_M ((e k).symm ⟨i.val, hi⟩).val ((e k).symm ⟨j.val, hj⟩).val)
           else false
         else false
       val := fun q i ↦
-        if hi : i.val < (LW k).card then decide (((e k).symm ⟨i.val, hi⟩).1 ∈ V_M q.1) else false
+        if hi : i.val < (LW k).card then decide (((e k).symm ⟨i.val,
+          hi⟩).val ∈ V_M q.val) else false
       step := fun i ↦
         if hi : i.val < (LW k).card then
-          Fin.castLE (hcard (k + 1)) (e (k + 1) ⟨g_M ((e k).symm ⟨i.val, hi⟩).1,
-            mem_levelWorlds_step R_M g_M V_M w_M Sbox ((e k).symm ⟨i.val, hi⟩).2⟩)
+          Fin.castLE (hcard (k + 1)) (e (k + 1) ⟨g_M ((e k).symm ⟨i.val, hi⟩).val,
+            mem_levelWorlds_step R_M g_M V_M w_M Sbox ((e k).symm ⟨i.val, hi⟩).property⟩)
         else zeroFin Sbox.card (k + 1) }
   let p : ∀ k : Fin (K + 1), StepRaw φ.vars Sbox.card k.val := fun k ↦ mkStep k.val
   have hp_act : ∀ (k : ℕ) (hk : k ≤ K) (i : Fin (levelBound Sbox.card k)),
@@ -710,7 +712,7 @@ private theorem exists_goodPrefix.{u, w} {P : Type u} [DecidableEq P]
   have hp_rel : ∀ (k : ℕ) (hk : k ≤ K) (i j : Fin (levelBound Sbox.card k))
       (hi : i.val < (LW k).card) (hj : j.val < (LW k).card),
       (p ⟨k, by omega⟩).rel i j = true ↔
-        R_M ((e k).symm ⟨i.val, hi⟩).1 ((e k).symm ⟨j.val, hj⟩).1 := fun k _ i j hi hj ↦ by
+        R_M ((e k).symm ⟨i.val, hi⟩).val ((e k).symm ⟨j.val, hj⟩).val := fun k _ i j hi hj ↦ by
     simp [p, mkStep, hi, hj]
   have hp_step_lt : ∀ (k : ℕ) (hk : k ≤ K) (i : Fin (levelBound Sbox.card k))
       (hi : i.val < (LW k).card), ((p ⟨k, by omega⟩).step i).val < (LW (k + 1)).card :=
@@ -718,18 +720,18 @@ private theorem exists_goodPrefix.{u, w} {P : Type u} [DecidableEq P]
       simp only [p, mkStep, hi, ↓reduceDIte, Fin.val_castLE]; exact (e (k + 1) _).isLt
   have hp_step_world : ∀ (k : ℕ) (hk : k ≤ K) (i : Fin (levelBound Sbox.card k))
       (hi : i.val < (LW k).card),
-      ((e (k + 1)).symm ⟨((p ⟨k, by omega⟩).step i).val, hp_step_lt k hk i hi⟩).1 =
-        g_M ((e k).symm ⟨i.val, hi⟩).1 := fun k hk i hi ↦ by
+      ((e (k + 1)).symm ⟨((p ⟨k, by omega⟩).step i).val, hp_step_lt k hk i hi⟩).val =
+        g_M ((e k).symm ⟨i.val, hi⟩).val := fun k hk i hi ↦ by
     have hval : (⟨((p ⟨k, by omega⟩).step i).val, hp_step_lt k hk i hi⟩ : Fin (LW (k + 1)).card) =
-        e (k + 1) ⟨g_M ((e k).symm ⟨i.val, hi⟩).1,
-          mem_levelWorlds_step R_M g_M V_M w_M Sbox ((e k).symm ⟨i.val, hi⟩).2⟩ := by
+        e (k + 1) ⟨g_M ((e k).symm ⟨i.val, hi⟩).val,
+          mem_levelWorlds_step R_M g_M V_M w_M Sbox ((e k).symm ⟨i.val, hi⟩).property⟩ := by
       ext; simp [p, mkStep, hi]
     rw [hval, Equiv.symm_apply_apply]
   have hEval : ∀ (ψ : DTLFormula P) (k : ℕ) (hk : k + ψ.circleDepth ≤ K)
       (hψS : ψ ∈ S₀) (hdtlO : ψ.isDtlO = true) (hvars : ψ.vars ⊆ φ.vars)
       (i : Fin (levelBound Sbox.card k)) (hi : i.val < (LW k).card),
       BoundedEval p ψ k hk i hdtlO hvars ↔
-        ψ.KripkeSatisfies R_M g_M V_M ((e k).symm ⟨i.val, hi⟩).1 := by
+        ψ.KripkeSatisfies R_M g_M V_M ((e k).symm ⟨i.val, hi⟩).val := by
     intro ψ
     induction ψ with
     | var q => intro k _ _ _ _ i hi; simp [BoundedEval, p, mkStep, hi]
@@ -752,7 +754,7 @@ private theorem exists_goodPrefix.{u, w} {P : Type u} [DecidableEq P]
       constructor
       · intro h; by_contra hnot
         obtain ⟨y, hy_mem, hvy, hnot_y⟩ := levelWorlds_witness_closed hpre g_M V_M w_M hSbox k
-          ((e k).symm ⟨i.val, hi⟩).2 hbox_mem hnot
+          ((e k).symm ⟨i.val, hi⟩).property hbox_mem hnot
         let j₀ : Fin (LW k).card := e k ⟨y, hy_mem⟩
         let j : Fin (levelBound Sbox.card k) := Fin.castLE (hcard k) j₀
         have hj : j.val < (LW k).card := j₀.isLt
@@ -789,14 +791,14 @@ private theorem exists_goodPrefix.{u, w} {P : Type u} [DecidableEq P]
     · apply Fin.ext
       have h0 : (zeroFin Sbox.card k).val < (LW k).card := hpos k
       have hstep_val : ((p ⟨k, by omega⟩).step (zeroFin Sbox.card k)).val =
-          (e (k + 1) ⟨g_M ((e k).symm ⟨0, hpos k⟩).1,
-            mem_levelWorlds_step R_M g_M V_M w_M Sbox ((e k).symm ⟨0, hpos k⟩).2⟩).val := by
+          (e (k + 1) ⟨g_M ((e k).symm ⟨0, hpos k⟩).val,
+            mem_levelWorlds_step R_M g_M V_M w_M Sbox ((e k).symm ⟨0, hpos k⟩).property⟩).val := by
         dsimp only [p, mkStep]; rw [dite_eq_left_of_eq_true (eq_true h0), Fin.val_castLE]; rfl
       rw [hstep_val]
-      have hiter : g_M ((e k).symm ⟨0, hpos k⟩).1 = g_M^[k + 1] w_M := by
+      have hiter : g_M ((e k).symm ⟨0, hpos k⟩).val = g_M^[k + 1] w_M := by
         rw [he_symm0 k, ← Function.iterate_succ_apply' g_M k w_M]
-      have hsub : (⟨g_M ((e k).symm ⟨0, hpos k⟩).1,
-          mem_levelWorlds_step R_M g_M V_M w_M Sbox ((e k).symm ⟨0, hpos k⟩).2⟩ :
+      have hsub : (⟨g_M ((e k).symm ⟨0, hpos k⟩).val,
+          mem_levelWorlds_step R_M g_M V_M w_M Sbox ((e k).symm ⟨0, hpos k⟩).property⟩ :
           {x : W_M // x ∈ LW (k + 1)}) = ⟨g_M^[k + 1] w_M, horb (k + 1)⟩ := Subtype.ext hiter
       rw [hsub, he_orb (k + 1)]; rfl
     · exact (hp_act (k + 1) (by omega) _).mpr
@@ -809,7 +811,7 @@ private theorem exists_goodPrefix.{u, w} {P : Type u} [DecidableEq P]
       exact hmono _ _ ((hp_rel k (by omega) u v hu' hv').mp huv)
   · intro k hk ψ hψ hdtlO hvars hdepth
     rw [hEval ψ k (by omega) hψ hdtlO hvars (zeroFin Sbox.card k) (hpos k)]
-    change ψ.KripkeSatisfies R_M g_M V_M ((e k).symm ⟨0, hpos k⟩).1 ↔ _
+    change ψ.KripkeSatisfies R_M g_M V_M ((e k).symm ⟨0, hpos k⟩).val ↔ _
     rw [he_symm0 k]
     exact hM_agree k (by omega) ψ hψ
 
@@ -845,14 +847,14 @@ private theorem dtl1_locallyFiniteKripkeSatisfiable_of_topSatisfiable.{u, w, v}
     fun k ↦ ((hgood (k + 1)).2.1 k le_rfl).2.2
   let W_inf : Type 0 := (k : ℕ) × {u : Fin (levelBound s k) // (seq k).act u = true}
   let R_inf : W_inf → W_inf → Prop := fun a b ↦
-    ∃ h : a.1 = b.1, (seq b.1).rel (h ▸ a.2.1) b.2.1 = true
+    ∃ h : a.1 = b.1, (seq b.1).rel (h ▸ a.2.val) b.2.val = true
   let g_inf : W_inf → W_inf := fun a ↦
-    ⟨a.1 + 1, ⟨(seq a.1).step a.2.1, hstep_act a.1 a.2.1 a.2.2⟩⟩
+    ⟨a.1 + 1, ⟨(seq a.1).step a.2.val, hstep_act a.1 a.2.val a.2.property⟩⟩
   let V_inf : P → Set W_inf := fun q ↦
-    {a | ∃ hq : q ∈ φ.vars, (seq a.1).val ⟨q, hq⟩ a.2.1 = true}
+    {a | ∃ hq : q ∈ φ.vars, (seq a.1).val ⟨q, hq⟩ a.2.val = true}
   let w₀_inf : W_inf := ⟨0, ⟨zeroFin s 0, hact0 0⟩⟩
   have hpre_inf : IsPreorder W_inf R_inf :=
-    { refl := fun a ↦ ⟨rfl, hrefl a.1 a.2.1 a.2.2⟩
+    { refl := fun a ↦ ⟨rfl, hrefl a.1 a.2.val a.2.property⟩
       trans := by
         rintro ⟨k₁, ⟨u₁, hu₁⟩⟩ ⟨k₂, ⟨u₂, hu₂⟩⟩ ⟨k₃, ⟨u₃, hu₃⟩⟩ ⟨h₁₂, r₁₂⟩ ⟨h₂₃, r₂₃⟩
         dsimp only at h₁₂ h₂₃ r₁₂ r₂₃; subst h₁₂; subst h₂₃

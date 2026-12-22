@@ -62,6 +62,9 @@ $\{-1, 0, 1, 2\}$).
   DOI: `10.1090/s0025-5718-02-01460-6`.
 - A. Dubickas and J. Jankauskas, *On Newman polynomials which divide no Littlewood polynomial*,
   Mathematics of Computation **78** (2009), DOI: `10.1090/s0025-5718-08-02138-8`.
+* Katie Anders, Madeline Locus Dawsey, Bruce Reznick, Simone Sisneros-Thiry, *Representations of
+  integers as quotients of sums of distinct powers of three*, arXiv:2308.07252 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

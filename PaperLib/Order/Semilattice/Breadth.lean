@@ -33,6 +33,10 @@ attaining Ditor's upper bound `(Order.succ)^[n] κ`.
   `Order.HasBreadthLE.exists_upperBound_of_card_lt_cof`: Ditor's cardinality bounds on proper ideals
   and join-semilattices, exact breadth at maximum cardinality, and `κ.ord.cof`-directedness at
   maximum cardinality.
+
+## References
+
+* Lorenzo Notaro, *Ladders and Squares*, arXiv:2505.00414 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -179,7 +183,7 @@ namespace Order
 
 private lemma sup'_attach_eq {α β : Type*} [SemilatticeSup β] {s : Finset α}
     (hs : s.Nonempty) (f : α → β) :
-    s.attach.sup' hs.attach (fun x ↦ f x.1) = s.sup' hs f :=
+    s.attach.sup' hs.attach (fun x ↦ f x.val) = s.sup' hs f :=
   eq_of_forall_ge_iff fun u ↦ by simp
 
 /-- Product subadditivity of join-semilattice breadth: if `P` has breadth at most `m` and `Q` has
@@ -225,18 +229,18 @@ theorem HasBreadthLE.prod {P Q : Type*} [SemilatticeSup P] [SemilatticeSup Q] {m
         fun a ha ↦ Finset.mem_image.mp (hY₁X ha)
       have hlift₂ : ∀ b ∈ Y₂, ∃ v ∈ X, v.2 = b :=
         fun b hb ↦ Finset.mem_image.mp (hY₂X hb)
-      let U₁ : Finset (P × Q) := Y₁.attach.image fun a ↦ (hlift₁ a.1 a.2).choose
-      let U₂ : Finset (P × Q) := Y₂.attach.image fun b ↦ (hlift₂ b.1 b.2).choose
+      let U₁ : Finset (P × Q) := Y₁.attach.image fun a ↦ (hlift₁ a.val a.property).choose
+      let U₂ : Finset (P × Q) := Y₂.attach.image fun b ↦ (hlift₂ b.val b.property).choose
       have hU₁ : U₁.Nonempty := hY₁.attach.image _
       have hU₂ : U₂.Nonempty := hY₂.attach.image _
       have hU₁X : U₁ ⊆ X := by
         intro u hu
         obtain ⟨a, _, rfl⟩ := Finset.mem_image.mp hu
-        exact (hlift₁ a.1 a.2).choose_spec.1
+        exact (hlift₁ a.val a.property).choose_spec.1
       have hU₂X : U₂ ⊆ X := by
         intro v hv
         obtain ⟨b, _, rfl⟩ := Finset.mem_image.mp hv
-        exact (hlift₂ b.1 b.2).choose_spec.1
+        exact (hlift₂ b.val b.property).choose_spec.1
       refine ⟨U₁ ∪ U₂, hU₁.mono Finset.subset_union_left, Finset.union_subset hU₁X hU₂X, ?_, ?_⟩
       · calc (U₁ ∪ U₂).card ≤ U₁.card + U₂.card := Finset.card_union_le U₁ U₂
           _ ≤ Y₁.attach.card + Y₂.attach.card :=
@@ -248,10 +252,10 @@ theorem HasBreadthLE.prod {P Q : Type*} [SemilatticeSup P] [SemilatticeSup Q] {m
         · have h1 : (U₁.sup' hU₁ id).1 = (X.sup' hX id).1 := by
             calc (U₁.sup' hU₁ id).1 = fstHom (U₁.sup' hU₁ id) := rfl
               _ = U₁.sup' hU₁ Prod.fst := map_finset_sup' fstHom hU₁ id
-              _ = Y₁.attach.sup' hY₁.attach (fun a ↦ ((hlift₁ a.1 a.2).choose).1) :=
+              _ = Y₁.attach.sup' hY₁.attach (fun a ↦ ((hlift₁ a.val a.property).choose).1) :=
                 Finset.sup'_image _ _
               _ = Y₁.attach.sup' hY₁.attach Subtype.val :=
-                Finset.sup'_congr hY₁.attach rfl fun a _ ↦ (hlift₁ a.1 a.2).choose_spec.2
+                Finset.sup'_congr hY₁.attach rfl fun a _ ↦ (hlift₁ a.val a.property).choose_spec.2
               _ = Y₁.sup' hY₁ id := sup'_attach_eq hY₁ id
               _ = (X.image Prod.fst).sup' (hX.image Prod.fst) id := hY₁sup
               _ = X.sup' hX Prod.fst := Finset.sup'_image _ _
@@ -263,10 +267,10 @@ theorem HasBreadthLE.prod {P Q : Type*} [SemilatticeSup P] [SemilatticeSup Q] {m
         · have h2 : (U₂.sup' hU₂ id).2 = (X.sup' hX id).2 := by
             calc (U₂.sup' hU₂ id).2 = sndHom (U₂.sup' hU₂ id) := rfl
               _ = U₂.sup' hU₂ Prod.snd := map_finset_sup' sndHom hU₂ id
-              _ = Y₂.attach.sup' hY₂.attach (fun b ↦ ((hlift₂ b.1 b.2).choose).2) :=
+              _ = Y₂.attach.sup' hY₂.attach (fun b ↦ ((hlift₂ b.val b.property).choose).2) :=
                 Finset.sup'_image _ _
               _ = Y₂.attach.sup' hY₂.attach Subtype.val :=
-                Finset.sup'_congr hY₂.attach rfl fun b _ ↦ (hlift₂ b.1 b.2).choose_spec.2
+                Finset.sup'_congr hY₂.attach rfl fun b _ ↦ (hlift₂ b.val b.property).choose_spec.2
               _ = Y₂.sup' hY₂ id := sup'_attach_eq hY₂ id
               _ = (X.image Prod.snd).sup' (hX.image Prod.snd) id := hY₂sup
               _ = X.sup' hX Prod.snd := Finset.sup'_image _ _
@@ -559,7 +563,7 @@ private lemma card_le_of_proper_ideal_lt {P : Type u} [SemilatticeSup P]
     exact (Cardinal.aleph0_pos.trans_le hμ).ne'
   let I : Order.Ideal P := Order.Ideal.span S hSne
   let ι := {F : Finset S // F.Nonempty}
-  have hI_sub : (I : Set P) ⊆ ⋃ F : ι, Set.Iic (F.1.sup' F.2 Subtype.val) := by
+  have hI_sub : (I : Set P) ⊆ ⋃ F : ι, Set.Iic (F.val.sup' F.property Subtype.val) := by
     intro x hx
     obtain ⟨F, hF, hxF⟩ := Order.Ideal.mem_span_iff_finset_subtype.mp hx
     exact Set.mem_iUnion.mpr ⟨⟨F, hF⟩, hxF⟩
@@ -569,11 +573,11 @@ private lemma card_le_of_proper_ideal_lt {P : Type u} [SemilatticeSup P]
       _ = #S := Cardinal.mk_finset_of_infinite S
       _ = μ := hScard
   have hI_le : #(I : Set P) ≤ μ := by
-    calc #(I : Set P) ≤ #(⋃ F : ι, Set.Iic (F.1.sup' F.2 Subtype.val)) :=
+    calc #(I : Set P) ≤ #(⋃ F : ι, Set.Iic (F.val.sup' F.property Subtype.val)) :=
           Cardinal.mk_le_mk_of_subset hI_sub
-      _ ≤ Cardinal.sum (fun F : ι ↦ #(Set.Iic (F.1.sup' F.2 Subtype.val))) :=
+      _ ≤ Cardinal.sum (fun F : ι ↦ #(Set.Iic (F.val.sup' F.property Subtype.val))) :=
           Cardinal.mk_iUnion_le_sum_mk
-      _ ≤ #ι * ⨆ F : ι, #(Set.Iic (F.1.sup' F.2 Subtype.val)) :=
+      _ ≤ #ι * ⨆ F : ι, #(Set.Iic (F.val.sup' F.property Subtype.val)) :=
           Cardinal.sum_le_mk_mul_iSup _
       _ ≤ μ * μ := mul_le_mul' hι_le (ciSup_le' fun F ↦ (hIic _).le.trans hκμ)
       _ = μ := Cardinal.mul_eq_self hμ
@@ -599,14 +603,14 @@ private lemma ditor_subsemilattice_breadth {P : Type u} [SemilatticeSup P] {n : 
   rw [hasBreadthLE_succ_iff]
   intro X hX
   classical
-  let w : S₀ → P := fun a ↦ a.2.choose
-  have hw_mem : ∀ a : S₀, w a ∈ I := fun a ↦ a.2.choose_spec.1
-  have hw_eq : ∀ a : S₀, w a ⊔ p₀ = (a : P) := fun a ↦ a.2.choose_spec.2.symm
+  let w : S₀ → P := fun a ↦ a.property.choose
+  have hw_mem : ∀ a : S₀, w a ∈ I := fun a ↦ a.property.choose_spec.1
+  have hw_eq : ∀ a : S₀, w a ⊔ p₀ = (a : P) := fun a ↦ a.property.choose_spec.2.symm
   let X' : Finset P := insert p₀ (X.image w)
   have hX' : X'.Nonempty := Finset.insert_nonempty _ _
-  have hX'_sup : X'.sup' hX' id = (X.sup' hX id : S₀).1 := by
+  have hX'_sup : X'.sup' hX' id = (X.sup' hX id : S₀).val := by
     rw [Finset.sup'_insert (hX.image w), Finset.sup'_image,
-      show (X.sup' hX id : S₀).1 = valHom (X.sup' hX id) from rfl,
+      show (X.sup' hX id : S₀).val = valHom (X.sup' hX id) from rfl,
       map_finset_sup' valHom hX id]
     refine eq_of_forall_ge_iff fun z ↦ ?_
     simp only [sup_le_iff, Finset.sup'_le_iff, Function.comp_apply, id_eq]
@@ -635,7 +639,7 @@ private lemma ditor_subsemilattice_breadth {P : Type u} [SemilatticeSup P] {n : 
   rcases Z'.eq_empty_or_nonempty with hZ'empty | hZ'
   · have hY'_eq : Y' = {p₀} := by
       rw [← Finset.insert_erase hp₀_mem]; exact congrArg (insert p₀) hZ'empty
-    have hsup_p₀ : (X.sup' hX id : S₀).1 = p₀ := by rw [← hX'_sup, ← hY'sup]; simp [hY'_eq]
+    have hsup_p₀ : (X.sup' hX id : S₀).val = p₀ := by rw [← hX'_sup, ← hY'sup]; simp [hY'_eq]
     let a₀ : S₀ := hX.choose
     have ha₀ : a₀ ∈ X := hX.choose_spec
     have ha₀_eq : a₀ = X.sup' hX id := Subtype.ext (le_antisymm
@@ -643,18 +647,18 @@ private lemma ditor_subsemilattice_breadth {P : Type u} [SemilatticeSup P] {n : 
     exact ⟨{a₀}, Finset.singleton_nonempty a₀, Finset.singleton_subset_iff.mpr ha₀,
       by simp, by rw [Finset.sup'_singleton, id_eq, ha₀_eq]⟩
   · have hlift : ∀ z ∈ Z', ∃ a ∈ X, w a = z := fun z hz ↦ Finset.mem_image.mp (hZ'_sub hz)
-    let Y : Finset S₀ := Z'.attach.image fun z ↦ (hlift z.1 z.2).choose
+    let Y : Finset S₀ := Z'.attach.image fun z ↦ (hlift z.val z.property).choose
     refine ⟨Y, hZ'.attach.image _, fun a ha ↦ ?_,
       Finset.card_image_le.trans (Finset.card_attach.trans_le hZ'card), Subtype.ext ?_⟩
-    · obtain ⟨z, _, rfl⟩ := Finset.mem_image.mp ha; exact (hlift z.1 z.2).choose_spec.1
-    · calc (Y.sup' (hZ'.attach.image _) id : S₀).1
+    · obtain ⟨z, _, rfl⟩ := Finset.mem_image.mp ha; exact (hlift z.val z.property).choose_spec.1
+    · calc (Y.sup' (hZ'.attach.image _) id : S₀).val
           = valHom (Y.sup' (hZ'.attach.image _) id) := rfl
         _ = Y.sup' (hZ'.attach.image _) Subtype.val := map_finset_sup' valHom _ id
-        _ = Z'.attach.sup' hZ'.attach (fun z ↦ ((hlift z.1 z.2).choose : P)) :=
+        _ = Z'.attach.sup' hZ'.attach (fun z ↦ ((hlift z.val z.property).choose : P)) :=
             Finset.sup'_image _ _
-        _ = Z'.attach.sup' hZ'.attach (fun z ↦ z.1 ⊔ p₀) :=
+        _ = Z'.attach.sup' hZ'.attach (fun z ↦ z.val ⊔ p₀) :=
             Finset.sup'_congr hZ'.attach rfl fun z _ ↦ by
-              rw [← hw_eq, (hlift z.1 z.2).choose_spec.2]
+              rw [← hw_eq, (hlift z.val z.property).choose_spec.2]
         _ = Z'.sup' hZ' (fun z ↦ z ⊔ p₀) := sup'_attach_eq hZ' (fun z ↦ z ⊔ p₀)
         _ = p₀ ⊔ Z'.sup' hZ' id := by
             refine eq_of_forall_ge_iff fun u ↦ ?_
@@ -663,7 +667,7 @@ private lemma ditor_subsemilattice_breadth {P : Type u} [SemilatticeSup P] {n : 
               fun ⟨hp₀u, hzu⟩ z hz ↦ ⟨hzu z hz, hp₀u⟩⟩
         _ = (insert p₀ Z').sup' (Finset.insert_nonempty _ _) id := (Finset.sup'_insert hZ' id).symm
         _ = Y'.sup' hY' id := by congr 1; exact Finset.insert_erase hp₀_mem
-        _ = (X.sup' hX id : S₀).1 := hY'sup.trans hX'_sup
+        _ = (X.sup' hX id : S₀).val := hY'sup.trans hX'_sup
 
 private theorem ditor_aux {κ : Cardinal.{u}} (hκ : ℵ₀ ≤ κ) :
     ∀ (n : ℕ) {P : Type u} [SemilatticeSup P],
@@ -700,10 +704,10 @@ private theorem ditor_aux {κ : Cardinal.{u}} (hκ : ℵ₀ ≤ κ) :
           ⟨x₁ ⊔ x₂, I.sup_mem hx₁ hx₂, by rw [hq₁, hq₂]; ac_rfl⟩
       have hS₀_Iic : ∀ s : S₀, #(Set.Iic s) < κ := by
         intro s
-        let emb : Set.Iic s → Set.Iic (s : P) := fun a ↦ ⟨a.1.1, a.2⟩
+        let emb : Set.Iic s → Set.Iic (s : P) := fun a ↦ ⟨a.val.val, a.property⟩
         have hinj : Function.Injective emb :=
           fun a₁ a₂ h ↦ Subtype.ext (Subtype.ext (Subtype.mk.inj h))
-        exact (Cardinal.mk_le_of_injective hinj).trans_lt (hIic s.1)
+        exact (Cardinal.mk_le_of_injective hinj).trans_lt (hIic s.val)
       have hS₀_card : #S₀ ≤ μ :=
         (@ih S₀ instSupS₀ (ditor_subsemilattice_breadth hb hp₀) hS₀_Iic).2
       have hI_sub : (I : Set P) ⊆ ⋃ s : S₀, Set.Iic (s : P) := fun x hx ↦
@@ -715,7 +719,7 @@ private theorem ditor_aux {κ : Cardinal.{u}} (hκ : ℵ₀ ≤ κ) :
               Cardinal.mk_iUnion_le_sum_mk
           _ ≤ #S₀ * ⨆ s : S₀, #(Set.Iic (s : P)) :=
               Cardinal.sum_le_mk_mul_iSup _
-          _ ≤ μ * μ := mul_le_mul' hS₀_card (ciSup_le' fun s ↦ (hIic s.1).le.trans hκμ)
+          _ ≤ μ * μ := mul_le_mul' hS₀_card (ciSup_le' fun s ↦ (hIic s.val).le.trans hκμ)
           _ = μ := Cardinal.mul_eq_self hμ
       exact hI_le.trans_lt (Order.lt_succ μ)
     exact ⟨hproper, card_le_of_proper_ideal_lt hκ (hκμ.trans (Order.le_succ μ)) hIic hproper⟩
@@ -784,7 +788,7 @@ private lemma span_quotient_not_hasBreadthLE {P : Type u} [SemilatticeSup P]
   have hFinsetA : #(Finset A) < κ.ord.cof := by
     by_cases hfin : Finite A
     · have : Fintype A := Fintype.ofFinite A
-      exact (Cardinal.lt_aleph0_of_finite (Finset A)).trans_le hcof_inf
+      exact (mk_lt_aleph0 (Finset A)).trans_le hcof_inf
     · have : Infinite A := not_finite_iff_infinite.mp hfin
       rwa [Cardinal.mk_finset_of_infinite A]
   have hpre_lt : ∀ p : P, #(π ⁻¹' Set.Iic (π p)) < κ := by
@@ -927,7 +931,7 @@ theorem HasBreadthLE.exists_upperBound_of_card_lt_cof {P : Type u} [SemilatticeS
     · simp only [Function.iterate_zero_apply] at hcard
       have htot : Std.Total (α := P) (· ≤ ·) := hasBreadthLE_one_iff_isTotal.mp hb
       let U : Set P := ⋃ a : A, Set.Iic (a : P)
-      have hU_lt : #U < κ := card_iUnion_lt_of_lt_cof hκ hA fun a ↦ hIic a.1
+      have hU_lt : #U < κ := card_iUnion_lt_of_lt_cof hκ hA fun a ↦ hIic a.val
       have hU_ne : U ≠ Set.univ := by
         intro huniv; rw [huniv, Cardinal.mk_univ, hcard] at hU_lt; exact lt_irrefl κ hU_lt
       obtain ⟨u, hu⟩ : ∃ u : P, u ∉ U := by

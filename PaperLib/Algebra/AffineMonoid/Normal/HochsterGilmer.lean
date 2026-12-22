@@ -154,9 +154,9 @@ theorem isLocalization_grothendieckAddGroup :
   · intro p
     obtain ⟨⟨aS, sS⟩, haS⟩ :=
       @IsLocalization.surj _ _ _ _ _ algS hlocS ((mapDomainRingEquiv R eG).symm p)
-    obtain ⟨u, hu⟩ := sS.2
+    obtain ⟨u, hu⟩ := sS.property
     let m : Multiplicative M := Multiplicative.ofAdd (eM.symm u.toAdd)
-    have hm_img : mapDomainRingEquiv R eM (of R M m) = sS.1 := by rw [← hu]; simp [m, of_apply]
+    have hm_img : mapDomainRingEquiv R eM (of R M m) = sS.val := by rw [← hu]; simp [m, of_apply]
     refine ⟨⟨(mapDomainRingEquiv R eM).symm aS, ⟨of R M m, ⟨m, rfl⟩⟩⟩, ?_⟩
     have hmap := congrArg (mapDomainRingEquiv R eG) haS
     rw [map_mul, RingEquiv.apply_symm_apply] at hmap
@@ -166,9 +166,9 @@ theorem isLocalization_grothendieckAddGroup :
     rw [hcomp, hcomp] at hab
     obtain ⟨cS, hcS⟩ := @IsLocalization.exists_of_eq _ _ (MonoidHom.mrange (of R S)) _ _
       algS hlocS _ _ ((mapDomainRingEquiv R eG).injective hab)
-    obtain ⟨u, hu⟩ := cS.2
+    obtain ⟨u, hu⟩ := cS.property
     let m : Multiplicative M := Multiplicative.ofAdd (eM.symm u.toAdd)
-    have hm_img : mapDomainRingEquiv R eM (of R M m) = cS.1 := by rw [← hu]; simp [m, of_apply]
+    have hm_img : mapDomainRingEquiv R eM (of R M m) = cS.val := by rw [← hu]; simp [m, of_apply]
     refine ⟨⟨of R M m, ⟨m, rfl⟩⟩, (mapDomainRingEquiv R eM).injective ?_⟩
     simpa only [map_mul, hm_img] using hcS
 

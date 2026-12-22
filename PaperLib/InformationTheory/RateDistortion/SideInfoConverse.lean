@@ -29,6 +29,12 @@ information unknown to both encoder and decoder.
   `InformationTheory.sideInfoRD_le_of_rate_le_add_tendsto`,
   `InformationTheory.sideInfoRD_le_of_eventually_rate_le`,
   `InformationTheory.sideInfoRD_le_of_limsup_le`.
+
+## References
+
+* Jiakun Liu, H. Vincent Poor, Iickho Song, Wenyi Zhang, *A Rate-Distortion Analysis for
+  Composite Sources Under Subsource-Dependent Fidelity Criteria*, arXiv:2405.11818 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -478,14 +484,14 @@ theorem sideInfoJointPMF_coordChannel [Finite S] [Finite X] [Finite Xhat]
     congr 1
     rw [← Finset.prod_coe_sort (Finset.univ.erase i)]
     let esub : ↥(Finset.univ.erase i) ≃ {k : Fin n // k ≠ i} :=
-      { toFun := fun k ↦ ⟨k.1, (Finset.mem_erase.mp k.2).1⟩
-        invFun := fun k ↦ ⟨k.1, Finset.mem_erase.mpr ⟨k.2, Finset.mem_univ _⟩⟩
+      { toFun := fun k ↦ ⟨k.val, (Finset.mem_erase.mp k.property).1⟩
+        invFun := fun k ↦ ⟨k.val, Finset.mem_erase.mpr ⟨k.property, Finset.mem_univ _⟩⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     rw [← esub.symm.prod_comp]
     refine Finset.prod_congr rfl fun k _ ↦ ?_
-    have hk : eqvSX (sx, r) k.1 = r k := by simp [eqvSX, k.2]
-    change pSX (eqvSX (sx, r) k.1) = pSX (r k)
+    have hk : eqvSX (sx, r) k.val = r k := by simp [eqvSX, k.property]
+    change pSX (eqvSX (sx, r) k.val) = pSX (r k)
     rw [hk]
   have hrow : ∀ (s' : S) (x' : X),
       (∑' r : {k : Fin n // k ≠ i} → S × X,

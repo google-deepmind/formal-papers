@@ -46,6 +46,8 @@ This module proves three structural theorems on the polygonal surface model
 - B. Grünbaum, *Arrangements and Spreads*, CBMS Reg. Conf. Ser. Math. 10, AMS, 1972.
 - I. N. Shnurnikov, *A $t_k$ inequality for arrangements of pseudolines*, Discrete Comput. Geom. 55
   (2016), 284–296, Section 2.
+* Lamar Chidiac, Winfried Hochstättler, *Independent Hyperplanes in Oriented Paving Matroids*,
+  arXiv:2101.12290 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -457,7 +459,7 @@ private noncomputable def oppCornerAux {n : ℕ} (W : WiringDiagram n)
 /-- Opposite corner across the shared geometric edge of `c` in `wiringSurfaceModel W`. -/
 noncomputable def oppCorner {n : ℕ} (W : WiringDiagram n)
     (c : (wiringSurfaceModel W).Corner) : (wiringSurfaceModel W).Corner :=
-  (oppCornerAux W c).1
+  (oppCornerAux W c).val
 
 /-- Applying `oppCorner W` twice recovers the original corner. -/
 @[simp]
@@ -467,8 +469,8 @@ theorem oppCorner_oppCorner {n : ℕ} (W : WiringDiagram n)
   let S := wiringSurfaceModel W
   let c₁ := oppCorner W c
   let c₂ := oppCorner W c₁
-  have hspec₁ := (oppCornerAux W c).2
-  have hspec₂ := (oppCornerAux W c₁).2
+  have hspec₁ := (oppCornerAux W c).property
+  have hspec₂ := (oppCornerAux W c₁).property
   rcases hg : (S.outgoing c).1 with i | ⟨t, i, hi⟩ | k
   · have hnot : ∀ k', (S.outgoing c).1 ≠ .infSeg k' := fun k' h ↦ by rw [hg] at h; cases h
     have hnot₁ : ∀ k', (S.outgoing c₁).1 ≠ .infSeg k' := fun k' h ↦
@@ -520,14 +522,14 @@ theorem oppCorner_oppCorner {n : ℕ} (W : WiringDiagram n)
 theorem oppCorner_face_ne {n : ℕ} (W : WiringDiagram n)
     (c : (wiringSurfaceModel W).Corner) :
     (oppCorner W c).1 ≠ c.1 :=
-  (oppCornerAux W c).2.2.1
+  (oppCornerAux W c).property.2.1
 
 /-- `oppCorner W c` preserves the underlying geometric edge of the outgoing dart. -/
 theorem oppCorner_geomEdge {n : ℕ} (W : WiringDiagram n)
     (c : (wiringSurfaceModel W).Corner) :
     ((wiringSurfaceModel W).outgoing (oppCorner W c)).1 =
       ((wiringSurfaceModel W).outgoing c).1 :=
-  (oppCornerAux W c).2.1
+  (oppCornerAux W c).property.1
 
 /-- `oppCorner W c` preserves the unordered endpoint pair `{src (outgoing c), tgt (outgoing c)}`.
 -/
@@ -538,7 +540,7 @@ theorem oppCorner_endpoints_eq {n : ℕ} (W : WiringDiagram n)
         Set W.VertexIndex) =
       {(wiringSurfaceModel W).graph.src ((wiringSurfaceModel W).outgoing c),
         (wiringSurfaceModel W).graph.tgt ((wiringSurfaceModel W).outgoing c)} := by
-  rcases (oppCornerAux W c).2.2.2.1 with heq | hrev
+  rcases (oppCornerAux W c).property.2.2.1 with heq | hrev
   · rw [show (wiringSurfaceModel W).outgoing (oppCorner W c) =
       (wiringSurfaceModel W).outgoing c from heq]
   · have h1 : ((wiringSurfaceModel W).graph.src

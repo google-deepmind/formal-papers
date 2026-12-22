@@ -29,6 +29,12 @@ closed-graph weighted shifts with exact iterate formulas, and diagonal rescaling
   `SequenceSpace.uniBackwardShiftCLM`, `SequenceSpace.uniForwardShiftCLM`, and `*_pow_e`.
 * `SequenceSpace.shiftWeightCocycle`, `SequenceSpace.DiagRescale`, `SequenceSpace.diagRescaleEquiv`,
   `SequenceSpace.diagRescaleEquiv_comp_unweighted_eq_weighted`.
+
+## References
+
+* Nilson C. Bernardes Jr., Félix Martínez-Giménez, Francisco Rodenas, *On Notions of Expansivity
+  for Operators on Locally Convex Spaces*, arXiv:2509.12410 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -325,19 +331,19 @@ theorem HasBilateralBasisInt.exists_bound_Icc_partialSum {𝕜 E : Type*} [RCLik
       · have htri : q r (f t) ≤ q r (f t + S_ex) + q r S_ex := by
           simpa only [add_sub_cancel_right] using map_sub_le_add (q r) (f t + S_ex) S_ex
         have hbt := hbig t (by omega); exact (htri.trans (by linarith)).trans (le_max_right _ _)
-    have hrow (a : Fin (M₀ + 1)) : ∃ Ca : ℝ, ∀ b : ℕ, q r (P (a.1, b) x) ≤ Ca :=
-      hslice (fun b ↦ P (a.1, b) x) N₀ (∑ j ∈ Finset.Ico (-(M₀ : ℤ)) (-(a.1 : ℤ)),
+    have hrow (a : Fin (M₀ + 1)) : ∃ Ca : ℝ, ∀ b : ℕ, q r (P (a.val, b) x) ≤ Ca :=
+      hslice (fun b ↦ P (a.val, b) x) N₀ (∑ j ∈ Finset.Ico (-(M₀ : ℤ)) (-(a.val : ℤ)),
           seqCoord 𝕜 ℤ j x • HasBilateralBasisInt.e (𝕜 := 𝕜) (E := E) j) fun b hb ↦ by
-        have hsplit : P (a.1, b) x + ∑ j ∈ Finset.Ico (-(M₀ : ℤ)) (-(a.1 : ℤ)),
+        have hsplit : P (a.val, b) x + ∑ j ∈ Finset.Ico (-(M₀ : ℤ)) (-(a.val : ℤ)),
             seqCoord 𝕜 ℤ j x • HasBilateralBasisInt.e (𝕜 := 𝕜) (E := E) j = P (M₀, b) x := by
           rw [add_comm, hP, hP, ← Finset.sum_union (Finset.disjoint_left.mpr fun j h1 h2 ↦ by
             simp only [Finset.mem_Ico, Finset.mem_Icc] at h1 h2; omega)]
           congr 1; ext j; simp only [Finset.mem_Icc, Finset.mem_union, Finset.mem_Ico]; omega
         rw [hsplit]; exact hMN (hM₀ M₀ le_rfl) (hN₀ b (by omega))
-    have hcol (b : Fin (N₀ + 1)) : ∃ Cb : ℝ, ∀ a : ℕ, q r (P (a, b.1) x) ≤ Cb :=
-      hslice (fun a ↦ P (a, b.1) x) M₀ (∑ j ∈ Finset.Ioc (b.1 : ℤ) (N₀ : ℤ),
+    have hcol (b : Fin (N₀ + 1)) : ∃ Cb : ℝ, ∀ a : ℕ, q r (P (a, b.val) x) ≤ Cb :=
+      hslice (fun a ↦ P (a, b.val) x) M₀ (∑ j ∈ Finset.Ioc (b.val : ℤ) (N₀ : ℤ),
           seqCoord 𝕜 ℤ j x • HasBilateralBasisInt.e (𝕜 := 𝕜) (E := E) j) fun a ha ↦ by
-        have hsplit : P (a, b.1) x + ∑ j ∈ Finset.Ioc (b.1 : ℤ) (N₀ : ℤ),
+        have hsplit : P (a, b.val) x + ∑ j ∈ Finset.Ioc (b.val : ℤ) (N₀ : ℤ),
             seqCoord 𝕜 ℤ j x • HasBilateralBasisInt.e (𝕜 := 𝕜) (E := E) j = P (a, N₀) x := by
           rw [hP, hP, ← Finset.sum_union (Finset.disjoint_left.mpr fun j h1 h2 ↦ by
             simp only [Finset.mem_Icc, Finset.mem_Ioc] at h1 h2; omega)]
@@ -505,13 +511,13 @@ noncomputable def biForwardShiftCLM (w : ℤ → 𝕜) (hmem : IsBiForwardInv �
 of `B_w` and its formal inverse `(B_w⁻¹ x)_j = (w j)⁻¹ * x (j - 1)`. -/
 noncomputable def biBackwardShiftCLE (w : ℤ → 𝕜) (hw : ∀ j : ℤ, w j ≠ 0)
     (hmem : IsBiBackwardInv 𝕜 E w) (hinv : IsBiBackwardSymmInv 𝕜 E w) : E ≃L[𝕜] E :=
-  ContinuousLinearEquiv.equivOfInverse (biBackwardShiftCLM w hmem)
+  ContinuousLinearEquiv.ofContinuousLinearMap (biBackwardShiftCLM w hmem)
     (biForwardShiftCLM (fun m ↦ (w (m + 1))⁻¹) fun x ↦ ⟨(hinv x).choose, fun j ↦ by
       simpa only [sub_add_cancel] using (hinv x).choose_spec j⟩)
-    (fun x ↦ IsFrechetSequenceSpace.ext (𝕜 := 𝕜) (J := ℤ) fun j ↦ by
-      simp [sub_add_cancel, inv_mul_cancel_left₀ (hw j)])
-    (fun x ↦ IsFrechetSequenceSpace.ext (𝕜 := 𝕜) (J := ℤ) fun j ↦ by
+    (ContinuousLinearMap.ext fun x ↦ IsFrechetSequenceSpace.ext (𝕜 := 𝕜) (J := ℤ) fun j ↦ by
       simp [add_sub_cancel_right, mul_inv_cancel_left₀ (hw (j + 1))])
+    (ContinuousLinearMap.ext fun x ↦ IsFrechetSequenceSpace.ext (𝕜 := 𝕜) (J := ℤ) fun j ↦ by
+      simp [sub_add_cancel, inv_mul_cancel_left₀ (hw j)])
 
 @[simp, grind =] theorem coord_biBackwardShiftCLE (w : ℤ → 𝕜) (hw : ∀ j : ℤ, w j ≠ 0)
     (hmem : IsBiBackwardInv 𝕜 E w) (hinv : IsBiBackwardSymmInv 𝕜 E w) (x : E) (j : ℤ) :
@@ -533,13 +539,13 @@ noncomputable def biBackwardShiftCLE (w : ℤ → 𝕜) (hw : ∀ j : ℤ, w j �
 `F_w` and its formal inverse `(F_w⁻¹ x)_j = (w j)⁻¹ * x (j + 1)`. -/
 noncomputable def biForwardShiftCLE (w : ℤ → 𝕜) (hw : ∀ j : ℤ, w j ≠ 0)
     (hmem : IsBiForwardInv 𝕜 E w) (hinv : IsBiForwardSymmInv 𝕜 E w) : E ≃L[𝕜] E :=
-  ContinuousLinearEquiv.equivOfInverse (biForwardShiftCLM w hmem)
+  ContinuousLinearEquiv.ofContinuousLinearMap (biForwardShiftCLM w hmem)
     (biBackwardShiftCLM (fun m ↦ (w (m - 1))⁻¹) fun x ↦ ⟨(hinv x).choose, fun j ↦ by
       simpa only [add_sub_cancel_right] using (hinv x).choose_spec j⟩)
-    (fun x ↦ IsFrechetSequenceSpace.ext (𝕜 := 𝕜) (J := ℤ) fun j ↦ by
-      simp [add_sub_cancel_right, inv_mul_cancel_left₀ (hw j)])
-    (fun x ↦ IsFrechetSequenceSpace.ext (𝕜 := 𝕜) (J := ℤ) fun j ↦ by
+    (ContinuousLinearMap.ext fun x ↦ IsFrechetSequenceSpace.ext (𝕜 := 𝕜) (J := ℤ) fun j ↦ by
       simp [sub_add_cancel, mul_inv_cancel_left₀ (hw (j - 1))])
+    (ContinuousLinearMap.ext fun x ↦ IsFrechetSequenceSpace.ext (𝕜 := 𝕜) (J := ℤ) fun j ↦ by
+      simp [add_sub_cancel_right, inv_mul_cancel_left₀ (hw j)])
 
 @[simp, grind =] theorem coord_biForwardShiftCLE (w : ℤ → 𝕜) (hw : ∀ j : ℤ, w j ≠ 0)
     (hmem : IsBiForwardInv 𝕜 E w) (hinv : IsBiForwardSymmInv 𝕜 E w) (x : E) (j : ℤ) :

@@ -41,6 +41,11 @@ Bohnenblust–Hille bounds on the Boolean hypercube $(\iota \to \mathrm{Bool}) \
 - `BooleanFunction.sum_powersetCard_rpow_fourierCoeff_le_mixed`,
   `BooleanFunction.sum_powersetCard_rpow_fourierCoeff_le_hypercontractive`: mixed-norm and
   hypercontractive level-$m$ discrete Bohnenblust–Hille bounds.
+
+## References
+
+* Alexandros Eskenazis, Paata Ivanisvili, *Learning low-degree functions from a logarithmic
+  number of random queries*, arXiv:2109.10162 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -644,11 +649,11 @@ private lemma card_injective_image_eq {k n : ℕ} {S : Finset (Fin n)} (hS : S.c
         (Equiv.ofBijective iS ((Fintype.bijective_iff_injective_and_card iS).mpr
           ⟨fun _ _ hab ↦ hm.1 (congrArg Subtype.val hab), by simp [Fintype.card_coe, hS]⟩)).trans eS
       invFun := fun π ↦
-        let i : Fin k → Fin n := fun r ↦ (eS.symm (π r)).1
+        let i : Fin k → Fin n := fun r ↦ (eS.symm (π r)).val
         ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
           fun _ _ hab ↦ π.injective (eS.symm.injective (Subtype.ext hab)),
           by ext j; simp only [Finset.mem_image, Finset.mem_univ, true_and, i]
-             exact ⟨fun ⟨r, hr⟩ ↦ hr ▸ (eS.symm (π r)).2,
+             exact ⟨fun ⟨r, hr⟩ ↦ hr ▸ (eS.symm (π r)).property,
                fun hj ↦ ⟨π.symm (eS ⟨j, hj⟩), by simp⟩⟩⟩⟩
       left_inv := fun _ ↦ by ext r; simp [eS]
       right_inv := fun _ ↦ by ext r; simp [eS] }

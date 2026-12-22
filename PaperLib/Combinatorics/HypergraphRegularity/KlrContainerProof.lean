@@ -5,7 +5,7 @@ public import PaperLib.Combinatorics.HypergraphRegularity.RandomRamseyRado
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Combinatorics.SimpleGraph.Regularity.Uniform
 
-import PaperLib.Combinatorics.HypergraphRegularity.KlrContainers
+import PaperLib.Combinatorics.HypergraphRegularity.ContainerTransference
 import PaperLib.Combinatorics.HypergraphRegularity.KlrCounting
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Tactic.Positivity
@@ -19,8 +19,7 @@ probabilistic KŁR theorem `SimpleGraph.probabilistic_klr`, under standard Lean 
 1. **Forest case**: delegated to `SimpleGraph.probabilistic_klr_forest` (`KlrCounting.lean`).
 2. **2-core case**: combines the `1 < m_2(F)` lower bound and one-sided dense counting
    contrapositive (`KlrCounting.lean`) with the canonical copy-hypergraph codegree bound, the (under
-   standard Lean axioms) disjoint-increment container theorem (`KlrContainers.lean`), a
-   fingerprint-conditioned
+   standard Lean axioms) hypergraph container theorem (`Container.lean`), a fingerprint-conditioned
    Chernoff upper-tail bound, and a union bound over all `≤ m ^ (m * n)` equitable partitions.
 -/
 
@@ -186,18 +185,18 @@ private def activeVerts {m : ℕ} (F : SimpleGraph (Fin m)) [DecidableRel F.Adj]
 private def copyEdgeSet {m n : ℕ} (F : SimpleGraph (Fin m)) [DecidableRel F.Adj]
     (f : ↥(activeVerts F) → Fin (m * n)) : Finset (Sym2 (Fin (m * n))) :=
   (((activeVerts F).attach ×ˢ (activeVerts F).attach).filter
-    fun p ↦ F.Adj p.1.1 p.2.1).image fun p ↦ s(f p.1, f p.2)
+    fun p ↦ F.Adj p.1.val p.2.val).image fun p ↦ s(f p.1, f p.2)
 
 private lemma mem_copyEdgeSet {m n : ℕ} (F : SimpleGraph (Fin m)) [DecidableRel F.Adj]
     (f : ↥(activeVerts F) → Fin (m * n)) {e : Sym2 (Fin (m * n))} :
     e ∈ copyEdgeSet F f ↔
-      ∃ i j : ↥(activeVerts F), F.Adj i.1 j.1 ∧ s(f i, f j) = e := by
+      ∃ i j : ↥(activeVerts F), F.Adj i.val j.val ∧ s(f i, f j) = e := by
   simp only [copyEdgeSet, mem_image, mem_filter, mem_product, mem_attach, true_and, Prod.exists]
 
 private lemma copyEdgeSet_subset_partEdgeGround {m n : ℕ} (hm : 3 ≤ m)
     (F : SimpleGraph (Fin m)) [DecidableRel F.Adj] {V : Fin m → Finset (Fin (m * n))}
     (hdisj : Pairwise fun i j ↦ Disjoint (V i) (V j)) (hcard : ∀ i, #(V i) = n)
-    {f : ↥(activeVerts F) → Fin (m * n)} (hf : ∀ i, f i ∈ V i.1) :
+    {f : ↥(activeVerts F) → Fin (m * n)} (hf : ∀ i, f i ∈ V i.val) :
     copyEdgeSet F f ⊆ partEdgeGround hm F V := by
   intro e he
   rcases (mem_copyEdgeSet F f).mp he with ⟨i, j, hij, rfl⟩
@@ -207,7 +206,7 @@ private lemma copyEdgeSet_subset_partEdgeGround {m n : ℕ} (hm : 3 ≤ m)
 private lemma map_partBlock_injOn_copyEdgeSet {m n : ℕ} (hm : 3 ≤ m)
     (F : SimpleGraph (Fin m)) [DecidableRel F.Adj] {V : Fin m → Finset (Fin (m * n))}
     (hdisj : Pairwise fun i j ↦ Disjoint (V i) (V j)) (hcard : ∀ i, #(V i) = n)
-    {f : ↥(activeVerts F) → Fin (m * n)} (hf : ∀ i, f i ∈ V i.1) :
+    {f : ↥(activeVerts F) → Fin (m * n)} (hf : ∀ i, f i ∈ V i.val) :
     Set.InjOn (fun e : Sym2 (Fin (m * n)) ↦ e.map (partBlock hm V)) (copyEdgeSet F f : Set _) := by
   intro e₁ he₁ e₂ he₂ hEq
   rcases (mem_copyEdgeSet F f).mp he₁ with ⟨i₁, j₁, _, rfl⟩
@@ -229,7 +228,7 @@ private lemma map_partBlock_injOn_copyEdgeSet {m n : ℕ} (hm : 3 ≤ m)
 private lemma card_copyEdgeSet {m n : ℕ} (hm : 3 ≤ m)
     (F : SimpleGraph (Fin m)) [DecidableRel F.Adj] {V : Fin m → Finset (Fin (m * n))}
     (hdisj : Pairwise fun i j ↦ Disjoint (V i) (V j)) (hcard : ∀ i, #(V i) = n)
-    {f : ↥(activeVerts F) → Fin (m * n)} (hf : ∀ i, f i ∈ V i.1) :
+    {f : ↥(activeVerts F) → Fin (m * n)} (hf : ∀ i, f i ∈ V i.val) :
     #(copyEdgeSet F f) = #F.edgeFinset := by
   refine card_bij (fun e _ ↦ e.map (partBlock hm V)) ?_ ?_ ?_
   · intro e he
@@ -250,15 +249,15 @@ private noncomputable def copyEdgeSub {m n : ℕ} (hm : 3 ≤ m)
     (F : SimpleGraph (Fin m)) [DecidableRel F.Adj]
     (V : Fin m → Finset (Fin (m * n))) (f : ↥(activeVerts F) → Fin (m * n)) :
     Finset ↥(partEdgeGround hm F V) :=
-  (partEdgeGround hm F V).attach.filter fun e ↦ e.1 ∈ copyEdgeSet F f
+  (partEdgeGround hm F V).attach.filter fun e ↦ e.val ∈ copyEdgeSet F f
 
 private lemma card_copyEdgeSub {m n : ℕ} (hm : 3 ≤ m)
     (F : SimpleGraph (Fin m)) [DecidableRel F.Adj] {V : Fin m → Finset (Fin (m * n))}
     (hdisj : Pairwise fun i j ↦ Disjoint (V i) (V j)) (hcard : ∀ i, #(V i) = n)
-    {f : ↥(activeVerts F) → Fin (m * n)} (hf : ∀ i, f i ∈ V i.1) :
+    {f : ↥(activeVerts F) → Fin (m * n)} (hf : ∀ i, f i ∈ V i.val) :
     #(copyEdgeSub hm F V f) = #F.edgeFinset := by
   rw [← card_copyEdgeSet hm F hdisj hcard hf]
-  refine card_bij (fun e _ ↦ e.1) (fun _ he ↦ (mem_filter.mp he).2)
+  refine card_bij (fun e _ ↦ e.val) (fun _ he ↦ (mem_filter.mp he).2)
     (fun _ _ _ _ h ↦ Subtype.ext h) fun e he ↦ ?_
   exact ⟨⟨e, copyEdgeSet_subset_partEdgeGround hm F hdisj hcard hf he⟩,
     mem_filter.mpr ⟨mem_attach _ _, he⟩, rfl⟩
@@ -267,13 +266,13 @@ private lemma copyEdgeSub_injOn {m n : ℕ} (hm : 3 ≤ m)
     (F : SimpleGraph (Fin m)) [DecidableRel F.Adj] {V : Fin m → Finset (Fin (m * n))}
     (hdisj : Pairwise fun i j ↦ Disjoint (V i) (V j)) (hcard : ∀ i, #(V i) = n) :
     Set.InjOn (copyEdgeSub hm F V)
-      ((Fintype.piFinset fun i : ↥(activeVerts F) ↦ V i.1) : Set _) := by
+      ((Fintype.piFinset fun i : ↥(activeVerts F) ↦ V i.val) : Set _) := by
   intro f₁ hf₁ f₂ hf₂ hEq
-  have hf₁' : ∀ i, f₁ i ∈ V i.1 := Fintype.mem_piFinset.mp hf₁
-  have hf₂' : ∀ i, f₂ i ∈ V i.1 := Fintype.mem_piFinset.mp hf₂
+  have hf₁' : ∀ i, f₁ i ∈ V i.val := Fintype.mem_piFinset.mp hf₁
+  have hf₂' : ∀ i, f₂ i ∈ V i.val := Fintype.mem_piFinset.mp hf₂
   funext i
-  obtain ⟨j, hij⟩ := (mem_filter.mp i.2).2
-  have hj : j ∈ activeVerts F := mem_filter.mpr ⟨mem_univ j, i.1, hij.symm⟩
+  obtain ⟨j, hij⟩ := (mem_filter.mp i.property).2
+  have hj : j ∈ activeVerts F := mem_filter.mpr ⟨mem_univ j, i.val, hij.symm⟩
   have he₁ : s(f₁ i, f₁ ⟨j, hj⟩) ∈ copyEdgeSet F f₁ :=
     (mem_copyEdgeSet F f₁).mpr ⟨i, ⟨j, hj⟩, hij, rfl⟩
   let eSub : ↥(partEdgeGround hm F V) :=
@@ -296,7 +295,7 @@ private noncomputable def copyHypergraph {m n : ℕ} (hm : 3 ≤ m)
     (F : SimpleGraph (Fin m)) [DecidableRel F.Adj] {V : Fin m → Finset (Fin (m * n))}
     (hdisj : Pairwise fun i j ↦ Disjoint (V i) (V j)) (hcard : ∀ i, #(V i) = n) :
     TauCeti.UniformHypergraph #F.edgeFinset ↥(partEdgeGround hm F V) where
-  edges := (Fintype.piFinset fun i : ↥(activeVerts F) ↦ V i.1).image (copyEdgeSub hm F V)
+  edges := (Fintype.piFinset fun i : ↥(activeVerts F) ↦ V i.val).image (copyEdgeSub hm F V)
   edge_card := fun e he ↦ by
     rcases mem_image.mp he with ⟨f, hf, rfl⟩
     exact card_copyEdgeSub hm F hdisj hcard (Fintype.mem_piFinset.mp hf)
@@ -307,7 +306,7 @@ private lemma card_edges_copyHypergraph {m n : ℕ} (hm : 3 ≤ m)
     #(copyHypergraph hm F hdisj hcard).edges = n ^ #(activeVerts F) := by
   dsimp only [copyHypergraph]
   rw [card_image_of_injOn (copyEdgeSub_injOn hm F hdisj hcard), Fintype.card_piFinset,
-    prod_congr rfl fun i _ ↦ hcard i.1, prod_const, card_univ, Fintype.card_coe]
+    prod_congr rfl fun i _ ↦ hcard i.val, prod_const, card_univ, Fintype.card_coe]
 
 private lemma card_induce_copyHypergraph {m n : ℕ} (hm : 3 ≤ m)
     (F : SimpleGraph (Fin m)) [DecidableRel F.Adj] {V : Fin m → Finset (Fin (m * n))}
@@ -321,7 +320,7 @@ private lemma card_induce_copyHypergraph {m n : ℕ} (hm : 3 ≤ m)
     rw [TauCeti.UniformHypergraph.mem_induce_edges_iff]
     refine ⟨mem_image.mpr ⟨f, Fintype.mem_piFinset.mpr hfV, rfl⟩, fun e he ↦ ?_⟩
     rcases (mem_copyEdgeSet F f).mp (mem_filter.mp he).2 with ⟨i, j, hij, hfe⟩
-    have hmem : e.1 ∈ C'.map ⟨Subtype.val, Subtype.val_injective⟩ := hfe ▸ hfC i j hij
+    have hmem : e.val ∈ C'.map ⟨Subtype.val, Subtype.val_injective⟩ := hfe ▸ hfC i j hij
     rcases mem_map.mp hmem with ⟨e', he'C, hval⟩
     exact Subtype.ext hval ▸ he'C
   · intro f₁ hf₁ f₂ hf₂ hEq
@@ -345,11 +344,11 @@ private lemma isWeakIndep_copyHypergraph_of_no_copy {m n : ℕ} (hm : 3 ≤ m) (
     (hfree : ¬ ∃ f : Fin m → Fin (m * n),
       (∀ i, f i ∈ V i) ∧ ∀ i j : Fin m, F.Adj i j → H'.Adj (f i) (f j)) :
     (copyHypergraph hm F hdisj hcard).IsWeakIndep
-      ((partEdgeGround hm F V).attach.filter fun e ↦ e.1 ∈ H'.edgeFinset) := by
+      ((partEdgeGround hm F V).attach.filter fun e ↦ e.val ∈ H'.edgeFinset) := by
   rw [TauCeti.UniformHypergraph.isWeakIndep_iff]
   intro e he hsub
   rcases mem_image.mp he with ⟨f, hfpi, rfl⟩
-  have hfV : ∀ i, f i ∈ V i.1 := Fintype.mem_piFinset.mp hfpi
+  have hfV : ∀ i, f i ∈ V i.val := Fintype.mem_piFinset.mp hfpi
   have hne : ∀ i : Fin m, (V i).Nonempty := fun i ↦ card_pos.mp (by rw [hcard i]; omega)
   refine hfree ⟨fun i ↦ if hi : i ∈ activeVerts F then f ⟨i, hi⟩ else (hne i).choose, ?_, ?_⟩
   · intro i; dsimp only; split_ifs with hi
@@ -388,7 +387,7 @@ private lemma isCodegreeBounded_copyHypergraph {m n : ℕ} (hm : 3 ≤ m) (hn : 
     obtain ⟨e₀, he₀⟩ := card_pos.mp hcp
     rcases mem_filter.mp he₀ with ⟨he₀ℋ, hT'e₀⟩
     rcases mem_image.mp he₀ℋ with ⟨f₀, hf₀pi, rfl⟩
-    have hf₀ : ∀ i, f₀ i ∈ V i.1 := Fintype.mem_piFinset.mp hf₀pi
+    have hf₀ : ∀ i, f₀ i ∈ V i.val := Fintype.mem_piFinset.mp hf₀pi
     let T : Finset (Sym2 (Fin (m * n))) := T'.image Subtype.val
     have hTsub0 : T ⊆ copyEdgeSet F f₀ := fun e he ↦ by
       rcases mem_image.mp he with ⟨e', he'T', rfl⟩
@@ -450,21 +449,21 @@ private lemma isCodegreeBounded_copyHypergraph {m n : ℕ} (hm : 3 ≤ m) (hn : 
       obtain ⟨eF, heF⟩ := hne
       calc 2 = #eF := (F.toUniformHypergraph.edge_card eF (hETsub heF)).symm
         _ ≤ #WT := card_le_card fun x hx ↦ mem_biUnion.mpr ⟨eF, heF, hx⟩
-    have hWT_agree : ∀ f ∈ Fintype.piFinset (fun i : ↥(activeVerts F) ↦ V i.1),
-        T' ⊆ copyEdgeSub hm F V f → ∀ i : ↥(activeVerts F), i.1 ∈ WT → f i = f₀ i := by
+    have hWT_agree : ∀ f ∈ Fintype.piFinset (fun i : ↥(activeVerts F) ↦ V i.val),
+        T' ⊆ copyEdgeSub hm F V f → ∀ i : ↥(activeVerts F), i.val ∈ WT → f i = f₀ i := by
       intro f hfpi hTf i hiWT
-      have hfV : ∀ a, f a ∈ V a.1 := Fintype.mem_piFinset.mp hfpi
+      have hfV : ∀ a, f a ∈ V a.val := Fintype.mem_piFinset.mp hfpi
       rcases mem_biUnion.mp hiWT with ⟨eF, heF, hiF⟩
       rcases mem_image.mp heF with ⟨e, heT, rfl⟩
       rcases mem_image.mp heT with ⟨e', he'T', rfl⟩
-      have he_f₀ : e'.1 ∈ copyEdgeSet F f₀ := (mem_filter.mp (hT'e₀ he'T')).2
-      have he_f : e'.1 ∈ copyEdgeSet F f := (mem_filter.mp (hTf he'T')).2
+      have he_f₀ : e'.val ∈ copyEdgeSet F f₀ := (mem_filter.mp (hT'e₀ he'T')).2
+      have he_f : e'.val ∈ copyEdgeSet F f := (mem_filter.mp (hTf he'T')).2
       rcases (mem_copyEdgeSet F f₀).mp he_f₀ with ⟨a₀, c₀, _, heq₀⟩
       rcases (mem_copyEdgeSet F f).mp he_f with ⟨a, c, _, heq⟩
-      have hmap₀ : e'.1.map (partBlock hm V) = s(a₀.1, c₀.1) := by
+      have hmap₀ : e'.val.map (partBlock hm V) = s(a₀.val, c₀.val) := by
         rw [← heq₀, Sym2.map_mk, (partBlock_eq_iff hm hdisj hcard _ _).mpr (hf₀ a₀),
           (partBlock_eq_iff hm hdisj hcard _ _).mpr (hf₀ c₀)]
-      have hi_mem : i.1 ∈ s(a₀.1, c₀.1) := by
+      have hi_mem : i.val ∈ s(a₀.val, c₀.val) := by
         rw [← hmap₀]; exact Sym2.mem_toFinset.mp hiF
       have hpair : s(f a, f c) = s(f₀ a₀, f₀ c₀) := heq.trans heq₀.symm
       have hfi_mem : f₀ i ∈ s(f₀ a₀, f₀ c₀) := by
@@ -484,34 +483,34 @@ private lemma isCodegreeBounded_copyHypergraph {m n : ℕ} (hm : 3 ≤ m) (hn : 
     have hcodeg_le : ℋ.codegree T' ≤ n ^ (#(activeVerts F) - #WT) := by
       rw [TauCeti.UniformHypergraph.codegree_def]
       have hsub_img : ℋ.edges.filter (T' ⊆ ·) ⊆
-          ((Fintype.piFinset fun i : ↥(activeVerts F) ↦ V i.1).filter
+          ((Fintype.piFinset fun i : ↥(activeVerts F) ↦ V i.val).filter
             (fun f ↦ T' ⊆ copyEdgeSub hm F V f)).image (copyEdgeSub hm F V) := by
         intro e he
         rcases mem_filter.mp he with ⟨heℋ, hTe⟩
         rcases mem_image.mp heℋ with ⟨f, hfpi, rfl⟩
         exact mem_image.mpr ⟨f, mem_filter.mpr ⟨hfpi, hTe⟩, rfl⟩
       have h1 : #(ℋ.edges.filter (T' ⊆ ·)) ≤
-          #((Fintype.piFinset fun i : ↥(activeVerts F) ↦ V i.1).filter
+          #((Fintype.piFinset fun i : ↥(activeVerts F) ↦ V i.val).filter
             (fun f ↦ T' ⊆ copyEdgeSub hm F V f)) :=
         (card_le_card hsub_img).trans card_image_le
-      have h2 : #((Fintype.piFinset fun i : ↥(activeVerts F) ↦ V i.1).filter
+      have h2 : #((Fintype.piFinset fun i : ↥(activeVerts F) ↦ V i.val).filter
             (fun f ↦ T' ⊆ copyEdgeSub hm F V f)) ≤
-          #(Fintype.piFinset fun i : ↥(activeVerts F \ WT) ↦ V i.1) := by
+          #(Fintype.piFinset fun i : ↥(activeVerts F \ WT) ↦ V i.val) := by
         refine card_le_card_of_injOn
-          (fun f (i : ↥(activeVerts F \ WT)) ↦ f ⟨i.1, (mem_sdiff.mp i.2).1⟩) ?_ ?_
+          (fun f (i : ↥(activeVerts F \ WT)) ↦ f ⟨i.val, (mem_sdiff.mp i.property).1⟩) ?_ ?_
         · intro f hf
           exact Fintype.mem_piFinset.mpr fun i ↦
-            Fintype.mem_piFinset.mp (mem_filter.mp hf).1 ⟨i.1, (mem_sdiff.mp i.2).1⟩
+            Fintype.mem_piFinset.mp (mem_filter.mp hf).1 ⟨i.val, (mem_sdiff.mp i.property).1⟩
         · intro f₁ hf₁ f₂ hf₂ hEq
           rcases mem_filter.mp hf₁ with ⟨hpi₁, hT₁⟩
           rcases mem_filter.mp hf₂ with ⟨hpi₂, hT₂⟩
           funext i
-          by_cases hiWT : i.1 ∈ WT
+          by_cases hiWT : i.val ∈ WT
           · rw [hWT_agree f₁ hpi₁ hT₁ i hiWT, hWT_agree f₂ hpi₂ hT₂ i hiWT]
-          · exact congrFun hEq ⟨i.1, mem_sdiff.mpr ⟨i.2, hiWT⟩⟩
-      have h3 : #(Fintype.piFinset fun i : ↥(activeVerts F \ WT) ↦ V i.1) =
+          · exact congrFun hEq ⟨i.val, mem_sdiff.mpr ⟨i.property, hiWT⟩⟩
+      have h3 : #(Fintype.piFinset fun i : ↥(activeVerts F \ WT) ↦ V i.val) =
           n ^ (#(activeVerts F) - #WT) := by
-        rw [Fintype.card_piFinset, prod_congr rfl fun i _ ↦ hcard i.1, prod_const, card_univ,
+        rw [Fintype.card_piFinset, prod_congr rfl fun i _ ↦ hcard i.val, prod_const, card_univ,
           Fintype.card_coe, card_sdiff_of_subset hWTsub]
       exact (h1.trans h2).trans_eq h3
     have hexp_le : (((ℓ - 1 : ℕ) : ℝ)) / m2 ≤ (#WT : ℝ) - 2 := by
@@ -613,7 +612,7 @@ private lemma bernoulliWeight_upperTail_five_fourths {α : Type*} [DecidableEq �
             mul_le_mul hcard hlog (by norm_num) (Nat.cast_nonneg _)
     calc Real.exp ((5 / 24 : ℝ) * μ)
         ≤ Real.exp ((#(T ∩ E) : ℝ) * Real.log (6 / 5 : ℝ)) := Real.exp_le_exp.mpr hexp_le
-      _ = (Real.exp (Real.log (6 / 5 : ℝ))) ^ #(T ∩ E) := Real.exp_nat_mul _ _
+      _ = (Real.exp (Real.log (6 / 5 : ℝ))) ^ #(T ∩ E) := Real.exp_natCast_mul _ _
       _ = (6 / 5 : ℝ) ^ #(T ∩ E) := by rw [Real.exp_log (by norm_num)]
   rw [TauCeti.UniformHypergraph.sum_bernoulliWeight_disjoint_mgf hSg hTg p (6 / 5 : ℝ)] at hmarkov
   have hmgf_le : (1 - p + p * (6 / 5 : ℝ)) ^ #T ≤ Real.exp (μ / 5) := by
@@ -622,7 +621,7 @@ private lemma bernoulliWeight_upperTail_five_fourths {α : Type*} [DecidableEq �
     calc (1 - p + p * (6 / 5 : ℝ)) ^ #T
         ≤ (Real.exp (p / 5)) ^ #T :=
           pow_le_pow_left₀ (by linarith) hbase #T
-      _ = Real.exp ((#T : ℝ) * (p / 5)) := (Real.exp_nat_mul _ _).symm
+      _ = Real.exp ((#T : ℝ) * (p / 5)) := (Real.exp_natCast_mul _ _).symm
       _ ≤ Real.exp (μ / 5) := Real.exp_le_exp.mpr (by linarith)
   have hbound : Real.exp ((5 / 24 : ℝ) * μ) *
       ∑ E ∈ ground.powerset.filter (fun E ↦ S ⊆ E ∧ (5 / 4 : ℝ) * μ ≤ (#(T ∩ E) : ℝ)),
@@ -846,7 +845,7 @@ private lemma badFor_partition_bound {m n L : ℕ} (hm : 3 ≤ m) (hn : 1 ≤ n)
   have hBad_sub : Bad ⊆ D.biUnion fun R ↦ (Mf R).biUnion fun μ ↦ cellSet R μ := by
     intro E hE
     rcases hBad E hE with ⟨hEpow, H, hHdec, hHG, hreg, H', hH'dec, hH'H, hdel, hfree⟩
-    let I : Finset UV := (partEdgeGround hm F V).attach.filter fun e ↦ e.1 ∈ H'.edgeFinset
+    let I : Finset UV := (partEdgeGround hm F V).attach.filter fun e ↦ e.val ∈ H'.edgeFinset
     have hI : ℋ.IsWeakIndep I :=
       isWeakIndep_copyHypergraph_of_no_copy hm hn F hdisj hcard H' hfree
     obtain ⟨hRD, μ, hμ, hRI, hIcont⟩ := hcont_cov I hI
@@ -858,9 +857,9 @@ private lemma badFor_partition_bound {m n L : ℕ} (hm : 3 ≤ m) (hn : 1 ≤ n)
     · intro e he
       rcases mem_map.mp he with ⟨e', he'R, rfl⟩
       have he'I : e' ∈ I := hRI he'R
-      have heH' : e'.1 ∈ H'.edgeFinset := (mem_filter.mp he'I).2
-      have heH : e'.1 ∈ H.edgeFinset := edgeFinset_mono hH'H heH'
-      have heG : e'.1 ∈ (edgeSampleGraph E).edgeFinset := edgeFinset_mono hHG heH
+      have heH' : e'.val ∈ H'.edgeFinset := (mem_filter.mp he'I).2
+      have heH : e'.val ∈ H.edgeFinset := edgeFinset_mono hH'H heH'
+      have heG : e'.val ∈ (edgeSampleGraph E).edgeFinset := edgeFinset_mono hHG heH
       exact edgeSampleGraph_edgeFinset_subset E heG
     · have hwit := hex_wit (Φ I) hRD μ hμ
       have hPeq : Pcell (Φ I) μ = pairEdges hwit.choose.2.2.1 hwit.choose.2.2.2 := by
@@ -947,7 +946,7 @@ private lemma badFor_partition_bound {m n L : ℕ} (hm : 3 ≤ m) (hn : 1 ≤ n)
     have hdisjXY : Disjoint hwit.choose.2.2.1 hwit.choose.2.2.2 := (hdisj hneij).mono hXV hYV
     have hSg : Sedge R ⊆ ground := fun e he ↦ by
       rcases mem_map.mp he with ⟨e', _, rfl⟩
-      exact (mem_filter.mp e'.2).1
+      exact (mem_filter.mp e'.property).1
     have hTg : Tcell R μ ⊆ ground \ Sedge R := fun e he ↦ by
       rcases mem_sdiff.mp he with ⟨heI, heS⟩
       have heP : e ∈ pairEdges hwit.choose.2.2.1 hwit.choose.2.2.2 :=
@@ -1054,9 +1053,45 @@ private lemma probabilistic_klr_two_core {m : ℕ} (hm : 3 ≤ m)
       have : α ^ m ≤ 1 := pow_le_one₀ hα_pos.le (by dsimp only [α]; linarith)
       linarith
     exact pow_lt_one₀ (by positivity) h1 (by omega)
-  obtain ⟨L, C₀, hL1, hC₀, hcont⟩ :=
-    TauCeti.UniformHypergraph.exists_disjoint_container_tuple hF hr1
-      (by positivity : 0 < δ₀ / 2) (by linarith : δ₀ / 2 < 1)
+  obtain ⟨C₀, hC₀, hcont_raw⟩ :=
+    TauCeti.UniformHypergraph.hypergraph_container.{0} (r := r) (by omega)
+      (by linarith : (0 : ℝ) < r) (by positivity : 0 < δ₀ / 2)
+  let L : ℕ := 1
+  have hL1 : 1 ≤ L := le_rfl
+  have hcont : ∀ {V₀ : Type} [Fintype V₀] [DecidableEq V₀]
+      (H : TauCeti.UniformHypergraph r V₀) {τ : ℝ},
+      0 < τ → τ ≤ 1 → H.IsCodegreeBounded r τ →
+      let rStar := ⌊C₀ * τ * (Fintype.card V₀ : ℝ)⌋₊
+      ∃ (Φ : Finset V₀ → Fin L → Finset V₀)
+        (M : (Fin L → Finset V₀) → Finset (Fin L → Finset V₀))
+        (cont : (Fin L → Finset V₀) → (Fin L → Finset V₀) → Finset V₀),
+        (∀ R, TauCeti.UniformHypergraph.IsDisjointIncrementTuple L rStar R →
+          #(M R) ≤ 2 ^ (L * ∑ i, #(R i)) ∧
+          ∀ μ ∈ M R, (#(H.induce (cont R μ)).edges : ℝ) ≤ (δ₀ / 2) * (#H.edges : ℝ)) ∧
+        (∀ I : Finset V₀, H.IsWeakIndep I →
+          TauCeti.UniformHypergraph.IsDisjointIncrementTuple L rStar (Φ I) ∧
+          ∃ μ ∈ M (Φ I), univ.biUnion (Φ I) ⊆ I ∧ I ⊆ cont (Φ I) μ) := by
+    intro V₀ _ _ H τ hτ0 hτ1 hcb
+    obtain ⟨f, g, hfg⟩ := hcont_raw H hτ0 hτ1 hcb
+    let Φ (I : Finset V₀) : Fin L → Finset V₀ := fun _ ↦ f I
+    let cont (R _ : Fin L → Finset V₀) := g (R 0)
+    let M (R : Fin L → Finset V₀) : Finset (Fin L → Finset V₀) :=
+      if (#(H.induce (g (R 0))).edges : ℝ) ≤ (δ₀ / 2) * (#H.edges : ℝ) then
+        {fun _ ↦ ∅}
+      else ∅
+    refine ⟨Φ, M, cont, fun R _ ↦ ⟨?_, fun μ hμ ↦ ?_⟩, fun I hI ↦ ?_⟩
+    · dsimp only [M]; split_ifs
+      · rw [card_singleton]; exact Nat.one_le_pow _ _ (by omega)
+      · rw [card_empty]; exact Nat.zero_le _
+    · dsimp only [M] at hμ; split_ifs at hμ with hle
+      · exact hle
+      · simp at hμ
+    · obtain ⟨hfsub, hfcard, hIg, hedge⟩ := hfg I hI
+      refine ⟨TauCeti.UniformHypergraph.isDisjointIncrementTuple_iff.mpr
+          ⟨fun i j hij ↦ absurd (Subsingleton.elim i j) hij, fun _ ↦ Nat.le_floor hfcard⟩,
+        fun _ ↦ ∅, ?_, ?_, hIg⟩
+      · dsimp only [M, Φ]; simp [hedge]
+      · exact biUnion_subset.mpr fun _ _ ↦ hfsub
   let ε : ℝ := min η (d / 8)
   let β : ℝ := (d / 8) * η ^ 2
   let γ : ℝ := d * η ^ 2 / 240
@@ -1169,7 +1204,7 @@ private lemma probabilistic_klr_two_core {m : ℕ} (hm : 3 ≤ m)
           (m : ℝ) ^ (m * n) = Real.exp ((m : ℝ) * (n : ℝ) * Real.log (m : ℝ)) := by
         calc (m : ℝ) ^ (m * n)
             = (Real.exp (Real.log (m : ℝ))) ^ (m * n) := by rw [Real.exp_log hm_pos]
-          _ = Real.exp ((m * n : ℕ) * Real.log (m : ℝ)) := (Real.exp_nat_mul _ _).symm
+          _ = Real.exp ((m * n : ℕ) * Real.log (m : ℝ)) := (Real.exp_natCast_mul _ _).symm
           _ = Real.exp ((m : ℝ) * (n : ℝ) * Real.log (m : ℝ)) := by push_cast; rfl
       have hmn_le :
           (m : ℝ) * (n : ℝ) * Real.log (m : ℝ) ≤ (γ / 4) * p * (n : ℝ) ^ 2 := by

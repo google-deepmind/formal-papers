@@ -75,7 +75,7 @@ variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
 /-- Continuity of `S.realOperator` at `(s : ℝ)` is equivalent to continuity of `S` at `s`. -/
 theorem continuousAt_realOperator_coe_iff (S : StronglyContinuousSemigroup X) (s : ℝ≥0) :
     ContinuousAt S.realOperator (s : ℝ) ↔ ContinuousAt (fun u : ℝ≥0 ↦ S u) s :=
-  ⟨fun h ↦ (h.comp continuous_subtype_val.continuousAt).congr
+  ⟨fun h ↦ (h.comp NNReal.continuous_coe.continuousAt).congr
       (Eventually.of_forall fun u ↦ S.realOperator_coe u),
     fun h ↦ (h.comp_of_eq continuous_real_toNNReal.continuousAt Real.toNNReal_coe).congr
       (Eventually.of_forall fun u ↦ (S.realOperator_def u).symm)⟩
@@ -562,8 +562,8 @@ private theorem hasCompactResolvent_generator_expShift_of {S : StronglyContinuou
     (S.expShift lam).generator.HasCompactResolvent := by
   rw [S.generator_expShift lam, LinearPMap.hasCompactResolvent_def]
   obtain ⟨mu, hmu, hc⟩ := LinearPMap.hasCompactResolvent_def.mp h
-  have hadd : (mu - lam) + lam ∈ S.generator.resolventSet := by rwa [sub_add_cancel]
-  refine ⟨mu - lam, TauCeti.LinearPMap.mem_resolventSet_subScalar_iff.mpr hadd, ?_⟩
+  have hadd : (mu - lam) + lam ∈ S.generator.continuousResolventSet := by rwa [sub_add_cancel]
+  refine ⟨mu - lam, TauCeti.LinearPMap.mem_continuousResolventSet_subScalar_iff.mpr hadd, ?_⟩
   rw [TauCeti.LinearPMap.resolvent_subScalar hadd]
   simpa only [sub_add_cancel] using hc
 
@@ -610,7 +610,8 @@ private theorem hasCompactResolvent_generator_similar_of {S : StronglyContinuous
     (S.similar e).generator.HasCompactResolvent := by
   obtain ⟨lam, hlam, hc⟩ := LinearPMap.hasCompactResolvent_def.mp h
   have hRe := S.isResolventAt_generator_similar e (LinearPMap.isResolventAt_resolvent hlam)
-  refine LinearPMap.HasCompactResolvent.of_isCompactOperator_resolvent hRe.mem_resolventSet ?_
+  refine LinearPMap.HasCompactResolvent.of_isCompactOperator_resolvent
+    hRe.mem_continuousResolventSet ?_
   rw [LinearPMap.resolvent_eq_of_isResolventAt hRe]
   exact (hc.clm_comp e.toContinuousLinearMap).comp_clm e.symm.toContinuousLinearMap
 
@@ -728,7 +729,7 @@ theorem IsImmediatelyCompact.hasCompactResolvent_generator {S : StronglyContinuo
   obtain ⟨ω, M, hb⟩ := S.existsGrowthBound
   have hlam : ω < ω + 1 := lt_add_one ω
   refine LinearPMap.HasCompactResolvent.of_isCompactOperator_resolvent
-    (S.mem_resolventSet_generator hb hlam) ?_
+    (S.mem_continuousResolventSet_generator hb hlam) ?_
   rw [hcont.generator_resolvent_eq_integral hb hlam]
   change (∫ t in Set.Ioi 0, Real.exp (-((ω + 1) * t)) • S.realOperator t) ∈
     compactOperator (RingHom.id ℝ) X X
@@ -748,7 +749,7 @@ theorem isCompactOperator_intervalIntegral_realOperator (S : StronglyContinuousS
   let lambda : ℝ := ω + 1
   have hlam : ω < lambda := lt_add_one ω
   have hR_comp : IsCompactOperator (LinearPMap.resolvent S.generator lambda : X → X) :=
-    hres.isCompactOperator_resolvent (S.mem_resolventSet_generator hb hlam)
+    hres.isCompactOperator_resolvent (S.mem_continuousResolventSet_generator hb hlam)
   let K : X →L[ℝ] X := ∫ u in a..b, S.realOperator u
   have hint_ab : IntervalIntegrable S.realOperator volume a b := by
     refine (hcont.continuousOn_Ioi.mono ?_).intervalIntegrable
@@ -778,7 +779,7 @@ theorem isCompactOperator_intervalIntegral_realOperator (S : StronglyContinuousS
       rw [S.generator.map_sub, S.generator_integral_orbit x b, S.generator_integral_orbit x a,
         sub_apply]; abel
     have hleft := (LinearPMap.isResolventAt_resolvent
-      (S.mem_resolventSet_generator hb hlam)).apply_smul_sub w
+      (S.mem_continuousResolventSet_generator hb hlam)).apply_smul_sub w
     rw [hw_val, hAw] at hleft
     simpa only [ContinuousLinearMap.comp_apply, sub_apply, smul_apply] using hleft.symm
   change IsCompactOperator (K : X → X)
@@ -802,13 +803,14 @@ Banach space `X`, the following three conditions on a strongly continuous semigr
 generator `A = S.generator` are equivalent:
 1. `S.IsImmediatelyCompact` (`S(t)` is compact for every `t > 0`);
 2. `S.IsImmediatelyNormContinuous ∧ A.HasCompactResolvent`;
-3. `S.IsImmediatelyNormContinuous ∧ ∀ λ ∈ A.resolventSet, IsCompactOperator (A.resolvent λ)`. -/
+3. `S.IsImmediatelyNormContinuous ∧ ∀ λ ∈ A.continuousResolventSet,
+   IsCompactOperator (A.resolvent λ)`. -/
 theorem isImmediatelyCompact_tfae (S : StronglyContinuousSemigroup X) :
     List.TFAE
       [S.IsImmediatelyCompact,
        S.IsImmediatelyNormContinuous ∧ S.generator.HasCompactResolvent,
        S.IsImmediatelyNormContinuous ∧
-         ∀ lam ∈ S.generator.resolventSet,
+         ∀ lam ∈ S.generator.continuousResolventSet,
            IsCompactOperator (LinearPMap.resolvent S.generator lam : X → X)] := by
   tfae_have 1 → 2 := fun h ↦ ⟨h.isImmediatelyNormContinuous, h.hasCompactResolvent_generator⟩
   tfae_have 2 → 3 := fun ⟨hcont, hres⟩ ↦
@@ -816,8 +818,8 @@ theorem isImmediatelyCompact_tfae (S : StronglyContinuousSemigroup X) :
   tfae_have 3 → 1 := by
     rintro ⟨hcont, hforall⟩
     obtain ⟨ω, M, hb⟩ := S.existsGrowthBound
-    have hlam : ω + 1 ∈ S.generator.resolventSet :=
-      S.mem_resolventSet_generator hb (lt_add_one ω)
+    have hlam : ω + 1 ∈ S.generator.continuousResolventSet :=
+      S.mem_continuousResolventSet_generator hb (lt_add_one ω)
     exact isImmediatelyCompact_of_hasCompactResolvent hcont
       (LinearPMap.HasCompactResolvent.of_isCompactOperator_resolvent hlam (hforall (ω + 1) hlam))
   tfae_finish
@@ -829,10 +831,11 @@ theorem isImmediatelyCompact_iff (S : StronglyContinuousSemigroup X) :
   (S.isImmediatelyCompact_tfae).out 1 2
 
 /-- **Universal-resolvent form of Pazy's theorem**: `S` is immediately compact iff `S` is
-immediately norm-continuous and `R(λ, A)` is compact at every `λ ∈ S.generator.resolventSet`. -/
+immediately norm-continuous and `R(λ, A)` is compact at every
+`λ ∈ S.generator.continuousResolventSet`. -/
 theorem isImmediatelyCompact_iff_forall_resolventSet (S : StronglyContinuousSemigroup X) :
     S.IsImmediatelyCompact ↔ S.IsImmediatelyNormContinuous ∧
-      ∀ lam ∈ S.generator.resolventSet,
+      ∀ lam ∈ S.generator.continuousResolventSet,
         IsCompactOperator (LinearPMap.resolvent S.generator lam : X → X) :=
   (S.isImmediatelyCompact_tfae).out 1 3
 
@@ -866,6 +869,7 @@ theorem ContractionSemigroup.ofLpMultiplication_isImmediatelyCompact_of_cofinite
     ext x i
     rw [ContractionSemigroup.toStronglyContinuousSemigroup_apply,
       ContractionSemigroup.ofLpMultiplication_apply_apply_apply, lp.diagonalCLM_apply]
+    rfl
   rw [heq]
   refine lp.isCompactOperator_diagonalCLM d ?_
   rw [show (fun i : ι ↦ ‖d i‖) = fun i : ι ↦ Real.exp (-((t : ℝ) * (m i : ℝ))) from

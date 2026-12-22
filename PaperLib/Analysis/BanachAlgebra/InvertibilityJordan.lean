@@ -38,6 +38,11 @@ essential left ideal of `A`.
 * `BanachAlgebra.map_sq_of_isUnit_iff_of_isEssential_socle`,
   `BanachAlgebra.map_mul_add_mul_of_isUnit_iff_of_isEssential_socle`: Brešar–Fošner–Šemrl Jordan
   isomorphism theorem.
+
+## References
+
+* Francois Schulz, *Banach algebra mappings preserving the invertibility of linear pencils*,
+  arXiv:2402.03950 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -591,13 +596,13 @@ private lemma map_jordan_pair_of_isMinimalIdempotent (hJA : Ring.jacobson A = �
     · have hp₀ : IsIdempotentElem p := hp.1
       set hp' : IsIdempotentElem (1 - p) := hp₀.one_sub
       set z₂' : hp'.Corner := hp'.compress q
-      have hz₂'_val : z₂'.1 = z₂ := IsIdempotentElem.val_compress hp' q
+      have hz₂'_val : z₂'.val = z₂ := IsIdempotentElem.val_compress hp' q
       have hz₂'_ne : z₂' ≠ 0 := fun h ↦ hz₂0 (by
         rw [← hz₂'_val, h, IsIdempotentElem.Corner.val_zero])
       have hrank_le : spectralRank z₂' ≤ 1 := by
         rw [spectralRank_def]; refine iSup_le fun u ↦ ?_
         rw [spectrum_corner_sdiff_zero, IsIdempotentElem.Corner.val_mul, hz₂'_val]
-        exact (encard_spectrum_sdiff_zero_le_spectralRank u.1 z₂).trans
+        exact (encard_spectrum_sdiff_zero_le_spectralRank u.val z₂).trans
           ((spectralRank_mul_right_le ((1 - p) * q) (1 - p)).trans
             ((spectralRank_mul_left_le (1 - p) q).trans
               (spectralRank_eq_one_of_isMinimalIdempotent hq).le))
@@ -606,8 +611,8 @@ private lemma map_jordan_pair_of_isMinimalIdempotent (hJA : Ring.jacobson A = �
         le_antisymm hrank_le (Order.one_le_iff_ne_zero.mpr fun h0 ↦
           hz₂'_ne ((spectralRank_eq_zero_iff hJ_corner).mp h0))
       have hcorner_orth : ∀ e : hp'.Corner, IsMinimalIdempotent e →
-          J p * J e.1 = 0 ∧ J e.1 * J p = 0 := fun e he ↦ by
-        have he_min : IsMinimalIdempotent e.1 := by
+          J p * J e.val = 0 ∧ J e.val * J p = 0 := fun e he ↦ by
+        have he_min : IsMinimalIdempotent e.val := by
           refine ⟨by rw [← IsIdempotentElem.Corner.val_mul, he.1],
             fun h0 ↦ he.2.1 (Subtype.ext (h0.trans IsIdempotentElem.Corner.val_zero.symm)),
             fun x ↦ ?_⟩
@@ -615,19 +620,21 @@ private lemma map_jordan_pair_of_isMinimalIdempotent (hJA : Ring.jacobson A = �
           have hval := congr_arg Subtype.val hc
           simp only [IsIdempotentElem.Corner.val_mul, IsIdempotentElem.val_compress,
             IsIdempotentElem.Corner.val_smul] at hval
-          exact ⟨c, by calc e.1 * x * e.1 = (e.1 * (1 - p)) * x * ((1 - p) * e.1) := by
-                              rw [hp'.corner_val_mul e, hp'.mul_corner_val e]
-            _ = c • e.1 := by simpa only [mul_assoc] using hval⟩
+          refine ⟨c, ?_⟩
+          calc e.val * x * e.val
+              = (e.val * (1 - p)) * x * ((1 - p) * e.val) := by
+                rw [hp'.corner_val_mul e, hp'.mul_corner_val e]
+            _ = c • e.val := by simpa only [mul_assoc] using hval
         exact map_mul_eq_zero_of_orthogonal_isMinimalIdempotent hJA hJB h1 hunit hp he_min
           (by rw [← hp'.mul_corner_val e, ← mul_assoc, idem_mul_one_sub hp.1, zero_mul])
           (by rw [← hp'.corner_val_mul e, mul_assoc, one_sub_mul_idem hp.1, mul_zero])
       rcases exists_smul_or_sub_isMinimalIdempotent_of_spectralRank_eq_one hJ_corner hrank_eq with
         ⟨c, e, _, he, hz_eq⟩ | ⟨e₁, e₂, he₁, he₂, hz_eq⟩
       · obtain ⟨hl, hr⟩ := hcorner_orth e he
-        rw [show z₂ = c • e.1 by rw [← hz₂'_val, hz_eq, IsIdempotentElem.Corner.val_smul],
+        rw [show z₂ = c • e.val by rw [← hz₂'_val, hz_eq, IsIdempotentElem.Corner.val_smul],
           map_smul, mul_smul_comm, smul_mul_assoc, hl, hr, smul_zero, add_zero]
       · obtain ⟨hl₁, hr₁⟩ := hcorner_orth e₁ he₁; obtain ⟨hl₂, hr₂⟩ := hcorner_orth e₂ he₂
-        rw [show z₂ = e₂.1 - e₁.1 by rw [← hz₂'_val, hz_eq, IsIdempotentElem.Corner.val_sub],
+        rw [show z₂ = e₂.val - e₁.val by rw [← hz₂'_val, hz_eq, IsIdempotentElem.Corner.val_sub],
           map_sub, mul_sub, sub_mul, hl₂, hl₁, hr₂, hr₁, sub_self, add_zero]
   calc J (p * q + q * p) = J ((p * r + r * p) + (p * z₁ + z₁ * p) + (p * z₂ + z₂ * p)) := by
         congr 1; rw [← hq_decomp]; simp only [mul_add, add_mul]; abel
@@ -686,15 +693,16 @@ private lemma norm_socleTrace_mul3_resolvent_le {A : Type*} [NormedRing A] [Norm
     (hJA : Ring.jacobson A = ⊥) {q : A} (hq : IsMinimalIdempotent q)
     {hq' : IsIdempotentElem (1 - q)} {u v : A} (hqu : q * u = u) (hvq : v * q = v)
     (d r : hq'.Corner) (hr : ‖r‖ ≤ 2 * ‖(1 : hq'.Corner)‖) :
-    ‖socleTrace (u * (d.1 * r.1) * v)‖ ≤ 2 * ‖1 - q‖ * (‖q‖⁻¹ * ‖u‖ * ‖d.1‖ * ‖v‖) := by
-  have hrn : ‖r.1‖ ≤ 2 * ‖1 - q‖ := by
+    ‖socleTrace (u * (d.val * r.val) * v)‖ ≤
+      2 * ‖1 - q‖ * (‖q‖⁻¹ * ‖u‖ * ‖d.val‖ * ‖v‖) := by
+  have hrn : ‖r.val‖ ≤ 2 * ‖1 - q‖ := by
     simpa only [norm_corner, IsIdempotentElem.Corner.val_one] using hr
-  have hdn : ‖d.1 * r.1‖ ≤ ‖d.1‖ * (2 * ‖1 - q‖) :=
-    (norm_mul_le d.1 r.1).trans (by gcongr)
-  calc ‖socleTrace (u * (d.1 * r.1) * v)‖
-      ≤ ‖q‖⁻¹ * ‖u‖ * ‖d.1 * r.1‖ * ‖v‖ := norm_socleTrace_mul3_le hJA hq hqu hvq _
-    _ ≤ ‖q‖⁻¹ * ‖u‖ * (‖d.1‖ * (2 * ‖1 - q‖)) * ‖v‖ := by gcongr
-    _ = 2 * ‖1 - q‖ * (‖q‖⁻¹ * ‖u‖ * ‖d.1‖ * ‖v‖) := by ring
+  have hdn : ‖d.val * r.val‖ ≤ ‖d.val‖ * (2 * ‖1 - q‖) :=
+    (norm_mul_le d.val r.val).trans (by gcongr)
+  calc ‖socleTrace (u * (d.val * r.val) * v)‖
+      ≤ ‖q‖⁻¹ * ‖u‖ * ‖d.val * r.val‖ * ‖v‖ := norm_socleTrace_mul3_le hJA hq hqu hvq _
+    _ ≤ ‖q‖⁻¹ * ‖u‖ * (‖d.val‖ * (2 * ‖1 - q‖)) * ‖v‖ := by gcongr
+    _ = 2 * ‖1 - q‖ * (‖q‖⁻¹ * ‖u‖ * ‖d.val‖ * ‖v‖) := by ring
 
 private lemma eq_zero_of_norm_le_linear {z : ℂ} {s₀ C : ℝ} (hs₀ : 0 < s₀) (hC : 0 < C)
     (h : ∀ s : ℝ, 0 < s → s ≤ s₀ → ‖z‖ ≤ s * C) : z = 0 := by
@@ -719,69 +727,69 @@ private lemma isUnit_iff_schur_ne_zero {A : Type*} [Ring A] [Algebra ℂ A]
     {hq' : IsIdempotentElem (1 - q)} {x : A} (hd : IsUnit (hq'.compress x)) :
     IsUnit x ↔
       socleTrace (q * x * q) -
-        socleTrace (q * x * (1 - q) * (Ring.inverse (hq'.compress x)).1 *
+        socleTrace (q * x * (1 - q) * (Ring.inverse (hq'.compress x)).val *
           ((1 - q) * x * q)) ≠ 0 := by
   set hq₀ : IsIdempotentElem q := hq.1
   set d := hq'.compress x; set r := Ring.inverse d
-  have hdr_val : d.1 * r.1 = 1 - q := by
+  have hdr_val : d.val * r.val = 1 - q := by
     rw [← IsIdempotentElem.Corner.val_mul, Ring.mul_inverse_cancel d hd,
       IsIdempotentElem.Corner.val_one]
-  have hrd_val : r.1 * d.1 = 1 - q := by
+  have hrd_val : r.val * d.val = 1 - q := by
     rw [← IsIdempotentElem.Corner.val_mul, Ring.inverse_mul_cancel d hd,
       IsIdempotentElem.Corner.val_one]
-  have hrq : r.1 * q = 0 := by
+  have hrq : r.val * q = 0 := by
     rw [← hq'.corner_val_mul r, mul_assoc, one_sub_mul_idem hq.1, mul_zero]
-  have hqr : q * r.1 = 0 := by
+  have hqr : q * r.val = 0 := by
     rw [← hq'.mul_corner_val r, ← mul_assoc, idem_mul_one_sub hq.1, zero_mul]
   set u := q * x * (1 - q); set v := (1 - q) * x * q
   have hqu : q * u = u := by simp only [u, ← mul_assoc, hq.1]
   have hu1q : u * (1 - q) = u := by simp only [u, mul_assoc, hq'.eq]
   have h1qv : (1 - q) * v = v := by simp only [v, ← mul_assoc, hq'.eq]
   have hvq : v * q = v := by simp only [v, mul_assoc, hq.1]
-  have hru : r.1 * u = 0 := by rw [← hqu, ← mul_assoc, hrq, zero_mul]
-  have hvr : v * r.1 = 0 := by rw [← hvq, mul_assoc, hqr, mul_zero]
-  set α := socleTrace (q * x * q); set β := socleTrace (u * r.1 * v)
+  have hru : r.val * u = 0 := by rw [← hqu, ← mul_assoc, hrq, zero_mul]
+  have hvr : v * r.val = 0 := by rw [← hvq, mul_assoc, hqr, mul_zero]
+  set α := socleTrace (q * x * q); set β := socleTrace (u * r.val * v)
   have hqxq : q * x * q = α • q := corner_mul_eq_socleTrace_smul hJA hq x
-  have hurv : u * r.1 * v = β • q := by
-    have h1 : u * r.1 * v = q * (u * r.1 * v) * q := by
+  have hurv : u * r.val * v = β • q := by
+    have h1 : u * r.val * v = q * (u * r.val * v) * q := by
       simp only [← mul_assoc, hqu]; simp only [mul_assoc, hvq]
-    rw [h1, corner_mul_eq_socleTrace_smul hJA hq (u * r.1 * v), ← h1]
-  let uL : Aˣ := unitOneSubOfSqZero (a := u * r.1)
-    (by rw [mul_assoc, ← mul_assoc r.1 u, hru, zero_mul, mul_zero])
-  let uR : Aˣ := unitOneSubOfSqZero (a := r.1 * v)
-    (by rw [mul_assoc, ← mul_assoc v r.1, hvr, zero_mul, mul_zero])
-  have hx_peirce : x = α • q + u + v + d.1 := by
+    rw [h1, corner_mul_eq_socleTrace_smul hJA hq (u * r.val * v), ← h1]
+  let uL : Aˣ := unitOneSubOfSqZero (a := u * r.val)
+    (by rw [mul_assoc, ← mul_assoc r.val u, hru, zero_mul, mul_zero])
+  let uR : Aˣ := unitOneSubOfSqZero (a := r.val * v)
+    (by rw [mul_assoc, ← mul_assoc v r.val, hvr, zero_mul, mul_zero])
+  have hx_peirce : x = α • q + u + v + d.val := by
     rw [← hqxq]
     simp only [u, v, d, IsIdempotentElem.val_compress, mul_sub, sub_mul, one_mul, mul_one]; abel
-  have hLxR : (uL : A) * x * (uR : A) = (α - β) • q + d.1 := by
-    have hLx : (uL : A) * x = (α - β) • q + v + d.1 := by
-      rw [hx_peirce]; change (1 - u * r.1) * _ = _
+  have hLxR : (uL : A) * x * (uR : A) = (α - β) • q + d.val := by
+    have hLx : (uL : A) * x = (α - β) • q + v + d.val := by
+      rw [hx_peirce]; change (1 - u * r.val) * _ = _
       simp only [sub_mul, one_mul, mul_add, hurv, sub_smul,
-        show u * r.1 * (α • q) = 0 by rw [mul_smul_comm, mul_assoc, hrq, mul_zero, smul_zero],
-        show u * r.1 * u = 0 by rw [mul_assoc, hru, mul_zero],
-        show u * r.1 * d.1 = u by rw [mul_assoc, hrd_val, hu1q]]; abel
-    rw [hLx]; change _ * (1 - r.1 * v) = _
+        show u * r.val * (α • q) = 0 by rw [mul_smul_comm, mul_assoc, hrq, mul_zero, smul_zero],
+        show u * r.val * u = 0 by rw [mul_assoc, hru, mul_zero],
+        show u * r.val * d.val = u by rw [mul_assoc, hrd_val, hu1q]]; abel
+    rw [hLx]; change _ * (1 - r.val * v) = _
     simp only [mul_sub, mul_one, add_mul,
-      show (α - β) • q * (r.1 * v) = 0 by
+      show (α - β) • q * (r.val * v) = 0 by
         rw [smul_mul_assoc, ← mul_assoc, hqr, zero_mul, smul_zero],
-      show v * (r.1 * v) = 0 by rw [← mul_assoc, hvr, zero_mul],
-      show d.1 * (r.1 * v) = v by rw [← mul_assoc, hdr_val, h1qv]]; abel
-  have hqd : q * d.1 = 0 := by
+      show v * (r.val * v) = 0 by rw [← mul_assoc, hvr, zero_mul],
+      show d.val * (r.val * v) = v by rw [← mul_assoc, hdr_val, h1qv]]; abel
+  have hqd : q * d.val = 0 := by
     rw [← hq'.mul_corner_val d, ← mul_assoc, idem_mul_one_sub hq.1, zero_mul]
-  have hdq : d.1 * q = 0 := by
+  have hdq : d.val * q = 0 := by
     rw [← hq'.corner_val_mul d, mul_assoc, one_sub_mul_idem hq.1, mul_zero]
-  have hcomm : Commute q ((α - β) • q + d.1) := by
-    change q * ((α - β) • q + d.1) = ((α - β) • q + d.1) * q
+  have hcomm : Commute q ((α - β) • q + d.val) := by
+    change q * ((α - β) • q + d.val) = ((α - β) • q + d.val) * q
     rw [mul_add, add_mul, mul_smul_comm, smul_mul_assoc, hqd, hdq]
-  have hc1 : hq₀.compress ((α - β) • q + d.1) = (α - β) • (1 : hq₀.Corner) := by
+  have hc1 : hq₀.compress ((α - β) • q + d.val) = (α - β) • (1 : hq₀.Corner) := by
     apply Subtype.ext
     simp only [IsIdempotentElem.val_compress, mul_add, mul_smul_comm, smul_mul_assoc, hq.1, hqd,
       add_zero, IsIdempotentElem.Corner.val_smul, IsIdempotentElem.Corner.val_one]
-  have hc2 : hq'.compress ((α - β) • q + d.1) = d := by
+  have hc2 : hq'.compress ((α - β) • q + d.val) = d := by
     apply Subtype.ext
     simp only [IsIdempotentElem.val_compress, mul_add, mul_smul_comm, one_sub_mul_idem hq.1,
       smul_zero, zero_add, hq'.mul_corner_val, hq'.corner_val_mul]
-  rw [show IsUnit x ↔ IsUnit ((α - β) • q + d.1) by
+  rw [show IsUnit x ↔ IsUnit ((α - β) • q + d.val) by
     rw [← hLxR, Units.isUnit_mul_units, Units.isUnit_units_mul],
     isUnit_iff_compress_of_commute hq₀ hcomm, hc1, hc2, and_iff_left hd]
   have _ : Nontrivial hq₀.Corner := nontrivial_corner_of_ne_zero hq₀ hq.2.1
@@ -869,8 +877,8 @@ private lemma corner_resolvent_bound {R : Type*} [NormedRing R] [NormedAlgebra �
 private lemma corner_resolvent_val_eq {R : Type*} [NormedRing R] [NormedAlgebra ℂ R]
     {q : R} (hq : IsIdempotentElem q) (d : hq.one_sub.Corner) {lam t : ℂ}
     (hrec : resolvent (t • d) lam = lam⁻¹ • 1 + (t / lam) • (d * resolvent (t • d) lam)) :
-    (resolvent (t • d) lam).1 =
-      lam⁻¹ • (1 - q) + (t / lam) • (d.1 * (resolvent (t • d) lam).1) := by
+    (resolvent (t • d) lam).val =
+      lam⁻¹ • (1 - q) + (t / lam) • (d.val * (resolvent (t • d) lam).val) := by
   simpa only [IsIdempotentElem.Corner.val_add, IsIdempotentElem.Corner.val_smul,
     IsIdempotentElem.Corner.val_one, IsIdempotentElem.Corner.val_mul] using
     congr_arg Subtype.val hrec
@@ -881,7 +889,7 @@ private lemma mem_spectrum_add_smul_iff_schur (hJA : Ring.jacobson A = ⊥) {q :
     lam ∈ spectrum ℂ (q + t • x) ↔
       (lam - 1) - t * socleTrace (q * x * q) -
         t ^ 2 * socleTrace ((q * x * (1 - q)) *
-          (resolvent (t • hq'.compress x) lam).1 *
+          (resolvent (t • hq'.compress x) lam).val *
           ((1 - q) * x * q)) = 0 := by
   set d := hq'.compress x
   set y := algebraMap ℂ A lam - (q + t • x)
@@ -908,7 +916,7 @@ private lemma mem_spectrum_add_smul_iff_schur (hJA : Ring.jacobson A = ⊥) {q :
         simp only [y, Algebra.algebraMap_eq_smul_one, mul_sub, sub_mul, mul_add, add_mul, mul_one,
           one_mul, hq.1, mul_smul_comm, smul_mul_assoc]; module, hcomp]
   change socleTrace ((lam - 1) • q - t • (q * x * q)) -
-      socleTrace (((-t) • (q * x * (1 - q))) * (resolvent (t • d) lam).1 *
+      socleTrace (((-t) • (q * x * (1 - q))) * (resolvent (t • d) lam).val *
         ((-t) • ((1 - q) * x * q))) = 0 ↔ _
   rw [socleTrace_sub hJA (smul_mem_socle hq_soc _)
         (smul_mem_socle (mul_right_mem_socle (mul_right_mem_socle hq_soc x) q) _),
@@ -931,7 +939,7 @@ private lemma map_orth_diag_and_quad_eq_zero (hJA : Ring.jacobson A = ⊥)
   have hvq : v * q = v := by simp only [v, mul_assoc, hq.1]
   have hschur0 : ∀ t : ℂ, ‖t‖ * ‖d‖ ≤ 1 / 2 →
       (-t) * socleTrace (q * w * q) -
-        t ^ 2 * socleTrace (u * (resolvent (t • d) (1 : ℂ)).1 * v) = 0 := fun t ht ↦ by
+        t ^ 2 * socleTrace (u * (resolvent (t • d) (1 : ℂ)).val * v) = 0 := fun t ht ↦ by
     have h1mem : (1 : ℂ) ∈ spectrum ℂ (q + t • w) := by
       rw [← show J (p + t • y) = q + t • w by simp only [q, w, map_add, map_smul],
         spectrum_map_equiv h1 hunit]
@@ -951,28 +959,28 @@ private lemma map_orth_diag_and_quad_eq_zero (hJA : Ring.jacobson A = ⊥)
     have ht := ht_of_le s hs hle
     obtain ⟨_, _, hr_bound⟩ := corner_resolvent_bound d (lam := (1 : ℂ)) (by simp) ht
     have hdiv : socleTrace (q * w * q) =
-        -((s : ℂ) * socleTrace (u * (resolvent ((s : ℂ) • d) (1 : ℂ)).1 * v)) :=
+        -((s : ℂ) * socleTrace (u * (resolvent ((s : ℂ) • d) (1 : ℂ)).val * v)) :=
       eq_neg_of_add_eq_zero_left ((mul_eq_zero.mp (show (s : ℂ) * _ = 0 by
         linear_combination -(hschur0 (s : ℂ) ht))).resolve_left
           (Complex.ofReal_ne_zero.mpr hs.ne'))
-    have hrn : ‖(resolvent ((s : ℂ) • d) (1 : ℂ)).1‖ ≤ 2 * ‖1 - q‖ := by
+    have hrn : ‖(resolvent ((s : ℂ) • d) (1 : ℂ)).val‖ ≤ 2 * ‖1 - q‖ := by
       simpa only [norm_corner, IsIdempotentElem.Corner.val_one] using hr_bound
     rw [hdiv, norm_neg, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hs]
-    calc s * ‖socleTrace (u * (resolvent ((s : ℂ) • d) (1 : ℂ)).1 * v)‖
+    calc s * ‖socleTrace (u * (resolvent ((s : ℂ) • d) (1 : ℂ)).val * v)‖
         ≤ s * (‖q‖⁻¹ * ‖u‖ * (2 * ‖1 - q‖) * ‖v‖) := by
           gcongr; exact (norm_socleTrace_mul3_le hJB hq hqu hvq _).trans (by gcongr)
       _ ≤ s * (2 * ‖1 - q‖ * (‖q‖⁻¹ * ‖u‖ * ‖v‖) + 1) := by gcongr; linarith
   have hqwq : q * w * q = 0 := by rw [corner_mul_eq_socleTrace_smul hJB hq w, hα0, zero_smul]
   have huv_tr : socleTrace (u * v) = 0 := by
-    refine eq_zero_of_norm_le_linear hs₀ (C := 2 * ‖1 - q‖ * (‖q‖⁻¹ * ‖u‖ * ‖d.1‖ * ‖v‖) + 1)
+    refine eq_zero_of_norm_le_linear hs₀ (C := 2 * ‖1 - q‖ * (‖q‖⁻¹ * ‖u‖ * ‖d.val‖ * ‖v‖) + 1)
       (by positivity) fun s hs hle ↦ ?_
     have ht := ht_of_le s hs hle
     obtain ⟨_, hrec, hr_bound⟩ := corner_resolvent_bound d (lam := (1 : ℂ)) (by simp) ht
     have h0 := hschur0 (s : ℂ) ht; rw [hα0, mul_zero, zero_sub, neg_eq_zero] at h0
-    have htr0 : socleTrace (u * (resolvent ((s : ℂ) • d) (1 : ℂ)).1 * v) = 0 :=
+    have htr0 : socleTrace (u * (resolvent ((s : ℂ) • d) (1 : ℂ)).val * v) = 0 :=
       (mul_eq_zero.mp h0).resolve_left (pow_ne_zero 2 (Complex.ofReal_ne_zero.mpr hs.ne'))
-    have hrec_val : (resolvent ((s : ℂ) • d) (1 : ℂ)).1 =
-        (1 - q) + (s : ℂ) • (d.1 * (resolvent ((s : ℂ) • d) (1 : ℂ)).1) := by
+    have hrec_val : (resolvent ((s : ℂ) • d) (1 : ℂ)).val =
+        (1 - q) + (s : ℂ) • (d.val * (resolvent ((s : ℂ) • d) (1 : ℂ)).val) := by
       simpa only [inv_one, one_smul, div_one] using corner_resolvent_val_eq hq.1 d hrec
     have hu_soc : u ∈ TauCeti.socle B B :=
       mul_right_mem_socle (mul_right_mem_socle (mem_socle_of_isMinimalIdempotent hJB hq) w) _
@@ -998,13 +1006,13 @@ private lemma not_mem_spectrum_closedBall_of_schur (hJA : Ring.jacobson A = ⊥)
     (hz₁z₂ : (p * z * (1 - p)) * ((1 - p) * z * p) = 0) {t : ℝ} (ht_pos : 0 < t)
     (ht_d : ‖(t : ℂ)‖ * ‖hp'.compress y‖ ≤ 1 / 2)
     (htCA : t * (2 * ‖1 - p‖ * (‖p‖⁻¹ * ‖p * z * (1 - p)‖ *
-      ‖(hp'.compress y).1‖ * ‖(1 - p) * z * p‖) + 1) ≤ 1 / 4)
+      ‖(hp'.compress y).val‖ * ‖(1 - p) * z * p‖) + 1) ≤ 1 / 4)
     {lam : ℂ} (hlam : lam ∈ Metric.closedBall (1 + (t : ℂ) ^ 2) (t ^ 2 / 2)) :
     lam ∉ spectrum ℂ (p + (t : ℂ) • (y + z)) := by
   intro hmem
   set dA := hp'.compress y
   set z₁ := p * z * (1 - p); set z₂ := (1 - p) * z * p
-  set CA : ℝ := 2 * ‖1 - p‖ * (‖p‖⁻¹ * ‖z₁‖ * ‖dA.1‖ * ‖z₂‖) + 1
+  set CA : ℝ := 2 * ‖1 - p‖ * (‖p‖⁻¹ * ‖z₁‖ * ‖dA.val‖ * ‖z₂‖) + 1
   have hlam1 := disk_norm_ge_one hlam
   rw [Metric.mem_closedBall, dist_eq_norm] at hlam
   have hsub1 : t ^ 2 / 2 ≤ ‖lam - 1‖ := by
@@ -1027,7 +1035,7 @@ private lemma not_mem_spectrum_closedBall_of_schur (hJA : Ring.jacobson A = ⊥)
     show z₁ * (1 - p) = z₁ by simp only [z₁, mul_assoc, hp'.eq], hz₁z₂, smul_zero, zero_add,
     mul_smul_comm, smul_mul_assoc,
     socleTrace_smul hJA (mul_right_mem_socle (mul_right_mem_socle hz₁_soc _) z₂)] at h0
-  have htr_A : ‖socleTrace (z₁ * (dA.1 * (resolvent ((t : ℂ) • dA) lam).1) * z₂)‖ ≤ CA :=
+  have htr_A : ‖socleTrace (z₁ * (dA.val * (resolvent ((t : ℂ) • dA) lam).val) * z₂)‖ ≤ CA :=
     (norm_socleTrace_mul3_resolvent_le hJA hp (by simp only [z₁, ← mul_assoc, hp.1])
       (by simp only [z₂, mul_assoc, hp.1]) dA _ hr_bound).trans (by simp only [CA]; linarith)
   have hnorm_sub : ‖lam - 1‖ ≤ t ^ 3 * CA := by
@@ -1116,11 +1124,11 @@ private lemma exists_mem_spectrum_closedBall_of_schur (hJB : Ring.jacobson B = �
     (hu'v' : u' * v' = q) {t : ℝ} (ht_pos : 0 < t) (ht_le : t ≤ 1 / 16)
     (ht_d : ‖(t : ℂ)‖ * ‖hq'.compress w‖ ≤ 1 / 2)
     (htCB : t * (1 + (2 * ‖1 - q‖ * (‖q‖⁻¹ * ‖u'‖ *
-      ‖(hq'.compress w).1‖ * ‖v'‖) + 1)) ≤ 1 / 8) :
+      ‖(hq'.compress w).val‖ * ‖v'‖) + 1)) ≤ 1 / 8) :
     ∃ lam ∈ Metric.closedBall (1 + (t : ℂ) ^ 2) (t ^ 2 / 2),
       lam ∈ spectrum ℂ (q + (t : ℂ) • (w + z')) := by
   set dB := hq'.compress w
-  set CB : ℝ := 2 * ‖1 - q‖ * (‖q‖⁻¹ * ‖u'‖ * ‖dB.1‖ * ‖v'‖) + 1
+  set CB : ℝ := 2 * ‖1 - q‖ * (‖q‖⁻¹ * ‖u'‖ * ‖dB.val‖ * ‖v'‖) + 1
   have hq_soc := mem_socle_of_isMinimalIdempotent hJB hq
   have hu'_soc : u' ∈ TauCeti.socle B B := by
     rw [← hu']; exact mul_right_mem_socle (mul_right_mem_socle hq_soc _) _
@@ -1130,9 +1138,9 @@ private lemma exists_mem_spectrum_closedBall_of_schur (hJB : Ring.jacobson B = �
     apply Subtype.ext
     simp only [IsIdempotentElem.val_compress, mul_add, add_mul, hz'_off, add_zero, dB]
   set φ : ℂ → ℂ := fun lam ↦
-    (lam - 1) - (t : ℂ) ^ 2 * socleTrace (u' * (resolvent ((t : ℂ) • dB) lam).1 * v')
+    (lam - 1) - (t : ℂ) ^ 2 * socleTrace (u' * (resolvent ((t : ℂ) • dB) lam).val * v')
   set L_tr : hq'.Corner →L[ℂ] ℂ := LinearMap.mkContinuous
-    { toFun := fun r ↦ socleTrace (u' * r.1 * v')
+    { toFun := fun r ↦ socleTrace (u' * r.val * v')
       map_add' := fun r₁ r₂ ↦ by
         rw [IsIdempotentElem.Corner.val_add, mul_add, add_mul,
           socleTrace_add hJB (mul_right_mem_socle (mul_right_mem_socle hu'_soc _) v')
@@ -1142,7 +1150,7 @@ private lemma exists_mem_spectrum_closedBall_of_schur (hJB : Ring.jacobson B = �
           socleTrace_smul hJB (mul_right_mem_socle (mul_right_mem_socle hu'_soc _) v'),
           RingHom.id_apply, smul_eq_mul] }
     (‖q‖⁻¹ * ‖u'‖ * ‖v'‖)
-    (fun r ↦ (norm_socleTrace_mul3_le hJB hq hqu' hv'q r.1).trans_eq
+    (fun r ↦ (norm_socleTrace_mul3_le hJB hq hqu' hv'q r.val).trans_eq
       (by rw [norm_corner]; ring))
   have hdiff : ∀ lam ∈ Metric.closedBall (1 + (t : ℂ) ^ 2) (t ^ 2 / 2),
       DifferentiableAt ℂ φ lam := fun lam hlam ↦ by
@@ -1155,9 +1163,9 @@ private lemma exists_mem_spectrum_closedBall_of_schur (hJB : Ring.jacobson B = �
       ‖φ lam - ((lam - 1) - (t : ℂ) ^ 2 * lam⁻¹)‖ ≤ t ^ 3 * CB := fun lam hlam ↦ by
     have hlam1 := disk_norm_ge_one hlam
     obtain ⟨_, hrec, hr_bound⟩ := corner_resolvent_bound dB hlam1 ht_d
-    have htr_split : socleTrace (u' * (resolvent ((t : ℂ) • dB) lam).1 * v') =
+    have htr_split : socleTrace (u' * (resolvent ((t : ℂ) • dB) lam).val * v') =
         lam⁻¹ + ((t : ℂ) / lam) *
-          socleTrace (u' * (dB.1 * (resolvent ((t : ℂ) • dB) lam).1) * v') := by
+          socleTrace (u' * (dB.val * (resolvent ((t : ℂ) • dB) lam).val) * v') := by
       conv_lhs => rw [corner_resolvent_val_eq hq.1 dB hrec]
       rw [mul_add, add_mul, mul_smul_comm, smul_mul_assoc,
         show u' * (1 - q) = u' by rw [← hu']; simp only [mul_assoc, hq'.eq], hu'v',
@@ -1166,12 +1174,12 @@ private lemma exists_mem_spectrum_closedBall_of_schur (hJB : Ring.jacobson B = �
           (smul_mem_socle (mul_right_mem_socle (mul_right_mem_socle hu'_soc _) v') _),
         socleTrace_smul hJB hq_soc, socleTrace_isMinimalIdempotent hJB hq, mul_one,
         socleTrace_smul hJB (mul_right_mem_socle (mul_right_mem_socle hu'_soc _) v')]
-    have htr_B : ‖socleTrace (u' * (dB.1 * (resolvent ((t : ℂ) • dB) lam).1) * v')‖ ≤ CB :=
+    have htr_B : ‖socleTrace (u' * (dB.val * (resolvent ((t : ℂ) • dB) lam).val) * v')‖ ≤ CB :=
       (norm_socleTrace_mul3_resolvent_le hJB hq hqu' hv'q dB _ hr_bound).trans
         (by simp only [CB]; linarith)
     rw [show φ lam - ((lam - 1) - (t : ℂ) ^ 2 * lam⁻¹) =
           -((t : ℂ) ^ 2 * (((t : ℂ) / lam) *
-            socleTrace (u' * (dB.1 * (resolvent ((t : ℂ) • dB) lam).1) * v'))) by
+            socleTrace (u' * (dB.val * (resolvent ((t : ℂ) • dB) lam).val) * v'))) by
           simp only [φ, htr_split]; ring,
       norm_neg, norm_mul, norm_mul, norm_pow, norm_div, Complex.norm_real, Real.norm_eq_abs,
       abs_of_pos ht_pos]
@@ -1212,8 +1220,8 @@ private lemma false_of_schur_perturbation (hJA : Ring.jacobson A = ⊥)
   set hq' : IsIdempotentElem (1 - q) := hq₀.one_sub
   set dA := hp'.compress y
   set dB := hq'.compress w
-  set CA : ℝ := 2 * ‖1 - p‖ * (‖p‖⁻¹ * ‖p * z * (1 - p)‖ * ‖dA.1‖ * ‖(1 - p) * z * p‖) + 1
-  set CB : ℝ := 2 * ‖1 - q‖ * (‖q‖⁻¹ * ‖u'‖ * ‖dB.1‖ * ‖v'‖) + 1
+  set CA : ℝ := 2 * ‖1 - p‖ * (‖p‖⁻¹ * ‖p * z * (1 - p)‖ * ‖dA.val‖ * ‖(1 - p) * z * p‖) + 1
+  set CB : ℝ := 2 * ‖1 - q‖ * (‖q‖⁻¹ * ‖u'‖ * ‖dB.val‖ * ‖v'‖) + 1
   set M : ℝ := max (max (2 * (‖dA‖ + 1)) (2 * (‖dB‖ + 1))) (max (4 * CA) (max (8 * (1 + CB)) 16))
   have hM16 : 16 ≤ M := le_trans (le_max_right _ _) (le_trans (le_max_right _ _) (le_max_right _ _))
   set t : ℝ := M⁻¹; have ht_pos : 0 < t := by positivity

@@ -194,7 +194,7 @@ lemma measurable_iff_forall_measurable_toCantor {α : Type*} [MeasurableSpace α
 
 /-- `Set.range toCantor` consists of sequences taking `true` infinitely often. -/
 theorem range_toCantor_eq_iInter_iUnion :
-    Set.range toCantor = ⋂ m : ℕ, ⋃ n : {n : ℕ // m ≤ n}, {x : ℕ → Bool | x n.1 = true} := by
+    Set.range toCantor = ⋂ m : ℕ, ⋃ n : {n : ℕ // m ≤ n}, {x : ℕ → Bool | x n.val = true} := by
   ext x
   simp only [Set.mem_range, Set.mem_iInter, Set.mem_iUnion, Set.mem_ofPred_eq, Subtype.exists]
   refine ⟨?_, fun hx ↦ ?_⟩
@@ -210,7 +210,7 @@ theorem isGδ_range_toCantor : IsGδ (Set.range toCantor) := by
   rw [range_toCantor_eq_iInter_iUnion]
   refine IsGδ.iInter fun m ↦ (isOpen_iUnion fun n ↦ ?_).isGδ
   exact (isOpen_discrete ({true} : Set Bool)).preimage
-    (continuous_apply (A := fun _ : ℕ ↦ Bool) n.1)
+    (continuous_apply (A := fun _ : ℕ ↦ Bool) n.val)
 
 /-- `Set.range toCantor` belongs to the boldface Borel class `Π⁰_2` on `ℕ → Bool`. -/
 theorem isBoldfacePi0_two_range_toCantor : IsBoldfacePi0 2 (Set.range toCantor) :=
@@ -653,10 +653,12 @@ lemma min_lt_min_of_shiftMap_eq {X Y : InfSubNat} (h : shiftMap X = Y) : X.min <
 
 /-- `shiftMap` is finite-to-`1`: every singleton fiber `shiftMap ⁻¹' {Y}` is finite. -/
 theorem finite_preimage_shiftMap_singleton (Y : InfSubNat) : (shiftMap ⁻¹' {Y}).Finite := by
-  let f : (shiftMap ⁻¹' {Y}) → Fin Y.min := fun X ↦ ⟨X.1.min, min_lt_min_of_shiftMap_eq X.2⟩
+  let f : (shiftMap ⁻¹' {Y}) → Fin Y.min :=
+      fun X ↦ ⟨X.val.min, min_lt_min_of_shiftMap_eq X.property⟩
   have hInj : Function.Injective f := fun X₁ X₂ hEq ↦ Subtype.ext <| SetLike.ext' <| by
-    have hmin : X₁.1.min = X₂.1.min := congrArg Fin.val hEq
-    rw [coe_eq_insert_min_of_shiftMap_eq X₁.2, coe_eq_insert_min_of_shiftMap_eq X₂.2, hmin]
+    have hmin : X₁.val.min = X₂.val.min := congrArg Fin.val hEq
+    rw [coe_eq_insert_min_of_shiftMap_eq X₁.property, coe_eq_insert_min_of_shiftMap_eq
+        X₂.property, hmin]
   have : Finite (shiftMap ⁻¹' {Y}) := Finite.of_injective f hInj
   exact Set.toFinite _
 
@@ -691,19 +693,19 @@ lemma InfSubNat.not_isShiftInvariant_singleton (X : InfSubNat) :
 
 /-- Restriction of `shiftMap` to a shift-invariant subset `F : Set InfSubNat`. -/
 noncomputable def shiftMapRestrict {F : Set InfSubNat} (hF : InfSubNat.IsShiftInvariant F)
-    (X : F) : F := ⟨shiftMap X.1, hF X.2⟩
+    (X : F) : F := ⟨shiftMap X.val, hF X.property⟩
 
 lemma shiftMapRestrict_def {F : Set InfSubNat} (hF : InfSubNat.IsShiftInvariant F) (X : F) :
-    shiftMapRestrict hF X = ⟨shiftMap X.1, hF X.2⟩ := rfl
+    shiftMapRestrict hF X = ⟨shiftMap X.val, hF X.property⟩ := rfl
 
 @[simp, grind =]
 lemma coe_shiftMapRestrict {F : Set InfSubNat} (hF : InfSubNat.IsShiftInvariant F) (X : F) :
-    (shiftMapRestrict hF X : InfSubNat) = shiftMap X.1 := rfl
+    (shiftMapRestrict hF X : InfSubNat) = shiftMap X.val := rfl
 
 @[simp, grind =]
 lemma coe_iterate_shiftMapRestrict {F : Set InfSubNat} (hF : InfSubNat.IsShiftInvariant F)
     (X : F) (n : ℕ) :
-    (((shiftMapRestrict hF)^[n] X : F) : InfSubNat) = (shiftMap^[n]) X.1 := by
+    (((shiftMapRestrict hF)^[n] X : F) : InfSubNat) = (shiftMap^[n]) X.val := by
   induction n with
   | zero => rfl
   | succ n ih =>
@@ -712,7 +714,7 @@ lemma coe_iterate_shiftMapRestrict {F : Set InfSubNat} (hF : InfSubNat.IsShiftIn
 @[continuity, fun_prop]
 theorem continuous_shiftMapRestrict {F : Set InfSubNat} (hF : InfSubNat.IsShiftInvariant F) :
     Continuous (shiftMapRestrict hF) :=
-  (continuous_shiftMap.comp continuous_subtype_val).subtype_mk fun X ↦ hF X.2
+  (continuous_shiftMap.comp continuous_subtypeVal).subtype_mk fun X ↦ hF X.property
 
 @[fun_prop]
 theorem measurable_shiftMapRestrict {F : Set InfSubNat} (hF : InfSubNat.IsShiftInvariant F) :
@@ -722,7 +724,7 @@ theorem measurable_shiftMapRestrict {F : Set InfSubNat} (hF : InfSubNat.IsShiftI
 theorem finite_preimage_shiftMapRestrict_singleton {F : Set InfSubNat}
     (hF : InfSubNat.IsShiftInvariant F) (Y : F) :
     (shiftMapRestrict hF ⁻¹' {Y}).Finite :=
-  ((finite_preimage_shiftMap_singleton Y.1).preimage Subtype.val_injective.injOn).subset
+  ((finite_preimage_shiftMap_singleton Y.val).preimage Subtype.val_injective.injOn).subset
     fun _ hX ↦ congrArg Subtype.val hX
 
 /-- Shift-tail equivalence setoid relating `X, Y : InfSubNat` when

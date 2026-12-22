@@ -58,6 +58,11 @@ differences and its asymptotic residue-push calculus on `TauCeti.Contour.Cycle` 
   `Complex.sum_Icc_one_choose_mul_one_eq_one`, `Complex.sum_Icc_zero_choose_mul_one_eq_zero`,
   `Complex.sum_Icc_zero_choose_mul_one_order_zero`,
   `Complex.sum_Icc_zero_choose_mul_inv_add_one`, `Complex.sum_Icc_one_choose_mul_inv_add_one`.
+
+## References
+
+* Aristides V. Doumas, S. Spektor, *Two Multi--Draw Coupon Collector models with different
+  retention rules*, arXiv:2607.01463 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -251,7 +256,9 @@ theorem residue_neg_one_pow_mul_riceKernel_mul {N m : ℕ} (hm : m ≤ N) {φ : 
       ← Finset.add_sum_erase _ _ (Finset.mem_range.mpr (Nat.lt_succ_of_le hm))]
     simp only [Pi.add_apply, hlead, g, zero_add, pow_one, div_mul_eq_mul_div]
   rw [TauCeti.Contour.residue_congr_nhdsNE hev,
-    TauCeti.Contour.residue_add hlead_mero hg_an.meromorphicAt,
+    TauCeti.Contour.residue_add
+      (hlead_mero.eventually_analyticAt.mono fun _ h ↦ h.differentiableAt)
+      (hg_an.meromorphicAt.eventually_analyticAt.mono fun _ h ↦ h.differentiableAt),
     TauCeti.Contour.residue_eq_zero_of_analyticAt hg_an, add_zero]
   have hres := TauCeti.Contour.residue_div_sub_pow_of_analyticAt
     (g := fun s ↦ (-1 : ℂ) ^ (m + 1) * (N.choose m : ℂ) * φ s)
@@ -849,16 +856,13 @@ theorem sum_Icc_choose_mul_eq_norlundRice_integral {N n₀ : ℕ} {U : Set ℂ} 
     have hφ_at : DifferentiableAt ℂ φ z := hφ.differentiableAt (hU.mem_nhds hz.1)
     have hK_at : DifferentiableAt ℂ (riceKernel N) z := differentiableAt_riceKernel N hz_nat
     exact ((differentiableAt_const _).mul hK_at |>.mul hφ_at).differentiableWithinAt
-  have hf_mero : ∀ s ∈ S, s ∈ U → MeromorphicAt f s := by
-    intro s _ hsU
-    have hφ_at : AnalyticAt ℂ φ s := hφ.analyticOnNhd hU s hsU
-    exact ((MeromorphicAt.const _ s).mul (meromorphicAt_riceKernel N s)).mul hφ_at.meromorphicAt
   have hoff : ∀ s ∈ S, s ∉ TauCeti.Contour.Cycle.trace C := by
     intro s hs
     obtain ⟨m, hm, rfl⟩ := Finset.mem_image.mp hs
     exact htrace m (Nat.lt_succ_iff.mp (Finset.mem_range.mp hm))
   have hres := TauCeti.Contour.Cycle.classicalResidueTheorem_nullHomologous
-    hU hf_diff hf_mero hCU hoff hCnull
+    hU hf_diff hCU hoff hCnull
+  simp only [smul_eq_mul] at hres
   have hsum_img : (∑ s ∈ S, TauCeti.Contour.Cycle.windingNumber s C * TauCeti.Contour.residue f s) =
       ∑ m ∈ Finset.range (N + 1),
         TauCeti.Contour.Cycle.windingNumber (m : ℂ) C * TauCeti.Contour.residue f (m : ℂ) := by
@@ -1077,8 +1081,9 @@ theorem sum_Icc_choose_mul_eq_neg_sum_residue {N n₀ : ℕ} {P : Finset ℂ} {�
       have hM_le : M₀ ≤ R₀ := (le_max_right r₀ M₀).trans (le_max_left _ _)
       linarith
     have hres := TauCeti.Contour.Cycle.classicalResidueTheorem_nullHomologous
-      isOpen_univ hf_diff hf_mero (TauCeti.Contour.Cycle.isIn_iff.mpr (Set.subset_univ _)) hoff
+      isOpen_univ hf_diff (TauCeti.Contour.Cycle.isIn_iff.mpr (Set.subset_univ _)) hoff
       (TauCeti.Contour.Cycle.isNullHomologous_univ C)
+    simp only [smul_eq_mul] at hres
     have hwind : ∀ s ∈ S_all, TauCeti.Contour.Cycle.windingNumber s C = 1 := by
       intro s hs
       refine TauCeti.Contour.Cycle.windingNumber_circleCycle_eq_one_of_dist_lt ?_

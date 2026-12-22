@@ -369,7 +369,7 @@ def discreteSentence : Language.orderedPresburger.Sentence :=
 /-- Euclidean division sentence `∀ x, ⨆ r : Fin d, ∃ q, x = d • q + r` for modulus `d`. -/
 noncomputable def euclideanDivSentence (d : ℕ) : Language.orderedPresburger.Sentence :=
   ∀' BoundedFormula.iSup fun r : Fin d ↦
-    ∃' ((&0).bdEqual (d • &1 + (r.1 : Language.orderedPresburger.Term _)))
+    ∃' ((&0).bdEqual (d • &1 + (r.val : Language.orderedPresburger.Term _)))
 
 /-- The first-order theory `Pr_≤` of ordered Presburger arithmetic in `Language.orderedPresburger`:
 linear-order axioms, commutative monoid axioms with `0 ≠ 1`, strict additive monotonicity,
@@ -441,7 +441,7 @@ end PreorderAxioms
 /-- Semantics of `euclideanDivSentence d` in a compatible `AddMonoidWithOne` structure. -/
 @[simp, grind =] theorem realize_euclideanDivSentence [AddMonoidWithOne M] [LE M]
     [CompatibleOrderedPresburger M] (d : ℕ) : M ⊨ euclideanDivSentence d ↔
-      ∀ x : M, ∃ r : Fin d, ∃ q : M, x = d • q + (r.1 : M) := by
+      ∀ x : M, ∃ r : Fin d, ∃ q : M, x = d • q + (r.val : M) := by
   simp [euclideanDivSentence, Sentence.Realize, Formula.Realize, Fin.snoc]
 
 end AxiomSemantics
@@ -630,7 +630,7 @@ theorem natCast_injective : Function.Injective (Nat.cast : ℕ → M) := natCast
 positive integer `d` (`[NeZero d]`) and `x : M`, there exists a unique `(q, r) : M × Fin d` with
 `x = d • q + (r.1 : M)`. -/
 theorem existsUnique_div_mod (d : ℕ) [NeZero d] (x : M) :
-    ∃! qr : M × Fin d, x = d • qr.1 + (qr.2.1 : M) := by
+    ∃! qr : M × Fin d, x = d • qr.1 + (qr.2.val : M) := by
   have hd : 1 ≤ d := Nat.one_le_iff_ne_zero.mpr (NeZero.ne d)
   have hmem : euclideanDivSentence d ∈ orderedPresburgerTheory := by
     rw [orderedPresburgerTheory_def]; exact Or.inr ⟨d, hd, rfl⟩
@@ -638,19 +638,19 @@ theorem existsUnique_div_mod (d : ℕ) [NeZero d] (x : M) :
     (Theory.realize_sentence_of_mem orderedPresburgerTheory hmem) x
   refine ⟨(q, r), hqr, ?_⟩
   rintro ⟨q', r'⟩ hqr'
-  have heq : d • q' + (r'.1 : M) = d • q + (r.1 : M) := hqr'.symm.trans hqr
+  have heq : d • q' + (r'.val : M) = d • q + (r.val : M) := hqr'.symm.trans hqr
   have hnotlt : ∀ {q₁ q₂ : M} {r₁ r₂ : Fin d},
-      d • q₁ + (r₁.1 : M) = d • q₂ + (r₂.1 : M) → ¬ q₁ < q₂ := by
+      d • q₁ + (r₁.val : M) = d • q₂ + (r₂.val : M) → ¬ q₁ < q₂ := by
     intro q₁ q₂ r₁ r₂ h hlt
     obtain ⟨u, hu⟩ := le_iff_exists_add_of_models.mp (lt_iff_add_one_le_of_models.mp hlt)
-    have hcalc : d • q₁ + (r₁.1 : M) = d • q₁ + ((d + r₂.1 : ℕ) : M) + d • u := by
+    have hcalc : d • q₁ + (r₁.val : M) = d • q₁ + ((d + r₂.val : ℕ) : M) + d • u := by
       rw [h, ← hu, smul_add, smul_add, nsmul_one, Nat.cast_add]; ac_rfl
-    have hge : ((d : ℕ) : M) ≤ (r₁.1 : M) := by
-      have h1 : (r₁.1 : M) = ((d + r₂.1 : ℕ) : M) + d • u :=
+    have hge : ((d : ℕ) : M) ≤ (r₁.val : M) := by
+      have h1 : (r₁.val : M) = ((d + r₂.val : ℕ) : M) + d • u :=
         add_left_cancel_of_models (by simpa only [add_assoc] using hcalc)
       rw [h1, Nat.cast_add, add_assoc]
       exact le_iff_exists_add_of_models.mpr ⟨_, rfl⟩
-    exact (not_le_of_gt (natCast_lt_iff.mpr r₁.2)) hge
+    exact (not_le_of_gt (natCast_lt_iff.mpr r₁.isLt)) hge
   have hqeq : q' = q := by
     rcases lt_trichotomy q' q with hlt | hq | hgt
     · exact (hnotlt heq hlt).elim
@@ -689,11 +689,11 @@ theorem remainder_def (d : ℕ) [NeZero d] (x : M) : remainder d x = (divMod d x
 
 /-- Fundamental Euclidean division identity `x = d • quotient d x + (remainder d x : M)`. -/
 theorem divMod_spec (d : ℕ) [NeZero d] (x : M) :
-    x = d • quotient d x + ((remainder d x).1 : M) := (existsUnique_div_mod d x).choose_spec.1
+    x = d • quotient d x + ((remainder d x).val : M) := (existsUnique_div_mod d x).choose_spec.1
 
 /-- Uniqueness characterization: `divMod d x = qr` iff `x = d • qr.1 + (qr.2.1 : M)`. -/
 theorem divMod_eq_iff (d : ℕ) [NeZero d] {x : M} {qr : M × Fin d} :
-    divMod d x = qr ↔ x = d • qr.1 + (qr.2.1 : M) :=
+    divMod d x = qr ↔ x = d • qr.1 + (qr.2.val : M) :=
   ⟨fun h ↦ h ▸ divMod_spec d x, fun h ↦ ((existsUnique_div_mod d x).choose_spec.2 qr h).symm⟩
 
 /-- Euclidean division of `0` yields quotient `0` and remainder `0`. -/
@@ -719,41 +719,41 @@ theorem divMod_eq_iff (d : ℕ) [NeZero d] {x : M} {qr : M × Fin d} :
 
 /-- The Euclidean remainder of a standard natural numeral `(n : M)` modulo `d` is `n % d`. -/
 @[simp, grind =] theorem remainder_natCast (d : ℕ) [NeZero d] (n : ℕ) :
-    ((remainder d (n : M)).1 : ℕ) = n % d := by rw [remainder_def, divMod_natCast]
+    ((remainder d (n : M)).val : ℕ) = n % d := by rw [remainder_def, divMod_natCast]
 
 /-- Bundled modular residue homomorphism `M →+ ZMod d` sending `x : M` to
 `((remainder d x : ℕ) : ZMod d)`. -/
 noncomputable def modAddMonoidHom (d : ℕ) [NeZero d] : M →+ ZMod d where
-  toFun x := ((remainder d x).1 : ZMod d)
+  toFun x := ((remainder d x).val : ZMod d)
   map_zero' := by simp
   map_add' x y := by
     have hx := divMod_spec d x
     have hy := divMod_spec d y
-    set r₁ : ℕ := (remainder d x).1
-    set r₂ : ℕ := (remainder d y).1
+    set r₁ : ℕ := (remainder d x).val
+    set r₂ : ℕ := (remainder d y).val
     let r₃ : Fin d := ⟨(r₁ + r₂) % d, Nat.mod_lt _ (NeZero.pos d)⟩
     let s : ℕ := (r₁ + r₂) / d
-    have hr12 : r₁ + r₂ = d * s + r₃.1 := (Nat.div_add_mod (r₁ + r₂) d).symm
-    have hsum : x + y = d • (quotient d x + quotient d y + (s : M)) + (r₃.1 : M) := by
+    have hr12 : r₁ + r₂ = d * s + r₃.val := (Nat.div_add_mod (r₁ + r₂) d).symm
+    have hsum : x + y = d • (quotient d x + quotient d y + (s : M)) + (r₃.val : M) := by
       calc
         x + y = (d • quotient d x + (r₁ : M)) + (d • quotient d y + (r₂ : M)) :=
           congrArg₂ (· + ·) hx hy
         _ = d • (quotient d x + quotient d y) + ((r₁ + r₂ : ℕ) : M) := by
           rw [smul_add, Nat.cast_add]; ac_rfl
-        _ = d • (quotient d x + quotient d y) + (d • (s : M) + (r₃.1 : M)) := by
+        _ = d • (quotient d x + quotient d y) + (d • (s : M) + (r₃.val : M)) := by
           rw [hr12, Nat.cast_add, nsmul_natCast_eq]
-        _ = (d • (quotient d x + quotient d y) + d • (s : M)) + (r₃.1 : M) :=
+        _ = (d • (quotient d x + quotient d y) + d • (s : M)) + (r₃.val : M) :=
           (add_assoc _ _ _).symm
-        _ = d • (quotient d x + quotient d y + (s : M)) + (r₃.1 : M) := by rw [← smul_add]
+        _ = d • (quotient d x + quotient d y + (s : M)) + (r₃.val : M) := by rw [← smul_add]
     have hdiv : divMod d (x + y) = (quotient d x + quotient d y + (s : M), r₃) :=
       (divMod_eq_iff d).mpr hsum
-    have hrem : (remainder d (x + y)).1 = (r₁ + r₂) % d :=
-      congrArg (fun p : M × Fin d ↦ p.2.1) hdiv
+    have hrem : (remainder d (x + y)).val = (r₁ + r₂) % d :=
+      congrArg (fun p : M × Fin d ↦ p.2.val) hdiv
     rw [hrem, ZMod.natCast_mod, Nat.cast_add]
 
 /-- Evaluation of `modAddMonoidHom d` as the cast of `remainder d x` to `ZMod d`. -/
 @[grind =] theorem modAddMonoidHom_apply (d : ℕ) [NeZero d] (x : M) :
-    modAddMonoidHom d x = ((remainder d x).1 : ZMod d) := rfl
+    modAddMonoidHom d x = ((remainder d x).val : ZMod d) := rfl
 
 /-- `modAddMonoidHom d` maps `0` to `0`. -/
 @[simp, grind =] theorem modAddMonoidHom_zero (d : ℕ) [NeZero d] :
@@ -783,7 +783,7 @@ theorem modAddMonoidHom_nsmul (d : ℕ) [NeZero d] (n : ℕ) (x : M) :
   constructor
   · intro h0
     rw [modAddMonoidHom_apply, ZMod.natCast_eq_zero_iff] at h0
-    have hr0 : (remainder d x).1 = 0 := Nat.eq_zero_of_dvd_of_lt h0 (remainder d x).2
+    have hr0 : (remainder d x).val = 0 := Nat.eq_zero_of_dvd_of_lt h0 (remainder d x).isLt
     refine ⟨quotient d x, ?_⟩
     have hspec := divMod_spec d x
     rw [hr0, Nat.cast_zero, add_zero] at hspec; exact hspec

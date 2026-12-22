@@ -4,15 +4,13 @@ public import PaperLib.Analysis.ParabolicEllipticSchauder.TimeShift
 public import TauCeti.Analysis.Holder.Product
 public import TauCeti.Analysis.PDE.Parabolic.Holder.Bilinear
 
-import PaperLib.Analysis.ParabolicEllipticSchauder.ParabolicEstimate.Backward
 import PaperLib.Analysis.ParabolicEllipticSchauder.ParabolicEstimate.Basic
-import PaperLib.Analysis.ParabolicEllipticSchauder.ParabolicEstimate.Localization
 
 /-!
 # Variable-Coefficient Parabolic Schauder Estimates on Time Slabs
 
 This module develops the `IsUniformlyParabolic` predicate API for scalar Euclidean principal
-coefficients on closed space-time slabs, slab-restriction and trace-cutoff calculus for
+coefficients on closed space-time slabs, trace-cutoff calculus for
 `TauCeti.ParabolicC2HolderSpace`, sharp Euclidean coefficient operator-norm bounds, and the
 bounded-horizon variable-coefficient parabolic Schauder estimates obtained by delegating to
 `PaperLib.Analysis.ParabolicEllipticSchauder.ParabolicEstimate`.
@@ -28,8 +26,6 @@ bounded-horizon variable-coefficient parabolic Schauder estimates obtained by de
   `TauCeti.ParabolicC2HolderSpace.timeShiftLIE`
   (re-exported from `PaperLib.Analysis.ParabolicEllipticSchauder.TimeShift`): isometric
   translations in the time variable on parabolic space-time and between closed time slabs.
-* `TauCeti.ParabolicC2HolderSpace.euclideanParabolicOperatorL_restrictL`: commutation of
-  `euclideanParabolicOperatorL` with `restrictL` and `HolderSpace.compLipschitzL`.
 * `TauCeti.ParabolicC2HolderSpace.spatialTrace_compParabolicC2Holder₂`,
   `TauCeti.ParabolicC2HolderSpace.spatialTrace_compParabolicC2Holder₂_lsmul`,
   `TauCeti.ParabolicC2HolderSpace.spatialTrace_compParabolicC2Holder₂_mul`,
@@ -246,26 +242,6 @@ theorem IsUniformlyParabolic.slabTimeShiftLIE {a' b' : ℝ} (s : ℝ)
       lam Lam :=
   ⟨hpar.lam_pos, fun p ξ ↦ by simpa using hpar.2 (slabTimeShift s ha hb p) ξ⟩
 
-/-- `euclideanParabolicOperatorL` commutes with slab restriction `restrictL` and
-`HolderSpace.compLipschitzL` along the slab inclusion. -/
-theorem euclideanParabolicOperatorL_restrictL (hα : α ≤ 1) {a' b' : ℝ}
-    (ha : t₀ ≤ a') (hb : b' ≤ t₁) {ht : t₀ < t₁} (hab' : a' < b')
-    (a : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ)
-    (b : ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ)
-    (c : HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ)
-    (u : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ ht) :
-    euclideanParabolicOperatorL (ht := hab') hα
-        (fun i j ↦ HolderSpace.compLipschitzL _
-          (LipschitzWith.inclusion (slab_subset_slab ha hb)) (a i j))
-        (fun i ↦ HolderSpace.compLipschitzL _
-          (LipschitzWith.inclusion (slab_subset_slab ha hb)) (b i))
-        (HolderSpace.compLipschitzL _
-          (LipschitzWith.inclusion (slab_subset_slab ha hb)) c)
-        (restrictL ha hb hab' u) =
-      HolderSpace.compLipschitzL _ (LipschitzWith.inclusion (slab_subset_slab ha hb))
-        (euclideanParabolicOperatorL (ht := ht) hα a b c u) := by
-  ext q; simp
-
 end UniformParabolicity
 
 /-! ### Initial and fixed-time trace of cutoff products -/
@@ -282,56 +258,57 @@ variable {α : ℝ≥0} {E F G H : Type*} [NormedAddCommGroup E] [NormedSpace �
 theorem spatialTrace_compParabolicC2Holder₂ (B : F →L[ℝ] G →L[ℝ] H) (hα : α ≤ 1)
     (u : ParabolicC2HolderSpace α E F hab) (v : ParabolicC2HolderSpace α E G hab)
     (t : Icc a b) :
-    (B.compParabolicC2Holder₂ hα u v).spatialTrace t =
-      B.compCkHolder₂ hα (u.spatialTrace t) (v.spatialTrace t) := by ext x; simp
+    spatialTraceL t (B.compParabolicC2Holder₂ hα u v) =
+      B.compCkHolder₂ hα (spatialTraceL t u) (spatialTraceL t v) := by ext x; simp
 
 /-- Spatial trace commutes with pointwise scalar multiplication `χ • u` on
 `ParabolicC2HolderSpace`. -/
 theorem spatialTrace_compParabolicC2Holder₂_lsmul (hα : α ≤ 1)
     (χ : ParabolicC2HolderSpace α E ℝ hab) (u : ParabolicC2HolderSpace α E F hab)
     (t : Icc a b) :
-    ((ContinuousLinearMap.lsmul ℝ ℝ :
-        ℝ →L[ℝ] F →L[ℝ] F).compParabolicC2Holder₂ hα χ u).spatialTrace t =
+    spatialTraceL t ((ContinuousLinearMap.lsmul ℝ ℝ :
+        ℝ →L[ℝ] F →L[ℝ] F).compParabolicC2Holder₂ hα χ u) =
       (ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] F →L[ℝ] F).compCkHolder₂ hα
-        (χ.spatialTrace t) (u.spatialTrace t) :=
+        (spatialTraceL t χ) (spatialTraceL t u) :=
   spatialTrace_compParabolicC2Holder₂ _ hα χ u t
 
 /-- Spatial trace commutes with pointwise real multiplication `χ * u` on scalar
 `ParabolicC2HolderSpace`. -/
 theorem spatialTrace_compParabolicC2Holder₂_mul (hα : α ≤ 1)
     (χ u : ParabolicC2HolderSpace α E ℝ hab) (t : Icc a b) :
-    ((ContinuousLinearMap.mul ℝ ℝ).compParabolicC2Holder₂ hα χ u).spatialTrace t =
-      (ContinuousLinearMap.mul ℝ ℝ).compCkHolder₂ hα (χ.spatialTrace t) (u.spatialTrace t) :=
+    spatialTraceL t ((ContinuousLinearMap.mul ℝ ℝ).compParabolicC2Holder₂ hα χ u) =
+      (ContinuousLinearMap.mul ℝ ℝ).compCkHolder₂ hα (spatialTraceL t χ) (spatialTraceL t u) :=
   spatialTrace_compParabolicC2Holder₂ _ hα χ u t
 
 /-- Explicit spatial `C_b^{2,α}` norm bound for the trace of a cutoff product `χ • u`: since
-`(2 + 7) * 2 ^ 2 = 36` and `‖χ.spatialTrace t‖ ≤ ‖χ‖`, the trace norm is at most
-`36 * ‖χ‖ * ‖u.spatialTrace t‖`. -/
+`(2 + 7) * 2 ^ 2 = 36` and `‖spatialTraceL t χ‖ ≤ ‖χ‖`, the trace norm is at most
+`36 * ‖χ‖ * ‖spatialTraceL t u‖`. -/
 theorem norm_spatialTrace_compParabolicC2Holder₂_lsmul_le (hα : α ≤ 1)
     (χ : ParabolicC2HolderSpace α E ℝ hab) (u : ParabolicC2HolderSpace α E F hab)
     (t : Icc a b) :
-    ‖((ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] F →L[ℝ] F).compParabolicC2Holder₂ hα χ
-        u).spatialTrace t‖ ≤ 36 * ‖χ‖ * ‖u.spatialTrace t‖ := by
+    ‖spatialTraceL t ((ContinuousLinearMap.lsmul ℝ ℝ :
+        ℝ →L[ℝ] F →L[ℝ] F).compParabolicC2Holder₂ hα χ u)‖ ≤
+      36 * ‖χ‖ * ‖spatialTraceL t u‖ := by
   rw [spatialTrace_compParabolicC2Holder₂_lsmul]
   have hprod := (ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] F →L[ℝ] F).norm_compCkHolder₂_apply_le
-    hα (χ.spatialTrace t) (u.spatialTrace t)
+    hα (spatialTraceL t χ) (spatialTraceL t u)
   have hB : ‖(ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] F →L[ℝ] F)‖ ≤ 1 :=
     ContinuousLinearMap.opNorm_lsmul_le
-  have hχ : ‖χ.spatialTrace t‖ ≤ ‖χ‖ := χ.norm_spatialTrace_le t
+  have hχ : ‖spatialTraceL t χ‖ ≤ ‖χ‖ := χ.norm_spatialTraceL_le t
   calc ‖(ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] F →L[ℝ] F).compCkHolder₂ hα
-          (χ.spatialTrace t) (u.spatialTrace t)‖
+          (spatialTraceL t χ) (spatialTraceL t u)‖
       ≤ ((2 : ℕ) + 7) * 2 ^ (2 : ℕ) *
           ‖(ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] F →L[ℝ] F)‖ *
-          ‖χ.spatialTrace t‖ * ‖u.spatialTrace t‖ := hprod
-    _ ≤ ((2 : ℕ) + 7) * 2 ^ (2 : ℕ) * 1 * ‖χ‖ * ‖u.spatialTrace t‖ := by gcongr
-    _ = 36 * ‖χ‖ * ‖u.spatialTrace t‖ := by ring
+          ‖spatialTraceL t χ‖ * ‖spatialTraceL t u‖ := hprod
+    _ ≤ ((2 : ℕ) + 7) * 2 ^ (2 : ℕ) * 1 * ‖χ‖ * ‖spatialTraceL t u‖ := by gcongr
+    _ = 36 * ‖χ‖ * ‖spatialTraceL t u‖ := by ring
 
 /-- Scalar specialization of the trace cutoff product bound for `ContinuousLinearMap.mul ℝ ℝ`:
-`‖(χ * u).spatialTrace t‖ ≤ 36 * ‖χ‖ * ‖u.spatialTrace t‖`. -/
+`‖spatialTraceL t (χ * u)‖ ≤ 36 * ‖χ‖ * ‖spatialTraceL t u‖`. -/
 theorem norm_spatialTrace_compParabolicC2Holder₂_mul_le (hα : α ≤ 1)
     (χ u : ParabolicC2HolderSpace α E ℝ hab) (t : Icc a b) :
-    ‖((ContinuousLinearMap.mul ℝ ℝ).compParabolicC2Holder₂ hα χ u).spatialTrace t‖ ≤
-      36 * ‖χ‖ * ‖u.spatialTrace t‖ := by
+    ‖spatialTraceL t ((ContinuousLinearMap.mul ℝ ℝ).compParabolicC2Holder₂ hα χ u)‖ ≤
+      36 * ‖χ‖ * ‖spatialTraceL t u‖ := by
   have h := norm_spatialTrace_compParabolicC2Holder₂_lsmul_le (F := ℝ) hα χ u t
   have heq : (ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] ℝ →L[ℝ] ℝ) = ContinuousLinearMap.mul ℝ ℝ := by
     ext; simp
@@ -376,7 +353,7 @@ theorem exists_norm_le_euclideanParabolicOperatorL_add_norm_valueL
         ‖c‖ ≤ K →
         ∀ u : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ ht,
           ‖u‖ ≤ C * (‖euclideanParabolicOperatorL hα₁.le a b c u‖ +
-            ‖u.spatialTrace ⟨t₀, left_mem_Icc.2 ht.le⟩‖ + ‖valueL u‖) := by
+            ‖spatialTraceL ⟨t₀, left_mem_Icc.2 ht.le⟩ u‖ + ‖valueL u‖) := by
   obtain ⟨C, hC, hest⟩ :=
     exists_norm_le_euclideanParabolicOperatorL_add_valueL (ι := ι) hα₀ hα₁ hlam Lam hK hT_max
   exact ⟨C, hC, fun ht hT a b c ha ↦ hest ht hT a b c ha.lower_bound ha.upper_bound⟩
@@ -388,7 +365,7 @@ Schauder inequality with the whole-space parabolic maximum principle eliminates 
 `‖a i j‖ ≤ K`, `‖b i‖ ≤ K`, `‖c‖ ≤ K`, and
 `u ∈ ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ ht`,
 `‖u‖ ≤ C * (‖euclideanParabolicOperatorL hα₁.le a b c u‖ +
-  ‖u.spatialTrace ⟨t₀, left_mem_Icc.2 ht.le⟩‖)`. -/
+  ‖spatialTraceL ⟨t₀, left_mem_Icc.2 ht.le⟩ u‖)`. -/
 theorem exists_norm_le_euclideanParabolicOperatorL_of_isUniformlyParabolic
     (hα₀ : 0 < α) (hα₁ : α < 1) {lam Lam K T_max : ℝ}
     (hlam : 0 < lam) (hK : 0 ≤ K) (hT_max : 0 ≤ T_max) :
@@ -402,7 +379,7 @@ theorem exists_norm_le_euclideanParabolicOperatorL_of_isUniformlyParabolic
         ‖c‖ ≤ K →
         ∀ u : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ ht,
           ‖u‖ ≤ C * (‖euclideanParabolicOperatorL hα₁.le a b c u‖ +
-            ‖u.spatialTrace ⟨t₀, left_mem_Icc.2 ht.le⟩‖) := by
+            ‖spatialTraceL ⟨t₀, left_mem_Icc.2 ht.le⟩ u‖) := by
   obtain ⟨C, hC, hest⟩ := exists_norm_le_euclideanParabolicOperatorL_parabolic_estimate (ι := ι)
     hα₀ hα₁ hlam Lam hK hT_max
   exact ⟨C, hC, fun ht hT a b c ha ↦ hest ht hT a b c ha.lower_bound ha.upper_bound⟩
@@ -413,7 +390,7 @@ positive lower quadratic-form bound
 `lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ` (`0 < lam`), there exists
 `C > 0` such that every `u ∈ ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ ht` satisfies
 `‖u‖ ≤ C * (‖euclideanParabolicOperatorL hα₁.le a b c u‖ +
-  ‖u.spatialTrace ⟨t₀, left_mem_Icc.2 ht.le⟩‖)`. -/
+  ‖spatialTraceL ⟨t₀, left_mem_Icc.2 ht.le⟩ u‖)`. -/
 theorem exists_norm_le_euclideanParabolicOperatorL_of_lower
     {t₀ t₁ : ℝ} (ht : t₀ < t₁) (hα₀ : 0 < α) (hα₁ : α < 1)
     (a : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ)
@@ -424,7 +401,7 @@ theorem exists_norm_le_euclideanParabolicOperatorL_of_lower
       lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ) :
     ∃ C : ℝ, 0 < C ∧ ∀ u : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ ht,
       ‖u‖ ≤ C * (‖euclideanParabolicOperatorL hα₁.le a b c u‖ +
-        ‖u.spatialTrace ⟨t₀, left_mem_Icc.2 ht.le⟩‖) :=
+        ‖spatialTraceL ⟨t₀, left_mem_Icc.2 ht.le⟩ u‖) :=
   exists_norm_le_of_euclideanParabolicOperatorL ht hα₀ hα₁ hlam ha
 
 end SchauderEstimates

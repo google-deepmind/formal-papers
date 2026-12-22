@@ -990,9 +990,9 @@ theorem maynard_tao_admissible_prime_clusters_modEq (m : ℕ) :
   obtain ⟨C₂, hC₂_pos, hS2_quad⟩ := selbergS2QuadForm_ge (d := d) (by omega)
   refine ⟨d + 1, hmd, fun H hHcard hadm {W₀ b₀} hW₀ hb₀ N_in ↦ ?_⟩
   let eH : Fin (d + 1) ≃ {x // x ∈ H} := (H.equivFinOfCardEq hHcard).symm
-  let h : Fin (d + 1) → ℕ := fun i ↦ (eH i).1
+  let h : Fin (d + 1) → ℕ := fun i ↦ (eH i).val
   have h_inj : Function.Injective h := fun i₁ i₂ heq ↦ eH.injective (Subtype.ext heq)
-  have h_mem : ∀ i : Fin (d + 1), h i ∈ H := fun i ↦ (eH i).2
+  have h_mem : ∀ i : Fin (d + 1), h i ∈ H := fun i ↦ (eH i).property
   have h_img : Finset.univ.image h = H := by
     ext x
     simp only [Finset.mem_image, Finset.mem_univ, true_and]

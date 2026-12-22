@@ -33,6 +33,11 @@ for `ℤ`-submodules of `Fin n → ℤ`.
   `GL_n(ℤ)`-orbit classification at fixed positive index `m`.
 
 All results are proved under standard Lean axioms.
+
+## References
+
+* Shrinit Singh, *Subgroup measures and profinite rigidity in free groups*, arXiv:2602.12815
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 open scoped Pointwise
@@ -72,8 +77,8 @@ private def diagSpanFn {n r : ℕ} (hr : r ≤ n) (d : Fin r → ℕ) : Submodul
 private lemma diagSpan_ofFn {n r : ℕ} (hr : r ≤ n) (d : Fin r → ℕ) :
     diagSpan (List.ofFn d) (by simpa using hr) = diagSpanFn hr d := by
   unfold diagSpan diagSpanFn; congr 1; ext x; simp only [Set.mem_range]
-  exact ⟨fun ⟨i, hi⟩ ↦ ⟨⟨i.1, by simpa using i.2⟩, by simpa [Fin.castLE] using hi⟩,
-    fun ⟨i, hi⟩ ↦ ⟨⟨i.1, by simp⟩, by simpa [Fin.castLE] using hi⟩⟩
+  exact ⟨fun ⟨i, hi⟩ ↦ ⟨⟨i.val, by simpa using i.isLt⟩, by simpa [Fin.castLE] using hi⟩,
+    fun ⟨i, hi⟩ ↦ ⟨⟨i.val, by simp⟩, by simpa [Fin.castLE] using hi⟩⟩
 
 private lemma mem_diagSpan_iff {n : ℕ} {d : List ℕ} (hd : d.length ≤ n) (v : Fin n → ℤ) :
     v ∈ diagSpan d hd ↔
@@ -126,7 +131,7 @@ private lemma map_zsmul_top {n : ℕ} (e : (Fin n → ℤ) ≃ₗ[ℤ] (Fin n �
   · rintro ⟨w, _, rfl⟩
     exact ⟨(m : ℤ) • e.symm w,
       (Submodule.mem_smul_pointwise_iff_exists _ _ _).mpr ⟨e.symm w, trivial, rfl⟩,
-      by rw [map_smul, LinearEquiv.coe_coe, e.apply_symm_apply]⟩
+      by rw [map_smul, LinearEquiv.coe_toLinearMap, e.apply_symm_apply]⟩
 
 private lemma mem_diagSpan_sup_smul_top_iff {n : ℕ} {d : List ℕ} (hd : d.length ≤ n)
     (m : ℕ) (v : Fin n → ℤ) :
@@ -289,7 +294,8 @@ private lemma exists_bezoutLinearEquiv_map_diagSpanFn {n r : ℕ} (hr : r ≤ n)
   have hlcm2 : (Nat.lcm (d i) (d j) : ℤ) = (a' : ℤ) * (d j : ℤ) := by
     exact_mod_cast (by rw [hlcm, ← hgb]; ring : Nat.lcm (d i) (d j) = a' * d j)
   have hle₁ : (diagSpanFn hr d).map e.toLinearMap ≤ diagSpanFn hr d' := by
-    rw [diagSpanFn, Submodule.map_span_le]; rintro _ ⟨k, rfl⟩; dsimp only; rw [LinearEquiv.coe_coe]
+    rw [diagSpanFn, Submodule.map_span_le]; rintro _ ⟨k, rfl⟩; dsimp only; rw
+        [LinearEquiv.coe_toLinearMap]
     by_cases hki : k = i
     · subst hki; have hvec : e ((d k : ℤ) • basisVec i') =
           (a' : ℤ) • ((g : ℤ) • basisVec i') +
@@ -317,7 +323,8 @@ private lemma exists_bezoutLinearEquiv_map_diagSpanFn {n r : ℕ} (hr : r ≤ n)
             split_ifs <;> simp_all]
         simpa [d', hki, hkj] using hgen d' k
   have hle₂ : (diagSpanFn hr d').map e.symm.toLinearMap ≤ diagSpanFn hr d := by
-    rw [diagSpanFn, Submodule.map_span_le]; rintro _ ⟨k, rfl⟩; dsimp only; rw [LinearEquiv.coe_coe]
+    rw [diagSpanFn, Submodule.map_span_le]; rintro _ ⟨k, rfl⟩; dsimp only; rw
+        [LinearEquiv.coe_toLinearMap]
     by_cases hki : k = i
     · subst hki; have hvec : e.symm ((d' k : ℤ) • basisVec i') =
           u • ((d k : ℤ) • basisVec i') + v • ((d j : ℤ) • basisVec j') := by
@@ -441,7 +448,7 @@ private lemma exists_perm_extend_fin {r n : ℕ} (hr : r ≤ n) (f : Fin r ↪ F
     Fintype.equivOfCardEq (by simp only [Fintype.card_subtype_compl, Fintype.card_coe, hS, hT])
   let g : Fin n → Fin n := fun j ↦ if hj : (j : ℕ) < r then f ⟨j, hj⟩ else (eCompl ⟨j, by
     simp only [S, Finset.mem_image, Finset.mem_univ, true_and, not_exists]
-    intro i hi; have := congrArg Fin.val hi; simp only [Fin.val_castLE] at this; omega⟩).1
+    intro i hi; have := congrArg Fin.val hi; simp only [Fin.val_castLE] at this; omega⟩).val
   refine ⟨Equiv.ofBijective g (Finite.injective_iff_bijective.mp fun x y hxy ↦ ?_),
     fun i ↦ by simp [g, i.isLt]⟩
   by_cases hx : (x : ℕ) < r <;> by_cases hy : (y : ℕ) < r
@@ -449,10 +456,10 @@ private lemma exists_perm_extend_fin {r n : ℕ} (hr : r ≤ n) (f : Fin r ↪ F
     exact Fin.ext (by simpa using congrArg Fin.val (f.injective hxy))
   · simp only [g, hx, hy, ↓reduceDIte] at hxy
     have hmem : f ⟨x, hx⟩ ∈ T := Finset.mem_image.mpr ⟨⟨x, hx⟩, Finset.mem_univ _, rfl⟩
-    exact absurd (hxy ▸ hmem) (eCompl _).2
+    exact absurd (hxy ▸ hmem) (eCompl _).property
   · simp only [g, hx, hy, ↓reduceDIte] at hxy
     have hmem : f ⟨y, hy⟩ ∈ T := Finset.mem_image.mpr ⟨⟨y, hy⟩, Finset.mem_univ _, rfl⟩
-    exact absurd (hxy.symm ▸ hmem) (eCompl _).2
+    exact absurd (hxy.symm ▸ hmem) (eCompl _).property
   · simp only [g, hx, hy, ↓reduceDIte] at hxy
     exact congrArg Subtype.val (eCompl.injective (Subtype.ext hxy))
 
@@ -486,7 +493,7 @@ private lemma exists_snfChain_aux {n : ℕ} (M : Submodule ℤ (Fin n → ℤ)) 
     refine le_antisymm (Submodule.span_le.mpr ?_) (Submodule.span_le.mpr ?_)
     · rintro _ ⟨i, rfl⟩; change e₁ (snf.bN i : Fin n → ℤ) ∈ diagSpanFn hr d₀
       rw [hgen i, ← diagSpan_ofFn hr d₀, mem_diagSpan_iff]; refine ⟨fun k ↦ ?_, fun j hj ↦ ?_⟩
-      · set k₀ : Fin r := ⟨k.1, by simpa using k.2⟩
+      · set k₀ : Fin r := ⟨k.val, by simpa using k.isLt⟩
         rw [show (List.ofFn d₀)[k] = d₀ k₀ by simp [k₀],
           show Fin.castLE (by simpa using hr) k = Fin.castLE hr k₀ from Fin.ext rfl]
         simp only [Pi.smul_apply, smul_eq_mul, basisVec_apply]
@@ -633,7 +640,7 @@ private lemma pi_zmod_drop_leading_ones {n : ℕ} {d : List ℕ} (hd : d.length 
       exact (List.getElem_append_left hi (bs := List.replicate (n - d.length) m)).symm
     · have hci : ¬ (c + (i : ℕ) < d.length) := by omega
       simp only [hci, ↓reduceDIte]
-      change m = (d.filter (1 < ·) ++ List.replicate (n - d.length) m)[i.1]
+      change m = (d.filter (1 < ·) ++ List.replicate (n - d.length) m)[i.val]
       rw [List.getElem_append_right (by omega : (d.filter (1 < ·)).length ≤ (i : ℕ)),
         List.getElem_replicate]
   refine ⟨{
@@ -941,7 +948,7 @@ theorem invariantFactors_quotient_of_snfChain {n : ℕ} (M : Submodule ℤ (Fin 
       simp only [hj, ↓reduceDIte]
       rw [show Nat.gcd m M.snfChain[j] = M.snfChain[j] from
         Nat.gcd_eq_right (hdvd _ (List.getElem_mem hj))]
-      exact h1 ⟨j.1, hj⟩
+      exact h1 ⟨j.val, hj⟩
   obtain ⟨γ, hγ⟩ := M.exists_glInt_map_eq_snfSpan
   have hmap : M.map (linearEquivOfGL γ).toLinearMap =
       diagSpan M.snfChain M.snfChain_length_le ⊔ (m : ℤ) • (⊤ : Submodule ℤ (Fin n → ℤ)) := by
@@ -1025,7 +1032,7 @@ private lemma diagSpan_replicate_eq_smul_top {n m : ℕ} {d : List ℕ} (hd : d.
     (hlen : d.length = n) (hrep : d = List.replicate n m) :
     diagSpan d hd = (m : ℤ) • (⊤ : Submodule ℤ (Fin n → ℤ)) := by
   ext v; rw [mem_diagSpan_iff, mem_zsmul_top_iff]
-  exact ⟨fun ⟨h1, _⟩ j ↦ by simpa [hrep] using h1 ⟨j.1, by omega⟩,
+  exact ⟨fun ⟨h1, _⟩ j ↦ by simpa [hrep] using h1 ⟨j.val, by omega⟩,
     fun h ↦ ⟨fun i ↦ by simpa [hrep] using h (Fin.castLE hd i), fun j hj ↦ by omega⟩⟩
 
 private lemma glInt_invariant_entry_eq {n : ℕ} (M : Submodule ℤ (Fin n → ℤ))
@@ -1039,10 +1046,10 @@ private lemma glInt_invariant_entry_eq {n : ℕ} (M : Submodule ℤ (Fin n → �
   let σ : Equiv.Perm (Fin n) := Equiv.swap i₀ j₀
   let eσ : (Fin n → ℤ) ≃ₗ[ℤ] (Fin n → ℤ) := LinearEquiv.funCongrLeft ℤ ℤ σ
   have hswap : ∀ a b : Fin n,
-      ((M.snfChain[a.1]'(by omega) : ℤ) • basisVec b) ∈ diagSpan M.snfChain M.snfChain_length_le →
-      (M.snfChain[b.1]'(by omega)) ∣ (M.snfChain[a.1]'(by omega)) := fun a b hm ↦ by
-    have h1 := (mem_diagSpan_iff M.snfChain_length_le _).mp hm |>.1 ⟨b.1, by omega⟩
-    rw [show Fin.castLE M.snfChain_length_le ⟨b.1, by omega⟩ = b from Fin.ext rfl] at h1
+      ((M.snfChain[a.val]'(by omega) : ℤ) • basisVec b) ∈ diagSpan M.snfChain M.snfChain_length_le →
+      (M.snfChain[b.val]'(by omega)) ∣ (M.snfChain[a.val]'(by omega)) := fun a b hm ↦ by
+    have h1 := (mem_diagSpan_iff M.snfChain_length_le _).mp hm |>.1 ⟨b.val, by omega⟩
+    rw [show Fin.castLE M.snfChain_length_le ⟨b.val, by omega⟩ = b from Fin.ext rfl] at h1
     simpa [Int.ofNat_dvd] using h1
   have hmem_eσ : ∀ v, v ∈ M → eσ v ∈ M := fun v hv ↦ by
     rw [← hinv (glOfLinearEquiv eσ), glOfLinearEquiv_mulVecLin]; exact ⟨v, hv, rfl⟩
@@ -1124,7 +1131,7 @@ theorem finite_finiteIndex_of_index_eq {n m : ℕ} (hm : 0 < m) :
     { toFun := fun v j ↦ (v j : ZMod m), map_zero' := by ext j; simp
       map_add' := fun _ _ ↦ by ext j; simp }
   refine Finite.of_injective (fun M : { M : Submodule ℤ (Fin n → ℤ) // M.toAddSubgroup.index = m }
-      ↦ π '' (M.1 : Set (Fin n → ℤ))) ?_
+      ↦ π '' (M.val : Set (Fin n → ℤ))) ?_
   rintro ⟨M₁, h₁⟩ ⟨M₂, h₂⟩ heq; apply Subtype.ext
   have hsub : ∀ A B : Submodule ℤ (Fin n → ℤ),
       B.toAddSubgroup.index = m → π '' (A : Set (Fin n → ℤ)) = π '' (B : Set (Fin n → ℤ)) →
@@ -1160,46 +1167,46 @@ def snfChainEquivInvariantFactorChain (n m : ℕ) :
     { d : List ℕ // (∀ x ∈ d, 0 < x) ∧ d.IsChain (· ∣ ·) ∧ d.length = n ∧ d.prod = m } ≃
       { c : List ℕ // AddCommGroup.IsInvariantFactorChain c ∧ c.length ≤ n ∧ c.prod = m } where
   toFun d :=
-    ⟨d.1.filter (1 < ·), isInvariantFactorChain_filter_one_lt d.2.1 d.2.2.1,
-      le_trans (List.length_filter_le _ _) (le_of_eq d.2.2.2.1),
-      by rw [prod_filter_one_lt_eq_prod d.2.1, d.2.2.2.2]⟩
+    ⟨d.val.filter (1 < ·), isInvariantFactorChain_filter_one_lt d.property.1 d.property.2.1,
+      le_trans (List.length_filter_le _ _) (le_of_eq d.property.2.2.1),
+      by rw [prod_filter_one_lt_eq_prod d.property.1, d.property.2.2.2]⟩
   invFun c :=
-    ⟨List.replicate (n - c.1.length) 1 ++ c.1,
+    ⟨List.replicate (n - c.val.length) 1 ++ c.val,
       fun x hx ↦ by
         rcases List.mem_append.mp hx with hx | hx
         · rw [List.mem_replicate] at hx; omega
-        · exact c.2.1.pos hx,
+        · exact c.property.1.pos hx,
       List.IsChain.append (List.isChain_replicate_of_rel _ (dvd_refl 1))
-        ((AddCommGroup.isInvariantFactorChain_iff.mp c.2.1).2)
+        ((AddCommGroup.isInvariantFactorChain_iff.mp c.property.1).2)
         fun x hx _ _ ↦ by rw [(List.mem_replicate.mp (List.mem_of_getLast? hx)).2]; exact one_dvd _,
-      by simp [c.2.2.1], by simp [c.2.2.2]⟩
+      by simp [c.property.2.1], by simp [c.property.2.2]⟩
   left_inv d := Subtype.ext (by
     rcases d with ⟨l, hpos, hch, hlen, _⟩; dsimp only; rw [← hlen]
     exact (pos_dvd_chain_eq_replicate_append_filter hpos hch).symm)
   right_inv c := Subtype.ext (by
     dsimp only; rw [List.filter_append]
-    have hrep : (List.replicate (n - c.1.length) 1).filter (1 < ·) = [] :=
+    have hrep : (List.replicate (n - c.val.length) 1).filter (1 < ·) = [] :=
       List.filter_eq_nil_iff.mpr fun x hx ↦ by rw [List.mem_replicate] at hx; simp [hx.2]
-    have hc : c.1.filter (1 < ·) = c.1 :=
-      List.filter_eq_self.mpr fun x hx ↦ by simpa using c.2.1.one_lt hx
+    have hc : c.val.filter (1 < ·) = c.val :=
+      List.filter_eq_self.mpr fun x hx ↦ by simpa using c.property.1.one_lt hx
     simp [hrep, hc])
 
 @[simp]
 theorem snfChainEquivInvariantFactorChain_apply (n m : ℕ)
     (d : { d : List ℕ // (∀ x ∈ d, 0 < x) ∧ d.IsChain (· ∣ ·) ∧ d.length = n ∧ d.prod = m }) :
-    (snfChainEquivInvariantFactorChain n m d).1 = d.1.filter (1 < ·) := by rfl
+    (snfChainEquivInvariantFactorChain n m d).val = d.val.filter (1 < ·) := by rfl
 
 @[simp]
 theorem snfChainEquivInvariantFactorChain_symm_apply (n m : ℕ)
     (c : { c : List ℕ // AddCommGroup.IsInvariantFactorChain c ∧ c.length ≤ n ∧ c.prod = m }) :
-    ((snfChainEquivInvariantFactorChain n m).symm c).1 =
-      List.replicate (n - c.1.length) 1 ++ c.1 := by rfl
+    ((snfChainEquivInvariantFactorChain n m).symm c).val =
+      List.replicate (n - c.val.length) 1 ++ c.val := by rfl
 
 /-- The `GL_n(ℤ)`-orbit equivalence relation on `ℤ`-submodules of `Fin n → ℤ` of index `m`. -/
 def glIntOrbitSetoid (n m : ℕ) :
     Setoid { M : Submodule ℤ (Fin n → ℤ) // M.toAddSubgroup.index = m } where
   r M N := ∃ γ : Matrix.GeneralLinearGroup (Fin n) ℤ,
-    M.1.map (γ : Matrix (Fin n) (Fin n) ℤ).mulVecLin = N.1
+    M.val.map (γ : Matrix (Fin n) (Fin n) ℤ).mulVecLin = N.val
   iseqv :=
     { refl := fun M ↦ ⟨1, by simp⟩
       symm := fun {M N} ⟨γ, hγ⟩ ↦ ⟨γ⁻¹, by
@@ -1214,7 +1221,7 @@ theorem glIntOrbitSetoid_iff {n m : ℕ}
     {M N : { M : Submodule ℤ (Fin n → ℤ) // M.toAddSubgroup.index = m }} :
     (glIntOrbitSetoid n m).r M N ↔
       ∃ γ : Matrix.GeneralLinearGroup (Fin n) ℤ,
-        M.1.map (γ : Matrix (Fin n) (Fin n) ℤ).mulVecLin = N.1 := by rfl
+        M.val.map (γ : Matrix (Fin n) (Fin n) ℤ).mulVecLin = N.val := by rfl
 
 /-- Explicit bijection between `GL_n(ℤ)`-orbits of index-`m` sublattices of `Fin n → ℤ` and
 invariant-factor chains of length at most `n` and product `m` (equivalently, isomorphism classes
@@ -1226,9 +1233,10 @@ noncomputable def glIntOrbitQuotientEquivInvariantFactorChain (n m : ℕ) (hm : 
       { d : List ℕ // (∀ x ∈ d, 0 < x) ∧ d.IsChain (· ∣ ·) ∧ d.length = n ∧ d.prod = m } :=
     _root_.Quotient.lift
       (fun M ↦
-        have : M.1.toAddSubgroup.FiniteIndex := AddSubgroup.finiteIndex_iff.mpr (by omega)
-        ⟨M.1.snfChain, fun _ hx ↦ M.1.pos_of_mem_snfChain hx, M.1.isChain_dvd_snfChain,
-          M.1.snfChain_length_eq_of_finiteIndex, by rw [← M.1.index_eq_prod_snfChain, M.2]⟩)
+        have : M.val.toAddSubgroup.FiniteIndex := AddSubgroup.finiteIndex_iff.mpr (by omega)
+        ⟨M.val.snfChain, fun _ hx ↦ M.val.pos_of_mem_snfChain hx, M.val.isChain_dvd_snfChain,
+          M.val.snfChain_length_eq_of_finiteIndex, by rw [← M.val.index_eq_prod_snfChain,
+              M.property]⟩)
       (fun _ _ h ↦ Subtype.ext (snfChain_eq_iff_exists_glInt_map_eq.mpr
         (glIntOrbitSetoid_iff.mp h)))
   (Equiv.ofBijective toSnf
@@ -1244,7 +1252,7 @@ noncomputable def glIntOrbitQuotientEquivInvariantFactorChain (n m : ℕ) (hm : 
 theorem glIntOrbitQuotientEquivInvariantFactorChain_mk (n m : ℕ) (hm : 0 < m)
     (M : { M : Submodule ℤ (Fin n → ℤ) // M.toAddSubgroup.index = m }) :
     (glIntOrbitQuotientEquivInvariantFactorChain n m hm
-      (_root_.Quotient.mk (glIntOrbitSetoid n m) M)).1 = M.1.snfChain.filter (1 < ·) := by rfl
+      (_root_.Quotient.mk (glIntOrbitSetoid n m) M)).val = M.val.snfChain.filter (1 < ·) := by rfl
 
 /-! ### Prime-index sublattice count -/
 
@@ -1355,7 +1363,7 @@ theorem card_index_prime_eq_geomSum {n p : ℕ} (hp : p.Prime) :
   let _ : Fintype { M : Submodule ℤ (Fin n → ℤ) // M.toAddSubgroup.index = p } := Fintype.ofFinite _
   let f : { v : Fin n → ZMod p // v ≠ 0 } →
       { M : Submodule ℤ (Fin n → ℤ) // M.toAddSubgroup.index = p } :=
-    fun v ↦ ⟨primeFunctionalKernel v.1, index_primeFunctionalKernel hp v.2⟩
+    fun v ↦ ⟨primeFunctionalKernel v.val, index_primeFunctionalKernel hp v.property⟩
   have hfiber : ∀ M : { M : Submodule ℤ (Fin n → ℤ) // M.toAddSubgroup.index = p },
       (Finset.univ.filter fun v : { v : Fin n → ZMod p // v ≠ 0 } ↦ f v = M).card = p - 1 := by
     rintro ⟨M, hidx⟩

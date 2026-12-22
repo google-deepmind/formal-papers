@@ -79,6 +79,11 @@ potential theory on the unit ball of $\mathbb{C}^n$* (1995); D. Pestana and J. M
 *Capacity distortion by inner functions in the unit ball of $\mathbb{C}^n$*, Michigan Math. J. 44
 (1997), 125–137; and O. El-Fallah, K. Kellay, J. Mashreghi, and T. Ransford, *A Primer on the
 Dirichlet Space*, Cambridge Univ. Press, 2014, Chapter 2.
+
+## References
+
+* Dimitrios Vavitsas, Konstantinos Zarvalis, *Non-cyclicity and polynomials in Dirichlet-type
+  spaces of the unit ball*, arXiv:2405.03020 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -450,16 +455,16 @@ private lemma aemeasurable_rieszSphereKernel_on_compact {E₂ : Type*}
       (ν.prod ν) := by
   have hK₂_meas : MeasurableSet K₂ := hK₂.isClosed.measurableSet
   let _ : CompactSpace K₂ := isCompact_iff_compactSpace.mp hK₂
-  let emb : K₂ × K₂ → E₂ × E₂ := fun q ↦ (q.1.1, q.2.1)
+  let emb : K₂ × K₂ → E₂ × E₂ := fun q ↦ (q.1.val, q.2.val)
   have hemb : MeasurableEmbedding emb :=
-    (MeasurableEmbedding.subtype_coe hK₂_meas).prodMap (MeasurableEmbedding.subtype_coe hK₂_meas)
+    (MeasurableEmbedding.subtypeVal hK₂_meas).prodMap (MeasurableEmbedding.subtypeVal hK₂_meas)
   let g : K₂ × K₂ → ℝ≥0∞ := fun q ↦
-    rieszSphereKernel n α ‖(1 : ℂ) - inner ℂ q.1.1 q.2.1‖
+    rieszSphereKernel n α ‖(1 : ℂ) - inner ℂ q.1.val q.2.val‖
   have hg_cont : Continuous fun q : K₂ × K₂ ↦
-      ‖(1 : ℂ) - inner ℂ q.1.1 q.2.1‖ :=
+      ‖(1 : ℂ) - inner ℂ q.1.val q.2.val‖ :=
     (continuous_const.sub
-      (continuous_inner.comp ((continuous_subtype_val.comp continuous_fst).prodMk
-        (continuous_subtype_val.comp continuous_snd)))).norm
+      (continuous_inner.comp ((continuous_subtypeVal.comp continuous_fst).prodMk
+        (continuous_subtypeVal.comp continuous_snd)))).norm
   have hg : Measurable g :=
     (measurable_rieszSphereKernel n α).comp hg_cont.measurable
   have hext : Measurable (Function.extend emb g (fun _ ↦ (0 : ℝ≥0∞))) :=

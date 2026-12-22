@@ -31,6 +31,11 @@ $A$.
   $\mathrm{Soc}(\mathcal{G}(X))$ for irretractable non-degenerate cycle sets.
 - `LeftBrace.quotientSocleEquivPermGroupBrace`, `LeftBrace.quotientSocleEquivPermGroupBrace_mk`:
   the canonical left brace isomorphism $A / \mathrm{Soc}(A) \cong \mathcal{G}(A)$.
+
+## References
+
+* Marco Castelli, *A characterization of finite simple set-theoretic solutions of the
+  Yang-Baxter equation*, arXiv:2203.16693 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -44,6 +44,11 @@ barrier functions (CBFs) on proper real normed spaces, extending `ODE.nagumo_via
   `PaperLib.ODE.autonomous_superlevel_invariance_Ici`
 * `PaperLib.ODE.exists_shrinkingBall_spaceTime_invariant_fin_two`,
   `PaperLib.ODE.spaceTime_superlevel_spatial_regularity_sharp`
+
+## References
+
+* Darshan Gadginmath, Ahmed Allibhoy, Fabio Pasqualetti, *Constricting Tubes for Prescribed-Time
+  Safe Control*, arXiv:2603.17003 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

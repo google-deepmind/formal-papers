@@ -71,6 +71,8 @@ Riesz integrals:
   no. 3, 1457–1491.
 * M. Jevtić and M. Pavlović, *Harmonic Bergman functions on the unit ball in `ℝⁿ`*,
   Acta Math. Hungar. 85 (1999), no. 1–2, 81–96, Lemma 2.9.
+* Congwen Liu, Heng Xu, *Lipschitz continuity of the solutions to the Dirichlet problems for the
+  invariant Laplacians*, arXiv:2304.07760 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

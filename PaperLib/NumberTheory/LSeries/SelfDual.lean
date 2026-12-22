@@ -880,7 +880,7 @@ private lemma dirichletData_polarOrder_criticalLine (t : ℝ) :
     (dirichletData χ hχ).polarOrder (1 / 2 + t * I) = 0 := by
   rw [dirichletData_polarOrder]
   split_ifs
-  · rw [Finsupp.add_apply,
+  · rw [add_apply,
       Finsupp.single_eq_of_ne (by norm_num [Complex.ext_iff]),
       Finsupp.single_eq_of_ne (by norm_num [Complex.ext_iff]), add_zero]
   · rfl

@@ -48,6 +48,11 @@ products of fans:
   `ConvexBody.innerSupportFun_add_of_mem_normalCone`, `Convex.normalPointedCone`,
   `Convex.IsPolytope.normalFan`, `Convex.IsPolytope.isComplete_normalFan`,
   `Convex.IsPolytope.carrier_normalFan`.
+
+## References
+
+* Damjan Škulj, *Normal cones corresponding to credal sets of lower probabilities*,
+  arXiv:2201.10161 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -104,16 +109,19 @@ theorem FG.existsUnique_isFaceOf_mem_intrinsicInterior {σ : PointedCone ℝ E} 
     exact Submodule.fg_span (s.finite_toSet.inter_of_left _)
   have hx_int : x ∈ intrinsicInterior ℝ (τ : Set E) := by
     obtain ⟨S, hS⟩ := (PointedCone.fg_iff_dualFG (C := τ)).mp hτ_fg
-    let g : S → (E →ᴬ[ℝ] ℝ) := fun f ↦ (-f.1.toContinuousLinearMap).toContinuousAffineMap
-    have hpres : (τ : Set E) = {y : E | ∀ f : S, g f y ≤ 0} := by
-      ext y; rw [← hS]; simp [g, PointedCone.mem_dual]
+    let g : S → (E →ᴬ[ℝ] ℝ) := fun f ↦ (-f.val.toContinuousLinearMap).toContinuousAffineMap
+    have hpres : (τ : Set E) = {y : E | y ∈ affineSpan ℝ (τ : Set E) ∧ ∀ f : S, g f y ≤ 0} := by
+      ext y
+      refine ⟨fun hy ↦ ⟨subset_affineSpan ℝ _ hy, ?_⟩, fun ⟨_, hy⟩ ↦ ?_⟩
+      · rw [← hS] at hy; simpa [g, PointedCone.mem_dual] using hy
+      · rw [← hS]; simpa [g, PointedCone.mem_dual] using hy
     rw [TauCeti.mem_intrinsicInterior_iff_forall_lt g hpres]
     refine ⟨hF₀T, fun f ⟨p, hpτ, hgp⟩ ↦ ?_⟩
-    have hpf : 0 < f.1 p := by simpa [g] using hgp
-    have hf_nn : ∀ y ∈ τ, 0 ≤ f.1 y := fun y hy ↦ by rw [← hS] at hy; exact hy f.2
-    suffices hfx_ne : f.1 x ≠ 0 by simpa [g] using lt_of_le_of_ne (hf_nn x hF₀T) hfx_ne.symm
+    have hpf : 0 < f.val p := by simpa [g] using hgp
+    have hf_nn : ∀ y ∈ τ, 0 ≤ f.val y := fun y hy ↦ by rw [← hS] at hy; exact hy f.property
+    suffices hfx_ne : f.val x ≠ 0 by simpa [g] using lt_of_le_of_ne (hf_nn x hF₀T) hfx_ne.symm
     intro hfx0
-    let τ' : PointedCone ℝ E := τ ⊓ PointedCone.ofSubmodule (LinearMap.ker f.1)
+    let τ' : PointedCone ℝ E := τ ⊓ PointedCone.ofSubmodule (LinearMap.ker f.val)
     have hτ'_face : τ'.IsFaceOf σ := (PointedCone.isFaceOf_inf_ker hf_nn).trans hτ_face
     exact hpf.ne' (hF₀_least ⟨τ', hτ'_face⟩ ⟨hF₀T, hfx0⟩ hpτ).2
   refine ⟨τ, ⟨hτ_face, hx_int⟩, fun υ ⟨hυ_face, hx_υ⟩ ↦ ?_⟩
@@ -171,7 +179,7 @@ instance instSemilatticeInfCones : SemilatticeInf Δ.cones :=
 
 /-- Coercing the meet of two fan cones yields their intersection as pointed cones. -/
 @[simp, norm_cast]
-theorem coe_inf (σ τ : Δ.cones) : ((σ ⊓ τ : Δ.cones) : PointedCone ℝ E) = σ.1 ⊓ τ.1 := rfl
+theorem coe_inf (σ τ : Δ.cones) : ((σ ⊓ τ : Δ.cones) : PointedCone ℝ E) = σ.val ⊓ τ.val := rfl
 
 /-- The subtype of cones of a polyhedral fan is finite. -/
 instance instFiniteCones : Finite Δ.cones := Δ.finite_cones.to_subtype
@@ -614,7 +622,7 @@ def normalPointedCone (K F : Set E) (hFK : F ⊆ K) : PointedCone ℝ E where
   carrier := normalCone K F
   zero_mem' := zero_mem_normalCone hFK
   add_mem' := add_mem_normalCone
-  smul_mem' c _ hu := smul_mem_normalCone c.2 hu
+  smul_mem' c _ hu := smul_mem_normalCone c.val_nonneg hu
 
 /-- Definitional unfolding of the underlying set of `Convex.normalPointedCone`. -/
 @[simp, norm_cast]
@@ -689,11 +697,11 @@ def IsPolytope.normalFan {P : Set E} (hP : IsPolytope P) (hInt : (interior P).No
     PolyhedralFan E where
   cones := {σ | ∃ (F : Set E) (hF : IsFace P F), F.Nonempty ∧ σ = normalPointedCone P F hF.subset}
   finite_cones := by
-    let S : Set {F : Set E // IsFace P F} := {F | F.1.Nonempty}
+    let S : Set {F : Set E // IsFace P F} := {F | F.val.Nonempty}
     have _ : Finite {F : Set E // IsFace P F} := hP.finite_faces.to_subtype
     rw [show {σ : PointedCone ℝ E |
         ∃ (F : Set E) (hF : IsFace P F), F.Nonempty ∧ σ = normalPointedCone P F hF.subset} =
-        (fun F : {F : Set E // IsFace P F} ↦ normalPointedCone P F.1 F.2.subset) '' S by
+        (fun F : {F : Set E // IsFace P F} ↦ normalPointedCone P F.val F.property.subset) '' S by
       ext σ; simp only [mem_ofPred_eq, mem_image, Subtype.exists, S]
       exact ⟨fun ⟨F, hF, hne, hEq⟩ ↦ ⟨F, hF, hne, hEq.symm⟩,
         fun ⟨F, hF, hne, hEq⟩ ↦ ⟨F, hF, hne, hEq.symm⟩⟩]
@@ -829,10 +837,10 @@ def pi (Δ : PolyhedralFan E) (m : Type*) [Fintype m] : PolyhedralFan (m → E) 
     let _ : Finite Δ.cones := Δ.instFiniteCones
     rw [show {τ : PointedCone ℝ (m → E) |
         ∃ σ : m → PointedCone ℝ E, (∀ i, σ i ∈ Δ.cones) ∧ τ = Submodule.pi Set.univ σ} =
-        Set.range (fun σ : m → Δ.cones ↦ Submodule.pi Set.univ fun i ↦ (σ i).1) by
+        Set.range (fun σ : m → Δ.cones ↦ Submodule.pi Set.univ fun i ↦ (σ i).val) by
       ext τ; simp only [mem_ofPred_eq, mem_range]
       exact ⟨fun ⟨σ, hσ, hEq⟩ ↦ ⟨fun i ↦ ⟨σ i, hσ i⟩, hEq.symm⟩,
-        fun ⟨σ, hEq⟩ ↦ ⟨fun i ↦ (σ i).1, fun i ↦ (σ i).2, hEq.symm⟩⟩]
+        fun ⟨σ, hEq⟩ ↦ ⟨fun i ↦ (σ i).val, fun i ↦ (σ i).property, hEq.symm⟩⟩]
     exact Set.finite_range _
   isFG := by
     classical
@@ -909,11 +917,11 @@ theorem IsSimplicial.pi {Δ : PolyhedralFan E} (h : Δ.IsSimplicial) (m : Type*)
   let _ : ∀ i, Fintype (s i) := fun i ↦ (hs_fin i).fintype
   let B : Set (m → E) := ⋃ i : m, Pi.single i '' s i
   have hB_li : LinearIndepOn ℝ id B := by
-    let f : (Σ i : m, s i) → (m → E) := fun p ↦ Pi.single p.1 p.2.1
+    let f : (Σ i : m, s i) → (m → E) := fun p ↦ Pi.single p.1 p.2.val
     have hrange : Set.range f = B := by ext x; simp [f, B, Sigma.exists]
     have hf_li : LinearIndependent ℝ f := by
       rw [Fintype.linearIndependent_iff]; intro g hg
-      have hg_coord (i : m) : ∑ b : s i, g ⟨i, b⟩ • b.1 = 0 := by
+      have hg_coord (i : m) : ∑ b : s i, g ⟨i, b⟩ • b.val = 0 := by
         have hproj := congrArg (fun x : m → E ↦ x i) hg
         simp only [Pi.zero_apply, Finset.sum_apply, f] at hproj
         rw [← hproj, Fintype.sum_sigma, Finset.sum_eq_single i]

@@ -69,6 +69,9 @@ radius formulas, proved under standard Lean axioms (`propext`, `Classical.choice
   `doi:10.1137/1.9781611971262`.
 * R. A. Horn and C. R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge Univ. Press, 2013,
   `doi:10.1017/cbo9781139020411`.
+* Joshua W. Moore, Trevor C. Dale, Thomas E. Woolley, *Algebraic framework for determining
+  laminar pattern bifurcations by lateral-inhibition in 2D and 3D bilayer geometries*,
+  arXiv:2104.12142 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -557,7 +560,7 @@ theorem realSpectralRadius_fin_two {A : _root_.Matrix (Fin 2) (Fin 2) ℝ}
     rw [_root_.Matrix.mem_spectrum_iff_isRoot_charpoly, Polynomial.IsRoot.def, hchar,
       Polynomial.eval_mul, Polynomial.eval_sub, Polynomial.eval_sub, Polynomial.eval_X,
       Polynomial.eval_C, Polynomial.eval_C, mul_eq_zero, sub_eq_zero, sub_eq_zero] at hμ
-    rw [← ENNReal.ofReal_coe_nnreal, coe_nnNorm]
+    rw [← ofReal_norm μ]
     rcases hμ with rfl | rfl
     · rw [Complex.norm_real, Real.norm_eq_abs]; exact ENNReal.ofReal_le_ofReal hr₁_le
     · rw [Complex.norm_real, Real.norm_eq_abs]; exact ENNReal.ofReal_le_ofReal hr₂_le
@@ -570,14 +573,14 @@ theorem realSpectralRadius_fin_two {A : _root_.Matrix (Fin 2) (Fin 2) ℝ}
         rw [_root_.Matrix.mem_spectrum_iff_isRoot_charpoly, Polynomial.IsRoot.def, hchar]; simp
       have hR_eq : R = r₁ := by dsimp only [R, r₁]; rw [abs_of_nonneg htr]
       refine le_iSup₂_of_le (r₁ : ℂ) hmem ?_
-      rw [← ENNReal.ofReal_coe_nnreal, coe_nnNorm, Complex.norm_real, Real.norm_eq_abs, hR_eq,
+      rw [← ofReal_norm (r₁ : ℂ), Complex.norm_real, Real.norm_eq_abs, hR_eq,
         abs_of_nonneg (hR_eq ▸ hR_nonneg)]
     · have hmem : (r₂ : ℂ) ∈
           spectrum ℂ (A.map Complex.ofRealHom : _root_.Matrix (Fin 2) (Fin 2) ℂ) := by
         rw [_root_.Matrix.mem_spectrum_iff_isRoot_charpoly, Polynomial.IsRoot.def, hchar]; simp
       have hR_eq : R = -r₂ := by dsimp only [R, r₂]; rw [abs_of_nonpos htr]; ring
       refine le_iSup₂_of_le (r₂ : ℂ) hmem ?_
-      rw [← ENNReal.ofReal_coe_nnreal, coe_nnNorm, Complex.norm_real, Real.norm_eq_abs, ← abs_neg,
+      rw [← ofReal_norm (r₂ : ℂ), Complex.norm_real, Real.norm_eq_abs, ← abs_neg,
         ← hR_eq, abs_of_nonneg hR_nonneg]
   rw [_root_.Matrix.realSpectralRadius_def]
   change (spectralRadius ℂ (A.map Complex.ofRealHom : _root_.Matrix (Fin 2) (Fin 2) ℂ)).toReal = R

@@ -8,6 +8,7 @@ import PaperLib.NumberTheory.ExponentialSum.MultiKummerSeries
 import PaperLib.NumberTheory.SmoothNumbers.DivisorTotient
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Kummer
 import TauCeti.FieldTheory.FunctionField.Radical.Genus
 import TauCeti.RingTheory.Valuation.Discrete.PowerSubSelf
@@ -40,6 +41,11 @@ their incomplete interval and arithmetic-progression character sums:
   and two-logarithm Polya--Vinogradov bounds over initial intervals `{1, ..., N}` (`N < p`).
 - `ZMod.nonvacuity_prod_mulChar_mod_five`, `ZMod.counterexample_prod_trivial_mulChar_mod_five`:
   non-vacuity and sharpness witnesses at `p = 5`.
+
+## References
+
+* Arne Winterhof, Zibi Xiao, *Binary Sequences Derived from Differences of Consecutive Primitive
+  Roots*, arXiv:2105.08003 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -825,7 +831,7 @@ theorem norm_sum_Icc_prod_mulChar_add_le_two_mul {A : Finset (ZMod p)}
       _ = (N : ℝ) := by simp
   have hexp3_lt : Real.exp 3 < 25 := by
     have heq : Real.exp 3 = Real.exp 1 ^ 3 := by
-      rw [show (3 : ℝ) = (3 : ℕ) * 1 by norm_num, Real.exp_nat_mul]
+      rw [show (3 : ℝ) = (3 : ℕ) * 1 by norm_num, Real.exp_natCast_mul]
     have h1 : Real.exp 1 < (28 : ℝ) / 10 := Real.exp_one_lt_d9.trans (by norm_num)
     rw [heq]
     exact (pow_lt_pow_left₀ h1 (Real.exp_pos 1).le (by decide)).trans (by norm_num)

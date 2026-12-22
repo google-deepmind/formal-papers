@@ -77,6 +77,11 @@ Yuan--You (2012).
   `HomAlgebra.rightOpMul_mul_dualPolyProj_monomial_add`,
   `HomAlgebra.isMultiplicativeHomNovikov_rightOpMul_twistBilin_dualPolyShift`,
   `HomAlgebra.rightOpMul_twistBilin_dualPolyShift_monomial_add`.
+
+## References
+
+* Lamei Yuan, Hong You, *Hom-Novikov Algebras and Hom-Novikov-Poisson Algebras*, arXiv:1204.6373
+  (2012) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

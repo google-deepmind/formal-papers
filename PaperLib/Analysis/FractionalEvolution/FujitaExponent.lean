@@ -48,6 +48,12 @@ subcritical, supercritical large-data, and critical blow-up criteria.
   `FractionalEvolution.fujita_critical_blowup_of_gt_threshold`,
   `FractionalEvolution.fujita_critical_blowup_of_unbounded_rescaled`: Sugitani integral
   inequality lifespan bound and blow-up criteria with concrete non-vacuity witnesses.
+
+## References
+
+* Chien-Hong Cho, Hisashi Okamoto, *A discretization for the nonlinear parabolic evolution
+  equation of fractional order in space*, arXiv:2603.28155 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -146,7 +152,7 @@ private lemma integrable_exp_neg_mul_abs_rpow {a β : ℝ} (ha : 0 < a) (hβ : 0
       calc (u / k) ^ k ≤ (Real.exp (u / k)) ^ k :=
             pow_le_pow_left₀ (by positivity)
               (le_trans (by linarith) (Real.add_one_le_exp (u / k))) k
-        _ = Real.exp ((k : ℝ) * (u / k)) := (Real.exp_nat_mul _ k).symm
+        _ = Real.exp ((k : ℝ) * (u / k)) := (Real.exp_natCast_mul k _).symm
         _ = Real.exp u := by rw [mul_div_cancel₀ u hk_pos.ne']
     have hexp_bound : Real.exp (-u) ≤ (k : ℝ) ^ k / u ^ k := by
       rw [Real.exp_neg, le_div_iff₀ (pow_pos hu_pos k)]
@@ -783,16 +789,16 @@ private lemma exists_dispersive_mild_solution_of_small
     (1 + (t : ℝ)) ^ γ • (S.realOperator (t : ℝ) u₀ +
       ∫ s in (0 : ℝ)..(t : ℝ), S.realOperator ((t : ℝ) - s) (F (weightedProfile γ v s)))
   have hrawMap_cont : ∀ v : E, Continuous (rawMap v) := fun v ↦
-    ((continuous_const.add continuous_subtype_val).rpow_const fun t ↦
-      Or.inl (show 1 + (t : ℝ) ≠ 0 by linarith [mem_Ici.mp t.2])).smul
-      (((S.continuous_realOperator_apply u₀).comp continuous_subtype_val).add
+    ((continuous_const.add continuous_subtypeVal).rpow_const fun t ↦
+      Or.inl (show 1 + (t : ℝ) ≠ 0 by linarith [mem_Ici.mp t.property])).smul
+      (((S.continuous_realOperator_apply u₀).comp continuous_subtypeVal).add
         ((continuousOn_duhamelIntegral S
           (hF_cont.comp (continuous_weightedProfile γ v))).comp_continuous
-          continuous_subtype_val fun t ↦ t.2))
+          continuous_subtypeVal fun t ↦ t.property))
   have hrawMap_bound : ∀ v : E, v ∈ B → ∀ t : Set.Ici (0 : ℝ), ‖rawMap v t‖ ≤ 2 * ε := by
     intro v hv t
     have hv_norm : ‖v‖ ≤ 2 * ε := by rw [← dist_zero_right]; exact Metric.mem_closedBall.mp hv
-    have ht : 0 ≤ (t : ℝ) := t.2
+    have ht : 0 ≤ (t : ℝ) := t.property
     have hint_le := dispersive_duhamel_norm_le (A := L_F * (2 * ε) ^ p) (by positivity) hγ hq_ge ht
       (S.continuousOn_realOperator_apply (continuous_const.sub continuous_id).continuousOn
         (hF_cont.comp (continuous_weightedProfile γ v)).continuousOn) fun s hs ↦ by
@@ -827,59 +833,61 @@ private lemma exists_dispersive_mild_solution_of_small
     have hnl : L_F * (2 * ε) ^ p * K ≤ ε := by rw [h2εp]; nlinarith [hsmall, hε]
     linarith
   let Φ : B → B := fun v ↦
-    ⟨BoundedContinuousFunction.mkOfBound ⟨rawMap v.1, hrawMap_cont v.1⟩ (4 * ε) fun t₁ t₂ ↦ by
+    ⟨BoundedContinuousFunction.mkOfBound ⟨rawMap v.val, hrawMap_cont v.val⟩ (4 * ε) fun t₁ t₂ ↦ by
         rw [dist_eq_norm]; dsimp only [ContinuousMap.coe_mk]
-        linarith [norm_sub_le (rawMap v.1 t₁) (rawMap v.1 t₂),
-          hrawMap_bound v.1 v.2 t₁, hrawMap_bound v.1 v.2 t₂],
+        linarith [norm_sub_le (rawMap v.val t₁) (rawMap v.val t₂),
+          hrawMap_bound v.val v.property t₁, hrawMap_bound v.val v.property t₂],
       by
         rw [Metric.mem_closedBall, dist_zero_right]
         exact (BoundedContinuousFunction.norm_le (by positivity)).mpr fun t ↦
-          hrawMap_bound v.1 v.2 t⟩
+          hrawMap_bound v.val v.property t⟩
   have hcontract : ContractingWith (1 / 2 : NNReal) Φ := by
     refine ⟨by norm_num, LipschitzWith.of_dist_le_mul fun v w ↦ ?_⟩
     rw [Subtype.dist_eq, Subtype.dist_eq, dist_eq_norm, dist_eq_norm]; push_cast
     refine (BoundedContinuousFunction.norm_le (by positivity)).mpr fun t ↦ ?_
-    have ht : 0 ≤ (t : ℝ) := t.2
-    have hv_norm : ‖v.1‖ ≤ 2 * ε := by rw [← dist_zero_right]; exact Metric.mem_closedBall.mp v.2
-    have hw_norm : ‖w.1‖ ≤ 2 * ε := by rw [← dist_zero_right]; exact Metric.mem_closedBall.mp w.2
+    have ht : 0 ≤ (t : ℝ) := t.property
+    have hv_norm : ‖v.val‖ ≤ 2 * ε := by
+      rw [← dist_zero_right]; exact Metric.mem_closedBall.mp v.property
+    have hw_norm : ‖w.val‖ ≤ 2 * ε := by
+      rw [← dist_zero_right]; exact Metric.mem_closedBall.mp w.property
     have hcont_v : ContinuousOn
-        (fun s ↦ S.realOperator ((t : ℝ) - s) (F (weightedProfile γ v.1 s)))
+        (fun s ↦ S.realOperator ((t : ℝ) - s) (F (weightedProfile γ v.val s)))
         (Set.Icc 0 (t : ℝ)) :=
       S.continuousOn_realOperator_apply (continuous_const.sub continuous_id).continuousOn
-        (hF_cont.comp (continuous_weightedProfile γ v.1)).continuousOn
+        (hF_cont.comp (continuous_weightedProfile γ v.val)).continuousOn
     have hcont_w : ContinuousOn
-        (fun s ↦ S.realOperator ((t : ℝ) - s) (F (weightedProfile γ w.1 s)))
+        (fun s ↦ S.realOperator ((t : ℝ) - s) (F (weightedProfile γ w.val s)))
         (Set.Icc 0 (t : ℝ)) :=
       S.continuousOn_realOperator_apply (continuous_const.sub continuous_id).continuousOn
-        (hF_cont.comp (continuous_weightedProfile γ w.1)).continuousOn
-    have hdiff_eq : ((Φ v).1 - (Φ w).1) t =
+        (hF_cont.comp (continuous_weightedProfile γ w.val)).continuousOn
+    have hdiff_eq : ((Φ v).val - (Φ w).val) t =
         (1 + (t : ℝ)) ^ γ • ∫ s in (0 : ℝ)..(t : ℝ),
           S.realOperator ((t : ℝ) - s)
-            (F (weightedProfile γ v.1 s) - F (weightedProfile γ w.1 s)) := by
-      change rawMap v.1 t - rawMap w.1 t = _
+            (F (weightedProfile γ v.val s) - F (weightedProfile γ w.val s)) := by
+      change rawMap v.val t - rawMap w.val t = _
       dsimp only [rawMap]
       rw [← smul_sub, add_sub_add_left_eq_sub,
         ← intervalIntegral.integral_sub (uIcc_of_le ht ▸ hcont_v).intervalIntegrable
           (uIcc_of_le ht ▸ hcont_w).intervalIntegrable]
       exact congrArg _ (intervalIntegral.integral_congr fun s _ ↦ (map_sub _ _ _).symm)
     rw [hdiff_eq, norm_smul, Real.norm_eq_abs, abs_of_pos (Real.rpow_pos_of_pos (by linarith) _)]
-    have hA_nn : 0 ≤ 2 * L_F * (2 * ε) ^ (p - 1) * ‖v.1 - w.1‖ :=
+    have hA_nn : 0 ≤ 2 * L_F * (2 * ε) ^ (p - 1) * ‖v.val - w.val‖ :=
       mul_nonneg (mul_nonneg (mul_nonneg (by norm_num) hL)
         (Real.rpow_nonneg (by positivity) _)) (norm_nonneg _)
     have hdiff_cont : ContinuousOn
         (fun s ↦ S.realOperator ((t : ℝ) - s)
-          (F (weightedProfile γ v.1 s) - F (weightedProfile γ w.1 s)))
+          (F (weightedProfile γ v.val s) - F (weightedProfile γ w.val s)))
         (Set.Icc 0 (t : ℝ)) :=
       (hcont_v.sub hcont_w).congr fun s _ ↦ map_sub _ _ _
     have hdiff_le := dispersive_duhamel_norm_le hA_nn hγ hq_ge ht hdiff_cont fun s hs ↦ by
       have h1 := hFlip ((t : ℝ) - s) (sub_nonneg.mpr hs.2)
-        (weightedProfile γ v.1 s) (weightedProfile γ w.1 s)
+        (weightedProfile γ v.val s) (weightedProfile γ w.val s)
       rw [show 1 + ((t : ℝ) - s) = 1 + (t : ℝ) - s by ring] at h1
       have hvn := rpow_decay_power (by positivity : 0 ≤ 2 * ε) hs.1 hp1_pos.le (norm_nonneg _)
-        ((norm_weightedProfile_le γ v.1 hs.1).trans
+        ((norm_weightedProfile_le γ v.val hs.1).trans
           (mul_le_mul_of_nonneg_right hv_norm (Real.rpow_nonneg (by linarith [hs.1]) _)))
       have hwn := rpow_decay_power (by positivity : 0 ≤ 2 * ε) hs.1 hp1_pos.le (norm_nonneg _)
-        ((norm_weightedProfile_le γ w.1 hs.1).trans
+        ((norm_weightedProfile_le γ w.val hs.1).trans
           (mul_le_mul_of_nonneg_right hw_norm (Real.rpow_nonneg (by linarith [hs.1]) _)))
       have hcomb : (1 + s) ^ (-((p - 1) * γ)) * (1 + s) ^ (-γ) = (1 + s) ^ (-q) := by
         rw [← Real.rpow_add (by linarith [hs.1])]; congr 1; dsimp [q]; ring
@@ -889,31 +897,31 @@ private lemma exists_dispersive_mild_solution_of_small
           (mul_nonneg (mul_nonneg (by norm_num) (Real.rpow_nonneg (by positivity) _))
             (Real.rpow_nonneg (by linarith [hs.1]) _))
       calc ‖S.realOperator ((t : ℝ) - s)
-              (F (weightedProfile γ v.1 s) - F (weightedProfile γ w.1 s))‖
+              (F (weightedProfile γ v.val s) - F (weightedProfile γ w.val s))‖
           ≤ L_F * (1 + (t : ℝ) - s) ^ (-γ) *
               (2 * (2 * ε) ^ (p - 1) * (1 + s) ^ (-((p - 1) * γ))) *
-              (‖v.1 - w.1‖ * (1 + s) ^ (-γ)) :=
+              (‖v.val - w.val‖ * (1 + s) ^ (-γ)) :=
             h1.trans (mul_le_mul
               (mul_le_mul_of_nonneg_left (by linarith)
                 (mul_nonneg hL (Real.rpow_nonneg (by linarith [hs.2]) _)))
-              (norm_weightedProfile_sub_le γ v.1 w.1 hs.1) (norm_nonneg _) hcoeff_nn)
-        _ = (2 * L_F * (2 * ε) ^ (p - 1) * ‖v.1 - w.1‖) *
+              (norm_weightedProfile_sub_le γ v.val w.val hs.1) (norm_nonneg _) hcoeff_nn)
+        _ = (2 * L_F * (2 * ε) ^ (p - 1) * ‖v.val - w.val‖) *
               ((1 + (t : ℝ) - s) ^ (-γ) * (1 + s) ^ (-q)) := by rw [← hcomb]; ring
-    have hmul_le := mul_le_mul_of_nonneg_right hsmall (norm_nonneg (v.1 - w.1))
+    have hmul_le := mul_le_mul_of_nonneg_right hsmall (norm_nonneg (v.val - w.val))
     linarith
   obtain ⟨vstar, hvstar_fix, _, _⟩ :=
     hcontract.exists_fixedPoint ⟨0, Metric.mem_closedBall_self (by positivity)⟩ (edist_ne_top _ _)
-  refine ⟨weightedProfile γ vstar.1, (continuous_weightedProfile γ vstar.1).continuousOn,
+  refine ⟨weightedProfile γ vstar.val, (continuous_weightedProfile γ vstar.val).continuousOn,
     fun t ht ↦ ?_, fun t ht ↦ ?_⟩
   · have hraw : (1 + t) ^ γ • (S.realOperator t u₀ +
-        ∫ s in (0 : ℝ)..t, S.realOperator (t - s) (F (weightedProfile γ vstar.1 s))) =
-        vstar.1 ⟨t, ht⟩ :=
-      congrArg (fun z : B ↦ z.1 ⟨t, ht⟩) hvstar_fix
-    rw [weightedProfile_eq γ vstar.1 ht, ← hraw, smul_smul, ← Real.rpow_add (by linarith),
+        ∫ s in (0 : ℝ)..t, S.realOperator (t - s) (F (weightedProfile γ vstar.val s))) =
+        vstar.val ⟨t, ht⟩ :=
+      congrArg (fun z : B ↦ z.val ⟨t, ht⟩) hvstar_fix
+    rw [weightedProfile_eq γ vstar.val ht, ← hraw, smul_smul, ← Real.rpow_add (by linarith),
       neg_add_cancel, Real.rpow_zero, one_smul]
-  · have hv_norm : ‖vstar.1‖ ≤ 2 * ε := by
-      rw [← dist_zero_right]; exact Metric.mem_closedBall.mp vstar.2
-    exact (norm_weightedProfile_le γ vstar.1 ht).trans
+  · have hv_norm : ‖vstar.val‖ ≤ 2 * ε := by
+      rw [← dist_zero_right]; exact Metric.mem_closedBall.mp vstar.property
+    exact (norm_weightedProfile_le γ vstar.val ht).trans
       (mul_le_mul_of_nonneg_right hv_norm (Real.rpow_nonneg (by linarith) _))
 
 /-- **Supercritical small-data global mild solution theorem.** On any real Banach space $X$ with

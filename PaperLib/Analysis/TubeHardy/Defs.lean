@@ -40,6 +40,11 @@ Hardy spaces $H^p(T_B)$ ($0 < p < \infty$) over open bases $B \subseteq \mathbb{
    `Complex.tubeHardyNormPow`, `Complex.tubeHardyNorm`, `Complex.tubeSliceIntegral`, and
    `Complex.IsTubeHardy p B F` with uniform-bound characterization, algebraic/shift closure, and
    exact octant-reflection invariance.
+
+## References
+
+* Guantie Deng, Haichou Li, Tao Qian, *Hardy Space Decompositions of $L^p(\mathbb{R}^n)$ for
+  $0<p<1$ with Rational Approximation*, arXiv:1711.04918 (2017) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

@@ -5,8 +5,6 @@ public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.Hadamard
 public import Mathlib.LinearAlgebra.Matrix.Rank
 
-import PaperLib.Analysis.Matrix.HadamardProduct
-import PaperLib.LinearAlgebra.Matrix.Kronecker
 import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
@@ -43,11 +41,16 @@ and the Fiedler–Markham complementary off-diagonal rank invariance theorem:
   `Matrix.HSSGen.fastMulVecFlops_le`, `Matrix.HSSGen.diagScale`, `Matrix.HSSGen.add`,
   `Matrix.HSSGen.castRank`, `Matrix.HSSGen.finSum`, `Matrix.HSSGen.hadamardSumOuter`,
   `Matrix.exists_hssFin4_invertible_witness`, `Matrix.not_exists_hssGen_hssFin4Counterexample`.
+
+## References
+
+* Davide Palitta, Sanda Lefteriu, *An efficient, memory-saving approach for the Loewner
+  framework*, arXiv:2103.07146 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
 
-open scoped Matrix Kronecker
+open scoped Matrix
 
 namespace Matrix
 
@@ -56,14 +59,22 @@ namespace Matrix
 section HadamardRankAndScaling
 
 /-- **Hadamard rank submultiplicativity**: `(A ⊙ B).rank ≤ A.rank * B.rank` over any field. -/
-theorem rank_hadamard_le {K m n : Type*} [Field K] [Fintype n] (A B : Matrix m n K) :
+theorem rank_hadamard_le {K m n : Type*} [Field K] [Finite n] (A B : Matrix m n K) :
     (A ⊙ B).rank ≤ A.rank * B.rank := by
-  rw [hadamard_eq_submatrix_kronecker]
-  exact (rank_submatrix_le (A ⊗ₖ B) (fun i ↦ (i, i)) (fun j ↦ (j, j))).trans_eq
-    (PaperLib.LinearAlgebra.Matrix.rank_kronecker A B)
+  obtain ⟨L, R, hA⟩ := A.exists_eq_mul_fin_rank
+  obtain ⟨L', R', hB⟩ := B.exists_eq_mul_fin_rank
+  have h : A ⊙ B =
+      (of fun i (p : Fin A.rank × Fin B.rank) ↦ L i p.1 * L' i p.2) *
+        (of fun (p : Fin A.rank × Fin B.rank) j ↦ R p.1 j * R' p.2 j) := by
+    conv_lhs => rw [hA, hB]
+    ext i j
+    simp only [hadamard_apply, Matrix.mul_apply, of_apply, Fintype.sum_prod_type,
+      Fintype.sum_mul_sum, mul_mul_mul_comm]
+  rw [h]
+  exact (rank_mul_le_left _ _).trans ((rank_le_card_width _).trans (by simp))
 
 /-- Modulating `C` by `vecMulVec u v` cannot increase rank: `(C ⊙ vecMulVec u v).rank ≤ C.rank`. -/
-theorem rank_hadamard_vecMulVec_le {K m n : Type*} [Field K] [Fintype n]
+theorem rank_hadamard_vecMulVec_le {K m n : Type*} [Field K] [Finite n]
     (C : Matrix m n K) (u : m → K) (v : n → K) : (C ⊙ vecMulVec u v).rank ≤ C.rank :=
   (rank_hadamard_le C (vecMulVec u v)).trans
     ((Nat.mul_le_mul_left C.rank (rank_vecMulVec_le u v)).trans (Nat.mul_one C.rank).le)
@@ -153,36 +164,36 @@ variable [DecidableEq α] [DecidableEq β]
 noncomputable def kerSubmatrixInvEquiv {B : Matrix (α ⊕ β) (α ⊕ β) R} (hB : IsUnit B) :
     LinearMap.ker (B.submatrix Sum.inr Sum.inl).mulVecLin ≃ₗ[R]
       LinearMap.ker ((B⁻¹).submatrix Sum.inr Sum.inl).mulVecLin where
-  toFun v := ⟨(B.submatrix Sum.inl Sum.inl) *ᵥ v.1, by
-    have hid : B⁻¹ *ᵥ (B *ᵥ Sum.elim v.1 0) = Sum.elim v.1 0 := by
+  toFun v := ⟨(B.submatrix Sum.inl Sum.inl) *ᵥ v.val, by
+    have hid : B⁻¹ *ᵥ (B *ᵥ Sum.elim v.val 0) = Sum.elim v.val 0 := by
       rw [mulVec_mulVec, nonsing_inv_mul B ((isUnit_iff_isUnit_det B).mp hB), one_mulVec]
-    rw [mulVec_eq_sumElim_zero_of_ker (LinearMap.mem_ker.mp v.2)] at hid
+    rw [mulVec_eq_sumElim_zero_of_ker (LinearMap.mem_ker.mp v.property)] at hid
     rw [LinearMap.mem_ker, mulVecLin_apply, ← mulVec_sumElim_zero_inr, hid]; rfl⟩
-  invFun w := ⟨((B⁻¹).submatrix Sum.inl Sum.inl) *ᵥ w.1, by
-    have hid : B *ᵥ (B⁻¹ *ᵥ Sum.elim w.1 0) = Sum.elim w.1 0 := by
+  invFun w := ⟨((B⁻¹).submatrix Sum.inl Sum.inl) *ᵥ w.val, by
+    have hid : B *ᵥ (B⁻¹ *ᵥ Sum.elim w.val 0) = Sum.elim w.val 0 := by
       rw [mulVec_mulVec, mul_nonsing_inv B ((isUnit_iff_isUnit_det B).mp hB), one_mulVec]
-    rw [mulVec_eq_sumElim_zero_of_ker (LinearMap.mem_ker.mp w.2)] at hid
+    rw [mulVec_eq_sumElim_zero_of_ker (LinearMap.mem_ker.mp w.property)] at hid
     rw [LinearMap.mem_ker, mulVecLin_apply, ← mulVec_sumElim_zero_inr, hid]; rfl⟩
-  map_add' u v := Subtype.ext (mulVec_add _ u.1 v.1)
-  map_smul' c v := Subtype.ext (mulVec_smul _ c v.1)
+  map_add' u v := Subtype.ext (mulVec_add _ u.val v.val)
+  map_smul' c v := Subtype.ext (mulVec_smul _ c v.val)
   left_inv v := Subtype.ext <| by
-    have hid : B⁻¹ *ᵥ (B *ᵥ Sum.elim v.1 0) = Sum.elim v.1 0 := by
+    have hid : B⁻¹ *ᵥ (B *ᵥ Sum.elim v.val 0) = Sum.elim v.val 0 := by
       rw [mulVec_mulVec, nonsing_inv_mul B ((isUnit_iff_isUnit_det B).mp hB), one_mulVec]
-    rw [mulVec_eq_sumElim_zero_of_ker (LinearMap.mem_ker.mp v.2)] at hid
+    rw [mulVec_eq_sumElim_zero_of_ker (LinearMap.mem_ker.mp v.property)] at hid
     simpa [← mulVec_sumElim_zero_inl] using funext fun i ↦ congr_fun hid (Sum.inl i)
   right_inv w := Subtype.ext <| by
-    have hid : B *ᵥ (B⁻¹ *ᵥ Sum.elim w.1 0) = Sum.elim w.1 0 := by
+    have hid : B *ᵥ (B⁻¹ *ᵥ Sum.elim w.val 0) = Sum.elim w.val 0 := by
       rw [mulVec_mulVec, mul_nonsing_inv B ((isUnit_iff_isUnit_det B).mp hB), one_mulVec]
-    rw [mulVec_eq_sumElim_zero_of_ker (LinearMap.mem_ker.mp w.2)] at hid
+    rw [mulVec_eq_sumElim_zero_of_ker (LinearMap.mem_ker.mp w.property)] at hid
     simpa [← mulVec_sumElim_zero_inl] using funext fun i ↦ congr_fun hid (Sum.inl i)
 
 @[simp, grind =] theorem coe_kerSubmatrixInvEquiv_apply {B : Matrix (α ⊕ β) (α ⊕ β) R}
     (hB : IsUnit B) (v : LinearMap.ker (B.submatrix Sum.inr Sum.inl).mulVecLin) :
-    (kerSubmatrixInvEquiv hB v : α → R) = (B.submatrix Sum.inl Sum.inl) *ᵥ v.1 := rfl
+    (kerSubmatrixInvEquiv hB v : α → R) = (B.submatrix Sum.inl Sum.inl) *ᵥ v.val := rfl
 
 @[simp, grind =] theorem coe_kerSubmatrixInvEquiv_symm_apply {B : Matrix (α ⊕ β) (α ⊕ β) R}
     (hB : IsUnit B) (w : LinearMap.ker ((B⁻¹).submatrix Sum.inr Sum.inl).mulVecLin) :
-    ((kerSubmatrixInvEquiv hB).symm w : α → R) = ((B⁻¹).submatrix Sum.inl Sum.inl) *ᵥ w.1 := rfl
+    ((kerSubmatrixInvEquiv hB).symm w : α → R) = ((B⁻¹).submatrix Sum.inl Sum.inl) *ᵥ w.val := rfl
 
 end CommRing
 
@@ -196,7 +207,7 @@ theorem rank_submatrix_inv_inr_inl [Fintype α] [Fintype β] [DecidableEq α] [D
   have hker := (kerSubmatrixInvEquiv hB).finrank_eq
   have h1 := (B.submatrix Sum.inr Sum.inl).mulVecLin.finrank_range_add_finrank_ker
   have h2 := ((B⁻¹).submatrix Sum.inr Sum.inl).mulVecLin.finrank_range_add_finrank_ker
-  rw [← Matrix.rank] at h1 h2; omega
+  rw [finrank_range_mulVecLin] at h1 h2; omega
 
 /-- **Fiedler–Markham off-diagonal rank invariance (`(1, 2)`-block).** -/
 theorem rank_submatrix_inv_inl_inr [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq β]
@@ -209,9 +220,10 @@ theorem rank_submatrix_inv_inl_inr [Fintype α] [Fintype β] [DecidableEq α] [D
 
 /-- **Complementary subset off-diagonal rank invariance (`¬ p × p`).** -/
 theorem rank_submatrix_inv_compl [Fintype I] [DecidableEq I]
-    {A : Matrix I I K} (hA : IsUnit A) (p : I → Prop) [DecidablePred p] :
+    {A : Matrix I I K} (hA : IsUnit A) (p : I → Prop) :
     ((A⁻¹).submatrix (Subtype.val : {i // ¬ p i} → I) (Subtype.val : {j // p j} → I)).rank =
       (A.submatrix (Subtype.val : {i // ¬ p i} → I) (Subtype.val : {j // p j} → I)).rank := by
+  classical
   let e := Equiv.sumCompl p
   have h := rank_submatrix_inv_inr_inl ((isUnit_submatrix_equiv e e).mpr hA)
   simpa only [e, inv_submatrix_equiv, submatrix_submatrix, Function.comp_def,
@@ -219,9 +231,10 @@ theorem rank_submatrix_inv_compl [Fintype I] [DecidableEq I]
 
 /-- **Complementary subset off-diagonal rank invariance (`p × ¬ p`).** -/
 theorem rank_submatrix_inv_compl_symm [Fintype I] [DecidableEq I]
-    {A : Matrix I I K} (hA : IsUnit A) (p : I → Prop) [DecidablePred p] :
+    {A : Matrix I I K} (hA : IsUnit A) (p : I → Prop) :
     ((A⁻¹).submatrix (Subtype.val : {i // p i} → I) (Subtype.val : {j // ¬ p j} → I)).rank =
       (A.submatrix (Subtype.val : {i // p i} → I) (Subtype.val : {j // ¬ p j} → I)).rank := by
+  classical
   let e := Equiv.sumCompl p
   have h := rank_submatrix_inv_inl_inr ((isUnit_submatrix_equiv e e).mpr hA)
   simpa only [e, inv_submatrix_equiv, submatrix_submatrix, Function.comp_def,
@@ -532,7 +545,7 @@ end StorageBounds
 end HSSGen
 
 section CutRankEquivalence
-variable {K I : Type*} [Field K] [Fintype I] {m : ℕ}
+variable {K I : Type*} [Field K] {m : ℕ}
 
 /-- Block `(α, β)`-HSS off-diagonal cut-rank condition with respect to `grp : I → Fin m`. -/
 def IsHSSBlockRankLe (grp : I → Fin m) (α β : ℕ) (A : Matrix I I K) : Prop :=
@@ -549,6 +562,8 @@ def IsHSSBlockRankLe (grp : I → Fin m) (α β : ℕ) (A : Matrix I I K) : Prop
       (A.submatrix (Subtype.val : {i // grp i ≤ k} → I)
         (Subtype.val : {j // k < grp j} → I)).rank ≤ β := Iff.rfl
 
+variable [Finite I]
+
 /-- Transposing `A` swaps the `(α, β)` cut-rank bounds to `(β, α)`. -/
 theorem IsHSSBlockRankLe.transpose {grp : I → Fin m} {α β : ℕ} {A : Matrix I I K}
     (hA : IsHSSBlockRankLe grp α β A) : IsHSSBlockRankLe grp β α Aᵀ := fun k ↦
@@ -561,24 +576,25 @@ private lemma subdiag_cut_rank_le_of_hssGen {grp : I → Fin m} {α β : ℕ}
       (Subtype.val : {j // grp j ≤ k} → I)).rank ≤ α := by
   rw [rank_le_iff_exists_eq_mul]
   let L : Matrix {i // k < grp i} (Fin α) K := Matrix.of fun i a ↦
-    (G.subColGen (grp i.1) * subdiagTrans G.subTransGen k (grp i.1)) ⟨i.1, rfl⟩ a
+    (G.subColGen (grp i.val) * subdiagTrans G.subTransGen k (grp i.val)) ⟨i.val, rfl⟩ a
   let R : Matrix (Fin α) {j // grp j ≤ k} K := Matrix.of fun a j ↦
-    if hjk : grp j.1 = k then G.subRowGen k a ⟨j.1, hjk⟩
-    else (G.subTransGen k * subdiagTrans G.subTransGen (grp j.1) k *
-      G.subRowGen (grp j.1)) a ⟨j.1, rfl⟩
+    if hjk : grp j.val = k then G.subRowGen k a ⟨j.val, hjk⟩
+    else (G.subTransGen k * subdiagTrans G.subTransGen (grp j.val) k *
+      G.subRowGen (grp j.val)) a ⟨j.val, rfl⟩
   refine ⟨L, R, ?_⟩
-  ext i j; rw [submatrix_apply, G.toMatrix_apply_of_lt (lt_of_le_of_lt j.2 i.2)]
-  by_cases hjk : grp j.1 = k
-  · have hmul : (L * R) i j = (G.subColGen (grp i.1) * subdiagTrans G.subTransGen k (grp i.1) *
-        G.subRowGen k) ⟨i.1, rfl⟩ ⟨j.1, hjk⟩ := by
+  ext i j; rw [submatrix_apply, G.toMatrix_apply_of_lt (lt_of_le_of_lt j.property i.property)]
+  by_cases hjk : grp j.val = k
+  · have hmul : (L * R) i j = (G.subColGen (grp i.val) * subdiagTrans G.subTransGen k (grp i.val) *
+        G.subRowGen k) ⟨i.val, rfl⟩ ⟨j.val, hjk⟩ := by
       simp only [Matrix.mul_apply, Matrix.of_apply, L, R, hjk, ↓reduceDIte]
     rw [hmul]; clear L R hmul; rcases j with ⟨jval, hjle⟩; dsimp at hjk ⊢; subst hjk; rfl
-  · have hjlt : grp j.1 < k := lt_of_le_of_ne j.2 hjk
-    have hmul : (L * R) i j = ((G.subColGen (grp i.1) * subdiagTrans G.subTransGen k (grp i.1)) *
-        (G.subTransGen k * subdiagTrans G.subTransGen (grp j.1) k *
-          G.subRowGen (grp j.1))) ⟨i.1, rfl⟩ ⟨j.1, rfl⟩ := by
+  · have hjlt : grp j.val < k := lt_of_le_of_ne j.property hjk
+    have hmul : (L * R) i j =
+        ((G.subColGen (grp i.val) * subdiagTrans G.subTransGen k (grp i.val)) *
+        (G.subTransGen k * subdiagTrans G.subTransGen (grp j.val) k *
+          G.subRowGen (grp j.val))) ⟨i.val, rfl⟩ ⟨j.val, rfl⟩ := by
       simp only [Matrix.mul_apply, Matrix.of_apply, L, R, hjk, ↓reduceDIte]
-    rw [hmul, subdiagTrans_split G.subTransGen hjlt i.2]; simp only [Matrix.mul_assoc]
+    rw [hmul, subdiagTrans_split G.subTransGen hjlt i.property]; simp only [Matrix.mul_assoc]
 
 /-- Every block `(α, β)`-HSS generator assembles to a matrix satisfying `IsHSSBlockRankLe`. -/
 theorem HSSGen.isHSSBlockRankLe_toMatrix {grp : I → Fin m} {α β : ℕ} (G : HSSGen K grp α β) :
@@ -617,30 +633,31 @@ private lemma exists_subdiag_generators (grp : I → Fin m) (α : ℕ) (M : Matr
       ∀ i j : I, grp j < grp i →
         (U (grp i) * subdiagTrans W (grp j) (grp i) * V (grp j)) ⟨i, rfl⟩ ⟨j, rfl⟩ = M i j := by
   classical
+  have := Fintype.ofFinite I
   let H : ∀ k : Fin m, Matrix {i // k < grp i} {j // grp j ≤ k} K :=
     fun k ↦ M.submatrix Subtype.val Subtype.val
   choose L R hLR hrange using fun k : Fin m ↦ exists_padded_factor_same_range (H k) (hsub k)
   have hnest : ∀ (k' k : Fin m) (hk'k : k' < k), k.val = k'.val + 1 →
       ∃ Wk : Matrix (Fin α) (Fin α) K,
-        (L k').submatrix (fun i : {i // k < grp i} ↦ ⟨i.1, lt_trans hk'k i.2⟩) id =
+        (L k').submatrix (fun i : {i // k < grp i} ↦ ⟨i.val, lt_trans hk'k i.property⟩) id =
           L k * Wk := fun k' k hk'k _ ↦ by
-    have hcol : ∀ a : Fin α, (fun i : {i // k < grp i} ↦ L k' ⟨i.1, lt_trans hk'k i.2⟩ a) ∈
+    have hcol : ∀ a : Fin α, (fun i : {i // k < grp i} ↦ L k' ⟨i.val, lt_trans hk'k i.property⟩ a) ∈
         LinearMap.range (L k).mulVecLin := fun a ↦ by
       obtain ⟨y, hy⟩ : (L k').mulVecLin (Pi.single a 1) ∈ LinearMap.range (H k').mulVecLin := by
         rw [← hrange k']; exact ⟨Pi.single a 1, rfl⟩
-      rw [hrange k]; refine ⟨fun j ↦ if hj : grp j.1 ≤ k' then y ⟨j.1, hj⟩ else 0, ?_⟩; ext i
-      have hyi := congr_fun hy ⟨i.1, lt_trans hk'k i.2⟩
-      have hLa : (L k').mulVecLin (Pi.single a 1) ⟨i.1, lt_trans hk'k i.2⟩ =
-          L k' ⟨i.1, lt_trans hk'k i.2⟩ a := by simp [mulVec, dotProduct, Pi.single_apply]
+      rw [hrange k]; refine ⟨fun j ↦ if hj : grp j.val ≤ k' then y ⟨j.val, hj⟩ else 0, ?_⟩; ext i
+      have hyi := congr_fun hy ⟨i.val, lt_trans hk'k i.property⟩
+      have hLa : (L k').mulVecLin (Pi.single a 1) ⟨i.val, lt_trans hk'k i.property⟩ =
+          L k' ⟨i.val, lt_trans hk'k i.property⟩ a := by simp [mulVec, dotProduct, Pi.single_apply]
       rw [hLa] at hyi; rw [← hyi]
       simp only [mulVecLin_apply, mulVec, dotProduct, H, submatrix_apply]; symm
       rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.filter fun j : {j // grp j ≤ k} ↦
-          grp j.1 ≤ k')) (fun j _ hj ↦ by simp at hj; simp [hj])]
-      exact Finset.sum_bij (fun (j : {j // grp j ≤ k'}) _ ↦ (⟨j.1, le_trans j.2 hk'k.le⟩ :
-          {j // grp j ≤ k})) (fun j _ ↦ by simp [j.2])
+          grp j.val ≤ k')) (fun j _ hj ↦ by simp at hj; simp [hj])]
+      exact Finset.sum_bij (fun (j : {j // grp j ≤ k'}) _ ↦ (⟨j.val, le_trans j.property hk'k.le⟩ :
+          {j // grp j ≤ k})) (fun j _ ↦ by simp [j.property])
         (fun j₁ _ j₂ _ h ↦ by cases j₁; cases j₂; cases h; rfl)
-        (fun j hj ↦ ⟨⟨j.1, (Finset.mem_filter.mp hj).2⟩, Finset.mem_univ _, rfl⟩)
-        (fun j _ ↦ by simp [j.2])
+        (fun j hj ↦ ⟨⟨j.val, (Finset.mem_filter.mp hj).2⟩, Finset.mem_univ _, rfl⟩)
+        (fun j _ ↦ by simp [j.property])
     choose w hw using hcol
     refine ⟨Matrix.of fun b a ↦ w a b, ?_⟩
     ext i a; simpa [Matrix.mul_apply, mulVec, dotProduct] using (congr_fun (hw a) i).symm
@@ -648,15 +665,15 @@ private lemma exists_subdiag_generators (grp : I → Fin m) (α : ℕ) (M : Matr
     if hs : 0 < s.val then
       let s' : Fin m := ⟨s.val - 1, by omega⟩
       (L s').submatrix
-        (fun i ↦ ⟨i.1, by change s'.val < (grp i.1).val; rw [i.2]; dsimp [s']; omega⟩) id
+        (fun i ↦ ⟨i.val, by change s'.val < (grp i.val).val; rw [i.property]; dsimp [s']; omega⟩) id
     else 0
   let V : ∀ t : Fin m, Matrix (Fin α) {j // grp j = t} K := fun t ↦
-    (R t).submatrix id (fun j ↦ ⟨j.1, j.2.le⟩)
+    (R t).submatrix id (fun j ↦ ⟨j.val, j.property.le⟩)
   let W : Fin m → Matrix (Fin α) (Fin α) K := fun k ↦
     if hk : 0 < k.val then Classical.choose (hnest ⟨k.val - 1, by omega⟩ k
       (by change k.val - 1 < k.val; omega) (by dsimp; omega)) else 0
   have hW_spec : ∀ (k' k : Fin m) (hk'k : k' < k) (_ : k.val = k'.val + 1),
-      (L k').submatrix (fun i : {i // k < grp i} ↦ ⟨i.1, lt_trans hk'k i.2⟩) id =
+      (L k').submatrix (fun i : {i // k < grp i} ↦ ⟨i.val, lt_trans hk'k i.property⟩) id =
         L k * W k := fun k' k hk'k hkk' ↦ by
     have hk0 : 0 < k.val := by omega
     have hklt : k.val - 1 < m := Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.isLt
@@ -664,7 +681,7 @@ private lemma exists_subdiag_generators (grp : I → Fin m) (α : ℕ) (M : Matr
     simp only [W, hk0, ↓reduceDIte]
     exact Classical.choose_spec (hnest ⟨k.val - 1, hklt⟩ k hk'k (by dsimp; omega))
   have hchain : ∀ (t k s : Fin m) (htk : t ≤ k) (_ : s.val = k.val + 1),
-      (L t).submatrix (fun i : {i // k < grp i} ↦ ⟨i.1, lt_of_le_of_lt htk i.2⟩) id =
+      (L t).submatrix (fun i : {i // k < grp i} ↦ ⟨i.val, lt_of_le_of_lt htk i.property⟩) id =
         L k * subdiagTrans W t s := fun t k s htk hsk ↦ by
     obtain ⟨d, hd⟩ : ∃ d : ℕ, k.val = t.val + d :=
       ⟨k.val - t.val, by have := Fin.le_iff_val_le_val.mp htk; omega⟩
@@ -677,12 +694,12 @@ private lemma exists_subdiag_generators (grp : I → Fin m) (α : ℕ) (M : Matr
       have htk' : t ≤ k' := by change t.val ≤ t.val + d; omega
       have hk'k : k' < k := by change t.val + d < k.val; omega
       have hsub_ih := congr_arg (fun X : Matrix {i // k' < grp i} (Fin α) K ↦
-        X.submatrix (fun i : {i // k < grp i} ↦ ⟨i.1, lt_trans hk'k i.2⟩) id)
+        X.submatrix (fun i : {i // k < grp i} ↦ ⟨i.val, lt_trans hk'k i.property⟩) id)
         (ih k' k htk' (by dsimp [k']; omega) rfl)
       simp only [submatrix_submatrix, Function.comp_def, id_eq] at hsub_ih
       have hmul_sub : ((L k' * subdiagTrans W t k).submatrix
-          (fun i : {i // k < grp i} ↦ ⟨i.1, lt_trans hk'k i.2⟩) id) =
-        ((L k').submatrix (fun i : {i // k < grp i} ↦ ⟨i.1, lt_trans hk'k i.2⟩) id) *
+          (fun i : {i // k < grp i} ↦ ⟨i.val, lt_trans hk'k i.property⟩) id) =
+        ((L k').submatrix (fun i : {i // k < grp i} ↦ ⟨i.val, lt_trans hk'k i.property⟩) id) *
           subdiagTrans W t k := by ext i a; simp [Matrix.mul_apply]
       exact hsub_ih.trans <| by
         rw [hmul_sub, hW_spec k' k hk'k (by dsimp [k']; omega), Matrix.mul_assoc,
@@ -794,7 +811,7 @@ variable {R I : Type*} [Semiring R] [Fintype I] {m : ℕ} {grp : I → Fin m} {�
 def forwardStateAux (G : HSSGen R grp α β) (x : I → R) : ℕ → Fin α → R
   | 0 => 0
   | k + 1 => if hk : k < m then
-      G.subTransGen ⟨k, hk⟩ *ᵥ forwardStateAux G x k + G.subRowGen ⟨k, hk⟩ *ᵥ fun j ↦ x j.1
+      G.subTransGen ⟨k, hk⟩ *ᵥ forwardStateAux G x k + G.subRowGen ⟨k, hk⟩ *ᵥ fun j ↦ x j.val
     else 0
 
 /-- Auxiliary `d`-step backward state vector recurrence for `HSSGen.backwardState`. -/
@@ -802,7 +819,7 @@ def backwardStateAux (G : HSSGen R grp α β) (x : I → R) : ℕ → Fin β →
   | 0 => 0
   | d + 1 => if h : m - 1 - d < m then
       G.supTransGen ⟨m - 1 - d, h⟩ *ᵥ backwardStateAux G x d +
-        G.supRowGen ⟨m - 1 - d, h⟩ *ᵥ fun j ↦ x j.1
+        G.supRowGen ⟨m - 1 - d, h⟩ *ᵥ fun j ↦ x j.val
     else 0
 
 /-- Forward subdiagonal state vector $f_s(x) \in R^\alpha$ at block `s : Fin m`. -/
@@ -820,13 +837,13 @@ def backwardState (G : HSSGen R grp α β) (x : I → R) (s : Fin m) : Fin β �
 theorem forwardState_step (G : HSSGen R grp α β) (x : I → R) {s' s : Fin m}
     (hs : s.val = s'.val + 1) :
     G.forwardState x s =
-      G.subTransGen s' *ᵥ G.forwardState x s' + G.subRowGen s' *ᵥ fun j ↦ x j.1 := by
+      G.subTransGen s' *ᵥ G.forwardState x s' + G.subRowGen s' *ᵥ fun j ↦ x j.val := by
   simp only [forwardState, hs, forwardStateAux, s'.isLt, ↓reduceDIte]
 
 /-- Explicit expansion of `G.forwardState x s` over all preceding blocks `t < s`. -/
 theorem forwardState_eq_sum (G : HSSGen R grp α β) (x : I → R) (s : Fin m) :
     G.forwardState x s = ∑ t ∈ Finset.univ.filter (· < s),
-      (subdiagTrans G.subTransGen t s * G.subRowGen t) *ᵥ fun j ↦ x j.1 := by
+      (subdiagTrans G.subTransGen t s * G.subRowGen t) *ᵥ fun j ↦ x j.val := by
   obtain ⟨k, hk⟩ : ∃ k : ℕ, s.val = k := ⟨s.val, rfl⟩
   induction k generalizing s with
   | zero =>
@@ -852,7 +869,7 @@ theorem forwardState_eq_sum (G : HSSGen R grp α β) (x : I → R) (s : Fin m) :
 theorem backwardState_step (G : HSSGen R grp α β) (x : I → R) {s s' : Fin m}
     (hs' : s'.val = s.val + 1) :
     G.backwardState x s =
-      G.supTransGen s' *ᵥ G.backwardState x s' + G.supRowGen s' *ᵥ fun j ↦ x j.1 := by
+      G.supTransGen s' *ᵥ G.backwardState x s' + G.supRowGen s' *ᵥ fun j ↦ x j.val := by
   have h1 : m - 1 - s.val = (m - 1 - s'.val) + 1 := by omega
   have h2 : m - 1 - (m - 1 - s'.val) < m := by omega
   have hfin : (⟨m - 1 - (m - 1 - s'.val), h2⟩ : Fin m) = s' := by ext; dsimp; omega
@@ -861,7 +878,7 @@ theorem backwardState_step (G : HSSGen R grp α β) (x : I → R) {s s' : Fin m}
 /-- Explicit expansion of `G.backwardState x s` over all succeeding blocks `s < t`. -/
 theorem backwardState_eq_sum (G : HSSGen R grp α β) (x : I → R) (s : Fin m) :
     G.backwardState x s = ∑ t ∈ Finset.univ.filter (s < ·),
-      (supdiagTrans G.supTransGen s t * G.supRowGen t) *ᵥ fun j ↦ x j.1 := by
+      (supdiagTrans G.supTransGen s t * G.supRowGen t) *ᵥ fun j ↦ x j.val := by
   obtain ⟨d, hd⟩ : ∃ d : ℕ, m - 1 - s.val = d := ⟨m - 1 - s.val, rfl⟩
   induction d generalizing s with
   | zero =>
@@ -883,17 +900,17 @@ theorem backwardState_eq_sum (G : HSSGen R grp α β) (x : I → R) (s : Fin m) 
 
 /-- **Two-pass fast matrix-vector multiplication** for a block `(α, β)`-HSS generator `G`. -/
 def fastMulVec (G : HSSGen R grp α β) (x : I → R) : I → R := fun i ↦
-  (G.diagBlock (grp i) *ᵥ (fun j ↦ x j.1) + G.subColGen (grp i) *ᵥ G.forwardState x (grp i) +
+  (G.diagBlock (grp i) *ᵥ (fun j ↦ x j.val) + G.subColGen (grp i) *ᵥ G.forwardState x (grp i) +
     G.supColGen (grp i) *ᵥ G.backwardState x (grp i)) ⟨i, rfl⟩
 
 /-- Definitional expansion of `HSSGen.fastMulVec`. -/
 theorem fastMulVec_def (G : HSSGen R grp α β) (x : I → R) :
-    G.fastMulVec x = fun i ↦ (G.diagBlock (grp i) *ᵥ (fun j ↦ x j.1) +
+    G.fastMulVec x = fun i ↦ (G.diagBlock (grp i) *ᵥ (fun j ↦ x j.val) +
       G.subColGen (grp i) *ᵥ G.forwardState x (grp i) +
       G.supColGen (grp i) *ᵥ G.backwardState x (grp i)) ⟨i, rfl⟩ := rfl
 
 @[simp, grind =] theorem fastMulVec_apply (G : HSSGen R grp α β) (x : I → R) (i : I) :
-    G.fastMulVec x i = (G.diagBlock (grp i) *ᵥ (fun j ↦ x j.1) +
+    G.fastMulVec x i = (G.diagBlock (grp i) *ᵥ (fun j ↦ x j.val) +
       G.subColGen (grp i) *ᵥ G.forwardState x (grp i) +
       G.supColGen (grp i) *ᵥ G.backwardState x (grp i)) ⟨i, rfl⟩ := rfl
 
@@ -905,7 +922,7 @@ theorem fastMulVec_def (G : HSSGen R grp α β) (x : I → R) :
     mulVec_sum, mulVec_sum]
   simp only [Pi.add_apply, Finset.sum_apply, mulVec_mulVec, ← Matrix.mul_assoc]
   have hpart : (G.toMatrix *ᵥ x) i =
-      ∑ t : Fin m, ∑ j : {j // grp j = t}, G.toMatrix i j.1 * x j.1 := by
+      ∑ t : Fin m, ∑ j : {j // grp j = t}, G.toMatrix i j.val * x j.val := by
     rw [mulVec, dotProduct, ← (Equiv.sigmaFiberEquiv grp).sum_comp, Fintype.sum_sigma]; rfl
   have huniv : (Finset.univ : Finset (Fin m)) =
       insert s (Finset.univ.filter (· < s) ∪ Finset.univ.filter (s < ·)) := by
@@ -921,7 +938,7 @@ theorem fastMulVec_def (G : HSSGen R grp α β) (x : I → R) :
   conv_rhs => rw [hpart, huniv, Finset.sum_insert (by simp), Finset.sum_union hdisj, ← add_assoc]
   refine congr_arg₂ (· + ·) (congr_arg₂ (· + ·) ?_ ?_) ?_
   · simp only [mulVec, dotProduct]
-    exact Finset.sum_congr rfl fun j _ ↦ by rw [G.toMatrix_apply_of_grp_eq rfl j.2]
+    exact Finset.sum_congr rfl fun j _ ↦ by rw [G.toMatrix_apply_of_grp_eq rfl j.property]
   · refine Finset.sum_congr rfl fun t ht ↦ ?_; simp only [mulVec, dotProduct]
     exact Finset.sum_congr rfl fun ⟨j, hj⟩ _ ↦ by
       subst hj; rw [G.toMatrix_apply_of_lt (Finset.mem_filter.mp ht).2]
@@ -1030,19 +1047,19 @@ theorem smul_def {R : Type*} [Semiring R] {α β : ℕ} (c : R) (G : HSSGen R gr
 /-- Two-sided diagonal / outer-product scaling of `G` by `u, v : I → R`, preserving `(α, β)`. -/
 def diagScale {R : Type*} [Mul R] {α β : ℕ} (G : HSSGen R grp α β) (u v : I → R) :
     HSSGen R grp α β where
-  diagBlock s := Matrix.of fun i j ↦ u i.1 * G.diagBlock s i j * v j.1
-  subColGen s := Matrix.of fun i a ↦ u i.1 * G.subColGen s i a; subTransGen := G.subTransGen
-  subRowGen s := Matrix.of fun a j ↦ G.subRowGen s a j * v j.1
-  supColGen s := Matrix.of fun i b ↦ u i.1 * G.supColGen s i b; supTransGen := G.supTransGen
-  supRowGen s := Matrix.of fun b j ↦ G.supRowGen s b j * v j.1
+  diagBlock s := Matrix.of fun i j ↦ u i.val * G.diagBlock s i j * v j.val
+  subColGen s := Matrix.of fun i a ↦ u i.val * G.subColGen s i a; subTransGen := G.subTransGen
+  subRowGen s := Matrix.of fun a j ↦ G.subRowGen s a j * v j.val
+  supColGen s := Matrix.of fun i b ↦ u i.val * G.supColGen s i b; supTransGen := G.supTransGen
+  supRowGen s := Matrix.of fun b j ↦ G.supRowGen s b j * v j.val
 
 /-- Definitional expansion of `HSSGen.diagScale`. -/
 theorem diagScale_def {R : Type*} [Mul R] {α β : ℕ} (G : HSSGen R grp α β) (u v : I → R) :
-    G.diagScale u v = HSSGen.mk (fun s ↦ Matrix.of fun i j ↦ u i.1 * G.diagBlock s i j * v j.1)
-      (fun s ↦ Matrix.of fun i a ↦ u i.1 * G.subColGen s i a) G.subTransGen
-      (fun s ↦ Matrix.of fun a j ↦ G.subRowGen s a j * v j.1)
-      (fun s ↦ Matrix.of fun i b ↦ u i.1 * G.supColGen s i b) G.supTransGen
-      (fun s ↦ Matrix.of fun b j ↦ G.supRowGen s b j * v j.1) := rfl
+    G.diagScale u v = HSSGen.mk (fun s ↦ Matrix.of fun i j ↦ u i.val * G.diagBlock s i j * v j.val)
+      (fun s ↦ Matrix.of fun i a ↦ u i.val * G.subColGen s i a) G.subTransGen
+      (fun s ↦ Matrix.of fun a j ↦ G.subRowGen s a j * v j.val)
+      (fun s ↦ Matrix.of fun i b ↦ u i.val * G.supColGen s i b) G.supTransGen
+      (fun s ↦ Matrix.of fun b j ↦ G.supRowGen s b j * v j.val) := rfl
 
 /-- Over a commutative semiring, `(G.diagScale u v).toMatrix = G.toMatrix ⊙ vecMulVec u v`. -/
 theorem toMatrix_diagScale_eq_hadamard {R : Type*} [CommSemiring R] {α β : ℕ}
@@ -1308,7 +1325,7 @@ theorem toMatrix_hssFin4WitnessGen_inv : hssFin4WitnessGen.toMatrix⁻¹ = hssFi
 theorem rank_toMatrix_hssFin4WitnessGen : hssFin4WitnessGen.toMatrix.rank = 4 := by
   simpa using rank_of_isUnit hssFin4WitnessGen.toMatrix isUnit_toMatrix_hssFin4WitnessGen
 
-private lemma one_le_rank_of_entry_ne_zero {K m n : Type*} [Field K] [Finite m] [Fintype n]
+private lemma one_le_rank_of_entry_ne_zero {K m n : Type*} [Field K] [Finite m] [Finite n]
     {M : Matrix m n K} {i : m} {j : n} (hij : M i j ≠ 0) : 1 ≤ M.rank := by
   rw [le_rank_iff_exists_det_submatrix_ne_zero]
   refine ⟨⟨fun _ ↦ i, fun a b _ ↦ Subsingleton.elim a b⟩,
@@ -1392,10 +1409,10 @@ theorem rank_cut_subdiag_hssFin4Counterexample :
     (hssFin4Counterexample.submatrix (Subtype.val : {i // (0 : Fin 2) < hssFin4Grp i} → Fin 4)
       (Subtype.val : {j // hssFin4Grp j ≤ (0 : Fin 2)} → Fin 4)).rank = 2 := by
   let erow : Fin 2 ≃ {i : Fin 4 // (0 : Fin 2) < hssFin4Grp i} :=
-    ⟨fun k ↦ if k = 0 then ⟨2, by decide⟩ else ⟨3, by decide⟩, fun i ↦ if i.1 = 2 then 0 else 1,
+    ⟨fun k ↦ if k = 0 then ⟨2, by decide⟩ else ⟨3, by decide⟩, fun i ↦ if i.val = 2 then 0 else 1,
       fun k ↦ by fin_cases k <;> decide, fun ⟨i, hi⟩ ↦ by fin_cases i <;> revert hi <;> decide⟩
   let ecol : Fin 2 ≃ {j : Fin 4 // hssFin4Grp j ≤ (0 : Fin 2)} :=
-    ⟨fun k ↦ if k = 0 then ⟨0, by decide⟩ else ⟨1, by decide⟩, fun j ↦ if j.1 = 0 then 0 else 1,
+    ⟨fun k ↦ if k = 0 then ⟨0, by decide⟩ else ⟨1, by decide⟩, fun j ↦ if j.val = 0 then 0 else 1,
       fun k ↦ by fin_cases k <;> decide, fun ⟨j, hj⟩ ↦ by fin_cases j <;> revert hj <;> decide⟩
   have hid : (hssFin4Counterexample.submatrix (Subtype.val : {i // (0 : Fin 2) < hssFin4Grp i} → _)
       (Subtype.val : {j // hssFin4Grp j ≤ (0 : Fin 2)} → _)).reindex erow.symm ecol.symm =

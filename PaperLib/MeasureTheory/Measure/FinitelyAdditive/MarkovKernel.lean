@@ -1,8 +1,11 @@
 module
 
 public import PaperLib.MeasureTheory.Measure.FinitelyAdditive.Integral
+public import Mathlib.Probability.Kernel.Composition.MeasureComp
+public import Mathlib.Probability.Kernel.Defs
 
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.MeasureTheory.Integral.Bind
 
 /-!
 # Finitely Additive Markov Kernels, Dual Operators, Invariant Charges, and Šidák Splitting
@@ -52,6 +55,9 @@ invariance splitting (`sidak_invariant_splitting`).
   1958, ISBN `0-471-60848-3`.
 - O. Hernández-Lerma and J. B. Lasserre, *Markov Chains and Invariant Probabilities*, Birkhäuser,
   2003, `doi:10.1007/978-3-0348-8024-4`.
+* Alexander Zhdanok, Anna Khuruma, *Decompositions of finitely additive Markov chains and
+  invariant measures in discrete space*, arXiv:2105.10418 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -747,6 +753,55 @@ theorem sidak_invariant_splitting {P : FinitelyAdditiveSubMarkovKernel X}
   exact ⟨hAca, hApfa⟩
 
 end InvariantCharges
+
+/-! ### 6. Bridge from Mathlib `ProbabilityTheory.Kernel` -/
+
+section KernelBridge
+
+variable {X : Type*} [MeasurableSpace X]
+
+/-- View a Mathlib Markov kernel `κ : ProbabilityTheory.Kernel X X` as a
+`FinitelyAdditiveSubMarkovKernel X`. -/
+def ofKernel (κ : ProbabilityTheory.Kernel X X) [ProbabilityTheory.IsMarkovKernel κ] :
+    FinitelyAdditiveSubMarkovKernel X where
+  toFun x := BoundedCharge.ofMeasure (κ x)
+  nonneg' x := BoundedCharge.ofMeasure_nonneg (κ x)
+  apply_univ_le_one' x := by
+    rw [BoundedCharge.ofMeasure_apply (κ x) MeasurableSet.univ, measureReal_def, measure_univ,
+      ENNReal.toReal_one]
+  measurable_apply' s hs := by
+    simp_rw [BoundedCharge.ofMeasure_apply _ hs, measureReal_def]
+    exact (κ.measurable_coe hs).ennreal_toReal
+
+@[simp] theorem ofKernel_apply (κ : ProbabilityTheory.Kernel X X)
+    [ProbabilityTheory.IsMarkovKernel κ] (x : X) :
+    ofKernel κ x = BoundedCharge.ofMeasure (κ x) := by
+  rw [ofKernel]; rfl
+
+theorem ofKernel_isMarkov (κ : ProbabilityTheory.Kernel X X)
+    [ProbabilityTheory.IsMarkovKernel κ] : (ofKernel κ).IsMarkov := fun x ↦ by
+  rw [ofKernel_apply, BoundedCharge.ofMeasure_apply (κ x) MeasurableSet.univ, measureReal_def,
+    measure_univ, ENNReal.toReal_one]
+
+theorem ofKernel_isCountablyAdditive (κ : ProbabilityTheory.Kernel X X)
+    [ProbabilityTheory.IsMarkovKernel κ] : (ofKernel κ).IsCountablyAdditive := fun x ↦ by
+  rw [ofKernel_apply]; exact BoundedCharge.isCountablyAdditive_ofMeasure (κ x)
+
+theorem funcOp_ofKernel_apply (κ : ProbabilityTheory.Kernel X X)
+    [ProbabilityTheory.IsMarkovKernel κ] (f : BoundedBorelMap X ℝ) (x : X) :
+    (ofKernel κ).funcOp f x = ∫ y, f y ∂(κ x) := by
+  rw [funcOp_apply, ofKernel_apply, BoundedCharge.integral_ofMeasure]
+
+theorem chargeOp_ofKernel_ofMeasure (κ : ProbabilityTheory.Kernel X X)
+    [ProbabilityTheory.IsMarkovKernel κ] (ν : Measure X) [IsFiniteMeasure ν] :
+    (ofKernel κ).chargeOp (BoundedCharge.ofMeasure ν) = BoundedCharge.ofMeasure (ν.bind κ) :=
+  BoundedCharge.ext fun s hs ↦ by
+    rw [chargeOp_apply _ _ hs, BoundedCharge.integral_ofMeasure, BoundedCharge.ofMeasure_apply _ hs]
+    simp_rw [toBoundedBorelMap_apply, ofKernel_apply, BoundedCharge.ofMeasure_apply _ hs]
+    exact (Measure.bind_apply_real κ.aemeasurable hs
+      (ae_of_all ν fun x ↦ measure_ne_top (κ x) s)).symm
+
+end KernelBridge
 
 end FinitelyAdditiveSubMarkovKernel
 

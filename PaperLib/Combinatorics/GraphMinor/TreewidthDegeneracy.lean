@@ -67,6 +67,11 @@ axioms), and records concrete `[Nontrivial]` and sharpness witnesses:
   `SimpleGraph.treewidthDegeneracy_witness_completeGraph_fin_four`,
   `SimpleGraph.treewidthDegeneracy_witness_cycleGraph_four`,
   `SimpleGraph.treewidthDegeneracy_sharpness_completeGraph_fin_five`.
+
+## References
+
+* Johann A. Makowsky, Vsevolod Rakita, *On Weakly Distinguishing Graph Polynomials*,
+  arXiv:1810.13300 (2018) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -133,10 +138,10 @@ theorem HasTreewidthLe.isSubgraphDegenerate {G : SimpleGraph V} {k : ℕ}
   have _ : Finite S := hSfin
   have _ : Nonempty S := hSne.to_subtype
   obtain ⟨v, hv⟩ := (h.induce S).exists_ncard_neighborSet_le
-  have himg : Subtype.val '' (G.induce S).neighborSet v = {w ∈ S | G.Adj v.1 w} := by
+  have himg : Subtype.val '' (G.induce S).neighborSet v = {w ∈ S | G.Adj v.val w} := by
     ext w
     exact ⟨fun ⟨⟨_, hu⟩, hadj, rfl⟩ ↦ ⟨hu, hadj⟩, fun ⟨hw, hadj⟩ ↦ ⟨⟨w, hw⟩, hadj, rfl⟩⟩
-  refine ⟨v.1, v.2, ?_⟩
+  refine ⟨v.val, v.property, ?_⟩
   rwa [← himg, Set.ncard_image_of_injective _ Subtype.val_injective]
 
 /-- Every finite simple graph `G` satisfying `G.HasTreewidthLe k` is `k`-degenerate. -/

@@ -31,6 +31,11 @@ the shift constant $1 / 4$ (every $c > 1 / 4$ violates the upper bound eventuall
   $\binom{2m}{m} \sim 4^m / \sqrt{\pi m}$ as $m \to \infty$.
 - `Nat.four_pow_div_sqrt_pi_add_lt_centralBinom_eventually`: asymptotic sharpness of $1 / 4$
   showing $4^m / \sqrt{\pi (m + c)} < \binom{2m}{m}$ eventually for every $c > 1 / 4$.
+
+## References
+
+* Gergő Nemes, *Simple error bounds for an asymptotic expansion of the partition function*,
+  arXiv:2402.07115 (2024) (source licensed under CC BY 4.0).
 -/
 
 open Asymptotics Filter Finset

@@ -45,6 +45,11 @@ unconditional proofs for $n = 0, 1$ and the $r = 0 < n$ sharpness counterexample
   `SimpleGraph.not_contractibleSpace_intLatticeGraph_ripsComplex_zero`:
   Zaremsky's conjecture for $\mathrm{VR}(\mathbb{Z}^n; r)$, proved base cases $n = 0, 1$, and
   sharpness witness at $r = 0 < n$.
+
+## References
+
+* Raju Kumar Gupta, Sourav Sarkar, Samir Shukla, *On the Vietoris-Rips Complexes of Integer
+  Lattices*, arXiv:2511.04238 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -171,7 +176,7 @@ theorem isFlag_vietorisRipsComplexLE (X : Type*) [PseudoMetricSpace X] (r : ℝ)
   rw [mem_restrict_iff, mem_vietorisRipsComplexLE_iff, mem_vietorisRipsComplexLE_iff,
     Finset.image_nonempty]
   refine and_congr_right fun _ ↦ ⟨fun h x hx y hy ↦ ?_, fun h x hx y hy ↦ ?_⟩
-  · exact h x.1 (Finset.mem_image_of_mem _ hx) y.1 (Finset.mem_image_of_mem _ hy)
+  · exact h x.val (Finset.mem_image_of_mem _ hx) y.val (Finset.mem_image_of_mem _ hy)
   · obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp hx
     obtain ⟨b, hb, rfl⟩ := Finset.mem_image.mp hy
     exact h a ha b hb
@@ -323,49 +328,49 @@ open Combinatorics.Grid
 private lemma exists_walk_induce_Icc_length_eq_intL1Dist {n : ℕ} {a b : Fin n → ℤ}
     (x y : Set.Icc a b) :
     ∃ w : ((intLatticeGraph n).induce (Set.Icc a b)).Walk x y,
-      w.length = intL1Dist x.1 y.1 := by
-  obtain ⟨k, hk⟩ : ∃ k : ℕ, intL1Dist x.1 y.1 = k := ⟨intL1Dist x.1 y.1, rfl⟩
+      w.length = intL1Dist x.val y.val := by
+  obtain ⟨k, hk⟩ : ∃ k : ℕ, intL1Dist x.val y.val = k := ⟨intL1Dist x.val y.val, rfl⟩
   induction k generalizing x with
   | zero =>
     have hxy : x = y := Subtype.ext (intL1Dist_eq_zero_iff.mp hk)
     subst hxy
     exact ⟨Walk.nil, by simp⟩
   | succ k ih =>
-    have hne : x.1 ≠ y.1 := fun h ↦ by rw [h, intL1Dist_self] at hk; omega
-    obtain ⟨i, hi⟩ : ∃ i : Fin n, x.1 i ≠ y.1 i := by
+    have hne : x.val ≠ y.val := fun h ↦ by rw [h, intL1Dist_self] at hk; omega
+    obtain ⟨i, hi⟩ : ∃ i : Fin n, x.val i ≠ y.val i := by
       by_contra! hall; exact hne (funext hall)
-    let step : ℤ := if x.1 i < y.1 i then 1 else -1
-    let x'_val : Fin n → ℤ := x.1 + intAxisPoint n i step
+    let step : ℤ := if x.val i < y.val i then 1 else -1
+    let x'_val : Fin n → ℤ := x.val + intAxisPoint n i step
     have hx'_mem : x'_val ∈ Set.Icc a b := by
       refine ⟨fun j ↦ ?_, fun j ↦ ?_⟩
       · by_cases hj : j = i
         · rw [hj]
-          have hxa : a i ≤ x.1 i := x.2.1 i
-          have hya : a i ≤ y.1 i := y.2.1 i
+          have hxa : a i ≤ x.val i := x.property.1 i
+          have hya : a i ≤ y.val i := y.property.1 i
           simp only [x'_val, Pi.add_apply, intAxisPoint_apply, ↓reduceIte, step]
           split_ifs with hlt <;> omega
-        · simpa [x'_val, hj] using x.2.1 j
+        · simpa [x'_val, hj] using x.property.1 j
       · by_cases hj : j = i
         · rw [hj]
-          have hxb : x.1 i ≤ b i := x.2.2 i
-          have hyb : y.1 i ≤ b i := y.2.2 i
+          have hxb : x.val i ≤ b i := x.property.2 i
+          have hyb : y.val i ≤ b i := y.property.2 i
           simp only [x'_val, Pi.add_apply, intAxisPoint_apply, ↓reduceIte, step]
           split_ifs with hlt <;> omega
-        · simpa [x'_val, hj] using x.2.2 j
-    have hadj : (intLatticeGraph n).Adj x.1 x'_val := by
+        · simpa [x'_val, hj] using x.property.2 j
+    have hadj : (intLatticeGraph n).Adj x.val x'_val := by
       rw [intLatticeGraph_adj_iff_exists_unique_coord]
       refine ⟨i, fun j hj ↦ by simp [x'_val, hj], ?_⟩
       simp only [x'_val, Pi.add_apply, intAxisPoint_apply, ↓reduceIte, step, ← Int.natCast_natAbs]
       split_ifs <;> omega
-    have hdist : intL1Dist x'_val y.1 = k := by
-      have hcast : (intL1Dist x'_val y.1 : ℤ) = (intL1Dist x.1 y.1 : ℤ) - 1 := by
+    have hdist : intL1Dist x'_val y.val = k := by
+      have hcast : (intL1Dist x'_val y.val : ℤ) = (intL1Dist x.val y.val : ℤ) - 1 := by
         rw [natCast_intL1Dist, natCast_intL1Dist,
-          ← Finset.add_sum_erase Finset.univ (fun j ↦ |x'_val j - y.1 j|) (Finset.mem_univ i),
-          ← Finset.add_sum_erase Finset.univ (fun j ↦ |x.1 j - y.1 j|) (Finset.mem_univ i)]
-        have hrest : ∑ j ∈ Finset.univ.erase i, |x'_val j - y.1 j| =
-            ∑ j ∈ Finset.univ.erase i, |x.1 j - y.1 j| :=
+          ← Finset.add_sum_erase Finset.univ (fun j ↦ |x'_val j - y.val j|) (Finset.mem_univ i),
+          ← Finset.add_sum_erase Finset.univ (fun j ↦ |x.val j - y.val j|) (Finset.mem_univ i)]
+        have hrest : ∑ j ∈ Finset.univ.erase i, |x'_val j - y.val j| =
+            ∑ j ∈ Finset.univ.erase i, |x.val j - y.val j| :=
           Finset.sum_congr rfl fun j hj ↦ by simp [x'_val, Finset.ne_of_mem_erase hj]
-        rw [hrest, show x'_val i = x.1 i + step by simp [x'_val]]
+        rw [hrest, show x'_val i = x.val i + step by simp [x'_val]]
         simp only [step, ← Int.natCast_natAbs]
         split_ifs <;> omega
       omega
@@ -384,7 +389,7 @@ theorem intLatticeGraph_induce_Icc_reachable {n : ℕ} {a b : Fin n → ℤ}
 /-- Axis-aligned boxes `Set.Icc a b` are isometrically embedded in `intLatticeGraph n`. -/
 @[simp] theorem intLatticeGraph_induce_Icc_dist {n : ℕ} {a b : Fin n → ℤ}
     (x y : Set.Icc a b) :
-    ((intLatticeGraph n).induce (Set.Icc a b)).dist x y = intL1Dist x.1 y.1 := by
+    ((intLatticeGraph n).induce (Set.Icc a b)).dist x y = intL1Dist x.val y.val := by
   apply le_antisymm
   · obtain ⟨w, hw⟩ := exists_walk_induce_Icc_length_eq_intL1Dist x y
     exact (((intLatticeGraph n).induce (Set.Icc a b)).dist_le w).trans hw.le
@@ -628,7 +633,7 @@ private lemma contractibleSpace_ripsComplex_intLattice_one_restrict_interval {r 
     let x₀ : S := ⟨fun _ ↦ a, le_rfl, le_rfl⟩
     have hsub : Subsingleton S := ⟨fun u v ↦ Subtype.ext <| funext fun i ↦ by
       rw [Fin.fin_one_eq_zero i]
-      exact le_antisymm (u.2.2.trans v.2.1) (v.2.2.trans u.2.1)⟩
+      exact le_antisymm (u.property.2.trans v.property.1) (v.property.2.trans u.property.1)⟩
     let L := ((intLatticeGraph 1).ripsComplex r).restrict S
     exact AbstractSimplicialComplex.contractibleSpace_realization_of_isCone (v := x₀)
       ⟨L.singleton_mem x₀, fun σ hσ ↦ by

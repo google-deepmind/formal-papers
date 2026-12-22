@@ -26,6 +26,11 @@ distributive conjectures of Bowler and Su (*Journal of Algebra* 574 (2021), 669�
   `Hyperstructure.HyperPoly.DoublyDistributiveMultiplicityBoundConjecture`,
   `Hyperstructure.HyperPoly.DoublyDistributiveInheritanceConjecture`,
   `Polynomial.sum_rootMultiplicity_le_rootMult_map`, `Hyperstructure.MvHyperPoly`.
+
+## References
+
+* James Maxwell, *Generalising Kapranov's Theorem For Tropical Geometry Over Hyperfields*,
+  arXiv:2108.01524 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -68,7 +73,8 @@ def support (p : HyperPoly H) : Finset ℕ := p.toFinsupp.support
 noncomputable def monomial (n : ℕ) (c : H) : HyperPoly H := ⟨Finsupp.single n c⟩
 
 @[simp, grind =] theorem coeff_monomial (n m : ℕ) (c : H) :
-    (monomial n c).coeff m = if n = m then c else 0 := Finsupp.single_apply
+    (monomial n c).coeff m = if n = m then c else 0 :=
+  Finsupp.single_apply.trans (if_congr eq_comm rfl rfl)
 
 @[simp] theorem monomial_zero_right (n : ℕ) : monomial n (0 : H) = 0 := by ext m; simp
 
@@ -107,7 +113,7 @@ def leadingCoeff (p : HyperPoly H) : H := p.coeff p.natDegree
 
 private lemma exists_max_natDegree {p : HyperPoly H} (hp : p ≠ 0) :
     ∃ m : ℕ, p.support.max = m ∧ p.natDegree = m := by
-  obtain ⟨m, hm⟩ := Finset.max_of_nonempty (Finset.nonempty_iff_ne_empty.mpr
+  obtain ⟨m, hm⟩ := Finset.max_of_nonempty (Finset.ne_empty_iff_nonempty.mp
     (mt support_eq_empty.mp hp))
   exact ⟨m, hm, by rw [natDegree, degree, hm]; rfl⟩
 
@@ -418,9 +424,9 @@ noncomputable def rootMult (p : HyperPoly H) (a : H) : ℕ := by
   classical
   exact if hp : p = 0 then 0 else if a ∉ p.variety then 0
     else 1 + sSup (Set.range fun q : {q : HyperPoly H // p ∈ hmul (linearFactor a) q} ↦
-      q.1.rootMult a)
+      q.val.rootMult a)
 termination_by p.natDegree
-decreasing_by have := (ne_zero_and_natDegree_eq_of_mem_hmul_linearFactor hp q.2).2; omega
+decreasing_by have := (ne_zero_and_natDegree_eq_of_mem_hmul_linearFactor hp q.property).2; omega
 
 @[simp, grind =] theorem rootMult_zero (a : H) : (0 : HyperPoly H).rootMult a = 0 := by
   rw [rootMult]; simp
@@ -705,11 +711,11 @@ theorem sum_finset_rootMultiplicity_le_rootMult_map {H : Type*} [KrasnerHyperfie
 
 private lemma tsum_fiber_rootMultiplicity_eq_sum {H : Type*} [KrasnerHyperfield H]
     [DecidableEq K] [DecidableEq H] (f : HyperringHom (DiscreteHyper K) H) {p : K[X]} (hp : p ≠ 0)
-    (b : H) : (∑' a : {a : K // f ⟨a⟩ = b}, (p.rootMultiplicity a.1 : ℕ∞)) =
+    (b : H) : (∑' a : {a : K // f ⟨a⟩ = b}, (p.rootMultiplicity a.val : ℕ∞)) =
       ((∑ a ∈ p.roots.toFinset.filter (fun a ↦ f ⟨a⟩ = b), p.rootMultiplicity a : ℕ) : ℕ∞) := by
   let S : Finset K := p.roots.toFinset.filter (fun a ↦ f ⟨a⟩ = b)
   rw [tsum_eq_sum (s := S.subtype (fun a ↦ f ⟨a⟩ = b)), Nat.cast_sum]
-  · exact Finset.sum_bij (fun x _ ↦ x.1) (fun _ hx ↦ Finset.mem_subtype.mp hx)
+  · exact Finset.sum_bij (fun x _ ↦ x.val) (fun _ hx ↦ Finset.mem_subtype.mp hx)
       (fun _ _ _ _ h ↦ Subtype.ext h) (fun a ha ↦ ⟨⟨a, (Finset.mem_filter.mp ha).2⟩,
         Finset.mem_subtype.mpr ha, rfl⟩) (fun _ _ ↦ rfl)
   · rintro ⟨a, hab⟩ hnot
@@ -720,7 +726,7 @@ private lemma tsum_fiber_rootMultiplicity_eq_sum {H : Type*} [KrasnerHyperfield 
 /-- Baker and Lorscheid's fiberwise root-multiplicity inequality in `ℕ∞`. -/
 theorem sum_rootMultiplicity_le_rootMult_map {H : Type*} [KrasnerHyperfield H]
     (f : HyperringHom (DiscreteHyper K) H) {p : K[X]} (hp : p ≠ 0) (b : H) :
-    (∑' a : {a : K // f ⟨a⟩ = b}, (p.rootMultiplicity a.1 : ℕ∞)) ≤
+    (∑' a : {a : K // f ⟨a⟩ = b}, (p.rootMultiplicity a.val : ℕ∞)) ≤
       (((p.toHyperPoly).map f).rootMult b : ℕ∞) := by
   classical
   rw [tsum_fiber_rootMultiplicity_eq_sum f hp b, Nat.cast_le]
@@ -731,7 +737,7 @@ degree bound on total root multiplicity. -/
 theorem sum_rootMultiplicity_eq_rootMult_map_of_splits {H : Type*} [KrasnerHyperfield H]
     (f : HyperringHom (DiscreteHyper K) H) {p : K[X]} (hp : p ≠ 0)
     (hbound : ((p.toHyperPoly).map f).totalRootMult ≤ (p.natDegree : ℕ∞)) (hsplits : p.Splits)
-    (b : H) : (∑' a : {a : K // f ⟨a⟩ = b}, (p.rootMultiplicity a.1 : ℕ∞)) =
+    (b : H) : (∑' a : {a : K // f ⟨a⟩ = b}, (p.rootMultiplicity a.val : ℕ∞)) =
       (((p.toHyperPoly).map f).rootMult b : ℕ∞) := by
   classical
   let B : Finset H := insert b (p.roots.toFinset.image (fun a ↦ f ⟨a⟩))
@@ -852,7 +858,8 @@ lemma eval_def (p : MvHyperPoly σ H) (x : σ → H) :
 
 @[simp, grind =] theorem coeff_monomial_apply {σ₀ H₀ : Type*} [DecidableEq σ₀] [Zero H₀]
     (m n : σ₀ →₀ ℕ) (c : H₀) :
-    (monomial m c).coeff n = if m = n then c else 0 := Finsupp.single_apply
+    (monomial m c).coeff n = if m = n then c else 0 :=
+  Finsupp.single_apply.trans (if_congr eq_comm rfl rfl)
 
 @[simp, grind =] theorem eval_zero (x : σ → H) : (0 : MvHyperPoly σ H).eval x = {0} := by
   simp [eval]

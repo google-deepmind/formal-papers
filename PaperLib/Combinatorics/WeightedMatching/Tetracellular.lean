@@ -39,6 +39,8 @@ tetrahedral spider reduction:
 * J. Propp, *Enumeration of matchings: problems and progress*, New Perspectives in Algebraic
   Combinatorics, MSRI Publ. 38 (1999), 255–291.
 * J. Propp, *Generalized domino-shuffling*, Theoret. Comput. Sci. 303 (2003), 267–301.
+* Aidan Dunkelberg, *One and Seven-Eighths Divisibility Problems of Propp*, arXiv:2609.38493
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -86,14 +88,14 @@ private lemma ite_eq_ite_of_iff {α : Type*} {P Q : Prop} [Decidable P] [Decidab
   · rfl
 
 private abbrev CellInc {V : Type*} (cells : Finset (Finset V)) :=
-  {p : cells × V // p.2 ∈ p.1.1}
+  {p : cells × V // p.2 ∈ p.1.val}
 
 private instance instDecidableEqCellInc {V : Type*} [DecidableEq V]
     (cells : Finset (Finset V)) : DecidableEq (CellInc cells) :=
   inferInstance
 
 private abbrev SpiderVert {V : Type*} (cells : Finset (Finset V)) (S : Finset cells) :=
-  {p : CellInc cells // p.1.1 ∉ S} ⊕ (CellInc cells ⊕ V)
+  {p : CellInc cells // p.val.1 ∉ S} ⊕ (CellInc cells ⊕ V)
 
 private instance instDecidableEqSpiderVert {V : Type*} [DecidableEq V]
     (cells : Finset (Finset V)) (S : Finset cells) : DecidableEq (SpiderVert cells S) :=
@@ -101,7 +103,7 @@ private instance instDecidableEqSpiderVert {V : Type*} [DecidableEq V]
 
 private abbrev SpiderRem {V : Type*} [DecidableEq V] (cells : Finset (Finset V))
     (S : Finset cells) (T : cells) :=
-  {p : CellInc cells // p.1.1 ∉ insert T S} ⊕ ({p : CellInc cells // p.1.1 ≠ T} ⊕ V)
+  {p : CellInc cells // p.val.1 ∉ insert T S} ⊕ ({p : CellInc cells // p.val.1 ≠ T} ⊕ V)
 
 private instance instDecidableEqSpiderRem {V : Type*} [DecidableEq V]
     (cells : Finset (Finset V)) (S : Finset cells) (T : cells) :
@@ -109,18 +111,18 @@ private instance instDecidableEqSpiderRem {V : Type*} [DecidableEq V]
   inferInstance
 
 private theorem cellMemOfEq {V : Type*} {cells : Finset (Finset V)} {C T : cells} {v : V}
-    (h : C = T) (hv : v ∈ C.1) : v ∈ T.1 := h ▸ hv
+    (h : C = T) (hv : v ∈ C.val) : v ∈ T.val := h ▸ hv
 
 private def spiderStateWeight {V : Type*} [DecidableEq V] (cells : Finset (Finset V))
     (S : Finset cells) : WeightedGraph.EdgeWeight (SpiderVert cells S) ℚ where
   weight
-    | .inl p, .inl q => if p.1.1.1 = q.1.1.1 ∧ p.1.1.2 ≠ q.1.1.2 then 1 else 0
-    | .inl p, .inr (.inl q) => if p.1 = q then 1 else 0
-    | .inr (.inl q), .inl p => if p.1 = q then 1 else 0
+    | .inl p, .inl q => if p.val.val.1 = q.val.val.1 ∧ p.val.val.2 ≠ q.val.val.2 then 1 else 0
+    | .inl p, .inr (.inl q) => if p.val = q then 1 else 0
+    | .inr (.inl q), .inl p => if p.val = q then 1 else 0
     | .inr (.inl p), .inr (.inl q) =>
-        if p.1.1 ∈ S ∧ p.1.1 = q.1.1 ∧ p.1.2 ≠ q.1.2 then (1 : ℚ) / 3 else 0
-    | .inr (.inl p), .inr (.inr v) => if p.1.2 = v then 1 else 0
-    | .inr (.inr v), .inr (.inl p) => if p.1.2 = v then 1 else 0
+        if p.val.1 ∈ S ∧ p.val.1 = q.val.1 ∧ p.val.2 ≠ q.val.2 then (1 : ℚ) / 3 else 0
+    | .inr (.inl p), .inr (.inr v) => if p.val.2 = v then 1 else 0
+    | .inr (.inr v), .inr (.inl p) => if p.val.2 = v then 1 else 0
     | _, _ => 0
   symm u v := by
     rcases u with p | (p | u) <;> rcases v with q | (q | v)
@@ -143,7 +145,7 @@ private lemma spiderStateWeight_empty_matchingGenFun {V : Type*} [Fintype V] [De
     (hcells : G.IsTetracellularDecomposition cells) :
     (spiderStateWeight cells ∅).matchingGenFun = (G.perfectMatchingCount : ℚ) := by
   let e0 : SpiderVert cells ∅ ≃ CellInc cells ⊕ (CellInc cells ⊕ V) :=
-    { toFun := fun | .inl p => .inl p.1 | .inr x => .inr x
+    { toFun := fun | .inl p => .inl p.val | .inr x => .inr x
       invFun := fun | .inl p => .inl ⟨p, Finset.notMem_empty _⟩ | .inr x => .inr x
       left_inv := fun x ↦ by rcases x with ⟨p, _⟩ | (p | v) <;> rfl
       right_inv := fun x ↦ by rcases x with p | (p | v) <;> rfl }
@@ -178,29 +180,29 @@ private lemma tetraSpiderReplace_one_inl_inl {W : Type*}
     WeightedGraph.EdgeWeight.tetraWeight_const, hNN, zero_add]
   by_cases hij : i = j <;> simp [hij, one_div]
 
-private def mkCellInc {V : Type*} {cells : Finset (Finset V)} (T : cells) (eT : Fin 4 ≃ T.1)
+private def mkCellInc {V : Type*} {cells : Finset (Finset V)} (T : cells) (eT : Fin 4 ≃ T.val)
     (i : Fin 4) : CellInc cells :=
-  ⟨(T, (eT i).1), (eT i).2⟩
+  ⟨(T, (eT i).val), (eT i).property⟩
 
 private lemma mkCellInc_injective {V : Type*} {cells : Finset (Finset V)} (T : cells)
-    (eT : Fin 4 ≃ T.1) : Function.Injective (mkCellInc T eT) := fun _ _ hij ↦
-  eT.injective (Subtype.ext (congrArg (fun p : CellInc cells ↦ p.1.2) hij))
+    (eT : Fin 4 ≃ T.val) : Function.Injective (mkCellInc T eT) := fun _ _ hij ↦
+  eT.injective (Subtype.ext (congrArg (fun p : CellInc cells ↦ p.val.2) hij))
 
 private def spiderSplitEquiv {V : Type*} [DecidableEq V] (cells : Finset (Finset V))
-    (S : Finset cells) (T : cells) (hT : T ∉ S) (eT : Fin 4 ≃ T.1) :
+    (S : Finset cells) (T : cells) (hT : T ∉ S) (eT : Fin 4 ≃ T.val) :
     Fin 4 ⊕ Fin 4 ⊕ SpiderRem cells S T ≃ SpiderVert cells S where
   toFun := fun
     | .inl i => .inl ⟨mkCellInc T eT i, hT⟩
     | .inr (.inl i) => .inr (.inl (mkCellInc T eT i))
-    | .inr (.inr (.inl p)) => .inl ⟨p.1, fun hm ↦ p.2 (Finset.mem_insert_of_mem hm)⟩
-    | .inr (.inr (.inr (.inl p))) => .inr (.inl p.1)
+    | .inr (.inr (.inl p)) => .inl ⟨p.val, fun hm ↦ p.property (Finset.mem_insert_of_mem hm)⟩
+    | .inr (.inr (.inr (.inl p))) => .inr (.inl p.val)
     | .inr (.inr (.inr (.inr v))) => .inr (.inr v)
   invFun := fun
     | .inl p =>
-        if hp : p.1.1.1 = T then .inl (eT.symm ⟨p.1.1.2, cellMemOfEq hp p.1.2⟩)
-        else .inr (.inr (.inl ⟨p.1, fun hm ↦ (Finset.mem_insert.mp hm).elim hp p.2⟩))
+        if hp : p.val.val.1 = T then .inl (eT.symm ⟨p.val.val.2, cellMemOfEq hp p.val.property⟩)
+        else .inr (.inr (.inl ⟨p.val, fun hm ↦ (Finset.mem_insert.mp hm).elim hp p.property⟩))
     | .inr (.inl p) =>
-        if hp : p.1.1 = T then .inr (.inl (eT.symm ⟨p.1.2, cellMemOfEq hp p.2⟩))
+        if hp : p.val.1 = T then .inr (.inl (eT.symm ⟨p.val.2, cellMemOfEq hp p.property⟩))
         else .inr (.inr (.inr (.inl ⟨p, hp⟩)))
     | .inr (.inr v) => .inr (.inr (.inr (.inr v)))
   left_inv x := by
@@ -226,17 +228,17 @@ private def spiderSplitEquiv {V : Type*} [DecidableEq V] (cells : Finset (Finset
     · rfl
 
 private def spiderNextEquiv {V : Type*} [DecidableEq V] (cells : Finset (Finset V))
-    (S : Finset cells) (T : cells) (eT : Fin 4 ≃ T.1) :
+    (S : Finset cells) (T : cells) (eT : Fin 4 ≃ T.val) :
     Fin 4 ⊕ SpiderRem cells S T ≃ SpiderVert cells (insert T S) where
   toFun := fun
     | .inl i => .inr (.inl (mkCellInc T eT i))
     | .inr (.inl p) => .inl p
-    | .inr (.inr (.inl p)) => .inr (.inl p.1)
+    | .inr (.inr (.inl p)) => .inr (.inl p.val)
     | .inr (.inr (.inr v)) => .inr (.inr v)
   invFun := fun
     | .inl p => .inr (.inl p)
     | .inr (.inl p) =>
-        if hp : p.1.1 = T then .inl (eT.symm ⟨p.1.2, cellMemOfEq hp p.2⟩)
+        if hp : p.val.1 = T then .inl (eT.symm ⟨p.val.2, cellMemOfEq hp p.property⟩)
         else .inr (.inr (.inl ⟨p, hp⟩))
     | .inr (.inr v) => .inr (.inr (.inr v))
   left_inv x := by
@@ -256,7 +258,7 @@ private def spiderNextEquiv {V : Type*} [DecidableEq V] (cells : Finset (Finset 
     · rfl
 
 private lemma spiderNextEquiv_weight {V : Type*} [DecidableEq V] (cells : Finset (Finset V))
-    (S : Finset cells) (T : cells) (hT : T ∉ S) (eT : Fin 4 ≃ T.1) :
+    (S : Finset cells) (T : cells) (hT : T ∉ S) (eT : Fin 4 ≃ T.val) :
     (WeightedGraph.EdgeWeight.tetraSpiderReplace
       (WeightedGraph.EdgeWeight.tetraWeight (1 : ℚ) 1 1 1 1 1) 3
       ((spiderStateWeight cells S).comap (spiderSplitEquiv cells S T hT eT))).comap
@@ -265,7 +267,7 @@ private lemma spiderNextEquiv_weight {V : Type*} [DecidableEq V] (cells : Finset
     (WeightedGraph.EdgeWeight.tetraWeight (1 : ℚ) 1 1 1 1 1) 3
     ((spiderStateWeight cells S).comap (spiderSplitEquiv cells S T hT eT))).comap
       (spiderNextEquiv cells S T eT).symm
-  have h01 : ∀ (p : {p : CellInc cells // p.1.1 ∉ insert T S}) (q : CellInc cells),
+  have h01 : ∀ (p : {p : CellInc cells // p.val.1 ∉ insert T S}) (q : CellInc cells),
       wLHS.weight (.inl p) (.inr (.inl q)) =
         (spiderStateWeight cells (insert T S)).weight (.inl p) (.inr (.inl q)) := by
     rintro ⟨⟨⟨C₁, u₁⟩, hu₁⟩, hS₁⟩ ⟨⟨C₂, u₂⟩, hu₂⟩
@@ -326,14 +328,15 @@ private lemma spiderStateWeight_insert_matchingGenFun {V : Type*} [Fintype V] [D
     (S : Finset cells) (T : cells) (hT : T ∉ S) :
     (spiderStateWeight cells (insert T S)).matchingGenFun =
       (1 / 3 : ℚ) * (spiderStateWeight cells S).matchingGenFun := by
-  obtain ⟨eT⟩ := Fintype.truncEquivFinOfCardEq (by simp [hcard T.1 T.2] : Fintype.card T.1 = 4)
-  let eT' : Fin 4 ≃ T.1 := eT.symm
+  obtain ⟨eT⟩ := Fintype.truncEquivFinOfCardEq
+      (by simp [hcard T.val T.property] : Fintype.card T.val = 4)
+  let eT' : Fin 4 ≃ T.val := eT.symm
   let wStep := (spiderStateWeight cells S).comap (spiderSplitEquiv cells S T hT eT')
   have hΔ : (1 : ℚ) * 1 + 1 * 1 + 1 * 1 ≠ 0 := by norm_num
   have hSpider := WeightedGraph.EdgeWeight.tetrahedralSpider_matchingGenFun_six_inv
     (1 : ℚ) 1 1 1 1 1 hΔ wStep
     (fun i j ↦ by
-      have hinj : Function.Injective (fun k : Fin 4 ↦ (eT' k).1) :=
+      have hinj : Function.Injective (fun k : Fin 4 ↦ (eT' k).val) :=
         Subtype.coe_injective.comp eT'.injective
       rw [WeightedGraph.EdgeWeight.tetraWeight_const]
       simp [wStep, spiderSplitEquiv, mkCellInc, spiderStateWeight, hinj.eq_iff])
@@ -341,10 +344,10 @@ private lemma spiderStateWeight_insert_matchingGenFun {V : Type*} [Fintype V] [D
       simp [wStep, spiderSplitEquiv, spiderStateWeight, (mkCellInc_injective T eT').eq_iff])
     (fun i x ↦ by
       rcases x with ⟨p, hp⟩ | (⟨p, hp⟩ | v)
-      · have hne : T ≠ p.1.1 := fun h ↦ hp (h ▸ Finset.mem_insert_self T S)
+      · have hne : T ≠ p.val.1 := fun h ↦ hp (h ▸ Finset.mem_insert_self T S)
         simp [wStep, spiderSplitEquiv, mkCellInc, spiderStateWeight, hne]
       · have hne : mkCellInc T eT' i ≠ p :=
-          fun h ↦ hp (congrArg (fun q : CellInc cells ↦ q.1.1) h).symm
+          fun h ↦ hp (congrArg (fun q : CellInc cells ↦ q.val.1) h).symm
         simp [wStep, spiderSplitEquiv, spiderStateWeight, hne]
       · rfl)
   dsimp only at hSpider
@@ -365,9 +368,9 @@ private lemma spiderStateWeight_insert_matchingGenFun {V : Type*} [Fintype V] [D
 private def reducedCellWeight {V : Type*} [DecidableEq V] (cells : Finset (Finset V)) :
     WeightedGraph.EdgeWeight (CellInc cells ⊕ V) ℚ where
   weight
-    | .inl p, .inl q => if p.1.1 = q.1.1 ∧ p.1.2 ≠ q.1.2 then (1 : ℚ) / 3 else 0
-    | .inl p, .inr v => if p.1.2 = v then 1 else 0
-    | .inr v, .inl p => if p.1.2 = v then 1 else 0
+    | .inl p, .inl q => if p.val.1 = q.val.1 ∧ p.val.2 ≠ q.val.2 then (1 : ℚ) / 3 else 0
+    | .inl p, .inr v => if p.val.2 = v then 1 else 0
+    | .inr v, .inl p => if p.val.2 = v then 1 else 0
     | .inr _, .inr _ => 0
   symm u v := by
     rcases u with p | u <;> rcases v with q | v
@@ -398,11 +401,11 @@ private lemma reducedCellWeight_matchingGenFun {V : Type*} [Fintype V] [Decidabl
   have hcard : #(Finset.univ : Finset cells) = #cells := by simp
   rw [hcard] at huniv
   let eUniv : SpiderVert cells Finset.univ ≃ CellInc cells ⊕ V :=
-    { toFun := fun | .inl p => False.elim (p.2 (Finset.mem_univ p.1.1.1)) | .inr x => x
+    { toFun := fun | .inl p => False.elim (p.property (Finset.mem_univ p.val.val.1)) | .inr x => x
       invFun := fun x ↦ .inr x
       left_inv := fun x ↦ by
         rcases x with p | x
-        · exact False.elim (p.2 (Finset.mem_univ p.1.1.1))
+        · exact False.elim (p.property (Finset.mem_univ p.val.val.1))
         · rfl
       right_inv := fun _ ↦ rfl }
   have hw : (spiderStateWeight cells Finset.univ).comap eUniv.symm =
@@ -418,14 +421,14 @@ private lemma reducedCellWeight_matchingGenFun {V : Type*} [Fintype V] [Decidabl
 
 private lemma card_cellInc {V : Type*} [Fintype V] [DecidableEq V] (cells : Finset (Finset V))
     (hcard : ∀ T ∈ cells, #T = 4) : Fintype.card (CellInc cells) = 4 * #cells := by
-  let e : CellInc cells ≃ Σ T : cells, T.1 :=
+  let e : CellInc cells ≃ Σ T : cells, T.val :=
     { toFun := fun ⟨⟨T, v⟩, hv⟩ ↦ ⟨T, ⟨v, hv⟩⟩
       invFun := fun ⟨T, ⟨v, hv⟩⟩ ↦ ⟨⟨T, v⟩, hv⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   rw [Fintype.card_congr e, Fintype.card_sigma]
   simp only [Fintype.card_coe]
-  rw [Finset.sum_congr rfl (fun T _ ↦ hcard T.1 T.2), Finset.sum_const, Finset.card_univ,
+  rw [Finset.sum_congr rfl (fun T _ ↦ hcard T.val T.property), Finset.sum_const, Finset.card_univ,
     Fintype.card_coe, smul_eq_mul, mul_comm]
 
 private lemma reducedCellWeight_evalSym2_ne_zero {V : Type*} [DecidableEq V]
@@ -503,14 +506,14 @@ theorem pow_three_dvd_perfectMatchingCount_of_tetracellular
       (M : ℚ) * (1 / 3 : ℚ) ^ ((4 * #cells - Fintype.card V) / 2) := by
     rw [WeightedGraph.EdgeWeight.matchingGenFun_def, ← Fintype.sum_subtype_add_sum_subtype IsValid]
     have hzero : ∑ μ : {μ : TauCeti.PerfectMatching (CellInc cells ⊕ V) // ¬ IsValid μ},
-        (reducedCellWeight cells).matchingWeight μ.1 = 0 := by
+        (reducedCellWeight cells).matchingWeight μ.val = 0 := by
       refine Fintype.sum_eq_zero _ fun ⟨μ, hnot⟩ ↦ ?_
       simp only [IsValid, not_forall, not_not] at hnot
       obtain ⟨e, heM, he0⟩ := hnot
       exact Finset.prod_eq_zero heM he0
     rw [hzero, add_zero]
     have hconst : ∀ μ : {μ : TauCeti.PerfectMatching (CellInc cells ⊕ V) // IsValid μ},
-        (reducedCellWeight cells).matchingWeight μ.1 =
+        (reducedCellWeight cells).matchingWeight μ.val =
           (1 / 3 : ℚ) ^ ((4 * #cells - Fintype.card V) / 2) := by
       rintro ⟨μ, hμ⟩
       obtain ⟨starEdges, hsub, hcard, hw1, hw3⟩ := starEdges_of_isValid cells μ hμ

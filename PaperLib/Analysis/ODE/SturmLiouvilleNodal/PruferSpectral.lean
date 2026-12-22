@@ -52,6 +52,12 @@ with integrable real potential `q ∈ L¹([a, b])`:
   `ODE.not_strictMono_slPruferPhase_initial`.
 * `ODE.sqrt_mul_sub_le_slPruferPhase`, `ODE.tendsto_slPruferPhase_atTop`,
   `ODE.tendsto_slPruferPhase_atBot`.
+
+## References
+
+* Yuchao He, Mengda Wu, Yonghui Xia, Meirong Zhang, *A novel and application-oriented inverse
+  nodal problem for Sturm-Liouville operators*, arXiv:2505.19129 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

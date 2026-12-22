@@ -49,6 +49,11 @@ spaces.
   `Dynamics.soficMeanDim_of_isEmpty`, `Dynamics.soficMeanDim_of_unique`: approximate orbit spaces,
   compactness, metric-dependent and intrinsic sofic mean dimension, metric independence, and empty
   and singleton evaluations.
+
+## References
+
+* Lei Jin, Yixiao Qiao, *Mean dimension of product spaces: a fundamental formula*,
+  arXiv:2102.10358 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -247,9 +252,9 @@ theorem tendsto_atTop_of_sofic_hom_sep {G : Type*} [Infinite G] {d : ℕ → ℕ
       S.offDiag.biUnion (fun p ↦ Finset.univ.filter fun k : Fin (d i) ↦ σ i p.1 k = σ i p.2 k) :=
     fun k _ ↦ by
       obtain ⟨s, t, hst, heq⟩ :=
-        Fintype.exists_ne_map_eq_of_card_lt (fun s : ↥S ↦ σ i s.1 k) hcard_lt
-      exact Finset.mem_biUnion.mpr ⟨(s.1, t.1),
-        Finset.mem_offDiag.mpr ⟨s.2, t.2, fun h0 ↦ hst (Subtype.ext h0)⟩,
+        Fintype.exists_ne_map_eq_of_card_lt (fun s : ↥S ↦ σ i s.val k) hcard_lt
+      exact Finset.mem_biUnion.mpr ⟨(s.val, t.val),
+        Finset.mem_offDiag.mpr ⟨s.property, t.property, fun h0 ↦ hst (Subtype.ext h0)⟩,
         Finset.mem_filter.mpr ⟨Finset.mem_univ k, heq⟩⟩
   have hd_le_nat : d i ≤ ∑ p ∈ S.offDiag,
       (Finset.univ.filter fun k : Fin (d i) ↦ σ i p.1 k = σ i p.2 k).card :=
@@ -834,7 +839,7 @@ theorem IsCompatibleMetric.prodDistInfty_soficMapSet {G X : Type*} [SMul G X]
     [TopologicalSpace X] {ρ : X → X → ℝ} (hρ : IsCompatibleMetric ρ) (F : Finset G) (δ : ℝ)
     {d : ℕ} (hd : 0 < d) (σ : G → Equiv.Perm (Fin d)) :
     IsCompatibleMetric
-      (fun a b : ↥(Dynamics.soficMapSet G ρ F δ σ) ↦ Dynamics.prodDistInfty ρ a.1 b.1) :=
+      (fun a b : ↥(Dynamics.soficMapSet G ρ F δ σ) ↦ Dynamics.prodDistInfty ρ a.val b.val) :=
   (hρ.prodDistInfty hd).comap (ι := Subtype.val) Topology.IsEmbedding.subtypeVal
 
 end TopologicalSpace
@@ -874,7 +879,8 @@ noncomputable def soficMeanDimWith (G : Type*) {X : Type*} [SMul G X] [Topologic
     (d : ℕ → ℕ) (σ : ∀ i, G → Equiv.Perm (Fin (d i))) (ρ : X → X → ℝ) : WithBot ℝ≥0∞ :=
   ⨆ (ε : {e : ℝ // 0 < e}), ⨅ (F : Finset G) (δ : {r : ℝ // 0 < r}),
     Filter.limsup (fun i ↦ divNatWithBot
-      (widimWithBot (fun a b : ↥(soficMapSet G ρ F δ.1 (σ i)) ↦ prodDistInfty ρ a.1 b.1) ε.1)
+      (widimWithBot (fun a b : ↥(soficMapSet G ρ F δ.val
+          (σ i)) ↦ prodDistInfty ρ a.val b.val) ε.val)
       (d i)) atTop
 
 theorem soficMeanDimWith_def (G : Type*) {X : Type*} [SMul G X] [TopologicalSpace X]
@@ -882,7 +888,8 @@ theorem soficMeanDimWith_def (G : Type*) {X : Type*} [SMul G X] [TopologicalSpac
     soficMeanDimWith G d σ ρ =
       ⨆ (ε : {e : ℝ // 0 < e}), ⨅ (F : Finset G) (δ : {r : ℝ // 0 < r}),
         Filter.limsup (fun i ↦ divNatWithBot
-          (widimWithBot (fun a b : ↥(soficMapSet G ρ F δ.1 (σ i)) ↦ prodDistInfty ρ a.1 b.1) ε.1)
+          (widimWithBot (fun a b : ↥(soficMapSet G ρ F δ.val
+              (σ i)) ↦ prodDistInfty ρ a.val b.val) ε.val)
           (d i)) atTop := rfl
 
 private lemma prodDistL2_le_of_compact_metric_bound {X : Type*} {ρ₁ ρ₂ : X → X → ℝ}
@@ -955,15 +962,15 @@ theorem soficMeanDimWith_congr {G X : Type*} [SMul G X] [TopologicalSpace X] [Co
         (hB ⟨(x, y), mem_univ _, rfl⟩).trans (le_max_left B 1)⟩
   have hM₁_pos : (0 : ℝ) < M₁ := zero_lt_one.trans_le hM₁_one
   refine iSup_le fun ε₂ ↦ ?_
-  obtain ⟨ε₁, hε₁, hε_imp⟩ := hr₂.exists_pos_forall_lt_of_compact hr₁ ε₂.2
+  obtain ⟨ε₁, hε₁, hε_imp⟩ := hr₂.exists_pos_forall_lt_of_compact hr₁ ε₂.property
   refine le_trans ?_ (le_iSup _ ⟨ε₁, hε₁⟩)
   refine le_iInf₂ fun F δ₁ ↦ ?_
-  have hδ₁_pos : 0 < δ₁.1 := δ₁.2
+  have hδ₁_pos : 0 < δ₁.val := δ₁.property
   obtain ⟨η, hη, hη_imp⟩ :=
-    hr₁.exists_pos_forall_lt_of_compact hr₂ (by positivity : 0 < δ₁.1 / √2)
-  let δ₂ : ℝ := min η (η * δ₁.1 / (√2 * M₁))
+    hr₁.exists_pos_forall_lt_of_compact hr₂ (by positivity : 0 < δ₁.val / √2)
+  let δ₂ : ℝ := min η (η * δ₁.val / (√2 * M₁))
   have hδ₂_pos : 0 < δ₂ := lt_min hη (by positivity)
-  have hsub : ∀ i, soficMapSet G r₂ F δ₂ (σ i) ⊆ soficMapSet G r₁ F δ₁.1 (σ i) :=
+  have hsub : ∀ i, soficMapSet G r₂ F δ₂ (σ i) ⊆ soficMapSet G r₁ F δ₁.val (σ i) :=
     fun i φ hφ s hs ↦ prodDistL2_le_of_compact_metric_bound hr₁.nonneg hM₁_one hM₁_le hδ₁_pos hη
       hη_imp (hφ s hs)
   refine (iInf₂_le F ⟨δ₂, hδ₂_pos⟩).trans
@@ -971,7 +978,7 @@ theorem soficMeanDimWith_congr {G X : Type*} [SMul G X] [TopologicalSpace X] [Co
   refine widimWithBot_le_of_lt_imp_lt (continuous_inclusion (hsub i)) fun a b hlt ↦ ?_
   by_cases hpos : 0 < d i
   · rw [prodDistInfty_lt_iff hpos] at hlt ⊢; exact fun k ↦ hε_imp _ _ (hlt k)
-  · rw [prodDistInfty_def, dite_eq_right_iff.mpr fun h ↦ (hpos h).elim]; exact ε₂.2
+  · rw [prodDistInfty_def, dite_eq_right_iff.mpr fun h ↦ (hpos h).elim]; exact ε₂.property
 
 /-- The intrinsic *sofic mean dimension* $\mathrm{mdim}_\Sigma(X, G) \in
 \mathrm{WithBot}\,\mathbb{R}_{\ge 0\infty}$ of an action $G \curvearrowright X$ along `(d, σ)`,
@@ -1011,10 +1018,10 @@ theorem soficMeanDim_of_isEmpty (G X : Type*) [SMul G X] [TopologicalSpace X] [I
   rw [soficMeanDim_def]; split_ifs with hex
   · refine eq_bot_iff.mpr (iSup_le fun ε ↦ (iInf₂_le ∅ ⟨1, zero_lt_one⟩).trans ?_)
     have hemp : ∀ i, IsEmpty ↥(soficMapSet G hex.choose ∅ 1 (σ i)) := fun i ↦
-      ⟨fun a ↦ isEmptyElim (a.1 ⟨0, hd i⟩)⟩
+      ⟨fun a ↦ isEmptyElim (a.val ⟨0, hd i⟩)⟩
     have hbot : (fun i ↦ divNatWithBot
         (widimWithBot (fun a b : ↥(soficMapSet G hex.choose ∅ 1 (σ i)) ↦
-          prodDistInfty hex.choose a.1 b.1) ε.1) (d i)) = fun _ ↦ ⊥ := by ext i; simp
+          prodDistInfty hex.choose a.val b.val) ε.val) (d i)) = fun _ ↦ ⊥ := by ext i; simp
     rw [hbot, Filter.limsup_const]
   · rfl
 
@@ -1033,18 +1040,20 @@ theorem soficMeanDim_of_unique (G X : Type*) [SMul G X] [TopologicalSpace X] [Un
         fun _ ↦ Subsingleton.set_cases isOpen_empty isOpen_univ s⟩ }
   rw [soficMeanDim_eq_soficMeanDimWith G d σ hρ]
   have hterm : ∀ (ε : {e : ℝ // 0 < e}) (F : Finset G) (δ : {r : ℝ // 0 < r}) (i : ℕ),
-      divNatWithBot (widimWithBot (fun a b : ↥(soficMapSet G (fun _ _ : X ↦ (0 : ℝ)) F δ.1 (σ i)) ↦
-        prodDistInfty (fun _ _ : X ↦ (0 : ℝ)) a.1 b.1) ε.1) (d i) = 0 := fun ε F δ i ↦ by
-    have hne : Nonempty ↥(soficMapSet G (fun _ _ : X ↦ (0 : ℝ)) F δ.1 (σ i)) :=
-      ⟨⟨fun _ ↦ default, fun _ _ ↦ by simp [prodDistL2_def, δ.2.le]⟩⟩
-    have hsub : Subsingleton ↥(soficMapSet G (fun _ _ : X ↦ (0 : ℝ)) F δ.1 (σ i)) :=
+      divNatWithBot (widimWithBot (fun a b : ↥(soficMapSet G (fun _ _ : X ↦ (0 : ℝ)) F δ.val
+          (σ i)) ↦
+        prodDistInfty (fun _ _ : X ↦ (0 : ℝ)) a.val b.val) ε.val) (d i) = 0 := fun ε F δ i ↦ by
+    have hne : Nonempty ↥(soficMapSet G (fun _ _ : X ↦ (0 : ℝ)) F δ.val (σ i)) :=
+      ⟨⟨fun _ ↦ default, fun _ _ ↦ by simp [prodDistL2_def, δ.property.le]⟩⟩
+    have hsub : Subsingleton ↥(soficMapSet G (fun _ _ : X ↦ (0 : ℝ)) F δ.val (σ i)) :=
       ⟨fun a b ↦ Subtype.ext (funext fun _ ↦ Subsingleton.elim _ _)⟩
-    have hle : (widimWith (fun a b : ↥(soficMapSet G (fun _ _ : X ↦ (0 : ℝ)) F δ.1 (σ i)) ↦
-        prodDistInfty (fun _ _ : X ↦ (0 : ℝ)) a.1 b.1) ε.1 : WithBot ℕ∞) ≤ 0 :=
-      (widimWith_le_coveringDim (hρ.prodDistInfty_soficMapSet F δ.1 (hd i) (σ i)) ε.2).trans
+    have hle : (widimWith (fun a b : ↥(soficMapSet G (fun _ _ : X ↦ (0 : ℝ)) F δ.val (σ i)) ↦
+        prodDistInfty (fun _ _ : X ↦ (0 : ℝ)) a.val b.val) ε.val : WithBot ℕ∞) ≤ 0 :=
+      (widimWith_le_coveringDim (hρ.prodDistInfty_soficMapSet F δ.val (hd i)
+          (σ i)) ε.property).trans
         (coveringDim_le_iff.mpr (hasCoveringDimLE_zero_of_subsingleton _))
-    have hw0 : widimWith (fun a b : ↥(soficMapSet G (fun _ _ : X ↦ (0 : ℝ)) F δ.1 (σ i)) ↦
-        prodDistInfty (fun _ _ : X ↦ (0 : ℝ)) a.1 b.1) ε.1 = 0 :=
+    have hw0 : widimWith (fun a b : ↥(soficMapSet G (fun _ _ : X ↦ (0 : ℝ)) F δ.val (σ i)) ↦
+        prodDistInfty (fun _ _ : X ↦ (0 : ℝ)) a.val b.val) ε.val = 0 :=
       nonpos_iff_eq_zero.mp (WithBot.coe_le_coe.mp hle)
     rw [widimWithBot_eq_coe, hw0, divNatWithBot_coe, ENat.toENNReal_zero, ENNReal.zero_div]; rfl
   have : Nonempty {e : ℝ // 0 < e} := ⟨⟨1, zero_lt_one⟩⟩

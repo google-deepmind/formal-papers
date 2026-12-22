@@ -41,6 +41,11 @@ Artin's inductive presentation:
 4. **Non-vacuity and sharpness witnesses**:
    explicit witnesses over $\mathrm{GL}_2(\mathbb{H})$, $\mathrm{GL}_2(\mathbb{Z}/2\mathbb{Z})$,
    and $\mathrm{GL}_1(\mathbb{H})$.
+
+## References
+
+* Pavel Gvozdevsky, *Commutator lengths in general linear group over a skew-field*,
+  arXiv:2008.11773 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -111,7 +116,7 @@ private lemma mul_transvectionUnit_apply {n : ℕ} {i j : Fin n} (hij : i ≠ j)
     ((TauCeti.transvectionUnit hij c : Matrix (Fin n) (Fin n) D) * A) r l =
       if r = i then A i l + c * A j l else A r l := by
   change ((TauCeti.transvectionUnit hij c : Matrix (Fin n) (Fin n) D) *ᵥ fun k ↦ A k l) r = _
-  rw [Matrix.GeneralLinearGroup.mulVec_transvectionUnit, Function.update_apply]
+  rw [TauCeti.transvectionUnit_mulVec, Function.update_apply]
 
 private lemma mul_diagUpdate_apply {n : ℕ} (i : Fin n) (u : Dˣ)
     (A : Matrix (Fin n) (Fin n) D) (r l : Fin n) :
@@ -843,14 +848,15 @@ theorem dieudonneDet_diagUpdate (i : ι) (u : Dˣ) :
   rw [hpi, ← diagUpdate_eq_diagGL, ← WithZero.coe_inj, coe_dieudonneDet_fin]
   simpa using Matrix.dieudonneDet_diagUpdate_mul (e i) u 1
 
-/-- The Dieudonné determinant of a diagonal matrix `TauCeti.diagGL d` is the product of the
-abelianized diagonal entries. -/
+/-- The Dieudonné determinant of a diagonal matrix `Matrix.GeneralLinearGroup.diagonal d` is the
+product of the abelianized diagonal entries. -/
 @[simp]
 theorem dieudonneDet_diagGL (d : ι → Dˣ) :
-    dieudonneDet (TauCeti.diagGL d) = ∏ i : ι, Group.Abelianization.of (d i) := by
+    dieudonneDet (Matrix.GeneralLinearGroup.diagonal d) =
+      ∏ i : ι, Group.Abelianization.of (d i) := by
   classical
   have hfin : ∀ s : Finset ι,
-      dieudonneDet (TauCeti.diagGL fun i ↦ if i ∈ s then d i else 1) =
+      dieudonneDet (Matrix.GeneralLinearGroup.diagonal fun i ↦ if i ∈ s then d i else 1) =
         ∏ i ∈ s, Group.Abelianization.of (d i) := by
     intro s
     induction s using Finset.induction_on with
@@ -863,10 +869,11 @@ theorem dieudonneDet_diagGL (d : ι → Dˣ) :
         Finset.prod_insert his]
   simpa using hfin Finset.univ
 
-/-- On `Fin n`, the Dieudonné determinant of `TauCeti.diagGL d` equals
+/-- On `Fin n`, the Dieudonné determinant of `Matrix.GeneralLinearGroup.diagonal d` equals
 `Abelianization.of (List.ofFn d).prod`. -/
 theorem dieudonneDet_diagGL_fin {n : ℕ} (d : Fin n → Dˣ) :
-    dieudonneDet (TauCeti.diagGL d) = Group.Abelianization.of (List.ofFn d).prod := by
+    dieudonneDet (Matrix.GeneralLinearGroup.diagonal d) =
+      Group.Abelianization.of (List.ofFn d).prod := by
   rw [dieudonneDet_diagGL]
   induction n with
   | zero => simp
@@ -1017,10 +1024,10 @@ theorem diagUpdate_mem_elementarySubgroup_of_mem_commutator (hι : 2 ≤ Fintype
     rintro _ ⟨a, b, rfl⟩; exact diagUpdate_commutator_mem_elementarySubgroup hι i a b
   exact hle hu
 
-/-- When `2 ≤ Fintype.card ι`, a diagonal matrix `TauCeti.diagGL d` belongs to
+/-- When `2 ≤ Fintype.card ι`, a diagonal matrix `Matrix.GeneralLinearGroup.diagonal d` belongs to
 `TauCeti.elementarySubgroup ι D` if and only if `∏ i, Abelianization.of (d i) = 1`. -/
 theorem diagGL_mem_elementarySubgroup_iff (hι : 2 ≤ Fintype.card ι) (d : ι → Dˣ) :
-    TauCeti.diagGL d ∈ TauCeti.elementarySubgroup ι D ↔
+    Matrix.GeneralLinearGroup.diagonal d ∈ TauCeti.elementarySubgroup ι D ↔
       ∏ i : ι, Group.Abelianization.of (d i) = 1 := by
   constructor
   · intro hd
@@ -1033,7 +1040,8 @@ theorem diagGL_mem_elementarySubgroup_iff (hι : 2 ≤ Fintype.card ι) (d : ι 
     obtain ⟨i₀⟩ := Fintype.card_pos_iff.mp (by omega : 0 < Fintype.card ι)
     have hstep : ∀ s : Finset ι, i₀ ∉ s →
         ∃ u : Dˣ,
-          TauCeti.diagGL (fun i ↦ if i ∈ s then d i else 1) * diagUpdate i₀ u⁻¹ ∈
+          Matrix.GeneralLinearGroup.diagonal (fun i ↦ if i ∈ s then d i else 1) *
+              diagUpdate i₀ u⁻¹ ∈
               TauCeti.elementarySubgroup ι D ∧
             Group.Abelianization.of u = ∏ i ∈ s, Group.Abelianization.of (d i) := by
       intro s
@@ -1050,16 +1058,18 @@ theorem diagGL_mem_elementarySubgroup_iff (hι : 2 ≤ Fintype.card ι) (d : ι 
         rw [hsplit, map_mul, ← diagUpdate_eq_diagGL, _root_.mul_inv_rev (d i) u,
           ← diagUpdate_mul, mul_assoc]
         have hconj : diagUpdate i (d i) *
-            (TauCeti.diagGL (fun k ↦ if k ∈ s then d k else 1) * diagUpdate i₀ u⁻¹) *
+            (Matrix.GeneralLinearGroup.diagonal (fun k ↦ if k ∈ s then d k else 1) *
+              diagUpdate i₀ u⁻¹) *
             (diagUpdate i (d i))⁻¹ ∈ TauCeti.elementarySubgroup ι D := by
           rw [diagUpdate_eq_diagGL]; exact TauCeti.diagGL_conj_elementarySubgroup_mem _ huE
         have hpair : diagUpdate i (d i) * diagUpdate i₀ (d i)⁻¹ ∈
             TauCeti.elementarySubgroup ι D := diagUpdate_mul_inv_mem_elementarySubgroup hi0 (d i)
         have heq : diagUpdate i (d i) *
-            (TauCeti.diagGL (fun k ↦ if k ∈ s then d k else 1) *
+            (Matrix.GeneralLinearGroup.diagonal (fun k ↦ if k ∈ s then d k else 1) *
               (diagUpdate i₀ u⁻¹ * diagUpdate i₀ (d i)⁻¹)) =
             (diagUpdate i (d i) *
-              (TauCeti.diagGL (fun k ↦ if k ∈ s then d k else 1) * diagUpdate i₀ u⁻¹) *
+              (Matrix.GeneralLinearGroup.diagonal (fun k ↦ if k ∈ s then d k else 1) *
+                diagUpdate i₀ u⁻¹) *
               (diagUpdate i (d i))⁻¹) * (diagUpdate i (d i) * diagUpdate i₀ (d i)⁻¹) := by group
         rw [heq]; exact mul_mem hconj hpair
     obtain ⟨u, huE, huprod⟩ := hstep (Finset.univ.erase i₀) (Finset.notMem_erase _ _)
@@ -1074,17 +1084,18 @@ theorem diagGL_mem_elementarySubgroup_iff (hι : 2 ≤ Fintype.card ι) (d : ι 
     have hdi0 : diagUpdate i₀ (u * d i₀) ∈ TauCeti.elementarySubgroup ι D :=
       diagUpdate_mem_elementarySubgroup_of_mem_commutator hι i₀
         (Group.Abelianization.of_eq_one_iff.mp hprod')
-    have hfull : TauCeti.diagGL d =
-        (TauCeti.diagGL (fun i ↦ if i ∈ Finset.univ.erase i₀ then d i else 1) *
+    have hfull : Matrix.GeneralLinearGroup.diagonal d =
+        (Matrix.GeneralLinearGroup.diagonal
+            (fun i ↦ if i ∈ Finset.univ.erase i₀ then d i else 1) *
             diagUpdate i₀ u⁻¹) * diagUpdate i₀ (u * d i₀) := by
       conv_lhs => rw [hsplit, map_mul, ← diagUpdate_eq_diagGL]
       rw [mul_assoc, diagUpdate_mul, inv_mul_cancel_left]
     rw [hfull]; exact mul_mem huE hdi0
 
-/-- On `Fin n` with `2 ≤ n`, `TauCeti.diagGL d ∈ TauCeti.elementarySubgroup (Fin n) D` if and
-only if `(List.ofFn d).prod ∈ commutator Dˣ`. -/
+/-- On `Fin n` with `2 ≤ n`, `Matrix.GeneralLinearGroup.diagonal d ∈
+TauCeti.elementarySubgroup (Fin n) D` if and only if `(List.ofFn d).prod ∈ commutator Dˣ`. -/
 theorem diagGL_fin_mem_elementarySubgroup_iff {n : ℕ} (hn : 2 ≤ n) (d : Fin n → Dˣ) :
-    TauCeti.diagGL d ∈ TauCeti.elementarySubgroup (Fin n) D ↔
+    Matrix.GeneralLinearGroup.diagonal d ∈ TauCeti.elementarySubgroup (Fin n) D ↔
       (List.ofFn d).prod ∈ commutator Dˣ := by
   have hcard : 2 ≤ Fintype.card (Fin n) := by simpa using hn
   rw [diagGL_mem_elementarySubgroup_iff hcard, ← dieudonneDet_diagGL, dieudonneDet_diagGL_fin,
@@ -1148,9 +1159,9 @@ theorem commutator_eq_elementarySubgroup (hι : 2 ≤ Fintype.card ι)
     have hti : (t i : D) = a := by simp [t]
     have htj : t j = 1 := by simp [t, hij.symm]
     let x : D := (a - 1)⁻¹ * c
-    have hcomm : ⁅TauCeti.diagGL t, TauCeti.transvectionUnit hij x⁆ =
+    have hcomm : ⁅Matrix.GeneralLinearGroup.diagonal t, TauCeti.transvectionUnit hij x⁆ =
         TauCeti.transvectionUnit hij c := by
-      rw [commutatorElement_def, TauCeti.diagGL_mul_transvectionUnit_mul_diagGL_inv,
+      rw [commutatorElement_def, TauCeti.diagGL_mul_transvectionUnit_mul_inv,
         TauCeti.transvectionUnit_inv, ← TauCeti.transvectionUnit_add, hti, htj]
       simp only [inv_one, Units.val_one, mul_one]; congr 1
       calc
@@ -1235,7 +1246,8 @@ private lemma quat_commutator_neg_one :
 belongs to $\mathrm{E}_2(\mathbb{H})$ because
 $-1 = [i, j] \in [\mathbb{H}^\times, \mathbb{H}^\times]$. -/
 theorem diagGL_finTwo_quatReal_mem_elementarySubgroup :
-    TauCeti.diagGL ![1, (-1 : (ℍ[ℝ])ˣ)] ∈ TauCeti.elementarySubgroup (Fin 2) ℍ[ℝ] := by
+    Matrix.GeneralLinearGroup.diagonal ![1, (-1 : (ℍ[ℝ])ˣ)] ∈
+      TauCeti.elementarySubgroup (Fin 2) ℍ[ℝ] := by
   rw [diagGL_fin_mem_elementarySubgroup_iff (by decide : 2 ≤ 2)]
   simp only [List.ofFn_succ, List.ofFn_zero, Fin.isValue, Matrix.cons_val_zero,
     Matrix.cons_val_succ, List.prod_cons, List.prod_nil, one_mul, mul_one]
@@ -1245,7 +1257,7 @@ theorem diagGL_finTwo_quatReal_mem_elementarySubgroup :
 /-- Negative non-vacuity witness: in $\mathrm{GL}_2(\mathbb{H})$, $\mathrm{diag}(1, 2)$ does
 not belong to $\mathrm{E}_2(\mathbb{H})$ since `Quaternion.normSq (2 : ℍ[ℝ]) = 4 ≠ 1`. -/
 theorem diagGL_finTwo_quatReal_notMem_elementarySubgroup :
-    TauCeti.diagGL ![1, Units.mk0 (2 : ℍ[ℝ])
+    Matrix.GeneralLinearGroup.diagonal ![1, Units.mk0 (2 : ℍ[ℝ])
       (fun h ↦ by have h1 : (2 : ℝ) = 0 := congrArg QuaternionAlgebra.re h; norm_num at h1)] ∉
       TauCeti.elementarySubgroup (Fin 2) ℍ[ℝ] := by
   rw [diagGL_fin_mem_elementarySubgroup_iff (by decide : 2 ≤ 2)]
@@ -1262,7 +1274,7 @@ theorem diagGL_finTwo_quatReal_notMem_elementarySubgroup :
 /-- The Dieudonné determinant of $\mathrm{diag}(1, 2) \in \mathrm{GL}_2(\mathbb{H})$ is
 nontrivial. -/
 theorem dieudonneDet_finTwo_quatReal_two_ne_one :
-    dieudonneDet (TauCeti.diagGL ![1, Units.mk0 (2 : ℍ[ℝ]) (fun h ↦ by
+    dieudonneDet (Matrix.GeneralLinearGroup.diagonal ![1, Units.mk0 (2 : ℍ[ℝ]) (fun h ↦ by
       have h1 : (2 : ℝ) = 0 := congrArg QuaternionAlgebra.re h; norm_num at h1)]) ≠ 1 := by
   intro h1; apply diagGL_finTwo_quatReal_notMem_elementarySubgroup
   exact (mem_elementarySubgroup_iff_dieudonneDet_eq_one
@@ -1271,10 +1283,10 @@ theorem dieudonneDet_finTwo_quatReal_two_ne_one :
 private def zmodTwoNonzeroPermHom :
     GL (Fin 2) (ZMod 2) →* Equiv.Perm {v : Fin 2 → ZMod 2 // v ≠ 0} where
   toFun g :=
-    { toFun := fun v ↦ ⟨(g : Matrix (Fin 2) (Fin 2) (ZMod 2)) *ᵥ v.1, fun hz ↦ v.2 (by
+    { toFun := fun v ↦ ⟨(g : Matrix (Fin 2) (Fin 2) (ZMod 2)) *ᵥ v.val, fun hz ↦ v.property (by
         simpa [Matrix.mulVec_mulVec] using
           congrArg (((↑g⁻¹ : Matrix (Fin 2) (Fin 2) (ZMod 2))) *ᵥ ·) hz)⟩
-      invFun := fun v ↦ ⟨(↑g⁻¹ : Matrix (Fin 2) (Fin 2) (ZMod 2)) *ᵥ v.1, fun hz ↦ v.2 (by
+      invFun := fun v ↦ ⟨(↑g⁻¹ : Matrix (Fin 2) (Fin 2) (ZMod 2)) *ᵥ v.val, fun hz ↦ v.property (by
         simpa [Matrix.mulVec_mulVec] using
           congrArg (((g : Matrix (Fin 2) (Fin 2) (ZMod 2))) *ᵥ ·) hz)⟩
       left_inv := fun v ↦ Subtype.ext (by simp [Matrix.mulVec_mulVec])
@@ -1300,7 +1312,7 @@ theorem transvectionUnit_finTwo_zmodTwo_notMem_commutator :
   have hmulv (x y : ZMod 2) :
       (TauCeti.transvectionUnit (by decide : (0 : Fin 2) ≠ 1) (1 : ZMod 2) :
         Matrix (Fin 2) (Fin 2) (ZMod 2)) *ᵥ ![x, y] = ![x + y, y] := by
-    rw [Matrix.GeneralLinearGroup.mulVec_transvectionUnit]
+    rw [TauCeti.transvectionUnit_mulVec]
     ext k; fin_cases k <;> simp [Function.update]
   have hperm : zmodTwoNonzeroPermHom
       (TauCeti.transvectionUnit (by decide : (0 : Fin 2) ≠ 1) (1 : ZMod 2)) =

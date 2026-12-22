@@ -4,7 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import TauCeti.Analysis.PDE.Regularity.HalfSpace
+public import TauCeti.Analysis.PDE.Regularity.HalfSpace.Basic
+public import TauCeti.Analysis.PDE.Regularity.HalfSpace.HigherOrder.Basic
+public import TauCeti.Analysis.PDE.Regularity.HalfSpace.HigherOrder.Estimate
 public import TauCeti.Analysis.Sobolev.Trace.Extension
 public import TauCeti.Analysis.Sobolev.Trace.IntegrationByParts
 public import TauCeti.Analysis.Sobolev.Trace.Multiplication
@@ -12,13 +14,19 @@ public import TauCeti.Analysis.Sobolev.W1p.MeasurePreserving
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.InnerProductSpace.HalfSpace
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.Sobolev.DifferenceQuotient
 import TauCeti.Analysis.Sobolev.Leibniz
+import TauCeti.Analysis.Sobolev.Trace.Translation
 import TauCeti.Analysis.Sobolev.W1p.Density
 import TauCeti.Analysis.Sobolev.W1p.Symmetry
 import TauCeti.Analysis.Sobolev.WeakDeriv.Symmetry
+import TauCeti.Analysis.Sobolev.Wkp.LinearIsometry
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.Lp.Translation
 
 /-!
 # Half-Space Trace Estimates and Normal Second Derivative Recovery
@@ -102,24 +110,18 @@ def eSplit :
         rw [hb, WithLp.prod_norm_sq_eq_of_L2]
         simp }
 
-@[simp] theorem eSplit_apply_zero (x : WithLp 2 (ℝ × E)) :
-    eSplit x 0 = x.fst := by
-  simp [eSplit]
+@[simp] theorem eSplit_apply_zero (x : WithLp 2 (ℝ × E)) : eSplit x 0 = x.fst := by simp [eSplit]
 
 @[simp] theorem eSplit_apply_succ (x : WithLp 2 (ℝ × E)) (j : Fin (finrank ℝ E)) :
-    eSplit x j.succ = (stdOrthonormalBasis ℝ E).repr x.snd j := by
-  simp [eSplit]
+    eSplit x j.succ = (stdOrthonormalBasis ℝ E).repr x.snd j := by simp [eSplit]
 
 @[simp] theorem eSplit_symm_fst (z : EuclideanSpace ℝ (Fin (finrank ℝ E + 1))) :
-    (eSplit.symm z).fst = z 0 := by
-  have h := eSplit_apply_zero (eSplit.symm z)
-  simpa using h.symm
+    (eSplit.symm z).fst = z 0 := by simpa using (eSplit_apply_zero (eSplit.symm z)).symm
 
 @[simp] theorem eSplit_symm_snd_repr (z : EuclideanSpace ℝ (Fin (finrank ℝ E + 1)))
     (j : Fin (finrank ℝ E)) :
     (stdOrthonormalBasis ℝ E).repr (eSplit.symm z).snd j = z j.succ := by
-  have h := eSplit_apply_succ (eSplit.symm z) j
-  simpa using h.symm
+  simpa using (eSplit_apply_succ (eSplit.symm z) j).symm
 
 @[simp] theorem eSplit_basis_zero :
     eSplit (WithLp.toLp 2 ((1 : ℝ), (0 : E))) =
@@ -145,20 +147,17 @@ def halfSpaceD : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E + 1))) :=
 
 omit [FiniteDimensional ℝ E] in
 @[simp] theorem mem_halfSpaceD (z : EuclideanSpace ℝ (Fin (finrank ℝ E + 1))) :
-    z ∈ halfSpaceD (E := E) ↔ 0 < z 0 :=
-  Iff.rfl
+    z ∈ halfSpaceD (E := E) ↔ 0 < z 0 := Iff.rfl
 
 theorem coe_normalHalfSpace_eq_preimage_halfSpaceD :
     (normalHalfSpace (E := E) 0 : Set (WithLp 2 (ℝ × E))) =
       eSplit.toAffineIsometryEquiv ⁻¹' (halfSpaceD (E := E) : Set _) := by
-  ext x
-  simp [mem_normalHalfSpace, mem_halfSpaceD]
+  ext x; simp [mem_normalHalfSpace, mem_halfSpaceD]
 
 theorem coe_halfSpaceD_eq_preimage_normalHalfSpace :
     (halfSpaceD (E := E) : Set (EuclideanSpace ℝ (Fin (finrank ℝ E + 1)))) =
       eSplit.symm.toAffineIsometryEquiv ⁻¹' (normalHalfSpace (E := E) 0 : Set _) := by
-  ext z
-  simp [mem_normalHalfSpace, mem_halfSpaceD]
+  ext z; simp [mem_normalHalfSpace, mem_halfSpaceD]
 
 omit [FiniteDimensional ℝ E] in
 theorem mapsTo_add_tangential_halfSpaceD {w : EuclideanSpace ℝ (Fin (finrank ℝ E + 1))}
@@ -194,21 +193,17 @@ def pushHalfSpaceD (u : W1p volume (normalHalfSpace (E := E) 0) 2) :
     (eSplit (E := E)).toAffineIsometryEquiv
     coe_normalHalfSpace_eq_preimage_halfSpaceD coe_halfSpaceD_eq_preimage_normalHalfSpace u
 
-@[simp] theorem pullHalfSpaceD_zero :
-    pullHalfSpaceD (0 : W1p volume (halfSpaceD (E := E)) 2) = 0 :=
+@[simp] theorem pullHalfSpaceD_zero : pullHalfSpaceD (0 : W1p volume (halfSpaceD (E := E)) 2) = 0 :=
   map_zero _
 
 theorem pullHalfSpaceD_add (u v : W1p volume (halfSpaceD (E := E)) 2) :
-    pullHalfSpaceD (u + v) = pullHalfSpaceD u + pullHalfSpaceD v :=
-  map_add _ u v
+    pullHalfSpaceD (u + v) = pullHalfSpaceD u + pullHalfSpaceD v := map_add _ u v
 
 theorem pullHalfSpaceD_sub (u v : W1p volume (halfSpaceD (E := E)) 2) :
-    pullHalfSpaceD (u - v) = pullHalfSpaceD u - pullHalfSpaceD v :=
-  map_sub _ u v
+    pullHalfSpaceD (u - v) = pullHalfSpaceD u - pullHalfSpaceD v := map_sub _ u v
 
 theorem pullHalfSpaceD_smul (c : ℝ) (u : W1p volume (halfSpaceD (E := E)) 2) :
-    pullHalfSpaceD (c • u) = c • pullHalfSpaceD u :=
-  map_smul _ c u
+    pullHalfSpaceD (c • u) = c • pullHalfSpaceD u := map_smul _ c u
 
 theorem continuous_pullHalfSpaceD : Continuous (pullHalfSpaceD (E := E)) :=
   (W1p.compAffineIsometryEquivL (eSplit (E := E)).toAffineIsometryEquiv
@@ -276,38 +271,14 @@ theorem continuous_halfSpaceTraceD : Continuous (halfSpaceTraceD (E := E)) :=
   rw [halfSpaceTraceD_apply, pullHalfSpaceD_pushHalfSpaceD]
 
 theorem norm_value_pullHalfSpaceD (u : W1p volume (halfSpaceD (E := E)) 2) :
-    ‖W1p.value (pullHalfSpaceD u)‖ = ‖W1p.value u‖ := by
-  have hmp := measurePreserving_eSplit_halfSpaceD (E := E)
-  have heq : W1p.value (pullHalfSpaceD u) =
-      Lp.compMeasurePreserving (eSplit (E := E)) hmp (W1p.value u) :=
-    Lp.ext ((value_pullHalfSpaceD_ae u).trans (Lp.coeFn_compMeasurePreserving _ _).symm)
-  rw [heq, Lp.norm_compMeasurePreserving]
+    ‖W1p.value (pullHalfSpaceD u)‖ = ‖W1p.value u‖ :=
+  W1p.norm_value_compAffineIsometryEquivL (eSplit (E := E)).toAffineIsometryEquiv
+    coe_normalHalfSpace_eq_preimage_halfSpaceD u
 
 theorem norm_gradient_pullHalfSpaceD (u : W1p volume (halfSpaceD (E := E)) 2) :
-    ‖W1p.gradient (pullHalfSpaceD u)‖ = ‖W1p.gradient u‖ := by
-  have hmp := measurePreserving_eSplit_halfSpaceD (E := E)
-  have heq : W1p.gradient (pullHalfSpaceD u) =
-      eSplit.symm.toContinuousLinearMap.compLp
-        (Lp.compMeasurePreserving eSplit hmp (W1p.gradient u)) := by
-    refine Lp.ext ?_
-    filter_upwards [gradient_pullHalfSpaceD_ae u,
-      eSplit.symm.toContinuousLinearMap.coeFn_compLp
-        (Lp.compMeasurePreserving eSplit hmp (W1p.gradient u)),
-      Lp.coeFn_compMeasurePreserving (W1p.gradient u) hmp] with x h1 h2 h3
-    rw [h1, h2, h3]
-    rfl
-  rw [heq]
-  have hiso : ‖eSplit.symm.toContinuousLinearMap.compLp
-      (Lp.compMeasurePreserving eSplit hmp (W1p.gradient u))‖ =
-      ‖Lp.compMeasurePreserving eSplit hmp (W1p.gradient u)‖ := by
-    simp only [Lp.norm_def]
-    congr 1
-    refine eLpNorm_congr_norm_ae (Lp.aestronglyMeasurable _) (Lp.aestronglyMeasurable _) ?_
-    filter_upwards [eSplit.symm.toContinuousLinearMap.coeFn_compLp
-      (Lp.compMeasurePreserving eSplit hmp (W1p.gradient u))] with x hx
-    rw [hx]
-    exact eSplit.symm.norm_map _
-  rw [hiso, Lp.norm_compMeasurePreserving]
+    ‖W1p.gradient (pullHalfSpaceD u)‖ = ‖W1p.gradient u‖ :=
+  W1p.norm_gradient_compAffineIsometryEquivL (eSplit (E := E)).toAffineIsometryEquiv
+    coe_normalHalfSpace_eq_preimage_halfSpaceD u
 
 theorem norm_pullHalfSpaceD (u : W1p volume (halfSpaceD (E := E)) 2) :
     ‖pullHalfSpaceD u‖ = ‖u‖ := by
@@ -327,44 +298,12 @@ theorem exists_wkp_comp_linearIsometryEquiv {X Y : Type*}
     [MeasurableSpace X] [BorelSpace X]
     [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] [FiniteDimensional ℝ Y]
     [MeasurableSpace Y] [BorelSpace Y]
-    (e : X ≃ₗᵢ[ℝ] Y) {U : Opens X} {V : Opens Y} (hUV : (U : Set X) = e ⁻¹' V) :
-    ∀ (k : ℕ) (w : Wkp volume V 2 k),
-      ∃ u : Wkp volume U 2 k,
-        (Wkp.value k u : X → ℝ) =ᵐ[volume.restrict U] fun x ↦ Wkp.value k w (e x)
-  | 0, w => by
-    have hmp : MeasurePreserving e (volume.restrict (U : Set X)) (volume.restrict (V : Set Y)) := by
-      simpa only [← hUV] using e.measurePreserving.restrict_preimage V.isOpen.measurableSet
-    refine ⟨Lp.compMeasurePreserving e hmp (Wkp.value 0 w), ?_⟩
-    rw [Wkp.value_zero]
-    exact Lp.coeFn_compMeasurePreserving (Wkp.value 0 w) hmp
-  | k + 1, w => by
-    have hmp : MeasurePreserving e (volume.restrict (U : Set X)) (volume.restrict (V : Set Y)) := by
-      simpa only [← hUV] using e.measurePreserving.restrict_preimage V.isOpen.measurableSet
-    let val : Lp ℝ 2 (volume.restrict (U : Set X)) :=
-      Lp.compMeasurePreserving e hmp (Wkp.value (k + 1) w)
-    have hval : (val : X → ℝ) =ᵐ[volume.restrict (U : Set X)] fun x ↦ Wkp.value (k + 1) w (e x) :=
-      Lp.coeFn_compMeasurePreserving (Wkp.value (k + 1) w) hmp
-    set bX := stdOrthonormalBasis ℝ X
-    obtain ⟨u, hu⟩ := Wkp.exists_value_eq_of_forall_hasWeakLineDerivOn bX val k fun i ↦ by
-      obtain ⟨d, hd⟩ := Wkp.exists_hasWeakLineDerivOn_value k w (e (bX i))
-      obtain ⟨du, hdu⟩ := exists_wkp_comp_linearIsometryEquiv e hUV k d
-      refine ⟨du, ?_⟩
-      have hcomp : HasWeakLineDerivOn volume U
-          (fun x ↦ Wkp.value (k + 1) w (e x)) (fun x ↦ Wkp.value k d (e x)) (bX i) := by
-        have h1 : HasWeakFDerivOn volume V (Wkp.value (k + 1) w)
-            (fun y ↦ innerSL ℝ (W1p.gradient (Wkp.firstOrder k w) y)) := by
-          have hfirst := W1p.hasWeakFDerivOn (Wkp.firstOrder k w)
-          rw [Wkp.value_firstOrder] at hfirst
-          exact hfirst
-        have h2 := (h1.comp_continuousLinearEquiv e.toContinuousLinearEquiv e.measurePreserving
-          (hUV ▸ mapsTo_preimage e V)).hasWeakLineDerivOn (bX i)
-        have h3 : (fun x ↦ innerSL ℝ (W1p.gradient (Wkp.firstOrder k w) (e x))
-            (e (bX i))) =ᵐ[volume.restrict (U : Set X)] fun x ↦ Wkp.value k d (e x) := by
-          have h4 := (h1.hasWeakLineDerivOn (e (bX i))).ae_eq hd
-          exact hmp.quasiMeasurePreserving.ae_eq_comp h4
-        exact h2.congr_ae_deriv h3
-      exact (hcomp.congr_ae hval.symm).congr_ae_deriv hdu.symm
-    exact ⟨u, hu ▸ hval⟩
+    (e : X ≃ₗᵢ[ℝ] Y) {U : Opens X} {V : Opens Y} (hUV : (U : Set X) = e ⁻¹' V)
+    (k : ℕ) (w : Wkp volume V 2 k) :
+    ∃ u : Wkp volume U 2 k,
+      (Wkp.value k u : X → ℝ) =ᵐ[volume.restrict U] fun x ↦ Wkp.value k w (e x) :=
+  ⟨Wkp.compLinearIsometryEquiv e.measurePreserving hUV k w,
+    Wkp.value_compLinearIsometryEquiv_ae e.measurePreserving hUV k w⟩
 
 end CoordinateBridge
 
@@ -388,17 +327,15 @@ theorem norm_halfSpaceTrace_sq_le (u : W1p volume (normalHalfSpace (E := E) 0) 2
     intro w
     let R := W1p.restrictL (mu := volume) (p := 2) (le_top (a := normalHalfSpace (E := E) 0))
     have hc1 : Continuous fun z : W1p (volume : Measure (WithLp 2 (ℝ × E))) ⊤ 2 ↦
-        ‖W1p.gradient (R z)‖ ^ 2 := by
-      have h := (continuous_pow 2).comp ((W1p.gradientL (p := 2)).continuous.comp R.continuous).norm
-      convert h using 1
-      ext z
-      simp [W1p.gradientL_apply]
+        ‖W1p.gradient (R z)‖ ^ 2 :=
+      (continuous_pow 2).comp
+        (((W1p.gradient (mu := volume) (Omega := normalHalfSpace (E := E) 0)
+          (p := 2)).continuous.comp R.continuous).norm)
     have hc2 : Continuous fun z : W1p (volume : Measure (WithLp 2 (ℝ × E))) ⊤ 2 ↦
-        ‖W1p.value (R z)‖ ^ 2 := by
-      have h := (continuous_pow 2).comp ((W1p.valueL (p := 2)).continuous.comp R.continuous).norm
-      convert h using 1
-      ext z
-      simp [W1p.valueL_apply]
+        ‖W1p.value (R z)‖ ^ 2 :=
+      (continuous_pow 2).comp
+        (((W1p.value (mu := volume) (Omega := normalHalfSpace (E := E) 0)
+          (p := 2)).continuous.comp R.continuous).norm)
     refine (W1p.denseRange_ofTestFunctionₗ_top
       (mu := (volume : Measure (WithLp 2 (ℝ × E)))) (p := 2) ENNReal.ofNat_ne_top).induction_on w
         (isClosed_le ((W1p.hyperplaneTrace (p := 2) ENNReal.ofNat_ne_top 0).continuous.norm.pow 2)
@@ -510,75 +447,6 @@ theorem norm_halfSpaceTraceD_sq_le (u : W1p volume (halfSpaceD (E := E)) 2)
   rw [halfSpaceTraceD_apply, ← norm_gradient_pullHalfSpaceD u, ← norm_value_pullHalfSpaceD u]
   exact norm_halfSpaceTrace_sq_le (pullHalfSpaceD u) hε
 
-private theorem hyperplaneTrace_translate_tangential (τ : E)
-    (htop : MapsTo (· + WithLp.toLp 2 ((0 : ℝ), τ))
-      ((⊤ : Opens (WithLp 2 (ℝ × E))) : Set _) ((⊤ : Opens (WithLp 2 (ℝ × E))) : Set _))
-    (w : W1p (volume : Measure (WithLp 2 (ℝ × E))) ⊤ 2) :
-    W1p.hyperplaneTrace (E := E) (p := 2) ENNReal.ofNat_ne_top 0 (W1p.translate htop w) =
-      Lp.compMeasurePreserving (· + τ) (measurePreserving_add_right volume τ)
-        (W1p.hyperplaneTrace (E := E) (p := 2) ENNReal.ofNat_ne_top 0 w) := by
-  let v₀ : WithLp 2 (ℝ × E) := WithLp.toLp 2 ((0 : ℝ), τ)
-  have hmpE : MeasurePreserving (· + τ) (volume : Measure E) volume :=
-    measurePreserving_add_right volume τ
-  have hL : Continuous fun z : W1p (volume : Measure (WithLp 2 (ℝ × E))) ⊤ 2 ↦
-      W1p.hyperplaneTrace (E := E) (p := 2) ENNReal.ofNat_ne_top 0 (W1p.translate htop z) := by
-    have htr_cont : Continuous (W1p.translate (mu := volume) (p := 2) htop) := by
-      let g : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E) := AffineIsometryEquiv.vaddConst ℝ v₀
-      have heq : W1p.translate (mu := volume) (p := 2) htop =
-          fun z ↦ W1p.compAffineIsometryEquivL g (by simp [g]) z := by
-        funext z
-        refine W1p.ext_value (Lp.ext ?_)
-        filter_upwards [W1p.value_translate_ae htop z,
-          W1p.value_compAffineIsometryEquivL_ae g (by simp [g]) z] with x h1 h2
-        rw [h1, h2]
-        simp [g]
-        rfl
-      rw [heq]
-      exact (W1p.compAffineIsometryEquivL g (by simp [g])).continuous
-    exact (W1p.hyperplaneTrace (p := 2) ENNReal.ofNat_ne_top 0).continuous.comp htr_cont
-  have hR : Continuous fun z : W1p (volume : Measure (WithLp 2 (ℝ × E))) ⊤ 2 ↦
-      Lp.compMeasurePreserving (· + τ) hmpE
-        (W1p.hyperplaneTrace (E := E) (p := 2) ENNReal.ofNat_ne_top 0 z) :=
-    (Lp.compMeasurePreservingₗᵢ ℝ (· + τ) hmpE).continuous.comp
-      (W1p.hyperplaneTrace (p := 2) ENNReal.ofNat_ne_top 0).continuous
-  refine (W1p.denseRange_ofTestFunctionₗ_top
-    (mu := (volume : Measure (WithLp 2 (ℝ × E)))) (p := 2) ENNReal.ofNat_ne_top).induction_on w
-      (isClosed_eq hL hR) fun φ ↦ ?_
-  let φ_shift : 𝓓((⊤ : Opens (WithLp 2 (ℝ × E))), ℝ) :=
-    { toFun := fun x ↦ φ (x + v₀)
-      contDiff' := φ.contDiff.comp (contDiff_id.add contDiff_const)
-      hasCompactSupport' := φ.hasCompactSupport.comp_homeomorph (Homeomorph.addRight v₀)
-      tsupport_subset' := subset_univ _ }
-  have htr_eq : W1p.translate htop (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
-      W1p.ofTestFunctionₗ volume ⊤ 2 φ_shift := by
-    refine W1p.ext_value (Lp.ext ?_)
-    have h1 := testFunctionLp_apply_ae (mu := volume) 2 φ
-    have h2 := testFunctionLp_apply_ae (mu := volume) 2 φ_shift
-    have h3 := W1p.value_translate_ae htop (W1p.ofTestFunctionₗ volume ⊤ 2 φ)
-    have hmpX : MeasurePreserving (· + v₀) (volume : Measure (WithLp 2 (ℝ × E))) volume :=
-      measurePreserving_add_right volume v₀
-    simp only [Opens.coe_top, Measure.restrict_univ] at h1 h2 h3 ⊢
-    filter_upwards [h3, hmpX.quasiMeasurePreserving.ae_eq_comp h1, h2] with x hx1 hx2 hx3
-    simp only [Function.comp_apply] at hx2
-    rw [hx1, W1p.value_ofTestFunctionₗ, W1p.value_ofTestFunctionₗ, hx2, hx3]
-    rfl
-  rw [htr_eq]
-  refine Lp.ext ?_
-  filter_upwards [W1p.hyperplaneTrace_ofTestFunction_apply_ae (p := 2)
-      ENNReal.ofNat_ne_top 0 φ_shift,
-    Lp.coeFn_compMeasurePreserving
-      (W1p.hyperplaneTrace (p := 2) ENNReal.ofNat_ne_top 0
-        (W1p.ofTestFunctionₗ volume ⊤ 2 φ)) hmpE,
-    hmpE.quasiMeasurePreserving.ae_eq_comp
-      (W1p.hyperplaneTrace_ofTestFunction_apply_ae (p := 2) ENNReal.ofNat_ne_top 0 φ)]
-    with y h1 h2 h3
-  simp only [Function.comp_apply] at h2 h3
-  refine h1.trans (Eq.trans ?_ (h2.trans h3).symm)
-  change φ (WithLp.toLp 2 (0, y) + WithLp.toLp 2 (0, τ)) = φ (WithLp.toLp 2 (0, y + τ))
-  congr 1
-  apply WithLp.ofLp_injective
-  apply Prod.ext <;> simp
-
 /-- Tangential translation commutes with `W1p.halfSpaceTrace` on `normalHalfSpace 0`. -/
 theorem halfSpaceTrace_translate_tangential_ae (τ : E)
     (hmaps : MapsTo (· + WithLp.toLp 2 ((0 : ℝ), τ))
@@ -590,8 +458,6 @@ theorem halfSpaceTrace_translate_tangential_ae (τ : E)
   let v₀ : WithLp 2 (ℝ × E) := WithLp.toLp 2 ((0 : ℝ), τ)
   have htop : MapsTo (· + v₀) ((⊤ : Opens (WithLp 2 (ℝ × E))) : Set _)
       ((⊤ : Opens (WithLp 2 (ℝ × E))) : Set _) := mapsTo_univ _ _
-  have hmpE : MeasurePreserving (· + τ) (volume : Measure E) volume :=
-    measurePreserving_add_right volume τ
   let W := W1p.extendByReflectionL 0 u
   have htr_ext : W1p.halfSpaceTrace (E := E) (p := 2) ENNReal.ofNat_ne_top 0
       (W1p.translate hmaps u) =
@@ -624,11 +490,12 @@ theorem halfSpaceTrace_translate_tangential_ae (τ : E)
     rw [h1, indicator_of_mem hx, indicator_of_notMem hρx, add_zero, h2, h3, h4]
   have htr_all : W1p.halfSpaceTrace (E := E) (p := 2) ENNReal.ofNat_ne_top 0
       (W1p.translate hmaps u) =
-      Lp.compMeasurePreserving (· + τ) hmpE
+      volume.translateLp 2 τ
         (W1p.halfSpaceTrace (E := E) (p := 2) ENNReal.ofNat_ne_top 0 u) := by
-    rw [htr_ext, hyperplaneTrace_translate_tangential τ htop W, ← W1p.halfSpaceTrace_apply]
+    rw [htr_ext, W1p.hyperplaneTrace_translate ENNReal.ofNat_ne_top 0 τ W,
+      ← W1p.halfSpaceTrace_apply]
   rw [htr_all]
-  exact Lp.coeFn_compMeasurePreserving _ hmpE
+  exact Measure.coeFn_translateLp τ _
 
 /-- Tangential translation commutes with `halfSpaceTraceD` on `halfSpaceD`. -/
 theorem halfSpaceTraceD_translate_tangential_ae (τ : E)
@@ -1176,10 +1043,17 @@ private theorem setIntegral_energyFormH1_split_aux
           (matrixBilinearForm (a x) (b i) (b j) • ⟪W1p.gradient U x, b j⟫_ℝ)) ∂mu := by
     refine integral_congr_ae ?_
     filter_upwards [gradientTestFunctionLp_apply_ae (mu := mu) 2 φ] with x hx
-    rw [W1p.gradient_ofTestFunctionₗ, hx,
-      b.bilin_eq_inner_mul_sum_add_sum_sum (matrixBilinearForm (a x)) ν]
-    simp only [inner_gradient_left, (hφ x).lineDeriv_eq_fderiv, smul_eq_mul, Finset.mul_sum,
-      hP, ν']
+    rw [W1p.gradient_ofTestFunctionₗ, hx]
+    have hsplit := b.bilin_eq_inner_mul_sum_add_sum_sum_inner_starProjection b
+      (matrixBilinearForm (a x)).toLinearMap₁₂ ν (∇ (⇑φ) x) (W1p.gradient U x)
+    simp only [ContinuousLinearMap.toLinearMap₁₂_apply, LinearMap.comp_apply,
+      ContinuousLinearMap.coeLMₛₗ_apply, ContinuousLinearMap.coe_coe,
+      Submodule.starProjection_orthogonal, sub_apply, ContinuousLinearMap.coe_id', id_eq,
+      RCLike.ofReal_real_eq_id, Submodule.starProjection_singleton,
+      real_inner_comm (∇ (⇑φ) x), real_inner_comm (W1p.gradient U x),
+      inner_gradient_left] at hsplit
+    simpa only [(hφ x).lineDeriv_eq_fderiv, smul_eq_mul, Finset.mul_sum, hP, ν',
+      real_inner_comm (b _) ν] using hsplit
   rw [← hU φ, PDE.energyFormH1_zero_zero_eq_setIntegral, hpt,
     integral_add hIW.integrableOn (integrable_finsetSum _ fun i _ ↦
       integrable_finsetSum _ fun j _ ↦ (hI (P (b i)) (b i) j).integrableOn),
@@ -1231,7 +1105,16 @@ private theorem hasWeakLineDerivOn_sum_smul_inner_gradient_aux
     (hG i j).integral_lineDeriv_smul_eq_neg_integral_smul φ
   have hIG : ∀ i j, Integrable (fun x ↦ (φ : EuclideanSpace ℝ ι → ℝ) x • G i j x) mu :=
     fun i j ↦ φ.integrable_smul (hG i j).locallyIntegrableOn_deriv
-  have hR := TestFunction.neg_integral_smul_neg_add_eq φ hfloc hIG
+  have hR : -∫ x, (φ : EuclideanSpace ℝ ι → ℝ) x • -(f x + ∑ i, ∑ j, G i j x) ∂mu =
+      (∫ x in Omega, f x * φ x ∂mu) +
+        ∑ i, ∑ j, ∫ x, (φ : EuclideanSpace ℝ ι → ℝ) x • G i j x ∂mu := by
+    simp only [smul_neg, integral_neg, neg_neg, smul_add]
+    rw [integral_add (φ.integrable_smul hfloc) (φ.integrable_smul hGloc),
+      ← setIntegral_smul_eq_integral_smul φ]
+    refine congrArg₂ (· + ·) (by simp only [smul_eq_mul, mul_comm]) ?_
+    simp only [Finset.smul_sum]
+    rw [integral_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ hIG i j]
+    exact Finset.sum_congr rfl fun i _ ↦ integral_finsetSum _ fun j _ ↦ hIG i j
   rw [hR, ← heq]
   simp only [b] at htan ⊢
   simp only [htan, Finset.sum_neg_distrib]
@@ -1254,7 +1137,9 @@ theorem exists_hasWeakLineDerivOn_inner_gradient_normal_of_testFunction (hν : �
   set P : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι := fun z ↦ z - (⟪z, ν⟫_ℝ / ‖ν‖ ^ 2) • ν
   have hN : 0 < ‖ν‖ ^ 2 := pow_pos (norm_pos_iff.2 hν) 2
   have hΩm : MeasurableSet (Omega : Set (EuclideanSpace ℝ ι)) := Omega.isOpen.measurableSet
-  have hP : ∀ z, ⟪P z, ν⟫_ℝ = 0 := fun z ↦ real_inner_sub_div_norm_sq_smul_self_eq_zero z ν
+  have hP : ∀ z, ⟪P z, ν⟫_ℝ = 0 := fun z ↦ by
+    simpa only [P, real_inner_comm z ν, RCLike.ofReal_real_eq_id, id_eq] using
+      inner_sub_div_norm_sq_smul_self_eq_zero (𝕜 := ℝ) z ν
   have hswap : ∀ τ, ⟪τ, ν⟫_ℝ = 0 → ∃ G : Lp ℝ 2 (mu.restrict Omega),
       HasWeakLineDerivOn mu Omega (fun x ↦ ⟪W1p.gradient U x, τ⟫_ℝ) G ν := fun τ hτ ↦ by
     obtain ⟨G, hG⟩ := htan ν τ hτ
@@ -1269,8 +1154,9 @@ theorem exists_hasWeakLineDerivOn_inner_gradient_normal_of_testFunction (hν : �
       ∃ G : Lp ℝ 2 (mu.restrict Omega),
         HasWeakLineDerivOn mu Omega (fun x ↦ β p q x • ⟪W1p.gradient U x, z⟫_ℝ) G v := by
     rintro p q z v ⟨G₀, hG₀⟩
-    exact hG₀.exists_lp_lipschitzOnWith_smul (hβL p q)
-      (fun _ hx ↦ ha.norm_point_matrixBilinearForm_le hx p q) (hgrad z) (Lp.memLp G₀)
+    exact (hG₀.exists_norm_le_lipschitzOnWith_smul (hβL p q)
+      (fun _ hx ↦ ha.norm_point_matrixBilinearForm_le hx p q) (hgrad z) (Lp.memLp G₀)).imp
+      fun _ h ↦ h.2
   choose G hG using fun i j ↦ hprod (b i) (b j) (b j) (P (b i)) (htan (b j) (P (b i)) (hP (b i)))
   have hW := hasWeakLineDerivOn_sum_smul_inner_gradient_aux (fun p q ↦ (hβL p q).continuousOn)
     hU (G := fun i j ↦ G i j) hG
@@ -1278,10 +1164,18 @@ theorem exists_hasWeakLineDerivOn_inner_gradient_normal_of_testFunction (hν : �
   have hR := hW.sub (HasWeakLineDerivOn.sum Finset.univ fun j _ ↦ hT j)
   have hRc : ∀ x, (∑ j, β ν' (b j) x • ⟪W1p.gradient U x, b j⟫_ℝ) -
       ∑ j, β ν' (b j) x • ⟪W1p.gradient U x, P (b j)⟫_ℝ =
-        β ν' ν' x * ⟪W1p.gradient U x, ν⟫_ℝ := fun x ↦
-    b.sum_smul_inner_sub_sum_smul_inner_proj (matrixBilinearForm (a x)) ν (W1p.gradient U x)
-  obtain ⟨L, B, hrL, hrb, hne⟩ := PDE.exists_lipschitzOnWith_inv_matrixBilinearForm_self ha hK
-    (smul_ne_zero (inv_ne_zero hN.ne') hν)
+        β ν' ν' x * ⟪W1p.gradient U x, ν⟫_ℝ := fun x ↦ by
+    have hsum := b.sum_apply_mul_inner_sub_sum_apply_mul_inner_starProjection
+      (matrixBilinearForm (a x) ν') ν (W1p.gradient U x)
+    simp only [Submodule.starProjection_orthogonal, sub_apply, ContinuousLinearMap.coe_id',
+      id_eq, RCLike.ofReal_real_eq_id, Submodule.starProjection_singleton,
+      real_inner_comm (W1p.gradient U x)] at hsum
+    simpa only [β, ν', P, smul_eq_mul, real_inner_comm ν (W1p.gradient U x),
+      real_inner_comm ν (b _)] using hsum
+  have hν' : ν' ≠ 0 := smul_ne_zero (inv_ne_zero hN.ne') hν
+  have hne : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), β ν' ν' x ≠ 0 := fun x hx ↦
+    ((mul_pos ha.pos (pow_pos (norm_pos_iff.2 hν') 2)).trans_le
+      ((ha.lower_bound hx ν').trans_eq (PDE.matrixBilinearForm_self (a x) ν').symm)).ne'
   have hRm : MemLp (fun x ↦ (∑ j, β ν' (b j) x • ⟪W1p.gradient U x, b j⟫_ℝ) -
       ∑ j, β ν' (b j) x • ⟪W1p.gradient U x, P (b j)⟫_ℝ) 2 (mu.restrict Omega) := by
     simp only [hRc]
@@ -1292,7 +1186,9 @@ theorem exists_hasWeakLineDerivOn_inner_gradient_normal_of_testFunction (hν : �
       (mu.restrict Omega) :=
     ((Lp.memLp f).add (memLp_finsetSum _ fun i _ ↦ memLp_finsetSum _ fun j _ ↦
       Lp.memLp (G i j))).neg.sub (memLp_finsetSum _ fun j _ ↦ Lp.memLp (T j))
-  obtain ⟨G', hG'⟩ := hR.exists_lp_lipschitzOnWith_smul hrL hrb hRm hR'm
+  obtain ⟨G', _, hG'⟩ := hR.exists_norm_le_lipschitzOnWith_smul
+    (PDE.lipschitzOnWith_inv_matrixBilinearForm_self ha hK hν')
+    (fun x hx ↦ PDE.norm_inv_matrixBilinearForm_self_le ha hx ν') hRm hR'm
   refine ⟨G', hG'.congr_ae ?_⟩
   filter_upwards [ae_restrict_mem hΩm] with x hx
   refine (congrArg (fun t ↦ (β ν' ν' x)⁻¹ • t) (hRc x)).trans ?_
@@ -1327,11 +1223,12 @@ theorem exists_lowerOrder_eq_of_tangential_derivs (hν : ν ≠ 0)
     refine ⟨r • G, ((h.const_smul r).congr_ae (.of_forall fun x ↦ ?_))
       |>.congr_ae_deriv (Lp.coeFn_smul r G).symm⟩
     simp [real_inner_smul_right]
-  have hsymm : ∀ {y w}, D y w → D w y := by
-    rintro y w ⟨G, hG⟩
-    exact ⟨G, W1p.hasWeakLineDerivOn_inner_gradient_comm hG⟩
+  have hsymm : ∀ {y w}, D y w → D w y := fun ⟨G, hG⟩ ↦
+    ⟨G, W1p.hasWeakLineDerivOn_inner_gradient_comm hG⟩
   set P : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι := fun z ↦ z - (⟪z, ν⟫_ℝ / ‖ν‖ ^ 2) • ν
-  have hP : ∀ z, ⟪P z, ν⟫_ℝ = 0 := fun z ↦ real_inner_sub_div_norm_sq_smul_self_eq_zero z ν
+  have hP : ∀ z, ⟪P z, ν⟫_ℝ = 0 := fun z ↦ by
+    simpa only [P, real_inner_comm z ν, RCLike.ofReal_real_eq_id, id_eq] using
+      inner_sub_div_norm_sq_smul_self_eq_zero (𝕜 := ℝ) z ν
   have hνν : D ν ν :=
     exists_hasWeakLineDerivOn_inner_gradient_normal_of_testFunction hν ha hK hU htan
   have hyν : ∀ y, D y ν := fun y ↦ by
@@ -1345,7 +1242,6 @@ theorem exists_lowerOrder_eq_of_tangential_derivs (hν : ν ≠ 0)
   simpa only [P, add_sub_cancel] using h
 
 end NormalSecondDeriv
-
 
 section HalfSpaceTraceHelpers
 
@@ -1470,14 +1366,12 @@ theorem halfSpaceTraceD_ofTestFunction_restrictL_ae
   have htr : halfSpaceTraceD uφ =
       W1p.hyperplaneTrace (E := E) (p := 2) ENNReal.ofNat_ne_top 0
         (W1p.ofTestFunctionₗ volume ⊤ 2 φ0) := by
-    rw [halfSpaceTraceD_apply, hpull,
-      W1p.halfSpaceTrace_restrictL (p := 2) ENNReal.ofNat_ne_top 0]
+    rw [halfSpaceTraceD_apply, hpull, W1p.halfSpaceTrace_restrictL (p := 2) ENNReal.ofNat_ne_top 0]
   change (halfSpaceTraceD uφ : E → ℝ) =ᵐ[volume] _; rw [htr]
   exact W1p.hyperplaneTrace_ofTestFunction_apply_ae (p := 2) ENNReal.ofNat_ne_top 0 φ0
 
 /-- Test functions compactly supported inside `halfSpaceD` have zero boundary trace. -/
-theorem halfSpaceTraceD_ofTestFunction_eq_zero
-    (φ : 𝓓(halfSpaceD (E := E), ℝ)) :
+theorem halfSpaceTraceD_ofTestFunction_eq_zero (φ : 𝓓(halfSpaceD (E := E), ℝ)) :
     halfSpaceTraceD (W1p.ofTestFunctionₗ volume (halfSpaceD (E := E)) 2 φ) = 0 := by
   rw [halfSpaceTraceD_apply, pullHalfSpaceD]
   have hmem := W1p.compAffineIsometryEquivL_mem_w1p0Submodule (p := 2)
@@ -1486,5 +1380,4 @@ theorem halfSpaceTraceD_ofTestFunction_eq_zero
   exact W1p.halfSpaceTrace_eq_zero_of_w1p0 (p := 2) ENNReal.ofNat_ne_top 0 ⟨_, hmem⟩
 
 end HalfSpaceTraceHelpers
-
 end TauCeti

@@ -74,6 +74,8 @@ occurring at most twice (`oddAtMostTwice n`, `\mathcal{C}(n)`), refined by part 
   `doi:10.1017/cbo9780511805967`.
 - I. Pak, *Partition bijections, a survey*, Ramanujan J. **12** (2006), 5–75,
   `doi:10.1007/s11139-006-9576-1`.
+* Yazan Alamoudi, *On a nonnegativity conjecture of Andrews*, arXiv:2508.10871 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -829,10 +831,10 @@ private theorem cons_max_mem_schurWeightedBounded {N : ℤ} {m n : ℕ}
     (q : (n - N.toNat).Partition)
     (hq : q ∈ schurWeightedBounded (N - 3 - (dvdIndicator 3 N : ℤ))
       (m - (1 + dvdIndicator 2 N)) (n - N.toNat)) :
-    ((partitionWithPartEquiv (a := N.toNat) (by omega) hn).symm q).1 ∈
+    ((partitionWithPartEquiv (a := N.toNat) (by omega) hn).symm q).val ∈
       schurWeightedBounded N m n := by
   have hcast : (N.toNat : ℤ) = N := Int.toNat_of_nonneg (by omega)
-  let p := ((partitionWithPartEquiv (a := N.toNat) (by omega) hn).symm q).1
+  let p := ((partitionWithPartEquiv (a := N.toNat) (by omega) hn).symm q).val
   have hp_parts : p.parts = N.toNat ::ₘ q.parts :=
     partitionWithPartEquiv_symm_apply_parts (by omega) hn q
   obtain ⟨hschur_q, hw_q, hb_q⟩ := mem_schurWeightedBounded.mp hq
@@ -871,22 +873,22 @@ def schurWeightedBoundedWithMaxEquiv {N : ℤ} {m n : ℕ}
         q ∈ schurWeightedBounded (N - 3 - (dvdIndicator 3 N : ℤ))
           (m - (1 + dvdIndicator 2 N)) (n - N.toNat)} where
   toFun p :=
-    ⟨partitionWithPartEquiv (by omega) hn ⟨p.1, p.2.2⟩,
-      erase_max_mem_schurWeightedBounded hN p.1 p.2.1 p.2.2⟩
+    ⟨partitionWithPartEquiv (by omega) hn ⟨p.val, p.property.2⟩,
+      erase_max_mem_schurWeightedBounded hN p.val p.property.1 p.property.2⟩
   invFun q :=
-    ⟨((partitionWithPartEquiv (by omega) hn).symm q.1).1,
-      ⟨cons_max_mem_schurWeightedBounded hN hm hn q.1 q.2,
-        ((partitionWithPartEquiv (by omega) hn).symm q.1).2⟩⟩
+    ⟨((partitionWithPartEquiv (by omega) hn).symm q.val).val,
+      ⟨cons_max_mem_schurWeightedBounded hN hm hn q.val q.property,
+        ((partitionWithPartEquiv (by omega) hn).symm q.val).property⟩⟩
   left_inv p := by apply Subtype.ext; apply _root_.Nat.Partition.ext; simp
-  right_inv q := Subtype.ext <| (partitionWithPartEquiv (by omega) hn).right_inv q.1
+  right_inv q := Subtype.ext <| (partitionWithPartEquiv (by omega) hn).right_inv q.val
 
 /-- Forward parts formula for `schurWeightedBoundedWithMaxEquiv`: erases `N.toNat`. -/
 @[simp]
 theorem schurWeightedBoundedWithMaxEquiv_apply_parts {N : ℤ} {m n : ℕ}
     (hN : 1 ≤ N) (hm : 1 + dvdIndicator 2 N ≤ m) (hn : N.toNat ≤ n)
     (p : {p : n.Partition // p ∈ schurWeightedBounded N m n ∧ N.toNat ∈ p.parts}) :
-    (schurWeightedBoundedWithMaxEquiv hN hm hn p).1.parts = p.1.parts.erase N.toNat :=
-  partitionWithPartEquiv_apply_parts (by omega) hn ⟨p.1, p.2.2⟩
+    (schurWeightedBoundedWithMaxEquiv hN hm hn p).val.parts = p.val.parts.erase N.toNat :=
+  partitionWithPartEquiv_apply_parts (by omega) hn ⟨p.val, p.property.2⟩
 
 /-- Inverse parts formula for `schurWeightedBoundedWithMaxEquiv`: adjoins `N.toNat`. -/
 @[simp]
@@ -895,8 +897,8 @@ theorem schurWeightedBoundedWithMaxEquiv_symm_apply_parts {N : ℤ} {m n : ℕ}
     (q : {q : (n - N.toNat).Partition //
       q ∈ schurWeightedBounded (N - 3 - (dvdIndicator 3 N : ℤ))
         (m - (1 + dvdIndicator 2 N)) (n - N.toNat)}) :
-    ((schurWeightedBoundedWithMaxEquiv hN hm hn).symm q).1.parts = N.toNat ::ₘ q.1.parts :=
-  partitionWithPartEquiv_symm_apply_parts (by omega) hn q.1
+    ((schurWeightedBoundedWithMaxEquiv hN hm hn).symm q).val.parts = N.toNat ::ₘ q.val.parts :=
+  partitionWithPartEquiv_symm_apply_parts (by omega) hn q.val
 
 /-- Cardinality of the `N.toNat ∈ p.parts` fiber inside `schurWeightedBounded N m n` (`1 ≤ N`). -/
 theorem card_schurWeightedBounded_filter_mem {N : ℤ} (hN : 1 ≤ N) (m n : ℕ) :
@@ -1056,35 +1058,35 @@ def oddAtMostTwicePeelEquiv {r m n : ℕ}
     {p : n.Partition // p ∈ oddAtMostTwiceOfCard m n ∧ p.parts.count 1 = r} ≃
       {q : (n + r - 2 * m).Partition // q ∈ oddAtMostTwiceOfCard (m - r) (n + r - 2 * m)} where
   toFun p := by
-    have hp := p.2.1; have hcnt := p.2.2
+    have hp := p.property.1; have hcnt := p.property.2
     obtain ⟨hodd_p, hcard_p⟩ := mem_oddAtMostTwiceOfCard.mp hp
     obtain ⟨hodd, hle2⟩ := isOddAtMostTwice_iff.mp hodd_p
     have hunpeel := unpeelOnes_peelOnes hodd
-    have hcard_eq : r + (peelOnes p.1.parts).card = m := by
-      have hc := card_unpeelOnes (p.1.parts.count 1) (peelOnes p.1.parts)
+    have hcard_eq : r + (peelOnes p.val.parts).card = m := by
+      have hc := card_unpeelOnes (p.val.parts.count 1) (peelOnes p.val.parts)
       rw [hunpeel, hcnt, hcard_p] at hc
       exact hc.symm
-    have hsum : (peelOnes p.1.parts).sum = n + r - 2 * m := by
-      have hs := sum_unpeelOnes (p.1.parts.count 1) (peelOnes p.1.parts)
-      rw [hunpeel, hcnt, p.1.parts_sum] at hs; omega
-    refine ⟨peelPartition p.1 hp hsum, ?_⟩
+    have hsum : (peelOnes p.val.parts).sum = n + r - 2 * m := by
+      have hs := sum_unpeelOnes (p.val.parts.count 1) (peelOnes p.val.parts)
+      rw [hunpeel, hcnt, p.val.parts_sum] at hs; omega
+    refine ⟨peelPartition p.val hp hsum, ?_⟩
     rw [mem_oddAtMostTwiceOfCard, isOddAtMostTwice_iff]
-    refine ⟨⟨fun a ha ↦ ?_, fun a ha ↦ ?_⟩, by change (peelOnes p.1.parts).card = m - r; omega⟩
+    refine ⟨⟨fun a ha ↦ ?_, fun a ha ↦ ?_⟩, by change (peelOnes p.val.parts).card = m - r; omega⟩
     · obtain ⟨b, hb, rfl⟩ := Multiset.mem_map.mp ha
       obtain ⟨hbs, hne1⟩ := Multiset.mem_filter.mp hb
       obtain ⟨k, rfl⟩ := hodd b hbs; exact ⟨k - 1, by omega⟩
-    · change (peelOnes p.1.parts).count a ≤ 2
-      have hc := count_add_two_unpeelOnes (p.1.parts.count 1) (peelOnes p.1.parts) a
+    · change (peelOnes p.val.parts).count a ≤ 2
+      have hc := count_add_two_unpeelOnes (p.val.parts.count 1) (peelOnes p.val.parts) a
       rw [hunpeel] at hc; rw [← hc]
-      have hmem_add : a + 2 ∈ p.1.parts := by
+      have hmem_add : a + 2 ∈ p.val.parts := by
         rw [← hunpeel]; exact Multiset.mem_add.mpr (Or.inr (Multiset.mem_map.mpr ⟨a, ha, rfl⟩))
       exact hle2 (a + 2) hmem_add
   invFun q := by
-    obtain ⟨hodd_q, hcard_q⟩ := mem_oddAtMostTwiceOfCard.mp q.2
+    obtain ⟨hodd_q, hcard_q⟩ := mem_oddAtMostTwiceOfCard.mp q.property
     obtain ⟨hodd, hle2⟩ := isOddAtMostTwice_iff.mp hodd_q
-    have hsum : (unpeelOnes r q.1.parts).sum = n := by
-      rw [sum_unpeelOnes, q.1.parts_sum, hcard_q]; omega
-    refine ⟨unpeelPartition q.1.parts hsum, ?_, count_one_unpeelOnes r q.1.parts⟩
+    have hsum : (unpeelOnes r q.val.parts).sum = n := by
+      rw [sum_unpeelOnes, q.val.parts_sum, hcard_q]; omega
+    refine ⟨unpeelPartition q.val.parts hsum, ?_, count_one_unpeelOnes r q.val.parts⟩
     rw [mem_oddAtMostTwiceOfCard, isOddAtMostTwice_iff]
     refine ⟨⟨fun a ha ↦ ?_, fun a ha ↦ ?_⟩, ?_⟩
     · rcases Multiset.mem_add.mp ha with ha | ha
@@ -1092,30 +1094,30 @@ def oddAtMostTwicePeelEquiv {r m n : ℕ}
       · obtain ⟨b, hb, rfl⟩ := Multiset.mem_map.mp ha
         obtain ⟨k, rfl⟩ := hodd b hb; exact ⟨k + 1, by omega⟩
     · rcases Multiset.mem_add.mp ha with ha | ha
-      · rw [(Multiset.mem_replicate.mp ha).2]; change (unpeelOnes r q.1.parts).count 1 ≤ 2
+      · rw [(Multiset.mem_replicate.mp ha).2]; change (unpeelOnes r q.val.parts).count 1 ≤ 2
         rw [count_one_unpeelOnes]; exact hr
       · obtain ⟨b, hb, rfl⟩ := Multiset.mem_map.mp ha
-        change (unpeelOnes r q.1.parts).count (b + 2) ≤ 2
+        change (unpeelOnes r q.val.parts).count (b + 2) ≤ 2
         rw [count_add_two_unpeelOnes]; exact hle2 b hb
-    · change (unpeelOnes r q.1.parts).card = m; rw [card_unpeelOnes, hcard_q]; omega
+    · change (unpeelOnes r q.val.parts).card = m; rw [card_unpeelOnes, hcard_q]; omega
   left_inv p := by
     apply Subtype.ext; apply _root_.Nat.Partition.ext
     dsimp [peelPartition, unpeelPartition]
     have hp_eq :=
-      unpeelOnes_peelOnes (isOddAtMostTwice_iff.mp (mem_oddAtMostTwiceOfCard.mp p.2.1).1).1
-    rw [p.2.2] at hp_eq; exact hp_eq
+      unpeelOnes_peelOnes (isOddAtMostTwice_iff.mp (mem_oddAtMostTwiceOfCard.mp p.property.1).1).1
+    rw [p.property.2] at hp_eq; exact hp_eq
   right_inv q := by
     apply Subtype.ext; apply _root_.Nat.Partition.ext
     dsimp [peelPartition, unpeelPartition]
-    exact peelOnes_unpeelOnes r q.1.parts
+    exact peelOnes_unpeelOnes r q.val.parts
 
 /-- Forward parts formula for `oddAtMostTwicePeelEquiv`: drops `1`s and subtracts `2`. -/
 @[simp]
 theorem oddAtMostTwicePeelEquiv_apply_parts {r m n : ℕ}
     (hr : r ≤ 2) (hrm : r ≤ m) (hn : 2 * m - r ≤ n)
     (p : {p : n.Partition // p ∈ oddAtMostTwiceOfCard m n ∧ p.parts.count 1 = r}) :
-    (oddAtMostTwicePeelEquiv hr hrm hn p).1.parts =
-      (p.1.parts.filter (· ≠ 1)).map (· - 2) := by
+    (oddAtMostTwicePeelEquiv hr hrm hn p).val.parts =
+      (p.val.parts.filter (· ≠ 1)).map (· - 2) := by
   simp [oddAtMostTwicePeelEquiv, peelPartition, peelOnes]
 
 /-- Inverse parts formula for `oddAtMostTwicePeelEquiv`: adds `2` to parts and adjoins `r` ones. -/
@@ -1123,8 +1125,8 @@ theorem oddAtMostTwicePeelEquiv_apply_parts {r m n : ℕ}
 theorem oddAtMostTwicePeelEquiv_symm_apply_parts {r m n : ℕ}
     (hr : r ≤ 2) (hrm : r ≤ m) (hn : 2 * m - r ≤ n)
     (q : {q : (n + r - 2 * m).Partition // q ∈ oddAtMostTwiceOfCard (m - r) (n + r - 2 * m)}) :
-    ((oddAtMostTwicePeelEquiv hr hrm hn).symm q).1.parts =
-      Multiset.replicate r 1 + q.1.parts.map (· + 2) := by
+    ((oddAtMostTwicePeelEquiv hr hrm hn).symm q).val.parts =
+      Multiset.replicate r 1 + q.val.parts.map (· + 2) := by
   simp [oddAtMostTwicePeelEquiv, unpeelPartition, unpeelOnes]
 
 /-- Cardinality of the `p.parts.count 1 = r` fiber inside `C(m, n)` for `r ≤ 2`. -/

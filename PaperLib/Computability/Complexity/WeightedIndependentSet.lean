@@ -4,9 +4,13 @@ public import PaperLib.Computability.Complexity.IndependentSet
 public import PaperLib.Computability.Complexity.Partition
 
 import PaperLib.Computability.Complexity.CookLevin.Reduction
+import PaperLib.Computability.Complexity.PolynomialTime.ArrayMachine
+import PaperLib.Computability.Complexity.PolynomialTime.Basic
+import PaperLib.Computability.Complexity.PolynomialTime.BinaryArithmetic
+import PaperLib.Computability.Complexity.PolynomialTime.BinaryNat
+import PaperLib.Computability.Complexity.PolynomialTime.BinaryNatList
+import PaperLib.Computability.Complexity.PolynomialTime.Composition
 import PaperLib.Computability.Complexity.PolynomialTime.CslibBridge
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Binary
-import CslibFrontier.Tactic.PolyTime
 
 /-!
 # Canonical Weighted Independent Set, Binary Weight Verification, and $\mathrm{NP}$-Completeness
@@ -293,10 +297,10 @@ weight `5`) strictly beats the unique maximum-cardinality independent set `{0, 2
 def yesWitnessWeightedIndependentSet : WeightedIndependentSetInstance where
   numVertices := 3
   graph :=
-    { Adj := fun u v ↦ Nat.dist u.1 v.1 = 1
-      symm := ⟨fun u v h ↦ Nat.dist_comm u.1 v.1 ▸ h⟩
+    { Adj := fun u v ↦ Nat.dist u.val v.val = 1
+      symm := ⟨fun u v h ↦ Nat.dist_comm u.val v.val ▸ h⟩
       loopless := ⟨fun _ h ↦ by simp at h⟩ }
-  weight := fun v ↦ if v.1 = 1 then 5 else 2
+  weight := fun v ↦ if v.val = 1 then 5 else 2
   target := 5
 
 /-- Concrete negative Weighted Independent Set witness on the 3-vertex path $P_3$ (`0 - 1 - 2`)
@@ -304,10 +308,10 @@ with vertex weights `(2, 5, 2)` and unreachable target `6`. -/
 def noWitnessWeightedIndependentSet : WeightedIndependentSetInstance where
   numVertices := 3
   graph :=
-    { Adj := fun u v ↦ Nat.dist u.1 v.1 = 1
-      symm := ⟨fun u v h ↦ Nat.dist_comm u.1 v.1 ▸ h⟩
+    { Adj := fun u v ↦ Nat.dist u.val v.val = 1
+      symm := ⟨fun u v h ↦ Nat.dist_comm u.val v.val ▸ h⟩
       loopless := ⟨fun _ h ↦ by simp at h⟩ }
-  weight := fun v ↦ if v.1 = 1 then 5 else 2
+  weight := fun v ↦ if v.val = 1 then 5 else 2
   target := 6
 
 /-- `yesWitnessWeightedIndependentSet` belongs to `weightedIndependentSetLanguage`. -/
@@ -332,8 +336,8 @@ private lemma path3_indep_weight_le_five (s : Finset (Fin 3))
     have heq : s = {1} := by ext x; fin_cases x <;> simp [hno0, h1, hno2]
     subst heq; exact ⟨by decide, fun hc ↦ absurd hc (by decide)⟩
   · have hsub : s ⊆ ({0, 2} : Finset (Fin 3)) := fun x hx ↦ by fin_cases x <;> simp_all
-    have hle := Finset.sum_le_sum_of_subset (f := fun v : Fin 3 ↦ if v.1 = 1 then 5 else 2) hsub
-    have hsum02 : (∑ v ∈ ({0, 2} : Finset (Fin 3)), if v.1 = 1 then 5 else 2) = 4 := by decide
+    have hle := Finset.sum_le_sum_of_subset (f := fun v : Fin 3 ↦ if v.val = 1 then 5 else 2) hsub
+    have hsum02 : (∑ v ∈ ({0, 2} : Finset (Fin 3)), if v.val = 1 then 5 else 2) = 4 := by decide
     refine ⟨hle.trans (by omega), fun hc ↦ ?_⟩
     rw [Finset.eq_of_subset_of_card_le hsub (by simpa using hc), hsum02]
 
@@ -395,164 +399,53 @@ theorem exists_mem_and_not_mem_weightedIndependentSetLanguage :
 
 /-! ### Section 3: Binary List Indexing, Extractors, Binary Arithmetic, and `InNP` -/
 
-open PaperLib.Computability
-open Turing.MultiTapeTM (encBits encBool encUnary encNat encList encPair)
-
-private noncomputable def encFinGraph : SimpleGraph.FinGraph ↪ List Bool :=
-  ⟨SimpleGraph.encodeFinGraph, SimpleGraph.encodeFinGraph_injective⟩
-
-private local instance instHasCslibEncodingFinGraph :
-    HasCslibEncoding SimpleGraph.encodeFinGraph encFinGraph :=
-  HasCslibEncoding.of_eq fun _ ↦ rfl
-
-private local instance instHasCslibEncodingBinaryNat :
-    HasCslibEncoding encodeBinaryNat encNat :=
-  HasCslibEncoding.of_eq fun n ↦ by rw [encodeBinaryNat_def]; rfl
-
-private local instance instHasCslibEncodingBinaryNatList :
-    HasCslibEncoding encodeBinaryNatList (encList encNat) :=
-  HasCslibEncoding.of_framedList fun ds ↦ by
-    simp only [encodeBinaryNatList_def, encodeBinaryNat_def]; rfl
-
-private local instance instHasCslibEncodingIS :
-    HasCslibEncoding encodeIndependentSet (encPair encFinGraph encUnary) :=
-  inferInstanceAs (HasCslibEncoding
-    (encodeProdList SimpleGraph.encodeFinGraph unaryUnit)
-    (encPair encFinGraph encUnary))
-
-private noncomputable def encWIS : WeightedIndependentSetInstance ↪ List Bool :=
-  ⟨fun I ↦ encPair encFinGraph (encList encNat) (I.toFinGraph, I.target :: List.ofFn I.weight),
-    fun _ _ h ↦ encodeWeightedIndependentSet_injective <|
-      congrArg (encodeProdList SimpleGraph.encodeFinGraph encodeBinaryNatList)
-        ((encPair encFinGraph (encList encNat)).injective h)⟩
-
-private local instance instHasCslibEncodingWIS :
-    HasCslibEncoding encodeWeightedIndependentSet encWIS where
-  to_cslib := computableInPolyTime_reencode_along
-    (instHasCslibEncodingProd
-      (ea := SimpleGraph.encodeFinGraph) (eb := encodeBinaryNatList)).to_cslib
-    (fun I ↦ (I.toFinGraph, I.target :: List.ofFn I.weight)) (fun _ ↦ rfl) (fun _ ↦ rfl)
-  of_cslib := computableInPolyTime_reencode_along
-    (instHasCslibEncodingProd
-      (ea := SimpleGraph.encodeFinGraph) (eb := encodeBinaryNatList)).of_cslib
-    (fun I ↦ (I.toFinGraph, I.target :: List.ofFn I.weight)) (fun _ ↦ rfl) (fun _ ↦ rfl)
-
-@[local fun_prop]
-private theorem finGraph_bits_mt {α : Type} {enc : α ↪ List Bool}
-    {f : α → SimpleGraph.FinGraph}
-    (hf : Turing.MultiTapeTM.ComputableInPolyTime f enc encFinGraph) :
-    Turing.MultiTapeTM.ComputableInPolyTime (fun x ↦ SimpleGraph.encodeFinGraph (f x))
-      enc encBits :=
-  Turing.MultiTapeTM.ComputableInPolyTime.encoding_comp hf
-
-@[local fun_prop]
-private theorem finGraph_numVertices_mt {α : Type} {enc : α ↪ List Bool}
-    {f : α → SimpleGraph.FinGraph}
-    (hf : Turing.MultiTapeTM.ComputableInPolyTime f enc encFinGraph) :
-    Turing.MultiTapeTM.ComputableInPolyTime (fun x ↦ (f x).fst) enc encUnary := by
-  have hsq : Turing.MultiTapeTM.ComputableInPolyTime
-      (fun l : List Bool ↦ ((List.range l.length).filter
-        fun k ↦ decide ((k + 1) * (k + 1) ≤ l.length)).length)
-      encBits encUnary := by polytime
-  refine (hsq.comp (finGraph_bits_mt hf)).of_enc_eq fun x ↦ congrArg encUnary ?_
-  dsimp only [Function.comp_apply]
-  rw [SimpleGraph.length_encodeFinGraph, List.filter_congr (q := fun k ↦ decide (k < (f x).fst))
-    fun k _ ↦ Bool.eq_iff_iff.mpr (by
-      simp only [decide_eq_true_eq]; exact ⟨fun _ ↦ by nlinarith, fun _ ↦ by nlinarith⟩),
-    length_filter_range_lt _ _ (Nat.le_mul_self _)]
-
-private theorem wis_pair_mt :
-    Turing.MultiTapeTM.ComputableInPolyTime
-      (fun I : WeightedIndependentSetInstance ↦ (I.toFinGraph, I.target :: List.ofFn I.weight))
-      encWIS (encPair encFinGraph (encList encNat)) :=
-  Turing.MultiTapeTM.ComputableInPolyTime.of_eq fun _ ↦ rfl
-
-@[local fun_prop]
-private theorem wis_toFinGraph_mt {α : Type} {enc : α ↪ List Bool}
-    {f : α → WeightedIndependentSetInstance}
-    (hf : Turing.MultiTapeTM.ComputableInPolyTime f enc encWIS) :
-    Turing.MultiTapeTM.ComputableInPolyTime (fun x ↦ (f x).toFinGraph) enc encFinGraph :=
-  (wis_pair_mt.comp hf).fst'
-
-@[local fun_prop]
-private theorem wis_weightList_mt {α : Type} {enc : α ↪ List Bool}
-    {f : α → WeightedIndependentSetInstance}
-    (hf : Turing.MultiTapeTM.ComputableInPolyTime f enc encWIS) :
-    Turing.MultiTapeTM.ComputableInPolyTime
-      (fun x ↦ (f x).target :: List.ofFn (f x).weight) enc (encList encNat) :=
-  (wis_pair_mt.comp hf).snd'
-
-@[local fun_prop]
-private theorem wis_numVertices_mt {α : Type} {enc : α ↪ List Bool}
-    {f : α → WeightedIndependentSetInstance}
-    (hf : Turing.MultiTapeTM.ComputableInPolyTime f enc encWIS) :
-    Turing.MultiTapeTM.ComputableInPolyTime (fun x ↦ (f x).numVertices) enc encUnary :=
-  finGraph_numVertices_mt (wis_toFinGraph_mt hf)
-
-@[local fun_prop]
-private theorem wis_target_mt {α : Type} {enc : α ↪ List Bool}
-    {f : α → WeightedIndependentSetInstance}
-    (hf : Turing.MultiTapeTM.ComputableInPolyTime f enc encWIS) :
-    Turing.MultiTapeTM.ComputableInPolyTime (fun x ↦ (f x).target) enc encNat :=
-  (Turing.MultiTapeTM.ComputableInPolyTime.headD (encA := encNat) (encL := encList encNat) 0).comp
-    (wis_weightList_mt hf)
-
-@[local fun_prop]
-private theorem wis_vertexWeights_mt {α : Type} {enc : α ↪ List Bool}
-    {f : α → WeightedIndependentSetInstance}
-    (hf : Turing.MultiTapeTM.ComputableInPolyTime f enc encWIS) :
-    Turing.MultiTapeTM.ComputableInPolyTime (fun x ↦ List.ofFn (f x).weight) enc (encList encNat) :=
-  (Turing.MultiTapeTM.ComputableInPolyTime.listTail encNat).comp (wis_weightList_mt hf)
+open PaperLib.Computability PaperLib.Computability.PolyCombinators
 
 private def wisWeightAt (I : WeightedIndependentSetInstance) (u : ℕ) : ℕ :=
   if h : u < I.numVertices then I.weight ⟨u, h⟩ else 0
-
-@[local fun_prop]
-private theorem wis_weightAt_mt {α : Type} {enc : α ↪ List Bool}
-    {f : α → WeightedIndependentSetInstance} {u : α → ℕ}
-    (hf : Turing.MultiTapeTM.ComputableInPolyTime f enc encWIS)
-    (hu : Turing.MultiTapeTM.ComputableInPolyTime u enc encUnary) :
-    Turing.MultiTapeTM.ComputableInPolyTime (fun x ↦ wisWeightAt (f x) (u x)) enc encNat := by
-  refine (Turing.MultiTapeTM.ComputableInPolyTime.listGetDWithInput
-    (wis_vertexWeights_mt hf) hu 0).of_enc_eq fun x ↦ congrArg encNat ?_
-  rw [wisWeightAt, List.getD_eq_getElem?_getD]
-  by_cases h : u x < (f x).numVertices
-  · simp [h]
-  · rw [List.getElem?_eq_none (by simp only [List.length_ofFn]; omega)]; simp [h]
 
 /-- Indexing `ds.getD k 0` (defaulting to `0` out of bounds) from an `encodeBinaryNatList`-encoded
 list `ds` and unary index `k` into `encodeBinaryNat` is computable in polynomial time. -/
 theorem computableInPolyTime_getD_encodeBinaryNatList :
     ComputableInPolyTime (encodeProdList encodeBinaryNatList unaryUnit) encodeBinaryNat
       (fun p ↦ p.1.getD p.2 0) :=
-  computableInPolyTime_of_cslib (by polytime)
+  computableInPolyTime_getD_binNatList
 
 /-- Dropping the head element `List.tail` on `encodeBinaryNatList` is computable in polynomial
 time. -/
 theorem computableInPolyTime_tail_encodeBinaryNatList :
     ComputableInPolyTime encodeBinaryNatList encodeBinaryNatList List.tail :=
-  computableInPolyTime_of_cslib (by polytime)
+  computableInPolyTime_tail_binNatList
 
 /-- Extracting the underlying finite graph `I.toFinGraph` from `I : WeightedIndependentSetInstance`
 is computable in polynomial time. -/
 theorem computableInPolyTime_toFinGraph_weightedIndependentSet :
     ComputableInPolyTime encodeWeightedIndependentSet SimpleGraph.encodeFinGraph
       WeightedIndependentSetInstance.toFinGraph :=
-  computableInPolyTime_of_cslib (by polytime)
+  computableInPolyTime_reencode_along
+    (computableInPolyTime_fst SimpleGraph.encodeFinGraph encodeBinaryNatList)
+    (fun I ↦ (I.toFinGraph, I.target :: List.ofFn I.weight)) (fun _ ↦ rfl) (fun _ ↦ rfl)
 
 /-- Extracting the vertex count `I.numVertices` in unary from `I : WeightedIndependentSetInstance`
 is computable in polynomial time. -/
 theorem computableInPolyTime_numVertices_weightedIndependentSet :
     ComputableInPolyTime encodeWeightedIndependentSet unaryUnit
       WeightedIndependentSetInstance.numVertices :=
-  computableInPolyTime_of_cslib (by polytime)
+  (computableInPolyTime_toFinGraph_weightedIndependentSet.comp
+    ((computableInPolyTime_length SimpleGraph.encodeFinGraph).comp
+      computableInPolyTime_isqrt_unary)).of_eq fun I ↦ by
+    dsimp only [Function.comp_apply]
+    rw [SimpleGraph.length_encodeFinGraph, WeightedIndependentSetInstance.toFinGraph_fst,
+      Nat.sqrt_eq]
 
 /-- Extracting `I.target :: List.ofFn I.weight` under `encodeBinaryNatList` from
 `I : WeightedIndependentSetInstance` is computable in polynomial time. -/
 theorem computableInPolyTime_weightList_weightedIndependentSet :
     ComputableInPolyTime encodeWeightedIndependentSet encodeBinaryNatList
       (fun I ↦ I.target :: List.ofFn I.weight) :=
-  computableInPolyTime_of_cslib (by polytime)
+  computableInPolyTime_reencode_along
+    (computableInPolyTime_snd SimpleGraph.encodeFinGraph encodeBinaryNatList)
+    (fun I ↦ (I.toFinGraph, I.target :: List.ofFn I.weight)) (fun _ ↦ rfl) (fun _ ↦ rfl)
 
 /-- Extracting the raw bit-string `encodeBinaryNatList (I.target :: List.ofFn I.weight)` from
 `I : WeightedIndependentSetInstance` is computable in polynomial time. -/
@@ -568,28 +461,33 @@ theorem computableInPolyTime_encodeBinaryWeights_weightedIndependentSet :
 theorem computableInPolyTime_vertexWeights_weightedIndependentSet :
     ComputableInPolyTime encodeWeightedIndependentSet encodeBinaryNatList
       (fun I ↦ List.ofFn I.weight) :=
-  computableInPolyTime_of_cslib (by polytime)
+  computableInPolyTime_weightList_weightedIndependentSet.comp computableInPolyTime_tail_binNatList
 
 /-- Extracting the target threshold `I.target` in binary (`encodeBinaryNat`) from
 `I : WeightedIndependentSetInstance` is computable in polynomial time. -/
 theorem computableInPolyTime_target_weightedIndependentSet :
     ComputableInPolyTime encodeWeightedIndependentSet encodeBinaryNat
       WeightedIndependentSetInstance.target :=
-  computableInPolyTime_of_cslib (by polytime)
+  computableInPolyTime_weightList_weightedIndependentSet.comp computableInPolyTime_headD_binNatList
 
 /-- Extracting vertex `u`'s weight `I.weight ⟨u, _⟩` (defaulting to `0` when `u ≥ I.numVertices`)
 in binary (`encodeBinaryNat`) from `(I, u)` is computable in polynomial time. -/
 theorem computableInPolyTime_weightAt_weightedIndependentSet :
     ComputableInPolyTime (encodeProdList encodeWeightedIndependentSet unaryUnit) encodeBinaryNat
       (fun p ↦ if h : p.2 < p.1.numVertices then p.1.weight ⟨p.2, h⟩ else 0) :=
-  computableInPolyTime_of_cslib (f := fun p : WeightedIndependentSetInstance × ℕ ↦
-    wisWeightAt p.fst p.snd) (by polytime)
+  (((pfst.comp computableInPolyTime_vertexWeights_weightedIndependentSet).prodMk psnd).comp
+    computableInPolyTime_getD_binNatList).of_eq fun ⟨I, u⟩ ↦ by
+    dsimp only [Function.comp_apply]
+    rw [List.getD_eq_getElem?_getD]
+    by_cases h : u < I.numVertices
+    · simp [h]
+    · rw [List.getElem?_eq_none (by simp only [List.length_ofFn]; omega)]; simp [h]
 
 /-- Converting a natural number from unary (`unaryUnit`) to canonical LSB-first binary
 (`encodeBinaryNat`) is computable in polynomial time. -/
 theorem computableInPolyTime_unary_to_encodeBinaryNat :
     ComputableInPolyTime unaryUnit encodeBinaryNat id :=
-  computableInPolyTime_of_cslib (by polytime)
+  computableInPolyTime_unary_to_bin
 
 private lemma encodeFinGraph_getD_entry (G : SimpleGraph.FinGraph) (i j : Fin G.fst) :
     (SimpleGraph.encodeFinGraph G).getD (i.val * G.fst + j.val) false =
@@ -626,8 +524,54 @@ theorem weightedIndependentSetLanguage_inNP :
       ((List.range p.fst.numVertices).map fun u ↦
         if p.snd.getD u false then wisWeightAt p.fst u else 0).sum)
   have hV : ComputableInPolyTime
-      (encodeProdList encodeWeightedIndependentSet (id : List Bool → List Bool)) encodeBool V :=
-    computableInPolyTime_of_cslib (by polytime [V])
+      (encodeProdList encodeWeightedIndependentSet (id : List Bool → List Bool)) encodeBool V := by
+    let e0 := encodeProdList encodeWeightedIndependentSet (id : List Bool → List Bool)
+    have hI : ComputableInPolyTime e0 encodeWeightedIndependentSet (fun p ↦ p.fst) := pfst
+    have hw : ComputableInPolyTime e0 (id : List Bool → List Bool) (fun p ↦ p.snd) := psnd
+    have hn : ComputableInPolyTime e0 unaryUnit (fun p ↦ p.fst.numVertices) :=
+      hI.comp computableInPolyTime_numVertices_weightedIndependentSet
+    have hGbits : ComputableInPolyTime e0 (id : List Bool → List Bool)
+        (fun p ↦ SimpleGraph.encodeFinGraph p.fst.toFinGraph) :=
+      (hI.comp computableInPolyTime_toFinGraph_weightedIndependentSet).comp
+        (computableInPolyTime_encode_raw SimpleGraph.encodeFinGraph)
+    have hPart1 : ComputableInPolyTime e0 encodeBool
+        (fun p ↦ decide (p.fst.numVertices ≤ p.snd.length)) :=
+      ple hn (plen hw)
+    have hPart2 : ComputableInPolyTime e0 encodeBool (fun p ↦
+        (List.range p.fst.numVertices).all fun u ↦ (List.range p.fst.numVertices).all fun v ↦
+          !((SimpleGraph.encodeFinGraph p.fst.toFinGraph).getD (u * p.fst.numVertices + v) false &&
+            p.snd.getD u false && p.snd.getD v false)) := by
+      let e2 := encodeProdList (encodeProdList e0 unaryUnit) unaryUnit
+      have hG2 : ComputableInPolyTime e2 (id : List Bool → List Bool)
+          (fun q : ((WeightedIndependentSetInstance × List Bool) × ℕ) × ℕ ↦
+            SimpleGraph.encodeFinGraph q.1.1.1.toFinGraph) :=
+        (pfst.comp pfst).comp hGbits
+      have hn2 : ComputableInPolyTime e2 unaryUnit
+          (fun q : ((WeightedIndependentSetInstance × List Bool) × ℕ) × ℕ ↦
+            q.1.1.1.numVertices) :=
+        (pfst.comp pfst).comp hn
+      have hw2 : ComputableInPolyTime e2 (id : List Bool → List Bool)
+          (fun q : ((WeightedIndependentSetInstance × List Bool) × ℕ) × ℕ ↦ q.1.1.2) :=
+        (pfst.comp pfst).comp hw
+      let adjBit := pget_d hG2 (padd (pmul (pfst.comp psnd) hn2) psnd)
+      let wuBit := pget_d hw2 (pfst.comp psnd)
+      let wvBit := pget_d hw2 psnd
+      exact hn.forall_lt ((pfst.comp hn).forall_lt (((adjBit.and wuBit).and wvBit).not))
+    have hSum : ComputableInPolyTime e0 encodeBinaryNat (fun p ↦
+        ∑ u ∈ Finset.range p.fst.numVertices,
+          if p.snd.getD u false then wisWeightAt p.fst u else 0) :=
+      computableInPolyTime_sum_range_binNat hn
+        (ComputableInPolyTime.ite (pget_d (pfst.comp hw) psnd)
+          (((pfst.comp hI).prodMk psnd).comp computableInPolyTime_weightAt_weightedIndependentSet)
+          (pconst 0))
+    have hPart3 : ComputableInPolyTime e0 encodeBool (fun p ↦
+        decide (p.fst.target ≤ ((List.range p.fst.numVertices).map fun u ↦
+          if p.snd.getD u false then wisWeightAt p.fst u else 0).sum)) :=
+      (((hI.comp computableInPolyTime_target_weightedIndependentSet).prodMk hSum).comp
+        computableInPolyTime_le_bin).of_eq fun p ↦ by
+        dsimp only [Function.comp_apply]
+        rw [sum_map_range_eq_finset_sum]
+    exact (hPart1.and hPart2).and hPart3
   refine inNP_iff.mpr ⟨Polynomial.X, V, hV, fun I ↦ ?_⟩
   simp only [V, mem_weightedIndependentSetLanguage_iff, Polynomial.eval_X, Bool.and_eq_true,
     decide_eq_true_eq, List.all_eq_true, List.mem_range, Bool.not_eq_true',
@@ -722,14 +666,18 @@ theorem independentSetToWeighted_mem_iff (I : IndependentSetInstance) :
 theorem computableInPolyTime_independentSetToWeighted :
     ComputableInPolyTime encodeIndependentSet encodeWeightedIndependentSet
       independentSetToWeighted := by
-  refine computableInPolyTime_of_cslib ?_
-  have h : Turing.MultiTapeTM.ComputableInPolyTime
-      (fun I : IndependentSetInstance ↦ (I.fst, I.snd :: List.replicate I.fst.fst 1))
-      (encPair encFinGraph encUnary) (encPair encFinGraph (encList encNat)) := by
-    polytime
-  exact h.of_enc_eq fun I ↦ by
-    simp [encWIS, independentSetToWeighted, WeightedIndependentSetInstance.toFinGraph,
-      List.ofFn_const]
+  have ht : ComputableInPolyTime encodeIndependentSet encodeBinaryNat (fun I ↦ I.snd) :=
+    computableInPolyTime_target_independentSet.comp computableInPolyTime_unary_to_bin
+  have hws : ComputableInPolyTime encodeIndependentSet encodeBinaryNatList
+      (fun I ↦ List.ofFn (independentSetToWeighted I).weight) :=
+    (computableInPolyTime_build_binNatList computableInPolyTime_numVertices_independentSet
+      (pconst 1)).of_eq fun I ↦ by
+      simp [independentSetToWeighted, List.ofFn_const]
+  have hlist : ComputableInPolyTime encodeIndependentSet encodeBinaryNatList
+      (fun I ↦ I.snd :: List.ofFn (independentSetToWeighted I).weight) :=
+    (ht.prodMk hws).comp computableInPolyTime_cons_binNatList
+  exact computableInPolyTime_of_encode_eq (computableInPolyTime_graph_independentSet.prodMk hlist)
+    fun _ ↦ rfl
 
 /-- Polynomial-time many-one reduction from `independentSetLanguage` to
 `weightedIndependentSetLanguage`. -/

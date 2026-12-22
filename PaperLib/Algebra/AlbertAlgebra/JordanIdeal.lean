@@ -44,6 +44,11 @@ Ideal classification, simplicity over fields, centrality, and real-form separati
   `four_smul_diagIdempotent_mul_mul_eq_offDiagSingle`, `eq_bot_or_eq_top_of_isJordanIdeal`,
   `instIsSimpleOrderJordanIdeal`, `mem_nucleus_iff_exists_eq_smul_one`,
   `mem_assocCenter_iff_exists_eq_smul_one`
+
+## References
+
+* A. L. Agore, G. Militaru, *Unified products for Jordan algebras. Applications*,
+  arXiv:2107.04970 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -104,7 +109,7 @@ theorem isJordanIdeal_iSup {ι : Sort*} {f : ι → Submodule R J}
 /-- Arbitrary set supremum of Jordan ideals is a Jordan ideal. -/
 theorem isJordanIdeal_sSup {S : Set (Submodule R J)} (hS : ∀ I ∈ S, IsJordanIdeal I) :
     IsJordanIdeal (sSup S) :=
-  sSup_eq_iSup' S ▸ isJordanIdeal_iSup fun I ↦ hS I.1 I.2
+  sSup_eq_iSup' S ▸ isJordanIdeal_iSup fun I ↦ hS I.val I.property
 
 /-- Arbitrary set infimum of Jordan ideals is a Jordan ideal. -/
 theorem isJordanIdeal_sInf {S : Set (Submodule R J)} (hS : ∀ I ∈ S, IsJordanIdeal I) :
@@ -145,26 +150,27 @@ variable {R J : Type*} [Semiring R] [NonUnitalNonAssocSemiring J] [Module R J]
 
 /-- Underlying-set membership on `CommJordan.JordanIdeal R J`. -/
 instance instSetLike : SetLike (JordanIdeal R J) J where
-  coe I := I.1
+  coe I := I.val
   coe_injective _ _ h := Subtype.ext (SetLike.coe_injective h)
 
 /-- Additive submonoid membership class on `CommJordan.JordanIdeal R J`. -/
 instance instAddSubmonoidClass : AddSubmonoidClass (JordanIdeal R J) J where
-  add_mem {I} := I.1.add_mem
-  zero_mem I := I.1.zero_mem
+  add_mem {I} := I.val.add_mem
+  zero_mem I := I.val.zero_mem
 
 /-- Scalar-multiplication membership class on `CommJordan.JordanIdeal R J`. -/
 instance instSMulMemClass : SMulMemClass (JordanIdeal R J) R J where
-  smul_mem {I} r _ hx := I.1.smul_mem r hx
+  smul_mem {I} r _ hx := I.val.smul_mem r hx
 
 /-- Two Jordan ideals are equal if and only if they contain the same elements. -/
 @[ext] theorem ext {I K : JordanIdeal R J} (h : ∀ x : J, x ∈ I ↔ x ∈ K) : I = K := SetLike.ext h
 
 /-- The underlying `R`-submodule of a bundled `JordanIdeal` satisfies `IsJordanIdeal`. -/
-theorem isJordanIdeal (I : JordanIdeal R J) : IsJordanIdeal I.1 := I.2
+theorem isJordanIdeal (I : JordanIdeal R J) : IsJordanIdeal I.val := I.property
 
 /-- Left multiplication absorption for a bundled `JordanIdeal`. -/
-theorem mul_mem_left (I : JordanIdeal R J) (x : J) {y : J} (hy : y ∈ I) : x * y ∈ I := I.2 x hy
+theorem mul_mem_left (I : JordanIdeal R J) (x : J) {y : J} (hy : y ∈ I) : x * y ∈ I :=
+    I.property x hy
 
 /-- Inclusion partial order on `CommJordan.JordanIdeal R J`. -/
 instance instPartialOrder : PartialOrder (JordanIdeal R J) :=
@@ -180,45 +186,45 @@ instance instTop : Top (JordanIdeal R J) := ⟨⟨⊤, isJordanIdeal_top⟩⟩
 instance instInhabited : Inhabited (JordanIdeal R J) := ⟨⊥⟩
 
 /-- Binary join `I ⊔ K` of two Jordan ideals. -/
-instance instMax : Max (JordanIdeal R J) := ⟨fun I K ↦ ⟨I.1 ⊔ K.1, I.2.sup K.2⟩⟩
+instance instMax : Max (JordanIdeal R J) := ⟨fun I K ↦ ⟨I.val ⊔ K.val, I.property.sup K.property⟩⟩
 
 /-- Binary meet `I ⊓ K` of two Jordan ideals. -/
-instance instMin : Min (JordanIdeal R J) := ⟨fun I K ↦ ⟨I.1 ⊓ K.1, I.2.inf K.2⟩⟩
+instance instMin : Min (JordanIdeal R J) := ⟨fun I K ↦ ⟨I.val ⊓ K.val, I.property.inf K.property⟩⟩
 
 /-- Arbitrary supremum `sSup S` of a set of Jordan ideals. -/
 instance instSupSet : SupSet (JordanIdeal R J) :=
-  ⟨fun S ↦ ⟨⨆ I ∈ S, I.1, isJordanIdeal_iSup fun I ↦ isJordanIdeal_iSup fun _ ↦ I.2⟩⟩
+  ⟨fun S ↦ ⟨⨆ I ∈ S, I.val, isJordanIdeal_iSup fun I ↦ isJordanIdeal_iSup fun _ ↦ I.property⟩⟩
 
 /-- Arbitrary infimum `sInf S` of a set of Jordan ideals. -/
 instance instInfSet : InfSet (JordanIdeal R J) :=
-  ⟨fun S ↦ ⟨⨅ I ∈ S, I.1, isJordanIdeal_iInf fun I ↦ isJordanIdeal_iInf fun _ ↦ I.2⟩⟩
+  ⟨fun S ↦ ⟨⨅ I ∈ S, I.val, isJordanIdeal_iInf fun I ↦ isJordanIdeal_iInf fun _ ↦ I.property⟩⟩
 
 /-- Membership in the underlying `R`-submodule coincides with membership in `I`. -/
-@[simp, grind =] theorem mem_val {I : JordanIdeal R J} {x : J} : x ∈ I.1 ↔ x ∈ I := Iff.rfl
+@[simp, grind =] theorem mem_val {I : JordanIdeal R J} {x : J} : x ∈ I.val ↔ x ∈ I := Iff.rfl
 
 /-- Underlying submodule of the zero Jordan ideal `⊥`. -/
-@[simp, grind =] theorem val_bot : (⊥ : JordanIdeal R J).1 = ⊥ := rfl
+@[simp, grind =] theorem val_bot : (⊥ : JordanIdeal R J).val = ⊥ := rfl
 
 /-- Underlying submodule of the improper Jordan ideal `⊤`. -/
-@[simp, grind =] theorem val_top : (⊤ : JordanIdeal R J).1 = ⊤ := rfl
+@[simp, grind =] theorem val_top : (⊤ : JordanIdeal R J).val = ⊤ := rfl
 
 /-- Underlying submodule of the binary join `I ⊔ K` of two Jordan ideals. -/
-@[simp, grind =] theorem val_sup (I K : JordanIdeal R J) : (I ⊔ K).1 = I.1 ⊔ K.1 := rfl
+@[simp, grind =] theorem val_sup (I K : JordanIdeal R J) : (I ⊔ K).val = I.val ⊔ K.val := rfl
 
 /-- Underlying submodule of the binary meet `I ⊓ K` of two Jordan ideals. -/
-@[simp, grind =] theorem val_inf (I K : JordanIdeal R J) : (I ⊓ K).1 = I.1 ⊓ K.1 := rfl
+@[simp, grind =] theorem val_inf (I K : JordanIdeal R J) : (I ⊓ K).val = I.val ⊓ K.val := rfl
 
 /-- Underlying submodule of the supremum `sSup S` of a set of Jordan ideals. -/
-@[simp, grind =] theorem val_sSup (S : Set (JordanIdeal R J)) : (sSup S).1 = ⨆ I ∈ S, I.1 := rfl
+@[simp, grind =] theorem val_sSup (S : Set (JordanIdeal R J)) : (sSup S).val = ⨆ I ∈ S, I.val := rfl
 
 /-- Underlying submodule of the infimum `sInf S` of a set of Jordan ideals. -/
-@[simp, grind =] theorem val_sInf (S : Set (JordanIdeal R J)) : (sInf S).1 = ⨅ I ∈ S, I.1 := rfl
+@[simp, grind =] theorem val_sInf (S : Set (JordanIdeal R J)) : (sInf S).val = ⨅ I ∈ S, I.val := rfl
 
 /-- Order comparison on `JordanIdeal R J` agrees with inclusion of underlying submodules. -/
-@[simp, grind =] theorem val_le_val {I K : JordanIdeal R J} : I.1 ≤ K.1 ↔ I ≤ K := Iff.rfl
+@[simp, grind =] theorem val_le_val {I K : JordanIdeal R J} : I.val ≤ K.val ↔ I ≤ K := Iff.rfl
 
 /-- Two Jordan ideals are equal if and only if their underlying submodules are equal. -/
-@[simp, grind =] theorem val_inj {I K : JordanIdeal R J} : I.1 = K.1 ↔ I = K := Subtype.coe_inj
+@[simp, grind =] theorem val_inj {I K : JordanIdeal R J} : I.val = K.val ↔ I = K := Subtype.coe_inj
 
 /-- Bounded order structure on `CommJordan.JordanIdeal R J`. -/
 instance instBoundedOrder : BoundedOrder (JordanIdeal R J) :=
@@ -231,13 +237,13 @@ instance instCompleteLattice : CompleteLattice (JordanIdeal R J) :=
 
 /-- Underlying submodule of an indexed supremum `⨆ i, f i` of Jordan ideals. -/
 @[simp, grind =] theorem val_iSup {ι : Sort*} (f : ι → JordanIdeal R J) :
-    (⨆ i, f i).1 = ⨆ i, (f i).1 := by
-  change (sSup (Set.range f)).1 = ⨆ i, (f i).1; rw [val_sSup, iSup_range]
+    (⨆ i, f i).val = ⨆ i, (f i).val := by
+  change (sSup (Set.range f)).val = ⨆ i, (f i).val; rw [val_sSup, iSup_range]
 
 /-- Underlying submodule of an indexed infimum `⨅ i, f i` of Jordan ideals. -/
 @[simp, grind =] theorem val_iInf {ι : Sort*} (f : ι → JordanIdeal R J) :
-    (⨅ i, f i).1 = ⨅ i, (f i).1 := by
-  change (sInf (Set.range f)).1 = ⨅ i, (f i).1; rw [val_sInf, iInf_range]
+    (⨅ i, f i).val = ⨅ i, (f i).val := by
+  change (sInf (Set.range f)).val = ⨅ i, (f i).val; rw [val_sInf, iInf_range]
 
 /-- The zero Jordan ideal `⊥` contains only `0`. -/
 @[simp] theorem mem_bot {x : J} : x ∈ (⊥ : JordanIdeal R J) ↔ x = 0 := Submodule.mem_bot R
@@ -250,13 +256,13 @@ end Lattice
 /-- Right multiplication absorption for a bundled `JordanIdeal` in a commutative algebra. -/
 theorem mul_mem_right {R J : Type*} [Semiring R] [NonUnitalNonAssocCommSemiring J] [Module R J]
     (I : JordanIdeal R J) {x : J} (hx : x ∈ I) (y : J) : x * y ∈ I :=
-  I.2.mul_mem_right hx y
+  I.property.mul_mem_right hx y
 
 /-- Stability of a bundled `JordanIdeal` under `CommJordan.quadOp`. -/
 theorem quadOp_mem {R J : Type*} [CommRing R] [NonUnitalNonAssocCommRing J] [Module R J]
     [SMulCommClass R J J] (I : JordanIdeal R J) (x : J) {y : J} (hy : y ∈ I) :
     quadOp R x y ∈ I :=
-  I.2.quadOp_mem x hy
+  I.property.quadOp_mem x hy
 
 /-- Over a nontrivial unital algebra, `⊥ ≠ ⊤` in `CommJordan.JordanIdeal R J`. -/
 instance instNontrivial {R J : Type*} [Semiring R] [NonAssocSemiring J] [Module R J]
@@ -474,11 +480,12 @@ ideal of `R`. -/
 def idealComap (I : CommJordan.JordanIdeal R (AlbertAlgebra R)) : Ideal R where
   carrier := { r : R | r • (1 : AlbertAlgebra R) ∈ I }
   add_mem' {r s} hr hs := by
-    change (r + s) • (1 : AlbertAlgebra R) ∈ I.1; rw [add_smul]; exact I.1.add_mem hr hs
-  zero_mem' := by change (0 : R) • (1 : AlbertAlgebra R) ∈ I.1; rw [zero_smul]; exact I.1.zero_mem
+    change (r + s) • (1 : AlbertAlgebra R) ∈ I.val; rw [add_smul]; exact I.val.add_mem hr hs
+  zero_mem' := by change (0 : R) •
+      (1 : AlbertAlgebra R) ∈ I.val; rw [zero_smul]; exact I.val.zero_mem
   smul_mem' r {s} hs := by
-    change (r • s) • (1 : AlbertAlgebra R) ∈ I.1
-    rw [smul_eq_mul, mul_smul]; exact I.1.smul_mem r hs
+    change (r • s) • (1 : AlbertAlgebra R) ∈ I.val
+    rw [smul_eq_mul, mul_smul]; exact I.val.smul_mem r hs
 
 /-- Underlying set characterization of `TauCeti.AlbertAlgebra.idealComap`. -/
 theorem idealComap_def (I : CommJordan.JordanIdeal R (AlbertAlgebra R)) :
@@ -490,8 +497,8 @@ theorem mem_idealComap_iff {I : CommJordan.JordanIdeal R (AlbertAlgebra R)} {r :
     r ∈ idealComap I ↔ r • (1 : AlbertAlgebra R) ∈ I := Iff.rfl
 
 private lemma smul_diagIdempotent_step {I : CommJordan.JordanIdeal R (AlbertAlgebra R)}
-    (r : R) (m : Fin 3) (hm : r • diagIdempotent R m ∈ I.1) :
-    r • diagIdempotent R (m + 1) ∈ I.1 := by
+    (r : R) (m : Fin 3) (hm : r • diagIdempotent R m ∈ I.val) :
+    r • diagIdempotent R (m + 1) ∈ I.val := by
   have hm_ne : m ≠ m + 2 := by fin_cases m <;> decide
   have h1 : QuadraticMap.associated (Octonion.normQuadraticForm R) (1 : Octonion R) 1 = 1 := by
     rw [QuadraticMap.associated_eq_self_apply, Octonion.normQuadraticForm_apply, Octonion.norm_one]
@@ -503,31 +510,32 @@ private lemma smul_diagIdempotent_step {I : CommJordan.JordanIdeal R (AlbertAlge
       ite_eq_right_iff.mpr fun h ↦ (hm_ne h).elim, mul_smul_comm, mul_smul_comm, smul_smul,
       smul_smul, h2r, offDiagSingle_mul_offDiagSingle, h1, one_smul, add_two_add_one_fin_three,
       add_two_add_two_fin_three, smul_add]
-  have hsum_mem : r • diagIdempotent R m + r • diagIdempotent R (m + 1) ∈ I.1 := by
+  have hsum_mem : r • diagIdempotent R m + r • diagIdempotent R (m + 1) ∈ I.val := by
     rw [← hprod]
-    exact I.1.smul_mem 2 (I.2 (offDiagSingle (m + 2) 1)
-      (mul_comm (r • diagIdempotent R m) _ ▸ I.2 (offDiagSingle (m + 2) 1) hm))
-  simpa only [add_sub_cancel_left] using I.1.sub_mem hsum_mem hm
+    exact I.val.smul_mem 2 (I.property (offDiagSingle (m + 2) 1)
+      (mul_comm (r • diagIdempotent R m) _ ▸ I.property (offDiagSingle (m + 2) 1) hm))
+  simpa only [add_sub_cancel_left] using I.val.sub_mem hsum_mem hm
 
 private lemma smul_one_mem_of_diag_mem {I : CommJordan.JordanIdeal R (AlbertAlgebra R)}
     {X : AlbertAlgebra R} (hX : X ∈ I) (i : Fin 3) : X.diag i • (1 : AlbertAlgebra R) ∈ I := by
-  have hi : X.diag i • diagIdempotent R i ∈ I.1 :=
-    quadOp_diagIdempotent_apply i X ▸ I.2.quadOp_mem (diagIdempotent R i) hX
+  have hi : X.diag i • diagIdempotent R i ∈ I.val :=
+    quadOp_diagIdempotent_apply i X ▸ I.property.quadOp_mem (diagIdempotent R i) hX
   have hi1 := smul_diagIdempotent_step (X.diag i) i hi
-  have hi2 : X.diag i • diagIdempotent R (i + 2) ∈ I.1 :=
+  have hi2 : X.diag i • diagIdempotent R (i + 2) ∈ I.val :=
     add_one_add_one_fin_three i ▸ smul_diagIdempotent_step (X.diag i) (i + 1) hi1
-  have hsum : ∑ m : Fin 3, X.diag i • diagIdempotent R m ∈ I.1 := by
-    rw [sum_fin_three_rotate _ i]; exact I.1.add_mem (I.1.add_mem hi hi1) hi2
+  have hsum : ∑ m : Fin 3, X.diag i • diagIdempotent R m ∈ I.val := by
+    rw [sum_fin_three_rotate _ i]; exact I.val.add_mem (I.val.add_mem hi hi1) hi2
   rwa [← Finset.smul_sum, sum_diagIdempotent] at hsum
 
 private lemma polar_mem_idealComap_of_mem {I : CommJordan.JordanIdeal R (AlbertAlgebra R)}
     {X : AlbertAlgebra R} (hX : X ∈ I) (j : Fin 3) (y : Octonion R) :
     QuadraticMap.polar (Octonion.normQuadraticForm R) (X.offDiag j) y ∈ idealComap I := by
-  have hslot : offDiagSingle j (X.offDiag j) ∈ I.1 :=
+  have hslot : offDiagSingle j (X.offDiag j) ∈ I.val :=
     four_smul_diagIdempotent_mul_mul_eq_offDiagSingle j X ▸
-      I.1.smul_mem 4 (I.2 (diagIdempotent R (j + 1)) (I.2 (diagIdempotent R (j + 2)) hX))
-  have hprod : (2 : R) • (offDiagSingle j y * offDiagSingle j (X.offDiag j)) ∈ I.1 :=
-    I.1.smul_mem 2 (I.2 (offDiagSingle j y) hslot)
+      I.val.smul_mem 4 (I.property (diagIdempotent R (j + 1)) (I.property (diagIdempotent R (j +
+          2)) hX))
+  have hprod : (2 : R) • (offDiagSingle j y * offDiagSingle j (X.offDiag j)) ∈ I.val :=
+    I.val.smul_mem 2 (I.property (offDiagSingle j y) hslot)
   have htwo_assoc : (2 : R) *
       QuadraticMap.associated (Octonion.normQuadraticForm R) y (X.offDiag j) =
       QuadraticMap.polar (Octonion.normQuadraticForm R) (X.offDiag j) y := by
@@ -547,24 +555,24 @@ theorem idealMap_idealComap (I : CommJordan.JordanIdeal R (AlbertAlgebra R)) :
   ext X
   refine ⟨fun hX ↦ ?_, fun hX ↦
     ⟨fun i ↦ smul_one_mem_of_diag_mem hX i, fun j ↦ ⟨?_, ?_, fun k ↦ ?_, fun k ↦ ?_⟩⟩⟩
-  · change X ∈ I.1
+  · change X ∈ I.val
     rw [eq_sum_smul_diagIdempotent_add_sum_offDiagSingle X]
-    refine I.1.add_mem (I.1.sum_mem fun i _ ↦ ?_) (I.1.sum_mem fun j _ ↦ ?_)
-    · have hmul := I.2 (diagIdempotent R i) (hX.1 i)
+    refine I.val.add_mem (I.val.sum_mem fun i _ ↦ ?_) (I.val.sum_mem fun j _ ↦ ?_)
+    · have hmul := I.property (diagIdempotent R i) (hX.1 i)
       rwa [mul_smul_comm, mul_one] at hmul
     · have hslot_smul : ∀ (r : R) (y : Octonion R), r ∈ idealComap I →
-          offDiagSingle j (r • y) ∈ I.1 := fun r y hr ↦ by
+          offDiagSingle j (r • y) ∈ I.val := fun r y hr ↦ by
         rw [offDiagSingle_smul]
-        have hmul := I.2 (offDiagSingle j y) hr
+        have hmul := I.property (offDiagSingle j y) hr
         rwa [mul_smul_comm, mul_one] at hmul
       rw [octonion_decomp (X.offDiag j), offDiagSingle_add, offDiagSingle_add, offDiagSingle_add]
-      refine I.1.add_mem (I.1.add_mem (I.1.add_mem (hslot_smul _ _ (hX.2 j).1)
+      refine I.val.add_mem (I.val.add_mem (I.val.add_mem (hslot_smul _ _ (hX.2 j).1)
         (hslot_smul _ _ (hX.2 j).2.1)) ?_) ?_
       · rw [Fin.sum_univ_three, offDiagSingle_add, offDiagSingle_add]
-        exact I.1.add_mem (I.1.add_mem (hslot_smul _ _ ((hX.2 j).2.2.1 0))
+        exact I.val.add_mem (I.val.add_mem (hslot_smul _ _ ((hX.2 j).2.2.1 0))
           (hslot_smul _ _ ((hX.2 j).2.2.1 1))) (hslot_smul _ _ ((hX.2 j).2.2.1 2))
       · rw [Fin.sum_univ_three, offDiagSingle_add, offDiagSingle_add]
-        exact I.1.add_mem (I.1.add_mem (hslot_smul _ _ ((hX.2 j).2.2.2 0))
+        exact I.val.add_mem (I.val.add_mem (hslot_smul _ _ ((hX.2 j).2.2.2 0))
           (hslot_smul _ _ ((hX.2 j).2.2.2 1))) (hslot_smul _ _ ((hX.2 j).2.2.2 2))
   · have h := polar_mem_idealComap_of_mem hX j ⟨0, 1, 0, 0⟩
     rwa [Octonion.polar_normQuadraticForm, mul_one, zero_mul, add_zero, zero_dotProduct,
@@ -636,7 +644,7 @@ theorem eq_bot_or_eq_top_of_isJordanIdeal {K : Type*} [Field K] [Invertible (2 :
 `AlbertAlgebra K` is a simple order (`⊥ ≠ ⊤` and every Jordan ideal is `⊥` or `⊤`). -/
 instance instIsSimpleOrderJordanIdeal (K : Type*) [Field K] [Invertible (2 : K)] :
     IsSimpleOrder (CommJordan.JordanIdeal K (AlbertAlgebra K)) where
-  eq_bot_or_eq_top I := (eq_bot_or_eq_top_of_isJordanIdeal I.2).imp
+  eq_bot_or_eq_top I := (eq_bot_or_eq_top_of_isJordanIdeal I.property).imp
     CommJordan.JordanIdeal.val_inj.mp CommJordan.JordanIdeal.val_inj.mp
 
 /-- Invertibility of `2` in a product semiring `R × S` when `2` is invertible in each factor. -/
@@ -952,7 +960,7 @@ of `CompactAlbertAlgebra K` is a simple order (`⊥ ≠ ⊤` and every Jordan id
 instance instIsSimpleOrderJordanIdeal (K : Type*) [Field K] [LinearOrder K]
     [IsStrictOrderedRing K] [Invertible (2 : K)] :
     IsSimpleOrder (CommJordan.JordanIdeal K (CompactAlbertAlgebra K)) where
-  eq_bot_or_eq_top I := (eq_bot_or_eq_top_of_isJordanIdeal I.2).imp
+  eq_bot_or_eq_top I := (eq_bot_or_eq_top_of_isJordanIdeal I.property).imp
     CommJordan.JordanIdeal.val_inj.mp CommJordan.JordanIdeal.val_inj.mp
 
 end CompactAlbertAlgebra

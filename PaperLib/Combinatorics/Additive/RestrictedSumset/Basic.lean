@@ -63,6 +63,11 @@ sumsets and product sets of finite subsets in commutative monoids and finite gro
   inequality.
 - `Finset.exists_card_add_eq_minFac_zmod6`, `AddCommGroup.exists_index_minFac_zmod6`:
   sharpness and non-vacuity witnesses in `ZMod 6`.
+
+## References
+
+* Shanshan Du, Hao Pan, *The restricted sumsets in finite abelian groups*, arXiv:2403.03549
+  (2024) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -108,7 +113,8 @@ lemma mem_subprodSet_val_iff_exists_inj {A : Finset G} {k : ℕ} {g : G} :
   · rintro ⟨B, hB, rfl⟩
     obtain ⟨hBA, hcard⟩ := mem_powersetCard.mp hB
     let e : Fin k ≃ B := (B.equivFinOfCardEq hcard).symm
-    refine ⟨fun i ↦ (e i : G), Subtype.val_injective.comp e.injective, fun i ↦ hBA (e i).2, ?_⟩
+    refine ⟨fun i ↦ (e i : G), Subtype.val_injective.comp e.injective, fun i ↦ hBA
+        (e i).property, ?_⟩
     exact (e.prod_comp (fun x : B ↦ (x : G))).trans (prod_coe_sort B fun x ↦ x)
   · rintro ⟨a, ha, hmem, rfl⟩
     refine ⟨univ.image a, ?_, prod_image fun i _ j _ hij ↦ ha hij⟩
@@ -477,21 +483,21 @@ theorem exists_sorted_coset_decomp {G : Type*} [AddCommGroup G] [DecidableEq G]
   set m := #Q
   let e₀ : Fin m ≃ Q := Q.equivFin.symm
   have hex : ∀ i : Fin m, ∃ x ∈ A, π x = (e₀ i : G ⧸ H) :=
-    fun i ↦ mem_image.mp (e₀ i).2
+    fun i ↦ mem_image.mp (e₀ i).property
   let a₀ : Fin m → G := fun i ↦ (hex i).choose
   have ha₀_mem : ∀ i, a₀ i ∈ A := fun i ↦ (hex i).choose_spec.1
   have ha₀_proj : ∀ i, π (a₀ i) = (e₀ i : G ⧸ H) := fun i ↦ (hex i).choose_spec.2
   let F₀ : Fin m → Finset G := fun i ↦ A.filter (fun x ↦ π x = π (a₀ i))
-  have hsub_mem_H : ∀ (i : Fin m) (x : {x // x ∈ F₀ i}), x.1 - a₀ i ∈ H := by
+  have hsub_mem_H : ∀ (i : Fin m) (x : {x // x ∈ F₀ i}), x.val - a₀ i ∈ H := by
     intro i x
-    have hπ : π x.1 = π (a₀ i) := (mem_filter.mp x.2).2
+    have hπ : π x.val = π (a₀ i) := (mem_filter.mp x.property).2
     refine (QuotientAddGroup.eq_zero_iff _).mp ?_
-    change π (x.1 - a₀ i) = 0
+    change π (x.val - a₀ i) = 0
     rw [map_sub, hπ, sub_self]
   let emb₀ : ∀ i : Fin m, {x // x ∈ F₀ i} ↪ H := fun i ↦
-    ⟨fun x ↦ ⟨x.1 - a₀ i, hsub_mem_H i x⟩, fun x y hxy ↦ by
+    ⟨fun x ↦ ⟨x.val - a₀ i, hsub_mem_H i x⟩, fun x y hxy ↦ by
       apply Subtype.ext
-      have hval : x.1 - a₀ i = y.1 - a₀ i := congr_arg Subtype.val hxy
+      have hval : x.val - a₀ i = y.val - a₀ i := congr_arg Subtype.val hxy
       exact sub_left_inj.mp hval⟩
   let B₀ : Fin m → Finset H := fun i ↦ (F₀ i).attach.map (emb₀ i)
   have hB₀_eq : ∀ i, a₀ i +ᵥ (B₀ i).map (Function.Embedding.subtype _) = F₀ i := by
@@ -502,11 +508,11 @@ theorem exists_sorted_coset_decomp {G : Type*} [AddCommGroup G] [DecidableEq G]
       obtain ⟨w, hw, rfl⟩ := mem_vadd_finset.mp hy
       obtain ⟨u, hu, rfl⟩ := mem_map.mp hw
       obtain ⟨z, _, hz⟩ := mem_map.mp hu
-      have hval : z.1 - a₀ i = u.1 := congr_arg Subtype.val hz
-      have hy_eq : a₀ i +ᵥ Function.Embedding.subtype _ u = z.1 := by
-        change a₀ i + u.1 = z.1
+      have hval : z.val - a₀ i = u.val := congr_arg Subtype.val hz
+      have hy_eq : a₀ i +ᵥ Function.Embedding.subtype _ u = z.val := by
+        change a₀ i + u.val = z.val
         rw [← hval, add_sub_cancel]
-      exact hy_eq ▸ z.2
+      exact hy_eq ▸ z.property
     · intro hy
       refine mem_vadd_finset.mpr ⟨y - a₀ i, ?_, add_sub_cancel (a₀ i) y⟩
       refine mem_map.mpr ⟨⟨y - a₀ i, hsub_mem_H i ⟨y, hy⟩⟩, ?_, rfl⟩
@@ -635,7 +641,7 @@ theorem coset_subsumSet_subset {G : Type*} [AddCommGroup G] [DecidableEq G]
       intro i z hz
       obtain ⟨w, hw, rfl⟩ := mem_vadd_finset.mp hz
       obtain ⟨v, _, rfl⟩ := mem_map.mp hw
-      have hv0 : π (v : G) = 0 := (QuotientAddGroup.eq_zero_iff _).mpr v.2
+      have hv0 : π (v : G) = 0 := (QuotientAddGroup.eq_zero_iff _).mpr v.property
       simp [vadd_eq_add, map_add, hv0]
     have hdisj : ((univ : Finset (Fin m)) : Set (Fin m)).PairwiseDisjoint T := by
       intro i _ j _ hij
@@ -672,7 +678,7 @@ theorem coset_subsumSet_subset {G : Type*} [AddCommGroup G] [DecidableEq G]
   · intro x hx
     obtain ⟨y, hy, rfl⟩ := mem_vadd_finset.mp hx
     obtain ⟨u, _, rfl⟩ := mem_map.mp hy
-    have hu0 : π (u : G) = 0 := (QuotientAddGroup.eq_zero_iff _).mpr u.2
+    have hu0 : π (u : G) = 0 := (QuotientAddGroup.eq_zero_iff _).mpr u.property
     simp [b, vadd_eq_add, map_add, map_sum, map_nsmul, hu0]
   · rw [card_vadd_finset, card_map]
   · exact sum_finset_nonempty univ fun i _ ↦ Multiset.subsumSet_nonempty_iff.mpr (hl_le i)

@@ -107,7 +107,8 @@ noncomputable def brokenLine (n : ℕ) (x : ℕ → E) : C(unitInterval, E) wher
     ((n : ℝ) * (t : ℝ) - (⌊(n : ℝ) * (t : ℝ)⌋₊ : ℝ)) • x ⌊(n : ℝ) * (t : ℝ)⌋₊
   continuous_toFun :=
     (continuousOn_brokenLineAux_Icc x n).comp_continuous (by fun_prop) fun t ↦
-      ⟨mul_nonneg (Nat.cast_nonneg n) t.2.1, mul_le_of_le_one_right (Nat.cast_nonneg n) t.2.2⟩
+      ⟨mul_nonneg (Nat.cast_nonneg n) t.property.1, mul_le_of_le_one_right
+          (Nat.cast_nonneg n) t.property.2⟩
 
 /-- Definitional expansion of `ProbabilityTheory.brokenLine` as a function on `unitInterval`. -/
 theorem brokenLine_def (n : ℕ) (x : ℕ → E) :
@@ -218,7 +219,7 @@ theorem dist_brokenLine_le_max_on_subinterval {n k : ℕ} (hk : k < n) (x : ℕ 
 theorem brokenLine_add (n : ℕ) (x y : ℕ → E) :
     brokenLine n (x + y) = brokenLine n x + brokenLine n y := by
   ext t
-  simp only [brokenLine_apply, Pi.add_apply, ContinuousMap.add_apply, Finset.sum_add_distrib,
+  simp only [brokenLine_apply, Pi.add_apply, add_apply, Finset.sum_add_distrib,
     smul_add]
   abel
 
@@ -226,7 +227,7 @@ theorem brokenLine_add (n : ℕ) (x y : ℕ → E) :
 theorem brokenLine_smul (n : ℕ) (c : ℝ) (x : ℕ → E) :
     brokenLine n (c • x) = c • brokenLine n x := by
   ext t
-  simp only [brokenLine_apply, Pi.smul_apply, ContinuousMap.smul_apply, ← Finset.smul_sum, smul_add,
+  simp only [brokenLine_apply, Pi.smul_apply, smul_apply, ← Finset.smul_sum, smul_add,
     smul_comm ((n : ℝ) * (t : ℝ) - (⌊(n : ℝ) * (t : ℝ)⌋₊ : ℝ)) c]
 
 /-- Negation equivariance of `brokenLine n`. -/
@@ -249,7 +250,7 @@ theorem norm_brokenLine_sub_sum_range_le (n : ℕ) (x : ℕ → E) (t : unitInte
     ‖brokenLine n x t - ∑ j ∈ Finset.range ⌊(n : ℝ) * (t : ℝ)⌋₊, x j‖ ≤
       ‖x ⌊(n : ℝ) * (t : ℝ)⌋₊‖ := by
   have hθ₀ : 0 ≤ (n : ℝ) * (t : ℝ) - (⌊(n : ℝ) * (t : ℝ)⌋₊ : ℝ) :=
-    sub_nonneg.mpr (Nat.floor_le (mul_nonneg (Nat.cast_nonneg n) t.2.1))
+    sub_nonneg.mpr (Nat.floor_le (mul_nonneg (Nat.cast_nonneg n) t.property.1))
   have hθ₁ : (n : ℝ) * (t : ℝ) - (⌊(n : ℝ) * (t : ℝ)⌋₊ : ℝ) ≤ 1 := by
     linarith [Nat.lt_floor_add_one ((n : ℝ) * (t : ℝ))]
   rw [brokenLine_sub_sum_range, norm_smul, Real.norm_eq_abs, abs_of_nonneg hθ₀]
@@ -263,7 +264,7 @@ theorem brokenLine_sub_sum_range_of_lt_one {n : ℕ} (hn : 1 ≤ n) (x : ℕ →
       ‖brokenLine n x t - ∑ j ∈ Finset.range ⌊(n : ℝ) * (t : ℝ)⌋₊, x j‖ ≤
         ‖x ⌊(n : ℝ) * (t : ℝ)⌋₊‖ := by
   have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr hn
-  exact ⟨(Nat.floor_lt (mul_nonneg hn_pos.le t.2.1)).mpr
+  exact ⟨(Nat.floor_lt (mul_nonneg hn_pos.le t.property.1)).mpr
       (by simpa using mul_lt_mul_of_pos_left ht hn_pos),
     norm_brokenLine_sub_sum_range_le n x t⟩
 
@@ -291,7 +292,7 @@ private lemma exists_Ico_dist_brokenLine_sum_range_le {m n j : ℕ} (hm : 1 ≤ 
   have hm_pos : (0 : ℝ) < m := Nat.cast_pos.mpr hm
   have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr (hm.trans hmn)
   have ha_le_n : a ≤ n := floor_mul_div_le_aux hm hj
-  rcases eq_or_lt_of_le s.2.2 with hs_eq | hs_lt
+  rcases eq_or_lt_of_le s.property.2 with hs_eq | hs_lt
   · have hjm : j + 1 = m := by
       have hge : m ≤ j + 1 := by exact_mod_cast (by linarith [(le_div_iff₀ hm_pos).mp (hs_eq ▸ hs₂)]
         : (m : ℝ) ≤ (j : ℝ) + 1)
@@ -303,7 +304,7 @@ private lemma exists_Ico_dist_brokenLine_sum_range_le {m n j : ℕ} (hm : 1 ≤ 
     rw [show s = 1 from Subtype.ext hs_eq, brokenLine_apply_one, dist_eq_norm,
       ← Finset.sum_Ico_eq_sub _ ha_le_n]
   · let q : ℕ := ⌊(n : ℝ) * (s : ℝ)⌋₊
-    have hns_nonneg : 0 ≤ (n : ℝ) * (s : ℝ) := mul_nonneg hn_pos.le s.2.1
+    have hns_nonneg : 0 ≤ (n : ℝ) * (s : ℝ) := mul_nonneg hn_pos.le s.property.1
     have hq_lt_n : q < n :=
       (Nat.floor_lt hns_nonneg).mpr (by simpa using mul_lt_mul_of_pos_left hs_lt hn_pos)
     have ha_le_q : a ≤ q := Nat.floor_mono <| by
@@ -469,7 +470,7 @@ theorem measurable_donskerWalk_of_le {n : ℕ} {X : ℕ → Ω → E} (hX : ∀ 
   rw [ContinuousMap.measurable_iff_eval_of_dense dense_univ]
   intro t _
   have hfl : ⌊(n : ℝ) * (t : ℝ)⌋₊ ≤ n :=
-    Nat.floor_le_of_le (mul_le_of_le_one_right (Nat.cast_nonneg n) t.2.2)
+    Nat.floor_le_of_le (mul_le_of_le_one_right (Nat.cast_nonneg n) t.property.2)
   simp only [donskerWalk_apply, brokenLine_apply]
   exact ((Finset.measurable_sum _ fun j hj ↦ hX j ((Finset.mem_range.mp hj).le.trans hfl)).add
     ((hX _ hfl).const_smul _)).const_smul _
@@ -486,7 +487,7 @@ theorem aemeasurable_donskerWalk_of_le {μ : Measure Ω} {n : ℕ} {X : ℕ → 
   rw [ContinuousMap.aemeasurable_iff_eval_of_dense dense_univ]
   intro t _
   have hfl : ⌊(n : ℝ) * (t : ℝ)⌋₊ ≤ n :=
-    Nat.floor_le_of_le (mul_le_of_le_one_right (Nat.cast_nonneg n) t.2.2)
+    Nat.floor_le_of_le (mul_le_of_le_one_right (Nat.cast_nonneg n) t.property.2)
   simp only [donskerWalk_apply, brokenLine_apply]
   exact ((Finset.aemeasurable_fun_sum _ fun j hj ↦
     hX j ((Finset.mem_range.mp hj).le.trans hfl)).add ((hX _ hfl).const_smul _)).const_smul _
@@ -520,7 +521,8 @@ private lemma integral_brokenLine_eq_sum_subinterval {n : ℕ} (hn : 1 ≤ n) (x
       ⟨mul_nonneg (Nat.cast_nonneg n) hu.1, mul_le_of_le_one_right (Nat.cast_nonneg n) hu.2⟩
   have h1 : (∫ t : unitInterval, brokenLine n x t) = ∫ u in (0 : ℝ)..1, Ψ u := by
     change (∫ t : unitInterval, Ψ (t : ℝ)) = _
-    rw [unitInterval.measurePreserving_coe.integral_comp unitInterval.measurableEmbedding_coe Ψ,
+    rw [unitInterval.measurePreserving_subtypeVal.integral_comp
+        unitInterval.measurableEmbedding_subtypeVal Ψ,
       MeasureTheory.integral_Icc_eq_integral_Ioc, intervalIntegral.integral_of_le zero_le_one]
   have hpart : (∫ u in (0 : ℝ)..1, Ψ u) =
       ∑ k ∈ Finset.range n, ∫ u in ((k : ℝ) / n)..(((k + 1 : ℕ) : ℝ) / n), Ψ u := by
@@ -641,7 +643,8 @@ theorem wienerCovMatrix_zero (J : Finset unitInterval) : wienerCovMatrix 0 J = 0
 
 /-- Restricting `wienerCovMatrix v I` to `J ⊆ I` recovers `wienerCovMatrix v J`. -/
 theorem wienerCovMatrix_submatrix {I J : Finset unitInterval} (v : ℝ≥0) (hJI : J ⊆ I) :
-    (wienerCovMatrix v I).submatrix (fun i : J ↦ ⟨i.1, hJI i.2⟩) (fun i : J ↦ ⟨i.1, hJI i.2⟩) =
+    (wienerCovMatrix v I).submatrix (fun i : J ↦ ⟨i.val, hJI i.property⟩)
+        (fun i : J ↦ ⟨i.val, hJI i.property⟩) =
       wienerCovMatrix v J := by rfl
 
 /-- `wienerCovMatrix v J` is positive semidefinite for every `v : ℝ≥0` and
@@ -649,8 +652,9 @@ theorem wienerCovMatrix_submatrix {I J : Finset unitInterval} (v : ℝ≥0) (hJI
 theorem posSemidef_wienerCovMatrix (v : ℝ≥0) (J : Finset unitInterval) :
     (wienerCovMatrix v J).PosSemidef := by
   have heq : wienerCovMatrix v J =
-      (v : ℝ) • Matrix.of fun s t : J ↦ volume.real (Icc (0 : ℝ) s.1.1 ∩ Icc (0 : ℝ) t.1.1) := by
-    ext s t; simp [wienerCovMatrix, Icc_inter_Icc, s.1.2.1, t.1.2.1]
+      (v : ℝ) • Matrix.of fun s t : J ↦ volume.real (Icc (0 : ℝ) s.val.val ∩ Icc
+          (0 : ℝ) t.val.val) := by
+    ext s t; simp [wienerCovMatrix, Icc_inter_Icc, s.val.property.1, t.val.property.1]
   rw [heq]
   exact (posSemidef_matrix_measure_inter (fun _ ↦ measurableSet_Icc)
     (fun _ ↦ isCompact_Icc.measure_ne_top)).smul v.coe_nonneg
@@ -779,23 +783,23 @@ theorem variance_eval_wienerFDD (v : ℝ≥0) (J : Finset unitInterval) (s : J) 
 `gaussianReal 0 (v * unitInterval.toNNReal s.1)`. -/
 theorem measurePreserving_eval_wienerFDD (v : ℝ≥0) (J : Finset unitInterval) (s : J) :
     MeasurePreserving (fun x ↦ x s) (wienerFDD v J)
-      (gaussianReal 0 (v * unitInterval.toNNReal s.1)) where
+      (gaussianReal 0 (v * unitInterval.toNNReal s.val)) where
   measurable := by fun_prop
   map_eq := by
     rw [(IsGaussian.hasGaussianLaw_id.eval s).map_eq_gaussianReal, integral_eval_wienerFDD,
       variance_eval_wienerFDD]
-    congr 1; ext; simp [Real.toNNReal_of_nonneg (mul_nonneg v.coe_nonneg s.1.2.1)]
+    congr 1; ext; simp [Real.toNNReal_of_nonneg (mul_nonneg v.coe_nonneg s.val.property.1)]
 
 /-- Marginal law of `x ↦ x s` under `wienerFDD v J`. -/
 theorem map_eval_wienerFDD (v : ℝ≥0) (J : Finset unitInterval) (s : J) :
-    (wienerFDD v J).map (fun x ↦ x s) = gaussianReal 0 (v * unitInterval.toNNReal s.1) :=
+    (wienerFDD v J).map (fun x ↦ x s) = gaussianReal 0 (v * unitInterval.toNNReal s.val) :=
   (measurePreserving_eval_wienerFDD v J s).map_eq
 
 /-- Increment evaluation `x ↦ x s - x t` is measure-preserving onto
 `gaussianReal 0 (v * nndist s.1 t.1)`. -/
 theorem measurePreserving_sub_eval_wienerFDD (v : ℝ≥0) (J : Finset unitInterval) (s t : J) :
     MeasurePreserving (fun x ↦ x s - x t) (wienerFDD v J)
-      (gaussianReal 0 (v * nndist s.1 t.1)) where
+      (gaussianReal 0 (v * nnDist s.val t.val)) where
   measurable := by fun_prop
   map_eq := by
     rw [HasGaussianLaw.map_eq_gaussianReal, variance_fun_sub, variance_eval_wienerFDD,
@@ -803,8 +807,8 @@ theorem measurePreserving_sub_eval_wienerFDD (v : ℝ≥0) (J : Finset unitInter
     · congr 1
       · simp
       ext
-      have hdist : ((v * nndist s.1 t.1 : ℝ≥0) : ℝ) = (v : ℝ) * |(s : ℝ) - (t : ℝ)| := by
-        rw [NNReal.coe_mul, coe_nndist, Subtype.dist_eq, Real.dist_eq]
+      have hdist : ((v * nnDist s.val t.val : ℝ≥0) : ℝ) = (v : ℝ) * |(s : ℝ) - (t : ℝ)| := by
+        rw [NNReal.coe_mul, coe_nnDist, Subtype.dist_eq, Real.dist_eq]
       have hvar : (v : ℝ) * (s : ℝ) - 2 * ((v : ℝ) * min (s : ℝ) (t : ℝ)) + (v : ℝ) * (t : ℝ) =
           (v : ℝ) * |(s : ℝ) - (t : ℝ)| := by
         rcases le_total (s : ℝ) (t : ℝ) with hst | hts
@@ -820,7 +824,7 @@ theorem measurePreserving_sub_eval_wienerFDD (v : ℝ≥0) (J : Finset unitInter
 
 /-- Marginal law of the increment `x ↦ x s - x t` under `wienerFDD v J`. -/
 theorem map_sub_eval_wienerFDD (v : ℝ≥0) (J : Finset unitInterval) (s t : J) :
-    (wienerFDD v J).map (fun x ↦ x s - x t) = gaussianReal 0 (v * nndist s.1 t.1) :=
+    (wienerFDD v J).map (fun x ↦ x s - x t) = gaussianReal 0 (v * nnDist s.val t.val) :=
   (measurePreserving_sub_eval_wienerFDD v J s t).map_eq
 
 /-- `wienerFDD v` is a projective family of measures indexed by `Finset unitInterval`. -/
@@ -853,18 +857,20 @@ pullback `s ↦ unitInterval.toNNReal s.1`. -/
 theorem wienerFDD_one_eq_map_projectiveFamily (J : Finset unitInterval) :
     wienerFDD 1 J =
       (BrownianReal.projectiveFamily (J.image unitInterval.toNNReal)).map
-        (fun y (s : J) ↦ y ⟨unitInterval.toNNReal s.1, Finset.mem_image_of_mem _ s.2⟩) := by
+        (fun y (s : J) ↦ y ⟨unitInterval.toNNReal s.val, Finset.mem_image_of_mem _ s.property⟩) :=
+            by
   let I : Finset ℝ≥0 := J.image unitInterval.toNNReal
   let r : EuclideanSpace ℝ I →L[ℝ] EuclideanSpace ℝ J :=
     { toLinearMap :=
       { toFun := fun y ↦ toLp 2 fun s : J ↦
-          y.ofLp ⟨unitInterval.toNNReal s.1, Finset.mem_image_of_mem _ s.2⟩
+          y.ofLp ⟨unitInterval.toNNReal s.val, Finset.mem_image_of_mem _ s.property⟩
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl }
       cont := (PiLp.continuous_toLp 2 _).comp
         (continuous_pi fun _ ↦ (PiLp.continuous_apply 2 _ _).comp continuous_id) }
   have hr_apply (y : EuclideanSpace ℝ I) (u : J) :
-      (r y).ofLp u = y.ofLp ⟨unitInterval.toNNReal u.1, Finset.mem_image_of_mem _ u.2⟩ := rfl
+      (r y).ofLp u =
+          y.ofLp ⟨unitInterval.toNNReal u.val, Finset.mem_image_of_mem _ u.property⟩ := rfl
   have hcov_map : (multivariateGaussian 0 (BrownianReal.covMatrix I)).map r =
       multivariateGaussian 0 (wienerCovMatrix 1 J) := by
     apply IsGaussian.ext
@@ -878,7 +884,7 @@ theorem wienerFDD_one_eq_map_projectiveFamily (J : Finset unitInterval) :
       · have hproj (u : J) :
             (fun z : EuclideanSpace ℝ J ↦ inner ℝ ((EuclideanSpace.basisFun J ℝ).toBasis u) z) ∘ r =
               fun y : EuclideanSpace ℝ I ↦
-                y ⟨unitInterval.toNNReal u.1, Finset.mem_image_of_mem _ u.2⟩ := by
+                y ⟨unitInterval.toNNReal u.val, Finset.mem_image_of_mem _ u.property⟩ := by
           ext y; simp [PiLp.inner_apply, hr_apply]
         simp_rw [hproj, covariance_eval_multivariateGaussian (BrownianReal.posSemidef_covMatrix I),
           covarianceBilin_multivariateGaussian (posSemidef_wienerCovMatrix 1 J)]
@@ -896,7 +902,7 @@ theorem wienerFDD_one_eq_map_projectiveFamily (J : Finset unitInterval) :
 `wienerFDD 1 J`. -/
 theorem measurePreserving_projectiveFamily_wienerFDD_one (J : Finset unitInterval) :
     MeasurePreserving
-      (fun y (s : J) ↦ y ⟨unitInterval.toNNReal s.1, Finset.mem_image_of_mem _ s.2⟩)
+      (fun y (s : J) ↦ y ⟨unitInterval.toNNReal s.val, Finset.mem_image_of_mem _ s.property⟩)
       (BrownianReal.projectiveFamily (J.image unitInterval.toNNReal))
       (wienerFDD 1 J) where
   measurable := Measurable.of_eval fun _ ↦ measurable_pi_apply _

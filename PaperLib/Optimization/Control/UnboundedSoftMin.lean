@@ -16,6 +16,11 @@ import Mathlib.Topology.Order.IntermediateValue
 Core/tail tube decompositions, tail growth and exponential domination criteria, unique-active-index
 radial gap bounds, and uniform extended control barrier function (eCBF) certification thresholds
 for soft-min barrier functions on general (possibly unbounded) safe sets.
+
+## References
+
+* Anil Alan, Bart De Schutter, *Uniform Feasibility For Smoothed Backup Control Barrier
+  Functions*, arXiv:2511.13499 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

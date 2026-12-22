@@ -59,6 +59,11 @@ for compact objective images with finitely many extreme supported nondominated p
   `Multiobjective.lowerLeftArc`, `Multiobjective.isCompact_lowerLeftArc`,
   `Multiobjective.negOne_zero_mem_extremeSupportedNondominatedSet_lowerLeftArc`,
   `Multiobjective.not_exists_pos_weights_isMinOn_lowerLeftArc`.
+
+## References
+
+* Fabian Chlumsky-Harttmann, Marie Schmidt, Anita Schöbel, *Approaches for Biobjective Integer
+  Linear Robust Optimization*, arXiv:2311.01883 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -164,12 +169,12 @@ private lemma mem_convexHull_iff_exists_fin_pos {E : Type*} [AddCommGroup E] [Mo
     let e : Fin t.card ≃ t := (Finset.equivFin t).symm
     have hw_zero : ∀ i ∉ t, w i = 0 := fun i hi ↦
       le_antisymm (not_lt.mp (by simpa [t] using hi)) (hw₀ i)
-    refine ⟨t.card, ht_ne.card_pos, fun k ↦ w (e k).1, fun k ↦ z (e k).1,
-      fun k ↦ (Finset.mem_filter.mp (e k).2).2, ?_, fun k ↦ hz (e k).1, ?_⟩
-    · rw [Fintype.sum_equiv e (fun k ↦ w (e k).1) (fun i : t ↦ w i.1) fun _ ↦ rfl,
+    refine ⟨t.card, ht_ne.card_pos, fun k ↦ w (e k).val, fun k ↦ z (e k).val,
+      fun k ↦ (Finset.mem_filter.mp (e k).property).2, ?_, fun k ↦ hz (e k).val, ?_⟩
+    · rw [Fintype.sum_equiv e (fun k ↦ w (e k).val) (fun i : t ↦ w i.val) fun _ ↦ rfl,
         Finset.sum_coe_sort t w,
         Finset.sum_subset (Finset.subset_univ t) (fun i _ hi ↦ hw_zero i hi), hw₁]
-    · rw [Fintype.sum_equiv e (fun k ↦ w (e k).1 • z (e k).1) (fun i : t ↦ w i.1 • z i.1)
+    · rw [Fintype.sum_equiv e (fun k ↦ w (e k).val • z (e k).val) (fun i : t ↦ w i.val • z i.val)
           fun _ ↦ rfl,
         Finset.sum_coe_sort t (fun i ↦ w i • z i),
         Finset.sum_subset (Finset.subset_univ t) (fun i _ hi ↦ by rw [hw_zero i hi, zero_smul]), hu]
@@ -745,12 +750,12 @@ theorem lexMinSet_antitone {p : ℕ} (K : Set (Fin p → ℝ)) : Antitone (lexMi
 /-- The recursive lexicographic minimum vector of `K : Set (Fin p → ℝ)`, defined coordinatewise
 by the infimum of coordinate `k` on slice `lexMinSet K k.1`. -/
 noncomputable def lexMinPoint {p : ℕ} (K : Set (Fin p → ℝ)) : Fin p → ℝ :=
-  fun k ↦ sInf ((fun z : Fin p → ℝ ↦ z k) '' lexMinSet K k.1)
+  fun k ↦ sInf ((fun z : Fin p → ℝ ↦ z k) '' lexMinSet K k.val)
 
 /-- Evaluation of `Multiobjective.lexMinPoint`. -/
 @[simp, grind =]
 theorem lexMinPoint_apply {p : ℕ} (K : Set (Fin p → ℝ)) (k : Fin p) :
-    lexMinPoint K k = sInf ((fun z : Fin p → ℝ ↦ z k) '' lexMinSet K k.1) := rfl
+    lexMinPoint K k = sInf ((fun z : Fin p → ℝ ↦ z k) '' lexMinSet K k.val) := rfl
 
 /-- Every lexicographic slice `lexMinSet K j` of a nonempty compact set `K ⊆ Fin p → ℝ` is
 nonempty and compact. -/
@@ -773,9 +778,9 @@ theorem lexMinSet_nonempty_isCompact {p : ℕ} {K : Set (Fin p → ℝ)} (hK_ne 
     · simpa [lexMinSet, hj] using ih
 
 private lemma eq_lexMinPoint_of_mem_lexMinSet {p : ℕ} {K : Set (Fin p → ℝ)} {j : ℕ} {y : Fin p → ℝ}
-    (hy : y ∈ lexMinSet K j) {k : Fin p} (hk : k.1 < j) : y k = lexMinPoint K k := by
-  have hmem : y ∈ lexMinSet K (k.1 + 1) := lexMinSet_antitone K hk hy
-  rw [lexMinSet_succ_of_lt K k.2] at hmem
+    (hy : y ∈ lexMinSet K j) {k : Fin p} (hk : k.val < j) : y k = lexMinPoint K k := by
+  have hmem : y ∈ lexMinSet K (k.val + 1) := lexMinSet_antitone K hk hy
+  rw [lexMinSet_succ_of_lt K k.isLt] at hmem
   simpa [lexMinPoint_apply] using hmem.2
 
 /-- For any nonempty compact `K : Set (Fin p → ℝ)`, the terminal lexicographic slice
@@ -784,7 +789,7 @@ theorem lexMinSet_top_eq_singleton {p : ℕ} {K : Set (Fin p → ℝ)} (hK_ne : 
     (hK_comp : IsCompact K) : lexMinSet K p = {lexMinPoint K} := by
   obtain ⟨⟨y₀, hy₀⟩, -⟩ := lexMinSet_nonempty_isCompact hK_ne hK_comp p
   have hy_eq : ∀ y ∈ lexMinSet K p, y = lexMinPoint K := fun y hy ↦
-    funext fun k ↦ eq_lexMinPoint_of_mem_lexMinSet hy k.2
+    funext fun k ↦ eq_lexMinPoint_of_mem_lexMinSet hy k.isLt
   have hy₀_eq : y₀ = lexMinPoint K := hy_eq y₀ hy₀
   ext y
   refine ⟨fun hy ↦ hy_eq y hy, fun hy ↦ ?_⟩
@@ -799,7 +804,7 @@ theorem lexMinPoint_mem {p : ℕ} {K : Set (Fin p → ℝ)} (hK_ne : K.Nonempty)
   exact lexMinSet_antitone K (Nat.zero_le p) hp
 
 private lemma mem_lexMinSet_of_eq_lt {p : ℕ} {K : Set (Fin p → ℝ)} {z : Fin p → ℝ} (hz : z ∈ K)
-    (j : ℕ) (heq : ∀ k : Fin p, k.1 < j → z k = lexMinPoint K k) : z ∈ lexMinSet K j := by
+    (j : ℕ) (heq : ∀ k : Fin p, k.val < j → z k = lexMinPoint K k) : z ∈ lexMinSet K j := by
   induction j with
   | zero => exact hz
   | succ j ih =>
@@ -819,11 +824,11 @@ theorem not_exists_le_convexHull_lexMinPoint {p : ℕ} {K : Set (Fin p → ℝ)}
   have hdiff : ∀ r : Fin m, ∃ k : ℕ, ∃ hk : k < p, z r ⟨k, hk⟩ ≠ lexMinPoint K ⟨k, hk⟩ :=
     fun r ↦ by
       by_contra hall; push Not at hall
-      exact (hz r).2 (funext fun k ↦ hall k.1 k.2)
+      exact (hz r).2 (funext fun k ↦ hall k.val k.isLt)
   let j : Fin m → ℕ := fun r ↦ Nat.find (hdiff r)
   have hj_lt_p : ∀ r, j r < p := fun r ↦ (Nat.find_spec (hdiff r)).1
-  have hj_eq : ∀ r (k : Fin p), k.1 < j r → z r k = lexMinPoint K k := fun r k hk ↦ by
-    by_contra hne; exact Nat.find_min (hdiff r) hk ⟨k.2, hne⟩
+  have hj_eq : ∀ r (k : Fin p), k.val < j r → z r k = lexMinPoint K k := fun r k hk ↦ by
+    by_contra hne; exact Nat.find_min (hdiff r) hk ⟨k.isLt, hne⟩
   have hj_gt : ∀ r, lexMinPoint K ⟨j r, hj_lt_p r⟩ < z r ⟨j r, hj_lt_p r⟩ := fun r ↦ by
     have hz_mem : z r ∈ lexMinSet K (j r) := mem_lexMinSet_of_eq_lt (hz r).1 (j r) (hj_eq r)
     have hL_comp : IsCompact (lexMinSet K (j r)) :=

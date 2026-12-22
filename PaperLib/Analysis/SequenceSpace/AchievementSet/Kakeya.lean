@@ -56,6 +56,11 @@ intervals, finite unions of bounded closed intervals, and Cantor achievement set
 - `PaperLib.Real.isFiniteUnionClosedIntervals_or_homeomorph_cantorSet_of_satisfiesKakeyaCondition`
 - `PaperLib.Real.achievementSet_half_pow`
 - `PaperLib.Real.achievementSet_two_mul_third_pow`
+
+## References
+
+* Dmytro Karvatskyi, *Topological, metric and fractal properties of one family of self-similar
+  sets*, arXiv:2603.07575 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -150,10 +155,10 @@ theorem IsFiniteUnionClosedIntervals.finite_connectedComponents {S : Set ℝ}
     (hS : IsFiniteUnionClosedIntervals S) :
     Finite (ConnectedComponents ↥S) := by
   obtain ⟨F, hF, hSU⟩ := hS
-  have hmem_left (p : ↥F) : p.1.1 ∈ S := by
+  have hmem_left (p : ↥F) : p.val.1 ∈ S := by
     rw [hSU]
-    exact mem_biUnion p.2 ⟨le_rfl, hF p.1 p.2⟩
-  let φ : ↥F → ConnectedComponents ↥S := fun p ↦ ConnectedComponents.mk ⟨p.1.1, hmem_left p⟩
+    exact mem_biUnion p.property ⟨le_rfl, hF p.val p.property⟩
+  let φ : ↥F → ConnectedComponents ↥S := fun p ↦ ConnectedComponents.mk ⟨p.val.1, hmem_left p⟩
   have hsurj : Surjective φ := by
     intro c
     obtain ⟨⟨x, hxS⟩, rfl⟩ := ConnectedComponents.surjective_coe c
@@ -168,8 +173,8 @@ theorem IsFiniteUnionClosedIntervals.finite_connectedComponents {S : Set ℝ}
       intro z hz
       rw [hSU]
       exact mem_biUnion hpF hz
-    let g : ↥(Set.Icc p.1 p.2) → ↥S := fun z ↦ ⟨z.1, hsub z.2⟩
-    have hg_cont : Continuous g := continuous_subtype_val.subtype_mk _
+    let g : ↥(Set.Icc p.1 p.2) → ↥S := fun z ↦ ⟨z.val, hsub z.property⟩
+    have hg_cont : Continuous g := continuous_subtypeVal.subtype_mk _
     have : PreconnectedSpace ↥(Set.Icc p.1 p.2) := Subtype.preconnectedSpace isPreconnected_Icc
     have hpre : IsPreconnected (Set.range g) := isPreconnected_range hg_cont
     exact hpre.subset_connectedComponent ⟨⟨p.1, le_rfl, hF p hpF⟩, rfl⟩ ⟨⟨x, hxp⟩, rfl⟩
@@ -375,7 +380,7 @@ theorem isFiniteUnionClosedIntervals_achievementSet_iff {u : ℕ → ℝ}
       simpa only [mem_iUnion, exists_prop] using hm
     let pickP : Fin (M + 1) → ↥F := fun k ↦
       ⟨(hmem_F k).choose, (hmem_F k).choose_spec.1⟩
-    have hpick_mem (k : Fin (M + 1)) : u (idx k) ∈ Set.Icc (pickP k).1.1 (pickP k).1.2 :=
+    have hpick_mem (k : Fin (M + 1)) : u (idx k) ∈ Set.Icc (pickP k).val.1 (pickP k).val.2 :=
       (hmem_F k).choose_spec.2
     have hsep {k₁ k₂ : Fin (M + 1)} (hlt : k₁ < k₂) : pickP k₁ ≠ pickP k₂ := by
       intro heq
@@ -394,11 +399,11 @@ theorem isFiniteUnionClosedIntervals_achievementSet_iff {u : ℕ → ℝ}
       rw [← heq] at hm2
       have hg_p :
           (seriesTail u (idx k₁) + u (idx k₁)) / 2 ∈
-            Set.Icc (pickP k₁).1.1 (pickP k₁).1.2 :=
+            Set.Icc (pickP k₁).val.1 (pickP k₁).val.2 :=
         ⟨by linarith [hm2.1], by linarith [hm1.2]⟩
       have hg_ach : (seriesTail u (idx k₁) + u (idx k₁)) / 2 ∈ achievementSet u := by
         rw [hSU]
-        exact mem_biUnion (pickP k₁).2 hg_p
+        exact mem_biUnion (pickP k₁).property hg_p
       exact Set.disjoint_left.mp
         (disjoint_achievementSet_Ioo (fun m ↦ (hu_pos m).le) hu_anti hu_sum (idx k₁))
         hg_ach hg_oo
@@ -479,12 +484,12 @@ theorem totallyDisconnectedSpace_of_interior_eq_empty {S : Set ℝ} (hS : interi
     by_contra hxy
     have hval_ne : (x : ℝ) ≠ (y : ℝ) := fun h ↦ hxy (Subtype.ext h)
     have himg_pre : IsPreconnected ((Subtype.val : ↥S → ℝ) '' T) :=
-      hT.image Subtype.val continuous_subtype_val.continuousOn
+      hT.image Subtype.val continuous_subtypeVal.continuousOn
     have hord : Set.OrdConnected ((Subtype.val : ↥S → ℝ) '' T) :=
       isPreconnected_iff_ordConnected.mp himg_pre
     have hsub : (Subtype.val : ↥S → ℝ) '' T ⊆ S := by
       rintro _ ⟨z, _, rfl⟩
-      exact z.2
+      exact z.property
     rcases lt_or_gt_of_ne hval_ne with hlt | hgt
     · have hoo : Set.Ioo (x : ℝ) (y : ℝ) ⊆ S :=
         Set.Ioo_subset_Icc_self.trans

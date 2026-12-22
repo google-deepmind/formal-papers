@@ -51,6 +51,8 @@ All results use standard Lean axioms.
   53–77.
 * F. Gmeineder and B. Raiță, *Embeddings for $\mathbb{A}$-weakly differentiable functions on
   domains*, J. Funct. Anal. 277 (2019), no. 12, 108278.
+* Pascal Steinke, *Inequalities for $\mathrm{BV}^{\mathbb{A}} $-Functions*, arXiv:2112.06019
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -282,8 +284,8 @@ private theorem integrableOn_smithAdjKernelCutoff_apply (μ : Measure E)
       (∀ x ∈ closure (U : Set E), ∀ z ∈ closure (U : Set E),
         ‖smithAdjKernelCutoff δ A η coeff x z‖ ≤ M) ∧
       (∀ (u : E →₁[μ.restrict (U : Set E)] V) (x : closure (U : Set E)),
-        IntegrableOn (fun z ↦ smithAdjKernelCutoff δ A η coeff x.1 z (u z)) (U : Set E) μ ∧
-        ‖∫ z in (U : Set E), smithAdjKernelCutoff δ A η coeff x.1 z (u z) ∂μ‖ ≤ M * ‖u‖) := by
+        IntegrableOn (fun z ↦ smithAdjKernelCutoff δ A η coeff x.val z (u z)) (U : Set E) μ ∧
+        ‖∫ z in (U : Set E), smithAdjKernelCutoff δ A η coeff x.val z (u z) ∂μ‖ ≤ M * ‖u‖) := by
   let G := smithAdjKernelCutoff δ A η coeff
   have hG_cont : Continuous (fun p : E × E ↦ G p.1 p.2) :=
     (smithAdjKernelCutoff_contDiff hδ A hη hηc coeff).continuous
@@ -294,15 +296,15 @@ private theorem integrableOn_smithAdjKernelCutoff_apply (μ : Measure E)
   have hG_bd : ∀ x ∈ closure (U : Set E), ∀ z ∈ closure (U : Set E), ‖G x z‖ ≤ M :=
     fun x hx z hz ↦ (hM₀ (x, z) ⟨hx, hz⟩).trans (le_max_left M₀ 0)
   refine ⟨M, hM, hG_bd, fun u x ↦ ?_⟩
-  have haesm : AEStronglyMeasurable (fun z ↦ G x.1 z (u z)) (μ.restrict (U : Set E)) :=
+  have haesm : AEStronglyMeasurable (fun z ↦ G x.val z (u z)) (μ.restrict (U : Set E)) :=
     (ContinuousLinearMap.apply ℝ V).flip.isBoundedBilinearMap.continuous.comp_aestronglyMeasurable₂
       (hG_cont.comp (continuous_const.prodMk continuous_id)).aestronglyMeasurable
       (L1.integrable_coeFn u).aestronglyMeasurable
-  have hbd_ae : ∀ᵐ z ∂(μ.restrict (U : Set E)), ‖G x.1 z (u z)‖ ≤ M * ‖u z‖ :=
+  have hbd_ae : ∀ᵐ z ∂(μ.restrict (U : Set E)), ‖G x.val z (u z)‖ ≤ M * ‖u z‖ :=
     (ae_restrict_mem U.isOpen.measurableSet).mono fun z hzU ↦
       (ContinuousLinearMap.le_opNorm _ _).trans
-        (mul_le_mul_of_nonneg_right (hG_bd x.1 x.2 z (subset_closure hzU)) (norm_nonneg _))
-  have hint : IntegrableOn (fun z ↦ G x.1 z (u z)) (U : Set E) μ :=
+        (mul_le_mul_of_nonneg_right (hG_bd x.val x.property z (subset_closure hzU)) (norm_nonneg _))
+  have hint : IntegrableOn (fun z ↦ G x.val z (u z)) (U : Set E) μ :=
     Integrable.mono' ((L1.integrable_coeFn u).norm.const_mul M) haesm hbd_ae
   refine ⟨hint, ?_⟩
   rw [L1.norm_eq_integral_norm u]
@@ -316,12 +318,12 @@ private theorem smithAdjKernelCutoff_equicontinuous_bound (μ : Measure E)
       (Fin l → Fin (Module.finrank ℝ E)) → (W →L[ℝ] V))
     (U : TopologicalSpace.Opens E) (hU : Bornology.IsBounded (U : Set E))
     (hint : ∀ (u : E →₁[μ.restrict (U : Set E)] V) (x : closure (U : Set E)),
-      IntegrableOn (fun z ↦ smithAdjKernelCutoff δ A η coeff x.1 z (u z)) (U : Set E) μ)
+      IntegrableOn (fun z ↦ smithAdjKernelCutoff δ A η coeff x.val z (u z)) (U : Set E) μ)
     {ε : ℝ} (hε : 0 < ε) :
     ∃ r > 0, ∀ (u : E →₁[μ.restrict (U : Set E)] V) (x₁ x₂ : closure (U : Set E)),
       dist x₁ x₂ < r →
-      ‖∫ z in (U : Set E), smithAdjKernelCutoff δ A η coeff x₁.1 z (u z) ∂μ -
-        ∫ z in (U : Set E), smithAdjKernelCutoff δ A η coeff x₂.1 z (u z) ∂μ‖ ≤ ε * ‖u‖ := by
+      ‖∫ z in (U : Set E), smithAdjKernelCutoff δ A η coeff x₁.val z (u z) ∂μ -
+        ∫ z in (U : Set E), smithAdjKernelCutoff δ A η coeff x₂.val z (u z) ∂μ‖ ≤ ε * ‖u‖ := by
   let G := smithAdjKernelCutoff δ A η coeff
   have hG_uc : UniformContinuousOn (fun p : E × E ↦ G p.1 p.2)
       (closure (U : Set E) ×ˢ closure (U : Set E)) :=
@@ -333,12 +335,13 @@ private theorem smithAdjKernelCutoff_equicontinuous_bound (μ : Measure E)
   refine (norm_integral_le_of_norm_le ((L1.integrable_coeFn u).norm.const_mul ε)
     ((ae_restrict_mem U.isOpen.measurableSet).mono fun z hzU ↦ ?_)).trans_eq
     (integral_const_mul ε _)
-  have hxz : dist (G x₁.1 z) (G x₂.1 z) < ε :=
-    hdist (x₁.1, z) ⟨x₁.2, subset_closure hzU⟩ (x₂.1, z) ⟨x₂.2, subset_closure hzU⟩
+  have hxz : dist (G x₁.val z) (G x₂.val z) < ε :=
+    hdist (x₁.val, z) ⟨x₁.property, subset_closure hzU⟩
+        (x₂.val, z) ⟨x₂.property, subset_closure hzU⟩
       (by simpa [Prod.dist_eq, Subtype.dist_eq] using hx₁₂)
   rw [← sub_apply]
   exact (ContinuousLinearMap.le_opNorm _ _).trans
-    (mul_le_mul_of_nonneg_right (dist_eq_norm (G x₁.1 z) (G x₂.1 z) ▸ hxz.le) (norm_nonneg _))
+    (mul_le_mul_of_nonneg_right (dist_eq_norm (G x₁.val z) (G x₂.val z) ▸ hxz.le) (norm_nonneg _))
 
 /-- Integral operator with kernel `smithAdjKernelCutoff`, mapping `L¹(U; V)` continuously into
 bounded continuous functions `closure U →ᵇ V`. -/
@@ -354,7 +357,7 @@ def smithAdjOpBCF (μ : Measure E) (δ : ℝ) (hδ : δ ≠ 0) (A : E →L[ℝ] 
   have hres := (Classical.choose_spec hdata).2.2
   have hcont (u : E →₁[μ.restrict (U : Set E)] V) :
       Continuous (fun x : closure (U : Set E) ↦
-        ∫ z in (U : Set E), smithAdjKernelCutoff δ A η coeff x.1 z (u z) ∂μ) := by
+        ∫ z in (U : Set E), smithAdjKernelCutoff δ A η coeff x.val z (u z) ∂μ) := by
     rw [Metric.continuous_iff]
     intro x₀ ε hε
     have hε' : 0 < ε / (2 * (‖u‖ + 1)) := by positivity
@@ -363,8 +366,8 @@ def smithAdjOpBCF (μ : Measure E) (δ : ℝ) (hδ : δ ≠ 0) (A : E →L[ℝ] 
     refine ⟨r, hr, fun x hx ↦ ?_⟩
     have hle := hbd u x x₀ hx
     rw [← dist_eq_norm] at hle
-    calc dist (∫ z in (U : Set E), smithAdjKernelCutoff δ A η coeff x.1 z (u z) ∂μ)
-          (∫ z in (U : Set E), smithAdjKernelCutoff δ A η coeff x₀.1 z (u z) ∂μ)
+    calc dist (∫ z in (U : Set E), smithAdjKernelCutoff δ A η coeff x.val z (u z) ∂μ)
+          (∫ z in (U : Set E), smithAdjKernelCutoff δ A η coeff x₀.val z (u z) ∂μ)
         ≤ ε / (2 * (‖u‖ + 1)) * ‖u‖ := hle
       _ ≤ ε / 2 := by
           rw [div_mul_eq_mul_div, div_le_div_iff₀ (by positivity) (by norm_num)]
@@ -372,24 +375,24 @@ def smithAdjOpBCF (μ : Measure E) (δ : ℝ) (hδ : δ ≠ 0) (A : E →L[ℝ] 
       _ < ε := half_lt_self hε
   let F (u : E →₁[μ.restrict (U : Set E)] V) : closure (U : Set E) →ᵇ V :=
     BoundedContinuousFunction.ofNormedAddCommGroup
-      (fun x ↦ ∫ z in (U : Set E), smithAdjKernelCutoff δ A η coeff x.1 z (u z) ∂μ)
+      (fun x ↦ ∫ z in (U : Set E), smithAdjKernelCutoff δ A η coeff x.val z (u z) ∂μ)
       (hcont u) (M * ‖u‖) fun x ↦ (hres u x).2
   ({ toFun := F
      map_add' := fun u₁ u₂ ↦ by
        ext x; simp only [F, BoundedContinuousFunction.coe_ofNormedAddCommGroup, add_apply]
-       have hcongr : (fun z ↦ smithAdjKernelCutoff δ A η coeff x.1 z ((u₁ + u₂ : _) z))
+       have hcongr : (fun z ↦ smithAdjKernelCutoff δ A η coeff x.val z ((u₁ + u₂ : _) z))
            =ᵐ[μ.restrict (U : Set E)] fun z ↦
-             smithAdjKernelCutoff δ A η coeff x.1 z (u₁ z) +
-               smithAdjKernelCutoff δ A η coeff x.1 z (u₂ z) := by
+             smithAdjKernelCutoff δ A η coeff x.val z (u₁ z) +
+               smithAdjKernelCutoff δ A η coeff x.val z (u₂ z) := by
          filter_upwards [Lp.coeFn_add u₁ u₂] with z hz
          rw [hz, Pi.add_apply, map_add]
        exact (integral_congr_ae hcongr).trans (integral_add (hres u₁ x).1 (hres u₂ x).1)
      map_smul' := fun c u ↦ by
        ext x; simp only [F, BoundedContinuousFunction.coe_ofNormedAddCommGroup, smul_apply,
          RingHom.id_apply]
-       have hcongr : (fun z ↦ smithAdjKernelCutoff δ A η coeff x.1 z ((c • u : _) z))
+       have hcongr : (fun z ↦ smithAdjKernelCutoff δ A η coeff x.val z ((c • u : _) z))
            =ᵐ[μ.restrict (U : Set E)] fun z ↦
-             c • smithAdjKernelCutoff δ A η coeff x.1 z (u z) := by
+             c • smithAdjKernelCutoff δ A η coeff x.val z (u z) := by
          filter_upwards [Lp.coeFn_smul c u] with z hz
          rw [hz, Pi.smul_apply, map_smul]
        exact (integral_congr_ae hcongr).trans (integral_smul c _) } :
@@ -405,7 +408,7 @@ theorem smithAdjOpBCF_apply (μ : Measure E) (δ : ℝ) (hδ : δ ≠ 0)
     (U : TopologicalSpace.Opens E) (hU : Bornology.IsBounded (U : Set E))
     (u : E →₁[μ.restrict (U : Set E)] V) (x : closure (U : Set E)) :
     smithAdjOpBCF μ δ hδ A η hη hηc coeff U hU u x =
-      ∫ z in (U : Set E), smithAdjKernelCutoff δ A η coeff x.1 z (u z) ∂μ := by
+      ∫ z in (U : Set E), smithAdjKernelCutoff δ A η coeff x.val z (u z) ∂μ := by
   unfold smithAdjOpBCF; rfl
 
 /-- `smithAdjOpBCF` is a compact linear operator whenever `V` is finite-dimensional. -/
@@ -422,7 +425,7 @@ theorem isCompactOperator_smithAdjOpBCF [FiniteDimensional ℝ V] (μ : Measure 
   change IsCompactOperator (T : _ →L[ℝ] _).toLinearMap
   rw [isCompactOperator_iff_isCompact_closure_image_closedBall _ one_pos]
   have hint : ∀ (u : E →₁[μ.restrict (U : Set E)] V) (x : closure (U : Set E)),
-      IntegrableOn (fun z ↦ smithAdjKernelCutoff δ A η coeff x.1 z (u z)) (U : Set E) μ :=
+      IntegrableOn (fun z ↦ smithAdjKernelCutoff δ A η coeff x.val z (u z)) (U : Set E) μ :=
     fun u x ↦ ((Classical.choose_spec (integrableOn_smithAdjKernelCutoff_apply (V := V)
       μ hδ A hη hηc coeff U hU)).2.2 u x).1
   refine BoundedContinuousFunction.arzela_ascoli (Metric.closedBall (0 : V) ‖T‖)

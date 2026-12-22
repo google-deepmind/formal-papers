@@ -39,6 +39,11 @@ proves `R`-linear independence `linearIndependent_schurLaurent` of the weakly de
 - `ExtendedSchur.exists_pieri_neg_part_witness`,
   `ExtendedSchur.exists_pieri_antitone_sharpness_witness`: concrete non-vacuity and
   `Antitone`-sharpness witnesses.
+
+## References
+
+* Darij Grinberg, *The Pelletier-Ressayre hidden symmetry for Littlewood-Richardson
+  coefficients*, arXiv:2008.06128 (2020) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -310,13 +315,13 @@ private theorem invertLaurent_schurLaurent_int (n : ℕ) (lam : Fin n → ℤ) :
     have hcoeff : (laurentVar (R := ℤ) j 1 - laurentVar i 1).coeff (Finsupp.single j 1) =
         (laurentVar (R := ℤ) j 1).coeff (Finsupp.single j 1) -
           (laurentVar (R := ℤ) i 1).coeff (Finsupp.single j 1) :=
-      Finsupp.sub_apply _ _ _
+      sub_apply _ _ _
     have hne_single : Finsupp.single i (1 : ℤ) ≠ Finsupp.single j 1 := fun h ↦ by
       have hi1 := congrArg (fun d : Fin n →₀ ℤ ↦ d i) h
       simp [hij] at hi1
     rw [hcoeff, laurentVar_def, laurentVar_def, AddMonoidAlgebra.coeff_single,
       AddMonoidAlgebra.coeff_single, Finsupp.single_apply, Finsupp.single_apply] at hc
-    simp [hne_single] at hc
+    simp [hne_single.symm] at hc
   refine mul_right_cancel₀ hvand_ne ?_
   have h0 := congrArg invertLaurent (schurLaurent_mul_vandermonde (R := ℤ) lam)
   rw [map_mul, map_prod] at h0
@@ -449,10 +454,10 @@ theorem snakeInterlaces_of_youngDiagram_iff (μD νD : YoungDiagram)
     · refine ⟨?_, Int.ofNat_le.mp (h1 ⟨i, hi⟩)⟩
       by_cases hi1 : i + 1 < n
       · exact Int.ofNat_le.mp (h2 ⟨i, hi⟩ hi1)
-      · rw [YoungDiagram.rowLen_eq_zero_of_colLen_le (hμ.trans (by omega))]
+      · rw [YoungDiagram.rowLen_eq_zero_iff.mpr (hμ.trans (by omega))]
         exact Nat.zero_le _
-    · rw [YoungDiagram.rowLen_eq_zero_of_colLen_le (hμ.trans (by omega)),
-        YoungDiagram.rowLen_eq_zero_of_colLen_le (hν.trans (by omega))]
+    · rw [YoungDiagram.rowLen_eq_zero_iff.mpr (hμ.trans (by omega)),
+        YoungDiagram.rowLen_eq_zero_iff.mpr (hν.trans (by omega))]
       exact ⟨Nat.zero_le _, Nat.zero_le _⟩
   · intro h
     exact ⟨fun i ↦ Int.ofNat_le.mpr (h i).2, fun i _ ↦ Int.ofNat_le.mpr (h i).1⟩
@@ -618,8 +623,8 @@ theorem hPlusLaurent_mul_schurLaurent {lam : Fin n → ℤ} (hlam : Antitone lam
             (YoungDiagram.rowLen_injective (funext fun i ↦ ?_))
           by_cases hi : i < n
           · exact Int.ofNat.inj (congrFun heq ⟨i, hi⟩)
-          · rw [YoungDiagram.rowLen_eq_zero_of_colLen_le (hcol1.trans (by omega)),
-              YoungDiagram.rowLen_eq_zero_of_colLen_le (hcol2.trans (by omega))]
+          · rw [YoungDiagram.rowLen_eq_zero_iff.mpr (hcol1.trans (by omega)),
+              YoungDiagram.rowLen_eq_zero_iff.mpr (hcol2.trans (by omega))]
         · intro μ hμ
           obtain ⟨hsnake, hsum⟩ := mem_pieriPlusFinset.mp hμ
           have hμ_nonneg : ∀ i : Fin n, 0 ≤ μ i := fun i ↦
@@ -749,7 +754,7 @@ private theorem coeff_antisymmetrizer_prod_schurBeta {lam₀ lam : Fin n → ℤ
     (antisymmetrizer (∏ i : Fin n, laurentVar (R := R) i (schurBeta lam i))).coeff
         (Finsupp.equivFunOnFinite.symm (schurBeta lam₀)) =
       if lam = lam₀ then 1 else 0 := by
-  rw [antisymmetrizer_apply, AddMonoidAlgebra.coeff_sum, Finset.sum_apply']
+  rw [antisymmetrizer_apply, AddMonoidAlgebra.coeff_sum, sum_apply]
   have hterm : ∀ σ : Equiv.Perm (Fin n),
       (Equiv.Perm.sign σ • renameLaurent σ
         (∏ i : Fin n, laurentVar (R := R) i (schurBeta lam i))).coeff
@@ -765,8 +770,8 @@ private theorem coeff_antisymmetrizer_prod_schurBeta {lam₀ lam : Fin n → ℤ
       simp_rw [Equiv.apply_symm_apply]
       exact prod_laurentVar (schurBeta lam ∘ σ.symm)
     rw [hren, Units.smul_def, AddMonoidAlgebra.coeff_smul, AddMonoidAlgebra.coeff_single,
-      Finsupp.smul_apply, Finsupp.single_apply]
-    simp only [Equiv.apply_eq_iff_eq]
+      smul_apply, Finsupp.single_apply]
+    simp only [Equiv.apply_eq_iff_eq, eq_comm (a := schurBeta lam₀)]
     split_ifs <;> simp
   simp_rw [hterm]
   split_ifs with heq
@@ -801,7 +806,7 @@ private theorem coeff_antisymmetrizer_prod_schurBeta {lam₀ lam : Fin n → ℤ
 the family `(schurLaurent n R lam)` indexed by weakly decreasing `lam : Fin n → ℤ` is
 `R`-linearly independent in `AddMonoidAlgebra R (Fin n →₀ ℤ)`. -/
 theorem linearIndependent_schurLaurent :
-    LinearIndependent R fun lam : {lam : Fin n → ℤ // Antitone lam} ↦ schurLaurent n R lam.1 := by
+    LinearIndependent R fun lam : {lam : Fin n → ℤ // Antitone lam} ↦ schurLaurent n R lam.val := by
   rw [linearIndependent_iff']
   intro s c hsum lam₀ hlam₀
   let V : AddMonoidAlgebra R (Fin n →₀ ℤ) :=
@@ -809,20 +814,21 @@ theorem linearIndependent_schurLaurent :
   have hmul := congrArg (fun x ↦ x * V) hsum
   rw [Finset.sum_mul, zero_mul] at hmul
   have hcoeff := congrArg (fun f : AddMonoidAlgebra R (Fin n →₀ ℤ) ↦
-    f.coeff (Finsupp.equivFunOnFinite.symm (schurBeta lam₀.1))) hmul
-  rw [AddMonoidAlgebra.coeff_zero, AddMonoidAlgebra.coeff_sum, Finset.sum_apply',
-    Finsupp.zero_apply] at hcoeff
+    f.coeff (Finsupp.equivFunOnFinite.symm (schurBeta lam₀.val))) hmul
+  rw [AddMonoidAlgebra.coeff_zero, AddMonoidAlgebra.coeff_sum, sum_apply,
+    zero_apply] at hcoeff
   have hstep : ∀ lam ∈ s,
-      ((c lam • schurLaurent n R lam.1) * V).coeff
-          (Finsupp.equivFunOnFinite.symm (schurBeta lam₀.1)) =
+      ((c lam • schurLaurent n R lam.val) * V).coeff
+          (Finsupp.equivFunOnFinite.symm (schurBeta lam₀.val)) =
         if lam = lam₀ then c lam else 0 := by
     intro lam _
     rw [smul_mul_assoc, schurLaurent_mul_vandermonde, AddMonoidAlgebra.coeff_smul,
-      Finsupp.smul_apply, coeff_antisymmetrizer_prod_schurBeta lam₀.2 lam.2, smul_eq_mul]
+      smul_apply, coeff_antisymmetrizer_prod_schurBeta lam₀.property lam.property,
+          smul_eq_mul]
     by_cases heq : lam = lam₀
-    · have h1 : lam.1 = lam₀.1 := congrArg Subtype.val heq
+    · have h1 : lam.val = lam₀.val := congrArg Subtype.val heq
       rw [ite_eq_left heq, ite_eq_left h1, mul_one]
-    · have h1 : lam.1 ≠ lam₀.1 := fun h ↦ heq (Subtype.ext h)
+    · have h1 : lam.val ≠ lam₀.val := fun h ↦ heq (Subtype.ext h)
       rw [ite_eq_right heq, ite_eq_right h1, mul_zero]
   rw [Finset.sum_congr rfl hstep, Finset.sum_ite_eq', ite_eq_left hlam₀] at hcoeff
   exact hcoeff

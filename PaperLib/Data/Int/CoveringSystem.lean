@@ -43,6 +43,11 @@ character-sum proof of the Mirsky–Newman–Davenport–Rado theorem.
   `Int.CongruenceClass.IsDisjointCoveringSystem.modulus_eq_of_append_two`: disjoint covering
   systems, unordered `Finset` characterization, exact harmonic density, character sums, and the
   Mirsky–Newman–Davenport–Rado theorem.
+
+## References
+
+* Hao Pan, Li-Lu Zhao, *Clique Numbers of Graphs and Irreducible Exact m-Covers of Z*,
+  arXiv:0804.0901 (2008) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -299,20 +304,20 @@ lemma coversAllInt_iff (S : List CongruenceClass) :
 
 /-- A sequence `S` covers all of `Fin M` if every `x : Fin M` belongs to `S[i]` for some `i`. -/
 def CoversAllFin (S : List CongruenceClass) (M : ℕ) : Prop :=
-  ∀ x : Fin M, ∃ i : Fin S.length, (S.get i).Covers (x.1 : ℤ)
+  ∀ x : Fin M, ∃ i : Fin S.length, (S.get i).Covers (x.val : ℤ)
 
 /-- Definitional equality for `Int.CongruenceClass.CoversAllFin`. -/
 lemma coversAllFin_def (S : List CongruenceClass) (M : ℕ) :
-    CoversAllFin S M = ∀ x : Fin M, ∃ i : Fin S.length, (S.get i).Covers (x.1 : ℤ) := rfl
+    CoversAllFin S M = ∀ x : Fin M, ∃ i : Fin S.length, (S.get i).Covers (x.val : ℤ) := rfl
 
 /-- Characterization of `Int.CongruenceClass.CoversAllFin` by pointwise coverage on `Fin M`. -/
 @[simp, grind =]
 lemma coversAllFin_iff (S : List CongruenceClass) (M : ℕ) :
-    CoversAllFin S M ↔ ∀ x : Fin M, ∃ i : Fin S.length, (S.get i).Covers (x.1 : ℤ) := Iff.rfl
+    CoversAllFin S M ↔ ∀ x : Fin M, ∃ i : Fin S.length, (S.get i).Covers (x.val : ℤ) := Iff.rfl
 
 /-- Any sequence covering all of `ℤ` covers all of `Fin M` for every `M : ℕ`. -/
 theorem coversAllFin_of_coversAllInt {S : List CongruenceClass} {M : ℕ}
-    (h : CoversAllInt S) : CoversAllFin S M := fun x ↦ h (x.1 : ℤ)
+    (h : CoversAllInt S) : CoversAllFin S M := fun x ↦ h (x.val : ℤ)
 
 /-- A covering system of `ℤ` is a sequence of congruence classes with positive moduli that covers
 every integer `z : ℤ`. -/
@@ -376,26 +381,26 @@ lemma coversUniquelyInt_iff (S : List CongruenceClass) :
 /-- A sequence `S` uniquely covers `Fin M` if every `x : Fin M` belongs to `S[i]` for a unique
 index `i`. -/
 def CoversUniquelyFin (S : List CongruenceClass) (M : ℕ) : Prop :=
-  ∀ x : Fin M, ∃! i : Fin S.length, (S.get i).Covers (x.1 : ℤ)
+  ∀ x : Fin M, ∃! i : Fin S.length, (S.get i).Covers (x.val : ℤ)
 
 /-- Definitional equality for `Int.CongruenceClass.CoversUniquelyFin`. -/
 lemma coversUniquelyFin_def (S : List CongruenceClass) (M : ℕ) :
-    CoversUniquelyFin S M = ∀ x : Fin M, ∃! i : Fin S.length, (S.get i).Covers (x.1 : ℤ) := rfl
+    CoversUniquelyFin S M = ∀ x : Fin M, ∃! i : Fin S.length, (S.get i).Covers (x.val : ℤ) := rfl
 
 /-- Characterization of `Int.CongruenceClass.CoversUniquelyFin` by unique coverage on `Fin M`. -/
 @[simp, grind =]
 lemma coversUniquelyFin_iff (S : List CongruenceClass) (M : ℕ) :
-    CoversUniquelyFin S M ↔ ∀ x : Fin M, ∃! i : Fin S.length, (S.get i).Covers (x.1 : ℤ) :=
+    CoversUniquelyFin S M ↔ ∀ x : Fin M, ∃! i : Fin S.length, (S.get i).Covers (x.val : ℤ) :=
   Iff.rfl
 
 private lemma coversUniquelyFin_of_coversUniquelyPosNat {S : List CongruenceClass} {M : ℕ}
     (hM : 0 < M) (hdvd : ∀ c ∈ S, c.modulus ∣ M) (h : CoversUniquelyPosNat S) :
     CoversUniquelyFin S M := fun x ↦ by
-  obtain ⟨i, hi, huniq⟩ := h (x.1 + M) (Nat.add_pos_right x.1 hM)
+  obtain ⟨i, hi, huniq⟩ := h (x.val + M) (Nat.add_pos_right x.val hM)
   have hcov (j : Fin S.length) :
-      (S.get j).Covers ((x.1 + M : ℕ) : ℤ) ↔ (S.get j).Covers x.1 := by
+      (S.get j).Covers ((x.val + M : ℕ) : ℤ) ↔ (S.get j).Covers x.val := by
     rw [Nat.cast_add]
-    exact covers_add_multiple_iff (Int.natCast_dvd_natCast.mpr (hdvd _ (S.get_mem j))) x.1
+    exact covers_add_multiple_iff (Int.natCast_dvd_natCast.mpr (hdvd _ (S.get_mem j))) x.val
   exact ⟨i, (hcov i).mp hi, fun j hj ↦ huniq j ((hcov j).mpr hj)⟩
 
 private lemma coversUniquelyInt_of_coversUniquelyFin {S : List CongruenceClass} {M : ℕ}
@@ -575,7 +580,7 @@ theorem IsDisjointCoveringSystem.two_le_modulus_of_two_le_length
   have hpos : 0 < (S.get i).modulus := hS.1 (S.get i) (S.get_mem i)
   by_contra hlt
   have heq1 : (S.get i).modulus = 1 := by omega
-  let j : Fin S.length := if i.1 = 0 then ⟨1, by omega⟩ else ⟨0, by omega⟩
+  let j : Fin S.length := if i.val = 0 then ⟨1, by omega⟩ else ⟨0, by omega⟩
   have hij : i ≠ j := fun h ↦ by
     have hval := congrArg Fin.val h; dsimp only [j] at hval
     split_ifs at hval <;> dsimp only at hval <;> omega
@@ -588,16 +593,16 @@ section HarmonicDensityAndMirskyNewman
 
 /-- The finite set of elements in `Fin M` covered by a congruence class `c`. -/
 def coveredFinset (c : CongruenceClass) (M : ℕ) : Finset (Fin M) :=
-  Finset.univ.filter fun x : Fin M ↦ c.Covers (x.1 : ℤ)
+  Finset.univ.filter fun x : Fin M ↦ c.Covers (x.val : ℤ)
 
 /-- Definitional equality for `Int.CongruenceClass.coveredFinset`. -/
 lemma coveredFinset_def (c : CongruenceClass) (M : ℕ) :
-    c.coveredFinset M = Finset.univ.filter fun x : Fin M ↦ c.Covers (x.1 : ℤ) := rfl
+    c.coveredFinset M = Finset.univ.filter fun x : Fin M ↦ c.Covers (x.val : ℤ) := rfl
 
 /-- Membership characterization for `Int.CongruenceClass.coveredFinset`. -/
 @[simp, grind =]
 lemma mem_coveredFinset (c : CongruenceClass) (M : ℕ) (x : Fin M) :
-    x ∈ c.coveredFinset M ↔ c.Covers (x.1 : ℤ) := by
+    x ∈ c.coveredFinset M ↔ c.Covers (x.val : ℤ) := by
   simp only [coveredFinset, Finset.mem_filter, Finset.mem_univ, true_and]
 
 /-- For `0 < c.modulus`, `c.modulus ∣ M`, and `q < M / c.modulus`,
@@ -623,45 +628,48 @@ inverse `x ↦ x.1.1 / c.modulus`. -/
 def coveredFinsetEquiv {c : CongruenceClass} {M : ℕ} (hm : 0 < c.modulus)
     (hdvd : c.modulus ∣ M) : Fin (M / c.modulus) ≃ {x : Fin M // x ∈ c.coveredFinset M} where
   toFun q :=
-    ⟨⟨q.1 * c.modulus + c.canonicalResidue, c.mul_modulus_add_canonicalResidue_lt hm hdvd q.2⟩,
-      (c.mem_coveredFinset M _).mpr (c.covers_mul_modulus_add_canonicalResidue hm q.1)⟩
+    ⟨⟨q.val * c.modulus + c.canonicalResidue, c.mul_modulus_add_canonicalResidue_lt hm hdvd q.isLt⟩,
+      (c.mem_coveredFinset M _).mpr (c.covers_mul_modulus_add_canonicalResidue hm q.val)⟩
   invFun x :=
-    ⟨x.1.1 / c.modulus, (Nat.div_lt_iff_lt_mul hm).mpr ((Nat.div_mul_cancel hdvd).symm ▸ x.1.2)⟩
+    ⟨x.val.val / c.modulus,
+      (Nat.div_lt_iff_lt_mul hm).mpr ((Nat.div_mul_cancel hdvd).symm ▸ x.val.isLt)⟩
   left_inv q := Fin.ext (by
     dsimp only; rw [mul_comm, Nat.mul_add_div hm, Nat.div_eq_of_lt (c.canonicalResidue_lt hm),
       add_zero])
   right_inv x := Subtype.ext (Fin.ext (by
     dsimp only
-    rw [← (covers_natCast_iff_mod_eq hm x.1.1).mp ((mem_coveredFinset c M x.1).mp x.2)]
-    exact Nat.div_add_mod' x.1.1 c.modulus))
+    rw [← (covers_natCast_iff_mod_eq hm x.val.val).mp ((mem_coveredFinset c M x.val).mp x.property)]
+    exact Nat.div_add_mod' x.val.val c.modulus))
 
 /-- Definitional formula for the forward map of `Int.CongruenceClass.coveredFinsetEquiv`. -/
 lemma coveredFinsetEquiv_def {c : CongruenceClass} {M : ℕ} (hm : 0 < c.modulus)
     (hdvd : c.modulus ∣ M) :
     ⇑(c.coveredFinsetEquiv hm hdvd) = fun q ↦
-      ⟨⟨q.1 * c.modulus + c.canonicalResidue, c.mul_modulus_add_canonicalResidue_lt hm hdvd q.2⟩,
-        (c.mem_coveredFinset M _).mpr (c.covers_mul_modulus_add_canonicalResidue hm q.1)⟩ := rfl
+      ⟨⟨q.val * c.modulus +
+        c.canonicalResidue, c.mul_modulus_add_canonicalResidue_lt hm hdvd q.isLt⟩,
+        (c.mem_coveredFinset M _).mpr (c.covers_mul_modulus_add_canonicalResidue hm q.val)⟩ := rfl
 
 /-- Underlying natural value of applying `Int.CongruenceClass.coveredFinsetEquiv`. -/
 @[simp, grind =]
 lemma coveredFinsetEquiv_apply {c : CongruenceClass} {M : ℕ} (hm : 0 < c.modulus)
     (hdvd : c.modulus ∣ M) (q : Fin (M / c.modulus)) :
-    ((c.coveredFinsetEquiv hm hdvd q).1 : ℕ) = q.1 * c.modulus + c.canonicalResidue := rfl
+    ((c.coveredFinsetEquiv hm hdvd q).val : ℕ) = q.val * c.modulus + c.canonicalResidue := rfl
 
 /-- Underlying natural value of applying `(Int.CongruenceClass.coveredFinsetEquiv ...).symm`. -/
 @[simp, grind =]
 lemma coveredFinsetEquiv_symm_apply {c : CongruenceClass} {M : ℕ}
     (hm : 0 < c.modulus) (hdvd : c.modulus ∣ M) (x : {x : Fin M // x ∈ c.coveredFinset M}) :
-    ((c.coveredFinsetEquiv hm hdvd).symm x : ℕ) = x.1.1 / c.modulus := rfl
+    ((c.coveredFinsetEquiv hm hdvd).symm x : ℕ) = x.val.val / c.modulus := rfl
 
 /-- Reindexing a sum over `c.coveredFinset M` (`0 < c.modulus`, `c.modulus ∣ M`) rewrites it over
 `Finset.range (M / c.modulus)` via `q ↦ q * c.modulus + c.canonicalResidue`. -/
 theorem sum_coveredFinset_eq_sum_range {α : Type*} [AddCommMonoid α]
     {c : CongruenceClass} {M : ℕ} (hm : 0 < c.modulus) (hdvd : c.modulus ∣ M) (f : ℕ → α) :
-    (∑ x ∈ c.coveredFinset M, f x.1) =
+    (∑ x ∈ c.coveredFinset M, f x.val) =
       ∑ q ∈ Finset.range (M / c.modulus), f (q * c.modulus + c.canonicalResidue) := by
-  rw [← Finset.sum_coe_sort (c.coveredFinset M) (fun x ↦ f x.1),
-    ← Equiv.sum_comp (c.coveredFinsetEquiv hm hdvd) (fun x ↦ f x.1.1), ← Fin.sum_univ_eq_sum_range]
+  rw [← Finset.sum_coe_sort (c.coveredFinset M) (fun x ↦ f x.val),
+    ← Equiv.sum_comp (c.coveredFinsetEquiv hm hdvd) (fun x ↦ f x.val.val),
+      ← Fin.sum_univ_eq_sum_range]
   rfl
 
 /-- For `0 < c.modulus` and `c.modulus ∣ M`, `(c.coveredFinset M).card = M / c.modulus`. -/
@@ -769,14 +777,14 @@ theorem IsDisjointCoveringSystem.sum_inv_moduli_eq_one {S : List CongruenceClass
 covered subsets `(S.get j).coveredFinset M`. -/
 theorem sum_fin_eq_sum_coveredFinset {α : Type*} [AddCommMonoid α]
     {S : List CongruenceClass} {M : ℕ} (hcov : CoversUniquelyFin S M) (f : ℕ → α) :
-    (∑ x : Fin M, f x.1) = ∑ j : Fin S.length, ∑ x ∈ (S.get j).coveredFinset M, f x.1 := by
+    (∑ x : Fin M, f x.val) = ∑ j : Fin S.length, ∑ x ∈ (S.get j).coveredFinset M, f x.val := by
   rw [← Finset.sum_biUnion (pairwiseDisjoint_coveredFinset hcov),
     biUnion_coveredFinset_eq_univ hcov]
 
 /-- Factorization of `∑ x ∈ c.coveredFinset M, ζ ^ x.1` for `0 < c.modulus` and `c.modulus ∣ M`. -/
 theorem sum_coveredFinset_pow {R : Type*} [CommSemiring R]
     {c : CongruenceClass} {M : ℕ} (hm : 0 < c.modulus) (hdvd : c.modulus ∣ M) (ζ : R) :
-    (∑ x ∈ c.coveredFinset M, ζ ^ x.1) =
+    (∑ x ∈ c.coveredFinset M, ζ ^ x.val) =
       ζ ^ c.canonicalResidue * ∑ q ∈ Finset.range (M / c.modulus), (ζ ^ c.modulus) ^ q := by
   rw [c.sum_coveredFinset_eq_sum_range hm hdvd fun n ↦ ζ ^ n, Finset.mul_sum]
   exact Finset.sum_congr rfl fun q _ ↦ by rw [pow_add, mul_comm (ζ ^ c.canonicalResidue), pow_mul']
@@ -794,7 +802,7 @@ modulus `c.modulus ∣ M`, `∑ x ∈ c.coveredFinset M, ζ ^ x.1` equals
 theorem sum_coveredFinset_pow_eq_ite {R : Type*} [CommRing R] [IsDomain R]
     {c : CongruenceClass} {M d : ℕ} {ζ : R} (hm : 0 < c.modulus) (hdvd : c.modulus ∣ M)
     (hdM : d ∣ M) (hζ : IsPrimitiveRoot ζ d) :
-    (∑ x ∈ c.coveredFinset M, ζ ^ x.1) =
+    (∑ x ∈ c.coveredFinset M, ζ ^ x.val) =
       if d ∣ c.modulus then ζ ^ c.canonicalResidue * ((M / c.modulus : ℕ) : R) else 0 := by
   rw [c.sum_coveredFinset_pow hm hdvd ζ]
   split_ifs with hdc
@@ -870,8 +878,8 @@ theorem IsDisjointCoveringSystem.not_nodup_moduli {S : List CongruenceClass}
   intro hnodup
   obtain ⟨i₀, hmax⟩ := exists_index_max_modulus (S := S) (by rintro rfl; simp at hlen)
   obtain ⟨j, hjne, heq⟩ := hS.exists_ne_and_modulus_eq_of_max hlen i₀ hmax
-  have hget : (moduli S).get ⟨j.1, by simp only [length_moduli, j.2]⟩ =
-      (moduli S).get ⟨i₀.1, by simp only [length_moduli, i₀.2]⟩ := by
+  have hget : (moduli S).get ⟨j.val, by simp only [length_moduli, j.isLt]⟩ =
+      (moduli S).get ⟨i₀.val, by simp only [length_moduli, i₀.isLt]⟩ := by
     simp only [moduli, List.get_eq_getElem, List.getElem_map]; exact heq
   exact hjne (Fin.ext (congrArg (Fin.val : Fin (moduli S).length → ℕ)
     ((List.Nodup.get_inj_iff hnodup).mp hget)))
@@ -882,22 +890,23 @@ private lemma modulus_le_modulus_of_sorted {S : List CongruenceClass}
   rcases eq_or_lt_of_le hij with rfl | hlt
   · exact le_rfl
   · simpa only [moduli, List.get_eq_getElem, List.getElem_map] using
-      (List.pairwise_iff_getElem.mp hsort) i.1 j.1 (by simp only [length_moduli, i.2])
-        (by simp only [length_moduli, j.2]) hlt
+      (List.pairwise_iff_getElem.mp hsort) i.val j.val (by simp only [length_moduli, i.isLt])
+        (by simp only [length_moduli, j.isLt]) hlt
 
 /-- **Mirsky–Newman–Davenport–Rado Theorem (sorted index form)**: in any disjoint covering system
 `S` with moduli sorted in non-decreasing order (`(moduli S).Pairwise (· ≤ ·)`), the penultimate
 index `i` (`i.1 + 2 = S.length`) and last index `j` (`j.1 + 1 = S.length`) have equal moduli. -/
 theorem IsDisjointCoveringSystem.modulus_eq_of_sorted {S : List CongruenceClass}
     (hS : IsDisjointCoveringSystem S) (hsort : (moduli S).Pairwise (· ≤ ·))
-    (i j : Fin S.length) (hi : i.1 + 2 = S.length) (hj : j.1 + 1 = S.length) :
+    (i j : Fin S.length) (hi : i.val + 2 = S.length) (hj : j.val + 1 = S.length) :
     (S.get i).modulus = (S.get j).modulus := by
   have hmax : ∀ c ∈ S, c.modulus ≤ (S.get j).modulus := fun c hc ↦ by
     obtain ⟨r, rfl⟩ := List.mem_iff_get.mp hc
     exact modulus_le_modulus_of_sorted hsort (by rw [Fin.le_iff_val_le_val]; omega)
   obtain ⟨r, hrne, heq⟩ := hS.exists_ne_and_modulus_eq_of_max (by omega) j hmax
   have hr_le_i : r ≤ i := by
-    rw [Fin.le_iff_val_le_val]; have : r.1 ≠ j.1 := fun h ↦ hrne (Fin.ext h); have := r.2; omega
+    rw [Fin.le_iff_val_le_val]; have : r.val ≠ j.val := fun h ↦ hrne (Fin.ext h); have :=
+      r.isLt; omega
   exact le_antisymm (modulus_le_modulus_of_sorted hsort (by rw [Fin.le_iff_val_le_val]; omega))
     (heq ▸ modulus_le_modulus_of_sorted hsort hr_le_i)
 

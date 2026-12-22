@@ -50,6 +50,11 @@ instances so that `BooleanAlgebra` and `DoubleBooleanAlgebra` coexist without ty
   `BooleanAlgebra.isFullyContextual_toDoubleBooleanAlgebra`,
   `exists_nontrivial_boolean_dba`, `exists_nontrivial_fullyContextual_not_pure`,
   `exists_nontrivial_pure_not_fullyContextual`, `exists_nontrivial_not_contextual`.
+
+## References
+
+* Prosenjit Howlader, Mohua Banerjee, *Topological Representation of Double Boolean Algebras*,
+  arXiv:2103.11387 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -441,153 +446,159 @@ variable {D : Type*} [DoubleBooleanAlgebra D]
 /-- Projection of $x \in D$ into $D_\sqcap$: $x \mapsto x \sqcap x$. -/
 def toInfSubalgebra (x : D) : InfSubalgebra D := ⟨x ⊓ x, inf_self_idem x⟩
 theorem toInfSubalgebra_def (x : D) : toInfSubalgebra x = ⟨x ⊓ x, inf_self_idem x⟩ := rfl
-@[simp, grind =] theorem toInfSubalgebra_coe (x : D) : (toInfSubalgebra x).1 = x ⊓ x := rfl
+@[simp, grind =] theorem toInfSubalgebra_coe (x : D) : (toInfSubalgebra x).val = x ⊓ x := rfl
 
 /-- Projection of $x \in D$ into $D_\sqcup$: $x \mapsto x \sqcup x$. -/
 def toSupSubalgebra (x : D) : SupSubalgebra D := ⟨x ⊔ x, sup_self_idem x⟩
 theorem toSupSubalgebra_def (x : D) : toSupSubalgebra x = ⟨x ⊔ x, sup_self_idem x⟩ := rfl
-@[simp, grind =] theorem toSupSubalgebra_coe (x : D) : (toSupSubalgebra x).1 = x ⊔ x := rfl
+@[simp, grind =] theorem toSupSubalgebra_coe (x : D) : (toSupSubalgebra x).val = x ⊔ x := rfl
 
 namespace InfSubalgebra
 
 /-- Extensionality for `InfSubalgebra D`. -/
-@[ext] theorem ext {x y : InfSubalgebra D} (h : x.1 = y.1) : x = y := Subtype.ext h
+@[ext] theorem ext {x y : InfSubalgebra D} (h : x.val = y.val) : x = y := Subtype.ext h
 
 /-- The canonical `BooleanAlgebra` structure on $D_\sqcap = \{x \in D \mid x \sqcap x = x\}$
 with meet $\sqcap$, join $\vee$, complement $\neg$, bottom $\bot$, and top $\top \sqcap \top$. -/
 instance instBooleanAlgebra : BooleanAlgebra (InfSubalgebra D) where
-  le x y := x.1 ⊑ y.1
-  le_refl x := dbaLE_refl x.1
+  le x y := x.val ⊑ y.val
+  le_refl x := dbaLE_refl x.val
   le_trans _ _ _ := dbaLE_trans
   le_antisymm x y hxy hyx := by
     apply Subtype.ext
     have h := (dbaLE_antisymm_iff.mp ⟨hxy, hyx⟩).1
-    rwa [x.2, y.2] at h
-  inf x y := ⟨x.1 ⊓ y.1, inf_idem_inf x.1 y.1⟩
-  inf_le_left x y := inf_dbaLE_left x.1 y.1
-  inf_le_right x y := inf_dbaLE_right x.1 y.1
+    rwa [x.property, y.property] at h
+  inf x y := ⟨x.val ⊓ y.val, inf_idem_inf x.val y.val⟩
+  inf_le_left x y := inf_dbaLE_left x.val y.val
+  inf_le_right x y := inf_dbaLE_right x.val y.val
   le_inf x y z hxy hxz := dbaLE_of_inf_eq <| by
-    change x.1 ⊓ (y.1 ⊓ z.1) = x.1
-    have h₁ : x.1 ⊓ y.1 = x.1 := hxy.1.trans x.2
-    have h₂ : x.1 ⊓ z.1 = x.1 := hxz.1.trans x.2
+    change x.val ⊓ (y.val ⊓ z.val) = x.val
+    have h₁ : x.val ⊓ y.val = x.val := hxy.1.trans x.property
+    have h₂ : x.val ⊓ z.val = x.val := hxz.1.trans x.property
     rw [inf_assoc, h₁, h₂]
-  sup x y := ⟨bSup x.1 y.1, bSup_inf_self x.1 y.1⟩
+  sup x y := ⟨bSup x.val y.val, bSup_inf_self x.val y.val⟩
   le_sup_left x y := dbaLE_of_inf_eq <| by
-    change x.1 ⊓ bSup x.1 y.1 = x.1; rw [bSup_def, inf_bSup_self, x.2]
+    change x.val ⊓ bSup x.val y.val = x.val; rw [bSup_def, inf_bSup_self, x.property]
   le_sup_right x y := dbaLE_of_inf_eq <| by
-    change y.1 ⊓ bSup x.1 y.1 = y.1; rw [bSup_comm, bSup_def, inf_bSup_self, y.2]
+    change y.val ⊓ bSup x.val y.val = y.val; rw [bSup_comm, bSup_def, inf_bSup_self, y.property]
   sup_le x y z hxz hyz := dbaLE_of_inf_eq <| by
-    change bSup x.1 y.1 ⊓ z.1 = bSup x.1 y.1
-    have h₁ : z.1 ⊓ x.1 = x.1 := by rw [inf_comm, hxz.1, x.2]
-    have h₂ : z.1 ⊓ y.1 = y.1 := by rw [inf_comm, hyz.1, y.2]
+    change bSup x.val y.val ⊓ z.val = bSup x.val y.val
+    have h₁ : z.val ⊓ x.val = x.val := by rw [inf_comm, hxz.1, x.property]
+    have h₂ : z.val ⊓ y.val = y.val := by rw [inf_comm, hyz.1, y.property]
     rw [inf_comm, bSup_def, inf_bSup_distrib, h₁, h₂]
   le_sup_inf x y z := by
-    change bSup x.1 y.1 ⊓ bSup x.1 z.1 ⊑ bSup x.1 (y.1 ⊓ z.1)
+    change bSup x.val y.val ⊓ bSup x.val z.val ⊑ bSup x.val (y.val ⊓ z.val)
     have hdistrib : ∀ a b c : D, a ⊓ bSup b c = bSup (a ⊓ b) (a ⊓ c) := inf_bSup_distrib
     have habs : ∀ a b : D, a ⊓ a = a → bSup a (a ⊓ b) = a := fun a b ha ↦ by
       have h1 : a ⊓ bSup a (a ⊓ b) = a := by rw [bSup_def, inf_bSup_self, ha]
       have h2 : bSup a (a ⊓ b) ⊓ a = bSup a (a ⊓ b) := by
         rw [inf_comm, hdistrib, ha, inf_assoc, inf_self_inf]
       rw [← h2, inf_comm, h1]
-    have hxabs : bSup x.1 y.1 ⊓ x.1 = x.1 := by
-      rw [inf_comm, bSup_def, inf_bSup_self, x.2]
-    have heq : bSup x.1 y.1 ⊓ bSup x.1 z.1 = bSup x.1 (y.1 ⊓ z.1) :=
-      calc bSup x.1 y.1 ⊓ bSup x.1 z.1
-          = bSup (bSup x.1 y.1 ⊓ x.1) (bSup x.1 y.1 ⊓ z.1) := hdistrib _ x.1 z.1
-        _ = bSup x.1 (z.1 ⊓ bSup x.1 y.1) := by rw [hxabs, inf_comm (bSup x.1 y.1) z.1]
-        _ = bSup x.1 (bSup (z.1 ⊓ x.1) (z.1 ⊓ y.1)) := by rw [hdistrib z.1 x.1 y.1]
-        _ = bSup (bSup x.1 (x.1 ⊓ z.1)) (y.1 ⊓ z.1) := by
-            simp only [bSup_def, neg_neg_inf, inf_assoc, inf_comm z.1 x.1, inf_comm z.1 y.1]
-        _ = bSup x.1 (y.1 ⊓ z.1) := by rw [habs x.1 z.1 x.2]
+    have hxabs : bSup x.val y.val ⊓ x.val = x.val := by
+      rw [inf_comm, bSup_def, inf_bSup_self, x.property]
+    have heq : bSup x.val y.val ⊓ bSup x.val z.val = bSup x.val (y.val ⊓ z.val) :=
+      calc bSup x.val y.val ⊓ bSup x.val z.val
+          = bSup (bSup x.val y.val ⊓ x.val) (bSup x.val y.val ⊓ z.val) := hdistrib _ x.val z.val
+        _ = bSup x.val (z.val ⊓ bSup x.val y.val) := by
+          rw [hxabs, inf_comm (bSup x.val y.val) z.val]
+        _ = bSup x.val (bSup (z.val ⊓ x.val) (z.val ⊓ y.val)) := by rw [hdistrib z.val x.val y.val]
+        _ = bSup (bSup x.val (x.val ⊓ z.val)) (y.val ⊓ z.val) := by
+            simp only [bSup_def, neg_neg_inf, inf_assoc, inf_comm z.val x.val, inf_comm z.val y.val]
+        _ = bSup x.val (y.val ⊓ z.val) := by rw [habs x.val z.val x.property]
     rw [heq]; exact dbaLE_refl _
-  compl x := ⟨neg x.1, neg_inf_neg_self x.1⟩
+  compl x := ⟨neg x.val, neg_inf_neg_self x.val⟩
   bot := ⟨⊥, inf_bot ⊥⟩
   top := ⟨⊤ ⊓ ⊤, inf_self_idem ⊤⟩
-  bot_le x := bot_dbaLE x.1
-  le_top x := dbaLE_of_inf_eq <| by change x.1 ⊓ (⊤ ⊓ ⊤) = x.1; rw [inf_inf_self, inf_top, x.2]
+  bot_le x := bot_dbaLE x.val
+  le_top x := dbaLE_of_inf_eq <| by
+    change x.val ⊓ (⊤ ⊓ ⊤) = x.val
+    rw [inf_inf_self, inf_top, x.property]
   inf_compl_le_bot x := by
-    change x.1 ⊓ neg x.1 ⊑ ⊥; rw [inf_neg_self]; exact dbaLE_refl ⊥
+    change x.val ⊓ neg x.val ⊑ ⊥; rw [inf_neg_self]; exact dbaLE_refl ⊥
   top_le_sup_compl x := by
-    change ⊤ ⊓ ⊤ ⊑ bSup x.1 (neg x.1)
+    change ⊤ ⊓ ⊤ ⊑ bSup x.val (neg x.val)
     rw [bSup_def, inf_neg_self, neg_bot]; exact dbaLE_refl (⊤ ⊓ ⊤)
-  sdiff x y := ⟨x.1 ⊓ neg y.1, inf_idem_inf x.1 (neg y.1)⟩
-  himp x y := ⟨bSup y.1 (neg x.1), bSup_inf_self y.1 (neg x.1)⟩
+  sdiff x y := ⟨x.val ⊓ neg y.val, inf_idem_inf x.val (neg y.val)⟩
+  himp x y := ⟨bSup y.val (neg x.val), bSup_inf_self y.val (neg x.val)⟩
   sdiff_eq _ _ := rfl
   himp_eq _ _ := rfl
 
-@[simp, grind =] theorem coe_inf (x y : InfSubalgebra D) : (x ⊓ y).1 = x.1 ⊓ y.1 := rfl
-@[simp, grind =] theorem coe_sup (x y : InfSubalgebra D) : (x ⊔ y).1 = bSup x.1 y.1 := rfl
-@[simp, grind =] theorem coe_compl (x : InfSubalgebra D) : xᶜ.1 = neg x.1 := rfl
-@[simp, grind =] theorem coe_bot : (⊥ : InfSubalgebra D).1 = ⊥ := rfl
-@[simp, grind =] theorem coe_top : (⊤ : InfSubalgebra D).1 = ⊤ ⊓ ⊤ := rfl
-@[simp, grind =] theorem le_iff_dbaLE (x y : InfSubalgebra D) : x ≤ y ↔ x.1 ⊑ y.1 := Iff.rfl
+@[simp, grind =] theorem coe_inf (x y : InfSubalgebra D) : (x ⊓ y).val = x.val ⊓ y.val := rfl
+@[simp, grind =] theorem coe_sup (x y : InfSubalgebra D) : (x ⊔ y).val = bSup x.val y.val := rfl
+@[simp, grind =] theorem coe_compl (x : InfSubalgebra D) : xᶜ.val = neg x.val := rfl
+@[simp, grind =] theorem coe_bot : (⊥ : InfSubalgebra D).val = ⊥ := rfl
+@[simp, grind =] theorem coe_top : (⊤ : InfSubalgebra D).val = ⊤ ⊓ ⊤ := rfl
+@[simp, grind =] theorem le_iff_dbaLE (x y : InfSubalgebra D) : x ≤ y ↔ x.val ⊑ y.val := Iff.rfl
 
 /-- The top element of `InfSubalgebra D` coincides with $\neg\bot$. -/
-theorem coe_top_eq_neg_bot : (⊤ : InfSubalgebra D).1 = neg ⊥ := neg_bot.symm
+theorem coe_top_eq_neg_bot : (⊤ : InfSubalgebra D).val = neg ⊥ := neg_bot.symm
 
 end InfSubalgebra
 
 namespace SupSubalgebra
 
 /-- Extensionality for `SupSubalgebra D`. -/
-@[ext] theorem ext {x y : SupSubalgebra D} (h : x.1 = y.1) : x = y := Subtype.ext h
+@[ext] theorem ext {x y : SupSubalgebra D} (h : x.val = y.val) : x = y := Subtype.ext h
 
 /-- The canonical `BooleanAlgebra` structure on $D_\sqcup = \{x \in D \mid x \sqcup x = x\}$
 with join $\sqcup$, meet $\wedge$, complement $\lrcorner$, bottom $\bot \sqcup \bot$, and
 top $\top$. -/
 instance instBooleanAlgebra : BooleanAlgebra (SupSubalgebra D) where
-  le x y := x.1 ⊑ y.1
-  le_refl x := dbaLE_refl x.1
+  le x y := x.val ⊑ y.val
+  le_refl x := dbaLE_refl x.val
   le_trans _ _ _ := dbaLE_trans
   le_antisymm x y hxy hyx := by
     apply Subtype.ext
     have h := (dbaLE_antisymm_iff.mp ⟨hxy, hyx⟩).2
-    rwa [x.2, y.2] at h
-  sup x y := ⟨x.1 ⊔ y.1, sup_idem_sup x.1 y.1⟩
-  le_sup_left x y := dbaLE_sup_left x.1 y.1
-  le_sup_right x y := dbaLE_sup_right x.1 y.1
+    rwa [x.property, y.property] at h
+  sup x y := ⟨x.val ⊔ y.val, sup_idem_sup x.val y.val⟩
+  le_sup_left x y := dbaLE_sup_left x.val y.val
+  le_sup_right x y := dbaLE_sup_right x.val y.val
   sup_le x y z hxz hyz := dbaLE_of_sup_eq <| by
-    change (x.1 ⊔ y.1) ⊔ z.1 = z.1
-    have h₁ : x.1 ⊔ z.1 = z.1 := hxz.2.trans z.2
-    have h₂ : y.1 ⊔ z.1 = z.1 := hyz.2.trans z.2
+    change (x.val ⊔ y.val) ⊔ z.val = z.val
+    have h₁ : x.val ⊔ z.val = z.val := hxz.2.trans z.property
+    have h₂ : y.val ⊔ z.val = z.val := hyz.2.trans z.property
     rw [← sup_assoc, h₂, h₁]
-  inf x y := ⟨bInf x.1 y.1, bInf_sup_self x.1 y.1⟩
+  inf x y := ⟨bInf x.val y.val, bInf_sup_self x.val y.val⟩
   inf_le_left x y := dbaLE_of_sup_eq <| by
-    change bInf x.1 y.1 ⊔ x.1 = x.1; rw [sup_comm, bInf_def, sup_bInf_self, x.2]
+    change bInf x.val y.val ⊔ x.val = x.val; rw [sup_comm, bInf_def, sup_bInf_self, x.property]
   inf_le_right x y := dbaLE_of_sup_eq <| by
-    change bInf x.1 y.1 ⊔ y.1 = y.1; rw [bInf_comm, sup_comm, bInf_def, sup_bInf_self, y.2]
+    change bInf x.val y.val ⊔ y.val =
+      y.val; rw [bInf_comm, sup_comm, bInf_def, sup_bInf_self, y.property]
   le_inf x y z hxy hxz := dbaLE_of_sup_eq <| by
-    change x.1 ⊔ bInf y.1 z.1 = bInf y.1 z.1
-    have h₁ : x.1 ⊔ y.1 = y.1 := hxy.2.trans y.2
-    have h₂ : x.1 ⊔ z.1 = z.1 := hxz.2.trans z.2
+    change x.val ⊔ bInf y.val z.val = bInf y.val z.val
+    have h₁ : x.val ⊔ y.val = y.val := hxy.2.trans y.property
+    have h₂ : x.val ⊔ z.val = z.val := hxz.2.trans z.property
     rw [bInf_def, sup_bInf_distrib, h₁, h₂]
   le_sup_inf x y z := by
-    change bInf (x.1 ⊔ y.1) (x.1 ⊔ z.1) ⊑ x.1 ⊔ bInf y.1 z.1
+    change bInf (x.val ⊔ y.val) (x.val ⊔ z.val) ⊑ x.val ⊔ bInf y.val z.val
     rw [bInf_def, bInf_def, sup_bInf_distrib]; exact dbaLE_refl _
-  compl x := ⟨opp x.1, opp_sup_opp_self x.1⟩
+  compl x := ⟨opp x.val, opp_sup_opp_self x.val⟩
   top := ⟨⊤, sup_top ⊤⟩
   bot := ⟨⊥ ⊔ ⊥, sup_self_idem ⊥⟩
-  le_top x := dbaLE_top x.1
-  bot_le x := dbaLE_of_sup_eq <| by change (⊥ ⊔ ⊥) ⊔ x.1 = x.1; rw [sup_self_sup, bot_sup, x.2]
+  le_top x := dbaLE_top x.val
+  bot_le x := dbaLE_of_sup_eq <| by
+    change (⊥ ⊔ ⊥) ⊔ x.val = x.val
+    rw [sup_self_sup, bot_sup, x.property]
   top_le_sup_compl x := by
-    change ⊤ ⊑ x.1 ⊔ opp x.1; rw [sup_opp_self]; exact dbaLE_refl ⊤
+    change ⊤ ⊑ x.val ⊔ opp x.val; rw [sup_opp_self]; exact dbaLE_refl ⊤
   inf_compl_le_bot x := by
-    change bInf x.1 (opp x.1) ⊑ ⊥ ⊔ ⊥
+    change bInf x.val (opp x.val) ⊑ ⊥ ⊔ ⊥
     rw [bInf_def, sup_opp_self, opp_top]; exact dbaLE_refl (⊥ ⊔ ⊥)
-  sdiff x y := ⟨bInf x.1 (opp y.1), bInf_sup_self x.1 (opp y.1)⟩
-  himp x y := ⟨y.1 ⊔ opp x.1, sup_idem_sup y.1 (opp x.1)⟩
+  sdiff x y := ⟨bInf x.val (opp y.val), bInf_sup_self x.val (opp y.val)⟩
+  himp x y := ⟨y.val ⊔ opp x.val, sup_idem_sup y.val (opp x.val)⟩
   sdiff_eq _ _ := rfl
   himp_eq _ _ := rfl
 
-@[simp, grind =] theorem coe_inf (x y : SupSubalgebra D) : (x ⊓ y).1 = bInf x.1 y.1 := rfl
-@[simp, grind =] theorem coe_sup (x y : SupSubalgebra D) : (x ⊔ y).1 = x.1 ⊔ y.1 := rfl
-@[simp, grind =] theorem coe_compl (x : SupSubalgebra D) : xᶜ.1 = opp x.1 := rfl
-@[simp, grind =] theorem coe_bot : (⊥ : SupSubalgebra D).1 = ⊥ ⊔ ⊥ := rfl
-@[simp, grind =] theorem coe_top : (⊤ : SupSubalgebra D).1 = ⊤ := rfl
-@[simp, grind =] theorem le_iff_dbaLE (x y : SupSubalgebra D) : x ≤ y ↔ x.1 ⊑ y.1 := Iff.rfl
+@[simp, grind =] theorem coe_inf (x y : SupSubalgebra D) : (x ⊓ y).val = bInf x.val y.val := rfl
+@[simp, grind =] theorem coe_sup (x y : SupSubalgebra D) : (x ⊔ y).val = x.val ⊔ y.val := rfl
+@[simp, grind =] theorem coe_compl (x : SupSubalgebra D) : xᶜ.val = opp x.val := rfl
+@[simp, grind =] theorem coe_bot : (⊥ : SupSubalgebra D).val = ⊥ ⊔ ⊥ := rfl
+@[simp, grind =] theorem coe_top : (⊤ : SupSubalgebra D).val = ⊤ := rfl
+@[simp, grind =] theorem le_iff_dbaLE (x y : SupSubalgebra D) : x ≤ y ↔ x.val ⊑ y.val := Iff.rfl
 
 /-- The bottom element of `SupSubalgebra D` coincides with $\lrcorner\top$. -/
-theorem coe_bot_eq_opp_top : (⊥ : SupSubalgebra D).1 = opp ⊤ := opp_top.symm
+theorem coe_bot_eq_opp_top : (⊥ : SupSubalgebra D).val = opp ⊤ := opp_top.symm
 
 end SupSubalgebra
 
@@ -820,35 +831,35 @@ def subalgebra (S : Set D)
     (hinf : ∀ x ∈ S, ∀ y ∈ S, x ⊓ y ∈ S) (hsup : ∀ x ∈ S, ∀ y ∈ S, x ⊔ y ∈ S)
     (hneg : ∀ x ∈ S, neg x ∈ S) (hopp : ∀ x ∈ S, opp x ∈ S)
     (htop : (⊤ : D) ∈ S) (hbot : (⊥ : D) ∈ S) : DoubleBooleanAlgebra S where
-  min x y := ⟨x.1 ⊓ y.1, hinf x.1 x.2 y.1 y.2⟩
-  max x y := ⟨x.1 ⊔ y.1, hsup x.1 x.2 y.1 y.2⟩
+  min x y := ⟨x.val ⊓ y.val, hinf x.val x.property y.val y.property⟩
+  max x y := ⟨x.val ⊔ y.val, hsup x.val x.property y.val y.property⟩
   top := ⟨⊤, htop⟩
   bot := ⟨⊥, hbot⟩
-  neg x := ⟨neg x.1, hneg x.1 x.2⟩
-  opp x := ⟨opp x.1, hopp x.1 x.2⟩
-  inf_self_inf x y := Subtype.ext (inf_self_inf x.1 y.1)
-  inf_comm x y := Subtype.ext (inf_comm x.1 y.1)
-  inf_assoc x y z := Subtype.ext (inf_assoc x.1 y.1 z.1)
-  neg_inf_self x := Subtype.ext (neg_inf_self x.1)
-  inf_sup_self x y := Subtype.ext (inf_sup_self x.1 y.1)
-  inf_bSup_distrib x y z := Subtype.ext (inf_bSup_distrib x.1 y.1 z.1)
-  inf_bSup_self x y := Subtype.ext (inf_bSup_self x.1 y.1)
-  neg_neg_inf x y := Subtype.ext (neg_neg_inf x.1 y.1)
-  inf_neg_self x := Subtype.ext (inf_neg_self x.1)
+  neg x := ⟨neg x.val, hneg x.val x.property⟩
+  opp x := ⟨opp x.val, hopp x.val x.property⟩
+  inf_self_inf x y := Subtype.ext (inf_self_inf x.val y.val)
+  inf_comm x y := Subtype.ext (inf_comm x.val y.val)
+  inf_assoc x y z := Subtype.ext (inf_assoc x.val y.val z.val)
+  neg_inf_self x := Subtype.ext (neg_inf_self x.val)
+  inf_sup_self x y := Subtype.ext (inf_sup_self x.val y.val)
+  inf_bSup_distrib x y z := Subtype.ext (inf_bSup_distrib x.val y.val z.val)
+  inf_bSup_self x y := Subtype.ext (inf_bSup_self x.val y.val)
+  neg_neg_inf x y := Subtype.ext (neg_neg_inf x.val y.val)
+  inf_neg_self x := Subtype.ext (inf_neg_self x.val)
   neg_bot := Subtype.ext neg_bot
   neg_top := Subtype.ext neg_top
-  sup_self_sup x y := Subtype.ext (sup_self_sup x.1 y.1)
-  sup_comm x y := Subtype.ext (sup_comm x.1 y.1)
-  sup_assoc x y z := Subtype.ext (sup_assoc x.1 y.1 z.1)
-  opp_sup_self x := Subtype.ext (opp_sup_self x.1)
-  sup_inf_self x y := Subtype.ext (sup_inf_self x.1 y.1)
-  sup_bInf_distrib x y z := Subtype.ext (sup_bInf_distrib x.1 y.1 z.1)
-  sup_bInf_self x y := Subtype.ext (sup_bInf_self x.1 y.1)
-  opp_opp_sup x y := Subtype.ext (opp_opp_sup x.1 y.1)
-  sup_opp_self x := Subtype.ext (sup_opp_self x.1)
+  sup_self_sup x y := Subtype.ext (sup_self_sup x.val y.val)
+  sup_comm x y := Subtype.ext (sup_comm x.val y.val)
+  sup_assoc x y z := Subtype.ext (sup_assoc x.val y.val z.val)
+  opp_sup_self x := Subtype.ext (opp_sup_self x.val)
+  sup_inf_self x y := Subtype.ext (sup_inf_self x.val y.val)
+  sup_bInf_distrib x y z := Subtype.ext (sup_bInf_distrib x.val y.val z.val)
+  sup_bInf_self x y := Subtype.ext (sup_bInf_self x.val y.val)
+  opp_opp_sup x y := Subtype.ext (opp_opp_sup x.val y.val)
+  sup_opp_self x := Subtype.ext (sup_opp_self x.val)
   opp_top := Subtype.ext opp_top
   opp_bot := Subtype.ext opp_bot
-  inf_self_sup_self x := Subtype.ext (inf_self_sup_self x.1)
+  inf_self_sup_self x := Subtype.ext (inf_self_sup_self x.val)
 
 end PureSub
 
@@ -865,7 +876,7 @@ namespace PureSubalgebra
 variable {D : Type*} [DoubleBooleanAlgebra D]
 
 /-- Extensionality for `PureSubalgebra D`. -/
-@[ext] theorem ext {x y : PureSubalgebra D} (h : x.1 = y.1) : x = y := Subtype.ext h
+@[ext] theorem ext {x y : PureSubalgebra D} (h : x.val = y.val) : x = y := Subtype.ext h
 
 /-- The canonical `DoubleBooleanAlgebra` structure on `PureSubalgebra D`. -/
 instance instDoubleBooleanAlgebra : DoubleBooleanAlgebra (PureSubalgebra D) :=
@@ -876,16 +887,16 @@ instance instDoubleBooleanAlgebra : DoubleBooleanAlgebra (PureSubalgebra D) :=
 
 /-- `PureSubalgebra D` is a pure double Boolean algebra. -/
 instance instIsPure : IsPure (PureSubalgebra D) where
-  inf_self_or_sup_self x := x.2.imp Subtype.ext Subtype.ext
+  inf_self_or_sup_self x := x.property.imp Subtype.ext Subtype.ext
 
-@[simp, grind =] theorem coe_inf (x y : PureSubalgebra D) : (x ⊓ y).1 = x.1 ⊓ y.1 := rfl
-@[simp, grind =] theorem coe_sup (x y : PureSubalgebra D) : (x ⊔ y).1 = x.1 ⊔ y.1 := rfl
-@[simp, grind =] theorem coe_neg (x : PureSubalgebra D) : (neg x).1 = neg x.1 := rfl
-@[simp, grind =] theorem coe_opp (x : PureSubalgebra D) : (opp x).1 = opp x.1 := rfl
-@[simp, grind =] theorem coe_top : (⊤ : PureSubalgebra D).1 = ⊤ := rfl
-@[simp, grind =] theorem coe_bot : (⊥ : PureSubalgebra D).1 = ⊥ := rfl
+@[simp, grind =] theorem coe_inf (x y : PureSubalgebra D) : (x ⊓ y).val = x.val ⊓ y.val := rfl
+@[simp, grind =] theorem coe_sup (x y : PureSubalgebra D) : (x ⊔ y).val = x.val ⊔ y.val := rfl
+@[simp, grind =] theorem coe_neg (x : PureSubalgebra D) : (neg x).val = neg x.val := rfl
+@[simp, grind =] theorem coe_opp (x : PureSubalgebra D) : (opp x).val = opp x.val := rfl
+@[simp, grind =] theorem coe_top : (⊤ : PureSubalgebra D).val = ⊤ := rfl
+@[simp, grind =] theorem coe_bot : (⊥ : PureSubalgebra D).val = ⊥ := rfl
 
-@[simp, grind =] theorem dbaLE_iff (x y : PureSubalgebra D) : x ⊑ y ↔ x.1 ⊑ y.1 :=
+@[simp, grind =] theorem dbaLE_iff (x y : PureSubalgebra D) : x ⊑ y ↔ x.val ⊑ y.val :=
   ⟨fun ⟨h₁, h₂⟩ ↦ ⟨congrArg Subtype.val h₁, congrArg Subtype.val h₂⟩,
    fun ⟨h₁, h₂⟩ ↦ ⟨Subtype.ext h₁, Subtype.ext h₂⟩⟩
 
@@ -1014,7 +1025,7 @@ def pureSubalgebraIncl : DoubleBooleanHom (DoubleBooleanAlgebra.PureSubalgebra D
   map_top' := rfl; map_bot' := rfl
 
 @[simp, grind =] theorem pureSubalgebraIncl_apply
-    (x : DoubleBooleanAlgebra.PureSubalgebra D) : pureSubalgebraIncl x = x.1 := rfl
+    (x : DoubleBooleanAlgebra.PureSubalgebra D) : pureSubalgebraIncl x = x.val := rfl
 
 end Basic
 
@@ -1181,7 +1192,7 @@ def equivSelf {D : Type*} [DoubleBooleanAlgebra D] [IsPure D] :
   map_top' := rfl; map_bot' := rfl
 
 @[simp, grind =] theorem equivSelf_apply {D : Type*} [DoubleBooleanAlgebra D] [IsPure D]
-    (x : PureSubalgebra D) : equivSelf x = x.1 := rfl
+    (x : PureSubalgebra D) : equivSelf x = x.val := rfl
 @[simp, grind =] theorem equivSelf_symm_apply {D : Type*} [DoubleBooleanAlgebra D] [IsPure D]
     (x : D) : DoubleBooleanIso.symm equivSelf x = ⟨x, IsPure.inf_self_or_sup_self x⟩ := rfl
 

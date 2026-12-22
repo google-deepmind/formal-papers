@@ -59,6 +59,12 @@ chain rules:
 ## Source clarifications
 
 None.
+
+## References
+
+* Yuqia Wu, Pengcheng Wu, Yaohua Hu, Shaohua Pan, Xiaoqi Yang, *A Globalized Semismooth Newton
+  Method for Prox-regular Optimization Problems*, arXiv:2509.05765 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

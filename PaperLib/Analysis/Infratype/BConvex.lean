@@ -79,6 +79,9 @@ non-B-convex spaces, and concrete infinite-dimensional witnesses on `ℓ²(ℕ, 
   DOI `10.4064/sm-58-1-45-90`.
 - Joram Lindenstrauss and Lior Tzafriri, *Classical Banach Spaces II*, Springer, Berlin--Heidelberg,
   1979, DOI `10.1007/978-3-662-35347-9`.
+* Vladimir Kadets, Artur Kulykov, Olha Shevchenko, *Connection between the Riemann integrability
+  of a multi-valued function and of its convex hull*, arXiv:2105.10681 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -143,7 +146,7 @@ private lemma isBConvex_topologicalClosure {𝕜 E : Type*} [RCLike 𝕜] [Norme
     refine Metric.denseRange_iff.2 fun m ε hε ↦ ?_
     have hm : (m : E) ∈ closure (G : Set E) := by
       rw [← G.topologicalClosure_coe]
-      exact m.2
+      exact m.property
     obtain ⟨x, hxG, hdist⟩ := Metric.mem_closure_iff.1 hm ε hε
     exact ⟨⟨x, hxG⟩, hdist⟩
   rw [isBConvex_iff] at hG ⊢
@@ -233,13 +236,14 @@ private lemma continuousLinearEquiv_prod_quotient_of_isClosed {𝕜 E : Type*} [
   have hright (w : M × (E ⧸ M)) : Φ (Ψ w) = w := by
     have hQw : Q ((w.1 : E) + S w.2) = w.2 := by
       rw [map_add, hQS]
-      have hm0 : Q (w.1 : E) = 0 := (Submodule.Quotient.mk_eq_zero M).2 w.1.2
+      have hm0 : Q (w.1 : E) = 0 := (Submodule.Quotient.mk_eq_zero M).2 w.1.property
       rw [hm0, zero_add]
     ext
     · change ((w.1 : E) + S w.2) - S (Q ((w.1 : E) + S w.2)) = w.1
       rw [hQw, add_sub_cancel_right]
     · exact hQw
-  exact ⟨ContinuousLinearEquiv.equivOfInverse Φ Ψ hleft hright⟩
+  exact ⟨ContinuousLinearEquiv.ofContinuousLinearMap Φ Ψ
+    (ContinuousLinearMap.ext hright) (ContinuousLinearMap.ext hleft)⟩
 
 /-- **Finite-codimensional permanence of B-convexity.** For any (not necessarily closed) `𝕜`-linear
 subspace `G` of a normed space `E` over `ℝ` or `ℂ` such that `E ⧸ G` is finite-dimensional, `G` is
@@ -377,7 +381,7 @@ theorem exists_isEpsOrthogonal_of_finiteDimensional {𝕜 E : Type*} [RCLike �
   obtain ⟨t, hts, hst⟩ :=
     hK.elim_nhds_subcover (fun y ↦ Metric.ball y ε) (fun y _ ↦ Metric.ball_mem_nhds y hε)
   have ht_norm (i : t) : ‖((i : Y) : E)‖ = 1 := by
-    have hi : (i : Y) ∈ Metric.sphere (0 : Y) 1 := hts i.1 i.2
+    have hi : (i : Y) ∈ Metric.sphere (0 : Y) 1 := hts i.val i.property
     simpa [Metric.mem_sphere] using hi
   choose f hf_norm hf_eval using fun i : t ↦
     exists_dual_vector 𝕜 ((i : Y) : E) (by rw [ht_norm i]; exact one_ne_zero)
@@ -441,8 +445,8 @@ theorem exists_isEpsOrthogonal_of_finiteDimensional {𝕜 E : Type*} [RCLike �
   have hZ_inf : ¬ FiniteDimensional 𝕜 Z → ¬ FiniteDimensional 𝕜 G := fun hZ_nfin hG_fin ↦ by
     let N : Submodule 𝕜 Z := G.comap Z.subtype
     let eNG : N ≃ₗ[𝕜] G :=
-      { toFun z := ⟨z.1.1, z.2⟩
-        invFun g := ⟨⟨g.1, hGZ g.2⟩, g.2⟩
+      { toFun z := ⟨z.val.val, z.property⟩
+        invFun g := ⟨⟨g.val, hGZ g.property⟩, g.property⟩
         left_inv _ := rfl
         right_inv _ := rfl
         map_add' _ _ := rfl
@@ -521,7 +525,7 @@ private lemma exists_piLp_one_submodule_of_not_isBConvex {𝕜 E : Type*} [RCLik
   let W : Submodule 𝕜 E := LinearMap.range (G.subtype.comp W₀.subtype)
   have hWG : W ≤ G := by
     rintro _ ⟨x, rfl⟩
-    exact (x : G).2
+    exact (x : G).property
   let u : W₀ ≃ₗᵢ[𝕜] W :=
     { LinearEquiv.ofInjective (G.subtype.comp W₀.subtype)
         (G.injective_subtype.comp W₀.injective_subtype) with

@@ -49,6 +49,8 @@ groupoid $\pi(H)$ of a loops-allowed graph `H`:
 - R. C. Lyndon and P. E. Schupp, *Combinatorial Group Theory*, Springer, 2001,
   doi:10.1007/978-3-642-61896-3.
 - J.-P. Serre, *Trees*, Springer, 1980, doi:10.1007/978-3-642-61856-7.
+* Marcin Wrochna, *Homomorphism Reconfiguration via Homotopy*, arXiv:1408.2812 (2017) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -1168,20 +1170,20 @@ section Witnesses
 example :
     let h00 : k2OneLoop.Adj 0 0 := Or.inl rfl
     let ℓ : Pi1 k2OneLoop 0 := ReducedWalk.singleLoop h00
-    let h01 : completeThree.Adj 0 1 := show (0 : Fin 3) ≠ 1 by decide
-    let h12 : completeThree.Adj 1 2 := show (1 : Fin 3) ≠ 2 by decide
-    let h20 : completeThree.Adj 2 0 := show (2 : Fin 3) ≠ 0 by decide
+    let h01 : completeThree.Adj 0 1 := (SimpleGraph.toLoopGraph_adj _ _ _).mpr (by decide)
+    let h12 : completeThree.Adj 1 2 := (SimpleGraph.toLoopGraph_adj _ _ _).mpr (by decide)
+    let h20 : completeThree.Adj 2 0 := (SimpleGraph.toLoopGraph_adj _ _ _).mpr (by decide)
     let c : Pi1 completeThree 0 :=
       ReducedWalk.ofWalk (.cons h01 (.cons h12 (.cons h20 .nil)))
     let K4 := SimpleGraph.toLoopGraph (⊤ : _root_.SimpleGraph (Fin 4))
     let t₁ : Pi1 K4 0 := ReducedWalk.ofWalk
-      (.cons (show (0 : Fin 4) ≠ 1 by decide)
-        (.cons (show (1 : Fin 4) ≠ 2 by decide)
-          (.cons (show (2 : Fin 4) ≠ 0 by decide) .nil)))
+      (.cons ((SimpleGraph.toLoopGraph_adj _ (0 : Fin 4) 1).mpr (by decide))
+        (.cons ((SimpleGraph.toLoopGraph_adj _ (1 : Fin 4) 2).mpr (by decide))
+          (.cons ((SimpleGraph.toLoopGraph_adj _ (2 : Fin 4) 0).mpr (by decide)) .nil)))
     let t₂ : Pi1 K4 0 := ReducedWalk.ofWalk
-      (.cons (show (0 : Fin 4) ≠ 1 by decide)
-        (.cons (show (1 : Fin 4) ≠ 3 by decide)
-          (.cons (show (3 : Fin 4) ≠ 0 by decide) .nil)))
+      (.cons ((SimpleGraph.toLoopGraph_adj _ (0 : Fin 4) 1).mpr (by decide))
+        (.cons ((SimpleGraph.toLoopGraph_adj _ (1 : Fin 4) 3).mpr (by decide))
+          (.cons ((SimpleGraph.toLoopGraph_adj _ (3 : Fin 4) 0).mpr (by decide)) .nil)))
     ℓ * (1 : Pi1 k2OneLoop 0) = 1 * ℓ ∧ primitiveRoot ℓ = ℓ ∧
       c * c⁻¹ = c⁻¹ * c ∧ primitiveRoot c⁻¹ = (primitiveRoot c)⁻¹ ∧
       t₁ * t₂ ≠ t₂ * t₁ := by
@@ -1201,10 +1203,12 @@ example :
         hu).symm
     exact primitiveRoot_eq_self_of_core_length_one (ReducedWalk.singleLoop_ne_one h00) hc1
   refine ⟨by simp, hℓ_prim, by simp, primitiveRoot_inv hc_ne, fun hcomm ↦ ?_⟩
-  let w₁ : K4.Walk 0 0 := .cons (show (0 : Fin 4) ≠ 1 by decide)
-    (.cons (show (1 : Fin 4) ≠ 2 by decide) (.cons (show (2 : Fin 4) ≠ 0 by decide) .nil))
-  let w₂ : K4.Walk 0 0 := .cons (show (0 : Fin 4) ≠ 1 by decide)
-    (.cons (show (1 : Fin 4) ≠ 3 by decide) (.cons (show (3 : Fin 4) ≠ 0 by decide) .nil))
+  let w₁ : K4.Walk 0 0 := .cons ((SimpleGraph.toLoopGraph_adj _ (0 : Fin 4) 1).mpr (by decide))
+    (.cons ((SimpleGraph.toLoopGraph_adj _ (1 : Fin 4) 2).mpr (by decide))
+      (.cons ((SimpleGraph.toLoopGraph_adj _ (2 : Fin 4) 0).mpr (by decide)) .nil))
+  let w₂ : K4.Walk 0 0 := .cons ((SimpleGraph.toLoopGraph_adj _ (0 : Fin 4) 1).mpr (by decide))
+    (.cons ((SimpleGraph.toLoopGraph_adj _ (1 : Fin 4) 3).mpr (by decide))
+      (.cons ((SimpleGraph.toLoopGraph_adj _ (3 : Fin 4) 0).mpr (by decide)) .nil))
   have hw1_red : w₁.IsReduced :=
     (Walk.isReduced_cons_cons_iff _ _ _).mpr ⟨by decide,
       (Walk.isReduced_cons_cons_iff _ _ _).mpr ⟨by decide, Walk.isReduced_cons_nil _⟩⟩

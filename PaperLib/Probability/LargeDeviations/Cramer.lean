@@ -519,7 +519,7 @@ private lemma atom_ball_liminf_ge {μ : Measure ℝ} [IsProbabilityMeasure μ] {
         Measure.pi (fun _ : Fin (n + 1) ↦ μ)
           {y : Fin (n + 1) → ℝ | |((n + 1 : ℝ))⁻¹ * (∑ i, y i) - x₀| < δ} := by
       calc ENNReal.ofReal (exp (-(r₀ : ℝ))) ^ (n + 1)
-        _ ≤ μ {x₀} ^ (n + 1) := pow_le_pow_left' hatom_ge (n + 1)
+        _ ≤ μ {x₀} ^ (n + 1) := pow_le_pow_left hatom_ge (n + 1)
         _ = Measure.pi (fun _ : Fin (n + 1) ↦ μ)
               (Set.univ.pi fun _ : Fin (n + 1) ↦ ({x₀} : Set ℝ)) := by
             rw [Measure.pi_pi, Finset.prod_const, Finset.card_univ, Fintype.card_fin]

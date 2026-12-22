@@ -35,6 +35,11 @@ inclusion-maximal set with this property.
 * `Set.IsMyersTSet.image_isometryEquiv`: invariance under origin-preserving surjective isometries
   between real normed spaces via the Mazur--Ulam theorem.
 * `Set.isMyersTSet_Ici_zero_real`, `Set.not_isMyersTSet_univ_real`: concrete witnesses on `ℝ`.
+
+## References
+
+* Shiho Oi, *ISOMETRIES AND HERMITIAN OPERATORS ON SPACES OF VECTOR-VALUED LIPSCHITZ MAPS*,
+  arXiv:2106.11546 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -130,11 +135,11 @@ theorem isMyersTSetProperty_iff_fin {U : Set A} :
       exact ha i
     have hlist := h (List.ofFn a) hmem
     rwa [List.sum_ofFn, List.map_ofFn, Function.comp_def, List.sum_ofFn] at hlist
-  · have hfin := h l.length (fun i ↦ l[i.1]) (fun i ↦ hl _ (List.getElem_mem i.isLt))
-    have hsum : (∑ i : Fin l.length, l[i.1]) = l.sum := by
+  · have hfin := h l.length (fun i ↦ l[i.val]) (fun i ↦ hl _ (List.getElem_mem i.isLt))
+    have hsum : (∑ i : Fin l.length, l[i.val]) = l.sum := by
       rw [← List.sum_ofFn]
       exact congrArg List.sum (List.ofFn_getElem (xs := l))
-    have hnorm : (∑ i : Fin l.length, ‖l[i.1]‖) = (l.map norm).sum := by
+    have hnorm : (∑ i : Fin l.length, ‖l[i.val]‖) = (l.map norm).sum := by
       rw [← List.sum_ofFn]
       conv_rhs => rw [← List.ofFn_getElem (xs := l), List.map_ofFn]
       rfl

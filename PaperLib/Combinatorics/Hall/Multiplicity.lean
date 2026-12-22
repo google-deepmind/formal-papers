@@ -69,7 +69,7 @@ theorem exists_disjoint_subset_card_eq_iff_exists_sigma_injective
   constructor
   · rintro ⟨V, hdisj, hsub, hcard⟩
     let e : ∀ i, V i ≃ Fin (ℓ i) := fun i ↦ (V i).equivFinOfCardEq (hcard i)
-    refine ⟨fun p ↦ ((e p.1).symm p.2 : α), ?_, fun p ↦ hsub p.1 ((e p.1).symm p.2).2⟩
+    refine ⟨fun p ↦ ((e p.1).symm p.2 : α), ?_, fun p ↦ hsub p.1 ((e p.1).symm p.2).property⟩
     rintro ⟨i, r⟩ ⟨j, s⟩ hij
     by_cases h : i = j
     · subst h
@@ -78,8 +78,8 @@ theorem exists_disjoint_subset_card_eq_iff_exists_sigma_injective
     · dsimp only at hij
       have haj : ((e i).symm r : α) ∈ V j := by
         rw [hij]
-        exact ((e j).symm s).2
-      exact False.elim (disjoint_left.mp (hdisj h) ((e i).symm r).2 haj)
+        exact ((e j).symm s).property
+      exact False.elim (disjoint_left.mp (hdisj h) ((e i).symm r).property haj)
   · rintro ⟨f, hf, hmem⟩
     let emb : ∀ i, Fin (ℓ i) ↪ α := fun i ↦
       ⟨fun r ↦ f ⟨i, r⟩, fun r s hrs ↦ by

@@ -71,6 +71,12 @@ bases over `𝕜` (`[RCLike 𝕜]`).
   `isExactFamily_shiftedAugmentFamily`, `not_isCompleteFamily_shiftedDualFamily`,
   `not_isMarkushevichBasis_shiftedAugmentFamily`,
   `not_isHilbertSchauderBasis_shiftedAugmentFamily`.
+
+## References
+
+* Elias Zikkos, *On exact systems $\{t^{\alpha}\cdot e^{2\pi i nt}\}_{n\in\mathbb{Z}\setminus
+  A}$ in $L^2 (0,1)$ which are not Schauder Bases and their generalizations*, arXiv:2406.14260
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -137,12 +143,12 @@ theorem isCompleteFamily_map_continuousLinearEquiv_iff {H' : Type*} [NormedAddCo
 /-- Subset monotonicity of `IsCompleteFamily`: enlarging the index subset `s ⊆ t` preserves
 completeness of the restricted family. -/
 theorem IsCompleteFamily.of_subset {α : Type*} {f : α → H} {s t : Set α}
-    (hs : IsCompleteFamily 𝕜 (fun i : ↥s ↦ f i.1)) (hst : s ⊆ t) :
-    IsCompleteFamily 𝕜 (fun i : ↥t ↦ f i.1) := by
+    (hs : IsCompleteFamily 𝕜 (fun i : ↥s ↦ f i.val)) (hst : s ⊆ t) :
+    IsCompleteFamily 𝕜 (fun i : ↥t ↦ f i.val) := by
   rw [isCompleteFamily_iff] at hs ⊢
-  have hsub : Set.range (fun i : ↥s ↦ f i.1) ⊆ Set.range (fun i : ↥t ↦ f i.1) := by
+  have hsub : Set.range (fun i : ↥s ↦ f i.val) ⊆ Set.range (fun i : ↥t ↦ f i.val) := by
     rintro _ ⟨i, rfl⟩
-    exact ⟨⟨i.1, hst i.2⟩, rfl⟩
+    exact ⟨⟨i.val, hst i.property⟩, rfl⟩
   exact hs.mono (Submodule.span_mono hsub)
 
 /-- Transport of `IsMinimalFamily` along a topological linear isomorphism `e : H ≃L[𝕜] H'`. -/
@@ -732,7 +738,7 @@ theorem isHilbertSchauderBasis_iff_exists_generalSchauderBasis {L : SummationFil
       exact one_ne_zero (hone.symm.trans hzero)
     refine ⟨⟨b.dense_span, hmin⟩, fun x ↦ ⟨fun i ↦ b.coord i x, b.expansion x, fun d hd ↦ ?_⟩⟩
     funext i
-    exact (b.coord_eq_of_hasSum hd i).symm
+    exact (b.coord_eq_of_hasSum hd i (L.support_eq_univ.symm ▸ Set.mem_univ i)).symm
 
 variable (𝕜) in
 private lemma adjoint_biorthogonalPartialSumCLM (v g : ι → H) (S : Finset ι) :
@@ -1105,7 +1111,8 @@ theorem exists_isRieszBasis_iff_exists_hilbertBasis_equiv {v : ι → H} :
     have hTS : ∀ x : H, T (S x) = x := hf.synthesisCLM_dualFamily_analysisCLM
     have hT_inj : Function.Injective T := Function.LeftInverse.injective hST
     let Tequiv : lp (fun _ : ι ↦ 𝕜) 2 ≃L[𝕜] H :=
-      ContinuousLinearEquiv.equivOfInverse T S hST hTS
+      ContinuousLinearEquiv.ofContinuousLinearMap T S
+        (ContinuousLinearMap.ext hTS) (ContinuousLinearMap.ext hST)
     let U₀ : lp (fun _ : ι ↦ 𝕜) 2 →ₗᵢ[𝕜] H :=
       { T.polarFactor.toLinearMap with
         norm_map' := T.norm_polarFactor_apply_of_injective hT_inj }

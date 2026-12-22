@@ -55,6 +55,11 @@ for `1 ≤ p < ∞` (`d ≥ 1`) together with its sharpness at `p = ∞`:
 * `Complex.dsupport_fourier_subset_closedBall_of_hasExpTypeOnBand`
 * `Complex.eq_zero_of_hasExpTypeOnBand_zero_memLp`
 * `Complex.exists_ne_zero_hasExpTypeOnBand_zero_memLp_top`
+
+## References
+
+* Oleh Lopushansky, *Some exact constants for bilateral approximations in quasi-normed groups*,
+  arXiv:2405.09775 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -995,7 +1000,7 @@ satisfies `Complex.HasExpTypeOnBand 0 G` and agrees almost everywhere on
 `EuclideanSpace ℝ (Fin d)` with `f : Lp ℂ p volume` for `0 < d` and `1 ≤ p < ∞`, then `f = 0` and
 `G = 0`. -/
 theorem eq_zero_of_hasExpTypeOnBand_zero_memLp {d : ℕ} (hd : 0 < d) {p : ℝ≥0∞}
-    [hp : Fact (1 ≤ p)] (hp_top : p ≠ ∞) {G : (Fin d → ℂ) → ℂ}
+    [Fact (1 ≤ p)] (hp_top : p ≠ ∞) {G : (Fin d → ℂ) → ℂ}
     (hG : HasExpTypeOnBand 0 G)
     (f : Lp ℂ p (volume : Measure (EuclideanSpace ℝ (Fin d))))
     (hfG : ∀ᵐ x : EuclideanSpace ℝ (Fin d) ∂volume, f x = G (fun j ↦ (x j : ℂ))) :
@@ -1063,9 +1068,8 @@ theorem eq_zero_of_hasExpTypeOnBand_zero_memLp {d : ℕ} (hd : 0 < d) {p : ℝ�
     filter_upwards [hfG] with x hx; exact hx.trans (hG_const _)
   have hmem_const : MemLp (fun _ : EuclideanSpace ℝ (Fin d) ↦ G 0) p volume :=
     (Lp.memLp f).ae_eq hf_const
-  have hp_ne_zero : p ≠ 0 := (zero_lt_one.trans_le hp.out).ne'
   have hG0 : G 0 = 0 := by
-    rcases (MeasureTheory.memLp_const_iff hp_ne_zero hp_top).mp hmem_const with h0 | hfin
+    rcases (MeasureTheory.memLp_const_iff hp_top).mp hmem_const with h0 | hfin
     · exact h0
     · exfalso; rw [volume_univ_euclideanSpace_eq_top hd] at hfin; exact lt_irrefl ∞ hfin
   have hG_zero : G = 0 := funext fun z ↦ (hG_const z).trans hG0

@@ -37,6 +37,11 @@ $S = K[X_v : v \in V]$ for a field $K$ and finite variable type $V$:
 * `MvPolynomial.annihilator_mk_squarefreeMonomial_eq_coordVarIdeal`
 * `MvPolynomial.depth_idealOfVars_subquotient_le_of_maximal_squarefree`
 * `MvPolynomial.witness_subquotient_depth_finThree_rat`
+
+## References
+
+* Dorin Popescu, Andrei Zarojanu, *Depth of some special monomial ideals*, arXiv:1301.5171
+  (2013) (source licensed under CC-PDDC).
 -/
 
 public section
@@ -108,7 +113,7 @@ private lemma mapDomain_comapDomain_ne {V : Type*} (v : V) {α : V →₀ ℕ} (
   by_cases huv : u = v
   · rw [huv, hα, Finsupp.mapDomain_of_notMem_range]
     rintro ⟨⟨w, hw⟩, hwu⟩; exact hw hwu
-  · rw [show u = (⟨u, huv⟩ : {w : V // w ≠ v}).1 from rfl,
+  · rw [show u = (⟨u, huv⟩ : {w : V // w ≠ v}).val from rfl,
       Finsupp.mapDomain_apply_of_injective Subtype.val_injective, Finsupp.comapDomain_apply]
 
 private lemma isMonomialIdeal_comap_rename_ne {R V : Type*} [CommSemiring R]
@@ -161,7 +166,7 @@ private lemma isSquarefreeMonomialIdeal_comap_rename_ne {R V : Type*} [CommSemir
       α.support.map ⟨Subtype.val, Subtype.val_injective⟩ := by
     ext u
     simp only [Finsupp.mem_support_iff, Finset.mem_map, Function.Embedding.coeFn_mk]
-    by_cases hu : ∃ w : {x : V // x ≠ v}, w.1 = u
+    by_cases hu : ∃ w : {x : V // x ≠ v}, w.val = u
     · obtain ⟨w, rfl⟩ := hu
       rw [Finsupp.mapDomain_apply_of_injective Subtype.val_injective]
       exact ⟨fun hw ↦ ⟨w, hw, rfl⟩, fun ⟨w', hw', hww⟩ ↦ Subtype.val_injective hww ▸ hw'⟩
@@ -174,7 +179,7 @@ private lemma isSquarefreeMonomialIdeal_comap_rename_ne {R V : Type*} [CommSemir
   have hmap_exp : (finsetExp α.support).mapDomain (Subtype.val : {u : V // u ≠ v} → V) =
       finsetExp (α.support.map ⟨Subtype.val, Subtype.val_injective⟩) := by
     ext u
-    by_cases hu : ∃ w : {x : V // x ≠ v}, w.1 = u
+    by_cases hu : ∃ w : {x : V // x ≠ v}, w.val = u
     · obtain ⟨w, rfl⟩ := hu
       rw [Finsupp.mapDomain_apply_of_injective Subtype.val_injective,
         finsetExp_apply, finsetExp_apply]
@@ -207,7 +212,7 @@ private lemma isSquarefreeMonomialIdeal_colon_X {R V : Type*} [CommSemiring R] [
   have hs : (Finsupp.single v 1 + α).support =
       (Finsupp.single v 1 + finsetExp α.support).support := by
     ext u
-    simp only [Finsupp.mem_support_iff, Finsupp.add_apply, Finsupp.single_apply,
+    simp only [Finsupp.mem_support_iff, add_apply, Finsupp.single_apply,
       finsetExp_apply]
     by_cases huv : u = v <;> by_cases hu : α u = 0 <;> simp [huv, hu]
   rw [add_comm (finsetExp α.support), ← hs, add_comm (Finsupp.single v 1) α]
@@ -374,15 +379,17 @@ theorem depth_idealOfVars_subquotient_ge_of_squarefree_degree_ge {K : Type u} {V
       have hxv : ∀ a ∈ I_col, X v * a ∈ I := fun a ha ↦ by
         rw [mul_comm]; exact Submodule.mem_colon_singleton.mp ha
       let eU_hom : I_col →ₗ[S] U :=
-        { toFun := fun x ↦ ⟨Jsub.mkQ ⟨X v * x.1, hxv x.1 x.2⟩,
-            ⟨⟨X v * x.1, hxv x.1 x.2⟩,
-              ⟨hxv x.1 x.2, Ideal.mul_mem_right x.1 _ (Ideal.mem_span_singleton_self _)⟩, rfl⟩⟩
+        { toFun := fun x ↦ ⟨Jsub.mkQ ⟨X v * x.val, hxv x.val x.property⟩,
+            ⟨⟨X v * x.val, hxv x.val x.property⟩,
+              ⟨hxv x.val x.property, Ideal.mul_mem_right x.val _
+                  (Ideal.mem_span_singleton_self _)⟩, rfl⟩⟩
           map_add' := fun x y ↦ Subtype.ext (by
             simp only [Submodule.mkQ_apply]
-            congr 1; apply Subtype.ext; change X v * (x.1 + y.1) = X v * x.1 + X v * y.1; ring)
+            congr 1; apply Subtype.ext; change X v * (x.val + y.val) =
+                X v * x.val + X v * y.val; ring)
           map_smul' := fun r x ↦ Subtype.ext (by
             simp only [Submodule.mkQ_apply, RingHom.id_apply]
-            congr 1; apply Subtype.ext; change X v * (r * x.1) = r * (X v * x.1); ring) }
+            congr 1; apply Subtype.ext; change X v * (r * x.val) = r * (X v * x.val); ring) }
       let eU : M_col ≃ₗ[S] U :=
         (Submodule.quotEquivOfEq Jcol_sub (LinearMap.ker eU_hom) (by
           ext ⟨x, hx⟩
@@ -400,17 +407,17 @@ theorem depth_idealOfVars_subquotient_ge_of_squarefree_degree_ge {K : Type u} {V
         rw [isSMulRegular_iff_right_eq_zero_of_smul]
         intro y hy
         induction y using Submodule.Quotient.induction_on with | H x =>
-        change Jcol_sub.mkQ ⟨X v * x.1, I_col.mul_mem_left _ x.2⟩ = 0 at hy
+        change Jcol_sub.mkQ ⟨X v * x.val, I_col.mul_mem_left _ x.property⟩ = 0 at hy
         rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at hy
-        change X v * x.1 ∈ J_col at hy
+        change X v * x.val ∈ J_col at hy
         rw [Submodule.Quotient.mk_eq_zero]
-        change x.1 ∈ J_col
+        change x.val ∈ J_col
         rw [hJ_col_sq.isMonomialIdeal.mem_iff] at hy ⊢
         intro α hα
         have hmul_mem : monomial (Finsupp.single v 1 + α) (1 : K) ∈ J_col := by
           exact hy (Finsupp.single v 1 + α) (by
             rw [mem_support_iff]
-            have hc : (X v * x.1).coeff (Finsupp.single v 1 + α) = x.1.coeff α := by
+            have hc : (X v * x.val).coeff (Finsupp.single v 1 + α) = x.val.coeff α := by
               rw [X, coeff_monomial_mul]; simp
             rw [hc]; exact mem_support_iff.mp hα)
         rw [hJ_col_sq.monomial_one_mem_iff_squarefreeMonomial_mem] at hmul_mem ⊢
@@ -421,44 +428,44 @@ theorem depth_idealOfVars_subquotient_ge_of_squarefree_degree_ge {K : Type u} {V
             (finsetExp (Finsupp.single v 1 + α).support + Finsupp.single v 1).support =
               (finsetExp α.support + Finsupp.single v 1).support := by
           ext u
-          simp only [Finsupp.mem_support_iff, Finsupp.add_apply, Finsupp.single_apply,
+          simp only [Finsupp.mem_support_iff, add_apply, Finsupp.single_apply,
             finsetExp_apply]
           by_cases huv : u = v <;> by_cases hu : α u = 0 <;> simp [huv, hu]
         rwa [← hsupp_eq]
       let φ_col : M_col →+ M_col' :=
         QuotientAddGroup.lift Jcol_sub.toAddSubgroup
           ((Jcol'_sub.mkQ.toAddMonoidHom).comp
-            { toFun := fun x ↦ ⟨evNeSub v x.1,
-                eval_ne_mem_comap_monomial hI_col_sq.isMonomialIdeal v x.1 x.2⟩
+            { toFun := fun x ↦ ⟨evNeSub v x.val,
+                eval_ne_mem_comap_monomial hI_col_sq.isMonomialIdeal v x.val x.property⟩
               map_zero' := Subtype.ext (map_zero (evNeSub v))
-              map_add' := fun x y ↦ Subtype.ext ((evNeSub v).map_add x.1 y.1) })
+              map_add' := fun x y ↦ Subtype.ext ((evNeSub v).map_add x.val y.val) })
           fun x hx ↦ by
             rw [AddMonoidHom.mem_ker, AddMonoidHom.comp_apply]
-            change Jcol'_sub.mkQ ⟨evNeSub v x.1, _⟩ = 0
+            change Jcol'_sub.mkQ ⟨evNeSub v x.val, _⟩ = 0
             rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-            exact eval_ne_mem_comap_monomial hJ_col_sq.isMonomialIdeal v x.1 hx
+            exact eval_ne_mem_comap_monomial hJ_col_sq.isMonomialIdeal v x.val hx
       have hker_col :
           AddMonoidHom.ker φ_col = ((X v : S) • (⊤ : Submodule S M_col)).toAddSubgroup := by
         ext z
         induction z using Submodule.Quotient.induction_on with | H x =>
         rw [AddMonoidHom.mem_ker, Submodule.mem_toAddSubgroup,
           Submodule.mem_smul_pointwise_iff_exists]
-        change Jcol'_sub.mkQ ⟨evNeSub v x.1, _⟩ = 0 ↔ _
+        change Jcol'_sub.mkQ ⟨evNeSub v x.val, _⟩ = 0 ↔ _
         rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-        change evNeSub v x.1 ∈ J_col' ↔ _
+        change evNeSub v x.val ∈ J_col' ↔ _
         refine ⟨fun hmem ↦ ?_, ?_⟩
-        · have hι_mem : ι (evNeSub v x.1) ∈ J_col := hmem
-          have hsub_ker : x.1 - ι (evNeSub v x.1) ∈ RingHom.ker (evNeSub (R := K) v) := by
+        · have hι_mem : ι (evNeSub v x.val) ∈ J_col := hmem
+          have hsub_ker : x.val - ι (evNeSub v x.val) ∈ RingHom.ker (evNeSub (R := K) v) := by
             rw [RingHom.mem_ker, map_sub]
-            have hcomp := RingHom.congr_fun (evNeSub_comp_rename (R := K) v) (evNeSub v x.1)
+            have hcomp := RingHom.congr_fun (evNeSub_comp_rename (R := K) v) (evNeSub v x.val)
             simp only [RingHom.comp_apply, RingHom.id_apply] at hcomp
-            change evNeSub v x.1 - evNeSub v (ι (evNeSub v x.1)) = 0
+            change evNeSub v x.val - evNeSub v (ι (evNeSub v x.val)) = 0
             rw [hcomp, sub_self]
           rw [ker_evNeSub, Ideal.mem_span_singleton] at hsub_ker
           obtain ⟨r, hr⟩ := hsub_ker
           have hr_Icol : r ∈ I_col := by
-            have hmem_sub : x.1 - ι (evNeSub v x.1) ∈ I_col :=
-              I_col.sub_mem x.2 (hcol_le hι_mem)
+            have hmem_sub : x.val - ι (evNeSub v x.val) ∈ I_col :=
+              I_col.sub_mem x.property (hcol_le hι_mem)
             rw [hr] at hmem_sub
             rw [Submodule.mem_colon_singleton, smul_eq_mul, mul_comm (X v) r] at hmem_sub
             rw [Submodule.mem_colon_singleton, smul_eq_mul]
@@ -490,37 +497,37 @@ theorem depth_idealOfVars_subquotient_ge_of_squarefree_degree_ge {K : Type u} {V
             rw [hI.monomial_one_mem_iff_squarefreeMonomial_mem] at hmul_mem ⊢
             have hsupp_eq : (α + Finsupp.single v 1).support = α.support := by
               ext u
-              simp only [Finsupp.mem_support_iff, Finsupp.add_apply, Finsupp.single_apply]
+              simp only [Finsupp.mem_support_iff, add_apply, Finsupp.single_apply]
               by_cases huv : u = v
               · subst huv
                 simp [Finsupp.mem_support_iff.mp hv_supp]
-              · simp [Ne.symm huv]
+              · simp [huv]
             rwa [← hsupp_eq]
           refine ⟨Submodule.Quotient.mk ⟨r, hr_Icol⟩, trivial, ?_⟩
           change Jcol_sub.mkQ ⟨X v * r, I_col.mul_mem_left _ hr_Icol⟩ = Jcol_sub.mkQ x
           rw [Submodule.mkQ_apply, Submodule.mkQ_apply, Submodule.Quotient.eq]
-          change X v * r - x.1 ∈ J_col
-          have heq : X v * r - x.1 = - (ι (evNeSub v x.1)) := by
+          change X v * r - x.val ∈ J_col
+          have heq : X v * r - x.val = - (ι (evNeSub v x.val)) := by
             rw [← hr]; ring
           rw [heq]; exact J_col.neg_mem hι_mem
         · rintro ⟨y, _, hy⟩
           induction y using Submodule.Quotient.induction_on with | H r =>
-          change Jcol_sub.mkQ ⟨X v * r.1, _⟩ = Jcol_sub.mkQ x at hy
+          change Jcol_sub.mkQ ⟨X v * r.val, _⟩ = Jcol_sub.mkQ x at hy
           rw [Submodule.mkQ_apply, Submodule.mkQ_apply, Submodule.Quotient.eq] at hy
-          change X v * r.1 - x.1 ∈ J_col at hy
+          change X v * r.val - x.val ∈ J_col at hy
           have hev := eval_ne_mem_comap_monomial hJ_col_sq.isMonomialIdeal v _ hy
           rw [map_sub, map_mul, evNeSub_X_self, zero_mul, zero_sub, Ideal.mem_comap] at hev
-          change ι (-evNeSub v x.1) ∈ J_col at hev
+          change ι (-evNeSub v x.val) ∈ J_col at hev
           rw [map_neg] at hev
           exact (Ideal.neg_mem_iff J_col).mp hev
       have hsurj_col : Function.Surjective φ_col := by
         intro y
         induction y using Submodule.Quotient.induction_on with | H b =>
-        refine ⟨Submodule.Quotient.mk ⟨ι b.1, b.2⟩, ?_⟩
-        change (Submodule.Quotient.mk ⟨evNeSub v (ι b.1), _⟩ : M_col') = Submodule.Quotient.mk b
+        refine ⟨Submodule.Quotient.mk ⟨ι b.val, b.property⟩, ?_⟩
+        change (Submodule.Quotient.mk ⟨evNeSub v (ι b.val), _⟩ : M_col') = Submodule.Quotient.mk b
         congr 1
         apply Subtype.ext
-        exact RingHom.congr_fun (evNeSub_comp_rename (R := K) v) b.1
+        exact RingHom.congr_fun (evNeSub_comp_rename (R := K) v) b.val
       let e_col : QuotSMulTop (X v : S) M_col ≃+ M_col' :=
         (QuotientAddGroup.quotientAddEquivOfEq hker_col.symm).trans
           (QuotientAddGroup.quotientKerEquivOfSurjective φ_col hsurj_col)
@@ -534,12 +541,12 @@ theorem depth_idealOfVars_subquotient_ge_of_squarefree_degree_ge {K : Type u} {V
             fun r z ↦ ?_
           induction z using Submodule.Quotient.induction_on with | H y =>
           induction y using Submodule.Quotient.induction_on with | H x =>
-          change e_col (Submodule.Quotient.mk (Submodule.Quotient.mk ⟨r * x.1, _⟩)) =
+          change e_col (Submodule.Quotient.mk (Submodule.Quotient.mk ⟨r * x.val, _⟩)) =
             evNeSub v r • e_col (Submodule.Quotient.mk (Submodule.Quotient.mk x))
-          change (Submodule.Quotient.mk ⟨evNeSub v (r * x.1), _⟩ : M_col') =
-            Submodule.Quotient.mk ⟨evNeSub v r * evNeSub v x.1, _⟩
+          change (Submodule.Quotient.mk ⟨evNeSub v (r * x.val), _⟩ : M_col') =
+            Submodule.Quotient.mk ⟨evNeSub v r * evNeSub v x.val, _⟩
           congr 1
-          exact Subtype.ext ((evNeSub v).map_mul r x.1)
+          exact Subtype.ext ((evNeSub v).map_mul r x.val)
         rw [h_col_eq, Nat.cast_succ]
         gcongr
         refine ih V' hcard' d' hI_col'_sq hJ_col'_sq hcol'_le fun B hBI hBJ ↦ ?_
@@ -573,39 +580,39 @@ theorem depth_idealOfVars_subquotient_ge_of_squarefree_degree_ge {K : Type u} {V
         QuotientAddGroup.lift Jsub.toAddSubgroup
           ((J₀_sub.mkQ.toAddMonoidHom).comp
             { toFun := fun x ↦
-                ⟨evNeSub v x.1, eval_ne_mem_comap_monomial hI.isMonomialIdeal v x.1 x.2⟩
+                ⟨evNeSub v x.val, eval_ne_mem_comap_monomial hI.isMonomialIdeal v x.val x.property⟩
               map_zero' := Subtype.ext (map_zero (evNeSub v))
-              map_add' := fun x y ↦ Subtype.ext ((evNeSub v).map_add x.1 y.1) })
+              map_add' := fun x y ↦ Subtype.ext ((evNeSub v).map_add x.val y.val) })
           fun x hx ↦ by
             rw [AddMonoidHom.mem_ker, AddMonoidHom.comp_apply]
-            change J₀_sub.mkQ ⟨evNeSub v x.1, _⟩ = 0
+            change J₀_sub.mkQ ⟨evNeSub v x.val, _⟩ = 0
             rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-            exact eval_ne_mem_comap_monomial hJ.isMonomialIdeal v x.1 hx
+            exact eval_ne_mem_comap_monomial hJ.isMonomialIdeal v x.val hx
       have hker₀ : AddMonoidHom.ker φ₀ = U.toAddSubgroup := by
         ext z
         induction z using Submodule.Quotient.induction_on with | H x =>
         rw [AddMonoidHom.mem_ker, Submodule.mem_toAddSubgroup]
-        change J₀_sub.mkQ ⟨evNeSub v x.1, _⟩ = 0 ↔ _
+        change J₀_sub.mkQ ⟨evNeSub v x.val, _⟩ = 0 ↔ _
         rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-        change evNeSub v x.1 ∈ J₀ ↔ _
+        change evNeSub v x.val ∈ J₀ ↔ _
         refine ⟨fun hmem ↦ ?_, ?_⟩
-        · have hι_mem : ι (evNeSub v x.1) ∈ J := hmem
-          have hsub_ker : x.1 - ι (evNeSub v x.1) ∈ RingHom.ker (evNeSub (R := K) v) := by
+        · have hι_mem : ι (evNeSub v x.val) ∈ J := hmem
+          have hsub_ker : x.val - ι (evNeSub v x.val) ∈ RingHom.ker (evNeSub (R := K) v) := by
             rw [RingHom.mem_ker, map_sub]
-            have hcomp := RingHom.congr_fun (evNeSub_comp_rename (R := K) v) (evNeSub v x.1)
+            have hcomp := RingHom.congr_fun (evNeSub_comp_rename (R := K) v) (evNeSub v x.val)
             simp only [RingHom.comp_apply, RingHom.id_apply] at hcomp
-            change evNeSub v x.1 - evNeSub v (ι (evNeSub v x.1)) = 0
+            change evNeSub v x.val - evNeSub v (ι (evNeSub v x.val)) = 0
             rw [hcomp, sub_self]
           rw [ker_evNeSub] at hsub_ker
-          refine ⟨⟨x.1 - ι (evNeSub v x.1), I.sub_mem x.2 (hJI hι_mem)⟩,
-            ⟨I.sub_mem x.2 (hJI hι_mem), hsub_ker⟩, ?_⟩
+          refine ⟨⟨x.val - ι (evNeSub v x.val), I.sub_mem x.property (hJI hι_mem)⟩,
+            ⟨I.sub_mem x.property (hJI hι_mem), hsub_ker⟩, ?_⟩
           rw [Submodule.mkQ_apply, Submodule.Quotient.eq]
-          change (x.1 - ι (evNeSub v x.1)) - x.1 ∈ J
-          have heq : (x.1 - ι (evNeSub v x.1)) - x.1 = - ι (evNeSub v x.1) := by ring
+          change (x.val - ι (evNeSub v x.val)) - x.val ∈ J
+          have heq : (x.val - ι (evNeSub v x.val)) - x.val = - ι (evNeSub v x.val) := by ring
           rw [heq]; exact J.neg_mem hι_mem
         · rintro ⟨⟨a, haI⟩, ⟨_, haX⟩, ha_eq⟩
           rw [Submodule.mkQ_apply, Submodule.Quotient.eq] at ha_eq
-          change a - x.1 ∈ J at ha_eq
+          change a - x.val ∈ J at ha_eq
           have hev := eval_ne_mem_comap_monomial hJ.isMonomialIdeal v _ ha_eq
           rw [map_sub, RingHom.mem_ker.mp (ker_evNeSub (R := K) v ▸ haX), zero_sub,
             Ideal.mem_comap, map_neg] at hev
@@ -613,10 +620,10 @@ theorem depth_idealOfVars_subquotient_ge_of_squarefree_degree_ge {K : Type u} {V
       have hsurj₀ : Function.Surjective φ₀ := by
         intro y
         induction y using Submodule.Quotient.induction_on with | H b =>
-        refine ⟨Submodule.Quotient.mk ⟨ι b.1, b.2⟩, ?_⟩
-        change (Submodule.Quotient.mk ⟨evNeSub v (ι b.1), _⟩ : M₀) = Submodule.Quotient.mk b
+        refine ⟨Submodule.Quotient.mk ⟨ι b.val, b.property⟩, ?_⟩
+        change (Submodule.Quotient.mk ⟨evNeSub v (ι b.val), _⟩ : M₀) = Submodule.Quotient.mk b
         congr 1; apply Subtype.ext
-        exact RingHom.congr_fun (evNeSub_comp_rename (R := K) v) b.1
+        exact RingHom.congr_fun (evNeSub_comp_rename (R := K) v) b.val
       let e₀ : (M ⧸ U) ≃+ M₀ :=
         (QuotientAddGroup.quotientAddEquivOfEq hker₀.symm).trans
           (QuotientAddGroup.quotientKerEquivOfSurjective φ₀ hsurj₀)
@@ -626,11 +633,11 @@ theorem depth_idealOfVars_subquotient_ge_of_squarefree_degree_ge {K : Type u} {V
             fun r z ↦ ?_
           induction z using Submodule.Quotient.induction_on with | H y =>
           induction y using Submodule.Quotient.induction_on with | H x =>
-          change e₀ (Submodule.Quotient.mk (Submodule.Quotient.mk ⟨r * x.1, _⟩)) =
+          change e₀ (Submodule.Quotient.mk (Submodule.Quotient.mk ⟨r * x.val, _⟩)) =
             evNeSub v r • e₀ (Submodule.Quotient.mk (Submodule.Quotient.mk x))
-          change (Submodule.Quotient.mk ⟨evNeSub v (r * x.1), _⟩ : M₀) =
-            Submodule.Quotient.mk ⟨evNeSub v r * evNeSub v x.1, _⟩
-          congr 1; exact Subtype.ext ((evNeSub v).map_mul r x.1)
+          change (Submodule.Quotient.mk ⟨evNeSub v (r * x.val), _⟩ : M₀) =
+            Submodule.Quotient.mk ⟨evNeSub v r * evNeSub v x.val, _⟩
+          congr 1; exact Subtype.ext ((evNeSub v).map_mul r x.val)
         rw [h_eq]
         refine ih V' hcard' (d' + 1) hI₀_sq hJ₀_sq hIJ₀ fun B hBI hBJ ↦ ?_
         rw [Ideal.mem_comap] at hBI hBJ
@@ -683,7 +690,7 @@ theorem annihilator_mk_squarefreeMonomial_eq_coordVarIdeal {K : Type u} {V : Typ
       by_contra! hsub
       have hsupp_eq : (α + finsetExp u).support = u := by
         ext w
-        simp only [Finsupp.mem_support_iff, Finsupp.add_apply, finsetExp_apply]
+        simp only [Finsupp.mem_support_iff, add_apply, finsetExp_apply]
         by_cases hwu : w ∈ u
         · simp [hwu]
         · have hw0 : α w = 0 := by

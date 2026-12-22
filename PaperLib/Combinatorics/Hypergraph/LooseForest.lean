@@ -74,7 +74,7 @@ theorem IsLooseForest.subset {H₁ H₂ : UniformHypergraph b V} (h : H₂.IsLoo
   have hE : H₁.toHypergraph.edgeSet ⊆ H₂.toHypergraph.edgeSet := fun _ he ↦ by
     rcases mem_toH_E.mp he with ⟨f, hf, rfl⟩; exact coe_mem_toHypergraph_edgeSet.mpr (hsub hf)
   let f : H₁.toHypergraph.leviGraph →g H₂.toHypergraph.leviGraph :=
-    ⟨Sum.map (fun v ↦ ⟨v.1, mem_toH_V H₂ v.1⟩) (fun e ↦ ⟨e.1, hE e.2⟩), by
+    ⟨Sum.map (fun v ↦ ⟨v.val, mem_toH_V H₂ v.val⟩) (fun e ↦ ⟨e.val, hE e.property⟩), by
       rintro (v | e) (w | g) hadj <;> exact hadj⟩
   exact fun _ c hc ↦ h (c.map f) ((SimpleGraph.Walk.isCycle_map_iff_of_injective (by
     rintro (v₁ | e₁) (v₂ | e₂) heq
@@ -92,8 +92,8 @@ theorem isLooseForest_empty (b : ℕ) (V : Type*) : (empty b V).IsLooseForest :=
     rcases x with _ | e
     · rcases y with _ | e
       · exact hadj
-      · rcases mem_toH_E.mp e.2 with ⟨_, hf, -⟩; simp at hf
-    · rcases mem_toH_E.mp e.2 with ⟨_, hf, -⟩; simp at hf
+      · rcases mem_toH_E.mp e.property with ⟨_, hf, -⟩; simp at hf
+    · rcases mem_toH_E.mp e.property with ⟨_, hf, -⟩; simp at hf
 
 /-- A `b`-uniform hypergraph `H` is a **loose hypertree** if its Levi incidence graph is a tree. -/
 def IsLooseHypertree (H : UniformHypergraph b V) : Prop := H.toHypergraph.leviGraph.IsTree
@@ -117,7 +117,7 @@ private lemma leviGraph_reachable_inl {H : UniformHypergraph b V} {u v : V}
   induction hrel with
   | refl => exact .refl _
   | tail _ hadj ih =>
-    rcases hadj with ⟨e, he, hx, hy⟩; let e' : H.toHypergraph.edgeSet := ⟨e, he⟩
+    rcases hadj with ⟨-, e, he, hx, hy⟩; let e' : H.toHypergraph.edgeSet := ⟨e, he⟩
     exact ih.trans ((SimpleGraph.Adj.reachable (show H.toHypergraph.leviGraph.Adj
       (Sum.inl ⟨_, mem_toH_V H _⟩) (Sum.inr e') from hx)).trans
       (SimpleGraph.Adj.reachable (show H.toHypergraph.leviGraph.Adj
@@ -140,7 +140,7 @@ private lemma vertReachable_of_leviWalk {H : UniformHypergraph b V} :
         | nil => cases hv
         | @cons _ z _ h₂ q =>
           rcases z with _ | _
-          · exact (Hypergraph.VertReachable.of_mem_edgeSet e.2
+          · exact (Hypergraph.VertReachable.of_mem_edgeSet e.property
               (Hypergraph.leviGraph_adj_inl_inr.mp h₁)
               (Hypergraph.leviGraph_adj_inr_inl.mp h₂)).trans
               (ih q.length (by simp only [SimpleGraph.Walk.length_cons] at hlen; omega)
@@ -152,20 +152,20 @@ equivalent to hypergraph connectedness `H.toHypergraph.IsConnected`. -/
 theorem leviGraph_connected_iff_isConnected (hb : 1 ≤ b) (H : UniformHypergraph b V) :
     H.toHypergraph.leviGraph.Connected ↔ H.toHypergraph.IsConnected := by
   have hne_edge : ∀ e : H.toHypergraph.edgeSet, ∃ v : V, v ∈ (e : Set V) := fun e ↦ by
-    rcases mem_toH_E.mp e.2 with ⟨f, hf, hfe⟩
+    rcases mem_toH_E.mp e.property with ⟨f, hf, hfe⟩
     obtain ⟨v, hv⟩ := Finset.card_pos.mp (by rw [H.edge_card f hf]; omega); exact ⟨v, hfe ▸ hv⟩
   refine ⟨fun hc ↦ ⟨?_, fun u _ v _ ↦ by
       obtain ⟨p⟩ := hc (Sum.inl ⟨u, mem_toH_V H u⟩) (Sum.inl ⟨v, mem_toH_V H v⟩)
       exact vertReachable_of_leviWalk p.length p rfl rfl rfl⟩, ?_⟩
   · rcases hc.nonempty with ⟨v | e⟩
-    · exact ⟨v.1, v.2⟩
+    · exact ⟨v.val, v.property⟩
     · obtain ⟨v, _⟩ := hne_edge e; exact ⟨v, mem_toH_V H v⟩
   · rintro ⟨⟨v₀, _⟩, hreach⟩
     have _ : Nonempty (H.toHypergraph.vertexSet ⊕ H.toHypergraph.edgeSet) :=
       ⟨Sum.inl ⟨v₀, mem_toH_V H v₀⟩⟩
     have hto : ∀ x, H.toHypergraph.leviGraph.Reachable x (Sum.inl ⟨v₀, mem_toH_V H v₀⟩) := by
       rintro (v | e)
-      · exact leviGraph_reachable_inl (hreach v.2 (mem_toH_V H v₀))
+      · exact leviGraph_reachable_inl (hreach v.property (mem_toH_V H v₀))
       · obtain ⟨v, hv⟩ := hne_edge e
         exact (SimpleGraph.Adj.reachable (show H.toHypergraph.leviGraph.Adj (Sum.inr e)
           (Sum.inl ⟨v, mem_toH_V H v⟩) from hv)).trans
@@ -224,17 +224,17 @@ theorem IsEdgeMatching.isLooseForest {H : UniformHypergraph b V} (h : H.IsEdgeMa
 
 private def leviGraphIsoMapEquiv (φ : U ≃ V) (H : UniformHypergraph b U) :
     H.toHypergraph.leviGraph ≃g (H.mapEquiv φ).toHypergraph.leviGraph where
-  toFun := Sum.map (fun v ↦ ⟨φ v.1, mem_toH_V _ _⟩) (fun e ↦ ⟨φ '' e.1, by
-    rcases mem_toH_E.mp e.2 with ⟨f, hf, hfe⟩
+  toFun := Sum.map (fun v ↦ ⟨φ v.val, mem_toH_V _ _⟩) (fun e ↦ ⟨φ '' e.val, by
+    rcases mem_toH_E.mp e.property with ⟨f, hf, hfe⟩
     refine mem_toH_E.mpr ⟨f.map φ.toEmbedding, map_mem_mapEquiv_edges_iff.mpr hf, ?_⟩
     rw [← hfe]; ext y; simp⟩)
-  invFun := Sum.map (fun v ↦ ⟨φ.symm v.1, mem_toH_V _ _⟩) (fun e ↦ ⟨φ.symm '' e.1, by
-    rcases mem_toH_E.mp e.2 with ⟨f, hf, hfe⟩
+  invFun := Sum.map (fun v ↦ ⟨φ.symm v.val, mem_toH_V _ _⟩) (fun e ↦ ⟨φ.symm '' e.val, by
+    rcases mem_toH_E.mp e.property with ⟨f, hf, hfe⟩
     refine mem_toH_E.mpr ⟨f.map φ.symm.toEmbedding, mem_mapEquiv_edges_iff.mp hf, ?_⟩
     rw [← hfe]; ext x; simp⟩)
-  left_inv := fun x ↦ x.casesOn (fun v ↦ congrArg Sum.inl (Subtype.ext (φ.symm_apply_apply v.1)))
+  left_inv := fun x ↦ x.casesOn (fun v ↦ congrArg Sum.inl (Subtype.ext (φ.symm_apply_apply v.val)))
     (fun _ ↦ congrArg Sum.inr (Subtype.ext (by ext x; simp)))
-  right_inv := fun x ↦ x.casesOn (fun v ↦ congrArg Sum.inl (Subtype.ext (φ.apply_symm_apply v.1)))
+  right_inv := fun x ↦ x.casesOn (fun v ↦ congrArg Sum.inl (Subtype.ext (φ.apply_symm_apply v.val)))
     (fun _ ↦ congrArg Sum.inr (Subtype.ext (by ext y; simp)))
   map_rel_iff' := by rintro (v | e) (w | g) <;> simp
 
@@ -268,26 +268,21 @@ theorem isEdgeMatching_mapEquiv (φ : U ≃ V) (H : UniformHypergraph b U) :
         fun heq ↦ hne ((Finset.mapEmbedding φ.symm.toEmbedding).injective heq))
       (Finset.mem_map_of_mem _ h1) (Finset.mem_map_of_mem _ h2)⟩
 
-private def mapEmb (emb : U ↪ V) (H : UniformHypergraph b U) : UniformHypergraph b V where
-  edges := H.edges.map (Finset.mapEmbedding emb).toEmbedding
-  edge_card _ he := by rcases Finset.mem_map.mp he with ⟨f, hf, rfl⟩; simpa using H.edge_card f hf
-
-private lemma isLooseForest_mapEmb (emb : U ↪ V) {H : UniformHypergraph b U}
-    (hH : H.IsLooseForest) : (mapEmb emb H).IsLooseForest := by
+private lemma isLooseForest_map (emb : U ↪ V) {H : UniformHypergraph b U}
+    (hH : H.IsLooseForest) : (H.map emb).IsLooseForest := by
   rw [isLooseForest_iff_isAcyclic] at hH ⊢; intro _ w hw
-  have hlift : ∀ {a c : V} (q : (mapEmb emb H).toHypergraph.Walk a c), 1 ≤ q.length →
+  have hlift : ∀ {a c : V} (q : (H.map emb).toHypergraph.Walk a c), 1 ≤ q.length →
       ∃ (u v : U) (_ : emb u = a) (_ : emb v = c) (r : H.toHypergraph.Walk u v),
         r.length = q.length ∧ r.vertices.map emb = q.vertices ∧
         r.edges.map (fun s : Set U ↦ emb '' s) = q.edges := fun q hq ↦ by
     induction q with
     | nil _ => simp at hq
     | @cons a₁ b₁ _ _ he ha hb hab p ih =>
-      rcases mem_toH_E.mp he with ⟨_, he₀, rfl⟩; rcases Finset.mem_map.mp he₀ with ⟨f, hf, rfl⟩
+      rcases mem_toH_E.mp he with ⟨_, he₀, rfl⟩; rcases mem_map_edges.mp he₀ with ⟨f, hf, rfl⟩
       rcases Finset.mem_map.mp (show a₁ ∈ f.map emb from ha) with ⟨u, hu, rfl⟩
       rcases Finset.mem_map.mp (show b₁ ∈ f.map emb from hb) with ⟨v, hv, rfl⟩
       have huv : u ≠ v := fun h ↦ hab (congrArg emb h)
-      have hf_img : emb '' (f : Set U) =
-          (((Finset.mapEmbedding emb).toEmbedding f : Finset V) : Set V) := by ext y; simp
+      have hf_img : emb '' (f : Set U) = ((f.map emb : Finset V) : Set V) := by ext y; simp
       cases p with
       | nil _ =>
         exact ⟨u, v, rfl, rfl, .cons (f : Set U) (coe_mem_toHypergraph_edgeSet.mpr hf) hu hv huv
@@ -631,7 +626,7 @@ theorem IsLooseForest.card_component_eq_one_add_mul_compEdges [Fintype V] [Decid
       induction hrel with
       | refl => rfl
       | tail _ hadj ih =>
-        subst ih; rcases hadj with ⟨_, he, hue, _⟩; rcases mem_toH_E.mp he with ⟨f, hf, rfl⟩
+        subst ih; rcases hadj with ⟨-, _, he, hue, _⟩; rcases mem_toH_E.mp he with ⟨f, hf, rfl⟩
         exact (hu ((mem_induce_edges_iff.mp hf).2 hue)).elim
     obtain ⟨u₀, hu₀⟩ := H.nonempty_of_mem_components hD
     have h1 := Finset.card_le_card (s := insert (HD.componentOf u₀)
@@ -702,10 +697,10 @@ theorem IsLooseHypertree.sum_degree_sub_one [Fintype V] [DecidableEq V] (hb : 1 
 
 /-- Vertex embedding `i ↦ (b - 1) * j + i` for the `j`-th hyperedge of `loosePath b k`. -/
 def loosePathVertex (b k : ℕ) (j : Fin k) : Fin b ↪ Fin (1 + (b - 1) * k) :=
-  ⟨fun i ↦ ⟨(b - 1) * j.1 + i.1, by
-      have hj : j.1 + 1 ≤ k := j.2; have hi : i.1 ≤ b - 1 := by omega
-      have hmul : (b - 1) * j.1 + (b - 1) = (b - 1) * (j.1 + 1) := by ring
-      have hle : (b - 1) * (j.1 + 1) ≤ (b - 1) * k := Nat.mul_le_mul_left _ hj; omega⟩,
+  ⟨fun i ↦ ⟨(b - 1) * j.val + i.val, by
+      have hj : j.val + 1 ≤ k := j.isLt; have hi : i.val ≤ b - 1 := by omega
+      have hmul : (b - 1) * j.val + (b - 1) = (b - 1) * (j.val + 1) := by ring
+      have hle : (b - 1) * (j.val + 1) ≤ (b - 1) * k := Nat.mul_le_mul_left _ hj; omega⟩,
     fun _ _ h ↦ Fin.ext (by have hv := congrArg Fin.val h; dsimp at hv; omega)⟩
 
 /-- The `j`-th hyperedge `{(b - 1) * j, ..., (b - 1) * j + (b - 1)}` of `loosePath b k`. -/
@@ -721,22 +716,23 @@ theorem card_loosePathEdge (b k : ℕ) (j : Fin k) : #(loosePathEdge b k j) = b 
 
 @[simp, grind =]
 theorem mem_loosePathEdge_iff {b k : ℕ} {j : Fin k} {v : Fin (1 + (b - 1) * k)} :
-    v ∈ loosePathEdge b k j ↔ (b - 1) * j.1 ≤ v.1 ∧ v.1 < (b - 1) * j.1 + b := by
+    v ∈ loosePathEdge b k j ↔ (b - 1) * j.val ≤ v.val ∧ v.val < (b - 1) * j.val + b := by
   rw [loosePathEdge_def, Finset.mem_map]; simp only [Finset.mem_univ, true_and]
-  refine ⟨fun ⟨i, hi⟩ ↦ by have hv : (b - 1) * j.1 + i.1 = v.1 := congrArg Fin.val hi; omega,
-    fun ⟨h1, h2⟩ ↦ ⟨⟨v.1 - (b - 1) * j.1, by omega⟩,
-      Fin.ext (by change (b - 1) * j.1 + (v.1 - (b - 1) * j.1) = v.1; omega)⟩⟩
+  refine ⟨fun ⟨i, hi⟩ ↦ by have hv : (b - 1) * j.val + i.val = v.val := congrArg Fin.val hi; omega,
+    fun ⟨h1, h2⟩ ↦ ⟨⟨v.val - (b - 1) * j.val, by omega⟩,
+      Fin.ext (by change (b - 1) * j.val + (v.val - (b - 1) * j.val) = v.val; omega)⟩⟩
 
 /-- When `2 ≤ b`, distinct indices yield distinct hyperedges `loosePathEdge b k j`. -/
 theorem loosePathEdge_injective {b k : ℕ} (hb : 2 ≤ b) :
     Function.Injective (loosePathEdge b k) := fun j₁ j₂ heq ↦ by_contra fun hne ↦ by
-  have haux : ∀ {a c : Fin k}, a.1 < c.1 → loosePathEdge b k a ≠ loosePathEdge b k c :=
+  have haux : ∀ {a c : Fin k}, a.val < c.val → loosePathEdge b k a ≠ loosePathEdge b k c :=
     fun {a c} hac h ↦ by
-      have hle : (b - 1) * a.1 ≤ (b - 1) * k := Nat.mul_le_mul_left _ (by omega)
-      have hv1 : (⟨(b - 1) * a.1, by omega⟩ : Fin (1 + (b - 1) * k)) ∈ loosePathEdge b k a :=
-        mem_loosePathEdge_iff.mpr ⟨le_rfl, by change (b - 1) * a.1 < (b - 1) * a.1 + b; omega⟩
-      have hge : (b - 1) * c.1 ≤ (b - 1) * a.1 := (mem_loosePathEdge_iff.mp (h ▸ hv1)).1
-      have hlt' : (b - 1) * a.1 < (b - 1) * c.1 := Nat.mul_lt_mul_of_pos_left hac (by omega); omega
+      have hle : (b - 1) * a.val ≤ (b - 1) * k := Nat.mul_le_mul_left _ (by omega)
+      have hv1 : (⟨(b - 1) * a.val, by omega⟩ : Fin (1 + (b - 1) * k)) ∈ loosePathEdge b k a :=
+        mem_loosePathEdge_iff.mpr ⟨le_rfl, by change (b - 1) * a.val < (b - 1) * a.val + b; omega⟩
+      have hge : (b - 1) * c.val ≤ (b - 1) * a.val := (mem_loosePathEdge_iff.mp (h ▸ hv1)).1
+      have hlt' : (b - 1) * a.val < (b - 1) * c.val :=
+          Nat.mul_lt_mul_of_pos_left hac (by omega); omega
   exact (Nat.lt_or_gt.mp (Fin.val_ne_of_ne hne)).elim (fun h ↦ haux h heq) (fun h ↦ haux h heq.symm)
 
 /-- The canonical `k`-edge `b`-uniform **loose path** on `Fin (1 + (b - 1) * k)`. -/
@@ -760,21 +756,21 @@ theorem card_edges_loosePath {b : ℕ} (hb : 2 ≤ b) (k : ℕ) : #(loosePath b 
 /-- When `2 ≤ b`, every vertex of `loosePath b k` has degree at most `2`. -/
 theorem degree_loosePath_le_two {b : ℕ} (hb : 2 ≤ b) (k : ℕ) (v : Fin (1 + (b - 1) * k)) :
     (loosePath b k).degree v ≤ 2 := by
-  rw [degree_def, incEdges_def, loosePath_def]; set q := v.1 / (b - 1)
+  rw [degree_def, incEdges_def, loosePath_def]; set q := v.val / (b - 1)
   have hsub : (Finset.univ.image (loosePathEdge b k)).filter (v ∈ ·) ⊆
-      (Finset.univ.filter (fun j : Fin k ↦ j.1 = q) ∪
-        Finset.univ.filter (fun j : Fin k ↦ j.1 + 1 = q)).image (loosePathEdge b k) := by
+      (Finset.univ.filter (fun j : Fin k ↦ j.val = q) ∪
+        Finset.univ.filter (fun j : Fin k ↦ j.val + 1 = q)).image (loosePathEdge b k) := by
     intro _ he; rcases Finset.mem_filter.mp he with ⟨he_img, hve⟩
     rcases Finset.mem_image.mp he_img with ⟨j, _, rfl⟩; refine Finset.mem_image.mpr ⟨j, ?_, rfl⟩
     obtain ⟨h1, h2⟩ := mem_loosePathEdge_iff.mp hve; have hd : 0 < b - 1 := by omega
-    have hq1 : j.1 ≤ q := (Nat.le_div_iff_mul_le hd).mpr (by rw [mul_comm]; exact h1)
-    have hq2 : q < j.1 + 2 := (Nat.div_lt_iff_lt_mul hd).mpr (by
-      have hmul : (j.1 + 2) * (b - 1) = (b - 1) * j.1 + 2 * (b - 1) := by ring
+    have hq1 : j.val ≤ q := (Nat.le_div_iff_mul_le hd).mpr (by rw [mul_comm]; exact h1)
+    have hq2 : q < j.val + 2 := (Nat.div_lt_iff_lt_mul hd).mpr (by
+      have hmul : (j.val + 2) * (b - 1) = (b - 1) * j.val + 2 * (b - 1) := by ring
       omega)
     simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]; omega
-  have hc1 : #(Finset.univ.filter (fun j : Fin k ↦ j.1 = q)) ≤ 1 := Finset.card_le_one.mpr
+  have hc1 : #(Finset.univ.filter (fun j : Fin k ↦ j.val = q)) ≤ 1 := Finset.card_le_one.mpr
     fun _ ha _ hc ↦ Fin.ext ((Finset.mem_filter.mp ha).2.trans (Finset.mem_filter.mp hc).2.symm)
-  have hc2 : #(Finset.univ.filter (fun j : Fin k ↦ j.1 + 1 = q)) ≤ 1 := Finset.card_le_one.mpr
+  have hc2 : #(Finset.univ.filter (fun j : Fin k ↦ j.val + 1 = q)) ≤ 1 := Finset.card_le_one.mpr
     fun _ ha _ hc ↦
       Fin.ext (by have := (Finset.mem_filter.mp ha).2; have := (Finset.mem_filter.mp hc).2; omega)
   exact (Finset.card_le_card hsub).trans (Finset.card_image_le.trans
@@ -796,59 +792,61 @@ theorem isLooseHypertree_loosePath {b : ℕ} (hb : 2 ≤ b) (k : ℕ) :
     let n := 1 + (b - 1) * k; let n' := 1 + (b - 1) * (k + 1)
     let emb : Fin n ↪ Fin n' := Fin.castLEEmb (by
       have : (b - 1) * k ≤ (b - 1) * (k + 1) := Nat.mul_le_mul_left _ (Nat.le_succ k); omega)
-    let Pprev : UniformHypergraph b (Fin n') := mapEmb emb (loosePath b k)
+    let Pprev : UniformHypergraph b (Fin n') := (loosePath b k).map emb
     let elast : Finset (Fin n') := loosePathEdge b (k + 1) ⟨k, Nat.lt_succ_self k⟩
-    have hPprev_edges : ∀ e ∈ Pprev.edges, ∀ v ∈ e, v.1 < n := fun _ he _ hv ↦ by
-      rcases Finset.mem_map.mp he with ⟨_, _, rfl⟩
-      rcases Finset.mem_map.mp hv with ⟨x, _, rfl⟩; exact x.2
+    have hPprev_edges : ∀ e ∈ Pprev.edges, ∀ v ∈ e, v.val < n := fun _ he _ hv ↦ by
+      rcases mem_map_edges.mp he with ⟨_, _, rfl⟩
+      rcases Finset.mem_map.mp hv with ⟨x, _, rfl⟩; exact x.isLt
     have helast_not : elast ∉ Pprev.edges := fun hmem ↦ by
       have hmul : (b - 1) * k + (b - 1) = (b - 1) * (k + 1) := by ring
       have hlt := hPprev_edges elast hmem ⟨(b - 1) * k + (b - 1), by omega⟩
         (mem_loosePathEdge_iff.mpr ⟨by dsimp; omega, by dsimp; omega⟩)
       dsimp only [n] at hlt; omega
     have hmap_edge : ∀ j : Fin k,
-        (loosePathEdge b k j).map emb = loosePathEdge b (k + 1) ⟨j.1, Nat.lt_succ_of_lt j.2⟩ := by
+        (loosePathEdge b k j).map emb =
+            loosePathEdge b (k + 1) ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩ := by
       intro j; ext v; rw [Finset.mem_map, mem_loosePathEdge_iff]
       refine ⟨fun ⟨_, hx, hxv⟩ ↦ by
           obtain ⟨h1, h2⟩ := mem_loosePathEdge_iff.mp hx; exact hxv ▸ ⟨h1, h2⟩,
         fun ⟨hv1, hv2⟩ ↦ ?_⟩
-      have h1 : (b - 1) * j.1 + (b - 1) = (b - 1) * (j.1 + 1) := by ring
-      have h2 : (b - 1) * (j.1 + 1) ≤ (b - 1) * k := Nat.mul_le_mul_left _ j.2
-      have hv2' : v.1 < (b - 1) * j.1 + b := hv2
-      exact ⟨⟨v.1, by dsimp only [n]; omega⟩, mem_loosePathEdge_iff.mpr ⟨hv1, hv2'⟩, Fin.ext rfl⟩
+      have h1 : (b - 1) * j.val + (b - 1) = (b - 1) * (j.val + 1) := by ring
+      have h2 : (b - 1) * (j.val + 1) ≤ (b - 1) * k := Nat.mul_le_mul_left _ j.isLt
+      have hv2' : v.val < (b - 1) * j.val + b := hv2
+      exact ⟨⟨v.val, by dsimp only [n]; omega⟩, mem_loosePathEdge_iff.mpr ⟨hv1, hv2'⟩, Fin.ext rfl⟩
     have hEq_path : loosePath b (k + 1) = ⟨insert elast Pprev.edges, fun f hf ↦
         (Finset.mem_insert.mp hf).elim
           (fun h ↦ h ▸ card_loosePathEdge b (k + 1) ⟨k, Nat.lt_succ_self k⟩)
           (Pprev.edge_card f)⟩ := by
       ext e; simp only [mem_edges_loosePath_iff, Finset.mem_insert]
-      refine ⟨fun ⟨j, hj⟩ ↦ hj ▸ (if hjk : j.1 = k then Or.inl (congrArg _ (Fin.ext hjk)) else
-          Or.inr (Finset.mem_map.mpr ⟨loosePathEdge b k ⟨j.1, by omega⟩,
-            mem_edges_loosePath_iff.mpr ⟨⟨j.1, by omega⟩, rfl⟩,
-            (hmap_edge ⟨j.1, by omega⟩).trans (congrArg _ (Fin.ext rfl))⟩)), ?_⟩
+      refine ⟨fun ⟨j, hj⟩ ↦ hj ▸ (if hjk : j.val = k then Or.inl (congrArg _ (Fin.ext hjk)) else
+          Or.inr (mem_map_edges.mpr ⟨loosePathEdge b k ⟨j.val, by omega⟩,
+            mem_edges_loosePath_iff.mpr ⟨⟨j.val, by omega⟩, rfl⟩,
+            (hmap_edge ⟨j.val, by omega⟩).trans (congrArg _ (Fin.ext rfl))⟩)), ?_⟩
       rintro (rfl | he)
       · exact ⟨⟨k, Nat.lt_succ_self k⟩, rfl⟩
-      · rcases Finset.mem_map.mp he with ⟨f, hf, rfl⟩
+      · rcases mem_map_edges.mp he with ⟨f, hf, rfl⟩
         rcases mem_edges_loosePath_iff.mp hf with ⟨j, rfl⟩
-        exact ⟨⟨j.1, Nat.lt_succ_of_lt j.2⟩, (hmap_edge j).symm⟩
-    have hreach_ge : ∀ {u v : Fin n'}, n ≤ u.1 → Pprev.toHypergraph.VertReachable u v → v = u := by
+        exact ⟨⟨j.val, Nat.lt_succ_of_lt j.isLt⟩, (hmap_edge j).symm⟩
+    have hreach_ge : ∀ {u v : Fin n'}, n ≤ u.val → Pprev.toHypergraph.VertReachable u v →
+        v = u := by
       rintro u v hu ⟨-, -, hrel⟩
       induction hrel with
       | refl => rfl
       | tail _ hadj ih =>
-        subst ih; rcases hadj with ⟨_, he, hue, _⟩; rcases mem_toH_E.mp he with ⟨f, hf, rfl⟩
+        subst ih; rcases hadj with ⟨-, _, he, hue, _⟩; rcases mem_toH_E.mp he with ⟨f, hf, rfl⟩
         have := hPprev_edges f hf _ hue; omega
     have hforest : (loosePath b (k + 1)).IsLooseForest :=
-      hEq_path.symm ▸ (isLooseForest_insert_iff (isLooseForest_mapEmb emb ih.isLooseForest)
+      hEq_path.symm ▸ (isLooseForest_insert_iff (isLooseForest_map emb ih.isLooseForest)
         helast_not (card_loosePathEdge b (k + 1) ⟨k, Nat.lt_succ_self k⟩)).mpr fun C hC ↦
           Finset.card_le_one.mpr fun u hu v hv ↦ by
-            have hu1 : (b - 1) * k ≤ u.1 := (mem_loosePathEdge_iff.mp (mem_inter.mp hu).1).1
-            have hv1 : (b - 1) * k ≤ v.1 := (mem_loosePathEdge_iff.mp (mem_inter.mp hv).1).1
+            have hu1 : (b - 1) * k ≤ u.val := (mem_loosePathEdge_iff.mp (mem_inter.mp hu).1).1
+            have hv1 : (b - 1) * k ≤ v.val := (mem_loosePathEdge_iff.mp (mem_inter.mp hv).1).1
             have huv := Pprev.componentOf_eq_componentOf_iff.mp
               ((Pprev.componentOf_eq_of_mem_components hC (mem_inter.mp hu).2).trans
                 (Pprev.componentOf_eq_of_mem_components hC (mem_inter.mp hv).2).symm)
-            by_cases hu_ge : n ≤ u.1
+            by_cases hu_ge : n ≤ u.val
             · exact (hreach_ge hu_ge huv).symm
-            · by_cases hv_ge : n ≤ v.1
+            · by_cases hv_ge : n ≤ v.val
               · exact hreach_ge hv_ge huv.symm
               · exact Fin.ext (by dsimp only [n] at hu_ge hv_ge; omega)
     rw [isLooseHypertree_iff_isLooseForest_and_card_components_eq_one hb1]
@@ -866,7 +864,7 @@ theorem exists_isLooseForest_compEdgeCounts {b m : ℕ} {V : Type*} [Fintype V] 
     ∃ (F : UniformHypergraph b V),
       F.IsLooseForest ∧ #F.edges = ∑ i : Fin m, e i ∧ #F.components = m ∧
         ∃ φ : Fin m ≃ F.components,
-          ∀ i : Fin m, #(φ i).1 = 1 + (b - 1) * e i ∧ #(F.compEdges (φ i).1) = e i := by
+          ∀ i : Fin m, #(φ i).val = 1 + (b - 1) * e i ∧ #(F.compEdges (φ i).val) = e i := by
   have hb1 : 1 ≤ b := by omega
   let U := Σ i : Fin m, Fin (1 + (b - 1) * e i)
   let ψ : U ≃ V := Fintype.equivOfCardEq (by simpa [U] using hsum)
@@ -895,7 +893,7 @@ theorem exists_isLooseForest_compEdgeCounts {b m : ℕ} {V : Type*} [Fintype V] 
       induction hrel with
       | refl => rfl
       | tail _ ha ih =>
-        rcases ha with ⟨_, hS, hx, hy⟩; rcases mem_toH_E.mp hS with ⟨_, hf, rfl⟩
+        rcases ha with ⟨-, _, hS, hx, hy⟩; rcases mem_toH_E.mp hS with ⟨_, hf, rfl⟩
         rcases Finset.mem_biUnion.mp hf with ⟨i, _, hfi⟩
         rcases Finset.mem_map.mp hfi with ⟨g, _, rfl⟩
         rcases Finset.mem_map.mp (show _ ∈ g.map (fiberEmb i) from hx) with ⟨_, _, rfl⟩
@@ -908,14 +906,15 @@ theorem exists_isLooseForest_compEdgeCounts {b m : ℕ} {V : Type*} [Fintype V] 
       induction hr with
       | refl => exact .refl
       | tail _ ha ih =>
-        rcases ha with ⟨_, hS, hz, hw⟩; rcases mem_toH_E.mp hS with ⟨g, hg, rfl⟩
-        exact ih.tail ⟨_, coe_mem_toHypergraph_edgeSet.mpr (Finset.mem_biUnion.mpr
-          ⟨i, Finset.mem_univ i, Finset.mem_map_of_mem _ hg⟩),
+        rcases ha with ⟨hne, _, hS, hz, hw⟩; rcases mem_toH_E.mp hS with ⟨g, hg, rfl⟩
+        exact ih.tail ⟨(fiberEmb i).injective.ne hne, _,
+          coe_mem_toHypergraph_edgeSet.mpr (Finset.mem_biUnion.mpr
+            ⟨i, Finset.mem_univ i, Finset.mem_map_of_mem _ hg⟩),
           Finset.mem_map_of_mem _ hz, Finset.mem_map_of_mem _ hw⟩
   have hF₀_forest : F₀.IsLooseForest := by
     rw [isLooseForest_iff_isAcyclic]; intro x w hw
     have hsub_i : ∀ {y z : U} (q : F₀.toHypergraph.Walk y z), y.1 = x.1 →
-        ∃ r : (mapEmb (fiberEmb x.1) (loosePath b (e x.1))).toHypergraph.Walk y z,
+        ∃ r : ((loosePath b (e x.1)).map (fiberEmb x.1)).toHypergraph.Walk y z,
           r.vertices = q.vertices ∧ r.edges = q.edges := fun q hy ↦ by
       induction q with
       | nil _ => exact ⟨.nil (mem_toH_V _ _), rfl, rfl⟩
@@ -926,11 +925,11 @@ theorem exists_isLooseForest_compEdgeCounts {b m : ℕ} {V : Type*} [Fintype V] 
         rcases Finset.mem_map.mp (show v ∈ g.map (fiberEmb i) from hv) with ⟨_, _, hc⟩
         obtain rfl : i = x.1 := (congrArg Sigma.fst ha).trans hy
         obtain ⟨r, hrv, hre⟩ := ih (congrArg Sigma.fst hc).symm
-        exact ⟨.cons _ (coe_mem_toHypergraph_edgeSet.mpr (Finset.mem_map_of_mem _ hg))
+        exact ⟨.cons _ (coe_mem_toHypergraph_edgeSet.mpr (mem_map_edges.mpr ⟨g, hg, rfl⟩))
           hu hv huv r, by simp [hrv], by simp [hre]⟩
     obtain ⟨r, hrv, hre⟩ := hsub_i w rfl
     exact ((isLooseForest_iff_isAcyclic _).mp
-      (isLooseForest_mapEmb (fiberEmb x.1) (isLooseHypertree_loosePath hb (e x.1)).isLooseForest)) r
+      (isLooseForest_map (fiberEmb x.1) (isLooseHypertree_loosePath hb (e x.1)).isLooseForest)) r
       ⟨by rw [← Hypergraph.Walk.length_edges, hre, Hypergraph.Walk.length_edges]; exact hw.1,
         hrv ▸ hw.2.1, hre ▸ hw.2.2⟩
   let fiberSet (i : Fin m) : Finset U := Finset.univ.map (fiberEmb i)
@@ -962,18 +961,18 @@ theorem exists_isLooseForest_compEdgeCounts {b m : ℕ} {V : Type*} [Fintype V] 
     ⟨fun _ _ h ↦ hfiberSet_inj ((Finset.mapEmbedding ψ.toEmbedding).injective
         (congrArg Subtype.val h)),
      fun C ↦ by
-      have hCmem : C.1 ∈ (Finset.univ.image fiberSet).map
-          (Finset.mapEmbedding ψ.toEmbedding).toEmbedding := hF_comps ▸ C.2
+      have hCmem : C.val ∈ (Finset.univ.image fiberSet).map
+          (Finset.mapEmbedding ψ.toEmbedding).toEmbedding := hF_comps ▸ C.property
       rcases Finset.mem_map.mp hCmem with ⟨_, hD, hDC⟩
       rcases Finset.mem_image.mp hD with ⟨i, _, rfl⟩
       exact ⟨i, Subtype.ext hDC⟩⟩
   refine ⟨F, hF_forest, by rw [card_edges_mapEquiv, hF₀_edges_card],
     by rw [card_components_mapEquiv, hF₀_comps, Finset.card_image_of_injective _ hfiberSet_inj,
       Finset.card_univ, Fintype.card_fin], Equiv.ofBijective toComp htoComp_bij, fun i ↦ ?_⟩
-  change #(toComp i).1 = 1 + (b - 1) * e i ∧ #(F.compEdges (toComp i).1) = e i
-  have hcard_i : #(toComp i).1 = 1 + (b - 1) * e i := by
+  change #(toComp i).val = 1 + (b - 1) * e i ∧ #(F.compEdges (toComp i).val) = e i
+  have hcard_i : #(toComp i).val = 1 + (b - 1) * e i := by
     change #((fiberSet i).map ψ.toEmbedding) = _; simp [fiberSet]
-  have hce := hF_forest.card_component_eq_one_add_mul_compEdges hb1 (toComp i).2
+  have hce := hF_forest.card_component_eq_one_add_mul_compEdges hb1 (toComp i).property
   rw [hcard_i] at hce
   exact ⟨hcard_i, Nat.eq_of_mul_eq_mul_left (by omega : 0 < b - 1) (by omega)⟩
 
@@ -981,37 +980,39 @@ theorem exists_isLooseForest_compEdgeCounts {b m : ℕ} {V : Type*} [Fintype V] 
 
 /-- The component contraction of `e : Finset V` with respect to `F`: components meeting `e`. -/
 noncomputable def contractEdge [Fintype V] [DecidableEq V] (F : UniformHypergraph b V)
-    (e : Finset V) : Finset F.components := F.components.attach.filter (fun C ↦ (e ∩ C.1).Nonempty)
+    (e : Finset V) : Finset F.components :=
+        F.components.attach.filter (fun C ↦ (e ∩ C.val).Nonempty)
 
 lemma contractEdge_def [Fintype V] [DecidableEq V] (F : UniformHypergraph b V) (e : Finset V) :
-    F.contractEdge e = F.components.attach.filter (fun C ↦ (e ∩ C.1).Nonempty) := by rfl
+    F.contractEdge e = F.components.attach.filter (fun C ↦ (e ∩ C.val).Nonempty) := by rfl
 
 @[simp, grind =]
 theorem mem_contractEdge_iff [Fintype V] [DecidableEq V] {F : UniformHypergraph b V}
-    {e : Finset V} {C : F.components} : C ∈ F.contractEdge e ↔ (e ∩ C.1).Nonempty := by
+    {e : Finset V} {C : F.components} : C ∈ F.contractEdge e ↔ (e ∩ C.val).Nonempty := by
   simp [contractEdge_def]
 
 /-- `#(F.contractEdge e) = #e` iff `e` meets every component of `F` in at most one vertex. -/
 theorem card_contractEdge_eq_iff [Fintype V] [DecidableEq V] (F : UniformHypergraph b V)
     (e : Finset V) : #(F.contractEdge e) = #e ↔ ∀ C ∈ F.components, #(e ∩ C) ≤ 1 := by
-  have hdisj : (F.contractEdge e : Set F.components).PairwiseDisjoint (fun C ↦ e ∩ C.1) :=
-    fun C₁ _ C₂ _ hne ↦ (F.components_pairwiseDisjoint C₁.2 C₂.2 (Subtype.coe_ne_coe.mpr hne)).mono
+  have hdisj : (F.contractEdge e : Set F.components).PairwiseDisjoint (fun C ↦ e ∩ C.val) :=
+    fun C₁ _ C₂ _ hne ↦ (F.components_pairwiseDisjoint C₁.property C₂.property
+        (Subtype.coe_ne_coe.mpr hne)).mono
       Finset.inter_subset_right Finset.inter_subset_right
-  have hbiUnion : (F.contractEdge e).biUnion (fun C ↦ e ∩ C.1) = e := by
+  have hbiUnion : (F.contractEdge e).biUnion (fun C ↦ e ∩ C.val) = e := by
     ext v; simp only [Finset.mem_biUnion, mem_contractEdge_iff, Finset.mem_inter]
     exact ⟨fun ⟨_, _, hv, _⟩ ↦ hv, fun hv ↦
       ⟨⟨F.componentOf v, F.componentOf_mem_components v⟩,
         ⟨v, mem_inter.mpr ⟨hv, F.mem_componentOf_self v⟩⟩, hv, F.mem_componentOf_self v⟩⟩
-  have hcard_e : #e = ∑ C ∈ F.contractEdge e, #(e ∩ C.1) := by
+  have hcard_e : #e = ∑ C ∈ F.contractEdge e, #(e ∩ C.val) := by
     conv_lhs => rw [← hbiUnion]
     exact Finset.card_biUnion hdisj
-  have hle_one : ∀ C ∈ F.contractEdge e, 1 ≤ #(e ∩ C.1) :=
+  have hle_one : ∀ C ∈ F.contractEdge e, 1 ≤ #(e ∩ C.val) :=
     fun _ hC ↦ Finset.card_pos.mpr (mem_contractEdge_iff.mp hC)
   rw [hcard_e, Finset.card_eq_sum_ones, Finset.sum_eq_sum_iff_of_le (fun C hC ↦ hle_one C hC)]
   exact ⟨fun h C hC ↦ if hne : (e ∩ C).Nonempty
       then le_of_eq (h ⟨C, hC⟩ (mem_contractEdge_iff.mpr hne)).symm
       else by rw [Finset.not_nonempty_iff_eq_empty.mp hne, Finset.card_empty]; omega,
-    fun h C hC ↦ by have := hle_one C hC; have := h C.1 C.2; omega⟩
+    fun h C hC ↦ by have := hle_one C hC; have := h C.val C.property; omega⟩
 
 /-- The `b`-uniform hypergraph on `F.components` obtained by contracting a family `E` of
 `b`-element subsets each meeting every component of `F` in at most one vertex. -/
@@ -1038,7 +1039,8 @@ private noncomputable def compNode [Fintype V] (F : UniformHypergraph b V) (v : 
     F.components := ⟨F.componentOf v, F.componentOf_mem_components v⟩
 
 private lemma compNode_eq [Fintype V] {F : UniformHypergraph b V} {C : F.components} {v : V}
-    (hv : v ∈ C.1) : compNode F v = C := Subtype.ext (F.componentOf_eq_of_mem_components C.2 hv)
+    (hv : v ∈ C.val) : compNode F v = C :=
+        Subtype.ext (F.componentOf_eq_of_mem_components C.property hv)
 
 private lemma vertReachable_of_mem_comp [Fintype V] {F : UniformHypergraph b V} {C : Finset V}
     (hC : C ∈ F.components) {u v : V} (hu : u ∈ C) (hv : v ∈ C) :
@@ -1073,7 +1075,7 @@ private lemma vertReachable_union_iff_contract [Fintype V] [DecidableEq V]
     induction hrel with
     | refl => exact Hypergraph.VertReachable.refl (mem_toH_V Hc _)
     | @tail x y _ hadj ih =>
-      rcases hadj with ⟨_, hS, hx, hy⟩; rcases mem_toH_E.mp hS with ⟨e, he, rfl⟩
+      rcases hadj with ⟨-, _, hS, hx, hy⟩; rcases mem_toH_E.mp hS with ⟨e, he, rfl⟩
       rcases Finset.mem_union.mp he with heF | heE
       · exact (Subtype.ext (F.componentOf_eq_componentOf_iff.mpr
           (Hypergraph.VertReachable.of_mem_edgeSet (coe_mem_toHypergraph_edgeSet.mpr heF) hx hy)) :
@@ -1083,19 +1085,19 @@ private lemma vertReachable_union_iff_contract [Fintype V] [DecidableEq V]
           (mem_contractEdge_iff.mpr ⟨x, mem_inter.mpr ⟨hx, F.mem_componentOf_self x⟩⟩)
           (mem_contractEdge_iff.mpr ⟨y, mem_inter.mpr ⟨hy, F.mem_componentOf_self y⟩⟩))
   · have key : ∀ {C₁ C₂ : F.components}, Hc.toHypergraph.VertReachable C₁ C₂ →
-        ∀ a ∈ C₁.1, ∀ c ∈ C₂.1, H.toHypergraph.VertReachable a c := by
+        ∀ a ∈ C₁.val, ∀ c ∈ C₂.val, H.toHypergraph.VertReachable a c := by
       rintro C₁ C₂ ⟨-, -, hrel⟩
       induction hrel with
-      | refl => exact fun a ha c hc ↦ hF_H (vertReachable_of_mem_comp C₁.2 ha hc)
+      | refl => exact fun a ha c hc ↦ hF_H (vertReachable_of_mem_comp C₁.property ha hc)
       | @tail _ D₂ _ hadj ih =>
-        intro a ha c hc; rcases hadj with ⟨_, hS, hD₁, hD₂⟩
+        intro a ha c hc; rcases hadj with ⟨-, _, hS, hD₁, hD₂⟩
         rcases mem_toH_E.mp hS with ⟨_, hf, rfl⟩
         rcases mem_edges_contractHypergraph_iff.mp hf with ⟨e, heE, rfl⟩
         obtain ⟨x, hx⟩ := mem_contractEdge_iff.mp hD₁; obtain ⟨y, hy⟩ := mem_contractEdge_iff.mp hD₂
         exact (ih a ha x (mem_inter.mp hx).2).trans ((Hypergraph.VertReachable.of_mem_edgeSet
             (coe_mem_toHypergraph_edgeSet.mpr (Finset.mem_union_right _ heE))
             (mem_inter.mp hx).1 (mem_inter.mp hy).1).trans
-            (hF_H (vertReachable_of_mem_comp D₂.2 (mem_inter.mp hy).2 hc)))
+            (hF_H (vertReachable_of_mem_comp D₂.property (mem_inter.mp hy).2 hc)))
     exact key hrc u (F.mem_componentOf_self u) v (F.mem_componentOf_self v)
 
 private lemma isLooseForest_union_iff_contract [Fintype V] [DecidableEq V] (hb : 2 ≤ b)
@@ -1146,7 +1148,7 @@ private lemma isLooseForest_union_iff_contract [Fintype V] [DecidableEq V] (hb :
           u₁ (mem_inter.mpr ⟨(mem_inter.mp hu₁).1, H'.mem_componentOf_self u₁⟩)
           u₂ (mem_inter.mpr ⟨(mem_inter.mp hu₂).1, mem_componentOf_iff.mpr hu₁₂⟩)
         exact Finset.disjoint_left.mp
-          (F.components_pairwiseDisjoint C₁.2 C₂.2 (Subtype.coe_ne_coe.mpr hCne))
+          (F.components_pairwiseDisjoint C₁.property C₂.property (Subtype.coe_ne_coe.mpr hCne))
           (mem_inter.mp hu₁).2 (hu_eq ▸ (mem_inter.mp hu₂).2)
       · exact h.2 (by simp) (by simp [he'E']) hceq.symm ▸ he'E'
     · have hinj_iff : Set.InjOn F.contractEdge ((insert e E' : Finset _) : Set (Finset V)) ↔
@@ -1185,7 +1187,8 @@ private lemma isLooseForest_union_iff_contract [Fintype V] [DecidableEq V] (hb :
             (compNode F u₂) (mem_inter.mpr ⟨mem_contractEdge_iff.mpr
               ⟨u₂, mem_inter.mpr ⟨(mem_inter.mp hu₂).1, F.mem_componentOf_self u₂⟩⟩,
               mem_componentOf_iff.mpr ((hreach u₁ u₂).mp hu₁₂)⟩)
-          exact Finset.card_le_one.mp ((hE e (Finset.mem_insert_self e E')).2 _ (compNode F u₁).2)
+          exact Finset.card_le_one.mp ((hE e (Finset.mem_insert_self e E')).2 _
+              (compNode F u₁).property)
             u₁ (mem_inter.mpr ⟨(mem_inter.mp hu₁).1, F.mem_componentOf_self u₁⟩)
             u₂ (mem_inter.mpr ⟨(mem_inter.mp hu₂).1, hCeq ▸ F.mem_componentOf_self u₂⟩)
       refine ⟨fun hH_for ↦ ?_, fun ⟨hHc_for, hinj⟩ ↦ ?_⟩
@@ -1233,11 +1236,11 @@ theorem isLooseHypertree_iff_contract [Fintype V] [DecidableEq V] (hb : 2 ≤ b)
   have hconn : T.toHypergraph.IsConnected ↔ Tc.toHypergraph.IsConnected := by
     rw [Hypergraph.isConnected_def, Hypergraph.isConnected_def]
     refine ⟨fun ⟨⟨v₀, _⟩, hr⟩ ↦ ⟨⟨compNode F v₀, mem_toH_V Tc _⟩, fun C₁ _ C₂ _ ↦ ?_⟩,
-      fun ⟨⟨C₀, _⟩, hr⟩ ↦ let ⟨v₀, _⟩ := F.nonempty_of_mem_components C₀.2
+      fun ⟨⟨C₀, _⟩, hr⟩ ↦ let ⟨v₀, _⟩ := F.nonempty_of_mem_components C₀.property
         ⟨⟨v₀, mem_toH_V T v₀⟩, fun u _ v _ ↦
           (hreach u v).mpr (hr (mem_toH_V Tc _) (mem_toH_V Tc _))⟩⟩
-    obtain ⟨u₁, hu₁⟩ := F.nonempty_of_mem_components C₁.2
-    obtain ⟨u₂, hu₂⟩ := F.nonempty_of_mem_components C₂.2
+    obtain ⟨u₁, hu₁⟩ := F.nonempty_of_mem_components C₁.property
+    obtain ⟨u₂, hu₂⟩ := F.nonempty_of_mem_components C₂.property
     exact compNode_eq hu₁ ▸ compNode_eq hu₂ ▸
       (hreach u₁ u₂).mp (hr (mem_toH_V T u₁) (mem_toH_V T u₂))
   rw [isLooseHypertree_iff_isLooseForest_and_isConnected hb1 T,
@@ -1258,62 +1261,68 @@ theorem isLooseHypertree_iff_exists_contract [Fintype V] [DecidableEq V] (hb : 2
 
 private noncomputable def liftContractEdge [Fintype V] [DecidableEq V]
     {F : UniformHypergraph b V} {Tc : UniformHypergraph b F.components}
-    (φ : ∀ C : F.components, Tc.incEdges C → C.1) (f : Tc.edges) : Finset V :=
-  f.1.attach.image (fun C ↦ (φ C.1 ⟨f.1, mem_incEdges_iff.mpr ⟨f.2, C.2⟩⟩).1)
+    (φ : ∀ C : F.components, Tc.incEdges C → C.val) (f : Tc.edges) : Finset V :=
+  f.val.attach.image (fun C ↦ (φ C.val ⟨f.val, mem_incEdges_iff.mpr ⟨f.property, C.property⟩⟩).val)
 
 private lemma liftContractEdge_inter [Fintype V] [DecidableEq V]
     {F : UniformHypergraph b V} {Tc : UniformHypergraph b F.components}
-    (φ : ∀ C : F.components, Tc.incEdges C → C.1) (f : Tc.edges) (C : F.components) :
-    liftContractEdge φ f ∩ C.1 =
-      if hC : C ∈ f.1 then {(φ C ⟨f.1, mem_incEdges_iff.mpr ⟨f.2, hC⟩⟩).1} else ∅ := by
-  have huniq : ∀ (D : F.components) (hD : D ∈ f.1),
-      (φ D ⟨f.1, mem_incEdges_iff.mpr ⟨f.2, hD⟩⟩).1 ∈ C.1 → D = C := fun D _ hvC ↦ by_contra fun h ↦
+    (φ : ∀ C : F.components, Tc.incEdges C → C.val) (f : Tc.edges) (C : F.components) :
+    liftContractEdge φ f ∩ C.val =
+      if hC : C ∈ f.val then {(φ C ⟨f.val, mem_incEdges_iff.mpr ⟨f.property, hC⟩⟩).val} else ∅ := by
+  have huniq : ∀ (D : F.components) (hD : D ∈ f.val),
+      (φ D ⟨f.val, mem_incEdges_iff.mpr ⟨f.property, hD⟩⟩).val ∈ C.val → D = C :=
+          fun D _ hvC ↦ by_contra fun h ↦
     Finset.disjoint_left.mp
-      (F.components_pairwiseDisjoint D.2 C.2 (Subtype.coe_ne_coe.mpr h)) (φ D _).2 hvC
-  ext v; by_cases hC : C ∈ f.1
+      (F.components_pairwiseDisjoint D.property C.property (Subtype.coe_ne_coe.mpr h))
+          (φ D _).property hvC
+  ext v; by_cases hC : C ∈ f.val
   · simp only [hC, ↓reduceDIte, Finset.mem_inter, Finset.mem_singleton, liftContractEdge,
       Finset.mem_image, Finset.mem_attach, true_and]
     exact ⟨fun ⟨⟨⟨D, hD⟩, hEq⟩, hvC⟩ ↦ by subst hEq; obtain rfl := huniq D hD hvC; rfl,
-      fun hEq ↦ hEq ▸ ⟨⟨⟨C, hC⟩, rfl⟩, (φ C _).2⟩⟩
+      fun hEq ↦ hEq ▸ ⟨⟨⟨C, hC⟩, rfl⟩, (φ C _).property⟩⟩
   · simp only [hC, ↓reduceDIte, Finset.mem_inter, Finset.notMem_empty, iff_false, not_and,
       liftContractEdge, Finset.mem_image, Finset.mem_attach, true_and]
     rintro ⟨⟨D, hD⟩, rfl⟩ hvC; exact hC (huniq D hD hvC ▸ hD)
 
 private lemma contractEdge_liftContractEdge [Fintype V] [DecidableEq V]
     {F : UniformHypergraph b V} {Tc : UniformHypergraph b F.components}
-    (φ : ∀ C : F.components, Tc.incEdges C → C.1) (f : Tc.edges) :
-    F.contractEdge (liftContractEdge φ f) = f.1 := by
-  ext C; rw [mem_contractEdge_iff, liftContractEdge_inter]; by_cases hC : C ∈ f.1 <;> simp [hC]
+    (φ : ∀ C : F.components, Tc.incEdges C → C.val) (f : Tc.edges) :
+    F.contractEdge (liftContractEdge φ f) = f.val := by
+  ext C; rw [mem_contractEdge_iff, liftContractEdge_inter]; by_cases hC : C ∈ f.val <;> simp [hC]
 
 private lemma card_liftContractEdge [Fintype V] [DecidableEq V]
     {F : UniformHypergraph b V} {Tc : UniformHypergraph b F.components}
-    (φ : ∀ C : F.components, Tc.incEdges C → C.1) (f : Tc.edges) :
+    (φ : ∀ C : F.components, Tc.incEdges C → C.val) (f : Tc.edges) :
     #(liftContractEdge φ f) = b := by
   have hcard := (F.card_contractEdge_eq_iff (liftContractEdge φ f)).mpr fun C hC ↦ by
-    rw [liftContractEdge_inter φ f ⟨C, hC⟩]; by_cases hCf : ⟨C, hC⟩ ∈ f.1 <;> simp [hCf]
-  rw [contractEdge_liftContractEdge] at hcard; exact hcard.symm.trans (Tc.edge_card f.1 f.2)
+    rw [liftContractEdge_inter φ f ⟨C, hC⟩]; by_cases hCf : ⟨C, hC⟩ ∈ f.val <;> simp [hCf]
+  rw [contractEdge_liftContractEdge] at hcard; exact hcard.symm.trans
+      (Tc.edge_card f.val f.property)
 
 private lemma liftContractEdge_notMem [Fintype V] [DecidableEq V] (hb : 2 ≤ b)
     {F : UniformHypergraph b V} {Tc : UniformHypergraph b F.components}
-    (φ : ∀ C : F.components, Tc.incEdges C → C.1) (f : Tc.edges) :
+    (φ : ∀ C : F.components, Tc.incEdges C → C.val) (f : Tc.edges) :
     liftContractEdge φ f ∉ F.edges := fun hmem ↦ by
-  obtain ⟨C₁, hC₁, C₂, hC₂, hne⟩ := Finset.one_lt_card.mp (by rw [Tc.edge_card f.1 f.2]; omega)
+  obtain ⟨C₁, hC₁, C₂, hC₂, hne⟩ :=
+      Finset.one_lt_card.mp (by rw [Tc.edge_card f.val f.property]; omega)
   have hreach := Hypergraph.VertReachable.of_mem_edgeSet (coe_mem_toHypergraph_edgeSet.mpr hmem)
     (Finset.mem_image.mpr ⟨⟨C₁, hC₁⟩, Finset.mem_attach _ _, rfl⟩ :
-      (φ C₁ ⟨f.1, mem_incEdges_iff.mpr ⟨f.2, hC₁⟩⟩).1 ∈ liftContractEdge φ f)
+      (φ C₁ ⟨f.val, mem_incEdges_iff.mpr ⟨f.property, hC₁⟩⟩).val ∈ liftContractEdge φ f)
     (Finset.mem_image.mpr ⟨⟨C₂, hC₂⟩, Finset.mem_attach _ _, rfl⟩ :
-      (φ C₂ ⟨f.1, mem_incEdges_iff.mpr ⟨f.2, hC₂⟩⟩).1 ∈ liftContractEdge φ f)
-  exact hne ((compNode_eq (φ C₁ _).2).symm.trans
-    ((Subtype.ext (F.componentOf_eq_componentOf_iff.mpr hreach)).trans (compNode_eq (φ C₂ _).2)))
+      (φ C₂ ⟨f.val, mem_incEdges_iff.mpr ⟨f.property, hC₂⟩⟩).val ∈ liftContractEdge φ f)
+  exact hne ((compNode_eq (φ C₁ _).property).symm.trans
+    ((Subtype.ext (F.componentOf_eq_componentOf_iff.mpr hreach)).trans (compNode_eq
+        (φ C₂ _).property)))
 
 private noncomputable def chooseAttach [Fintype V] [DecidableEq V]
     {F T : UniformHypergraph b V} {Tc : UniformHypergraph b F.components}
     (hImg : (T.edges \ F.edges).image F.contractEdge = Tc.edges)
-    (C : F.components) (f : Tc.incEdges C) : C.1 :=
-  have he_ex : ∃ e ∈ T.edges \ F.edges, F.contractEdge e = f.1 :=
-    Finset.mem_image.mp (hImg.symm ▸ (mem_incEdges_iff.mp f.2).1)
-  have hv_ne : (Classical.choose he_ex ∩ C.1).Nonempty :=
-    mem_contractEdge_iff.mp ((Classical.choose_spec he_ex).2.symm ▸ (mem_incEdges_iff.mp f.2).2)
+    (C : F.components) (f : Tc.incEdges C) : C.val :=
+  have he_ex : ∃ e ∈ T.edges \ F.edges, F.contractEdge e = f.val :=
+    Finset.mem_image.mp (hImg.symm ▸ (mem_incEdges_iff.mp f.property).1)
+  have hv_ne : (Classical.choose he_ex ∩ C.val).Nonempty :=
+    mem_contractEdge_iff.mp ((Classical.choose_spec he_ex).2.symm ▸
+        (mem_incEdges_iff.mp f.property).2)
   ⟨Classical.choose hv_ne, (mem_inter.mp (Classical.choose_spec hv_ne)).2⟩
 
 private lemma chooseAttach_mem_inter [Fintype V] [DecidableEq V]
@@ -1323,7 +1332,7 @@ private lemma chooseAttach_mem_inter [Fintype V] [DecidableEq V]
     {e₀ : Finset V} (he₀ : e₀ ∈ T.edges \ F.edges) {C : F.components}
     (hC : C ∈ F.contractEdge e₀) :
     (chooseAttach hImg C ⟨F.contractEdge e₀, mem_incEdges_iff.mpr
-      ⟨hImg ▸ Finset.mem_image_of_mem _ he₀, hC⟩⟩).1 ∈ e₀ ∩ C.1 := by
+      ⟨hImg ▸ Finset.mem_image_of_mem _ he₀, hC⟩⟩).val ∈ e₀ ∩ C.val := by
   dsimp only [chooseAttach]; generalize_proofs h1 h2
   have heq : Classical.choose h1 = e₀ :=
     hinj (Classical.choose_spec h1).1 he₀ (Classical.choose_spec h1).2
@@ -1340,7 +1349,7 @@ noncomputable def contractFiberEquiv [Fintype V] [DecidableEq V] (hb : 2 ≤ b)
     {T : UniformHypergraph b V //
       F.edges ⊆ T.edges ∧ T.IsLooseHypertree ∧
         (T.edges \ F.edges).image F.contractEdge = Tc.edges} ≃
-      ∀ C : F.components, Tc.incEdges C → C.1 where
+      ∀ C : F.components, Tc.incEdges C → C.val where
   toFun := fun ⟨_, _, _, hImg⟩ ↦ chooseAttach hImg
   invFun φ := by
     let E : Finset (Finset V) := Tc.edges.attach.image (liftContractEdge φ)
@@ -1351,7 +1360,7 @@ noncomputable def contractFiberEquiv [Fintype V] [DecidableEq V] (hb : 2 ≤ b)
     have hTsdiff : T.edges \ F.edges = E := Finset.union_sdiff_cancel_left hdisj
     have hsimple : ∀ e ∈ T.edges \ F.edges, ∀ C ∈ F.components, #(e ∩ C) ≤ 1 := fun e he C hC ↦ by
       rw [hTsdiff] at he; rcases Finset.mem_image.mp he with ⟨f, _, rfl⟩
-      rw [liftContractEdge_inter φ f ⟨C, hC⟩]; by_cases hCf : ⟨C, hC⟩ ∈ f.1 <;> simp [hCf]
+      rw [liftContractEdge_inter φ f ⟨C, hC⟩]; by_cases hCf : ⟨C, hC⟩ ∈ f.val <;> simp [hCf]
     have hImg : (T.edges \ F.edges).image F.contractEdge = Tc.edges := by
       rw [hTsdiff]; ext f
       simp only [Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists, E]
@@ -1382,7 +1391,7 @@ noncomputable def contractFiberEquiv [Fintype V] [DecidableEq V] (hb : 2 ≤ b)
       refine ⟨fun ⟨⟨C, hC⟩, hv⟩ ↦ hv ▸ (mem_inter.mp (chooseAttach_mem_inter hImg hinj he₀ hC)).1,
         fun hv ↦ let hCv : compNode F v ∈ F.contractEdge e₀ :=
           mem_contractEdge_iff.mpr ⟨v, mem_inter.mpr ⟨hv, F.mem_componentOf_self v⟩⟩
-          ⟨⟨compNode F v, hCv⟩, Finset.card_le_one.mp (hsimple e₀ he₀ _ (compNode F v).2) _
+          ⟨⟨compNode F v, hCv⟩, Finset.card_le_one.mp (hsimple e₀ he₀ _ (compNode F v).property) _
             (chooseAttach_mem_inter hImg hinj he₀ hCv) v
             (mem_inter.mpr ⟨hv, F.mem_componentOf_self v⟩)⟩⟩
     apply Subtype.ext; ext e
@@ -1402,12 +1411,12 @@ noncomputable def contractFiberEquiv [Fintype V] [DecidableEq V] (hb : 2 ≤ b)
     rcases Finset.mem_union.mp (Finset.mem_sdiff.mp he_spec.1).1 with heF' | heE
     · exact ((Finset.mem_sdiff.mp he_spec.1).2 heF').elim
     · rcases Finset.mem_image.mp heE with ⟨g, _, hg_eq⟩
-      obtain rfl : g = ⟨f.1, (mem_incEdges_iff.mp f.2).1⟩ := Subtype.ext (by
+      obtain rfl : g = ⟨f.val, (mem_incEdges_iff.mp f.property).1⟩ := Subtype.ext (by
         rw [← contractEdge_liftContractEdge φ g, hg_eq, he_spec.2])
       have hmem : Classical.choose h2 ∈
-          liftContractEdge φ ⟨f.1, (mem_incEdges_iff.mp f.2).1⟩ ∩ C.1 :=
+          liftContractEdge φ ⟨f.val, (mem_incEdges_iff.mp f.property).1⟩ ∩ C.val :=
         hg_eq.symm ▸ Classical.choose_spec h2
-      rw [liftContractEdge_inter φ _ C, dite_eq_left (mem_incEdges_iff.mp f.2).2] at hmem
+      rw [liftContractEdge_inter φ _ C, dite_eq_left (mem_incEdges_iff.mp f.property).2] at hmem
       exact Finset.mem_singleton.mp hmem
 
 /-- **Exact fiber cardinality for forest completions.** For `2 ≤ b`, a loose forest `F`, and a
@@ -1419,7 +1428,7 @@ theorem natCard_contractFiber_eq_prod_pow_degree [Fintype V] [DecidableEq V] (hb
     Nat.card {T : UniformHypergraph b V //
         F.edges ⊆ T.edges ∧ T.IsLooseHypertree ∧
           (T.edges \ F.edges).image F.contractEdge = Tc.edges} =
-      ∏ C : F.components, (#C.1) ^ (Tc.degree C) := by
+      ∏ C : F.components, (#C.val) ^ (Tc.degree C) := by
   rw [Nat.card_congr (contractFiberEquiv hb hF hTc), Nat.card_eq_fintype_card, Fintype.card_pi]
   exact Finset.prod_congr rfl fun C _ ↦ by
     rw [Fintype.card_fun, Fintype.card_coe, Fintype.card_coe, degree_def]

@@ -679,7 +679,7 @@ theorem indepNum_orthogonalityGraph_two : (orthogonalityGraph 2).indepNum = 2 :=
     rw [← hs.card_eq]
     have hdec : ∀ t : Finset (Fin 2 → Bool),
         (∀ x ∈ t, ∀ y ∈ t, x ≠ y → ¬ (orthogonalityGraph 2).Adj x y) → #t ≤ 2 := by decide
-    exact hdec s fun x hx y hy hxy ↦ hs.1 hx hy hxy
+    exact hdec s fun x hx y hy hxy ↦ hs.isIndepSet hx hy hxy
   · let t : Finset (Fin 2 → Bool) := {fun _ ↦ false, fun _ ↦ true}
     have ht : (orthogonalityGraph 2).IsIndepSet (t : Set (Fin 2 → Bool)) := by
       have hdec : ∀ x ∈ t, ∀ y ∈ t, x ≠ y → ¬ (orthogonalityGraph 2).Adj x y := by decide
@@ -742,7 +742,7 @@ theorem exists_pos_indepNum_orthogonalityGraph_le :
   rw [card_symmDiff_boolFunEquivFinset]
   by_cases huv : u = v
   · subst huv; simp; omega
-  · exact fun hd ↦ hI.1 hu hv huv ⟨huv, by omega⟩
+  · exact fun hd ↦ hI.isIndepSet hu hv huv ⟨huv, by omega⟩
 
 private lemma card_le_mul_indepNum_of_colorable {V : Type*} [Fintype V] {G : SimpleGraph V}
     {k : ℕ} (hcol : G.Colorable k) : Fintype.card V ≤ k * G.indepNum := by
@@ -819,7 +819,7 @@ theorem indepNum_boxProd_le {V W : Type*} [Finite V] [Fintype W]
     rcases Finset.mem_image.mp (Finset.mem_coe.mp hv) with ⟨⟨v', w₂⟩, hq, rfl⟩
     rcases Finset.mem_filter.mp hp with ⟨hpI, rfl⟩
     rcases Finset.mem_filter.mp hq with ⟨hqI, rfl⟩
-    exact hI.1 hpI hqI (fun h ↦ huv (congr_arg Prod.fst h)) (boxProd_adj_left.mpr hadj)
+    exact hI.isIndepSet hpI hqI (fun h ↦ huv (congr_arg Prod.fst h)) (boxProd_adj_left.mpr hadj)
   calc (G □ H).indepNum
       = #I := hI.card_eq.symm
     _ = ∑ w : W, #(I.filter fun p : V × W ↦ p.2 = w) := by

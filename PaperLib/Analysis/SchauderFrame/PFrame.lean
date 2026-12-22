@@ -46,6 +46,11 @@ Schauder frames, together with the four-level Banach `p`-frame hierarchy over
   `isUnconditionalApproxFrameWith_lp_two_smul`, `not_isPOrthonormalBasis_lp_two_smul`,
   `isPApproxSchauderFrame_and_not_isPApproxRieszBasis_lp_prepend_zero`, `isPApproxBessel_zero`,
   `not_isPApproxSchauderFrame_zero`.
+
+## References
+
+* K. Mahesh Krishna, *The $(abc,pqr)$-problem for Approximate Schauder Frames for Banach
+  Spaces*, arXiv:2201.04421 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -637,9 +642,9 @@ theorem isPApproxSchauderFrame_and_not_isPApproxRieszBasis_lp_prepend_zero (𝕜
   let Θlin : lp (fun _ : ℕ ↦ 𝕜) p →ₗ[𝕜] lp (fun _ : ℕ ↦ 𝕜) p :=
     { toFun := fun x ↦ ⟨shiftR x, hmemR x⟩
       map_add' := fun x y ↦ lp.ext (funext fun k ↦ by
-        rw [lp.coeFn_add, Pi.add_apply]; cases k <;> simp [shiftR])
+        rw [FunLike.coe_add, Pi.add_apply]; cases k <;> simp [shiftR])
       map_smul' := fun c x ↦ lp.ext (funext fun k ↦ by
-        rw [lp.coeFn_smul, Pi.smul_apply]; cases k <;> simp [shiftR]) }
+        rw [FunLike.coe_smul, Pi.smul_apply]; cases k <;> simp [shiftR]) }
   have hΘnorm (x : lp (fun _ : ℕ ↦ 𝕜) p) : ‖Θlin x‖ ≤ 1 * ‖x‖ := by
     rw [one_mul]; have h1 := lp.norm_rpow_eq_tsum hppos (Θlin x)
     rw [((lp.memℓp (Θlin x)).summable hppos).tsum_eq_zero_add] at h1

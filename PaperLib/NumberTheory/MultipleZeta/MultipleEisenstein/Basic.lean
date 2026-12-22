@@ -53,6 +53,8 @@ series following Gangl--Kaneko--Zagier and Bachmann--Tasaka:
   Mathematics, Springer New York, 1990, `doi:10.1007/978-1-4612-0999-7`.
 * Jianqiang Zhao, *Multiple Zeta Functions, Multiple Polylogarithms and Their Special Values*,
   Series on Number Theory and Its Applications, World Scientific, 2015, `doi:10.1142/9634`.
+* Henrik Bachmann, *A Weighted Sum Formula for Double Eisenstein Series*, arXiv:2607.21358
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -243,7 +245,7 @@ noncomputable def multipleEisensteinSeries (k : List ℕ) (τ : ℍ) : ℂ :=
     (∀ ⦃i j : Fin k.length⦄, i < j →
       latticeGt (eisLattice τ (p i)) (eisLattice τ (p j))) ∧
       ∀ i : Fin k.length, isPosCone (eisLattice τ (p i))},
-    ∏ i : Fin k.length, 1 / (eisLattice τ (p.1 i)) ^ k[i]
+    ∏ i : Fin k.length, 1 / (eisLattice τ (p.val i)) ^ k[i]
 
 /-- Definitional expansion of `PaperLib.MultipleEisenstein.multipleEisensteinSeries`. -/
 theorem multipleEisensteinSeries_def (k : List ℕ) (τ : ℍ) :
@@ -252,7 +254,7 @@ theorem multipleEisensteinSeries_def (k : List ℕ) (τ : ℍ) :
         (∀ ⦃i j : Fin k.length⦄, i < j →
           latticeGt (eisLattice τ (p i)) (eisLattice τ (p j))) ∧
           ∀ i : Fin k.length, isPosCone (eisLattice τ (p i))},
-        ∏ i : Fin k.length, 1 / (eisLattice τ (p.1 i)) ^ k[i] := by rfl
+        ∏ i : Fin k.length, 1 / (eisLattice τ (p.val i)) ^ k[i] := by rfl
 
 /-- Depth-$1$ multiple Eisenstein series $G_k(\tau) = \sum_{\lambda \succ 0} \lambda^{-k}$. -/
 noncomputable def singleEisenstein (k : ℕ) (τ : ℍ) : ℂ :=
@@ -278,10 +280,10 @@ def eisChainLexEquiv (r : ℕ) (τ : ℍ) :
       (∀ ⦃i j : Fin r⦄, i < j → latticeGt (eisLattice τ (p i)) (eisLattice τ (p j))) ∧
         ∀ i : Fin r, isPosCone (eisLattice τ (p i))} ≃
       {p : Fin r → ℤ × ℤ // StrictAnti (toLex ∘ p) ∧ ∀ i : Fin r, toLex (0, 0) < toLex (p i)} where
-  toFun p := ⟨p.1, fun _ _ hij ↦ (latticeGt_eisLattice_iff τ _ _).mp (p.2.1 hij),
-    fun i ↦ (isPosCone_eisLattice_iff τ _).mp (p.2.2 i)⟩
-  invFun p := ⟨p.1, fun _ _ hij ↦ (latticeGt_eisLattice_iff τ _ _).mpr (p.2.1 hij),
-    fun i ↦ (isPosCone_eisLattice_iff τ _).mpr (p.2.2 i)⟩
+  toFun p := ⟨p.val, fun _ _ hij ↦ (latticeGt_eisLattice_iff τ _ _).mp (p.property.1 hij),
+    fun i ↦ (isPosCone_eisLattice_iff τ _).mp (p.property.2 i)⟩
+  invFun p := ⟨p.val, fun _ _ hij ↦ (latticeGt_eisLattice_iff τ _ _).mpr (p.property.1 hij),
+    fun i ↦ (isPosCone_eisLattice_iff τ _).mpr (p.property.2 i)⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -290,13 +292,13 @@ lemma eisChainLexEquiv_apply_val (r : ℕ) (τ : ℍ)
     (p : {p : Fin r → ℤ × ℤ //
       (∀ ⦃i j : Fin r⦄, i < j → latticeGt (eisLattice τ (p i)) (eisLattice τ (p j))) ∧
         ∀ i : Fin r, isPosCone (eisLattice τ (p i))}) :
-    (eisChainLexEquiv r τ p).1 = p.1 := by rfl
+    (eisChainLexEquiv r τ p).val = p.val := by rfl
 
 @[simp]
 lemma eisChainLexEquiv_symm_apply_val (r : ℕ) (τ : ℍ)
     (p : {p : Fin r → ℤ × ℤ //
       StrictAnti (toLex ∘ p) ∧ ∀ i : Fin r, toLex (0, 0) < toLex (p i)}) :
-    ((eisChainLexEquiv r τ).symm p).1 = p.1 := by rfl
+    ((eisChainLexEquiv r τ).symm p).val = p.val := by rfl
 
 /-- Equivalence between strictly $\succ$-decreasing positive tuples in
 $\mathbb{Z} \times \mathbb{Z}$ and strictly $\succ$-decreasing positive tuples in
@@ -306,26 +308,26 @@ noncomputable def eisChainLatticeEquiv (r : ℕ) (τ : ℍ) :
       (∀ ⦃i j : Fin r⦄, i < j → latticeGt (eisLattice τ (p i)) (eisLattice τ (p j))) ∧
         ∀ i : Fin r, isPosCone (eisLattice τ (p i))} ≃
       {ls : Fin r → Set.range (eisLattice τ) //
-        (∀ ⦃i j : Fin r⦄, i < j → latticeGt (ls i).1 (ls j).1) ∧
-          ∀ i : Fin r, isPosCone (ls i).1} :=
+        (∀ ⦃i j : Fin r⦄, i < j → latticeGt (ls i).val (ls j).val) ∧
+          ∀ i : Fin r, isPosCone (ls i).val} :=
   let e : (ℤ × ℤ) ≃ Set.range (eisLattice τ) :=
     Equiv.ofInjective (eisLattice τ) (eisLattice_injective τ)
-  { toFun p := ⟨fun i ↦ e (p.1 i), p.2.1, p.2.2⟩
+  { toFun p := ⟨fun i ↦ e (p.val i), p.property.1, p.property.2⟩
     invFun ls :=
-      let hval (x : Set.range (eisLattice τ)) : eisLattice τ (e.symm x) = x.1 :=
+      let hval (x : Set.range (eisLattice τ)) : eisLattice τ (e.symm x) = x.val :=
         congrArg Subtype.val (e.apply_symm_apply x)
-      ⟨fun i ↦ e.symm (ls.1 i),
-        fun i j hij ↦ by simpa only [hval] using ls.2.1 hij,
-        fun i ↦ by simpa only [hval] using ls.2.2 i⟩
-    left_inv p := Subtype.ext (funext fun i ↦ e.symm_apply_apply (p.1 i))
-    right_inv ls := Subtype.ext (funext fun i ↦ e.apply_symm_apply (ls.1 i)) }
+      ⟨fun i ↦ e.symm (ls.val i),
+        fun i j hij ↦ by simpa only [hval] using ls.property.1 hij,
+        fun i ↦ by simpa only [hval] using ls.property.2 i⟩
+    left_inv p := Subtype.ext (funext fun i ↦ e.symm_apply_apply (p.val i))
+    right_inv ls := Subtype.ext (funext fun i ↦ e.apply_symm_apply (ls.val i)) }
 
 /-- Lexicographic series expression for `PaperLib.MultipleEisenstein.multipleEisensteinSeries`. -/
 theorem multipleEisensteinSeries_eq_tsum_lex (k : List ℕ) (τ : ℍ) :
     multipleEisensteinSeries k τ =
       ∑' p : {p : Fin k.length → ℤ × ℤ //
         StrictAnti (toLex ∘ p) ∧ ∀ i : Fin k.length, toLex (0, 0) < toLex (p i)},
-        ∏ i : Fin k.length, 1 / (eisLattice τ (p.1 i)) ^ k[i] := by
+        ∏ i : Fin k.length, 1 / (eisLattice τ (p.val i)) ^ k[i] := by
   rw [multipleEisensteinSeries_def, ← (eisChainLexEquiv k.length τ).symm.tsum_eq]
   rfl
 
@@ -334,9 +336,9 @@ theorem multipleEisensteinSeries_eq_tsum_lex (k : List ℕ) (τ : ℍ) :
 theorem multipleEisensteinSeries_eq_tsum_lattice (k : List ℕ) (τ : ℍ) :
     multipleEisensteinSeries k τ =
       ∑' ls : {ls : Fin k.length → Set.range (eisLattice τ) //
-        (∀ ⦃i j : Fin k.length⦄, i < j → latticeGt (ls i).1 (ls j).1) ∧
-          ∀ i : Fin k.length, isPosCone (ls i).1},
-        ∏ i : Fin k.length, 1 / (ls.1 i).1 ^ k[i] := by
+        (∀ ⦃i j : Fin k.length⦄, i < j → latticeGt (ls i).val (ls j).val) ∧
+          ∀ i : Fin k.length, isPosCone (ls i).val},
+        ∏ i : Fin k.length, 1 / (ls.val i).val ^ k[i] := by
   rw [multipleEisensteinSeries_def, ← (eisChainLatticeEquiv k.length τ).tsum_eq]
   rfl
 
@@ -360,21 +362,22 @@ private def lexFinOneEquiv :
     {p : Fin 1 → ℤ × ℤ //
       StrictAnti (toLex ∘ p) ∧ ∀ i : Fin 1, toLex (0, 0) < toLex (p i)} ≃
       {p : ℤ × ℤ // toLex (0, 0) < toLex p} where
-  toFun p := ⟨p.1 0, p.2.2 0⟩
-  invFun q := ⟨fun _ ↦ q.1, fun i j hij ↦ absurd (Subsingleton.elim i j) hij.ne, fun _ ↦ q.2⟩
+  toFun p := ⟨p.val 0, p.property.2 0⟩
+  invFun q := ⟨fun _ ↦ q.val, fun i j hij ↦ absurd
+      (Subsingleton.elim i j) hij.ne, fun _ ↦ q.property⟩
   left_inv p := Subtype.ext (funext fun i ↦ by rw [Fin.eq_zero i])
   right_inv _ := rfl
 
 /-- Depth-$1$ series expression for `PaperLib.MultipleEisenstein.singleEisenstein`. -/
 theorem singleEisenstein_eq_tsum (k : ℕ) (τ : ℍ) :
     singleEisenstein k τ =
-      ∑' p : {p : ℤ × ℤ // isPosCone (eisLattice τ p)}, 1 / (eisLattice τ p.1) ^ k := by
+      ∑' p : {p : ℤ × ℤ // isPosCone (eisLattice τ p)}, 1 / (eisLattice τ p.val) ^ k := by
   rw [singleEisenstein_def, multipleEisensteinSeries_eq_tsum_lex]
   dsimp only [List.length_cons, List.length_nil, Nat.zero_add]
   let ePos : {p : ℤ × ℤ // toLex (0, 0) < toLex p} ≃
       {p : ℤ × ℤ // isPosCone (eisLattice τ p)} :=
-    { toFun p := ⟨p.1, (isPosCone_eisLattice_iff τ p.1).mpr p.2⟩
-      invFun p := ⟨p.1, (isPosCone_eisLattice_iff τ p.1).mp p.2⟩
+    { toFun p := ⟨p.val, (isPosCone_eisLattice_iff τ p.val).mpr p.property⟩
+      invFun p := ⟨p.val, (isPosCone_eisLattice_iff τ p.val).mp p.property⟩
       left_inv _ := rfl
       right_inv _ := rfl }
   rw [← (lexFinOneEquiv.trans ePos).symm.tsum_eq]
@@ -387,15 +390,15 @@ private def lexFinTwoEquiv :
     {p : Fin 2 → ℤ × ℤ //
       StrictAnti (toLex ∘ p) ∧ ∀ i : Fin 2, toLex (0, 0) < toLex (p i)} ≃
       {pq : (ℤ × ℤ) × (ℤ × ℤ) // toLex pq.2 < toLex pq.1 ∧ toLex (0, 0) < toLex pq.2} where
-  toFun p := ⟨(p.1 0, p.1 1), p.2.1 (by decide : (0 : Fin 2) < 1), p.2.2 1⟩
+  toFun p := ⟨(p.val 0, p.val 1), p.property.1 (by decide : (0 : Fin 2) < 1), p.property.2 1⟩
   invFun pq :=
-    ⟨![pq.1.1, pq.1.2],
+    ⟨![pq.val.1, pq.val.2],
       fun i j hij ↦ by
-        fin_cases i <;> fin_cases j <;> simp_all [pq.2.1],
+        fin_cases i <;> fin_cases j <;> simp_all [pq.property.1],
       fun i ↦ by
         fin_cases i
-        · exact lt_trans pq.2.2 pq.2.1
-        · exact pq.2.2⟩
+        · exact lt_trans pq.property.2 pq.property.1
+        · exact pq.property.2⟩
   left_inv p := Subtype.ext (funext fun i ↦ by fin_cases i <;> rfl)
   right_inv _ := rfl
 
@@ -404,16 +407,16 @@ theorem doubleEisenstein_eq_tsum (a b : ℕ) (τ : ℍ) :
     doubleEisenstein a b τ =
       ∑' pq : {pq : (ℤ × ℤ) × (ℤ × ℤ) //
         latticeGt (eisLattice τ pq.1) (eisLattice τ pq.2) ∧ isPosCone (eisLattice τ pq.2)},
-        1 / ((eisLattice τ pq.1.1) ^ a * (eisLattice τ pq.1.2) ^ b) := by
+        1 / ((eisLattice τ pq.val.1) ^ a * (eisLattice τ pq.val.2) ^ b) := by
   rw [doubleEisenstein_def, multipleEisensteinSeries_eq_tsum_lex]
   dsimp only [List.length_cons, List.length_nil, Nat.zero_add]
   let ePos : {pq : (ℤ × ℤ) × (ℤ × ℤ) // toLex pq.2 < toLex pq.1 ∧ toLex (0, 0) < toLex pq.2} ≃
       {pq : (ℤ × ℤ) × (ℤ × ℤ) //
         latticeGt (eisLattice τ pq.1) (eisLattice τ pq.2) ∧ isPosCone (eisLattice τ pq.2)} :=
-    { toFun pq := ⟨pq.1, (latticeGt_eisLattice_iff τ _ _).mpr pq.2.1,
-        (isPosCone_eisLattice_iff τ _).mpr pq.2.2⟩
-      invFun pq := ⟨pq.1, (latticeGt_eisLattice_iff τ _ _).mp pq.2.1,
-        (isPosCone_eisLattice_iff τ _).mp pq.2.2⟩
+    { toFun pq := ⟨pq.val, (latticeGt_eisLattice_iff τ _ _).mpr pq.property.1,
+        (isPosCone_eisLattice_iff τ _).mpr pq.property.2⟩
+      invFun pq := ⟨pq.val, (latticeGt_eisLattice_iff τ _ _).mp pq.property.1,
+        (isPosCone_eisLattice_iff τ _).mp pq.property.2⟩
       left_inv _ := rfl
       right_inv _ := rfl }
   rw [← (lexFinTwoEquiv.trans ePos).symm.tsum_eq]
@@ -495,14 +498,14 @@ private lemma tsum_shift_row_le (y : ℝ) (hy : 0 < y) (m : ℕ) {k : ℕ} (hk :
     (∑' j : ℕ, 1 / ((m + 1 : ℝ) * y + (j : ℝ)) ^ k) ≤
       (1 / ((m + 1 : ℝ) ^ (k - 1))) * ∑' q : ℕ, 1 / (y + (q : ℝ)) ^ k := by
   let e : ℕ × Fin (m + 1) ≃ ℕ :=
-    { toFun qr := qr.1 * (m + 1) + qr.2.1
+    { toFun qr := qr.1 * (m + 1) + qr.2.val
       invFun j := (j / (m + 1), ⟨j % (m + 1), Nat.mod_lt j (Nat.succ_pos m)⟩)
       left_inv qr := by
         ext1
         · dsimp only
           rw [mul_comm qr.1 (m + 1), Nat.mul_add_div (Nat.succ_pos m),
-            Nat.div_eq_of_lt qr.2.2, add_zero]
-        · ext; simp [Nat.add_mod, qr.2.2, Nat.mod_eq_of_lt]
+            Nat.div_eq_of_lt qr.2.isLt, add_zero]
+        · ext; simp [Nat.add_mod, qr.2.isLt, Nat.mod_eq_of_lt]
       right_inv j := by
         dsimp only
         rw [Nat.div_add_mod' j (m + 1)] }
@@ -523,10 +526,10 @@ private lemma tsum_shift_row_le (y : ℝ) (hy : 0 < y) (m : ℕ) {k : ℕ} (hk :
       ∑' qr : ℕ × Fin (m + 1), 1 / ((m + 1 : ℝ) * (y + (qr.1 : ℝ))) ^ k := by
     refine (e.summable_iff.mpr hsum_lhs).tsum_le_tsum (fun qr ↦ ?_) hsum_prod
     refine one_div_le_one_div_of_le (by positivity) (pow_le_pow_left₀ (by positivity) ?_ k)
-    have heval : (e qr : ℝ) = (qr.1 : ℝ) * (m + 1 : ℝ) + (qr.2.1 : ℝ) := by
+    have heval : (e qr : ℝ) = (qr.1 : ℝ) * (m + 1 : ℝ) + (qr.2.val : ℝ) := by
       simp only [e, Equiv.coe_fn_mk, Nat.cast_add, Nat.cast_mul, Nat.cast_add_one]
     rw [heval, mul_add]
-    linarith [Nat.cast_nonneg (α := ℝ) qr.2.1]
+    linarith [Nat.cast_nonneg (α := ℝ) qr.2.val]
   refine hle.trans_eq ?_
   rw [hsum_prod.tsum_prod]
   simp only [tsum_fintype, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
@@ -627,20 +630,20 @@ private def finSuccEquiv (α : Type*) (s : ℕ) : α × (Fin s → α) ≃ (Fin 
   right_inv g := funext fun i ↦ Fin.cases rfl (fun j ↦ rfl) i
 
 private lemma prod_finSuccEquiv {α : Type*} (f : ℕ → α → ℝ) (s : ℕ) (p : α × (Fin s → α)) :
-    (∏ i : Fin (s + 1), f i.1 (finSuccEquiv α s p i)) =
-      f 0 p.1 * ∏ j : Fin s, f (j.1 + 1) (p.2 j) := by
+    (∏ i : Fin (s + 1), f i.val (finSuccEquiv α s p i)) =
+      f 0 p.1 * ∏ j : Fin s, f (j.val + 1) (p.2 j) := by
   rw [Fin.prod_univ_succ]
   simp [finSuccEquiv]
 
 private lemma summable_fin_prod {α : Type*} (f : ℕ → α → ℝ) (hf_nn : ∀ i a, 0 ≤ f i a)
     (hf : ∀ i, Summable (f i)) :
-    ∀ s : ℕ, Summable (fun g : Fin s → α ↦ ∏ i : Fin s, f i.1 (g i))
+    ∀ s : ℕ, Summable (fun g : Fin s → α ↦ ∏ i : Fin s, f i.val (g i))
   | 0 => (hasSum_fintype _).summable
   | s + 1 => by
     have ih := summable_fin_prod (fun i a ↦ f (i + 1) a) (fun i a ↦ hf_nn (i + 1) a)
       (fun i ↦ hf (i + 1)) s
     have hprod : Summable (fun p : α × (Fin s → α) ↦
-        f 0 p.1 * ∏ j : Fin s, f (j.1 + 1) (p.2 j)) := by
+        f 0 p.1 * ∏ j : Fin s, f (j.val + 1) (p.2 j)) := by
       rw [summable_prod_of_nonneg (fun _ ↦ mul_nonneg (hf_nn _ _)
         (Finset.prod_nonneg fun _ _ ↦ hf_nn _ _))]
       refine ⟨fun a ↦ ih.mul_left (f 0 a), ?_⟩
@@ -651,7 +654,7 @@ private lemma summable_fin_prod {α : Type*} (f : ℕ → α → ℝ) (hf_nn : �
 
 private lemma tsum_fin_prod_le {α : Type*} (f : ℕ → α → ℝ) (hf_nn : ∀ i a, 0 ≤ f i a)
     (hf : ∀ i, Summable (f i)) (C : ℕ → ℝ) (hC : ∀ i, ∑' a, f i a ≤ C i) :
-    ∀ s : ℕ, (∑' g : Fin s → α, ∏ i : Fin s, f i.1 (g i)) ≤ ∏ i : Fin s, C i.1
+    ∀ s : ℕ, (∑' g : Fin s → α, ∏ i : Fin s, f i.val (g i)) ≤ ∏ i : Fin s, C i.val
   | 0 => by simp
   | s + 1 => by
     have ih := tsum_fin_prod_le (fun i a ↦ f (i + 1) a) (fun i a ↦ hf_nn (i + 1) a)
@@ -659,15 +662,15 @@ private lemma tsum_fin_prod_le {α : Type*} (f : ℕ → α → ℝ) (hf_nn : �
     have hrest := summable_fin_prod (fun i a ↦ f (i + 1) a) (fun i a ↦ hf_nn (i + 1) a)
       (fun i ↦ hf (i + 1)) s
     have hprod_sum : Summable (fun p : α × (Fin s → α) ↦
-        f 0 p.1 * ∏ j : Fin s, f (j.1 + 1) (p.2 j)) := by
+        f 0 p.1 * ∏ j : Fin s, f (j.val + 1) (p.2 j)) := by
       rw [summable_prod_of_nonneg (fun _ ↦ mul_nonneg (hf_nn _ _)
         (Finset.prod_nonneg fun _ _ ↦ hf_nn _ _))]
       refine ⟨fun a ↦ hrest.mul_left (f 0 a), ?_⟩
       simp_rw [tsum_mul_left]
       exact (hf 0).mul_right _
-    have htsum_eq : (∑' g : Fin (s + 1) → α, ∏ i : Fin (s + 1), f i.1 (g i)) =
-        ∑' p : α × (Fin s → α), f 0 p.1 * ∏ j : Fin s, f (j.1 + 1) (p.2 j) := by
-      rw [← (finSuccEquiv α s).tsum_eq (fun g ↦ ∏ i : Fin (s + 1), f i.1 (g i))]
+    have htsum_eq : (∑' g : Fin (s + 1) → α, ∏ i : Fin (s + 1), f i.val (g i)) =
+        ∑' p : α × (Fin s → α), f 0 p.1 * ∏ j : Fin s, f (j.val + 1) (p.2 j) := by
+      rw [← (finSuccEquiv α s).tsum_eq (fun g ↦ ∏ i : Fin (s + 1), f i.val (g i))]
       exact tsum_congr fun p ↦ prod_finSuccEquiv f s p
     rw [htsum_eq, hprod_sum.tsum_prod]
     simp_rw [tsum_mul_left, tsum_mul_right, Fin.prod_univ_succ]
@@ -677,19 +680,19 @@ private lemma tsum_fin_prod_le {α : Type*} (f : ℕ → α → ℝ) (hf_nn : �
 private lemma summable_upper_slice (k : List ℕ) (hhead : ∀ hne : k ≠ [], 3 ≤ k.head hne)
     (htail : ∀ c ∈ k.tail, 2 ≤ c) (s : ℕ) (hs : s ≤ k.length) (hs_pos : 1 ≤ s) (τ : ℍ) :
     Summable (fun mn : {m : Fin s → ℕ // Antitone m} × (Fin s → ℤ) ↦
-      ∏ i : Fin s, 1 / ‖eisLattice τ ((mn.1.1 i + 1 : ℤ), mn.2 i)‖ ^ k[i.1]) := by
-  have hk_ge2 : ∀ i : Fin s, 2 ≤ k[i.1] := by
+      ∏ i : Fin s, 1 / ‖eisLattice τ ((mn.1.val i + 1 : ℤ), mn.2 i)‖ ^ k[i.val]) := by
+  have hk_ge2 : ∀ i : Fin s, 2 ≤ k[i.val] := by
     intro i
-    by_cases hi0 : i.1 = 0
+    by_cases hi0 : i.val = 0
     · have hne : k ≠ [] := by intro h0; simp [h0] at hs; omega
       have h0 : k[0] = k.head hne := (List.head_eq_getElem_zero hne).symm
       simpa [hi0, h0] using le_trans (by decide : 2 ≤ 3) (hhead hne)
-    · have hi_mem : k[i.1] ∈ k.tail := by
+    · have hi_mem : k[i.val] ∈ k.tail := by
         cases k with
         | nil => simp at hs; omega
         | cons a t =>
-          have hi_lt : i.1 - 1 < t.length := by simp at hs; omega
-          have hget : (a :: t)[i.1] = t[i.1 - 1] := by
+          have hi_lt : i.val - 1 < t.length := by simp at hs; omega
+          have hget : (a :: t)[i.val] = t[i.val - 1] := by
             obtain ⟨j, hj⟩ := Nat.exists_eq_succ_of_ne_zero hi0
             simp [hj]
           rw [hget]
@@ -699,42 +702,42 @@ private lemma summable_upper_slice (k : List ℕ) (hhead : ∀ hne : k ≠ [], 3
     2 * (Real.sqrt 2) ^ k[i] * ∑' q : ℕ, 1 / (τ.im + (q : ℝ)) ^ k[i] else 0
   rw [summable_prod_of_nonneg (fun _ ↦ Finset.prod_nonneg fun _ _ ↦ by positivity)]
   refine ⟨fun m ↦ summable_fin_prod (fun i n ↦ if hi : i < s then
-      1 / ‖eisLattice τ ((m.1 ⟨i, hi⟩ + 1 : ℤ), n)‖ ^ k[i] else 0)
+      1 / ‖eisLattice τ ((m.val ⟨i, hi⟩ + 1 : ℤ), n)‖ ^ k[i] else 0)
     (fun i n ↦ by split_ifs <;> positivity)
     (fun i ↦ by
       by_cases hi : i < s
       · simp only [dite_eq_left hi]
-        exact summable_row_inv_norm_pow τ (m.1 ⟨i, hi⟩) (hk_ge2 ⟨i, hi⟩)
+        exact summable_row_inv_norm_pow τ (m.val ⟨i, hi⟩) (hk_ge2 ⟨i, hi⟩)
       · simp [dite_eq_right hi]) s |>.congr (fun n ↦ Finset.prod_congr rfl fun i _ ↦ by
-      simp [i.2]), ?_⟩
+      simp [i.isLt]), ?_⟩
   have hbd : ∀ m : {m : Fin s → ℕ // Antitone m},
       (∑' n : Fin s → ℤ,
-        ∏ i : Fin s, 1 / ‖eisLattice τ ((m.1 i + 1 : ℤ), n i)‖ ^ k[i.1]) ≤
-        (∏ i : Fin s, C i.1) *
-          ∏ i : Fin s, 1 / ((m.1 i + 1 : ℝ) ^ (k[i.1] - 1)) := by
+        ∏ i : Fin s, 1 / ‖eisLattice τ ((m.val i + 1 : ℤ), n i)‖ ^ k[i.val]) ≤
+        (∏ i : Fin s, C i.val) *
+          ∏ i : Fin s, 1 / ((m.val i + 1 : ℝ) ^ (k[i.val] - 1)) := by
     intro m
     let f : ℕ → ℤ → ℝ := fun i n ↦ if hi : i < s then
-      1 / ‖eisLattice τ ((m.1 ⟨i, hi⟩ + 1 : ℤ), n)‖ ^ k[i] else 0
+      1 / ‖eisLattice τ ((m.val ⟨i, hi⟩ + 1 : ℤ), n)‖ ^ k[i] else 0
     have heq_f : (fun n : Fin s → ℤ ↦
-        ∏ i : Fin s, 1 / ‖eisLattice τ ((m.1 i + 1 : ℤ), n i)‖ ^ k[i.1]) =
-        fun n ↦ ∏ i : Fin s, f i.1 (n i) := by
-      ext n; refine Finset.prod_congr rfl fun i _ ↦ by simp [f, i.2]
+        ∏ i : Fin s, 1 / ‖eisLattice τ ((m.val i + 1 : ℤ), n i)‖ ^ k[i.val]) =
+        fun n ↦ ∏ i : Fin s, f i.val (n i) := by
+      ext n; refine Finset.prod_congr rfl fun i _ ↦ by simp [f, i.isLt]
     rw [heq_f]
     have hle := tsum_fin_prod_le f (fun i n ↦ by dsimp [f]; split_ifs <;> positivity)
       (fun i ↦ by
         dsimp [f]; split_ifs with hi
-        · exact summable_row_inv_norm_pow τ (m.1 ⟨i, hi⟩) (hk_ge2 ⟨i, hi⟩)
+        · exact summable_row_inv_norm_pow τ (m.val ⟨i, hi⟩) (hk_ge2 ⟨i, hi⟩)
         · exact summable_zero)
-      (fun i ↦ if hi : i < s then C i / ((m.1 ⟨i, hi⟩ + 1 : ℝ) ^ (k[i] - 1)) else 0)
+      (fun i ↦ if hi : i < s then C i / ((m.val ⟨i, hi⟩ + 1 : ℝ) ^ (k[i] - 1)) else 0)
       (fun i ↦ by
         dsimp [f, C]
         split_ifs with hi
-        · exact tsum_row_inv_norm_pow_le τ (m.1 ⟨i, hi⟩) (hk_ge2 ⟨i, hi⟩)
+        · exact tsum_row_inv_norm_pow_le τ (m.val ⟨i, hi⟩) (hk_ge2 ⟨i, hi⟩)
         · simp) s
     refine hle.trans_eq ?_
     rw [← Finset.prod_mul_distrib]
     refine Finset.prod_congr rfl fun i _ ↦ ?_
-    simp [i.2, div_eq_mul_inv]
+    simp [i.isLt, div_eq_mul_inv]
   have htake_pos : ∀ c ∈ (k.take s).map (· - 1), 1 ≤ c := by
     intro c hc
     rcases List.mem_map.mp hc with ⟨x, hx, rfl⟩
@@ -756,12 +759,12 @@ private lemma summable_upper_slice (k : List ℕ) (hhead : ∀ hne : k ≠ [], 3
   let eFin : Fin ((k.take s).map (· - 1)).length ≃ Fin s := finCongr hlen
   let eAnt : {m : Fin ((k.take s).map (· - 1)).length → ℕ // Antitone m} ≃
       {m : Fin s → ℕ // Antitone m} :=
-    { toFun m := ⟨fun i ↦ m.1 (eFin.symm i), fun _ _ hij ↦ m.2 hij⟩
-      invFun m := ⟨fun i ↦ m.1 (eFin i), fun _ _ hij ↦ m.2 hij⟩
+    { toFun m := ⟨fun i ↦ m.val (eFin.symm i), fun _ _ hij ↦ m.property hij⟩
+      invFun m := ⟨fun i ↦ m.val (eFin i), fun _ _ hij ↦ m.property hij⟩
       left_inv m := Subtype.ext (funext fun i ↦ by simp [eFin])
       right_inv m := Subtype.ext (funext fun i ↦ by simp [eFin]) }
   have hzeta_s : Summable (fun m : {m : Fin s → ℕ // Antitone m} ↦
-      ∏ i : Fin s, 1 / ((m.1 i + 1 : ℝ) ^ (k[i.1] - 1))) := by
+      ∏ i : Fin s, 1 / ((m.val i + 1 : ℝ) ^ (k[i.val] - 1))) := by
     refine (eAnt.symm.summable_iff.mpr hzeta_sum).congr fun m ↦ ?_
     dsimp only [Function.comp_apply]
     rw [← Fintype.prod_equiv eFin.symm]
@@ -769,12 +772,12 @@ private lemma summable_upper_slice (k : List ℕ) (hhead : ∀ hne : k ≠ [], 3
     simp [eAnt, eFin, List.getElem_take]
   refine Summable.of_nonneg_of_le (fun _ ↦ tsum_nonneg fun _ ↦
     Finset.prod_nonneg fun _ _ ↦ by positivity) hbd
-    (hzeta_s.mul_left (∏ i : Fin s, C i.1))
+    (hzeta_s.mul_left (∏ i : Fin s, C i.val))
 
 private lemma summable_lower_slice (k : List ℕ) (hhead : ∀ hne : k ≠ [], 3 ≤ k.head hne)
     (htail : ∀ c ∈ k.tail, 2 ≤ c) (s : ℕ) (hs : s ≤ k.length) (τ : ℍ) :
     Summable (fun n : {n : Fin (k.length - s) → ℕ // StrictAnti n} ↦
-      ∏ j : Fin (k.length - s), 1 / ‖eisLattice τ (0, (n.1 j + 1 : ℤ))‖ ^ k[s + j.1]) := by
+      ∏ j : Fin (k.length - s), 1 / ‖eisLattice τ (0, (n.val j + 1 : ℤ))‖ ^ k[s + j.val]) := by
   have hdrop_pos : ∀ c ∈ k.drop s, 1 ≤ c := by
     intro c hc
     obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp hc
@@ -832,15 +835,15 @@ private lemma summable_lower_slice (k : List ℕ) (hhead : ∀ hne : k ≠ [], 3
   let eFin : Fin (k.drop s).length ≃ Fin (k.length - s) := finCongr hlen
   let eAnti : {n : Fin (k.drop s).length → ℕ // StrictAnti n} ≃
       {n : Fin (k.length - s) → ℕ // StrictAnti n} :=
-    { toFun n := ⟨fun j ↦ n.1 (eFin.symm j), fun _ _ hij ↦ n.2 hij⟩
-      invFun n := ⟨fun j ↦ n.1 (eFin j), fun _ _ hij ↦ n.2 hij⟩
+    { toFun n := ⟨fun j ↦ n.val (eFin.symm j), fun _ _ hij ↦ n.property hij⟩
+      invFun n := ⟨fun j ↦ n.val (eFin j), fun _ _ hij ↦ n.property hij⟩
       left_inv n := Subtype.ext (funext fun j ↦ by simp [eFin])
       right_inv n := Subtype.ext (funext fun j ↦ by simp [eFin]) }
   refine (eAnti.symm.summable_iff.mpr hzeta).congr fun n ↦ ?_
   dsimp only [Function.comp_apply]
   refine Fintype.prod_equiv eFin _ _ fun j ↦ ?_
-  have heq : ‖eisLattice τ (0, (n.1 (Fin.cast hlen j) + 1 : ℤ))‖ =
-      (n.1 (Fin.cast hlen j) + 1 : ℝ) := by
+  have heq : ‖eisLattice τ (0, (n.val (Fin.cast hlen j) + 1 : ℤ))‖ =
+      (n.val (Fin.cast hlen j) + 1 : ℝ) := by
     simp [eisLattice_apply]
     norm_cast
   simp only [eAnti, eFin, Equiv.coe_fn_symm_mk, Fin.getElem_fin,
@@ -861,18 +864,18 @@ private def eisSliceZeroEquiv (r : ℕ) :
   right_inv _ := rfl
 
 private lemma eisSlice_sigma_upper_eq {r : ℕ} {s₁ s₂ : Fin (r + 1)}
-    {x₁ : EisSlice r s₁.1} {x₂ : EisSlice r s₂.1}
-    (heq : (⟨s₁, x₁⟩ : Σ s : Fin (r + 1), EisSlice r s.1) = ⟨s₂, x₂⟩)
-    {i : ℕ} (hi₁ : i < s₁.1) (hi₂ : i < s₂.1) :
-    x₁.1.1.1 ⟨i, hi₁⟩ = x₂.1.1.1 ⟨i, hi₂⟩ ∧ x₁.1.2 ⟨i, hi₁⟩ = x₂.1.2 ⟨i, hi₂⟩ := by
+    {x₁ : EisSlice r s₁.val} {x₂ : EisSlice r s₂.val}
+    (heq : (⟨s₁, x₁⟩ : Σ s : Fin (r + 1), EisSlice r s.val) = ⟨s₂, x₂⟩)
+    {i : ℕ} (hi₁ : i < s₁.val) (hi₂ : i < s₂.val) :
+    x₁.1.1.val ⟨i, hi₁⟩ = x₂.1.1.val ⟨i, hi₂⟩ ∧ x₁.1.2 ⟨i, hi₁⟩ = x₂.1.2 ⟨i, hi₂⟩ := by
   cases heq
   exact ⟨rfl, rfl⟩
 
 private lemma eisSlice_sigma_lower_eq {r : ℕ} {s₁ s₂ : Fin (r + 1)}
-    {x₁ : EisSlice r s₁.1} {x₂ : EisSlice r s₂.1}
-    (heq : (⟨s₁, x₁⟩ : Σ s : Fin (r + 1), EisSlice r s.1) = ⟨s₂, x₂⟩)
-    {j : ℕ} (hj₁ : j < r - s₁.1) (hj₂ : j < r - s₂.1) :
-    x₁.2.1 ⟨j, hj₁⟩ = x₂.2.1 ⟨j, hj₂⟩ := by
+    {x₁ : EisSlice r s₁.val} {x₂ : EisSlice r s₂.val}
+    (heq : (⟨s₁, x₁⟩ : Σ s : Fin (r + 1), EisSlice r s.val) = ⟨s₂, x₂⟩)
+    {j : ℕ} (hj₁ : j < r - s₁.val) (hj₂ : j < r - s₂.val) :
+    x₁.2.val ⟨j, hj₁⟩ = x₂.2.val ⟨j, hj₂⟩ := by
   cases heq
   rfl
 
@@ -885,28 +888,28 @@ private lemma summable_prod_mul_of_nonneg {α β : Type*} {f : α → ℝ} {g : 
 
 private lemma summable_eis_slice (k : List ℕ) (hhead : ∀ hne : k ≠ [], 3 ≤ k.head hne)
     (htail : ∀ c ∈ k.tail, 2 ≤ c) (s : Fin (k.length + 1)) (τ : ℍ) :
-    Summable (fun x : EisSlice k.length s.1 ↦
-      (∏ i : Fin s.1, 1 / ‖eisLattice τ ((x.1.1.1 i + 1 : ℤ), x.1.2 i)‖ ^ k[i.1]) *
-      (∏ j : Fin (k.length - s.1),
-        1 / ‖eisLattice τ (0, (x.2.1 j + 1 : ℤ))‖ ^ k[s.1 + j.1])) := by
-  have hlow := summable_lower_slice k hhead htail s.1 (Nat.lt_succ_iff.mp s.2) τ
-  rcases Nat.eq_zero_or_pos s.1 with hs0 | hs_pos
+    Summable (fun x : EisSlice k.length s.val ↦
+      (∏ i : Fin s.val, 1 / ‖eisLattice τ ((x.1.1.val i + 1 : ℤ), x.1.2 i)‖ ^ k[i.val]) *
+      (∏ j : Fin (k.length - s.val),
+        1 / ‖eisLattice τ (0, (x.2.val j + 1 : ℤ))‖ ^ k[s.val + j.val])) := by
+  have hlow := summable_lower_slice k hhead htail s.val (Nat.lt_succ_iff.mp s.isLt) τ
+  rcases Nat.eq_zero_or_pos s.val with hs0 | hs_pos
   · rcases s with ⟨s_val, hs_lt⟩
     dsimp only at hs0
     subst hs0
     have hlow0 : Summable (fun x : EisSlice k.length 0 ↦
-        ∏ j : Fin (k.length - 0), 1 / ‖eisLattice τ (0, (x.2.1 j + 1 : ℤ))‖ ^ k[0 + j.1]) :=
+        ∏ j : Fin (k.length - 0), 1 / ‖eisLattice τ (0, (x.2.val j + 1 : ℤ))‖ ^ k[0 + j.val]) :=
       (eisSliceZeroEquiv k.length).summable_iff.mpr hlow
     refine hlow0.congr fun x ↦ ?_
-    have h1 : (∏ i : Fin 0, 1 / ‖eisLattice τ ((x.1.1.1 i + 1 : ℤ), x.1.2 i)‖ ^ k[i.1]) = 1 :=
+    have h1 : (∏ i : Fin 0, 1 / ‖eisLattice τ ((x.1.1.val i + 1 : ℤ), x.1.2 i)‖ ^ k[i.val]) = 1 :=
       Finset.prod_eq_one fun i _ ↦ i.elim0
     rw [h1, one_mul]
-  · have hup := summable_upper_slice k hhead htail s.1 (Nat.lt_succ_iff.mp s.2) hs_pos τ
+  · have hup := summable_upper_slice k hhead htail s.val (Nat.lt_succ_iff.mp s.isLt) hs_pos τ
     exact summable_prod_mul_of_nonneg
-      (f := fun mn : {m : Fin s.1 → ℕ // Antitone m} × (Fin s.1 → ℤ) ↦
-        ∏ i : Fin s.1, 1 / ‖eisLattice τ ((mn.1.1 i + 1 : ℤ), mn.2 i)‖ ^ k[i.1])
-      (g := fun n : {n : Fin (k.length - s.1) → ℕ // StrictAnti n} ↦
-        ∏ j : Fin (k.length - s.1), 1 / ‖eisLattice τ (0, (n.1 j + 1 : ℤ))‖ ^ k[s.1 + j.1])
+      (f := fun mn : {m : Fin s.val → ℕ // Antitone m} × (Fin s.val → ℤ) ↦
+        ∏ i : Fin s.val, 1 / ‖eisLattice τ ((mn.1.val i + 1 : ℤ), mn.2 i)‖ ^ k[i.val])
+      (g := fun n : {n : Fin (k.length - s.val) → ℕ // StrictAnti n} ↦
+        ∏ j : Fin (k.length - s.val), 1 / ‖eisLattice τ (0, (n.val j + 1 : ℤ))‖ ^ k[s.val + j.val])
       (fun _ ↦ Finset.prod_nonneg fun _ _ ↦ by positivity)
       (fun _ ↦ Finset.prod_nonneg fun _ _ ↦ by positivity) hup hlow
 
@@ -918,48 +921,48 @@ theorem summable_norm_multipleEisensteinSeries {k : List ℕ}
       (∀ ⦃i j : Fin k.length⦄, i < j →
         latticeGt (eisLattice τ (p i)) (eisLattice τ (p j))) ∧
         ∀ i : Fin k.length, isPosCone (eisLattice τ (p i))} ↦
-      ‖∏ i : Fin k.length, 1 / (eisLattice τ (p.1 i)) ^ k[i]‖) := by
+      ‖∏ i : Fin k.length, 1 / (eisLattice τ (p.val i)) ^ k[i]‖) := by
   rw [← (eisChainLexEquiv k.length τ).symm.summable_iff]
   let r := k.length
   let splitIdx (p : {p : Fin r → ℤ × ℤ //
       StrictAnti (toLex ∘ p) ∧ ∀ i : Fin r, toLex (0, 0) < toLex (p i)}) : Fin (r + 1) :=
-    ⟨(Finset.univ.filter fun i : Fin r ↦ 0 < (p.1 i).1).card,
+    ⟨(Finset.univ.filter fun i : Fin r ↦ 0 < (p.val i).1).card,
       Nat.lt_succ_of_le ((Finset.card_filter_le _ _).trans_eq (Finset.card_fin r))⟩
-  have hSigma_sum : Summable (fun sx : Σ s : Fin (r + 1), EisSlice r s.1 ↦
-      (∏ i : Fin sx.1.1, 1 / ‖eisLattice τ ((sx.2.1.1.1 i + 1 : ℤ), sx.2.1.2 i)‖ ^ k[i.1]) *
-      (∏ j : Fin (r - sx.1.1),
-        1 / ‖eisLattice τ (0, (sx.2.2.1 j + 1 : ℤ))‖ ^ k[sx.1.1 + j.1])) := by
+  have hSigma_sum : Summable (fun sx : Σ s : Fin (r + 1), EisSlice r s.val ↦
+      (∏ i : Fin sx.1.val, 1 / ‖eisLattice τ ((sx.2.1.1.val i + 1 : ℤ), sx.2.1.2 i)‖ ^ k[i.val]) *
+      (∏ j : Fin (r - sx.1.val),
+        1 / ‖eisLattice τ (0, (sx.2.2.val j + 1 : ℤ))‖ ^ k[sx.1.val + j.val])) := by
     rw [summable_sigma_of_nonneg (fun _ ↦ mul_nonneg
       (Finset.prod_nonneg fun _ _ ↦ by positivity) (Finset.prod_nonneg fun _ _ ↦ by positivity))]
     refine ⟨fun s ↦ summable_eis_slice k hhead htail s τ, (hasSum_fintype _).summable⟩
   have hp_fst_nonneg : ∀ (p : {p : Fin r → ℤ × ℤ //
       StrictAnti (toLex ∘ p) ∧ ∀ i : Fin r, toLex (0, 0) < toLex (p i)}) (i : Fin r),
-      0 ≤ (p.1 i).1 := by
+      0 ≤ (p.val i).1 := by
     intro p i
-    have hi := Prod.Lex.toLex_lt_toLex.mp (p.2.2 i)
+    have hi := Prod.Lex.toLex_lt_toLex.mp (p.property.2 i)
     rcases hi with h | ⟨h0, _⟩ <;> omega
   have hp_fst_anti : ∀ (p : {p : Fin r → ℤ × ℤ //
       StrictAnti (toLex ∘ p) ∧ ∀ i : Fin r, toLex (0, 0) < toLex (p i)}),
-      Antitone (fun i ↦ (p.1 i).1) := by
+      Antitone (fun i ↦ (p.val i).1) := by
     intro p i j hij
     rcases hij.eq_or_lt with rfl | hlt
     · exact le_rfl
-    · exact ((Prod.Lex.toLex_lt_toLex'.mp (p.2.1 hlt)).1)
+    · exact ((Prod.Lex.toLex_lt_toLex'.mp (p.property.1 hlt)).1)
   have hp_pos_iff : ∀ (p : {p : Fin r → ℤ × ℤ //
       StrictAnti (toLex ∘ p) ∧ ∀ i : Fin r, toLex (0, 0) < toLex (p i)}) (i : Fin r),
-      0 < (p.1 i).1 ↔ i.1 < (splitIdx p).1 := by
+      0 < (p.val i).1 ↔ i.val < (splitIdx p).val := by
     intro p i
-    have hsub : Finset.univ.filter (fun j : Fin r ↦ 0 < (p.1 j).1) =
-        Finset.univ.filter (fun j : Fin r ↦ j.1 < (splitIdx p).1) →
-        (0 < (p.1 i).1 ↔ i.1 < (splitIdx p).1) := by
+    have hsub : Finset.univ.filter (fun j : Fin r ↦ 0 < (p.val j).1) =
+        Finset.univ.filter (fun j : Fin r ↦ j.val < (splitIdx p).val) →
+        (0 < (p.val i).1 ↔ i.val < (splitIdx p).val) := by
       intro hset
       have := Finset.ext_iff.mp hset i
       simpa using this
     apply hsub
-    have hdown : ∀ j k : Fin r, j ≤ k → 0 < (p.1 k).1 → 0 < (p.1 j).1 :=
+    have hdown : ∀ j k : Fin r, j ≤ k → 0 < (p.val k).1 → 0 < (p.val j).1 :=
       fun j k hjk hk ↦ lt_of_lt_of_le hk (hp_fst_anti p hjk)
-    let F := Finset.univ.filter (fun j : Fin r ↦ 0 < (p.1 j).1)
-    have hF_eq : F.card = (splitIdx p).1 := rfl
+    let F := Finset.univ.filter (fun j : Fin r ↦ 0 < (p.val j).1)
+    have hF_eq : F.card = (splitIdx p).val := rfl
     ext j
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
     constructor
@@ -981,88 +984,90 @@ theorem summable_norm_multipleEisensteinSeries {k : List ℕ}
       omega
   let embed (p : {p : Fin r → ℤ × ℤ //
       StrictAnti (toLex ∘ p) ∧ ∀ i : Fin r, toLex (0, 0) < toLex (p i)}) :
-      Σ s : Fin (r + 1), EisSlice r s.1 :=
+      Σ s : Fin (r + 1), EisSlice r s.val :=
     ⟨splitIdx p,
-      ((⟨fun i ↦ ((p.1 ⟨i.1, lt_of_lt_of_le i.2 (Nat.lt_succ_iff.mp (splitIdx p).2)⟩).1 - 1).toNat,
+      ((⟨fun i ↦ ((p.val ⟨i.val, lt_of_lt_of_le i.isLt (Nat.lt_succ_iff.mp
+          (splitIdx p).isLt)⟩).1 - 1).toNat,
           fun i j hij ↦ by
-            have hij' : (⟨i.1, lt_of_lt_of_le i.2 (Nat.lt_succ_iff.mp (splitIdx p).2)⟩ : Fin r) ≤
-                ⟨j.1, lt_of_lt_of_le j.2 (Nat.lt_succ_iff.mp (splitIdx p).2)⟩ :=
+            have hij' : (⟨i.val, lt_of_lt_of_le i.isLt (Nat.lt_succ_iff.mp
+                (splitIdx p).isLt)⟩ : Fin r) ≤
+                ⟨j.val, lt_of_lt_of_le j.isLt (Nat.lt_succ_iff.mp (splitIdx p).isLt)⟩ :=
               Fin.mk_le_mk.mpr hij
             have ha := hp_fst_anti p hij'
             dsimp only at ha ⊢
             omega⟩,
-        fun i ↦ (p.1 ⟨i.1, lt_of_lt_of_le i.2 (Nat.lt_succ_iff.mp (splitIdx p).2)⟩).2),
-      ⟨fun j ↦ ((p.1 ⟨(splitIdx p).1 + j.1, by omega⟩).2 - 1).toNat,
+        fun i ↦ (p.val ⟨i.val, lt_of_lt_of_le i.isLt (Nat.lt_succ_iff.mp (splitIdx p).isLt)⟩).2),
+      ⟨fun j ↦ ((p.val ⟨(splitIdx p).val + j.val, by omega⟩).2 - 1).toNat,
         fun a b hab ↦ by
-          have ha_lt : (splitIdx p).1 + a.1 < r := by omega
-          have hb_lt : (splitIdx p).1 + b.1 < r := by omega
-          let ia : Fin r := ⟨(splitIdx p).1 + a.1, ha_lt⟩
-          let ib : Fin r := ⟨(splitIdx p).1 + b.1, hb_lt⟩
-          have ha0 : (p.1 ia).1 = 0 := by
+          have ha_lt : (splitIdx p).val + a.val < r := by omega
+          have hb_lt : (splitIdx p).val + b.val < r := by omega
+          let ia : Fin r := ⟨(splitIdx p).val + a.val, ha_lt⟩
+          let ib : Fin r := ⟨(splitIdx p).val + b.val, hb_lt⟩
+          have ha0 : (p.val ia).1 = 0 := by
             have h1 := hp_fst_nonneg p ia
-            have hnot : ¬ ia.1 < (splitIdx p).1 := by dsimp [ia]; omega
+            have hnot : ¬ ia.val < (splitIdx p).val := by dsimp [ia]; omega
             have h2 := mt (hp_pos_iff p ia).mp hnot
             omega
-          have hb0 : (p.1 ib).1 = 0 := by
+          have hb0 : (p.val ib).1 = 0 := by
             have h1 := hp_fst_nonneg p ib
-            have hnot : ¬ ib.1 < (splitIdx p).1 := by dsimp [ib]; omega
+            have hnot : ¬ ib.val < (splitIdx p).val := by dsimp [ib]; omega
             have h2 := mt (hp_pos_iff p ib).mp hnot
             omega
-          have ha_pos : 0 < (p.1 ia).2 := by
-            rcases Prod.Lex.toLex_lt_toLex.mp (p.2.2 ia) with h | ⟨_, h⟩
+          have ha_pos : 0 < (p.val ia).2 := by
+            rcases Prod.Lex.toLex_lt_toLex.mp (p.property.2 ia) with h | ⟨_, h⟩
             · omega
             · exact h
-          have hb_pos : 0 < (p.1 ib).2 := by
-            rcases Prod.Lex.toLex_lt_toLex.mp (p.2.2 ib) with h | ⟨_, h⟩
+          have hb_pos : 0 < (p.val ib).2 := by
+            rcases Prod.Lex.toLex_lt_toLex.mp (p.property.2 ib) with h | ⟨_, h⟩
             · omega
             · exact h
-          have hlt := p.2.1 (show ia < ib by change ia.1 < ib.1; dsimp [ia, ib]; omega)
+          have hlt := p.property.1 (show ia < ib by change ia.val < ib.val; dsimp [ia, ib]; omega)
           rw [Function.comp_apply, Function.comp_apply, Prod.Lex.toLex_lt_toLex, ha0, hb0] at hlt
           dsimp only
-          change ((p.1 ib).2 - 1).toNat < ((p.1 ia).2 - 1).toNat
+          change ((p.val ib).2 - 1).toNat < ((p.val ia).2 - 1).toNat
           rcases hlt with hfalse | ⟨_, hsnd⟩
           · omega
           · omega⟩)⟩
   have hembed_inj : Function.Injective embed := by
     intro p₁ p₂ heq
     have hs : splitIdx p₁ = splitIdx p₂ := congrArg Sigma.fst heq
-    have hs_val : (splitIdx p₁).1 = (splitIdx p₂).1 := congrArg Fin.val hs
+    have hs_val : (splitIdx p₁).val = (splitIdx p₂).val := congrArg Fin.val hs
     refine Subtype.ext (funext fun i ↦ ?_)
-    by_cases hi : i.1 < (splitIdx p₁).1
-    · have hi₂ : i.1 < (splitIdx p₂).1 := hs_val ▸ hi
+    by_cases hi : i.val < (splitIdx p₁).val
+    · have hi₂ : i.val < (splitIdx p₂).val := hs_val ▸ hi
       have h1 := hp_pos_iff p₁ i |>.mpr hi
       have h2 := hp_pos_iff p₂ i |>.mpr hi₂
       obtain ⟨hm, hn⟩ := eisSlice_sigma_upper_eq heq hi hi₂
-      have hm' : ((p₁.1 i).1 - 1).toNat = ((p₂.1 i).1 - 1).toNat := by
+      have hm' : ((p₁.val i).1 - 1).toNat = ((p₂.val i).1 - 1).toNat := by
         simpa [embed] using hm
-      have hn' : (p₁.1 i).2 = (p₂.1 i).2 := by
+      have hn' : (p₁.val i).2 = (p₂.val i).2 := by
         simpa [embed] using hn
       exact Prod.ext (by omega) hn'
-    · have hi₂ : ¬ i.1 < (splitIdx p₂).1 := hs_val ▸ hi
-      have h10 : (p₁.1 i).1 = 0 := by
+    · have hi₂ : ¬ i.val < (splitIdx p₂).val := hs_val ▸ hi
+      have h10 : (p₁.val i).1 = 0 := by
         have := hp_fst_nonneg p₁ i
         have := mt (hp_pos_iff p₁ i).mp hi
         omega
-      have h20 : (p₂.1 i).1 = 0 := by
+      have h20 : (p₂.val i).1 = 0 := by
         have := hp_fst_nonneg p₂ i
         have := mt (hp_pos_iff p₂ i).mp hi₂
         omega
-      have h1_pos : 0 < (p₁.1 i).2 := by
-        rcases Prod.Lex.toLex_lt_toLex.mp (p₁.2.2 i) with h | ⟨_, h⟩
+      have h1_pos : 0 < (p₁.val i).2 := by
+        rcases Prod.Lex.toLex_lt_toLex.mp (p₁.property.2 i) with h | ⟨_, h⟩
         · omega
         · exact h
-      have h2_pos : 0 < (p₂.1 i).2 := by
-        rcases Prod.Lex.toLex_lt_toLex.mp (p₂.2.2 i) with h | ⟨_, h⟩
+      have h2_pos : 0 < (p₂.val i).2 := by
+        rcases Prod.Lex.toLex_lt_toLex.mp (p₂.property.2 i) with h | ⟨_, h⟩
         · omega
         · exact h
-      have hj1 : i.1 - (splitIdx p₁).1 < r - (splitIdx p₁).1 :=
+      have hj1 : i.val - (splitIdx p₁).val < r - (splitIdx p₁).val :=
         Nat.sub_lt_sub_right (not_lt.mp hi) i.isLt
-      have hj2 : i.1 - (splitIdx p₁).1 < r - (splitIdx p₂).1 := hs_val ▸ hj1
+      have hj2 : i.val - (splitIdx p₁).val < r - (splitIdx p₂).val := hs_val ▸ hj1
       have hn1 := eisSlice_sigma_lower_eq heq hj1 hj2
-      have hn' : ((p₁.1 i).2 - 1).toNat = ((p₂.1 i).2 - 1).toNat := by
-        have hi_eq₁ : (⟨(splitIdx p₁).1 + (i.1 - (splitIdx p₁).1), by omega⟩ : Fin r) = i :=
+      have hn' : ((p₁.val i).2 - 1).toNat = ((p₂.val i).2 - 1).toNat := by
+        have hi_eq₁ : (⟨(splitIdx p₁).val + (i.val - (splitIdx p₁).val), by omega⟩ : Fin r) = i :=
           Fin.ext (by dsimp only; omega)
-        have hi_eq₂ : (⟨(splitIdx p₂).1 + (i.1 - (splitIdx p₁).1), by omega⟩ : Fin r) = i :=
+        have hi_eq₂ : (⟨(splitIdx p₂).val + (i.val - (splitIdx p₁).val), by omega⟩ : Fin r) = i :=
           Fin.ext (by dsimp only; omega)
         simpa [embed, hi_eq₁, hi_eq₂] using hn1
       exact Prod.ext (h10.trans h20.symm) (by omega)
@@ -1070,41 +1075,41 @@ theorem summable_norm_multipleEisensteinSeries {k : List ℕ}
   dsimp only [Function.comp_apply, eisChainLexEquiv_symm_apply_val]
   rw [norm_prod]
   let s := splitIdx p
-  let eFinSum : Fin s.1 ⊕ Fin (r - s.1) ≃ Fin r :=
-    (finSumFinEquiv).trans (finCongr (by have := Nat.lt_succ_iff.mp s.2; omega))
-  let g : Fin s.1 ⊕ Fin (r - s.1) → ℝ
+  let eFinSum : Fin s.val ⊕ Fin (r - s.val) ≃ Fin r :=
+    (finSumFinEquiv).trans (finCongr (by have := Nat.lt_succ_iff.mp s.isLt; omega))
+  let g : Fin s.val ⊕ Fin (r - s.val) → ℝ
     | .inl i =>
-      1 / ‖eisLattice τ (((embed p).2.1.1.1 i + 1 : ℤ), (embed p).2.1.2 i)‖ ^ k[i.1]
+      1 / ‖eisLattice τ (((embed p).2.1.1.val i + 1 : ℤ), (embed p).2.1.2 i)‖ ^ k[i.val]
     | .inr j =>
-      1 / ‖eisLattice τ (0, ((embed p).2.2.1 j + 1 : ℤ))‖ ^ k[s.1 + j.1]
+      1 / ‖eisLattice τ (0, ((embed p).2.2.val j + 1 : ℤ))‖ ^ k[s.val + j.val]
   refine (Fintype.prod_sum_type g).symm.trans (Fintype.prod_equiv eFinSum g
-      (fun j : Fin r ↦ ‖1 / (eisLattice τ (p.1 j)) ^ k[j]‖) fun x ↦ ?_)
+      (fun j : Fin r ↦ ‖1 / (eisLattice τ (p.val j)) ^ k[j]‖) fun x ↦ ?_)
   cases x with
   | inl i =>
-    have hi_pos := (hp_pos_iff p ⟨i.1, by omega⟩).mpr i.2
-    have hfst : (((((p.1 ⟨i.1, by omega⟩).1 - 1).toNat : ℕ) : ℤ) + 1) =
-        (p.1 ⟨i.1, by omega⟩).1 := by omega
-    have hpi : p.1 ⟨i.1, by omega⟩ =
-        (((((p.1 ⟨i.1, by omega⟩).1 - 1).toNat : ℕ) : ℤ) + 1, (p.1 ⟨i.1, by omega⟩).2) :=
+    have hi_pos := (hp_pos_iff p ⟨i.val, by omega⟩).mpr i.isLt
+    have hfst : (((((p.val ⟨i.val, by omega⟩).1 - 1).toNat : ℕ) : ℤ) + 1) =
+        (p.val ⟨i.val, by omega⟩).1 := by omega
+    have hpi : p.val ⟨i.val, by omega⟩ =
+        (((((p.val ⟨i.val, by omega⟩).1 - 1).toNat : ℕ) : ℤ) + 1, (p.val ⟨i.val, by omega⟩).2) :=
       Prod.ext hfst.symm rfl
-    have hfin : eFinSum (Sum.inl i) = ⟨i.1, by omega⟩ := Fin.ext (by simp [eFinSum])
+    have hfin : eFinSum (Sum.inl i) = ⟨i.val, by omega⟩ := Fin.ext (by simp [eFinSum])
     rw [hfin]
     dsimp only [g, embed, s]
     rw [← hpi, norm_div, norm_one, norm_pow]
     rfl
   | inr j =>
-    let idx : Fin r := ⟨s.1 + j.1, by omega⟩
-    have hfst : (p.1 idx).1 = 0 := by
+    let idx : Fin r := ⟨s.val + j.val, by omega⟩
+    have hfst : (p.val idx).1 = 0 := by
       have hnn := hp_fst_nonneg p idx
-      have hnot : ¬ idx.1 < s.1 := by dsimp [idx]; omega
+      have hnot : ¬ idx.val < s.val := by dsimp [idx]; omega
       have hnp := mt (hp_pos_iff p idx).mp hnot
       omega
-    have hsnd_pos : 0 < (p.1 idx).2 := by
-      rcases Prod.Lex.toLex_lt_toLex.mp (p.2.2 idx) with h | ⟨_, h⟩
+    have hsnd_pos : 0 < (p.val idx).2 := by
+      rcases Prod.Lex.toLex_lt_toLex.mp (p.property.2 idx) with h | ⟨_, h⟩
       · omega
       · exact h
-    have hsnd : (((((p.1 idx).2 - 1).toNat : ℕ) : ℤ) + 1) = (p.1 idx).2 := by omega
-    have hpi : p.1 idx = (0, (((((p.1 idx).2 - 1).toNat : ℕ) : ℤ) + 1)) :=
+    have hsnd : (((((p.val idx).2 - 1).toNat : ℕ) : ℤ) + 1) = (p.val idx).2 := by omega
+    have hpi : p.val idx = (0, (((((p.val idx).2 - 1).toNat : ℕ) : ℤ) + 1)) :=
       Prod.ext hfst hsnd.symm
     have hfin : eFinSum (Sum.inr j) = idx := Fin.ext (by simp [eFinSum, idx])
     rw [hfin]
@@ -1120,7 +1125,7 @@ theorem summable_multipleEisensteinSeries {k : List ℕ}
       (∀ ⦃i j : Fin k.length⦄, i < j →
         latticeGt (eisLattice τ (p i)) (eisLattice τ (p j))) ∧
         ∀ i : Fin k.length, isPosCone (eisLattice τ (p i))} ↦
-      ∏ i : Fin k.length, 1 / (eisLattice τ (p.1 i)) ^ k[i]) :=
+      ∏ i : Fin k.length, 1 / (eisLattice τ (p.val i)) ^ k[i]) :=
   (summable_norm_multipleEisensteinSeries hhead htail τ).of_norm
 
 end Convergence

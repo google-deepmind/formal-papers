@@ -52,6 +52,11 @@ weights `W_{p, m}(μ, ν)` and the Marchenko–Pastur Catalan generating series 
   `ProbabilityTheory.sum_filter_rootedTreeCount_eq_narayanaWalkWeight`,
   `ProbabilityTheory.sum_range_rootedTreeCount_one_eq_narayanaWalkWeight`: Catalan series,
   Lagrange–Bürmann powers, and planar tree-tuple enumerations.
+
+## References
+
+* Jeffrey Kuan, Zhengye Zhou, *Three-dimensional Gaussian fluctuations of spectra of overlapping
+  stochastic Wishart matrices*, arXiv:2112.13728 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -476,10 +481,10 @@ private lemma treeCoeffPair_swap (μ ν : ℝ) (k : ℕ) :
       constructor
       · simp only [treeCoeffPair]; congr 1
         refine Finset.sum_congr rfl fun j _ ↦ ?_
-        have hj := j.isLt; rw [(ih j.1 (by omega)).2, (ih (m - j.1) (by omega)).1]
+        have hj := j.isLt; rw [(ih j.val (by omega)).2, (ih (m - j.val) (by omega)).1]
       · simp only [treeCoeffPair]; congr 1
         refine Finset.sum_congr rfl fun j _ ↦ ?_
-        have hj := j.isLt; rw [(ih j.1 (by omega)).1, (ih (m - j.1) (by omega)).2]
+        have hj := j.isLt; rw [(ih j.val (by omega)).1, (ih (m - j.val) (by omega)).2]
 
 /-- Parameter swap symmetry `colTreeSeries μ ν = rowTreeSeries ν μ`. -/
 theorem colTreeSeries_eq_swap (μ ν : ℝ) : colTreeSeries μ ν = rowTreeSeries ν μ := by
@@ -937,14 +942,14 @@ theorem sum_filter_rootedTreeCount_eq_narayanaWalkWeight {M N p r : ℕ}
     (hr : 1 ≤ r) (hrp : r ≤ p) :
     ((∑ ab ∈ Finset.univ.filter (fun ab :
           (Fin r → Fin (p - r + 1)) × (Fin r → Fin (p - r + 1)) ↦
-          ∑ i : Fin r, (ab.1 i).1 + ∑ i : Fin r, (ab.2 i).1 = p - r),
-        (∏ i : Fin r, rowRootedTreeCount M N (ab.1 i).1) *
-          (∏ i : Fin r, colRootedTreeCount M N (ab.2 i).1) : ℕ) : ℝ) =
+          ∑ i : Fin r, (ab.1 i).val + ∑ i : Fin r, (ab.2 i).val = p - r),
+        (∏ i : Fin r, rowRootedTreeCount M N (ab.1 i).val) *
+          (∏ i : Fin r, colRootedTreeCount M N (ab.2 i).val) : ℕ) : ℝ) =
       narayanaWalkWeight p r (M : ℝ) (N : ℝ) := by
   rw [← sum_piAntidiag_rootedTreeCount_eq_narayanaWalkWeight (M := M) hr hrp]
   congr 1
   refine Finset.sum_bij'
-    (fun ab _ ↦ Sum.elim (fun i ↦ (ab.1 i).1) (fun i ↦ (ab.2 i).1))
+    (fun ab _ ↦ Sum.elim (fun i ↦ (ab.1 i).val) (fun i ↦ (ab.2 i).val))
     (fun l hl ↦
       (fun i ↦ ⟨l (.inl i), Nat.lt_succ_of_le <| by
           have hsum := (Finset.mem_piAntidiag.mp hl).1; rw [Fintype.sum_sum_type] at hsum

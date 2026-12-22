@@ -32,6 +32,11 @@ from uniform convergence on closed sets. Standard Lean axioms only.
 - `TopologicalSpace.NoetherianSpace.reconstructMeasure`, `reconstructMeasure_eq_self`,
   `tsum_genericMass_eq_univ`
 - `TopologicalSpace.NoetherianSpace.tendsto_tvDist_of_tendsto_sSup_isClosed`
+
+## References
+
+* Liangang Ma, *Sequential convergence on the space of Borel measures*, arXiv:2102.05840 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -69,12 +74,12 @@ private lemma isIrreducible_subset_biUnion_of_isClosed {X ι : Type*} [Topologic
 /-- The generic mass of an irreducible closed set `Z` under a measure `ρ`. -/
 @[expose] def genericMass {X : Type*} [TopologicalSpace X] [MeasurableSpace X]
     (ρ : Measure X) (Z : IrredClosed X) : ℝ :=
-  sInf {r : ℝ | ∃ F : Set X, IsClosed F ∧ F ⊂ Z.1 ∧ r = ρ.real (Z.1 \ F)}
+  sInf {r : ℝ | ∃ F : Set X, IsClosed F ∧ F ⊂ Z.val ∧ r = ρ.real (Z.val \ F)}
 
 /-- Definitional equation for `genericMass`. -/
 theorem genericMass_def {X : Type*} [TopologicalSpace X] [MeasurableSpace X]
     (ρ : Measure X) (Z : IrredClosed X) :
-    genericMass ρ Z = sInf {r : ℝ | ∃ F : Set X, IsClosed F ∧ F ⊂ Z.1 ∧ r = ρ.real (Z.1 \ F)} :=
+    genericMass ρ Z = sInf {r : ℝ | ∃ F : Set X, IsClosed F ∧ F ⊂ Z.val ∧ r = ρ.real (Z.val \ F)} :=
   rfl
 
 /-- `genericMass ρ Z` is nonnegative. -/
@@ -85,43 +90,43 @@ theorem genericMass_nonneg {X : Type*} [TopologicalSpace X] [MeasurableSpace X]
 
 /-- `genericMass ρ Z` is at most `ρ.real (Z \ F)` for every proper closed subset `F ⊂ Z`. -/
 theorem genericMass_le {X : Type*} [TopologicalSpace X] [MeasurableSpace X]
-    (ρ : Measure X) (Z : IrredClosed X) {F : Set X} (hFc : IsClosed F) (hFZ : F ⊂ Z.1) :
-    genericMass ρ Z ≤ ρ.real (Z.1 \ F) :=
+    (ρ : Measure X) (Z : IrredClosed X) {F : Set X} (hFc : IsClosed F) (hFZ : F ⊂ Z.val) :
+    genericMass ρ Z ≤ ρ.real (Z.val \ F) :=
   csInf_le ⟨0, by rintro r ⟨_, _, _, rfl⟩; exact measureReal_nonneg⟩ ⟨F, hFc, hFZ, rfl⟩
 
 /-- `genericMass ρ Z` is at most `ρ.real Z`. -/
 theorem genericMass_le_self {X : Type*} [TopologicalSpace X] [MeasurableSpace X]
-    (ρ : Measure X) (Z : IrredClosed X) : genericMass ρ Z ≤ ρ.real Z.1 := by
-  simpa using genericMass_le ρ Z isClosed_empty (empty_ssubset.mpr Z.2.2.nonempty)
+    (ρ : Measure X) (Z : IrredClosed X) : genericMass ρ Z ≤ ρ.real Z.val := by
+  simpa using genericMass_le ρ Z isClosed_empty (empty_ssubset.mpr Z.property.2.nonempty)
 
 private lemma sum_genericMass_le_univ {X : Type*} [TopologicalSpace X] [MeasurableSpace X]
     [OpensMeasurableSpace X] (ρ : Measure X) [IsFiniteMeasure ρ] (s : Finset (IrredClosed X)) :
     ∑ Z ∈ s, genericMass ρ Z ≤ ρ.real Set.univ := by
   classical
   let F₀ : IrredClosed X → Set X := fun Z ↦
-    ⋃ W ∈ s.filter (fun W ↦ W ≠ Z ∧ ¬ (Z.1 ⊆ W.1)), (Z.1 ∩ W.1)
+    ⋃ W ∈ s.filter (fun W ↦ W ≠ Z ∧ ¬ (Z.val ⊆ W.val)), (Z.val ∩ W.val)
   have hF₀c : ∀ Z, IsClosed (F₀ Z) := fun Z ↦
-    (s.filter _).finite_toSet.isClosed_biUnion fun W _ ↦ Z.2.1.inter W.2.1
-  have hF₀ss : ∀ Z, F₀ Z ⊂ Z.1 := fun Z ↦
+    (s.filter _).finite_toSet.isClosed_biUnion fun W _ ↦ Z.property.1.inter W.property.1
+  have hF₀ss : ∀ Z, F₀ Z ⊂ Z.val := fun Z ↦
     ssubset_iff_subset_ne.mpr ⟨iUnion₂_subset fun W _ ↦ inter_subset_left, fun heq ↦ by
-      obtain ⟨W, hW, hZW⟩ := isIrreducible_subset_biUnion_of_isClosed Z.2.2
-        (fun W _ ↦ Z.2.1.inter W.2.1) heq.symm.subset
+      obtain ⟨W, hW, hZW⟩ := isIrreducible_subset_biUnion_of_isClosed Z.property.2
+        (fun W _ ↦ Z.property.1.inter W.property.1) heq.symm.subset
       exact (Finset.mem_filter.mp hW).2.2 (hZW.trans inter_subset_right)⟩
-  have hdisj : PairwiseDisjoint (↑s : Set (IrredClosed X)) (fun Z ↦ Z.1 \ F₀ Z) := by
+  have hdisj : PairwiseDisjoint (↑s : Set (IrredClosed X)) (fun Z ↦ Z.val \ F₀ Z) := by
     intro Z hZs W hWs hZW
     rw [Function.onFun, disjoint_left]
     rintro x ⟨hxZ, hxFZ⟩ ⟨hxW, hxFW⟩
-    have h1 : Z.1 ⊆ W.1 := by
+    have h1 : Z.val ⊆ W.val := by
       by_contra hnot
       exact hxFZ (mem_biUnion (Finset.mem_filter.mpr ⟨hWs, hZW.symm, hnot⟩) ⟨hxZ, hxW⟩)
-    have h2 : W.1 ⊆ Z.1 := by
+    have h2 : W.val ⊆ Z.val := by
       by_contra hnot
       exact hxFW (mem_biUnion (Finset.mem_filter.mpr ⟨hZs, hZW, hnot⟩) ⟨hxW, hxZ⟩)
     exact hZW (Subtype.ext (Subset.antisymm h1 h2))
-  have hsum : ∑ Z ∈ s, genericMass ρ Z ≤ ∑ Z ∈ s, ρ.real (Z.1 \ F₀ Z) :=
+  have hsum : ∑ Z ∈ s, genericMass ρ Z ≤ ∑ Z ∈ s, ρ.real (Z.val \ F₀ Z) :=
     Finset.sum_le_sum fun Z _ ↦ genericMass_le ρ Z (hF₀c Z) (hF₀ss Z)
   rw [← measureReal_biUnion_finset hdisj fun Z _ ↦
-    Z.2.1.measurableSet.diff (hF₀c Z).measurableSet] at hsum
+    Z.property.1.measurableSet.diff (hF₀c Z).measurableSet] at hsum
   exact hsum.trans (measureReal_mono (subset_univ _))
 
 /-- For any finite measure `ρ`, `genericMass ρ` is summable over `IrredClosed X`. -/
@@ -140,12 +145,12 @@ theorem tsum_genericMass_le {X : Type*} [TopologicalSpace X] [MeasurableSpace X]
 /-- An irreducible closed set `Z` is countably exhaustible if it is covered by countably many
 proper closed subsets. -/
 @[expose] def IsCountablyExhaustible {X : Type*} [TopologicalSpace X] (Z : IrredClosed X) : Prop :=
-  ∃ F : ℕ → Set X, (∀ k, IsClosed (F k) ∧ F k ⊂ Z.1) ∧ Z.1 ⊆ ⋃ k, F k
+  ∃ F : ℕ → Set X, (∀ k, IsClosed (F k) ∧ F k ⊂ Z.val) ∧ Z.val ⊆ ⋃ k, F k
 
 /-- Characterization of `IsCountablyExhaustible`. -/
 theorem isCountablyExhaustible_def {X : Type*} [TopologicalSpace X] (Z : IrredClosed X) :
     IsCountablyExhaustible Z ↔
-      ∃ F : ℕ → Set X, (∀ k, IsClosed (F k) ∧ F k ⊂ Z.1) ∧ Z.1 ⊆ ⋃ k, F k :=
+      ∃ F : ℕ → Set X, (∀ k, IsClosed (F k) ∧ F k ⊂ Z.val) ∧ Z.val ⊆ ⋃ k, F k :=
   Iff.rfl
 
 /-- If `Z` is countably exhaustible, then `genericMass ρ Z = 0` for every finite measure `ρ`. -/
@@ -156,32 +161,32 @@ theorem genericMass_eq_zero_of_isCountablyExhaustible {X : Type*} [TopologicalSp
   let G : ℕ → Set X := fun n ↦ ⋃ k ∈ Finset.range n, F k
   have hGc : ∀ n, IsClosed (G n) := fun n ↦
     (Finset.range n).finite_toSet.isClosed_biUnion fun k _ ↦ (hF k).1
-  have hGsub : ∀ n, G n ⊆ Z.1 := fun n ↦ iUnion₂_subset fun k _ ↦ (hF k).2.subset
-  have hGss : ∀ n, G n ⊂ Z.1 := fun n ↦ ssubset_iff_subset_ne.mpr ⟨hGsub n, fun heq ↦ by
-    obtain ⟨k, _, hk⟩ := isIrreducible_subset_biUnion_of_isClosed Z.2.2
+  have hGsub : ∀ n, G n ⊆ Z.val := fun n ↦ iUnion₂_subset fun k _ ↦ (hF k).2.subset
+  have hGss : ∀ n, G n ⊂ Z.val := fun n ↦ ssubset_iff_subset_ne.mpr ⟨hGsub n, fun heq ↦ by
+    obtain ⟨k, _, hk⟩ := isIrreducible_subset_biUnion_of_isClosed Z.property.2
       (fun k _ ↦ (hF k).1) heq.symm.subset
     exact (hF k).2.ne (Subset.antisymm (hF k).2.subset hk)⟩
-  have hGu : (⋃ n, G n) = Z.1 := Subset.antisymm (iUnion_subset hGsub)
+  have hGu : (⋃ n, G n) = Z.val := Subset.antisymm (iUnion_subset hGsub)
     (hcov.trans (iUnion_subset fun k ↦ subset_iUnion_of_subset (k + 1)
       (subset_biUnion_of_mem (u := F) (Finset.mem_range.mpr (Nat.lt_succ_self k)))))
-  have htend_meas : Tendsto (fun n ↦ ρ (G n)) atTop (𝓝 (ρ Z.1)) := by
+  have htend_meas : Tendsto (fun n ↦ ρ (G n)) atTop (𝓝 (ρ Z.val)) := by
     have h := tendsto_measure_iUnion_atTop (μ := ρ) (s := G)
       (fun m n hmn ↦ biUnion_subset_biUnion_left (Finset.range_mono hmn))
     rwa [hGu] at h
-  have htend_real : Tendsto (fun n ↦ ρ.real (Z.1 \ G n)) atTop (𝓝 0) := by
+  have htend_real : Tendsto (fun n ↦ ρ.real (Z.val \ G n)) atTop (𝓝 0) := by
     simp_rw [fun n ↦ measureReal_sdiff (μ := ρ) (hGsub n) (hGc n).measurableSet]
-    have hsub := (tendsto_const_nhds (x := ρ.real Z.1)).sub
-      ((ENNReal.tendsto_toReal (measure_ne_top ρ Z.1)).comp htend_meas)
-    rwa [← measureReal_def ρ Z.1, sub_self] at hsub
+    have hsub := (tendsto_const_nhds (x := ρ.real Z.val)).sub
+      ((ENNReal.tendsto_toReal (measure_ne_top ρ Z.val)).comp htend_meas)
+    rwa [← measureReal_def ρ Z.val, sub_self] at hsub
   exact le_antisymm (le_of_tendsto_of_tendsto' tendsto_const_nhds htend_real
     fun n ↦ genericMass_le ρ Z (hGc n) (hGss n)) (genericMass_nonneg ρ Z)
 
 private def genericP {X : Type*} [TopologicalSpace X] (Z : IrredClosed X) (E : Set X) : Prop :=
-  ∃ F : ℕ → Set X, (∀ k, IsClosed (F k) ∧ F k ⊂ Z.1) ∧ Z.1 \ E ⊆ ⋃ k, F k
+  ∃ F : ℕ → Set X, (∀ k, IsClosed (F k) ∧ F k ⊂ Z.val) ∧ Z.val \ E ⊆ ⋃ k, F k
 
 private lemma genericP_univ {X : Type*} [TopologicalSpace X] (Z : IrredClosed X) :
     genericP Z Set.univ :=
-  ⟨fun _ ↦ ∅, fun _ ↦ ⟨isClosed_empty, empty_ssubset.mpr Z.2.2.nonempty⟩, by simp⟩
+  ⟨fun _ ↦ ∅, fun _ ↦ ⟨isClosed_empty, empty_ssubset.mpr Z.property.2.nonempty⟩, by simp⟩
 
 private lemma genericP_mono {X : Type*} [TopologicalSpace X] {Z : IrredClosed X}
     {E₁ E₂ : Set X} (h : E₁ ⊆ E₂) (h₁ : genericP Z E₁) : genericP Z E₂ :=
@@ -198,12 +203,12 @@ private lemma genericP_iInter {X : Type*} [TopologicalSpace X] {Z : IrredClosed 
 
 private lemma genericP_isClosed_or_compl {X : Type*} [TopologicalSpace X]
     (Z : IrredClosed X) {C : Set X} (hC : IsClosed C) : genericP Z C ∨ genericP Z Cᶜ := by
-  by_cases hsub : Z.1 ⊆ C
-  · exact Or.inl ⟨fun _ ↦ ∅, fun _ ↦ ⟨isClosed_empty, empty_ssubset.mpr Z.2.2.nonempty⟩,
+  by_cases hsub : Z.val ⊆ C
+  · exact Or.inl ⟨fun _ ↦ ∅, fun _ ↦ ⟨isClosed_empty, empty_ssubset.mpr Z.property.2.nonempty⟩,
       by rw [Set.sdiff_eq_empty.mpr hsub]; exact empty_subset _⟩
-  · refine Or.inr ⟨fun _ ↦ Z.1 ∩ C, fun _ ↦ ⟨Z.2.1.inter hC, ssubset_iff_subset_ne.mpr
+  · refine Or.inr ⟨fun _ ↦ Z.val ∩ C, fun _ ↦ ⟨Z.property.1.inter hC, ssubset_iff_subset_ne.mpr
       ⟨inter_subset_left, fun heq ↦ hsub (heq ▸ inter_subset_right)⟩⟩, ?_⟩
-    rw [Set.sdiff_compl]; exact subset_iUnion (fun _ : ℕ ↦ Z.1 ∩ C) 0
+    rw [Set.sdiff_compl]; exact subset_iUnion (fun _ : ℕ ↦ Z.val ∩ C) 0
 
 @[instance_reducible]
 private def genericMeasurableSpace {X : Type*} [TopologicalSpace X]
@@ -230,7 +235,7 @@ private lemma genericP_not_and_compl {X : Type*} [TopologicalSpace X] {Z : Irred
   rintro ⟨⟨F₁, hF₁, hcov₁⟩, ⟨F₂, hF₂, hcov₂⟩⟩
   refine hZ ⟨fun k ↦ F₁ k ∪ F₂ k, fun k ↦ ⟨(hF₁ k).1.union (hF₂ k).1,
     ssubset_iff_subset_ne.mpr ⟨union_subset (hF₁ k).2.subset (hF₂ k).2.subset, fun heq ↦ by
-      rcases isPreirreducible_iff_isClosed_union_isClosed.mp Z.2.2.isPreirreducible
+      rcases isPreirreducible_iff_isClosed_union_isClosed.mp Z.property.2.isPreirreducible
           (F₁ k) (F₂ k) (hF₁ k).1 (hF₂ k).1 heq.symm.subset with h1 | h2
       · exact (hF₁ k).2.ne (Subset.antisymm (hF₁ k).2.subset h1)
       · exact (hF₂ k).2.ne (Subset.antisymm (hF₂ k).2.subset h2)⟩⟩, fun x hx ↦ ?_⟩
@@ -302,8 +307,9 @@ theorem genericMeasure_apply_of_not_isCountablyExhaustible {X : Type*} [Topologi
     [MeasurableSpace X] [BorelSpace X] {Z : IrredClosed X} (hZ : ¬ IsCountablyExhaustible Z)
     {E : Set X} (hE : MeasurableSet E) :
     genericMeasure Z E =
-      by classical exact if ∃ F : ℕ → Set X, (∀ k, IsClosed (F k) ∧ F k ⊂ Z.1) ∧ Z.1 \ E ⊆ ⋃ k, F k
-      then 1 else 0 := by
+      by classical exact if ∃ F : ℕ → Set X,
+          (∀ k, IsClosed (F k) ∧ F k ⊂ Z.val) ∧ Z.val \ E ⊆ ⋃ k, F k
+        then 1 else 0 := by
   classical
   have hdef : genericMeasure Z =
       if h : IsCountablyExhaustible Z then 0 else genericMeasureAux Z h := rfl
@@ -316,17 +322,17 @@ theorem genericMeasure_apply_of_not_isCountablyExhaustible {X : Type*} [Topologi
 theorem genericMeasure_apply_isClosed {X : Type*} [TopologicalSpace X] [MeasurableSpace X]
     [BorelSpace X] {Z : IrredClosed X} (hZ : ¬ IsCountablyExhaustible Z)
     {F : Set X} (hF : IsClosed F) :
-    (genericMeasure Z).real F = by classical exact if Z.1 ⊆ F then 1 else 0 := by
+    (genericMeasure Z).real F = by classical exact if Z.val ⊆ F then 1 else 0 := by
   classical
   rw [measureReal_def, genericMeasure_apply_of_not_isCountablyExhaustible hZ hF.measurableSet]
-  by_cases hsub : Z.1 ⊆ F
-  · have hp : ∃ F_1 : ℕ → Set X, (∀ k, IsClosed (F_1 k) ∧ F_1 k ⊂ Z.1) ∧ Z.1 \ F ⊆ ⋃ k, F_1 k :=
-      ⟨fun _ ↦ ∅, fun _ ↦ ⟨isClosed_empty, empty_ssubset.mpr Z.2.2.nonempty⟩,
+  by_cases hsub : Z.val ⊆ F
+  · have hp : ∃ F_1 : ℕ → Set X, (∀ k, IsClosed (F_1 k) ∧ F_1 k ⊂ Z.val) ∧ Z.val \ F ⊆ ⋃ k, F_1 k :=
+      ⟨fun _ ↦ ∅, fun _ ↦ ⟨isClosed_empty, empty_ssubset.mpr Z.property.2.nonempty⟩,
         by rw [Set.sdiff_eq_empty.mpr hsub]; exact empty_subset _⟩
     split_ifs; exact ENNReal.toReal_one
-  · have hpc : genericP Z Fᶜ := ⟨fun _ ↦ Z.1 ∩ F, fun _ ↦ ⟨Z.2.1.inter hF,
+  · have hpc : genericP Z Fᶜ := ⟨fun _ ↦ Z.val ∩ F, fun _ ↦ ⟨Z.property.1.inter hF,
       ssubset_iff_subset_ne.mpr ⟨inter_subset_left, fun heq ↦ hsub (heq ▸ inter_subset_right)⟩⟩,
-      by rw [Set.sdiff_compl]; exact subset_iUnion (fun _ : ℕ ↦ Z.1 ∩ F) 0⟩
+      by rw [Set.sdiff_compl]; exact subset_iUnion (fun _ : ℕ ↦ Z.val ∩ F) 0⟩
     split_ifs with hp <;> [exact absurd ⟨hp, hpc⟩ (genericP_not_and_compl hZ F);
       exact ENNReal.toReal_zero]
 
@@ -409,7 +415,7 @@ private lemma isFiniteMeasure_reconstructMeasure {X : Type*} [TopologicalSpace X
 theorem reconstructMeasure_real_isClosed {X : Type*} [TopologicalSpace X] [MeasurableSpace X]
     [BorelSpace X] (ρ : Measure X) [IsFiniteMeasure ρ] {F : Set X} (hF : IsClosed F) :
     (reconstructMeasure ρ).real F =
-      by classical exact ∑' Z : IrredClosed X, if Z.1 ⊆ F then genericMass ρ Z else 0 := by
+      by classical exact ∑' Z : IrredClosed X, if Z.val ⊆ F then genericMass ρ Z else 0 := by
   classical
   rw [reconstructMeasure_real_apply ρ hF.measurableSet]
   congr 1; ext Z
@@ -428,41 +434,44 @@ private lemma summable_genericMass_ite {X : Type*} [TopologicalSpace X] [Measura
 private lemma reconstructMeasure_real_closeds {X : Type*} [TopologicalSpace X]
     [TopologicalSpace.NoetherianSpace X] [MeasurableSpace X] [BorelSpace X]
     (ρ : Measure X) [IsFiniteMeasure ρ] (F : Closeds X) :
-    (reconstructMeasure ρ).real F.1 = ρ.real F.1 := by
+    (reconstructMeasure ρ).real F.carrier = ρ.real F.carrier := by
   classical
   have : IsFiniteMeasure (reconstructMeasure ρ) := isFiniteMeasure_reconstructMeasure ρ
   induction F using WellFoundedLT.induction with
   | ind F ih =>
-    by_cases hne : F.1 = ∅
+    by_cases hne : F.carrier = ∅
     · rw [hne, measureReal_empty, measureReal_empty]
-    · have hne' : F.1.Nonempty := nonempty_iff_ne_empty.mpr hne
-      by_cases hirr : IsIrreducible F.1
-      · let Z₀ : IrredClosed X := ⟨F.1, F.2, hirr⟩
-        have hsplit : (reconstructMeasure ρ).real F.1 =
-            genericMass ρ Z₀ + ∑' Z : IrredClosed X, if Z.1 ⊂ F.1 then genericMass ρ Z else 0 := by
-          rw [reconstructMeasure_real_isClosed ρ F.2]
+    · have hne' : F.carrier.Nonempty := ne_empty_iff_nonempty.mp hne
+      by_cases hirr : IsIrreducible F.carrier
+      · let Z₀ : IrredClosed X := ⟨F.carrier, F.isClosed', hirr⟩
+        have hsplit : (reconstructMeasure ρ).real F.carrier =
+            genericMass ρ Z₀ +
+              ∑' Z : IrredClosed X, if Z.val ⊂ F.carrier then genericMass ρ Z else 0 := by
+          rw [reconstructMeasure_real_isClosed ρ F.isClosed']
           have hdecomp : ∀ Z : IrredClosed X,
-              (if Z.1 ⊆ F.1 then genericMass ρ Z else 0) =
+              (if Z.val ⊆ F.carrier then genericMass ρ Z else 0) =
                 (if Z = Z₀ then genericMass ρ Z else 0) +
-                  (if Z.1 ⊂ F.1 then genericMass ρ Z else 0) := fun Z ↦ by
+                  (if Z.val ⊂ F.carrier then genericMass ρ Z else 0) := fun Z ↦ by
             by_cases hZ : Z = Z₀
             · subst hZ; simp [Z₀]
-            · by_cases hsub : Z.1 ⊆ F.1
-              · have hss : Z.1 ⊂ F.1 := ssubset_iff_subset_ne.mpr ⟨hsub, fun h ↦ hZ (Subtype.ext h)⟩
+            · by_cases hsub : Z.val ⊆ F.carrier
+              · have hss : Z.val ⊂ F.carrier :=
+                ssubset_iff_subset_ne.mpr ⟨hsub, fun h ↦ hZ (Subtype.ext h)⟩
                 simp only [hsub, ↓reduceIte, hZ, hss, zero_add]
-              · have hnss : ¬ (Z.1 ⊂ F.1) := fun h ↦ hsub h.subset
+              · have hnss : ¬ (Z.val ⊂ F.carrier) := fun h ↦ hsub h.subset
                 simp only [hsub, ↓reduceIte, hZ, hnss, add_zero]
           simp_rw [hdecomp]
           rw [Summable.tsum_add (summable_genericMass_ite ρ (fun Z ↦ Z = Z₀))
-            (summable_genericMass_ite ρ (fun Z ↦ Z.1 ⊂ F.1)), tsum_ite_eq Z₀ (genericMass ρ)]
-        let T : Set ℝ := {r : ℝ | ∃ G : Set X, IsClosed G ∧ G ⊂ F.1 ∧ r = ρ.real G}
+            (summable_genericMass_ite ρ (fun Z ↦ Z.val ⊂ F.carrier)),
+              tsum_ite_eq Z₀ (genericMass ρ)]
+        let T : Set ℝ := {r : ℝ | ∃ G : Set X, IsClosed G ∧ G ⊂ F.carrier ∧ r = ρ.real G}
         have hT_ne : T.Nonempty := ⟨ρ.real ∅, ∅, isClosed_empty, empty_ssubset.mpr hne', rfl⟩
         have hT_bdd : BddAbove T :=
-          ⟨ρ.real F.1, by rintro r ⟨G, _, hGF, rfl⟩; exact measureReal_mono hGF.subset⟩
-        have hmass_eq : genericMass ρ Z₀ = ρ.real F.1 - sSup T := by
+          ⟨ρ.real F.carrier, by rintro r ⟨G, _, hGF, rfl⟩; exact measureReal_mono hGF.subset⟩
+        have hmass_eq : genericMass ρ Z₀ = ρ.real F.carrier - sSup T := by
           rw [genericMass_def]
-          have hset : {r : ℝ | ∃ G : Set X, IsClosed G ∧ G ⊂ Z₀.1 ∧ r = ρ.real (Z₀.1 \ G)} =
-              (fun r ↦ ρ.real F.1 - r) '' T := by
+          have hset : {r : ℝ | ∃ G : Set X, IsClosed G ∧ G ⊂ Z₀.val ∧ r = ρ.real (Z₀.val \ G)} =
+              (fun r ↦ ρ.real F.carrier - r) '' T := by
             ext r; simp only [T, Z₀, mem_ofPred_eq, mem_image]
             exact ⟨fun ⟨G, hGc, hGF, hr⟩ ↦ ⟨ρ.real G, ⟨G, hGc, hGF, rfl⟩,
               (measureReal_sdiff (μ := ρ) hGF.subset hGc.measurableSet).symm.trans hr.symm⟩,
@@ -471,33 +480,34 @@ private lemma reconstructMeasure_real_closeds {X : Type*} [TopologicalSpace X]
                 ρ) hGF.subset hGc.measurableSet).symm⟩⟩
           rw [hset]
           refine csInf_eq_of_forall_ge_of_forall_gt_exists_lt (hT_ne.image _)
-            (by rintro _ ⟨r, hr, rfl⟩; exact sub_le_sub_left (le_csSup hT_bdd hr) (ρ.real F.1))
+            (by rintro _ ⟨r, hr,
+              rfl⟩; exact sub_le_sub_left (le_csSup hT_bdd hr) (ρ.real F.carrier))
             (fun w hw ↦ by
               obtain ⟨r, hrT, hr_gt⟩ := exists_lt_of_lt_csSup hT_ne (sub_lt_comm.mp hw)
-              exact ⟨ρ.real F.1 - r, mem_image_of_mem _ hrT, sub_lt_comm.mp hr_gt⟩)
-        have hsum_eq : (∑' Z : IrredClosed X, if Z.1 ⊂ F.1 then genericMass ρ Z else 0) =
+              exact ⟨ρ.real F.carrier - r, mem_image_of_mem _ hrT, sub_lt_comm.mp hr_gt⟩)
+        have hsum_eq : (∑' Z : IrredClosed X, if Z.val ⊂ F.carrier then genericMass ρ Z else 0) =
             sSup T := by
           refine le_antisymm ?_ ?_
           · refine Real.tsum_le_of_sum_le
               (fun Z ↦ by split_ifs <;> [exact genericMass_nonneg ρ Z; exact le_rfl]) fun s ↦ ?_
-            let s₀ := s.filter (fun Z ↦ Z.1 ⊂ F.1)
+            let s₀ := s.filter (fun Z ↦ Z.val ⊂ F.carrier)
             rw [← Finset.sum_filter]
-            let U : Set X := ⋃ Z ∈ s₀, Z.1
-            have hUc : IsClosed U := s₀.finite_toSet.isClosed_biUnion fun Z _ ↦ Z.2.1
-            have hUss : U ⊂ F.1 := ssubset_iff_subset_ne.mpr
+            let U : Set X := ⋃ Z ∈ s₀, Z.val
+            have hUc : IsClosed U := s₀.finite_toSet.isClosed_biUnion fun Z _ ↦ Z.property.1
+            have hUss : U ⊂ F.carrier := ssubset_iff_subset_ne.mpr
               ⟨iUnion₂_subset fun Z hZ ↦ (Finset.mem_filter.mp hZ).2.subset, fun heq ↦ by
                 obtain ⟨Z, hZs₀, hFZ⟩ := isIrreducible_subset_biUnion_of_isClosed hirr
-                  (fun Z _ ↦ Z.2.1) heq.symm.subset
+                  (fun Z _ ↦ Z.property.1) heq.symm.subset
                 exact (Finset.mem_filter.mp hZs₀).2.ne
                   (Subset.antisymm (Finset.mem_filter.mp hZs₀).2.subset hFZ)⟩
             have hih := ih ⟨U, hUc⟩ (SetLike.coe_ssubset_coe.mp hUss)
             rw [reconstructMeasure_real_isClosed ρ hUc] at hih
-            have hsub_U : ∀ Z ∈ s₀, Z.1 ⊆ U := fun Z hZ ↦
-              subset_biUnion_of_mem (u := fun W : IrredClosed X ↦ W.1) hZ
+            have hsub_U : ∀ Z ∈ s₀, Z.val ⊆ U := fun Z hZ ↦
+              subset_biUnion_of_mem (u := fun W : IrredClosed X ↦ W.val) hZ
             have hsum_U : ∑ Z ∈ s₀, genericMass ρ Z ≤ ρ.real U := by
               rw [← hih]
               simpa [Finset.sum_ite_of_true hsub_U] using
-                (summable_genericMass_ite ρ (fun Z ↦ Z.1 ⊆ U)).sum_le_tsum s₀
+                (summable_genericMass_ite ρ (fun Z ↦ Z.val ⊆ U)).sum_le_tsum s₀
                   (fun Z _ ↦ by split_ifs <;> [exact genericMass_nonneg ρ Z; exact le_rfl])
             exact hsum_U.trans (le_csSup hT_bdd ⟨U, hUc, hUss, rfl⟩)
           · refine csSup_le hT_ne ?_
@@ -506,31 +516,32 @@ private lemma reconstructMeasure_real_closeds {X : Type*} [TopologicalSpace X]
             rw [reconstructMeasure_real_isClosed ρ hGc] at hih
             rw [← hih]
             refine Summable.tsum_le_tsum (fun Z ↦ ?_)
-              (summable_genericMass_ite ρ (fun Z ↦ Z.1 ⊆ G))
-              (summable_genericMass_ite ρ (fun Z ↦ Z.1 ⊂ F.1))
-            by_cases hZG : Z.1 ⊆ G
+              (summable_genericMass_ite ρ (fun Z ↦ Z.val ⊆ G))
+              (summable_genericMass_ite ρ (fun Z ↦ Z.val ⊂ F.carrier))
+            by_cases hZG : Z.val ⊆ G
             · simp only [hZG, ↓reduceIte, hZG.trans_ssubset hGF, le_rfl]
             · simp only [hZG, ↓reduceIte]
               split_ifs <;> [exact genericMass_nonneg ρ Z; exact le_rfl]
         linarith
-      · have hnot_pre : ¬ IsPreirreducible F.1 := fun hpre ↦ hirr ⟨hne', hpre⟩
+      · have hnot_pre : ¬ IsPreirreducible F.carrier := fun hpre ↦ hirr ⟨hne', hpre⟩
         rw [isPreirreducible_iff_isClosed_union_isClosed] at hnot_pre
         push Not at hnot_pre
         obtain ⟨G₁, G₂, hG₁c, hG₂c, hFsub, hn1, hn2⟩ := hnot_pre
-        let K₁ : Closeds X := ⟨F.1 ∩ G₁, F.2.inter hG₁c⟩
-        let K₂ : Closeds X := ⟨F.1 ∩ G₂, F.2.inter hG₂c⟩
-        let K₁₂ : Closeds X := ⟨K₁.1 ∩ K₂.1, K₁.2.inter K₂.2⟩
+        let K₁ : Closeds X := ⟨F.carrier ∩ G₁, F.isClosed'.inter hG₁c⟩
+        let K₂ : Closeds X := ⟨F.carrier ∩ G₂, F.isClosed'.inter hG₂c⟩
+        let K₁₂ : Closeds X := ⟨K₁.carrier ∩ K₂.carrier, K₁.isClosed'.inter K₂.isClosed'⟩
         have hK₁_lt : K₁ < F := SetLike.coe_ssubset_coe.mp (ssubset_iff_subset_ne.mpr
           ⟨inter_subset_left, fun h ↦ hn1 fun x hx ↦ (Set.ext_iff.mp h x |>.mpr hx).2⟩)
         have hK₂_lt : K₂ < F := SetLike.coe_ssubset_coe.mp (ssubset_iff_subset_ne.mpr
           ⟨inter_subset_left, fun h ↦ hn2 fun x hx ↦ (Set.ext_iff.mp h x |>.mpr hx).2⟩)
         have hK₁₂_lt : K₁₂ < F :=
           lt_of_le_of_lt (SetLike.coe_subset_coe.mp inter_subset_left) hK₁_lt
-        have hunion : K₁.1 ∪ K₂.1 = F.1 := by
+        have hunion : K₁.carrier ∪ K₂.carrier = F.carrier := by
           rw [← inter_union_distrib_left]; exact inter_eq_left.mpr hFsub
-        have hm1 := measureReal_union_add_inter (μ := reconstructMeasure ρ) (s := K₁.1)
-          K₂.2.measurableSet
-        have hm2 := measureReal_union_add_inter (μ := ρ) (s := K₁.1) K₂.2.measurableSet
+        have hm1 := measureReal_union_add_inter (μ := reconstructMeasure ρ) (s := K₁.carrier)
+          K₂.isClosed'.measurableSet
+        have hm2 := measureReal_union_add_inter (μ := ρ) (s :=
+          K₁.carrier) K₂.isClosed'.measurableSet
         rw [hunion] at hm1 hm2
         linarith [ih K₁ hK₁_lt, ih K₂ hK₂_lt, ih K₁₂ hK₁₂_lt]
 
@@ -584,9 +595,11 @@ private lemma abs_genericMass_sub_le {X : Type*} [TopologicalSpace X] [Measurabl
       genericMass ρ₁ Z ≤ genericMass ρ₂ Z + 2 * ε := by
     intro ρ₁ ρ₂ _ _ hbound
     rw [← sub_le_iff_le_add]
-    refine le_csInf ⟨ρ₂.real (Z.1 \ ∅), ∅, isClosed_empty, empty_ssubset.mpr Z.2.2.nonempty, rfl⟩ ?_
+    refine le_csInf ⟨ρ₂.real (Z.val \ ∅), ∅, isClosed_empty,
+      empty_ssubset.mpr Z.property.2.nonempty,
+      rfl⟩ ?_
     rintro r ⟨F, hFc, hFZ, rfl⟩
-    have hZ₁ := abs_le.mp (hbound Z.1 Z.2.1)
+    have hZ₁ := abs_le.mp (hbound Z.val Z.property.1)
     have hF₁ := abs_le.mp (hbound F hFc)
     have hdiff₁ := measureReal_sdiff (μ := ρ₁) hFZ.subset hFc.measurableSet
     have hdiff₂ := measureReal_sdiff (μ := ρ₂) hFZ.subset hFc.measurableSet

@@ -35,6 +35,11 @@ potential-damping specialization, and active witnesses for the Herglotz second v
 * `Variational.exists_damped_free_particle_herglotz_witness`,
   `Variational.exists_damped_oscillator_stabilization_witness`: active `[Nontrivial E]`
   Hilbert-space and 1D critical-damping stabilization witnesses.
+
+## References
+
+* Joseph Ryan, *When action is not least for systems with action-dependent Lagrangians*,
+  arXiv:2205.10318 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

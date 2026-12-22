@@ -30,6 +30,12 @@ $t \mapsto t + \eta$ on $[0, 1]$.
   `ProbabilityTheory.measureReal_exists_empiricalCdf_ge_id_add`,
   `ProbabilityTheory.measureReal_exists_empiricalCdf_ge_id_add_of_pos`,
   `ProbabilityTheory.measureReal_exists_empiricalCdf_ge_id_add_le`
+
+## References
+
+* Pedro Chumpitaz-Flores, My Duong, Juan S. Borrero, Kaixun Hua, *Which Directions Matter?
+  Sparse Design for Affine Robust Optimization*, arXiv:2606.14648 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -266,8 +272,14 @@ lemma mem_orderedOpenCube_iff {n : ℕ} {u : ℝ} {y : Fin n → ℝ} :
   rfl
 
 private lemma measurableSet_orderedOpenCube (n : ℕ) (u : ℝ) :
-    MeasurableSet (orderedOpenCube n u) :=
-  TauCeti.measurableSet_strictMono_mem_Ioo n 0 u
+    MeasurableSet (orderedOpenCube n u) := by
+  have heq : orderedOpenCube n u =
+      {y : Fin n → ℝ | StrictMono (y ∘ (1 : Equiv.Perm (Fin n)))} ∩
+        Set.univ.pi fun _ : Fin n ↦ Set.Ioo (0 : ℝ) u := by
+    ext y; simp [orderedOpenCube]
+  rw [heq]
+  exact (TauCeti.Probability.measurableSet_setOf_strictMono_comp (1 : Equiv.Perm (Fin n))).inter
+    (MeasurableSet.univ_pi fun _ ↦ measurableSet_Ioo)
 
 private lemma volume_orderedOpenCube_le_one (n : ℕ) : volume (orderedOpenCube n 1) ≤ 1 := by
   calc volume (orderedOpenCube n 1) ≤ volume (Set.univ.pi fun _ : Fin n ↦ Set.Ioo (0 : ℝ) 1) :=
@@ -398,23 +410,23 @@ private lemma measurableSet_exists_coord_le {n : ℕ} (f : Fin n → ℝ → ℝ
 
 private lemma measurable_crossing_indicator (n : ℕ) (a b : ℝ) :
     Measurable (fun y : Fin n → ℝ ↦
-      if ∃ k : Fin n, ((k.1 + 1 : ℝ) / n) > a * y k + b then (n.factorial : ℝ) else 0) :=
+      if ∃ k : Fin n, ((k.val + 1 : ℝ) / n) > a * y k + b then (n.factorial : ℝ) else 0) :=
   Measurable.ite
     (measurableSet_exists_coord_lt (fun _ t ↦ a * t + b)
-      (fun _ ↦ (measurable_const.mul measurable_id).add_const b) (fun k ↦ (k.1 + 1 : ℝ) / n))
+      (fun _ ↦ (measurable_const.mul measurable_id).add_const b) (fun k ↦ (k.val + 1 : ℝ) / n))
     measurable_const measurable_const
 
 private lemma abs_crossing_indicator_le (n : ℕ) (a b : ℝ) (y : Fin n → ℝ) :
-    |if ∃ k : Fin n, ((k.1 + 1 : ℝ) / n) > a * y k + b then (n.factorial : ℝ) else 0| ≤
+    |if ∃ k : Fin n, ((k.val + 1 : ℝ) / n) > a * y k + b then (n.factorial : ℝ) else 0| ≤
       (n.factorial : ℝ) := by
   split_ifs <;> simp
 
 private lemma integral_orderedOpenCube_crossing_of_one_le {n : ℕ} (hn : 1 ≤ n)
     {a b : ℝ} (ha : 0 < a) (hb : 1 ≤ b) :
     (∫ y in orderedOpenCube n 1,
-      if ∃ k : Fin n, ((k.1 + 1 : ℝ) / n) > a * y k + b then (n.factorial : ℝ) else 0) = 0 := by
+      if ∃ k : Fin n, ((k.val + 1 : ℝ) / n) > a * y k + b then (n.factorial : ℝ) else 0) = 0 := by
   refine setIntegral_eq_zero_of_forall_eq_zero fun y hy ↦ ite_eq_right fun ⟨k, hk⟩ ↦ ?_
-  have hk_le : ((k.1 + 1 : ℝ) / n) ≤ 1 := by
+  have hk_le : ((k.val + 1 : ℝ) / n) ≤ 1 := by
     rw [div_le_one (Nat.cast_pos.mpr hn)]; exact_mod_cast k.isLt
   nlinarith [(hy.2 k).1]
 
@@ -440,7 +452,7 @@ private lemma setIntegral_Ioo_split_at {g : ℝ → ℝ} (hg : IntegrableOn g (S
 private lemma integral_orderedOpenCube_crossing_one {a b : ℝ}
     (ha : 0 < a) (hb : 0 < b) (hab : 1 ≤ a + b) :
     (∫ y in orderedOpenCube 1 1,
-      if ∃ k : Fin 1, ((k.1 + 1 : ℝ) / (1 : ℕ)) > a * y k + b
+      if ∃ k : Fin 1, ((k.val + 1 : ℝ) / (1 : ℕ)) > a * y k + b
       then ((1 : ℕ).factorial : ℝ) else 0) =
       if 1 ≤ b then 0 else birnbaumTingeyGeneralized 1 a b := by
   by_cases hb1 : 1 ≤ b
@@ -456,11 +468,11 @@ private lemma integral_orderedOpenCube_crossing_one {a b : ℝ}
         False.elim (hij.ne (Subsingleton.elim i j)), fun i ↦ by simpa [e] using ht⟩⟩
     rw [← he.setIntegral_preimage_emb e.symm.measurableEmbedding, hpre]
     have hint_eq : ∀ t : ℝ,
-        (if ∃ k : Fin 1, ((k.1 + 1 : ℝ) / (1 : ℕ)) > a * e.symm t k + b
+        (if ∃ k : Fin 1, ((k.val + 1 : ℝ) / (1 : ℕ)) > a * e.symm t k + b
          then ((1 : ℕ).factorial : ℝ) else 0) =
         (Set.Iio ((1 - b) / a)).indicator (fun _ ↦ (1 : ℝ)) t := by
       intro t; simp_rw [show ∀ k : Fin 1, e.symm t k = t from fun k ↦ by simp [e]]
-      have hex : (∃ k : Fin 1, ((k.1 + 1 : ℝ) / (1 : ℕ)) > a * t + b) ↔ t < (1 - b) / a := by
+      have hex : (∃ k : Fin 1, ((k.val + 1 : ℝ) / (1 : ℕ)) > a * t + b) ↔ t < (1 - b) / a := by
         rw [Fin.exists_fin_one, lt_div_iff₀ ha]; norm_num; constructor <;> intro h <;> linarith
       by_cases ht : t < (1 - b) / a
       · rw [indicator_of_mem ht]; split_ifs with h <;> [simp; exact absurd (hex.mpr ht) h]
@@ -489,11 +501,11 @@ private lemma integral_orderedOpenCube_crossing_one {a b : ℝ}
 private lemma integral_orderedOpenCube_crossing_succ {n : ℕ} (hn : 1 ≤ n)
     (ih : ∀ {a b : ℝ}, 0 < a → 0 < b → 1 ≤ a + b →
       (∫ y in orderedOpenCube n 1,
-        if ∃ k : Fin n, ((k.1 + 1 : ℝ) / n) > a * y k + b then (n.factorial : ℝ) else 0) =
+        if ∃ k : Fin n, ((k.val + 1 : ℝ) / n) > a * y k + b then (n.factorial : ℝ) else 0) =
         if 1 ≤ b then 0 else birnbaumTingeyGeneralized n a b)
     {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (hab : 1 ≤ a + b) :
     (∫ y in orderedOpenCube (n + 1) 1,
-      if ∃ k : Fin (n + 1), ((k.1 + 1 : ℝ) / ((n + 1 : ℕ) : ℝ)) > a * y k + b
+      if ∃ k : Fin (n + 1), ((k.val + 1 : ℝ) / ((n + 1 : ℕ) : ℝ)) > a * y k + b
       then ((n + 1).factorial : ℝ) else 0) =
       if 1 ≤ b then 0 else birnbaumTingeyGeneralized (n + 1) a b := by
   by_cases hb1 : 1 ≤ b
@@ -504,7 +516,7 @@ private lemma integral_orderedOpenCube_crossing_succ {n : ℕ} (hn : 1 ≤ n)
     have hx₀_pos : 0 < x₀ := div_pos (sub_pos.mpr hb_lt) ha
     have hx₀_le : x₀ ≤ 1 := (div_le_one ha).mpr (by linarith)
     let F : (Fin (n + 1) → ℝ) → ℝ := fun y ↦
-      if ∃ k : Fin (n + 1), ((k.1 + 1 : ℝ) / ((n + 1 : ℕ) : ℝ)) > a * y k + b
+      if ∃ k : Fin (n + 1), ((k.val + 1 : ℝ) / ((n + 1 : ℕ) : ℝ)) > a * y k + b
       then ((n + 1).factorial : ℝ) else 0
     obtain ⟨hg_int, hslice⟩ := integral_orderedOpenCube_succ_and_integrable F
       (measurable_crossing_indicator (n + 1) a b) (abs_crossing_indicator_le (n + 1) a b)
@@ -541,23 +553,23 @@ private lemma integral_orderedOpenCube_crossing_succ {n : ℕ} (hn : 1 ≤ n)
       have hx_pos : 0 < x := hx₀_pos.trans hx.1
       have haxb_le : 1 ≤ a * x + b := (div_lt_iff₀ ha).mp hx.1 |> fun h ↦ by linarith
       have hF_eq : ∀ w : Fin n → ℝ, F ((Fin.last n).insertNth x w) = (n + 1 : ℝ) *
-          (if ∃ k' : Fin n, ((k'.1 + 1 : ℝ) / n) >
+          (if ∃ k' : Fin n, ((k'.val + 1 : ℝ) / n) >
               (((n + 1 : ℝ) / n) * a * x) * (x⁻¹ * w k') + (((n + 1 : ℝ) / n) * b)
            then (n.factorial : ℝ) else 0) := by
         intro w; let y : Fin (n + 1) → ℝ := (Fin.last n).insertNth x w
         have hex_iff : (∃ k : Fin (n + 1),
-            ((k.1 + 1 : ℝ) / ((n + 1 : ℕ) : ℝ)) > a * y k + b) ↔
-            (∃ k' : Fin n, ((k'.1 + 1 : ℝ) / n) >
+            ((k.val + 1 : ℝ) / ((n + 1 : ℕ) : ℝ)) > a * y k + b) ↔
+            (∃ k' : Fin n, ((k'.val + 1 : ℝ) / n) >
               (((n + 1 : ℝ) / n) * a * x) * (x⁻¹ * w k') + (((n + 1 : ℝ) / n) * b)) := by
           rw [Fin.exists_fin_succ']
-          have hlast : ¬ (((Fin.last n).1 + 1 : ℝ) / ((n + 1 : ℕ) : ℝ) >
+          have hlast : ¬ (((Fin.last n).val + 1 : ℝ) / ((n + 1 : ℕ) : ℝ) >
               a * y (Fin.last n) + b) := by
             rw [show y (Fin.last n) = x by simp [y], Fin.val_last]; push_cast
             rw [div_self (by positivity : (n : ℝ) + 1 ≠ 0)]; linarith
           simp only [hlast, or_false]; refine exists_congr fun k' ↦ ?_
           rw [Fin.val_castSucc, show y (Fin.castSucc k') = w k' by simp [y]]; push_cast
-          rw [show ((k'.1 + 1 : ℝ) / n) =
-              ((k'.1 + 1 : ℝ) / ((n : ℝ) + 1)) * (((n : ℝ) + 1) / n) by field_simp,
+          rw [show ((k'.val + 1 : ℝ) / n) =
+              ((k'.val + 1 : ℝ) / ((n : ℝ) + 1)) * (((n : ℝ) + 1) / n) by field_simp,
             show (((n + 1 : ℝ) / n) * a * x) * (x⁻¹ * w k') + (((n + 1 : ℝ) / n) * b) =
               (a * w k' + b) * (((n : ℝ) + 1) / n) by field_simp]
           exact (mul_lt_mul_iff_left₀ (div_pos (by positivity) (Nat.cast_pos.mpr hn) :
@@ -585,7 +597,7 @@ open unit cube `{y : Fin n → ℝ | StrictMono y ∧ ∀ i, y i ∈ Set.Ioo 0 1
 theorem integral_orderedOpenCube_crossing {n : ℕ} (hn : 1 ≤ n) {a b : ℝ}
     (ha : 0 < a) (hb : 0 < b) (hab : 1 ≤ a + b) :
     (∫ y in {y : Fin n → ℝ | StrictMono y ∧ ∀ i, y i ∈ Set.Ioo 0 1},
-      if ∃ k : Fin n, ((k.1 + 1 : ℝ) / n) > a * y k + b then (n.factorial : ℝ) else 0) =
+      if ∃ k : Fin n, ((k.val + 1 : ℝ) / n) > a * y k + b then (n.factorial : ℝ) else 0) =
       if 1 ≤ b then 0 else birnbaumTingeyGeneralized n a b := by
   rw [← orderedOpenCube_def]
   induction n, hn using Nat.le_induction generalizing a b with
@@ -606,7 +618,7 @@ private lemma exists_card_filter_div_rel_iff {n : ℕ} (hn : 1 ≤ n)
     (hR_lt_one : ∀ {x y : ℝ}, R (x + η) y → y ≤ 1 → x ≤ 1) :
     (∃ t ∈ Set.Icc (0 : ℝ) 1,
       R (t + η) (((Finset.univ.filter fun i ↦ u i ≤ t).card : ℝ) / n)) ↔
-      ∃ k : Fin n, R (max 0 (TauCeti.orderStatistic k u) + η) ((k.1 + 1 : ℝ) / n) := by
+      ∃ k : Fin n, R (max 0 (TauCeti.orderStatistic k u) + η) ((k.val + 1 : ℝ) / n) := by
   have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr hn
   constructor
   · rintro ⟨t, ht, hrel⟩
@@ -619,11 +631,11 @@ private lemma exists_card_filter_div_rel_iff {n : ℕ} (hn : 1 ≤ n)
     refine ⟨⟨m - 1, by omega⟩, ?_⟩
     have hord : TauCeti.orderStatistic ⟨m - 1, by omega⟩ u ≤ t := by
       rw [TauCeti.orderStatistic_le_iff]; exact Nat.sub_lt hm_pos Nat.one_pos
-    have hcast : (((⟨m - 1, by omega⟩ : Fin n).1 + 1 : ℝ) / n) = ((m : ℕ) : ℝ) / n := by
+    have hcast : (((⟨m - 1, by omega⟩ : Fin n).val + 1 : ℝ) / n) = ((m : ℕ) : ℝ) / n := by
       dsimp only; rw [Nat.cast_sub hm_pos, Nat.cast_one, sub_add_cancel]
     rw [hcast]; exact hR_trans_le (by gcongr; exact max_le ht.1 hord) hrel
   · rintro ⟨k, hrel⟩
-    have hk_le : ((k.1 + 1 : ℝ) / n) ≤ 1 := by rw [div_le_one hn_pos]; exact_mod_cast k.isLt
+    have hk_le : ((k.val + 1 : ℝ) / n) ≤ 1 := by rw [div_le_one hn_pos]; exact_mod_cast k.isLt
     refine ⟨max 0 (TauCeti.orderStatistic k u), ⟨le_max_left _ _, hR_lt_one hrel hk_le⟩, ?_⟩
     have hord : TauCeti.orderStatistic k u ≤ max 0 (TauCeti.orderStatistic k u) := le_max_right _ _
     rw [TauCeti.orderStatistic_le_iff] at hord
@@ -646,11 +658,11 @@ private lemma volume_setOf_exists_coord_eq_zero (n : ℕ) (c : Fin n → ℝ) :
 private lemma measureReal_pi_uniform_order_event {n : ℕ}
     (η : ℝ) (B : Set (Fin n → ℝ)) (hBm : MeasurableSet B)
     (hB_eq : ∀ y ∈ orderedOpenCube n 1,
-      (y ∈ B) ↔ (∃ k : Fin n, ((k.1 + 1 : ℝ) / n) > 1 * y k + η)) :
+      (y ∈ B) ↔ (∃ k : Fin n, ((k.val + 1 : ℝ) / n) > 1 * y k + η)) :
     ((Measure.pi fun _ : Fin n ↦ TauCeti.Probability.uniformMeasure 0 1)
       ((fun u i ↦ TauCeti.orderStatistic i u) ⁻¹' B)).toReal =
       ∫ y in orderedOpenCube n 1,
-        if ∃ k : Fin n, ((k.1 + 1 : ℝ) / n) > 1 * y k + η then (n.factorial : ℝ) else 0 := by
+        if ∃ k : Fin n, ((k.val + 1 : ℝ) / n) > 1 * y k + η then (n.factorial : ℝ) else 0 := by
   let P : Measure (Fin n → ℝ) := Measure.pi fun _ : Fin n ↦ TauCeti.Probability.uniformMeasure 0 1
   let sortMap : (Fin n → ℝ) → (Fin n → ℝ) := fun x i ↦ TauCeti.orderStatistic i x
   have hsort : Measurable sortMap := Measurable.of_eval fun i ↦ TauCeti.measurable_orderStatistic i
@@ -663,7 +675,7 @@ private lemma measureReal_pi_uniform_order_event {n : ℕ}
     by_cases hy : y ∈ orderedOpenCube n 1 <;> by_cases hyB : y ∈ B <;> simp [hy, hyB]
   have hcongr : (∫⁻ y in orderedOpenCube n 1, B.indicator (fun _ ↦ (n.factorial : ℝ≥0∞)) y) =
       ∫⁻ y in orderedOpenCube n 1, ENNReal.ofReal
-        (if ∃ k : Fin n, ((k.1 + 1 : ℝ) / n) > 1 * y k + η then (n.factorial : ℝ) else 0) := by
+        (if ∃ k : Fin n, ((k.val + 1 : ℝ) / n) > 1 * y k + η then (n.factorial : ℝ) else 0) := by
     refine setLIntegral_congr_fun (measurableSet_orderedOpenCube n 1) (fun y hy ↦ ?_)
     by_cases hyB : y ∈ B
     · rw [indicator_of_mem hyB]; split_ifs with h <;> [simp; exact absurd ((hB_eq y hy).mp hyB) h]
@@ -677,18 +689,18 @@ private lemma measureReal_pi_uniform_order_event {n : ℕ}
   exact setIntegral_nonneg (measurableSet_orderedOpenCube n 1) fun y _ ↦ by split_ifs <;> positivity
 
 private def orderCrossingGt (n : ℕ) (η : ℝ) : Set (Fin n → ℝ) :=
-  {y | ∃ k : Fin n, ((k.1 + 1 : ℝ) / n) > max 0 (y k) + η}
+  {y | ∃ k : Fin n, ((k.val + 1 : ℝ) / n) > max 0 (y k) + η}
 
 private def orderCrossingGe (n : ℕ) (η : ℝ) : Set (Fin n → ℝ) :=
-  {y | ∃ k : Fin n, ((k.1 + 1 : ℝ) / n) ≥ max 0 (y k) + η}
+  {y | ∃ k : Fin n, ((k.val + 1 : ℝ) / n) ≥ max 0 (y k) + η}
 
 private lemma measurableSet_orderCrossingGt (n : ℕ) (η : ℝ) : MeasurableSet (orderCrossingGt n η) :=
   measurableSet_exists_coord_lt (fun _ t ↦ max 0 t + η)
-    (fun _ ↦ (measurable_const.max measurable_id).add_const η) (fun k ↦ (k.1 + 1 : ℝ) / n)
+    (fun _ ↦ (measurable_const.max measurable_id).add_const η) (fun k ↦ (k.val + 1 : ℝ) / n)
 
 private lemma measurableSet_orderCrossingGe (n : ℕ) (η : ℝ) : MeasurableSet (orderCrossingGe n η) :=
   measurableSet_exists_coord_le (fun _ t ↦ max 0 t + η)
-    (fun _ ↦ (measurable_const.max measurable_id).add_const η) (fun k ↦ (k.1 + 1 : ℝ) / n)
+    (fun _ ↦ (measurable_const.max measurable_id).add_const η) (fun k ↦ (k.val + 1 : ℝ) / n)
 
 private lemma preimage_orderCrossingGt {n : ℕ} (hn : 1 ≤ n) {η : ℝ} (hη : 0 < η) :
     (fun u i ↦ TauCeti.orderStatistic i u) ⁻¹' orderCrossingGt n η =
@@ -785,9 +797,9 @@ private lemma measureReal_pi_uniform_ge_eq_gt {n : ℕ} (hn : 1 ≤ n) {η : ℝ
     rw [← Measure.map_apply hsort hm_diff,
       TauCeti.Probability.map_orderStatistics_pi_uniformMeasure n,
       withDensity_apply _ hm_diff, ← lintegral_indicator hm_diff, ← orderedOpenCube_def]
-    let N : Set (Fin n → ℝ) := {y : Fin n → ℝ | ∃ k : Fin n, y k = ((k.1 + 1 : ℝ) / n) - η}
+    let N : Set (Fin n → ℝ) := {y : Fin n → ℝ | ∃ k : Fin n, y k = ((k.val + 1 : ℝ) / n) - η}
     have hNm : MeasurableSet N := by
-      rw [show N = ⋃ k : Fin n, {y : Fin n → ℝ | y k = ((k.1 + 1 : ℝ) / n) - η} by
+      rw [show N = ⋃ k : Fin n, {y : Fin n → ℝ | y k = ((k.val + 1 : ℝ) / n) - η} by
         ext y; simp [N]]
       exact MeasurableSet.iUnion fun k ↦
         measurableSet_eq_fun (measurable_pi_apply k) measurable_const

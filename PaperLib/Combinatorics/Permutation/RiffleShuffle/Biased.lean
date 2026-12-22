@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Probability.MarkovChain.FiniteMixing
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+public import Mathlib.Data.Fin.Tuple.Sort
 
 import Mathlib.GroupTheory.Perm.DomMulAct
 import TauCeti.Probability.ProbabilityMassFunction.Finite
@@ -33,6 +34,11 @@ $\pi^{G(S)}$ with its factorial fiber formula and inverse-shuffle law.
   `PaperLib.RiffleShuffle.inv_permModify_eq_iteratedBiasedRifflePMF`,
   `PaperLib.RiffleShuffle.tvDistVec_permModify_eq`: sorted profiles, shuffle graph $G(S)$,
   component modification $\pi^{G(S)}$, factorial fiber count, inverse-shuffle law, and TV identity.
+
+## References
+
+* Mark Sellke, *Cutoff for the Asymmetric Riffle Shuffle*, arXiv:2103.05068 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -715,12 +721,13 @@ theorem card_permModify_fiber (σ : Equiv.Perm (Fin N)) :
     have hbij : (univ.filter (fun π : Equiv.Perm (Fin N) ↦ permModify S π = σ)).card =
         Fintype.card {τ : Equiv.Perm (Fin N) // S ∘ τ = S} := by
       rw [← Fintype.card_coe]; exact Fintype.card_congr
-        { toFun := fun π ↦ ⟨σ⁻¹ * π.1, funext ((permModify_eq_iff hS π.1 σ).mp
-            (mem_filter.mp π.2).2).2⟩
-          invFun := fun τ ↦ ⟨σ * τ.1, mem_filter.mpr ⟨mem_univ _,
-            (permModify_eq_iff hS (σ * τ.1) σ).mpr ⟨hσ, fun i ↦ by simpa using congrFun τ.2 i⟩⟩⟩
-          left_inv := fun π ↦ Subtype.ext (mul_inv_cancel_left σ π.1)
-          right_inv := fun τ ↦ Subtype.ext (inv_mul_cancel_left σ τ.1) }
+        { toFun := fun π ↦ ⟨σ⁻¹ * π.val, funext ((permModify_eq_iff hS π.val σ).mp
+            (mem_filter.mp π.property).2).2⟩
+          invFun := fun τ ↦ ⟨σ * τ.val, mem_filter.mpr ⟨mem_univ _,
+            (permModify_eq_iff hS (σ * τ.val) σ).mpr
+              ⟨hσ, fun i ↦ by simpa using congrFun τ.property i⟩⟩⟩
+          left_inv := fun π ↦ Subtype.ext (mul_inv_cancel_left σ π.val)
+          right_inv := fun τ ↦ Subtype.ext (inv_mul_cancel_left σ τ.val) }
     rw [hbij, DomMulAct.stabilizer_card S]
     exact prod_congr rfl fun w _ ↦ congrArg Nat.factorial <|
       Fintype.card_of_subtype (univ.filter (fun i : Fin N ↦ S i = w)) fun i ↦ by simp

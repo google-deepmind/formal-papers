@@ -114,6 +114,8 @@ All results are proved unconditionally under standard Lean axioms.
   doi:10.1017/cbo9780511600579, ISBN 0-521-42261-2.
 * J. Adámek, R. Börger, S. Milius, and J. Velebil, *Iterative algebras: How iterative are they?*,
   Theory and Applications of Categories **19** (2008), 61–92, doi:10.70930/tac/v561qn3e.
+* Alexander V. Gheorghiu, David J. Pym, *Semantic Foundations of Reductive Reasoning*,
+  arXiv:2412.14758 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -317,7 +319,7 @@ theorem cofreeHead_eq_twoOmegaProj_comp_omegaProj (F : Type u ⥤ Type u) (hF : 
         omegaProj (cofreeEndofunctor F X) X (cofreeStep0 F X) 0 := by
   apply TypeCat.Hom.ext; apply TypeCat.Fun.ext; funext x
   exact congrArg (fun z : twoOmegaLimit (cofreeEndofunctor F X) X (cofreeStep0 F X) ↦
-    (z.1 0).1 0) (twoOmegaStep_cofreeHead_cofreeTail F hF X x)
+    (z.val 0).val 0) (twoOmegaStep_cofreeHead_cofreeTail F hF X x)
 
 /-- The head projection `cofreeHead F hF X` coincides with `cofreeFinProj F X 0`. -/
 theorem cofreeHead_eq_cofreeFinProj_zero (F : Type u ⥤ Type u) (hF : F.HasFiniteSupport)
@@ -1149,7 +1151,7 @@ theorem exists_cofreeNabla_finsetCompFinset_head_and_tail_sep :
   · exact cofreeNabla_ne_of_head_ne F hF d₀ d₀ (by decide)
   · simp only [cofreeNabla_head_apply]
   · refine cofreeNabla_ne_of_tail_ne F hF d₀ d₁ ?_
-    exact (Finset.singleton_ne_empty (∅ : Finset (ULift.{u} Bool))).symm
+    exact (Finset.singleton_nonempty (∅ : Finset (ULift.{u} Bool))).ne_empty.symm
 
 end Witnesses
 

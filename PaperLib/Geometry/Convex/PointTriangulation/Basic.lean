@@ -83,6 +83,8 @@ under standard Lean axioms.
   DOI `10.1007/978-3-642-61568-9`.
 - M. de Berg, O. Cheong, M. van Kreveld, and M. Overmars, *Computational Geometry: Algorithms and
   Applications*, Springer (2008), DOI `10.1007/978-3-540-77974-2`.
+* Alexander Polyanskii, *KKM meets colorful Carathéodory*, arXiv:2610.22829 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -134,7 +136,7 @@ theorem IsEmbeddedSimplex.convex {σ : Set E} (hσ : IsEmbeddedSimplex σ) : Con
 private lemma affineIndependent_finset_of_subset {s : Finset E} {U : Set E}
     (hU : AffineIndependent ℝ ((↑) : U → E)) (hs : (s : Set E) ⊆ U) :
     AffineIndependent ℝ ((↑) : s → E) :=
-  hU.comp_embedding ⟨fun x : s ↦ (⟨x.1, hs x.2⟩ : U),
+  hU.comp_embedding ⟨fun x : s ↦ (⟨x.val, hs x.property⟩ : U),
     fun _ _ h ↦ Subtype.ext (congrArg (fun u : U ↦ (u : E)) h)⟩
 
 /-- **Extreme-point vertex recovery**: the extreme points of the convex hull of an affinely
@@ -258,13 +260,13 @@ private lemma mem_intrinsicInterior_convexHull_finset_iff {t : Finset E}
     refine ⟨fun v ↦ if hv : v ∈ t then w ⟨v, hv⟩ else 0,
       fun v hv ↦ by simpa [hv] using hw₀ ⟨v, hv⟩, ?_, ?_⟩
     · rw [← Finset.sum_coe_sort t]
-      exact (Finset.sum_congr rfl fun v _ ↦ by simp [v.2]).trans hw₁
+      exact (Finset.sum_congr rfl fun v _ ↦ by simp [v.property]).trans hw₁
     · rw [Finset.affineCombination_eq_linear_combination _ _ _ hw₁,
         ← Finset.sum_coe_sort t (fun v ↦ (if hv : v ∈ t then w ⟨v, hv⟩ else 0) • v)]
-      exact Finset.sum_congr rfl fun v _ ↦ by simp [v.2]
+      exact Finset.sum_congr rfl fun v _ ↦ by simp [v.property]
   · rintro ⟨w, hw₀, hw₁, hcomb⟩
     have hw₁' : ∑ y : t, w y = 1 := by rw [Finset.sum_coe_sort t w, hw₁]
-    refine ⟨fun y ↦ w y, fun y ↦ hw₀ y.1 y.2, hw₁', ?_⟩
+    refine ⟨fun y ↦ w y, fun y ↦ hw₀ y.val y.property, hw₁', ?_⟩
     rw [Finset.affineCombination_eq_linear_combination _ _ _ hw₁',
       Finset.sum_coe_sort t (fun y ↦ w y • y), hcomb]
 
@@ -310,7 +312,7 @@ theorem IsEmbeddedSimplex.disjoint_intrinsicInterior_faces {σ τ₁ τ₂ : Set
       rwa [Subtype.range_coe]
     have himg : ((↑) : a → E) '' {u : a | (u : E) ∈ b} = a ∩ b := by
       ext y
-      exact ⟨fun ⟨u, hu, huy⟩ ↦ huy ▸ ⟨u.2, hu⟩, fun ⟨hya, hyb⟩ ↦ ⟨⟨y, hya⟩, hyb, rfl⟩⟩
+      exact ⟨fun ⟨u, hu, huy⟩ ↦ huy ▸ ⟨u.property, hu⟩, fun ⟨hya, hyb⟩ ↦ ⟨⟨y, hya⟩, hyb, rfl⟩⟩
     have huniv := ha_indep.eq_univ_of_mem_intrinsicInterior_convexHull hxa'
       (s := {u : a | (u : E) ∈ b}) (by rwa [himg])
     intro y hya
@@ -511,7 +513,7 @@ theorem isAffineHyperplane_iff_exists_affineSubspace_isCoatom {H : Set E} :
     · rw [AffineSubspace.direction_mk']
       refine ⟨fun htop ↦ hf (LinearMap.ext fun v ↦ LinearMap.mem_ker.1 (htop ▸ trivial)),
         fun W hlt ↦ eq_top_iff.2 fun x _ ↦ ?_⟩
-      obtain ⟨w, hwW, hw_ker⟩ := IsConcreteLE.exists_of_lt hlt
+      obtain ⟨w, hwW, hw_ker⟩ := exists_mem_notMem_of_lt hlt
       have hfw : f w ≠ 0 := LinearMap.mem_ker.not.1 hw_ker
       have hu_ker : x - (f x / f w) • w ∈ LinearMap.ker f := by
         rw [LinearMap.mem_ker, map_sub, map_smul, smul_eq_mul, div_mul_cancel₀ _ hfw, sub_self]
@@ -1096,7 +1098,7 @@ private lemma affineIndependent_planar_triple {p q r : EuclideanSpace ℝ (Fin 2
   let wr : ℝ := if ⟨r, by simp⟩ ∈ s then w ⟨r, by simp⟩ else 0
   have hcases : ∀ j : ({p, q, r} : Set (EuclideanSpace ℝ (Fin 2))),
       j = ⟨p, by simp⟩ ∨ j = ⟨q, by simp⟩ ∨ j = ⟨r, by simp⟩ := fun j ↦ by
-    rcases j.2 with h | h | h
+    rcases j.property with h | h | h
     exacts [.inl (Subtype.ext h), .inr (.inl (Subtype.ext h)), .inr (.inr (Subtype.ext h))]
   let U : Finset ({p, q, r} : Set (EuclideanSpace ℝ (Fin 2))) :=
     {⟨p, by simp⟩, ⟨q, by simp⟩, ⟨r, by simp⟩}

@@ -88,6 +88,11 @@ the combinatorial sensitive-edge counting identity, and non-vacuity and separati
   `BooleanFunction.exists_certificateComplexity_fin_two_eq_zero`,
   `BooleanFunction.exists_certificateComplexity_fin_two_eq_one`,
   `BooleanFunction.exists_not_isCertificate_fin_two`: dictator formulas and `Fin 2` witnesses.
+
+## References
+
+* Yuan Li, Jing Zhang, *Sensitivity and Block Sensitivity of Elementary Symmetric Boolean
+  Functions of Arbitrary Degree*, arXiv:2609.23781 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -321,16 +326,16 @@ theorem card_le_card_of_isSensitiveBlockFamily_of_isCertificate {ι : Type*} [De
     (hℬ : IsSensitiveBlockFamily f x ℬ) (hS : IsCertificate f x S) :
     ℬ.card ≤ S.card := by
   classical
-  have hpick : ∀ B : ℬ, ∃ i ∈ S, i ∈ B.1 := fun B ↦ by
-    obtain ⟨i, hi⟩ := inter_nonempty_of_isCertificate (hℬ.1 B.1 B.2) hS
+  have hpick : ∀ B : ℬ, ∃ i ∈ S, i ∈ B.val := fun B ↦ by
+    obtain ⟨i, hi⟩ := inter_nonempty_of_isCertificate (hℬ.1 B.val B.property) hS
     exact ⟨i, (Finset.mem_inter.mp hi).2, (Finset.mem_inter.mp hi).1⟩
   let φ : ℬ → S := fun B ↦ ⟨(hpick B).choose, (hpick B).choose_spec.1⟩
   have hinj : Function.Injective φ := fun B₁ B₂ hEq ↦ by
     by_contra hne
     have hval : (hpick B₁).choose = (hpick B₂).choose := congrArg Subtype.val hEq
-    have hmem1 : (hpick B₁).choose ∈ B₁.1 := (hpick B₁).choose_spec.2
-    have hmem2 : (hpick B₁).choose ∈ B₂.1 := hval ▸ (hpick B₂).choose_spec.2
-    have hdisj := hℬ.2 B₁.1 B₁.2 B₂.1 B₂.2 (fun h ↦ hne (Subtype.ext h))
+    have hmem1 : (hpick B₁).choose ∈ B₁.val := (hpick B₁).choose_spec.2
+    have hmem2 : (hpick B₁).choose ∈ B₂.val := hval ▸ (hpick B₂).choose_spec.2
+    have hdisj := hℬ.2 B₁.val B₁.property B₂.val B₂.property (fun h ↦ hne (Subtype.ext h))
     exact Finset.disjoint_left.mp hdisj hmem1 hmem2
   rw [← Fintype.card_coe ℬ, ← Fintype.card_coe S]
   exact Fintype.card_le_of_injective φ hinj

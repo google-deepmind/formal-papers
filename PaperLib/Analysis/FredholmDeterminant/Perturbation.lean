@@ -56,6 +56,12 @@ positive-contraction bounds, and infinite-dimensional `ℓ²(ℕ, ℂ)` witnesse
 - `ContinuousLinearMap.exists_infiniteRank_traceClass_fredholmDet_ne_zero`,
   `ContinuousLinearMap.exists_infiniteRank_traceClass_not_isUnit_fredholmDet_eq_zero`:
   infinite-dimensional `ℓ²(ℕ, ℂ)` non-vacuity and sharpness witnesses.
+
+## References
+
+* Mattia Cafasso, Giulio Ruzza, *Integrable equations associated with the finite-temperature
+  deformation of the discrete Bessel point process*, arXiv:2207.01421 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -172,33 +178,34 @@ theorem fredholmDet_starProjection_comp_starProjection [DecidableEq ι] (b : Hil
   have hrange : LinearMap.range (P_S ∘L A ∘L P_S).toLinearMap ≤ W := by
     rintro _ ⟨x, rfl⟩; exact Submodule.starProjection_apply_mem W _
   rw [fredholmDet_eq_det_restrict hrange]
-  let v : S → W := fun i ↦ ⟨b i.1, Submodule.subset_span ⟨i.1, i.2, rfl⟩⟩
+  let v : S → W := fun i ↦ ⟨b i.val, Submodule.subset_span ⟨i.val, i.property, rfl⟩⟩
   have hv_on : Orthonormal ℂ v :=
-    ⟨fun i ↦ b.orthonormal.1 i.1, fun i j hij ↦ b.orthonormal.2 fun h ↦ hij (Subtype.ext h)⟩
+    ⟨fun i ↦ b.orthonormal.1 i.val, fun i j hij ↦ b.orthonormal.2 fun h ↦ hij (Subtype.ext h)⟩
   have hspan : ⊤ ≤ Submodule.span ℂ (Set.range v) := fun ⟨x, hx⟩ _ ↦
     Submodule.span_induction (p := fun x hx ↦ (⟨x, hx⟩ : W) ∈ Submodule.span ℂ (Set.range v))
       (by rintro _ ⟨i, hi, rfl⟩; exact Submodule.subset_span ⟨⟨i, hi⟩, rfl⟩)
       (Submodule.zero_mem _) (fun _ _ _ _ ↦ Submodule.add_mem _)
       (fun c _ _ ↦ Submodule.smul_mem _ c) hx
   let bS : OrthonormalBasis S ℂ W := OrthonormalBasis.mk hv_on hspan
-  have hbS_apply (i : S) : (bS i : H) = b i.1 := by simp [bS, v]
+  have hbS_apply (i : S) : (bS i : H) = b i.val := by simp [bS, v]
   rw [← LinearMap.det_toMatrix bS.toBasis]
   congr 1; ext i j
   rw [LinearMap.toMatrix_apply, bS.coe_toBasis, bS.coe_toBasis_repr_apply, bS.repr_apply_apply,
     Matrix.add_apply, Matrix.one_apply, Matrix.of_apply]
   change ⟪bS i, ⟨(bS j : H) + P_S (A (P_S (bS j : H))), _⟩⟫_ℂ =
-    (if i = j then 1 else 0) + ⟪b i.1, A (b j.1)⟫_ℂ
-  have hP_bj : P_S (b j.1) = b j.1 :=
-    (Submodule.starProjection_eq_self_iff (K := W)).2 (Submodule.subset_span ⟨j.1, j.2, rfl⟩)
+    (if i = j then 1 else 0) + ⟪b i.val, A (b j.val)⟫_ℂ
+  have hP_bj : P_S (b j.val) = b j.val :=
+    (Submodule.starProjection_eq_self_iff (K :=
+        W)).2 (Submodule.subset_span ⟨j.val, j.property, rfl⟩)
   rw [Submodule.coe_inner, inner_add_right, hbS_apply, hbS_apply, hP_bj]
-  have hPi_inner (y : H) : ⟪b i.1, P_S y⟫_ℂ = ⟪b i.1, y⟫_ℂ := by
-    have horth := Submodule.starProjection_inner_eq_zero (K := W) y (b i.1)
-      (Submodule.subset_span ⟨i.1, i.2, rfl⟩)
-    rw [← inner_conj_symm (y - P_S y) (b i.1), map_eq_zero, inner_sub_right, sub_eq_zero] at horth
+  have hPi_inner (y : H) : ⟪b i.val, P_S y⟫_ℂ = ⟪b i.val, y⟫_ℂ := by
+    have horth := Submodule.starProjection_inner_eq_zero (K := W) y (b i.val)
+      (Submodule.subset_span ⟨i.val, i.property, rfl⟩)
+    rw [← inner_conj_symm (y - P_S y) (b i.val), map_eq_zero, inner_sub_right, sub_eq_zero] at horth
     exact horth.symm
   rw [hPi_inner]; congr 1
   by_cases hij : i = j
-  · subst hij; simp [inner_self_eq_norm_sq_to_K, b.orthonormal.1 i.1]
+  · subst hij; simp [inner_self_eq_norm_sq_to_K, b.orthonormal.1 i.val]
   · rw [ite_eq_right hij]; exact b.orthonormal.2 fun h ↦ hij (Subtype.ext h)
 
 /-- **Trace-norm convergence of finite-basis orthogonal compressions.** For any Hilbert basis `b`
@@ -394,12 +401,12 @@ theorem fredholmDet_eq_tprod_of_hilbertBasis_diagonal (b : HilbertBasis ι ℂ H
   refine tendsto_nhds_unique ((tendsto_det_one_add_matrix_hilbertBasis b hA_lt).congr fun S ↦ ?_)
     hmult.hasProd
   have hdiag : ((1 : Matrix S S ℂ) + Matrix.of fun i j : S ↦ ⟪b i, A (b j)⟫_ℂ) =
-      Matrix.diagonal (fun i : S ↦ 1 + c i.1) := by
+      Matrix.diagonal (fun i : S ↦ 1 + c i.val) := by
     ext i j
-    rw [Matrix.add_apply, Matrix.one_apply, Matrix.of_apply, Matrix.diagonal_apply, hA_diag j.1,
+    rw [Matrix.add_apply, Matrix.one_apply, Matrix.of_apply, Matrix.diagonal_apply, hA_diag j.val,
       inner_smul_right]
     by_cases hij : i = j
-    · subst hij; simp [inner_self_eq_norm_sq_to_K, b.orthonormal.1 i.1]
+    · subst hij; simp [inner_self_eq_norm_sq_to_K, b.orthonormal.1 i.val]
     · rw [ite_eq_right hij, ite_eq_right hij, b.orthonormal.2 (fun h ↦ hij (Subtype.ext h)),
         mul_zero, add_zero]
   rw [hdiag, Matrix.det_diagonal]
@@ -588,11 +595,8 @@ private lemma norm_fredholmDet_smul_sub_one_add_trace_le_of_fd {F : H →L[ℂ] 
     have hval : ((1 + w • F).toLinearMap.restrict (p := W)
         (fun x hx ↦ by simpa using W.add_mem hx (hwW ⟨x, rfl⟩))) (bW.toBasis j) =
         bW.toBasis j + w • T₁ (bW.toBasis j) := Subtype.ext rfl
-    rw [hval, map_add, map_smul, bW.toBasis.repr_self, Finsupp.add_apply, Finsupp.smul_apply,
+    rw [hval, map_add, map_smul, bW.toBasis.repr_self, add_apply, smul_apply,
       Finsupp.single_apply, smul_eq_mul]
-    by_cases hij : i = j
-    · subst hij; simp
-    · simp [hij, Ne.symm hij]
   have hM_trace : M.trace = F.operatorTrace := by
     have hF_sum : F = ∑ i, rankOne ℂ (bW i : H) (adjoint F (bW i : H)) := by
       ext x
@@ -1015,19 +1019,19 @@ private lemma compress_isPositive (W : Submodule ℂ H) [W.HasOrthogonalProjecti
     {K : H →L[ℂ] H} (hK_pos : K.IsPositive) :
     (W.orthogonalProjectionOnto ∘L K ∘L W.subtypeL).IsPositive := by
   refine ⟨fun x y ↦ ?_, fun x ↦ ?_⟩
-  · change ⟪W.starProjection (K x.1), y.1⟫_ℂ = ⟪x.1, W.starProjection (K y.1)⟫_ℂ
-    have hx_orth := Submodule.starProjection_inner_eq_zero (K x.1) y.1 y.2
+  · change ⟪W.starProjection (K x.val), y.val⟫_ℂ = ⟪x.val, W.starProjection (K y.val)⟫_ℂ
+    have hx_orth := Submodule.starProjection_inner_eq_zero (K x.val) y.val y.property
     rw [inner_sub_left, sub_eq_zero] at hx_orth
-    have hy_orth := Submodule.starProjection_inner_eq_zero (K y.1) x.1 x.2
-    rw [← inner_conj_symm (K y.1 - W.starProjection (K y.1)) x.1, map_eq_zero,
+    have hy_orth := Submodule.starProjection_inner_eq_zero (K y.val) x.val x.property
+    rw [← inner_conj_symm (K y.val - W.starProjection (K y.val)) x.val, map_eq_zero,
       inner_sub_right, sub_eq_zero] at hy_orth
     rw [← hx_orth, ← hy_orth]
-    exact hK_pos.1 x.1 y.1
+    exact hK_pos.1 x.val y.val
   · rw [reApplyInnerSelf]
-    change 0 ≤ RCLike.re ⟪W.starProjection (K x.1), x.1⟫_ℂ
-    have hx_orth := Submodule.starProjection_inner_eq_zero (K x.1) x.1 x.2
+    change 0 ≤ RCLike.re ⟪W.starProjection (K x.val), x.val⟫_ℂ
+    have hx_orth := Submodule.starProjection_inner_eq_zero (K x.val) x.val x.property
     rw [inner_sub_left, sub_eq_zero] at hx_orth
-    rw [← hx_orth]; exact hK_pos.2 x.1
+    rw [← hx_orth]; exact hK_pos.2 x.val
 
 omit [CompleteSpace H] in
 private lemma compress_norm_le_one (W : Submodule ℂ H) [W.HasOrthogonalProjection]
@@ -1035,10 +1039,10 @@ private lemma compress_norm_le_one (W : Submodule ℂ H) [W.HasOrthogonalProject
     ‖W.orthogonalProjectionOnto ∘L K ∘L W.subtypeL‖ ≤ 1 :=
   ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x ↦ by
     calc ‖(W.orthogonalProjectionOnto ∘L K ∘L W.subtypeL) x‖
-        = ‖W.starProjection (K x.1)‖ := rfl
-      _ ≤ ‖K x.1‖ := Submodule.norm_starProjection_apply_le _ _
-      _ ≤ ‖K‖ * ‖x.1‖ := le_opNorm K x.1
-      _ ≤ 1 * ‖x.1‖ := mul_le_mul hK_norm le_rfl (norm_nonneg _) zero_le_one
+        = ‖W.starProjection (K x.val)‖ := rfl
+      _ ≤ ‖K x.val‖ := Submodule.norm_starProjection_apply_le _ _
+      _ ≤ ‖K‖ * ‖x.val‖ := le_opNorm K x.val
+      _ ≤ 1 * ‖x.val‖ := mul_le_mul hK_norm le_rfl (norm_nonneg _) zero_le_one
       _ = 1 * ‖x‖ := rfl
 
 private lemma fredholmDet_compress_neg_eq (W : Submodule ℂ H) [FiniteDimensional ℂ W]
@@ -1344,10 +1348,11 @@ end PositiveContractions
 section Witnesses
 
 private theorem geomTwoInv_antitone : Antitone (fun n : ℕ ↦ ((2 : ℝ≥0)⁻¹) ^ (n + 1)) :=
-  fun _ _ hij ↦ pow_le_pow_of_le_one (by positivity) (by norm_num) (Nat.add_le_add_right hij 1)
+  fun _ _ hij ↦
+    _root_.pow_le_pow_of_le_one (by positivity) (by norm_num) (Nat.add_le_add_right hij 1)
 
 private theorem geomOneStart_antitone : Antitone (fun n : ℕ ↦ ((2 : ℝ≥0)⁻¹) ^ n) :=
-  fun _ _ hij ↦ pow_le_pow_of_le_one (by positivity) (by norm_num) hij
+  fun _ _ hij ↦ _root_.pow_le_pow_of_le_one (by positivity) (by norm_num) hij
 
 /-- **Infinite-dimensional non-vacuity witness on `ℓ²(ℕ, ℂ)` (nonzero Fredholm determinant).**
 There exists an infinite-rank trace-class operator `A` on `ℓ²(ℕ, ℂ)` such that `1 + A` is

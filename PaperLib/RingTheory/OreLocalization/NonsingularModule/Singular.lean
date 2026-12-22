@@ -315,7 +315,7 @@ theorem IsSemiprimeRing.isLeftNonsingular_of_hasLeftAnnihilatorACC
   rw [Ring.isLeftNonsingular_iff, Module.isNonsingular_iff]
   by_contra hne
   let S : Set {I : Submodule R R // IsLeftAnnihilatorIdeal R I} :=
-    {I | ∃ z ∈ Module.singularSubmodule R R, z ≠ 0 ∧ I.1 = Ideal.torsionOf R R z}
+    {I | ∃ z ∈ Module.singularSubmodule R R, z ≠ 0 ∧ I.val = Ideal.torsionOf R R z}
   obtain ⟨z₀, hz₀_mem, hz₀_ne⟩ := (Submodule.ne_bot_iff _).mp hne
   have hwf : WellFoundedGT {I : Submodule R R // IsLeftAnnihilatorIdeal R I} :=
     (hasLeftAnnihilatorACC_iff R).mp hacc

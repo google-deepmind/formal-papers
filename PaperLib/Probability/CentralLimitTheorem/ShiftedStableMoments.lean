@@ -33,6 +33,12 @@ limits for centered rescaled laws in a finite-dimensional real inner product spa
 * `ProbabilityTheory.tendsto_nat_mul_norm_sq_centering`,
   `ProbabilityTheory.tendsto_truncatedCov_shifted`,
   `ProbabilityTheory.tendsto_truncatedDrift_shifted`.
+
+## References
+
+* Stefano Favaro, Sandra Fortini, Stefano Peluchetti, *Large-width asymptotics for ReLU neural
+  networks with $\alpha$-Stable initializations*, arXiv:2206.08065 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

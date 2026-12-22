@@ -79,6 +79,9 @@ under unital positive linear maps, and the Mond–Pečarić vector Jensen inequa
 - Jadranka Mićić, Josip Pečarić, and Yuki Seo, *Complementary inequalities to inequalities of
   Jensen and Ando based on the Mond–Pečarić method*, Linear Algebra Appl. 318 (2000), 87–107
   (DOI: 10.1016/s0024-3795(00)00160-9).
+* Seyyed Saeid Hashemi Karouei, Mohammad Sadegh Asgari, Mohsen Shah Hosseini, *On Reversing
+  Operator Choi-Davis-Jensen inequality*, arXiv:2104.02350 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -754,10 +757,10 @@ theorem cfc_apply_eq_smul_of_apply_eq_smul {A : H →L[ℂ] H} (hA : IsSelfAdjoi
       | id => simpa [c₀, cfcHom_id hA] using hx
       | star_id => simpa [c₀, star_trivial, cfcHom_id hA] using hx
       | add g₁ g₂ hg₁ hg₂ =>
-        rw [map_add, add_apply, hg₁, hg₂, ContinuousMap.add_apply, add_smul]
+        rw [map_add, add_apply, hg₁, hg₂, add_apply, add_smul]
       | mul g₁ g₂ hg₁ hg₂ =>
         rw [map_mul, mul_apply_eq_comp, hg₂, ContinuousLinearMap.map_smul_of_tower, hg₁,
-          ContinuousMap.mul_apply, mul_comm (g₁ c₀), mul_smul]
+          mul_apply, mul_comm (g₁ c₀), mul_smul]
       | frequently g hg =>
         have hclosed : IsClosed {g : C(spectrum ℝ A, ℝ) | cfcHom hA g x = g c₀ • x} :=
           isClosed_eq

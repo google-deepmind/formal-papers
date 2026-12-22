@@ -67,6 +67,8 @@ rather than global `instance`s.
 * B. A. Davey and H. A. Priestley, *Introduction to Lattices and Order*, 2nd ed., Cambridge
   University Press, New York, 2002, `doi:10.1017/cbo9780511809088`, `ISBN 0-521-78451-4`,
   `MR1902334`.
+* Jonas Frey, *Realizability Toposes from Specifications*, arXiv:1504.06565 (2015) (source
+  licensed under CC BY 3.0).
 
 ## Tags
 
@@ -827,30 +829,30 @@ noncomputable def antisymmetrizationBooleanAlgebra (α : Type*) [BooleanPrealgeb
   let instSup : SemilatticeSup (Antisymmetrization α (· ≤ ·)) :=
     { __ := (inferInstance : PartialOrder (Antisymmetrization α (· ≤ ·)))
       sup := qSup
-      le_sup_left := fun a b ↦ Quotient.inductionOn₂' a b fun x y ↦ le_sup_left x y
-      le_sup_right := fun a b ↦ Quotient.inductionOn₂' a b fun x y ↦ le_sup_right x y
-      sup_le := fun a b c ↦ Quotient.inductionOn₃' a b c fun x y z hxz hyz ↦ sup_le x y z hxz hyz }
+      le_sup_left := fun a b ↦ Quotient.inductionOn₂ a b fun x y ↦ le_sup_left x y
+      le_sup_right := fun a b ↦ Quotient.inductionOn₂ a b fun x y ↦ le_sup_right x y
+      sup_le := fun a b c ↦ Quotient.inductionOn₃ a b c fun x y z hxz hyz ↦ sup_le x y z hxz hyz }
   let instInf : SemilatticeInf (Antisymmetrization α (· ≤ ·)) :=
     { __ := (inferInstance : PartialOrder (Antisymmetrization α (· ≤ ·)))
       inf := qInf
-      inf_le_left := fun a b ↦ Quotient.inductionOn₂' a b fun x y ↦ inf_le_left x y
-      inf_le_right := fun a b ↦ Quotient.inductionOn₂' a b fun x y ↦ inf_le_right x y
-      le_inf := fun a b c ↦ Quotient.inductionOn₃' a b c fun x y z hxy hxz ↦ le_inf x y z hxy hxz }
+      inf_le_left := fun a b ↦ Quotient.inductionOn₂ a b fun x y ↦ inf_le_left x y
+      inf_le_right := fun a b ↦ Quotient.inductionOn₂ a b fun x y ↦ inf_le_right x y
+      le_inf := fun a b c ↦ Quotient.inductionOn₃ a b c fun x y z hxy hxz ↦ le_inf x y z hxy hxz }
   let instLat : Lattice (Antisymmetrization α (· ≤ ·)) :=
     { __ := instSup, __ := instInf }
   let instDist : DistribLattice (Antisymmetrization α (· ≤ ·)) :=
     @DistribLattice.ofInfSupLe _ instLat fun a b c ↦
-      Quotient.inductionOn₃' a b c fun x y z ↦ inf_sup_le x y z
+      Quotient.inductionOn₃ a b c fun x y z ↦ inf_sup_le x y z
   { __ := instDist
     compl := qCompl
     bot := toAntisymmetrization (· ≤ ·) (⊥ : α)
     top := toAntisymmetrization (· ≤ ·) (⊤ : α)
     sdiff := fun a b ↦ qInf a (qCompl b)
     himp := fun a b ↦ qSup b (qCompl a)
-    bot_le := fun a ↦ Quotient.inductionOn' a fun x ↦ bot_le x
-    le_top := fun a ↦ Quotient.inductionOn' a fun x ↦ le_top x
-    inf_compl_le_bot := fun a ↦ Quotient.inductionOn' a fun x ↦ inf_compl_le_bot x
-    top_le_sup_compl := fun a ↦ Quotient.inductionOn' a fun x ↦ top_le_sup_compl x
+    bot_le := fun a ↦ Quotient.inductionOn a fun x ↦ bot_le x
+    le_top := fun a ↦ Quotient.inductionOn a fun x ↦ le_top x
+    inf_compl_le_bot := fun a ↦ Quotient.inductionOn a fun x ↦ inf_compl_le_bot x
+    top_le_sup_compl := fun a ↦ Quotient.inductionOn a fun x ↦ top_le_sup_compl x
     sdiff_eq := fun _ _ ↦ rfl
     himp_eq := fun _ _ ↦ rfl }
 

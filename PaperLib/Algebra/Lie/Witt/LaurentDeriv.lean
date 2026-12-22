@@ -37,6 +37,8 @@ algebra $W_n$), its Cartan subalgebra, and its augmentation filtration at $(1, \
 * N. Jacobson, *Lie Algebras*, Interscience, 1962.
 * S. Eswara Rao, *J. Algebra* **182** (1996), 401--421.
 * Y. Billig and V. Futorny, *J. Reine Angew. Math.* **720** (2016), 199--216.
+* Priyanshu Chakraborty, S. Eswara Rao, *Partial classification of irreducible modules for
+  loop-Witt algebras*, arXiv:2105.03722 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -190,12 +192,12 @@ noncomputable def eulerDeriv (u : Fin n → K) :
         have hcast : (fun i : Fin n ↦ ((r + s) i : K)) =
             (fun i ↦ (r i : K)) + fun i ↦ (s i : K) := by ext i; simp
         simp only [eulerLinearMap, AddMonoidAlgebra.single_mul_single, LinearMap.comp_apply,
-          LinearEquiv.coe_coe, AddMonoidAlgebra.coeffLinearEquiv_apply,
+          LinearEquiv.coe_toLinearMap, AddMonoidAlgebra.coeffLinearEquiv_apply,
           AddMonoidAlgebra.coeff_single, Finsupp.lsum_single, LinearMap.smul_apply,
           AddMonoidAlgebra.lsingle_apply, hcast, dotProduct_add, smul_eq_mul,
           AddMonoidAlgebra.smul_single]
         ext m; simp only [AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_single,
-          Finsupp.coe_add, Pi.add_apply, Finsupp.single_apply, add_comm s r]; split_ifs <;> ring
+          FunLike.coe_add, Pi.add_apply, Finsupp.single_apply, add_comm s r]; split_ifs <;> ring
 
 @[simp] theorem eulerDeriv_apply_single (u : Fin n → K) (s : Fin n → ℤ) (c : K) :
     eulerDeriv u (AddMonoidAlgebra.single s c) =
@@ -544,7 +546,7 @@ variable {K : Type*} {n : ℕ} [CommRing K]
     AddMonoidAlgebra.coeff_single, Finsupp.single_apply, Finsupp.single_apply]
   by_cases hij : i = j
   · subst hij; rw [Pi.single_eq_same, Int.cast_one, add_comm r]; by_cases hrs : r = s <;> simp [hrs]
-  · simp [Pi.single_eq_of_ne hij, show (i, r) ≠ (j, s) from fun h ↦ hij (congrArg Prod.fst h)]
+  · simp [Ne.symm hij]
 
 @[simp] theorem wittBasisDeriv_zero_mem_wittCartan (i : Fin n) :
     wittBasisDeriv i 0 ∈ wittCartan K n := LieSubalgebra.subset_lieSpan ⟨i, rfl⟩
@@ -588,7 +590,8 @@ section CartanInstancesAndPerfect
 theorem instIsLieAbelian_wittCartan (K : Type*) (n : ℕ) [CommRing K] :
     IsLieAbelian (wittCartan K n) :=
   ⟨fun x y ↦ Subtype.ext <| by
-    obtain ⟨u, hu⟩ := mem_wittCartan_iff.mp x.2; obtain ⟨v, hv⟩ := mem_wittCartan_iff.mp y.2
+    obtain ⟨u, hu⟩ := mem_wittCartan_iff.mp x.property; obtain ⟨v, hv⟩ :=
+      mem_wittCartan_iff.mp y.property
     change ⁅(x : WDer K n), (y : WDer K n)⁆ = 0; rw [← hu, ← hv, lie_wittDeriv]; simp⟩
 
 /-- Over a characteristic-zero field `K`, $\mathrm{Der}_K(K[t_1^{\pm 1}, \dots, t_n^{\pm 1}])$ is
@@ -780,7 +783,7 @@ noncomputable def augIdealDerivIdeal (K : Type*) (n : ℕ) [CommRing K] (k : ℕ
   zero_mem' := (augIdealDerivSubalgebra K n k hk).zero_mem
   smul_mem' c _ hx := (augIdealDerivSubalgebra K n k hk).smul_mem c hx
   lie_mem {x _} hy := fun i ↦ Ideal.pow_le_pow_right (by omega : k ≤ 1 + k - 1)
-    (laurentCoeff_lie_mem_pow le_rfl hk x.2 hy i)
+    (laurentCoeff_lie_mem_pow le_rfl hk x.property hy i)
 end AugFiltrationDefs
 
 section AugFiltrationLemmas
@@ -942,8 +945,8 @@ theorem augIdealDerivIdeal_two_le_derivedSeries (K : Type*) (n : ℕ) [Field K] 
           (AddMonoidAlgebra.single_sub_one_mem_augIdealAtOne _))
     · exact hoff hai hcay
   intro x hx; rw [mem_augIdealDerivIdeal_iff, mem_augIdealDerivSubalgebra_iff] at hx
-  have hxD' : x.1 ∈ D' := by
-    rw [eq_sum_smul_wittBasisDeriv_zero x.1]; exact D'.sum_mem fun i _ ↦ hmemS i (hx i)
+  have hxD' : x.val ∈ D' := by
+    rw [eq_sum_smul_wittBasisDeriv_zero x.val]; exact D'.sum_mem fun i _ ↦ hmemS i (hx i)
   rcases hxD' with ⟨y, hy, hyx⟩; exact Subtype.ext hyx ▸ hy
 
 /-- Lie algebra homomorphism $\mathfrak{m}\,\mathrm{Der}_K(A) \to \mathfrak{gl}_n(K)$ sending
@@ -951,26 +954,26 @@ $\delta = \sum_i f_i \cdot D^i(0)$ to $(\mathrm{eval}_1(D^j(0)(f_i)))_{j, i}$. -
 noncomputable def augIdealDerivToMatrix (K : Type*) (n : ℕ) [CommRing K] :
     augIdealDerivSubalgebra K n 1 le_rfl →ₗ⁅K⁆ Matrix (Fin n) (Fin n) K where
   toFun x := Matrix.of fun j i ↦
-    AddMonoidAlgebra.evalOneAlgHom K n (wittBasisDeriv j 0 (laurentCoeffEquiv K n x.1 i))
+    AddMonoidAlgebra.evalOneAlgHom K n (wittBasisDeriv j 0 (laurentCoeffEquiv K n x.val i))
   map_add' x y := by
     ext j i; change AddMonoidAlgebra.evalOneAlgHom K n
-      (wittBasisDeriv j 0 (laurentCoeffEquiv K n (x.1 + y.1) i)) = _
+      (wittBasisDeriv j 0 (laurentCoeffEquiv K n (x.val + y.val) i)) = _
     rw [_root_.map_add, Pi.add_apply, _root_.map_add, _root_.map_add]; rfl
   map_smul' c x := by
     ext j i; change AddMonoidAlgebra.evalOneAlgHom K n
-      (wittBasisDeriv j 0 (laurentCoeffEquiv K n (c • x.1) i)) =
-      c * AddMonoidAlgebra.evalOneAlgHom K n (wittBasisDeriv j 0 (laurentCoeffEquiv K n x.1 i))
+      (wittBasisDeriv j 0 (laurentCoeffEquiv K n (c • x.val) i)) =
+      c * AddMonoidAlgebra.evalOneAlgHom K n (wittBasisDeriv j 0 (laurentCoeffEquiv K n x.val i))
     rw [_root_.map_smul, Pi.smul_apply, Derivation.map_smul, _root_.map_smul, smul_eq_mul]
   map_lie' {x y} := by
     ext j i
     have hx0 : ∀ q : Fin n,
-        AddMonoidAlgebra.evalOneAlgHom K n (laurentCoeffEquiv K n x.1 q) = 0 := fun q ↦
+        AddMonoidAlgebra.evalOneAlgHom K n (laurentCoeffEquiv K n x.val q) = 0 := fun q ↦
       AddMonoidAlgebra.mem_augIdealAtOne_iff.mp
-        (by simpa [pow_one] using (mem_augIdealDerivSubalgebra_iff.mp x.2) q)
+        (by simpa [pow_one] using (mem_augIdealDerivSubalgebra_iff.mp x.property) q)
     have hy0 : ∀ q : Fin n,
-        AddMonoidAlgebra.evalOneAlgHom K n (laurentCoeffEquiv K n y.1 q) = 0 := fun q ↦
+        AddMonoidAlgebra.evalOneAlgHom K n (laurentCoeffEquiv K n y.val q) = 0 := fun q ↦
       AddMonoidAlgebra.mem_augIdealAtOne_iff.mp
-        (by simpa [pow_one] using (mem_augIdealDerivSubalgebra_iff.mp y.2) q)
+        (by simpa [pow_one] using (mem_augIdealDerivSubalgebra_iff.mp y.property) q)
     simp only [LieSubalgebra.coe_bracket, laurentCoeffEquiv_lie, map_sum, map_sub, leibniz,
       smul_eq_mul, map_add, map_mul, hx0, hy0, zero_mul, zero_add, Matrix.of_apply, Ring.lie_def,
       Matrix.sub_apply, Matrix.mul_apply]
@@ -1033,15 +1036,15 @@ theorem mem_ker_augIdealDerivToMatrix_iff {K : Type*} {n : ℕ} [CommRing K]
   refine ⟨fun h i ↦ ?_, fun hx j i ↦ ?_⟩
   · have hmem := sub_sum_evalOne_wittBasisDeriv_mem_sq
       (by simpa only [pow_one, laurentCoeffEquiv_apply] using
-        (mem_augIdealDerivSubalgebra_iff.mp x.2) i)
+        (mem_augIdealDerivSubalgebra_iff.mp x.property) i)
     have hsum : ∑ j : Fin n, AddMonoidAlgebra.evalOneAlgHom K n
         (wittBasisDeriv j 0 (AddMonoidAlgebra.single (-eVec i) (1 : K) *
-          x.1 (AddMonoidAlgebra.single (eVec i) 1))) •
+          x.val (AddMonoidAlgebra.single (eVec i) 1))) •
         (AddMonoidAlgebra.single (eVec j) (1 : K) - 1) = 0 :=
       Finset.sum_eq_zero fun j _ ↦ by
         rw [show AddMonoidAlgebra.evalOneAlgHom K n
           (wittBasisDeriv j 0 (AddMonoidAlgebra.single (-eVec i) (1 : K) *
-            x.1 (AddMonoidAlgebra.single (eVec i) 1))) = 0 from h j i, zero_smul]
+            x.val (AddMonoidAlgebra.single (eVec i) 1))) = 0 from h j i, zero_smul]
     rwa [hsum, sub_zero] at hmem
   · rw [augIdealDerivToMatrix_apply]
     exact AddMonoidAlgebra.mem_augIdealAtOne_iff.mp

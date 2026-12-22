@@ -126,7 +126,7 @@ theorem isHermitian_blockDiagTwo {S : Set V} [DecidablePred (· ∈ S)]
 
 private lemma sum_eq_sum_subtype_add_compl [Fintype V] (S : Set V) [DecidablePred (· ∈ S)]
     (f : V → ℝ) :
-    ∑ k : V, f k = (∑ k : S, f k.1) + ∑ k : (Sᶜ : Set V), f k.1 := by
+    ∑ k : V, f k = (∑ k : S, f k.val) + ∑ k : (Sᶜ : Set V), f k.val := by
   rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (· ∈ S) f]
   congr 1
   · exact Finset.sum_subtype (Finset.univ.filter (· ∈ S)) (p := (· ∈ S))
@@ -141,49 +141,60 @@ theorem blockDiagTwo_mul [Fintype V] (S : Set V) [DecidablePred (· ∈ S)]
   ext i j
   rw [Matrix.mul_apply, sum_eq_sum_subtype_add_compl S]
   by_cases hi : i ∈ S <;> by_cases hj : j ∈ S
-  · have h2 : ∑ k : (Sᶜ : Set V), blockDiagTwo S M₁ M₂ i k.1 * blockDiagTwo S N₁ N₂ k.1 j = 0 :=
-      Finset.sum_eq_zero fun k _ ↦ by rw [blockDiagTwo_apply_mem_notMem S M₁ M₂ hi k.2, zero_mul]
+  · have h2 : ∑ k : (Sᶜ : Set V), blockDiagTwo S M₁ M₂ i k.val * blockDiagTwo S N₁ N₂ k.val j = 0 :=
+      Finset.sum_eq_zero fun k _ ↦ by rw [blockDiagTwo_apply_mem_notMem S M₁ M₂ hi k.property,
+          zero_mul]
     rw [h2, add_zero, blockDiagTwo_apply_mem_mem S _ _ hi hj, Matrix.mul_apply]
     exact Finset.sum_congr rfl fun k _ ↦ by
-      rw [blockDiagTwo_apply_mem_mem S M₁ M₂ hi k.2, blockDiagTwo_apply_mem_mem S N₁ N₂ k.2 hj]
-  · have h1 : ∑ k : S, blockDiagTwo S M₁ M₂ i k.1 * blockDiagTwo S N₁ N₂ k.1 j = 0 :=
-      Finset.sum_eq_zero fun k _ ↦ by rw [blockDiagTwo_apply_mem_notMem S N₁ N₂ k.2 hj, mul_zero]
-    have h2 : ∑ k : (Sᶜ : Set V), blockDiagTwo S M₁ M₂ i k.1 * blockDiagTwo S N₁ N₂ k.1 j = 0 :=
-      Finset.sum_eq_zero fun k _ ↦ by rw [blockDiagTwo_apply_mem_notMem S M₁ M₂ hi k.2, zero_mul]
+      rw [blockDiagTwo_apply_mem_mem S M₁ M₂ hi k.property, blockDiagTwo_apply_mem_mem S N₁ N₂
+          k.property hj]
+  · have h1 : ∑ k : S, blockDiagTwo S M₁ M₂ i k.val * blockDiagTwo S N₁ N₂ k.val j = 0 :=
+      Finset.sum_eq_zero fun k _ ↦ by rw [blockDiagTwo_apply_mem_notMem S N₁ N₂ k.property hj,
+          mul_zero]
+    have h2 : ∑ k : (Sᶜ : Set V), blockDiagTwo S M₁ M₂ i k.val * blockDiagTwo S N₁ N₂ k.val j = 0 :=
+      Finset.sum_eq_zero fun k _ ↦ by rw [blockDiagTwo_apply_mem_notMem S M₁ M₂ hi k.property,
+          zero_mul]
     rw [h1, h2, add_zero, blockDiagTwo_apply_mem_notMem S _ _ hi hj]
-  · have h1 : ∑ k : S, blockDiagTwo S M₁ M₂ i k.1 * blockDiagTwo S N₁ N₂ k.1 j = 0 :=
-      Finset.sum_eq_zero fun k _ ↦ by rw [blockDiagTwo_apply_notMem_mem S M₁ M₂ hi k.2, zero_mul]
-    have h2 : ∑ k : (Sᶜ : Set V), blockDiagTwo S M₁ M₂ i k.1 * blockDiagTwo S N₁ N₂ k.1 j = 0 :=
-      Finset.sum_eq_zero fun k _ ↦ by rw [blockDiagTwo_apply_notMem_mem S N₁ N₂ k.2 hj, mul_zero]
+  · have h1 : ∑ k : S, blockDiagTwo S M₁ M₂ i k.val * blockDiagTwo S N₁ N₂ k.val j = 0 :=
+      Finset.sum_eq_zero fun k _ ↦ by rw [blockDiagTwo_apply_notMem_mem S M₁ M₂ hi k.property,
+          zero_mul]
+    have h2 : ∑ k : (Sᶜ : Set V), blockDiagTwo S M₁ M₂ i k.val * blockDiagTwo S N₁ N₂ k.val j = 0 :=
+      Finset.sum_eq_zero fun k _ ↦ by rw [blockDiagTwo_apply_notMem_mem S N₁ N₂ k.property hj,
+          mul_zero]
     rw [h1, h2, add_zero, blockDiagTwo_apply_notMem_mem S _ _ hi hj]
-  · have h1 : ∑ k : S, blockDiagTwo S M₁ M₂ i k.1 * blockDiagTwo S N₁ N₂ k.1 j = 0 :=
-      Finset.sum_eq_zero fun k _ ↦ by rw [blockDiagTwo_apply_notMem_mem S M₁ M₂ hi k.2, zero_mul]
+  · have h1 : ∑ k : S, blockDiagTwo S M₁ M₂ i k.val * blockDiagTwo S N₁ N₂ k.val j = 0 :=
+      Finset.sum_eq_zero fun k _ ↦ by rw [blockDiagTwo_apply_notMem_mem S M₁ M₂ hi k.property,
+          zero_mul]
     rw [h1, zero_add, blockDiagTwo_apply_notMem_notMem S _ _ hi hj, Matrix.mul_apply]
     exact Finset.sum_congr rfl fun k _ ↦ by
-      rw [blockDiagTwo_apply_notMem_notMem S M₁ M₂ hi k.2,
-        blockDiagTwo_apply_notMem_notMem S N₁ N₂ k.2 hj]
+      rw [blockDiagTwo_apply_notMem_notMem S M₁ M₂ hi k.property,
+        blockDiagTwo_apply_notMem_notMem S N₁ N₂ k.property hj]
 
 /-- Quadratic form of `blockDiagTwo` splits additively across `S` and `Sᶜ`. -/
 theorem dotProduct_blockDiagTwo_mulVec [Fintype V] (S : Set V) [DecidablePred (· ∈ S)]
     (M₁ : Matrix S S ℝ) (M₂ : Matrix (Sᶜ : Set V) (Sᶜ : Set V) ℝ) (x : V → ℝ) :
     x ⬝ᵥ (blockDiagTwo S M₁ M₂).mulVec x =
-      (fun u : S ↦ x u.1) ⬝ᵥ M₁.mulVec (fun u : S ↦ x u.1) +
-        (fun u : (Sᶜ : Set V) ↦ x u.1) ⬝ᵥ M₂.mulVec (fun u : (Sᶜ : Set V) ↦ x u.1) := by
+      (fun u : S ↦ x u.val) ⬝ᵥ M₁.mulVec (fun u : S ↦ x u.val) +
+        (fun u : (Sᶜ : Set V) ↦ x u.val) ⬝ᵥ M₂.mulVec (fun u : (Sᶜ : Set V) ↦ x u.val) := by
   simp only [dotProduct, Matrix.mulVec]
   rw [sum_eq_sum_subtype_add_compl S]
   congr 1
-  · refine Finset.sum_congr rfl fun i _ ↦ congrArg (x i.1 * ·) ?_
+  · refine Finset.sum_congr rfl fun i _ ↦ congrArg (x i.val * ·) ?_
     rw [sum_eq_sum_subtype_add_compl S]
-    have h0 : ∑ k : (Sᶜ : Set V), blockDiagTwo S M₁ M₂ i.1 k.1 * x k.1 = 0 :=
-      Finset.sum_eq_zero fun k _ ↦ by rw [blockDiagTwo_apply_mem_notMem S M₁ M₂ i.2 k.2, zero_mul]
+    have h0 : ∑ k : (Sᶜ : Set V), blockDiagTwo S M₁ M₂ i.val k.val * x k.val = 0 :=
+      Finset.sum_eq_zero fun k _ ↦ by rw [blockDiagTwo_apply_mem_notMem S M₁ M₂ i.property
+          k.property, zero_mul]
     rw [h0, add_zero]
-    exact Finset.sum_congr rfl fun k _ ↦ by rw [blockDiagTwo_apply_mem_mem S M₁ M₂ i.2 k.2]
-  · refine Finset.sum_congr rfl fun i _ ↦ congrArg (x i.1 * ·) ?_
+    exact Finset.sum_congr rfl fun k _ ↦ by rw [blockDiagTwo_apply_mem_mem S M₁ M₂ i.property
+        k.property]
+  · refine Finset.sum_congr rfl fun i _ ↦ congrArg (x i.val * ·) ?_
     rw [sum_eq_sum_subtype_add_compl S]
-    have h0 : ∑ k : S, blockDiagTwo S M₁ M₂ i.1 k.1 * x k.1 = 0 :=
-      Finset.sum_eq_zero fun k _ ↦ by rw [blockDiagTwo_apply_notMem_mem S M₁ M₂ i.2 k.2, zero_mul]
+    have h0 : ∑ k : S, blockDiagTwo S M₁ M₂ i.val k.val * x k.val = 0 :=
+      Finset.sum_eq_zero fun k _ ↦ by rw [blockDiagTwo_apply_notMem_mem S M₁ M₂ i.property
+          k.property, zero_mul]
     rw [h0, zero_add]
-    exact Finset.sum_congr rfl fun k _ ↦ by rw [blockDiagTwo_apply_notMem_notMem S M₁ M₂ i.2 k.2]
+    exact Finset.sum_congr rfl fun k _ ↦ by rw [blockDiagTwo_apply_notMem_notMem S M₁ M₂
+        i.property k.property]
 
 /-- If both blocks are positive semidefinite, then `blockDiagTwo S M₁ M₂` is positive
 semidefinite. -/
@@ -268,7 +279,7 @@ theorem cfc_sqrt_blockDiagTwo [Fintype V] (S : Set V) [DecidablePred (· ∈ S)]
 theorem hermitianPseudoInverse_apply_of_block [Fintype V] [DecidableEq V]
     {A : Matrix V V ℝ} (hA : A.IsHermitian) {S : Set V} [instS : Fintype S]
     (hblock : ∀ u ∈ S, ∀ v, v ∉ S → A u v = 0) (u v : S) :
-    A.hermitianPseudoInverse u.1 v.1 =
+    A.hermitianPseudoInverse u.val v.val =
       (A.submatrix (Subtype.val : S → V) Subtype.val).hermitianPseudoInverse u v := by
   classical
   obtain rfl := Subsingleton.elim instS (Subtype.fintype (· ∈ S))
@@ -278,7 +289,7 @@ theorem hermitianPseudoInverse_apply_of_block [Fintype V] [DecidableEq V]
   have h1 : (A.submatrix (Subtype.val : S → V) Subtype.val).IsHermitian := hA.submatrix _
   have h2 : (A.submatrix (Subtype.val : (Sᶜ : Set V) → V) Subtype.val).IsHermitian := hA.submatrix _
   conv_lhs => rw [hdeq, hermitianPseudoInverse_blockDiagTwo S h1 h2]
-  exact blockDiagTwo_apply_mem_mem S _ _ u.2 v.2
+  exact blockDiagTwo_apply_mem_mem S _ _ u.property v.property
 
 /-- Off-block entries of `A.hermitianPseudoInverse` vanish whenever `A` is Hermitian and
 block-diagonal across `(S, Sᶜ)`. -/
@@ -295,25 +306,25 @@ theorem hermitianPseudoInverse_eq_zero_of_block [Fintype V] [DecidableEq V]
 theorem hermitianRangeProj_apply_of_block [Fintype V] [DecidableEq V]
     {A : Matrix V V ℝ} (hA : A.IsHermitian) {S : Set V} [instS : Fintype S]
     (hblock : ∀ u ∈ S, ∀ v, v ∉ S → A u v = 0) (u v : S) :
-    A.hermitianRangeProj u.1 v.1 =
+    A.hermitianRangeProj u.val v.val =
       (A.submatrix (Subtype.val : S → V) Subtype.val).hermitianRangeProj u v := by
   classical
   obtain rfl := Subsingleton.elim instS (Subtype.fintype (· ∈ S))
   have hdeq := eq_blockDiagTwo_of_isHermitian hA S hblock
   conv_lhs => rw [hdeq, hermitianRangeProj_blockDiagTwo S (hA.submatrix _) (hA.submatrix _)]
-  exact blockDiagTwo_apply_mem_mem S _ _ u.2 v.2
+  exact blockDiagTwo_apply_mem_mem S _ _ u.property v.property
 
 /-- Entrywise restriction of `CFC.sqrt A` to an isolated block `S` for PSD `A`. -/
 theorem cfc_sqrt_apply_of_block [Fintype V]
     {A : Matrix V V ℝ} (hA : A.PosSemidef) {S : Set V} [instS : Fintype S]
     (hblock : ∀ u ∈ S, ∀ v, v ∉ S → A u v = 0) (u v : S) :
-    CFC.sqrt A u.1 v.1 =
+    CFC.sqrt A u.val v.val =
       CFC.sqrt (A.submatrix (Subtype.val : S → V) Subtype.val) u v := by
   classical
   obtain rfl := Subsingleton.elim instS (Subtype.fintype (· ∈ S))
   have hdeq := eq_blockDiagTwo_of_isHermitian hA.isHermitian S hblock
   conv_lhs => rw [hdeq, cfc_sqrt_blockDiagTwo S (hA.submatrix _) (hA.submatrix _)]
-  exact blockDiagTwo_apply_mem_mem S _ _ u.2 v.2
+  exact blockDiagTwo_apply_mem_mem S _ _ u.property v.property
 
 /-- Off-block entries of `CFC.sqrt A` vanish for PSD block-diagonal `A`. -/
 theorem cfc_sqrt_eq_zero_of_block [Fintype V]
@@ -337,21 +348,21 @@ variable {V : Type*}
 
 /-- Induced resistor subnetwork on a subset `S ⊆ V`. -/
 def induce (N : ResistorNetwork V) (S : Set V) : ResistorNetwork S where
-  conductance u v := N.conductance u.1 v.1
-  conductance_nonneg u v := N.conductance_nonneg u.1 v.1
-  conductance_symm u v := N.conductance_symm u.1 v.1
-  conductance_self u := N.conductance_self u.1
+  conductance u v := N.conductance u.val v.val
+  conductance_nonneg u v := N.conductance_nonneg u.val v.val
+  conductance_symm u v := N.conductance_symm u.val v.val
+  conductance_self u := N.conductance_self u.val
 
 theorem induce_def (N : ResistorNetwork V) (S : Set V) :
     N.induce S =
-      { conductance := fun u v ↦ N.conductance u.1 v.1
-        conductance_nonneg := fun u v ↦ N.conductance_nonneg u.1 v.1
-        conductance_symm := fun u v ↦ N.conductance_symm u.1 v.1
-        conductance_self := fun u ↦ N.conductance_self u.1 } := rfl
+      { conductance := fun u v ↦ N.conductance u.val v.val
+        conductance_nonneg := fun u v ↦ N.conductance_nonneg u.val v.val
+        conductance_symm := fun u v ↦ N.conductance_symm u.val v.val
+        conductance_self := fun u ↦ N.conductance_self u.val } := rfl
 
 @[simp, grind =]
 theorem induce_conductance (N : ResistorNetwork V) (S : Set V) (u v : S) :
-    (N.induce S).conductance u v = N.conductance u.1 v.1 := rfl
+    (N.induce S).conductance u v = N.conductance u.val v.val := rfl
 
 /-- Support graph of an induced subnetwork equals the induced subgraph of `N.supportGraph`. -/
 theorem induce_supportGraph (N : ResistorNetwork V) (S : Set V) :
@@ -407,7 +418,7 @@ theorem IsIsolated.reachable_mem {N : ResistorNetwork V} {S : Set V} (hS : N.IsI
 /-- On an isolated subset `S`, reachability in `N.induce S` coincides with reachability in `N`. -/
 theorem IsIsolated.induce_reachable_iff {N : ResistorNetwork V} {S : Set V} (hS : N.IsIsolated S)
     (u v : S) :
-    (N.induce S).supportGraph.Reachable u v ↔ N.supportGraph.Reachable u.1 v.1 := by
+    (N.induce S).supportGraph.Reachable u v ↔ N.supportGraph.Reachable u.val v.val := by
   refine ⟨fun ⟨w⟩ ↦ ?_, fun ⟨w⟩ ↦ ?_⟩
   · change (N.supportGraph.induce S).Walk u v at w
     exact ⟨w.map (SimpleGraph.Embedding.induce S).toHom⟩
@@ -420,7 +431,7 @@ theorem IsIsolated.induce_reachable_iff {N : ResistorNetwork V} {S : Set V} (hS 
         have hy : y ∈ S := hS.reachable_mem ha (SimpleGraph.Adj.reachable hadj)
         exact (SimpleGraph.Adj.reachable (show (N.induce S).supportGraph.Adj ⟨x, ha⟩ ⟨y, hy⟩ from
           hadj)).trans (ih hy hb)
-    exact hlift u.2 v.2 w
+    exact hlift u.property v.property w
 
 /-- The connected component `{v | N.supportGraph.Reachable v₀ v}` of `v₀` is isolated. -/
 theorem isIsolated_reachableSet (N : ResistorNetwork V) (v₀ : V) :
@@ -434,7 +445,7 @@ theorem induce_connected_of_reachableSet (N : ResistorNetwork V) (v₀ : V) :
     (N.induce {v : V | N.supportGraph.Reachable v₀ v}).Connected := by
   have : Nonempty {v : V | N.supportGraph.Reachable v₀ v} := ⟨⟨v₀, SimpleGraph.Reachable.rfl⟩⟩
   exact SimpleGraph.Connected.mk fun u v ↦
-    ((N.isIsolated_reachableSet v₀).induce_reachable_iff u v).mpr (u.2.symm.trans v.2)
+    ((N.isIsolated_reachableSet v₀).induce_reachable_iff u v).mpr (u.property.symm.trans v.property)
 
 /-- Every canonical `SimpleGraph.ConnectedComponent` fiber of `N.supportGraph` is isolated. -/
 theorem isIsolated_connectedComponent (N : ResistorNetwork V)
@@ -458,7 +469,7 @@ theorem induce_connected_of_connectedComponent (N : ResistorNetwork V)
         Quot.mk N.supportGraph.Reachable v₀} := ⟨⟨v₀, rfl⟩⟩
     refine SimpleGraph.Connected.mk fun u v ↦
       ((N.isIsolated_connectedComponent _).induce_reachable_iff u v).mpr ?_
-    exact SimpleGraph.ConnectedComponent.exact (u.2.trans v.2.symm)
+    exact SimpleGraph.ConnectedComponent.exact (u.property.trans v.property.symm)
 
 section RestrictionInvariance
 
@@ -481,14 +492,14 @@ theorem laplacianMatrix_eq_zero_of_isIsolated_right {N : ResistorNetwork V} {S :
 entrywise. -/
 theorem laplacianMatrix_induce_apply {N : ResistorNetwork V} {S : Set V} [instS : Fintype S]
     (hS : N.IsIsolated S) (u v : S) :
-    (N.induce S).laplacianMatrix u v = N.laplacianMatrix u.1 v.1 := by
+    (N.induce S).laplacianMatrix u v = N.laplacianMatrix u.val v.val := by
   classical
   obtain rfl := Subsingleton.elim instS (Subtype.fintype (· ∈ S))
   simp only [laplacianMatrix_apply, induce_conductance, Subtype.ext_iff]
   split_ifs with h
   · rw [sum_eq_sum_subtype_add_compl S]
-    have h0 : ∑ k : (Sᶜ : Set V), N.conductance u.1 k.1 = 0 :=
-      Finset.sum_eq_zero fun k _ ↦ hS u.1 u.2 k.1 k.2
+    have h0 : ∑ k : (Sᶜ : Set V), N.conductance u.val k.val = 0 :=
+      Finset.sum_eq_zero fun k _ ↦ hS u.val u.property k.val k.property
     rw [h0, add_zero]
   · rfl
 
@@ -502,7 +513,7 @@ theorem laplacianMatrix_induce_eq_submatrix {N : ResistorNetwork V} {S : Set V} 
 /-- On an isolated subset `S`, the Moore–Penrose pseudoinverse `L_N⁺` restricts to `(L_{N|S})⁺`. -/
 theorem hermitianPseudoInverse_induce_apply {N : ResistorNetwork V} {S : Set V} [Fintype S]
     (hS : N.IsIsolated S) (u v : S) :
-    N.laplacianMatrix.hermitianPseudoInverse u.1 v.1 =
+    N.laplacianMatrix.hermitianPseudoInverse u.val v.val =
       (N.induce S).laplacianMatrix.hermitianPseudoInverse u v := by
   rw [laplacianMatrix_induce_eq_submatrix hS]
   exact hermitianPseudoInverse_apply_of_block N.isHermitian_laplacianMatrix
@@ -519,7 +530,7 @@ theorem hermitianPseudoInverse_eq_zero_of_isIsolated {N : ResistorNetwork V} {S 
 `(L_{N|S}) * (L_{N|S})⁺`. -/
 theorem hermitianRangeProj_induce_apply {N : ResistorNetwork V} {S : Set V} [Fintype S]
     (hS : N.IsIsolated S) (u v : S) :
-    N.laplacianMatrix.hermitianRangeProj u.1 v.1 =
+    N.laplacianMatrix.hermitianRangeProj u.val v.val =
       (N.induce S).laplacianMatrix.hermitianRangeProj u v := by
   rw [laplacianMatrix_induce_eq_submatrix hS]
   exact hermitianRangeProj_apply_of_block N.isHermitian_laplacianMatrix
@@ -528,7 +539,7 @@ theorem hermitianRangeProj_induce_apply {N : ResistorNetwork V} {S : Set V} [Fin
 /-- On an isolated subset `S`, `CFC.sqrt L_N⁺` restricts to `CFC.sqrt (L_{N|S})⁺`. -/
 theorem cfc_sqrt_hermitianPseudoInverse_induce_apply {N : ResistorNetwork V} {S : Set V}
     [Fintype S] (hS : N.IsIsolated S) (u v : S) :
-    CFC.sqrt N.laplacianMatrix.hermitianPseudoInverse u.1 v.1 =
+    CFC.sqrt N.laplacianMatrix.hermitianPseudoInverse u.val v.val =
       CFC.sqrt (N.induce S).laplacianMatrix.hermitianPseudoInverse u v := by
   have hsub : N.laplacianMatrix.hermitianPseudoInverse.submatrix (Subtype.val : S → V) Subtype.val =
       (N.induce S).laplacianMatrix.hermitianPseudoInverse := by
@@ -542,7 +553,7 @@ theorem cfc_sqrt_hermitianPseudoInverse_induce_apply {N : ResistorNetwork V} {S 
 and `u, v : S`, `N.mpEffectiveResistance u.1 v.1 = (N.induce S).mpEffectiveResistance u v`. -/
 theorem mpEffectiveResistance_induce {N : ResistorNetwork V} {S : Set V} [Fintype S]
     (hS : N.IsIsolated S) (u v : S) :
-    N.mpEffectiveResistance u.1 v.1 = (N.induce S).mpEffectiveResistance u v := by
+    N.mpEffectiveResistance u.val v.val = (N.induce S).mpEffectiveResistance u v := by
   rw [mpEffectiveResistance_eq_entry, mpEffectiveResistance_eq_entry,
     hermitianPseudoInverse_induce_apply hS u u, hermitianPseudoInverse_induce_apply hS v v,
     hermitianPseudoInverse_induce_apply hS u v]
@@ -561,8 +572,8 @@ omit [DecidableEq V] in
 /-- On an isolated subset `S`, Thomson's `effectiveResistance` agrees with `(N.induce S)` on
 reachable pairs. -/
 theorem effectiveResistance_induce {N : ResistorNetwork V} {S : Set V} [Fintype S]
-    (hS : N.IsIsolated S) {u v : S} (hreach : N.supportGraph.Reachable u.1 v.1) :
-    N.effectiveResistance u.1 v.1 = (N.induce S).effectiveResistance u v := by
+    (hS : N.IsIsolated S) {u v : S} (hreach : N.supportGraph.Reachable u.val v.val) :
+    N.effectiveResistance u.val v.val = (N.induce S).effectiveResistance u v := by
   classical
   rw [← mpEffectiveResistance_eq_effectiveResistance hreach,
     ← mpEffectiveResistance_eq_effectiveResistance ((hS.induce_reachable_iff u v).mpr hreach)]
@@ -611,7 +622,7 @@ theorem glue_conductance_of_eq [DecidableEq κ] (f : V → κ)
 theorem glue_conductance_same [DecidableEq κ] (f : V → κ)
     (Ns : ∀ k : κ, ResistorNetwork {v : V // f v = k}) {k : κ}
     (u v : {x : V // f x = k}) :
-    (glue f Ns).conductance u.1 v.1 = (Ns k).conductance u v := by
+    (glue f Ns).conductance u.val v.val = (Ns k).conductance u v := by
   rcases u with ⟨u, rfl⟩
   rcases v with ⟨v, hv⟩
   exact glue_conductance_of_eq f Ns hv.symm
@@ -637,7 +648,7 @@ theorem induce_glue_fiber [DecidableEq κ] (f : V → κ)
 theorem mpEffectiveResistance_glue [Fintype V] [DecidableEq V] [DecidableEq κ] (f : V → κ)
     (Ns : ∀ k : κ, ResistorNetwork {v : V // f v = k}) (k : κ)
     [Fintype {v : V // f v = k}] (u v : {x : V // f x = k}) :
-    (glue f Ns).mpEffectiveResistance u.1 v.1 = (Ns k).mpEffectiveResistance u v := by
+    (glue f Ns).mpEffectiveResistance u.val v.val = (Ns k).mpEffectiveResistance u v := by
   have h := mpEffectiveResistance_induce (isIsolated_glue_fiber f Ns k) u v
   rw [induce_glue_fiber] at h
   exact h
@@ -654,22 +665,22 @@ theorem glue_induce_eq_self [DecidableEq κ] (f : V → κ) (N : ResistorNetwork
 private lemma sum_prod_eq_sum_fibers [Fintype V] [Fintype κ] [DecidableEq κ] (f : V → κ)
     (g : V → V → ℝ) (hzero : ∀ u v : V, f u ≠ f v → g u v = 0) :
     ∑ i : V, ∑ j : V, g i j =
-      ∑ k : κ, ∑ i : {v : V | f v = k}, ∑ j : {v : V | f v = k}, g i.1 j.1 := by
+      ∑ k : κ, ∑ i : {v : V | f v = k}, ∑ j : {v : V | f v = k}, g i.val j.val := by
   classical
   have houter := (Fintype.sum_fiberwise f (fun i ↦ ∑ j : V, g i j)).symm
   rw [houter]
   refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun i _ ↦ ?_
-  have hinner := (Fintype.sum_fiberwise f (fun j ↦ g i.1 j)).symm
+  have hinner := (Fintype.sum_fiberwise f (fun j ↦ g i.val j)).symm
   rw [hinner]
   refine Finset.sum_eq_single k (fun m _ hmk ↦ ?_) (fun hk ↦ absurd (Finset.mem_univ k) hk)
-  exact Finset.sum_eq_zero fun j _ ↦ hzero i.1 j.1 fun heq ↦
-    hmk ((j.2.symm.trans heq.symm).trans i.2)
+  exact Finset.sum_eq_zero fun j _ ↦ hzero i.val j.val fun heq ↦
+    hmk ((j.property.symm.trans heq.symm).trans i.property)
 
 /-- Additive splitting of Dirichlet energy over any isolated partition `f : V → κ`. -/
 theorem dirichletEnergy_eq_sum_fibers [Fintype V] [Fintype κ] [DecidableEq κ] (f : V → κ)
     (N : ResistorNetwork V) (hiso : ∀ k : κ, N.IsIsolated {v : V | f v = k}) (φ : V → ℝ) :
     N.dirichletEnergy φ =
-      ∑ k : κ, (N.induce {v : V | f v = k}).dirichletEnergy (fun u ↦ φ u.1) := by
+      ∑ k : κ, (N.induce {v : V | f v = k}).dirichletEnergy (fun u ↦ φ u.val) := by
   classical
   simp_rw [dirichletEnergy_eq_half_sum_sq, induce_conductance, ← Finset.mul_sum]
   congr 1
@@ -708,7 +719,7 @@ theorem mpEffectiveResistance_connectedComponent [Fintype V] [DecidableEq V]
     (N : ResistorNetwork V) (c : N.supportGraph.ConnectedComponent)
     [Fintype {v : V | N.supportGraph.connectedComponentMk v = c}]
     (u v : {x : V | N.supportGraph.connectedComponentMk x = c}) :
-    N.mpEffectiveResistance u.1 v.1 =
+    N.mpEffectiveResistance u.val v.val =
       (N.induce {x : V | N.supportGraph.connectedComponentMk x = c}).mpEffectiveResistance u v :=
   mpEffectiveResistance_induce (N.isIsolated_connectedComponent c) u v
 
@@ -718,7 +729,7 @@ theorem dirichletEnergy_eq_sum_components [Fintype V] (N : ResistorNetwork V) (�
     N.dirichletEnergy φ =
       ∑ c : N.supportGraph.ConnectedComponent,
         (N.induce {v : V | N.supportGraph.connectedComponentMk v = c}).dirichletEnergy
-          (fun u ↦ φ u.1) :=
+          (fun u ↦ φ u.val) :=
   dirichletEnergy_eq_sum_fibers N.supportGraph.connectedComponentMk N
     N.isIsolated_connectedComponent φ
 

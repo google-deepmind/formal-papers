@@ -5,6 +5,7 @@ public import PaperLib.NumberTheory.ModularForms.JacobiTheta.LogDeriv
 
 import Mathlib.Analysis.Calculus.LogDeriv
 import Mathlib.Analysis.Complex.LocallyUniformLimit
+import Mathlib.Analysis.Complex.UpperHalfPlane.Exp
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ComplexDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
 
@@ -48,6 +49,11 @@ for `UpperHalfPlane.thetaOne` and `UpperHalfPlane.thetaFour`, bridging to `jacob
 - `UpperHalfPlane.logDeriv_thetaFour_imag_eq_tsum`,
   `UpperHalfPlane.logDeriv_thetaFour_imag_eq_sin_mul_pos`
 - `UpperHalfPlane.thetaOne_witness_pos_re`, `UpperHalfPlane.logDeriv_thetaFour_imag_witness`
+
+## References
+
+* Nataliya A. Balabanova, *A Hamiltonian approach for point vortices on non-orientable surfaces
+  II: the Klein bottle*, arXiv:2202.06175 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -121,7 +127,7 @@ private lemma qProdFactor_ne_zero_of_thetaOne_ne_zero {τ : ℍ} {z : ℂ} (hz :
       cexp (2 * (π : ℂ) * Complex.I * ((n : ℂ) + 1) * (τ : ℂ) - 2 * Complex.I * z) = 1 := by
     have hpow : cexp (2 * (π : ℂ) * Complex.I * (τ : ℂ)) ^ (n + 1) =
         cexp (2 * (π : ℂ) * Complex.I * ((n : ℂ) + 1) * (τ : ℂ)) := by
-      rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring
+      rw [← Complex.exp_natCast_mul]; congr 1; push_cast; ring
     unfold qProdFactor at h0
     rw [hpow, ← Complex.exp_add, ← Complex.exp_add] at h0
     rcases mul_eq_zero.mp h0 with h1 | h1
@@ -178,10 +184,10 @@ private lemma logDeriv_qProdFactor_eq (τ : ℍ) (z : ℂ) (n : ℕ) :
     convert hd3 using 1
     ring
   have hq1 : q ^ (n + 1) = cexp (2 * (π : ℂ) * Complex.I * ((n : ℂ) + 1) * (τ : ℂ)) := by
-    rw [show q = cexp (2 * (π : ℂ) * Complex.I * (τ : ℂ)) from rfl, ← Complex.exp_nat_mul]
+    rw [show q = cexp (2 * (π : ℂ) * Complex.I * (τ : ℂ)) from rfl, ← Complex.exp_natCast_mul]
     congr 1; push_cast; ring
   have hq2 : q ^ (2 * (n + 1)) = cexp (4 * (π : ℂ) * Complex.I * ((n : ℂ) + 1) * (τ : ℂ)) := by
-    rw [show q = cexp (2 * (π : ℂ) * Complex.I * (τ : ℂ)) from rfl, ← Complex.exp_nat_mul]
+    rw [show q = cexp (2 * (π : ℂ) * Complex.I * (τ : ℂ)) from rfl, ← Complex.exp_natCast_mul]
     congr 1; push_cast; ring
   rw [logDeriv_apply, hd.deriv, show qProdFactor q n z =
       1 - 2 * q ^ (n + 1) * Complex.cos (2 * z) + q ^ (2 * (n + 1)) from by rw [hcos_eq],
@@ -208,10 +214,10 @@ private lemma summable_logDeriv_thetaOne_term (τ : ℍ) (z : ℂ) :
   rw [Nat.cofinite_eq_atTop]
   filter_upwards [eventually_ge_atTop N] with n hn
   have hq1 : cexp (2 * (π : ℂ) * Complex.I * ((n : ℂ) + 1) * (τ : ℂ)) = q ^ (n + 1) := by
-    rw [show q = cexp (2 * (π : ℂ) * Complex.I * (τ : ℂ)) from rfl, ← Complex.exp_nat_mul]
+    rw [show q = cexp (2 * (π : ℂ) * Complex.I * (τ : ℂ)) from rfl, ← Complex.exp_natCast_mul]
     congr 1; push_cast; ring
   have hq2 : cexp (4 * (π : ℂ) * Complex.I * ((n : ℂ) + 1) * (τ : ℂ)) = q ^ (2 * (n + 1)) := by
-    rw [show q = cexp (2 * (π : ℂ) * Complex.I * (τ : ℂ)) from rfl, ← Complex.exp_nat_mul]
+    rw [show q = cexp (2 * (π : ℂ) * Complex.I * (τ : ℂ)) from rfl, ← Complex.exp_natCast_mul]
     congr 1; push_cast; ring
   rw [hq1, hq2]
   have hsmall : ‖q ^ (2 * (n + 1)) - 2 * q ^ (n + 1) * Complex.cos (2 * z)‖ ≤ 1 / 2 := by
@@ -544,14 +550,14 @@ theorem re_logDeriv_thetaOne_pos {t : ℝ} (ht : 0 < t) {u v : ℝ} (hu0 : 0 < u
     have hq2 : cexp (4 * (π : ℂ) * Complex.I * ((n : ℂ) + 1) * (τ : ℂ)) = (Q : ℂ) ^ 2 := by
       rw [show 4 * (π : ℂ) * Complex.I * ((n : ℂ) + 1) * (τ : ℂ) =
           ((2 : ℕ) : ℂ) * (2 * (π : ℂ) * Complex.I * ((n : ℂ) + 1) * (τ : ℂ)) by push_cast; ring,
-        Complex.exp_nat_mul, hq1]
+        Complex.exp_natCast_mul, hq1]
     set a : ℂ := (Q : ℂ) * cexp (2 * Complex.I * z)
     set b : ℂ := (Q : ℂ) * cexp (-2 * Complex.I * z)
     have hqfac : qProdFactor (cexp (2 * (π : ℂ) * Complex.I * (τ : ℂ))) n z =
         (1 - a) * (1 - b) := by
       unfold qProdFactor
       have hp : cexp (2 * (π : ℂ) * Complex.I * (τ : ℂ)) ^ (n + 1) = (Q : ℂ) := by
-        rw [← Complex.exp_nat_mul]
+        rw [← Complex.exp_natCast_mul]
         calc cexp (((n + 1 : ℕ) : ℂ) * (2 * (π : ℂ) * Complex.I * (τ : ℂ)))
             = cexp (2 * (π : ℂ) * Complex.I * ((n : ℂ) + 1) * (τ : ℂ)) := by
                 congr 1; push_cast; ring
@@ -823,12 +829,12 @@ theorem logDeriv_thetaFour_imag_eq_tsum {t : ℝ} (ht : 0 < t) (y : ℝ) :
     intro n
     have hq1 :
         cexp (2 * (π : ℂ) * Complex.I * ((n : ℂ) + 1) * (τ : ℂ)) = (r : ℂ) ^ (2 * n + 2) := by
-      rw [hrC_exp, ← Complex.exp_nat_mul]
+      rw [hrC_exp, ← Complex.exp_natCast_mul]
       congr 1
       rw [coe_imagAxis]; push_cast; ring_nf; rw [Complex.I_sq]; ring
     have hq2 : cexp (4 * (π : ℂ) * Complex.I * ((n : ℂ) + 1) * (τ : ℂ)) =
         ((r : ℂ) ^ (2 * n + 2)) ^ 2 := by
-      rw [← hq1, ← Complex.exp_nat_mul]; congr 1; push_cast; ring
+      rw [← hq1, ← Complex.exp_natCast_mul]; congr 1; push_cast; ring
     have hw_neg : cexp (-2 * Complex.I * w₀) = (r : ℂ) * u' := by
       rw [show (-2 * Complex.I * w₀) = -(2 * Complex.I * w₀) by ring, Complex.exp_neg]
       have hmul_eq : cexp (2 * Complex.I * w₀) * ((r : ℂ) * u') = 1 := by
@@ -880,11 +886,11 @@ theorem logDeriv_thetaFour_imag_eq_tsum {t : ℝ} (ht : 0 < t) (y : ℝ) :
     intro n
     have hrn : (r : ℂ) ^ (2 * n + 1) =
         (Real.exp (-((2 * (n : ℝ) + 1) * Real.pi * t)) : ℂ) := by
-      rw [← Complex.ofReal_pow, show r = Real.exp (-Real.pi * t) from rfl, ← Real.exp_nat_mul]
+      rw [← Complex.ofReal_pow, show r = Real.exp (-Real.pi * t) from rfl, ← Real.exp_natCast_mul]
       congr 2; push_cast; ring
     have hr2n : (Real.exp (-((2 * (n : ℝ) + 1) * Real.pi * t)) : ℂ) ^ 2 =
         (Real.exp (-2 * ((2 * (n : ℝ) + 1) * Real.pi * t)) : ℂ) := by
-      rw [← Complex.ofReal_pow, ← Real.exp_nat_mul]
+      rw [← Complex.ofReal_pow, ← Real.exp_natCast_mul]
       congr 2; push_cast; ring
     have hu_cos : u + u' = 2 * (Real.cos (2 * y) : ℂ) := by
       rw [Complex.ofReal_cos (2 * y), show ((2 * y : ℝ) : ℂ) = 2 * (y : ℂ) by push_cast; rfl,
@@ -947,7 +953,7 @@ theorem logDeriv_thetaFour_imag_eq_sin_mul_pos {t : ℝ} (ht : 0 < t) (y : ℝ) 
       have hpos : 0 < (2 * (n : ℝ) + 1) * Real.pi * t := mul_pos (mul_pos hn1 Real.pi_pos) ht
       linarith)
     have hrn2 : Real.exp (-2 * ((2 * (n : ℝ) + 1) * Real.pi * t)) = rn ^ 2 := by
-      rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+      rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
     rw [hrn2]
     have hcos : Real.cos (2 * y) ≤ 1 := Real.cos_le_one (2 * y)
     have hrn0 : 0 < rn := Real.exp_pos _
@@ -962,13 +968,13 @@ theorem logDeriv_thetaFour_imag_eq_sin_mul_pos {t : ℝ} (ht : 0 < t) (y : ℝ) 
     set rn : ℝ := Real.exp (-((2 * (n : ℝ) + 1) * Real.pi * t))
     have hrn_eq : rn = r * (r ^ 2) ^ n := by
       have hr2_exp : r ^ 2 = Real.exp (2 * (-Real.pi * t)) := by
-        rw [show r = Real.exp (-Real.pi * t) from rfl, ← Real.exp_nat_mul]
+        rw [show r = Real.exp (-Real.pi * t) from rfl, ← Real.exp_natCast_mul]
         norm_num
-      rw [hr2_exp, ← Real.exp_nat_mul, ← Real.exp_add]
+      rw [hr2_exp, ← Real.exp_natCast_mul, ← Real.exp_add]
       dsimp only [rn]
       congr 1; ring
     have hrn2 : Real.exp (-2 * ((2 * (n : ℝ) + 1) * Real.pi * t)) = rn ^ 2 := by
-      rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+      rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
     have hden_lb : (1 - r) ^ 2 ≤ 1 - 2 * rn * Real.cos (2 * y) + rn ^ 2 := by
       have hrn_le : rn ≤ r := by
         rw [hrn_eq]

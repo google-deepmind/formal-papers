@@ -35,6 +35,11 @@ explicit power formulas for unipotent elements.
   `Matrix.GeneralLinearGroup.orderOf_mem_of_int`: exact trace-determinant characterization of
   elements of orders $1, 2, 3, 4, 6$ and proof that no other finite orders occur in
   $\mathrm{GL}_2(\mathbb{Z})$.
+
+## References
+
+* T. Nasybullov, I. Novikov, *Classification of $\lambda$-homomorphic braces on $\mathbb{Z}^2$*,
+  arXiv:2408.06589 (2024) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

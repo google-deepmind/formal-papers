@@ -1140,7 +1140,7 @@ theorem exists_denominator_cleared_presentation {A B R : Type u} [CommRing A] [C
           (⟨s ^ k, ⟨k, rfl⟩⟩ : Submonoid.powers s) := by
     obtain ⟨⟨y, t⟩, hy⟩ :=
       IsLocalization.surj (Submonoid.powers s) (ψCR (Ideal.Quotient.mk _ (X β)))
-    obtain ⟨k, hk⟩ := t.2
+    obtain ⟨k, hk⟩ := t.property
     refine ⟨y, k, ?_⟩
     rw [IsLocalization.eq_mk'_iff_mul_eq]
     simpa [hk] using hy

@@ -49,6 +49,11 @@ subhypergraph extraction under bounded pair codegree, and linear Turán numbers
   `card_edges_fanoLinearHypergraph`, `not_isLinear_complete_three_fin_four`,
   `not_embeds_complete_three_fin_four_of_isLinear`,
   `linearExtremalNumber_complete_three_fin_four_seven`
+
+## References
+
+* Jozsef Solymosi, *Wickets in 3-uniform Hypergraphs*, arXiv:2305.01193 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

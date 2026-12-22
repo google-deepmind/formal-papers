@@ -42,6 +42,11 @@ combinatorial genus zero for all finite simple graphs:
   `SimpleGraph.graphGenus_completeBipartiteGraph_fin3_pos`,
   `SimpleGraph.graphGenus_rectGridGraph_three_three`: benchmark positive-genus and genus-zero
   witnesses on $K_5$, $K_{3,3}$, and `rectGridGraph 3 3`.
+
+## References
+
+* Wouter Cames van Batenburg, *Domination-packing ratio for planar and unit disk graphs*,
+  arXiv:2607.13424 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -60,25 +65,25 @@ private def rectGridDartEquiv (m n : ℕ) :
         ((Fin (m - 1) × Fin n) ⊕ (Fin m × Fin (n - 1))) where
   toFun d :=
     if h0 : IsDownStep d.fst d.snd then
-      Sum.inl (Sum.inl (⟨d.fst.1.1, by simp only [isDownStep_iff] at h0; omega⟩, d.fst.2))
+      Sum.inl (Sum.inl (⟨d.fst.1.val, by simp only [isDownStep_iff] at h0; omega⟩, d.fst.2))
     else if h1 : IsRightStep d.fst d.snd then
-      Sum.inl (Sum.inr (d.fst.1, ⟨d.fst.2.1, by simp only [isRightStep_iff] at h1; omega⟩))
+      Sum.inl (Sum.inr (d.fst.1, ⟨d.fst.2.val, by simp only [isRightStep_iff] at h1; omega⟩))
     else if h2 : IsUpStep d.fst d.snd then
-      Sum.inr (Sum.inl (⟨d.snd.1.1, by simp only [isUpStep_iff] at h2; omega⟩, d.fst.2))
+      Sum.inr (Sum.inl (⟨d.snd.1.val, by simp only [isUpStep_iff] at h2; omega⟩, d.fst.2))
     else
-      Sum.inr (Sum.inr (d.fst.1, ⟨d.snd.2.1, by
+      Sum.inr (Sum.inr (d.fst.1, ⟨d.snd.2.val, by
         have h := rectGridGraph_adj_iff_step.mp d.adj
         simp only [isUpStep_iff, isDownStep_iff, isLeftStep_iff, isRightStep_iff] at h h0 h1 h2
         omega⟩))
   invFun
     | Sum.inl (Sum.inl (i, j)) =>
-      ⟨((⟨i.1, by omega⟩, j), (⟨i.1 + 1, by omega⟩, j)), IsDownStep.adj ⟨rfl, rfl⟩⟩
+      ⟨((⟨i.val, by omega⟩, j), (⟨i.val + 1, by omega⟩, j)), IsDownStep.adj ⟨rfl, rfl⟩⟩
     | Sum.inl (Sum.inr (i, j)) =>
-      ⟨((i, ⟨j.1, by omega⟩), (i, ⟨j.1 + 1, by omega⟩)), IsRightStep.adj ⟨rfl, rfl⟩⟩
+      ⟨((i, ⟨j.val, by omega⟩), (i, ⟨j.val + 1, by omega⟩)), IsRightStep.adj ⟨rfl, rfl⟩⟩
     | Sum.inr (Sum.inl (i, j)) =>
-      ⟨((⟨i.1 + 1, by omega⟩, j), (⟨i.1, by omega⟩, j)), IsUpStep.adj ⟨rfl, rfl⟩⟩
+      ⟨((⟨i.val + 1, by omega⟩, j), (⟨i.val, by omega⟩, j)), IsUpStep.adj ⟨rfl, rfl⟩⟩
     | Sum.inr (Sum.inr (i, j)) =>
-      ⟨((i, ⟨j.1 + 1, by omega⟩), (i, ⟨j.1, by omega⟩)), IsLeftStep.adj ⟨rfl, rfl⟩⟩
+      ⟨((i, ⟨j.val + 1, by omega⟩), (i, ⟨j.val, by omega⟩)), IsLeftStep.adj ⟨rfl, rfl⟩⟩
   left_inv d := by
     dsimp only
     rcases rectGridGraph_adj_iff_step.mp d.adj with hu | hd | hl | hr
@@ -100,24 +105,24 @@ private def rectGridDartEquiv (m n : ℕ) :
   right_inv
     | Sum.inl (Sum.inl (i, j)) => by
       dsimp only
-      have hd : IsDownStep ((⟨i.1, by omega⟩ : Fin m), j) ((⟨i.1 + 1, by omega⟩ : Fin m), j) :=
+      have hd : IsDownStep ((⟨i.val, by omega⟩ : Fin m), j) ((⟨i.val + 1, by omega⟩ : Fin m), j) :=
         ⟨rfl, rfl⟩
       split_ifs; rfl
     | Sum.inl (Sum.inr (i, j)) => by
       dsimp only
-      have hr : IsRightStep (i, (⟨j.1, by omega⟩ : Fin n)) (i, (⟨j.1 + 1, by omega⟩ : Fin n)) :=
+      have hr : IsRightStep (i, (⟨j.val, by omega⟩ : Fin n)) (i, (⟨j.val + 1, by omega⟩ : Fin n)) :=
         ⟨rfl, rfl⟩
       have h0 := hr.not_isDownStep
       split_ifs; rfl
     | Sum.inr (Sum.inl (i, j)) => by
       dsimp only
-      have hu : IsUpStep ((⟨i.1 + 1, by omega⟩ : Fin m), j) ((⟨i.1, by omega⟩ : Fin m), j) :=
+      have hu : IsUpStep ((⟨i.val + 1, by omega⟩ : Fin m), j) ((⟨i.val, by omega⟩ : Fin m), j) :=
         ⟨rfl, rfl⟩
       have h0 := hu.not_isDownStep; have h1 := hu.not_isRightStep
       split_ifs; rfl
     | Sum.inr (Sum.inr (i, j)) => by
       dsimp only
-      have hl : IsLeftStep (i, (⟨j.1 + 1, by omega⟩ : Fin n)) (i, (⟨j.1, by omega⟩ : Fin n)) :=
+      have hl : IsLeftStep (i, (⟨j.val + 1, by omega⟩ : Fin n)) (i, (⟨j.val, by omega⟩ : Fin n)) :=
         ⟨rfl, rfl⟩
       have h0 := hl.not_isDownStep; have h1 := hl.not_isRightStep; have h2 := hl.not_isUpStep
       split_ifs; rfl
@@ -207,7 +212,7 @@ private lemma prevDir_face_2 : ∀ b1 b2 : Bool, prevDir (true, b1, b2, true) 0 
 private lemma prevDir_face_3 : ∀ b2 b3 : Bool, prevDir (true, true, b2, b3) 1 = 0 := by decide
 
 private def gridAvail {m n : ℕ} (u : Fin m × Fin n) : DirMask :=
-  (decide (u.1.1 + 1 < m), decide (u.2.1 + 1 < n), decide (0 < u.1.1), decide (0 < u.2.1))
+  (decide (u.1.val + 1 < m), decide (u.2.val + 1 < n), decide (0 < u.1.val), decide (0 < u.2.val))
 
 private def gridDartDir {m n : ℕ} (d : (rectGridGraph m n).Dart) : Fin 4 :=
   if IsDownStep d.fst d.snd then 0
@@ -261,21 +266,21 @@ private lemma gridDartDir_symm {m n : ℕ} (d : (rectGridGraph m n).Dart) :
 private def mkGridDart {m n : ℕ} (u : Fin m × Fin n) (k : Fin 4)
     (hk : maskBit (gridAvail u) k = true) : (rectGridGraph m n).Dart :=
   match k with
-  | 0 => ⟨(u, (⟨u.1.1 + 1, by simpa [gridAvail, maskBit] using hk⟩, u.2)),
+  | 0 => ⟨(u, (⟨u.1.val + 1, by simpa [gridAvail, maskBit] using hk⟩, u.2)),
       IsDownStep.adj ⟨rfl, rfl⟩⟩
-  | 1 => ⟨(u, (u.1, ⟨u.2.1 + 1, by simpa [gridAvail, maskBit] using hk⟩)),
+  | 1 => ⟨(u, (u.1, ⟨u.2.val + 1, by simpa [gridAvail, maskBit] using hk⟩)),
       IsRightStep.adj ⟨rfl, rfl⟩⟩
-  | 2 => ⟨(u, (⟨u.1.1 - 1, by
-        have h : 0 < u.1.1 := by simpa [gridAvail, maskBit] using hk
+  | 2 => ⟨(u, (⟨u.1.val - 1, by
+        have h : 0 < u.1.val := by simpa [gridAvail, maskBit] using hk
         omega⟩, u.2)),
       IsUpStep.adj ⟨by
-        have h : 0 < u.1.1 := by simpa [gridAvail, maskBit] using hk
+        have h : 0 < u.1.val := by simpa [gridAvail, maskBit] using hk
         simp only; omega, rfl⟩⟩
-  | 3 => ⟨(u, (u.1, ⟨u.2.1 - 1, by
-        have h : 0 < u.2.1 := by simpa [gridAvail, maskBit] using hk
+  | 3 => ⟨(u, (u.1, ⟨u.2.val - 1, by
+        have h : 0 < u.2.val := by simpa [gridAvail, maskBit] using hk
         omega⟩)),
       IsLeftStep.adj ⟨rfl, by
-        have h : 0 < u.2.1 := by simpa [gridAvail, maskBit] using hk
+        have h : 0 < u.2.val := by simpa [gridAvail, maskBit] using hk
         simp only; omega⟩⟩
 
 private lemma mkGridDart_fst {m n : ℕ} (u : Fin m × Fin n) (k : Fin 4)
@@ -287,14 +292,14 @@ private lemma gridDartDir_mkGridDart {m n : ℕ} (u : Fin m × Fin n) (k : Fin 4
   fin_cases k
   · exact gridDartDir_eq_zero ⟨rfl, rfl⟩
   · exact gridDartDir_eq_one ⟨rfl, rfl⟩
-  · have h : 0 < u.1.1 := by simpa [gridAvail, maskBit] using hk
+  · have h : 0 < u.1.val := by simpa [gridAvail, maskBit] using hk
     refine gridDartDir_eq_two ?_
     rw [isUpStep_iff]
-    exact ⟨by change (u.1.1 - 1) + 1 = u.1.1; omega, rfl⟩
-  · have h : 0 < u.2.1 := by simpa [gridAvail, maskBit] using hk
+    exact ⟨by change (u.1.val - 1) + 1 = u.1.val; omega, rfl⟩
+  · have h : 0 < u.2.val := by simpa [gridAvail, maskBit] using hk
     refine gridDartDir_eq_three ?_
     rw [isLeftStep_iff]
-    exact ⟨rfl, by change (u.2.1 - 1) + 1 = u.2.1; omega⟩
+    exact ⟨rfl, by change (u.2.val - 1) + 1 = u.2.val; omega⟩
 
 private lemma mkGridDart_congr {m n : ℕ} {u₁ u₂ : Fin m × Fin n} (hu : u₁ = u₂)
     {k₁ k₂ : Fin 4} (hk : k₁ = k₂)
@@ -395,19 +400,19 @@ private lemma isGraphRotation_gridRot (m n : ℕ) :
 
 private def sqDart0 {m n : ℕ} (i : Fin (m - 1)) (j : Fin (n - 1)) :
     (rectGridGraph m n).Dart :=
-  mkGridDart (⟨i.1, by omega⟩, ⟨j.1, by omega⟩) 0 (by simp [gridAvail, maskBit]; omega)
+  mkGridDart (⟨i.val, by omega⟩, ⟨j.val, by omega⟩) 0 (by simp [gridAvail, maskBit]; omega)
 
 private def sqDart1 {m n : ℕ} (i : Fin (m - 1)) (j : Fin (n - 1)) :
     (rectGridGraph m n).Dart :=
-  mkGridDart (⟨i.1 + 1, by omega⟩, ⟨j.1, by omega⟩) 1 (by simp [gridAvail, maskBit]; omega)
+  mkGridDart (⟨i.val + 1, by omega⟩, ⟨j.val, by omega⟩) 1 (by simp [gridAvail, maskBit]; omega)
 
 private def sqDart2 {m n : ℕ} (i : Fin (m - 1)) (j : Fin (n - 1)) :
     (rectGridGraph m n).Dart :=
-  mkGridDart (⟨i.1 + 1, by omega⟩, ⟨j.1 + 1, by omega⟩) 2 (by simp [gridAvail, maskBit])
+  mkGridDart (⟨i.val + 1, by omega⟩, ⟨j.val + 1, by omega⟩) 2 (by simp [gridAvail, maskBit])
 
 private def sqDart3 {m n : ℕ} (i : Fin (m - 1)) (j : Fin (n - 1)) :
     (rectGridGraph m n).Dart :=
-  mkGridDart (⟨i.1, by omega⟩, ⟨j.1 + 1, by omega⟩) 3 (by simp [gridAvail, maskBit])
+  mkGridDart (⟨i.val, by omega⟩, ⟨j.val + 1, by omega⟩) 3 (by simp [gridAvail, maskBit])
 
 private lemma gridDartDir_sqDart0 {m n : ℕ} (i : Fin (m - 1)) (j : Fin (n - 1)) :
     gridDartDir (sqDart0 i j) = 0 := gridDartDir_mkGridDart _ _ _
@@ -433,12 +438,12 @@ private lemma rotationFacePerm_sqDarts {m n : ℕ} (i : Fin (m - 1)) (j : Fin (n
     change mkGridDart (sqDart0 i j).symm.fst
       (prevDir (gridAvail (sqDart0 i j).symm.fst) (gridDartDir (sqDart0 i j).symm)) _ =
       sqDart1 i j
-    have hfst : (sqDart0 i j).symm.fst = (⟨i.1 + 1, by omega⟩, ⟨j.1, by omega⟩) := rfl
+    have hfst : (sqDart0 i j).symm.fst = (⟨i.val + 1, by omega⟩, ⟨j.val, by omega⟩) := rfl
     have hprev : prevDir (gridAvail (sqDart0 i j).symm.fst) (gridDartDir (sqDart0 i j).symm) =
         1 := by
       rw [gridDartDir_symm, gridDartDir_sqDart0, hfst]
-      have h1 : decide (j.1 + 1 < n) = true := by simp; omega
-      have h2 : decide (0 < i.1 + 1) = true := by simp
+      have h1 : decide (j.val + 1 < n) = true := by simp; omega
+      have h2 : decide (0 < i.val + 1) = true := by simp
       dsimp only [gridAvail]
       rw [h1, h2]
       exact prevDir_face_0 _ _
@@ -448,12 +453,12 @@ private lemma rotationFacePerm_sqDarts {m n : ℕ} (i : Fin (m - 1)) (j : Fin (n
     change mkGridDart (sqDart1 i j).symm.fst
       (prevDir (gridAvail (sqDart1 i j).symm.fst) (gridDartDir (sqDart1 i j).symm)) _ =
       sqDart2 i j
-    have hfst : (sqDart1 i j).symm.fst = (⟨i.1 + 1, by omega⟩, ⟨j.1 + 1, by omega⟩) := rfl
+    have hfst : (sqDart1 i j).symm.fst = (⟨i.val + 1, by omega⟩, ⟨j.val + 1, by omega⟩) := rfl
     have hprev : prevDir (gridAvail (sqDart1 i j).symm.fst) (gridDartDir (sqDart1 i j).symm) =
         2 := by
       rw [gridDartDir_symm, gridDartDir_sqDart1, hfst]
-      have h2 : decide (0 < i.1 + 1) = true := by simp
-      have h3 : decide (0 < j.1 + 1) = true := by simp
+      have h2 : decide (0 < i.val + 1) = true := by simp
+      have h3 : decide (0 < j.val + 1) = true := by simp
       dsimp only [gridAvail]
       rw [h2, h3]
       exact prevDir_face_1 _ _
@@ -463,13 +468,13 @@ private lemma rotationFacePerm_sqDarts {m n : ℕ} (i : Fin (m - 1)) (j : Fin (n
     change mkGridDart (sqDart2 i j).symm.fst
       (prevDir (gridAvail (sqDart2 i j).symm.fst) (gridDartDir (sqDart2 i j).symm)) _ =
       sqDart3 i j
-    have hfst : (sqDart2 i j).symm.fst = (⟨i.1, by omega⟩, ⟨j.1 + 1, by omega⟩) := by
+    have hfst : (sqDart2 i j).symm.fst = (⟨i.val, by omega⟩, ⟨j.val + 1, by omega⟩) := by
       simp [sqDart2, mkGridDart]
     have hprev : prevDir (gridAvail (sqDart2 i j).symm.fst) (gridDartDir (sqDart2 i j).symm) =
         3 := by
       rw [gridDartDir_symm, gridDartDir_sqDart2, hfst]
-      have h0' : decide (i.1 + 1 < m) = true := by simp; omega
-      have h3 : decide (0 < j.1 + 1) = true := by simp
+      have h0' : decide (i.val + 1 < m) = true := by simp; omega
+      have h3 : decide (0 < j.val + 1) = true := by simp
       dsimp only [gridAvail]
       rw [h0', h3]
       exact prevDir_face_2 _ _
@@ -479,13 +484,13 @@ private lemma rotationFacePerm_sqDarts {m n : ℕ} (i : Fin (m - 1)) (j : Fin (n
     change mkGridDart (sqDart3 i j).symm.fst
       (prevDir (gridAvail (sqDart3 i j).symm.fst) (gridDartDir (sqDart3 i j).symm)) _ =
       sqDart0 i j
-    have hfst : (sqDart3 i j).symm.fst = (⟨i.1, by omega⟩, ⟨j.1, by omega⟩) := by
+    have hfst : (sqDart3 i j).symm.fst = (⟨i.val, by omega⟩, ⟨j.val, by omega⟩) := by
       simp [sqDart3, mkGridDart]
     have hprev : prevDir (gridAvail (sqDart3 i j).symm.fst) (gridDartDir (sqDart3 i j).symm) =
         0 := by
       rw [gridDartDir_symm, gridDartDir_sqDart3, hfst]
-      have h0' : decide (i.1 + 1 < m) = true := by simp; omega
-      have h1' : decide (j.1 + 1 < n) = true := by simp; omega
+      have h0' : decide (i.val + 1 < m) = true := by simp; omega
+      have h1' : decide (j.val + 1 < n) = true := by simp; omega
       dsimp only [gridAvail]
       rw [h0', h1']
       exact prevDir_face_3 _ _
@@ -544,7 +549,7 @@ private lemma graphGenus_rectGridGraph_of_two_le {m n : ℕ} (hm : 2 ≤ m) (hn 
       · have hdir := congrArg gridDartDir h
         rw [gridDartDir_mkGridDart, gridDartDir_sqDart1] at hdir
         cases hdir
-      · have hfst := congrArg (fun d : G.Dart ↦ d.fst.2.1) h
+      · have hfst := congrArg (fun d : G.Dart ↦ d.fst.2.val) h
         simp only [outDart, sqDart2, mkGridDart_fst] at hfst
         omega
       · have hdir := congrArg gridDartDir h
@@ -557,7 +562,7 @@ private lemma graphGenus_rectGridGraph_of_two_le {m n : ℕ} (hm : 2 ≤ m) (hn 
       · have hdir := congrArg gridDartDir h
         rw [gridDartDir_mkGridDart, gridDartDir_sqDart1] at hdir
         cases hdir
-      · have hfst := congrArg (fun d : G.Dart ↦ d.fst.2.1) h
+      · have hfst := congrArg (fun d : G.Dart ↦ d.fst.2.val) h
         simp only [outDart, sqDart2, mkGridDart_fst] at hfst
         omega
       · have hdir := congrArg gridDartDir h

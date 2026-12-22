@@ -54,6 +54,11 @@ All results in this module are proved under standard Lean axioms.
   `Multiset.roots_stirlingPoly_pair_one_two`, `Multiset.isUnimodalFin_stirlingPoly_pair_one_two`,
   `Multiset.natDegree_stirlingPoly_zero_ne_card`: concrete witnesses on $\{1, 1, 2, 2\}$ and
   sharpness on $0$.
+
+## References
+
+* Sherry H. F. Yan, Xue Zhu, *Quasi-Stirling Polynomials on Multisets*, arXiv:2106.04347 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

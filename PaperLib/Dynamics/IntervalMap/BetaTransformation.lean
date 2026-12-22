@@ -28,6 +28,11 @@ refinements, Walters's covering theorem, and Parry's $BV([0, 1))$ invariant prob
   `exists_finite_markov_refinement_of_isBetaNumber`, `isTopologicallyExactOn_betaMap`.
 - `unnormParryDensity`, `parryNormConst`, `parryDensity`, `parryMeasure`,
   `measurePreserving_betaMap_parryMeasure`.
+
+## References
+
+* Émilie Charlier, Célia Cisternino, *Expansions in Cantor real bases*, arXiv:2102.07722 (2021)
+  (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -577,26 +582,28 @@ theorem exists_finite_markov_refinement_of_isBetaNumber {β : ℝ} (h : IsBetaNu
   let M := F.card - 1; let e : Fin (M + 1) ≃o F := F.orderIsoOfFin (by omega)
   let u : ℕ → ℝ := fun r ↦ if hr : r < M + 1 then e ⟨r, hr⟩ else 1
   let J : Fin M → Set ℝ := fun i ↦ Ico (e i.castSucc : ℝ) (e i.succ : ℝ)
-  have hu : ∀ r : Fin (M + 1), u r.1 = e r := fun r ↦ by simp only [u, r.2, dite_true]
+  have hu : ∀ r : Fin (M + 1), u r.val = e r := fun r ↦ by simp only [u, r.isLt, dite_true]
   have hbij : ∀ p q : Fin (M + 1), p ≤ q → Ico (e p : ℝ) (e q : ℝ) =
-      ⋃ j ∈ Finset.univ.filter (fun j : Fin M ↦ p.1 ≤ j.1 ∧ j.1 < q.1), J j := fun p q hpq ↦ by
-    have hrng := biUnion_range_Ico_eq_Ico_of_monotone (u := u) p.1 (q.1 - p.1) fun r hr ↦ by
-      simp only [u, show p.1 + r < M + 1 by omega, show p.1 + r + 1 < M + 1 by omega, dite_true]
+      ⋃ j ∈ Finset.univ.filter (fun j : Fin M ↦ p.val ≤ j.val ∧ j.val < q.val), J j :=
+          fun p q hpq ↦ by
+    have hrng := biUnion_range_Ico_eq_Ico_of_monotone (u := u) p.val (q.val - p.val) fun r hr ↦ by
+      simp only [u, show p.val + r < M + 1 by omega, show p.val + r + 1 < M + 1 by omega, dite_true]
       exact (e.strictMono (Nat.lt_succ_self _)).le
     rw [Nat.add_sub_of_le hpq, hu p, hu q] at hrng; rw [← hrng]; ext x
     simp only [mem_iUnion, Finset.mem_range, Finset.mem_filter, Finset.mem_univ, true_and, J]
-    exact ⟨fun ⟨r, hr, hx⟩ ↦ let i : Fin M := ⟨p.1 + r, by omega⟩; ⟨i, ⟨Nat.le_add_right _ _,
+    exact ⟨fun ⟨r, hr, hx⟩ ↦ let i : Fin M := ⟨p.val + r, by omega⟩; ⟨i, ⟨Nat.le_add_right _ _,
       by dsimp [i]; omega⟩, by rwa [← hu i.castSucc, ← hu i.succ]⟩, fun ⟨j, ⟨hp, _⟩, hx⟩ ↦
-      ⟨j.1 - p.1, by omega, by simpa [Nat.add_sub_of_le hp, ← hu j.castSucc, ← hu j.succ] using hx⟩⟩
+      ⟨j.val - p.val, by omega, by simpa [Nat.add_sub_of_le hp, ← hu j.castSucc, ← hu j.succ]
+          using hx⟩⟩
   have href : ∀ i : Fin M, ∃ k < Nat.ceil β, J i ⊆ betaBranch β k := fun i ↦ by
     have hilt : (e i.castSucc : ℝ) < e i.succ := e.strictMono i.castSucc_lt_succ
     have hui : (e i.castSucc : ℝ) ∈ Ico (0 : ℝ) 1 :=
-      ⟨(hF _ (e _).2).1.1, hilt.trans_le (hF _ (e _).2).1.2⟩
+      ⟨(hF _ (e _).property).1.1, hilt.trans_le (hF _ (e _).property).1.2⟩
     obtain ⟨k, hk, huik⟩ := mem_iUnion₂.mp ((biUnion_betaBranch hβ0) ▸ hui)
     rw [betaBranch_of_pos hβ0] at huik; refine ⟨k, hk, fun x hx ↦
       (betaBranch_of_pos hβ0 k).symm ▸ ⟨huik.1.trans hx.1, hx.2.trans_le ?_⟩⟩
     by_contra hb; push Not at hb; have hd : ((k : ℝ) + 1) / β < 1 := by
-      by_contra hg; linarith [hb.trans_le (hF _ (e _).2).1.2, min_eq_right (not_lt.mp hg)]
+      by_contra hg; linarith [hb.trans_le (hF _ (e _).property).1.2, min_eq_right (not_lt.mp hg)]
     rw [min_eq_left hd.le] at hb huik; let r := e.symm ⟨((k + 1 : ℕ) : ℝ) / β,
       hcut _ (Nat.lt_ceil.mpr (by exact_mod_cast (div_lt_one hβ0).mp hd))⟩
     have hr : (e r : ℝ) = ((k : ℝ) + 1) / β := by simp [r]
@@ -609,14 +616,15 @@ theorem exists_finite_markov_refinement_of_isBetaNumber {β : ℝ} (h : IsBetaNu
       linarith [hxi.2, hxj.1], by
       have h01 := hbij 0 (Fin.last M) (Fin.zero_le _)
       have h0 : (e 0 : ℝ) = 0 := le_antisymm ((Subtype.coe_le_coe.mpr (e.monotone (Fin.zero_le
-        (e.symm ⟨0, h0F⟩)))).trans_eq (by simp)) (hF _ (e 0).2).1.1
-      have hM : (e (Fin.last M) : ℝ) = 1 := le_antisymm (hF _ (e _).2).1.2 ((by simp : (1 : ℝ) =
+        (e.symm ⟨0, h0F⟩)))).trans_eq (by simp)) (hF _ (e 0).property).1.1
+      have hM : (e (Fin.last M) : ℝ) = 1 :=
+          le_antisymm (hF _ (e _).property).1.2 ((by simp : (1 : ℝ) =
         e (e.symm ⟨1, h1F⟩)).trans_le (Subtype.coe_le_coe.mpr (e.monotone (Fin.le_last _))))
       rw [h0, hM] at h01; ext x; rw [h01]; simp [Fin.last], href, fun i ↦ ?_⟩
   obtain ⟨k, _, hsub⟩ := href i
   have hilt : (e i.castSucc : ℝ) < e i.succ := e.strictMono i.castSucc_lt_succ
   have hl : β * e i.castSucc - k ∈ F := betaMap_eq_on_betaBranch β k (hsub ⟨le_rfl, hilt⟩) ▸
-    (hF _ (e _).2).2.1 (hilt.trans_le (hF _ (e _).2).1.2)
+    (hF _ (e _).property).2.1 (hilt.trans_le (hF _ (e _).property).1.2)
   have hr : β * e i.succ - k ∈ F := by
     have hs := (Ico_subset_Ico_iff hilt).mp (betaBranch_of_pos hβ0 k ▸ hsub)
     have hld : (e i.succ : ℝ) ≤ ((k + 1 : ℕ) : ℝ) / β := by
@@ -625,9 +633,9 @@ theorem exists_finite_markov_refinement_of_isBetaNumber {β : ℝ} (h : IsBetaNu
       (Nat.ceil_le.mpr ((le_div_iff₀' hβ0).mp hld))
       (Nat.add_one_le_iff.mpr (Nat.lt_ceil.mpr ((div_lt_iff₀' hβ0).mp (hs.1.trans_lt hilt))))
     exact (by rw [upperBetaMap_apply, hc, Nat.add_sub_cancel] : upperBetaMap β (e i.succ) = _) ▸
-      (hF _ (e _).2).2.2 (lt_of_le_of_lt (hF _ (e _).2).1.1 hilt)
+      (hF _ (e _).property).2.2 (lt_of_le_of_lt (hF _ (e _).property).1.1 hilt)
   let pl := e.symm ⟨_, hl⟩; let pr := e.symm ⟨_, hr⟩
-  refine ⟨Finset.univ.filter (fun j : Fin M ↦ pl.1 ≤ j.1 ∧ j.1 < pr.1), ?_⟩
+  refine ⟨Finset.univ.filter (fun j : Fin M ↦ pl.val ≤ j.val ∧ j.val < pr.val), ?_⟩
   simpa [pl, pr] using (image_betaMap_Ico_of_subset_betaBranch hβ0 hsub).trans (by
     simpa [pl, pr] using hbij pl pr (e.symm.lt_iff_lt.mpr (Subtype.mk_lt_mk.mpr
       (by linarith [mul_lt_mul_of_pos_left hilt hβ0]))).le)
@@ -637,13 +645,13 @@ section CylindersAndExactness
 open Set
 /-- Rank-$n$ cylinder $C_n(w) \subseteq [0, 1)$ of `betaMap β` for a word $w$. -/
 noncomputable def betaCylinder (β : ℝ) (n : ℕ) (w : Fin n → ℕ) : Set ℝ :=
-  {x | x ∈ Ico 0 1 ∧ ∀ i, (betaMap β)^[i.1] x ∈ betaBranch β (w i)}
+  {x | x ∈ Ico 0 1 ∧ ∀ i, (betaMap β)^[i.val] x ∈ betaBranch β (w i)}
 
 lemma betaCylinder_def (β : ℝ) (n : ℕ) (w : Fin n → ℕ) : betaCylinder β n w =
-    {x | x ∈ Ico 0 1 ∧ ∀ i, (betaMap β)^[i.1] x ∈ betaBranch β (w i)} := rfl
+    {x | x ∈ Ico 0 1 ∧ ∀ i, (betaMap β)^[i.val] x ∈ betaBranch β (w i)} := rfl
 
 @[simp, grind =] lemma mem_betaCylinder_iff {β : ℝ} {n : ℕ} {w : Fin n → ℕ} {x : ℝ} :
-    x ∈ betaCylinder β n w ↔ x ∈ Ico 0 1 ∧ ∀ i, (betaMap β)^[i.1] x ∈ betaBranch β (w i) := .rfl
+    x ∈ betaCylinder β n w ↔ x ∈ Ico 0 1 ∧ ∀ i, (betaMap β)^[i.val] x ∈ betaBranch β (w i) := .rfl
 
 lemma betaCylinder_zero (β : ℝ) (w : Fin 0 → ℕ) : betaCylinder β 0 w = Ico 0 1 := by ext x; simp
 
@@ -660,8 +668,8 @@ theorem pairwise_disjoint_betaCylinder (β : ℝ) (n : ℕ) :
 theorem iUnion_betaCylinder {β : ℝ} (hβ : 0 < β) (n : ℕ) :
     (⋃ w : Fin n → ℕ, betaCylinder β n w) = Ico 0 1 :=
   (iUnion_subset fun w ↦ betaCylinder_subset_Ico β n w).antisymm fun x hx ↦
-    mem_iUnion.mpr ⟨fun i ↦ ⌊β * (betaMap β)^[i.1] x⌋₊, hx, fun i ↦
-      have hm : (betaMap β)^[i.1] x ∈ Ico 0 1 := ((mapsTo_betaMap_Ico β).iterate i.1) hx
+    mem_iUnion.mpr ⟨fun i ↦ ⌊β * (betaMap β)^[i.val] x⌋₊, hx, fun i ↦
+      have hm : (betaMap β)^[i.val] x ∈ Ico 0 1 := ((mapsTo_betaMap_Ico β).iterate i.val) hx
       betaBranch_of_pos hβ _ ▸ ⟨(div_le_iff₀' hβ).mpr (Nat.floor_le (mul_nonneg hβ.le hm.1)),
         lt_min ((lt_div_iff₀' hβ).mpr (Nat.lt_floor_add_one _)) hm.2⟩⟩
 
@@ -1118,21 +1126,21 @@ theorem measurePreserving_betaMap_parryMeasure {β : ℝ} (hβ : 1 < β) :
   rw [Measure.map_apply (measurable_betaMap β) hA]
   let B : Set ℝ := A ∩ Ico 0 1; have hB : MeasurableSet B := hA.inter measurableSet_Ico
   have hlhs : (betaMap β ⁻¹' A) ∩ Ico 0 1 =
-      ⋃ k ∈ (Finset.univ : Finset (Fin ⌈β⌉₊)), (betaMap β ⁻¹' B) ∩ betaBranch β k.1 := ext fun y ↦
+      ⋃ k ∈ (Finset.univ : Finset (Fin ⌈β⌉₊)), (betaMap β ⁻¹' B) ∩ betaBranch β k.val := ext fun y ↦
     ⟨fun ⟨hyA, hyI⟩ ↦ let ⟨k, hky⟩ := mem_iUnion.mp ((iUnion_fin_betaBranch hβ0) ▸ hyI)
       mem_biUnion (Finset.mem_univ k) ⟨⟨hyA, betaMap_mem_Ico β y⟩, hky⟩, fun hy ↦
-      let ⟨k, _, ⟨hyA, _⟩, hky⟩ := mem_iUnion₂.mp hy; ⟨hyA, betaBranch_subset_Ico β k.1 hky⟩⟩
+      let ⟨k, _, ⟨hyA, _⟩, hky⟩ := mem_iUnion₂.mp hy; ⟨hyA, betaBranch_subset_Ico β k.val hky⟩⟩
   have hdisj : PairwiseDisjoint (↑(Finset.univ : Finset (Fin ⌈β⌉₊)))
-      (fun k : Fin ⌈β⌉₊ ↦ (betaMap β ⁻¹' B) ∩ betaBranch β k.1) := fun _ _ _ _ hk ↦
+      (fun k : Fin ⌈β⌉₊ ↦ (betaMap β ⁻¹' B) ∩ betaBranch β k.val) := fun _ _ _ _ hk ↦
     (pairwise_disjoint_betaBranch β (Fin.val_ne_of_ne hk)).mono inter_subset_right
       inter_subset_right
   rw [parryMeasure_def, withDensity_apply _ (hA.preimage (measurable_betaMap β)),
     Measure.restrict_restrict (hA.preimage (measurable_betaMap β)), hlhs,
     lintegral_biUnion_finset hdisj fun k _ ↦ (hB.preimage (measurable_betaMap β)).inter
-      (betaBranch_of_pos hβ0 k.1 ▸ measurableSet_Ico),
+      (betaBranch_of_pos hβ0 k.val ▸ measurableSet_Ico),
     withDensity_apply _ hA, Measure.restrict_restrict hA]
   simp_rw [setLIntegral_betaBranch_preimage hβ hB inter_subset_right]
-  rw [← lintegral_finsetSum' _ fun k _ ↦ (measurable_pfBranchTerm hβ k.1).aemeasurable]
+  rw [← lintegral_finsetSum' _ fun k _ ↦ (measurable_pfBranchTerm hβ k.val).aemeasurable]
   refine setLIntegral_congr_fun hB fun x hxB ↦ ?_; rw [← ENNReal.ofReal_sum_of_nonneg fun k _ ↦ by
       split_ifs; exacts [mul_nonneg (by positivity) (parryDensity_nonneg hβ _), le_rfl],
     perronFrobenius_parryDensity hβ hxB.2]

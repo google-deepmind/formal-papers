@@ -60,6 +60,11 @@ dyadic strong, and continuous strong maximal operators:
 * `MeasureTheory.strongMaximal_le_six_pow_mul_sum_shifted`,
   `MeasureTheory.strongMaximal_indicator_unitBox_zero`: pointwise `6 ^ d` three-lattice domination
   and unit-box boundary benchmark.
+
+## References
+
+* Sheldy Ombrosi, Guillermo Rey, *Improved weighted bounds for the strong maximal function*,
+  arXiv:2609.17246 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -46,6 +46,12 @@ cones $\mathcal{C}_\delta[X]$ over pseudometric and metric spaces $(X, d_X)$:
   `MeasureTheory.isMetricConeKernel_comp_div`, `MeasureTheory.isMetricConeKernel_truncCos`,
   `MeasureTheory.isMetricConeKernel_gaussianConeKernel`,
   `MeasureTheory.isMetricConeKernel_scaledGaussianConeKernel`.
+
+## References
+
+* Mary Chriselda Antony Oliver, Emmanuel Hartman, Tom Needham, *Conic Formulations of Transport
+  Metrics for Unbalanced Measure Networks and Hypernetworks*, arXiv:2508.10888 (2026) (source
+  licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -780,7 +786,7 @@ private def hermiteSeq (x : ℝ) (n : ℕ) : ℝ :=
 
 private lemma hermiteSeq_sq (x : ℝ) (n : ℕ) :
     hermiteSeq x n ^ 2 = Real.exp (-2 * x ^ 2) * ((2 * x ^ 2) ^ n / (Nat.factorial n : ℝ)) := by
-  rw [hermiteSeq, div_pow, mul_pow, ← Real.exp_nat_mul,
+  rw [hermiteSeq, div_pow, mul_pow, ← Real.exp_natCast_mul,
     show (↑(2 : ℕ) : ℝ) * -x ^ 2 = -2 * x ^ 2 by norm_num,
     Real.sq_sqrt (Nat.cast_nonneg _), ← pow_mul, mul_comm n 2, pow_mul, mul_pow,
     Real.sq_sqrt zero_le_two]
@@ -795,13 +801,16 @@ private noncomputable def hermiteVec (x : ℝ) : lp (fun _ : ℕ ↦ ℝ) 2 :=
   ⟨fun n ↦ hermiteSeq x n, (memℓp_gen_iff (by norm_num : 0 < (2 : ℝ≥0∞).toReal)).2
     (by simpa [Real.norm_eq_abs, sq_abs] using summable_hermiteSeq_sq x)⟩
 
+private lemma hermiteVec_apply (x : ℝ) (n : ℕ) : hermiteVec x n = hermiteSeq x n :=
+  rfl
+
 private lemma inner_hermiteVec (x y : ℝ) :
     ⟪hermiteVec x, hermiteVec y⟫ = Real.exp (-(x - y) ^ 2) := by
   rw [lp.inner_eq_tsum]
   have hterm : ∀ n : ℕ, ⟪hermiteVec x n, hermiteVec y n⟫ =
       Real.exp (-x ^ 2 - y ^ 2) * ((2 * x * y) ^ n / (Nat.factorial n : ℝ)) := fun n ↦ by
-    rw [RCLike.inner_apply, conj_trivial]
-    dsimp [hermiteVec, hermiteSeq]
+    rw [RCLike.inner_apply, conj_trivial, hermiteVec_apply, hermiteVec_apply,
+      hermiteSeq, hermiteSeq]
     rw [div_mul_div_comm, ← Real.sqrt_mul (Nat.cast_nonneg _),
       Real.sqrt_mul_self (Nat.cast_nonneg _)]
     have hnum :

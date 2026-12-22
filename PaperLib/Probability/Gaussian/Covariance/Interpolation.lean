@@ -9,7 +9,9 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
 import Mathlib.Probability.Independence.Integration
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Sobolev.Mollification.Lipschitz
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
@@ -63,6 +65,8 @@ for Lipschitz functions under positive-definite covariance, together with the Or
   doi:10.1007/978-3-319-03886-5.
 * V. Bogachev, *Gaussian Measures*, American Mathematical Society, 1998,
   doi:10.1090/surv/062.
+* Christian Houdré, *A covariance representation and an elementary proof of the Gaussian
+  concentration inequality*, arXiv:2410.06937 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -207,8 +211,8 @@ end SumProdStdGaussian
 section InterpLaw
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 private lemma ofLp_toEuclideanLin {κ γ : Type*} [Fintype γ] [DecidableEq γ]
-    (M : Matrix κ γ ℝ) (v : EuclideanSpace ℝ γ) : (M.toEuclideanLin v).ofLp = M *ᵥ v.ofLp := by
-  simpa only [Matrix.toLin'_apply] using Matrix.ofLp_toLpLin (p := 2) (q := 2) M v
+    (M : Matrix κ γ ℝ) (v : EuclideanSpace ℝ γ) : (M.toEuclideanLin v).ofLp = M *ᵥ v.ofLp :=
+  Matrix.ofLp_toLpLin (p := 2) (q := 2) M v
 
 /-- Joint multivariate Gaussian law on `EuclideanSpace ℝ (ι ⊕ ι)` with mean `(μ, μ)` and
 interpolated block covariance `[[S, α • S], [α • S, S]]`. -/

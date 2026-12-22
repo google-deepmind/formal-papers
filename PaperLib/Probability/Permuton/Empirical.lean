@@ -931,7 +931,7 @@ theorem sum_patternDensity_permsOfSize {k : ℕ} (hk : 0 < k) {σ : PatternPerm}
   let e :
       {S : Finset (Fin σ.size) //
         S ∈ Finset.powersetCard k (Finset.univ : Finset (Fin σ.size))} ≃
-      Σ π : {π : PatternPerm // π ∈ permsOfSize k}, PatternEmbedding π.1 σ :=
+      Σ π : {π : PatternPerm // π ∈ permsOfSize k}, PatternEmbedding π.val σ :=
     { toFun := fun ⟨S, hS⟩ ↦
         let hcard := (Finset.mem_powersetCard.mp hS).2
         let hSne : S.Nonempty := Finset.card_pos.mp (hcard ▸ hk)
@@ -944,7 +944,7 @@ theorem sum_patternDensity_permsOfSize {k : ℕ} (hk : 0 < k) {σ : PatternPerm}
         have aux : ∀ (τ : PatternPerm) (hτ : τ ∈ permsOfSize k) (g : PatternEmbedding τ σ),
             τ = π → g.img = f.img →
               (⟨⟨τ, hτ⟩, g⟩ :
-                Σ ρ : {ρ : PatternPerm // ρ ∈ permsOfSize k}, PatternEmbedding ρ.1 σ) =
+                Σ ρ : {ρ : PatternPerm // ρ ∈ permsOfSize k}, PatternEmbedding ρ.val σ) =
               ⟨⟨π, hπ⟩, f⟩ := by
           rintro _ _ g rfl hg
           exact congrArg (Sigma.mk _) (PatternEmbedding.eq_of_img_eq hg)

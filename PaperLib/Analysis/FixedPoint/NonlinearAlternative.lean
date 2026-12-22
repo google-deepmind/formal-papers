@@ -48,6 +48,9 @@ space $X$ is required in the general theorems.
   University Press, Cambridge, 2001, ISBN 9780521802505, doi:10.1017/cbo9780511543005.
 - J. Leray and J. Schauder, *Topologie et équations fonctionnelles*, Ann. Sci. École Norm. Sup.
   **51** (1934), 45–78, doi:10.24033/asens.836.
+* Tanzeela Kanwal, Azhar Hussain, İbrahim Avcı, Sina Etemad, Shahram Rezapour, et al., *Dynamics
+  of a Model of Polluted Lakes via Fractal-Fractional Operators with Two Different Numerical
+  Algorithms*, arXiv:2406.12856 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -73,7 +76,7 @@ private lemma isClosed_rayLocus {X : Type*} [NormedAddCommGroup X] [NormedSpace 
   choose μ_seq hμ_mem hμ_eq using fun k ↦ (hyA k).2
   obtain ⟨μ, hμ, φ, hφ, hμ_lim⟩ := isCompact_Icc.tendsto_subseq hμ_mem
   have hy_val_lim : Tendsto (fun k ↦ (y_seq (φ k) : X)) atTop (𝓝 (y : X)) :=
-    (continuous_subtype_val.tendsto y).comp (hy_lim.comp hφ.tendsto_atTop)
+    (continuous_subtypeVal.tendsto y).comp (hy_lim.comp hφ.tendsto_atTop)
   have hy_mem : ∀ k, (y_seq (φ k) : X) ∈ ((↑) : C → X) '' closure U :=
     fun k ↦ ⟨y_seq (φ k), (hyA (φ k)).1, rfl⟩
   have hf_lim : Tendsto (fun k ↦ f (y_seq (φ k) : X)) atTop (𝓝 (f (y : X))) :=
@@ -167,7 +170,7 @@ private lemma exists_fixedPoint_rayCutoff {X : Type*} [NormedAddCommGroup X] [No
     have hunion : (((↑) : C → X) '' closure U) ∪ B' = C := by
       ext x
       constructor
-      · rintro (⟨y, -, rfl⟩ | ⟨y, -, rfl⟩) <;> exact y.2
+      · rintro (⟨y, -, rfl⟩ | ⟨y, -, rfl⟩) <;> exact y.property
       · intro hxC
         by_cases hxU : (⟨x, hxC⟩ : C) ∈ U
         · exact Or.inl ⟨⟨x, hxC⟩, subset_closure hxU, rfl⟩
@@ -286,7 +289,7 @@ theorem granasDugundji_nonlinearAlternative_relOpen {X : Type*}
   have himg_cl : ((↑) : C → X) '' closure U = closure O := by
     apply Subset.antisymm
     · rw [← himg_U]
-      exact image_closure_subset_closure_image continuous_subtype_val
+      exact image_closure_subset_closure_image continuous_subtypeVal
     · exact closure_minimal (himg_U ▸ image_mono subset_closure)
         (hC_emb.isClosed_iff_image_isClosed.1 isClosed_closure)
   have himg_fr : ((↑) : C → X) '' frontier U = closure O \ O := by
@@ -331,7 +334,7 @@ theorem granasDugundji_nonlinearAlternative_open {X : Type*}
       ext ⟨x, hx⟩
       simp
     rw [hpre]
-    exact hU.preimage continuous_subtype_val
+    exact hU.preimage continuous_subtypeVal
   have hcl_sub : closure (U ∩ C) ⊆ closure U := closure_mono inter_subset_left
   have hcomp_sub : IsCompact (closure (f '' closure (U ∩ C))) :=
     hf_comp.of_isClosed_subset isClosed_closure (closure_mono (image_mono hcl_sub))
@@ -410,11 +413,11 @@ theorem exists_witness_granasDugundji_empty_interior :
   have hO_sub : O ⊆ C := fun _ h ↦ h.1
   have hO_open : IsOpen ((Subtype.val : C → ℝ × ℝ) ⁻¹' O) := by
     have hpre : (Subtype.val : C → ℝ × ℝ) ⁻¹' O =
-        (fun p : C ↦ |p.1.1|) ⁻¹' Set.Iio (1 / 2 : ℝ) := by
+        (fun p : C ↦ |p.val.1|) ⁻¹' Set.Iio (1 / 2 : ℝ) := by
       ext ⟨p, hp⟩
       simp [O]
     rw [hpre]
-    exact isOpen_Iio.preimage (continuous_abs.comp (continuous_fst.comp continuous_subtype_val))
+    exact isOpen_Iio.preimage (continuous_abs.comp (continuous_fst.comp continuous_subtypeVal))
   have h0O : (0 : ℝ × ℝ) ∈ O := ⟨h0C, by simp⟩
   have hcl_sub : closure O ⊆ {p : ℝ × ℝ | |p.1| ≤ 1 / 2 ∧ p.2 = 0} := by
     refine closure_minimal (fun p hp ↦ ⟨hp.2.le, hp.1.2⟩) ?_
@@ -502,7 +505,7 @@ theorem exists_counterexample_granasDugundji_without_zero :
   have h0C : (0 : ℝ) ∈ C := by norm_num [C]
   let U : Set C := {x : C | (1 : ℝ) < x}
   let f : ℝ → ℝ := fun _ ↦ -1
-  have hU_open : IsOpen U := isOpen_Ioi.preimage continuous_subtype_val
+  have hU_open : IsOpen U := isOpen_Ioi.preimage continuous_subtypeVal
   have hU_ne : U.Nonempty := ⟨⟨2, by norm_num [C]⟩, by norm_num [U]⟩
   have h0_notU : (⟨0, h0C⟩ : C) ∉ U := by norm_num [U]
   have hmaps : MapsTo f ((↑) '' closure U) C := fun _ _ ↦ by norm_num [C, f]
@@ -513,7 +516,7 @@ theorem exists_counterexample_granasDugundji_without_zero :
     rintro y ⟨x, hxcl, rfl⟩
     have hsub : closure U ⊆ {x : C | (1 : ℝ) ≤ x} :=
       closure_minimal (fun z (hz : (1 : ℝ) < z) ↦ (hz.le : (1 : ℝ) ≤ z))
-        (isClosed_Ici.preimage continuous_subtype_val)
+        (isClosed_Ici.preimage continuous_subtypeVal)
     exact hsub hxcl
   refine ⟨C, h0C, U, f, isClosed_Icc, convex_Icc (-2) 2, hU_open, hU_ne, h0_notU,
     continuousOn_const, hmaps, hcomp, ?_⟩

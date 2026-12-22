@@ -38,6 +38,11 @@ gradient constants `L : Fin M → ℝ`:
 5. **Witnesses**: concrete `EuclideanSpace ℝ (Fin 2)` exact sublinear/linear witness and an
    explicit `Fin 3` unequal-block counterexample showing `meanBlockLip L 1` cannot replace
    `maxBlockLip L` when `α < 1`.
+
+## References
+
+* Lionel Tondji, Ion Necoara, Dirk A. Lorenz, *Acceleration and restart for the randomized
+  Bregman-Kaczmarz method*, arXiv:2310.17338 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -548,7 +553,7 @@ theorem rbcd_sub_expectation_le [NeZero M] {U : ∀ i : Fin M, B i →L[ℝ] E} 
         linarith
       have hex_u : ∀ u : Fin n → Fin M, ∃ ω : ℕ → Fin M, prefixView n ω = u := fun u ↦
         ⟨fun m ↦ if hm : m < n then u ⟨m, hm⟩ else 0, by
-          ext j; simp [prefixView_apply, j.2]⟩
+          ext j; simp [prefixView_apply, j.isLt]⟩
       have hint_mono : Δ (n + 1) ≤ Δ n - γ *
           ∫ ω, (f (rbcdIterFin U L g y₀ n (prefixView n ω)) - fStar) ^ 2 ∂iidSampleMeasure p := by
         rw [hlhs_eq, hrhs_eq]
@@ -971,27 +976,27 @@ theorem exists_rbcd_meanBlockLip_counterexample :
         (L i * ‖h‖) ^ 2 := by
       have hcoord : ∀ r : partitionBlockIndex blockOf i,
           ((U i).adjoint (g (y + U i h)) - (U i).adjoint (g y)) r =
-            g (y + U i h) r.1 - g y r.1 := fun r ↦ by
+            g (y + U i h) r.val - g y r.val := fun r ↦ by
         simp [U, adjoint_partitionBlockU_apply]
       rw [EuclideanSpace.real_norm_sq_eq, mul_pow, EuclideanSpace.real_norm_sq_eq, Finset.mul_sum]
       refine Finset.sum_le_sum fun r _ ↦ ?_
       rw [hcoord r]
       by_cases hi0 : i = 0
       · subst hi0
-        have hr0 : r.1 = 0 := by
+        have hr0 : r.val = 0 := by
           rcases r with ⟨r, hr⟩
           fin_cases r <;> first | rfl | (exfalso; revert hr; simp [blockOf])
-        have heq : g (y + U 0 h) r.1 - g y r.1 = h r := by
+        have heq : g (y + U 0 h) r.val - g y r.val = h r := by
           have heta : r = ⟨0, rfl⟩ := Subtype.ext hr0
           rw [heta]
           simp [g, U, partitionBlockU_apply, blockOf]
         rw [heq]; simp [L]
       · by_cases hi1 : i = 1
         · subst hi1
-          have hr1 : r.1 = 1 := by
+          have hr1 : r.val = 1 := by
             rcases r with ⟨r, hr⟩
             fin_cases r <;> first | rfl | (exfalso; revert hr; simp [blockOf])
-          have heq : g (y + U 1 h) r.1 - g y r.1 = h r := by
+          have heq : g (y + U 1 h) r.val - g y r.val = h r := by
             have heta : r = ⟨1, rfl⟩ := Subtype.ext hr1
             rw [heta]
             simp [g, U, partitionBlockU_apply, blockOf]
@@ -1002,19 +1007,19 @@ theorem exists_rbcd_meanBlockLip_counterexample :
             have hi1' : i ≠ 1 := fun h1 ↦ hi1 (Fin.ext h1)
             exact Fin.ext (by omega)
           subst hi2
-          have hr23 : r.1 = 2 ∨ r.1 = 3 := by
+          have hr23 : r.val = 2 ∨ r.val = 3 := by
             rcases r with ⟨r, hr⟩
             fin_cases r <;>
               first | (left; rfl) | (right; rfl) | (exfalso; revert hr; simp [blockOf])
           rcases hr23 with h2 | h3
-          · have heq : g (y + U 2 h) r.1 - g y r.1 = 100 * h r := by
+          · have heq : g (y + U 2 h) r.val - g y r.val = 100 * h r := by
               have heta : r = ⟨2, rfl⟩ := Subtype.ext h2
               rw [heta]
               simp [g, U, partitionBlockU_apply, blockOf]
               ring
             have hL2 : L 2 = 100 := by simp [L]
             rw [heq, hL2]; ring_nf; exact le_rfl
-          · have heq : g (y + U 2 h) r.1 - g y r.1 = h r := by
+          · have heq : g (y + U 2 h) r.val - g y r.val = h r := by
               have heta : r = ⟨3, rfl⟩ := Subtype.ext h3
               rw [heta]
               simp [g, U, partitionBlockU_apply, blockOf]

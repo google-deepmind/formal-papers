@@ -27,6 +27,11 @@ coreflectivity of compact regular frames inside `Frm` (`Locale.instCoreflectiveK
   completely regular ideal frame.
 - `Locale.krFrmCoreflector`, `Locale.krFrmCoreflectionAdj`, `Locale.instCoreflectiveKRFrm`:
   Banaschewski--Mulvey coreflectivity `KRFrmCat ⥤ Frm`.
+
+## References
+
+* Nick Bezhanishvili, Jim de Groot, Yde Venema, *Coalgebraic Geometric Logic: Basic Theory*,
+  arXiv:1903.08837 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

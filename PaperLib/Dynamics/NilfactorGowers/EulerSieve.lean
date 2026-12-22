@@ -159,25 +159,25 @@ lemma localBetaPrime_singleton {D t L : ℕ} (c : Fin t → Fin D → ℤ) {W : 
     zmod_intCast_ne_zero_of_lt ha₀ (lt_of_le_of_lt (hcL a₀) (by exact_mod_cast hLp))
   have hWc_ne : (W : ZMod p) * (c i a₀ : ZMod p) ≠ 0 := mul_ne_zero hW_ne hc_ne
   let e : (Fin D → ZMod p) ≃ ({a : Fin D // a ≠ a₀} → ZMod p) × ZMod p :=
-    { toFun := fun v ↦ (fun a ↦ v a.1, v a₀)
+    { toFun := fun v ↦ (fun a ↦ v a.val, v a₀)
       invFun := fun u a ↦ if h : a = a₀ then u.2 else u.1 ⟨a, h⟩
       left_inv := fun v ↦ by
         ext a; by_cases h : a = a₀ <;> simp [h]
       right_inv := fun u ↦ by
         refine Prod.ext ?_ (by simp)
-        ext a; simp [a.2] }
+        ext a; simp [a.property] }
   let sol : ({a : Fin D // a ≠ a₀} → ZMod p) → ZMod p := fun rest ↦
     ((W : ZMod p) * (c i a₀ : ZMod p))⁻¹ *
       ((W : ZMod p) * (N : ZMod p) * (q i : ZMod p) - (b : ZMod p) -
-        (W : ZMod p) * ∑ a : {a : Fin D // a ≠ a₀}, (c i a.1 : ZMod p) * rest a)
+        (W : ZMod p) * ∑ a : {a : Fin D // a ≠ a₀}, (c i a.val : ZMod p) * rest a)
   have hcond : ∀ v : Fin D → ZMod p,
       ((W : ZMod p) * (∑ a : Fin D, (c i a : ZMod p) * v a) + (b : ZMod p) -
         (W : ZMod p) * (N : ZMod p) * (q i : ZMod p) = 0) ↔
-      v a₀ = sol (fun a ↦ v a.1) := by
+      v a₀ = sol (fun a ↦ v a.val) := by
     intro v
     have hsplit : (∑ a : Fin D, (c i a : ZMod p) * v a) =
         (c i a₀ : ZMod p) * v a₀ +
-          ∑ a : {a : Fin D // a ≠ a₀}, (c i a.1 : ZMod p) * v a.1 := by
+          ∑ a : {a : Fin D // a ≠ a₀}, (c i a.val : ZMod p) * v a.val := by
       rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ a₀)]
       congr 1
       exact Finset.sum_subtype (Finset.univ.erase a₀) (p := fun a : Fin D ↦ a ≠ a₀)
@@ -187,7 +187,7 @@ lemma localBetaPrime_singleton {D t L : ℕ} (c : Fin t → Fin D → ℤ) {W : 
     · intro h
       have h1 : ((W : ZMod p) * (c i a₀ : ZMod p)) * v a₀ =
           (W : ZMod p) * (N : ZMod p) * (q i : ZMod p) - (b : ZMod p) -
-            (W : ZMod p) * ∑ a : {a : Fin D // a ≠ a₀}, (c i a.1 : ZMod p) * v a.1 := by
+            (W : ZMod p) * ∑ a : {a : Fin D // a ≠ a₀}, (c i a.val : ZMod p) * v a.val := by
         have := eq_of_sub_eq_zero h
         grind
       dsimp only [sol]
@@ -195,7 +195,7 @@ lemma localBetaPrime_singleton {D t L : ℕ} (c : Fin t → Fin D → ℤ) {W : 
     · intro h
       have h1 : ((W : ZMod p) * (c i a₀ : ZMod p)) * v a₀ =
           (W : ZMod p) * (N : ZMod p) * (q i : ZMod p) - (b : ZMod p) -
-            (W : ZMod p) * ∑ a : {a : Fin D // a ≠ a₀}, (c i a.1 : ZMod p) * v a.1 := by
+            (W : ZMod p) * ∑ a : {a : Fin D // a ≠ a₀}, (c i a.val : ZMod p) * v a.val := by
         rw [h]; dsimp only [sol]; rw [← mul_assoc, mul_inv_cancel₀ hWc_ne, one_mul]
       grind
   have hcard_eq : (Finset.univ.filter (fun v : Fin D → ZMod p ↦
@@ -206,11 +206,11 @@ lemma localBetaPrime_singleton {D t L : ℕ} (c : Fin t → Fin D → ℤ) {W : 
         ∀ j ∈ ({i} : Finset (Fin t)), (W : ZMod p) * (∑ a : Fin D, (c j a : ZMod p) * v a) +
           (b : ZMod p) - (W : ZMod p) * (N : ZMod p) * (q j : ZMod p) = 0)).card =
         (Finset.univ : Finset ({a : Fin D // a ≠ a₀} → ZMod p)).card := by
-      refine Finset.card_bij (fun v _ a ↦ v a.1) (fun _ _ ↦ Finset.mem_univ _) ?_ ?_
+      refine Finset.card_bij (fun v _ a ↦ v a.val) (fun _ _ ↦ Finset.mem_univ _) ?_ ?_
       · intro v₁ hv₁ v₂ hv₂ h12
-        have hv1' : v₁ a₀ = sol (fun a ↦ v₁ a.1) :=
+        have hv1' : v₁ a₀ = sol (fun a ↦ v₁ a.val) :=
           (hcond v₁).mp ((Finset.mem_filter.mp hv₁).2 i (Finset.mem_singleton_self i))
-        have hv2' : v₂ a₀ = sol (fun a ↦ v₂ a.1) :=
+        have hv2' : v₂ a₀ = sol (fun a ↦ v₂ a.val) :=
           (hcond v₂).mp ((Finset.mem_filter.mp hv₂).2 i (Finset.mem_singleton_self i))
         ext a
         by_cases ha : a = a₀
@@ -222,10 +222,10 @@ lemma localBetaPrime_singleton {D t L : ℕ} (c : Fin t → Fin D → ℤ) {W : 
           rw [Finset.mem_singleton.mp hj]
           rw [hcond]
           have h1 : e.symm (rest, sol rest) a₀ = sol rest := by simp [e]
-          have h2 : (fun a : {a : Fin D // a ≠ a₀} ↦ e.symm (rest, sol rest) a.1) = rest := by
-            ext a; simp [e, a.2]
+          have h2 : (fun a : {a : Fin D // a ≠ a₀} ↦ e.symm (rest, sol rest) a.val) = rest := by
+            ext a; simp [e, a.property]
           rw [h1, h2]
-        · ext a; simp [e, a.2]
+        · ext a; simp [e, a.property]
     rw [hbij, Finset.card_univ, Fintype.card_fun, ZMod.card, Fintype.card_subtype_compl,
       Fintype.card_fin, Fintype.card_unique]
   have hDpos : 1 ≤ D := Nat.pos_of_ne_zero (by rintro rfl; exact Fin.elim0 a₀)
@@ -265,7 +265,7 @@ lemma localBetaPrime_pair {D t L : ℕ} (c : Fin t → Fin D → ℤ) {W : ℕ} 
   let Rest := {a : Fin D // a ≠ a₀ ∧ a ≠ a₁}
   let rhs : Fin t → (Rest → ZMod p) → ZMod p := fun r rest ↦
     (W : ZMod p)⁻¹ * ((W : ZMod p) * (N : ZMod p) * (q r : ZMod p) - (b : ZMod p)) -
-      ∑ a : Rest, (c r a.1 : ZMod p) * rest a
+      ∑ a : Rest, (c r a.val : ZMod p) * rest a
   let sol0 : (Rest → ZMod p) → ZMod p := fun rest ↦
     (Δ : ZMod p)⁻¹ * ((c j a₁ : ZMod p) * rhs i rest - (c i a₁ : ZMod p) * rhs j rest)
   let sol1 : (Rest → ZMod p) → ZMod p := fun rest ↦
@@ -273,7 +273,7 @@ lemma localBetaPrime_pair {D t L : ℕ} (c : Fin t → Fin D → ℤ) {W : ℕ} 
   have hsplit : ∀ (r : Fin t) (v : Fin D → ZMod p),
       (∑ a : Fin D, (c r a : ZMod p) * v a) =
       (c r a₀ : ZMod p) * v a₀ + (c r a₁ : ZMod p) * v a₁ +
-        ∑ a : Rest, (c r a.1 : ZMod p) * v a.1 := by
+        ∑ a : Rest, (c r a.val : ZMod p) * v a.val := by
     intro r v
     rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ a₀)]
     have ha1_mem : a₁ ∈ Finset.univ.erase a₀ :=
@@ -287,14 +287,14 @@ lemma localBetaPrime_pair {D t L : ℕ} (c : Fin t → Fin D → ℤ) {W : ℕ} 
   have hcond_one : ∀ (r : Fin t) (v : Fin D → ZMod p),
       ((W : ZMod p) * (∑ a : Fin D, (c r a : ZMod p) * v a) + (b : ZMod p) -
         (W : ZMod p) * (N : ZMod p) * (q r : ZMod p) = 0) ↔
-      (c r a₀ : ZMod p) * v a₀ + (c r a₁ : ZMod p) * v a₁ = rhs r (fun a ↦ v a.1) := by
+      (c r a₀ : ZMod p) * v a₀ + (c r a₁ : ZMod p) * v a₁ = rhs r (fun a ↦ v a.val) := by
     intro r v
     rw [hsplit r v]
     dsimp only [rhs]
     constructor
     · intro h
       have h1 : (W : ZMod p) * ((c r a₀ : ZMod p) * v a₀ + (c r a₁ : ZMod p) * v a₁ +
-          ∑ a : Rest, (c r a.1 : ZMod p) * v a.1) =
+          ∑ a : Rest, (c r a.val : ZMod p) * v a.val) =
           (W : ZMod p) * (N : ZMod p) * (q r : ZMod p) - (b : ZMod p) := by
         have := eq_of_sub_eq_zero h; grind
       have h2 := congrArg ((W : ZMod p)⁻¹ * ·) h1
@@ -302,7 +302,7 @@ lemma localBetaPrime_pair {D t L : ℕ} (c : Fin t → Fin D → ℤ) {W : ℕ} 
       grind
     · intro h
       have h1 : (c r a₀ : ZMod p) * v a₀ + (c r a₁ : ZMod p) * v a₁ +
-          ∑ a : Rest, (c r a.1 : ZMod p) * v a.1 =
+          ∑ a : Rest, (c r a.val : ZMod p) * v a.val =
           (W : ZMod p)⁻¹ * ((W : ZMod p) * (N : ZMod p) * (q r : ZMod p) - (b : ZMod p)) := by
         grind
       rw [h1, ← mul_assoc, mul_inv_cancel₀ hW_ne, one_mul]
@@ -311,12 +311,12 @@ lemma localBetaPrime_pair {D t L : ℕ} (c : Fin t → Fin D → ℤ) {W : ℕ} 
       ((∀ r ∈ ({i, j} : Finset (Fin t)),
         (W : ZMod p) * (∑ a : Fin D, (c r a : ZMod p) * v a) + (b : ZMod p) -
           (W : ZMod p) * (N : ZMod p) * (q r : ZMod p) = 0)) ↔
-      (v a₀ = sol0 (fun a ↦ v a.1) ∧ v a₁ = sol1 (fun a ↦ v a.1)) := by
+      (v a₀ = sol0 (fun a ↦ v a.val) ∧ v a₁ = sol1 (fun a ↦ v a.val)) := by
     intro v
     simp only [Finset.mem_insert, Finset.mem_singleton, forall_eq_or_imp, forall_eq]
     rw [hcond_one i v, hcond_one j v]
     set x0 := v a₀; set x1 := v a₁
-    set r_i := rhs i (fun a ↦ v a.1); set r_j := rhs j (fun a ↦ v a.1)
+    set r_i := rhs i (fun a ↦ v a.val); set r_j := rhs j (fun a ↦ v a.val)
     set ci0 := (c i a₀ : ZMod p); set ci1 := (c i a₁ : ZMod p)
     set cj0 := (c j a₀ : ZMod p); set cj1 := (c j a₁ : ZMod p)
     constructor
@@ -370,7 +370,7 @@ lemma localBetaPrime_pair {D t L : ℕ} (c : Fin t → Fin D → ℤ) {W : ℕ} 
           (W : ZMod p) * (∑ a : Fin D, (c r a : ZMod p) * v a) +
           (b : ZMod p) - (W : ZMod p) * (N : ZMod p) * (q r : ZMod p) = 0)).card =
         (Finset.univ : Finset (Rest → ZMod p)).card := by
-      refine Finset.card_bij (fun v _ a ↦ v a.1) (fun _ _ ↦ Finset.mem_univ _) ?_ ?_
+      refine Finset.card_bij (fun v _ a ↦ v a.val) (fun _ _ ↦ Finset.mem_univ _) ?_ ?_
       · intro v₁ hv₁ v₂ hv₂ h12
         obtain ⟨h10, h11⟩ := (hcond_pair v₁).mp (Finset.mem_filter.mp hv₁).2
         obtain ⟨h20, h21⟩ := (hcond_pair v₂).mp (Finset.mem_filter.mp hv₂).2
@@ -385,8 +385,8 @@ lemma localBetaPrime_pair {D t L : ℕ} (c : Fin t → Fin D → ℤ) {W : ℕ} 
           if h0 : a = a₀ then sol0 rest
           else if h1 : a = a₁ then sol1 rest
           else rest ⟨a, h0, h1⟩
-        have hv_rest : (fun a : Rest ↦ v a.1) = rest := by
-          ext a; simp [v, a.2.1, a.2.2]
+        have hv_rest : (fun a : Rest ↦ v a.val) = rest := by
+          ext a; simp [v, a.property.1, a.property.2]
         refine ⟨v, Finset.mem_filter.mpr
           ⟨Finset.mem_univ _, (hcond_pair v).mpr ?_⟩, hv_rest⟩
         rw [hv_rest]
@@ -1118,7 +1118,7 @@ theorem sum_sqfree_eq_prod_localEulerFactor {D t : ℕ} (c : Fin t → Fin D →
           ArithmeticFunction.moebius_apply_prime hp]
         push_cast
         have hcpow : ((p : ℂ) * (n : ℂ)) ^ (-w) = (p : ℂ) ^ (-w) * (n : ℂ) ^ (-w) := by
-          simpa using Complex.mul_cpow_ofReal_nonneg (Nat.cast_nonneg p) (Nat.cast_nonneg n) (-w)
+          simpa using Complex.ofReal_mul_cpow (Nat.cast_nonneg p) (n : ℂ) (-w)
         rw [hcpow]; ring
       · simp [hu]
     have hprod_eq :

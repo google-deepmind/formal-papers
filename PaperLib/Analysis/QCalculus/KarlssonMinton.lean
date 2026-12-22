@@ -40,6 +40,11 @@ rings and fields on top of `TauCeti.qPochhammer` and `QAnalogue.qBinom`:
 * `QCalculus.karlssonMinton_sum`: Gasper's Karlsson--Minton summation formula over any field.
 * `QCalculus.sum_neg_one_pow_qBinom_mul_poly_eval_witness`,
   `QCalculus.karlssonMinton_two_witness`: concrete non-vacuity witnesses over $\mathbb{Q}$.
+
+## References
+
+* Haihong He, Xiaoxia Wang, *Two curious q-supercongruences and their extensions*,
+  arXiv:2304.00960 (2023) (source licensed under CC BY 4.0).
 -/
 
 namespace QCalculus

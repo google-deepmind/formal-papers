@@ -32,6 +32,12 @@ depends affinely on scheduling basis functions $\psi_i : P \to R$:
   `Dynamics.AffineLPV.isTrajectory_zero_init_iff`, `Dynamics.AffineLPV.ioMap`,
   `Dynamics.AffineLPV.ioMap_zero`, `Dynamics.AffineLPV.ioMap_succ`,
   `Dynamics.AffineLPV.ioMap_eq_sum_markov`, `Dynamics.AffineLPV.IsIOEquivalent`.
+
+## References
+
+* Mihály Petreczky, Ziad Alkhoury, Guillaume Mercère, *On the equivalence between functionally
+  affine LPV state-space representations and LFT models*, arXiv:2505.14993 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

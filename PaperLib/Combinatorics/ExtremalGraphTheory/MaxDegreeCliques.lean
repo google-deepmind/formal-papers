@@ -313,7 +313,7 @@ private lemma sum_card_cliqueFinset_mem (G : SimpleGraph V) [DecidableRel G.Adj]
         refine Finset.sum_congr rfl fun s _ ↦ ?_
         simp
     _ = ∑ _ ∈ G.cliqueFinset k, k := by
-        refine Finset.sum_congr rfl fun s hs ↦ (mem_cliqueFinset_iff.mp hs).2
+        refine Finset.sum_congr rfl fun s hs ↦ (mem_cliqueFinset_iff.mp hs).card_eq
     _ = k * #(G.cliqueFinset k) := by
         rw [Finset.sum_const, smul_eq_mul, mul_comm]
 
@@ -529,9 +529,9 @@ private lemma card_cliqueFinset_ge_four_le_fin (n d k : ℕ) (hk : 4 ≤ k) :
               · rintro ⟨u, hu, rfl⟩; exact hu
               · intro hxs
                 refine ⟨eT ⟨x, hsT hxs⟩, ?_, ?_⟩
-                · change (eT.symm (eT ⟨x, hsT hxs⟩)).1 ∈ s
+                · change (eT.symm (eT ⟨x, hsT hxs⟩)).val ∈ s
                   simpa using hxs
-                · change (eT.symm (eT ⟨x, hsT hxs⟩)).1 = x
+                · change (eT.symm (eT ⟨x, hsT hxs⟩)).val = x
                   simp
             rw [← card_map ι, hmap, hs.1.2]
         · intro s₁ hs₁ s₂ hs₂ heq
@@ -546,7 +546,7 @@ private lemma card_cliqueFinset_ge_four_le_fin (n d k : ℕ) (hk : 4 ≤ k) :
                 (eT ⟨x, hxT⟩ ∈ Finset.univ.filter fun u : Fin (n - 1) ↦ ι u ∈ s) ↔ x ∈ s := by
               intro s
               simp only [mem_filter, mem_univ, true_and]
-              change (eT.symm (eT ⟨x, hxT⟩)).1 ∈ s ↔ x ∈ s
+              change (eT.symm (eT ⟨x, hxT⟩)).val ∈ s ↔ x ∈ s
               simp
             rw [← hmem s₁, ← hmem s₂, heq]
       have hIH := ih (n - 1) (by omega) H hHdeg

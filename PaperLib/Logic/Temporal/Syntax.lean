@@ -32,6 +32,12 @@ membership `fun s p => p ∈ s` on `α = Set AP` yields standard powerset-alphab
   `satisfies_always_eventually`, `satisfies_eventually_always`) and one-step temporal expansion
   laws (`satisfies_untilOp_iff_or_next`, `satisfies_always_iff_and_next`,
   `satisfies_eventually_iff_or_next`).
+
+## References
+
+* Angelo Ferrando and Rafael C. Cardoso (2021), Towards Partial Monitoring: It is Always too
+  Soon to Give Up, arXiv:2110.12585 (originating CC-BY-4.0 paper introducing four-valued partial
+  monitors with give-up verdict χ and standard-to-partial monitor transformation)
 -/
 
 @[expose] public section

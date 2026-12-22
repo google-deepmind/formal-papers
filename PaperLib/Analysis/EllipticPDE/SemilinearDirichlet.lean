@@ -540,19 +540,19 @@ theorem DirichletC2AlphaSpace.contDiffOn_closedBall {E : Type*} [NormedAddCommGr
   · rw [show (u : E → ℝ) = fun _ ↦ u c from funext fun x ↦ congrArg u (Subsingleton.elim x c)]
     exact contDiffOn_const
   have hcl : closure (ball c L) = closedBall c L := closure_ball c hL.ne'
-  let sB : Set (closedBall c L) := {x | x.1 ∈ ball c L}
+  let sB : Set (closedBall c L) := {x | x.val ∈ ball c L}
   have hsB : Dense sB := by
     rw [dense_iff_inter_open]
     rintro W hW ⟨x, hxW⟩
     obtain ⟨V, hV, rfl⟩ := isOpen_induced_iff.mp hW
-    have hxcl : x.1 ∈ closure (ball c L) := by rw [hcl]; exact x.2
+    have hxcl : x.val ∈ closure (ball c L) := by rw [hcl]; exact x.property
     obtain ⟨y, hyV, hyB⟩ := mem_closure_iff.mp hxcl V hV hxW
     exact ⟨⟨y, ball_subset_closedBall hyB⟩, hyV, hyB⟩
   have hH2_ball : HolderOnWith ‖u.hess‖₊ α (fderiv ℝ (fderiv ℝ (u : E → ℝ))) (ball c L) :=
     (holderOnWith_fderiv_fderiv_iff_iteratedFDeriv_two _).mpr u.holderOnWith_iteratedFDeriv_two
   obtain ⟨G₂, hG₂_hol, hG₂_eq⟩ :=
     (HolderOnWith.of_dist_le (s := sB)
-      (f := fun x : closedBall c L ↦ fderiv ℝ (fderiv ℝ (u : E → ℝ)) x.1)
+      (f := fun x : closedBall c L ↦ fderiv ℝ (fderiv ℝ (u : E → ℝ)) x.val)
       fun _ hx _ hy ↦ hH2_ball.dist_le hx hy).extend_of_dense hsB
   have hLip1 : LipschitzOnWith ‖u‖₊ (fderiv ℝ (u : E → ℝ)) (ball c L) :=
     Convex.lipschitzOnWith_of_nnNorm_fderiv_le
@@ -563,17 +563,17 @@ theorem DirichletC2AlphaSpace.contDiffOn_closedBall {E : Type*} [NormedAddCommGr
       (convex_ball c L)
   obtain ⟨G₁, hG₁_hol, hG₁_eq⟩ :=
     (HolderOnWith.of_dist_le (C := ‖u‖₊) (s := sB) (r := 1)
-      (f := fun x : closedBall c L ↦ fderiv ℝ (u : E → ℝ) x.1) fun x hx y hy ↦ by
+      (f := fun x : closedBall c L ↦ fderiv ℝ (u : E → ℝ) x.val) fun x hx y hy ↦ by
       rw [NNReal.coe_one, Real.rpow_one, Subtype.dist_eq]
-      exact hLip1.dist_le_mul x.1 hx y.1 hy).extend_of_dense hsB
+      exact hLip1.dist_le_mul x.val hx y.val hy).extend_of_dense hsB
   let g₁ : E → (E →L[ℝ] ℝ) := extendZero (closedBall c L) G₁
   let g₂ : E → (E →L[ℝ] E →L[ℝ] ℝ) := extendZero (closedBall c L) G₂
   have hg₁_cont : ContinuousOn g₁ (closedBall c L) := by
     rw [continuousOn_iff_continuous_domRestrict]
-    exact (hG₁_hol.continuous zero_lt_one).congr fun x ↦ (extendZero_of_mem G₁ x.2).symm
+    exact (hG₁_hol.continuous zero_lt_one).congr fun x ↦ (extendZero_of_mem G₁ x.property).symm
   have hg₂_cont : ContinuousOn g₂ (closedBall c L) := by
     rw [continuousOn_iff_continuous_domRestrict]
-    exact (hG₂_hol.continuous hα).congr fun x ↦ (extendZero_of_mem G₂ x.2).symm
+    exact (hG₂_hol.continuous hα).congr fun x ↦ (extendZero_of_mem G₂ x.property).symm
   have hg₁_ball : ∀ y ∈ ball c L, fderiv ℝ (u : E → ℝ) y = g₁ y := fun y hy ↦ by
     have hcb : y ∈ closedBall c L := ball_subset_closedBall hy
     rw [show g₁ y = G₁ ⟨y, hcb⟩ from extendZero_of_mem G₁ hcb]
@@ -629,11 +629,11 @@ private lemma exists_ball_w2p_inverse {d : ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)
     (Filter.Eventually.of_forall fun _ ↦ le_rfl)
   let L₀ := DirichletW2p.laplacianZeroTraceL (p := p) Omega
   have hbij : Function.Bijective L₀ := ⟨fun u₁ u₂ h ↦ Subtype.ext (((hw2p (L₀ u₁)).1.unique
-      ⟨DirichletW2p.mem_zeroTraceW2pSubmodule.mp u₁.2,
+      ⟨DirichletW2p.mem_zeroTraceW2pSubmodule.mp u₁.property,
         (DirichletW2p.laplacianZeroTraceL_apply_ae Omega u₁).symm⟩
-      ⟨DirichletW2p.mem_zeroTraceW2pSubmodule.mp u₂.2, by
+      ⟨DirichletW2p.mem_zeroTraceW2pSubmodule.mp u₂.property, by
         have hae2 := (DirichletW2p.laplacianZeroTraceL_apply_ae Omega u₂).symm
-        change strongNonDivergenceOp (fun _ ↦ 1) 0 0 u₂.1 =ᵐ[volume.restrict Omega] L₀ u₂ at hae2
+        change strongNonDivergenceOp (fun _ ↦ 1) 0 0 u₂.val =ᵐ[volume.restrict Omega] L₀ u₂ at hae2
         rwa [← h] at hae2⟩)),
     fun f ↦ by
       obtain ⟨u, ⟨hu_tr, hu_op⟩, -⟩ := (hw2p f).1
@@ -643,11 +643,11 @@ private lemma exists_ball_w2p_inverse {d : ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)
   refine ⟨L_eq.symm.toLinearMap.mkContinuous C_w2p fun f ↦ ?_, fun u ↦ L_eq.symm_apply_apply u⟩
   have happly : L₀ (L_eq.symm f) = f := L_eq.apply_symm_apply f
   have hae := (DirichletW2p.laplacianZeroTraceL_apply_ae Omega (L_eq.symm f)).symm
-  change strongNonDivergenceOp (fun _ ↦ 1) 0 0 (L_eq.symm f).1 =ᵐ[volume.restrict Omega]
+  change strongNonDivergenceOp (fun _ ↦ 1) 0 0 (L_eq.symm f).val =ᵐ[volume.restrict Omega]
     L₀ (L_eq.symm f) at hae
   rw [happly] at hae
-  exact (hw2p f).2 (L_eq.symm f).1
-    (DirichletW2p.mem_zeroTraceW2pSubmodule.mp (L_eq.symm f).2) hae
+  exact (hw2p f).2 (L_eq.symm f).val
+    (DirichletW2p.mem_zeroTraceW2pSubmodule.mp (L_eq.symm f).property) hae
 
 private lemma memLp_iteratedFDeriv_dirichletC2Alpha_ball {d : ℕ} {p : ℝ≥0∞} {α : ℝ≥0}
     {c : EuclideanSpace ℝ (Fin (d + 1))} {L : ℝ}
@@ -671,12 +671,12 @@ private def zeroTraceW2pToW1p0L {d : ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
   ContinuousLinearMap.codRestrict ((Wkp.firstOrderL 1).comp (Submodule.subtypeL _))
     (w1p0Submodule volume Omega p).toSubmodule fun u ↦ by
       rw [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, Wkp.firstOrderL_apply]
-      exact DirichletW2p.mem_zeroTraceW2pSubmodule.mp u.2
+      exact DirichletW2p.mem_zeroTraceW2pSubmodule.mp u.property
 
 private lemma zeroTraceW2pToW1p0L_value {d : ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (Omega : Opens (EuclideanSpace ℝ (Fin (d + 1))))
     (W : DirichletW2p.ZeroTraceW2p volume Omega p) :
-    W1p.value (zeroTraceW2pToW1p0L Omega W).1 = Wkp.value 2 W.1 := by
+    W1p.value (zeroTraceW2pToW1p0L Omega W).val = Wkp.value 2 W.val := by
   rw [zeroTraceW2pToW1p0L, ContinuousLinearMap.coe_codRestrict_apply,
     ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, Wkp.firstOrderL_apply,
     Wkp.value_firstOrder]
@@ -689,7 +689,7 @@ private lemma exists_w1p0_morrey_projection {d : ℕ} {p_nn : ℝ≥0}
         HolderSpace (1 - finrank ℝ (EuclideanSpace ℝ (Fin (d + 1))) / p_nn)
           (EuclideanSpace ℝ (Fin (d + 1))) ℝ,
       ∀ w : W1p0 volume Omega (p_nn : ℝ≥0∞),
-        (W1p.value w.1 : EuclideanSpace ℝ (Fin (d + 1)) → ℝ)
+        (W1p.value w.val : EuclideanSpace ℝ (Fin (d + 1)) → ℝ)
           =ᵐ[volume.restrict Omega] M_lin w := by
   let p : ℝ≥0∞ := (p_nn : ℝ≥0∞)
   let extL : W1p0 volume Omega p →L[ℝ] W1p volume ⊤ p :=
@@ -698,12 +698,12 @@ private lemma exists_w1p0_morrey_projection {d : ℕ} {p_nn : ℝ≥0}
   have hmor := ae_restrict_of_ae (s := Omega)
     (W1p.value_ae_eq_morreyEmbedding (mu := volume) hp_fin (extL w))
   have hz : (W1p.value (extL w) : EuclideanSpace ℝ (Fin (d + 1)) → ℝ)
-      =ᵐ[volume.restrict Omega] W1p.value w.1 := by
+      =ᵐ[volume.restrict Omega] W1p.value w.val := by
     change (W1p.value (W1p0.extendByZeroL le_top w : W1p volume ⊤ p) :
-      EuclideanSpace ℝ (Fin (d + 1)) → ℝ) =ᵐ[volume.restrict Omega] W1p.value w.1
+      EuclideanSpace ℝ (Fin (d + 1)) → ℝ) =ᵐ[volume.restrict Omega] W1p.value w.val
     rw [W1p0.value_extendByZeroL]
     exact coeFn_extendByZeroLpₗᵢ_restrict ℝ Omega.isOpen.nullMeasurableSet (subset_univ _)
-      (W1p.value w.1)
+      (W1p.value w.val)
   exact hz.symm.trans hmor
 
 private lemma exists_ball_poisson_holder_solver {d : ℕ}
@@ -751,7 +751,7 @@ private lemma exists_ball_poisson_holder_solver {d : ℕ}
   have hWu_eq : W_u = invL f := by rw [← hL_Wu, hinvL]
   have hae_UP : (U : E → ℝ) =ᵐ[volume.restrict (ball c L)] P_lin f := by
     refine hw_u.symm.trans ?_
-    rw [congrArg (fun z : DirichletW2p.ZeroTraceW2p volume Omega p ↦ Wkp.value 2 z.1) hWu_eq,
+    rw [congrArg (fun z : DirichletW2p.ZeroTraceW2p volume Omega p ↦ Wkp.value 2 z.val) hWu_eq,
       ← zeroTraceW2pToW1p0L_value Omega (invL f)]
     exact hM_ae (zeroTraceW2pToW1p0L Omega (invL f))
   have hcl : closure (ball c L) = closedBall c L := closure_ball c hL.ne'
@@ -791,7 +791,7 @@ theorem exists_semilinear_ballDirichlet_solution {d m : ℕ}
   have hfr : frontier (ball c L) = sphere c L := frontier_ball c hL.ne'
   obtain ⟨p, _, α, hp0, hp_top, hα, hα1, P_lin, hP_ident⟩ := exists_ball_poisson_holder_solver hL
   let X := C(closedBall c L, Fin m → ℝ)
-  let raw_rhs : X → Fin m → E → ℝ := fun v i ↦ extendZero (closedBall c L) fun x ↦ F x.1 (v x) i
+  let raw_rhs : X → Fin m → E → ℝ := fun v i ↦ extendZero (closedBall c L) fun x ↦ F x.val (v x) i
   have hraw_lip_bdd : ∀ (R : ℝ) (hR : 0 ≤ R),
       ∃ (K_R : ℝ≥0) (M_R : ℝ), 0 ≤ M_R ∧
         LipschitzOnWith K_R (Function.uncurry F) (closedBall c L ×ˢ closedBall 0 R) ∧
@@ -803,9 +803,9 @@ theorem exists_semilinear_ballDirichlet_solution {d m : ℕ}
     refine ⟨K_R, ‖F c 0‖ + K_R * (L + R), by positivity, hKR, fun v hv i ↦ ⟨?_, fun x hx ↦ ?_⟩⟩
     · rw [continuousOn_iff_continuous_domRestrict]
       exact ((continuous_apply i).comp
-        (hKR.continuousOn.comp_continuous (continuous_subtype_val.prodMk v.continuous) fun x ↦
-          ⟨x.2, mem_closedBall_zero_iff.mpr ((v.norm_coe_le_norm x).trans hv)⟩)).congr
-        fun x ↦ (extendZero_of_mem _ x.2).symm
+        (hKR.continuousOn.comp_continuous (continuous_subtypeVal.prodMk v.continuous) fun x ↦
+          ⟨x.property, mem_closedBall_zero_iff.mpr ((v.norm_coe_le_norm x).trans hv)⟩)).congr
+        fun x ↦ (extendZero_of_mem _ x.property).symm
     · rw [show raw_rhs v i x = F x (v ⟨x, hx⟩) i from extendZero_of_mem _ hx, ← Real.norm_eq_abs]
       refine (norm_le_pi_norm (F x (v ⟨x, hx⟩)) i).trans ?_
       have hd := hKR.dist_le_mul (x, v ⟨x, hx⟩)
@@ -827,8 +827,8 @@ theorem exists_semilinear_ballDirichlet_solution {d m : ℕ}
         (hc.mono ball_subset_closedBall) fun x hx ↦ hb x (ball_subset_closedBall hx)).1
   let g_lp : X → Fin m → Lp ℝ p (volume.restrict (ball c L)) :=
     fun v i ↦ (hg_mem v i).toLp (raw_rhs v i)
-  let T : X → X := fun v ↦ ⟨fun x i ↦ P_lin (g_lp v i) x.1,
-    continuous_pi fun i ↦ (P_lin (g_lp v i)).continuous.comp continuous_subtype_val⟩
+  let T : X → X := fun v ↦ ⟨fun x i ↦ P_lin (g_lp v i) x.val,
+    continuous_pi fun i ↦ (P_lin (g_lp v i)).continuous.comp continuous_subtypeVal⟩
   have hT_cont : Continuous T := by
     rw [continuous_iff_continuousAt]; intro v₀
     let R := ‖v₀‖ + 1
@@ -881,52 +881,52 @@ theorem exists_semilinear_ballDirichlet_solution {d m : ℕ}
     rw [dist_pi_lt_iff hε]; intro i; rw [dist_eq_norm]
     have hv_norm : ‖P_lin (g_lp v i) - P_lin (g_lp v₀ i)‖ < ε := by
       simpa only [Function.comp_apply, dist_eq_norm] using hv i
-    change ‖(P_lin (g_lp v i) - P_lin (g_lp v₀ i)) x.1‖ < ε
-    exact ((P_lin (g_lp v i) - P_lin (g_lp v₀ i)).norm_apply_le x.1).trans_lt hv_norm
+    change ‖(P_lin (g_lp v i) - P_lin (g_lp v₀ i)) x.val‖ < ε
+    exact ((P_lin (g_lp v i) - P_lin (g_lp v₀ i)).norm_apply_le x.val).trans_lt hv_norm
   obtain ⟨_, M_B, hMB, _, hspec_B⟩ := hraw_lip_bdd (R₀ + 1) (by positivity)
   let B_hol : ℝ := ‖P_lin‖ * (volume.real (ball c L) ^ p.toReal⁻¹ * M_B)
   have hBhol_nn : 0 ≤ B_hol := by positivity
   have hP_norm_le : ∀ (v : closedBall (0 : X) (R₀ + 1)) (i : Fin m),
-      ‖P_lin (g_lp v.1 i)‖ ≤ B_hol := fun v i ↦ by
-    obtain ⟨hc, hb⟩ := hspec_B v.1 (mem_closedBall_zero_iff.mp v.2) i
+      ‖P_lin (g_lp v.val i)‖ ≤ B_hol := fun v i ↦ by
+    obtain ⟨hc, hb⟩ := hspec_B v.val (mem_closedBall_zero_iff.mp v.property) i
     obtain ⟨_, hlp_le⟩ := memLp_and_lpNorm_le_of_continuousOn_ball hp0 hp_top hMB
       (hc.mono ball_subset_closedBall) fun x hx ↦ hb x (ball_subset_closedBall hx)
-    have hg_norm : ‖g_lp v.1 i‖ ≤ volume.real (ball c L) ^ p.toReal⁻¹ * M_B := by
+    have hg_norm : ‖g_lp v.val i‖ ≤ volume.real (ball c L) ^ p.toReal⁻¹ * M_B := by
       rw [Lp.norm_def]
-      exact (congrArg ENNReal.toReal (eLpNorm_congr_ae (hg_mem v.1 i).coeFn_toLp)).trans_le hlp_le
+      exact (congrArg ENNReal.toReal (eLpNorm_congr_ae (hg_mem v.val i).coeFn_toLp)).trans_le hlp_le
     exact (P_lin.le_opNorm _).trans (mul_le_mul_of_nonneg_left hg_norm (norm_nonneg P_lin))
-  let fam : closedBall (0 : X) (R₀ + 1) → X := fun v ↦ T v.1
+  let fam : closedBall (0 : X) (R₀ + 1) → X := fun v ↦ T v.val
   have hK_cpt : IsCompact (closure (range fam)) :=
     ArzelaAscoli.isCompact_closure_range_of_equicontinuous
       (equicontinuous_of_lip_add_holder le_rfl hBhol_nn (NNReal.coe_pos.mpr hα) fun v x y ↦ by
         rw [zero_mul, zero_add, dist_pi_le_iff (by positivity)]; intro i
-        exact ((P_lin (g_lp v.1 i)).holderWith_nnnorm.dist_le x.1 y.1).trans
+        exact ((P_lin (g_lp v.val i)).holderWith_nnnorm.dist_le x.val y.val).trans
           (mul_le_mul_of_nonneg_right (hP_norm_le v i) (Real.rpow_nonneg dist_nonneg _)))
       fun x ↦ ⟨closedBall 0 B_hol, isCompact_closedBall 0 B_hol, fun v ↦ by
         rw [mem_closedBall_zero_iff, pi_norm_le_iff_of_nonneg hBhol_nn]; intro i
-        exact ((P_lin (g_lp v.1 i)).norm_apply_le x.1).trans (hP_norm_le v i)⟩
+        exact ((P_lin (g_lp v.val i)).norm_apply_le x.val).trans (hP_norm_le v i)⟩
   have hboot : ∀ (v : X) (θ : ℝ), 0 ≤ θ → θ ≤ 1 → v = θ • T v →
       ∃ u : E → (Fin m → ℝ),
-        (∀ x : closedBall c L, u x.1 = v x) ∧ ContDiffOn ℝ 2 u (closedBall c L) ∧
+        (∀ x : closedBall c L, u x.val = v x) ∧ ContDiffOn ℝ 2 u (closedBall c L) ∧
         (∀ x ∈ sphere c L, u x = 0) ∧
         (∀ x ∈ ball c L, ∀ i : Fin m, Δ (fun y ↦ u y i) x = θ * F x (u x) i) := by
     intro v θ hθ0 hθ1 hv_eq
     obtain ⟨K_v, M_v, _, hKv, hspec_v⟩ := hraw_lip_bdd ‖v‖ (norm_nonneg v)
     let C_v : ℝ≥0 := Finset.univ.sup fun i : Fin m ↦ ‖P_lin (θ • g_lp v i)‖₊
-    have hv_apply : ∀ (x : closedBall c L) (i : Fin m), v x i = P_lin (θ • g_lp v i) x.1 :=
+    have hv_apply : ∀ (x : closedBall c L) (i : Fin m), v x i = P_lin (θ • g_lp v i) x.val :=
       fun x i ↦ by
         have hx_eq := congrArg (fun w : X ↦ w x i) hv_eq
-        change v x i = θ * P_lin (g_lp v i) x.1 at hx_eq
+        change v x i = θ * P_lin (g_lp v i) x.val at hx_eq
         rw [hx_eq, map_smul, HolderSpace.smul_apply, smul_eq_mul]
     have hv_hol : ∀ x y : closedBall c L, dist (v x) (v y) ≤ C_v * dist x y ^ (α : ℝ) := by
       intro x y; rw [dist_pi_le_iff (by positivity)]; intro i
       rw [hv_apply x i, hv_apply y i]
-      refine ((P_lin (θ • g_lp v i)).holderWith_nnnorm.dist_le x.1 y.1).trans ?_
+      refine ((P_lin (θ • g_lp v i)).holderWith_nnnorm.dist_le x.val y.val).trans ?_
       rw [Subtype.dist_eq]; gcongr
       exact_mod_cast Finset.le_sup (f := fun j : Fin m ↦ ‖P_lin (θ • g_lp v j)‖₊)
         (Finset.mem_univ i)
     have hU_ex : ∀ i : Fin m, ∃ U : DirichletC2AlphaSpace α (isOpen_ball (x := c) (ε := L)),
-        (∀ x : closedBall c L, U x.1 = v x i) ∧
+        (∀ x : closedBall c L, U x.val = v x i) ∧
         (∀ x (hx : x ∈ ball c L),
           Δ (U : E → ℝ) x = θ * F x (v ⟨x, ball_subset_closedBall hx⟩) i) := by
       intro i
@@ -979,7 +979,7 @@ theorem exists_semilinear_ballDirichlet_solution {d m : ℕ}
         filter_upwards [Lp.coeFn_smul θ (g_lp v i), (hg_mem v i).coeFn_toLp,
           ae_restrict_mem measurableSet_ball] with x h1 h2 hx
         rw [hU_Δ ⟨x, hx⟩, holderSpaceOfHolderOnWith_apply, h1, Pi.smul_apply, smul_eq_mul, h2])
-      refine ⟨U, fun x ↦ (heq_cb x.2).trans (hv_apply x i).symm, fun x hx ↦ ?_⟩
+      refine ⟨U, fun x ↦ (heq_cb x.property).trans (hv_apply x i).symm, fun x hx ↦ ?_⟩
       rw [hU_Δ ⟨x, hx⟩, holderSpaceOfHolderOnWith_apply]
       dsimp only [rhs_i, raw_rhs]; rw [extendZero_of_mem _ (ball_subset_closedBall hx)]
     choose U hU_val hU_pde using hU_ex
@@ -992,7 +992,7 @@ theorem exists_semilinear_ballDirichlet_solution {d m : ℕ}
   have hS : SchaeferBounded T R₀ := fun v θ hθ0 hθ1 hv_eq ↦ by
     obtain ⟨u, hu_val, hu_cd, hu_sph, hu_pde⟩ := hboot v θ hθ0 hθ1 hv_eq
     exact (ContinuousMap.norm_le _ hR₀).mpr fun x ↦
-      hu_val x ▸ hapriori θ hθ0 hθ1 u hu_cd hu_sph hu_pde x.1 x.2
+      hu_val x ▸ hapriori θ hθ0 hθ1 u hu_cd hu_sph hu_pde x.val x.property
   obtain ⟨v_fp, hv_mem, hv_fp⟩ := exists_fixed_point_of_schaeferBounded hR₀ hS hT_cont hK_cpt
     fun v hv ↦ subset_closure ⟨⟨v, hv⟩, rfl⟩
   obtain ⟨u, hu_val, hu_cd, hu_sph, hu_pde⟩ :=
@@ -1045,18 +1045,18 @@ private def jetOnBall {d m : ℕ} {L : ℕ → ℝ}
     (hu_cd : ∀ k, ContDiffOn ℝ 2 (u k) (ball 0 (L k))) (N k : ℕ) :
     C(closedBall (0 : EuclideanSpace ℝ (Fin (d + 1))) ((N : ℝ) + 1), JetSpace d m) :=
   if hk : (N : ℝ) + 3 < L k then
-    ⟨fun x i ↦ (u k x.1 i, fderiv ℝ (fun y ↦ u k y i) x.1,
-        fderiv ℝ (fderiv ℝ (fun y ↦ u k y i)) x.1), by
+    ⟨fun x i ↦ (u k x.val i, fderiv ℝ (fun y ↦ u k y i) x.val,
+        fderiv ℝ (fderiv ℝ (fun y ↦ u k y i)) x.val), by
       have hsub : closedBall (0 : EuclideanSpace ℝ (Fin (d + 1))) ((N : ℝ) + 1) ⊆ ball 0 (L k) :=
         fun x hx ↦ by rw [mem_ball]; linarith [mem_closedBall.mp hx]
       refine continuous_pi fun i ↦ ?_
       have hcd := contDiffOn_pi.mp (hu_cd k) i
-      exact ((hcd.continuousOn.mono hsub).comp_continuous continuous_subtype_val
+      exact ((hcd.continuousOn.mono hsub).comp_continuous continuous_subtypeVal
         Subtype.prop).prodMk
         ((((hcd.continuousOn_fderiv_of_isOpen isOpen_ball (by norm_num)).mono hsub).comp_continuous
-          continuous_subtype_val Subtype.prop).prodMk
+          continuous_subtypeVal Subtype.prop).prodMk
           ((((hcd.fderiv_of_isOpen isOpen_ball (m := 1) le_rfl).continuousOn_fderiv_of_isOpen
-            isOpen_ball le_rfl).mono hsub).comp_continuous continuous_subtype_val Subtype.prop))⟩
+            isOpen_ball le_rfl).mono hsub).comp_continuous continuous_subtypeVal Subtype.prop))⟩
   else 0
 
 private lemma jetOnBall_of_lt {d m : ℕ} {L : ℕ → ℝ}
@@ -1064,8 +1064,8 @@ private lemma jetOnBall_of_lt {d m : ℕ} {L : ℕ → ℝ}
     (hu_cd : ∀ k, ContDiffOn ℝ 2 (u k) (ball 0 (L k))) {N k : ℕ} (hk : (N : ℝ) + 3 < L k)
     (x : closedBall (0 : EuclideanSpace ℝ (Fin (d + 1))) ((N : ℝ) + 1)) (i : Fin m) :
     jetOnBall hu_cd N k x i =
-      (u k x.1 i, fderiv ℝ (fun y ↦ u k y i) x.1,
-        fderiv ℝ (fderiv ℝ (fun y ↦ u k y i)) x.1) := by
+      (u k x.val i, fderiv ℝ (fun y ↦ u k y i) x.val,
+        fderiv ℝ (fderiv ℝ (fun y ↦ u k y i)) x.val) := by
   rw [jetOnBall, dite_eq_left hk]; rfl
 
 private lemma jetOnBall_of_not_lt {d m : ℕ} {L : ℕ → ℝ}
@@ -1123,17 +1123,17 @@ private lemma isCompact_closure_range_jetOnBall {d m : ℕ} {L : ℕ → ℝ}
               LinearIsometryEquiv.norm_map]
             exact (hM₂ N k hk z hz i).trans ((le_max_left _ _).trans (le_max_right _ _)))
           (convex_closedBall 0 _)
-      have hd0 : dist (u k x.1 i) (u k y.1 i) ≤ C₁ * dist x y := by
+      have hd0 : dist (u k x.val i) (u k y.val i) ≤ C₁ * dist x y := by
         simpa only [Real.coe_toNNReal _ hC₁, Subtype.dist_eq] using
-          hlip0.dist_le_mul x.1 x.2 y.1 y.2
-      have hd1 : dist (fderiv ℝ (fun z ↦ u k z i) x.1)
-          (fderiv ℝ (fun z ↦ u k z i) y.1) ≤ C₁ * dist x y := by
+          hlip0.dist_le_mul x.val x.property y.val y.property
+      have hd1 : dist (fderiv ℝ (fun z ↦ u k z i) x.val)
+          (fderiv ℝ (fun z ↦ u k z i) y.val) ≤ C₁ * dist x y := by
         simpa only [Real.coe_toNNReal _ hC₁, Subtype.dist_eq] using
-          hlip1.dist_le_mul x.1 x.2 y.1 y.2
-      have hd2 : dist (fderiv ℝ (fderiv ℝ (fun z ↦ u k z i)) x.1)
-          (fderiv ℝ (fderiv ℝ (fun z ↦ u k z i)) y.1) ≤ C₂ * dist x y ^ (α : ℝ) := by
+          hlip1.dist_le_mul x.val x.property y.val y.property
+      have hd2 : dist (fderiv ℝ (fderiv ℝ (fun z ↦ u k z i)) x.val)
+          (fderiv ℝ (fderiv ℝ (fun z ↦ u k z i)) y.val) ≤ C₂ * dist x y ^ (α : ℝ) := by
         have hh := ((holderOnWith_fderiv_fderiv_iff_iteratedFDeriv_two _).mpr
-          (hK₂ N k hk i)).dist_le x.2 y.2
+          (hK₂ N k hk i)).dist_le x.property y.property
         refine hh.trans (mul_le_mul_of_nonneg_right ?_ (Real.rpow_nonneg dist_nonneg _))
         rw [← Real.coe_toNNReal C₂ hC₂]
         exact NNReal.coe_le_coe.mpr (Real.toNNReal_mono (le_max_left _ _))
@@ -1141,22 +1141,23 @@ private lemma isCompact_closure_range_jetOnBall {d m : ℕ} {L : ℕ → ℝ}
       have h2n : 0 ≤ C₂ * dist x y ^ (α : ℝ) := mul_nonneg hC₂ (Real.rpow_nonneg dist_nonneg _)
       exact max_le (hd0.trans (le_add_of_nonneg_right h2n))
         (max_le (hd1.trans (le_add_of_nonneg_right h2n)) (hd2.trans (le_add_of_nonneg_left h1n)))
-    · rw [jetOnBall_of_not_lt hu_cd hk]; simp only [ContinuousMap.zero_apply, dist_self]
+    · rw [jetOnBall_of_not_lt hu_cd hk]; simp only [zero_apply, dist_self]
       positivity
   · rw [mem_closedBall_zero_iff]
     by_cases hk : (N : ℝ) + 3 < L k
     · rw [pi_norm_le_iff_of_nonneg hQ]; intro i
       rw [jetOnBall_of_lt hu_cd hk x i, Prod.norm_def, Prod.norm_def]
       dsimp only
-      refine max_le (((norm_le_pi_norm (u k x.1) i).trans (hu_bdd k x.1 (hB_sub hk x.2))).trans
+      refine max_le (((norm_le_pi_norm (u k x.val) i).trans (hu_bdd k x.val
+          (hB_sub hk x.property))).trans
         ((le_max_left M₀ 0).trans (le_max_left _ _))) (max_le ?_ ?_)
-      · exact (hM₁ N k hk x.1 x.2 i).trans
+      · exact (hM₁ N k hk x.val x.property i).trans
           (((le_max_left _ _).trans (le_max_left _ _)).trans (le_max_right _ _))
       · rw [← continuousMultilinearCurryFin2_iteratedFDeriv_two (𝕜 := ℝ),
           LinearIsometryEquiv.norm_map]
-        exact (hM₂ N k hk x.1 x.2 i).trans
+        exact (hM₂ N k hk x.val x.property i).trans
           (((le_max_left _ _).trans (le_max_right _ _)).trans (le_max_right _ _))
-    · rw [jetOnBall_of_not_lt hu_cd hk]; simp only [ContinuousMap.zero_apply, norm_zero, hQ]
+    · rw [jetOnBall_of_not_lt hu_cd hk]; simp only [zero_apply, norm_zero, hQ]
 
 private lemma hasFDerivAt_of_exhausting_uniform_on_ball {E F : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -1308,12 +1309,12 @@ theorem exists_contDiff_two_wholeSpace_of_exhausting_balls {d m : ℕ}
   let g₁ : E → Fin m → (E →L[ℝ] ℝ) := fun x i ↦ (j_lim (Nx x) ⟨x, hx_mem x⟩ i).2.1
   let g₂ : E → Fin m → (E →L[ℝ] E →L[ℝ] ℝ) := fun x i ↦ (j_lim (Nx x) ⟨x, hx_mem x⟩ i).2.2
   have hj_eq : ∀ (N : ℕ) (x : B N) (i : Fin m),
-      j_lim N x i = (v x.1 i, g₁ x.1 i, g₂ x.1 i) := fun N x i ↦ by
-    let M := max N (Nx x.1)
-    have hxM : x.1 ∈ B M := closedBall_subset_closedBall
-      (by have : (N : ℝ) ≤ M := Nat.cast_le.mpr (le_max_left _ _); linarith) x.2
-    exact congrFun ((hj_compat (le_max_left N (Nx x.1)) x.2 hxM).trans
-      (hj_compat (le_max_right N (Nx x.1)) (hx_mem x.1) hxM).symm) i
+      j_lim N x i = (v x.val i, g₁ x.val i, g₂ x.val i) := fun N x i ↦ by
+    let M := max N (Nx x.val)
+    have hxM : x.val ∈ B M := closedBall_subset_closedBall
+      (by have : (N : ℝ) ≤ M := Nat.cast_le.mpr (le_max_left _ _); linarith) x.property
+    exact congrFun ((hj_compat (le_max_left N (Nx x.val)) x.property hxM).trans
+      (hj_compat (le_max_right N (Nx x.val)) (hx_mem x.val) hxM).symm) i
   have hunif_BN : ∀ N : ℕ,
       TendstoUniformlyOn (fun k ↦ u (φ k)) v atTop (B N) ∧
       ∀ i : Fin m,

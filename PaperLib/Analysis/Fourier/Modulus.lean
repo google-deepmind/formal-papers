@@ -4,6 +4,7 @@ public import Mathlib.Analysis.BoundedVariation
 public import Mathlib.Analysis.Convolution
 public import Mathlib.Topology.MetricSpace.Holder
 public import TauCeti.Analysis.Fourier.AddCircle
+public import TauCeti.Analysis.Normed.Group.AddCircle
 
 import TauCeti.Analysis.Fourier.FourierCoeffOn
 import TauCeti.MeasureTheory.Function.Lp.Translation
@@ -22,16 +23,20 @@ Fourier decay bound on `[a, b]` with its sharp odd-harmonic step witness on `[0,
 * `AddCircle.circleConv`, `AddCircle.ae_integrable_circleConv_slice`,
   `AddCircle.integrable_circleConv_slice_of_norm_le`, `AddCircle.integral_norm_circleConv_le`,
   `AddCircle.fourierCoeff_circleConv`: periodic convolution, Young bounds, and convolution theorem.
-* `AddCircle.l1Modulus`, `AddCircle.supModulus`, `AddCircle.exists_coe_eq_and_abs_eq_norm`,
+* `AddCircle.l1Modulus`, `AddCircle.supModulus`,
   `AddCircle.two_smul_fourierCoeff_eq_integral_sub_half_period`,
   `AddCircle.norm_fourierCoeff_le_half_l1Modulus`,
-  `AddCircle.norm_fourierCoeff_le_half_supModulus`: moduli of continuity, minimal-norm real lifts,
-  and half-period bounds.
+  `AddCircle.norm_fourierCoeff_le_half_supModulus`: moduli of continuity and half-period bounds.
 * `AddCircle.norm_fourierCoeff_le_of_norm_sub_le_mul_dist_rpow`,
   `AddCircle.norm_fourierCoeff_le_of_holderWith`: quantitative Hölder Fourier decay.
 * `MeasureTheory.norm_fourierCoeffOn_le_of_boundedVariationOn`,
   `AddCircle.halfPeriodStep`, `AddCircle.norm_fourierCoeffOn_halfPeriodStep_odd`: Tauber–Jordan
   bounded-variation decay and sharp odd-harmonic step witness.
+
+## References
+
+* Jessica Taylor, *Dice enterprises and polynomial approximation: uniform query tails*,
+  arXiv:2610.38964 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -337,8 +342,7 @@ theorem l1Modulus_add_le {f : AddCircle T → E} (hf : Integrable f haarAddCircl
 `f : AddCircle T → E`, `l1Modulus f h → 0` as `h → 0`. -/
 theorem tendsto_l1Modulus_nhds_zero {f : AddCircle T → E} (hf : Integrable f haarAddCircle) :
     Tendsto (l1Modulus f) (𝓝 0) (𝓝 0) := by
-  have htr := (memLp_one_iff_integrable.mpr hf).tendsto_eLpNorm_comp_add_sub
-    le_rfl ENNReal.one_ne_top
+  have htr := (memLp_one_iff_integrable.mpr hf).tendsto_eLpNorm_comp_add_sub ENNReal.one_ne_top
   have htoReal := ((ENNReal.continuousAt_toReal ENNReal.zero_ne_top).tendsto.comp htr)
   rw [ENNReal.toReal_zero] at htoReal
   refine htoReal.congr fun h ↦ ?_
@@ -452,21 +456,8 @@ section SupModulusCircle
 variable {T : ℝ} [hT : Fact (0 < T)]
 variable {E : Type*} [NormedAddCommGroup E]
 
-/-- Every `x : AddCircle T` (`0 < T`) admits a real lift `u : ℝ` with `(u : AddCircle T) = x`,
-`|u| = ‖x‖`, and `|u| ≤ T / 2`. -/
-theorem exists_coe_eq_and_abs_eq_norm (x : AddCircle T) :
-    ∃ u : ℝ, (u : AddCircle T) = x ∧ |u| = ‖x‖ ∧ |u| ≤ T / 2 := by
-  set y := equivIoc T (-(T / 2)) x
-  have ht_coe : ((y : ℝ) : AddCircle T) = x := coe_equivIoc (p := T) (a := -(T / 2)) (y := x)
-  have ht_abs : |(y : ℝ)| ≤ |T| / 2 := by
-    rw [abs_of_pos hT.out, abs_le]
-    exact ⟨by linarith [y.2.1], by linarith [y.2.2]⟩
-  refine ⟨y, ht_coe, ?_, by simpa [abs_of_pos hT.out] using ht_abs⟩
-  rw [← ht_coe, (norm_coe_eq_abs_iff (p := T) hT.out.ne').mpr ht_abs]
-
 private lemma norm_le_half_period_addCircle (x : AddCircle T) : ‖x‖ ≤ T / 2 := by
-  obtain ⟨u, -, hu_norm, hu_le⟩ := exists_coe_eq_and_abs_eq_norm x
-  exact hu_norm ▸ hu_le
+  simpa [abs_of_pos hT.out] using norm_le_half_period T hT.out.ne' (x := x)
 
 /-- **Scale subadditivity** of `supModulus` on `AddCircle T` for bounded `f : AddCircle T → E` and
 `0 ≤ δ₁`, `0 ≤ δ₂`. -/
@@ -480,7 +471,8 @@ theorem supModulus_add_le {f : AddCircle T → E} (hf : Bornology.IsBounded (Set
   dsimp only
   change dist x y ≤ max 0 (δ₁ + δ₂) at hxy
   rw [max_eq_right hpos.le, dist_eq_norm] at hxy
-  obtain ⟨u, hu_coe, hu_abs, hu_half⟩ := exists_coe_eq_and_abs_eq_norm (x - y)
+  obtain ⟨u, hu_coe, hu_abs⟩ := exists_coe_eq_and_abs_eq_norm (x - y)
+  have hu_half : |u| ≤ T / 2 := hu_abs.trans_le (norm_le_half_period_addCircle (x - y))
   set θ : ℝ := δ₁ / (δ₁ + δ₂)
   have hθ0 : 0 ≤ θ := div_nonneg hδ₁ hpos.le
   have hθ_le : θ ≤ 1 := (div_le_one hpos).mpr (by linarith)
@@ -694,14 +686,14 @@ theorem norm_fourierCoeffOn_le_of_boundedVariationOn
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
     {a b : ℝ} (hab : a < b) {f : ℝ → E} (hbv : BoundedVariationOn f (Set.Icc a b))
     {n : ℤ} (hn : n ≠ 0) :
-    ‖fourierCoeffOn hab f n‖ ≤
+    ‖AddCircle.fourierCoeffOn hab f n‖ ≤
       (‖f b - f a‖ + (eVariationOn f (Set.Icc a b)).toReal) / (2 * Real.pi * |(n : ℝ)|) := by
   set T : ℝ := b - a
   have hT_pos : 0 < T := sub_pos.mpr hab
   let hT_fact : Fact (0 < T) := ⟨hT_pos⟩
   set V : ℝ := (eVariationOn f (Set.Icc a b)).toReal
   set B : ℝ := (‖f b - f a‖ + V) / (2 * Real.pi * |(n : ℝ)|)
-  have hstep (m : ℕ) : ‖fourierCoeffOn hab f n‖ ≤ B + V / ((m : ℝ) + 1) := by
+  have hstep (m : ℕ) : ‖AddCircle.fourierCoeffOn hab f n‖ ≤ B + V / ((m : ℝ) + 1) := by
     set N : ℕ := m + 1
     have hN_pos : (0 : ℝ) < N := by exact_mod_cast Nat.succ_pos m
     set Δ : ℝ := T / N
@@ -713,9 +705,11 @@ theorem norm_fourierCoeffOn_le_of_boundedVariationOn
     have hu_sub (j : ℕ) (hj : j < N) : Set.Icc (u j) (u (j + 1)) ⊆ Set.Icc a b := fun t ht ↦
       ⟨hu0 ▸ (hu_mono (Nat.zero_le j)).trans ht.1,
        huN ▸ ht.2.trans (hu_mono (Nat.succ_le_of_lt hj))⟩
-    set e : ℝ → ℂ := fun t ↦ fourier (-n) (t : AddCircle T)
-    have he_norm (t : ℝ) : ‖e t‖ = 1 := by dsimp only [e]; rw [fourier_apply, Circle.norm_coe]
-    have he_cont : Continuous e := (fourier (-n)).continuous.comp (AddCircle.continuous_mk' T)
+    set e : ℝ → ℂ := fun t ↦ AddCircle.fourier (-n) (t : AddCircle T)
+    have he_norm (t : ℝ) : ‖e t‖ = 1 := by
+      dsimp only [e]; rw [AddCircle.fourier_apply, Circle.norm_coe]
+    have he_cont : Continuous e :=
+      (AddCircle.fourier (-n)).continuous.comp (AddCircle.continuous_mk' T)
     have hint_ef (j : ℕ) (hj : j < N) :
         IntervalIntegrable (fun t ↦ e t • f t) volume (u j) (u (j + 1)) := by
       have hsub_u : Set.uIcc (u j) (u (j + 1)) ⊆ Set.Icc a b := by
@@ -734,7 +728,8 @@ theorem norm_fourierCoeffOn_le_of_boundedVariationOn
           ext t; rw [← smul_add, add_sub_cancel],
         intervalIntegral.integral_add hconst hrem, intervalIntegral.integral_smul_const,
         intervalIntegral.integral_eq_sub_of_hasDerivAt
-          (fun x _ ↦ has_antideriv_at_fourier_neg hT_fact hn x) (he_cont.intervalIntegrable _ _),
+          (fun x _ ↦ AddCircle.hasDerivAt_div_mul_fourier_neg hT_fact hn x)
+            (he_cont.intervalIntegrable _ _),
         ← mul_sub, mul_smul]
     have hsum_split : ∫ t in a..b, e t • f t =
         c • (e a • (f b - f a) -
@@ -798,7 +793,8 @@ theorem norm_fourierCoeffOn_le_of_boundedVariationOn
       refine (add_le_add (mul_le_mul_of_nonneg_left hnorm_first (by rw [← hnorm_c]; positivity))
         hnorm_rem).trans_eq ?_
       simp only [B, Δ]; ring
-    rw [fourierCoeffOn_eq_integral, norm_smul, norm_div, norm_one, Real.norm_of_nonneg hT_pos.le]
+    rw [AddCircle.fourierCoeffOn_eq_integral, norm_smul, norm_div, norm_one,
+      Real.norm_of_nonneg hT_pos.le]
     refine (mul_le_mul_of_nonneg_left hint_norm (by positivity)).trans_eq ?_
     have hN_eq : (N : ℝ) = (m : ℝ) + 1 := by exact_mod_cast rfl
     rw [hN_eq]; field_simp [hT_pos.ne', hN_eq ▸ hN_pos.ne']
@@ -812,7 +808,7 @@ theorem norm_fourierCoeffOn_le_of_boundedVariationOn_of_eq_endpoints
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
     {a b : ℝ} (hab : a < b) {f : ℝ → E} (hbv : BoundedVariationOn f (Set.Icc a b))
     (hfab : f b = f a) {n : ℤ} (hn : n ≠ 0) :
-    ‖fourierCoeffOn hab f n‖ ≤
+    ‖AddCircle.fourierCoeffOn hab f n‖ ≤
       (eVariationOn f (Set.Icc a b)).toReal / (2 * Real.pi * |(n : ℝ)|) := by
   simpa [hfab] using norm_fourierCoeffOn_le_of_boundedVariationOn hab hbv hn
 
@@ -934,7 +930,7 @@ theorem fourierCoeffOn_halfPeriodStep_odd (k : ℤ) :
       · simp
     rw [hleft, hright, add_zero]
   rw [hsplit, intervalIntegral.integral_eq_sub_of_hasDerivAt
-    (fun x _ ↦ has_antideriv_at_fourier_neg h1_fact hn x) (he_int 0 (1 / 2))]
+    (fun x _ ↦ hasDerivAt_div_mul_fourier_neg h1_fact hn x) (he_int 0 (1 / 2))]
   have hhalf : fourier (-n) ((1 / 2 : ℝ) : UnitAddCircle) = -1 := by
     rw [fourier_coe_apply, show
       2 * (Real.pi : ℂ) * Complex.I * ((-n : ℤ) : ℂ) * ((1 / 2 : ℝ) : ℂ) / ((1 : ℝ) : ℂ) =

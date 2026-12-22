@@ -11,18 +11,16 @@ public import PaperLib.Analysis.Sobolev.SubcriticalTrace.Frontier
 
 import TauCeti.Analysis.Normed.Operator.Compact.Estimate
 import TauCeti.Analysis.Sobolev.LipschitzDomain.RellichKondrachov
-import TauCeti.Analysis.Sobolev.LipschitzDomain.SobolevEmbedding
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
 /-!
 # Euclidean $\mathbb{R}^m$ Subcritical Sobolev & Trace Operators, Coercivity, and Witnesses
 
 Under standard Lean axioms, this module transports the Rellich--Kondrachov compactness,
-subcritical interior Sobolev embedding, $L^p$ boundary trace, and subcritical $L^q$ boundary
-trace operators to bounded Lipschitz domains $\Omega \subset \mathbb{R}^m$ via
-`TauCeti.PDE.euclideanSplitEquiv`, establishes Peetre compact-error coercivity inequalities in
-$W^{1,p}(\Omega)$, and verifies non-vacuity and sharpness on the two-dimensional unit ball
-`TauCeti.PDE.unitBallR2`.
+$L^p$ boundary trace, and subcritical $L^q$ boundary trace operators to bounded Lipschitz domains
+$\Omega \subset \mathbb{R}^m$ via `TauCeti.PDE.euclideanSplitEquiv`, establishes Peetre
+compact-error coercivity inequalities in $W^{1,p}(\Omega)$, and verifies non-vacuity and sharpness
+on the two-dimensional unit ball `TauCeti.PDE.unitBallR2`.
 
 ## Main declarations
 
@@ -30,11 +28,8 @@ $W^{1,p}(\Omega)$, and verifies non-vacuity and sharpness on the two-dimensional
   `TauCeti.PDE.value_w1pToW1pOfLe_ae`, `TauCeti.PDE.gradient_w1pToW1pOfLe_ae`,
   `TauCeti.PDE.injective_w1pToW1pOfLe`: continuous inclusion $W^{1,q}(\Omega) \to_L W^{1,p}(\Omega)$
   for $p \le q$ on bounded open sets in $\mathbb{R}^m$.
-* `TauCeti.PDE.isCompactOperator_valueL`, `TauCeti.PDE.isCompactOperator_valueL_of_le`,
-  `TauCeti.PDE.euclideanSubcriticalValueL`,
-  `TauCeti.PDE.isCompactOperator_euclideanSubcriticalValueL`,
-  `TauCeti.PDE.euclideanSubcriticalValueL_ae_eq`: Rellich--Kondrachov compactness and subcritical
-  interior embedding $W^{1,p}(\Omega) \to_L L^q(\Omega)$ on bounded Euclidean Lipschitz domains.
+* `TauCeti.PDE.isCompactOperator_valueL`, `TauCeti.PDE.isCompactOperator_valueL_of_le`:
+  Rellich--Kondrachov compactness on bounded Euclidean Lipschitz domains.
 * `TauCeti.PDE.constantW1p`, `TauCeti.PDE.constantW1p_def`, `TauCeti.PDE.value_constantW1p_ae`,
   `TauCeti.PDE.gradient_constantW1p`, `TauCeti.PDE.constantW1p_ne_zero`: constant functions in
   $W^{1,p}(\Omega, m)$.
@@ -52,9 +47,14 @@ $W^{1,p}(\Omega)$, and verifies non-vacuity and sharpness on the two-dimensional
   `TauCeti.PDE.exists_pos_mul_norm_w1p_le_norm_gradient_add_subcriticalFrontierTrace`: Peetre
   compact-error and trace coercivity estimates in $W^{1,p}(\Omega)$.
 * `TauCeti.PDE.isBoundedLipschitzDomain_unitBallR2`,
-  `TauCeti.PDE.exists_subcriticalFrontierTrace_unitBallR2_witness`,
   `TauCeti.PDE.not_subcritical_exponent_unitBallR2`: non-degenerate domain and sharpness witnesses
   on `TauCeti.PDE.unitBallR2`.
+
+## References
+
+* Emer Lopera, Nsoki Mavinga, Diana Sanchez, *Nonresonance for problems involving
+  $(p,q)$-Laplacian equations with nonlinear perturbations*, arXiv:2507.08229 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -71,6 +71,14 @@ private lemma pos_dim_of_isBoundedLipschitzDomain {m : ℕ}
   rcases isBoundedLipschitzDomain_iff.mp hΩ with ⟨_, _, _, hL⟩
   exact (hasLipschitzBoundary_iff.mp hL).1
 
+private lemma isLipschitzDomain_of_isBoundedLipschitzDomain {m : ℕ}
+    {Ω : Set (EuclideanSpace ℝ (Fin m))} (hΩ : IsBoundedLipschitzDomain Ω) :
+    Ω.IsLipschitzDomain (EuclideanSpace ℝ (Fin (m - 1))) := by
+  have hm := pos_dim_of_isBoundedLipschitzDomain hΩ
+  have hLD := IsBoundedLipschitzDomain.exists_isLipschitzDomainWith_image hΩ hm
+  exact (Set.isLipschitzDomain_image_linearIsometryEquiv_iff (euclideanSplitEquiv hm)).1
+    hLD.choose_spec.1.isLipschitzDomain
+
 private def splitOpens {m : ℕ} (hm : 0 < m) (Ω : Opens (EuclideanSpace ℝ (Fin m))) :
     Opens (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (m - 1)))) :=
   ⟨euclideanSplitEquiv hm '' (Ω : Set (EuclideanSpace ℝ (Fin m))),
@@ -82,20 +90,6 @@ private lemma splitOpens_eq_preimage {m : ℕ} (hm : 0 < m)
       (euclideanSplitEquiv hm).toAffineIsometryEquiv.symm ⁻¹'
         (Ω : Set (EuclideanSpace ℝ (Fin m))) :=
   (euclideanSplitEquiv hm).toEquiv.image_eq_preimage_symm _
-
-private lemma measurePreserving_euclideanSplitEquiv_vol {m : ℕ} (hm : 0 < m)
-    (Ω : Opens (EuclideanSpace ℝ (Fin m))) :
-    MeasurePreserving (euclideanSplitEquiv hm)
-      (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin m))))
-      (volume.restrict (splitOpens hm Ω :
-        Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (m - 1)))))) := by
-  have hpre : (euclideanSplitEquiv hm) ⁻¹'
-      (splitOpens hm Ω : Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (m - 1))))) =
-      (Ω : Set (EuclideanSpace ℝ (Fin m))) :=
-    (euclideanSplitEquiv hm).injective.preimage_image _
-  rw [← hpre]
-  exact (measurePreserving_euclideanSplitEquiv hm).restrict_preimage
-    (splitOpens hm Ω).isOpen.measurableSet
 
 private lemma measurePreserving_euclideanSplitEquiv_surface {m : ℕ} (hm : 0 < m)
     (Ω : Opens (EuclideanSpace ℝ (Fin m))) :
@@ -136,23 +130,6 @@ private def splitPullL {m : ℕ} (hm : 0 < m) (Ω : Opens (EuclideanSpace ℝ (F
   W1p.compAffineIsometryEquivL (p := p)
     (euclideanSplitEquiv hm).toAffineIsometryEquiv.symm (splitOpens_eq_preimage hm Ω)
 
-private def splitBackVolL {m : ℕ} (hm : 0 < m) (Ω : Opens (EuclideanSpace ℝ (Fin m)))
-    (q : ℝ≥0∞) [Fact (1 ≤ q)] :
-    Lp ℝ q (volume.restrict (splitOpens hm Ω :
-      Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (m - 1)))))) →L[ℝ]
-      Lp ℝ q (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin m)))) :=
-  (Lp.compMeasurePreservingₗᵢ (E := ℝ) (p := q) ℝ (euclideanSplitEquiv hm)
-    (measurePreserving_euclideanSplitEquiv_vol hm Ω)).toContinuousLinearMap
-
-private lemma splitBackVolL_ae {m : ℕ} (hm : 0 < m) (Ω : Opens (EuclideanSpace ℝ (Fin m)))
-    (q : ℝ≥0∞) [Fact (1 ≤ q)]
-    (f : Lp ℝ q (volume.restrict (splitOpens hm Ω :
-      Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (m - 1))))))) :
-    (splitBackVolL hm Ω q f : EuclideanSpace ℝ (Fin m) → ℝ) =ᵐ[
-      volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin m)))]
-      fun x ↦ f (euclideanSplitEquiv hm x) :=
-  Lp.coeFn_compMeasurePreserving f (measurePreserving_euclideanSplitEquiv_vol hm Ω)
-
 private def splitBackSurfaceL {m : ℕ} (hm : 0 < m) (Ω : Opens (EuclideanSpace ℝ (Fin m)))
     (q : ℝ≥0∞) [Fact (1 ≤ q)] :
     Lp ℝ q ((μHE[finrank ℝ (EuclideanSpace ℝ (Fin (m - 1)))] :
@@ -183,13 +160,6 @@ private lemma split_subcritical_hsub {m : ℕ} (hm : 0 < m) {p q : ℝ≥0∞}
   have hfin2 : finrank ℝ (EuclideanSpace ℝ (Fin (m - 1))) = m - 1 := finrank_euclideanSpace_fin
   rwa [hfin1, hfin2]
 
-private lemma split_subcritical_hps {m : ℕ} (hm : 0 < m) {p q : ℝ≥0∞}
-    (hps : p⁻¹ < q⁻¹ + (m : ℝ≥0∞)⁻¹) :
-    p⁻¹ < q⁻¹ + (finrank ℝ (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (m - 1)))) : ℝ≥0∞)⁻¹ := by
-  have hfin : finrank ℝ (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (m - 1)))) = m :=
-    (euclideanSplitEquiv hm).toLinearEquiv.finrank_eq.symm.trans finrank_euclideanSpace_fin
-  rwa [hfin]
-
 section EuclideanSobolev
 
 variable {m : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin m))} {p q : ℝ≥0∞} [Fact (1 ≤ p)]
@@ -202,54 +172,7 @@ def w1pToW1pOfLe [Fact (1 ≤ q)]
     W1p volume Ω q →L[ℝ] W1p volume Ω p :=
   let _ : IsFiniteMeasure (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin m)))) :=
     isFiniteMeasure_restrict.2 hΩ.measure_lt_top.ne
-  LinearMap.mkContinuous
-    { toFun := W1p.ofExponentLE hpq
-      map_add' := W1p.ofExponentLE_add hpq
-      map_smul' := W1p.ofExponentLE_smul hpq }
-    (2 * (volume (Ω : Set (EuclideanSpace ℝ (Fin m))) ^ (1 / p.toReal - 1 / q.toReal)).toReal)
-    fun u ↦ by
-      have hexp : 0 ≤ 1 / p.toReal - 1 / q.toReal := by
-        rcases eq_or_ne q (∞ : ℝ≥0∞) with rfl | hq
-        · simp only [ENNReal.toReal_top, div_zero, sub_zero]
-          positivity
-        · exact sub_nonneg.2 (one_div_le_one_div_of_le (ENNReal.toReal_pos
-            (zero_lt_one.trans_le Fact.out).ne' (ne_top_of_le_ne_top hq hpq))
-            (ENNReal.toReal_mono hq hpq))
-      set C := (volume (Ω : Set (EuclideanSpace ℝ (Fin m))) ^ (1 / p.toReal - 1 / q.toReal)).toReal
-      have hC0 : 0 ≤ C := ENNReal.toReal_nonneg
-      have hmeas : (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin m)))) Set.univ =
-          volume (Ω : Set (EuclideanSpace ℝ (Fin m))) :=
-        Measure.restrict_apply_univ _
-      have hfin : ∀ (E' : Type) [NormedAddCommGroup E']
-          (f : Lp E' q (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin m))))),
-          eLpNorm (f : EuclideanSpace ℝ (Fin m) → E') q
-            (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin m)))) *
-            volume (Ω : Set (EuclideanSpace ℝ (Fin m))) ^ (1 / p.toReal - 1 / q.toReal) ≠
-            (∞ : ℝ≥0∞) := fun _ _ f ↦
-        ENNReal.mul_ne_top (Lp.eLpNorm_ne_top f)
-          (ENNReal.rpow_ne_top_of_nonneg hexp hΩ.measure_lt_top.ne)
-      have hv : ‖W1p.value (W1p.ofExponentLE hpq u)‖ ≤ C * ‖u‖ := by
-        rw [Lp.norm_def]
-        have hm := eLpNorm_le_eLpNorm_mul_rpow_measure_univ hpq
-          (Lp.aestronglyMeasurable (W1p.value u))
-        rw [hmeas] at hm
-        have he := (eLpNorm_congr_ae (W1p.coeFn_value_ofExponentLE hpq u).eventuallyEq).le.trans hm
-        have ht := ENNReal.toReal_mono (hfin ℝ (W1p.value u)) he
-        rw [ENNReal.toReal_mul, mul_comm, ← Lp.norm_def] at ht
-        exact ht.trans (mul_le_mul_of_nonneg_left (W1p.norm_value_le u) hC0)
-      have hg : ‖W1p.gradient (W1p.ofExponentLE hpq u)‖ ≤ C * ‖u‖ := by
-        rw [Lp.norm_def]
-        have hm := eLpNorm_le_eLpNorm_mul_rpow_measure_univ hpq
-          (Lp.aestronglyMeasurable (W1p.gradient u))
-        rw [hmeas] at hm
-        have he :=
-          (eLpNorm_congr_ae (W1p.coeFn_gradient_ofExponentLE hpq u).eventuallyEq).le.trans hm
-        have ht := ENNReal.toReal_mono (hfin (EuclideanSpace ℝ (Fin m)) (W1p.gradient u)) he
-        rw [ENNReal.toReal_mul, mul_comm, ← Lp.norm_def] at ht
-        exact ht.trans (mul_le_mul_of_nonneg_left (W1p.norm_gradient_le u) hC0)
-      change ‖W1p.ofExponentLE hpq u‖ ≤ 2 * C * ‖u‖
-      exact (W1p.norm_le_norm_value_add_norm_gradient _).trans
-        ((add_le_add hv hg).trans_eq (by ring))
+  W1p.ofExponentLEL hpq
 
 theorem w1pToW1pOfLe_def [Fact (1 ≤ q)]
     (hΩ : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin m)))) (hpq : p ≤ q)
@@ -257,8 +180,10 @@ theorem w1pToW1pOfLe_def [Fact (1 ≤ q)]
     w1pToW1pOfLe hΩ hpq u =
       (let _ : IsFiniteMeasure (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin m)))) :=
         isFiniteMeasure_restrict.2 hΩ.measure_lt_top.ne
-      W1p.ofExponentLE hpq u) :=
-  rfl
+      W1p.ofExponentLE hpq u) := by
+  let _ : IsFiniteMeasure (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin m)))) :=
+    isFiniteMeasure_restrict.2 hΩ.measure_lt_top.ne
+  exact W1p.ofExponentLEL_apply hpq u
 
 theorem value_w1pToW1pOfLe_ae [Fact (1 ≤ q)]
     (hΩ : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin m)))) (hpq : p ≤ q)
@@ -283,101 +208,26 @@ theorem gradient_w1pToW1pOfLe_ae [Fact (1 ≤ q)]
 theorem injective_w1pToW1pOfLe [Fact (1 ≤ q)]
     (hΩ : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin m)))) (hpq : p ≤ q) :
     Function.Injective (w1pToW1pOfLe (Ω := Ω) (p := p) (q := q) hΩ hpq) := by
-  intro u v huv
-  apply W1p.ext_value
-  apply Lp.ext
-  have hval : (W1p.value (w1pToW1pOfLe hΩ hpq u) : EuclideanSpace ℝ (Fin m) → ℝ) =
-      W1p.value (w1pToW1pOfLe hΩ hpq v) := by
-    rw [huv]
-  exact (value_w1pToW1pOfLe_ae hΩ hpq u).symm.trans
-    ((Filter.EventuallyEq.of_eq hval).trans (value_w1pToW1pOfLe_ae hΩ hpq v))
+  let _ : IsFiniteMeasure (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin m)))) :=
+    isFiniteMeasure_restrict.2 hΩ.measure_lt_top.ne
+  exact W1p.ofExponentLEL_injective hpq
 
 /-- **Rellich--Kondrachov compactness on bounded Euclidean Lipschitz domains.** -/
 theorem isCompactOperator_valueL
     (hΩ : IsBoundedLipschitzDomain (Ω : Set (EuclideanSpace ℝ (Fin m)))) :
-    IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := p)) := by
-  have hm := pos_dim_of_isBoundedLipschitzDomain hΩ
-  have hLD := IsBoundedLipschitzDomain.exists_isLipschitzDomainWith_image hΩ hm
-  have hK := W1p.isCompactOperator_valueL_of_isLipschitzDomainWith (Ω := splitOpens hm Ω) (p := p)
-    hLD.choose_spec.1 hLD.choose_spec.2
-  have heq : W1p.valueL (mu := volume) (Omega := Ω) (p := p) =
-      (splitBackVolL hm Ω p).comp
-        ((W1p.valueL (mu := volume) (Omega := splitOpens hm Ω) (p := p)).comp
-          (splitPullL hm Ω p)) := by
-    ext1 u
-    apply Lp.ext
-    have h1 := splitBackVolL_ae hm Ω p
-      (W1p.valueL (mu := volume) (Omega := splitOpens hm Ω) (p := p) (splitPullL hm Ω p u))
-    have h2 := (measurePreserving_euclideanSplitEquiv_vol hm Ω).quasiMeasurePreserving.ae
-      (W1p.value_compAffineIsometryEquivL_ae
-        (euclideanSplitEquiv hm).toAffineIsometryEquiv.symm (splitOpens_eq_preimage hm Ω) u)
-    filter_upwards [h1, h2] with x hx1 hx2
-    simp only [ContinuousLinearMap.comp_apply, W1p.valueL_apply] at hx1 ⊢
-    change W1p.value ((splitPullL hm Ω p) u) (euclideanSplitEquiv hm x) =
-      W1p.value u ((euclideanSplitEquiv hm).symm (euclideanSplitEquiv hm x)) at hx2
-    rw [hx1, hx2]
-    exact congrArg (W1p.value u) ((euclideanSplitEquiv hm).symm_apply_apply x).symm
-  rw [heq]
-  exact (hK.comp_clm (splitPullL hm Ω p)).clm_comp (splitBackVolL hm Ω p)
+    IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := p)) :=
+  W1p.isCompactOperator_value_of_isLipschitzDomain
+    (isLipschitzDomain_of_isBoundedLipschitzDomain hΩ)
+    (isBoundedLipschitzDomain_iff.mp hΩ).1
 
 /-- **Compactness of the `L^p` value map composed with `w1pToW1pOfLe`.** -/
 theorem isCompactOperator_valueL_of_le [Fact (1 ≤ q)]
     (hΩ : IsBoundedLipschitzDomain (Ω : Set (EuclideanSpace ℝ (Fin m)))) (hpq : p ≤ q) :
     IsCompactOperator
-      ((W1p.valueL (mu := volume) (Omega := Ω) (p := p)).comp
+      ((W1p.value (mu := volume) (Omega := Ω) (p := p)).comp
         (w1pToW1pOfLe (isBoundedLipschitzDomain_iff.mp hΩ).1 hpq)) :=
   (isCompactOperator_valueL hΩ).comp_clm
     (w1pToW1pOfLe (isBoundedLipschitzDomain_iff.mp hΩ).1 hpq)
-
-/-- **Subcritical interior Sobolev embedding `W^{1,p}(Ω) →L[ℝ] L^q(Ω)`** on a bounded Euclidean
-Lipschitz domain `Ω ⊆ ℝ^m` for `p⁻¹ < q⁻¹ + m⁻¹`. -/
-def euclideanSubcriticalValueL [Fact (1 ≤ q)]
-    (hΩ : IsBoundedLipschitzDomain (Ω : Set (EuclideanSpace ℝ (Fin m))))
-    (_hp : p ≠ (∞ : ℝ≥0∞)) (hq : q ≠ (∞ : ℝ≥0∞))
-    (hps : p⁻¹ < q⁻¹ + (m : ℝ≥0∞)⁻¹) :
-    W1p volume Ω p →L[ℝ] Lp ℝ q (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin m)))) :=
-  let hm := pos_dim_of_isBoundedLipschitzDomain hΩ
-  let hLD := IsBoundedLipschitzDomain.exists_isLipschitzDomainWith_image hΩ hm
-  let S' := (W1p.exists_isCompactOperator_of_isLipschitzDomainWith (Ω := splitOpens hm Ω) hq
-    (split_subcritical_hps hm hps) hLD.choose_spec.1 hLD.choose_spec.2).choose
-  (splitBackVolL hm Ω q).comp (S'.comp (splitPullL hm Ω p))
-
-theorem isCompactOperator_euclideanSubcriticalValueL [Fact (1 ≤ q)]
-    (hΩ : IsBoundedLipschitzDomain (Ω : Set (EuclideanSpace ℝ (Fin m))))
-    (hp : p ≠ (∞ : ℝ≥0∞)) (hq : q ≠ (∞ : ℝ≥0∞))
-    (hps : p⁻¹ < q⁻¹ + (m : ℝ≥0∞)⁻¹) :
-    IsCompactOperator (euclideanSubcriticalValueL hΩ hp hq hps) := by
-  let hm := pos_dim_of_isBoundedLipschitzDomain hΩ
-  let hLD := IsBoundedLipschitzDomain.exists_isLipschitzDomainWith_image hΩ hm
-  let ex := W1p.exists_isCompactOperator_of_isLipschitzDomainWith (Ω := splitOpens hm Ω) hq
-    (split_subcritical_hps hm hps) hLD.choose_spec.1 hLD.choose_spec.2
-  exact (ex.choose_spec.1.comp_clm (splitPullL hm Ω p)).clm_comp (splitBackVolL hm Ω q)
-
-theorem euclideanSubcriticalValueL_ae_eq [Fact (1 ≤ q)]
-    (hΩ : IsBoundedLipschitzDomain (Ω : Set (EuclideanSpace ℝ (Fin m))))
-    (hp : p ≠ (∞ : ℝ≥0∞)) (hq : q ≠ (∞ : ℝ≥0∞))
-    (hps : p⁻¹ < q⁻¹ + (m : ℝ≥0∞)⁻¹) (u : W1p volume Ω p) :
-    euclideanSubcriticalValueL hΩ hp hq hps u =ᵐ[
-      volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin m)))] W1p.value u := by
-  let hm := pos_dim_of_isBoundedLipschitzDomain hΩ
-  let hLD := IsBoundedLipschitzDomain.exists_isLipschitzDomainWith_image hΩ hm
-  let ex := W1p.exists_isCompactOperator_of_isLipschitzDomainWith (Ω := splitOpens hm Ω) hq
-    (split_subcritical_hps hm hps) hLD.choose_spec.1 hLD.choose_spec.2
-  let e := (euclideanSplitEquiv hm).toAffineIsometryEquiv
-  let hmp := measurePreserving_euclideanSplitEquiv_vol hm Ω
-  have h1 := splitBackVolL_ae hm Ω q (ex.choose (splitPullL hm Ω p u))
-  have h2 := hmp.quasiMeasurePreserving.ae (ex.choose_spec.2 (splitPullL hm Ω p u))
-  have h3 := hmp.quasiMeasurePreserving.ae
-    (W1p.value_compAffineIsometryEquivL_ae e.symm (splitOpens_eq_preimage hm Ω) u)
-  filter_upwards [h1, h2, h3] with x hx1 hx2 hx3
-  change (splitBackVolL hm Ω q (ex.choose (splitPullL hm Ω p u)) :
-    EuclideanSpace ℝ (Fin m) → ℝ) x = _
-  rw [hx1, hx2]
-  change (W1p.value (W1p.compAffineIsometryEquivL e.symm (splitOpens_eq_preimage hm Ω) u) :
-    WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (m - 1))) → ℝ) (euclideanSplitEquiv hm x) = _
-  rw [hx3]
-  change W1p.value u (e.symm (e x)) = W1p.value u x
-  rw [e.symm_apply_apply]
 
 end EuclideanSobolev
 
@@ -406,8 +256,8 @@ theorem value_constantW1p_ae (Ω : Opens E) (hb : IsBounded (Ω : Set E)) (c : �
     W1p.value (constantW1p (m := m) (p := p) Ω hb c) =ᵐ[m.restrict (Ω : Set E)] fun _ ↦ c := by
   have : IsFiniteMeasure (m.restrict (Ω : Set E)) :=
     isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
-  rw [constantW1p_def, W1p.value_const]
-  exact Lp.coeFn_const p (m.restrict (Ω : Set E)) c
+  rw [constantW1p_def]
+  exact W1p.value_const_ae c
 
 /-- The weak gradient of `constantW1p` vanishes identically. -/
 @[simp]
@@ -422,18 +272,11 @@ theorem gradient_constantW1p (Ω : Opens E) (hb : IsBounded (Ω : Set E)) (c : �
 theorem constantW1p_ne_zero (Ω : Opens E) (hb : IsBounded (Ω : Set E))
     (hne : (Ω : Set E).Nonempty) {c : ℝ} (hc : c ≠ 0) :
     constantW1p (m := m) (p := p) Ω hb c ≠ 0 := by
+  have : IsFiniteMeasure (m.restrict (Ω : Set E)) :=
+    isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
   intro h0
-  have hval : (W1p.value (constantW1p (m := m) (p := p) Ω hb c) : E → ℝ) =ᵐ[
-      m.restrict (Ω : Set E)] fun _ ↦ (0 : ℝ) := by
-    rw [h0, ← W1p.valueL_apply, map_zero]
-    exact Lp.coeFn_zero ℝ p (m.restrict (Ω : Set E))
-  have hae : ∀ᵐ _x ∂m.restrict (Ω : Set E), c = 0 := by
-    filter_upwards [value_constantW1p_ae (m := m) (p := p) Ω hb c, hval] with x hx1 hx2
-    exact hx1.symm.trans hx2
-  have hne_bot : (ae (m.restrict (Ω : Set E))).NeBot :=
-    ae_neBot.2 (mt Measure.restrict_eq_zero.1 (Ω.isOpen.measure_pos m hne).ne')
-  obtain ⟨_, hc0⟩ := hae.exists
-  exact hc hc0
+  apply W1p.value_const_ne_zero (mu := m) (Omega := Ω) (p := p) hne hc
+  rw [← constantW1p_def Ω hb c, h0, map_zero]
 
 end ConstW1p
 
@@ -622,15 +465,15 @@ theorem exists_pos_mul_norm_w1p_le_of_ker
       c * ‖u‖ ≤ ‖W1p.gradient u‖ + ‖T u‖ := by
   let P : W1p volume Ω p →L[ℝ]
       Lp (EuclideanSpace ℝ (Fin m)) p (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin m)))) × F :=
-    (W1p.gradientL (mu := volume) (Omega := Ω) (p := p)).prod T
-  have hK : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := p)) :=
+    (W1p.gradient (mu := volume) (Omega := Ω) (p := p)).prod T
+  have hK : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := p)) :=
     isCompactOperator_valueL hΩ
-  have hbound : ∀ u : W1p volume Ω p, ‖u‖ ≤ 1 * ‖P u‖ + ‖W1p.valueL u‖ := by
+  have hbound : ∀ u : W1p volume Ω p, ‖u‖ ≤ 1 * ‖P u‖ + ‖W1p.value u‖ := by
     intro u
-    rw [one_mul, W1p.valueL_apply]
+    rw [one_mul]
     have h1 := W1p.norm_le_norm_value_add_norm_gradient u
     have h2 : ‖W1p.gradient u‖ ≤ ‖P u‖ := by
-      simp [P, W1p.gradientL_apply]
+      simp [P]
     linarith
   have hdisj : Disjoint P.ker (⊤ : Submodule ℝ (W1p volume Ω p)) := by
     rw [Submodule.disjoint_def]
@@ -641,19 +484,15 @@ theorem exists_pos_mul_norm_w1p_le_of_ker
           Lp (EuclideanSpace ℝ (Fin m)) p
             (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin m)))) × F).1 :=
         congrArg Prod.fst hu
-      simpa [P, W1p.gradientL_apply] using h1
+      simpa [P] using h1
     have hTu : T u = 0 := congrArg Prod.snd hu
     have hval : W1p.value u = 0 := hT u hgrad hTu
-    have hz_val : W1p.value (0 : W1p volume Ω p) = 0 := by
-      rw [← W1p.valueL_apply, map_zero]
-    have hz_grad : W1p.gradient (0 : W1p volume Ω p) = 0 := by
-      rw [← W1p.gradientL_apply, map_zero]
-    exact W1p.ext (hval.trans hz_val.symm) (hgrad.trans hz_grad.symm)
+    exact W1p.ext (hval.trans (map_zero _).symm) (hgrad.trans (map_zero _).symm)
   obtain ⟨c, hc, hc_bound⟩ := P.exists_pos_mul_norm_le_of_compact_estimate hK hbound
     isClosed_univ hdisj
   refine ⟨c, hc, fun u ↦ (hc_bound u Submodule.mem_top).trans ?_⟩
-  have hP : ‖P u‖ = max ‖(W1p.gradientL (mu := volume) (Omega := Ω) (p := p)) u‖ ‖T u‖ := rfl
-  rw [hP, W1p.gradientL_apply]
+  have hP : ‖P u‖ = max ‖(W1p.gradient (mu := volume) (Omega := Ω) (p := p)) u‖ ‖T u‖ := rfl
+  rw [hP]
   exact max_le (le_add_of_nonneg_right (norm_nonneg _)) (le_add_of_nonneg_left (norm_nonneg _))
 
 /-- **Peetre compact-error coercivity in `W^{1,p}(Ω)`.** On a bounded Lipschitz domain
@@ -725,7 +564,7 @@ theorem isBoundedLipschitzDomain_unitBallR2 :
 /-- Non-degenerate subcritical boundary trace witness on `unitBallR2` for `(p, q) = (2, 4)`:
 the trace operator `W^{1,2}(B₁) →L[ℝ] L⁴(∂B₁, σ)` is nonzero on the constant function `1` and
 vanishes identically on `W^{1,2}_0(B₁)`. -/
-theorem exists_subcriticalFrontierTrace_unitBallR2_witness :
+private theorem exists_subcriticalFrontierTrace_unitBallR2_witness :
     let _ : Fact (1 ≤ (4 : ℝ≥0∞)) := ⟨by norm_num⟩
     ∃ (hsub : (2 : ℝ≥0∞) * (2 : ℝ≥0∞)⁻¹ <
         ((2 - 1 : ℕ) : ℝ≥0∞) * (4 : ℝ≥0∞)⁻¹ + 1),
@@ -786,7 +625,7 @@ theorem exists_subcriticalFrontierTrace_unitBallR2_witness :
     have htr0 : euclideanFrontierTraceLp isBoundedLipschitzDomain_unitBallR2
         ENNReal.ofNat_ne_top (w : W1p volume unitBallR2 2) = 0 :=
       (mem_w1p0Submodule_iff_euclideanFrontierTraceLp_eq_zero
-        isBoundedLipschitzDomain_unitBallR2 ENNReal.ofNat_ne_top _).1 w.2
+        isBoundedLipschitzDomain_unitBallR2 ENNReal.ofNat_ne_top _).1 w.property
     rw [htr0]
     have hz4 : ((0 : Lp ℝ 4
         (euclideanSurfaceMeasure (unitBallR2 : Set (EuclideanSpace ℝ (Fin 2))))) :

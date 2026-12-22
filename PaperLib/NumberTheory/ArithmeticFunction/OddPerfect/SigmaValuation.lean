@@ -57,6 +57,11 @@ $p$:
   `Nat.padicValNat_three_sigma_one_seven_pow_eight`,
   `Nat.padicValNat_two_sigma_one_three_pow_one_ne`: concrete evaluations and dyadic sharpness
   witness.
+
+## References
+
+* Luis H. Gallardo, Olivier Rahavandrainy, *On odd perfect numbers of special forms*,
+  arXiv:2304.04109 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

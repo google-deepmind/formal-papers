@@ -63,6 +63,11 @@ spaces.
 * **Witnesses**: `TauCeti.symWalk2DSupport`, `TauCeti.symWalk2DWeight`,
   `TauCeti.expPoly_symWalk2D_smul`, `TauCeti.symWalk2D_witness`,
   `TauCeti.singletonWalk1D_not_strictConvexOn`.
+
+## References
+
+* Effie Papageorgiou, Bartosz Trojan, *Mass Functions and Asymptotic Behavior of Caloric
+  Functions on Affine Buildings*, arXiv:2506.17042 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

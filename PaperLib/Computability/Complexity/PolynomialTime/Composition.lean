@@ -20,6 +20,11 @@ splicing, and derives the corresponding closure theorems for `Computability.Comp
   machines computing `fun a ↦ (f₁ a, f₂ a)` into `Computability.encodeProdList`.
 - `Computability.ComputableInPolyTime.comp`, `Computability.ComputableInPolyTime.prodMk`: closure
   of `Computability.ComputableInPolyTime` under sequential composition and Cartesian pairing.
+
+## References
+
+* Marcin Wrochna, *Homomorphism Reconfiguration via Homotopy*, arXiv:1408.2812 (2017) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

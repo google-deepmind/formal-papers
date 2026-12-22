@@ -28,6 +28,11 @@ Lean axioms:
    `dmcExtend_not_mem_strongTypicalSet_le_exp`.
 6. **First-match random covering selector and leave-one-out coupling**: `firstMatchIdx`,
    `firstMatchIdxSkip`, `sum_pi_firstMatchIdx_mul_le`, and `sum_pi_forall_notMem_eq`.
+
+## References
+
+* Jonathan Ponniah, *Compress-Forward Schemes for General Networks*, arXiv:2209.10017 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -534,7 +539,7 @@ private lemma pi_sum_centered_ge_le_exp {α : Type*} [Fintype α] {n : ℕ}
           gcongr with t _
           exact hmgf t
       _ = Real.exp ((n : ℝ) * lam ^ 2) := by
-          rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← Real.exp_nat_mul]
+          rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← Real.exp_natCast_mul]
   have hexp_le : (n : ℝ) * lam ^ 2 - lam * ((n : ℝ) * η) ≤ -(n : ℝ) * hoeffdingRate η := by
     have hrate : lam ^ 2 - lam * η ≤ -hoeffdingRate η := by
       rw [hoeffdingRate_def]

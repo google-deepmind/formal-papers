@@ -422,8 +422,8 @@ theorem memLp_multiStochasticExp_min_of_bdd {κ : Type*} [Fintype κ]
           exact prod_rpow_le_sum_rpow_card _ (fun k ↦
             (isFilteredPreBrownianReal_multiWienerCoord k).stochasticExp_nonneg _ _ _) hr_pos.le)
     have hmem_r : MemLp (multiStochasticExp H (min t T)) (ENNReal.ofReal r) P := by
-      change eLpNorm (multiStochasticExp H (min t T)) (ENNReal.ofReal r) P < ∞
-      rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hr_pos).ne'
+      rw [memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.mpr hr_pos),
+        eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hr_pos).ne'
         ENNReal.ofReal_ne_top hsm, ENNReal.toReal_ofReal hr_pos.le]
       refine ENNReal.rpow_lt_top_of_nonneg (one_div_nonneg.mpr hr_pos.le) (ne_of_lt ?_)
       rw [lintegral_congr fun ω ↦ by
@@ -572,7 +572,7 @@ private lemma lintegral_sq_norm_jointGirsanovComplexExp_le {κ : Type*} [Fintype
       have hZnn (k : κ) : 0 ≤ Z k u ω :=
         (isFilteredPreBrownianReal_multiWienerCoord k).stochasticExp_nonneg _ _ _
       rw [ENNReal.rpow_two, ← eNorm_pow, eNorm_eq_nnNorm, ← ENNReal.ofReal_coe_nnreal,
-        coe_nnNorm, norm_pow, norm_jointGirsanovComplexExp hZnn, mul_pow, ← Real.exp_nat_mul]
+        coe_nnNorm, norm_pow, norm_jointGirsanovComplexExp hZnn, mul_pow, ← Real.exp_natCast_mul]
       refine ENNReal.ofReal_le_ofReal (mul_le_mul ?_ ?_ (sq_nonneg _) hC0)
       · exact le_of_eq (congrArg Real.exp (by push_cast; ring))
       · rw [← Real.rpow_natCast _ 2]
@@ -611,7 +611,8 @@ private lemma tendstoInMeasure_integral_Ioc_of_tendsto_eLpNorm {Ω : Type*}
       (fun ω ↦ ∫ s in Set.Ioc 0 t, H s ω ∂nnvolume) := by
   have h1_loc : LocallyBrownianIntegrable ℱ P (1 : ℝ≥0 → Ω → ℝ) :=
     ⟨stronglyMeasurable_const, .of_forall fun _ S ↦ by
-      rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]; exact memLp_const 1⟩
+      rw [show (0 : ℝ) = (0 : ℝ≥0).toReal from rfl,
+        Measure.comap_coe_nnreal_restrict_Ioc _ 0 S, ← timeMeasure_def]; exact memLp_const 1⟩
   have hL1_prod : Tendsto (fun m ↦ eLpNorm (Function.uncurry (Hm m) - Function.uncurry H) 1
       ((timeMeasure t).prod P)) atTop (𝓝 0) := by
     have hfin : ((timeMeasure t).prod P) univ ≠ ∞ := measure_ne_top _ _
@@ -945,7 +946,8 @@ private lemma setIntegral_jointGirsanovComplexExp_commonGrid {κ : Type*} [Finty
       (fun k ↦ (hHm_bi k).locallyBrownianIntegrable) hqv θ
     have hmem : MemLp (jointGirsanovComplexExp Hm
         (fun k ↦ (isFilteredPreBrownianReal_multiWienerCoord k).stochasticExp (Hm k)) θ u) 2 P := by
-      rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal (OfNat.ofNat_ne_zero 2)
+      rw [memLp_iff_eLpNorm_of_ne_zero (OfNat.ofNat_ne_zero 2),
+        eLpNorm_eq_lintegral_rpow_eNorm_toReal (OfNat.ofNat_ne_zero 2)
         ENNReal.ofNat_ne_top
         (jointGirsanovComplexExp_aestronglyMeasurable
           (fun k ↦ (hHm_bi k).isStronglyPredictable) θ u),
@@ -1034,9 +1036,22 @@ private lemma setIntegral_jointGirsanovComplexExp_commonGrid {κ : Type*} [Finty
             (multiWienerCoord k (η (j + 1)) - multiWienerCoord k (η j)) ω)) =
             fun ω ↦ Y_S ω * expFac k ω := rfl
         have hint_new : Integrable (fun ω ↦ Y_S ω * expFac k ω) P := by
+          have hi : Integrable (fun ω ↦ ‖Y_S ω‖ *
+              Real.exp (0 * c k j ω + (Δt : ℝ) * c k j ω ^ 2 / 2)) P :=
+            (ih.1.norm.mul_const (Real.exp ((Δt : ℝ) * K ^ 2 / 2))).mono'
+              ((hYS_sm.norm.mono hmS_le).aestronglyMeasurable.mul
+                (((Real.continuous_exp.comp (by fun_prop : Continuous fun x : ℝ ↦
+                  0 * x + (Δt : ℝ) * x ^ 2 / 2)).comp_stronglyMeasurable (hc_sm k j)).mono
+                  (ℱ.le (η j))).aestronglyMeasurable)
+              (.of_forall fun ω ↦ by
+                rw [Real.norm_of_nonneg (mul_nonneg (norm_nonneg _) (Real.exp_pos _).le),
+                  zero_mul, zero_add]
+                exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr
+                  (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left
+                    (sq_le_sq.mpr ((hc_bdd k j ω).trans (le_abs_self K))) Δt.coe_nonneg)
+                    (by norm_num))) (norm_nonneg _))
           have hdom := (integrable_mul_exp_of_indep_gaussian hmS_le hYS_sm.measurable.norm hck_m
-            hΔk_m hind hlaw ih.1.norm (.of_forall (hc_bdd k j))).mul_const
-            (Real.exp ((1 / 2) * (θ k) ^ 2 * (Δt : ℝ)))
+            hΔk_m hind hlaw hi).mul_const (Real.exp ((1 / 2) * (θ k) ^ 2 * (Δt : ℝ)))
           have haesm : @AEStronglyMeasurable _ _ _ MeasurableSpace.pi _
               (fun ω ↦ Y_S ω * expFac k ω) P := by
             rw [← hXY_comp]
@@ -1315,25 +1330,22 @@ theorem setIntegral_jointLevyComplexExp_mul_min_of_bdd_on_Ioc {κ : Type*} [Fint
         (multiStochasticExp H (min t T) ω : ℂ) ∂(multiWienerMeasure κ) =
       ∫ ω in A, jointLevyComplexExp θ (multiGirsanovDrift H T) s ω *
           (multiStochasticExp H (min s T) ω : ℂ) ∂(multiWienerMeasure κ) := by
-  let P := multiWienerMeasure κ
-  let ℱ := multiWienerFiltration κ
+  let P := multiWienerMeasure κ; let ℱ := multiWienerFiltration κ
   let hW (k : κ) := isFilteredPreBrownianReal_multiWienerCoord (κ := κ) k
-  have hc (k : κ) : ∀ᵐ ω ∂P, Continuous (fun r ↦ multiWienerCoord k r ω) :=
+  have hc (k : κ) : ∀ᵐ ω ∂P, Continuous (multiWienerCoord k · ω) :=
     .of_forall (continuous_multiWienerCoord k)
   let indT : ℝ≥0 → MultiWienerSpace κ → ℝ :=
     simpleHolding (fun j ↦ if j = 0 then 0 else T) 1 (fun _ _ ↦ 1)
   have hindT_pred : IsStronglyPredictable ℱ indT :=
-    isStronglyPredictable_simpleHolding fun j _ ↦ stronglyMeasurable_const
+    isStronglyPredictable_simpleHolding fun _ _ ↦ stronglyMeasurable_const
   have hindT_eq (r : ℝ≥0) (ω : MultiWienerSpace κ) :
       indT r ω = if r ∈ Set.Ioc 0 T then 1 else 0 := by
     dsimp only [indT]
     by_cases hr : r ∈ Set.Ioc 0 T
     · rw [ite_eq_left hr]
-      have hτ : MonotoneOn (fun j : ℕ ↦ if j = 0 then 0 else T) (Set.Iic 1) := by
-        intro i hi j hj hij; dsimp only; split_ifs <;> first | exact le_rfl | exact zero_le | omega
-      have hr' : r ∈ Set.Ioc (if (0 : ℕ) = 0 then 0 else T) (if (1 : ℕ) = 0 then 0 else T) := by
-        simpa using hr
-      exact simpleHolding_of_mem_Ioc hτ Nat.zero_lt_one hr' ω
+      have hτ : MonotoneOn (fun j : ℕ ↦ if j = 0 then 0 else T) (Set.Iic 1) :=
+        fun i _ j _ hij ↦ by dsimp only; split_ifs <;> first | exact le_rfl | exact zero_le | omega
+      exact simpleHolding_of_mem_Ioc hτ Nat.zero_lt_one (by simpa using hr) ω
     · rw [ite_eq_right hr, simpleHolding_def, Finset.sum_range_one]
       exact Set.indicator_of_notMem (by simpa using hr) _
   let H_T (k : κ) (r : ℝ≥0) (ω : MultiWienerSpace κ) : ℝ :=
@@ -1365,7 +1377,8 @@ theorem setIntegral_jointLevyComplexExp_mul_min_of_bdd_on_Ioc {κ : Type*} [Fint
     · rw [ite_eq_right (fun h ↦ hpT h.2), ite_eq_right (fun h ↦ hpT (WithTop.coe_le_coe.mp h))]
   have hH_le_bi (k : κ) : BrownianIntegrable ℱ P (H_le k) :=
     (hH_T_bi k).congr (hH_le_loc k).isStronglyPredictable fun v ↦ by
-      simpa only [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def] using hae_HT_Hle k v
+      simpa only [show (0 : ℝ) = (0 : ℝ≥0).toReal from rfl,
+        Measure.comap_coe_nnreal_restrict_Ioc _ 0 v, ← timeMeasure_def] using hae_HT_Hle k v
   have h_ae_Z (k : κ) (u : ℝ≥0) :
       (hW k).stochasticExp (H_T k) u =ᵐ[P] fun ω ↦ (hW k).stochasticExp (H k) (min u T) ω := by
     have hI_congr := (hW k).itoIntegral_congr_indist (hc k) (hH_T_bi k)
@@ -1451,7 +1464,7 @@ theorem martingale_multiStochasticExp_of_bdd_on_Ioc {κ : Type*} [Fintype κ]
   have hint (t : ℝ≥0) : Integrable (multiStochasticExp H (min t T)) P :=
     (memLp_multiStochasticExp_min_of_bdd hH hbdd t 1).integrable le_rfl
   have hmart : Martingale (fun t ↦ multiStochasticExp H (min t T)) ℱ P := by
-    refine ⟨hadp, fun s t hst ↦ ?_⟩
+    refine ⟨hadp, fun {s t} hst ↦ ?_⟩
     refine (ae_eq_condExp_of_forall_setIntegral_eq (ℱ.le s) (hint t)
       (fun A _ _ ↦ (hint s).integrableOn) (fun A hA _ ↦ ?_)
       (hadp s).aestronglyMeasurable).symm

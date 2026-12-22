@@ -51,6 +51,11 @@ entirely under standard Lean axioms:
   `Finset.FranklNonTrivialMatchingConjecture`, `Finset.franklNonTrivialMatchingConjecture_def`,
   `Finset.franklNonTrivialMatchingConjecture_iff`,
   `Finset.exists_nontrivial_matchingStability_witnesses`.
+
+## References
+
+* Mingyang Guo, Hongliang Lu, *A stability result for almost perfect matchings*,
+  arXiv:2404.09720 (2024) (source licensed under CC0 1.0).
 -/
 
 public section

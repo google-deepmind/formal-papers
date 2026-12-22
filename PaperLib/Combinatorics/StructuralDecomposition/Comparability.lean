@@ -67,6 +67,11 @@ hypergraph Ramsey theory, and supplies concrete separation witnesses (`C₄`, `C
 - `SimpleGraph.isComparability_cycleGraph_four`,
   `SimpleGraph.not_isComparability_cycleGraph_five`, `SimpleGraph.isPerfect_netGraph`,
   `SimpleGraph.not_isComparability_netGraph`.
+
+## References
+
+* Márton Marits, *Cover numbers by certain graph families*, arXiv:2412.08980 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -359,7 +364,7 @@ theorem IsCoUnipolar.edgeCoveringNumber_isComparability_le_two (hG : G.IsCoUnipo
   have hA_indep : G.IsIndepSet A := G.isClique_compl.mp hAB.isClique
   have hB_cm : (G.induce B).IsCompleteMultipartite := by
     have hc := hAB.isClusterGraph_induce
-    rwa [← compl_induce, compl_isClusterGraph_iff] at hc
+    rwa [induce_compl, compl_isClusterGraph_iff] at hc
   let H₁ : SimpleGraph V :=
     { Adj := fun u v ↦ G.Adj u v ∧ u ∈ B ∧ v ∈ B
       symm := ⟨fun _ _ h ↦ ⟨h.1.symm, h.2.2, h.2.1⟩⟩
@@ -430,19 +435,20 @@ abbrev ClosedIntervalPair (n : ℕ) : Type := {p : Fin n × Fin n // p.1 < p.2}
 /-- The closed-interval intersection graph on `ClosedIntervalPair n`, joining distinct intervals
 `[a, b]` and `[c, d]` iff `max a c ≤ min b d`. -/
 def closedIntervalPairGraph (n : ℕ) : SimpleGraph (ClosedIntervalPair n) where
-  Adj p q := p ≠ q ∧ max p.1.1 q.1.1 ≤ min p.1.2 q.1.2
+  Adj p q := p ≠ q ∧ max p.val.1 q.val.1 ≤ min p.val.2 q.val.2
   symm := ⟨fun _ _ h ↦ ⟨h.1.symm, by rw [max_comm, min_comm]; exact h.2⟩⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
 
 /-- Decidability of adjacency in `SimpleGraph.closedIntervalPairGraph`. -/
 instance instDecidableRelClosedIntervalPairGraphAdj (n : ℕ) :
     DecidableRel (closedIntervalPairGraph n).Adj :=
-  fun p q ↦ inferInstanceAs (Decidable (p ≠ q ∧ max p.1.1 q.1.1 ≤ min p.1.2 q.1.2))
+  fun p q ↦ inferInstanceAs (Decidable (p ≠ q ∧ max p.val.1 q.val.1 ≤ min p.val.2 q.val.2))
 
 /-- Definitional expansion of `SimpleGraph.closedIntervalPairGraph`. -/
 lemma closedIntervalPairGraph_def (n : ℕ) :
     closedIntervalPairGraph n =
-      { Adj := fun p q : ClosedIntervalPair n ↦ p ≠ q ∧ max p.1.1 q.1.1 ≤ min p.1.2 q.1.2
+      { Adj := fun p q : ClosedIntervalPair n ↦
+          p ≠ q ∧ max p.val.1 q.val.1 ≤ min p.val.2 q.val.2
         symm := ⟨fun _ _ h ↦ ⟨h.1.symm, by rw [max_comm, min_comm]; exact h.2⟩⟩
         loopless := ⟨fun _ h ↦ h.1 rfl⟩ } := by
   rfl
@@ -450,7 +456,7 @@ lemma closedIntervalPairGraph_def (n : ℕ) :
 /-- Adjacency characterization of `SimpleGraph.closedIntervalPairGraph`. -/
 @[simp, grind =]
 theorem closedIntervalPairGraph_adj {n : ℕ} {p q : ClosedIntervalPair n} :
-    (closedIntervalPairGraph n).Adj p q ↔ p ≠ q ∧ max p.1.1 q.1.1 ≤ min p.1.2 q.1.2 :=
+    (closedIntervalPairGraph n).Adj p q ↔ p ≠ q ∧ max p.val.1 q.val.1 ≤ min p.val.2 q.val.2 :=
   Iff.rfl
 
 /-- Every closed-interval intersection graph `closedIntervalPairGraph n` is chordal. -/
@@ -458,7 +464,7 @@ theorem isChordal_closedIntervalPairGraph (n : ℕ) : (closedIntervalPairGraph n
   rw [isChordal_iff]
   intro u c hc hlen hcl
   obtain ⟨k, hk_mem, hk_min⟩ := Finset.exists_min_image (Finset.range c.length)
-    (fun i ↦ (c.getVert i).1.2) ⟨0, Finset.mem_range.mpr (by omega)⟩
+    (fun i ↦ (c.getVert i).val.2) ⟨0, Finset.mem_range.mpr (by omega)⟩
   have hk_lt : k < c.length := Finset.mem_range.mp hk_mem
   let i₁ : ℕ := if k = 0 then c.length - 1 else k - 1
   let i₂ : ℕ := if k + 1 = c.length then 0 else k + 1
@@ -492,14 +498,14 @@ theorem isChordal_closedIntervalPairGraph (n : ℕ) : (closedIntervalPairGraph n
     split_ifs <;> omega
   have hne₁₂ : c.getVert i₁ ≠ c.getVert i₂ := fun heq ↦
     hi_ne (hc.getVert_injOn' (by simp; omega) (by simp; omega) heq)
-  have hmin₁ : (c.getVert k).1.2 ≤ (c.getVert i₁).1.2 :=
+  have hmin₁ : (c.getVert k).val.2 ≤ (c.getVert i₁).val.2 :=
     hk_min i₁ (Finset.mem_range.mpr hi₁_lt)
-  have hmin₂ : (c.getVert k).1.2 ≤ (c.getVert i₂).1.2 :=
+  have hmin₂ : (c.getVert k).val.2 ≤ (c.getVert i₂).val.2 :=
     hk_min i₂ (Finset.mem_range.mpr hi₂_lt)
-  have hleft_le : (c.getVert i₁).1.1 ≤ (c.getVert k).1.2 := by
+  have hleft_le : (c.getVert i₁).val.1 ≤ (c.getVert k).val.2 := by
     have h := (closedIntervalPairGraph_adj.mp hadj_left).2
     exact (le_max_right _ _).trans (h.trans (min_le_left _ _))
-  have hright_le : (c.getVert i₂).1.1 ≤ (c.getVert k).1.2 := by
+  have hright_le : (c.getVert i₂).val.1 ≤ (c.getVert k).val.2 := by
     have h := (closedIntervalPairGraph_adj.mp hadj_right).2
     exact (le_max_right _ _).trans (h.trans (min_le_left _ _))
   have hadj₁₂ : (closedIntervalPairGraph n).Adj (c.getVert i₁) (c.getVert i₂) :=
@@ -576,7 +582,7 @@ theorem lt_edgeCoveringNumber_isComparability_closedIntervalPairGraph (c : ℕ) 
     let p₁ : ClosedIntervalPair N := ⟨(⟨1, by omega⟩, ⟨2, by omega⟩), Fin.lt_def.mpr (by simp)⟩
     have hadj : G.Adj p₀ p₁ := by
       refine closedIntervalPairGraph_adj.mpr ⟨fun h ↦ ?_, ?_⟩
-      · have hv := congrArg (fun p : ClosedIntervalPair N ↦ p.1.1.val) h
+      · have hv := congrArg (fun p : ClosedIntervalPair N ↦ p.val.1.val) h
         simp [p₀, p₁] at hv
       · simp [p₀, p₁, Fin.le_def]
     intro hbot
@@ -590,19 +596,19 @@ theorem lt_edgeCoveringNumber_isComparability_closedIntervalPairGraph (c : ℕ) 
     obtain ⟨H, hH_comp, hH_sup⟩ := (isEdgeCovering_iff _ _ _).mp hcov
     choose r hr using fun i : Fin c ↦ isComparability_iff.mp (hH_comp i)
     let p₁Of (e : {e : Finset (Fin N) // e.card = 3}) : ClosedIntervalPair N :=
-      ⟨(e.1.orderEmbOfFin e.2 0, e.1.orderEmbOfFin e.2 1),
-        (e.1.orderEmbOfFin e.2).strictMono (by decide : (0 : Fin 3) < 1)⟩
+      ⟨(e.val.orderEmbOfFin e.property 0, e.val.orderEmbOfFin e.property 1),
+        (e.val.orderEmbOfFin e.property).strictMono (by decide : (0 : Fin 3) < 1)⟩
     let p₂Of (e : {e : Finset (Fin N) // e.card = 3}) : ClosedIntervalPair N :=
-      ⟨(e.1.orderEmbOfFin e.2 1, e.1.orderEmbOfFin e.2 2),
-        (e.1.orderEmbOfFin e.2).strictMono (by decide : (1 : Fin 3) < 2)⟩
+      ⟨(e.val.orderEmbOfFin e.property 1, e.val.orderEmbOfFin e.property 2),
+        (e.val.orderEmbOfFin e.property).strictMono (by decide : (1 : Fin 3) < 2)⟩
     have hex_i : ∀ e : {e : Finset (Fin N) // e.card = 3},
         ∃ i : Fin c, (H i).Adj (p₁Of e) (p₂Of e) := by
       intro e
       have hadjG : G.Adj (p₁Of e) (p₂Of e) := by
-        have h01 := (e.1.orderEmbOfFin e.2).strictMono (by decide : (0 : Fin 3) < 1)
-        have h12 := (e.1.orderEmbOfFin e.2).strictMono (by decide : (1 : Fin 3) < 2)
+        have h01 := (e.val.orderEmbOfFin e.property).strictMono (by decide : (0 : Fin 3) < 1)
+        have h12 := (e.val.orderEmbOfFin e.property).strictMono (by decide : (1 : Fin 3) < 2)
         refine closedIntervalPairGraph_adj.mpr ⟨fun heq ↦ ?_, ?_⟩
-        · have hfst := congrArg (fun p : ClosedIntervalPair N ↦ p.1.1) heq
+        · have hfst := congrArg (fun p : ClosedIntervalPair N ↦ p.val.1) heq
           exact h01.ne hfst
         · exact (max_le h01.le le_rfl).trans (le_min le_rfl h12.le)
       rw [← hH_sup, iSup_adj] at hadjG

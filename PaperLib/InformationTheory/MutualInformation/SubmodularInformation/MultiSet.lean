@@ -2,6 +2,7 @@ module
 
 public import PaperLib.InformationTheory.MutualInformation.SubmodularInformation.Basic
 
+import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Tactic.FinCases
@@ -50,6 +51,8 @@ set-cover functions, and finite polymatroid counterexamples.
   doi:10.1016/s0167-5060(05)x8001-3.
 * T. M. Cover and J. A. Thomas, *Elements of Information Theory*, 2nd ed., Wiley-Interscience,
   2006, doi:10.1002/047174882x, ISBN 978-0-471-24195-9.
+* Himanshu Asnani, Jeff Bilmes, Rishabh Iyer, *Independence Properties of Generalized Submodular
+  Information Measures*, arXiv:2108.03154 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -312,7 +315,7 @@ theorem submodMultiMutualInfo_pair {ι E K : Type*} [DecidableEq ι] [DecidableE
     rw [Finset.mem_powerset, Finset.subset_singleton_iff, Finset.mem_insert,
       Finset.mem_singleton]
   rw [submodMultiMutualInfo_def, Finset.sum_powerset_insert hi, hp1]
-  simp_rw [Finset.sum_pair (Finset.empty_ne_singleton j)]
+  simp_rw [Finset.sum_pair (Finset.singleton_nonempty j).ne_empty.symm]
   simp only [Finset.card_empty, pow_zero, Finset.biUnion_empty, hf, mul_zero, zero_add,
     Finset.card_singleton, pow_one, Finset.singleton_biUnion, Finset.biUnion_insert,
     Finset.union_empty, Finset.card_insert_of_notMem (Finset.notMem_empty i),

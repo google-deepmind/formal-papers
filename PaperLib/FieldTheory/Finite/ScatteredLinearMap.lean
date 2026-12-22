@@ -67,6 +67,8 @@ proved unconditionally under standard Lean axioms.
   *Finite Fields Appl.* **76** (2021), 101914.
 * S. Lang, *Algebra*, 3rd ed., Graduate Texts in Mathematics **211**, Springer, New York (2002),
   Ch. V–VI, ISBN 978-0-387-95385-4, `doi:10.1007/978-1-4613-0041-0`.
+* Valentino Smaldore, Corrado Zanella, Ferdinando Zullo, *New scattered linearized
+  quadrinomials*, arXiv:2402.14742 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -424,7 +426,7 @@ theorem eq_zero_of_forall_sum_frobeniusIter_eq_zero {J : ℕ}
   have hφ_inj : Function.Injective φ := fun i j hij ↦ by
     have hmod : J * (i : ℕ) ≡ J * (j : ℕ) [MOD n] := congrArg Fin.val hij
     have hij' : (i : ℕ) % n = (j : ℕ) % n := hmod.cancel_left_of_coprime hJ.symm
-    rw [Nat.mod_eq_of_lt i.2, Nat.mod_eq_of_lt j.2] at hij'
+    rw [Nat.mod_eq_of_lt i.isLt, Nat.mod_eq_of_lt j.isLt] at hij'
     exact Fin.ext hij'
   let e : Fin n ≃ Fin n := Equiv.ofBijective φ (Finite.injective_iff_bijective.mp hφ_inj)
   have he_val : ∀ i : Fin n, (e i : ℕ) = (J * (i : ℕ)) % n := fun _ ↦ rfl
@@ -471,7 +473,7 @@ private lemma abel_frobeniusPolyMap_comp_sub {J d : ℕ} (b : Fin (d + 2) → E)
     rw [← Finset.sum_filter, ← Finset.sum_range_sub Y (k : ℕ)]
     exact Finset.sum_bij (fun j _ ↦ (j : ℕ))
       (fun j hj ↦ Finset.mem_range.mpr (Finset.mem_filter.mp hj).2) (fun _ _ _ _ h ↦ Fin.ext h)
-      (fun m hm ↦ ⟨⟨m, by have := Finset.mem_range.mp hm; have := k.2; omega⟩,
+      (fun m hm ↦ ⟨⟨m, by have := Finset.mem_range.mp hm; have := k.isLt; omega⟩,
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.mem_range.mp hm⟩, rfl⟩) (fun _ _ ↦ rfl)
   calc (frobeniusPolyMap (F := F) (E := E) J c).comp (frobeniusIterLinearMap F E J - LinearMap.id)
       = ∑ j : Fin (d + 1), c j • (Y ((j : ℕ) + 1) - Y (j : ℕ)) := by
@@ -557,7 +559,7 @@ theorem finrank_ker_sum_frobeniusIter_le {J d : ℕ} (hJ : Nat.Coprime J (Module
           rw [Finset.sum_eq_single (Fin.last (d + 1))]
           · simp
           · exact fun k _ hk ↦ ite_eq_right_iff.mpr fun _ ↦
-              (hk (Fin.ext (by have := k.2; simp; omega))).elim
+              (hk (Fin.ext (by have := k.isLt; simp; omega))).elim
           · exact fun h ↦ (h (Finset.mem_univ _)).elim
         have hc_ne : c ≠ 0 := fun hc0 ↦
           mul_ne_zero hlast (pow_ne_zero _ hx₀) (hc_last ▸ congrFun hc0 (Fin.last d))
@@ -572,7 +574,7 @@ theorem finrank_ker_sum_frobeniusIter_le {J d : ℕ} (hJ : Nat.Coprime J (Module
           rw [LinearMap.mem_ker]
           change ((frobeniusPolyMap (F := F) (E := E) J c).comp T) (u : E) = 0
           rw [abel_frobeniusPolyMap_comp_sub b hb_sum]
-          exact LinearMap.mem_ker.mp u.2
+          exact LinearMap.mem_ker.mp u.property
         have hTK_ker : Module.finrank F (LinearMap.ker TK) ≤ 1 := by
           have hmap : (LinearMap.ker TK).map K.subtype ≤ LinearMap.ker T := by
             rintro _ ⟨u, hu, rfl⟩

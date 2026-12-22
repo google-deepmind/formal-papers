@@ -38,7 +38,12 @@ signature inequalities, and orthogonal/radical splittings.
   `LinearMap.HasHermitianSignature.exists_isCompl_nondegenerate_radical`,
   `LinearMap.HasHermitianSignature.exists_subspace_splitting`: orthogonal projections, complement
   signature, and radical splitting `W = W₀ ⊕ rad(W)`.
--/
+
+## References
+
+* Yun Gao, Sui-Chung Ng, *A hyperplane restriction theorem for holomorphic mappings and its
+  application for the gap conjecture*, arXiv:2110.07673 (2021) (source licensed under CC BY
+  4.0). -/
 
 @[expose] public section
 
@@ -202,14 +207,15 @@ theorem mem_leftRadical_indefiniteHermitianForm_iff (z : Fin (r + s + t) → ℂ
         ⟨fun i ↦ if h : r + s ≤ i.val then u ⟨i.val - (r + s), by omega⟩ else 0,
           (mem_leftRadical_indefiniteHermitianForm_iff r s t _).mpr fun i hi ↦ by
             simp [Nat.not_le.mpr hi]⟩
-      invFun := fun z j ↦ z.1 ⟨r + s + j.val, by omega⟩
+      invFun := fun z j ↦ z.val ⟨r + s + j.val, by omega⟩
       map_add' := fun _ _ ↦ by apply Subtype.ext; ext i; dsimp; split_ifs <;> simp
       map_smul' := fun _ _ ↦ by apply Subtype.ext; ext i; dsimp; split_ifs <;> simp
       left_inv := fun u ↦ by ext j; simp
       right_inv := fun z ↦ by
         apply Subtype.ext; ext i; dsimp; split_ifs with h
-        · exact congrArg z.1 (Fin.ext (by dsimp; omega))
-        · exact ((mem_leftRadical_indefiniteHermitianForm_iff r s t z.1).mp z.2 i (by omega)).symm }
+        · exact congrArg z.val (Fin.ext (by dsimp; omega))
+        · exact ((mem_leftRadical_indefiniteHermitianForm_iff r s t z.val).mp z.property i
+            (by omega)).symm }
   rw [← LinearEquiv.finrank_eq e, Module.finrank_fin_fun]
 
 /-- `indefiniteHermitianForm r s t` is nondegenerate if and only if `t = 0`. -/
@@ -308,12 +314,8 @@ theorem IsSymm.four_mul_eq_polarization (hB : B.IsSymm) (u v : V) :
         Complex.I * ((B.hermitianQuad (u - Complex.I • v) -
           B.hermitianQuad (u + Complex.I • v) : ℝ) : ℂ) := by
   apply Complex.ext
-  · simp only [Complex.mul_re, Complex.re_ofNat, Complex.im_ofNat, zero_mul, sub_zero,
-      Complex.add_re, Complex.ofReal_re, Complex.I_re, Complex.I_im, Complex.ofReal_im, mul_zero,
-      add_zero]; exact hB.four_mul_re_eq_polarization u v
-  · simp only [Complex.mul_im, Complex.re_ofNat, Complex.im_ofNat, zero_mul, add_zero,
-      Complex.add_im, Complex.ofReal_im, Complex.I_re, Complex.I_im, Complex.ofReal_re, one_mul,
-      zero_add]; exact hB.four_mul_im_eq_polarization u v
+  · simpa using hB.four_mul_re_eq_polarization u v
+  · simpa using hB.four_mul_im_eq_polarization u v
 
 /-- Complex Hermitian polarization identity recovering `B u v` from `B.hermitianQuad`. -/
 theorem IsSymm.polarization (hB : B.IsSymm) (u v : V) :
@@ -372,7 +374,7 @@ theorem isTotallyIsotropic_iff_le_orthogonalBilin {W : Submodule R M}
 /-- `W` is totally isotropic for `B` if and only if `B.domRestrict₁₂ W W = 0`. -/
 theorem isTotallyIsotropic_iff_domRestrict₁₂_eq_zero {W : Submodule R M}
     {B : M →ₛₗ[σ₁] M →ₛₗ[σ₂] Q} : W.IsTotallyIsotropic B ↔ B.domRestrict₁₂ W W = 0 :=
-  ⟨fun h ↦ by ext u v; exact h u u.2 v v.2,
+  ⟨fun h ↦ by ext u v; exact h u u.property v v.property,
     fun h u hu v hv ↦ LinearMap.congr_fun (LinearMap.congr_fun h ⟨u, hu⟩) ⟨v, hv⟩⟩
 
 @[simp] theorem isTotallyIsotropic_bot (B : M →ₛₗ[σ₁] M →ₛₗ[σ₂] Q) :
@@ -393,7 +395,7 @@ theorem isTotallyIsotropic_iff_forall_apply_self_eq_zero {W : Submodule ℂ V}
     {B : V →ₛₗ[starRingEnd ℂ] V →ₗ[ℂ] ℂ} : W.IsTotallyIsotropic B ↔ ∀ v ∈ W, B v v = 0 := by
   refine ⟨fun h v hv ↦ h v hv v hv, fun h ↦ ?_⟩
   rw [isTotallyIsotropic_iff_domRestrict₁₂_eq_zero]
-  exact LinearMap.IsAlt.eq_zero_of_ne_id (fun v ↦ h v v.2) starRingEnd_complex_ne_id
+  exact LinearMap.IsAlt.eq_zero_of_ne_id (fun v ↦ h v v.property) starRingEnd_complex_ne_id
 
 /-- For a complex Hermitian form `B.IsSymm`, a subspace `W` is totally isotropic iff
 `B.hermitianQuad v = 0` for all `v ∈ W`. -/
@@ -619,7 +621,7 @@ theorem isOpen_generalizedBall_of_continuous {B : V →ₛₗ[starRingEnd ℂ] V
   rw [← isQuotientMap_mk'.isOpen_preimage]
   have hpre : mk' ℂ ⁻¹' generalizedBall B = (B.hermitianQuad ∘ Subtype.val) ⁻¹' Set.Ioi 0 := by
     ext ⟨v, hv⟩; exact mk_mem_generalizedBall_iff B hv
-  rw [hpre]; exact isOpen_Ioi.preimage (hcont.comp continuous_subtype_val)
+  rw [hpre]; exact isOpen_Ioi.preimage (hcont.comp continuous_subtypeVal)
 
 /-- If `B.hermitianQuad` is continuous on `V`, then `generalizedNegBall B` is open in `ℙ ℂ V`. -/
 theorem isOpen_generalizedNegBall_of_continuous {B : V →ₛₗ[starRingEnd ℂ] V →ₗ[ℂ] ℂ}
@@ -637,7 +639,7 @@ theorem isClosed_generalizedBallBoundary_of_continuous {B : V →ₛₗ[starRing
   have hpre : mk' ℂ ⁻¹' generalizedBallBoundary B =
       (B.hermitianQuad ∘ Subtype.val) ⁻¹' {0} := by
     ext ⟨v, hv⟩; exact mk_mem_generalizedBallBoundary_iff B hv
-  rw [hpre]; exact isClosed_singleton.preimage (hcont.comp continuous_subtype_val)
+  rw [hpre]; exact isClosed_singleton.preimage (hcont.comp continuous_subtypeVal)
 
 /-- On a topological complex vector space, if `B` is Hermitian with continuous `B.hermitianQuad`
 and admits a positive vector (`∃ u, 0 < B.hermitianQuad u`), then the topological frontier of
@@ -658,7 +660,7 @@ theorem frontier_generalizedBall_of_continuous [ContinuousAdd V] [ContinuousSMul
         change 0 ≤ B.hermitianQuad (mk ℂ v hv).rep ↔ 0 ≤ B.hermitianQuad v
         rw [← ha, Units.smul_def, LinearMap.hermitianQuad_smul]
         exact mul_nonneg_iff_of_pos_left (Complex.normSq_pos.mpr a.ne_zero)
-      rw [hpre]; exact isClosed_Ici.preimage (hcont.comp continuous_subtype_val)
+      rw [hpre]; exact isClosed_Ici.preimage (hcont.comp continuous_subtypeVal)
     have hsub : closure (generalizedBall B) ⊆ {p : ℙ ℂ V | 0 ≤ B.hermitianQuad p.rep} :=
       closure_minimal (fun _ hp ↦ (le_of_lt hp : 0 ≤ B.hermitianQuad _)) hclosed
     exact fun _ ⟨hpcl, hpnot⟩ ↦ le_antisymm (not_lt.mp hpnot) (hsub hpcl)
@@ -833,19 +835,19 @@ private lemma hasHermitianSignature_of_isOrthoᵢ_basis {ι : Type*} [Fintype ι
     rw [← Finset.card_union_of_disjoint hPN, ← Finset.card_union_of_disjoint hPNZ, hunion,
       Finset.card_univ]
   let σFun : Fin (r + s + t) → ι := fun i ↦
-    if h₁ : i.val < r then (P.equivFin.symm ⟨i.val, h₁⟩).1
-    else if h₂ : i.val < r + s then (N.equivFin.symm ⟨i.val - r, by omega⟩).1
-    else (Z.equivFin.symm ⟨i.val - (r + s), by omega⟩).1
+    if h₁ : i.val < r then (P.equivFin.symm ⟨i.val, h₁⟩).val
+    else if h₂ : i.val < r + s then (N.equivFin.symm ⟨i.val - r, by omega⟩).val
+    else (Z.equivFin.symm ⟨i.val - (r + s), by omega⟩).val
   have hσ_pos : ∀ i : Fin (r + s + t), i.val < r → 0 < B.hermitianQuad (b (σFun i)) := fun i hi ↦ by
-    simp only [σFun, hi, ↓reduceDIte]; exact (Finset.mem_filter.mp (P.equivFin.symm _).2).2
+    simp only [σFun, hi, ↓reduceDIte]; exact (Finset.mem_filter.mp (P.equivFin.symm _).property).2
   have hσ_neg : ∀ i : Fin (r + s + t), r ≤ i.val → i.val < r + s →
       B.hermitianQuad (b (σFun i)) < 0 := fun i hi₁ hi₂ ↦ by
     simp only [σFun, Nat.not_lt.mpr hi₁, hi₂, ↓reduceDIte]
-    exact (Finset.mem_filter.mp (N.equivFin.symm _).2).2
+    exact (Finset.mem_filter.mp (N.equivFin.symm _).property).2
   have hσ_zero : ∀ i : Fin (r + s + t), r + s ≤ i.val → B.hermitianQuad (b (σFun i)) = 0 :=
     fun i hi ↦ by
       simp only [σFun, show ¬ i.val < r by omega, Nat.not_lt.mpr hi, ↓reduceDIte]
-      exact (Finset.mem_filter.mp (Z.equivFin.symm _).2).2
+      exact (Finset.mem_filter.mp (Z.equivFin.symm _).property).2
   have hσ_inj : Function.Injective σFun := fun i j hij ↦ by
     have hq := congrArg (fun x ↦ B.hermitianQuad (b x)) hij
     by_cases hi₁ : i.val < r <;> by_cases hj₁ : j.val < r
@@ -960,14 +962,14 @@ private lemma exists_coord_subspace {B : V →ₛₗ[starRingEnd ℂ] V →ₗ[�
       smul_mem' := fun _ _ hx i hi ↦ by simp [hx i hi] }
   let eS : ({i : Fin (r + s + t) // p i} → ℂ) ≃ₗ[ℂ] S :=
     { toFun := fun u ↦ ⟨fun i ↦ if h : p i then u ⟨i, h⟩ else 0, fun _ hi ↦ dite_eq_right hi⟩
-      invFun := fun z i ↦ z.1 i.1
+      invFun := fun z i ↦ z.val i.val
       map_add' := fun _ _ ↦ by apply Subtype.ext; ext i; dsimp; split_ifs <;> simp
       map_smul' := fun _ _ ↦ by apply Subtype.ext; ext i; dsimp; split_ifs <;> simp
       left_inv := fun u ↦ by ext ⟨i, hi⟩; simp [hi]
       right_inv := fun z ↦ by
         apply Subtype.ext; ext i; dsimp; split_ifs with hi
         · rfl
-        · exact (z.2 i hi).symm }
+        · exact (z.property i hi).symm }
   refine ⟨S.map e.toLinearMap, ?_, fun v hv ↦ ?_⟩
   · rw [LinearEquiv.finrank_map_eq, ← LinearEquiv.finrank_eq eS, Module.finrank_fintype_fun_eq_card,
       Fintype.card_subtype]
@@ -1138,11 +1140,11 @@ theorem isCompl_orthogonalBilin_of_nondegenerate_domRestrict₁₂
     (hW : (B.domRestrict₁₂ W W).Nondegenerate) : IsCompl W (W.orthogonalBilin B) := by
   have hinf : W ⊓ W.orthogonalBilin B = ⊥ := by
     rw [eq_bot_iff]; intro v ⟨hvW, hvO⟩; rw [Submodule.mem_bot]
-    exact congrArg Subtype.val <| hW.2 ⟨v, hvW⟩ fun u ↦ hvO u.1 u.2
+    exact congrArg Subtype.val <| hW.2 ⟨v, hvW⟩ fun u ↦ hvO u.val u.property
   let BW : W →ₛₗ[σ] V →ₗ[K] K := B.comp W.subtype
   have hleft : TauCeti.leftRadical BW = ⊥ := by
     rw [eq_bot_iff]; intro w hw; rw [Submodule.mem_bot]
-    exact hW.1 w fun u ↦ (TauCeti.mem_leftRadical_iff BW w).mp hw u.1
+    exact hW.1 w fun u ↦ (TauCeti.mem_leftRadical_iff BW w).mp hw u.val
   have hright : TauCeti.rightRadical BW = W.orthogonalBilin B := by ext v; simp [BW]
   have hdim := TauCeti.finrank_add_finrank_rightRadical_eq (σ' := σ') BW
   rw [hleft, hright, finrank_bot, add_zero] at hdim
@@ -1218,9 +1220,9 @@ theorem apply_eq_add_hermitianOrthoProj (hB : B.IsRefl) (u v : V) :
   have hu := coe_hermitianOrthoProj_add_coe_hermitianOrthoComplProj B hW u
   have hv := coe_hermitianOrthoProj_add_coe_hermitianOrthoComplProj B hW v
   have h12 : B (B.hermitianOrthoProj hW u : V) (B.hermitianOrthoComplProj hW v : V) = 0 :=
-    (B.hermitianOrthoComplProj hW v).2 _ (B.hermitianOrthoProj hW u).2
+    (B.hermitianOrthoComplProj hW v).property _ (B.hermitianOrthoProj hW u).property
   have h21 : B (B.hermitianOrthoComplProj hW u : V) (B.hermitianOrthoProj hW v : V) = 0 :=
-    hB.eq_zero ((B.hermitianOrthoComplProj hW u).2 _ (B.hermitianOrthoProj hW v).2)
+    hB.eq_zero ((B.hermitianOrthoComplProj hW u).property _ (B.hermitianOrthoProj hW v).property)
   conv_lhs => rw [← hu, ← hv]
   simp only [map_add, LinearMap.add_apply]; rw [h12, h21, add_zero, zero_add]
 
@@ -1247,8 +1249,8 @@ theorem HasHermitianSignature.of_isCompl_orthogonalBilin
     · rw [hbl, hbl]
       exact (he₁ _ _).trans (indefiniteHermitianForm_single_of_ne r₁ s₁ t₁ fun h ↦
         hij (congrArg Sum.inl h))
-    · rw [hbl, hbr]; exact hortho (e₂ _).2 _ (e₁ _).2
-    · rw [hbr, hbl]; exact hB.isRefl.eq_zero (hortho (e₂ _).2 _ (e₁ _).2)
+    · rw [hbl, hbr]; exact hortho (e₂ _).property _ (e₁ _).property
+    · rw [hbr, hbl]; exact hB.isRefl.eq_zero (hortho (e₂ _).property _ (e₁ _).property)
     · rw [hbr, hbr]
       exact (he₂ _ _).trans (indefiniteHermitianForm_single_of_ne r₂ s₂ t₂ fun h ↦
         hij (congrArg Sum.inr h))
@@ -1312,14 +1314,14 @@ theorem HasHermitianSignature.exists_isCompl_nondegenerate_radical
   let f : (Fin (r₁ + s₁ + 0) → ℂ) →ₗ[ℂ] V := W.subtype.comp (e.toLinearMap.comp inc)
   have hf_inj : Function.Injective f := W.injective_subtype.comp (e.injective.comp hinc_inj)
   let W₀ : Submodule ℂ V := LinearMap.range f
-  have hW₀_le : W₀ ≤ W := by rintro _ ⟨u, rfl⟩; exact (e (inc u)).2
+  have hW₀_le : W₀ ≤ W := by rintro _ ⟨u, rfl⟩; exact (e (inc u)).property
   have hrad_eq : (TauCeti.leftRadical (B.domRestrict₁₂ W W)).map W.subtype =
       W ⊓ W.orthogonalBilin B := by
     ext x
     simp only [Submodule.mem_map, TauCeti.mem_leftRadical_iff, Submodule.coe_subtype,
       Submodule.mem_inf, Submodule.mem_orthogonalBilin]
-    exact ⟨fun ⟨w, hw, hwx⟩ ↦ hwx ▸ ⟨w.2, fun u hu ↦ hB.eq_zero (hw ⟨u, hu⟩)⟩,
-      fun ⟨hxW, hxO⟩ ↦ ⟨⟨x, hxW⟩, fun u ↦ hB.eq_zero (hxO u.1 u.2), rfl⟩⟩
+    exact ⟨fun ⟨w, hw, hwx⟩ ↦ hwx ▸ ⟨w.property, fun u hu ↦ hB.eq_zero (hw ⟨u, hu⟩)⟩,
+      fun ⟨hxW, hxO⟩ ↦ ⟨⟨x, hxW⟩, fun u ↦ hB.eq_zero (hxO u.val u.property), rfl⟩⟩
   have hrad_dim : Module.finrank ℂ ↥(W ⊓ W.orthogonalBilin B) = t₁ := by
     rw [← hrad_eq, Submodule.finrank_map_subtype_eq]
     exact HasHermitianSignature.finrank_leftRadical_eq ⟨e, he⟩
@@ -1344,7 +1346,7 @@ theorem HasHermitianSignature.exists_isCompl_nondegenerate_radical
   have hinf : W₀ ⊓ (W ⊓ W.orthogonalBilin B) = ⊥ := by
     rw [eq_bot_iff]; intro v ⟨hv₀, _, hvO⟩; rw [Submodule.mem_bot]
     exact congrArg Subtype.val <| (hsig₀.nondegenerate_iff.mpr rfl).2 ⟨v, hv₀⟩ fun u ↦
-      hvO u.1 (hW₀_le u.2)
+      hvO u.val (hW₀_le u.property)
   have hsup : W₀ ⊔ (W ⊓ W.orthogonalBilin B) = W := by
     have : FiniteDimensional ℂ W := HasHermitianSignature.finiteDimensional ⟨e, he⟩
     have hgrass := Submodule.finrank_sup_add_finrank_inf_eq W₀ (W ⊓ W.orthogonalBilin B)
@@ -1404,19 +1406,16 @@ theorem exists_indefiniteHermitian_one_one_zero_witness :
   have hQn₀ : B.hermitianQuad n₀ = 0 := by rw [hQ]; simp [n₀]
   let p := Projectivization.mk ℂ e₀ he₀; let q := Projectivization.mk ℂ e₁ he₁
   let L₁ := (ℂ ∙ n₀).projectivization; let L₂ := (ℂ ∙ e₀).projectivization
-  have hL₁ : L₁.IsNull B := by
-    rw [Projectivization.Subspace.isNull_iff,
-      Submodule.isTotallyIsotropic_iff_forall_hermitianQuad_eq_zero
-        (isSymm_indefiniteHermitianForm 1 1 0),
-      Projectivization.Subspace.submodule.apply_symm_apply]
-    intro v hv; obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hv
-    rw [hermitianQuad_smul, hQn₀, mul_zero]
-  have hL₂ : ¬ L₂.IsNull B := fun h ↦ by
-    rw [Projectivization.Subspace.isNull_iff,
-      Submodule.isTotallyIsotropic_iff_forall_hermitianQuad_eq_zero
-        (isSymm_indefiniteHermitianForm 1 1 0),
-      Projectivization.Subspace.submodule.apply_symm_apply] at h
-    linarith [h e₀ (Submodule.mem_span_singleton_self e₀), hQe₀]
+  have hnull_iff : ∀ v : Fin 2 → ℂ, (ℂ ∙ v).projectivization.IsNull B ↔ B.hermitianQuad v = 0 :=
+    fun v ↦ by
+      rw [Projectivization.Subspace.isNull_iff,
+        Submodule.isTotallyIsotropic_iff_forall_hermitianQuad_eq_zero
+          (isSymm_indefiniteHermitianForm 1 1 0),
+        Projectivization.Subspace.submodule.apply_symm_apply]
+      exact ⟨fun h ↦ h v (Submodule.mem_span_singleton_self v), fun h _ hw ↦ by
+        obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hw; rw [hermitianQuad_smul, h, mul_zero]⟩
+  have hL₁ : L₁.IsNull B := (hnull_iff n₀).mpr hQn₀
+  have hL₂ : ¬ L₂.IsNull B := by rw [hnull_iff]; linarith
   have hne : ∀ {v : Fin 2 → ℂ} (hv : v ≠ 0), (ℂ ∙ v).projectivization ≠ ⊥ := fun {v} hv h ↦ by
     have hmem : Projectivization.mk ℂ v hv ∈
         ((⊥ : Projectivization.Subspace ℂ (Fin 2 → ℂ)) : Set _) :=

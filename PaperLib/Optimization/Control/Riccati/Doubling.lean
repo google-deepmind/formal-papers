@@ -39,6 +39,12 @@ discretizations on canonical `Matrix` carriers over `[RCLike 𝕜]` and `ℂ`.
   `Matrix.midpointSlab_cayley_equilibrium`, `Matrix.midpointSlab_cayley_flux`.
 - `Matrix.midpointSlab_fin_two_witness`, `Matrix.not_le_slabQuadForm_neg_one_fin_two`,
   `Matrix.not_slabQuadForm_slabGlue_le_neg_one_fin_two`.
+
+## References
+
+* Shari Moskow, *A cell problem for the boundary density and approximation of boundary
+  correctors in homogenization theory*, arXiv:2610.17026 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 open Filter

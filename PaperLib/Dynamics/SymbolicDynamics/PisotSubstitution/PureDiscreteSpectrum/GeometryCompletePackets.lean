@@ -41,7 +41,7 @@ theorem completePackets_def (p : C(X, G)) (c : ℕ) :
 
 /-- The phase coordinate is retained under passage to the closure. -/
 @[expose] def packetPhase (p : C(X, G)) (c : ℕ) : C(completePackets p c, G) :=
-  ⟨fun w ↦ w.val.1, continuous_fst.comp continuous_subtype_val⟩
+  ⟨fun w ↦ w.val.1, continuous_fst.comp continuous_subtypeVal⟩
 
 /-- Each regular phase occurs already among the generators. Compactness then
 puts every phase in the image when the regular phases are dense. -/

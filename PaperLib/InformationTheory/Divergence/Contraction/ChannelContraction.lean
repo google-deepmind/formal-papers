@@ -48,6 +48,12 @@ for every $\alpha \in (0, \infty]$ whenever two input symbols have disjoint outp
 * `PaperLib.InformationTheory.symChannel_bool_quarter_tvContractionCoeff_le`,
   `PaperLib.InformationTheory.exists_bool_channel_confusionGraph_complete_and_tvContraction_lt_one`:
   strict total-variation contraction witness on `Bool` with a complete confusion graph.
+
+## References
+
+* Leonhard Grosse, Sara Saeidian, Tobias J. Oechtering, Mikael Skoglund, *Bounds on the privacy
+  amplification of arbitrary channels via the contraction of $f_α$-divergence*, arXiv:2501.11473
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -70,14 +76,14 @@ to an input family `Pset`, defined as the supremum of
 noncomputable def renyiContractionCoeffAt (α : ℝ≥0∞) (κ : ProbabilityTheory.Kernel X Y)
     (Pset : Set (Measure X)) (P : Measure X) : ℝ≥0∞ :=
   ⨆ Q : {Q : Measure X // Q ∈ Pset ∧ renyiDiv α P Q ≠ 0},
-    renyiDiv α (κ ∘ₘ P) (κ ∘ₘ Q.1) / renyiDiv α P Q.1
+    renyiDiv α (κ ∘ₘ P) (κ ∘ₘ Q.val) / renyiDiv α P Q.val
 
 /-- Definitional unfolding of `renyiContractionCoeffAt`. -/
 theorem renyiContractionCoeffAt_def (α : ℝ≥0∞) (κ : ProbabilityTheory.Kernel X Y)
     (Pset : Set (Measure X)) (P : Measure X) :
     renyiContractionCoeffAt α κ Pset P =
       ⨆ Q : {Q : Measure X // Q ∈ Pset ∧ renyiDiv α P Q ≠ 0},
-        renyiDiv α (κ ∘ₘ P) (κ ∘ₘ Q.1) / renyiDiv α P Q.1 :=
+        renyiDiv α (κ ∘ₘ P) (κ ∘ₘ Q.val) / renyiDiv α P Q.val :=
   rfl
 
 /-- The **Rényi contraction coefficient** of kernel `κ` relative to an input family `Pset`,
@@ -85,13 +91,13 @@ defined as the supremum of `renyiContractionCoeffAt α κ Pset P` over `P ∈ Ps
 @[expose]
 noncomputable def renyiContractionCoeff (α : ℝ≥0∞) (κ : ProbabilityTheory.Kernel X Y)
     (Pset : Set (Measure X)) : ℝ≥0∞ :=
-  ⨆ P : {P : Measure X // P ∈ Pset}, renyiContractionCoeffAt α κ Pset P.1
+  ⨆ P : {P : Measure X // P ∈ Pset}, renyiContractionCoeffAt α κ Pset P.val
 
 /-- Definitional unfolding of `renyiContractionCoeff`. -/
 theorem renyiContractionCoeff_def (α : ℝ≥0∞) (κ : ProbabilityTheory.Kernel X Y)
     (Pset : Set (Measure X)) :
     renyiContractionCoeff α κ Pset =
-      ⨆ P : {P : Measure X // P ∈ Pset}, renyiContractionCoeffAt α κ Pset P.1 :=
+      ⨆ P : {P : Measure X // P ∈ Pset}, renyiContractionCoeffAt α κ Pset P.val :=
   rfl
 
 /-- The **$f$-divergence contraction coefficient** of kernel `κ` relative to an input family
@@ -101,16 +107,16 @@ with `fDiv f P Q ≠ 0`. -/
 noncomputable def fDivContractionCoeff (f : ℝ → ℝ) (κ : ProbabilityTheory.Kernel X Y)
     (Pset : Set (Measure X)) : ℝ≥0∞ :=
   ⨆ P : {P : Measure X // P ∈ Pset},
-    ⨆ Q : {Q : Measure X // Q ∈ Pset ∧ fDiv f P.1 Q ≠ 0},
-      fDiv f (κ ∘ₘ P.1) (κ ∘ₘ Q.1) / fDiv f P.1 Q.1
+    ⨆ Q : {Q : Measure X // Q ∈ Pset ∧ fDiv f P.val Q ≠ 0},
+      fDiv f (κ ∘ₘ P.val) (κ ∘ₘ Q.val) / fDiv f P.val Q.val
 
 /-- Definitional unfolding of `fDivContractionCoeff`. -/
 theorem fDivContractionCoeff_def (f : ℝ → ℝ) (κ : ProbabilityTheory.Kernel X Y)
     (Pset : Set (Measure X)) :
     fDivContractionCoeff f κ Pset =
       ⨆ P : {P : Measure X // P ∈ Pset},
-        ⨆ Q : {Q : Measure X // Q ∈ Pset ∧ fDiv f P.1 Q ≠ 0},
-          fDiv f (κ ∘ₘ P.1) (κ ∘ₘ Q.1) / fDiv f P.1 Q.1 :=
+        ⨆ Q : {Q : Measure X // Q ∈ Pset ∧ fDiv f P.val Q ≠ 0},
+          fDiv f (κ ∘ₘ P.val) (κ ∘ₘ Q.val) / fDiv f P.val Q.val :=
   rfl
 
 /-- The **total-variation contraction coefficient** of kernel `κ` relative to an input family
@@ -136,7 +142,7 @@ theorem div_le_renyiContractionCoeffAt (α : ℝ≥0∞) (κ : ProbabilityTheory
     renyiDiv α (κ ∘ₘ P) (κ ∘ₘ Q) / renyiDiv α P Q ≤ renyiContractionCoeffAt α κ Pset P := by
   rw [renyiContractionCoeffAt_def]
   exact le_iSup (fun Q' : {Q' : Measure X // Q' ∈ Pset ∧ renyiDiv α P Q' ≠ 0} ↦
-    renyiDiv α (κ ∘ₘ P) (κ ∘ₘ Q'.1) / renyiDiv α P Q'.1) ⟨Q, hQ, hne⟩
+    renyiDiv α (κ ∘ₘ P) (κ ∘ₘ Q'.val) / renyiDiv α P Q'.val) ⟨Q, hQ, hne⟩
 
 /-- For any `P ∈ Pset`, `renyiContractionCoeffAt α κ Pset P ≤ renyiContractionCoeff α κ Pset`. -/
 theorem renyiContractionCoeffAt_le_renyiContractionCoeff (α : ℝ≥0∞)
@@ -144,7 +150,7 @@ theorem renyiContractionCoeffAt_le_renyiContractionCoeff (α : ℝ≥0∞)
     (hP : P ∈ Pset) :
     renyiContractionCoeffAt α κ Pset P ≤ renyiContractionCoeff α κ Pset := by
   rw [renyiContractionCoeff_def]
-  exact le_iSup (fun P' : {P' : Measure X // P' ∈ Pset} ↦ renyiContractionCoeffAt α κ Pset P'.1)
+  exact le_iSup (fun P' : {P' : Measure X // P' ∈ Pset} ↦ renyiContractionCoeffAt α κ Pset P'.val)
     ⟨P, hP⟩
 
 /-- Every ratio `renyiDiv α (κ ∘ₘ P) (κ ∘ₘ Q) / renyiDiv α P Q` for `P, Q ∈ Pset` with
@@ -173,7 +179,7 @@ theorem renyiContractionCoeffAt_le_one (α : ℝ≥0∞) (κ : ProbabilityTheory
     renyiContractionCoeffAt α κ Pset P ≤ 1 := by
   rw [renyiContractionCoeffAt_def]
   refine iSup_le fun Q ↦ ?_
-  have hQ : IsProbabilityMeasure Q.1 := hPset Q.1 Q.2.1
+  have hQ : IsProbabilityMeasure Q.val := hPset Q.val Q.property.1
   exact ENNReal.div_le_of_le_mul'
     ((renyiDiv_comp_right_le α κ).trans_eq (mul_one _).symm)
 
@@ -192,7 +198,7 @@ theorem renyiContractionCoeff_le_one (α : ℝ≥0∞) (κ : ProbabilityTheory.K
     (hPset : ∀ P ∈ Pset, IsProbabilityMeasure P) :
     renyiContractionCoeff α κ Pset ≤ 1 := by
   rw [renyiContractionCoeff_def]
-  exact iSup_le fun P ↦ renyiContractionCoeffAt_le_one_of_mem α κ hPset P.2
+  exact iSup_le fun P ↦ renyiContractionCoeffAt_le_one_of_mem α κ hPset P.property
 
 /-- **Data-processing upper bound for $f$-divergence contraction**: for any convex generator `f`
 on `(0, ∞)` with `f 1 = 0`, any Markov kernel `κ`, and any family `Pset` of probability measures,
@@ -203,10 +209,10 @@ theorem fDivContractionCoeff_le_one {f : ℝ → ℝ} (hf : ConvexOn ℝ (Set.Io
     fDivContractionCoeff f κ Pset ≤ 1 := by
   rw [fDivContractionCoeff_def]
   refine iSup_le fun P ↦ iSup_le fun Q ↦ ?_
-  have hP : IsProbabilityMeasure P.1 := hPset P.1 P.2
-  have hQ : IsProbabilityMeasure Q.1 := hPset Q.1 Q.2.1
+  have hP : IsProbabilityMeasure P.val := hPset P.val P.property
+  have hQ : IsProbabilityMeasure Q.val := hPset Q.val Q.property.1
   exact ENNReal.div_le_of_le_mul'
-    ((fDiv_comp_right_le hf hf1 P.1 Q.1 κ).trans_eq (mul_one _).symm)
+    ((fDiv_comp_right_le hf hf1 P.val Q.val κ).trans_eq (mul_one _).symm)
 
 private lemma tvContractionSet_le_one (κ : ProbabilityTheory.Kernel X Y)
     [ProbabilityTheory.IsMarkovKernel κ] {Pset : Set (Measure X)}

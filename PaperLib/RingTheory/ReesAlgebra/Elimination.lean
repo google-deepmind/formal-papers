@@ -83,12 +83,12 @@ private noncomputable def localizedIdealEquiv {I : Ideal R} {a : R} (ha : a ∈ 
       rw [one_smul, LinearMap.liftBaseChange_tmul, LinearMap.comp_apply, Submodule.subtype_apply,
         Algebra.linearMap_apply, smul_eq_mul, mul_comm, hu])
     (LinearMap.restrictScalars_injective R <| TensorProduct.ext' fun s x ↦ ?_)
-  change (s * algebraMap R S x.1) • (u ⊗ₜ[R] (⟨a, ha⟩ : I)) = s ⊗ₜ[R] x
-  have hxa : x.1 • (⟨a, ha⟩ : I) = a • x := Subtype.ext (mul_comm x.1 a)
-  calc (s * algebraMap R S x.1) • (u ⊗ₜ[R] (⟨a, ha⟩ : I))
-      = ((s * algebraMap R S x.1) * u) ⊗ₜ[R] (⟨a, ha⟩ : I) := TensorProduct.smul_tmul' _ _ _
-    _ = (x.1 • (s * u)) ⊗ₜ[R] (⟨a, ha⟩ : I) := by rw [Algebra.smul_def]; congr 1; ring
-    _ = (s * u) ⊗ₜ[R] (x.1 • (⟨a, ha⟩ : I)) := TensorProduct.smul_tmul _ _ _
+  change (s * algebraMap R S x.val) • (u ⊗ₜ[R] (⟨a, ha⟩ : I)) = s ⊗ₜ[R] x
+  have hxa : x.val • (⟨a, ha⟩ : I) = a • x := Subtype.ext (mul_comm x.val a)
+  calc (s * algebraMap R S x.val) • (u ⊗ₜ[R] (⟨a, ha⟩ : I))
+      = ((s * algebraMap R S x.val) * u) ⊗ₜ[R] (⟨a, ha⟩ : I) := TensorProduct.smul_tmul' _ _ _
+    _ = (x.val • (s * u)) ⊗ₜ[R] (⟨a, ha⟩ : I) := by rw [Algebra.smul_def]; congr 1; ring
+    _ = (s * u) ⊗ₜ[R] (x.val • (⟨a, ha⟩ : I)) := TensorProduct.smul_tmul _ _ _
     _ = (s * u) ⊗ₜ[R] (a • x) := by rw [hxa]
     _ = (a • (s * u)) ⊗ₜ[R] x := (TensorProduct.smul_tmul _ _ _).symm
     _ = (s * (algebraMap R S a * u)) ⊗ₜ[R] x := by rw [Algebra.smul_def]; congr 1; ring
@@ -96,7 +96,7 @@ private noncomputable def localizedIdealEquiv {I : Ideal R} {a : R} (ha : a ∈ 
 
 private lemma localizedIdealEquiv_tmul {I : Ideal R} {a : R} (ha : a ∈ I)
     (s : Localization.Away a) (x : I) :
-    localizedIdealEquiv ha (s ⊗ₜ[R] x) = s * algebraMap R (Localization.Away a) x.1 := by
+    localizedIdealEquiv ha (s ⊗ₜ[R] x) = s * algebraMap R (Localization.Away a) x.val := by
   change LinearMap.liftBaseChange (Localization.Away a)
       ((Algebra.linearMap R (Localization.Away a)).comp I.subtype) (s ⊗ₜ[R] x) = _
   rw [LinearMap.liftBaseChange_tmul, LinearMap.comp_apply, Submodule.subtype_apply,
@@ -240,7 +240,8 @@ theorem torsionIdeal_zmodFourTwo_ne_torsion :
   have hz_ne : z ≠ 0 := by
     intro h0
     have hker : (MvPolynomial.X () ^ 2 : MvPolynomial Unit (ZMod 4)) ∈
-        RingHom.ker (mvPolynomialToSymmetric zmodFourTwoGen zmodFourTwoGen_mem) := h0
+        RingHom.ker (RingHomClass.toRingHom
+          (mvPolynomialToSymmetric zmodFourTwoGen zmodFourTwoGen_mem)) := h0
     rw [ker_mvPolynomialToSymmetric zmodFourTwoGen_mem span_range_zmodFourTwoGen] at hker
     exact X_sq_notMem_linearSyzygyIdeal_zmodFourTwo hker
   intro heq
@@ -268,7 +269,8 @@ theorem exists_ne_zero_mem_torsionIdeal_and_smul_eq_zero_domain :
   have hz_ne : z ≠ 0 := by
     intro h0
     have hker : veroneseQuadric ∈
-        RingHom.ker (mvPolynomialToSymmetric veroneseGenerators veroneseGenerators_mem) := h0
+        RingHom.ker (RingHomClass.toRingHom
+          (mvPolynomialToSymmetric veroneseGenerators veroneseGenerators_mem)) := h0
     rw [ker_mvPolynomialToSymmetric veroneseGenerators_mem veroneseIdeal_def.symm] at hker
     exact veroneseQuadric_notMem_linearSyzygyIdeal hker
   exact ⟨veroneseIdeal, z, hz_ne, hz_mem, mem_torsionIdeal_iff_exists_smul_eq_zero.mp hz_mem⟩
@@ -283,14 +285,15 @@ variable {R : Type*} [CommRing R]
 
 private noncomputable def quotientEquivOfKerEq {A B : Type*} [CommRing A] [CommRing B]
     [Algebra R A] [Algebra R B] {f : A →ₐ[R] B} {J : Ideal A}
-    (hker : J = RingHom.ker f) (hsurj : Function.Surjective f) :
+    (hker : J = RingHom.ker (RingHomClass.toRingHom f)) (hsurj : Function.Surjective f) :
     (A ⧸ J) ≃ₐ[R] B :=
   AlgEquiv.ofBijective
-    (Ideal.Quotient.liftₐ J f fun _ ha ↦ RingHom.mem_ker.mp (hker.le ha))
+    (Ideal.Quotient.liftₐ J f fun _ ha ↦ hker.le ha)
     ⟨by
-      rw [RingHom.injective_iff_ker_eq_bot, eq_bot_iff]
-      refine fun q hq ↦ Submodule.Quotient.induction_on _ q (fun a ha ↦ ?_) hq
-      rw [Submodule.mem_bot, Submodule.Quotient.mk_eq_zero, hker]; exact ha,
+      rw [injective_iff_map_eq_zero]
+      intro q hq
+      refine Submodule.Quotient.induction_on _ q (fun a ha ↦ ?_) hq
+      rw [Submodule.Quotient.mk_eq_zero, hker]; exact ha,
      fun b ↦ by obtain ⟨a, rfl⟩ := hsurj b; exact ⟨Ideal.Quotient.mk J a, rfl⟩⟩
 
 /-- Canonical `R`-algebra isomorphism
@@ -298,25 +301,28 @@ private noncomputable def quotientEquivOfKerEq {A B : Type*} [CommRing A] [CommR
 generating family `s : Λ → R` of `I`. -/
 noncomputable def quotientKerMvPolynomialEvalEquiv {I : Ideal R} {Λ : Type*} {s : Λ → R}
     (hs : ∀ i, s i ∈ I) (hspan : Ideal.span (Set.range s) = I) :
-    (MvPolynomial Λ R ⧸ RingHom.ker (mvPolynomialEval s hs)) ≃ₐ[R] reesAlgebra I :=
+    (MvPolynomial Λ R ⧸ RingHom.ker (RingHomClass.toRingHom (mvPolynomialEval s hs))) ≃ₐ[R]
+      reesAlgebra I :=
   quotientEquivOfKerEq rfl (mvPolynomialEval_surjective hs hspan)
 
 theorem quotientKerMvPolynomialEvalEquiv_def {I : Ideal R} {Λ : Type*} {s : Λ → R}
     (hs : ∀ i, s i ∈ I) (hspan : Ideal.span (Set.range s) = I) :
     (quotientKerMvPolynomialEvalEquiv hs hspan).toAlgHom =
-      Ideal.Quotient.liftₐ (RingHom.ker (mvPolynomialEval s hs)) (mvPolynomialEval s hs)
-        (fun _ hP ↦ hP) := (rfl)
+      Ideal.Quotient.liftₐ (RingHom.ker (RingHomClass.toRingHom (mvPolynomialEval s hs)))
+        (mvPolynomialEval s hs) (fun _ hP ↦ hP) := (rfl)
 
 @[simp, grind =] theorem quotientKerMvPolynomialEvalEquiv_mk {I : Ideal R} {Λ : Type*} {s : Λ → R}
     (hs : ∀ i, s i ∈ I) (hspan : Ideal.span (Set.range s) = I) (P : MvPolynomial Λ R) :
     quotientKerMvPolynomialEvalEquiv hs hspan
-      (Ideal.Quotient.mk (RingHom.ker (mvPolynomialEval s hs)) P) = mvPolynomialEval s hs P := (rfl)
+      (Ideal.Quotient.mk (RingHom.ker (RingHomClass.toRingHom (mvPolynomialEval s hs))) P) =
+      mvPolynomialEval s hs P := (rfl)
 
 /-- Inverse action of `reesAlgebra.quotientKerMvPolynomialEvalEquiv` on degree-`1` generators. -/
 theorem quotientKerMvPolynomialEvalEquiv_symm_monomialDegreeOne {I : Ideal R} {Λ : Type*}
     {s : Λ → R} (hs : ∀ i, s i ∈ I) (hspan : Ideal.span (Set.range s) = I) (i : Λ) :
     (quotientKerMvPolynomialEvalEquiv hs hspan).symm (monomialDegreeOne (hs i)) =
-      Ideal.Quotient.mk (RingHom.ker (mvPolynomialEval s hs)) (MvPolynomial.X i) := by
+      Ideal.Quotient.mk (RingHom.ker (RingHomClass.toRingHom (mvPolynomialEval s hs)))
+        (MvPolynomial.X i) := by
   apply (quotientKerMvPolynomialEvalEquiv hs hspan).injective
   rw [AlgEquiv.apply_symm_apply, quotientKerMvPolynomialEvalEquiv_mk, mvPolynomialEval_X]
 
@@ -365,7 +371,7 @@ theorem eliminationEval_comp_rename_some {I : Ideal R} {Λ : Type*} (s : Λ → 
 /-- The kernel of `reesAlgebra.eliminationEval s` equals `reesAlgebra.eliminationIdeal s` over any
 commutative ring `R`. -/
 theorem ker_eliminationEval {Λ : Type*} (s : Λ → R) :
-    RingHom.ker (eliminationEval s) = eliminationIdeal s := by
+    RingHom.ker (RingHomClass.toRingHom (eliminationEval s)) = eliminationIdeal s := by
   let J := eliminationIdeal s
   let q := Ideal.Quotient.mkₐ R J
   let sect : R[X] →ₐ[R] MvPolynomial (Option Λ) R ⧸ J :=
@@ -383,7 +389,8 @@ theorem ker_eliminationEval {Λ : Type*} (s : Λ → R) :
         AlgHom.commutes]
   refine le_antisymm ?_ (Ideal.span_le.mpr ?_)
   · intro p hp
-    have hq0 : q p = 0 := by rw [← hcomp, AlgHom.comp_apply, RingHom.mem_ker.mp hp, map_zero]
+    have hp0 : eliminationEval s p = 0 := hp
+    have hq0 : q p = 0 := by rw [← hcomp, AlgHom.comp_apply, hp0, map_zero]
     exact Ideal.Quotient.eq_zero_iff_mem.mp hq0
   · rintro _ ⟨i, rfl⟩
     change eliminationEval s
@@ -396,8 +403,8 @@ the contraction `(reesAlgebra.eliminationIdeal s).comap (MvPolynomial.rename som
 defining ideal `RingHom.ker (reesAlgebra.mvPolynomialEval s hs)`. -/
 theorem comap_rename_some_eliminationIdeal {I : Ideal R} {Λ : Type*} (s : Λ → R)
     (hs : ∀ i, s i ∈ I) :
-    (eliminationIdeal s).comap (MvPolynomial.rename (R := R) some) =
-      RingHom.ker (mvPolynomialEval s hs) := by
+    (eliminationIdeal s).comap (RingHomClass.toRingHom (MvPolynomial.rename (R := R) some)) =
+      RingHom.ker (RingHomClass.toRingHom (mvPolynomialEval s hs)) := by
   rw [← ker_eliminationEval]
   ext p
   change eliminationEval s (MvPolynomial.rename some p) = 0 ↔ mvPolynomialEval s hs p = 0
@@ -409,7 +416,8 @@ theorem comap_rename_some_eliminationIdeal {I : Ideal R} {Λ : Type*} (s : Λ �
 `reesAlgebra I` for any generating family `s` of `I`. -/
 noncomputable def quotientEliminationComapEquiv {I : Ideal R} {Λ : Type*} {s : Λ → R}
     (hs : ∀ i, s i ∈ I) (hspan : Ideal.span (Set.range s) = I) :
-    (MvPolynomial Λ R ⧸ (eliminationIdeal s).comap (MvPolynomial.rename (R := R) some)) ≃ₐ[R]
+    (MvPolynomial Λ R ⧸ (eliminationIdeal s).comap
+        (RingHomClass.toRingHom (MvPolynomial.rename (R := R) some))) ≃ₐ[R]
       reesAlgebra I :=
   quotientEquivOfKerEq (comap_rename_some_eliminationIdeal s hs)
     (mvPolynomialEval_surjective hs hspan)
@@ -417,21 +425,25 @@ noncomputable def quotientEliminationComapEquiv {I : Ideal R} {Λ : Type*} {s : 
 theorem quotientEliminationComapEquiv_def {I : Ideal R} {Λ : Type*} {s : Λ → R}
     (hs : ∀ i, s i ∈ I) (hspan : Ideal.span (Set.range s) = I) :
     (quotientEliminationComapEquiv hs hspan).toAlgHom =
-      Ideal.Quotient.liftₐ ((eliminationIdeal s).comap (MvPolynomial.rename (R := R) some))
+      Ideal.Quotient.liftₐ
+        ((eliminationIdeal s).comap (RingHomClass.toRingHom (MvPolynomial.rename (R := R) some)))
         (mvPolynomialEval s hs)
         (fun _ hP ↦ RingHom.mem_ker.mp ((comap_rename_some_eliminationIdeal s hs).le hP)) := (rfl)
 
 @[simp, grind =] theorem quotientEliminationComapEquiv_mk {I : Ideal R} {Λ : Type*} {s : Λ → R}
     (hs : ∀ i, s i ∈ I) (hspan : Ideal.span (Set.range s) = I) (P : MvPolynomial Λ R) :
     quotientEliminationComapEquiv hs hspan
-      (Ideal.Quotient.mk ((eliminationIdeal s).comap (MvPolynomial.rename (R := R) some)) P) =
+      (Ideal.Quotient.mk
+        ((eliminationIdeal s).comap (RingHomClass.toRingHom (MvPolynomial.rename (R := R) some)))
+        P) =
       mvPolynomialEval s hs P := (rfl)
 
 /-- Inverse action of `reesAlgebra.quotientEliminationComapEquiv` on degree-`1` generators. -/
 theorem quotientEliminationComapEquiv_symm_monomialDegreeOne {I : Ideal R} {Λ : Type*}
     {s : Λ → R} (hs : ∀ i, s i ∈ I) (hspan : Ideal.span (Set.range s) = I) (i : Λ) :
     (quotientEliminationComapEquiv hs hspan).symm (monomialDegreeOne (hs i)) =
-      Ideal.Quotient.mk ((eliminationIdeal s).comap (MvPolynomial.rename (R := R) some))
+      Ideal.Quotient.mk
+        ((eliminationIdeal s).comap (RingHomClass.toRingHom (MvPolynomial.rename (R := R) some)))
         (MvPolynomial.X i) := by
   apply (quotientEliminationComapEquiv hs hspan).injective
   rw [AlgEquiv.apply_symm_apply, quotientEliminationComapEquiv_mk, mvPolynomialEval_X]
@@ -547,20 +559,21 @@ theorem mvPolynomialSumEval_surjective {I : Ideal (MvPolynomial σ K)} {s : Λ �
 generating family `s` of `I ⊆ MvPolynomial σ K`. -/
 noncomputable def quotientKerMvPolynomialSumEvalEquiv {I : Ideal (MvPolynomial σ K)}
     {s : Λ → MvPolynomial σ K} (hs : ∀ i, s i ∈ I) (hspan : Ideal.span (Set.range s) = I) :
-    (MvPolynomial (σ ⊕ Λ) K ⧸ RingHom.ker (mvPolynomialSumEval s hs)) ≃ₐ[K] reesAlgebra I :=
+    (MvPolynomial (σ ⊕ Λ) K ⧸ RingHom.ker (RingHomClass.toRingHom (mvPolynomialSumEval s hs)))
+      ≃ₐ[K] reesAlgebra I :=
   quotientEquivOfKerEq rfl (mvPolynomialSumEval_surjective hs hspan)
 
 theorem quotientKerMvPolynomialSumEvalEquiv_def {I : Ideal (MvPolynomial σ K)}
     {s : Λ → MvPolynomial σ K} (hs : ∀ i, s i ∈ I) (hspan : Ideal.span (Set.range s) = I) :
     (quotientKerMvPolynomialSumEvalEquiv hs hspan).toAlgHom =
-      Ideal.Quotient.liftₐ (RingHom.ker (mvPolynomialSumEval s hs)) (mvPolynomialSumEval s hs)
-        (fun _ hP ↦ hP) := (rfl)
+      Ideal.Quotient.liftₐ (RingHom.ker (RingHomClass.toRingHom (mvPolynomialSumEval s hs)))
+        (mvPolynomialSumEval s hs) (fun _ hP ↦ hP) := (rfl)
 
 @[simp, grind =] theorem quotientKerMvPolynomialSumEvalEquiv_mk {I : Ideal (MvPolynomial σ K)}
     {s : Λ → MvPolynomial σ K} (hs : ∀ i, s i ∈ I) (hspan : Ideal.span (Set.range s) = I)
     (P : MvPolynomial (σ ⊕ Λ) K) :
     quotientKerMvPolynomialSumEvalEquiv hs hspan
-      (Ideal.Quotient.mk (RingHom.ker (mvPolynomialSumEval s hs)) P) =
+      (Ideal.Quotient.mk (RingHom.ker (RingHomClass.toRingHom (mvPolynomialSumEval s hs))) P) =
       mvPolynomialSumEval s hs P := (rfl)
 
 /-- Inverse action of `reesAlgebra.quotientKerMvPolynomialSumEvalEquiv` on degree-`1` generators. -/
@@ -568,7 +581,8 @@ theorem quotientKerMvPolynomialSumEvalEquiv_symm_monomialDegreeOne
     {I : Ideal (MvPolynomial σ K)} {s : Λ → MvPolynomial σ K} (hs : ∀ i, s i ∈ I)
     (hspan : Ideal.span (Set.range s) = I) (i : Λ) :
     (quotientKerMvPolynomialSumEvalEquiv hs hspan).symm (monomialDegreeOne (hs i)) =
-      Ideal.Quotient.mk (RingHom.ker (mvPolynomialSumEval s hs)) (MvPolynomial.X (Sum.inr i)) := by
+      Ideal.Quotient.mk (RingHom.ker (RingHomClass.toRingHom (mvPolynomialSumEval s hs)))
+        (MvPolynomial.X (Sum.inr i)) := by
   apply (quotientKerMvPolynomialSumEvalEquiv hs hspan).injective
   rw [AlgEquiv.apply_symm_apply, quotientKerMvPolynomialSumEvalEquiv_mk, mvPolynomialSumEval_X_inr]
 
@@ -591,8 +605,8 @@ theorem sumEliminationIdeal_def (s : Λ → MvPolynomial σ K) :
 flattened Rees defining ideal `RingHom.ker (reesAlgebra.mvPolynomialSumEval s hs)`. -/
 theorem comap_rename_some_sumEliminationIdeal {I : Ideal (MvPolynomial σ K)}
     (s : Λ → MvPolynomial σ K) (hs : ∀ i, s i ∈ I) :
-    (sumEliminationIdeal s).comap (MvPolynomial.rename (R := K) some) =
-      RingHom.ker (mvPolynomialSumEval s hs) := by
+    (sumEliminationIdeal s).comap (RingHomClass.toRingHom (MvPolynomial.rename (R := K) some)) =
+      RingHom.ker (RingHomClass.toRingHom (mvPolynomialSumEval s hs)) := by
   let e := optionSumAlgEquiv K σ Λ
   let e₀ := sumSwapEquiv K σ Λ
   have hmap : (sumEliminationIdeal s).map e.toAlgHom.toRingHom = eliminationIdeal s := by
@@ -614,7 +628,8 @@ theorem comap_rename_some_sumEliminationIdeal {I : Ideal (MvPolynomial σ K)}
       MvPolynomial.rename (R := MvPolynomial σ K) some (e₀ p) :=
     AlgHom.congr_fun (optionSumAlgEquiv_comp_rename_some (K := K) (σ := σ) (Λ := Λ)) p
   rw [hrew]
-  change e₀ p ∈ (eliminationIdeal s).comap (MvPolynomial.rename (R := MvPolynomial σ K) some) ↔ _
+  change e₀ p ∈ (eliminationIdeal s).comap
+      (RingHomClass.toRingHom (MvPolynomial.rename (R := MvPolynomial σ K) some)) ↔ _
   rw [comap_rename_some_eliminationIdeal s hs]
   rfl
 
@@ -623,7 +638,8 @@ theorem comap_rename_some_sumEliminationIdeal {I : Ideal (MvPolynomial σ K)}
 `reesAlgebra I` for any generating family `s` of `I ⊆ MvPolynomial σ K`. -/
 noncomputable def quotientSumEliminationComapEquiv {I : Ideal (MvPolynomial σ K)}
     {s : Λ → MvPolynomial σ K} (hs : ∀ i, s i ∈ I) (hspan : Ideal.span (Set.range s) = I) :
-    (MvPolynomial (σ ⊕ Λ) K ⧸ (sumEliminationIdeal s).comap (MvPolynomial.rename (R := K) some))
+    (MvPolynomial (σ ⊕ Λ) K ⧸ (sumEliminationIdeal s).comap
+        (RingHomClass.toRingHom (MvPolynomial.rename (R := K) some)))
       ≃ₐ[K] reesAlgebra I :=
   quotientEquivOfKerEq (comap_rename_some_sumEliminationIdeal s hs)
     (mvPolynomialSumEval_surjective hs hspan)
@@ -631,7 +647,8 @@ noncomputable def quotientSumEliminationComapEquiv {I : Ideal (MvPolynomial σ K
 theorem quotientSumEliminationComapEquiv_def {I : Ideal (MvPolynomial σ K)}
     {s : Λ → MvPolynomial σ K} (hs : ∀ i, s i ∈ I) (hspan : Ideal.span (Set.range s) = I) :
     (quotientSumEliminationComapEquiv hs hspan).toAlgHom =
-      Ideal.Quotient.liftₐ ((sumEliminationIdeal s).comap (MvPolynomial.rename (R := K) some))
+      Ideal.Quotient.liftₐ ((sumEliminationIdeal s).comap
+          (RingHomClass.toRingHom (MvPolynomial.rename (R := K) some)))
         (mvPolynomialSumEval s hs)
         (fun _ hP ↦ RingHom.mem_ker.mp ((comap_rename_some_sumEliminationIdeal s hs).le hP)) :=
   (rfl)
@@ -640,7 +657,8 @@ theorem quotientSumEliminationComapEquiv_def {I : Ideal (MvPolynomial σ K)}
     {s : Λ → MvPolynomial σ K} (hs : ∀ i, s i ∈ I) (hspan : Ideal.span (Set.range s) = I)
     (P : MvPolynomial (σ ⊕ Λ) K) :
     quotientSumEliminationComapEquiv hs hspan
-      (Ideal.Quotient.mk ((sumEliminationIdeal s).comap (MvPolynomial.rename (R := K) some)) P) =
+      (Ideal.Quotient.mk ((sumEliminationIdeal s).comap
+          (RingHomClass.toRingHom (MvPolynomial.rename (R := K) some))) P) =
       mvPolynomialSumEval s hs P := (rfl)
 
 /-- **Gröbner basis elimination theorem for Rees defining ideals**: if `G` is a Gröbner basis of
@@ -652,7 +670,7 @@ theorem isGroebnerBasis_ker_mvPolynomialSumEval_of_optionLex {I : Ideal (MvPolyn
     {G : Set (MvPolynomial (Option (σ ⊕ Λ)) K)}
     (hG : m₀.optionLex.IsGroebnerBasis G (sumEliminationIdeal s)) :
     m₀.IsGroebnerBasis (MvPolynomial.rename (R := K) some ⁻¹' G)
-      (RingHom.ker (mvPolynomialSumEval s hs)) := by
+      (RingHom.ker (RingHomClass.toRingHom (mvPolynomialSumEval s hs))) := by
   rw [← comap_rename_some_sumEliminationIdeal s hs]
   exact hG.comap_rename_optionLex
 
@@ -663,7 +681,7 @@ theorem ker_mvPolynomialSumEval_eq_span_of_optionLex {I : Ideal (MvPolynomial σ
     (s : Λ → MvPolynomial σ K) (hs : ∀ i, s i ∈ I) {m₀ : MonomialOrder (σ ⊕ Λ)}
     {G : Set (MvPolynomial (Option (σ ⊕ Λ)) K)}
     (hG : m₀.optionLex.IsGroebnerBasis G (sumEliminationIdeal s)) :
-    RingHom.ker (mvPolynomialSumEval s hs) =
+    RingHom.ker (RingHomClass.toRingHom (mvPolynomialSumEval s hs)) =
       Ideal.span (MvPolynomial.rename (R := K) some ⁻¹' G) :=
   (isGroebnerBasis_ker_mvPolynomialSumEval_of_optionLex s hs hG).ideal_eq_span
 
@@ -694,7 +712,7 @@ theorem mem_sumLinearSyzygyIdeal_of_isWeightedHomogeneous {I : Ideal (MvPolynomi
 /-- `reesAlgebra.sumLinearSyzygyIdeal s hs ≤ RingHom.ker (reesAlgebra.mvPolynomialSumEval s hs)`. -/
 theorem sumLinearSyzygyIdeal_le_ker_mvPolynomialSumEval {I : Ideal (MvPolynomial σ K)}
     (s : Λ → MvPolynomial σ K) (hs : ∀ i, s i ∈ I) :
-    sumLinearSyzygyIdeal s hs ≤ RingHom.ker (mvPolynomialSumEval s hs) :=
+    sumLinearSyzygyIdeal s hs ≤ RingHom.ker (RingHomClass.toRingHom (mvPolynomialSumEval s hs)) :=
   Ideal.span_le.mpr fun _ hL ↦ hL.2
 
 private lemma sumSwapEquiv_monomial_isHomogeneous (e : σ ⊕ Λ →₀ ℕ) (c : K) :
@@ -769,7 +787,9 @@ private lemma isWeightedHomogeneous_one_iff_sumSwapEquiv_isHomogeneous
 if `RingHom.ker (mvPolynomialSumEval s hs) = sumLinearSyzygyIdeal s hs`. -/
 theorem isLinearType_iff_ker_mvPolynomialSumEval_eq {I : Ideal (MvPolynomial σ K)}
     {s : Λ → MvPolynomial σ K} (hs : ∀ i, s i ∈ I) (hspan : Ideal.span (Set.range s) = I) :
-    I.IsLinearType ↔ RingHom.ker (mvPolynomialSumEval s hs) = sumLinearSyzygyIdeal s hs := by
+    I.IsLinearType ↔
+      RingHom.ker (RingHomClass.toRingHom (mvPolynomialSumEval s hs)) =
+        sumLinearSyzygyIdeal s hs := by
   rw [Ideal.isLinearType_iff_ker_mvPolynomialEval_eq_linearSyzygyIdeal hs hspan]
   let e₀ := sumSwapEquiv K σ Λ
   have hmap : (sumLinearSyzygyIdeal s hs).map e₀.toAlgHom.toRingHom = linearSyzygyIdeal s hs := by
@@ -782,8 +802,9 @@ theorem isLinearType_iff_ker_mvPolynomialSumEval_eq {I : Ideal (MvPolynomial σ 
       fun ⟨hP, hker⟩ ↦ ⟨e₀.symm P, ⟨?_, ?_⟩, e₀.apply_symm_apply P⟩⟩
     · rwa [isWeightedHomogeneous_one_iff_sumSwapEquiv_isHomogeneous, e₀.apply_symm_apply]
     · change mvPolynomialEval s hs (e₀ (e₀.symm P)) = 0; rwa [e₀.apply_symm_apply]
-  have hker : RingHom.ker (mvPolynomialSumEval s hs) =
-      (RingHom.ker (mvPolynomialEval s hs)).comap e₀.toAlgHom.toRingHom := rfl
+  have hker : RingHom.ker (RingHomClass.toRingHom (mvPolynomialSumEval s hs)) =
+      (RingHom.ker (RingHomClass.toRingHom (mvPolynomialEval s hs))).comap
+        e₀.toAlgHom.toRingHom := rfl
   have hlin : sumLinearSyzygyIdeal s hs =
       (linearSyzygyIdeal s hs).comap e₀.toAlgHom.toRingHom := by
     rw [← hmap, Ideal.comap_map_of_bijective e₀.toAlgHom.toRingHom e₀.bijective]

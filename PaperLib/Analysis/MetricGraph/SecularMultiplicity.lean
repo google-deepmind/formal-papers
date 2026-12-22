@@ -40,6 +40,11 @@ level-set cardinality in the variational Kirchhoff eigenfrequency sequence
 - `MetricGraph.analyticOrderNatAt_secularDet_pos_iff`
 - `MetricGraph.secularDet_real_eq_zero_iff_exists_eigenfreq`
 - `MetricGraph.secularDet_kirchhoffEigenfreq_eq_zero`
+
+## References
+
+* Corentin Léna, Andrea Serio, *Concrete method for recovering the Euler characteristic of
+  quantum graphs*, arXiv:2002.02911 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -127,17 +132,17 @@ private lemma intervalDeriv_sub {ℓ : ℝ} (hℓ : 0 < ℓ)
     TauCeti.Wkp.intervalDeriv hℓ (y - z) x =
       TauCeti.Wkp.intervalDeriv hℓ y x - TauCeti.Wkp.intervalDeriv hℓ z x := by
   rw [TauCeti.Wkp.intervalDeriv_def, TauCeti.Wkp.intervalDeriv_def,
-    TauCeti.Wkp.intervalDeriv_def, map_sub, ContinuousMap.sub_apply]
+    TauCeti.Wkp.intervalDeriv_def, map_sub, sub_apply]
 
 private lemma kirchhoffEigenspace_edge_ode_formula [Finite V] [Fintype BEdge]
     {G : MetricGraph V BEdge Empty} {k₀ : ℝ} (hk₀ : k₀ ≠ 0)
     (U : G.kirchhoffEigenspace (k₀ ^ 2)) (e : BEdge) :
-    let a := edgeH2Val U.1.1 e 0
-    let b := edgeH2Deriv U.1.1 e 0
+    let a := edgeH2Val U.val.val e 0
+    let b := edgeH2Deriv U.val.val e 0
     (∀ x ∈ Icc 0 (G.edgeLen e),
-      edgeH2Val U.1.1 e x = a * Real.cos (k₀ * x) + (b / k₀) * Real.sin (k₀ * x)) ∧
+      edgeH2Val U.val.val e x = a * Real.cos (k₀ * x) + (b / k₀) * Real.sin (k₀ * x)) ∧
     (∀ x ∈ Icc 0 (G.edgeLen e),
-      edgeH2Deriv U.1.1 e x = -a * k₀ * Real.sin (k₀ * x) + b * Real.cos (k₀ * x)) := by
+      edgeH2Deriv U.val.val e x = -a * k₀ * Real.sin (k₀ * x) + b * Real.cos (k₀ * x)) := by
   intro a b
   let g : ℝ → ℝ := fun x ↦ a * Real.cos (k₀ * x) + (b / k₀) * Real.sin (k₀ * x)
   let g' : ℝ → ℝ := fun x ↦ -a * k₀ * Real.sin (k₀ * x) + b * Real.cos (k₀ * x)
@@ -165,48 +170,49 @@ private lemma kirchhoffEigenspace_edge_ode_formula [Finite V] [Fintype BEdge]
   have hd2 : iteratedDeriv 2 g = g'' := funext fun x ↦ by
     rw [iteratedDeriv_succ, iteratedDeriv_one, hd1]; exact (hgd2 x).deriv
   obtain ⟨y, hy_v, hy_d, hy_2⟩ := exists_edgeH2_of_contDiff_eq (G.edgeLen_pos e) hg_cd hd1 hd2
-  have hU_mem := (G.mem_kirchhoffEigenspace_iff).mp U.2
-  have hae1 := OperatorDomain.schrodingerAction_ae_eq (0 : G.GraphL2) U.1 e
-  have hae2 : (OperatorDomain.schrodingerAction (0 : G.GraphL2) U.1 e : ℝ → ℝ) =ᵐ[
-      volume.restrict (Ioo 0 (G.edgeLen e))] fun x ↦ k₀ ^ 2 * edgeH2Val U.1.1 e x := by
+  have hU_mem := (G.mem_kirchhoffEigenspace_iff).mp U.property
+  have hae1 := OperatorDomain.schrodingerAction_ae_eq (0 : G.GraphL2) U.val e
+  have hae2 : (OperatorDomain.schrodingerAction (0 : G.GraphL2) U.val e : ℝ → ℝ) =ᵐ[
+      volume.restrict (Ioo 0 (G.edgeLen e))] fun x ↦ k₀ ^ 2 * edgeH2Val U.val.val e x := by
     rw [hU_mem, PiLp.smul_apply]
-    filter_upwards [FormDomain.toL2_ae_eq_edgeRep (OperatorDomain.toFormDomain U.1) e,
-      Lp.coeFn_smul (k₀ ^ 2) (OperatorDomain.toL2 U.1 e)] with x hrep hsm
+    filter_upwards [FormDomain.toL2_ae_eq_edgeRep (OperatorDomain.toFormDomain U.val) e,
+      Lp.coeFn_smul (k₀ ^ 2) (OperatorDomain.toL2 U.val e)] with x hrep hsm
     rw [hsm, Pi.smul_apply, smul_eq_mul, OperatorDomain.toL2_eq, hrep,
       OperatorDomain.edgeH2Val_eq_edgeRep]
-  have hy_ode : (fun t ↦ -TauCeti.Wkp.secondDeriv (G.edgeLen e) (U.1.1 e - y) t +
+  have hy_ode : (fun t ↦ -TauCeti.Wkp.secondDeriv (G.edgeLen e) (U.val.val e - y) t +
       (0 : Lp ℝ 2 (volume.restrict (Ioo 0 (G.edgeLen e)))) t *
-        TauCeti.Wkp.intervalVal (G.edgeLen_pos e) (U.1.1 e - y) t) =ᵐ[
+        TauCeti.Wkp.intervalVal (G.edgeLen_pos e) (U.val.val e - y) t) =ᵐ[
       volume.restrict (Ioo 0 (G.edgeLen e))]
-      fun t ↦ k₀ ^ 2 * TauCeti.Wkp.intervalVal (G.edgeLen_pos e) (U.1.1 e - y) t := by
-    have hgrad_sub : TauCeti.Wkp.iteratedGradient 1 (U.1.1 e - y) =
-        TauCeti.Wkp.iteratedGradient 1 (U.1.1 e) - TauCeti.Wkp.iteratedGradient 1 y := by
+      fun t ↦ k₀ ^ 2 * TauCeti.Wkp.intervalVal (G.edgeLen_pos e) (U.val.val e - y) t := by
+    have hgrad_sub : TauCeti.Wkp.iteratedGradient 1 (U.val.val e - y) =
+        TauCeti.Wkp.iteratedGradient 1 (U.val.val e) - TauCeti.Wkp.iteratedGradient 1 y := by
       simp only [← TauCeti.Wkp.iteratedGradientL_apply, map_sub]
     filter_upwards [hae1, hae2, hy_2,
       Lp.coeFn_zero ℝ 2 (volume.restrict (Ioo 0 (G.edgeLen e))),
-      Lp.coeFn_sub (TauCeti.Wkp.iteratedGradient 1 (U.1.1 e)) (TauCeti.Wkp.iteratedGradient 1 y),
+      Lp.coeFn_sub (TauCeti.Wkp.iteratedGradient 1 (U.val.val e))
+          (TauCeti.Wkp.iteratedGradient 1 y),
       ae_restrict_mem measurableSet_Ioo] with t ht1 ht2 ht3 h0 hsub htIoo
     have h0e : (WithLp.ofLp (0 : G.GraphL2)) e = 0 := rfl
     rw [h0e, h0, Pi.zero_apply, zero_mul, add_zero] at ht1
-    have hode_U : -edgeH2SecondDeriv U.1.1 e t = k₀ ^ 2 * edgeH2Val U.1.1 e t := by
+    have hode_U : -edgeH2SecondDeriv U.val.val e t = k₀ ^ 2 * edgeH2Val U.val.val e t := by
       linarith [ht1, ht2]
-    have hsd : TauCeti.Wkp.secondDeriv (G.edgeLen e) (U.1.1 e - y) t =
-        edgeH2SecondDeriv U.1.1 e t - TauCeti.Wkp.secondDeriv (G.edgeLen e) y t := by
+    have hsd : TauCeti.Wkp.secondDeriv (G.edgeLen e) (U.val.val e - y) t =
+        edgeH2SecondDeriv U.val.val e t - TauCeti.Wkp.secondDeriv (G.edgeLen e) y t := by
       simp only [TauCeti.Wkp.secondDeriv_def, edgeH2SecondDeriv_def, hgrad_sub, hsub,
         Pi.sub_apply, sub_apply]
     rw [hsd, intervalVal_sub (G.edgeLen_pos e), h0, Pi.zero_apply, zero_mul, add_zero, ht3,
       ← edgeH2Val_def, hy_v t (Ioo_subset_Icc_self htIoo)]
     dsimp [g'']
     linear_combination hode_U
-  have hv0 : TauCeti.Wkp.intervalVal (G.edgeLen_pos e) (U.1.1 e - y) 0 = 0 := by
+  have hv0 : TauCeti.Wkp.intervalVal (G.edgeLen_pos e) (U.val.val e - y) 0 = 0 := by
     rw [intervalVal_sub (G.edgeLen_pos e),
       hy_v 0 (left_mem_Icc.mpr (G.edgeLen_nonneg e)), ← edgeH2Val_def]
     simp [g, a]
-  have hd0 : TauCeti.Wkp.intervalDeriv (G.edgeLen_pos e) (U.1.1 e - y) 0 = 0 := by
+  have hd0 : TauCeti.Wkp.intervalDeriv (G.edgeLen_pos e) (U.val.val e - y) 0 = 0 := by
     rw [intervalDeriv_sub (G.edgeLen_pos e),
       hy_d 0 (left_mem_Icc.mpr (G.edgeLen_nonneg e)), ← edgeH2Deriv_def]
     simp [g', b]
-  have hUy : U.1.1 e = y := sub_eq_zero.mp
+  have hUy : U.val.val e = y := sub_eq_zero.mp
     (TauCeti.Wkp.eq_zero_of_schrodinger_cauchy_zero (G.edgeLen_pos e) 0 (k₀ ^ 2) hy_ode hv0 hd0)
   refine ⟨fun x hx ↦ ?_, fun x hx ↦ ?_⟩
   · rw [edgeH2Val_def, hUy]; exact hy_v x hx
@@ -220,7 +226,7 @@ private lemma kirchhoff_flux_sum_eq [Fintype BEdge] [DecidableEq V]
   classical
   rw [← Equiv.sum_comp (G.incidHalfEdgeEquivSum w).symm, Fintype.sum_sum_type,
     Fintype.sum_sum_type, Finset.sum_eq_zero fun x : {r : Empty // G.rayOrigin r = w} ↦ fun _ ↦
-      x.1.elim, add_zero]
+      x.val.elim, add_zero]
   have h1 : (∑ x : {e : BEdge // G.src e = w},
       G.halfEdgeNormalDerivL ((G.incidHalfEdgeEquivSum w).symm (.inl x)) U) =
       ∑ e : BEdge, if G.src e = w then edgeH2Deriv U e 0 else 0 := by
@@ -269,7 +275,7 @@ private lemma graphH2ToH1_mem_formDomain_of_vertex_eq (G : MetricGraph V BEdge E
 
 private lemma operatorDomain_eq_of_edgeH2Val_eq [Fintype BEdge]
     {G : MetricGraph V BEdge Empty} {U₁ U₂ : G.OperatorDomain ∅ 0}
-    (h : ∀ e : BEdge, ∀ x ∈ Ioo 0 (G.edgeLen e), edgeH2Val U₁.1 e x = edgeH2Val U₂.1 e x) :
+    (h : ∀ e : BEdge, ∀ x ∈ Ioo 0 (G.edgeLen e), edgeH2Val U₁.val e x = edgeH2Val U₂.val e x) :
     U₁ = U₂ := by
   apply OperatorDomain.injective_toFormDomain
   apply FormDomain.injective_toL2
@@ -490,14 +496,14 @@ private noncomputable def planeWaveKirchhoffEig [Finite V] [Fintype BEdge] [Deci
     (v : LinearMap.ker (1 - G.expProp (k₀ : ℂ) * G.scatteringMatrixᵀ).mulVecLin)
     (proj : ℂ →L[ℝ] ℝ) : G.kirchhoffEigenspace (k₀ ^ 2) := by
   classical
-  let u : BEdge × Bool → ℂ := G.scatteringMatrixᵀ *ᵥ v.1
-  have hv_eq : G.expProp (k₀ : ℂ) *ᵥ u = v.1 := by
-    have hk := LinearMap.mem_ker.mp v.2
+  let u : BEdge × Bool → ℂ := G.scatteringMatrixᵀ *ᵥ v.val
+  have hv_eq : G.expProp (k₀ : ℂ) *ᵥ u = v.val := by
+    have hk := LinearMap.mem_ker.mp v.property
     rw [Matrix.mulVecLin_apply, Matrix.sub_mulVec, Matrix.one_mulVec, sub_eq_zero,
       ← Matrix.mulVec_mulVec] at hk
     exact hk.symm
   have hv_entry : ∀ s : BEdge × Bool,
-      v.1 s = u s * Complex.exp (Complex.I * (k₀ : ℂ) * (G.edgeLen s.1 : ℂ)) := fun s ↦ by
+      v.val s = u s * Complex.exp (Complex.I * (k₀ : ℂ) * (G.edgeLen s.1 : ℂ)) := fun s ↦ by
     have hs := congrFun hv_eq s
     rw [Matrix.mulVec, dotProduct,
       Finset.sum_eq_single s (fun t _ ht ↦ by simp [expProp_apply, Ne.symm ht])
@@ -505,17 +511,17 @@ private noncomputable def planeWaveKirchhoffEig [Finite V] [Fintype BEdge] [Deci
       expProp_apply, ite_eq_left_iff.mpr (fun h ↦ absurd rfl h)] at hs
     rw [← hs, mul_comm]
   let φ : V → ℂ := fun w ↦ (2 : ℂ) / (G.vertexDegree w : ℂ) *
-    (∑ s' : BEdge × Bool, if G.stepTgt s' = w then v.1 s' else 0)
-  have hcont : ∀ s : BEdge × Bool, u s + v.1 (s.1, !s.2) = φ (G.stepSrc s) := fun s ↦ by
-    have hs := G.transpose_scatteringMatrix_mulVec_apply v.1 s
+    (∑ s' : BEdge × Bool, if G.stepTgt s' = w then v.val s' else 0)
+  have hcont : ∀ s : BEdge × Bool, u s + v.val (s.1, !s.2) = φ (G.stepSrc s) := fun s ↦ by
+    have hs := G.transpose_scatteringMatrix_mulVec_apply v.val s
     change u s = _ at hs
     rw [hs]; dsimp only [φ]; ring
   have hflux : ∀ w : V,
-      (∑ s : BEdge × Bool, if G.stepSrc s = w then u s - v.1 (s.1, !s.2) else 0) = 0 := fun w ↦ by
+      (∑ s : BEdge × Bool, if G.stepSrc s = w then u s - v.val (s.1, !s.2) else 0) = 0 := fun w ↦ by
     have hdeg_ne : (G.vertexDegree w : ℂ) ≠ 0 :=
       Nat.cast_ne_zero.mpr (G.vertexDegree_pos_of_isConnected hG w).ne'
-    have h1 : (∑ s : BEdge × Bool, if G.stepSrc s = w then u s - v.1 (s.1, !s.2) else 0) =
-        (∑ s : BEdge × Bool, if G.stepSrc s = w then φ w - 2 * v.1 (s.1, !s.2) else 0) := by
+    have h1 : (∑ s : BEdge × Bool, if G.stepSrc s = w then u s - v.val (s.1, !s.2) else 0) =
+        (∑ s : BEdge × Bool, if G.stepSrc s = w then φ w - 2 * v.val (s.1, !s.2) else 0) := by
       refine Finset.sum_congr rfl fun s _ ↦ ?_
       split_ifs with hs
       · have hc := hcont s; rw [hs] at hc; linear_combination hc
@@ -543,21 +549,21 @@ private noncomputable def planeWaveKirchhoffEig [Finite V] [Fintype BEdge] [Deci
        by rw [edgeH2Val_def]; exact ((planeWaveEdgeH2_spec G k₀ u proj e).1 (G.edgeLen e)
             (right_mem_Icc.mpr (G.edgeLen_nonneg e))).trans (congrArg proj (hfL e))⟩
   have hsum_flux_C : ∀ w : V,
-      (∑ e : BEdge, if G.src e = w then Complex.I * (k₀ : ℂ) * (u (e, false) - v.1 (e, true))
+      (∑ e : BEdge, if G.src e = w then Complex.I * (k₀ : ℂ) * (u (e, false) - v.val (e, true))
         else 0) +
-      (∑ e : BEdge, if G.tgt e = w then Complex.I * (k₀ : ℂ) * (u (e, true) - v.1 (e, false))
+      (∑ e : BEdge, if G.tgt e = w then Complex.I * (k₀ : ℂ) * (u (e, true) - v.val (e, false))
         else 0) = 0 := fun w ↦ by
     have hraw := hflux w
     rw [sum_stepSrc_eq] at hraw
     simp only [Bool.not_false, Bool.not_true] at hraw
     rw [mul_sum_ite, mul_sum_ite, ← mul_add, hraw, mul_zero]
   have hd0_val : ∀ e : BEdge, planeWaveEdgeDerivFun G k₀ u e 0 =
-      Complex.I * (k₀ : ℂ) * (u (e, false) - v.1 (e, true)) := fun e ↦ by
+      Complex.I * (k₀ : ℂ) * (u (e, false) - v.val (e, true)) := fun e ↦ by
     dsimp only [planeWaveEdgeDerivFun]
     simp only [Complex.ofReal_zero, mul_zero, Complex.exp_zero, mul_one, sub_zero]
     rw [hv_entry (e, true)]
   have hdL_val : ∀ e : BEdge, planeWaveEdgeDerivFun G k₀ u e (G.edgeLen e) =
-      -(Complex.I * (k₀ : ℂ) * (u (e, true) - v.1 (e, false))) := fun e ↦ by
+      -(Complex.I * (k₀ : ℂ) * (u (e, true) - v.val (e, false))) := fun e ↦ by
     dsimp only [planeWaveEdgeDerivFun]
     simp only [sub_self, Complex.ofReal_zero, mul_zero, Complex.exp_zero, mul_one]
     rw [hv_entry (e, false)]; ring
@@ -568,9 +574,9 @@ private noncomputable def planeWaveKirchhoffEig [Finite V] [Fintype BEdge] [Deci
     have hs : (∑ e : BEdge, if G.src e = w then edgeH2Deriv U_raw e 0 else 0) -
         (∑ e : BEdge, if G.tgt e = w then edgeH2Deriv U_raw e (G.edgeLen e) else 0) =
         proj ((∑ e : BEdge, if G.src e = w then
-            Complex.I * (k₀ : ℂ) * (u (e, false) - v.1 (e, true)) else 0) +
+            Complex.I * (k₀ : ℂ) * (u (e, false) - v.val (e, true)) else 0) +
           (∑ e : BEdge, if G.tgt e = w then
-            Complex.I * (k₀ : ℂ) * (u (e, true) - v.1 (e, false)) else 0)) := by
+            Complex.I * (k₀ : ℂ) * (u (e, true) - v.val (e, false)) else 0)) := by
       rw [map_add, map_sum, map_sum, sub_eq_add_neg, ← Finset.sum_neg_distrib]
       congr 1 <;> refine Finset.sum_congr rfl fun e _ ↦ ?_
       · split_ifs
@@ -595,10 +601,10 @@ private noncomputable def planeWaveKirchhoffEig [Finite V] [Fintype BEdge] [Deci
       ae_restrict_mem measurableSet_Ioo] with x h1 h2 hrep hsm h0 hxIoo
     have h0e : (WithLp.ofLp (0 : G.GraphL2)) e = 0 := rfl
     rw [h0e, h0, Pi.zero_apply, zero_mul, add_zero] at h1
-    have hval : edgeH2Val U.1 e x = proj (planeWaveEdgeFun G k₀ u e x) := by
+    have hval : edgeH2Val U.val e x = proj (planeWaveEdgeFun G k₀ u e x) := by
       rw [edgeH2Val_def]
       exact (planeWaveEdgeH2_spec G k₀ u proj e).1 x (Ioo_subset_Icc_self hxIoo)
-    have hsec : edgeH2SecondDeriv U.1 e x = -(k₀ ^ 2) * proj (planeWaveEdgeFun G k₀ u e x) := h2
+    have hsec : edgeH2SecondDeriv U.val e x = -(k₀ ^ 2) * proj (planeWaveEdgeFun G k₀ u e x) := h2
     rw [h1, hsec, PiLp.smul_apply, hsm, Pi.smul_apply, smul_eq_mul, OperatorDomain.toL2_eq,
       hrep, ← OperatorDomain.edgeH2Val_eq_edgeRep, hval]
     ring
@@ -609,9 +615,9 @@ private lemma planeWaveKirchhoffEig_val_deriv [Finite V] [Fintype BEdge] [Decida
     (v : LinearMap.ker (1 - G.expProp (k₀ : ℂ) * G.scatteringMatrixᵀ).mulVecLin)
     (proj : ℂ →L[ℝ] ℝ) (e : BEdge) {x : ℝ} (hx : x ∈ Icc 0 (G.edgeLen e)) :
     let U := planeWaveKirchhoffEig hG k₀ v proj
-    let u := G.scatteringMatrixᵀ *ᵥ v.1
-    edgeH2Val U.1.1 e x = proj (planeWaveEdgeFun G k₀ u e x) ∧
-    edgeH2Deriv U.1.1 e x = proj (planeWaveEdgeDerivFun G k₀ u e x) := by
+    let u := G.scatteringMatrixᵀ *ᵥ v.val
+    edgeH2Val U.val.val e x = proj (planeWaveEdgeFun G k₀ u e x) ∧
+    edgeH2Deriv U.val.val e x = proj (planeWaveEdgeDerivFun G k₀ u e x) := by
   dsimp only [planeWaveKirchhoffEig]
   exact ⟨by rw [edgeH2Val_def]; exact (planeWaveEdgeH2_spec G k₀ _ proj e).1 x hx,
     by rw [edgeH2Deriv_def]; exact (planeWaveEdgeH2_spec G k₀ _ proj e).2.1 x hx⟩
@@ -619,12 +625,12 @@ private lemma planeWaveKirchhoffEig_val_deriv [Finite V] [Fintype BEdge] [Decida
 private noncomputable def kirchhoffPairEdgeVal [Finite V] [Fintype BEdge]
     {G : MetricGraph V BEdge Empty} {μ : ℝ}
     (U : G.kirchhoffEigenspace μ × G.kirchhoffEigenspace μ) (e : BEdge) (x : ℝ) : ℂ :=
-  (edgeH2Val U.1.1.1 e x : ℂ) + Complex.I * (edgeH2Val U.2.1.1 e x : ℂ)
+  (edgeH2Val U.1.val.val e x : ℂ) + Complex.I * (edgeH2Val U.2.val.val e x : ℂ)
 
 private noncomputable def kirchhoffPairEdgeDeriv [Finite V] [Fintype BEdge]
     {G : MetricGraph V BEdge Empty} {μ : ℝ}
     (U : G.kirchhoffEigenspace μ × G.kirchhoffEigenspace μ) (e : BEdge) (x : ℝ) : ℂ :=
-  (edgeH2Deriv U.1.1.1 e x : ℂ) + Complex.I * (edgeH2Deriv U.2.1.1 e x : ℂ)
+  (edgeH2Deriv U.1.val.val e x : ℂ) + Complex.I * (edgeH2Deriv U.2.val.val e x : ℂ)
 
 private noncomputable def kirchhoffPairToWaveFun [Finite V] [Fintype BEdge]
     {G : MetricGraph V BEdge Empty} (k₀ : ℝ)
@@ -716,23 +722,23 @@ private lemma kirchhoffPairToWave_mem_ker [Finite V] [Fintype BEdge] [DecidableE
     simp only [Bool.false_eq_true, ↓reduceIte]
     field_simp [hIk, hk_c]; ring
   let φ : V → ℂ := fun w ↦
-    (FormDomain.vertexVal (OperatorDomain.toFormDomain U.1.1) w : ℂ) +
-      Complex.I * (FormDomain.vertexVal (OperatorDomain.toFormDomain U.2.1) w : ℂ)
+    (FormDomain.vertexVal (OperatorDomain.toFormDomain U.1.val) w : ℂ) +
+      Complex.I * (FormDomain.vertexVal (OperatorDomain.toFormDomain U.2.val) w : ℂ)
   have hcont : ∀ s : BEdge × Bool, u s + v (s.1, !s.2) = φ (G.stepSrc s) := fun ⟨e, b⟩ ↦ by
     cases b <;> dsimp only [u, v, φ, kirchhoffPairToWaveFun, kirchhoffPairEdgeVal]
     · simp only [Bool.not_false, Bool.false_eq_true, ↓reduceIte, stepSrc_false]
-      have h1 := OperatorDomain.edgeH2Val_eq_edgeRep U.1.1 e 0
-      have h2 := OperatorDomain.edgeH2Val_eq_edgeRep U.2.1 e 0
+      have h1 := OperatorDomain.edgeH2Val_eq_edgeRep U.1.val e 0
+      have h2 := OperatorDomain.edgeH2Val_eq_edgeRep U.2.val e 0
       rw [FormDomain.edgeRep_at_zero] at h1 h2
       rw [h1, h2]; ring
     · simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte, stepSrc_true]
-      have h1 := OperatorDomain.edgeH2Val_eq_edgeRep U.1.1 e (G.edgeLen e)
-      have h2 := OperatorDomain.edgeH2Val_eq_edgeRep U.2.1 e (G.edgeLen e)
+      have h1 := OperatorDomain.edgeH2Val_eq_edgeRep U.1.val e (G.edgeLen e)
+      have h2 := OperatorDomain.edgeH2Val_eq_edgeRep U.2.val e (G.edgeLen e)
       rw [FormDomain.edgeRep_at_edgeLen] at h1 h2
       rw [h1, h2]; ring
   have hflux_zero : ∀ (W : G.OperatorDomain ∅ 0) (w : V),
-      (∑ e : BEdge, if G.src e = w then edgeH2Deriv W.1 e 0 else 0) -
-        (∑ e : BEdge, if G.tgt e = w then edgeH2Deriv W.1 e (G.edgeLen e) else 0) = 0 :=
+      (∑ e : BEdge, if G.src e = w then edgeH2Deriv W.val e 0 else 0) -
+        (∑ e : BEdge, if G.tgt e = w then edgeH2Deriv W.val e (G.edgeLen e) else 0) = 0 :=
     fun W w ↦ by
       have hF : Fintype (G.IncidHalfEdge w) := Fintype.ofFinite _
       have hsum := OperatorDomain.sum_halfEdgeNormalDerivL_eq W (v := w) (by simp)
@@ -766,8 +772,8 @@ private lemma kirchhoffPairToWave_mem_ker [Finite V] [Fintype BEdge] [DecidableE
       rw [hs1, hs2, ← add_div, div_eq_zero_iff]
       left
       have hcast (W : G.OperatorDomain ∅ 0) :
-          (∑ e : BEdge, if G.src e = w then (edgeH2Deriv W.1 e 0 : ℂ) else 0) -
-            (∑ e : BEdge, if G.tgt e = w then (edgeH2Deriv W.1 e (G.edgeLen e) : ℂ) else 0) =
+          (∑ e : BEdge, if G.src e = w then (edgeH2Deriv W.val e 0 : ℂ) else 0) -
+            (∑ e : BEdge, if G.tgt e = w then (edgeH2Deriv W.val e (G.edgeLen e) : ℂ) else 0) =
             0 := by
         have hc := congrArg ((↑) : ℝ → ℂ) (hflux_zero W w)
         push_cast at hc
@@ -775,7 +781,7 @@ private lemma kirchhoffPairToWave_mem_ker [Finite V] [Fintype BEdge] [DecidableE
         exact hc
       dsimp only [kirchhoffPairEdgeDeriv]
       rw [sum_ite_add, sum_ite_add, mul_sum_ite, mul_sum_ite]
-      linear_combination hcast U.1.1 + Complex.I * hcast U.2.1
+      linear_combination hcast U.1.val + Complex.I * hcast U.2.val
   exact ⟨hv_mat, hwave,
     eq_transpose_scatteringMatrix_mulVec_of_continuity_flux hG u v φ hcont hflux⟩
 
@@ -804,17 +810,17 @@ private noncomputable def kerWaveEquivKirchhoffPair [Finite V] [Fintype BEdge] [
       have h1 := (planeWaveKirchhoffEig_val_deriv hG k₀ v₁ proj e hxIcc).1
       have h2 := (planeWaveKirchhoffEig_val_deriv hG k₀ v₂ proj e hxIcc).1
       have hval_add : edgeH2Val ((planeWaveKirchhoffEig hG k₀ v₁ proj +
-          planeWaveKirchhoffEig hG k₀ v₂ proj).1.1) e x =
-          edgeH2Val (planeWaveKirchhoffEig hG k₀ v₁ proj).1.1 e x +
-            edgeH2Val (planeWaveKirchhoffEig hG k₀ v₂ proj).1.1 e x := by
-        change edgeH2Val ((planeWaveKirchhoffEig hG k₀ v₁ proj).1 +
-          (planeWaveKirchhoffEig hG k₀ v₂ proj).1).1 e x = _
+          planeWaveKirchhoffEig hG k₀ v₂ proj).val.val) e x =
+          edgeH2Val (planeWaveKirchhoffEig hG k₀ v₁ proj).val.val e x +
+            edgeH2Val (planeWaveKirchhoffEig hG k₀ v₂ proj).val.val e x := by
+        change edgeH2Val ((planeWaveKirchhoffEig hG k₀ v₁ proj).val +
+          (planeWaveKirchhoffEig hG k₀ v₂ proj).val).val e x = _
         rw [OperatorDomain.edgeH2Val_eq_edgeRep, map_add, FormDomain.edgeRep_add,
           ← OperatorDomain.edgeH2Val_eq_edgeRep, ← OperatorDomain.edgeH2Val_eq_edgeRep]
       rw [h12, hval_add, h1, h2, ← map_add]
       congr 1
-      have hu : G.scatteringMatrixᵀ *ᵥ (v₁ + v₂).1 =
-          G.scatteringMatrixᵀ *ᵥ v₁.1 + G.scatteringMatrixᵀ *ᵥ v₂.1 :=
+      have hu : G.scatteringMatrixᵀ *ᵥ (v₁ + v₂).val =
+          G.scatteringMatrixᵀ *ᵥ v₁.val + G.scatteringMatrixᵀ *ᵥ v₂.val :=
         Matrix.mulVec_add _ _ _
       simp only [planeWaveEdgeFun, hu, Pi.add_apply]; ring
     ext1 <;> exact heq _
@@ -825,26 +831,26 @@ private noncomputable def kerWaveEquivKirchhoffPair [Finite V] [Fintype BEdge] [
       have hxIcc := Ioo_subset_Icc_self hx
       have hcv := (planeWaveKirchhoffEig_val_deriv hG k₀ (c • v) proj e hxIcc).1
       have hv := (planeWaveKirchhoffEig_val_deriv hG k₀ v proj e hxIcc).1
-      have hval_smul : edgeH2Val ((c • planeWaveKirchhoffEig hG k₀ v proj).1.1) e x =
-          c * edgeH2Val (planeWaveKirchhoffEig hG k₀ v proj).1.1 e x := by
-        change edgeH2Val (c • (planeWaveKirchhoffEig hG k₀ v proj).1).1 e x = _
+      have hval_smul : edgeH2Val ((c • planeWaveKirchhoffEig hG k₀ v proj).val.val) e x =
+          c * edgeH2Val (planeWaveKirchhoffEig hG k₀ v proj).val.val e x := by
+        change edgeH2Val (c • (planeWaveKirchhoffEig hG k₀ v proj).val).val e x = _
         rw [OperatorDomain.edgeH2Val_eq_edgeRep, map_smul, FormDomain.edgeRep_smul,
           ← OperatorDomain.edgeH2Val_eq_edgeRep]
       rw [hcv, hval_smul, hv, ← smul_eq_mul c, ← proj.map_smul]
       congr 1
-      have hu : G.scatteringMatrixᵀ *ᵥ (c • v).1 = (c : ℂ) • (G.scatteringMatrixᵀ *ᵥ v.1) := by
-        change G.scatteringMatrixᵀ *ᵥ ((c : ℂ) • v.1) = _; exact Matrix.mulVec_smul _ _ _
+      have hu : G.scatteringMatrixᵀ *ᵥ (c • v).val = (c : ℂ) • (G.scatteringMatrixᵀ *ᵥ v.val) := by
+        change G.scatteringMatrixᵀ *ᵥ ((c : ℂ) • v.val) = _; exact Matrix.mulVec_smul _ _ _
       simp only [planeWaveEdgeFun, hu, Pi.smul_apply, smul_eq_mul, Complex.real_smul]; ring
     ext1 <;> exact heq _
   invFun U := ⟨kirchhoffPairToWaveFun k₀ U, kirchhoffPairToWaveFun_mem_ker hG hk₀ U⟩
   left_inv v := by
     apply Subtype.ext; ext ⟨e, b⟩
-    have hv_eq : G.expProp (k₀ : ℂ) *ᵥ (G.scatteringMatrixᵀ *ᵥ v.1) = v.1 := by
-      have hk := LinearMap.mem_ker.mp v.2
+    have hv_eq : G.expProp (k₀ : ℂ) *ᵥ (G.scatteringMatrixᵀ *ᵥ v.val) = v.val := by
+      have hk := LinearMap.mem_ker.mp v.property
       rw [Matrix.mulVecLin_apply, Matrix.sub_mulVec, Matrix.one_mulVec, sub_eq_zero,
         ← Matrix.mulVec_mulVec] at hk
       exact hk.symm
-    have hv_entry : ∀ t : BEdge × Bool, v.1 t = (G.scatteringMatrixᵀ *ᵥ v.1) t *
+    have hv_entry : ∀ t : BEdge × Bool, v.val t = (G.scatteringMatrixᵀ *ᵥ v.val) t *
         Complex.exp (Complex.I * (k₀ : ℂ) * (G.edgeLen t.1 : ℂ)) := fun t ↦ by
       have ht := congrFun hv_eq t
       rw [Matrix.mulVec, dotProduct,
@@ -880,7 +886,7 @@ private noncomputable def kerWaveEquivKirchhoffPair [Finite V] [Fintype BEdge] [
     let v₀ : LinearMap.ker (1 - G.expProp (k₀ : ℂ) * G.scatteringMatrixᵀ).mulVecLin :=
       ⟨kirchhoffPairToWaveFun k₀ U, kirchhoffPairToWaveFun_mem_ker hG hk₀ U⟩
     have heq (proj : ℂ →L[ℝ] ℝ) (W : G.kirchhoffEigenspace (k₀ ^ 2))
-        (hproj : ∀ e x, proj (kirchhoffPairEdgeVal U e x) = edgeH2Val W.1.1 e x) :
+        (hproj : ∀ e x, proj (kirchhoffPairEdgeVal U e x) = edgeH2Val W.val.val e x) :
         planeWaveKirchhoffEig hG k₀ v₀ proj = W := by
       apply Subtype.ext; apply operatorDomain_eq_of_edgeH2Val_eq; intro e x hx
       have hxIcc := Ioo_subset_Icc_self hx
@@ -914,26 +920,26 @@ private lemma finrank_ker_one_sub_stepOp_eq [Fintype BEdge] [DecidableEq BEdge]
     have hrk1 := (1 - G.stepOp (k₀ : ℂ)).mulVecLin.finrank_range_add_finrank_ker
     have hrk2 :=
       (1 - G.scatteringMatrixᵀ * G.expProp (k₀ : ℂ)).mulVecLin.finrank_range_add_finrank_ker
-    dsimp only [Matrix.rank] at hrk_tr
-    rw [hrk_tr] at hrk1
+    rw [Matrix.finrank_range_mulVecLin] at hrk1 hrk2
     omega
   have hequiv : LinearMap.ker (1 - G.scatteringMatrixᵀ * G.expProp (k₀ : ℂ)).mulVecLin ≃ₗ[ℂ]
       LinearMap.ker (1 - G.expProp (k₀ : ℂ) * G.scatteringMatrixᵀ).mulVecLin :=
-    { toFun := fun v ↦ ⟨G.expProp (k₀ : ℂ) *ᵥ v.1, by
-        have hk := LinearMap.mem_ker.mp v.2
+    { toFun := fun v ↦ ⟨G.expProp (k₀ : ℂ) *ᵥ v.val, by
+        have hk := LinearMap.mem_ker.mp v.property
         rw [Matrix.mulVecLin_apply, Matrix.sub_mulVec, Matrix.one_mulVec, sub_eq_zero,
           ← Matrix.mulVec_mulVec] at hk
         rw [LinearMap.mem_ker, Matrix.mulVecLin_apply, Matrix.sub_mulVec, Matrix.one_mulVec,
           sub_eq_zero, ← Matrix.mulVec_mulVec, ← hk]⟩
       map_add' := fun _ _ ↦ Subtype.ext (Matrix.mulVec_add _ _ _)
       map_smul' := fun _ _ ↦ Subtype.ext (Matrix.mulVec_smul _ _ _)
-      invFun := fun w ↦ ⟨G.expProp (-(k₀ : ℂ)) *ᵥ w.1, by
-        have hk := LinearMap.mem_ker.mp w.2
+      invFun := fun w ↦ ⟨G.expProp (-(k₀ : ℂ)) *ᵥ w.val, by
+        have hk := LinearMap.mem_ker.mp w.property
         rw [Matrix.mulVecLin_apply, Matrix.sub_mulVec, Matrix.one_mulVec, sub_eq_zero] at hk
-        have hid1 : G.expProp (k₀ : ℂ) *ᵥ (G.expProp (-(k₀ : ℂ)) *ᵥ w.1) = w.1 := by
+        have hid1 : G.expProp (k₀ : ℂ) *ᵥ (G.expProp (-(k₀ : ℂ)) *ᵥ w.val) = w.val := by
           rw [Matrix.mulVec_mulVec, G.expProp_mul_neg, Matrix.one_mulVec]
-        have hid2 : G.expProp (-(k₀ : ℂ)) *ᵥ (G.expProp (k₀ : ℂ) *ᵥ (G.scatteringMatrixᵀ *ᵥ w.1)) =
-            G.scatteringMatrixᵀ *ᵥ w.1 := by
+        have hid2 : G.expProp (-(k₀ : ℂ)) *ᵥ (G.expProp (k₀ : ℂ) *ᵥ
+            (G.scatteringMatrixᵀ *ᵥ w.val)) =
+            G.scatteringMatrixᵀ *ᵥ w.val := by
           rw [Matrix.mulVec_mulVec, G.expProp_neg_mul, Matrix.one_mulVec]
         rw [LinearMap.mem_ker, Matrix.mulVecLin_apply, Matrix.sub_mulVec, Matrix.one_mulVec,
           sub_eq_zero, ← Matrix.mulVec_mulVec, hid1]

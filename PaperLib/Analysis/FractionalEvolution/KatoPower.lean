@@ -6,6 +6,7 @@ import PaperLib.Analysis.OperatorSemigroup.CoreChernoff
 import PaperLib.Analysis.Semigroups.Approximation
 import Mathlib.Analysis.Convex.Cone.Basic
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrals.RationalMellin
 
 /-!
 # Kato Fractional Powers, Balakrishnan Formulas, and Closed Convex Cone Invariance
@@ -403,8 +404,8 @@ theorem integral_katoResolventKernel_one_half_div_add {lam κ : ℝ} (hlam : 0 <
       field_simp
       ring
     rw [hsplit,
-      TauCeti.integral_rpow_div_sq_add_sq (s := 1) (by norm_num) (by norm_num) hr_pos.ne',
-      TauCeti.integral_rpow_div_sq_add_sq (s := 1) (by norm_num) (by norm_num) hlam.ne']
+      TauCeti.integral_rpow_div_sq_add_sq (s := 1) (by norm_num) (by norm_num) r,
+      TauCeti.integral_rpow_div_sq_add_sq (s := 1) (by norm_num) (by norm_num) lam]
     rw [abs_of_pos hr_pos, abs_of_pos hlam, show (1 : ℝ) - 2 = -1 by norm_num,
       Real.rpow_neg_one, Real.rpow_neg_one, mul_one, Real.sin_pi_div_two, mul_one]
     have hpi : Real.pi ≠ 0 := Real.pi_ne_zero

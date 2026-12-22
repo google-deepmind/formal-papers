@@ -40,6 +40,8 @@ everywhere-continuous standard `ι`-dimensional filtered Brownian motion.
   1991, Chapter 2, §2.2, doi:10.1007/978-1-4612-0949-2.
 * D. Revuz and M. Yor, *Continuous Martingales and Brownian Motion*, 3rd edition, Springer, 1999,
   Chapter I, §2, doi:10.1007/978-3-662-06400-9.
+* Xinyu Wu, *A Stochastic Calculus Approach to the Oracle Separation of BQP and PH*,
+  doi:10.4086/toc.2022.v018a017 (2022) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -92,14 +94,14 @@ private lemma dyadicFloor_zero (n : ℕ) : dyadicFloor n 0 = dyadicPt 0 0 := by
   ext
   simp [dyadicFloor, dyadicPt]
 
-private lemma dyadicFloor_coe_le (n : ℕ) (t : ℝ≥0) : ((dyadicFloor n t).1 : ℝ) ≤ t := by
+private lemma dyadicFloor_coe_le (n : ℕ) (t : ℝ≥0) : ((dyadicFloor n t).val : ℝ) ≤ t := by
   simp only [dyadicFloor, dyadicPt, NNReal.coe_div, NNReal.coe_natCast, NNReal.coe_pow,
     NNReal.coe_ofNat]
   rw [div_le_iff₀ (by positivity)]
   exact Nat.floor_le (by positivity)
 
 private lemma sub_dyadicFloor_lt (n : ℕ) (t : ℝ≥0) :
-    (t : ℝ) - ((dyadicFloor n t).1 : ℝ) < (1 / 2 : ℝ) ^ n := by
+    (t : ℝ) - ((dyadicFloor n t).val : ℝ) < (1 / 2 : ℝ) ^ n := by
   simp only [dyadicFloor, dyadicPt, NNReal.coe_div, NNReal.coe_natCast, NNReal.coe_pow,
     NNReal.coe_ofNat, one_div, inv_pow]
   have h := Nat.lt_floor_add_one ((t : ℝ) * (2 : ℝ) ^ n)
@@ -109,7 +111,7 @@ private lemma sub_dyadicFloor_lt (n : ℕ) (t : ℝ≥0) :
   linarith
 
 private lemma tendsto_dyadicFloor (t : ℝ≥0) :
-    Tendsto (fun n ↦ ((dyadicFloor n t).1 : ℝ)) atTop (𝓝 (t : ℝ)) := by
+    Tendsto (fun n ↦ ((dyadicFloor n t).val : ℝ)) atTop (𝓝 (t : ℝ)) := by
   rw [tendsto_iff_norm_sub_tendsto_zero]
   refine squeeze_zero (g := fun n ↦ (1 / 2 : ℝ) ^ n) (fun _ ↦ norm_nonneg _) (fun n ↦ ?_)
     (tendsto_pow_atTop_nhds_zero_of_lt_one (r := (1 / 2 : ℝ)) (by norm_num) (by norm_num))
@@ -117,7 +119,7 @@ private lemma tendsto_dyadicFloor (t : ℝ≥0) :
   exact (sub_dyadicFloor_lt n t).le
 
 private lemma dyadicFloor_eventually_eq (d : dyadicSet) :
-    ∀ᶠ n in atTop, dyadicFloor n d.1 = d := by
+    ∀ᶠ n in atTop, dyadicFloor n d.val = d := by
   rcases d with ⟨t, m, k, rfl⟩
   filter_upwards [Filter.eventually_ge_atTop k] with n hn
   ext
@@ -240,8 +242,8 @@ private lemma dyadic_chaining_dist {f : dyadicSet → ℝ} {M : ℕ} {C θ : ℝ
     (hC : 0 ≤ C) (hθ0 : 0 ≤ θ) (hθ1 : θ < 1)
     (hedge : ∀ n (i : ℕ), i < M * 2 ^ n →
       |f (dyadicPt (i + 1) n) - f (dyadicPt i n)| ≤ C * θ ^ n)
-    {u v : dyadicSet} (huM : (u.1 : ℝ) ≤ M) (hvM : (v.1 : ℝ) ≤ M)
-    {N : ℕ} (hdist : |(u.1 : ℝ) - (v.1 : ℝ)| ≤ (1 / 2 : ℝ) ^ N) :
+    {u v : dyadicSet} (huM : (u.val : ℝ) ≤ M) (hvM : (v.val : ℝ) ≤ M)
+    {N : ℕ} (hdist : |(u.val : ℝ) - (v.val : ℝ)| ≤ (1 / 2 : ℝ) ^ N) :
     |f u - f v| ≤ (2 * C / (1 - θ)) * θ ^ N := by
   have hsum_bound (L : ℕ) :
       ∑ j ∈ Finset.Icc N (N + L), θ ^ j ≤ θ ^ N / (1 - θ) := by
@@ -363,14 +365,14 @@ private lemma measurableSet_goodPathSet : MeasurableSet goodPathSet := by
       {ω : dyadicSet → ℝ | ω (dyadicPt 0 0) = 0} ∩
       ⋂ M : ℕ, ⋃ K : ℕ, ⋂ n : ℕ, ⋂ i : Fin (M * 2 ^ n),
         {ω : dyadicSet → ℝ |
-          |ω (dyadicPt (i.1 + 1) n) - ω (dyadicPt i.1 n)| ≤ (K : ℝ) * chainingTheta ^ n} := by
+          |ω (dyadicPt (i.val + 1) n) - ω (dyadicPt i.val n)| ≤ (K : ℝ) * chainingTheta ^ n} := by
     ext ω
     simp only [goodPathSet, mem_inter_iff, mem_ofPred_eq, mem_iInter, mem_iUnion]
     constructor
     · rintro ⟨h0, hM⟩
       refine ⟨h0, fun M ↦ ?_⟩
       obtain ⟨K, hK⟩ := hM M
-      exact ⟨K, fun n i ↦ hK n i.1 i.2⟩
+      exact ⟨K, fun n i ↦ hK n i.val i.isLt⟩
     · rintro ⟨h0, hM⟩
       refine ⟨h0, fun M ↦ ?_⟩
       obtain ⟨K, hK⟩ := hM M
@@ -381,9 +383,10 @@ private lemma measurableSet_goodPathSet : MeasurableSet goodPathSet := by
   · refine MeasurableSet.iInter fun M ↦ MeasurableSet.iUnion fun K ↦
       MeasurableSet.iInter fun n ↦ MeasurableSet.iInter fun i ↦ ?_
     have hm : Measurable (fun ω : dyadicSet → ℝ ↦
-        |ω (dyadicPt (i.1 + 1) n) - ω (dyadicPt i.1 n)|) :=
+        |ω (dyadicPt (i.val + 1) n) - ω (dyadicPt i.val n)|) :=
       continuous_abs.measurable.comp
-        ((measurable_pi_apply (dyadicPt (i.1 + 1) n)).sub (measurable_pi_apply (dyadicPt i.1 n)))
+        ((measurable_pi_apply (dyadicPt (i.val +
+            1) n)).sub (measurable_pi_apply (dyadicPt i.val n)))
     exact hm measurableSet_Iic
 
 private lemma cauchySeq_dyadicFloor_of_mem_goodPathSet {ω : dyadicSet → ℝ}
@@ -404,9 +407,9 @@ private lemma cauchySeq_dyadicFloor_of_mem_goodPathSet {ω : dyadicSet → ℝ}
   obtain ⟨N, hN⟩ := (tendsto_order.1 hlim).2 ε hε |>.exists
   refine ⟨N, fun m hm n hn ↦ ?_⟩
   rw [Real.dist_eq]
-  have huM : ((dyadicFloor m t).1 : ℝ) ≤ M := (dyadicFloor_coe_le m t).trans htM
-  have hvM : ((dyadicFloor n t).1 : ℝ) ≤ M := (dyadicFloor_coe_le n t).trans htM
-  have hdist : |((dyadicFloor m t).1 : ℝ) - ((dyadicFloor n t).1 : ℝ)| ≤ (1 / 2 : ℝ) ^ N := by
+  have huM : ((dyadicFloor m t).val : ℝ) ≤ M := (dyadicFloor_coe_le m t).trans htM
+  have hvM : ((dyadicFloor n t).val : ℝ) ≤ M := (dyadicFloor_coe_le n t).trans htM
+  have hdist : |((dyadicFloor m t).val : ℝ) - ((dyadicFloor n t).val : ℝ)| ≤ (1 / 2 : ℝ) ^ N := by
     have hm1 := dyadicFloor_coe_le m t
     have hm2 := sub_dyadicFloor_lt m t
     have hn1 := dyadicFloor_coe_le n t
@@ -475,9 +478,10 @@ private lemma extendGoodPath_continuous (ω : dyadicSet → ℝ) :
         |ω (dyadicFloor n s) - ω (dyadicFloor n t)| ≤
           (2 * (K : ℝ) / (1 - chainingTheta)) * chainingTheta ^ N := by
       filter_upwards [Filter.eventually_ge_atTop (N + 1)] with n hn
-      have h1 : ((dyadicFloor n s).1 : ℝ) ≤ M := (dyadicFloor_coe_le n s).trans hsM
-      have h2 : ((dyadicFloor n t).1 : ℝ) ≤ M := (dyadicFloor_coe_le n t).trans htM
-      have hdist : |((dyadicFloor n s).1 : ℝ) - ((dyadicFloor n t).1 : ℝ)| ≤ (1 / 2 : ℝ) ^ N := by
+      have h1 : ((dyadicFloor n s).val : ℝ) ≤ M := (dyadicFloor_coe_le n s).trans hsM
+      have h2 : ((dyadicFloor n t).val : ℝ) ≤ M := (dyadicFloor_coe_le n t).trans htM
+      have hdist : |((dyadicFloor n s).val : ℝ) - ((dyadicFloor n t).val : ℝ)| ≤
+          (1 / 2 : ℝ) ^ N := by
         have hns1 := dyadicFloor_coe_le n s
         have hns2 := sub_dyadicFloor_lt n s
         have hnt1 := dyadicFloor_coe_le n t
@@ -525,7 +529,7 @@ theorem exists_continuous_isBrownianReal :
       dyadicSet
   have hkol2 := hkol (n := 2) (by norm_num)
   have hlaw_proj : ∀ (I : Finset ℝ≥0) (hI : (I : Set ℝ≥0) ⊆ dyadicSet),
-      HasLaw (fun (ω : dyadicSet → ℝ) (i : I) ↦ ω ⟨i.1, hI i.2⟩)
+      HasLaw (fun (ω : dyadicSet → ℝ) (i : I) ↦ ω ⟨i.val, hI i.property⟩)
         (BrownianReal.projectiveFamily I) P :=
     fun I hI ↦ (hmp I hI).hasLaw
   have hgauss_skel : IsGaussianProcess (fun (t : dyadicSet) (ω : dyadicSet → ℝ) ↦ ω t) P :=
@@ -546,8 +550,8 @@ theorem exists_continuous_isBrownianReal :
     have hedge_ae : ∀ M : ℕ, ∀ᵐ ω ∂P, ∃ K : ℕ, ∀ n (i : ℕ), i < M * 2 ^ n →
         |ω (dyadicPt (i + 1) n) - ω (dyadicPt i n)| ≤ (K : ℝ) * chainingTheta ^ n := by
       intro M
-      let s : (n : ℕ) → Fin (M * 2 ^ n) → dyadicSet := fun n i ↦ dyadicPt i.1 n
-      let t : (n : ℕ) → Fin (M * 2 ^ n) → dyadicSet := fun n i ↦ dyadicPt (i.1 + 1) n
+      let s : (n : ℕ) → Fin (M * 2 ^ n) → dyadicSet := fun n i ↦ dyadicPt i.val n
+      let t : (n : ℕ) → Fin (M * 2 ^ n) → dyadicSet := fun n i ↦ dyadicPt (i.val + 1) n
       have hcard : ∀ n, ((M * 2 ^ n : ℕ) : ℝ≥0) ≤
           (M : ℝ≥0) * ((1 / 2 : ℝ≥0) ^ (-1 : ℝ)) ^ n := by
         intro n
@@ -562,8 +566,8 @@ theorem exists_continuous_isBrownianReal :
         rw [edist_dist, Subtype.dist_eq, NNReal.dist_eq]
         simp only [s, t, dyadicPt, NNReal.coe_div, NNReal.coe_natCast, NNReal.coe_pow,
           NNReal.coe_ofNat]
-        have hsub : |(i.1 : ℝ) / 2 ^ n - (((i.1 + 1 : ℕ) : ℝ)) / 2 ^ n| = (1 / 2 : ℝ) ^ n := by
-          rw [← sub_div, show (i.1 : ℝ) - ((i.1 + 1 : ℕ) : ℝ) = -1 by push_cast; ring,
+        have hsub : |(i.val : ℝ) / 2 ^ n - (((i.val + 1 : ℕ) : ℝ)) / 2 ^ n| = (1 / 2 : ℝ) ^ n := by
+          rw [← sub_div, show (i.val : ℝ) - ((i.val + 1 : ℕ) : ℝ) = -1 by push_cast; ring,
             abs_div, abs_neg, abs_one, abs_of_pos (by positivity : (0 : ℝ) < 2 ^ n)]
           simp [one_div, inv_pow]
         have hcoe : (((1 / 2 : ℝ≥0) : ℝ≥0∞) ^ n) = ENNReal.ofReal ((1 / 2 : ℝ) ^ n) := by
@@ -605,7 +609,7 @@ theorem exists_continuous_isBrownianReal :
   have hpre : IsPreBrownianReal extendGoodPath P := by
     refine ⟨fun I ↦ ?_⟩
     have hmeas_I : Measurable (fun ω : dyadicSet → ℝ ↦ I.restrict (extendGoodPath · ω)) :=
-      measurable_pi_iff.2 fun i ↦ measurable_extendGoodPath i.1
+      measurable_pi_iff.2 fun i ↦ measurable_extendGoodPath i.val
     refine ⟨hmeas_I.aemeasurable, ?_⟩
     apply Measure.ext_of_charFunDual
     ext L
@@ -621,7 +625,7 @@ theorem exists_continuous_isBrownianReal :
       rw [map_smul, smul_eq_mul, mul_comm]
     -- Approximate `L (I.restrict (extendGoodPath · ω))` by `X n ω = ∑ i : I, c i * ω (dyadicFloor n
     -- i)`.
-    let X : ℕ → (dyadicSet → ℝ) → ℝ := fun n ω ↦ ∑ i : I, c i * ω (dyadicFloor n i.1)
+    let X : ℕ → (dyadicSet → ℝ) → ℝ := fun n ω ↦ ∑ i : I, c i * ω (dyadicFloor n i.val)
     have htendsto_sum : ∀ (s : Finset I) (f : I → ℕ → ℝ) (l : I → ℝ),
         (∀ a ∈ s, Tendsto (f a) atTop (𝓝 (l a))) →
         Tendsto (fun n ↦ ∑ a ∈ s, f a n) atTop (𝓝 (∑ a ∈ s, l a)) := by
@@ -639,9 +643,9 @@ theorem exists_continuous_isBrownianReal :
       filter_upwards [hgood_ae] with ω hω
       have h1 : Tendsto (fun n ↦ X n ω) atTop (𝓝 (L (I.restrict (extendGoodPath · ω)))) := by
         rw [hL_apply]
-        exact htendsto_sum Finset.univ (fun i n ↦ c i * ω (dyadicFloor n i.1))
-          (fun i ↦ c i * extendGoodPath i.1 ω) fun i _ ↦
-          (tendsto_extendGoodPath hω i.1).const_mul (c i)
+        exact htendsto_sum Finset.univ (fun i n ↦ c i * ω (dyadicFloor n i.val))
+          (fun i ↦ c i * extendGoodPath i.val ω) fun i _ ↦
+          (tendsto_extendGoodPath hω i.val).const_mul (c i)
       exact Complex.continuous_exp.continuousAt.tendsto.comp
         ((Complex.continuous_ofReal.continuousAt.tendsto.comp h1).mul tendsto_const_nhds)
     have hchar_lhs : Tendsto (fun n ↦ ∫ ω, Complex.exp ((X n ω : ℂ) * Complex.I) ∂P) atTop
@@ -657,7 +661,7 @@ theorem exists_continuous_isBrownianReal :
       · intro n
         have hmX : Measurable (X n) :=
           Finset.measurable_sum _ fun i _ ↦
-            measurable_const.mul (measurable_pi_apply (dyadicFloor n i.1))
+            measurable_const.mul (measurable_pi_apply (dyadicFloor n i.val))
         exact (Complex.continuous_exp.measurable.comp
           ((Complex.continuous_ofReal.measurable.comp hmX).mul
             measurable_const)).aestronglyMeasurable
@@ -667,38 +671,39 @@ theorem exists_continuous_isBrownianReal :
     -- Compute each `∫ exp (I * X n)` using Gaussianity of the dyadic skeleton.
     have hX_char (n : ℕ) : ∫ ω, Complex.exp ((X n ω : ℂ) * Complex.I) ∂P =
         Complex.exp (-((∑ i : I, ∑ j : I,
-          c i * c j * min ((dyadicFloor n i.1).1 : ℝ) ((dyadicFloor n j.1).1 : ℝ)) / 2 : ℂ)) := by
+          c i * c j * min ((dyadicFloor n i.val).val : ℝ)
+              ((dyadicFloor n j.val).val : ℝ)) / 2 : ℂ)) := by
       classical
-      let J : Finset dyadicSet := I.attach.image (fun i ↦ dyadicFloor n i.1)
-      have hgauss_J : HasGaussianLaw (fun ω (d : J) ↦ ω d.1) P := hgauss_skel.hasGaussianLaw J
+      let J : Finset dyadicSet := I.attach.image (fun i ↦ dyadicFloor n i.val)
+      have hgauss_J : HasGaussianLaw (fun ω (d : J) ↦ ω d.val) P := hgauss_skel.hasGaussianLaw J
       let L_J : StrongDual ℝ (J → ℝ) :=
         ∑ i : I, c i • ContinuousLinearMap.proj (R := ℝ)
-          (⟨dyadicFloor n i.1, Finset.mem_image.2 ⟨i, Finset.mem_attach _ _, rfl⟩⟩ : J)
-      have hX_eq : X n = fun ω ↦ L_J (fun d : J ↦ ω d.1) := by
+          (⟨dyadicFloor n i.val, Finset.mem_image.2 ⟨i, Finset.mem_attach _ _, rfl⟩⟩ : J)
+      have hX_eq : X n = fun ω ↦ L_J (fun d : J ↦ ω d.val) := by
         ext ω
         simp [X, L_J, smul_eq_mul]
       have hgauss_Xn : HasGaussianLaw (X n) P := by
         rw [hX_eq]
         exact hgauss_J.map L_J
       have hmean_Xn : ∫ ω, X n ω ∂P = 0 := by
-        have hint : ∀ i : I, Integrable (fun ω : dyadicSet → ℝ ↦ c i * ω (dyadicFloor n i.1)) P :=
+        have hint : ∀ i : I, Integrable (fun ω : dyadicSet → ℝ ↦ c i * ω (dyadicFloor n i.val)) P :=
           fun i ↦ ((TauCeti.hasLaw_gaussianReal_of_hasLaw_brownianRealProjectiveFamily
             (X := fun (d : dyadicSet) (ω : dyadicSet → ℝ) ↦ ω d) hlaw_proj
-            (dyadicFloor n i.1)).integrable_comp IsGaussian.integrable_id).const_mul (c i)
+            (dyadicFloor n i.val)).integrable_comp IsGaussian.integrable_id).const_mul (c i)
         rw [integral_finsetSum _ fun i _ ↦ hint i]
         refine Finset.sum_eq_zero fun i _ ↦ ?_
         rw [integral_const_mul,
           (TauCeti.hasLaw_gaussianReal_of_hasLaw_brownianRealProjectiveFamily
             (X := fun (d : dyadicSet) (ω : dyadicSet → ℝ) ↦ ω d) hlaw_proj
-            (dyadicFloor n i.1)).integral_eq,
+            (dyadicFloor n i.val)).integral_eq,
           integral_id_gaussianReal, mul_zero]
       have hvar_Xn : Var[X n; P] = ∑ i : I, ∑ j : I,
-          c i * c j * min ((dyadicFloor n i.1).1 : ℝ) ((dyadicFloor n j.1).1 : ℝ) := by
-        have hmem2 : ∀ i : I, MemLp (fun ω : dyadicSet → ℝ ↦ c i * ω (dyadicFloor n i.1)) 2 P :=
+          c i * c j * min ((dyadicFloor n i.val).val : ℝ) ((dyadicFloor n j.val).val : ℝ) := by
+        have hmem2 : ∀ i : I, MemLp (fun ω : dyadicSet → ℝ ↦ c i * ω (dyadicFloor n i.val)) 2 P :=
           fun i ↦ ((TauCeti.hasLaw_gaussianReal_of_hasLaw_brownianRealProjectiveFamily
             (X := fun (d : dyadicSet) (ω : dyadicSet → ℝ) ↦ ω d) hlaw_proj
-            (dyadicFloor n i.1)).memLp (memLp_id_gaussianReal' 2 (by simp))).const_mul (c i)
-        rw [show X n = ∑ i : I, fun ω ↦ c i * ω (dyadicFloor n i.1) by ext ω; simp [X],
+            (dyadicFloor n i.val)).memLp (memLp_id_gaussianReal' 2 (by simp))).const_mul (c i)
+        rw [show X n = ∑ i : I, fun ω ↦ c i * ω (dyadicFloor n i.val) by ext ω; simp [X],
           variance_sum hmem2]
         refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
         rw [covariance_const_mul_left, covariance_const_mul_right,
@@ -734,7 +739,7 @@ theorem exists_continuous_isBrownianReal :
         refine Finset.sum_eq_zero fun i _ ↦ ?_
         rw [integral_const_mul, BrownianReal.integral_eval_projectiveFamily, mul_zero]
       have hvar_I : Var[L; BrownianReal.projectiveFamily I] =
-          ∑ i : I, ∑ j : I, c i * c j * min (i.1 : ℝ) (j.1 : ℝ) := by
+          ∑ i : I, ∑ j : I, c i * c j * min (i.val : ℝ) (j.val : ℝ) := by
         have hmem2 : ∀ i : I, MemLp (fun x : I → ℝ ↦ c i * x i) 2
             (BrownianReal.projectiveFamily I) := fun i ↦
           ((BrownianReal.measurePreserving_eval_projectiveFamily i).hasLaw.memLp
@@ -747,28 +752,29 @@ theorem exists_continuous_isBrownianReal :
         rw [covariance_const_mul_left, covariance_const_mul_right,
           BrownianReal.covariance_eval_projectiveFamily, NNReal.coe_min, mul_assoc]
       have hpf : charFunDual (BrownianReal.projectiveFamily I) L =
-          Complex.exp (-((∑ i : I, ∑ j : I, c i * c j * min (i.1 : ℝ) (j.1 : ℝ)) / 2 : ℂ)) := by
+          Complex.exp (-((∑ i : I, ∑ j : I, c i * c j * min (i.val : ℝ) (j.val : ℝ)) / 2 : ℂ)) := by
         rw [IsGaussian.charFunDual_eq, integral_complex_ofReal, hmean_I, hvar_I]
         simp
       rw [hpf]
       simp_rw [hX_char]
       have hlim_var : Tendsto (fun n ↦ ∑ i : I, ∑ j : I,
-          c i * c j * min ((dyadicFloor n i.1).1 : ℝ) ((dyadicFloor n j.1).1 : ℝ)) atTop
-          (𝓝 (∑ i : I, ∑ j : I, c i * c j * min (i.1 : ℝ) (j.1 : ℝ))) :=
+          c i * c j * min ((dyadicFloor n i.val).val : ℝ) ((dyadicFloor n j.val).val : ℝ)) atTop
+          (𝓝 (∑ i : I, ∑ j : I, c i * c j * min (i.val : ℝ) (j.val : ℝ))) :=
         htendsto_sum Finset.univ
           (fun i n ↦ ∑ j : I, c i * c j *
-            min ((dyadicFloor n i.1).1 : ℝ) ((dyadicFloor n j.1).1 : ℝ))
-          (fun i ↦ ∑ j : I, c i * c j * min (i.1 : ℝ) (j.1 : ℝ))
+            min ((dyadicFloor n i.val).val : ℝ) ((dyadicFloor n j.val).val : ℝ))
+          (fun i ↦ ∑ j : I, c i * c j * min (i.val : ℝ) (j.val : ℝ))
           fun i _ ↦ htendsto_sum Finset.univ
             (fun j n ↦ c i * c j *
-              min ((dyadicFloor n i.1).1 : ℝ) ((dyadicFloor n j.1).1 : ℝ))
-            (fun j ↦ c i * c j * min (i.1 : ℝ) (j.1 : ℝ))
-            fun j _ ↦ ((tendsto_dyadicFloor i.1).min (tendsto_dyadicFloor j.1)).const_mul
+              min ((dyadicFloor n i.val).val : ℝ) ((dyadicFloor n j.val).val : ℝ))
+            (fun j ↦ c i * c j * min (i.val : ℝ) (j.val : ℝ))
+            fun j _ ↦ ((tendsto_dyadicFloor i.val).min (tendsto_dyadicFloor j.val)).const_mul
               (c i * c j)
       have hlim_c : Tendsto (fun n ↦ -(((∑ i : I, ∑ j : I,
-          c i * c j * min ((dyadicFloor n i.1).1 : ℝ) ((dyadicFloor n j.1).1 : ℝ) : ℝ) : ℂ) / 2))
+          c i * c j * min ((dyadicFloor n i.val).val : ℝ)
+              ((dyadicFloor n j.val).val : ℝ) : ℝ) : ℂ) / 2))
           atTop (𝓝 (-(((∑ i : I, ∑ j : I,
-            c i * c j * min (i.1 : ℝ) (j.1 : ℝ) : ℝ) : ℂ) / 2))) :=
+            c i * c j * min (i.val : ℝ) (j.val : ℝ) : ℝ) : ℂ) / 2))) :=
         ((Complex.continuous_ofReal.continuousAt.tendsto.comp hlim_var).div_const 2).neg
       exact Complex.continuous_exp.continuousAt.tendsto.comp hlim_c
     exact tendsto_nhds_unique hchar_lhs hchar_rhs

@@ -78,6 +78,9 @@ separation witnesses for Kuroiwa–Eichfelder set-optimization relations.
 * M. Ehrgott, *Multicriteria Optimization*, 2nd ed., Springer, Berlin, 2005, Ch. 2 & Ch. 3.
 * A. A. Khan, C. Tammer, and C. Zălinescu, *Set-Valued Optimization: An Introduction with
   Applications*, Springer, Berlin–Heidelberg, 2015, Ch. 2.
+* Elisabeth Halser, Elisabeth Finhold, Neele Leithäuser, Jan Schwientek, Katrin Teichert, et
+  al., *Multicriteria Adjustable Robustness*, arXiv:2406.07959 (2024) (source licensed under CC
+  BY 4.0).
 
 ## Tags
 

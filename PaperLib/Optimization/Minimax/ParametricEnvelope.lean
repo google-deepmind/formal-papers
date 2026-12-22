@@ -5,14 +5,16 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import PaperLib.Analysis.Variational.MoreauDecomposition
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.Analysis.InnerProductSpace.LaxMilgram
 public import Mathlib.Order.SaddlePoint
 
 import PaperLib.Optimization.FirstOrder.ConvexGradient
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
+import TauCeti.Analysis.Convex.Function.Uniform
 
 /-!
 # Parametric Envelope Theorems, Partial Moreau–Yosida Surrogates, and Implicit Differentiation
@@ -91,15 +93,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 theorem half_mul_norm_sub_sq_le_of_isMinOn {C : Set E} {m : ℝ} {f : E → ℝ}
     (hf : StrongConvexOn C m f) {xStar : E} (hxStar : xStar ∈ C) (hmin : IsMinOn f C xStar)
     {x : E} (hx : x ∈ C) : m / 2 * ‖x - xStar‖ ^ 2 ≤ f x - f xStar := by
-  have hev : ∀ᶠ t : ℝ in 𝓝[>] 0, (1 - t) * (m / 2 * ‖x - xStar‖ ^ 2) ≤ f x - f xStar := by
-    filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with t ht
-    have hconv := hf.2 hxStar hx (sub_nonneg.2 ht.2.le) ht.1.le (sub_add_cancel 1 t)
-    have hle : f xStar ≤ f ((1 - t) • xStar + t • x) :=
-      isMinOn_iff.1 hmin _ (hf.1 hxStar hx (sub_nonneg.2 ht.2.le) ht.1.le (sub_add_cancel 1 t))
-    simp only [smul_eq_mul, norm_sub_rev xStar x] at hconv
-    exact le_of_mul_le_mul_left (by linarith) ht.1
-  have hcont : Continuous fun t : ℝ ↦ (1 - t) * (m / 2 * ‖x - xStar‖ ^ 2) := by fun_prop
-  simpa using le_of_tendsto (hcont.continuousWithinAt (s := Ioi 0) (x := 0)) hev
+  simpa only [norm_sub_rev] using hf.mul_norm_sub_sq_le_sub_of_isMinOn hxStar hmin hx
 
 /-- **Existence and uniqueness of a constrained strongly convex minimizer** on a nonempty closed
 convex subset `C` of a real Hilbert space (`0 < m`). -/
@@ -160,7 +154,8 @@ theorem norm_sub_le_of_strongConvexOn_isMinOn {F : Type*} [NormedAddCommGroup F]
     (hcross : |(Φ y (xStar y) - Φ y (xStar y₀)) - (Φ y₀ (xStar y) - Φ y₀ (xStar y₀))| ≤
       L * ‖y - y₀‖ * ‖xStar y - xStar y₀‖) :
     ‖xStar y - xStar y₀‖ ≤ 2 * L / m * ‖y - y₀‖ := by
-  have hqg := half_mul_norm_sub_sq_le_of_isMinOn hsc₀ hmin₀.1 hmin₀.2 hmin.1
+  have hqg : m / 2 * ‖xStar y - xStar y₀‖ ^ 2 ≤ Φ y₀ (xStar y) - Φ y₀ (xStar y₀) := by
+    simpa only [norm_sub_rev] using hsc₀.mul_norm_sub_sq_le_sub_of_isMinOn hmin₀.1 hmin₀.2 hmin.1
   have hmin_y : Φ y (xStar y) ≤ Φ y (xStar y₀) := isMinOn_iff.1 hmin.2 _ hmin₀.1
   have hbound : m / 2 * ‖xStar y - xStar y₀‖ ^ 2 ≤ L * ‖y - y₀‖ * ‖xStar y - xStar y₀‖ := by
     linarith [(abs_le.1 hcross).1]
@@ -336,14 +331,8 @@ private lemma strongConvexOn_proximalObj {E F : Type*} [NormedAddCommGroup E]
   rw [heq]; exact hconv.add hlin
 
 private lemma lowerSemicontinuous_coe_ereal {X : Type*} [TopologicalSpace X] {f : X → ℝ}
-    (hf : LowerSemicontinuous f) : LowerSemicontinuous (fun x ↦ (f x : EReal)) := fun x a ha ↦ by
-  rcases EReal.lt_iff_exists_real_btwn.1 ha with ⟨r, har, hrf⟩
-  exact (hf x r (EReal.coe_lt_coe_iff.1 hrf)).mono fun _ hy ↦ har.trans (EReal.coe_lt_coe_iff.2 hy)
-
-private lemma convex_epigraph_coe_ereal {X : Type*} [AddCommMonoid X] [Module ℝ X] {f : X → ℝ}
-    (hf : ConvexOn ℝ univ f) : Convex ℝ {p : X × ℝ | ((f p.1 : ℝ) : EReal) ≤ p.2} := by
-  simpa only [mem_univ, ite_true] using
-    (TauCeti.convexOn_iff_convex_epigraph_ite (Ω := univ) (u := f)).1 hf
+    (hf : LowerSemicontinuous f) : LowerSemicontinuous (fun x ↦ (f x : EReal)) :=
+  continuous_coe_real_ereal.comp_lowerSemicontinuous hf EReal.coe_strictMono.monotone
 end ProximalSurrogatePrelims
 
 section ProximalSurrogateHilbert
@@ -400,7 +389,7 @@ theorem proximalMinimizer_eq_proximalMap {S : E → F → ℝ} {ρ : ℝ} (hρ :
   let τ : ℝ≥0 := Real.toNNReal ρ⁻¹
   have hτ : 0 < τ := Real.toNNReal_pos.2 (inv_pos.2 hρ)
   rw [TauCeti.eq_proximalMap_iff_mem_moreauYosidaResolvent (TauCeti.isProper_coe _)
-    (convex_epigraph_coe_ereal hconv) (lowerSemicontinuous_coe_ereal hlsc) hτ,
+    hconv.convex_epigraph_coe (lowerSemicontinuous_coe_ereal hlsc) hτ,
     TauCeti.mem_moreauYosidaResolvent_iff]
   refine ⟨edist_ne_top u _, fun z _ ↦ ?_⟩
   rw [TauCeti.coe_edist_sq_div_eq_coe_dist_sq_div hτ,
@@ -417,7 +406,7 @@ theorem proximalSurrogate_eq_moreauEnvelope {S : E → F → ℝ} {ρ : ℝ} (h�
     proximalSurrogate S ρ u y =
       TauCeti.moreauEnvelope (fun x ↦ (S x y : EReal)) (Real.toNNReal ρ⁻¹) u := by
   rw [TauCeti.moreauEnvelope_eq_toReal_add_div (TauCeti.isProper_coe _)
-    (convex_epigraph_coe_ereal hconv) (lowerSemicontinuous_coe_ereal hlsc)
+    hconv.convex_epigraph_coe (lowerSemicontinuous_coe_ereal hlsc)
     (Real.toNNReal_pos.2 (inv_pos.2 hρ)) u,
     ← proximalMinimizer_eq_proximalMap hρ hconv hlsc u, proximalSurrogate_def,
     Real.coe_toNNReal _ (inv_nonneg.2 hρ.le), norm_sub_rev u _]
@@ -523,7 +512,7 @@ theorem convexOn_proximalSurrogate_left {S : E → F → ℝ} {ρ : ℝ} (hρ : 
     ConvexOn ℝ univ (fun u ↦ proximalSurrogate S ρ u y) := by
   rw [funext fun u ↦ proximalSurrogate_eq_moreauEnvelope hρ hconv hlsc u]
   exact TauCeti.convexOn_moreauEnvelope (TauCeti.isProper_coe (fun x ↦ S x y))
-    (convex_epigraph_coe_ereal hconv) (lowerSemicontinuous_coe_ereal hlsc)
+    hconv.convex_epigraph_coe (lowerSemicontinuous_coe_ereal hlsc)
     (Real.toNNReal_pos.2 (inv_pos.2 hρ))
 
 /-- **Concavity of `proximalSurrogate` in the dual argument `y`**. -/
@@ -551,7 +540,7 @@ theorem hasGradientAt_proximalSurrogate_left {S : E → F → ℝ} {ρ : ℝ} (h
     HasGradientAt (fun u' ↦ proximalSurrogate S ρ u' y)
       (ρ • (u - proximalMinimizer S ρ u y)) u := by
   have hg := TauCeti.hasGradientAt_moreauEnvelope (TauCeti.isProper_coe (fun x ↦ S x y))
-    (convex_epigraph_coe_ereal hconv) (lowerSemicontinuous_coe_ereal hlsc)
+    hconv.convex_epigraph_coe (lowerSemicontinuous_coe_ereal hlsc)
     (Real.toNNReal_pos.2 (inv_pos.2 hρ)) u
   rw [Real.coe_toNNReal _ (inv_nonneg.2 hρ.le), inv_inv,
     ← proximalMinimizer_eq_proximalMap hρ hconv hlsc u] at hg

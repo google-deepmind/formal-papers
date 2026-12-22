@@ -35,6 +35,11 @@ entirely under standard Lean axioms:
    `exists_pos_cayley_sep_of_disjoint_closed`, `closure_boundaryRightHalfPlane_eq_union`,
    `endpointEnvelope`, `isClosed_endpointEnvelope`, `map_mem_endpointEnvelope`,
    `endpoint_ne_boundaryEdge_endpoints_of_not_commute`, and `disjoint_endpointEnvelope_iff`.
+
+## References
+
+* Greg McShane, *Geodesic intersections and isoxial Fuchsian groups*, arXiv:1709.08958 (2017)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -59,11 +64,12 @@ section RegionBoundaryLimit
 
 private lemma rep_torsionFree_rbl {g : ℕ} {hg : 2 ≤ g}
     (r : { ρ : Orientable g 0 →* PSL(2, ℝ) // IsFuchsianSurfaceRep hg ρ }) :
-    ∀ u ∈ r.1.range, ∀ n : ℕ, 0 < n → u ^ n = 1 → u = 1 := by
+    ∀ u ∈ r.val.range, ∀ n : ℕ, 0 < n → u ^ n = 1 → u = 1 := by
   rintro u ⟨a, rfl⟩ n hn hpow; by_cases ha : a = 1
   · subst ha; simp
   · exact absurd (isOfFinOrder_iff_pow_eq_one.mpr ⟨n, hn, hpow⟩)
-      (TauCeti.UpperHalfPlane.not_isOfFinOrder_of_isHyperbolic (r.2.isHyperbolic_of_ne_one ha))
+      (TauCeti.UpperHalfPlane.not_isOfFinOrder_of_isHyperbolic
+          (r.property.isHyperbolic_of_ne_one ha))
 
 private lemma collarRadius_pos_rbl {g : ℕ} {hg : 2 ≤ g}
     (r : { ρ : Orientable g 0 →* PSL(2, ℝ) // IsFuchsianSurfaceRep hg ρ })
@@ -76,8 +82,9 @@ private lemma collar_disjoint_translate_rbl {g : ℕ} {hg : 2 ≤ g}
     (r : { ρ : Orientable g 0 →* PSL(2, ℝ) // IsFuchsianSurfaceRep hg ρ })
     {a : Orientable g 0} (ha : IsSimpleElt hg a) (h_e δ : PSL(2, ℝ))
     (h_e_lift : ∃ c : Orientable g 0, Set.range (geodesicLine h_e) =
-      (r.1 c) • Set.range (geodesicLine (hyperbolicAxis (r.2.isHyperbolic_of_ne_one ha.ne_one))))
-    (hδ : δ ∈ r.1.range)
+      (r.val c) • Set.range (geodesicLine (hyperbolicAxis
+          (r.property.isHyperbolic_of_ne_one ha.ne_one))))
+    (hδ : δ ∈ r.val.range)
     (hne : δ • Set.range (geodesicLine h_e) ≠ Set.range (geodesicLine h_e)) :
     let w := Real.arsinh (1 / Real.sinh (lengthFn (mk r) a / 2))
     let C : Set ℍ := {z : ℍ | ∃ p ∈ Set.range (geodesicLine h_e), dist z p < w}
@@ -85,22 +92,23 @@ private lemma collar_disjoint_translate_rbl {g : ℕ} {hg : 2 ≤ g}
   intro w C
   obtain ⟨c, hc⟩ := h_e_lift
   have ha1 := ha.ne_one
-  have hrc : r.1 (c * a * c⁻¹) ∈ r.1.range := ⟨_, rfl⟩
+  have hrc : r.val (c * a * c⁻¹) ∈ r.val.range := ⟨_, rfl⟩
   have hcac : c * a * c⁻¹ ≠ 1 := fun h ↦ ha1 (by
     simpa [mul_assoc] using congrArg (fun x ↦ c⁻¹ * x * c) h)
-  have hhyp := r.2.isHyperbolic_of_ne_one hcac
-  have hsimple : UpperHalfPlane.IsSimpleAxis r.1.range hhyp := by
+  have hhyp := r.property.isHyperbolic_of_ne_one hcac
+  have hsimple : UpperHalfPlane.IsSimpleAxis r.val.range hhyp := by
     have hs := ((isSimpleElt_iff_simpleAxis_rep r (c * a * c⁻¹)).mp
       ((isSimpleElt_conj hg c a).mpr ha)).2
     convert hs
   have hL : Set.range (geodesicLine (hyperbolicAxis hhyp)) = Set.range (geodesicLine h_e) := by
-    rw [hc, ← range_geodesicLine_hyperbolicAxis_conj (r.1 c) (r.2.isHyperbolic_of_ne_one ha1)]
+    rw [hc, ← range_geodesicLine_hyperbolicAxis_conj (r.val c)
+        (r.property.isHyperbolic_of_ne_one ha1)]
     congr 3; simp [map_mul, map_inv]
   have hw_eq : w = Real.arsinh (1 / Real.sinh
-      (Matrix.ProjectiveSpecialLinearGroup.translationLength (r.1 (c * a * c⁻¹)) / 2)) := by
+      (Matrix.ProjectiveSpecialLinearGroup.translationLength (r.val (c * a * c⁻¹)) / 2)) := by
     dsimp [w]; rw [← lengthFn_mk_eq_pslTranslationLength r, lengthFn_conj]
-  have : DiscreteTopology r.1.range := ((isFuchsianSurfaceRep_def hg r.1).mp r.2).1
-  have hdisj := UpperHalfPlane.disjoint_collar_translate_of_isSimpleAxis r.1.range
+  have : DiscreteTopology r.val.range := ((isFuchsianSurfaceRep_def hg r.val).mp r.property).1
+  have hdisj := UpperHalfPlane.disjoint_collar_translate_of_isSimpleAxis r.val.range
     (rep_torsionFree_rbl r) hrc hhyp hsimple hδ (by rwa [hL])
   simpa only [← hw_eq, ← hL, w, C] using hdisj
 
@@ -110,29 +118,31 @@ theorem fermiCoord_notMem_liftAxesSet {g : ℕ} {hg : 2 ≤ g}
     (r : { ρ : Orientable g 0 →* PSL(2, ℝ) // IsFuchsianSurfaceRep hg ρ })
     {a : Orientable g 0} (ha : IsSimpleElt hg a) {h_e : PSL(2, ℝ)}
     (h_e_lift : ∃ c : Orientable g 0, Set.range (geodesicLine h_e) =
-      (r.1 c) • Set.range (geodesicLine (hyperbolicAxis (r.2.isHyperbolic_of_ne_one ha.ne_one))))
+      (r.val c) • Set.range (geodesicLine (hyperbolicAxis
+          (r.property.isHyperbolic_of_ne_one ha.ne_one))))
     {t s : ℝ} (hs0 : s ≠ 0)
     (hsw : |s| < Real.arsinh (1 / Real.sinh (lengthFn (mk r) a / 2))) :
     fermiCoord h_e (t, s) ∉ liftAxesSet r a := by
   intro hz
   obtain ⟨_, c', p', hp', hzp⟩ := mem_liftAxesSet_iff.mp hz
   obtain ⟨c, hc⟩ := h_e_lift
-  let L₀ := Set.range (geodesicLine (hyperbolicAxis (r.2.isHyperbolic_of_ne_one ha.ne_one)))
-  by_cases heq : (r.1 c') • L₀ = Set.range (geodesicLine h_e)
+  let L₀ := Set.range (geodesicLine (hyperbolicAxis (r.property.isHyperbolic_of_ne_one ha.ne_one)))
+  by_cases heq : (r.val c') • L₀ = Set.range (geodesicLine h_e)
   · have hp_in : fermiCoord h_e (t, s) ∈ Set.range (geodesicLine h_e) := by
       rw [← hzp, ← heq]; exact Set.smul_mem_smul_set hp'
     have hinf := infDist_fermiCoord_range_geodesicLine h_e t s
     rw [Metric.infDist_zero_of_mem hp_in] at hinf
     exact hs0 (abs_eq_zero.mp hinf.symm)
-  · have hne : (r.1 (c' * c⁻¹)) • Set.range (geodesicLine h_e) ≠ Set.range (geodesicLine h_e) := by
+  · have hne : (r.val (c' * c⁻¹)) • Set.range (geodesicLine h_e) ≠ Set.range
+      (geodesicLine h_e) := by
       intro h; apply heq
       rw [hc, map_mul, map_inv, mul_smul, inv_smul_smul, ← hc] at h
       exact h
-    have hdisj := collar_disjoint_translate_rbl r ha h_e (r.1 (c' * c⁻¹)) ⟨c, hc⟩ ⟨_, rfl⟩ hne
+    have hdisj := collar_disjoint_translate_rbl r ha h_e (r.val (c' * c⁻¹)) ⟨c, hc⟩ ⟨_, rfl⟩ hne
     rw [Set.disjoint_left] at hdisj
     refine hdisj (a := fermiCoord h_e (t, s)) ?_ ?_
     · refine Set.mem_smul_set_iff_inv_smul_mem.mpr
-        ⟨(r.1 (c' * c⁻¹))⁻¹ • fermiCoord h_e (t, s), ?_, by
+        ⟨(r.val (c' * c⁻¹))⁻¹ • fermiCoord h_e (t, s), ?_, by
           rw [dist_self]; exact collarRadius_pos_rbl r ha.ne_one⟩
       rw [← hzp, ← mul_smul, ← map_inv, ← map_mul, show (c' * c⁻¹)⁻¹ * c' = c by group, hc]
       exact Set.smul_mem_smul_set hp'
@@ -146,7 +156,7 @@ theorem exists_notMem_liftAxesSet {g : ℕ} {hg : 2 ≤ g}
     (r : { ρ : Orientable g 0 →* PSL(2, ℝ) // IsFuchsianSurfaceRep hg ρ })
     {a : Orientable g 0} (ha : IsSimpleElt hg a) :
     ∃ x₀ : ℍ, x₀ ∉ liftAxesSet r a := by
-  let h_a := hyperbolicAxis (r.2.isHyperbolic_of_ne_one ha.ne_one)
+  let h_a := hyperbolicAxis (r.property.isHyperbolic_of_ne_one ha.ne_one)
   let w := Real.arsinh (1 / Real.sinh (lengthFn (mk r) a / 2))
   have hw : 0 < w := collarRadius_pos_rbl r ha.ne_one
   refine ⟨fermiCoord h_a (0, w / 2), fermiCoord_notMem_liftAxesSet r ha ⟨1, by simp [h_a]⟩
@@ -162,34 +172,34 @@ theorem exists_complementaryRegion_isBoundaryEdge_of_lift {g : ℕ} {hg : 2 ≤ 
     ∃ (x₀ : ℍ) (_ : x₀ ∉ liftAxesSet r a) (h_e : PSL(2, ℝ)),
       IsBoundaryEdge r a (complementaryRegion r a x₀) h_e ∧
         Set.range (geodesicLine h_e) =
-          (r.1 c) • Set.range (geodesicLine (hyperbolicAxis
-            (r.2.isHyperbolic_of_ne_one ha.ne_one))) := by
+          (r.val c) • Set.range (geodesicLine (hyperbolicAxis
+            (r.property.isHyperbolic_of_ne_one ha.ne_one))) := by
   obtain ⟨x₁, hx₁⟩ := exists_notMem_liftAxesSet r ha
   obtain ⟨h₁, hh₁⟩ := exists_isBoundaryEdge_of_complementaryRegion r ha hx₁
   obtain ⟨c₁, hc₁⟩ := ((isBoundaryEdge_def r a _ _).mp hh₁).2.1
   let d : Orientable g 0 := c * c₁⁻¹
-  have hx₀ : r.1 d • x₁ ∉ liftAxesSet r a := fun h ↦ hx₁ (by
+  have hx₀ : r.val d • x₁ ∉ liftAxesSet r a := fun h ↦ hx₁ (by
     rw [← smul_liftAxesSet_eq r a d, Set.mem_smul_set_iff_inv_smul_mem, inv_smul_smul] at h
     exact h)
-  refine ⟨r.1 d • x₁, hx₀, r.1 d * h₁, ?_, ?_⟩
+  refine ⟨r.val d • x₁, hx₀, r.val d * h₁, ?_, ?_⟩
   · rw [← smul_complementaryRegion r a d x₁]
     exact hh₁.smul d
   · rw [← smul_range_geodesicLine, hc₁, map_mul, map_inv, mul_smul, inv_smul_smul]
 
 private lemma exists_compact_cov_of_fuchsianRep {g : ℕ} {hg : 2 ≤ g}
     (r : { ρ : Orientable g 0 →* PSL(2, ℝ) // IsFuchsianSurfaceRep hg ρ }) :
-    ∃ K : Set ℍ, IsCompact K ∧ ∀ z : ℍ, ∃ δ ∈ r.1.range, z ∈ δ • K := by
-  have : CompactSpace (MulAction.orbitRel.Quotient r.1.range ℍ) :=
-    ((isFuchsianSurfaceRep_def hg r.1).mp r.2).2.2.1
-  let q : ℍ → MulAction.orbitRel.Quotient r.1.range ℍ :=
-    Quotient.mk (MulAction.orbitRel r.1.range ℍ)
+    ∃ K : Set ℍ, IsCompact K ∧ ∀ z : ℍ, ∃ δ ∈ r.val.range, z ∈ δ • K := by
+  have : CompactSpace (MulAction.orbitRel.Quotient r.val.range ℍ) :=
+    ((isFuchsianSurfaceRep_def hg r.val).mp r.property).2.2.1
+  let q : ℍ → MulAction.orbitRel.Quotient r.val.range ℍ :=
+    Quotient.mk (MulAction.orbitRel r.val.range ℍ)
   let U : ℕ → Set ℍ := fun n ↦
     (Subtype.val ∘ cayleyBallHomeomorph) ⁻¹' Metric.ball (0 : ℂ) (1 - 1 / ((n : ℝ) + 2))
   have hU_open : ∀ n, IsOpen (U n) := fun n ↦
-    Metric.isOpen_ball.preimage (continuous_subtype_val.comp cayleyBallHomeomorph.continuous)
+    Metric.isOpen_ball.preimage (continuous_subtypeVal.comp cayleyBallHomeomorph.continuous)
   have hqU_open : ∀ n, IsOpen (q '' U n) := fun n ↦ by
     change IsOpen (q ⁻¹' (q '' U n))
-    have hpre : q ⁻¹' (q '' U n) = ⋃ γ : r.1.range, (γ : PSL(2, ℝ)) • U n := by
+    have hpre : q ⁻¹' (q '' U n) = ⋃ γ : r.val.range, (γ : PSL(2, ℝ)) • U n := by
       ext z; simp only [Set.mem_preimage, Set.mem_image, Set.mem_iUnion]
       constructor
       · rintro ⟨w, hw, hwz⟩
@@ -198,19 +208,19 @@ private lemma exists_compact_cov_of_fuchsianRep {g : ℕ} {hg : 2 ≤ g}
       · rintro ⟨γ, w, hw, rfl⟩
         exact ⟨w, hw, (Quotient.sound (MulAction.mem_orbit_iff.mpr ⟨γ, rfl⟩)).symm⟩
     rw [hpre]
-    exact isOpen_iUnion fun γ : r.1.range ↦ (hU_open n).smul (γ : PSL(2, ℝ))
+    exact isOpen_iUnion fun γ : r.val.range ↦ (hU_open n).smul (γ : PSL(2, ℝ))
   have hU_mono : Monotone U := fun m n hmn z hz ↦ by
     have hle : 1 / ((n : ℝ) + 2) ≤ 1 / ((m : ℝ) + 2) :=
       one_div_le_one_div_of_le (by positivity) (by exact_mod_cast Nat.add_le_add_right hmn 2)
     change dist (cayleyBallHomeomorph z : ℂ) 0 < _ at hz ⊢
     linarith
-  have hU_cov : (Set.univ : Set (MulAction.orbitRel.Quotient r.1.range ℍ)) ⊆
+  have hU_cov : (Set.univ : Set (MulAction.orbitRel.Quotient r.val.range ℍ)) ⊆
       ⋃ n : ℕ, q '' U n := by
     intro x _
     rw [Set.mem_iUnion]
     obtain ⟨z, rfl⟩ := Quotient.mk_surjective x
     have hnorm : ‖(cayleyBallHomeomorph z : ℂ)‖ < 1 := by
-      have hmem := (cayleyBallHomeomorph z).2
+      have hmem := (cayleyBallHomeomorph z).property
       rwa [Metric.mem_ball, dist_zero_right] at hmem
     obtain ⟨n, hn⟩ := exists_nat_gt (1 / (1 - ‖(cayleyBallHomeomorph z : ℂ)‖))
     refine ⟨n, z, ?_, rfl⟩
@@ -264,7 +274,7 @@ private lemma finite_complementaryRegions_on_compact {g : ℕ} {hg : 2 ≤ g}
     intro y
     by_cases hy : y ∈ liftAxesSet r a
     · obtain ⟨_, c, hc⟩ := mem_liftAxesSet_iff.mp hy
-      let h_y := r.1 c * hyperbolicAxis (r.2.isHyperbolic_of_ne_one ha.ne_one)
+      let h_y := r.val c * hyperbolicAxis (r.property.isHyperbolic_of_ne_one ha.ne_one)
       have hy_range : y ∈ Set.range (geodesicLine h_y) := by
         simpa [h_y, ← smul_range_geodesicLine] using hc
       obtain ⟨t₀, ht₀⟩ := hy_range
@@ -277,8 +287,8 @@ private lemma finite_complementaryRegions_on_compact {g : ℕ} {hg : 2 ≤ g}
       let P_pos := complementaryRegion r a (fermiCoord h_y (0, w / 2))
       let P_neg := complementaryRegion r a (fermiCoord h_y (0, -w / 2))
       have hhlift : ∃ c' : Orientable g 0, Set.range (geodesicLine h_y) =
-          (r.1 c') • Set.range (geodesicLine (hyperbolicAxis
-            (r.2.isHyperbolic_of_ne_one ha.ne_one))) :=
+          (r.val c') • Set.range (geodesicLine (hyperbolicAxis
+            (r.property.isHyperbolic_of_ne_one ha.ne_one))) :=
         ⟨c, by simp [h_y, ← smul_range_geodesicLine]⟩
       have hsub_pos : fermiCoord h_y '' (Set.univ ×ˢ Set.Ioo 0 w) ⊆ P_pos := by
         dsimp only [P_pos]
@@ -323,10 +333,10 @@ private lemma tendsto_cayleyEmbed_geodesicLine_atTop (g₀ : PSL(2, ℝ)) :
       (𝓝 (onePointCayleyEquiv (g₀ • (∞ : OnePoint ℝ)) : ℂ)) := by
   have h1 : Tendsto (fun s : ℝ ↦
       (⟨(cayleyBallHomeomorph (geodesicLine 1 s) : ℂ),
-        Metric.ball_subset_closedBall (cayleyBallHomeomorph (geodesicLine 1 s)).2⟩ :
+        Metric.ball_subset_closedBall (cayleyBallHomeomorph (geodesicLine 1 s)).property⟩ :
         Metric.closedBall (0 : ℂ) 1))
       atTop (𝓝 ⟨(onePointCayleyEquiv (∞ : OnePoint ℝ) : ℂ),
-        Metric.sphere_subset_closedBall (onePointCayleyEquiv ∞).2⟩) := by
+        Metric.sphere_subset_closedBall (onePointCayleyEquiv ∞).property⟩) := by
     refine Topology.IsInducing.subtypeVal.tendsto_nhds_iff.mpr ?_
     have heq : (fun s : ℝ ↦ (cayleyBallHomeomorph (geodesicLine 1 s) : ℂ)) =
         fun s : ℝ ↦ ((Real.tanh (s / 2) : ℝ) : ℂ) := by
@@ -338,10 +348,10 @@ private lemma tendsto_cayleyEmbed_geodesicLine_atTop (g₀ : PSL(2, ℝ)) :
     simp only [heq, coe_onePointCayleyEquiv_infty]
     exact Complex.continuous_ofReal.continuousAt.tendsto.comp
       (Real.tendsto_tanh_atTop.comp (tendsto_id.atTop_div_const zero_lt_two))
-  have h2 := ((continuous_subtype_val.comp (cayleyClosedBallHomeo g₀).continuous).tendsto _).comp h1
+  have h2 := ((continuous_subtypeVal.comp (cayleyClosedBallHomeo g₀).continuous).tendsto _).comp h1
   have htarg : ((Subtype.val ∘ cayleyClosedBallHomeo g₀)
       ⟨(onePointCayleyEquiv (∞ : OnePoint ℝ) : ℂ),
-        Metric.sphere_subset_closedBall (onePointCayleyEquiv ∞).2⟩) =
+        Metric.sphere_subset_closedBall (onePointCayleyEquiv ∞).property⟩) =
       (onePointCayleyEquiv (g₀ • (∞ : OnePoint ℝ)) : ℂ) :=
     coe_cayleyClosedBallHomeo_sphere g₀ ∞
   rw [htarg] at h2
@@ -548,7 +558,7 @@ theorem mem_limitSet_regionStabilizer_or_exists_isBoundaryEdge {g : ℕ} {hg : 2
       have hpos : 0 < t₁ / ((n : ℝ) + 2) := by positivity
       exact ⟨by linarith, by linarith⟩
     obtain ⟨_, c, hc_mem⟩ := mem_liftAxesSet_iff.mp ht₁_mem.2
-    let h₀ := r.1 c * hyperbolicAxis (r.2.isHyperbolic_of_ne_one ha.ne_one)
+    let h₀ := r.val c * hyperbolicAxis (r.property.isHyperbolic_of_ne_one ha.ne_one)
     have hP_sub : P ⊆ leftHalfPlane h₀ ∪ rightHalfPlane h₀ := by
       intro z hzP
       have hneL : z ∉ Set.range (geodesicLine h₀) := fun hzL ↦
@@ -622,7 +632,7 @@ theorem mem_limitSet_regionStabilizer_or_exists_isBoundaryEdge {g : ℕ} {hg : 2
     have hF_fin := finite_complementaryRegions_on_compact r ha hK_comp
     choose δ hδ_mem hδ_K using fun n : ℕ ↦ hK_cov (geodesicLine g₀ n)
     choose b hb_eq using hδ_mem
-    let k : ℕ → ℍ := fun n ↦ (r.1 (b n))⁻¹ • geodesicLine g₀ n
+    let k : ℕ → ℍ := fun n ↦ (r.val (b n))⁻¹ • geodesicLine g₀ n
     have hk_mem : ∀ n : ℕ, k n ∈ K \ liftAxesSet r a := fun n ↦ by
       refine ⟨?_, fun hm ↦ hhit n (Nat.cast_nonneg n) ?_⟩
       · obtain ⟨y, hyK, hy_eq⟩ := hδ_K n
@@ -631,7 +641,7 @@ theorem mem_limitSet_regionStabilizer_or_exists_isBoundaryEdge {g : ℕ} {hg : 2
         rwa [this]
       · rw [← smul_liftAxesSet_eq r a (b n)]
         exact ⟨k n, hm, by dsimp [k]; rw [smul_inv_smul]⟩
-    have hreg_mem : ∀ n : ℕ, (r.1 (b n))⁻¹ • P ∈
+    have hreg_mem : ∀ n : ℕ, (r.val (b n))⁻¹ • P ∈
         {Q : Set ℍ | ∃ z ∈ K \ liftAxesSet r a, Q = complementaryRegion r a z} := fun n ↦ by
       refine ⟨k n, hk_mem n, ?_⟩
       rw [← map_inv, smul_complementaryRegion]
@@ -639,17 +649,17 @@ theorem mem_limitSet_regionStabilizer_or_exists_isBoundaryEdge {g : ℕ} {hg : 2
         rw [← smul_complementaryRegion, map_inv]
         exact Set.smul_mem_smul_set (hray_P n (Nat.cast_nonneg n)))).symm
     have huniv : (⋃ Q ∈ {Q : Set ℍ | ∃ z ∈ K \ liftAxesSet r a, Q = complementaryRegion r a z},
-        {n : ℕ | (r.1 (b n))⁻¹ • P = Q}) = Set.univ := by
+        {n : ℕ | (r.val (b n))⁻¹ • P = Q}) = Set.univ := by
       ext n; simp only [Set.mem_iUnion, Set.mem_ofPred_eq, Set.mem_univ, iff_true]
       exact ⟨_, hreg_mem n, rfl⟩
     have hex_inf : ∃ Q₀ ∈ {Q : Set ℍ | ∃ z ∈ K \ liftAxesSet r a, Q = complementaryRegion r a z},
-        ({n : ℕ | (r.1 (b n))⁻¹ • P = Q₀}).Infinite := by
+        ({n : ℕ | (r.val (b n))⁻¹ • P = Q₀}).Infinite := by
       by_contra hall
       push Not at hall
       exact Set.infinite_univ (huniv ▸ hF_fin.biUnion fun Q hQ ↦ hall Q hQ)
     obtain ⟨Q₀, _, hinf_fiber⟩ := hex_inf
     obtain ⟨n₀, hn₀⟩ := hinf_fiber.nonempty
-    let base : ℍ := r.1 (b n₀) • k n₀
+    let base : ℍ := r.val (b n₀) • k n₀
     rw [mem_limitSet_iff_mem_closure_orbit _ base, Metric.mem_closure_iff]
     intro ε hε
     obtain ⟨C, hC⟩ := Metric.isBounded_iff.mp hK_comp.isBounded
@@ -671,23 +681,23 @@ theorem mem_limitSet_regionStabilizer_or_exists_isBoundaryEdge {g : ℕ} {hg : 2
     obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp hray_lim η_rad hη_pos
     obtain ⟨n, hn_mem, hn_gt⟩ := hinf_fiber.exists_gt N
     have h_close_ray := hN n hn_gt.le
-    let γ_n : PSL(2, ℝ) := r.1 (b n * (b n₀)⁻¹)
+    let γ_n : PSL(2, ℝ) := r.val (b n * (b n₀)⁻¹)
     have hγ_stab : γ_n ∈ regionStabilizer r P := by
       rw [mem_regionStabilizer_iff]
       refine ⟨⟨_, rfl⟩, ?_⟩
-      have h1 : (r.1 (b n))⁻¹ • P = (r.1 (b n₀))⁻¹ • P := hn_mem.trans hn₀.symm
-      have h2 := congrArg (r.1 (b n) • ·) h1
+      have h1 : (r.val (b n))⁻¹ • P = (r.val (b n₀))⁻¹ • P := hn_mem.trans hn₀.symm
+      have h2 := congrArg (r.val (b n) • ·) h1
       simpa [γ_n, map_mul, map_inv, mul_smul, smul_inv_smul] using h2.symm
-    have hγ_pt : γ_n • base = r.1 (b n) • k n₀ := by
+    have hγ_pt : γ_n • base = r.val (b n) • k n₀ := by
       dsimp [γ_n, base]; rw [map_mul, map_inv, mul_smul, inv_smul_smul]
     have hdist_le : dist (geodesicLine g₀ n) (γ_n • base) ≤ C := by
-      have hg_eq : geodesicLine g₀ n = r.1 (b n) • k n := by
+      have hg_eq : geodesicLine g₀ n = r.val (b n) • k n := by
         dsimp [k]; rw [smul_inv_smul]
-      rw [hg_eq, hγ_pt, (isometry_smul ℍ (r.1 (b n))).dist_eq]
+      rw [hg_eq, hγ_pt, (isometry_smul ℍ (r.val (b n))).dist_eq]
       exact hC (hk_mem n).1 (hk_mem n₀).1
     have hnorm_ge : Real.tanh (R / 2) < ‖cayleyEmbed (geodesicLine g₀ n)‖ := by
       have h1 : 1 = ‖(onePointCayleyEquiv ξ : ℂ)‖ :=
-        (mem_sphere_zero_iff_norm.mp (onePointCayleyEquiv ξ).2).symm
+        (mem_sphere_zero_iff_norm.mp (onePointCayleyEquiv ξ).property).symm
       have htri := norm_le_norm_sub_add (onePointCayleyEquiv ξ : ℂ)
         (cayleyEmbed (geodesicLine g₀ n))
       have hcl_norm : ‖(onePointCayleyEquiv ξ : ℂ) - cayleyEmbed (geodesicLine g₀ n)‖ < η_rad := by
@@ -822,21 +832,21 @@ theorem isNonElementary_regionStabilizer {g : ℕ} {hg : 2 ≤ g}
       ha.ne_one (by simpa [mul_assoc] using congrArg (fun x ↦ c₂⁻¹ * x * c₂) h)
     have hmem₁ := (hh₁.edgeStabilizer_mem_regionStabilizer ha hc₁).1
     have hmem₂ := (hh₂.edgeStabilizer_mem_regionStabilizer ha hc₂).1
-    have hhyp₁ := r.2.isHyperbolic_of_ne_one hcac₁
-    have hhyp₂ := r.2.isHyperbolic_of_ne_one hcac₂
+    have hhyp₁ := r.property.isHyperbolic_of_ne_one hcac₁
+    have hhyp₂ := r.property.isHyperbolic_of_ne_one hcac₂
     have hdisj_cl := (hh₁.disjoint_closure_boundaryRightHalfPlane_of_ne ha hh₂ hne).2.symm
     have h_end_sub : ∀ (h_e : PSL(2, ℝ)) (c : Orientable g 0) (hcac : c * a * c⁻¹ ≠ 1),
         Set.range (geodesicLine h_e) =
-          (r.1 c) • Set.range (geodesicLine (hyperbolicAxis
-            (r.2.isHyperbolic_of_ne_one ha.ne_one))) →
-        fixedBy (OnePoint ℝ) (r.1 (c * a * c⁻¹)) ⊆ closure (boundaryRightHalfPlane h_e) := by
+          (r.val c) • Set.range (geodesicLine (hyperbolicAxis
+            (r.property.isHyperbolic_of_ne_one ha.ne_one))) →
+        fixedBy (OnePoint ℝ) (r.val (c * a * c⁻¹)) ⊆ closure (boundaryRightHalfPlane h_e) := by
       intro h_e c hcac hc ζ hζ
-      have hhyp := r.2.isHyperbolic_of_ne_one hcac
+      have hhyp := r.property.isHyperbolic_of_ne_one hcac
       have hL : Set.range (geodesicLine (hyperbolicAxis hhyp)) = Set.range (geodesicLine h_e) := by
-        rw [hc, ← range_geodesicLine_hyperbolicAxis_conj (r.1 c)
-          (r.2.isHyperbolic_of_ne_one ha.ne_one)]
+        rw [hc, ← range_geodesicLine_hyperbolicAxis_conj (r.val c)
+          (r.property.isHyperbolic_of_ne_one ha.ne_one)]
         congr 3; simp [map_mul, map_inv]
-      change r.1 (c * a * c⁻¹) • ζ = ζ at hζ
+      change r.val (c * a * c⁻¹) • ζ = ζ at hζ
       rw [smul_eq_self_iff_of_isHyperbolic hhyp] at hζ
       have h0_cl : h_e • ((0 : ℝ) : OnePoint ℝ) ∈ closure (boundaryRightHalfPlane h_e) := by
         rw [closure_boundaryRightHalfPlane_eq_union]
@@ -861,7 +871,7 @@ theorem isNonElementary_regionStabilizer {g : ℕ} {hg : 2 ≤ g}
         · rw [← hyperbolicAxis_smul_zero, ← he0]; exact hi_cl
         · rw [← hyperbolicAxis_smul_infty, ← hei]; exact h0_cl
     rw [isNonElementary_iff_exists_areIndependentHyperbolic]
-    refine ⟨r.1 (c₁ * a * c₁⁻¹), hmem₁, r.1 (c₂ * a * c₂⁻¹), hmem₂, ?_⟩
+    refine ⟨r.val (c₁ * a * c₁⁻¹), hmem₁, r.val (c₂ * a * c₂⁻¹), hmem₂, ?_⟩
     rw [Matrix.ProjectiveSpecialLinearGroup.areIndependentHyperbolic_def]
     exact ⟨isHyperbolic_iff_exists_conj_dilation.mpr
         ((TauCeti.UpperHalfPlane.isHyperbolic_def _).mp hhyp₁),
@@ -879,7 +889,7 @@ theorem isNonElementary_regionStabilizer {g : ℕ} {hg : 2 ≤ g}
           ⟨x₀, mem_complementaryRegion_self hx₀⟩ hh₁ he hsame] at hR
         exact absurd hR (Set.disjoint_left.mp
           (disjoint_boundaryLeftHalfPlane_boundaryRightHalfPlane h₁) hξ)
-    have : DiscreteTopology r.1.range := ((isFuchsianSurfaceRep_def hg r.1).mp r.2).1
+    have : DiscreteTopology r.val.range := ((isFuchsianSurfaceRep_def hg r.val).mp r.property).1
     have : DiscreteTopology H := DiscreteTopology.of_subset inferInstance (regionStabilizer_le r P)
     have : IsMulTorsionFree H := by
       refine IsMulTorsionFree.of_not_isOfFinOrder fun ⟨u, hu⟩ hu_ne hfin ↦ hu_ne ?_
@@ -907,9 +917,9 @@ theorem isNonElementary_regionStabilizer {g : ℕ} {hg : 2 ≤ g}
         rw [← limitSet_bot, ← hH_bot]
         exact hpt_mem (-1) (by norm_num)
       exact hempty
-    · obtain ⟨b_u, hb_u⟩ := regionStabilizer_le r P u.2
+    · obtain ⟨b_u, hb_u⟩ := regionStabilizer_le r P u.property
       have hbu1 : b_u ≠ 1 := fun h ↦ hu1 (hb_u ▸ by simp [h])
-      have hhyp_u : IsHyperbolic (u : PSL(2, ℝ)) := hb_u ▸ r.2.isHyperbolic_of_ne_one hbu1
+      have hhyp_u : IsHyperbolic (u : PSL(2, ℝ)) := hb_u ▸ r.property.isHyperbolic_of_ne_one hbu1
       let h_u := hyperbolicAxis hhyp_u
       have horb_sub : MulAction.orbit H (h_u • UpperHalfPlane.I) ⊆
           Set.range (geodesicLine h_u) := by
@@ -950,7 +960,7 @@ theorem isNonElementary_regionStabilizer {g : ℕ} {hg : 2 ≤ g}
         rw [mem_limitSet_iff_mem_closure_orbit H (h_u • UpperHalfPlane.I)] at hξ
         have hmem_inter : (onePointCayleyEquiv ξ : ℂ) ∈
             closure (cayleyEmbed '' Set.range (geodesicLine h_u)) ∩ Metric.sphere (0 : ℂ) 1 :=
-          ⟨closure_mono (Set.image_mono horb_sub) hξ, (onePointCayleyEquiv ξ).2⟩
+          ⟨closure_mono (Set.image_mono horb_sub) hξ, (onePointCayleyEquiv ξ).property⟩
         rw [closure_cayleyEmbed_range_geodesicLine_inter_sphere] at hmem_inter
         rcases hmem_inter with h0 | hi
         · exact Or.inl (onePointCayleyEquiv.injective (Subtype.ext h0))
@@ -982,9 +992,9 @@ theorem boundaryMap_eq_self_on_limitSet_of_eq_on_regionStabilizer {g : ℕ} {hg 
     {r r' : { ρ : Orientable g 0 →* PSL(2, ℝ) // IsFuchsianSurfaceRep hg ρ }}
     {a : Orientable g 0} (ha : IsSimpleElt hg a) {x₀ : ℍ} (hx₀ : x₀ ∉ liftAxesSet r a)
     {F : OnePoint ℝ ≃ₜ OnePoint ℝ}
-    (hFeq : ∀ (b : Orientable g 0) (ξ : OnePoint ℝ), F (r.1 b • ξ) = r'.1 b • F ξ)
+    (hFeq : ∀ (b : Orientable g 0) (ξ : OnePoint ℝ), F (r.val b • ξ) = r'.val b • F ξ)
     (hstab : ∀ b : Orientable g 0,
-      r.1 b ∈ regionStabilizer r (complementaryRegion r a x₀) → r'.1 b = r.1 b) :
+      r.val b ∈ regionStabilizer r (complementaryRegion r a x₀) → r'.val b = r.val b) :
     ∀ ξ ∈ limitSet (regionStabilizer r (complementaryRegion r a x₀)), F ξ = ξ := by
   let P := complementaryRegion r a x₀
   let H := regionStabilizer r P
@@ -994,8 +1004,8 @@ theorem boundaryMap_eq_self_on_limitSet_of_eq_on_regionStabilizer {g : ℕ} {hg 
   refine Set.Subset.trans (hcl.closure_subset_iff.mpr ?_) fun _ h ↦ h
   rintro _ ⟨u, hu_mem, hu_hyp, rfl⟩
   obtain ⟨b, hb⟩ := regionStabilizer_le r P hu_mem
-  have hrb : r'.1 b = r.1 b := hstab b (hb ▸ hu_mem)
-  obtain ⟨F₀, _, hF₀eq⟩ := ((isFuchsianSurfaceRep_def hg r.1).mp r.2).2.2.2.2
+  have hrb : r'.val b = r.val b := hstab b (hb ▸ hu_mem)
+  obtain ⟨F₀, _, hF₀eq⟩ := ((isFuchsianSurfaceRep_def hg r.val).mp r.property).2.2.2.2
   have hb1 : b ≠ 1 := fun h ↦ by
     have hu1' : u = 1 := by rw [← hb, h, map_one]
     have h4 := (four_lt_pslTraceSq_iff_isHyperbolic (1 : PSL(2, ℝ))).mpr (hu1' ▸ hu_hyp)
@@ -1004,11 +1014,11 @@ theorem boundaryMap_eq_self_on_limitSet_of_eq_on_regionStabilizer {g : ℕ} {hg 
   have hγb : IsHyperbolic ((hyperbolicSurfaceGroupMulEquiv hg).symm b : PSL(2, ℝ)) :=
     isHyperbolic_hyperbolicSurfaceGroup hg
       ((map_ne_one_iff _ (hyperbolicSurfaceGroupMulEquiv hg).symm.injective).mpr hb1)
-  have hrb_hyp : IsHyperbolic (r.1 b) := hb ▸ hu_hyp
-  have hr'b_hyp : IsHyperbolic (r'.1 b) := hrb ▸ hrb_hyp
+  have hrb_hyp : IsHyperbolic (r.val b) := hb ▸ hu_hyp
+  have hr'b_hyp : IsHyperbolic (r'.val b) := hrb ▸ hrb_hyp
   have hFF₀eq : ∀ (c : Orientable g 0) (ξ : OnePoint ℝ),
       (F₀.trans F) (((hyperbolicSurfaceGroupMulEquiv hg).symm c : PSL(2, ℝ)) • ξ) =
-        r'.1 c • (F₀.trans F) ξ := fun c ξ ↦ by
+        r'.val c • (F₀.trans F) ξ := fun c ξ ↦ by
     simp only [Homeomorph.trans_apply, hF₀eq, hFeq]
   have h1 := IsFuchsianSurfaceRep.boundaryMap_attractingFixedPoint hF₀eq hγb hrb_hyp
   have h2 := IsFuchsianSurfaceRep.boundaryMap_attractingFixedPoint hFF₀eq hγb hr'b_hyp
@@ -1091,28 +1101,28 @@ theorem boundaryRightHalfPlane_tendsto_of_shear {h_e : PSL(2, ℝ)}
 theorem boundaryMap_fixedPoints_of_equivariant {g : ℕ} {hg : 2 ≤ g}
     {r r' : { ρ : Orientable g 0 →* PSL(2, ℝ) // IsFuchsianSurfaceRep hg ρ }}
     {F : OnePoint ℝ ≃ₜ OnePoint ℝ}
-    (hFeq : ∀ (b : Orientable g 0) (ξ : OnePoint ℝ), F (r.1 b • ξ) = r'.1 b • F ξ)
+    (hFeq : ∀ (b : Orientable g 0) (ξ : OnePoint ℝ), F (r.val b • ξ) = r'.val b • F ξ)
     {b : Orientable g 0} (hb : b ≠ 1) :
-    F (hyperbolicAxis (r.2.isHyperbolic_of_ne_one hb) • ((0 : ℝ) : OnePoint ℝ)) =
-      hyperbolicAxis (r'.2.isHyperbolic_of_ne_one hb) • ((0 : ℝ) : OnePoint ℝ) ∧
-    F (hyperbolicAxis (r.2.isHyperbolic_of_ne_one hb) • (∞ : OnePoint ℝ)) =
-      hyperbolicAxis (r'.2.isHyperbolic_of_ne_one hb) • (∞ : OnePoint ℝ) := by
-  obtain ⟨F₀, _, hF₀eq⟩ := ((isFuchsianSurfaceRep_def hg r.1).mp r.2).2.2.2.2
+    F (hyperbolicAxis (r.property.isHyperbolic_of_ne_one hb) • ((0 : ℝ) : OnePoint ℝ)) =
+      hyperbolicAxis (r'.property.isHyperbolic_of_ne_one hb) • ((0 : ℝ) : OnePoint ℝ) ∧
+    F (hyperbolicAxis (r.property.isHyperbolic_of_ne_one hb) • (∞ : OnePoint ℝ)) =
+      hyperbolicAxis (r'.property.isHyperbolic_of_ne_one hb) • (∞ : OnePoint ℝ) := by
+  obtain ⟨F₀, _, hF₀eq⟩ := ((isFuchsianSurfaceRep_def hg r.val).mp r.property).2.2.2.2
   have hγb : IsHyperbolic ((hyperbolicSurfaceGroupMulEquiv hg).symm b : PSL(2, ℝ)) :=
     isHyperbolic_hyperbolicSurfaceGroup hg
       ((map_ne_one_iff _ (hyperbolicSurfaceGroupMulEquiv hg).symm.injective).mpr hb)
   have hFF₀eq : ∀ (c : Orientable g 0) (ξ : OnePoint ℝ),
       (F₀.trans F) (((hyperbolicSurfaceGroupMulEquiv hg).symm c : PSL(2, ℝ)) • ξ) =
-        r'.1 c • (F₀.trans F) ξ := fun c ξ ↦ by
+        r'.val c • (F₀.trans F) ξ := fun c ξ ↦ by
     simp only [Homeomorph.trans_apply, hF₀eq, hFeq]
   have hr0 := IsFuchsianSurfaceRep.boundaryMap_repellingFixedPoint hF₀eq hγb
-    (r.2.isHyperbolic_of_ne_one hb)
+    (r.property.isHyperbolic_of_ne_one hb)
   have hr'0 := IsFuchsianSurfaceRep.boundaryMap_repellingFixedPoint hFF₀eq hγb
-    (r'.2.isHyperbolic_of_ne_one hb)
+    (r'.property.isHyperbolic_of_ne_one hb)
   have hri := IsFuchsianSurfaceRep.boundaryMap_attractingFixedPoint hF₀eq hγb
-    (r.2.isHyperbolic_of_ne_one hb)
+    (r.property.isHyperbolic_of_ne_one hb)
   have hr'i := IsFuchsianSurfaceRep.boundaryMap_attractingFixedPoint hFF₀eq hγb
-    (r'.2.isHyperbolic_of_ne_one hb)
+    (r'.property.isHyperbolic_of_ne_one hb)
   simp only [Homeomorph.trans_apply, hr0] at hr'0
   simp only [Homeomorph.trans_apply, hri] at hr'i
   rw [hyperbolicAxis_smul_zero, hyperbolicAxis_smul_zero,
@@ -1127,9 +1137,9 @@ theorem exists_pos_cayley_sep_of_disjoint_closed {K₁ K₂ : Set (OnePoint ℝ)
   let C₁ : Set ℂ := Subtype.val '' (onePointCayleyEquiv '' K₁)
   let C₂ : Set ℂ := Subtype.val '' (onePointCayleyEquiv '' K₂)
   have hC₁_comp : IsCompact C₁ :=
-    (hK₁.isCompact.image onePointCayleyEquiv.continuous).image continuous_subtype_val
+    (hK₁.isCompact.image onePointCayleyEquiv.continuous).image continuous_subtypeVal
   have hC₂_comp : IsCompact C₂ :=
-    (hK₂.isCompact.image onePointCayleyEquiv.continuous).image continuous_subtype_val
+    (hK₂.isCompact.image onePointCayleyEquiv.continuous).image continuous_subtypeVal
   have hC_disj : Disjoint C₁ C₂ := by
     rw [Set.disjoint_left]
     rintro _ ⟨_, ⟨ξ, hξ, rfl⟩, rfl⟩ ⟨_, ⟨η, hη, rfl⟩, heq⟩
@@ -1211,35 +1221,35 @@ theorem endpoint_ne_boundaryEdge_endpoints_of_not_commute {g : ℕ} {hg : 2 ≤ 
     (hnc : ∀ c : Orientable g 0, ¬ Commute (c * a * c⁻¹) b)
     {P : Set ℍ} {h_e : PSL(2, ℝ)} (he : IsBoundaryEdge r a P h_e)
     {ξ : OnePoint ℝ}
-    (hξ : ξ = hyperbolicAxis (r.2.isHyperbolic_of_ne_one hb) • ((0 : ℝ) : OnePoint ℝ) ∨
-      ξ = hyperbolicAxis (r.2.isHyperbolic_of_ne_one hb) • (∞ : OnePoint ℝ)) :
+    (hξ : ξ = hyperbolicAxis (r.property.isHyperbolic_of_ne_one hb) • ((0 : ℝ) : OnePoint ℝ) ∨
+      ξ = hyperbolicAxis (r.property.isHyperbolic_of_ne_one hb) • (∞ : OnePoint ℝ)) :
     ξ ≠ h_e • ((0 : ℝ) : OnePoint ℝ) ∧ ξ ≠ h_e • (∞ : OnePoint ℝ) := by
   obtain ⟨c, hc⟩ := ((isBoundaryEdge_def r a _ _).mp he).2.1
   have hcac : c * a * c⁻¹ ≠ 1 := fun h ↦
     ha (by simpa [mul_assoc] using congrArg (fun x ↦ c⁻¹ * x * c) h)
   obtain ⟨s, _, htw⟩ := IsBoundaryEdge.edgeStabilizer_eq_twistShear ha hc
-  have hfix_b : r.1 b • ξ = ξ := by
-    rw [smul_eq_self_iff_of_isHyperbolic (r.2.isHyperbolic_of_ne_one hb)]
+  have hfix_b : r.val b • ξ = ξ := by
+    rw [smul_eq_self_iff_of_isHyperbolic (r.property.isHyperbolic_of_ne_one hb)]
     rcases hξ with rfl | rfl
     · exact Or.inl (hyperbolicAxis_smul_zero _)
     · exact Or.inr (hyperbolicAxis_smul_infty _)
-  have : DiscreteTopology r.1.range := ((isFuchsianSurfaceRep_def hg r.1).mp r.2).1
-  have : IsCancelSMul r.1.range ℍ := r.2.isCancelSMul
-  have : CompactSpace (MulAction.orbitRel.Quotient r.1.range ℍ) :=
-    ((isFuchsianSurfaceRep_def hg r.1).mp r.2).2.2.1
-  have hinj : Function.Injective r.1 := ((isFuchsianSurfaceRep_def hg r.1).mp r.2).2.1
-  let γ₁ : r.1.range := ⟨r.1 (c * a * c⁻¹), ⟨_, rfl⟩⟩
-  let γ₂ : r.1.range := ⟨r.1 b, ⟨_, rfl⟩⟩
+  have : DiscreteTopology r.val.range := ((isFuchsianSurfaceRep_def hg r.val).mp r.property).1
+  have : IsCancelSMul r.val.range ℍ := r.property.isCancelSMul
+  have : CompactSpace (MulAction.orbitRel.Quotient r.val.range ℍ) :=
+    ((isFuchsianSurfaceRep_def hg r.val).mp r.property).2.2.1
+  have hinj : Function.Injective r.val := ((isFuchsianSurfaceRep_def hg r.val).mp r.property).2.1
+  let γ₁ : r.val.range := ⟨r.val (c * a * c⁻¹), ⟨_, rfl⟩⟩
+  let γ₂ : r.val.range := ⟨r.val b, ⟨_, rfl⟩⟩
   have hγ₁1 : γ₁ ≠ 1 := fun h ↦ hcac (hinj (by simpa [γ₁] using congrArg Subtype.val h))
   have hγ₂1 : γ₂ ≠ 1 := fun h ↦ hb (hinj (by simpa [γ₂] using congrArg Subtype.val h))
   have h_not_fix : (γ₁ : PSL(2, ℝ)) • ξ ≠ ξ := fun hfix₁ ↦ by
-    have hcomm := (commute_and_eq_fixedPoints_of_shared_fixedPoint r.1.range hγ₁1 hγ₂1
+    have hcomm := (commute_and_eq_fixedPoints_of_shared_fixedPoint r.val.range hγ₁1 hγ₂1
       hfix₁ hfix_b).1
     apply hnc c
     exact hinj (by simpa [γ₁, γ₂, map_mul] using congrArg Subtype.val hcomm)
   refine ⟨fun h0 ↦ h_not_fix ?_, fun hi ↦ h_not_fix ?_⟩
-  · change r.1 (c * a * c⁻¹) • ξ = ξ; rw [htw, h0, twistShear_smul_zero]
-  · change r.1 (c * a * c⁻¹) • ξ = ξ; rw [htw, hi, twistShear_smul_infty]
+  · change r.val (c * a * c⁻¹) • ξ = ξ; rw [htw, h0, twistShear_smul_zero]
+  · change r.val (c * a * c⁻¹) • ξ = ξ; rw [htw, hi, twistShear_smul_infty]
 
 /-- Two distinct ideal points avoiding boundary-edge endpoints have overlapping `endpointEnvelope`s
 only when both lie in `boundaryRightHalfPlane h_e` for a common boundary edge `h_e` of `P`. -/

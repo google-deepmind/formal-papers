@@ -27,6 +27,12 @@ by a ternary coordinate assignment `ι → Option Bool`, where `none` marks a fr
 - `Subcube.Compatible`, `Subcube.inter`, `Subcube.instLatticeWithBot`: coordinate compatibility,
   nonempty subcube intersection, and the Metropolis–Rota bounded face lattice on
   `WithBot (Subcube ι)`.
+
+## References
+
+* Yonatan Carlos Carranza Alarcón, Sébastien Destercke, *Skeptical binary inferences in
+  multi-label problems with sets of probabilities*, arXiv:2205.00662 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

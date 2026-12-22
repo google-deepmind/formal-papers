@@ -5,44 +5,54 @@ Authors: The PaperLib contributors
 -/
 module
 
+public import PaperLib.Analysis.LatticeSobolev.Green
+public import PaperLib.Analysis.Sobolev.BoxBoundaryPoincare.Defs
+public import PaperLib.Combinatorics.Grid.IntLattice
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+
+import TauCeti.Analysis.Normed.Lp.Basic
 
 /-!
 # Integer Lattice Graphs, Sequence Embeddings, and Discrete $H^1$ Spaces
 
 This module develops the foundational sequence-space and graph-analytic calculus on the
-$N$-dimensional integer lattice $\mathbb{Z}^N$ (`Fin N → ℤ`):
+$N$-dimensional integer lattice $\mathbb{Z}^N$ (`Fin N → ℤ`), building on the canonical lattice
+graph `SimpleGraph.intLatticeGraph` (`PaperLib.Combinatorics.Grid.IntLattice`), the discrete
+Laplacian `PaperLib.DiscreteBox.discreteLaplacian`
+(`PaperLib.Analysis.Sobolev.BoxBoundaryPoincare.Defs`), and the finite-domain Green calculus
+(`PaperLib.Analysis.LatticeSobolev.Green`):
 
-1. **Contractive $\ell^p \hookrightarrow \ell^q$ inclusions** (`lp.norm_linearMapOfLE_le`,
-   `lp.norm_linearMapOfLE_real_le`, `lp.continuousLinearMapOfLE`) on arbitrary index types and
-   normed abelian group families for $0 < p \le q \le \infty$.
-2. **Nearest-neighbor integer lattice graph** (`SimpleGraph.integerLatticeGraph N`), signed
-   coordinate-unit characterization of adjacency, explicit finite neighbor sets
-   `LatticeSobolev.latticeNeighbors N x` of cardinality $2N$, and graph connectedness
+1. **Contractive $\ell^p \hookrightarrow \ell^q$ continuous linear inclusions**
+   (`lp.continuousLinearMapOfLE`, `lp.norm_continuousLinearMapOfLE_le`) on arbitrary index types
+   and real normed space families for $1 \le p \le q \le \infty$, built on Mathlib's
+   `lp.inclusionLinearMap` and TauCeti's `lp.norm_le_norm_of_exponent_le`.
+2. **Nearest-neighbor integer lattice graph** (`SimpleGraph.integerLatticeGraph N`, factored onto
+   `SimpleGraph.intLatticeGraph N`), signed coordinate-unit characterization of adjacency, explicit
+   finite neighbor sets `LatticeSobolev.latticeNeighbors N x` (factored onto
+   `SimpleGraph.intLatticeNeighbors x`) of cardinality $2N$, and graph connectedness
    `SimpleGraph.connected_integerLatticeGraph N`.
 3. **Discrete gradient, Dirichlet energy, and discrete Laplacian** (`LatticeSobolev.gradForm`,
    `LatticeSobolev.gradNormSq`, `LatticeSobolev.gradNorm`, `LatticeSobolev.dirichletEnergy`,
-   `LatticeSobolev.gridLaplacian`,
-   `LatticeSobolev.negGridLaplacian`), including $\ell^2$ summability, the coordinate-difference
-   identity
+   `LatticeSobolev.gridLaplacian`, `LatticeSobolev.negGridLaplacian`), including $\ell^2$
+   summability, the coordinate-difference identity
    `LatticeSobolev.dirichletEnergy_eq_sum_coord_diff`, modulus contraction, translation invariance,
    Dirac single-site energy, disjoint-$2$-neighborhood additivity, discrete integration by parts
-   `LatticeSobolev.tsum_gradForm_eq_tsum_negGridLaplacian_mul`, and the discrete strong maximum
-   principle
-   `LatticeSobolev.pos_of_nonneg_of_negGridLaplacian_nonneg`.
+   `LatticeSobolev.tsum_gradForm_eq_tsum_negGridLaplacian_mul`, bridges to
+   `DiscreteBox.latticeDirichletForm` / `DiscreteBox.latticeDirichletEnergy`, and the discrete
+   strong maximum principle `LatticeSobolev.pos_of_nonneg_of_negGridLaplacian_nonneg`.
 4. **Discrete Sobolev Hilbert space** `LatticeSobolev.LatticeH1 N` equipped with its genuine $H^1$
-inner
-   product $\langle u, v\rangle_{H^1} = \sum_x \Gamma(u, v)(x) + \sum_x u(x)v(x)$ and norm
+   inner product $\langle u, v\rangle_{H^1} = \sum_x \Gamma(u, v)(x) + \sum_x u(x)v(x)$ and norm
    $\|u\|_{H^1} = (\mathcal{E}(u) + \|u\|_{\ell^2}^2)^{1/2}$, its continuous linear equivalence
    `LatticeSobolev.latticeH1EquivLp2 N : LatticeH1 N ≃L[ℝ] lp (fun _ : Fin N → ℤ ↦ ℝ) 2`,
-   completeness,
-   and density of finitely supported functions `LatticeSobolev.denseRange_finsuppToLatticeH1 N`.
+   completeness, and density of finitely supported functions
+   `LatticeSobolev.denseRange_finsuppToLatticeH1 N`.
 
 ## Main declarations
 
-* `lp.norm_linearMapOfLE_le`, `lp.norm_linearMapOfLE_real_le`, `lp.continuousLinearMapOfLE`:
-  norm monotonicity $\|u\|_{\ell^q} \le \|u\|_{\ell^p}$ for $0 < p \le q \le \infty$.
+* `lp.continuousLinearMapOfLE`, `lp.norm_continuousLinearMapOfLE_le`:
+  contractive continuous $\mathbb{R}$-linear inclusion `lp E p →L[ℝ] lp E q` for
+  $1 \le p \le q \le \infty$.
 * `SimpleGraph.integerLatticeGraph`, `SimpleGraph.integerLatticeGraph_adj_iff_exists_single`,
   `SimpleGraph.connected_integerLatticeGraph`: nearest-neighbor graph structure and connectedness
   of $\mathbb{Z}^N$.
@@ -55,9 +65,10 @@ inner
 * `LatticeSobolev.dirichletEnergy_eq_sum_coord_diff`,
   `LatticeSobolev.dirichletEnergy_le_four_mul_tsum_sq`,
   `LatticeSobolev.dirichletEnergy_abs_le`, `LatticeSobolev.dirichletEnergy_translate`,
-  `LatticeSobolev.dirichletEnergy_single`, `LatticeSobolev.dirichletEnergy_add_of_disjoint_adj`:
-  calculus of the
-  discrete Dirichlet energy.
+  `LatticeSobolev.dirichletEnergy_single`, `LatticeSobolev.dirichletEnergy_add_of_disjoint_adj`,
+  `LatticeSobolev.tsum_gradForm_latticeNullExt_eq_latticeDirichletForm`,
+  `LatticeSobolev.dirichletEnergy_latticeNullExt_eq_latticeDirichletEnergy`:
+  calculus of the discrete Dirichlet energy and bridges to `DiscreteBox`.
 * `LatticeSobolev.gridLaplacian`, `LatticeSobolev.negGridLaplacian`,
   `LatticeSobolev.tsum_gradForm_eq_tsum_negGridLaplacian_mul`,
   `LatticeSobolev.pos_of_nonneg_of_negGridLaplacian_nonneg`,
@@ -68,22 +79,21 @@ inner
   `LatticeSobolev.denseRange_finsuppToLatticeH1`: the real Hilbert space $H^1(\mathbb{Z}^N)$, its
   continuous linear equivalence with $\ell^2(\mathbb{Z}^N)$, and density of finitely supported
   functions.
+
+## References
+
+* Zhentao He, Chao Ji, Yifan Tao, *Existence of normalized solutions to nonlinear Schrödinger
+  equations on lattice graphs*, arXiv:2507.01591 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
 open Filter Topology
 open scoped ENNReal NNReal InnerProductSpace lp
 
-/-! ### 1. Monotonicity and Contractive Inclusion of `lp` Sequence Spaces -/
-
-/-- Every seminormed abelian group has bounded $\mathbb{Z}$-scalar multiplication
-$\|n \cdot x\| \le \|n\|\,\|x\|$. -/
-local instance instLatticeSobolevBasicBoundedSMulInt {G : Type*} [SeminormedAddCommGroup G] :
-    IsBoundedSMul ℤ G :=
-  IsBoundedSMul.of_norm_smul_le norm_zsmul_le
+/-! ### 1. Contractive Continuous Linear Inclusion of `lp` Sequence Spaces -/
 
 namespace lp
 
@@ -91,87 +101,36 @@ section NormOfLE
 
 variable {α : Type*} {E : α → Type*} [∀ i, NormedAddCommGroup (E i)]
 
-/-- For $0 < p \le q \le \infty$, the canonical $\mathbb{Z}$-linear inclusion
-`lp.linearMapOfLE ℤ E hpq : lp E p →ₗ[ℤ] lp E q` is norm-nonincreasing:
-$\|u\|_{\ell^q} \le \|u\|_{\ell^p}$. -/
-theorem norm_linearMapOfLE_le {p q : ℝ≥0∞} (hp : 0 < p) (hpq : p ≤ q) (u : lp E p) :
-    ‖lp.linearMapOfLE ℤ E hpq u‖ ≤ ‖u‖ := by
-  let v : lp E q := lp.linearMapOfLE ℤ E hpq u
-  have hv_coe : ⇑v = ⇑u := lp.coe_linearMapOfLE_apply (𝕜 := ℤ) hpq u
-  rcases eq_or_ne q ⊤ with rfl | hq_top
-  · refine lp.norm_le_of_forall_le (lp.norm_nonneg' u) fun i ↦ ?_
-    simpa [v] using lp.norm_apply_le_norm hp.ne' u i
-  · rcases hpq.eq_or_lt with rfl | hpq_lt
-    · have hvu : v = u := lp.ext hv_coe
-      change ‖v‖ ≤ ‖u‖
-      rw [hvu]
-    · have hp_top : p ≠ ⊤ := (hpq_lt.trans_le le_top).ne
-      have hq_pos : 0 < q := hp.trans hpq_lt
-      have hp_real : 0 < p.toReal := ENNReal.toReal_pos hp.ne' hp_top
-      have hq_real : 0 < q.toReal := ENNReal.toReal_pos hq_pos.ne' hq_top
-      have hpq_real : p.toReal < q.toReal :=
-        (ENNReal.toReal_lt_toReal hp_top hq_top).mpr hpq_lt
-      have hsub_pos : 0 < q.toReal - p.toReal := sub_pos.mpr hpq_real
-      refine lp.norm_le_of_forall_sum_le hq_real (lp.norm_nonneg' u) fun s ↦ ?_
-      have hterm : ∀ i ∈ s, ‖v i‖ ^ q.toReal ≤
-          ‖u‖ ^ (q.toReal - p.toReal) * ‖u i‖ ^ p.toReal := by
-        intro i _
-        have hvi : ‖v i‖ = ‖u i‖ := rfl
-        rw [hvi]
-        rcases eq_or_lt_of_le (norm_nonneg (u i)) with hui | hui
-        · simp [← hui, Real.zero_rpow hq_real.ne', Real.zero_rpow hp_real.ne']
-        · rw [show ‖u i‖ ^ q.toReal = ‖u i‖ ^ (q.toReal - p.toReal) * ‖u i‖ ^ p.toReal by
-            rw [← Real.rpow_add hui, sub_add_cancel]]
-          gcongr
-          exact lp.norm_apply_le_norm hp.ne' u i
-      calc
-        ∑ i ∈ s, ‖v i‖ ^ q.toReal
-            ≤ ∑ i ∈ s, ‖u‖ ^ (q.toReal - p.toReal) * ‖u i‖ ^ p.toReal :=
-          Finset.sum_le_sum hterm
-        _ = ‖u‖ ^ (q.toReal - p.toReal) * ∑ i ∈ s, ‖u i‖ ^ p.toReal :=
-          (Finset.mul_sum ..).symm
-        _ ≤ ‖u‖ ^ (q.toReal - p.toReal) * ‖u‖ ^ p.toReal := by
-          gcongr
-          · exact Real.rpow_nonneg (lp.norm_nonneg' u) _
-          · exact lp.sum_rpow_le_norm_rpow hp_real u s
-        _ = ‖u‖ ^ q.toReal := by
-          rcases eq_or_lt_of_le (lp.norm_nonneg' u) with hu0 | hu0
-          · simp [← hu0, Real.zero_rpow hsub_pos.ne', Real.zero_rpow hq_real.ne']
-          · rw [← Real.rpow_add hu0, sub_add_cancel]
-
-/-- For $0 < p \le q \le \infty$ and real normed spaces `E i`, the $\mathbb{R}$-linear inclusion
-`lp.linearMapOfLE ℝ E hpq : lp E p →ₗ[ℝ] lp E q` satisfies $\|u\|_{\ell^q} \le \|u\|_{\ell^p}$. -/
-theorem norm_linearMapOfLE_real_le [∀ i, NormedSpace ℝ (E i)]
-    {p q : ℝ≥0∞} (hp : 0 < p) (hpq : p ≤ q) (u : lp E p) :
-    ‖lp.linearMapOfLE ℝ E hpq u‖ ≤ ‖u‖ := by
-  have heq : lp.linearMapOfLE ℝ E hpq u = lp.linearMapOfLE ℤ E hpq u := lp.ext rfl
-  rw [heq]
-  exact norm_linearMapOfLE_le hp hpq u
-
 variable (E) in
 /-- For $1 \le p \le q \le \infty$, the canonical inclusion `lp E p →L[ℝ] lp E q` as a continuous
 $\mathbb{R}$-linear contraction. -/
+@[expose]
 def continuousLinearMapOfLE [∀ i, NormedSpace ℝ (E i)]
     {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (hpq : p ≤ q) :
     lp E p →L[ℝ] lp E q :=
-  (lp.linearMapOfLE ℝ E hpq).mkContinuous 1 fun u ↦ by
-    have hp : 0 < p := zero_lt_one.trans_le Fact.out
-    simpa only [one_mul] using norm_linearMapOfLE_real_le hp hpq u
+  (lp.inclusionLinearMap ℝ E hpq).mkContinuous 1 fun u ↦ by
+    have hp : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
+    simpa only [one_mul, lp.inclusionLinearMap_apply] using
+      lp.norm_le_norm_of_exponent_le hp hpq (f := u) (g := lp.inclusion hpq u)
+        fun i ↦ by rw [lp.inclusion_apply]
 
 variable (E) in
 theorem continuousLinearMapOfLE_def [∀ i, NormedSpace ℝ (E i)]
     {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (hpq : p ≤ q) :
     continuousLinearMapOfLE E hpq =
-      (lp.linearMapOfLE ℝ E hpq).mkContinuous 1 fun u ↦ by
-        have hp : 0 < p := zero_lt_one.trans_le Fact.out
-        simpa only [one_mul] using norm_linearMapOfLE_real_le hp hpq u :=
+      (lp.inclusionLinearMap ℝ E hpq).mkContinuous 1 fun u ↦ by
+        have hp : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
+        simpa only [one_mul, lp.inclusionLinearMap_apply] using
+          lp.norm_le_norm_of_exponent_le hp hpq (f := u) (g := lp.inclusion hpq u)
+            fun i ↦ by rw [lp.inclusion_apply] :=
   rfl
 
 @[simp, grind =]
 theorem coe_continuousLinearMapOfLE_apply [∀ i, NormedSpace ℝ (E i)]
     {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (hpq : p ≤ q) (u : lp E p) :
-    ⇑(continuousLinearMapOfLE E hpq u) = ⇑u :=
-  rfl
+    ⇑(continuousLinearMapOfLE E hpq u) = ⇑u := by
+  rw [continuousLinearMapOfLE, LinearMap.mkContinuous_apply, lp.inclusionLinearMap_apply,
+    lp.coe_inclusion]
 
 /-- The continuous linear inclusion `lp.continuousLinearMapOfLE E hpq` has operator norm at
 most $1$. -/
@@ -188,12 +147,18 @@ end lp
 
 namespace SimpleGraph
 
-/-- The $N$-dimensional nearest-neighbor integer lattice graph on `Fin N → ℤ`, where two vertices
-`x` and `y` are adjacent iff their $\ell^1$ distance $\sum_{i=1}^N |x_i - y_i|$ equals $1$. -/
-def integerLatticeGraph (N : ℕ) : SimpleGraph (Fin N → ℤ) where
-  Adj x y := ∑ i : Fin N, |x i - y i| = 1
-  symm := ⟨fun _ _ h ↦ by simpa only [abs_sub_comm] using h⟩
-  loopless := ⟨fun x ↦ by simp⟩
+/-- The $N$-dimensional nearest-neighbor integer lattice graph on `Fin N → ℤ`, factored onto
+`SimpleGraph.intLatticeGraph N` (where `x` and `y` are adjacent iff
+$\sum_{i=1}^N |x_i - y_i| = 1$). -/
+@[expose]
+def integerLatticeGraph (N : ℕ) : SimpleGraph (Fin N → ℤ) :=
+  intLatticeGraph N
+
+/-- Definitional identification of `SimpleGraph.integerLatticeGraph` with
+`SimpleGraph.intLatticeGraph`. -/
+theorem integerLatticeGraph_eq_intLatticeGraph (N : ℕ) :
+    integerLatticeGraph N = intLatticeGraph N :=
+  rfl
 
 theorem integerLatticeGraph_def (N : ℕ) :
     integerLatticeGraph N =
@@ -206,91 +171,38 @@ theorem integerLatticeGraph_def (N : ℕ) :
 $\sum_i |x_i - y_i| = 1$. -/
 theorem integerLatticeGraph_adj_iff {N : ℕ} {x y : Fin N → ℤ} :
     (integerLatticeGraph N).Adj x y ↔ ∑ i : Fin N, |x i - y i| = 1 :=
-  Iff.rfl
+  intLatticeGraph_adj
 
 @[simp, grind =]
 theorem integerLatticeGraph_adj_add_right {N : ℕ} (x y z : Fin N → ℤ) :
-    (integerLatticeGraph N).Adj (x + z) (y + z) ↔ (integerLatticeGraph N).Adj x y := by
-  simp only [integerLatticeGraph_adj_iff, Pi.add_apply, add_sub_add_right_eq_sub]
+    (integerLatticeGraph N).Adj (x + z) (y + z) ↔ (integerLatticeGraph N).Adj x y :=
+  (intLatticeTranslateIso z).map_adj_iff
 
 /-- Two vertices `x, y : Fin N → ℤ` are adjacent in `integerLatticeGraph N` if and only if
 `y = x + s • Pi.single i 1` for some coordinate `i : Fin N` and sign `s ∈ {1, -1}`. -/
 theorem integerLatticeGraph_adj_iff_exists_single {N : ℕ} {x y : Fin N → ℤ} :
     (integerLatticeGraph N).Adj x y ↔
       ∃ (i : Fin N) (s : ℤ), (s = 1 ∨ s = -1) ∧ y = x + s • Pi.single i 1 := by
-  rw [integerLatticeGraph_adj_iff]
+  rw [integerLatticeGraph_eq_intLatticeGraph, intLatticeGraph_adj_iff_exists_unique_coord]
   constructor
-  · intro hsum
-    obtain ⟨i, _, hi_ne⟩ := Finset.exists_ne_zero_of_sum_ne_zero (by omega :
-      ∑ i : Fin N, |x i - y i| ≠ 0)
-    have hi_pos : 1 ≤ |x i - y i| := by have := abs_nonneg (x i - y i); omega
-    have hj_zero : ∀ j : Fin N, j ≠ i → |x j - y j| = 0 := fun j hji ↦ by
-      have hpair := Finset.add_le_sum (fun k _ ↦ abs_nonneg (x k - y k))
-        (Finset.mem_univ i) (Finset.mem_univ j) hji.symm
-      have := abs_nonneg (x j - y j)
-      omega
-    have hi_one : |x i - y i| = 1 := by
-      rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i),
-        Finset.sum_eq_zero fun j hj ↦ hj_zero j (Finset.ne_of_mem_erase hj), add_zero] at hsum
-      exact hsum
+  · rintro ⟨i, heq, habs⟩
     refine ⟨i, y i - x i, ?_, ?_⟩
     · have h_abs : |y i - x i| = 1 := by rwa [abs_sub_comm]
       rcases abs_cases (y i - x i) with ⟨h1, _⟩ | ⟨h1, _⟩ <;> omega
     · ext j
       rcases eq_or_ne j i with rfl | hji
       · simp
-      · have hxj : x j - y j = 0 := abs_eq_zero.mp (hj_zero j hji)
-        have hsingle : (Pi.single i (1 : ℤ) : Fin N → ℤ) j = 0 := Pi.single_eq_of_ne hji 1
-        simp only [Pi.add_apply, Pi.smul_apply, hsingle, smul_zero, add_zero]
-        omega
+      · have hij := heq j hji
+        simp [hji, hij]
   · rintro ⟨i, s, hs, rfl⟩
+    refine ⟨i, fun j hji ↦ by simp [hji], ?_⟩
     have hs_abs : |s| = 1 := by rcases hs with rfl | rfl <;> norm_num
-    have hterm : ∀ j : Fin N,
-        |x j - (x + s • (Pi.single i (1 : ℤ) : Fin N → ℤ)) j| = if j = i then 1 else 0 := by
-      intro j
-      rcases eq_or_ne j i with rfl | hji
-      · simpa [sub_add_eq_sub_sub] using hs_abs
-      · simp [hji]
-    simp_rw [hterm]
-    simp
-
-private lemma reachable_of_sum_natAbs_eq {N : ℕ} :
-    ∀ (d : ℕ) (x y : Fin N → ℤ),
-      ∑ i : Fin N, (x i - y i).natAbs = d → (integerLatticeGraph N).Reachable x y
-  | 0, x, y, hd => by
-      have h0 := Finset.sum_eq_zero_iff.mp hd
-      have hxy : x = y := funext fun i ↦ by have := h0 i (Finset.mem_univ i); omega
-      exact hxy ▸ Reachable.rfl
-  | d + 1, x, y, hd => by
-      obtain ⟨i, _, hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero (by omega :
-        ∑ i : Fin N, (x i - y i).natAbs ≠ 0)
-      let s : ℤ := if x i < y i then 1 else -1
-      let x' : Fin N → ℤ := x + s • Pi.single i (1 : ℤ)
-      have hs : s = 1 ∨ s = -1 := by dsimp [s]; split_ifs <;> simp
-      have hadj : (integerLatticeGraph N).Adj x x' :=
-        integerLatticeGraph_adj_iff_exists_single.mpr ⟨i, s, hs, rfl⟩
-      have hstep : ∑ j : Fin N, (x' j - y j).natAbs = d := by
-        have hxi_ne : x i ≠ y i := by omega
-        have hxi_val : x' i = x i + s := by simp [x']
-        have hi_dec : (x' i - y i).natAbs + 1 = (x i - y i).natAbs := by
-          rw [hxi_val]
-          dsimp [s]
-          split_ifs <;> omega
-        have hj_eq : ∀ j ∈ (Finset.univ.erase i : Finset (Fin N)),
-            (x' j - y j).natAbs = (x j - y j).natAbs := fun j hj ↦ by
-          simp [x', Pi.single_eq_of_ne (Finset.ne_of_mem_erase hj)]
-        have hsum_x :=
-          Finset.add_sum_erase Finset.univ (fun j ↦ (x j - y j).natAbs) (Finset.mem_univ i)
-        have hsum_x' :=
-          Finset.add_sum_erase Finset.univ (fun j ↦ (x' j - y j).natAbs) (Finset.mem_univ i)
-        rw [Finset.sum_congr rfl hj_eq] at hsum_x'
-        omega
-      exact hadj.reachable.trans (reachable_of_sum_natAbs_eq d x' y hstep)
+    simpa [sub_add_eq_sub_sub] using hs_abs
 
 /-- For every dimension `N : ℕ`, the nearest-neighbor integer lattice graph on `Fin N → ℤ` is
 connected. -/
 theorem connected_integerLatticeGraph (N : ℕ) : (integerLatticeGraph N).Connected :=
-  ⟨fun x y ↦ reachable_of_sum_natAbs_eq _ x y rfl⟩
+  connected_intLatticeGraph N
 
 end SimpleGraph
 
@@ -300,48 +212,40 @@ namespace LatticeSobolev
 
 section Neighbors
 
-/-- Explicit finite set of the $2N$ nearest neighbors $x \pm e_i$ of $x \in \mathbb{Z}^N$. -/
+/-- Explicit finite set of the $2N$ nearest neighbors $x \pm e_i$ of $x \in \mathbb{Z}^N$,
+factored onto `SimpleGraph.intLatticeNeighbors`. -/
+@[expose]
 def latticeNeighbors (N : ℕ) (x : Fin N → ℤ) : Finset (Fin N → ℤ) :=
-  Finset.univ.image fun p : Fin N × Bool ↦
-    x + (if p.2 then (1 : ℤ) else -1) • Pi.single p.1 (1 : ℤ)
+  SimpleGraph.intLatticeNeighbors x
+
+/-- Definitional identification of `LatticeSobolev.latticeNeighbors` with
+`SimpleGraph.intLatticeNeighbors`. -/
+theorem latticeNeighbors_eq_intLatticeNeighbors (N : ℕ) (x : Fin N → ℤ) :
+    latticeNeighbors N x = SimpleGraph.intLatticeNeighbors x :=
+  rfl
 
 theorem latticeNeighbors_def (N : ℕ) (x : Fin N → ℤ) :
     latticeNeighbors N x =
       Finset.univ.image fun p : Fin N × Bool ↦
-        x + (if p.2 then (1 : ℤ) else -1) • Pi.single p.1 (1 : ℤ) :=
-  rfl
-
-private lemma signedStep_injective (N : ℕ) (x : Fin N → ℤ) :
-    Function.Injective fun p : Fin N × Bool ↦
-      x + (if p.2 then (1 : ℤ) else -1) • (Pi.single p.1 (1 : ℤ) : Fin N → ℤ) := by
-  rintro ⟨i, b₁⟩ ⟨j, b₂⟩ h
-  dsimp only at h
-  have hsub := add_left_cancel h
-  have hij : i = j := by
-    by_contra hij
-    have hi := congrFun hsub i
-    simp only [Pi.smul_apply, Pi.single_eq_same, Pi.single_eq_of_ne hij, smul_eq_mul,
-      mul_one, mul_zero] at hi
-    cases b₁ <;> simp at hi
-  subst hij
-  have hi := congrFun hsub i
-  simp only [Pi.smul_apply, Pi.single_eq_same, smul_eq_mul, mul_one] at hi
-  cases b₁ <;> cases b₂ <;> simp at hi ⊢
+        x + (if p.2 then (1 : ℤ) else -1) • Pi.single p.1 (1 : ℤ) := by
+  ext y
+  rw [latticeNeighbors_eq_intLatticeNeighbors, SimpleGraph.mem_intLatticeNeighbors,
+    ← SimpleGraph.integerLatticeGraph_eq_intLatticeGraph,
+    SimpleGraph.integerLatticeGraph_adj_iff_exists_single, Finset.mem_image]
+  constructor
+  · rintro ⟨i, s, rfl | rfl, rfl⟩
+    · exact ⟨(i, true), Finset.mem_univ _, by simp⟩
+    · exact ⟨(i, false), Finset.mem_univ _, by simp⟩
+  · rintro ⟨⟨i, b⟩, _, rfl⟩
+    refine ⟨i, if b then 1 else -1, ?_, rfl⟩
+    cases b <;> simp
 
 /-- A vertex `y` belongs to `latticeNeighbors N x` iff it is adjacent to `x` in
 `SimpleGraph.integerLatticeGraph N`. -/
 @[simp, grind =]
 theorem mem_latticeNeighbors_iff {N : ℕ} {x y : Fin N → ℤ} :
-    y ∈ latticeNeighbors N x ↔ (SimpleGraph.integerLatticeGraph N).Adj x y := by
-  rw [latticeNeighbors_def, Finset.mem_image, SimpleGraph.integerLatticeGraph_adj_iff_exists_single]
-  constructor
-  · rintro ⟨⟨i, b⟩, _, rfl⟩
-    refine ⟨i, if b then 1 else -1, ?_, rfl⟩
-    cases b <;> simp
-  · rintro ⟨i, s, hs, rfl⟩
-    rcases hs with rfl | rfl
-    · exact ⟨(i, true), Finset.mem_univ _, by simp⟩
-    · exact ⟨(i, false), Finset.mem_univ _, by simp⟩
+    y ∈ latticeNeighbors N x ↔ (SimpleGraph.integerLatticeGraph N).Adj x y :=
+  SimpleGraph.mem_intLatticeNeighbors
 
 /-- Symmetry of membership in `latticeNeighbors N`. -/
 theorem mem_latticeNeighbors_comm {N : ℕ} {x y : Fin N → ℤ} :
@@ -353,19 +257,14 @@ $x + e_i$ and $x - e_i$ over `i : Fin N`. -/
 theorem sum_latticeNeighbors {N : ℕ} {M : Type*} [AddCommMonoid M]
     (x : Fin N → ℤ) (f : (Fin N → ℤ) → M) :
     ∑ y ∈ latticeNeighbors N x, f y =
-      ∑ i : Fin N, (f (x + Pi.single i 1) + f (x - Pi.single i 1)) := by
-  rw [latticeNeighbors_def, Finset.sum_image fun _ _ _ _ h ↦ signedStep_injective N x h,
-    Fintype.sum_prod_type]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Fintype.sum_bool]
-  simp [sub_eq_add_neg]
+      ∑ i : Fin N, (f (x + Pi.single i 1) + f (x - Pi.single i 1)) :=
+  DiscreteBox.sum_intLatticeNeighbors f x
 
 /-- Every vertex $x \in \mathbb{Z}^N$ has exactly $2N$ nearest neighbors. -/
 @[simp, grind =]
 theorem card_latticeNeighbors (N : ℕ) (x : Fin N → ℤ) :
-    (latticeNeighbors N x).card = 2 * N := by
-  rw [Finset.card_eq_sum_ones, sum_latticeNeighbors]
-  simp [mul_comm]
+    (latticeNeighbors N x).card = 2 * N :=
+  SimpleGraph.card_intLatticeNeighbors x
 
 /-- Nearest-neighbor sets commute with lattice translation. -/
 theorem latticeNeighbors_add (N : ℕ) (x z : Fin N → ℤ) :
@@ -387,6 +286,7 @@ section PointwiseGradient
 
 /-- Pointwise bilinear discrete gradient form
 $\Gamma(u, v)(x) = \frac{1}{2} \sum_{y \sim x} (u(y) - u(x))(v(y) - v(x))$ on $\mathbb{Z}^N$. -/
+@[expose]
 def gradForm {N : ℕ} (u v : (Fin N → ℤ) → ℝ) (x : Fin N → ℤ) : ℝ :=
   (1 / 2 : ℝ) * ∑ y ∈ latticeNeighbors N x, (u y - u x) * (v y - v x)
 
@@ -458,6 +358,7 @@ theorem gradForm_translate {N : ℕ} (u v : (Fin N → ℤ) → ℝ) (z x : Fin 
   rw [h1, h2]
 
 /-- Pointwise squared discrete gradient norm $\Gamma(u, u)(x)$. -/
+@[expose]
 def gradNormSq {N : ℕ} (u : (Fin N → ℤ) → ℝ) (x : Fin N → ℤ) : ℝ :=
   gradForm u u x
 
@@ -507,6 +408,7 @@ theorem gradNormSq_abs_le {N : ℕ} (u : (Fin N → ℤ) → ℝ) (x : Fin N →
     (by positivity)
 
 /-- Pointwise discrete gradient norm $|\nabla u|(x) = \sqrt{\Gamma(u, u)(x)}$. -/
+@[expose]
 def gradNorm {N : ℕ} (u : (Fin N → ℤ) → ℝ) (x : Fin N → ℤ) : ℝ :=
   Real.sqrt (gradNormSq u x)
 
@@ -548,6 +450,7 @@ end PointwiseGradient
 section DirichletEnergy
 
 /-- Discrete Dirichlet energy $\mathcal{E}(u) = \sum_{x \in \mathbb{Z}^N} \Gamma(u, u)(x)$. -/
+@[expose]
 def dirichletEnergy {N : ℕ} (u : (Fin N → ℤ) → ℝ) : ℝ :=
   ∑' x : Fin N → ℤ, gradNormSq u x
 
@@ -800,58 +703,143 @@ theorem dirichletEnergy_add_of_disjoint_adj {N : ℕ} {u v : (Fin N → ℤ) →
   rw [dirichletEnergy_def, hpt, (summable_gradNormSq hu).tsum_add (summable_gradNormSq hv),
     ← dirichletEnergy_def, ← dirichletEnergy_def]
 
+/-- For any finite domain `Ω : Finset (Fin N → ℤ)` and functions `f g : (Fin N → ℤ) → ℝ`,
+summing `gradForm` of the null extensions equals `DiscreteBox.latticeDirichletForm` of the
+null extensions. -/
+theorem tsum_gradForm_latticeNullExt_eq_latticeDirichletForm {N : ℕ}
+    (Ω : Finset (Fin N → ℤ)) (f g : (Fin N → ℤ) → ℝ) :
+    ∑' x : Fin N → ℤ,
+      gradForm (DiscreteBox.latticeNullExt Ω f) (DiscreteBox.latticeNullExt Ω g) x =
+      DiscreteBox.latticeDirichletForm Ω
+        (DiscreteBox.latticeNullExt Ω f) (DiscreteBox.latticeNullExt Ω g) := by
+  let u := DiscreteBox.latticeNullExt Ω f
+  let v := DiscreteBox.latticeNullExt Ω g
+  have h1 :
+      ∑' x : Fin N → ℤ, gradForm u v x =
+        (1 / 2 : ℝ) * ∑' x : Fin N → ℤ,
+          ∑ y ∈ SimpleGraph.intLatticeNeighbors x, (u y - u x) * (v y - v x) := by
+    simp_rw [gradForm_def, latticeNeighbors_eq_intLatticeNeighbors, tsum_mul_left]
+  rw [h1, DiscreteBox.tsum_edgeDiff_mul_eq_neg_tsum_laplacian_of_finite_support
+    (DiscreteBox.finite_support_latticeNullExt Ω f) v]
+  have h2 :
+      ∑' x : Fin N → ℤ, u x * PaperLib.DiscreteBox.discreteLaplacian v x =
+        ∑ x ∈ Ω, u x * PaperLib.DiscreteBox.discreteLaplacian v x :=
+    tsum_eq_sum fun x hx ↦ by
+      simp [u, DiscreteBox.latticeNullExt_notMem hx]
+  rw [h2]
+  exact (DiscreteBox.latticeDirichletForm_eq_neg_sum_laplacian_of_zero_boundary
+    (fun _ hy ↦ DiscreteBox.latticeNullExt_eq_zero_of_mem_boundary hy) v).symm
+
+/-- For any finite domain `Ω : Finset (Fin N → ℤ)` and `f : (Fin N → ℤ) → ℝ`, the whole-lattice
+Dirichlet energy of `DiscreteBox.latticeNullExt Ω f` equals
+`DiscreteBox.latticeDirichletEnergy Ω (DiscreteBox.latticeNullExt Ω f)`. -/
+theorem dirichletEnergy_latticeNullExt_eq_latticeDirichletEnergy {N : ℕ}
+    (Ω : Finset (Fin N → ℤ)) (f : (Fin N → ℤ) → ℝ) :
+    dirichletEnergy (DiscreteBox.latticeNullExt Ω f) =
+      DiscreteBox.latticeDirichletEnergy Ω (DiscreteBox.latticeNullExt Ω f) :=
+  tsum_gradForm_latticeNullExt_eq_latticeDirichletForm Ω f f
+
+/-- When `f` and `g` vanish on `DiscreteBox.latticeVertexBoundary Ω`, summing `gradForm` of their
+null extensions equals `DiscreteBox.latticeDirichletForm Ω f g`. -/
+theorem tsum_gradForm_latticeNullExt_eq_latticeDirichletForm_of_zero_boundary {N : ℕ}
+    {Ω : Finset (Fin N → ℤ)} {f g : (Fin N → ℤ) → ℝ}
+    (hf : ∀ y ∈ DiscreteBox.latticeVertexBoundary Ω, f y = 0)
+    (hg : ∀ y ∈ DiscreteBox.latticeVertexBoundary Ω, g y = 0) :
+    ∑' x : Fin N → ℤ,
+      gradForm (DiscreteBox.latticeNullExt Ω f) (DiscreteBox.latticeNullExt Ω g) x =
+      DiscreteBox.latticeDirichletForm Ω f g := by
+  rw [tsum_gradForm_latticeNullExt_eq_latticeDirichletForm]
+  refine DiscreteBox.latticeDirichletForm_congr (fun x hx ↦ ?_) (fun x hx ↦ ?_)
+  · rcases DiscreteBox.mem_latticeClosure.mp hx with hxΩ | hxb
+    · exact DiscreteBox.latticeNullExt_mem hxΩ
+    · rw [DiscreteBox.latticeNullExt_eq_zero_of_mem_boundary hxb, hf x hxb]
+  · rcases DiscreteBox.mem_latticeClosure.mp hx with hxΩ | hxb
+    · exact DiscreteBox.latticeNullExt_mem hxΩ
+    · rw [DiscreteBox.latticeNullExt_eq_zero_of_mem_boundary hxb, hg x hxb]
+
+/-- When `f` vanishes on `DiscreteBox.latticeVertexBoundary Ω`, the Dirichlet energy of its null
+extension equals `DiscreteBox.latticeDirichletEnergy Ω f`. -/
+theorem dirichletEnergy_latticeNullExt_eq_latticeDirichletEnergy_of_zero_boundary {N : ℕ}
+    {Ω : Finset (Fin N → ℤ)} {f : (Fin N → ℤ) → ℝ}
+    (hf : ∀ y ∈ DiscreteBox.latticeVertexBoundary Ω, f y = 0) :
+    dirichletEnergy (DiscreteBox.latticeNullExt Ω f) =
+      DiscreteBox.latticeDirichletEnergy Ω f :=
+  tsum_gradForm_latticeNullExt_eq_latticeDirichletForm_of_zero_boundary hf hf
+
 end DirichletEnergy
 
 /-! ### 3c. Discrete Laplacian, Green's Identity, and Strong Maximum Principle -/
 
 section Laplacian
 
-/-- Discrete Laplacian $(\Delta u)(x) = \sum_{y \sim x} (u(y) - u(x))$ on $\mathbb{Z}^N$. -/
+/-- Discrete Laplacian $(\Delta u)(x) = \sum_{y \sim x} (u(y) - u(x))$ on $\mathbb{Z}^N$,
+factored onto `PaperLib.DiscreteBox.discreteLaplacian`. -/
+@[expose]
 def gridLaplacian {N : ℕ} (u : (Fin N → ℤ) → ℝ) (x : Fin N → ℤ) : ℝ :=
-  ∑ y ∈ latticeNeighbors N x, (u y - u x)
+  PaperLib.DiscreteBox.discreteLaplacian u x
+
+/-- Definitional identification of `LatticeSobolev.gridLaplacian` with
+`PaperLib.DiscreteBox.discreteLaplacian`. -/
+theorem gridLaplacian_eq_discreteLaplacian {N : ℕ} (u : (Fin N → ℤ) → ℝ) (x : Fin N → ℤ) :
+    gridLaplacian u x = PaperLib.DiscreteBox.discreteLaplacian u x := rfl
 
 theorem gridLaplacian_def {N : ℕ} (u : (Fin N → ℤ) → ℝ) (x : Fin N → ℤ) :
-    gridLaplacian u x = ∑ y ∈ latticeNeighbors N x, (u y - u x) := rfl
+    gridLaplacian u x = ∑ y ∈ latticeNeighbors N x, (u y - u x) :=
+  DiscreteBox.discreteLaplacian_eq_sum_intLatticeNeighbors u x
 
 /-- Negative discrete Laplacian $(-\Delta u)(x) = \sum_{y \sim x} (u(x) - u(y))$ on
-$\mathbb{Z}^N$. -/
+$\mathbb{Z}^N$, factored onto `-PaperLib.DiscreteBox.discreteLaplacian`. -/
+@[expose]
 def negGridLaplacian {N : ℕ} (u : (Fin N → ℤ) → ℝ) (x : Fin N → ℤ) : ℝ :=
-  ∑ y ∈ latticeNeighbors N x, (u x - u y)
+  -PaperLib.DiscreteBox.discreteLaplacian u x
+
+/-- Definitional identification of `LatticeSobolev.negGridLaplacian` with
+`-PaperLib.DiscreteBox.discreteLaplacian`. -/
+theorem negGridLaplacian_eq_neg_discreteLaplacian {N : ℕ} (u : (Fin N → ℤ) → ℝ) (x : Fin N → ℤ) :
+    negGridLaplacian u x = -PaperLib.DiscreteBox.discreteLaplacian u x := rfl
 
 theorem negGridLaplacian_def {N : ℕ} (u : (Fin N → ℤ) → ℝ) (x : Fin N → ℤ) :
-    negGridLaplacian u x = ∑ y ∈ latticeNeighbors N x, (u x - u y) := rfl
+    negGridLaplacian u x = ∑ y ∈ latticeNeighbors N x, (u x - u y) := by
+  rw [negGridLaplacian_eq_neg_discreteLaplacian,
+    DiscreteBox.discreteLaplacian_eq_sum_intLatticeNeighbors, ← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun y _ ↦ ?_
+  ring
 
 /-- `negGridLaplacian` is the pointwise negation of `gridLaplacian`. -/
 theorem negGridLaplacian_eq_neg_gridLaplacian {N : ℕ} (u : (Fin N → ℤ) → ℝ) (x : Fin N → ℤ) :
-    negGridLaplacian u x = -gridLaplacian u x := by
-  simp [negGridLaplacian_def, gridLaplacian_def]
+    negGridLaplacian u x = -gridLaplacian u x := rfl
 
 /-- Explicit degree-minus-neighbor-sum expansion
 $(-\Delta u)(x) = 2N u(x) - \sum_{y \sim x} u(y)$. -/
 theorem negGridLaplacian_eq_two_mul_sub_sum {N : ℕ} (u : (Fin N → ℤ) → ℝ) (x : Fin N → ℤ) :
     negGridLaplacian u x = 2 * (N : ℝ) * u x - ∑ y ∈ latticeNeighbors N x, u y := by
-  rw [negGridLaplacian_def, Finset.sum_sub_distrib, Finset.sum_const, card_latticeNeighbors]
-  simp [nsmul_eq_mul]
+  rw [negGridLaplacian_eq_neg_discreteLaplacian,
+    DiscreteBox.discreteLaplacian_eq_sum_neighbors_sub]
+  simp [latticeNeighbors_eq_intLatticeNeighbors]
 
 @[simp, grind =]
 theorem gridLaplacian_zero {N : ℕ} (x : Fin N → ℤ) :
-    gridLaplacian (0 : (Fin N → ℤ) → ℝ) x = 0 := by simp [gridLaplacian_def]
+    gridLaplacian (0 : (Fin N → ℤ) → ℝ) x = 0 :=
+  PaperLib.DiscreteBox.discreteLaplacian_zero x
 
 @[simp, grind =]
 theorem negGridLaplacian_zero {N : ℕ} (x : Fin N → ℤ) :
-    negGridLaplacian (0 : (Fin N → ℤ) → ℝ) x = 0 := by simp [negGridLaplacian_def]
+    negGridLaplacian (0 : (Fin N → ℤ) → ℝ) x = 0 := by
+  simp [negGridLaplacian_eq_neg_gridLaplacian]
 
 /-- Additivity of `negGridLaplacian`. -/
 theorem negGridLaplacian_add {N : ℕ} (u v : (Fin N → ℤ) → ℝ) (x : Fin N → ℤ) :
     negGridLaplacian (u + v) x = negGridLaplacian u x + negGridLaplacian v x := by
-  simp only [negGridLaplacian_def, Pi.add_apply, ← Finset.sum_add_distrib]
-  exact Finset.sum_congr rfl fun _ _ ↦ by ring
+  simp only [negGridLaplacian_eq_neg_discreteLaplacian,
+    PaperLib.DiscreteBox.discreteLaplacian_add]
+  ring
 
 @[simp, grind =]
 theorem negGridLaplacian_smul {N : ℕ} (c : ℝ) (u : (Fin N → ℤ) → ℝ) (x : Fin N → ℤ) :
     negGridLaplacian (c • u) x = c * negGridLaplacian u x := by
-  simp only [negGridLaplacian_def, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun _ _ ↦ by ring
+  simp only [negGridLaplacian_eq_neg_discreteLaplacian,
+    PaperLib.DiscreteBox.discreteLaplacian_smul, smul_eq_mul]
+  ring
 
 private lemma summable_forward_lap_term {N : ℕ} {u v : (Fin N → ℤ) → ℝ}
     (hu : Memℓp u 2) (hv : Memℓp v 2) (i : Fin N) :
@@ -1010,7 +998,7 @@ theorem toLp_injective : Function.Injective (LatticeH1.toLp (N := N)) := by
   intro u v h; cases u; cases v; simpa using h
 
 /-- Every `u : LatticeH1 N` belongs to $\ell^2(\mathbb{Z}^N)$. -/
-theorem memℓp (u : LatticeH1 N) : Memℓp (⇑u) 2 := u.toLp.2
+theorem memℓp (u : LatticeH1 N) : Memℓp (⇑u) 2 := u.toLp.memℓp
 
 /-- Zero element of `LatticeH1 N`. -/
 instance instZero : Zero (LatticeH1 N) := ⟨⟨0⟩⟩
@@ -1096,7 +1084,7 @@ private lemma lp_tsum_sq_eq_norm_sq {N : ℕ} (f : lp (fun _ : Fin N → ℤ ↦
 
 /-- Core real inner product structure on `LatticeH1 N` with
 $\langle u, v\rangle_{H^1} = \sum_x \Gamma(u, v)(x) + \sum_x u(x)v(x)$. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def instInnerProductSpaceCore (N : ℕ) : InnerProductSpace.Core ℝ (LatticeH1 N) where
   inner u v := ∑' x : Fin N → ℤ, gradForm u v x + ∑' x : Fin N → ℤ, u x * v x
   conj_inner_symm u v := by
@@ -1185,12 +1173,13 @@ theorem LatticeH1.norm_mk_le {N : ℕ} (f : lp (fun _ : Fin N → ℤ ↦ ℝ) 2
   let u : LatticeH1 N := ⟨f⟩
   refine (sq_le_sq₀ (norm_nonneg u) (by positivity)).mp ?_
   rw [LatticeH1.norm_sq_eq, mul_pow, Real.sq_sqrt (by positivity), LatticeH1.coe_mk]
-  have hdir := dirichletEnergy_le_four_mul_tsum_sq f.2
+  have hdir := dirichletEnergy_le_four_mul_tsum_sq f.memℓp
   have hl2 : (∑' x : Fin N → ℤ, (f x) ^ 2) = ‖f‖ ^ 2 := LatticeH1.tsum_sq_eq_norm_toLp_sq u
   nlinarith
 
 /-- Continuous $\mathbb{R}$-linear equivalence between $H^1(\mathbb{Z}^N)$ and
 $\ell^2(\mathbb{Z}^N)$ given on underlying functions by the identity map. -/
+@[expose]
 def latticeH1EquivLp2 (N : ℕ) : LatticeH1 N ≃L[ℝ] lp (fun _ : Fin N → ℤ ↦ ℝ) 2 where
   toFun := LatticeH1.toLp
   invFun f := ⟨f⟩
@@ -1253,6 +1242,7 @@ instance LatticeH1.instCompleteSpace (N : ℕ) : CompleteSpace (LatticeH1 N) :=
 
 /-- Canonical $\mathbb{R}$-linear embedding of finitely supported functions
 $C_c(\mathbb{Z}^N) = ((Fin N → ℤ) →₀ ℝ)$ into $H^1(\mathbb{Z}^N)$. -/
+@[expose]
 def finsuppToLatticeH1 (N : ℕ) : ((Fin N → ℤ) →₀ ℝ) →ₗ[ℝ] LatticeH1 N where
   toFun f := ⟨⟨⇑f, (memℓp_zero (f.support.finite_toSet.subset fun _ hx ↦
     Finsupp.mem_support_iff.mpr hx)).of_exponent_ge bot_le⟩⟩
@@ -1292,18 +1282,19 @@ theorem denseRange_finsuppToLatticeH1 (N : ℕ) : DenseRange (finsuppToLatticeH1
   rw [map_sum, map_sum]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   ext y
-  simp [Finsupp.single_eq_pi_single]
+  simp [Finsupp.coe_single]
 
 /-! ### 6. Concrete Benchmarks and Sharpness Witnesses -/
 
 /-- Scaled Dirac delta mass $c\,\delta_{x_0} \in H^1(\mathbb{Z}^N)$ supported at `x₀`. -/
+@[expose]
 def LatticeH1.single (N : ℕ) (x₀ : Fin N → ℤ) (c : ℝ) : LatticeH1 N :=
   finsuppToLatticeH1 N (Finsupp.single x₀ c)
 
 @[simp, grind =]
 theorem LatticeH1.coe_single {N : ℕ} (x₀ : Fin N → ℤ) (c : ℝ) :
     (LatticeH1.single N x₀ c : (Fin N → ℤ) → ℝ) = Pi.single x₀ c := by
-  ext x; simp [LatticeH1.single, Finsupp.single_eq_pi_single]
+  ext x; simp [LatticeH1.single, Finsupp.coe_single]
 
 @[simp, grind =]
 theorem LatticeH1.single_apply {N : ℕ} (x₀ x : Fin N → ℤ) (c : ℝ) :

@@ -57,6 +57,12 @@ global well-posedness and conservation laws, and concrete `Fin 2` qubit separati
   `QuantumInformation.exists_not_isDensityMatrix_fin_two`,
   `QuantumInformation.not_isCompletelyPositive_transpose_fin_two`,
   `QuantumInformation.exists_lindblad_duhamel_witness_fin_two`.
+
+## References
+
+* Jiuhua Hu, Daniel Appelo, Yingda Cheng, *Gregory Nested Picard Iteration Schemes for Open
+  Quantum Systems Governed by the Lindblad Equation*, arXiv:2606.29002 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1083,7 +1089,7 @@ theorem not_isCompletelyPositive_transpose_fin_two :
         Matrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] Matrix (Fin 2) (Fin 2) ℂ) (ketbraMatrix v)) *ᵥ w)).re =
       -2 := by
     simp only [dotProduct, Matrix.mulVec, Fintype.sum_prod_type, Fin.sum_univ_two,
-      ampliation_apply, LinearEquiv.coe_coe, Matrix.transposeLinearEquiv_apply,
+      ampliation_apply, LinearEquiv.coe_toLinearMap, Matrix.transposeLinearEquiv_apply,
       ketbraMatrix_apply, v, w]; norm_num
   rw [RCLike.re_to_complex] at hq; linarith
 

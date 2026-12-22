@@ -41,6 +41,11 @@ and exact-dimension orthogonal-basis equivalence.
   `FiniteFrame.IsScalable.exists_scaling_card_support_le_complex`,
   `FiniteFrame.IsScalable.finrank_le_card`, `FiniteFrame.isScalable_iff_orthogonal_basis`,
   `FiniteFrame.isScalable_iff_isMinimalScalable_of_card_eq_finrank`.
+
+## References
+
+* Peter G. Casazza, Laura De Carli, Tin T. Tran, *Piecewise scalable frames*, arXiv:2203.12678
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -108,7 +113,7 @@ private lemma card_strictUpper (n : ℕ) :
 private def selfAdjointMatrixToCoords (n : ℕ) :
     selfAdjoint (Matrix (Fin n) (Fin n) 𝕜) →ₗ[ℝ]
       ((Fin n → ℝ) × ({ p : Fin n × Fin n // p.1 < p.2 } → 𝕜)) where
-  toFun A := (fun i ↦ RCLike.re (A.1 i i), fun p ↦ A.1 p.1.1 p.1.2)
+  toFun A := (fun i ↦ RCLike.re (A.val i i), fun p ↦ A.val p.val.1 p.val.2)
   map_add' A B := by ext <;> simp
   map_smul' r A := by
     ext
@@ -120,17 +125,17 @@ private lemma injective_selfAdjointMatrixToCoords (n : ℕ) :
   rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
   intro A hA
   ext i j
-  have hdiag : ∀ k, RCLike.re (A.1 k k) = 0 := fun k ↦ congrFun (congrArg Prod.fst hA) k
-  have hup : ∀ p : { p : Fin n × Fin n // p.1 < p.2 }, A.1 p.1.1 p.1.2 = 0 := fun p ↦
+  have hdiag : ∀ k, RCLike.re (A.val k k) = 0 := fun k ↦ congrFun (congrArg Prod.fst hA) k
+  have hup : ∀ p : { p : Fin n × Fin n // p.1 < p.2 }, A.val p.val.1 p.val.2 = 0 := fun p ↦
     congrFun (congrArg Prod.snd hA) p
-  have hsa : A.1ᴴ = A.1 := A.2
+  have hsa : A.valᴴ = A.val := A.property
   rcases lt_trichotomy i j with hij | rfl | hij
   · exact hup ⟨(i, j), hij⟩
-  · have hconj : star (A.1 i i) = A.1 i i := by
+  · have hconj : star (A.val i i) = A.val i i := by
       have h := congrFun (congrFun hsa i) i
       simpa only [Matrix.conjTranspose_apply] using h
-    have him : RCLike.im (A.1 i i) = 0 := RCLike.conj_eq_iff_im.mp hconj
-    rw [← RCLike.re_add_im (A.1 i i), hdiag i, him]
+    have him : RCLike.im (A.val i i) = 0 := RCLike.conj_eq_iff_im.mp hconj
+    rw [← RCLike.re_add_im (A.val i i), hdiag i, him]
     simp
   · have h := congrFun (congrFun hsa i) j
     rw [Matrix.conjTranspose_apply, hup ⟨(j, i), hij⟩, star_zero] at h
@@ -173,7 +178,7 @@ private lemma surjective_selfAdjointMatrixToCoords (n : ℕ) :
     · simp [hij, not_lt_of_gt hij]
   refine ⟨⟨M, hM⟩, Prod.ext (funext fun i ↦ ?_) (funext fun p ↦ ?_)⟩
   · simp [selfAdjointMatrixToCoords, M]
-  · simp [selfAdjointMatrixToCoords, M, p.2]
+  · simp [selfAdjointMatrixToCoords, M, p.property]
 
 /-- Exact real dimension `finrank ℝ (selfAdjoint (Matrix (Fin n) (Fin n) ℝ)) = n * (n + 1) / 2`.
 -/
@@ -209,7 +214,7 @@ private def hsDualMap (n : ℕ) :
     selfAdjoint (Matrix (Fin n) (Fin n) 𝕜) →ₗ[ℝ]
       Module.Dual ℝ (selfAdjoint (Matrix (Fin n) (Fin n) 𝕜)) where
   toFun Y :=
-    { toFun := fun A ↦ RCLike.re (Matrix.trace (A.1 * Y.1))
+    { toFun := fun A ↦ RCLike.re (Matrix.trace (A.val * Y.val))
       map_add' := fun A B ↦ by simp [Matrix.add_mul, Matrix.trace_add]
       map_smul' := fun r A ↦ by
         simp [Matrix.trace_smul, RCLike.real_smul_eq_coe_mul] }
@@ -223,18 +228,18 @@ private lemma bijective_hsDualMap (n : ℕ) :
   have hinj : Function.Injective (hsDualMap (𝕜 := 𝕜) n) := by
     rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
     intro Y hY
-    have htr : RCLike.re (Matrix.trace (Y.1 * Y.1)) = 0 :=
+    have htr : RCLike.re (Matrix.trace (Y.val * Y.val)) = 0 :=
       congrArg (fun f : Module.Dual ℝ (selfAdjoint (Matrix (Fin n) (Fin n) 𝕜)) ↦ f Y) hY
-    have hsum : ∑ i : Fin n, ∑ j : Fin n, ‖Y.1 i j‖ ^ 2 = 0 := by
+    have hsum : ∑ i : Fin n, ∑ j : Fin n, ‖Y.val i j‖ ^ 2 = 0 := by
       rw [← htr]
       simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, map_sum]
       refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-      have hconj : Y.1 j i = star (Y.1 i j) := by
-        have h := congrFun (congrFun Y.2 j) i
+      have hconj : Y.val j i = star (Y.val i j) := by
+        have h := congrFun (congrFun Y.property j) i
         rw [Matrix.star_apply] at h
         exact h.symm
       rw [hconj, RCLike.star_def, RCLike.mul_conj, ← RCLike.ofReal_pow, RCLike.ofReal_re]
-    have h0 : ∀ i j : Fin n, Y.1 i j = 0 := fun i j ↦ by
+    have h0 : ∀ i j : Fin n, Y.val i j = 0 := fun i j ↦ by
       have hi := (Finset.sum_eq_zero_iff_of_nonneg fun _ _ ↦
         Finset.sum_nonneg fun _ _ ↦ sq_nonneg _).mp hsum i (Finset.mem_univ i)
       have hij := (Finset.sum_eq_zero_iff_of_nonneg fun _ _ ↦ sq_nonneg _).mp hi j
@@ -315,14 +320,14 @@ theorem isScalable_iff_not_exists_isSymmetric_trace_lt_zero [FiniteDimensional �
       obtain ⟨w, hwsum⟩ := (Submodule.mem_span_range_iff_exists_fun (Nonneg ℝ)).mp hmem
       apply hnot_sc
       rw [isScalable_iff_exists_nonneg_sum_smul_rankOne]
-      refine ⟨fun i ↦ (w i : ℝ), fun i ↦ (w i).2, ?_⟩
+      refine ⟨fun i ↦ (w i : ℝ), fun i ↦ (w i).val_nonneg, ?_⟩
       have h1 := congrArg
         (AddSubmonoid.subtype (selfAdjoint (Matrix (Fin n) (Fin n) 𝕜)).toAddSubmonoid) hwsum
       rw [map_sum] at h1
-      change (∑ i : ι, (w i : ℝ) • (Tmat i).1) = (1 : Matrix (Fin n) (Fin n) 𝕜) at h1
-      have h1' : (∑ i : ι, ((w i : ℝ) : 𝕜) • (Tmat i).1) = (1 : Matrix (Fin n) (Fin n) 𝕜) := by
+      change (∑ i : ι, (w i : ℝ) • (Tmat i).val) = (1 : Matrix (Fin n) (Fin n) 𝕜) at h1
+      have h1' : (∑ i : ι, ((w i : ℝ) : 𝕜) • (Tmat i).val) = (1 : Matrix (Fin n) (Fin n) 𝕜) := by
         convert h1 using 2
-        exact algebraMap_smul 𝕜 (w _ : ℝ) (Tmat _).1
+        exact algebraMap_smul 𝕜 (w _ : ℝ) (Tmat _).val
       have heq_mat : equiv (∑ i : ι, ((w i : ℝ) : 𝕜) •
           (InnerProductSpace.rankOne 𝕜 (Φ i) (Φ i)).toLinearMap) = equiv 1 := by
         simpa only [map_sum, map_smul, Tmat, map_one] using h1'
@@ -332,12 +337,12 @@ theorem isScalable_iff_not_exists_isSymmetric_trace_lt_zero [FiniteDimensional �
     have hCfg : C.FG := Submodule.fg_span (Set.finite_range Tmat)
     obtain ⟨f, hfC, hf1⟩ := hCfg.exists_cone_dual_nonneg_and_lt_zero hone_not_mem
     obtain ⟨Ymat, rfl⟩ := (bijective_hsDualMap (𝕜 := 𝕜) n).2 f
-    let Y : E →ₗ[𝕜] E := equiv.symm Ymat.1
+    let Y : E →ₗ[𝕜] E := equiv.symm Ymat.val
     have hYsym : Y.IsSymmetric := by
       have := FiniteDimensional.completeSpace 𝕜 E
       have hadj : LinearMap.adjoint Y = Y := by
-        have h1 : equiv Y = Ymat.1 := equiv.apply_symm_apply Ymat.1
-        have hY2 : Ymat.1ᴴ = Ymat.1 := Ymat.2
+        have h1 : equiv Y = Ymat.val := equiv.apply_symm_apply Ymat.val
+        have hY2 : Ymat.valᴴ = Ymat.val := Ymat.property
         have hadj_mat := LinearMap.toMatrix_adjoint b b Y
         change equiv (LinearMap.adjoint Y) = (equiv Y)ᴴ at hadj_mat
         exact equiv.injective (hadj_mat.trans (by rw [h1, hY2, ← h1]; rfl))
@@ -345,11 +350,11 @@ theorem isScalable_iff_not_exists_isSymmetric_trace_lt_zero [FiniteDimensional �
       rw [← LinearMap.adjoint_inner_right Y x y, hadj]
     have hY_nonneg : ∀ i, 0 ≤ RCLike.re ⟪Φ i, Y (Φ i)⟫_𝕜 := fun i ↦ by
       have hfi := hfC (Tmat i) (PointedCone.subset_hull ⟨i, rfl⟩)
-      have hpair : RCLike.re (Matrix.trace ((Tmat i).1 * Ymat.1)) =
+      have hpair : RCLike.re (Matrix.trace ((Tmat i).val * Ymat.val)) =
           RCLike.re ⟪Φ i, Y (Φ i)⟫_𝕜 := by
-        have heq : (Tmat i).1 * Ymat.1 =
+        have heq : (Tmat i).val * Ymat.val =
             equiv ((InnerProductSpace.rankOne 𝕜 (Φ i) (Φ i)).toLinearMap * Y) := by
-          rw [map_mul]; congr 1; exact (equiv.apply_symm_apply Ymat.1).symm
+          rw [map_mul]; congr 1; exact (equiv.apply_symm_apply Ymat.val).symm
         rw [heq]
         have htr_eq : Matrix.trace
             (equiv ((InnerProductSpace.rankOne 𝕜 (Φ i) (Φ i)).toLinearMap * Y)) =
@@ -364,12 +369,12 @@ theorem isScalable_iff_not_exists_isSymmetric_trace_lt_zero [FiniteDimensional �
         rw [hcomp, InnerProductSpace.trace_rankOne]
       simpa only [hsDualMap, LinearMap.coe_mk, AddHom.coe_mk] using hpair ▸ hfi
     have hY_tr : RCLike.re (LinearMap.trace 𝕜 E Y) < 0 := by
-      have htr_eq : LinearMap.trace 𝕜 E Y = Matrix.trace Ymat.1 := by
+      have htr_eq : LinearMap.trace 𝕜 E Y = Matrix.trace Ymat.val := by
         rw [LinearMap.trace_eq_matrix_trace 𝕜 b.toBasis]
-        change Matrix.trace (equiv Y) = Matrix.trace Ymat.1
+        change Matrix.trace (equiv Y) = Matrix.trace Ymat.val
         rw [equiv.apply_symm_apply]
       rw [htr_eq]
-      change RCLike.re (Matrix.trace ((1 : Matrix (Fin n) (Fin n) 𝕜) * Ymat.1)) < 0 at hf1
+      change RCLike.re (Matrix.trace ((1 : Matrix (Fin n) (Fin n) 𝕜) * Ymat.val)) < 0 at hf1
       rwa [Matrix.one_mul] at hf1
     exact hnot ⟨Y, hYsym, hY_nonneg, hY_tr⟩
 
@@ -701,8 +706,8 @@ theorem IsMinimalScalable.isStrictScaling {Φ : ι → E} (h : IsMinimalScalable
   classical
   refine lt_of_le_of_ne (hc i) fun h0 ↦ ?_
   let s : Finset ι := Finset.univ.erase i
-  have hs : IsScalable 𝕜 (fun j : s ↦ Φ j.1) := by
-    refine ⟨fun j ↦ c j.1, fun j ↦ hc j.1, fun x ↦ ?_⟩
+  have hs : IsScalable 𝕜 (fun j : s ↦ Φ j.val) := by
+    refine ⟨fun j ↦ c j.val, fun j ↦ hc j.val, fun x ↦ ?_⟩
     have hx := isParseval_iff.mp hp x
     rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), ← h0] at hx
     simp only [RCLike.ofReal_zero, zero_smul, inner_zero_left, norm_zero, zero_pow two_ne_zero,
@@ -761,7 +766,7 @@ theorem isMinimalScalable_iff_forall_scaling_pos {Φ : ι → E} :
       simp [c, hi]
     rw [hsum, ← Finset.sum_coe_sort s fun i ↦ ‖⟪(c i : 𝕜) • Φ i, x⟫_𝕜‖ ^ 2]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    simp [c, i.2]
+    simp [c, i.property]
   have hall := hpos c hc hp
   ext i
   simp only [Finset.mem_univ, iff_true]
@@ -905,12 +910,12 @@ private lemma IsMinimalScalable.card_le_finrank_selfAdjoint [FiniteDimensional �
       have hval := congrArg (AddSubmonoid.subtype
         (selfAdjoint (Matrix (Fin (finrank 𝕜 E)) (Fin (finrank 𝕜 E)) 𝕜)).toAddSubmonoid) hsum
       rw [map_sum] at hval
-      change (∑ j : ι, α j • (Tmat j).1) = (0 : Matrix (Fin (finrank 𝕜 E)) (Fin (finrank 𝕜 E)) 𝕜)
+      change (∑ j : ι, α j • (Tmat j).val) = (0 : Matrix (Fin (finrank 𝕜 E)) (Fin (finrank 𝕜 E)) 𝕜)
         at hval
-      have hval' : (∑ j : ι, (α j : 𝕜) • (Tmat j).1) =
+      have hval' : (∑ j : ι, (α j : 𝕜) • (Tmat j).val) =
           (0 : Matrix (Fin (finrank 𝕜 E)) (Fin (finrank 𝕜 E)) 𝕜) := by
         convert hval using 2
-        exact algebraMap_smul 𝕜 (α _) (Tmat _).1
+        exact algebraMap_smul 𝕜 (α _) (Tmat _).val
       have heq_mat : equiv (∑ j : ι, (α j : 𝕜) •
           (InnerProductSpace.rankOne 𝕜 (Φ j) (Φ j)).toLinearMap) = equiv 0 := by
         simpa only [map_sum, map_smul, Tmat, map_zero] using hval'
@@ -966,18 +971,18 @@ theorem IsScalable.exists_isMinimalScalable_subfamily {Φ : ι → E} (h : IsSca
   let P : ℕ → Prop := fun m ↦ ∃ s : Finset ι, s.card = m ∧ IsScalable 𝕜 (fun i : s ↦ Φ i)
   have hex : ∃ m, P m := ⟨Fintype.card ι, Finset.univ, Finset.card_univ, by
     let σ : Finset.univ ≃ ι := Equiv.subtypeUnivEquiv Finset.mem_univ
-    have hcomp : (fun i : Finset.univ ↦ Φ i.1) = Φ ∘ σ := rfl
+    have hcomp : (fun i : Finset.univ ↦ Φ i.val) = Φ ∘ σ := rfl
     rwa [hcomp, isScalable_comp_equiv_iff]⟩
   let m₀ := Nat.find hex
   obtain ⟨s₀, hs₀_card, hs₀_sc⟩ := Nat.find_spec hex
   refine ⟨s₀, hs₀_sc, fun t ht ↦ ?_⟩
   let f : s₀ ↪ ι := ⟨Subtype.val, Subtype.val_injective⟩
   let s₁ : Finset ι := t.map f
-  have hex_y : ∀ y : s₁, ∃ a ∈ t, f a = y.1 := fun y ↦ Finset.mem_map.mp y.2
-  have hex_x : ∀ x : t, ∃ a ∈ t, f a = f x.1 := fun x ↦
-    Finset.mem_map.mp (Finset.mem_map.mpr ⟨x.1, x.2, rfl⟩)
+  have hex_y : ∀ y : s₁, ∃ a ∈ t, f a = y.val := fun y ↦ Finset.mem_map.mp y.property
+  have hex_x : ∀ x : t, ∃ a ∈ t, f a = f x.val := fun x ↦
+    Finset.mem_map.mp (Finset.mem_map.mpr ⟨x.val, x.property, rfl⟩)
   let σ : t ≃ s₁ :=
-    { toFun := fun x ↦ ⟨f x.1, Finset.mem_map.mpr ⟨x.1, x.2, rfl⟩⟩
+    { toFun := fun x ↦ ⟨f x.val, Finset.mem_map.mpr ⟨x.val, x.property, rfl⟩⟩
       invFun := fun y ↦ ⟨(hex_y y).choose, (hex_y y).choose_spec.1⟩
       left_inv := fun x ↦ by
         apply Subtype.ext
@@ -987,7 +992,7 @@ theorem IsScalable.exists_isMinimalScalable_subfamily {Φ : ι → E} (h : IsSca
         apply Subtype.ext
         exact (hex_y y).choose_spec.2 }
   have hs₁_sc : IsScalable 𝕜 (fun i : s₁ ↦ Φ i) :=
-    (isScalable_comp_equiv_iff σ (fun i : s₁ ↦ Φ i.1)).mp ht
+    (isScalable_comp_equiv_iff σ (fun i : s₁ ↦ Φ i.val)).mp ht
   have hm_le : m₀ ≤ s₁.card := Nat.find_min' hex ⟨s₁, rfl, hs₁_sc⟩
   have hs₁_card : s₁.card = t.card := Finset.card_map _
   have ht_le_univ : t.card ≤ (Finset.univ : Finset s₀).card := t.card_le_univ
@@ -1015,7 +1020,7 @@ theorem IsScalable.exists_scaling_card_support_le [FiniteDimensional 𝕜 E]
       (Finset.sum_subset (Finset.subset_univ s) fun i _ hi ↦ by simp [c, hi]).symm
     rw [hsum, ← Finset.sum_coe_sort s fun i ↦ ‖⟪(c i : 𝕜) • Φ i, x⟫_𝕜‖ ^ 2]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    simp [c, i.2]
+    simp [c, i.property]
   · have hsub : (Finset.univ.filter fun i ↦ c i ≠ 0) ⊆ s := by
       intro i hi
       by_contra hns
@@ -1050,7 +1055,7 @@ theorem IsScalable.exists_scaling_card_support_le_real
       (Finset.sum_subset (Finset.subset_univ s) fun i _ hi ↦ by simp [c, hi]).symm
     rw [hsum, ← Finset.sum_coe_sort s fun i ↦ ‖⟪(c i) • Φ i, x⟫_ℝ‖ ^ 2]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    simp [c, i.2]
+    simp [c, i.property]
   · have hsub : (Finset.univ.filter fun i ↦ c i ≠ 0) ⊆ s := by
       intro i hi
       by_contra hns

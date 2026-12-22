@@ -40,6 +40,11 @@ counter benchmark under standard Lean axioms.
   `Computability.evalWhileBool_binaryCounter`,
   `Computability.computableInPolySpace_binaryCounter`,
   `Computability.exists_expTime_whileLoop_computableInPolySpace`.
+
+## References
+
+* Tim S. Lyon, Omar Y. A. A. Taher, *Optimizing Proof-Search via Linearization for Gödel-Löb
+  Logic with Tree-Hypersequents*, arXiv:2606.03484 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

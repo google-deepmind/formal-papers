@@ -46,6 +46,11 @@ progressions and Jacobi reciprocity.
   norms of discriminants $-7$ and $-11$.
 - `Nat.exists_sum_two_norm_neg_seven`, `Nat.exists_sum_two_norm_neg_eleven`:
   universal sums of two binary norms of discriminants $-7$ and $-11$.
+
+## References
+
+* Jingbo Liu, *$g$-invariant on unary Hermitian lattices over imaginary quadratic fields with
+  class number $2$ or $3$*, arXiv:2111.10825 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

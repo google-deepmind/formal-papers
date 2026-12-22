@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import TauCeti.Analysis.Calculus.Gradient
 
 /-!
 # Scalar-Trace Structure and Time-Derivative Parabolic Hölder Estimate
@@ -853,12 +854,12 @@ theorem scalarTrace_timeDeriv_holder
           Icc (t₀ + 3 * ε / 4) T,
           |deriv (u z₁.1) z₁.2 - deriv (u z₂.1) z₂.2| ≤ H_t * parabolicDist z₁ z₂ ^ β₁ := by
   by_cases hKne : K.Nonempty
-  · have hrad : ∀ y : K, ∃ r : ℝ, 0 < r ∧ closedBall y.1 (3 * r) ⊆ U := fun y ↦ by
-      obtain ⟨R, hR_pos, hR_sub⟩ := Metric.isOpen_iff.mp hU y.1 (hKU y.2)
+  · have hrad : ∀ y : K, ∃ r : ℝ, 0 < r ∧ closedBall y.val (3 * r) ⊆ U := fun y ↦ by
+      obtain ⟨R, hR_pos, hR_sub⟩ := Metric.isOpen_iff.mp hU y.val (hKU y.property)
       refine ⟨R / 4, by linarith, fun w hw ↦ hR_sub ?_⟩
       rw [mem_ball]; exact lt_of_le_of_lt (mem_closedBall.mp hw) (by linarith)
     choose ρ_sp hρ_pos hρ_sub using hrad
-    obtain ⟨S_cov, hS_cov⟩ := hK.elim_finite_subcover (fun y : K ↦ ball y.1 (ρ_sp y))
+    obtain ⟨S_cov, hS_cov⟩ := hK.elim_finite_subcover (fun y : K ↦ ball y.val (ρ_sp y))
       (fun _ ↦ isOpen_ball) fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, mem_ball_self (hρ_pos ⟨x, hx⟩)⟩
     have hS_ne : S_cov.Nonempty := by
       rcases hKne with ⟨x₀, hx₀⟩; obtain ⟨y, hyS, _⟩ := mem_iUnion₂.mp (hS_cov hx₀); exact ⟨y, hyS⟩

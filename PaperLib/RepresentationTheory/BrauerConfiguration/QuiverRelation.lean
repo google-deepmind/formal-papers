@@ -158,7 +158,7 @@ lemma arrowOfAngle_def (Γ : BrauerConfiguration H) (h : H) (ht : ¬ Γ.IsTrunca
 def arrowTotalEquiv (Γ : BrauerConfiguration H) :
     Quiver.Total Γ.QuiverVertex ≃ {h : H // ¬ Γ.IsTruncated (Γ.s h)} :=
   ⟨fun τ ↦ ⟨τ.hom.angle, τ.hom.not_isTruncated⟩,
-    fun h ↦ ⟨Γ.qVertex h.1, Γ.qVertex (Γ.σ h.1), Γ.arrowOfAngle h.1 h.2⟩,
+    fun h ↦ ⟨Γ.qVertex h.val, Γ.qVertex (Γ.σ h.val), Γ.arrowOfAngle h.val h.property⟩,
     by rintro ⟨u, v, ⟨h, ht, rfl, rfl⟩⟩; rfl, by rintro ⟨h, ht⟩; rfl⟩
 
 /-- Coercing `Γ.arrowTotalEquiv τ` to $H$ extracts `τ.hom.angle`. -/
@@ -168,7 +168,8 @@ def arrowTotalEquiv (Γ : BrauerConfiguration H) :
 /-- Inverse evaluation of `BrauerConfiguration.arrowTotalEquiv`. -/
 @[simp, grind =] lemma arrowTotalEquiv_symm_apply (Γ : BrauerConfiguration H)
     (h : {h : H // ¬ Γ.IsTruncated (Γ.s h)}) :
-    Γ.arrowTotalEquiv.symm h = ⟨Γ.qVertex h.1, Γ.qVertex (Γ.σ h.1), Γ.arrowOfAngle h.1 h.2⟩ := rfl
+    Γ.arrowTotalEquiv.symm h =
+        ⟨Γ.qVertex h.val, Γ.qVertex (Γ.σ h.val), Γ.arrowOfAngle h.val h.property⟩ := rfl
 
 private lemma total_eq_iff_angle_eq (Γ : BrauerConfiguration H)
     {τ₁ τ₂ : Quiver.Total Γ.QuiverVertex} : τ₁ = τ₂ ↔ τ₁.hom.angle = τ₂.hom.angle := by
@@ -304,7 +305,7 @@ lemma containsArrow_orbitTotalPath_iff (Γ : BrauerConfiguration H) (h : H)
     (ht : ¬ Γ.IsTruncated (Γ.s h)) (m : ℕ) (τ : Quiver.Total Γ.QuiverVertex) :
     TotalPath.ContainsArrow τ (Γ.orbitTotalPath h ht m) ↔ ∃ j < m, τ.hom.angle = (Γ.σ ^ j) h := by
   rw [TotalPath.containsArrow_iff_mem_toTotalList, toTotalList_orbitTotalPath, List.mem_ofFn]
-  exact ⟨fun ⟨i, hi⟩ ↦ ⟨i.1, i.2, (Γ.total_eq_iff_angle_eq.mp hi).symm⟩,
+  exact ⟨fun ⟨i, hi⟩ ↦ ⟨i.val, i.isLt, (Γ.total_eq_iff_angle_eq.mp hi).symm⟩,
     fun ⟨j, hj, ha⟩ ↦ ⟨⟨j, hj⟩, Γ.total_eq_iff_angle_eq.mpr ha.symm⟩⟩
 
 /-- Every arrow occurring in $C(h, m)$ lies at the same vertex $s(h)$ and has the same special
@@ -1177,17 +1178,17 @@ theorem exists_hasType3Factor_and_exists_not_hasType3Factor :
       (∃ w : TotalPath Γ.QuiverVertex, Γ.HasType3Factor w) ∧
       (∃ w : TotalPath Γ.QuiverVertex, ¬ Γ.HasType3Factor w) := by
   let σ : Equiv.Perm (Fin 4) := Equiv.swap 0 1 * Equiv.swap 2 3
-  let ψ : Setoid (Fin 4) := Setoid.ker (fun x : Fin 4 ↦ x.1 % 2)
+  let ψ : Setoid (Fin 4) := Setoid.ker (fun x : Fin 4 ↦ x.val % 2)
   let Γ : BrauerConfiguration (Fin 4) :=
     ⟨σ, ψ, fun _ ↦ 1, ⟨0⟩, fun _ ↦ Nat.zero_lt_one, fun x ↦
       ⟨x + 2, by fin_cases x <;> decide,
-        by change x.1 % 2 = (x + 2).1 % 2; fin_cases x <;> decide⟩⟩
+        by change x.val % 2 = (x + 2).val % 2; fin_cases x <;> decide⟩⟩
   have hσ0 : Γ.σ 0 = 1 := by decide
   have hnt0 : ¬ Γ.IsTruncated (Γ.s 0) := Γ.not_isTruncated_of_apply_ne (by rw [hσ0]; decide)
   have hnt3 : ¬ Γ.IsTruncated (Γ.s 3) :=
     Γ.not_isTruncated_of_apply_ne (by change σ 3 ≠ 3; decide)
   have hq : Γ.qVertex (Γ.σ 0) = Γ.qVertex 3 := by
-    rw [hσ0, Γ.qVertex_eq_iff]; change (1 : Fin 4).1 % 2 = (3 : Fin 4).1 % 2; decide
+    rw [hσ0, Γ.qVertex_eq_iff]; change (1 : Fin 4).val % 2 = (3 : Fin 4).val % 2; decide
   let α : Γ.qVertex 0 ⟶ Γ.qVertex (Γ.σ 0) := Γ.arrowOfAngle 0 hnt0
   let β : Γ.qVertex (Γ.σ 0) ⟶ Γ.qVertex (Γ.σ 3) := ⟨3, hnt3, hq.symm, rfl⟩
   have hne : β.angle ≠ Γ.σ α.angle := by change (3 : Fin 4) ≠ Γ.σ 0; rw [hσ0]; decide

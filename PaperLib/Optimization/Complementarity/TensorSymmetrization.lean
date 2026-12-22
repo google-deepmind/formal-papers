@@ -38,6 +38,11 @@ maps (Qi–Luo 2017, *Tensor Analysis: Spectral Theory and Special Tensors*; Han
 - **Fréchet derivative and smoothness of tensor-vector contractions**:
   `Complementarity.hasFDerivAt_tensorMulVec`, `Complementarity.fderiv_tensorMulVec`,
   `Complementarity.fderiv_tensorMulVec_apply`, `Complementarity.contDiff_tensorMulVec`.
+
+## References
+
+* A. Dutta, Bharat Kumar, Deepmala, A. K. Das, *Solution of Tensor Complementarity Problem Using
+  Homotopy Function*, arXiv:2205.02042 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -691,7 +696,8 @@ theorem hasFDerivAt_tensorMulVec {m : ℕ} {ι : Type*} [Fintype ι] [DecidableE
       ext v
       simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply,
         smul_apply, Pi.smul_apply, smul_eq_mul,
-        LinearMap.coe_toContinuousLinearMap', Matrix.toLin'_apply, sum_apply]
+        LinearMap.coe_toContinuousLinearMap', Matrix.toLin'_apply', Matrix.mulVecLin_apply,
+        sum_apply]
       let G : (Fin (m - 1) → ι) → ℝ := fun α ↦
         ∑ k : Fin (m - 1), (∏ j ∈ Finset.univ.erase k, x (α j)) * v (α k)
       have hG_inv : ∀ (σ : Equiv.Perm (Fin (m - 1))) (α : Fin (m - 1) → ι),

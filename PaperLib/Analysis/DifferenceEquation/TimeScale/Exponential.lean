@@ -70,6 +70,8 @@ together with compact-interval Duhamel kernel bounds.
   Birkhäuser, Boston, 2001, `doi:10.1007/978-1-4612-0201-1`.
 * R. P. Agarwal, M. Bohner, D. O'Regan, and A. Peterson, *Dynamic equations on time scales: a
   survey*, J. Comput. Appl. Math. **141** (2002), 1–26, `doi:10.1016/S0377-0427(01)00432-0`.
+* Douglas R. Anderson, *Hyers-Ulam stability of second-order linear dynamic equations on time
+  scales*, arXiv:1008.3726 (2010) (source licensed under CC BY 3.0).
 -/
 
 public section

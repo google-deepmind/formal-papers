@@ -45,15 +45,15 @@ noncomputable def multiplePolylog (s : List ℕ) (z : ℂ) : ℂ :=
   match s with
   | [] => 1
   | a :: rest => ∑' n : {n : Fin (a :: rest).length → ℕ // StrictAnti n},
-      z ^ (n.1 0 + 1) * ∏ i : Fin (a :: rest).length, (1 / ((n.1 i + 1 : ℂ) ^ (a :: rest)[i]))
+      z ^ (n.val 0 + 1) * ∏ i : Fin (a :: rest).length, (1 / ((n.val i + 1 : ℂ) ^ (a :: rest)[i]))
 
 /-- Explicit series definition of `MultipleZeta.multiplePolylog`. -/
 theorem multiplePolylog_def (s : List ℕ) (z : ℂ) :
     multiplePolylog s z = match s with
       | [] => 1
       | a :: rest => ∑' n : {n : Fin (a :: rest).length → ℕ // StrictAnti n},
-          z ^ (n.1 0 + 1) *
-            ∏ i : Fin (a :: rest).length, (1 / ((n.1 i + 1 : ℂ) ^ (a :: rest)[i])) := rfl
+          z ^ (n.val 0 + 1) *
+            ∏ i : Fin (a :: rest).length, (1 / ((n.val i + 1 : ℂ) ^ (a :: rest)[i])) := rfl
 
 /-- At the empty index list, $\mathrm{Li}_{\varnothing}(z) = 1$. -/
 @[simp, grind =] theorem multiplePolylog_nil (z : ℂ) : multiplePolylog [] z = 1 := rfl
@@ -85,8 +85,8 @@ theorem multiplePolylog_def (s : List ℕ) (z : ℂ) :
 /-- Series formula for `multiplePolylog` on a nonempty index list $a :: \mathrm{rest}$. -/
 theorem multiplePolylog_cons (a : ℕ) (rest : List ℕ) (z : ℂ) :
     multiplePolylog (a :: rest) z = ∑' n : {n : Fin (a :: rest).length → ℕ // StrictAnti n},
-      z ^ (n.1 0 + 1) *
-        ∏ i : Fin (a :: rest).length, (1 / ((n.1 i + 1 : ℂ) ^ (a :: rest)[i])) := rfl
+      z ^ (n.val 0 + 1) *
+        ∏ i : Fin (a :: rest).length, (1 / ((n.val i + 1 : ℂ) ^ (a :: rest)[i])) := rfl
 
 /-- Schwarz reflection symmetry: $\mathrm{Li}_s(\overline{z}) = \overline{\mathrm{Li}_s(z)}$. -/
 @[simp] theorem multiplePolylog_conj (s : List ℕ) (z : ℂ) :
@@ -150,14 +150,14 @@ theorem summable_multipleHarmonicUnit_mul_pow_div_pow {k : ℕ} {z : ℂ}
 
 private def strictAntiSuccEquiv (r : ℕ) :
     {m : Fin (r + 1) → ℕ // StrictAnti m} ≃ Σ n : ℕ, {k : Fin r → Fin n // StrictAnti k} where
-  toFun m := ⟨m.1 0, ⟨fun i ↦ ⟨m.1 i.succ, m.2 (Fin.succ_pos i)⟩,
-    fun _ _ hij ↦ m.2 (Fin.succ_lt_succ_iff.mpr hij)⟩⟩
-  invFun p := ⟨Fin.cons p.1 (fun i ↦ (p.2.1 i).val), fun i₁ i₂ ↦ by
+  toFun m := ⟨m.val 0, ⟨fun i ↦ ⟨m.val i.succ, m.property (Fin.succ_pos i)⟩,
+    fun _ _ hij ↦ m.property (Fin.succ_lt_succ_iff.mpr hij)⟩⟩
+  invFun p := ⟨Fin.cons p.1 (fun i ↦ (p.2.val i).val), fun i₁ i₂ ↦ by
     refine Fin.cases ?_ (fun i₁' ↦ ?_) i₁ <;> refine Fin.cases ?_ (fun i₂' ↦ ?_) i₂ <;> intro hi
     · exact (lt_irrefl _ hi).elim
     · simp
     · exact (not_lt_of_ge (Fin.zero_le _) hi).elim
-    · simp only [Fin.cons_succ]; exact p.2.2 (Fin.succ_lt_succ_iff.mp hi)⟩
+    · simp only [Fin.cons_succ]; exact p.2.property (Fin.succ_lt_succ_iff.mp hi)⟩
   left_inv _ := Subtype.ext (funext fun i ↦ Fin.cases rfl (fun _ ↦ rfl) i)
   right_inv _ := rfl
 
@@ -171,10 +171,11 @@ theorem multiplePolylog_cons_replicate_one {k : ℕ} {z : ℂ}
   have hlen : (k :: List.replicate r 1).length = r + 1 := by simp
   let e1 : {m : Fin (r + 1) → ℕ // StrictAnti m} ≃
       {m : Fin (k :: List.replicate r 1).length → ℕ // StrictAnti m} :=
-    ⟨fun m ↦ ⟨fun i ↦ m.1 (i.cast hlen), fun _ _ hij ↦ m.2 hij⟩,
-     fun m ↦ ⟨fun i ↦ m.1 (i.cast hlen.symm), fun _ _ hij ↦ m.2 hij⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨fun m ↦ ⟨fun i ↦ m.val (i.cast hlen), fun _ _ hij ↦ m.property hij⟩,
+     fun m ↦ ⟨fun i ↦ m.val
+         (i.cast hlen.symm), fun _ _ hij ↦ m.property hij⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   let g : (Σ n : ℕ, {m : Fin r → Fin n // StrictAnti m}) → ℂ := fun p ↦
-    z ^ (p.1 + 1) * ((1 / ((p.1 + 1 : ℂ) ^ k)) * ∏ i : Fin r, (1 / (((p.2.1 i : ℕ) + 1 : ℂ))))
+    z ^ (p.1 + 1) * ((1 / ((p.1 + 1 : ℂ) ^ k)) * ∏ i : Fin r, (1 / (((p.2.val i : ℕ) + 1 : ℂ))))
   have hrewrite : multiplePolylog (k :: List.replicate r 1) z = ∑' p, g p := by
     rw [multiplePolylog_cons, ← e1.tsum_eq, ← (strictAntiSuccEquiv r).symm.tsum_eq]
     refine tsum_congr fun p ↦ ?_; dsimp only [g, Function.comp_apply]
@@ -189,7 +190,7 @@ theorem multiplePolylog_cons_replicate_one {k : ℕ} {z : ℂ}
         (summable_norm_multipleHarmonicUnit_mul_pow_div_pow hkz r).congr fun n ↦ ?_⟩
     rw [tsum_fintype]
     simp_rw [show ∀ m : {m : Fin r → Fin n // StrictAnti m}, ‖g ⟨n, m⟩‖ =
-        (‖z‖ ^ (n + 1) / ((n + 1 : ℝ) ^ k)) * ∏ i : Fin r, (1 / ((m.1 i : ℕ) + 1 : ℝ))
+        (‖z‖ ^ (n + 1) / ((n + 1 : ℝ) ^ k)) * ∏ i : Fin r, (1 / ((m.val i : ℕ) + 1 : ℝ))
       from fun m ↦ by
         dsimp only [g]; rw [norm_mul, norm_mul, norm_pow, norm_div, norm_one, norm_pow, norm_prod,
           norm_nat_add_one_complex, ← mul_assoc, mul_one_div]
@@ -255,7 +256,7 @@ theorem multiplePolylog_singleton_add_two_eq_tauCeti (k : ℕ) {z : ℂ} (hz : �
       mul_div_cancel₀ _ (Complex.ofReal_ne_zero.mpr hexp_pos.ne'), ← hlog, ← tsum_mul_left]
     refine tsum_congr fun n ↦ ?_
     rw [mul_pow, show (Real.exp (-u) : ℂ) ^ (n + 1) = (Real.exp (-((n + 1 : ℝ) * u)) : ℂ) by
-      rw [← Complex.ofReal_pow, ← Real.exp_nat_mul]; congr 2; push_cast; ring]; push_cast; ring
+      rw [← Complex.ofReal_pow, ← Real.exp_natCast_mul]; congr 2; push_cast; ring]; push_cast; ring
   rw [MeasureTheory.setIntegral_congr_fun measurableSet_Ioi hcongr]
   have hG_int : ∀ n : ℕ, MeasureTheory.IntegrableOn (G n) (Ioi 0) := fun n ↦ by
     have hb : (0 : ℝ) < n + 1 := by positivity

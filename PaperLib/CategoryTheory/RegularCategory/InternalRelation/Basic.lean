@@ -36,6 +36,11 @@ parallel-pair internal equivalence relations (`IsInternalEqRel`), effective equi
   `CategoryTheory.IsBarrExact.regQuotOrderIsoEqRel`: bridges between subobject equivalence
   relations, parallel-pair equivalence relations, effective equivalence relations, and regular
   quotients.
+
+## References
+
+* Michael Hoefnagel, Diana Rodelo, *Categorical aspects of congruence distributivity*,
+  arXiv:2401.05325 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -938,7 +943,8 @@ noncomputable def effEqRelOrderEmbeddingEqRel (A : C) [HasBinaryProduct A A] [Ha
     EffEqRel A ↪o EqRel A :=
   OrderEmbedding.ofMapLEIff
     (Quotient.lift
-      (fun r : EffEqRelRep A ↦ eqRelOfIsInternalEqRel r.1.fst r.1.snd r.2.isInternalEqRel)
+      (fun r : EffEqRelRep A ↦
+        eqRelOfIsInternalEqRel r.val.fst r.val.snd r.property.isInternalEqRel)
       (fun _ _ ⟨h₁, h₂⟩ ↦ le_antisymm
         ((eqRelOfIsInternalEqRel_le_iff _ _).mpr h₁)
         ((eqRelOfIsInternalEqRel_le_iff _ _).mpr h₂)))
@@ -955,7 +961,8 @@ lemma effEqRelOrderEmbeddingEqRel_def (A : C) [HasBinaryProduct A A] [HasPullbac
     (x : EffEqRel A) :
     effEqRelOrderEmbeddingEqRel A x =
       @Quotient.lift _ _ (AntisymmRel.setoid (EffEqRelRep A) (· ≤ ·))
-        (fun r : EffEqRelRep A ↦ eqRelOfIsInternalEqRel r.1.fst r.1.snd r.2.isInternalEqRel)
+        (fun r : EffEqRelRep A ↦
+          eqRelOfIsInternalEqRel r.val.fst r.val.snd r.property.isInternalEqRel)
         (fun _ _ ⟨h₁, h₂⟩ ↦ le_antisymm
           ((eqRelOfIsInternalEqRel_le_iff _ _).mpr h₁)
           ((eqRelOfIsInternalEqRel_le_iff _ _).mpr h₂)) x := rfl

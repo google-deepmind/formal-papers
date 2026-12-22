@@ -63,6 +63,8 @@ classifications in both the $p \equiv 3 \pmod 4$ and $p \equiv 1 \pmod 4$ regime
 - J.-P. Serre, *Local Fields*, Springer, New York, 1979, `doi:10.1007/978-1-4757-5673-9`.
 - H. Cohen, *A Course in Computational Algebraic Number Theory*, Springer, Berlin, 1993,
   `doi:10.1007/978-3-662-02945-9`.
+* Boqing Xue, Thang Pham, Le Q. Hung, Le Q. Ham, Nguyen D. Phuong, *On a theorem of Mattila in
+  the p-adic setting*, arXiv:2502.05818 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -405,10 +407,10 @@ private lemma eq_so2_matrix_of_mem {R : Type*} [CommRing R] {M : Matrix (Fin 2) 
 unit circle `PaperLib.ZMod.circleFinset p r 1` via $g \mapsto (g_{0,0}, g_{1,0})$. -/
 @[expose] def so2EquivCircle (p r : ℕ) [NeZero p] :
     Matrix.specialOrthogonalGroup (Fin 2) (ZMod (p ^ r)) ≃ circleFinset p r 1 where
-  toFun g := ⟨![g.1 0 0, g.1 1 0], by
+  toFun g := ⟨![g.val 0 0, g.val 1 0], by
     obtain ⟨_, h01, hsq⟩ := Matrix.mem_specialOrthogonalGroup_fin_two_iff.mp g.prop
     rw [mem_circleFinset_iff, sqNorm_apply]; simpa [h01] using hsq⟩
-  invFun x := ⟨Matrix.of ![![x.1 0, -x.1 1], ![x.1 1, x.1 0]], by
+  invFun x := ⟨Matrix.of ![![x.val 0, -x.val 1], ![x.val 1, x.val 0]], by
     rw [Matrix.mem_specialOrthogonalGroup_fin_two_iff]
     simpa [sqNorm_apply] using mem_circleFinset_iff.mp x.prop⟩
   left_inv g := by
@@ -420,12 +422,13 @@ unit circle `PaperLib.ZMod.circleFinset p r 1` via $g \mapsto (g_{0,0}, g_{1,0})
 @[simp]
 theorem so2EquivCircle_apply (p r : ℕ) [NeZero p]
     (g : Matrix.specialOrthogonalGroup (Fin 2) (ZMod (p ^ r))) :
-    (so2EquivCircle p r g).1 = ![g.1 0 0, g.1 1 0] := rfl
+    (so2EquivCircle p r g).val = ![g.val 0 0, g.val 1 0] := rfl
 
 /-- Inverse evaluation of `PaperLib.ZMod.so2EquivCircle`. -/
 @[simp]
 theorem so2EquivCircle_symm_apply (p r : ℕ) [NeZero p] (x : circleFinset p r 1) :
-    ((so2EquivCircle p r).symm x).1 = Matrix.of ![![x.1 0, -x.1 1], ![x.1 1, x.1 0]] := rfl
+    ((so2EquivCircle p r).symm x).val =
+      Matrix.of ![![x.val 0, -x.val 1], ![x.val 1, x.val 0]] := rfl
 
 /-- For any $p \ne 0$, $|\mathrm{SO}_2(\mathbb{Z}/p^r\mathbb{Z})| = |C_{1, r}|$. -/
 theorem card_so2_eq_card_circleFinset (p r : ℕ) [NeZero p] :
@@ -446,35 +449,35 @@ theorem so2_mul_comm {R : Type*} [CommRing R]
 `Matrix.specialOrthogonalGroup (Fin 2) (ZMod (p ^ r))`. -/
 @[expose] def so2Stabilizer (p r : ℕ) [NeZero p] (x : Fin 2 → ZMod (p ^ r)) :
     Finset (Matrix.specialOrthogonalGroup (Fin 2) (ZMod (p ^ r))) :=
-  Finset.univ.filter fun g ↦ g.1 *ᵥ x = x
+  Finset.univ.filter fun g ↦ g.val *ᵥ x = x
 
 /-- Definitional expansion of `PaperLib.ZMod.so2Stabilizer`. -/
 lemma so2Stabilizer_def (p r : ℕ) [NeZero p] (x : Fin 2 → ZMod (p ^ r)) :
-    so2Stabilizer p r x = Finset.univ.filter fun g ↦ g.1 *ᵥ x = x := rfl
+    so2Stabilizer p r x = Finset.univ.filter fun g ↦ g.val *ᵥ x = x := rfl
 
 /-- Membership characterization for `PaperLib.ZMod.so2Stabilizer`. -/
 @[simp, grind =]
 theorem mem_so2Stabilizer_iff {p r : ℕ} [NeZero p] {x : Fin 2 → ZMod (p ^ r)}
     {g : Matrix.specialOrthogonalGroup (Fin 2) (ZMod (p ^ r))} :
-    g ∈ so2Stabilizer p r x ↔ g.1 *ᵥ x = x := by
+    g ∈ so2Stabilizer p r x ↔ g.val *ᵥ x = x := by
   rw [so2Stabilizer_def, Finset.mem_filter, and_iff_right (Finset.mem_univ _)]
 
 /-- The orbit finset of `x : Fin 2 → ZMod (p ^ r)` under
 `Matrix.specialOrthogonalGroup (Fin 2) (ZMod (p ^ r))`. -/
 @[expose] def so2Orbit (p r : ℕ) [NeZero p] (x : Fin 2 → ZMod (p ^ r)) :
     Finset (Fin 2 → ZMod (p ^ r)) :=
-  Finset.univ.image fun g : Matrix.specialOrthogonalGroup (Fin 2) (ZMod (p ^ r)) ↦ g.1 *ᵥ x
+  Finset.univ.image fun g : Matrix.specialOrthogonalGroup (Fin 2) (ZMod (p ^ r)) ↦ g.val *ᵥ x
 
 /-- Definitional expansion of `PaperLib.ZMod.so2Orbit`. -/
 lemma so2Orbit_def (p r : ℕ) [NeZero p] (x : Fin 2 → ZMod (p ^ r)) :
     so2Orbit p r x = Finset.univ.image
-      fun g : Matrix.specialOrthogonalGroup (Fin 2) (ZMod (p ^ r)) ↦ g.1 *ᵥ x := rfl
+      fun g : Matrix.specialOrthogonalGroup (Fin 2) (ZMod (p ^ r)) ↦ g.val *ᵥ x := rfl
 
 /-- Membership characterization for `PaperLib.ZMod.so2Orbit`. -/
 @[grind =]
 theorem mem_so2Orbit_iff {p r : ℕ} [NeZero p] {x y : Fin 2 → ZMod (p ^ r)} :
     y ∈ so2Orbit p r x ↔
-      ∃ g : Matrix.specialOrthogonalGroup (Fin 2) (ZMod (p ^ r)), g.1 *ᵥ x = y := by
+      ∃ g : Matrix.specialOrthogonalGroup (Fin 2) (ZMod (p ^ r)), g.val *ᵥ x = y := by
   rw [so2Orbit_def, Finset.mem_image]; simp
 
 /-- Every orbit is contained in the circle of squared radius `PaperLib.ZMod.sqNorm x`. -/
@@ -485,7 +488,7 @@ theorem so2Orbit_subset_circleFinset {p r : ℕ} [NeZero p] (x : Fin 2 → ZMod 
 
 private lemma mulVec_so2_inv_mulVec {R : Type*} [CommRing R]
     (g : Matrix.specialOrthogonalGroup (Fin 2) R) (x : Fin 2 → R) :
-    (g⁻¹ : Matrix.specialOrthogonalGroup (Fin 2) R).1 *ᵥ (g.1 *ᵥ x) = x := by
+    (g⁻¹ : Matrix.specialOrthogonalGroup (Fin 2) R).val *ᵥ (g.val *ᵥ x) = x := by
   rw [Matrix.mulVec_mulVec, ← Submonoid.coe_mul, inv_mul_cancel, Submonoid.coe_one,
     Matrix.one_mulVec]
 
@@ -495,7 +498,8 @@ theorem card_so2Orbit_mul_card_so2Stabilizer {p r : ℕ} [NeZero p] (x : Fin 2 �
     #(so2Orbit p r x) * #(so2Stabilizer p r x) =
       Fintype.card (Matrix.specialOrthogonalGroup (Fin 2) (ZMod (p ^ r))) := by
   classical
-  let f : Matrix.specialOrthogonalGroup (Fin 2) (ZMod (p ^ r)) → Fin 2 → ZMod (p ^ r) := (·.1 *ᵥ x)
+  let f : Matrix.specialOrthogonalGroup (Fin 2) (ZMod (p ^ r)) → Fin 2 → ZMod (p ^ r) :=
+    (·.val *ᵥ x)
   have hsum := Finset.card_eq_sum_card_fiberwise (f := f) (s := Finset.univ)
     (t := so2Orbit p r x) (fun g _ ↦ mem_so2Orbit_iff.mpr ⟨g, rfl⟩)
   have hfib : ∀ y ∈ so2Orbit p r x,
@@ -503,11 +507,11 @@ theorem card_so2Orbit_mul_card_so2Stabilizer {p r : ℕ} [NeZero p] (x : Fin 2 �
     intro y hy; rcases mem_so2Orbit_iff.mp hy with ⟨g₀, rfl⟩
     refine Finset.card_bij (fun g _ ↦ g₀⁻¹ * g) ?_ (fun _ _ _ _ h ↦ mul_left_cancel h) ?_
     · intro g hg; rw [Finset.mem_filter] at hg; rw [mem_so2Stabilizer_iff]
-      rw [Submonoid.coe_mul, ← Matrix.mulVec_mulVec, show g.1 *ᵥ x = g₀.1 *ᵥ x from hg.2,
+      rw [Submonoid.coe_mul, ← Matrix.mulVec_mulVec, show g.val *ᵥ x = g₀.val *ᵥ x from hg.2,
         mulVec_so2_inv_mulVec]
     · intro h hh; rw [mem_so2Stabilizer_iff] at hh
       refine ⟨g₀ * h, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, inv_mul_cancel_left g₀ h⟩
-      change (g₀ * h).1 *ᵥ x = g₀.1 *ᵥ x; rw [Submonoid.coe_mul, ← Matrix.mulVec_mulVec, hh]
+      change (g₀ * h).val *ᵥ x = g₀.val *ᵥ x; rw [Submonoid.coe_mul, ← Matrix.mulVec_mulVec, hh]
   rw [Finset.card_univ] at hsum
   rw [hsum, Finset.sum_congr rfl hfib, Finset.sum_const, smul_eq_mul]
 
@@ -534,16 +538,16 @@ private lemma vecPadicVal_le_mulVec {p r : ℕ} [NeZero p]
 `PaperLib.ZMod.vecPadicVal`. -/
 theorem vecPadicVal_mulVec_so2 {p r : ℕ} [NeZero p]
     (g : Matrix.specialOrthogonalGroup (Fin 2) (ZMod (p ^ r))) (x : Fin 2 → ZMod (p ^ r)) :
-    vecPadicVal p r (g.1 *ᵥ x) = vecPadicVal p r x := by
-  refine le_antisymm ?_ (vecPadicVal_le_mulVec g.1 x)
-  have hback := vecPadicVal_le_mulVec (g⁻¹).1 (g.1 *ᵥ x); rwa [mulVec_so2_inv_mulVec] at hback
+    vecPadicVal p r (g.val *ᵥ x) = vecPadicVal p r x := by
+  refine le_antisymm ?_ (vecPadicVal_le_mulVec g.val x)
+  have hback := vecPadicVal_le_mulVec (g⁻¹).val (g.val *ᵥ x); rwa [mulVec_so2_inv_mulVec] at hback
 
 /-- Reduction group homomorphism $\pi_{r, s} : \mathrm{SO}_2(\mathbb{Z}/p^r\mathbb{Z}) \to^*
 \mathrm{SO}_2(\mathbb{Z}/p^s\mathbb{Z})$ for $s \le r$. -/
 @[expose] def so2CastHom (p r s : ℕ) (hs : s ≤ r) :
     Matrix.specialOrthogonalGroup (Fin 2) (ZMod (p ^ r)) →*
       Matrix.specialOrthogonalGroup (Fin 2) (ZMod (p ^ s)) where
-  toFun g := ⟨g.1.map (ZMod.castHom (pow_dvd_pow p hs) (ZMod (p ^ s))), by
+  toFun g := ⟨g.val.map (ZMod.castHom (pow_dvd_pow p hs) (ZMod (p ^ s))), by
     obtain ⟨h00, h01, hsq⟩ := Matrix.mem_specialOrthogonalGroup_fin_two_iff.mp g.prop
     rw [Matrix.mem_specialOrthogonalGroup_fin_two_iff]
     exact ⟨by simp [h00], by simp only [Matrix.map_apply, h01, map_neg],
@@ -556,22 +560,22 @@ theorem vecPadicVal_mulVec_so2 {p r : ℕ} [NeZero p]
 /-- Definitional expansion of `PaperLib.ZMod.so2CastHom`. -/
 lemma so2CastHom_def (p r s : ℕ) (hs : s ≤ r)
     (g : Matrix.specialOrthogonalGroup (Fin 2) (ZMod (p ^ r))) :
-    (so2CastHom p r s hs g).1 = g.1.map (ZMod.castHom (pow_dvd_pow p hs) (ZMod (p ^ s))) := rfl
+    (so2CastHom p r s hs g).val = g.val.map (ZMod.castHom (pow_dvd_pow p hs) (ZMod (p ^ s))) := rfl
 
 /-- Entrywise evaluation formula for `PaperLib.ZMod.so2CastHom`. -/
 @[grind =]
 theorem so2CastHom_apply (p r s : ℕ) (hs : s ≤ r)
     (g : Matrix.specialOrthogonalGroup (Fin 2) (ZMod (p ^ r))) (i j : Fin 2) :
-    (so2CastHom p r s hs g).1 i j =
-      ZMod.castHom (pow_dvd_pow p hs) (ZMod (p ^ s)) (g.1 i j) := rfl
+    (so2CastHom p r s hs g).val i j =
+      ZMod.castHom (pow_dvd_pow p hs) (ZMod (p ^ s)) (g.val i j) := rfl
 
 /-- Scaling compatibility: $g \cdot (p^v u) = p^v (\pi_{r, r - v}(g) \cdot u)$ for $p \ne 0$
 and $v \le r$. -/
 theorem mulVec_primePowScaleVec_so2CastHom {p r v : ℕ} [NeZero p] (hv : v ≤ r)
     (g : Matrix.specialOrthogonalGroup (Fin 2) (ZMod (p ^ r)))
     (u : Fin 2 → ZMod (p ^ (r - v))) :
-    g.1 *ᵥ primePowScaleVec p r v u =
-      primePowScaleVec p r v ((so2CastHom p r (r - v) (Nat.sub_le r v) g).1 *ᵥ u) := by
+    g.val *ᵥ primePowScaleVec p r v u =
+      primePowScaleVec p r v ((so2CastHom p r (r - v) (Nat.sub_le r v) g).val *ᵥ u) := by
   have hmul : ∀ (a : ZMod (p ^ r)) (z : ZMod (p ^ (r - v))),
       a * primePowScale p r v z = primePowScale p r v
         (ZMod.castHom (pow_dvd_pow p (Nat.sub_le r v)) (ZMod (p ^ (r - v))) a * z) := by
@@ -593,7 +597,7 @@ theorem mulVec_primePowScaleVec_so2CastHom {p r v : ℕ} [NeZero p] (hv : v ≤ 
       hmod, Nat.cast_add, hz, add_zero]
   ext i
   simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_two, primePowScaleVec_apply, so2CastHom_apply]
-  have h0 := hmul (g.1 i 0) (u 0); have h1 := hmul (g.1 i 1) (u 1)
+  have h0 := hmul (g.val i 0) (u 0); have h1 := hmul (g.val i 1) (u 1)
   rw [h0, h1, ← primePowScaleAddHom_apply hv, ← primePowScaleAddHom_apply hv, ← map_add,
     primePowScaleAddHom_apply]
 
@@ -612,9 +616,9 @@ private lemma so2_castHom_entry_eq {p r s : ℕ} (hsr : s ≤ r)
     {g : Matrix.specialOrthogonalGroup (Fin 2) (ZMod (p ^ r))}
     {g₀ : Matrix.specialOrthogonalGroup (Fin 2) (ZMod (p ^ s))}
     (hg : so2CastHom p r s hsr g = g₀) (i : Fin 2) :
-    ZMod.castHom (pow_dvd_pow p hsr) (ZMod (p ^ s)) (g.1 i 0) = g₀.1 i 0 := by
+    ZMod.castHom (pow_dvd_pow p hsr) (ZMod (p ^ s)) (g.val i 0) = g₀.val i 0 := by
   simpa [so2CastHom_apply] using
-    congrArg (fun m : Matrix.specialOrthogonalGroup (Fin 2) (ZMod (p ^ s)) ↦ m.1 i 0) hg
+    congrArg (fun m : Matrix.specialOrthogonalGroup (Fin 2) (ZMod (p ^ s)) ↦ m.val i 0) hg
 
 private lemma mvJacobianMod_circle_rank {p s : ℕ} [Fact p.Prime] (hp2 : p ≠ 2) (hs1 : 1 ≤ s)
     (coord₀ : Fin 2 → ZMod (p ^ s)) (hsq_s : coord₀ 0 ^ 2 + coord₀ 1 ^ 2 = 1) :
@@ -654,6 +658,7 @@ private lemma mvJacobianMod_circle_rank {p s : ℕ} [Fact p.Prime] (hp2 : p ≠ 
     have hmem : (mvJacobianMod p G y).mulVec (Pi.single j 1) ∈
         LinearMap.range (mvJacobianMod p G y).mulVecLin := ⟨Pi.single j 1, rfl⟩
     rw [hbot, Submodule.mem_bot] at hmem; exact hj (congrFun hmem 0)
+  rw [← Matrix.finrank_range_mulVecLin]
   exact Submodule.one_le_finrank_iff.mpr hne
 
 private lemma card_filter_so2CastHom_eq {p r s : ℕ} [Fact p.Prime] (hp2 : p ≠ 2)
@@ -661,7 +666,7 @@ private lemma card_filter_so2CastHom_eq {p r s : ℕ} [Fact p.Prime] (hp2 : p �
     (Finset.univ.filter fun g : Matrix.specialOrthogonalGroup (Fin 2) (ZMod (p ^ r)) ↦
         so2CastHom p r s hsr g = g₀).card = p ^ (r - s) := by
   let G : Fin 1 → MvPolynomial (Fin 2) ℤ := fun _ ↦ MvPolynomial.X 0 ^ 2 + MvPolynomial.X 1 ^ 2 - 1
-  let coord₀ : Fin 2 → ZMod (p ^ s) := fun i ↦ g₀.1 i 0
+  let coord₀ : Fin 2 → ZMod (p ^ s) := fun i ↦ g₀.val i 0
   let y : Fin 2 → ℤ := fun i ↦ ((coord₀ i).val : ℤ)
   have hsq_s : coord₀ 0 ^ 2 + coord₀ 1 ^ 2 = 1 := by
     obtain ⟨_, h01, hsq⟩ := Matrix.mem_specialOrthogonalGroup_fin_two_iff.mp g₀.prop
@@ -679,13 +684,13 @@ private lemma card_filter_so2CastHom_eq {p r s : ℕ} [Fact p.Prime] (hp2 : p �
       rw [← ZMod.ringEquivCongr_intCast (congrArg (p ^ ·) hpow_eq) z,
         (ZMod.ringEquivCongr (congrArg (p ^ ·) hpow_eq)).map_eq_zero_iff]
   refine Finset.card_bij
-    (fun g _ j ↦ (((g.1 j 0).val / p ^ s : ℕ) : ZMod (p ^ (r - s)))) ?_ ?_ ?_
+    (fun g _ j ↦ (((g.val j 0).val / p ^ s : ℕ) : ZMod (p ^ (r - s)))) ?_ ?_ ?_
   · intro g hg; rw [Finset.mem_filter] at hg
     have hfun : (fun j : Fin 2 ↦ y j + (p : ℤ) ^ s *
-        ((((((g.1 j 0).val / p ^ s : ℕ) : ZMod (p ^ (r - s)))).val : ℕ) : ℤ)) =
-        fun j ↦ ((g.1 j 0).val : ℤ) := funext fun j ↦ by
-      have hdiv : (g.1 j 0).val / p ^ s < p ^ (r - s) :=
-        Nat.div_lt_of_lt_mul (hps_mul.symm ▸ (g.1 j 0).val_lt)
+        ((((((g.val j 0).val / p ^ s : ℕ) : ZMod (p ^ (r - s)))).val : ℕ) : ℤ)) =
+        fun j ↦ ((g.val j 0).val : ℤ) := funext fun j ↦ by
+      have hdiv : (g.val j 0).val / p ^ s < p ^ (r - s) :=
+        Nat.div_lt_of_lt_mul (hps_mul.symm ▸ (g.val j 0).val_lt)
       simp only [y, ZMod.val_natCast_of_lt hdiv]; norm_cast
       rw [← castHom_val_eq_mod hsr (so2_castHom_entry_eq hsr hg.2 j), Nat.mod_add_div]
     rw [mem_mvHenselLiftFinset_iff]; intro i
@@ -695,12 +700,12 @@ private lemma card_filter_so2CastHom_eq {p r s : ℕ} [Fact p.Prime] (hp2 : p �
     obtain ⟨_, h01, hsq⟩ := Matrix.mem_specialOrthogonalGroup_fin_two_iff.mp g.prop
     rw [h01, neg_sq] at hsq; rw [hsq, sub_self]
   · intro g₁ hg₁ g₂ hg₂ heq; rw [Finset.mem_filter] at hg₁ hg₂
-    have hcoord : ∀ j : Fin 2, g₁.1 j 0 = g₂.1 j 0 := fun j ↦ by
+    have hcoord : ∀ j : Fin 2, g₁.val j 0 = g₂.val j 0 := fun j ↦ by
       have hq := congrArg ZMod.val (congrFun heq j)
-      rw [ZMod.val_natCast_of_lt (Nat.div_lt_of_lt_mul (hps_mul.symm ▸ (g₁.1 j 0).val_lt)),
-        ZMod.val_natCast_of_lt (Nat.div_lt_of_lt_mul (hps_mul.symm ▸ (g₂.1 j 0).val_lt))] at hq
+      rw [ZMod.val_natCast_of_lt (Nat.div_lt_of_lt_mul (hps_mul.symm ▸ (g₁.val j 0).val_lt)),
+        ZMod.val_natCast_of_lt (Nat.div_lt_of_lt_mul (hps_mul.symm ▸ (g₂.val j 0).val_lt))] at hq
       apply ZMod.val_injective (p ^ r)
-      rw [← Nat.mod_add_div (g₁.1 j 0).val (p ^ s), ← Nat.mod_add_div (g₂.1 j 0).val (p ^ s),
+      rw [← Nat.mod_add_div (g₁.val j 0).val (p ^ s), ← Nat.mod_add_div (g₂.val j 0).val (p ^ s),
         castHom_val_eq_mod hsr (so2_castHom_entry_eq hsr hg₁.2 j),
         castHom_val_eq_mod hsr (so2_castHom_entry_eq hsr hg₂.2 j), hq]
     exact Subtype.ext (by rw [eq_so2_matrix_of_mem g₁.prop, eq_so2_matrix_of_mem g₂.prop,
@@ -731,7 +736,7 @@ private lemma card_filter_so2CastHom_eq {p r s : ℕ} [Fact p.Prime] (hp2 : p �
       ext i j; fin_cases i <;> fin_cases j <;>
         simp [g, so2CastHom_apply, hπ 0, hπ 1, coord₀, map_neg]
     · have hps_pos : 0 < p ^ s := pow_pos (Fact.out : p.Prime).pos s
-      ext j; rw [show g.1 j 0 = ab j by fin_cases j <;> simp [g],
+      ext j; rw [show g.val j 0 = ab j by fin_cases j <;> simp [g],
         ZMod.val_natCast_of_lt (hlt j), Nat.add_mul_div_left _ _ hps_pos,
         Nat.div_eq_of_lt (coord₀ j).val_lt, zero_add, ZMod.natCast_zmod_val]
 
@@ -905,8 +910,8 @@ private lemma so2Stabilizer_eq_singleton_of_vecPadicVal_eq_zero {p s : ℕ} [Fac
   have hp : p.Prime := Fact.out
   ext g; rw [mem_so2Stabilizer_iff, Finset.mem_singleton]
   refine ⟨fun hg ↦ ?_, fun h1 ↦ by subst h1; simp⟩
-  let a : ZMod (p ^ s) := g.1 0 0; let b : ZMod (p ^ s) := g.1 1 0
-  have hg_mat : g.1 = Matrix.of ![![a, -b], ![b, a]] := eq_so2_matrix_of_mem g.prop
+  let a : ZMod (p ^ s) := g.val 0 0; let b : ZMod (p ^ s) := g.val 1 0
+  have hg_mat : g.val = Matrix.of ![![a, -b], ![b, a]] := eq_so2_matrix_of_mem g.prop
   obtain ⟨_, h01, hsq⟩ := Matrix.mem_specialOrthogonalGroup_fin_two_iff.mp g.prop
   have hab : a ^ 2 + b ^ 2 = 1 := by simpa [a, b, h01] using hsq
   have hgx0 : a * x 0 - b * x 1 = x 0 := by
@@ -955,7 +960,7 @@ private lemma so2Stabilizer_eq_singleton_of_vecPadicVal_eq_zero {p s : ℕ} [Fac
   apply Subtype.ext; rw [hg_mat, sub_eq_zero.mp hub_eq.1, hub_eq.2]
   ext i j; fin_cases i <;> fin_cases j <;> simp
 
-/-- Stabilizer cardinality formula (`\label{thm:padic-circle-stab-orbit}`(a)): for an odd prime $p$
+/-- Stabilizer cardinality formula ( (a)): for an odd prime $p$
 and $\mathbf{x} \ne \mathbf{0}$ in $(\mathbb{Z}/p^r\mathbb{Z})^2$,
 `#(PaperLib.ZMod.so2Stabilizer p r x) = p ^ PaperLib.ZMod.vecPadicVal p r x`. -/
 theorem card_so2Stabilizer_eq {p r : ℕ} [Fact p.Prime] (hp2 : p ≠ 2)
@@ -967,8 +972,8 @@ theorem card_so2Stabilizer_eq {p r : ℕ} [Fact p.Prime] (hp2 : p ≠ 2)
       Finset.univ.filter fun g : Matrix.specialOrthogonalGroup (Fin 2) (ZMod (p ^ r)) ↦
         so2CastHom p r (r - v) (Nat.sub_le r v) g = 1 := by
     ext g; rw [mem_so2Stabilizer_iff, Finset.mem_filter, and_iff_right (Finset.mem_univ _)]
-    have hmul : g.1 *ᵥ x = primePowScaleVec p r v
-        ((so2CastHom p r (r - v) (Nat.sub_le r v) g).1 *ᵥ primPart p r x) := by
+    have hmul : g.val *ᵥ x = primePowScaleVec p r v
+        ((so2CastHom p r (r - v) (Nat.sub_le r v) g).val *ᵥ primPart p r x) := by
       conv_lhs => rw [← primePowScaleVec_primPart x]
       exact mulVec_primePowScaleVec_so2CastHom hv_lt.le g (primPart p r x)
     have hprim := so2Stabilizer_eq_singleton_of_vecPadicVal_eq_zero hp2 hs1 (vecPadicVal_primPart x)
@@ -995,14 +1000,14 @@ theorem so2Orbit_primePowScaleVec {p r v : ℕ} [Fact p.Prime] (hp2 : p ≠ 2) (
   ext y; simp only [mem_so2Orbit_iff, Finset.mem_image]
   constructor
   · rintro ⟨g, rfl⟩
-    exact ⟨(so2CastHom p r (r - v) (Nat.sub_le r v) g).1 *ᵥ u,
+    exact ⟨(so2CastHom p r (r - v) (Nat.sub_le r v) g).val *ᵥ u,
       ⟨so2CastHom p r (r - v) (Nat.sub_le r v) g, rfl⟩,
       (mulVec_primePowScaleVec_so2CastHom hv.le g u).symm⟩
   · rintro ⟨y', ⟨g₀, rfl⟩, rfl⟩
     obtain ⟨g, rfl⟩ := so2CastHom_surjective hp2 hs1 (Nat.sub_le r v) g₀
     exact ⟨g, mulVec_primePowScaleVec_so2CastHom hv.le g u⟩
 
-/-- Orbit scaling reduction (`\label{thm:padic-circle-stab-orbit}`(c)): for an odd prime $p$
+/-- Orbit scaling reduction ( (c)): for an odd prime $p$
 and $\mathbf{x} \ne \mathbf{0}$ in $(\mathbb{Z}/p^r\mathbb{Z})^2$, `PaperLib.ZMod.so2Orbit p r x`
 equals
 `(PaperLib.ZMod.so2Orbit p (r - v) (PaperLib.ZMod.primPart p r x)).image
@@ -1050,7 +1055,7 @@ theorem so2Orbit_eq_image_circleFinset_of_isUnit_sqNorm {p r : ℕ} [Fact p.Prim
         (primePowScaleVec p r (vecPadicVal p r x)) := by
   rw [so2Orbit_eq_image_so2Orbit hp2 hx, so2Orbit_eq_circleFinset_of_isUnit_sqNorm hsq]
 
-/-- Orbit classification for $p \equiv 3 \pmod 4$ (`\label{thm:padic-circle-stab-orbit}`(b)):
+/-- Orbit classification for $p \equiv 3 \pmod 4$ ( (b)):
 every nonzero vector has `so2Orbit p r x` equal to the scaled circle
 $p^{v_{\mathbf{x}}} C_{\|\tilde{\mathbf{x}}\|, r - v_{\mathbf{x}}}$. -/
 theorem so2Orbit_eq_image_circleFinset {p r : ℕ} [Fact p.Prime] (hp4 : p % 4 = 3)
@@ -1086,7 +1091,7 @@ private lemma card_so2Orbit_of_card_so2 {p r k : ℕ} [Fact p.Prime] (hp2 : p �
     mul_right_comm] at hmul
   exact Nat.mul_right_cancel (pow_pos (Fact.out : p.Prime).pos v) hmul
 
-/-- Exact orbit cardinality for $p \equiv 3 \pmod 4$ (`\label{thm:padic-circle-stab-orbit}`(b)):
+/-- Exact orbit cardinality for $p \equiv 3 \pmod 4$ ( (b)):
 `#(so2Orbit p r x) = p ^ (r - vecPadicVal p r x - 1) * (p + 1)`. -/
 theorem card_so2Orbit_of_mod_four_eq_three {p r : ℕ} [Fact p.Prime] (hp4 : p % 4 = 3)
     (hr : 1 ≤ r) {x : Fin 2 → ZMod (p ^ r)} (hx : x ≠ 0) :
@@ -1107,7 +1112,7 @@ theorem card_so2Orbit_of_mod_four_eq_three_real {p r : ℕ} [Fact p.Prime] (hp4 
   rw [card_so2Orbit_of_mod_four_eq_three hp4 hr hx]; push_cast
   simpa using real_pow_sub_one_mul (Fact.out : p.Prime).ne_zero (vecPadicVal_lt_of_ne_zero hx) 1
 
-/-- Exact orbit cardinality for $p \equiv 1 \pmod 4$ (`\label{thm:padic-circle-stab-orbit}`(c)):
+/-- Exact orbit cardinality for $p \equiv 1 \pmod 4$ ( (c)):
 `#(so2Orbit p r x) = p ^ (r - vecPadicVal p r x - 1) * (p - 1)`. -/
 theorem card_so2Orbit_of_mod_four_eq_one {p r : ℕ} [Fact p.Prime] (hp4 : p % 4 = 1)
     (hr : 1 ≤ r) {x : Fin 2 → ZMod (p ^ r)} (hx : x ≠ 0) :

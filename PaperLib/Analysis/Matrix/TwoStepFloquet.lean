@@ -56,6 +56,12 @@ $U(t + k T) = U(t)\,U(T)^k$.
   `Matrix.tendsto_norm_toLp_pow_mulVec_atTop`,
   `Matrix.exists_norm_eigenvalue_gt_one_of_card_lt_norm_trace`: stroboscopic eigenvector growth,
   unitary norm preservation, and general trace-norm instability.
+
+## References
+
+* Mengjie Yang, Ching Hua Lee, *Beyond symmetry protection: Robust feedback-enforced edge states
+  in non-Hermitian stacked quantum spin Hall systems*, arXiv:2507.17295 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

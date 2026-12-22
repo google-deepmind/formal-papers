@@ -13,9 +13,9 @@ import TauCeti.RingTheory.KrullDimension.FiniteType
 # Homogeneous Prime Filtrations and Principal Dimension Drop
 
 Standard $\mathbb{Z}$-graded prime-ideal and prime-filtration infrastructure over
-$S = K[x_i : i \in \sigma]$ (`MvPolynomial σ K`), formalizing the homogeneous prime-filtration
+$S = K[x_i: i \in \sigma]$ (`MvPolynomial σ K`), formalizing the homogeneous prime-filtration
 and principal-dimension-drop steps needed for the Hilbert–Serre numerator theorem
-(`Uliczka.tex`, `\label{thm:hilbert-serre-numerator}`): proper `ℤ`-homogeneous ideal containment in
+(`Uliczka.tex`, ): proper `ℤ`-homogeneous ideal containment in
 `coordVarIdeal K Set.univ`, the graded multiplication-by-`X i` short exact sequence and principal
 Krull-dimension drop on homogeneous prime quotients, maximal `ℤ`-homogeneous prime annihilators,
 and `ℤ`-homogeneous prime filtrations of finitely generated `ℤ`-graded modules.
@@ -36,6 +36,11 @@ and `ℤ`-homogeneous prime filtrations of finitely generated `ℤ`-graded modul
   `MvPolynomial.exists_zHomogeneous_prime_filtration`,
   `MvPolynomial.ringKrullDim_quotient_coordVarIdeal_zero_fin_two_rat`,
   `MvPolynomial.exists_zHomogeneous_prime_filtration_fin_two_rat`.
+
+## References
+
+* Adrian Popescu, *An algorithm to compute the Hilbert depth*, arXiv:1307.6084 (2013) (source
+  licensed under CC-PDDC).
 -/
 
 @[expose] public section
@@ -163,7 +168,7 @@ theorem mulXQuotientMap_mem_quotientZGradedPiece_iff {p : Ideal (MvPolynomial σ
   rw [mem_shiftZGradedPiece_iff, ← DirectSum.sum_support_decompose 𝒬 y]
   refine Submodule.sum_mem _ fun e _ ↦ ?_
   by_cases he : e = d - 1
-  · subst he; exact (DirectSum.decompose 𝒬 y _).2
+  · subst he; exact (DirectSum.decompose 𝒬 y _).property
   · have h0 := (hcomm y e).symm.trans (DirectSum.decompose_of_mem_ne 𝒬 hmy (by omega))
     rw [mulXQuotientMap_injective hi (h0.trans (map_zero _).symm)]; exact Submodule.zero_mem _
 
@@ -412,7 +417,7 @@ theorem exists_maximal_zHomogeneous_annihilator_isPrime {N : Type*}
   obtain ⟨p, ⟨a₀, y₀, hy₀_mem, hy₀_ne, rfl⟩, hp_max⟩ :=
     (set_has_maximal_iff_noetherian (R := S) (M := S)).mpr inferInstance 𝒮
       ⟨annOf (DirectSum.decompose 𝒩 z a_init : N), ⟨a_init, (DirectSum.decompose 𝒩 z a_init : N),
-        (DirectSum.decompose 𝒩 z a_init).2, ha_init_ne, rfl⟩⟩
+        (DirectSum.decompose 𝒩 z a_init).property, ha_init_ne, rfl⟩⟩
   have ha₀_nn : (∀ d < 0, 𝒩 d = ⊥) → 0 ≤ a₀ := fun hneg ↦ by
     by_contra! ha₀_neg; exact hy₀_ne ((Submodule.mem_bot K).mp (hneg a₀ ha₀_neg ▸ hy₀_mem))
   have hp_hom : (annOf y₀).IsHomogeneous (zGradedPiece K σ) :=
@@ -539,7 +544,7 @@ theorem exists_zHomogeneous_prime_filtration {M : Type*} [AddCommGroup M] [Modul
             change φ.quotKerEquivRange.symm (qMap (e0 x)) = 0 ↔ _
             rw [LinearEquiv.map_eq_zero_iff, Subtype.ext_iff]; rfl
           rw [hker, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-          exact ⟨fun hx ↦ ⟨⟨x.1, hx⟩, rfl⟩, fun ⟨u, hu⟩ ↦ hu ▸ u.2⟩
+          exact ⟨fun hx ↦ ⟨⟨x.val, hx⟩, rfl⟩, fun ⟨u, hu⟩ ↦ hu ▸ u.property⟩
         · intro d x hx; rw [mem_submoduleZGradedPiece_iff] at hx
           obtain ⟨f, hf_eq⟩ := Submodule.Quotient.mk_surjective p₀ (g₀ (e0 x))
           have hmk_eq : W.mkQ (x : M) = f • y₀ :=
@@ -558,7 +563,8 @@ theorem exists_zHomogeneous_prime_filtration {M : Type*} [AddCommGroup M] [Modul
           rw [mem_shiftZGradedPiece_iff, ← hf_eq]; change p₀.mkQ f ∈ _; rw [hsum]
           refine Submodule.sum_mem _ fun c _ ↦ ?_
           by_cases hcd : c = d - a₀
-          · subst hcd; exact mk_mem_quotientZGradedPiece p₀ (DirectSum.decompose 𝒜 f (d - a₀)).2
+          · subst hcd; exact mk_mem_quotientZGradedPiece p₀ (DirectSum.decompose 𝒜 f (d -
+              a₀)).property
           · rw [Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero p₀).mpr (hother c hcd)]
             exact Submodule.zero_mem _
         · intro d y hy; change y ∈ shiftZGradedPiece (quotientZGradedPiece 𝒜 p₀) a₀ d at hy

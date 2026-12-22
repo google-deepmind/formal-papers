@@ -61,6 +61,11 @@ Boucheron–Lugosi–Massart 2013, Exercise 2.12), derived via
   `ProbabilityTheory.okamoto_hypothesis_sharpness_witness`,
   `ProbabilityTheory.exists_nontrivial_okamoto_witness`: non-vacuity, Hoeffding comparison, and
   hypothesis-sharpness witnesses.
+
+## References
+
+* Louigi Addario-Berry, Pat Morin, Ralph Neininger, *Patricia's Bad Distributions*,
+  arXiv:2403.05269 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -554,7 +559,7 @@ theorem okamoto_hypothesis_sharpness_witness :
   have h4_lt : (4 : ℝ) < Real.exp (3 / 2) := by
     have hsq : (4 : ℝ) ^ 2 < Real.exp (3 / 2) ^ 2 := by
       have hpow : Real.exp (3 / 2) ^ 2 = Real.exp 3 := by
-        rw [← Real.exp_nat_mul]
+        rw [← exp_natCast_mul]
         congr 1
         norm_num
       rw [hpow]

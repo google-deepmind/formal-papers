@@ -40,6 +40,12 @@ Robertson–Schrödinger and Heisenberg uncertainty relations on `QubitSpace n`.
   `QuantumInformation.abs_expectationValue_pauliZOp_ket_zero_eq_one`,
   `QuantumInformation.stdDev_pauliXOp_mul_stdDev_pauliYOp_ket_zero_eq_one`: multi-qubit Pauli
   algebra, uncertainty relations, and sharp saturation witnesses on `QubitSpace 2`.
+
+## References
+
+* Salvatore Tirone, Maddalena Ghio, Giulia Livieri, Vittorio Giovannetti, Stefano Marmi, *Kelly
+  Betting with Quantum Payoff: a continuous variable approach*, arXiv:2001.11395 (2020) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

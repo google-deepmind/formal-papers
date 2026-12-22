@@ -7,7 +7,18 @@ public import TauCeti.Probability.Distributions.Gaussian.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Quantile
 public import TauCeti.Probability.Distributions.Gaussian.Transforms
 public import TauCeti.Probability.HasLaw
-public import TauCeti.Probability.StochasticOrder
+public import TauCeti.Probability.StochasticOrder.Basic
+public import TauCeti.Probability.StochasticOrder.Conditional
+public import TauCeti.Probability.StochasticOrder.Coupling
+public import TauCeti.Probability.StochasticOrder.Density
+public import TauCeti.Probability.StochasticOrder.Dispersive
+public import TauCeti.Probability.StochasticOrder.HazardRate
+public import TauCeti.Probability.StochasticOrder.Integral
+public import TauCeti.Probability.StochasticOrder.LikelihoodRatio
+public import TauCeti.Probability.StochasticOrder.Mixture
+public import TauCeti.Probability.StochasticOrder.Sequential
+public import TauCeti.Probability.StochasticOrder.UpperSets
+public import TauCeti.Probability.StochasticOrder.WeakLimit
 
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -33,8 +44,7 @@ Fréchet–Hoeffding joint and conditional tail inequalities, and conditional mi
   `ProbabilityTheory.marginalExpectedShortfall_add`,
   `ProbabilityTheory.marginalExpectedShortfall_sum`: invariance and linearity of tail expected
   shortfalls.
-* `ProbabilityTheory.continuous_cdf_of_nullSingletonClass`,
-  `ProbabilityTheory.cdf_rvValueAtRisk_eq_of_continuous_cdf`,
+* `ProbabilityTheory.cdf_rvValueAtRisk_eq_of_continuous_cdf`,
   `ProbabilityTheory.marginalExpectedShortfall_self_eq_rvExpectedShortfall`,
   `ProbabilityTheory.leftExpectedShortfall_eq_quantile_integral`,
   `ProbabilityTheory.one_sub_mul_rvExpectedShortfall_add_mul_leftExpectedShortfall`,
@@ -60,6 +70,12 @@ Fréchet–Hoeffding joint and conditional tail inequalities, and conditional mi
   `ProbabilityTheory.exists_not_marginalExpectedShortfall_add_const_of_measure_zero`,
   `ProbabilityTheory.exists_not_marginalExpectedShortfall_self_eq_rvExpectedShortfall`:
   non-vacuity and sharpness witnesses.
+
+## References
+
+* Jinghui Chen, Edward Furman, X. Sheldon Lin, *Static marginal expected shortfall: Systemic
+  risk measurement under dependence uncertainty*, arXiv:2504.19953 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -234,12 +250,6 @@ theorem marginalExpectedShortfall_sum {ι : Type*} (s : Finset ι) {P : Measure 
         (marginalExpectedShortfall_add ha_int ht_int hpos).trans (congrArg _ ht_eq)⟩
   exact (hind s hX).2
 
-/-- For a real probability law with null singletons, its cumulative distribution function is
-continuous everywhere on `ℝ`. -/
-theorem continuous_cdf_of_nullSingletonClass (ν : Measure ℝ) [IsProbabilityMeasure ν]
-    [NullSingletonClass ν] : Continuous (cdf ν) :=
-  Measure.continuous_cdf_of_noAtoms ν
-
 /-- Whenever `cdf (P.map X)` is continuous and `p ∈ Set.Ioo 0 1`, `cdf (P.map X)` attains `p` at
 `rvValueAtRisk P p X`. -/
 theorem cdf_rvValueAtRisk_eq_of_continuous_cdf {P : Measure Ω} {p : ℝ} {X : Ω → ℝ}
@@ -373,9 +383,8 @@ theorem one_sub_mul_rvExpectedShortfall_add_mul_leftExpectedShortfall
   rw [← hunion, Measure.setIntegral_quantile_eq_integral ν, him]
 
 private lemma integrable_id_gaussianReal_zero_one :
-    Integrable (id : ℝ → ℝ) (gaussianReal 0 1) := by
-  refine (TauCeti.Probability.gaussian_x_exp_integrable 0).congr (ae_of_all _ fun x ↦ ?_)
-  simp
+    Integrable (id : ℝ → ℝ) (gaussianReal 0 1) :=
+  (memLp_id_gaussianReal 1).integrable le_rfl
 
 private lemma integral_Ioi_mul_gaussianPDFReal_zero_one (z : ℝ) :
     ∫ x in Set.Ioi z, x * gaussianPDFReal 0 1 x = gaussianPDFReal 0 1 z := by
@@ -421,7 +430,7 @@ private lemma setIntegral_Ioo_quantile_gaussianReal_zero_one {p : ℝ} (hp : p �
   set z := (gaussianReal 0 1).quantile p
   have hcdf : cdf (gaussianReal 0 1) z = p :=
     Measure.cdf_quantile (gaussianReal 0 1)
-      (continuous_cdf_of_nullSingletonClass (gaussianReal 0 1)) hp.1 hp.2
+      (Measure.continuous_cdf_of_noAtoms (gaussianReal 0 1)) hp.1 hp.2
   have hpre : Set.Ioo (0 : ℝ) 1 ∩ (gaussianReal 0 1).quantile ⁻¹' Set.Ioi z = Set.Ioo p 1 :=
     preimage_quantile_Ioi_eq_Ioo hp hcdf
   have him : ∫ x in Set.Ioi z, x ∂(gaussianReal 0 1) =
@@ -454,7 +463,7 @@ private lemma quantile_gaussianReal_zero_one_symm {u : ℝ} (hu : u ∈ Set.Ioo 
     nullSingletonClass_gaussianReal (μ := 0) one_ne_zero
   have hu' : 1 - u ∈ Set.Ioo 0 1 := ⟨sub_pos.mpr hu.2, sub_lt_self 1 hu.1⟩
   have hcont : Continuous (cdf (gaussianReal 0 1)) :=
-    continuous_cdf_of_nullSingletonClass (gaussianReal 0 1)
+    Measure.continuous_cdf_of_noAtoms (gaussianReal 0 1)
   have hstrict : StrictMono (cdf (gaussianReal 0 1)) :=
     TauCeti.Probability.strictMono_cdf_gaussianReal 0 one_ne_zero
   refine hstrict.injective ?_
@@ -521,7 +530,7 @@ theorem leftExpectedShortfall_gaussianReal (m : ℝ) (v : ℝ≥0) {p : ℝ} (hp
         1 - p := by
       rw [rvValueAtRisk_apply, valueAtRisk_apply, Measure.map_id]
       exact Measure.cdf_quantile (gaussianReal m v)
-        (continuous_cdf_of_nullSingletonClass (gaussianReal m v)) hp'.1 hp'.2
+        (Measure.continuous_cdf_of_noAtoms (gaussianReal m v)) hp'.1 hp'.2
     have hid_int : Integrable (id : ℝ → ℝ) (gaussianReal m v) := by
       have hv_pos : (0 : ℝ) < √(v : ℝ) :=
         Real.sqrt_pos.mpr (NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr hv))

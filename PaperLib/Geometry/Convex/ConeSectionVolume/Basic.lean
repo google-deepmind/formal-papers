@@ -50,6 +50,11 @@ cross-section centroids in real inner product spaces:
   `Convex.coneSectionCentroid_smul_inv`, `Convex.coneSectionVolume_pos`,
   `Convex.coneSectionCentroid_mem_interior_section`,
   `Convex.volume_coneTruncated_eq_coneSectionVolume_div`.
+
+## References
+
+* Oleg Mushkarov, Nikolai Nikolov, *On a geometric extremum problem for convex cones*,
+  arXiv:2502.19381 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -736,7 +741,7 @@ private lemma map_volume_orthogonal_eq_restrict_coneHyperplane {b : E} (hb : b �
       (μHE[Module.finrank ℝ E - 1] : Measure E).restrict (coneHyperplane b) := by
   let f : (ℝ ∙ b)ᗮ → E := fun w ↦ (w : E) + orthProjOriginHyperplane b
   have hf_iso : Isometry f :=
-    (isometry_add_right (orthProjOriginHyperplane b)).comp isometry_subtype_coe
+    (isometry_add_right (orthProjOriginHyperplane b)).comp isometry_subtypeVal
   have hrange : Set.range f = coneHyperplane b := by
     rw [← coe_coneHyperplaneAffine hb]
     ext x
@@ -744,7 +749,7 @@ private lemma map_volume_orthogonal_eq_restrict_coneHyperplane {b : E} (hb : b �
     · rintro ⟨w, rfl⟩
       rw [SetLike.mem_coe, coneHyperplaneAffine_def, AffineSubspace.mem_mk', vsub_eq_sub,
         add_sub_cancel_right]
-      exact w.2
+      exact w.property
     · rw [SetLike.mem_coe, coneHyperplaneAffine_def, AffineSubspace.mem_mk', vsub_eq_sub] at hx
       exact ⟨⟨x - orthProjOriginHyperplane b, hx⟩, by simp [f]⟩
   have hrank : Module.finrank ℝ (ℝ ∙ b)ᗮ = Module.finrank ℝ E - 1 := by
@@ -769,7 +774,7 @@ private lemma image_sectionFiber {K : ProperCone ℝ E} {b : E} (hb : b ≠ 0) :
   · rintro ⟨w, hw, rfl⟩
     refine ⟨hw, ?_⟩
     rw [mem_coneHyperplane, inner_add_right,
-      Submodule.mem_orthogonal_singleton_iff_inner_right.mp w.2, zero_add,
+      Submodule.mem_orthogonal_singleton_iff_inner_right.mp w.property, zero_add,
       orthProjOriginHyperplane_mem_coneHyperplane hb]
   · have hx_sub : x - orthProjOriginHyperplane b ∈ (ℝ ∙ b)ᗮ := by
       rw [Submodule.mem_orthogonal_singleton_iff_inner_right, inner_sub_right, hx.2,
@@ -783,12 +788,12 @@ private lemma isCompact_sectionFiber {K : ProperCone ℝ E} {b : E}
   let f : (ℝ ∙ b)ᗮ → E := fun w ↦ (w : E) + orthProjOriginHyperplane b
   have hf_closed : Topology.IsClosedEmbedding f :=
     ((Homeomorph.addRight (orthProjOriginHyperplane b)).isClosedEmbedding.comp
-      (Isometry.isClosedEmbedding isometry_subtype_coe))
+      (Isometry.isClosedEmbedding isometry_subtypeVal))
   have hpre : sectionFiber K b = f ⁻¹' properConeSection K b := by
     ext w
     have hmem : f w ∈ coneHyperplane b := by
       rw [mem_coneHyperplane, inner_add_right,
-        Submodule.mem_orthogonal_singleton_iff_inner_right.mp w.2, zero_add,
+        Submodule.mem_orthogonal_singleton_iff_inner_right.mp w.property, zero_add,
         orthProjOriginHyperplane_mem_coneHyperplane hb0]
     exact ⟨fun hw ↦ ⟨hw, hmem⟩, fun hw ↦ hw.1⟩
   rw [hpre]
@@ -827,7 +832,7 @@ private lemma interior_sectionFiber_nonempty [Nontrivial E] {K : ProperCone ℝ 
     rw [Submodule.mem_orthogonal_singleton_iff_inner_right, inner_sub_right, hy₀_hyp,
       orthProjOriginHyperplane_mem_coneHyperplane hb0, sub_self]⟩
   let f : (ℝ ∙ b)ᗮ → E := fun w ↦ (w : E) + orthProjOriginHyperplane b
-  have hf_cont : Continuous f := continuous_subtype_val.add continuous_const
+  have hf_cont : Continuous f := continuous_subtypeVal.add continuous_const
   have hw₀_mem : w₀ ∈ f ⁻¹' interior (K : Set E) := by
     simpa [f, w₀] using hy₀_int
   have hsub : f ⁻¹' interior (K : Set E) ⊆ sectionFiber K b :=
@@ -842,7 +847,7 @@ theorem coneSectionVolume_pos [Nontrivial E] {K : ProperCone ℝ E}
   have hb0 : b ≠ 0 := ProperCone.ne_zero_of_mem_strictDualCone hint hb
   let f : (ℝ ∙ b)ᗮ → E := fun w ↦ (w : E) + orthProjOriginHyperplane b
   have hf_inj : Function.Injective f := fun w₁ w₂ h ↦ Subtype.ext (add_right_cancel h)
-  have hf_meas : Measurable f := (continuous_subtype_val.add continuous_const).measurable
+  have hf_meas : Measurable f := (continuous_subtypeVal.add continuous_const).measurable
   have hvol_eq : μHE[Module.finrank ℝ E - 1] (properConeSection K b) =
       (volume : Measure (ℝ ∙ b)ᗮ) (sectionFiber K b) := by
     rw [← Set.inter_eq_left.mpr (coneSection_subset_coneHyperplane K b),
@@ -864,7 +869,7 @@ theorem measure_coneSection_lt_top [Nontrivial E] {K : ProperCone ℝ E}
   have hb0 : b ≠ 0 := ProperCone.ne_zero_of_mem_strictDualCone hint hb
   let f : (ℝ ∙ b)ᗮ → E := fun w ↦ (w : E) + orthProjOriginHyperplane b
   have hf_inj : Function.Injective f := fun w₁ w₂ h ↦ Subtype.ext (add_right_cancel h)
-  have hf_meas : Measurable f := (continuous_subtype_val.add continuous_const).measurable
+  have hf_meas : Measurable f := (continuous_subtypeVal.add continuous_const).measurable
   rw [← Set.inter_eq_left.mpr (coneSection_subset_coneHyperplane K b),
     ← Measure.restrict_apply (isClosed_coneSection K b).measurableSet,
     ← map_volume_orthogonal_eq_restrict_coneHyperplane hb0,
@@ -891,7 +896,7 @@ theorem coneSectionCentroid_mem_interior_section [Nontrivial E] {K : ProperCone 
       norm_map := fun _ ↦ rfl }
   have hf_emb : MeasurableEmbedding f :=
     ((Homeomorph.addRight (orthProjOriginHyperplane b)).measurableEmbedding.comp
-      (Isometry.isClosedEmbedding isometry_subtype_coe).measurableEmbedding)
+      (Isometry.isClosedEmbedding isometry_subtypeVal).measurableEmbedding)
   have hS_comp : IsCompact (sectionFiber K b) := isCompact_sectionFiber hb hb0
   have hS_conv : Convex ℝ (sectionFiber K b) := convex_sectionFiber K b
   have hS_int : (interior (sectionFiber K b)).Nonempty := interior_sectionFiber_nonempty hint hb
@@ -916,7 +921,7 @@ theorem coneSectionCentroid_mem_interior_section [Nontrivial E] {K : ProperCone 
       ∂((μHE[Module.finrank ℝ E - 1] : Measure E).restrict (properConeSection K b)) = _
     rw [hrestrict, integral_map hf_emb.measurable.aemeasurable continuous_id.aestronglyMeasurable]
     have h1 : IntegrableOn (fun w : (ℝ ∙ b)ᗮ ↦ (w : E)) (sectionFiber K b) volume :=
-      continuous_subtype_val.continuousOn.integrableOn_compact hS_comp
+      continuous_subtypeVal.continuousOn.integrableOn_compact hS_comp
     have h2 : IntegrableOn (fun _ : (ℝ ∙ b)ᗮ ↦ orthProjOriginHyperplane b)
         (sectionFiber K b) volume :=
       integrableOn_const hS_comp.measure_lt_top.ne
@@ -946,7 +951,7 @@ theorem coneSectionCentroid_mem_interior_section [Nontrivial E] {K : ProperCone 
   have hc_hyp : coneSectionCentroid K b ∈ coneHyperplane b := by
     rw [hc_eq, mem_coneHyperplane, inner_add_right,
       Submodule.mem_orthogonal_singleton_iff_inner_right.mp
-        (Convex.centroid (sectionFiber K b)).2,
+        (Convex.centroid (sectionFiber K b)).property,
       zero_add, orthProjOriginHyperplane_mem_coneHyperplane hb0]
   have hc_int_K : coneSectionCentroid K b ∈ interior (K : Set E) := by
     obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp (mem_interior_iff_mem_nhds.mp hc_int_S)
@@ -1171,7 +1176,7 @@ theorem strictDualCone_planarHalfspace_eq_empty :
   by_contra hne
   exact ProperCone.not_isSalient_planarHalfspace
     (ProperCone.isSalient_iff_salient_toConvexCone.mpr
-      (ProperCone.salient_of_nonempty_strictDualCone (Set.nonempty_iff_ne_empty.mpr hne)))
+      (ProperCone.salient_of_nonempty_strictDualCone (Set.ne_empty_iff_nonempty.mp hne)))
 
 end BasicWitnesses
 

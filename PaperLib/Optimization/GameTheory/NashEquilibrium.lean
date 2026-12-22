@@ -70,6 +70,12 @@ equilibrium theorem for finite mixed extensions, and Aumann's correlated equilib
 - `GameTheory.isMixedNashEquilibrium_matchingPennies_iff`,
   `GameTheory.existsUnique_isMixedNashEquilibrium_matchingPennies`: unique uniform mixed Nash
   equilibrium of Matching Pennies and `[Nontrivial]` separation witnesses.
+
+## References
+
+* Stefanos Leonardos, Georgios Piliouras, *Exploration-Exploitation in Multi-Agent Learning:
+  Catastrophe Theory Meets Game Theory*, arXiv:2012.03083 (2020) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -293,7 +299,7 @@ theorem mixedPayoff_single {ι : Type*} [Fintype ι] {A : ι → Type*} [∀ i, 
   have hsingle : (fun j ↦ (⇑(Convexity.StdSimplex.single (R := ℝ) (a j)).weights : A j → ℝ)) =
       fun j ↦ Pi.single (a j) (1 : ℝ) := by
     ext j b
-    simp [Convexity.StdSimplex.weights_single, Finsupp.single_apply, Pi.single_apply, eq_comm]
+    simp [Convexity.StdSimplex.weights_single, Finsupp.single_apply, Pi.single_apply]
   rw [hsingle, multilinearPayoff_pi_single]
 
 /-- Coordinatewise linearity of `mixedPayoff` in any player $j$'s mixed strategy $\tau \in
@@ -317,7 +323,7 @@ theorem mixedPayoff_update_any_eq_sum {ι : Type*} [Fintype ι] [DecidableEq ι]
     ext k c
     by_cases hkj : k = j
     · subst hkj
-      simp [Convexity.StdSimplex.weights_single, Finsupp.single_apply, Pi.single_apply, eq_comm]
+      simp [Convexity.StdSimplex.weights_single, Finsupp.single_apply, Pi.single_apply]
     · simp [hkj]
   rw [hupd_τ, multilinearPayoff_update_any_eq_sum]
   exact Finset.sum_congr rfl fun b _ ↦ by rw [hupd_b]
@@ -651,7 +657,7 @@ theorem IsCorrelatedEquilibrium.convexCombPair {ι : Type*} [Fintype ι] [Decida
       ∑ a : (∀ j, A j), (Convexity.convexCombPair s t hs ht hst μ₁ μ₂).weights a * f a =
         s * (∑ a : (∀ j, A j), μ₁.weights a * f a) +
           t * (∑ a : (∀ j, A j), μ₂.weights a * f a) := by
-    simp only [Convexity.StdSimplex.weights_convexCombPair, Finsupp.coe_add, Finsupp.coe_smul,
+    simp only [Convexity.StdSimplex.weights_convexCombPair, FunLike.coe_add, FunLike.coe_smul,
       Pi.add_apply, Pi.smul_apply, smul_eq_mul, add_mul, mul_assoc, Finset.sum_add_distrib,
       Finset.mul_sum]
   rw [hlin, hlin]

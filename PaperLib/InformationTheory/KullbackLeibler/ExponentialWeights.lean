@@ -88,6 +88,11 @@ measurable spaces.
 * Non-vacuity and sharpness witnesses:
   `InformationTheory.exists_cgf_gt_of_lt_half`,
   `InformationTheory.exists_strict_mirror_descent_drop`.
+
+## References
+
+* Lukasz Stettner, *Stability of long run functionals with respect to stationary Markov
+  controls*, arXiv:2412.00587 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

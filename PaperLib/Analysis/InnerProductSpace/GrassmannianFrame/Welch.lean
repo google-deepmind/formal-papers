@@ -39,6 +39,8 @@ equality characterization by equiangular tight frames (ETFs), and planar separat
   Analysis, Birkhäuser/Springer, 2018, doi:10.1007/978-0-8176-4815-2.
 * O. Christensen, *An Introduction to Frames and Riesz Bases*, Applied and Numerical Harmonic
   Analysis, Birkhäuser, 2003, doi:10.1007/978-0-8176-8224-8.
+* Peter G. Casazza, Ian Campbell, Tin T. Tran, *The core of a Grassmannian frame*,
+  arXiv:2202.07062 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

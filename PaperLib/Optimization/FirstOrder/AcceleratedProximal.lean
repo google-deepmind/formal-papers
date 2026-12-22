@@ -6,7 +6,7 @@ module
 
 public import PaperLib.Optimization.FirstOrder.ProximalGradient
 
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 /-!
 # Nesterov Momentum Acceleration and FISTA $O(1/k^2)$ Lyapunov Energy Theory

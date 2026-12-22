@@ -9,15 +9,14 @@ public import PaperLib.Analysis.Matrix.TridiagonalSpectrum
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 
 /-!
 # Positive Definiteness of Real Symmetric Tridiagonal Matrices
 
 This module establishes the Anđelić–da Fonseca positive definiteness criterion for real symmetric
 tridiagonal matrices `Matrix.symTridiag`, via an exact telescoping trigonometric decomposition of
-the quadratic form, together with cosine-free and low-dimensional exact criteria, strict positivity
-of eigenvalues, and a sharpness witness at equality.
+the quadratic form, together with cosine-free and low-dimensional exact criteria and a sharpness
+witness at equality.
 
 ## Main declarations
 
@@ -31,9 +30,14 @@ of eigenvalues, and a sharpness witness at equality.
   `Matrix.posDef_symTridiag_of_sq_lt_quarter_div_cos_sq`,
   `Matrix.posDef_symTridiag_of_four_mul_sq_lt`,
   `Matrix.posDef_symTridiag_fin_one_iff`,
-  `Matrix.posDef_symTridiag_fin_two_iff`,
-  `Matrix.eigenvalues₀_pos_of_posDef`.
+  `Matrix.posDef_symTridiag_fin_two_iff`.
 - **Sharpness witness**: `Matrix.sharpness_symTridiag_fin_two_cos_eq`.
+
+## References
+
+* Anandateertha Mangasuli, Aditya Tiwari, *On the eigenvalues of the Laplacian on ellipsoids
+  obtained as perturbation of unit sphere*, arXiv:2201.07015 (2022) (source licensed under CC0
+  1.0).
 -/
 
 @[expose] public section
@@ -48,22 +52,22 @@ section QuadraticForm
 
 private lemma sum_succ_indicator_eq (N : ℕ) (f : Fin (N - 1) → ℝ) :
     (∑ i : Fin N, ∑ j : Fin N,
-      if h : i.1 + 1 = j.1 then f ⟨i.1, by omega⟩ else 0) =
+      if h : i.val + 1 = j.val then f ⟨i.val, by omega⟩ else 0) =
       ∑ k : Fin (N - 1), f k := by
   have hrow : ∀ i : Fin N,
-      (∑ j : Fin N, if h : i.1 + 1 = j.1 then f ⟨i.1, by omega⟩ else 0) =
-        if hi : i.1 + 1 < N then f ⟨i.1, by omega⟩ else 0 := fun i ↦ by
-    by_cases hi : i.1 + 1 < N
+      (∑ j : Fin N, if h : i.val + 1 = j.val then f ⟨i.val, by omega⟩ else 0) =
+        if hi : i.val + 1 < N then f ⟨i.val, by omega⟩ else 0 := fun i ↦ by
+    by_cases hi : i.val + 1 < N
     · simp only [hi, ↓reduceDIte]
-      rw [Finset.sum_eq_single ⟨i.1 + 1, hi⟩]
+      rw [Finset.sum_eq_single ⟨i.val + 1, hi⟩]
       · simp
       · intro j _ hne
-        have hval : i.1 + 1 ≠ j.1 := fun h ↦ hne (Fin.ext h.symm)
+        have hval : i.val + 1 ≠ j.val := fun h ↦ hne (Fin.ext h.symm)
         simp [hval]
       · intro hmem; exact absurd (Finset.mem_univ _) hmem
     · simp only [hi, ↓reduceDIte]
       refine Finset.sum_eq_zero fun j _ ↦ ?_
-      have hval : i.1 + 1 ≠ j.1 := by omega
+      have hval : i.val + 1 ≠ j.val := by omega
       simp [hval]
   simp_rw [hrow]
   cases N with
@@ -76,32 +80,32 @@ theorem symTridiag_quadraticForm_eq_sum {N : ℕ} (a : Fin N → ℝ) (b : Fin (
     (x : Fin N → ℝ) :
     x ⬝ᵥ (symTridiag N a b) *ᵥ x =
       (∑ k : Fin N, a k * x k ^ 2) +
-        ∑ k : Fin (N - 1), 2 * b k * x ⟨k.1, by omega⟩ * x ⟨k.1 + 1, by omega⟩ := by
+        ∑ k : Fin (N - 1), 2 * b k * x ⟨k.val, by omega⟩ * x ⟨k.val + 1, by omega⟩ := by
   have hterm : ∀ i j : Fin N,
       x i * (symTridiag N a b i j * x j) =
         (if j = i then a i * x i ^ 2 else 0) +
-          (if h1 : j.1 + 1 = i.1 then
-            b ⟨j.1, by omega⟩ * x ⟨j.1, by omega⟩ * x ⟨j.1 + 1, by omega⟩ else 0) +
-          (if h2 : i.1 + 1 = j.1 then
-            b ⟨i.1, by omega⟩ * x ⟨i.1, by omega⟩ * x ⟨i.1 + 1, by omega⟩ else 0) := by
+          (if h1 : j.val + 1 = i.val then
+            b ⟨j.val, by omega⟩ * x ⟨j.val, by omega⟩ * x ⟨j.val + 1, by omega⟩ else 0) +
+          (if h2 : i.val + 1 = j.val then
+            b ⟨i.val, by omega⟩ * x ⟨i.val, by omega⟩ * x ⟨i.val + 1, by omega⟩ else 0) := by
     intro i j
     by_cases hij : j = i
     · subst hij
       simp [symTridiag_apply_self]
       ring
-    · by_cases h1 : j.1 + 1 = i.1
-      · have h2 : i.1 + 1 ≠ j.1 := by omega
-        have hpred := symTridiag_pred a b ⟨j.1, by omega⟩
-        have hi_eq : (⟨j.1 + 1, by omega⟩ : Fin N) = i := Fin.ext h1
+    · by_cases h1 : j.val + 1 = i.val
+      · have h2 : i.val + 1 ≠ j.val := by omega
+        have hpred := symTridiag_pred a b ⟨j.val, by omega⟩
+        have hi_eq : (⟨j.val + 1, by omega⟩ : Fin N) = i := Fin.ext h1
         rw [hi_eq] at hpred
-        have hj_eq : (⟨j.1, by omega⟩ : Fin N) = j := rfl
+        have hj_eq : (⟨j.val, by omega⟩ : Fin N) = j := rfl
         simp only [hij, ↓reduceIte, h1, ↓reduceDIte, h2, hpred, hj_eq]
         ring
-      · by_cases h2 : i.1 + 1 = j.1
-        · have hsucc := symTridiag_succ a b ⟨i.1, by omega⟩
-          have hj_eq : (⟨i.1 + 1, by omega⟩ : Fin N) = j := Fin.ext h2
+      · by_cases h2 : i.val + 1 = j.val
+        · have hsucc := symTridiag_succ a b ⟨i.val, by omega⟩
+          have hj_eq : (⟨i.val + 1, by omega⟩ : Fin N) = j := Fin.ext h2
           rw [hj_eq] at hsucc
-          have hi_eq : (⟨i.1, by omega⟩ : Fin N) = i := rfl
+          have hi_eq : (⟨i.val, by omega⟩ : Fin N) = i := rfl
           simp only [hij, ↓reduceIte, h1, ↓reduceDIte, h2, hsucc, hi_eq]
           ring
         · have hz := symTridiag_eq_zero_of_dist_gt_one a b (Ne.symm hij) h2 h1
@@ -113,16 +117,16 @@ theorem symTridiag_quadraticForm_eq_sum {N : ℕ} (a : Fin N → ℝ) (b : Fin (
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     simp [Finset.sum_ite_eq']
   have hsub : (∑ i : Fin N, ∑ j : Fin N,
-      if h1 : j.1 + 1 = i.1 then
-        b ⟨j.1, by omega⟩ * x ⟨j.1, by omega⟩ * x ⟨j.1 + 1, by omega⟩ else 0) =
-      ∑ k : Fin (N - 1), b k * x ⟨k.1, by omega⟩ * x ⟨k.1 + 1, by omega⟩ := by
+      if h1 : j.val + 1 = i.val then
+        b ⟨j.val, by omega⟩ * x ⟨j.val, by omega⟩ * x ⟨j.val + 1, by omega⟩ else 0) =
+      ∑ k : Fin (N - 1), b k * x ⟨k.val, by omega⟩ * x ⟨k.val + 1, by omega⟩ := by
     rw [Finset.sum_comm]
-    exact sum_succ_indicator_eq N fun k ↦ b k * x ⟨k.1, by omega⟩ * x ⟨k.1 + 1, by omega⟩
+    exact sum_succ_indicator_eq N fun k ↦ b k * x ⟨k.val, by omega⟩ * x ⟨k.val + 1, by omega⟩
   have hsup : (∑ i : Fin N, ∑ j : Fin N,
-      if h2 : i.1 + 1 = j.1 then
-        b ⟨i.1, by omega⟩ * x ⟨i.1, by omega⟩ * x ⟨i.1 + 1, by omega⟩ else 0) =
-      ∑ k : Fin (N - 1), b k * x ⟨k.1, by omega⟩ * x ⟨k.1 + 1, by omega⟩ :=
-    sum_succ_indicator_eq N fun k ↦ b k * x ⟨k.1, by omega⟩ * x ⟨k.1 + 1, by omega⟩
+      if h2 : i.val + 1 = j.val then
+        b ⟨i.val, by omega⟩ * x ⟨i.val, by omega⟩ * x ⟨i.val + 1, by omega⟩ else 0) =
+      ∑ k : Fin (N - 1), b k * x ⟨k.val, by omega⟩ * x ⟨k.val + 1, by omega⟩ :=
+    sum_succ_indicator_eq N fun k ↦ b k * x ⟨k.val, by omega⟩ * x ⟨k.val + 1, by omega⟩
   rw [hdiag, hsub, hsup, add_assoc, ← Finset.sum_add_distrib]
   congr 1
   refine Finset.sum_congr rfl fun k _ ↦ by ring
@@ -270,28 +274,29 @@ theorem symTridiag_quadraticForm_eq_weighted_sum {N : ℕ} (hN : 2 ≤ N)
     (a : Fin N → ℝ) (b : Fin (N - 1) → ℝ) (x : Fin N → ℝ) :
     x ⬝ᵥ (symTridiag N a b) *ᵥ x =
       ∑ k : Fin (N - 1),
-        (adfWeight N k * a ⟨k.1, by omega⟩ * x ⟨k.1, by omega⟩ ^ 2 +
-          2 * b k * x ⟨k.1, by omega⟩ * x ⟨k.1 + 1, by omega⟩ +
-          (1 - adfWeight N (k.1 + 1)) * a ⟨k.1 + 1, by omega⟩ * x ⟨k.1 + 1, by omega⟩ ^ 2) := by
+        (adfWeight N k * a ⟨k.val, by omega⟩ * x ⟨k.val, by omega⟩ ^ 2 +
+          2 * b k * x ⟨k.val, by omega⟩ * x ⟨k.val + 1, by omega⟩ +
+          (1 - adfWeight N (k.val + 1)) * a ⟨k.val + 1, by omega⟩ * x ⟨k.val +
+              1, by omega⟩ ^ 2) := by
   rw [symTridiag_quadraticForm_eq_sum]
   obtain ⟨n, rfl⟩ : ∃ n, N = n + 2 := ⟨N - 2, by omega⟩
   let f : Fin (n + 2) → ℝ := fun i ↦ a i * x i ^ 2
   have hdiag :
       (∑ k : Fin (n + 2), f k) =
         ∑ k : Fin (n + 1),
-          (adfWeight (n + 2) k * f ⟨k.1, by omega⟩ +
-            (1 - adfWeight (n + 2) (k.1 + 1)) * f ⟨k.1 + 1, by omega⟩) := by
+          (adfWeight (n + 2) k * f ⟨k.val, by omega⟩ +
+            (1 - adfWeight (n + 2) (k.val + 1)) * f ⟨k.val + 1, by omega⟩) := by
     rw [Finset.sum_add_distrib]
     have hL :
-        (∑ k : Fin (n + 1), adfWeight (n + 2) k * f ⟨k.1, by omega⟩) =
-          f 0 + ∑ k : Fin n, adfWeight (n + 2) (k.1 + 1) * f ⟨k.1 + 1, by omega⟩ := by
+        (∑ k : Fin (n + 1), adfWeight (n + 2) k * f ⟨k.val, by omega⟩) =
+          f 0 + ∑ k : Fin n, adfWeight (n + 2) (k.val + 1) * f ⟨k.val + 1, by omega⟩ := by
       rw [Fin.sum_univ_succ]
       simp only [Fin.val_zero, adfWeight_zero hN, one_mul, Fin.val_succ]
       rfl
     have hR :
-        (∑ k : Fin (n + 1), (1 - adfWeight (n + 2) (k.1 + 1)) * f ⟨k.1 + 1, by omega⟩) =
-          (∑ k : Fin (n + 1), f ⟨k.1 + 1, by omega⟩) -
-            ∑ k : Fin n, adfWeight (n + 2) (k.1 + 1) * f ⟨k.1 + 1, by omega⟩ := by
+        (∑ k : Fin (n + 1), (1 - adfWeight (n + 2) (k.val + 1)) * f ⟨k.val + 1, by omega⟩) =
+          (∑ k : Fin (n + 1), f ⟨k.val + 1, by omega⟩) -
+            ∑ k : Fin n, adfWeight (n + 2) (k.val + 1) * f ⟨k.val + 1, by omega⟩ := by
       simp_rw [sub_mul, one_mul, Finset.sum_sub_distrib]
       congr 1
       rw [Fin.sum_univ_castSucc]
@@ -300,16 +305,16 @@ theorem symTridiag_quadraticForm_eq_weighted_sum {N : ℕ} (hN : 2 ≤ N)
         simpa using adfWeight_last (N := n + 2) hN
       rw [hlast, zero_mul, add_zero]
     rw [hL, hR]
-    have hfull : (∑ k : Fin (n + 2), f k) = f 0 + ∑ k : Fin (n + 1), f ⟨k.1 + 1, by omega⟩ := by
+    have hfull : (∑ k : Fin (n + 2), f k) = f 0 + ∑ k : Fin (n + 1), f ⟨k.val + 1, by omega⟩ := by
       rw [Fin.sum_univ_succ]; rfl
     rw [hfull]
     ring
   have hdiag' :
       (∑ k : Fin (n + 2), a k * x k ^ 2) =
         ∑ k : Fin (n + 2 - 1),
-          (adfWeight (n + 2) k * a ⟨k.1, by omega⟩ * x ⟨k.1, by omega⟩ ^ 2 +
-            (1 - adfWeight (n + 2) (k.1 + 1)) * a ⟨k.1 + 1, by omega⟩ *
-              x ⟨k.1 + 1, by omega⟩ ^ 2) := by
+          (adfWeight (n + 2) k * a ⟨k.val, by omega⟩ * x ⟨k.val, by omega⟩ ^ 2 +
+            (1 - adfWeight (n + 2) (k.val + 1)) * a ⟨k.val + 1, by omega⟩ *
+              x ⟨k.val + 1, by omega⟩ ^ 2) := by
     rw [show (∑ k : Fin (n + 2), a k * x k ^ 2) = ∑ k : Fin (n + 2), f k from rfl, hdiag]
     refine (Fintype.sum_equiv (finCongr (by omega : n + 2 - 1 = n + 1)) _ _ fun k ↦ ?_).symm
     simp only [finCongr_apply, Fin.val_cast, f]
@@ -330,7 +335,7 @@ theorem posDef_symTridiag_of_four_mul_sq_mul_cos_sq_lt {N : ℕ} (hN : 1 ≤ N)
     {a : Fin N → ℝ} {b : Fin (N - 1) → ℝ} (ha : ∀ i, 0 < a i)
     (hb : 2 ≤ N → ∀ k : Fin (N - 1),
       4 * b k ^ 2 * Real.cos (Real.pi / ((N : ℝ) + 1)) ^ 2 <
-        a ⟨k.1, by omega⟩ * a ⟨k.1 + 1, by omega⟩) :
+        a ⟨k.val, by omega⟩ * a ⟨k.val + 1, by omega⟩) :
     (symTridiag N a b).PosDef := by
   refine PosDef.of_dotProduct_mulVec_pos (isHermitian_symTridiag N a b) fun x hx ↦ ?_
   rw [star_trivial]
@@ -339,24 +344,24 @@ theorem posDef_symTridiag_of_four_mul_sq_mul_cos_sq_lt {N : ℕ} (hN : 1 ≤ N)
     have hx0 : x 0 ≠ 0 := fun h0 ↦ hx (funext fun i ↦ by fin_cases i; exact h0)
     have hsum1 : (∑ k : Fin 1, a k * x k ^ 2) = a 0 * x 0 ^ 2 := Fin.sum_univ_one _
     have hsum2 : (∑ k : Fin (1 - 1),
-        2 * b k * x ⟨k.1, by omega⟩ * x ⟨k.1 + 1, by omega⟩) = 0 := by simp
+        2 * b k * x ⟨k.val, by omega⟩ * x ⟨k.val + 1, by omega⟩) = 0 := by simp
     rw [hsum1, hsum2, add_zero]
     exact mul_pos (ha 0) (sq_pos_of_ne_zero hx0)
   · have hN2' : 2 ≤ N := hN2
     rw [symTridiag_quadraticForm_eq_weighted_sum hN2' a b x]
     let Q : Fin (N - 1) → ℝ := fun k ↦
-      adfWeight N k * a ⟨k.1, by omega⟩ * x ⟨k.1, by omega⟩ ^ 2 +
-        2 * b k * x ⟨k.1, by omega⟩ * x ⟨k.1 + 1, by omega⟩ +
-        (1 - adfWeight N (k.1 + 1)) * a ⟨k.1 + 1, by omega⟩ * x ⟨k.1 + 1, by omega⟩ ^ 2
+      adfWeight N k * a ⟨k.val, by omega⟩ * x ⟨k.val, by omega⟩ ^ 2 +
+        2 * b k * x ⟨k.val, by omega⟩ * x ⟨k.val + 1, by omega⟩ +
+        (1 - adfWeight N (k.val + 1)) * a ⟨k.val + 1, by omega⟩ * x ⟨k.val + 1, by omega⟩ ^ 2
     have hblock : ∀ k : Fin (N - 1),
-        0 ≤ Q k ∧ (x ⟨k.1, by omega⟩ ≠ 0 ∨ x ⟨k.1 + 1, by omega⟩ ≠ 0 → 0 < Q k) := by
+        0 ≤ Q k ∧ (x ⟨k.val, by omega⟩ ≠ 0 ∨ x ⟨k.val + 1, by omega⟩ ≠ 0 → 0 < Q k) := by
       intro k
       set α : ℝ := adfWeight N k
-      set β : ℝ := 1 - adfWeight N (k.1 + 1)
-      set a₀ : ℝ := a ⟨k.1, by omega⟩
-      set a₁ : ℝ := a ⟨k.1 + 1, by omega⟩
-      set u : ℝ := x ⟨k.1, by omega⟩
-      set v : ℝ := x ⟨k.1 + 1, by omega⟩
+      set β : ℝ := 1 - adfWeight N (k.val + 1)
+      set a₀ : ℝ := a ⟨k.val, by omega⟩
+      set a₁ : ℝ := a ⟨k.val + 1, by omega⟩
+      set u : ℝ := x ⟨k.val, by omega⟩
+      set v : ℝ := x ⟨k.val + 1, by omega⟩
       set c : ℝ := β * a₁
       have hβ : 0 < β := one_sub_adfWeight_pos hN2' (by omega)
       have ha₀ : 0 < a₀ := ha _
@@ -393,15 +398,15 @@ theorem posDef_symTridiag_of_four_mul_sq_mul_cos_sq_lt {N : ℕ} (hN : 1 ≤ N)
           · exact add_pos_of_nonneg_of_pos (sq_nonneg _) (mul_pos hgap (sq_pos_of_ne_zero hu0))
       exact pos_of_mul_pos_right hcq_pos hc.le
     obtain ⟨j, hj⟩ := Function.ne_iff.mp hx
-    let k₀ : Fin (N - 1) := ⟨min j.1 (N - 2), by omega⟩
+    let k₀ : Fin (N - 1) := ⟨min j.val (N - 2), by omega⟩
     have hk₀ : 0 < Q k₀ := by
       refine (hblock k₀).2 ?_
-      by_cases hjm : j.1 ≤ N - 2
+      by_cases hjm : j.val ≤ N - 2
       · left
-        have hj_eq : (⟨k₀.1, by omega⟩ : Fin N) = j := Fin.ext (by dsimp [k₀]; omega)
+        have hj_eq : (⟨k₀.val, by omega⟩ : Fin N) = j := Fin.ext (by dsimp [k₀]; omega)
         rwa [hj_eq]
       · right
-        have hj_eq : (⟨k₀.1 + 1, by omega⟩ : Fin N) = j := Fin.ext (by dsimp [k₀]; omega)
+        have hj_eq : (⟨k₀.val + 1, by omega⟩ : Fin N) = j := Fin.ext (by dsimp [k₀]; omega)
         rwa [hj_eq]
     exact Finset.sum_pos' (fun k _ ↦ (hblock k).1) ⟨k₀, Finset.mem_univ k₀, hk₀⟩
 
@@ -411,7 +416,7 @@ theorem posDef_symTridiag_of_sq_lt_quarter_div_cos_sq {N : ℕ} (hN : 1 ≤ N)
     {a : Fin N → ℝ} {b : Fin (N - 1) → ℝ} (ha : ∀ i, 0 < a i)
     (hb : 2 ≤ N → ∀ k : Fin (N - 1),
       b k ^ 2 <
-        (1 / 4 : ℝ) * a ⟨k.1, by omega⟩ * a ⟨k.1 + 1, by omega⟩ /
+        (1 / 4 : ℝ) * a ⟨k.val, by omega⟩ * a ⟨k.val + 1, by omega⟩ /
           Real.cos (Real.pi / ((N : ℝ) + 1)) ^ 2) :
     (symTridiag N a b).PosDef := by
   refine posDef_symTridiag_of_four_mul_sq_mul_cos_sq_lt hN ha fun hN2 k ↦ ?_
@@ -425,7 +430,7 @@ and `4 * b_k ^ 2 < a_k * a_{k+1}` for all `0 ≤ k < N - 1`, then `symTridiag N 
 definite. -/
 theorem posDef_symTridiag_of_four_mul_sq_lt {N : ℕ} (hN : 1 ≤ N)
     {a : Fin N → ℝ} {b : Fin (N - 1) → ℝ} (ha : ∀ i, 0 < a i)
-    (hb : ∀ k : Fin (N - 1), 4 * b k ^ 2 < a ⟨k.1, by omega⟩ * a ⟨k.1 + 1, by omega⟩) :
+    (hb : ∀ k : Fin (N - 1), 4 * b k ^ 2 < a ⟨k.val, by omega⟩ * a ⟨k.val + 1, by omega⟩) :
     (symTridiag N a b).PosDef := by
   refine posDef_symTridiag_of_four_mul_sq_mul_cos_sq_lt hN ha fun _ k ↦ ?_
   have hle : 4 * b k ^ 2 * Real.cos (Real.pi / ((N : ℝ) + 1)) ^ 2 ≤ 4 * b k ^ 2 :=
@@ -462,14 +467,6 @@ theorem posDef_symTridiag_fin_two_iff (a : Fin 2 → ℝ) (b : Fin 1 → ℝ) :
     rw [hpi, Real.cos_pi_div_three]
     change 4 * b 0 ^ 2 * (1 / 2 : ℝ) ^ 2 < a 0 * a 1
     linarith
-
-/-- Every sorted eigenvalue `hA.isHermitian.eigenvalues₀ k` of a real positive-definite matrix
-`A : Matrix ι ι ℝ` is strictly positive. -/
-theorem eigenvalues₀_pos_of_posDef {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {A : Matrix ι ι ℝ} (hA : A.PosDef) (k : Fin (Fintype.card ι)) :
-    0 < hA.isHermitian.eigenvalues₀ k := by
-  simpa only [hA.isHermitian.eigenvalues_apply_equivOfCardEq] using
-    hA.eigenvalues_pos (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card ι)) k)
 
 end PosDefCriteria
 

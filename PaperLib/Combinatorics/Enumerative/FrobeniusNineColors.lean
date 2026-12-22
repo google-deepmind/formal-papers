@@ -31,6 +31,11 @@ ring $R$:
 * `PowerSeries.constantTermZ_thetaZ_pow_nine_cubic`,
   `PowerSeries.constantTermZ_thetaZ_pow_nine_CGT`, `PowerSeries.CPhi_nine_eq_CGT`,
   `PowerSeries.constantTermZ_thetaZ_pow_nine_CWY`, `PowerSeries.CPhi_nine_eq_CWY`.
+
+## References
+
+* Manjil P. Saikia, *Generalized Frobenius Partitions Modulo Powers of $2$*, arXiv:2609.11813
+  (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -47,11 +52,12 @@ private lemma laurent_coeff_finset_sum_fn {ι R : Type*} [Semiring R] (s : Finse
   | empty => simp
   | insert a s ha ih =>
     rw [Finset.sum_insert ha, Finset.sum_insert ha, AddMonoidAlgebra.coeff_add,
-      Finsupp.add_apply, ih]
+      add_apply, ih]
 
 private lemma coeff_T_apply_fn {R : Type*} [Semiring R] (a b : ℤ) :
     (LaurentPolynomial.T a : LaurentPolynomial R).coeff b = if a = b then 1 else 0 := by
   rw [LaurentPolynomial.T, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 private lemma laurent_coeff_mul_T_fn {R : Type*} [Semiring R] (p : LaurentPolynomial R)
     (c r : ℤ) : (p * LaurentPolynomial.T c).coeff r = p.coeff (r - c) := by
@@ -62,7 +68,7 @@ private lemma laurent_coeff_mul_T_fn {R : Type*} [Semiring R] (p : LaurentPolyno
     have hT : (LaurentPolynomial.T c : LaurentPolynomial R) = AddMonoidAlgebra.single c 1 := rfl
     rw [hT, AddMonoidAlgebra.single_mul_single, mul_one, AddMonoidAlgebra.coeff_single,
       AddMonoidAlgebra.coeff_single, Finsupp.single_apply, Finsupp.single_apply]
-    have hiff : a + c = r ↔ a = r - c := by omega
+    have hiff : r = a + c ↔ r - c = a := by omega
     rw [if_congr hiff rfl rfl]
 
 private lemma two_dvd_int_mul_succ_fn (r : ℤ) : 2 ∣ r * (r + 1) := by
@@ -358,7 +364,7 @@ private lemma coeff_constantTermZ_three_prod_fn
           · exfalso; apply ha; exact hb₁ x.1 a (by have := hq₂ b; omega)
           · rfl
       · rw [ite_eq_right_of_eq_false _ _ (eq_false hc), mul_zero,
-          AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+          AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply]
         symm; refine Finset.sum_eq_zero fun a _ ↦ Finset.sum_eq_zero fun b _ ↦ ?_
         rw [ite_eq_right_of_eq_false _ _ (eq_false (by rintro ⟨_, _, h⟩; exact hc h))]
     · intro c _ hc; refine Finset.sum_eq_zero fun a _ ↦ Finset.sum_eq_zero fun b _ ↦ ?_
@@ -404,7 +410,7 @@ private lemma coeff_constantTermZ_three_prod_fn
 /-- Constant term in $z$ of $\Theta(z, q)^3$ equals Borwein's cubic theta function $a(q)$. -/
 theorem constantTermZ_thetaZ_cube (R : Type*) [CommRing R] :
     constantTermZ (thetaZ R ^ 3) = borweinCubicA R := by
-  change coeffZ 0 (thetaZ R ^ 3) = borweinCubicA R
+  change laurentCoeffZ 0 (thetaZ R ^ 3) = borweinCubicA R
   rw [thetaZ_cube_eq, coeffZ_add, coeffZ_map_C_mul, coeffZ_map_C_mul, coeffZ_add]
   change borweinCubicA R * constantTermZ (borweinCubicS0 R) +
       borweinCubicCZero R *
@@ -418,7 +424,7 @@ theorem constantTermZ_borweinCubicS0_cube (R : Type*) [CommRing R] :
     constantTermZ (borweinCubicS0 R ^ 3) = expand 3 (NeZero.ne 3) (borweinCubicA R) := by
   rw [borweinCubicS0_def, ← map_pow, constantTermZ_map_laurentMulPow (by decide : (3 : ℤ) ≠ 0),
     ← map_pow]
-  change coeffZ 0 (expand 3 (NeZero.ne 3) (thetaZ R ^ 3)) = _
+  change laurentCoeffZ 0 (expand 3 (NeZero.ne 3) (thetaZ R ^ 3)) = _
   rw [coeffZ_expand]
   exact congrArg (expand 3 (NeZero.ne 3)) (constantTermZ_thetaZ_cube R)
 
@@ -943,10 +949,10 @@ theorem constantTermZ_thetaZ_pow_nine_cubic (R : Type*) [CommRing R] :
     rw [show thetaZ R ^ 9 = (thetaZ R ^ 3) ^ 3 by ring, thetaZ_cube_eq]
     simp only [map_pow, map_mul, map_ofNat]
     ring
-  have h2 : coeffZ 0 (2 * (borweinCubicS0 R * borweinCubicS1 R * borweinCubicS2 R)) =
+  have h2 : laurentCoeffZ 0 (2 * (borweinCubicS0 R * borweinCubicS1 R * borweinCubicS2 R)) =
       2 * constantTermZ (borweinCubicS0 R * borweinCubicS1 R * borweinCubicS2 R) := by
     rw [two_mul, coeffZ_add, ← two_mul]
-  have h3 : coeffZ 0 (3 * (borweinCubicS1 R ^ 2 * borweinCubicS2 R +
+  have h3 : laurentCoeffZ 0 (3 * (borweinCubicS1 R ^ 2 * borweinCubicS2 R +
       borweinCubicS1 R * borweinCubicS2 R ^ 2)) = 0 := by
     have hmul3 : (3 : (LaurentPolynomial R)⟦X⟧) * (borweinCubicS1 R ^ 2 * borweinCubicS2 R +
         borweinCubicS1 R * borweinCubicS2 R ^ 2) =
@@ -963,7 +969,7 @@ theorem constantTermZ_thetaZ_pow_nine_cubic (R : Type*) [CommRing R] :
         constantTermZ (borweinCubicS1 R * borweinCubicS2 R ^ 2)) = 0
     rw [constantTermZ_S1_sq_mul_S2, constantTermZ_S1_mul_S2_sq]; simp
   rw [hexp]
-  change coeffZ 0 _ = _
+  change laurentCoeffZ 0 _ = _
   simp only [coeffZ_add, coeffZ_map_C_mul]
   rw [h2, h3]
   change borweinCubicA R ^ 3 * constantTermZ (borweinCubicS0 R ^ 3) +
@@ -1044,7 +1050,7 @@ theorem CPhi_nine_eq_CGT (R : Type*) [CommRing R] :
         162 * X ^ 2 * etaFactor R 3 ^ 8 * etaFactor R 9 ^ 3 * invEtaFactor R 1 ^ 12 := by
   have hcphi : CPhi R 9 = invEtaFactor R 1 ^ 9 * constantTermZ (thetaZ R ^ 9) := by
     rw [CPhi_eq_constantTermZ_jSeries_pow, jSeries_def, mul_pow, ← map_pow]
-    change coeffZ 0 (map LaurentPolynomial.C (invEtaFactor R 1 ^ 9) * thetaZ R ^ 9) = _
+    change laurentCoeffZ 0 (map LaurentPolynomial.C (invEtaFactor R 1 ^ 9) * thetaZ R ^ 9) = _
     rw [coeffZ_map_C_mul]
   have h1 : etaFactor R 1 * invEtaFactor R 1 = 1 := etaFactor_mul_invEtaFactor 1
   have hmul : invEtaFactor R 1 ^ 9 =
@@ -1157,7 +1163,7 @@ theorem CPhi_nine_eq_CWY (R : Type*) [CommRing R] :
         etaFactor R 1 ^ 3 * invEtaFactor R 3 ^ 4 := by
   have hcphi : CPhi R 9 = invEtaFactor R 1 ^ 9 * constantTermZ (thetaZ R ^ 9) := by
     rw [CPhi_eq_constantTermZ_jSeries_pow, jSeries_def, mul_pow, ← map_pow]
-    change coeffZ 0 (map LaurentPolynomial.C (invEtaFactor R 1 ^ 9) * thetaZ R ^ 9) = _
+    change laurentCoeffZ 0 (map LaurentPolynomial.C (invEtaFactor R 1 ^ 9) * thetaZ R ^ 9) = _
     rw [coeffZ_map_C_mul]
   have h1 : etaFactor R 1 * invEtaFactor R 1 = 1 := etaFactor_mul_invEtaFactor 1
   have h3 : etaFactor R 3 * invEtaFactor R 3 = 1 := etaFactor_mul_invEtaFactor 3

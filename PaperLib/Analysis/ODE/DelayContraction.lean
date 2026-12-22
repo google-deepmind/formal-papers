@@ -53,6 +53,12 @@ $D / (1 - \rho)^2$, without requiring differentiability or nonnegativity of $V$.
   `PaperLib.ODE.discreteDelayContraction_critical_counterexample`,
   `PaperLib.ODE.delayContraction_neg_init_counterexample` (plus private equality and
   steady-state tightness witnesses).
+
+## References
+
+* Kang-Kang Zhang, Emilia Fridman, Pengfei Wang, *Fixed-time stabilization of systems with
+  nilpotent matrices in the presence of large unknown delays*, arXiv:2607.24595 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -199,7 +205,7 @@ theorem delayContraction_pow_succ_le_exp {r ρ t : ℝ} {k : ℕ}
     ρ ^ (k + 1) ≤ Real.exp (Real.log ρ / r * t) := by
   have hlog_neg : Real.log ρ < 0 := Real.log_neg hρ₀ hρ₁
   have hpow : ρ ^ (k + 1) = Real.exp (((k + 1 : ℕ) : ℝ) * Real.log ρ) := by
-    rw [← Real.exp_log hρ₀, ← Real.exp_nat_mul]
+    rw [← Real.exp_log hρ₀, ← Real.exp_natCast_mul]
     rw [Real.log_exp]
   rw [hpow]
   refine Real.exp_le_exp.mpr ?_

@@ -21,8 +21,8 @@ For a commutative ring $R$ and an associative unital finite projective $R$-algeb
 `TauCeti.RingTheory.Norm.Projective` defines `Algebra.projectiveNorm R : S →* R` via Goldman's
 `LinearMap.projectiveDet`. Extending `TauCeti` and `PaperLib.LinearAlgebra.End.Projective`, this
 module establishes unit-group norms (`PaperLib.Algebra.projectiveNormUnits`), binary and finite
-indexed product decompositions (`PaperLib.Module.Projective.instPi`,
-`PaperLib.LinearMap.projectiveDet_piMap`, `PaperLib.Algebra.projectiveNorm_pi_apply`), stalkwise
+indexed product decompositions (`PaperLib.LinearMap.projectiveDet_piMap`,
+`PaperLib.Algebra.projectiveNorm_pi_apply`), stalkwise
 scalar power formulas and constant-rank scaling (`PaperLib.Algebra.algEquivOfRankAtStalkEqOne`),
 the clopen rank-zero idempotent characterization of $\mathrm{Nm}_{S/R}(0)$, unconditional tower
 transitivity along $R \to S \to M$ and $R \to S \to C$, ideal congruences and quotient reduction,
@@ -35,9 +35,8 @@ and non-free separation on $K \times K \to K$.
 ## Main results
 
 - `PaperLib.Algebra.projectiveNorm_self`, `PaperLib.Algebra.projectiveNorm_prod_apply`,
-  `PaperLib.Module.Projective.instPi`, `PaperLib.LinearMap.projectiveDet_piMap`,
-  `PaperLib.LinearMap.projectiveDet_pi`, `PaperLib.Algebra.projectiveNorm_pi_apply`,
-  `PaperLib.Algebra.projectiveNormUnits_pi_apply`,
+  `PaperLib.LinearMap.projectiveDet_piMap`, `PaperLib.LinearMap.projectiveDet_pi`,
+  `PaperLib.Algebra.projectiveNorm_pi_apply`, `PaperLib.Algebra.projectiveNormUnits_pi_apply`,
   `PaperLib.Algebra.projectiveNormUnits_eq_normUnits`,
   `PaperLib.Algebra.projectiveNormUnits_eq_of_algEquiv`.
 - `PaperLib.Algebra.algebraMap_projectiveNorm_algebraMap`, `PaperLib.Algebra.projectiveNorm_smul`,
@@ -157,20 +156,6 @@ theorem projectiveNormUnits_prod (w : (S × T)ˣ) :
     (MulEquiv.prodUnits w).2
 end Prod
 end Algebra
-
-namespace Module.Projective
-
-/-- A finite dependent product $\prod_{i \in \iota} M_i$ of projective $R$-modules is projective. -/
-scoped instance instPi {R ι : Type*} [Semiring R] [Finite ι] {M : ι → Type*}
-    [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)] [∀ i, Module.Projective R (M i)] :
-    Module.Projective R (∀ i, M i) := by
-  classical
-  cases nonempty_fintype ι
-  exact .of_equiv (DirectSum.linearEquivFunOnFintype R ι M)
-
-end Module.Projective
-
-open scoped PaperLib.Module.Projective
 
 namespace LinearMap
 open _root_.LinearMap
@@ -404,7 +389,7 @@ private theorem projectiveDet_restrictScalars_pi {n : ℕ} (g : Module.End S (Fi
   have : Module.Free A B := Module.free_of_flat_of_isLocalRing
   let φ : S →+* B := (Algebra.TensorProduct.includeRight : S →ₐ[R] B).toRingHom
   let Mmat : Matrix (Fin n) (Fin n) S := LinearMap.toMatrix' g
-  let gB : Module.End B (Fin n → B) := Matrix.toLin' (φ.mapMatrix Mmat)
+  let gB : Module.End B (Fin n → B) := (φ.mapMatrix Mmat).mulVecLin
   let e : A ⊗[R] (Fin n → S) ≃ₗ[A] (Fin n → B) :=
     TensorProduct.piRight R A A (fun _ : Fin n ↦ S)
   have hconj0 : (e : A ⊗[R] (Fin n → S) →ₗ[A] (Fin n → B)) ∘ₗ
@@ -413,7 +398,8 @@ private theorem projectiveDet_restrictScalars_pi {n : ℕ} (g : Module.End S (Fi
     ext j s i
     let v : Fin n → S := Pi.single j s
     have hgj : g v i = ∑ k, Mmat i k * v k :=
-      congr_fun (show g v = Mmat.mulVec v from congr($((Matrix.toLin'_toMatrix' g).symm) v)) i
+      congr_fun
+        (show g v = Mmat.mulVec v from congr($((LinearMap.mulVecLin_toMatrix' g).symm) v)) i
     change (1 : A) ⊗ₜ[R] g v i = ∑ k, ((1 : A) ⊗ₜ[R] Mmat i k) * ((1 : A) ⊗ₜ[R] v k)
     rw [hgj, TensorProduct.tmul_sum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
@@ -423,7 +409,7 @@ private theorem projectiveDet_restrictScalars_pi {n : ℕ} (g : Module.End S (Fi
       gB.restrictScalars A := by
     rw [← LinearMap.comp_assoc, hconj0, LinearMap.comp_assoc]; ext v i; simp
   have hdetB : gB.det = (1 : A) ⊗ₜ[R] g.det := by
-    rw [LinearMap.det_toLin', ← RingHom.map_det, LinearMap.det_toMatrix']; rfl
+    rw [Matrix.det_mulVecLin, ← RingHom.map_det, LinearMap.det_toMatrix']; rfl
   simp only [Algebra.linearMap_apply]
   rw [← projectiveDet_baseChange A, ← projectiveDet_conj _ e, hconj, projectiveDet_eq_det,
     det_restrictScalars, hdetB, ← Algebra.projectiveNorm_eq_norm,
@@ -570,7 +556,7 @@ scoped instance instQuotientIdealMap {R S : Type*} [CommRing R] [CommRing S]
 
 end Module.Projective
 
-open scoped PaperLib.Module.Finite
+open scoped PaperLib.Module.Finite PaperLib.Module.Projective
 
 namespace Algebra
 open _root_.Algebra

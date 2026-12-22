@@ -239,10 +239,10 @@ private lemma exists_countable_piSystem_generateFrom (𝓧 : Type*) [MeasurableS
   let _ : Countable C := hC_count.to_subtype
   let _ : Nonempty C := ⟨⟨Set.univ, hC_univ⟩⟩
   obtain ⟨f, hf⟩ := exists_surjective_nat C
-  let B : ℕ → Set 𝓧 := fun m ↦ (f m).1
+  let B : ℕ → Set 𝓧 := fun m ↦ (f m).val
   have hB_range : Set.range B = C := by
     ext s
-    refine ⟨fun ⟨m, hm⟩ ↦ hm ▸ (f m).2, fun hs ↦ ?_⟩
+    refine ⟨fun ⟨m, hm⟩ ↦ hm ▸ (f m).property, fun hs ↦ ?_⟩
     obtain ⟨m, hm⟩ := hf ⟨s, hs⟩
     exact ⟨m, congrArg Subtype.val hm⟩
   refine ⟨B, fun m ↦ ?_, ?_, ?_⟩
@@ -860,20 +860,22 @@ theorem tendsto_eLpNorm_two_condExp_iidSample_prod {Θ 𝓧 Ω₁ : Type*} [Meas
 $\mathrm{Ber}(\mathrm{true}, \mathrm{false}, \theta)$ on $\mathrm{Bool}$. -/
 @[expose]
 noncomputable def bernoulliProbKernel : Kernel (Set.Ioo (0 : ℝ) 1) Bool where
-  toFun θ := bernoulliMeasure true false ⟨θ.1, θ.2.1.le, θ.2.2.le⟩
+  toFun θ := bernoulliMeasure true false ⟨θ.val, θ.property.1.le, θ.property.2.le⟩
   measurable' := _root_.Measurable.bernoulliMeasure measurable_const measurable_const
-    measurable_subtype_coe.subtype_mk
+    measurable_subtypeVal.subtype_mk
 
 /-- Definitional unfolding of `ProbabilityTheory.bernoulliProbKernel`. -/
 lemma bernoulliProbKernel_def :
     bernoulliProbKernel =
-      ⟨fun θ : Set.Ioo (0 : ℝ) 1 ↦ bernoulliMeasure true false ⟨θ.1, θ.2.1.le, θ.2.2.le⟩,
+      ⟨fun θ : Set.Ioo (0 : ℝ) 1 ↦
+          bernoulliMeasure true false ⟨θ.val, θ.property.1.le, θ.property.2.le⟩,
         bernoulliProbKernel.measurable⟩ := rfl
 
 /-- Evaluation of `ProbabilityTheory.bernoulliProbKernel` at parameter $\theta \in (0, 1)$. -/
 @[simp, grind =]
 theorem bernoulliProbKernel_apply (θ : Set.Ioo (0 : ℝ) 1) :
-    bernoulliProbKernel θ = bernoulliMeasure true false ⟨θ.1, θ.2.1.le, θ.2.2.le⟩ := rfl
+    bernoulliProbKernel θ =
+      bernoulliMeasure true false ⟨θ.val, θ.property.1.le, θ.property.2.le⟩ := rfl
 
 instance instIsMarkovKernelBernoulliProbKernel : IsMarkovKernel bernoulliProbKernel :=
   ⟨fun θ ↦ by rw [bernoulliProbKernel_apply]; infer_instance⟩
@@ -886,7 +888,8 @@ theorem bernoulliProbKernel_injective : Function.Injective bernoulliProbKernel :
   rw [bernoulliProbKernel_apply, bernoulliProbKernel_apply,
     bernoulliMeasure_apply_of_mem_of_notMem _ (measurableSet_singleton _) rfl (by simp),
     bernoulliMeasure_apply_of_mem_of_notMem _ (measurableSet_singleton _) rfl (by simp)] at htrue
-  have hnn : (⟨θ₁.1, θ₁.2.1.le⟩ : ℝ≥0) = ⟨θ₂.1, θ₂.2.1.le⟩ := ENNReal.coe_inj.1 htrue
+  have hnn : (⟨θ₁.val, θ₁.property.1.le⟩ : ℝ≥0) = ⟨θ₂.val, θ₂.property.1.le⟩ :=
+    ENNReal.coe_inj.1 htrue
   exact Subtype.ext (congrArg NNReal.toReal hnn)
 
 /-- The uniform Lebesgue probability measure restricted to the open unit interval
@@ -902,7 +905,7 @@ lemma uniformUnitIooMeasure_def :
 instance instIsProbabilityMeasureUniformUnitIooMeasure :
     IsProbabilityMeasure uniformUnitIooMeasure := by
   refine ⟨?_⟩
-  rw [uniformUnitIooMeasure_def, (MeasurableEmbedding.subtype_coe measurableSet_Ioo).comap_apply,
+  rw [uniformUnitIooMeasure_def, (MeasurableEmbedding.subtypeVal measurableSet_Ioo).comap_apply,
     Set.image_univ, Subtype.range_coe, Measure.restrict_apply_self, Real.volume_Ioo, sub_zero,
     ENNReal.ofReal_one]
 
@@ -922,9 +925,9 @@ theorem bernoulli_doob_posterior_consistency (Q : Measure (Set.Ioo (0 : ℝ) 1))
         fun p ↦ (p.1 : ℝ) | prodSamplePrefixFiltration (Set.Ioo (0 : ℝ) 1) Bool n] -
         fun p ↦ (p.1 : ℝ)) 2 (Q ⊗ₘ Kernel.iidSample bernoulliProbKernel)) atTop (𝓝 0) := by
   have hmemLp : MemLp (fun θ : Set.Ioo (0 : ℝ) 1 ↦ (θ : ℝ)) 2 Q := by
-    refine MemLp.of_bound measurable_subtype_coe.aestronglyMeasurable 1 (ae_of_all _ fun θ ↦ ?_)
-    rw [Real.norm_eq_abs, abs_of_pos θ.2.1]
-    exact θ.2.2.le
+    refine MemLp.of_bound measurable_subtypeVal.aestronglyMeasurable 1 (ae_of_all _ fun θ ↦ ?_)
+    rw [Real.norm_eq_abs, abs_of_pos θ.property.1]
+    exact θ.property.2.le
   refine ⟨@tendsto_ae_posterior_integral (Set.Ioo (0 : ℝ) 1) Bool _ measurableSet_Ioo.standardBorel
       ⟨⟨1 / 2, by norm_num, by norm_num⟩⟩ _ _ bernoulliProbKernel _
       bernoulliProbKernel_injective Q _ _ (hmemLp.integrable one_le_two),

@@ -14,6 +14,7 @@ import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Map
 import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
 import TauCeti.Analysis.InnerProductSpace.Parseval
 import TauCeti.Analysis.InnerProductSpace.Spectral.CompactNormal
+import TauCeti.MeasureTheory.Function.BoundedBorel.Exponential
 
 /-!
 # The Weyl--von Neumann Theorem
@@ -69,6 +70,11 @@ diagonal and $K$ compact with $\|K\| < \varepsilon$.
   `ContinuousLinearMap.not_isDiagonalOperator_jordanShiftFinTwo`,
   `ContinuousLinearMap.exists_not_isDiagonalOperator`: positive and negative non-vacuity
   witnesses.
+
+## References
+
+* Vladimir Müller, Yuri Tomilov, *On regularity of compressions and diagonals of operator
+  functions*, arXiv:2512.15467 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -260,7 +266,7 @@ theorem IsDiagonalOperator.piLpDirectSum {ι : Type*} [Fintype ι]
     rw [eq_bot_iff]; intro x hx; rw [Submodule.mem_bot]; ext i
     have hxi : x i = 0 := by
       apply (b i).repr.injective; ext j
-      rw [map_zero, lp.coeFn_zero, Pi.zero_apply, (b i).repr_apply_apply]
+      rw [map_zero, FunLike.coe_zero, Pi.zero_apply, (b i).repr_apply_apply]
       have h0 : ⟪v ⟨i, j⟩, x⟫_ℂ = 0 :=
         (Submodule.mem_orthogonal _ x).mp hx _ (Submodule.subset_span ⟨⟨i, j⟩, rfl⟩)
       rw [PiLp.inner_apply] at h0
@@ -309,8 +315,8 @@ theorem opNorm_le_of_hilbertBasis_apply_eq_smul {ι : Type*} {T : H →L[ℂ] H}
     {C : ℝ} (hC : 0 ≤ C) (hd : ∀ i, ‖d i‖ ≤ C) : ‖T‖ ≤ C := by
   have hadj := adjoint_apply_of_hilbertBasis_apply_eq_smul b d hT
   refine opNorm_le_bound T hC fun x ↦ ?_
-  have hTx : HasSum (fun i ↦ ‖⟪b i, T x⟫_ℂ‖ ^ 2) (‖T x‖ ^ 2) := b.hasSum_norm_sq_inner (T x)
-  have hx : HasSum (fun i ↦ ‖⟪b i, x⟫_ℂ‖ ^ 2) (‖x‖ ^ 2) := b.hasSum_norm_sq_inner x
+  have hTx : HasSum (fun i ↦ ‖⟪b i, T x⟫_ℂ‖ ^ 2) (‖T x‖ ^ 2) := b.hasSum_norm_inner_sq (T x)
+  have hx : HasSum (fun i ↦ ‖⟪b i, x⟫_ℂ‖ ^ 2) (‖x‖ ^ 2) := b.hasSum_norm_inner_sq x
   have hcoeff : ∀ i, ‖⟪b i, T x⟫_ℂ‖ ^ 2 ≤ C ^ 2 * ‖⟪b i, x⟫_ℂ‖ ^ 2 := fun i ↦ by
     rw [← adjoint_inner_left, hadj i, inner_smul_left, norm_mul, mul_pow,
       show ‖(starRingEnd ℂ) (star (d i))‖ = ‖d i‖ by simp]
@@ -405,33 +411,31 @@ private lemma norm_mem_spectrum_le_opNorm {W : Type*} [NormedAddCommGroup W]
     rw [spectralRadius]
     exact le_iSup₂ (f := fun (k : ℂ) (_ : k ∈ quasispectrum ℂ S) ↦ (‖k‖₊ : ℝ≥0∞))
       z (spectrum_subset_quasispectrum ℂ S hz)
-  exact_mod_cast h1.trans (spectralRadius_le_nnNorm S)
+  exact_mod_cast h1.trans (spectralRadius_le_eNorm ℂ S)
 
 private lemma borelCalculus_sub_smul_mul_proj {W : Type*} [NormedAddCommGroup W]
     [InnerProductSpace ℂ W] [CompleteSpace W] {S : W →L[ℂ] W} [IsStarNormal S]
     (hS : IsSelfAdjoint S) {B : Set (spectrum ℂ S)} (hB : MeasurableSet B) {c δ : ℝ} (hδ : 0 ≤ δ)
-    (hbound : ∀ z ∈ B, |z.1.re - c| ≤ δ) :
+    (hbound : ∀ z ∈ B, |z.val.re - c| ≤ δ) :
     ‖(S - (c : ℂ) • (1 : W →L[ℂ] W)) * S.spectralPVM.proj B hB‖ ≤ δ ∧
       IsSelfAdjoint ((S - (c : ℂ) • (1 : W →L[ℂ] W)) * S.spectralPVM.proj B hB) := by
   classical
-  let idSym : BoundedBorelFunction (spectrum ℂ S) :=
-    BoundedBorelFunction.ofContinuousMap ((ContinuousMap.id ℂ).restrict (spectrum ℂ S))
+  let idSym : BoundedBorelFunction (spectrum ℂ S) := S.spectrumId
   let cSym : BoundedBorelFunction (spectrum ℂ S) :=
     algebraMap ℂ (BoundedBorelFunction (spectrum ℂ S)) (c : ℂ)
   let indSym : BoundedBorelFunction (spectrum ℂ S) := BoundedBorelFunction.indicator B hB 1
   let symR : BoundedBorelFunction (spectrum ℂ S) := (idSym - cSym) * indSym
-  have hsymR_apply : ∀ z : spectrum ℂ S, symR z = if z ∈ B then z.1 - (c : ℂ) else 0 := fun z ↦ by
+  have hsymR_apply : ∀ z : spectrum ℂ S, symR z = if z ∈ B then z.val - (c : ℂ) else 0 := fun z ↦ by
     have hmul : symR z = (idSym z - cSym z) * indSym z := rfl
-    have hid : idSym z = z.1 := by
-      dsimp [idSym]; rw [BoundedBorelFunction.ofContinuousMap_apply, ContinuousMap.restrict_apply,
-        ContinuousMap.id_apply]
+    have hid : idSym z = z.val := by
+      dsimp [idSym]; rw [ContinuousLinearMap.spectrumId_apply]
     have hc : cSym z = (c : ℂ) := rfl
     have hind : indSym z = B.indicator (fun _ ↦ (1 : ℂ)) z := by
       dsimp [indSym]; rw [BoundedBorelFunction.indicator_apply]; rfl
     rw [hmul, hid, hc, hind]; by_cases hz : z ∈ B <;> simp [hz]
   have hRop_eq : (S - (c : ℂ) • (1 : W →L[ℂ] W)) * S.spectralPVM.proj B hB =
       S.borelCalculus symR := by
-    have h1 : S.borelCalculus idSym = S := S.borelCalculus_restrict_id
+    have h1 : S.borelCalculus idSym = S := S.borelCalculus_spectrumId
     have h2 : S.borelCalculus cSym = (c : ℂ) • (1 : W →L[ℂ] W) := by
       dsimp [cSym]; rw [AlgHomClass.commutes, Algebra.algebraMap_eq_smul_one]; rfl
     have h3 : S.borelCalculus indSym = S.spectralPVM.proj B hB := S.borelCalculus_indicator hB
@@ -446,14 +450,16 @@ private lemma borelCalculus_sub_smul_mul_proj {W : Type*} [NormedAddCommGroup W]
     rw [hsymR_apply z]
     by_cases hz : z ∈ B
     · simp only [hz, ↓reduceIte]
-      rw [hS.mem_spectrum_eq_re z.2, ← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs]
+      rw [hS.mem_spectrum_eq_re z.property, ← Complex.ofReal_sub, Complex.norm_real,
+          Real.norm_eq_abs]
       exact hbound z hz
     · simp [hz, hδ]
   · rw [isSelfAdjoint_iff, hRop_eq, ← map_star]; congr 1; ext z
     rw [BoundedBorelFunction.star_apply, hsymR_apply z]
     by_cases hz : z ∈ B
     · simp only [hz, ↓reduceIte]
-      rw [hS.mem_spectrum_eq_re z.2, ← Complex.ofReal_sub, Complex.star_def, Complex.conj_ofReal]
+      rw [hS.mem_spectrum_eq_re z.property, ← Complex.ofReal_sub, Complex.star_def,
+          Complex.conj_ofReal]
     · simp [hz]
 
 private lemma norm_sum_proj_comm_perturbation_le {W : Type*} [NormedAddCommGroup W]
@@ -532,7 +538,7 @@ private lemma exists_spectrum_interval_partition {W : Type*} [NormedAddCommGroup
       (∀ j, MeasurableSet (B j)) ∧
       Pairwise (Function.onFun Disjoint B) ∧
       (⋃ j, B j) = Set.univ ∧
-      ∀ j, ∀ z ∈ B j, |z.1.re - lam j| ≤ δ := by
+      ∀ j, ∀ z ∈ B j, |z.val.re - lam j| ≤ δ := by
   let R : ℝ := ‖S‖ + 1
   have hR_pos : 0 < R := by positivity
   obtain ⟨N, hN⟩ := exists_nat_gt (2 * R / δ)
@@ -545,9 +551,9 @@ private lemma exists_spectrum_interval_partition {W : Type*} [NormedAddCommGroup
     exact (div_le_iff₀ hm_pos).mpr (by have h1 := (div_lt_iff₀ hδ).mp hlt; linarith)
   let lam : Fin m → ℝ := fun j ↦ -R + (j : ℝ) * step
   let B : Fin m → Set (spectrum ℂ S) := fun j ↦
-    {z | z.1.re ∈ Set.Ico (lam j) (lam j + step)}
+    {z | z.val.re ∈ Set.Ico (lam j) (lam j + step)}
   refine ⟨m, lam, B, fun j ↦ measurableSet_Ico.preimage
-    (Complex.continuous_re.measurable.comp continuous_subtype_val.measurable), ?_, ?_, ?_⟩
+    (Complex.continuous_re.measurable.comp continuous_subtypeVal.measurable), ?_, ?_, ?_⟩
   · intro i j hij
     rw [Function.onFun, Set.disjoint_left]
     intro z hzi hzj
@@ -560,9 +566,9 @@ private lemma exists_spectrum_interval_partition {W : Type*} [NormedAddCommGroup
       linarith [hzj.2, hzi.1]
   · ext z
     simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
-    have hre_abs : |z.1.re| ≤ ‖S‖ := (Complex.abs_re_le_norm z.1).trans
-      (norm_mem_spectrum_le_opNorm z.2)
-    let q : ℝ := (z.1.re + R) / step
+    have hre_abs : |z.val.re| ≤ ‖S‖ := (Complex.abs_re_le_norm z.val).trans
+      (norm_mem_spectrum_le_opNorm z.property)
+    let q : ℝ := (z.val.re + R) / step
     have hq_nn : 0 ≤ q := div_nonneg (by linarith [(abs_le.mp hre_abs).1]) hstep_pos.le
     have hq_lt : q < (m : ℝ) := by
       rw [div_lt_iff₀ hstep_pos]
@@ -1045,47 +1051,38 @@ theorem exists_isDiagonalOperator_add_isCompactOperator_of_unitary
     .restrictScalars ℚ ℂ (BoundedBorelFunction (spectrum ℂ U))
   let +nondep : NormedAlgebra ℚ (CalkinAlgebra ℂ H) := .restrictScalars ℚ ℂ (CalkinAlgebra ℂ H)
   have : IsStarNormal U := by
-    rw [isStarNormal_iff, commute_iff_eq]; have h := Unitary.mem_iff.mp hU; rw [h.1, h.2]
+    rw [isStarNormal_iff, commute_iff_eq]
+    have h := Unitary.mem_iff.mp hU
+    rw [h.1, h.2]
   let f : BoundedBorelFunction (spectrum ℂ U) :=
-    BoundedBorelFunction.ofFunction (fun z ↦ (Complex.arg z.1 : ℂ))
+    BoundedBorelFunction.ofFunction (fun z ↦ (Complex.arg z.val : ℂ))
       (Complex.continuous_ofReal.measurable.comp
-        (Complex.measurable_arg.comp continuous_subtype_val.measurable))
+        (Complex.measurable_arg.comp continuous_subtypeVal.measurable))
       ⟨Real.pi, Real.pi_nonneg, fun z ↦ by
-        rw [Complex.norm_real, Real.norm_eq_abs]; exact Complex.abs_arg_le_pi z.1⟩
+        rw [Complex.norm_real, Real.norm_eq_abs]; exact Complex.abs_arg_le_pi z.val⟩
   let A : H →L[ℂ] H := U.borelCalculus f
   have hA_sa : IsSelfAdjoint A := by
-    rw [isSelfAdjoint_iff]; dsimp [A]; rw [← map_star]; congr 1; ext z; simp [f]
+    rw [isSelfAdjoint_iff]
+    dsimp [A]
+    rw [← map_star]
+    congr 1
+    ext z
+    simp [f]
   have hA_norm : ‖A‖ ≤ Real.pi := by
     refine U.norm_borelCalculus_le Real.pi_nonneg fun z ↦ ?_
     simp only [f, BoundedBorelFunction.ofFunction_apply, Complex.norm_real, Real.norm_eq_abs]
-    exact Complex.abs_arg_le_pi z.1
-  have hexp_f : NormedSpace.exp (Complex.I • f) =
-      BoundedBorelFunction.ofContinuousMap ((ContinuousMap.id ℂ).restrict (spectrum ℂ U)) := by
-    ext z
-    rw [BoundedBorelFunction.ofContinuousMap_apply, ContinuousMap.restrict_apply,
-      ContinuousMap.id_apply]
-    let ev : BoundedBorelFunction (spectrum ℂ U) →+* ℂ :=
-      { toFun := fun g ↦ g z, map_one' := rfl, map_mul' := fun _ _ ↦ rfl,
-        map_zero' := rfl, map_add' := fun _ _ ↦ rfl }
-    have hev_cont : Continuous ev :=
-      continuous_iff_continuousAt.mpr fun g ↦ Metric.continuousAt_iff.mpr fun r hr ↦
-        ⟨r, hr, fun h hh ↦ by
-          rw [dist_eq_norm] at hh ⊢
-          exact (BoundedBorelFunction.norm_coe_le_norm (h - g) z).trans_lt hh⟩
-    change ev (NormedSpace.exp (Complex.I • f)) = z.1
-    rw [NormedSpace.map_exp ev hev_cont (Complex.I • f),
-      show ev (Complex.I • f) = Complex.I * (Complex.arg z.1 : ℂ) from by
-        change (Complex.I • f) z = _; rw [BoundedBorelFunction.smul_apply,
-          BoundedBorelFunction.ofFunction_apply], ← Complex.exp_eq_exp_ℂ, mul_comm]
-    simpa [spectrum.norm_eq_one_of_unitary hU z.2] using Complex.norm_mul_exp_arg_mul_I z.1
+    exact Complex.abs_arg_le_pi z.val
   have hexp_A : NormedSpace.exp (Complex.I • A) = U := by
-    have hcont : Continuous U.borelCalculus := by
-      rw [← U.integral_spectralPVM]; exact U.spectralPVM.continuous_integral
-    calc NormedSpace.exp (Complex.I • A)
-        = NormedSpace.exp (U.borelCalculus (Complex.I • f)) := by simp [A]
-      _ = U.borelCalculus (NormedSpace.exp (Complex.I • f)) :=
-          (NormedSpace.map_exp U.borelCalculus hcont (Complex.I • f)).symm
-      _ = U := by rw [hexp_f, U.borelCalculus_restrict_id]
+    rw [show Complex.I • A = U.borelCalculus (Complex.I • f) from (map_smul _ _ _).symm,
+      ← U.borelCalculus_exp]
+    have hsym : NormedSpace.exp (Complex.I • f) = U.spectrumId := by
+      ext z
+      have hz : ‖(z : ℂ)‖ = 1 := spectrum.norm_eq_one_of_unitary hU z.property
+      simp only [BoundedBorelFunction.exp_apply, smul_apply, smul_eq_mul, f,
+        BoundedBorelFunction.ofFunction_apply, mul_comm Complex.I,
+        ContinuousLinearMap.spectrumId_apply]
+      simpa [hz] using Complex.norm_mul_exp_arg_mul_I (z : ℂ)
+    rw [hsym, U.borelCalculus_spectrumId]
   let δ : ℝ := min 1 (ε / Real.exp (Real.pi + 1))
   have hδ_pos : 0 < δ := lt_min one_pos (div_pos hε (Real.exp_pos _))
   obtain ⟨DA, KA, hA_eq, hDA_diag, hDA_sa, hKA_comp, _, hKA_norm⟩ :=

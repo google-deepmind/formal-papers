@@ -185,12 +185,12 @@ theorem Interpretation.isSurjectiveOnDomain_toCoordinateInterpretation
 theorem Interpretation.kernelSetoid_toCoordinateInterpretation_iff
     (I : Interpretation L₁ N L₂ M A) [Nonempty N]
     (x y : {x : Fin I.dim → M // I.domainFormula.Realize x}) :
-    I.toCoordinateInterpretation.kernelSetoid.r ⟨x.1, (I.mem_domain_iff x.1).mpr x.2⟩
-        ⟨y.1, (I.mem_domain_iff y.1).mpr y.2⟩ ↔
+    I.toCoordinateInterpretation.kernelSetoid.r ⟨x.val, (I.mem_domain_iff x.val).mpr x.property⟩
+        ⟨y.val, (I.mem_domain_iff y.val).mpr y.property⟩ ↔
       I.equivSetoid.r x y := by
   rw [CoordinateInterpretation.kernelSetoid_rel_iff,
-    I.toCoordinateInterpretation_interpFun_of_mem x.2,
-    I.toCoordinateInterpretation_interpFun_of_mem y.2, I.equivSetoid_rel_iff]
+    I.toCoordinateInterpretation_interpFun_of_mem x.property,
+    I.toCoordinateInterpretation_interpFun_of_mem y.property, I.equivSetoid_rel_iff]
 
 /-- Compatibility of `CoordinateInterpretation.quotientEquiv` on `I.toCoordinateInterpretation`
 with `I.quotientEquiv` on any domain representative `x`. -/
@@ -200,17 +200,17 @@ theorem Interpretation.quotientEquiv_toCoordinateInterpretation_mk
     (x : {x : Fin I.dim → M // I.domainFormula.Realize x}) :
     I.toCoordinateInterpretation.quotientEquiv I.isSurjectiveOnDomain_toCoordinateInterpretation
       (Quotient.mk I.toCoordinateInterpretation.kernelSetoid
-        ⟨x.1, (I.mem_domain_iff x.1).mpr x.2⟩) =
+        ⟨x.val, (I.mem_domain_iff x.val).mpr x.property⟩) =
       I.quotientEquiv (Quotient.mk I.equivSetoid x) := by
   rw [CoordinateInterpretation.quotientEquiv_apply,
-    I.toCoordinateInterpretation_interpFun_of_mem x.2, I.quotientEquiv_mk]
+    I.toCoordinateInterpretation_interpFun_of_mem x.property, I.quotientEquiv_mk]
 
 /-- Surjectivity onto `N` of the coordinate map on `{x // Formula.Realize S.domFormula x}` induced
 by a $d$-dimensional semantic syntactic interpretation `hS : S.Interprets M N π`. -/
 theorem SyntacticInterpretationD.Interprets.surjective_toInterpretationCoord {d : ℕ}
     {S : L₂[[A]].SyntacticInterpretationD L₁ d} {π : (Fin d → M) → N}
     (hS : S.Interprets M N π) :
-    Function.Surjective (fun x : {x : Fin d → M // Formula.Realize S.domFormula x} ↦ π x.1) := by
+    Function.Surjective (fun x : {x : Fin d → M // Formula.Realize S.domFormula x} ↦ π x.val) := by
   intro b
   obtain ⟨x, hx, rfl⟩ := hS.surjOn_dom b
   exact ⟨⟨x, (S.mem_domSet_iff x).mp hx⟩, rfl⟩
@@ -220,13 +220,14 @@ syntactic interpretation `hS : S.Interprets M N π`. -/
 theorem SyntacticInterpretationD.Interprets.realize_toInterpretationEquivFormula_iff {d : ℕ}
     {S : L₂[[A]].SyntacticInterpretationD L₁ d} {π : (Fin d → M) → N}
     (hS : S.Interprets M N π) (x y : {x : Fin d → M // Formula.Realize S.domFormula x}) :
-    S.toInterpretationEquivFormula.Realize (Sum.elim x.1 y.1) ↔ π x.1 = π y.1 := by
+    S.toInterpretationEquivFormula.Realize (Sum.elim x.val y.val) ↔ π x.val = π y.val := by
   rw [SyntacticInterpretationD.toInterpretationEquivFormula_def, Formula.realize_relabel,
-    show Sum.elim x.1 y.1 ∘ (fun p : Fin 2 × Fin d ↦
+    show Sum.elim x.val y.val ∘ (fun p : Fin 2 × Fin d ↦
         Fin.cases (motive := fun _ ↦ Fin d ⊕ Fin d) (Sum.inl p.2) (fun _ ↦ Sum.inr p.2) p.1) =
-      Function.uncurry (Fin.cases x.1 (fun _ ↦ y.1)) by
+      Function.uncurry (Fin.cases x.val (fun _ ↦ y.val)) by
       ext ⟨i, _⟩; exact Fin.cases rfl (fun k ↦ by cases Subsingleton.elim k 0; rfl) i]
-  exact hS.eqFormula_iff ((S.mem_domSet_iff x.1).mpr x.2) ((S.mem_domSet_iff y.1).mpr y.2)
+  exact hS.eqFormula_iff ((S.mem_domSet_iff x.val).mpr x.property)
+      ((S.mem_domSet_iff y.val).mpr y.property)
 
 /-- Function-graph compatibility of `S.toInterpretationFunFormula` for a $d$-dimensional semantic
 syntactic interpretation `hS : S.Interprets M N π`. -/
@@ -236,19 +237,20 @@ theorem SyntacticInterpretationD.Interprets.realize_toInterpretationFunFormula_i
     (x : Fin l → {v : Fin d → M // Formula.Realize S.domFormula v})
     (y : {v : Fin d → M // Formula.Realize S.domFormula v}) :
     (S.toInterpretationFunFormula f).Realize
-      (Sum.elim (fun p : Fin l × Fin d ↦ (x p.1).1 p.2) y.1) ↔
-      Structure.funMap f (fun i ↦ π (x i).1) = π y.1 := by
+      (Sum.elim (fun p : Fin l × Fin d ↦ (x p.1).val p.2) y.val) ↔
+      Structure.funMap f (fun i ↦ π (x i).val) = π y.val := by
   rw [SyntacticInterpretationD.toInterpretationFunFormula_def, Formula.realize_relabel,
-    show Sum.elim (fun p : Fin l × Fin d ↦ (x p.1).1 p.2) y.1 ∘
+    show Sum.elim (fun p : Fin l × Fin d ↦ (x p.1).val p.2) y.val ∘
         (fun p : (Fin l ⊕ Fin 1) × Fin d ↦
           Sum.elim (fun i : Fin l ↦ (Sum.inl (i, p.2) : (Fin l × Fin d) ⊕ Fin d))
             (fun _ : Fin 1 ↦ Sum.inr p.2) p.1) =
-      Function.uncurry (Sum.elim (fun i : Fin l ↦ (x i).1) (fun _ : Fin 1 ↦ y.1)) by
+      Function.uncurry (Sum.elim (fun i : Fin l ↦ (x i).val) (fun _ : Fin 1 ↦ y.val)) by
       ext ⟨_ | k, _⟩
       · rfl
       · cases Subsingleton.elim k 0; rfl]
-  exact hS.funFormula_iff f (fun i ↦ (x i).1) y.1
-    (fun i ↦ (S.mem_domSet_iff (x i).1).mpr (x i).2) ((S.mem_domSet_iff y.1).mpr y.2)
+  exact hS.funFormula_iff f (fun i ↦ (x i).val) y.val
+    (fun i ↦ (S.mem_domSet_iff (x i).val).mpr (x i).property)
+        ((S.mem_domSet_iff y.val).mpr y.property)
 
 /-- Constructs a parameterized `Interpretation L₁ N L₂ M A` directly from a $d$-dimensional
 semantic syntactic interpretation `hS : S.Interprets M N π` over `L₂[[A]]` via
@@ -257,14 +259,14 @@ noncomputable def SyntacticInterpretationD.Interprets.toInterpretation {d : ℕ}
     {S : L₂[[A]].SyntacticInterpretationD L₁ d} {π : (Fin d → M) → N}
     (hS : S.Interprets M N π) : Interpretation L₁ N L₂ M A :=
   Interpretation.ofAtomic d S.domFormula S.toInterpretationEquivFormula
-    (fun x ↦ π x.1)
+    (fun x ↦ π x.val)
     hS.surjective_toInterpretationCoord
     hS.realize_toInterpretationEquivFormula_iff
     (fun f ↦ S.toInterpretationFunFormula f)
     (fun f x y ↦ hS.realize_toInterpretationFunFormula_iff f x y)
     (fun R ↦ S.relFormula R)
-    (fun R x ↦ hS.relFormula_iff R (fun i ↦ (x i).1)
-      (fun i ↦ (S.mem_domSet_iff (x i).1).mpr (x i).2))
+    (fun R x ↦ hS.relFormula_iff R (fun i ↦ (x i).val)
+      (fun i ↦ (S.mem_domSet_iff (x i).val).mpr (x i).property))
 
 /-- Definitional unfolding of `SyntacticInterpretationD.Interprets.toInterpretation`. -/
 theorem SyntacticInterpretationD.Interprets.toInterpretation_def {d : ℕ}
@@ -272,14 +274,14 @@ theorem SyntacticInterpretationD.Interprets.toInterpretation_def {d : ℕ}
     (hS : S.Interprets M N π) :
     hS.toInterpretation =
       Interpretation.ofAtomic d S.domFormula S.toInterpretationEquivFormula
-        (fun x ↦ π x.1)
+        (fun x ↦ π x.val)
         hS.surjective_toInterpretationCoord
         hS.realize_toInterpretationEquivFormula_iff
         (fun f ↦ S.toInterpretationFunFormula f)
         (fun f x y ↦ hS.realize_toInterpretationFunFormula_iff f x y)
         (fun R ↦ S.relFormula R)
-        (fun R x ↦ hS.relFormula_iff R (fun i ↦ (x i).1)
-          (fun i ↦ (S.mem_domSet_iff (x i).1).mpr (x i).2)) := rfl
+        (fun R x ↦ hS.relFormula_iff R (fun i ↦ (x i).val)
+          (fun i ↦ (S.mem_domSet_iff (x i).val).mpr (x i).property)) := rfl
 
 /-- The tuple dimension of `hS.toInterpretation` is `d`. -/
 @[simp, grind =]
@@ -298,7 +300,7 @@ theorem SyntacticInterpretationD.Interprets.toInterpretation_domainFormula {d : 
 theorem SyntacticInterpretationD.Interprets.toInterpretation_coord {d : ℕ}
     {S : L₂[[A]].SyntacticInterpretationD L₁ d} {π : (Fin d → M) → N}
     (hS : S.Interprets M N π) (x : {x : Fin d → M // Formula.Realize S.domFormula x}) :
-    hS.toInterpretation.coord x = π x.1 := rfl
+    hS.toInterpretation.coord x = π x.val := rfl
 
 /-- Membership in `hS.toInterpretation.domain` is equivalent to membership in `S.domSet M`. -/
 @[simp, grind =]
@@ -314,7 +316,7 @@ theorem SyntacticInterpretationD.Interprets.toInterpretation_equivSetoid_rel_iff
     {S : L₂[[A]].SyntacticInterpretationD L₁ d} {π : (Fin d → M) → N}
     (hS : S.Interprets M N π)
     (x y : {x : Fin d → M // Formula.Realize S.domFormula x}) :
-    (hS.toInterpretation.equivSetoid).r x y ↔ π x.1 = π y.1 :=
+    (hS.toInterpretation.equivSetoid).r x y ↔ π x.val = π y.val :=
   hS.toInterpretation.equivSetoid_rel_iff x y
 
 /-- A $1$-dimensional syntactic interpretation `S` interprets `N` inside `M` along `π` if and only
@@ -381,7 +383,7 @@ the `0`-th coordinate. -/
 theorem SyntacticInterpretation.Interprets.toInterpretation_coord
     {S : L₂[[A]].SyntacticInterpretation L₁} {π : M → N}
     (hS : S.Interprets M N π) (x : {x : Fin 1 → M // Formula.Realize S.domFormula x}) :
-    hS.toInterpretation.coord x = π (x.1 0) := rfl
+    hS.toInterpretation.coord x = π (x.val 0) := rfl
 
 /-- Membership in `hS.toInterpretation.domain` is equivalent to the `0`-th coordinate belonging to
 `S.domSet M`. -/
@@ -400,11 +402,11 @@ theorem SyntacticInterpretation.Interprets.toInterpretation_equivSetoid_rel_iff
     (hS : S.Interprets M N π)
     (x y : {x : Fin 1 → M // Formula.Realize S.domFormula x}) :
     (hS.toInterpretation.equivSetoid).r x y ↔
-      S.EquivRel M ⟨x.1 0, (hS.mem_toInterpretation_domain_iff x.1).mp x.2⟩
-        ⟨y.1 0, (hS.mem_toInterpretation_domain_iff y.1).mp y.2⟩ :=
+      S.EquivRel M ⟨x.val 0, (hS.mem_toInterpretation_domain_iff x.val).mp x.property⟩
+        ⟨y.val 0, (hS.mem_toInterpretation_domain_iff y.val).mp y.property⟩ :=
   (hS.toInterpretation.equivSetoid_rel_iff x y).trans
-    (hS.equivRel_iff ⟨x.1 0, (hS.mem_toInterpretation_domain_iff x.1).mp x.2⟩
-      ⟨y.1 0, (hS.mem_toInterpretation_domain_iff y.1).mp y.2⟩).symm
+    (hS.equivRel_iff ⟨x.val 0, (hS.mem_toInterpretation_domain_iff x.val).mp x.property⟩
+      ⟨y.val 0, (hS.mem_toInterpretation_domain_iff y.val).mp y.property⟩).symm
 
 /-- Canonical bijection between the definable quotient `Quotient hS.toInterpretation.equivSetoid`
 and the syntactic interpreted quotient `S.InterpretedQuotient M hS.equivalence_equivRel`. -/
@@ -430,8 +432,8 @@ theorem SyntacticInterpretation.Interprets.toInterpretationQuotientEquiv_mk
     (hS : S.Interprets M N π) (x : {x : Fin 1 → M // Formula.Realize S.domFormula x}) :
     hS.toInterpretationQuotientEquiv (Quotient.mk hS.toInterpretation.equivSetoid x) =
       S.quotientMk hS.equivalence_equivRel
-        ⟨x.1 0, (hS.mem_toInterpretation_domain_iff x.1).mp x.2⟩ :=
-  hS.quotientEquiv_symm_apply ⟨x.1 0, (hS.mem_toInterpretation_domain_iff x.1).mp x.2⟩
+        ⟨x.val 0, (hS.mem_toInterpretation_domain_iff x.val).mp x.property⟩ :=
+  hS.quotientEquiv_symm_apply ⟨x.val 0, (hS.mem_toInterpretation_domain_iff x.val).mp x.property⟩
 
 /-- `hS.toInterpretationQuotientEquiv.symm` maps the syntactic quotient class of `a` to the
 equivalence class of the constant $1$-tuple `fun _ ↦ a.1`. -/
@@ -441,10 +443,10 @@ theorem SyntacticInterpretation.Interprets.toInterpretationQuotientEquiv_symm_mk
     (hS : S.Interprets M N π) (a : S.InterpretedDomain M) :
     hS.toInterpretationQuotientEquiv.symm (S.quotientMk hS.equivalence_equivRel a) =
       Quotient.mk hS.toInterpretation.equivSetoid
-        ⟨fun _ ↦ a.1, (hS.mem_toInterpretation_domain_iff _).mpr a.2⟩ :=
+        ⟨fun _ ↦ a.val, (hS.mem_toInterpretation_domain_iff _).mpr a.property⟩ :=
   hS.toInterpretationQuotientEquiv.symm_apply_eq.mpr
     (hS.toInterpretationQuotientEquiv_mk
-      ⟨fun _ ↦ a.1, (hS.mem_toInterpretation_domain_iff _).mpr a.2⟩).symm
+      ⟨fun _ ↦ a.val, (hS.mem_toInterpretation_domain_iff _).mpr a.property⟩).symm
 
 end FirstOrder.Language
 
@@ -684,7 +686,7 @@ theorem SyntacticInterpretationD.Interprets.toEmptyInterpretation_domainFormula 
     {S : L₂.SyntacticInterpretationD L₁ d} {π : (Fin d → M) → N}
     (hS : S.Interprets M N π)
     (x : {x : Fin d → M // Formula.Realize (S.withConstants (∅ : Set M)).domFormula x}) :
-    hS.toEmptyInterpretation.coord x = π x.1 := rfl
+    hS.toEmptyInterpretation.coord x = π x.val := rfl
 
 /-- Membership in `hS.toEmptyInterpretation.domain` agrees with `S.domSet M`. -/
 @[simp, grind =] theorem SyntacticInterpretationD.Interprets.mem_toEmptyInterpretation_domain_iff
@@ -740,7 +742,7 @@ at the `0`-th coordinate. -/
     {S : L₂.SyntacticInterpretation L₁} {π : M → N}
     (hS : S.Interprets M N π)
     (x : {x : Fin 1 → M // Formula.Realize (S.withConstants (∅ : Set M)).domFormula x}) :
-    hS.toEmptyInterpretation.coord x = π (x.1 0) := rfl
+    hS.toEmptyInterpretation.coord x = π (x.val 0) := rfl
 
 /-- Membership in `hS.toEmptyInterpretation.domain` for a $1$-dimensional syntactic interpretation
 is equivalent to the `0`-th coordinate belonging to `S.domSet M`. -/

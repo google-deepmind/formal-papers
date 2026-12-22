@@ -55,6 +55,12 @@ This module develops the closed-form four-case classification of monic quadratic
   `QuaternionAlgebra.witness_neg2_neg3_case4_cubic_root_four`,
   `QuaternionAlgebra.witness_neg2_neg3_case4_unique`,
   `QuaternionAlgebra.witness_split_one_one_failure`
+
+## References
+
+* Geanina Zaharia, Diana-Rodica Munteanu, *A Method for Solving quadratic Equations in Real
+  Quaternion Algebra by using Scilab software*, arXiv:2304.08930 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -198,15 +204,15 @@ variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] {α β : 
 /-- When `α < 0` and `β < 0`, `quadParamB b c ≥ 0`. -/
 theorem quadParamB_nonneg (hα : α < 0) (hβ : β < 0) (b c : ℍ[K,α,β]) :
     0 ≤ quadParamB b c := by
-  rw [quadParamB_def]; exact normForm_nonneg_of_neg hα hβ (quadShiftC b c)
+  rw [quadParamB_def]; exact (posDef_normForm_of_neg hα hβ).nonneg (quadShiftC b c)
 
 /-- When `α < 0`, `β < 0`, and `b.im ≠ 0`, `quadParamA < 0 → quadParamA ^ 2 < 4 * quadParamB`. -/
 theorem quadParamA_neg_imp_sq_lt (hα : α < 0) (hβ : β < 0) {b : ℍ[K,α,β]}
     (hb : b.im ≠ 0) (c : ℍ[K,α,β]) (hA : quadParamA b c < 0) :
     quadParamA b c ^ 2 < 4 * quadParamB b c := by
   set c' := quadShiftC b c; set N := normForm α 0 β b.im
-  have hN : 0 < N := normForm_pos_of_ne_zero_of_neg hα hβ hb
-  have hc'im : 0 ≤ normForm α 0 β c'.im := normForm_nonneg_of_neg hα hβ c'.im
+  have hN : 0 < N := posDef_normForm_of_neg hα hβ _ hb
+  have hc'im : 0 ≤ normForm α 0 β c'.im := (posDef_normForm_of_neg hα hβ).nonneg c'.im
   have hAeq : quadParamA b c = 2 * c'.re + N := by rw [quadParamA_def, quadShiftB_def]
   have hBeq : quadParamB b c = c'.re ^ 2 + normForm α 0 β c'.im := by
     rw [quadParamB_def, normForm_apply_coordinates, normForm_apply_coordinates]
@@ -319,7 +325,7 @@ theorem sq_add_mul_add_eq_zero_iff_case2 {α β : ℝ} (hα : α < 0) (hβ : β 
       by_contra himne
       have hre : x.re + b.re / 2 = 0 := by linarith [(smul_eq_zero.mp h2).resolve_right himne]
       rw [hre, zero_pow two_ne_zero, zero_sub] at h1
-      linarith [normForm_pos_of_ne_zero_of_neg hα hβ himne]
+      linarith [posDef_normForm_of_neg hα hβ _ himne]
     rw [him0, map_zero, sub_zero] at h1
     have hsq : (2 * x.re + b.re) ^ 2 = Real.sqrt (b.re ^ 2 - 4 * c.re) ^ 2 := by
       rw [hdsq]; linarith
@@ -350,7 +356,7 @@ private lemma quadCase3Modulus_rad_nonneg {α β : ℝ} (hα : α < 0) (hβ : β
   have hle : |b.re ^ 2 / 4 - c.re| ≤
       Real.sqrt ((b.re ^ 2 / 4 - c.re) ^ 2 + normForm α 0 β c.im) := by
     rw [← Real.sqrt_sq_eq_abs]
-    exact Real.sqrt_le_sqrt (le_add_of_nonneg_right (normForm_nonneg_of_neg hα hβ c.im))
+    exact Real.sqrt_le_sqrt (le_add_of_nonneg_right ((posDef_normForm_of_neg hα hβ).nonneg c.im))
   linarith [neg_abs_le (b.re ^ 2 / 4 - c.re)]
 
 /-- Strict positivity `0 < quadCase3Modulus α β b c` when `α < 0`, `β < 0`, and `c.im ≠ 0`. -/
@@ -361,7 +367,7 @@ theorem quadCase3Modulus_pos {α β : ℝ} (hα : α < 0) (hβ : β < 0) (b : �
       Real.sqrt ((b.re ^ 2 / 4 - c.re) ^ 2 + normForm α 0 β c.im) := by
     rw [← Real.sqrt_sq_eq_abs]
     exact Real.sqrt_lt_sqrt (sq_nonneg _)
-      (lt_add_of_pos_right _ (normForm_pos_of_ne_zero_of_neg hα hβ hc))
+      (lt_add_of_pos_right _ (posDef_normForm_of_neg hα hβ _ hc))
   linarith [neg_abs_le (b.re ^ 2 / 4 - c.re)]
 
 /-- Square formula for `QuaternionAlgebra.quadCase3Modulus` when `α < 0` and `β < 0`. -/
@@ -377,7 +383,7 @@ theorem quadCase3Modulus_quartic {α β : ℝ} (hα : α < 0) (hβ : β < 0) (b 
   have hsq := quadCase3Modulus_sq hα hβ b c
   have hRsq : Real.sqrt ((b.re ^ 2 / 4 - c.re) ^ 2 + normForm α 0 β c.im) ^ 2 =
       (b.re ^ 2 / 4 - c.re) ^ 2 + normForm α 0 β c.im :=
-    Real.sq_sqrt (add_nonneg (sq_nonneg _) (normForm_nonneg_of_neg hα hβ c.im))
+    Real.sq_sqrt (add_nonneg (sq_nonneg _) ((posDef_normForm_of_neg hα hβ).nonneg c.im))
   have hsq2 : (2 * quadCase3Modulus α β b c ^ 2 - (b.re ^ 2 / 4 - c.re)) ^ 2 =
       (b.re ^ 2 / 4 - c.re) ^ 2 + normForm α 0 β c.im := by
     rw [show 2 * quadCase3Modulus α β b c ^ 2 - (b.re ^ 2 / 4 - c.re) =
@@ -409,7 +415,7 @@ theorem sq_add_mul_add_eq_zero_iff_case3 {α β : ℝ} (hα : α < 0) (hβ : β 
   set ρ := quadCase3Modulus α β b c
   have hρpos := quadCase3Modulus_pos hα hβ b hc
   have hquart := quadCase3Modulus_quartic hα hβ b c
-  have hNpos := normForm_pos_of_ne_zero_of_neg hα hβ hc
+  have hNpos := posDef_normForm_of_neg hα hβ _ hc
   rw [case123_eq_zero_iff b c x hb]
   constructor
   · rintro ⟨h1, h2⟩
@@ -470,7 +476,7 @@ theorem sq_add_mul_add_eq_zero_iff_case3 {α β : ℝ} (hα : α < 0) (hβ : β 
 theorem case4_denom_pos {α β : ℝ} (hα : α < 0) (hβ : β < 0) {b : ℍ[ℝ,α,β]}
     (hb : b.im ≠ 0) (W : ℝ) :
     0 < W ^ 2 - α * b.imI ^ 2 - β * b.imJ ^ 2 + α * β * b.imK ^ 2 := by
-  have hnb := normForm_pos_of_ne_zero_of_neg hα hβ hb
+  have hnb := posDef_normForm_of_neg hα hβ _ hb
   rw [normForm_apply_coordinates] at hnb; simp only [re_im, imI_im, imJ_im, imK_im] at hnb
   linarith [sq_nonneg W]
 
@@ -503,7 +509,7 @@ private lemma case4_backward_aux {α β : ℝ} (hα : α < 0) (hβ : β < 0)
   have hnbw_eq : normForm α 0 β bw = W ^ 2 + normForm α 0 β b.im := by
     rw [normForm_eq_re_sq_add_normForm_im]; simp [bw]
   have hnbw_ne : normForm α 0 β bw ≠ 0 :=
-    (normForm_pos_of_ne_zero_of_neg hα hβ (im_add_coe_ne_zero hb W)).ne'
+    (posDef_normForm_of_neg hα hβ _ (im_add_coe_ne_zero hb W)).ne'
   have hnbw_ne' : W ^ 2 + normForm α 0 β b.im ≠ 0 := hnbw_eq ▸ hnbw_ne
   rw [isHuangSoSystemSol_iff, quadParamA_def, quadParamB_def, quadShiftB_def] at hsol
   have hu_re : 2 * u.re = W := by
@@ -558,7 +564,7 @@ theorem sq_add_mul_add_eq_zero_iff_case4 {α β : ℝ} (hα : α < 0) (hβ : β 
     have hnbw_eq : normForm α 0 β bw = W ^ 2 + normForm α 0 β b.im := by
       rw [normForm_eq_re_sq_add_normForm_im]; simp [bw]
     have hnbw_ne : normForm α 0 β bw ≠ 0 :=
-      (normForm_pos_of_ne_zero_of_neg hα hβ (im_add_coe_ne_zero hb W)).ne'
+      (posDef_normForm_of_neg hα hβ _ (im_add_coe_ne_zero hb W)).ne'
     have hnbw_ne' : W ^ 2 + normForm α 0 β b.im ≠ 0 := hnbw_eq ▸ hnbw_ne
     have hu_eq : u = -normInv α β bw * (quadShiftC b c - (Y : ℍ[ℝ,α,β])) := by
       calc u = (normInv α β bw * bw) * u := by rw [normInv_mul_of_ne_zero hnbw_ne, one_mul]
@@ -587,7 +593,7 @@ theorem sq_add_mul_add_eq_zero_iff_case4 {α β : ℝ} (hα : α < 0) (hβ : β 
       have hmul := congrArg ((W ^ 2 + normForm α 0 β b.im) * ·) hre
       field_simp [hnbw_ne'] at hmul; rw [quadParamA_def, quadShiftB_def]
       dsimp only [W] at hmul ⊢; linarith
-    exact ⟨W, Y, normForm_nonneg_of_neg hα hβ u,
+    exact ⟨W, Y, (posDef_normForm_of_neg hα hβ).nonneg u,
       (isHuangSoSystemSol_iff _ _ _ _ _).mpr ⟨hEq1, hEq2⟩, hx_eq⟩
   · rintro ⟨W, Y, _, hsol, rfl⟩; rw [sq_add_mul_add_eq_zero_iff_shift]
     have hsum : (-(b.re / 2 : ℝ) -
@@ -847,7 +853,7 @@ namespace Quaternion
 /-- Characterization of `QuaternionAlgebra.quadParamA` on `ℍ[ℝ]` via `Quaternion.normSq`. -/
 theorem quadParamA_eq_normSq (b c : ℍ[ℝ]) :
     QuaternionAlgebra.quadParamA b c = 2 * (QuaternionAlgebra.quadShiftC b c).re + normSq b.im := by
-  rw [QuaternionAlgebra.quadParamA_def, QuaternionAlgebra.quadShiftB_def, normSq_eq_normForm]; rfl
+  rw [QuaternionAlgebra.quadParamA_def, QuaternionAlgebra.quadShiftB_def, normSq_eq_normForm]
 
 /-- Characterization of `QuaternionAlgebra.quadParamB` on `ℍ[ℝ]` via `Quaternion.normSq`. -/
 theorem quadParamB_eq_normSq (b c : ℍ[ℝ]) :
@@ -897,7 +903,7 @@ theorem sq_add_mul_add_eq_zero_iff_case4 {b : ℍ[ℝ]} (hb : b.im ≠ 0) (c x :
   have h := QuaternionAlgebra.sq_add_mul_add_eq_zero_iff_case4 (α := -1) (β := -1)
     neg_one_lt_zero neg_one_lt_zero hb c x
   exact h.trans (exists_congr fun W ↦ exists_congr fun Y ↦
-    and_congr_right fun _ ↦ and_congr_right fun _ ↦ by rw [normInv_neg_one_eq_inv]; rfl)
+    and_congr_right fun _ ↦ and_congr_right fun _ ↦ by rw [normInv_neg_one_eq_inv])
 
 /-- Case 4 (`b.im ≠ 0`) explicit coordinate classification in `ℍ[ℝ]` with positive denominator
 `W ^ 2 + normSq b.im > 0`. -/

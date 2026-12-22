@@ -5,7 +5,6 @@ public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.AEMeasurable
 public import Mathlib.MeasureTheory.VectorMeasure.Variation.Defs
 
-import PaperLib.MeasureTheory.VectorMeasure.ControlMeasure
 import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
@@ -55,6 +54,11 @@ following Diestel and Uhl (*Vector Measures*, Chapters III–IV):
   `MeasureTheory.HasRadonNikodymProperty.of_finiteDimensional`
 * `MeasureTheory.bochnerDualLinearIsometryEquiv`,
   `MeasureTheory.bochnerDualLinearIsometryEquiv_apply`
+
+## References
+
+* Syamantak Das, Tanmoy Paul, *A study on various generalizations of Generalized centers
+  $\bm{(GC)}$ in Banach spaces*, arXiv:2311.15818 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -143,15 +147,15 @@ private lemma ennrealVariation_mapRange_le {Ω E F : Type*} [MeasurableSpace Ω]
     MeasureTheory.VectorMeasure.ennrealToMeasure_apply hs, ennrealPreVariation_apply,
     preVariationFun_apply _ hs]
   refine iSup_le fun P ↦ ?_
-  calc ∑ p ∈ P.parts, ‖T (ν p.1)‖ₑ
-      ≤ ∑ p ∈ P.parts, ENNReal.ofReal ‖T‖ * ‖ν p.1‖ₑ := Finset.sum_le_sum fun p _ ↦ by
+  calc ∑ p ∈ P.parts, ‖T (ν p.val)‖ₑ
+      ≤ ∑ p ∈ P.parts, ENNReal.ofReal ‖T‖ * ‖ν p.val‖ₑ := Finset.sum_le_sum fun p _ ↦ by
         rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg T)]
         exact ENNReal.ofReal_le_ofReal (T.le_opNorm _)
-    _ = ENNReal.ofReal ‖T‖ * ∑ p ∈ P.parts, ‖ν p.1‖ₑ := (Finset.mul_sum _ _ _).symm
+    _ = ENNReal.ofReal ‖T‖ * ∑ p ∈ P.parts, ‖ν p.val‖ₑ := (Finset.mul_sum _ _ _).symm
     _ ≤ ENNReal.ofReal ‖T‖ *
-          ⨆ Q : Finpartition (⟨s, hs⟩ : Subtype MeasurableSet), ∑ q ∈ Q.parts, ‖ν q.1‖ₑ :=
+          ⨆ Q : Finpartition (⟨s, hs⟩ : Subtype MeasurableSet), ∑ q ∈ Q.parts, ‖ν q.val‖ₑ :=
         mul_le_mul_of_nonneg_left (le_iSup (fun Q : Finpartition (⟨s, hs⟩ : Subtype MeasurableSet) ↦
-          ∑ q ∈ Q.parts, ‖ν q.1‖ₑ) P) zero_le
+          ∑ q ∈ Q.parts, ‖ν q.val‖ₑ) P) zero_le
 
 private lemma hasRadonNikodymProperty_of_continuousLinearEquiv.{u}
     {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
@@ -389,7 +393,7 @@ private lemma phillips_countably_generated
     let B_wd : Set (WeakDual ℝ (StrongDual ℝ E0)) :=
       ⋂ f : StrongDual ℝ E0, {ψ | ‖ψ f‖ ≤ ‖f‖}
     have hB_closed : IsClosed B_wd := isClosed_iInter fun f ↦
-      isClosed_le (WeakDual.eval_continuous f).norm continuous_const
+      isClosed_le (WeakDual.continuous_eval continuous_id f).norm continuous_const
     have hB_eq : NormedSpace.inclusionInDoubleDualWeak ℝ E0 ''
         (toWeakSpace ℝ E0 '' Metric.closedBall (0 : E0) 1) = B_wd := by
       ext ψ; simp only [mem_image, exists_exists_and_eq_and, mem_closedBall_zero_iff, B_wd,
@@ -540,8 +544,9 @@ private lemma phillips_countably_generated
         (TauCeti.isCompact_toWeakSpace_iff_isSeqCompact.mp hball_compact) fun N ↦
           mem_image_of_mem _ (mem_closedBall_zero_iff.mpr (hh_norm (sub N) ω))
       refine ⟨y, mem_closedBall_zero_iff.mp hy_ball, fun _ j ↦ tendsto_nhds_unique
-        (((WeakBilin.eval_continuous (topDualPairing ℝ E0).flip (φ j)).tendsto
-          (toWeakSpace ℝ E0 y)).comp hσ_tend) ((hω j).comp hσ_mono.tendsto_atTop)⟩
+        (((LinearMap.IsWeak.continuous_eval (WeakBilin.pairing (topDualPairing ℝ E0).flip)
+          (φ j)).tendsto (toWeakSpace ℝ E0 y)).comp hσ_tend)
+        ((hω j).comp hσ_mono.tendsto_atTop)⟩
     · exact ⟨0, by simp, fun h' ↦ absurd h' hω⟩
   choose g0 hg0_norm hg0_eq using hex_pt
   have hg0_meas : AEStronglyMeasurable[⨆ k, (Q k).sigma] g0 μ := by
@@ -678,7 +683,8 @@ private lemma phillips_countably_generated
             ((mul_le_mul_of_nonneg_left (hh_norm (sub N) ω) (norm_nonneg ℓ0)).trans_eq
               (mul_one _))) ?_
       rw [ae_restrict_iff' hB_m0]; filter_upwards [hae_conv] with ω hω _
-      refine ((WeakBilin.eval_continuous (topDualPairing ℝ E0).flip ℓ0).tendsto
+      refine ((LinearMap.IsWeak.continuous_eval
+        (WeakBilin.pairing (topDualPairing ℝ E0).flip) ℓ0).tendsto
         (toWeakSpace ℝ E0 (g0 ω))).comp
         (hball_compact.le_nhds_of_unique_clusterPt
           (Filter.eventually_map.mpr (Filter.Eventually.of_forall fun N ↦
@@ -690,12 +696,12 @@ private lemma phillips_countably_generated
           refine le_antisymm (ciSup_le fun j ↦ ?_)
             (le_ciSup_of_le ⟨‖y - g0 ω‖, forall_mem_range.mpr fun j ↦ hφ_le j _⟩ 0 (abs_nonneg _))
           obtain ⟨σ, hσ_mono, hσ_tend⟩ := subseq_tendsto_of_neBot
-            (hcl.map (WeakBilin.eval_continuous (topDualPairing ℝ E0).flip (φ j)).continuousAt
+            (hcl.map (LinearMap.IsWeak.continuous_eval
+              (WeakBilin.pairing (topDualPairing ℝ E0).flip) (φ j)).continuousAt
               tendsto_map)
-          rw [map_sub]
-          change |(topDualPairing ℝ E0).flip (toWeakSpace ℝ E0 y) (φ j) - (φ j) (g0 ω)| ≤ 0
-          rw [tendsto_nhds_unique hσ_tend ((hω j).comp hσ_mono.tendsto_atTop),
-            hg0_eq ω hω j, sub_self, abs_zero]
+          have hpt : (φ j) y = f_lim j ω :=
+            tendsto_nhds_unique hσ_tend ((hω j).comp hσ_mono.tendsto_atTop)
+          rw [map_sub, hpt, hg0_eq ω hω j, sub_self, abs_zero]
         exact le_of_eq (by exact_mod_cast h0)
       rw [hy_eq]
     have hconst : ∀ᶠ N in atTop, ∫ ω in B, ℓ0 (h (sub N) ω) ∂μ = ℓ (ν B) :=
@@ -744,32 +750,32 @@ private lemma phillips_of_norm_le_measureReal
     {g : Ω → E // AEStronglyMeasurable[⨆ k : ℕ, (P k).sigma] g μ ∧ (∀ ω, ‖g ω‖ ≤ 1) ∧
       ∀ B : Set Ω, MeasurableSet[⨆ k : ℕ, (P k).sigma] B → ν B = ∫ ω in B, g ω ∂μ}
   let discr (st : State) : ℝ :=
-    sSup {r | ∃ A : Set Ω, MeasurableSet[m0] A ∧ r = ‖ν A - ∫ ω in A, st.2.1 ω ∂μ‖}
+    sSup {r | ∃ A : Set Ω, MeasurableSet[m0] A ∧ r = ‖ν A - ∫ ω in A, st.2.val ω ∂μ‖}
   have hdiscr_nonneg (st : State) : 0 ≤ discr st :=
     Real.sSup_nonneg fun _ ⟨_, _, hr⟩ ↦ hr ▸ norm_nonneg _
   have hdiscr_bdd (st : State) :
-      BddAbove {r | ∃ A : Set Ω, MeasurableSet[m0] A ∧ r = ‖ν A - ∫ ω in A, st.2.1 ω ∂μ‖} := by
+      BddAbove {r | ∃ A : Set Ω, MeasurableSet[m0] A ∧ r = ‖ν A - ∫ ω in A, st.2.val ω ∂μ‖} := by
     refine ⟨2 * μ.real Set.univ, ?_⟩; rintro _ ⟨A, hA, rfl⟩
-    have hg_int : Integrable st.2.1 μ :=
-      Integrable.of_bound (st.2.2.1.mono (iSup_le fun k ↦ (st.1 k).sigma_le)) 1
-        (Eventually.of_forall st.2.2.2.1)
+    have hg_int : Integrable st.2.val μ :=
+      Integrable.of_bound (st.2.property.1.mono (iSup_le fun k ↦ (st.1 k).sigma_le)) 1
+        (Eventually.of_forall st.2.property.2.1)
     have h1 : ‖ν A‖ ≤ μ.real Set.univ := (hdom A hA).trans (measureReal_mono (subset_univ A))
-    have h2 : ‖∫ ω in A, st.2.1 ω ∂μ‖ ≤ μ.real Set.univ :=
+    have h2 : ‖∫ ω in A, st.2.val ω ∂μ‖ ≤ μ.real Set.univ :=
       (norm_integral_le_integral_norm _).trans <|
         (setIntegral_mono_on hg_int.norm.integrableOn (integrable_const 1).integrableOn hA
-          fun ω _ ↦ st.2.2.2.1 ω).trans (by simpa using measureReal_mono (subset_univ A))
+          fun ω _ ↦ st.2.property.2.1 ω).trans (by simpa using measureReal_mono (subset_univ A))
     exact (norm_sub_le _ _).trans (by linarith)
   have hex_next (st : State) : ∃ st' : State,
       (∀ k, ∃ m, (st.1 k).sigma ≤ (st'.1 m).sigma) ∧
       ∃ A₀ : Set Ω, MeasurableSet[⨆ k : ℕ, (st'.1 k).sigma] A₀ ∧
-        discr st / 2 ≤ ‖ν A₀ - ∫ ω in A₀, st.2.1 ω ∂μ‖ := by
+        discr st / 2 ≤ ‖ν A₀ - ∫ ω in A₀, st.2.val ω ∂μ‖ := by
     by_cases hd0 : discr st = 0
     · obtain ⟨g', hg'_meas, hg'_norm, hg'_eq⟩ := phillips_countably_generated μ hE ν hdom st.1
       exact ⟨⟨st.1, ⟨g', hg'_meas, hg'_norm, hg'_eq⟩⟩, fun k ↦ ⟨k, le_rfl⟩, ∅,
         @MeasurableSet.empty _ (⨆ k, (st.1 k).sigma), by simp [hd0]⟩
     · have hd_pos : 0 < discr st := lt_of_le_of_ne (hdiscr_nonneg st) (Ne.symm hd0)
       obtain ⟨_, ⟨A₀, hA₀, rfl⟩, hgt⟩ := exists_lt_of_lt_csSup
-        (s := {r | ∃ A : Set Ω, MeasurableSet[m0] A ∧ r = ‖ν A - ∫ ω in A, st.2.1 ω ∂μ‖})
+        (s := {r | ∃ A : Set Ω, MeasurableSet[m0] A ∧ r = ‖ν A - ∫ ω in A, st.2.val ω ∂μ‖})
         ⟨0, ∅, MeasurableSet.empty, by simp⟩ (half_lt_self hd_pos)
       let P' : ℕ → FinMeasPartition m0 := fun k ↦
         match k with | 0 => FinMeasPartition.twoSet hA₀ | k' + 1 => st.1 k'
@@ -789,9 +795,10 @@ private lemma phillips_of_norm_le_measureReal
     obtain ⟨m, hm⟩ := hnext_le (seq n) k
     exact hm.trans (le_iSup (fun j ↦ ((seq (n + 1)).1 j).sigma) m)
   have hG_le (n : ℕ) : G n ≤ m0 := iSup_le fun k ↦ ((seq n).1 k).sigma_le
-  let f_seq (n : ℕ) : Ω → E := (seq n).2.1
+  let f_seq (n : ℕ) : Ω → E := (seq n).2.val
   have hf_int (n : ℕ) : Integrable (f_seq n) μ :=
-    Integrable.of_bound ((seq n).2.2.1.mono (hG_le n)) 1 (Eventually.of_forall (seq n).2.2.2.1)
+    Integrable.of_bound ((seq n).2.property.1.mono (hG_le n)) 1
+      (Eventually.of_forall (seq n).2.property.2.1)
   let P_all : ℕ → FinMeasPartition m0 := fun m ↦ (seq (Nat.unpair m).1).1 (Nat.unpair m).2
   obtain ⟨g_inf, hg_inf_meas, hg_inf_norm, hg_inf_eq⟩ :=
     phillips_countably_generated μ hE ν hdom P_all
@@ -809,10 +816,11 @@ private lemma phillips_of_norm_le_measureReal
   have hce_seq (n : ℕ) : f_seq n =ᵐ[μ] μ[g_inf | G n] := by
     refine ae_eq_of_forall_setIntegral_eq_of_sigmaFinite' (hG_le n)
       (fun B _ _ ↦ (hf_int n).integrableOn) (fun B _ _ ↦ integrable_condExp.integrableOn)
-      (fun B hB _ ↦ ?_) (seq n).2.2.1
+      (fun B hB _ ↦ ?_) (seq n).2.property.1
       (stronglyMeasurable_condExp (μ := μ) (m := G n) (f := g_inf)).aestronglyMeasurable
     have hB_all : MeasurableSet[mAll] B := by rw [hmAll_eq]; exact le_iSup G n B hB
-    rw [setIntegral_condExp (hG_le n) hg_inf_m0 hB, ← (seq n).2.2.2.2 B hB, ← hg_inf_eq B hB_all]
+    rw [setIntegral_condExp (hG_le n) hg_inf_m0 hB,
+      ← (seq n).2.property.2.2 B hB, ← hg_inf_eq B hB_all]
   have htend_seq := MeasureTheory.tendsto_eLpNorm_condExp_bochner hG_mono hG_le
     (memLp_one_iff_integrable.mpr hg_inf_m0) ENNReal.one_ne_top
   have htend_L1 : Tendsto (fun n ↦ ∫ ω, ‖f_seq n ω - g_inf ω‖ ∂μ) atTop (𝓝 0) := by
@@ -845,7 +853,7 @@ private lemma phillips_of_norm_le_measureReal
       (by simpa using ((htend_L1.comp (tendsto_add_atTop_nat 1)).add htend_L1).const_mul 2)
     have h1 := hdiff_set (n + 1) (A_witness (seq n))
     have h2 := hdiff_set n (A_witness (seq n))
-    rw [← (seq (n + 1)).2.2.2.2 _ (hA_witness_meas (seq n))] at h1
+    rw [← (seq (n + 1)).2.property.2.2 _ (hA_witness_meas (seq n))] at h1
     have h3 : ‖ν (A_witness (seq n)) - ∫ ω in A_witness (seq n), f_seq n ω ∂μ‖ ≤
         ‖ν (A_witness (seq n)) - ∫ ω in A_witness (seq n), g_inf ω ∂μ‖ +
         ‖∫ ω in A_witness (seq n), g_inf ω ∂μ - ∫ ω in A_witness (seq n), f_seq n ω ∂μ‖ := by
@@ -877,10 +885,15 @@ theorem HasRadonNikodymProperty.of_surjective_inclusionInDoubleDual
   have hlam_fin : IsFiniteMeasure lam := ⟨by
     simpa [lam, MeasureTheory.VectorMeasure.ennrealVariation,
       Measure.toENNRealVectorMeasure_apply] using hvar⟩
-  have hctrl : MeasureTheory.VectorMeasure.IsControlMeasure ν lam :=
-    MeasureTheory.VectorMeasure.isControlMeasure_variation_of_isFiniteMeasure
-  have hlam_ac : lam ≪ μ := Measure.AbsolutelyContinuous.mk fun A hA hμA ↦
-    (hctrl.measure_eq_zero_iff hA).mpr fun B hBA hB ↦ hac B hB (measure_mono_null hBA hμA)
+  have hlam_ac : lam ≪ μ := Measure.AbsolutelyContinuous.mk fun A hA hμA ↦ by
+    classical
+    simp only [lam, MeasureTheory.VectorMeasure.variation_apply, preVariation_apply,
+      MeasureTheory.VectorMeasure.ennrealToMeasure_apply hA, ennrealPreVariation_apply,
+      preVariationFun_apply _ hA]
+    refine le_antisymm (iSup_le fun P ↦ ?_) zero_le
+    have hzero : ∀ p ∈ P.parts, ‖ν p.val‖ₑ = 0 := fun p hp ↦ by
+      rw [hac p.val p.property (measure_mono_null (P.le hp) hμA), eNorm_zero]
+    simp [Finset.sum_eq_zero hzero]
   have hdom : ∀ A : Set Ω, MeasurableSet A → ‖ν A‖ ≤ lam.real A := fun A _ ↦ by
     have he : ‖ν A‖ₑ ≤ lam A := MeasureTheory.VectorMeasure.eNorm_measure_le_variation ν A
     rw [← ofReal_norm] at he
@@ -1001,7 +1014,7 @@ private lemma AdditiveCellData.sum_α_biUnion {Ω E : Type*} [MeasurableSpace Ω
     [NormedAddCommGroup E] (D : AdditiveCellData μ (E := E)) {ι : Type*} (S : Finset ι)
     {f : ι → Set Ω} (hf : ∀ i ∈ S, MeasurableSet (f i))
     (hdisj : (S : Set ι).PairwiseDisjoint f) :
-    ∑ i ∈ S.attach, D.α (f i.1) (hf i.1 i.2) =
+    ∑ i ∈ S.attach, D.α (f i.val) (hf i.val i.property) =
       D.α (⋃ i ∈ S, f i) (Finset.measurableSet_biUnion S hf) := by
   classical
   induction S using Finset.induction_on with
@@ -1013,8 +1026,9 @@ private lemma AdditiveCellData.sum_α_biUnion {Ω E : Type*} [MeasurableSpace Ω
     have hmeas_S : MeasurableSet (⋃ i ∈ S, f i) :=
       Finset.measurableSet_biUnion S fun i hi ↦ hf i (Finset.mem_insert_of_mem hi)
     have himg : ∑ x ∈ S.attach.image (fun x : {i // i ∈ S} ↦
-        (⟨x.1, Finset.mem_insert_of_mem x.2⟩ : {i // i ∈ insert a S})), D.α (f x.1) (hf x.1 x.2) =
-        ∑ x ∈ S.attach, D.α (f x.1) (hf x.1 (Finset.mem_insert_of_mem x.2)) :=
+        (⟨x.val, Finset.mem_insert_of_mem x.property⟩ : {i // i ∈ insert a S})),
+        D.α (f x.val) (hf x.val x.property) =
+        ∑ x ∈ S.attach, D.α (f x.val) (hf x.val (Finset.mem_insert_of_mem x.property)) :=
       Finset.sum_image fun _ _ _ _ h ↦ Subtype.ext (Subtype.mk.inj h)
     rw [Finset.attach_insert, Finset.sum_insert (by simp [ha]), himg,
       ih (fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
@@ -1101,15 +1115,17 @@ private lemma AdditiveCellData.ennrealVariation_lt_top {Ω E : Type*} [Measurabl
     MeasureTheory.VectorMeasure.ennrealToMeasure_apply MeasurableSet.univ,
     ennrealPreVariation_apply, preVariationFun_apply _ MeasurableSet.univ]
   refine (iSup_le fun P ↦ ?_).trans_lt (ENNReal.ofReal_lt_top (r := D.M))
-  calc ∑ p ∈ P.parts, ‖D.toVectorMeasure p.1‖ₑ ≤ ∑ p ∈ P.parts, ENNReal.ofReal (D.α p.1 p.2) :=
+  calc ∑ p ∈ P.parts, ‖D.toVectorMeasure p.val‖ₑ
+      ≤ ∑ p ∈ P.parts, ENNReal.ofReal (D.α p.val p.property) :=
         Finset.sum_le_sum fun p _ ↦ by
-          rw [← ofReal_norm]; exact ENNReal.ofReal_le_ofReal ((D.apply p.2).symm ▸ D.hbound p.2)
-    _ = ENNReal.ofReal (∑ p ∈ P.parts.attach, D.α p.1.1 p.1.2) := by
-        rw [Finset.sum_attach P.parts fun p ↦ D.α p.1 p.2,
-          ENNReal.ofReal_sum_of_nonneg fun p _ ↦ D.hα_nonneg p.2]
-    _ = ENNReal.ofReal (D.α (⋃ p ∈ P.parts, p.1)
-          (Finset.measurableSet_biUnion P.parts fun p _ ↦ p.2)) := by
-        rw [D.sum_α_biUnion P.parts (fun p _ ↦ p.2) fun p hp q hq hpq ↦
+          rw [← ofReal_norm]
+          exact ENNReal.ofReal_le_ofReal ((D.apply p.property).symm ▸ D.hbound p.property)
+    _ = ENNReal.ofReal (∑ p ∈ P.parts.attach, D.α p.val.val p.val.property) := by
+        rw [Finset.sum_attach P.parts fun p ↦ D.α p.val p.property,
+          ENNReal.ofReal_sum_of_nonneg fun p _ ↦ D.hα_nonneg p.property]
+    _ = ENNReal.ofReal (D.α (⋃ p ∈ P.parts, p.val)
+          (Finset.measurableSet_biUnion P.parts fun p _ ↦ p.property)) := by
+        rw [D.sum_α_biUnion P.parts (fun p _ ↦ p.property) fun p hp q hq hpq ↦
           Set.disjoint_left.mpr fun ω hωp hωq ↦ (P.disjoint hp hq hpq).le_bot ⟨hωp, hωq⟩]
     _ ≤ ENNReal.ofReal D.M := ENNReal.ofReal_le_ofReal (D.hα_le _)
 

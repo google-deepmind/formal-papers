@@ -41,6 +41,11 @@ mapping theory for second-order linear periodic equations
   `ODE.periodicConeSigma_lt_one`, `ODE.periodicConeDelta_pos`,
   `ODE.periodicSol_mem_posPeriodicCone`, `ODE.norm_periodicSol_le_of_nonneg`,
   `ODE.periodicSol_apply_ge_of_nonneg`: kernel extrema and positive periodic cone invariance.
+
+## References
+
+* Xiaoxiao Cui, Yonghui Xia, *Second-order differential equation with indefinite and repulsive
+  singularities*, arXiv:2204.03908 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -472,11 +477,12 @@ private lemma periodicSolVec_periodic {ω : ℝ} {p l h : ℝ → ℝ}
     ((continuous_const (y := (0 : ℝ))).prodMk hh_cont) 0
     (Ring.inverse (1 - TauCeti.dysonSeriesLeft M ω)
       (TauCeti.dysonSeriesLeft M ω (∫ s in (0 : ℝ)..ω, TauCeti.linearPropagator M 0 s (0, h s))))
-  have hiff := (TauCeti.forall_add_eq_smul_iff_apply_eq_smul (ε := (1 : ℝ)) hM_cont hM_per
+  have hiff := (TauCeti.forall_add_eq_apply_iff_apply_eq_apply (d := ω)
+    (Q := (1 : (ℝ × ℝ) →L[ℝ] (ℝ × ℝ))) hM_cont (fun t x ↦ by simp [hM_per t])
     (f := fun s ↦ (0, h s)) (fun t ↦ by simp [hh_per t]) hw).2
-  have hper : ∀ t : ℝ, _ = (1 : ℝ) • _ := hiff ?_
+  have hper : ∀ t : ℝ, _ = (1 : (ℝ × ℝ) →L[ℝ] (ℝ × ℝ)) _ := hiff ?_
   · intro t
-    simpa only [one_smul] using hper t
+    simpa only [one_apply_eq_self] using hper t
   · set A := Ring.inverse (1 - TauCeti.dysonSeriesLeft M ω)
     set I := ∫ s in (0 : ℝ)..ω, TauCeti.linearPropagator M 0 s (0, h s)
     set w₀ := A (TauCeti.dysonSeriesLeft M ω I)
@@ -506,8 +512,8 @@ private lemma periodicSolVec_periodic {ω : ℝ} {p l h : ℝ → ℝ}
       rw [← hu', show w₀ = (↑u⁻¹ : (ℝ × ℝ) →L[ℝ] (ℝ × ℝ)) (TauCeti.dysonSeriesLeft M ω I) from by
         rw [← hA], ← mul_apply_eq_comp, Units.mul_inv, one_apply_eq_self]
     rw [TauCeti.linearPropagator_self hM_cont 0, one_apply_eq_self,
-      intervalIntegral.integral_same, add_zero, one_smul, TauCeti.linearPropagator_zero_right,
-      hω_int]
+      intervalIntegral.integral_same, add_zero, one_apply_eq_self,
+      TauCeti.linearPropagator_zero_right, hω_int]
     change TauCeti.dysonSeriesLeft M ω w₀ + TauCeti.dysonSeriesLeft M ω I = w₀
     rw [← hsub]
     abel

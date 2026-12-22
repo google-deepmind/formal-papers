@@ -24,7 +24,8 @@ specializations on `Matrix n n ℝ`, this module develops under standard Lean ax
    `Matrix.kroneckerPower`, with its `Fin.consEquiv` Kronecker peel, positivity preservation, and
    logarithmic trace-exponential multiplicativity.
 3. **The Golden–Thompson inequality**: $\mathrm{Re}\,\mathrm{tr}(e^{A + B}) \le
-   \mathrm{Re}\,\mathrm{tr}(e^A e^B)$ for Hermitian $A, B \in M_{n \times n}(\mathbb{K})$, with
+   \mathrm{Re}\,\mathrm{tr}(e^A e^B)$ for Hermitian $A, B \in M_{n \times n}(\mathbb{K})$,
+   together with its difference form, commuting equality, real symmetric specialization, and
    $2 \times 2$ commuting equality, Loewner failure, and non-Hermitian counterexamples.
 
 ## Main declarations
@@ -42,40 +43,25 @@ specializations on `Matrix n n ℝ`, this module develops under standard Lean ax
   `Matrix.re_trace_exp_add_le_re_trace_exp_mul_exp`,
   `Matrix.trace_exp_add_le_trace_exp_mul_exp_real`,
   `Matrix.IsSymm.trace_exp_add_le_trace_exp_mul_exp`,
+  `Matrix.IsHermitian.re_trace_exp_sub_le`,
+  `Matrix.trace_exp_add_eq_trace_exp_mul_exp_of_commute`,
+  `Matrix.IsHermitian.re_trace_exp_add_eq_of_commute`,
   `Matrix.golden_thompson_commuting_eq_fin_two`, `Matrix.not_exp_add_le_exp_mul_exp_fin_two`,
   `Matrix.not_golden_thompson_of_not_isHermitian_fin_two`.
 
-## Source correspondence
+## References
 
-- `\label{def:gt-block-pinch}`: `Matrix.blockPinch`, `Matrix.blockPinch_def`,
-  `Matrix.blockPinch_apply`, `Matrix.blockPinch_diag`, `Matrix.blockPinch_zero`,
-  `Matrix.blockPinch_add`, `Matrix.blockPinch_smul`, `Matrix.conjTranspose_blockPinch`,
-  `Matrix.trace_blockPinch`, `Matrix.commute_blockPinch_diagonal`,
-  `Matrix.commute_blockPinch_diagonal_comp`, `Matrix.trace_blockPinch_mul_diagonal`,
-  `Matrix.trace_diagonal_mul_blockPinch`.
-- `\label{lem:gt-hayashi-pinch}`: `Matrix.isHermitian_blockPinch`,
-  `Matrix.posSemidef_blockPinch`, `Matrix.posDef_blockPinch`, `Matrix.le_card_smul_blockPinch`,
-  `Matrix.smul_le_blockPinch`, `Matrix.smul_le_blockPinch_complex`.
-- `\label{def:gt-kronecker-pow}`: `PaperLib.Analysis.Matrix.kroneckerPow`,
-  `Matrix.kroneckerPow_eq_kroneckerPower`, `Matrix.kroneckerPow_def`,
-  `PaperLib.Analysis.Matrix.kroneckerPow_apply`, `Matrix.kroneckerPow_one_mat`,
-  `PaperLib.Analysis.Matrix.kroneckerPow_mul`, `Matrix.kroneckerPow_conjTranspose`,
-  `Matrix.kroneckerPow_diagonal`, `Matrix.trace_kroneckerPower`,
-  `PaperLib.Analysis.Matrix.trace_kroneckerPow`,
-  `Matrix.kroneckerPow_succ_eq_reindex_kronecker`.
-- `\label{prop:gt-kronecker-pow-log}`: `Matrix.IsHermitian.kroneckerPow`,
-  `Matrix.PosDef.kroneckerPow`, `Matrix.PosDef.kroneckerPower`,
-  `Matrix.trace_exp_add_cfc_log_kroneckerPow`, `Matrix.re_trace_exp_add_cfc_log_kroneckerPow`,
-  `Matrix.re_trace_exp_add_cfc_log_kroneckerPower`.
-- `\label{thm:gt-golden-thompson}`: `Matrix.im_trace_exp_mul_exp_eq_zero`,
-  `Matrix.ofReal_re_trace_exp_mul_exp`, `Matrix.re_trace_exp_mul_exp_nonneg`,
-  `Matrix.re_trace_exp_add_le_re_trace_exp_mul_exp`,
-  `Matrix.trace_exp_add_le_trace_exp_mul_exp_real`,
-  `Matrix.IsSymm.trace_exp_add_le_trace_exp_mul_exp`,
-  `Matrix.trace_exp_add_eq_trace_exp_mul_exp_of_commute`.
-- `\label{prop:gt-witnesses}`: `Matrix.golden_thompson_commuting_eq_fin_two`,
-  `Matrix.not_exp_add_le_exp_mul_exp_fin_two`,
-  `Matrix.not_golden_thompson_of_not_isHermitian_fin_two`.
+- S. Golden, *Lower bounds for the Helmholtz function*, Phys. Rev. 137 (1965), B1127–B1128,
+  doi:10.1103/PhysRev.137.B1127.
+- C. J. Thompson, *Inequality with applications in statistical mechanics*, J. Math. Phys. 6
+  (1965), 1812–1813, doi:10.1063/1.1704727.
+- M. Hayashi, *Optimal sequence of quantum measurements in the sense of Stein's lemma in quantum
+  hypothesis testing*, J. Phys. A 35 (2002), 10759–10773, doi:10.1088/0305-4470/35/50/307.
+- R. Bhatia, *Matrix Analysis*, Springer, 1997, doi:10.1007/978-1-4612-0653-8.
+- R. Bhatia, *Positive Definite Matrices*, Princeton University Press, 2009,
+  doi:10.1515/9781400827787.
+* Shih Yu Chang, Yimin Wei, *T product Tensors Part I: Inequalities*, arXiv:2107.06285 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -771,11 +757,26 @@ theorem IsSymm.trace_exp_add_le_trace_exp_mul_exp {n : Type*} [Fintype n] [Decid
   re_trace_exp_add_le_re_trace_exp_mul_exp (isHermitian_of_isSymm_real hA)
     (isHermitian_of_isSymm_real hB)
 
+/-- Difference form of the Golden–Thompson trace inequality for Hermitian matrices `A, B`. -/
+theorem IsHermitian.re_trace_exp_sub_le {n 𝕜 : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜]
+    {A B : Matrix n n 𝕜} (hA : A.IsHermitian) (hB : B.IsHermitian) :
+    RCLike.re (NormedSpace.exp (A - B)).trace ≤
+      RCLike.re (NormedSpace.exp A * NormedSpace.exp (-B)).trace := by
+  rw [sub_eq_add_neg]
+  exact re_trace_exp_add_le_re_trace_exp_mul_exp hA hB.neg
+
 /-- When $A$ and $B$ commute, equality holds: $\mathrm{tr}(e^{A + B}) = \mathrm{tr}(e^A e^B)$. -/
 theorem trace_exp_add_eq_trace_exp_mul_exp_of_commute {𝕜 n : Type*} [RCLike 𝕜] [Fintype n]
     [DecidableEq n] {A B : Matrix n n 𝕜} (hAB : Commute A B) :
     (exp (A + B)).trace = (exp A * exp B).trace := by
   rw [Matrix.exp_add_of_commute _ _ hAB]
+
+/-- Equality holds in the Golden–Thompson trace inequality whenever `A` and `B` commute. -/
+theorem IsHermitian.re_trace_exp_add_eq_of_commute {n 𝕜 : Type*} [Fintype n] [DecidableEq n]
+    [RCLike 𝕜] {A B : Matrix n n 𝕜} (hAB : Commute A B) :
+    RCLike.re (NormedSpace.exp (A + B)).trace =
+      RCLike.re (NormedSpace.exp A * NormedSpace.exp B).trace := by
+  rw [trace_exp_add_eq_trace_exp_mul_exp_of_commute hAB]
 
 end GoldenThompson
 

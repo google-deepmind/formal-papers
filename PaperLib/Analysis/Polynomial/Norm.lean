@@ -6,6 +6,7 @@ public import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Algebra.Polynomial.Basic
 import Mathlib.Algebra.Polynomial.Coeff
 
@@ -39,9 +40,15 @@ $X^n - 1$ and $X^n + 1$.
   `Polynomial.norm_discr_le_pow_mul_mahlerMeasure_pow`,
   `Polynomial.sqrt_three_mul_sqrt_norm_discr_le`, `Polynomial.mahler_root_separation_le`,
   `Polynomial.mahler_root_separation_of_separable`, `Polynomial.norm_discr_X_pow_sub_one_eq`.
+
+## References
+
+* Kuan Cheng, Elena Grigorescu, Xin Li, Madhu Sudan, Minshen Zhu, *On k-Mer-Based and Maximum
+  Likelihood Estimation Algorithms for Trace Reconstruction*, arXiv:2308.14993 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -64,6 +71,7 @@ variable {A : Type*} [SeminormedRing A]
 
 /-- The coefficient $\ell^2$ seminorm (Euclidean coefficient seminorm) of a polynomial over a
 seminormed ring, defined as $\sqrt{\sum_{k \in \mathrm{supp}(p)} \|p_k\|^2}$. -/
+@[expose]
 def l2Norm (p : A[X]) : ℝ := √(∑ k ∈ p.support, ‖p.coeff k‖ ^ 2)
 
 /-- Unfolding equation for `Polynomial.l2Norm`. -/
@@ -285,6 +293,7 @@ end L2Complex
 section CircleSupNorm
 
 /-- The unit-circle supremum norm $\|p\|_{\mathbb{T}} = \sup_{|z|=1} |p(z)|$ on $\mathbb{C}[X]$. -/
+@[expose]
 def circleSupNorm (p : ℂ[X]) : ℝ := sSup ((fun z : ℂ ↦ ‖p.eval z‖) '' Metric.sphere 0 1)
 
 /-- Unfolding equation for `Polynomial.circleSupNorm`. -/
@@ -343,7 +352,7 @@ theorem circleSupNorm_eq_sSup_exp (p : ℂ[X]) :
   rw [hz, Complex.ofReal_one, one_mul] at hexp
   exact ⟨z.arg, congrArg (fun w ↦ ‖p.eval w‖) hexp⟩
 
-local instance : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
+local instance instFactTwoPiPosNorm : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
 
 /-- Equivalence of `Polynomial.circleSupNorm` with `‖p.toAddCircle‖` on `AddCircle (2 * π)`. -/
 theorem circleSupNorm_eq_norm_toAddCircle (p : ℂ[X]) : p.circleSupNorm = ‖p.toAddCircle‖ := by
@@ -503,7 +512,7 @@ theorem norm_eval_le_circleSupNorm_of_norm_le_one {p : ℂ[X]} {z : ℂ} (hz : �
   have hcl : z ∈ closure (Metric.ball (0 : ℂ) 1) := by
     rw [closure_ball (0 : ℂ) one_ne_zero]; simpa using hz
   refine Complex.norm_le_of_forall_mem_frontier_norm_le Metric.isBounded_ball
-    p.differentiable.diffContOnCl (fun w hw ↦ ?_) hcl
+    (Polynomial.differentiable p).diffContOnCl (fun w hw ↦ ?_) hcl
   rw [frontier_ball (0 : ℂ) one_ne_zero] at hw
   exact norm_eval_le_circleSupNorm hw
 
@@ -546,12 +555,12 @@ theorem norm_coeff_zero_add_norm_coeff_le_circleSupNorm {p : ℂ[X]} {n : ℕ} (
   let ω : ℂ := Complex.exp (((2 * π / n : ℝ) : ℂ) * Complex.I)
   have hω_norm : ‖ω‖ = 1 := Complex.norm_exp_ofReal_mul_I _
   have hω_pow_n : ω ^ n = 1 := by
-    rw [← Complex.exp_nat_mul, show (n : ℂ) * (((2 * π / n : ℝ) : ℂ) * Complex.I) =
+    rw [← Complex.exp_natCast_mul, show (n : ℂ) * (((2 * π / n : ℝ) : ℂ) * Complex.I) =
       2 * π * Complex.I by push_cast; field_simp [Nat.cast_ne_zero.mpr hn0],
       Complex.exp_two_pi_mul_I]
   have hgeom : ∀ k : ℕ, 1 ≤ k → k < n → ∑ j ∈ Finset.range n, (ω ^ k) ^ j = 0 := fun k hk1 hkn ↦ by
     have hne1 : ω ^ k ≠ 1 := by
-      rw [← Complex.exp_nat_mul, Ne, Complex.exp_eq_one_iff]
+      rw [← Complex.exp_natCast_mul, Ne, Complex.exp_eq_one_iff]
       rintro ⟨m, hm⟩
       have hreal : (k : ℝ) * (2 * π / n) = (m : ℝ) * (2 * π) := by
         simpa [mul_assoc] using congrArg Complex.im hm
@@ -595,7 +604,7 @@ theorem norm_coeff_zero_add_norm_coeff_le_circleSupNorm {p : ℂ[X]} {n : ℕ} (
       have hζ_pow : ζ ^ n = u := by
         have hexp := Complex.norm_mul_exp_arg_mul_I u
         rw [hu_norm, Complex.ofReal_one, one_mul] at hexp
-        rwa [← Complex.exp_nat_mul, show (n : ℂ) * (((u.arg / n : ℝ) : ℂ) * Complex.I) =
+        rwa [← Complex.exp_natCast_mul, show (n : ℂ) * (((u.arg / n : ℝ) : ℂ) * Complex.I) =
           (u.arg : ℂ) * Complex.I by push_cast; field_simp [Nat.cast_ne_zero.mpr hn0]]
       have h0_pos : 0 < ‖p.coeff 0‖ := norm_pos_iff.mpr ha0
       have halign : ‖p.coeff 0 + p.coeff n * u‖ = ‖p.coeff 0‖ + ‖p.coeff n‖ := by

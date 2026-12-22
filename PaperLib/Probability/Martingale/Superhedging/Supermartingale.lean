@@ -50,6 +50,11 @@ supermartingales under nonnegative non-anticipative transforms and stopping time
   `PaperLib.ProbabilityTheory.Superhedging.isSupermartingale_stopped`: canonical examples and
   closure
   properties of trajectorial supermartingales.
+
+## References
+
+* C. Bender, S. E. Ferrando, K. Gajewski, A. L. Gonzalez, *Superhedging Supermartingales*,
+  arXiv:2312.14445 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

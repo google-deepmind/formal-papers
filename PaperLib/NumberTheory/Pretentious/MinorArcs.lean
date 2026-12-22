@@ -151,7 +151,7 @@ theorem Nat.div_totient_le_log_log {d : ℕ} (hd : 3 ≤ d) :
         ((Nat.cast_le.mpr (Finset.card_filter_le _ _)).trans hcard) (by positivity)).trans_eq
         (by field_simp [hd_log_pos.ne']))
     have hexp12 : Real.exp 12 ≤ (2 : ℝ) ^ 20 := by
-      calc Real.exp 12 = (Real.exp 1) ^ (12 : ℕ) := by rw [← Real.exp_nat_mul]; norm_num
+      calc Real.exp 12 = (Real.exp 1) ^ (12 : ℕ) := by rw [← Real.exp_natCast_mul]; norm_num
         _ ≤ 3 ^ (12 : ℕ) :=
             pow_le_pow_left₀ (Real.exp_nonneg 1) (by linarith [Real.exp_one_lt_d9]) 12
         _ ≤ (2 : ℝ) ^ 20 := by norm_num

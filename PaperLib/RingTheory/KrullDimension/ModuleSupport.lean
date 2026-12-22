@@ -2,6 +2,7 @@ module
 
 public import Mathlib.RingTheory.Ideal.AssociatedPrime.Basic
 public import Mathlib.RingTheory.KrullDimension.Module
+public import TauCeti.RingTheory.KrullDimension.Module
 
 import PaperLib.RingTheory.KrullDimension.Product
 import PaperLib.RingTheory.Support.BaseChange
@@ -9,7 +10,6 @@ import PaperLib.RingTheory.Support.Basic
 import Mathlib.RingTheory.Int.Basic
 import Mathlib.RingTheory.KrullDimension.Field
 import Mathlib.RingTheory.KrullDimension.PID
-import TauCeti.RingTheory.KrullDimension.Module
 
 /-!
 # Support Krull Dimension of Modules
@@ -53,9 +53,8 @@ ring `R`, building on `Mathlib.RingTheory.KrullDimension.Module`,
 ## Main declarations
 
 * `Module.isUpperSet_support`, `Module.supportDim_nonneg_of_nontrivial`,
-  `Module.supportDim_le_of_support_subset`, `Module.supportDim_eq_of_support_eq`,
-  `Module.supportDim_of_support_eq_univ`, `Module.supportDim_of_isTorsionFree`: basic order and
-  support bridges for `Module.supportDim`.
+  `Module.supportDim_le_of_support_subset`, `Module.supportDim_of_support_eq_univ`,
+  `Module.supportDim_of_isTorsionFree`: basic order and support bridges for `Module.supportDim`.
 * `Module.supportDim_le_max_of_exact`, `Module.supportDim_of_exact`,
   `Submodule.supportDim_eq_max_quotient`, `Submodule.supportDim_sup`, `Submodule.supportDim_iSup`:
   exact-sequence bounds and submodule sum formulas.
@@ -83,8 +82,7 @@ ring `R`, building on `Mathlib.RingTheory.KrullDimension.Module`,
   `Module.supportDim_quotient_span_two_tensorProduct_rat`,
   `Module.supportDim_quotient_span_two_tensorProduct_rat_lt_min`: tensor product bounds, finite
   formulas, and strict-inequality witnesses over `ℤ`.
-* `Module.supportDim_restrictScalars_of_surjective`, `Module.supportDim_of_ringHom_surjective`,
-  `Module.supportDim_compHom_of_surjective`: invariance
+* `Module.supportDim_of_ringHom_surjective`, `Module.supportDim_compHom_of_surjective`: invariance
   under surjective restriction of scalars.
 -/
 
@@ -119,12 +117,6 @@ dimensions. -/
 theorem supportDim_le_of_support_subset (h : Module.support R M ⊆ Module.support R N) :
     Module.supportDim R M ≤ Module.supportDim R N :=
   Order.krullDim_le_of_strictMono (Set.inclusion h) fun _ _ hlt ↦ hlt
-
-/-- Modules over `R` with equal supports have equal support Krull dimension. -/
-theorem supportDim_eq_of_support_eq (h : Module.support R M = Module.support R N) :
-    Module.supportDim R M = Module.supportDim R N :=
-  le_antisymm (supportDim_le_of_support_subset h.subset)
-    (supportDim_le_of_support_subset h.symm.subset)
 
 /-- Any `R`-module `M` with full support `Module.support R M = Set.univ` satisfies
 `Module.supportDim R M = ringKrullDim R`. -/
@@ -302,7 +294,7 @@ dimension `0`. -/
 @[simp]
 theorem supportDim_quotient_span_prime_int (p : Nat.Primes) :
     Module.supportDim ℤ (ℤ ⧸ Ideal.span {(p : ℤ)}) = 0 :=
-  supportDim_quotient_span_natPrime_int p.2
+  supportDim_quotient_span_natPrime_int p.property
 
 /-- The supremum of `Module.supportDim ℤ (ℤ ⧸ Ideal.span {(p : ℤ)})` over all primes
 `p : Nat.Primes` equals `0`. -/
@@ -360,12 +352,12 @@ associated primes `p ∈ associatedPrimes R M`. -/
 theorem supportDim_eq_iSup_associatedPrimes [IsNoetherianRing R] :
     Module.supportDim R M = ⨆ p ∈ associatedPrimes R M, ringKrullDim (R ⧸ p) := by
   have hunion : Module.support R M =
-      ⋃ p : associatedPrimes R M, PrimeSpectrum.zeroLocus (p.1 : Set R) := by
+      ⋃ p : associatedPrimes R M, PrimeSpectrum.zeroLocus (p.val : Set R) := by
     rw [Module.support_eq_biUnion_zeroLocus_associatedPrimes, Set.biUnion_eq_iUnion]
   rw [Module.supportDim, hunion,
     Order.krullDim_iUnion_of_isUpperSet (fun p ↦ PrimeSpectrum.isUpperSet_zeroLocus _),
     ← iSup_subtype'']
-  exact iSup_congr fun p ↦ (ringKrullDim_quotient p.1).symm
+  exact iSup_congr fun p ↦ (ringKrullDim_quotient p.val).symm
 
 /-- Over a Noetherian ring `R`, for a finite `R`-module `M` and any prime ideal `p` of `R`
 (without assuming `Module.annihilator R M ≤ p`), the localized module `M_p` has support Krull
@@ -408,8 +400,8 @@ theorem IsLocalizedModule.supportDim_le (S : Submonoid R) [IsLocalization S R']
     (f : M →ₗ[R] M') [IsLocalizedModule S f] :
     Module.supportDim R' M' ≤ Module.supportDim R M :=
   Order.krullDim_le_of_strictMono
-    (fun q ↦ ⟨PrimeSpectrum.comap (algebraMap R R') q.1,
-      (IsLocalizedModule.mem_support_iff S f).mp q.2⟩)
+    (fun q ↦ ⟨PrimeSpectrum.comap (algebraMap R R') q.val,
+      (IsLocalizedModule.mem_support_iff S f).mp q.property⟩)
     fun _ _ hlt ↦ (IsLocalization.orderEmbedding S R').strictMono hlt
 
 end LocalizationMonotonicity
@@ -438,28 +430,28 @@ theorem supportDim_eq_iSup_localization_maximal :
         Module.supportDim (Localization.AtPrime m) (LocalizedModule m.primeCompl M) := by
   refine le_antisymm (iSup_le fun s ↦ ?_) (iSup₂_le fun m hm ↦ ?_)
   · obtain ⟨m, hm, hm_le⟩ :=
-      Ideal.exists_le_maximal s.last.1.asIdeal s.last.1.isPrime.ne_top
+      Ideal.exists_le_maximal s.last.val.asIdeal s.last.val.isPrime.ne_top
     have := hm.isPrime
-    have hdisj : ∀ k : Fin (s.length + 1), Disjoint (m.primeCompl : Set R) (s k).1.asIdeal :=
+    have hdisj : ∀ k : Fin (s.length + 1), Disjoint (m.primeCompl : Set R) (s k).val.asIdeal :=
       fun k ↦ Set.disjoint_left.mpr fun _ hx hxk ↦
         hx (hm_le ((s.monotone (Fin.le_last k)) hxk))
     let e := (IsLocalization.primeSpectrumOrderIso m.primeCompl (Localization.AtPrime m)).symm
     have hmem : ∀ k : Fin (s.length + 1),
-        e ⟨(s k).1, hdisj k⟩ ∈
+        e ⟨(s k).val, hdisj k⟩ ∈
           Module.support (Localization.AtPrime m) (LocalizedModule m.primeCompl M) := by
       intro k
       rw [LocalizedModule.mem_support_iff]
       have hcomap :
-          PrimeSpectrum.comap (algebraMap R (Localization.AtPrime m)) (e ⟨(s k).1, hdisj k⟩) =
-            (s k).1 := by
+          PrimeSpectrum.comap (algebraMap R (Localization.AtPrime m)) (e ⟨(s k).val, hdisj k⟩) =
+            (s k).val := by
         have happ := (IsLocalization.primeSpectrumOrderIso
-          m.primeCompl (Localization.AtPrime m)).apply_symm_apply ⟨(s k).1, hdisj k⟩
+          m.primeCompl (Localization.AtPrime m)).apply_symm_apply ⟨(s k).val, hdisj k⟩
         exact congrArg Subtype.val happ
       rw [hcomap]
-      exact (s k).2
+      exact (s k).property
     let s' : LTSeries (Module.support (Localization.AtPrime m) (LocalizedModule m.primeCompl M)) :=
       { length := s.length
-        toFun := fun k ↦ ⟨e ⟨(s k).1, hdisj k⟩, hmem k⟩
+        toFun := fun k ↦ ⟨e ⟨(s k).val, hdisj k⟩, hmem k⟩
         step := fun k ↦ e.strictMono (Subtype.mk_lt_mk.mpr (s.step k)) }
     exact le_iSup₂_of_le m hm (le_iSup (fun r : LTSeries _ ↦ (r.length : WithBot ℕ∞)) s')
   · have := hm.isPrime
@@ -607,23 +599,6 @@ namespace Module
 
 section SurjectiveScalarRestriction
 
-/-- Along a surjective algebra map `R → A`, viewing any `A`-module `L` as an `R`-module via
-`[IsScalarTower R A L]` preserves its support Krull dimension:
-`Module.supportDim R L = Module.supportDim A L`. -/
-theorem supportDim_restrictScalars_of_surjective {R A L : Type*} [CommRing R] [CommRing A]
-    [Algebra R A] [AddCommGroup L] [Module R L] [Module A L] [IsScalarTower R A L]
-    (hf : Function.Surjective (algebraMap R A)) :
-    Module.supportDim R L = Module.supportDim A L := by
-  let eImg : Module.support A L ≃o
-      (PrimeSpectrum.comap (algebraMap R A) '' Module.support A L) :=
-    { Equiv.Set.image (PrimeSpectrum.comap (algebraMap R A)) (Module.support A L)
-        (PrimeSpectrum.comap_injective_of_surjective (algebraMap R A) hf) with
-      map_rel_iff' := fun {a b} ↦
-        show (a.1.asIdeal.comap (algebraMap R A) ≤ b.1.asIdeal.comap (algebraMap R A)) ↔ a ≤ b from
-          Ideal.comap_le_comap_iff_of_surjective (algebraMap R A) hf a.1.asIdeal b.1.asIdeal }
-  rw [Module.supportDim, Module.support_restrictScalars_eq_image_comap_of_surjective hf]
-  exact (Order.krullDim_eq_of_orderIso eImg).symm
-
 /-- Along a surjective ring homomorphism `φ : R →+* A`, if `L` carries compatible `R`- and
 `A`-module structures satisfying `φ r • x = r • x`, then
 `Module.supportDim R L = Module.supportDim A L`. -/
@@ -633,7 +608,7 @@ theorem supportDim_of_ringHom_surjective {R A L : Type*} [CommRing R] [CommRing 
     Module.supportDim R L = Module.supportDim A L := by
   let _ : Algebra R A := φ.toAlgebra
   have : IsScalarTower R A L := IsScalarTower.of_algebraMap_smul hsmul
-  exact supportDim_restrictScalars_of_surjective (R := R) (A := A) (L := L) hφ
+  exact Module.supportDim_eq_of_surjective (R := R) (S := A) (M := L) hφ
 
 /-- Equipping an `A`-module `L` with `Module.compHom L φ` along a surjective ring homomorphism
 `φ : R →+* A` preserves its support Krull dimension. -/

@@ -42,6 +42,11 @@ error recurrence analysis of order $1 + \sqrt{3}$:
 - `NumericalAnalysis.NonlinearEquations.tendsto_log_div_of_mul_sq_asymptotic`
 - `NumericalAnalysis.NonlinearEquations.tendsto_rpow_neg_log_of_mul_sq_asymptotic`
 - `NumericalAnalysis.NonlinearEquations.not_tendsto_zero_of_mul_sq_boundary`
+
+## References
+
+* Robert M. Corless, *Inverse Cubic Iteration*, arXiv:2007.06571 (2020) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

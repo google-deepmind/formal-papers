@@ -1,6 +1,6 @@
 module
 
-public import PaperLib.NumberTheory.ExponentialSum.MonicEuler
+public import PaperLib.NumberTheory.ArithmeticGeometry.HasseWeilZeta
 public import Mathlib.Analysis.Complex.Norm
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.Basic.Complex.Basic
@@ -8,12 +8,11 @@ public import Mathlib.Data.ZMod.Defs
 public import Mathlib.NumberTheory.MulChar.Basic
 public import Mathlib.RingTheory.Polynomial.Basic
 public import Mathlib.RingTheory.PowerSeries.Basic
+public import TauCeti.NumberTheory.LSeries.MonicPolynomial
 
-import PaperLib.AlgebraicGeometry.LangWeilHypersurface.CurveRiemannHypothesis
 import PaperLib.AlgebraicGeometry.LangWeilHypersurface.CurveZetaEuler
-import PaperLib.NumberTheory.ArithmeticGeometry.HasseWeilZeta
+import PaperLib.AlgebraicGeometry.LangWeilHypersurface.FunctionFieldWeil
 import PaperLib.NumberTheory.ExponentialSum.KummerCount
-import PaperLib.NumberTheory.ExponentialSum.MonicLSeries
 import PaperLib.NumberTheory.FunctionField.ZetaSeries
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
@@ -24,11 +23,13 @@ import Mathlib.RingTheory.RootsOfUnity.Complex
 import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.Tactic.IntervalCases
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.Unramified
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Kummer
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Residue
 import TauCeti.FieldTheory.Kummer.Cyclic
 import TauCeti.FieldTheory.Kummer.Extension
+import TauCeti.RingTheory.Polynomial.Monic.Irreducible
 
 /-!
 # Multi-Exponent Split Multiplicative Character Sums over Finite Fields
@@ -74,6 +75,11 @@ The proof develops three reusable components:
 - `ExponentialSum.nonvacuity_norm_sum_mulChar_prod_sub_pow_zmod_five`,
   `ExponentialSum.nonvacuity_norm_sum_mulChar_prod_sub_pow_zmod_seven`,
   `ExponentialSum.necessity_nontrivial_mulChar_prod_sub_pow_zmod_five`
+
+## References
+
+* Marco Buratti, Anamari Nakić, *Super-regular Steiner 2-designs*, arXiv:2202.04588 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -147,22 +153,6 @@ section SplitCharLSeries
 
 variable {F ι : Type*} [Field F]
 
-private lemma mkMonic_eq_add_sum (n : ℕ) (a : Fin n → F) :
-    mkMonic n a = X ^ n + ∑ i : Fin n, C (a i) * X ^ (i : ℕ) := by
-  ext k
-  rw [coeff_mkMonic, coeff_add, coeff_X_pow, finsetSum_coeff]
-  simp only [coeff_C_mul_X_pow]
-  rcases lt_trichotomy k n with hlt | rfl | hgt
-  · simp only [hlt, ↓reduceDIte, hlt.ne, ↓reduceIte, zero_add]
-    rw [sum_eq_single ⟨k, hlt⟩ (fun i _ hi ↦ by simp [show k ≠ i.1 from fun h ↦
-      hi (Fin.ext h.symm)]) (fun h ↦ absurd (mem_univ _) h)]
-    simp
-  · simp only [lt_irrefl, ↓reduceDIte, ↓reduceIte]
-    rw [sum_eq_zero fun i _ ↦ by simp [i.isLt.ne'], add_zero]
-  · simp only [not_lt.mpr hgt.le, ↓reduceDIte, hgt.ne', ↓reduceIte, zero_add]
-    refine (sum_eq_zero fun i _ ↦ ?_).symm
-    exact ite_eq_right_iff.mpr fun h ↦ absurd (h ▸ i.isLt) (not_lt.mpr hgt.le)
-
 private noncomputable def evalDegLTEquiv {c : ι → F} {S : Finset ι} (hc : Set.InjOn c S) :
     (Fin S.card → F) ≃ (S → F) := by
   classical
@@ -170,9 +160,9 @@ private noncomputable def evalDegLTEquiv {c : ι → F} {S : Finset ι} (hc : Se
 
 private lemma evalDegLTEquiv_apply {c : ι → F} {S : Finset ι} (hc : Set.InjOn c S)
     (a : Fin S.card → F) (i : S) :
-    evalDegLTEquiv hc a i = (∑ j : Fin S.card, C (a j) * X ^ (j : ℕ)).eval (c i.1) := by
+    evalDegLTEquiv hc a i = (∑ j : Fin S.card, C (a j) * X ^ (j : ℕ)).eval (c i.val) := by
   classical
-  change ((Polynomial.degreeLTEquiv F S.card).symm a : F[X]).eval (c i.1) = _
+  change ((Polynomial.degreeLTEquiv F S.card).symm a : F[X]).eval (c i.val) = _
   congr 1; change (∑ j : Fin S.card, monomial (j : ℕ) (a j)) = _
   exact sum_congr rfl fun j _ ↦ C_mul_X_pow_eq_monomial.symm
 
@@ -180,21 +170,19 @@ private lemma evalDegLTEquiv_apply {c : ι → F} {S : Finset ι} (hc : Set.InjO
 multi-exponent split-product weight `ExponentialSum.splitPolyWeight`. -/
 noncomputable def splitCharLSeries [Finite F] (χ : MulChar F ℂ) (c : ι → F) (e : ι → ℕ)
     (S : Finset ι) : PowerSeries ℂ :=
-  let _ := Fintype.ofFinite F
-  monicLSeries (splitPolyWeight χ c e S)
+  TauCeti.Polynomial.lSeries (splitPolyWeight χ c e S)
 
 /-- Definitional unfolding of `ExponentialSum.splitCharLSeries`. -/
-lemma splitCharLSeries_def [Fintype F] (χ : MulChar F ℂ) (c : ι → F) (e : ι → ℕ)
+lemma splitCharLSeries_def [Finite F] (χ : MulChar F ℂ) (c : ι → F) (e : ι → ℕ)
     (S : Finset ι) :
-    splitCharLSeries χ c e S = monicLSeries (splitPolyWeight χ c e S) := by
-  unfold splitCharLSeries; congr!
+    splitCharLSeries χ c e S = TauCeti.Polynomial.lSeries (splitPolyWeight χ c e S) := by rfl
 
 @[simp, grind =]
 theorem coeff_zero_splitCharLSeries [Finite F] (χ : MulChar F ℂ) (c : ι → F) (e : ι → ℕ)
     (S : Finset ι) :
     PowerSeries.coeff 0 (splitCharLSeries χ c e S) = 1 := by
-  let _ := Fintype.ofFinite F
-  rw [splitCharLSeries_def, coeff_zero_monicLSeries, splitPolyWeight_one]
+  rw [splitCharLSeries_def, PowerSeries.coeff_zero_eq_constantCoeff,
+    TauCeti.Polynomial.constantCoeff_lSeries, splitPolyWeight_one]
 
 /-- Linear coefficient of `ExponentialSum.splitCharLSeries`: recovers
 $\sum_{x \in F} \prod_{i \in S} \chi^{e_i}(x - c_i)$. -/
@@ -202,19 +190,69 @@ theorem coeff_one_splitCharLSeries [Fintype F] (χ : MulChar F ℂ) (c : ι → 
     (S : Finset ι) :
     PowerSeries.coeff 1 (splitCharLSeries χ c e S) =
       ∑ x : F, ∏ i ∈ S, (χ ^ e i) (x - c i) := by
-  classical
-  rw [splitCharLSeries_def, coeff_monicLSeries, monicPolys_one,
-    sum_image fun _ _ _ _ h ↦ by simpa using congrArg (fun g : F[X] ↦ g.coeff 0) h]
+  rw [splitCharLSeries_def, TauCeti.Polynomial.coeff_one_lSeries]
   exact sum_congr rfl fun x _ ↦ splitPolyWeight_X_sub_C χ c e S x
 
+private lemma lSeries_eq_seqZeta [Finite F] {w : F[X] → ℂ}
+    (hw : TauCeti.Polynomial.IsMonicMultiplicative w) :
+    TauCeti.Polynomial.lSeries w = PowerSeries.seqZeta (TauCeti.Polynomial.lSeriesPowerSum w) := by
+  set L := TauCeti.Polynomial.lSeries w
+  set c := TauCeti.Polynomial.lSeriesPowerSum w
+  set Z := PowerSeries.seqZeta c
+  have hL0 : PowerSeries.constantCoeff L = 1 :=
+    TauCeti.Polynomial.constantCoeff_lSeries_of_isMonicMultiplicative hw
+  have hZ0 : PowerSeries.constantCoeff Z = 1 := PowerSeries.constantCoeff_seqZeta c
+  have hL_ode : PowerSeries.X * PowerSeries.derivative L = PowerSeries.mk c * L := by
+    have hinv := TauCeti.Polynomial.X_mul_derivative_lSeries_mul_inv hw
+    have hu : PowerSeries.constantCoeff L ≠ 0 := by rw [hL0]; exact one_ne_zero
+    calc PowerSeries.X * PowerSeries.derivative L
+        = PowerSeries.X * PowerSeries.derivative L * (L⁻¹ * L) := by
+          rw [PowerSeries.inv_mul_cancel L hu, mul_one]
+      _ = PowerSeries.X * PowerSeries.derivative L * L⁻¹ * L := by ring
+      _ = PowerSeries.mk c * L := by rw [hinv]
+  have hZ_ode : PowerSeries.X * PowerSeries.derivative Z = PowerSeries.mk c * Z := by
+    have hZ := PowerSeries.mk_succ_mul_seqZeta c
+    have hXmk : PowerSeries.X * PowerSeries.mk (fun n ↦ c (n + 1)) = PowerSeries.mk c := by
+      ext n; cases n with
+      | zero => simp [c, TauCeti.Polynomial.lSeriesPowerSum_zero]
+      | succ k => simp [PowerSeries.coeff_succ_X_mul]
+    calc PowerSeries.X * PowerSeries.derivative Z
+        = PowerSeries.X * (PowerSeries.mk (fun n ↦ c (n + 1)) * Z) := by rw [hZ]
+      _ = PowerSeries.X * PowerSeries.mk (fun n ↦ c (n + 1)) * Z := by ring
+      _ = PowerSeries.mk c * Z := by rw [hXmk]
+  ext n
+  induction n using Nat.strong_induction_on with
+  | ind n ih =>
+    cases n with
+    | zero => simpa [PowerSeries.coeff_zero_eq_constantCoeff] using hL0.trans hZ0.symm
+    | succ k =>
+      have hLHS : PowerSeries.coeff (k + 1) (PowerSeries.X * PowerSeries.derivative L) =
+          ((k + 1 : ℕ) : ℂ) * PowerSeries.coeff (k + 1) L := by
+        rw [PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_derivative]; push_cast; ring
+      have hRHS : PowerSeries.coeff (k + 1) (PowerSeries.X * PowerSeries.derivative Z) =
+          ((k + 1 : ℕ) : ℂ) * PowerSeries.coeff (k + 1) Z := by
+        rw [PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_derivative]; push_cast; ring
+      have hmul : PowerSeries.coeff (k + 1) (PowerSeries.mk c * L) =
+          PowerSeries.coeff (k + 1) (PowerSeries.mk c * Z) := by
+        rw [PowerSeries.coeff_mul, PowerSeries.coeff_mul]
+        refine sum_congr rfl fun pq hpq ↦ ?_
+        rw [mem_antidiagonal] at hpq
+        rcases eq_or_ne pq.1 0 with h0 | hne
+        · simp [h0, c, TauCeti.Polynomial.lSeriesPowerSum_zero]
+        · rw [ih pq.2 (by omega)]
+      have heq : ((k + 1 : ℕ) : ℂ) * PowerSeries.coeff (k + 1) L =
+          ((k + 1 : ℕ) : ℂ) * PowerSeries.coeff (k + 1) Z := by
+        rw [← hLHS, hL_ode, hmul, ← hZ_ode, hRHS]
+      exact mul_left_cancel₀ (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero k)) heq
+
 /-- `PowerSeries.seqZeta` Euler-product representation of `ExponentialSum.splitCharLSeries`. -/
-theorem splitCharLSeries_eq_seqZeta [Fintype F] (χ : MulChar F ℂ) (c : ι → F) (e : ι → ℕ)
+theorem splitCharLSeries_eq_seqZeta [Finite F] (χ : MulChar F ℂ) (c : ι → F) (e : ι → ℕ)
     (S : Finset ι) :
     splitCharLSeries χ c e S =
-      PowerSeries.seqZeta (monicTraceSum (splitPolyWeight χ c e S)) := by
+      PowerSeries.seqZeta (TauCeti.Polynomial.lSeriesPowerSum (splitPolyWeight χ c e S)) := by
   rw [splitCharLSeries_def]
-  exact monicLSeries_eq_seqZeta (splitPolyWeight_one χ c e S)
-    (fun _ _ h₁ h₂ ↦ splitPolyWeight_mul χ c e S h₁ h₂)
+  exact lSeries_eq_seqZeta (TauCeti.Polynomial.isMonicMultiplicative_iff.mpr
+    ⟨splitPolyWeight_one χ c e S, fun _ _ h₁ h₂ ↦ splitPolyWeight_mul χ c e S h₁ h₂⟩)
 
 /-- **Lagrange-interpolation polynomiality of `ExponentialSum.splitCharLSeries`**: when $c$ is
 injective on $S$ and $\chi^{e_i} \ne 1$ for some $i \in S$, the $n$-th coefficient of
@@ -225,47 +263,52 @@ theorem coeff_splitCharLSeries_eq_zero [Finite F] {χ : MulChar F ℂ} {c : ι �
     PowerSeries.coeff n (splitCharLSeries χ c e S) = 0 := by
   classical
   let _ := Fintype.ofFinite F
-  rw [splitCharLSeries_def, coeff_monicLSeries, monicPolys_eq_image_mkMonic,
-    sum_image (fun _ _ _ _ h ↦ mkMonic_injective n h)]
+  rw [splitCharLSeries_def, TauCeti.Polynomial.coeff_lSeries_eq_sum_monicOfCoeff]
   set r := S.card
   let splitEquiv : (Fin r → F) × (Fin (n - r) → F) ≃ (Fin n → F) :=
-    { toFun := fun ⟨c₁, c₂⟩ i ↦ if hi : i.1 < r then c₁ ⟨i.1, hi⟩ else c₂ ⟨i.1 - r, by omega⟩
-      invFun := fun f ↦ (fun i ↦ f ⟨i.1, by omega⟩, fun j ↦ f ⟨r + j.1, by omega⟩)
+    { toFun := fun ⟨c₁, c₂⟩ i ↦ if hi : i.val < r then c₁ ⟨i.val, hi⟩ else c₂ ⟨i.val - r, by omega⟩
+      invFun := fun f ↦ (fun i ↦ f ⟨i.val, by omega⟩, fun j ↦ f ⟨r + j.val, by omega⟩)
       left_inv := fun ⟨_, _⟩ ↦ Prod.ext (funext fun i ↦ by simp [i.isLt])
-        (funext fun j ↦ by simp [show ¬ r + j.1 < r by omega])
+        (funext fun j ↦ by simp [show ¬ r + j.val < r by omega])
       right_inv := fun f ↦ funext fun i ↦ by
         dsimp only; split_ifs with hi
         · rfl
-        · exact congrArg f (Fin.ext (by change r + (i.1 - r) = i.1; omega)) }
+        · exact congrArg f (Fin.ext (by change r + (i.val - r) = i.val; omega)) }
   rw [← Equiv.sum_comp splitEquiv, Fintype.sum_prod_type_right]
   refine sum_eq_zero fun c₂ _ ↦ ?_
-  set polyHi : F[X] := X ^ n + ∑ j : Fin (n - r), C (c₂ j) * X ^ (r + j.1)
-  have hdecomp : ∀ c₁, mkMonic n (splitEquiv (c₁, c₂)) =
+  set polyHi : F[X] := X ^ n + ∑ j : Fin (n - r), C (c₂ j) * X ^ (r + j.val)
+  have hdecomp : ∀ c₁, TauCeti.Polynomial.monicOfCoeff (splitEquiv (c₁, c₂)) =
       polyHi + ∑ i : Fin r, C (c₁ i) * X ^ (i : ℕ) := fun c₁ ↦ by
     have hsplit : ∑ i : Fin n, C (splitEquiv (c₁, c₂) i) * X ^ (i : ℕ) =
         (∑ i : Fin r, C (c₁ i) * X ^ (i : ℕ)) +
-          ∑ j : Fin (n - r), C (c₂ j) * X ^ (r + j.1) := by
+          ∑ j : Fin (n - r), C (c₂ j) * X ^ (r + j.val) := by
       rw [← Equiv.sum_comp (finCongr (Nat.add_sub_of_le hn)), Fin.sum_univ_add]
       congr 1
       · exact sum_congr rfl fun i _ ↦ by simp [splitEquiv, Fin.castAdd, i.isLt]
       · exact sum_congr rfl fun j _ ↦ by
-          simp [splitEquiv, Fin.natAdd, show ¬ r + j.1 < r by omega]
-    rw [mkMonic_eq_add_sum, hsplit]; simp only [polyHi]; ring
-  have hfac : ∑ c₁, splitPolyWeight χ c e S (mkMonic n (splitEquiv (c₁, c₂))) =
+          simp [splitEquiv, Fin.natAdd, show ¬ r + j.val < r by omega]
+    have hmon : TauCeti.Polynomial.monicOfCoeff (splitEquiv (c₁, c₂)) =
+        X ^ n + ∑ i : Fin n, C (splitEquiv (c₁, c₂) i) * X ^ (i : ℕ) := by
+      rw [TauCeti.Polynomial.monicOfCoeff_eq_X_pow_add]; congr 1
+      change (∑ i : Fin n, monomial (i : ℕ) (splitEquiv (c₁, c₂) i)) = _
+      exact sum_congr rfl fun i _ ↦ C_mul_X_pow_eq_monomial.symm
+    rw [hmon, hsplit]; simp only [polyHi]; ring
+  have hfac : ∑ c₁, splitPolyWeight χ c e S
+        (TauCeti.Polynomial.monicOfCoeff (splitEquiv (c₁, c₂))) =
       (∏ i ∈ S, (χ ^ e i) ((-1 : F) ^ n)) *
-        ∑ c₁, ∏ i : S, (χ ^ e i.1) (polyHi.eval (c i.1) + evalDegLTEquiv hc c₁ i) := by
+        ∑ c₁, ∏ i : S, (χ ^ e i.val) (polyHi.eval (c i.val) + evalDegLTEquiv hc c₁ i) := by
     rw [mul_sum]; refine sum_congr rfl fun c₁ _ ↦ ?_
-    rw [splitPolyWeight_eq_prod, mkMonic_natDegree]
+    rw [splitPolyWeight_eq_prod, TauCeti.Polynomial.natDegree_monicOfCoeff]
     simp_rw [← prod_coe_sort S]
     rw [← prod_mul_distrib]
     refine prod_congr rfl fun i _ ↦ ?_
     rw [← map_mul, hdecomp c₁, eval_add, evalDegLTEquiv_apply hc c₁ i]
-  have hshift : ∑ v : S → F, ∏ i : S, (χ ^ e i.1) (polyHi.eval (c i.1) + v i) =
-      ∑ v : S → F, ∏ i : S, (χ ^ e i.1) (v i) :=
-    Equiv.sum_comp (Equiv.addLeft fun i : S ↦ polyHi.eval (c i.1))
-      (fun v ↦ ∏ i : S, (χ ^ e i.1) (v i))
+  have hshift : ∑ v : S → F, ∏ i : S, (χ ^ e i.val) (polyHi.eval (c i.val) + v i) =
+      ∑ v : S → F, ∏ i : S, (χ ^ e i.val) (v i) :=
+    Equiv.sum_comp (Equiv.addLeft fun i : S ↦ polyHi.eval (c i.val))
+      (fun v ↦ ∏ i : S, (χ ^ e i.val) (v i))
   rw [hfac, Equiv.sum_comp (evalDegLTEquiv hc)
-    (fun v : S → F ↦ ∏ i : S, (χ ^ e i.1) (polyHi.eval (c i.1) + v i)),
+    (fun v : S → F ↦ ∏ i : S, (χ ^ e i.val) (polyHi.eval (c i.val) + v i)),
     hshift, ← Fintype.prod_sum]
   obtain ⟨i₀, hi₀, hχ₀⟩ := hnt
   rw [prod_eq_zero (mem_univ (⟨i₀, hi₀⟩ : S)) (MulChar.sum_eq_zero_of_ne_one hχ₀), mul_zero]
@@ -286,7 +329,7 @@ theorem coeff_splitCharLPoly [Finite F] (χ : MulChar F ℂ) (c : ι → F) (e :
     (D k : ℕ) :
     (splitCharLPoly χ c e S D).coeff k =
       if k ≤ D then PowerSeries.coeff k (splitCharLSeries χ c e S) else 0 := by
-  simp only [splitCharLPoly_def, finsetSum_coeff, coeff_monomial_apply, sum_ite_eq', mem_range,
+  simp only [splitCharLPoly_def, finsetSum_coeff, coeff_monomial_apply, sum_ite_eq, mem_range,
     Nat.lt_succ_iff]
 
 /-- Degree bound `(splitCharLPoly χ c e S D).natDegree ≤ D`. -/
@@ -355,10 +398,93 @@ private lemma norm_le_sqrt_of_eval_zetaPoly {F K : Type*} [Field F] [Fintype F] 
     [Algebra F K] (hK : IsFunctionField F K) (hex : IsIntegrallyClosedIn F K) {ω : ℂ}
     (h0 : ((zetaPolynomial F K).map (Int.castRingHom ℂ)).eval ω⁻¹ = 0) :
     ‖ω‖ ≤ Real.sqrt (Fintype.card F) := by
-  have haev : aeval ω⁻¹ (zetaPolynomial F K) = 0 := by rw [aeval_def, ← eval_map]; exact h0
-  have hnorm := norm_eq_inv_sqrt_of_aeval_zetaPolynomial_eq_zero hK hex haev
-  rw [norm_inv, inv_inj, Nat.card_eq_fintype_card] at hnorm
-  exact hnorm.le
+  obtain ⟨R, _, _, hRprod, hRtrace⟩ := exists_reciprocalRoots_and_trace_formula hK hex
+  have hω_mem : ω ∈ R := by
+    rw [hRprod, eval_multiset_prod, Multiset.prod_eq_zero_iff, Multiset.mem_map] at h0
+    obtain ⟨p, hp, hp0⟩ := h0
+    obtain ⟨α, hαR, rfl⟩ := Multiset.mem_map.mp hp
+    simp only [eval_sub, eval_one, eval_mul, eval_C, eval_X, sub_eq_zero] at hp0
+    have hω_ne : ω ≠ 0 := by
+      intro h; rw [h, inv_zero, mul_zero] at hp0; exact one_ne_zero hp0
+    have hαω : α = ω := by
+      have := congrArg (· * ω) hp0.symm
+      simpa [mul_assoc, inv_mul_cancel₀ hω_ne] using this
+    exact hαω ▸ hαR
+  let L := R.toList
+  let α : Fin L.length → ℂ := fun i ↦ L.get i
+  have hsum_eq : ∀ n : ℕ, ∑ i : Fin L.length, α i ^ n = (R.map (· ^ n)).sum := fun n ↦ by
+    rw [show R = (L : Multiset ℂ) from (Multiset.coe_toList R).symm, Multiset.map_coe,
+      Multiset.sum_coe, Fin.sum_univ_def]
+    congr 1
+    exact List.ext_get (by simp) (by simp [α])
+  have hcard_pos : 0 < (Nat.card F : ℝ) := by
+    rw [Nat.card_eq_fintype_card]; exact_mod_cast Fintype.card_pos (α := F)
+  have hsqrt_pos : 0 < Real.sqrt (Nat.card F) := Real.sqrt_pos.mpr hcard_pos
+  have hsq : ∀ m : ℕ, Real.sqrt ((Nat.card F : ℝ) ^ m) = (Real.sqrt (Nat.card F)) ^ m := fun m ↦ by
+    induction m with
+    | zero => simp
+    | succ k ih =>
+      rw [pow_succ, pow_succ, Real.sqrt_mul (pow_nonneg (Nat.cast_nonneg _) _), ih]
+  have hbound : ∀ n : ℕ, 1 ≤ n →
+      ‖∑ i : Fin L.length, α i ^ (1 * n)‖ ≤
+        (2 * (genus F K : ℝ)) * (Real.sqrt (Nat.card F)) ^ (1 * n) := by
+    intro n hn
+    simp only [one_mul]
+    obtain ⟨F', k', _, _, hsplit, hcomp, hcard_k, _, hex', hF', hgen'⟩ :=
+      exists_constantExtension_of_pos hK hex hn
+    have _ : Finite k' := Module.finite_of_finite F
+    have hcount := rationalPlaceCount_constantExtension hK hex hn hsplit hcomp
+    rw [rationalPlaceCount_def] at hcount
+    have hweil := abs_natCard_rationalPlaces_sub_le_two_mul_genus_mul_sqrt hF' hex'
+    rw [hcount, hcard_k, hgen'] at hweil
+    have htr := hRtrace n hn
+    rw [← hsum_eq n] at htr
+    have hsub : ∑ i : Fin L.length, α i ^ n =
+        Complex.ofReal ((Nat.card F : ℝ) ^ n + 1 - (placeDegreeDivSum F K n : ℝ)) := by
+      push_cast; linear_combination htr
+    rw [hsub, Complex.norm_real, Real.norm_eq_abs, abs_sub_comm, ← hsq n]
+    simpa [Nat.cast_pow] using hweil
+  have hall := norm_le_of_power_sum_bound α one_pos hsqrt_pos 1 hbound
+  have hmemL : ω ∈ L := Multiset.mem_toList.mpr hω_mem
+  obtain ⟨i, hi⟩ := List.mem_iff_get.mp hmemL
+  rw [← Nat.card_eq_fintype_card, ← hi]
+  exact hall i
+
+private lemma norm_coeff_one_le_of_roots_bound {P : ℂ[X]} {B : ℝ} (hB : 0 ≤ B)
+    (h0 : P.coeff 0 = 1) {D : ℕ} (hdeg : P.natDegree ≤ D)
+    (hroots : ∀ ω : ℂ, ω ≠ 0 → P.eval ω⁻¹ = 0 → ‖ω‖ ≤ B) :
+    ‖P.coeff 1‖ ≤ D * B := by
+  obtain ⟨R, hRcard, hRne, hRprod⟩ := exists_multiset_one_sub_mul_X_eq h0
+  have hcoeff01 : ∀ S : Multiset ℂ,
+      ((S.map fun α ↦ 1 - C α * X).prod).coeff 0 = 1 ∧
+      ((S.map fun α ↦ 1 - C α * X).prod).coeff 1 = -S.sum := by
+    intro S
+    induction S using Multiset.induction with
+    | empty => simp [coeff_one]
+    | cons a s ih =>
+      rw [Multiset.map_cons, Multiset.prod_cons, Multiset.sum_cons]
+      refine ⟨?_, ?_⟩
+      · simp [mul_coeff_zero, ih.1]
+      · rw [sub_mul, one_mul, mul_assoc, coeff_sub, coeff_C_mul, coeff_X_mul, ih.1, ih.2]; ring
+  have hbound : ∀ α ∈ R, ‖α‖ ≤ B := fun α hα ↦ by
+    refine hroots α (hRne α hα) ?_
+    rw [hRprod, eval_multiset_prod]
+    exact Multiset.prod_eq_zero (Multiset.mem_map.mpr
+      ⟨1 - C α * X, Multiset.mem_map.mpr ⟨α, hα, rfl⟩, by simp [mul_inv_cancel₀ (hRne α hα)]⟩)
+  have hsum_le : ∀ S : Multiset ℂ, (∀ α ∈ S, ‖α‖ ≤ B) → ‖S.sum‖ ≤ (S.card : ℝ) * B := by
+    intro S hS
+    induction S using Multiset.induction with
+    | empty => simp
+    | cons a s ih =>
+      rw [Multiset.sum_cons, Multiset.card_cons, Nat.cast_add, Nat.cast_one, add_mul, one_mul,
+        add_comm ((s.card : ℝ) * B) B]
+      exact (norm_add_le _ _).trans (add_le_add (hS a (Multiset.mem_cons_self _ _))
+        (ih fun x hx ↦ hS x (Multiset.mem_cons_of_mem hx)))
+  calc ‖P.coeff 1‖ = ‖-R.sum‖ := by rw [hRprod, (hcoeff01 R).2]
+    _ = ‖R.sum‖ := norm_neg _
+    _ ≤ (R.card : ℝ) * B := hsum_le R hbound
+    _ ≤ (D : ℝ) * B := by
+      gcongr; exact_mod_cast hRcard.trans_le hdeg
 
 private lemma norm_le_sqrt_of_eval_one_sub_X_pow {F : Type*} [Field F] [Fintype F] {d : ℕ}
     (hd : 0 < d) {ω : ℂ} (h0 : (1 - (X : ℂ[X]) ^ d).eval ω⁻¹ = 0) :
@@ -502,6 +628,65 @@ private lemma ord_prod_X_sub_C_pow_adicOfIrreducible {F ι : Type*} [Field F] [D
       hq (eq_of_monic_of_associated hqm (monic_X_sub_C (c i)) hass)
     rw [Place.ord_adicOfIrreducible_X_sub_C_of_not_associated hqi hna, mul_zero]
 
+private lemma map_ratCast_seqZeta (a : ℕ → ℚ) :
+    PowerSeries.map (Rat.castHom ℂ) (PowerSeries.seqZeta a) =
+      PowerSeries.seqZeta (fun n ↦ (a n : ℂ)) := by
+  set L := PowerSeries.map (Rat.castHom ℂ) (PowerSeries.seqZeta a)
+  set R := PowerSeries.seqZeta (fun n ↦ (a n : ℂ))
+  ext n
+  induction n using Nat.strong_induction_on with
+  | ind n ih =>
+    cases n with
+    | zero =>
+      simp [L, R, PowerSeries.coeff_zero_eq_constantCoeff, PowerSeries.constantCoeff_seqZeta]
+    | succ k =>
+      have hQ := congrArg (PowerSeries.coeff k) (PowerSeries.mk_succ_mul_seqZeta a)
+      have hC := congrArg (PowerSeries.coeff k)
+        (PowerSeries.mk_succ_mul_seqZeta (fun m ↦ (a m : ℂ)))
+      rw [PowerSeries.coeff_derivative] at hQ hC
+      have hQ' := congrArg (Rat.castHom ℂ) hQ
+      simp only [PowerSeries.coeff_mul, map_sum, map_mul, PowerSeries.coeff_mk, map_add,
+        map_natCast, map_one] at hQ' hC
+      have hsum : (∑ x ∈ antidiagonal k,
+            (a (x.1 + 1) : ℂ) * ((PowerSeries.coeff x.2 (PowerSeries.seqZeta a) : ℚ) : ℂ)) =
+          ∑ x ∈ antidiagonal k, (a (x.1 + 1) : ℂ) * (PowerSeries.coeff x.2) R := by
+        refine sum_congr rfl fun x hx ↦ ?_
+        rw [mem_antidiagonal] at hx
+        have hih := ih x.2 (by omega)
+        simpa [L, PowerSeries.coeff_map] using congrArg ((a (x.1 + 1) : ℂ) * ·) hih
+      have heq : (PowerSeries.coeff (k + 1) L) * ((k + 1 : ℕ) : ℂ) =
+          (PowerSeries.coeff (k + 1) R) * ((k + 1 : ℕ) : ℂ) := by
+        have h1 : (PowerSeries.coeff (k + 1) L) * ((k + 1 : ℕ) : ℂ) =
+            ∑ x ∈ antidiagonal k,
+              (a (x.1 + 1) : ℂ) * ((PowerSeries.coeff x.2 (PowerSeries.seqZeta a) : ℚ) : ℂ) := by
+          simpa [L, PowerSeries.coeff_map] using hQ'.symm
+        rw [h1, hsum]; simpa using hC
+      exact mul_right_cancel₀ (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero k)) heq
+
+private noncomputable def monicIrredsLe (F : Type*) [Field F] [Finite F] [DecidableEq F]
+    (n : ℕ) : Finset F[X] :=
+  (TauCeti.finite_monicIrreducible_natDegree_le F n).toFinset.image Subtype.val
+
+private lemma mem_monicIrredsLe {F : Type*} [Field F] [Finite F] [DecidableEq F]
+    {n : ℕ} {q : F[X]} :
+    q ∈ monicIrredsLe F n ↔ q.Monic ∧ Irreducible q ∧ q.natDegree ≤ n := by
+  simp only [monicIrredsLe, mem_image, Set.Finite.mem_toFinset, Set.mem_ofPred_eq, Subtype.exists]
+  exact ⟨fun ⟨p, ⟨hm, hi⟩, hd, hpq⟩ ↦ hpq ▸ ⟨hm, hi, hd⟩,
+    fun ⟨hm, hi, hd⟩ ↦ ⟨q, ⟨hm, hi⟩, hd, rfl⟩⟩
+
+private lemma lSeriesPowerSum_eq_sum_monicIrredsLe {F : Type*} [Field F] [Finite F] [DecidableEq F]
+    (w : F[X] → ℂ) {n : ℕ} (hn : 0 < n) :
+    TauCeti.Polynomial.lSeriesPowerSum w n =
+      ∑ q ∈ monicIrredsLe F n,
+        if q.natDegree ∣ n then (q.natDegree : ℂ) * w q ^ (n / q.natDegree) else 0 := by
+  classical
+  have hS : ∀ P : F[X], P ∈ (monicIrredsLe F n).filter (fun q ↦ q.natDegree ∣ n) ↔
+      P.Monic ∧ Irreducible P ∧ P.natDegree ∣ n ∧ n ≠ 0 := fun P ↦ by
+    simp only [mem_filter, mem_monicIrredsLe]
+    exact ⟨fun ⟨⟨hm, hi, _⟩, hd⟩ ↦ ⟨hm, hi, hd, hn.ne'⟩,
+      fun ⟨hm, hi, hd, _⟩ ↦ ⟨⟨hm, hi, Nat.le_of_dvd hn hd⟩, hd⟩⟩
+  rw [TauCeti.Polynomial.lSeriesPowerSum_eq_sum w hS, Finset.sum_filter]
+
 private lemma map_zetaSeries_complex_eq_seqZeta {F L : Type*} [Field F] [Finite F] [Field L]
     [Algebra F L] (hL : IsFunctionField F L) :
     PowerSeries.map (Int.castRingHom ℂ) (zetaSeries F L) =
@@ -509,7 +694,7 @@ private lemma map_zetaSeries_complex_eq_seqZeta {F L : Type*} [Field F] [Finite 
   let _ := Fintype.ofFinite F
   rw [show PowerSeries.map (Int.castRingHom ℂ) (zetaSeries F L) =
       PowerSeries.map (Rat.castHom ℂ) (PowerSeries.map (Int.castRingHom ℚ) (zetaSeries F L)) by
-        ext k; simp, map_zetaSeries_eq_seqZeta hL, ZMod.map_ratCast_seqZeta]
+        ext k; simp, map_zetaSeries_eq_seqZeta hL, map_ratCast_seqZeta]
   exact PowerSeries.seqZeta_congr fun _ _ ↦ by simp
 
 private lemma prod_eulerFactor_complex_eq_seqZeta {κ : Type*} (S : Finset κ) (deg : κ → ℕ)
@@ -520,7 +705,7 @@ private lemma prod_eulerFactor_complex_eq_seqZeta {κ : Type*} (S : Finset κ) (
   refine prod_congr rfl fun i hi ↦ ?_
   rw [← show PowerSeries.map (Rat.castHom ℂ) (PowerSeries.eulerFactor ℚ (deg i)) =
       PowerSeries.eulerFactor ℂ (deg i) by ext k; simp [PowerSeries.coeff_eulerFactor],
-    PowerSeries.eulerFactor_eq_seqZeta (hpos i hi), ZMod.map_ratCast_seqZeta]
+    PowerSeries.eulerFactor_eq_seqZeta (hpos i hi), map_ratCast_seqZeta]
   exact PowerSeries.seqZeta_congr fun _ _ ↦ by split_ifs <;> simp
 
 private lemma finset_gcd_mul_left {ι : Type*} (S : Finset ι) (g : ℕ) (e : ι → ℕ) :
@@ -533,7 +718,7 @@ private lemma finset_gcd_mul_left {ι : Type*} (S : Finset ι) (g : ℕ) (e : ι
     change Nat.gcd (g * e a) (g * s.gcd e) = g * Nat.gcd (e a) (s.gcd e)
     rw [Nat.gcd_mul_left]
 
-private lemma placeDegreeDivSum_split_fiberwise {F : Type*} {L : Type*} [Field F] [Fintype F]
+private lemma placeDegreeDivSum_split_fiberwise {F : Type*} {L : Type*} [Field F] [Finite F]
     [DecidableEq F] [Field L] [Algebra F L] [DecidableEq (Place F L)]
     (hL : IsFunctionField F L) (res : Place F L → Place F (RatFunc F))
     (hdeg : ∀ Q : Place F L, (res Q).degree ≤ Q.degree)
@@ -609,7 +794,7 @@ private lemma placeDegreeDivSum_kummer_split_prod {F : Type*} [Field F] [Fintype
     (placeDegreeDivSum F K n : ℂ) + (∑ P ∈ S_F, if P.degree ∣ n then (P.degree : ℂ) else 0) =
       (placeDegreeDivSum F (RatFunc F) n : ℂ) +
         (∑ Q ∈ S_K, if Q.degree ∣ n then (Q.degree : ℂ) else 0) +
-        ∑ j ∈ Ico 1 d, monicTraceSum (splitPolyWeight (η ^ j) c e S) n := by
+        ∑ j ∈ Ico 1 d, TauCeti.Polynomial.lSeriesPowerSum (splitPolyWeight (η ^ j) c e S) n := by
   classical
   intro S_F S_K
   have hF : IsFunctionField F (RatFunc F) := IsFunctionField.ratFunc F
@@ -623,7 +808,7 @@ private lemma placeDegreeDivSum_kummer_split_prod {F : Type*} [Field F] [Fintype
   set T_K := (Place.finite_setOf_degree_le hK n).toFinset.filter (· ∉ S_K)
   set T_F := (Place.finite_setOf_degree_le hF n).toFinset.filter (· ∉ S_F)
   let toPolyF : Place F (RatFunc F) → F[X] := fun P ↦
-    match (Place.ratFuncEquivMonicIrreducible F).symm P with | none => 0 | some q => q.1
+    match (Place.ratFuncEquivMonicIrreducible F).symm P with | none => 0 | some q => q.val
   let toPolyK : Place F K → F[X] := fun Q ↦ toPolyF (Q.restrict F (RatFunc F))
   have htoPoly : ∀ P : Place F (RatFunc F), P ≠ Place.infty F →
       ∃ (q : F[X]) (_ : q.Monic) (hqi : Irreducible q),
@@ -759,18 +944,18 @@ private lemma placeDegreeDivSum_kummer_split_prod {F : Type*} [Field F] [Fintype
         obtain ⟨eFac, heFac⟩ := Place.exists_equiv_restrict_eq_of_prod_eq_map_residue
           (k := F) (k' := F) hF P hgen hφ_min (ι := Sfac) (γ := Subtype.val)
           (fun i ↦ ((Polynomial.mem_normalizedFactors_iff hmonP.ne_zero).mp
-            (Multiset.mem_toFinset.mp i.2)).2.1)
+            (Multiset.mem_toFinset.mp i.property)).2.1)
           (fun i ↦ ((Polynomial.mem_normalizedFactors_iff hmonP.ne_zero).mp
-            (Multiset.mem_toFinset.mp i.2)).1)
+            (Multiset.mem_toFinset.mp i.property)).1)
           Subtype.val_injective hprod_fac
         have hsum_fib : (∑ Q ∈ fib, if Place.relativeDegree F (RatFunc F) Q ∣ k then
             (Place.relativeDegree F (RatFunc F) Q : ℂ) else 0) =
             ∑ γ ∈ Sfac, if γ.natDegree ∣ k then (γ.natDegree : ℂ) else 0 :=
-          (Finset.sum_bij (fun γ hγ ↦ (eFac ⟨γ, hγ⟩).1)
-            (fun γ hγ ↦ (Set.Finite.mem_toFinset _).mpr (eFac ⟨γ, hγ⟩).2)
+          (Finset.sum_bij (fun γ hγ ↦ (eFac ⟨γ, hγ⟩).val)
+            (fun γ hγ ↦ (Set.Finite.mem_toFinset _).mpr (eFac ⟨γ, hγ⟩).property)
             (fun _ _ _ _ h ↦ congrArg Subtype.val (eFac.injective (Subtype.ext h)))
-            (fun Q hQ ↦ ⟨(eFac.symm ⟨Q, (Set.Finite.mem_toFinset _).mp hQ⟩).1,
-              (eFac.symm ⟨Q, (Set.Finite.mem_toFinset _).mp hQ⟩).2, by simp⟩)
+            (fun Q hQ ↦ ⟨(eFac.symm ⟨Q, (Set.Finite.mem_toFinset _).mp hQ⟩).val,
+              (eFac.symm ⟨Q, (Set.Finite.mem_toFinset _).mp hQ⟩).property, by simp⟩)
             fun γ hγ ↦ by rw [heFac ⟨γ, hγ⟩]).symm
         rw [hsum_fib, show Sfac = (UniqueFactorizationMonoid.normalizedFactors
             (X ^ orderOf η - C c₀ : P.ResidueField[X])).toFinset by rw [hd_ord],
@@ -811,7 +996,7 @@ private lemma placeDegreeDivSum_kummer_split_prod {F : Type*} [Field F] [Fintype
     placeDegreeDivSum_split_fiberwise hF id (fun _ ↦ le_rfl) S_F S_F (fun _ hP ↦ hP)
       (mem_insert_self _ _) toPolyF htoPoly n hn,
     sum_congr rfl hmatch, sum_add_distrib, sum_comm]
-  simp only [monicTraceSum_def]; ring
+  simp only [lSeriesPowerSum_eq_sum_monicIrredsLe _ hn]; ring
 
 private lemma norm_sum_mulChar_prod_sub_pow_core {F : Type*} [Field F] [Fintype F] {ι : Type*}
     {S : Finset ι} (hS2 : 2 ≤ S.card) {c : ι → F} (hc : Set.InjOn c S)
@@ -1120,7 +1305,7 @@ $\|\sum_{x \in \mathbb{Z}/5\mathbb{Z}} \chi(x)\chi^2(x - 1)\| \le \sqrt{5}$ and 
 $L$-series coefficient vanishes. -/
 theorem nonvacuity_norm_sum_mulChar_prod_sub_pow_zmod_five :
     ∃ χ : MulChar (ZMod 5) ℂ, orderOf χ = 4 ∧ χ 2 = Complex.I ∧
-      let c : Fin 2 → ZMod 5 := fun j ↦ (j.1 : ZMod 5)
+      let c : Fin 2 → ZMod 5 := fun j ↦ (j.val : ZMod 5)
       let e : Fin 2 → ℕ := ![1, 2]
       (∃ j ∈ (univ : Finset (Fin 2)), χ ^ e j ≠ 1) ∧
         PowerSeries.coeff 2 (splitCharLSeries χ c e univ) = 0 ∧
@@ -1158,7 +1343,7 @@ theorem nonvacuity_norm_sum_mulChar_prod_sub_pow_zmod_five :
       rw [this] at hpow
       have him := congrArg Complex.im hpow; norm_num at him
     · exact dvd_rfl
-  set c : Fin 2 → ZMod 5 := fun j ↦ (j.1 : ZMod 5)
+  set c : Fin 2 → ZMod 5 := fun j ↦ (j.val : ZMod 5)
   set e : Fin 2 → ℕ := ![1, 2]
   have hc : Set.InjOn c (univ : Finset (Fin 2)) := fun i _ j _ hij ↦ by
     fin_cases i <;> fin_cases j <;> revert hij <;> decide
@@ -1179,7 +1364,7 @@ $\chi^{e_1} = 1$, $\chi^{e_0} \ne 1$, and
 $\|\sum_{x \in \mathbb{Z}/7\mathbb{Z}} \prod_{j < 3} \chi^{e_j}(x - c_j)\| \le 2\sqrt{7}$. -/
 theorem nonvacuity_norm_sum_mulChar_prod_sub_pow_zmod_seven :
     ∃ χ : MulChar (ZMod 7) ℂ, orderOf χ = 2 ∧ χ 3 = -1 ∧
-      let c : Fin 3 → ZMod 7 := fun j ↦ (j.1 : ZMod 7)
+      let c : Fin 3 → ZMod 7 := fun j ↦ (j.val : ZMod 7)
       let e : Fin 3 → ℕ := ![1, 2, 1]
       χ ^ e 1 = 1 ∧ (∃ j ∈ (univ : Finset (Fin 3)), χ ^ e j ≠ 1) ∧
         ‖∑ x : ZMod 7, ∏ j : Fin 3, (χ ^ e j) (x - c j)‖ ≤ 2 * Real.sqrt 7 := by
@@ -1208,7 +1393,7 @@ theorem nonvacuity_norm_sum_mulChar_prod_sub_pow_zmod_seven :
     interval_cases h : orderOf χ
     · exact absurd (orderOf_eq_one_iff.mp h) hχ_ne1
     · rfl
-  set c : Fin 3 → ZMod 7 := fun j ↦ (j.1 : ZMod 7)
+  set c : Fin 3 → ZMod 7 := fun j ↦ (j.val : ZMod 7)
   set e : Fin 3 → ℕ := ![1, 2, 1]
   have hc : Set.InjOn c (univ : Finset (Fin 3)) := fun i _ j _ hij ↦ by
     fin_cases i <;> fin_cases j <;> revert hij <;> decide

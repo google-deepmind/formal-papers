@@ -331,7 +331,7 @@ private lemma isSatisfiable_union_neSorts_not_ae {T : L.MSTheory}
   rw [MSTheory.isSatisfiable_iff_isFinitelySatisfiable]
   intro G₀ hG₀; by_contra hG₀_unsat
   let G_ne : Finset L.MSSentence := G₀.filter (· ∈ NeSorts)
-  choose sf hsf_ne hsf_eq using fun ξ : ↥G_ne ↦ (Finset.mem_filter.mp ξ.2).2
+  choose sf hsf_ne hsf_eq using fun ξ : ↥G_ne ↦ (Finset.mem_filter.mp ξ.property).2
   let big_ae : L.MSSentence :=
     MSBoundedFormula.listSup
       (G_ne.attach.toList.map fun ξ ↦ (MSBoundedFormula.all (sf ξ) ⊥ : L.MSSentence)) ⊔ σ_ae_core
@@ -376,7 +376,7 @@ private lemma isSatisfiable_onTheory_union_not_existential {T : L.MSTheory}
   rw [MSTheory.isSatisfiable_iff_isFinitelySatisfiable]
   intro F hF
   let F_E : Finset L[[A₀]].MSSentence := F.filter (· ∈ Θ_notE)
-  choose εf hεf_ex hεf_notA hεf_eq using fun χ : ↥F_E ↦ (Finset.mem_filter.mp χ.2).2
+  choose εf hεf_ex hεf_notA hεf_eq using fun χ : ↥F_E ↦ (Finset.mem_filter.mp χ.property).2
   let ε_disj : L[[A₀]].MSSentence := MSBoundedFormula.listSup (F_E.attach.toList.map εf)
   have hε_ex : ε_disj.IsExistential :=
     MSBoundedFormula.IsExistential.listSup fun s hs ↦ by
@@ -662,12 +662,12 @@ private lemma isSatisfiable_sandwich_theory_of_existential_le
   intro F hF
   let F_B : Finset L[[γ]].MSSentence := F.filter (· ∈ inrM.onTheory (qfreeDiagram L M₂))
   let F_eq : Finset L[[γ]].MSSentence := F.filter (· ∈ eqβ)
-  choose δf hδf_in hδf_eq using fun ξ : ↥F_B ↦ (Finset.mem_filter.mp ξ.2).2
+  choose δf hδf_in hδf_eq using fun ξ : ↥F_B ↦ (Finset.mem_filter.mp ξ.property).2
   have hce : ∀ ξ : ↥F_eq, ∃ c : Σ s : S, β s,
-      ξ.1 = MSBoundedFormula.equal
+      ξ.val = MSBoundedFormula.equal
         (conTerm (L := L) (α := γ) (Sum.inr (a₂ c.1 c.2)))
         (conTerm (L := L) (α := γ) (Sum.inl (a₁ c.1 c.2))) :=
-    fun ξ ↦ let ⟨s, b, hb⟩ := (Finset.mem_filter.mp ξ.2).2; ⟨⟨s, b⟩, hb⟩
+    fun ξ ↦ let ⟨s, b, hb⟩ := (Finset.mem_filter.mp ξ.property).2; ⟨⟨s, b⟩, hb⟩
   choose cf hcf_eq using hce
   let δ_conj : L[[M₂]].MSSentence := MSBoundedFormula.listInf (F_B.attach.toList.map δf)
   have hδ_qf : δ_conj.IsQF := MSBoundedFormula.IsQF.listInf fun _ hs ↦

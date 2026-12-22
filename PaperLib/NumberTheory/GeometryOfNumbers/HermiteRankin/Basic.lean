@@ -44,6 +44,12 @@ $\gamma_{D, r}$ on top of `HermiteRankin.Defs`, lattice duality, and adapted-bas
   `ZLattice.latticeRankinConstant_one`, `ZLattice.latticeRankinConstant_duality`.
 * `ZLattice.rankinInvariant_sub_one_le_latticeHermite`,
   `ZLattice.exists_basis_gramSchmidt_last_ge`.
+
+## References
+
+* François Arnault, Philippe Gaborit, Wouter Rozendaal, Nicolas Saussay, Gilles Zémor, *A
+  Variant of the Bravyi–Terhal Bound for Arbitrary Boundary Conditions*, arXiv:2502.04995 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -299,10 +305,10 @@ private lemma exists_basis_sublatticeVolume_le (L : Submodule ℤ E) [DiscreteTo
     simp only [Set.mem_image, Set.mem_range, k]
     constructor
     · rintro ⟨j, hj, rfl⟩
-      have hjr : j.1 < r := by
+      have hjr : j.val < r := by
         simpa [Fin.lt_def] using hj
-      refine ⟨⟨j.1, hjr⟩, ?_⟩
-      rw [← he_ext ⟨j.1, hjr⟩, ← heBasis_apply]
+      refine ⟨⟨j.val, hjr⟩, ?_⟩
+      rw [← he_ext ⟨j.val, hjr⟩, ← heBasis_apply]
       rfl
     · rintro ⟨i, rfl⟩
       refine ⟨Fin.castLE hr i, by simp [Fin.lt_def], ?_⟩
@@ -318,8 +324,8 @@ private lemma exists_basis_sublatticeVolume_le (L : Submodule ℤ E) [DiscreteTo
     · rintro ⟨i, rfl⟩
       exact ⟨Fin.castLE hr i, by simp [Fin.lt_def], rfl⟩
     · rintro ⟨j, hj, rfl⟩
-      have hjr : j.1 < r := by simpa [Fin.lt_def] using hj
-      exact ⟨⟨j.1, hjr⟩, rfl⟩
+      have hjr : j.val < r := by simpa [Fin.lt_def] using hj
+      exact ⟨⟨j.val, hjr⟩, rfl⟩
   have hbW_mem : ∀ i : Fin r, (b (Fin.castLE hr i) : E) ∈ W := fun i ↦ by
     rw [← hflag_k]
     exact Submodule.subset_span ⟨i, rfl⟩
@@ -346,14 +352,14 @@ private lemma exists_basis_sublatticeVolume_le (L : Submodule ℤ E) [DiscreteTo
   have hSx_le_Sb : Sx ≤ Sb := by
     rw [Submodule.span_le]
     rintro _ ⟨i, rfl⟩
-    have hxi_repr : ∀ j : Fin D, r ≤ j.1 →
+    have hxi_repr : ∀ j : Fin D, r ≤ j.val →
         (b.ofZLatticeBasis ℝ L).equivFun (x i) j = 0 := by
       intro j hj
       refine equivFun_ofZLatticeBasis_apply_eq_zero hb_flag j ?_
       rw [← he_ext i, ← heBasis_apply]
       exact Submodule.subset_span ⟨Fin.castLE hr i, by
         simp only [Set.mem_Iio, Fin.lt_def, Fin.val_castLE]
-        exact lt_of_lt_of_le i.2 hj, rfl⟩
+        exact lt_of_lt_of_le i.isLt hj, rfl⟩
     have hxi_eq : x i = ∑ j : Fin r,
         ((b.repr ⟨x i, hxL i⟩ (Fin.castLE hr j) : ℤ) : ℝ) •
           (b (Fin.castLE hr j) : E) := by
@@ -362,7 +368,7 @@ private lemma exists_basis_sublatticeVolume_le (L : Submodule ℤ E) [DiscreteTo
         ((b.ofZLatticeBasis ℝ L).sum_equivFun (x i)).symm
       have hsplit : ∀ j : Fin D,
           (b.ofZLatticeBasis ℝ L).equivFun (x i) j • (b.ofZLatticeBasis ℝ L j) =
-            if j.1 < r then
+            if j.val < r then
               ((b.repr ⟨x i, hxL i⟩ j : ℤ) : ℝ) • (b j : E)
             else 0 := by
         intro j
@@ -374,9 +380,9 @@ private lemma exists_basis_sublatticeVolume_le (L : Submodule ℤ E) [DiscreteTo
       calc x i = ∑ j : Fin D,
             (b.ofZLatticeBasis ℝ L).equivFun (x i) j • (b.ofZLatticeBasis ℝ L j) := hfull
         _ = ∑ j : Fin D,
-            (if j.1 < r then ((b.repr ⟨x i, hxL i⟩ j : ℤ) : ℝ) • (b j : E) else 0) :=
+            (if j.val < r then ((b.repr ⟨x i, hxL i⟩ j : ℤ) : ℝ) • (b j : E) else 0) :=
           Finset.sum_congr rfl fun j _ ↦ hsplit j
-        _ = ∑ j ∈ Finset.univ.filter (fun j : Fin D ↦ j.1 < r),
+        _ = ∑ j ∈ Finset.univ.filter (fun j : Fin D ↦ j.val < r),
             ((b.repr ⟨x i, hxL i⟩ j : ℤ) : ℝ) • (b j : E) :=
           (Finset.sum_filter _ _).symm
         _ = ∑ j : Fin r,
@@ -384,12 +390,12 @@ private lemma exists_basis_sublatticeVolume_le (L : Submodule ℤ E) [DiscreteTo
               (b (Fin.castLE hr j) : E) := by
           have hinj : Function.Injective (Fin.castLE hr) := fun a₁ a₂ h ↦
             Fin.ext (by simpa using congrArg Fin.val h)
-          have hfilter : Finset.univ.filter (fun j : Fin D ↦ j.1 < r) =
+          have hfilter : Finset.univ.filter (fun j : Fin D ↦ j.val < r) =
               Finset.univ.map ⟨Fin.castLE hr, hinj⟩ := by
             ext j
             simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
               Function.Embedding.coeFn_mk]
-            exact ⟨fun h ↦ ⟨⟨j.1, h⟩, Fin.ext rfl⟩, fun ⟨a, ha⟩ ↦ ha ▸ a.2⟩
+            exact ⟨fun h ↦ ⟨⟨j.val, h⟩, Fin.ext rfl⟩, fun ⟨a, ha⟩ ↦ ha ▸ a.isLt⟩
           rw [hfilter, Finset.sum_map]
           simp only [Function.Embedding.coeFn_mk]
     have hz_smul : ∀ (c : ℤ) (v : E), c • v = (c : ℝ) • v := fun c v ↦ by
@@ -525,7 +531,7 @@ private lemma exists_min_sublatticeVolume_of_pos (L : Submodule ℤ E) [Discrete
   let e_init : Fin (Module.finrank ℝ E) ≃ Free.ChooseBasisIndex ℤ L :=
     (Fintype.equivFinOfCardEq hcard_init.symm).symm
   let x_init : Fin r → E := fun i ↦ (b_init (e_init (Fin.castLE hrD i)) : E)
-  have hx_init_L : ∀ i, x_init i ∈ L := fun i ↦ (b_init _).2
+  have hx_init_L : ∀ i, x_init i ∈ L := fun i ↦ (b_init _).property
   have hx_init_li : LinearIndependent ℝ x_init := by
     have hb_li := (b_init.ofZLatticeBasis ℝ L).linearIndependent
     have hinj : Function.Injective (fun i : Fin r ↦ e_init (Fin.castLE hrD i)) :=
@@ -678,7 +684,7 @@ private lemma exists_min_sublatticeVolume_of_pos (L : Submodule ℤ E) [Discrete
       rw [show wW = zW - (qW : W) from ZSpan.fract_apply byBasis zW]
       abel
     have hq_span : (qW : E) ∈ Submodule.span ℤ (Set.range y) := by
-      have hq_mem : (qW : W) ∈ Submodule.span ℤ (Set.range byBasis) := qW.2
+      have hq_mem : (qW : W) ∈ Submodule.span ℤ (Set.range byBasis) := qW.property
       have hmap := Submodule.mem_map_of_mem (f := W.subtype.restrictScalars ℤ) hq_mem
       rw [Submodule.map_span] at hmap
       have hset : (W.subtype.restrictScalars ℤ) '' Set.range byBasis = Set.range y := by
@@ -784,7 +790,7 @@ theorem exists_basis_sublatticeVolume_eq_rankinInvariant (L : Submodule ℤ E) [
     simp [sublatticeVolume_def, Matrix.det_isEmpty]
   · obtain ⟨x₀, hx₀L, hx₀li, hx₀min⟩ := exists_min_sublatticeVolume_of_pos L hr0 hr
     obtain ⟨b, hb_le⟩ := exists_basis_sublatticeVolume_le L hr x₀ hx₀L hx₀li
-    have hb_L : ∀ i : Fin r, (b (Fin.castLE hr i) : E) ∈ L := fun i ↦ (b _).2
+    have hb_L : ∀ i : Fin r, (b (Fin.castLE hr i) : E) ∈ L := fun i ↦ (b _).property
     have hb_li : LinearIndependent ℝ (fun i : Fin r ↦ (b (Fin.castLE hr i) : E)) := by
       have hli := (b.ofZLatticeBasis ℝ L).linearIndependent.comp (Fin.castLE hr)
         (fun i j h ↦ Fin.ext (by simpa using congrArg Fin.val h))
@@ -902,19 +908,20 @@ theorem rankinInvariant_le_finrank_pow (L : Submodule ℤ E) [DiscreteTopology L
         _ = ∏ i : Fin r, lam (Fin.castLE hr i) := by
             refine Finset.prod_congr rfl fun i _ ↦ hx_norm i
     set P_r : ℝ := ∏ i : Fin r, lam (Fin.castLE hr i)
-    set Q_rest : ℝ := ∏ j : Fin (D - r), lam ⟨r + j.1, by omega⟩
+    set Q_rest : ℝ := ∏ j : Fin (D - r), lam ⟨r + j.val, by omega⟩
     have hP_pos : 0 < P_r := Finset.prod_pos fun i _ ↦ hlam_pos _
     have hQ_pos : 0 < Q_rest := Finset.prod_pos fun j _ ↦ hlam_pos _
     have hsplit : ∏ i : Fin D, lam i = P_r * Q_rest := by
       let eqSum : Fin r ⊕ Fin (D - r) ≃ Fin D :=
-        { toFun := Sum.elim (Fin.castLE hr) (fun j ↦ ⟨r + j.1, by omega⟩)
-          invFun := fun i ↦ if h : i.1 < r then Sum.inl ⟨i.1, h⟩ else Sum.inr ⟨i.1 - r, by omega⟩
+        { toFun := Sum.elim (Fin.castLE hr) (fun j ↦ ⟨r + j.val, by omega⟩)
+          invFun := fun i ↦ if h : i.val < r then Sum.inl ⟨i.val, h⟩ else Sum.inr ⟨i.val -
+              r, by omega⟩
           left_inv := fun s ↦ by
             cases s with
-            | inl i => simp [i.2]
-            | inr j => simp [show ¬(r + j.1 < r) by omega]
+            | inl i => simp [i.isLt]
+            | inr j => simp [show ¬(r + j.val < r) by omega]
           right_inv := fun i ↦ by
-            by_cases h : i.1 < r
+            by_cases h : i.val < r
             · simp only [h, ↓reduceDIte, Sum.elim_inl]
               ext
               rfl
@@ -929,7 +936,7 @@ theorem rankinInvariant_le_finrank_pow (L : Submodule ℤ E) [DiscreteTopology L
       let i_last : Fin r := ⟨r - 1, by omega⟩
       have hP_le : ∀ i : Fin r, lam (Fin.castLE hr i) ≤ lam (Fin.castLE hr i_last) := fun i ↦
         hlam_mono (Fin.le_def.mpr (by simp [i_last]; omega))
-      have hQ_ge : ∀ j : Fin (D - r), lam (Fin.castLE hr i_last) ≤ lam ⟨r + j.1, by omega⟩ :=
+      have hQ_ge : ∀ j : Fin (D - r), lam (Fin.castLE hr i_last) ≤ lam ⟨r + j.val, by omega⟩ :=
         fun j ↦ hlam_mono (Fin.le_def.mpr (by simp [i_last]; omega))
       have h1 : P_r ≤ (lam (Fin.castLE hr i_last)) ^ r := by
         calc P_r = ∏ i : Fin r, lam (Fin.castLE hr i) := rfl
@@ -939,7 +946,7 @@ theorem rankinInvariant_le_finrank_pow (L : Submodule ℤ E) [DiscreteTopology L
       have h2 : (lam (Fin.castLE hr i_last)) ^ (D - r) ≤ Q_rest := by
         calc (lam (Fin.castLE hr i_last)) ^ (D - r)
             = ∏ _ : Fin (D - r), lam (Fin.castLE hr i_last) := by simp
-          _ ≤ ∏ j : Fin (D - r), lam ⟨r + j.1, by omega⟩ :=
+          _ ≤ ∏ j : Fin (D - r), lam ⟨r + j.val, by omega⟩ :=
               Finset.prod_le_prod₀ (fun _ _ ↦ (hlam_pos _).le) (fun j _ ↦ hQ_ge j)
           _ = Q_rest := rfl
       have hP_pow : P_r ^ (D - r) ≤ Q_rest ^ r := by
@@ -1019,7 +1026,7 @@ theorem sublatticeVolume_dual_complement {D r : ℕ} (B : Module.Basis (Fin D) �
     sublatticeVolume (⇑B) *
         sublatticeVolume (fun i : Fin (D - r) ↦
           LinearMap.BilinForm.dualBasis (innerₗ E) TauCeti.nondegenerate_inner B
-            ⟨r + i.1, by omega⟩) =
+            ⟨r + i.val, by omega⟩) =
       sublatticeVolume (fun i : Fin r ↦ B (Fin.castLE hr i)) := by
   classical
   let Bstar := LinearMap.BilinForm.dualBasis (innerₗ E) TauCeti.nondegenerate_inner B
@@ -1044,7 +1051,7 @@ theorem sublatticeVolume_dual_complement {D r : ℕ} (B : Module.Basis (Fin D) �
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [real_inner_smul_left]
     rfl
-  let p : Fin D → Prop := fun i ↦ i.1 < r
+  let p : Fin D → Prop := fun i ↦ i.val < r
   let M : Matrix (Fin D) (Fin D) ℝ := Matrix.of fun i j ↦
     if p j then (1 : Matrix (Fin D) (Fin D) ℝ) i j else Gstar i j
   have hM_tri : ∀ i, ¬p i → ∀ j, p j → M i j = 0 := by
@@ -1052,17 +1059,17 @@ theorem sublatticeVolume_dual_complement {D r : ℕ} (B : Module.Basis (Fin D) �
     simp only [M, Matrix.of_apply, hj, ↓reduceIte, Matrix.one_apply]
     have hne : i ≠ j := fun h ↦ hi (h ▸ hj)
     simp [hne]
-  have hM_det : M.det = (Matrix.toSquareBlockProp M (fun i ↦ ¬p i)).det := by
+  have hM_det : M.det = (M.toBlock (fun i ↦ ¬p i) (fun i ↦ ¬p i)).det := by
     rw [Matrix.twoBlockTriangular_det M p hM_tri]
-    have h1 : Matrix.toSquareBlockProp M p = 1 := by
+    have h1 : M.toBlock p p = 1 := by
       ext i j
-      simp only [Matrix.toSquareBlockProp_def, Matrix.of_apply, M, j.2, ↓reduceIte,
+      simp only [Matrix.toBlock_apply, Matrix.of_apply, M, j.property, ↓reduceIte,
         Matrix.one_apply, Subtype.ext_iff]
     rw [h1, Matrix.det_one, one_mul]
-  have hGstar_block : Matrix.toSquareBlockProp M (fun i ↦ ¬p i) =
-      Matrix.toSquareBlockProp Gstar (fun i ↦ ¬p i) := by
+  have hGstar_block : M.toBlock (fun i ↦ ¬p i) (fun i ↦ ¬p i) =
+      Gstar.toBlock (fun i ↦ ¬p i) (fun i ↦ ¬p i) := by
     ext i j
-    simp [Matrix.toSquareBlockProp_def, M, j.2]
+    simp [M, j.property]
   have hGM_tri : ∀ i, p i → ∀ j, ¬p j → (G * M) i j = 0 := by
     intro i hi j hj
     rw [Matrix.mul_apply]
@@ -1073,44 +1080,43 @@ theorem sublatticeVolume_dual_complement {D r : ℕ} (B : Module.Basis (Fin D) �
     rw [Matrix.mul_apply, Matrix.one_apply] at h1
     have hne : i ≠ j := fun h ↦ hj (h ▸ hi)
     simpa [G, Gstar, hne] using h1
-  have hGM_det : (G * M).det = (Matrix.toSquareBlockProp G p).det := by
+  have hGM_det : (G * M).det = (G.toBlock p p).det := by
     rw [Matrix.twoBlockTriangular_det' (G * M) p hGM_tri]
-    have h_bot : Matrix.toSquareBlockProp (G * M) (fun i ↦ ¬p i) = 1 := by
+    have h_bot : (G * M).toBlock (fun i ↦ ¬p i) (fun i ↦ ¬p i) = 1 := by
       ext i j
-      simp only [Matrix.toSquareBlockProp_def, Matrix.of_apply, Matrix.mul_apply,
-        Matrix.one_apply, Subtype.ext_iff]
-      have hcol : ∀ k : Fin D, M k j = Gstar k j := fun k ↦ by simp [M, j.2]
+      simp only [Matrix.toBlock_apply, Matrix.mul_apply, Matrix.one_apply, Subtype.ext_iff]
+      have hcol : ∀ k : Fin D, M k j = Gstar k j := fun k ↦ by simp [M, j.property]
       simp_rw [hcol]
-      have h1 := congrFun (congrFun hGGstar i.1) j.1
+      have h1 := congrFun (congrFun hGGstar i.val) j.val
       simpa [G, Gstar, Matrix.mul_apply, Matrix.one_apply] using h1
-    have h_top : Matrix.toSquareBlockProp (G * M) p = Matrix.toSquareBlockProp G p := by
+    have h_top : (G * M).toBlock p p = G.toBlock p p := by
       ext i j
-      simp only [Matrix.toSquareBlockProp_def, Matrix.of_apply, Matrix.mul_apply]
-      have hcol : ∀ k : Fin D, M k j = if k = j.1 then 1 else 0 := fun k ↦ by
-        simp [M, j.2, Matrix.one_apply]
+      simp only [Matrix.toBlock_apply, Matrix.mul_apply]
+      have hcol : ∀ k : Fin D, M k j = if k = j.val then 1 else 0 := fun k ↦ by
+        simp [M, j.property, Matrix.one_apply]
       simp [hcol]
     rw [h_top, h_bot, Matrix.det_one, mul_one]
   let e1 : Fin r ≃ {i : Fin D // p i} :=
-    { toFun := fun i ↦ ⟨Fin.castLE hr i, i.2⟩
-      invFun := fun i ↦ ⟨i.1.1, i.2⟩
+    { toFun := fun i ↦ ⟨Fin.castLE hr i, i.isLt⟩
+      invFun := fun i ↦ ⟨i.val.val, i.property⟩
       left_inv := fun i ↦ by ext; rfl
       right_inv := fun i ↦ by ext; rfl }
   let e2 : Fin (D - r) ≃ {i : Fin D // ¬p i} :=
-    { toFun := fun i ↦ ⟨⟨r + i.1, by omega⟩, by simp [p]⟩
-      invFun := fun i ↦ ⟨i.1.1 - r, by have := i.2; simp only [p, not_lt] at this; omega⟩
+    { toFun := fun i ↦ ⟨⟨r + i.val, by omega⟩, by simp [p]⟩
+      invFun := fun i ↦ ⟨i.val.val - r, by have := i.property; simp only [p, not_lt] at this; omega⟩
       left_inv := fun i ↦ by ext; simp
-      right_inv := fun i ↦ by ext; have := i.2; simp only [p, not_lt] at this; simp; omega }
-  have hdet_top : (Matrix.toSquareBlockProp G p).det =
+      right_inv := fun i ↦ by ext; have := i.property; simp only [p, not_lt] at this; simp; omega }
+  have hdet_top : (G.toBlock p p).det =
       (Matrix.gram ℝ (fun i : Fin r ↦ B (Fin.castLE hr i))).det := by
-    rw [← Matrix.det_reindex_self e1.symm (Matrix.toSquareBlockProp G p)]
+    rw [← Matrix.det_reindex_self e1.symm (G.toBlock p p)]
     congr 1
-  have hdet_bot : (Matrix.toSquareBlockProp Gstar (fun i ↦ ¬p i)).det =
-      (Matrix.gram ℝ (fun i : Fin (D - r) ↦ Bstar ⟨r + i.1, by omega⟩)).det := by
-    rw [← Matrix.det_reindex_self e2.symm (Matrix.toSquareBlockProp Gstar (fun i ↦ ¬p i))]
+  have hdet_bot : (Gstar.toBlock (fun i ↦ ¬p i) (fun i ↦ ¬p i)).det =
+      (Matrix.gram ℝ (fun i : Fin (D - r) ↦ Bstar ⟨r + i.val, by omega⟩)).det := by
+    rw [← Matrix.det_reindex_self e2.symm (Gstar.toBlock (fun i ↦ ¬p i) (fun i ↦ ¬p i))]
     congr 1
   have hsq_eq :
       (sublatticeVolume (⇑B) *
-          sublatticeVolume (fun i : Fin (D - r) ↦ Bstar ⟨r + i.1, by omega⟩)) ^ 2 =
+          sublatticeVolume (fun i : Fin (D - r) ↦ Bstar ⟨r + i.val, by omega⟩)) ^ 2 =
         (sublatticeVolume (fun i : Fin r ↦ B (Fin.castLE hr i))) ^ 2 := by
     rw [mul_pow, sublatticeVolume_sq, sublatticeVolume_sq, sublatticeVolume_sq,
       ← hdet_top, ← hdet_bot, ← hGM_det, Matrix.det_mul, hM_det, hGstar_block]
@@ -1131,14 +1137,14 @@ private lemma rankinInvariant_dual_le (L : Submodule ℤ E) [DiscreteTopology L]
     have hdual_span : dual L = Submodule.span ℤ (Set.range Bstar) := by
       conv_lhs => rw [← b.ofZLatticeBasis_span ℝ L]
       exact dual_span_basis B
-    let y : Fin (D - r) → E := fun i ↦ Bstar ⟨r + i.1, by omega⟩
+    let y : Fin (D - r) → E := fun i ↦ Bstar ⟨r + i.val, by omega⟩
     have hy_mem : ∀ i, y i ∈ dual L := fun i ↦ by
       rw [hdual_span]
       exact Submodule.subset_span ⟨_, rfl⟩
     have hy_li : LinearIndependent ℝ y := by
-      refine Bstar.linearIndependent.comp (fun i : Fin (D - r) ↦ ⟨r + i.1, by omega⟩) ?_
+      refine Bstar.linearIndependent.comp (fun i : Fin (D - r) ↦ ⟨r + i.val, by omega⟩) ?_
       intro i j hij
-      have hval : r + i.1 = r + j.1 := congrArg Fin.val hij
+      have hval : r + i.val = r + j.val := congrArg Fin.val hij
       exact Fin.ext (by omega)
     have hle_y : rankinInvariant (dual L) (D - r) ≤
         (sublatticeVolume y / (covolume (dual L) volume) ^ (((D - r : ℕ) : ℝ) / D)) ^ 2 := by

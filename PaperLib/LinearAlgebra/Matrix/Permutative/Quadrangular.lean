@@ -50,6 +50,11 @@ orthogonal support, proved under standard Lean axioms.
   `Matrix.SupportsRealOrthogonal.supportsUnitary`, `Matrix.SupportsUnitary.isZeroOnePattern`,
   `Matrix.SupportsUnitary.hasNoZeroRowOrCol`, `Matrix.SupportsUnitary.isRowStronglyQuadrangular`,
   `Matrix.SupportsUnitary.isStronglyQuadrangular`, `Matrix.SupportsUnitary.isQuadrangular`.
+
+## References
+
+* Amrita Mandal, Bibhas Adhikari, *A characterization of orthogonal permutative matrices of
+  order 4*, arXiv:2303.06467 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -940,22 +945,22 @@ theorem SupportsUnitary.isRowStronglyQuadrangular (h : M.SupportsUnitary) :
   obtain ⟨U, hU, rfl⟩ := h
   have hUU : U * Uᴴ = 1 := by simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp hU
   intro S hS; let T : Finset n := U.nonzeroPattern.heavyCols S
-  let v : S → (T → ℂ) := fun i j ↦ U i.1 j.1
+  let v : S → (T → ℂ) := fun i j ↦ U i.val j.val
   have hv_norm_ne_zero : ∀ i : S, ∑ j : T, v i j * star (v i j) ≠ 0 := fun i ↦ by
-    obtain ⟨i', hi'S, hi'ne, hinn⟩ := hS i.1 i.2
+    obtain ⟨i', hi'S, hi'ne, hinn⟩ := hS i.val i.property
     obtain ⟨j₀, _, hj₀⟩ := Finset.exists_ne_zero_of_sum_ne_zero hinn
-    have hij₀ : U.nonzeroPattern i.1 j₀ = 1 :=
-      (isZeroOnePattern_nonzeroPattern U i.1 j₀).resolve_left fun h0 ↦ by simp [h0] at hj₀
+    have hij₀ : U.nonzeroPattern i.val j₀ = 1 :=
+      (isZeroOnePattern_nonzeroPattern U i.val j₀).resolve_left fun h0 ↦ by simp [h0] at hj₀
     have hi'j₀ : U.nonzeroPattern i' j₀ = 1 :=
       (isZeroOnePattern_nonzeroPattern U i' j₀).resolve_left fun h0 ↦ by simp [h0] at hj₀
     have hj₀T : j₀ ∈ T := by
       rw [mem_heavyCols_iff]
-      have hsub : ({i.1, i'} : Finset n) ⊆ S := fun x hx ↦ by
-        rcases Finset.mem_insert.mp hx with rfl | hx'; · exact i.2
+      have hsub : ({i.val, i'} : Finset n) ⊆ S := fun x hx ↦ by
+        rcases Finset.mem_insert.mp hx with rfl | hx'; · exact i.property
         rwa [Finset.mem_singleton.mp hx']
       have hle := Finset.sum_le_sum_of_subset (f := fun x ↦ U.nonzeroPattern x j₀) hsub
       rw [Finset.sum_pair hi'ne.symm] at hle; omega
-    have hUij₀ : U i.1 j₀ ≠ 0 := (nonzeroPattern_apply_eq_one_iff U i.1 j₀).mp hij₀
+    have hUij₀ : U i.val j₀ ≠ 0 := (nonzeroPattern_apply_eq_one_iff U i.val j₀).mp hij₀
     have hreal : ∑ j : T, v i j * star (v i j) =
         ((∑ j : T, Complex.normSq (v i j) : ℝ) : ℂ) := by
       push_cast; exact Finset.sum_congr rfl fun j _ ↦ by rw [Complex.star_def, Complex.mul_conj]
@@ -964,21 +969,21 @@ theorem SupportsUnitary.isRowStronglyQuadrangular (h : M.SupportsUnitary) :
       (Finset.single_le_sum (fun j _ ↦ Complex.normSq_nonneg (v i j))
         (Finset.mem_univ ⟨j₀, hj₀T⟩)))
   have hv_orth : ∀ i k : S, i ≠ k → ∑ j : T, v i j * star (v k j) = 0 := fun i k hik ↦ by
-    have hik_val : i.1 ≠ k.1 := fun hval ↦ hik (Subtype.ext hval)
-    have hsum_eq : ∑ j : T, v i j * star (v k j) = ∑ j : n, U i.1 j * star (U k.1 j) := by
-      rw [(Finset.sum_subtype T (fun _ ↦ Iff.rfl) fun j ↦ U i.1 j * star (U k.1 j)).symm]
+    have hik_val : i.val ≠ k.val := fun hval ↦ hik (Subtype.ext hval)
+    have hsum_eq : ∑ j : T, v i j * star (v k j) = ∑ j : n, U i.val j * star (U k.val j) := by
+      rw [(Finset.sum_subtype T (fun _ ↦ Iff.rfl) fun j ↦ U i.val j * star (U k.val j)).symm]
       refine Finset.sum_subset (Finset.subset_univ T) fun j _ hjT ↦ ?_
       rw [mem_heavyCols_iff, not_le] at hjT
-      have hpair : U.nonzeroPattern i.1 j + U.nonzeroPattern k.1 j ≤ 1 := by
-        have hsub : ({i.1, k.1} : Finset n) ⊆ S := fun x hx ↦ by
-          rcases Finset.mem_insert.mp hx with rfl | hx'; · exact i.2
-          rw [Finset.mem_singleton.mp hx']; exact k.2
+      have hpair : U.nonzeroPattern i.val j + U.nonzeroPattern k.val j ≤ 1 := by
+        have hsub : ({i.val, k.val} : Finset n) ⊆ S := fun x hx ↦ by
+          rcases Finset.mem_insert.mp hx with rfl | hx'; · exact i.property
+          rw [Finset.mem_singleton.mp hx']; exact k.property
         have hle := Finset.sum_le_sum_of_subset (f := fun x ↦ U.nonzeroPattern x j) hsub
         rw [Finset.sum_pair hik_val] at hle; omega
-      by_cases hUij : U i.1 j = 0; · simp [hUij]
-      have h1 : U.nonzeroPattern i.1 j = 1 := (nonzeroPattern_apply_eq_one_iff U i.1 j).mpr hUij
-      simp [(nonzeroPattern_apply_eq_zero_iff U k.1 j).mp (by omega)]
-    rw [hsum_eq]; simpa [Matrix.mul_apply, hik_val] using congrFun (congrFun hUU i.1) k.1
+      by_cases hUij : U i.val j = 0; · simp [hUij]
+      have h1 : U.nonzeroPattern i.val j = 1 := (nonzeroPattern_apply_eq_one_iff U i.val j).mpr hUij
+      simp [(nonzeroPattern_apply_eq_zero_iff U k.val j).mp (by omega)]
+    rw [hsum_eq]; simpa [Matrix.mul_apply, hik_val] using congrFun (congrFun hUU i.val) k.val
   have hli : LinearIndependent ℂ v := linearIndependent_iff'.mpr fun s g hg k hk ↦ by
     have h0 : ∑ j : T, (∑ i ∈ s, g i • v i) j * star (v k j) = 0 := by rw [hg]; simp
     have hexpand : ∑ j : T, (∑ i ∈ s, g i • v i) j * star (v k j) =

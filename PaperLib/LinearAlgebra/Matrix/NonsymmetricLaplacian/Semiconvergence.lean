@@ -248,14 +248,14 @@ private lemma rank_sq_eq_iff_ker_mulVecLin_eq [DecidableEq n] {K : Type*} [Field
     rw [sq, ← mulVec_mulVec, hu, mulVec_zero]
   have h1 := LinearMap.finrank_range_add_finrank_ker (M ^ 2).mulVecLin
   have h2 := LinearMap.finrank_range_add_finrank_ker M.mulVecLin
+  rw [_root_.Matrix.finrank_range_mulVecLin] at h1 h2
   constructor
   · intro hrank
     have hfin : Module.finrank K (LinearMap.ker M.mulVecLin) =
         Module.finrank K (LinearMap.ker (M ^ 2).mulVecLin) := by
-      rw [_root_.Matrix.rank, _root_.Matrix.rank] at hrank; omega
+      omega
     exact (Submodule.eq_of_le_of_finrank_eq hle hfin).symm
   · intro hker
-    rw [_root_.Matrix.rank, _root_.Matrix.rank]
     rw [hker] at h1
     omega
 
@@ -409,9 +409,9 @@ private lemma tendsto_pow_meyer_deflation_complex [DecidableEq n] {A : Matrix n 
   have hdraz : IsDrazinInverseOf M (drazinInverse M) 1 :=
     IsGroupInvertible.isDrazinInverseOf_drazinInverse hgrp
   obtain ⟨_, _, hcomm⟩ := isDrazinInverseOf_one_iff_mul_and_comm.mp hdraz
-  have hQspec : ∀ μ ∈ spectrum ℂ Q, ‖μ‖₊ < (1 : ℝ≥0) := by
+  have hQspec : ∀ μ ∈ spectrum ℂ Q, ‖μ‖ₑ < ((1 : ℝ≥0) : ℝ≥0∞) := by
     intro μ hμ
-    rw [← NNReal.coe_lt_coe, coe_nnNorm, NNReal.coe_one]
+    rw [eNorm_eq_nnNorm, ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe, coe_nnNorm, NNReal.coe_one]
     by_cases hμ0 : μ = 0
     · simp [hμ0]
     · obtain ⟨v, hv, hQv⟩ := mem_spectrum_iff_exists_mulVec_eq_smul.mp hμ
@@ -787,7 +787,7 @@ private theorem not_isSemiconvergent_fin_two_swap :
   have heig : Module.End.HasEigenvalue (S.map Complex.ofReal).toLin' (-1 : ℂ) := by
     rw [Module.End.hasEigenvalue_iff, Submodule.ne_bot_iff]
     refine ⟨v, ?_, hv⟩
-    rw [Module.End.mem_eigenspace_iff, toLin'_apply]
+    rw [Module.End.mem_eigenspace_iff, toLin'_apply', mulVecLin_apply]
     ext i; fin_cases i <;> simp [mulVec, dotProduct, Fin.sum_univ_two, S, v]
   have h1 : (-1 : ℂ) = 1 := hunit (-1) heig (by simp)
   norm_num at h1
@@ -805,7 +805,7 @@ private theorem not_isSemiconvergent_fin_two_unipotent :
     intro μ hμ
     rw [Module.End.hasEigenvalue_iff, Submodule.ne_bot_iff] at hμ
     obtain ⟨v, hv_mem, hv_ne⟩ := hμ
-    rw [Module.End.mem_eigenspace_iff, toLin'_apply] at hv_mem
+    rw [Module.End.mem_eigenspace_iff, toLin'_apply', mulVecLin_apply] at hv_mem
     have h0 : v 0 + v 1 = μ * v 0 := by
       simpa [mulVec, dotProduct, Fin.sum_univ_two, U] using congrFun hv_mem 0
     have h1 : v 1 = μ * v 1 := by
@@ -822,7 +822,8 @@ private theorem not_isSemiconvergent_fin_two_unipotent :
     fin_cases i <;> fin_cases j <;> simp [sq, _root_.Matrix.mul_apply, Fin.sum_univ_two, U]
   rw [hsq_zero, _root_.Matrix.rank_zero] at hrank
   have hbot : LinearMap.range (1 - U).mulVecLin = ⊥ :=
-    Submodule.finrank_eq_zero.mp hrank.symm
+    Submodule.finrank_eq_zero.mp
+      ((_root_.Matrix.finrank_range_mulVecLin (1 - U)).trans hrank.symm)
   have hmem : (1 - U) *ᵥ ![0, (1 : ℝ)] ∈ LinearMap.range (1 - U).mulVecLin := ⟨![0, 1], rfl⟩
   rw [hbot, Submodule.mem_bot] at hmem
   have h0 := congrFun hmem 0

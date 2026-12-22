@@ -38,6 +38,11 @@ sum of row indices, and increases the row-weight composition in dominance order.
   `KeyPolynomial.exists_distinct_kohnertDiagrams_same_weight_finThree`,
   `KeyPolynomial.not_isMultiplicityFree_kohnertPolynomial_finThree_zero_one_two`: concrete
   non-vacuity and multiplicity witnesses.
+
+## References
+
+* Neil J. Y. Fan, Yao Li, *On the Ehrhart Polynomial of Schubert Matroids*, arXiv:2110.11549
+  (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

@@ -33,6 +33,11 @@ midpoint intersections for crossing wires.
   wires and exact midpoint intersection characterization for non-parallel wires.
 - `LineArrangement.triangleWiringDiagram`,
   `LineArrangement.wireFun_triangleWiringDiagram_eq_iff`: concrete `2`-wire witness.
+
+## References
+
+* Lamar Chidiac, Winfried Hochstättler, *Independent Hyperplanes in Oriented Paving Matroids*,
+  arXiv:2101.12290 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

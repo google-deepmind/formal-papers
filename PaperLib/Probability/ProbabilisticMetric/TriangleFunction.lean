@@ -32,6 +32,11 @@ This module constructs the pullback order isomorphism `comapOrderIso Φ` and hom
   `ProbabilityTheory.tauOp_comapOrderIso`, `ProbabilityTheory.isRawTriangleFunction_tauOp_congr`,
   `ProbabilityTheory.isContinuousRawTriangleFunction_tauOp_congr`: monotonicity, boundary
   evaluations, and isomorphism transport for `τ_{T, L}`.
+
+## References
+
+* Hongliang Lai, Mengyu Luo, Jie Zhang, *When is the operation $τ_{T,L}$ a triangle function on
+  $\Delta^+$?*, arXiv:2510.26439 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

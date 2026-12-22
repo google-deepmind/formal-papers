@@ -7,7 +7,8 @@ module
 
 public import PaperLib.Analysis.Pseudodifferential.SobolevCalculus.Elliptic
 public import TauCeti.Analysis.Pseudodifferential.DifferentialSymbol
-public import TauCeti.Analysis.Pseudodifferential.Symbol.Frequency
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Frequency.Basic
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Frequency.Laplacian
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic
 public import TauCeti.Geometry.Manifold.ExtChartAt
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.TopForm
@@ -225,7 +226,7 @@ theorem coefficient_principal_diffOp2Symbol_of_ne_zero
   rw [ClassicalSymbol.term_inclusion_zero, HomogeneousSymbol.coefficient_castDegree,
     ← ClassicalSymbol.coefficient_principal, ClassicalSymbol.principal_comp,
     HomogeneousSymbol.coefficient_comp,
-    ClassicalSymbol.coefficient_principal_ofSpatial_of_ne_zero _ _ x hξ,
+    ClassicalSymbol.coefficient_principal_ofSpatial _ _ hξ,
     ClassicalSymbol.principal_comp, HomogeneousSymbol.coefficient_comp,
     coefficient_principal_coordDerivSymbol_of_ne_zero _ x hξ,
     coefficient_principal_coordDerivSymbol_of_ne_zero _ x hξ]
@@ -564,7 +565,7 @@ def extMult (k : ℕ) (a : V →L[ℝ] ℝ) :
   map_smul' c ψ := by
     ext v
     simp only [ContinuousAlternatingMap.alternatizeUncurryFin_apply,
-      ContinuousLinearMap.smulRight_apply, ContinuousAlternatingMap.smul_apply,
+      ContinuousLinearMap.smulRight_apply, smul_apply,
       RingHom.id_apply, smul_eq_mul, Finset.mul_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     ring

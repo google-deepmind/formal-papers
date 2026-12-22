@@ -363,11 +363,11 @@ private noncomputable def twoCocycleToGarlandFun (c : twoCocycle R L M) :
     GarlandCover R L →ₗ[R] M :=
   GarlandCover.liftQ R L
     (exteriorPower.alternatingMapLinearEquiv
-      ((TauCeti.LieModule.Cohomology.twoCochainEquiv R L M).symm c.1))
+      ((TauCeti.LieModule.Cohomology.twoCochainEquiv R L M).symm c.val))
     ((twoCochainEquiv_mem_twoCocycle_iff R L M _).mp (by simp))
 
 private theorem twoCocycleToGarlandFun_pair (c : twoCocycle R L M) (x y : L) :
-    twoCocycleToGarlandFun R L M c (GarlandCover.pair R L ![x, y]) = c.1 x y := by
+    twoCocycleToGarlandFun R L M c (GarlandCover.pair R L ![x, y]) = c.val x y := by
   rw [twoCocycleToGarlandFun, ← GarlandCover.mkQ_ιMulti, GarlandCover.liftQ_mkQ,
     exteriorPower.alternatingMapLinearEquiv_apply_ιMulti,
     TauCeti.LieModule.Cohomology.twoCochainEquiv_symm_apply,
@@ -398,7 +398,7 @@ noncomputable def twoCocycleEquivGarlandHom :
        exact fun w hw ↦ LinearMap.mem_ker.mpr (by rw [LinearMap.comp_apply, hw, map_zero])⟩
   left_inv c := Subtype.ext <| Subtype.ext <| LinearMap.ext fun x ↦ LinearMap.ext fun y ↦ by
     change TauCeti.LieModule.Cohomology.twoCochainEquiv R L M
-      ((twoCocycleToGarlandFun R L M c).compAlternatingMap (GarlandCover.pair R L)) x y = c.1 x y
+      ((twoCocycleToGarlandFun R L M c).compAlternatingMap (GarlandCover.pair R L)) x y = c.val x y
     rw [TauCeti.LieModule.Cohomology.twoCochainEquiv_apply, LinearMap.compAlternatingMap_apply,
       twoCocycleToGarlandFun_pair]
   right_inv g := GarlandCover.linearMap_ext fun x y ↦ by
@@ -407,7 +407,7 @@ noncomputable def twoCocycleEquivGarlandHom :
 
 @[simp, grind =]
 theorem twoCocycleEquivGarlandHom_apply_pair (c : twoCocycle R L M) (x y : L) :
-    twoCocycleEquivGarlandHom R L M c (GarlandCover.pair R L ![x, y]) = c.1 x y :=
+    twoCocycleEquivGarlandHom R L M c (GarlandCover.pair R L ![x, y]) = c.val x y :=
   twoCocycleToGarlandFun_pair R L M c x y
 
 @[simp]
@@ -437,7 +437,7 @@ noncomputable def cohomologyToHomSecondHomology :
 @[simp, grind =]
 theorem cohomologyToHomSecondHomology_mk_apply (c : twoCocycle R L M) (z : SecondHomology R L) :
     cohomologyToHomSecondHomology R L M (secondCohomologyMk R L M c) z =
-      twoCocycleEquivGarlandHom R L M c z.1 := by
+      twoCocycleEquivGarlandHom R L M c z.val := by
   rw [cohomologyToHomSecondHomology, secondCohomologyLift_mk]
   rfl
 

@@ -4,6 +4,7 @@ public import PaperLib.Optimization.Conic.SparseMoments.Cliques
 public import PaperLib.Optimization.SumOfSquares.PolynomialOptimization
 public import Mathlib.Topology.ContinuousMap.Basic
 
+import PaperLib.Optimization.SumOfSquares.SparsePutinar
 import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Topology.Algebra.MvPolynomial
 import Mathlib.Topology.ContinuousMap.StoneWeierstrass
@@ -31,13 +32,12 @@ under standard Lean axioms.
    overlapping compact projections, and `exists_mvPolynomial_near_continuousMap` via the
    Stone–Weierstrass theorem.
 4. **Lasserre's sparse Putinar Positivstellensatz**: `sparsePolyBasicSet`,
-   `exists_sparse_putinar_decomp` (by induction on the number of cliques using RIP, continuous
-   separation, Stone–Weierstrass approximation, and Putinar's Positivstellensatz), and its
+   `exists_sparse_putinar_decomp` (factored onto `SparsePutinar.sparse_putinar_on` by building
+   a parent-tree correlative sparsity decomposition from `HasRunningIntersection`), and its
    degree-bounded corollary `exists_sparse_degreeBounded_decomp`.
-5. **Non-vacuity and sharpness**: a concrete two-clique chain witness on `Fin 3`
-   (`sparse_putinar_chain_two_cliques_witness`) and a one-clique hyperbola-sector sharpness
-   result showing failure of the archimedean property despite compactness
-   (`not_isArchimedean_hyperbolaSector_sharpness`).
+5. **Non-vacuity and sharpness**: a concrete two-clique chain example on `Fin 3` and a
+   one-clique hyperbola-sector sharpness result showing failure of the archimedean property
+   despite compactness (`not_isArchimedean_hyperbolaSector_sharpness`).
 
 ## Main declarations
 
@@ -55,8 +55,12 @@ under standard Lean axioms.
 - `Optimization.SumOfSquares.sparsePolyBasicSet`,
   `Optimization.SumOfSquares.exists_sparse_putinar_decomp`,
   `Optimization.SumOfSquares.exists_sparse_degreeBounded_decomp`.
-- `Optimization.SumOfSquares.sparse_putinar_chain_two_cliques_witness`,
-  `Optimization.SumOfSquares.not_isArchimedean_hyperbolaSector_sharpness`.
+- `Optimization.SumOfSquares.not_isArchimedean_hyperbolaSector_sharpness`.
+
+## References
+
+* Shucheng Kang, Xiaoyang Xu, Jay Sarva, Ling Liang, Heng Yang, *Fast and Certifiable Trajectory
+  Optimization*, arXiv:2406.05846 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -72,26 +76,26 @@ with the union of all earlier cliques equals its intersection with the immediate
 `cliques (k - 1)`. -/
 def HasChainRunningIntersection {σ : Type*} [DecidableEq σ] {N : ℕ}
     (cliques : Fin N → Finset σ) : Prop :=
-  ∀ (k : Fin N) (hk : 0 < k.1),
+  ∀ (k : Fin N) (hk : 0 < k.val),
     ((Finset.Iio k).biUnion cliques) ∩ cliques k =
-      cliques ⟨k.1 - 1, by omega⟩ ∩ cliques k
+      cliques ⟨k.val - 1, by omega⟩ ∩ cliques k
 
 /-- Definitional unfolding of `Optimization.SumOfSquares.HasChainRunningIntersection`. -/
 theorem hasChainRunningIntersection_def {σ : Type*} [DecidableEq σ] {N : ℕ}
     (cliques : Fin N → Finset σ) :
     HasChainRunningIntersection cliques =
-      (∀ (k : Fin N) (hk : 0 < k.1),
+      (∀ (k : Fin N) (hk : 0 < k.val),
         ((Finset.Iio k).biUnion cliques) ∩ cliques k =
-          cliques ⟨k.1 - 1, by omega⟩ ∩ cliques k) := by
+          cliques ⟨k.val - 1, by omega⟩ ∩ cliques k) := by
   rfl
 
 @[simp, grind =]
 theorem hasChainRunningIntersection_iff {σ : Type*} [DecidableEq σ] {N : ℕ}
     {cliques : Fin N → Finset σ} :
     HasChainRunningIntersection cliques ↔
-      ∀ (k : Fin N) (hk : 0 < k.1),
+      ∀ (k : Fin N) (hk : 0 < k.val),
         ((Finset.Iio k).biUnion cliques) ∩ cliques k =
-          cliques ⟨k.1 - 1, by omega⟩ ∩ cliques k := by
+          cliques ⟨k.val - 1, by omega⟩ ∩ cliques k := by
   rfl
 
 /-- Chain sparsity for a family of cliques covering a finite variable set `σ`: the cliques form a
@@ -122,7 +126,7 @@ theorem HasChainRunningIntersection.hasRunningIntersection {σ : Type*} [Decidab
     HasRunningIntersection cliques := by
   rw [PaperLib.Optimization.SparseMoments.hasRunningIntersection_iff]
   intro k hk
-  refine ⟨⟨k.1 - 1, by omega⟩, Nat.sub_lt hk zero_lt_one, ?_⟩
+  refine ⟨⟨k.val - 1, by omega⟩, Nat.sub_lt hk zero_lt_one, ?_⟩
   rw [Finset.inter_comm, h k hk]
   exact Finset.inter_subset_left
 
@@ -247,7 +251,7 @@ private lemma isDegreeBoundedIdealQMMem_add {σ : Type*} {k : ℕ}
 
 private lemma exists_fin_sum_of_mem_ideal_span {R : Type*} [CommRing R] {S : Set R} {a : R}
     (ha : a ∈ Ideal.span S) :
-    ∃ (l : ℕ) (h : Fin l → S) (r : Fin l → R), a = ∑ i, r i * (h i).1 := by
+    ∃ (l : ℕ) (h : Fin l → S) (r : Fin l → R), a = ∑ i, r i * (h i).val := by
   refine Submodule.span_induction ?_ ?_ ?_ ?_ ha
   · intro x hx
     exact ⟨1, fun _ ↦ ⟨x, hx⟩, fun _ ↦ 1, by simp⟩
@@ -265,16 +269,16 @@ private lemma exists_isDegreeBoundedIdealQMMem_of_mem_ideal_span {σ : Type*}
     {eqs ineqs : Set (MvPolynomial σ ℝ)} {a : MvPolynomial σ ℝ} (ha : a ∈ Ideal.span eqs) :
     ∃ k : ℕ, IsDegreeBoundedIdealQMMem k eqs ineqs a := by
   obtain ⟨l, h, r, rfl⟩ := exists_fin_sum_of_mem_ideal_span ha
-  let k : ℕ := Finset.univ.sup fun i : Fin l ↦ polyHalfDegree (h i).1 + (r i).totalDegree
+  let k : ℕ := Finset.univ.sup fun i : Fin l ↦ polyHalfDegree (h i).val + (r i).totalDegree
   refine ⟨k, ?_⟩
   rw [isDegreeBoundedIdealQMMem_def]
   refine ⟨l, h, r, 0, Fin.elim0, Fin.elim0, 0, isBoundedDegreeSOS_zero k, ?_,
     fun b ↦ Fin.elim0 b, by simp⟩
   intro i
-  have hle : polyHalfDegree (h i).1 + (r i).totalDegree ≤ k :=
-    Finset.le_sup (f := fun i : Fin l ↦ polyHalfDegree (h i).1 + (r i).totalDegree)
+  have hle : polyHalfDegree (h i).val + (r i).totalDegree ≤ k :=
+    Finset.le_sup (f := fun i : Fin l ↦ polyHalfDegree (h i).val + (r i).totalDegree)
       (Finset.mem_univ i)
-  have hdeg := totalDegree_le_two_mul_polyHalfDegree (h i).1
+  have hdeg := totalDegree_le_two_mul_polyHalfDegree (h i).val
   exact ⟨by omega, by omega⟩
 
 private lemma exists_isDegreeBoundedIdealQMMem_of_mem_quadraticModuleClosure {σ : Type*}
@@ -437,19 +441,19 @@ theorem exists_continuous_separator_of_compact_sum_pos
   have hφ_pos_iff : ∀ t x, 0 < φ t x ↔ x ∈ Metric.ball t (r t) := by
     intro t x
     simp only [φ, lt_max_iff, lt_self_iff_false, false_or, sub_pos, Metric.mem_ball]
-  have hdenom_pos : ∀ w : W, 0 < ∑ t ∈ T, φ t w.1 := by
+  have hdenom_pos : ∀ w : W, 0 < ∑ t ∈ T, φ t w.val := by
     intro w
-    have hw : w.1 ∈ ⋃ t ∈ T, Metric.ball t (r t) := hT_cov w.2
+    have hw : w.val ∈ ⋃ t ∈ T, Metric.ball t (r t) := hT_cov w.property
     simp only [Set.mem_iUnion] at hw
     obtain ⟨t₀, ht₀, hball⟩ := hw
-    exact Finset.sum_pos' (fun t _ ↦ hφ_nonneg t w.1)
-      ⟨t₀, ht₀, (hφ_pos_iff t₀ w.1).2 hball⟩
+    exact Finset.sum_pos' (fun t _ ↦ hφ_nonneg t w.val)
+      ⟨t₀, ht₀, (hφ_pos_iff t₀ w.val).2 hball⟩
   let h : C(W, ℝ) :=
-    ⟨fun w ↦ (∑ t ∈ T, φ t w.1 * c t) / (∑ t ∈ T, φ t w.1),
-      (continuous_sum_finset T (fun t (w : W) ↦ φ t w.1 * c t) fun t _ ↦
-        ((hφ_cont t).comp continuous_subtype_val).mul continuous_const).div
-        (continuous_sum_finset T (fun t (w : W) ↦ φ t w.1) fun t _ ↦
-          (hφ_cont t).comp continuous_subtype_val)
+    ⟨fun w ↦ (∑ t ∈ T, φ t w.val * c t) / (∑ t ∈ T, φ t w.val),
+      (continuous_sum_finset T (fun t (w : W) ↦ φ t w.val * c t) fun t _ ↦
+        ((hφ_cont t).comp continuous_subtypeVal).mul continuous_const).div
+        (continuous_sum_finset T (fun t (w : W) ↦ φ t w.val) fun t _ ↦
+          (hφ_cont t).comp continuous_subtypeVal)
         (fun w ↦ ne_of_gt (hdenom_pos w))⟩
   refine ⟨h, ?_, ?_⟩
   · intro a ha
@@ -498,21 +502,21 @@ continuous function `h : C(W, ℝ)` is uniformly approximated within `ε > 0` by
 polynomial `p : MvPolynomial ι ℝ`. -/
 theorem exists_mvPolynomial_near_continuousMap {ι : Type*}
     {W : Set (ι → ℝ)} (hW : IsCompact W) (h : C(W, ℝ)) {ε : ℝ} (hε : 0 < ε) :
-    ∃ p : MvPolynomial ι ℝ, ∀ w : W, |MvPolynomial.eval w.1 p - h w| < ε := by
+    ∃ p : MvPolynomial ι ℝ, ∀ w : W, |MvPolynomial.eval w.val p - h w| < ε := by
   have : CompactSpace W := isCompact_iff_compactSpace.mp hW
   let coord : ι → C(W, ℝ) := fun i ↦
-    ⟨fun w : W ↦ w.1 i, (continuous_apply i).comp continuous_subtype_val⟩
+    ⟨fun w : W ↦ w.val i, (continuous_apply i).comp continuous_subtypeVal⟩
   let Φ : MvPolynomial ι ℝ →ₐ[ℝ] C(W, ℝ) := MvPolynomial.aeval coord
-  have hΦ_eval : ∀ (p : MvPolynomial ι ℝ) (w : W), Φ p w = MvPolynomial.eval w.1 p := by
+  have hΦ_eval : ∀ (p : MvPolynomial ι ℝ) (w : W), Φ p w = MvPolynomial.eval w.val p := by
     intro p w
-    have hcomp : (ContinuousMap.evalAlgHom ℝ ℝ w).comp Φ = MvPolynomial.aeval w.1 := by
+    have hcomp : (ContinuousMap.evalAlgHom ℝ ℝ w).comp Φ = MvPolynomial.aeval w.val := by
       ext i
       simp [Φ, coord]
     have h1 := AlgHom.congr_fun hcomp p
     simpa [MvPolynomial.coe_aeval_eq_eval] using h1
   have hsep : Φ.range.SeparatesPoints := by
     intro w₁ w₂ hne
-    have hval : w₁.1 ≠ w₂.1 := fun heq ↦ hne (Subtype.ext heq)
+    have hval : w₁.val ≠ w₂.val := fun heq ↦ hne (Subtype.ext heq)
     obtain ⟨i, hi⟩ := Function.ne_iff.1 hval
     refine ⟨⇑(Φ (X i)), ⟨Φ (X i), ⟨X i, rfl⟩, rfl⟩, ?_⟩
     simpa [Φ, coord] using hi
@@ -520,8 +524,8 @@ theorem exists_mvPolynomial_near_continuousMap {ι : Type*}
     ContinuousMap.exists_mem_subalgebra_near_continuousMap_of_separatesPoints
       Φ.range hsep h ε hε
   refine ⟨p, fun w ↦ ?_⟩
-  calc |MvPolynomial.eval w.1 p - h w|
-      = |(Φ p - h) w| := by rw [ContinuousMap.sub_apply, hΦ_eval]
+  calc |MvPolynomial.eval w.val p - h w|
+      = |(Φ p - h) w| := by rw [sub_apply, hΦ_eval]
     _ = ‖(Φ p - h) w‖ := (Real.norm_eq_abs _).symm
     _ ≤ ‖Φ p - h‖ := ContinuousMap.norm_coe_le_norm (Φ p - h) w
     _ < ε := hdist
@@ -532,346 +536,224 @@ theorem exists_mvPolynomial_near_continuousMap {ι : Type*}
 inequalities `ineqs k` on the coordinate projections `z ↦ (fun i : cliques k ↦ z i.1)`. -/
 def sparsePolyBasicSet {σ : Type*} {N : ℕ} (cliques : Fin N → Finset σ)
     (eqs ineqs : ∀ k : Fin N, Set (MvPolynomial (cliques k) ℝ)) : Set (σ → ℝ) :=
-  {z | ∀ k : Fin N, (fun i : cliques k ↦ z i.1) ∈ polyBasicSet (eqs k) (ineqs k)}
+  {z | ∀ k : Fin N, (fun i : cliques k ↦ z i.val) ∈ polyBasicSet (eqs k) (ineqs k)}
 
 /-- Definitional unfolding of `Optimization.SumOfSquares.sparsePolyBasicSet`. -/
 theorem sparsePolyBasicSet_def {σ : Type*} {N : ℕ} (cliques : Fin N → Finset σ)
     (eqs ineqs : ∀ k : Fin N, Set (MvPolynomial (cliques k) ℝ)) :
     sparsePolyBasicSet cliques eqs ineqs =
-      {z | ∀ k : Fin N, (fun i : cliques k ↦ z i.1) ∈ polyBasicSet (eqs k) (ineqs k)} := by
+      {z | ∀ k : Fin N, (fun i : cliques k ↦ z i.val) ∈ polyBasicSet (eqs k) (ineqs k)} := by
   rfl
 
 @[simp, grind =]
 theorem mem_sparsePolyBasicSet_iff {σ : Type*} {N : ℕ} {cliques : Fin N → Finset σ}
     {eqs ineqs : ∀ k : Fin N, Set (MvPolynomial (cliques k) ℝ)} {z : σ → ℝ} :
     z ∈ sparsePolyBasicSet cliques eqs ineqs ↔
-      ∀ k : Fin N, (fun i : cliques k ↦ z i.1) ∈ polyBasicSet (eqs k) (ineqs k) := by
+      ∀ k : Fin N, (fun i : cliques k ↦ z i.val) ∈ polyBasicSet (eqs k) (ineqs k) := by
   rfl
 
-private lemma hasRunningIntersection_castSucc {σ : Type*} [DecidableEq σ] {m : ℕ}
-    {cliques : Fin (m + 2) → Finset σ} (hrip : HasRunningIntersection cliques) :
-    HasRunningIntersection (fun j : Fin (m + 1) ↦ cliques j.castSucc) := by
-  rw [PaperLib.Optimization.SparseMoments.hasRunningIntersection_iff] at hrip ⊢
-  intro k hk
-  obtain ⟨p, hpk, hsub⟩ := hrip k.castSucc hk
-  have hp_lt : p.1 < m + 1 := lt_trans hpk k.2
-  refine ⟨⟨p.1, hp_lt⟩, hpk, ?_⟩
-  intro x hx
-  have hx' : x ∈ cliques k.castSucc ∩ (Finset.Iio k.castSucc).biUnion cliques := by
-    simp only [Finset.mem_inter, Finset.mem_biUnion, Finset.mem_Iio] at hx ⊢
-    obtain ⟨hxk, ⟨j, hjk, hxj⟩⟩ := hx
-    exact ⟨hxk, ⟨j.castSucc, hjk, hxj⟩⟩
-  exact hsub hx'
+private noncomputable def ripParent {σ : Type*} [DecidableEq σ] {N : ℕ}
+    {cliques : Fin N → Finset σ} (hrip : HasRunningIntersection cliques)
+    (k : Fin N) (hk : 0 < k.val) : Fin N :=
+  Classical.choose ((PaperLib.Optimization.SparseMoments.hasRunningIntersection_iff.1 hrip) k hk)
 
-private lemma isCompact_union_cliques_set {σ : Type*} [DecidableEq σ] {m : ℕ}
-    (cliques' : Fin (m + 1) → Finset σ)
-    (eqs' ineqs' : ∀ j : Fin (m + 1), Set (MvPolynomial (cliques' j) ℝ))
-    (harch' : ∀ j : Fin (m + 1),
-      (idealAddQuadraticModule (eqs' j) (ineqs' j)).IsArchimedeanQuadraticModule) :
-    let A : Finset σ := Finset.univ.biUnion cliques'
-    IsCompact {a : A → ℝ | ∀ j : Fin (m + 1),
-      (fun i : cliques' j ↦
-        a ⟨i.1, Finset.mem_biUnion.2 ⟨j, Finset.mem_univ j, i.2⟩⟩) ∈
-        polyBasicSet (eqs' j) (ineqs' j)} := by
-  classical
-  intro A
-  let K₁ : Set (A → ℝ) := {a | ∀ j : Fin (m + 1),
-    (fun i : cliques' j ↦
-      a ⟨i.1, Finset.mem_biUnion.2 ⟨j, Finset.mem_univ j, i.2⟩⟩) ∈
-      polyBasicSet (eqs' j) (ineqs' j)}
-  have hclosed : IsClosed K₁ := by
-    have hEq : K₁ = ⋂ j : Fin (m + 1),
-        (fun a : A → ℝ ↦ fun i : cliques' j ↦
-          a ⟨i.1, Finset.mem_biUnion.2 ⟨j, Finset.mem_univ j, i.2⟩⟩) ⁻¹'
-          polyBasicSet (eqs' j) (ineqs' j) := by
-      ext a
-      simp [K₁]
-    rw [hEq]
-    refine isClosed_iInter fun j ↦ (isClosed_polyBasicSet (eqs' j) (ineqs' j)).preimage ?_
-    exact continuous_pi fun i ↦ continuous_apply _
-  have hbdd_coord : ∀ i : A, ∃ M : ℝ, ∀ a ∈ K₁, a i ∈ Set.Icc (-M) M := by
-    intro i
-    obtain ⟨j, _, hij⟩ := Finset.mem_biUnion.1 i.2
-    have hcomp_j : IsCompact (polyBasicSet (eqs' j) (ineqs' j)) := by
-      rw [← basicClosedSet_idealAddQuadraticModule]
-      exact (harch' j).isCompact_basicClosedSet
-    have hcomp_img : IsCompact ((fun x : cliques' j → ℝ ↦ x ⟨i.1, hij⟩) ''
-        polyBasicSet (eqs' j) (ineqs' j)) :=
-      hcomp_j.image (continuous_apply (⟨i.1, hij⟩ : cliques' j))
-    obtain ⟨M, hM⟩ := hcomp_img.isBounded.subset_closedBall (0 : ℝ)
-    refine ⟨M, fun a ha ↦ ?_⟩
-    have hmem : a i ∈ Metric.closedBall (0 : ℝ) M :=
-      hM (Set.mem_image_of_mem (fun x : cliques' j → ℝ ↦ x ⟨i.1, hij⟩) (ha j))
-    rw [Metric.mem_closedBall, Real.dist_eq, sub_zero, abs_le] at hmem
-    exact hmem
-  choose M hM using hbdd_coord
-  have hbox : IsCompact (Set.pi Set.univ fun i : A ↦ Set.Icc (-M i) (M i)) :=
-    isCompact_univ_pi fun i ↦ isCompact_Icc
-  exact hbox.of_isClosed_subset hclosed fun a ha i _ ↦ hM i a ha
+private lemma ripParent_lt {σ : Type*} [DecidableEq σ] {N : ℕ}
+    {cliques : Fin N → Finset σ} (hrip : HasRunningIntersection cliques)
+    (k : Fin N) (hk : 0 < k.val) : ripParent hrip k hk < k :=
+  (Classical.choose_spec
+    ((PaperLib.Optimization.SparseMoments.hasRunningIntersection_iff.1 hrip) k hk)).1
 
-private lemma exists_pos_lower_bound_on_compact {α : Type*} [TopologicalSpace α]
-    {K : Set α} (hK : IsCompact K) {g : K → ℝ} (hg : Continuous g) (hpos : ∀ x : K, 0 < g x) :
-    ∃ m : ℝ, 0 < m ∧ ∀ x : K, m ≤ g x := by
-  by_cases hne : K.Nonempty
-  · have : CompactSpace K := isCompact_iff_compactSpace.mp hK
-    have : Nonempty K := hne.to_subtype
-    obtain ⟨x₀, _, hx₀⟩ := isCompact_univ.exists_isMinOn Set.univ_nonempty hg.continuousOn
-    exact ⟨g x₀, hpos x₀, fun x ↦ hx₀ (Set.mem_univ x)⟩
-  · refine ⟨1, zero_lt_one, fun x ↦ False.elim (hne ⟨x.1, x.2⟩)⟩
+private lemma ripParent_mem_of_lt {σ : Type*} [DecidableEq σ] {N : ℕ}
+    {cliques : Fin N → Finset σ} (hrip : HasRunningIntersection cliques)
+    {k j : Fin N} (hk : 0 < k.val) (hjk : j < k) {v : σ}
+    (hvk : v ∈ cliques k) (hvj : v ∈ cliques j) :
+    v ∈ cliques (ripParent hrip k hk) := by
+  have hsub := (Classical.choose_spec
+    ((PaperLib.Optimization.SparseMoments.hasRunningIntersection_iff.1 hrip) k hk)).2
+  exact hsub (Finset.mem_inter.mpr ⟨hvk, Finset.mem_biUnion.mpr ⟨j, Finset.mem_Iio.mpr hjk, hvj⟩⟩)
 
-private lemma sum_update_sub {ι M : Type*} [Fintype ι] [DecidableEq ι] [AddCommGroup M]
-    {α : ι → Type*} [∀ j, Sub (α j)] (φ : ∀ j : ι, α j → M)
-    (hφ_sub : ∀ j x y, φ j (x - y) = φ j x - φ j y) (f : ∀ j, α j) (p : ι) (d : α p) :
-    ∑ j : ι, φ j (Function.update f p (f p - d) j) = (∑ j : ι, φ j (f j)) - φ p d := by
-  have h1 := Finset.add_sum_erase Finset.univ (fun j ↦ φ j (Function.update f p (f p - d) j))
-    (Finset.mem_univ p)
-  have h2 := Finset.add_sum_erase Finset.univ (fun j ↦ φ j (f j)) (Finset.mem_univ p)
-  have hrest : ∑ j ∈ Finset.univ.erase p, φ j (Function.update f p (f p - d) j) =
-      ∑ j ∈ Finset.univ.erase p, φ j (f j) := by
-    refine Finset.sum_congr rfl fun j hj ↦ ?_
-    rw [Function.update_of_ne (Finset.ne_of_mem_erase hj)]
-  rw [← h1, ← h2, Function.update_self, hφ_sub, hrest]
-  abel
+private noncomputable def ripParentGraph {σ : Type*} [DecidableEq σ] {N : ℕ}
+    {cliques : Fin N → Finset σ} (hrip : HasRunningIntersection cliques) :
+    SimpleGraph (Fin N) where
+  Adj i j := (∃ hi : 0 < i.val, ripParent hrip i hi = j) ∨
+    (∃ hj : 0 < j.val, ripParent hrip j hj = i)
+  symm := ⟨fun _ _ h ↦ h.symm⟩
+  loopless := ⟨fun i h ↦ by
+    rcases h with ⟨hi, heq⟩ | ⟨hi, heq⟩ <;>
+      exact (ripParent_lt hrip i hi).ne heq⟩
 
-private lemma exists_sparse_separator_poly {σ : Type*} [DecidableEq σ] {m : ℕ}
-    (cliques : Fin (m + 2) → Finset σ)
-    (eqs ineqs : ∀ k : Fin (m + 2), Set (MvPolynomial (cliques k) ℝ))
-    (harch : ∀ k : Fin (m + 2),
-      (idealAddQuadraticModule (eqs k) (ineqs k)).IsArchimedeanQuadraticModule)
-    (f : ∀ k : Fin (m + 2), MvPolynomial (cliques k) ℝ)
-    (hpos : ∀ z ∈ sparsePolyBasicSet cliques eqs ineqs,
-      0 < ∑ k : Fin (m + 2), MvPolynomial.eval (fun i : cliques k ↦ z i.1) (f k)) :
-    let A : Finset σ := Finset.univ.biUnion fun j : Fin (m + 1) ↦ cliques j.castSucc
-    let S : Finset σ := A ∩ cliques (Fin.last (m + 1))
-    ∃ pS : MvPolynomial S ℝ,
-      (∀ z ∈ sparsePolyBasicSet (fun j : Fin (m + 1) ↦ cliques j.castSucc)
-          (fun j ↦ eqs j.castSucc) (fun j ↦ ineqs j.castSucc),
-        0 < (∑ j : Fin (m + 1),
-            MvPolynomial.eval (fun i : cliques j.castSucc ↦ z i.1) (f j.castSucc)) -
-          MvPolynomial.eval (fun s : S ↦ z s.1) pS) ∧
-      (∀ b ∈ polyBasicSet (eqs (Fin.last (m + 1))) (ineqs (Fin.last (m + 1))),
-        0 < MvPolynomial.eval b (f (Fin.last (m + 1))) +
-          MvPolynomial.eval (fun s : S ↦ b ⟨s.1, Finset.inter_subset_right s.2⟩) pS) := by
-  intro A S
-  let K₁ : Set (A → ℝ) := {a | ∀ j : Fin (m + 1),
-    (fun i : cliques j.castSucc ↦
-      a ⟨i.1, Finset.mem_biUnion.2 ⟨j, Finset.mem_univ j, i.2⟩⟩) ∈
-      polyBasicSet (eqs j.castSucc) (ineqs j.castSucc)}
-  let K₂ : Set (cliques (Fin.last (m + 1)) → ℝ) :=
-    polyBasicSet (eqs (Fin.last (m + 1))) (ineqs (Fin.last (m + 1)))
-  have hK₁ : IsCompact K₁ :=
-    isCompact_union_cliques_set (fun j : Fin (m + 1) ↦ cliques j.castSucc)
-      (fun j ↦ eqs j.castSucc) (fun j ↦ ineqs j.castSucc) (fun j ↦ harch j.castSucc)
-  have hK₂ : IsCompact K₂ := by
-    dsimp only [K₂]
-    rw [← basicClosedSet_idealAddQuadraticModule]
-    exact (harch (Fin.last (m + 1))).isCompact_basicClosedSet
-  let π₁ : (A → ℝ) → (S → ℝ) := fun a s ↦ a ⟨s.1, Finset.inter_subset_left s.2⟩
-  let π₂ : (cliques (Fin.last (m + 1)) → ℝ) → (S → ℝ) :=
-    fun b s ↦ b ⟨s.1, Finset.inter_subset_right s.2⟩
-  have hπ₁ : Continuous π₁ := continuous_pi fun _ ↦ continuous_apply _
-  have hπ₂ : Continuous π₂ := continuous_pi fun _ ↦ continuous_apply _
-  let W : Set (S → ℝ) := π₁ '' K₁ ∪ π₂ '' K₂
-  have hW : IsCompact W := (hK₁.image hπ₁).union (hK₂.image hπ₂)
-  have hK₁W : Set.MapsTo π₁ K₁ W := fun a ha ↦ Or.inl ⟨a, ha, rfl⟩
-  have hK₂W : Set.MapsTo π₂ K₂ W := fun b hb ↦ Or.inr ⟨b, hb, rfl⟩
-  let F₁ : (A → ℝ) → ℝ := fun a ↦
-    ∑ j : Fin (m + 1),
-      MvPolynomial.eval
-        (fun i : cliques j.castSucc ↦ a ⟨i.1, Finset.mem_biUnion.2 ⟨j, Finset.mem_univ j, i.2⟩⟩)
-        (f j.castSucc)
-  let F₂ : (cliques (Fin.last (m + 1)) → ℝ) → ℝ :=
-    fun b ↦ MvPolynomial.eval b (f (Fin.last (m + 1)))
-  have hF₁ : Continuous F₁ :=
-    continuous_sum_finset (Finset.univ : Finset (Fin (m + 1)))
-      (fun (j : Fin (m + 1)) (a : A → ℝ) ↦ MvPolynomial.eval
-        (fun i : cliques j.castSucc ↦ a ⟨i.1, Finset.mem_biUnion.2 ⟨j, Finset.mem_univ j, i.2⟩⟩)
-        (f j.castSucc))
-      fun j _ ↦ (MvPolynomial.continuous_eval (f j.castSucc)).comp
-        (continuous_pi fun _ ↦ continuous_apply _)
-  have hF₂ : Continuous F₂ := MvPolynomial.continuous_eval (f (Fin.last (m + 1)))
-  have hpos_AB : ∀ a ∈ K₁, ∀ b ∈ K₂, π₁ a = π₂ b → 0 < F₁ a + F₂ b := by
-    intro a ha b hb hab
-    let z : σ → ℝ := fun i ↦
-      if hiA : i ∈ A then a ⟨i, hiA⟩
-      else if hiB : i ∈ cliques (Fin.last (m + 1)) then b ⟨i, hiB⟩
-      else 0
-    have hzA : ∀ j : Fin (m + 1),
-        (fun i : cliques j.castSucc ↦ z i.1) =
-          fun i : cliques j.castSucc ↦
-            a ⟨i.1, Finset.mem_biUnion.2 ⟨j, Finset.mem_univ j, i.2⟩⟩ := by
-      intro j
-      ext i
-      have hiA : i.1 ∈ A := Finset.mem_biUnion.2 ⟨j, Finset.mem_univ j, i.2⟩
-      simp [z, hiA]
-    have hzB : (fun i : cliques (Fin.last (m + 1)) ↦ z i.1) = b := by
-      ext i
-      by_cases hiA : i.1 ∈ A
-      · have hiS : i.1 ∈ S := Finset.mem_inter.2 ⟨hiA, i.2⟩
-        have hEq := congr_fun hab ⟨i.1, hiS⟩
-        simpa [z, hiA, π₁, π₂] using hEq
-      · simp [z, hiA, i.2]
-    have hz_mem : z ∈ sparsePolyBasicSet cliques eqs ineqs := by
-      intro k
-      refine Fin.lastCases ?_ (fun j ↦ ?_) k
-      · show (fun i : cliques (Fin.last (m + 1)) ↦ z i.1) ∈
-          polyBasicSet (eqs (Fin.last (m + 1))) (ineqs (Fin.last (m + 1)))
-        rw [hzB]
-        exact hb
-      · show (fun i : cliques j.castSucc ↦ z i.1) ∈
-          polyBasicSet (eqs j.castSucc) (ineqs j.castSucc)
-        rw [hzA j]
-        exact ha j
-    have hval := hpos z hz_mem
-    rw [Fin.sum_univ_castSucc] at hval
-    have hsum_A : ∑ j : Fin (m + 1),
-        MvPolynomial.eval (fun i : cliques j.castSucc ↦ z i.1) (f j.castSucc) = F₁ a :=
-      Finset.sum_congr rfl fun j _ ↦ congrArg (fun x ↦ MvPolynomial.eval x _) (hzA j)
-    have hterm_B : MvPolynomial.eval (fun i : cliques (Fin.last (m + 1)) ↦ z i.1)
-        (f (Fin.last (m + 1))) = F₂ b :=
-      congrArg (fun x ↦ MvPolynomial.eval x _) hzB
-    rw [hsum_A, hterm_B] at hval
-    exact hval
-  obtain ⟨h, hh₁, hh₂⟩ := exists_continuous_separator_of_compact_sum_pos
-    hK₁ hK₂ hW hπ₁ hπ₂ hK₁W hK₂W hF₁ hF₂ hpos_AB
-  have hcont_g₁ : Continuous (fun a : K₁ ↦ F₁ a.1 - h ⟨π₁ a.1, hK₁W a.2⟩) :=
-    (hF₁.comp continuous_subtype_val).sub
-      (h.continuous.comp (Continuous.subtype_mk (hπ₁.comp continuous_subtype_val) _))
-  have hcont_g₂ : Continuous (fun b : K₂ ↦ F₂ b.1 + h ⟨π₂ b.1, hK₂W b.2⟩) :=
-    (hF₂.comp continuous_subtype_val).add
-      (h.continuous.comp (Continuous.subtype_mk (hπ₂.comp continuous_subtype_val) _))
-  obtain ⟨m₁, hm₁_pos, hm₁⟩ :=
-    exists_pos_lower_bound_on_compact hK₁ hcont_g₁ (fun a ↦ sub_pos.2 (hh₁ a.1 a.2))
-  obtain ⟨m₂, hm₂_pos, hm₂⟩ :=
-    exists_pos_lower_bound_on_compact hK₂ hcont_g₂ (fun b ↦ hh₂ b.1 b.2)
-  obtain ⟨pS, hpS⟩ := exists_mvPolynomial_near_continuousMap hW h (lt_min hm₁_pos hm₂_pos)
-  refine ⟨pS, fun z hz ↦ ?_, fun b hb ↦ ?_⟩
-  · let a : A → ℝ := fun i ↦ z i.1
-    have ha : a ∈ K₁ := fun j ↦ hz j
-    have hbound : MvPolynomial.eval (π₁ a) pS - h ⟨π₁ a, hK₁W ha⟩ < min m₁ m₂ :=
-      (abs_lt.1 (hpS ⟨π₁ a, hK₁W ha⟩)).2
-    have hle : min m₁ m₂ ≤ F₁ a - h ⟨π₁ a, hK₁W ha⟩ := le_trans (min_le_left m₁ m₂) (hm₁ ⟨a, ha⟩)
-    have hgt : 0 < F₁ a - MvPolynomial.eval (π₁ a) pS := by linarith
-    have hF₁_eq : F₁ a =
-        ∑ j : Fin (m + 1), MvPolynomial.eval (fun i : cliques j.castSucc ↦ z i.1) (f j.castSucc) :=
-      Finset.sum_congr rfl fun j _ ↦
-        congrArg (fun x ↦ MvPolynomial.eval x (f j.castSucc)) (funext fun _ ↦ rfl)
-    have hπ₁_eq : π₁ a = fun s : S ↦ z s.1 := funext fun _ ↦ rfl
-    rw [hF₁_eq, hπ₁_eq] at hgt
-    exact hgt
-  · have hbound : -(min m₁ m₂) < MvPolynomial.eval (π₂ b) pS - h ⟨π₂ b, hK₂W hb⟩ :=
-      (abs_lt.1 (hpS ⟨π₂ b, hK₂W hb⟩)).1
-    have hle : min m₁ m₂ ≤ F₂ b + h ⟨π₂ b, hK₂W hb⟩ := le_trans (min_le_right m₁ m₂) (hm₂ ⟨b, hb⟩)
-    have hgt : 0 < F₂ b + MvPolynomial.eval (π₂ b) pS := by linarith
-    exact hgt
+private lemma ripParentGraph_adj_of_lt {σ : Type*} [DecidableEq σ] {N : ℕ}
+    {cliques : Fin N → Finset σ} (hrip : HasRunningIntersection cliques)
+    {x y : Fin N} (hadj : (ripParentGraph hrip).Adj x y) (hyx : y < x) :
+    ∃ hx : 0 < x.val, ripParent hrip x hx = y := by
+  rcases hadj with ⟨hx, rfl⟩ | ⟨hy, rfl⟩
+  · exact ⟨hx, rfl⟩
+  · exact absurd (hyx.trans (ripParent_lt hrip y hy)) (lt_irrefl _)
 
-private lemma exists_sparse_putinar_decomp_aux {σ : Type*} [DecidableEq σ] :
-    ∀ (n : ℕ) {cliques : Fin (n + 1) → Finset σ}
-      (_hrip : HasRunningIntersection cliques)
-      {eqs ineqs : ∀ k : Fin (n + 1), Set (MvPolynomial (cliques k) ℝ)}
-      (_harch : ∀ k : Fin (n + 1),
-        (idealAddQuadraticModule (eqs k) (ineqs k)).IsArchimedeanQuadraticModule)
-      (f : ∀ k : Fin (n + 1), MvPolynomial (cliques k) ℝ)
-      (_hpos : ∀ z ∈ sparsePolyBasicSet cliques eqs ineqs,
-        0 < ∑ k : Fin (n + 1), MvPolynomial.eval (fun i : cliques k ↦ z i.1) (f k)),
-      ∃ q : ∀ k : Fin (n + 1), MvPolynomial (cliques k) ℝ,
-        (∀ k, q k ∈ idealAddQuadraticModule (eqs k) (ineqs k)) ∧
-        ∑ k : Fin (n + 1), MvPolynomial.rename Subtype.val (f k) =
-          ∑ k : Fin (n + 1), MvPolynomial.rename Subtype.val (q k)
-  | 0, cliques, _, eqs, ineqs, harch, f, hpos => by
-    refine ⟨f, ?_, rfl⟩
+private lemma ripParentGraph_isTree {σ : Type*} [DecidableEq σ] {N : ℕ} (hN : 0 < N)
+    {cliques : Fin N → Finset σ} (hrip : HasRunningIntersection cliques) :
+    (ripParentGraph hrip).IsTree := by
+  have hreach0 : ∀ k : Fin N, (ripParentGraph hrip).Reachable ⟨0, hN⟩ k := by
     intro k
-    have hk0 : k = 0 := Fin.eq_zero k
-    subst hk0
-    refine mem_idealAddQuadraticModule_of_forall_eval_pos (harch 0) fun x hx ↦ ?_
-    let z : σ → ℝ := fun i ↦ if hi : i ∈ cliques 0 then x ⟨i, hi⟩ else 0
-    have hz_eq : (fun i : cliques 0 ↦ z i.1) = x := by ext i; simp [z, i.2]
-    have hz_mem : z ∈ sparsePolyBasicSet cliques eqs ineqs := by
-      intro j
-      have hj0 : j = 0 := Fin.eq_zero j
-      subst hj0
-      rwa [hz_eq]
-    simpa [hz_eq] using hpos z hz_mem
-  | m + 1, cliques, hrip, eqs, ineqs, harch, f, hpos => by
-    let last : Fin (m + 2) := Fin.last (m + 1)
-    let A : Finset σ := Finset.univ.biUnion fun j : Fin (m + 1) ↦ cliques j.castSucc
-    let S : Finset σ := A ∩ cliques last
-    have hA_eq : (Finset.Iio last).biUnion cliques = A := by
-      ext x
-      simp only [A, last, Finset.mem_biUnion, Finset.mem_Iio, Finset.mem_univ, true_and,
-        Fin.lt_def, Fin.val_last]
-      exact ⟨fun ⟨j, hj, hxj⟩ ↦ ⟨⟨j.1, hj⟩, hxj⟩, fun ⟨j, hxj⟩ ↦ ⟨j.castSucc, j.2, hxj⟩⟩
-    obtain ⟨p_big, hp_lt, hS_sub_big⟩ :=
-      (PaperLib.Optimization.SparseMoments.hasRunningIntersection_iff.1 hrip) last
-        (by simp [last])
-    rw [hA_eq, Finset.inter_comm] at hS_sub_big
-    let p : Fin (m + 1) := ⟨p_big.1, hp_lt⟩
-    have hSp : S ⊆ cliques p.castSucc := by
-      have hp_cast : p.castSucc = p_big := Fin.ext rfl
-      simpa [hp_cast] using hS_sub_big
-    have hSB : S ⊆ cliques last := Finset.inter_subset_right
-    obtain ⟨pS, hpS₁, hpS₂⟩ := exists_sparse_separator_poly cliques eqs ineqs harch f hpos
-    let pInP : MvPolynomial (cliques p.castSucc) ℝ :=
-      MvPolynomial.rename (fun s : S ↦ ⟨s.1, hSp s.2⟩) pS
-    let pInLast : MvPolynomial (cliques last) ℝ :=
-      MvPolynomial.rename (fun s : S ↦ ⟨s.1, hSB s.2⟩) pS
-    have hrename_eq :
-        MvPolynomial.rename Subtype.val pInP = MvPolynomial.rename Subtype.val pInLast := by
-      simp only [pInP, pInLast, MvPolynomial.rename_rename]
-      rfl
-    let f' : ∀ j : Fin (m + 1), MvPolynomial (cliques j.castSucc) ℝ :=
-      Function.update (fun j ↦ f j.castSucc) p (f p.castSucc - pInP)
-    have hpos' : ∀ z ∈ sparsePolyBasicSet (fun j : Fin (m + 1) ↦ cliques j.castSucc)
-        (fun j ↦ eqs j.castSucc) (fun j ↦ ineqs j.castSucc),
-        0 < ∑ j : Fin (m + 1), MvPolynomial.eval (fun i : cliques j.castSucc ↦ z i.1) (f' j) := by
-      intro z hz
-      have hup := sum_update_sub
-        (fun j (g : MvPolynomial (cliques j.castSucc) ℝ) ↦
-          MvPolynomial.eval (fun i : cliques j.castSucc ↦ z i.1) g)
-        (fun _ x y ↦ map_sub _ x y) (fun j ↦ f j.castSucc) p pInP
-      rw [hup]
-      have heval_p : MvPolynomial.eval (fun i : cliques p.castSucc ↦ z i.1) pInP =
-          MvPolynomial.eval (fun s : S ↦ z s.1) pS := by
-        simp only [pInP, MvPolynomial.eval_rename]
-        rfl
-      rw [heval_p]
-      exact hpS₁ z hz
-    obtain ⟨q', hq'_mem, hq'_eq⟩ :=
-      exists_sparse_putinar_decomp_aux m (hasRunningIntersection_castSucc hrip)
-        (fun j ↦ harch j.castSucc) f' hpos'
-    let fLast' : MvPolynomial (cliques last) ℝ := f last + pInLast
-    have hfLast'_mem : fLast' ∈ idealAddQuadraticModule (eqs last) (ineqs last) := by
-      refine mem_idealAddQuadraticModule_of_forall_eval_pos (harch last) fun b hb ↦ ?_
-      have heval : MvPolynomial.eval b fLast' =
-          MvPolynomial.eval b (f last) +
-            MvPolynomial.eval (fun s : S ↦ b ⟨s.1, Finset.inter_subset_right s.2⟩) pS := by
-        simp only [fLast', pInLast, map_add, MvPolynomial.eval_rename]
-        rfl
-      rw [heval]
-      exact hpS₂ b hb
-    let q : ∀ k : Fin (m + 2), MvPolynomial (cliques k) ℝ := Fin.lastCases fLast' q'
-    refine ⟨q, fun k ↦ Fin.lastCases (by simpa [q] using hfLast'_mem)
-      (fun j ↦ by simpa [q] using hq'_mem j) k, ?_⟩
-    conv_lhs => rw [Fin.sum_univ_castSucc]
-    conv_rhs => rw [Fin.sum_univ_castSucc]
-    have hq_cast : ∑ j : Fin (m + 1), MvPolynomial.rename Subtype.val (q j.castSucc) =
-        ∑ j : Fin (m + 1), MvPolynomial.rename Subtype.val (q' j) :=
-      Finset.sum_congr rfl fun j _ ↦ by simp [q]
-    have hq_last : MvPolynomial.rename Subtype.val (q last) =
-        MvPolynomial.rename Subtype.val (f last) + MvPolynomial.rename Subtype.val pInLast := by
-      simp [q, last, fLast', map_add]
-    have hf'_sum : ∑ j : Fin (m + 1), MvPolynomial.rename Subtype.val (f' j) =
-        (∑ j : Fin (m + 1), MvPolynomial.rename Subtype.val (f j.castSucc)) -
-          MvPolynomial.rename Subtype.val pInP :=
-      sum_update_sub
-        (fun j (g : MvPolynomial (cliques j.castSucc) ℝ) ↦ MvPolynomial.rename Subtype.val g)
-        (fun _ x y ↦ map_sub _ x y) (fun j ↦ f j.castSucc) p pInP
-    change (∑ j : Fin (m + 1), MvPolynomial.rename Subtype.val (f j.castSucc)) +
-        MvPolynomial.rename Subtype.val (f last) =
-      (∑ j : Fin (m + 1), MvPolynomial.rename Subtype.val (q j.castSucc)) +
-        MvPolynomial.rename Subtype.val (q last)
-    rw [hq_cast, ← hq'_eq, hf'_sum, hq_last, hrename_eq]
-    abel
+    induction hk_val : k.val using Nat.strong_induction_on generalizing k with
+    | ind m ih =>
+      by_cases hm0 : m = 0
+      · have hk0 : k = ⟨0, hN⟩ := Fin.ext (hk_val.trans hm0)
+        subst hk0
+        exact SimpleGraph.Reachable.refl _
+      · have hkpos : 0 < k.val := by omega
+        let p := ripParent hrip k hkpos
+        have hlt : p.val < m := by
+          rw [← hk_val]
+          exact ripParent_lt hrip k hkpos
+        have hpre : (ripParentGraph hrip).Reachable ⟨0, hN⟩ p := ih p.val hlt p rfl
+        have hadj : (ripParentGraph hrip).Adj p k := Or.inr ⟨hkpos, rfl⟩
+        exact hpre.trans hadj.reachable
+  have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
+  have hconn : (ripParentGraph hrip).Connected :=
+    ⟨fun u v ↦ (hreach0 u).symm.trans (hreach0 v)⟩
+  refine ⟨hconn, fun v c hc ↦ ?_⟩
+  have hsupp_ne : c.support.toFinset.Nonempty := ⟨v, List.mem_toFinset.mpr c.start_mem_support⟩
+  obtain ⟨x, hx_fin, hxmax⟩ := c.support.toFinset.exists_max_image Fin.val hsupp_ne
+  have hx_supp : x ∈ c.support := List.mem_toFinset.mp hx_fin
+  let c' := c.rotate x hx_supp
+  have hc' : c'.IsCycle := hc.rotate hx_supp
+  cases hwalk : c' with
+  | nil =>
+    have hlen := hc'.three_le_length
+    rw [hwalk, SimpleGraph.Walk.length_nil] at hlen
+    omega
+  | @cons _ y _ hadj₁ q =>
+    have hlen : 3 ≤ (SimpleGraph.Walk.cons hadj₁ q).length := by
+      simpa [hwalk] using hc'.three_le_length
+    cases hrev : q.reverse with
+    | nil =>
+      have hqlen : q.length = 0 := by
+        rw [← SimpleGraph.Walk.length_reverse, hrev, SimpleGraph.Walk.length_nil]
+      rw [SimpleGraph.Walk.length_cons, hqlen] at hlen
+      omega
+    | @cons _ z _ hadj₂ q' =>
+      have hy_supp : y ∈ c.support := by
+        rw [← SimpleGraph.Walk.mem_support_rotate_iff c x hx_supp]
+        change y ∈ c'.support
+        rw [hwalk, SimpleGraph.Walk.support_cons]
+        exact List.mem_cons_of_mem x q.start_mem_support
+      have hz_supp : z ∈ c.support := by
+        rw [← SimpleGraph.Walk.mem_support_rotate_iff c x hx_supp]
+        change z ∈ c'.support
+        rw [hwalk, SimpleGraph.Walk.support_cons]
+        refine List.mem_cons_of_mem x ?_
+        have hz_rev : z ∈ q.reverse.support := by
+          rw [hrev, SimpleGraph.Walk.support_cons]
+          exact List.mem_cons_of_mem x q'.start_mem_support
+        rwa [SimpleGraph.Walk.support_reverse, List.mem_reverse] at hz_rev
+      have hy_lt : y < x := lt_of_le_of_ne (hxmax y (List.mem_toFinset.mpr hy_supp)) hadj₁.symm.ne
+      have hz_lt : z < x := lt_of_le_of_ne (hxmax z (List.mem_toFinset.mpr hz_supp)) hadj₂.symm.ne
+      obtain ⟨hx₁, hpy⟩ := ripParentGraph_adj_of_lt hrip hadj₁ hy_lt
+      obtain ⟨hx₂, hpz⟩ := ripParentGraph_adj_of_lt hrip hadj₂ hz_lt
+      have hyz : y = z := hpy.symm.trans hpz
+      have hnodup : (s(x, y) :: q.edges).Nodup := by
+        have htr := hc'.isTrail.edges_nodup
+        simpa [hwalk, SimpleGraph.Walk.edges_cons] using htr
+      have hmem_edge : s(x, z) ∈ q.edges := by
+        have hmem_rev : s(x, z) ∈ q.reverse.edges := by
+          rw [hrev, SimpleGraph.Walk.edges_cons]
+          exact List.mem_cons_self
+        rwa [SimpleGraph.Walk.edges_reverse, List.mem_reverse] at hmem_rev
+      rw [← hyz] at hmem_edge
+      exact (List.nodup_cons.mp hnodup).1 hmem_edge
+
+private lemma isCorrelativeSparsityDecompOn_ripParentGraph {σ : Type*} [DecidableEq σ] {N : ℕ}
+    (hN : 0 < N) {cliques : Fin N → Finset σ} (hrip : HasRunningIntersection cliques) :
+    IsCorrelativeSparsityDecompOn (⋃ k : Fin N, (cliques k : Set σ)) (ripParentGraph hrip)
+      cliques := by
+  refine ⟨ripParentGraph_isTree hN hrip, rfl, fun v ↦ ?_⟩
+  rintro ⟨k₁, hk₁⟩ ⟨k₂, hk₂⟩
+  have hne : (Finset.univ.filter fun k : Fin N ↦ v ∈ cliques k).Nonempty :=
+    ⟨k₁, Finset.mem_filter.mpr ⟨Finset.mem_univ k₁, hk₁⟩⟩
+  let k₀ : Fin N := (Finset.univ.filter fun k : Fin N ↦ v ∈ cliques k).min' hne
+  have hk₀_mem : v ∈ cliques k₀ := (Finset.mem_filter.mp (Finset.min'_mem _ hne)).2
+  have hk₀_le : ∀ k : Fin N, v ∈ cliques k → k₀ ≤ k := fun k hk ↦
+    Finset.min'_le _ k (Finset.mem_filter.mpr ⟨Finset.mem_univ k, hk⟩)
+  have hreach_min : ∀ k : Fin N, (hk : v ∈ cliques k) →
+      ((ripParentGraph hrip).induce {j : Fin N | v ∈ cliques j}).Reachable
+        ⟨k₀, hk₀_mem⟩ ⟨k, hk⟩ := by
+    intro k hk
+    induction hn : k.val using Nat.strong_induction_on generalizing k with
+    | ind n ih =>
+      rcases eq_or_lt_of_le (hk₀_le k hk) with rfl | hlt
+      · exact SimpleGraph.Reachable.refl _
+      · have hkpos : 0 < k.val := lt_of_le_of_lt (Nat.zero_le k₀.val) hlt
+        let p := ripParent hrip k hkpos
+        have hp_mem : v ∈ cliques p := ripParent_mem_of_lt hrip hkpos hlt hk hk₀_mem
+        have hp_lt : p.val < n := by
+          rw [← hn]
+          exact ripParent_lt hrip k hkpos
+        have hadj : ((ripParentGraph hrip).induce {j : Fin N | v ∈ cliques j}).Adj
+            ⟨p, hp_mem⟩ ⟨k, hk⟩ := Or.inr ⟨hkpos, rfl⟩
+        exact (ih p.val hp_lt p hp_mem rfl).trans hadj.reachable
+  exact (hreach_min k₁ hk₁).symm.trans (hreach_min k₂ hk₂)
+
+private lemma idealAddQuadraticModule_eq_quadraticModuleClosure_aug {σ : Type*}
+    (eqs ineqs : Set (MvPolynomial σ ℝ)) :
+    idealAddQuadraticModule eqs ineqs =
+      AddSubmonoid.quadraticModuleClosure
+        (Set.range (Sum.elim (Subtype.val : ineqs → MvPolynomial σ ℝ)
+          (Sum.elim (Subtype.val : eqs → MvPolynomial σ ℝ)
+            (fun e : eqs ↦ -e.val)))) := by
+  classical
+  let g : ineqs ⊕ eqs ⊕ eqs → MvPolynomial σ ℝ :=
+    Sum.elim Subtype.val (Sum.elim Subtype.val (fun e : eqs ↦ -e.val))
+  have hrange : Set.range g =
+      Set.range (Subtype.val : ineqs → MvPolynomial σ ℝ) ∪
+        Set.range (Subtype.val : eqs → MvPolynomial σ ℝ) ∪
+        Set.range (fun e : eqs ↦ -e.val) := by
+    ext p
+    simp only [g, Set.mem_range, Set.mem_union, Sum.exists, Sum.elim_inl, Sum.elim_inr]
+    tauto
+  ext p
+  rw [hrange, mem_quadraticModuleClosure_union_neg_iff, mem_idealAddQuadraticModule_iff]
+  constructor
+  · rintro ⟨a, ha, b, hb, rfl⟩
+    rw [Subtype.range_coe]
+    obtain ⟨l, h, r, rfl⟩ := exists_fin_sum_of_mem_ideal_span ha
+    refine ⟨b, hb, ∑ i : Fin l, Finsupp.single (h i) (r i), ?_⟩
+    have hEval : ∀ (s : Finset (Fin l)) (e : eqs),
+        (∑ i ∈ s, Finsupp.single (h i) (r i)) e = ∑ i ∈ s, Finsupp.single (h i) (r i) e := by
+      intro s e
+      induction s using Finset.induction with
+      | empty => simp
+      | insert a s ha _ih => simp [Finset.sum_insert ha]
+    have hτ : ∑ e ∈ (∑ i : Fin l, Finsupp.single (h i) (r i)).support,
+        (∑ i : Fin l, Finsupp.single (h i) (r i)) e * e.val = ∑ i : Fin l, r i * (h i).val := by
+      have hsupp : (∑ i : Fin l, Finsupp.single (h i) (r i)).support ⊆
+          Finset.univ.image h := by
+        intro e he
+        rw [Finset.mem_image]
+        by_contra hnot
+        push Not at hnot
+        have hzero : (∑ i : Fin l, Finsupp.single (h i) (r i)) e = 0 := by
+          rw [hEval]
+          refine Finset.sum_eq_zero fun i _ ↦ ?_
+          exact Finsupp.single_eq_of_ne (hnot i (Finset.mem_univ i)).symm
+        exact Finsupp.mem_support_iff.mp he hzero
+      refine (Finset.sum_subset hsupp fun e _ he ↦ ?_).trans ?_
+      · rw [Finsupp.notMem_support_iff.mp he, zero_mul]
+      · simp only [hEval, Finset.sum_mul]
+        rw [Finset.sum_comm]
+        refine Finset.sum_congr rfl fun i _ ↦ ?_
+        rw [Finset.sum_eq_single (h i)]
+        · simp
+        · intro e _ hne
+          rw [Finsupp.single_eq_of_ne hne, zero_mul]
+        · intro hnot
+          exact absurd (Finset.mem_image_of_mem h (Finset.mem_univ i)) hnot
+    rw [hτ, add_comm]
+  · rintro ⟨q, hq, τ, rfl⟩
+    rw [Subtype.range_coe] at hq
+    refine ⟨∑ e ∈ τ.support, τ e * e.val,
+      Ideal.sum_mem _ fun e _ ↦ Ideal.mul_mem_left _ _ (Ideal.subset_span e.property),
+      q, hq, add_comm _ _⟩
 
 /-- **Lasserre's (2006) Sparse Putinar Positivstellensatz**: if a nonempty ordered family of
 variable cliques satisfies the running intersection property, each clique's ideal–quadratic-module
@@ -886,14 +768,37 @@ theorem exists_sparse_putinar_decomp {σ : Type*} [DecidableEq σ]
       (idealAddQuadraticModule (eqs k) (ineqs k)).IsArchimedeanQuadraticModule)
     (f : ∀ k : Fin N, MvPolynomial (cliques k) ℝ)
     (hpos : ∀ z ∈ sparsePolyBasicSet cliques eqs ineqs,
-      0 < ∑ k : Fin N, MvPolynomial.eval (fun i : cliques k ↦ z i.1) (f k)) :
+      0 < ∑ k : Fin N, MvPolynomial.eval (fun i : cliques k ↦ z i.val) (f k)) :
     ∃ q : ∀ k : Fin N, MvPolynomial (cliques k) ℝ,
       (∀ k, q k ∈ idealAddQuadraticModule (eqs k) (ineqs k)) ∧
       ∑ k : Fin N, MvPolynomial.rename Subtype.val (f k) =
         ∑ k : Fin N, MvPolynomial.rename Subtype.val (q k) := by
-  cases N with
-  | zero => exact (Nat.lt_irrefl 0 hN).elim
-  | succ n => exact exists_sparse_putinar_decomp_aux n hrip harch f hpos
+  have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
+  let g : ∀ k : Fin N,
+      ineqs k ⊕ eqs k ⊕ eqs k → MvPolynomial (cliques k) ℝ :=
+    fun k ↦ Sum.elim Subtype.val (Sum.elim Subtype.val (fun e : eqs k ↦ -e.val))
+  have hqm_eq : ∀ k : Fin N, idealAddQuadraticModule (eqs k) (ineqs k) =
+      AddSubmonoid.quadraticModuleClosure (Set.range (g k)) := fun k ↦
+    idealAddQuadraticModule_eq_quadraticModuleClosure_aug (eqs k) (ineqs k)
+  have hArch : IsCliqueArchimedean g := fun k ↦ by
+    rw [← hqm_eq k]
+    exact harch k
+  have hpos' : ∀ z ∈ sparseFeasible cliques g,
+      0 < eval z (∑ k : Fin N, cliqueLift cliques k (f k)) := by
+    intro z hz
+    have hz_mem : z ∈ sparsePolyBasicSet cliques eqs ineqs := by
+      intro k
+      refine mem_polyBasicSet_iff.mpr ⟨fun p hp ↦ le_antisymm ?_ ?_, fun q hq ↦ ?_⟩
+      · have hneg := hz k (Sum.inr (Sum.inr ⟨p, hp⟩))
+        simpa [g] using hneg
+      · exact hz k (Sum.inr (Sum.inl ⟨p, hp⟩))
+      · exact hz k (Sum.inl ⟨q, hq⟩)
+    simpa [map_sum, eval_cliqueLift] using hpos z hz_mem
+  obtain ⟨q, hq_mem, hq_eq⟩ := sparse_putinar_on N (Fintype.card_fin N)
+    (isCorrelativeSparsityDecompOn_ripParentGraph hN hrip) g hArch f hpos'
+  refine ⟨q, fun k ↦ ?_, hq_eq⟩
+  rw [hqm_eq k]
+  exact hq_mem k
 
 /-- Degree-bounded sparse Putinar Positivstellensatz: under the hypotheses of
 `exists_sparse_putinar_decomp`, there exists a finite relaxation order `k₀` such that for every
@@ -906,7 +811,7 @@ theorem exists_sparse_degreeBounded_decomp {σ : Type*} [DecidableEq σ]
       (idealAddQuadraticModule (eqs k) (ineqs k)).IsArchimedeanQuadraticModule)
     (f : ∀ k : Fin N, MvPolynomial (cliques k) ℝ)
     (hpos : ∀ z ∈ sparsePolyBasicSet cliques eqs ineqs,
-      0 < ∑ k : Fin N, MvPolynomial.eval (fun i : cliques k ↦ z i.1) (f k)) :
+      0 < ∑ k : Fin N, MvPolynomial.eval (fun i : cliques k ↦ z i.val) (f k)) :
     ∃ k₀ : ℕ, ∀ k ≥ k₀,
       ∃ q : ∀ j : Fin N, MvPolynomial (cliques j) ℝ,
         (∀ j, IsDegreeBoundedIdealQMMem k (eqs j) (ineqs j) (q j)) ∧
@@ -926,7 +831,7 @@ theorem exists_sparse_degreeBounded_decomp {σ : Type*} [DecidableEq σ]
 unit-box constraints `1 - x_i^2 ≥ 0` and strictly positive objective `∑ k, (1 + ∑_{i ∈ I_k} x_i^2)`,
 exercising `HasChainSparsity`, `HasRunningIntersection`, archimedeanity, nonemptiness, and
 `exists_sparse_putinar_decomp`. -/
-theorem sparse_putinar_chain_two_cliques_witness :
+example :
     let cliques : Fin 2 → Finset (Fin 3) := fun k ↦
       if k = 0 then ({0, 1} : Finset (Fin 3)) else ({1, 2} : Finset (Fin 3))
     let eqs : ∀ k : Fin 2, Set (MvPolynomial (cliques k) ℝ) := fun _ ↦ ∅
@@ -969,15 +874,15 @@ theorem sparse_putinar_chain_two_cliques_witness :
     rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_coe, hcard]
     simp [map_ofNat]
   have hpos : ∀ z ∈ sparsePolyBasicSet cliques eqs ineqs,
-      0 < ∑ k : Fin 2, MvPolynomial.eval (fun i : cliques k ↦ z i.1) (f k) := by
+      0 < ∑ k : Fin 2, MvPolynomial.eval (fun i : cliques k ↦ z i.val) (f k) := by
     intro z _
     have hterm : ∀ k : Fin 2,
-        1 ≤ MvPolynomial.eval (fun i : cliques k ↦ z i.1) (f k) := by
+        1 ≤ MvPolynomial.eval (fun i : cliques k ↦ z i.val) (f k) := by
       intro k
-      have hsq : 0 ≤ ∑ i : cliques k, z i.1 ^ 2 :=
-        Finset.sum_nonneg fun i _ ↦ sq_nonneg (z i.1)
-      have heval : MvPolynomial.eval (fun i : cliques k ↦ z i.1) (f k) =
-          1 + ∑ i : cliques k, z i.1 ^ 2 := by
+      have hsq : 0 ≤ ∑ i : cliques k, z i.val ^ 2 :=
+        Finset.sum_nonneg fun i _ ↦ sq_nonneg (z i.val)
+      have heval : MvPolynomial.eval (fun i : cliques k ↦ z i.val) (f k) =
+          1 + ∑ i : cliques k, z i.val ^ 2 := by
         simp [f]
       linarith
     have h0 := hterm 0

@@ -44,6 +44,11 @@ insertion maps.
   `FIOrderedSpace.ofInsertionMaps_map_ofPerm`, `FIOrderedSpace.ofInsertionMaps_map_insertAt`,
   `FIOrderedSpace.ofInsertionMaps_map_insertStep`: topological $\mathrm{FI}_{d,o}$-spaces and
   construction from permutation-equivariant commuting insertion maps.
+
+## References
+
+* Nicholas Wawrykow, *Homology Generators and Relations for the Ordered Configuration Space of a
+  Star Graph*, arXiv:2401.13821 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -634,7 +639,7 @@ $\sigma \in \mathfrak{S}_n$ and a weak $d$-composition of `n - m`. -/
 noncomputable def equivPermWeakComp (hmn : m ≤ n) :
     FIOrderedHom d m n ≃ Equiv.Perm (Fin n) × { a : Fin d → ℕ // ∑ j, a j = n - m } where
   toFun f := (f.toPerm, ⟨f.colLen, f.sum_length_colList⟩)
-  invFun p := ofPermLen hmn p.1 p.2.1 p.2.2
+  invFun p := ofPermLen hmn p.1 p.2.val p.2.property
   left_inv f := ext_of_eq (by ext i; exact congrArg Fin.val (f.toPerm_castLE i)) (funext fun j ↦ by
     apply List.ext_getElem
     · simp [ofPermLen, colLen]
@@ -677,22 +682,22 @@ noncomputable def equivPermWeakComp (hmn : m ≤ n) :
 /-- Bijection between weak $d$-compositions of $r$ and `Sym (Fin d) r`. -/
 noncomputable def weakCompEquivSym (d r : ℕ) :
     { a : Fin d → ℕ // ∑ j, a j = r } ≃ Sym (Fin d) r where
-  toFun a := ⟨Multiset.ofList ((List.finRange d).flatMap fun j ↦ List.replicate (a.1 j) j), by
-    rw [Multiset.coe_card, List.length_flatMap, sum_map_finRange]; simpa using a.2⟩
-  invFun s := ⟨fun j ↦ s.1.count j, by
+  toFun a := ⟨Multiset.ofList ((List.finRange d).flatMap fun j ↦ List.replicate (a.val j) j), by
+    rw [Multiset.coe_card, List.length_flatMap, sum_map_finRange]; simpa using a.property⟩
+  invFun s := ⟨fun j ↦ s.val.count j, by
     have hsum : ∀ m : Multiset (Fin d), ∑ j : Fin d, m.count j = Multiset.card m := fun m ↦ by
       induction m using Multiset.induction with
       | empty => simp
       | cons x m ih =>
         simp only [Multiset.count_cons, Multiset.card_cons, Finset.sum_add_distrib, ih,
           Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
-    rw [hsum, s.2]⟩
+    rw [hsum, s.property]⟩
   left_inv a := Subtype.ext (funext fun j ↦ by
-    change Multiset.count j (Multiset.ofList _) = a.1 j
+    change Multiset.count j (Multiset.ofList _) = a.val j
     rw [Multiset.coe_count, List.count_flatMap, sum_map_finRange]
     simp [List.count_replicate])
   right_inv s := Subtype.ext (Multiset.ext.mpr fun j ↦ by
-    change Multiset.count j (Multiset.ofList _) = s.1.count j
+    change Multiset.count j (Multiset.ofList _) = s.val.count j
     rw [Multiset.coe_count, List.count_flatMap, sum_map_finRange]
     simp [List.count_replicate])
 
@@ -1015,7 +1020,7 @@ noncomputable def factorMonoRight {d m n : ℕ} (f : FIOrderedHom d m n) :
   have hrange : Set.range emb' = Set.range f.emb := by
     ext x; simp only [Set.mem_range, emb']
     refine ⟨fun ⟨i, hi⟩ ↦ ?_, fun ⟨k, hk⟩ ↦ ?_⟩
-    · have hx : x ∈ S := hi ▸ (e i).2
+    · have hx : x ∈ S := hi ▸ (e i).property
       simpa [S] using hx
     · have hx : x ∈ S := Finset.mem_image.mpr ⟨k, Finset.mem_univ k, hk⟩
       exact ⟨e.symm ⟨x, hx⟩, congrArg Subtype.val (e.apply_symm_apply ⟨x, hx⟩)⟩
@@ -1074,7 +1079,7 @@ lemma factorMonoRight_unique {d m n : ℕ} {g₁ g₂ : MonoFIOrderedHom d m n}
     · have := congrArg (fun k ↦ k.emb (σ₂.symm i)) h
       simpa [comp_emb, ofPerm_emb, hi] using this
   have hemb : g₁.val.emb = g₂.val.emb :=
-    Function.Embedding.ext (congrFun (strictMono_eq_of_range_eq g₁.2 g₂.2 hrange))
+    Function.Embedding.ext (congrFun (strictMono_eq_of_range_eq g₁.property g₂.property hrange))
   have hg : g₁ = g₂ := Subtype.ext (ext_of_eq hemb hcol)
   refine ⟨hg, ?_⟩
   subst hg

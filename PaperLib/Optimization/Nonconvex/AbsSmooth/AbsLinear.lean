@@ -61,6 +61,11 @@ and boundary-closure monotonicity across adjacent signature domains.
   `PaperLib.Optimization.fin2AbsLinearWitness_boundary_mono`,
   `PaperLib.Optimization.fin2AbsLinearWitness_not_convexOn_and_piecewise_affine`:
   two-variable two-switching-variable coupled abs-linear benchmark witness.
+
+## References
+
+* Timo Kreimeier, Sebastian Pokutta, Andrea Walther, Zev Woodstock, *On a Frank-Wolfe Approach
+  for Abs-smooth Functions*, arXiv:2303.09881 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -348,18 +353,18 @@ noncomputable def switchVec (A : AbsLinearForm n s) (dx : EuclideanSpace ℝ (Fi
     WellFounded.fix (wellFounded_lt (α := Fin s)) fun i rec ↦
       A.constSwitch i + euclidMulVec A.inputMat dx i +
         ∑ j ∈ (Finset.univ.filter (· < i)).attach,
-          A.linSwitch i j.1 * rec j.1 (Finset.mem_filter.mp j.2).2 +
+          A.linSwitch i j.val * rec j.val (Finset.mem_filter.mp j.property).2 +
         ∑ j ∈ (Finset.univ.filter (· < i)).attach,
-          A.absSwitch i j.1 * |rec j.1 (Finset.mem_filter.mp j.2).2|
+          A.absSwitch i j.val * |rec j.val (Finset.mem_filter.mp j.property).2|
 
 /-- Definitional unfolding lemma for `AbsLinearForm.switchVec`. -/
 theorem switchVec_def (A : AbsLinearForm n s) (dx : EuclideanSpace ℝ (Fin n)) :
     A.switchVec dx = WithLp.toLp 2 (WellFounded.fix (wellFounded_lt (α := Fin s)) fun i rec ↦
       A.constSwitch i + euclidMulVec A.inputMat dx i +
         ∑ j ∈ (Finset.univ.filter (· < i)).attach,
-          A.linSwitch i j.1 * rec j.1 (Finset.mem_filter.mp j.2).2 +
+          A.linSwitch i j.val * rec j.val (Finset.mem_filter.mp j.property).2 +
         ∑ j ∈ (Finset.univ.filter (· < i)).attach,
-          A.absSwitch i j.1 * |rec j.1 (Finset.mem_filter.mp j.2).2|) := by rfl
+          A.absSwitch i j.val * |rec j.val (Finset.mem_filter.mp j.property).2|) := by rfl
 
 /-- Explicit strictly lower-triangular coordinate recursion for `AbsLinearForm.switchVec`. -/
 theorem switchVec_apply_lt (A : AbsLinearForm n s) (dx : EuclideanSpace ℝ (Fin n)) (i : Fin s) :
@@ -447,8 +452,8 @@ private lemma lipschitzWith_switchVec_coord (A : AbsLinearForm n s) (i : Fin s) 
     fun i ih ↦ ?_
   obtain ⟨Kin, hKin⟩ := exists_lipschitzWith_euclidMulVec A.inputMat
   let S := Finset.univ.filter (· < i)
-  choose Kcoord hKcoord using fun j : S ↦ ih j.1 (Finset.mem_filter.mp j.2).2
-  refine ⟨Kin + ∑ j ∈ S.attach, (‖A.linSwitch i j.1‖₊ + ‖A.absSwitch i j.1‖₊) * Kcoord j,
+  choose Kcoord hKcoord using fun j : S ↦ ih j.val (Finset.mem_filter.mp j.property).2
+  refine ⟨Kin + ∑ j ∈ S.attach, (‖A.linSwitch i j.val‖₊ + ‖A.absSwitch i j.val‖₊) * Kcoord j,
     LipschitzWith.of_dist_le_mul fun u v ↦ ?_⟩
   rw [Real.dist_eq, dist_eq_norm, A.switchVec_apply_lt u i, A.switchVec_apply_lt v i]
   have hsplit : (A.constSwitch i + euclidMulVec A.inputMat u i +
@@ -468,26 +473,26 @@ private lemma lipschitzWith_switchVec_coord (A : AbsLinearForm n s) (i : Fin s) 
     (abs_apply_le_norm _ i).trans (by simpa [dist_eq_norm] using hKin.dist_le_mul u v)
   have hsum : |∑ j ∈ S, (A.linSwitch i j * (A.switchVec u j - A.switchVec v j) +
         A.absSwitch i j * (|A.switchVec u j| - |A.switchVec v j|))| ≤
-      (∑ j ∈ S.attach, ((‖A.linSwitch i j.1‖ + ‖A.absSwitch i j.1‖) * (Kcoord j : ℝ))) *
+      (∑ j ∈ S.attach, ((‖A.linSwitch i j.val‖ + ‖A.absSwitch i j.val‖) * (Kcoord j : ℝ))) *
         ‖u - v‖ := by
     rw [← Finset.sum_attach, Finset.sum_mul]
     refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
-    have hj : |A.switchVec u j.1 - A.switchVec v j.1| ≤ Kcoord j * ‖u - v‖ := by
+    have hj : |A.switchVec u j.val - A.switchVec v j.val| ≤ Kcoord j * ‖u - v‖ := by
       simpa [Real.dist_eq, dist_eq_norm] using (hKcoord j).dist_le_mul u v
-    have hjabs : |(|A.switchVec u j.1| - |A.switchVec v j.1|)| ≤ Kcoord j * ‖u - v‖ :=
+    have hjabs : |(|A.switchVec u j.val| - |A.switchVec v j.val|)| ≤ Kcoord j * ‖u - v‖ :=
       (abs_abs_sub_abs_le_abs_sub _ _).trans hj
     calc
-      |A.linSwitch i j.1 * (A.switchVec u j.1 - A.switchVec v j.1) +
-          A.absSwitch i j.1 * (|A.switchVec u j.1| - |A.switchVec v j.1|)|
-        ≤ |A.linSwitch i j.1| * |A.switchVec u j.1 - A.switchVec v j.1| +
-            |A.absSwitch i j.1| * |(|A.switchVec u j.1| - |A.switchVec v j.1|)| := by
+      |A.linSwitch i j.val * (A.switchVec u j.val - A.switchVec v j.val) +
+          A.absSwitch i j.val * (|A.switchVec u j.val| - |A.switchVec v j.val|)|
+        ≤ |A.linSwitch i j.val| * |A.switchVec u j.val - A.switchVec v j.val| +
+            |A.absSwitch i j.val| * |(|A.switchVec u j.val| - |A.switchVec v j.val|)| := by
           refine (abs_add_le _ _).trans ?_
           rw [abs_mul, abs_mul]
-      _ ≤ |A.linSwitch i j.1| * (Kcoord j * ‖u - v‖) +
-            |A.absSwitch i j.1| * (Kcoord j * ‖u - v‖) :=
+      _ ≤ |A.linSwitch i j.val| * (Kcoord j * ‖u - v‖) +
+            |A.absSwitch i j.val| * (Kcoord j * ‖u - v‖) :=
           add_le_add (mul_le_mul_of_nonneg_left hj (abs_nonneg _))
             (mul_le_mul_of_nonneg_left hjabs (abs_nonneg _))
-      _ = (‖A.linSwitch i j.1‖ + ‖A.absSwitch i j.1‖) * (Kcoord j : ℝ) * ‖u - v‖ := by
+      _ = (‖A.linSwitch i j.val‖ + ‖A.absSwitch i j.val‖) * (Kcoord j : ℝ) * ‖u - v‖ := by
           simp only [Real.norm_eq_abs]; ring
   refine (abs_add_le _ _).trans ((add_le_add hin hsum).trans_eq ?_)
   push_cast [NNReal.coe_sum, coe_nnNorm]
@@ -677,7 +682,7 @@ theorem iUnion_signatureDomain (A : AbsLinearForm n s) :
 
 private lemma pow_apply_eq_zero_of_strictLower (N : Matrix (Fin s) (Fin s) ℝ)
     (hN : ∀ i j : Fin s, i ≤ j → N i j = 0) :
-    ∀ (k : ℕ) (i j : Fin s), i.1 < j.1 + k → (N ^ k) i j = 0
+    ∀ (k : ℕ) (i j : Fin s), i.val < j.val + k → (N ^ k) i j = 0
   | 0, i, j, hij => by
       have hne : i ≠ j := fun h ↦ by subst h; omega
       simp [hne]
@@ -686,7 +691,7 @@ private lemma pow_apply_eq_zero_of_strictLower (N : Matrix (Fin s) (Fin s) ℝ)
       refine Finset.sum_eq_zero fun m _ ↦ ?_
       by_cases hmj : m ≤ j
       · rw [hN m j hmj, mul_zero]
-      · have : j.1 + 1 ≤ m.1 := Nat.succ_le_of_lt (lt_of_not_ge hmj)
+      · have : j.val + 1 ≤ m.val := Nat.succ_le_of_lt (lt_of_not_ge hmj)
         rw [pow_apply_eq_zero_of_strictLower N hN k i m (by omega), zero_mul]
 
 /-- For every signature vector `σ : Fin s → SignValue`, the unit-lower-triangular matrix

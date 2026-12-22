@@ -28,6 +28,11 @@ witnesses.
   `OppositeOpSpace.exists_matrixNorm_toOpposite_ne`: concrete `2 × 2` scalar matrix separation
   (`1` vs `2 < 4`) and `(1, 2)` separation of `E` from `OppositeOpSpace E` on `2`-dimensional
   Hilbert dual space.
+
+## References
+
+* Narutaka Ozawa, *Embeddings of matrix algebras into uniform Roe algebras and quasi-local
+  algebras*, arXiv:2310.03677 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

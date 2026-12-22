@@ -52,25 +52,25 @@ private theorem log_eight_le_three : Real.log 8 ≤ 3 := by
   rw [← Real.exp_le_exp, Real.exp_log (by norm_num : (0 : ℝ) < 8)]
   have h1 : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
   have h3 : (2 : ℝ) ^ 3 ≤ (Real.exp 1) ^ 3 := pow_le_pow_left₀ (by norm_num) h1 3
-  rw [← Real.exp_nat_mul] at h3; norm_num at h3; exact h3
+  rw [← Real.exp_natCast_mul] at h3; norm_num at h3; exact h3
 
 private theorem four_le_exp_two : (4 : ℝ) ≤ Real.exp 2 := by
   have h1 : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
   have h2 : (2 : ℝ) ^ 2 ≤ (Real.exp 1) ^ 2 := pow_le_pow_left₀ (by norm_num) h1 2
-  rw [← Real.exp_nat_mul] at h2; norm_num at h2; exact h2
+  rw [← Real.exp_natCast_mul] at h2; norm_num at h2; exact h2
 
 private theorem real_log_le_self {x : ℝ} (hx : 0 < x) : Real.log x ≤ x :=
   (Real.log_le_sub_one_of_pos hx).trans (by linarith)
 
 private theorem two_pow_le_exp (k : ℕ) : (2 : ℝ) ^ k ≤ Real.exp (k : ℝ) := by
   have h1 : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
-  simpa [← Real.exp_nat_mul] using pow_le_pow_left₀ (by norm_num) h1 k
+  simpa [← Real.exp_natCast_mul] using pow_le_pow_left₀ (by norm_num) h1 k
 
 private theorem one_add_pow_le_exp {x : ℝ} (hx : 0 ≤ x) (k : ℕ) :
     (1 + x) ^ k ≤ Real.exp (x * (k : ℝ)) := by
   have h1 : 1 + x ≤ Real.exp x := by linarith [Real.add_one_le_exp x]
   have h2 := pow_le_pow_left₀ (by linarith) h1 k
-  rw [← Real.exp_nat_mul, mul_comm] at h2; exact h2
+  rw [← Real.exp_natCast_mul, mul_comm] at h2; exact h2
 
 private theorem ceil_log_div_log_two_add_one_le {A X : ℝ} (hA : 0 < A) (hX : 0 ≤ X)
     (hAX : A ≤ Real.exp (Real.exp X)) :
@@ -467,7 +467,7 @@ private theorem ess_auxPoly_params_bounds {n p : ℕ} (hn : 2 ≤ n) (hp1 : 1 �
       hinvEps0.trans (by linarith [Real.add_one_le_exp (essInvEps04 n)])
     have hpow_le : (4 / essAuxPolyEps0 N W_tot B_box ε_gap) ^ (2 ^ (m - 1)) ≤
         Real.exp ((2 ^ (m - 1) : ℕ) * essInvEps04 n) := by
-      simpa [← Real.exp_nat_mul] using pow_le_pow_left₀ (by positivity) hbase_le (2 ^ (m - 1))
+      simpa [← Real.exp_natCast_mul] using pow_le_pow_left₀ (by positivity) hbase_le (2 ^ (m - 1))
     refine hpow_le.trans (Real.exp_le_exp.mpr ?_)
     have h2m : ((2 ^ (m - 1) : ℕ) : ℝ) ≤ Real.exp (essMub n) := by
       rw [Nat.cast_pow, Nat.cast_ofNat]
@@ -626,7 +626,7 @@ theorem ess_small_height_card_le {n r : ℕ} (hn : 2 ≤ n) :
     _ ≤ (Real.exp ((3 / 4 : ℝ) * ((6 * n : ℕ) : ℝ) ^ (3 * n))) ^ (r + 1) :=
         pow_le_pow_left₀ (by positivity) hsingle _
     _ = Real.exp ((3 / 4 : ℝ) * ((6 * n : ℕ) : ℝ) ^ (3 * n) * ((r : ℝ) + 1)) := by
-        rw [← Real.exp_nat_mul]; push_cast; ring_nf
+        rw [← Real.exp_natCast_mul]; push_cast; ring_nf
 
 /-- Medium-height subspace count bound: `≤ Real.exp ((3 / 4) * (6 * n) ^ (3 * n) * (r + 1))`. -/
 theorem ess_medium_height_card_le {n r : ℕ} (hn : 2 ≤ n) :
@@ -698,7 +698,7 @@ theorem ess_medium_height_card_le {n r : ℕ} (hn : 2 ≤ n) :
         have h5 : (5 : ℝ) ≤ Real.exp 2 := by
           have h1 : (2.71 : ℝ) ≤ Real.exp 1 := by linarith [Real.exp_one_gt_d9]
           have h2 : (2.71 : ℝ) ^ 2 ≤ (Real.exp 1) ^ 2 := pow_le_pow_left₀ (by norm_num) h1 2
-          rw [← Real.exp_nat_mul] at h2; norm_num at h2; linarith
+          rw [← Real.exp_natCast_mul] at h2; norm_num at h2; linarith
         have hM_exp : M ≤ Real.exp M := by linarith [Real.add_one_le_exp M]
         have hI_exp : I ≤ Real.exp I := by linarith [Real.add_one_le_exp I]
         have h1 : 5 * M * I ≤ Real.exp (M + I + 2) := by
@@ -968,7 +968,7 @@ theorem ess_large_height_card_le {n r : ℕ} (hn : 2 ≤ n) :
           ≤ I ^ (N - 1) := pow_le_pow_left₀ (by positivity) hbase _
         _ ≤ (Real.exp I) ^ (N - 1) :=
             pow_le_pow_left₀ hI_pos.le (by linarith [Real.add_one_le_exp I]) _
-        _ = Real.exp (((N - 1 : ℕ) : ℝ) * I) := (Real.exp_nat_mul I (N - 1)).symm
+        _ = Real.exp (((N - 1 : ℕ) : ℝ) * I) := (Real.exp_natCast_mul (N - 1) I).symm
         _ ≤ Real.exp (essNub n * I) := Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right
             ((by exact_mod_cast Nat.sub_le N 1 : ((N - 1 : ℕ) : ℝ) ≤ (N : ℝ)).trans hN_le)
             hI_pos.le)
@@ -993,7 +993,7 @@ theorem ess_large_height_card_le {n r : ℕ} (hn : 2 ≤ n) :
         calc (N.factorial : ℝ) ≤ (N : ℝ) ^ N := by exact_mod_cast Nat.factorial_le_pow N
           _ ≤ (Real.exp (N : ℝ)) ^ N :=
               pow_le_pow_left₀ hN_pos.le (by linarith [Real.add_one_le_exp (N : ℝ)]) N
-          _ = Real.exp ((N : ℝ) ^ 2) := by rw [← Real.exp_nat_mul, sq]
+          _ = Real.exp ((N : ℝ) ^ 2) := by rw [← Real.exp_natCast_mul, sq]
           _ ≤ Real.exp ((essNub n) ^ 2) :=
               Real.exp_le_exp.mpr (pow_le_pow_left₀ hN_pos.le hN_le 2)
       have hm_exp : (essAuxPolyM N (n + 1) W_tot B_box ε_gap : ℝ) ≤ Real.exp M :=
@@ -1094,7 +1094,7 @@ theorem ess_combine_regime_bounds {n r : ℕ} (hn : 2 ≤ n) {Vs Vm Vl : ℝ}
         Real.exp ((3 / 4 : ℝ) * ((6 * n : ℕ) : ℝ) ^ (3 * n) * ((r : ℝ) + 1)) := by
     rw [Real.exp_log (by norm_num : (0 : ℝ) < 3)]; linarith
   have h2pow : (2 : ℝ) ^ (n - 1) = Real.exp (((n - 1 : ℕ) : ℝ) * Real.log 2) := by
-    rw [Real.exp_nat_mul, Real.exp_log (by norm_num)]
+    rw [Real.exp_natCast_mul, Real.exp_log (by norm_num)]
   calc (Vs + Vm + Vl) * (2 : ℝ) ^ (n - 1) *
           Real.exp (2 * ((6 * (n - 1) : ℕ) : ℝ) ^ (3 * (n - 1)) * ((r : ℝ) + 1))
       ≤ (Real.exp (Real.log 3) *

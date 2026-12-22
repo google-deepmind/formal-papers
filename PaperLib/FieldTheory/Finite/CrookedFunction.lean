@@ -76,6 +76,11 @@ distance-regular graphs:
   invariance of crookedness.
 * `FiniteField.isCrooked_id_zmod_two`, `FiniteField.not_isCrooked_of_even_finrank`: base-case
   crooked witness on $\mathbb{F}_2$ and even-degree nonexistence.
+
+## References
+
+* Philipp Heering, Vladislav Taranchuk, *Line-parallelisms of PG$(n, 2)$ from Preparata-like
+  codes*, arXiv:2508.19901 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -252,19 +257,20 @@ theorem isAPN_iff_forall_ne [Finite F] [CharP F 2] (f : F → F) :
       refine Or.inr ?_
       have hxa : x + a ≠ x := fun h0 ↦ ha (add_left_cancel (h0.trans (add_zero x).symm))
       let e : { z : F // f (z + a) + f z = b } ≃ Bool :=
-        { toFun := fun z ↦ decide (z.1 = x)
+        { toFun := fun z ↦ decide (z.val = x)
           invFun := fun c ↦
             if c then ⟨x, hx⟩ else ⟨x + a, (diffMap_add_self f a x).trans hx⟩
           left_inv := fun z ↦ by
-            by_cases hzx : z.1 = x
+            by_cases hzx : z.val = x
             · exact Subtype.ext (by simp [hzx])
-            · have hzxa : z.1 = x + a := (h a ha x z.1 (hx.trans z.2.symm)).resolve_left hzx
+            · have hzxa : z.val = x + a :=
+                (h a ha x z.val (hx.trans z.property.symm)).resolve_left hzx
               exact Subtype.ext (by dsimp; rw [ite_eq_right_iff.mpr fun h0 ↦
                 absurd (of_decide_eq_true h0) hzx, hzxa])
           right_inv := fun c ↦ by cases c <;> simp [hxa] }
       rw [Nat.card_congr e, natCard_bool_eq_two]
     · push Not at hex
-      have : IsEmpty { z : F // f (z + a) + f z = b } := ⟨fun z ↦ hex z.1 z.2⟩
+      have : IsEmpty { z : F // f (z + a) + f z = b } := ⟨fun z ↦ hex z.val z.property⟩
       exact Or.inl Nat.card_of_isEmpty
 
 /-- The symmetric bivariate map $B_f(x, y) = f(x) + f(y) + f(x + y)$ associated with $f : F \to F$
@@ -523,9 +529,9 @@ theorem IsCrooked.natCard_diffImage {f : F → F} (hf : IsCrooked f) {a : F} (ha
   classical
   have hapn := (isAPN_iff_forall_ne f).mp hf.isAPN a ha
   have hxa : ∀ x : F, x + a ≠ x := fun x h0 ↦ ha (add_left_cancel (h0.trans (add_zero x).symm))
-  let pick : diffImage f a → F := fun y ↦ Classical.choose y.2
-  have hpick : ∀ y : diffImage f a, diffMap f a (pick y) = y.1 :=
-    fun y ↦ Classical.choose_spec y.2
+  let pick : diffImage f a → F := fun y ↦ Classical.choose y.property
+  have hpick : ∀ y : diffImage f a, diffMap f a (pick y) = y.val :=
+    fun y ↦ Classical.choose_spec y.property
   let e : F ≃ diffImage f a × Bool :=
     { toFun := fun x ↦
         (⟨diffMap f a x, Set.mem_range_self x⟩,
@@ -570,9 +576,10 @@ theorem IsCrooked.diffImage_compl_eq_crookedBilin {f : F → F} (hf : IsCrooked 
     · rw [add_comm a x] at hx
       linear_combination hx - f a * two_eq_zero' F
   let e : S ≃ diffImage f a :=
-    { toFun := fun y ↦ ⟨y.1 + f a, y.2⟩
-      invFun := fun y ↦ ⟨y.1 + f a, by
-        simpa only [S, Set.mem_ofPred_eq, add_assoc, CharTwo.add_self_eq_zero, add_zero] using y.2⟩
+    { toFun := fun y ↦ ⟨y.val + f a, y.property⟩
+      invFun := fun y ↦ ⟨y.val + f a, by
+        simpa only [S, Set.mem_ofPred_eq, add_assoc, CharTwo.add_self_eq_zero, add_zero] using
+            y.property⟩
       left_inv := fun y ↦ Subtype.ext (by simp)
       right_inv := fun y ↦ Subtype.ext (by simp) }
   have hcard : Nat.card (diffImage f a) = Nat.card S := (Nat.card_congr e).symm
@@ -837,12 +844,12 @@ private lemma natCard_ne_zero_eq {α : Type*} [Zero α] [Finite α] :
   classical
   let e : α ≃ Option { x : α // x ≠ 0 } :=
     { toFun := fun x ↦ if h : x = 0 then none else some ⟨x, h⟩
-      invFun := fun o ↦ match o with | none => 0 | some x => x.1
+      invFun := fun o ↦ match o with | none => 0 | some x => x.val
       left_inv := fun x ↦ by by_cases h : x = 0 <;> simp [h]
       right_inv := fun o ↦ by
         cases o with
         | none => dsimp; split_ifs with h <;> [rfl; exact absurd rfl h]
-        | some x => dsimp; split_ifs with h <;> [exact absurd h x.2; rfl] }
+        | some x => dsimp; split_ifs with h <;> [exact absurd h x.property; rfl] }
   let _ := Fintype.ofFinite α
   let _ := Fintype.ofFinite { x : α // x ≠ 0 }
   have hopt : Nat.card (Option { x : α // x ≠ 0 }) = Nat.card { x : α // x ≠ 0 } + 1 := by
@@ -862,14 +869,15 @@ theorem IsCrooked.odd_finrank {f : F → F} (hf : IsCrooked f) :
   obtain ⟨hdiff, hsub⟩ := (isCrooked_iff_diffImage hf.map_zero).mp hf
   let ψ : { y : F // y ≠ 0 } →
       { K : Submodule (ZMod 2) F // Module.finrank (ZMod 2) K + 1 = n } :=
-    fun y ↦ ⟨Classical.choose (hsub y.1 y.2), (Classical.choose_spec (hsub y.1 y.2)).1⟩
-  have hψ_spec : ∀ y : { y : F // y ≠ 0 }, diffImage f y.1 = ((ψ y).1 : Set F)ᶜ :=
-    fun y ↦ (Classical.choose_spec (hsub y.1 y.2)).2
+    fun y ↦ ⟨Classical.choose (hsub y.val y.property), (Classical.choose_spec
+        (hsub y.val y.property)).1⟩
+  have hψ_spec : ∀ y : { y : F // y ≠ 0 }, diffImage f y.val = ((ψ y).val : Set F)ᶜ :=
+    fun y ↦ (Classical.choose_spec (hsub y.val y.property)).2
   have hψ_inj : Function.Injective ψ := by
     intro y₁ y₂ hy
     by_contra hne
-    have hne1 : y₁.1 ≠ y₂.1 := fun h ↦ hne (Subtype.ext h)
-    apply hdiff y₁.1 y₂.1 y₁.2 y₂.2 hne1
+    have hne1 : y₁.val ≠ y₂.val := fun h ↦ hne (Subtype.ext h)
+    apply hdiff y₁.val y₂.val y₁.property y₂.property hne1
     rw [hψ_spec y₁, hψ_spec y₂, hy]
   have hcard_dom : Nat.card { y : F // y ≠ 0 } = 2 ^ n - 1 := by
     rw [natCard_ne_zero_eq, natCard_eq_two_pow_finrank F, hn_def]
@@ -883,23 +891,25 @@ theorem IsCrooked.odd_finrank {f : F → F} (hf : IsCrooked f) :
   let B := { y : F // y ∈ BSet }
   let eB : B ≃ { K : Submodule (ZMod 2) F //
       (1 : F) ∈ K ∧ Module.finrank (ZMod 2) K + 1 = n } :=
-    { toFun := fun y ↦ ⟨(eψ ⟨y.1, y.2.1⟩).1, by
-        have hmem := y.2.2
-        rw [hψ_spec ⟨y.1, y.2.1⟩, Set.mem_compl_iff, not_not] at hmem
-        exact hmem, (eψ ⟨y.1, y.2.1⟩).2⟩
-      invFun := fun K ↦ ⟨(eψ.symm ⟨K.1, K.2.2⟩).1, (eψ.symm ⟨K.1, K.2.2⟩).2, by
-        have hspec := hψ_spec (eψ.symm ⟨K.1, K.2.2⟩)
-        have happly : eψ (eψ.symm ⟨K.1, K.2.2⟩) = ⟨K.1, K.2.2⟩ := eψ.apply_symm_apply _
-        have hsub_eq : (ψ (eψ.symm ⟨K.1, K.2.2⟩)).1 = K.1 :=
+    { toFun := fun y ↦ ⟨(eψ ⟨y.val, y.property.1⟩).val, by
+        have hmem := y.property.2
+        rw [hψ_spec ⟨y.val, y.property.1⟩, Set.mem_compl_iff, not_not] at hmem
+        exact hmem, (eψ ⟨y.val, y.property.1⟩).property⟩
+      invFun := fun K ↦ ⟨(eψ.symm ⟨K.val, K.property.2⟩).val,
+          (eψ.symm ⟨K.val, K.property.2⟩).property, by
+        have hspec := hψ_spec (eψ.symm ⟨K.val, K.property.2⟩)
+        have happly : eψ (eψ.symm ⟨K.val, K.property.2⟩) = ⟨K.val, K.property.2⟩ :=
+            eψ.apply_symm_apply _
+        have hsub_eq : (ψ (eψ.symm ⟨K.val, K.property.2⟩)).val = K.val :=
           congrArg (fun p : { M : Submodule (ZMod 2) F // Module.finrank (ZMod 2) M + 1 = n } ↦
-            p.1) happly
+            p.val) happly
         rw [hspec, hsub_eq, Set.mem_compl_iff, not_not]
-        exact K.2.1⟩
-      left_inv := fun y ↦ Subtype.ext (congrArg (fun p : { x : F // x ≠ 0 } ↦ p.1)
-        (eψ.symm_apply_apply ⟨y.1, y.2.1⟩))
+        exact K.property.1⟩
+      left_inv := fun y ↦ Subtype.ext (congrArg (fun p : { x : F // x ≠ 0 } ↦ p.val)
+        (eψ.symm_apply_apply ⟨y.val, y.property.1⟩))
       right_inv := fun K ↦ Subtype.ext (congrArg
-        (fun p : { M : Submodule (ZMod 2) F // Module.finrank (ZMod 2) M + 1 = n } ↦ p.1)
-        (eψ.apply_symm_apply ⟨K.1, K.2.2⟩)) }
+        (fun p : { M : Submodule (ZMod 2) F // Module.finrank (ZMod 2) M + 1 = n } ↦ p.val)
+        (eψ.apply_symm_apply ⟨K.val, K.property.2⟩)) }
   have hcard_B : Nat.card B = 2 ^ (n - 1) - 1 := by
     rw [Nat.card_congr eB, natCard_hyperplanes_mem_one n hn_def.symm hn2]
   have hapn := (isAPN_iff_forall_ne f).mp hf.isAPN
@@ -931,10 +941,10 @@ theorem IsCrooked.odd_finrank {f : F → F} (hf : IsCrooked f) :
     · rcases hapn y hy0 z w hw.symm with rfl | hwzy <;>
         [exact Or.inl rfl; exact Or.inr (hwzy.trans (add_comm z y))]
     · rcases hw with rfl | rfl <;> [rfl; (rw [add_comm y z]; exact diffMap_add_self f y z)]
-  let rel : B → B → Prop := fun y₁ y₂ ↦ y₁ = y₂ ∨ crookedBilin f y₁.1 y₂.1 = 1
+  let rel : B → B → Prop := fun y₁ y₂ ↦ y₁ = y₂ ∨ crookedBilin f y₁.val y₂.val = 1
   have hrel_symm : ∀ {y₁ y₂ : B}, rel y₁ y₂ → rel y₂ y₁ := by
     rintro y₁ y₂ (rfl | h) <;>
-      [exact Or.inl rfl; exact Or.inr ((crookedBilin_comm f y₁.1 y₂.1).symm.trans h)]
+      [exact Or.inl rfl; exact Or.inr ((crookedBilin_comm f y₁.val y₂.val).symm.trans h)]
   let S : Setoid B :=
     { r := rel
       iseqv :=
@@ -946,46 +956,48 @@ theorem IsCrooked.odd_finrank {f : F → F} (hf : IsCrooked f) :
             · rcases h23 with rfl | h23
               · exact Or.inr h12
               · obtain ⟨_, _, _, _, hsol⟩ :=
-                  hcb_sol y₂.2.1 ((crookedBilin_comm f y₁.1 y₂.1).symm.trans h12)
-                rcases (hsol y₃.1).mp h23 with h31 | h321
+                  hcb_sol y₂.property.1 ((crookedBilin_comm f y₁.val y₂.val).symm.trans h12)
+                rcases (hsol y₃.val).mp h23 with h31 | h321
                 · exact Or.inl (Subtype.ext h31.symm)
                 · refine Or.inr ?_
-                  rw [h321, add_comm y₂.1 y₁.1, crookedBilin_apply, CharTwo.add_cancel_left]
+                  rw [h321, add_comm y₂.val y₁.val, crookedBilin_apply, CharTwo.add_cancel_left]
                   rw [crookedBilin_apply] at h12; linear_combination h12 } }
   have hfiber_card : ∀ q : Quotient S, Nat.card { w : B // (⟦w⟧ : Quotient S) = q } = 3 := by
     intro q
     obtain ⟨y, rfl⟩ := Quotient.exists_rep q
-    have hy_compl : (1 : F) ∈ (diffImage f y.1)ᶜ := y.2.2
-    rw [hf.diffImage_compl_eq_crookedBilin y.2.1] at hy_compl
+    have hy_compl : (1 : F) ∈ (diffImage f y.val)ᶜ := y.property.2
+    rw [hf.diffImage_compl_eq_crookedBilin y.property.1] at hy_compl
     obtain ⟨z, hz⟩ := hy_compl
-    obtain ⟨hz0, hzy, hzB, hyzB, hsol⟩ := hcb_sol y.2.1 hz
+    obtain ⟨hz0, hzy, hzB, hyzB, hsol⟩ := hcb_sol y.property.1 hz
     let zB : B := ⟨z, hzB⟩
-    let yzB : B := ⟨y.1 + z, hyzB⟩
-    have hyz_cb : crookedBilin f y.1 (y.1 + z) = 1 := by
+    let yzB : B := ⟨y.val + z, hyzB⟩
+    have hyz_cb : crookedBilin f y.val (y.val + z) = 1 := by
       rw [crookedBilin_apply] at hz ⊢; rw [CharTwo.add_cancel_left]; linear_combination hz
-    have hyz_ne_y : y.1 + z ≠ y.1 := fun h0 ↦ hz0 (add_left_cancel (h0.trans (add_zero y.1).symm))
-    have hyz_ne_z : y.1 + z ≠ z := fun h0 ↦ y.2.1 (add_right_cancel (h0.trans (zero_add z).symm))
-    have hf3_y : (if y.1 = y.1 then (0 : Fin 3) else if y.1 = z then 1 else 2) = 0 :=
+    have hyz_ne_y : y.val + z ≠ y.val :=
+        fun h0 ↦ hz0 (add_left_cancel (h0.trans (add_zero y.val).symm))
+    have hyz_ne_z : y.val + z ≠ z :=
+        fun h0 ↦ y.property.1 (add_right_cancel (h0.trans (zero_add z).symm))
+    have hf3_y : (if y.val = y.val then (0 : Fin 3) else if y.val = z then 1 else 2) = 0 :=
       ite_eq_left_iff.mpr fun h ↦ absurd rfl h
-    have hf3_z : (if z = y.1 then (0 : Fin 3) else if z = z then 1 else 2) = 1 := by
+    have hf3_z : (if z = y.val then (0 : Fin 3) else if z = z then 1 else 2) = 1 := by
       rw [ite_eq_right_iff.mpr fun h ↦ False.elim (hzy h),
         ite_eq_left_iff.mpr fun h ↦ absurd rfl h]
     have hf3_yz :
-        (if y.1 + z = y.1 then (0 : Fin 3) else if y.1 + z = z then 1 else 2) = 2 := by
+        (if y.val + z = y.val then (0 : Fin 3) else if y.val + z = z then 1 else 2) = 2 := by
       rw [ite_eq_right_iff.mpr fun h ↦ False.elim (hyz_ne_y h),
         ite_eq_right_iff.mpr fun h ↦ False.elim (hyz_ne_z h)]
     let e3 : { w : B // (⟦w⟧ : Quotient S) = ⟦y⟧ } ≃ Fin 3 :=
-      { toFun := fun w ↦ if w.1.1 = y.1 then 0 else if w.1.1 = z then 1 else 2
+      { toFun := fun w ↦ if w.val.val = y.val then 0 else if w.val.val = z then 1 else 2
         invFun := fun i ↦ match i with
           | ⟨0, _⟩ => ⟨y, rfl⟩
           | ⟨1, _⟩ => ⟨zB, Quotient.sound (hrel_symm (Or.inr hz))⟩
           | ⟨2, _⟩ => ⟨yzB, Quotient.sound (hrel_symm (Or.inr hyz_cb))⟩
         left_inv := fun w ↦ by
           apply Subtype.ext; apply Subtype.ext
-          rcases Quotient.exact w.2.symm with hyw_eq | hyw
-          · have hwy1 : w.1.1 = y.1 := congrArg (fun b : B ↦ b.1) hyw_eq.symm
+          rcases Quotient.exact w.property.symm with hyw_eq | hyw
+          · have hwy1 : w.val.val = y.val := congrArg (fun b : B ↦ b.val) hyw_eq.symm
             dsimp; rw [hwy1, hf3_y]
-          · rcases (hsol w.1.1).mp hyw with hwz | hwyz
+          · rcases (hsol w.val.val).mp hyw with hwz | hwyz
             · dsimp; rw [hwz, hf3_z]
             · dsimp; rw [hwyz, hf3_yz]
         right_inv := fun i ↦ by

@@ -87,6 +87,12 @@ degree-ratio bounds on finite simple graphs `G : SimpleGraph V`:
   `SimpleGraph.inverseSymmetricDivisionDegIndex_pathGraph_three`,
   `SimpleGraph.isSemiregularBipartite_completeBipartiteGraph_two_three`,
   `SimpleGraph.inverseSymmetricDivisionDegIndex_completeBipartiteGraph_two_three`.
+
+## References
+
+* Kinkar Chandra Das, B. R. Rakshith, Wojciech Macek, *Bounds on the Inverse symmetric division
+  deg index and the relation with other topological indices of graphs*, arXiv:2408.05424 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

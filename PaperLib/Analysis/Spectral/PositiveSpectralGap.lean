@@ -57,6 +57,11 @@ operators, and sharp $2 \times 2$ Euclidean space witnesses.
 * `ContinuousLinearMap.isPositive_diagOpFin2`, `ContinuousLinearMap.posEigval_diagOpFin2`,
   `ContinuousLinearMap.diagOpFin2_weyl_sharpness_witness`,
   `ContinuousLinearMap.diagOpFin2_davisKahan_sharpness_witness`.
+
+## References
+
+* Siegfried Hörmann, Thomas Kuenzer, Gregory Rice, *Estimating the conditional distribution in
+  functional regression problems*, arXiv:2105.01412 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -172,7 +177,7 @@ end PositiveSpectralDecomposition
 private lemma positive_eigen_enumeration_aux {ι : Type*} (nu : ι → ℝ)
     (hfin : ∀ {c : ℝ}, 0 < c → {x : ι | c ≤ nu x}.Finite) :
     ∃ (rankPos : ℕ∞) (e : {k : ℕ // (k : ℕ∞) < rankPos} ≃ {x : ι // 0 < nu x}),
-      ∀ j k : {k : ℕ // (k : ℕ∞) < rankPos}, j.1 ≤ k.1 → nu (e k).1 ≤ nu (e j).1 := by
+      ∀ j k : {k : ℕ // (k : ℕ∞) < rankPos}, j.val ≤ k.val → nu (e k).val ≤ nu (e j).val := by
   classical
   let sPos : Set ι := {x : ι | 0 < nu x}
   have hcount_set : sPos.Countable := by
@@ -182,14 +187,14 @@ private lemma positive_eigen_enumeration_aux {ι : Type*} (nu : ι → ℝ)
     exact Set.mem_iUnion.mpr ⟨n, hn.le⟩
   have : Countable sPos := hcount_set.to_subtype
   obtain ⟨idx, hidx⟩ := Countable.exists_injective_nat sPos
-  let key : sPos → ℝ ×ₗ ℕ := fun x ↦ toLex (-nu x.1, idx x)
+  let key : sPos → ℝ ×ₗ ℕ := fun x ↦ toLex (-nu x.val, idx x)
   have hkey_inj : Function.Injective key := fun x y h ↦
     hidx (Prod.ext_iff.mp (toLex.injective h)).2
-  have hkey_le {x y : sPos} (h : key x ≤ key y) : nu y.1 ≤ nu x.1 := by
-    have h1 : -nu x.1 ≤ -nu y.1 := Prod.Lex.monotone_fst _ _ h
+  have hkey_le {x y : sPos} (h : key x ≤ key y) : nu y.val ≤ nu x.val := by
+    have h1 : -nu x.val ≤ -nu y.val := Prod.Lex.monotone_fst _ _ h
     linarith
   have hfin_lt (x : sPos) : {y : sPos | key y < key x}.Finite :=
-    ((hfin x.2).preimage Subtype.coe_injective.injOn).subset fun _ hy ↦ hkey_le hy.le
+    ((hfin x.property).preimage Subtype.coe_injective.injOn).subset fun _ hy ↦ hkey_le hy.le
   let rk : sPos → ℕ := fun x ↦ {y : sPos | key y < key x}.ncard
   have hrk_lt {x y : sPos} (h : key x < key y) : rk x < rk y :=
     Set.ncard_lt_ncard ⟨fun _ hz ↦ hz.trans h, fun hsub ↦ lt_irrefl (key x) (hsub h)⟩ (hfin_lt y)
@@ -206,10 +211,10 @@ private lemma positive_eigen_enumeration_aux {ι : Type*} (nu : ι → ℝ)
     let hmA : m < A.card := hm.trans_eq hAcard.symm
     let eA := A.orderIsoOfFin rfl
     let z : A := eA ⟨m, hmA⟩
-    obtain ⟨y, hyS, hyz⟩ := Finset.mem_image.mp z.2
+    obtain ⟨y, hyS, hyz⟩ := Finset.mem_image.mp z.property
     refine ⟨y, ?_⟩
     have hyx : key y < key x := (Set.Finite.mem_toFinset hS).mp hyS
-    have himg : key '' {u : sPos | key u < key y} = ↑(A.filter (· < z.1)) := by
+    have himg : key '' {u : sPos | key u < key y} = ↑(A.filter (· < z.val)) := by
       ext w
       simp only [Set.mem_image, Set.mem_ofPred_eq, Finset.mem_coe, Finset.mem_filter, A]
       constructor
@@ -219,12 +224,12 @@ private lemma positive_eigen_enumeration_aux {ι : Type*} (nu : ι → ℝ)
       · rintro ⟨hw, hwz⟩
         obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp hw
         exact ⟨u, hyz.symm ▸ hwz, rfl⟩
-    rw [show rk y = (A.filter (· < z.1)).card from by
+    rw [show rk y = (A.filter (· < z.val)).card from by
       rw [← Set.ncard_coe_finset, ← himg, Set.ncard_image_of_injective _ hkey_inj]]
-    have hbij : (Finset.univ.filter (fun i : Fin A.card ↦ i.1 < m)).card =
-        (A.filter (· < z.1)).card := by
-      refine Finset.card_bij (fun i _ ↦ (eA i).1)
-        (fun i hi ↦ Finset.mem_filter.mpr ⟨(eA i).2, eA.strictMono
+    have hbij : (Finset.univ.filter (fun i : Fin A.card ↦ i.val < m)).card =
+        (A.filter (· < z.val)).card := by
+      refine Finset.card_bij (fun i _ ↦ (eA i).val)
+        (fun i hi ↦ Finset.mem_filter.mpr ⟨(eA i).property, eA.strictMono
           (Finset.mem_filter.mp hi).2⟩)
         (fun _ _ _ _ h ↦ eA.injective (Subtype.ext h)) fun w hw ↦ ?_
       obtain ⟨hwA, hwz⟩ := Finset.mem_filter.mp hw
@@ -233,11 +238,11 @@ private lemma positive_eigen_enumeration_aux {ι : Type*} (nu : ι → ℝ)
       rw [← eA.lt_iff_lt, eA.apply_symm_apply]
       exact hwz
     rw [← hbij]
-    have hcard_lt : Finset.univ.filter (fun i : Fin A.card ↦ i.1 < m) =
+    have hcard_lt : Finset.univ.filter (fun i : Fin A.card ↦ i.val < m) =
         Finset.image (Fin.castLE hmA.le) Finset.univ := by
       ext i
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image, Fin.ext_iff]
-      exact ⟨fun hi ↦ ⟨⟨i.1, hi⟩, rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.2⟩
+      exact ⟨fun hi ↦ ⟨⟨i.val, hi⟩, rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.isLt⟩
     rw [hcard_lt, Finset.card_image_of_injective _ (Fin.castLE_injective hmA.le),
       Finset.card_univ, Fintype.card_fin]
   by_cases hfinPos : Finite sPos
@@ -252,12 +257,12 @@ private lemma positive_eigen_enumeration_aux {ι : Type*} (nu : ι → ℝ)
       Equiv.ofBijective f ((Fintype.bijective_iff_injective_and_card f).mpr
         ⟨fun _ _ h ↦ hrk_inj (congrArg Fin.val h), by simp [N]⟩)
     let eSub : {k : ℕ // (k : ℕ∞) < (N : ℕ∞)} ≃ Fin N :=
-      ⟨fun k ↦ ⟨k.1, Nat.cast_lt.mp k.2⟩, fun k ↦ ⟨k.1, Nat.cast_lt.mpr k.2⟩,
+      ⟨fun k ↦ ⟨k.val, Nat.cast_lt.mp k.property⟩, fun k ↦ ⟨k.val, Nat.cast_lt.mpr k.isLt⟩,
         fun _ ↦ rfl, fun _ ↦ rfl⟩
     let e := eSub.trans eFin.symm
     refine ⟨(N : ℕ∞), e, fun j k hjk ↦ hkey_le (hrk_le ?_)⟩
-    have hjv : rk (e j) = j.1 := congrArg Fin.val (eFin.apply_symm_apply _)
-    have hkv : rk (e k) = k.1 := congrArg Fin.val (eFin.apply_symm_apply _)
+    have hjv : rk (e j) = j.val := congrArg Fin.val (eFin.apply_symm_apply _)
+    have hkv : rk (e k) = k.val := congrArg Fin.val (eFin.apply_symm_apply _)
     rw [hjv, hkv]; exact hjk
   · have hrk_surj : Function.Surjective rk := by
       intro m
@@ -271,10 +276,10 @@ private lemma positive_eigen_enumeration_aux {ι : Type*} (nu : ι → ℝ)
         fun _ _ h ↦ hrk_inj (congrArg Fin.val h))
     let eNat : sPos ≃ ℕ := Equiv.ofBijective rk ⟨hrk_inj, hrk_surj⟩
     let eSub : {k : ℕ // (k : ℕ∞) < ⊤} ≃ ℕ :=
-      ⟨fun k ↦ k.1, fun k ↦ ⟨k, ENat.natCast_lt_top k⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+      ⟨fun k ↦ k.val, fun k ↦ ⟨k, ENat.natCast_lt_top k⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
     let e := eSub.trans eNat.symm
-    have hrk_e (m : {k : ℕ // (k : ℕ∞) < ⊤}) : rk (e m) = m.1 := by
-      dsimp only [e, eSub]; exact eNat.apply_symm_apply m.1
+    have hrk_e (m : {k : ℕ // (k : ℕ∞) < ⊤}) : rk (e m) = m.val := by
+      dsimp only [e, eSub]; exact eNat.apply_symm_apply m.val
     refine ⟨⊤, e, fun j k hjk ↦ hkey_le (hrk_le ?_)⟩
     rw [hrk_e j, hrk_e k]; exact hjk
 
@@ -296,14 +301,14 @@ theorem exists_positiveSpectralDecomposition [CompleteSpace H] {T : H →L[ℝ] 
     rwa [Set.mem_ofPred_eq, hTb x, norm_smul, b.orthonormal.1 x, mul_one, Real.norm_eq_abs,
       abs_of_nonneg (hnu_nonneg x)]
   obtain ⟨rankPos, e, he_anti⟩ := positive_eigen_enumeration_aux nu hfin
-  let eigval : ℕ → ℝ := fun k ↦ if hk : (k : ℕ∞) < rankPos then nu (e ⟨k, hk⟩).1 else 0
-  let eigvec : ℕ → H := fun k ↦ if hk : (k : ℕ∞) < rankPos then b (e ⟨k, hk⟩).1 else 0
+  let eigval : ℕ → ℝ := fun k ↦ if hk : (k : ℕ∞) < rankPos then nu (e ⟨k, hk⟩).val else 0
+  let eigvec : ℕ → H := fun k ↦ if hk : (k : ℕ∞) < rankPos then b (e ⟨k, hk⟩).val else 0
   have heigval_nonneg (k : ℕ) : 0 ≤ eigval k := by
-    dsimp only [eigval]; split_ifs with hk <;> [exact (e ⟨k, hk⟩).2.le; exact le_rfl]
+    dsimp only [eigval]; split_ifs with hk <;> [exact (e ⟨k, hk⟩).property.le; exact le_rfl]
   have heigval_pos_iff (k : ℕ) : 0 < eigval k ↔ (k : ℕ∞) < rankPos := by
     dsimp only [eigval]
     split_ifs with hk
-    · exact ⟨fun _ ↦ hk, fun _ ↦ (e ⟨k, hk⟩).2⟩
+    · exact ⟨fun _ ↦ hk, fun _ ↦ (e ⟨k, hk⟩).property⟩
     · exact ⟨fun h ↦ absurd h (lt_irrefl 0), fun h ↦ absurd h hk⟩
   have hantitone : Antitone eigval := fun j k hjk ↦ by
     by_cases hk : (k : ℕ∞) < rankPos
@@ -314,7 +319,7 @@ theorem exists_positiveSpectralDecomposition [CompleteSpace H] {T : H →L[ℝ] 
   have htendsto : Tendsto eigval atTop (𝓝 0) := by
     refine tendsto_order.2
       ⟨fun a ha ↦ Eventually.of_forall fun k ↦ ha.trans_le (heigval_nonneg k), fun ε hε ↦ ?_⟩
-    have hfin_sub : {j : {k : ℕ // (k : ℕ∞) < rankPos} | ε ≤ nu (e j).1}.Finite :=
+    have hfin_sub : {j : {k : ℕ // (k : ℕ∞) < rankPos} | ε ≤ nu (e j).val}.Finite :=
       (hfin hε).preimage fun _ _ _ _ h ↦ e.injective (Subtype.ext h)
     have hfin_k : {k : ℕ | ε ≤ eigval k}.Finite := by
       refine (hfin_sub.image Subtype.val).subset fun k hk ↦ ?_
@@ -344,16 +349,16 @@ theorem exists_positiveSpectralDecomposition [CompleteSpace H] {T : H →L[ℝ] 
       (hasSum_smul_repr_of_apply_eq_smul T b nu hTb x).congr_fun fun z ↦ by
         rw [b.repr_apply_apply, smul_smul]
     have hsum_sPos :
-        HasSum (fun z : {z : s // 0 < nu z} ↦ (nu z.1 * ⟪b z.1, x⟫_ℝ) • b z.1) (T x) := by
+        HasSum (fun z : {z : s // 0 < nu z} ↦ (nu z.val * ⟪b z.val, x⟫_ℝ) • b z.val) (T x) := by
       refine (hasSum_subtype_iff_of_support_subset (s := {z : s | 0 < nu z}) ?_).mpr hsum_s
       intro z hz
       rw [Function.mem_support, ne_eq] at hz
       by_contra hnpos
       exact hz (by simp [le_antisymm (not_lt.mp hnpos) (hnu_nonneg z)])
     have hsum_sub : HasSum (fun j : {k : ℕ // (k : ℕ∞) < rankPos} ↦
-        (eigval j.1 * ⟪eigvec j.1, x⟫_ℝ) • eigvec j.1) (T x) :=
+        (eigval j.val * ⟪eigvec j.val, x⟫_ℝ) • eigvec j.val) (T x) :=
       ((e.hasSum_iff).mpr hsum_sPos).congr_fun fun j ↦ by
-        simp only [eigval, eigvec, j.2, ↓reduceDIte, Function.comp_apply]
+        simp only [eigval, eigvec, j.property, ↓reduceDIte, Function.comp_apply]
     refine (hasSum_subtype_iff_of_support_subset (s := {k : ℕ | (k : ℕ∞) < rankPos}) ?_).mp
       hsum_sub
     intro k hk
@@ -599,16 +604,16 @@ private lemma eigval_sub_le_norm {S T : H →L[ℝ] H}
   rcases eq_or_lt_of_le (dS.eigval_nonneg k) with h0 | hpos
   · rw [← h0, zero_sub]; linarith [dT.eigval_nonneg k, norm_nonneg (S - T)]
   have hk_rank : (k : ℕ∞) < dS.rankPos := (dS.eigval_pos_iff k).mp hpos
-  let v : Fin (k + 1) → H := fun j ↦ dS.eigvec j.1
-  have hv_ortho : Orthonormal ℝ v := ⟨fun j ↦ dS.eigvec_norm j.1
-    (lt_of_le_of_lt (Nat.cast_le.mpr (Nat.lt_succ_iff.mp j.2)) hk_rank),
+  let v : Fin (k + 1) → H := fun j ↦ dS.eigvec j.val
+  have hv_ortho : Orthonormal ℝ v := ⟨fun j ↦ dS.eigvec_norm j.val
+    (lt_of_le_of_lt (Nat.cast_le.mpr (Nat.lt_succ_iff.mp j.isLt)) hk_rank),
     fun _ _ hji ↦ dS.eigvec_ortho (Fin.val_ne_of_ne hji)⟩
   let U : Submodule ℝ H := Submodule.span ℝ (Set.range v)
   have hUdim : Module.finrank ℝ U = k + 1 := by
     rw [finrank_span_eq_card hv_ortho.linearIndependent, Fintype.card_fin]
   have : FiniteDimensional ℝ U := Module.finite_of_finrank_pos (by omega)
   let F : U →ₗ[ℝ] (Fin k → ℝ) :=
-    { toFun := fun u j ↦ ⟪dT.eigvec j.1, u.1⟫_ℝ
+    { toFun := fun u j ↦ ⟪dT.eigvec j.val, u.val⟫_ℝ
       map_add' := fun _ _ ↦ by ext _; simp [inner_add_right]
       map_smul' := fun _ _ ↦ by ext _; simp [inner_smul_right] }
   have hlt : Module.finrank ℝ (Fin k → ℝ) < Module.finrank ℝ U := by
@@ -622,10 +627,10 @@ private lemma eigval_sub_le_norm {S T : H →L[ℝ] H}
     rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr (norm_pos_iff.mpr hw_ne0)),
       inv_mul_cancel₀ hwnorm_ne]
   have hu_ortho : ∀ j : ℕ, j < k → ⟪dT.eigvec j, u⟫_ℝ = 0 := fun j hj ↦ by
-    have hFj : ⟪dT.eigvec ↑(⟨j, hj⟩ : Fin k), w.1⟫_ℝ = 0 :=
+    have hFj : ⟪dT.eigvec ↑(⟨j, hj⟩ : Fin k), w.val⟫_ℝ = 0 :=
       congrFun (LinearMap.mem_ker.mp hwker) ⟨j, hj⟩
     rw [inner_smul_right, hFj, mul_zero]
-  obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).mp w.2
+  obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).mp w.property
   let a : Fin (k + 1) → ℝ := fun j ↦ ‖(w : H)‖⁻¹ * c j
   have hu_eq : u = ∑ j : Fin (k + 1), a j • v j := by
     simp only [u, ← hc, Finset.smul_sum, smul_smul, a]
@@ -637,18 +642,18 @@ private lemma eigval_sub_le_norm {S T : H →L[ℝ] H}
     rw [← h1]
     exact Finset.sum_congr rfl fun j _ ↦ by rw [hv_ortho.1 j, one_pow, mul_one]; ring
   have hS_low : dS.eigval k ≤ ⟪S u, u⟫_ℝ := by
-    have hSu : S u = ∑ j : Fin (k + 1), (a j * dS.eigval j.1) • v j := by
+    have hSu : S u = ∑ j : Fin (k + 1), (a j * dS.eigval j.val) • v j := by
       rw [hu_eq, map_sum]
       exact Finset.sum_congr rfl fun j _ ↦ by rw [map_smul, dS.apply_eigvec, smul_smul]
-    have hinner_S : ⟪S u, u⟫_ℝ = ∑ j : Fin (k + 1), dS.eigval j.1 * a j ^ 2 := by
+    have hinner_S : ⟪S u, u⟫_ℝ = ∑ j : Fin (k + 1), dS.eigval j.val * a j ^ 2 := by
       rw [hSu, hu_eq, inner_sum_smul_ortho hv_pair]
       exact Finset.sum_congr rfl fun j _ ↦ by rw [hv_ortho.1 j, one_pow, mul_one]; ring
     rw [hinner_S]
     calc dS.eigval k = ∑ j : Fin (k + 1), dS.eigval k * a j ^ 2 := by
           rw [← Finset.mul_sum, ha_sq, mul_one]
-      _ ≤ ∑ j : Fin (k + 1), dS.eigval j.1 * a j ^ 2 :=
+      _ ≤ ∑ j : Fin (k + 1), dS.eigval j.val * a j ^ 2 :=
           Finset.sum_le_sum fun j _ ↦ mul_le_mul_of_nonneg_right
-            (dS.antitone_eigval (Nat.lt_succ_iff.mp j.2)) (sq_nonneg _)
+            (dS.antitone_eigval (Nat.lt_succ_iff.mp j.isLt)) (sq_nonneg _)
   have hT_upp : ⟪T u, u⟫_ℝ ≤ dT.eigval k := by
     have hsum := dT.hasSum_inner_self u
     have hle : ∑' j : ℕ, dT.eigval j * ⟪dT.eigvec j, u⟫_ℝ ^ 2 ≤

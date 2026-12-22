@@ -55,6 +55,11 @@ unit-interval reflection witness.
   (`Metric.UniformIsometryEquiv.unitIntervalFlip`,
   `Metric.UniformIsometryEquiv.dist_unitIntervalFlip_one`,
   `Metric.UniformIsometryEquiv.instNontrivialUnitInterval`).
+
+## References
+
+* Faraz Ahmad, *Compactification of Perception Pairs and Spaces of Group Equivariant
+  non-Expansive Operators*, arXiv:2210.04043 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -188,7 +193,7 @@ theorem closureExtend_unique (hf : LipschitzWith K f) {g : closure S → Y} (hg 
     g = hf.closureExtend := by
   rw [closureExtend_def]
   exact (uniformly_extend_unique (Set.isometry_inclusion_subset_closure S).isUniformInducing
-    (Set.denseRange_inclusion_subset_closure S) (fun u ↦ hfg u.1 u.2) hg).symm
+    (Set.denseRange_inclusion_subset_closure S) (fun u ↦ hfg u.val u.property) hg).symm
 
 section CompleteTarget
 
@@ -216,9 +221,9 @@ theorem lipschitzWith_closureExtend (hf : LipschitzWith K f) :
   have hsub : range (Prod.map incl incl) ⊆ {p : closure S × closure S |
       dist (hf.closureExtend p.1) (hf.closureExtend p.2) ≤ (K : ℝ) * dist p.1 p.2} := by
     rintro _ ⟨⟨u, v⟩, rfl⟩
-    change dist (hf.closureExtend ⟨u.1, subset_closure u.2⟩)
-      (hf.closureExtend ⟨v.1, subset_closure v.2⟩) ≤ (K : ℝ) * dist u v
-    rw [hf.closureExtend_restrict u.1 u.2, hf.closureExtend_restrict v.1 v.2]
+    change dist (hf.closureExtend ⟨u.val, subset_closure u.property⟩)
+      (hf.closureExtend ⟨v.val, subset_closure v.property⟩) ≤ (K : ℝ) * dist u v
+    rw [hf.closureExtend_restrict u.val u.property, hf.closureExtend_restrict v.val v.property]
     exact hf.dist_le_mul u v
   exact hclosed.closure_subset_iff.mpr hsub (hd (x, y))
 
@@ -227,10 +232,11 @@ converging in `M` to `x : closure S`, `f (u n)` converges in `Y` to `hf.closureE
 theorem tendsto_closureExtend (hf : LipschitzWith K f) {u : ℕ → S} {x : closure S}
     (hu : Tendsto (fun n ↦ (u n : M)) atTop (𝓝 (x : M))) :
     Tendsto (fun n ↦ f (u n)) atTop (𝓝 (hf.closureExtend x)) := by
-  have hu' : Tendsto (fun n ↦ (⟨(u n).1, subset_closure (u n).2⟩ : closure S)) atTop (𝓝 x) :=
+  have hu' : Tendsto (fun n ↦ (⟨(u n).val,
+    subset_closure (u n).property⟩ : closure S)) atTop (𝓝 x) :=
     tendsto_subtype_rng.mpr hu
   have hcomp := (hf.continuous_closureExtend.tendsto x).comp hu'
-  exact hcomp.congr fun n ↦ hf.closureExtend_restrict (u n).1 (u n).2
+  exact hcomp.congr fun n ↦ hf.closureExtend_restrict (u n).val (u n).property
 
 end CompleteTarget
 
@@ -421,17 +427,17 @@ section UnitInterval
 /-- Order-reversing reflection `x ↦ 1 - x` on the unit interval `Set.Icc (0 : ℝ) 1` as a
 self-isometry. -/
 def unitIntervalFlip : Icc (0 : ℝ) 1 ≃ᵢ Icc (0 : ℝ) 1 where
-  toFun x := ⟨1 - x.1, ⟨sub_nonneg.mpr x.2.2, sub_le_self 1 x.2.1⟩⟩
-  invFun x := ⟨1 - x.1, ⟨sub_nonneg.mpr x.2.2, sub_le_self 1 x.2.1⟩⟩
-  left_inv x := Subtype.ext (sub_sub_cancel 1 x.1)
-  right_inv x := Subtype.ext (sub_sub_cancel 1 x.1)
+  toFun x := ⟨1 - x.val, ⟨sub_nonneg.mpr x.property.2, sub_le_self 1 x.property.1⟩⟩
+  invFun x := ⟨1 - x.val, ⟨sub_nonneg.mpr x.property.2, sub_le_self 1 x.property.1⟩⟩
+  left_inv x := Subtype.ext (sub_sub_cancel 1 x.val)
+  right_inv x := Subtype.ext (sub_sub_cancel 1 x.val)
   isometry_toFun := Isometry.of_dist_eq fun x y ↦ by
-    change dist (1 - x.1) (1 - y.1) = dist x.1 y.1
+    change dist (1 - x.val) (1 - y.val) = dist x.val y.val
     rw [Real.dist_eq, Real.dist_eq, sub_sub_sub_cancel_left, abs_sub_comm]
 
 /-- Pointwise definition of `IsometryEquiv.unitIntervalFlip`. -/
 theorem unitIntervalFlip_def (x : Icc (0 : ℝ) 1) :
-    unitIntervalFlip x = ⟨1 - x.1, ⟨sub_nonneg.mpr x.2.2, sub_le_self 1 x.2.1⟩⟩ :=
+    unitIntervalFlip x = ⟨1 - x.val, ⟨sub_nonneg.mpr x.property.2, sub_le_self 1 x.property.1⟩⟩ :=
   rfl
 
 @[simp, grind =]
@@ -444,7 +450,7 @@ theorem unitIntervalFlip_symm : unitIntervalFlip.symm = unitIntervalFlip := rfl
 
 @[simp]
 theorem unitIntervalFlip_mul_self : unitIntervalFlip * unitIntervalFlip = 1 := by
-  ext x; exact sub_sub_cancel 1 x.1
+  ext x; exact sub_sub_cancel 1 x.val
 
 /-- `Set.Icc (0 : ℝ) 1 ≃ᵢ Set.Icc (0 : ℝ) 1` is non-trivial, witnessed by `unitIntervalFlip ≠ 1`. -/
 theorem nontrivial_unitInterval : Nontrivial (Icc (0 : ℝ) 1 ≃ᵢ Icc (0 : ℝ) 1) :=
@@ -1027,7 +1033,7 @@ theorem isCompact_range_toContinuousMap {X : Type*} [MetricSpace X] [CompactSpac
   have hclosedB : IsClosed (Φ '' S) :=
     Φ.toHomeomorph.isClosed_image.mpr isClosed_range_toContinuousMap
   have hequi : Equicontinuous ((↑) : Φ '' S → X → X) := by
-    refine (LipschitzWith.uniformEquicontinuous (fun (g : Φ '' S) x ↦ g.1 x) 1 ?_).equicontinuous
+    refine (LipschitzWith.uniformEquicontinuous (fun (g : Φ '' S) x ↦ g.val x) 1 ?_).equicontinuous
     rintro ⟨g, f, hfS, rfl⟩
     have hf_iso : Isometry f := by
       change f ∈ range toContinuousMap at hfS
@@ -1072,14 +1078,14 @@ theorem unitIntervalFlip_symm : unitIntervalFlip.symm = unitIntervalFlip := rfl
 
 @[simp]
 theorem unitIntervalFlip_mul_self : unitIntervalFlip * unitIntervalFlip = 1 := by
-  ext x; exact sub_sub_cancel 1 x.1
+  ext x; exact sub_sub_cancel 1 x.val
 
 /-- The uniform distance between `unitIntervalFlip` (`x ↦ 1 - x`) and `1` (`id`) on `[0, 1]` is
 exactly `1`. -/
 theorem dist_unitIntervalFlip_one : dist unitIntervalFlip 1 = 1 := by
   refine le_antisymm ((dist_le zero_le_one).mpr fun x ↦ ?_) ?_
   · rw [Subtype.dist_eq, coe_unitIntervalFlip_apply, one_apply, Real.dist_eq, abs_le]
-    exact ⟨by linarith [x.2.2], by linarith [x.2.1]⟩
+    exact ⟨by linarith [x.property.2], by linarith [x.property.1]⟩
   · have h0 := dist_apply_le unitIntervalFlip 1 ⟨0, left_mem_Icc.mpr zero_le_one⟩
     simpa [Subtype.dist_eq, one_apply] using h0
 

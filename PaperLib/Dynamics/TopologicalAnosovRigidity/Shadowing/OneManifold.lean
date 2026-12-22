@@ -15,6 +15,11 @@ Anosov homeomorphisms on nonempty compact metric topological `1`-manifolds witho
   `1`-manifold without boundary admits no two-sided expansive homeomorphism.
 - `Dynamics.not_isTopologicalAnosov_of_chartedSpace_one`: no homeomorphism of a nonempty compact
   metric topological `1`-manifold without boundary is topological Anosov.
+
+## References
+
+* Mayara Antunes, Bernardo Carvalho, Margoth Tacuri, *Sensitivity, local stable/unstable sets
+  and shadowing*, arXiv:2012.08894 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -142,11 +147,11 @@ private lemma exists_arc_grid {M : Type*} [MetricSpace M]
   have hV : {q : M × M | dist q.1 q.2 < η} ∈ uniformity M :=
     Metric.mem_uniformity_dist.mpr ⟨η, hη, fun {_ _} h ↦ h⟩
   let W : Set (I01 × I01) := ⋂ r ∈ Finset.range (R + 1),
-    Prod.map (fun p : I01 ↦ (f ^ (r : ℤ)) (β p.1)) (fun p : I01 ↦ (f ^ (r : ℤ)) (β p.1)) ⁻¹'
+    Prod.map (fun p : I01 ↦ (f ^ (r : ℤ)) (β p.val)) (fun p : I01 ↦ (f ^ (r : ℤ)) (β p.val)) ⁻¹'
       {q : M × M | dist q.1 q.2 < η}
   have hW : W ∈ uniformity I01 := (Filter.biInter_finset_mem _).mpr fun r _ ↦
     (CompactSpace.uniformContinuous_of_continuous ((f ^ (r : ℤ)).continuous.comp
-      (hβ_cont.comp_continuous continuous_subtype_val fun p ↦ p.2))) hV
+      (hβ_cont.comp_continuous continuous_subtypeVal fun p ↦ p.property))) hV
   obtain ⟨δ, hδ_pos, hδ_sub⟩ := Metric.mem_uniformity_dist.mp hW
   refine ⟨δ, hδ_pos, fun r hr u hu v hv huv ↦ ?_⟩
   have hmem := hδ_sub (a := ⟨u, hu⟩) (b := ⟨v, hv⟩) (by rwa [Subtype.dist_eq, Real.dist_eq])
@@ -319,8 +324,8 @@ theorem not_isTwoSidedExpansive_of_chartedSpace_one {M : Type*} [MetricSpace M] 
   obtain ⟨φ, hφ_cont, hφ_inj, _, _, hφ_dist⟩ :=
     exists_local_interval_chart x₀ (half_pos hδStar_pos)
   let N_arcs : ℕ := 2 * K₀ + 1
-  let a_pt (i : Fin N_arcs) : ℝ := ((3 * i.1 : ℕ) : ℝ) / (3 * N_arcs : ℕ)
-  let b_pt (i : Fin N_arcs) : ℝ := ((3 * i.1 + 1 : ℕ) : ℝ) / (3 * N_arcs : ℕ)
+  let a_pt (i : Fin N_arcs) : ℝ := ((3 * i.val : ℕ) : ℝ) / (3 * N_arcs : ℕ)
+  let b_pt (i : Fin N_arcs) : ℝ := ((3 * i.val + 1 : ℕ) : ℝ) / (3 * N_arcs : ℕ)
   let γ (i : Fin N_arcs) (s : ℝ) : M := φ ((1 - s) * a_pt i + s * b_pt i)
   have hden_pos : (0 : ℝ) < (3 * N_arcs : ℕ) := by dsimp only [N_arcs]; positivity
   have hbounds : ∀ (i : Fin N_arcs) (s : ℝ), s ∈ Set.Icc (0 : ℝ) 1 →
@@ -333,7 +338,7 @@ theorem not_isTwoSidedExpansive_of_chartedSpace_one {M : Type*} [MetricSpace M] 
       (1 - s) * a_pt i + s * b_pt i ∈ Set.Icc (-1 : ℝ) 1 := fun i s hs ↦ by
     have ha_ge : 0 ≤ a_pt i := by dsimp only [a_pt]; positivity
     have hb_le : b_pt i ≤ 1 :=
-      (div_le_one hden_pos).mpr (by exact_mod_cast (by omega : 3 * i.1 + 1 ≤ 3 * N_arcs))
+      (div_le_one hden_pos).mpr (by exact_mod_cast (by omega : 3 * i.val + 1 ≤ 3 * N_arcs))
     exact ⟨by linarith [(hbounds i s hs).1], (hbounds i s hs).2.trans hb_le⟩
   have hγ_cont : ∀ i : Fin N_arcs, ContinuousOn (γ i) (Set.Icc (0 : ℝ) 1) := fun i ↦
     hφ_cont.comp (by fun_prop : Continuous fun s : ℝ ↦ (1 - s) * a_pt i + s * b_pt i).continuousOn
@@ -349,10 +354,10 @@ theorem not_isTwoSidedExpansive_of_chartedSpace_one {M : Type*} [MetricSpace M] 
       have heq_p := hφ_inj (hparam_Icc11 i s hs) (hparam_Icc11 j t ht) (hzs.trans hzt.symm)
       rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hij) with hlt | hgt
       · have hbi_aj : b_pt i < a_pt j := div_lt_div_of_pos_right
-          (Nat.cast_lt.mpr (by omega : 3 * i.1 + 1 < 3 * j.1)) hden_pos
+          (Nat.cast_lt.mpr (by omega : 3 * i.val + 1 < 3 * j.val)) hden_pos
         linarith [hbounds i s hs, hbounds j t ht]
       · have hbj_ai : b_pt j < a_pt i := div_lt_div_of_pos_right
-          (Nat.cast_lt.mpr (by omega : 3 * j.1 + 1 < 3 * i.1)) hden_pos
+          (Nat.cast_lt.mpr (by omega : 3 * j.val + 1 < 3 * i.val)) hden_pos
         linarith [hbounds i s hs, hbounds j t ht]
   have hex_sep : ∀ i : Fin N_arcs,
       (∃ n : ℕ, 0 < n ∧ ∃ s ∈ Set.Icc (0 : ℝ) 1, ∃ t ∈ Set.Icc (0 : ℝ) 1,
@@ -363,7 +368,7 @@ theorem not_isTwoSidedExpansive_of_chartedSpace_one {M : Type*} [MetricSpace M] 
       have hp := hφ_inj (hparam_Icc11 i 0 ⟨le_rfl, zero_le_one⟩)
         (hparam_Icc11 i 1 ⟨zero_le_one, le_rfl⟩) heq
       simp only [sub_zero, one_mul, zero_mul, add_zero, sub_self, zero_add] at hp
-      linarith [div_lt_div_of_pos_right (Nat.cast_lt.mpr (Nat.lt_succ_self (3 * i.1))) hden_pos]
+      linarith [div_lt_div_of_pos_right (Nat.cast_lt.mpr (Nat.lt_succ_self (3 * i.val))) hden_pos]
     obtain ⟨n, hn⟩ := (isTwoSidedExpansiveWith_iff_exists_gt.mp hfc).2 hne01
     have hgt_half : δ₀ / 2 < dist ((f ^ n) (γ i 0)) ((f ^ n) (γ i 1)) := by linarith
     rcases lt_trichotomy n 0 with hn_neg | rfl | hn_pos
@@ -392,14 +397,14 @@ theorem not_isTwoSidedExpansive_of_chartedSpace_one {M : Type*} [MetricSpace M] 
     intro g_map ArcSet hcard hg_step1 hg_N₁ hg_δStar hArc_exp
     choose m_fn _ hm_spec using fun i : ArcSet ↦
       exists_arc_pair_ge_at_future_time hδ₀_pos hδ₀_lt hg_step1 hg_N₁ hg_δStar
-        (hγ_cont i.1) (hγ_init i.1) (hArc_exp i.1 i.2)
+        (hγ_cont i.val) (hγ_init i.val) (hArc_exp i.val i.property)
     let M_star : ℕ := ArcSet.attach.sup m_fn
     have hhit : ∀ i : ArcSet,
-        ((g_map ^ (M_star : ℤ)) '' (γ i.1 '' Set.Icc (0 : ℝ) 1) ∩ ↑S_sent).Nonempty := fun i ↦ by
+        ((g_map ^ (M_star : ℤ)) '' (γ i.val '' Set.Icc (0 : ℝ) 1) ∩ ↑S_sent).Nonempty := fun i ↦ by
       obtain ⟨s, hs, t, ht, hdist_ge⟩ :=
         hm_spec i M_star (Finset.le_sup (Finset.mem_attach ArcSet i))
-      have hconn_img : IsConnected ((g_map ^ (M_star : ℤ)) '' (γ i.1 '' Set.Icc (0 : ℝ) 1)) :=
-        ((isConnected_Icc zero_le_one).image (γ i.1) (hγ_cont i.1)).image _
+      have hconn_img : IsConnected ((g_map ^ (M_star : ℤ)) '' (γ i.val '' Set.Icc (0 : ℝ) 1)) :=
+        ((isConnected_Icc zero_le_one).image (γ i.val) (hγ_cont i.val)).image _
           (g_map ^ (M_star : ℤ)).continuous.continuousOn
       exact hS_sent _ hconn_img ⟨_, ⟨_, ⟨s, hs, rfl⟩, rfl⟩, _, ⟨_, ⟨t, ht, rfl⟩, rfl⟩, hdist_ge⟩
     choose sentPt hsentPt using hhit

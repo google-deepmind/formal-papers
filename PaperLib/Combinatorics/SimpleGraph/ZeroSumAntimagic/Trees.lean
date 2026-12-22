@@ -41,6 +41,11 @@ conjecture:
   `SimpleGraph.hartsfieldRingelConjecture_iff_ncard_edgeSet_ne_one`
 - `SimpleGraph.isAntimagic_pathGraph_one`, `SimpleGraph.isAntimagic_pathGraph_four`,
   `SimpleGraph.ncard_degree_two_pathGraph_four`
+
+## References
+
+* Johnny Sierra, Daphne Der-Fen Liu, Jessica Toy, *Antimagic Labelings of Forests*,
+  arXiv:2307.16836 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -310,12 +315,12 @@ private lemma exists_two_nonLeaf_with_leaf_neighbors {V : Type*} [Finite V] {T :
   have hT' : (T.induce T.leafSetᶜ).IsTree := hT.isTree_induce_compl_leafSet h3
   obtain ⟨x₁, x₂, hxne, hd₁, hd₂⟩ := hT'.exists_ne_and_degree_eq_one
   have hex_leaf : ∀ x : (T.leafSetᶜ : Set V), (T.induce T.leafSetᶜ).degree x = 1 →
-      T.IsNonLeaf x.1 ∧ ∃ v : V, T.Adj x.1 v ∧ T.IsLeaf v := fun x hd ↦ by
+      T.IsNonLeaf x.val ∧ ∃ v : V, T.Adj x.val v ∧ T.IsLeaf v := fun x hd ↦ by
     obtain ⟨u, _, huniq⟩ := isLeaf_iff_degree_eq_one.mpr hd
-    have hx_nl : T.IsNonLeaf x.1 := (isNonLeaf_iff_not_isLeaf hT.connected).mpr x.2
+    have hx_nl : T.IsNonLeaf x.val := (isNonLeaf_iff_not_isLeaf hT.connected).mpr x.property
     obtain ⟨a, ha, b, hb, hab⟩ := isNonLeaf_iff.mp hx_nl
     refine ⟨hx_nl, ?_⟩
-    by_cases hau : a = u.1
+    by_cases hau : a = u.val
     · refine ⟨b, hb, ?_⟩
       by_contra hbl
       have hbu : (⟨b, hbl⟩ : (T.leafSetᶜ : Set V)) = u := huniq ⟨b, hbl⟩ hb
@@ -326,7 +331,7 @@ private lemma exists_two_nonLeaf_with_leaf_neighbors {V : Type*} [Finite V] {T :
       exact hau (congrArg Subtype.val hau')
   obtain ⟨hnl₁, v₁, hadj₁, hl₁⟩ := hex_leaf x₁ hd₁
   obtain ⟨hnl₂, v₂, hadj₂, hl₂⟩ := hex_leaf x₂ hd₂
-  exact ⟨x₁.1, x₂.1, v₁, v₂, Subtype.coe_ne_coe.mpr hxne, hnl₁, hnl₂, hadj₁, hl₁, hadj₂, hl₂⟩
+  exact ⟨x₁.val, x₂.val, v₁, v₂, Subtype.coe_ne_coe.mpr hxne, hnl₁, hnl₂, hadj₁, hl₁, hadj₂, hl₂⟩
 
 private lemma isAntimagic_of_no_deg_two_odd_root {V : Type*} [Finite V] {T : SimpleGraph V}
     (hT : T.IsTree) (hm : 3 ≤ T.edgeSet.ncard) (hodd : Odd T.edgeSet.ncard)
@@ -927,7 +932,7 @@ private def pathGraphFourLabelFn : Sym2 (Fin 4) → ℕ :=
     fun x y ↦ by dsimp only; rw [Nat.min_comm]⟩
 
 private def pathGraphFourAntimagicLabeling : (pathGraph 4).EdgeLabeling ℕ :=
-  fun e ↦ pathGraphFourLabelFn e.1
+  fun e ↦ pathGraphFourLabelFn e.val
 
 /-- The `4`-vertex path graph `pathGraph 4` (`P_4`) is antimagic (witnessed by edge labels `1, 3, 2`
 inducing distinct vertex weights `1, 4, 5, 2`), showing that the degree-`2` count bound

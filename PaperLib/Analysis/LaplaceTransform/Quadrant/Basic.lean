@@ -596,16 +596,19 @@ lemma covShearMap_covShearInvMap {σ₁₁ σ₁₂ σ₂₂ : ℝ} (hσ₂₂ :
 positive-definite $\Sigma$. -/
 noncomputable def covShearCLE {σ₁₁ σ₁₂ σ₂₂ : ℝ} (hσ₂₂ : 0 < σ₂₂)
     (hD : 0 < covDet σ₁₁ σ₁₂ σ₂₂) : (ℝ × ℝ) ≃L[ℝ] (ℝ × ℝ) :=
-  ContinuousLinearEquiv.equivOfInverse (covShearMap σ₁₁ σ₁₂ σ₂₂) (covShearInvMap σ₁₁ σ₁₂ σ₂₂)
-    (covShearInvMap_covShearMap hσ₂₂ hD) (covShearMap_covShearInvMap hσ₂₂ hD)
+  ContinuousLinearEquiv.ofContinuousLinearMap (covShearMap σ₁₁ σ₁₂ σ₂₂)
+    (covShearInvMap σ₁₁ σ₁₂ σ₂₂)
+    (ContinuousLinearMap.ext (covShearMap_covShearInvMap hσ₂₂ hD))
+    (ContinuousLinearMap.ext (covShearInvMap_covShearMap hσ₂₂ hD))
 
-/-- Unfolding equality for `covShearCLE` via `ContinuousLinearEquiv.equivOfInverse`. -/
+/-- Unfolding equality for `covShearCLE` via `ContinuousLinearEquiv.ofContinuousLinearMap`. -/
 lemma covShearCLE_def {σ₁₁ σ₁₂ σ₂₂ : ℝ} (hσ₂₂ : 0 < σ₂₂)
     (hD : 0 < covDet σ₁₁ σ₁₂ σ₂₂) :
     covShearCLE hσ₂₂ hD =
-      ContinuousLinearEquiv.equivOfInverse (covShearMap σ₁₁ σ₁₂ σ₂₂)
-        (covShearInvMap σ₁₁ σ₁₂ σ₂₂) (covShearInvMap_covShearMap hσ₂₂ hD)
-        (covShearMap_covShearInvMap hσ₂₂ hD) :=
+      ContinuousLinearEquiv.ofContinuousLinearMap (covShearMap σ₁₁ σ₁₂ σ₂₂)
+        (covShearInvMap σ₁₁ σ₁₂ σ₂₂)
+        (ContinuousLinearMap.ext (covShearMap_covShearInvMap hσ₂₂ hD))
+        (ContinuousLinearMap.ext (covShearInvMap_covShearMap hσ₂₂ hD)) :=
   rfl
 
 /-- Applying `covShearCLE` agrees with `covShearMap`. -/

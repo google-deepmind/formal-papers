@@ -68,6 +68,8 @@ proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`
 * D. Marker, *Model Theory: An Introduction*, Springer, 2002, ISBN `9780387989600`.
 * H. B. Enderton, *A Mathematical Introduction to Logic*, Elsevier, 2001,
   `doi:10.1016/c2009-0-22107-6`.
+* Christoph Haase, Jakub Różycki, *On the Expressiveness of Büchi Arithmetic*, arXiv:2010.12892
+  (2020) (source licensed under CC BY 4.0).
 
 ## Tags
 

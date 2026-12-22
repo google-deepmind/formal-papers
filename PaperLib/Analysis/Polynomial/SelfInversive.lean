@@ -46,6 +46,11 @@ polynomials and symmetric real polynomials:
   `Polynomial.not_isSelfInversive_complexReciprocalCounterexample`,
   `Polynomial.norm_ne_one_of_isRoot_complexReciprocalCounterexample`,
   `Polynomial.lakatos_sum_X_add_one_sq_eq`, `Polynomial.rootMultiplicity_neg_one_X_add_one_sq`.
+
+## References
+
+* Bibekananda Maji, Tithi Sarkar, *Zeros of Ramanujan-type Polynomials*, arXiv:2306.10283 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -881,7 +886,7 @@ private lemma trig_cos_sum_identities {m : ℕ} {a : ℕ → ℝ} (hsym : ∀ j 
       rw [map_mul, aeval_C, map_pow, aeval_X]
       change Complex.exp (-((m : ℂ) * (θ : ℂ) / 2) * Complex.I) *
         ((a j : ℂ) * Complex.exp ((θ : ℂ) * Complex.I) ^ (m - j)) = _
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       calc Complex.exp (-((m : ℂ) * (θ : ℂ) / 2) * Complex.I) *
               ((a j : ℂ) * Complex.exp ((↑(m - j) : ℂ) * ((θ : ℂ) * Complex.I)))
           = (a j : ℂ) * (Complex.exp (-((m : ℂ) * (θ : ℂ) / 2) * Complex.I) *

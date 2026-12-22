@@ -56,6 +56,11 @@ separation witnesses on `SimpleGraph.completeGraph (Fin 2)` and the bi-infinite 
   `SimpleGraph.alternatingColoringAddCayleyInt_apply`,
   `SimpleGraph.isFinitelyFrozen_alternatingColoringAddCayleyInt`,
   `SimpleGraph.not_isFinitelyFrozen_addCayley_int_singleton_one`.
+
+## References
+
+* Eduardo Silva, *Subshifts and colorings on ascending HNN-extensions of finitely generated
+  abelian groups*, arXiv:2103.04414 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -166,7 +171,7 @@ theorem Coloring.IsFinitelyFrozen.exists_adj_mem_notMem_of_kempe {G : SimpleGrap
     intro u hu
     obtain ⟨_, _, ⟨p⟩⟩ := c.mem_kempeComponent_iff.mp hu
     have hwalk : ∀ {x y : {x : V | c x = a ∨ c x = b}},
-        (G.induce {x : V | c x = a ∨ c x = b}).Walk x y → x.1 ∈ K → y.1 ∈ K := by
+        (G.induce {x : V | c x = a ∨ c x = b}).Walk x y → x.val ∈ K → y.val ∈ K := by
       intro x y p
       induction p with
       | nil => exact id
@@ -174,7 +179,7 @@ theorem Coloring.IsFinitelyFrozen.exists_adj_mem_notMem_of_kempe {G : SimpleGrap
         intro hx
         apply ih
         by_contra hz
-        exact z.2.elim (hno x.1 hx z.1 hz hadj).1 (hno x.1 hx z.1 hz hadj).2
+        exact z.property.elim (hno x.val hx z.val hz hadj).1 (hno x.val hx z.val hz hadj).2
     exact hwalk p hv₀
   have hswap_eq : c.kempeSwap a b v₀ = c :=
     hc (c.kempeSwap a b v₀) ⟨hKfin.toFinset, fun v hv ↦ by
@@ -198,13 +203,13 @@ theorem Coloring.IsFinitelyFrozen.exists_boundary_edge_of_kempe_component {G : S
     {c : G.Coloring α} (hc : c.IsFinitelyFrozen) (F : Finset V) {a b : α} (hab : a ≠ b)
     (C : (G.induce {v : V | v ∈ F ∧ (c v = a ∨ c v = b)}).ConnectedComponent) :
     ∃ u : {v : V | v ∈ F ∧ (c v = a ∨ c v = b)}, ∃ w : V,
-      u ∈ C.supp ∧ w ∉ F ∧ s(u.1, w) ∈ G.edgeBoundarySet (F : Set V) ∧
+      u ∈ C.supp ∧ w ∉ F ∧ s(u.val, w) ∈ G.edgeBoundarySet (F : Set V) ∧
         (c w = a ∨ c w = b) := by
   let S : Set V := {v : V | v ∈ F ∧ (c v = a ∨ c v = b)}
   let K : Set V := Subtype.val '' C.supp
-  have hKfin : K.Finite := (Finset.finite_toSet F).subset fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.2.1
+  have hKfin : K.Finite := (Finset.finite_toSet F).subset fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.property.1
   have hKne : K.Nonempty := C.nonempty_supp.image Subtype.val
-  have hK : ∀ v ∈ K, c v = a ∨ c v = b := fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.2.2
+  have hK : ∀ v ∈ K, c v = a ∨ c v = b := fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.property.2
   obtain ⟨_, ⟨u, huC, rfl⟩, w, hwK, hadj, hcw⟩ :=
     hc.exists_adj_mem_notMem_of_kempe hab hKfin hKne hK
   have hwF : w ∉ F := by
@@ -215,8 +220,8 @@ theorem Coloring.IsFinitelyFrozen.exists_boundary_edge_of_kempe_component {G : S
       exact (ConnectedComponent.connectedComponentMk_eq_of_adj
         (show (G.induce S).Adj u w' from hadj)).symm.trans huC
     exact hwK ⟨w', hw'C, rfl⟩
-  exact ⟨u, w, huC, hwF, (G.mem_edgeBoundarySet_mk (F : Set V) u.1 w).mpr
-    ⟨hadj, Or.inl ⟨u.2.1, hwF⟩⟩, hcw⟩
+  exact ⟨u, w, huC, hwF, (G.mem_edgeBoundarySet_mk (F : Set V) u.val w).mpr
+    ⟨hadj, Or.inl ⟨u.property.1, hwF⟩⟩, hcw⟩
 
 end FinitelyFrozen
 
@@ -374,12 +379,13 @@ theorem two_mul_ncard_edgeSet_induce_add_ncard_edgeBoundarySet
     refine Finset.sum_congr rfl fun x _ ↦ ?_
     rw [← H.card_neighborFinset_eq_degree]
     refine Finset.card_bij (fun w hw ↦ ⟨w, (Finset.mem_filter.mp hw).2⟩) ?_ ?_ ?_
-    · intro w hw; exact (mem_neighborFinset H x _).mpr ((mem_neighborFinset G x.1 w).mp
+    · intro w hw; exact (mem_neighborFinset H x _).mpr ((mem_neighborFinset G x.val w).mp
         (Finset.mem_filter.mp hw).1)
     · intro w₁ _ w₂ _ h; exact congrArg Subtype.val h
     · intro y hy
       rw [mem_neighborFinset] at hy
-      exact ⟨y.1, Finset.mem_filter.mpr ⟨(mem_neighborFinset G x.1 y.1).mpr hy, y.2⟩, rfl⟩
+      exact ⟨y.val, Finset.mem_filter.mpr ⟨(mem_neighborFinset G x.val y.val).mpr hy, y.property⟩,
+          rfl⟩
   have hint : ∑ v ∈ F, ((G.neighborFinset v).filter (· ∈ F)).card = 2 * H.edgeSet.ncard := by
     rw [hint_deg, H.sum_degrees_eq_twice_card_edges, ← H.coe_edgeFinset, Set.ncard_coe_finset]
   let hBfin := G.finite_edgeBoundarySet_of_finite (Finset.finite_toSet F)
@@ -497,8 +503,8 @@ theorem Coloring.IsFinitelyFrozen.two_mul_pred_card_le_sum_degree
         Fintype.card (Vp p) = (F.filter fun v ↦ c v = p.1 ∨ c v = p.2).card := fun p _ ↦ by
       rw [← Fintype.card_coe]
       exact Fintype.card_congr
-        { toFun := fun x ↦ ⟨x.1, Finset.mem_filter.mpr x.2⟩
-          invFun := fun x ↦ ⟨x.1, Finset.mem_filter.mp x.2⟩
+        { toFun := fun x ↦ ⟨x.val, Finset.mem_filter.mpr x.property⟩
+          invFun := fun x ↦ ⟨x.val, Finset.mem_filter.mp x.property⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
     rw [Finset.sum_congr rfl hcard_p]
@@ -515,23 +521,23 @@ theorem Coloring.IsFinitelyFrozen.two_mul_pred_card_le_sum_degree
     have hlt : p.1 < p.2 := (Finset.mem_filter.mp hp).2
     have hpick : ∀ C : (Hp p).ConnectedComponent,
         ∃ u : Vp p, ∃ w : V,
-          u ∈ C.supp ∧ w ∉ F ∧ s(u.1, w) ∈ G.edgeBoundarySet (F : Set V) ∧
+          u ∈ C.supp ∧ w ∉ F ∧ s(u.val, w) ∈ G.edgeBoundarySet (F : Set V) ∧
             (c w = p.1 ∨ c w = p.2) :=
       fun C ↦ hc.exists_boundary_edge_of_kempe_component F hlt.ne C
     let uOf (C : (Hp p).ConnectedComponent) : Vp p := (hpick C).choose
     let wOf (C : (Hp p).ConnectedComponent) : V := (hpick C).choose_spec.choose
     have hspec (C : (Hp p).ConnectedComponent) :
-        uOf C ∈ C.supp ∧ wOf C ∉ F ∧ s((uOf C).1, wOf C) ∈ G.edgeBoundarySet (F : Set V) ∧
+        uOf C ∈ C.supp ∧ wOf C ∉ F ∧ s((uOf C).val, wOf C) ∈ G.edgeBoundarySet (F : Set V) ∧
           (c (wOf C) = p.1 ∨ c (wOf C) = p.2) := (hpick C).choose_spec.choose_spec
     have : Fintype (Hp p).ConnectedComponent := Fintype.ofFinite _
     rw [Nat.card_eq_fintype_card, ← Finset.card_univ]
-    refine Finset.card_le_card_of_injOn (fun C ↦ s((uOf C).1, wOf C)) ?_ ?_
+    refine Finset.card_le_card_of_injOn (fun C ↦ s((uOf C).val, wOf C)) ?_ ?_
     · intro C _
       obtain ⟨_, _, hbd, hcw⟩ := hspec C
-      have hadj : G.Adj (uOf C).1 (wOf C) := ((G.mem_edgeBoundarySet_mk _ _ _).mp hbd).1
+      have hadj : G.Adj (uOf C).val (wOf C) := ((G.mem_edgeBoundarySet_mk _ _ _).mp hbd).1
       rw [Finset.mem_coe, Finset.mem_filter]
       exact ⟨hBfin.mem_toFinset.mpr hbd,
-        (edgeColorPair_eq_iff (c.valid hadj) hlt).mpr ⟨(uOf C).2.2, hcw⟩⟩
+        (edgeColorPair_eq_iff (c.valid hadj) hlt).mpr ⟨(uOf C).property.2, hcw⟩⟩
     · intro C₁ _ C₂ _ hEq
       have hu₁ : (Hp p).connectedComponentMk (uOf C₁) = C₁ := by
         simpa [ConnectedComponent.mem_supp_iff] using (hspec C₁).1
@@ -540,7 +546,7 @@ theorem Coloring.IsFinitelyFrozen.two_mul_pred_card_le_sum_degree
       have hw₂ : wOf C₂ ∉ F := (hspec C₂).2.1
       rcases Sym2.eq_iff.mp hEq with ⟨huEq, _⟩ | ⟨hbad, _⟩
       · rw [← hu₁, ← hu₂, Subtype.ext huEq]
-      · exact (hw₂ (hbad ▸ (uOf C₁).2.1)).elim
+      · exact (hw₂ (hbad ▸ (uOf C₁).property.1)).elim
   have hedge_eq : ∀ p ∈ pairs,
       (Hp p).edgeFinset.card = (Eint.filter fun e ↦ edgePair e = p).card := by
     intro p hp
@@ -548,18 +554,20 @@ theorem Coloring.IsFinitelyFrozen.two_mul_pred_card_le_sum_degree
     refine Finset.card_bij (fun e _ ↦ Sym2.map Subtype.val e) ?_ ?_ ?_
     · intro e he
       refine Sym2.ind (fun x y hxy ↦ ?_) e he
-      have hadj : G.Adj x.1 y.1 := mem_edgeFinset.mp hxy
+      have hadj : G.Adj x.val y.val := mem_edgeFinset.mp hxy
       exact Finset.mem_filter.mpr
-        ⟨Finset.mem_map.mpr ⟨s(⟨x.1, x.2.1⟩, ⟨y.1, y.2.1⟩), mem_edgeFinset.mpr hadj, rfl⟩,
-          (edgeColorPair_eq_iff (c.valid hadj) hlt).mpr ⟨x.2.2, y.2.2⟩⟩
+        ⟨Finset.mem_map.mpr ⟨s(⟨x.val, x.property.1⟩, ⟨y.val, y.property.1⟩), mem_edgeFinset.mpr
+            hadj, rfl⟩,
+          (edgeColorPair_eq_iff (c.valid hadj) hlt).mpr ⟨x.property.2, y.property.2⟩⟩
     · intro _ _ _ _ hEq; exact Sym2.map.injective Subtype.val_injective hEq
     · intro e he
       rcases Finset.mem_filter.mp he with ⟨heE, hep⟩
       rcases Finset.mem_map.mp heE with ⟨e', he', rfl⟩
       refine Sym2.ind (fun x y hxy hp' ↦ ?_) e' he' hep
-      have hadj : G.Adj x.1 y.1 := mem_edgeFinset.mp hxy
+      have hadj : G.Adj x.val y.val := mem_edgeFinset.mp hxy
       have hcol := (edgeColorPair_eq_iff (c.valid hadj) hlt).mp hp'
-      exact ⟨s(⟨x.1, x.2, hcol.1⟩, ⟨y.1, y.2, hcol.2⟩), mem_edgeFinset.mpr hadj, rfl⟩
+      exact ⟨s(⟨x.val, x.property, hcol.1⟩, ⟨y.val, y.property, hcol.2⟩), mem_edgeFinset.mpr hadj,
+          rfl⟩
   have hsum_step : (n - 1) * F.card ≤
       (∑ p ∈ pairs, (Eint.filter fun e ↦ edgePair e = p).card) +
       (∑ p ∈ pairs, (B.filter fun e ↦ edgePair e = p).card) := by
@@ -575,7 +583,7 @@ theorem Coloring.IsFinitelyFrozen.two_mul_pred_card_le_sum_degree
     · intro e he
       rcases Finset.mem_map.mp he with ⟨e', he', rfl⟩
       refine Sym2.ind (fun x y hxy ↦ ?_) e' he'
-      have hne : c x.1 ≠ c y.1 := c.valid (mem_edgeFinset.mp hxy)
+      have hne : c x.val ≠ c y.val := c.valid (mem_edgeFinset.mp hxy)
       exact Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ _, min_lt_max.mpr hne⟩)
   have hsum_B : ∑ p ∈ pairs, (B.filter fun e ↦ edgePair e = p).card =
       (G.edgeBoundarySet (F : Set V)).ncard := by

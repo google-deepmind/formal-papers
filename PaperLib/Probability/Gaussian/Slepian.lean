@@ -54,6 +54,12 @@ compact subsets of a pseudometrizable topological space.
   `ProbabilityTheory.not_slepian_without_equal_variance`: non-degenerate two-dimensional Gaussian
   witnesses (including exact strict comparison `1 / 4 < 1 / 2`) and equal-variance sharpness
   counterexample.
+
+## References
+
+* Nikita Karagodin, Mikhail Lifshits, *On the distribution of the last exit time over a slowly
+  growing linear boundary for a Gaussian process*, arXiv:2012.03222 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -888,14 +894,14 @@ private lemma hasGaussianLaw_of_isGaussianProcess {I Ω : Type*} [Finite I]
   have := Fintype.ofFinite I
   let e : (↥(Finset.univ : Finset I) → ℝ) ≃L[ℝ] (I → ℝ) :=
     { toFun := fun f i ↦ f ⟨i, Finset.mem_univ i⟩
-      invFun := fun f i ↦ f i.1
+      invFun := fun f i ↦ f i.val
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       continuous_toFun := continuous_pi fun i ↦
         continuous_apply (⟨i, Finset.mem_univ i⟩ : ↥(Finset.univ : Finset I))
-      continuous_invFun := continuous_pi fun i ↦ continuous_apply i.1 }
+      continuous_invFun := continuous_pi fun i ↦ continuous_apply i.val }
   exact (hU.hasGaussianLaw Finset.univ).map_equiv_fun e
 
 private lemma measurableSet_forall_le {I : Type*} [Finite I] (r : I → ℝ) :
@@ -1109,15 +1115,15 @@ section ContinuousProcess
 private lemma sSup_image_le_iff_forall_dense {τ : Type*} [TopologicalSpace τ]
     {K : Set τ} (hK : IsCompact K) (hK_ne : K.Nonempty)
     {d : ℕ → K} (hd : DenseRange d) {f : τ → ℝ} (hf : ContinuousOn f K) (c : ℝ) :
-    sSup (f '' K) ≤ c ↔ ∀ m : ℕ, f (d m).1 ≤ c := by
+    sSup (f '' K) ≤ c ↔ ∀ m : ℕ, f (d m).val ≤ c := by
   have hbdd : BddAbove (f '' K) := (hK.image_of_continuousOn hf).bddAbove
   rw [csSup_le_iff hbdd (hK_ne.image f)]
   constructor
-  · intro h m; exact h (f (d m).1) ⟨(d m).1, (d m).2, rfl⟩
+  · intro h m; exact h (f (d m).val) ⟨(d m).val, (d m).property, rfl⟩
   · rintro h _ ⟨x, hx, rfl⟩
-    have hclosed : IsClosed {y : K | f y.1 ≤ c} := isClosed_le hf.domRestrict continuous_const
-    have hsub : Set.range d ⊆ {y : K | f y.1 ≤ c} := by rintro _ ⟨m, rfl⟩; exact h m
-    have hall : (Set.univ : Set K) ⊆ {y : K | f y.1 ≤ c} := by
+    have hclosed : IsClosed {y : K | f y.val ≤ c} := isClosed_le hf.domRestrict continuous_const
+    have hsub : Set.range d ⊆ {y : K | f y.val ≤ c} := by rintro _ ⟨m, rfl⟩; exact h m
+    have hall : (Set.univ : Set K) ⊆ {y : K | f y.val ≤ c} := by
       rw [← hd.closure_eq]; exact closure_minimal hsub hclosed
     exact hall (mem_univ ⟨x, hx⟩)
 
@@ -1138,14 +1144,14 @@ private lemma nullMeasurableSet_forall_sSup_le {τ ι Ω : Type*}
     NullMeasurableSet {ω | ∀ j : ι, sSup ((U · ω) '' T j) ≤ r j} P := by
   choose d hd using fun j : ι ↦ exists_dense_seq_of_compact (hT_comp j) (hT_ne j)
   have hae : {ω | ∀ j : ι, sSup ((U · ω) '' T j) ≤ r j} =ᵐ[P]
-      ⋂ j : ι, ⋂ m : ℕ, {ω | U (d j m).1 ω ≤ r j} := by
+      ⋂ j : ι, ⋂ m : ℕ, {ω | U (d j m).val ω ≤ r j} := by
     filter_upwards [ae_all_iff.mpr hU_cont] with ω hω
     simp only [mem_ofPred_eq, mem_iInter]
     exact forall_congr' fun j ↦
       sSup_image_le_iff_forall_dense (hT_comp j) (hT_ne j) (hd j) (hω j) (r j)
   refine NullMeasurableSet.congr ?_ hae.symm
   refine NullMeasurableSet.iInter fun j ↦ NullMeasurableSet.iInter fun m ↦ ?_
-  exact nullMeasurableSet_preimage_aemeasurable (hU.aemeasurable (d j m).1) measurableSet_Iic
+  exact nullMeasurableSet_preimage_aemeasurable (hU.aemeasurable (d j m).val) measurableSet_Iic
 
 private lemma nullMeasurableSet_forall_sSup_lt {τ ι Ω : Type*}
     [TopologicalSpace τ] [TopologicalSpace.PseudoMetrizableSpace τ] [Finite ι]
@@ -1189,20 +1195,20 @@ theorem slepian_process_forall_sSup_le
   have : IsProbabilityMeasure P := hU.isProbabilityMeasure
   have : IsProbabilityMeasure Q := hV.isProbabilityMeasure
   choose d hd using fun j : ι ↦ exists_dense_seq_of_compact (hT_comp j) (hT_ne j)
-  let A : ℕ → Set Ω₁ := fun M ↦ {ω | ∀ p : ι × Fin (M + 1), U (d p.1 p.2).1 ω ≤ r p.1}
-  let B : ℕ → Set Ω₂ := fun M ↦ {ω | ∀ p : ι × Fin (M + 1), V (d p.1 p.2).1 ω ≤ r p.1}
+  let A : ℕ → Set Ω₁ := fun M ↦ {ω | ∀ p : ι × Fin (M + 1), U (d p.1 p.2).val ω ≤ r p.1}
+  let B : ℕ → Set Ω₂ := fun M ↦ {ω | ∀ p : ι × Fin (M + 1), V (d p.1 p.2).val ω ≤ r p.1}
   have hA_anti : Antitone A := fun _ _ hMN _ hω p ↦ hω (p.1, Fin.castLE (by omega) p.2)
   have hB_anti : Antitone B := fun _ _ hMN _ hω p ↦ hω (p.1, Fin.castLE (by omega) p.2)
   have hA_meas (M : ℕ) : NullMeasurableSet (A M) P := by
-    have : A M = ⋂ p : ι × Fin (M + 1), {ω | U (d p.1 p.2).1 ω ≤ r p.1} := by ext; simp [A]
+    have : A M = ⋂ p : ι × Fin (M + 1), {ω | U (d p.1 p.2).val ω ≤ r p.1} := by ext; simp [A]
     rw [this]
     exact NullMeasurableSet.iInter fun p ↦
-      nullMeasurableSet_preimage_aemeasurable (hU.aemeasurable (d p.1 p.2).1) measurableSet_Iic
+      nullMeasurableSet_preimage_aemeasurable (hU.aemeasurable (d p.1 p.2).val) measurableSet_Iic
   have hB_meas (M : ℕ) : NullMeasurableSet (B M) Q := by
-    have : B M = ⋂ p : ι × Fin (M + 1), {ω | V (d p.1 p.2).1 ω ≤ r p.1} := by ext; simp [B]
+    have : B M = ⋂ p : ι × Fin (M + 1), {ω | V (d p.1 p.2).val ω ≤ r p.1} := by ext; simp [B]
     rw [this]
     exact NullMeasurableSet.iInter fun p ↦
-      nullMeasurableSet_preimage_aemeasurable (hV.aemeasurable (d p.1 p.2).1) measurableSet_Iic
+      nullMeasurableSet_preimage_aemeasurable (hV.aemeasurable (d p.1 p.2).val) measurableSet_Iic
   have hA_ae : {ω | ∀ j : ι, sSup ((U · ω) '' T j) ≤ r j} =ᵐ[P] ⋂ M : ℕ, A M := by
     filter_upwards [ae_all_iff.mpr hU_cont] with ω hω
     simp only [mem_ofPred_eq, mem_iInter, A, Prod.forall]
@@ -1228,8 +1234,8 @@ theorem slepian_process_forall_sSup_le
     exact (ENNReal.tendsto_toReal (measure_ne_top Q _)).comp
       (tendsto_measure_iInter_atTop hB_meas hB_anti ⟨0, measure_ne_top Q _⟩)
   refine le_of_tendsto_of_tendsto hlimA hlimB (Eventually.of_forall fun M ↦ ?_)
-  let f : ι × Fin (M + 1) → τ := fun p ↦ (d p.1 p.2).1
-  have hf_mem (p : ι × Fin (M + 1)) : f p ∈ ⋃ j, T j := mem_iUnion.mpr ⟨p.1, (d p.1 p.2).2⟩
+  let f : ι × Fin (M + 1) → τ := fun p ↦ (d p.1 p.2).val
+  have hf_mem (p : ι × Fin (M + 1)) : f p ∈ ⋃ j, T j := mem_iUnion.mpr ⟨p.1, (d p.1 p.2).property⟩
   exact slepian_measure_forall_le (hU.comp_right f) (hV.comp_right f)
     (fun p ↦ hU_mean (f p) (hf_mem p)) (fun p ↦ hV_mean (f p) (hf_mem p))
     (fun p ↦ hvar (f p) (hf_mem p)) (fun p q ↦ hcov (f p) (hf_mem p) (f q) (hf_mem q))

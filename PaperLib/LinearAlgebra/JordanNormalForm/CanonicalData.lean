@@ -62,6 +62,11 @@ classification on top of `PaperLib.LinearAlgebra.JordanNormalForm.{Basic,Decompo
   `Matrix.exists_units_conj_jordanForm`, `Matrix.exists_conj_toMatrix_iff`,
   `Matrix.exists_units_conj_eq_iff_rank_sub_smul_pow_eq_of_splits`,
   `Matrix.exists_units_conj_eq_iff_rank_sub_smul_pow_eq`.
+
+## References
+
+* Andrii Dmytryshyn, *Versal deformations: A tool of linear algebra*, arXiv:2312.14910 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -155,7 +160,7 @@ theorem rank_superdiagonalShift_pow (k d : ℕ) :
   have hker := finrank_ker_upperJordanBlock_sub_pow (K := K) k 0 0 d
   rw [upperJordanBlock_sub_algebraMap, ite_eq_left_iff.mpr fun h ↦ absurd rfl h] at hker
   have hrr := N.mulVecLin.finrank_range_add_finrank_ker
-  rw [Module.finrank_fin_fun, ← Matrix.rank] at hrr
+  rw [Module.finrank_fin_fun, Matrix.finrank_range_mulVecLin] at hrr
   dsimp only [N] at hrr
   rw [hker] at hrr
   omega
@@ -436,11 +441,12 @@ private lemma rank_blockDiagonal'_fin {ι : Type*} [Fintype ι] [DecidableEq ι]
       fun h ↦ by choose x hx using h; exact ⟨x, funext hx⟩⟩
   let epi : (Submodule.pi Set.univ fun b ↦ LinearMap.range (M b).mulVecLin) ≃ₗ[K]
       ∀ b : ι, LinearMap.range (M b).mulVecLin :=
-    { toFun y b := ⟨y.1 b, y.2 b trivial⟩, invFun z := ⟨fun b ↦ (z b).1, fun b _ ↦ (z b).2⟩,
+    { toFun y b := ⟨y.val b, y.property b trivial⟩, invFun z :=
+        ⟨fun b ↦ (z b).val, fun b _ ↦ (z b).property⟩,
       left_inv _ := rfl, right_inv _ := rfl, map_add' _ _ := rfl, map_smul' _ _ := rfl }
-  rw [Matrix.rank, ← e.finrank_map_eq, ← LinearMap.range_comp, hrange, epi.finrank_eq,
-    Module.finrank_pi_fintype]
-  rfl
+  rw [← Matrix.finrank_range_mulVecLin, ← e.finrank_map_eq, ← LinearMap.range_comp, hrange,
+    epi.finrank_eq, Module.finrank_pi_fintype]
+  simp_rw [Matrix.finrank_range_mulVecLin]
 
 /-- Exact rank of `(J.toMatrix - ν • 1) ^ d` over a field. -/
 @[simp]
@@ -675,19 +681,19 @@ private lemma exists_primary_decomposition_of_splits (A : Matrix (Fin n) (Fin n)
   let S_eig : Finset K := A.charpoly.roots.toFinset
   let r : ℕ := Fintype.card S_eig
   let eS : Fin r ≃ S_eig := (Fintype.equivFin S_eig).symm
-  let eigenval : Fin r → K := fun i ↦ (eS i).1
+  let eigenval : Fin r → K := fun i ↦ (eS i).val
   have hinj : Function.Injective eigenval := Subtype.val_injective.comp eS.injective
   let W : Fin r → Submodule K (Fin n → K) :=
     fun i ↦ Module.End.maxGenEigenspace A.toLin' (eigenval i)
   have hW_dim (i : Fin r) : Module.finrank K (W i) = A.charpoly.rootMultiplicity (eigenval i) := by
-    rw [LinearMap.finrank_maxGenEigenspace_eq, A.charpoly_toLin']
+    rw [LinearMap.finrank_maxGenEigenspace_eq, A.toLin'_apply', A.charpoly_mulVecLin]
   have hW_pos (i : Fin r) : 0 < Module.finrank K (W i) := by
     rw [hW_dim]
     exact (rootMultiplicity_pos A.charpoly_monic.ne_zero).mpr
-      ((mem_roots A.charpoly_monic.ne_zero).mp (Multiset.mem_toFinset.mp (eS i).2))
+      ((mem_roots A.charpoly_monic.ne_zero).mp (Multiset.mem_toFinset.mp (eS i).property))
   have hW_sum : ∑ i : Fin r, Module.finrank K (W i) = n := by
     calc ∑ i : Fin r, Module.finrank K (W i)
-        = ∑ x : S_eig, A.charpoly.rootMultiplicity x.1 := by
+        = ∑ x : S_eig, A.charpoly.rootMultiplicity x.val := by
           rw [← eS.sum_comp]; exact Finset.sum_congr rfl fun i _ ↦ hW_dim i
       _ = ∑ μ ∈ S_eig, A.charpoly.roots.count μ := by
           rw [S_eig.sum_coe_sort (fun μ ↦ A.charpoly.rootMultiplicity μ)]
@@ -786,11 +792,11 @@ theorem exists_units_conj_jordanForm_of_splits (A : Matrix (Fin n) (Fin n) K)
     rw [hcoe, hB_sub i j a]; have ha_lt : (a : ℕ) - 1 < blockSize i j := Nat.sub_lt_of_lt a.isLt
     congr 1; split_ifs with ha <;> [exact (hcoe i j ⟨(a : ℕ) - 1, ha_lt⟩).symm; rfl]
   have hrepr (p q : J.BlockIdx) : B_tot.repr (B_tot q) p = if q = p then 1 else 0 := by
-    rw [B_tot.repr_self, Finsupp.single_apply]
+    simp only [B_tot.repr_self, Finsupp.single_apply, eq_comm]
   have hmat_block : LinearMap.toMatrix B_tot B_tot f = J.toBlockMatrix := by
     ext ⟨i₁, j₁, a₁⟩ ⟨i₂, j₂, a₂⟩
-    rw [LinearMap.toMatrix_apply, hf_B i₂ j₂ a₂, map_add, map_smul, Finsupp.add_apply,
-      Finsupp.smul_apply, hrepr, smul_eq_mul]
+    rw [LinearMap.toMatrix_apply, hf_B i₂ j₂ a₂, map_add, map_smul, add_apply,
+      smul_apply, hrepr, smul_eq_mul]
     have hsr : B_tot.repr (if ha : 0 < (a₂ : ℕ) then B_tot ⟨i₂, j₂, ⟨(a₂ : ℕ) - 1, by omega⟩⟩
         else 0) ⟨i₁, j₁, a₁⟩ = if ha : 0 < (a₂ : ℕ) then
           (if (⟨i₂, j₂, ⟨(a₂ : ℕ) - 1, by omega⟩⟩ : J.BlockIdx) = ⟨i₁, j₁, a₁⟩ then 1 else 0)
@@ -870,7 +876,7 @@ private lemma exists_equiv_of_rank_toMatrix_eq {J₁ J₂ : JordanForm K n}
     Equiv.subtypeEquivRight fun μ ↦ by rw [hrange]
   let σ : Fin J₁.r ≃ Fin J₂.r := (e₁.trans ec).trans e₂.symm
   have heig (i : Fin J₁.r) : J₂.eigenval (σ i) = J₁.eigenval i := by
-    change (e₂ (e₂.symm (ec (e₁ i)))).1 = (e₁ i).1; rw [Equiv.apply_symm_apply]; rfl
+    change (e₂ (e₂.symm (ec (e₁ i)))).val = (e₁ i).val; rw [Equiv.apply_symm_apply]; rfl
   have hsum_eq (i : Fin J₁.r) (d : ℕ) :
       ∑ j : Fin (J₁.numBlocks i), min d (J₁.blockSize i j) =
         ∑ j : Fin (J₂.numBlocks (σ i)), min d (J₂.blockSize (σ i) j) := by
@@ -922,8 +928,8 @@ theorem JordanForm.exists_units_conj_of_equiv {J₁ J₂ : JordanForm K n}
   refine exists_units_conj_of_linearEquiv_conj e (LinearMap.ext fun v ↦ funext fun x ↦ ?_)
   have he_symm : ∀ w : Fin n → K, e.symm w = w ∘ π := fun _ ↦ rfl
   have he_fun : ∀ w : Fin n → K, e w = w ∘ π.symm := fun _ ↦ rfl
-  rw [LinearEquiv.conj_apply_apply, he_fun, he_symm, Function.comp_apply, toLin'_apply,
-    toLin'_apply, mulVec, mulVec, dotProduct, dotProduct, hsub]
+  rw [LinearEquiv.conj_apply_apply, he_fun, he_symm, Function.comp_apply, toLin'_apply',
+    toLin'_apply', mulVecLin_apply, mulVecLin_apply, mulVec, mulVec, dotProduct, dotProduct, hsub]
   simp only [submatrix_apply, Function.comp_apply, Equiv.apply_symm_apply]
   exact Equiv.sum_comp π (fun y ↦ J₂.toMatrix x y * v y)
 

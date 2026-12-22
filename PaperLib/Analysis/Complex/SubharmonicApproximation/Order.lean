@@ -410,11 +410,11 @@ theorem IsTailRadiusLittleO.mono {z : ℕ → ℂ} {r : ℕ → ℝ} {γ₁ γ�
     IsTailRadiusLittleO z r γ₂ := by
   refine ⟨h.nonneg, h.summable, squeeze_zero' ?_ ?_ h.tendsto⟩
   · filter_upwards [eventually_ge_atTop (1 : ℝ)] with R hR
-    exact div_nonneg (tsum_nonneg fun j ↦ h.nonneg j.1)
+    exact div_nonneg (tsum_nonneg fun j ↦ h.nonneg j.val)
       (Real.rpow_nonneg (zero_le_one.trans hR) γ₂)
   · filter_upwards [eventually_ge_atTop (1 : ℝ)] with R hR
     have hR0 : 0 < R := zero_lt_one.trans_le hR
-    exact div_le_div_of_nonneg_left (tsum_nonneg fun j ↦ h.nonneg j.1)
+    exact div_le_div_of_nonneg_left (tsum_nonneg fun j ↦ h.nonneg j.val)
       (Real.rpow_pos_of_pos hR0 γ₁) (Real.rpow_le_rpow_of_exponent_le hR hγ)
 
 /-- Any nonnegative radius sequence vanishing outside a finite index set `s : Finset ℕ` has tail
@@ -427,11 +427,11 @@ theorem isTailRadiusLittleO_of_finite_support (z : ℕ → ℂ) {r : ℕ → ℝ
   have h_ev : (fun _ : ℝ ↦ (0 : ℝ)) =ᶠ[atTop]
       fun R : ℝ ↦ (∑' j : {j : ℕ // R < ‖z j‖}, r j) / R ^ γ := by
     filter_upwards [eventually_gt_atTop B] with R hR
-    have hterm : ∀ j : {j : ℕ // R < ‖z j‖}, r j.1 = 0 := fun j ↦ by
-      refine hs j.1 fun hj ↦ ?_
-      have hle : ‖z j.1‖ ≤ B :=
+    have hterm : ∀ j : {j : ℕ // R < ‖z j‖}, r j.val = 0 := fun j ↦ by
+      refine hs j.val fun hj ↦ ?_
+      have hle : ‖z j.val‖ ≤ B :=
         Finset.single_le_sum (fun k _ ↦ norm_nonneg (z k)) hj
-      linarith [j.2]
+      linarith [j.property]
     simp [hterm]
   exact tendsto_const_nhds.congr' h_ev
 
@@ -817,7 +817,7 @@ theorem isTailRadiusLittleO_inv_sq_zero :
   refine ⟨hr_nonneg, hr_sum, ?_⟩
   let f : ℝ → ℕ → ℝ := fun R j ↦
     ({k : ℕ | R < ‖((k : ℂ) + 2)‖}).indicator (fun k : ℕ ↦ (((k : ℝ) + 2)⁻¹) ^ 2) j
-  have htsum_eq : ∀ R : ℝ, (∑' j : {j : ℕ // R < ‖((j : ℂ) + 2)‖}, (((j.1 : ℝ) + 2)⁻¹) ^ 2) /
+  have htsum_eq : ∀ R : ℝ, (∑' j : {j : ℕ // R < ‖((j : ℂ) + 2)‖}, (((j.val : ℝ) + 2)⁻¹) ^ 2) /
       R ^ (0 : ℝ) = ∑' j : ℕ, f R j := fun R ↦ by
     rw [Real.rpow_zero, div_one]
     exact tsum_subtype {k : ℕ | R < ‖((k : ℂ) + 2)‖} (fun k : ℕ ↦ (((k : ℝ) + 2)⁻¹) ^ 2)
@@ -866,11 +866,11 @@ theorem not_isTailRadiusLittleO_inv_sq_neg_one :
     fun _ _ hab ↦ Nat.add_left_cancel (congrArg Subtype.val hab)
   let S : Finset {j : ℕ // (N : ℝ) < ‖((j : ℂ) + 2)‖} :=
     (Finset.range N).map ⟨_, hemb_inj⟩
-  have hsum_le : ∑ x ∈ S, r x.1 ≤ ∑' j : {j : ℕ // (N : ℝ) < ‖((j : ℂ) + 2)‖}, r j.1 :=
-    (h.summable.subtype _).sum_le_tsum S (fun j _ ↦ h.nonneg j.1)
+  have hsum_le : ∑ x ∈ S, r x.val ≤ ∑' j : {j : ℕ // (N : ℝ) < ‖((j : ℂ) + 2)‖}, r j.val :=
+    (h.summable.subtype _).sum_le_tsum S (fun j _ ↦ h.nonneg j.val)
   have htel_le : ∑ k ∈ Finset.range N,
-      ((((N : ℝ) + (k : ℝ) + 1)⁻¹) - (((N : ℝ) + (k : ℝ) + 2)⁻¹)) ≤ ∑ x ∈ S, r x.1 := by
-    have hS_sum : ∑ x ∈ S, r x.1 = ∑ k ∈ Finset.range N, r (N - 1 + k) :=
+      ((((N : ℝ) + (k : ℝ) + 1)⁻¹) - (((N : ℝ) + (k : ℝ) + 2)⁻¹)) ≤ ∑ x ∈ S, r x.val := by
+    have hS_sum : ∑ x ∈ S, r x.val = ∑ k ∈ Finset.range N, r (N - 1 + k) :=
       Finset.sum_map _ _ _
     rw [hS_sum]
     refine Finset.sum_le_sum fun k _ ↦ ?_
@@ -906,7 +906,7 @@ theorem not_isTailRadiusLittleO_inv_sq_neg_one :
   rw [htel_eq] at htel_le
   have hN_real : (2 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN_ge2
   have htail_lb : ((N : ℝ) + 1)⁻¹ - (2 * (N : ℝ) + 1)⁻¹ ≤
-      ∑' j : {j : ℕ // (N : ℝ) < ‖((j : ℂ) + 2)‖}, r j.1 :=
+      ∑' j : {j : ℕ // (N : ℝ) < ‖((j : ℂ) + 2)‖}, r j.val :=
     htel_le.trans hsum_le
   have hquarter : (1 : ℝ) / 4 ≤
       (N : ℝ) * (((N : ℝ) + 1)⁻¹ - (2 * (N : ℝ) + 1)⁻¹) := by
@@ -919,11 +919,11 @@ theorem not_isTailRadiusLittleO_inv_sq_neg_one :
     rw [hrew, div_le_div_iff₀ (by norm_num) (by positivity)]
     nlinarith
   have hquot_ge : (1 : ℝ) / 4 ≤
-      (∑' j : {j : ℕ // (N : ℝ) < ‖((j : ℂ) + 2)‖}, r j.1) / (N : ℝ) ^ (-1 : ℝ) := by
+      (∑' j : {j : ℕ // (N : ℝ) < ‖((j : ℂ) + 2)‖}, r j.val) / (N : ℝ) ^ (-1 : ℝ) := by
     rw [Real.rpow_neg_one, div_inv_eq_mul, mul_comm]
     exact hquarter.trans (mul_le_mul_of_nonneg_left htail_lb (by positivity))
   have hnorm_ge : (1 : ℝ) / 4 ≤
-      ‖(∑' j : {j : ℕ // (N : ℝ) < ‖((j : ℂ) + 2)‖}, r j.1) / (N : ℝ) ^ (-1 : ℝ)‖ :=
+      ‖(∑' j : {j : ℕ // (N : ℝ) < ‖((j : ℂ) + 2)‖}, r j.val) / (N : ℝ) ^ (-1 : ℝ)‖ :=
     hquot_ge.trans (Real.le_norm_self _)
   linarith
 

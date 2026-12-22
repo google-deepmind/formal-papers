@@ -56,6 +56,11 @@ supporting Caputo Cauchy problems, building on
   `PaperLib.Real.not_exists_two_sided_mittagLeffler_add_one_neg_bound_two`,
   `PaperLib.Real.not_exists_abs_mul_mittagLeffler_self_neg_le_two`: concrete positive and
   sharpness witnesses.
+
+## References
+
+* O. T. Muhiddinova, *Inverse problem for a subdiffusion equation with the Caputo derivative*,
+  arXiv:2204.00355 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

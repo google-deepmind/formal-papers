@@ -37,6 +37,11 @@ bridging to `tsallisEntropy`, $L^\alpha$ / power-sum bridges, and exponential/ge
   `diffTsallisEntropyMeasure_expMeasure`, `diffTsallisEntropyMeasure_one_expMeasure`,
   `geomPMF` (`_def`, `_apply`), `tsum_geomPMF_rpow`, `pmfRenyiEntropy_geomPMF`,
   `pmfTsallisEntropy_geomPMF`, `pmfShannonEntropy_geomPMF`, `evariance_geomPMF`.
+
+## References
+
+* Jiange Li, *Symmetrization resistance for exponential and geometric distributions*,
+  arXiv:2607.17576 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

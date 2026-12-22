@@ -47,6 +47,12 @@ $k + 1$ together with the exact parity characterization on $\mathbb{Z}$.
   `PaperLib.Int.even_kGenLucas_iff_mod`, `PaperLib.Int.odd_kGenLucas_iff_mod`:
   periodicity modulo $2$ with period $k + 1$ on $\mathbb{Z}$ and exact residue
   characterization of parity, together with concrete witnesses for $k = 2, 3$.
+
+## References
+
+* Herbert Batte, Florian Luca, *The Discriminant of the Characteristic Polynomial of the $k$th
+  Fibonacci sequence is not a member of the $k$th Lucas sequence*, arXiv:2504.02514 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -104,10 +110,10 @@ private def kGenSeqPos (k : ℕ) (init : Fin k → ℤ) (m : ℕ) : ℤ :=
   if hm : m < k then init ⟨m, hm⟩
   else
     ∑ i ∈ (Finset.range k).attach,
-      have : m - 1 - i.1 < m := by
-        have hi := Finset.mem_range.mp i.2
+      have : m - 1 - i.val < m := by
+        have hi := Finset.mem_range.mp i.property
         omega
-      kGenSeqPos k init (m - 1 - i.1)
+      kGenSeqPos k init (m - 1 - i.val)
 termination_by m
 
 private lemma kGenSeqPos_of_lt {k : ℕ} (init : Fin k → ℤ) {m : ℕ} (hm : m < k) :
@@ -129,10 +135,10 @@ private def kGenSeqNeg (k : ℕ) (init : Fin k → ℤ) (t : ℕ) : ℤ :=
     have : t - k < t := by omega
     kGenSeqNeg k init (t - k) -
       ∑ i ∈ (Finset.Ico 1 k).attach,
-        have : t - i.1 < t := by
-          have hi := Finset.mem_Ico.mp i.2
+        have : t - i.val < t := by
+          have hi := Finset.mem_Ico.mp i.property
           omega
-        kGenSeqNeg k init (t - i.1)
+        kGenSeqNeg k init (t - i.val)
 termination_by t
 
 private lemma kGenSeqNeg_of_lt {k : ℕ} (hk : 1 ≤ k) (init : Fin k → ℤ) {t : ℕ} (ht : t < k) :

@@ -35,6 +35,11 @@ without characteristic or invertibility assumptions:
 - `PreLie.mnCircle1`, `PreLie.mnCircle2`, `PreLie.mnCircle`, `PreLie.mnBracket`,
   `PreLie.mnCircle_add_left`, `PreLie.mnCircle_add_right`, `PreLie.mnCircle_smul_left`,
   `PreLie.mnCircle_smul_right`.
+
+## References
+
+* Shanshan Liu, Liangyun Chen, *Deformations and abelian extensions of compatible pre-Lie
+  algebras*, arXiv:2302.07178 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -387,7 +392,7 @@ private lemma strictMono_perm_eq_one {n : ℕ} {σ : Equiv.Perm (Fin n)} (h : St
   have heq : h.orderIsoOfSurjective σ σ.surjective = OrderIso.refl (Fin n) :=
     Subsingleton.elim _ _
   ext i
-  exact congrArg (fun e : Fin n ≃o Fin n ↦ (e i).1) heq
+  exact congrArg (fun e : Fin n ≃o Fin n ↦ (e i).val) heq
 
 @[simp]
 theorem unshuffle2Finset_zero_left (q : ℕ) : unshuffle2Finset 0 q = {1} := by
@@ -505,20 +510,20 @@ private def alternatingOfAdj {R M N : Type*} [CommRing R] [AddCommGroup M] [Modu
       rw [hw1, hw2, add_comm] at h0
       exact eq_neg_of_add_eq_zero_left h0
     have hlt_zero : ∀ (d : ℕ) (w : Fin n → M) (i j : Fin n),
-        i < j → j.1 - i.1 - 1 = d → w i = w j → f w = 0 := by
+        i < j → j.val - i.val - 1 = d → w i = w j → f w = 0 := by
       intro d
       induction d with
       | zero =>
         intro w i j hij hd hw
-        have hij' : i.1 < j.1 := Fin.lt_def.mp hij
-        have hk : i.1 + 1 < n := by omega
-        have hj : j = ⟨i.1 + 1, hk⟩ := by ext; change j.1 = i.1 + 1; omega
+        have hij' : i.val < j.val := Fin.lt_def.mp hij
+        have hk : i.val + 1 < n := by omega
+        have hj : j = ⟨i.val + 1, hk⟩ := by ext; change j.val = i.val + 1; omega
         subst hj
-        exact hadj w i.1 hk hw
+        exact hadj w i.val hk hw
       | succ d ih =>
         intro w i j hij hd hw
-        have hij' : i.1 < j.1 := Fin.lt_def.mp hij
-        let k := j.1 - 1
+        have hij' : i.val < j.val := Fin.lt_def.mp hij
+        let k := j.val - 1
         have hk : k + 1 < n := by omega
         let a : Fin n := ⟨k, by omega⟩
         let b : Fin n := ⟨k + 1, hk⟩
@@ -534,40 +539,40 @@ private def alternatingOfAdj {R M N : Type*} [CommRing R] [AddCommGroup M] [Modu
         rw [hswap_adj w k hk, neg_eq_zero] at hzero
         exact hzero
     rcases lt_trichotomy i j with hij | rfl | hji
-    · exact hlt_zero (j.1 - i.1 - 1) v i j hij rfl hv
+    · exact hlt_zero (j.val - i.val - 1) v i j hij rfl hv
     · exact (hij rfl).elim
-    · exact hlt_zero (i.1 - j.1 - 1) v j i hji rfl hv.symm
+    · exact hlt_zero (i.val - j.val - 1) v j i hji rfl hv.symm
 
 private lemma strictMono_swap_adj_comp {m n : ℕ} {f : Fin m → Fin n} (hf : StrictMono f)
     (k : ℕ) (hk : k + 1 < n)
     (hnot : ¬(⟨k, by omega⟩ ∈ Set.range f ∧ ⟨k + 1, hk⟩ ∈ Set.range f)) :
     StrictMono (Equiv.swap (⟨k, by omega⟩ : Fin n) ⟨k + 1, hk⟩ ∘ f) := by
   intro x y hxy
-  have hfxy : (f x).1 < (f y).1 := Fin.lt_def.mp (hf hxy)
+  have hfxy : (f x).val < (f y).val := Fin.lt_def.mp (hf hxy)
   let a : Fin n := ⟨k, by omega⟩
   let b : Fin n := ⟨k + 1, hk⟩
-  have ha_val : a.1 = k := rfl
-  have hb_val : b.1 = k + 1 := rfl
-  change (Equiv.swap a b (f x)).1 < (Equiv.swap a b (f y)).1
+  have ha_val : a.val = k := rfl
+  have hb_val : b.val = k + 1 := rfl
+  change (Equiv.swap a b (f x)).val < (Equiv.swap a b (f y)).val
   by_cases hxa : f x = a
   · have hyb : f y ≠ b := fun hyb ↦ hnot ⟨⟨x, hxa⟩, ⟨y, hyb⟩⟩
-    have hxa_val : (f x).1 = k := congrArg Fin.val hxa
-    have hyb_val : (f y).1 ≠ k + 1 := fun h ↦ hyb (Fin.ext h)
+    have hxa_val : (f x).val = k := congrArg Fin.val hxa
+    have hyb_val : (f y).val ≠ k + 1 := fun h ↦ hyb (Fin.ext h)
     rw [hxa, Equiv.swap_apply_left, Equiv.swap_apply_of_ne_of_ne (by omega) hyb]
     omega
   · by_cases hxb : f x = b
-    · have hxb_val : (f x).1 = k + 1 := congrArg Fin.val hxb
+    · have hxb_val : (f x).val = k + 1 := congrArg Fin.val hxb
       have hya : f y ≠ a := fun h ↦ by have := congrArg Fin.val h; omega
       have hyb : f y ≠ b := fun h ↦ by have := congrArg Fin.val h; omega
       rw [hxb, Equiv.swap_apply_right, Equiv.swap_apply_of_ne_of_ne hya hyb]
       omega
     · by_cases hya : f y = a
-      · have hya_val : (f y).1 = k := congrArg Fin.val hya
+      · have hya_val : (f y).val = k := congrArg Fin.val hya
         rw [hya, Equiv.swap_apply_left, Equiv.swap_apply_of_ne_of_ne hxa hxb]
         omega
       · by_cases hyb : f y = b
-        · have hyb_val : (f y).1 = k + 1 := congrArg Fin.val hyb
-          have hxa_val : (f x).1 ≠ k := fun h ↦ hxa (Fin.ext h)
+        · have hyb_val : (f y).val = k + 1 := congrArg Fin.val hyb
+          have hxa_val : (f x).val ≠ k := fun h ↦ hxa (Fin.ext h)
           rw [hyb, Equiv.swap_apply_right, Equiv.swap_apply_of_ne_of_ne hxa hxb]
           omega
         · rw [Equiv.swap_apply_of_ne_of_ne hxa hxb, Equiv.swap_apply_of_ne_of_ne hya hyb]
@@ -665,8 +670,8 @@ def mnCircle1 {p q : ℕ} (P : PreLieCochain R g g p) (Q : PreLieCochain R g g q
               (fun k ↦ ys (Fin.natAdd (q + 1) k)))
         map_update_add' := fun ys idx u v ↦ by
           ext z
-          by_cases h1 : idx.1 < q
-          · let i₀ : Fin q := ⟨idx.1, h1⟩
+          by_cases h1 : idx.val < q
+          · let i₀ : Fin q := ⟨idx.val, h1⟩
             have hidx : Fin.castAdd p' (Fin.castAdd 1 i₀) = idx := by ext; simp [i₀]
             rw [← hidx]
             have hupd : ∀ w',
@@ -685,7 +690,7 @@ def mnCircle1 {p q : ℕ} (P : PreLieCochain R g g p) (Q : PreLieCochain R g g q
               fun w' k ↦ by apply Function.update_of_ne; simp [Fin.ext_iff]; omega
             simp only [hupd, hmid, htail, Q.apply_update_add, ← PreLieCochain.apply_def,
               P.apply_cons_add, LinearMap.add_apply]
-          · by_cases h2 : idx.1 = q
+          · by_cases h2 : idx.val = q
             · have hidx : Fin.castAdd p' (Fin.natAdd q 0) = idx := by ext; simp [h2]
               rw [← hidx]
               have hhead : ∀ w' i, Function.update ys (Fin.castAdd p' (Fin.natAdd q 0)) w'
@@ -696,7 +701,7 @@ def mnCircle1 {p q : ℕ} (P : PreLieCochain R g g p) (Q : PreLieCochain R g g q
                 fun w' k ↦ by apply Function.update_of_ne; simp [Fin.ext_iff]; omega
               simp only [hhead, htail, Function.update_self, Q.apply_add_right,
                 ← PreLieCochain.apply_def, P.apply_cons_add, LinearMap.add_apply]
-            · let r₀ : Fin p' := ⟨idx.1 - (q + 1), by omega⟩
+            · let r₀ : Fin p' := ⟨idx.val - (q + 1), by omega⟩
               have hidx : Fin.natAdd (q + 1) r₀ = idx := by ext; simp [r₀]; omega
               rw [← hidx]
               have hhead : ∀ w' i, Function.update ys (Fin.natAdd (q + 1) r₀) w'
@@ -726,8 +731,8 @@ def mnCircle1 {p q : ℕ} (P : PreLieCochain R g g p) (Q : PreLieCochain R g g q
               simp only [hhead, hmid, hcons, P.toAlt.map_update_add, LinearMap.add_apply]
         map_update_smul' := fun ys idx c u ↦ by
           ext z
-          by_cases h1 : idx.1 < q
-          · let i₀ : Fin q := ⟨idx.1, h1⟩
+          by_cases h1 : idx.val < q
+          · let i₀ : Fin q := ⟨idx.val, h1⟩
             have hidx : Fin.castAdd p' (Fin.castAdd 1 i₀) = idx := by ext; simp [i₀]
             rw [← hidx]
             have hupd : ∀ w',
@@ -746,7 +751,7 @@ def mnCircle1 {p q : ℕ} (P : PreLieCochain R g g p) (Q : PreLieCochain R g g q
               fun w' k ↦ by apply Function.update_of_ne; simp [Fin.ext_iff]; omega
             simp only [hupd, hmid, htail, Q.apply_update_smul, ← PreLieCochain.apply_def,
               P.apply_cons_smul, LinearMap.smul_apply, RingHom.id_apply]
-          · by_cases h2 : idx.1 = q
+          · by_cases h2 : idx.val = q
             · have hidx : Fin.castAdd p' (Fin.natAdd q 0) = idx := by ext; simp [h2]
               rw [← hidx]
               have hhead : ∀ w' i, Function.update ys (Fin.castAdd p' (Fin.natAdd q 0)) w'
@@ -758,7 +763,7 @@ def mnCircle1 {p q : ℕ} (P : PreLieCochain R g g p) (Q : PreLieCochain R g g q
               simp only [hhead, htail, Function.update_self, Q.apply_smul_right,
                 ← PreLieCochain.apply_def, P.apply_cons_smul, LinearMap.smul_apply,
                 RingHom.id_apply]
-            · let r₀ : Fin p' := ⟨idx.1 - (q + 1), by omega⟩
+            · let r₀ : Fin p' := ⟨idx.val - (q + 1), by omega⟩
               have hidx : Fin.natAdd (q + 1) r₀ = idx := by ext; simp [r₀]; omega
               rw [← hidx]
               have hhead : ∀ w' i, Function.update ys (Fin.natAdd (q + 1) r₀) w'
@@ -902,8 +907,8 @@ def mnCircle2 {p q : ℕ} (P : PreLieCochain R g g p) (Q : PreLieCochain R g g q
         P.toAlt (fun i ↦ ys (Fin.castAdd q i)) ∘ₗ Q.toAlt (fun j ↦ ys (Fin.natAdd p j))
       map_update_add' := fun ys idx u v ↦ by
         ext z
-        by_cases h1 : idx.1 < p
-        · let i₀ : Fin p := ⟨idx.1, h1⟩
+        by_cases h1 : idx.val < p
+        · let i₀ : Fin p := ⟨idx.val, h1⟩
           have hidx : Fin.castAdd q i₀ = idx := by ext; simp [i₀]
           rw [← hidx]
           have hright : ∀ w' j, Function.update ys (Fin.castAdd q i₀) w' (Fin.natAdd p j) =
@@ -911,7 +916,7 @@ def mnCircle2 {p q : ℕ} (P : PreLieCochain R g g p) (Q : PreLieCochain R g g q
             fun w' j ↦ by apply Function.update_of_ne; simp [Fin.ext_iff]; omega
           rw [update_comp_castAdd, update_comp_castAdd, update_comp_castAdd]
           simp only [hright, P.toAlt.map_update_add, LinearMap.add_apply, LinearMap.comp_apply]
-        · let j₀ : Fin q := ⟨idx.1 - p, by omega⟩
+        · let j₀ : Fin q := ⟨idx.val - p, by omega⟩
           have hidx : Fin.natAdd p j₀ = idx := by ext; simp [j₀]; omega
           rw [← hidx]
           have hleft : ∀ w' i, Function.update ys (Fin.natAdd p j₀) w' (Fin.castAdd q i) =
@@ -922,8 +927,8 @@ def mnCircle2 {p q : ℕ} (P : PreLieCochain R g g p) (Q : PreLieCochain R g g q
             (P.toAlt _).map_add]
       map_update_smul' := fun ys idx c u ↦ by
         ext z
-        by_cases h1 : idx.1 < p
-        · let i₀ : Fin p := ⟨idx.1, h1⟩
+        by_cases h1 : idx.val < p
+        · let i₀ : Fin p := ⟨idx.val, h1⟩
           have hidx : Fin.castAdd q i₀ = idx := by ext; simp [i₀]
           rw [← hidx]
           have hright : ∀ w' j, Function.update ys (Fin.castAdd q i₀) w' (Fin.natAdd p j) =
@@ -932,7 +937,7 @@ def mnCircle2 {p q : ℕ} (P : PreLieCochain R g g p) (Q : PreLieCochain R g g q
           rw [update_comp_castAdd, update_comp_castAdd]
           simp only [hright, P.toAlt.map_update_smul, LinearMap.smul_apply, LinearMap.comp_apply,
             RingHom.id_apply]
-        · let j₀ : Fin q := ⟨idx.1 - p, by omega⟩
+        · let j₀ : Fin q := ⟨idx.val - p, by omega⟩
           have hidx : Fin.natAdd p j₀ = idx := by ext; simp [j₀]; omega
           rw [← hidx]
           have hleft : ∀ w' i, Function.update ys (Fin.natAdd p j₀) w' (Fin.castAdd q i) =

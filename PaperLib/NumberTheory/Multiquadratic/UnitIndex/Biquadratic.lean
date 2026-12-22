@@ -2,6 +2,7 @@ module
 
 public import PaperLib.NumberTheory.Multiquadratic.UnitIndex.Regulator
 
+import Mathlib.NumberTheory.NumberField.QuadraticField.Basic
 import PaperLib.NumberTheory.Multiquadratic.CompositumDiscriminant
 import TauCeti.NumberTheory.Multiquadratic.RamifiedPrimes
 import TauCeti.NumberTheory.Multiquadratic.SquareClass.Rational
@@ -105,8 +106,8 @@ private lemma eq_of_discr_eq_eight {K : Type*} [Field K] [NumberField K]
     rw [← map_pow, NumberField.coe_gen_sq hmin₂, hd2_eq, eq_intCast, map_intCast, Int.cast_ofNat]
   have hθ₁_mem : F₁.val (θ₁ : F₁) ∈ F₂ := by
     rcases sq_eq_sq_iff_eq_or_eq_neg.mp (hsq₁.trans hsq₂.symm) with h | h
-    · rw [h]; exact (θ₂ : F₂).2
-    · rw [h]; exact neg_mem (θ₂ : F₂).2
+    · rw [h]; exact (θ₂ : F₂).property
+    · rw [h]; exact neg_mem (θ₂ : F₂).property
   have hmap := congrArg (IntermediateField.map F₁.val)
     (IntermediateField.adjoin_eq_top_of_algebra ℚ _ hgen₁)
   rw [IntermediateField.adjoin_map, Set.image_singleton,
@@ -161,9 +162,10 @@ private lemma isUnramifiedIn_odd_of_sq_eq_fundUnit {K : Type*} [Field K] [Number
     let y_inv : F := ⟨(((η⁻¹ : (𝓞 K)ˣ) : 𝓞 K) : K), eq_inv_of_mul_eq_one_right hmul ▸ inv_mem hmem⟩
     have hmulF : y * y_inv = 1 := F.val.injective (by simp [y, y_inv])
     let v : (𝓞 F)ˣ :=
-      { val := ⟨y, (isIntegral_algHom_iff (F.val.restrictScalars ℤ) F.val.injective).mp η.1.2⟩
+      { val := ⟨y, (isIntegral_algHom_iff
+          (F.val.restrictScalars ℤ) F.val.injective).mp η.val.property⟩
         inv := ⟨y_inv,
-          (isIntegral_algHom_iff (F.val.restrictScalars ℤ) F.val.injective).mp (η⁻¹).1.2⟩
+          (isIntegral_algHom_iff (F.val.restrictScalars ℤ) F.val.injective).mp (η⁻¹).val.property⟩
         val_inv := RingOfIntegers.ext hmulF
         inv_val := RingOfIntegers.ext (by change y_inv * y = 1; rw [mul_comm, hmulF]) }
     apply hnot_sq v; apply NumberField.Units.coe_injective F; apply F.val.injective
@@ -182,8 +184,8 @@ private lemma isUnramifiedIn_odd_of_sq_eq_fundUnit {K : Type*} [Field K] [Number
     rintro ⟨z, hz⟩
     rcases sq_eq_sq_iff_eq_or_eq_neg.mp (by rw [hη_sq_F, hz, map_mul, sq] :
         ((η : 𝓞 K) : K) ^ 2 = (algebraMap F K z) ^ 2) with h | h
-    · exact hη_notMem (h ▸ z.2)
-    · exact hη_notMem (h ▸ neg_mem z.2)
+    · exact hη_notMem (h ▸ z.property)
+    · exact hη_notMem (h ▸ neg_mem z.property)
   have hsq_int : (η : 𝓞 K) ^ 2 = algebraMap (𝓞 F) (𝓞 K) (ε : 𝓞 F) := by
     apply RingOfIntegers.ext; change (((η : 𝓞 K) ^ 2 : 𝓞 K) : K) = F.val (ε : F)
     simpa [NumberField.Units.coe_pow, subfieldUnitHom_def] using
@@ -234,9 +236,12 @@ private lemma exists_quadraticSubfield_unramified_of_odd_prime
         absurd (hsf 0 (p : ℤ) ⟨k, by rw [hm0, hk]; ring⟩) hp_int.not_isUnit
       have hm1_ndvd : ¬ (p : ℤ) ∣ m1 := fun ⟨k, hk⟩ ↦
         absurd (hsf 1 (p : ℤ) ⟨k, by rw [hm1, hk]; ring⟩) hp_int.not_isUnit
-      obtain ⟨c, e, hsfc, he0, hce⟩ := Int.exists_squarefree_mul_sq <| mul_ne_zero
-        (fun h : m0 = 0 ↦ (hsf 0).ne_zero (by rw [hm0, h, mul_zero]))
-        (fun h : m1 = 0 ↦ (hsf 1).ne_zero (by rw [hm1, h, mul_zero]))
+      obtain ⟨e, c, hce', hsfc⟩ := exists_sq_mul_squarefree (m0 * m1)
+      have hce : m0 * m1 = c * e ^ 2 := by rw [← hce', mul_comm]
+      have he0 : e ≠ 0 := fun h ↦ by
+        rw [h, zero_pow two_ne_zero, mul_zero] at hce
+        exact mul_ne_zero (fun h0 ↦ (hsf 0).ne_zero (by rw [hm0, h0, mul_zero]))
+          (fun h1 ↦ (hsf 1).ne_zero (by rw [hm1, h1, mul_zero])) hce
       have hp_ndvd_c : ¬ (p : ℤ) ∣ c := fun hpc ↦
         hp_int.not_dvd_mul hm0_ndvd hm1_ndvd (hce ▸ dvd_mul_of_dvd_left hpc _)
       have hp0_Q : ((p * e : ℤ) : ℚ) ≠ 0 := by
@@ -330,8 +335,8 @@ theorem unitIndex_dvd_four_of_isTotallyReal_of_finrank_eq_four
         have hη0 : φ₀ ((η : 𝓞 K) : K) ≠ 0 := fun h0 ↦
           Units.ne_zero η (RingOfIntegers.coe_injective (φ₀.injective (by simp at h0)))
         have hη_sq_pos : 0 < φ₀ ((η : 𝓞 K) : K) ^ 2 := sq_pos_of_ne_zero hη0
-        rcases TauCeti.NumberField.Units.torsion_eq_one_or_neg_one_of_torsionOrder_eq_two
-          (torsionOrder_eq_two_of_isTotallyReal K) ζ with hζ1 | hζ_neg1
+        rcases NumberField.Units.torsion_eq_one_or_neg_one_of_nrRealPlaces_pos
+          (by rw [← IsTotallyReal.finrank K, hdeg]; omega) ζ with hζ1 | hζ_neg1
         · rw [hζ1, one_mul] at hηζ; exact ⟨ε, η, hε_gen, hηζ.symm⟩
         · exfalso
           have hcoe_eq : ((subfieldUnitHom F ε : (𝓞 K)ˣ) : K) = ((-1 * η ^ 2 : (𝓞 K)ˣ) : K) := by
@@ -358,8 +363,10 @@ theorem unitIndex_dvd_four_of_isTotallyReal_of_finrank_eq_four
         have hp_dvd := (NumberField.mem_ramifiedPrimes_iff_dvd_discr hp).mp hp_mem
         rw [h1] at hp_dvd
         exact hp.ne_one (Nat.dvd_one.mp (Int.natCast_dvd.mp (by simpa using hp_dvd)))
+      have _ : Algebra.IsQuadraticExtension ℚ F := ⟨hF_deg⟩
       refine eq_eight_of_isFundamentalDiscr_pos_of_no_odd_prime
-        (isFundamentalDiscr_discr hF_deg) hne1F hposF fun p hp hp2 hp_dvd_F ↦ ?_
+        (NumberField.QuadraticField.isFundamentalDiscr_discr F) hne1F hposF
+        fun p hp hp2 hp_dvd_F ↦ ?_
       have hp_dvd_K : (p : ℤ) ∣ NumberField.discr K :=
         hdiscr_prod ▸ dvd_trans hp_dvd_F (Finset.dvd_prod_of_mem _ hF)
       have hramK := (NumberField.mem_ramifiedPrimes_iff_dvd_discr (K := K) hp).mpr hp_dvd_K

@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.Topology.MetricSpace.HausdorffDistance
 public import Mathlib.Topology.MetricSpace.Closeds
 public import Mathlib.Topology.MetricSpace.Contracting
 
@@ -10,13 +11,13 @@ This module develops Hausdorff distance Lipschitz image bounds, canonical indexe
 systems (IFS) `w : ι → X → X`, hyperbolicity predicates, the Open Set Condition, contracting
 similarities, the set-level and hyperspace Hutchinson union operators, and the Hutchinson–Barnsley
 attractor theorem on nonempty compact subsets:
-1. **Infimum and Hausdorff distances under Lipschitz maps**: extended and real-valued Hausdorff
-   Lipschitz image bounds `LipschitzWith.infEDist_image_le`,
-   `LipschitzWith.hausdorffEDist_image_le`, and `LipschitzWith.hausdorffDist_image_le`, together
-   with the hyperspace `TopologicalSpace.NonemptyCompacts.map` Lipschitz bounds
+1. **Hausdorff distances under Lipschitz maps**: real-valued Hausdorff Lipschitz image bound
+   `LipschitzWith.hausdorffDist_image_le` together with the hyperspace
+   `TopologicalSpace.NonemptyCompacts.map` Lipschitz bounds
    `TopologicalSpace.NonemptyCompacts.edist_eq`,
    `TopologicalSpace.NonemptyCompacts.lipschitzWith_map`, and
-   `TopologicalSpace.NonemptyCompacts.dist_map_le`.
+   `TopologicalSpace.NonemptyCompacts.dist_map_le`, building on
+   `LipschitzWith.hausdorffEDist_image_le_of_nonempty` from `TauCeti`.
 2. **Hyperbolicity, Open Set Condition, contracting similarities, and concrete witnesses**:
    contraction predicates `Dynamics.IsHyperbolicIFSWith` and `Dynamics.IsHyperbolicIFS`, the Open
    Set Condition `Dynamics.SatisfiesOSC`, contracting similarities
@@ -36,10 +37,9 @@ attractor theorem on nonempty compact subsets:
 
 ## Main declarations
 
-- `LipschitzWith.infEDist_image_le`, `LipschitzWith.hausdorffEDist_image_le`,
-  `LipschitzWith.hausdorffDist_image_le`, `TopologicalSpace.NonemptyCompacts.edist_eq`,
+- `LipschitzWith.hausdorffDist_image_le`, `TopologicalSpace.NonemptyCompacts.edist_eq`,
   `TopologicalSpace.NonemptyCompacts.lipschitzWith_map`,
-  `TopologicalSpace.NonemptyCompacts.dist_map_le`: Lipschitz bounds for infimum and Hausdorff
+  `TopologicalSpace.NonemptyCompacts.dist_map_le`: Lipschitz bounds for real-valued Hausdorff
   distances of set images and `TopologicalSpace.NonemptyCompacts.map`.
 - `Dynamics.IsHyperbolicIFSWith`, `Dynamics.IsHyperbolicIFS`, `Dynamics.SatisfiesOSC`,
   `Dynamics.IsContractingSimilarity`, `Dynamics.isHyperbolicIFSWith_of_isContractingSimilarity`,
@@ -92,11 +92,11 @@ attractor theorem on nonempty compact subsets:
   `Dynamics.exists_not_isHyperbolicIFSWith`, `Dynamics.exists_isHyperbolicIFS`,
   `Dynamics.exists_not_isHyperbolicIFS`, `Dynamics.exists_satisfiesOSC`,
   `Dynamics.exists_not_satisfiesOSC`
-- `lem:hausdorff-lipschitz-image`: `LipschitzWith.infEDist_image_le`,
-  `LipschitzWith.hausdorffEDist_image_le`, `LipschitzWith.hausdorffDist_image_le`,
+- `lem:hausdorff-lipschitz-image`: `LipschitzWith.hausdorffDist_image_le`,
   `TopologicalSpace.NonemptyCompacts.edist_eq`,
   `TopologicalSpace.NonemptyCompacts.lipschitzWith_map`,
-  `TopologicalSpace.NonemptyCompacts.dist_map_le`
+  `TopologicalSpace.NonemptyCompacts.dist_map_le` (building on
+  `LipschitzWith.hausdorffEDist_image_le_of_nonempty` from `TauCeti`)
 - `thm:hutchinson-attractor`: `Dynamics.lipschitzWith_hutchinsonOp`,
   `Dynamics.dist_hutchinsonOp_le`, `Dynamics.contractingWith_hutchinsonOp`,
   `Dynamics.IsHyperbolicIFSWith.attractor`, `Dynamics.IsHyperbolicIFSWith.attractor_def`,
@@ -125,41 +125,6 @@ section HausdorffLipschitzImage
 open Set TopologicalSpace Metric ENNReal
 open scoped NNReal
 
-/-- For a $k$-Lipschitz map $f : X \to Y$ between pseudo-extended-metric spaces and a nonempty
-subset $s \subseteq X$, the infimum extended distance satisfies
-$d_{\mathrm{e}}(f(x), f(s)) \le k\, d_{\mathrm{e}}(x, s)$. -/
-theorem LipschitzWith.infEDist_image_le {X Y : Type*} [PseudoEMetricSpace X]
-    [PseudoEMetricSpace Y] {k : ℝ≥0} {f : X → Y} (hf : LipschitzWith k f)
-    (x : X) {s : Set X} (hs : s.Nonempty) :
-    infEDist (f x) (f '' s) ≤ k * infEDist x s := by
-  rcases eq_or_ne k 0 with rfl | hk
-  · obtain ⟨y, hy⟩ := hs
-    calc infEDist (f x) (f '' s)
-        ≤ edist (f x) (f y) := infEDist_le_edist_of_mem (mem_image_of_mem f hy)
-      _ ≤ (0 : ℝ≥0) * edist x y := hf x y
-      _ = (0 : ℝ≥0) * infEDist x s := by simp
-  · rw [mul_comm, ← ENNReal.div_le_iff_le_mul (Or.inl (coe_ne_zero.mpr hk)) (Or.inl coe_ne_top),
-      le_infEDist]
-    intro y hy
-    rw [ENNReal.div_le_iff_le_mul (Or.inl (coe_ne_zero.mpr hk)) (Or.inl coe_ne_top), mul_comm]
-    exact (infEDist_le_edist_of_mem (mem_image_of_mem f hy)).trans (hf x y)
-
-/-- For a $k$-Lipschitz map $f : X \to Y$ between pseudo-extended-metric spaces and nonempty
-subsets $s, t \subseteq X$, the Hausdorff extended distance satisfies
-$d_{\mathrm{H}}^{\mathrm{e}}(f(s), f(t)) \le k\, d_{\mathrm{H}}^{\mathrm{e}}(s, t)$. -/
-theorem LipschitzWith.hausdorffEDist_image_le {X Y : Type*} [PseudoEMetricSpace X]
-    [PseudoEMetricSpace Y] {k : ℝ≥0} {f : X → Y} (hf : LipschitzWith k f)
-    {s t : Set X} (hs : s.Nonempty) (ht : t.Nonempty) :
-    hausdorffEDist (f '' s) (f '' t) ≤ k * hausdorffEDist s t := by
-  refine hausdorffEDist_le_of_infEDist ?_ ?_
-  · rintro _ ⟨x, hx, rfl⟩
-    exact (hf.infEDist_image_le x ht).trans
-      (mul_le_mul_right (infEDist_le_hausdorffEDist_of_mem hx) _)
-  · rintro _ ⟨y, hy, rfl⟩
-    rw [hausdorffEDist_comm]
-    exact (hf.infEDist_image_le y hs).trans
-      (mul_le_mul_right (infEDist_le_hausdorffEDist_of_mem hy) _)
-
 /-- For a $k$-Lipschitz map $f : X \to Y$ between pseudometric spaces and nonempty subsets
 $s, t \subseteq X$ at finite Hausdorff extended distance, the real-valued Hausdorff distance
 satisfies $d_{\mathrm{H}}(f(s), f(t)) \le k\, d_{\mathrm{H}}(s, t)$. -/
@@ -169,7 +134,7 @@ theorem LipschitzWith.hausdorffDist_image_le {X Y : Type*} [PseudoMetricSpace X]
     hausdorffDist (f '' s) (f '' t) ≤ k * hausdorffDist s t := by
   rw [hausdorffDist, hausdorffDist, ← ENNReal.coe_toReal, ← ENNReal.toReal_mul]
   exact ENNReal.toReal_mono (ENNReal.mul_ne_top coe_ne_top hfin)
-    (hf.hausdorffEDist_image_le hs ht)
+    (hf.hausdorffEDist_image_le_of_nonempty hs ht)
 
 /-- The extended distance on `TopologicalSpace.NonemptyCompacts X` equals the Hausdorff extended
 distance between the underlying nonempty compact sets. -/
@@ -184,7 +149,7 @@ Hausdorff extended metric. -/
 theorem TopologicalSpace.NonemptyCompacts.lipschitzWith_map {X Y : Type*}
     [EMetricSpace X] [EMetricSpace Y] {k : ℝ≥0} {f : X → Y} (hf : LipschitzWith k f) :
     LipschitzWith k (NonemptyCompacts.map f hf.continuous) :=
-  fun A B ↦ hf.hausdorffEDist_image_le A.nonempty B.nonempty
+  fun A B ↦ hf.hausdorffEDist_image_le_of_nonempty A.nonempty B.nonempty
 
 /-- For a $k$-Lipschitz map $f : X \to Y$ between metric spaces, the induced image map on
 `TopologicalSpace.NonemptyCompacts` satisfies
@@ -263,7 +228,7 @@ lemma isHyperbolicIFSWith_of_dist_le [PseudoMetricSpace X] {r : ℝ} {w : ι →
     (hr₀ : 0 ≤ r) (hr₁ : r < 1)
     (h : ∀ i : ι, ∀ x y : X, dist (w i x) (w i y) ≤ r * dist x y) :
     IsHyperbolicIFSWith ⟨r, hr₀⟩ w :=
-  ⟨Subtype.mk_lt_mk.mpr hr₁, fun i ↦ LipschitzWith.of_dist_le_mul (h i)⟩
+  ⟨NNReal.coe_lt_one.mp hr₁, fun i ↦ LipschitzWith.of_dist_le_mul (h i)⟩
 
 /-- An indexed iterated function system $w : \iota \to X \to X$ on a pseudo-extended-metric space
 $X$ is hyperbolic if it is hyperbolic with some contraction factor $r \in \mathbb{R}_{\ge 0}$,
@@ -693,7 +658,7 @@ theorem lipschitzWith_hutchinsonOp [EMetricSpace X]
     {r : ℝ≥0} {w : ι → X → X} (hr : IsHyperbolicIFSWith r w) :
     LipschitzWith r (hutchinsonOp w hr.continuous) := fun A B ↦
   hausdorffEDist_iUnion_le.trans <|
-    iSup_le fun i ↦ (hr.lipschitzWith i).hausdorffEDist_image_le A.nonempty B.nonempty
+    iSup_le fun i ↦ NonemptyCompacts.lipschitzWith_map (hr.lipschitzWith i) A B
 
 /-- Hausdorff distance contraction bound for `Dynamics.hutchinsonOp` under
 `Dynamics.IsHyperbolicIFSWith` on a metric space. -/

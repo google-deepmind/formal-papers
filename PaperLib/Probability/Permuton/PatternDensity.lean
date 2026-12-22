@@ -5,6 +5,7 @@ public import PaperLib.Combinatorics.PermutationPattern.SeparableInflate
 public import PaperLib.Probability.Permuton.Empirical
 public import PaperLib.Probability.Permuton.Wasserstein
 
+import Mathlib.Data.Fintype.CardEmbedding
 import Mathlib.MeasureTheory.Measure.FiniteMeasurePi
 import Mathlib.MeasureTheory.Measure.GiryMonad
 import Mathlib.MeasureTheory.Measure.Portmanteau
@@ -31,6 +32,11 @@ permutons under standard Lean axioms:
   measurable_sampledPermLaw, annealedSampledPermLaw}`
 * `ProbabilityTheory.{abs_patternDensity_empiricalPermuton_sub_le,
   tendsto_patternDensity_of_tendsto_empiricalPermuton}`
+
+## References
+
+* Valentin Féray, Kelvin Rivera-Lopez, *The permuton limit of random recursive separable
+  permutations*, arXiv:2306.04278 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -218,16 +224,16 @@ theorem patternDensity_reflectSnd (π : PatternPerm) (μ : Permuton) :
 private def openPatternSet (π : PatternPerm) : Set (Fin π.size → ℝ × ℝ) :=
   ⋃ τ : Equiv.Perm (Fin π.size),
     (⋂ p : {p : Fin π.size × Fin π.size // p.1 < p.2},
-      {x : Fin π.size → ℝ × ℝ | (x (τ p.1.1)).1 < (x (τ p.1.2)).1}) ∩
+      {x : Fin π.size → ℝ × ℝ | (x (τ p.val.1)).1 < (x (τ p.val.2)).1}) ∩
     (⋂ p : {p : Fin π.size × Fin π.size // π.perm p.1 < π.perm p.2},
-      {x : Fin π.size → ℝ × ℝ | (x (τ p.1.1)).2 < (x (τ p.1.2)).2})
+      {x : Fin π.size → ℝ × ℝ | (x (τ p.val.1)).2 < (x (τ p.val.2)).2})
 
 private lemma isOpen_openPatternSet (π : PatternPerm) : IsOpen (openPatternSet π) :=
   isOpen_iUnion fun τ ↦
-    (isOpen_iInter_of_finite fun p ↦ isOpen_lt (continuous_fst.comp (continuous_apply (τ p.1.1)))
-      (continuous_fst.comp (continuous_apply (τ p.1.2)))).inter
-    (isOpen_iInter_of_finite fun p ↦ isOpen_lt (continuous_snd.comp (continuous_apply (τ p.1.1)))
-      (continuous_snd.comp (continuous_apply (τ p.1.2))))
+    (isOpen_iInter_of_finite fun p ↦ isOpen_lt (continuous_fst.comp (continuous_apply (τ p.val.1)))
+      (continuous_fst.comp (continuous_apply (τ p.val.2)))).inter
+    (isOpen_iInter_of_finite fun p ↦ isOpen_lt (continuous_snd.comp (continuous_apply (τ p.val.1)))
+      (continuous_snd.comp (continuous_apply (τ p.val.2))))
 
 private lemma mem_openPatternSet_iff (π : PatternPerm) (x : Fin π.size → ℝ × ℝ) :
     x ∈ openPatternSet π ↔ IsDistinctCoords x ∧ inducedPatternPerm π.size_pos x = π := by
@@ -248,7 +254,7 @@ private lemma mem_openPatternSet_iff (π : PatternPerm) (x : Fin π.size → ℝ
     · exact absurd (h2 ⟨(j, i), h⟩) (lt_asymm hij)
   · obtain ⟨τ, hm, hiso⟩ :=
       (inducedPatternPerm_eq_iff_of_isDistinctCoords π.size_pos hx rfl).mp heq
-    exact ⟨τ, fun p ↦ hm p.2, fun p ↦ (hiso p.1.1 p.1.2).mp p.2⟩
+    exact ⟨τ, fun p ↦ hm p.property, fun p ↦ (hiso p.val.1 p.val.2).mp p.property⟩
 
 private lemma frontier_openPatternSet_subset (π : PatternPerm) :
     frontier (openPatternSet π) ⊆ {x : Fin π.size → ℝ × ℝ | ¬ IsDistinctCoords x} := by
@@ -461,12 +467,12 @@ private lemma inducedPatternPerm_empCellAff_of_injective {π σ : PatternPerm}
   let τ := fEquiv.symm
   have hτ : ∀ i : Fin π.size, idx (τ i) = PatternPerm.enumFinset S (i.cast hc.symm) := fun i ↦ by
     have he : ∀ (k : ℕ) (hk : S.card = k) (j : Fin k),
-        (S.orderIsoOfFin hk j).1 = PatternPerm.enumFinset S (j.cast hk.symm) := by
+        (S.orderIsoOfFin hk j).val = PatternPerm.enumFinset S (j.cast hk.symm) := by
       rintro _ rfl j
       rw [PatternPerm.enumFinset_eq_orderEmbOfFin, Finset.coe_orderIsoOfFin_apply]; rfl
-    have hv : idx (τ i) = (iso i).1 := by
-      have h1 := congrArg (fun r ↦ (iso r).1) (fEquiv.apply_symm_apply i)
-      change (iso (iso.symm ⟨idx (τ i), _⟩)).1 = (iso i).1 at h1
+    have hv : idx (τ i) = (iso i).val := by
+      have h1 := congrArg (fun r ↦ (iso r).val) (fEquiv.apply_symm_apply i)
+      change (iso (iso.symm ⟨idx (τ i), _⟩)).val = (iso i).val at h1
       rwa [iso.apply_symm_apply] at h1
     exact hv.trans (he π.size hc i)
   have hm1 : StrictMono (fun i ↦ (empCellAff σ (idx (τ i)) (u (τ i))).1) := fun _ _ hi ↦

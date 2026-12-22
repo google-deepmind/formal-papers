@@ -26,6 +26,12 @@ evaluations and counterexample witnesses outside $a > 0, x \ge 0$.
   $\lim_{x \to 0^+} \gamma(a, x) / (x^a / a) = 1$.
 * `Real.neuman_bound_witness_one`, `Real.not_neuman_le_lowerIncompleteGamma_neg_right`:
   concrete evaluation and negative-argument failure witnesses.
+
+## References
+
+* Hans Kersting, Antonio Orvieto, Frank Proske, Aurelien Lucchi, *Mean first exit times of
+  Ornstein-Uhlenbeck processes in high-dimensional spaces*, arXiv:2208.04029 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

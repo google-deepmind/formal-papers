@@ -55,9 +55,16 @@ cohomology `H2`, central extension algebras `J_θ`, section recovery, and cocycl
   `CommJordan.isLinearizedJordanCocycle_of_isJordanCocycle`,
   `CommJordan.isJordanCocycle_of_isLinearizedJordanCocycle`,
   `CommJordan.not_isJordanCocycle_of_isLinearized_zmod3`
+
+## References
+
+* A. S. Hegazi, H. Abdelwahab, *Construction of Nilpotent Jordan Algebras Over any Arbitrary
+  Fields*, arXiv:1301.6349 (2013) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section
+
+open scoped NonUnitalAlgEquiv
 
 namespace CommJordan
 
@@ -109,7 +116,7 @@ theorem mem_cocycleSubmodule_iff {θ : J →ₗ[R] J →ₗ[R] V} :
 
 theorem isJordanCocycle_of_mem (θ : cocycleSubmodule R J V) :
     IsJordanCocycle (θ : J →ₗ[R] J →ₗ[R] V) :=
-  θ.2
+  θ.property
 
 section Coboundary
 
@@ -517,7 +524,8 @@ instance instNonUnitalNonAssocCommRing : NonUnitalNonAssocCommRing (CentralExt �
   right_distrib _ _ _ := CentralExt.ext (right_distrib _ _ _) (LinearMap.map_add₂ _ _ _ _)
   zero_mul _ := CentralExt.ext (zero_mul _) (LinearMap.map_zero₂ _ _)
   mul_zero _ := CentralExt.ext (mul_zero _) (map_zero _)
-  mul_comm x y := CentralExt.ext (mul_comm _ _) ((mem_cocycleSubmodule_iff.mp θ.2).1 x.base y.base)
+  mul_comm x y :=
+      CentralExt.ext (mul_comm _ _) ((mem_cocycleSubmodule_iff.mp θ.property).1 x.base y.base)
 
 /-- Any central extension `CentralExt θ` of a commutative Jordan algebra `J` by a Jordan
 2-cocycle `θ` is a commutative Jordan algebra. -/
@@ -525,9 +533,9 @@ instance instIsCommJordan [IsCommJordan J] : IsCommJordan (CentralExt θ) where
   lmul_comm_rmul_rmul u v := by
     refine CentralExt.ext (IsCommJordan.lmul_comm_rmul_rmul u.base v.base) ?_
     simp only [mul_center, mul_base]
-    rw [(mem_cocycleSubmodule_iff.mp θ.2).1 (u.base * v.base) (u.base * u.base),
+    rw [(mem_cocycleSubmodule_iff.mp θ.property).1 (u.base * v.base) (u.base * u.base),
       mul_comm v.base (u.base * u.base)]
-    exact (mem_cocycleSubmodule_iff.mp θ.2).2 u.base v.base
+    exact (mem_cocycleSubmodule_iff.mp θ.property).2 u.base v.base
 
 /-- `R`-module structure on `CentralExt θ`. -/
 instance instModule : Module R (CentralExt θ) where

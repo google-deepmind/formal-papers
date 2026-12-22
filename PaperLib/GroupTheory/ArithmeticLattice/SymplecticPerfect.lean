@@ -5,7 +5,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Levi
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.UnipotentGeneration
 
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.BlockSucc
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Succ
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Perfect
 
 /-!
@@ -40,6 +40,12 @@ abelian group (such as `Multiplicative (ZMod 2)`) is trivial.
   `TauCeti.GLSymplecticFin.exists_nontrivial_hom_zmod_two_glSymplecticFin_one_zmod_two`, and
   `TauCeti.GLSymplecticFin.commutator_glSymplecticFin_one_zmod_two_ne_top`: nontriviality and
   sharpness witnesses (`Sp(2, 𝔽₂) ≃ S₃` is not perfect).
+
+## References
+
+* Michael Chapman, Alexander Lubotzky, *Stability of Homomorphisms, Coverings and Cocycles II:
+  Examples, Applications and Open problems*, arXiv:2311.06706 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -195,7 +201,7 @@ theorem gl_eq_top_of_transvection_of_diagonal_of_isLocalRing
     {R : Type u} [CommRing R] [IsLocalRing R] :
     ∀ {m : ℕ} (H : Subgroup (GL (Fin m) R)),
       (∀ {i j : Fin m} (hij : i ≠ j) (c : R), transvectionUnit hij c ∈ H) →
-      (∀ s : Fin m → Rˣ, diagGL s ∈ H) →
+      (∀ s : Fin m → Rˣ, GeneralLinearGroup.diagonal s ∈ H) →
       H = ⊤
   | 0, H, _, _ => by
     refine eq_top_iff.mpr fun A _ => ?_
@@ -215,14 +221,16 @@ theorem gl_eq_top_of_transvection_of_diagonal_of_isLocalRing
         exact isUnit_add_of_not_isUnit_of_isUnit hu hk
     obtain ⟨P, hP, hu⟩ := hstep1
     obtain ⟨u, hu_eq⟩ := hu
-    let D : GL (Fin (n + 1)) R := diagGL (Pi.mulSingle (Fin.last n) u⁻¹)
+    let D : GL (Fin (n + 1)) R := GeneralLinearGroup.diagonal (Pi.mulSingle (Fin.last n) u⁻¹)
     have hD : D ∈ H := hdiag _
     set A₁ : GL (Fin (n + 1)) R := D * (P * A)
     have hA₁_last :
         (A₁ : Matrix (Fin (n + 1)) (Fin (n + 1)) R) (Fin.last n) (Fin.last n) = 1 := by
-      change ((diagGL (Pi.mulSingle (Fin.last n) u⁻¹) * (P * A) : GL (Fin (n + 1)) R) :
-          Matrix (Fin (n + 1)) (Fin (n + 1)) R) (Fin.last n) (Fin.last n) = 1
-      rw [Units.val_mul, diagGL_coe, Matrix.diagonal_mul, Pi.mulSingle_eq_same, ← hu_eq]
+      change ((GeneralLinearGroup.diagonal (Pi.mulSingle (Fin.last n) u⁻¹) * (P * A) :
+          GL (Fin (n + 1)) R) : Matrix (Fin (n + 1)) (Fin (n + 1)) R)
+          (Fin.last n) (Fin.last n) = 1
+      rw [Units.val_mul, GeneralLinearGroup.coe_diagonal_apply, Matrix.diagonal_mul,
+        Pi.mulSingle_eq_same, ← hu_eq]
       exact u.inv_mul
     obtain ⟨L, hL, hLlast, hLcol⟩ := clear_col_last_aux H htrans Finset.univ A₁ hA₁_last
     have hLcol' : ∀ i : Fin n,
@@ -370,7 +378,7 @@ theorem lowerUnipotent_mem_symplecticElementarySubgroup (C : Matrix (Fin m) (Fin
 
 /-- Every diagonal Levi element lies in `symplecticElementarySubgroup`. -/
 theorem leviHom_diagGL_mem_symplecticElementarySubgroup (s : Fin m → Rˣ) :
-    leviHom (diagGL s) ∈ symplecticElementarySubgroup m R :=
+    leviHom (GeneralLinearGroup.diagonal s) ∈ symplecticElementarySubgroup m R :=
   leviHom_diagGL_mem_of_long (symplecticElementarySubgroup m R)
     positiveLongRootTransvectionUnit_mem_symplecticElementarySubgroup
     negativeLongRootTransvectionUnit_mem_symplecticElementarySubgroup s
@@ -410,7 +418,7 @@ theorem leviHom_mem_of_difference_of_diagonal_of_isLocalRing
     (H : Subgroup (GLSymplecticFin m R))
     (hdifference : ∀ {i j : Fin m} (hij : i ≠ j) (c : R),
       differenceShortRootUnit hij c ∈ H)
-    (hdiagonal : ∀ s : Fin m → Rˣ, leviHom (diagGL s) ∈ H)
+    (hdiagonal : ∀ s : Fin m → Rˣ, leviHom (GeneralLinearGroup.diagonal s) ∈ H)
     (A : GL (Fin m) R) : leviHom A ∈ H := by
   have hcomap : H.comap leviHom = ⊤ := by
     apply gl_eq_top_of_transvection_of_diagonal_of_isLocalRing
@@ -584,11 +592,12 @@ private def glFinTwoZModTwoActPerm :
     GL (Fin 2) (ZMod 2) →* Equiv.Perm {v : Fin 2 → ZMod 2 // v ≠ 0} where
   toFun g :=
     { toFun := fun v =>
-        ⟨(g : Matrix (Fin 2) (Fin 2) (ZMod 2)) *ᵥ v.1, fun h => v.2 <| by
+        ⟨(g : Matrix (Fin 2) (Fin 2) (ZMod 2)) *ᵥ v.val, fun h => v.property <| by
           have := congrArg ((g⁻¹ : GL (Fin 2) (ZMod 2)) : Matrix (Fin 2) (Fin 2) (ZMod 2)).mulVec h
           simpa [Matrix.mulVec_mulVec] using this⟩
       invFun := fun v =>
-        ⟨((g⁻¹ : GL (Fin 2) (ZMod 2)) : Matrix (Fin 2) (Fin 2) (ZMod 2)) *ᵥ v.1, fun h => v.2 <| by
+        ⟨((g⁻¹ : GL (Fin 2) (ZMod 2)) : Matrix (Fin 2) (Fin 2)
+            (ZMod 2)) *ᵥ v.val, fun h => v.property <| by
           have := congrArg (g : Matrix (Fin 2) (Fin 2) (ZMod 2)).mulVec h
           simpa [Matrix.mulVec_mulVec] using this⟩
       left_inv := fun v => Subtype.ext (by simp [Matrix.mulVec_mulVec])

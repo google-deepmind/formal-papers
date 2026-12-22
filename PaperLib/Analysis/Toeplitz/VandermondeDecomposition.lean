@@ -63,6 +63,12 @@ matrices `T : Matrix (Fin n) (Fin n) ℂ`:
 - `Matrix.vandermonde_rankOne_finTwo_witness`,
   `Matrix.noisePlusVandermonde_identity_finTwo_witness`,
   `Matrix.vandermonde_nonunique_fullRank_finTwo_witness`.
+
+## References
+
+* Rohan R. Pote, Bhaskar D. Rao, *Maximum Likelihood-based Gridless DoA Estimation Using
+  Structured Covariance Matrix Recovery and SBL with Grid Refinement*, arXiv:2210.03266 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -81,24 +87,24 @@ section FirstRowToeplitz
 `(i, j)` to `v (j - i)` for `i ≤ j` and `star (v (i - j))` for `j < i`. -/
 def toeplitzFromFirstRow (n : ℕ) (v : Fin n → ℂ) : Matrix (Fin n) (Fin n) ℂ :=
   Matrix.of fun i j ↦
-    if h : i ≤ j then v ⟨j.1 - i.1, by omega⟩ else star (v ⟨i.1 - j.1, by omega⟩)
+    if h : i ≤ j then v ⟨j.val - i.val, by omega⟩ else star (v ⟨i.val - j.val, by omega⟩)
 
 /-- Definitional expansion of `Matrix.toeplitzFromFirstRow`. -/
 theorem toeplitzFromFirstRow_def (n : ℕ) (v : Fin n → ℂ) :
     toeplitzFromFirstRow n v = Matrix.of fun i j ↦
-      if h : i ≤ j then v ⟨j.1 - i.1, by omega⟩ else star (v ⟨i.1 - j.1, by omega⟩) :=
+      if h : i ≤ j then v ⟨j.val - i.val, by omega⟩ else star (v ⟨i.val - j.val, by omega⟩) :=
   rfl
 
 /-- Upper-triangular and diagonal entry formula for `Matrix.toeplitzFromFirstRow`. -/
 @[simp, grind =]
 theorem toeplitzFromFirstRow_apply_le {n : ℕ} (v : Fin n → ℂ) {i j : Fin n} (hij : i ≤ j) :
-    toeplitzFromFirstRow n v i j = v ⟨j.1 - i.1, by omega⟩ := by
+    toeplitzFromFirstRow n v i j = v ⟨j.val - i.val, by omega⟩ := by
   rw [toeplitzFromFirstRow_def, of_apply]; split_ifs; rfl
 
 /-- Strict lower-triangular entry formula for `Matrix.toeplitzFromFirstRow`. -/
 @[simp, grind =]
 theorem toeplitzFromFirstRow_apply_lt {n : ℕ} (v : Fin n → ℂ) {i j : Fin n} (hij : j < i) :
-    toeplitzFromFirstRow n v i j = star (v ⟨i.1 - j.1, by omega⟩) := by
+    toeplitzFromFirstRow n v i j = star (v ⟨i.val - j.val, by omega⟩) := by
   rw [toeplitzFromFirstRow_def, of_apply]; split_ifs with h
   · exact absurd h (not_le.mpr hij)
   · rfl
@@ -106,7 +112,7 @@ theorem toeplitzFromFirstRow_apply_lt {n : ℕ} (v : Fin n → ℂ) {i j : Fin n
 /-- Diagonal entry formula for `Matrix.toeplitzFromFirstRow`. -/
 theorem toeplitzFromFirstRow_diag {n : ℕ} (v : Fin n → ℂ) (i : Fin n) :
     toeplitzFromFirstRow n v i i = v ⟨0, Nat.zero_lt_of_lt i.isLt⟩ := by
-  rw [toeplitzFromFirstRow_apply_le v le_rfl]; congr 1; exact Fin.ext (Nat.sub_self i.1)
+  rw [toeplitzFromFirstRow_apply_le v le_rfl]; congr 1; exact Fin.ext (Nat.sub_self i.val)
 
 /-- Every matrix constructed by `Matrix.toeplitzFromFirstRow` is Toeplitz. -/
 theorem isToeplitz_toeplitzFromFirstRow {n : ℕ} (v : Fin n → ℂ) :
@@ -138,10 +144,10 @@ theorem eq_toeplitzFromFirstRow_of_isToeplitz_of_isHermitian {n : ℕ}
     T = toeplitzFromFirstRow n (fun j ↦ T ⟨0, Nat.zero_lt_of_lt j.isLt⟩ j) := by
   ext i j; let z₀ : Fin n := ⟨0, Nat.zero_lt_of_lt i.isLt⟩; by_cases hij : i ≤ j
   · rw [toeplitzFromFirstRow_apply_le _ hij]
-    exact hT i j z₀ ⟨j.1 - i.1, by omega⟩ (by dsimp [z₀]; omega)
+    exact hT i j z₀ ⟨j.val - i.val, by omega⟩ (by dsimp [z₀]; omega)
   · have hlt : j < i := lt_of_not_ge hij; rw [toeplitzFromFirstRow_apply_lt _ hlt]
-    have h1 : T j i = T z₀ ⟨i.1 - j.1, by omega⟩ :=
-      hT j i z₀ ⟨i.1 - j.1, by omega⟩ (by dsimp [z₀]; omega)
+    have h1 : T j i = T z₀ ⟨i.val - j.val, by omega⟩ :=
+      hT j i z₀ ⟨i.val - j.val, by omega⟩ (by dsimp [z₀]; omega)
     have h2 : star (T j i) = T i j := by
       simpa [conjTranspose_apply] using congrFun (congrFun hH.eq i) j
     rw [← h1, h2]
@@ -188,12 +194,12 @@ theorem vecMulVec_toeplitzSteeringVec_eq_toeplitzFromFirstRow {n : ℕ} {z : ℂ
     star_pow]
   by_cases hij : i ≤ j
   · rw [toeplitzFromFirstRow_apply_le (v := fun k : Fin n ↦ (star z) ^ (k : ℕ)) hij]
-    have hj : j.1 = i.1 + (j.1 - i.1) := (Nat.add_sub_cancel' hij).symm
+    have hj : j.val = i.val + (j.val - i.val) := (Nat.add_sub_cancel' hij).symm
     conv_lhs => rw [hj, pow_add, ← mul_assoc, ← mul_pow, hzz, one_pow, one_mul]
   · have hlt : j < i := lt_of_not_ge hij
     rw [toeplitzFromFirstRow_apply_lt (v := fun k : Fin n ↦ (star z) ^ (k : ℕ)) hlt,
       star_pow, star_star]
-    have hi : i.1 = j.1 + (i.1 - j.1) := (Nat.add_sub_cancel' hlt.le).symm
+    have hi : i.val = j.val + (i.val - j.val) := (Nat.add_sub_cancel' hlt.le).symm
     conv_lhs => rw [hi, pow_add, mul_right_comm, ← mul_pow, hzz, one_pow, one_mul]
 
 /-- When `‖z‖ = 1`, the rank-1 outer product `a(z) a(z)^*` is Toeplitz. -/
@@ -373,7 +379,7 @@ private lemma fin_snoc_cases {n : ℕ} {P : Fin (n + 1) → Prop}
   by_cases hk : k = Fin.last n
   · subst hk; exact hlast
   · obtain ⟨j, rfl⟩ : ∃ j : Fin n, Fin.castSucc j = k :=
-      ⟨⟨k.1, lt_of_le_of_ne (Nat.lt_succ_iff.mp k.isLt) (Fin.val_ne_of_ne hk)⟩, Fin.ext rfl⟩
+      ⟨⟨k.val, lt_of_le_of_ne (Nat.lt_succ_iff.mp k.isLt) (Fin.val_ne_of_ne hk)⟩, Fin.ext rfl⟩
     exact hcast j
 
 private lemma fin_cons_cases {n : ℕ} {P : Fin (n + 1) → Prop}
@@ -381,9 +387,9 @@ private lemma fin_cons_cases {n : ℕ} {P : Fin (n + 1) → Prop}
     ∀ k : Fin (n + 1), P k := fun k ↦ by
   by_cases hk : k = 0
   · subst hk; exact hzero
-  · have hk_pos : 0 < k.1 := Nat.pos_of_ne_zero (Fin.val_ne_of_ne hk)
+  · have hk_pos : 0 < k.val := Nat.pos_of_ne_zero (Fin.val_ne_of_ne hk)
     obtain ⟨j, rfl⟩ : ∃ j : Fin n, j.succ = k :=
-      ⟨⟨k.1 - 1, by omega⟩, Fin.ext (by dsimp; omega)⟩
+      ⟨⟨k.val - 1, by omega⟩, Fin.ext (by dsimp; omega)⟩
     exact hsucc j
 
 private lemma mulVec_inv_of_isUnit {n : Type*} [Fintype n] [DecidableEq n]
@@ -396,18 +402,18 @@ private lemma star_dotProduct_mulVec_im_zero {n : Type*} [Fintype n]
   Complex.conj_eq_iff_im.mp (hM.star_dotProduct_mulVec_comm x x)
 
 private lemma sum_fin_eq_sum_castLE {m k : ℕ} (hmk : m ≤ k) (f : Fin k → ℂ)
-    (hf : ∀ i : Fin k, m ≤ i.1 → f i = 0) :
+    (hf : ∀ i : Fin k, m ≤ i.val → f i = 0) :
     ∑ i : Fin k, f i = ∑ j : Fin m, f (Fin.castLE hmk j) := by
   rw [← Finset.sum_image (f := f) (g := Fin.castLE hmk) (fun a _ b _ h ↦ Fin.castLE_inj.mp h)]
   refine (Finset.sum_subset (Finset.subset_univ _) fun i _ hi ↦ ?_).symm
   refine hf i ?_
   by_contra hlt
-  exact hi (Finset.mem_image.mpr ⟨⟨i.1, Nat.lt_of_not_le hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+  exact hi (Finset.mem_image.mpr ⟨⟨i.val, Nat.lt_of_not_le hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩)
 
 private lemma poly_from_vec_coeff {m : ℕ} (c : Fin m → ℂ) :
-    (∀ j : Fin m, (∑ i : Fin m, Polynomial.C (c i) * Polynomial.X ^ i.1).coeff j.1 = c j) ∧
+    (∀ j : Fin m, (∑ i : Fin m, Polynomial.C (c i) * Polynomial.X ^ i.val).coeff j.val = c j) ∧
     (∀ k : ℕ, m ≤ k →
-      (∑ i : Fin m, Polynomial.C (c i) * Polynomial.X ^ i.1).coeff k = 0) := by
+      (∑ i : Fin m, Polynomial.C (c i) * Polynomial.X ^ i.val).coeff k = 0) := by
   constructor
   · intro j
     simp only [Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul_X_pow]
@@ -418,21 +424,21 @@ private lemma poly_from_vec_coeff {m : ℕ} (c : Fin m → ℂ) :
   · intro k hk
     simp only [Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul_X_pow]
     refine Finset.sum_eq_zero fun i _ ↦ ?_
-    have hne : k ≠ i.1 := by omega
+    have hne : k ≠ i.val := by omega
     simp [hne]
 
 private lemma poly_eq_finsetSum_of_natDegree_lt {m : ℕ} {Q : Polynomial ℂ} (hQ : Q.natDegree < m) :
-    Q = ∑ j : Fin m, Polynomial.C (Q.coeff j.1) * Polynomial.X ^ j.1 := by
+    Q = ∑ j : Fin m, Polynomial.C (Q.coeff j.val) * Polynomial.X ^ j.val := by
   ext k; by_cases hk : k < m
-  · exact ((poly_from_vec_coeff (fun j : Fin m ↦ Q.coeff j.1)).1 ⟨k, hk⟩).symm
+  · exact ((poly_from_vec_coeff (fun j : Fin m ↦ Q.coeff j.val)).1 ⟨k, hk⟩).symm
   · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)]
-    exact ((poly_from_vec_coeff (fun j : Fin m ↦ Q.coeff j.1)).2 k (by omega)).symm
+    exact ((poly_from_vec_coeff (fun j : Fin m ↦ Q.coeff j.val)).2 k (by omega)).symm
 
 private lemma poly_factor_vec {r : ℕ} (c : Fin (r + 1) → ℂ) {z : ℂ} {Q : Polynomial ℂ}
-    (hPQ : (∑ j : Fin (r + 1), Polynomial.C (c j) * Polynomial.X ^ j.1) =
+    (hPQ : (∑ j : Fin (r + 1), Polynomial.C (c j) * Polynomial.X ^ j.val) =
       (Polynomial.X - Polynomial.C z) * Q)
     (hQ_deg : Q.natDegree < r) :
-    let q : Fin r → ℂ := fun j ↦ Q.coeff j.1
+    let q : Fin r → ℂ := fun j ↦ Q.coeff j.val
     c = Fin.cons 0 q - z • Fin.snoc q 0 := by
   intro q; have hP_coeff := (poly_from_vec_coeff c).1; ext j
   rw [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, ← hP_coeff j, hPQ, sub_mul,
@@ -445,11 +451,11 @@ private lemma poly_factor_vec {r : ℕ} (c : Fin (r + 1) → ℂ) {z : ℂ} {Q :
     rw [h1, Fin.snoc_castSucc]
   | hsucc m =>
     simp only [Fin.val_succ, Polynomial.coeff_X_mul, Fin.cons_succ]; congr 1
-    by_cases hm : m.1 + 1 < r
-    · have hcast : m.succ = Fin.castSucc ⟨m.1 + 1, hm⟩ := Fin.ext rfl
+    by_cases hm : m.val + 1 < r
+    · have hcast : m.succ = Fin.castSucc ⟨m.val + 1, hm⟩ := Fin.ext rfl
       rw [hcast, Fin.snoc_castSucc]
     · have hlast : m.succ = Fin.last r := Fin.ext (by dsimp; omega)
-      have hQ0 : Q.coeff (m.1 + 1) = 0 := Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)
+      have hQ0 : Q.coeff (m.val + 1) = 0 := Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)
       rw [hlast, Fin.snoc_last, hQ0]
 
 private lemma dotProduct_snoc_snoc_zero {r : ℕ} (T : Matrix (Fin (r + 1)) (Fin (r + 1)) ℂ)
@@ -485,7 +491,7 @@ private lemma root_kernel_poly_norm_and_simple {r : ℕ}
     {T : Matrix (Fin (r + 1)) (Fin (r + 1)) ℂ} (hT : T.IsToeplitz) (hH : T.IsHermitian)
     (hTr_PD : (T.submatrix Fin.castSucc Fin.castSucc).PosDef)
     {c : Fin (r + 1) → ℂ} (hc : T *ᵥ c = 0) (hc_last : c (Fin.last r) ≠ 0) :
-    let P : Polynomial ℂ := ∑ j : Fin (r + 1), Polynomial.C (c j) * Polynomial.X ^ j.1
+    let P : Polynomial ℂ := ∑ j : Fin (r + 1), Polynomial.C (c j) * Polynomial.X ^ j.val
     P.natDegree = r ∧ P.roots.Nodup ∧ ∀ z ∈ P.roots, ‖z‖ = 1 := by
   intro P
   have hP_deg : P.natDegree = r := by
@@ -494,7 +500,7 @@ private lemma root_kernel_poly_norm_and_simple {r : ℕ}
         (fun k hk ↦ (poly_from_vec_coeff c).2 k (Nat.succ_le_of_lt hk))) ?_
     rw [← Fin.val_last r, (poly_from_vec_coeff c).1 (Fin.last r)]; exact hc_last
   have hP_ne : P ≠ 0 := by
-    intro h0; have hcoeff : P.coeff (Fin.last r).1 = c (Fin.last r) :=
+    intro h0; have hcoeff : P.coeff (Fin.last r).val = c (Fin.last r) :=
       (poly_from_vec_coeff c).1 (Fin.last r)
     rw [h0, Polynomial.coeff_zero] at hcoeff; exact hc_last hcoeff.symm
   have hnorm : ∀ z ∈ P.roots, ‖z‖ = 1 := by
@@ -505,7 +511,7 @@ private lemma root_kernel_poly_norm_and_simple {r : ℕ}
       hPQ ▸ Polynomial.natDegree_mul (Polynomial.X_sub_C_ne_zero z) hQ_ne
     rw [hP_deg, Polynomial.natDegree_X_sub_C] at hdeg_sum
     have hQ_deg : Q.natDegree < r := by omega
-    let q : Fin r → ℂ := fun j ↦ Q.coeff j.1
+    let q : Fin r → ℂ := fun j ↦ Q.coeff j.val
     have hq_ne : q ≠ 0 := by
       intro hq0; have hQ0 : Q.coeff Q.natDegree = 0 := by
         change q ⟨Q.natDegree, hQ_deg⟩ = 0; rw [hq0, Pi.zero_apply]
@@ -565,14 +571,14 @@ private lemma root_kernel_poly_norm_and_simple {r : ℕ}
   obtain ⟨r', rfl⟩ : ∃ r', r = r' + 2 := ⟨R.natDegree, by omega⟩
   have hQ_deg : Q.natDegree < r' + 2 := by omega
   have hR_deg : R.natDegree < r' + 1 := by omega
-  let q : Fin (r' + 2) → ℂ := fun j ↦ Q.coeff j.1
-  let w : Fin (r' + 1) → ℂ := fun j ↦ R.coeff j.1
+  let q : Fin (r' + 2) → ℂ := fun j ↦ Q.coeff j.val
+  let w : Fin (r' + 1) → ℂ := fun j ↦ R.coeff j.val
   have hq_ne : q ≠ 0 := by
     intro hq0; have hQ0 : Q.coeff Q.natDegree = 0 := by
       change q ⟨Q.natDegree, hQ_deg⟩ = 0; rw [hq0, Pi.zero_apply]
     exact (Polynomial.leadingCoeff_ne_zero.mpr hQ_ne) hQ0
   have hc_eq : c = Fin.cons 0 q - z • Fin.snoc q 0 := poly_factor_vec c hPQ hQ_deg
-  have hQ_sum : (∑ j : Fin (r' + 2), Polynomial.C (q j) * Polynomial.X ^ j.1) =
+  have hQ_sum : (∑ j : Fin (r' + 2), Polynomial.C (q j) * Polynomial.X ^ j.val) =
       (Polynomial.X - Polynomial.C z) * R :=
     (poly_eq_finsetSum_of_natDegree_lt hQ_deg).symm.trans hQR
   have hq_eq : q = Fin.cons 0 w - z • Fin.snoc w 0 := poly_factor_vec q hQ_sum hR_deg
@@ -640,7 +646,7 @@ private lemma eq_zero_of_isToeplitz_of_lower_zero_of_mulVec_eq_zero {r : ℕ}
     (hE_lower : ∀ i j : Fin (r + 1), j ≤ i → E i j = 0)
     {c : Fin (r + 1) → ℂ} (hEc : E *ᵥ c = 0) (hc_last : c (Fin.last r) ≠ 0) :
     E = 0 := by
-  have hdiag : ∀ d : ℕ, ∀ i j : Fin (r + 1), j.1 - i.1 = d → E i j = 0 := by
+  have hdiag : ∀ d : ℕ, ∀ i j : Fin (r + 1), j.val - i.val = d → E i j = 0 := by
     intro d; induction d using Nat.strong_induction_on with
     | ind d ih =>
       intro i j hij; by_cases hle : j ≤ i
@@ -657,14 +663,14 @@ private lemma eq_zero_of_isToeplitz_of_lower_zero_of_mulVec_eq_zero {r : ℕ}
           by_cases hk_le : k ≤ i₀
           · rw [hE_lower i₀ k hk_le, zero_mul]
           · have hk_lt : i₀ < k := lt_of_not_ge hk_le
-            have hk_ne : k.1 ≠ r := fun hkr ↦ hk (Fin.ext hkr)
-            have hkd_lt : k.1 - i₀.1 < d := by dsimp [i₀]; omega
-            rw [ih (k.1 - i₀.1) hkd_lt i₀ k rfl, zero_mul]
+            have hk_ne : k.val ≠ r := fun hkr ↦ hk (Fin.ext hkr)
+            have hkd_lt : k.val - i₀.val < d := by dsimp [i₀]; omega
+            rw [ih (k.val - i₀.val) hkd_lt i₀ k rfl, zero_mul]
         rw [hsingle, mul_eq_zero] at hrow
         rcases hrow with hE0 | hc0
         · exact hE_eq.trans hE0
         · exact absurd hc0 hc_last
-  ext i j; exact hdiag (j.1 - i.1) i j rfl
+  ext i j; exact hdiag (j.val - i.val) i j rfl
 
 private lemma vandermonde_submatrix_decomp {r : ℕ}
     {Tm : Matrix (Fin (r + 1)) (Fin (r + 1)) ℂ} (hTm_toep : Tm.IsToeplitz)
@@ -674,25 +680,25 @@ private lemma vandermonde_submatrix_decomp {r : ℕ}
     ∃ (p : Fin r → ℝ) (w : Fin r → ℂ),
       (∀ k, 0 < p k) ∧ Function.Injective w ∧ (∀ k, ‖w k‖ = 1) ∧
       (∀ k,
-        (∑ j : Fin (r + 1), Polynomial.C (c j) * Polynomial.X ^ j.1).eval (star (w k)) = 0) ∧
+        (∑ j : Fin (r + 1), Polynomial.C (c j) * Polynomial.X ^ j.val).eval (star (w k)) = 0) ∧
       Tm = ∑ k : Fin r, (p k : ℂ) • vecMulVec (toeplitzSteeringVec (r + 1) (w k))
         (star (toeplitzSteeringVec (r + 1) (w k))) := by
   classical
   let Tr : Matrix (Fin r) (Fin r) ℂ := Tm.submatrix Fin.castSucc Fin.castSucc
-  let P : Polynomial ℂ := ∑ j : Fin (r + 1), Polynomial.C (c j) * Polynomial.X ^ j.1
+  let P : Polynomial ℂ := ∑ j : Fin (r + 1), Polynomial.C (c j) * Polynomial.X ^ j.val
   obtain ⟨hP_deg, hP_nodup, hP_norm⟩ :=
     root_kernel_poly_norm_and_simple hTm_toep hTm_psd.isHermitian hTr_PD hc_mul hc_last
   have hP_ne : P ≠ 0 := by
-    intro h0; have hcoeff : P.coeff (Fin.last r).1 = c (Fin.last r) :=
+    intro h0; have hcoeff : P.coeff (Fin.last r).val = c (Fin.last r) :=
       (poly_from_vec_coeff c).1 (Fin.last r)
     rw [h0, Polynomial.coeff_zero] at hcoeff; exact hc_last hcoeff.symm
   have hP_card : P.roots.toFinset.card = r := by
     rw [Multiset.toFinset_card_of_nodup hP_nodup,
       Polynomial.splits_iff_card_roots.mp (IsAlgClosed.splits P), hP_deg]
   let eRoot : Fin r ≃ P.roots.toFinset := (P.roots.toFinset.equivFinOfCardEq hP_card).symm
-  let z : Fin r → ℂ := fun k ↦ (eRoot k).1
+  let z : Fin r → ℂ := fun k ↦ (eRoot k).val
   have hz_inj : Function.Injective z := Subtype.val_injective.comp eRoot.injective
-  have hz_mem : ∀ k : Fin r, z k ∈ P.roots := fun k ↦ Multiset.mem_toFinset.mp (eRoot k).2
+  have hz_mem : ∀ k : Fin r, z k ∈ P.roots := fun k ↦ Multiset.mem_toFinset.mp (eRoot k).property
   have hz_eval : ∀ k : Fin r, P.eval (z k) = 0 :=
     fun k ↦ (Polynomial.mem_roots hP_ne).mp (hz_mem k)
   have hz_norm : ∀ k : Fin r, ‖z k‖ = 1 := fun k ↦ hP_norm (z k) (hz_mem k)
@@ -708,7 +714,7 @@ private lemma vandermonde_submatrix_decomp {r : ℕ}
   let tCol : Fin r → ℂ := fun i ↦ Tr i ⟨0, Nat.zero_lt_of_lt i.isLt⟩
   let pC : Fin r → ℂ := Vr⁻¹ *ᵥ tCol
   have hpC_mul : Vr *ᵥ pC = tCol := mulVec_inv_of_isUnit hVr_unit tCol
-  have hpC_eq : ∀ i : Fin r, ∑ k : Fin r, pC k * (w k) ^ i.1 =
+  have hpC_eq : ∀ i : Fin r, ∑ k : Fin r, pC k * (w k) ^ i.val =
       Tr i ⟨0, Nat.zero_lt_of_lt i.isLt⟩ := by
     intro i; have hi := congrFun hpC_mul i
     simp only [Vr, mulVec, dotProduct, transpose_apply, vandermonde_apply] at hi
@@ -721,20 +727,20 @@ private lemma vandermonde_submatrix_decomp {r : ℕ}
     ext i
     simp only [Sm, mulVec, dotProduct, Matrix.sum_apply, Matrix.smul_apply, vecMulVec_apply,
       toeplitzSteeringVec_apply, Pi.star_apply, smul_eq_mul, star_pow, hw_star, Pi.zero_apply]
-    have hswap : ∑ j : Fin (r + 1), (∑ k : Fin r, pC k * (w k ^ i.1 * z k ^ j.1)) * c j =
-        ∑ k : Fin r, pC k * w k ^ i.1 * (∑ j : Fin (r + 1), c j * z k ^ j.1) := by
+    have hswap : ∑ j : Fin (r + 1), (∑ k : Fin r, pC k * (w k ^ i.val * z k ^ j.val)) * c j =
+        ∑ k : Fin r, pC k * w k ^ i.val * (∑ j : Fin (r + 1), c j * z k ^ j.val) := by
       simp_rw [Finset.sum_mul, Finset.mul_sum]; rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_; ring
     rw [hswap]; refine Finset.sum_eq_zero fun k _ ↦ ?_
-    have hPzk : ∑ j : Fin (r + 1), c j * z k ^ j.1 = 0 := by
+    have hPzk : ∑ j : Fin (r + 1), c j * z k ^ j.val = 0 := by
       have hev := hz_eval k
       simp only [P, Polynomial.eval_finsetSum, Polynomial.eval_mul, Polynomial.eval_C,
         Polynomial.eval_pow, Polynomial.eval_X] at hev
       rw [← hev]
     rw [hPzk, mul_zero]
-  have hSm_lt_r : ∀ i j : Fin (r + 1), j ≤ i → i.1 - j.1 < r → Tm i j = Sm i j := by
+  have hSm_lt_r : ∀ i j : Fin (r + 1), j ≤ i → i.val - j.val < r → Tm i j = Sm i j := by
     intro i j hij hdiff
-    let d : Fin r := ⟨i.1 - j.1, hdiff⟩
+    let d : Fin r := ⟨i.val - j.val, hdiff⟩
     let d0 : Fin r := ⟨0, Nat.zero_lt_of_lt d.isLt⟩
     have hTm_eq : Tm i j = Tr d d0 := by
       change Tm i j = Tm d.castSucc d0.castSucc
@@ -744,12 +750,12 @@ private lemma vandermonde_submatrix_decomp {r : ℕ}
       Pi.star_apply, smul_eq_mul, star_pow]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     have hww : w k * star (w k) = 1 := mul_star_eq_one_of_norm_eq_one (hw_norm k)
-    have hi_eq : i.1 = j.1 + (i.1 - j.1) := (Nat.add_sub_cancel' hij).symm
+    have hi_eq : i.val = j.val + (i.val - j.val) := (Nat.add_sub_cancel' hij).symm
     conv_rhs => rw [hi_eq, pow_add]
-    calc pC k * w k ^ (i.1 - j.1)
-        = pC k * ((w k * star (w k)) ^ j.1 * w k ^ (i.1 - j.1)) := by
+    calc pC k * w k ^ (i.val - j.val)
+        = pC k * ((w k * star (w k)) ^ j.val * w k ^ (i.val - j.val)) := by
           rw [hww, one_pow, one_mul]
-      _ = pC k * (w k ^ j.1 * w k ^ (i.1 - j.1) * star (w k) ^ j.1) := by
+      _ = pC k * (w k ^ j.val * w k ^ (i.val - j.val) * star (w k) ^ j.val) := by
           rw [mul_pow]; ring
   have hSm_last_zero : Tm (Fin.last r) 0 = Sm (Fin.last r) 0 := by
     have hrow : ((Tm - Sm) *ᵥ c) (Fin.last r) = 0 := by
@@ -758,7 +764,8 @@ private lemma vandermonde_submatrix_decomp {r : ℕ}
     have hrest : ∑ j : Fin r, (Tm - Sm) (Fin.last r) j.succ * c j.succ = 0 := by
       refine Finset.sum_eq_zero fun j _ ↦ ?_
       have hle : j.succ ≤ Fin.last r := Fin.le_last j.succ
-      have hlt : (Fin.last r).1 - j.succ.1 < r := by simp only [Fin.val_last, Fin.val_succ]; omega
+      have hlt : (Fin.last r).val - j.succ.val < r := by
+          simp only [Fin.val_last, Fin.val_succ]; omega
       rw [Matrix.sub_apply, hSm_lt_r (Fin.last r) j.succ hle hlt, sub_self, zero_mul]
     rw [hrest, add_zero, Matrix.sub_apply, mul_eq_zero] at hrow
     rcases hrow with hsub | hc0
@@ -766,10 +773,10 @@ private lemma vandermonde_submatrix_decomp {r : ℕ}
     · exact absurd hc0 hc_zero
   have hSm_lower : ∀ i j : Fin (r + 1), j ≤ i → (Tm - Sm) i j = 0 := by
     intro i j hij; rw [Matrix.sub_apply, sub_eq_zero]
-    by_cases hdiff : i.1 - j.1 < r
+    by_cases hdiff : i.val - j.val < r
     · exact hSm_lt_r i j hij hdiff
-    · have hij' : j.1 ≤ i.1 := hij
-      have hi_le : i.1 ≤ r := Nat.lt_succ_iff.mp i.isLt
+    · have hij' : j.val ≤ i.val := hij
+      have hi_le : i.val ≤ r := Nat.lt_succ_iff.mp i.isLt
       have hi : i = Fin.last r := Fin.ext (le_antisymm hi_le (by omega))
       have hj : j = 0 := Fin.ext (Nat.eq_zero_of_le_zero (by omega))
       subst hi hj; exact hSm_last_zero
@@ -793,7 +800,7 @@ private lemma vandermonde_submatrix_decomp {r : ℕ}
         star_sum, star_mul, star_pow, hw_star, Fin.val_castSucc, star_one] at hHerm
       simp only [Vz, mulVec, dotProduct, transpose_apply, vandermonde_apply, mul_sub, Pi.zero_apply]
       rw [Finset.sum_sub_distrib, sub_eq_zero]
-      have hL : ∑ k : Fin r, z k ^ j.1 * pC k = ∑ k : Fin r, pC k * z k ^ j.1 :=
+      have hL : ∑ k : Fin r, z k ^ j.val * pC k = ∑ k : Fin r, pC k * z k ^ j.val :=
         Finset.sum_congr rfl fun k _ ↦ mul_comm _ _
       rw [hL, hHerm]
     have hdiff0 : (fun k ↦ pC k - star (pC k)) = 0 := by
@@ -850,7 +857,7 @@ private lemma vandermonde_extend_to_ambient {n r : ℕ} (hn : 0 < n) (hr_lt : r 
     (hc_mul : (T.submatrix (Fin.castLE hr_lt) (Fin.castLE hr_lt)) *ᵥ c = 0)
     {p : Fin r → ℝ} (hp_pos : ∀ k, 0 < p k) {w : Fin r → ℂ} (hw_norm : ∀ k, ‖w k‖ = 1)
     (hw_eval : ∀ k,
-      (∑ j : Fin (r + 1), Polynomial.C (c j) * Polynomial.X ^ j.1).eval (star (w k)) = 0)
+      (∑ j : Fin (r + 1), Polynomial.C (c j) * Polynomial.X ^ j.val).eval (star (w k)) = 0)
     (hTm_eq : T.submatrix (Fin.castLE hr_lt) (Fin.castLE hr_lt) =
       ∑ k : Fin r, (p k : ℂ) • vecMulVec (toeplitzSteeringVec (r + 1) (w k))
         (star (toeplitzSteeringVec (r + 1) (w k)))) :
@@ -878,8 +885,8 @@ private lemma vandermonde_extend_to_ambient {n r : ℕ} (hn : 0 < n) (hr_lt : r 
         let Td : Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ :=
           T.submatrix (Fin.castLE hd) (Fin.castLE hd)
         have hTd_psd : Td.PosSemidef := hPSD.submatrix (Fin.castLE hd)
-        let cPad : Fin (d + 1) → ℂ := fun j ↦ if hj : j.1 < r + 1 then c ⟨j.1, hj⟩ else 0
-        have hpad_zero : ∀ j : Fin (d + 1), r + 1 ≤ j.1 → cPad j = 0 := fun j hj ↦ by
+        let cPad : Fin (d + 1) → ℂ := fun j ↦ if hj : j.val < r + 1 then c ⟨j.val, hj⟩ else 0
+        have hpad_zero : ∀ j : Fin (d + 1), r + 1 ≤ j.val → cPad j = 0 := fun j hj ↦ by
           dsimp [cPad]; split_ifs with h
           · exact absurd h (by omega)
           · rfl
@@ -901,42 +908,44 @@ private lemma vandermonde_extend_to_ambient {n r : ℕ} (hn : 0 < n) (hr_lt : r 
             rw [Pi.star_apply, hpad_lt i, mulVec]; exact congrArg (star (c i) * ·) (hinner i)
           rw [houter, hc_mul, dotProduct_zero]
         have hTd_mul0 : Td *ᵥ cPad = 0 := hTd_psd.dotProduct_mulVec_zero_iff.mp hquad0
-        have hT_row : ∑ j : Fin (r + 1), T ⟨d, hd⟩ ⟨j.1, by omega⟩ * c j = 0 := by
+        have hT_row : ∑ j : Fin (r + 1), T ⟨d, hd⟩ ⟨j.val, by omega⟩ * c j = 0 := by
           have hlast := congrFun hTd_mul0 (Fin.last d)
           rw [Pi.zero_apply, mulVec, dotProduct,
             sum_fin_eq_sum_castLE (by omega : r + 1 ≤ d + 1) _ fun j hj ↦ by
               rw [hpad_zero j hj, mul_zero]] at hlast
           rw [← hlast]; refine Finset.sum_congr rfl fun j _ ↦ ?_; rw [hpad_lt j]; rfl
-        have hSn_row : ∑ j : Fin (r + 1), Sn ⟨d, hd⟩ ⟨j.1, by omega⟩ * c j = 0 := by
+        have hSn_row : ∑ j : Fin (r + 1), Sn ⟨d, hd⟩ ⟨j.val, by omega⟩ * c j = 0 := by
           simp only [Sn, Matrix.sum_apply, Matrix.smul_apply, vecMulVec_apply,
             toeplitzSteeringVec_apply, Pi.star_apply, smul_eq_mul, star_pow]
           have hswap : ∑ j : Fin (r + 1),
-              (∑ k : Fin r, (p k : ℂ) * (w k ^ d * (star (w k)) ^ j.1)) * c j =
-              ∑ k : Fin r, (p k : ℂ) * w k ^ d * (∑ j : Fin (r + 1), c j * (star (w k)) ^ j.1) := by
+              (∑ k : Fin r, (p k : ℂ) * (w k ^ d * (star (w k)) ^ j.val)) * c j =
+              ∑ k : Fin r, (p k : ℂ) * w k ^ d * (∑ j : Fin (r +
+                  1), c j * (star (w k)) ^ j.val) := by
             simp_rw [Finset.sum_mul, Finset.mul_sum]; rw [Finset.sum_comm]
             refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_; ring
           rw [hswap]; refine Finset.sum_eq_zero fun k _ ↦ ?_
-          have hPzk : ∑ j : Fin (r + 1), c j * (star (w k)) ^ j.1 = 0 := by
+          have hPzk : ∑ j : Fin (r + 1), c j * (star (w k)) ^ j.val = 0 := by
             have hev := hw_eval k
             simp only [Polynomial.eval_finsetSum, Polynomial.eval_mul, Polynomial.eval_C,
               Polynomial.eval_pow, Polynomial.eval_X] at hev
             simpa [mul_comm] using hev
           rw [hPzk, mul_zero]
         have hdiff_row : ∑ j : Fin (r + 1),
-            (T ⟨d, hd⟩ ⟨j.1, by omega⟩ - Sn ⟨d, hd⟩ ⟨j.1, by omega⟩) * c j = 0 := by
+            (T ⟨d, hd⟩ ⟨j.val, by omega⟩ - Sn ⟨d, hd⟩ ⟨j.val, by omega⟩) * c j = 0 := by
           simp_rw [sub_mul, Finset.sum_sub_distrib, hT_row, hSn_row, sub_zero]
         rw [Fin.sum_univ_succ] at hdiff_row
         have htail : ∑ j : Fin r,
-            (T ⟨d, hd⟩ ⟨j.succ.1, by omega⟩ - Sn ⟨d, hd⟩ ⟨j.succ.1, by omega⟩) * c j.succ = 0 := by
+            (T ⟨d, hd⟩ ⟨j.succ.val, by omega⟩ - Sn ⟨d, hd⟩ ⟨j.succ.val, by omega⟩) * c j.succ =
+                0 := by
           refine Finset.sum_eq_zero fun j _ ↦ ?_
-          have hdj : d - j.succ.1 < d := by simp only [Fin.val_succ]; omega
-          have hT_shift : T ⟨d, hd⟩ ⟨j.succ.1, by omega⟩ = T ⟨d - j.succ.1, by omega⟩ ⟨0, hn⟩ :=
-            hT ⟨d, hd⟩ ⟨j.succ.1, by omega⟩ ⟨d - j.succ.1, by omega⟩ ⟨0, hn⟩ (by dsimp; omega)
-          have hSn_shift : Sn ⟨d, hd⟩ ⟨j.succ.1, by omega⟩ =
-              Sn ⟨d - j.succ.1, by omega⟩ ⟨0, hn⟩ :=
-            hSn_toep ⟨d, hd⟩ ⟨j.succ.1, by omega⟩ ⟨d - j.succ.1, by omega⟩ ⟨0, hn⟩
+          have hdj : d - j.succ.val < d := by simp only [Fin.val_succ]; omega
+          have hT_shift : T ⟨d, hd⟩ ⟨j.succ.val, by omega⟩ = T ⟨d - j.succ.val, by omega⟩ ⟨0, hn⟩ :=
+            hT ⟨d, hd⟩ ⟨j.succ.val, by omega⟩ ⟨d - j.succ.val, by omega⟩ ⟨0, hn⟩ (by dsimp; omega)
+          have hSn_shift : Sn ⟨d, hd⟩ ⟨j.succ.val, by omega⟩ =
+              Sn ⟨d - j.succ.val, by omega⟩ ⟨0, hn⟩ :=
+            hSn_toep ⟨d, hd⟩ ⟨j.succ.val, by omega⟩ ⟨d - j.succ.val, by omega⟩ ⟨0, hn⟩
               (by dsimp; omega)
-          rw [hT_shift, hSn_shift, ih (d - j.succ.1) hdj (by omega), sub_self, zero_mul]
+          rw [hT_shift, hSn_shift, ih (d - j.succ.val) hdj (by omega), sub_self, zero_mul]
         rw [htail, add_zero, mul_eq_zero] at hdiff_row
         rcases hdiff_row with hsub | hc0
         · exact sub_eq_zero.mp hsub
@@ -951,7 +960,7 @@ private lemma vandermonde_extend_to_ambient {n r : ℕ} (hn : 0 < n) (hr_lt : r 
         have hSn0 : Sn ⟨0, Nat.zero_lt_of_lt j.isLt⟩ j = star (Sn j ⟨0, hn⟩) := by
           simpa [conjTranspose_apply] using
             (congrFun (congrFun hSn_herm.eq ⟨0, Nat.zero_lt_of_lt j.isLt⟩) j).symm
-        rw [hT0, hSn0, hcol_eq j.1 j.isLt]
+        rw [hT0, hSn0, hcol_eq j.val j.isLt]
     _ = Sn := (eq_toeplitzFromFirstRow_of_isToeplitz_of_isHermitian hSn_toep hSn_herm).symm
 
 /-- **Carathéodory–Fejér Vandermonde decomposition (singular case)**: every singular positive
@@ -1209,9 +1218,9 @@ theorem exists_noise_plus_vandermonde_decomposition {n : ℕ} (hn : 0 < n)
   have hlam_nonneg : 0 ≤ lam := by rw [← hlam_eq]; exact hPSD.eigenvalues_nonneg j₀
   have hlam_le : ∀ j : Fin n, lam ≤ hH.eigenvalues j := fun j ↦
     hH.eigenvalues₀_antitone (by
-      have hj_lt : (eCard.symm j).1 < Fintype.card (Fin n) := (eCard.symm j).isLt
-      have hi0_eq : i₀.1 = Fintype.card (Fin n) - 1 := rfl
-      change (eCard.symm j).1 ≤ i₀.1; omega)
+      have hj_lt : (eCard.symm j).val < Fintype.card (Fin n) := (eCard.symm j).isLt
+      have hi0_eq : i₀.val = Fintype.card (Fin n) - 1 := rfl
+      change (eCard.symm j).val ≤ i₀.val; omega)
   let T' : Matrix (Fin n) (Fin n) ℂ := T - (lam : ℂ) • (1 : Matrix (Fin n) (Fin n) ℂ)
   have hT'_toep : T'.IsToeplitz := hT.sub (isToeplitz_smul_one (lam : ℂ))
   let B : Matrix (Fin n) (Fin n) ℂ := (hH.eigenvectorUnitary : Matrix (Fin n) (Fin n) ℂ)

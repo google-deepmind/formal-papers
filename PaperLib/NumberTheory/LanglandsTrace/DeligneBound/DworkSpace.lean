@@ -47,23 +47,23 @@ def dworkWeight (p : ℕ) [Fact p.Prime] (n : ℕ) (ρ : ℝ) (v : Fin n → ℕ
     Real.rpow_pos_of_pos (Nat.cast_pos.mpr (Fact.out : p.Prime).pos) _⟩
 
 @[simp] lemma dworkRadius_val {p : ℕ} [Fact p.Prime] (n : ℕ) (ρ : ℝ) :
-    (dworkRadius p n ρ).1 = (p : ℝ) ^ ((n : ℝ) * ρ) := rfl
+    (dworkRadius p n ρ).val = (p : ℝ) ^ ((n : ℝ) * ρ) := rfl
 
 @[simp] lemma dworkWeight_val {p : ℕ} [Fact p.Prime] (n : ℕ) (ρ : ℝ) (v : Fin n → ℕ) :
-    (dworkWeight p n ρ v).1 = (p : ℝ) ^ (ρ * ∑ j : Fin n, (v j : ℝ)) := rfl
+    (dworkWeight p n ρ v).val = (p : ℝ) ^ (ρ * ∑ j : Fin n, (v j : ℝ)) := rfl
 
 lemma dworkWeight_zero {p : ℕ} [Fact p.Prime] (n : ℕ) (ρ : ℝ) :
-    (dworkWeight p n ρ 0).1 = 1 := by
+    (dworkWeight p n ρ 0).val = 1 := by
   simp [dworkWeight]
 
 lemma dworkWeight_add {p : ℕ} [Fact p.Prime] (n : ℕ) (ρ : ℝ) (v w : Fin n → ℕ) :
-    (dworkWeight p n ρ (v + w)).1 = (dworkWeight p n ρ v).1 * (dworkWeight p n ρ w).1 := by
+    (dworkWeight p n ρ (v + w)).val = (dworkWeight p n ρ v).val * (dworkWeight p n ρ w).val := by
   have hp : (0 : ℝ) < (p : ℝ) := Nat.cast_pos.mpr (Fact.out : p.Prime).pos
   simp only [dworkWeight_val, Pi.add_apply, Nat.cast_add, Finset.sum_add_distrib, mul_add]
   exact Real.rpow_add hp _ _
 
 lemma dworkWeight_single {p : ℕ} [Fact p.Prime] {n : ℕ} (ρ : ℝ) (j : Fin n) (k : ℕ) :
-    (dworkWeight p n ρ (Pi.single j k)).1 = (p : ℝ) ^ (ρ * (k : ℝ)) := by
+    (dworkWeight p n ρ (Pi.single j k)).val = (p : ℝ) ^ (ρ * (k : ℝ)) := by
   simp only [dworkWeight_val]
   congr 2
   rw [Finset.sum_eq_single j]
@@ -80,13 +80,13 @@ lemma dworkWeight_const {p : ℕ} [Fact p.Prime] (n : ℕ) (ρ : ℝ) (k : ℕ) 
   congr 1; ring
 
 lemma dworkWeight_mono {p : ℕ} [Fact p.Prime] {n : ℕ} {ρ₁ ρ₂ : ℝ} (h : ρ₁ ≤ ρ₂) (v : Fin n → ℕ) :
-    (dworkWeight p n ρ₁ v).1 ≤ (dworkWeight p n ρ₂ v).1 := by
+    (dworkWeight p n ρ₁ v).val ≤ (dworkWeight p n ρ₂ v).val := by
   have hp1 : (1 : ℝ) ≤ (p : ℝ) := by exact_mod_cast (Fact.out : p.Prime).one_lt.le
   refine Real.rpow_le_rpow_of_exponent_le hp1 ?_
   exact mul_le_mul_of_nonneg_right h (Finset.sum_nonneg fun j _ => Nat.cast_nonneg (v j))
 
 lemma dworkRadius_mono {p : ℕ} [Fact p.Prime] {n : ℕ} {ρ₁ ρ₂ : ℝ} (h : ρ₁ ≤ ρ₂) :
-    (dworkRadius p n ρ₁).1 ≤ (dworkRadius p n ρ₂).1 := by
+    (dworkRadius p n ρ₁).val ≤ (dworkRadius p n ρ₂).val := by
   have hp1 : (1 : ℝ) ≤ (p : ℝ) := by exact_mod_cast (Fact.out : p.Prime).one_lt.le
   exact Real.rpow_le_rpow_of_exponent_le hp1 (mul_le_mul_of_nonneg_left h (Nat.cast_nonneg n))
 
@@ -132,7 +132,7 @@ def coeff (f : DworkSpace p n ρ) (v : Fin n → ℕ) : ℂ_[p] := f.toWeighted 
 
 /-- Construct an element of `DworkSpace p n ρ` from coefficients tending to `0` with weight. -/
 def ofFun (a : (Fin n → ℕ) → ℂ_[p])
-    (ha : Tendsto (fun v => ‖a v‖ * (dworkWeight p n ρ v).1) cofinite (nhds 0)) :
+    (ha : Tendsto (fun v => ‖a v‖ * (dworkWeight p n ρ v).val) cofinite (nhds 0)) :
     DworkSpace p n ρ := ⟨⟨a, ha⟩⟩
 
 @[simp] lemma coeff_mk (w : WeightedC0 p (Fin n → ℕ) (dworkWeight p n ρ)) (v : Fin n → ℕ) :
@@ -142,37 +142,37 @@ def ofFun (a : (Fin n → ℕ) → ℂ_[p])
     (⟨w⟩ : DworkSpace p n ρ).toWeighted = w := rfl
 
 @[simp] lemma coeff_ofFun (a : (Fin n → ℕ) → ℂ_[p])
-    (ha : Tendsto (fun v => ‖a v‖ * (dworkWeight p n ρ v).1) cofinite (nhds 0)) (v : Fin n → ℕ) :
+    (ha : Tendsto (fun v => ‖a v‖ * (dworkWeight p n ρ v).val) cofinite (nhds 0)) (v : Fin n → ℕ) :
     (ofFun a ha).coeff v = a v := rfl
 
 @[ext] lemma ext {f g : DworkSpace p n ρ} (h : ∀ v, f.coeff v = g.coeff v) : f = g := by
   cases f; cases g; congr; exact WeightedC0.ext h
 
 lemma tendsto_coeff_zero (f : DworkSpace p n ρ) :
-    Tendsto (fun v => ‖f.coeff v‖ * (dworkWeight p n ρ v).1) cofinite (nhds 0) :=
+    Tendsto (fun v => ‖f.coeff v‖ * (dworkWeight p n ρ v).val) cofinite (nhds 0) :=
   f.toWeighted.tendsto_zero
 
 lemma mul_coeff_bound (f g : DworkSpace p n ρ) (v : Fin n → ℕ) :
-    ‖∑ u ∈ multiIic v, f.coeff u * g.coeff (v - u)‖ * (dworkWeight p n ρ v).1 ≤
+    ‖∑ u ∈ multiIic v, f.coeff u * g.coeff (v - u)‖ * (dworkWeight p n ρ v).val ≤
       ‖f.toWeighted‖ * ‖g.toWeighted‖ :=
-  norm_sum_mul_le (dworkWeight p n ρ v).2 (mul_nonneg (norm_nonneg _) (norm_nonneg _))
+  norm_sum_mul_le (dworkWeight p n ρ v).property (mul_nonneg (norm_nonneg _) (norm_nonneg _))
     fun u hu => by
     have huv : u + (v - u) = v := pi_add_tsub (mem_multiIic.mp hu)
-    have hw : (dworkWeight p n ρ v).1 =
-        (dworkWeight p n ρ u).1 * (dworkWeight p n ρ (v - u)).1 := by
+    have hw : (dworkWeight p n ρ v).val =
+        (dworkWeight p n ρ u).val * (dworkWeight p n ρ (v - u)).val := by
       simpa only [huv] using dworkWeight_add n ρ u (v - u)
     rw [norm_mul, hw]
     calc ‖f.coeff u‖ * ‖g.coeff (v - u)‖ *
-            ((dworkWeight p n ρ u).1 * (dworkWeight p n ρ (v - u)).1)
-        = (‖f.coeff u‖ * (dworkWeight p n ρ u).1) *
-            (‖g.coeff (v - u)‖ * (dworkWeight p n ρ (v - u)).1) := by ring
+            ((dworkWeight p n ρ u).val * (dworkWeight p n ρ (v - u)).val)
+        = (‖f.coeff u‖ * (dworkWeight p n ρ u).val) *
+            (‖g.coeff (v - u)‖ * (dworkWeight p n ρ (v - u)).val) := by ring
       _ ≤ ‖f.toWeighted‖ * ‖g.toWeighted‖ :=
         mul_le_mul (WeightedC0.term_le_norm f.toWeighted u)
           (WeightedC0.term_le_norm g.toWeighted (v - u))
-          (mul_nonneg (norm_nonneg _) (dworkWeight p n ρ _).2.le) (norm_nonneg _)
+          (mul_nonneg (norm_nonneg _) (dworkWeight p n ρ _).property.le) (norm_nonneg _)
 
 lemma mul_tendsto_zero (f g : DworkSpace p n ρ) :
-    Tendsto (fun v => ‖∑ u ∈ multiIic v, f.coeff u * g.coeff (v - u)‖ * (dworkWeight p n ρ v).1)
+    Tendsto (fun v => ‖∑ u ∈ multiIic v, f.coeff u * g.coeff (v - u)‖ * (dworkWeight p n ρ v).val)
       cofinite (nhds 0) := by
   classical
   rw [Metric.tendsto_nhds]; intro ε hε
@@ -182,13 +182,14 @@ lemma mul_tendsto_zero (f g : DworkSpace p n ρ) :
   have hfin2 := WeightedC0.finite_ge_of_tendsto_zero g.toWeighted (div_pos hε hM)
   set S : Finset (Fin n → ℕ) := (hfin1.toFinset ×ˢ hfin2.toFinset).image fun uv => uv.1 + uv.2
   filter_upwards [S.finite_toSet.compl_mem_cofinite] with v hv
-  rw [Real.dist_eq, sub_zero, abs_of_nonneg (mul_nonneg (norm_nonneg _) (dworkWeight p n ρ v).2.le)]
-  have hle : ‖∑ u ∈ multiIic v, f.coeff u * g.coeff (v - u)‖ * (dworkWeight p n ρ v).1 ≤
+  rw [Real.dist_eq, sub_zero, abs_of_nonneg (mul_nonneg (norm_nonneg _)
+      (dworkWeight p n ρ v).property.le)]
+  have hle : ‖∑ u ∈ multiIic v, f.coeff u * g.coeff (v - u)‖ * (dworkWeight p n ρ v).val ≤
       (ε / M) * max ‖f.toWeighted‖ ‖g.toWeighted‖ :=
-    norm_sum_mul_le (dworkWeight p n ρ v).2 (by positivity) fun u hu => by
+    norm_sum_mul_le (dworkWeight p n ρ v).property (by positivity) fun u hu => by
       have huv : u + (v - u) = v := pi_add_tsub (mem_multiIic.mp hu)
-      have hw : (dworkWeight p n ρ v).1 =
-          (dworkWeight p n ρ u).1 * (dworkWeight p n ρ (v - u)).1 := by
+      have hw : (dworkWeight p n ρ v).val =
+          (dworkWeight p n ρ u).val * (dworkWeight p n ρ (v - u)).val := by
         simpa only [huv] using dworkWeight_add n ρ u (v - u)
       have hnot : u ∉ hfin1.toFinset ∨ v - u ∉ hfin2.toFinset := by
         by_contra hboth; push Not at hboth
@@ -196,26 +197,26 @@ lemma mul_tendsto_zero (f g : DworkSpace p n ρ) :
           ⟨(u, v - u), Finset.mem_product.mpr hboth, huv⟩))
       rw [norm_mul, hw]
       rcases hnot with h1 | h2
-      · have hf1 : ‖f.coeff u‖ * (dworkWeight p n ρ u).1 < ε / M :=
+      · have hf1 : ‖f.coeff u‖ * (dworkWeight p n ρ u).val < ε / M :=
           lt_of_not_ge fun hge => h1 (hfin1.mem_toFinset.mpr hge)
         calc ‖f.coeff u‖ * ‖g.coeff (v - u)‖ *
-                ((dworkWeight p n ρ u).1 * (dworkWeight p n ρ (v - u)).1)
-            = (‖f.coeff u‖ * (dworkWeight p n ρ u).1) *
-                (‖g.coeff (v - u)‖ * (dworkWeight p n ρ (v - u)).1) := by ring
+                ((dworkWeight p n ρ u).val * (dworkWeight p n ρ (v - u)).val)
+            = (‖f.coeff u‖ * (dworkWeight p n ρ u).val) *
+                (‖g.coeff (v - u)‖ * (dworkWeight p n ρ (v - u)).val) := by ring
           _ ≤ (ε / M) * max ‖f.toWeighted‖ ‖g.toWeighted‖ :=
               mul_le_mul hf1.le
                 ((WeightedC0.term_le_norm g.toWeighted (v - u)).trans (le_max_right _ _))
-                (mul_nonneg (norm_nonneg _) (dworkWeight p n ρ _).2.le) (div_pos hε hM).le
-      · have hg2 : ‖g.coeff (v - u)‖ * (dworkWeight p n ρ (v - u)).1 < ε / M :=
+                (mul_nonneg (norm_nonneg _) (dworkWeight p n ρ _).property.le) (div_pos hε hM).le
+      · have hg2 : ‖g.coeff (v - u)‖ * (dworkWeight p n ρ (v - u)).val < ε / M :=
           lt_of_not_ge fun hge => h2 (hfin2.mem_toFinset.mpr hge)
         calc ‖f.coeff u‖ * ‖g.coeff (v - u)‖ *
-                ((dworkWeight p n ρ u).1 * (dworkWeight p n ρ (v - u)).1)
-            = (‖g.coeff (v - u)‖ * (dworkWeight p n ρ (v - u)).1) *
-                (‖f.coeff u‖ * (dworkWeight p n ρ u).1) := by ring
+                ((dworkWeight p n ρ u).val * (dworkWeight p n ρ (v - u)).val)
+            = (‖g.coeff (v - u)‖ * (dworkWeight p n ρ (v - u)).val) *
+                (‖f.coeff u‖ * (dworkWeight p n ρ u).val) := by ring
           _ ≤ (ε / M) * max ‖f.toWeighted‖ ‖g.toWeighted‖ :=
               mul_le_mul hg2.le
                 ((WeightedC0.term_le_norm f.toWeighted u).trans (le_max_left _ _))
-                (mul_nonneg (norm_nonneg _) (dworkWeight p n ρ _).2.le) (div_pos hε hM).le
+                (mul_nonneg (norm_nonneg _) (dworkWeight p n ρ _).property.le) (div_pos hε hM).le
   exact hle.trans_lt (by rw [div_mul_eq_mul_div, div_lt_iff₀ hM]
                          nlinarith [le_max_left ‖f.toWeighted‖ ‖g.toWeighted‖,
                            norm_nonneg f.toWeighted])
@@ -330,18 +331,18 @@ instance : NormedCommRing (DworkSpace p n ρ) where
 @[simp] lemma norm_toWeighted (f : DworkSpace p n ρ) : ‖f.toWeighted‖ = ‖f‖ := rfl
 
 lemma norm_le_iff {f : DworkSpace p n ρ} {C : ℝ} (hC : 0 ≤ C) :
-    ‖f‖ ≤ C ↔ ∀ v : Fin n → ℕ, ‖f.coeff v‖ * (dworkWeight p n ρ v).1 ≤ C :=
+    ‖f‖ ≤ C ↔ ∀ v : Fin n → ℕ, ‖f.coeff v‖ * (dworkWeight p n ρ v).val ≤ C :=
   WeightedC0.norm_le_iff hC
 
 lemma term_le_norm (f : DworkSpace p n ρ) (v : Fin n → ℕ) :
-    ‖f.coeff v‖ * (dworkWeight p n ρ v).1 ≤ ‖f‖ :=
+    ‖f.coeff v‖ * (dworkWeight p n ρ v).val ≤ ‖f‖ :=
   WeightedC0.term_le_norm f.toWeighted v
 
 lemma norm_add_le_max (f g : DworkSpace p n ρ) : ‖f + g‖ ≤ max ‖f‖ ‖g‖ :=
   WeightedC0.norm_add_le_max f.toWeighted g.toWeighted
 
 lemma exists_eq_norm {f : DworkSpace p n ρ} (hf : f ≠ 0) :
-    ∃ v : Fin n → ℕ, ‖f.coeff v‖ * (dworkWeight p n ρ v).1 = ‖f‖ :=
+    ∃ v : Fin n → ℕ, ‖f.coeff v‖ * (dworkWeight p n ρ v).val = ‖f‖ :=
   WeightedC0.exists_eq_norm (f := f.toWeighted) fun h =>
     hf (ext fun v => by change f.toWeighted v = (0 : WeightedC0 _ _ _) v; rw [h])
 
@@ -439,7 +440,7 @@ def coordCLM (v : Fin n → ℕ) : DworkSpace p n ρ →L[ℂ_[p]] ℂ_[p] :=
 /-- Construct a continuous linear operator on `DworkSpace p n ρ` from monomial images
 satisfying `‖T v‖ ≤ C * (dworkWeight p n ρ v).1`. -/
 def mkCLM {ρ' : ℝ} (T : (Fin n → ℕ) → DworkSpace p n ρ') (C : ℝ) (hC : 0 ≤ C)
-    (hT : ∀ v, ‖T v‖ ≤ C * (dworkWeight p n ρ v).1) :
+    (hT : ∀ v, ‖T v‖ ≤ C * (dworkWeight p n ρ v).val) :
     DworkSpace p n ρ →L[ℂ_[p]] DworkSpace p n ρ' :=
   (toWeightedCLM.symm.toContinuousLinearMap.comp
     (WeightedC0.mkCLM (fun v => (T v).toWeighted) C hC hT)).comp
@@ -468,7 +469,7 @@ lemma coeff_monomial (v w : Fin n → ℕ) (c : ℂ_[p]) :
   ext fun w => by by_cases h : w = v <;> simp [h]
 
 lemma norm_monomial (v : Fin n → ℕ) (c : ℂ_[p]) :
-    ‖(monomial v c : DworkSpace p n ρ)‖ = ‖c‖ * (dworkWeight p n ρ v).1 :=
+    ‖(monomial v c : DworkSpace p n ρ)‖ = ‖c‖ * (dworkWeight p n ρ v).val :=
   WeightedC0.norm_single v c
 
 lemma monomial_mul_monomial (u v : Fin n → ℕ) (a b : ℂ_[p]) :
@@ -495,14 +496,14 @@ lemma hasSum_monomial (f : DworkSpace p n ρ) :
     toWeightedCLM.symm.continuous
 
 @[simp] lemma mkCLM_monomial {ρ' : ℝ} (T : (Fin n → ℕ) → DworkSpace p n ρ') (C : ℝ) (hC : 0 ≤ C)
-    (hT : ∀ v, ‖T v‖ ≤ C * (dworkWeight p n ρ v).1) (v : Fin n → ℕ) (c : ℂ_[p]) :
+    (hT : ∀ v, ‖T v‖ ≤ C * (dworkWeight p n ρ v).val) (v : Fin n → ℕ) (c : ℂ_[p]) :
     mkCLM T C hC hT (monomial v c) = c • T v := by
   change toWeightedCLM.symm (WeightedC0.mkCLM (fun u => (T u).toWeighted) C hC hT
     (WeightedC0.single v c)) = c • T v
   rw [WeightedC0.mkCLM_single]; rfl
 
 lemma norm_mkCLM_le {ρ' : ℝ} (T : (Fin n → ℕ) → DworkSpace p n ρ') (C : ℝ) (hC : 0 ≤ C)
-    (hT : ∀ v, ‖T v‖ ≤ C * (dworkWeight p n ρ v).1) :
+    (hT : ∀ v, ‖T v‖ ≤ C * (dworkWeight p n ρ v).val) :
     ‖mkCLM T C hC hT‖ ≤ C :=
   ContinuousLinearMap.opNorm_le_bound _ hC fun f => by
     change ‖WeightedC0.mkCLM (fun u => (T u).toWeighted) C hC hT f.toWeighted‖ ≤ C * ‖f.toWeighted‖
@@ -570,7 +571,7 @@ lemma tElem_pow (k : ℕ) : (tElem : DworkSpace p n ρ) ^ k = monomial (fun _ =>
   | succ k ih =>
     rw [pow_succ, ih, tElem, monomial_mul_monomial, mul_one]; congr 1
 
-lemma norm_tElem : ‖(tElem : DworkSpace p n ρ)‖ = (dworkRadius p n ρ).1 := by
+lemma norm_tElem : ‖(tElem : DworkSpace p n ρ)‖ = (dworkRadius p n ρ).val := by
   rw [tElem, norm_monomial, norm_one, one_mul, dworkWeight_const]; simp
 
 /-- Isometric `ℂ_[p]`-algebra embedding `TateDisk p (dworkRadius p n ρ) →ₐ[ℂ_[p]] DworkSpace p n ρ`
@@ -582,7 +583,7 @@ def ofTateDisk [NeZero n] : TateDisk p (dworkRadius p n ρ) →ₐ[ℂ_[p]] Dwor
     set S : Finset (Fin n → ℕ) := (Finset.range N).image fun k _ => k
     filter_upwards [S.finite_toSet.compl_mem_cofinite] with v hv
     rw [Real.dist_eq, sub_zero,
-      abs_of_nonneg (mul_nonneg (norm_nonneg _) (dworkWeight p n ρ v).2.le)]
+      abs_of_nonneg (mul_nonneg (norm_nonneg _) (dworkWeight p n ρ v).property.le)]
     split_ifs with hconst
     · have hv_eq : v = fun _ => v 0 := funext hconst
       have hge : N ≤ v 0 := by
@@ -591,7 +592,7 @@ def ofTateDisk [NeZero n] : TateDisk p (dworkRadius p n ρ) →ₐ[ℂ_[p]] Dwor
           hv_eq.symm⟩))
       have hval := hN (v 0) hge
       rw [Real.dist_eq, sub_zero, abs_of_nonneg (mul_nonneg (norm_nonneg _)
-        (pow_nonneg (dworkRadius p n ρ).2.le _))] at hval
+        (pow_nonneg (dworkRadius p n ρ).property.le _))] at hval
       rwa [hv_eq, dworkWeight_const, PosReal.pow_val]
     · simpa using hε
   map_one' := ext fun v => by
@@ -692,9 +693,9 @@ lemma ofTateDisk_injective [NeZero n] :
 /-- Restriction homomorphism `DworkSpace p n ρ₂ →ₐ[ℂ_[p]] DworkSpace p n ρ₁` for `ρ₁ ≤ ρ₂`. -/
 def restrict {ρ₁ ρ₂ : ℝ} (h : ρ₁ ≤ ρ₂) : DworkSpace p n ρ₂ →ₐ[ℂ_[p]] DworkSpace p n ρ₁ where
   toFun f := ofFun f.coeff <|
-    squeeze_zero (f := fun v => ‖f.coeff v‖ * (dworkWeight p n ρ₁ v).1)
-      (g := fun v => ‖f.coeff v‖ * (dworkWeight p n ρ₂ v).1)
-      (fun v => mul_nonneg (norm_nonneg _) (dworkWeight p n ρ₁ v).2.le)
+    squeeze_zero (f := fun v => ‖f.coeff v‖ * (dworkWeight p n ρ₁ v).val)
+      (g := fun v => ‖f.coeff v‖ * (dworkWeight p n ρ₂ v).val)
+      (fun v => mul_nonneg (norm_nonneg _) (dworkWeight p n ρ₁ v).property.le)
       (fun v => mul_le_mul_of_nonneg_left (dworkWeight_mono h v) (norm_nonneg _))
       (tendsto_coeff_zero f)
   map_one' := ext fun v => by simp [coeff_one]
@@ -740,7 +741,7 @@ lemma restrict_ofTateDisk [NeZero n] {ρ₁ ρ₂ : ℝ} (h : ρ₁ ≤ ρ₂)
   ext fun v => by simp [coeff_ofTateDisk]
 
 private lemma norm_prod_pow_le (x : Fin n → ℂ_[p]) (hx : ∀ j, ‖x j‖ ≤ (p : ℝ) ^ ρ)
-    (v : Fin n → ℕ) : ‖∏ j : Fin n, x j ^ v j‖ ≤ (dworkWeight p n ρ v).1 := by
+    (v : Fin n → ℕ) : ‖∏ j : Fin n, x j ^ v j‖ ≤ (dworkWeight p n ρ v).val := by
   have hp : (0 : ℝ) < (p : ℝ) := Nat.cast_pos.mpr (Fact.out : p.Prime).pos
   rw [norm_prod, dworkWeight_val, Finset.mul_sum, Real.rpow_sum_of_pos hp]
   refine Finset.prod_le_prod₀ (fun j _ => norm_nonneg _) fun j _ => ?_
@@ -751,7 +752,7 @@ lemma summable_eval (x : Fin n → ℂ_[p]) (hx : ∀ j, ‖x j‖ ≤ (p : ℝ)
     Summable (fun v : Fin n → ℕ => f.coeff v * ∏ j : Fin n, x j ^ v j) := by
   rw [NonarchimedeanAddGroup.summable_iff_tendsto_cofinite_zero, tendsto_zero_iff_norm_tendsto_zero]
   exact squeeze_zero (f := fun v => ‖f.coeff v * ∏ j : Fin n, x j ^ v j‖)
-    (g := fun v => ‖f.coeff v‖ * (dworkWeight p n ρ v).1)
+    (g := fun v => ‖f.coeff v‖ * (dworkWeight p n ρ v).val)
     (fun _ => norm_nonneg _)
     (fun v => by
       rw [norm_mul]
@@ -778,7 +779,7 @@ def eval (x : Fin n → ℂ_[p]) (hx : ∀ j, ‖x j‖ ≤ (p : ℝ) ^ ρ) :
         exact ((mul_le_mul_of_nonneg_left (norm_prod_pow_le x hx v) (norm_nonneg _)).trans
           (term_le_norm g v)).trans (le_max_right _ _))
     let e : (Σ v : Fin n → ℕ, { u // u ∈ multiIic v }) ≃ (Fin n → ℕ) × (Fin n → ℕ) :=
-      ⟨fun p => (p.2.1, p.1 - p.2.1),
+      ⟨fun p => (p.2.val, p.1 - p.2.val),
        fun uv => ⟨uv.1 + uv.2, ⟨uv.1, mem_multiIic.mpr le_self_add⟩⟩,
        fun ⟨v, ⟨u, hu⟩⟩ => by
          have hv : u + (v - u) = v := pi_add_tsub (mem_multiIic.mp hu)
@@ -788,14 +789,14 @@ def eval (x : Fin n → ℂ_[p]) (hx : ∀ j, ‖x j‖ ≤ (p : ℝ) ^ ρ) :
     calc ∑' v : Fin n → ℕ, (∑ u ∈ multiIic v, f.coeff u * g.coeff (v - u)) *
             ∏ j : Fin n, x j ^ v j
         = ∑' v : Fin n → ℕ, ∑' u : { u // u ∈ multiIic v },
-            (f.coeff u.1 * ∏ j, x j ^ u.1 j) *
-            (g.coeff (v - u.1) * ∏ j, x j ^ (v - u.1) j) := by
+            (f.coeff u.val * ∏ j, x j ^ u.val j) *
+            (g.coeff (v - u.val) * ∏ j, x j ^ (v - u.val) j) := by
             congr 1; ext v
             rw [tsum_fintype, Finset.sum_mul, ← Finset.sum_coe_sort (multiIic v)]
             refine Finset.sum_congr rfl fun u _ => ?_
-            have huv : u.1 + (v - u.1) = v := pi_add_tsub (mem_multiIic.mp u.2)
+            have huv : u.val + (v - u.val) = v := pi_add_tsub (mem_multiIic.mp u.property)
             have hpow : (∏ j : Fin n, x j ^ v j) =
-                (∏ j : Fin n, x j ^ u.1 j) * (∏ j : Fin n, x j ^ (v - u.1) j) := by
+                (∏ j : Fin n, x j ^ u.val j) * (∏ j : Fin n, x j ^ (v - u.val) j) := by
               rw [← Finset.prod_mul_distrib]
               refine Finset.prod_congr rfl fun j _ => ?_
               rw [← pow_add, ← Pi.add_apply, huv]
@@ -901,7 +902,8 @@ lemma norm_eulerOp_le (j : Fin n) : ‖(eulerOp j : DworkSpace p n ρ →L[ℂ_[
     rw [one_mul]; refine (norm_le_iff (norm_nonneg f)).mpr fun v => ?_
     rw [coeff_eulerOp, norm_mul, mul_assoc]
     exact (mul_le_mul (IsUltrametricDist.norm_natCast_le_one ℂ_[p] (v j)) (term_le_norm f v)
-      (mul_nonneg (norm_nonneg _) (dworkWeight p n ρ v).2.le) zero_le_one).trans_eq (one_mul _)
+      (mul_nonneg (norm_nonneg _) (dworkWeight p n ρ v).property.le) zero_le_one).trans_eq
+          (one_mul _)
 
 @[simp] lemma eulerOp_monomial (j : Fin n) (v : Fin n → ℕ) (c : ℂ_[p]) :
     eulerOp j (monomial v c : DworkSpace p n ρ) = (v j : ℂ_[p]) • monomial v c := by

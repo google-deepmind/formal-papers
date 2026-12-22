@@ -27,6 +27,11 @@ for single-site driven activated random walk (ARW) transitions under standard Le
 - **Flat instruction-stream memorylessness and Markovian Abelian composition**:
   `flatStream`, `shiftFlatStack`, `measurable_shiftFlatStack`, `wiredSingleSiteMatrix`,
   `isStochasticMatrix_wiredSingleSiteMatrix`, `measureReal_terminalBoolConfig_update_addActive`.
+
+## References
+
+* Lionel Levine, Vittoria Silvestri, *Universality Conjectures for Activated Random Walk*,
+  arXiv:2306.01698 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -238,8 +243,8 @@ theorem isStableOn_terminalStateConfig {V : Type*} [DecidableEq V] {Λ : Finset 
 private lemma measurable_of_countable_range {Ω α : Type*} [MeasurableSpace Ω]
     [MeasurableSpace α] [Countable α] {f : Ω → α}
     (hf : ∀ a : α, MeasurableSet {ω | f ω = a}) : Measurable f := fun s _ ↦ by
-  rw [show f ⁻¹' s = ⋃ a : {a // a ∈ s}, {ω | f ω = a.1} by ext ω; simp]
-  exact MeasurableSet.iUnion fun a ↦ hf a.1
+  rw [show f ⁻¹' s = ⋃ a : {a // a ∈ s}, {ω | f ω = a.val} by ext ω; simp]
+  exact MeasurableSet.iUnion fun a ↦ hf a.val
 
 /-- Single-site evaluation of `terminalStateConfig Λ η₀` is measurable on `ARWStack V`. -/
 @[fun_prop]
@@ -308,19 +313,19 @@ theorem wiredAddActive_apply {V : Type*} [DecidableEq V] (Λ : Finset V) (v : V)
 /-- Extract the Boolean sleeping configuration on `Λ` from `terminalStateConfig Λ η₀ ω`. -/
 noncomputable def terminalBoolConfig {V : Type*} [DecidableEq V] (Λ : Finset V)
     (η₀ : V → ARWState) (ω : ARWStack V) : Λ → Bool :=
-  fun x ↦ decide ((terminalStateConfig Λ η₀ ω x.1).sleepCount = 1)
+  fun x ↦ decide ((terminalStateConfig Λ η₀ ω x.val).sleepCount = 1)
 
 /-- Definitional expansion of `terminalBoolConfig`. -/
 theorem terminalBoolConfig_def {V : Type*} [DecidableEq V] (Λ : Finset V)
     (η₀ : V → ARWState) (ω : ARWStack V) :
     terminalBoolConfig Λ η₀ ω =
-      fun x ↦ decide ((terminalStateConfig Λ η₀ ω x.1).sleepCount = 1) := by rfl
+      fun x ↦ decide ((terminalStateConfig Λ η₀ ω x.val).sleepCount = 1) := by rfl
 
 @[simp]
 theorem terminalBoolConfig_apply {V : Type*} [DecidableEq V] (Λ : Finset V)
     (η₀ : V → ARWState) (ω : ARWStack V) (x : Λ) :
     terminalBoolConfig Λ η₀ ω x =
-      decide ((terminalStateConfig Λ η₀ ω x.1).sleepCount = 1) := by rfl
+      decide ((terminalStateConfig Λ η₀ ω x.val).sleepCount = 1) := by rfl
 
 /-- `terminalBoolConfig Λ η₀` is measurable on `ARWStack V`. -/
 @[fun_prop]
@@ -329,7 +334,7 @@ theorem measurable_terminalBoolConfig {V : Type*} [DecidableEq V] [MeasurableSpa
     Measurable (terminalBoolConfig Λ η₀) :=
   measurable_pi_iff.mpr fun x ↦
     (Measurable.of_discrete (f := fun s : ARWState ↦ decide (s.sleepCount = 1))).comp
-      (measurable_terminalStateConfig_apply Λ η₀ x.1)
+      (measurable_terminalStateConfig_apply Λ η₀ x.val)
 
 /-- Whenever `(ω, η₀)` stabilizes on `Λ`, `boolToARWConfig` of `terminalBoolConfig` recovers
 `terminalStateConfig`. -/
@@ -501,7 +506,7 @@ private lemma infinitePi_restrict_zero_map_shift {α : Type*} [MeasurableSpace �
         (fun s j ↦ s (1 + j))) = P := by
       refine Measure.eq_infinitePi (fun _ : ℕ ↦ ν) fun J t ht ↦ ?_
       rw [measure_smul_apply_eq,
-        Measure.map_apply hsh (MeasurableSet.pi J.countable_toSet fun j _ ↦ ht j),
+        Measure.map_apply hsh (MeasurableSet.pi J.countable_toSet fun j hj ↦ ht j hj),
         Measure.restrict_apply' hmA]
       let J' : Finset ℕ := insert 0 (J.image (1 + ·))
       let t' : ℕ → Set α := fun k ↦ if k = 0 then S else t (k - 1)
@@ -515,7 +520,12 @@ private lemma infinitePi_restrict_zero_map_shift {α : Type*} [MeasurableSpace �
             by simpa using h 0 (Or.inl rfl)⟩⟩
       have hprod : ∏ x ∈ J, ν (t' (1 + x)) = ∏ x ∈ J, ν (t x) :=
         Finset.prod_congr rfl fun x _ ↦ by simp [t']
-      rw [hset, Measure.infinitePi_pi _ fun k _ ↦ by by_cases hk : k = 0 <;> simp [t', hk, hS, ht],
+      have ht' : ∀ k ∈ J', MeasurableSet (t' k) := fun k hk ↦ by
+        rcases Finset.mem_insert.mp hk with rfl | hk'
+        · simpa [t'] using hS
+        · rcases Finset.mem_image.mp hk' with ⟨j, hj, rfl⟩
+          simpa [t'] using ht j hj
+      rw [hset, Measure.infinitePi_pi _ ht',
         Finset.prod_insert (by simp), Finset.prod_image fun _ _ _ _ h ↦ add_left_cancel h]
       simp only [t', ↓reduceIte] at hprod ⊢
       rw [hprod, ← mul_assoc, ENNReal.inv_mul_cancel h0 htop, one_mul]
@@ -545,7 +555,7 @@ private lemma infinitePi_restrict_eval_map_update {ι X : Type*} [DecidableEq ι
         (fun x ↦ Function.update x i₀ (f (x i₀)))) = P := by
       refine Measure.eq_infinitePi μ fun I T hT ↦ ?_
       rw [measure_smul_apply_eq,
-        Measure.map_apply hup (MeasurableSet.pi I.countable_toSet fun i _ ↦ hT i),
+        Measure.map_apply hup (MeasurableSet.pi I.countable_toSet fun i hi ↦ hT i hi),
         Measure.restrict_apply' hmA]
       by_cases hiI : i₀ ∈ I
       · let T' : ι → Set X := Function.update T i₀ (f ⁻¹' T i₀ ∩ A)
@@ -567,14 +577,14 @@ private lemma infinitePi_restrict_eval_map_update {ι X : Type*} [DecidableEq ι
             exact h0.2
         have hμ0 : μ i₀ (T' i₀) = c * μ i₀ (T i₀) := by
           have ht0 := congrArg (fun ν : Measure X ↦ ν (T i₀)) h_one
-          simpa [T', Measure.map_apply hf (hT i₀), Measure.restrict_apply' hA,
+          simpa [T', Measure.map_apply hf (hT i₀ hiI), Measure.restrict_apply' hA,
             measure_smul_apply_eq] using ht0
         have hprod_er : ∏ i ∈ I.erase i₀, μ i (T' i) = ∏ i ∈ I.erase i₀, μ i (T i) :=
           Finset.prod_congr rfl fun i hi ↦ by simp [T', (Finset.mem_erase.mp hi).1]
-        rw [hset, Measure.infinitePi_pi _ fun i _ ↦ by
+        rw [hset, Measure.infinitePi_pi _ fun i hi ↦ by
             by_cases hi0 : i = i₀
-            · subst hi0; simp [T', hf (hT _), hA]
-            · simp [T', hi0, hT],
+            · subst hi0; simp [T', hf (hT _ hi), hA]
+            · simp [T', hi0, hT i hi],
           ← Finset.mul_prod_erase I _ hiI, hμ0, hprod_er, mul_assoc,
           Finset.mul_prod_erase I (fun i ↦ μ i (T i)) hiI, ← mul_assoc,
           ENNReal.inv_mul_cancel hc0 hctop, one_mul]
@@ -591,10 +601,10 @@ private lemma infinitePi_restrict_eval_map_update {ι X : Type*} [DecidableEq ι
               by simpa using h i₀ (Or.inl rfl)⟩⟩
         have hprod_I : ∏ i ∈ I, μ i (T' i) = ∏ i ∈ I, μ i (T i) :=
           Finset.prod_congr rfl fun i hi ↦ by simp [T', show i ≠ i₀ from fun h ↦ hiI (h ▸ hi)]
-        rw [hset, Measure.infinitePi_pi _ fun i _ ↦ by
+        rw [hset, Measure.infinitePi_pi _ fun i hi ↦ by
             by_cases hi0 : i = i₀
             · subst hi0; simp [T', hA]
-            · simp [T', hi0, hT],
+            · simp [T', hi0, hT i ((Finset.mem_insert.mp hi).resolve_left hi0)],
           Finset.prod_insert hiI, hprod_I]
         simp only [T', Function.update_self]
         rw [← mul_assoc, ENNReal.inv_mul_cancel hc0 hctop, one_mul]
@@ -765,7 +775,8 @@ private lemma map_restrict_flatStream_zero_shiftFlatOnce {V : Type*} [DecidableE
           show ((· - 1 : ℕ → ℕ) ⁻¹' {k}) ∩ {n : ℕ | 0 < n} = {k + 1} by ext n; simp; omega,
           geometricMeasure_singleton (sleepSuccessProb_ne_zero lam) (k + 1),
           geometricMeasure_singleton (sleepSuccessProb_ne_zero lam) k,
-          pow_succ', mul_assoc, ENNReal.ofReal_mul (sub_nonneg.mpr (sleepSuccessProb lam).2.2)]
+          pow_succ', mul_assoc, ENNReal.ofReal_mul (sub_nonneg.mpr
+              (sleepSuccessProb lam).property.2)]
       have hγpos : γ {n : ℕ | 0 < n} = c := by
         have hu := congrArg (fun ν : Measure ℕ ↦ ν Set.univ) h1d
         simpa [Measure.map_apply Measurable.of_discrete MeasurableSet.univ,
@@ -980,27 +991,27 @@ theorem measureReal_terminalBoolConfig_update_addActive_of_ae_stabilizesOn {V : 
     let uOf (f : Λ → ℕ) : V → ℕ := fun x ↦ if hx : x ∈ Λ then f ⟨x, hx⟩ else 0
     let S (f : Λ → ℕ) : Set (ARWStack V) :=
       {ω | StabilizesOn Λ ω η₀} ∩
-        (⋂ x : Λ, (fun ω ↦ leastActionFlatOdometer Λ η₀ ω x.1) ⁻¹' {(f x : ℕ∞)}) ∩
+        (⋂ x : Λ, (fun ω ↦ leastActionFlatOdometer Λ η₀ ω x.val) ⁻¹' {(f x : ℕ∞)}) ∩
         (terminalBoolConfig Λ η₀ ⁻¹' {w})
     have hmS (f : Λ → ℕ) : MeasurableSet (S f) :=
       ((measurableSet_stabilizesOn Λ η₀).inter
         (MeasurableSet.iInter fun x : Λ ↦
-          (measurable_leastActionFlatOdometer Λ η₀ x.1) (measurableSet_singleton _))).inter
+          (measurable_leastActionFlatOdometer Λ η₀ x.val) (measurableSet_singleton _))).inter
         ((measurable_terminalBoolConfig Λ η₀) (measurableSet_singleton w))
     have hdisjS : Pairwise (fun f₁ f₂ : Λ → ℕ ↦ Disjoint (S f₁) (S f₂)) := fun f₁ f₂ hf ↦
       Set.disjoint_left.mpr fun ω h1 h2 ↦ hf <| funext fun x ↦ ENat.natCast_inj.mp
         ((by simpa using Set.mem_iInter.mp h1.1.2 x :
-            leastActionFlatOdometer Λ η₀ ω x.1 = _).symm.trans
+            leastActionFlatOdometer Λ η₀ ω x.val = _).symm.trans
           (by simpa using Set.mem_iInter.mp h2.1.2 x))
     have hcell (f : Λ → ℕ) :
         P (S f ∩ {ω | terminalBoolConfig Λ η₁ ω = w'}) =
           P (S f) * P {ω | terminalBoolConfig Λ (wiredAddActive Λ u w) ω = w'} := by
       let u_f := uOf f
       have hu_out : ∀ x ∉ Λ, u_f x = 0 := fun x hx ↦ by simp [u_f, uOf, hx]
-      let ValidPrefix := (x : Λ) → Fin (u_f x.1) → Option {y // y ∈ adj x.1}
+      let ValidPrefix := (x : Λ) → Fin (u_f x.val) → Option {y // y ∈ adj x.val}
       let toInstr (x : V) : Option {y // y ∈ adj x} → ARWInstr V
         | none => .sleep
-        | some y => .move y.1
+        | some y => .move y.val
       let ιf (p : ValidPrefix) (x : V) (t : ℕ) : ARWInstr V :=
         if hx : x ∈ Λ then if ht : t < u_f x then toInstr x (p ⟨x, hx⟩ ⟨t, ht⟩) else .sleep
         else .sleep
@@ -1040,8 +1051,8 @@ theorem measureReal_terminalBoolConfig_update_addActive_of_ae_stabilizesOn {V : 
           have hα₂ : IsStabilizingSeq Λ ω₂ η₀ α := ⟨heq_top.2.mp hα.1, heq_top.1 ▸ hα.2⟩
           refine ⟨⟨(stabilizesOn_iff Λ ω₂ η₀).mpr ⟨α, hα₂⟩, Set.mem_iInter.mpr fun x ↦ ?_⟩, ?_⟩
           · simp only [Set.mem_preimage, Set.mem_singleton_iff]
-            rw [leastActionFlatOdometer_eq_of_isStabilizingSeq hα₂ x.1,
-              ← leastActionFlatOdometer_eq_of_isStabilizingSeq hα x.1]
+            rw [leastActionFlatOdometer_eq_of_isStabilizingSeq hα₂ x.val,
+              ← leastActionFlatOdometer_eq_of_isStabilizingSeq hα x.val]
             simpa using Set.mem_iInter.mp hod₁ x
           · simp only [Set.mem_preimage, Set.mem_singleton_iff] at hterm₁ ⊢
             rw [← hterm₁]; ext x
@@ -1094,8 +1105,8 @@ theorem measureReal_terminalBoolConfig_update_addActive_of_ae_stabilizesOn {V : 
       have hae_union : ∀ᵐ ω ∂P, ω ∈ ⋃ p : ValidPrefix, cyl p := by
         filter_upwards [ae_forall_move_mem_adj_finset hadj lam Λ] with ω hmem
         rw [Set.mem_iUnion]
-        refine ⟨fun x t ↦ if flatStream ω x.1 t.1 = .sleep then none
-          else some ⟨ω.move x.1 (blockIndex (ω.sleep x.1) t.1), hmem x.1 x.2 _⟩,
+        refine ⟨fun x t ↦ if flatStream ω x.val t.val = .sleep then none
+          else some ⟨ω.move x.val (blockIndex (ω.sleep x.val) t.val), hmem x.val x.property _⟩,
           fun x hx t ht ↦ ?_⟩
         simp only [ιf, hx, ht, ↓reduceDIte]
         by_cases hs : flatStream ω x t = .sleep
@@ -1143,8 +1154,8 @@ theorem measureReal_terminalBoolConfig_update_addActive_of_ae_stabilizesOn {V : 
         Set.mem_preimage, Set.mem_singleton_iff]
       refine ⟨fun hw ↦ ?_, fun ⟨_, _, hw⟩ ↦ hw⟩
       rcases (stabilizesOn_iff Λ ω η₀).mp hstab with ⟨α, hα⟩
-      exact ⟨fun x ↦ wordOdom α x.1, ⟨hstab,
-        fun x ↦ leastActionFlatOdometer_eq_of_isStabilizingSeq hα x.1⟩, hw⟩
+      exact ⟨fun x ↦ wordOdom α x.val, ⟨hstab,
+        fun x ↦ leastActionFlatOdometer_eq_of_isStabilizingSeq hα x.val⟩, hw⟩
     have hm_w' : MeasurableSet {ω : ARWStack V | terminalBoolConfig Λ η₁ ω = w'} :=
       (measurable_terminalBoolConfig Λ η₁) (measurableSet_singleton w')
     rw [measure_congr (hae_S.inter Filter.EventuallyEqSet.rfl), measure_congr hae_S,

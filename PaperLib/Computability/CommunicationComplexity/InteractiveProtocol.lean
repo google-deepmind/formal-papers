@@ -256,11 +256,11 @@ output codomain $Z$, with adaptive speaker selection depending on the prior tran
 @[ext] structure InteractiveProtocol (X Y Z : Type*) (c : ℕ) where
   /-- Adaptive speaker indicator at round $t$: `Bool.true` if Alice speaks, `Bool.false` if Bob
   speaks, given the prior $t$-bit transcript. -/
-  aliceSpeaks : ∀ t : Fin c, (Fin t.1 → Bool) → Bool
+  aliceSpeaks : ∀ t : Fin c, (Fin t.val → Bool) → Bool
   /-- Alice's next-bit function at round $t$ given her input in $X$ and prior transcript. -/
-  aliceBit : ∀ t : Fin c, X → (Fin t.1 → Bool) → Bool
+  aliceBit : ∀ t : Fin c, X → (Fin t.val → Bool) → Bool
   /-- Bob's next-bit function at round $t$ given his input in $Y$ and prior transcript. -/
-  bobBit : ∀ t : Fin c, Y → (Fin t.1 → Bool) → Bool
+  bobBit : ∀ t : Fin c, Y → (Fin t.val → Bool) → Bool
   /-- Output decoding function from the complete $c$-bit transcript to $Z$. -/
   out : (Fin c → Bool) → Z
 
@@ -277,7 +277,7 @@ lemma prefixTranscript_def {m r : ℕ} (hr : r ≤ m) (τ : Fin m → Bool) :
 
 /-- Coordinatewise evaluation of `prefixTranscript` at index $i : \mathrm{Fin}\,r$. -/
 @[simp, grind =] lemma prefixTranscript_apply {m r : ℕ} (hr : r ≤ m) (τ : Fin m → Bool)
-    (i : Fin r) : prefixTranscript hr τ i = τ ⟨i.1, lt_of_lt_of_le i.2 hr⟩ := rfl
+    (i : Fin r) : prefixTranscript hr τ i = τ ⟨i.val, lt_of_lt_of_le i.isLt hr⟩ := rfl
 
 /-- Function-composition form of `prefixTranscript` via `Fin.castLE`. -/
 lemma prefixTranscript_eq_comp_castLE {m r : ℕ} (hr : r ≤ m) (τ : Fin m → Bool) :
@@ -290,12 +290,12 @@ lemma prefixTranscript_apply_castLE {m r : ℕ} (hr : r ≤ m) (τ : Fin m → B
 /-- Single-round bit generation of an interactive protocol $P$ at round $t < c$ given inputs
 $(x, y)$ and prior transcript `hist`. -/
 def InteractiveProtocol.stepBit (P : InteractiveProtocol X Y Z c) (x : X) (y : Y)
-    (t : Fin c) (hist : Fin t.1 → Bool) : Bool :=
+    (t : Fin c) (hist : Fin t.val → Bool) : Bool :=
   if P.aliceSpeaks t hist then P.aliceBit t x hist else P.bobBit t y hist
 
 /-- Unfolding formula for `InteractiveProtocol.stepBit` selecting Alice's or Bob's next bit. -/
 @[simp, grind =] lemma InteractiveProtocol.stepBit_eq (P : InteractiveProtocol X Y Z c)
-    (x : X) (y : Y) (t : Fin c) (hist : Fin t.1 → Bool) :
+    (x : X) (y : Y) (t : Fin c) (hist : Fin t.val → Bool) :
     P.stepBit x y t hist =
       if P.aliceSpeaks t hist then P.aliceBit t x hist else P.bobBit t y hist := rfl
 
@@ -307,7 +307,7 @@ def InteractiveProtocol.partialTranscript (P : InteractiveProtocol X Y Z c) (x :
   | m + 1, hm =>
     let prev := P.partialTranscript x y m (Nat.le_of_succ_le hm)
     let nextBit := P.stepBit x y ⟨m, hm⟩ prev
-    fun i ↦ if hi : i.1 < m then prev ⟨i.1, hi⟩ else nextBit
+    fun i ↦ if hi : i.val < m then prev ⟨i.val, hi⟩ else nextBit
 
 /-- The length-$0$ partial transcript is the unique empty tuple `Fin.elim0`. -/
 @[simp] lemma InteractiveProtocol.partialTranscript_zero (P : InteractiveProtocol X Y Z c)
@@ -317,15 +317,15 @@ def InteractiveProtocol.partialTranscript (P : InteractiveProtocol X Y Z c) (x :
 lemma InteractiveProtocol.partialTranscript_succ (P : InteractiveProtocol X Y Z c)
     (x : X) (y : Y) (m : ℕ) (hm : m + 1 ≤ c) (i : Fin (m + 1)) :
     P.partialTranscript x y (m + 1) hm i =
-      if hi : i.1 < m then P.partialTranscript x y m (Nat.le_of_succ_le hm) ⟨i.1, hi⟩
+      if hi : i.val < m then P.partialTranscript x y m (Nat.le_of_succ_le hm) ⟨i.val, hi⟩
       else P.stepBit x y ⟨m, hm⟩ (P.partialTranscript x y m (Nat.le_of_succ_le hm)) := rfl
 
 /-- Entries at indices $i < m$ of the length-$(m + 1)$ partial transcript agree with the length-$m$
 partial transcript. -/
 @[simp] lemma InteractiveProtocol.partialTranscript_succ_lt (P : InteractiveProtocol X Y Z c)
-    (x : X) (y : Y) (m : ℕ) (hm : m + 1 ≤ c) {i : Fin (m + 1)} (hi : i.1 < m) :
+    (x : X) (y : Y) (m : ℕ) (hm : m + 1 ≤ c) {i : Fin (m + 1)} (hi : i.val < m) :
     P.partialTranscript x y (m + 1) hm i =
-      P.partialTranscript x y m (Nat.le_of_succ_le hm) ⟨i.1, hi⟩ := by
+      P.partialTranscript x y m (Nat.le_of_succ_le hm) ⟨i.val, hi⟩ := by
   simp [InteractiveProtocol.partialTranscript_succ, hi]
 
 /-- The last bit (at index $m$) of the length-$(m + 1)$ partial transcript is the round-$m$ step
@@ -400,22 +400,24 @@ theorem InteractiveProtocol.isCrossClosed_partialTranscript_eq
     change P.partialTranscript x₂ y₂ (m + 1) hm = σ at h₂
     change P.partialTranscript x₁ y₂ (m + 1) hm = σ
     let hm' : m ≤ c := Nat.le_of_succ_le hm
-    let σPrev : Fin m → Bool := fun j ↦ σ ⟨j.1, Nat.lt_succ_of_lt j.2⟩
+    let σPrev : Fin m → Bool := fun j ↦ σ ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩
     have h₁Prev : P.partialTranscript x₁ y₁ m hm' = σPrev := by
       ext j
-      have hj := congr_fun h₁ ⟨j.1, Nat.lt_succ_of_lt j.2⟩
-      rw [P.partialTranscript_succ_lt x₁ y₁ m hm (i := ⟨j.1, Nat.lt_succ_of_lt j.2⟩) j.2] at hj
+      have hj := congr_fun h₁ ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩
+      rw [P.partialTranscript_succ_lt x₁ y₁ m hm (i :=
+        ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩) j.isLt] at hj
       exact hj
     have h₂Prev : P.partialTranscript x₂ y₂ m hm' = σPrev := by
       ext j
-      have hj := congr_fun h₂ ⟨j.1, Nat.lt_succ_of_lt j.2⟩
-      rw [P.partialTranscript_succ_lt x₂ y₂ m hm (i := ⟨j.1, Nat.lt_succ_of_lt j.2⟩) j.2] at hj
+      have hj := congr_fun h₂ ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩
+      rw [P.partialTranscript_succ_lt x₂ y₂ m hm (i :=
+        ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩) j.isLt] at hj
       exact hj
     have h₁₂Prev : P.partialTranscript x₁ y₂ m hm' = σPrev := ih hm' σPrev h₁Prev h₂Prev
     ext i
-    by_cases hi : i.1 < m
+    by_cases hi : i.val < m
     · rw [P.partialTranscript_succ_lt x₁ y₂ m hm hi, h₁₂Prev]
-    · have him : i = ⟨m, Nat.lt_succ_self m⟩ := Fin.ext (Nat.eq_of_lt_succ_of_not_lt i.2 hi)
+    · have him : i = ⟨m, Nat.lt_succ_self m⟩ := Fin.ext (Nat.eq_of_lt_succ_of_not_lt i.isLt hi)
       subst him
       rw [P.partialTranscript_succ_self x₁ y₂ m hm, h₁₂Prev]
       cases hspeak : P.aliceSpeaks ⟨m, hm⟩ σPrev
@@ -487,7 +489,7 @@ theorem InteractiveProtocol.card_foolingSet_le_two_pow
 $P$ with values in a commutative semiring $R$ satisfying the strong rank condition over a finite
 column domain $Y$, the communication matrix $(x, y) \mapsto P(x, y)$ has rank at most $2^c$. -/
 theorem InteractiveProtocol.rank_run_le_two_pow
-    {X Y R : Type*} [Fintype Y] [CommSemiring R] [StrongRankCondition R] {c : ℕ}
+    {X Y R : Type*} [Finite Y] [CommSemiring R] [StrongRankCondition R] {c : ℕ}
     (P : InteractiveProtocol X Y R c) :
     (Matrix.of (fun x y ↦ P.run x y)).rank ≤ 2 ^ c := by
   classical
@@ -518,7 +520,7 @@ theorem InteractiveProtocol.rank_run_le_two_pow
 $f : X \times Y \to R$ over a commutative semiring $R$ satisfying the strong rank condition and a
 finite column domain $Y$, then the communication matrix of $f$ has rank at most $2^c$. -/
 theorem InteractiveProtocol.rank_le_two_pow_of_computes
-    {X Y R : Type*} [Fintype Y] [CommSemiring R] [StrongRankCondition R] {c : ℕ}
+    {X Y R : Type*} [Finite Y] [CommSemiring R] [StrongRankCondition R] {c : ℕ}
     {P : InteractiveProtocol X Y R c} {f : X × Y → R} (hP : P.Computes f) :
     (Matrix.of (Function.curry f)).rank ≤ 2 ^ c := by
   have heq : Matrix.of (Function.curry f) = Matrix.of (fun x y ↦ P.run x y) :=
@@ -929,8 +931,8 @@ computing $2$-bit equality $\mathsf{EQ}_2$. -/
 lemma exists_interactiveProtocol_computes :
     ∃ P : InteractiveProtocol (Fin 2 → Bool) (Fin 2 → Bool) Bool 4,
       P.Computes (eqBitString 2) :=
-  ⟨⟨fun t _ ↦ decide (t.1 < 2), fun t x _ ↦ if t.1 = 0 then x 0 else x 1,
-    fun t y _ ↦ if t.1 = 2 then y 0 else y 1,
+  ⟨⟨fun t _ ↦ decide (t.val < 2), fun t x _ ↦ if t.val = 0 then x 0 else x 1,
+    fun t y _ ↦ if t.val = 2 then y 0 else y 1,
     fun τ ↦ decide (τ 0 = τ 2 ∧ τ 1 = τ 3)⟩, fun x y ↦ by
     simp [InteractiveProtocol.transcript_eq, InteractiveProtocol.partialTranscript_succ,
       fin_two_bool_decide_eq]⟩

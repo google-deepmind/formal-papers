@@ -38,6 +38,11 @@ This module constructs the canonical coordinate operator systems on `EuclideanSp
   `OperatorSystemOrder.levelOne_largestOver`, `OperatorSystemOrder.levelOne_smallestOver`,
   `OperatorSystemOrder.largestOver_mono`, `OperatorSystemOrder.smallestOver_mono`:
   smallest and largest operator systems over a regular proper cone.
+
+## References
+
+* Martin Berger, Tom Drescher, Tim Netzer, *Classifying linear matrix inequalities via abstract
+  operator systems*, arXiv:2301.11054 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -516,28 +521,28 @@ private lemma coe_unitalCongruenceProperCone {d r' : ℕ} (M' : Fin d → Matrix
     · rintro ⟨m, W, rfl⟩
       let Sne := {j : Fin m // vecOf (W j) ≠ 0}
       let eS := Fintype.equivFin Sne
-      refine ⟨Fintype.card Sne, fun k ↦ ‖vecOf (W (eS.symm k).1)‖ ^ 2,
+      refine ⟨Fintype.card Sne, fun k ↦ ‖vecOf (W (eS.symm k).val)‖ ^ 2,
         fun k ↦ coordHermFrobeniusEquiv d s (Matrix.hermCongr
-          (matOf (‖vecOf (W (eS.symm k).1)‖⁻¹ • vecOf (W (eS.symm k).1)))
+          (matOf (‖vecOf (W (eS.symm k).val)‖⁻¹ • vecOf (W (eS.symm k).val)))
           (canonicalTupleGen M' hM')),
         fun _ ↦ sq_nonneg _, fun k ↦ ?_, ?_⟩
-      · refine ⟨‖vecOf (W (eS.symm k).1)‖⁻¹ • vecOf (W (eS.symm k).1), ?_, rfl⟩
+      · refine ⟨‖vecOf (W (eS.symm k).val)‖⁻¹ • vecOf (W (eS.symm k).val), ?_, rfl⟩
         rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_eq_abs, abs_inv, abs_norm,
-          inv_mul_cancel₀ (norm_ne_zero_iff.mpr (eS.symm k).2)]
+          inv_mul_cancel₀ (norm_ne_zero_iff.mpr (eS.symm k).property)]
       · rw [map_sum, ← eS.sum_comp]
         have hterm (j : Sne) :
-            ‖vecOf (W j.1)‖ ^ 2 • coordHermFrobeniusEquiv d s (Matrix.hermCongr
-              (matOf (‖vecOf (W j.1)‖⁻¹ • vecOf (W j.1))) (canonicalTupleGen M' hM')) =
+            ‖vecOf (W j.val)‖ ^ 2 • coordHermFrobeniusEquiv d s (Matrix.hermCongr
+              (matOf (‖vecOf (W j.val)‖⁻¹ • vecOf (W j.val))) (canonicalTupleGen M' hM')) =
               coordHermFrobeniusEquiv d s
-                (Matrix.hermCongr (W j.1) (canonicalTupleGen M' hM')) := by
+                (Matrix.hermCongr (W j.val) (canonicalTupleGen M' hM')) := by
           rw [← map_smul, hscale _ (sq_nonneg _), Real.sqrt_sq (norm_nonneg _)]
           congr 2; ext k p
           simp [matOf, vecOf, Complex.real_smul,
-            mul_inv_cancel_left₀ (Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr j.2))]
+            mul_inv_cancel_left₀ (Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr j.property))]
         simp_rw [Equiv.symm_apply_apply, hterm]
         let Sfin := Finset.univ.filter fun j : Fin m ↦ vecOf (W j) ≠ 0
         have hSfin : (∑ x : Sne, coordHermFrobeniusEquiv d s
-            (Matrix.hermCongr (W x.1) (canonicalTupleGen M' hM'))) =
+            (Matrix.hermCongr (W x.val) (canonicalTupleGen M' hM'))) =
             ∑ j ∈ Sfin, coordHermFrobeniusEquiv d s
               (Matrix.hermCongr (W j) (canonicalTupleGen M' hM')) :=
           (Finset.sum_subtype Sfin (fun j ↦ by simp [Sfin])
@@ -577,7 +582,7 @@ def congruenceCone {d r : ℕ} (M : Fin d → Matrix (Fin r) (Fin r) ℂ)
     rw [← hK] at hA hB ⊢; exact K.add_mem hA hB
   smul_mem' c {A} hA := by
     obtain ⟨K, hK, _⟩ := exists_unital_congruence_data M hM hReg s
-    rw [← hK] at hA ⊢; exact K.smul_mem hA c.2
+    rw [← hK] at hA ⊢; exact K.smul_mem hA c.val_nonneg
   isClosed' := by
     obtain ⟨K, hK, _⟩ := exists_unital_congruence_data M hM hReg s
     rw [← hK]; exact K.isClosed
@@ -866,7 +871,7 @@ def largestOverCone {d : ℕ} (C : ProperCone ℝ (EuclideanSpace ℝ (Fin d))) 
   zero_mem' _ := by rw [map_zero]; exact C.zero_mem
   add_mem' hA hB v := by rw [map_add]; exact C.add_mem (hA v) (hB v)
   smul_mem' c _ hA v := by
-    change quadVecCLM d s v ((c : ℝ) • _) ∈ C; rw [map_smul]; exact C.smul_mem (hA v) c.2
+    change quadVecCLM d s v ((c : ℝ) • _) ∈ C; rw [map_smul]; exact C.smul_mem (hA v) c.val_nonneg
   isClosed' := by
     rw [show {A | ∀ v : Fin s → ℂ, quadVecCLM d s v A ∈ C} =
       ⋂ v : Fin s → ℂ, (quadVecCLM d s v) ⁻¹' (C : Set _) by ext A; simp]
@@ -1128,15 +1133,16 @@ private lemma coe_smallestOverProperConeAux {d s : ℕ}
       fun j ↦ Matrix.HermFrobenius.ofIsHermitian (P j) (hP j).isHermitian
     let Sne := {j : Fin m // c j ≠ 0 ∧ PF j ≠ 0}
     let eS := Fintype.equivFin Sne
-    refine ⟨Fintype.card Sne, fun k ↦ ‖c (eS.symm k).1‖ * ‖PF (eS.symm k).1‖,
+    refine ⟨Fintype.card Sne, fun k ↦ ‖c (eS.symm k).val‖ * ‖PF (eS.symm k).val‖,
       fun k ↦ WithLp.toLp 2 fun i ↦
-        (‖c (eS.symm k).1‖⁻¹ • c (eS.symm k).1) i • (‖PF (eS.symm k).1‖⁻¹ • PF (eS.symm k).1),
+        (‖c (eS.symm k).val‖⁻¹ • c (eS.symm k).val) i • (‖PF (eS.symm k).val‖⁻¹ • PF
+            (eS.symm k).val),
       fun _ ↦ mul_nonneg (norm_nonneg _) (norm_nonneg _), fun k ↦ ?_, ?_⟩
     · let j := eS.symm k
-      have hcn : 0 < ‖c j.1‖ := norm_pos_iff.mpr j.2.1
-      have hPn : 0 < ‖PF j.1‖ := norm_pos_iff.mpr j.2.2
-      refine ⟨(‖c j.1‖⁻¹ • c j.1, ‖PF j.1‖⁻¹ • PF j.1), ⟨⟨?_, C.smul_mem (hc j.1)
-        (inv_nonneg.mpr hcn.le)⟩, ⟨?_, (ProperCone.hermPsdCone (Fin s)).smul_mem (hP j.1)
+      have hcn : 0 < ‖c j.val‖ := norm_pos_iff.mpr j.property.1
+      have hPn : 0 < ‖PF j.val‖ := norm_pos_iff.mpr j.property.2
+      refine ⟨(‖c j.val‖⁻¹ • c j.val, ‖PF j.val‖⁻¹ • PF j.val), ⟨⟨?_, C.smul_mem (hc j.val)
+        (inv_nonneg.mpr hcn.le)⟩, ⟨?_, (ProperCone.hermPsdCone (Fin s)).smul_mem (hP j.val)
           (inv_nonneg.mpr hPn.le)⟩⟩, rfl⟩
       · rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_eq_abs, abs_inv, abs_norm,
           inv_mul_cancel₀ hcn.ne']
@@ -1147,23 +1153,25 @@ private lemma coe_smallestOverProperConeAux {d s : ℕ}
       rw [toMatrix_coordHermFrobeniusEquiv, hA i, WithLp.ofLp_sum, Finset.sum_apply, map_sum,
         ← eS.sum_comp]
       have hterm (j : Sne) :
-          ((‖c j.1‖ * ‖PF j.1‖) • ((‖c j.1‖⁻¹ • c j.1) i • (‖PF j.1‖⁻¹ • PF j.1))).toMatrix =
-            (c j.1 i : ℂ) • P j.1 := by
-        have hcn : ‖c j.1‖ ≠ 0 := norm_ne_zero_iff.mpr j.2.1
-        have hPn : ‖PF j.1‖ ≠ 0 := norm_ne_zero_iff.mpr j.2.2
-        have hsc : (‖c j.1‖ * ‖PF j.1‖) • ((‖c j.1‖⁻¹ • c j.1) i • (‖PF j.1‖⁻¹ • PF j.1)) =
-            (c j.1).ofLp i • PF j.1 := by
+          ((‖c j.val‖ * ‖PF j.val‖) • ((‖c j.val‖⁻¹ • c j.val) i •
+              (‖PF j.val‖⁻¹ • PF j.val))).toMatrix =
+            (c j.val i : ℂ) • P j.val := by
+        have hcn : ‖c j.val‖ ≠ 0 := norm_ne_zero_iff.mpr j.property.1
+        have hPn : ‖PF j.val‖ ≠ 0 := norm_ne_zero_iff.mpr j.property.2
+        have hsc : (‖c j.val‖ * ‖PF j.val‖) • ((‖c j.val‖⁻¹ • c j.val) i •
+            (‖PF j.val‖⁻¹ • PF j.val)) =
+            (c j.val).ofLp i • PF j.val := by
           simp only [WithLp.ofLp_smul, Pi.smul_apply, smul_eq_mul, smul_smul]
           congr 1; field_simp [hcn, hPn]
         rw [hsc, map_smul, Matrix.HermFrobenius.toMatrix_ofIsHermitian]
         ext p q; simp [PF, Complex.real_smul]
       let Sfin := Finset.univ.filter fun j : Fin m ↦ c j ≠ 0 ∧ PF j ≠ 0
-      have hSne : (∑ x : Sne, ((‖c (eS.symm (eS x)).1‖ * ‖PF (eS.symm (eS x)).1‖) •
-          ((‖c (eS.symm (eS x)).1‖⁻¹ • c (eS.symm (eS x)).1).ofLp i •
-            (‖PF (eS.symm (eS x)).1‖⁻¹ • PF (eS.symm (eS x)).1))).toMatrix) =
-          ∑ x : Sne, ((c x.1).ofLp i : ℂ) • P x.1 :=
+      have hSne : (∑ x : Sne, ((‖c (eS.symm (eS x)).val‖ * ‖PF (eS.symm (eS x)).val‖) •
+          ((‖c (eS.symm (eS x)).val‖⁻¹ • c (eS.symm (eS x)).val).ofLp i •
+            (‖PF (eS.symm (eS x)).val‖⁻¹ • PF (eS.symm (eS x)).val))).toMatrix) =
+          ∑ x : Sne, ((c x.val).ofLp i : ℂ) • P x.val :=
         Finset.sum_congr rfl fun x _ ↦ by rw [eS.symm_apply_apply]; exact hterm x
-      have hSfin : (∑ x : Sne, ((c x.1).ofLp i : ℂ) • P x.1) =
+      have hSfin : (∑ x : Sne, ((c x.val).ofLp i : ℂ) • P x.val) =
           ∑ j ∈ Sfin, ((c j).ofLp i : ℂ) • P j :=
         (Finset.sum_subtype Sfin (fun j ↦ by simp [Sfin])
           (fun j ↦ ((c j).ofLp i : ℂ) • P j)).symm
@@ -1214,7 +1222,7 @@ def smallestOverCone {d : ℕ} (C : ProperCone ℝ (EuclideanSpace ℝ (Fin d)))
     rw [← hK] at hA hB ⊢; exact K.add_mem hA hB
   smul_mem' c {A} hA := by
     obtain ⟨K, hK, _⟩ := exists_smallestOverCone_data C hC s
-    rw [← hK] at hA ⊢; exact K.smul_mem hA c.2
+    rw [← hK] at hA ⊢; exact K.smul_mem hA c.val_nonneg
   isClosed' := by
     obtain ⟨K, hK, _⟩ := exists_smallestOverCone_data C hC s
     rw [← hK]; exact K.isClosed

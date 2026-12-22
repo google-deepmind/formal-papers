@@ -73,6 +73,8 @@ ultrapower rigidity, finitely subdirectly irreducible structures, and Jónsson's
   **21** (1967), 110–121, `doi:10.7146/math.scand.a-10850`.
 - S. Burris and H. P. Sankappanavar, *A Course in Universal Algebra*, Graduate Texts in Mathematics
   **78**, Springer-Verlag, New York, 1981, `doi:10.1007/978-1-4613-8130-3`.
+* Wesley Fussner, Andrew Tedder, *Revisiting Interpolation in Relevant Logics*, arXiv:2511.22495
+  (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -208,7 +210,7 @@ theorem mem_algClassS_iff_exists_nonempty_substructure {K : Set (Bundled.{w} L.S
     B ∈ algClassS K ↔
       ∃ A ∈ K, ∃ S : L.Substructure A, (S : Set A).Nonempty ∧ Nonempty (B ≃[L] S) := by
   rw [mem_algClassS_iff, mem_classS_iff_exists_substructure]
-  refine ⟨fun ⟨⟨b⟩, A, hA, S, ⟨e⟩⟩ ↦ ⟨A, hA, S, ⟨(e b).1, (e b).2⟩, ⟨e⟩⟩, ?_⟩
+  refine ⟨fun ⟨⟨b⟩, A, hA, S, ⟨e⟩⟩ ↦ ⟨A, hA, S, ⟨(e b).val, (e b).property⟩, ⟨e⟩⟩, ?_⟩
   rintro ⟨A, hA, S, ⟨a, ha⟩, ⟨e⟩⟩
   exact ⟨⟨e.symm ⟨a, ha⟩⟩, A, hA, S, ⟨e⟩⟩
 
@@ -229,7 +231,7 @@ theorem algClassS_classH_subset (K : Set (Bundled.{w} L.Structure)) :
   let U : L.Substructure A := R.comap g
   obtain ⟨a₀, ha₀⟩ := hg (e b₀)
   have hU_ne : Nonempty U := ⟨⟨a₀, b₀, ha₀.symm⟩⟩
-  let gRes : U →[L] R := (g.domRestrict U).codRestrict R fun u ↦ u.2
+  let gRes : U →[L] R := (g.domRestrict U).codRestrict R fun u ↦ u.property
   have hgRes : Function.Surjective gRes := by
     rintro ⟨y, hy⟩; obtain ⟨a, rfl⟩ := hg y; exact ⟨⟨a, hy⟩, rfl⟩
   exact ⟨Bundled.of (c := L.Structure) U, ⟨hU_ne, A, hA, ⟨U.subtype⟩⟩,
@@ -467,7 +469,7 @@ theorem ultraproduct_mem_classPu {K : Set (Bundled.{w} L.Structure)} {ι : Type 
   invFun q := Quotient.liftOn' q (fun x ↦ x i₀) fun _ _ h ↦ h
   left_inv _ := rfl
   right_inv q := by
-    induction q using Quotient.inductionOn' with
+    induction q using Quotient.inductionOn with
     | _ x => exact Quotient.eq''.mpr rfl
   map_fun' := (ultraproductDiagEmbedding L M (pure i₀)).map_fun'
   map_rel' := (ultraproductDiagEmbedding L M (pure i₀)).map_rel'
@@ -539,7 +541,7 @@ theorem ultraproductDiagEmbedding_surjective (L : Language.{u, v}) (M : Type w) 
     [Finite M] {ι : Type*} (u : Ultrafilter ι) :
     Function.Surjective (ultraproductDiagEmbedding L M u) := by
   intro q
-  induction q using Quotient.inductionOn' with
+  induction q using Quotient.inductionOn with
   | _ x =>
     have hex : ∀ᶠ i in u, ∃ m : M, m = x i := Eventually.of_forall fun i ↦ ⟨x i, rfl⟩
     obtain ⟨m, hm⟩ := Ultrafilter.eventually_exists_iff.mp hex
@@ -720,10 +722,10 @@ theorem Congruence.isFinitelySubdirectlyIrreducible_quotient_iff {L : Language.{
     let η₂ : L.Congruence c.Quotient := c.correspondence ⟨d₂, hd ▸ inf_le_right⟩
     have hmeet : η₁ ⊓ η₂ = ⊥ := by
       refine le_bot_iff.mp ?_
-      have h₁ : (c.correspondence.symm (η₁ ⊓ η₂)).1 ≤ d₁ := by
+      have h₁ : (c.correspondence.symm (η₁ ⊓ η₂)).val ≤ d₁ := by
         have h := c.correspondence.symm.monotone (inf_le_left : η₁ ⊓ η₂ ≤ η₁)
         rwa [OrderIso.symm_apply_apply] at h
-      have h₂ : (c.correspondence.symm (η₁ ⊓ η₂)).1 ≤ d₂ := by
+      have h₂ : (c.correspondence.symm (η₁ ⊓ η₂)).val ≤ d₂ := by
         have h := c.correspondence.symm.monotone (inf_le_right : η₁ ⊓ η₂ ≤ η₂)
         rwa [OrderIso.symm_apply_apply] at h
       have hle : c.correspondence.symm (η₁ ⊓ η₂) ≤ ⟨c, le_rfl⟩ := (le_inf h₁ h₂).trans_eq hd
@@ -852,7 +854,7 @@ theorem jonsson_lemma [L.IsAlgebraic] {K : Set (Bundled.{w} L.Structure)}
     exact (hθ_irred.2 hsup).imp sup_eq_left.mp sup_eq_left.mp
   let ηF : Filter ι → L.Congruence S := fun F ↦
     _root_.FirstOrder.Language.Congruence.ker ((ReducedProduct.mk L M F).comp S.subtype.toHom)
-  have hηF_rel : ∀ (F : Filter ι) (x y : S), ηF F x y ↔ ∀ᶠ i in F, x.1 i = y.1 i :=
+  have hηF_rel : ∀ (F : Filter ι) (x y : S), ηF F x y ↔ ∀ᶠ i in F, x.val i = y.val i :=
     fun F x y ↦
       (_root_.FirstOrder.Language.Congruence.ker_rel _).trans (ReducedProduct.mk_eq_mk_iff (L := L))
   have hηF_top : ηF ⊤ ≤ θ := fun x y hxy ↦

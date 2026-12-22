@@ -61,6 +61,8 @@ relation algebras.
 * R. Hirsch, M. Jackson, and T. Kowalski, *Algebraic foundations for qualitative calculi and
   networks*, Theoretical Computer Science **768** (2019), 99–116,
   `doi:10.1016/j.tcs.2019.02.033`.
+* Badriah Al Juaid, Marcel Jackson, James Koussas, Tomasz Kowalski, *Qualitative representations
+  of chromatic algebras*, arXiv:2201.03098 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -166,11 +168,11 @@ private lemma comap_subtype_isStrongRepOn {A : Type u} {U : Type v} [BooleanAlge
     (S : Set U)
     (hsep : ∀ a b : A, a ≠ b → ∃ x y : U, x ∈ S ∧ y ∈ S ∧
       (((x, y) ∈ φ a ∧ (x, y) ∉ φ b) ∨ ((x, y) ∈ φ b ∧ (x, y) ∉ φ a)))
-    (hcomp : ∀ a b : A, ∀ x y : S, (x.1, y.1) ∈ φ (a ;ᵣ b) →
-      ∃ z : S, (x.1, z.1) ∈ φ a ∧ (z.1, y.1) ∈ φ b) :
+    (hcomp : ∀ a b : A, ∀ x y : S, (x.val, y.val) ∈ φ (a ;ᵣ b) →
+      ∃ z : S, (x.val, z.val) ∈ φ a ∧ (z.val, y.val) ∈ φ b) :
     IsStrongRepOn (fun a ↦ Prod.map Subtype.val Subtype.val ⁻¹' φ a : A → SetRel S S)
       (Prod.map Subtype.val Subtype.val ⁻¹' E) :=
-  { equiv := ⟨fun x ↦ hφ.equiv.refl x.1, fun h ↦ hφ.equiv.symm h,
+  { equiv := ⟨fun x ↦ hφ.equiv.refl x.val, fun h ↦ hφ.equiv.symm h,
       fun h₁ h₂ ↦ hφ.equiv.trans h₁ h₂⟩
     injective := comap_subtype_injective S hsep
     map_bot := by simp [hφ.map_bot]
@@ -183,7 +185,7 @@ private lemma comap_subtype_isStrongRepOn {A : Type u} {U : Type v} [BooleanAlge
     map_comp := fun a b ↦ by
       ext ⟨x, y⟩
       simp only [Set.mem_preimage, Prod.map_apply, SetRel.mem_comp]
-      exact ⟨fun hxy ↦ hcomp a b x y hxy, fun ⟨z, hxz, hzy⟩ ↦ hφ.map_comp a b ▸ ⟨z.1, hxz, hzy⟩⟩ }
+      exact ⟨fun hxy ↦ hcomp a b x y hxy, fun ⟨z, hxz, hzy⟩ ↦ hφ.map_comp a b ▸ ⟨z.val, hxz, hzy⟩⟩ }
 
 private def StrongChainIdx (A : Type u) : ℕ → Type u
   | 0 => Bool × A × A
@@ -273,13 +275,13 @@ private lemma exists_same_universe_strongRepOn {A : Type u} {U : Type v} [Boolea
           (exists_sep_pair hφ.injective a b).choose.2,
           ⟨⟨0, (false, a, b)⟩, rfl⟩, ⟨⟨0, (true, a, b)⟩, rfl⟩,
           (exists_sep_pair hφ.injective a b).choose_spec hne⟩
-      · obtain ⟨⟨n₁, i₁⟩, hx⟩ := x.2
-        obtain ⟨⟨n₂, i₂⟩, hy⟩ := y.2
+      · obtain ⟨⟨n₁, i₁⟩, hx⟩ := x.property
+        obtain ⟨⟨n₂, i₂⟩, hy⟩ := y.property
         let N := max n₁ n₂
         let j₁ := liftStrongChainIdx (le_max_left n₁ n₂) i₁
         let j₂ := liftStrongChainIdx (le_max_right n₁ n₂) i₂
-        have hj₁ : strongChainVal hφ N j₁ = x.1 := (strongChainVal_lift hφ _ _).trans hx
-        have hj₂ : strongChainVal hφ N j₂ = y.1 := (strongChainVal_lift hφ _ _).trans hy
+        have hj₁ : strongChainVal hφ N j₁ = x.val := (strongChainVal_lift hφ _ _).trans hx
+        have hj₂ : strongChainVal hφ N j₂ = y.val := (strongChainVal_lift hφ _ _).trans hy
         have hxy' : (strongChainVal hφ N j₁, strongChainVal hφ N j₂) ∈ φ (a ;ᵣ b) := by
           rw [hj₁, hj₂]; exact hxy
         have hzS : compWitness hφ hxy' ∈ S :=
@@ -336,7 +338,7 @@ private lemma exists_same_universe_qualRep {A : Type u} {U : Type v} [BooleanAlg
         exact hxy (@hsub
           (⟨_, ⟨Sum.inr (0, a, b, c), rfl⟩⟩, ⟨_, ⟨Sum.inr (1, a, b, c), rfl⟩⟩)
           ⟨⟨_, ⟨Sum.inr (2, a, b, c), rfl⟩⟩, hxz, hzy⟩)
-      · exact (hq a b c).mpr hle ⟨z.1, hxz, hzy⟩
+      · exact (hq a b c).mpr hle ⟨z.val, hxz, hzy⟩
     let W := Quotient (Setoid.ker f)
     let e : W ≃ S := Setoid.quotientKerEquivRange f
     exact ⟨W, _, hqualS.comap_equiv e, fun _ ↦ Quotient.countable⟩
@@ -361,7 +363,7 @@ private lemma exists_same_universe_feebleRep {A : Type u} {U : Type v} [BooleanA
          (exists_sep_pair hherd.injective a b).choose_spec hab⟩
     have hfeebleS : IsFeebleRep (fun a ↦ Prod.map Subtype.val Subtype.val ⁻¹' φ a :
         A → SetRel S S) :=
-      isFeebleRep_iff.mpr ⟨hherdS, fun a b ⟨x, y⟩ ⟨z, hxz, hzy⟩ ↦ hf a b ⟨z.1, hxz, hzy⟩⟩
+      isFeebleRep_iff.mpr ⟨hherdS, fun a b ⟨x, y⟩ ⟨z, hxz, hzy⟩ ↦ hf a b ⟨z.val, hxz, hzy⟩⟩
     let W := Quotient (Setoid.ker f)
     let e : W ≃ S := Setoid.quotientKerEquivRange f
     exact ⟨W, _, hfeebleS.comap_equiv e, fun _ ↦ Quotient.countable⟩
@@ -462,19 +464,19 @@ theorem exists_finite_feebleRep_card_le {A : Type u} {U : Type v} [BooleanAlgebr
   · exact ⟨Empty, inferInstance, fun _ ↦ ∅, empty_isFeebleRep, by simp⟩
   -- Step 2: Pick one witness pair per atom of `A` and restrict `φ` to their finite union `W`.
   · let : Fintype {a : A // IsAtom a} := Fintype.ofFinite _
-    have hnonempty : ∀ a : {x : A // IsAtom x}, ∃ p : U × U, p ∈ φ a.1 := fun a ↦ by
+    have hnonempty : ∀ a : {x : A // IsAtom x}, ∃ p : U × U, p ∈ φ a.val := fun a ↦ by
       by_contra hno
       push Not at hno
-      have hemp : φ a.1 = φ ⊥ := by
+      have hemp : φ a.val = φ ⊥ := by
         rw [hherd.map_bot]
         ext p
         simp [hno p]
-      exact a.2.ne_bot (hherd.injective hemp)
+      exact a.property.ne_bot (hherd.injective hemp)
     let pick : {x : A // IsAtom x} → Finset U := fun a ↦
       {(hnonempty a).choose.1, (hnonempty a).choose.2}
     let W : Finset U := Finset.univ.biUnion pick
     let e : Fin W.card ≃ W := (Fintype.equivFinOfCardEq (Fintype.card_coe W)).symm
-    let f : Fin W.card → U := fun i ↦ (e i).1
+    let f : Fin W.card → U := fun i ↦ (e i).val
     have hf_inj : Function.Injective f := fun i j hij ↦ e.injective (Subtype.ext hij)
     let ψ : A → SetRel (Fin W.card) (Fin W.card) := fun a ↦ Prod.map f f ⁻¹' φ a
     -- Step 3: Verify injectivity via a separating atom, feeble closure, and `|W| ≤ 2 * |At(A)|`.

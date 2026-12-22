@@ -29,15 +29,25 @@ degree-bounded cardinality bounds, and countability of connected locally finite 
   `SimpleGraph.edgeBall_mk`, `SimpleGraph.finite_edgeBall`, `SimpleGraph.ncard_edgeBall_le`.
 * `SimpleGraph.edistToSet`, `SimpleGraph.edistToSet_def`, `SimpleGraph.edistToSet_le_of_mem`,
   `SimpleGraph.le_edistToSet_iff`, `SimpleGraph.edistSets`, `SimpleGraph.edistSets_def`,
-  `SimpleGraph.le_edistSets_iff`.
+  `SimpleGraph.le_edistSets_iff`, `SimpleGraph.edistSets_empty_left`,
+  `SimpleGraph.edistSets_empty_right`, `SimpleGraph.edistSets_singleton`,
+  `SimpleGraph.edistSets_le_of_mem`, `SimpleGraph.exists_mem_edist_eq_edistSets`,
+  `SimpleGraph.edistSets_symm`, `SimpleGraph.edistSets_eq_zero_of_mem_inter`,
+  `SimpleGraph.edistSets_eq_zero_iff`, `SimpleGraph.edistSets_anti_left`,
+  `SimpleGraph.edistSets_anti_right`.
 * `SimpleGraph.IsRNice`, `SimpleGraph.isRNice_def`, `SimpleGraph.isRNice_iff`,
   `SimpleGraph.niceBallEnvelope`, `SimpleGraph.niceBallEnvelope_def`,
   `SimpleGraph.mem_niceBallEnvelope_iff`, `SimpleGraph.metricBall_subset_niceBallEnvelope`,
   `SimpleGraph.niceBallEnvelope_subset_metricBall`, `SimpleGraph.isRNice_niceBallEnvelope`.
 * `SimpleGraph.Connected.countable_of_locallyFinite`.
+
+## References
+
+* Victoria Horan, *On the Existence of $t$-Identifying Codes in Undirected De Bruijn Graphs*,
+  arXiv:1508.00403 (2015) (source licensed under CC0 1.0).
 -/
 
-@[expose] public section
+public section
 
 namespace SimpleGraph
 
@@ -45,6 +55,7 @@ variable {V W : Type*}
 
 /-- The closed combinatorial metric ball of radius `r` around `x` in `G`:
 `{y | G.edist x y ≤ r}`. Works uniformly on disconnected graphs via `SimpleGraph.edist`. -/
+@[expose]
 def metricBall (G : SimpleGraph V) (x : V) (r : ℕ) : Set V :=
   {y : V | G.edist x y ≤ r}
 
@@ -105,6 +116,7 @@ lemma Iso.image_metricBall {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H
     exact mem_metricBall_iff.mpr (h ▸ hw)
 
 /-- The combinatorial metric sphere of radius `r` around `x` in `G`: `{y | G.edist x y = r}`. -/
+@[expose]
 def metricSphere (G : SimpleGraph V) (x : V) (r : ℕ) : Set V :=
   {y : V | G.edist x y = r}
 
@@ -226,6 +238,7 @@ theorem ncard_edgeSet_metricBall_le (G : SimpleGraph V) [G.LocallyFinite] {Δ : 
 
 /-- The closed combinatorial ball of radius `r` around an edge (unordered pair) `e : Sym2 V`:
 all vertices at distance at most `r` from at least one endpoint of `e`. -/
+@[expose]
 def edgeBall (G : SimpleGraph V) (e : Sym2 V) (r : ℕ) : Set V :=
   {y : V | ∃ u ∈ e, G.edist u y ≤ r}
 
@@ -269,6 +282,7 @@ theorem ncard_edgeBall_le (G : SimpleGraph V) [G.LocallyFinite] {Δ : ℕ}
 
 /-- Extended distance from a vertex `x` to a vertex set `S` (equals `⊤` if `S = ∅` or `S` is
 unreachable from `x`). -/
+@[expose]
 noncomputable def edistToSet (G : SimpleGraph V) (x : V) (S : Set V) : ℕ∞ :=
   ⨅ y ∈ S, G.edist x y
 
@@ -289,6 +303,7 @@ lemma le_edistToSet_iff {G : SimpleGraph V} {x : V} {S : Set V} {d : ℕ∞} :
 
 /-- Extended distance between two vertex sets `A` and `B` (equals `⊤` if either is empty or no
 pair is connected). -/
+@[expose]
 noncomputable def edistSets (G : SimpleGraph V) (A B : Set V) : ℕ∞ :=
   ⨅ x ∈ A, ⨅ y ∈ B, G.edist x y
 
@@ -302,8 +317,97 @@ lemma le_edistSets_iff {G : SimpleGraph V} {A B : Set V} {d : ℕ∞} :
     d ≤ G.edistSets A B ↔ ∀ x ∈ A, ∀ y ∈ B, d ≤ G.edist x y := by
   simp [edistSets]
 
+/-- Extended distance from the empty set is `⊤`. -/
+@[simp]
+lemma edistSets_empty_left (G : SimpleGraph V) (B : Set V) :
+    G.edistSets ∅ B = ⊤ := by
+  simp [edistSets]
+
+/-- Extended distance to the empty set is `⊤`. -/
+@[simp]
+lemma edistSets_empty_right (G : SimpleGraph V) (A : Set V) :
+    G.edistSets A ∅ = ⊤ := by
+  simp [edistSets]
+
+/-- Extended distance between singletons `{x}` and `{y}` equals `G.edist x y`. -/
+@[simp]
+lemma edistSets_singleton (G : SimpleGraph V) (x y : V) :
+    G.edistSets {x} {y} = G.edist x y := by
+  simp [edistSets]
+
+/-- Upper bound on `G.edistSets A B` from witnesses `x ∈ A` and `y ∈ B`. -/
+lemma edistSets_le_of_mem {G : SimpleGraph V} {A B : Set V} {x y : V}
+    (hx : x ∈ A) (hy : y ∈ B) : G.edistSets A B ≤ G.edist x y :=
+  (iInf₂_le x hx).trans (iInf₂_le y hy)
+
+/-- When `A` and `B` are nonempty, `G.edistSets A B` is attained by some pair `x ∈ A`, `y ∈ B`. -/
+theorem exists_mem_edist_eq_edistSets {G : SimpleGraph V} {A B : Set V}
+    (hA : A.Nonempty) (hB : B.Nonempty) :
+    ∃ x ∈ A, ∃ y ∈ B, G.edist x y = G.edistSets A B := by
+  by_cases htop : G.edistSets A B = ⊤
+  · obtain ⟨x, hx⟩ := hA
+    obtain ⟨y, hy⟩ := hB
+    exact ⟨x, hx, y, hy, (top_unique (htop ▸ G.edistSets_le_of_mem hx hy)).trans htop.symm⟩
+  · obtain ⟨d, hd⟩ := ENat.ne_top_iff_exists.mp htop
+    have hlt : ¬ ∀ x ∈ A, ∀ y ∈ B, ((d + 1 : ℕ) : ℕ∞) ≤ G.edist x y := by
+      intro hall
+      have hle := G.le_edistSets_iff.mpr hall
+      rw [← hd] at hle
+      exact absurd (Nat.cast_le.mp hle) (by omega)
+    push Not at hlt
+    obtain ⟨x, hx, y, hy, hxy⟩ := hlt
+    refine ⟨x, hx, y, hy, le_antisymm ?_ ?_⟩
+    · have hle_d : G.edist x y ≤ (d : ℕ∞) := Order.le_of_lt_add_one (by simpa using hxy)
+      simpa [← hd] using hle_d
+    · exact G.edistSets_le_of_mem hx hy
+
+/-- Symmetry of `SimpleGraph.edistSets`. -/
+lemma edistSets_symm (G : SimpleGraph V) (A B : Set V) :
+    G.edistSets A B = G.edistSets B A := by
+  apply le_antisymm
+  · rw [le_edistSets_iff]
+    intro y hy x hx
+    rw [G.edist_comm]
+    exact G.edistSets_le_of_mem hx hy
+  · rw [le_edistSets_iff]
+    intro x hx y hy
+    rw [G.edist_comm]
+    exact G.edistSets_le_of_mem hy hx
+
+/-- If `A` and `B` share an element, `G.edistSets A B = 0`. -/
+lemma edistSets_eq_zero_of_mem_inter {G : SimpleGraph V} {A B : Set V} {x : V}
+    (hxA : x ∈ A) (hxB : x ∈ B) : G.edistSets A B = 0 :=
+  le_bot_iff.mp (by simpa using G.edistSets_le_of_mem hxA hxB)
+
+/-- `G.edistSets A B = 0` if and only if `A` and `B` intersect. -/
+lemma edistSets_eq_zero_iff {G : SimpleGraph V} {A B : Set V} :
+    G.edistSets A B = 0 ↔ ∃ x ∈ A, x ∈ B := by
+  constructor
+  · intro h
+    have h1 : ¬ ((1 : ℕ∞) ≤ G.edistSets A B) := by simp [h]
+    rw [le_edistSets_iff] at h1
+    push Not at h1
+    obtain ⟨x, hx, y, hy, hxy⟩ := h1
+    have h0 : G.edist x y = 0 := Order.lt_one_iff.mp hxy
+    rw [G.edist_eq_zero_iff] at h0
+    exact ⟨x, hx, h0 ▸ hy⟩
+  · rintro ⟨x, hxA, hxB⟩
+    exact G.edistSets_eq_zero_of_mem_inter hxA hxB
+
+/-- Antitonicity of `SimpleGraph.edistSets` in the first argument. -/
+lemma edistSets_anti_left {G : SimpleGraph V} {A₁ A₂ B : Set V}
+    (hsub : A₁ ⊆ A₂) : G.edistSets A₂ B ≤ G.edistSets A₁ B :=
+  le_edistSets_iff.mpr fun _ hx _ hy ↦ G.edistSets_le_of_mem (hsub hx) hy
+
+/-- Antitonicity of `SimpleGraph.edistSets` in the second argument. -/
+lemma edistSets_anti_right {G : SimpleGraph V} {A B₁ B₂ : Set V}
+    (hsub : B₁ ⊆ B₂) : G.edistSets A B₂ ≤ G.edistSets A B₁ := by
+  rw [G.edistSets_symm A B₂, G.edistSets_symm A B₁]
+  exact G.edistSets_anti_left hsub
+
 /-- A vertex set `B ⊆ V` is **`r`-nice** in `G` (in the sense of Martineau--Severo) if it is finite
 and nonempty, and every vertex `x ∉ B` lies in some closed `r`-ball disjoint from `B`. -/
+@[expose]
 def IsRNice (G : SimpleGraph V) (r : ℕ) (B : Set V) : Prop :=
   B.Finite ∧ B.Nonempty ∧
     ∀ x : V, x ∉ B → ∃ z : V, x ∈ G.metricBall z r ∧ Disjoint (G.metricBall z r) B
@@ -323,6 +427,7 @@ lemma isRNice_iff {G : SimpleGraph V} {r : ℕ} {B : Set V} :
 
 /-- The canonical `r`-nice envelope around `G.metricBall v ℓ`, obtained by removing every closed
 `r`-ball whose center lies at distance strictly greater than `ℓ + r` from `v`. -/
+@[expose]
 def niceBallEnvelope (G : SimpleGraph V) (v : V) (ℓ r : ℕ) : Set V :=
   (⋃ z ∈ {z : V | ((ℓ + r : ℕ) : ℕ∞) < G.edist z v}, G.metricBall z r)ᶜ
 
@@ -403,13 +508,13 @@ theorem Connected.countable_of_locallyFinite {G : SimpleGraph V} [G.LocallyFinit
   exact Set.countable_univ_iff.mp ((Set.countable_iUnion hlayer_countable).mono huniv)
 
 /-- Positive nontrivial witness for `IsRNice`: `{0}` is `0`-nice in `K₂`. -/
-theorem exists_nontrivial_isRNice_witness :
+private theorem exists_nontrivial_isRNice_witness :
     ∃ (G : SimpleGraph (Fin 2)) (r : ℕ) (B : Set (Fin 2)), G.IsRNice r B :=
   ⟨⊤, 0, {0}, Set.finite_singleton 0, Set.singleton_nonempty 0, fun x hx ↦
     ⟨x, (⊤ : SimpleGraph (Fin 2)).self_mem_metricBall x 0, by simp [metricBall_zero, hx]⟩⟩
 
 /-- Negative nontrivial witness for `IsRNice`: `{0, 2}` is not `1`-nice in `C₄`. -/
-theorem exists_nontrivial_not_isRNice_witness :
+private theorem exists_nontrivial_not_isRNice_witness :
     ∃ (G : SimpleGraph (Fin 4)) (r : ℕ) (B : Set (Fin 4)),
       B.Finite ∧ B.Nonempty ∧ ¬ G.IsRNice r B := by
   refine ⟨cycleGraph 4, 1, {0, 2}, (Set.finite_singleton 0).union (Set.finite_singleton 2),

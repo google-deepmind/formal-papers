@@ -41,6 +41,12 @@ parametric matrix-to-map equivalences for concrete basis calculations.
 - `RightLeibnizDerivation.equivFunOfMatrix`,
   `RightLeibnizRightSlotAntiDerivation.equivFunOfMatrix`,
   `RightLeibnizLeftCompatBiderivation.equivFunOfMatrix`.
+
+## References
+
+* Ahmed Zahari Abdou, Bouzid Mosbahi, *Computational Methods for Biderivations of 4-dimensional
+  nilpotent complex leibniz algebras*, arXiv:2501.10887 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -356,7 +362,7 @@ variable {R : Type u} {A : Type v} {ι : Type*} [CommRing R] [RightLeibnizRing A
 private lemma repr_apply_linearMap (f : A →ₗ[R] A) (x : A) (t : ι) :
     b.repr (f x) t = ∑ k, b.repr x k * LinearMap.toMatrix b b f t k := by
   conv_lhs => rw [← b.sum_repr x]
-  simp only [map_sum, map_smul, finsupp_finset_sum_apply, Finsupp.coe_smul, Pi.smul_apply,
+  simp only [map_sum, map_smul, finsupp_finset_sum_apply, FunLike.coe_smul, Pi.smul_apply,
     smul_eq_mul, LinearMap.toMatrix_apply]
 
 private lemma repr_lie_left_apply (f : A →ₗ[R] A) (i j t : ι) :
@@ -364,14 +370,14 @@ private lemma repr_lie_left_apply (f : A →ₗ[R] A) (i j t : ι) :
       ∑ k, LinearMap.toMatrix b b f k i * structureConstant b k j t := by
   conv_lhs => rw [← b.sum_repr (f (b i)), finset_sum_lie]
   simp only [RightLeibnizAlgebra.smul_lie, map_sum, map_smul, finsupp_finset_sum_apply,
-    Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, LinearMap.toMatrix_apply, structureConstant]
+    FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, LinearMap.toMatrix_apply, structureConstant]
 
 private lemma repr_lie_right_apply (f : A →ₗ[R] A) (i j t : ι) :
     b.repr ⁅b i, f (b j)⁆ t =
       ∑ k, LinearMap.toMatrix b b f k j * structureConstant b i k t := by
   conv_lhs => rw [← b.sum_repr (f (b j)), finset_lie_sum]
   simp only [RightLeibnizAlgebra.lie_smul, map_sum, map_smul, finsupp_finset_sum_apply,
-    Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, LinearMap.toMatrix_apply, structureConstant]
+    FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, LinearMap.toMatrix_apply, structureConstant]
 
 /-- Linear-system and structure-constant characterization of right Leibniz derivations in basis
 `b`. -/
@@ -448,12 +454,12 @@ private noncomputable def equivSubmoduleKer {E : Type*} [AddCommGroup E] [Module
     (eLin : E ≃ₗ[R] (β → R)) (S : Submodule R E) (mat : Matrix α β R)
     (hmem : ∀ f : E, f ∈ S ↔ eLin f ∈ LinearMap.ker mat.mulVecLin) :
     S ≃ₗ[R] LinearMap.ker mat.mulVecLin where
-  toFun f := ⟨eLin f.1, (hmem f.1).mp f.2⟩
-  invFun v := ⟨eLin.symm v.1, (hmem (eLin.symm v.1)).mpr (by simp)⟩
-  left_inv f := Subtype.ext (eLin.symm_apply_apply f.1)
-  right_inv v := Subtype.ext (eLin.apply_symm_apply v.1)
-  map_add' f g := Subtype.ext (map_add eLin f.1 g.1)
-  map_smul' r f := Subtype.ext (map_smul eLin r f.1)
+  toFun f := ⟨eLin f.val, (hmem f.val).mp f.property⟩
+  invFun v := ⟨eLin.symm v.val, (hmem (eLin.symm v.val)).mpr (by simp)⟩
+  left_inv f := Subtype.ext (eLin.symm_apply_apply f.val)
+  right_inv v := Subtype.ext (eLin.apply_symm_apply v.val)
+  map_add' f g := Subtype.ext (map_add eLin f.val g.val)
+  map_smul' r f := Subtype.ext (map_smul eLin r f.val)
 
 /-- Canonical `R`-linear equivalence identifying `RightLeibnizDerivation R A` with
 `LinearMap.ker (derivationSystemMatrix b).mulVecLin`. -/
@@ -566,8 +572,7 @@ private lemma finrank_ker_mulVecLin_eq_sub_rank {α β : Type*} [Fintype β] (M 
     Module.finrank K (LinearMap.ker M.mulVecLin) = Fintype.card β - M.rank := by
   classical
   have h := LinearMap.finrank_range_add_finrank_ker M.mulVecLin
-  rw [Module.finrank_fintype_fun_eq_card] at h
-  change M.rank + Module.finrank K (LinearMap.ker M.mulVecLin) = Fintype.card β at h
+  rw [Module.finrank_fintype_fun_eq_card, Matrix.finrank_range_mulVecLin] at h
   omega
 
 /-- Over a field `K`, the derivation dimension equals `(|ι|)² - rank (derivationSystemMatrix b)`. -/

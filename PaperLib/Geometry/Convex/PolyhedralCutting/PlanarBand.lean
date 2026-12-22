@@ -19,6 +19,11 @@ crossing criteria on convex sets, and open/closed convex planar bands (`Convex.P
 - `Convex.PlanarBand`, `Convex.PlanarBand.closedSet`, `Convex.PlanarBand.openSet`,
   `Convex.PlanarBand.openSet_subset_closedSet`, `Convex.PlanarBand.convex_closedSet`,
   `Convex.PlanarBand.convex_openSet`.
+
+## References
+
+* Tim Gehrunger, *Linear crossing families via dual levels*, arXiv:2609.29449 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

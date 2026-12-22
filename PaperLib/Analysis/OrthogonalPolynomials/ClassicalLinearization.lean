@@ -44,6 +44,11 @@ unit-normalized classical families on `[-1, 1]` under standard Lean axioms:
 * `Polynomial.linearizationCoeff_unitGegenbauerPoly_two_two_two_lt_zero`,
   `Polynomial.one_lt_sum_abs_linearizationCoeff_unitGegenbauerPoly_two_two`,
   `Polynomial.one_lt_abs_eval_zero_unitGegenbauerPoly_two`.
+
+## References
+
+* Maxime Breden, *A posteriori validation of generalized polynomial chaos expansions*,
+  arXiv:2203.02404 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

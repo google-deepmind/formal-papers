@@ -47,6 +47,11 @@ Erdős–Turán upper bounds, and the algebraic parabola Sidon constructions.
   `ZMod.card_parabolaSidonFinset`, `Finset.erdosParabolaSidon_subset_range`,
   `Finset.card_erdosParabolaSidon`, `Finset.isAddSidon_erdosParabolaSidon`: parabola Sidon
   constructions.
+
+## References
+
+* Raffaele Salvia, *A New Lower Bound for the Distinct Distance Constant*, arXiv:1412.7157
+  (2014) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

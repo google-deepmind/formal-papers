@@ -6,8 +6,10 @@ public import TauCeti.Probability.Quantile
 
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
-import TauCeti.Probability.Density
+import Mathlib.Probability.HasLaw
+import Mathlib.Probability.Density
 import TauCeti.Probability.Distributions.Affine
 
 /-!
@@ -46,6 +48,11 @@ vanish, matching `TauCeti.Probability.weibullMeasure` and `ProbabilityTheory.fre
 * `ProbabilityTheory.exists_isProbabilityMeasure_burrMeasure`,
   `ProbabilityTheory.not_isProbabilityMeasure_burrMeasure_zero`: non-vacuity and sharpness
   witnesses.
+
+## References
+
+* Pavlina Jordanova, *Tails and probabilities for $p$-outside values*, arXiv:1902.03810 (2019)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -199,7 +206,7 @@ density-weighted version is Lebesgue integrable. -/
 theorem integrable_burrMeasure_iff (α τ s : ℝ) {g : ℝ → E} :
     Integrable g (burrMeasure α τ s) ↔ Integrable (fun y ↦ burrPDFReal α τ s y • g y) := by
   rw [burrMeasure_def, funext (burrPDF_eq_ofReal α τ s)]
-  exact TauCeti.Probability.integrable_withDensity_ofReal_iff
+  exact TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
     (measurable_burrPDFReal α τ s).aemeasurable (ae_of_all _ (burrPDFReal_nonneg α τ s))
 
 /-- **Integral transfer.** An integral against `burrMeasure α τ s` equals the density-weighted
@@ -207,7 +214,7 @@ Lebesgue integral. -/
 theorem integral_burrMeasure_eq (α τ s : ℝ) (g : ℝ → E) :
     ∫ y, g y ∂burrMeasure α τ s = ∫ y, burrPDFReal α τ s y • g y := by
   rw [burrMeasure_def, funext (burrPDF_eq_ofReal α τ s)]
-  exact TauCeti.Probability.integral_withDensity_ofReal
+  exact TauCeti.MeasureTheory.integral_withDensity_ofReal
     (measurable_burrPDFReal α τ s).aemeasurable (ae_of_all _ (burrPDFReal_nonneg α τ s)) g
 
 end Transfer
@@ -363,8 +370,8 @@ instance instIsFiniteMeasureBurrMeasure (α τ s : ℝ) :
 private lemma measureReal_burrMeasure {S : Set ℝ} (hS : MeasurableSet S) :
     (burrMeasure α τ s).real S = ∫ y in S, burrPDFReal α τ s y := by
   rw [burrMeasure_def, funext (burrPDF_eq_ofReal α τ s)]
-  exact TauCeti.Probability.measureReal_withDensity_ofReal
-    (ae_of_all _ (burrPDFReal_nonneg α τ s)) hS
+  exact TauCeti.MeasureTheory.measureReal_withDensity_ofReal
+    (ae_of_all _ (burrPDFReal_nonneg α τ s)) hS.nullMeasurableSet
     (integrable_burrPDFReal α τ s).aemeasurable.restrict
 
 /-- On `(0, ∞)`, the CDF of `burrMeasure α τ s` equals `1 - (1 + (x / s) ^ τ) ^ (-α)`. -/

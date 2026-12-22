@@ -509,7 +509,7 @@ lemma inv_thousand_le_gaussianPDFReal_of_abs_le_three {s : ℝ} (hs : |s| ≤ 3)
   have he3 : Real.exp 1 ≤ 3 := by linarith [Real.exp_one_lt_d9]
   have he5 : Real.exp 5 ≤ 243 := by
     have h5 : Real.exp 5 = (Real.exp 1) ^ 5 := by
-      rw [← Real.exp_nat_mul]; norm_num
+      rw [← Real.exp_natCast_mul]; norm_num
     rw [h5]
     exact (pow_le_pow_left₀ (Real.exp_pos 1).le he3 5).trans (by norm_num)
   have hexp_ge : (1 / 243 : ℝ) ≤ Real.exp (-s ^ 2 / 2) := by

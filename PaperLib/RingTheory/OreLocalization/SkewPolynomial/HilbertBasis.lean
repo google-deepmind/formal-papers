@@ -304,32 +304,32 @@ theorem isNoetherianRing_of_skewUnitSpan [IsNoetherianRing R]
       rcases hr_lead_m with ⟨c, hc⟩
       let approx : S :=
         ∑ g ∈ (genSet m).attach,
-          x ^ (n - m) * ι (σ^[m] (c g)) * liftElem m g.1
+          x ^ (n - m) * ι (σ^[m] (c g)) * liftElem m g.val
       have happrox_J₀ : approx ∈ J₀ := by
         refine J₀.sum_mem fun g _ ↦ J₀.mul_mem_left _ (Ideal.subset_span ?_)
         rw [Finset.mem_coe, Finset.mem_biUnion]
         exact ⟨m, Finset.mem_range.mpr (Nat.lt_succ_of_le hm_le_N),
-          Finset.mem_image.mpr ⟨g.1, g.2, rfl⟩⟩
+          Finset.mem_image.mpr ⟨g.val, g.property, rfl⟩⟩
       have happrox_deg : approx - x ^ n * ι r ∈ skewDegSubgroup ι x n := by
         have hterm : ∀ g : {g // g ∈ genSet m},
-            x ^ (n - m) * ι (σ^[m] (c g)) * liftElem m g.1 -
-              x ^ n * ι (c g * g.1) ∈ skewDegSubgroup ι x n := by
+            x ^ (n - m) * ι (σ^[m] (c g)) * liftElem m g.val -
+              x ^ n * ι (c g * g.val) ∈ skewDegSubgroup ι x n := by
           intro g
-          have hg_mem : g.1 ∈ leadIdeal m := by
-            rw [← hgenSet m]; exact Ideal.subset_span g.2
-          obtain ⟨-, -, hg_low⟩ := hlift_mem m g.1 hg_mem
-          have h1 : ι (σ^[m] (c g)) * (liftElem m g.1 - x ^ m * ι g.1) ∈
+          have hg_mem : g.val ∈ leadIdeal m := by
+            rw [← hgenSet m]; exact Ideal.subset_span g.property
+          obtain ⟨-, -, hg_low⟩ := hlift_mem m g.val hg_mem
+          have h1 : ι (σ^[m] (c g)) * (liftElem m g.val - x ^ m * ι g.val) ∈
               skewDegSubgroup ι x m :=
             skewDegSubgroup_left_mul ι σ x hσ hcomm m (σ^[m] (c g)) hg_low
-          have h2 : (ι (σ^[m] (c g)) * x ^ m - x ^ m * ι (c g)) * ι g.1 ∈
+          have h2 : (ι (σ^[m] (c g)) * x ^ m - x ^ m * ι (c g)) * ι g.val ∈
               skewDegSubgroup ι x m :=
             skewDegSubgroup_mul_right ι x m
-              (skewDegSubgroup_comm_pow ι σ x hσ hcomm m (c g)) g.1
-          have hsum_m : ι (σ^[m] (c g)) * liftElem m g.1 - x ^ m * ι (c g * g.1) ∈
+              (skewDegSubgroup_comm_pow ι σ x hσ hcomm m (c g)) g.val
+          have hsum_m : ι (σ^[m] (c g)) * liftElem m g.val - x ^ m * ι (c g * g.val) ∈
               skewDegSubgroup ι x m := by
-            have heq : ι (σ^[m] (c g)) * liftElem m g.1 - x ^ m * ι (c g * g.1) =
-                ι (σ^[m] (c g)) * (liftElem m g.1 - x ^ m * ι g.1) +
-                  (ι (σ^[m] (c g)) * x ^ m - x ^ m * ι (c g)) * ι g.1 := by
+            have heq : ι (σ^[m] (c g)) * liftElem m g.val - x ^ m * ι (c g * g.val) =
+                ι (σ^[m] (c g)) * (liftElem m g.val - x ^ m * ι g.val) +
+                  (ι (σ^[m] (c g)) * x ^ m - x ^ m * ι (c g)) * ι g.val := by
               rw [map_mul, mul_sub, sub_mul, mul_assoc, mul_assoc]
               abel
             rw [heq]
@@ -338,20 +338,20 @@ theorem isNoetherianRing_of_skewUnitSpan [IsNoetherianRing R]
           have hnm : m + (n - m) = n := Nat.add_sub_of_le hm_le_n
           have hnm' : (n - m) + m = n := by omega
           rw [hnm] at hshifted
-          have heq2 : x ^ (n - m) * ι (σ^[m] (c g)) * liftElem m g.1 -
-              x ^ n * ι (c g * g.1) =
-              x ^ (n - m) * (ι (σ^[m] (c g)) * liftElem m g.1 - x ^ m * ι (c g * g.1)) := by
+          have heq2 : x ^ (n - m) * ι (σ^[m] (c g)) * liftElem m g.val -
+              x ^ n * ι (c g * g.val) =
+              x ^ (n - m) * (ι (σ^[m] (c g)) * liftElem m g.val - x ^ m * ι (c g * g.val)) := by
             rw [mul_sub, mul_assoc, ← mul_assoc (x ^ (n - m)) (x ^ m), ← pow_add, hnm']
           rwa [heq2]
         have hsum : ∑ g ∈ (genSet m).attach,
-            (x ^ (n - m) * ι (σ^[m] (c g)) * liftElem m g.1 - x ^ n * ι (c g * g.1)) ∈
+            (x ^ (n - m) * ι (σ^[m] (c g)) * liftElem m g.val - x ^ n * ι (c g * g.val)) ∈
             skewDegSubgroup ι x n :=
           sum_mem fun g _ ↦ hterm g
-        have hlin : ∑ g ∈ (genSet m).attach, c g * g.1 = r := by
+        have hlin : ∑ g ∈ (genSet m).attach, c g * g.val = r := by
           simpa [Finsupp.linearCombination_apply, Finsupp.sum_fintype] using hc
         have heq_tot : approx - x ^ n * ι r =
             ∑ g ∈ (genSet m).attach,
-              (x ^ (n - m) * ι (σ^[m] (c g)) * liftElem m g.1 - x ^ n * ι (c g * g.1)) := by
+              (x ^ (n - m) * ι (σ^[m] (c g)) * liftElem m g.val - x ^ n * ι (c g * g.val)) := by
           rw [Finset.sum_sub_distrib, ← hlin, map_sum, Finset.mul_sum]
         rwa [heq_tot]
       have hdiff_deg : s - approx ∈ skewDegSubgroup ι x n := by

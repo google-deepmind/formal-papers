@@ -50,6 +50,12 @@ symmetric spectral resolution of Krylov iterates:
   `Matrix.IsHermitian.krylovBreakdownIdx_eq_card_activeEigenvalues`,
   `Matrix.IsHermitian.activeEigenvalues_mapClusterPt_subset`.
 - `Matrix.exists_krylovBreakdownIdx_fin_three_witness`.
+
+## References
+
+* Vance Faber, Jarek Liesen, Jörg Liesen, Petr Tichý, *On the cyclic limiting behavior of the
+  restarted Arnoldi algorithm for real symmetric matrices with restart length $s=2$*,
+  arXiv:2610.16492 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -71,7 +77,7 @@ private lemma krylovSubspace_eq_span_fin_range (A : Matrix I I 𝕜) (v : Euclid
       Submodule.span 𝕜 (Set.range fun j : Fin k ↦ (A.toEuclideanLin ^ (j : ℕ)) v) := by
   rw [Module.End.krylovSubspace_def]; congr 1; ext x
   simp only [Set.mem_image, Set.mem_Iio, Set.mem_range]
-  exact ⟨fun ⟨j, hj, hx⟩ ↦ ⟨⟨j, hj⟩, hx⟩, fun ⟨j, hx⟩ ↦ ⟨j.1, j.2, hx⟩⟩
+  exact ⟨fun ⟨j, hj, hx⟩ ↦ ⟨⟨j, hj⟩, hx⟩, fun ⟨j, hx⟩ ↦ ⟨j.val, j.isLt, hx⟩⟩
 
 /-- Scaling a vector by a nonzero scalar preserves its Krylov breakdown index. -/
 theorem krylovBreakdownIdx_smul_of_ne_zero (A : Matrix I I 𝕜) (v : EuclideanSpace 𝕜 I)
@@ -152,7 +158,7 @@ theorem le_krylovBreakdownIdx_iff_forall_aeval_ne_zero (A : Matrix I I 𝕜)
     have hp_deg : p ∈ Polynomial.degreeLT 𝕜 k := by
       refine Submodule.sum_mem _ fun j _ ↦ Polynomial.mem_degreeLT.mpr ?_
       exact (Polynomial.degree_C_mul_X_pow_le (j : ℕ) (c j)).trans_lt
-        (WithBot.coe_lt_coe.mpr j.2)
+        (WithBot.coe_lt_coe.mpr j.isLt)
     have hpv : aeval A.toEuclideanLin p v = 0 := by
       rw [show p = ∑ j : Fin k, Polynomial.C (c j) * Polynomial.X ^ (j : ℕ) from rfl,
         haeval_sum c, hc]

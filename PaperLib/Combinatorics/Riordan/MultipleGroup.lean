@@ -3,7 +3,7 @@ module
 public import PaperLib.Combinatorics.Riordan.MultipleArray
 public import PaperLib.Combinatorics.Riordan.Subgroups
 
-import TauCeti.RingTheory.PowerSeries.SubstInv
+import TauCeti.RingTheory.PowerSeries.Subst.Inv
 import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
@@ -45,6 +45,11 @@ witnesses over `ℤ`.
   `Combinatorics.exists_doubleRiordan_mul_ne_mul_int`,
   `Combinatorics.doubleRiordan_inv_witness_int`,
   `Combinatorics.doubleRiordan_not_in_checkerboard_int`.
+
+## References
+
+* Shakuan Frankson, *Finding an Isomorphism between the Riordan Group and a Subgroup of the
+  Double Riordan Group*, arXiv:2410.10709 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -236,8 +241,8 @@ private lemma prefixProdF_eq_X_pow_mul_expand (D : MultipleRiordanArray R k) {r 
         ite_eq_left_iff.mpr (fun h ↦ absurd (Nat.lt_succ_self r) h),
         ite_eq_right_iff.mpr (fun h ↦ absurd h (lt_irrefl r)), one_mul, mul_comm (D.contractF ir)]
       refine congrArg (· * D.contractF ir) (Finset.prod_congr rfl fun i hi ↦ ?_)
-      have hne : i.1 ≠ r := fun h ↦ (Finset.mem_erase.mp hi).1 (Fin.ext h)
-      simp [show i.1 < r + 1 ↔ i.1 < r by omega]
+      have hne : i.val ≠ r := fun h ↦ (Finset.mem_erase.mp hi).1 (Fin.ext h)
+      simp [show i.val < r + 1 ↔ i.val < r by omega]
     rw [hprod, map_mul, pow_succ]; conv_lhs => rw [← D.X_mul_expand_contractF ir]
     ring
 
@@ -640,18 +645,18 @@ theorem oneEquivRiordan_symm_apply (R : Type*) [CommRing R] (D : RiordanArray R)
 
 private noncomputable def checkerboardToDouble {R : Type*} [CommRing R]
     (C : ↥(RiordanArray.checkerboardSubgroup R)) : DoubleRiordanArray R :=
-  DoubleRiordanArray.mk₂ C.1.g C.1.f C.1.f C.1.isUnit_constantCoeff_g
-    (RiordanArray.mem_checkerboardSubgroup.mp C.2).1
-    (RiordanArray.mem_checkerboardSubgroup.mp C.2).2 C.1.isUnit_coeff_one_f
-    (RiordanArray.mem_checkerboardSubgroup.mp C.2).2 C.1.isUnit_coeff_one_f
+  DoubleRiordanArray.mk₂ C.val.g C.val.f C.val.f C.val.isUnit_constantCoeff_g
+    (RiordanArray.mem_checkerboardSubgroup.mp C.property).1
+    (RiordanArray.mem_checkerboardSubgroup.mp C.property).2 C.val.isUnit_coeff_one_f
+    (RiordanArray.mem_checkerboardSubgroup.mp C.property).2 C.val.isUnit_coeff_one_f
 
 private lemma checkerboardToDouble_g {R : Type*} [CommRing R]
-    (C : ↥(RiordanArray.checkerboardSubgroup R)) : (checkerboardToDouble C).g = C.1.g :=
+    (C : ↥(RiordanArray.checkerboardSubgroup R)) : (checkerboardToDouble C).g = C.val.g :=
   DoubleRiordanArray.mk₂_g ..
 
 private lemma checkerboardToDouble_f {R : Type*} [CommRing R]
     (C : ↥(RiordanArray.checkerboardSubgroup R)) (i : Fin 2) :
-    (checkerboardToDouble C).f i = C.1.f := by
+    (checkerboardToDouble C).f i = C.val.f := by
   fin_cases i <;> [exact DoubleRiordanArray.mk₂_f_zero ..; exact DoubleRiordanArray.mk₂_f_one ..]
 
 /-- Monoid homomorphism embedding `RiordanArray.checkerboardSubgroup R` into
@@ -662,48 +667,49 @@ noncomputable def checkerboardEmb (R : Type*) [CommRing R] :
   map_one' := DoubleRiordanArray.ext₂ (checkerboardToDouble_g 1)
     (checkerboardToDouble_f 1 0) (checkerboardToDouble_f 1 1)
   map_mul' C₁ C₂ := by
-    have hpow : C₁.1.f ^ 2 = (checkerboardToDouble C₁).prodF := by
+    have hpow : C₁.val.f ^ 2 = (checkerboardToDouble C₁).prodF := by
       rw [prodF_double_eq, checkerboardToDouble_f, checkerboardToDouble_f, sq]
     have hg : (checkerboardToDouble C₁ * checkerboardToDouble C₂).g =
         (checkerboardToDouble (C₁ * C₂)).g := by
-      rw [mul_g_of_pow_eq _ _ C₁.1.constantCoeff_f hpow, checkerboardToDouble_g,
+      rw [mul_g_of_pow_eq _ _ C₁.val.constantCoeff_f hpow, checkerboardToDouble_g,
         checkerboardToDouble_g, checkerboardToDouble_g, Subgroup.coe_mul, RiordanArray.mul_g]
     have hf : ∀ i : Fin 2, (checkerboardToDouble C₁ * checkerboardToDouble C₂).f i =
         (checkerboardToDouble (C₁ * C₂)).f i := fun i ↦ by
       have hmul := h_mul_mul_f_of_pow_eq (checkerboardToDouble C₁) (checkerboardToDouble C₂) i
-        C₁.1.constantCoeff_f hpow
+        C₁.val.constantCoeff_f hpow
       rw [checkerboardToDouble_f, checkerboardToDouble_f, ← RiordanArray.mul_f,
         ← Subgroup.coe_mul, ← checkerboardToDouble_f (C₁ * C₂) i] at hmul
       have hsh := congrArg shift hmul
-      rw [shift_mul_of_constantCoeff_zero C₁.1.constantCoeff_f,
-        shift_mul_of_constantCoeff_zero C₁.1.constantCoeff_f] at hsh
-      exact C₁.1.isUnit_shift_f.mul_left_cancel hsh
+      rw [shift_mul_of_constantCoeff_zero C₁.val.constantCoeff_f,
+        shift_mul_of_constantCoeff_zero C₁.val.constantCoeff_f] at hsh
+      exact C₁.val.isUnit_shift_f.mul_left_cancel hsh
     exact DoubleRiordanArray.ext₂ hg.symm (hf 0).symm (hf 1).symm
 
 /-- Unfolding formula for `Combinatorics.MultipleRiordanArray.checkerboardEmb`. -/
 theorem checkerboardEmb_def (R : Type*) [CommRing R]
     (C : ↥(RiordanArray.checkerboardSubgroup R)) :
-    checkerboardEmb R C = DoubleRiordanArray.mk₂ C.1.g C.1.f C.1.f C.1.isUnit_constantCoeff_g
-      (RiordanArray.mem_checkerboardSubgroup.mp C.2).1
-      (RiordanArray.mem_checkerboardSubgroup.mp C.2).2 C.1.isUnit_coeff_one_f
-      (RiordanArray.mem_checkerboardSubgroup.mp C.2).2 C.1.isUnit_coeff_one_f := by rfl
+    checkerboardEmb R C =
+        DoubleRiordanArray.mk₂ C.val.g C.val.f C.val.f C.val.isUnit_constantCoeff_g
+      (RiordanArray.mem_checkerboardSubgroup.mp C.property).1
+      (RiordanArray.mem_checkerboardSubgroup.mp C.property).2 C.val.isUnit_coeff_one_f
+      (RiordanArray.mem_checkerboardSubgroup.mp C.property).2 C.val.isUnit_coeff_one_f := by rfl
 
 /-- Leading column series of `checkerboardEmb R C`. -/
 @[simp] theorem checkerboardEmb_g (R : Type*) [CommRing R]
     (C : ↥(RiordanArray.checkerboardSubgroup R)) :
-    (checkerboardEmb R C).g = C.1.g := by
+    (checkerboardEmb R C).g = C.val.g := by
   rw [checkerboardEmb_def, DoubleRiordanArray.mk₂_g]
 
 /-- First multiplier series of `checkerboardEmb R C`. -/
 @[simp] theorem checkerboardEmb_f_zero (R : Type*) [CommRing R]
     (C : ↥(RiordanArray.checkerboardSubgroup R)) :
-    (checkerboardEmb R C).f 0 = C.1.f := by
+    (checkerboardEmb R C).f 0 = C.val.f := by
   rw [checkerboardEmb_def, DoubleRiordanArray.mk₂_f_zero]
 
 /-- Second multiplier series of `checkerboardEmb R C`. -/
 @[simp] theorem checkerboardEmb_f_one (R : Type*) [CommRing R]
     (C : ↥(RiordanArray.checkerboardSubgroup R)) :
-    (checkerboardEmb R C).f 1 = C.1.f := by
+    (checkerboardEmb R C).f 1 = C.val.f := by
   rw [checkerboardEmb_def, DoubleRiordanArray.mk₂_f_one]
 
 /-- The embedding `checkerboardEmb R` is injective. -/

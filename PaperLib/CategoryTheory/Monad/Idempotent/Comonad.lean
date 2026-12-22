@@ -40,6 +40,11 @@ arbitrary category `C`:
   `CategoryTheory.Comonad.coreflectorCofixedSubcategory`,
   `CategoryTheory.Comonad.adjCofixedSubcategory`,
   `CategoryTheory.Comonad.instCoreflectiveCofixedSubcategory`.
+
+## References
+
+* Dario Beraldo, Kevin Lin, Wyatt Reeves, *Coherent sheaves, sheared D-modules, and Hochschild
+  cochains*, arXiv:2410.10692 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

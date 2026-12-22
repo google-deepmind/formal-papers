@@ -37,6 +37,12 @@ even two-ended `Graph.doubleIntLineGraph` admitting no two-way Eulerian trail).
   `Graph.not_hasOneWayEulerianTrail_intLineGraph`, `Graph.doubleIntLineGraph`,
   `Graph.not_satisfiesEulerTwo_doubleIntLineGraph`,
   `Graph.not_hasTwoWayEulerianTrail_doubleIntLineGraph`: positive and sharpness witnesses.
+
+## References
+
+* Nicanor Carrasco-Vargas, Valentino Delle Rose, Cristóbal Rojas, *Paths, Ends and The
+  Separation Problem for Infinite Graphs*, arXiv:2409.03113 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -320,24 +326,25 @@ theorem IsOneWayEulerianTrail.satisfiesEulerOne {G : Graph α β} {v : ℕ → �
     obtain ⟨N, _, hNF⟩ := hex_bound hFE hF
     have hvN : v N ∈ V(G.deleteEdges F) := (vertexSet_deleteEdges G F).symm ▸ (hl N).left_mem
     let C₀ := (G.deleteEdges F).connectedComponentOf (v N) hvN
-    have htail_mem : ∀ n ≥ N, e n ∈ E(C₀.1) := fun n hn ↦ by
+    have htail_mem : ∀ n ≥ N, e n ∈ E(C₀.val) := fun n hn ↦ by
       have hr0 := reachable_deleteEdges_oneWay_tail hl hNF (n - N)
       have hr : (G.deleteEdges F).Reachable (v N) (v n) := by rwa [Nat.add_sub_of_le hn] at hr0
-      exact C₀.2.isClosedSubgraph.closed ((deleteEdges_inc ..).mpr ⟨(hl n).inc_left, hNF n hn⟩)
+      exact C₀.property.isClosedSubgraph.closed
+          ((deleteEdges_inc ..).mpr ⟨(hl n).inc_left, hNF n hn⟩)
         (((G.deleteEdges F).mem_vertexSet_connectedComponentOf_iff hvN).mpr hr)
-    have heqC₀ : ∀ C : (G.deleteEdges F).ConnectedComponent, E(C.1).Infinite → C = C₀ := by
+    have heqC₀ : ∀ C : (G.deleteEdges F).ConnectedComponent, E(C.val).Infinite → C = C₀ := by
       intro C hCinf; by_contra hne
-      have hsubC : E(C.1) ⊆ e '' {n : ℕ | n < N} := fun f hf ↦ by
-        obtain ⟨n, rfl⟩ := hrange ▸ ((edgeSet_deleteEdges G F) ▸ C.2.le.edgeSet_mono hf).1
+      have hsubC : E(C.val) ⊆ e '' {n : ℕ | n < N} := fun f hf ↦ by
+        obtain ⟨n, rfl⟩ := hrange ▸ ((edgeSet_deleteEdges G F) ▸ C.property.le.edgeSet_mono hf).1
         refine ⟨n, ?_, rfl⟩; by_contra hn; simp only [mem_ofPred_eq, not_lt] at hn
-        obtain ⟨u, _, hu⟩ := C.1.exists_isLink_of_mem_edgeSet hf
-        obtain ⟨u', _, hu'⟩ := C₀.1.exists_isLink_of_mem_edgeSet (htail_mem n hn)
-        rcases (hu.mono (C.2.le.trans deleteEdges_le)).left_eq_or_eq
-          (hu'.mono (C₀.2.le.trans deleteEdges_le)) with h1 | h2
+        obtain ⟨u, _, hu⟩ := C.val.exists_isLink_of_mem_edgeSet hf
+        obtain ⟨u', _, hu'⟩ := C₀.val.exists_isLink_of_mem_edgeSet (htail_mem n hn)
+        rcases (hu.mono (C.property.le.trans deleteEdges_le)).left_eq_or_eq
+          (hu'.mono (C₀.property.le.trans deleteEdges_le)) with h1 | h2
         · exact hne (ConnectedComponent.eq_of_mem_of_mem hu.left_mem (h1 ▸ hu'.left_mem))
         · exact hne (ConnectedComponent.eq_of_mem_of_mem hu.left_mem (h2 ▸ hu'.right_mem))
       exact hCinf (((finite_lt_nat N).image e).subset hsubC)
-    have _ : Subsingleton {C : (G.deleteEdges F).ConnectedComponent // E(C.1).Infinite} :=
+    have _ : Subsingleton {C : (G.deleteEdges F).ConnectedComponent // E(C.val).Infinite} :=
       ⟨fun ⟨C₁, h₁⟩ ⟨C₂, h₂⟩ ↦ Subtype.ext ((heqC₀ C₁ h₁).trans (heqC₀ C₂ h₂).symm)⟩
     rw [infCompCount_def]; exact ENat.card_le_one
   have heven_ne : ∀ x ∈ V(G), x ≠ v 0 → (G.incidenceSet x).Finite → Even (G.degree x) := by
@@ -433,8 +440,8 @@ theorem IsTwoWayEulerianTrail.satisfiesEulerTwo {G : Graph α β} {v : ℤ → �
   have htails : ∀ {F : Set β}, F ⊆ E(G) → F.Finite →
       ∃ (M : ℕ) (Cneg Cpos : (G.deleteEdges F).ConnectedComponent),
         1 ≤ M ∧ (∀ n : ℤ, e n ∈ F → -(M : ℤ) ≤ n ∧ n < (M : ℤ)) ∧
-        v (-(M : ℤ)) ∈ V(Cneg.1) ∧ v (M : ℤ) ∈ V(Cpos.1) ∧
-        ∀ C : (G.deleteEdges F).ConnectedComponent, E(C.1).Infinite → C = Cneg ∨ C = Cpos := by
+        v (-(M : ℤ)) ∈ V(Cneg.val) ∧ v (M : ℤ) ∈ V(Cpos.val) ∧
+        ∀ C : (G.deleteEdges F).ConnectedComponent, E(C.val).Infinite → C = Cneg ∨ C = Cpos := by
     intro F hFE hF
     obtain ⟨M, hM1, hMF⟩ := hex_int_bound hFE hF
     have hvNeg : v (-(M : ℤ)) ∈ V(G.deleteEdges F) :=
@@ -443,46 +450,46 @@ theorem IsTwoWayEulerianTrail.satisfiesEulerTwo {G : Graph α β} {v : ℤ → �
       (vertexSet_deleteEdges G F).symm ▸ (hl (M : ℤ)).left_mem
     let Cneg := (G.deleteEdges F).connectedComponentOf (v (-(M : ℤ))) hvNeg
     let Cpos := (G.deleteEdges F).connectedComponentOf (v (M : ℤ)) hvPos
-    have hpos_mem : ∀ n : ℤ, (M : ℤ) ≤ n → e n ∈ E(Cpos.1) := fun n hn ↦ by
+    have hpos_mem : ∀ n : ℤ, (M : ℤ) ≤ n → e n ∈ E(Cpos.val) := fun n hn ↦ by
       have hr0 := reachable_deleteEdges_twoWay_pos hl (M : ℤ)
         (fun m _ hmem ↦ by have := (hMF m hmem).2; omega) (n - (M : ℤ)).toNat
       have hr : (G.deleteEdges F).Reachable (v (M : ℤ)) (v n) := by
         rwa [show (M : ℤ) + ((n - (M : ℤ)).toNat : ℤ) = n by omega] at hr0
-      exact Cpos.2.isClosedSubgraph.closed ((deleteEdges_inc ..).mpr
+      exact Cpos.property.isClosedSubgraph.closed ((deleteEdges_inc ..).mpr
         ⟨(hl n).inc_left, fun hmem ↦ by have := (hMF n hmem).2; omega⟩)
         (((G.deleteEdges F).mem_vertexSet_connectedComponentOf_iff hvPos).mpr hr)
-    have hneg_mem : ∀ n : ℤ, n < -(M : ℤ) → e n ∈ E(Cneg.1) := fun n hn ↦ by
+    have hneg_mem : ∀ n : ℤ, n < -(M : ℤ) → e n ∈ E(Cneg.val) := fun n hn ↦ by
       have hr0 := reachable_deleteEdges_twoWay_neg hl (M : ℤ)
         (fun m _ hmem ↦ by have := (hMF m hmem).1; omega) (-(M : ℤ) - (n + 1)).toNat
       have hr : (G.deleteEdges F).Reachable (v (-(M : ℤ))) (v (n + 1)) := by
         rwa [show -(M : ℤ) - ((-(M : ℤ) - (n + 1)).toNat : ℤ) = n + 1 by omega] at hr0
-      exact Cneg.2.isClosedSubgraph.closed ((deleteEdges_inc ..).mpr
+      exact Cneg.property.isClosedSubgraph.closed ((deleteEdges_inc ..).mpr
         ⟨(hl n).inc_right, fun hmem ↦ by have := (hMF n hmem).1; omega⟩)
         (((G.deleteEdges F).mem_vertexSet_connectedComponentOf_iff hvNeg).mpr hr)
     refine ⟨M, Cneg, Cpos, hM1, hMF,
       (G.deleteEdges F).mem_vertexSet_connectedComponentOf_self hvNeg,
       (G.deleteEdges F).mem_vertexSet_connectedComponentOf_self hvPos, fun C hCinf ↦ ?_⟩
     by_contra hneither; push Not at hneither
-    have hsubIco : E(C.1) ⊆ e '' Set.Ico (-(M : ℤ)) (M : ℤ) := fun f hf ↦ by
-      obtain ⟨n, rfl⟩ := hrange ▸ ((edgeSet_deleteEdges G F) ▸ C.2.le.edgeSet_mono hf).1
+    have hsubIco : E(C.val) ⊆ e '' Set.Ico (-(M : ℤ)) (M : ℤ) := fun f hf ↦ by
+      obtain ⟨n, rfl⟩ := hrange ▸ ((edgeSet_deleteEdges G F) ▸ C.property.le.edgeSet_mono hf).1
       refine ⟨n, ?_, rfl⟩; rw [mem_Ico]; by_contra hnotIco
-      obtain ⟨u, _, hu⟩ := C.1.exists_isLink_of_mem_edgeSet hf
+      obtain ⟨u, _, hu⟩ := C.val.exists_isLink_of_mem_edgeSet hf
       rcases lt_or_ge n (-(M : ℤ)) with hlt | hge
-      · obtain ⟨u', _, hu'⟩ := Cneg.1.exists_isLink_of_mem_edgeSet (hneg_mem n hlt)
-        rcases (hu.mono (C.2.le.trans deleteEdges_le)).left_eq_or_eq
-          (hu'.mono (Cneg.2.le.trans deleteEdges_le)) with h1 | h2
+      · obtain ⟨u', _, hu'⟩ := Cneg.val.exists_isLink_of_mem_edgeSet (hneg_mem n hlt)
+        rcases (hu.mono (C.property.le.trans deleteEdges_le)).left_eq_or_eq
+          (hu'.mono (Cneg.property.le.trans deleteEdges_le)) with h1 | h2
         · exact hneither.1 (ConnectedComponent.eq_of_mem_of_mem hu.left_mem (h1 ▸ hu'.left_mem))
         · exact hneither.1 (ConnectedComponent.eq_of_mem_of_mem hu.left_mem (h2 ▸ hu'.right_mem))
-      · obtain ⟨u', _, hu'⟩ := Cpos.1.exists_isLink_of_mem_edgeSet (hpos_mem n (by omega))
-        rcases (hu.mono (C.2.le.trans deleteEdges_le)).left_eq_or_eq
-          (hu'.mono (Cpos.2.le.trans deleteEdges_le)) with h1 | h2
+      · obtain ⟨u', _, hu'⟩ := Cpos.val.exists_isLink_of_mem_edgeSet (hpos_mem n (by omega))
+        rcases (hu.mono (C.property.le.trans deleteEdges_le)).left_eq_or_eq
+          (hu'.mono (Cpos.property.le.trans deleteEdges_le)) with h1 | h2
         · exact hneither.2 (ConnectedComponent.eq_of_mem_of_mem hu.left_mem (h1 ▸ hu'.left_mem))
         · exact hneither.2 (ConnectedComponent.eq_of_mem_of_mem hu.left_mem (h2 ▸ hu'.right_mem))
     exact hCinf (((Set.finite_Ico (-(M : ℤ)) (M : ℤ)).image e).subset hsubIco)
   have hEndLe : G.edgeEndCount ≤ 2 := edgeEndCount_le_iff.mpr fun F hFE hF ↦ by
     obtain ⟨_, Cneg, _, -, -, -, -, hor⟩ := htails hFE hF
-    let idx : {C : (G.deleteEdges F).ConnectedComponent // E(C.1).Infinite} → Bool :=
-      fun C ↦ decide (C.1 = Cneg)
+    let idx : {C : (G.deleteEdges F).ConnectedComponent // E(C.val).Infinite} → Bool :=
+      fun C ↦ decide (C.val = Cneg)
     have hinj_idx : Function.Injective idx := fun ⟨C₁, h₁⟩ ⟨C₂, h₂⟩ heq ↦ by
       dsimp only [idx] at heq
       by_cases hc₁ : C₁ = Cneg
@@ -501,12 +508,12 @@ theorem IsTwoWayEulerianTrail.satisfiesEulerTwo {G : Graph α β} {v : ℤ → �
   refine le_antisymm ?_ (hG.one_le_infCompCount hE_inf hF)
   obtain ⟨M, Cneg, Cpos, hM1, hMF, hvNegC, hvPosC, hor⟩ := htails hFE hF
   suffices hEq : Cneg = Cpos by
-    have _ : Subsingleton {C : (G.deleteEdges F).ConnectedComponent // E(C.1).Infinite} :=
+    have _ : Subsingleton {C : (G.deleteEdges F).ConnectedComponent // E(C.val).Infinite} :=
       ⟨fun ⟨C₁, h₁⟩ ⟨C₂, h₂⟩ ↦ Subtype.ext <|
         ((hor C₁ h₁).elim (·.trans hEq) id).trans ((hor C₂ h₂).elim (·.trans hEq) id).symm⟩
     rw [infCompCount_def]; exact ENat.card_le_one
   by_contra hNe
-  let S : Set α := V(Cneg.1)
+  let S : Set α := V(Cneg.val)
   have hvPos_notS : v (M : ℤ) ∉ S := fun hm ↦ hNe (ConnectedComponent.eq_of_mem_of_mem hm hvPosC)
   have hCutDel : (G.deleteEdges F).edgeCut S = ∅ := by
     rw [edgeCut_eq_empty_iff_forall_reachable]; intro x y hxy hxS
@@ -785,7 +792,7 @@ theorem not_satisfiesEulerTwo_doubleIntLineGraph : ¬ doubleIntLineGraph.Satisfi
       ((G.deleteEdges F).connectedComponentOf_eq_connectedComponentOf_iff trivial trivial).mp heq
     have h1S : (1 : ℤ) ∈ Sneg := hr.mem_of_edgeCut_eq_empty hCutEmpty (by simp [Sneg])
     simp [Sneg] at h1S
-  have hC0_inf : E(C0.1).Infinite := by
+  have hC0_inf : E(C0.val).Infinite := by
     have hreach : ∀ k : ℕ, (G.deleteEdges F).Reachable 0 (-(k : ℤ)) := fun k ↦ by
       induction k with
       | zero => exact Reachable.refl trivial
@@ -795,17 +802,17 @@ theorem not_satisfiesEulerTwo_doubleIntLineGraph : ¬ doubleIntLineGraph.Satisfi
             ⟨doubleIntLineGraph_isLink.mpr (.inr ⟨by omega, by push_cast; omega⟩),
               by simp [F]; omega⟩
         exact ih.trans hl.reachable
-    have hsub : (fun k : ℕ ↦ (-(k : ℤ) - 1, false)) '' Set.univ ⊆ E(C0.1) := by
+    have hsub : (fun k : ℕ ↦ (-(k : ℤ) - 1, false)) '' Set.univ ⊆ E(C0.val) := by
       rintro _ ⟨k, -, rfl⟩
       have hl : (G.deleteEdges F).IsLink (-(k : ℤ) - 1, false) (-(k : ℤ)) (-(k : ℤ) - 1) :=
         (deleteEdges_isLink ..).mpr
           ⟨doubleIntLineGraph_isLink.mpr (.inr ⟨by omega, rfl⟩), by simp [F]; omega⟩
-      exact C0.2.isClosedSubgraph.closed hl.inc_left
+      exact C0.property.isClosedSubgraph.closed hl.inc_left
         (((G.deleteEdges F).mem_vertexSet_connectedComponentOf_iff trivial).mpr (hreach k))
     have hinj0 : Function.Injective (fun k : ℕ ↦ (-(k : ℤ) - 1, false)) :=
       fun a b h ↦ by dsimp only at h; have := congrArg Prod.fst h; omega
     exact (Set.infinite_univ.image hinj0.injOn).mono hsub
-  have hC1_inf : E(C1.1).Infinite := by
+  have hC1_inf : E(C1.val).Infinite := by
     have hreach : ∀ k : ℕ, (G.deleteEdges F).Reachable 1 (1 + (k : ℤ)) := fun k ↦ by
       induction k with
       | zero => simpa using Reachable.refl (G := G.deleteEdges F) (x := 1) trivial
@@ -815,19 +822,19 @@ theorem not_satisfiesEulerTwo_doubleIntLineGraph : ¬ doubleIntLineGraph.Satisfi
           (deleteEdges_isLink ..).mpr
             ⟨doubleIntLineGraph_isLink.mpr (.inl ⟨rfl, by push_cast; omega⟩), by simp [F]; omega⟩
         exact ih.trans hl.reachable
-    have hsub : (fun k : ℕ ↦ (1 + (k : ℤ), false)) '' Set.univ ⊆ E(C1.1) := by
+    have hsub : (fun k : ℕ ↦ (1 + (k : ℤ), false)) '' Set.univ ⊆ E(C1.val) := by
       rintro _ ⟨k, -, rfl⟩
       have hl : (G.deleteEdges F).IsLink (1 + (k : ℤ), false) (1 + (k : ℤ)) (1 + (k : ℤ) + 1) :=
         (deleteEdges_isLink ..).mpr
           ⟨doubleIntLineGraph_isLink.mpr (.inl ⟨rfl, rfl⟩), by simp [F]; omega⟩
-      exact C1.2.isClosedSubgraph.closed hl.inc_left
+      exact C1.property.isClosedSubgraph.closed hl.inc_left
         (((G.deleteEdges F).mem_vertexSet_connectedComponentOf_iff trivial).mpr (hreach k))
     have hinj1 : Function.Injective (fun k : ℕ ↦ (1 + (k : ℤ), false)) :=
       fun a b h ↦ by dsimp only at h; have := congrArg Prod.fst h; omega
     exact (Set.infinite_univ.image hinj1.injOn).mono hsub
   have hinj2 : Function.Injective
       (fun b : Bool ↦ if b then (⟨C0, hC0_inf⟩ : {C : (G.deleteEdges F).ConnectedComponent //
-        E(C.1).Infinite}) else ⟨C1, hC1_inf⟩) := by
+        E(C.val).Infinite}) else ⟨C1, hC1_inf⟩) := by
     intro b₁ b₂ heq; cases b₁ <;> cases b₂
     · rfl
     · exact absurd (Subtype.mk.inj heq).symm hne01

@@ -63,6 +63,11 @@ and the Roelcke compactification `RoelckeCompactification G` under standard Lean
   `TopologicalSpace.IsInvolutiveGCompactification`,
   `TopologicalSpace.le_roelckeCompactification_of_isBiEquivariantCompactification`,
   `TopologicalSpace.maximalGCompactificationEquivRoelckeOfSIN`
+
+## References
+
+* K. L. Kozlov, A. G. Leiderman, *On two methods of constructing compactifications of
+  topological groups*, arXiv:2507.10353 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -157,11 +162,11 @@ theorem IsEquiuniformity.sInf {S : Set (UniformSpace X)} (hS : ∀ u ∈ S, IsEq
     IsEquiuniformity G (sInf S) := by
   refine ⟨fun g ↦ ?_, fun E hE ↦ ?_⟩
   · rw [uniformContinuous_iff_le_comap, sInf_eq_iInf', UniformSpace.comap_iInf]
-    exact iInf_mono fun u ↦ uniformContinuous_iff_le_comap.mp ((hS u.1 u.2).1 g)
+    exact iInf_mono fun u ↦ uniformContinuous_iff_le_comap.mp ((hS u.val u.property).1 g)
   · rw [sInf_eq_iInf', iInf_uniformity, Filter.mem_iInf] at hE
     rcases hE with ⟨I, hfin, V, hV, rfl⟩
     have : Finite I := hfin.to_subtype
-    choose O hO hOV using fun (i : I) ↦ (hS i.1.1 i.1.2).2 (V i) (hV i)
+    choose O hO hOV using fun (i : I) ↦ (hS i.val.val i.val.property).2 (V i) (hV i)
     exact ⟨⋂ i : I, O i, iInter_mem.mpr hO,
       fun g hg x ↦ mem_iInter.mpr fun i ↦ hOV i g ((mem_iInter.mp hg) i) x⟩
 
@@ -275,7 +280,8 @@ private lemma sInf_toTopologicalSpace_eq_of_nonempty {X : Type*} {τ : Topologic
     (sInf S).toTopologicalSpace = τ := by
   have : Nonempty S := hne.to_subtype
   rw [sInf_eq_iInf', UniformSpace.toTopologicalSpace_iInf]
-  have hcongr : (⨅ u : S, u.1.toTopologicalSpace) = ⨅ _ : S, τ := iInf_congr fun u ↦ hS u.1 u.2
+  have hcongr : (⨅ u : S, u.val.toTopologicalSpace) = ⨅ _ : S, τ :=
+    iInf_congr fun u ↦ hS u.val u.property
   rw [hcongr, iInf_const]
 
 section GTychonoffExplicit
@@ -1324,7 +1330,7 @@ noncomputable def maximalGCompactificationHomeomorphCircle :
 private lemma nonempty_remainder_roelckeUnit_of_not_compactSpace {G : Type u} [Group G]
     [TopologicalSpace G] [IsTopologicalGroup G] [T0Space G] (hnc : ¬ CompactSpace G) :
     (compactificationRemainder (roelckeUnit G)).Nonempty := by
-  rw [Set.nonempty_iff_ne_empty, compactificationRemainder_def, Ne, Set.compl_empty_iff]
+  rw [← Set.ne_empty_iff_nonempty, compactificationRemainder_def, Ne, Set.compl_empty_iff]
   refine fun hsurj ↦ hnc ⟨(isDenseEmbedding_roelckeUnit G).isEmbedding.isCompact_iff.mpr ?_⟩
   simpa [hsurj] using isCompact_univ
 

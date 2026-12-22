@@ -12,7 +12,10 @@ import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Weak Limits of Truncated Bochner Sequences via $L^1$–$L^\infty$ Duality
@@ -38,6 +41,11 @@ $(\Omega, \Sigma, \mu)$:
 
 * `MeasureTheory.Lp.tendsto_toWeakSpace_of_trunc_approx`
 * `MeasureTheory.Lp.exists_weak_subseq_of_radonNikodym_trunc`
+
+## References
+
+* Syamantak Das, Tanmoy Paul, *A study on various generalizations of Generalized centers
+  $\bm{(GC)}$ in Banach spaces*, arXiv:2311.15818 (2023) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section

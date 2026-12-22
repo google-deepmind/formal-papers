@@ -80,12 +80,13 @@ theorem isWQO_unionWQO (hd : χ.IsDisjoint) : (χ.unionWQO hd).IsWQO := by
 def Colour (hd : χ.IsDisjoint) : Type w := {x : α // x ∈ (χ.unionWQO hd).E}
 
 instance (hd : χ.IsDisjoint) : Preorder (Colour hd) where
-  le a b := (χ.unionWQO hd).le a.1 b.1
-  le_refl a := (χ.unionWQO hd).refl a.1 a.2
-  le_trans a b c h₁ h₂ := (χ.unionWQO hd).trans a.1 a.2 b.1 b.2 c.1 c.2 h₁ h₂
+  le a b := (χ.unionWQO hd).le a.val b.val
+  le_refl a := (χ.unionWQO hd).refl a.val a.property
+  le_trans a b c h₁ h₂ :=
+      (χ.unionWQO hd).trans a.val a.property b.val b.property c.val c.property h₁ h₂
 
 instance (hd : χ.IsDisjoint) : WellQuasiOrderedLE (Colour hd) :=
-  ⟨fun f ↦ isWQO_unionWQO hd (fun n ↦ (f n).1) fun n ↦ (f n).2⟩
+  ⟨fun f ↦ isWQO_unionWQO hd (fun n ↦ (f n).val) fun n ↦ (f n).property⟩
 
 end ColourScheme
 
@@ -110,7 +111,7 @@ noncomputable def colour (hd : χ.IsDisjoint) (P : ColouredPainting χ) (e : Set
     P.φ_mem hd P.fits.internally_three_connected.1.some_mem⟩
 
 theorem colour_val (hd : χ.IsDisjoint) (P : ColouredPainting χ) {e : Set S} (he : e ∈ P.Γ.E) :
-    (P.colour hd e).1 = P.φ e := by
+    (P.colour hd e).val = P.φ e := by
   simp [colour, he]
 
 end ColouredPainting
@@ -158,25 +159,25 @@ omit [TopologicalSpace S] in
       Adj := fun a b ↦ R a b ∨ R b a
       adj_sub := by
         rintro a b (⟨x, rfl, rfl⟩ | ⟨x, rfl, rfl⟩)
-        · exact fun h ↦ hdj x.2 (h ▸ (f x).2)
-        · exact fun h ↦ hdj x.2 (h.symm ▸ (f x).2)
+        · exact fun h ↦ hdj x.property (h ▸ (f x).property)
+        · exact fun h ↦ hdj x.property (h.symm ▸ (f x).property)
       edge_vert := by
         rintro a b (⟨x, rfl, rfl⟩ | ⟨x, rfl, rfl⟩)
-        · exact hX x.2
-        · exact hY (f x).2
+        · exact hX x.property
+        · exact hY (f x).property
       symm := ⟨fun a b h ↦ h.symm⟩ }
   have hδ : GM04.IsPairing U δ := by
     refine (GM04.isPairing_iff hU).mpr ⟨Subset.rfl, ?_⟩
     rintro a b c (⟨x, hx, hb⟩ | ⟨x, hb, hx⟩) (⟨y, hy, hc⟩ | ⟨y, hc, hy⟩)
     · rw [hb, hc, Subtype.ext (hx.symm.trans hy)]
-    · exact absurd (hy ▸ (f y).2 : a ∈ Y) (hdj (hx ▸ x.2))
-    · exact absurd (hx ▸ (f x).2 : a ∈ Y) (hdj (hy ▸ y.2))
+    · exact absurd (hy ▸ (f y).property : a ∈ Y) (hdj (hx ▸ x.property))
+    · exact absurd (hx ▸ (f x).property : a ∈ Y) (hdj (hy ▸ y.property))
     · rw [hb, hc, f.injective (Subtype.ext (hx.symm.trans hy))]
   refine ⟨δ, ⟨hδ.1, rfl⟩, hδ, (GM04.pairs_iff_of_isPairing hU hδ).mpr
     ⟨hX, hY, hdisj, ?_, ?_⟩⟩
   · rintro a b (⟨x, rfl, rfl⟩ | ⟨x, rfl, rfl⟩)
-    · exact Or.inl ⟨x.2, (f x).2⟩
-    · exact Or.inr ⟨(f x).2, x.2⟩
+    · exact Or.inl ⟨x.property, (f x).property⟩
+    · exact Or.inr ⟨(f x).property, x.property⟩
   · rintro v (hv | hv)
     · exact ⟨f ⟨v, hv⟩, Or.inl ⟨⟨v, hv⟩, rfl, rfl⟩⟩
     · exact ⟨f.symm ⟨v, hv⟩, Or.inr ⟨f.symm ⟨v, hv⟩, rfl, by simp⟩⟩
@@ -202,17 +203,17 @@ omit [TopologicalSpace S] in
       intro ha hb
       have hc : (c : S) ∈ GM04.componentVerts H x := by
         obtain ⟨h₁, h₂⟩ := ha
-        exact ⟨c.2, h₂.trans (SimpleGraph.Adj.reachable hac)⟩
+        exact ⟨c.property, h₂.trans (SimpleGraph.Adj.reachable hac)⟩
       have hstep : (G.induce (GM04.componentVerts H x)).Adj ⟨a, ha⟩ ⟨c, hc⟩ :=
         hadj _ _ hac
       exact hstep.reachable.trans (ih hc hb)
   have hx := GM04.self_mem_componentVerts H x
   intro u v
-  obtain ⟨hu, hru⟩ := u.2
-  obtain ⟨hv, hrv⟩ := v.2
+  obtain ⟨hu, hru⟩ := u.property
+  obtain ⟨hv, hrv⟩ := v.property
   obtain ⟨wu⟩ := hru
   obtain ⟨wv⟩ := hrv
-  exact (key _ _ wu hx u.2).symm.trans (key _ _ wv hx v.2)
+  exact (key _ _ wu hx u.property).symm.trans (key _ _ wv hx v.property)
 
 /-- A simulation of one painting patchwork in another is an inflation. -/
 theorem inflation_of_simulated (hd : χ.IsDisjoint) {P P' : ColouredPainting χ}
@@ -239,7 +240,7 @@ theorem inflation_of_simulated (hd : χ.IsDisjoint) {P P' : ColouredPainting χ}
   · obtain ⟨D, hD, hDv⟩ := hcomp v hv
     rw [← hDv]
     exact preconnected_of_isComponent hadj hD
-  · have : (χ.unionWQO hd).le (P.colour hd e).1 (P'.colour hd (ηe e)).1 := hexp.φ_le e he
+  · have : (χ.unionWQO hd).le (P.colour hd e).val (P'.colour hd (ηe e)).val := hexp.φ_le e he
     rwa [P.colour_val hd he, P'.colour_val hd (hexp.edge_mem e he)] at this
 
 end PaperLib.GraphMinor.GM19

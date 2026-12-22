@@ -7,7 +7,8 @@ import Mathlib.Analysis.Matrix.Order
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import Mathlib.Probability.Moments.Variance
-import TauCeti.Probability.Moments.Covariance
+import TauCeti.Probability.Moments.Covariance.Basic
+import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 
 /-!
 # Multi-Parameter Brownian Sheet and Brownian Tents
@@ -83,6 +84,11 @@ unit hypercube `Cube01 p := Fin p → unitInterval` under standard Lean axioms:
 * `ProbabilityTheory.exists_nontrivial_brownianSheet`,
   `ProbabilityTheory.exists_nontrivial_brownianTent`,
   `ProbabilityTheory.not_isCovarianceKernel_neg_brownianSheetCov`.
+
+## References
+
+* A. Cabaña, E. M. Cabaña, *Brownian sheet and uniformity tests on the hypercube*,
+  arXiv:2509.06134 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -101,8 +107,8 @@ section Helpers
 private lemma isCovarianceKernel_mul {T : Type*} {K₁ K₂ : T → T → ℝ}
     (h₁ : IsCovarianceKernel K₁) (h₂ : IsCovarianceKernel K₂) :
     IsCovarianceKernel (fun s t ↦ K₁ s t * K₂ s t) := fun J ↦ by
-  have heq : (Matrix.of fun i j : J ↦ K₁ i.1 j.1 * K₂ i.1 j.1) =
-      (Matrix.of fun i j : J ↦ K₁ i.1 j.1) ⊙ (Matrix.of fun i j : J ↦ K₂ i.1 j.1) := by
+  have heq : (Matrix.of fun i j : J ↦ K₁ i.val j.val * K₂ i.val j.val) =
+      (Matrix.of fun i j : J ↦ K₁ i.val j.val) ⊙ (Matrix.of fun i j : J ↦ K₂ i.val j.val) := by
     ext; simp
   exact heq ▸ (h₁ J).hadamard (h₂ J)
 
@@ -147,14 +153,14 @@ theorem brownianSheetCov_diag (p : ℕ) (t : Cube01 p) :
 theorem brownianSheetCov_nonneg (p : ℕ) (s t : Cube01 p) :
     0 ≤ brownianSheetCov p s t := by
   rw [brownianSheetCov_def]
-  exact Finset.prod_nonneg fun j _ ↦ le_min (s j).2.1 (t j).2.1
+  exact Finset.prod_nonneg fun j _ ↦ le_min (s j).property.1 (t j).property.1
 
 /-- Evaluation of `brownianSheetCov p t 1` at the top corner `(1 : Cube01 p)`. -/
 @[simp]
 theorem brownianSheetCov_one_right (p : ℕ) (t : Cube01 p) :
     brownianSheetCov p t 1 = ∏ j : Fin p, (t j : ℝ) := by
   simp only [brownianSheetCov_def, Pi.one_apply, Set.Icc.coe_one]
-  exact Finset.prod_congr rfl fun j _ ↦ min_eq_left (t j).2.2
+  exact Finset.prod_congr rfl fun j _ ↦ min_eq_left (t j).property.2
 
 /-- Evaluation of `brownianSheetCov p 1 t` at the top corner `(1 : Cube01 p)`. -/
 @[simp]
@@ -169,8 +175,8 @@ theorem brownianSheetCov_zero_of_coord_zero {p : ℕ} {s t : Cube01 p} {j : Fin 
   rw [brownianSheetCov_def]
   refine Finset.prod_eq_zero (Finset.mem_univ j) ?_
   rcases h with hs | ht
-  · rw [hs, Set.Icc.coe_zero, min_eq_left (t j).2.1]
-  · rw [ht, Set.Icc.coe_zero, min_eq_right (s j).2.1]
+  · rw [hs, Set.Icc.coe_zero, min_eq_left (t j).property.1]
+  · rw [ht, Set.Icc.coe_zero, min_eq_right (s j).property.1]
 
 /-- **Positive semidefiniteness of the Brownian sheet kernel**: for every `p : ℕ`,
 `brownianSheetCov p` is a covariance kernel on `Cube01 p`. -/
@@ -178,7 +184,7 @@ theorem isCovarianceKernel_brownianSheetCov (p : ℕ) :
     IsCovarianceKernel (brownianSheetCov p) := by
   have hcoord (j : Fin p) :
       IsCovarianceKernel (fun s t : Cube01 p ↦ min (s j : ℝ) (t j : ℝ)) :=
-    isCovarianceKernel_min.comp fun s : Cube01 p ↦ (⟨(s j : ℝ), (s j).2.1⟩ : ℝ≥0)
+    isCovarianceKernel_min.comp fun s : Cube01 p ↦ (⟨(s j : ℝ), (s j).property.1⟩ : ℝ≥0)
   have hprod : ∀ S : Finset (Fin p),
       IsCovarianceKernel (fun s t : Cube01 p ↦ ∏ j ∈ S, min (s j : ℝ) (t j : ℝ)) := by
     intro S
@@ -348,9 +354,9 @@ theorem brownianTentCov_nonneg {p : ℕ} (H : Finset (Fin p)) (s t : Cube01 p) :
   refine Finset.prod_nonneg fun j _ ↦ sub_nonneg.mpr ?_
   rcases le_total (s j : ℝ) (t j : ℝ) with hst | hts
   · rw [min_eq_left hst]
-    exact mul_le_of_le_one_right (s j).2.1 (t j).2.2
+    exact mul_le_of_le_one_right (s j).property.1 (t j).property.2
   · rw [min_eq_right hts]
-    exact mul_le_of_le_one_left (t j).2.1 (s j).2.2
+    exact mul_le_of_le_one_left (t j).property.1 (s j).property.2
 
 /-- On `H = ∅`, `brownianTentCov ∅ s t` reduces to the constant unit kernel `1`. -/
 @[simp]
@@ -366,8 +372,8 @@ theorem brownianTentCov_zero_of_boundary {p : ℕ} {H : Finset (Fin p)} {s t : C
   rw [brownianTentCov_def]
   refine Finset.prod_eq_zero hjH ?_
   rcases hbj with h0 | h1
-  · rw [h0, Set.Icc.coe_zero, min_eq_left (t j).2.1, zero_mul, sub_self]
-  · rw [h1, Set.Icc.coe_one, min_eq_right (t j).2.2, one_mul, sub_self]
+  · rw [h0, Set.Icc.coe_zero, min_eq_left (t j).property.1, zero_mul, sub_self]
+  · rw [h1, Set.Icc.coe_one, min_eq_right (t j).property.2, one_mul, sub_self]
 
 /-- Right-argument boundary vanishing: `brownianTentCov H s t = 0` whenever `t j ∈ {0, 1}` for some
 `j ∈ H`. -/

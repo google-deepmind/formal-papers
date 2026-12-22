@@ -1,7 +1,7 @@
 module
 
 public import TauCeti.Algebra.Lie.Heisenberg.Basic
-public import TauCeti.LinearAlgebra.SymmetricAlgebra.LieModule
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.Lie.Module
 
 /-!
 # Algebraic Poisson Algebras, Classical Comomentum Maps, and the Lie-Poisson Algebra
@@ -36,6 +36,11 @@ bracket on `SymmetricAlgebra R L`, and `[Nontrivial R]` Heisenberg separation wi
 - `SymmetricAlgebra.liePoissonBracket`, `SymmetricAlgebra.isPoissonBracket_liePoissonBracket`,
   `SymmetricAlgebra.eq_liePoissonBracket_of_ι_ι`, `SymmetricAlgebra.isClassicalComomentumMap_ι`:
   the Lie-Poisson bracket on `SymmetricAlgebra R L`, uniqueness, and comomentum property of `ι`.
+
+## References
+
+* Zhou Mai, *From Kontsevich Graphs to Feynman graphs, a Viewpoint from the Star Products of
+  Scalar Fields*, arXiv:1908.09666 (2019) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -441,7 +446,7 @@ def IsPoissonBracket.restrictIdealizer {B : P →ₗ[R] P →ₗ[R] P} (hB : B.I
     (I : Ideal P) :
     hB.poissonIdealizer I →ₗ[R] hB.poissonIdealizer I →ₗ[R] hB.poissonIdealizer I where
   toFun f :=
-    { toFun := fun g ↦ ⟨B f.1 g.1, hB.apply_mem_poissonIdealizer f.2 g.2⟩
+    { toFun := fun g ↦ ⟨B f.val g.val, hB.apply_mem_poissonIdealizer f.property g.property⟩
       map_add' := fun g₁ g₂ ↦ Subtype.ext (by simp)
       map_smul' := fun r g ↦ Subtype.ext (by simp) }
   map_add' f₁ f₂ := by ext g; simp
@@ -450,7 +455,8 @@ def IsPoissonBracket.restrictIdealizer {B : P →ₗ[R] P →ₗ[R] P} (hB : B.I
 /-- Definitional equality for `IsPoissonBracket.restrictIdealizer`. -/
 theorem IsPoissonBracket.restrictIdealizer_def {B : P →ₗ[R] P →ₗ[R] P} (hB : B.IsPoissonBracket)
     (I : Ideal P) (f g : hB.poissonIdealizer I) :
-    hB.restrictIdealizer I f g = ⟨B f.1 g.1, hB.apply_mem_poissonIdealizer f.2 g.2⟩ := by rfl
+    hB.restrictIdealizer I f g =
+        ⟨B f.val g.val, hB.apply_mem_poissonIdealizer f.property g.property⟩ := by rfl
 
 /-- Coercion to `P` of the restricted Poisson bracket `hB.restrictIdealizer I` recovers `B`. -/
 @[simp, grind =]
@@ -462,10 +468,10 @@ theorem IsPoissonBracket.coe_restrictIdealizer_apply {B : P →ₗ[R] P →ₗ[R
 theorem IsPoissonBracket.isPoissonBracket_restrictIdealizer {B : P →ₗ[R] P →ₗ[R] P}
     (hB : B.IsPoissonBracket) (I : Ideal P) :
     (hB.restrictIdealizer I).IsPoissonBracket := by
-  refine ⟨fun f ↦ Subtype.ext (hB.apply_self f.1),
+  refine ⟨fun f ↦ Subtype.ext (hB.apply_self f.val),
     fun f g h ↦ Subtype.ext ?_, fun f g h ↦ Subtype.ext ?_⟩
-  · simpa using hB.jacobi f.1 g.1 h.1
-  · simpa using hB.leibniz_right f.1 g.1 h.1
+  · simpa using hB.jacobi f.val g.val h.val
+  · simpa using hB.leibniz_right f.val g.val h.val
 
 /-- The subalgebra inclusion `(hB.poissonIdealizer I).val` is a Poisson algebra morphism. -/
 theorem IsPoissonBracket.isPoissonAlgHom_poissonIdealizer_val {B : P →ₗ[R] P →ₗ[R] P}
@@ -473,22 +479,22 @@ theorem IsPoissonBracket.isPoissonAlgHom_poissonIdealizer_val {B : P →ₗ[R] P
     IsPoissonAlgHom (hB.restrictIdealizer I) B (hB.poissonIdealizer I).val :=
   fun _ _ ↦ rfl
 
-/-- The trace ideal `I.comap (hB.poissonIdealizer I).val` inside `hB.poissonIdealizer I`
+/-- The trace ideal `I.comap (hB.poissonIdealizer I).val.toRingHom` inside `hB.poissonIdealizer I`
 is a Poisson ideal for `hB.restrictIdealizer I`. -/
 theorem IsPoissonBracket.isPoissonIdeal_comap_poissonIdealizer_val {B : P →ₗ[R] P →ₗ[R] P}
     (hB : B.IsPoissonBracket) (I : Ideal P) :
-    (hB.restrictIdealizer I).IsPoissonIdeal (I.comap (hB.poissonIdealizer I).val) :=
-  fun f _ hg ↦ f.2 _ hg
+    (hB.restrictIdealizer I).IsPoissonIdeal (I.comap (hB.poissonIdealizer I).val.toRingHom) :=
+  fun f _ hg ↦ f.property _ hg
 
 /-- Algebraic Marsden-Weinstein-Meyer reduced Poisson bracket on
-`hB.poissonIdealizer I ⧸ I.comap (hB.poissonIdealizer I).val`. -/
+`hB.poissonIdealizer I ⧸ I.comap (hB.poissonIdealizer I).val.toRingHom`. -/
 def IsPoissonBracket.coisotropicReduction {B : P →ₗ[R] P →ₗ[R] P} (hB : B.IsPoissonBracket)
     (I : Ideal P) :
-    (hB.poissonIdealizer I ⧸ I.comap (hB.poissonIdealizer I).val) →ₗ[R]
-      (hB.poissonIdealizer I ⧸ I.comap (hB.poissonIdealizer I).val) →ₗ[R]
-        (hB.poissonIdealizer I ⧸ I.comap (hB.poissonIdealizer I).val) :=
+    (hB.poissonIdealizer I ⧸ I.comap (hB.poissonIdealizer I).val.toRingHom) →ₗ[R]
+      (hB.poissonIdealizer I ⧸ I.comap (hB.poissonIdealizer I).val.toRingHom) →ₗ[R]
+        (hB.poissonIdealizer I ⧸ I.comap (hB.poissonIdealizer I).val.toRingHom) :=
   (hB.isPoissonBracket_restrictIdealizer I).quotient
-    (I.comap (hB.poissonIdealizer I).val)
+    (I.comap (hB.poissonIdealizer I).val.toRingHom)
     (hB.isPoissonIdeal_comap_poissonIdealizer_val I)
 
 /-- Definitional unfolding of `IsPoissonBracket.coisotropicReduction`. -/
@@ -496,7 +502,7 @@ theorem IsPoissonBracket.coisotropicReduction_def {B : P →ₗ[R] P →ₗ[R] P
     (hB : B.IsPoissonBracket) (I : Ideal P) :
     hB.coisotropicReduction I =
       (hB.isPoissonBracket_restrictIdealizer I).quotient
-        (I.comap (hB.poissonIdealizer I).val)
+        (I.comap (hB.poissonIdealizer I).val.toRingHom)
         (hB.isPoissonIdeal_comap_poissonIdealizer_val I) := by rfl
 
 /-- Evaluation of the Marsden-Weinstein-Meyer coisotropic reduction bracket
@@ -505,9 +511,9 @@ theorem IsPoissonBracket.coisotropicReduction_def {B : P →ₗ[R] P →ₗ[R] P
 theorem IsPoissonBracket.coisotropicReduction_mk_mk {B : P →ₗ[R] P →ₗ[R] P}
     (hB : B.IsPoissonBracket) (I : Ideal P) (f g : hB.poissonIdealizer I) :
     hB.coisotropicReduction I
-        (Ideal.Quotient.mk (I.comap (hB.poissonIdealizer I).val) f)
-        (Ideal.Quotient.mk (I.comap (hB.poissonIdealizer I).val) g) =
-      Ideal.Quotient.mk (I.comap (hB.poissonIdealizer I).val)
+        (Ideal.Quotient.mk (I.comap (hB.poissonIdealizer I).val.toRingHom) f)
+        (Ideal.Quotient.mk (I.comap (hB.poissonIdealizer I).val.toRingHom) g) =
+      Ideal.Quotient.mk (I.comap (hB.poissonIdealizer I).val.toRingHom)
         (hB.restrictIdealizer I f g) := by rfl
 
 /-- The Marsden-Weinstein-Meyer coisotropic reduction bracket is a Poisson bracket. -/
@@ -515,7 +521,7 @@ theorem IsPoissonBracket.isPoissonBracket_coisotropicReduction {B : P →ₗ[R] 
     (hB : B.IsPoissonBracket) (I : Ideal P) :
     (hB.coisotropicReduction I).IsPoissonBracket :=
   (hB.isPoissonBracket_restrictIdealizer I).isPoissonBracket_quotient
-    (I.comap (hB.poissonIdealizer I).val)
+    (I.comap (hB.poissonIdealizer I).val.toRingHom)
     (hB.isPoissonIdeal_comap_poissonIdealizer_val I)
 
 end MorphismsAndReduction

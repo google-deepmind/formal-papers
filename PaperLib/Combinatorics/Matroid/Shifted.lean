@@ -27,6 +27,11 @@ standard Lean axioms.
   `Matroid.isShifted_iff_isVicinalTotal`, `Matroid.isShifted_iff_basis_exchange`,
   `Matroid.lowerSchubertMatroid_twoFour_witness`, `Matroid.not_isShifted_u12DisjointSum`,
   `Matroid.not_isShifted_unif_sum_unif`.
+
+## References
+
+* Ethan Partida, *Shifted and Threshold Matroids*, arXiv:2408.07810 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -307,7 +312,7 @@ private lemma iso_image_singleton (e : M.Iso N) {x : α} (hx : x ∈ M.E) :
   ext y; rw [e.image_def]
   simp only [Set.mem_image, Set.mem_preimage, Set.mem_singleton_iff, Subtype.exists]
   exact ⟨fun ⟨_, _, ⟨_, _, rfl, hab⟩, rfl⟩ ↦ congrArg Subtype.val hab.symm,
-    fun h ↦ h ▸ ⟨_, (e.toEquiv ⟨x, hx⟩).2, ⟨x, hx, rfl, rfl⟩, rfl⟩⟩
+    fun h ↦ h ▸ ⟨_, (e.toEquiv ⟨x, hx⟩).property, ⟨x, hx, rfl, rfl⟩, rfl⟩⟩
 
 private lemma mem_iso_image_equiv_iff (e : M.Iso N) {x : α} (hx : x ∈ M.E) {S : Set α}
     (hS : S ⊆ M.E) : (e.toEquiv ⟨x, hx⟩ : β) ∈ e.image S ↔ x ∈ S := by
@@ -318,27 +323,28 @@ private lemma mem_iso_image_equiv_iff (e : M.Iso N) {x : α} (hx : x ∈ M.E) {S
     Set.singleton_subset_iff] at h'
 
 private lemma vicinalLe_of_iso {P : Matroid α} {Q : Matroid β} (f : P.Iso Q) (u v : P.E)
-    (huv : Q.VicinalLe (f.toEquiv u).1 (f.toEquiv v).1) : P.VicinalLe u.1 v.1 := by
+    (huv : Q.VicinalLe (f.toEquiv u).val (f.toEquiv v).val) : P.VicinalLe u.val v.val := by
   rw [vicinalLe_iff_exchange] at huv ⊢
-  refine ⟨u.2, v.2, fun B hB hvB huB ↦ ?_⟩
+  refine ⟨u.property, v.property, fun B hB hvB huB ↦ ?_⟩
   have hBE := hB.subset_ground
   have hBaseN := huv.2.2 (f.image B) ((f.isBase_image_iff hBE).mpr hB)
-    ((mem_iso_image_equiv_iff f v.2 hBE).mpr hvB) (by rwa [mem_iso_image_equiv_iff f u.2 hBE])
-  have himg : f.image (insert u.1 (B \ {v.1})) =
-      insert (f.toEquiv u).1 (f.image B \ {(f.toEquiv v).1}) := by
-    rw [← Set.singleton_union, f.image_union, f.image_sdiff, iso_image_singleton f u.2,
-      iso_image_singleton f v.2, Set.singleton_union]
-  rwa [← f.isBase_image_iff (Set.insert_subset u.2 (Set.sdiff_subset.trans hBE)), himg]
+    ((mem_iso_image_equiv_iff f v.property hBE).mpr hvB)
+        (by rwa [mem_iso_image_equiv_iff f u.property hBE])
+  have himg : f.image (insert u.val (B \ {v.val})) =
+      insert (f.toEquiv u).val (f.image B \ {(f.toEquiv v).val}) := by
+    rw [← Set.singleton_union, f.image_union, f.image_sdiff, iso_image_singleton f u.property,
+      iso_image_singleton f v.property, Set.singleton_union]
+  rwa [← f.isBase_image_iff (Set.insert_subset u.property (Set.sdiff_subset.trans hBE)), himg]
 
 /-- A bundled matroid isomorphism preserves and reflects `Matroid.VicinalLe`. -/
 theorem Iso.vicinalLe_iff (e : M.Iso N) (x y : M.E) :
-    N.VicinalLe (e.toEquiv x).1 (e.toEquiv y).1 ↔ M.VicinalLe x.1 y.1 :=
+    N.VicinalLe (e.toEquiv x).val (e.toEquiv y).val ↔ M.VicinalLe x.val y.val :=
   ⟨vicinalLe_of_iso e x y,
     fun h ↦ vicinalLe_of_iso e.symm (e.toEquiv x) (e.toEquiv y) (by simpa)⟩
 
 /-- Transfer `Matroid.VicinalLe` forward along a bundled matroid isomorphism. -/
 theorem VicinalLe.iso (e : M.Iso N) (h : M.VicinalLe i j) :
-    N.VicinalLe (e.toEquiv ⟨i, h.ground_left⟩).1 (e.toEquiv ⟨j, h.ground_right⟩).1 :=
+    N.VicinalLe (e.toEquiv ⟨i, h.ground_left⟩).val (e.toEquiv ⟨j, h.ground_right⟩).val :=
   (e.vicinalLe_iff ⟨i, h.ground_left⟩ ⟨j, h.ground_right⟩).mpr h
 
 /-- `M` has a **total vicinal preorder** if all elements of `M.E` are `VicinalLe`-comparable. -/
@@ -354,9 +360,9 @@ theorem isVicinalTotal_def (M : Matroid α) :
 private lemma isVicinalTotal_of_iso {P : Matroid α} {Q : Matroid β} (f : P.Iso Q)
     (hP : P.IsVicinalTotal) : Q.IsVicinalTotal := fun u v hu hv ↦ by
   obtain ⟨x, hx⟩ := f.toEquiv.surjective ⟨u, hu⟩; obtain ⟨y, hy⟩ := f.toEquiv.surjective ⟨v, hv⟩
-  have hxu : (f.toEquiv x).1 = u := congrArg Subtype.val hx
-  have hyv : (f.toEquiv y).1 = v := congrArg Subtype.val hy
-  exact (hP x.2 y.2).elim (fun h ↦ Or.inl (hxu ▸ hyv ▸ h.iso f))
+  have hxu : (f.toEquiv x).val = u := congrArg Subtype.val hx
+  have hyv : (f.toEquiv y).val = v := congrArg Subtype.val hy
+  exact (hP x.property y.property).elim (fun h ↦ Or.inl (hxu ▸ hyv ▸ h.iso f))
     (fun h ↦ Or.inr (hxu ▸ hyv ▸ h.iso f))
 
 /-- A bundled matroid isomorphism preserves and reflects `Matroid.IsVicinalTotal`. -/
@@ -370,25 +376,28 @@ theorem IsVicinalTotal.iso (h : M.IsVicinalTotal) (e : M.Iso N) : N.IsVicinalTot
 private noncomputable def vicinalSwapMap (M : Matroid α) (i j : α) (hij : M.VicinalLe i j)
     [DecidablePred fun B : Set α ↦ i ∈ B] :
     {B : Set α // M.IsBase B ∧ j ∈ B} → {B : Set α // M.IsBase B ∧ i ∈ B} :=
-  fun B ↦ if hiB : i ∈ B.1 then ⟨B.1, B.2.1, hiB⟩ else
-    ⟨insert i (B.1 \ {j}), (vicinalLe_iff_exchange.mp hij).2.2 B.1 B.2.1 B.2.2 hiB,
+  fun B ↦ if hiB : i ∈ B.val then ⟨B.val, B.property.1, hiB⟩ else
+    ⟨insert i (B.val \ {j}),
+        (vicinalLe_iff_exchange.mp hij).2.2 B.val B.property.1 B.property.2 hiB,
       Set.mem_insert i _⟩
 
 private lemma vicinalSwapMap_injective (M : Matroid α) (i j : α) (hij : M.VicinalLe i j)
     [DecidablePred fun B : Set α ↦ i ∈ B] : Function.Injective (vicinalSwapMap M i j hij) := by
   intro B₁ B₂ heq; have hval := congrArg Subtype.val heq; dsimp only [vicinalSwapMap] at hval
-  by_cases h1 : i ∈ B₁.1 <;> by_cases h2 : i ∈ B₂.1 <;> simp only [h1, h2, ↓reduceDIte] at hval
+  by_cases h1 : i ∈ B₁.val <;> by_cases h2 : i ∈ B₂.val <;> simp only [h1, h2, ↓reduceDIte] at hval
   · exact Subtype.ext hval
-  · exact (hval ▸ B₁.2.2 : j ∈ insert i (B₂.1 \ {j})).elim (fun h ↦ absurd (h ▸ B₂.2.2) h2)
+  · exact (hval ▸ B₁.property.2 : j ∈ insert i (B₂.val \ {j})).elim (fun h ↦ absurd
+      (h ▸ B₂.property.2) h2)
       fun ⟨_, hnj⟩ ↦ absurd rfl hnj
-  · exact (hval.symm ▸ B₂.2.2 : j ∈ insert i (B₁.1 \ {j})).elim (fun h ↦ absurd (h ▸ B₁.2.2) h1)
+  · exact (hval.symm ▸ B₂.property.2 : j ∈ insert i (B₁.val \ {j})).elim (fun h ↦ absurd
+      (h ▸ B₁.property.2) h1)
       fun ⟨_, hnj⟩ ↦ absurd rfl hnj
-  · have hsdiff : B₁.1 \ {j} = B₂.1 \ {j} := by
-      simpa [Set.insert_sdiff_self_of_notMem (fun h : i ∈ B₁.1 \ {j} ↦ h1 h.1),
-        Set.insert_sdiff_self_of_notMem (fun h : i ∈ B₂.1 \ {j} ↦ h2 h.1)] using
+  · have hsdiff : B₁.val \ {j} = B₂.val \ {j} := by
+      simpa [Set.insert_sdiff_self_of_notMem (fun h : i ∈ B₁.val \ {j} ↦ h1 h.1),
+        Set.insert_sdiff_self_of_notMem (fun h : i ∈ B₂.val \ {j} ↦ h2 h.1)] using
         congrArg (· \ {i}) hval
-    exact Subtype.ext (by simpa [Set.insert_sdiff_singleton, Set.insert_eq_of_mem B₁.2.2,
-      Set.insert_eq_of_mem B₂.2.2] using congrArg (insert j) hsdiff)
+    exact Subtype.ext (by simpa [Set.insert_sdiff_singleton, Set.insert_eq_of_mem B₁.property.2,
+      Set.insert_eq_of_mem B₂.property.2] using congrArg (insert j) hsdiff)
 
 private lemma finite_setOf_isBase_mem [M.Finite] (x : α) :
     {B : Set α | M.IsBase B ∧ x ∈ B}.Finite :=
@@ -523,22 +532,23 @@ variable {α : Type*} {M : Matroid α}
 /-- Every finite matroid `M` with a total vicinal preorder admits a bijection `φ : M.E ≃ Fin n`
 that is order-preserving with respect to `M.VicinalLe`. -/
 theorem exists_vicinal_equiv [M.Finite] (htot : M.IsVicinalTotal) :
-    ∃ (n : ℕ) (φ : M.E ≃ Fin n), ∀ x y : M.E, φ x ≤ φ y → M.VicinalLe x.1 y.1 := by
+    ∃ (n : ℕ) (φ : M.E ≃ Fin n), ∀ x y : M.E, φ x ≤ φ y → M.VicinalLe x.val y.val := by
   classical
   have hft : Fintype M.E := M.ground_finite.fintype
   let n := @Fintype.card M.E hft; let ψ : M.E ≃ Fin n := @Fintype.equivFin M.E hft
-  let r : M.E → M.E → Prop := fun x y ↦ M.VicinalLe x.1 y.1 ∧ (M.VicinalLe y.1 x.1 → ψ x ≤ ψ y)
+  let r : M.E → M.E → Prop :=
+      fun x y ↦ M.VicinalLe x.val y.val ∧ (M.VicinalLe y.val x.val → ψ x ≤ ψ y)
   have htr : IsTrans M.E r := ⟨fun _ _ _ hxy hyz ↦
     ⟨hxy.1.trans hyz.1, fun hzx ↦ (hxy.2 (hyz.1.trans hzx)).trans (hyz.2 (hzx.trans hxy.1))⟩⟩
   have hasym : Std.Antisymm r := ⟨fun _ _ hxy hyx ↦
     ψ.injective (le_antisymm (hxy.2 hyx.1) (hyx.2 hxy.1))⟩
   have htot_r : Std.Total r := ⟨fun x y ↦
-    if hxy : M.VicinalLe x.1 y.1 then
-      if hyx : M.VicinalLe y.1 x.1 then
+    if hxy : M.VicinalLe x.val y.val then
+      if hyx : M.VicinalLe y.val x.val then
         (le_total (ψ x) (ψ y)).elim (fun h ↦ Or.inl ⟨hxy, fun _ ↦ h⟩)
           (fun h ↦ Or.inr ⟨hyx, fun _ ↦ h⟩)
       else Or.inl ⟨hxy, fun h ↦ absurd h hyx⟩
-    else Or.inr ⟨(htot x.2 y.2).resolve_left hxy, fun h ↦ absurd h hxy⟩⟩
+    else Or.inr ⟨(htot x.property y.property).resolve_left hxy, fun h ↦ absurd h hxy⟩⟩
   let u : Finset M.E := @Finset.univ M.E hft
   let l : List M.E := @Finset.sort M.E u r (Classical.decRel r) htr hasym htot_r
   have hlen : l.length = n := by
@@ -552,7 +562,7 @@ theorem exists_vicinal_equiv [M.Finite] (htot : M.IsVicinalTotal) :
           (@Finset.mem_univ M.E hft x))
       ⟨⟨k, hlen.symm ▸ hk⟩, hkx⟩⟩
   refine ⟨n, e.symm, fun x y hxy ↦ (eq_or_lt_of_le hxy).elim
-    (fun heq ↦ e.symm.injective heq ▸ VicinalLe.refl x.2) fun hlt ↦ ?_⟩
+    (fun heq ↦ e.symm.injective heq ▸ VicinalLe.refl x.property) fun hlt ↦ ?_⟩
   have hpair := @Finset.pairwise_sort M.E u r (Classical.decRel r) htr hasym htot_r
   have hr := List.pairwise_iff_getElem.mp hpair (e.symm x).val (e.symm y).val
     (hlen.symm ▸ (e.symm x).isLt) (hlen.symm ▸ (e.symm y).isLt) (Fin.lt_def.mp hlt)
@@ -747,16 +757,16 @@ private lemma isLowerSet_of_vicinalMono {n : ℕ} (N : Matroid (Fin n))
 /-- **Unique defining basis for a compatible linear order**: any `VicinalLe`-monotone bijection
 `φ : M.E ≃ Fin n` induces `M.Iso (lowerSchubertMatroid T)` for a unique `T : Finset (Fin n)`. -/
 theorem existsUnique_lowerSchubertMatroid_of_vicinalMono {n : ℕ} (φ : M.E ≃ Fin n)
-    (hφ : ∀ x y : M.E, φ x ≤ φ y → M.VicinalLe x.1 y.1) :
+    (hφ : ∀ x y : M.E, φ x ≤ φ y → M.VicinalLe x.val y.val) :
     ∃! T : Finset (Fin n), ∃ e : M.Iso (lowerSchubertMatroid T),
       ∀ x : M.E, (e.toEquiv x : Fin n) = φ x := by
   let N : Matroid (Fin n) := (M.restrictSubtype M.E).mapEquiv φ
   have hNE : N.E = Set.univ := by
     rw [mapEquiv_ground_eq, restrictSubtype_ground]; exact Set.image_univ_of_surjective φ.surjective
   let f : M.E ≃ N.E :=
-    { toFun := fun x ↦ ⟨φ x, hNE ▸ Set.mem_univ _⟩, invFun := fun y ↦ φ.symm y.1,
+    { toFun := fun x ↦ ⟨φ x, hNE ▸ Set.mem_univ _⟩, invFun := fun y ↦ φ.symm y.val,
       left_inv := fun x ↦ φ.symm_apply_apply x,
-      right_inv := fun y ↦ Subtype.ext (φ.apply_symm_apply y.1) }
+      right_inv := fun y ↦ Subtype.ext (φ.apply_symm_apply y.val) }
   let e₀ : M.Iso N := Iso.ofForallIndep f fun I ↦ by
     have himg : ((↑) '' (f '' I) : Set (Fin n)) = φ '' I := by
       ext a; exact ⟨by rintro ⟨_, ⟨x, hxI, rfl⟩, rfl⟩; exact ⟨x, hxI, rfl⟩,
@@ -774,7 +784,8 @@ theorem existsUnique_lowerSchubertMatroid_of_vicinalMono {n : ℕ} (φ : M.E ≃
   have himg_eq : ∀ S : Set (Fin n), e''.image S = S := fun S ↦ by
     ext a; rw [e''.image_def]; constructor
     · rintro ⟨_, ⟨x, hxS, rfl⟩, rfl⟩
-      have h1 : (e''.toEquiv x : Fin n) = x.1 := (he' (φ.symm x.1)).trans (φ.apply_symm_apply x.1)
+      have h1 : (e''.toEquiv x : Fin n) = x.val :=
+          (he' (φ.symm x.val)).trans (φ.apply_symm_apply x.val)
       rwa [h1]
     · intro ha; exact ⟨e''.toEquiv ⟨a, hNE ▸ Set.mem_univ _⟩,
         ⟨⟨a, hNE ▸ Set.mem_univ _⟩, ha, rfl⟩, (he' (φ.symm a)).trans (φ.apply_symm_apply a)⟩
@@ -890,17 +901,17 @@ private lemma ncard_preimage_inj_fin2 {p : Fin 2 → Fin 4} (hp : Function.Injec
 def u12DisjointSumIsoSum : u12DisjointSum.Iso ((unif 1 2).sum (unif 1 2)) :=
   let e4 : Fin 2 ⊕ Fin 2 ≃ Fin 4 := finSumFinEquiv (m := 2) (n := 2)
   let f : u12DisjointSum.E ≃ ((unif 1 2).sum (unif 1 2)).E :=
-    { toFun := fun x ↦ ⟨e4.symm x.1,
-          by rw [sum_ground, unif_ground]; rcases e4.symm x.1 with a | b <;> simp⟩
-      invFun := fun y ↦ ⟨e4 y.1, by simp⟩
-      left_inv := fun x ↦ Subtype.ext (e4.apply_symm_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (e4.symm_apply_apply y.1) }
+    { toFun := fun x ↦ ⟨e4.symm x.val,
+          by rw [sum_ground, unif_ground]; rcases e4.symm x.val with a | b <;> simp⟩
+      invFun := fun y ↦ ⟨e4 y.val, by simp⟩
+      left_inv := fun x ↦ Subtype.ext (e4.apply_symm_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (e4.symm_apply_apply y.val) }
   { toEquiv := f, mapEquiv_restrictSubtype' := ext_isBase (by simp) fun J _ ↦ by
       have hbase : ∀ B : Set u12DisjointSum.E, u12DisjointSum.IsBase ((↑) '' B) ↔
           ((unif 1 2).sum (unif 1 2)).IsBase ((↑) '' (f '' B)) := fun B ↦ by
         have himg : ((↑) '' (f '' B) : Set (Fin 2 ⊕ Fin 2)) =
             e4.symm '' ((↑) '' B : Set (Fin 4)) := by
-          ext y; exact ⟨by rintro ⟨_, ⟨x, hxB, rfl⟩, rfl⟩; exact ⟨x.1, ⟨x, hxB, rfl⟩, rfl⟩,
+          ext y; exact ⟨by rintro ⟨_, ⟨x, hxB, rfl⟩, rfl⟩; exact ⟨x.val, ⟨x, hxB, rfl⟩, rfl⟩,
             by rintro ⟨_, ⟨x, hxB, rfl⟩, rfl⟩; exact ⟨f x, ⟨x, hxB, rfl⟩, rfl⟩⟩
         have h12 : (1 : ℕ∞) ≤ (Set.univ : Set (Fin 2)).encard := by simp
         rw [himg, u12DisjointSum_isBase_iff, sum_isBase_iff, unif_def,

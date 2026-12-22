@@ -57,6 +57,8 @@ For a holomorphic self-map $f$ of `Metric.ball (0 : ℂ) 1` fixing the origin
   DOI `10.1007/978-3-662-02770-7`.
 - J. B. Conway, *Functions of One Complex Variable I*, 2nd ed., Springer, 1978,
   DOI `10.1007/978-1-4612-6313-5`.
+* V. N. Dubinin, *Some remarks on rotation theorems for complex polynomials*, arXiv:2102.01376
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

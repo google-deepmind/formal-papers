@@ -12,6 +12,7 @@ public import TauCeti.FieldTheory.FunctionField.Place.Completion.Congr
 public import TauCeti.FieldTheory.FunctionField.Place.Completion.Extension
 public import TauCeti.FieldTheory.FunctionField.Place.Completion.LocalDegree
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Decomposition
+public import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Inertia
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 public import TauCeti.NumberTheory.LocalField.Uniformizer
@@ -21,17 +22,23 @@ public import TauCeti.NumberTheory.LocalField.InertiaDegree
 public import TauCeti.NumberTheory.LocalField.Unramified.Basic
 public import TauCeti.NumberTheory.LocalField.ResidueCorrespondence
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.Unramified
+public import TauCeti.Topology.Algebra.ValuativeRel.Completion
+public import TauCeti.Topology.Algebra.Valued.WithVal
 public import PaperLib.NumberTheory.ClassFieldHecke.FunctionFieldIdele
+
+import TauCeti.RingTheory.Valuation.Surjective
+import TauCeti.Topology.Algebra.Valued.DiscreteValuationRing
 
 /-!
 # Local-Field Structure of Function-Field Completions
 
-This module equips the completion `P.Completion` at a place `P : Place k F` of a global
-function field `F / k` with its canonical `ValuativeRel` and `IsNonarchimedeanLocalField`
-instances, identifies its ring of integers, residue field, normalized valuation, unit
-filtration, ramification index, inertia degree, and local Galois group with the corresponding
-function-field objects, and bridges the local Frobenius automorphism `TauCeti.frobeniusAlgEquiv`
-and `TauCeti.ClassFieldTheory.localArtinMap` to `HasUnramifiedPlaceArtinSymbol`.
+This module bridges the canonical `ValuativeRel` structure on the completion `P.Completion` at a
+place `P : Place k F` of a global function field `F / k` (from
+`Mathlib.Topology.Algebra.ValuativeRel.Completion` and `TauCeti.Topology.Algebra.Valued.WithVal`)
+with its `IsNonarchimedeanLocalField` structure, ring of integers, residue field, normalized
+valuation, unit filtration, ramification index, inertia degree, and local Galois group, and bridges
+the local Frobenius automorphism `TauCeti.frobeniusAlgEquiv` and
+`TauCeti.ClassFieldTheory.localArtinMap` to `HasUnramifiedPlaceArtinSymbol`.
 -/
 
 open scoped ValuativeRel WithZero
@@ -49,22 +56,6 @@ theorem valuation_surjective_completion (P : Place k F) :
     Function.Surjective (Valued.v : Valuation P.Completion ℤᵐ⁰) := fun γ ↦ by
   obtain ⟨x, hx⟩ := P.completionPlace.valuation_surjective γ
   exact ⟨x, by rwa [← P.completionPlace_valuation]⟩
-
-/-- The canonical `ValuativeRel` on the completion `P.Completion` induced by `Valued.v`. -/
-noncomputable instance instValuativeRelCompletion (P : Place k F) :
-    ValuativeRel P.Completion :=
-  .ofValuation (Valued.v : Valuation P.Completion ℤᵐ⁰)
-
-/-- `Valued.v` on `P.Completion` is compatible with `instValuativeRelCompletion`. -/
-instance instCompatibleValuedCompletion (P : Place k F) :
-    (Valued.v : Valuation P.Completion ℤᵐ⁰).Compatible :=
-  .ofValuation _
-
-/-- The topology on `P.Completion` is the valuative topology of `instValuativeRelCompletion`. -/
-instance isValuativeTopologyCompletion (P : Place k F) :
-    IsValuativeTopology P.Completion :=
-  IsValuativeTopology.of_mem_nhds_zero_iff_vle
-    (Valued.v : Valuation P.Completion ℤᵐ⁰) (fun {_} ↦ Valued.is_topological_valuation _)
 
 /-- The valuation on `P.Completion` is nontrivial. -/
 instance isNontrivialCompletion (P : Place k F) :
@@ -85,15 +76,8 @@ theorem integer_eq_completionIntegers (P : Place k F) :
 
 /-- Canonical ring isomorphism between `𝒪[P.Completion]` and `P.completionPlace.integers`. -/
 noncomputable def integerEquivCompletionIntegers (P : Place k F) :
-    𝒪[P.Completion] ≃+* P.completionPlace.integers where
-  toFun x := ⟨x.1, (ValuationSubring.mem_toSubring _ _).mp
-    ((integer_eq_completionIntegers P).le x.2)⟩
-  invFun x := ⟨x.1, (integer_eq_completionIntegers P).ge
-    ((ValuationSubring.mem_toSubring _ _).mpr x.2)⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_mul' _ _ := rfl
-  map_add' _ _ := rfl
+    𝒪[P.Completion] ≃+* P.completionPlace.integers :=
+  RingEquiv.subringCongr (integer_eq_completionIntegers P)
 
 @[simp]
 theorem coe_integerEquivCompletionIntegers (P : Place k F) (x : 𝒪[P.Completion]) :
@@ -117,7 +101,8 @@ theorem residueFieldEquivValuativeCompletion_apply_residue (P : Place k F) (x : 
       IsLocalRing.residue 𝒪[P.Completion]
         ⟨P.completionEmbedding x,
           (integer_eq_completionIntegers P).ge ((ValuationSubring.mem_toSubring _ _).mpr
-            (P.completionIntegersEmbedding_apply x ▸ (P.completionIntegersEmbedding x).2))⟩ := by
+            (P.completionIntegersEmbedding_apply x ▸
+                (P.completionIntegersEmbedding x).property))⟩ := by
   rw [residueFieldEquivValuativeCompletion, RingEquiv.trans_apply, AlgEquiv.coe_toRingEquiv,
     P.residueFieldEquivCompletion_apply_residue, IsLocalRing.ResidueField.mapEquiv_apply,
     IsLocalRing.ResidueField.map_residue]
@@ -129,33 +114,17 @@ theorem isNonarchimedeanLocalField_completion [Finite k] (hF : IsFunctionField k
     (P : Place k F) : IsNonarchimedeanLocalField P.Completion := by
   have _ : FiniteDimensional k P.ResidueField := P.finiteDimensional_residueField hF
   have _ : Finite P.ResidueField := Module.finite_of_finite k
-  have hsurj : Function.Surjective (Valued.v : Valuation P.Completion ℤᵐ⁰) :=
-    valuation_surjective_completion P
-  have _ : Nontrivial (Valued.v : Valuation P.Completion ℤᵐ⁰).valueGroup :=
-    Valuation.nontrivial_valueGroup_of_surjective _ hsurj
-  let _ : (Valued.v : Valuation P.Completion ℤᵐ⁰).IsRankOneDiscrete :=
-    Valuation.IsRankOneDiscrete.mk' _
-  let _ : (Valued.v : Valuation P.Completion ℤᵐ⁰).RankOne :=
-    Valuation.IsRankOneDiscrete.rankOne _ (by norm_num : (1 : NNReal) < 2)
-  let _ : NormedField P.Completion := Valued.toNormedField P.Completion ℤᵐ⁰
-  have _ : IsDiscreteValuationRing (Valued.integer P.Completion) :=
-    Valuation.valuationSubring_isDiscreteValuationRing (Valued.v : Valuation P.Completion ℤᵐ⁰)
-  have hvalEq : Valued.integer P.Completion = P.completionPlace.integers.toSubring := by
-    ext x
-    simp [Valuation.mem_integer_iff, Place.mem_integers_iff]
-  let eInt : P.completionPlace.integers ≃+* Valued.integer P.Completion :=
-    (RingEquiv.subringCongr hvalEq).symm
+  have _ : (Valued.v : Valuation P.Completion ℤᵐ⁰).IsRankOneDiscrete :=
+    P.completionPlace_valuation_eq ▸ inferInstance
+  let e : Valued.integer P.Completion ≃+* P.completionPlace.integers :=
+    RingEquiv.subringCongr <| by
+      ext x
+      simp [Valued.integer, Valuation.mem_integer_iff]
   have _ : Finite (IsLocalRing.ResidueField (Valued.integer P.Completion)) :=
-    Finite.of_equiv P.ResidueField
-      (P.residueFieldEquivCompletion.toRingEquiv.trans
-        (IsLocalRing.ResidueField.mapEquiv eInt)).toEquiv
-  let _ : ProperSpace P.Completion := by
-    open Valued.integer in
-    refine
-      (@properSpace_iff_completeSpace_and_isDiscreteValuationRing_integer_and_finite_residueField
-        P.Completion ℤᵐ⁰ _ _
-        (inferInstance : Valued P.Completion ℤᵐ⁰) inferInstance).mpr
-        ⟨inferInstance, inferInstance, inferInstance⟩
+    Finite.of_equiv _ (P.residueFieldEquivCompletion.toRingEquiv.trans
+      (IsLocalRing.ResidueField.mapEquiv e.symm)).toEquiv
+  have _ : LocallyCompactSpace P.Completion :=
+    Valued.integer.locallyCompactSpace_of_finite_residueField
   exact ⟨⟩
 
 /-- The cardinality of the valuative residue field `𝓀[P.Completion]` is `|k| ^ P.degree`. -/
@@ -242,6 +211,7 @@ theorem ramificationIndex_completion [IsNonarchimedeanLocalField P.Completion]
   let _ := P.completionExtensionAlgebra P' hP
   dsimp only
   have _ : ValuativeExtension P.Completion P'.Completion := completionValuativeExtension P P' hP
+  have _ := Place.finiteDimensional_residueField_restrict k F P'
   have _ : FiniteDimensional P.Completion P'.Completion := P.finiteDimensional_completion P' hP
   refine TauCeti.ramificationIndex_eq_iff.2 fun x ↦ WithZero.coe_injective ?_
   rw [WithZero.coe_pow, ← TauCeti.normalizedValuationWithZero_coe,
@@ -259,6 +229,7 @@ theorem inertiaDegree_completion [IsNonarchimedeanLocalField P.Completion]
   let _ := P.completionExtensionAlgebra P' hP
   dsimp only
   have _ : ValuativeExtension P.Completion P'.Completion := completionValuativeExtension P P' hP
+  have _ := Place.finiteDimensional_residueField_restrict k F P'
   have _ : FiniteDimensional P.Completion P'.Completion := P.finiteDimensional_completion P' hP
   have h := TauCeti.ramificationIndex_mul_inertiaDegree P.Completion P'.Completion
   have hram : TauCeti.ramificationIndex P.Completion P'.Completion = Place.ramificationIdx F P' :=
@@ -276,6 +247,7 @@ theorem isUnramified_completion_iff [IsNonarchimedeanLocalField P.Completion]
   let _ := P.completionExtensionAlgebra P' hP
   dsimp only
   have _ : ValuativeExtension P.Completion P'.Completion := completionValuativeExtension P P' hP
+  have _ := Place.finiteDimensional_residueField_restrict k F P'
   have _ : FiniteDimensional P.Completion P'.Completion := P.finiteDimensional_completion P' hP
   have hram : TauCeti.ramificationIndex P.Completion P'.Completion = Place.ramificationIdx F P' :=
     ramificationIndex_completion P P' hP
@@ -300,7 +272,7 @@ noncomputable def completionDecompositionAlgEquiv
   let hval : ∀ y : F', P'.valuation ((g : F' ≃ₐ[F] F').restrictScalars k y) = P'.valuation y :=
     fun y ↦ Place.valuation_decompositionSubgroup_apply F P' g y
   let e := Place.completionCongr P' P' ((g : F' ≃ₐ[F] F').restrictScalars k) hval
-  refine AlgEquiv.ofRingEquiv (f := e.toRingEquiv) fun a ↦ ?_
+  refine AlgEquiv.ofCommutes (e := e.toRingEquiv) fun a ↦ ?_
   have hcomp : e.toRingEquiv.toRingHom.comp (P.completionExtension P' hP) =
       P.completionExtension P' hP :=
     P.eq_completionExtension_of_continuous P' hP
@@ -309,7 +281,7 @@ noncomputable def completionDecompositionAlgEquiv
         rw [RingHom.comp_apply, P.completionExtension_completionEmbedding]
         change e (P'.completionEmbedding (algebraMap F F' x)) = _
         rw [Place.completionCongr_completionEmbedding]
-        exact congrArg P'.completionEmbedding (g.1.commutes x)
+        exact congrArg P'.completionEmbedding (g.val.commutes x)
   rw [P.algebraMap_completionExtensionAlgebra P' hP]
   exact RingHom.congr_fun hcomp a
 
@@ -322,8 +294,8 @@ theorem completionDecompositionAlgEquiv_completionEmbedding
       P'.completionEmbedding ((g : F' ≃ₐ[F] F') x) := by
   let _ := P.completionExtensionAlgebra P' hP
   dsimp only
-  exact Place.completionCongr_completionEmbedding
-    (Place.valuation_decompositionSubgroup_apply F P' g) x
+  exact Place.completionCongr_completionEmbedding (σ := (g : F' ≃ₐ[F] F').restrictScalars k)
+    (fun y ↦ Place.valuation_decompositionSubgroup_apply F P' g y) x
 
 /-- Continuous action of `completionDecompositionAlgEquiv`. -/
 theorem continuous_completionDecompositionAlgEquiv
@@ -332,7 +304,8 @@ theorem continuous_completionDecompositionAlgEquiv
     Continuous (completionDecompositionAlgEquiv P P' hP g) := by
   let _ := P.completionExtensionAlgebra P' hP
   dsimp only
-  exact Place.continuous_completionCongr (Place.valuation_decompositionSubgroup_apply F P' g)
+  exact Place.continuous_completionCongr (σ := (g : F' ≃ₐ[F] F').restrictScalars k)
+    (fun y ↦ Place.valuation_decompositionSubgroup_apply F P' g y)
 
 /-- The canonical group homomorphism from the decomposition group of `P'` to the local Galois
 group `P'.Completion ≃ₐ[P.Completion] P'.Completion`. -/
@@ -400,6 +373,7 @@ theorem card_decompositionSubgroup_eq_finrank_completion [FiniteDimensional F F'
       Module.finrank P.Completion P'.Completion := by
   let _ := P.completionExtensionAlgebra P' hP
   dsimp only
+  have _ := Place.finiteDimensional_residueField_restrict k F P'
   have hfin : Module.finrank P.Completion P'.Completion =
       Place.ramificationIdx F P' * Place.relativeDegree k F P' := P.finrank_completion P' hP
   rw [Place.card_decompositionSubgroup F P', hfin]
@@ -410,6 +384,7 @@ theorem completionDecompositionHom_surjective [FiniteDimensional F F'] [IsGalois
     Function.Surjective (completionDecompositionHom P P' hP) := by
   let _ := P.completionExtensionAlgebra P' hP
   dsimp only
+  have _ := Place.finiteDimensional_residueField_restrict k F P'
   have _ : FiniteDimensional P.Completion P'.Completion := P.finiteDimensional_completion P' hP
   have _ : Finite (P'.integers.decompositionSubgroup F) := inferInstance
   have _ : Finite (P'.Completion ≃ₐ[P.Completion] P'.Completion) := inferInstance
@@ -440,6 +415,7 @@ theorem isGalois_completion [FiniteDimensional F F'] [IsGalois F F'] :
     IsGalois P.Completion P'.Completion := by
   let _ := P.completionExtensionAlgebra P' hP
   dsimp only
+  have _ := Place.finiteDimensional_residueField_restrict k F P'
   have _ : FiniteDimensional P.Completion P'.Completion := P.finiteDimensional_completion P' hP
   exact IsGalois.of_card_aut_eq_finrank _ _
     ((Nat.card_congr (completionDecompositionEquiv P P' hP).toEquiv).symm.trans
@@ -457,7 +433,7 @@ theorem isMulCommutative_completion [FiniteDimensional F F'] [IsGalois F F']
   obtain ⟨g₂, rfl⟩ := completionDecompositionHom_surjective P P' hP b
   rw [← map_mul, ← map_mul]
   congr 1
-  exact Subtype.ext (IsMulCommutative.is_comm.comm g₁.1 g₂.1)
+  exact Subtype.ext (IsMulCommutative.is_comm.comm g₁.val g₂.val)
 
 end DecompositionGroup
 
@@ -474,7 +450,9 @@ theorem residueFieldEquivValuativeCompletion_residueAut
     [FiniteDimensional F F'] (g : P'.integers.decompositionSubgroup F) (x : P'.ResidueField) :
     let _ := P.completionExtensionAlgebra P' hP
     have _ : ValuativeExtension P.Completion P'.Completion := completionValuativeExtension P P' hP
-    have _ : FiniteDimensional P.Completion P'.Completion := P.finiteDimensional_completion P' hP
+    have _ : FiniteDimensional P.Completion P'.Completion :=
+      have _ := Place.finiteDimensional_residueField_restrict k F P'
+      P.finiteDimensional_completion P' hP
     residueFieldEquivValuativeCompletion P' (Place.residueAut F P' g x) =
       MulSemiringAction.toAlgAut (P'.Completion ≃ₐ[P.Completion] P'.Completion)
         𝓀[P.Completion] 𝓀[P'.Completion] (completionDecompositionHom P P' hP g)
@@ -482,6 +460,7 @@ theorem residueFieldEquivValuativeCompletion_residueAut
   let _ := P.completionExtensionAlgebra P' hP
   dsimp only
   have _ : ValuativeExtension P.Completion P'.Completion := completionValuativeExtension P P' hP
+  have _ := Place.finiteDimensional_residueField_restrict k F P'
   have _ : FiniteDimensional P.Completion P'.Completion := P.finiteDimensional_completion P' hP
   obtain ⟨x, rfl⟩ := IsLocalRing.residue_surjective (R := P'.integers) x
   rw [Place.residueAut_residue, residueFieldEquivValuativeCompletion_apply_residue,
@@ -501,7 +480,9 @@ theorem completionDecompositionHom_eq_frobeniusAlgEquiv_iff [Fintype k]
     (g : P'.integers.decompositionSubgroup F) :
     let _ := P.completionExtensionAlgebra P' hP
     have _ : ValuativeExtension P.Completion P'.Completion := completionValuativeExtension P P' hP
-    have _ : FiniteDimensional P.Completion P'.Completion := P.finiteDimensional_completion P' hP
+    have _ : FiniteDimensional P.Completion P'.Completion :=
+      have _ := Place.finiteDimensional_residueField_restrict k F P'
+      P.finiteDimensional_completion P' hP
     have _ : IsGalois P.Completion P'.Completion := isGalois_completion P P' hP
     have _ : TauCeti.IsUnramified P.Completion P'.Completion :=
       (isUnramified_completion_iff P P' hP).mpr hunram
@@ -512,6 +493,7 @@ theorem completionDecompositionHom_eq_frobeniusAlgEquiv_iff [Fintype k]
   let _ := P.completionExtensionAlgebra P' hP
   dsimp only
   have _ : ValuativeExtension P.Completion P'.Completion := completionValuativeExtension P P' hP
+  have _ := Place.finiteDimensional_residueField_restrict k F P'
   have _ : FiniteDimensional P.Completion P'.Completion := P.finiteDimensional_completion P' hP
   have _ : IsGalois P.Completion P'.Completion := isGalois_completion P P' hP
   have _ : TauCeti.IsUnramified P.Completion P'.Completion :=
@@ -571,14 +553,16 @@ theorem hasUnramifiedPlaceArtinSymbol_of_frobeniusAlgEquiv [Fintype k]
     (hfrob :
       let _ := P.completionExtensionAlgebra P' hP
       have _ : ValuativeExtension P.Completion P'.Completion := completionValuativeExtension P P' hP
-      have _ : FiniteDimensional P.Completion P'.Completion := P.finiteDimensional_completion P' hP
+      have _ : FiniteDimensional P.Completion P'.Completion :=
+        have _ := Place.finiteDimensional_residueField_restrict k F P'
+        P.finiteDimensional_completion P' hP
       have _ : IsGalois P.Completion P'.Completion := isGalois_completion P P' hP
       have _ : TauCeti.IsUnramified P.Completion P'.Completion :=
         (isUnramified_completion_iff P P' hP).mpr (hunramP.ramificationIdx_eq_one hP)
       completionDecompositionHom P P' hP g =
         TauCeti.frobeniusAlgEquiv (K := P.Completion) (L := P'.Completion)) :
     HasUnramifiedPlaceArtinSymbol k F F' P (g : F' ≃ₐ[F] F') :=
-  ⟨hunramP, P', hP, g.2, fun x ↦
+  ⟨hunramP, P', hP, g.property, fun x ↦
     (completionDecompositionHom_eq_frobeniusAlgEquiv_iff P P' hP hF
       (hunramP.ramificationIdx_eq_one hP) g).mp hfrob x⟩
 
@@ -605,7 +589,9 @@ theorem localArtinMap_completion_of_unramified (hF : IsFunctionField k F)
     have _ : IsNonarchimedeanLocalField P'.Completion :=
       isNonarchimedeanLocalField_completion (hF.finite_extension (E := F')) P'
     have _ : ValuativeExtension P.Completion P'.Completion := completionValuativeExtension P P' hP
-    have _ : FiniteDimensional P.Completion P'.Completion := P.finiteDimensional_completion P' hP
+    have _ : FiniteDimensional P.Completion P'.Completion :=
+      have _ := Place.finiteDimensional_residueField_restrict k F P'
+      P.finiteDimensional_completion P' hP
     have _ : IsGalois P.Completion P'.Completion := isGalois_completion P P' hP
     have _ : TauCeti.IsUnramified P.Completion P'.Completion :=
       (isUnramified_completion_iff P P' hP).mpr hunram
@@ -619,6 +605,7 @@ theorem localArtinMap_completion_of_unramified (hF : IsFunctionField k F)
   have _ : IsNonarchimedeanLocalField P'.Completion :=
     isNonarchimedeanLocalField_completion (hF.finite_extension (E := F')) P'
   have _ : ValuativeExtension P.Completion P'.Completion := completionValuativeExtension P P' hP
+  have _ := Place.finiteDimensional_residueField_restrict k F P'
   have _ : FiniteDimensional P.Completion P'.Completion := P.finiteDimensional_completion P' hP
   have _ : IsGalois P.Completion P'.Completion := isGalois_completion P P' hP
   have _ : TauCeti.IsUnramified P.Completion P'.Completion :=

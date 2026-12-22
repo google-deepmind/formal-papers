@@ -67,6 +67,11 @@ multilinear polynomial interpolation on the Boolean hypercube `{0, 1}^σ`:
   `MvPolynomial.X_zero_sq_notMem_restrictDegree_one_fin_two`,
   `MvPolynomial.X_zero_sq_eval_boolCubeVec_fin_two`: concrete positive and sharpness witnesses on
   `Fin 2` over `ℤ`.
+
+## References
+
+* Sidhant Saraogi, *Improved Subexponential Upper Bounds for $3$-Restricted Matching Vector
+  Families*, arXiv:2608.27859 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -257,7 +262,7 @@ private theorem mem_restrictDegree_one_prod_boolFactor {σ R : Type*} [Decidable
       rw [← C_1, mem_support_iff, coeff_C] at hm
       have hm0 : m = 0 := by
         by_contra hne
-        simp [Ne.symm hne] at hm
+        simp [hne] at hm
       subst hm0
       rfl
   | @insert k s hk ih =>
@@ -274,11 +279,11 @@ private theorem mem_restrictDegree_one_prod_boolFactor {σ R : Type*} [Decidable
           · rw [← C_1, mem_support_iff, coeff_C] at hq1
             left
             by_contra hne
-            simp [Ne.symm hne] at hq1
+            simp [hne] at hq1
           · rw [mem_support_iff] at hq2
-            simp only [X, AddMonoidAlgebra.coeff_neg, Finsupp.coe_neg, Pi.neg_apply,
+            simp only [X, AddMonoidAlgebra.coeff_neg, FunLike.coe_neg, Pi.neg_apply,
               coeff_monomial, ne_eq, neg_eq_zero, ite_eq_right_iff, not_imp] at hq2
-            exact Or.inr hq2.1.symm
+            exact Or.inr hq2.1
       rcases hq_cases with rfl | rfl
       · exact ⟨Nat.zero_le 1, fun j _ ↦ rfl⟩
       · exact ⟨by simp, fun j hj ↦ Finsupp.single_eq_of_ne hj⟩
@@ -286,14 +291,14 @@ private theorem mem_restrictDegree_one_prod_boolFactor {σ R : Type*} [Decidable
     · obtain ⟨q, hq, p, hp, rfl⟩ := Finset.mem_add.mp (support_mul _ _ hm)
       by_cases hjk : j = k
       · subst hjk
-        rw [Finsupp.add_apply, ih.2 p hp j hk, add_zero]
+        rw [add_apply, ih.2 p hp j hk, add_zero]
         exact (hQ q hq).1
-      · rw [Finsupp.add_apply, (hQ q hq).2 j hjk, zero_add]
+      · rw [add_apply, (hQ q hq).2 j hjk, zero_add]
         exact (mem_restrictDegree_one_iff _).mp ih.1 p hp j
     · obtain ⟨q, hq, p, hp, rfl⟩ := Finset.mem_add.mp (support_mul _ _ hm)
       have hjk : j ≠ k := fun h ↦ hj (h ▸ Finset.mem_insert_self k s)
       have hjs : j ∉ s := fun h ↦ hj (Finset.mem_insert_of_mem h)
-      rw [Finsupp.add_apply, (hQ q hq).2 j hjk, ih.2 p hp j hjs, add_zero]
+      rw [add_apply, (hQ q hq).2 j hjk, ih.2 p hp j hjs, add_zero]
 
 section LagrangeBasis
 
@@ -424,7 +429,7 @@ theorem eq_zero_of_eval_boolCubeVec_eq_zero {f : MvPolynomial σ R}
           exact ⟨indicatorMonomial S, hmem, indicatorMonomial_support S⟩
         exact notMem_support_iff.mp hnot
   ext m
-  simp only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+  simp only [AddMonoidAlgebra.coeff_zero, zero_apply]
   by_cases hm : ∀ i : σ, m i ≤ 1
   · rw [eq_indicatorMonomial_support_of_le_one hm]
     exact hcoeff m.support.card m.support rfl

@@ -7,7 +7,13 @@ public import TauCeti.AlgebraicGeometry.Morphisms.UniversalHomeomorphism
 
 import Mathlib.RingTheory.FiniteStability
 import Mathlib.RingTheory.TensorProduct.DirectLimitFG
-import TauCeti.AlgebraicGeometry.AffineScheme
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.AffineScheme.ComparableCover
+import TauCeti.AlgebraicGeometry.AffineScheme.Factorial
+import TauCeti.AlgebraicGeometry.AffineScheme.Factorization
+import TauCeti.AlgebraicGeometry.AffineScheme.PrimesOver
+import TauCeti.AlgebraicGeometry.AffineScheme.PullbackOpen
+import TauCeti.AlgebraicGeometry.AffineScheme.RelativeHom
 import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
 import TauCeti.FieldTheory.PurelyInseparable.BaseChange
 import TauCeti.RingTheory.FiniteType.Tensor.Product
@@ -18,15 +24,15 @@ import TauCeti.RingTheory.TensorProduct.Reduced
 /-!
 # Closure Reductions and Field Criteria for Geometric Scheme Properties
 
-Field-extension reduction theorems for an arbitrary scheme morphism `f : X ⟶ Spec (.of k)` over a
+Field-extension reduction theorems for an arbitrary scheme morphism `f: X ⟶ Spec (.of k)` over a
 field `k` (with zero finiteness, quasi-compactness, or reducedness hypotheses on `X`):
 
-1. **Purely inseparable base change** (`\label{prop:geom-purely-inseparable-univ-homeo}`):
+1. **Purely inseparable base change**:
    universal homeomorphisms `Spec K ⟶ Spec k` and pullback component equivalences.
-2. **Separable and algebraic closure criteria** (`\label{thm:geom-closure-connected-irreducible}`):
+2. **Separable and algebraic closure criteria**:
    descent along surjective and dominant maps; unconditional criteria over separably closed fields;
    4-way `List.TFAE` theorems over `k`; and global fiberwise criteria over any base scheme `S`.
-3. **Perfection and perfect-field criteria** (`\label{thm:geom-closure-reduced-integral}`): 5-way
+3. **Perfection and perfect-field criteria**: 5-way
    `List.TFAE` for `GeometricallyReduced` (`IsReduced X` over `PerfectField k`) and 4-way
    `List.TFAE` for `GeometricallyIntegral` (`IsIntegral X` over `IsAlgClosed k`, and
    `IsReduced X ∧ GeometricallyIrreducible f` over `PerfectField k`).
@@ -74,7 +80,7 @@ instance isUniversalHomeomorphism_Spec_of_isPurelyInseparable :
   rw [IsUniversalHomeomorphism.SpecMap_iff]
   refine ⟨Algebra.isIntegral_def.mp inferInstance, fun L _ g₁ g₂ hg ↦ ?_, fun _ ↦
     ⟨IsLocalRing.closedPoint K, Subsingleton.elim _ _⟩⟩
-  ext x; exact congr($(IsPurelyInseparable.injective_comp_algebraMap k K L congr($(hg).hom)) x)
+  ext x; exact congr($(IsPurelyInseparable.injective_comp_algebraMap k K L hg) x)
 
 variable (k K) in
 /-- `Spec.algebraMap` form of `isUniversalHomeomorphism_Spec_of_isPurelyInseparable`. -/
@@ -137,12 +143,12 @@ noncomputable def irreducibleComponentsEquivOfIsPullbackPurelyInseparable :
 /-- The pullback `irreducibleComponents` equivalence sends `Z` to its image `fst '' Z.1`. -/
 @[simp, grind =] theorem coe_irreducibleComponentsEquivOfIsPullbackPurelyInseparable
     (Z : irreducibleComponents Y) :
-    (irreducibleComponentsEquivOfIsPullbackPurelyInseparable H Z : Set X) = fst '' Z.1 := rfl
+    (irreducibleComponentsEquivOfIsPullbackPurelyInseparable H Z : Set X) = fst '' Z.val := rfl
 
 /-- The inverse pullback `irreducibleComponents` equivalence sends `W` to `fst ⁻¹' W.1`. -/
 @[simp, grind =] theorem coe_irreducibleComponentsEquivOfIsPullbackPurelyInseparable_symm
     (W : irreducibleComponents X) :
-    ((irreducibleComponentsEquivOfIsPullbackPurelyInseparable H).symm W : Set Y) = fst ⁻¹' W.1 :=
+    ((irreducibleComponentsEquivOfIsPullbackPurelyInseparable H).symm W : Set Y) = fst ⁻¹' W.val :=
   rfl
 
 include H in
@@ -201,14 +207,14 @@ noncomputable def irreducibleComponentsEquivPullbackPurelyInseparable :
 @[simp, grind =] theorem coe_irreducibleComponentsEquivPullbackPurelyInseparable
     (Z : irreducibleComponents ↥(pullback f (Spec.map (CommRingCat.ofHom (algebraMap k K))))) :
     (irreducibleComponentsEquivPullbackPurelyInseparable K f Z : Set X) =
-      pullback.fst f (Spec.map (CommRingCat.ofHom (algebraMap k K))) '' Z.1 := rfl
+      pullback.fst f (Spec.map (CommRingCat.ofHom (algebraMap k K))) '' Z.val := rfl
 
 /-- On `pullback f (Spec K)`, the inverse `irreducibleComponents` equivalence takes preimages. -/
 @[simp, grind =] theorem coe_irreducibleComponentsEquivPullbackPurelyInseparable_symm
     (W : irreducibleComponents X) :
     ((irreducibleComponentsEquivPullbackPurelyInseparable K f).symm W :
         Set ↥(pullback f (Spec.map (CommRingCat.ofHom (algebraMap k K))))) =
-      pullback.fst f (Spec.map (CommRingCat.ofHom (algebraMap k K))) ⁻¹' W.1 := rfl
+      pullback.fst f (Spec.map (CommRingCat.ofHom (algebraMap k K))) ⁻¹' W.val := rfl
 
 /-- `ConnectedSpace` invariance on `pullback f (Spec K)` for purely inseparable `K / k`. -/
 theorem connectedSpace_pullback_iff_of_isPurelyInseparable :
@@ -347,7 +353,8 @@ private theorem exists_isClopen_preimage_primeSpectrum_of_isAlgClosed {k A L : T
     PrimeSpectrum.isHomeomorph_comap q.toRingHom
       (fun x ↦ ⟨1, Nat.one_pos, by simpa using hq_surj x⟩) hq_ker
   have hqL_ker : RingHom.ker qL.toRingHom ≤ nilradical (A ⊗[k] L) := by
-    change RingHom.ker (Algebra.TensorProduct.map q (AlgHom.id k L)) ≤ nilradical (A ⊗[k] L)
+    change RingHom.ker (RingHomClass.toRingHom (Algebra.TensorProduct.map q (AlgHom.id k L))) ≤
+      nilradical (A ⊗[k] L)
     rw [Algebra.TensorProduct.rTensor_ker (R := k) (S := k) (C := L) q hq_surj,
       Ideal.map_le_iff_le_comap]
     intro a ha; obtain ⟨n, hn⟩ := mem_nilradical.mp (hq_ker ha)

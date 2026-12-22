@@ -49,6 +49,12 @@ counterexamples showing that global Lipschitz extension fails across all slices 
   `ODE.not_exists_globalLipschitz_extension_all_boundedDerivVec`, `ODE.sqrtEvalVec`,
   `ODE.not_isAlmostUniformlyLipschitzOn_sqrtEvalVec`,
   `ODE.not_isAlmostUniformlyLipschitz_sqrtEvalVec`.
+
+## References
+
+* Bernhard Aigner, Marcus Waurick, *A simple way to well-posedness in $H^{1}$ of a delay
+  differential equation from cell biology*, arXiv:2406.06630 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -952,7 +958,7 @@ private lemma abs_stateDelayEval_sub_le {α : ℝ} (hα : 0 ≤ α) {φ ψ : Int
     have hm2 : |(|TauCeti.W1p.intervalRepresentativeL hneg φ t0| -
         |TauCeti.W1p.intervalRepresentativeL hneg ψ t0|)| ≤
         |TauCeti.W1p.intervalRepresentativeL hneg (φ - ψ) t0| := by
-      rw [map_sub, ContinuousMap.sub_apply]
+      rw [map_sub, sub_apply]
       exact abs_abs_sub_abs_le_abs_sub _ _
     have hm3 := TauCeti.W1p.abs_intervalRepresentativeL_le_sobolevIntervalConst hneg (φ - ψ) t0
     rw [hconst1] at hm3
@@ -963,7 +969,7 @@ private lemma abs_stateDelayEval_sub_le {α : ℝ} (hα : 0 ≤ α) {φ ψ : Int
   have h2 : |TauCeti.W1p.intervalRepresentativeL hneg φ sψ -
       TauCeti.W1p.intervalRepresentativeL hneg ψ sψ| ≤ Real.sqrt 2 * ‖φ - ψ‖ := by
     have hemb := TauCeti.W1p.abs_intervalRepresentativeL_le_sobolevIntervalConst hneg (φ - ψ) sψ
-    rw [map_sub, ContinuousMap.sub_apply, hconst1] at hemb
+    rw [map_sub, sub_apply, hconst1] at hemb
     exact hemb
   have hφ_eq : stateDelayEval φ = TauCeti.W1p.intervalRepresentativeL hneg φ sφ :=
     stateDelayEval_def φ
@@ -1004,7 +1010,7 @@ theorem isAlmostUniformlyLipschitzOn_stateDelayEvalVec {ι κ : Type*} [Fintype 
       (abs_stateDelayEval_sub_le hα.le hφ').trans
         (mul_le_mul_of_nonneg_left hcoord (by positivity))
     rw [dist_eq_norm, dist_eq_norm]
-    refine (pi_norm_le_iff_of_nonneg (mul_nonneg L.2 (norm_nonneg _))).mpr fun k ↦ ?_
+    refine (pi_norm_le_iff_of_nonneg (mul_nonneg L.val_nonneg (norm_nonneg _))).mpr fun k ↦ ?_
     rw [Pi.sub_apply, stateDelayEvalVec_apply, stateDelayEvalVec_apply, Real.norm_eq_abs]
     exact hbound
 
@@ -1078,13 +1084,13 @@ theorem not_exists_globalLipschitz_extension_all_boundedDeriv {δ : ℝ} (hδ : 
       change dist (TauCeti.W1p.intervalRepresentativeL hneg φ₁ s)
         (TauCeti.W1p.intervalRepresentativeL hneg φ₁ t) ≤ N * r * dist s t
       rw [hφ₁_rep s, hφ₁_rep t]
-      exact hg_lip.dist_le_mul s.1 t.1
+      exact hg_lip.dist_le_mul s.val t.val
   have hφ₁_bd : HasBoundedWeakDeriv (N * r) φ₁ :=
     (hasBoundedWeakDeriv_iff_lipschitzWith hneg (by positivity) φ₁).mpr hφ₁_lip
   let φ₂ : IntervalH1 (-1) 0 := φ₁ - TauCeti.W1p.const (1 / N)
   have hφ₂_rep : ∀ t : Icc (-1 : ℝ) 0,
-      TauCeti.W1p.intervalRepresentativeL hneg φ₂ t = g t.1 - 1 / N := fun t ↦ by
-    simp only [φ₂, map_sub, ContinuousMap.sub_apply, TauCeti.W1p.intervalRepresentativeL_const,
+      TauCeti.W1p.intervalRepresentativeL hneg φ₂ t = g t.val - 1 / N := fun t ↦ by
+    simp only [φ₂, map_sub, sub_apply, TauCeti.W1p.intervalRepresentativeL_const,
       ContinuousMap.const_apply, hφ₁_rep t]
   have hφ₂_bd : HasBoundedWeakDeriv (N * r) φ₂ := by
     have hsub := hasBoundedWeakDeriv_sub hφ₁_bd (hasBoundedWeakDeriv_const (1 / N) le_rfl)
@@ -1095,15 +1101,15 @@ theorem not_exists_globalLipschitz_extension_all_boundedDeriv {δ : ℝ} (hδ : 
     rw [dist_zero_right]
     have hle : ‖TauCeti.W1p.intervalRepresentativeL hneg φ₁‖ ≤ r :=
       (ContinuousMap.norm_le _ hr_pos.le).mpr fun t ↦ by
-        rw [Real.norm_eq_abs, hφ₁_rep t, abs_of_nonneg (hg_bounds t.1).1]
-        exact (hg_bounds t.1).2
+        rw [Real.norm_eq_abs, hφ₁_rep t, abs_of_nonneg (hg_bounds t.val).1]
+        exact (hg_bounds t.val).2
     linarith
   have hφ₂_ball : dist (TauCeti.W1p.intervalRepresentativeL hneg φ₂) 0 < δ := by
     rw [dist_zero_right]
     have hle : ‖TauCeti.W1p.intervalRepresentativeL hneg φ₂‖ ≤ r :=
       (ContinuousMap.norm_le _ hr_pos.le).mpr fun t ↦ by
         rw [Real.norm_eq_abs, hφ₂_rep t, abs_le]
-        exact ⟨by linarith [(hg_bounds t.1).1], by linarith [(hg_bounds t.1).2]⟩
+        exact ⟨by linarith [(hg_bounds t.val).1], by linarith [(hg_bounds t.val).2]⟩
     linarith
   have hF₁ : F φ₁ = stateDelayEval φ₁ :=
     hAgree (N * r) (by positivity) φ₁ hφ₁_ball hφ₁_bd
@@ -1135,7 +1141,7 @@ theorem not_exists_globalLipschitz_extension_all_boundedDeriv {δ : ℝ} (hδ : 
     rw [stateDelayEval_def, hφ₁_rep]
     have hsub : (⟨-min 1 |TauCeti.W1p.intervalRepresentativeL hneg φ₁
         ⟨0, right_mem_Icc.2 hneg.le⟩|,
-        neg_min_one_abs_mem_Icc _⟩ : Icc (-1 : ℝ) 0).1 = -r := hs
+        neg_min_one_abs_mem_Icc _⟩ : Icc (-1 : ℝ) 0).val = -r := hs
     rw [hsub, hg_neg_r]
   have hval₂ : stateDelayEval φ₂ = r - 1 / N := by
     have h0 : TauCeti.W1p.intervalRepresentativeL hneg φ₂
@@ -1148,7 +1154,7 @@ theorem not_exists_globalLipschitz_extension_all_boundedDeriv {δ : ℝ} (hδ : 
     rw [stateDelayEval_def, hφ₂_rep]
     have hsub : (⟨-min 1 |TauCeti.W1p.intervalRepresentativeL hneg φ₂
         ⟨0, right_mem_Icc.2 hneg.le⟩|,
-        neg_min_one_abs_mem_Icc _⟩ : Icc (-1 : ℝ) 0).1 = -r + 1 / N := hs
+        neg_min_one_abs_mem_Icc _⟩ : Icc (-1 : ℝ) 0).val = -r + 1 / N := hs
     rw [hsub, hg_neg_r_add]
   have hnorm_diff : ‖φ₁ - φ₂‖ = 1 / N := by
     have hdiff : φ₁ - φ₂ = (TauCeti.W1p.const (1 / N) : IntervalH1 (-1) 0) := by
@@ -1209,7 +1215,7 @@ theorem not_exists_globalLipschitz_extension_all_boundedDerivVec
           dsimp only [embed]
           split_ifs
           · exact (TauCeti.W1p.intervalRepresentativeL hneg φ).norm_coe_le_norm t
-          · rw [map_zero, ContinuousMap.zero_apply, abs_zero]; exact norm_nonneg _
+          · rw [map_zero, zero_apply, abs_zero]; exact norm_nonneg _
         · refine (ContinuousMap.norm_le _ (norm_nonneg _)).mpr fun t ↦ ?_
           have h1 : |TauCeti.W1p.intervalRepresentativeL hneg φ t| =
               |intervalH1VecRepL hneg (embed φ) t i₀| := by
@@ -1282,7 +1288,7 @@ private lemma not_lipschitzOn_sqrtEvalVec {ι κ : Type*} [Fintype ι] [Fintype 
     rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (NNReal.coe_nonneg L)] at hdist
     exact (ENNReal.ofReal_le_ofReal_iff (mul_nonneg (NNReal.coe_nonneg L) hc_pos.le)).mp hdist
   have h0_eval : sqrtEvalVec (κ := κ) i₀ 0 k₀ = 0 := by
-    simp only [sqrtEvalVec_apply, PiLp.zero_apply, map_zero, ContinuousMap.zero_apply, abs_zero,
+    simp only [sqrtEvalVec_apply, PiLp.zero_apply, map_zero, zero_apply, abs_zero,
       Real.sqrt_zero]
   have hc_eval : sqrtEvalVec (κ := κ) i₀ Φc k₀ = (2 * (L : ℝ) + 1)⁻¹ := by
     simp only [sqrtEvalVec_apply, Φc, ite_true, TauCeti.W1p.intervalRepresentativeL_const,

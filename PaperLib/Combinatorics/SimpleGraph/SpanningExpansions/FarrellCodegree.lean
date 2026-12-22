@@ -9,6 +9,7 @@ import PaperLib.Combinatorics.SimpleGraph.CycleSpace
 import Mathlib.Data.Fintype.CardEmbedding
 import Mathlib.Data.Fintype.Perm
 import TauCeti.Combinatorics.SimpleGraph.Counting
+public import TauCeti.Combinatorics.SimpleGraph.Coloring.ChromaticPolynomial.Coeff
 
 /-!
 # Leading Coefficients and Farrell's Codegree-3 Chromatic Formula
@@ -30,6 +31,12 @@ of the chromatic polynomial `P_G(X)`:
 - `SimpleGraph.coeff_chromaticPolynomial_card_sub_one`
 - `SimpleGraph.coeff_chromaticPolynomial_card_sub_two`
 - `SimpleGraph.coeff_chromaticPolynomial_card_sub_three`
+
+## References
+
+* Tristram Bogart, Santiago Jiménez-Salazar, *Strongly regular graph, strongly polynomial
+  sequences, and two-level polynomials*, arXiv:2609.32077 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -44,7 +51,7 @@ section LeadingCodegrees
 
 /-- The coefficient of `X^{|V|}` in `P_G(X)` is `1`. -/
 theorem coeff_chromaticPolynomial_card_sub_zero {V : Type*} [Fintype V] (G : SimpleGraph V) :
-    G.chromaticPolynomial.coeff (Fintype.card V) = 1 := by
+    (PaperLib.Combinatorics.chromaticPolynomial G).coeff (Fintype.card V) = 1 := by
   rw [← G.natDegree_chromaticPolynomial]
   exact G.monic_chromaticPolynomial.leadingCoeff
 
@@ -63,45 +70,6 @@ theorem card_cliqueFinset_eq_inducedSubgraphCopyCount_top {V : Type*} [Fintype V
   rw [haut, G.labelledCopyCount_top, Fintype.card_fin,
     ← G.inducedSubgraphCopyCount_top (W := Fin k)] at hmul
   exact (Nat.mul_right_cancel (Nat.factorial_pos k) (hmul.trans (mul_comm _ _))).symm
-
-/-- The coefficient of `X^{|V| - 1}` in `P_G(X)` equals `-|E(G)|` whenever `1 ≤ |V|`. -/
-theorem coeff_chromaticPolynomial_card_sub_one {V : Type*} [Fintype V] (G : SimpleGraph V)
-    [Fintype G.edgeSet] (hV : 1 ≤ Fintype.card V) :
-    G.chromaticPolynomial.coeff (Fintype.card V - 1) = -(G.edgeFinset.card : ℤ) := by
-  classical
-  rw [rank_fromEdgeSet_eq_iff_coeff G hV]
-  have hfilt : G.edgeFinset.powerset.filter (fun S : Finset (Sym2 V) ↦
-      Fintype.card V - Nat.card (fromEdgeSet (S : Set (Sym2 V))).ConnectedComponent = 1) =
-      G.edgeFinset.powersetCard 1 := by
-    ext S
-    simp only [Finset.mem_filter, Finset.mem_powerset, Finset.mem_powersetCard]
-    refine ⟨fun ⟨hsub, hrk⟩ ↦ ⟨hsub, ?_⟩, fun ⟨hsub, hcard⟩ ↦ ⟨hsub, ?_⟩⟩
-    · have hlb := card_verts_sub_card_connectedComponent_le_card hsub
-      let G' := nonIsolatedSubgraph hsub
-      let _ : Fintype G'.verts := Fintype.ofFinite _
-      have hiso := nonIsolatedSubgraph_hasNoIsolatedVertices hsub
-      have hrk' : Fintype.card G'.verts - Nat.card G'.coe.ConnectedComponent = 1 := by
-        rw [← Nat.card_eq_fintype_card, ← card_rank_nonIsolatedSubgraph hsub]; exact hrk
-      have hv_le := card_verts_le_two_mul_rank_of_hasNoIsolatedVertices hiso
-      rw [hrk', mul_one] at hv_le
-      have he_le : #S ≤ (Fintype.card G'.verts).choose 2 := by
-        rw [← nonIsolatedSubgraph_card_edgeSet hsub, ← G'.coe.coe_edgeFinset,
-          Nat.card_coe_set_eq, Set.ncard_coe_finset]
-        exact G'.coe.card_edgeFinset_le_card_choose_two
-      have hle2 : #S ≤ 1 := by
-        calc #S ≤ (Fintype.card G'.verts).choose 2 := he_le
-          _ ≤ (2 : ℕ).choose 2 := Nat.choose_le_choose 2 hv_le
-          _ = 1 := by decide
-      omega
-    · rw [card_verts_sub_card_connectedComponent_of_isAcyclic hsub
-        (isAcyclic_fromEdgeSet_of_card_le_two (by omega)), hcard]
-  rw [hfilt]
-  have hcongr : ∑ S ∈ G.edgeFinset.powersetCard 1, (-1 : ℤ) ^ #S =
-      ∑ _S ∈ G.edgeFinset.powersetCard 1, (-1 : ℤ) := by
-    refine Finset.sum_congr rfl fun S hS ↦ ?_
-    rw [(Finset.mem_powersetCard.mp hS).2, pow_one]
-  rw [hcongr, Finset.sum_const, Finset.card_powersetCard, Nat.choose_one_right, nsmul_eq_mul,
-    mul_neg, mul_one]
 
 private noncomputable def cliqueEdgeFinset {V : Type*} (G : SimpleGraph V) [Fintype G.edgeSet]
     (T : Finset V) : Finset (Sym2 V) :=
@@ -143,7 +111,7 @@ private lemma card_cliqueEdgeFinset_three {V : Type*} {G : SimpleGraph V} [Finty
     induction e using Sym2.ind with | _ a b =>
     simp only [mem_edgeFinset, mem_edgeSet, top_adj, ne_eq, Subtype.ext_iff] at he
     rw [mem_cliqueEdgeFinset_iff, Sym2.map_mk, mem_edgeFinset, mem_edgeSet]
-    refine ⟨hT.isClique a.2 b.2 he, fun x hx ↦ ?_⟩
+    refine ⟨hT.isClique a.property b.property he, fun x hx ↦ ?_⟩
     rcases Sym2.mem_iff.mp hx with rfl | rfl <;> exact Subtype.coe_prop _
   rw [← Fintype.card_coe (cliqueEdgeFinset G T), Fintype.card_congr heqv, Fintype.card_coe,
     card_edgeFinset_top_eq_card_choose_two, Fintype.card_coe, hT.card_eq]
@@ -304,7 +272,7 @@ private lemma component_edgeSet_ncard_le_choose_two {W : Type*} [Finite W] {H : 
   let _ : Fintype c := Fintype.ofFinite c
   let _ : Fintype c.toSimpleGraph.edgeSet := Fintype.ofFinite _
   have hcard : Fintype.card c = c.supp.ncard := by
-    rw [Fintype.card_congr (⟨fun x ↦ ⟨x.1, x.2⟩, fun x ↦ ⟨x.1, x.2⟩,
+    rw [Fintype.card_congr (⟨fun x ↦ ⟨x.val, x.property⟩, fun x ↦ ⟨x.val, x.property⟩,
       fun _ ↦ rfl, fun _ ↦ rfl⟩ : c ≃ c.supp), ← Nat.card_eq_fintype_card, Nat.card_coe_set_eq]
   rw [← c.toSimpleGraph.coe_edgeFinset, Set.ncard_coe_finset, ← hcard]
   exact c.toSimpleGraph.card_edgeFinset_le_card_choose_two
@@ -352,7 +320,7 @@ private lemma sum_cliqueEdgeFinset_image_three {V : Type*} [DecidableEq V] {G : 
 `(|E(G)| choose 2) - t(K_3, G)` whenever `2 ≤ |V|`. -/
 theorem coeff_chromaticPolynomial_card_sub_two {V : Type*} [Fintype V] (G : SimpleGraph V)
     [Fintype G.edgeSet] (hV : 2 ≤ Fintype.card V) :
-    G.chromaticPolynomial.coeff (Fintype.card V - 2) =
+    (PaperLib.Combinatorics.chromaticPolynomial G).coeff (Fintype.card V - 2) =
       (G.edgeFinset.card.choose 2 : ℤ) -
         (G.inducedSubgraphCopyCount (⊤ : SimpleGraph (Fin 3)) : ℤ) := by
   classical
@@ -456,10 +424,10 @@ private lemma card_connectedComponent_insert_edge {V : Type*} [Finite V] [Decida
   let heqv : H₁.ConnectedComponent ≃
       {c : H₀.ConnectedComponent // c ≠ H₀.connectedComponentMk v} :=
     { toFun := fun c ↦ c.liftOn g fun _ _ ⟨w⟩ ↦ walk_eq w
-      invFun := fun c ↦ c.1.liftOn H₁.connectedComponentMk fun _ _ h ↦
+      invFun := fun c ↦ c.val.liftOn H₁.connectedComponentMk fun _ _ h ↦
         ConnectedComponent.sound (h.mono hle)
       left_inv := fun c ↦ c.ind fun x ↦ by
-        change (g x).1.liftOn H₁.connectedComponentMk _ = H₁.connectedComponentMk x
+        change (g x).val.liftOn H₁.connectedComponentMk _ = H₁.connectedComponentMk x
         dsimp only [g]; split_ifs with hx
         · exact ConnectedComponent.sound
             (hadj₁.reachable.trans ((ConnectedComponent.exact hx).symm.mono hle))
@@ -587,7 +555,7 @@ private lemma exists_clique_of_ncard_supp_three_edge_three {V : Type*} [Finite V
   let _ : Fintype c := Fintype.ofFinite c
   let _ : Fintype c.toSimpleGraph.edgeSet := Fintype.ofFinite _
   have hc3 : Fintype.card c = 3 := by
-    rw [Fintype.card_congr (⟨fun x ↦ ⟨x.1, x.2⟩, fun x ↦ ⟨x.1, x.2⟩,
+    rw [Fintype.card_congr (⟨fun x ↦ ⟨x.val, x.property⟩, fun x ↦ ⟨x.val, x.property⟩,
       fun _ ↦ rfl, fun _ ↦ rfl⟩ : c ≃ c.supp),
       ← Nat.card_eq_fintype_card, Nat.card_coe_set_eq, hsupp]
   have htop : c.toSimpleGraph = ⊤ := by
@@ -620,7 +588,7 @@ private lemma exists_clique_of_ncard_supp_three_edge_three {V : Type*} [Finite V
     obtain ⟨⟨x', hx'⟩, hx_mem, rfl⟩ := hx
     obtain ⟨⟨y', hy'⟩, hy_mem, rfl⟩ := hy
     have hne_c : (⟨⟨x', hx'⟩, hx_mem⟩ : c) ≠ ⟨⟨y', hy'⟩, hy_mem⟩ := fun h ↦
-      hxy (congrArg (fun t : c ↦ t.1.1) h)
+      hxy (congrArg (fun t : c ↦ t.val.val) h)
     have hadj_c : c.toSimpleGraph.Adj ⟨⟨x', hx'⟩, hx_mem⟩ ⟨⟨y', hy'⟩, hy_mem⟩ := by
       rw [htop, top_adj]; exact hne_c
     exact G'.adj_sub hadj_c
@@ -634,7 +602,7 @@ private lemma exists_clique_of_ncard_supp_three_edge_three {V : Type*} [Finite V
   obtain ⟨⟨x', hx'⟩, hx_mem, rfl⟩ := hxT
   obtain ⟨⟨y', hy'⟩, hy_mem, rfl⟩ := hyT
   have hne_c : (⟨⟨x', hx'⟩, hx_mem⟩ : c) ≠ ⟨⟨y', hy'⟩, hy_mem⟩ := fun h ↦
-    hxyG.ne (congrArg (fun t : c ↦ t.1.1) h)
+    hxyG.ne (congrArg (fun t : c ↦ t.val.val) h)
   have hadj_c : c.toSimpleGraph.Adj ⟨⟨x', hx'⟩, hx_mem⟩ ⟨⟨y', hy'⟩, hy_mem⟩ := by
     rw [htop, top_adj]; exact hne_c
   have hadj_g : G'.Adj x' y' := hadj_c
@@ -1107,7 +1075,7 @@ private lemma sum_powersetCard_four_ite_iso {V : Type*} [Fintype V]
 `t_{\mathrm{ind}}(C_4, G) - 2 t_{\mathrm{ind}}(K_4, G)`. -/
 theorem coeff_chromaticPolynomial_card_sub_three {V : Type*} [Fintype V] (G : SimpleGraph V)
     [Fintype G.edgeSet] (hV : 3 ≤ Fintype.card V) :
-    G.chromaticPolynomial.coeff (Fintype.card V - 3) =
+    (PaperLib.Combinatorics.chromaticPolynomial G).coeff (Fintype.card V - 3) =
       -(G.edgeFinset.card.choose 3 : ℤ) +
         ((G.edgeFinset.card : ℤ) - 2) *
           (G.inducedSubgraphCopyCount (⊤ : SimpleGraph (Fin 3)) : ℤ) +
@@ -1263,7 +1231,7 @@ theorem coeff_chromaticPolynomial_card_sub_three {V : Type*} [Fintype V] (G : Si
       let K : SimpleGraph (Fin 4) := (G.induce (Q : Set V)).comap eQ
       have φ : K ≃g G.induce (Q : Set V) :=
         { toEquiv := eQ, map_rel_iff' := fun {a b} ↦ Iff.rfl }
-      let embV : Fin 4 ↪ V := ⟨fun i ↦ (eQ i).1, fun a b h ↦ eQ.injective (Subtype.ext h)⟩
+      let embV : Fin 4 ↪ V := ⟨fun i ↦ (eQ i).val, fun a b h ↦ eQ.injective (Subtype.ext h)⟩
       let embE : Sym2 (Fin 4) ↪ Sym2 V := ⟨Sym2.map embV, sym2Map_injective embV.injective⟩
       let mapE (E : Finset (Sym2 (Fin 4))) : Finset (Sym2 V) := E.map embE
       have mkIso : ∀ {E : Finset (Sym2 (Fin 4))} {S : Finset (Sym2 V)}
@@ -1272,8 +1240,8 @@ theorem coeff_chromaticPolynomial_card_sub_three {V : Type*} [Fintype V] (G : Si
           (_ : (nonIsolatedVerts S).toFinset = Q),
           fromEdgeSet (E : Set (Sym2 (Fin 4))) ≃g (nonIsolatedSubgraph hsubS).coe :=
         fun {E S} hmap hsubS hspanE hnonIso ↦
-          let memQ : ∀ v : (nonIsolatedSubgraph hsubS).verts, v.1 ∈ Q := fun v ↦ by
-            have hv : v.1 ∈ nonIsolatedVerts S := v.2
+          let memQ : ∀ v : (nonIsolatedSubgraph hsubS).verts, v.val ∈ Q := fun v ↦ by
+            have hv : v.val ∈ nonIsolatedVerts S := v.property
             rw [← Set.mem_toFinset, hnonIso] at hv; exact hv
           { toFun := fun a ↦ ⟨embV a, by
               obtain ⟨b, hab⟩ := mem_nonIsolatedVerts_iff.mp (hspanE a)
@@ -1281,11 +1249,11 @@ theorem coeff_chromaticPolynomial_card_sub_three {V : Type*} [Fintype V] (G : Si
               exact ⟨embV b, by
                 rw [fromEdgeSet_adj, Finset.mem_coe, ← hmap]
                 exact ⟨Finset.mem_map.mpr ⟨s(a, b), hab.1, rfl⟩, embV.injective.ne hab.2⟩⟩⟩
-            invFun := fun v ↦ eQ.symm ⟨v.1, memQ v⟩
+            invFun := fun v ↦ eQ.symm ⟨v.val, memQ v⟩
             left_inv := fun a ↦ eQ.symm_apply_apply a
             right_inv := fun v ↦ Subtype.ext (by
-              change (eQ (eQ.symm ⟨v.1, memQ v⟩)).1 = v.1
-              exact congrArg Subtype.val (eQ.apply_symm_apply ⟨v.1, memQ v⟩))
+              change (eQ (eQ.symm ⟨v.val, memQ v⟩)).val = v.val
+              exact congrArg Subtype.val (eQ.apply_symm_apply ⟨v.val, memQ v⟩))
             map_rel_iff' := fun {a b} ↦ by
               change (fromEdgeSet (S : Set (Sym2 V))).Adj (embV a) (embV b) ↔
                 (fromEdgeSet (E : Set (Sym2 (Fin 4)))).Adj a b
@@ -1313,7 +1281,8 @@ theorem coeff_chromaticPolynomial_card_sub_three {V : Type*} [Fintype V] (G : Si
               rw [fromEdgeSet_adj, Finset.mem_coe] at hvw
               obtain ⟨e', _, he'⟩ := Finset.mem_map.mp hvw.1
               induction e' using Sym2.ind with | _ a b =>
-              rcases Sym2.mem_iff.mp (he' ▸ Sym2.mem_mk_left v w) with rfl | rfl <;> exact (eQ _).2
+              rcases Sym2.mem_iff.mp (he' ▸ Sym2.mem_mk_left v w) with rfl | rfl <;> exact
+                  (eQ _).property
             · intro hv
               let a := eQ.symm ⟨v, hv⟩
               obtain ⟨b, hab⟩ := mem_nonIsolatedVerts_iff.mp (hspanE a)
@@ -1346,9 +1315,9 @@ theorem coeff_chromaticPolynomial_card_sub_three {V : Type*} [Fintype V] (G : Si
               exact ⟨w, by
                 rw [fromEdgeSet_adj, Finset.mem_coe, ← heq]
                 exact ⟨Finset.mem_insert_of_mem he_mem, hvw⟩⟩
-            let fT : T → Fin 4 := fun v ↦ eQ.symm ⟨v.1, hTsubQ v.2⟩
-            have hfT : ∀ v : T, embV (fT v) = v.1 := fun v ↦
-              congrArg Subtype.val (eQ.apply_symm_apply ⟨v.1, hTsubQ v.2⟩)
+            let fT : T → Fin 4 := fun v ↦ eQ.symm ⟨v.val, hTsubQ v.property⟩
+            have hfT : ∀ v : T, embV (fT v) = v.val := fun v ↦
+              congrArg Subtype.val (eQ.apply_symm_apply ⟨v.val, hTsubQ v.property⟩)
             let T' : Finset (Fin 4) := T.attach.map ⟨fT, fun a b h ↦
               Subtype.ext (Subtype.mk.inj (eQ.symm.injective h))⟩
             have hT'cl : K.IsNClique 3 T' := by
@@ -1403,15 +1372,15 @@ theorem coeff_chromaticPolynomial_card_sub_three {V : Type*} [Fintype V] (G : Si
               have hax : embV x = a := congrArg Subtype.val (eQ.apply_symm_apply ⟨a, haQ⟩)
               have hby : embV y = b := congrArg Subtype.val (eQ.apply_symm_apply ⟨b, hbQ⟩)
               refine ⟨s(x, y), ⟨mem_edgeFinset.mpr (K.mem_edgeSet.mpr ?_), ?_⟩, ?_⟩
-              · change G.Adj (eQ x).1 (eQ y).1
-                rw [show (eQ x).1 = a from hax, show (eQ y).1 = b from hby]
+              · change G.Adj (eQ x).val (eQ y).val
+                rw [show (eQ x).val = a from hax, show (eQ y).val = b from hby]
                 exact G.mem_edgeSet.mp (mem_edgeFinset.mp (hsubS hs))
               · simpa only [embE, Function.Embedding.coeFn_mk, Sym2.map_mk, hax, hby] using hs
               · simp [embE, hax, hby]
           have h4E : 4 ≤ #E := by rwa [← Finset.card_map embE, show E.map embE = S from hmapE]
           have hspanE : ∀ a : Fin 4, a ∈ nonIsolatedVerts E := fun a ↦ by
             have hv : embV a ∈ nonIsolatedVerts S := by
-              rw [← Set.coe_toFinset (nonIsolatedVerts S), hnonIso]; exact (eQ a).2
+              rw [← Set.coe_toFinset (nonIsolatedVerts S), hnonIso]; exact (eQ a).property
             obtain ⟨w, hw⟩ := mem_nonIsolatedVerts_iff.mp hv
             rw [fromEdgeSet_adj, Finset.mem_coe, ← hmapE] at hw
             obtain ⟨e', he', heq⟩ := Finset.mem_map.mp hw.1

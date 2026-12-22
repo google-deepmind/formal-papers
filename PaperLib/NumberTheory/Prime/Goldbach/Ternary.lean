@@ -53,6 +53,11 @@ numbers. Every declaration in this module is proved under standard Lean axioms (
     `Goldbach.not_exists_vinogradov_lower_bound_all_nat`: for even $N$, every prime triple
     contains $2$ and satisfies $R_3(N) \le 3 N$, refuting any $N^2 / (\log N)^3$ lower bound when
     the oddness hypothesis is omitted.
+
+## References
+
+* John M. Campbell, *On a problem on partitions into distinct primes*, arXiv:2610.19534 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

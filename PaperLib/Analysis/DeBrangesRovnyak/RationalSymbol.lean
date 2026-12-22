@@ -40,6 +40,11 @@ theorem, and rationality equivalence across a Pythagorean pair.
   `DeBrangesRovnyak.isRationalHInfty_mate`,
   `DeBrangesRovnyak.isRationalHInfty_iff_mate_of_isOuterElement`,
   `DeBrangesRovnyak.isRationalHInfty_iff_quotient_rational`.
+
+## References
+
+* Thomas Ransford, *On the coefficient formula for de Branges-Rovnyak norms*, arXiv:2605.30114
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -168,11 +173,11 @@ theorem isUnit_polyHInfty_of_ne_zero_closedBall {r : ℂ[X]}
   have hδ : 0 < ‖r.eval z₀‖ := norm_pos_iff.mpr (hr z₀ hz₀)
   refine (Complex.isUnit_hInftyBanachAlg_iff_exists_pos_lower_bound (polyHInfty r)).mpr
     ⟨‖r.eval z₀‖, hδ, fun z ↦ ?_⟩
-  have hval : (polyHInfty r).1 z = r.eval z.1 := by
-    rw [← Complex.bcfZeroExtend_of_mem (polyHInfty r).1 z.2, ← Complex.evalHInftyDisc_def,
-      evalHInftyDisc_polyHInfty r z.2]
+  have hval : (polyHInfty r).val z = r.eval z.val := by
+    rw [← Complex.bcfZeroExtend_of_mem (polyHInfty r).val z.property, ← Complex.evalHInftyDisc_def,
+      evalHInftyDisc_polyHInfty r z.property]
   rw [hval]
-  exact hmin (ball_subset_closedBall z.2)
+  exact hmin (ball_subset_closedBall z.property)
 
 /-- Analytic Toeplitz operator with polynomial symbol `polyHInfty p` coincides with the Laurent
 Toeplitz operator
@@ -327,7 +332,7 @@ private lemma integrable_log_norm_poly (P : ℂ[X]) :
     simpa [div_self Real.two_pi_pos.ne'] using hci.comp_mul_left (c := 2 * Real.pi)
   rw [← (AddCircle.measurePreserving_mk 1 0).map_eq]
   refine (integrable_map_measure (Real.measurable_log.comp
-    (P.continuous.comp (continuous_subtype_val.comp AddCircle.continuous_toCircle)
+    (P.continuous.comp (continuous_subtypeVal.comp AddCircle.continuous_toCircle)
       ).norm.measurable).aestronglyMeasurable AddCircle.measurable_mk'.aemeasurable).mpr ?_
   have hfun : (fun x : ℝ ↦ Real.log ‖P.eval (toC (x : UnitAddCircle))‖) =
       fun x : ℝ ↦ Real.log ‖P.eval (circleMap 0 1 (2 * Real.pi * x))‖ := funext fun x ↦ by
@@ -379,10 +384,10 @@ private lemma isOuterElement_mul {u v : Complex.HInftyBanachAlg (ball (0 : ℂ) 
       Real.log ‖Complex.radialBoundaryValue (u * v) t‖) volume :=
     (hu.2.2.2.1.add hv.2.2.2.1).congr hae_log.symm
   let z0 : ball (0 : ℂ) 1 := ⟨0, mem_ball_self zero_lt_one⟩
-  have hlog0 : Real.log ‖(u * v).1 z0‖ =
+  have hlog0 : Real.log ‖(u * v).val z0‖ =
       ∫ t : UnitAddCircle, Real.log ‖Complex.radialBoundaryValue (u * v) t‖ ∂volume := by
-    have hmul0 : ‖(u * v).1 z0‖ = ‖u.1 z0‖ * ‖v.1 z0‖ := by
-      change ‖u.1 z0 * v.1 z0‖ = _; exact norm_mul _ _
+    have hmul0 : ‖(u * v).val z0‖ = ‖u.val z0‖ * ‖v.val z0‖ := by
+      change ‖u.val z0 * v.val z0‖ = _; exact norm_mul _ _
     rw [hmul0, Real.log_mul (norm_ne_zero_iff.mpr (hu.1 z0)) (norm_ne_zero_iff.mpr (hv.1 z0)),
       hu.2.2.2.2, hv.2.2.2.2, ← integral_add hu.2.2.2.1 hv.2.2.2.1]
     exact integral_congr_ae hae_log.symm
@@ -393,13 +398,14 @@ private lemma isOuterElement_polyHInfty_X_sub_C {ζ : ℂ} (hζ : ‖ζ‖ = 1) 
     Complex.IsOuterElement (polyHInfty (Polynomial.X - Polynomial.C ζ)) := by
   let P : ℂ[X] := Polynomial.X - Polynomial.C ζ
   have hP_ne : P ≠ 0 := Polynomial.X_sub_C_ne_zero ζ
-  have hball_nz : ∀ z : ball (0 : ℂ) 1, (polyHInfty P).1 z ≠ 0 := fun z h0 ↦ by
-    have hval : (polyHInfty P).1 z = z.1 - ζ := by
-      rw [← Complex.bcfZeroExtend_of_mem (polyHInfty P).1 z.2, ← Complex.evalHInftyDisc_def,
-        evalHInftyDisc_polyHInfty P z.2]
+  have hball_nz : ∀ z : ball (0 : ℂ) 1, (polyHInfty P).val z ≠ 0 := fun z h0 ↦ by
+    have hval : (polyHInfty P).val z = z.val - ζ := by
+      rw [← Complex.bcfZeroExtend_of_mem
+          (polyHInfty P).val z.property, ← Complex.evalHInftyDisc_def,
+        evalHInftyDisc_polyHInfty P z.property]
       simp [P]
     rw [hval, sub_eq_zero] at h0
-    have hz1 : ‖z.1‖ < 1 := mem_ball_zero_iff.mp z.2
+    have hz1 : ‖z.val‖ < 1 := mem_ball_zero_iff.mp z.property
     rw [h0, hζ] at hz1
     exact lt_irrefl 1 hz1
   have hrad_all : ∀ᵐ t : UnitAddCircle ∂volume,
@@ -423,9 +429,9 @@ private lemma isOuterElement_polyHInfty_X_sub_C {ζ : ℂ} (hζ : ‖ζ‖ = 1) 
   have hint : Integrable (fun t : UnitAddCircle ↦
       Real.log ‖Complex.radialBoundaryValue (polyHInfty P) t‖) volume := by
     simpa only [radialBoundaryValue_polyHInfty] using integrable_log_norm_poly P
-  have h0_eq : Real.log ‖(polyHInfty P).1 ⟨0, mem_ball_self zero_lt_one⟩‖ =
+  have h0_eq : Real.log ‖(polyHInfty P).val ⟨0, mem_ball_self zero_lt_one⟩‖ =
       ∫ t : UnitAddCircle, Real.log ‖Complex.radialBoundaryValue (polyHInfty P) t‖ ∂volume := by
-    have hv0 : (polyHInfty P).1 ⟨0, mem_ball_self zero_lt_one⟩ = -ζ := by
+    have hv0 : (polyHInfty P).val ⟨0, mem_ball_self zero_lt_one⟩ = -ζ := by
       rw [← Complex.bcfZeroExtend_of_mem _ (mem_ball_self zero_lt_one),
         ← Complex.evalHInftyDisc_def, evalHInftyDisc_polyHInfty P (mem_ball_self zero_lt_one)]
       simp [P]
@@ -440,11 +446,11 @@ private lemma isOuterElement_polyHInfty_X_sub_C {ζ : ℂ} (hζ : ‖ζ‖ = 1) 
 private lemma isOuterElement_polyHInfty_of_ne_zero_closedBall {q_ext : ℂ[X]}
     (hq : ∀ z ∈ closedBall (0 : ℂ) 1, q_ext.eval z ≠ 0) :
     Complex.IsOuterElement (polyHInfty q_ext) := by
-  have hball_nz : ∀ z : ball (0 : ℂ) 1, (polyHInfty q_ext).1 z ≠ 0 := fun z h0 ↦ by
-    have hval : (polyHInfty q_ext).1 z = q_ext.eval z.1 := by
-      rw [← Complex.bcfZeroExtend_of_mem _ z.2, ← Complex.evalHInftyDisc_def,
-        evalHInftyDisc_polyHInfty q_ext z.2]
-    exact hq z.1 (ball_subset_closedBall z.2) (hval ▸ h0)
+  have hball_nz : ∀ z : ball (0 : ℂ) 1, (polyHInfty q_ext).val z ≠ 0 := fun z h0 ↦ by
+    have hval : (polyHInfty q_ext).val z = q_ext.eval z.val := by
+      rw [← Complex.bcfZeroExtend_of_mem _ z.property, ← Complex.evalHInftyDisc_def,
+        evalHInftyDisc_polyHInfty q_ext z.property]
+    exact hq z.val (ball_subset_closedBall z.property) (hval ▸ h0)
   have hrad_all : ∀ᵐ t : UnitAddCircle ∂volume,
       ∃ L : ℂ, Complex.HasRadialBoundaryLimitAt (polyHInfty q_ext) t L :=
     Eventually.of_forall fun t ↦
@@ -456,16 +462,16 @@ private lemma isOuterElement_polyHInfty_of_ne_zero_closedBall {q_ext : ℂ[X]}
       exact hq (toC t) (by rw [mem_closedBall_zero_iff, Circle.norm_coe])
   have hcont : Continuous fun t : UnitAddCircle ↦ Real.log ‖q_ext.eval (toC t)‖ :=
     Continuous.log (continuous_norm.comp
-      (q_ext.continuous.comp (continuous_subtype_val.comp AddCircle.continuous_toCircle)))
+      (q_ext.continuous.comp (continuous_subtypeVal.comp AddCircle.continuous_toCircle)))
       fun t ↦ norm_ne_zero_iff.mpr (hq (toC t) (by rw [mem_closedBall_zero_iff, Circle.norm_coe]))
   have hint : Integrable (fun t : UnitAddCircle ↦
       Real.log ‖Complex.radialBoundaryValue (polyHInfty q_ext) t‖) volume := by
     simpa only [radialBoundaryValue_polyHInfty] using
       hcont.integrable_of_hasCompactSupport (μ := volume) (HasCompactSupport.of_compactSpace _)
-  have h0_eq : Real.log ‖(polyHInfty q_ext).1 ⟨0, mem_ball_self zero_lt_one⟩‖ =
+  have h0_eq : Real.log ‖(polyHInfty q_ext).val ⟨0, mem_ball_self zero_lt_one⟩‖ =
       ∫ t : UnitAddCircle,
         Real.log ‖Complex.radialBoundaryValue (polyHInfty q_ext) t‖ ∂volume := by
-    have hv0 : (polyHInfty q_ext).1 ⟨0, mem_ball_self zero_lt_one⟩ = q_ext.eval 0 := by
+    have hv0 : (polyHInfty q_ext).val ⟨0, mem_ball_self zero_lt_one⟩ = q_ext.eval 0 := by
       rw [← Complex.bcfZeroExtend_of_mem _ (mem_ball_self zero_lt_one),
         ← Complex.evalHInftyDisc_def,
         evalHInftyDisc_polyHInfty q_ext (mem_ball_self zero_lt_one)]
@@ -815,10 +821,12 @@ theorem exists_fejerRiesz_triple_of_isRationalHInfty
     apply Subtype.ext
     apply BoundedContinuousFunction.ext
     intro z
-    rw [← Complex.bcfZeroExtend_of_mem b.1 z.2, ← Complex.bcfZeroExtend_of_mem _ z.2,
-      ← Complex.evalHInftyDisc_def, ← Complex.evalHInftyDisc_def, hb_div' z.1 z.2,
-      Complex.evalHInftyDisc_mul_of_mem _ _ z.2, evalHInftyDisc_polyHInfty p z.2,
-      evalHInftyDisc_unit_inv z.2, hru_eq, evalHInftyDisc_polyHInfty r z.2, div_eq_mul_inv]
+    rw [← Complex.bcfZeroExtend_of_mem b.val z.property, ← Complex.bcfZeroExtend_of_mem _
+        z.property,
+      ← Complex.evalHInftyDisc_def, ← Complex.evalHInftyDisc_def, hb_div' z.val z.property,
+      Complex.evalHInftyDisc_mul_of_mem _ _ z.property, evalHInftyDisc_polyHInfty p z.property,
+      evalHInftyDisc_unit_inv z.property, hru_eq, evalHInftyDisc_polyHInfty r z.property,
+          div_eq_mul_inv]
   have hb_rad (t : UnitAddCircle) :
       Complex.radialBoundaryValue b t = p.eval (toC t) / r.eval (toC t) := by
     have hru := hasRadialBoundaryLimitAt_unit_inv
@@ -910,9 +918,10 @@ theorem exists_fejerRiesz_triple_of_isRationalHInfty
     apply Subtype.ext
     apply BoundedContinuousFunction.ext
     intro z
-    rw [← Complex.bcfZeroExtend_of_mem b₁.1 z.2, ← Complex.bcfZeroExtend_of_mem b.1 z.2,
-      ← Complex.evalHInftyDisc_def, ← Complex.evalHInftyDisc_def, hb₁_eval z.1 z.2,
-      hb_div' z.1 z.2]
+    rw [← Complex.bcfZeroExtend_of_mem b₁.val z.property, ← Complex.bcfZeroExtend_of_mem b.val
+        z.property,
+      ← Complex.evalHInftyDisc_def, ← Complex.evalHInftyDisc_def, hb₁_eval z.val z.property,
+      hb_div' z.val z.property]
   rw [hb₁_eq_b] at ha₁b₁
   have ha₁_eq_a : a₁ = a :=
     (Complex.eq_pythagoreanMate_of_isPythagoreanPair ha₁b₁).trans
@@ -943,7 +952,7 @@ theorem isRationalHInfty_iff_mate_of_isOuterElement
   refine ⟨isRationalHInfty_mate hab, fun ha ↦ ?_⟩
   let z0 : ball (0 : ℂ) 1 := ⟨0, mem_ball_self zero_lt_one⟩
   have hb0_ne : Complex.evalHInftyDisc b 0 ≠ 0 := by
-    rw [Complex.evalHInftyDisc_def, Complex.bcfZeroExtend_of_mem b.1 z0.2]
+    rw [Complex.evalHInftyDisc_def, Complex.bcfZeroExtend_of_mem b.val z0.property]
     exact hb_out.apply_ne_zero z0
   have hbn_pos : 0 < ‖Complex.evalHInftyDisc b 0‖ := norm_pos_iff.mpr hb0_ne
   let c : ℂ := starRingEnd ℂ (Complex.evalHInftyDisc b 0) / (‖Complex.evalHInftyDisc b 0‖ : ℂ)
@@ -970,10 +979,10 @@ theorem isRationalHInfty_iff_mate_of_isOuterElement
     have hint : Integrable (fun t : UnitAddCircle ↦
         Real.log ‖Complex.radialBoundaryValue b₁ t‖) volume :=
       hb_out.2.2.2.1.congr (hae_norm.mono fun _ ht ↦ (congrArg Real.log ht).symm)
-    have hlog0 : Real.log ‖b₁.1 z0‖ =
+    have hlog0 : Real.log ‖b₁.val z0‖ =
         ∫ t : UnitAddCircle, Real.log ‖Complex.radialBoundaryValue b₁ t‖ ∂volume := by
-      have h0 : ‖b₁.1 z0‖ = ‖b.1 z0‖ := by
-        change ‖c * b.1 z0‖ = _; rw [norm_mul, hc_norm, one_mul]
+      have h0 : ‖b₁.val z0‖ = ‖b.val z0‖ := by
+        change ‖c * b.val z0‖ = _; rw [norm_mul, hc_norm, one_mul]
       rw [h0, hb_out.2.2.2.2]
       exact integral_congr_ae (hae_norm.mono fun _ ht ↦ (congrArg Real.log ht).symm)
     exact ⟨fun z ↦ mul_ne_zero hc_ne (hb_out.apply_ne_zero z),
@@ -1093,19 +1102,22 @@ theorem isRationalHInfty_iff_quotient_rational
       apply Subtype.ext
       apply BoundedContinuousFunction.ext
       intro z
-      rw [← Complex.bcfZeroExtend_of_mem _ z.2, ← Complex.bcfZeroExtend_of_mem _ z.2,
+      rw [← Complex.bcfZeroExtend_of_mem _ z.property, ← Complex.bcfZeroExtend_of_mem _ z.property,
         ← Complex.evalHInftyDisc_def, ← Complex.evalHInftyDisc_def,
-        Complex.evalHInftyDisc_mul_of_mem _ _ z.2, Complex.evalHInftyDisc_mul_of_mem _ _ z.2,
-        evalHInftyDisc_polyHInfty q₀ z.2, evalHInftyDisc_polyHInfty p₀ z.2, heq₀ z.1 z.2]
+        Complex.evalHInftyDisc_mul_of_mem _ _ z.property, Complex.evalHInftyDisc_mul_of_mem _ _
+            z.property,
+        evalHInftyDisc_polyHInfty q₀ z.property, evalHInftyDisc_polyHInfty p₀ z.property, heq₀
+            z.val z.property]
     have ha₁_poly_eq : a₁ * polyHInfty r = polyHInfty (Polynomial.C c * q₀) := by
       apply Subtype.ext
       apply BoundedContinuousFunction.ext
       intro z
-      rw [← Complex.bcfZeroExtend_of_mem _ z.2, ← Complex.bcfZeroExtend_of_mem _ z.2,
+      rw [← Complex.bcfZeroExtend_of_mem _ z.property, ← Complex.bcfZeroExtend_of_mem _ z.property,
         ← Complex.evalHInftyDisc_def, ← Complex.evalHInftyDisc_def,
-        Complex.evalHInftyDisc_mul_of_mem _ _ z.2, evalHInftyDisc_polyHInfty r z.2,
-        evalHInftyDisc_polyHInfty _ z.2, ha₁_eval z.1 z.2, Polynomial.eval_mul, Polynomial.eval_C,
-        div_mul_cancel₀ _ (hr_closed z.1 (ball_subset_closedBall z.2))]
+        Complex.evalHInftyDisc_mul_of_mem _ _ z.property, evalHInftyDisc_polyHInfty r z.property,
+        evalHInftyDisc_polyHInfty _ z.property, ha₁_eval z.val z.property, Polynomial.eval_mul,
+            Polynomial.eval_C,
+        div_mul_cancel₀ _ (hr_closed z.val (ball_subset_closedBall z.property))]
     have hae_bq : ∀ᵐ t : UnitAddCircle ∂volume,
         Complex.radialBoundaryValue b t * q₀.eval (toC t) =
           Complex.radialBoundaryValue a t * p₀.eval (toC t) := by

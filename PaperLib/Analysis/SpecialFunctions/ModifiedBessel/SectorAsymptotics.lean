@@ -8,9 +8,8 @@ import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 import Mathlib.MeasureTheory.Function.JacobianOneDim
-import TauCeti.Analysis.SpecialFunctions.BesselI
-import TauCeti.Analysis.SpecialFunctions.Integrals.SqrtQuadratic
-import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.Bessel.I
+import TauCeti.Analysis.SpecialFunctions.Integrals.Sqrt.Quadratic
 
 /-!
 # Sector Asymptotics and Laplace Integral Representation for `Complex.besselI 0`
@@ -46,6 +45,11 @@ order-zero modified Bessel function `Complex.besselI 0`:
 * `Complex.integral_laplaceBesselI0_zero`,
   `Complex.not_exists_norm_besselI_zero_sub_le_neg_real`: zero-argument evaluation and negative
   real-axis sharpness witness under standard Lean axioms.
+
+## References
+
+* Miklos Bona, Ovidiu Costin, Boris Pittel, *The likely maximum size of twin subtrees in a large
+  random tree*, arXiv:2312.01190 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -482,7 +486,7 @@ theorem exists_norm_besselI_zero_two_mul_sub_le_sector {c : ℝ} (hc : 0 < c) :
   have h4pi : (4 * (Real.pi : ℂ) * z) ^ ((1 / 2 : ℝ) : ℂ) =
       2 * (Real.sqrt Real.pi : ℂ) * z ^ ((1 / 2 : ℝ) : ℂ) := by
     rw [show 4 * (Real.pi : ℂ) * z = ((4 * Real.pi : ℝ) : ℂ) * z by push_cast; ring,
-      TauCeti.ofReal_mul_cpow (by positivity : (0 : ℝ) ≤ 4 * Real.pi),
+      ofReal_mul_cpow (by positivity : (0 : ℝ) ≤ 4 * Real.pi),
       ← ofReal_cpow (by positivity : (0 : ℝ) ≤ 4 * Real.pi), ← Real.sqrt_eq_rpow,
       show (4 : ℝ) * Real.pi = 2 ^ 2 * Real.pi by ring, Real.sqrt_mul (by positivity),
       Real.sqrt_sq zero_le_two]

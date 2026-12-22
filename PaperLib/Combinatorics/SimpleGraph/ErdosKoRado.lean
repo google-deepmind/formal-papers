@@ -36,6 +36,12 @@ Estrugo–Pastine escape-path star monotonicity on finite simple graphs.
   `SimpleGraph.not_isEKR_bot_fin_three_two`, `SimpleGraph.not_isEKR_bot_fin_zero_zero`,
   `SimpleGraph.isStrictlyEKR_pathGraph_nine_two`,
   `SimpleGraph.exists_isEscapePath_pathGraph_five_card_indepStar_lt`: witnesses and sharpness.
+
+## References
+
+* Jessica De Silva, Adam B. Dionne, Aidan Dunkelberg, Pamela E. Harris, *Very Well-Covered
+  Graphs with the Erdős-Ko-Rado Property*, arXiv:2106.09067 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -236,41 +242,41 @@ noncomputable def indepStarEquivInduceCompl (G : SimpleGraph V) {r : ℕ} (hr : 
     ↥(G.indepStar r v) ≃
       ↥((G.induce (insert v (G.neighborSet v))ᶜ).indepSetsOfCard (r - 1)) where
   toFun I :=
-    ⟨(Set.toFinite {u : ↥(insert v (G.neighborSet v))ᶜ | (u : V) ∈ I.1}).toFinset, by
+    ⟨(Set.toFinite {u : ↥(insert v (G.neighborSet v))ᶜ | (u : V) ∈ I.val}).toFinset, by
       classical
-      obtain ⟨⟨hI_ind, hI_card⟩, hvI⟩ := mem_indepStar_iff.mp I.2
+      obtain ⟨⟨hI_ind, hI_card⟩, hvI⟩ := mem_indepStar_iff.mp I.property
       rw [mem_indepSetsOfCard_iff, isNIndepSet_iff]
       refine ⟨fun x hx y hy hne hadj ↦ ?_, ?_⟩
       · simp only [Finset.mem_coe, Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hx hy
         exact hI_ind hx hy (Subtype.coe_ne_coe.mpr hne) hadj
       · have hmap : ((Set.toFinite {u : ↥(insert v (G.neighborSet v))ᶜ |
-            (u : V) ∈ I.1}).toFinset).map (Function.Embedding.subtype _) = I.1.erase v := by
+            (u : V) ∈ I.val}).toFinset).map (Function.Embedding.subtype _) = I.val.erase v := by
           ext x
           simp only [Finset.mem_map, Function.Embedding.coe_subtype, Set.Finite.mem_toFinset,
             Set.mem_ofPred_eq, Finset.mem_erase]
-          refine ⟨fun ⟨u, huI, hux⟩ ↦ hux ▸ ⟨fun h ↦ u.2 (Set.mem_insert_iff.mpr (Or.inl h)),
+          refine ⟨fun ⟨u, huI, hux⟩ ↦ hux ▸ ⟨fun h ↦ u.property (Set.mem_insert_iff.mpr (Or.inl h)),
             huI⟩, fun ⟨hne, hxI⟩ ↦ ⟨⟨x, ?_⟩, hxI, rfl⟩⟩
           simp only [Set.mem_compl_iff, Set.mem_insert_iff, mem_neighborSet, not_or]
           exact ⟨hne, fun hadj ↦ hI_ind hvI hxI hne.symm hadj⟩
         have hcard := congrArg Finset.card hmap
         rwa [Finset.card_map, Finset.card_erase_of_mem hvI, hI_card] at hcard⟩
   invFun J :=
-    ⟨Finset.cons v (J.1.map (Function.Embedding.subtype _))
+    ⟨Finset.cons v (J.val.map (Function.Embedding.subtype _))
         (fun hv ↦ let ⟨u, _, huv⟩ := Finset.mem_map.mp hv
-          u.2 (Set.mem_insert_iff.mpr (Or.inl huv))), by
-      obtain ⟨hJ_ind, hJ_card⟩ := mem_indepSetsOfCard_iff.mp J.2
+          u.property (Set.mem_insert_iff.mpr (Or.inl huv))), by
+      obtain ⟨hJ_ind, hJ_card⟩ := mem_indepSetsOfCard_iff.mp J.property
       rw [mem_indepStar_iff, isNIndepSet_iff]
       refine ⟨⟨fun x hx y hy hne hadj ↦ ?_, ?_⟩, Finset.mem_cons_self _ _⟩
       · simp only [Finset.coe_cons, Finset.coe_map, Function.Embedding.coe_subtype,
           Set.mem_insert_iff, Set.mem_image, Finset.mem_coe] at hx hy
         rcases hx with rfl | ⟨x', hx', rfl⟩ <;> rcases hy with rfl | ⟨y', hy', rfl⟩
         · exact hne rfl
-        · exact y'.2 (Set.mem_insert_iff.mpr (Or.inr hadj))
-        · exact x'.2 (Set.mem_insert_iff.mpr (Or.inr hadj.symm))
+        · exact y'.property (Set.mem_insert_iff.mpr (Or.inr hadj))
+        · exact x'.property (Set.mem_insert_iff.mpr (Or.inr hadj.symm))
         · exact hJ_ind hx' hy' (fun h ↦ hne (congrArg Subtype.val h)) hadj
       · rw [Finset.card_cons, Finset.card_map, hJ_card, Nat.sub_add_cancel hr]⟩
   left_inv I := by
-    obtain ⟨⟨hI_ind, _⟩, hvI⟩ := mem_indepStar_iff.mp I.2
+    obtain ⟨⟨hI_ind, _⟩, hvI⟩ := mem_indepStar_iff.mp I.property
     ext x; simp only [Finset.mem_cons, Finset.mem_map, Function.Embedding.coe_subtype,
       Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
     refine ⟨by rintro (rfl | ⟨_, huI, rfl⟩) <;> assumption, fun hxI ↦ ?_⟩
@@ -281,20 +287,21 @@ noncomputable def indepStarEquivInduceCompl (G : SimpleGraph V) {r : ℕ} (hr : 
   right_inv J := by
     ext u; simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, Finset.mem_cons, Finset.mem_map,
       Function.Embedding.coe_subtype, Subtype.coe_inj, exists_eq_right]
-    exact ⟨fun h ↦ h.resolve_left fun huv ↦ u.2 (Set.mem_insert_iff.mpr (Or.inl huv)), Or.inr⟩
+    exact ⟨fun h ↦ h.resolve_left fun huv ↦ u.property (Set.mem_insert_iff.mpr
+        (Or.inl huv)), Or.inr⟩
 
 /-- Forward membership formula for `SimpleGraph.indepStarEquivInduceCompl`. -/
 @[simp, grind =] theorem mem_indepStarEquivInduceCompl_iff {G : SimpleGraph V} {r : ℕ}
     (hr : 1 ≤ r) {v : V} [Fintype ↥(insert v (G.neighborSet v))ᶜ] (I : ↥(G.indepStar r v))
     (u : ↥(insert v (G.neighborSet v))ᶜ) :
-    u ∈ (G.indepStarEquivInduceCompl hr v I).1 ↔ (u : V) ∈ I.1 := by
+    u ∈ (G.indepStarEquivInduceCompl hr v I).val ↔ (u : V) ∈ I.val := by
   simp [indepStarEquivInduceCompl]
 
 /-- Inverse membership formula for `SimpleGraph.indepStarEquivInduceCompl`. -/
 @[simp, grind =] theorem mem_indepStarEquivInduceCompl_symm_iff {G : SimpleGraph V} {r : ℕ}
     (hr : 1 ≤ r) {v : V} [Fintype ↥(insert v (G.neighborSet v))ᶜ]
     (J : ↥((G.induce (insert v (G.neighborSet v))ᶜ).indepSetsOfCard (r - 1))) (x : V) :
-    x ∈ ((G.indepStarEquivInduceCompl hr v).symm J).1 ↔ x = v ∨ ∃ u ∈ J.1, (u : V) = x := by
+    x ∈ ((G.indepStarEquivInduceCompl hr v).symm J).val ↔ x = v ∨ ∃ u ∈ J.val, (u : V) = x := by
   simp [indepStarEquivInduceCompl]
 
 /-- **Closed-neighborhood star deletion identity (`1 ≤ r`)**: `(G.indepStar r v).card` equals the

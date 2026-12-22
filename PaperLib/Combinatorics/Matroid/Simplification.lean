@@ -68,42 +68,43 @@ lemma exists_isNonloop_of_flat_eRk_eq_one {M : Matroid α} {P : M.Flat}
 
 private lemma rankOneFlatRep_mem (M : Matroid α)
     (P : {P : M.Flat // M.eRk (P : Set α) = 1}) :
-    Classical.choose (exists_isNonloop_of_flat_eRk_eq_one P.2) ∈ (P.1 : Set α) :=
-  (Classical.choose_spec (exists_isNonloop_of_flat_eRk_eq_one P.2)).1
+    Classical.choose (exists_isNonloop_of_flat_eRk_eq_one P.property) ∈ (P.val : Set α) :=
+  (Classical.choose_spec (exists_isNonloop_of_flat_eRk_eq_one P.property)).1
 
 private lemma rankOneFlatRep_isNonloop (M : Matroid α)
     (P : {P : M.Flat // M.eRk (P : Set α) = 1}) :
-    M.IsNonloop (Classical.choose (exists_isNonloop_of_flat_eRk_eq_one P.2)) :=
-  (Classical.choose_spec (exists_isNonloop_of_flat_eRk_eq_one P.2)).2
+    M.IsNonloop (Classical.choose (exists_isNonloop_of_flat_eRk_eq_one P.property)) :=
+  (Classical.choose_spec (exists_isNonloop_of_flat_eRk_eq_one P.property)).2
 
 private lemma closure_singleton_rankOneFlatRep (M : Matroid α)
     (P : {P : M.Flat // M.eRk (P : Set α) = 1}) :
-    M.closure {Classical.choose (exists_isNonloop_of_flat_eRk_eq_one P.2)} = (P.1 : Set α) := by
-  set r := Classical.choose (exists_isNonloop_of_flat_eRk_eq_one P.2)
+    M.closure {Classical.choose (exists_isNonloop_of_flat_eRk_eq_one P.property)} =
+        (P.val : Set α) := by
+  set r := Classical.choose (exists_isNonloop_of_flat_eRk_eq_one P.property)
   have hnl : M.IsNonloop r := rankOneFlatRep_isNonloop M P
-  have hmem : r ∈ (P.1 : Set α) := rankOneFlatRep_mem M P
-  have hsub : M.closure {r} ⊆ (P.1 : Set α) := by
-    rw [← P.1.closure_coe]
+  have hmem : r ∈ (P.val : Set α) := rankOneFlatRep_mem M P
+  have hsub : M.closure {r} ⊆ (P.val : Set α) := by
+    rw [← P.val.closure_coe]
     exact M.closure_subset_closure (singleton_subset_iff.mpr hmem)
   refine Subset.antisymm hsub fun x hxP ↦ ?_
   by_contra hxcl
-  have hlt := M.eRk_insert_eq_add_one (X := {r}) ⟨P.1.subset_ground hxP, hxcl⟩
-  have hle : M.eRk (insert x {r}) ≤ M.eRk (P.1 : Set α) :=
+  have hlt := M.eRk_insert_eq_add_one (X := {r}) ⟨P.val.subset_ground hxP, hxcl⟩
+  have hle : M.eRk (insert x {r}) ≤ M.eRk (P.val : Set α) :=
     M.eRk_mono (insert_subset hxP (singleton_subset_iff.mpr hmem))
-  rw [hlt, hnl.eRk_eq, P.2] at hle
+  rw [hlt, hnl.eRk_eq, P.property] at hle
   exact (by decide : ¬ ((1 : ℕ∞) + 1 ≤ 1)) hle
 
 /-- Canonical transversal of rank-`1` flats of `M`, choosing one nonloop representative from each
 flat `P : M.Flat` with `M.eRk P = 1`. -/
 noncomputable def simplificationGround (M : Matroid α) : Set α :=
   {x | ∃ P : {P : M.Flat // M.eRk (P : Set α) = 1},
-    Classical.choose (exists_isNonloop_of_flat_eRk_eq_one P.2) = x}
+    Classical.choose (exists_isNonloop_of_flat_eRk_eq_one P.property) = x}
 
 /-- Definitional unfolding of `Matroid.simplificationGround`. -/
 theorem simplificationGround_def (M : Matroid α) :
     M.simplificationGround =
       {x | ∃ P : {P : M.Flat // M.eRk (P : Set α) = 1},
-        Classical.choose (exists_isNonloop_of_flat_eRk_eq_one P.2) = x} := rfl
+        Classical.choose (exists_isNonloop_of_flat_eRk_eq_one P.property) = x} := rfl
 
 /-- The simplification ground set is contained in `M.E`. -/
 lemma simplificationGround_subset (M : Matroid α) : M.simplificationGround ⊆ M.E := by
@@ -147,8 +148,8 @@ instance simplification_simple (M : Matroid α) : M.simplification.Simple := by
     exact (restrict_isNonloop_iff.mpr ⟨isNonloop_of_mem_simplificationGround he, he⟩).indep
   · rcases he with ⟨P, rfl⟩
     rcases hf with ⟨Q, rfl⟩
-    set rP := Classical.choose (exists_isNonloop_of_flat_eRk_eq_one P.2)
-    set rQ := Classical.choose (exists_isNonloop_of_flat_eRk_eq_one Q.2)
+    set rP := Classical.choose (exists_isNonloop_of_flat_eRk_eq_one P.property)
+    set rQ := Classical.choose (exists_isNonloop_of_flat_eRk_eq_one Q.property)
     have hPQ : P ≠ Q := fun h ↦ hne (by subst h; rfl)
     have hne_cl : M.closure {rP} ≠ M.closure {rQ} := by
       rw [closure_singleton_rankOneFlatRep M P, closure_singleton_rankOneFlatRep M Q]
@@ -171,10 +172,10 @@ theorem closure_inter_simplificationGround (M : Matroid α) (F : M.Flat) :
   · have hnl : M.IsNonloop e := M.isNonloop_of_not_isLoop (F.subset_ground heF) hloop
     let P : {P : M.Flat // M.eRk (P : Set α) = 1} :=
       ⟨Flat.ofClosure M {e}, by rw [Flat.coe_ofClosure, eRk_closure_eq, hnl.eRk_eq]⟩
-    have hPsub : (P.1 : Set α) ⊆ (F : Set α) := by
+    have hPsub : (P.val : Set α) ⊆ (F : Set α) := by
       rw [Flat.coe_ofClosure, ← F.closure_coe]
       exact M.closure_subset_closure (singleton_subset_iff.mpr heF)
-    set r := Classical.choose (exists_isNonloop_of_flat_eRk_eq_one P.2)
+    set r := Classical.choose (exists_isNonloop_of_flat_eRk_eq_one P.property)
     have hr_mem : r ∈ (F : Set α) ∩ M.simplificationGround :=
       ⟨hPsub (rankOneFlatRep_mem M P), ⟨P, rfl⟩⟩
     have he_in_cl : e ∈ M.closure {r} := by
@@ -267,9 +268,9 @@ theorem simplification_whitneySecond_eq (M : Matroid α) (k : ℕ) :
 `F : M.Flat`. -/
 private def restrictFlatOrderIso (M : Matroid α) (F : M.Flat) :
     Set.Iic F ≃o (M ↾ (F : Set α)).Flat where
-  toFun G := ⟨(G.1 : Set α), by
-    rw [isFlat_iff_closure_eq, M.restrict_closure_eq G.2 F.subset_ground, G.1.closure_coe,
-      inter_eq_self_of_subset_left G.2]⟩
+  toFun G := ⟨(G.val : Set α), by
+    rw [isFlat_iff_closure_eq, M.restrict_closure_eq G.property F.subset_ground, G.val.closure_coe,
+      inter_eq_self_of_subset_left G.property]⟩
   invFun H := ⟨⟨(H : Set α), by
     have hHF : (H : Set α) ⊆ (F : Set α) := H.subset_ground
     have hcl : (M ↾ (F : Set α)).closure (H : Set α) = (H : Set α) := H.isFlat.closure
@@ -290,13 +291,13 @@ theorem simplification_restrict_whitneySecond_eq (M : Matroid α) (F : M.Flat) (
   let e₁ := restrictFlatOrderIso M F
   let e₂ := restrictFlatOrderIso M.simplification (simplificationFlatOrderIso M F)
   let eIic : Set.Iic F ≃o Set.Iic (simplificationFlatOrderIso M F) :=
-    { toFun := fun G ↦ ⟨simplificationFlatOrderIso M G.1,
-        (simplificationFlatOrderIso M).monotone G.2⟩
-      invFun := fun H ↦ ⟨(simplificationFlatOrderIso M).symm H.1, by
-        have h := (simplificationFlatOrderIso M).symm.monotone H.2
+    { toFun := fun G ↦ ⟨simplificationFlatOrderIso M G.val,
+        (simplificationFlatOrderIso M).monotone G.property⟩
+      invFun := fun H ↦ ⟨(simplificationFlatOrderIso M).symm H.val, by
+        have h := (simplificationFlatOrderIso M).symm.monotone H.property
         simpa using h⟩
-      left_inv := fun G ↦ Subtype.ext ((simplificationFlatOrderIso M).symm_apply_apply G.1)
-      right_inv := fun H ↦ Subtype.ext ((simplificationFlatOrderIso M).apply_symm_apply H.1)
+      left_inv := fun G ↦ Subtype.ext ((simplificationFlatOrderIso M).symm_apply_apply G.val)
+      right_inv := fun H ↦ Subtype.ext ((simplificationFlatOrderIso M).apply_symm_apply H.val)
       map_rel_iff' := fun {G₁ G₂} ↦ (simplificationFlatOrderIso M).map_rel_iff }
   let e : (M ↾ (F : Set α)).Flat ≃o
       (M.simplification ↾ (simplificationFlatOrderIso M F : Set α)).Flat :=
@@ -307,7 +308,7 @@ theorem simplification_restrict_whitneySecond_eq (M : Matroid α) (F : M.Flat) (
     have hHF : (H : Set α) ⊆ (F : Set α) := H.subset_ground
     have heH : (e H : Set α) ⊆ (simplificationFlatOrderIso M F : Set α) := (e H).subset_ground
     rw [restrict_rk_eq _ heH, restrict_rk_eq _ hHF]
-    change M.simplification.rk (simplificationFlatOrderIso M (e₁.symm H).1 : Set α) = _
+    change M.simplification.rk (simplificationFlatOrderIso M (e₁.symm H).val : Set α) = _
     rw [simplification_rk_eq]
     rfl
   rw [whitneySecond_def, whitneySecond_def]
@@ -421,7 +422,7 @@ distinct rank-`2` flats. -/
 private lemma simple_two_le_lines_through [M.Simple] (hr : 3 ≤ M.rank)
     {p : α} (hp : p ∈ M.E) :
     ∃ L₁ L₂ : {L : M.Flat // M.rk (L : Set α) = 2},
-      L₁ ≠ L₂ ∧ p ∈ L₁.1 ∧ p ∈ L₂.1 := by
+      L₁ ≠ L₂ ∧ p ∈ L₁.val ∧ p ∈ L₂.val := by
   obtain ⟨B, hB, hpB⟩ := (M.isNonloop_of_loopless hp).indep.exists_isBase_superset
   have hBcard : B.ncard = M.rank := hB.ncard_eq_rank
   have hBp : p ∈ B := singleton_subset_iff.mp hpB
@@ -450,7 +451,7 @@ private lemma simple_two_le_lines_through [M.Simple] (hr : 3 ≤ M.rank)
     M.mem_closure_of_mem' (mem_insert p _) hp⟩
   intro hEq
   have hq₂_mem : q₂ ∈ M.closure {p, q₁} := by
-    have h := congrArg (fun L : {L : M.Flat // M.rk (L : Set α) = 2} ↦ (L.1 : Set α)) hEq
+    have h := congrArg (fun L : {L : M.Flat // M.rk (L : Set α) = 2} ↦ (L.val : Set α)) hEq
     change M.closure {p, q₁} = M.closure {p, q₂} at h
     rw [h]
     exact M.mem_closure_of_mem' (mem_insert_of_mem p (mem_singleton q₂)) hq₂E
@@ -468,7 +469,7 @@ private lemma whitneySecond_one_le_whitneySecond_two_of_simple [M.Finite] [M.Sim
   let Lines := {L : M.Flat // M.rk (L : Set α) = 2}
   let _ : Fintype Lines := Fintype.ofFinite Lines
   let T : (M.E → ℝ) →ₗ[ℝ] (Lines → ℝ) :=
-    { toFun := fun v L ↦ ∑ p : M.E, if (p : α) ∈ L.1 then v p else 0
+    { toFun := fun v L ↦ ∑ p : M.E, if (p : α) ∈ L.val then v p else 0
       map_add' := fun v w ↦ by
         ext L; simp only [Pi.add_apply, ← Finset.sum_add_distrib]
         exact Finset.sum_congr rfl fun p _ ↦ by split_ifs <;> ring
@@ -478,11 +479,11 @@ private lemma whitneySecond_one_le_whitneySecond_two_of_simple [M.Finite] [M.Sim
   have hT_inj : Function.Injective T := by
     rw [injective_iff_map_eq_zero]
     intro v hv
-    let d : M.E → ℕ := fun p ↦ (Finset.univ.filter fun L : Lines ↦ (p : α) ∈ L.1).card
+    let d : M.E → ℕ := fun p ↦ (Finset.univ.filter fun L : Lines ↦ (p : α) ∈ L.val).card
     have hd : ∀ p : M.E, 2 ≤ d p := fun p ↦ by
-      obtain ⟨L₁, L₂, hne, hp₁, hp₂⟩ := simple_two_le_lines_through hr p.2
+      obtain ⟨L₁, L₂, hne, hp₁, hp₂⟩ := simple_two_le_lines_through hr p.property
       have hsub : ({L₁, L₂} : Finset Lines) ⊆
-          Finset.univ.filter fun L : Lines ↦ (p : α) ∈ L.1 := by
+          Finset.univ.filter fun L : Lines ↦ (p : α) ∈ L.val := by
         intro L hL
         rcases Finset.mem_insert.mp hL with rfl | hL₂
         · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hp₁⟩
@@ -492,28 +493,28 @@ private lemma whitneySecond_one_le_whitneySecond_two_of_simple [M.Finite] [M.Sim
         2 = ({L₁, L₂} : Finset Lines).card := (Finset.card_pair hne).symm
         _ ≤ d p := Finset.card_le_card hsub
     have hpair_count : ∀ p q : M.E, p ≠ q →
-        (∑ L : Lines, (if (p : α) ∈ L.1 then (1 : ℝ) else 0) *
-          (if (q : α) ∈ L.1 then (1 : ℝ) else 0)) = 1 := fun p q hpq ↦ by
+        (∑ L : Lines, (if (p : α) ∈ L.val then (1 : ℝ) else 0) *
+          (if (q : α) ∈ L.val then (1 : ℝ) else 0)) = 1 := fun p q hpq ↦ by
       obtain ⟨L₀, ⟨hL₀rk, hpL₀, hqL₀⟩, huniq⟩ :=
-        Simple.unique_line_of_ne p.2 q.2 (fun h ↦ hpq (Subtype.ext h))
+        Simple.unique_line_of_ne p.property q.property (fun h ↦ hpq (Subtype.ext h))
       let L₀' : Lines := ⟨L₀, hL₀rk⟩
       rw [Finset.sum_eq_single L₀']
       · simp [L₀', hpL₀, hqL₀]
       · intro L _ hLne
-        by_cases hpL : (p : α) ∈ L.1
-        · by_cases hqL : (q : α) ∈ L.1
+        by_cases hpL : (p : α) ∈ L.val
+        · by_cases hqL : (q : α) ∈ L.val
           · exfalso
-            exact hLne (Subtype.ext (huniq L.1 ⟨L.2, hpL, hqL⟩))
+            exact hLne (Subtype.ext (huniq L.val ⟨L.property, hpL, hqL⟩))
           · simp [hpL, hqL]
         · simp [hpL]
       · intro hnot; exact (hnot (Finset.mem_univ _)).elim
     have hdiag_count : ∀ p : M.E,
-        (∑ L : Lines, (if (p : α) ∈ L.1 then (1 : ℝ) else 0) *
-          (if (p : α) ∈ L.1 then (1 : ℝ) else 0)) = (d p : ℝ) := fun p ↦ by
+        (∑ L : Lines, (if (p : α) ∈ L.val then (1 : ℝ) else 0) *
+          (if (p : α) ∈ L.val then (1 : ℝ) else 0)) = (d p : ℝ) := fun p ↦ by
       have hrew : ∀ L : Lines,
-          (if (p : α) ∈ L.1 then (1 : ℝ) else 0) *
-            (if (p : α) ∈ L.1 then (1 : ℝ) else 0) =
-            if (p : α) ∈ L.1 then 1 else 0 := fun L ↦ by
+          (if (p : α) ∈ L.val then (1 : ℝ) else 0) *
+            (if (p : α) ∈ L.val then (1 : ℝ) else 0) =
+            if (p : α) ∈ L.val then 1 else 0 := fun L ↦ by
         split_ifs <;> norm_num
       simp_rw [hrew, Finset.sum_boole, d]
     have hsum_sq_zero : ∑ L : Lines, (T v L) ^ 2 = 0 := by
@@ -522,9 +523,9 @@ private lemma whitneySecond_one_le_whitneySecond_two_of_simple [M.Finite] [M.Sim
         (∑ p : M.E, ((d p : ℝ) - 1) * (v p) ^ 2) + (∑ p : M.E, v p) ^ 2 := by
       have hL_sq : ∀ L : Lines, (T v L) ^ 2 =
           ∑ p : M.E, ∑ q : M.E,
-            (if (p : α) ∈ L.1 then (1 : ℝ) else 0) *
-              (if (q : α) ∈ L.1 then (1 : ℝ) else 0) * (v p * v q) := fun L ↦ by
-        have hTv : T v L = ∑ p : M.E, (if (p : α) ∈ L.1 then (1 : ℝ) else 0) * v p :=
+            (if (p : α) ∈ L.val then (1 : ℝ) else 0) *
+              (if (q : α) ∈ L.val then (1 : ℝ) else 0) * (v p * v q) := fun L ↦ by
+        have hTv : T v L = ∑ p : M.E, (if (p : α) ∈ L.val then (1 : ℝ) else 0) * v p :=
           Finset.sum_congr rfl fun p _ ↦ by split_ifs <;> ring
         rw [hTv, sq, Finset.sum_mul_sum]
         refine Finset.sum_congr rfl fun p _ ↦ Finset.sum_congr rfl fun q _ ↦ ?_
@@ -533,8 +534,8 @@ private lemma whitneySecond_one_le_whitneySecond_two_of_simple [M.Finite] [M.Sim
       rw [Finset.sum_comm]
       have hswap : ∀ p : M.E,
           (∑ L : Lines, ∑ q : M.E,
-            (if (p : α) ∈ L.1 then (1 : ℝ) else 0) *
-              (if (q : α) ∈ L.1 then (1 : ℝ) else 0) * (v p * v q)) =
+            (if (p : α) ∈ L.val then (1 : ℝ) else 0) *
+              (if (q : α) ∈ L.val then (1 : ℝ) else 0) * (v p * v q)) =
           ∑ q : M.E, (if q = p then (d p : ℝ) else 1) * (v p * v q) := fun p ↦ by
         rw [Finset.sum_comm]
         refine Finset.sum_congr rfl fun q _ ↦ ?_

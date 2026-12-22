@@ -5,10 +5,8 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import CslibFrontier.Foundations.Data.Code.Interleaved
 public import PaperLib.InformationTheory.Coding.RelaxedLocalDecoder
 
-import CslibFrontier.Foundations.Data.Code.Linear
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
@@ -33,7 +31,7 @@ Under standard Lean axioms, this module develops:
    `c = 8 * (μ + 1)` yields `(3 / 4)`-distance codes at `i ≤ μ`; for `c ≥ 1` and general `δ`,
    distance `≥ δ` implies `δ ≤ encodingRelDist` (and injectivity when `δ > 0`).
 4. **Folding proximity (`card_bad_fold_le_of_relDist`, `card_bad_fold_le`)**: for `c ≥ 1` and
-   `3 * γ ≤ δ` (`γ > 0`), via `Cslib.Code.exists_correlatedAgreement_of_three_mul_lt_minDist`, at
+   `3 * γ ≤ δ` (`γ > 0`), via correlated agreement within one-third of the minimum distance, at
    most `⌈γ * c * 2 ^ i⌉₊` challenges `α ∈ F` (`(2 : F) ≠ 0`, finite `F`) drop distance to `C_i`
    below `min (relHammingDistSet w C_{i+1}) γ` (`c * 2 ^ i / 8 + 1` when `δ = 3 / 4`).
 
@@ -83,7 +81,6 @@ universe u
 /-! ### 1. Multilinear Extensions and Folding on `Fin (2 ^ μ)` -/
 
 section Multilinear
-
 variable {F : Type u} [CommRing F]
 
 /-- Left half of a length-`2 ^ (μ + 1)` vector. -/
@@ -95,7 +92,6 @@ def splitLeft {μ : ℕ} (v : Fin (2 ^ (μ + 1)) → F) : Fin (2 ^ μ) → F :=
 @[expose]
 def splitRight {μ : ℕ} (v : Fin (2 ^ (μ + 1)) → F) : Fin (2 ^ μ) → F :=
   fun i ↦ v ⟨2 ^ μ + i.val, by have := pow_succ 2 μ; omega⟩
-
 omit [CommRing F] in
 /-- Coordinate access on `splitLeft`. -/
 theorem splitLeft_apply {μ : ℕ} (v : Fin (2 ^ (μ + 1)) → F) (i : Fin (2 ^ μ)) :
@@ -120,14 +116,12 @@ omit [CommRing F] in
 @[simp] theorem joinHalves_zero {μ : ℕ} [Zero F] :
     joinHalves (0 : Fin (2 ^ μ) → F) (0 : Fin (2 ^ μ) → F) = 0 := by
   funext idx; by_cases h : idx.val < 2 ^ μ <;> simp [h]
-
 omit [CommRing F] in
 @[simp]
 theorem splitLeft_joinHalves {μ : ℕ} (u v : Fin (2 ^ μ) → F) :
     splitLeft (joinHalves u v) = u := by
   funext i
   simp [splitLeft, joinHalves]
-
 omit [CommRing F] in
 @[simp]
 theorem splitRight_joinHalves {μ : ℕ} (u v : Fin (2 ^ μ) → F) :
@@ -135,7 +129,6 @@ theorem splitRight_joinHalves {μ : ℕ} (u v : Fin (2 ^ μ) → F) :
   funext i
   have hnot : ¬ (2 ^ μ + i.val < 2 ^ μ) := by omega
   simp [splitRight, joinHalves, hnot]
-
 omit [CommRing F] in
 @[simp]
 theorem joinHalves_split {μ : ℕ} (v : Fin (2 ^ (μ + 1)) → F) :
@@ -189,12 +182,10 @@ theorem mleEval_eq_sum {μ : ℕ} (v : Fin (2 ^ μ) → F) (z : Fin μ → F) :
     mleEval v z = ∑ i : Fin (2 ^ μ), v i * eqVec z i := rfl
 @[simp] theorem mleEval_zero_vec {μ : ℕ} (z : Fin μ → F) :
     mleEval (0 : Fin (2 ^ μ) → F) z = 0 := by simp [mleEval]
-
 @[simp]
 theorem mleEval_zero (v : Fin (2 ^ 0) → F) (z : Fin 0 → F) :
     mleEval v z = v 0 := by
   simp [mleEval, eqVec]
-
 private lemma sum_fin_pow_succ {μ : ℕ} {M : Type*} [AddCommMonoid M]
     (f : Fin (2 ^ (μ + 1)) → M) :
     (∑ idx : Fin (2 ^ (μ + 1)), f idx) =
@@ -211,14 +202,11 @@ private lemma sum_fin_pow_succ {μ : ℕ} {M : Type*} [AddCommMonoid M]
 `z ∘ Fin.succ`. -/
 theorem mleEval_succ {μ : ℕ} (v : Fin (2 ^ (μ + 1)) → F) (z : Fin (μ + 1) → F) :
     mleEval v z = mleEval (foldMsg (z 0) v) (z ∘ Fin.succ) := by
-  unfold mleEval
-  rw [sum_fin_pow_succ]
+  unfold mleEval; rw [sum_fin_pow_succ]
   have hL : ∀ i : Fin (2 ^ μ),
       v ⟨i.val, by have := pow_succ 2 μ; omega⟩ * eqVec z ⟨i.val, by have := pow_succ 2 μ; omega⟩ =
         (1 - z 0) * splitLeft v i * eqVec (z ∘ Fin.succ) i := by
-    intro i
-    simp only [eqVec, i.isLt, ↓reduceDIte, splitLeft]
-    ring
+    intro i; simp only [eqVec, i.isLt, ↓reduceDIte, splitLeft]; ring
   have hR : ∀ i : Fin (2 ^ μ),
       v ⟨2 ^ μ + i.val, by have := pow_succ 2 μ; omega⟩ *
           eqVec z ⟨2 ^ μ + i.val, by have := pow_succ 2 μ; omega⟩ =
@@ -227,31 +215,24 @@ theorem mleEval_succ {μ : ℕ} (v : Fin (2 ^ (μ + 1)) → F) (z : Fin (μ + 1)
     have hnot : ¬ (2 ^ μ + i.val < 2 ^ μ) := by omega
     simp only [eqVec, hnot, ↓reduceDIte, splitRight]
     have hsub : (⟨2 ^ μ + i.val - 2 ^ μ, by omega⟩ : Fin (2 ^ μ)) = i := by ext; simp
-    rw [hsub]
-    ring
+    rw [hsub]; ring
   simp_rw [hL, hR, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simp only [foldMsg]
-  ring
-
+  simp only [foldMsg]; ring
 theorem mleEval_add {μ : ℕ} (u v : Fin (2 ^ μ) → F) (z : Fin μ → F) :
     mleEval (u + v) z = mleEval u z + mleEval v z := by
   simp only [mleEval, Pi.add_apply, add_mul, Finset.sum_add_distrib]
-
 theorem mleEval_smul {μ : ℕ} (c : F) (v : Fin (2 ^ μ) → F) (z : Fin μ → F) :
     mleEval (c • v) z = c * mleEval v z := by
   simp only [mleEval, Pi.smul_apply, smul_eq_mul, mul_assoc, Finset.mul_sum]
-
 theorem mleEval_sum {μ : ℕ} {ι : Type*} (s : Finset ι) (f : ι → Fin (2 ^ μ) → F) (z : Fin μ → F) :
     mleEval (fun i ↦ ∑ a ∈ s, f a i) z = ∑ a ∈ s, mleEval (f a) z := by
-  simp only [mleEval, Finset.sum_mul]
-  exact Finset.sum_comm
+  simp only [mleEval, Finset.sum_mul]; exact Finset.sum_comm
 
 /-- MSB-first binary coordinates of `idx : Fin (2 ^ μ)` embedded in `F`. -/
 @[expose]
 def bitVec {μ : ℕ} (idx : Fin (2 ^ μ)) : Fin μ → F :=
   fun k ↦ if (idx.val / 2 ^ (μ - 1 - k.val)) % 2 = 1 then 1 else 0
-
 private lemma bitVec_zero_eq {μ : ℕ} (idx : Fin (2 ^ (μ + 1))) :
     bitVec (F := F) idx 0 = if idx.val < 2 ^ μ then 0 else 1 := by
   have hlt : idx.val < 2 ^ μ * 2 := by simpa [pow_succ] using idx.isLt
@@ -265,13 +246,11 @@ private lemma bitVec_zero_eq {μ : ℕ} (idx : Fin (2 ^ (μ + 1))) :
       have hlt2 : idx.val / 2 ^ μ < 2 := (Nat.div_lt_iff_lt_mul hpos).mpr (by omega)
       omega
     simp [hdiv]
-
 private lemma bitVec_succ_of_lt {μ : ℕ} (idx : Fin (2 ^ (μ + 1))) (h : idx.val < 2 ^ μ) :
     bitVec (F := F) idx ∘ Fin.succ = bitVec (F := F) ⟨idx.val, h⟩ := by
   funext k
   have hsub : μ - (k.val + 1) = μ - 1 - k.val := by omega
   simp [bitVec, hsub]
-
 private lemma bitVec_succ_of_ge {μ : ℕ} (idx : Fin (2 ^ (μ + 1))) (h : ¬ idx.val < 2 ^ μ) :
     bitVec (F := F) idx ∘ Fin.succ =
       bitVec (F := F) ⟨idx.val - 2 ^ μ, by have := pow_succ 2 μ; have := idx.isLt; omega⟩ := by
@@ -284,8 +263,7 @@ private lemma bitVec_succ_of_ge {μ : ℕ} (idx : Fin (2 ^ (μ + 1))) (h : ¬ id
     congr 1
     omega
   have hval : idx.val = (idx.val - 2 ^ μ) + 2 ^ (μ - 1 - k.val) * (2 * 2 ^ k.val) := by
-    rw [← hexp]
-    omega
+    rw [← hexp]; omega
   have hpos : 0 < 2 ^ (μ - 1 - k.val) := Nat.pos_of_ne_zero (by positivity)
   have hdiv : idx.val / 2 ^ (μ - 1 - k.val) =
       (idx.val - 2 ^ μ) / 2 ^ (μ - 1 - k.val) + 2 * 2 ^ k.val := by
@@ -310,11 +288,9 @@ theorem eqVec_bitVec : ∀ {μ : ℕ} (idx j : Fin (2 ^ μ)),
           hEq (Fin.ext (congrArg (Fin.val (n := 2 ^ μ)) h))
         simp [hEq, hne]
     · simp only [eqVec, hj, ↓reduceDIte, h0, hi, ↓reduceIte, zero_mul]
-      have hne : idx ≠ j := fun h ↦ hj (h ▸ hi)
-      simp [hne]
+      have hne : idx ≠ j := fun h ↦ hj (h ▸ hi); simp [hne]
     · simp only [eqVec, hj, ↓reduceDIte, h0, hi, ↓reduceIte, sub_self, zero_mul]
-      have hne : idx ≠ j := fun h ↦ hi (h.symm ▸ hj)
-      simp [hne]
+      have hne : idx ≠ j := fun h ↦ hi (h.symm ▸ hj); simp [hne]
     · simp only [eqVec, hj, ↓reduceDIte, h0, hi, ↓reduceIte, one_mul,
         bitVec_succ_of_ge idx hi, eqVec_bitVec]
       by_cases hEq : idx = j
@@ -324,8 +300,7 @@ theorem eqVec_bitVec : ∀ {μ : ℕ} (idx j : Fin (2 ^ μ)),
             ⟨j.val - 2 ^ μ, by have := pow_succ 2 μ; have := j.isLt; omega⟩ := by
           intro h
           have hv := congrArg (Fin.val (n := 2 ^ μ)) h
-          dsimp at hv
-          exact hEq (Fin.ext (by omega))
+          dsimp at hv; exact hEq (Fin.ext (by omega))
         simp [hEq, hne]
 
 /-- Evaluating `mleEval v` at `bitVec idx` recovers `v idx`. -/
@@ -354,8 +329,7 @@ theorem eqVec_append : ∀ {μ₁ μ₂ : ℕ} (a : Fin μ₁ → F) (b : Fin μ
     funext k
     have hk : k = Fin.natAdd 0 (Fin.cast (Nat.zero_add μ₂) k) := by ext; simp
     conv_lhs => rw [hk]
-    rw [Fin.append_right]
-    rfl
+    rw [Fin.append_right]; rfl
   | μ₁ + 1, μ₂, a, b, i, j => by
     have hcast : ∀ {n₁ n₂ : ℕ} (h : n₁ = n₂) (z : Fin n₁ → F) (idx : Fin (2 ^ n₁)),
         eqVec (z ∘ Fin.cast h.symm) (Fin.cast (congrArg (2 ^ ·) h) idx) = eqVec z idx := by
@@ -368,8 +342,7 @@ theorem eqVec_append : ∀ {μ₁ μ₂ : ℕ} (a : Fin μ₁ → F) (b : Fin μ
       refine Fin.addCases (fun r ↦ ?_) (fun s ↦ ?_) k
       · have h1 : Fin.cast hadd.symm (Fin.castAdd μ₂ r).succ = Fin.castAdd μ₂ r.succ := by
           ext; simp
-        rw [h1, Fin.append_left, Fin.append_left]
-        rfl
+        rw [h1, Fin.append_left, Fin.append_left]; rfl
       · have h2 : Fin.cast hadd.symm (Fin.natAdd μ₁ s).succ = Fin.natAdd (μ₁ + 1) s := by
           ext; simp; omega
         rw [h2, Fin.append_right, Fin.append_right]
@@ -390,25 +363,21 @@ theorem eqVec_append : ∀ {μ₁ μ₂ : ℕ} (a : Fin μ₁ → F) (b : Fin μ
         simp only [Fin.val_cast, hidx_val, pow_add]
         have hj := j.isLt
         nlinarith
-      simp only [eqVec, hlt, ↓reduceDIte, hi, hzero, hsucc]
-      rw [mul_assoc]
+      simp only [eqVec, hlt, ↓reduceDIte, hi, hzero, hsucc]; rw [mul_assoc]
       congr 1
       have hsub : (⟨(Fin.cast (congrArg (2 ^ ·) hadd)
             (Fin.cast (pow_add 2 (μ₁ + 1) μ₂).symm (finProdFinEquiv (i, j)))).val, hlt⟩ :
             Fin (2 ^ (μ₁ + μ₂))) =
           Fin.cast (pow_add 2 μ₁ μ₂).symm (finProdFinEquiv (⟨i.val, hi⟩, j)) := by
         ext; simp [finProdFinEquiv]
-      rw [hsub]
-      exact eqVec_append (a ∘ Fin.succ) b ⟨i.val, hi⟩ j
+      rw [hsub]; exact eqVec_append (a ∘ Fin.succ) b ⟨i.val, hi⟩ j
     · have hnot : ¬ ((Fin.cast (congrArg (2 ^ ·) hadd)
           (Fin.cast (pow_add 2 (μ₁ + 1) μ₂).symm (finProdFinEquiv (i, j)))).val <
           2 ^ (μ₁ + μ₂)) := by
         simp only [Fin.val_cast, hidx_val, pow_add]
         have hi' : 2 ^ μ₁ ≤ i.val := Nat.le_of_not_lt hi
-        have hmul : 2 ^ μ₁ * 2 ^ μ₂ ≤ i.val * 2 ^ μ₂ := Nat.mul_le_mul_right _ hi'
-        omega
-      simp only [eqVec, hnot, ↓reduceDIte, hi, hzero, hsucc]
-      rw [mul_assoc]
+        have hmul : 2 ^ μ₁ * 2 ^ μ₂ ≤ i.val * 2 ^ μ₂ := Nat.mul_le_mul_right _ hi'; omega
+      simp only [eqVec, hnot, ↓reduceDIte, hi, hzero, hsucc]; rw [mul_assoc]
       congr 1
       have hi_sub : i.val - 2 ^ μ₁ < 2 ^ μ₁ := by
         have := pow_succ 2 μ₁; have := i.isLt; omega
@@ -420,8 +389,7 @@ theorem eqVec_append : ∀ {μ₁ μ₂ : ℕ} (a : Fin μ₁ → F) (b : Fin μ
           have h1 : 2 ^ (μ₁ + 1) * 2 ^ μ₂ = 2 ^ (μ₁ + μ₂) * 2 := by
             rw [pow_succ, pow_add]; ring
           omega
-        simp only [Fin.val_cast]
-        omega
+        simp only [Fin.val_cast]; omega
       have hsub : (⟨(Fin.cast (congrArg (2 ^ ·) hadd)
             (Fin.cast (pow_add 2 (μ₁ + 1) μ₂).symm (finProdFinEquiv (i, j)))).val -
             2 ^ (μ₁ + μ₂), hsub_lt⟩ : Fin (2 ^ (μ₁ + μ₂))) =
@@ -434,10 +402,8 @@ theorem eqVec_append : ∀ {μ₁ μ₂ : ℕ} (a : Fin μ₁ → F) (b : Fin μ
         have hi' : 2 ^ μ₁ ≤ i.val := Nat.le_of_not_lt hi
         have hmul : (i.val - 2 ^ μ₁) * 2 ^ μ₂ = i.val * 2 ^ μ₂ - 2 ^ μ₁ * 2 ^ μ₂ :=
           Nat.sub_mul i.val (2 ^ μ₁) (2 ^ μ₂)
-        have hle : 2 ^ μ₁ * 2 ^ μ₂ ≤ i.val * 2 ^ μ₂ := Nat.mul_le_mul_right _ hi'
-        omega
-      rw [hsub]
-      exact eqVec_append (a ∘ Fin.succ) b ⟨i.val - 2 ^ μ₁, hi_sub⟩ j
+        have hle : 2 ^ μ₁ * 2 ^ μ₂ ≤ i.val * 2 ^ μ₂ := Nat.mul_le_mul_right _ hi'; omega
+      rw [hsub]; exact eqVec_append (a ∘ Fin.succ) b ⟨i.val - 2 ^ μ₁, hi_sub⟩ j
 
 /-- Repeatedly fold a length-`2 ^ μ` vector along `β : Fin μ → F` down to a single scalar. -/
 @[expose]
@@ -451,7 +417,6 @@ theorem foldMsgSeq_eq_mleEval : ∀ {μ : ℕ} (v : Fin (2 ^ μ) → F) (β : Fi
   | 0, v, β => by simp [foldMsgSeq]
   | _ + 1, v, β => by
     rw [foldMsgSeq, foldMsgSeq_eq_mleEval, ← mleEval_succ]
-
 end Multilinear
 
 /-! ### 2. Foldable Linear Codes and Exact Folding Homomorphism -/
@@ -464,11 +429,8 @@ structure FoldableCode (F : Type u) [Field F] (c μ : ℕ) where
   diag : (i : Fin μ) → Fin (c * 2 ^ i.val) → F
   /-- Every diagonal multiplier is nonzero. -/
   diag_ne_zero : ∀ (i : Fin μ) (j : Fin (c * 2 ^ i.val)), diag i j ≠ 0
-
 namespace FoldableCode
-
 section Basic
-
 variable {F : Type u} [Field F] {c μ : ℕ}
 
 /-- Join two vectors of length `c * 2 ^ i` into a vector of length `c * 2 ^ (i + 1)`. -/
@@ -493,13 +455,11 @@ def rightCode {i : ℕ} (w : Fin (c * 2 ^ (i + 1)) → F) : Fin (c * 2 ^ i) → 
   fun j ↦ w ⟨c * 2 ^ i + j.val, by
     have hpow : c * 2 ^ (i + 1) = c * 2 ^ i + c * 2 ^ i := by rw [pow_succ]; ring
     omega⟩
-
 omit [Field F] in
 @[simp]
 theorem leftCode_joinCode {i : ℕ} (u v : Fin (c * 2 ^ i) → F) :
     leftCode (joinCode u v) = u := by
   funext j; simp [leftCode, joinCode]
-
 omit [Field F] in
 @[simp]
 theorem rightCode_joinCode {i : ℕ} (u v : Fin (c * 2 ^ i) → F) :
@@ -578,13 +538,11 @@ theorem foldCode_apply (fc : FoldableCode F c μ) (i : Fin μ) (α : F)
       α * ((2 * fc.diag i j)⁻¹ *
         (w ⟨j.val, by rw [pow_succ, mul_two, mul_add]; omega⟩ -
          w ⟨c * 2 ^ i.val + j.val, by rw [pow_succ, mul_two, mul_add]; omega⟩)) := rfl
-
 theorem foldCode_eq_affine (fc : FoldableCode F c μ) (i : Fin μ) (α : F)
     (w : Fin (c * 2 ^ (i.val + 1)) → F) :
     fc.foldCode i α w = evenPart w + α • (fc.oddPart i w - evenPart w) := by
   funext j
-  simp only [foldCode, Pi.add_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul]
-  ring
+  simp only [foldCode, Pi.add_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul]; ring
 
 /-- **Exact folding homomorphism**: folding an encoded message `encode (i + 1) m` by `α` equals
 encoding the folded message `foldMsg α m` at level `i`. -/
@@ -689,9 +647,7 @@ theorem relHammingDist_foldCode_le [DecidableEq F] (fc : FoldableCode F c μ) (i
           div_le_div_of_nonneg_right (by exact_mod_cast hhd) hpos.le
       _ = 2 * ((hammingDist w₁ w₂ : ℝ) / (2 * ((c * 2 ^ i.val : ℕ) : ℝ))) := by
           field_simp
-
 end Basic
-
 end FoldableCode
 
 /-! ### 3. Probabilistic Existence of Good Foldable Codes Over Odd-Characteristic Fields -/
@@ -706,7 +662,6 @@ private lemma bf_two_pow_pred_le_factorial : ∀ k : ℕ, 1 ≤ k → 2 ^ (k - 1
     calc 2 ^ (k + 1 - 1) * 2 ≤ (k + 1).factorial * 2 := Nat.mul_le_mul_right 2 ih
       _ ≤ (k + 1).factorial * (k + 2) := Nat.mul_le_mul_left _ (by omega)
       _ = (k + 2) * (k + 1).factorial := Nat.mul_comm _ _
-
 private lemma bf_sum_two_pow_sub_add_two (r : ℕ) :
     (∑ k ∈ Finset.Icc 1 r, 2 ^ (r + 1 - k)) + 2 = 2 * 2 ^ r := by
   induction r with
@@ -721,14 +676,11 @@ private lemma bf_sum_two_pow_sub_add_two (r : ℕ) :
       refine Finset.sum_congr rfl fun k hk ↦ ?_
       have hk_le : k ≤ r := (Finset.mem_Icc.mp hk).2
       rw [show r + 1 + 1 - k = (r + 1 - k) + 1 by omega, pow_succ, mul_comm]
-    rw [show r + 1 + 1 - (r + 1) = 1 by omega, pow_one, hshift, pow_succ]
-    linarith
-
+    rw [show r + 1 + 1 - (r + 1) = 1 by omega, pow_one, hshift, pow_succ]; linarith
 private lemma bf_choose_mul_pow_self_le (n r : ℕ) :
     Nat.choose n r * r ^ r ≤ (3 * n) ^ r := by
   have hfac_ch : Nat.choose n r * r.factorial ≤ n ^ r := by
-    rw [mul_comm, ← Nat.descFactorial_eq_factorial_mul_choose]
-    exact Nat.descFactorial_le_pow n r
+    rw [mul_comm, ← Nat.descFactorial_eq_factorial_mul_choose]; exact Nat.descFactorial_le_pow n r
   have hrr : ∀ m : ℕ, m ^ m ≤ 3 ^ m * m.factorial := by
     intro m
     induction m with
@@ -741,9 +693,7 @@ private lemma bf_choose_mul_pow_self_le (n r : ℕ) :
           suffices hmul : (m + 1) ^ m * 2 ^ m ≤ 3 * m ^ m * 2 ^ m from
             Nat.le_of_mul_le_mul_right hmul h2pos
           have hbin : (m + 1) ^ m = ∑ k ∈ Finset.range (m + 1), m ^ (m - k) * Nat.choose m k := by
-            have h := add_pow 1 m m
-            rw [add_comm] at h
-            simpa [one_pow, one_mul] using h
+            have h := add_pow 1 m m; rw [add_comm] at h; simpa [one_pow, one_mul] using h
           rw [hbin, Finset.sum_mul, Finset.sum_range_eq_add_Ico _ (Nat.succ_pos m)]
           have hIco : Finset.Ico 1 (m + 1) = Finset.Icc 1 m := by
             ext x; simp only [Finset.mem_Ico, Finset.mem_Icc]; omega
@@ -792,7 +742,6 @@ private lemma bf_choose_mul_pow_self_le (n r : ℕ) :
       = (Nat.choose n r * r.factorial) * r ^ r := by ring
     _ ≤ n ^ r * (3 ^ r * r.factorial) := Nat.mul_le_mul hfac_ch (hrr r)
     _ = (3 * n) ^ r * r.factorial := by rw [mul_pow]; ring
-
 private lemma card_unit_maps_bad_subset {F : Type u} [Field F] [Fintype F] [DecidableEq F]
     {n : ℕ} (S : Finset (Fin n)) (a b : Fin n → F) :
     (Finset.univ.filter fun t : Fin n → Fˣ ↦
@@ -804,8 +753,7 @@ private lemma card_unit_maps_bad_subset {F : Type u} [Field F] [Fintype F] [Deci
     else Finset.univ
   have hsub : (Finset.univ.filter fun t : Fin n → Fˣ ↦
         ∀ j ∈ S, (t j : F) = a j ∨ (t j : F) = b j) ⊆ Fintype.piFinset fiber := by
-    intro t ht
-    rw [Fintype.mem_piFinset]
+    intro t ht; rw [Fintype.mem_piFinset]
     intro j
     by_cases hj : j ∈ S
     · simp only [fiber, hj, ↓reduceIte, Finset.mem_filter, Finset.mem_univ, true_and]
@@ -841,11 +789,9 @@ private lemma card_unit_maps_bad_subset {F : Type u} [Field F] [Fintype F] [Deci
         · refine Finset.prod_congr (by ext x; simp) fun j hj ↦ ?_
           simp [hj]
         · refine Finset.prod_congr (by ext x; simp) fun j hj ↦ ?_
-          have hnot : j ∉ S := Finset.mem_compl.mp hj
-          simp [hnot]
+          have hnot : j ∉ S := Finset.mem_compl.mp hj; simp [hnot]
     _ = 2 ^ S.card * (Fintype.card Fˣ) ^ (n - S.card) := by
         simp [Finset.card_compl]
-
 private lemma exists_next_fold_diag {F : Type u} [Field F] [Fintype F] [DecidableEq F]
     (h2 : (2 : F) ≠ 0) {μ i : ℕ} (hi : i < μ)
     (hcard : 600 * (μ + 1) ^ 2 ≤ Fintype.card F)
@@ -943,25 +889,17 @@ private lemma exists_next_fold_diag {F : Type u} [Field F] [Fintype F] [Decidabl
           Nat.mul_lt_mul_of_pos_right hpow_lt (pow_pos hq_pos _)
       _ = q ^ n := by rw [← pow_mul, hr_eq, hq_split]
   have huniv : (Finset.univ : Finset (Fin n → Fˣ)).card = q ^ n := by simp [q]
-  have hne : (Finset.univ \ BadAll).Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
-    intro hemp
-    have hle := Finset.card_le_card (Finset.sdiff_eq_empty_iff_subset.mp hemp)
-    omega
-  obtain ⟨t, ht⟩ := hne
-  have ht_not_bad : t ∉ BadAll := (Finset.mem_sdiff.mp ht).2
+  have hne : (Finset.univ \ BadAll).Nonempty := Finset.ne_empty_iff_nonempty.mp fun hemp ↦ by
+    have hle := Finset.card_le_card (Finset.sdiff_eq_empty_iff_subset.mp hemp); omega
+  obtain ⟨t, ht⟩ := hne; have ht_not_bad : t ∉ BadAll := (Finset.mem_sdiff.mp ht).2
   refine ⟨t, fun m hm ↦ ?_⟩
-  let mL := splitLeft m
-  let mR := splitRight m
-  let cL := Ei mL
-  let cR := Ei mR
+  let mL := splitLeft m; let mR := splitRight m; let cL := Ei mL; let cR := Ei mR
   let wL : Fin n → F := fun j ↦ cL j + (t j : F) * cR j
   let wR : Fin n → F := fun j ↦ cL j - (t j : F) * cR j
   have hhn_join : hammingNorm (FoldableCode.joinCode wL wR) =
       hammingNorm wL + hammingNorm wR := by
     have h2 : 8 * (μ + 1) * 2 ^ (i + 1) = n + n := by dsimp [n]; rw [pow_succ]; ring
-    unfold hammingNorm
-    rw [Finset.card_filter, Finset.card_filter, Finset.card_filter]
+    unfold hammingNorm; rw [Finset.card_filter, Finset.card_filter, Finset.card_filter]
     have heq : (∑ idx : Fin (8 * (μ + 1) * 2 ^ (i + 1)),
           if FoldableCode.joinCode wL wR idx ≠ 0 then 1 else 0) =
         ∑ idx : Fin (n + n),
@@ -992,14 +930,10 @@ private lemma exists_next_fold_diag {F : Type u} [Field F] [Fintype F] [Decidabl
       simp [joinHalves]
     have hcL0 : cL = 0 := by dsimp [cL]; rw [hmL, map_zero]
     have hwL : hammingNorm wL = hammingNorm cR := by
-      unfold hammingNorm; congr 1; ext j
-      simp [wL, hcL0]
+      unfold hammingNorm; congr 1; ext j; simp [wL, hcL0]
     have hwR : hammingNorm wR = hammingNorm cR := by
-      unfold hammingNorm; congr 1; ext j
-      simp [wR, hcL0]
-    have hd : (8 * (μ + 1) - 2 * i) * 2 ^ i ≤ hammingNorm cR := hdist mR hmR
-    rw [hwL, hwR]
-    omega
+      unfold hammingNorm; congr 1; ext j; simp [wR, hcL0]
+    have hd : (8 * (μ + 1) - 2 * i) * 2 ^ i ≤ hammingNorm cR := hdist mR hmR; rw [hwL, hwR]; omega
   · by_cases hmR : mR = 0
     · have hcR0 : cR = 0 := by dsimp [cR]; rw [hmR, map_zero]
       have hwL : hammingNorm wL = hammingNorm cL := by
@@ -1007,8 +941,7 @@ private lemma exists_next_fold_diag {F : Type u} [Field F] [Fintype F] [Decidabl
       have hwR : hammingNorm wR = hammingNorm cL := by
         unfold hammingNorm; congr 1; ext j; simp [wR, hcR0]
       have hd : (8 * (μ + 1) - 2 * i) * 2 ^ i ≤ hammingNorm cL := hdist mL hmL
-      rw [hwL, hwR]
-      omega
+      rw [hwL, hwR]; omega
     · let suppL : Finset (Fin n) := Finset.univ.filter fun j ↦ cL j ≠ 0
       let Coll : Finset (Fin n) := suppL.filter fun j ↦
         (t j : F) = cL j / cR j ∨ (t j : F) = -(cL j / cR j)
@@ -1074,8 +1007,7 @@ private lemma exists_next_fold_diag {F : Type u} [Field F] [Fintype F] [Decidabl
           _ ≤ ∑ j : Fin n, ((if wL j ≠ 0 then 1 else 0) + (if wR j ≠ 0 then 1 else 0)) :=
               Finset.sum_le_univ_sum_of_nonneg fun _ ↦ Nat.zero_le _
           _ = hammingNorm wL + hammingNorm wR := by
-              rw [Finset.sum_add_distrib]
-              simp [hammingNorm, Finset.card_filter]
+              rw [Finset.sum_add_distrib]; simp [hammingNorm, Finset.card_filter]
       have hsuppL : (c - 2 * i) * 2 ^ i ≤ suppL.card := by
         simpa [c, suppL, hammingNorm, cL] using hdist mL hmL
       have hgoal : (c - 2 * (i + 1)) * 2 ^ (i + 1) + r ≤ 2 * ((c - 2 * i) * 2 ^ i) := by
@@ -1119,8 +1051,7 @@ theorem exists_good_foldableCode {F : Type u} [Field F] [Fintype F] [DecidableEq
           ext j; simp [hm0]
         change (Finset.univ.filter fun _ : Fin (c * 2 ^ 0) ↦ m 0 ≠ 0).card = c
         rw [hfilt, Finset.card_fin, pow_zero, mul_one]
-      rw [hhn]
-      simp
+      rw [hhn]; simp
     | succ k ih =>
       intro hk
       obtain ⟨fc, hfc⟩ := ih (Nat.le_of_succ_le hk)
@@ -1163,8 +1094,7 @@ theorem exists_good_foldableCode {F : Type u} [Field F] [Fintype F] [DecidableEq
           have hdt : fc'.diag ⟨k, Nat.lt_succ_self k⟩ = fun j ↦ (t j : F) := by
             funext j; simp [fc']
           simp only [FoldableCode.encode, LinearMap.coe_mk, AddHom.coe_mk, henc_agree k le_rfl, hdt]
-        rw [henc_top]
-        exact ht m hm
+        rw [henc_top]; exact ht m hm
   obtain ⟨fc, hfc⟩ := hbuild μ le_rfl
   refine ⟨fc, fun i hi m hm ↦ ?_⟩
   have h1 := hfc i hi m hm
@@ -1185,8 +1115,7 @@ theorem FoldableCode.injective_encode_of_relDist {F : Type u} [Field F] [Decidab
   by_contra hne
   have hsub : m₁ - m₂ ≠ 0 := sub_ne_zero.mpr hne
   have h0 : fc.encode i hi (m₁ - m₂) = 0 := by rw [map_sub, hEq, sub_self]
-  have hbound := hdist i hi (m₁ - m₂) hsub
-  rw [h0, hammingNorm_zero, Nat.cast_zero] at hbound
+  have hbound := hdist i hi (m₁ - m₂) hsub; rw [h0, hammingNorm_zero, Nat.cast_zero] at hbound
   have hpos : (0 : ℝ) < δ * ((c * 2 ^ i : ℕ) : ℝ) := by positivity
   linarith
 
@@ -1215,9 +1144,7 @@ theorem FoldableCode.le_encodingRelDist {F : Type u} [Field F] [DecidableEq F]
   have hhd : hammingDist (fc.encode i hi m₁) (fc.encode i hi m₂) =
       hammingNorm (fc.encode i hi (m₁ - m₂)) := by
     unfold hammingDist hammingNorm; congr 1; ext j; simp [map_sub, sub_eq_zero]
-  have hbound := hdist i hi (m₁ - m₂) hmne
-  rw [← hhd] at hbound
-  rw [finRelHammingDist_eq_div]
+  have hbound := hdist i hi (m₁ - m₂) hmne; rw [← hhd] at hbound; rw [finRelHammingDist_eq_div]
   have hpos : (0 : ℝ) < ((c * 2 ^ i : ℕ) : ℝ) := by positivity
   exact (le_div_iff₀ hpos).mpr hbound
 
@@ -1251,6 +1178,90 @@ relative minimum distance at least `δ` at every level, and any proximity thresh
 `3 * γ ≤ δ`, at any level `i : Fin μ` and for any word `w : Fin (c * 2 ^ (i + 1)) → F`, at most
 `⌈γ * (c * 2 ^ i)⌉₊` scalars `α ∈ F` satisfy
 `relHammingDistSet (foldCode i α w) C_i < min (relHammingDistSet w C_{i+1}) γ`. -/
+private lemma exists_correlatedAgreement_of_three_mul_lt {F ι : Type*} [Field F] [Fintype ι]
+    [DecidableEq F] {C : Submodule F (ι → F)} {e : ℕ}
+    (hmin : ∀ x ∈ C, ∀ y ∈ C, x ≠ y → 3 * e < hammingDist x y)
+    (u₀ u₁ : ι → F) (S : Finset F) (hS : e + 1 < S.card)
+    (hclose : ∀ z ∈ S, ∃ c ∈ C, hammingDist (u₀ + z • u₁) c ≤ e) :
+    ∃ D' : Finset ι, Fintype.card ι - e ≤ D'.card ∧
+      ∃ v₀ ∈ C, ∃ v₁ ∈ C, ∀ i ∈ D', u₀ i = v₀ i ∧ u₁ i = v₁ i := by
+  classical
+  obtain ⟨z₀, hz₀, z₁, hz₁, hz_ne⟩ := Finset.one_lt_card.1 (by omega : 1 < S.card)
+  obtain ⟨c₀, hc₀, hd₀⟩ := hclose z₀ hz₀
+  obtain ⟨c₁, hc₁, hd₁⟩ := hclose z₁ hz₁
+  have hsub_ne : z₁ - z₀ ≠ 0 := sub_ne_zero.2 hz_ne.symm
+  let v₁ : ι → F := (z₁ - z₀)⁻¹ • (c₁ - c₀)
+  let v₀ : ι → F := c₀ - z₀ • v₁
+  have hv₁ : v₁ ∈ C := C.smul_mem _ (C.sub_mem hc₁ hc₀)
+  have hv₀ : v₀ ∈ C := C.sub_mem hc₀ (C.smul_mem _ hv₁)
+  have hv_z₀ : v₀ + z₀ • v₁ = c₀ := sub_add_cancel c₀ (z₀ • v₁)
+  have hv_z₁ : v₀ + z₁ • v₁ = c₁ := by
+    have h1 : (z₁ - z₀) • v₁ = c₁ - c₀ := by
+      dsimp only [v₁]; rw [smul_smul, mul_inv_cancel₀ hsub_ne, one_smul]
+    calc v₀ + z₁ • v₁ = c₀ + (z₁ - z₀) • v₁ := by rw [sub_smul]; dsimp only [v₀]; abel
+      _ = c₀ + (c₁ - c₀) := by rw [h1]
+      _ = c₁ := add_sub_cancel c₀ c₁
+  let η₀ : ι → F := u₀ - v₀
+  let η₁ : ι → F := u₁ - v₁
+  let B : Finset ι := Finset.univ.filter fun i ↦ η₀ i ≠ 0 ∨ η₁ i ≠ 0
+  have hdiff (z : F) (i : ι) : (u₀ + z • u₁) i - (v₀ + z • v₁) i = η₀ i + z • η₁ i := by
+    simp only [η₀, η₁, Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_sub]; abel
+  have hnot_mem {i : ι} {za zb : F} (hne : za ≠ zb) (ha : η₀ i + za • η₁ i = 0)
+      (hb : η₀ i + zb • η₁ i = 0) : i ∉ B := by
+    have hdiff_smul : (za - zb) • η₁ i = 0 := by
+      rw [sub_smul]
+      simpa only [add_sub_add_left_eq_sub] using (show (η₀ i + za • η₁ i) - (η₀ i + zb • η₁ i) = 0
+        by rw [ha, hb, sub_self])
+    have hη₁ : η₁ i = 0 := (smul_eq_zero.mp hdiff_smul).resolve_left (sub_ne_zero.2 hne)
+    have hη₀ : η₀ i = 0 := by simpa only [hη₁, smul_zero, add_zero] using ha
+    simp [B, hη₀, hη₁]
+  have hB_sub : B ⊆ (Finset.univ.filter fun i ↦ (u₀ + z₀ • u₁) i ≠ c₀ i) ∪
+      (Finset.univ.filter fun i ↦ (u₀ + z₁ • u₁) i ≠ c₁ i) := by
+    intro i hi; simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
+    by_contra! hboth
+    exact hnot_mem hz_ne (by rw [← hdiff, hv_z₀, hboth.1, sub_self])
+      (by rw [← hdiff, hv_z₁, hboth.2, sub_self]) hi
+  have hB_le : B.card ≤ 2 * e := by
+    have hcard := (Finset.card_le_card hB_sub).trans (Finset.card_union_le _ _)
+    change B.card ≤ hammingDist (u₀ + z₀ • u₁) c₀ + hammingDist (u₀ + z₁ • u₁) c₁ at hcard; omega
+  have hdist_v (z : F) (hz : z ∈ S) : hammingDist (u₀ + z • u₁) (v₀ + z • v₁) ≤ e := by
+    obtain ⟨cz, hcz, hdz⟩ := hclose z hz
+    have hle_B : hammingDist (u₀ + z • u₁) (v₀ + z • v₁) ≤ B.card :=
+      Finset.card_le_card fun i hi ↦ by
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and, B] at hi ⊢
+        by_contra! h0
+        exact hi (by rw [← sub_eq_zero, hdiff z i, h0.1, h0.2, smul_zero, add_zero])
+    have htri := hammingDist_triangle cz (u₀ + z • u₁) (v₀ + z • v₁)
+    rw [hammingDist_comm cz (u₀ + z • u₁)] at htri
+    have hceq : cz = v₀ + z • v₁ := by
+      by_contra hne
+      have := hmin cz hcz (v₀ + z • v₁) (C.add_mem hv₀ (C.smul_mem z hv₁)) hne; omega
+    rwa [← hceq]
+  have hzero_ge (z : F) (hz : z ∈ S) :
+      B.card - e ≤ (B.filter fun i ↦ η₀ i + z • η₁ i = 0).card := by
+    have hpart := Finset.card_filter_add_card_filter_not (s := B) (fun i ↦ η₀ i + z • η₁ i = 0)
+    have hle : (B.filter fun i ↦ ¬ (η₀ i + z • η₁ i = 0)).card ≤
+        hammingDist (u₀ + z • u₁) (v₀ + z • v₁) :=
+      Finset.card_le_card fun i hi ↦ Finset.mem_filter.2 ⟨Finset.mem_univ i, fun h ↦
+        (Finset.mem_filter.1 hi).2 (by rw [← hdiff z i, h, sub_self])⟩
+    have := hdist_v z hz; omega
+  have hroot_le (i : ι) (hi : i ∈ B) :
+      (S.filter fun z ↦ η₀ i + z • η₁ i = 0).card ≤ 1 :=
+    Finset.card_le_one.2 fun za hza zb hzb ↦ of_not_not fun hne ↦
+      hnot_mem hne (Finset.mem_filter.1 hza).2 (Finset.mem_filter.1 hzb).2 hi
+  have hsum_bound : S.card * (B.card - e) ≤ B.card := by
+    have h1 := Finset.card_nsmul_le_sum S _ _ hzero_ge
+    have h2 := Finset.sum_le_card_nsmul B _ 1 hroot_le
+    simp only [smul_eq_mul, mul_one, Finset.card_filter] at h1 h2
+    exact h1.trans (Finset.sum_comm.trans_le h2)
+  have hB_le_e : B.card ≤ e := by
+    by_contra! hgt
+    have hpos : 1 ≤ B.card - e := Nat.sub_pos_of_lt hgt
+    nlinarith only [hS, hsum_bound, hpos, Nat.sub_add_cancel hgt.le]
+  refine ⟨Bᶜ, by rw [Finset.card_compl]; omega, v₀, hv₀, v₁, hv₁, fun i hi ↦ ?_⟩
+  simp only [B, Finset.mem_compl, Finset.mem_filter, Finset.mem_univ, true_and, not_or, ne_eq,
+    not_not] at hi
+  exact ⟨sub_eq_zero.1 hi.1, sub_eq_zero.1 hi.2⟩
 theorem card_bad_fold_le_of_relDist {F : Type u} [Field F] [Fintype F] [DecidableEq F]
     (h2 : (2 : F) ≠ 0) {c μ : ℕ} (hc : 1 ≤ c) (fc : FoldableCode F c μ)
     {δ γ : ℝ} (hγ : 0 < γ) (h3γ : 3 * γ ≤ δ)
@@ -1291,22 +1302,18 @@ theorem card_bad_fold_le_of_relDist {F : Type u} [Field F] [Fintype F] [Decidabl
     let e := min ((D - 1) / 2) emax
     have he_le : e ≤ emax := Nat.min_le_right _ _
     have h2e_lt_D : 2 * e < D := by have h1 : e ≤ (D - 1) / 2 := Nat.min_le_left _ _; omega
-    have hmin_Ci : 3 * (e : ℕ∞) < Cslib.Code.minDist (Ci : Set (Fin ni → F)) := by
-      have h3e_lt : ((3 * e : ℕ) : ℕ∞) < Cslib.Code.minDist (Ci : Set (Fin ni → F)) := by
-        rw [Cslib.Code.natCast_lt_minDist_iff]
-        rintro _ ⟨mx, rfl⟩ _ ⟨my, rfl⟩ hxy
-        have hne : mx - my ≠ 0 := sub_ne_zero.mpr fun h ↦ hxy (congrArg _ h)
-        have hhd : hammingDist (fc.encode i.val hiLe mx) (fc.encode i.val hiLe my) =
-            hammingNorm (fc.encode i.val hiLe (mx - my)) := by
-          unfold hammingDist hammingNorm; congr 1; ext j; simp [map_sub, sub_eq_zero]
-        have hbound := hdist i.val hiLe (mx - my) hne
-        rw [← hhd] at hbound
-        have he_real : (e : ℝ) ≤ (emax : ℝ) := by exact_mod_cast he_le
-        have hreal : ((3 * e : ℕ) : ℝ) < (hammingDist (fc.encode i.val hiLe mx)
-            (fc.encode i.val hiLe my) : ℝ) := by
-          push_cast; have := mul_le_mul_of_nonneg_right h3γ hni_pos.le; linarith
-        exact_mod_cast hreal
-      simpa [Nat.cast_mul] using h3e_lt
+    have hmin_Ci : ∀ x ∈ Ci, ∀ y ∈ Ci, x ≠ y → 3 * e < hammingDist x y := by
+      rintro _ ⟨mx, rfl⟩ _ ⟨my, rfl⟩ hxy
+      have hne : mx - my ≠ 0 := sub_ne_zero.mpr fun h ↦ hxy (congrArg _ h)
+      have hhd : hammingDist (fc.encode i.val hiLe mx) (fc.encode i.val hiLe my) =
+          hammingNorm (fc.encode i.val hiLe (mx - my)) := by
+        unfold hammingDist hammingNorm; congr 1; ext j; simp [map_sub, sub_eq_zero]
+      have hbound := hdist i.val hiLe (mx - my) hne; rw [← hhd] at hbound
+      have he_real : (e : ℝ) ≤ (emax : ℝ) := by exact_mod_cast he_le
+      have hreal : ((3 * e : ℕ) : ℝ) < (hammingDist (fc.encode i.val hiLe mx)
+          (fc.encode i.val hiLe my) : ℝ) := by
+        push_cast; have := mul_le_mul_of_nonneg_right h3γ hni_pos.le; linarith
+      exact_mod_cast hreal
     let S := Finset.univ.filter fun α : F ↦
       relHammingDistSet (fc.foldCode i α w) (Ci : Set _) <
         min (relHammingDistSet w (Cnext : Set _)) γ
@@ -1319,14 +1326,12 @@ theorem card_bad_fold_le_of_relDist {F : Type u} [Field F] [Fintype F] [Decidabl
         obtain ⟨cw, hcw_mem, hcw_eq⟩ :=
           exists_mem_relHammingDistSet_eq (u := fc.foldCode i α w) ⟨0, Ci.zero_mem⟩
         refine ⟨cw, hcw_mem, ?_⟩
-        rw [← hcw_eq] at hlt
-        rw [finRelHammingDist_eq_div] at hlt
+        rw [← hcw_eq] at hlt; rw [finRelHammingDist_eq_div] at hlt
         have hlt1 : (hammingDist (fc.foldCode i α w) cw : ℝ) / (ni : ℝ) <
             (D : ℝ) / (2 * (ni : ℝ)) := by
           have hlen2 : ((c * 2 ^ (i.val + 1) : ℕ) : ℝ) = 2 * (ni : ℝ) := by
             dsimp [ni]; rw [pow_succ]; push_cast; ring
-          rw [hD_rel, hlen2] at hlt
-          exact lt_of_lt_of_le hlt (min_le_left _ _)
+          rw [hD_rel, hlen2] at hlt; exact lt_of_lt_of_le hlt (min_le_left _ _)
         have hlt2 : (hammingDist (fc.foldCode i α w) cw : ℝ) / (ni : ℝ) < γ :=
           lt_of_lt_of_le hlt (min_le_right _ _)
         have hhd1 : 2 * hammingDist (fc.foldCode i α w) cw < D := by
@@ -1341,16 +1346,13 @@ theorem card_bad_fold_le_of_relDist {F : Type u} [Field F] [Fintype F] [Decidabl
           have hlt_ceil : hammingDist (fc.foldCode i α w) cw < ⌈γ * (ni : ℝ)⌉₊ :=
             Nat.lt_ceil.mpr hlt_mul
           omega
-        dsimp [e]
-        omega
+        dsimp [e]; omega
       have hclose' : ∀ α ∈ S, ∃ cw ∈ Ci,
           hammingDist (FoldableCode.evenPart w + α • (fc.oddPart i w - FoldableCode.evenPart w))
             cw ≤ e := by
-        intro α hα
-        rw [← fc.foldCode_eq_affine i α w]
-        exact hclose α hα
+        intro α hα; rw [← fc.foldCode_eq_affine i α w]; exact hclose α hα
       obtain ⟨D', hD'_card, v₀, hv₀, v₁, hv₁, hag⟩ :=
-        Cslib.Code.exists_correlatedAgreement_of_three_mul_lt_minDist hmin_Ci
+        exists_correlatedAgreement_of_three_mul_lt hmin_Ci
           (FoldableCode.evenPart w) (fc.oddPart i w - FoldableCode.evenPart w) S hgt hclose'
       have hv₀' := hv₀
       obtain ⟨mL, hmL⟩ := hv₀'
@@ -1391,8 +1393,7 @@ theorem card_bad_fold_le_of_relDist {F : Type u} [Field F] [Fintype F] [Decidabl
             have hodd_lhs : FoldableCode.evenPart w ⟨idx.val, hlt⟩ +
                 (fc.oddPart i w - FoldableCode.evenPart w) ⟨idx.val, hlt⟩ =
                 fc.oddPart i w ⟨idx.val, hlt⟩ := by simp [Pi.sub_apply]
-            rw [hodd_lhs] at hsum
-            exact hsum.trans (congrFun hmR.symm _)
+            rw [hodd_lhs] at hsum; exact hsum.trans (congrFun hmR.symm _)
           have hw_eq : w idx = FoldableCode.evenPart w ⟨idx.val, hlt⟩ +
               fc.diag i ⟨idx.val, hlt⟩ * fc.oddPart i w ⟨idx.val, hlt⟩ := by
             have ht_ne : fc.diag i ⟨idx.val, hlt⟩ ≠ 0 := fc.diag_ne_zero i _
@@ -1431,8 +1432,7 @@ theorem card_bad_fold_le_of_relDist {F : Type u} [Field F] [Fintype F] [Decidabl
             have hodd_lhs : FoldableCode.evenPart w ⟨idx.val - ni, hj_lt⟩ +
                 (fc.oddPart i w - FoldableCode.evenPart w) ⟨idx.val - ni, hj_lt⟩ =
                 fc.oddPart i w ⟨idx.val - ni, hj_lt⟩ := by simp [Pi.sub_apply]
-            rw [hodd_lhs] at hsum
-            exact hsum.trans (congrFun hmR.symm _)
+            rw [hodd_lhs] at hsum; exact hsum.trans (congrFun hmR.symm _)
           have hw_eq : w idx = FoldableCode.evenPart w ⟨idx.val - ni, hj_lt⟩ -
               fc.diag i ⟨idx.val - ni, hj_lt⟩ * fc.oddPart i w ⟨idx.val - ni, hj_lt⟩ := by
             have ht_ne : fc.diag i ⟨idx.val - ni, hj_lt⟩ ≠ 0 := fc.diag_ne_zero i _
@@ -1455,8 +1455,7 @@ theorem card_bad_fold_le_of_relDist {F : Type u} [Field F] [Fintype F] [Decidabl
       have hhd_le : hammingDist w cwFull ≤ 2 * e := by
         have hcompl : D'ᶜ.card ≤ e := by
           have := Finset.card_add_card_compl D'
-          simp only [Fintype.card_fin] at this hD'_card
-          omega
+          simp only [Fintype.card_fin] at this hD'_card; omega
         calc hammingDist w cwFull
             ≤ (D'ᶜ.map embL ∪ D'ᶜ.map embR).card := Finset.card_le_card hdisagree_sub
           _ ≤ (D'ᶜ.map embL).card + (D'ᶜ.map embR).card := Finset.card_union_le _ _
@@ -1464,8 +1463,7 @@ theorem card_bad_fold_le_of_relDist {F : Type u} [Field F] [Fintype F] [Decidabl
           _ ≤ 2 * e := by omega
       have hD_le : D ≤ hammingDist w cwFull := by
         have hle := relHammingDistSet_le_of_mem (u := w) hcwFull_mem
-        rw [hD_rel] at hle
-        rw [finRelHammingDist_eq_div] at hle
+        rw [hD_rel] at hle; rw [finRelHammingDist_eq_div] at hle
         have hpos2 : (0 : ℝ) < ((c * 2 ^ (i.val + 1) : ℕ) : ℝ) := by positivity
         rw [div_le_div_iff_of_pos_right hpos2] at hle
         exact_mod_cast hle
@@ -1493,5 +1491,4 @@ theorem card_bad_fold_le {F : Type u} [Field F] [Fintype F] [DecidableEq F]
   have hreal : ((c * 2 ^ i.val : ℕ) : ℝ) ≤ 8 * ((c * 2 ^ i.val / 8 + 1 : ℕ) : ℝ) := by
     exact_mod_cast (by omega : c * 2 ^ i.val ≤ 8 * (c * 2 ^ i.val / 8 + 1))
   linarith
-
 end PaperLib.Coding

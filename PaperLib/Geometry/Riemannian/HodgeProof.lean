@@ -100,7 +100,7 @@ private theorem hodge_decomposition_and_finite_harmonicForms_zero
       exact (chartAt H x).open_source
     have _ : Finite M := finite_of_compact_of_discrete
     let eval₀ : SmoothForm I M ℝ 0 →ₗ[ℝ] (M → ℝ) :=
-      { toFun := fun φ x ↦ φ.1 x Fin.elim0
+      { toFun := fun φ x ↦ φ.val x Fin.elim0
         map_add' := fun φ ψ ↦ by funext x; rfl
         map_smul' := fun r φ ↦ by funext x; rfl }
     have heval₀_inj : Function.Injective eval₀ := by
@@ -131,19 +131,19 @@ private theorem hodge_decomposition_and_finite_harmonicForms_pos
   have _ : FiniteDimensional ℝ (hodgeDirichlet o hkl).ker :=
     hcomp.finiteDimensional_ker_of_garding zero_lt_one hgarding
   let toKer : harmonicForms o hkl →ₗ[ℝ] (hodgeDirichlet o hkl).ker :=
-    { toFun := fun φ ↦ ⟨toV o hkl φ.1, by
+    { toFun := fun φ ↦ ⟨toV o hkl φ.val, by
         rw [LinearMap.mem_ker]
         ext v
         rw [zero_apply]
-        change hodgeDirichlet o hkl (toV o hkl φ.1) v = 0
+        change hodgeDirichlet o hkl (toV o hkl φ.val) v = 0
         rw [hodgeDirichlet_comm, hodgeDirichlet_toV_right,
-          (mem_harmonicForms o hkl φ.1).1 φ.2, map_zero, inner_zero_right]⟩
-      map_add' := fun φ₁ φ₂ ↦ Subtype.ext (map_add (toV o hkl) φ₁.1 φ₂.1)
-      map_smul' := fun r φ ↦ Subtype.ext (map_smul (toV o hkl) r φ.1) }
+          (mem_harmonicForms o hkl φ.val).1 φ.property, map_zero, inner_zero_right]⟩
+      map_add' := fun φ₁ φ₂ ↦ Subtype.ext (map_add (toV o hkl) φ₁.val φ₂.val)
+      map_smul' := fun r φ ↦ Subtype.ext (map_smul (toV o hkl) r φ.val) }
   have htoKer_inj : Function.Injective toKer := by
     intro φ₁ φ₂ hEq
-    have hV : toV o hkl φ₁.1 = toV o hkl φ₂.1 := congrArg Subtype.val hEq
-    have hH : toH o hkl φ₁.1 = toH o hkl φ₂.1 := by
+    have hV : toV o hkl φ₁.val = toV o hkl φ₂.val := congrArg Subtype.val hEq
+    have hH : toH o hkl φ₁.val = toH o hkl φ₂.val := by
       have := congrArg (hodgeInc o hkl) hV
       simpa only [hodgeInc_toV] using this
     exact Subtype.ext (toH_injective o hkl hH)

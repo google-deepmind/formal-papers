@@ -35,6 +35,11 @@ conditional-expectation tower identities without ambient filtration boilerplate.
 - `Optimization.exists_nontrivial_coordSampleMeasure_witness`,
   `Optimization.exists_nonuniform_not_uniformIidMeasure_integral`: positive and negative
   separation witnesses on `Fin 2`.
+
+## References
+
+* Lionel Tondji, Ion Necoara, Dirk A. Lorenz, *Acceleration and restart for the randomized
+  Bregman-Kaczmarz method*, arXiv:2310.17338 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -105,30 +110,30 @@ section FinitePrefixViews
 
 /-- Finite-prefix projection `(ω 0, ..., ω (k - 1)) : Fin k → Fin M`. -/
 def prefixView {M : ℕ} (k : ℕ) (ω : ℕ → Fin M) : Fin k → Fin M :=
-  fun j ↦ ω j.1
+  fun j ↦ ω j.val
 
 /-- Defining formula for `Optimization.prefixView`. -/
 theorem prefixView_def {M : ℕ} (k : ℕ) (ω : ℕ → Fin M) :
-    prefixView k ω = fun j ↦ ω j.1 :=
+    prefixView k ω = fun j ↦ ω j.val :=
   rfl
 
 @[simp, grind =]
 theorem prefixView_apply {M : ℕ} (k : ℕ) (ω : ℕ → Fin M) (j : Fin k) :
-    prefixView k ω j = ω j.1 :=
+    prefixView k ω j = ω j.val :=
   rfl
 
 /-- Shifted block projection `(ω k₀, ..., ω (k₀ + K - 1)) : Fin K → Fin M`. -/
 def blockView {M : ℕ} (k₀ K : ℕ) (ω : ℕ → Fin M) : Fin K → Fin M :=
-  fun j ↦ ω (k₀ + j.1)
+  fun j ↦ ω (k₀ + j.val)
 
 /-- Defining formula for `Optimization.blockView`. -/
 theorem blockView_def {M : ℕ} (k₀ K : ℕ) (ω : ℕ → Fin M) :
-    blockView k₀ K ω = fun j ↦ ω (k₀ + j.1) :=
+    blockView k₀ K ω = fun j ↦ ω (k₀ + j.val) :=
   rfl
 
 @[simp, grind =]
 theorem blockView_apply {M : ℕ} (k₀ K : ℕ) (ω : ℕ → Fin M) (j : Fin K) :
-    blockView k₀ K ω j = ω (k₀ + j.1) :=
+    blockView k₀ K ω j = ω (k₀ + j.val) :=
   rfl
 
 /-- `blockView 0 K ω` coincides with `prefixView K ω`. -/
@@ -142,14 +147,14 @@ theorem blockView_zero {M : ℕ} (K : ℕ) (ω : ℕ → Fin M) :
 theorem measurable_prefixView {M : ℕ} (k : ℕ) : Measurable (prefixView (M := M) k) := by
   rw [measurable_pi_iff]
   intro j
-  exact measurable_pi_apply j.1
+  exact measurable_pi_apply j.val
 
 /-- Measurability of `blockView k₀ K`. -/
 @[fun_prop]
 theorem measurable_blockView {M : ℕ} (k₀ K : ℕ) : Measurable (blockView (M := M) k₀ K) := by
   rw [measurable_pi_iff]
   intro j
-  exact measurable_pi_apply (k₀ + j.1)
+  exact measurable_pi_apply (k₀ + j.val)
 
 /-- Measurability of any function factoring through `prefixView k`. -/
 theorem measurable_comp_prefixView {M : ℕ} {α : Type*} [MeasurableSpace α]
@@ -164,8 +169,8 @@ section Expectations
 variable {M : ℕ}
 
 private def rangeEquivFin (k : ℕ) : Fin k ≃ (Finset.range k) where
-  toFun j := ⟨j.1, Finset.mem_range.mpr j.2⟩
-  invFun i := ⟨i.1, Finset.mem_range.mp i.2⟩
+  toFun j := ⟨j.val, Finset.mem_range.mpr j.isLt⟩
+  invFun i := ⟨i.val, Finset.mem_range.mp i.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -173,12 +178,12 @@ private def rangeEquivFin (k : ℕ) : Fin k ≃ (Finset.range k) where
 theorem integral_comp_prefixView {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [CompleteSpace E] (p : ℕ → PMF (Fin M)) (k : ℕ) (f : (Fin k → Fin M) → E) :
     ∫ ω, f (prefixView k ω) ∂coordSampleMeasure p =
-      ∑ u : Fin k → Fin M, (∏ j : Fin k, (p j.1 (u j)).toReal) • f u := by
+      ∑ u : Fin k → Fin M, (∏ j : Fin k, (p j.val (u j)).toReal) • f u := by
   let g : (Π i : Finset.range k, Fin M) → E := fun y ↦ f (fun j : Fin k ↦ y (rangeEquivFin k j))
   have hcomp : (fun ω ↦ f (prefixView k ω)) = fun ω ↦ g ((Finset.range k).restrict ω) := by
     ext ω; rfl
   rw [hcomp, coordSampleMeasure_def]
-  have hfin : Integrable g (Measure.pi fun i : Finset.range k ↦ (p i.1).toMeasure) :=
+  have hfin : Integrable g (Measure.pi fun i : Finset.range k ↦ (p i.val).toMeasure) :=
     Integrable.of_finite
   have hint := MeasureTheory.integral_restrict_infinitePi
     (μ := fun n ↦ (p n).toMeasure) (s := Finset.range k) (f := g) hfin.aestronglyMeasurable
@@ -190,8 +195,8 @@ theorem integral_comp_prefixView {E : Type*} [NormedAddCommGroup E] [NormedSpace
   have hgu : g (eqv u) = f u := by
     dsimp [g, eqv, Equiv.piCongrLeft, rangeEquivFin]
     congr 1
-  have hmeas : (Measure.pi fun i : Finset.range k ↦ (p i.1).toMeasure).real {eqv u} =
-      ∏ j : Fin k, (p j.1 (u j)).toReal := by
+  have hmeas : (Measure.pi fun i : Finset.range k ↦ (p i.val).toMeasure).real {eqv u} =
+      ∏ j : Fin k, (p j.val (u j)).toReal := by
     rw [Measure.real, Measure.pi_singleton, ENNReal.toReal_prod]
     rw [← Equiv.prod_comp (rangeEquivFin k)]
     refine Finset.prod_congr rfl fun j _ ↦ ?_
@@ -211,7 +216,7 @@ theorem integrable_comp_prefixView {E : Type*} [NormedAddCommGroup E]
     Finset.measurable_restrict (Finset.range k)
   have hmp : MeasurePreserving (Finset.range k).restrict
       (Measure.infinitePi fun n ↦ (p n).toMeasure)
-      (Measure.pi fun i : Finset.range k ↦ (p i.1).toMeasure) :=
+      (Measure.pi fun i : Finset.range k ↦ (p i.val).toMeasure) :=
     ⟨hm, Measure.infinitePi_map_restrict (fun n ↦ (p n).toMeasure)⟩
   exact hmp.integrable_comp_of_integrable (Integrable.of_finite : Integrable g _)
 
@@ -242,10 +247,10 @@ theorem integral_prefix_step_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace 
   rw [Finset.smul_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   have hfnext : fNext (splitEquiv (u, i)) = f u i := by simp [splitEquiv, fNext]
-  have hprod : ∏ j : Fin (k + 1), (p j.1 (splitEquiv (u, i) j)).toReal =
-      (∏ j : Fin k, (p j.1 (u j)).toReal) * (p k i).toReal := by
-    change ∏ j : Fin (k + 1), (p j.1 (Fin.snoc (α := fun _ ↦ Fin M) u i j)).toReal =
-      (∏ j : Fin k, (p j.1 (u j)).toReal) * (p k i).toReal
+  have hprod : ∏ j : Fin (k + 1), (p j.val (splitEquiv (u, i) j)).toReal =
+      (∏ j : Fin k, (p j.val (u j)).toReal) * (p k i).toReal := by
+    change ∏ j : Fin (k + 1), (p j.val (Fin.snoc (α := fun _ ↦ Fin M) u i j)).toReal =
+      (∏ j : Fin k, (p j.val (u j)).toReal) * (p k i).toReal
     rw [Fin.prod_univ_castSucc]
     simp [Fin.snoc_castSucc, Fin.snoc_last]
   rw [hfnext, hprod, smul_smul]
@@ -283,7 +288,7 @@ theorem integral_prefix_block_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace
     (f : (Fin k₀ → Fin M) → (Fin K → Fin M) → E) :
     ∫ ω, f (prefixView k₀ ω) (blockView k₀ K ω) ∂coordSampleMeasure p =
       ∫ ω, (∑ v : Fin K → Fin M,
-        (∏ j : Fin K, (p (k₀ + j.1) (v j)).toReal) • f (prefixView k₀ ω) v)
+        (∏ j : Fin K, (p (k₀ + j.val) (v j)).toReal) • f (prefixView k₀ ω) v)
         ∂coordSampleMeasure p := by
   let fTot : (Fin (k₀ + K) → Fin M) → E := fun w ↦
     f (fun j : Fin k₀ ↦ w (Fin.castAdd K j)) (fun j : Fin K ↦ w (Fin.natAdd k₀ j))
@@ -291,9 +296,9 @@ theorem integral_prefix_block_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace
       fun ω ↦ fTot (prefixView (k₀ + K) ω) := by
     ext ω; rfl
   let fPrev : (Fin k₀ → Fin M) → E := fun u ↦
-    ∑ v : Fin K → Fin M, (∏ j : Fin K, (p (k₀ + j.1) (v j)).toReal) • f u v
+    ∑ v : Fin K → Fin M, (∏ j : Fin K, (p (k₀ + j.val) (v j)).toReal) • f u v
   have hrhs : (fun ω ↦ ∑ v : Fin K → Fin M,
-      (∏ j : Fin K, (p (k₀ + j.1) (v j)).toReal) • f (prefixView k₀ ω) v) =
+      (∏ j : Fin K, (p (k₀ + j.val) (v j)).toReal) • f (prefixView k₀ ω) v) =
       fun ω ↦ fPrev (prefixView k₀ ω) := by
     ext ω; rfl
   rw [hlhs, hrhs, integral_comp_prefixView, integral_comp_prefixView]
@@ -307,11 +312,11 @@ theorem integral_prefix_block_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace
       right_inv := fun w ↦ by
         funext j
         dsimp only
-        by_cases hj : j.1 < k₀
-        · have hcast : Fin.castAdd K ⟨j.1, hj⟩ = j := Fin.ext rfl
+        by_cases hj : j.val < k₀
+        · have hcast : Fin.castAdd K ⟨j.val, hj⟩ = j := Fin.ext rfl
           rw [← hcast, Fin.append_left]
-        · have hk : j.1 - k₀ < K := by omega
-          have hnat : Fin.natAdd k₀ ⟨j.1 - k₀, hk⟩ = j := by
+        · have hk : j.val - k₀ < K := by omega
+          have hnat : Fin.natAdd k₀ ⟨j.val - k₀, hk⟩ = j := by
             ext; dsimp; omega
           rw [← hnat, Fin.append_right] }
   rw [← Equiv.sum_comp splitEquiv, Fintype.sum_prod_type]
@@ -321,10 +326,10 @@ theorem integral_prefix_block_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace
   have hfv : fTot (splitEquiv (u, v)) = f u v := by
     dsimp [fTot, splitEquiv]
     congr 1 <;> ext j <;> simp [Fin.append_left, Fin.append_right]
-  have hprod : ∏ j : Fin (k₀ + K), (p j.1 (splitEquiv (u, v) j)).toReal =
-      (∏ j : Fin k₀, (p j.1 (u j)).toReal) * (∏ j : Fin K, (p (k₀ + j.1) (v j)).toReal) := by
-    change ∏ j : Fin (k₀ + K), (p j.1 (Fin.append u v j)).toReal =
-      (∏ j : Fin k₀, (p j.1 (u j)).toReal) * (∏ j : Fin K, (p (k₀ + j.1) (v j)).toReal)
+  have hprod : ∏ j : Fin (k₀ + K), (p j.val (splitEquiv (u, v) j)).toReal =
+      (∏ j : Fin k₀, (p j.val (u j)).toReal) * (∏ j : Fin K, (p (k₀ + j.val) (v j)).toReal) := by
+    change ∏ j : Fin (k₀ + K), (p j.val (Fin.append u v j)).toReal =
+      (∏ j : Fin k₀, (p j.val (u j)).toReal) * (∏ j : Fin K, (p (k₀ + j.val) (v j)).toReal)
     rw [Fin.prod_univ_add]
     congr 1
     · refine Finset.prod_congr rfl fun j _ ↦ ?_

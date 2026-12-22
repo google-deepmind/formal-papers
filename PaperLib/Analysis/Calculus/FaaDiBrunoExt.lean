@@ -26,6 +26,11 @@ $f(\theta) > 0$.
   `Real.iteratedDeriv_sqrt_three_eq_div`:
   log-derivative Bell expansion and explicit rational formulas for the first three derivatives of
   `t ↦ Real.sqrt (f t)` when `0 < f θ`.
+
+## References
+
+* Sunder Ram Krishnan, *Improving Cramér-Rao Bound And Its Variants: An Extrinsic Geometry
+  Perspective*, arXiv:2509.17886 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

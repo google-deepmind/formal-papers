@@ -13,8 +13,8 @@ import Mathlib.Algebra.MvPolynomial.Nilpotent
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.RingTheory.Ideal.UFD
+import Mathlib.RingTheory.MvPolynomial.Ideal
 import TauCeti.RingTheory.KrullDimension.FiniteType
-import TauCeti.RingTheory.MvPolynomial.Ideal
 
 /-!
 # Classical Projective Zariski Topology, Nullstellensatz, and Binomial Irreducibility
@@ -62,6 +62,11 @@ binomials.
 * **Complex witnesses on `Fin 3`**: `Projectivization.isIrreducibleHypersurface_line_complex`,
   `MvPolynomial.not_irreducible_x0_sq_sub_x1_sq_complex`,
   `Projectivization.isIrreducibleHypersurface_quadric_binomial_complex`.
+
+## References
+
+* Cristiano Bocci, Enrico Carlini, *Hadamard products of hypersurfaces*, arXiv:2109.09548 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -131,7 +136,9 @@ theorem projVanishingIdeal_iUnion {κ : Sort*} [Nonempty κ] (X : κ → Set (�
 theorem projVanishingIdeal_empty :
     projVanishingIdeal K (∅ : Set (ℙ K (ι → K))) = Ideal.span (Set.range MvPolynomial.X) := by
   change _ = MvPolynomial.idealOfVars ι K
-  rw [← MvPolynomial.ker_constantCoeff]; ext f; simp [MvPolynomial.eval_zero]
+  ext f
+  rw [← pow_one (MvPolynomial.idealOfVars ι K), MvPolynomial.mem_pow_idealOfVars_iff']
+  simp [MvPolynomial.eval_zero, MvPolynomial.constantCoeff_eq, Finsupp.degree_eq_zero_iff]
 
 /-- Over an infinite field `K`, only `0` vanishes on all of `ℙ K (ι → K)`. -/
 @[simp] theorem projVanishingIdeal_univ [Infinite K] :
@@ -161,7 +168,7 @@ theorem homogeneousComponent_mem_projVanishingIdeal [Infinite K] {X : Set (ℙ K
       rw [show P.coeff d = Polynomial.lcoeff K d P from rfl, map_sum, Finset.sum_eq_single d]
       · simp
       · intro b _ hbd
-        rw [Polynomial.lcoeff_apply, Polynomial.coeff_monomial_apply, ite_eq_right hbd]
+        rw [Polynomial.lcoeff_apply, Polynomial.coeff_monomial_apply, ite_eq_right hbd.symm]
       · intro hnot; exact (hnot (Finset.mem_range.mpr (Nat.lt_succ_of_le hd))).elim
     rw [← hcoeff, hP0, Polynomial.coeff_zero]
   · rw [MvPolynomial.homogeneousComponent_eq_zero d f (Nat.lt_of_not_ge hd), map_zero]
@@ -195,7 +202,7 @@ theorem projZariskiClosure_zeroLocus {κ : Type*} (p : κ → MvPolynomial ι K)
   refine subset_antisymm ?_ (subset_projZariskiClosure _)
   by_cases hemp : zeroLocus p = ∅
   · rw [hemp, projZariskiClosure_empty]
-  · obtain ⟨L₀, hL₀⟩ := Set.nonempty_iff_ne_empty.mpr hemp
+  · obtain ⟨L₀, hL₀⟩ := Set.ne_empty_iff_nonempty.mp hemp
     have hzero (k : κ) : MvPolynomial.eval (0 : ι → K) (p k) = 0 :=
       mem_zeroLocus_iff.mp hL₀ k 0 (Submodule.zero_mem _)
     intro L hL
@@ -1100,8 +1107,8 @@ private lemma prime_laurent_binomial {K σ : Type*} [Field K] {v : σ →₀ ℤ
     have hv0 : v ≠ 0 := fun hv ↦ by simp [hv] at hφv
     have := congrArg (fun x : AddMonoidAlgebra K (σ →₀ ℤ) ↦ x.coeff v) h0
     simp only [lin, t, AddMonoidAlgebra.coeff_sub, AddMonoidAlgebra.coeff_single,
-      Finsupp.sub_apply, Finsupp.single_apply, ↓reduceIte, ite_eq_right hv0.symm,
-      sub_zero, AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply] at this
+      sub_apply, Finsupp.single_apply, ↓reduceIte, ite_eq_right hv0,
+      sub_zero, AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply] at this
     exact one_ne_zero this
   exact (Ideal.span_singleton_prime hlin_ne).mp (hker ▸ RingHom.ker_isPrime Ψ)
 
@@ -1120,8 +1127,8 @@ theorem irreducible_monomial_sub_monomial {K σ : Type*} [Field K] {d : ℕ}
   let f : MvPolynomial σ K := monomial I₁ α₁ - monomial I₂ α₂
   have hf_hom : f.IsHomogeneous d :=
     (isHomogeneous_monomial α₁ hdeg₁).sub (isHomogeneous_monomial α₂ hdeg₂)
-  have hf_coeff₁ : f.coeff I₁ = α₁ := by simp [f, coeff_monomial, hI.symm]
-  have hf_coeff₂ : f.coeff I₂ = -α₂ := by simp [f, coeff_monomial, hI]
+  have hf_coeff₁ : f.coeff I₁ = α₁ := by simp [f, coeff_monomial, hI]
+  have hf_coeff₂ : f.coeff I₂ = -α₂ := by simp [f, coeff_monomial, hI.symm]
   have hf0 : f ≠ 0 := fun h0 ↦ hα₁ (by rw [← hf_coeff₁, h0]; simp)
   have hf_not_unit : ¬ IsUnit f := fun hu ↦ by
     obtain ⟨c, -, hfc⟩ := isUnit_iff_eq_C_of_isReduced.mp hu
@@ -1195,7 +1202,7 @@ theorem irreducible_monomial_sub_monomial {K σ : Type*} [Field K] {d : ℕ}
         by_cases hki : k = i
         · subst hki
           have hpos : 1 ≤ J k := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hi)
-          simp only [Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
+          simp only [FunLike.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
             Finsupp.single_eq_same]; omega
         · simp [Ne.symm hki]
       have hXi_dvd_b : X i ∣ b := ⟨monomial (J - Finsupp.single i 1) (b.coeff J), by
@@ -1248,9 +1255,9 @@ private lemma disjoint_support_of_irreducible_monomial_sub_monomial {K σ : Type
   have hq_nu : ¬ IsUnit (monomial J₁ α₁ - monomial J₂ α₂) := fun hu ↦ by
     obtain ⟨c, -, hc⟩ := isUnit_iff_eq_C_of_isReduced.mp hu
     have hcoeff : (monomial J₁ α₁ - monomial J₂ α₂).coeff J₁ = α₁ := by
-      rw [coeff_sub, coeff_monomial, coeff_monomial, ite_eq_left rfl, ite_eq_right hJne.symm,
-        sub_zero]
-    rw [hc, coeff_C, ite_eq_right hJ₁_ne0.symm] at hcoeff; exact hα₁ hcoeff.symm
+      rw [AddMonoidAlgebra.coeff_sub, sub_apply, coeff_monomial, coeff_monomial,
+        ite_eq_left rfl, ite_eq_right hJne, sub_zero]
+    rw [hc, coeff_C, ite_eq_right hJ₁_ne0] at hcoeff; exact hα₁ hcoeff.symm
   exact (hirr.isUnit_or_isUnit hfac).elim MvPolynomial.prime_X.not_isUnit hq_nu
 
 /-- **Necessity for irreducibility of a homogeneous binomial.** Over an algebraically closed field
@@ -1304,10 +1311,11 @@ theorem disjoint_and_gcd_eq_one_of_irreducible_monomial_sub_monomial {K σ : Typ
     obtain ⟨a, -, ha⟩ := isUnit_iff_eq_C_of_isReduced.mp hu
     have hcoeff : (C α₁ * (u - v)).coeff J₁ = α₁ := by
       dsimp only [u, v]
-      rw [mul_sub, C_mul_monomial, C_mul_monomial, coeff_sub, coeff_monomial, coeff_monomial,
-        ite_eq_left rfl, ite_eq_right hJne.symm, mul_one, sub_zero]
+      rw [mul_sub, C_mul_monomial, C_mul_monomial, AddMonoidAlgebra.coeff_sub, sub_apply,
+        coeff_monomial, coeff_monomial, ite_eq_left rfl, ite_eq_right hJne, mul_one,
+        sub_zero]
     have hJ₁_ne0 : J₁ ≠ 0 := fun h0 ↦ by simp [h0] at hdegJ₁
-    rw [ha, coeff_C, ite_eq_right hJ₁_ne0.symm] at hcoeff; exact hα₁ hcoeff.symm
+    rw [ha, coeff_C, ite_eq_right hJ₁_ne0] at hcoeff; exact hα₁ hcoeff.symm
   have hW_hom : W.IsHomogeneous ((g - 1) * J₁.degree) :=
     IsHomogeneous.sum _ _ _ fun k hk ↦ by
       have hkg : k < g := Finset.mem_range.mp hk
@@ -1323,7 +1331,7 @@ theorem disjoint_and_gcd_eq_one_of_irreducible_monomial_sub_monomial {K σ : Typ
   have hW0 : W ≠ 0 := fun h0 ↦ hα₁ <| by
     have h := congrArg (fun p : MvPolynomial σ K ↦ p.coeff I₁) (by rw [hfac, h0, mul_zero] :
       monomial I₁ α₁ - monomial I₂ α₂ = 0)
-    simpa [coeff_monomial, hI.symm] using h
+    simpa [coeff_monomial, hI] using h
   have hW_nu : ¬ IsUnit W := fun hu ↦ by
     obtain ⟨a, -, ha⟩ := isUnit_iff_eq_C_of_isReduced.mp hu
     have htd := hW_hom.totalDegree hW0; rw [ha, totalDegree_C] at htd

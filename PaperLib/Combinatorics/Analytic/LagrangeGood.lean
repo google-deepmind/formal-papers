@@ -1,33 +1,38 @@
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Adjugate
+public import PaperLib.Combinatorics.Analytic.MultivariateLagrangePicard
+public import Mathlib.Algebra.Algebra.Rat
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.RingTheory.MvPowerSeries.Basic
 public import Mathlib.RingTheory.MvPowerSeries.Derivative
 public import Mathlib.RingTheory.MvPowerSeries.Substitution
 
+import PaperLib.Combinatorics.Analytic.MultivariateLagrangeInversion
 import PaperLib.Combinatorics.MatrixTree.DirectedLaplacian
 import Mathlib.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # Good's Multivariate Lagrange Inversion and Arborescent Lagrange Inversion
 
-This module develops multivariate implicit tree power series $T_i(X) = X_i \Phi_i(T(X))$ over
-arbitrary commutative rings, Good's multivariate Lagrange inversion theorem via Jacobian
-determinants and cofactor divergence identities over commutative $\mathbb{Q}$-algebras, directed
-rooted arborescences on $\{0, \dots, m\}$, the directed matrix-tree determinant formula, and the
-arborescent multivariate Lagrange inversion formula.
+This module specializes the multivariate implicit tree power series $T_i(X) = X_i \Phi_i(T(X))$
+and Good's multivariate Lagrange inversion theorem from `MultivariateLagrangePicard` and
+`MultivariateLagrangeInversion` to `Fin m`, and develops directed rooted arborescences on
+$\{0, \dots, m\}$, the directed matrix-tree determinant formula, and the arborescent multivariate
+Lagrange inversion formula.
 
 ## Main declarations
 
-- `MvPowerSeries.implicitTreeSeries`, `MvPowerSeries.constantCoeff_implicitTreeSeries`,
+- `MvPowerSeries.implicitTreeSeries`, `MvPowerSeries.implicitTreeSeries_eq_multivariateLagrange`,
+  `MvPowerSeries.constantCoeff_implicitTreeSeries`,
   `MvPowerSeries.hasSubst_implicitTreeSeries`, `MvPowerSeries.implicitTreeSeries_eq_X_mul_subst`,
   `MvPowerSeries.eq_implicitTreeSeries_iff`, `MvPowerSeries.existsUnique_implicitTreeSeries`,
   `MvPowerSeries.map_implicitTreeSeries`, `MvPowerSeries.map_implicitTreeSeries_apply`:
-  existence, uniqueness, and functoriality for multivariate implicit tree power series.
-- `MvPowerSeries.goodLagrangeJacobian`, `MvPowerSeries.goodLagrangeJacobian_def`,
-  `MvPowerSeries.goodLagrangeJacobian_apply`, `MvPowerSeries.coeff_subst_implicitTreeSeries`:
-  Good's multivariate Lagrange inversion theorem.
+  `Fin m` specialization, existence, uniqueness, and functoriality for multivariate implicit tree
+  power series.
+- `MvPowerSeries.goodLagrangeJacobian`, `MvPowerSeries.goodLagrangeJacobian_eq_goodJacobian`,
+  `MvPowerSeries.goodLagrangeJacobian_def`, `MvPowerSeries.goodLagrangeJacobian_apply`,
+  `MvPowerSeries.coeff_subst_implicitTreeSeries`:
+  Good's multivariate Lagrange inversion theorem on `Fin m`.
 - `Combinatorics.DirectedArborescence`, `Combinatorics.DirectedArborescence.path`,
   `Combinatorics.DirectedArborescence.path_parent`, `Combinatorics.treeDerivative`,
   `Combinatorics.treeDerivative_def`, `Combinatorics.treeDerivative_path`,
@@ -38,6 +43,12 @@ arborescent multivariate Lagrange inversion formula.
   `Combinatorics.card_directedArborescence_two`,
   `MvPowerSeries.mul_coeff_subst_implicitTreeSeries_finTwo`:
   arborescent multivariate Lagrange inversion and concrete low-dimensional witnesses.
+
+## References
+
+* Jochem Hoogendijk, Ivan Kryven, Rik Versendaal, *A limit theorem for the total progeny
+  distribution of multi-type branching processes*, arXiv:2503.22518 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -52,179 +63,35 @@ section ImplicitTree
 
 variable {R : Type*} [CommRing R] {m : ℕ}
 
-private theorem degree_eq_zero_iff {σ : Type*} (a : σ →₀ ℕ) :
-    Finsupp.degree a = 0 ↔ a = 0 := by
-  refine ⟨fun h ↦ Finsupp.ext fun i ↦ ?_, fun h ↦ by simp [h]⟩
-  by_cases hi : i ∈ a.support
-  · have hle : a i ≤ Finsupp.degree a := Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) hi
-    simp only [Finsupp.coe_zero, Pi.zero_apply]; omega
-  · exact Finsupp.notMem_support_iff.mp hi
-
-private theorem one_le_degree_of_ne_zero {σ : Type*} {a : σ →₀ ℕ} (ha : a ≠ 0) :
-    1 ≤ Finsupp.degree a := by
-  obtain ⟨j, hj⟩ := Finsupp.ne_iff.mp ha
-  exact (Nat.one_le_iff_ne_zero.mpr hj).trans
-    (Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finsupp.mem_support_iff.mpr hj))
-
-private theorem sub_single_degree_le {σ : Type*} {α : σ →₀ ℕ} {i : σ}
-    {d : ℕ} (hi : α i ≠ 0) (hα : Finsupp.degree α ≤ d + 1) :
-    Finsupp.degree (α - Finsupp.single i 1) ≤ d := by
-  classical
-  have hadd := congrArg Finsupp.degree
-    (tsub_add_cancel_of_le (Finsupp.single_le_iff.mpr (Nat.one_le_iff_ne_zero.mpr hi)))
-  rw [map_add Finsupp.degree, Finsupp.degree_single] at hadd; omega
-
-private theorem coeff_X_mul {σ : Type*} (i : σ) (f : MvPowerSeries σ R) (α : σ →₀ ℕ) :
-    coeff α (X i * f) = if α i = 0 then 0 else coeff (α - Finsupp.single i 1) f := by
-  classical
-  rw [X_def, coeff_monomial_mul]; by_cases hi : α i = 0
-  · simp [hi, show ¬ Finsupp.single i 1 ≤ α from fun h ↦ by have := h i; simp [hi] at this]
-  · simp [hi, Finsupp.single_le_iff.mpr (Nat.one_le_iff_ne_zero.mpr hi)]
-
-private theorem coeff_pow_eq_zero_of_degree_lt {T : Fin m → MvPowerSeries (Fin m) R}
-    (hT : ∀ i, constantCoeff (T i) = 0) (i : Fin m) :
-    ∀ (r : ℕ) (β : Fin m →₀ ℕ), Finsupp.degree β < r → coeff β (T i ^ r) = 0
-  | 0, _, hβ => by omega
-  | r + 1, β, hβ => by
-    classical
-    rw [pow_succ', coeff_mul]; refine Finset.sum_eq_zero fun uv huv ↦ ?_
-    have hdeg := congrArg Finsupp.degree (Finset.mem_antidiagonal.mp huv)
-    rw [map_add Finsupp.degree] at hdeg; by_cases hu0 : uv.1 = 0
-    · rw [hu0, coeff_zero_eq_constantCoeff_apply, hT i, zero_mul]
-    · have hu1 := one_le_degree_of_ne_zero hu0
-      rw [coeff_pow_eq_zero_of_degree_lt hT i r uv.2 (by omega), mul_zero]
-
-private theorem coeff_pow_same_eq_of_degree_le {T₁ T₂ : Fin m → MvPowerSeries (Fin m) R}
-    (hT₁ : ∀ i, constantCoeff (T₁ i) = 0) (hT₂ : ∀ i, constantCoeff (T₂ i) = 0)
-    {d : ℕ} (h : ∀ i, ∀ γ : Fin m →₀ ℕ, Finsupp.degree γ ≤ d → coeff γ (T₁ i) = coeff γ (T₂ i))
-    (i : Fin m) :
-    ∀ (k : ℕ) (β : Fin m →₀ ℕ), Finsupp.degree β ≤ d →
-      coeff β (T₁ i ^ k) = coeff β (T₂ i ^ k)
-  | 0, _, _ => by simp
-  | k + 1, β, hβ => by
-    classical
-    rw [pow_succ', pow_succ', coeff_mul, coeff_mul]; refine Finset.sum_congr rfl fun ab hab ↦ ?_
-    have hdeg := congrArg Finsupp.degree (Finset.mem_antidiagonal.mp hab)
-    rw [map_add Finsupp.degree] at hdeg; by_cases ha0 : ab.1 = 0
-    · rw [ha0, coeff_zero_eq_constantCoeff_apply, coeff_zero_eq_constantCoeff_apply,
-        hT₁ i, hT₂ i, zero_mul, zero_mul]
-    · have ha1 := one_le_degree_of_ne_zero ha0
-      rcases lt_or_ge (Finsupp.degree ab.2) k with hlt | hge
-      · rw [coeff_pow_eq_zero_of_degree_lt hT₁ i k ab.2 hlt,
-          coeff_pow_eq_zero_of_degree_lt hT₂ i k ab.2 hlt, mul_zero, mul_zero]
-      · rw [h i ab.1 (by omega), coeff_pow_same_eq_of_degree_le hT₁ hT₂ h i k ab.2 (by omega)]
-
-private theorem coeff_prod_eq_of_degree_le {T₁ T₂ : Fin m → MvPowerSeries (Fin m) R}
-    (hT₁ : ∀ i, constantCoeff (T₁ i) = 0) (hT₂ : ∀ i, constantCoeff (T₂ i) = 0)
-    {d : ℕ} (h : ∀ i, ∀ γ : Fin m →₀ ℕ, Finsupp.degree γ ≤ d → coeff γ (T₁ i) = coeff γ (T₂ i))
-    (e : Fin m →₀ ℕ) :
-    ∀ α : Fin m →₀ ℕ, Finsupp.degree α ≤ d →
-      coeff α (e.prod fun i k ↦ T₁ i ^ k) = coeff α (e.prod fun i k ↦ T₂ i ^ k) := by
-  classical
-  induction e using Finsupp.induction with
-  | zero => intro α _; simp
-  | single_add i k e _ _ ih =>
-    have hmul : ∀ T : Fin m → MvPowerSeries (Fin m) R,
-        ((Finsupp.single i k + e).prod fun j c ↦ T j ^ c) =
-          T i ^ k * (e.prod fun j c ↦ T j ^ c) := fun T ↦ by
-      rw [Finsupp.prod_add_index' (fun _ ↦ pow_zero _) (fun _ _ _ ↦ pow_add _ _ _)]
-      exact congrArg (· * _) (Finsupp.prod_single_index (pow_zero _))
-    intro α hα; rw [hmul, hmul, coeff_mul, coeff_mul]; refine Finset.sum_congr rfl fun uv huv ↦ ?_
-    have hdeg := congrArg Finsupp.degree (Finset.mem_antidiagonal.mp huv)
-    rw [map_add Finsupp.degree] at hdeg
-    rw [coeff_pow_same_eq_of_degree_le hT₁ hT₂ h i k uv.1 (by omega), ih uv.2 (by omega)]
-
-private theorem coeff_subst_eq_of_degree_le (φ : MvPowerSeries (Fin m) R)
-    {T₁ T₂ : Fin m → MvPowerSeries (Fin m) R}
-    (hT₁ : ∀ i, constantCoeff (T₁ i) = 0) (hT₂ : ∀ i, constantCoeff (T₂ i) = 0)
-    {d : ℕ} (h : ∀ i, ∀ γ : Fin m →₀ ℕ, Finsupp.degree γ ≤ d → coeff γ (T₁ i) = coeff γ (T₂ i))
-    {α : Fin m →₀ ℕ} (hα : Finsupp.degree α ≤ d) :
-    coeff α (φ.subst T₁) = coeff α (φ.subst T₂) := by
-  rw [coeff_subst (hasSubst_of_constantCoeff_zero hT₁),
-    coeff_subst (hasSubst_of_constantCoeff_zero hT₂)]
-  exact finsum_congr fun e ↦ congrArg (coeff e φ • ·) (coeff_prod_eq_of_degree_le hT₁ hT₂ h e α hα)
-
-private noncomputable def implicitTreeApprox (Φ : Fin m → MvPowerSeries (Fin m) R) :
-    ℕ → (Fin m → MvPolynomial (Fin m) R)
-  | 0 => 0
-  | d + 1 => fun i ↦
-    (X i * (Φ i).subst fun j ↦ (implicitTreeApprox Φ d j : MvPowerSeries (Fin m) R)).truncTotal
-      (d + 2)
-
-private theorem constantCoeff_implicitTreeApprox (Φ : Fin m → MvPowerSeries (Fin m) R)
-    (d : ℕ) (i : Fin m) :
-    constantCoeff ((implicitTreeApprox Φ d i : MvPowerSeries (Fin m) R)) = 0 := by
-  cases d with
-  | zero => simp [implicitTreeApprox]
-  | succ d =>
-    rw [← coeff_zero_eq_constantCoeff_apply, MvPolynomial.coeff_coe, implicitTreeApprox,
-      coeff_truncTotal _ (by simp), coeff_X_mul]; simp
-
-private theorem coeff_implicitTreeApprox_of_le (Φ : Fin m → MvPowerSeries (Fin m) R)
-    {k d : ℕ} (hkd : k ≤ d) {α : Fin m →₀ ℕ} (hα : Finsupp.degree α ≤ k) (i : Fin m) :
-    (implicitTreeApprox Φ d i).coeff α = (implicitTreeApprox Φ k i).coeff α := by
-  induction d generalizing k α i with
-  | zero => cases Nat.eq_zero_of_le_zero hkd; rfl
-  | succ d ih =>
-    rcases eq_or_lt_of_le hkd with rfl | hlt
-    · rfl
-    · refine Eq.trans ?_ (ih (by omega) hα i)
-      rcases eq_or_ne α 0 with rfl | hα0
-      · simp only [← MvPolynomial.coeff_coe, coeff_zero_eq_constantCoeff_apply,
-          constantCoeff_implicitTreeApprox]
-      · have hα_pos := one_le_degree_of_ne_zero hα0
-        cases d with
-        | zero => omega
-        | succ d' =>
-          simp only [implicitTreeApprox]
-          rw [coeff_truncTotal _ (by omega), coeff_truncTotal _ (by omega),
-            coeff_X_mul, coeff_X_mul]
-          split_ifs with hi
-          · rfl
-          · exact coeff_subst_eq_of_degree_le (Φ i)
-              (constantCoeff_implicitTreeApprox Φ (d' + 1)) (constantCoeff_implicitTreeApprox Φ d')
-              (fun j γ hγ ↦ by rw [MvPolynomial.coeff_coe, MvPolynomial.coeff_coe]
-                               exact ih (Nat.le_succ _) hγ j)
-              (sub_single_degree_le (d := d') hi (by omega))
-
 /-- The multivariate implicit tree power series family $T_\Phi = (T_0, \dots, T_{m-1})$ attached
 to $\Phi = (\Phi_0, \dots, \Phi_{m-1})$ over any commutative ring $R$, satisfying $T_i(0) = 0$
 and $T_i(X) = X_i \cdot \Phi_i(T(X))$ for every $i \in \mathrm{Fin}\, m$. -/
-noncomputable def implicitTreeSeries (Φ : Fin m → MvPowerSeries (Fin m) R) :
+@[expose] noncomputable def implicitTreeSeries (Φ : Fin m → MvPowerSeries (Fin m) R) :
     Fin m → MvPowerSeries (Fin m) R :=
-  fun i α ↦ (implicitTreeApprox Φ (Finsupp.degree α) i).coeff α
+  multivariateLagrange Φ
+
+/-- `MvPowerSeries.implicitTreeSeries` is the `Fin m` specialization of
+`MvPowerSeries.multivariateLagrange`. -/
+theorem implicitTreeSeries_eq_multivariateLagrange (Φ : Fin m → MvPowerSeries (Fin m) R) :
+    implicitTreeSeries Φ = multivariateLagrange Φ := rfl
 
 /-- The constant coefficient of each component `MvPowerSeries.implicitTreeSeries Φ i` is `0`. -/
 @[simp, grind =]
 theorem constantCoeff_implicitTreeSeries (Φ : Fin m → MvPowerSeries (Fin m) R) (i : Fin m) :
-    constantCoeff (implicitTreeSeries Φ i) = 0 := by
-  rw [← coeff_zero_eq_constantCoeff_apply]
-  change (implicitTreeApprox Φ (Finsupp.degree (0 : Fin m →₀ ℕ)) i).coeff 0 = 0
-  simp [implicitTreeApprox]
+    constantCoeff (implicitTreeSeries Φ i) = 0 :=
+  constantCoeff_multivariateLagrange Φ i
 
 /-- Because every component of `implicitTreeSeries Φ` has zero constant term, it may be
 substituted into arbitrary multivariate formal power series over $R$. -/
 theorem hasSubst_implicitTreeSeries (Φ : Fin m → MvPowerSeries (Fin m) R) :
     HasSubst (implicitTreeSeries Φ) :=
-  hasSubst_of_constantCoeff_zero (constantCoeff_implicitTreeSeries Φ)
+  hasSubst_multivariateLagrange Φ
 
 /-- Each component of `MvPowerSeries.implicitTreeSeries Φ` satisfies the multivariate implicit
 functional equation $T_i(X) = X_i \cdot \Phi_i(T(X))$. -/
 theorem implicitTreeSeries_eq_X_mul_subst (Φ : Fin m → MvPowerSeries (Fin m) R) (i : Fin m) :
-    implicitTreeSeries Φ i = X i * (Φ i).subst (implicitTreeSeries Φ) := by
-  ext α; rcases eq_or_ne α 0 with rfl | hα0
-  · simp [coeff_zero_eq_constantCoeff]
-  · have hα_pos := one_le_degree_of_ne_zero hα0
-    obtain ⟨d, hd⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : Finsupp.degree α ≠ 0)
-    change (implicitTreeApprox Φ (Finsupp.degree α) i).coeff α = _
-    rw [hd, implicitTreeApprox, coeff_truncTotal _ (by omega), coeff_X_mul, coeff_X_mul]
-    split_ifs with hi
-    · rfl
-    · refine coeff_subst_eq_of_degree_le (Φ i) (constantCoeff_implicitTreeApprox Φ d)
-        (constantCoeff_implicitTreeSeries Φ)
-        (fun j γ hγ ↦ by
-          rw [MvPolynomial.coeff_coe]; exact coeff_implicitTreeApprox_of_le Φ hγ le_rfl j)
-        (sub_single_degree_le (d := d) hi (by omega))
+    implicitTreeSeries Φ i = X i * (Φ i).subst (implicitTreeSeries Φ) :=
+  multivariateLagrange_eq_X_mul_subst Φ i
 
 /-- **Uniqueness characterization of multivariate implicit tree series.** Over any commutative
 ring $R$, a family $T : \mathrm{Fin}\, m \to R\llbracket X_0, \dots, X_{m-1} \rrbracket$ equals
@@ -233,24 +100,8 @@ ring $R$, a family $T : \mathrm{Fin}\, m \to R\llbracket X_0, \dots, X_{m-1} \rr
 theorem eq_implicitTreeSeries_iff (Φ : Fin m → MvPowerSeries (Fin m) R)
     {T : Fin m → MvPowerSeries (Fin m) R} :
     T = implicitTreeSeries Φ ↔ ∀ i, T i = X i * (Φ i).subst T := by
-  refine ⟨fun h i ↦ h ▸ implicitTreeSeries_eq_X_mul_subst Φ i, fun hT ↦ ?_⟩
-  have hT0 : ∀ i, constantCoeff (T i) = 0 := fun i ↦ by
-    rw [hT i, map_mul, constantCoeff_X, zero_mul]
-  funext i; ext α
-  suffices h : ∀ d : ℕ, ∀ (j : Fin m) (β : Fin m →₀ ℕ), Finsupp.degree β ≤ d →
-      coeff β (T j) = coeff β (implicitTreeSeries Φ j) from h (Finsupp.degree α) i α le_rfl
-  intro d; induction d with
-  | zero =>
-    intro j β hβ; have hβ0 : β = 0 := (degree_eq_zero_iff β).mp (Nat.eq_zero_of_le_zero hβ)
-    subst hβ0; simp [coeff_zero_eq_constantCoeff, hT0]
-  | succ d ih =>
-    intro j β hβ; rcases eq_or_ne β 0 with rfl | hβ0
-    · simp [coeff_zero_eq_constantCoeff, hT0]
-    · rw [hT j, implicitTreeSeries_eq_X_mul_subst Φ j, coeff_X_mul, coeff_X_mul]
-      split_ifs with hj
-      · rfl
-      · exact coeff_subst_eq_of_degree_le (Φ j) hT0 (constantCoeff_implicitTreeSeries Φ)
-          (fun l γ hγ ↦ ih l γ hγ) (sub_single_degree_le hj hβ)
+  refine (eq_multivariateLagrange_iff Φ).trans ⟨fun h ↦ h.2, fun h ↦ ⟨fun i ↦ ?_, h⟩⟩
+  rw [h i, map_mul, constantCoeff_X, zero_mul]
 
 /-- **Existence and uniqueness for multivariate implicit tree systems.** Over any commutative ring
 $R$ and for any family $\Phi : \mathrm{Fin}\, m \to R\llbracket X_0, \dots, X_{m-1} \rrbracket$,
@@ -264,10 +115,8 @@ theorem existsUnique_implicitTreeSeries (Φ : Fin m → MvPowerSeries (Fin m) R)
 -/
 theorem map_implicitTreeSeries {S : Type*} [CommRing S] (f : R →+* S)
     (Φ : Fin m → MvPowerSeries (Fin m) R) :
-    (fun i ↦ (implicitTreeSeries Φ i).map f) = implicitTreeSeries (fun i ↦ (Φ i).map f) := by
-  rw [eq_implicitTreeSeries_iff]; intro i
-  rw [implicitTreeSeries_eq_X_mul_subst Φ i, map_mul, map_X,
-    map_subst (hasSubst_implicitTreeSeries Φ)]
+    (fun i ↦ (implicitTreeSeries Φ i).map f) = implicitTreeSeries (fun i ↦ (Φ i).map f) :=
+  map_multivariateLagrange f Φ
 
 /-- Componentwise compatibility of `MvPowerSeries.implicitTreeSeries` with coefficient ring
 homomorphisms. -/
@@ -291,16 +140,21 @@ formula. -/
 @[expose] noncomputable def goodLagrangeJacobian (Φ : Fin m → MvPowerSeries (Fin m) R)
     (hΦ : ∀ i, IsUnit (constantCoeff (Φ i))) :
     Matrix (Fin m) (Fin m) (MvPowerSeries (Fin m) R) :=
-  Matrix.of fun i j ↦
-    (if i = j then 1 else 0) -
-      X i * ((isUnit_iff_constantCoeff.2 (hΦ i)).unit⁻¹).val * pderiv j (Φ i)
+  goodJacobian Φ hΦ
+
+/-- `MvPowerSeries.goodLagrangeJacobian` is the `Fin m` specialization of
+`MvPowerSeries.goodJacobian`. -/
+theorem goodLagrangeJacobian_eq_goodJacobian (Φ : Fin m → MvPowerSeries (Fin m) R)
+    (hΦ : ∀ i, IsUnit (constantCoeff (Φ i))) :
+    goodLagrangeJacobian Φ hΦ = goodJacobian Φ hΦ := rfl
 
 /-- Definitional unfolding of `MvPowerSeries.goodLagrangeJacobian`. -/
 theorem goodLagrangeJacobian_def (Φ : Fin m → MvPowerSeries (Fin m) R)
     (hΦ : ∀ i, IsUnit (constantCoeff (Φ i))) :
     goodLagrangeJacobian Φ hΦ = Matrix.of fun i j ↦
       (if i = j then 1 else 0) -
-        X i * ((isUnit_iff_constantCoeff.2 (hΦ i)).unit⁻¹).val * pderiv j (Φ i) := rfl
+        X i * ((isUnit_iff_constantCoeff.2 (hΦ i)).unit⁻¹).val * pderiv j (Φ i) := by
+  ext i j; simp [goodLagrangeJacobian, goodJacobian_apply]
 
 /-- Entrywise evaluation of `MvPowerSeries.goodLagrangeJacobian`. -/
 @[simp, grind =]
@@ -308,395 +162,8 @@ theorem goodLagrangeJacobian_apply (Φ : Fin m → MvPowerSeries (Fin m) R)
     (hΦ : ∀ i, IsUnit (constantCoeff (Φ i))) (i j : Fin m) :
     goodLagrangeJacobian Φ hΦ i j =
       (if i = j then 1 else 0) -
-        X i * ((isUnit_iff_constantCoeff.2 (hΦ i)).unit⁻¹).val * pderiv j (Φ i) := rfl
-
-private noncomputable def phiUnitInv (Φ : Fin m → MvPowerSeries (Fin m) R)
-    (hΦ : ∀ i, IsUnit (constantCoeff (Φ i))) (i : Fin m) : MvPowerSeries (Fin m) R :=
-  ((isUnit_iff_constantCoeff.2 (hΦ i)).unit⁻¹).val
-
-private theorem phiUnitInv_mul_self (Φ : Fin m → MvPowerSeries (Fin m) R)
-    (hΦ : ∀ i, IsUnit (constantCoeff (Φ i))) (i : Fin m) :
-    phiUnitInv Φ hΦ i * Φ i = 1 := by
-  have h := congrArg Units.val (inv_mul_cancel (isUnit_iff_constantCoeff.2 (hΦ i)).unit)
-  rwa [Units.val_mul, Units.val_one, IsUnit.unit_spec] at h
-
-private theorem self_mul_phiUnitInv (Φ : Fin m → MvPowerSeries (Fin m) R)
-    (hΦ : ∀ i, IsUnit (constantCoeff (Φ i))) (i : Fin m) :
-    Φ i * phiUnitInv Φ hΦ i = 1 := by rw [mul_comm, phiUnitInv_mul_self]
-
-private noncomputable def lagrangeCoord (Φ : Fin m → MvPowerSeries (Fin m) R)
-    (hΦ : ∀ i, IsUnit (constantCoeff (Φ i))) (i : Fin m) : MvPowerSeries (Fin m) R :=
-  X i * phiUnitInv Φ hΦ i
-
-private theorem hasSubst_lagrangeCoord (Φ : Fin m → MvPowerSeries (Fin m) R)
-    (hΦ : ∀ i, IsUnit (constantCoeff (Φ i))) : HasSubst (lagrangeCoord Φ hΦ) :=
-  hasSubst_of_constantCoeff_zero (fun i ↦ by simp [lagrangeCoord])
-
-private theorem lagrangeCoord_mul_self (Φ : Fin m → MvPowerSeries (Fin m) R)
-    (hΦ : ∀ i, IsUnit (constantCoeff (Φ i))) (i : Fin m) :
-    lagrangeCoord Φ hΦ i * Φ i = X i := by
-  rw [lagrangeCoord, mul_assoc, phiUnitInv_mul_self, mul_one]
-
-private theorem subst_lagrangeCoord_implicitTreeSeries (Φ : Fin m → MvPowerSeries (Fin m) R)
-    (hΦ : ∀ i, IsUnit (constantCoeff (Φ i))) :
-    (fun i ↦ (implicitTreeSeries Φ i).subst (lagrangeCoord Φ hΦ)) = X := by
-  classical
-  let u := lagrangeCoord Φ hΦ
-  have hu0 : ∀ i, constantCoeff (u i) = 0 := fun i ↦ by simp [u, lagrangeCoord]
-  have hS0 : ∀ i, constantCoeff ((implicitTreeSeries Φ i).subst u) = 0 := fun i ↦ by
-    rw [← coeff_zero_eq_constantCoeff_apply,
-      coeff_subst_eq_of_degree_le (implicitTreeSeries Φ i) (T₂ := X) hu0
-        (fun _ ↦ constantCoeff_X _) (d := 0) (fun j γ hγ ↦ by
-          have hγ0 : γ = 0 := (degree_eq_zero_iff γ).mp (Nat.eq_zero_of_le_zero hγ)
-          subst hγ0; simp [coeff_zero_eq_constantCoeff, hu0]) (by simp),
-      subst_self, id_eq, coeff_zero_eq_constantCoeff_apply, constantCoeff_implicitTreeSeries]
-  funext i; ext α
-  suffices h : ∀ d : ℕ, ∀ (j : Fin m) (β : Fin m →₀ ℕ), Finsupp.degree β ≤ d →
-      coeff β ((implicitTreeSeries Φ j).subst u) = coeff β (X j) from
-    h (Finsupp.degree α) i α le_rfl
-  intro d; induction d with
-  | zero =>
-    intro j β hβ; have hβ0 : β = 0 := (degree_eq_zero_iff β).mp (Nat.eq_zero_of_le_zero hβ)
-    subst hβ0; simp [coeff_zero_eq_constantCoeff, hS0]
-  | succ d ih =>
-    intro j β hβ
-    rw [implicitTreeSeries_eq_X_mul_subst Φ j, subst_mul (hasSubst_lagrangeCoord Φ hΦ),
-      subst_X (hasSubst_lagrangeCoord Φ hΦ),
-      subst_comp_subst_apply (hasSubst_implicitTreeSeries Φ) (hasSubst_lagrangeCoord Φ hΦ),
-      coeff_mul, ← lagrangeCoord_mul_self Φ hΦ j, coeff_mul]
-    refine Finset.sum_congr rfl fun uv huv ↦ ?_
-    have hdeg := congrArg Finsupp.degree (Finset.mem_antidiagonal.mp huv)
-    rw [map_add Finsupp.degree] at hdeg; by_cases huv1 : uv.1 = 0
-    · rw [huv1, coeff_zero_eq_constantCoeff_apply, hu0, zero_mul, zero_mul]
-    · have h1 := one_le_degree_of_ne_zero huv1; congr 1
-      rw [coeff_subst_eq_of_degree_le (Φ j) hS0 (fun _ ↦ by simp)
-        (fun l γ hγ ↦ ih l γ (by omega)) (by omega), subst_self, id_eq]
-
-private theorem subst_lagrangeCoord_subst_implicitTreeSeries (Φ : Fin m → MvPowerSeries (Fin m) R)
-    (hΦ : ∀ i, IsUnit (constantCoeff (Φ i))) (F : MvPowerSeries (Fin m) R) :
-    (F.subst (implicitTreeSeries Φ)).subst (lagrangeCoord Φ hΦ) = F := by
-  rw [subst_comp_subst_apply (hasSubst_implicitTreeSeries Φ) (hasSubst_lagrangeCoord Φ hΦ),
-    subst_lagrangeCoord_implicitTreeSeries, subst_self, id_eq]
-
-private noncomputable def lagrangeCoordJac (Φ : Fin m → MvPowerSeries (Fin m) R)
-    (hΦ : ∀ i, IsUnit (constantCoeff (Φ i))) : Matrix (Fin m) (Fin m) (MvPowerSeries (Fin m) R) :=
-  Matrix.of fun i j ↦ pderiv j (lagrangeCoord Φ hΦ i)
-
-private theorem pderiv_phiUnitInv (Φ : Fin m → MvPowerSeries (Fin m) R)
-    (hΦ : ∀ i, IsUnit (constantCoeff (Φ i))) (i j : Fin m) :
-    pderiv j (phiUnitInv Φ hΦ i) = -(phiUnitInv Φ hΦ i ^ 2 * pderiv j (Φ i)) := by
-  have h1 : pderiv j (Φ i * phiUnitInv Φ hΦ i) = 0 := by rw [self_mul_phiUnitInv, pderiv_one]
-  rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul] at h1
-  have h2 := congrArg (phiUnitInv Φ hΦ i * ·) h1
-  simp only [mul_add, mul_zero, ← mul_assoc, phiUnitInv_mul_self, one_mul, ← sq] at h2
-  exact eq_neg_of_add_eq_zero_left h2
-
-private theorem lagrangeCoordJac_eq_diagonal_mul (Φ : Fin m → MvPowerSeries (Fin m) R)
-    (hΦ : ∀ i, IsUnit (constantCoeff (Φ i))) :
-    lagrangeCoordJac Φ hΦ = Matrix.diagonal (phiUnitInv Φ hΦ) * goodLagrangeJacobian Φ hΦ := by
-  refine Matrix.ext fun i j ↦ ?_
-  simp only [lagrangeCoordJac, lagrangeCoord, Matrix.of_apply, Matrix.diagonal_mul,
-    goodLagrangeJacobian_apply, Derivation.leibniz, smul_eq_mul, pderiv_phiUnitInv]
-  dsimp only [phiUnitInv]
-  by_cases hij : i = j
-  · subst hij; rw [pderiv_X_self]; simp only [↓reduceIte]; ring
-  · rw [pderiv_X_of_ne hij]; simp only [hij, ↓reduceIte]; ring
-
-private theorem det_lagrangeCoordJac (Φ : Fin m → MvPowerSeries (Fin m) R)
-    (hΦ : ∀ i, IsUnit (constantCoeff (Φ i))) :
-    (lagrangeCoordJac Φ hΦ).det =
-      (∏ i : Fin m, phiUnitInv Φ hΦ i) * (goodLagrangeJacobian Φ hΦ).det := by
-  rw [lagrangeCoordJac_eq_diagonal_mul, Matrix.det_mul, Matrix.det_diagonal]
-
-private theorem pderiv_comm {σ : Type*} (i j : σ) (f : MvPowerSeries σ R) :
-    pderiv i (pderiv j f) = pderiv j (pderiv i f) := by
-  classical
-  ext α
-  rw [coeff_pderiv, coeff_pderiv, coeff_pderiv, coeff_pderiv, add_right_comm, mul_assoc, mul_assoc]
-  congr 1; by_cases hij : i = j
-  · subst hij; rfl
-  · simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_apply, hij, Ne.symm hij,
-      ↓reduceIte, add_zero]; ring
-
-private theorem pderiv_prod {ι : Type*} [DecidableEq ι] (s : Finset ι) (j : Fin m)
-    (f : ι → MvPowerSeries (Fin m) R) :
-    pderiv j (∏ a ∈ s, f a) = ∑ b ∈ s, pderiv j (f b) * ∏ a ∈ s.erase b, f a := by
-  induction s using Finset.induction with
-  | empty => simp
-  | @insert x s hx ih =>
-    rw [Finset.prod_insert hx, Derivation.leibniz, ih, smul_eq_mul, smul_eq_mul,
-      Finset.mul_sum, Finset.sum_insert hx, Finset.erase_insert hx, add_comm]
-    congr 1
-    · exact mul_comm _ _
-    · refine Finset.sum_congr rfl fun b hb ↦ ?_
-      have hbx : b ≠ x := fun h ↦ hx (h ▸ hb)
-      rw [Finset.erase_insert_of_ne hbx.symm,
-        Finset.prod_insert (fun h ↦ hx (Finset.mem_of_mem_erase h))]; ring
-
-private theorem sum_pderiv_adjugate_eq_zero [Algebra ℚ R]
-    (A : Matrix (Fin m) (Fin m) (MvPowerSeries (Fin m) R))
-    (hA : ∀ i j l, pderiv l (A i j) = pderiv j (A i l)) (r : Fin m) :
-    ∑ j : Fin m, pderiv j (A.adjugate j r) = 0 := by
-  classical
-  have hadj : ∀ j : Fin m, A.adjugate j r =
-      ∑ σ : Equiv.Perm (Fin m),
-        if σ r = j then (Equiv.Perm.sign σ : ℤ) • ∏ a ∈ Finset.univ.erase r, A a (σ a) else 0 := by
-    intro j; rw [Matrix.adjugate_apply, ← Matrix.det_transpose, Matrix.det_apply]
-    refine Finset.sum_congr rfl fun σ _ ↦ ?_
-    rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ r), Matrix.transpose_apply,
-      Matrix.updateRow_self, Pi.single_apply, eq_comm, Units.smul_def]
-    split_ifs with hsr
-    · simp only [one_mul]; congr 1
-      exact Finset.prod_congr rfl fun a ha ↦ by
-        rw [Matrix.transpose_apply, Matrix.updateRow_ne (Finset.ne_of_mem_erase ha)]
-    · simp
-  simp_rw [hadj, map_sum]; rw [Finset.sum_comm]
-  have hterm : ∀ σ : Equiv.Perm (Fin m),
-      (∑ j : Fin m, pderiv j
-        (if σ r = j then (Equiv.Perm.sign σ : ℤ) • ∏ a ∈ Finset.univ.erase r, A a (σ a) else 0)) =
-      (Equiv.Perm.sign σ : ℤ) • ∑ b ∈ Finset.univ.erase r,
-        pderiv (σ r) (A b (σ b)) * ∏ a ∈ (Finset.univ.erase r).erase b, A a (σ a) := by
-    intro σ; rw [Finset.sum_eq_single (σ r)]
-    · simp only [↓reduceIte, map_zsmul, pderiv_prod]
-    · intro j _ hj; simp [hj.symm]
-    · intro h; exact absurd (Finset.mem_univ _) h
-  rw [Finset.sum_congr rfl fun σ _ ↦ (hterm σ).trans Finset.smul_sum, Finset.sum_comm]
-  refine Finset.sum_eq_zero fun b hb ↦ ?_
-  have hbr : b ≠ r := Finset.ne_of_mem_erase hb
-  let sw : Equiv.Perm (Fin m) := Equiv.swap r b
-  let F : Equiv.Perm (Fin m) → MvPowerSeries (Fin m) R := fun σ ↦
-    (Equiv.Perm.sign σ : ℤ) •
-      (pderiv (σ r) (A b (σ b)) * ∏ a ∈ (Finset.univ.erase r).erase b, A a (σ a))
-  have hinv : ∀ σ : Equiv.Perm (Fin m), F (σ * sw) = -F σ := fun σ ↦ by
-    have hprod_eq : (∏ a ∈ (Finset.univ.erase r).erase b, A a (σ ((Equiv.swap r b) a))) =
-        ∏ a ∈ (Finset.univ.erase r).erase b, A a (σ a) := Finset.prod_congr rfl fun a ha ↦ by
-      simp [Equiv.swap_apply_of_ne_of_ne
-        (Finset.ne_of_mem_erase (Finset.mem_of_mem_erase ha)) (Finset.ne_of_mem_erase ha)]
-    simp only [F, Equiv.Perm.sign_mul, Equiv.Perm.sign_swap hbr.symm, mul_neg_one, Units.val_neg,
-      neg_smul, Equiv.Perm.coe_mul, Function.comp_apply, sw, Equiv.swap_apply_left,
-      Equiv.swap_apply_right, hA b (σ r) (σ b)]
-    rw [hprod_eq]
-  have hsum_eq : ∑ σ : Equiv.Perm (Fin m), F σ = -∑ σ : Equiv.Perm (Fin m), F σ := by
-    nth_rw 1 [← Fintype.sum_bijective (· * sw) (Group.mulRight_bijective sw) _ F (fun _ ↦ rfl)]
-    rw [← Finset.sum_neg_distrib]; exact Finset.sum_congr rfl fun σ _ ↦ hinv σ
-  have hhalf := congrArg (C (algebraMap ℚ R (1 / 2 : ℚ)) * ·)
-    (show (2 : MvPowerSeries (Fin m) R) * ∑ σ, F σ = 0 by
-      rw [two_mul]; nth_rw 1 [hsum_eq]; exact neg_add_cancel _)
-  have htwo : C (algebraMap ℚ R (1 / 2 : ℚ)) * (2 : MvPowerSeries (Fin m) R) = 1 := by
-    rw [show (2 : MvPowerSeries (Fin m) R) = C (algebraMap ℚ R 2) by simp only [map_ofNat],
-      ← map_mul, ← map_mul]; norm_num
-  rwa [← mul_assoc, htwo, one_mul, mul_zero] at hhalf
-
-private theorem coeff_X_mul_pderiv_sub (B : MvPowerSeries (Fin m) R) (α : Fin m →₀ ℕ)
-    (j : Fin m) :
-    coeff (α + Finsupp.single j 1) (X j * pderiv j B - C ((α j + 1 : ℕ) : R) * B) = 0 := by
-  rw [map_sub, coeff_X_mul, ite_eq_right_iff.mpr (by simp), add_tsub_cancel_right,
-    coeff_pderiv, coeff_C_mul]; push_cast; ring
-
-private theorem coeff_prod_X_mul {s : Finset (Fin m)} (f : MvPowerSeries (Fin m) R)
-    (α : Fin m →₀ ℕ) :
-    coeff (α + ∑ i ∈ s, Finsupp.single i 1) ((∏ i ∈ s, X i) * f) = coeff α f := by
-  classical
-  induction s using Finset.induction with
-  | empty => simp
-  | @insert x s hx ih =>
-    rw [Finset.prod_insert hx, Finset.sum_insert hx, mul_assoc, ← add_assoc, coeff_X_mul,
-      ite_eq_right_iff.mpr (by simp), add_right_comm, add_tsub_cancel_right, ih]
-
-private theorem coeff_ortho_aux [Algebra ℚ R] (Φ : Fin m → MvPowerSeries (Fin m) R)
-    (hΦ : ∀ i, IsUnit (constantCoeff (Φ i))) (k n : Fin m →₀ ℕ) (r : Fin m) :
-    ((k r : R) - (n r : R)) *
-      coeff n ((∏ i : Fin m, (lagrangeCoord Φ hΦ i ^ k i * Φ i ^ (n i + 1))) *
-        (lagrangeCoordJac Φ hΦ).det) = 0 := by
-  classical
-  let u := lagrangeCoord Φ hΦ; let J := lagrangeCoordJac Φ hΦ
-  let ones : Fin m →₀ ℕ := Finsupp.equivFunOnFinite.symm (fun _ ↦ 1)
-  have hones_sum : (∑ i : Fin m, Finsupp.single i 1) = ones := by
-    refine Finsupp.ext fun i ↦ ?_
-    have hsum : ∀ s : Finset (Fin m),
-        (∑ j ∈ s, Finsupp.single j (1 : ℕ)) i = if i ∈ s then 1 else 0 := fun s ↦ by
-      induction s using Finset.induction_on with
-      | empty => simp
-      | @insert a s ha ih =>
-        rw [Finset.sum_insert ha, Finsupp.add_apply, ih, Finsupp.single_apply]
-        by_cases hia : a = i
-        · subst hia; simp [ha]
-        · simp [hia, Ne.symm hia]
-    rw [hsum]; simp [ones]
-  let k' := k + ones; let n' := n + ones
-  let W : (Fin m →₀ ℕ) → (Fin m →₀ ℕ) → MvPowerSeries (Fin m) R :=
-    fun a b ↦ ∏ i : Fin m, (u i ^ a i * Φ i ^ (b i + 1))
-  have hXW : (∏ i : Fin m, X i) * W k n = W k' n' := by
-    rw [← Finset.prod_mul_distrib]; refine Finset.prod_congr rfl fun i _ ↦ ?_
-    calc X i * (u i ^ k i * Φ i ^ (n i + 1))
-        = (u i * Φ i) * (u i ^ k i * Φ i ^ (n i + 1)) := by rw [lagrangeCoord_mul_self]
-      _ = u i ^ k' i * Φ i ^ (n' i + 1) := by
-          simp only [k', n', ones, Finsupp.coe_add, Pi.add_apply,
-            Finsupp.equivFunOnFinite_symm_apply_apply, pow_succ']; ring
-  rw [show coeff n (W k n * J.det) = coeff n' (W k' n' * J.det) by
-    nth_rw 1 [show n' = n + ∑ i ∈ Finset.univ, Finsupp.single i 1 by rw [hones_sum]]
-    rw [← coeff_prod_X_mul (W k n * J.det) n, ← mul_assoc, hXW]]
-  let kt := k + Finsupp.single r 1
-  let P : Fin m → MvPowerSeries (Fin m) R := fun l ↦ u l ^ kt l * Φ l ^ (n l + 1)
-  let Xhat : Fin m → MvPowerSeries (Fin m) R := fun j ↦ ∏ i ∈ Finset.univ.erase j, X i
-  have hXhat_mul : ∀ j : Fin m, Xhat j * X j = ∏ i : Fin m, X i := fun j ↦ by
-    rw [mul_comm, Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ j)]
-  have h0 : ∑ j : Fin m, coeff n' (Xhat j * (X j * pderiv j (W kt n * J.adjugate j r) -
-      C ((n j + 1 : ℕ) : R) * (W kt n * J.adjugate j r))) = 0 := by
-    refine Finset.sum_eq_zero fun j _ ↦ ?_
-    rw [show n' = (n + Finsupp.single j 1) + ∑ i ∈ Finset.univ.erase j, Finsupp.single i 1 by
-      dsimp only [n']; rw [← hones_sum, ← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ j),
-        ← add_assoc], coeff_prod_X_mul, coeff_X_mul_pderiv_sub]
-  have hfactor : ∀ (l j : Fin m), X l * pderiv j (P l) =
-      C (if l = j then ((n l + 1 : ℕ) : R) else 0) * P l +
-        C ((kt l : R) - (n l : R) - 1) * (u l ^ kt l * Φ l ^ (n l + 2)) * J l j := by
-    intro l j
-    have hu_phi : pderiv j (u l) * Φ l + u l * pderiv j (Φ l) = if l = j then 1 else 0 := by
-      have h1 : pderiv j (u l * Φ l) = pderiv j (X l) := by rw [lagrangeCoord_mul_self]
-      rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul, add_comm, mul_comm (Φ l)] at h1
-      by_cases hlj : l = j
-      · subst hlj; rw [pderiv_X_self] at h1; simp only [↓reduceIte]; exact h1
-      · rw [pderiv_X_of_ne hlj] at h1; simp only [hlj, ↓reduceIte]; exact h1
-    have hmul_pderiv : (u l * Φ l) * pderiv j (P l) =
-        C ((kt l : R)) * P l * pderiv j (u l) * Φ l +
-          C ((n l + 1 : ℕ) : R) * P l * (u l * pderiv j (Φ l)) := by
-      dsimp only [P]; rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul, pderiv_pow, pderiv_pow,
-        ← map_natCast C, ← map_natCast C]
-      cases hktl : kt l with
-      | zero => simp only [pow_zero, Nat.cast_zero, map_zero, zero_mul, Nat.add_sub_cancel]; ring
-      | succ d => simp only [Nat.add_sub_cancel]; rw [pow_succ' (u l) d]; ring
-    rw [← lagrangeCoord_mul_self Φ hΦ l, hmul_pderiv, eq_sub_of_add_eq' hu_phi]
-    change _ = _ + _ * pderiv j (u l); dsimp only [P]
-    by_cases hlj : l = j
-    · subst hlj; simp only [↓reduceIte, map_one, map_sub, map_add, Nat.cast_add, Nat.cast_one]
-      rw [pow_succ (Φ l) (n l + 1)]; ring
-    · simp only [hlj, ↓reduceIte, map_zero, map_sub, map_add, Nat.cast_add, Nat.cast_one]
-      rw [pow_succ (Φ l) (n l + 1)]; ring
-  have hexpand :
-      (∑ j : Fin m, Xhat j * (X j * pderiv j (W kt n * J.adjugate j r) -
-        C ((n j + 1 : ℕ) : R) * (W kt n * J.adjugate j r))) =
-      ((k r : R) - (n r : R)) • (W k' n' * J.det) := by
-    have hdiv : ∑ j : Fin m, pderiv j (J.adjugate j r) = 0 :=
-      sum_pderiv_adjugate_eq_zero J (fun i j l ↦ pderiv_comm l j (u i)) r
-    have hstep1 : ∀ j : Fin m,
-        Xhat j * (X j * pderiv j (W kt n * J.adjugate j r) -
-          C ((n j + 1 : ℕ) : R) * (W kt n * J.adjugate j r)) =
-        (∏ i : Fin m, X i) * W kt n * pderiv j (J.adjugate j r) +
-          (∑ l : Fin m, C ((kt l : R) - (n l : R) - 1) *
-            (Xhat l * (u l ^ kt l * Φ l ^ (n l + 2)) * ∏ i ∈ Finset.univ.erase l, P i) *
-            J l j) * J.adjugate j r := fun j ↦ by
-      rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul, pderiv_prod, mul_sub, ← mul_assoc,
-        hXhat_mul j, mul_add, ← mul_assoc, Finset.mul_sum, add_sub_assoc]
-      refine congrArg ((∏ i : Fin m, X i) * W kt n * pderiv j (J.adjugate j r) + ·) ?_
-      have hrew : ∀ l : Fin m,
-          Xhat j * (X j * (pderiv j (P l) * ∏ i ∈ Finset.univ.erase l, P i)) =
-          Xhat l * (C (if l = j then ((n l + 1 : ℕ) : R) else 0) * P l) *
-            ∏ i ∈ Finset.univ.erase l, P i +
-          C ((kt l : R) - (n l : R) - 1) *
-            (Xhat l * (u l ^ kt l * Φ l ^ (n l + 2)) * ∏ i ∈ Finset.univ.erase l, P i) *
-            J l j := fun l ↦ by
-        calc Xhat j * (X j * (pderiv j (P l) * ∏ i ∈ Finset.univ.erase l, P i))
-            = (Xhat l * X l) * pderiv j (P l) * ∏ i ∈ Finset.univ.erase l, P i := by
-              rw [← mul_assoc (Xhat j), hXhat_mul j, ← hXhat_mul l]; ring
-          _ = _ := by rw [mul_assoc (Xhat l), hfactor l j]; ring
-      have hfac_adj : (∏ i : Fin m, X i) *
-          (∑ l : Fin m, J.adjugate j r *
-            (pderiv j (P l) * ∏ i ∈ Finset.univ.erase l, P i)) =
-          (∑ l : Fin m, Xhat j * (X j *
-            (pderiv j (P l) * ∏ i ∈ Finset.univ.erase l, P i))) * J.adjugate j r := by
-        rw [Finset.mul_sum, Finset.sum_mul]
-        refine Finset.sum_congr rfl fun l _ ↦ ?_; rw [← hXhat_mul j]; ring
-      change (∏ i : Fin m, X i) * (∑ l : Fin m, J.adjugate j r *
-        (pderiv j (P l) * ∏ i ∈ Finset.univ.erase l, P i)) - _ = _
-      rw [hfac_adj, Finset.sum_congr rfl fun l _ ↦ hrew l, Finset.sum_add_distrib]
-      have hdiag : (∑ l : Fin m, Xhat l * (C (if l = j then ((n l + 1 : ℕ) : R) else 0) * P l) *
-          ∏ i ∈ Finset.univ.erase l, P i) = C ((n j + 1 : ℕ) : R) * Xhat j * W kt n := by
-        rw [Finset.sum_eq_single j]
-        · simp only [↓reduceIte, W, P]
-          rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ j)]; ring
-        · intro l _ hlj; simp [hlj]
-        · intro h; exact absurd (Finset.mem_univ _) h
-      rw [hdiag]; ring
-    simp_rw [hstep1, Finset.sum_add_distrib, ← Finset.mul_sum, hdiv, mul_zero, zero_add,
-      Finset.sum_mul]
-    rw [Finset.sum_comm]
-    have hmul_adj : ∀ l : Fin m,
-        ∑ j : Fin m, C ((kt l : R) - (n l : R) - 1) *
-          (Xhat l * (u l ^ kt l * Φ l ^ (n l + 2)) * ∏ i ∈ Finset.univ.erase l, P i) *
-          J l j * J.adjugate j r =
-        if l = r then ((k r : R) - (n r : R)) • (W k' n' * J.det) else 0 := fun l ↦ by
-      have hadj_r : ∑ j : Fin m, J l j * J.adjugate j r = if l = r then J.det else 0 := by
-        simpa [Matrix.mul_apply, Matrix.one_apply] using
-          congrFun (congrFun (Matrix.mul_adjugate J) l) r
-      simp_rw [mul_assoc _ (J l _), ← Finset.mul_sum, hadj_r]; by_cases hlr : l = r
-      · subst hlr; simp only [↓reduceIte]
-        have hWr : Xhat l * (u l ^ kt l * Φ l ^ (n l + 2)) *
-            ∏ i ∈ Finset.univ.erase l, P i = W k' n' := by
-          simp only [Xhat, W, P]
-          rw [show (∏ i ∈ Finset.univ.erase l, X i) * (u l ^ kt l * Φ l ^ (n l + 2)) *
-                ∏ i ∈ Finset.univ.erase l, (u i ^ kt i * Φ i ^ (n i + 1)) =
-              (u l ^ kt l * Φ l ^ (n l + 2)) *
-                ∏ i ∈ Finset.univ.erase l, (X i * (u i ^ kt i * Φ i ^ (n i + 1))) by
-              rw [Finset.prod_mul_distrib (f := fun x ↦ X x)
-                (g := fun x ↦ u x ^ kt x * Φ x ^ (n x + 1))]; ring,
-            ← Finset.mul_prod_erase Finset.univ (fun i ↦ u i ^ k' i * Φ i ^ (n' i + 1))
-              (Finset.mem_univ l)]
-          refine congrArg₂ (· * ·) ?_ (Finset.prod_congr rfl fun i hi ↦ ?_)
-          · simp only [kt, k', n', ones, Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_same,
-              Finsupp.equivFunOnFinite_symm_apply_apply]
-          · have hil : i ≠ l := Finset.ne_of_mem_erase hi
-            calc X i * (u i ^ kt i * Φ i ^ (n i + 1))
-                = (u i * Φ i) * (u i ^ kt i * Φ i ^ (n i + 1)) := by rw [lagrangeCoord_mul_self]
-              _ = u i ^ k' i * Φ i ^ (n' i + 1) := by
-                  simp only [kt, k', n', ones, Finsupp.coe_add, Pi.add_apply,
-                    Finsupp.equivFunOnFinite_symm_apply_apply, Finsupp.single_apply, hil.symm,
-                    ↓reduceIte, add_zero, pow_succ']; ring
-        have hcoeff_l : ((kt l : R) - (n l : R) - 1) = (k l : R) - (n l : R) := by
-          simp only [kt, Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_same, Nat.cast_add,
-            Nat.cast_one]; ring
-        rw [hWr, hcoeff_l, smul_eq_C_mul, mul_assoc]
-      · simp [hlr]
-    simp only [hmul_adj, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
-  have hres := congrArg (coeff n') hexpand
-  rw [map_sum, h0, map_smul, smul_eq_mul] at hres; exact hres.symm
-
-private theorem coeff_ortho [Algebra ℚ R] (Φ : Fin m → MvPowerSeries (Fin m) R)
-    (hΦ : ∀ i, IsUnit (constantCoeff (Φ i))) (k n : Fin m →₀ ℕ) :
-    coeff n ((∏ i : Fin m, (lagrangeCoord Φ hΦ i ^ k i * Φ i ^ (n i + 1))) *
-      (lagrangeCoordJac Φ hΦ).det) = if k = n then 1 else 0 := by
-  classical
-  by_cases hkn : k = n
-  · subst hkn; simp only [↓reduceIte]
-    have hprod : (∏ i : Fin m, (lagrangeCoord Φ hΦ i ^ k i * Φ i ^ (k i + 1))) *
-        (lagrangeCoordJac Φ hΦ).det =
-        (∏ i : Fin m, X i ^ k i) * (goodLagrangeJacobian Φ hΦ).det := by
-      rw [det_lagrangeCoordJac, ← mul_assoc, ← Finset.prod_mul_distrib]
-      refine congrArg (· * (goodLagrangeJacobian Φ hΦ).det) (Finset.prod_congr rfl fun i _ ↦ ?_)
-      calc lagrangeCoord Φ hΦ i ^ k i * Φ i ^ (k i + 1) * phiUnitInv Φ hΦ i
-          = (lagrangeCoord Φ hΦ i * Φ i) ^ k i * (Φ i * phiUnitInv Φ hΦ i) := by
-              rw [mul_pow, pow_succ]; ring
-        _ = X i ^ k i := by rw [lagrangeCoord_mul_self, self_mul_phiUnitInv, mul_one]
-    have hXpow : (∏ i : Fin m, X i ^ k i : MvPowerSeries (Fin m) R) = monomial k 1 := by
-      clear hprod; nth_rw 2 [← Finsupp.univ_sum_single k]
-      induction (Finset.univ : Finset (Fin m)) using Finset.induction with
-      | empty => simp
-      | @insert x s hx ih =>
-        rw [Finset.prod_insert hx, Finset.sum_insert hx, ih, X_pow_eq, monomial_mul_monomial,
-          one_mul]
-    rw [hprod, hXpow, coeff_monomial_mul]
-    simp only [le_rfl, ↓reduceIte, tsub_self, one_mul, coeff_zero_eq_constantCoeff_apply]
-    have hmat : constantCoeff.mapMatrix (goodLagrangeJacobian Φ hΦ) =
-        (1 : Matrix (Fin m) (Fin m) R) := by
-      ext i j; simp [Matrix.map_apply, goodLagrangeJacobian, Matrix.one_apply]
-    rw [RingHom.map_det, hmat, Matrix.det_one]
-  · simp only [hkn, ↓reduceIte]
-    obtain ⟨r, hr⟩ : ∃ r : Fin m, k r ≠ n r := by
-      by_contra hall; push Not at hall; exact hkn (Finsupp.ext hall)
-    have hdiff_ne : ((k r : ℚ) - (n r : ℚ)) ≠ 0 := sub_ne_zero.mpr (Nat.cast_injective.ne hr)
-    have h0 := coeff_ortho_aux Φ hΦ k n r
-    rw [show ((k r : R) - (n r : R)) = algebraMap ℚ R ((k r : ℚ) - (n r : ℚ)) by simp] at h0
-    have hinv := congrArg (algebraMap ℚ R (((k r : ℚ) - (n r : ℚ))⁻¹) * ·) h0
-    rwa [← mul_assoc, ← map_mul, inv_mul_cancel₀ hdiff_ne, map_one, one_mul, mul_zero] at hinv
+        X i * ((isUnit_iff_constantCoeff.2 (hΦ i)).unit⁻¹).val * pderiv j (Φ i) :=
+  goodJacobian_apply Φ hΦ i j
 
 /-- **Good's Multivariate Lagrange Inversion Theorem (Good 1960).** Over any commutative
 $\mathbb{Q}$-algebra $R$, if $\Phi = (\Phi_0, \dots, \Phi_{m-1})$ has unit constant terms and
@@ -706,62 +173,8 @@ $$[X^n] F(T_\Phi(X)) = [X^n]\Bigl(F(X) \det K(\Phi) \prod_{i=0}^{m-1} \Phi_i(X)^
 theorem coeff_subst_implicitTreeSeries [Algebra ℚ R] (Φ : Fin m → MvPowerSeries (Fin m) R)
     (hΦ : ∀ i, IsUnit (constantCoeff (Φ i))) (F : MvPowerSeries (Fin m) R) (n : Fin m →₀ ℕ) :
     coeff n (F.subst (implicitTreeSeries Φ)) =
-      coeff n (F * (goodLagrangeJacobian Φ hΦ).det * ∏ i : Fin m, Φ i ^ (n i)) := by
-  classical
-  let u := lagrangeCoord Φ hΦ; let H := F.subst (implicitTreeSeries Φ)
-  let M : MvPowerSeries (Fin m) R := (lagrangeCoordJac Φ hΦ).det * ∏ i : Fin m, Φ i ^ (n i + 1)
-  have hM_eq : M = (goodLagrangeJacobian Φ hΦ).det * ∏ i : Fin m, Φ i ^ (n i) := by
-    simp only [M]; rw [det_lagrangeCoordJac, mul_comm (∏ _ : Fin m, phiUnitInv Φ hΦ _), mul_assoc,
-      ← Finset.prod_mul_distrib]
-    refine congrArg ((goodLagrangeJacobian Φ hΦ).det * ·) (Finset.prod_congr rfl fun i _ ↦ ?_)
-    rw [pow_succ', ← mul_assoc, phiUnitInv_mul_self, one_mul]
-  have hsupp : ∀ a ∈ Finset.antidiagonal n,
-      coeff a.1 (H.subst u) =
-        ∑ k ∈ Finset.Iic n, coeff k H * coeff a.1 (k.prod fun i c ↦ u i ^ c) := by
-    intro a ha
-    have ha_le : a.1 ≤ n := fun i ↦ by
-      have h := congrFun (congrArg DFunLike.coe (Finset.mem_antidiagonal.mp ha)) i
-      simp at h; omega
-    rw [coeff_subst (hasSubst_lagrangeCoord Φ hΦ),
-      finsum_eq_sum_of_support_subset _ (s := Finset.Iic n)]
-    · exact Finset.sum_congr rfl fun _ _ ↦ smul_eq_mul _ _
-    · intro k hk; simp only [Function.mem_support, ne_eq, Finset.coe_Iic, Set.mem_Iic] at hk ⊢
-      by_contra hnot
-      obtain ⟨i, hi⟩ : ∃ i : Fin m, n i < k i := by
-        by_contra hall; push Not at hall; exact hnot hall
-      have hdiv : X i ^ k i ∣ (k.prod fun j c ↦ u j ^ c) := by
-        rw [Finsupp.prod,
-          ← Finset.mul_prod_erase k.support _
-            (Finsupp.mem_support_iff.mpr (Nat.ne_of_gt (lt_of_le_of_lt (Nat.zero_le _) hi))),
-          show u i ^ k i = X i ^ k i * phiUnitInv Φ hΦ i ^ k i by simp [u, lagrangeCoord, mul_pow]]
-        exact ⟨phiUnitInv Φ hΦ i ^ k i * ∏ j ∈ k.support.erase i, u j ^ k j, by ring⟩
-      rcases hdiv with ⟨Q, hQ⟩
-      have hzero : coeff a.1 (k.prod fun j c ↦ u j ^ c) = 0 := by
-        rw [hQ, X_pow_eq, coeff_monomial_mul, ite_eq_right_iff.mpr]
-        intro hle; have := hle i; have hai := ha_le i; simp at this; omega
-      exact hk (by rw [hzero, smul_zero])
-  rw [mul_assoc F, ← hM_eq, ← subst_lagrangeCoord_subst_implicitTreeSeries Φ hΦ F, coeff_mul,
-    Finset.sum_congr rfl fun a ha ↦ by rw [hsupp a ha, Finset.sum_mul], Finset.sum_comm]
-  have hinner : ∀ k ∈ Finset.Iic n,
-      (∑ x ∈ Finset.antidiagonal n,
-        coeff k H * coeff x.1 (k.prod fun i c ↦ u i ^ c) * coeff x.2 M) =
-        coeff k H * coeff n ((k.prod fun i c ↦ u i ^ c) * M) := fun k _ ↦ by
-    simp_rw [mul_assoc, ← Finset.mul_sum, coeff_mul]
-  rw [Finset.sum_congr rfl hinner]
-  have hprod_eq : ∀ k : Fin m →₀ ℕ, (k.prod fun i c ↦ u i ^ c) * M =
-      (∏ i : Fin m, (u i ^ k i * Φ i ^ (n i + 1))) * (lagrangeCoordJac Φ hΦ).det := fun k ↦ by
-    have hkprod : (k.prod fun i c ↦ u i ^ c) = ∏ i : Fin m, u i ^ k i :=
-      Finsupp.prod_of_support_subset k (Finset.subset_univ _) _ (fun _ _ ↦ pow_zero _)
-    simp only [M, hkprod]; rw [mul_comm (∏ i : Fin m, u i ^ k i), mul_assoc,
-      ← Finset.prod_mul_distrib, mul_comm (lagrangeCoordJac Φ hΦ).det]
-    exact congrArg (· * (lagrangeCoordJac Φ hΦ).det) (Finset.prod_congr rfl fun i _ ↦ by ring)
-  simp only [hprod_eq, u, coeff_ortho Φ hΦ]
-  rw [Finset.sum_eq_single n]
-  · simp only [↓reduceIte, mul_one]; dsimp only [H, u]
-    exact congrArg (fun G ↦ coeff n (G.subst (implicitTreeSeries Φ)))
-      (subst_lagrangeCoord_subst_implicitTreeSeries Φ hΦ F)
-  · intro k _ hkn; rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hkn), mul_zero]
-  · intro hn_mem; exact absurd (Finset.mem_Iic.mpr le_rfl) hn_mem
+      coeff n (F * (goodLagrangeJacobian Φ hΦ).det * ∏ i : Fin m, Φ i ^ (n i)) :=
+  coeff_subst_multivariateLagrange Φ hΦ F n
 
 end GoodLagrange
 
@@ -796,12 +209,12 @@ instance instFintypeDirectedArborescence (m : ℕ) : Fintype (DirectedArborescen
     { p : Fin m → Fin (m + 1) // ∀ i : Fin m, ∃ k ≤ m,
       (Nat.iterate (fun v : Fin (m + 1) ↦
         if hv : v.val = 0 then 0 else p ⟨v.val - 1, by omega⟩) k ⟨i.val + 1, by omega⟩) = 0 }
-    { toFun := fun p ↦ ⟨p.1, p.2⟩, invFun := fun T ↦ ⟨T.parent, T.acyclic⟩,
+    { toFun := fun p ↦ ⟨p.val, p.property⟩, invFun := fun T ↦ ⟨T.parent, T.acyclic⟩,
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
 
 /-- The canonical directed path arborescence $m \to m - 1 \to \dots \to 1 \to 0$ on
 $\{0, 1, \dots, m\}$. -/
-def DirectedArborescence.path (m : ℕ) : DirectedArborescence m where
+@[expose] def DirectedArborescence.path (m : ℕ) : DirectedArborescence m where
   parent i := ⟨i.val, by omega⟩
   acyclic i := by
     let step : Fin (m + 1) → Fin (m + 1) := fun v ↦
@@ -917,27 +330,27 @@ theorem det_directedLaplacian_eq_sum_arborescence {A : Type*} [CommRing A] {m : 
   let wt : E → A := fun e ↦ w e.1 e.2
   let eV : Fin m ≃ {v : V // v ≠ 0} :=
     { toFun := fun i ↦ ⟨⟨i.val + 1, by omega⟩, Fin.ne_of_val_ne (by simp)⟩
-      invFun := fun v ↦ ⟨v.1.val - 1, by have hv := Fin.val_ne_of_ne v.2; omega⟩
+      invFun := fun v ↦ ⟨v.val.val - 1, by have hv := Fin.val_ne_of_ne v.property; omega⟩
       left_inv := fun i ↦ Fin.ext (by simp)
       right_inv := fun v ↦ Subtype.ext (Fin.ext (by
-        have hv := Fin.val_ne_of_ne v.2
+        have hv := Fin.val_ne_of_ne v.property
         simp only [Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hv)])) }
   have hmat :
       (Matrix.of fun i j : Fin m ↦
         if i = j then (∑ k : Fin (m + 1), w i k) - w i ⟨i.val + 1, by omega⟩
         else -w i ⟨j.val + 1, by omega⟩) =
-      ((G.outLaplacianMatrix wt).submatrix (fun x : {v : V // v ≠ 0} ↦ x.1)
-        (fun x : {v : V // v ≠ 0} ↦ x.1)).submatrix eV eV := by
+      ((G.outLaplacianMatrix wt).submatrix (fun x : {v : V // v ≠ 0} ↦ x.val)
+        (fun x : {v : V // v ≠ 0} ↦ x.val)).submatrix eV eV := by
     ext i j
     simp only [Matrix.of_apply, Matrix.submatrix_apply, DirectedMultigraph.outLaplacianMatrix_apply]
-    have hout : G.outEdges (eV i).1 = Finset.univ.image (fun k : Fin (m + 1) ↦ (i, k)) := by
+    have hout : G.outEdges (eV i).val = Finset.univ.image (fun k : Fin (m + 1) ↦ (i, k)) := by
       ext ⟨a, k⟩
       simp only [DirectedMultigraph.mem_outEdges, Finset.mem_image, Finset.mem_univ, true_and]
       refine ⟨fun ha ↦ ⟨k, Prod.ext (Fin.ext ?_) rfl⟩, ?_⟩
       · dsimp only [G, eV, Equiv.coe_fn_mk] at ha
         exact (Nat.add_right_cancel (n := a.val) (k := i.val) (m := 1) (congrArg Fin.val ha)).symm
       · rintro ⟨_, h⟩; obtain ⟨rfl, rfl⟩ := Prod.mk.inj h; rfl
-    have hfilt : (G.outEdges (eV i).1).filter (fun e ↦ G.tgt e = (eV j).1) =
+    have hfilt : (G.outEdges (eV i).val).filter (fun e ↦ G.tgt e = (eV j).val) =
         {(i, ⟨j.val + 1, by omega⟩)} := by
       ext ⟨a, k⟩
       simp only [Finset.mem_filter, DirectedMultigraph.mem_outEdges, Finset.mem_singleton]
@@ -950,16 +363,16 @@ theorem det_directedLaplacian_eq_sum_arborescence {A : Type*} [CommRing A] {m : 
     rw [hfilt, Finset.sum_singleton, hout, Finset.sum_image (fun _ _ _ _ h ↦ (Prod.mk.inj h).2)]
     by_cases hij : i = j
     · subst hij; simp [eV, wt]
-    · simp [hij, show (eV i).1 ≠ (eV j).1 from fun h ↦ hij (eV.injective (Subtype.ext h)), wt]
+    · simp [hij, show (eV i).val ≠ (eV j).val from fun h ↦ hij (eV.injective (Subtype.ext h)), wt]
   rw [hmat, Matrix.det_submatrix_equiv_self eV,
     G.det_submatrix_outLaplacianMatrix_eq_arborescenceWeightSum wt 0,
     DirectedMultigraph.arborescenceWeightSum_def]
   have hsum_choice : (∑ T ∈ Finset.univ.filter (G.IsInArborescence 0), ∏ e ∈ T, wt e) =
       ∑ φ : { φ : {v : V // v ≠ 0} → E // G.IsAcyclicChoice 0 φ },
-        ∏ v : {v : V // v ≠ 0}, wt (φ.1 v) := by
-    symm; refine Finset.sum_bij (fun φ _ ↦ ((G.inArborescenceEquivAcyclicChoice 0).symm φ).1)
+        ∏ v : {v : V // v ≠ 0}, wt (φ.val v) := by
+    symm; refine Finset.sum_bij (fun φ _ ↦ ((G.inArborescenceEquivAcyclicChoice 0).symm φ).val)
       (fun φ _ ↦ Finset.mem_filter.mpr
-        ⟨Finset.mem_univ _, ((G.inArborescenceEquivAcyclicChoice 0).symm φ).2⟩)
+        ⟨Finset.mem_univ _, ((G.inArborescenceEquivAcyclicChoice 0).symm φ).property⟩)
       (fun _ _ _ _ h ↦ (G.inArborescenceEquivAcyclicChoice 0).symm.injective (Subtype.ext h))
       (fun T hT ↦ ⟨(G.inArborescenceEquivAcyclicChoice 0) ⟨T, (Finset.mem_filter.mp hT).2⟩,
         Finset.mem_univ _,
@@ -967,7 +380,7 @@ theorem det_directedLaplacian_eq_sum_arborescence {A : Type*} [CommRing A] {m : 
       (fun φ _ ↦ ?_)
     rw [G.inArborescenceEquivAcyclicChoice_symm_coe]
     exact (Finset.prod_image fun v₁ _ v₂ _ h ↦
-      Subtype.ext ((φ.2.1 v₁).symm.trans ((congrArg G.src h).trans (φ.2.1 v₂)))).symm
+      Subtype.ext ((φ.property.1 v₁).symm.trans ((congrArg G.src h).trans (φ.property.1 v₂)))).symm
   rw [hsum_choice]
   let stepOf : (Fin m → Fin (m + 1)) → V → V := fun p u ↦
     if hv : u.val = 0 then 0 else p ⟨u.val - 1, by omega⟩
@@ -975,7 +388,7 @@ theorem det_directedLaplacian_eq_sum_arborescence {A : Type*} [CommRing A] {m : 
       { φ : {v : V // v ≠ 0} → E // G.IsAcyclicChoice 0 φ } :=
     { toFun := fun T ↦ ⟨fun v ↦ (eV.symm v, T.parent (eV.symm v)),
         ⟨fun v ↦ by
-          have hv : v.1.val ≠ 0 := Fin.val_ne_of_ne v.2
+          have hv : v.val.val ≠ 0 := Fin.val_ne_of_ne v.property
           refine Fin.ext ?_; simp only [G, eV, Equiv.coe_fn_symm_mk]; omega, fun v ↦ by
           obtain ⟨k, _, hk⟩ := T.acyclic (eV.symm v)
           have hreach : ∀ (n : ℕ) (x : V), Relation.ReflTransGen
@@ -992,17 +405,17 @@ theorem det_directedLaplacian_eq_sum_arborescence {A : Type*} [CommRing A] {m : 
                 dsimp only [stepOf]; split_ifs with hv
                 · exact absurd (Fin.ext hv) hxn
                 · simp only [G, eV, Equiv.coe_fn_symm_mk]
-          have hk' : Nat.iterate (stepOf T.parent) k v.1 = 0 := by
+          have hk' : Nat.iterate (stepOf T.parent) k v.val = 0 := by
             convert hk using 2; exact (congrArg Subtype.val (eV.apply_symm_apply v)).symm
-          have hr := hreach k v.1; rw [hk'] at hr; exact hr⟩⟩
+          have hr := hreach k v.val; rw [hk'] at hr; exact hr⟩⟩
       invFun := fun φ ↦
-        { parent := fun i ↦ (φ.1 (eV i)).2
+        { parent := fun i ↦ (φ.val (eV i)).2
           acyclic := fun i ↦ by
-            have hex : ∃ n : ℕ, Nat.iterate (stepOf fun j ↦ (φ.1 (eV j)).2) n (eV i).1 = 0 := by
+            have hex : ∃ n : ℕ, Nat.iterate (stepOf fun j ↦ (φ.val (eV j)).2) n (eV i).val = 0 := by
               suffices ∀ y : V, Relation.ReflTransGen
-                  (fun a b ↦ ∃ hv : a ≠ 0, G.tgt (φ.1 ⟨a, hv⟩) = b) y 0 →
-                  ∃ n : ℕ, Nat.iterate (stepOf fun j ↦ (φ.1 (eV j)).2) n y = 0 from
-                this (eV i).1 (φ.2.2 (eV i))
+                  (fun a b ↦ ∃ hv : a ≠ 0, G.tgt (φ.val ⟨a, hv⟩) = b) y 0 →
+                  ∃ n : ℕ, Nat.iterate (stepOf fun j ↦ (φ.val (eV j)).2) n y = 0 from
+                this (eV i).val (φ.property.2 (eV i))
               intro y hy; induction hy using Relation.ReflTransGen.head_induction_on with
               | refl => exact ⟨0, rfl⟩
               | @head a b hab _ ih =>
@@ -1011,15 +424,15 @@ theorem det_directedLaplacian_eq_sum_arborescence {A : Type*} [CommRing A] {m : 
                 have heq : eV ⟨a.val - 1, by omega⟩ = ⟨a, ha⟩ :=
                   Subtype.ext (Fin.ext (by simp [eV]; omega))
                 refine ⟨n + 1, ?_⟩; rw [Function.iterate_succ_apply]
-                have hstep : (stepOf fun j ↦ (φ.1 (eV j)).2) a = G.tgt (φ.1 ⟨a, ha⟩) := by
+                have hstep : (stepOf fun j ↦ (φ.val (eV j)).2) a = G.tgt (φ.val ⟨a, ha⟩) := by
                   dsimp only [stepOf]; simp only [ha0, ↓reduceDIte, heq]; rfl
                 rw [hstep, hb]; exact hn
-            obtain ⟨k, hk_lt, hk0⟩ := iterate_le_of_exists_eq_zero _ (eV i).1 hex
+            obtain ⟨k, hk_lt, hk0⟩ := iterate_le_of_exists_eq_zero _ (eV i).val hex
             simp only [Fintype.card_fin, V] at hk_lt; exact ⟨k, by omega, hk0⟩ }
       left_inv := fun _ ↦ DirectedArborescence.ext (funext fun _ ↦ by simp [eV])
       right_inv := fun φ ↦ Subtype.ext (funext fun v ↦ by
-        have hsrc : (φ.1 v).1 = eV.symm v := by
-          have := congrArg Fin.val (φ.2.1 v); simp only [G, eV] at this ⊢; ext; simp; omega
+        have hsrc : (φ.val v).1 = eV.symm v := by
+          have := congrArg Fin.val (φ.property.1 v); simp only [G, eV] at this ⊢; ext; simp; omega
         dsimp only; rw [eV.apply_symm_apply v, ← hsrc]) }
   symm; refine Fintype.sum_equiv eChoice _ _ fun T ↦ ?_
   refine Fintype.prod_equiv eV _ _ fun i ↦ ?_
@@ -1039,6 +452,32 @@ variable {R : Type*} [CommRing R] {m : ℕ}
 
 section ArborescentLagrange
 
+private theorem coeff_X_mul {σ : Type*} (i : σ) (f : MvPowerSeries σ R) (α : σ →₀ ℕ) :
+    coeff α (X i * f) = if α i = 0 then 0 else coeff (α - Finsupp.single i 1) f := by
+  classical
+  rw [X_def, coeff_monomial_mul]; by_cases hi : α i = 0
+  · simp [hi, show ¬ Finsupp.single i 1 ≤ α from fun h ↦ by have := h i; simp [hi] at this]
+  · simp [hi, Finsupp.single_le_iff.mpr (Nat.one_le_iff_ne_zero.mpr hi)]
+
+private theorem coeff_prod_X_mul {s : Finset (Fin m)} (f : MvPowerSeries (Fin m) R)
+    (α : Fin m →₀ ℕ) :
+    coeff (α + ∑ i ∈ s, Finsupp.single i 1) ((∏ i ∈ s, X i) * f) = coeff α f := by
+  classical
+  induction s using Finset.induction with
+  | empty => simp
+  | @insert x s hx ih =>
+    rw [Finset.prod_insert hx, Finset.sum_insert hx, mul_assoc, ← add_assoc, coeff_X_mul,
+      ite_eq_right_iff.mpr (by simp), add_right_comm, add_tsub_cancel_right, ih]
+
+private noncomputable def phiUnitInv (Φ : Fin m → MvPowerSeries (Fin m) R)
+    (hΦ : ∀ i, IsUnit (constantCoeff (Φ i))) (i : Fin m) : MvPowerSeries (Fin m) R :=
+  ((isUnit_iff_constantCoeff.2 (hΦ i)).unit⁻¹).val
+
+private theorem self_mul_phiUnitInv (Φ : Fin m → MvPowerSeries (Fin m) R)
+    (hΦ : ∀ i, IsUnit (constantCoeff (Φ i))) (i : Fin m) :
+    Φ i * phiUnitInv Φ hΦ i = 1 := by
+  simp [phiUnitInv]
+
 private noncomputable def xPderivFold (s : Finset (Fin m)) (g : MvPowerSeries (Fin m) R) :
     MvPowerSeries (Fin m) R :=
   s.toList.foldr (fun i acc ↦ X i * pderiv i acc) g
@@ -1046,7 +485,7 @@ private noncomputable def xPderivFold (s : Finset (Fin m)) (g : MvPowerSeries (F
 private theorem xPderiv_comm (i j : Fin m) (g : MvPowerSeries (Fin m) R) :
     X i * pderiv i (X j * pderiv j g) = X j * pderiv j (X i * pderiv i g) := by
   rw [Derivation.leibniz, Derivation.leibniz, smul_eq_mul, smul_eq_mul, smul_eq_mul, smul_eq_mul,
-    pderiv_comm]
+    pderiv_pderiv_comm]
   by_cases hij : i = j
   · subst hij; rfl
   · simp only [pderiv_X_of_ne (Ne.symm hij), pderiv_X_of_ne hij]; ring
@@ -1088,7 +527,7 @@ private theorem pderivFold_empty (g : MvPowerSeries (Fin m) R) :
 private theorem pderivFold_insert {x : Fin m} {s : Finset (Fin m)} (hx : x ∉ s)
     (g : MvPowerSeries (Fin m) R) :
     pderivFold (insert x s) g = pderiv x (pderivFold s g) :=
-  foldr_toList_insert _ pderiv_comm hx g
+  foldr_toList_insert _ pderiv_pderiv_comm hx g
 
 private theorem xPderivFold_eq_prod_X_mul_pderivFold (s : Finset (Fin m))
     (g : MvPowerSeries (Fin m) R) :
@@ -1276,7 +715,7 @@ private theorem coeff_arborescentDet_eq_sum_arborescence
           congr 1; exact Finset.sum_congr rfl fun i _ ↦ hrelA i
         rwa [Equiv.sum_comp σ (fun i : Fin m ↦ Finsupp.single i 1), add_left_inj, hα.1.2] at h1
       have hgood : GoodB (unshift α) := fun i hi ↦ by
-        simp only [unshift, Fin.cons_succ, hi, ↓reduceIte, Finsupp.coe_tsub, Finsupp.coe_add,
+        simp only [unshift, Fin.cons_succ, hi, ↓reduceIte, Finsupp.coe_tsub, FunLike.coe_add,
           Pi.sub_apply, Pi.add_apply, Finsupp.single_eq_same, Finsupp.single_eq_of_ne hi]; omega
       exact ⟨unshift α, ⟨⟨fun k ↦ hsum_eq ▸ Finset.single_le_sum (fun _ _ ↦ zero_le)
         (Finset.mem_univ k), hsum_eq⟩, hgood⟩, funext (Fin.cases rfl fun i ↦
@@ -1289,7 +728,7 @@ private theorem coeff_arborescentDet_eq_sum_arborescence
       · rw [← hi]; simp only [↓reduceIte, map_sub, coeff_C_mul, coeff_X_mul_pderiv_eq_mul_coeff]
         ring
       · simp only [hi, ↓reduceIte, zero_sub, map_neg, coeff_X_mul, hβ.2 i hi, coeff_pderiv,
-          Finsupp.coe_tsub, Finsupp.coe_add, Pi.sub_apply, Pi.add_apply, Finsupp.single_eq_same,
+          Finsupp.coe_tsub, FunLike.coe_add, Pi.sub_apply, Pi.add_apply, Finsupp.single_eq_same,
           Finsupp.single_eq_of_ne (Ne.symm hi), tsub_zero, Nat.cast_add, Nat.cast_one]
         ring
   change coeff n (g 0 * M.det) = _

@@ -40,6 +40,11 @@ Reusable graph-reconstruction infrastructure built on `SimpleGraph.UnlabeledGrap
   `SimpleGraph.Iso.degreeMultiset_eq`, `SimpleGraph.Iso.sameDegreeSequence`
 * `SimpleGraph.maxDeckOverlap_zero`, `SimpleGraph.maxDeckOverlap_one`,
   `SimpleGraph.maxDeckOverlap_two`, `SimpleGraph.maxDeckOverlap_three`
+
+## References
+
+* Sergey Ivanov, *Nonisomorphic Graphs Can Share an Arbitrarily Large Fraction of Their
+  Vertex-Deleted Cards*, arXiv:2608.11930 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -65,15 +70,15 @@ theorem vertexCard_def (G : SimpleGraph V) (v : V) :
 
 @[simp, grind =]
 theorem vertexCard_adj (G : SimpleGraph V) (v : V) (x y : {w : V // w ≠ v}) :
-    (G.vertexCard v).Adj x y ↔ G.Adj x.1 y.1 := Iff.rfl
+    (G.vertexCard v).Adj x y ↔ G.Adj x.val y.val := Iff.rfl
 
 /-- An isomorphism `G ≃g H` restricts to a card isomorphism `G - v ≃g H - e v`. -/
 def Iso.vertexCard {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) (v : V) :
     G.vertexCard v ≃g H.vertexCard (e v) where
-  toFun x := ⟨e x.1, fun h ↦ x.2 (e.injective h)⟩
-  invFun y := ⟨e.symm y.1, fun h ↦ y.2 (by simpa using congrArg e h)⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
+  toFun x := ⟨e x.val, fun h ↦ x.property (e.injective h)⟩
+  invFun y := ⟨e.symm y.val, fun h ↦ y.property (by simpa using congrArg e h)⟩
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
   map_rel_iff' := by
     intro x y
     exact e.map_rel_iff
@@ -354,10 +359,10 @@ theorem le_deckOverlap_of_injOn_equiv [Fintype V] {G : SimpleGraph V}
     (fun x hx y hy hxy ↦ hι hx hy (eVW.symm.injective hxy)) fun v hv ↦ ?_
   obtain ⟨φ⟩ := hiso v hv
   let ψ : H.vertexCard (ι v) ≃g (H.comap eVW).vertexCard (eVW.symm (ι v)) :=
-    { toFun := fun x ↦ ⟨eVW.symm x.1, fun h ↦ x.2 (by simpa using congrArg eVW h)⟩
-      invFun := fun y ↦ ⟨eVW y.1, fun h ↦ y.2 (by simpa using congrArg eVW.symm h)⟩
-      left_inv := fun x ↦ Subtype.ext (eVW.apply_symm_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (eVW.symm_apply_apply y.1)
+    { toFun := fun x ↦ ⟨eVW.symm x.val, fun h ↦ x.property (by simpa using congrArg eVW h)⟩
+      invFun := fun y ↦ ⟨eVW y.val, fun h ↦ y.property (by simpa using congrArg eVW.symm h)⟩
+      left_inv := fun x ↦ Subtype.ext (eVW.apply_symm_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (eVW.symm_apply_apply y.val)
       map_rel_iff' := by intro x y; simp }
   exact ⟨φ.trans ψ⟩
 
@@ -382,7 +387,7 @@ theorem maxDeckOverlap_le (n : ℕ) : maxDeckOverlap n ≤ n := by
       {k : ℕ | ∃ G H : SimpleGraph (Fin n), IsEmpty (G ≃g H) ∧ G.deckOverlap H = k}.Nonempty
   · exact csSup_le hne fun _ ⟨G, H, _, hk⟩ ↦
       hk ▸ (G.deckOverlap_le_card H).trans_eq (Fintype.card_fin n)
-  · rw [maxDeckOverlap_def, Set.not_nonempty_iff_eq_empty.mp hne, csSup_empty]
+  · rw [maxDeckOverlap_def, Set.not_nonempty_iff_eq_empty.mp hne, sSup_empty]
     exact Nat.zero_le n
 
 /-- Any pair of nonisomorphic simple graphs on `Fin n` satisfies `b(G, H) ≤ B(n)`. -/
@@ -604,7 +609,7 @@ private lemma maxDeckOverlap_eq_zero_of_subsingleton {n : ℕ} (hn : n ≤ 1) :
     simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_exists, not_and]
     intro G H hne
     exact False.elim (hne.false (Subsingleton.elim G H ▸ Iso.refl))
-  rw [maxDeckOverlap_def, hempty, csSup_empty]
+  rw [maxDeckOverlap_def, hempty, sSup_empty]
   rfl
 
 /-- On `0` vertices, all graphs are isomorphic, so `maxDeckOverlap 0 = 0`. -/
@@ -630,15 +635,15 @@ theorem maxDeckOverlap_two : maxDeckOverlap 2 = 2 := by
     simpa using le_deckOverlap_of_injOn (G := (⊥ : SimpleGraph (Fin 2)))
       (H := (⊤ : SimpleGraph (Fin 2))) (S := Finset.univ) (ι := id)
       (fun _ _ _ _ h ↦ h) fun v _ ↦ ⟨{
-        toFun := fun x ↦ ⟨x.1, x.2⟩
-        invFun := fun y ↦ ⟨y.1, y.2⟩
+        toFun := fun x ↦ ⟨x.val, x.property⟩
+        invFun := fun y ↦ ⟨y.val, y.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
         map_rel_iff' := by
           intro x y
-          have hx := x.2
-          have hy := y.2
-          have hxy : x.1 = y.1 := by omega
+          have hx := x.property
+          have hy := y.property
+          have hxy : x.val = y.val := by omega
           simp [Subtype.ext hxy] }⟩
   have h2 := le_maxDeckOverlap_of_not_iso hbot_top
   omega
@@ -680,7 +685,7 @@ private lemma sum_edgeSet_ncard_vertexCard {n : ℕ} (G : SimpleGraph (Fin n))
               induction e using Sym2.ind with
               | _ x y =>
                 simp only [Sym2.map_mk, Sym2.mem_iff, not_or]
-                exact ⟨x.2.symm, y.2.symm⟩⟩
+                exact ⟨x.property.symm, y.property.symm⟩⟩
         invFun := fun ⟨⟨e, v⟩, heG, hv⟩ ↦
           ⟨v, e.attachWith fun u hu ↦ fun huv ↦ hv (huv ▸ hu), by
             rw [mem_edgeFinset] at heG
@@ -889,16 +894,16 @@ theorem maxDeckOverlap_three : maxDeckOverlap 3 = 2 := by
     refine le_deckOverlap_of_injOn (G := (⊥ : SimpleGraph (Fin 3))) (H := edge01Fin3)
       (S := {0, 1}) (ι := id) (fun _ _ _ _ h ↦ h) fun v hv ↦ ?_
     refine ⟨{
-      toFun := fun x ↦ ⟨x.1, x.2⟩
-      invFun := fun y ↦ ⟨y.1, y.2⟩
+      toFun := fun x ↦ ⟨x.val, x.property⟩
+      invFun := fun y ↦ ⟨y.val, y.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_rel_iff' := by
         intro x y
         simp only [vertexCard_adj, bot_adj, edge01Fin3_adj]
         simp only [Finset.mem_insert, Finset.mem_singleton] at hv
-        have hx := x.2
-        have hy := y.2
+        have hx := x.property
+        have hy := y.property
         rcases hv with rfl | rfl <;> constructor <;> intro h <;> simp_all }⟩
   have h2 := le_maxDeckOverlap_of_not_iso hne01
   omega

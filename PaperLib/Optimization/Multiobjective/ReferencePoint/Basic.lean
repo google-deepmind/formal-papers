@@ -76,6 +76,9 @@ point `g : ι → ℝ`. All results are proved unconditionally under standard Le
   (1994), 33–44.
 * K. Miettinen, *Nonlinear Multiobjective Optimization*, Kluwer Academic Publishers, 1999.
 * M. Ehrgott, *Multicriteria Optimization*, 2nd ed., Springer, Berlin, 2005.
+* Babooshka Shavazipour, Theodor J.Stewart, *A novel multi-stage multi-scenario multi-objective
+  optimisation framework for adaptive robust decision-making under deep uncertainty*,
+  arXiv:2312.11745 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 

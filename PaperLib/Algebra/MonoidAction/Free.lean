@@ -67,6 +67,11 @@ witnesses separating monogenic, free, finitely generated, and finitely presented
   `MulAction.FreeAct.not_fg_nat`, `MulAction.isMonogenic_and_not_free_punit`,
   `MulAction.isMonogenic_and_not_free_multiplicative_nat`,
   `MulAction.exists_isMonogenic_not_finitePresentation`.
+
+## References
+
+* Yang Dandan, Victoria Gould, *Coherency for monoids and purity for their acts*,
+  arXiv:2209.01915 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -795,14 +800,15 @@ theorem fg_iff_mulAction_fg {S A : Type*} [SMul S A] {p : SubMulAction S A} :
     intro y _
     refine mem_closure.mpr fun q hq ↦ ?_
     have hs_map : s ⊆ (q.map p.subtype : Set A) := fun x hx ↦ ⟨⟨x, hs_sub hx⟩, hq hx, rfl⟩
-    have hy_mem : y.1 ∈ q.map p.subtype := (closure_le.mpr hs_map) (by rw [← hp_eq]; exact y.2)
+    have hy_mem : y.val ∈ q.map p.subtype :=
+        (closure_le.mpr hs_map) (by rw [← hp_eq]; exact y.property)
     rcases hy_mem with ⟨z, hz, hzy⟩
     have hzy_eq : z = y := Subtype.ext hzy
     exact hzy_eq ▸ hz
   · have hmap : ((⊤ : SubMulAction S p).map p.subtype).FG := hp.map p.subtype
     have heq : (⊤ : SubMulAction S p).map p.subtype = p := by
       ext x
-      exact ⟨fun ⟨y, _, hy⟩ ↦ hy ▸ y.2, fun hx ↦ ⟨⟨x, hx⟩, trivial, rfl⟩⟩
+      exact ⟨fun ⟨y, _, hy⟩ ↦ hy ▸ y.property, fun hx ↦ ⟨⟨x, hx⟩, trivial, rfl⟩⟩
     rwa [heq] at hmap
 
 end SubMulAction
@@ -827,7 +833,7 @@ theorem fg_iff_exists_finite_surjective {S : Type u} {A : Type v} [Monoid S] [Mu
   · have _ : Finite G := hG.to_subtype
     obtain ⟨n, ⟨eG⟩⟩ := Finite.exists_equiv_fin G
     let X : Type w := ULift.{w} (Fin n)
-    let g : X → A := fun u ↦ (eG.symm (Equiv.ulift u)).1
+    let g : X → A := fun u ↦ (eG.symm (Equiv.ulift u)).val
     refine ⟨X, inferInstance, FreeAct.lift g, fun a ↦ ?_⟩
     obtain ⟨x, hx, s, rfl⟩ := hgen a
     exact ⟨⟨Equiv.ulift.symm (eG ⟨x, hx⟩), s⟩, by simp [g]⟩
@@ -1182,7 +1188,7 @@ theorem FinitePresentation.sum {S : Type u} {A B : Type*} [Monoid S] [MulAction 
 
 end ClosureAndInvariance
 
-/-! ### 6. Presentation Independence (`\label{thm:ma-fp-independence}`) -/
+/-! ### 6. Presentation Independence -/
 
 section PresentationIndependence
 
@@ -1260,7 +1266,7 @@ theorem finitePresentation_rightQuotient_self_iff {S : Type*} [Monoid S]
 
 end PresentationIndependence
 
-/-! ### 7. Separating and Non-Vacuity Witnesses (`\label{ex:ma-free-witnesses}`) -/
+/-! ### 7. Separating and Non-Vacuity Witnesses -/
 
 section Witnesses
 

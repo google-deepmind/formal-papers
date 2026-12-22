@@ -14,6 +14,7 @@ public import TauCeti.Analysis.InnerProductSpace.Harmonic.Weyl
 import PaperLib.Analysis.Sobolev.GeometricRigidity.MatrixCofactor
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Deriv
 import TauCeti.Analysis.InnerProductSpace.Harmonic.InteriorLp
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
@@ -101,8 +102,7 @@ theorem weaklyHarmonicOn_of_memVectorW12_integral_mul_lineDeriv_eq_zero {n : ℕ
   rw [TauCeti.weaklyHarmonicOn_iff]
   refine ⟨hw.hasWeakFDerivOn.locallyIntegrableOn, fun φ ↦ ?_⟩
   have hint : Integrable (fun x ↦ Δ (φ : EuclideanSpace ℝ (Fin n) → ℝ) x • w x) volume :=
-    TauCeti.integrable_laplacian_smul_of_locallyIntegrableOn
-      hw.hasWeakFDerivOn.locallyIntegrableOn φ
+    φ.integrable_laplacian_smul le_top hw.hasWeakFDerivOn.locallyIntegrableOn
   refine PiLp.ext fun i ↦ ?_
   rw [PiLp.zero_apply]
   change (EuclideanSpace.proj i) (∫ x, Δ (φ : EuclideanSpace ℝ (Fin n) → ℝ) x • w x) = 0
@@ -405,7 +405,7 @@ private theorem hessian_L2_bound_on_quarterBall {n : ℕ}
     φ.integrable_smul (hG_loc i j)
   have hint_rhs (i j : Fin n) :
       Integrable (fun x ↦ Δ (φ : EuclideanSpace ℝ (Fin n) → ℝ) x * F x i j ^ 2) volume :=
-    TauCeti.integrable_laplacian_smul_of_locallyIntegrableOn (hF_loc i j) φ
+    φ.integrable_laplacian_smul le_top (hF_loc i j)
   have hsum_lhs_inner (i : Fin n) :=
     integral_finset_sum_and_integrable Finset.univ fun j _ ↦ hint_lhs i j
   have hsum_lhs :=
@@ -420,8 +420,8 @@ private theorem hessian_L2_bound_on_quarterBall {n : ℕ}
       harmonicOnNhd_const (1 : ℝ)
     simpa only [smul_eq_mul, mul_one] using h1.integral_laplacian_smul_eq_zero (μ := volume) φ
   have hΔ_int : Integrable (fun x ↦ Δ (φ : EuclideanSpace ℝ (Fin n) → ℝ) x) volume := by
-    have h := TauCeti.integrable_laplacian_smul_of_locallyIntegrableOn (μ := volume)
-      (w := fun _ : EuclideanSpace ℝ (Fin n) ↦ (1 : ℝ)) (locallyIntegrableOn_const (1 : ℝ)) φ
+    have h := φ.integrable_laplacian_smul (μ := volume) le_top
+      (u := fun _ : EuclideanSpace ℝ (Fin n) ↦ (1 : ℝ)) (locallyIntegrableOn_const (1 : ℝ))
     simpa only [smul_eq_mul, mul_one] using h
   have hident :
       2 * ∫ x, (φ : EuclideanSpace ℝ (Fin n) → ℝ) x *

@@ -35,6 +35,11 @@ product probability spaces of size $2^k$.
 * `ProbabilityTheory.exists_nontrivial_dyadicBlock_step_witness`: `[Nontrivial]` two-coordinate
   product Rademacher witness with coupled bilinear interaction showing strictly positive unit $L^q$
   dyadic increment for all `q ≥ 2`.
+
+## References
+
+* Nikita Puchkin, Nikita Zhivotovskiy, *Exploring Local Norms in Exp-concave Statistical
+  Learning*, arXiv:2302.10726 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -358,11 +363,11 @@ private lemma triangle_eLpNorm_finset_sum {Ω ι : Type*} [MeasurableSpace Ω] {
 /-- The `r`-th dyadic block at level `l` inside `Fin (2 ^ k)`, consisting of indices `i` with
 `r * 2 ^ l ≤ i < (r + 1) * 2 ^ l`. -/
 def dyadicBlock (k l r : ℕ) : Finset (Fin (2 ^ k)) :=
-  Finset.univ.filter fun i : Fin (2 ^ k) ↦ r * 2 ^ l ≤ i.1 ∧ i.1 < (r + 1) * 2 ^ l
+  Finset.univ.filter fun i : Fin (2 ^ k) ↦ r * 2 ^ l ≤ i.val ∧ i.val < (r + 1) * 2 ^ l
 
 /-- Membership characterization for `dyadicBlock`. -/
 @[simp] theorem mem_dyadicBlock {k l r : ℕ} {i : Fin (2 ^ k)} :
-    i ∈ dyadicBlock k l r ↔ r * 2 ^ l ≤ i.1 ∧ i.1 < (r + 1) * 2 ^ l := by
+    i ∈ dyadicBlock k l r ↔ r * 2 ^ l ≤ i.val ∧ i.val < (r + 1) * 2 ^ l := by
   simp [dyadicBlock]
 
 private lemma card_dyadicBlock_le {k l r : ℕ} :
@@ -412,16 +417,16 @@ private lemma dyadicBlock_top_eq_univ {k : ℕ} :
     dyadicBlock k k 0 = Finset.univ := by
   ext i
   simp only [mem_dyadicBlock, zero_mul, zero_add, one_mul, Finset.mem_univ, iff_true]
-  exact ⟨Nat.zero_le _, i.2⟩
+  exact ⟨Nat.zero_le _, i.isLt⟩
 
 /-- Level-`l` dyadic block index `i.1 / 2 ^ l` containing `i : Fin (2 ^ k)`. -/
 def dyadicBlockIdx {k : ℕ} (l : ℕ) (i : Fin (2 ^ k)) : ℕ :=
-  i.1 / 2 ^ l
+  i.val / 2 ^ l
 
 /-- Defining equation for `dyadicBlockIdx`. -/
 @[simp, grind =]
 theorem dyadicBlockIdx_def {k : ℕ} (l : ℕ) (i : Fin (2 ^ k)) :
-    dyadicBlockIdx l i = i.1 / 2 ^ l := by rfl
+    dyadicBlockIdx l i = i.val / 2 ^ l := by rfl
 
 /-- When `l ≤ k`, the level-`l` block index of `i : Fin (2 ^ k)` satisfies
 `dyadicBlockIdx l i < 2 ^ (k - l)`. -/
@@ -430,7 +435,7 @@ theorem dyadicBlockIdx_lt {k l : ℕ} (hl : l ≤ k) (i : Fin (2 ^ k)) :
   rw [dyadicBlockIdx, Nat.div_lt_iff_lt_mul (Nat.two_pow_pos l)]
   have hpow : 2 ^ (k - l) * 2 ^ l = 2 ^ k := by
     rw [← pow_add, Nat.sub_add_cancel hl]
-  rw [hpow]; exact i.2
+  rw [hpow]; exact i.isLt
 
 /-- Every index `i : Fin (2 ^ k)` belongs to its own level-`l` dyadic block
 `dyadicBlock k l (dyadicBlockIdx l i)`. -/
@@ -438,12 +443,12 @@ theorem mem_dyadicBlock_self {k l : ℕ} (i : Fin (2 ^ k)) :
     i ∈ dyadicBlock k l (dyadicBlockIdx l i) := by
   rw [mem_dyadicBlock, dyadicBlockIdx]
   have hpos : 0 < 2 ^ l := Nat.two_pow_pos l
-  have h1 : i.1 / 2 ^ l * 2 ^ l ≤ i.1 := Nat.div_mul_le_self i.1 (2 ^ l)
-  have h2 : i.1 < (i.1 / 2 ^ l + 1) * 2 ^ l := by
+  have h1 : i.val / 2 ^ l * 2 ^ l ≤ i.val := Nat.div_mul_le_self i.val (2 ^ l)
+  have h2 : i.val < (i.val / 2 ^ l + 1) * 2 ^ l := by
     rw [Nat.add_mul, one_mul]
-    have hmod := Nat.div_add_mod i.1 (2 ^ l)
-    have hlt := Nat.mod_lt i.1 hpos
-    linarith [mul_comm (2 ^ l) (i.1 / 2 ^ l)]
+    have hmod := Nat.div_add_mod i.val (2 ^ l)
+    have hlt := Nat.mod_lt i.val hpos
+    linarith [mul_comm (2 ^ l) (i.val / 2 ^ l)]
   exact ⟨h1, h2⟩
 
 /-- Membership `i ∈ dyadicBlock k l r` uniquely determines `dyadicBlockIdx l i = r`. -/
@@ -483,9 +488,9 @@ theorem dyadicLevelFun_apply {k : ℕ} {α : Fin (2 ^ k) → Type*}
     [∀ i, IsProbabilityMeasure (μ i)]
     (g : Fin (2 ^ k) → (∀ i, α i) → ℝ) (i : Fin (2 ^ k)) (z : ∀ j, α j) :
     dyadicLevelFun μ g 0 i z = g i z := by
-  have hidx : dyadicBlockIdx 0 i = i.1 := by simp [dyadicBlockIdx]
+  have hidx : dyadicBlockIdx 0 i = i.val := by simp [dyadicBlockIdx]
   have hblk : dyadicBlock k 0 (dyadicBlockIdx 0 i) = {i} := by
-    rw [hidx]; exact dyadicBlock_zero_eq_singleton i.2
+    rw [hidx]; exact dyadicBlock_zero_eq_singleton i.isLt
   rw [dyadicLevelFun, hblk, Finset.erase_singleton, condBlockExpect_empty]
 
 /-- At the top level `k`, `dyadicLevelFun μ g k i z` integrates out all coordinates in
@@ -632,19 +637,19 @@ theorem moment_dyadic_step_item_le {k l r : ℕ} (hl : 1 ≤ l)
     let f₀ : (∀ j : B1, α j) → ℝ := fun y₁ ↦ h (blockSplice B1 y₁ y₀)
     have hf₀_meas : Measurable f₀ :=
       hh_meas.comp (hsplice_meas.comp (measurable_id.prodMk measurable_const))
-    have hf₀_diff : ∀ (u : B1) (y₁ : ∀ j : B1, α j) (w : α u.1),
+    have hf₀_diff : ∀ (u : B1) (y₁ : ∀ j : B1, α j) (w : α u.val),
         |f₀ (Function.update y₁ u w) - f₀ y₁| ≤ β := by
       intro u y₁ w
       have hupd : blockSplice B1 (Function.update y₁ u w) y₀ =
-          Function.update (blockSplice B1 y₁ y₀) u.1 w := by
+          Function.update (blockSplice B1 y₁ y₀) u.val w := by
         ext j
-        by_cases hju : j = u.1
-        · subst hju; simp [blockSplice, u.2]
+        by_cases hju : j = u.val
+        · subst hju; simp [blockSplice, u.property]
         · by_cases hj : j ∈ B1
           · have hne_sub : (⟨j, hj⟩ : B1) ≠ u := fun h' ↦ hju (congrArg Subtype.val h')
             simp [blockSplice, hj, hju, hne_sub]
           · simp [blockSplice, hj, hju]
-      dsimp only [f₀]; rw [hupd]; exact hh_diff u.1 (blockSplice B1 y₁ y₀) w u.2
+      dsimp only [f₀]; rw [hupd]; exact hh_diff u.val (blockSplice B1 y₁ y₀) w u.property
     have hmc := moment_efronStein_boundedDiff_pi (fun j : B1 ↦ μ j) hf₀_meas
       (c := fun _ : B1 ↦ β) (fun _ ↦ hβ) hf₀_diff hq
     have hsum_sq : ∑ _ : B1, β ^ 2 ≤ (2 : ℝ) ^ (l - 1) * β ^ 2 := by
@@ -941,40 +946,42 @@ theorem moment_dyadic_half_sum_le {k l r : ℕ} (hl : 1 ≤ l)
   have hfiber_moment : ∀ yC : ∀ j : (Sᶜ : Finset (Fin (2 ^ k))), α j,
       ∫ yS, |∑ i ∈ S, h i (blockSplice S yS yC)| ^ q ∂PS ≤
         ((2 : ℝ) ^ (1 / q) * Real.sqrt (4 * bblmKappa * q)) ^ q *
-          ∫ yS, (∑ u : S, (h u.1 (blockSplice S yS yC) ^ 2 +
-            ∫ w : α u.1, h u.1 (blockSplice S (Function.update yS u w) yC) ^ 2 ∂(μ u.1))) ^ (q / 2)
+          ∫ yS, (∑ u : S, (h u.val (blockSplice S yS yC) ^ 2 +
+            ∫ w : α u.val,
+              h u.val (blockSplice S (Function.update yS u w) yC) ^ 2 ∂(μ u.val))) ^ (q / 2)
             ∂PS := by
     intro yC
-    let φ : ∀ u : S, α u.1 → ℝ := fun u w ↦ h u.1 (Function.update (blockSplice S yS₀ yC) u.1 w)
-    have hφ_eq : ∀ (u : S) (yS : ∀ j : S, α j), h u.1 (blockSplice S yS yC) = φ u (yS u) :=
+    let φ : ∀ u : S, α u.val → ℝ := fun u w ↦
+      h u.val (Function.update (blockSplice S yS₀ yC) u.val w)
+    have hφ_eq : ∀ (u : S) (yS : ∀ j : S, α j), h u.val (blockSplice S yS yC) = φ u (yS u) :=
       fun u yS ↦ by
         dsimp only [φ]
-        have hupd : Function.update (blockSplice S yS₀ yC) u.1 (yS u) =
+        have hupd : Function.update (blockSplice S yS₀ yC) u.val (yS u) =
             blockSplice S (Function.update yS₀ u (yS u)) yC := by
           ext j
-          by_cases hju : j = u.1
-          · subst hju; simp [blockSplice, u.2]
+          by_cases hju : j = u.val
+          · subst hju; simp [blockSplice, u.property]
           · by_cases hjS : j ∈ S
             · have hne_sub : (⟨j, hjS⟩ : S) ≠ u := fun h' ↦ hju (congrArg Subtype.val h')
               simp [blockSplice, hjS, hju, hne_sub]
             · simp [blockSplice, hjS, hju]
         rw [hupd]
-        exact hdep_only_i u.1 u.2 yS (Function.update yS₀ u (yS u)) yC (by simp)
+        exact hdep_only_i u.val u.property yS (Function.update yS₀ u (yS u)) yC (by simp)
     have hφ_meas : ∀ u : S, Measurable (φ u) := fun u ↦
-      (hh_meas u.1).comp (measurable_update' (a := u.1) |>.comp
+      (hh_meas u.val).comp (measurable_update' (a := u.val) |>.comp
         (measurable_const.prodMk measurable_id))
-    have hφ_bdd : ∀ (u : S) (w : α u.1), |φ u w| ≤ 2 * M := fun u w ↦ hh_bdd u.1 _
-    have hφ_mean_zero : ∀ u : S, ∫ w : α u.1, φ u w ∂(μ u.1) = 0 := by
+    have hφ_bdd : ∀ (u : S) (w : α u.val), |φ u w| ≤ 2 * M := fun u w ↦ hh_bdd u.val _
+    have hφ_mean_zero : ∀ u : S, ∫ w : α u.val, φ u w ∂(μ u.val) = 0 := by
       intro u
-      have hi0 : u.1 ∈ dyadicBlock k (l - 1) (2 * r) := hS u.2
-      have hi_l : u.1 ∈ dyadicBlock k l r := by
+      have hi0 : u.val ∈ dyadicBlock k (l - 1) (2 * r) := hS u.property
+      have hi_l : u.val ∈ dyadicBlock k l r := by
         rw [dyadicBlock_split hl]; exact Finset.mem_union_left _ hi0
-      have hidx_l1 : dyadicBlockIdx (k := k) (l := l - 1) u.1 = 2 * r :=
+      have hidx_l1 : dyadicBlockIdx (k := k) (l := l - 1) u.val = 2 * r :=
         dyadicBlockIdx_eq_of_mem hi0
-      have hidx_l : dyadicBlockIdx (k := k) (l := l) u.1 = r := dyadicBlockIdx_eq_of_mem hi_l
-      have hzero_term : ∀ (T : Finset (Fin (2 ^ k))), u.1 ∉ T →
-          ∫ w : α u.1, condBlockExpect μ T (g u.1)
-            (Function.update (blockSplice S yS₀ yC) u.1 w) ∂(μ u.1) = 0 := by
+      have hidx_l : dyadicBlockIdx (k := k) (l := l) u.val = r := dyadicBlockIdx_eq_of_mem hi_l
+      have hzero_term : ∀ (T : Finset (Fin (2 ^ k))), u.val ∉ T →
+          ∫ w : α u.val, condBlockExpect μ T (g u.val)
+            (Function.update (blockSplice S yS₀ yC) u.val w) ∂(μ u.val) = 0 := by
         intro T hiT
         let ψ : (∀ m : T, α m) → (∀ m, α m) := fun v m ↦
           if hm : m ∈ T then v ⟨m, hm⟩ else blockSplice S yS₀ yC m
@@ -982,36 +989,36 @@ theorem moment_dyadic_half_sum_le {k l r : ℕ} (hl : 1 ≤ l)
           by_cases hm : m ∈ T
           · simp only [ψ, hm, ↓reduceDIte]; exact measurable_pi_apply (⟨m, hm⟩ : T)
           · simp only [ψ, hm, ↓reduceDIte]; exact measurable_const
-        have hupd_comm : ∀ (w : α u.1) (v : ∀ m : T, α m),
+        have hupd_comm : ∀ (w : α u.val) (v : ∀ m : T, α m),
             (fun m : Fin (2 ^ k) ↦
               if hm : m ∈ T then v ⟨m, hm⟩
-              else Function.update (blockSplice S yS₀ yC) u.1 w m) =
-            Function.update (ψ v) u.1 w := by
+              else Function.update (blockSplice S yS₀ yC) u.val w m) =
+            Function.update (ψ v) u.val w := by
           intro w v; ext m
           by_cases hm : m ∈ T
-          · have hmi : m ≠ u.1 := fun h' ↦ hiT (h' ▸ hm)
+          · have hmi : m ≠ u.val := fun h' ↦ hiT (h' ▸ hm)
             simp [ψ, hm, hmi]
-          · by_cases hmi : m = u.1
+          · by_cases hmi : m = u.val
             · subst hmi; simp [ψ, hm]
             · simp [ψ, hm, hmi]
-        let K : α u.1 × (∀ m : T, α m) → ℝ := fun p ↦ g u.1 (Function.update (ψ p.2) u.1 p.1)
+        let K : α u.val × (∀ m : T, α m) → ℝ := fun p ↦ g u.val (Function.update (ψ p.2) u.val p.1)
         have hK_meas : Measurable K :=
-          (hg u.1).comp (measurable_update' (a := u.1) |>.comp
+          (hg u.val).comp (measurable_update' (a := u.val) |>.comp
             ((hψ_meas.comp measurable_snd).prodMk measurable_fst))
-        have hK_int : Integrable K ((μ u.1).prod (Measure.pi fun m : T ↦ μ m)) :=
-          Integrable.of_bound hK_meas.aestronglyMeasurable M (ae_of_all _ fun _ ↦ hbdd u.1 _)
+        have hK_int : Integrable K ((μ u.val).prod (Measure.pi fun m : T ↦ μ m)) :=
+          Integrable.of_bound hK_meas.aestronglyMeasurable M (ae_of_all _ fun _ ↦ hbdd u.val _)
         simp only [condBlockExpect, hupd_comm]
         rw [← integral_prod _ hK_int, integral_prod_symm _ hK_int]
-        exact integral_eq_zero_of_ae (ae_of_all _ fun v ↦ hmean u.1 (ψ v))
+        exact integral_eq_zero_of_ae (ae_of_all _ fun v ↦ hmean u.val (ψ v))
       dsimp only [φ, h, dyadicLevelFun]; rw [hidx_l1, hidx_l]
       have hint_sub : ∀ (T : Finset (Fin (2 ^ k))),
-          Integrable (fun w : α u.1 ↦ condBlockExpect μ T (g u.1)
-            (Function.update (blockSplice S yS₀ yC) u.1 w)) (μ u.1) := fun T ↦
+          Integrable (fun w : α u.val ↦ condBlockExpect μ T (g u.val)
+            (Function.update (blockSplice S yS₀ yC) u.val w)) (μ u.val) := fun T ↦
         Integrable.of_bound
-          ((measurable_condBlockExpect μ T (hg u.1)).comp
-            (measurable_update' (a := u.1) |>.comp
+          ((measurable_condBlockExpect μ T (hg u.val)).comp
+            (measurable_update' (a := u.val) |>.comp
               (measurable_const.prodMk measurable_id))).aestronglyMeasurable
-          M (ae_of_all _ fun _ ↦ abs_condBlockExpect_le μ T (hg u.1) (hbdd u.1) _)
+          M (ae_of_all _ fun _ ↦ abs_condBlockExpect_le μ T (hg u.val) (hbdd u.val) _)
       rw [integral_sub (hint_sub _) (hint_sub _), hzero_term _ (Finset.notMem_erase _ _),
         hzero_term _ (Finset.notMem_erase _ _), sub_zero]
     have hF_mean : ∫ yS, (∑ u : S, φ u (yS u)) ∂PS = 0 := by
@@ -1021,19 +1028,19 @@ theorem moment_dyadic_half_sum_le {k l r : ℕ} (hl : 1 ≤ l)
           (2 * M) (ae_of_all _ fun yS ↦ hφ_bdd u (yS u))
       rw [integral_finsetSum _ hint_u]
       refine Finset.sum_eq_zero fun u _ ↦ ?_
-      have hmap : PS.map (fun yS : ∀ j : S, α j ↦ yS u) = μ u.1 :=
+      have hmap : PS.map (fun yS : ∀ j : S, α j ↦ yS u) = μ u.val :=
         (measurePreserving_eval (fun j : S ↦ μ j) u).map_eq
       have hsm : AEStronglyMeasurable (φ u) (PS.map (fun yS : ∀ j : S, α j ↦ yS u)) := by
         rw [hmap]; exact (hφ_meas u).aestronglyMeasurable
       rw [← integral_map (measurable_pi_apply u).aemeasurable hsm, hmap, hφ_mean_zero u]
     have hFneg_mean : ∫ yS, (∑ u : S, (-φ u) (yS u)) ∂PS = 0 := by
       simp_rw [Pi.neg_apply, Finset.sum_neg_distrib, integral_neg, hF_mean, neg_zero]
-    have hpos0 := moment_posPart_sum_indep_le (fun u : S ↦ μ u.1) hφ_meas (B := 2 * M)
+    have hpos0 := moment_posPart_sum_indep_le (fun u : S ↦ μ u.val) hφ_meas (B := 2 * M)
       hφ_bdd hF_mean hq
-    have hneg0 := moment_posPart_sum_indep_le (fun u : S ↦ μ u.1) (fun u ↦ (hφ_meas u).neg)
+    have hneg0 := moment_posPart_sum_indep_le (fun u : S ↦ μ u.val) (fun u ↦ (hφ_meas u).neg)
       (B := 2 * M) (fun u w ↦ by simpa using hφ_bdd u w) hFneg_mean hq
     simp_rw [Pi.neg_apply, neg_sq, Finset.sum_neg_distrib] at hneg0
-    let F : (∀ u : S, α u.1) → ℝ := fun yS ↦ ∑ u : S, φ u (yS u)
+    let F : (∀ u : S, α u.val) → ℝ := fun yS ↦ ∑ u : S, φ u (yS u)
     have hF_meas : Measurable F :=
       Finset.measurable_sum Finset.univ fun u _ ↦ (hφ_meas u).comp (measurable_pi_apply u)
     have hF_bdd : ∀ yS, |F yS| ≤ (S.card : ℝ) * (2 * M) := fun yS ↦
@@ -1071,7 +1078,7 @@ theorem moment_dyadic_half_sum_le {k l r : ℕ} (hl : 1 ≤ l)
           Real.zero_rpow hq0.ne', zero_add]
     have hcomb : (∫ yS, |F yS| ^ q ∂PS) ^ (1 / q) ≤
         ((2 : ℝ) ^ (1 / q) * Real.sqrt (4 * bblmKappa * q)) *
-          (∫ yS, (∑ u : S, (φ u (yS u) ^ 2 + ∫ w : α u.1, φ u w ^ 2 ∂(μ u.1))) ^ (q / 2) ∂PS) ^
+          (∫ yS, (∑ u : S, (φ u (yS u) ^ 2 + ∫ w : α u.val, φ u w ^ 2 ∂(μ u.val))) ^ (q / 2) ∂PS) ^
             (1 / q) := by
       have h1 := (Real.rpow_le_rpow (integral_nonneg fun _ ↦ Real.rpow_nonneg (abs_nonneg _) q)
         hsplit (one_div_nonneg.mpr hq0.le)).trans
@@ -1080,16 +1087,17 @@ theorem moment_dyadic_half_sum_le {k l r : ℕ} (hl : 1 ≤ l)
           (Real.rpow_nonneg (integral_nonneg fun _ ↦ Real.rpow_nonneg (le_max_right _ _) q) _)
           hq0 hpos0 hneg0)
       linarith [show (2 : ℝ) ^ (1 / q) * (Real.sqrt (4 * bblmKappa * q) *
-          (∫ yS, (∑ u : S, (φ u (yS u) ^ 2 + ∫ w : α u.1, φ u w ^ 2 ∂(μ u.1))) ^ (q / 2) ∂PS) ^
+          (∫ yS, (∑ u : S, (φ u (yS u) ^ 2 + ∫ w : α u.val, φ u w ^ 2 ∂(μ u.val))) ^ (q / 2) ∂PS) ^
             (1 / q)) =
           ((2 : ℝ) ^ (1 / q) * Real.sqrt (4 * bblmKappa * q)) *
-            (∫ yS, (∑ u : S, (φ u (yS u) ^ 2 + ∫ w : α u.1, φ u w ^ 2 ∂(μ u.1))) ^ (q / 2) ∂PS) ^
+            (∫ yS,
+              (∑ u : S, (φ u (yS u) ^ 2 + ∫ w : α u.val, φ u w ^ 2 ∂(μ u.val))) ^ (q / 2) ∂PS) ^
               (1 / q) by ring]
     have hraise := Real.rpow_le_rpow
       (Real.rpow_nonneg (integral_nonneg fun _ ↦ Real.rpow_nonneg (abs_nonneg _) q) _)
       hcomb hq0.le
-    have hVsum_nn : ∀ yS : ∀ u : S, α u.1,
-        0 ≤ ∑ u : S, (φ u (yS u) ^ 2 + ∫ w : α u.1, φ u w ^ 2 ∂(μ u.1)) := fun yS ↦
+    have hVsum_nn : ∀ yS : ∀ u : S, α u.val,
+        0 ≤ ∑ u : S, (φ u (yS u) ^ 2 + ∫ w : α u.val, φ u w ^ 2 ∂(μ u.val)) := fun yS ↦
       Finset.sum_nonneg fun u _ ↦ add_nonneg (sq_nonneg _) (integral_nonneg fun _ ↦ sq_nonneg _)
     rw [← Real.rpow_mul (integral_nonneg fun _ ↦ Real.rpow_nonneg (abs_nonneg _) q),
       one_div_mul_cancel hq0.ne', Real.rpow_one,
@@ -1102,9 +1110,9 @@ theorem moment_dyadic_half_sum_le {k l r : ℕ} (hl : 1 ≤ l)
       rw [← Finset.sum_coe_sort S (fun i ↦ h i (blockSplice S yS yC))]
       exact Finset.sum_congr rfl fun u _ ↦ (hφ_eq u yS).symm
     have hrhs_eq : ∀ yS,
-        (∑ u : S, (φ u (yS u) ^ 2 + ∫ w : α u.1, φ u w ^ 2 ∂(μ u.1))) =
-        ∑ u : S, (h u.1 (blockSplice S yS yC) ^ 2 +
-          ∫ w : α u.1, h u.1 (blockSplice S (Function.update yS u w) yC) ^ 2 ∂(μ u.1)) :=
+        (∑ u : S, (φ u (yS u) ^ 2 + ∫ w : α u.val, φ u w ^ 2 ∂(μ u.val))) =
+        ∑ u : S, (h u.val (blockSplice S yS yC) ^ 2 +
+          ∫ w : α u.val, h u.val (blockSplice S (Function.update yS u w) yC) ^ 2 ∂(μ u.val)) :=
       fun yS ↦ by
         refine Finset.sum_congr rfl fun u _ ↦ ?_
         rw [hφ_eq u yS]; congr 1
@@ -1113,7 +1121,7 @@ theorem moment_dyadic_half_sum_le {k l r : ℕ} (hl : 1 ≤ l)
         rw [hφ_eq u (Function.update yS u w), Function.update_self]
     simp_rw [hlhs_eq, hrhs_eq] at hraise
     exact hraise
-  let G_lhs : (∀ u : S, α u.1) × (∀ j : (Sᶜ : Finset (Fin (2 ^ k))), α j) → ℝ := fun p ↦
+  let G_lhs : (∀ u : S, α u.val) × (∀ j : (Sᶜ : Finset (Fin (2 ^ k))), α j) → ℝ := fun p ↦
     |∑ i ∈ S, h i (blockSplice S p.1 p.2)| ^ q
   have hGlhs_meas : Measurable G_lhs :=
     ((Finset.measurable_sum S fun i _ ↦ (hh_meas i).comp hsplice_meas).norm).pow_const q
@@ -1153,7 +1161,7 @@ theorem moment_dyadic_half_sum_le {k l r : ℕ} (hl : 1 ≤ l)
     have h1 : h i z ^ 2 ≤ (2 * M) ^ 2 := by
       rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) (hh_bdd i z) 2
     linarith [hupd_sq_le i z]
-  let G_rhs : (∀ u : S, α u.1) × (∀ j : (Sᶜ : Finset (Fin (2 ^ k))), α j) → ℝ := fun p ↦
+  let G_rhs : (∀ u : S, α u.val) × (∀ j : (Sᶜ : Finset (Fin (2 ^ k))), α j) → ℝ := fun p ↦
     (∑ i ∈ S, term i (blockSplice S p.1 p.2)) ^ (q / 2)
   have hGrhs_meas : Measurable G_rhs :=
     (Finset.measurable_sum S fun i _ ↦ (hterm_meas i).comp hsplice_meas).pow_const (q / 2)
@@ -1181,8 +1189,9 @@ theorem moment_dyadic_half_sum_le {k l r : ℕ} (hl : 1 ≤ l)
     refine integral_mono hGlhs_int.swap.integral_prod_left
       (hGrhs_int.swap.integral_prod_left.const_mul _) fun yC ↦ ?_
     have hfib := hfiber_moment yC
-    have heq_rhs : (∫ yS, (∑ u : S, (h u.1 (blockSplice S yS yC) ^ 2 +
-        ∫ w : α u.1, h u.1 (blockSplice S (Function.update yS u w) yC) ^ 2 ∂(μ u.1))) ^ (q / 2)
+    have heq_rhs : (∫ yS, (∑ u : S, (h u.val (blockSplice S yS yC) ^ 2 +
+        ∫ w : α u.val,
+          h u.val (blockSplice S (Function.update yS u w) yC) ^ 2 ∂(μ u.val))) ^ (q / 2)
           ∂PS) =
         ∫ yS, G_rhs (yS, yC) ∂PS := by
       refine integral_congr_ae (ae_of_all _ fun yS ↦ ?_)
@@ -1191,11 +1200,11 @@ theorem moment_dyadic_half_sum_le {k l r : ℕ} (hl : 1 ≤ l)
       refine Finset.sum_congr rfl fun u _ ↦ ?_
       congr 1
       refine integral_congr_ae (ae_of_all _ fun w ↦ ?_)
-      have hupd_sp : Function.update (blockSplice S yS yC) u.1 w =
+      have hupd_sp : Function.update (blockSplice S yS yC) u.val w =
           blockSplice S (Function.update yS u w) yC := by
         ext j
-        by_cases hji : j = u.1
-        · subst hji; simp [blockSplice, u.2]
+        by_cases hji : j = u.val
+        · subst hji; simp [blockSplice, u.property]
         · by_cases hjS : j ∈ S
           · have hne_sub : (⟨j, hjS⟩ : S) ≠ u := fun h' ↦ hji (congrArg Subtype.val h')
             simp [blockSplice, hjS, hji, hne_sub]
@@ -1391,7 +1400,7 @@ theorem exists_nontrivial_dyadicBlock_step_witness :
   have hclip_int : ∫ w : ℝ, clip w ∂TauCeti.Probability.rademacherMeasure = 0 := by
     simp only [clip, TauCeti.Probability.integral_rademacherMeasure, smul_eq_mul]; norm_num
   let g : Fin (2 ^ 1) → (Fin (2 ^ 1) → ℝ) → ℝ := fun i z ↦
-    if i.1 = 0 then clip (z 0) * clip (z 1) else 0
+    if i.val = 0 then clip (z 0) * clip (z 1) else 0
   have hg_meas : ∀ i, Measurable (g i) := fun i ↦ by
     fin_cases i
     · exact (hclip_meas.comp (measurable_pi_apply 0)).mul (hclip_meas.comp (measurable_pi_apply 1))

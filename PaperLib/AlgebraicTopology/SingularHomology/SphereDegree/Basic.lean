@@ -234,8 +234,8 @@ theorem sphereIntDegree_homotopyEquiv_eq_one_or_neg_one {n : ℕ}
 /-- Every self-homeomorphism of `S^n` has integral degree `1` or `-1`. -/
 theorem sphereIntDegree_homeomorph_eq_one_or_neg_one {n : ℕ}
     (e : TopCat.sphere.{w} n ≃ₜ TopCat.sphere.{w} n) :
-    sphereIntDegree (e : C(TopCat.sphere.{w} n, TopCat.sphere.{w} n)) = 1 ∨
-      sphereIntDegree (e : C(TopCat.sphere.{w} n, TopCat.sphere.{w} n)) = -1 :=
+    sphereIntDegree e.toContinuousMap = 1 ∨
+      sphereIntDegree e.toContinuousMap = -1 :=
   sphereIntDegree_homotopyEquiv_eq_one_or_neg_one e.toHomotopyEquiv
 
 /-- **Non-surjective maps have degree zero.** If `f : S^n → S^n` misses a point, then `f` factors
@@ -254,7 +254,7 @@ theorem sphereDegree_eq_zero_of_not_surjective (R : Type u) [Ring R] {n : ℕ}
     TopCat.ofHom ⟨fun x ↦ ⟨hS (f x), fun hq ↦ hp x (hS.injective hq)⟩,
       (hS.continuous.comp f.continuous).subtype_mk _⟩
   let f₂ : Punc ⟶ TopCat.sphere.{w} n :=
-    TopCat.ofHom ⟨fun y ↦ hS.symm y.1, hS.symm.continuous.comp continuous_subtype_val⟩
+    TopCat.ofHom ⟨fun y ↦ hS.symm y.val, hS.symm.continuous.comp continuous_subtypeVal⟩
   have hfac : sphereHomOf f = f₁ ≫ f₂ :=
     TopCat.ext fun x ↦ (hS.symm_apply_apply (f x)).symm
   let M : ModuleCat.{max w u} R := ModuleCat.of R (ULift.{w, u} R)
@@ -281,7 +281,7 @@ theorem sphereDegree_const (R : Type u) [Ring R] {n : ℕ} (c : TopCat.sphere.{w
     sphereDegree R (ContinuousMap.const (TopCat.sphere.{w} n) c) = 0 := by
   refine sphereDegree_eq_zero_of_not_surjective R fun hsurj ↦ ?_
   obtain ⟨_, hx⟩ := hsurj (diskBoundaryNeg.{w} (n + 1) c)
-  have hneg : (c.down : EuclideanSpace ℝ (Fin (n + 1))) = -c.down.1 := by
+  have hneg : (c.down : EuclideanSpace ℝ (Fin (n + 1))) = -c.down.val := by
     have hval := congrArg (fun y : TopCat.sphere.{w} n ↦ (y.down : EuclideanSpace ℝ (Fin (n + 1))))
       hx
     exact hval.trans (congrArg Subtype.val (diskBoundaryNeg_apply_down c))
@@ -292,7 +292,7 @@ theorem sphereDegree_const (R : Type u) [Ring R] {n : ℕ} (c : TopCat.sphere.{w
       exact add_neg_cancel _
     exact (smul_eq_zero.mp h2).resolve_left two_ne_zero
   have hnorm : ‖(c.down : EuclideanSpace ℝ (Fin (n + 1)))‖ = 1 :=
-    mem_sphere_zero_iff_norm.1 c.down.2
+    mem_sphere_zero_iff_norm.1 c.down.property
   rw [hzero, norm_zero] at hnorm
   exact zero_ne_one hnorm
 

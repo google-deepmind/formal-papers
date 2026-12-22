@@ -34,6 +34,11 @@ random-design calibration and two-dimensional separation witnesses, see
 * `ProbabilityTheory.ae_posDef_samplePredCov_of_posDef_mul_transpose`,
   `ProbabilityTheory.hasLaw_multivariateRegressionPredStat`,
   `ProbabilityTheory.measureReal_multivariateRegressionPredEllipsoid_eq`.
+
+## References
+
+* András Sasfi, Alberto Padoan, Ivan Markovsky, Florian Dörfler, *Gaussian behaviors and
+  stochastic data-driven control*, arXiv:2607.15949 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -215,7 +220,7 @@ theorem exists_orthonormal_complement_matrix {d D : ℕ} (hd : d ≤ D)
     simp only [Matrix.mul_apply, Matrix.transpose_apply, U, Matrix.of_apply, Matrix.zero_apply]
     let ei : EuclideanSpace ℝ (Fin d) := EuclideanSpace.single i (1 : ℝ)
     have hinner : ⟪Xᵀ.toEuclideanLin ei, (b r : EuclideanSpace ℝ (Fin D))⟫ = 0 :=
-      Submodule.inner_right_of_mem_orthogonal (LinearMap.mem_range_self _ ei) (b r).2
+      Submodule.inner_right_of_mem_orthogonal (LinearMap.mem_range_self _ ei) (b r).property
     have hsum : ⟪Xᵀ.toEuclideanLin ei, (b r : EuclideanSpace ℝ (Fin D))⟫ =
         ∑ k : Fin D, X i k * (b r : EuclideanSpace ℝ (Fin D)) k := by
       rw [PiLp.inner_apply]

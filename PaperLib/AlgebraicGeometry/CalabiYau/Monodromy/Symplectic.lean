@@ -116,12 +116,12 @@ theorem cyWeightFiltration_mono (R : Type*) [CommRing R] : Monotone (cyWeightFil
 /-- The standard anti-diagonal rank-`4` symplectic Gram matrix (`⟨e_3, e_0⟩ = ⟨e_2, e_1⟩ = 1`). -/
 def cySymplecticMatrix (R : Type*) [Ring R] : Matrix (Fin 4) (Fin 4) R :=
   Matrix.of fun i j : Fin 4 ↦
-    match i.1, j.1 with | 0, 3 => 1 | 1, 2 => 1 | 2, 1 => -1 | 3, 0 => -1 | _, _ => 0
+    match i.val, j.val with | 0, 3 => 1 | 1, 2 => 1 | 2, 1 => -1 | 3, 0 => -1 | _, _ => 0
 
 /-- Explicit matrix-entry formula for `cySymplecticMatrix R`. -/
 theorem cySymplecticMatrix_def (R : Type*) [Ring R] :
     cySymplecticMatrix R = Matrix.of fun i j : Fin 4 ↦
-      match i.1, j.1 with | 0, 3 => 1 | 1, 2 => 1 | 2, 1 => -1 | 3, 0 => -1 | _, _ => 0 := rfl
+      match i.val, j.val with | 0, 3 => 1 | 1, 2 => 1 | 2, 1 => -1 | 3, 0 => -1 | _, _ => 0 := rfl
 
 /-- `cySymplecticMatrix R` is skew-symmetric: `Jᵀ = -J`. -/
 @[simp] theorem cySymplecticMatrix_transpose (R : Type*) [Ring R] :
@@ -230,7 +230,7 @@ theorem isSymplecticMatrix_iff_isIsometry {R : Type*} [CommRing R] (M : Matrix (
   rw [isSymplecticMatrix_iff, cySymplecticForm,
     TauCeti.BilinForm.isIsometry_iff_toMatrix (Pi.basisFun R (Fin 4)),
     LinearMap.BilinForm.toMatrix_basisFun, LinearMap.BilinForm.toMatrix'_toBilin',
-    LinearMap.toMatrix_eq_toMatrix', LinearMap.toMatrix'_toLin']
+    LinearMap.toMatrix_eq_toMatrix', Matrix.toLin'_apply', Matrix.toMatrix'_mulVecLin]
 
 /-- The identity matrix is symplectic. -/
 theorem isSymplecticMatrix_one (R : Type*) [CommRing R] :
@@ -297,10 +297,10 @@ theorem isInSymplecticLieAlgebra_iff_isInfinitesimalIsometry {R : Type*} [CommRi
   have heval : ∀ u v : Fin 4 → R,
       cySymplecticForm R (Matrix.toLin' N u) v + cySymplecticForm R u (Matrix.toLin' N v) =
         dotProduct u ((Nᵀ * cySymplecticMatrix R + cySymplecticMatrix R * N) *ᵥ v) := fun u v ↦ by
-    rw [cySymplecticForm, Matrix.toBilin'_apply', Matrix.toBilin'_apply', Matrix.toLin'_apply,
-      Matrix.toLin'_apply, Matrix.dotProduct_mulVec, ← Matrix.vecMul_transpose,
-      Matrix.vecMul_vecMul, ← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec,
-      ← dotProduct_add, ← Matrix.add_mulVec]
+    rw [cySymplecticForm, Matrix.toBilin'_apply', Matrix.toBilin'_apply', Matrix.toLin'_apply',
+      Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, Matrix.dotProduct_mulVec,
+      ← Matrix.vecMul_transpose, Matrix.vecMul_vecMul, ← Matrix.dotProduct_mulVec,
+      Matrix.mulVec_mulVec, ← dotProduct_add, ← Matrix.add_mulVec]
   refine ⟨fun hN u v ↦ by rw [heval, hN, Matrix.zero_mulVec, dotProduct_zero], fun hN ↦ ?_⟩
   ext i j; have hij := hN (Pi.single i 1) (Pi.single j 1)
   rw [heval, Matrix.mulVec_single_one] at hij; simpa [dotProduct_single] using hij
@@ -349,11 +349,12 @@ theorem IsInSymplecticLieAlgebra.conj {R : Type*} [CommRing R] {A N : Matrix (Fi
 theorem sq_eq_zero_of_cube_eq_zero_of_isInSymplecticLieAlgebra {K : Type*} [Field K]
     [NeZero (2 : K)] {M : Matrix (Fin 4) (Fin 4) K}
     (hM : IsInSymplecticLieAlgebra K M) (h3 : M ^ 3 = 0) : M ^ 2 = 0 := by
-  by_contra h2; set f := Matrix.toLin' M; set B := cySymplecticForm K
-  have hinf := (isInSymplecticLieAlgebra_iff_isInfinitesimalIsometry M).mp hM
-  have hf3 : f ^ 3 = 0 := by rw [← Matrix.toLin'_pow, h3, map_zero]
+  by_contra h2; set f := M.mulVecLin; set B := cySymplecticForm K
+  have hinf : B.IsInfinitesimalIsometry f :=
+    (isInSymplecticLieAlgebra_iff_isInfinitesimalIsometry M).mp hM
+  have hf3 : f ^ 3 = 0 := by rw [← Matrix.mulVecLin_pow, h3, Matrix.mulVecLin_zero]
   have hf2 : f ^ 2 ≠ 0 := fun h ↦
-    h2 (Matrix.toLin'.injective (by rw [Matrix.toLin'_pow, h, map_zero]))
+    h2 (Matrix.mulVecLin_injective (by rw [Matrix.mulVecLin_pow, h, Matrix.mulVecLin_zero]))
   have hB2_skew : ∀ x y, B ((f ^ 2) x) y = -B ((f ^ 2) y) x := fun x y ↦ by
     rw [hinf.apply_pow_left 2 x y, neg_one_sq, one_mul, cySymplecticForm_skew]
   have hB2_self : ∀ x, B ((f ^ 2) x) x = 0 := fun x ↦
@@ -406,7 +407,8 @@ theorem nilpotent_symplectic_four_way_classification {K : Type*} [Field K] [NeZe
   by_cases h3 : M ^ 3 = 0
   · have h2 := sq_eq_zero_of_cube_eq_zero_of_isInSymplecticLieAlgebra hM h3
     set f := Matrix.toLin' M
-    have hf2 : f ^ 2 = 0 := by rw [← Matrix.toLin'_pow, h2, map_zero]
+    have hf2 : f ^ 2 = 0 := by
+      dsimp only [f]; rw [Matrix.toLin'_apply', ← Matrix.mulVecLin_pow, h2, Matrix.mulVecLin_zero]
     have hmono := Submodule.finrank_mono (show LinearMap.range f ≤ LinearMap.ker f from
       fun _ ⟨x, hx⟩ ↦ by
         rw [LinearMap.mem_ker, ← hx, ← mul_apply_eq_comp, ← sq, hf2, LinearMap.zero_apply])
@@ -427,12 +429,12 @@ section GGKNormalForm
 
 /-- The GGK normalized strictly lower-triangular monodromy logarithm `N(a, b, e, f) ∈ sp(4, R)`. -/
 def normMonodromyLog {R : Type*} [Ring R] (a b e f : R) : Matrix (Fin 4) (Fin 4) R :=
-  Matrix.of fun i j : Fin 4 ↦ match i.1, j.1 with
+  Matrix.of fun i j : Fin 4 ↦ match i.val, j.val with
     | 1, 0 => a | 2, 0 => e | 2, 1 => b | 3, 0 => f | 3, 1 => e | 3, 2 => -a | _, _ => 0
 
 /-- Explicit matrix-entry formula for `normMonodromyLog a b e f`. -/
 theorem normMonodromyLog_def {R : Type*} [Ring R] (a b e f : R) :
-    normMonodromyLog a b e f = Matrix.of fun i j : Fin 4 ↦ match i.1, j.1 with
+    normMonodromyLog a b e f = Matrix.of fun i j : Fin 4 ↦ match i.val, j.val with
       | 1, 0 => a | 2, 0 => e | 2, 1 => b | 3, 0 => f | 3, 1 => e | 3, 2 => -a | _, _ => 0 := rfl
 
 /-- Mapping entries of `normMonodromyLog` along a ring homomorphism `φ : R →+* S`. -/
@@ -464,14 +466,14 @@ theorem eq_normMonodromyLog_of_strictlyLowerTriangular {R : Type*} [CommRing R]
 /-- Explicit matrix-entry formula for `normMonodromyLog a b e f ^ 2`. -/
 theorem normMonodromyLog_sq {R : Type*} [CommRing R] (a b e f : R) :
     normMonodromyLog a b e f ^ 2 = Matrix.of fun i j : Fin 4 ↦
-      match i.1, j.1 with | 2, 0 => a * b | 3, 1 => -(a * b) | _, _ => 0 := by
+      match i.val, j.val with | 2, 0 => a * b | 3, 1 => -(a * b) | _, _ => 0 := by
   rw [sq]; ext i j; fin_cases i <;> fin_cases j <;>
     simp [Matrix.mul_apply, Fin.sum_univ_four, normMonodromyLog] <;> ring
 
 /-- Explicit matrix-entry formula for `normMonodromyLog a b e f ^ 3`. -/
 theorem normMonodromyLog_cube {R : Type*} [CommRing R] (a b e f : R) :
     normMonodromyLog a b e f ^ 3 = Matrix.of fun i j : Fin 4 ↦
-      match i.1, j.1 with | 3, 0 => -(a ^ 2 * b) | _, _ => 0 := by
+      match i.val, j.val with | 3, 0 => -(a ^ 2 * b) | _, _ => 0 := by
   rw [pow_succ, normMonodromyLog_sq]; ext i j; fin_cases i <;> fin_cases j <;>
     simp [Matrix.mul_apply, Fin.sum_univ_four, normMonodromyLog]; ring
 
@@ -496,7 +498,7 @@ theorem isMUM_normMonodromyLog_iff {R : Type*} [CommRing R] [IsDomain R] (a b e 
 /-- Scaled exponential `exp(z • N(a, b, e, f))` over any commutative `ℚ`-algebra `R`. -/
 def scaledNormMonodromyExp {R : Type*} [CommRing R] [Algebra ℚ R] (z a b e f : R) :
     Matrix (Fin 4) (Fin 4) R :=
-  Matrix.of fun i j : Fin 4 ↦ match i.1, j.1 with
+  Matrix.of fun i j : Fin 4 ↦ match i.val, j.val with
     | 0, 0 => 1 | 1, 0 => z * a | 1, 1 => 1
     | 2, 0 => z * e + (algebraMap ℚ R (1 / 2)) * (z ^ 2 * a * b) | 2, 1 => z * b | 2, 2 => 1
     | 3, 0 => z * f - (algebraMap ℚ R (1 / 6)) * (z ^ 3 * a ^ 2 * b)
@@ -505,7 +507,7 @@ def scaledNormMonodromyExp {R : Type*} [CommRing R] [Algebra ℚ R] (z a b e f :
 
 /-- Explicit matrix-entry formula for `scaledNormMonodromyExp z a b e f`. -/
 theorem scaledNormMonodromyExp_def {R : Type*} [CommRing R] [Algebra ℚ R] (z a b e f : R) :
-    scaledNormMonodromyExp z a b e f = Matrix.of fun i j : Fin 4 ↦ match i.1, j.1 with
+    scaledNormMonodromyExp z a b e f = Matrix.of fun i j : Fin 4 ↦ match i.val, j.val with
       | 0, 0 => 1 | 1, 0 => z * a | 1, 1 => 1
       | 2, 0 => z * e + (algebraMap ℚ R (1 / 2)) * (z ^ 2 * a * b) | 2, 1 => z * b | 2, 2 => 1
       | 3, 0 => z * f - (algebraMap ℚ R (1 / 6)) * (z ^ 3 * a ^ 2 * b)
@@ -552,11 +554,12 @@ theorem toLin'_scaledNormMonodromyExp_eq_exp {R : Type*} [CommRing R] [Algebra �
     IsNilpotent.exp_eq_sum (show (z • normMonodromyLog a b e f) ^ 4 = 0 by
       rw [smul_pow, normMonodromyLog_pow_four, smul_zero]),
     IsNilpotent.exp_eq_sum (show (z • Matrix.toLin' (normMonodromyLog a b e f)) ^ 4 = 0 by
-      rw [smul_pow, ← Matrix.toLin'_pow, normMonodromyLog_pow_four, map_zero, smul_zero]),
+      rw [smul_pow, Matrix.toLin'_apply', ← Matrix.mulVecLin_pow, normMonodromyLog_pow_four,
+        Matrix.mulVecLin_zero, smul_zero]),
     map_sum]
   exact Finset.sum_congr rfl fun k _ ↦ by
-    rw [← algebraMap_smul R ((k.factorial : ℚ)⁻¹), map_smul, algebraMap_smul, Matrix.toLin'_pow,
-      map_smul]
+    rw [← algebraMap_smul R ((k.factorial : ℚ)⁻¹), map_smul, algebraMap_smul,
+      Matrix.toLin'_apply', Matrix.mulVecLin_pow, ← Matrix.toLin'_apply', map_smul]
 
 /-- One-parameter group law for `scaledNormMonodromyExp`. -/
 theorem scaledNormMonodromyExp_add {R : Type*} [CommRing R] [Algebra ℚ R] (z₁ z₂ a b e f : R) :
@@ -615,7 +618,7 @@ theorem isMonodromyWeightFiltration_normMonodromyLog {K : Type*} [Field K] {a b 
   rw [LinearMap.bijective_monodromyGradedMap_iff]
   have hN1 : ∀ x, (N ^ 1) x = normMonodromyLog a b e f *ᵥ x := fun _ ↦ by rw [pow_one]; rfl
   have hN3 : ∀ x, (N ^ 3) x = (normMonodromyLog a b e f ^ 3) *ᵥ x := fun _ ↦ by
-    rw [← Matrix.toLin'_pow]; rfl
+    dsimp only [N]; rw [Matrix.toLin'_apply', ← Matrix.mulVecLin_pow]; rfl
   match r with
   | 0 => exact ⟨fun _ _ hNx ↦ by simpa using hNx, fun y hy ↦ ⟨y, hy, by simp⟩⟩
   | 1 =>
@@ -701,7 +704,7 @@ def IsIntegralGGKTuple (a b e f : ℚ) : Prop :=
 theorem isIntegralGGKTuple_iff_entries_int (a b e f : ℚ) :
     IsIntegralGGKTuple a b e f ↔
       ∀ i j : Fin 4, ∃ m : ℤ, (m : ℚ) = normMonodromyExp a b e f i j := by
-  have h3 : (3 : Fin 4).1 = 3 := rfl
+  have h3 : (3 : Fin 4).val = 3 := rfl
   refine ⟨fun ⟨⟨ma, hma⟩, ⟨mb, hmb⟩, ⟨mep, hmep⟩, ⟨mem, hmem⟩, ⟨mf, hmf⟩⟩ i j ↦ ?_, fun h ↦ ?_⟩
   · fin_cases i <;> fin_cases j <;> simp only [normMonodromyExp, scaledNormMonodromyExp,
       Matrix.of_apply, Fin.val_zero, Fin.val_one, Fin.val_two, h3, Fin.isValue, Fin.reduceFinMk,
@@ -720,12 +723,13 @@ theorem isIntegralGGKTuple_iff_entries_int (a b e f : ℚ) :
 
 /-- Diagonal sign matrix `diag(s3, s2, s2, s3)` acting on the GGK graded pieces. -/
 def gradedSignMatrix {R : Type*} [Zero R] (s3 s2 : R) : Matrix (Fin 4) (Fin 4) R :=
-  Matrix.diagonal fun i : Fin 4 ↦ match i.1 with | 0 => s3 | 1 => s2 | 2 => s2 | _ => s3
+  Matrix.diagonal fun i : Fin 4 ↦ match i.val with | 0 => s3 | 1 => s2 | 2 => s2 | _ => s3
 
 /-- Explicit diagonal-matrix formula for `gradedSignMatrix s3 s2`. -/
 theorem gradedSignMatrix_def {R : Type*} [Zero R] (s3 s2 : R) :
     gradedSignMatrix s3 s2 =
-      Matrix.diagonal fun i : Fin 4 ↦ match i.1 with | 0 => s3 | 1 => s2 | 2 => s2 | _ => s3 := rfl
+      Matrix.diagonal fun i : Fin 4 ↦ match i.val with | 0 => s3 | 1 => s2 | 2 => s2 | _ => s3 :=
+          rfl
 
 /-- `gradedSignMatrix s3 s2` is symplectic whenever `s3 ^ 2 = 1` and `s2 ^ 2 = 1`. -/
 theorem isSymplecticMatrix_gradedSignMatrix {R : Type*} [CommRing R] {s3 s2 : R}

@@ -55,6 +55,9 @@ meet-semilattices, principal intervals, order-ideal completions, and Yosida fram
   `doi:10.7146/math.scand.a-11409`.
 - J. Martínez and E. R. Zenk, *Yosida frames*, Journal of Pure and Applied Algebra **204**
   (2005), 473–492, `doi:10.1016/j.jpaa.2005.05.010`.
+* Guram Bezhanishvili, James Madden, M. Andrew Moshier, Marcus Tressl, Joanne Walters-Wayland,
+  *Subfitness in distributive (semi)lattices*, arXiv:2404.06071 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -607,16 +610,16 @@ join-subfit. -/
 
 private def orderIsoIicToDual {A : Type*} [Preorder A] (a : A) :
     Set.Iic (OrderDual.toDual a) ≃o (Set.Ici a)ᵒᵈ where
-  toFun x := OrderDual.toDual ⟨OrderDual.ofDual x.1, x.2⟩
-  invFun y := ⟨OrderDual.toDual (OrderDual.ofDual y).1, (OrderDual.ofDual y).2⟩
+  toFun x := OrderDual.toDual ⟨OrderDual.ofDual x.val, x.property⟩
+  invFun y := ⟨OrderDual.toDual (OrderDual.ofDual y).val, (OrderDual.ofDual y).property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
 
 private def orderIsoIciToDual {A : Type*} [Preorder A] (a : A) :
     Set.Ici (OrderDual.toDual a) ≃o (Set.Iic a)ᵒᵈ where
-  toFun x := OrderDual.toDual ⟨OrderDual.ofDual x.1, x.2⟩
-  invFun y := ⟨OrderDual.toDual (OrderDual.ofDual y).1, (OrderDual.ofDual y).2⟩
+  toFun x := OrderDual.toDual ⟨OrderDual.ofDual x.val, x.property⟩
+  invFun y := ⟨OrderDual.toDual (OrderDual.ofDual y).val, (OrderDual.ofDual y).property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
@@ -686,10 +689,10 @@ end Order
 section SubfitElementsOrderIso
 private def orderIsoIicMap {A B : Type*} [Preorder A] [Preorder B] (e : A ≃o B) (a : A) :
     Set.Iic a ≃o Set.Iic (e a) where
-  toFun x := ⟨e x.1, e.monotone x.2⟩
-  invFun y := ⟨e.symm y.1, e.symm_apply_le.mpr y.2⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
+  toFun x := ⟨e x.val, e.monotone x.property⟩
+  invFun y := ⟨e.symm y.val, e.symm_apply_le.mpr y.property⟩
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
   map_rel_iff' := e.map_rel_iff'
 
 /-- Order isomorphisms preserve `PaperLib.Order.IsJoinSubfitElem`. -/
@@ -1053,15 +1056,15 @@ theorem IsRegularFrame.isYosidaFrame {L : Type*} [_root_.Order.Frame L] [IsCompa
               le_sup_left (a := (x : L)) (b := (y : L)),
               le_sup_right (a := (x : L)) (b := (y : L))⟩ }
         refine ⟨W, top_unique fun k _ ↦ _root_.Order.Ideal.mem_sup.mpr ?_, fun htop ↦ huv ?_⟩
-        · let D : Set L := Set.range fun w : W ↦ (u : L) ⊔ (w.1 : L)
+        · let D : Set L := Set.range fun w : W ↦ (u : L) ⊔ (w.val : L)
           have hne : D.Nonempty :=
             ⟨(u : L) ⊔ ((⊥ : _root_.Order.CompactElements L) : L), ⟨⊥, W.bot_mem⟩, rfl⟩
           have hdir : DirectedOn (· ≤ ·) D := by
             rintro _ ⟨w₁, rfl⟩ _ ⟨w₂, rfl⟩
-            refine ⟨(u : L) ⊔ ((w₁.1 ⊔ w₂.1 : _root_.Order.CompactElements L) : L),
-              ⟨⟨w₁.1 ⊔ w₂.1, W.sup_mem w₁.2 w₂.2⟩, rfl⟩, ?_, ?_⟩
-            exacts [sup_le_sup_left (le_sup_left (a := (w₁.1 : L)) (b := (w₂.1 : L))) _,
-              sup_le_sup_left (le_sup_right (a := (w₁.1 : L)) (b := (w₂.1 : L))) _]
+            refine ⟨(u : L) ⊔ ((w₁.val ⊔ w₂.val : _root_.Order.CompactElements L) : L),
+              ⟨⟨w₁.val ⊔ w₂.val, W.sup_mem w₁.property w₂.property⟩, rfl⟩, ?_, ?_⟩
+            exacts [sup_le_sup_left (le_sup_left (a := (w₁.val : L)) (b := (w₂.val : L))) _,
+              sup_le_sup_left (le_sup_right (a := (w₁.val : L)) (b := (w₂.val : L))) _]
           have htop_le : (⊤ : L) ≤ sSup D := by
             have hu_compl : (u : L) ⊔ (u : L)ᶜ = ⊤ :=
               sup_comm (u : L)ᶜ (u : L) ▸ u.isCompactElement.compl_sup_eq_top
@@ -1077,7 +1080,7 @@ theorem IsRegularFrame.isYosidaFrame {L : Type*} [_root_.Order.Frame L] [IsCompa
                     (le_sSup ⟨⟨.ofIsCompactElement x hx, hxu⟩, rfl⟩))
           obtain ⟨_, ⟨w, rfl⟩, hkw⟩ :=
             k.isCompactElement D (sSup D) hne hdir (isLUB_sSup D) (le_top.trans htop_le)
-          exact ⟨u, _root_.Order.Ideal.mem_principal_self, w.1, w.2, hkw⟩
+          exact ⟨u, _root_.Order.Ideal.mem_principal_self, w.val, w.property, hkw⟩
         · have hu_mem : u ∈ (⊤ : _root_.Order.Ideal (_root_.Order.CompactElements L)) :=
             Set.mem_univ u
           rw [← htop] at hu_mem

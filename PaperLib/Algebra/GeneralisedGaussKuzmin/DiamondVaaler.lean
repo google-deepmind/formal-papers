@@ -50,6 +50,11 @@ obtained by removing one occurrence of the maximum partial quotient among `a_1(x
 - `GenContFract.ae_restrict_Ico_frequently_sum_cfPartQuotNat_ge`,
   `GenContFract.ae_restrict_Ico_not_tendsto_sum_cfPartQuotNat_div`: divergence of untrimmed
   partial-quotient sums at scale `K * log K`.
+
+## References
+
+* Lorenz Frühwirth, Manuel Hauke, *On the metric upper density of Birkhoff sums for irrational
+  rotations*, arXiv:2303.15992 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

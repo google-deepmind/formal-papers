@@ -425,7 +425,7 @@ private lemma card_bad_boxes_le {D t L Q H N : ℕ} (hQ : 1 ≤ Q) (hH : 1 ≤ H
     intro i
     obtain ⟨a₀, ha₀⟩ := hnz i
     let e : (Fin D → Fin Q) ≃ (Fin Q × ({a : Fin D // a ≠ a₀} → Fin Q)) :=
-      { toFun := fun u ↦ (u a₀, fun b ↦ u b.1)
+      { toFun := fun u ↦ (u a₀, fun b ↦ u b.val)
         invFun := fun p a ↦ if h : a = a₀ then p.1 else p.2 ⟨a, h⟩
         left_inv := fun u ↦ by
           ext a
@@ -436,7 +436,7 @@ private lemma card_bad_boxes_le {D t L Q H N : ℕ} (hQ : 1 ≤ Q) (hH : 1 ≤ H
         right_inv := fun p ↦ by
           ext
           · simp
-          · rename_i b; simp [b.2] }
+          · rename_i b; simp [b.property] }
     let fiber : ({a : Fin D // a ≠ a₀} → Fin Q) → Finset (Fin Q) := fun rest ↦
       Finset.univ.filter fun x : Fin Q ↦ P i (e.symm (x, rest))
     have hcard_eq : (Finset.univ.filter (P i)).card =

@@ -63,6 +63,11 @@ functions satisfying analytic Gevrey-1 partial derivative bounds on an axis-alig
 * `NumericalAnalysis.abs_sub_tensorChebyshevInterp_le_of_iteratedDeriv`,
   `NumericalAnalysis.abs_sub_tensorChebyshevInterp_le_of_contDiffOn`.
 * `NumericalAnalysis.abs_exp_sub_tensorChebyshevInterp_unitSquare_le`.
+
+## References
+
+* Abraham Khan, Arvind K. Saibaba, *Parametric Kernel Low-Rank Approximations Using Tensor Train
+  Decomposition*, arXiv:2406.06344 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -370,7 +375,7 @@ theorem exists_holomorphic_bernsteinEllipse_of_iteratedDerivWithin
     let ρ : ℝ := bernsteinGrowth (s * (2 * γ_f / diam))
     1 < ρ ∧ ∃ F : ℂ → ℂ,
       DifferentiableOn ℂ F (Complex.bernsteinEllipse ρ) ∧
-      (∀ t : Set.Icc (-1 : ℝ) 1, F (t.1 : ℂ) = (g (boxFromRef a b t.1) : ℂ)) ∧
+      (∀ t : Set.Icc (-1 : ℝ) 1, F (t.val : ℂ) = (g (boxFromRef a b t.val) : ℂ)) ∧
       ∀ w ∈ Complex.bernsteinEllipse ρ, ‖F w‖ ≤ C_f * ((k : ℝ) + 1) ^ σ := by
   intro s ρ
   have hk_pos : (0 : ℝ) < k := Nat.cast_pos.mpr (Nat.lt_of_lt_of_le Nat.zero_lt_one hk)
@@ -381,7 +386,7 @@ theorem exists_holomorphic_bernsteinEllipse_of_iteratedDerivWithin
   refine ⟨hρ, ?_⟩
   rcases eq_or_lt_of_le hab with rfl | hab_lt
   · refine ⟨fun _ ↦ (g a : ℂ), differentiableOn_const _, ?_, ?_⟩
-    · intro t; rw [show boxFromRef a a t.1 = a by rw [boxFromRef_def]; ring]
+    · intro t; rw [show boxFromRef a a t.val = a by rw [boxFromRef_def]; ring]
     · intro _ _
       rw [Complex.norm_real, Real.norm_eq_abs]
       have h0 := hg_bound 0 a ⟨le_rfl, le_rfl⟩
@@ -631,7 +636,8 @@ theorem exists_holomorphic_bernsteinEllipse_of_iteratedDerivWithin
         ((hP_analytic t₂ ht₂).mono Set.inter_subset_right) hU_pre hm_U hfreq ⟨hz₁, hz₂⟩
     let proj : ℂ → ℝ := fun w ↦ (Set.projIcc (-1 : ℝ) 1 (by norm_num) w.re : ℝ)
     let F : ℂ → ℂ := fun w ↦ P (proj w) w
-    have hproj_mem : ∀ w : ℂ, proj w ∈ Set.Icc (-1 : ℝ) 1 := fun w ↦ (Set.projIcc _ _ _ w.re).2
+    have hproj_mem : ∀ w : ℂ, proj w ∈ Set.Icc (-1 : ℝ) 1 :=
+        fun w ↦ (Set.projIcc _ _ _ w.re).property
     have hproj_dist : ∀ w ∈ Complex.bernsteinEllipse ρ, ‖w - (proj w : ℂ)‖ < s * R := by
       intro w hw
       have h2 : Complex.bernsteinSemiMinor ρ = s * (2 * γ_f / diam) := by
@@ -655,9 +661,9 @@ theorem exists_holomorphic_bernsteinEllipse_of_iteratedDerivWithin
           (by rw [Metric.mem_ball, Complex.dist_eq]; exact (hproj_dist z hz.2).trans hsR_lt) hz.1
       exact (hdiff_P.congr_of_eventuallyEq hev).differentiableWithinAt
     · intro t
-      have hproj_t : proj (t.1 : ℂ) = t.1 := by simp [proj, Set.projIcc_of_mem _ t.2]
+      have hproj_t : proj (t.val : ℂ) = t.val := by simp [proj, Set.projIcc_of_mem _ t.property]
       simp only [F, hproj_t]
-      exact hP_real t.1 t.1 t.2 t.2 (by simpa using hR_pos)
+      exact hP_real t.val t.val t.property t.property (by simpa using hR_pos)
     · intro w hw
       have hdist_w : ‖w - (proj w : ℂ)‖ < s * R := hproj_dist w hw
       have hq_le : ‖w - (proj w : ℂ)‖ / R ≤ s := (div_le_iff₀ hR_pos).mpr hdist_w.le
@@ -687,11 +693,12 @@ private noncomputable def partialTensorInterp' {D : ℕ} (B : AxisBox D) (k : �
     ∑ α : Fin m → Fin k,
       f (WithLp.toLp 2 fun r : Fin D ↦
           if hr : (r : ℕ) < m then
-            boxFromRef (B.lower r) (B.upper r) (chebyshevZeroNodeFin k hk (α ⟨r.1, hr⟩))
+            boxFromRef (B.lower r) (B.upper r) (chebyshevZeroNodeFin k hk (α ⟨r.val, hr⟩))
           else x r) *
         ∏ i : Fin m, chebyshevZeroBasisFin k hk (α i)
-          (boxToRef (B.lower ⟨i.1, Nat.lt_of_lt_of_le i.2 hm⟩)
-            (B.upper ⟨i.1, Nat.lt_of_lt_of_le i.2 hm⟩) (x ⟨i.1, Nat.lt_of_lt_of_le i.2 hm⟩))
+          (boxToRef (B.lower ⟨i.val, Nat.lt_of_lt_of_le i.isLt hm⟩)
+            (B.upper ⟨i.val, Nat.lt_of_lt_of_le i.isLt hm⟩)
+                (x ⟨i.val, Nat.lt_of_lt_of_le i.isLt hm⟩))
   else 0
 
 private def finProdEquiv' (m k : ℕ) : (Fin m → Fin k) × Fin k ≃ (Fin (m + 1) → Fin k) where
@@ -734,11 +741,11 @@ private lemma partialTensorInterp'_comm_step {D : ℕ} (B : AxisBox D) (k : ℕ)
   have hpt :
       (WithLp.toLp 2 fun r : Fin D ↦
           if hr : (r : ℕ) < m + 1 then
-            boxFromRef (B.lower r) (B.upper r) (chebyshevZeroNodeFin k hk (e (α, j) ⟨r.1, hr⟩))
+            boxFromRef (B.lower r) (B.upper r) (chebyshevZeroNodeFin k hk (e (α, j) ⟨r.val, hr⟩))
           else z r) =
         updateCoord (WithLp.toLp 2 fun r : Fin D ↦
             if hr : (r : ℕ) < m then
-              boxFromRef (B.lower r) (B.upper r) (chebyshevZeroNodeFin k hk (α ⟨r.1, hr⟩))
+              boxFromRef (B.lower r) (B.upper r) (chebyshevZeroNodeFin k hk (α ⟨r.val, hr⟩))
             else z r) ⟨m, hm⟩
           (boxFromRef (B.lower ⟨m, hm⟩) (B.upper ⟨m, hm⟩) (chebyshevZeroNodeFin k hk j)) := by
     ext r
@@ -750,13 +757,13 @@ private lemma partialTensorInterp'_comm_step {D : ℕ} (B : AxisBox D) (k : ℕ)
       change _ = if hr : (r : ℕ) < m then _ else _
       simp only [hrm, ↓reduceDIte]
       change boxFromRef (B.lower r) (B.upper r)
-          (chebyshevZeroNodeFin k hk (Fin.lastCases j α ⟨r.1, hrm1⟩)) = _
-      rw [show (⟨r.1, hrm1⟩ : Fin (m + 1)) = Fin.castSucc ⟨r.1, hrm⟩ from rfl,
+          (chebyshevZeroNodeFin k hk (Fin.lastCases j α ⟨r.val, hrm1⟩)) = _
+      rw [show (⟨r.val, hrm1⟩ : Fin (m + 1)) = Fin.castSucc ⟨r.val, hrm⟩ from rfl,
         Fin.lastCases_castSucc]
     · by_cases hreq : (r : ℕ) = m
       · have hrm1 : (r : ℕ) < m + 1 := by omega
         have hfin : r = ⟨m, hm⟩ := Fin.ext hreq; subst hfin
-        change (if hr : (⟨m, hm⟩ : Fin D).1 < m + 1 then _ else _) = _
+        change (if hr : (⟨m, hm⟩ : Fin D).val < m + 1 then _ else _) = _
         rw [updateCoord_apply_same]; simp only [hrm1, ↓reduceDIte]
         change boxFromRef (B.lower ⟨m, hm⟩) (B.upper ⟨m, hm⟩)
             (chebyshevZeroNodeFin k hk (Fin.lastCases j α ⟨m, hrm1⟩)) = _
@@ -769,13 +776,13 @@ private lemma partialTensorInterp'_comm_step {D : ℕ} (B : AxisBox D) (k : ℕ)
         simp only [hrm, ↓reduceDIte]
   have hprod :
       ∏ i : Fin (m + 1), chebyshevZeroBasisFin k hk (e (α, j) i)
-          (boxToRef (B.lower ⟨i.1, Nat.lt_of_lt_of_le i.2 hm1⟩)
-            (B.upper ⟨i.1, Nat.lt_of_lt_of_le i.2 hm1⟩)
-            (z ⟨i.1, Nat.lt_of_lt_of_le i.2 hm1⟩)) =
+          (boxToRef (B.lower ⟨i.val, Nat.lt_of_lt_of_le i.isLt hm1⟩)
+            (B.upper ⟨i.val, Nat.lt_of_lt_of_le i.isLt hm1⟩)
+            (z ⟨i.val, Nat.lt_of_lt_of_le i.isLt hm1⟩)) =
         (∏ i : Fin m, chebyshevZeroBasisFin k hk (α i)
-            (boxToRef (B.lower ⟨i.1, Nat.lt_of_lt_of_le i.2 (Nat.le_of_lt hm)⟩)
-              (B.upper ⟨i.1, Nat.lt_of_lt_of_le i.2 (Nat.le_of_lt hm)⟩)
-              (z ⟨i.1, Nat.lt_of_lt_of_le i.2 (Nat.le_of_lt hm)⟩))) *
+            (boxToRef (B.lower ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.le_of_lt hm)⟩)
+              (B.upper ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.le_of_lt hm)⟩)
+              (z ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.le_of_lt hm)⟩))) *
           chebyshevZeroBasisFin k hk j
             (boxToRef (B.lower ⟨m, hm⟩) (B.upper ⟨m, hm⟩) (z ⟨m, hm⟩)) := by
     rw [Fin.prod_univ_castSucc]; congr 1
@@ -792,10 +799,10 @@ private lemma abs_partialTensorInterp'_le {D : ℕ} (B : AxisBox D) (k : ℕ) (h
   have hmem : ∀ α : Fin m → Fin k,
       (WithLp.toLp 2 fun r : Fin D ↦
         if hr : (r : ℕ) < m then
-          boxFromRef (B.lower r) (B.upper r) (chebyshevZeroNodeFin k hk (α ⟨r.1, hr⟩))
+          boxFromRef (B.lower r) (B.upper r) (chebyshevZeroNodeFin k hk (α ⟨r.val, hr⟩))
         else x r) ∈ B.toSet := fun α r ↦ by
     change (if hr : (r : ℕ) < m then
-        boxFromRef (B.lower r) (B.upper r) (chebyshevZeroNodeFin k hk (α ⟨r.1, hr⟩))
+        boxFromRef (B.lower r) (B.upper r) (chebyshevZeroNodeFin k hk (α ⟨r.val, hr⟩))
       else x r) ∈ Set.Icc (B.lower r) (B.upper r)
     split_ifs
     · exact boxFromRef_mem_Icc (B.lower_le r) (chebyshevZeroNodeFin_mem_Icc k hk _)
@@ -808,8 +815,9 @@ private lemma abs_partialTensorInterp'_le {D : ℕ} (B : AxisBox D) (k : ℕ) (h
           Finset.sum_le_sum fun α _ ↦ mul_le_mul_of_nonneg_right (hg _ (hmem α))
             (Finset.prod_nonneg fun _ _ ↦ abs_nonneg _)
     _ = E * ∏ i : Fin m, ∑ j : Fin k, |chebyshevZeroBasisFin k hk j
-          (boxToRef (B.lower ⟨i.1, Nat.lt_of_lt_of_le i.2 hm⟩)
-            (B.upper ⟨i.1, Nat.lt_of_lt_of_le i.2 hm⟩) (x ⟨i.1, Nat.lt_of_lt_of_le i.2 hm⟩))| := by
+          (boxToRef (B.lower ⟨i.val, Nat.lt_of_lt_of_le i.isLt hm⟩)
+            (B.upper ⟨i.val, Nat.lt_of_lt_of_le i.isLt hm⟩)
+                (x ⟨i.val, Nat.lt_of_lt_of_le i.isLt hm⟩))| := by
           rw [← Finset.mul_sum, Fintype.prod_sum]
     _ ≤ E * ∏ _i : Fin m, chebyshevZeroLebesgueConst k hk := by
           gcongr with i _
@@ -822,11 +830,11 @@ private lemma abs_sub_coordInterpOp'_le {D : ℕ} (B : AxisBox D) (k : ℕ) (hk 
     (r : Fin D) {x : EuclideanSpace ℝ (Fin D)} (hx : x ∈ B.toSet)
     {F : ℂ → ℂ} (hF_diff : DifferentiableOn ℂ F (Complex.bernsteinEllipse ρ))
     (hF_ext : ∀ t : Set.Icc (-1 : ℝ) 1,
-      F (t.1 : ℂ) = (f (updateCoord x r (boxFromRef (B.lower r) (B.upper r) t.1)) : ℂ))
+      F (t.val : ℂ) = (f (updateCoord x r (boxFromRef (B.lower r) (B.upper r) t.val)) : ℂ))
     (hF_bound : ∀ w ∈ Complex.bernsteinEllipse ρ, ‖F w‖ ≤ M) :
     |f x - coordInterpOp' B k hk r f x| ≤ 4 * M * ρ ^ (-((k - 1 : ℕ) : ℤ)) / (ρ - 1) := by
   let sliceMap : Set.Icc (-1 : ℝ) 1 → EuclideanSpace ℝ (Fin D) :=
-    fun t ↦ updateCoord x r (boxFromRef (B.lower r) (B.upper r) t.1)
+    fun t ↦ updateCoord x r (boxFromRef (B.lower r) (B.upper r) t.val)
   have hslice_cont : Continuous sliceMap := by
     refine (EuclideanSpace.equiv (Fin D) ℝ).symm.continuous.comp (continuous_pi fun s ↦ ?_)
     by_cases hsr : s = r
@@ -834,7 +842,7 @@ private lemma abs_sub_coordInterpOp'_le {D : ℕ} (B : AxisBox D) (k : ℕ) (hk 
     · simp only [Function.update_of_ne hsr]; exact continuous_const
   let g : C(Set.Icc (-1 : ℝ) 1, ℝ) :=
     ⟨fun t ↦ f (sliceMap t), hf_cont.comp_continuous hslice_cont fun t ↦
-      updateCoord_mem_toSet hx r (boxFromRef_mem_Icc (B.lower_le r) t.2)⟩
+      updateCoord_mem_toSet hx r (boxFromRef_mem_Icc (B.lower_le r) t.property)⟩
   let t₀ : Set.Icc (-1 : ℝ) 1 :=
     ⟨boxToRef (B.lower r) (B.upper r) (x r), boxToRef_mem_Icc (B.lower_le r) (hx r)⟩
   have hgx : g t₀ = f x := by
@@ -848,7 +856,7 @@ private lemma abs_sub_coordInterpOp'_le {D : ℕ} (B : AxisBox D) (k : ℕ) (hk 
     exact (Fintype.sum_equiv (finCongr (Nat.sub_add_cancel hk).symm) _ _ fun _ ↦ rfl).symm
   calc |f x - coordInterpOp' B k hk r f x|
       = ‖(g - Polynomial.Chebyshev.chebyshevZeroProjector (k - 1) g) t₀‖ := by
-          rw [ContinuousMap.sub_apply, hgx, hproj, Real.norm_eq_abs]
+          rw [sub_apply, hgx, hproj, Real.norm_eq_abs]
     _ ≤ ‖g - Polynomial.Chebyshev.chebyshevZeroProjector (k - 1) g‖ :=
           ContinuousMap.norm_coe_le_norm _ t₀
     _ ≤ 4 * M * ρ ^ (-((k - 1 : ℕ) : ℤ)) / (ρ - 1) :=
@@ -903,7 +911,8 @@ theorem abs_sub_tensorChebyshevInterp_le_of_iteratedDeriv {D : ℕ} (B : AxisBox
   have htele :
       f x - tensorChebyshevInterp B k hk f x =
         ∑ r : Fin D,
-          (partialTensorInterp' B k hk r.1 f x - partialTensorInterp' B k hk (r.1 + 1) f x) := by
+          (partialTensorInterp' B k hk r.val f x - partialTensorInterp' B k hk (r.val +
+              1) f x) := by
     rw [← partialTensorInterp'_D_eq B k hk f x,
       Fin.sum_univ_eq_sum_range (fun m : ℕ ↦
         partialTensorInterp' B k hk m f x - partialTensorInterp' B k hk (m + 1) f x),
@@ -913,16 +922,16 @@ theorem abs_sub_tensorChebyshevInterp_le_of_iteratedDeriv {D : ℕ} (B : AxisBox
       |f x - tensorChebyshevInterp B k hk f x| ≤
         (∑ r : Fin D, Λ ^ (r : ℕ)) * (4 * M * ρ ^ (-((k - 1 : ℕ) : ℤ)) / (ρ - 1)) := by
     rw [htele]
-    calc |∑ r : Fin D, (partialTensorInterp' B k hk r.1 f x -
-            partialTensorInterp' B k hk (r.1 + 1) f x)|
-        ≤ ∑ r : Fin D, |partialTensorInterp' B k hk r.1 f x -
-            partialTensorInterp' B k hk (r.1 + 1) f x| := Finset.abs_sum_le_sum_abs _ _
+    calc |∑ r : Fin D, (partialTensorInterp' B k hk r.val f x -
+            partialTensorInterp' B k hk (r.val + 1) f x)|
+        ≤ ∑ r : Fin D, |partialTensorInterp' B k hk r.val f x -
+            partialTensorInterp' B k hk (r.val + 1) f x| := Finset.abs_sum_le_sum_abs _ _
       _ ≤ ∑ r : Fin D, Λ ^ (r : ℕ) * (4 * M * ρ ^ (-((k - 1 : ℕ) : ℤ)) / (ρ - 1)) := by
             refine Finset.sum_le_sum fun r _ ↦ ?_
-            rw [partialTensorInterp'_comm_step B k hk f r.2 x,
-              ← partialTensorInterp'_sub B k hk r.1 (Nat.le_of_lt r.2)]
-            refine abs_partialTensorInterp'_le B k hk hE_nn (fun z hz ↦ ?_) r.1
-              (Nat.le_of_lt r.2) hx
+            rw [partialTensorInterp'_comm_step B k hk f r.isLt x,
+              ← partialTensorInterp'_sub B k hk r.val (Nat.le_of_lt r.isLt)]
+            refine abs_partialTensorInterp'_le B k hk hE_nn (fun z hz ↦ ?_) r.val
+              (Nat.le_of_lt r.isLt) hx
             obtain ⟨-, F, hFd, hFe, hFb⟩ :=
               exists_holomorphic_bernsteinEllipse_of_iteratedDerivWithin (B.lower_le r) hdiam
                 (B.upper_sub_lower_le_diamInf r) hCf hγ hσ hk (hslice_smooth r z hz)
@@ -934,7 +943,7 @@ theorem abs_sub_tensorChebyshevInterp_le_of_iteratedDeriv {D : ℕ} (B : AxisBox
     calc ∑ r : Fin D, Λ ^ (r : ℕ) ≤ ∑ _r : Fin D, (Λ + 1) ^ (D - 1) :=
             Finset.sum_le_sum fun r _ ↦
               (pow_le_pow_left₀ (by linarith) (by linarith) (r : ℕ)).trans
-                (pow_le_pow_right₀ (by linarith) (Nat.le_sub_one_of_lt r.2))
+                (pow_le_pow_right₀ (by linarith) (Nat.le_sub_one_of_lt r.isLt))
       _ = (D : ℝ) * (Λ + 1) ^ (D - 1) := by simp
   have hpow_shift : ρ ^ (-((k - 1 : ℕ) : ℤ)) = ρ * ρ ^ (-(k : ℤ)) := by
     rw [show (-((k - 1 : ℕ) : ℤ)) = 1 + (-(k : ℤ)) by omega, zpow_add₀ hρ_pos.ne', zpow_one]
@@ -969,7 +978,7 @@ theorem abs_sub_tensorChebyshevInterp_le_of_iteratedDeriv {D : ℕ} (B : AxisBox
         linarith [Real.add_one_le_exp (1 / (k : ℝ))]
       calc (1 + 1 / (k : ℝ)) ^ k ≤ (Real.exp (1 / (k : ℝ))) ^ k :=
               pow_le_pow_left₀ (by positivity) hexp k
-        _ = Real.exp ((k : ℝ) * (1 / (k : ℝ))) := (Real.exp_nat_mul _ k).symm
+        _ = Real.exp ((k : ℝ) * (1 / (k : ℝ))) := (Real.exp_natCast_mul k _).symm
         _ = Real.exp 1 := by rw [mul_one_div_cancel hk_pos.ne']
     calc ρ ^ (-(k : ℤ)) ≤ s⁻¹ ^ k * ρ₀ ^ (-(k : ℤ)) := h2 ▸ h1
       _ ≤ Real.exp 1 * ρ₀ ^ (-(k : ℤ)) := by gcongr

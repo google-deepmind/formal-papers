@@ -40,6 +40,11 @@ $w(s(t), t) = 0$, and guarded spatial integration-by-parts identities on $[0, s]
   `hasDerivAt_comp_moving_interface`,
   `intervalIntegral.integral_mul_deriv2_eq_of_nonneg`: moving $L^2$-energy, Volterra moving-limit,
   moving-interface chain-rule, and parabolic integration-by-parts corollaries.
+
+## References
+
+* Yi Zhou, Wei Han, *Blow up for some semilinear wave equations in multi-space dimensions*,
+  arXiv:1207.5306 (2012) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

@@ -6,6 +6,7 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Statistics.Sufficiency.GaussianCompleteness
+public import PaperLib.Statistics.Sufficiency.HalmosSavage
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import Mathlib.Probability.Independence.Basic
 
@@ -19,7 +20,9 @@ General measure-theoretic formulation of ancillary statistics, parameter-invaria
 expectations given a sufficient statistic (together with Neyman–Fisher Radon–Nikodym density
 factorization criteria), Basu's theorem proving stochastic independence of a complete sufficient
 statistic and an ancillary statistic, dominated-subfamily completeness extensions, completeness of
-the univariate Gaussian location family, and concrete positive and sharpness examples.
+the univariate Gaussian location family, and concrete positive and sharpness examples. Includes
+canonical bridges to `ProbabilityTheory.IsAncillarySigma` and
+`ProbabilityTheory.IsCondExpSufficient` from `PaperLib.Statistics.Sufficiency.HalmosSavage`.
 
 All declarations are proved unconditionally under standard Lean axioms (`propext`,
 `Classical.choice`, `Quot.sound`).
@@ -34,6 +37,10 @@ All declarations are proved unconditionally under standard Lean axioms (`propext
 
 ## Main results
 
+- `ProbabilityTheory.isAncillaryFamily_iff_isAncillarySigma`,
+  `ProbabilityTheory.IsCondExpSufficient.hasInvariantCondExp`,
+  `ProbabilityTheory.basu_indepFun_of_isCondExpSufficient`: canonical bridges to
+  `HalmosSavage`.
 - `ProbabilityTheory.condExp_indicator_withDensity_comp_ae_eq`,
   `ProbabilityTheory.hasInvariantCondExp_of_withDensity_comp`,
   `ProbabilityTheory.hasInvariantCondExp_of_factorization_pos`: invariance of conditional
@@ -60,6 +67,9 @@ All declarations are proved unconditionally under standard Lean axioms (`propext
 - E. L. Lehmann and J. P. Romano, *Testing Statistical Hypotheses*, 3rd ed., Springer Texts in
   Statistics, Springer, New York (2005), ISBN `978-0-387-98864-1`,
   DOI `10.1007/0-387-27605-x`.
+* Albert Vexler, Douglas Landsittel, *A Relativity-Based Framework for Statistical Testing
+  Guided by the Independence of Ancillary Statistics: Methodology and Nonparametric
+  Illustrations*, arXiv:2507.11816 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -75,7 +85,7 @@ section Ancillary
 
 /-- A statistic `A : Ω → V` is **ancillary** for a parametric family of measures
 `P : Θ → Measure Ω` if its pushforward distribution `(P θ).map A` does not depend on `θ`. -/
-def IsAncillaryFamily {Θ Ω V : Type*} [MeasurableSpace Ω] [MeasurableSpace V]
+@[expose] def IsAncillaryFamily {Θ Ω V : Type*} [MeasurableSpace Ω] [MeasurableSpace V]
     (P : Θ → Measure Ω) (A : Ω → V) : Prop :=
   ∀ θ₁ θ₂, (P θ₁).map A = (P θ₂).map A
 
@@ -92,14 +102,30 @@ theorem isAncillaryFamily_iff {Θ Ω V : Type*} [MeasurableSpace Ω] [Measurable
     IsAncillaryFamily P A ↔ ∀ θ₁ θ₂, (P θ₁).map A = (P θ₂).map A := by
   rfl
 
+/-- For a measurable statistic `A : Ω → V`, `IsAncillaryFamily P A` is equivalent to ancillarity
+of its generated sub-$\sigma$-algebra `MeasurableSpace.comap A inferInstance` in the sense of
+`ProbabilityTheory.IsAncillarySigma`. -/
+theorem isAncillaryFamily_iff_isAncillarySigma {Θ Ω V : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace V] {P : Θ → Measure Ω} {A : Ω → V} (hA : Measurable A) :
+    IsAncillaryFamily P A ↔ IsAncillarySigma P (MeasurableSpace.comap A inferInstance) := by
+  constructor
+  · intro h
+    refine ⟨hA.comap_le, ?_⟩
+    rintro θ₁ θ₂ _ ⟨B, hB, rfl⟩
+    rw [← Measure.map_apply hA hB, ← Measure.map_apply hA hB, h θ₁ θ₂]
+  · intro ⟨_, hanc⟩ θ₁ θ₂
+    refine Measure.ext fun B hB ↦ ?_
+    rw [Measure.map_apply hA hB, Measure.map_apply hA hB]
+    exact hanc θ₁ θ₂ (A ⁻¹' B) ⟨B, hB, rfl⟩
+
 /-- Elimination rule extracting pushforward equality from `IsAncillaryFamily`. -/
 theorem IsAncillaryFamily.map_eq {Θ Ω V : Type*} [MeasurableSpace Ω] [MeasurableSpace V]
     {P : Θ → Measure Ω} {A : Ω → V} (h : IsAncillaryFamily P A) (θ₁ θ₂ : Θ) :
     (P θ₁).map A = (P θ₂).map A :=
   h θ₁ θ₂
 
-/-- For a measurable ancillary statistic `A`, preimage probabilities `P θ (A ⁻¹' B)` of measurable
-events `B` are constant in `θ`. -/
+/-- For a measurable ancillary statistic `A`, preimage probabilities `P θ (A ⁻¹' B)` of
+measurable events `B` are constant in `θ`. -/
 theorem IsAncillaryFamily.measure_preimage_eq {Θ Ω V : Type*} [MeasurableSpace Ω]
     [MeasurableSpace V] {P : Θ → Measure Ω} {A : Ω → V} (h : IsAncillaryFamily P A)
     (hA : Measurable A) {B : Set V} (hB : MeasurableSet B) (θ₁ θ₂ : Θ) :
@@ -114,8 +140,8 @@ theorem IsAncillaryFamily.measureReal_preimage_eq {Θ Ω V : Type*} [MeasurableS
     (P θ₁).real (A ⁻¹' B) = (P θ₂).real (A ⁻¹' B) := by
   simp only [measureReal_def, h.measure_preimage_eq hA hB θ₁ θ₂]
 
-/-- Bochner expectations `∫ ω, f (A ω) ∂(P θ)` of strongly measurable functions of a measurable
-ancillary statistic `A` do not depend on `θ`. -/
+/-- Bochner expectations `∫ ω, f (A ω) ∂(P θ)` of strongly measurable functions of a
+measurable ancillary statistic `A` do not depend on `θ`. -/
 theorem IsAncillaryFamily.integral_comp_eq {Θ Ω V E : Type*} [MeasurableSpace Ω]
     [MeasurableSpace V] [NormedAddCommGroup E] [NormedSpace ℝ E]
     {P : Θ → Measure Ω} {A : Ω → V} (h : IsAncillaryFamily P A) (hA : Measurable A)
@@ -124,8 +150,8 @@ theorem IsAncillaryFamily.integral_comp_eq {Θ Ω V E : Type*} [MeasurableSpace 
   rw [← integral_map hA.aemeasurable hf.aestronglyMeasurable,
     ← integral_map hA.aemeasurable hf.aestronglyMeasurable, h θ₁ θ₂]
 
-/-- Post-composing a measurable ancillary statistic `A : Ω → V` with a measurable map `f : V → W`
-preserves `IsAncillaryFamily`. -/
+/-- Post-composing a measurable ancillary statistic `A : Ω → V` with a measurable map
+`f : V → W` preserves `IsAncillaryFamily`. -/
 theorem IsAncillaryFamily.comp {Θ Ω V W : Type*} [MeasurableSpace Ω] [MeasurableSpace V]
     [MeasurableSpace W] {P : Θ → Measure Ω} {A : Ω → V} (h : IsAncillaryFamily P A)
     (hA : Measurable A) {f : V → W} (hf : Measurable f) :
@@ -152,11 +178,11 @@ end Ancillary
 
 section InvariantCondExp
 
-/-- **Parameter-invariant conditional expectation** (sufficiency of `T : Ω → S` with respect to an
-auxiliary statistic `A : Ω → V`): for every measurable event `B : Set V`, there exists a single
-parameter-free measurable function `g : S → ℝ` such that `g ∘ T` is a `P θ`-almost everywhere
-version of `(P θ)[(A ⁻¹' B).indicator 1 | comap T]` for every `θ : Θ`. -/
-def HasInvariantCondExp {Θ Ω S V : Type*} [MeasurableSpace Ω] [MeasurableSpace S]
+/-- **Parameter-invariant conditional expectation** (sufficiency of `T : Ω → S` with respect to
+an auxiliary statistic `A : Ω → V`): for every measurable event `B : Set V`, there exists a
+single parameter-free measurable function `g : S → ℝ` such that `g ∘ T` is a `P θ`-almost
+everywhere version of `(P θ)[(A ⁻¹' B).indicator 1 | comap T]` for every `θ : Θ`. -/
+@[expose] def HasInvariantCondExp {Θ Ω S V : Type*} [MeasurableSpace Ω] [MeasurableSpace S]
     [MeasurableSpace V] (P : Θ → Measure Ω) (T : Ω → S) (A : Ω → V) : Prop :=
   ∀ B : Set V, MeasurableSet B →
     ∃ g : S → ℝ, Measurable g ∧
@@ -183,6 +209,14 @@ theorem hasInvariantCondExp_iff {Θ Ω S V : Type*} [MeasurableSpace Ω] [Measur
           ∀ θ, (P θ)[(A ⁻¹' B).indicator (1 : Ω → ℝ) |
             MeasurableSpace.comap T inferInstance] =ᵐ[P θ] g ∘ T := by
   rfl
+
+/-- A sufficient statistic `T` in the canonical sense `ProbabilityTheory.IsCondExpSufficient`
+has parameter-invariant conditional expectations relative to every measurable statistic `A`. -/
+theorem IsCondExpSufficient.hasInvariantCondExp {Θ Ω S V : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace S] [MeasurableSpace V] {P : Θ → Measure Ω} {T : Ω → S}
+    (hT : IsCondExpSufficient P T) {A : Ω → V} (hA : Measurable A) :
+    HasInvariantCondExp P T A := fun _ hB ↦
+  hT.exists_measurable_condExp_indicator (hA hB)
 
 /-- Post-composing `A : Ω → V` with a measurable map `f : V → W` preserves
 `HasInvariantCondExp P T A`. -/
@@ -235,18 +269,22 @@ private lemma integrable_comp_of_isFiniteMeasure_withDensity {Ω S : Type*} [Mea
   rw [← ofReal_norm, Real.norm_eq_abs, abs_of_nonneg (hL_nn (T ω))]
 
 /-- **Invariance of conditional probabilities under `T`-measurable Radon–Nikodym tilting**: if
-`P₀` is a finite measure on `Ω`, `Q = P₀.withDensity (fun ω ↦ ENNReal.ofReal (L (T ω)))` is a
-finite measure weighted by a nonnegative measurable function of `T`, and `g ∘ T` is a `P₀`-almost
-everywhere version of `P₀[(A ⁻¹' B).indicator 1 | comap T]`, then `g ∘ T` is also a `Q`-almost
-everywhere version of `Q[(A ⁻¹' B).indicator 1 | comap T]`. -/
+`P₀` is a finite measure on `Ω`,
+`Q = P₀.withDensity (fun ω ↦ ENNReal.ofReal (L (T ω)))` is a finite measure weighted by a
+nonnegative measurable function of `T`, and `g ∘ T` is a `P₀`-almost everywhere version of
+`P₀[(A ⁻¹' B).indicator 1 | comap T]`, then `g ∘ T` is also a `Q`-almost everywhere version
+of `Q[(A ⁻¹' B).indicator 1 | comap T]`. -/
 theorem condExp_indicator_withDensity_comp_ae_eq {Ω S V : Type*} [mΩ : MeasurableSpace Ω]
     [mS : MeasurableSpace S] [MeasurableSpace V] {P₀ : Measure Ω} [IsFiniteMeasure P₀]
     {T : Ω → S} {A : Ω → V} (hT : Measurable T) (hA : Measurable A)
     {L : S → ℝ} (hL : Measurable L) (hL_nn : ∀ s, 0 ≤ L s)
     [IsFiniteMeasure (P₀.withDensity (fun ω ↦ ENNReal.ofReal (L (T ω))))]
     {B : Set V} (hB : MeasurableSet B) {g : S → ℝ} (hg : Measurable g)
-    (hP₀ : P₀[(A ⁻¹' B).indicator (1 : Ω → ℝ) | MeasurableSpace.comap T mS] =ᵐ[P₀] g ∘ T) :
-    (P₀.withDensity (fun ω ↦ ENNReal.ofReal (L (T ω))))[(A ⁻¹' B).indicator (1 : Ω → ℝ) |
+    (hP₀ :
+      P₀[(A ⁻¹' B).indicator (1 : Ω → ℝ) | MeasurableSpace.comap T mS] =ᵐ[P₀]
+        g ∘ T) :
+    (P₀.withDensity
+        (fun ω ↦ ENNReal.ofReal (L (T ω))))[(A ⁻¹' B).indicator (1 : Ω → ℝ) |
       MeasurableSpace.comap T mS] =ᵐ[P₀.withDensity (fun ω ↦ ENNReal.ofReal (L (T ω)))]
       g ∘ T := by
   -- Step 1: Establish integrability and L∞ bounds under P₀ and Q.
@@ -315,10 +353,10 @@ theorem condExp_indicator_withDensity_comp_ae_eq {Ω S V : Type*} [mΩ : Measura
     simp only [ρ, Pi.mul_apply, ENNReal.toReal_ofReal (hL_nn (T ω)), smul_eq_mul]
   rw [hleft, hright, setIntegral_condExp hm hLTI_int hE]
 
-/-- **Factorization criterion for `HasInvariantCondExp`**: if every `P θ` is a finite measure with
-Radon–Nikodym density `ENNReal.ofReal (L (T ω))` with respect to a common finite reference measure
-`P_ref`, where `L : S → ℝ` is measurable and nonnegative, then `HasInvariantCondExp P T A` holds
-for every measurable `A : Ω → V`. -/
+/-- **Factorization criterion for `HasInvariantCondExp`**: if every `P θ` is a finite measure
+with Radon–Nikodym density `ENNReal.ofReal (L (T ω))` with respect to a common finite
+reference measure `P_ref`, where `L : S → ℝ` is measurable and nonnegative, then
+`HasInvariantCondExp P T A` holds for every measurable `A : Ω → V`. -/
 theorem hasInvariantCondExp_of_withDensity_comp {Θ Ω S V : Type*} [MeasurableSpace Ω]
     [MeasurableSpace S] [MeasurableSpace V] {P : Θ → Measure Ω} [∀ θ, IsFiniteMeasure (P θ)]
     {T : Ω → S} {A : Ω → V} (hT : Measurable T) (hA : Measurable A)
@@ -339,10 +377,11 @@ theorem hasInvariantCondExp_of_withDensity_comp {Θ Ω S V : Type*} [MeasurableS
       (EventuallyEq.of_eq heq)
 
 /-- **Neyman–Fisher factorization criterion over an arbitrary dominating measure `μ`**: if each
-`P θ` is a finite measure of the form `μ.withDensity (fun ω ↦ ENNReal.ofReal (L θ (T ω) * h ω))`
-for measurable `L θ ≥ 0` and `h ≥ 0`, and there exists a base parameter `θ₀ : Θ` whose factor
-`L θ₀` is strictly positive everywhere on `S`, then `HasInvariantCondExp P T A` holds for every
-measurable `A : Ω → V` (even when `μ` is infinite, such as Lebesgue measure on `ℝⁿ`). -/
+`P θ` is a finite measure of the form
+`μ.withDensity (fun ω ↦ ENNReal.ofReal (L θ (T ω) * h ω))` for measurable `L θ ≥ 0` and
+`h ≥ 0`, and there exists a base parameter `θ₀ : Θ` whose factor `L θ₀` is strictly
+positive everywhere on `S`, then `HasInvariantCondExp P T A` holds for every measurable
+`A : Ω → V` (even when `μ` is infinite, such as Lebesgue measure on `ℝⁿ`). -/
 theorem hasInvariantCondExp_of_factorization_pos {Θ Ω S V : Type*} [MeasurableSpace Ω]
     [MeasurableSpace S] [MeasurableSpace V] {P : Θ → Measure Ω} [∀ θ, IsFiniteMeasure (P θ)]
     {T : Ω → S} {A : Ω → V} (hT : Measurable T) (hA : Measurable A)
@@ -374,15 +413,16 @@ end InvariantCondExp
 
 section Basu
 
-/-- **Basu's theorem under subfamily domination**: if `T : Ω → S` and `A : Ω → V` are measurable
-statistics on a family of probability measures `P : Θ → Measure Ω`, `T` is complete on a subfamily
-`Θ₀ : Set Θ` and sufficient with respect to `A` (`HasInvariantCondExp P T A`), `A` is ancillary
-(`IsAncillaryFamily P A`), and every induced law `(P θ).map T` is absolutely continuous with
-respect to `(P θ₀).map T` for some `θ₀ ∈ Θ₀`, then `T` and `A` are independent under `P θ`. -/
+/-- **Basu's theorem under subfamily domination**: if `T : Ω → S` and `A : Ω → V` are
+measurable statistics on a family of probability measures `P : Θ → Measure Ω`, `T` is complete
+on a subfamily `Θ₀ : Set Θ` and sufficient with respect to `A` (`HasInvariantCondExp P T A`),
+`A` is ancillary (`IsAncillaryFamily P A`), and every induced law `(P θ).map T` is absolutely
+continuous with respect to `(P θ₀).map T` for some `θ₀ ∈ Θ₀`, then `T` and `A` are
+independent under `P θ`. -/
 theorem basu_indepFun_of_dominated {Θ Ω S V : Type*} [MeasurableSpace Ω] [MeasurableSpace S]
     [MeasurableSpace V] {P : Θ → Measure Ω} [∀ θ, IsProbabilityMeasure (P θ)]
     {T : Ω → S} {A : Ω → V} {Θ₀ : Set Θ} (hT : Measurable T) (hA : Measurable A)
-    (hcomp : IsCompleteFamily (fun θ : Θ₀ ↦ (P θ.1).map T))
+    (hcomp : IsCompleteFamily (fun θ : Θ₀ ↦ (P θ.val).map T))
     (hanc : IsAncillaryFamily P A) (hsuff : HasInvariantCondExp P T A)
     (hdom : ∀ θ, ∃ θ₀ ∈ Θ₀, (P θ).map T ≪ (P θ₀).map T) (θ : Θ) :
     IndepFun T A (P θ) := by
@@ -399,47 +439,50 @@ theorem basu_indepFun_of_dominated {Θ Ω S V : Type*} [MeasurableSpace Ω] [Mea
   have hg_int_map : ∀ θ', Integrable g ((P θ').map T) := fun θ' ↦
     (integrable_map_measure hg.aestronglyMeasurable hT.aemeasurable).mpr
       (integrable_condExp.congr (hg_cond θ'))
-  have hd_int : ∀ θ₀ : Θ₀, Integrable d ((P θ₀.1).map T) := fun θ₀ ↦ by
-    have := hmap_prob θ₀.1
-    exact (hg_int_map θ₀.1).sub (integrable_const pB)
-  have hd_zero : ∀ θ₀ : Θ₀, ∫ s, d s ∂((P θ₀.1).map T) = 0 := fun θ₀ ↦ by
-    have := hmap_prob θ₀.1
-    have hcg : ∫ ω, g (T ω) ∂(P θ₀.1) =
-        ∫ ω, (P θ₀.1)[(A ⁻¹' B).indicator (1 : Ω → ℝ) |
-          MeasurableSpace.comap T inferInstance] ω ∂(P θ₀.1) :=
-      integral_congr_ae (hg_cond θ₀.1).symm
+  have hd_int : ∀ θ₀ : Θ₀, Integrable d ((P θ₀.val).map T) := fun θ₀ ↦ by
+    have := hmap_prob θ₀.val
+    exact (hg_int_map θ₀.val).sub (integrable_const pB)
+  have hd_zero : ∀ θ₀ : Θ₀, ∫ s, d s ∂((P θ₀.val).map T) = 0 := fun θ₀ ↦ by
+    have := hmap_prob θ₀.val
+    have hcg : ∫ ω, g (T ω) ∂(P θ₀.val) =
+        ∫ ω, (P θ₀.val)[(A ⁻¹' B).indicator (1 : Ω → ℝ) |
+          MeasurableSpace.comap T inferInstance] ω ∂(P θ₀.val) :=
+      integral_congr_ae (hg_cond θ₀.val).symm
     have hcond_int :
-        ∫ ω, (P θ₀.1)[(A ⁻¹' B).indicator (1 : Ω → ℝ) |
-          MeasurableSpace.comap T inferInstance] ω ∂(P θ₀.1) =
-        (P θ₀.1).real (A ⁻¹' B) := by
+        ∫ ω, (P θ₀.val)[(A ⁻¹' B).indicator (1 : Ω → ℝ) |
+          MeasurableSpace.comap T inferInstance] ω ∂(P θ₀.val) =
+        (P θ₀.val).real (A ⁻¹' B) := by
       rw [integral_condExp hT.comap_le, integral_indicator (hA hB)]
       simp only [Pi.one_apply, setIntegral_const, smul_eq_mul, mul_one]
-    rw [integral_sub (hg_int_map θ₀.1) (integrable_const pB),
+    rw [integral_sub (hg_int_map θ₀.val) (integrable_const pB),
       integral_map hT.aemeasurable hg.aestronglyMeasurable, hcg, hcond_int,
-      hpB_eq θ₀.1, integral_const, probReal_univ, one_smul, sub_self]
+      hpB_eq θ₀.val, integral_const, probReal_univ, one_smul, sub_self]
   -- Step 2: Apply completeness on Θ₀ and domination to deduce g ∘ T = pB a.e. under P θ.
   obtain ⟨θ₀, hθ₀, hll⟩ := hdom θ
-  have hd_ae_θ₀ : d =ᵐ[(P θ₀).map T] 0 := hcomp.ae_eq_zero hd_int hd_zero ⟨θ₀, hθ₀⟩
+  have hd_ae_θ₀ : d =ᵐ[(P θ₀).map T] 0 :=
+    hcomp.ae_eq_zero hd_int hd_zero ⟨θ₀, hθ₀⟩
   have hd_ae_θ : d =ᵐ[(P θ).map T] 0 := hll.ae_eq hd_ae_θ₀
   have hgT_ae : g ∘ T =ᵐ[P θ] fun _ ↦ pB := by
     have hpb := ae_of_ae_map hT.aemeasurable hd_ae_θ
     filter_upwards [hpb] with ω hω
     exact sub_eq_zero.mp hω
   have hcond_const :
-      (P θ)[(A ⁻¹' B).indicator (1 : Ω → ℝ) | MeasurableSpace.comap T inferInstance] =ᵐ[P θ]
-        fun _ ↦ pB :=
+      (P θ)[(A ⁻¹' B).indicator (1 : Ω → ℝ) |
+          MeasurableSpace.comap T inferInstance] =ᵐ[P θ] fun _ ↦ pB :=
     (hg_cond θ).trans hgT_ae
   -- Step 3: Integrate over T ⁻¹' C to verify factorization of probabilities.
   have hfB_int : Integrable ((A ⁻¹' B).indicator (1 : Ω → ℝ)) (P θ) :=
     (integrable_const (1 : ℝ)).indicator (hA hB)
-  have hTC_mT : MeasurableSet[MeasurableSpace.comap T inferInstance] (T ⁻¹' C) := ⟨C, hC, rfl⟩
+  have hTC_mT :
+      MeasurableSet[MeasurableSpace.comap T inferInstance] (T ⁻¹' C) := ⟨C, hC, rfl⟩
   have hreal_eq : (P θ).real (T ⁻¹' C ∩ A ⁻¹' B) = (P θ).real (T ⁻¹' C) * pB := by
     have h1 : ∫ ω in T ⁻¹' C, (A ⁻¹' B).indicator (1 : Ω → ℝ) ω ∂(P θ) =
         (P θ).real (T ⁻¹' C ∩ A ⁻¹' B) := by
       rw [setIntegral_indicator (hA hB)]
       simp only [Pi.one_apply, setIntegral_const, smul_eq_mul, mul_one]
     have h2 : ∫ ω in T ⁻¹' C,
-        (P θ)[(A ⁻¹' B).indicator (1 : Ω → ℝ) | MeasurableSpace.comap T inferInstance] ω ∂(P θ) =
+        (P θ)[(A ⁻¹' B).indicator (1 : Ω → ℝ) |
+          MeasurableSpace.comap T inferInstance] ω ∂(P θ) =
         (P θ).real (T ⁻¹' C) * pB := by
       rw [setIntegral_congr_ae (hT hC) (hcond_const.mono fun _ hω _ ↦ hω),
         setIntegral_const, smul_eq_mul]
@@ -451,13 +494,14 @@ theorem basu_indepFun_of_dominated {Θ Ω S V : Type*} [MeasurableSpace Ω] [Mea
     ← ENNReal.ofReal_mul ENNReal.toReal_nonneg, hreal_eq]
 
 /-- **Basu's theorem under ambient absolute continuity**: if `T : Ω → S` is complete on a
-subfamily `Θ₀ : Set Θ` such that every `P θ` is absolutely continuous with respect to `P θ₀` for
-some `θ₀ ∈ Θ₀`, `A : Ω → V` is ancillary, and `HasInvariantCondExp P T A` holds, then `T` and `A`
-are independent under `P θ`. -/
+subfamily `Θ₀ : Set Θ` such that every `P θ` is absolutely continuous with respect to `P θ₀`
+for some `θ₀ ∈ Θ₀`, `A : Ω → V` is ancillary, and `HasInvariantCondExp P T A` holds,
+then `T` and `A` are independent under `P θ`. -/
 theorem basu_indepFun_of_absolutelyContinuous {Θ Ω S V : Type*} [MeasurableSpace Ω]
-    [MeasurableSpace S] [MeasurableSpace V] {P : Θ → Measure Ω} [∀ θ, IsProbabilityMeasure (P θ)]
+    [MeasurableSpace S] [MeasurableSpace V] {P : Θ → Measure Ω}
+    [∀ θ, IsProbabilityMeasure (P θ)]
     {T : Ω → S} {A : Ω → V} {Θ₀ : Set Θ} (hT : Measurable T) (hA : Measurable A)
-    (hcomp : IsCompleteFamily (fun θ : Θ₀ ↦ (P θ.1).map T))
+    (hcomp : IsCompleteFamily (fun θ : Θ₀ ↦ (P θ.val).map T))
     (hanc : IsAncillaryFamily P A) (hsuff : HasInvariantCondExp P T A)
     (hdom : ∀ θ, ∃ θ₀ ∈ Θ₀, P θ ≪ P θ₀) (θ : Θ) :
     IndepFun T A (P θ) :=
@@ -467,19 +511,33 @@ theorem basu_indepFun_of_absolutelyContinuous {Θ Ω S V : Type*} [MeasurableSpa
       exact ⟨θ₀, hθ₀, hll.map hT⟩) θ
 
 /-- **Basu's theorem** (Basu, 1955): if `T : Ω → S` is a complete sufficient statistic
-(`IsCompleteFamily (fun θ ↦ (P θ).map T)` and `HasInvariantCondExp P T A`) and `A : Ω → V` is a
-measurable ancillary statistic (`IsAncillaryFamily P A`) for a family of probability measures
-`P : Θ → Measure Ω`, then `T` and `A` are independent under `P θ` for every `θ : Θ`. -/
-theorem basu_indepFun_of_invariantCondExp {Θ Ω S V : Type*} [MeasurableSpace Ω] [MeasurableSpace S]
-    [MeasurableSpace V] {P : Θ → Measure Ω} [∀ θ, IsProbabilityMeasure (P θ)]
-    {T : Ω → S} {A : Ω → V} (hT : Measurable T) (hA : Measurable A)
+(`IsCompleteFamily (fun θ ↦ (P θ).map T)` and `HasInvariantCondExp P T A`) and `A : Ω → V`
+is a measurable ancillary statistic (`IsAncillaryFamily P A`) for a family of probability
+measures `P : Θ → Measure Ω`, then `T` and `A` are independent under `P θ` for every
+`θ : Θ`. -/
+theorem basu_indepFun_of_invariantCondExp {Θ Ω S V : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace S] [MeasurableSpace V] {P : Θ → Measure Ω}
+    [∀ θ, IsProbabilityMeasure (P θ)] {T : Ω → S} {A : Ω → V}
+    (hT : Measurable T) (hA : Measurable A)
     (hcomp : IsCompleteFamily (fun θ ↦ (P θ).map T))
     (hanc : IsAncillaryFamily P A) (hsuff : HasInvariantCondExp P T A) (θ : Θ) :
     IndepFun T A (P θ) :=
   basu_indepFun_of_dominated (Θ₀ := Set.univ) hT hA
     (fun g hint hzero θ₀ ↦
-      hcomp g (fun θ' ↦ hint ⟨θ', trivial⟩) (fun θ' ↦ hzero ⟨θ', trivial⟩) θ₀.1)
+      hcomp g (fun θ' ↦ hint ⟨θ', trivial⟩) (fun θ' ↦ hzero ⟨θ', trivial⟩) θ₀.val)
     hanc hsuff (fun θ' ↦ ⟨θ', trivial, Measure.AbsolutelyContinuous.rfl⟩) θ
+
+/-- **Basu's theorem for canonical sufficient statistics** (`IsCondExpSufficient`): if
+`T : Ω → S` is complete and sufficient for `P`, and `A : Ω → V` is a measurable ancillary
+statistic (`IsAncillaryFamily P A`), then `T` and `A` are independent under every `P θ`. -/
+theorem basu_indepFun_of_isCondExpSufficient {Θ Ω S V : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace S] [MeasurableSpace V] {P : Θ → Measure Ω}
+    [∀ θ, IsProbabilityMeasure (P θ)] {T : Ω → S} {A : Ω → V} (hA : Measurable A)
+    (hcomp : IsCompleteFamily (fun θ ↦ (P θ).map T))
+    (hanc : IsAncillaryFamily P A) (hsuff : IsCondExpSufficient P T) (θ : Θ) :
+    IndepFun T A (P θ) :=
+  basu_indepFun_of_invariantCondExp hsuff.measurable hA hcomp hanc
+    (hsuff.hasInvariantCondExp hA) θ
 
 end Basu
 
@@ -573,10 +631,10 @@ theorem isCompleteFamily_gaussianReal {v : ℝ≥0} (hv : v ≠ 0) :
         (mul_pos (Real.exp_pos _) (Real.exp_pos _))).ne'
     exact hmeas_μ.mono_ac hac0
 
-/-- **Positive Basu witness on the bivariate Gaussian location family**: for every `μ : ℝ`, under
-the product law `(gaussianReal μ 1).prod (gaussianReal μ 1)` on `ℝ × ℝ`, the complete sufficient
-sum `fun x ↦ x.1 + x.2` and the location-ancillary difference `fun x ↦ x.1 - x.2` are independent,
-proved directly from `basu_indepFun_of_invariantCondExp`. -/
+/-- **Positive Basu witness on the bivariate Gaussian location family**: for every `μ : ℝ`,
+under the product law `(gaussianReal μ 1).prod (gaussianReal μ 1)` on `ℝ × ℝ`, the complete
+sufficient sum `fun x ↦ x.1 + x.2` and the location-ancillary difference `fun x ↦ x.1 - x.2`
+are independent, proved directly from `basu_indepFun_of_invariantCondExp`. -/
 theorem indepFun_add_sub_prod_gaussianReal (μ : ℝ) :
     IndepFun (fun x : ℝ × ℝ ↦ x.1 + x.2) (fun x : ℝ × ℝ ↦ x.1 - x.2)
       ((gaussianReal μ 1).prod (gaussianReal μ 1)) := by
@@ -641,11 +699,12 @@ theorem indepFun_add_sub_prod_gaussianReal (μ : ℝ) :
     ring
   exact basu_indepFun_of_invariantCondExp hT hA hcomp hanc hsuff μ
 
-/-- **Sharpness of completeness in Basu's theorem**: on `Ω = Bool × Bool` with singleton parameter
-space `Θ = Unit`, there exists a family of probability measures `P : Unit → Measure (Bool × Bool)`
-for which `Prod.snd` is ancillary (`IsAncillaryFamily P Prod.snd`) and `Prod.fst` has
-parameter-invariant conditional expectations (`HasInvariantCondExp P Prod.fst Prod.snd`), yet
-`Prod.fst` is not complete and `Prod.fst` and `Prod.snd` are not independent. -/
+/-- **Sharpness of completeness in Basu's theorem**: on `Ω = Bool × Bool` with singleton
+parameter space `Θ = Unit`, there exists a family of probability measures
+`P : Unit → Measure (Bool × Bool)` for which `Prod.snd` is ancillary
+(`IsAncillaryFamily P Prod.snd`) and `Prod.fst` has parameter-invariant conditional
+expectations (`HasInvariantCondExp P Prod.fst Prod.snd`), yet `Prod.fst` is not complete and
+`Prod.fst` and `Prod.snd` are not independent. -/
 theorem exists_ancillary_invariantCondExp_not_indepFun :
     ∃ (P : Unit → Measure (Bool × Bool)),
       (∀ θ, IsProbabilityMeasure (P θ)) ∧
@@ -654,7 +713,8 @@ theorem exists_ancillary_invariantCondExp_not_indepFun :
       ¬ IsCompleteFamily (fun θ : Unit ↦ (P θ).map Prod.fst) ∧
       ¬ IndepFun Prod.fst Prod.snd (P ()) := by
   let μ₀ : Measure (Bool × Bool) :=
-    (2⁻¹ : ℝ≥0∞) • Measure.dirac (true, true) + (2⁻¹ : ℝ≥0∞) • Measure.dirac (false, false)
+    (2⁻¹ : ℝ≥0∞) • Measure.dirac (true, true) +
+      (2⁻¹ : ℝ≥0∞) • Measure.dirac (false, false)
   let P : Unit → Measure (Bool × Bool) := fun _ ↦ μ₀
   have hhalf_add : (2⁻¹ : ℝ≥0∞) + 2⁻¹ = 1 := by
     rw [← mul_two, ENNReal.inv_mul_cancel (by norm_num) (by norm_num)]

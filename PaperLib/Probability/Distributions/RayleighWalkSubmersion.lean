@@ -14,7 +14,8 @@ import TauCeti.Geometry.Manifold.IsManifold.Pi
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Pi
 import TauCeti.Geometry.Sphere.LinearIsometry
-import TauCeti.Probability.Density
+import Mathlib.Probability.HasLaw
+import Mathlib.Probability.Density
 import TauCeti.Probability.Distributions.Beta.Uniform
 import TauCeti.Probability.Distributions.Uniform.Sphere.Coordinate
 import TauCeti.Topology.Algebra.UnitaryGroup
@@ -45,6 +46,11 @@ disintegration identity for `(uniformSphereMeasure ℝ³)⊗²`.
   `ProbabilityTheory.integral_twoStepDensity_twoStepCircleMap`: exact disintegration of
   `(uniformSphereMeasure ℝ³)⊗²` into `(uniformSphereSumMeasure 2) ⊗ uniformSphereMeasure ℝ³` via
   `twoStepCircleMap`.
+
+## References
+
+* Jason Cantarella, Tetsuo Deguchi, Clayton Shonkwiler, Erica Uehara, *Random graph embeddings
+  with general edge potentials*, arXiv:2205.09049 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -116,7 +122,8 @@ theorem surjective_mfderiv_sum_unitSphere_iff {n : ℕ} (hn : 2 ≤ n)
     rw [show g = (fun y : Fin n → S ↦ ∑ i ∈ Finset.univ, (y i : E)) from rfl,
       TauCeti.mvfderiv_fun_sum fun i _ ↦ (hcoord i).mdifferentiableAt, sum_apply]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [mvfderiv_apply_eq_mfderiv_apply, (hcoord i).mfderiv]
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, (hcoord i).mfderiv,
+      NormedSpace.fromTangentSpace_apply]
     rfl
   have hrange : (mvfderiv IPi g x).range = ⨆ i : Fin n, (ℝ ∙ (x i : E))ᗮ := by
     apply le_antisymm
@@ -345,7 +352,7 @@ private lemma twoStepVec_mem_unitSphere {sgn : ℝ} (hsgn : |sgn| = 1)
       rw [real_inner_smul_right, real_inner_smul_right, hev, mul_zero, mul_zero]
     exact orthCombo_mem_unitSphere he hw hew (by positivity) (by linarith)
   · rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_eq_abs, hsgn, one_mul]
-    exact mem_sphere_zero_iff_norm.mp u.2
+    exact mem_sphere_zero_iff_norm.mp u.property
 
 /-- Coordinate-free circle parametrization `Ψ(z, u) ∈ (S²)²` of pairs of unit vectors summing to
 `z` (with antipodal fallback `(u, -u)` on the degenerate locus `z = 0`, `‖z‖ ≥ 2`, or
@@ -380,7 +387,7 @@ theorem measurable_twoStepOrthVec_uncurry :
   let S := Metric.sphere (0 : E) 1
   have he : Measurable fun p : E × S ↦ ‖p.1‖⁻¹ • p.1 :=
     (measurable_norm.comp measurable_fst).inv.smul measurable_fst
-  have hu : Measurable fun p : E × S ↦ (p.2 : E) := measurable_subtype_coe.comp measurable_snd
+  have hu : Measurable fun p : E × S ↦ (p.2 : E) := measurable_subtypeVal.comp measurable_snd
   exact hu.sub (((continuous_inner (𝕜 := ℝ) (E := E)).measurable.comp (he.prodMk hu)).smul he)
 
 /-- Joint Borel measurability of `Function.uncurry ProbabilityTheory.twoStepCircleMap`. -/
@@ -390,7 +397,7 @@ theorem measurable_twoStepCircleMap_uncurry :
   let S := Metric.sphere (0 : E) 1
   rw [measurable_pi_iff]
   intro i
-  rw [← (MeasurableEmbedding.subtype_coe isClosed_sphere.measurableSet).measurable_comp_iff]
+  rw [← (MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet).measurable_comp_iff]
   have hcond : MeasurableSet
       {p : E × S | (0 < ‖p.1‖ ∧ ‖p.1‖ < 2) ∧ 0 < ‖twoStepOrthVec p.1 p.2‖} :=
     (((isOpen_lt continuous_const continuous_norm).inter
@@ -399,7 +406,7 @@ theorem measurable_twoStepCircleMap_uncurry :
         measurable_twoStepOrthVec_uncurry)
   have hvec : ∀ sgn : ℝ, Measurable (Function.uncurry (twoStepVec sgn)) := fun sgn ↦ by
     refine Measurable.ite hcond ?_
-      ((measurable_const (a := sgn)).smul (measurable_subtype_coe.comp measurable_snd))
+      ((measurable_const (a := sgn)).smul (measurable_subtypeVal.comp measurable_snd))
     have hnorm : Measurable fun p : E × S ↦ ‖p.1‖ := measurable_norm.comp measurable_fst
     exact ((hnorm.div_const 2).smul (hnorm.inv.smul measurable_fst)).add
       ((Real.continuous_sqrt.measurable.comp
@@ -444,7 +451,7 @@ private lemma twoStepCircleMap_diff {z : EuclideanSpace ℝ (Fin 3)} (hz : 0 < �
 private lemma map_sphere_mem {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (Q : E ≃ₗᵢ[ℝ] E) (u : Metric.sphere (0 : E) 1) : Q u ∈ Metric.sphere (0 : E) 1 := by
   rw [mem_sphere_zero_iff_norm, Q.norm_map]
-  exact mem_sphere_zero_iff_norm.mp u.2
+  exact mem_sphere_zero_iff_norm.mp u.property
 
 private lemma twoStepOrthVec_orthEquiv
     (Q : EuclideanSpace ℝ (Fin 3) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 3))
@@ -461,10 +468,11 @@ theorem twoStepCircleMap_orthEquiv
     (z : EuclideanSpace ℝ (Fin 3)) (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1)
     (i : Fin 2) :
     twoStepCircleMap (Q z) ⟨Q u, by
-        rw [mem_sphere_zero_iff_norm, Q.norm_map]; exact mem_sphere_zero_iff_norm.mp u.2⟩ i =
+        rw [mem_sphere_zero_iff_norm, Q.norm_map]
+        exact mem_sphere_zero_iff_norm.mp u.property⟩ i =
       ⟨Q (twoStepCircleMap z u i), by
         rw [mem_sphere_zero_iff_norm, Q.norm_map]
-        exact mem_sphere_zero_iff_norm.mp (twoStepCircleMap z u i).2⟩ := by
+        exact mem_sphere_zero_iff_norm.mp (twoStepCircleMap z u i).property⟩ := by
   have hvec : ∀ sgn : ℝ,
       twoStepVec sgn (Q z) ⟨Q u, map_sphere_mem Q u⟩ = Q (twoStepVec sgn z u) := fun sgn ↦ by
     unfold twoStepVec
@@ -534,7 +542,7 @@ theorem measure_orthProj_eq_zero {z : EuclideanSpace ℝ (Fin 3)} (hz : z ≠ 0)
       (fun u : S ↦ ⟪e, (u : E)⟫_ℝ) ⁻¹' ({-1, 1} : Set ℝ) := by
     intro u hu
     simp only [twoStepOrthVec, mem_ofPred_eq, not_lt, norm_le_zero_iff, sub_eq_zero] at hu
-    have hnorm := mem_sphere_zero_iff_norm.mp u.2
+    have hnorm := mem_sphere_zero_iff_norm.mp u.property
     rw [hu, norm_smul, he, mul_one, Real.norm_eq_abs] at hnorm
     simpa [Set.mem_insert_iff, Set.mem_singleton_iff, Or.comm] using
       (abs_eq (by norm_num : (0 : ℝ) ≤ 1)).mp hnorm
@@ -567,7 +575,7 @@ theorem measure_norm_sub_eq_zero_of_ne_one (z₀ : EuclideanSpace ℝ (Fin 3))
   · subst hz₀
     have hemp : {v : S | ‖(0 : E) - (v : E)‖ = c} = ∅ := by
       ext v
-      simp only [zero_sub, norm_neg, mem_sphere_zero_iff_norm.mp v.2, mem_ofPred_eq,
+      simp only [zero_sub, norm_neg, mem_sphere_zero_iff_norm.mp v.property, mem_ofPred_eq,
         mem_empty_iff_false, iff_false]
       exact Ne.symm hc
     rw [hemp, measure_empty]
@@ -579,7 +587,7 @@ theorem measure_norm_sub_eq_zero_of_ne_one (z₀ : EuclideanSpace ℝ (Fin 3))
     intro v hv
     simp only [mem_ofPred_eq, mem_preimage, mem_singleton_iff] at hv ⊢
     have hsq : ‖z₀ - (v : E)‖ ^ 2 = c ^ 2 := by rw [hv]
-    have hnorm_v : ‖(v : E)‖ = 1 := mem_sphere_zero_iff_norm.mp v.2
+    have hnorm_v : ‖(v : E)‖ = 1 := mem_sphere_zero_iff_norm.mp v.property
     have hz_eq : z₀ = ‖z₀‖ • e := by dsimp only [e]; rw [smul_inv_smul₀ hr_pos.ne']
     rw [norm_sub_sq_real, hnorm_v, hz_eq, real_inner_smul_left, norm_smul,
       Real.norm_of_nonneg hr_pos.le, he, mul_one] at hsq
@@ -624,8 +632,8 @@ private lemma measure_ball_sub_sphere_le (w : EuclideanSpace ℝ (Fin 3))
     have hsq : ‖w - (v : E)‖ ^ 2 < R ^ 2 :=
       sq_lt_sq.mpr (by rwa [abs_of_nonneg (norm_nonneg _), abs_of_pos hR_pos])
     have hw_eq : w = r • e := by dsimp only [e]; rw [smul_inv_smul₀ hr_pos.ne']
-    rw [norm_sub_sq_real, mem_sphere_zero_iff_norm.mp v.2, hw_eq, real_inner_smul_left, norm_smul,
-      Real.norm_of_nonneg hr_pos.le, he, mul_one] at hsq
+    rw [norm_sub_sq_real, mem_sphere_zero_iff_norm.mp v.property, hw_eq, real_inner_smul_left,
+      norm_smul, Real.norm_of_nonneg hr_pos.le, he, mul_one] at hsq
     change r ^ 2 - 2 * (r * ⟪e, (v : E)⟫_ℝ) + 1 ^ 2 < R ^ 2 at hsq
     rw [div_lt_iff₀ (by positivity)]
     linarith
@@ -671,7 +679,7 @@ theorem setLIntegral_twoStepDensity_lt_le (w : EuclideanSpace ℝ (Fin 3))
       ext v
       simp only [mem_ofPred_eq, mem_empty_iff_false, iff_false, not_lt]
       have htri := norm_sub_norm_le (v : E) w
-      rw [mem_sphere_zero_iff_norm.mp v.2, norm_sub_rev] at htri
+      rw [mem_sphere_zero_iff_norm.mp v.property, norm_sub_rev] at htri
       linarith
     rw [hemp, setLIntegral_empty]
     exact bot_le
@@ -680,9 +688,9 @@ theorem setLIntegral_twoStepDensity_lt_le (w : EuclideanSpace ℝ (Fin 3))
     {v : S | δ / 2 ^ (k + 1) ≤ ‖w - (v : E)‖ ∧ ‖w - (v : E)‖ < δ / 2 ^ k}
   have hB_meas : ∀ k : ℕ, MeasurableSet (B k) := fun k ↦
     (isClosed_le continuous_const
-      ((continuous_const.sub continuous_subtype_val).norm)).measurableSet.inter
+      ((continuous_const.sub continuous_subtypeVal).norm)).measurableSet.inter
       (isOpen_lt
-        ((continuous_const.sub continuous_subtype_val).norm) continuous_const).measurableSet
+        ((continuous_const.sub continuous_subtypeVal).norm) continuous_const).measurableSet
   have hcov : {v : S | 0 < ‖w - (v : E)‖ ∧ ‖w - (v : E)‖ < δ} ⊆ ⋃ k : ℕ, B k := by
     intro v ⟨hv_pos, hv_lt⟩
     have hex : ∃ k : ℕ, δ / 2 ^ (k + 1) ≤ ‖w - (v : E)‖ := by
@@ -703,10 +711,10 @@ theorem setLIntegral_twoStepDensity_lt_le (w : EuclideanSpace ℝ (Fin 3))
         ENNReal.ofReal (twoStepDensity (w - (v : E))) ∂σ := by
     have hmeas1 : MeasurableSet {v : S | ‖w - (v : E)‖ < δ} :=
       (isOpen_lt
-        ((continuous_const.sub continuous_subtype_val).norm) continuous_const).measurableSet
+        ((continuous_const.sub continuous_subtypeVal).norm) continuous_const).measurableSet
     have hmeas2 : MeasurableSet {v : S | 0 < ‖w - (v : E)‖ ∧ ‖w - (v : E)‖ < δ} :=
       (isOpen_lt continuous_const
-        ((continuous_const.sub continuous_subtype_val).norm)).measurableSet.inter hmeas1
+        ((continuous_const.sub continuous_subtypeVal).norm)).measurableSet.inter hmeas1
     rw [← lintegral_indicator hmeas1, ← lintegral_indicator hmeas2]
     refine lintegral_congr fun v ↦ ?_
     by_cases hv0 : 0 < ‖w - (v : E)‖ <;> by_cases hvδ : ‖w - (v : E)‖ < δ
@@ -768,7 +776,8 @@ theorem map_pi_uniformSphereMeasure_orthEquiv (k : ℕ)
     (Measure.pi fun _ : Fin k ↦
         TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin 3))).map
       (fun x i ↦ ⟨Q (x i), by
-        rw [mem_sphere_zero_iff_norm, Q.norm_map]; exact mem_sphere_zero_iff_norm.mp (x i).2⟩) =
+        rw [mem_sphere_zero_iff_norm, Q.norm_map]
+        exact mem_sphere_zero_iff_norm.mp (x i).property⟩) =
       Measure.pi fun _ : Fin k ↦
         TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin 3)) := by
   exact (MeasureTheory.measurePreserving_pi _ _ fun _ ↦
@@ -883,8 +892,8 @@ theorem map_twoStepCircleMap_prod_eq_pi :
       rw [hLHS_inv g] at hm
       exact hm
     have hmeas_sum_u : Measurable fun p : (Fin 2 → S) × S ↦ ((p.1 0 : E) + (p.1 1 : E), p.2) :=
-      ((measurable_subtype_coe.comp ((measurable_pi_apply 0).comp measurable_fst)).add
-        (measurable_subtype_coe.comp ((measurable_pi_apply 1).comp measurable_fst))).prodMk
+      ((measurable_subtypeVal.comp ((measurable_pi_apply 0).comp measurable_fst)).add
+        (measurable_subtypeVal.comp ((measurable_pi_apply 1).comp measurable_fst))).prodMk
           measurable_snd
     have hmeas_comb : Measurable fun p : G × ((Fin 2 → S) × S) ↦
         f (act2 p.1 (twoStepCircleMap ((p.2.1 0 : E) + (p.2.1 1 : E)) p.2.2)) :=
@@ -958,8 +967,8 @@ theorem map_twoStepCircleMap_prod_eq_pi :
   set z : E := (x 0 : E) + (x 1 : E)
   set d₁ : E := (2 : ℝ)⁻¹ • ((x 0 : E) - (x 1 : E))
   set d₂ : E := (2 : ℝ)⁻¹ • ((twoStepCircleMap z u 0 : E) - (twoStepCircleMap z u 1 : E))
-  have hx0_norm : ‖(x 0 : E)‖ = 1 := mem_sphere_zero_iff_norm.mp (x 0).2
-  have hx1_norm : ‖(x 1 : E)‖ = 1 := mem_sphere_zero_iff_norm.mp (x 1).2
+  have hx0_norm : ‖(x 0 : E)‖ = 1 := mem_sphere_zero_iff_norm.mp (x 0).property
+  have hx1_norm : ‖(x 1 : E)‖ = 1 := mem_sphere_zero_iff_norm.mp (x 1).property
   have hd₁_orth : ⟪z, d₁⟫_ℝ = 0 := by
     dsimp only [z, d₁]
     rw [real_inner_smul_right, inner_add_left, inner_sub_right, inner_sub_right,
@@ -1035,7 +1044,7 @@ theorem map_twoStepCircleMap_prod_eq_pi :
               ((twoStepCircleMap z u 0 : E) - (twoStepCircleMap z u 1 : E)) := by
             rw [hsum, smul_sub]
     rw [hx1_decomp, map_sub, map_smul, hRz, hRd₁, ← hb_decomp]
-  obtain ⟨r₀, hr₀_eq⟩ := Matrix.UnitaryGroup.toLinearIsometryEquiv_surjective R
+  obtain ⟨r₀, hr₀_eq⟩ := Matrix.UnitaryGroup.toLinearIsometryEquiv.surjective R
   have hact_mul : ∀ g : G, act2 (g * r₀) x = act2 g (twoStepCircleMap z u) := fun g ↦ by
     ext i : 1
     apply Subtype.ext

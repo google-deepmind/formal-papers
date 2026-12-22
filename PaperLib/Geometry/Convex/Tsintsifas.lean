@@ -32,6 +32,11 @@ together with the opposite-orientation symmetric form, an arbitrary three-line f
   ratio bound and arbitrary pairwise linearly independent normal-triple corollary.
 - `Convex.tsintsifas_witness_triangle_eq`, `Convex.tsintsifas_witness_unitBall`: concrete
   witnesses on `TauCeti.fullSimplex 2` (equality `= 3 / 2`) and `closedBall 0 1`.
+
+## References
+
+* Hongyu Cheng, Amitabh Basu, *A centerpoint theorem for three planar convex bodies*,
+  arXiv:2609.32953 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1143,7 +1148,7 @@ private lemma volume_real_fullSimplex_sub_lines_eq :
     exact hxnot ⟨lt_of_le_of_ne h0 (Ne.symm hnot.1.1),
       lt_of_le_of_ne h1 (Ne.symm hnot.1.2), lt_of_le_of_ne h01 hnot.2⟩
   have hdiff0 : volume (S₂ \ S₁) = 0 := measure_mono_null hdiff_sub (by
-    rw [← le_zero_iff]
+    rw [← nonpos_iff_eq_zero]
     calc volume (Z₀ ∪ Z₁ ∪ Z₂) ≤ volume (Z₀ ∪ Z₁) + volume Z₂ := measure_union_le _ _
       _ ≤ volume Z₀ + volume Z₁ + volume Z₂ := add_le_add_left (measure_union_le _ _) _
       _ = 0 := by rw [hline0, hline1, hline2, add_zero, add_zero])

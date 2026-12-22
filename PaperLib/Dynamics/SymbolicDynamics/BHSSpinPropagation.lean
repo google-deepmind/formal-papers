@@ -57,11 +57,11 @@ private lemma measurable_proj_fst (ι : Type*) :
 
 private lemma bernoulliHomMeasure_fairCoin_cyl {ι : Type*} (F : Finset ι) (q : F → Bool) :
     ProbabilityTheory.bernoulliHomMeasure ι fairCoinParam
-        {y : ι → Bool | ∀ i : F, y i.1 = q i} =
+        {y : ι → Bool | ∀ i : F, y i.val = q i} =
       (1 / 2 : ℝ≥0∞) ^ F.card := by
   let S : Set ι := (F : Set ι)
-  let qS : S → Bool := fun i ↦ q ⟨i.1, Finset.mem_coe.mp i.2⟩
-  have hpre : {y : ι → Bool | ∀ i : F, y i.1 = q i} =
+  let qS : S → Bool := fun i ↦ q ⟨i.val, Finset.mem_coe.mp i.property⟩
+  have hpre : {y : ι → Bool | ∀ i : F, y i.val = q i} =
       S.domRestrict ⁻¹' ({qS} : Set (S → Bool)) := by
     ext y
     simp only [mem_ofPred_eq, mem_preimage, mem_singleton_iff, funext_iff, Set.domRestrict_apply,
@@ -69,7 +69,7 @@ private lemma bernoulliHomMeasure_fairCoin_cyl {ι : Type*} (F : Finset ι) (q :
     exact ⟨fun h ⟨x, hx⟩ ↦ h ⟨x, Finset.mem_coe.mp hx⟩,
       fun h ⟨x, hx⟩ ↦ h ⟨x, Finset.mem_coe.mpr hx⟩⟩
   have hmeas_dom : Measurable (S.domRestrict : (ι → Bool) → S → Bool) :=
-    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
   rw [hpre, ProbabilityTheory.bernoulliHomMeasure_def,
     ← Measure.map_apply hmeas_dom (measurableSet_singleton qS),
     ProbabilityTheory.map_domRestrict_bernoulliProdMeasure,
@@ -93,9 +93,9 @@ private lemma bernoulliHomMeasure_fairCoin_prefix (n : ℕ) (p : Fin n → Bool)
     ProbabilityTheory.bernoulliHomMeasure ℕ fairCoinParam
         {y : ℕ → Bool | TauCeti.Probability.prefixProj Bool n y = p} =
       (1 / 2 : ℝ≥0∞) ^ n := by
-  let q : Finset.range n → Bool := fun i ↦ p ⟨i.1, Finset.mem_range.mp i.2⟩
+  let q : Finset.range n → Bool := fun i ↦ p ⟨i.val, Finset.mem_range.mp i.property⟩
   have hset : {y : ℕ → Bool | TauCeti.Probability.prefixProj Bool n y = p} =
-      {y : ℕ → Bool | ∀ i : Finset.range n, y i.1 = q i} := by
+      {y : ℕ → Bool | ∀ i : Finset.range n, y i.val = q i} := by
     ext y
     simp only [mem_ofPred_eq, funext_iff, TauCeti.Probability.prefixProj_apply]
     exact ⟨fun h ⟨i, hi⟩ ↦ h ⟨i, Finset.mem_range.mp hi⟩,
@@ -234,22 +234,22 @@ private lemma twoSidedGChainLaw_fst_Icc {S : (ℕ → Bool) → Finset ℕ} {ξ 
     (hμ : isGChain (bhsTransitionFun S ξ) hrule.isDoeblinFunction μ)
     (a b : ℕ) (q : Finset.Icc (-(a : ℤ)) (b : ℤ) → Bool) :
     twoSidedGChainLaw (bhsTransitionFun S ξ) hrule.isDoeblinFunction μ
-        {z : ℤ → BHSAlphabet | ∀ i : Finset.Icc (-(a : ℤ)) (b : ℤ), (z i.1).1 = q i} =
+        {z : ℤ → BHSAlphabet | ∀ i : Finset.Icc (-(a : ℤ)) (b : ℤ), (z i.val).1 = q i} =
       (1 / 2 : ℝ≥0∞) ^ (a + b + 1) := by
   have : IsProbabilityMeasure μ := hμ.1
   induction b with
   | zero =>
     let p : Fin (a + 1) → Bool := fun i ↦
-      q ⟨-(i.1 : ℤ), Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩
+      q ⟨-(i.val : ℤ), Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩
     have hpre : {z : ℤ → BHSAlphabet |
-          ∀ i : Finset.Icc (-(a : ℤ)) ((0 : ℕ) : ℤ), (z i.1).1 = q i} =
+          ∀ i : Finset.Icc (-(a : ℤ)) ((0 : ℕ) : ℤ), (z i.val).1 = q i} =
         twoSidedBackwardProj ⁻¹'
           {w : ℕ → BHSAlphabet |
             TauCeti.Probability.prefixProj Bool (a + 1) (fun i ↦ (w i).1) = p} := by
       ext z
       simp only [mem_ofPred_eq, mem_preimage, funext_iff, TauCeti.Probability.prefixProj_apply,
         twoSidedBackwardProj_apply, p]
-      refine ⟨fun h i ↦ h ⟨-(i.1 : ℤ), Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩,
+      refine ⟨fun h i ↦ h ⟨-(i.val : ℤ), Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩,
         fun h ⟨t, ht⟩ ↦ ?_⟩
       rw [Finset.mem_Icc] at ht
       have hi := h ⟨(-t).toNat, by omega⟩
@@ -271,24 +271,24 @@ private lemma twoSidedGChainLaw_fst_Icc {S : (ℕ → Bool) → Finset ℕ} {ξ 
       map_fst_eq_bernoulliHomMeasure_nat hrule hμ, bernoulliHomMeasure_fairCoin_prefix, add_zero]
   | succ b ih =>
     let q' : Finset.Icc (-(a : ℤ)) (b : ℤ) → Bool := fun i ↦
-      q ⟨i.1, Finset.mem_Icc.mpr
-        ⟨(Finset.mem_Icc.mp i.2).1, by have := (Finset.mem_Icc.mp i.2).2; omega⟩⟩
+      q ⟨i.val, Finset.mem_Icc.mpr
+        ⟨(Finset.mem_Icc.mp i.property).1, by have := (Finset.mem_Icc.mp i.property).2; omega⟩⟩
     let y₀ : Bool := q ⟨((b + 1 : ℕ) : ℤ), Finset.mem_Icc.mpr ⟨by omega, le_rfl⟩⟩
     let P_b : Set (Fin (b + 1) → (ℕ → BHSAlphabet)) :=
-      {u | (∀ d : Fin (a + 1), (u 0 d.1).1 =
-              q' ⟨-(d.1 : ℤ), Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩) ∧
+      {u | (∀ d : Fin (a + 1), (u 0 d.val).1 =
+              q' ⟨-(d.val : ℤ), Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩) ∧
             ∀ k : Fin b, (u k.succ 0).1 =
-              q' ⟨(k.1 + 1 : ℤ), Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩}
+              q' ⟨(k.val + 1 : ℤ), Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩}
     let Q_b : Set (ℕ → BHSAlphabet) := {w | (w 0).1 = y₀}
     have hP_b : MeasurableSet P_b := by
       have h1 : MeasurableSet {u : Fin (b + 1) → (ℕ → BHSAlphabet) | ∀ d : Fin (a + 1),
-          (u 0 d.1).1 = q' ⟨-(d.1 : ℤ), Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩} := by
+          (u 0 d.val).1 = q' ⟨-(d.val : ℤ), Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩} := by
         rw [Set.ofPred_forall]
         exact MeasurableSet.iInter fun d ↦
-          (measurable_fst.comp ((measurable_pi_apply d.1).comp (measurable_pi_apply 0)))
+          (measurable_fst.comp ((measurable_pi_apply d.val).comp (measurable_pi_apply 0)))
             (measurableSet_singleton _)
       have h2 : MeasurableSet {u : Fin (b + 1) → (ℕ → BHSAlphabet) | ∀ k : Fin b,
-          (u k.succ 0).1 = q' ⟨(k.1 + 1 : ℤ), Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩} := by
+          (u k.succ 0).1 = q' ⟨(k.val + 1 : ℤ), Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩} := by
         rw [Set.ofPred_forall]
         exact MeasurableSet.iInter fun k ↦
           (measurable_fst.comp ((measurable_pi_apply 0).comp (measurable_pi_apply k.succ)))
@@ -298,13 +298,13 @@ private lemma twoSidedGChainLaw_fst_Icc {S : (ℕ → Bool) → Finset ℕ} {ξ 
       (measurable_fst.comp (measurable_pi_apply 0)) (measurableSet_singleton y₀)
     have hmeas_cyl : ∀ (m : ℕ) (r : Finset.Icc (-(a : ℤ)) (m : ℤ) → Bool),
         MeasurableSet {z : ℤ → BHSAlphabet |
-          ∀ i : Finset.Icc (-(a : ℤ)) (m : ℤ), (z i.1).1 = r i} := fun m r ↦ by
+          ∀ i : Finset.Icc (-(a : ℤ)) (m : ℤ), (z i.val).1 = r i} := fun m r ↦ by
       rw [Set.ofPred_forall]
       exact MeasurableSet.iInter fun i ↦
-        (measurable_fst.comp (measurable_pi_apply i.1)) (measurableSet_singleton (r i))
+        (measurable_fst.comp (measurable_pi_apply i.val)) (measurableSet_singleton (r i))
     have hpre_b : twoSidedPath ⁻¹'
-        {z : ℤ → BHSAlphabet | ∀ i : Finset.Icc (-(a : ℤ)) (b : ℤ), (z i.1).1 = q' i} =
-        (fun ω : ℕ → (ℕ → BHSAlphabet) ↦ fun i : Fin (b + 1) ↦ ω i.1) ⁻¹' P_b := by
+        {z : ℤ → BHSAlphabet | ∀ i : Finset.Icc (-(a : ℤ)) (b : ℤ), (z i.val).1 = q' i} =
+        (fun ω : ℕ → (ℕ → BHSAlphabet) ↦ fun i : Fin (b + 1) ↦ ω i.val) ⁻¹' P_b := by
       ext ω
       simp only [mem_preimage, mem_ofPred_eq, P_b]
       have h0eq : twoSidedPath ω 0 = ω 0 0 := twoSidedPath_ofNat ω 0
@@ -323,7 +323,7 @@ private lemma twoSidedGChainLaw_fst_Icc {S : (ℕ → Bool) → Finset ℕ} {ξ 
             convert hi using 2
             · rfl
             · exact Subtype.ext hneg.symm
-        · have hi := h ⟨((k.1 + 1 : ℕ) : ℤ), Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩
+        · have hi := h ⟨((k.val + 1 : ℕ) : ℤ), Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩
           rw [twoSidedPath_ofNat] at hi
           simpa [Fin.val_succ, Nat.cast_add, Nat.cast_one] using hi
       · rintro ⟨hneg, hpos⟩ ⟨t, ht⟩
@@ -349,17 +349,17 @@ private lemma twoSidedGChainLaw_fst_Icc {S : (ℕ → Bool) → Finset ℕ} {ξ 
           simpa only [Fin.val_zero, twoSidedPath_negSucc, heq] using hd
     have hpre_succ : twoSidedPath ⁻¹'
         {z : ℤ → BHSAlphabet |
-          ∀ i : Finset.Icc (-(a : ℤ)) ((b + 1 : ℕ) : ℤ), (z i.1).1 = q i} =
-        (fun ω : ℕ → (ℕ → BHSAlphabet) ↦ ((fun i : Fin (b + 1) ↦ ω i.1), ω (b + 1))) ⁻¹'
+          ∀ i : Finset.Icc (-(a : ℤ)) ((b + 1 : ℕ) : ℤ), (z i.val).1 = q i} =
+        (fun ω : ℕ → (ℕ → BHSAlphabet) ↦ ((fun i : Fin (b + 1) ↦ ω i.val), ω (b + 1))) ⁻¹'
           (P_b ×ˢ Q_b) := by
       ext ω
       simp only [mem_preimage, mem_prod, mem_ofPred_eq]
       constructor
       · intro h
         have h' : ω ∈ twoSidedPath ⁻¹' {z : ℤ → BHSAlphabet |
-            ∀ i : Finset.Icc (-(a : ℤ)) (b : ℤ), (z i.1).1 = q' i} := fun i ↦
-          h ⟨i.1, Finset.mem_Icc.mpr
-            ⟨(Finset.mem_Icc.mp i.2).1, by have := (Finset.mem_Icc.mp i.2).2; omega⟩⟩
+            ∀ i : Finset.Icc (-(a : ℤ)) (b : ℤ), (z i.val).1 = q' i} := fun i ↦
+          h ⟨i.val, Finset.mem_Icc.mpr
+            ⟨(Finset.mem_Icc.mp i.property).1, by have := (Finset.mem_Icc.mp i.property).2; omega⟩⟩
         rw [hpre_b] at h'
         refine ⟨h', ?_⟩
         have hb1 := h ⟨((b + 1 : ℕ) : ℤ), Finset.mem_Icc.mpr ⟨by omega, le_rfl⟩⟩
@@ -368,7 +368,7 @@ private lemma twoSidedGChainLaw_fst_Icc {S : (ℕ → Bool) → Finset ℕ} {ξ 
       · rintro ⟨hP, hQ⟩ ⟨t, ht⟩
         rw [Finset.mem_Icc] at ht
         by_cases htb : t ≤ (b : ℤ)
-        · have hmem : ω ∈ (fun ω : ℕ → (ℕ → BHSAlphabet) ↦ fun i : Fin (b + 1) ↦ ω i.1) ⁻¹'
+        · have hmem : ω ∈ (fun ω : ℕ → (ℕ → BHSAlphabet) ↦ fun i : Fin (b + 1) ↦ ω i.val) ⁻¹'
             P_b := hP
           rw [← hpre_b] at hmem
           exact hmem ⟨t, Finset.mem_Icc.mpr ⟨ht.1, htb⟩⟩
@@ -377,10 +377,11 @@ private lemma twoSidedGChainLaw_fst_Icc {S : (ℕ → Bool) → Finset ℕ} {ξ 
           rw [twoSidedPath_ofNat]
           exact hQ
     have hmeas_pair : Measurable
-        (fun ω : ℕ → (ℕ → BHSAlphabet) ↦ ((fun i : Fin (b + 1) ↦ ω i.1), ω (b + 1))) :=
-      (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1).prodMk (measurable_pi_apply (b + 1))
-    have hmeas_pref : Measurable (fun ω : ℕ → (ℕ → BHSAlphabet) ↦ fun i : Fin (b + 1) ↦ ω i.1) :=
-      measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+        (fun ω : ℕ → (ℕ → BHSAlphabet) ↦ ((fun i : Fin (b + 1) ↦ ω i.val), ω (b + 1))) :=
+      (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val).prodMk
+        (measurable_pi_apply (b + 1))
+    have hmeas_pref : Measurable (fun ω : ℕ → (ℕ → BHSAlphabet) ↦ fun i : Fin (b + 1) ↦ ω i.val) :=
+      measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
     rw [twoSidedGChainLaw_def, Measure.map_apply measurable_twoSidedPath (hmeas_cyl (b + 1) q),
       hpre_succ, ← Measure.map_apply hmeas_pair (hP_b.prod hQ_b),
       TauCeti.Probability.markovChainLaw_map_prefix_succ_eq_compProd,
@@ -409,11 +410,11 @@ theorem map_fst_twoSidedGChainLaw_eq_bernoulliHomMeasure {S : (ℕ → Bool) →
   let ν := twoSidedGChainLaw (bhsTransitionFun S ξ) hrule.isDoeblinFunction μ
   let C : Set (Set (ℤ → Bool)) :=
     {s | ∃ (a b : ℕ) (q : Finset.Icc (-(a : ℤ)) (b : ℤ) → Bool),
-      s = {y : ℤ → Bool | ∀ i : Finset.Icc (-(a : ℤ)) (b : ℤ), y i.1 = q i}}
+      s = {y : ℤ → Bool | ∀ i : Finset.Icc (-(a : ℤ)) (b : ℤ), y i.val = q i}}
   have hpi : IsPiSystem C := by
     rintro _ ⟨a₁, b₁, q₁, rfl⟩ _ ⟨a₂, b₂, q₂, rfl⟩ ⟨y₀, hy₁, hy₂⟩
     let a := max a₁ a₂; let b := max b₁ b₂
-    refine ⟨a, b, fun i ↦ y₀ i.1, ?_⟩
+    refine ⟨a, b, fun i ↦ y₀ i.val, ?_⟩
     ext y
     simp only [mem_inter_iff, mem_ofPred_eq]
     refine ⟨fun ⟨h1, h2⟩ ⟨t, ht⟩ ↦ ?_, fun h ↦ ⟨fun ⟨t, ht⟩ ↦ ?_, fun ⟨t, ht⟩ ↦ ?_⟩⟩
@@ -431,11 +432,11 @@ theorem map_fst_twoSidedGChainLaw_eq_bernoulliHomMeasure {S : (ℕ → Bool) →
       exact (h ⟨t, ht'⟩).trans (hy₂ ⟨t, ht⟩)
   have hmeas_cyl : ∀ (a b : ℕ) (q : Finset.Icc (-(a : ℤ)) (b : ℤ) → Bool),
       MeasurableSet {y : ℤ → Bool |
-        ∀ i : Finset.Icc (-(a : ℤ)) (b : ℤ), y i.1 = q i} := fun a b q ↦ by
+        ∀ i : Finset.Icc (-(a : ℤ)) (b : ℤ), y i.val = q i} := fun a b q ↦ by
     rw [Set.ofPred_forall]
     refine MeasurableSet.iInter fun i ↦ ?_
-    change MeasurableSet ((fun y : ℤ → Bool ↦ y i.1) ⁻¹' {q i})
-    exact (measurable_pi_apply i.1) (measurableSet_singleton (q i))
+    change MeasurableSet ((fun y : ℤ → Bool ↦ y i.val) ⁻¹' {q i})
+    exact (measurable_pi_apply i.val) (measurableSet_singleton (q i))
   have hgen : (inferInstance : MeasurableSpace (ℤ → Bool)) = MeasurableSpace.generateFrom C := by
     refine le_antisymm ?_ (MeasurableSpace.generateFrom_le ?_)
     · rw [MeasurableSpace.pi_eq_generateFrom_projections]
@@ -446,10 +447,10 @@ theorem map_fst_twoSidedGChainLaw_eq_bernoulliHomMeasure {S : (ℕ → Bool) →
         Finset.mem_Icc.mpr ⟨by omega, by omega⟩
       have hdecomp : (Function.eval t ⁻¹' U : Set (ℤ → Bool)) =
           ⋃ q ∈ {q : Finset.Icc (-(a : ℤ)) (a : ℤ) → Bool | q ⟨t, ht_mem⟩ ∈ U},
-            {y : ℤ → Bool | ∀ i : Finset.Icc (-(a : ℤ)) (a : ℤ), y i.1 = q i} := by
+            {y : ℤ → Bool | ∀ i : Finset.Icc (-(a : ℤ)) (a : ℤ), y i.val = q i} := by
         ext y
         simp only [mem_preimage, mem_iUnion, mem_ofPred_eq, exists_prop]
-        exact ⟨fun hy ↦ ⟨fun i ↦ y i.1, hy, fun _ ↦ rfl⟩,
+        exact ⟨fun hy ↦ ⟨fun i ↦ y i.val, hy, fun _ ↦ rfl⟩,
           fun ⟨q, hq, hyq⟩ ↦ by simpa [hyq ⟨t, ht_mem⟩] using hq⟩
       rw [hdecomp]
       exact MeasurableSet.biUnion (Set.to_countable _) fun q _ ↦
@@ -639,7 +640,7 @@ private lemma bhs_pattern_mgf_bound {P : ℕ} (hP : 3 ≤ P) (k : ℕ)
   have hS₁_card : S₁.card = bhsOpenCard P (k + 1) :=
     (Finset.card_image_of_injOn (hneg_inj hC₁_sub)).trans hpurity.1
   have hS₂_odd : Odd S₂.card := (Finset.card_image_of_injOn (hneg_inj hC₂_sub)).symm ▸ hpurity.2.1
-  have hS₂_nonempty : S₂.Nonempty := Finset.nonempty_iff_ne_empty.mpr fun h ↦
+  have hS₂_nonempty : S₂.Nonempty := Finset.ne_empty_iff_nonempty.mp fun h ↦
     Nat.not_odd_zero (by rwa [h, Finset.card_empty] at hS₂_odd)
   have hS₁_lt_S₂ : ∀ d₁ ∈ S₁, ∀ d₂ ∈ S₂, d₁ < d₂ := fun d₁ hd₁ d₂ hd₂ ↦ by
     obtain ⟨t₁, ht₁, rfl⟩ := Finset.mem_image.mp hd₁
@@ -656,7 +657,7 @@ private lemma bhs_pattern_mgf_bound {P : ℕ} (hP : 3 ≤ P) (k : ℕ)
   have hrStop_le_S₂ : ∀ d₂ ∈ S₂, rStop ≤ d₂ := fun d₂ hd₂ ↦ Finset.min'_le S₂ d₂ hd₂
   let cyl : ℕ → Set (ℕ → BHSAlphabet) := fun r ↦
     {w | TauCeti.Probability.prefixProj Bool (N - r) (fun i ↦ (w i).1) =
-      fun i ↦ φ ⟨r + i.1, by omega⟩}
+      fun i ↦ φ ⟨r + i.val, by omega⟩}
   let S₁ge : ℕ → Finset ℕ := fun r ↦ S₁.filter (r ≤ ·)
   let F : ℕ → (ℕ → BHSAlphabet) → ℝ≥0∞ := fun r w ↦
     (cyl r).indicator (fun w ↦
@@ -766,7 +767,7 @@ private lemma bhs_pattern_mgf_bound {P : ℕ} (hP : 3 ≤ P) (k : ℕ)
         simp_rw [hF_split, ← mul_assoc, ← Finset.sum_mul]
         refine mul_le_mul_of_nonneg_right ?_ bot_le
         let wFull : ℕ → BHSAlphabet :=
-          prependWord (fun i : Fin r ↦ (φ ⟨i.1, lt_trans i.2 hrN⟩, false))
+          prependWord (fun i : Fin r ↦ (φ ⟨i.val, lt_trans i.isLt hrN⟩, false))
             (prependSymbol (y₀, false) w)
         have hwFull_pref : TauCeti.Probability.prefixProj Bool N (fun i ↦ (wFull i).1) = φ := by
           ext ⟨i, hi⟩; simp only [TauCeti.Probability.prefixProj_apply, wFull]
@@ -921,7 +922,7 @@ private lemma bhs_pattern_mgf_bound {P : ℕ} (hP : 3 ≤ P) (k : ℕ)
   rw [hS₁ge0, hS₁_card, (hμ.2 N (by omega)).2] at hF0_bound
   have hpow_exp : c ^ bhsOpenCard P (k + 1) =
       ENNReal.ofReal (Real.exp (-((bhsOpenCard P (k + 1) : ℝ) * α ^ 2))) := by
-    dsimp only [c]; rw [← ENNReal.ofReal_pow (Real.exp_pos _).le, ← Real.exp_nat_mul]
+    dsimp only [c]; rw [← ENNReal.ofReal_pow (Real.exp_pos _).le, ← Real.exp_natCast_mul]
     congr 2; ring
   rw [hpow_exp] at hF0_bound
   let A : Set (ℕ → BHSAlphabet) :=
@@ -1333,7 +1334,7 @@ private lemma bhsOpenSignAt_shift_twoSidedBackwardProj {P k m : ℕ} {z : ℤ �
 private lemma measurableSet_bhsO_nonempty_lt (P k m : ℕ) :
     MeasurableSet {y : ℤ → Bool | (bhsO P k y).Nonempty ∧ ∀ t ∈ bhsO P k y, t < -(m : ℤ)} := by
   let F := Finset.Icc (-(bhsLookback P (k + 1) : ℤ)) (-1)
-  let π : (ℤ → Bool) → (F → Bool) := fun y t ↦ y t.1
+  let π : (ℤ → Bool) → (F → Bool) := fun y t ↦ y t.val
   let S : Set (ℤ → Bool) :=
     {y : ℤ → Bool | (bhsO P k y).Nonempty ∧ ∀ t ∈ bhsO P k y, t < -(m : ℤ)}
   have hdep : ∀ y₁ y₂ : ℤ → Bool, π y₁ = π y₂ → (y₁ ∈ S ↔ y₂ ∈ S) := fun y₁ y₂ hπ ↦ by
@@ -1342,7 +1343,7 @@ private lemma measurableSet_bhsO_nonempty_lt (P k m : ℕ) :
   have hEq : S = π ⁻¹' (π '' S) := by
     ext y; exact ⟨fun hy ↦ ⟨y, hy, rfl⟩, fun ⟨y', hy', heq⟩ ↦ (hdep y' y heq).mp hy'⟩
   change MeasurableSet S; rw [hEq]
-  exact (measurable_pi_iff.mpr fun t ↦ measurable_pi_apply t.1)
+  exact (measurable_pi_iff.mpr fun t ↦ measurable_pi_apply t.val)
     (Set.toFinite (π '' S)).measurableSet
 
 /-- For `32 ≤ P`, assuming summable nesting-failure and shift-clearance probabilities under fair

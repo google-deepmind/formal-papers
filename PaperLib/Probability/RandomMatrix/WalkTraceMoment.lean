@@ -49,6 +49,11 @@ independent sub-Gaussian upper-triangular entries:
   an $M \times M$ standard Gaussian Wigner matrix via layer-cake integration.
 * `ProbabilityTheory.integral_trace_pow_wigner_le`: $2p$-th trace moment bound for an
   $M \times M$ standard Gaussian Wigner matrix.
+
+## References
+
+* Wei-Kuo Chen, Arnab Sen, Qiang Wu, *Joint parameter estimations for spin glasses*,
+  arXiv:2406.10760 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -359,7 +364,7 @@ private lemma edgeOf_symm {n : ℕ} (u v : Fin n) : edgeOf u v = edgeOf v u := b
   · simp [hgt.le, not_le.mpr hgt]
 
 private lemma matrix_apply_edgeOf {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ} (hA : A.IsSymm)
-    (u v : Fin n) : A (edgeOf u v).1.1 (edgeOf u v).1.2 = A u v := by
+    (u v : Fin n) : A (edgeOf u v).val.1 (edgeOf u v).val.2 = A u v := by
   unfold edgeOf; split_ifs with h
   · rfl
   · exact hA.apply u v
@@ -447,7 +452,7 @@ private lemma trace_pow_eq_sum_walks {n m : ℕ} (hm : 1 ≤ m) (A : Matrix (Fin
 private lemma walk_prod_eq_prod_edgeMult {m n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ}
     (hA : A.IsSymm) (w : Fin m → Fin n) :
     ∏ t : Fin m, A (w t) (w (nextStep m t)) =
-      ∏ e : UIdx n, (A e.1.1 e.1.2) ^ (walkEdgeMult w e) := by
+      ∏ e : UIdx n, (A e.val.1 e.val.2) ^ (walkEdgeMult w e) := by
   rw [← Finset.prod_fiberwise_of_maps_to
     (s := (Finset.univ : Finset (Fin m))) (t := (Finset.univ : Finset (UIdx n)))
     (g := fun t : Fin m ↦ edgeOf (w t) (w (nextStep m t)))
@@ -456,10 +461,10 @@ private lemma walk_prod_eq_prod_edgeMult {m n : ℕ} {A : Matrix (Fin n) (Fin n)
   calc ∏ t ∈ Finset.univ.filter (fun t : Fin m ↦ edgeOf (w t) (w (nextStep m t)) = e),
           A (w t) (w (nextStep m t))
       = ∏ _t ∈ Finset.univ.filter (fun t : Fin m ↦ edgeOf (w t) (w (nextStep m t)) = e),
-          A e.1.1 e.1.2 :=
+          A e.val.1 e.val.2 :=
         Finset.prod_congr rfl fun t ht ↦ by
           rw [← matrix_apply_edgeOf hA, (Finset.mem_filter.mp ht).2]
-    _ = (A e.1.1 e.1.2) ^ (walkEdgeMult w e) := by rw [Finset.prod_const]; rfl
+    _ = (A e.val.1 e.val.2) ^ (walkEdgeMult w e) := by rw [Finset.prod_const]; rfl
 
 private lemma integrable_walk_prod_subG {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} {n m : ℕ} (hm : 1 ≤ m)
@@ -537,7 +542,7 @@ private lemma integral_trace_pow_gaussian_eq_sum {N p : ℕ} (hp : 1 ≤ p)
     ∫ z : UIdx N → ℝ, ((Matrix.hadamard b (symmMatrixOfUpperTri z)) ^ (2 * p)).trace
         ∂(stdGaussPi N) =
       ∑ w : Fin (2 * p) → Fin N,
-        (∏ e : UIdx N, (b e.1.1 e.1.2) ^ (walkEdgeMult w e)) *
+        (∏ e : UIdx N, (b e.val.1 e.val.2) ^ (walkEdgeMult w e)) *
           ∏ e : UIdx N, ∫ x : ℝ, x ^ (walkEdgeMult w e) ∂(gaussianReal 0 1) := by
   let _ : IsProbabilityMeasure (stdGaussPi N) := isProbabilityMeasure_stdGaussPi N
   let W : (UIdx N → ℝ) → Matrix (Fin N) (Fin N) ℝ :=
@@ -556,12 +561,12 @@ private lemma integral_trace_pow_gaussian_eq_sum {N p : ℕ} (hp : 1 ≤ p)
   refine Finset.sum_congr rfl fun w _ ↦ ?_
   have hterm (z : UIdx N → ℝ) :
       ∏ t : Fin (2 * p), W z (w t) (w (nextStep (2 * p) t)) =
-        (∏ e : UIdx N, (b e.1.1 e.1.2) ^ (walkEdgeMult w e)) *
+        (∏ e : UIdx N, (b e.val.1 e.val.2) ^ (walkEdgeMult w e)) *
           ∏ e : UIdx N, (z e) ^ (walkEdgeMult w e) := by
     rw [walk_prod_eq_prod_edgeMult (hW_symm z) w, ← Finset.prod_mul_distrib]
     exact Finset.prod_congr rfl fun e _ ↦ by
-      rw [← mul_pow, show W z e.1.1 e.1.2 = b e.1.1 e.1.2 * z e by
-        simp [W, Matrix.hadamard_apply, symmMatrixOfUpperTri_apply_of_le z e.2]]
+      rw [← mul_pow, show W z e.val.1 e.val.2 = b e.val.1 e.val.2 * z e by
+        simp [W, Matrix.hadamard_apply, symmMatrixOfUpperTri_apply_of_le z e.property]]
   simp_rw [hterm]
   rw [integral_const_mul]
   congr 1
@@ -579,9 +584,9 @@ theorem integral_trace_pow_symm_sub_le_gaussian {Ω : Type*} [MeasurableSpace Ω
     (hg_symm : ∀ ω, (g ω).IsSymm)
     (hg_meas : ∀ i j, Measurable (fun ω ↦ g ω i j))
     (hg_indep : iIndepFun (fun (e : {ij : Fin N × Fin N // ij.1 ≤ ij.2}) ω ↦
-      g ω e.1.1 e.1.2) P)
+      g ω e.val.1 e.val.2) P)
     (hg_subG : ∀ e : {ij : Fin N × Fin N // ij.1 ≤ ij.2},
-      HasSubgaussianMGF (fun ω ↦ g ω e.1.1 e.1.2) (κ ^ 2) P) :
+      HasSubgaussianMGF (fun ω ↦ g ω e.val.1 e.val.2) (κ ^ 2) P) :
     ∫ q : Ω × Ω, ((Matrix.hadamard b (g q.1 - g q.2)) ^ (2 * p)).trace ∂(P.prod P) ≤
       (4 * Real.sqrt 2 * (κ : ℝ)) ^ (2 * p) *
         ∫ z : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ,
@@ -616,16 +621,17 @@ theorem integral_trace_pow_symm_sub_le_gaussian {Ω : Type*} [MeasurableSpace Ω
   refine Finset.sum_le_sum fun w _ ↦ ?_
   have hterm (q : Ω × Ω) :
       ∏ t : Fin (2 * p), Y q (w t) (w (nextStep (2 * p) t)) =
-        (∏ e : UIdx N, (b e.1.1 e.1.2) ^ (walkEdgeMult w e)) *
-          ∏ e : UIdx N, (g q.1 e.1.1 e.1.2 - g q.2 e.1.1 e.1.2) ^ (walkEdgeMult w e) := by
+        (∏ e : UIdx N, (b e.val.1 e.val.2) ^ (walkEdgeMult w e)) *
+          ∏ e : UIdx N, (g q.1 e.val.1 e.val.2 - g q.2 e.val.1 e.val.2) ^ (walkEdgeMult w e) := by
     rw [walk_prod_eq_prod_edgeMult (hY_symm q) w, ← Finset.prod_mul_distrib]
     exact Finset.prod_congr rfl fun e _ ↦ by rw [← mul_pow]; rfl
   simp_rw [hterm]
   rw [integral_const_mul,
-    integral_prod_sub_of_iIndepFun (fun e ↦ hg_meas e.1.1 e.1.2) hg_indep (walkEdgeMult w)]
+    integral_prod_sub_of_iIndepFun (fun e ↦ hg_meas e.val.1 e.val.2) hg_indep (walkEdgeMult w)]
   by_cases heven : ∀ e : UIdx N, Even (walkEdgeMult w e)
   · have hprod_le :
-        ∏ e : UIdx N, ∫ q : Ω × Ω, (g q.1 e.1.1 e.1.2 - g q.2 e.1.1 e.1.2) ^ (walkEdgeMult w e)
+        ∏ e : UIdx N, ∫ q : Ω × Ω, (g q.1 e.val.1 e.val.2 -
+            g q.2 e.val.1 e.val.2) ^ (walkEdgeMult w e)
             ∂(P.prod P) ≤
           (4 * Real.sqrt 2 * (κ : ℝ)) ^ (2 * p) *
             ∏ e : UIdx N, ∫ x : ℝ, x ^ (walkEdgeMult w e) ∂(gaussianReal 0 1) := by
@@ -639,20 +645,22 @@ theorem integral_trace_pow_symm_sub_le_gaussian {Ω : Type*} [MeasurableSpace Ω
             rw [Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum, sum_walkEdgeMult]
     have hmul := mul_le_mul_of_nonneg_left hprod_le
       (Finset.prod_nonneg (s := (Finset.univ : Finset (UIdx N)))
-        fun e _ ↦ Even.pow_nonneg (heven e) (b e.1.1 e.1.2))
+        fun e _ ↦ Even.pow_nonneg (heven e) (b e.val.1 e.val.2))
     linarith
   · push Not at heven
     obtain ⟨e₀, he₀⟩ := heven
     obtain ⟨k, hk⟩ := he₀
     have hgauss0 : ∫ x : ℝ, x ^ (walkEdgeMult w e₀) ∂(gaussianReal 0 1) = 0 := by
       rw [hk]; exact integral_pow_gaussianReal_zero_one_odd k
-    have hsub0 : ∫ q : Ω × Ω, (g q.1 e₀.1.1 e₀.1.2 - g q.2 e₀.1.1 e₀.1.2) ^ (walkEdgeMult w e₀)
+    have hsub0 : ∫ q : Ω × Ω, (g q.1 e₀.val.1 e₀.val.2 -
+        g q.2 e₀.val.1 e₀.val.2) ^ (walkEdgeMult w e₀)
         ∂(P.prod P) = 0 := by
       have hc := integral_sub_pow_comparison_gaussian (hg_subG e₀) (walkEdgeMult w e₀)
       rw [hgauss0, mul_zero] at hc; linarith
     rw [Finset.prod_eq_zero
         (f := fun e : UIdx N ↦
-          ∫ q : Ω × Ω, (g q.1 e.1.1 e.1.2 - g q.2 e.1.1 e.1.2) ^ (walkEdgeMult w e) ∂(P.prod P))
+          ∫ q : Ω × Ω, (g q.1 e.val.1 e.val.2 -
+              g q.2 e.val.1 e.val.2) ^ (walkEdgeMult w e) ∂(P.prod P))
         (Finset.mem_univ e₀) hsub0,
       Finset.prod_eq_zero (f := fun e ↦ ∫ x : ℝ, x ^ (walkEdgeMult w e) ∂(gaussianReal 0 1))
         (Finset.mem_univ e₀) hgauss0]
@@ -693,7 +701,7 @@ private def IsCanonShape {m v : ℕ} (s : Fin m → Fin v) : Prop :=
   Function.Surjective s ∧ StrictMono (firstTimeTotal s)
 
 private def mapEdge {v n : ℕ} (ι : Fin v ↪ Fin n) (e : UIdx v) : UIdx n :=
-  edgeOf (ι e.1.1) (ι e.1.2)
+  edgeOf (ι e.val.1) (ι e.val.2)
 
 private lemma mapEdge_injective {v n : ℕ} (ι : Fin v ↪ Fin n) :
     Function.Injective (mapEdge ι) := by
@@ -703,9 +711,9 @@ private lemma mapEdge_injective {v n : ℕ} (ι : Fin v ↪ Fin n) :
   split_ifs at hv <;> simp only [Prod.mk.injEq] at hv
   · exact Subtype.ext (Prod.ext (ι.injective hv.1) (ι.injective hv.2))
   · have h1 := ι.injective hv.1; have h2 := ι.injective hv.2
-    have := e₁.2; have := e₂.2; exact Subtype.ext (Prod.ext (by omega) (by omega))
+    have := e₁.property; have := e₂.property; exact Subtype.ext (Prod.ext (by omega) (by omega))
   · have h1 := ι.injective hv.1; have h2 := ι.injective hv.2
-    have := e₁.2; have := e₂.2; exact Subtype.ext (Prod.ext (by omega) (by omega))
+    have := e₁.property; have := e₂.property; exact Subtype.ext (Prod.ext (by omega) (by omega))
   · exact Subtype.ext (Prod.ext (ι.injective hv.2) (ι.injective hv.1))
 
 private lemma mapEdge_edgeOf {v n : ℕ} (ι : Fin v ↪ Fin n) (a b : Fin v) :
@@ -743,8 +751,8 @@ private lemma isEvenWalk_comp_emb_iff {m v n : ℕ} (ι : Fin v ↪ Fin n) (s : 
 
 private lemma prod_b_pow_comp_emb {m v n : ℕ} {b : Matrix (Fin n) (Fin n) ℝ} (hb : b.IsSymm)
     (ι : Fin v ↪ Fin n) (s : Fin m → Fin v) :
-    ∏ e : UIdx n, (b e.1.1 e.1.2) ^ (walkEdgeMult (ι ∘ s) e) =
-      ∏ e : UIdx v, (b (ι e.1.1) (ι e.1.2)) ^ (walkEdgeMult s e) := by
+    ∏ e : UIdx n, (b e.val.1 e.val.2) ^ (walkEdgeMult (ι ∘ s) e) =
+      ∏ e : UIdx v, (b (ι e.val.1) (ι e.val.2)) ^ (walkEdgeMult s e) := by
   rw [(Finset.prod_subset (Finset.subset_univ (Finset.univ.image (mapEdge ι))) fun e _ he ↦ by
     rw [walkEdgeMult_comp_emb_eq_zero_of_not_mem ι s he, pow_zero]).symm,
     Finset.prod_image (fun _ _ _ _ h ↦ mapEdge_injective ι h)]
@@ -959,15 +967,15 @@ private lemma integral_trace_pow_gaussian_eq_sum_shapes {N p : ℕ} (hp : 1 ≤ 
         ∑ s ∈ canonEvenShapes p v,
           (∏ e : UIdx v, ∫ x : ℝ, x ^ (walkEdgeMult s e) ∂(gaussianReal 0 1)) *
             ∑ ι : Fin v ↪ Fin N,
-              ∏ e : UIdx v, (b (ι e.1.1) (ι e.1.2)) ^ (walkEdgeMult s e) := by
+              ∏ e : UIdx v, (b (ι e.val.1) (ι e.val.2)) ^ (walkEdgeMult s e) := by
   classical
   rw [integral_trace_pow_gaussian_eq_sum hp hb]
   have hfilter :
       ∑ w : Fin (2 * p) → Fin N,
-          (∏ e : UIdx N, (b e.1.1 e.1.2) ^ (walkEdgeMult w e)) *
+          (∏ e : UIdx N, (b e.val.1 e.val.2) ^ (walkEdgeMult w e)) *
             ∏ e : UIdx N, ∫ x : ℝ, x ^ (walkEdgeMult w e) ∂(gaussianReal 0 1) =
         ∑ w ∈ (Finset.univ : Finset (Fin (2 * p) → Fin N)).filter isEvenWalk,
-          (∏ e : UIdx N, (b e.1.1 e.1.2) ^ (walkEdgeMult w e)) *
+          (∏ e : UIdx N, (b e.val.1 e.val.2) ^ (walkEdgeMult w e)) *
             ∏ e : UIdx N, ∫ x : ℝ, x ^ (walkEdgeMult w e) ∂(gaussianReal 0 1) := by
     symm
     refine Finset.sum_subset (Finset.filter_subset _ _) fun w _ hw ↦ ?_
@@ -1071,7 +1079,7 @@ private lemma sum_emb_b_pow_le_card_emb_mul {N p v M : ℕ}
     (hmax : ∀ i j : Fin N, |b i j| ≤ σmax)
     (hM_ge : (σ / σmax) ^ 2 + (p : ℝ) ≤ (M : ℝ)) (hM_pos : 1 ≤ M)
     {s : Fin (2 * p) → Fin v} (hs : IsCanonShape s) (heven : isEvenWalk s) :
-    ∑ ι : Fin v ↪ Fin N, ∏ e : UIdx v, (b (ι e.1.1) (ι e.1.2)) ^ (walkEdgeMult s e) ≤
+    ∑ ι : Fin v ↪ Fin N, ∏ e : UIdx v, (b (ι e.val.1) (ι e.val.2)) ^ (walkEdgeMult s e) ≤
       ((N : ℝ) / (M : ℝ)) * σmax ^ (2 * p) * (Fintype.card (Fin v ↪ Fin M) : ℝ) := by
   classical
   let Kpos : Finset (Fin v) := Finset.univ.filter (fun k : Fin v ↦ 0 < k.val)
@@ -1093,12 +1101,12 @@ private lemma sum_emb_b_pow_le_card_emb_mul {N p v M : ℕ}
             Finset.sum_congr rfl fun e he ↦ Nat.sub_add_cancel (hT_mult e he)
     rw [hT_card] at hsum_sub; omega
   have hpt_emb (ι : Fin v ↪ Fin N) :
-      ∏ e : UIdx v, (b (ι e.1.1) (ι e.1.2)) ^ (walkEdgeMult s e) ≤
+      ∏ e : UIdx v, (b (ι e.val.1) (ι e.val.2)) ^ (walkEdgeMult s e) ≤
         σmax ^ (2 * p - 2 * (v - 1)) *
           ∏ k : Fin v, (if hk : 0 < k.val then b (ι (canonParent hs k hk)) (ι k) ^ 2 else 1) := by
     have hT_le :
-        ∏ e ∈ T, (b (ι e.1.1) (ι e.1.2)) ^ (walkEdgeMult s e) ≤
-          (∏ e ∈ T, b (ι e.1.1) (ι e.1.2) ^ 2) * ∏ e ∈ T, σmax ^ (walkEdgeMult s e - 2) := by
+        ∏ e ∈ T, (b (ι e.val.1) (ι e.val.2)) ^ (walkEdgeMult s e) ≤
+          (∏ e ∈ T, b (ι e.val.1) (ι e.val.2) ^ 2) * ∏ e ∈ T, σmax ^ (walkEdgeMult s e - 2) := by
       rw [← Finset.prod_mul_distrib]
       refine Finset.prod_le_prod₀ (fun e _ ↦ Even.pow_nonneg (heven e) _) fun e he ↦ ?_
       have hge2 := hT_mult e he
@@ -1108,7 +1116,7 @@ private lemma sum_emb_b_pow_le_card_emb_mul {N p v M : ℕ}
       exact mul_le_mul_of_nonneg_left
         (pow_le_pow_left₀ (abs_nonneg _) (hmax _ _) _) (sq_nonneg _)
     have hc_le :
-        ∏ e ∈ Tᶜ, (b (ι e.1.1) (ι e.1.2)) ^ (walkEdgeMult s e) ≤
+        ∏ e ∈ Tᶜ, (b (ι e.val.1) (ι e.val.2)) ^ (walkEdgeMult s e) ≤
           ∏ e ∈ Tᶜ, σmax ^ (walkEdgeMult s e) :=
       Finset.prod_le_prod₀ (fun e _ ↦ Even.pow_nonneg (heven e) _) fun e _ ↦ by
         rw [← (heven e).pow_abs]; exact pow_le_pow_left₀ (abs_nonneg _) (hmax _ _) _
@@ -1117,7 +1125,7 @@ private lemma sum_emb_b_pow_le_card_emb_mul {N p v M : ℕ}
           (if hk : 0 < k.val then b (ι (canonParent hs k hk)) (ι k) ^ 2 else 1) = 1 :=
       Finset.prod_eq_one fun k hk ↦ by simp [(Finset.mem_filter.mp hk).2]
     have htree_eq :
-        ∏ e ∈ T, b (ι e.1.1) (ι e.1.2) ^ 2 =
+        ∏ e ∈ T, b (ι e.val.1) (ι e.val.2) ^ 2 =
           ∏ k : Fin v, (if hk : 0 < k.val then b (ι (canonParent hs k hk)) (ι k) ^ 2 else 1) := by
       rw [Finset.prod_image (canonTreeEdge_injOn hs),
         ← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun k : Fin v ↦ 0 < k.val),
@@ -1125,21 +1133,21 @@ private lemma sum_emb_b_pow_le_card_emb_mul {N p v M : ℕ}
       exact Finset.prod_congr rfl fun k hk ↦ by
         simp only [canonTreeEdge, (Finset.mem_filter.mp hk).2, ↓reduceDIte]
     rw [← Finset.prod_mul_prod_compl T]
-    calc (∏ e ∈ T, (b (ι e.1.1) (ι e.1.2)) ^ (walkEdgeMult s e)) *
-            ∏ e ∈ Tᶜ, (b (ι e.1.1) (ι e.1.2)) ^ (walkEdgeMult s e)
-        ≤ ((∏ e ∈ T, b (ι e.1.1) (ι e.1.2) ^ 2) *
+    calc (∏ e ∈ T, (b (ι e.val.1) (ι e.val.2)) ^ (walkEdgeMult s e)) *
+            ∏ e ∈ Tᶜ, (b (ι e.val.1) (ι e.val.2)) ^ (walkEdgeMult s e)
+        ≤ ((∏ e ∈ T, b (ι e.val.1) (ι e.val.2) ^ 2) *
             ∏ e ∈ T, σmax ^ (walkEdgeMult s e - 2)) *
             ∏ e ∈ Tᶜ, σmax ^ (walkEdgeMult s e) :=
           mul_le_mul hT_le hc_le (Finset.prod_nonneg fun e _ ↦ Even.pow_nonneg (heven e) _)
             (by positivity)
       _ = ((∏ e ∈ T, σmax ^ (walkEdgeMult s e - 2)) * ∏ e ∈ Tᶜ, σmax ^ (walkEdgeMult s e)) *
-            ∏ e ∈ T, b (ι e.1.1) (ι e.1.2) ^ 2 := by ring
+            ∏ e ∈ T, b (ι e.val.1) (ι e.val.2) ^ 2 := by ring
       _ = σmax ^ (2 * p - 2 * (v - 1)) *
             ∏ k : Fin v, (if hk : 0 < k.val then b (ι (canonParent hs k hk)) (ι k) ^ 2 else 1) := by
           rw [Finset.prod_pow_eq_pow_sum, Finset.prod_pow_eq_pow_sum, ← pow_add, hexp_sum,
             htree_eq]
   have hsum_emb_le :
-      ∑ ι : Fin v ↪ Fin N, ∏ e : UIdx v, (b (ι e.1.1) (ι e.1.2)) ^ (walkEdgeMult s e) ≤
+      ∑ ι : Fin v ↪ Fin N, ∏ e : UIdx v, (b (ι e.val.1) (ι e.val.2)) ^ (walkEdgeMult s e) ≤
         σmax ^ (2 * p - 2 * (v - 1)) * ((N : ℝ) * σ ^ (2 * (v - 1))) := by
     have h1 := (Finset.sum_le_sum (s := (Finset.univ : Finset (Fin v ↪ Fin N)))
       fun ι _ ↦ hpt_emb ι).trans_eq (Finset.mul_sum _ _ _).symm
@@ -1176,7 +1184,7 @@ private lemma sum_emb_b_pow_le_card_emb_mul {N p v M : ℕ}
       σmax ^ (2 * p) * (σ / σmax) ^ (2 * (v - 1)) := by
     rw [div_pow, mul_div_assoc', eq_div_iff (pow_pos hσmax_pos _).ne',
       mul_right_comm, ← pow_add, Nat.sub_add_cancel (by omega : 2 * (v - 1) ≤ 2 * p)]
-  calc ∑ ι : Fin v ↪ Fin N, ∏ e : UIdx v, (b (ι e.1.1) (ι e.1.2)) ^ (walkEdgeMult s e)
+  calc ∑ ι : Fin v ↪ Fin N, ∏ e : UIdx v, (b (ι e.val.1) (ι e.val.2)) ^ (walkEdgeMult s e)
       ≤ (N : ℝ) * (σmax ^ (2 * p) * (σ / σmax) ^ (2 * (v - 1))) :=
         hsum_emb_le.trans_eq (by rw [← hexp_eq]; ring)
     _ ≤ (N : ℝ) * (σmax ^ (2 * p) * ∏ j ∈ Finset.Ico 1 v, ((M - j : ℕ) : ℝ)) := by gcongr
@@ -1222,11 +1230,11 @@ theorem integral_trace_pow_structured_gaussian_le_wigner {N p M : ℕ} (hp : 1 �
   have hgw_nn : 0 ≤ ∏ e : UIdx v, ∫ x : ℝ, x ^ (walkEdgeMult s e) ∂(gaussianReal 0 1) :=
     Finset.prod_nonneg fun e _ ↦ integral_nonneg fun x ↦ Even.pow_nonneg (hs_even e) x
   have hones : ∑ ι : Fin v ↪ Fin M,
-      ∏ e : UIdx v, (oneM (ι e.1.1) (ι e.1.2)) ^ (walkEdgeMult s e) =
+      ∏ e : UIdx v, (oneM (ι e.val.1) (ι e.val.2)) ^ (walkEdgeMult s e) =
       (Fintype.card (Fin v ↪ Fin M) : ℝ) := by simp [oneM]
   rw [hones]
   calc (∏ e : UIdx v, ∫ x : ℝ, x ^ (walkEdgeMult s e) ∂(gaussianReal 0 1)) *
-          ∑ ι : Fin v ↪ Fin N, ∏ e : UIdx v, (b (ι e.1.1) (ι e.1.2)) ^ (walkEdgeMult s e)
+          ∑ ι : Fin v ↪ Fin N, ∏ e : UIdx v, (b (ι e.val.1) (ι e.val.2)) ^ (walkEdgeMult s e)
       ≤ (∏ e : UIdx v, ∫ x : ℝ, x ^ (walkEdgeMult s e) ∂(gaussianReal 0 1)) *
           (((N : ℝ) / (M : ℝ)) * σmax ^ (2 * p) * (Fintype.card (Fin v ↪ Fin M) : ℝ)) :=
         mul_le_mul_of_nonneg_left

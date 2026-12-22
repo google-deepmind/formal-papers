@@ -68,6 +68,8 @@ All results are proved under standard Lean axioms.
 - D. Cichoń, I. B. Jung, and J. Stochel, *Normality via local spectral radii*,
   J. Operator Theory **61** (2009), no. 2, 253–277, Sublemma 6.3.
 - J. B. Conway, *A Course in Functional Analysis*, 2nd ed., Springer-Verlag, New York, 1990.
+* Zenon Jan Jablonski, Il Bong Jung, Jan Stochel, *Criteria for algebraic operators to be
+  unitary*, arXiv:2404.08386 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -558,7 +560,7 @@ theorem IsAlgebraic.exists_norm_pow_le_mul_pow_spectralRadius {T : E →L[ℂ] E
   have : Nontrivial E := by
     by_contra hnot
     rw [not_nontrivial_iff_subsingleton] at hnot
-    rw [show T = 0 from Subsingleton.elim _ _, spectrum.spectralRadius_zero, ENNReal.toReal_zero]
+    rw [show T = 0 from Subsingleton.elim _ _, spectralRadius_zero, ENNReal.toReal_zero]
       at hr_pos
     exact lt_irrefl 0 hr_pos
   obtain ⟨_, hSne, hsum, _, hcl_ne, hInt, hinv, hnilp, hspec, _, c, hcpos, hbd⟩ :=
@@ -566,23 +568,24 @@ theorem IsAlgebraic.exists_norm_pow_le_mul_pow_spectralRadius {T : E →L[ℂ] E
   set S := (minpoly ℂ T).roots.toFinset
   set mult := (minpoly ℂ T).rootMultiplicity
   set H_sub : S → Submodule ℂ E :=
-    fun z ↦ LinearMap.ker (((T : Module.End ℂ E) - z.1 • 1) ^ (mult z.1))
+    fun z ↦ LinearMap.ker (((T : Module.End ℂ E) - z.val • 1) ^ (mult z.val))
   set r : ℝ := (spectralRadius ℂ T).toReal
   set deg : ℕ := (minpoly ℂ T).natDegree
   have hr_fin : spectralRadius ℂ T ≠ ⊤ :=
-    ne_top_of_le_ne_top ENNReal.coe_ne_top (spectralRadius_le_nnNorm T)
+    ne_top_of_le_ne_top eNorm_ne_top (spectralRadius_le_eNorm ℂ T)
   have hblock : ∀ z : S, ∃ αz : ℝ, 0 < αz ∧ ∀ n : ℕ, 1 ≤ n →
       ‖(T.restrict (hinv z)) ^ n‖ ≤ αz * (n : ℝ) ^ (deg - 1) * r ^ n := fun z ↦ by
     have : CompleteSpace (H_sub z) := (hcl_ne z).1.completeSpace_coe
-    have hz_le : ‖z.1‖ ≤ r := by
-      have hle : (‖z.1‖₊ : ℝ≥0∞) ≤ spectralRadius ℂ T := by
+    have hz_le : ‖z.val‖ ≤ r := by
+      have hle : (‖z.val‖₊ : ℝ≥0∞) ≤ spectralRadius ℂ T := by
         rw [spectralRadius_eq_of_unital]
-        exact le_iSup₂ (f := fun k (_ : k ∈ spectrum ℂ T) ↦ (‖k‖₊ : ℝ≥0∞)) z.1 (hspec ▸ z.2)
+        exact le_iSup₂ (f := fun k (_ : k ∈ spectrum ℂ T) ↦ (‖k‖₊ : ℝ≥0∞)) z.val
+          (hspec ▸ z.property)
       simpa [r] using ENNReal.toReal_mono hr_fin hle
-    have hd_le : mult z.1 ≤ deg := by
+    have hd_le : mult z.val ≤ deg := by
       rw [← hsum]
-      exact Finset.single_le_sum (fun w _ ↦ Nat.zero_le (mult w)) z.2
-    exact nilpotent_block_pow_bound (T.restrict (hinv z)) z.1 (mult z.1) deg r hr_pos hz_le
+      exact Finset.single_le_sum (fun w _ ↦ Nat.zero_le (mult w)) z.property
+    exact nilpotent_block_pow_bound (T.restrict (hinv z)) z.val (mult z.val) deg r hr_pos hz_le
       hd_le (hnilp z)
   choose αz hαz_pos hαz_le using hblock
   let α : ℝ := ∑ z : S, αz z * c
@@ -659,26 +662,27 @@ theorem IsAlgebraic.exists_tendsto_norm_pow_apply_rpow {T : E →L[ℂ] E} (hT :
     set S := (minpoly ℂ T).roots.toFinset
     set mult := (minpoly ℂ T).rootMultiplicity
     set H_sub : S → Submodule ℂ E :=
-      fun z ↦ LinearMap.ker (((T : Module.End ℂ E) - z.1 • 1) ^ (mult z.1))
+      fun z ↦ LinearMap.ker (((T : Module.End ℂ E) - z.val • 1) ^ (mult z.val))
     obtain ⟨hx, _, hTnh⟩ := directSum_pow_decomp hInt T hinv h
     classical
-    let S₀ : Finset S := Finset.univ.filter fun z : S ↦ z.1 ≠ 0 ∧ hx z ≠ 0
+    let S₀ : Finset S := Finset.univ.filter fun z : S ↦ z.val ≠ 0 ∧ hx z ≠ 0
     by_cases hS₀ : S₀.Nonempty
-    · let L : ℝ := S₀.sup' hS₀ fun z ↦ ‖z.1‖
-      obtain ⟨zmax, hzmax_mem, hzmax_eq⟩ := Finset.exists_mem_eq_sup' hS₀ fun z ↦ ‖z.1‖
-      have hzmax_ne : zmax.1 ≠ 0 := (Finset.mem_filter.mp hzmax_mem).2.1
+    · let L : ℝ := S₀.sup' hS₀ fun z ↦ ‖z.val‖
+      obtain ⟨zmax, hzmax_mem, hzmax_eq⟩ := Finset.exists_mem_eq_sup' hS₀ fun z ↦ ‖z.val‖
+      have hzmax_ne : zmax.val ≠ 0 := (Finset.mem_filter.mp hzmax_mem).2.1
       have hxmax_ne : hx zmax ≠ 0 := (Finset.mem_filter.mp hzmax_mem).2.2
       have hL_pos : 0 < L := by
         dsimp only [L]
         rw [hzmax_eq]
         exact norm_pos_iff.mpr hzmax_ne
-      have hpow_zmax : ((T.restrict (hinv zmax) - zmax.1 • 1) ^ (mult zmax.1)) (hx zmax) = 0 := by
+      have hpow_zmax : ((T.restrict (hinv zmax) - zmax.val • 1) ^ (mult zmax.val)) (hx zmax) =
+          0 := by
         rw [hnilp zmax, zero_apply]
       obtain ⟨dmax, ⟨_, hdmax0, hdmax1⟩, _⟩ :=
         exists_nilpotent_order_of_sub_smul_pow_apply_eq_zero hpow_zmax hxmax_ne
       have hzmax_lim : Tendsto (fun n : ℕ ↦
           ‖((T.restrict (hinv zmax)) ^ n) (hx zmax)‖ ^ (1 / (n : ℝ))) atTop (nhds L) := by
-        rw [show L = ‖zmax.1‖ from hzmax_eq]
+        rw [show L = ‖zmax.val‖ from hzmax_eq]
         exact tendsto_norm_pow_apply_rpow_of_sub_smul_pow hdmax0 hdmax1 hzmax_ne
       have hlow_lim : Tendsto (fun n : ℕ ↦
           (c⁻¹) ^ (1 / (n : ℝ)) *
@@ -688,26 +692,26 @@ theorem IsAlgebraic.exists_tendsto_norm_pow_apply_rpow {T : E →L[ℂ] E} (hT :
             tendsto_one_div_atTop_nhds_zero_nat (Or.inl (inv_ne_zero hcpos.ne'))
         simpa using hc_inv.mul hzmax_lim
       have hterm_ub : ∀ z : S, ∃ Cz : ℝ, 0 < Cz ∧ ∃ Nz : ℕ, ∀ n ≥ Nz,
-          ‖((T.restrict (hinv z)) ^ n) (hx z)‖ ≤ Cz * (n : ℝ) ^ (mult z.1) * L ^ n := by
+          ‖((T.restrict (hinv z)) ^ n) (hx z)‖ ≤ Cz * (n : ℝ) ^ (mult z.val) * L ^ n := by
         intro z
         by_cases hzS₀ : z ∈ S₀
-        · have hz_ne : z.1 ≠ 0 := (Finset.mem_filter.mp hzS₀).2.1
+        · have hz_ne : z.val ≠ 0 := (Finset.mem_filter.mp hzS₀).2.1
           have hxz_ne : hx z ≠ 0 := (Finset.mem_filter.mp hzS₀).2.2
-          have hpow_z : ((T.restrict (hinv z) - z.1 • 1) ^ (mult z.1)) (hx z) = 0 := by
+          have hpow_z : ((T.restrict (hinv z) - z.val • 1) ^ (mult z.val)) (hx z) = 0 := by
             rw [hnilp z, zero_apply]
           obtain ⟨dz, ⟨hdz_lt, _, hdz1⟩, _⟩ :=
             exists_nilpotent_order_of_sub_smul_pow_apply_eq_zero hpow_z hxz_ne
           have hlim := tendsto_norm_pow_div_rpow_mul_norm_pow hdz1 hz_ne
-          set Lz := ‖((T.restrict (hinv z) - z.1 • 1) ^ dz) (hx z)‖ /
-            ((dz.factorial : ℝ) * ‖z.1‖ ^ dz)
+          set Lz := ‖((T.restrict (hinv z) - z.val • 1) ^ dz) (hx z)‖ /
+            ((dz.factorial : ℝ) * ‖z.val‖ ^ dz)
           obtain ⟨Nz, hNz⟩ := eventually_atTop.mp (hlim.eventually (gt_mem_nhds (lt_add_one Lz)))
           refine ⟨Lz + 1, by positivity, max Nz 1, fun n hn ↦ ?_⟩
           have hn1 : 1 ≤ n := le_trans (le_max_right _ _) hn
-          have hden_pos : 0 < (n : ℝ) ^ dz * ‖z.1‖ ^ n :=
+          have hden_pos : 0 < (n : ℝ) ^ dz * ‖z.val‖ ^ n :=
             mul_pos (pow_pos (by exact_mod_cast hn1) _) (pow_pos (norm_pos_iff.mpr hz_ne) _)
-          have h1 : ‖((T.restrict (hinv z)) ^ n) (hx z)‖ ≤ (Lz + 1) * (n : ℝ) ^ dz * ‖z.1‖ ^ n :=
+          have h1 : ‖((T.restrict (hinv z)) ^ n) (hx z)‖ ≤ (Lz + 1) * (n : ℝ) ^ dz * ‖z.val‖ ^ n :=
             by linarith [(div_lt_iff₀ hden_pos).mp (hNz n (le_trans (le_max_left _ _) hn))]
-          have hz_le_L : ‖z.1‖ ≤ L := Finset.le_sup' (fun w : S ↦ ‖w.1‖) hzS₀
+          have hz_le_L : ‖z.val‖ ≤ L := Finset.le_sup' (fun w : S ↦ ‖w.val‖) hzS₀
           exact h1.trans (mul_le_mul
             (mul_le_mul_of_nonneg_left (pow_le_pow_right₀ (by exact_mod_cast hn1) hdz_lt.le)
               (by positivity))
@@ -715,17 +719,17 @@ theorem IsAlgebraic.exists_tendsto_norm_pow_apply_rpow {T : E →L[ℂ] E} (hT :
             (by positivity) (by positivity))
         · rw [Finset.mem_filter] at hzS₀
           push Not at hzS₀
-          have hor : z.1 = 0 ∨ hx z = 0 := by
-            by_cases hz0 : z.1 = 0
+          have hor : z.val = 0 ∨ hx z = 0 := by
+            by_cases hz0 : z.val = 0
             · exact Or.inl hz0
             · exact Or.inr (hzS₀ (Finset.mem_univ z) hz0)
-          refine ⟨1, one_pos, mult z.1, fun n hn ↦ ?_⟩
+          refine ⟨1, one_pos, mult z.val, fun n hn ↦ ?_⟩
           have hzero : ((T.restrict (hinv z)) ^ n) (hx z) = 0 := by
             rcases hor with hz0 | hxz0
             · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hn
-              have hTz : (T.restrict (hinv z)) ^ (mult z.1) = 0 := by
-                have h : (T.restrict (hinv z) - z.1 • 1) ^ (mult z.1) = 0 := hnilp z
-                have hzsmul : z.1 • (1 : H_sub z →L[ℂ] H_sub z) = 0 := by
+              have hTz : (T.restrict (hinv z)) ^ (mult z.val) = 0 := by
+                have h : (T.restrict (hinv z) - z.val • 1) ^ (mult z.val) = 0 := hnilp z
+                have hzsmul : z.val • (1 : H_sub z →L[ℂ] H_sub z) = 0 := by
                   rw [hz0]; ext y; simp
                 rwa [hzsmul, sub_zero] at h
               rw [add_comm, pow_add, hTz, mul_zero, zero_apply]
@@ -733,7 +737,7 @@ theorem IsAlgebraic.exists_tendsto_norm_pow_apply_rpow {T : E →L[ℂ] E} (hT :
           rw [hzero, norm_zero]
           positivity
       choose Cz hCz_pos Nz hNz using hterm_ub
-      let deg_max : ℕ := Finset.univ.sup fun z : S ↦ mult z.1
+      let deg_max : ℕ := Finset.univ.sup fun z : S ↦ mult z.val
       let Ctot : ℝ := ∑ z : S, Cz z
       have hCtot_pos : 0 < Ctot := by
         have hle := Finset.single_le_sum (f := Cz) (fun z _ ↦ (hCz_pos z).le)
@@ -761,8 +765,8 @@ theorem IsAlgebraic.exists_tendsto_norm_pow_apply_rpow {T : E →L[ℂ] E} (hT :
           refine Finset.sum_le_sum fun z _ ↦ ?_
           have h1 := hNz z n ((Finset.le_sup (Finset.mem_univ z)).trans
             (le_trans (le_max_right _ _) hn))
-          have hdegz : mult z.1 ≤ deg_max :=
-            Finset.le_sup (f := fun w : S ↦ mult w.1) (Finset.mem_univ z)
+          have hdegz : mult z.val ≤ deg_max :=
+            Finset.le_sup (f := fun w : S ↦ mult w.val) (Finset.mem_univ z)
           exact h1.trans (mul_le_mul_of_nonneg_right
             (mul_le_mul_of_nonneg_left (pow_le_pow_right₀ (by exact_mod_cast hn1) hdegz)
               (hCz_pos z).le) (pow_nonneg hL_pos.le n))
@@ -774,26 +778,26 @@ theorem IsAlgebraic.exists_tendsto_norm_pow_apply_rpow {T : E →L[ℂ] E} (hT :
           Real.rpow_mul hn_pos.le, Real.rpow_natCast, ← Real.rpow_natCast L n,
           ← Real.rpow_mul hL_pos.le, mul_one_div_cancel hn_pos.ne', Real.rpow_one]
     · rw [Finset.not_nonempty_iff_eq_empty] at hS₀
-      have hor : ∀ z : S, z.1 = 0 ∨ hx z = 0 := fun z ↦ by
+      have hor : ∀ z : S, z.val = 0 ∨ hx z = 0 := fun z ↦ by
         have hz_not : z ∉ S₀ := hS₀ ▸ Finset.notMem_empty z
         rw [Finset.mem_filter] at hz_not; push Not at hz_not
-        by_cases hz0 : z.1 = 0
+        by_cases hz0 : z.val = 0
         · exact Or.inl hz0
         · exact Or.inr (hz_not (Finset.mem_univ z) hz0)
       refine ⟨0, le_rfl, tendsto_const_nhds.congr' ?_⟩
-      filter_upwards [eventually_ge_atTop (max 1 (Finset.univ.sup fun z : S ↦ mult z.1))]
+      filter_upwards [eventually_ge_atTop (max 1 (Finset.univ.sup fun z : S ↦ mult z.val))]
         with n hn
       have hn1 : 1 ≤ n := le_trans (le_max_left _ _) hn
       have hTn0 : (T ^ n) h = 0 := by
         rw [hTnh n]
         refine Finset.sum_eq_zero fun z _ ↦ ?_
-        have hnz : mult z.1 ≤ n := (Finset.le_sup (f := fun w : S ↦ mult w.1)
+        have hnz : mult z.val ≤ n := (Finset.le_sup (f := fun w : S ↦ mult w.val)
           (Finset.mem_univ z)).trans (le_trans (le_max_right _ _) hn)
         rcases hor z with hz0 | hxz0
         · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hnz
-          have hTz : (T.restrict (hinv z)) ^ (mult z.1) = 0 := by
-            have h : (T.restrict (hinv z) - z.1 • 1) ^ (mult z.1) = 0 := hnilp z
-            have hzsmul : z.1 • (1 : H_sub z →L[ℂ] H_sub z) = 0 := by
+          have hTz : (T.restrict (hinv z)) ^ (mult z.val) = 0 := by
+            have h : (T.restrict (hinv z) - z.val • 1) ^ (mult z.val) = 0 := hnilp z
+            have hzsmul : z.val • (1 : H_sub z →L[ℂ] H_sub z) = 0 := by
               rw [hz0]; ext y; simp
             rwa [hzsmul, sub_zero] at h
           rw [add_comm, pow_add, hTz, mul_zero, zero_apply, ZeroMemClass.coe_zero]
@@ -873,11 +877,12 @@ theorem closure_range_exp_nat_pow_of_irrational {θ : ℝ} (hθ : Irrational θ)
     exact ⟨fun ⟨_, ⟨n, rfl⟩, hn⟩ ↦ ⟨n, by rw [← hn, Circle.coe_pow, hg_coe]⟩,
       fun ⟨n, hn⟩ ↦ ⟨g ^ n, ⟨n, rfl⟩, by rw [Circle.coe_pow, hg_coe, hn]⟩⟩
   rw [← himg_eq]
-  refine le_antisymm (closure_minimal (fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.2) Metric.isClosed_sphere) ?_
+  refine le_antisymm (closure_minimal
+      (fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.property) Metric.isClosed_sphere) ?_
   intro w hw
   have hcK : ((⟨w, hw⟩ : Submonoid.unitSphere ℂ) : Circle) ∈ K := hK_univ ▸ Set.mem_univ _
   have himg : w ∈ ((↑) : Circle → ℂ) '' K := ⟨⟨w, hw⟩, hcK, rfl⟩
-  exact image_closure_subset_closure_image continuous_subtype_val himg
+  exact image_closure_subset_closure_image continuous_subtypeVal himg
 
 /-- If `w : ℂ` satisfies `‖w‖ = 1`, `w ≠ 1`, `w ≠ -1`, and `(w ^ n * b).re` converges as
 `n → ∞`, then `b = 0`. -/
@@ -932,7 +937,7 @@ theorem eq_zero_of_tendsto_re_pow_mul {w b : ℂ} (hw : ‖w‖ = 1) (hw1 : w �
     have hθ_irr : Irrational θ := by
       rintro ⟨q, hq⟩
       have hpow_one : w ^ q.den = 1 := by
-        rw [← hexp_w, ← _root_.Complex.exp_nat_mul]
+        rw [← hexp_w, ← Complex.exp_natCast_mul]
         have hq_real : (q.den : ℝ) * θ = (q.num : ℤ) := by
           rw [← hq, ← Rat.cast_natCast, ← Rat.cast_mul, Rat.den_mul_eq_num, Rat.cast_intCast]
         have hq_c : (q.den : ℂ) * (θ : ℂ) = (q.num : ℤ) := by exact_mod_cast hq_real
@@ -1089,7 +1094,7 @@ theorem isPowerBounded_and_isAlgebraic_iff_exists_directSum {E : Type*} [NormedA
         | zero => simp
         | succ d ih =>
           rw [pow_succ', mul_apply_eq_comp, ih, map_smul,
-            hact k _ (hx k).2, smul_smul, ← pow_succ]
+            hact k _ (hx k).property, smul_smul, ← pow_succ]
       have hTn : (T ^ n) x = ∑ k : Fin m, (z k) ^ n • (hx k : E) := by
         conv_lhs => rw [hx_sum, map_sum]
         exact Finset.sum_congr rfl fun k _ ↦ hpow_k k
@@ -1142,12 +1147,12 @@ theorem isUnitary_of_isAlgebraic_tfae {H : Type*} [NormedAddCommGroup H]
   tfae_have 2 → 4 := fun hN ↦ by
     have hsr : (spectralRadius ℂ T).toReal = ‖T‖ :=
       (isNormaloid_iff_spectralRadius_toReal_eq_norm T).mp hN
-    obtain ⟨μ, hμ_spec, hμ_sr⟩ := spectrum.exists_nnNorm_eq_spectralRadius T
+    obtain ⟨μ, hμ_spec, hμ_sr⟩ := spectrum.exists_eNorm_eq_spectralRadius T
     have hμ_norm : ‖μ‖ = 1 := mem_sphere_zero_iff_norm.mp (hSpec hμ_spec)
     have hsr_one : spectralRadius ℂ T = 1 := by
-      rw [← hμ_sr]
+      rw [← hμ_sr, eNorm_eq_nnNorm]
       have hnn : ‖μ‖₊ = 1 := NNReal.coe_injective (by simpa using hμ_norm)
-      simp [hnn]
+      rw [hnn, ENNReal.coe_one]
     rw [← hsr, hsr_one, ENNReal.toReal_one]
   tfae_have 4 → 3 := le_of_eq
   tfae_have 3 → 5 := fun hnorm h ↦ by
@@ -1238,16 +1243,16 @@ theorem isUnitary_of_isAlgebraic_tfae {H : Type*} [NormedAddCommGroup H]
       obtain ⟨hx, hx_sum, _⟩ := directSum_pow_decomp hInt T hinv x
       have hTx_sum : T x = ∑ k : Fin m, z k • (hx k : H) := by
         conv_lhs => rw [hx_sum, map_sum]
-        exact Finset.sum_congr rfl fun k _ ↦ hact k _ (hx k).2
+        exact Finset.sum_congr rfl fun k _ ↦ hact k _ (hx k).property
       have hx_sq : ‖x‖ ^ 2 = ∑ k : Fin m, ‖(hx k : H)‖ ^ 2 := by
         conv_lhs => rw [hx_sum]
         exact norm_sum_sq_of_pairwise_inner_eq_zero Finset.univ (fun k ↦ (hx k : H))
-          fun i _ j _ hij ↦ horth i j hij _ (hx i).2 _ (hx j).2
+          fun i _ j _ hij ↦ horth i j hij _ (hx i).property _ (hx j).property
       have hTx_sq : ‖T x‖ ^ 2 = ∑ k : Fin m, ‖(hx k : H)‖ ^ 2 := by
         conv_lhs => rw [hTx_sum]
         have hperp' : ∀ i ∈ Finset.univ, ∀ j ∈ Finset.univ, i ≠ j →
             ⟪z i • (hx i : H), z j • (hx j : H)⟫_ℂ = 0 := fun i _ j _ hij ↦ by
-          rw [inner_smul_left, inner_smul_right, horth i j hij _ (hx i).2 _ (hx j).2,
+          rw [inner_smul_left, inner_smul_right, horth i j hij _ (hx i).property _ (hx j).property,
             mul_zero, mul_zero]
         rw [norm_sum_sq_of_pairwise_inner_eq_zero Finset.univ (fun k ↦ z k • (hx k : H)) hperp']
         refine Finset.sum_congr rfl fun k _ ↦ ?_

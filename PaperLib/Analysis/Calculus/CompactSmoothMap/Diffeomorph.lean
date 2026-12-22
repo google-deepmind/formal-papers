@@ -56,6 +56,12 @@ on compact subsets `Ω` of a real Banach space `E` satisfying `UniqueDiffOn ℝ 
     `LocallyConvex.CompactDiffeomorph.continuous_inv`,
     `LocallyConvex.CompactDiffeomorph.isTopologicalGroup`,
     `LocallyConvex.CompactDiffeomorph.isTopologicalGroup_boundaryFixingSubgroup`.
+
+## References
+
+* Elena Celledoni, Helge Glöckner, Jørgen Riseth, Alexander Schmeding, *Deep neural networks on
+  diffeomorphism groups for optimal shape reparameterization*, arXiv:2207.11141 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public noncomputable section
@@ -76,7 +82,7 @@ def idMap (m : ℕ∞) (Ω : Set E) : CompactContDiffMap m Ω E :=
   ofContDiff (id : E → E) contDiff_id
 
 @[simp, grind =]
-theorem idMap_apply (m : ℕ∞) (Ω : Set E) (x : Ω) : idMap m Ω x = x.1 :=
+theorem idMap_apply (m : ℕ∞) (Ω : Set E) (x : Ω) : idMap m Ω x = x.val :=
   rfl
 
 theorem extend_idMap_eqOn (m : ℕ∞) (Ω : Set E) : EqOn (idMap m Ω).extend id Ω :=
@@ -218,13 +224,13 @@ theorem contDiffOn_comp_extend (φ ψ : CompactDiffeomorph m Ω) :
       (Function.extend Subtype.val (fun x : Ω ↦ (ψ (φ x) : E)) 0) Ω := by
   have hmaps : MapsTo φ.toCompactContDiffMap.extend Ω Ω := fun x hx ↦ by
     rw [φ.toCompactContDiffMap.extend_apply_of_mem hx]
-    exact (φ ⟨x, hx⟩).2
+    exact (φ ⟨x, hx⟩).property
   have hcomp : ContDiffOn ℝ (m : ℕ∞ω)
       (ψ.toCompactContDiffMap.extend ∘ φ.toCompactContDiffMap.extend) Ω :=
     ψ.contDiffOn_extend_toFun.comp φ.contDiffOn_extend_toFun hmaps
   exact CompactContDiffMap.contDiffOn_extend_of_eqOn hcomp fun x ↦ by
     simp only [Function.comp_apply, φ.toCompactContDiffMap.extend_coe,
-      toCompactContDiffMap_apply, ψ.toCompactContDiffMap.extend_apply_of_mem (φ x).2,
+      toCompactContDiffMap_apply, ψ.toCompactContDiffMap.extend_apply_of_mem (φ x).property,
       Subtype.coe_eta]
 
 /-- Composition `φ.trans ψ` of two `C^m` self-diffeomorphisms, acting as `x ↦ ψ (φ x)`. -/
@@ -303,7 +309,7 @@ theorem toCompactContDiffMap_one :
 /-- The subgroup of `C^m` self-diffeomorphisms of `Ω` fixing the topological frontier
 `frontier Ω` pointwise. -/
 def boundaryFixingSubgroup (m : ℕ∞) (Ω : Set E) : Subgroup (CompactDiffeomorph m Ω) where
-  carrier := {φ | ∀ x : Ω, x.1 ∈ frontier Ω → φ x = x}
+  carrier := {φ | ∀ x : Ω, x.val ∈ frontier Ω → φ x = x}
   mul_mem' {φ ψ} hφ hψ x hx := by
     rw [mul_apply, hψ x hx, hφ x hx]
   one_mem' _ _ := rfl
@@ -313,7 +319,7 @@ def boundaryFixingSubgroup (m : ℕ∞) (Ω : Set E) : Subgroup (CompactDiffeomo
 
 @[simp, grind =]
 theorem mem_boundaryFixingSubgroup_iff {φ : CompactDiffeomorph m Ω} :
-    φ ∈ boundaryFixingSubgroup m Ω ↔ ∀ x : Ω, x.1 ∈ frontier Ω → φ x = x :=
+    φ ∈ boundaryFixingSubgroup m Ω ↔ ∀ x : Ω, x.val ∈ frontier Ω → φ x = x :=
   Iff.rfl
 
 /-- The global displacement chart `κ(φ) = φ - id_Ω` from `CompactDiffeomorph m Ω` into
@@ -322,7 +328,7 @@ def kappa (φ : CompactDiffeomorph m Ω) : CompactContDiffMap m Ω E :=
   φ.toCompactContDiffMap - CompactContDiffMap.idMap m Ω
 
 @[simp, grind =]
-theorem kappa_apply (φ : CompactDiffeomorph m Ω) (x : Ω) : kappa φ x = (φ x : E) - x.1 :=
+theorem kappa_apply (φ : CompactDiffeomorph m Ω) (x : Ω) : kappa φ x = (φ x : E) - x.val :=
   rfl
 
 theorem kappa_injective : Function.Injective (kappa (m := m) (Ω := Ω)) := by
@@ -376,20 +382,20 @@ theorem contDiffOn_inv_of_homeomorph_fderivWithin_isUnit {m : ℕ∞} {Ω : Set 
       (Function.extend Subtype.val (fun x : Ω ↦ (e.symm x : E)) 0) Ω := by
   set F : E → E := Function.extend Subtype.val (fun x : Ω ↦ (e x : E)) 0
   set G : E → E := Function.extend Subtype.val (fun x : Ω ↦ (e.symm x : E)) 0
-  have hF_mem : ∀ x : Ω, F x.1 = (e x : E) := fun x ↦
+  have hF_mem : ∀ x : Ω, F x.val = (e x : E) := fun x ↦
     Subtype.val_injective.extend_apply (fun x : Ω ↦ (e x : E)) 0 x
-  have hG_mem : ∀ x : Ω, G x.1 = (e.symm x : E) := fun x ↦
+  have hG_mem : ∀ x : Ω, G x.val = (e.symm x : E) := fun x ↦
     Subtype.val_injective.extend_apply (fun x : Ω ↦ (e.symm x : E)) 0 x
   have hG_maps : MapsTo G Ω Ω := fun y hy ↦ by
     rw [hG_mem ⟨y, hy⟩]
-    exact (e.symm ⟨y, hy⟩).2
+    exact (e.symm ⟨y, hy⟩).property
   have hFG : ∀ y ∈ Ω, F (G y) = y := fun y hy ↦ by
     rw [hG_mem ⟨y, hy⟩, hF_mem (e.symm ⟨y, hy⟩)]
     exact congrArg Subtype.val (e.apply_symm_apply ⟨y, hy⟩)
   have hG_cont : ContinuousOn G Ω := by
     rw [continuousOn_iff_continuous_domRestrict]
     have hcont : Continuous (fun y : Ω ↦ (e.symm y : E)) :=
-      continuous_subtype_val.comp e.symm.continuous
+      continuous_subtypeVal.comp e.symm.continuous
     exact hcont.congr fun y ↦ (hG_mem y).symm
   have hG_tendsto : ∀ y ∈ Ω, Tendsto G (𝓝[Ω] y) (𝓝[Ω] (G y)) := fun y hy ↦
     tendsto_nhdsWithin_iff.mpr ⟨hG_cont y hy, eventually_nhdsWithin_of_forall hG_maps⟩
@@ -553,43 +559,43 @@ private theorem tendsto_iteratedFDerivWithin_eval {m : ℕ∞} {Ω : Set E}
     (hΩ : IsCompact Ω) (hΩu : UniqueDiffOn ℝ Ω)
     {k : ℕ} (hkm : (k : ℕ∞) ≤ m) (f₀ : CompactContDiffMap m Ω E) (x₀ : Ω) :
     Tendsto (fun p : CompactContDiffMap m Ω E × Ω ↦
-        iteratedFDerivWithin ℝ k p.1.extend Ω p.2.1)
+        iteratedFDerivWithin ℝ k p.1.extend Ω p.2.val)
       (@nhds _ (@instTopologicalSpaceProd _ _ (CompactContDiffMap.topology hΩ hΩu) _) (f₀, x₀))
-      (𝓝 (iteratedFDerivWithin ℝ k f₀.extend Ω x₀.1)) := by
+      (𝓝 (iteratedFDerivWithin ℝ k f₀.extend Ω x₀.val)) := by
   let _ : TopologicalSpace (CompactContDiffMap m Ω E) := CompactContDiffMap.topology hΩ hΩu
   rw [Metric.tendsto_nhds]
   intro ε hε
-  have hcont₀ : Continuous (fun x : Ω ↦ iteratedFDerivWithin ℝ k f₀.extend Ω x.1) :=
+  have hcont₀ : Continuous (fun x : Ω ↦ iteratedFDerivWithin ℝ k f₀.extend Ω x.val) :=
     (f₀.contDiffOn_extend.continuousOn_iteratedFDerivWithin (mod_cast hkm) hΩu).comp_continuous
-      continuous_subtype_val (fun x ↦ x.2)
+      continuous_subtypeVal (fun x ↦ x.property)
   have hx_ev : ∀ᶠ x in 𝓝 x₀,
-      dist (iteratedFDerivWithin ℝ k f₀.extend Ω x.1)
-        (iteratedFDerivWithin ℝ k f₀.extend Ω x₀.1) < ε / 2 :=
+      dist (iteratedFDerivWithin ℝ k f₀.extend Ω x.val)
+        (iteratedFDerivWithin ℝ k f₀.extend Ω x₀.val) < ε / 2 :=
     (Metric.tendsto_nhds.mp (hcont₀.tendsto x₀)) (ε / 2) (half_pos hε)
   have hf_ev : ∀ᶠ f in 𝓝 f₀, CompactContDiffMap.derivNorm k (f - f₀) < ε / 2 :=
     (tendsto_compactContDiffMap_iff hΩ hΩu).mp tendsto_id k hkm (ε / 2) (half_pos hε)
   rw [nhds_prod_eq]
   filter_upwards [hf_ev.prod_mk hx_ev] with ⟨f, x⟩ ⟨hf, hx⟩
   have hkm' : (k : ℕ∞ω) ≤ (m : ℕ∞ω) := mod_cast hkm
-  have hdiff : iteratedFDerivWithin ℝ k f.extend Ω x.1 -
-      iteratedFDerivWithin ℝ k f₀.extend Ω x.1 =
-      iteratedFDerivWithin ℝ k (f - f₀).extend Ω x.1 := by
+  have hdiff : iteratedFDerivWithin ℝ k f.extend Ω x.val -
+      iteratedFDerivWithin ℝ k f₀.extend Ω x.val =
+      iteratedFDerivWithin ℝ k (f - f₀).extend Ω x.val := by
     rw [CompactContDiffMap.extend_sub,
       iteratedFDerivWithin_sub_apply
-        ((f.contDiffOn_extend.of_le hkm').contDiffWithinAt x.2)
-        ((f₀.contDiffOn_extend.of_le hkm').contDiffWithinAt x.2) hΩu x.2]
-  have h1 : dist (iteratedFDerivWithin ℝ k f.extend Ω x.1)
-      (iteratedFDerivWithin ℝ k f₀.extend Ω x.1) < ε / 2 := by
+        ((f.contDiffOn_extend.of_le hkm').contDiffWithinAt x.property)
+        ((f₀.contDiffOn_extend.of_le hkm').contDiffWithinAt x.property) hΩu x.property]
+  have h1 : dist (iteratedFDerivWithin ℝ k f.extend Ω x.val)
+      (iteratedFDerivWithin ℝ k f₀.extend Ω x.val) < ε / 2 := by
     rw [dist_eq_norm, hdiff]
     exact (CompactContDiffMap.norm_iteratedFDerivWithin_le_derivNorm hΩ hΩu hkm
-      (f - f₀) x.2).trans_lt hf
+      (f - f₀) x.property).trans_lt hf
   calc
-    dist (iteratedFDerivWithin ℝ k f.extend Ω x.1)
-        (iteratedFDerivWithin ℝ k f₀.extend Ω x₀.1)
-        ≤ dist (iteratedFDerivWithin ℝ k f.extend Ω x.1)
-            (iteratedFDerivWithin ℝ k f₀.extend Ω x.1) +
-          dist (iteratedFDerivWithin ℝ k f₀.extend Ω x.1)
-            (iteratedFDerivWithin ℝ k f₀.extend Ω x₀.1) := dist_triangle _ _ _
+    dist (iteratedFDerivWithin ℝ k f.extend Ω x.val)
+        (iteratedFDerivWithin ℝ k f₀.extend Ω x₀.val)
+        ≤ dist (iteratedFDerivWithin ℝ k f.extend Ω x.val)
+            (iteratedFDerivWithin ℝ k f₀.extend Ω x.val) +
+          dist (iteratedFDerivWithin ℝ k f₀.extend Ω x.val)
+            (iteratedFDerivWithin ℝ k f₀.extend Ω x₀.val) := dist_triangle _ _ _
     _ < ε / 2 + ε / 2 := add_lt_add h1 hx
     _ = ε := add_halves ε
 
@@ -611,7 +617,7 @@ private theorem continuous_eval_diffeo {m : ℕ∞} {Ω : Set E}
     ((continuous_toCompactContDiffMap hΩ hΩu).prodMap continuous_id).tendsto (φ₀, x₀)
   have hcomp := hcurry.comp hto
   have htarget : continuousMultilinearCurryFin0 ℝ E E
-      (iteratedFDerivWithin ℝ 0 φ₀.toCompactContDiffMap.extend Ω x₀.1) = (φ₀ x₀ : E) := by
+      (iteratedFDerivWithin ℝ 0 φ₀.toCompactContDiffMap.extend Ω x₀.val) = (φ₀ x₀ : E) := by
     simp [iteratedFDerivWithin_zero_apply]
   rw [htarget] at hcomp
   exact hcomp.congr fun ⟨φ, x⟩ ↦ by simp [iteratedFDerivWithin_zero_apply]
@@ -633,49 +639,49 @@ private theorem tendsto_derivNorm_of_joint_tendsto {α : Type*} {l : Filter α}
     {k : ℕ} (hkm : (k : ℕ∞) ≤ m)
     {u : α → CompactContDiffMap m Ω E} {u₀ : CompactContDiffMap m Ω E}
     (hjoint : ∀ x₀ : Ω,
-      Tendsto (fun p : α × Ω ↦ iteratedFDerivWithin ℝ k (u p.1).extend Ω p.2.1)
-        (l ×ˢ 𝓝 x₀) (𝓝 (iteratedFDerivWithin ℝ k u₀.extend Ω x₀.1))) :
+      Tendsto (fun p : α × Ω ↦ iteratedFDerivWithin ℝ k (u p.1).extend Ω p.2.val)
+        (l ×ˢ 𝓝 x₀) (𝓝 (iteratedFDerivWithin ℝ k u₀.extend Ω x₀.val))) :
     ∀ ε : ℝ, 0 < ε → ∀ᶠ a in l, CompactContDiffMap.derivNorm k (u a - u₀) < ε := by
   intro ε hε
   have hkm' : (k : ℕ∞ω) ≤ (m : ℕ∞ω) := mod_cast hkm
-  have hcont₀ : Continuous (fun x : Ω ↦ iteratedFDerivWithin ℝ k u₀.extend Ω x.1) :=
+  have hcont₀ : Continuous (fun x : Ω ↦ iteratedFDerivWithin ℝ k u₀.extend Ω x.val) :=
     (u₀.contDiffOn_extend.continuousOn_iteratedFDerivWithin hkm' hΩu).comp_continuous
-      continuous_subtype_val (fun x ↦ x.2)
+      continuous_subtypeVal (fun x ↦ x.property)
   have hball_pt : ∀ x₀ : Ω, ∀ᶠ p : α × Ω in l ×ˢ 𝓝 x₀,
-      ‖iteratedFDerivWithin ℝ k (u p.1 - u₀).extend Ω p.2.1‖ < ε / 2 := by
+      ‖iteratedFDerivWithin ℝ k (u p.1 - u₀).extend Ω p.2.val‖ < ε / 2 := by
     intro x₀
     have h1 : ∀ᶠ p : α × Ω in l ×ˢ 𝓝 x₀,
-        dist (iteratedFDerivWithin ℝ k (u p.1).extend Ω p.2.1)
-          (iteratedFDerivWithin ℝ k u₀.extend Ω x₀.1) < ε / 4 :=
+        dist (iteratedFDerivWithin ℝ k (u p.1).extend Ω p.2.val)
+          (iteratedFDerivWithin ℝ k u₀.extend Ω x₀.val) < ε / 4 :=
       (Metric.tendsto_nhds.mp (hjoint x₀)) (ε / 4) (by linarith)
     have h2 : ∀ᶠ x : Ω in 𝓝 x₀,
-        dist (iteratedFDerivWithin ℝ k u₀.extend Ω x.1)
-          (iteratedFDerivWithin ℝ k u₀.extend Ω x₀.1) < ε / 4 :=
+        dist (iteratedFDerivWithin ℝ k u₀.extend Ω x.val)
+          (iteratedFDerivWithin ℝ k u₀.extend Ω x₀.val) < ε / 4 :=
       (Metric.tendsto_nhds.mp (hcont₀.tendsto x₀)) (ε / 4) (by linarith)
     have h2' : ∀ᶠ p : α × Ω in l ×ˢ 𝓝 x₀,
-        dist (iteratedFDerivWithin ℝ k u₀.extend Ω p.2.1)
-          (iteratedFDerivWithin ℝ k u₀.extend Ω x₀.1) < ε / 4 :=
+        dist (iteratedFDerivWithin ℝ k u₀.extend Ω p.2.val)
+          (iteratedFDerivWithin ℝ k u₀.extend Ω x₀.val) < ε / 4 :=
       Filter.tendsto_snd.eventually h2
     filter_upwards [h1, h2'] with ⟨a, x⟩ ha hx
     rw [CompactContDiffMap.extend_sub,
       iteratedFDerivWithin_sub_apply
-        (((u a).contDiffOn_extend.of_le hkm').contDiffWithinAt x.2)
-        ((u₀.contDiffOn_extend.of_le hkm').contDiffWithinAt x.2) hΩu x.2,
+        (((u a).contDiffOn_extend.of_le hkm').contDiffWithinAt x.property)
+        ((u₀.contDiffOn_extend.of_le hkm').contDiffWithinAt x.property) hΩu x.property,
       ← dist_eq_norm]
     calc
-      dist (iteratedFDerivWithin ℝ k (u a).extend Ω x.1)
-          (iteratedFDerivWithin ℝ k u₀.extend Ω x.1)
-          ≤ dist (iteratedFDerivWithin ℝ k (u a).extend Ω x.1)
-              (iteratedFDerivWithin ℝ k u₀.extend Ω x₀.1) +
-            dist (iteratedFDerivWithin ℝ k u₀.extend Ω x₀.1)
-              (iteratedFDerivWithin ℝ k u₀.extend Ω x.1) := dist_triangle _ _ _
-      _ < ε / 4 + ε / 4 := by rw [dist_comm (iteratedFDerivWithin ℝ k u₀.extend Ω x₀.1)]; linarith
+      dist (iteratedFDerivWithin ℝ k (u a).extend Ω x.val)
+          (iteratedFDerivWithin ℝ k u₀.extend Ω x.val)
+          ≤ dist (iteratedFDerivWithin ℝ k (u a).extend Ω x.val)
+              (iteratedFDerivWithin ℝ k u₀.extend Ω x₀.val) +
+            dist (iteratedFDerivWithin ℝ k u₀.extend Ω x₀.val)
+              (iteratedFDerivWithin ℝ k u₀.extend Ω x.val) := dist_triangle _ _ _
+      _ < ε / 4 + ε / 4 := by rw [dist_comm (iteratedFDerivWithin ℝ k u₀.extend Ω x₀.val)]; linarith
       _ = ε / 2 := by ring
   have _ : CompactSpace Ω := isCompact_iff_compactSpace.mp hΩ
   have huniv : ∀ᶠ a in l, ∀ x ∈ (Set.univ : Set Ω),
-      ‖iteratedFDerivWithin ℝ k (u a - u₀).extend Ω x.1‖ < ε / 2 := by
+      ‖iteratedFDerivWithin ℝ k (u a - u₀).extend Ω x.val‖ < ε / 2 := by
     have hex : ∀ x₀ : Ω, ∃ U ∈ l, ∃ V ∈ 𝓝 x₀, ∀ a ∈ U, ∀ x ∈ V,
-        ‖iteratedFDerivWithin ℝ k (u a - u₀).extend Ω x.1‖ < ε / 2 :=
+        ‖iteratedFDerivWithin ℝ k (u a - u₀).extend Ω x.val‖ < ε / 2 :=
       fun x₀ ↦ Filter.eventually_prod_iff.mp (hball_pt x₀) |> fun ⟨p, hp, q, hq, hpq⟩ ↦
         ⟨{a | p a}, hp, {x | q x}, hq, fun a ha x hx ↦ hpq ha hx⟩
     choose U hU V hV hUV using hex
@@ -709,31 +715,31 @@ theorem continuous_mul {m : ℕ∞} {Ω : Set E} (hΩ : IsCompact Ω) (hΩu : Un
   have hmaps : ∀ ψ : CompactDiffeomorph m Ω, MapsTo ψ.toCompactContDiffMap.extend Ω Ω :=
     fun ψ x hx ↦ by
       rw [ψ.toCompactContDiffMap.extend_apply_of_mem hx]
-      exact (ψ ⟨x, hx⟩).2
+      exact (ψ ⟨x, hx⟩).property
   have hcomp_eq : ∀ (φ ψ : CompactDiffeomorph m Ω) (x : Ω),
-      iteratedFDerivWithin ℝ k (φ * ψ).toCompactContDiffMap.extend Ω x.1 =
-        (ftaylorSeriesWithin ℝ φ.toCompactContDiffMap.extend Ω (ψ x).1).taylorComp
-          (ftaylorSeriesWithin ℝ ψ.toCompactContDiffMap.extend Ω x.1) k := by
+      iteratedFDerivWithin ℝ k (φ * ψ).toCompactContDiffMap.extend Ω x.val =
+        (ftaylorSeriesWithin ℝ φ.toCompactContDiffMap.extend Ω (ψ x).val).taylorComp
+          (ftaylorSeriesWithin ℝ ψ.toCompactContDiffMap.extend Ω x.val) k := by
     intro φ ψ x
-    have hcongr : iteratedFDerivWithin ℝ k (φ * ψ).toCompactContDiffMap.extend Ω x.1 =
+    have hcongr : iteratedFDerivWithin ℝ k (φ * ψ).toCompactContDiffMap.extend Ω x.val =
         iteratedFDerivWithin ℝ k
-          (φ.toCompactContDiffMap.extend ∘ ψ.toCompactContDiffMap.extend) Ω x.1 :=
+          (φ.toCompactContDiffMap.extend ∘ ψ.toCompactContDiffMap.extend) Ω x.val :=
       CompactContDiffMap.iteratedFDerivWithin_extend_eq_of_eqOn (φ * ψ).toCompactContDiffMap
         (fun y ↦ by
           simp only [Function.comp_apply, ψ.toCompactContDiffMap.extend_coe,
-            toCompactContDiffMap_apply, φ.toCompactContDiffMap.extend_apply_of_mem (ψ y).2,
-            Subtype.coe_eta, mul_apply]) k x.2
+            toCompactContDiffMap_apply, φ.toCompactContDiffMap.extend_apply_of_mem (ψ y).property,
+            Subtype.coe_eta, mul_apply]) k x.property
     rw [hcongr]
     have h := iteratedFDerivWithin_comp (𝕜 := ℝ) (n := (m : ℕ∞ω))
-      (φ.contDiffOn_extend_toFun.contDiffWithinAt (hmaps ψ x.2))
-      (ψ.contDiffOn_extend_toFun.contDiffWithinAt x.2)
-      hΩu hΩu x.2 (hmaps ψ) (mod_cast hkm)
+      (φ.contDiffOn_extend_toFun.contDiffWithinAt (hmaps ψ x.property))
+      (ψ.contDiffOn_extend_toFun.contDiffWithinAt x.property)
+      hΩu hΩu x.property (hmaps ψ) (mod_cast hkm)
     simpa only [ψ.toCompactContDiffMap.extend_coe, toCompactContDiffMap_apply] using h
   have hq : ∀ j ≤ k, Tendsto
       (fun a : (CompactDiffeomorph m Ω × CompactDiffeomorph m Ω) × Ω ↦
-        ftaylorSeriesWithin ℝ a.1.1.toCompactContDiffMap.extend Ω (a.1.2 a.2).1 j)
+        ftaylorSeriesWithin ℝ a.1.1.toCompactContDiffMap.extend Ω (a.1.2 a.2).val j)
       (𝓝 (φ₀, ψ₀) ×ˢ 𝓝 x₀)
-      (𝓝 (ftaylorSeriesWithin ℝ φ₀.toCompactContDiffMap.extend Ω (ψ₀ x₀).1 j)) := by
+      (𝓝 (ftaylorSeriesWithin ℝ φ₀.toCompactContDiffMap.extend Ω (ψ₀ x₀).val j)) := by
     intro j hjk
     have hjm : (j : ℕ∞) ≤ m := le_trans (by exact_mod_cast hjk) hkm
     have hev := tendsto_iteratedFDerivWithin_eval hΩ hΩu hjm φ₀.toCompactContDiffMap (ψ₀ x₀)
@@ -754,9 +760,9 @@ theorem continuous_mul {m : ℕ∞} {Ω : Set E} (hΩ : IsCompact Ω) (hΩu : Un
     exact hev.comp harg
   have hp : ∀ j, 1 ≤ j → j ≤ k → Tendsto
       (fun a : (CompactDiffeomorph m Ω × CompactDiffeomorph m Ω) × Ω ↦
-        ftaylorSeriesWithin ℝ a.1.2.toCompactContDiffMap.extend Ω a.2.1 j)
+        ftaylorSeriesWithin ℝ a.1.2.toCompactContDiffMap.extend Ω a.2.val j)
       (𝓝 (φ₀, ψ₀) ×ˢ 𝓝 x₀)
-      (𝓝 (ftaylorSeriesWithin ℝ ψ₀.toCompactContDiffMap.extend Ω x₀.1 j)) := by
+      (𝓝 (ftaylorSeriesWithin ℝ ψ₀.toCompactContDiffMap.extend Ω x₀.val j)) := by
     intro j _ hjk
     have hjm : (j : ℕ∞) ≤ m := le_trans (by exact_mod_cast hjk) hkm
     have hev := tendsto_iteratedFDerivWithin_eval hΩ hΩu hjm ψ₀.toCompactContDiffMap x₀
@@ -794,10 +800,10 @@ theorem continuous_inv [CompleteSpace E] {m : ℕ∞} {Ω : Set E}
     · have hev : Tendsto (fun p : CompactDiffeomorph m Ω × Ω ↦ (p.1⁻¹ p.2 : E))
           (𝓝 φ₀ ×ˢ 𝓝 x₀) (𝓝 (φ₀⁻¹ x₀ : E)) := by
         rw [← nhds_prod_eq]
-        exact (continuous_subtype_val.comp (continuous_inv_eval_diffeo hΩ hΩu)).tendsto (φ₀, x₀)
+        exact (continuous_subtypeVal.comp (continuous_inv_eval_diffeo hΩ hΩu)).tendsto (φ₀, x₀)
       have h0 := ((continuousMultilinearCurryFin0 ℝ E E).symm.continuous.tendsto _).comp hev
       have htarget : (continuousMultilinearCurryFin0 ℝ E E).symm (φ₀⁻¹ x₀ : E) =
-          iteratedFDerivWithin ℝ 0 φ₀⁻¹.toCompactContDiffMap.extend Ω x₀.1 := by
+          iteratedFDerivWithin ℝ 0 φ₀⁻¹.toCompactContDiffMap.extend Ω x₀.val := by
         simp [iteratedFDerivWithin_zero_eq_comp]
       rw [htarget] at h0
       exact h0.congr fun ⟨φ, x⟩ ↦ by
@@ -810,49 +816,49 @@ theorem continuous_inv [CompleteSpace E] {m : ℕ∞} {Ω : Set E}
       have hmaps_fwd : ∀ φ : CompactDiffeomorph m Ω,
           MapsTo φ.toCompactContDiffMap.extend Ω Ω := fun φ y hy ↦ by
         rw [φ.toCompactContDiffMap.extend_apply_of_mem hy]
-        exact (φ ⟨y, hy⟩).2
+        exact (φ ⟨y, hy⟩).property
       have hmaps_inv : ∀ φ : CompactDiffeomorph m Ω,
           MapsTo φ⁻¹.toCompactContDiffMap.extend Ω Ω := fun φ y hy ↦
         hmaps_fwd φ⁻¹ hy
       have hfderiv_right : ∀ (φ : CompactDiffeomorph m Ω) (x : Ω),
-          (fderivWithin ℝ φ.toCompactContDiffMap.extend Ω (φ⁻¹ x).1).comp
-            (fderivWithin ℝ φ⁻¹.toCompactContDiffMap.extend Ω x.1) =
+          (fderivWithin ℝ φ.toCompactContDiffMap.extend Ω (φ⁻¹ x).val).comp
+            (fderivWithin ℝ φ⁻¹.toCompactContDiffMap.extend Ω x.val) =
             ContinuousLinearMap.id ℝ E := by
         intro φ x
         have h1 : HasFDerivWithinAt φ.toCompactContDiffMap.extend
-            (fderivWithin ℝ φ.toCompactContDiffMap.extend Ω (φ⁻¹ x).1) Ω (φ⁻¹ x).1 :=
-          (φ.contDiffOn_extend_toFun.differentiableOn hm_ne _ (φ⁻¹ x).2).hasFDerivWithinAt
+            (fderivWithin ℝ φ.toCompactContDiffMap.extend Ω (φ⁻¹ x).val) Ω (φ⁻¹ x).val :=
+          (φ.contDiffOn_extend_toFun.differentiableOn hm_ne _ (φ⁻¹ x).property).hasFDerivWithinAt
         have h2 : HasFDerivWithinAt φ⁻¹.toCompactContDiffMap.extend
-            (fderivWithin ℝ φ⁻¹.toCompactContDiffMap.extend Ω x.1) Ω x.1 :=
-          (φ⁻¹.contDiffOn_extend_toFun.differentiableOn hm_ne _ x.2).hasFDerivWithinAt
+            (fderivWithin ℝ φ⁻¹.toCompactContDiffMap.extend Ω x.val) Ω x.val :=
+          (φ⁻¹.contDiffOn_extend_toFun.differentiableOn hm_ne _ x.property).hasFDerivWithinAt
         have h1' : HasFDerivWithinAt φ.toCompactContDiffMap.extend
-            (fderivWithin ℝ φ.toCompactContDiffMap.extend Ω (φ⁻¹ x).1) Ω
-            (φ⁻¹.toCompactContDiffMap.extend x.1) := by
+            (fderivWithin ℝ φ.toCompactContDiffMap.extend Ω (φ⁻¹ x).val) Ω
+            (φ⁻¹.toCompactContDiffMap.extend x.val) := by
           simpa only [φ⁻¹.toCompactContDiffMap.extend_coe, toCompactContDiffMap_apply] using h1
-        have hcomp := h1'.comp x.1 h2 (hmaps_inv φ)
+        have hcomp := h1'.comp x.val h2 (hmaps_inv φ)
         have hid : EqOn (φ.toCompactContDiffMap.extend ∘ φ⁻¹.toCompactContDiffMap.extend)
             id Ω := fun y hy ↦ by
           change φ.toCompactContDiffMap.extend (φ⁻¹.toCompactContDiffMap.extend y) = y
           rw [φ⁻¹.toCompactContDiffMap.extend_apply_of_mem hy, toCompactContDiffMap_apply,
             φ.toCompactContDiffMap.extend_coe, toCompactContDiffMap_apply, inv_apply,
             apply_symm_apply]
-        have hD := hcomp.fderivWithin (hΩu x.1 x.2)
-        rw [fderivWithin_congr hid (hid x.2), fderivWithin_id (hΩu x.1 x.2)] at hD
+        have hD := hcomp.fderivWithin (hΩu x.val x.property)
+        rw [fderivWithin_congr hid (hid x.property), fderivWithin_id (hΩu x.val x.property)] at hD
         exact hD.symm
       have hfderiv_left : ∀ (φ : CompactDiffeomorph m Ω) (x : Ω),
-          (fderivWithin ℝ φ⁻¹.toCompactContDiffMap.extend Ω x.1).comp
-            (fderivWithin ℝ φ.toCompactContDiffMap.extend Ω (φ⁻¹ x).1) =
+          (fderivWithin ℝ φ⁻¹.toCompactContDiffMap.extend Ω x.val).comp
+            (fderivWithin ℝ φ.toCompactContDiffMap.extend Ω (φ⁻¹ x).val) =
             ContinuousLinearMap.id ℝ E := by
         intro φ x
         have h := hfderiv_right φ⁻¹ (φ⁻¹ x)
         simpa only [inv_inv, inv_apply, apply_symm_apply] using h
       have hfderiv_inv_eq : ∀ (φ : CompactDiffeomorph m Ω) (x : Ω),
-          fderivWithin ℝ φ⁻¹.toCompactContDiffMap.extend Ω x.1 =
+          fderivWithin ℝ φ⁻¹.toCompactContDiffMap.extend Ω x.val =
             ContinuousLinearMap.inverse
-              (fderivWithin ℝ φ.toCompactContDiffMap.extend Ω (φ⁻¹ x).1) := fun φ x ↦
+              (fderivWithin ℝ φ.toCompactContDiffMap.extend Ω (φ⁻¹ x).val) := fun φ x ↦
         (ContinuousLinearMap.inverse_eq (hfderiv_right φ x) (hfderiv_left φ x)).symm
       have hfderiv_isInv : ∀ (φ : CompactDiffeomorph m Ω) (x : Ω),
-          (fderivWithin ℝ φ.toCompactContDiffMap.extend Ω (φ⁻¹ x).1).IsInvertible := fun φ x ↦
+          (fderivWithin ℝ φ.toCompactContDiffMap.extend Ω (φ⁻¹ x).val).IsInvertible := fun φ x ↦
         ContinuousLinearMap.IsInvertible.of_inverse (hfderiv_right φ x) (hfderiv_left φ x)
       have harg_fwd : Tendsto
           (fun p : CompactDiffeomorph m Ω × Ω ↦ (p.1.toCompactContDiffMap, p.1⁻¹ p.2))
@@ -862,20 +868,20 @@ theorem continuous_inv [CompleteSpace E] {m : ℕ∞} {Ω : Set E}
           (continuous_inv_eval_diffeo hΩ hΩu)).tendsto (φ₀, x₀)
       have hcurry_eq : ∀ (φ : CompactDiffeomorph m Ω) (x : Ω),
           continuousMultilinearCurryFin1 ℝ E E
-            (iteratedFDerivWithin ℝ 1 φ.toCompactContDiffMap.extend Ω (φ⁻¹ x).1) =
-            fderivWithin ℝ φ.toCompactContDiffMap.extend Ω (φ⁻¹ x).1 := fun φ x ↦ by
+            (iteratedFDerivWithin ℝ 1 φ.toCompactContDiffMap.extend Ω (φ⁻¹ x).val) =
+            fderivWithin ℝ φ.toCompactContDiffMap.extend Ω (φ⁻¹ x).val := fun φ x ↦ by
         ext v
-        exact iteratedFDerivWithin_one_apply (hΩu (φ⁻¹ x).1 (φ⁻¹ x).2) (fun _ ↦ v)
+        exact iteratedFDerivWithin_one_apply (hΩu (φ⁻¹ x).val (φ⁻¹ x).property) (fun _ ↦ v)
       have hA_tendsto : Tendsto
           (fun p : CompactDiffeomorph m Ω × Ω ↦
-            fderivWithin ℝ p.1⁻¹.toCompactContDiffMap.extend Ω p.2.1)
+            fderivWithin ℝ p.1⁻¹.toCompactContDiffMap.extend Ω p.2.val)
           (𝓝 φ₀ ×ˢ 𝓝 x₀)
-          (𝓝 (fderivWithin ℝ φ₀⁻¹.toCompactContDiffMap.extend Ω x₀.1)) := by
+          (𝓝 (fderivWithin ℝ φ₀⁻¹.toCompactContDiffMap.extend Ω x₀.val)) := by
         have hf1 : Tendsto
             (fun p : CompactDiffeomorph m Ω × Ω ↦
-              fderivWithin ℝ p.1.toCompactContDiffMap.extend Ω (p.1⁻¹ p.2).1)
+              fderivWithin ℝ p.1.toCompactContDiffMap.extend Ω (p.1⁻¹ p.2).val)
             (𝓝 φ₀ ×ˢ 𝓝 x₀)
-            (𝓝 (fderivWithin ℝ φ₀.toCompactContDiffMap.extend Ω (φ₀⁻¹ x₀).1)) := by
+            (𝓝 (fderivWithin ℝ φ₀.toCompactContDiffMap.extend Ω (φ₀⁻¹ x₀).val)) := by
           have h1 := tendsto_iteratedFDerivWithin_eval hΩ hΩu h1m_nat
             φ₀.toCompactContDiffMap (φ₀⁻¹ x₀)
           have h1' := ((continuousMultilinearCurryFin1 ℝ E E).continuous.tendsto _).comp
@@ -883,21 +889,21 @@ theorem continuous_inv [CompleteSpace E] {m : ℕ∞} {Ω : Set E}
           rw [hcurry_eq φ₀ x₀] at h1'
           exact h1'.congr fun p ↦ hcurry_eq p.1 p.2
         have hinv_cont : ContinuousAt ContinuousLinearMap.inverse
-            (fderivWithin ℝ φ₀.toCompactContDiffMap.extend Ω (φ₀⁻¹ x₀).1) :=
+            (fderivWithin ℝ φ₀.toCompactContDiffMap.extend Ω (φ₀⁻¹ x₀).val) :=
           ((hfderiv_isInv φ₀ x₀).contDiffAt_map_inverse (n := 0)).continuousAt
         have hcomp := hinv_cont.tendsto.comp hf1
         rw [← hfderiv_inv_eq φ₀ x₀] at hcomp
         exact hcomp.congr fun p ↦ (hfderiv_inv_eq p.1 p.2).symm
       have htaylor_comp : ∀ (φ : CompactDiffeomorph m Ω) (x : Ω),
-          (ftaylorSeriesWithin ℝ φ⁻¹.toCompactContDiffMap.extend Ω x.1).taylorComp
-            (ftaylorSeriesWithin ℝ φ.toCompactContDiffMap.extend Ω (φ⁻¹ x).1) (k + 1) =
-            iteratedFDerivWithin ℝ (k + 1) (id : E → E) Ω (φ⁻¹ x).1 := by
+          (ftaylorSeriesWithin ℝ φ⁻¹.toCompactContDiffMap.extend Ω x.val).taylorComp
+            (ftaylorSeriesWithin ℝ φ.toCompactContDiffMap.extend Ω (φ⁻¹ x).val) (k + 1) =
+            iteratedFDerivWithin ℝ (k + 1) (id : E → E) Ω (φ⁻¹ x).val := by
         intro φ x
         have h1 := iteratedFDerivWithin_comp (𝕜 := ℝ) (n := (m : ℕ∞ω))
-          (φ⁻¹.contDiffOn_extend_toFun.contDiffWithinAt (hmaps_fwd φ (φ⁻¹ x).2))
-          (φ.contDiffOn_extend_toFun.contDiffWithinAt (φ⁻¹ x).2)
-          hΩu hΩu (φ⁻¹ x).2 (hmaps_fwd φ) (mod_cast hkm)
-        have hφx : φ.toCompactContDiffMap.extend (φ⁻¹ x).1 = x.1 := by
+          (φ⁻¹.contDiffOn_extend_toFun.contDiffWithinAt (hmaps_fwd φ (φ⁻¹ x).property))
+          (φ.contDiffOn_extend_toFun.contDiffWithinAt (φ⁻¹ x).property)
+          hΩu hΩu (φ⁻¹ x).property (hmaps_fwd φ) (mod_cast hkm)
+        have hφx : φ.toCompactContDiffMap.extend (φ⁻¹ x).val = x.val := by
           rw [φ.toCompactContDiffMap.extend_coe, toCompactContDiffMap_apply]
           exact congrArg Subtype.val (φ.apply_symm_apply x)
         rw [hφx] at h1
@@ -908,31 +914,31 @@ theorem continuous_inv [CompleteSpace E] {m : ℕ∞} {Ω : Set E}
             φ⁻¹.toCompactContDiffMap.extend_coe, toCompactContDiffMap_apply, inv_apply,
             symm_apply_apply]
         rw [← h1]
-        exact iteratedFDerivWithin_congr hid (φ⁻¹ x).2 (k + 1)
+        exact iteratedFDerivWithin_congr hid (φ⁻¹ x).property (k + 1)
       have hcomp_tendsto : Tendsto
           (fun p : CompactDiffeomorph m Ω × Ω ↦
-            (ftaylorSeriesWithin ℝ p.1⁻¹.toCompactContDiffMap.extend Ω p.2.1).taylorComp
-              (ftaylorSeriesWithin ℝ p.1.toCompactContDiffMap.extend Ω (p.1⁻¹ p.2).1) (k + 1))
+            (ftaylorSeriesWithin ℝ p.1⁻¹.toCompactContDiffMap.extend Ω p.2.val).taylorComp
+              (ftaylorSeriesWithin ℝ p.1.toCompactContDiffMap.extend Ω (p.1⁻¹ p.2).val) (k + 1))
           (𝓝 φ₀ ×ˢ 𝓝 x₀)
-          (𝓝 ((ftaylorSeriesWithin ℝ φ₀⁻¹.toCompactContDiffMap.extend Ω x₀.1).taylorComp
-            (ftaylorSeriesWithin ℝ φ₀.toCompactContDiffMap.extend Ω (φ₀⁻¹ x₀).1) (k + 1))) := by
+          (𝓝 ((ftaylorSeriesWithin ℝ φ₀⁻¹.toCompactContDiffMap.extend Ω x₀.val).taylorComp
+            (ftaylorSeriesWithin ℝ φ₀.toCompactContDiffMap.extend Ω (φ₀⁻¹ x₀).val) (k + 1))) := by
         rw [htaylor_comp φ₀ x₀]
         have hid_cont : Continuous (fun y : Ω ↦
-            iteratedFDerivWithin ℝ (k + 1) (id : E → E) Ω y.1) :=
+            iteratedFDerivWithin ℝ (k + 1) (id : E → E) Ω y.val) :=
           ((contDiff_id.contDiffOn : ContDiffOn ℝ (m : ℕ∞ω) (id : E → E) Ω)
             |>.continuousOn_iteratedFDerivWithin (mod_cast hkm) hΩu).comp_continuous
-            continuous_subtype_val (fun y ↦ y.2)
+            continuous_subtypeVal (fun y ↦ y.property)
         have ht : Tendsto (fun p : CompactDiffeomorph m Ω × Ω ↦
-            iteratedFDerivWithin ℝ (k + 1) (id : E → E) Ω (p.1⁻¹ p.2).1)
+            iteratedFDerivWithin ℝ (k + 1) (id : E → E) Ω (p.1⁻¹ p.2).val)
             (𝓝 φ₀ ×ˢ 𝓝 x₀)
-            (𝓝 (iteratedFDerivWithin ℝ (k + 1) (id : E → E) Ω (φ₀⁻¹ x₀).1)) := by
+            (𝓝 (iteratedFDerivWithin ℝ (k + 1) (id : E → E) Ω (φ₀⁻¹ x₀).val)) := by
           rw [← nhds_prod_eq]
           exact (hid_cont.comp (continuous_inv_eval_diffeo hΩ hΩu)).tendsto (φ₀, x₀)
         exact ht.congr fun p ↦ (htaylor_comp p.1 p.2).symm
       have hcurry_right : ∀ (φ : CompactDiffeomorph m Ω) (x : Ω),
           (continuousMultilinearCurryFin1 ℝ E E
-            (ftaylorSeriesWithin ℝ φ.toCompactContDiffMap.extend Ω (φ⁻¹ x).1 1)).comp
-            (fderivWithin ℝ φ⁻¹.toCompactContDiffMap.extend Ω x.1) =
+            (ftaylorSeriesWithin ℝ φ.toCompactContDiffMap.extend Ω (φ⁻¹ x).val 1)).comp
+            (fderivWithin ℝ φ⁻¹.toCompactContDiffMap.extend Ω x.val) =
             ContinuousLinearMap.id ℝ E := fun φ x ↦ by
         rw [ftaylorSeriesWithin, hcurry_eq φ x]
         exact hfderiv_right φ x

@@ -42,6 +42,11 @@ This module develops synchronous padding convolution of word tuples together wit
   `FinDFA.accepts_diagEqConv`, `FinDFA.pullbackConv`, `FinDFA.accepts_pullbackConv`,
   `FinDFA.projLastConv`, `FinDFA.accepts_projLastConv`: effective `FinDFA` closure operations for
   domain powers, diagonal equality, coordinate reindexing, and existential projection.
+
+## References
+
+* Alexander Rybalov, *On the Diophantine problem related to power circuits*, arXiv:2601.00835
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

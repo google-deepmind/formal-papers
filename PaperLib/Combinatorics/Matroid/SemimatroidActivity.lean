@@ -50,6 +50,11 @@ embedded finite matroids `Matroid.Semimatroid.ofMatroid M`.
   `Matroid.Semimatroid.exists_semimatroid_isExternallyActive`: separation and non-vacuity
   witnesses showing `Semimatroid.IsExternallyActive` is strictly stronger than matroid external
   activity on the associated matroid.
+
+## References
+
+* Houshan Fu, *Multivariate Tutte polynomials of semimatroids*, arXiv:2508.00561 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -765,39 +770,13 @@ theorem isInternallyActive_iff_matroid [LinearOrder α] {S : Semimatroid α} {M 
 
 /-- Independence in `Semimatroid.ofMatroid M` coincides with independence in `M`. -/
 theorem isIndep_ofMatroid_iff {M : Matroid α} [M.Finite] {I : Finset α} :
-    (ofMatroid M).IsIndep I ↔ M.Indep (I : Set α) := by
-  rw [isIndep_def, mem_ofMatroid_C_iff]
-  constructor
-  · rintro ⟨hIE, hrk⟩
-    rw [ofMatroid_rk M hIE] at hrk
-    obtain ⟨J, hJ⟩ := M.exists_isBasis (I : Set α) hIE
-    have hJcard : J.ncard = (I : Set α).ncard := by
-      rw [← hJ.rk_eq_ncard, hrk, Set.ncard_coe_finset]
-    have hJeq : J = (I : Set α) :=
-      Set.eq_of_subset_of_ncard_le hJ.subset hJcard.ge (Finset.finite_toSet I)
-    exact hJeq ▸ hJ.indep
-  · intro hI
-    refine ⟨hI.subset_ground, ?_⟩
-    rw [ofMatroid_rk M hI.subset_ground, hI.rk_eq_ncard, Set.ncard_coe_finset]
+    (ofMatroid M).IsIndep I ↔ M.Indep (I : Set α) :=
+  Semimatroid.ofMatroid_isIndep_iff
 
 /-- Bases of `Semimatroid.ofMatroid M` coincide with finite bases of `M`. -/
 theorem isBase_ofMatroid_iff {M : Matroid α} [M.Finite] {B : Finset α} :
-    (ofMatroid M).IsBase B ↔ M.IsBase (B : Set α) := by
-  rw [isBase_def, Matroid.isBase_iff_maximal_indep]
-  constructor
-  · rintro ⟨hB, hmax⟩
-    refine ⟨isIndep_ofMatroid_iff.mp hB, fun Y hY hBY ↦ ?_⟩
-    have hYfin : Y.Finite := M.ground_finite.subset hY.subset_ground
-    have hBsub : B ⊆ hYfin.toFinset := fun x hx ↦ (Set.Finite.mem_toFinset hYfin).mpr (hBY hx)
-    have hYind : (ofMatroid M).IsIndep hYfin.toFinset := by
-      rw [isIndep_ofMatroid_iff, Set.Finite.coe_toFinset]
-      exact hY
-    have heq := hmax hYfin.toFinset hYind hBsub
-    calc Y ⊆ (hYfin.toFinset : Set α) := (Set.Finite.coe_toFinset hYfin).symm.subset
-      _ = (B : Set α) := by rw [heq]
-  · rintro ⟨hB, hmax⟩
-    refine ⟨isIndep_ofMatroid_iff.mpr hB, fun Y hY hBY ↦ ?_⟩
-    exact Finset.coe_injective (Set.Subset.antisymm (hmax (isIndep_ofMatroid_iff.mp hY) hBY) hBY)
+    (ofMatroid M).IsBase B ↔ M.IsBase (B : Set α) :=
+  Semimatroid.ofMatroid_isBase_iff
 
 /-- For any finite matroid `M` and basis `B`, semimatroid external activity in `ofMatroid M`
 coincides with `Matroid.IsExternallyActive`. -/

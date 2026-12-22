@@ -67,6 +67,8 @@ All results are proved under standard Lean axioms.
 * K. D. Elworthy and A. J. Tromba, *Differential structures and Fredholm maps on Banach
   manifolds*, Proc. Sympos. Pure Math. XV, Amer. Math. Soc. (1970), 45–94.
 * R. S. Palais, *On the homotopy type of certain groups of operators*, Topology 3 (1965), 271–279.
+* Ahmad Reza Haj Saeedi Sadegh, Jody Trout, *Fredholm $Δ$-Filtrations of Fredholm Groups*,
+  arXiv:2608.15823 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -108,7 +110,7 @@ private lemma continuous_collarHomotopyFun (n : ℕ) : Continuous (collarHomotop
   unfold collarHomotopyFun
   refine TauCeti.continuous_cubeScale.comp (Continuous.prodMk ?_ continuous_snd)
   have hs : Continuous (fun p : I × (Fin n → I) ↦ (p.1 : ℝ)) :=
-    continuous_subtype_val.comp continuous_fst
+    continuous_subtypeVal.comp continuous_fst
   have hc : Continuous (fun p : I × (Fin n → I) ↦ collarFactor (TauCeti.cubeRadius p.2)) :=
     continuous_collarFactor.comp (TauCeti.continuous_cubeRadius.comp continuous_snd)
   exact (continuous_const.sub hs).add (hs.mul hc)
@@ -283,14 +285,14 @@ private lemma exists_finite_pou_cover [CompleteSpace E]
   let T : Set (Fin n → I) := {u | TauCeti.cubeRadius u ≤ 3 / 4}
   have hT_closed : IsClosed T := isClosed_le TauCeti.continuous_cubeRadius continuous_const
   have hT_compact : IsCompact T := hT_closed.isCompact
-  have hr_ex : ∀ u : T, ∃ r : ℝ, 0 < r ∧ Metric.ball (h u.1).toOffset r ⊆ P.openUnitOffset :=
-    fun u ↦ Metric.isOpen_iff.1 P.isOpen_openUnitOffset _ (h u.1).toOffset_mem_openUnitOffset
+  have hr_ex : ∀ u : T, ∃ r : ℝ, 0 < r ∧ Metric.ball (h u.val).toOffset r ⊆ P.openUnitOffset :=
+    fun u ↦ Metric.isOpen_iff.1 P.isOpen_openUnitOffset _ (h u.val).toOffset_mem_openUnitOffset
   choose r₀ hr₀_pos hr₀_ball using hr_ex
-  have hd_ex : ∀ u : T, ∃ d : P.Carrier, d ∈ S ∧ dist d (h u.1).toOffset < r₀ u / 3 :=
-    fun u ↦ hS_approx u.1 u.2 (r₀ u / 3) (div_pos (hr₀_pos u) (by norm_num))
+  have hd_ex : ∀ u : T, ∃ d : P.Carrier, d ∈ S ∧ dist d (h u.val).toOffset < r₀ u / 3 :=
+    fun u ↦ hS_approx u.val u.property (r₀ u / 3) (div_pos (hr₀_pos u) (by norm_num))
   choose d₀ hd₀_mem hd₀_dist using hd_ex
   let U : T → Set (Fin n → I) :=
-    fun u ↦ {v | dist (h v).toOffset (h u.1).toOffset < r₀ u / 3}
+    fun u ↦ {v | dist (h v).toOffset (h u.val).toOffset < r₀ u / 3}
   have htoOff_cont : Continuous (fun v : Fin n → I ↦ (h v).toOffset) :=
     (NormedPerturbationClass.FredholmGroup.continuous_toOffset P).comp h.continuous
   have hU_open : ∀ u : T, IsOpen (U u) := fun u ↦
@@ -303,15 +305,15 @@ private lemma exists_finite_pou_cover [CompleteSpace E]
   obtain ⟨F_cov, hF_cov⟩ := hT_compact.elim_finite_subcover U hU_open hT_cov
   let m : ℕ := F_cov.card
   let e := F_cov.equivFin
-  let t : Fin m → Fin n → I := fun j ↦ (e.symm j).1.1
-  let rad : Fin m → ℝ := fun j ↦ r₀ (e.symm j).1
-  let d : Fin m → P.Carrier := fun j ↦ d₀ (e.symm j).1
-  let s : Fin m → Set (Fin n → I) := fun j ↦ U (e.symm j).1
-  have hs_open : ∀ j : Fin m, IsOpen (s j) := fun j ↦ hU_open (e.symm j).1
+  let t : Fin m → Fin n → I := fun j ↦ (e.symm j).val.val
+  let rad : Fin m → ℝ := fun j ↦ r₀ (e.symm j).val
+  let d : Fin m → P.Carrier := fun j ↦ d₀ (e.symm j).val
+  let s : Fin m → Set (Fin n → I) := fun j ↦ U (e.symm j).val
+  have hs_open : ∀ j : Fin m, IsOpen (s j) := fun j ↦ hU_open (e.symm j).val
   have hT_sub : T ⊆ ⋃ j : Fin m, s j := fun v hv ↦ by
     obtain ⟨u, huF, hvu⟩ := Set.mem_iUnion₂.1 (hF_cov hv)
     refine Set.mem_iUnion.2 ⟨e ⟨u, huF⟩, ?_⟩
-    change v ∈ U (e.symm (e ⟨u, huF⟩)).1
+    change v ∈ U (e.symm (e ⟨u, huF⟩)).val
     rw [e.symm_apply_apply]
     exact hvu
   obtain ⟨φ, hφ_supp, hφ_sum, hφ_Icc, -⟩ :=
@@ -340,13 +342,13 @@ private lemma exists_homotopic_pou_approx [CompleteSpace E]
         (RCLike.continuous_ofReal.comp (φ j).continuous) continuous_const
   let cut : (Fin n → I) → ℝ := fun u ↦ (radialCutoff (TauCeti.cubeRadius u) : ℝ)
   have hcut_cont : Continuous cut :=
-    continuous_subtype_val.comp (continuous_radialCutoff.comp TauCeti.continuous_cubeRadius)
+    continuous_subtypeVal.comp (continuous_radialCutoff.comp TauCeti.continuous_cubeRadius)
   let K_interp : I × (Fin n → I) → P.Carrier := fun p ↦
     ((1 - (p.1 : ℝ) * cut p.2 : ℝ) : 𝕜) • (h p.2).toOffset +
       (((p.1 : ℝ) * cut p.2 : ℝ) : 𝕜) • g_pou p.2
   have hK_interp_cont : Continuous K_interp := by
     have ha : Continuous (fun p : I × (Fin n → I) ↦ (p.1 : ℝ) * cut p.2) :=
-      (continuous_subtype_val.comp continuous_fst).mul (hcut_cont.comp continuous_snd)
+      (continuous_subtypeVal.comp continuous_fst).mul (hcut_cont.comp continuous_snd)
     have hK₀ : Continuous (fun p : I × (Fin n → I) ↦ (h p.2).toOffset) :=
       (NormedPerturbationClass.FredholmGroup.continuous_toOffset P).comp
         (h.continuous.comp continuous_snd)
@@ -403,11 +405,11 @@ private lemma exists_homotopic_pou_approx [CompleteSpace E]
                   linarith
             _ = rad i₀ := by ring
       have ha0 : 0 ≤ (s : ℝ) * cut u :=
-        mul_nonneg s.2.1 (radialCutoff (TauCeti.cubeRadius u)).2.1
+        mul_nonneg s.property.1 (radialCutoff (TauCeti.cubeRadius u)).property.1
       have ha1 : (s : ℝ) * cut u ≤ 1 := by
-        have h1 : (s : ℝ) ≤ 1 := s.2.2
-        have h2 : cut u ≤ 1 := (radialCutoff (TauCeti.cubeRadius u)).2.2
-        nlinarith [s.2.1, (radialCutoff (TauCeti.cubeRadius u)).2.1]
+        have h1 : (s : ℝ) ≤ 1 := s.property.2
+        have h2 : cut u ≤ 1 := (radialCutoff (TauCeti.cubeRadius u)).property.2
+        nlinarith [s.property.1, (radialCutoff (TauCeti.cubeRadius u)).property.1]
       exact hrad_ball i₀
         (pou_interp_mem_ball (hrad_pos i₀) ha0 ha1 (fun j ↦ (hφ_Icc j u).1) hsum_eq hKu hd_i₀)
   let Hfun : I × (Fin n → I) → P.FredholmGroup := fun p ↦
@@ -468,7 +470,7 @@ private lemma finiteDimensional_sup {A B : Submodule 𝕜 E}
     rw [LinearMap.mem_range, Submodule.mem_sup]
     constructor
     · rintro ⟨⟨a, b⟩, rfl⟩
-      exact ⟨a.1, a.2, b.1, b.2, rfl⟩
+      exact ⟨a.val, a.property, b.val, b.property, rfl⟩
     · rintro ⟨a, ha, b, hb, rfl⟩
       exact ⟨(⟨a, ha⟩, ⟨b, hb⟩), rfl⟩
   rw [← hrange]
@@ -673,11 +675,11 @@ private def diagHalfOp : lp (fun _ : ℕ ↦ ℝ) 2 →L[ℝ] lp (fun _ : ℕ �
         ext n
         change (2 : ℝ)⁻¹ ^ (n + 1) * (x + y) n =
           (2 : ℝ)⁻¹ ^ (n + 1) * x n + (2 : ℝ)⁻¹ ^ (n + 1) * y n
-        rw [lp.coeFn_add, Pi.add_apply, mul_add]
+        rw [FunLike.coe_add, Pi.add_apply, mul_add]
       map_smul' := fun c x ↦ by
         ext n
         change (2 : ℝ)⁻¹ ^ (n + 1) * (c • x) n = c * ((2 : ℝ)⁻¹ ^ (n + 1) * x n)
-        rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+        rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
         ring }
     (1 / 2)
     (fun x ↦ by
@@ -707,14 +709,14 @@ private def diagHalfTrunc (m : ℕ) : lp (fun _ : ℕ ↦ ℝ) 2 →L[ℝ] lp (f
 private lemma diagHalfTrunc_apply (m : ℕ) (x : lp (fun _ : ℕ ↦ ℝ) 2) (n : ℕ) :
     diagHalfTrunc m x n = if n < m then (2 : ℝ)⁻¹ ^ (n + 1) * x n else 0 := by
   dsimp only [diagHalfTrunc]
-  rw [sum_apply, lp.coeFn_sum, Finset.sum_apply]
+  rw [sum_apply, FunLike.coe_sum, Finset.sum_apply]
   have hterm : ∀ i ∈ Finset.range m,
       (((2 : ℝ)⁻¹ ^ (i + 1) •
         ((lp.singleContinuousLinearMap ℝ (fun _ : ℕ ↦ ℝ) 2 i).comp
           (lp.evalCLM ℝ (fun _ : ℕ ↦ ℝ) 2 i))) x) n =
         if n = i then (2 : ℝ)⁻¹ ^ (i + 1) * x i else 0 := fun i _ ↦ by
     rw [smul_apply, ContinuousLinearMap.comp_apply, lp.singleContinuousLinearMap_apply,
-      lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, lp.evalCLM_apply]
+      FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, lp.evalCLM_apply]
     change (2 : ℝ)⁻¹ ^ (i + 1) * (lp.single (E := fun _ : ℕ ↦ ℝ) 2 i (x i)) n = _
     simp only [lp.single_apply, Pi.single_apply]
     split_ifs with hni
@@ -755,7 +757,7 @@ private lemma isCompactOperator_diagHalfOp : IsCompactOperator diagHalfOp := by
       have hsingle : lp.single (E := fun _ : ℕ ↦ ℝ) 2 i (x i) =
           x i • lp.single (E := fun _ : ℕ ↦ ℝ) 2 i (1 : ℝ) := by
         ext k
-        simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, lp.single_apply, Pi.single_apply]
+        simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, lp.single_apply, Pi.single_apply]
         split_ifs <;> ring
       change (2 : ℝ)⁻¹ ^ (i + 1) • lp.single (E := fun _ : ℕ ↦ ℝ) 2 i (x i) ∈ S
       rw [hsingle]
@@ -832,17 +834,17 @@ private theorem compress_cube_rel_boundary_realL2_witness :
     linarith
   let wt : (Fin 1 → I) → ℝ := fun t ↦ (t 0 : ℝ) * (1 - (t 0 : ℝ))
   have hwt_cont : Continuous wt :=
-    (continuous_subtype_val.comp (continuous_apply 0)).mul
-      (continuous_const.sub (continuous_subtype_val.comp (continuous_apply 0)))
+    (continuous_subtypeVal.comp (continuous_apply 0)).mul
+      (continuous_const.sub (continuous_subtypeVal.comp (continuous_apply 0)))
   have hwt_mem : ∀ t : Fin 1 → I, wt t • K₀_P ∈ P.openUnitOffset := fun t ↦ by
     rw [NormedPerturbationClass.mem_openUnitOffset_iff, NormedPerturbationClass.inclL_apply,
       NormedPerturbationClass.Carrier.toCLM_smul]
     have hlt : ‖-(wt t • diagHalfOp)‖ < 1 := by
       rw [norm_neg, norm_smul, Real.norm_eq_abs]
-      have hnonneg : 0 ≤ wt t := mul_nonneg (t 0).2.1 (sub_nonneg.2 (t 0).2.2)
+      have hnonneg : 0 ≤ wt t := mul_nonneg (t 0).property.1 (sub_nonneg.2 (t 0).property.2)
       have hle1 : wt t ≤ 1 := by
-        have ht0 : (t 0 : ℝ) ≤ 1 := (t 0).2.2
-        have ht1 : 1 - (t 0 : ℝ) ≤ 1 := sub_le_self 1 (t 0).2.1
+        have ht0 : (t 0 : ℝ) ≤ 1 := (t 0).property.2
+        have ht1 : 1 - (t 0 : ℝ) ≤ 1 := sub_le_self 1 (t 0).property.1
         nlinarith
       rw [abs_of_nonneg hnonneg]
       calc wt t * ‖diagHalfOp‖ ≤ 1 * ‖diagHalfOp‖ := mul_le_mul_of_nonneg_right hle1 (norm_nonneg _)

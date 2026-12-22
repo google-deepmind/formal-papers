@@ -50,8 +50,12 @@ measurable spaces, its $L^2((0, \infty))$ embedding, discrete `PMF` metric space
   `InformationTheory.pmfJensenShannonDist_eq_sqrt_log_two_iff`,
   `InformationTheory.jensenShannonDist_dirac_of_ne`,
   `InformationTheory.pmfJensenShannonDist_dirac_of_ne`,
-  `InformationTheory.exists_pmf_bool_strict_triangle`,
-  `InformationTheory.exists_pmf_fin_three_witness`.
+  `InformationTheory.exists_pmf_bool_strict_triangle`.
+
+## References
+
+* José M. Amigó, Roberto Dale, *Entropic and algebraic transcript-based tools in time series
+  analysis*, arXiv:2605.29780 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -94,7 +98,8 @@ theorem jsKernel_mul (c a b : ℝ) : jsKernel (c * a) (c * b) = c * jsKernel a b
       rw [mul_left_comm, mul_div_mul_left _ _ hc]
     rw [jsKernel_def, jsKernel_def, ← mul_add c a b, hdiv a, hdiv b]; ring
 
-private lemma jsKernel_eq_mul_klFun_add {a b : ℝ} (hab : a + b ≠ 0) :
+/-- Perspective representation of `jsKernel a b` in terms of `klFun` when $a + b \ne 0$. -/
+theorem jsKernel_eq_mul_klFun_add {a b : ℝ} (hab : a + b ≠ 0) :
     jsKernel a b = ((a + b) / 2) * (klFun (2 * a / (a + b)) + klFun (2 * b / (a + b))) := by
   rw [jsKernel_def, klFun_apply, klFun_apply]; field_simp; ring
 
@@ -125,7 +130,8 @@ theorem jsKernel_eq_zero_iff {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
       div_eq_one_iff_eq hab.ne'] at h1
     linarith
 
-private lemma jsKernel_le_log_two_mul_add {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
+/-- Sharp linear upper bound `jsKernel a b ≤ Real.log 2 * (a + b)` on $[0, \infty)^2$. -/
+theorem jsKernel_le_log_two_mul_add {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
     jsKernel a b ≤ Real.log 2 * (a + b) := by
   have hterm {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
       x * Real.log (2 * x / (x + y)) ≤ x * Real.log 2 := by
@@ -164,7 +170,9 @@ private lemma jsKernel_le_log_two_of_add_eq_one {a b : ℝ} (ha : 0 ≤ a) (hb :
   rw [jsKernel_eq_log_two_add_of_add_eq_one ha hb hab]
   linarith [mul_log_nonpos_of_mem_Icc ha (by linarith), mul_log_nonpos_of_mem_Icc hb (by linarith)]
 
-private lemma jsKernel_eq_log_two_iff_of_add_eq_one {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
+/-- Equality `jsKernel a b = Real.log 2` for $a, b \ge 0$ with $a + b = 1$ holds iff
+$a = 0$ or $b = 0$. -/
+theorem jsKernel_eq_log_two_iff_of_add_eq_one {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
     (hab : a + b = 1) : jsKernel a b = Real.log 2 ↔ a = 0 ∨ b = 0 := by
   rw [jsKernel_eq_log_two_add_of_add_eq_one ha hb hab]
   have h1 := mul_log_nonpos_of_mem_Icc ha (by linarith : a ≤ 1)
@@ -618,7 +626,7 @@ private lemma two_mul_toReal_jensenShannonDiv_toMeasure_eq_tsum {X : Type*}
     have hsing : MeasurableSet ({(x : X)} : Set X) := measurableSet_singleton _
     have hρx : ρ {(x : X)} = p (x : X) + q (x : X) := by
       simp [ρ, μ, ν, p.toMeasure_apply_singleton _ hsing, q.toMeasure_apply_singleton _ hsing]
-    have hρx_ne : ρ {(x : X)} ≠ 0 := by rw [hρx, add_ne_zero]; exact x.2
+    have hρx_ne : ρ {(x : X)} ≠ 0 := by rw [hρx, add_ne_zero]; exact x.property
     have hρx_top : ρ {(x : X)} ≠ ∞ := measure_ne_top ρ _
     have hrn_eq (r : PMF X) : (r.toMeasure.rnDeriv ρ (x : X)).toReal =
         (r (x : X)).toReal / ((p (x : X)).toReal + (q (x : X)).toReal) := by
@@ -934,11 +942,11 @@ theorem exists_pmf_bool_strict_triangle :
       (Real.log_lt_log (by norm_num) (by norm_num))
   exact ⟨p, q, r, dist_pos.mpr hpq_ne, dist_pos.mpr hqr_ne, hpr, hstrict⟩
 
-/-- Concrete `WithJSDist (Fin 3)` witness: three distinct Dirac point masses form an equilateral
+/- Concrete `WithJSDist (Fin 3)` witness: three distinct Dirac point masses form an equilateral
 triangle of maximal side length $\sqrt{\log 2}$ satisfying strict triangle inequality, while the
 uniform distribution lies at strictly positive sub-maximal distance
 $0 < d(p_0, u) < \sqrt{\log 2}$. -/
-theorem exists_pmf_fin_three_witness :
+example :
     ∃ p₀ p₁ p₂ u : WithJSDist (Fin 3),
       dist p₀ p₁ = Real.sqrt (Real.log 2) ∧ dist p₁ p₂ = Real.sqrt (Real.log 2) ∧
         dist p₀ p₂ = Real.sqrt (Real.log 2) ∧ dist p₀ p₂ < dist p₀ p₁ + dist p₁ p₂ ∧

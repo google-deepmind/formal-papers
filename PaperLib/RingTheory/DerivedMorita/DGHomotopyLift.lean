@@ -17,6 +17,11 @@ preservation.
 * `TauCeti.DGDerivedCompare.liftCommShiftIso`, `TauCeti.DGDerivedCompare.commShiftLift`
 * `TauCeti.DGDerivedCompare.preservesColimitsOfShape_of_dgClosedCompIso`,
   `TauCeti.DGDerivedCompare.preservesColimitsOfShapeLift`
+
+## References
+
+* Yanbo Li, Zeren Zheng, *Derivations and Hochschild cohomology of zigzag algebras*,
+  arXiv:2303.00349 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

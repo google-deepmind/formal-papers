@@ -47,6 +47,12 @@ and on a state manifold or set `N` acted on by `Rˣ`:
   `NumericalAnalysis.norm_magnus2Rollout_sub_dysonSeries_le`: Blanes–Casas–Ros second- and
   fourth-order Magnus schemes, closed-subalgebra invariance, local defect $O(h^3)$, and global
   convergence $O(h^2)$.
+
+## References
+
+* L. Blanco, F. Jiménez Alburquerque, J. de Lucas, C. Sardón, *Geometry preserving numerical
+  methods for physical systems with finite-dimensional Lie algebras*, arXiv:2308.00820 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

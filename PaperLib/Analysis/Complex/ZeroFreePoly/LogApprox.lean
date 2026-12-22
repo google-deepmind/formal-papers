@@ -51,6 +51,11 @@ g^(K)(0))`.
 * `Complex.zeroFreeApprox_quadratic_witness` and
   `Complex.exists_not_zeroFreeApprox_without_zeroFree`: positive domain-authentic quadratic
   benchmark and sharpness witness demonstrating necessity of zero-freeness.
+
+## References
+
+* Alexander Barvinok, *Computing the probability of intersection*, arXiv:2507.10329 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -288,7 +293,7 @@ theorem zeroFreeApproxDeg_le {n : ℕ} (hn : 1 ≤ n) {δ : ℝ} (hδ : 0 < δ) 
         calc
           (8 : ℝ) = 2 ^ 3 := by norm_num
           _ ≤ (Real.exp 1) ^ 3 := pow_le_pow_left₀ (by norm_num) h2e.le 3
-          _ = Real.exp 3 := by rw [← Real.exp_nat_mul]; norm_num
+          _ = Real.exp 3 := by rw [← Real.exp_natCast_mul]; norm_num
       exact he3.trans (Real.exp_le_exp.mpr h3_le)
     calc
       (S : ℝ) ≤ 8 * Real.exp (12 / m) := intervalConformalScale_le hδ
@@ -342,8 +347,8 @@ theorem zeroFreeApproxDeg_le {n : ℕ} (hn : 1 ≤ n) {δ : ℝ} (hδ : 0 < δ) 
 
 private noncomputable def qCoeffPoly (K : ℕ) (δ : ℝ) (j : ℕ) : MvPolynomial (Fin K) ℚ :=
   ∑ i : Fin K,
-    if i.1 + 1 ≤ j then
-      MvPolynomial.C (((intervalConformalPoly δ) ^ (i.1 + 1)).coeff j) * MvPolynomial.X i
+    if i.val + 1 ≤ j then
+      MvPolynomial.C (((intervalConformalPoly δ) ^ (i.val + 1)).coeff j) * MvPolynomial.X i
     else 0
 
 private lemma qCoeffPoly_totalDegree_le (K : ℕ) (δ : ℝ) (j : ℕ) :
@@ -361,10 +366,10 @@ private noncomputable def newtonPowerPoly (K : ℕ) (δ : ℝ) (k : ℕ) : MvPol
   | k + 1 =>
       -MvPolynomial.C ((k + 1 : ℕ) : ℚ) * qCoeffPoly K δ (k + 1) -
         ∑ m ∈ (Finset.Icc 1 k).attach,
-          qCoeffPoly K δ (k + 1 - m.1) * newtonPowerPoly K δ m.1
+          qCoeffPoly K δ (k + 1 - m.val) * newtonPowerPoly K δ m.val
 termination_by k
 decreasing_by
-  have hm := (Finset.mem_Icc.mp m.2).2
+  have hm := (Finset.mem_Icc.mp m.property).2
   omega
 
 private lemma newtonPowerPoly_zero (K : ℕ) (δ : ℝ) : newtonPowerPoly K δ 0 = 0 := by
@@ -416,14 +421,14 @@ theorem zeroFreeApproxCoeffPoly_zero (δ : ℝ) : zeroFreeApproxCoeffPoly 0 δ =
 approximating `log g(1)` for polynomials `g` zero-free on `Complex.unitIntervalNbhd δ`. -/
 @[expose] noncomputable def zeroFreeApproxDerivPoly (K : ℕ) (δ : ℝ) : MvPolynomial (Fin K) ℚ :=
   MvPolynomial.aeval
-    (fun i : Fin K ↦ MvPolynomial.C (((i.1 + 1).factorial : ℚ)⁻¹) * MvPolynomial.X i)
+    (fun i : Fin K ↦ MvPolynomial.C (((i.val + 1).factorial : ℚ)⁻¹) * MvPolynomial.X i)
     (zeroFreeApproxCoeffPoly K δ)
 
 /-- Definitional unfolding of `Complex.zeroFreeApproxDerivPoly`. -/
 lemma zeroFreeApproxDerivPoly_def (K : ℕ) (δ : ℝ) :
     zeroFreeApproxDerivPoly K δ =
       MvPolynomial.aeval
-        (fun i : Fin K ↦ MvPolynomial.C (((i.1 + 1).factorial : ℚ)⁻¹) * MvPolynomial.X i)
+        (fun i : Fin K ↦ MvPolynomial.C (((i.val + 1).factorial : ℚ)⁻¹) * MvPolynomial.X i)
         (zeroFreeApproxCoeffPoly K δ) := rfl
 
 /-- When truncation order is `0`, `Complex.zeroFreeApproxDerivPoly 0 δ` vanishes. -/
@@ -453,41 +458,41 @@ theorem zeroFreeApproxDerivPoly_totalDegree_le (K : ℕ) (δ : ℝ) :
 
 private lemma aeval_zeroFreeApproxDerivPoly_eq {K : ℕ} {δ : ℝ} (g : ℂ[X]) :
     MvPolynomial.aeval
-        (fun i : Fin K ↦ iteratedDeriv (i.1 + 1) (fun z ↦ g.eval z) 0)
+        (fun i : Fin K ↦ iteratedDeriv (i.val + 1) (fun z ↦ g.eval z) 0)
         (zeroFreeApproxDerivPoly K δ) =
-      MvPolynomial.aeval (fun i : Fin K ↦ g.coeff (i.1 + 1)) (zeroFreeApproxCoeffPoly K δ) := by
+      MvPolynomial.aeval (fun i : Fin K ↦ g.coeff (i.val + 1)) (zeroFreeApproxCoeffPoly K δ) := by
   rw [zeroFreeApproxDerivPoly]
   have hcomp : (MvPolynomial.aeval
-        (fun i : Fin K ↦ iteratedDeriv (i.1 + 1) (fun z ↦ g.eval z) 0)).comp
+        (fun i : Fin K ↦ iteratedDeriv (i.val + 1) (fun z ↦ g.eval z) 0)).comp
       (MvPolynomial.aeval
-        (fun i : Fin K ↦ MvPolynomial.C (((i.1 + 1).factorial : ℚ)⁻¹) * MvPolynomial.X i)) =
-      MvPolynomial.aeval (fun i : Fin K ↦ g.coeff (i.1 + 1)) := by
+        (fun i : Fin K ↦ MvPolynomial.C (((i.val + 1).factorial : ℚ)⁻¹) * MvPolynomial.X i)) =
+      MvPolynomial.aeval (fun i : Fin K ↦ g.coeff (i.val + 1)) := by
     refine MvPolynomial.algHom_ext fun i ↦ ?_
     simp only [AlgHom.coe_comp, Function.comp_apply, MvPolynomial.aeval_X, map_mul,
       MvPolynomial.aeval_C, eq_ratCast]
     rw [Polynomial.iteratedDeriv_eval_zero]
     push_cast
-    have hfac : ((i.1 + 1).factorial : ℂ) ≠ 0 :=
-      Nat.cast_ne_zero.mpr (i.1 + 1).factorial_ne_zero
+    have hfac : ((i.val + 1).factorial : ℂ) ≠ 0 :=
+      Nat.cast_ne_zero.mpr (i.val + 1).factorial_ne_zero
     rw [← mul_assoc, inv_mul_cancel₀ hfac, one_mul]
   exact congrArg (fun φ ↦ φ (zeroFreeApproxCoeffPoly K δ)) hcomp
 
 private lemma aeval_qCoeffPoly_eq (K : ℕ) (δ : ℝ) (g : ℂ[X]) {j : ℕ} (hj1 : 1 ≤ j)
     (hjK : j ≤ K) :
-    MvPolynomial.aeval (fun i : Fin K ↦ g.coeff (i.1 + 1)) (qCoeffPoly K δ j) =
+    MvPolynomial.aeval (fun i : Fin K ↦ g.coeff (i.val + 1)) (qCoeffPoly K δ j) =
       (g.comp ((intervalConformalPoly δ).map (algebraMap ℚ ℂ))).coeff j := by
   classical
   have hφ0 : ((intervalConformalPoly δ).map (algebraMap ℚ ℂ)).coeff 0 = 0 := by
     rw [Polynomial.coeff_map, intervalConformalPoly_coeff_zero, map_zero]
   rw [coeff_comp_of_coeff_zero_eq_zero _ _ hφ0 hj1, qCoeffPoly, map_sum]
   have hsum_range : ∑ i : Fin K,
-      MvPolynomial.aeval (fun i : Fin K ↦ g.coeff (i.1 + 1))
-        (if i.1 + 1 ≤ j then
-          MvPolynomial.C (((intervalConformalPoly δ) ^ (i.1 + 1)).coeff j) * MvPolynomial.X i
+      MvPolynomial.aeval (fun i : Fin K ↦ g.coeff (i.val + 1))
+        (if i.val + 1 ≤ j then
+          MvPolynomial.C (((intervalConformalPoly δ) ^ (i.val + 1)).coeff j) * MvPolynomial.X i
         else 0) =
-      ∑ i ∈ (Finset.univ : Finset (Fin K)).filter (fun i ↦ i.1 + 1 ≤ j),
-        (((intervalConformalPoly δ).map (algebraMap ℚ ℂ) ^ (i.1 + 1)).coeff j) *
-          g.coeff (i.1 + 1) := by
+      ∑ i ∈ (Finset.univ : Finset (Fin K)).filter (fun i ↦ i.val + 1 ≤ j),
+        (((intervalConformalPoly δ).map (algebraMap ℚ ℂ) ^ (i.val + 1)).coeff j) *
+          g.coeff (i.val + 1) := by
     rw [Finset.sum_filter]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     split_ifs
@@ -508,7 +513,7 @@ private lemma aeval_qCoeffPoly_eq (K : ℕ) (δ : ℝ) (g : ℂ[X]) {j : ℕ} (h
       omega)
     (fun i hi ↦ by
       rw [Finset.mem_filter] at hi
-      refine ⟨i.1 + 1, Finset.mem_Icc.mpr ⟨by omega, hi.2⟩, ?_⟩
+      refine ⟨i.val + 1, Finset.mem_Icc.mpr ⟨by omega, hi.2⟩, ?_⟩
       ext; simp)
     (fun m hm ↦ by
       rw [Finset.mem_Icc] at hm
@@ -518,7 +523,7 @@ private lemma aeval_qCoeffPoly_eq (K : ℕ) (δ : ℝ) (g : ℂ[X]) {j : ℕ} (h
 
 private lemma aeval_newtonPowerPoly_eq (K : ℕ) (δ : ℝ) {g : ℂ[X]} (hg0 : g.eval 0 = 1)
     {k : ℕ} (hk1 : 1 ≤ k) (hkK : k ≤ K) :
-    MvPolynomial.aeval (fun i : Fin K ↦ g.coeff (i.1 + 1)) (newtonPowerPoly K δ k) =
+    MvPolynomial.aeval (fun i : Fin K ↦ g.coeff (i.val + 1)) (newtonPowerPoly K δ k) =
       ((g.comp ((intervalConformalPoly δ).map (algebraMap ℚ ℂ))).roots.map
         (fun ζ ↦ ζ⁻¹ ^ k)).sum := by
   classical
@@ -618,7 +623,7 @@ private lemma aeval_newtonPowerPoly_eq (K : ℕ) (δ : ℝ) {g : ℂ[X]} (hg0 : 
 
 private lemma aeval_zeroFreeApproxCoeffPoly_eq_sum_logTaylor (K : ℕ) (δ : ℝ) {g : ℂ[X]}
     (hg0 : g.eval 0 = 1) :
-    MvPolynomial.aeval (fun i : Fin K ↦ g.coeff (i.1 + 1)) (zeroFreeApproxCoeffPoly K δ) =
+    MvPolynomial.aeval (fun i : Fin K ↦ g.coeff (i.val + 1)) (zeroFreeApproxCoeffPoly K δ) =
       ((g.comp ((intervalConformalPoly δ).map (algebraMap ℚ ℂ))).roots.map
         fun ζ ↦ Complex.logTaylor (K + 1) (-(intervalConformalTarget δ : ℂ) / ζ)).sum := by
   classical
@@ -626,7 +631,7 @@ private lemma aeval_zeroFreeApproxCoeffPoly_eq_sum_logTaylor (K : ℕ) (δ : ℝ
   set w₀ : ℚ := intervalConformalTarget δ
   rw [zeroFreeApproxCoeffPoly, map_neg, map_sum]
   have hterm (k : ℕ) (hk : k ∈ Finset.Icc 1 K) :
-      MvPolynomial.aeval (fun i : Fin K ↦ g.coeff (i.1 + 1))
+      MvPolynomial.aeval (fun i : Fin K ↦ g.coeff (i.val + 1))
           (MvPolynomial.C (w₀ ^ k / (k : ℚ)) * newtonPowerPoly K δ k) =
         ((w₀ : ℂ) ^ k / (k : ℂ)) * (Q.roots.map fun ζ ↦ ζ⁻¹ ^ k).sum := by
     rw [Finset.mem_Icc] at hk
@@ -693,7 +698,7 @@ theorem norm_branchLog_sub_zeroFreeApproxCoeffPoly_le {n : ℕ} {δ ε : ℝ} (h
     (hg_nz : ∀ z ∈ unitIntervalNbhd δ, g.eval z ≠ 0) {L : ℂ → ℂ}
     (hLc : ContinuousOn L (unitIntervalNbhd δ)) (hL0 : L 0 = 0)
     (hLexp : ∀ z ∈ unitIntervalNbhd δ, Complex.exp (L z) = g.eval z) :
-    ‖L 1 - MvPolynomial.aeval (fun i : Fin (zeroFreeApproxDeg n δ ε) ↦ g.coeff (i.1 + 1))
+    ‖L 1 - MvPolynomial.aeval (fun i : Fin (zeroFreeApproxDeg n δ ε) ↦ g.coeff (i.val + 1))
       (zeroFreeApproxCoeffPoly (zeroFreeApproxDeg n δ ε) δ)‖ ≤ ε := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · have hg1 : g = 1 := by
@@ -872,7 +877,7 @@ theorem norm_branchLog_sub_zeroFreeApproxCoeffPoly_le {n : ℕ} {δ ε : ℝ} (h
         calc
           (w₀ : ℝ) ^ K ≤ (Real.exp (-(S : ℝ)⁻¹)) ^ K := pow_le_pow_left₀ hw0_pos.le hw0_exp K
           _ = Real.exp (-((K : ℝ) / (S : ℝ))) := by
-              rw [← Real.exp_nat_mul]; congr 1; ring
+              rw [← Real.exp_natCast_mul]; congr 1; ring
           _ ≤ Real.exp (-Real.log ((S : ℝ) * D * n / ε')) :=
               Real.exp_le_exp.mpr (neg_le_neg hKS)
           _ = ε' / ((S : ℝ) * D * n) := by
@@ -919,7 +924,7 @@ theorem exists_branchLog_norm_sub_zeroFreeApproxCoeffPoly_le {n : ℕ} {δ ε : 
     (hg_nz : ∀ z ∈ unitIntervalNbhd δ, g.eval z ≠ 0) :
     ∃ L : ℂ → ℂ, DifferentiableOn ℂ L (unitIntervalNbhd δ) ∧ L 0 = 0 ∧
       (∀ z ∈ unitIntervalNbhd δ, Complex.exp (L z) = g.eval z) ∧
-      ‖L 1 - MvPolynomial.aeval (fun i : Fin (zeroFreeApproxDeg n δ ε) ↦ g.coeff (i.1 + 1))
+      ‖L 1 - MvPolynomial.aeval (fun i : Fin (zeroFreeApproxDeg n δ ε) ↦ g.coeff (i.val + 1))
         (zeroFreeApproxCoeffPoly (zeroFreeApproxDeg n δ ε) δ)‖ ≤ ε := by
   have h0_mem : (0 : ℂ) ∈ unitIntervalNbhd δ := zero_mem_unitIntervalNbhd hδ
   have hdiff : DifferentiableOn ℂ (fun z ↦ g.eval z) (unitIntervalNbhd δ) :=
@@ -948,7 +953,7 @@ theorem norm_branchLog_sub_zeroFreeApproxDerivPoly_le {n : ℕ} {δ ε : ℝ} (h
     (hLexp : ∀ z ∈ unitIntervalNbhd δ, Complex.exp (L z) = g.eval z) :
     ‖L 1 - MvPolynomial.aeval
         (fun i : Fin (zeroFreeApproxDeg n δ ε) ↦
-          iteratedDeriv (i.1 + 1) (fun z ↦ g.eval z) 0)
+          iteratedDeriv (i.val + 1) (fun z ↦ g.eval z) 0)
         (zeroFreeApproxDerivPoly (zeroFreeApproxDeg n δ ε) δ)‖ ≤ ε := by
   rw [aeval_zeroFreeApproxDerivPoly_eq]
   exact norm_branchLog_sub_zeroFreeApproxCoeffPoly_le hδ hε hg_deg hg0 hg_nz hLc hL0 hLexp
@@ -962,7 +967,7 @@ theorem exists_branchLog_norm_sub_zeroFreeApproxDerivPoly_le {n : ℕ} {δ ε : 
       (∀ z ∈ unitIntervalNbhd δ, Complex.exp (L z) = g.eval z) ∧
       ‖L 1 - MvPolynomial.aeval
         (fun i : Fin (zeroFreeApproxDeg n δ ε) ↦
-          iteratedDeriv (i.1 + 1) (fun z ↦ g.eval z) 0)
+          iteratedDeriv (i.val + 1) (fun z ↦ g.eval z) 0)
         (zeroFreeApproxDerivPoly (zeroFreeApproxDeg n δ ε) δ)‖ ≤ ε := by
   obtain ⟨L, hLd, hL0, hLe, hnorm⟩ :=
     exists_branchLog_norm_sub_zeroFreeApproxCoeffPoly_le hδ hε hg_deg hg0 hg_nz
@@ -978,7 +983,7 @@ theorem abs_log_sub_zeroFreeApproxCoeffPoly_le {n : ℕ} {δ ε : ℝ} (hδ : 0 
     (hp_nz : ∀ z ∈ unitIntervalNbhd δ, (p.map (algebraMap ℝ ℂ)).eval z ≠ 0) :
     0 < p.eval 1 ∧
       |Real.log (p.eval 1) - MvPolynomial.aeval
-        (fun i : Fin (zeroFreeApproxDeg n δ ε) ↦ p.coeff (i.1 + 1))
+        (fun i : Fin (zeroFreeApproxDeg n δ ε) ↦ p.coeff (i.val + 1))
         (zeroFreeApproxCoeffPoly (zeroFreeApproxDeg n δ ε) δ)| ≤ ε := by
   set g := p.map (algebraMap ℝ ℂ)
   have hg_deg : g.natDegree ≤ n := Polynomial.natDegree_map_le.trans hp_deg
@@ -1026,10 +1031,10 @@ theorem abs_log_sub_zeroFreeApproxCoeffPoly_le {n : ℕ} {δ ε : ℝ} (hδ : 0 
     simpa [sub_eq_zero] using hz
   refine ⟨hp1_pos, ?_⟩
   set valR := MvPolynomial.aeval
-    (fun i : Fin (zeroFreeApproxDeg n δ ε) ↦ p.coeff (i.1 + 1))
+    (fun i : Fin (zeroFreeApproxDeg n δ ε) ↦ p.coeff (i.val + 1))
     (zeroFreeApproxCoeffPoly (zeroFreeApproxDeg n δ ε) δ)
   have hvalC : ((valR : ℝ) : ℂ) =
-      MvPolynomial.aeval (fun i : Fin (zeroFreeApproxDeg n δ ε) ↦ g.coeff (i.1 + 1))
+      MvPolynomial.aeval (fun i : Fin (zeroFreeApproxDeg n δ ε) ↦ g.coeff (i.val + 1))
         (zeroFreeApproxCoeffPoly (zeroFreeApproxDeg n δ ε) δ) := by
     rw [ofReal_mvPolynomial_aeval]
     refine congrArg (fun f ↦ MvPolynomial.aeval f _) (funext fun i ↦ ?_)
@@ -1044,34 +1049,34 @@ theorem abs_log_sub_zeroFreeApproxDerivPoly_le {n : ℕ} {δ ε : ℝ} (hδ : 0 
     0 < p.eval 1 ∧
       |Real.log (p.eval 1) - MvPolynomial.aeval
         (fun i : Fin (zeroFreeApproxDeg n δ ε) ↦
-          iteratedDeriv (i.1 + 1) (fun x ↦ p.eval x) 0)
+          iteratedDeriv (i.val + 1) (fun x ↦ p.eval x) 0)
         (zeroFreeApproxDerivPoly (zeroFreeApproxDeg n δ ε) δ)| ≤ ε := by
   obtain ⟨hp1, hcoeff⟩ := abs_log_sub_zeroFreeApproxCoeffPoly_le hδ hε hp_deg hp0 hp_nz
   refine ⟨hp1, ?_⟩
   have hcomp :
       MvPolynomial.aeval
           (fun i : Fin (zeroFreeApproxDeg n δ ε) ↦
-            iteratedDeriv (i.1 + 1) (fun x ↦ p.eval x) 0)
+            iteratedDeriv (i.val + 1) (fun x ↦ p.eval x) 0)
           (zeroFreeApproxDerivPoly (zeroFreeApproxDeg n δ ε) δ) =
         MvPolynomial.aeval
-          (fun i : Fin (zeroFreeApproxDeg n δ ε) ↦ p.coeff (i.1 + 1))
+          (fun i : Fin (zeroFreeApproxDeg n δ ε) ↦ p.coeff (i.val + 1))
           (zeroFreeApproxCoeffPoly (zeroFreeApproxDeg n δ ε) δ) := by
     rw [zeroFreeApproxDerivPoly]
     have hhom : (MvPolynomial.aeval
           (fun i : Fin (zeroFreeApproxDeg n δ ε) ↦
-            iteratedDeriv (i.1 + 1) (fun x ↦ p.eval x) 0)).comp
+            iteratedDeriv (i.val + 1) (fun x ↦ p.eval x) 0)).comp
         (MvPolynomial.aeval
           (fun i : Fin (zeroFreeApproxDeg n δ ε) ↦
-            MvPolynomial.C (((i.1 + 1).factorial : ℚ)⁻¹) * MvPolynomial.X i)) =
+            MvPolynomial.C (((i.val + 1).factorial : ℚ)⁻¹) * MvPolynomial.X i)) =
         MvPolynomial.aeval
-          (fun i : Fin (zeroFreeApproxDeg n δ ε) ↦ p.coeff (i.1 + 1)) := by
+          (fun i : Fin (zeroFreeApproxDeg n δ ε) ↦ p.coeff (i.val + 1)) := by
       refine MvPolynomial.algHom_ext fun i ↦ ?_
       simp only [AlgHom.coe_comp, Function.comp_apply, MvPolynomial.aeval_X, map_mul,
         MvPolynomial.aeval_C, eq_ratCast]
       rw [Polynomial.iteratedDeriv_eval_zero]
       push_cast
-      have hfac : ((i.1 + 1).factorial : ℝ) ≠ 0 :=
-        Nat.cast_ne_zero.mpr (i.1 + 1).factorial_ne_zero
+      have hfac : ((i.val + 1).factorial : ℝ) ≠ 0 :=
+        Nat.cast_ne_zero.mpr (i.val + 1).factorial_ne_zero
       rw [← mul_assoc, inv_mul_cancel₀ hfac, one_mul]
     exact congrArg (fun φ ↦ φ (zeroFreeApproxCoeffPoly (zeroFreeApproxDeg n δ ε) δ)) hhom
   rwa [hcomp]
@@ -1085,7 +1090,7 @@ theorem zeroFreeApprox_quadratic_witness {ε : ℝ} (hε : 0 < ε) :
     p.natDegree ≤ 2 ∧ p.eval 0 = 1 ∧
       (∀ z ∈ unitIntervalNbhd 1, (p.map (algebraMap ℝ ℂ)).eval z ≠ 0) ∧
       |Real.log (4 / 9 : ℝ) - MvPolynomial.aeval
-        (fun i : Fin (zeroFreeApproxDeg 2 1 ε) ↦ p.coeff (i.1 + 1))
+        (fun i : Fin (zeroFreeApproxDeg 2 1 ε) ↦ p.coeff (i.val + 1))
         (zeroFreeApproxCoeffPoly (zeroFreeApproxDeg 2 1 ε) 1)| ≤ ε := by
   intro p
   have hp_deg : p.natDegree ≤ 2 := by
@@ -1123,11 +1128,11 @@ theorem exists_not_zeroFreeApprox_without_zeroFree (K : ℕ) (Q : MvPolynomial (
       p₁.natDegree ≤ K + 1 ∧ p₂.natDegree ≤ K + 1 ∧
       p₁.eval 0 = 1 ∧ p₂.eval 0 = 1 ∧
       (∀ t ∈ Set.Icc (0 : ℝ) 1, 0 < p₁.eval t ∧ 0 < p₂.eval t) ∧
-      (∀ i : Fin K, p₁.coeff (i.1 + 1) = p₂.coeff (i.1 + 1)) ∧
+      (∀ i : Fin K, p₁.coeff (i.val + 1) = p₂.coeff (i.val + 1)) ∧
       ((1 / 2 : ℝ) < |Real.log (p₁.eval 1) -
-          MvPolynomial.aeval (fun i : Fin K ↦ p₁.coeff (i.1 + 1)) Q| ∨
+          MvPolynomial.aeval (fun i : Fin K ↦ p₁.coeff (i.val + 1)) Q| ∨
         (1 / 2 : ℝ) < |Real.log (p₂.eval 1) -
-          MvPolynomial.aeval (fun i : Fin K ↦ p₂.coeff (i.1 + 1)) Q|) := by
+          MvPolynomial.aeval (fun i : Fin K ↦ p₂.coeff (i.val + 1)) Q|) := by
   let p₁ : ℝ[X] := 1
   let p₂ : ℝ[X] := 1 + Polynomial.C 2 * Polynomial.X ^ (K + 1)
   refine ⟨p₁, p₂, ?_, ?_, by simp [p₁], by simp [p₂], ?_, ?_, ?_⟩
@@ -1142,12 +1147,12 @@ theorem exists_not_zeroFreeApprox_without_zeroFree (K : ℕ) (Q : MvPolynomial (
       Polynomial.eval_pow, Polynomial.eval_X]
     linarith
   · intro i
-    have hne : i.1 ≠ K := i.isLt.ne
+    have hne : i.val ≠ K := i.isLt.ne
     simp [p₁, p₂, hne]
-  · set v := MvPolynomial.aeval (fun i : Fin K ↦ p₁.coeff (i.1 + 1)) Q
-    have hv2 : MvPolynomial.aeval (fun i : Fin K ↦ p₂.coeff (i.1 + 1)) Q = v := by
+  · set v := MvPolynomial.aeval (fun i : Fin K ↦ p₁.coeff (i.val + 1)) Q
+    have hv2 : MvPolynomial.aeval (fun i : Fin K ↦ p₂.coeff (i.val + 1)) Q = v := by
       refine congrArg (fun f ↦ MvPolynomial.aeval f Q) (funext fun i ↦ ?_)
-      have hne : i.1 ≠ K := i.isLt.ne
+      have hne : i.val ≠ K := i.isLt.ne
       simp [p₁, p₂, hne]
     have hp1_1 : p₁.eval 1 = 1 := by simp [p₁]
     have hp2_1 : p₂.eval 1 = 3 := by

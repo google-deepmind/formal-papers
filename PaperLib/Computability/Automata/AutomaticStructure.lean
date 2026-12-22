@@ -50,6 +50,12 @@ Khoussainov and Nerode, and canonical length-lexicographic section reduction:
   `Computability.IsAutomaticGraph`, `Computability.llexLtDFA`,
   `Computability.canonicalDomainDFA`, `Computability.canonicalEquiv`,
   `Computability.natRayGraph`, `Computability.isAutomaticGraph_natRayGraph`.
+
+## References
+
+* Nicanor Carrasco-Vargas, Valentino Delle Rose, Cristóbal Rojas, *Paths, Ends and The
+  Separation Problem for Infinite Graphs*, arXiv:2409.03113 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -203,14 +209,14 @@ def equivTableCodeOfEquiv {k : ℕ} (e : α ≃ Fin k) :
       obtain ⟨q, rfl⟩ := List.mem_ofFn.mp hr
       exact ⟨by simp, fun x hx ↦ by obtain ⟨j, rfl⟩ := List.mem_ofFn.mp hx; exact Fin.isLt _⟩⟩
   invFun c :=
-    { stateCount := c.1.1
+    { stateCount := c.val.1
       step := fun q a ↦
-        have hq : q.val < c.1.2.1.length := c.2.1.symm ▸ q.isLt
-        have hrow := c.2.2.1 _ (List.getElem_mem hq)
-        have ha : (e a).val < c.1.2.1[q.val].length := hrow.1.symm ▸ (e a).isLt
-        ⟨c.1.2.1[q.val][e a], hrow.2 _ (List.getElem_mem ha)⟩
-      start := ⟨c.1.2.2.1, c.2.2.2.1⟩
-      accept := fun q ↦ c.1.2.2.2[q.val]'(c.2.2.2.2.symm ▸ q.isLt) }
+        have hq : q.val < c.val.2.1.length := c.property.1.symm ▸ q.isLt
+        have hrow := c.property.2.1 _ (List.getElem_mem hq)
+        have ha : (e a).val < c.val.2.1[q.val].length := hrow.1.symm ▸ (e a).isLt
+        ⟨c.val.2.1[q.val][e a], hrow.2 _ (List.getElem_mem ha)⟩
+      start := ⟨c.val.2.2.1, c.property.2.2.1⟩
+      accept := fun q ↦ c.val.2.2.2[q.val]'(c.property.2.2.2.symm ▸ q.isLt) }
   left_inv M := by
     cases M; dsimp only; congr 1
     · funext q a; ext; simp [List.getElem_ofFn]
@@ -226,7 +232,7 @@ def equivTableCodeOfEquiv {k : ℕ} (e : α ≃ Fin k) :
 
 @[simp]
 theorem equivTableCodeOfEquiv_val {k : ℕ} (e : α ≃ Fin k) (M : FinDFA α) :
-    (equivTableCodeOfEquiv e M).1 =
+    (equivTableCodeOfEquiv e M).val =
       (M.stateCount,
         List.ofFn fun q : Fin M.stateCount ↦ List.ofFn fun j : Fin k ↦ (M.step q (e.symm j)).val,
         M.start.val, List.ofFn M.accept) := (rfl)
@@ -464,19 +470,19 @@ def convSnocEquiv {n : ℕ} (u : Fin n → List α)
     {P : List (Fin (n + 1) → Option α) → Prop} (hP : ∀ W, P W → IsConvWord W) :
     {w : List α // P (padTuple (Fin.snoc u w))} ≃
       {bz : (Fin (padTuple u).length → Option α) × List α // P (convSnocWord u bz.1 bz.2)} where
-  toFun w := ⟨(fun t ↦ w.1[t.val]?, w.1.drop (padTuple u).length),
-    padTuple_snoc_eq_convSnocWord u w.1 ▸ w.2⟩
-  invFun bz := ⟨(List.ofFn bz.1.1).filterMap id ++ bz.1.2, by
-    have heq := padTuple_filterMap_of_isConvWord (hP _ bz.2)
-    rw [filterMap_convSnocWord] at heq; exact heq.symm ▸ bz.2⟩
+  toFun w := ⟨(fun t ↦ w.val[t.val]?, w.val.drop (padTuple u).length),
+    padTuple_snoc_eq_convSnocWord u w.val ▸ w.property⟩
+  invFun bz := ⟨(List.ofFn bz.val.1).filterMap id ++ bz.val.2, by
+    have heq := padTuple_filterMap_of_isConvWord (hP _ bz.property)
+    rw [filterMap_convSnocWord] at heq; exact heq.symm ▸ bz.property⟩
   left_inv w := by
     apply Subtype.ext; dsimp only
-    have htake : (List.ofFn fun t : Fin (padTuple u).length ↦ w.1[t.val]?).filterMap id =
-        w.1.take (padTuple u).length := by
-      by_cases hle : w.1.length ≤ (padTuple u).length
-      · rw [filterMap_ofFn_getElem? _ w.1 hle, List.take_of_length_le hle]
-      · have hfn : (fun t : Fin (padTuple u).length ↦ w.1[t.val]?) =
-            fun t ↦ (w.1.take (padTuple u).length)[t.val]? :=
+    have htake : (List.ofFn fun t : Fin (padTuple u).length ↦ w.val[t.val]?).filterMap id =
+        w.val.take (padTuple u).length := by
+      by_cases hle : w.val.length ≤ (padTuple u).length
+      · rw [filterMap_ofFn_getElem? _ w.val hle, List.take_of_length_le hle]
+      · have hfn : (fun t : Fin (padTuple u).length ↦ w.val[t.val]?) =
+            fun t ↦ (w.val.take (padTuple u).length)[t.val]? :=
           funext fun t ↦ (List.getElem?_take_of_lt t.isLt).symm
         rw [hfn, filterMap_ofFn_getElem? _ _ (List.length_take_le _ _)]
     rw [htake, List.take_append_drop]
@@ -993,12 +999,12 @@ theorem evalBool_projLastDFA_padTuple [Fintype α] {n : ℕ} (M : FinDFA (Fin (n
     subst hq₀; subst hev
     have hacc : M'.evalBool (convSnocWord u b z) = true := by
       rw [FinDFA.evalBool_def, convSnocWord_def, FinDFA.eval_append]; exact hz
-    exact ⟨(hequiv.symm ⟨(b, z), hacc⟩).1, (hM'_snoc _).mp (hequiv.symm ⟨(b, z), hacc⟩).2⟩
+    exact ⟨(hequiv.symm ⟨(b, z), hacc⟩).val, (hM'_snoc _).mp (hequiv.symm ⟨(b, z), hacc⟩).property⟩
   · rintro ⟨w, hw⟩
     let bz := hequiv ⟨w, (hM'_snoc w).mpr hw⟩
-    have hacc : M'.evalBool (convSnocWord u bz.1.1 bz.1.2) = true := bz.2
+    have hacc : M'.evalBool (convSnocWord u bz.val.1 bz.val.2) = true := bz.property
     rw [FinDFA.evalBool_def, convSnocWord_def, FinDFA.eval_append] at hacc
-    exact ⟨_, ⟨M'.start, bz.1.1, rfl, rfl⟩, ⟨bz.1.2, hacc⟩⟩
+    exact ⟨_, ⟨M'.start, bz.val.1, rfl, rfl⟩, ⟨bz.val.2, hacc⟩⟩
 
 end Computability
 
@@ -1092,20 +1098,20 @@ def equivSigmaPresentationTable :
     (Σ k : ℕ, AutomaticPresentationCode k) ≃ { x // IsPresentationTableCode x } where
   toFun s :=
     let t := equivPresentationTable s.1 s.2
-    ⟨(s.1, t.1.1, t.2.1.1, t.2.2.1), t.1.2, t.2.1.2, t.2.2.2⟩
+    ⟨(s.1, t.1.val, t.2.1.val, t.2.2.val), t.1.property, t.2.1.property, t.2.2.property⟩
   invFun c :=
-    ⟨c.1.1, (equivPresentationTable c.1.1).symm
-      (⟨c.1.2.1, c.2.1⟩, ⟨c.1.2.2.1, c.2.2.1⟩, ⟨c.1.2.2.2, c.2.2.2⟩)⟩
+    ⟨c.val.1, (equivPresentationTable c.val.1).symm
+      (⟨c.val.2.1, c.property.1⟩, ⟨c.val.2.2.1, c.property.2.1⟩, ⟨c.val.2.2.2, c.property.2.2⟩)⟩
   left_inv := by rintro ⟨k, P⟩; simp
   right_inv := by rintro ⟨⟨k, t₁, t₂, t₃⟩, h₁, h₂, h₃⟩; simp
 
 @[simp]
 theorem equivSigmaPresentationTable_val (s : Σ k : ℕ, AutomaticPresentationCode k) :
-    (equivSigmaPresentationTable s).1 =
+    (equivSigmaPresentationTable s).val =
       (s.1,
-        (FinDFA.equivTableCodeOfEquiv (Equiv.refl (Fin s.1)) s.2.domainDFA).1,
-        (FinDFA.equivTableCodeOfEquiv (pairOptionFinEquiv s.1) s.2.eqDFA).1,
-        (FinDFA.equivTableCodeOfEquiv (pairOptionFinEquiv s.1) s.2.adjDFA).1) := (rfl)
+        (FinDFA.equivTableCodeOfEquiv (Equiv.refl (Fin s.1)) s.2.domainDFA).val,
+        (FinDFA.equivTableCodeOfEquiv (pairOptionFinEquiv s.1) s.2.eqDFA).val,
+        (FinDFA.equivTableCodeOfEquiv (pairOptionFinEquiv s.1) s.2.adjDFA).val) := (rfl)
 
 /-- `Primcodable` instance on bundled `Σ k, AutomaticPresentationCode k`. -/
 instance instPrimcodableSigmaAutomaticPresentationCode :
@@ -1117,10 +1123,10 @@ instance instPrimcodableSigmaAutomaticPresentationCode :
 primitive recursive. -/
 theorem primrec_equivSigmaPresentationTable_val :
     Primrec fun s : Σ k : ℕ, AutomaticPresentationCode k ↦
-      (equivSigmaPresentationTable s).1 := by
+      (equivSigmaPresentationTable s).val := by
   let : Primcodable { x // IsPresentationTableCode x } :=
     Primcodable.subtype primrecPred_isPresentationTableCode
-  exact Primrec.subtype_val.comp (Primrec.of_equiv (e := equivSigmaPresentationTable))
+  exact Primrec.subtypeVal.comp (Primrec.of_equiv (e := equivSigmaPresentationTable))
 
 /-- An automatic presentation of a `SimpleGraph V` over `Fin k` consists of a surjection `h`
 from `L(P.domainDFA)` onto `V` whose equality and adjacency fibers are recognized on `padPair`
@@ -1332,22 +1338,22 @@ noncomputable def canonicalEquiv {V : Type u} {G : SimpleGraph V} {k : ℕ}
     {h : {w : List (Fin k) // P.domainDFA.evalBool w = true} → V}
     (hP : IsAutomaticPresentation G P h) :
     {w : List (Fin k) // (canonicalDomainDFA P).evalBool w = true} ≃ V :=
-  Equiv.ofBijective (fun w ↦ h ⟨w.1, evalBool_domainDFA_of_canonicalDomainDFA w.2⟩)
+  Equiv.ofBijective (fun w ↦ h ⟨w.val, evalBool_domainDFA_of_canonicalDomainDFA w.property⟩)
     ⟨fun w₁ w₂ heq ↦ by
       apply Subtype.ext
-      have hw₁ := (evalBool_canonicalDomainDFA P w₁.1).mp w₁.2
-      have hw₂ := (evalBool_canonicalDomainDFA P w₂.1).mp w₂.2
-      have heq12 := (hP.eq_iff w₁.1 w₂.1).mpr ⟨hw₁.1, hw₂.1, heq⟩
-      have heq21 := (hP.eq_iff w₂.1 w₁.1).mpr ⟨hw₂.1, hw₁.1, heq.symm⟩
-      rcases lt_trichotomy w₁.1.length w₂.1.length with hlt | hlen | hgt
-      · exact False.elim (hw₂.2 ⟨w₁.1, heq12, (evalBool_llexLtDFA k _ _).mpr (Or.inl hlt)⟩)
-      · rcases lt_trichotomy w₁.1 w₂.1 with hlex | h | hlex'
-        · exact False.elim (hw₂.2 ⟨w₁.1, heq12,
+      have hw₁ := (evalBool_canonicalDomainDFA P w₁.val).mp w₁.property
+      have hw₂ := (evalBool_canonicalDomainDFA P w₂.val).mp w₂.property
+      have heq12 := (hP.eq_iff w₁.val w₂.val).mpr ⟨hw₁.1, hw₂.1, heq⟩
+      have heq21 := (hP.eq_iff w₂.val w₁.val).mpr ⟨hw₂.1, hw₁.1, heq.symm⟩
+      rcases lt_trichotomy w₁.val.length w₂.val.length with hlt | hlen | hgt
+      · exact False.elim (hw₂.2 ⟨w₁.val, heq12, (evalBool_llexLtDFA k _ _).mpr (Or.inl hlt)⟩)
+      · rcases lt_trichotomy w₁.val w₂.val with hlex | h | hlex'
+        · exact False.elim (hw₂.2 ⟨w₁.val, heq12,
             (evalBool_llexLtDFA k _ _).mpr (Or.inr ⟨hlen, hlex⟩)⟩)
         · exact h
-        · exact False.elim (hw₁.2 ⟨w₂.1, heq21,
+        · exact False.elim (hw₁.2 ⟨w₂.val, heq21,
             (evalBool_llexLtDFA k _ _).mpr (Or.inr ⟨hlen.symm, hlex'⟩)⟩)
-      · exact False.elim (hw₁.2 ⟨w₂.1, heq21, (evalBool_llexLtDFA k _ _).mpr (Or.inl hgt)⟩),
+      · exact False.elim (hw₁.2 ⟨w₂.val, heq21, (evalBool_llexLtDFA k _ _).mpr (Or.inl hgt)⟩),
      fun x ↦ by
       obtain ⟨⟨v, hv⟩, rfl⟩ := hP.surjective x
       obtain ⟨u₀, ⟨hu₀, hxu₀⟩, hmin⟩ := exists_llex_min
@@ -1362,7 +1368,7 @@ theorem canonicalEquiv_apply {V : Type u} {G : SimpleGraph V} {k : ℕ}
     {h : {w : List (Fin k) // P.domainDFA.evalBool w = true} → V}
     (hP : IsAutomaticPresentation G P h)
     (w : {w : List (Fin k) // (canonicalDomainDFA P).evalBool w = true}) :
-    canonicalEquiv hP w = h ⟨w.1, evalBool_domainDFA_of_canonicalDomainDFA w.2⟩ := (rfl)
+    canonicalEquiv hP w = h ⟨w.val, evalBool_domainDFA_of_canonicalDomainDFA w.property⟩ := (rfl)
 
 /-- On canonical representatives, `P.eqDFA` agrees with literal equality `w₁ = w₂`. -/
 theorem eqDFA_evalBool_padPair_canonical_iff {V : Type u} {G : SimpleGraph V} {k : ℕ}
@@ -1370,11 +1376,11 @@ theorem eqDFA_evalBool_padPair_canonical_iff {V : Type u} {G : SimpleGraph V} {k
     {h : {w : List (Fin k) // P.domainDFA.evalBool w = true} → V}
     (hP : IsAutomaticPresentation G P h)
     (w₁ w₂ : {w : List (Fin k) // (canonicalDomainDFA P).evalBool w = true}) :
-    P.eqDFA.evalBool (padPair w₁.1 w₂.1) = true ↔ w₁ = w₂ := by
+    P.eqDFA.evalBool (padPair w₁.val w₂.val) = true ↔ w₁ = w₂ := by
   rw [hP.eq_iff, ← (canonicalEquiv hP).injective.eq_iff]
   exact ⟨fun ⟨_, _, heq⟩ ↦ heq, fun heq ↦
-    ⟨evalBool_domainDFA_of_canonicalDomainDFA w₁.2,
-     evalBool_domainDFA_of_canonicalDomainDFA w₂.2, heq⟩⟩
+    ⟨evalBool_domainDFA_of_canonicalDomainDFA w₁.property,
+     evalBool_domainDFA_of_canonicalDomainDFA w₂.property, heq⟩⟩
 
 /-- On canonical representatives, `P.adjDFA` agrees with adjacency under `canonicalEquiv`. -/
 theorem adj_canonicalEquiv_iff {V : Type u} {G : SimpleGraph V} {k : ℕ}
@@ -1383,10 +1389,10 @@ theorem adj_canonicalEquiv_iff {V : Type u} {G : SimpleGraph V} {k : ℕ}
     (hP : IsAutomaticPresentation G P h)
     (w₁ w₂ : {w : List (Fin k) // (canonicalDomainDFA P).evalBool w = true}) :
     G.Adj (canonicalEquiv hP w₁) (canonicalEquiv hP w₂) ↔
-      P.adjDFA.evalBool (padPair w₁.1 w₂.1) = true := by
+      P.adjDFA.evalBool (padPair w₁.val w₂.val) = true := by
   rw [hP.adj_iff]
-  exact ⟨fun hadj ↦ ⟨evalBool_domainDFA_of_canonicalDomainDFA w₁.2,
-      evalBool_domainDFA_of_canonicalDomainDFA w₂.2, hadj⟩, fun ⟨_, _, hadj⟩ ↦ hadj⟩
+  exact ⟨fun hadj ↦ ⟨evalBool_domainDFA_of_canonicalDomainDFA w₁.property,
+      evalBool_domainDFA_of_canonicalDomainDFA w₂.property, hadj⟩, fun ⟨_, _, hadj⟩ ↦ hadj⟩
 
 /-- The infinite one-way ray graph on `ℕ` with edges `{m, n}` for `|m - n| = 1`. -/
 def natRayGraph : SimpleGraph ℕ where
@@ -1441,7 +1447,7 @@ private theorem natRayAdj_spec : ∀ u v : List (Fin 1),
 
 /-- Unary word length furnishes a valid automatic presentation of `natRayGraph`. -/
 theorem isAutomaticPresentation_natRayGraph :
-    IsAutomaticPresentation natRayGraph natRayPresentationCode (fun w ↦ w.1.length) where
+    IsAutomaticPresentation natRayGraph natRayPresentationCode (fun w ↦ w.val.length) where
   surjective n := ⟨⟨List.replicate n 0, rfl⟩, List.length_replicate⟩
   eq_iff u v := by
     have hdom : ∀ w, natRayPresentationCode.domainDFA.evalBool w = true := fun _ ↦ rfl

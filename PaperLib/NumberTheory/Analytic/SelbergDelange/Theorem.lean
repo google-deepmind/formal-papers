@@ -44,6 +44,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   `doi:10.4064/aa-19-2-105-146`.
 - A. Selberg, *Note on a paper by L. G. Sathe*, J. Indian Math. Soc. (N.S.) **18** (1954),
   83–87, `doi:10.18311/jims/1954/17018`.
+* Nicolas Robles, *Heath-Brown identities for fractional powers of $ζ$*, arXiv:2608.07198 (2026)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 

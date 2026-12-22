@@ -11,7 +11,8 @@ public import PaperLib.Geometry.ComplexGeometricAnalysis.ManifoldSchauder
 import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.Analysis.Matrix.Spectrum
 import Mathlib.Topology.Compactness.Compact
-import TauCeti.Analysis.Holder.JetBounds
+import TauCeti.Analysis.Holder.Jet.Bounds
+import TauCeti.Analysis.Holder.Jet.Basic
 import TauCeti.Geometry.Manifold.Riemannian.MaximumPrinciple
 
 /-!
@@ -90,8 +91,8 @@ theorem norm_entry_le_and_inv_le_of_posDef_bounds {n : ℕ} {H : Matrix (Fin n) 
   let U : Matrix (Fin n) (Fin n) ℂ := hHerm.eigenvectorUnitary
   let μ : Fin n → ℝ := hHerm.eigenvalues
   have hμ_pos : ∀ j, 0 < μ j := hH.eigenvalues_pos
-  have hU_mul : U * star U = 1 := Unitary.mul_star_self_of_mem hHerm.eigenvectorUnitary.2
-  have hU_star : star U * U = 1 := Unitary.star_mul_self_of_mem hHerm.eigenvectorUnitary.2
+  have hU_mul : U * star U = 1 := Unitary.mul_star_self_of_mem hHerm.eigenvectorUnitary.property
+  have hU_star : star U * U = 1 := Unitary.star_mul_self_of_mem hHerm.eigenvectorUnitary.property
   have hspec : H = U * Matrix.diagonal (fun j ↦ (μ j : ℂ)) * star U := by
     have hs := hHerm.spectral_theorem
     rw [Unitary.conjStarAlgAut_apply] at hs
@@ -161,8 +162,8 @@ theorem calabiInner_self_re_ge_of_bounds {n : ℕ} {H : Matrix (Fin n) (Fin n) �
   let μ : Fin n → ℝ := hHerm.eigenvalues
   have hμ_pos : ∀ j, 0 < μ j := hH.eigenvalues_pos
   have hμ_max_pos : 0 < μ_max := lt_of_lt_of_le hμ_min hμ_le
-  have hU_star : star U * U = 1 := Unitary.star_mul_self_of_mem hHerm.eigenvectorUnitary.2
-  have hU_mul : U * star U = 1 := Unitary.mul_star_self_of_mem hHerm.eigenvectorUnitary.2
+  have hU_star : star U * U = 1 := Unitary.star_mul_self_of_mem hHerm.eigenvectorUnitary.property
+  have hU_mul : U * star U = 1 := Unitary.mul_star_self_of_mem hHerm.eigenvectorUnitary.property
   have hU_unit : IsUnit U.det := by
     have h1 : (star U).det * U.det = 1 := by rw [← Matrix.det_mul, hU_star, Matrix.det_one]
     exact isUnit_iff_ne_zero.mpr (right_ne_zero_of_mul_eq_one h1)
@@ -318,25 +319,25 @@ theorem yau_calabiS_bound {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ 
     {n : ℕ} (hn_pos : 1 ≤ n) (hn : Module.finrank ℂ E = n)
     (cov : HolomorphicCover E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {c₀ C₀ C_H : ℝ} (hc₀ : 0 < c₀) (hC₀ : 0 < C₀) (hCH : 1 ≤ C_H)
-    (hcov_bounds : ∀ (i : Fin cov.count) (z : cov.dom i), ‖z.1‖ ≤ (3 : ℝ) / 2 →
+    (hcov_bounds : ∀ (i : Fin cov.count) (z : cov.dom i), ‖z.val‖ ≤ (3 : ℝ) / 2 →
       (∀ v : Fin n → ℂ,
         c₀ * (star v ⬝ᵥ v).re ≤ (star v ⬝ᵥ (hermMat (cov.pullbackForm σ i) z *ᵥ v)).re ∧
         (star v ⬝ᵥ (hermMat (cov.pullbackForm σ i) z *ᵥ v)).re ≤ C₀ * (star v ⬝ᵥ v).re) ∧
       (∀ k ≤ 3, ∀ a b : Fin n,
-        ‖iteratedFDeriv ℝ k (fun w ↦ extZero (hermMat (cov.pullbackForm σ i)) w a b) z.1‖ ≤ C_H))
+        ‖iteratedFDeriv ℝ k (fun w ↦ extZero (hermMat (cov.pullbackForm σ i)) w a b) z.val‖ ≤ C_H))
     {M_F C_F : ℝ} (hMF_nn : 0 ≤ M_F) (hCF_nn : 0 ≤ C_F) :
     ∃ C_Q C_S : ℝ, 0 < C_Q ∧ 0 < C_S ∧
       let C_ell : ℝ := max 1 (max C_Q (Real.exp M_F * C_Q ^ (n - 1)))
       ∀ (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (hτ : (σ.perturbedForm φ).IsKahlerForm E)
         (F : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯),
         (∀ x, |F x| ≤ M_F) →
-        (∀ (i : Fin cov.count) (z : cov.dom i), ‖z.1‖ ≤ (3 : ℝ) / 2 →
+        (∀ (i : Fin cov.count) (z : cov.dom i), ‖z.val‖ ≤ (3 : ℝ) / 2 →
           ∀ k ≤ 3, ‖iteratedFDeriv ℝ k
-            (extZero (F := ℝ) (fun y : cov.dom i ↦ F (cov.chart i y))) z.1‖ ≤ C_F) →
-        (∀ x, ((σ.perturbedForm φ).wedgePow n).1 x = Real.exp (F x) • (σ.wedgePow n).1 x) →
+            (extZero (F := ℝ) (fun y : cov.dom i ↦ F (cov.chart i y))) z.val‖ ≤ C_F) →
+        (∀ x, ((σ.perturbedForm φ).wedgePow n).val x = Real.exp (F x) • (σ.wedgePow n).val x) →
         (∀ x : M, kahlerTrace hσ (σ.perturbedForm φ) x ≤ C_Q) ∧
         (∀ x : M, calabiS hσ hτ x ≤ C_S) ∧
-        (∀ (i : Fin cov.count) (z : cov.dom i), ‖z.1‖ ≤ (3 : ℝ) / 2 →
+        (∀ (i : Fin cov.count) (z : cov.dom i), ‖z.val‖ ≤ (3 : ℝ) / 2 →
           ∀ v : Fin n → ℂ,
             (c₀ * C_ell⁻¹) * (star v ⬝ᵥ v).re ≤
               (star v ⬝ᵥ (hermMat (cov.pullbackForm (σ.perturbedForm φ) i) z *ᵥ v)).re ∧
@@ -386,9 +387,9 @@ theorem yau_calabiS_bound {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ 
     exact (contDiffAt_extZero_of_contMDiffAt (k := ∞)
       (F.contMDiff.comp hΨR w₀)).of_le (by simp)
   have hMA_W (w : W) :
-      (hermMat τ₂ w).det.re = Real.exp (F₂ w.1) * (hermMat σ₂ w).det.re := by
+      (hermMat τ₂ w).det.re = Real.exp (F₂ w.val) * (hermMat σ₂ w).det.re := by
     have h1 := det_hermMat_eq_exp_mul_det_of_wedgePow hσ.invariant hτ.invariant hMA hΨ w
-    simpa [F₂, extZero_of_mem _ w.2] using h1
+    simpa [F₂, extZero_of_mem _ w.property] using h1
   have hlam_sum : ∑ j : Fin n, lam j ≤ C_Q := by
     have htr := congrArg Complex.re (kahlerTrace_eq_trace_inv_hermMat_mul hσ₂ hτ₂.invariant w₀)
     have h1inv : (1 : Matrix (Fin n) (Fin n) ℂ)⁻¹ = 1 :=
@@ -403,7 +404,7 @@ theorem yau_calabiS_bound {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ 
     have hdet := hMA_W w₀
     rw [hHt0, hH0, Matrix.det_diagonal, Matrix.det_one, Complex.one_re, mul_one,
       ← Complex.ofReal_prod, Complex.ofReal_re] at hdet
-    have hF0 : F₂ w₀.1 = F x₀ := by simp [F₂, hΨ_w₀]
+    have hF0 : F₂ w₀.val = F x₀ := by simp [F₂, hΨ_w₀]
     rw [hdet, hF0]
     exact Real.exp_le_exp.mpr (by linarith [(abs_le.mp (hF_bd x₀)).1])
   have hlam_bd : ∀ j : Fin n, C_ell⁻¹ ≤ lam j ∧ lam j ≤ C_ell :=
@@ -421,7 +422,7 @@ theorem yau_calabiS_bound {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ 
   have hG_eq : G = (S_sm : M → ℝ) + B • (Q_sm : M → ℝ) := rfl
   have hG_lap_nonpos : TauCeti.Manifold.laplaceBeltrami 𝓘(ℝ, E) G x₀ ≤ 0 :=
     TauCeti.Manifold.laplaceBeltrami_nonpos_of_isLocalMax (hS_c2.add hBQ_c2).contMDiffAt
-      (hx₀_max.isLocalMax Filter.univ_mem)
+      BoundarylessManifold.isInteriorPoint (hx₀_max.isLocalMax Filter.univ_mem)
   rw [hG_eq, TauCeti.Manifold.laplaceBeltrami_add 𝓘(ℝ, E) hS_c2 hBQ_c2 x₀,
     TauCeti.Manifold.laplaceBeltrami_smul 𝓘(ℝ, E) B hQ_c2 x₀] at hG_lap_nonpos
   set lapS : ℝ :=
@@ -494,26 +495,26 @@ theorem yau_grad_kahlerTrace_cover_bound {E M : Type*} [NormedAddCommGroup E] [N
     {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) (hτ : τ.IsKahlerForm E)
     {c₀ C₀ C_H C_ell C_S : ℝ} (hc₀ : 0 < c₀) (hC₀ : 0 < C₀) (hc₀_le : c₀ ≤ C₀)
     (hCH_nn : 0 ≤ C_H) (hCell_ge1 : 1 ≤ C_ell)
-    (hcov_σ : ∀ (i : Fin cov.count) (z : cov.dom i), ‖z.1‖ ≤ (3 : ℝ) / 2 →
+    (hcov_σ : ∀ (i : Fin cov.count) (z : cov.dom i), ‖z.val‖ ≤ (3 : ℝ) / 2 →
       (∀ v : Fin n → ℂ,
         c₀ * (star v ⬝ᵥ v).re ≤ (star v ⬝ᵥ (hermMat (cov.pullbackForm σ i) z *ᵥ v)).re ∧
         (star v ⬝ᵥ (hermMat (cov.pullbackForm σ i) z *ᵥ v)).re ≤ C₀ * (star v ⬝ᵥ v).re) ∧
       (∀ k ≤ 3, ∀ a b : Fin n,
-        ‖iteratedFDeriv ℝ k (fun w ↦ extZero (hermMat (cov.pullbackForm σ i)) w a b) z.1‖ ≤ C_H))
-    (hcov_τ : ∀ (i : Fin cov.count) (z : cov.dom i), ‖z.1‖ ≤ (3 : ℝ) / 2 →
+        ‖iteratedFDeriv ℝ k (fun w ↦ extZero (hermMat (cov.pullbackForm σ i)) w a b) z.val‖ ≤ C_H))
+    (hcov_τ : ∀ (i : Fin cov.count) (z : cov.dom i), ‖z.val‖ ≤ (3 : ℝ) / 2 →
       ∀ v : Fin n → ℂ,
         (c₀ * C_ell⁻¹) * (star v ⬝ᵥ v).re ≤
           (star v ⬝ᵥ (hermMat (cov.pullbackForm τ i) z *ᵥ v)).re ∧
         (star v ⬝ᵥ (hermMat (cov.pullbackForm τ i) z *ᵥ v)).re ≤
           (C₀ * C_ell) * (star v ⬝ᵥ v).re)
     (hS_bd : ∀ x : M, calabiS hσ hτ x ≤ C_S)
-    (i : Fin cov.count) (z : cov.dom i) (hz : ‖z.1‖ ≤ (3 : ℝ) / 2) :
+    (i : Fin cov.count) (z : cov.dom i) (hz : ‖z.val‖ ≤ (3 : ℝ) / 2) :
     let μ_min := c₀ * C_ell⁻¹
     let μ_max := C₀ * C_ell
     let C_D := Real.sqrt (C_S * μ_min⁻¹ * μ_max ^ 2)
     let C_Γσ := (n : ℝ) * c₀⁻¹ * C_H
     let C_Γτ := C_D + C_Γσ
-    ‖fderiv ℝ (extZero (F := ℝ) (fun y : cov.dom i ↦ kahlerTrace hσ τ (cov.chart i y))) z.1‖ ≤
+    ‖fderiv ℝ (extZero (F := ℝ) (fun y : cov.dom i ↦ kahlerTrace hσ τ (cov.chart i y))) z.val‖ ≤
       4 * (n : ℝ) ^ 4 * c₀⁻¹ * μ_max * (C_Γσ + C_Γτ) := by
   dsimp only
   have hCell_pos : 0 < C_ell := lt_of_lt_of_le zero_lt_one hCell_ge1
@@ -582,39 +583,39 @@ theorem yau_grad_kahlerTrace_cover_bound {E M : Type*} [NormedAddCommGroup E] [N
     calc ‖calabiTensorD hσi hτi z k c b‖
         = Real.sqrt (‖calabiTensorD hσi hτi z k c b‖ ^ 2) := (Real.sqrt_sq (norm_nonneg _)).symm
       _ ≤ C_D := Real.sqrt_le_sqrt hsq
-  have hchrσ_bd (k c b : Fin n) : ‖chrExt σi z.1 k c b‖ ≤ C_Γσ := by
+  have hchrσ_bd (k c b : Fin n) : ‖chrExt σi z.val k c b‖ ≤ C_Γσ := by
     rw [chrExt_def]
     refine (norm_sum_le _ _).trans ?_
-    calc ∑ a : Fin n, ‖(extZero (hermMat σi) z.1)⁻¹ k a *
-            wirtDel (fun u ↦ extZero (hermMat σi) u a b) z.1 c‖
+    calc ∑ a : Fin n, ‖(extZero (hermMat σi) z.val)⁻¹ k a *
+            wirtDel (fun u ↦ extZero (hermMat σi) u a b) z.val c‖
         ≤ ∑ _a : Fin n, (c₀⁻¹ * C_H) := by
           refine Finset.sum_le_sum fun a _ ↦ ?_
-          rw [norm_mul, extZero_of_mem _ z.2]
-          have hw : ‖wirtDel (fun u ↦ extZero (hermMat σi) u a b) z.1 c‖ ≤ C_H :=
+          rw [norm_mul, extZero_of_mem _ z.property]
+          have hw : ‖wirtDel (fun u ↦ extZero (hermMat σi) u a b) z.val c‖ ≤ C_H :=
             (norm_wirtDel_le ((contDiffAt_extZero_hermMat_entry σi z a b).of_le (by simp)) c).trans
               ((hcov_σ i z hz).2 1 (by omega) a b)
           exact mul_le_mul (hH_inv_bd k a) hw (norm_nonneg _) (inv_nonneg.mpr hc₀.le)
       _ = C_Γσ := by simp [C_Γσ]; ring
-  have hchrτ_bd (k c b : Fin n) : ‖chrExt τi z.1 k c b‖ ≤ C_Γτ := by
-    have heq : chrExt τi z.1 k c b = calabiTensorD hσi hτi z k c b + chrExt σi z.1 k c b := by
+  have hchrτ_bd (k c b : Fin n) : ‖chrExt τi z.val k c b‖ ≤ C_Γτ := by
+    have heq : chrExt τi z.val k c b = calabiTensorD hσi hτi z k c b + chrExt σi z.val k c b := by
       rw [calabiTensorD_eq_chrExt_sub hσi hτi z k c b]; ring
     rw [heq]
     exact (norm_add_le _ _).trans (add_le_add (hD_bd k c b) (hchrσ_bd k c b))
   let Qi : (Fin n → ℂ) → ℝ :=
     extZero (F := ℝ) (fun y : cov.dom i ↦ kahlerTrace hσ τ (cov.chart i y))
-  have hQi_diff : DifferentiableAt ℝ Qi z.1 := by
+  have hQi_diff : DifferentiableAt ℝ Qi z.val := by
     have hmd : ContMDiffAt 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, ℝ) ∞
         (fun y : cov.dom i ↦ kahlerTrace hσ τ (cov.chart i y)) z :=
       (contMDiff_kahlerTrace hσ τ (cov.chart i z)).comp z
         ((cov.chart_isLocalDiffeomorph i).restrictScalars ℝ).contMDiff.contMDiffAt
     exact (contDiffAt_extZero_of_contMDiffAt hmd).differentiableAt (by simp)
   have hQi_wirt (p : Fin n) :
-      ‖wirtDel (fun u ↦ (Qi u : ℂ)) z.1 p‖ ≤
+      ‖wirtDel (fun u ↦ (Qi u : ℂ)) z.val p‖ ≤
         (n : ℝ) ^ 3 * c₀⁻¹ * μ_max * (C_Γσ + C_Γτ) := by
-    have hev : (fun u ↦ (Qi u : ℂ)) =ᶠ[𝓝 z.1]
+    have hev : (fun u ↦ (Qi u : ℂ)) =ᶠ[𝓝 z.val]
         fun u ↦ ∑ a : Fin n, ∑ b : Fin n,
           (extZero (hermMat σi) u)⁻¹ a b * extZero (hermMat τi) u b a := by
-      filter_upwards [(cov.dom i).isOpen.mem_nhds z.2] with u hu
+      filter_upwards [(cov.dom i).isOpen.mem_nhds z.property] with u hu
       let u' : cov.dom i := ⟨u, hu⟩
       have h1 : Qi u = kahlerTrace hσi τi u' := by
         simp only [Qi, extZero_of_mem _ hu]
@@ -622,67 +623,67 @@ theorem yau_grad_kahlerTrace_cover_bound {E M : Type*} [NormedAddCommGroup E] [N
       rw [h1, kahlerTrace_eq_trace_inv_hermMat_mul hσi hτi.invariant u', Matrix.trace]
       simp only [Matrix.diag, Matrix.mul_apply, extZero_of_mem _ hu]
       rfl
-    have hdetσ : (extZero (hermMat σi) z.1).det ≠ 0 := by
-      rw [extZero_of_mem _ z.2]; exact (hermMat_posDef hσi z).det_pos.ne'
+    have hdetσ : (extZero (hermMat σi) z.val).det ≠ 0 := by
+      rw [extZero_of_mem _ z.property]; exact (hermMat_posDef hσi z).det_pos.ne'
     have hinv_d (a b : Fin n) :
-        DifferentiableAt ℝ (fun u ↦ (extZero (hermMat σi) u)⁻¹ a b) z.1 :=
+        DifferentiableAt ℝ (fun u ↦ (extZero (hermMat σi) u)⁻¹ a b) z.val :=
       (contDiffAt_matrix_inv_entry (N := 1)
         (fun r s ↦ (contDiffAt_extZero_hermMat_entry σi z r s).of_le (by simp))
         hdetσ a b).differentiableAt one_ne_zero
     have hHt_d (a b : Fin n) :
-        DifferentiableAt ℝ (fun u ↦ extZero (hermMat τi) u a b) z.1 :=
+        DifferentiableAt ℝ (fun u ↦ extZero (hermMat τi) u a b) z.val :=
       (contDiffAt_extZero_hermMat_entry τi z a b).differentiableAt (by simp)
     let f_ab (a b : Fin n) (u : Fin n → ℂ) : ℂ :=
       (extZero (hermMat σi) u)⁻¹ a b * extZero (hermMat τi) u b a
     let f_a (a : Fin n) (u : Fin n → ℂ) : ℂ := ∑ b : Fin n, f_ab a b u
     rw [wirtDel_congr_of_eventuallyEq hev p]
-    have hsum_a : wirtDel (fun u ↦ ∑ a : Fin n, f_a a u) z.1 p =
-        ∑ a : Fin n, wirtDel (f_a a) z.1 p :=
+    have hsum_a : wirtDel (fun u ↦ ∑ a : Fin n, f_a a u) z.val p =
+        ∑ a : Fin n, wirtDel (f_a a) z.val p :=
       wirtDel_sum Finset.univ (fun a _ ↦ DifferentiableAt.fun_sum fun b _ ↦
         (hinv_d a b).mul (hHt_d b a)) p
-    change ‖wirtDel (fun u ↦ ∑ a : Fin n, f_a a u) z.1 p‖ ≤ _
+    change ‖wirtDel (fun u ↦ ∑ a : Fin n, f_a a u) z.val p‖ ≤ _
     rw [hsum_a]
     refine (norm_sum_le _ _).trans ?_
-    calc ∑ a : Fin n, ‖wirtDel (f_a a) z.1 p‖
+    calc ∑ a : Fin n, ‖wirtDel (f_a a) z.val p‖
         ≤ ∑ _a : Fin n, ((n : ℝ) ^ 2 * c₀⁻¹ * μ_max * (C_Γσ + C_Γτ)) := by
           refine Finset.sum_le_sum fun a _ ↦ ?_
-          have hsum_b : wirtDel (f_a a) z.1 p = ∑ b : Fin n, wirtDel (f_ab a b) z.1 p :=
+          have hsum_b : wirtDel (f_a a) z.val p = ∑ b : Fin n, wirtDel (f_ab a b) z.val p :=
             wirtDel_sum Finset.univ (fun b _ ↦ (hinv_d a b).mul (hHt_d b a)) p
           rw [hsum_b]
           refine (norm_sum_le _ _).trans ?_
-          calc ∑ b : Fin n, ‖wirtDel (f_ab a b) z.1 p‖
+          calc ∑ b : Fin n, ‖wirtDel (f_ab a b) z.val p‖
               ≤ ∑ _b : Fin n, ((n : ℝ) * c₀⁻¹ * μ_max * (C_Γσ + C_Γτ)) := by
                 refine Finset.sum_le_sum fun b _ ↦ ?_
-                have hmul_ab : wirtDel (f_ab a b) z.1 p =
-                    wirtDel (fun u ↦ (extZero (hermMat σi) u)⁻¹ a b) z.1 p *
-                      extZero (hermMat τi) z.1 b a +
-                    (extZero (hermMat σi) z.1)⁻¹ a b *
-                      wirtDel (fun u ↦ extZero (hermMat τi) u b a) z.1 p :=
+                have hmul_ab : wirtDel (f_ab a b) z.val p =
+                    wirtDel (fun u ↦ (extZero (hermMat σi) u)⁻¹ a b) z.val p *
+                      extZero (hermMat τi) z.val b a +
+                    (extZero (hermMat σi) z.val)⁻¹ a b *
+                      wirtDel (fun u ↦ extZero (hermMat τi) u b a) z.val p :=
                   wirtDel_mul (hinv_d a b) (hHt_d b a) p
                 rw [hmul_ab,
                   wirtDel_inv_extZero_hermMat_eq_neg_sum_chrExt hσi z a b p,
                   wirtDel_extZero_hermMat_eq_sum_chrExt hτi z b a p,
-                  extZero_of_mem _ z.2, extZero_of_mem _ z.2]
-                have hterm1 : ‖(-∑ m : Fin n, chrExt σi z.1 a p m * (hermMat σi z)⁻¹ m b) *
+                  extZero_of_mem _ z.property, extZero_of_mem _ z.property]
+                have hterm1 : ‖(-∑ m : Fin n, chrExt σi z.val a p m * (hermMat σi z)⁻¹ m b) *
                     hermMat τi z b a‖ ≤ (n : ℝ) * C_Γσ * c₀⁻¹ * μ_max := by
                   rw [norm_mul, norm_neg]
-                  have hsum1 : ‖∑ m : Fin n, chrExt σi z.1 a p m * (hermMat σi z)⁻¹ m b‖ ≤
+                  have hsum1 : ‖∑ m : Fin n, chrExt σi z.val a p m * (hermMat σi z)⁻¹ m b‖ ≤
                       (n : ℝ) * C_Γσ * c₀⁻¹ := by
                     refine (norm_sum_le _ _).trans ?_
-                    calc ∑ m : Fin n, ‖chrExt σi z.1 a p m * (hermMat σi z)⁻¹ m b‖
+                    calc ∑ m : Fin n, ‖chrExt σi z.val a p m * (hermMat σi z)⁻¹ m b‖
                         ≤ ∑ _m : Fin n, (C_Γσ * c₀⁻¹) := Finset.sum_le_sum fun m _ ↦ by
                           rw [norm_mul]
                           exact mul_le_mul (hchrσ_bd a p m) (hH_inv_bd m b) (norm_nonneg _) hCΓσ_nn
                       _ = (n : ℝ) * C_Γσ * c₀⁻¹ := by simp; ring
                   exact mul_le_mul hsum1 (hHt_bd b a) (norm_nonneg _) (by positivity)
                 have hterm2 : ‖(hermMat σi z)⁻¹ a b *
-                    ∑ m : Fin n, hermMat τi z b m * chrExt τi z.1 m p a‖ ≤
+                    ∑ m : Fin n, hermMat τi z b m * chrExt τi z.val m p a‖ ≤
                       c₀⁻¹ * ((n : ℝ) * μ_max * C_Γτ) := by
                   rw [norm_mul]
-                  have hsum2 : ‖∑ m : Fin n, hermMat τi z b m * chrExt τi z.1 m p a‖ ≤
+                  have hsum2 : ‖∑ m : Fin n, hermMat τi z b m * chrExt τi z.val m p a‖ ≤
                       (n : ℝ) * μ_max * C_Γτ := by
                     refine (norm_sum_le _ _).trans ?_
-                    calc ∑ m : Fin n, ‖hermMat τi z b m * chrExt τi z.1 m p a‖
+                    calc ∑ m : Fin n, ‖hermMat τi z b m * chrExt τi z.val m p a‖
                         ≤ ∑ _m : Fin n, (μ_max * C_Γτ) := Finset.sum_le_sum fun m _ ↦ by
                           rw [norm_mul]
                           exact mul_le_mul (hHt_bd b m) (hchrτ_bd m p a) (norm_nonneg _)
@@ -690,12 +691,12 @@ theorem yau_grad_kahlerTrace_cover_bound {E M : Type*} [NormedAddCommGroup E] [N
                       _ = (n : ℝ) * μ_max * C_Γτ := by simp; ring
                   exact mul_le_mul (hH_inv_bd a b) hsum2 (norm_nonneg _) (inv_nonneg.mpr hc₀.le)
                 have htri := norm_add_le
-                  ((-∑ m : Fin n, chrExt σi z.1 a p m * (hermMat σi z)⁻¹ m b) * hermMat τi z b a)
-                  ((hermMat σi z)⁻¹ a b * ∑ m : Fin n, hermMat τi z b m * chrExt τi z.1 m p a)
+                  ((-∑ m : Fin n, chrExt σi z.val a p m * (hermMat σi z)⁻¹ m b) * hermMat τi z b a)
+                  ((hermMat σi z)⁻¹ a b * ∑ m : Fin n, hermMat τi z b m * chrExt τi z.val m p a)
                 linarith
             _ = (n : ℝ) ^ 2 * c₀⁻¹ * μ_max * (C_Γσ + C_Γτ) := by simp; ring
       _ = (n : ℝ) ^ 3 * c₀⁻¹ * μ_max * (C_Γσ + C_Γτ) := by simp; ring
-  calc ‖fderiv ℝ Qi z.1‖
+  calc ‖fderiv ℝ Qi z.val‖
       ≤ 4 * (n : ℝ) * ((n : ℝ) ^ 3 * c₀⁻¹ * μ_max * (C_Γσ + C_Γτ)) :=
         norm_fderiv_le_of_wirtDel_bound hQi_diff (by positivity) hQi_wirt
     _ = 4 * (n : ℝ) ^ 4 * c₀⁻¹ * μ_max * (C_Γσ + C_Γτ) := by ring
@@ -710,46 +711,47 @@ theorem exists_atlas_grad_bound_of_cover {E M : Type*} [NormedAddCommGroup E] [N
     {n : ℕ} (cov : HolomorphicCover E M n) (A : TauCeti.Manifold.ManifoldAtlas 𝓘(ℝ, E) M) :
     ∃ M_tr : ℝ, 0 ≤ M_tr ∧
       ∀ (g : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) {L : ℝ}, 0 ≤ L →
-        (∀ (i : Fin cov.count) (z : cov.dom i), ‖z.1‖ ≤ (3 : ℝ) / 2 →
-          ‖fderiv ℝ (extZero (F := ℝ) (fun w : cov.dom i ↦ g (cov.chart i w))) z.1‖ ≤ L) →
+        (∀ (i : Fin cov.count) (z : cov.dom i), ‖z.val‖ ≤ (3 : ℝ) / 2 →
+          ‖fderiv ℝ (extZero (F := ℝ) (fun w : cov.dom i ↦ g (cov.chart i w))) z.val‖ ≤ L) →
         ∀ (j : Fin A.count), ∀ y ∈ A.chartBall j,
-          ‖fderiv ℝ (g ∘ TauCeti.Manifold.chartInv (I := 𝓘(ℝ, E)) (A.center j)) y‖ ≤ L * M_tr := by
+          ‖fderiv ℝ (g ∘ TauCeti.Manifold.chartInvMap (I := 𝓘(ℝ, E)) (A.center j)) y‖ ≤
+            L * M_tr := by
   classical
   let d : ℕ := Module.finrank ℝ E
   let covInv (i : Fin cov.count) (x : M) : Fin n → ℂ :=
     (cov.radius i)⁻¹ • cov.linEquiv.symm
       (chartAt E (cov.basePt i) x - chartAt E (cov.basePt i) (cov.basePt i))
   let ψ (j : Fin A.count) (i : Fin cov.count) : EuclideanSpace ℝ (Fin d) → Fin n → ℂ :=
-    fun y ↦ covInv i (TauCeti.Manifold.chartInv (I := 𝓘(ℝ, E)) (A.center j) y)
+    fun y ↦ covInv i (TauCeti.Manifold.chartInvMap (I := 𝓘(ℝ, E)) (A.center j) y)
   have hloc (j : Fin A.count) (y : EuclideanSpace ℝ (Fin d)) (hy : y ∈ A.chartClosedBall j) :
       ∃ (i : Fin cov.count) (r : ℝ) (M_loc : ℝ), 0 < r ∧ 0 ≤ M_loc ∧
         Metric.ball y r ⊆ A.chartBall2 j ∧
         (∀ y' ∈ Metric.ball y r,
-          TauCeti.Manifold.chartInv (I := 𝓘(ℝ, E)) (A.center j) y' ∈
+          TauCeti.Manifold.chartInvMap (I := 𝓘(ℝ, E)) (A.center j) y' ∈
             (chartAt E (cov.basePt i)).source ∧
           ‖ψ j i y'‖ < (3 : ℝ) / 2 ∧
           DifferentiableAt ℝ (ψ j i) y' ∧
           ‖fderiv ℝ (ψ j i) y'‖ ≤ M_loc) := by
-    let x := TauCeti.Manifold.chartInv (I := 𝓘(ℝ, E)) (A.center j) y
+    let x := TauCeti.Manifold.chartInvMap (I := 𝓘(ℝ, E)) (A.center j) y
     obtain ⟨i, z₀, hz₀_lt, hchart_z₀⟩ := cov.cover x
     let e₀ := chartAt E (cov.basePt i)
     have hx_src : x ∈ e₀.source := by
       rw [← hchart_z₀]
       exact e₀.map_target (cov.maps_to_target i z₀)
-    have hψ_y : ψ j i y = z₀.1 := by
-      change (cov.radius i)⁻¹ • cov.linEquiv.symm (e₀ x - e₀ (cov.basePt i)) = z₀.1
+    have hψ_y : ψ j i y = z₀.val := by
+      change (cov.radius i)⁻¹ • cov.linEquiv.symm (e₀ x - e₀ (cov.basePt i)) = z₀.val
       rw [← hchart_z₀, e₀.right_inv (cov.maps_to_target i z₀), add_sub_cancel_right,
         cov.linEquiv.symm_apply_apply, inv_smul_smul₀ (cov.radius_pos i).ne']
     let W : Set (EuclideanSpace ℝ (Fin d)) :=
       A.chartBall2 j ∩
-        TauCeti.Manifold.chartInv (I := 𝓘(ℝ, E)) (A.center j) ⁻¹' e₀.source ∩
+        TauCeti.Manifold.chartInvMap (I := 𝓘(ℝ, E)) (A.center j) ⁻¹' e₀.source ∩
         ψ j i ⁻¹' Metric.ball (0 : Fin n → ℂ) ((3 : ℝ) / 2)
     have hchartInv_md : ContMDiffOn 𝓘(ℝ, EuclideanSpace ℝ (Fin d)) 𝓘(ℝ, E) ∞
-        (TauCeti.Manifold.chartInv (I := 𝓘(ℝ, E)) (A.center j)) (A.chartBall2 j) :=
-      TauCeti.Manifold.contMDiffOn_chartInv (A.mapsTo_chartBall2 j)
+        (TauCeti.Manifold.chartInvMap (I := 𝓘(ℝ, E)) (A.center j)) (A.chartBall2 j) :=
+      TauCeti.Manifold.contMDiffOn_chartInvMap (A.center j) (A.mapsTo_chartBall2 j)
     let W₀ : Set (EuclideanSpace ℝ (Fin d)) :=
       A.chartBall2 j ∩
-        TauCeti.Manifold.chartInv (I := 𝓘(ℝ, E)) (A.center j) ⁻¹' e₀.source
+        TauCeti.Manifold.chartInvMap (I := 𝓘(ℝ, E)) (A.center j) ⁻¹' e₀.source
     have hW₀_open : IsOpen W₀ :=
       hchartInv_md.continuousOn.isOpen_inter_preimage (A.isOpen_chartBall2 j) e₀.open_source
     have hψ_cd_W₀ : ContDiffOn ℝ ∞ (ψ j i) W₀ := by
@@ -781,16 +783,17 @@ theorem exists_atlas_grad_bound_of_cover {E M : Type*} [NormedAddCommGroup E] [N
       (hB₀ ⟨y', Metric.ball_subset_closedBall hy', rfl⟩).trans (le_max_right _ _)⟩
   have hchart_bd (j : Fin A.count) : ∃ M_j : ℝ, 0 ≤ M_j ∧
       ∀ (g : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) {L : ℝ}, 0 ≤ L →
-        (∀ (i : Fin cov.count) (z : cov.dom i), ‖z.1‖ ≤ (3 : ℝ) / 2 →
-          ‖fderiv ℝ (extZero (F := ℝ) (fun w : cov.dom i ↦ g (cov.chart i w))) z.1‖ ≤ L) →
+        (∀ (i : Fin cov.count) (z : cov.dom i), ‖z.val‖ ≤ (3 : ℝ) / 2 →
+          ‖fderiv ℝ (extZero (F := ℝ) (fun w : cov.dom i ↦ g (cov.chart i w))) z.val‖ ≤ L) →
         ∀ y ∈ A.chartBall j,
-          ‖fderiv ℝ (g ∘ TauCeti.Manifold.chartInv (I := 𝓘(ℝ, E)) (A.center j)) y‖ ≤ L * M_j := by
+          ‖fderiv ℝ (g ∘ TauCeti.Manifold.chartInvMap (I := 𝓘(ℝ, E)) (A.center j)) y‖ ≤
+            L * M_j := by
     let K : Set (EuclideanSpace ℝ (Fin d)) := A.chartClosedBall j
-    choose i_pt r_pt M_pt hr_pos hM_nn hball_sub hprops using fun p : K ↦ hloc j p.1 p.2
-    have hcov : K ⊆ ⋃ p : K, Metric.ball p.1 (r_pt p) := fun y hy ↦
+    choose i_pt r_pt M_pt hr_pos hM_nn hball_sub hprops using fun p : K ↦ hloc j p.val p.property
+    have hcov : K ⊆ ⋃ p : K, Metric.ball p.val (r_pt p) := fun y hy ↦
       mem_iUnion.mpr ⟨⟨y, hy⟩, Metric.mem_ball_self (hr_pos ⟨y, hy⟩)⟩
     obtain ⟨t, ht⟩ := (A.isCompact_chartClosedBall j).elim_finite_subcover
-      (fun p : K ↦ Metric.ball p.1 (r_pt p)) (fun _ ↦ Metric.isOpen_ball) hcov
+      (fun p : K ↦ Metric.ball p.val (r_pt p)) (fun _ ↦ Metric.isOpen_ball) hcov
     have h0 : A.chartOrigin j ∈ K := by
       rw [show K = A.chartClosedBall j from rfl, A.mem_chartClosedBall, dist_self]
       exact (A.radius_pos j).le
@@ -808,19 +811,19 @@ theorem exists_atlas_grad_bound_of_cover {E M : Type*} [NormedAddCommGroup E] [N
     have hψ_dom : ψ j i y ∈ cov.dom i := cov.mem_dom_of_norm_le_two i (by linarith)
     let z : cov.dom i := ⟨ψ j i y, hψ_dom⟩
     let G_i : (Fin n → ℂ) → ℝ := extZero (F := ℝ) (fun w : cov.dom i ↦ g (cov.chart i w))
-    have hG_i_diff : DifferentiableAt ℝ G_i z.1 := by
+    have hG_i_diff : DifferentiableAt ℝ G_i z.val := by
       have hmd : ContMDiffAt 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, ℝ) ∞ (fun w : cov.dom i ↦ g (cov.chart i w)) z :=
         (g.contMDiff (cov.chart i z)).comp z
           ((cov.chart_isLocalDiffeomorph i).restrictScalars ℝ).contMDiff.contMDiffAt
       exact (contDiffAt_extZero_of_contMDiffAt hmd).differentiableAt (by simp)
-    have hev : (g ∘ TauCeti.Manifold.chartInv (I := 𝓘(ℝ, E)) (A.center j)) =ᶠ[𝓝 y]
+    have hev : (g ∘ TauCeti.Manifold.chartInvMap (I := 𝓘(ℝ, E)) (A.center j)) =ᶠ[𝓝 y]
         (G_i ∘ ψ j i) := by
       filter_upwards [Metric.isOpen_ball.mem_nhds hy_ball] with y' hy'
       obtain ⟨hy'_src, hψ'_lt, _, _⟩ := hprops p y' hy'
       have hψ'_dom : ψ j i y' ∈ cov.dom i := cov.mem_dom_of_norm_le_two i (by linarith)
       let w' : cov.dom i := ⟨ψ j i y', hψ'_dom⟩
       have hchart_w' :
-          cov.chart i w' = TauCeti.Manifold.chartInv (I := 𝓘(ℝ, E)) (A.center j) y' := by
+          cov.chart i w' = TauCeti.Manifold.chartInvMap (I := 𝓘(ℝ, E)) (A.center j) y' := by
         simp only [HolomorphicCover.chart_apply, w', ψ, covInv,
           smul_inv_smul₀ (cov.radius_pos i).ne', cov.linEquiv.apply_symm_apply, sub_add_cancel]
         exact (chartAt E (cov.basePt i)).left_inv hy'_src
@@ -829,7 +832,7 @@ theorem exists_atlas_grad_bound_of_cover {E M : Type*} [NormedAddCommGroup E] [N
     rw [hev.fderiv_eq, fderiv_comp y hG_i_diff hψ_diff]
     have hle_Mj : M_pt p ≤ M_j := Finset.le_sup' M_pt hp_mem
     calc ‖(fderiv ℝ G_i (ψ j i y)).comp (fderiv ℝ (ψ j i) y)‖
-        ≤ ‖fderiv ℝ G_i z.1‖ * ‖fderiv ℝ (ψ j i) y‖ := ContinuousLinearMap.opNorm_comp_le _ _
+        ≤ ‖fderiv ℝ G_i z.val‖ * ‖fderiv ℝ (ψ j i) y‖ := ContinuousLinearMap.opNorm_comp_le _ _
       _ ≤ L * M_j := mul_le_mul (hg_bd i z hψ_lt.le) (hψ_norm.trans hle_Mj) (norm_nonneg _) hL
   choose M_j hMj_nn hMj_bd using hchart_bd
   let M_tr : ℝ := ∑ j : Fin A.count, M_j j
@@ -853,7 +856,7 @@ theorem norm_ofSmooth_zero_le_of_c1_bounds {E M : Type*} [NormedAddCommGroup E] 
       ∀ (g : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) {M_g L_g : ℝ}, 0 ≤ M_g → 0 ≤ L_g →
         (∀ x : M, |g x| ≤ M_g) →
         (∀ (j : Fin A.count), ∀ y ∈ A.chartBall j,
-          ‖fderiv ℝ (g ∘ TauCeti.Manifold.chartInv (I := 𝓘(ℝ, E)) (A.center j)) y‖ ≤ L_g) →
+          ‖fderiv ℝ (g ∘ TauCeti.Manifold.chartInvMap (I := 𝓘(ℝ, E)) (A.center j)) y‖ ≤ L_g) →
         ‖TauCeti.Manifold.ManifoldCkHolder.ofSmooth (k := 0) A hα1 g‖ ≤
           C_A * (L_g + 9 * M_g) := by
   classical
@@ -867,10 +870,11 @@ theorem norm_ofSmooth_zero_le_of_c1_bounds {E M : Type*} [NormedAddCommGroup E] 
   let u := TauCeti.Manifold.ManifoldCkHolder.ofSmooth (k := 0) A hα1 g
   refine u.norm_le (by positivity) fun j ↦ ?_
   let f : EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) → ℝ :=
-    g ∘ TauCeti.Manifold.chartInv (I := 𝓘(ℝ, E)) (A.center j)
+    g ∘ TauCeti.Manifold.chartInvMap (I := 𝓘(ℝ, E)) (A.center j)
   have hf_cd : ContDiffOn ℝ 1 f (A.chartBall j) :=
     ((g.contMDiff.comp_contMDiffOn
-      (TauCeti.Manifold.contMDiffOn_chartInv (A.mapsTo_chartBall j))).contDiffOn).of_le (by simp)
+      (TauCeti.Manifold.contMDiffOn_chartInvMap (A.center j)
+        (A.mapsTo_chartBall j))).contDiffOn).of_le (by simp)
   let M_nn : ℝ≥0 := ⟨M_g, hMg_nn⟩
   let L_nn : ℝ≥0 := ⟨L_g, hLg_nn⟩
   have hfb0 : ∀ y ∈ A.chartBall j, ‖iteratedFDeriv ℝ 0 f y‖ ≤ (M_nn : ℝ) := fun y _ ↦ by
@@ -927,12 +931,12 @@ theorem yau_c2_holder_bound {E M : Type*} [NormedAddCommGroup E] [NormedSpace �
     {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1)
     {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {c₀ C₀ C_H : ℝ} (hc₀ : 0 < c₀) (hC₀ : 0 < C₀) (hCH : 1 ≤ C_H)
-    (hcov_bounds : ∀ (i : Fin cov.count) (z : cov.dom i), ‖z.1‖ ≤ (3 : ℝ) / 2 →
+    (hcov_bounds : ∀ (i : Fin cov.count) (z : cov.dom i), ‖z.val‖ ≤ (3 : ℝ) / 2 →
       (∀ v : Fin n → ℂ,
         c₀ * (star v ⬝ᵥ v).re ≤ (star v ⬝ᵥ (hermMat (cov.pullbackForm σ i) z *ᵥ v)).re ∧
         (star v ⬝ᵥ (hermMat (cov.pullbackForm σ i) z *ᵥ v)).re ≤ C₀ * (star v ⬝ᵥ v).re) ∧
       (∀ k ≤ 3, ∀ a b : Fin n,
-        ‖iteratedFDeriv ℝ k (fun w ↦ extZero (hermMat (cov.pullbackForm σ i)) w a b) z.1‖ ≤ C_H))
+        ‖iteratedFDeriv ℝ k (fun w ↦ extZero (hermMat (cov.pullbackForm σ i)) w a b) z.val‖ ≤ C_H))
     {M_F C_F : ℝ} (hMF_nn : 0 ≤ M_F) (hCF_nn : 0 ≤ C_F) :
     let _ := kahlerRiemannianBundle hσ
     let _ := Bundle.instIsContMDiffRiemannianBundle hσ.toContMDiffRiemannianMetric
@@ -944,12 +948,12 @@ theorem yau_c2_holder_bound {E M : Type*} [NormedAddCommGroup E] [NormedSpace �
           (TauCeti.Manifold.ManifoldCkHolder.ofSmooth A hα1.le φ) = 0 →
         ∀ (F : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯),
         (∀ x, |F x| ≤ M_F) →
-        (∀ (i : Fin cov.count) (z : cov.dom i), ‖z.1‖ ≤ (3 : ℝ) / 2 →
+        (∀ (i : Fin cov.count) (z : cov.dom i), ‖z.val‖ ≤ (3 : ℝ) / 2 →
           ∀ k ≤ 3, ‖iteratedFDeriv ℝ k
-            (extZero (F := ℝ) (fun y : cov.dom i ↦ F (cov.chart i y))) z.1‖ ≤ C_F) →
-        (∀ x, ((σ.perturbedForm φ).wedgePow n).1 x = Real.exp (F x) • (σ.wedgePow n).1 x) →
+            (extZero (F := ℝ) (fun y : cov.dom i ↦ F (cov.chart i y))) z.val‖ ≤ C_F) →
+        (∀ x, ((σ.perturbedForm φ).wedgePow n).val x = Real.exp (F x) • (σ.wedgePow n).val x) →
         ‖TauCeti.Manifold.ManifoldCkHolder.ofSmooth (k := 2) A hα1.le φ‖ ≤ C_2α ∧
-        (∀ (i : Fin cov.count) (z : cov.dom i), ‖z.1‖ ≤ (3 : ℝ) / 2 →
+        (∀ (i : Fin cov.count) (z : cov.dom i), ‖z.val‖ ≤ (3 : ℝ) / 2 →
           ∀ v : Fin n → ℂ,
             (c₀ * C_ell⁻¹) * (star v ⬝ᵥ v).re ≤
               (star v ⬝ᵥ (hermMat (cov.pullbackForm (σ.perturbedForm φ) i) z *ᵥ v)).re ∧
@@ -1029,24 +1033,25 @@ theorem yau_c2_holder_bound {E M : Type*} [NormedAddCommGroup E] [NormedSpace �
     change |2 * (kahlerTrace hσ τ x - (n : ℝ))| ≤ 2 * (C_Q + (n : ℝ))
     rw [abs_le]
     constructor <;> linarith
-  have hQ_cov_grad (i : Fin cov.count) (z : cov.dom i) (hz : ‖z.1‖ ≤ (3 : ℝ) / 2) :
-      ‖fderiv ℝ (extZero (F := ℝ) (fun w : cov.dom i ↦ Q_sm (cov.chart i w))) z.1‖ ≤ L_Q :=
+  have hQ_cov_grad (i : Fin cov.count) (z : cov.dom i) (hz : ‖z.val‖ ≤ (3 : ℝ) / 2) :
+      ‖fderiv ℝ (extZero (F := ℝ) (fun w : cov.dom i ↦ Q_sm (cov.chart i w))) z.val‖ ≤ L_Q :=
     yau_grad_kahlerTrace_cover_bound hn cov hσ hτ hc₀ hC₀ hc₀_le (by linarith) hCell_ge1
       hcov_bounds hell hS_le i z hz
   have hQ_atlas_grad := htr_bd Q_sm hLQ_nn hQ_cov_grad
   have hg_atlas_grad (j : Fin A.count) (y : EuclideanSpace ℝ (Fin (Module.finrank ℝ E)))
       (hy : y ∈ A.chartBall j) :
-      ‖fderiv ℝ (g ∘ TauCeti.Manifold.chartInv (I := 𝓘(ℝ, E)) (A.center j)) y‖ ≤
+      ‖fderiv ℝ (g ∘ TauCeti.Manifold.chartInvMap (I := 𝓘(ℝ, E)) (A.center j)) y‖ ≤
         2 * (L_Q * M_tr) := by
-    let qj := Q_sm ∘ TauCeti.Manifold.chartInv (I := 𝓘(ℝ, E)) (A.center j)
+    let qj := Q_sm ∘ TauCeti.Manifold.chartInvMap (I := 𝓘(ℝ, E)) (A.center j)
     have hqj_diff : DifferentiableAt ℝ qj y := by
       have hcd : ContDiffOn ℝ ∞ qj (A.chartBall j) :=
         (Q_sm.contMDiff.comp_contMDiffOn
-          (TauCeti.Manifold.contMDiffOn_chartInv (A.mapsTo_chartBall j))).contDiffOn
+          (TauCeti.Manifold.contMDiffOn_chartInvMap (A.center j)
+            (A.mapsTo_chartBall j))).contDiffOn
       exact (hcd.contDiffAt ((A.isOpen_chartBall j).mem_nhds hy)).differentiableAt (by simp)
-    have hfd : fderiv ℝ (g ∘ TauCeti.Manifold.chartInv (I := 𝓘(ℝ, E)) (A.center j)) y =
+    have hfd : fderiv ℝ (g ∘ TauCeti.Manifold.chartInvMap (I := 𝓘(ℝ, E)) (A.center j)) y =
         (2 : ℝ) • fderiv ℝ qj y := by
-      have hhas : HasFDerivAt (g ∘ TauCeti.Manifold.chartInv (I := 𝓘(ℝ, E)) (A.center j))
+      have hhas : HasFDerivAt (g ∘ TauCeti.Manifold.chartInvMap (I := 𝓘(ℝ, E)) (A.center j))
           ((2 : ℝ) • fderiv ℝ qj y) y := by
         have h1 : HasFDerivAt (fun x ↦ (2 : ℝ) * (qj x - (n : ℝ)))
             ((2 : ℝ) • fderiv ℝ qj y) y :=

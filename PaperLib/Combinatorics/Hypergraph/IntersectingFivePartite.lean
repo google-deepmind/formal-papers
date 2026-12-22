@@ -30,6 +30,11 @@ projection onto parts `0` and `1`:
 - `Hypergraph.ryserConjectureFor_five_of_matchingNum_le_one`: `τ(H) ≤ 4 * ν(H)` for finite
   `5`-partite hypergraphs with `ν(H) ≤ 1`.
 - `Hypergraph.intersectingRyserConjectureFor_five`: `IntersectingRyserConjectureFor 5`.
+
+## References
+
+* Patrick White, *Tuza's Ryser-conjecture claim for four-partite hypergraphs with matching
+  number two*, arXiv:2609.14281 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -580,13 +585,13 @@ theorem IsPartite.vertexCoverNum_le_four_of_intersecting {H : Hypergraph V} (hV 
     have hM5 : 5 ≤ M.card := by rw [← hMcard] at hlt; exact Nat.cast_lt.mp hlt
     have hM5' : 5 ≤ Fintype.card M := by simpa using hM5
     let eM := Fintype.equivFin M
-    let b : Fin 5 → Set V := fun t ↦ (eM.symm (Fin.castLE hM5' t)).1
+    let b : Fin 5 → Set V := fun t ↦ (eM.symm (Fin.castLE hM5' t)).val
     have hb_mem : ∀ t : Fin 5, b t ∈ E(B) := fun t ↦
-      hM.1 (Finset.mem_coe.mpr (eM.symm (Fin.castLE hM5' t)).2)
+      hM.1 (Finset.mem_coe.mpr (eM.symm (Fin.castLE hM5' t)).property)
     have hb_disj : ∀ {s t : Fin 5}, s ≠ t → Disjoint (b s) (b t) := fun {s t} hst ↦ by
       have hne : b s ≠ b t := fun heq ↦ hst (Fin.ext (by
         simpa [Fin.castLE] using congrArg Fin.val (eM.symm.injective (Subtype.ext heq))))
-      exact hM.2 (eM.symm (Fin.castLE hM5' s)).2 (eM.symm (Fin.castLE hM5' t)).2 hne
+      exact hM.2 (eM.symm (Fin.castLE hM5' s)).property (eM.symm (Fin.castLE hM5' t)).property hne
     choose f hf hfb using fun t ↦ mem_twoPartProj_edgeSet_iff.mp (hb_mem t)
     have hx₀ : Function.Injective (fun t ↦ hP.partVertex (hf t) 0) := fun s t heq ↦ by
       by_contra hst
@@ -797,7 +802,7 @@ theorem ryserConjectureFor_five_of_matchingNum_le_one (n : ℕ) (H : Hypergraph 
   · have hemp : E(H) = ∅ := by
       by_contra hne
       have hpos :=
-        H.matchingNum_pos_iff_edgeSet_nonempty.mpr (Set.nonempty_iff_ne_empty.mpr hne)
+        H.matchingNum_pos_iff_edgeSet_nonempty.mpr (Set.ne_empty_iff_nonempty.mp hne)
       rw [h0] at hpos
       simp at hpos
     have hcov0 : H.IsVertexCover ∅ := by simp [isVertexCover_iff, hemp]

@@ -11,10 +11,13 @@ import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Independence
+import Mathlib.Probability.Distributions.Gaussian.Multivariate
 import TauCeti.Probability.Distributions.Chi.Moments
 import TauCeti.Probability.Distributions.ChiSquared.Basic
 import TauCeti.Probability.Distributions.Exponential.Basic
+import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.ChiSquared
+import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
 # Dirichlet Half-Line Heat Kernel, 3D Bessel Transition Law, and Uniform Moment Bounds
@@ -38,7 +41,7 @@ uniform inverse-moment, exponential-moment, and $L^{3/2}$ boundary-convergence b
    `2π ∫_{-1}^1 exp(a v) dv = 4π sinh(a) / a`, the exact marginal law `hasLaw_bessel3D`,
    almost-sure strict positivity `ae_pos_bessel3D`, unit mass normalization, and the finite-grid
    Markov transition law `lintegral_bessel3D_grid` over any strictly increasing grid
-   `0 = t_0 < t_1 < ... < t_m` via orthogonal rotational invariance (`orthRotatedProcess`).
+   `0 = t_0 < t_1 < ... < t_m` via orthogonal invariance of the centered 3D Gaussian law.
 3. **Uniform inverse-moment, exponential-moment, $L^p$ domination, and $x \downarrow 0$ limits**:
    we establish explicit uniform inverse-moment bounds
    `∫ (bessel3D x W t) ^ (-q) ∂P ≤ 2 / (t * √(2 * π * t) * (3 - q)) + 1` for `0 ≤ q < 3` and all
@@ -65,21 +68,21 @@ boundary limits, compact-uniform convergence, and Wiener-space witness are devel
   `ProbabilityTheory.bessel3DTransitionDensity_le`,
   `ProbabilityTheory.two_mul_pi_mul_integral_Icc_neg_one_one_exp`,
   `ProbabilityTheory.bessel3DTransitionDensity_zero_eq_chiPDFReal`,
-  `ProbabilityTheory.IsIndepPreBrownian.hasLaw_bessel3D`,
-  `ProbabilityTheory.IsIndepPreBrownian.ae_pos_bessel3D`,
+  `TauCeti.Probability.IsPreBrownianVector.hasLaw_bessel3D`,
+  `TauCeti.Probability.IsPreBrownianVector.ae_pos_bessel3D`,
   `ProbabilityTheory.setLIntegral_Ioi_bessel3DTransitionDensity`.
 * `ProbabilityTheory.iteratedKernelLIntegral`,
   `ProbabilityTheory.measurable_iteratedKernelLIntegral_param`,
-  `ProbabilityTheory.IsIndepPreBrownian.lintegral_bessel3D_grid`.
-* `ProbabilityTheory.IsIndepPreBrownian.integrable_bessel3D_rpow_neg`,
-  `ProbabilityTheory.IsIndepPreBrownian.integral_bessel3D_rpow_neg_le`,
-  `ProbabilityTheory.IsIndepPreBrownian.integrable_exp_mul_bessel3D`,
-  `ProbabilityTheory.IsIndepPreBrownian.integral_exp_mul_bessel3D_le`,
-  `ProbabilityTheory.IsIndepPreBrownian.integrable_exp_div_bessel3D_rpow`,
-  `ProbabilityTheory.IsIndepPreBrownian.integral_exp_div_bessel3D_rpow_le`,
-  `ProbabilityTheory.IsIndepPreBrownian.integrable_exp_div_bessel3D`,
+  `TauCeti.Probability.IsPreBrownianVector.lintegral_bessel3D_grid`.
+* `TauCeti.Probability.IsPreBrownianVector.integrable_bessel3D_rpow_neg`,
+  `TauCeti.Probability.IsPreBrownianVector.integral_bessel3D_rpow_neg_le`,
+  `TauCeti.Probability.IsPreBrownianVector.integrable_exp_mul_bessel3D`,
+  `TauCeti.Probability.IsPreBrownianVector.integral_exp_mul_bessel3D_le`,
+  `TauCeti.Probability.IsPreBrownianVector.integrable_exp_div_bessel3D_rpow`,
+  `TauCeti.Probability.IsPreBrownianVector.integral_exp_div_bessel3D_rpow_le`,
+  `TauCeti.Probability.IsPreBrownianVector.integrable_exp_div_bessel3D`,
   `ProbabilityTheory.tendsto_integral_of_ae_tendsto_of_bound_rpow`,
-  `ProbabilityTheory.IsIndepPreBrownian.tendsto_integral_div_bessel3D`.
+  `TauCeti.Probability.IsPreBrownianVector.tendsto_integral_div_bessel3D`.
 -/
 
 @[expose] public section
@@ -561,9 +564,19 @@ private lemma lintegral_gaussian_prod_exp_sqrt {t x : ℝ} (ht : 0 < t) (hx : 0 
   · rw [indicator_of_notMem (by simpa using hy)]
     simp [show ∀ u : ℝ, y ∉ Ioi |u| from fun u hm ↦ hy (lt_of_le_of_lt (abs_nonneg u) hm)]
 
-/-- **Exact marginal law of the 3D Bessel process**: for `IsIndepPreBrownian W P`, `t > 0`, and
+end Bessel3DTransition
+
+end ProbabilityTheory
+
+namespace TauCeti.Probability
+
+section Bessel3DTransition
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {W : Fin 3 → ℝ≥0 → Ω → ℝ}
+
+/-- **Exact marginal law of the 3D Bessel process**: for `IsPreBrownianVector W P`, `t > 0`, and
 `x ≥ 0`, `bessel3D x W t` has Lebesgue density `bessel3DTransitionDensity (t : ℝ) x`. -/
-theorem IsIndepPreBrownian.hasLaw_bessel3D (hW : IsIndepPreBrownian W P)
+theorem IsPreBrownianVector.hasLaw_bessel3D (hW : IsPreBrownianVector W P)
     {x : ℝ} (hx : 0 ≤ x) {t : ℝ≥0} (ht : 0 < t) :
     HasLaw (bessel3D x W t)
       (volume.withDensity fun y ↦ ENNReal.ofReal (bessel3DTransitionDensity (t : ℝ) x y)) P := by
@@ -578,9 +591,10 @@ theorem IsIndepPreBrownian.hasLaw_bessel3D (hW : IsIndepPreBrownian W P)
       dsimp only; rw [chiPDF_eq_ofReal, bessel3DTransitionDensity_zero_eq_chiPDFReal htR y])
   · let U : Ω → ℝ := fun ω ↦ x + W 0 t ω
     let V : Ω → ℝ := fun ω ↦ W 1 t ω ^ 2 + W 2 t ω ^ 2
-    have hU_ae : AEMeasurable U P := ((hW.coord 0).aemeasurable t).const_add x
+    have hU_ae : AEMeasurable U P := ((hW.isPreBrownianReal 0).aemeasurable t).const_add x
     have hV_ae : AEMeasurable V P :=
-      (((hW.coord 1).aemeasurable t).pow_const 2).add (((hW.coord 2).aemeasurable t).pow_const 2)
+      (((hW.isPreBrownianReal 1).aemeasurable t).pow_const 2).add
+        (((hW.isPreBrownianReal 2).aemeasurable t).pow_const 2)
     have hR_eq : bessel3D x W t = fun ω ↦ √(U ω ^ 2 + V ω) := by
       ext ω
       simp only [bessel3D_apply, besselProcess_apply, squaredBesselProcess_apply,
@@ -591,14 +605,14 @@ theorem IsIndepPreBrownian.hasLaw_bessel3D (hW : IsIndepPreBrownian W P)
       rw [hR_eq]
       exact Real.continuous_sqrt.measurable.comp_aemeasurable ((hU_ae.pow_const 2).add hV_ae)
     have hU_law : HasLaw U (gaussianReal x t) P := by
-      simpa [U, zero_add] using gaussianReal_const_add ((hW.coord 0).hasLaw_eval t) x
+      simpa [U, zero_add] using gaussianReal_const_add ((hW.isPreBrownianReal 0).hasLaw_eval t) x
     have hV_law : HasLaw V (expMeasure (1 / (2 * (t : ℝ)))) P := by
-      have hind12 : iIndepFun (fun (i : Fin 2) ω ↦ W i.succ t ω / √(t : ℝ)) P :=
+      have hind12 : ProbabilityTheory.iIndepFun (fun (i : Fin 2) ω ↦ W i.succ t ω / √(t : ℝ)) P :=
         ((hW.iIndepFun_eval t).precomp (Fin.succ_injective _)).comp
           (fun _ y ↦ y / √(t : ℝ)) (fun _ ↦ by fun_prop)
       have hlaw12 : ∀ i : Fin 2, HasLaw (fun ω ↦ W i.succ t ω / √(t : ℝ)) (gaussianReal 0 1) P :=
         fun i ↦ by
-          have hd := gaussianReal_div_const ((hW.coord i.succ).hasLaw_eval t) √(t : ℝ)
+          have hd := gaussianReal_div_const ((hW.isPreBrownianReal i.succ).hasLaw_eval t) √(t : ℝ)
           have hvar : t / NNReal.mk (√(t : ℝ) ^ 2) (sq_nonneg _) = 1 := by
             ext; simp [Real.sq_sqrt t.coe_nonneg, div_self htR.ne']
           rwa [zero_div, hvar] at hd
@@ -620,12 +634,12 @@ theorem IsIndepPreBrownian.hasLaw_bessel3D (hW : IsIndepPreBrownian W P)
     have hind_UV : IndepFun U V P := by
       have hpair := (hW.iIndepFun_eval t).indepFun_finset₀
         ({0} : Finset (Fin 3)) ({1, 2} : Finset (Fin 3)) (by decide)
-        (fun i ↦ (hW.coord i).aemeasurable t)
+        (fun i ↦ (hW.isPreBrownianReal i).aemeasurable t)
       have hU_eq : U = (fun g : ({0} : Finset (Fin 3)) → ℝ ↦ x + g ⟨0, by simp⟩) ∘
-          (fun ω (i : ({0} : Finset (Fin 3))) ↦ W i.1 t ω) := rfl
+          (fun ω (i : ({0} : Finset (Fin 3))) ↦ W i.val t ω) := rfl
       have hV_eq : V = (fun g : ({1, 2} : Finset (Fin 3)) → ℝ ↦
           g ⟨1, by simp⟩ ^ 2 + g ⟨2, by simp⟩ ^ 2) ∘
-          (fun ω (i : ({1, 2} : Finset (Fin 3))) ↦ W i.1 t ω) := rfl
+          (fun ω (i : ({1, 2} : Finset (Fin 3))) ↦ W i.val t ω) := rfl
       rw [hU_eq, hV_eq]
       exact hpair.comp (measurable_const.add (measurable_pi_apply _))
         (((measurable_pi_apply _).pow_const 2).add ((measurable_pi_apply _).pow_const 2))
@@ -650,7 +664,7 @@ theorem IsIndepPreBrownian.hasLaw_bessel3D (hW : IsIndepPreBrownian W P)
         simp [hy, hyS, bessel3DTransitionDensity_of_nonpos_right (t : ℝ) x (not_lt.mp hy)]
 
 /-- At `t > 0` and `x ≥ 0`, `bessel3D x W t` is strictly positive `P`-almost surely. -/
-theorem IsIndepPreBrownian.ae_pos_bessel3D (hW : IsIndepPreBrownian W P)
+theorem IsPreBrownianVector.ae_pos_bessel3D (hW : IsPreBrownianVector W P)
     {x : ℝ} (hx : 0 ≤ x) {t : ℝ≥0} (ht : 0 < t) :
     ∀ᵐ ω ∂P, 0 < bessel3D x W t ω := by
   refine ((hW.hasLaw_bessel3D hx ht).ae_iff measurableSet_Ioi.mem).mpr ?_
@@ -661,11 +675,21 @@ theorem IsIndepPreBrownian.ae_pos_bessel3D (hW : IsIndepPreBrownian W P)
   exact setLIntegral_eq_zero measurableSet_Ioi.compl fun y hy ↦ by
     simp [bessel3DTransitionDensity_of_nonpos_right (t : ℝ) x (not_lt.mp hy)]
 
+end Bessel3DTransition
+
+end TauCeti.Probability
+
+namespace ProbabilityTheory
+
+section Bessel3DTransitionGrid
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {W : Fin 3 → ℝ≥0 → Ω → ℝ}
+
 /-- **Unit mass normalization** of `bessel3DTransitionDensity`: for `t > 0` and `x ≥ 0`,
 `∫⁻ y in Ioi 0, ENNReal.ofReal (bessel3DTransitionDensity t x y) = 1`. -/
 theorem setLIntegral_Ioi_bessel3DTransitionDensity {t x : ℝ} (ht : 0 < t) (hx : 0 ≤ x) :
     ∫⁻ y in Ioi (0 : ℝ), ENNReal.ofReal (bessel3DTransitionDensity t x y) = 1 := by
-  have hlaw := (isIndepPreBrownian_piGluedWienerProcess (Fin 3)).hasLaw_bessel3D hx
+  have hlaw := (isPreBrownianVector_piGluedWienerProcess (Fin 3)).hasLaw_bessel3D hx
     (Real.toNNReal_pos.mpr ht)
   have h1 : (volume.withDensity fun y ↦
       ENNReal.ofReal (bessel3DTransitionDensity (t.toNNReal : ℝ) x y)) univ = 1 := by
@@ -680,45 +704,38 @@ theorem setLIntegral_Ioi_bessel3DTransitionDensity {t x : ℝ} (ht : 0 < t) (hx 
   · simp [hy, bessel3DTransitionDensity_of_nonpos_right t x (not_lt.mp hy)]
 
 /-- Auxiliary pushforward law of a 3D independent pre-Brownian vector at time `v`. -/
-private lemma map_toLp_indepPreBrownian {Ω' : Type*} {mΩ' : MeasurableSpace Ω'} {P' : Measure Ω'}
-    {W' : Fin 3 → ℝ≥0 → Ω' → ℝ} (hW' : IsIndepPreBrownian W' P') (v : ℝ≥0) :
+private lemma map_toLp_preBrownianVector {Ω' : Type*} {mΩ' : MeasurableSpace Ω'} {P' : Measure Ω'}
+    {W' : Fin 3 → ℝ≥0 → Ω' → ℝ} (hW' : IsPreBrownianVector W' P') (v : ℝ≥0) :
     P'.map (fun ω ↦ WithLp.toLp 2 (fun i : Fin 3 ↦ W' i v ω)) =
       (Measure.pi fun _ : Fin 3 ↦ gaussianReal 0 v).map (WithLp.toLp 2) := by
   have := hW'.isProbabilityMeasure
   have hcoord : ∀ i : Fin 3, AEMeasurable (fun ω ↦ W' i v ω) P' :=
-    fun i ↦ (hW'.coord i).aemeasurable v
+    fun i ↦ (hW'.isPreBrownianReal i).aemeasurable v
   have hpi : P'.map (fun ω i ↦ W' i v ω) = Measure.pi fun _ : Fin 3 ↦ gaussianReal 0 v := by
     rw [(iIndepFun_iff_map_fun_eq_pi_map hcoord).mp (hW'.iIndepFun_eval v)]
-    congr 1; funext i; exact ((hW'.coord i).hasLaw_eval v).map_eq
+    congr 1; funext i; exact ((hW'.isPreBrownianReal i).hasLaw_eval v).map_eq
   rw [← hpi, AEMeasurable.map_map_of_aemeasurable
     (PiLp.continuous_toLp 2 (fun _ : Fin 3 ↦ ℝ)).measurable.aemeasurable
     (aemeasurable_pi_iff.mpr hcoord)]
   rfl
 
 /-- Orthogonal invariance of a 3D centered Gaussian vector of variance `v`. -/
-private lemma map_linearIsometry_gaussian3D (v : ℝ≥0)
-    (U : EuclideanSpace ℝ (Fin 3) →ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 3)) :
+private lemma map_linearIsometryEquiv_gaussian3D (v : ℝ≥0)
+    (U : EuclideanSpace ℝ (Fin 3) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 3)) :
     let μ3 : Measure (EuclideanSpace ℝ (Fin 3)) :=
       (Measure.pi fun _ : Fin 3 ↦ gaussianReal 0 v).map (WithLp.toLp 2)
     μ3.map U = μ3 := by
   intro μ3
-  let W₀ := piGluedWienerProcess (Fin 3); let P₀ := piGluedWienerMeasure (Fin 3)
-  have hW₀ := isIndepPreBrownian_piGluedWienerProcess (Fin 3)
-  have h1 : P₀.map (fun ω ↦ WithLp.toLp 2 (fun i : Fin 3 ↦ W₀ i v ω)) = μ3 :=
-    map_toLp_indepPreBrownian hW₀ v
-  have h2 : P₀.map (fun ω ↦ WithLp.toLp 2 (fun i : Fin 3 ↦ orthRotatedProcess U W₀ i v ω)) = μ3 :=
-    map_toLp_indepPreBrownian (hW₀.orthRotatedProcess U) v
-  have hcomp : (fun ω ↦ WithLp.toLp 2 (fun i : Fin 3 ↦ orthRotatedProcess U W₀ i v ω)) =
-      U ∘ fun ω ↦ WithLp.toLp 2 (fun i : Fin 3 ↦ W₀ i v ω) := by
-    ext ω i; simp [orthRotatedProcess_apply]
-  have hmeas_vec : AEMeasurable (fun ω ↦ WithLp.toLp 2 (fun i : Fin 3 ↦ W₀ i v ω)) P₀ :=
-    (PiLp.continuous_toLp 2 (fun _ : Fin 3 ↦ ℝ)).measurable.comp_aemeasurable
-      (aemeasurable_pi_iff.mpr fun i ↦ (hW₀.coord i).aemeasurable v)
-  calc μ3.map U
-      = (P₀.map (fun ω ↦ WithLp.toLp 2 (fun i : Fin 3 ↦ W₀ i v ω))).map U := by rw [h1]
-    _ = P₀.map (U ∘ fun ω ↦ WithLp.toLp 2 (fun i : Fin 3 ↦ W₀ i v ω)) :=
-          AEMeasurable.map_map_of_aemeasurable U.continuous.measurable.aemeasurable hmeas_vec
-    _ = μ3 := by rw [← hcomp, h2]
+  have hμ3 : μ3 = (stdGaussian (EuclideanSpace ℝ (Fin 3))).map (fun x ↦ √(v : ℝ) • x) := by
+    dsimp only [μ3]
+    rw [pi_gaussianReal_zero_eq_map_smul v,
+      Measure.map_map (PiLp.continuous_toLp 2 (fun _ : Fin 3 ↦ ℝ)).measurable
+        (measurable_const_smul _),
+      ← map_pi_eq_stdGaussian,
+      Measure.map_map (measurable_const_smul _)
+        (PiLp.continuous_toLp 2 (fun _ : Fin 3 ↦ ℝ)).measurable]
+    rfl
+  rw [hμ3, map_linearIsometryEquiv_map_smul_stdGaussian]
 
 /-- Single-step radial transition integral in `ℝ^3`. -/
 private lemma lintegral_norm_add_gaussian3D (v : EuclideanSpace ℝ (Fin 3)) {Δ : ℝ≥0} (hΔ : 0 < Δ)
@@ -738,16 +755,16 @@ private lemma lintegral_norm_add_gaussian3D (v : EuclideanSpace ℝ (Fin 3)) {Δ
   have hstep1 : ∫⁻ z, g ‖v + z‖ ∂μ3 = ∫⁻ z, g ‖w + z‖ ∂μ3 := by
     calc ∫⁻ z, g ‖v + z‖ ∂μ3
         = ∫⁻ z, g ‖w + U z‖ ∂μ3 := lintegral_congr fun z ↦ by rw [← U.norm_map, map_add, hUv]
-      _ = ∫⁻ z, g ‖w + z‖ ∂(μ3.map U.toLinearIsometry) :=
+      _ = ∫⁻ z, g ‖w + z‖ ∂(μ3.map U) :=
             (lintegral_map hmeas_gnorm U.continuous.measurable).symm
-      _ = ∫⁻ z, g ‖w + z‖ ∂μ3 := by rw [map_linearIsometry_gaussian3D Δ U.toLinearIsometry]
+      _ = ∫⁻ z, g ‖w + z‖ ∂μ3 := by rw [map_linearIsometryEquiv_gaussian3D Δ U]
   let W₀ := piGluedWienerProcess (Fin 3); let P₀ := piGluedWienerMeasure (Fin 3)
-  have hW₀ := isIndepPreBrownian_piGluedWienerProcess (Fin 3)
+  have hW₀ := isPreBrownianVector_piGluedWienerProcess (Fin 3)
   have hlaw_vec : P₀.map (fun ω ↦ WithLp.toLp 2 (fun i : Fin 3 ↦ W₀ i Δ ω)) = μ3 :=
-    map_toLp_indepPreBrownian hW₀ Δ
+    map_toLp_preBrownianVector hW₀ Δ
   have hmeas_vec : AEMeasurable (fun ω ↦ WithLp.toLp 2 (fun i : Fin 3 ↦ W₀ i Δ ω)) P₀ :=
     (PiLp.continuous_toLp 2 (fun _ : Fin 3 ↦ ℝ)).measurable.comp_aemeasurable
-      (aemeasurable_pi_iff.mpr fun i ↦ (hW₀.coord i).aemeasurable Δ)
+      (aemeasurable_pi_iff.mpr fun i ↦ (hW₀.isPreBrownianReal i).aemeasurable Δ)
   have hlaw_R := hW₀.hasLaw_bessel3D (norm_nonneg v) hΔ
   rw [hstep1, ← hlaw_vec, lintegral_map' hmeas_gnorm.aemeasurable hmeas_vec]
   simp_rw [show ∀ ω, ‖w + WithLp.toLp 2 (fun i : Fin 3 ↦ W₀ i Δ ω)‖ = bessel3D ‖v‖ W₀ Δ ω from
@@ -904,12 +921,22 @@ private lemma partialRadius_increments {k : ℕ} (v : EuclideanSpace ℝ (Fin 3)
       rw [Fin.succ_zero_eq_one, Fin.castSucc_zero, htail, ← hih]
       congr 1; ext i; simp only [PiLp.add_apply, Fin.succ_zero_eq_one]; ring
 
+end Bessel3DTransitionGrid
+
+end ProbabilityTheory
+
+namespace TauCeti.Probability
+
+section Bessel3DTransitionGrid
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {W : Fin 3 → ℝ≥0 → Ω → ℝ}
+
 /-- **Finite-dimensional Markov transition law of the 3D Bessel process**: for any independent 3D
 pre-Brownian motion `W`, starting radius `x ≥ 0`, strictly increasing grid
 `0 = t 0 < t 1 < ... < t m`, and measurable `f : (Fin m → ℝ) → ℝ≥0∞`,
 `∫⁻ ω, f (fun j ↦ bessel3D x W (t j.succ) ω) ∂P =
   iteratedKernelLIntegral bessel3DTransitionDensity t x f`. -/
-theorem IsIndepPreBrownian.lintegral_bessel3D_grid (hW : IsIndepPreBrownian W P)
+theorem IsPreBrownianVector.lintegral_bessel3D_grid (hW : IsPreBrownianVector W P)
     {x : ℝ} (hx : 0 ≤ x) {m : ℕ} {t : Fin (m + 1) → ℝ≥0} (ht0 : t 0 = 0) (ht : StrictMono t)
     {f : (Fin m → ℝ) → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ ω, f (fun j : Fin m ↦ bessel3D x W (t j.succ) ω) ∂P =
@@ -922,45 +949,39 @@ theorem IsIndepPreBrownian.lintegral_bessel3D_grid (hW : IsIndepPreBrownian W P)
   have hΔ_ae : AEMeasurable Δvec P := aemeasurable_pi_iff.mpr fun j ↦
     (PiLp.continuous_toLp 2 (fun _ : Fin 3 ↦ ℝ)).measurable.comp_aemeasurable
       (aemeasurable_pi_iff.mpr fun i ↦
-        ((hW.coord i).aemeasurable (t j.succ)).sub ((hW.coord i).aemeasurable (t j.castSucc)))
+        ((hW.isPreBrownianReal i).aemeasurable (t j.succ)).sub
+          ((hW.isPreBrownianReal i).aemeasurable (t j.castSucc)))
   have hΔ_law : P.map Δvec = Measure.pi μ3 := by
-    have hind_j : iIndepFun (fun (j : Fin m) ω ↦ Δvec ω j) P := by
+    have hind_j : ProbabilityTheory.iIndepFun (fun (j : Fin m) ω ↦ Δvec ω j) P := by
       have hgauss : IsGaussianProcess
           (fun (p : (_ : Fin m) × Fin 3) ω ↦ W p.2 (t p.1.succ) ω - W p.2 (t p.1.castSucc) ω) P :=
-        hW.isGaussianProcess_uncurry.of_isGaussianProcess fun p ↦ by
+        hW.isGaussianProcess.of_isGaussianProcess fun p ↦ by
           classical
           exact ⟨{(p.2, t p.1.succ), (p.2, t p.1.castSucc)},
             { toFun y := y ⟨(p.2, t p.1.succ), by simp⟩ - y ⟨(p.2, t p.1.castSucc), by simp⟩
               map_add' _ _ := by simp; abel
               map_smul' _ _ := by simp; ring }, fun _ ↦ by simp⟩
       refine (hgauss.iIndepFun_of_covariance_eq_zero
-        (fun j i ↦ ((hW.coord i).aemeasurable _).sub ((hW.coord i).aemeasurable _))
+        (fun j i ↦
+          ((hW.isPreBrownianReal i).aemeasurable _).sub ((hW.isPreBrownianReal i).aemeasurable _))
         fun j₁ j₂ hj i₁ i₂ ↦ ?_).comp (fun _ ↦ WithLp.toLp 2)
         (fun _ ↦ (PiLp.continuous_toLp 2 (fun _ : Fin 3 ↦ ℝ)).measurable)
-      have hmem (i : Fin 3) (j : Fin m) := ((hW.coord i).hasLaw_sub_of_le
+      have hmem (i : Fin 3) (j : Fin m) := ((hW.isPreBrownianReal i).hasLaw_sub_of_le
         (ht.monotone (Fin.castSucc_le_succ j))).memLp (memLp_id_gaussianReal' 2 (by simp))
       by_cases hi : i₁ = i₂
       · subst hi
-        exact (((hW.coord i₁).hasIndepIncrements m t ht.monotone).indepFun hj).covariance_eq_zero
-          (hmem i₁ j₁) (hmem i₁ j₂)
+        exact (((hW.isPreBrownianReal i₁).hasIndepIncrements m t ht.monotone).indepFun
+          hj).covariance_eq_zero (hmem i₁ j₁) (hmem i₁ j₂)
       · exact ((hW.iIndepFun.indepFun hi).comp
           ((measurable_pi_apply (t j₁.succ)).sub (measurable_pi_apply (t j₁.castSucc)))
           ((measurable_pi_apply (t j₂.succ)).sub
             (measurable_pi_apply (t j₂.castSucc)))).covariance_eq_zero (hmem i₁ j₁) (hmem i₂ j₂)
     have hlaw_j : ∀ j : Fin m, P.map (fun ω ↦ Δvec ω j) = μ3 j := fun j ↦ by
-      have hcoord_j : ∀ i : Fin 3,
-          AEMeasurable (fun ω ↦ W i (t j.succ) ω - W i (t j.castSucc) ω) P :=
-        fun i ↦ ((hW.coord i).aemeasurable _).sub ((hW.coord i).aemeasurable _)
-      have hpi_j : P.map (fun ω i ↦ W i (t j.succ) ω - W i (t j.castSucc) ω) =
-          Measure.pi fun _ : Fin 3 ↦ gaussianReal 0 (t j.succ - t j.castSucc) := by
-        rw [(iIndepFun_iff_map_fun_eq_pi_map hcoord_j).mp
-          (hW.iIndepFun_sub (t j.castSucc) (t j.succ))]
-        congr 1; funext i
-        exact ((hW.coord i).hasLaw_sub_of_le (ht.monotone (Fin.castSucc_le_succ j))).map_eq
+      have hpi_j := hW.hasLaw_sub_pi (ht.monotone (Fin.castSucc_le_succ j))
       dsimp only [μ3, Δvec]
-      rw [← hpi_j, AEMeasurable.map_map_of_aemeasurable
+      rw [← hpi_j.map_eq, AEMeasurable.map_map_of_aemeasurable
         (PiLp.continuous_toLp 2 (fun _ : Fin 3 ↦ ℝ)).measurable.aemeasurable
-        (aemeasurable_pi_iff.mpr hcoord_j)]; rfl
+        hpi_j.aemeasurable]; rfl
     have hmap : P.map (fun ω j ↦ Δvec ω j) = Measure.pi fun j ↦ P.map (fun ω ↦ Δvec ω j) :=
       (iIndepFun_iff_map_fun_eq_pi_map fun j ↦
         (measurable_pi_apply j).comp_aemeasurable hΔ_ae).mp hind_j
@@ -968,8 +989,9 @@ theorem IsIndepPreBrownian.lintegral_bessel3D_grid (hW : IsIndepPreBrownian W P)
     rw [hmap]; congr 1; funext j; exact hlaw_j j
   have hcongr : (fun ω ↦ f (fun j : Fin m ↦ bessel3D x W (t j.succ) ω)) =ᵐ[P]
       fun ω ↦ f (partialRadius (bessel3DOrigin x) (Δvec ω)) := by
-    filter_upwards [show ∀ᵐ ω ∂P, ∀ i : Fin 3, W i (t 0) ω = 0 by
-      rw [ht0]; exact ae_all_iff.mpr fun i ↦ (hW.coord i).eval_zero_ae_eq_zero] with ω hω
+    have h0 : ∀ᵐ ω ∂P, ∀ i : Fin 3, W i (t 0) ω = 0 := by
+      rw [ht0]; exact ae_all_iff.mpr fun i ↦ (hW.isPreBrownianReal i).eval_zero_ae_eq_zero
+    filter_upwards [h0] with ω hω
     congr 1; rw [← partialRadius_increments (bessel3DOrigin x) t W ω]
     ext j; rw [bessel3D_apply, ← norm_euclideanDisplacedProcess]
     congr 1; ext i; simp [euclideanDisplacedProcess_apply, hω i]
@@ -980,7 +1002,7 @@ theorem IsIndepPreBrownian.lintegral_bessel3D_grid (hW : IsIndepPreBrownian W P)
     hΔ_law, lintegral_partialRadius_pi_gaussian3D t ht (bessel3DOrigin x) hf,
     norm_bessel3DOrigin, abs_of_nonneg hx]
 
-end Bessel3DTransition
+end Bessel3DTransitionGrid
 
 /-! ### 3. Uniform Inverse Moments, Exponential Moments, and $L^{3/2}$ Convergence Bounds -/
 
@@ -989,7 +1011,7 @@ section UniformMomentBounds
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {W : Fin 3 → ℝ≥0 → Ω → ℝ}
 
 /-- Uniform lintegral bound for inverse powers `(bessel3D x W t) ^ (-q)` (`0 ≤ q < 3`, `x ≥ 0`). -/
-private lemma lintegral_bessel3D_rpow_neg_le (hW : IsIndepPreBrownian W P)
+private lemma lintegral_bessel3D_rpow_neg_le (hW : IsPreBrownianVector W P)
     {x : ℝ} (hx : 0 ≤ x) {t : ℝ≥0} (ht : 0 < t) {q : ℝ} (hq0 : 0 ≤ q) (hq3 : q < 3) :
     ∫⁻ ω, ENNReal.ofReal ((bessel3D x W t ω) ^ (-q)) ∂P ≤
       ENNReal.ofReal (2 / ((t : ℝ) * √(2 * π * (t : ℝ)) * (3 - q)) + 1) := by
@@ -1067,7 +1089,7 @@ private lemma lintegral_bessel3D_rpow_neg_le (hW : IsIndepPreBrownian W P)
 
 /-- **Integrability of inverse moments of `bessel3D x W t`**: for `0 ≤ x`, `0 < t`, and
 `0 ≤ q < 3`, `(bessel3D x W t) ^ (-q)` is `P`-integrable. -/
-theorem IsIndepPreBrownian.integrable_bessel3D_rpow_neg (hW : IsIndepPreBrownian W P)
+theorem IsPreBrownianVector.integrable_bessel3D_rpow_neg (hW : IsPreBrownianVector W P)
     {x : ℝ} (hx : 0 ≤ x) {t : ℝ≥0} (ht : 0 < t) {q : ℝ} (hq0 : 0 ≤ q) (hq3 : q < 3) :
     Integrable (fun ω ↦ (bessel3D x W t ω) ^ (-q)) P := by
   refine ⟨((measurable_id.pow_const (-q)).comp_aemeasurable
@@ -1080,7 +1102,7 @@ theorem IsIndepPreBrownian.integrable_bessel3D_rpow_neg (hW : IsIndepPreBrownian
 /-- **Explicit uniform inverse-moment bound for `bessel3D x W t`**: for all `0 ≤ x`, `0 < t`, and
 `0 ≤ q < 3`,
 `∫ ω, (bessel3D x W t ω) ^ (-q) ∂P ≤ 2 / ((t : ℝ) * √(2 * π * (t : ℝ)) * (3 - q)) + 1`. -/
-theorem IsIndepPreBrownian.integral_bessel3D_rpow_neg_le (hW : IsIndepPreBrownian W P)
+theorem IsPreBrownianVector.integral_bessel3D_rpow_neg_le (hW : IsPreBrownianVector W P)
     {x : ℝ} (hx : 0 ≤ x) {t : ℝ≥0} (ht : 0 < t) {q : ℝ} (hq0 : 0 ≤ q) (hq3 : q < 3) :
     ∫ ω, (bessel3D x W t ω) ^ (-q) ∂P ≤
       2 / ((t : ℝ) * √(2 * π * (t : ℝ)) * (3 - q)) + 1 := by
@@ -1092,7 +1114,7 @@ theorem IsIndepPreBrownian.integral_bessel3D_rpow_neg_le (hW : IsIndepPreBrownia
 
 /-- **Exponential-moment integrability of `bessel3D x W t`**: for all `c, x : ℝ` and `0 < t`,
 `exp (c * bessel3D x W t)` is `P`-integrable. -/
-theorem IsIndepPreBrownian.integrable_exp_mul_bessel3D (hW : IsIndepPreBrownian W P)
+theorem IsPreBrownianVector.integrable_exp_mul_bessel3D (hW : IsPreBrownianVector W P)
     (c x : ℝ) {t : ℝ≥0} (ht : 0 < t) :
     Integrable (fun ω ↦ exp (c * bessel3D x W t ω)) P := by
   have h0_law : HasLaw (bessel3D 0 W t) (chiMeasure 3 √(t : ℝ)) P := by
@@ -1104,8 +1126,8 @@ theorem IsIndepPreBrownian.integrable_exp_mul_bessel3D (hW : IsIndepPreBrownian 
       hchi').const_mul _
   have hR_ae : AEMeasurable (bessel3D x W t) P :=
     Real.continuous_sqrt.measurable.comp_aemeasurable
-      (Finset.aemeasurable_sum Finset.univ fun i _ ↦
-        (((hW.coord i).aemeasurable t).const_add _).pow_const 2)
+      (Finset.aemeasurable_fun_sum Finset.univ fun i _ ↦
+        (((hW.isPreBrownianReal i).aemeasurable t).const_add _).pow_const 2)
   refine hdom.mono'
     ((Real.measurable_exp.comp (measurable_const.mul measurable_id)).comp_aemeasurable
       hR_ae).aestronglyMeasurable (Eventually.of_forall fun ω ↦ ?_)
@@ -1118,7 +1140,7 @@ theorem IsIndepPreBrownian.integrable_exp_mul_bessel3D (hW : IsIndepPreBrownian 
 /-- **Explicit exponential-moment upper bound for `bessel3D x W t`**: for all `c, x : ℝ` and
 `0 < t`,
 `∫ ω, exp (c * bessel3D x W t ω) ∂P ≤ exp (|c| * |x|) * ∫ y, exp (|c| * y) ∂chiMeasure 3 √t`. -/
-theorem IsIndepPreBrownian.integral_exp_mul_bessel3D_le (hW : IsIndepPreBrownian W P)
+theorem IsPreBrownianVector.integral_exp_mul_bessel3D_le (hW : IsPreBrownianVector W P)
     (c x : ℝ) {t : ℝ≥0} (ht : 0 < t) :
     ∫ ω, exp (c * bessel3D x W t ω) ∂P ≤
       exp (|c| * |x|) * ∫ y, exp (|c| * y) ∂chiMeasure 3 √(t : ℝ) := by
@@ -1199,7 +1221,7 @@ private lemma exp_div_rpow_le_add {c r p : ℝ} (hr : 0 < r) (hp1 : 1 ≤ p) (hp
 /-- **$L^p$ integrability of `exp (c * bessel3D x W t) / bessel3D x W t` for `1 ≤ p < 3`**:
 for any `0 ≤ x`, `0 < t`, `c : ℝ`, and `1 ≤ p < 3`,
 `(exp (c * bessel3D x W t) / bessel3D x W t) ^ p` is `P`-integrable. -/
-theorem IsIndepPreBrownian.integrable_exp_div_bessel3D_rpow (hW : IsIndepPreBrownian W P)
+theorem IsPreBrownianVector.integrable_exp_div_bessel3D_rpow (hW : IsPreBrownianVector W P)
     {x : ℝ} (hx : 0 ≤ x) {t : ℝ≥0} (ht : 0 < t) (c : ℝ) {p : ℝ} (hp1 : 1 ≤ p) (hp3 : p < 3) :
     Integrable (fun ω ↦ (exp (c * bessel3D x W t ω) / bessel3D x W t ω) ^ p) P := by
   let q : ℝ := (p + 3) / 2
@@ -1219,7 +1241,7 @@ theorem IsIndepPreBrownian.integrable_exp_div_bessel3D_rpow (hW : IsIndepPreBrow
 
 /-- **Explicit uniform $L^p$ upper bound (`1 ≤ p < 3`) for
 `exp (c * bessel3D x W t) / bessel3D x W t`**: uniform over `0 ≤ x ≤ R` and `|c| ≤ M`. -/
-theorem IsIndepPreBrownian.integral_exp_div_bessel3D_rpow_le (hW : IsIndepPreBrownian W P)
+theorem IsPreBrownianVector.integral_exp_div_bessel3D_rpow_le (hW : IsPreBrownianVector W P)
     {x R M : ℝ} (hx0 : 0 ≤ x) (hxR : x ≤ R) {c : ℝ} (hcM : |c| ≤ M)
     {t : ℝ≥0} (ht : 0 < t) {p : ℝ} (hp1 : 1 ≤ p) (hp3 : p < 3) :
     let q : ℝ := (p + 3) / 2
@@ -1263,11 +1285,21 @@ theorem IsIndepPreBrownian.integral_exp_div_bessel3D_rpow_le (hW : IsIndepPreBro
 
 /-- **`L¹` integrability of `exp (c * bessel3D x W t) / bessel3D x W t`**: for `0 ≤ x`, `0 < t`,
 and any `c : ℝ`. -/
-theorem IsIndepPreBrownian.integrable_exp_div_bessel3D (hW : IsIndepPreBrownian W P)
+theorem IsPreBrownianVector.integrable_exp_div_bessel3D (hW : IsPreBrownianVector W P)
     {x : ℝ} (hx : 0 ≤ x) {t : ℝ≥0} (ht : 0 < t) (c : ℝ) :
     Integrable (fun ω ↦ exp (c * bessel3D x W t ω) / bessel3D x W t ω) P := by
   simpa only [Real.rpow_one] using
     hW.integrable_exp_div_bessel3D_rpow hx ht c le_rfl (by norm_num : (1 : ℝ) < 3)
+
+end UniformMomentBounds
+
+end TauCeti.Probability
+
+namespace ProbabilityTheory
+
+section VitaliTruncation
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 
 /-- General $L^{3/2}$ Vitali truncation convergence on a probability space: nonnegative random
 variables converging almost surely to `0` along a countably generated filter with uniformly bounded
@@ -1349,11 +1381,21 @@ lemma add_rpow_three_halves_le {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
       _ ≤ 4 * (a ^ (3 / 2 : ℝ) + b ^ (3 / 2 : ℝ)) := by
           nlinarith [rpow_nonneg ha (3 / 2 : ℝ), rpow_nonneg hb (3 / 2 : ℝ)]
 
+end VitaliTruncation
+
+end ProbabilityTheory
+
+namespace TauCeti.Probability
+
+section BoundaryConvergence
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {W : Fin 3 → ℝ≥0 → Ω → ℝ}
+
 /-- **Uniform-integrability convergence as `x ↓ 0` for dominated 3D Bessel functionals**: if
 `F : ℝ → Ω → ℝ` is dominated on `x ∈ [0, R]` by `B * exp (M * bessel3D x W t)` and converges
 `P`-a.s. to `F 0` as `x ↓ 0`, then
 `∫ ω, F x ω / bessel3D x W t ω ∂P → ∫ ω, F 0 ω / bessel3D 0 W t ω ∂P` as `x → 0` in `𝓝[≥] 0`. -/
-theorem IsIndepPreBrownian.tendsto_integral_div_bessel3D (hW : IsIndepPreBrownian W P)
+theorem IsPreBrownianVector.tendsto_integral_div_bessel3D (hW : IsPreBrownianVector W P)
     {t : ℝ≥0} (ht : 0 < t) {R B M : ℝ} (hR : 0 < R) (hB : 0 ≤ B) (hM : 0 ≤ M)
     {F : ℝ → Ω → ℝ}
     (hF_meas : ∀ x ∈ Icc (0 : ℝ) R, AEStronglyMeasurable (F x) P)
@@ -1442,6 +1484,6 @@ theorem IsIndepPreBrownian.tendsto_integral_div_bessel3D (hW : IsIndepPreBrownia
   rw [Real.dist_eq, ← integral_sub (hf_int x hx) (hf_int 0 h0_mem)]
   exact lt_of_le_of_lt abs_integral_le_integral_abs hgx
 
-end UniformMomentBounds
+end BoundaryConvergence
 
-end ProbabilityTheory
+end TauCeti.Probability

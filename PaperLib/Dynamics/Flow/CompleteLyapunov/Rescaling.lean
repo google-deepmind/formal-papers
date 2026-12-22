@@ -56,6 +56,11 @@ finite-dimensional domain, under standard Lean axioms:
 * `ODE.exists_contDiffOn_proper_exhaustion`,
   `ODE.exists_contDiffOn_pos_eq_one_nhds_isCompleteOn_smul`,
   `ODE.exists_contDiffOn_pos_le_one_isCompleteOn_smul`
+
+## References
+
+* Peter Giesl, Sigurdur Hafstein, Stefan Suhr, *Existence of complete Lyapunov functions with
+  prescribed orbital derivative*, arXiv:2107.00634 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -743,7 +748,7 @@ private theorem exists_exhaustion_partition_proper {U : Set E} (hU : IsOpen U) :
   have hψM_mdiff : CMDiff (⊤ : ℕ∞) ψM :=
     ρ.contMDiff_finsum_smul fun _ _ _ ↦ contMDiffAt_const
   let ψ : E → ℝ := Subtype.val.extend ψM 0
-  have hψ_eq : ∀ y : M, ψ y.1 = ψM y := fun y ↦ Subtype.val_injective.extend_apply ψM 0 y
+  have hψ_eq : ∀ y : M, ψ y.val = ψM y := fun y ↦ Subtype.val_injective.extend_apply ψM 0 y
   have hψ_cd : ContDiffOn ℝ (⊤ : ℕ∞) ψ U := by
     intro x hx
     have hmd : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) ψ x :=
@@ -793,7 +798,7 @@ private theorem exists_exhaustion_partition_proper {U : Set E} (hU : IsOpen U) :
       · rintro ⟨hxU, hx_le⟩
         exact ⟨x, hxU, (hψ_eq ⟨x, hxU⟩) ▸ hx_le, rfl⟩
     rw [← himg]
-    exact hsubM_comp.image continuous_subtype_val
+    exact hsubM_comp.image continuous_subtypeVal
   exact ⟨Kx, ρ, ψ, hρ_sub, hψ_cd, hψ_nonneg, hψ_proper⟩
 
 /-- Smooth proper exhaustion and locally finite smooth partition of unity on any open subset
@@ -819,14 +824,14 @@ theorem exists_contDiffOn_proper_exhaustion {U : Set E} (hU : IsOpen U) :
   obtain ⟨Kx, ρ, ψ, hρ_sub, hψ_cd, hψ_nonneg, hψ_proper⟩ := exists_exhaustion_partition_proper hU
   let K : ℕ → Set E := fun j ↦ (Subtype.val : M → E) '' Kx (j + 1)
   let χ : ℕ → E → ℝ := fun j ↦ Subtype.val.extend (ρ j) 0
-  have hχ_eq : ∀ j (y : M), χ j y.1 = ρ j y := fun j y ↦
+  have hχ_eq : ∀ j (y : M), χ j y.val = ρ j y := fun j y ↦
     Subtype.val_injective.extend_apply (ρ j) 0 y
   have hopen_img : ∀ S : Set M, IsOpen S → IsOpen ((Subtype.val : M → E) '' S) :=
     fun S hS ↦ hU.isOpenEmbedding_subtypeVal.isOpenMap S hS
   have hK_props : ∀ j, IsCompact (K j) ∧ K j ⊆ U ∧ K j ⊆ interior (K (j + 1)) := by
     intro j
-    refine ⟨(Kx.isCompact (j + 1)).image continuous_subtype_val,
-      by rintro _ ⟨y, -, rfl⟩; exact y.2, ?_⟩
+    refine ⟨(Kx.isCompact (j + 1)).image continuous_subtypeVal,
+      by rintro _ ⟨y, -, rfl⟩; exact y.property, ?_⟩
     rintro _ ⟨y, hy, rfl⟩
     have hsub : (Subtype.val : M → E) '' interior (Kx (j + 2)) ⊆ interior (K (j + 1)) :=
       (hopen_img _ isOpen_interior).subset_interior_iff.mpr (image_mono interior_subset)
@@ -853,14 +858,14 @@ theorem exists_contDiffOn_proper_exhaustion {U : Set E} (hU : IsOpen U) :
       (Kx.isCompact (j + 2)).of_isClosed_subset (isClosed_tsupport _)
         ((hρ_sub j).trans (sdiff_subset.trans interior_subset))
     let Cj : Set E := (Subtype.val : M → E) '' tsupport (ρ j)
-    have hCj_comp : IsCompact Cj := htsuppM_comp.image continuous_subtype_val
-    have hCj_U : Cj ⊆ U := by rintro _ ⟨y, -, rfl⟩; exact y.2
+    have hCj_comp : IsCompact Cj := htsuppM_comp.image continuous_subtypeVal
+    have hCj_U : Cj ⊆ U := by rintro _ ⟨y, -, rfl⟩; exact y.property
     have hsupp_sub : support (χ j) ⊆ Cj := by
       intro x hx_supp
       by_cases hxU : x ∈ U
       · rw [mem_support, hχ_eq j ⟨x, hxU⟩] at hx_supp
         exact ⟨⟨x, hxU⟩, subset_tsupport _ hx_supp, rfl⟩
-      · have hnot : ¬ ∃ y : M, y.1 = x := fun ⟨y, hy⟩ ↦ hxU (hy ▸ y.2)
+      · have hnot : ¬ ∃ y : M, y.val = x := fun ⟨y, hy⟩ ↦ hxU (hy ▸ y.property)
         have h0 : χ j x = 0 := Function.extend_apply' _ _ _ hnot
         exact False.elim (hx_supp h0)
     have htsupp_sub : tsupport (χ j) ⊆ Cj := closure_minimal hsupp_sub hCj_comp.isClosed
@@ -872,7 +877,7 @@ theorem exists_contDiffOn_proper_exhaustion {U : Set E} (hU : IsOpen U) :
     obtain ⟨WM, hWM_sub, hWM_open, hxWM⟩ := _root_.mem_nhds_iff.mp hVM_nhds
     let V : Set E := (Subtype.val : M → E) '' WM
     have hV_open : IsOpen V := hopen_img WM hWM_open
-    have hV_U : V ⊆ U := by rintro _ ⟨y, -, rfl⟩; exact y.2
+    have hV_U : V ⊆ U := by rintro _ ⟨y, -, rfl⟩; exact y.property
     refine ⟨V, hV_open.mem_nhds ⟨⟨x, hx⟩, hxWM, rfl⟩, hV_U, hVM_fin.subset fun j hj ↦ ?_⟩
     rcases hj with ⟨z, ⟨y, hyWM, rfl⟩, hz_supp⟩
     rw [mem_support, hχ_eq j y] at hz_supp
@@ -914,8 +919,8 @@ theorem exists_contDiffOn_pos_eq_one_nhds_isCompleteOn_smul
   let C_supp : ℕ → Set E := fun j ↦ (Subtype.val : M → E) '' tsupport (ρ j)
   have hC_comp : ∀ j, IsCompact (C_supp j) := fun j ↦
     ((Kx.isCompact (j + 2)).of_isClosed_subset (isClosed_tsupport _)
-      ((hρ_sub j).trans (sdiff_subset.trans interior_subset))).image continuous_subtype_val
-  have hC_U : ∀ j, C_supp j ⊆ U := fun j ↦ by rintro _ ⟨y, -, rfl⟩; exact y.2
+      ((hρ_sub j).trans (sdiff_subset.trans interior_subset))).image continuous_subtypeVal
+  have hC_U : ∀ j, C_supp j ⊆ U := fun j ↦ by rintro _ ⟨y, -, rfl⟩; exact y.property
   have hex_M : ∀ j, ∃ b : ℝ, 0 ≤ b ∧ ∀ x ∈ C_supp j, ϕ x ≤ b := by
     intro j
     obtain ⟨b, hb⟩ := ((hC_comp j).image_of_continuousOn (hϕ_cont.mono (hC_U j))).bddAbove
@@ -926,13 +931,13 @@ theorem exists_contDiffOn_pos_eq_one_nhds_isCompleteOn_smul
   have hf₀M_mdiff : CMDiff (⊤ : ℕ∞) f₀M :=
     ρ.contMDiff_finsum_smul fun _ _ _ ↦ contMDiffAt_const
   let f₀ : E → ℝ := Subtype.val.extend f₀M 0
-  have hf₀_eq : ∀ y : M, f₀ y.1 = f₀M y := fun y ↦ Subtype.val_injective.extend_apply f₀M 0 y
+  have hf₀_eq : ∀ y : M, f₀ y.val = f₀M y := fun y ↦ Subtype.val_injective.extend_apply f₀M 0 y
   have hf₀_cd : ContDiffOn ℝ (⊤ : ℕ∞) f₀ U := by
     intro x hx
     have hmd : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) f₀ x :=
       (hf₀M_mdiff ⟨x, hx⟩).extend_subtypeVal 0
     exact (contMDiffAt_iff_contDiffAt.mp hmd).contDiffWithinAt
-  have hf₀_sum : ∀ y : M, f₀ y.1 = ∑ j ∈ ρ.finsupport y, ρ j y * (1 + M_bd j)⁻¹ := fun y ↦
+  have hf₀_sum : ∀ y : M, f₀ y.val = ∑ j ∈ ρ.finsupport y, ρ j y * (1 + M_bd j)⁻¹ := fun y ↦
     (hf₀_eq y).trans (ρ.sum_finsupport_smul_eq_finsum y fun j _ ↦ (1 + M_bd j)⁻¹).symm
   have hf₀_pos : ∀ x ∈ U, 0 < f₀ x := by
     intro x hx
@@ -945,14 +950,14 @@ theorem exists_contDiffOn_pos_eq_one_nhds_isCompleteOn_smul
       Finset.single_le_sum (f := fun j ↦ ρ j y * (1 + M_bd j)⁻¹)
         (fun j _ ↦ mul_nonneg (ρ.nonneg j y) (inv_nonneg.mpr (by linarith [hM_nonneg j])))
         hj₀_mem
-    change 0 < f₀ y.1
+    change 0 < f₀ y.val
     rw [hf₀_sum y]
     exact hterm_pos.trans_le hle_sum
   have hf₀_le_one : ∀ x ∈ U, f₀ x ≤ 1 := by
     intro x hx
     let y : M := ⟨x, hx⟩
-    change f₀ y.1 ≤ 1
-    calc f₀ y.1 = ∑ j ∈ ρ.finsupport y, ρ j y * (1 + M_bd j)⁻¹ := hf₀_sum y
+    change f₀ y.val ≤ 1
+    calc f₀ y.val = ∑ j ∈ ρ.finsupport y, ρ j y * (1 + M_bd j)⁻¹ := hf₀_sum y
       _ ≤ ∑ j ∈ ρ.finsupport y, ρ j y := Finset.sum_le_sum fun j _ ↦ by
           have hinv : (1 + M_bd j)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by linarith [hM_nonneg j])
           exact (mul_le_mul_of_nonneg_left hinv (ρ.nonneg j y)).trans_eq (mul_one _)
@@ -960,8 +965,8 @@ theorem exists_contDiffOn_pos_eq_one_nhds_isCompleteOn_smul
   have hf₀_ϕ_le : ∀ x ∈ U, f₀ x * ϕ x ≤ 1 := by
     intro x hx
     let y : M := ⟨x, hx⟩
-    change f₀ y.1 * ϕ x ≤ 1
-    calc f₀ y.1 * ϕ x = ∑ j ∈ ρ.finsupport y, ρ j y * (1 + M_bd j)⁻¹ * ϕ x := by
+    change f₀ y.val * ϕ x ≤ 1
+    calc f₀ y.val * ϕ x = ∑ j ∈ ρ.finsupport y, ρ j y * (1 + M_bd j)⁻¹ * ϕ x := by
           rw [hf₀_sum y, Finset.sum_mul]
       _ ≤ ∑ j ∈ ρ.finsupport y, ρ j y := Finset.sum_le_sum fun j hj ↦ by
           have hy_tsupp : y ∈ tsupport (ρ j) := subset_tsupport _ ((ρ.mem_finsupport y).mp hj)
@@ -994,8 +999,8 @@ theorem exists_contDiffOn_pos_eq_one_nhds_isCompleteOn_smul
     hU.isOpenEmbedding_subtypeVal.isOpenMap (interior (Kx (j₀ + 1))) isOpen_interior
   have hV₂_open : IsOpen V₂ :=
     hU.isOpenEmbedding_subtypeVal.isOpenMap (interior (Kx (j₀ + 2))) isOpen_interior
-  have hL₁_comp : IsCompact L₁ := (Kx.isCompact (j₀ + 1)).image continuous_subtype_val
-  have hL₂_comp : IsCompact L₂ := (Kx.isCompact (j₀ + 2)).image continuous_subtype_val
+  have hL₁_comp : IsCompact L₁ := (Kx.isCompact (j₀ + 1)).image continuous_subtypeVal
+  have hL₂_comp : IsCompact L₂ := (Kx.isCompact (j₀ + 2)).image continuous_subtypeVal
   have hKW : K ⊆ W := fun x hx ↦
     ⟨⟨x, hKU hx⟩, Kx.subset_interior_succ j₀ (hj₀_sub hx), rfl⟩
   have hWL₁ : W ⊆ L₁ := image_mono interior_subset
@@ -1003,7 +1008,7 @@ theorem exists_contDiffOn_pos_eq_one_nhds_isCompleteOn_smul
     rintro _ ⟨y, hy, rfl⟩
     exact ⟨y, Kx.subset_interior_succ (j₀ + 1) hy, rfl⟩
   have hV₂L₂ : V₂ ⊆ L₂ := image_mono interior_subset
-  have hL₂U : L₂ ⊆ U := by rintro _ ⟨y, -, rfl⟩; exact y.2
+  have hL₂U : L₂ ⊆ U := by rintro _ ⟨y, -, rfl⟩; exact y.property
   have hWU : W ⊆ U := (hWL₁.trans (hL₁V₂.trans hV₂L₂)).trans hL₂U
   obtain ⟨θ, hθ_cd, hθ_range, hθ_supp, hθ_one⟩ :=
     exists_contDiff_support_eq_eq_one_iff (n := (⊤ : ℕ∞)) hV₂_open hL₁_comp.isClosed hL₁V₂

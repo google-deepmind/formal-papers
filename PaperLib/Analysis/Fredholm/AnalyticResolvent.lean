@@ -411,14 +411,14 @@ lemma ofFinMatrix_def (eDom : E₀ ≃L[ℂ] (Fin d → ℂ)) (eCod : F₀ ≃L[
 @[simp] theorem ofFinMatrix_toFinMatrix (eDom : E₀ ≃L[ℂ] (Fin d → ℂ))
     (eCod : F₀ ≃L[ℂ] (Fin d → ℂ)) (S : E₀ →L[ℂ] F₀) :
     ofFinMatrix eDom eCod (toFinMatrix eDom eCod S) = S := by
-  ext x; simp [ofFinMatrix_apply, toFinMatrix_def, Matrix.toLin'_toMatrix']
+  ext x; simp [ofFinMatrix_apply, toFinMatrix_def]
 
 /-- Functoriality of `ofFinMatrix` under matrix multiplication. -/
 theorem ofFinMatrix_comp_ofFinMatrix (e₁ : E₀ ≃L[ℂ] (Fin d → ℂ))
     {G₀ : Type*} [NormedAddCommGroup G₀] [NormedSpace ℂ G₀]
     (e₂ : F₀ ≃L[ℂ] (Fin d → ℂ)) (e₃ : G₀ ≃L[ℂ] (Fin d → ℂ)) (M N : Matrix (Fin d) (Fin d) ℂ) :
     ofFinMatrix e₂ e₃ M ∘L ofFinMatrix e₁ e₂ N = ofFinMatrix e₁ e₃ (M * N) := by
-  ext x; simp [ofFinMatrix_apply, Matrix.toLin'_mul]
+  ext x; simp [ofFinMatrix_apply]
 
 private lemma comp_ofFinMatrix_adjugate (eDom : E₀ ≃L[ℂ] (Fin d → ℂ))
     (eCod : F₀ ≃L[ℂ] (Fin d → ℂ)) {S : E₀ →L[ℂ] F₀}
@@ -1461,7 +1461,7 @@ private theorem analytic_fredholm_lp_two_meromorphic_witness :
   have hinf : ¬ FiniteDimensional ℂ H := fun _ ↦ @not_finite ℕ _
     (lp.linearIndependent_single_one (𝕜 := ℂ) (ι := ℕ) (p := 2)).finite_of_isNoetherian
   have hnt : Nontrivial H := ⟨lp.single 2 0 (1 : ℂ), 0, fun h ↦
-    (one_ne_zero (α := ℂ)) (by simpa using congrArg (fun v : H ↦ v 0) h)⟩
+    (one_ne_zero (α := ℂ)) (by simpa [H] using congrArg (fun v : H ↦ v 0) h)⟩
   have hSing : {z ∈ (Set.univ : Set ℂ) | ¬ IsUnit (T z)} = {1} := by
     ext z; simp [T, H]
   have hDiffK : DifferentiableOn ℂ (fun z : ℂ ↦ z • lpCoordProjZero) Set.univ :=

@@ -31,6 +31,11 @@ constructors (`OrderedTree.constLevelRegular`, `OrderedTree.constKAry`).
   `OrderedTree.constKAry`, `OrderedTree.exists_isCompleteKAry`,
   `OrderedTree.exists_isLevelRegular_not_isCompleteKAry`, `OrderedTree.exists_not_isLevelRegular`:
   level-regular and complete `k`-ary ordered trees, exact enumerative invariants, and witnesses.
+
+## References
+
+* Tatiana Brailovskaya, Miklós Z. Rácz, *Tree trace reconstruction using subtraces*,
+  arXiv:2102.01541 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -504,7 +509,7 @@ theorem nodeCount_le_exp {t : OrderedTree α} {k d : ℕ}
   rw [Nat.cast_pow, Nat.cast_add, Nat.cast_one] at hnat
   have hpow : ((k : ℝ) + 1) ^ d ≤ Real.exp (k : ℝ) ^ d :=
     pow_le_pow_left₀ (by positivity) (Real.add_one_le_exp (k : ℝ)) d
-  rw [← Real.exp_nat_mul] at hpow
+  rw [← Real.exp_natCast_mul] at hpow
   have hmono : (d : ℝ) * (k : ℝ) ≤ 2 * (k : ℝ) * (d : ℝ) := by
     have hk0 : (0 : ℝ) ≤ (k : ℝ) := Nat.cast_nonneg k
     have hd0 : (0 : ℝ) ≤ (d : ℝ) := Nat.cast_nonneg d

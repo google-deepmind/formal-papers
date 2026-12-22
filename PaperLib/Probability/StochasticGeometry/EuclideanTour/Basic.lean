@@ -314,43 +314,43 @@ section CycleAndTour
 variable {X : Type*} [PseudoMetricSpace X]
 
 private def cyclicNext {n : ℕ} (i : Fin n) : Fin n :=
-  ⟨(i.1 + 1) % n, Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) i.2)⟩
+  ⟨(i.val + 1) % n, Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) i.isLt)⟩
 
 private def cyclicShift {n : ℕ} (s : ℕ) : Equiv.Perm (Fin n) where
-  toFun i := ⟨(i.1 + s) % n, Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) i.2)⟩
-  invFun i := ⟨(i.1 + (n - s % n)) % n, Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) i.2)⟩
+  toFun i := ⟨(i.val + s) % n, Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) i.isLt)⟩
+  invFun i := ⟨(i.val + (n - s % n)) % n, Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) i.isLt)⟩
   left_inv i := by
     ext
-    have hn : 0 < n := Nat.lt_of_le_of_lt (Nat.zero_le _) i.2
+    have hn : 0 < n := Nat.lt_of_le_of_lt (Nat.zero_le _) i.isLt
     have hsm : s % n < n := Nat.mod_lt s hn
     have hdiv : n * (s / n) + s % n = s := Nat.div_add_mod s n
     have hmul : s + (n - s % n) = n * (s / n + 1) := by rw [Nat.mul_add, mul_one]; omega
     dsimp only
     calc
-      ((i.1 + s) % n + (n - s % n)) % n
-          = (i.1 + s + (n - s % n)) % n := by
+      ((i.val + s) % n + (n - s % n)) % n
+          = (i.val + s + (n - s % n)) % n := by
             rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
-      _ = (i.1 + n * (s / n + 1)) % n := by rw [Nat.add_assoc, hmul]
-      _ = i.1 := by rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt i.2]
+      _ = (i.val + n * (s / n + 1)) % n := by rw [Nat.add_assoc, hmul]
+      _ = i.val := by rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt i.isLt]
   right_inv i := by
     ext
-    have hn : 0 < n := Nat.lt_of_le_of_lt (Nat.zero_le _) i.2
+    have hn : 0 < n := Nat.lt_of_le_of_lt (Nat.zero_le _) i.isLt
     have hsm : s % n < n := Nat.mod_lt s hn
     have hdiv : n * (s / n) + s % n = s := Nat.div_add_mod s n
     have hmul : (n - s % n) + s = n * (s / n + 1) := by rw [Nat.mul_add, mul_one]; omega
     dsimp only
     calc
-      ((i.1 + (n - s % n)) % n + s) % n
-          = (i.1 + (n - s % n) + s) % n := by
+      ((i.val + (n - s % n)) % n + s) % n
+          = (i.val + (n - s % n) + s) % n := by
             rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
-      _ = (i.1 + n * (s / n + 1)) % n := by rw [Nat.add_assoc, hmul]
-      _ = i.1 := by rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt i.2]
+      _ = (i.val + n * (s / n + 1)) % n := by rw [Nat.add_assoc, hmul]
+      _ = i.val := by rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt i.isLt]
 
 private lemma cyclicNext_cyclicShift {n : ℕ} (s : ℕ) (i : Fin n) :
     cyclicNext (cyclicShift s i) = cyclicShift s (cyclicNext i) := by
   ext
   simp only [cyclicNext, cyclicShift, Equiv.coe_fn_mk]
-  rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, Nat.add_mod ((i.1 + 1) % n), Nat.mod_mod,
+  rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, Nat.add_mod ((i.val + 1) % n), Nat.mod_mod,
     ← Nat.add_mod]
   congr 1
   omega
@@ -358,14 +358,14 @@ private lemma cyclicNext_cyclicShift {n : ℕ} (s : ℕ) (i : Fin n) :
 /-- The total length of the closed cyclic tour visiting `x (σ 0), x (σ 1), ..., x (σ (n - 1))`
 and returning to `x (σ 0)`. -/
 def cycleTourLength {n : ℕ} (x : Fin n → X) (σ : Equiv.Perm (Fin n)) : ℝ :=
-  ∑ i : Fin n, dist (x (σ i)) (x (σ ⟨(i.1 + 1) % n,
-    Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) i.2)⟩))
+  ∑ i : Fin n, dist (x (σ i)) (x (σ ⟨(i.val + 1) % n,
+    Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) i.isLt)⟩))
 
 /-- Definitional expansion of `ProbabilityTheory.cycleTourLength`. -/
 theorem cycleTourLength_def {n : ℕ} (x : Fin n → X) (σ : Equiv.Perm (Fin n)) :
     cycleTourLength x σ =
-      ∑ i : Fin n, dist (x (σ i)) (x (σ ⟨(i.1 + 1) % n,
-        Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) i.2)⟩)) := rfl
+      ∑ i : Fin n, dist (x (σ i)) (x (σ ⟨(i.val + 1) % n,
+        Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) i.isLt)⟩)) := rfl
 
 private lemma cycleTourLength_eq_sum_cyclicNext {n : ℕ} (x : Fin n → X) (σ : Equiv.Perm (Fin n)) :
     cycleTourLength x σ = ∑ i : Fin n, dist (x (σ i)) (x (σ (cyclicNext i))) := rfl
@@ -513,7 +513,7 @@ theorem euclideanTourLength_comp_succAbove_le {n : ℕ} (x : Fin (n + 1) → X) 
   | succ m =>
     obtain ⟨σ₀, hσ₀⟩ := exists_perm_euclideanTourLength_eq x
     let pos : Fin (m + 2) := σ₀⁻¹ k
-    let s : ℕ := (pos.1 + 1) % (m + 2)
+    let s : ℕ := (pos.val + 1) % (m + 2)
     let σ : Equiv.Perm (Fin (m + 2)) := σ₀ * cyclicShift s
     have hσ_len : cycleTourLength x σ = euclideanTourLength x := by
       rw [← hσ₀]; exact cycleTourLength_mul_cyclicShift x σ₀ s
@@ -522,11 +522,11 @@ theorem euclideanTourLength_comp_succAbove_le {n : ℕ} (x : Fin (n + 1) → X) 
         ext
         simp only [cyclicShift, Equiv.coe_fn_mk, Fin.val_last, s]
         calc
-          (m + 1 + (pos.1 + 1) % (m + 2)) % (m + 2)
-              = (m + 1 + (pos.1 + 1)) % (m + 2) := by
+          (m + 1 + (pos.val + 1) % (m + 2)) % (m + 2)
+              = (m + 1 + (pos.val + 1)) % (m + 2) := by
                 rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
-          _ = (pos.1 + (m + 2)) % (m + 2) := by congr 1; omega
-          _ = pos.1 := by rw [Nat.add_mod_right, Nat.mod_eq_of_lt pos.2]
+          _ = (pos.val + (m + 2)) % (m + 2) := by congr 1; omega
+          _ = pos.val := by rw [Nat.add_mod_right, Nat.mod_eq_of_lt pos.isLt]
       change σ₀ (cyclicShift s (Fin.last (m + 1))) = k
       rw [hidx]; exact σ₀.apply_symm_apply k
     have hne_k : ∀ i : Fin (m + 1), σ i.castSucc ≠ k := fun i h ↦ by
@@ -581,15 +581,15 @@ theorem euclideanTourLength_le_comp_succAbove_add_two_mul_dist {n : ℕ} (x : Fi
   | succ m =>
     obtain ⟨τ₀, hτ₀⟩ := exists_perm_euclideanTourLength_eq (x ∘ k.succAbove)
     let pos : Fin (m + 1) := τ₀⁻¹ j
-    let τ : Equiv.Perm (Fin (m + 1)) := τ₀ * cyclicShift pos.1
+    let τ : Equiv.Perm (Fin (m + 1)) := τ₀ * cyclicShift pos.val
     have hτ_len : cycleTourLength (x ∘ k.succAbove) τ = euclideanTourLength (x ∘ k.succAbove) := by
-      rw [← hτ₀]; exact cycleTourLength_mul_cyclicShift (x ∘ k.succAbove) τ₀ pos.1
+      rw [← hτ₀]; exact cycleTourLength_mul_cyclicShift (x ∘ k.succAbove) τ₀ pos.val
     have hτ_zero : τ 0 = j := by
-      have hidx : cyclicShift pos.1 (0 : Fin (m + 1)) = pos := by
+      have hidx : cyclicShift pos.val (0 : Fin (m + 1)) = pos := by
         ext
         simp only [cyclicShift, Equiv.coe_fn_mk, Fin.val_zero, zero_add]
-        exact Nat.mod_eq_of_lt pos.2
-      change τ₀ (cyclicShift pos.1 0) = j
+        exact Nat.mod_eq_of_lt pos.isLt
+      change τ₀ (cyclicShift pos.val 0) = j
       rw [hidx]; exact τ₀.apply_symm_apply j
     let σf : Fin (m + 2) → Fin (m + 2) :=
       Fin.lastCases k (fun i ↦ k.succAbove (τ i))
@@ -684,13 +684,13 @@ private lemma abs_cycleTourLength_sub_le_two_mul_dist {n : ℕ} {x x' : Fin n �
   have hσ_idx : σ idx = k := σ.apply_symm_apply k
   have hnext_prev : cyclicNext prev = idx := by
     ext
-    have hn : 0 < n := Nat.lt_of_le_of_lt (Nat.zero_le _) k.2
+    have hn : 0 < n := Nat.lt_of_le_of_lt (Nat.zero_le _) k.isLt
     simp only [cyclicNext, prev, cyclicShift, Equiv.coe_fn_mk]
     calc
-      ((idx.1 + (n - 1)) % n + 1) % n = (idx.1 + (n - 1) + 1) % n := by
+      ((idx.val + (n - 1)) % n + 1) % n = (idx.val + (n - 1) + 1) % n := by
         rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
-      _ = (idx.1 + n) % n := by congr 1; omega
-      _ = idx.1 := by rw [Nat.add_mod_right, Nat.mod_eq_of_lt idx.2]
+      _ = (idx.val + n) % n := by congr 1; omega
+      _ = idx.val := by rw [Nat.add_mod_right, Nat.mod_eq_of_lt idx.isLt]
   have hterm_bound : ∀ i : Fin n,
       |dist (x (σ i)) (x (σ (cyclicNext i))) - dist (x' (σ i)) (x' (σ (cyclicNext i)))| ≤
         dist (x (σ i)) (x' (σ i)) + dist (x (σ (cyclicNext i))) (x' (σ (cyclicNext i))) := by

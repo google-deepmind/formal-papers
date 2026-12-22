@@ -7,11 +7,13 @@ public import Mathlib.RingTheory.PicardGroup
 public import TauCeti.Data.Nat.Prime.Basic
 public import TauCeti.NumberTheory.Padics.UnitsDecomposition.Quotient
 public import TauCeti.RingTheory.Henselian.Basic
-public import TauCeti.RingTheory.Henselian.Teichmuller
+public import TauCeti.RingTheory.Henselian.Teichmuller.Basic
+public import TauCeti.RingTheory.Henselian.Teichmuller.Character
 
 import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.NumberTheory.Padics.Module
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import Mathlib.NumberTheory.Padics.PadicIntegers
 import TauCeti.NumberTheory.Padics.RatCast
 import TauCeti.RingTheory.Localization.PrincipalIdealRing
 
@@ -67,6 +69,11 @@ This module develops five interconnected topics in $p$-adic arithmetic and $\del
   `PadicInt.exists_splitting_of_coprime_card`, `PadicInt.two_extension_classification`,
   `PadicInt.resolve_two_extension_of_card_four`,
   `PadicInt.not_resolve_two_extension_without_card_four`.
+
+## References
+
+* Shachar Carmeli, Kiran Luecke, *The spectrum of units of algebraic $K$-theory*,
+  arXiv:2410.10126 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -607,13 +614,13 @@ private lemma units_padicInt_coe_injective (p : ℕ) [Fact p.Prime] :
 \mathrm{tors}(\mathbb{Z}_p^\times)$ into $\prod_p \mathbb{Q}_p^\times$, equal to $q$ at $p = 2$
 and $q\,t_p^{-1}$ at odd primes $p$. -/
 noncomputable def ratProdOddTorsionToPadicProd :
-    ℚˣ × (∀ p : {p : Nat.Primes // (p : ℕ) ≠ 2}, CommGroup.torsion ℤ_[p.1.1]ˣ) →*
-      ∀ p : Nat.Primes, ℚ_[p.1]ˣ :=
+    ℚˣ × (∀ p : {p : Nat.Primes // (p : ℕ) ≠ 2}, CommGroup.torsion ℤ_[p.val.val]ˣ) →*
+      ∀ p : Nat.Primes, ℚ_[p.val]ˣ :=
   MonoidHom.pi fun p ↦
     { toFun := fun x ↦
-        if h : (p : ℕ) = 2 then Units.map (algebraMap ℚ ℚ_[p.1]).toMonoidHom x.1
-        else Units.map (algebraMap ℚ ℚ_[p.1]).toMonoidHom x.1 *
-          (Units.map (PadicInt.Coe.ringHom (p := p.1)).toMonoidHom (x.2 ⟨p, h⟩).1)⁻¹
+        if h : (p : ℕ) = 2 then Units.map (algebraMap ℚ ℚ_[p.val]).toMonoidHom x.1
+        else Units.map (algebraMap ℚ ℚ_[p.val]).toMonoidHom x.1 *
+          (Units.map (PadicInt.Coe.ringHom (p := p.val)).toMonoidHom (x.2 ⟨p, h⟩).val)⁻¹
       map_one' := by split_ifs <;> simp
       map_mul' := fun x y ↦ by
         split_ifs with h
@@ -624,12 +631,12 @@ noncomputable def ratProdOddTorsionToPadicProd :
 
 @[simp]
 theorem ratProdOddTorsionToPadicProd_apply (q : ℚˣ)
-    (t : ∀ p : {p : Nat.Primes // (p : ℕ) ≠ 2}, CommGroup.torsion ℤ_[p.1.1]ˣ)
+    (t : ∀ p : {p : Nat.Primes // (p : ℕ) ≠ 2}, CommGroup.torsion ℤ_[p.val.val]ˣ)
     (p : Nat.Primes) :
     ratProdOddTorsionToPadicProd (q, t) p =
-      if h : (p : ℕ) = 2 then Units.map (algebraMap ℚ ℚ_[p.1]).toMonoidHom q
-      else Units.map (algebraMap ℚ ℚ_[p.1]).toMonoidHom q *
-        (Units.map (PadicInt.Coe.ringHom (p := p.1)).toMonoidHom (t ⟨p, h⟩).1)⁻¹ := by
+      if h : (p : ℕ) = 2 then Units.map (algebraMap ℚ ℚ_[p.val]).toMonoidHom q
+      else Units.map (algebraMap ℚ ℚ_[p.val]).toMonoidHom q *
+        (Units.map (PadicInt.Coe.ringHom (p := p.val)).toMonoidHom (t ⟨p, h⟩).val)⁻¹ := by
   rw [ratProdOddTorsionToPadicProd]
   rfl
 
@@ -655,9 +662,10 @@ theorem ratProdOddTorsionToPadicProd_injective :
     split_ifs at hp_eq with h
     · exact absurd h hp
     · rw [map_one, one_mul, Pi.one_apply, inv_eq_one] at hp_eq
-      change (Units.map (PadicInt.Coe.ringHom (p := p.1)).toMonoidHom (t ⟨p, hp⟩).1) = 1 at hp_eq
+      change (Units.map (PadicInt.Coe.ringHom (p :=
+          p.val)).toMonoidHom (t ⟨p, hp⟩).val) = 1 at hp_eq
       change t ⟨p, hp⟩ = 1
-      exact Subtype.ext ((units_padicInt_coe_injective p.1)
+      exact Subtype.ext ((units_padicInt_coe_injective p.val)
         (hp_eq.trans (by rw [Subgroup.coe_one, map_one])))
 
 /-- The Teichm\"uller lift $(\mathbb{Z}/p\mathbb{Z})^\times \to \mathbb{Z}_p^\times$ composed with
@@ -691,19 +699,19 @@ $\mathbb{Q}^\times \times \mathbb{Z}_\ell^\times \times \prod_{p \neq \ell}
 (\mathbb{Z}/p\mathbb{Z})^\times \to \prod_p \mathbb{Q}_p^\times$ sending $(q, u_\ell, t)$
 to $q u_\ell^{-1}$ at $p = \ell$ and $q\,\omega(t_p)^{-1}$ at $p \neq \ell$. -/
 noncomputable def ratProdFlUnitsToPadicProd (ℓ : Nat.Primes) :
-    ℚˣ × ℤ_[ℓ.1]ˣ × (∀ p : {p : Nat.Primes // p ≠ ℓ}, (ZMod p.1)ˣ) →*
-      ∀ p : Nat.Primes, ℚ_[p.1]ˣ :=
+    ℚˣ × ℤ_[ℓ.val]ˣ × (∀ p : {p : Nat.Primes // p ≠ ℓ}, (ZMod p.val)ˣ) →*
+      ∀ p : Nat.Primes, ℚ_[p.val]ˣ :=
   MonoidHom.pi fun p ↦
     { toFun := fun x ↦
         if h : p = ℓ then
           by
             subst h
-            exact Units.map (algebraMap ℚ ℚ_[p.1]).toMonoidHom x.1 *
-              (Units.map (PadicInt.Coe.ringHom (p := p.1)).toMonoidHom x.2.1)⁻¹
+            exact Units.map (algebraMap ℚ ℚ_[p.val]).toMonoidHom x.1 *
+              (Units.map (PadicInt.Coe.ringHom (p := p.val)).toMonoidHom x.2.1)⁻¹
         else
-          Units.map (algebraMap ℚ ℚ_[p.1]).toMonoidHom x.1 *
-            (Units.map (PadicInt.Coe.ringHom (p := p.1)).toMonoidHom
-              (zmodUnitsTeichmuller p.1 (x.2.2 ⟨p, h⟩)))⁻¹
+          Units.map (algebraMap ℚ ℚ_[p.val]).toMonoidHom x.1 *
+            (Units.map (PadicInt.Coe.ringHom (p := p.val)).toMonoidHom
+              (zmodUnitsTeichmuller p.val (x.2.2 ⟨p, h⟩)))⁻¹
       map_one' := by
         split_ifs with h
         · subst h; simp
@@ -719,20 +727,20 @@ noncomputable def ratProdFlUnitsToPadicProd (ℓ : Nat.Primes) :
           ac_rfl }
 
 @[simp]
-theorem ratProdFlUnitsToPadicProd_apply_self (ℓ : Nat.Primes) (q : ℚˣ) (u : ℤ_[ℓ.1]ˣ)
-    (t : ∀ p : {p : Nat.Primes // p ≠ ℓ}, (ZMod p.1)ˣ) :
+theorem ratProdFlUnitsToPadicProd_apply_self (ℓ : Nat.Primes) (q : ℚˣ) (u : ℤ_[ℓ.val]ˣ)
+    (t : ∀ p : {p : Nat.Primes // p ≠ ℓ}, (ZMod p.val)ˣ) :
     ratProdFlUnitsToPadicProd ℓ (q, u, t) ℓ =
-      Units.map (algebraMap ℚ ℚ_[ℓ.1]).toMonoidHom q *
-        (Units.map (PadicInt.Coe.ringHom (p := ℓ.1)).toMonoidHom u)⁻¹ := by
+      Units.map (algebraMap ℚ ℚ_[ℓ.val]).toMonoidHom q *
+        (Units.map (PadicInt.Coe.ringHom (p := ℓ.val)).toMonoidHom u)⁻¹ := by
   simp [ratProdFlUnitsToPadicProd]
 
 @[simp]
-theorem ratProdFlUnitsToPadicProd_apply_ne (ℓ : Nat.Primes) (q : ℚˣ) (u : ℤ_[ℓ.1]ˣ)
-    (t : ∀ p : {p : Nat.Primes // p ≠ ℓ}, (ZMod p.1)ˣ) {p : Nat.Primes} (hp : p ≠ ℓ) :
+theorem ratProdFlUnitsToPadicProd_apply_ne (ℓ : Nat.Primes) (q : ℚˣ) (u : ℤ_[ℓ.val]ˣ)
+    (t : ∀ p : {p : Nat.Primes // p ≠ ℓ}, (ZMod p.val)ˣ) {p : Nat.Primes} (hp : p ≠ ℓ) :
     ratProdFlUnitsToPadicProd ℓ (q, u, t) p =
-      Units.map (algebraMap ℚ ℚ_[p.1]).toMonoidHom q *
-        (Units.map (PadicInt.Coe.ringHom (p := p.1)).toMonoidHom
-          (zmodUnitsTeichmuller p.1 (t ⟨p, hp⟩)))⁻¹ := by
+      Units.map (algebraMap ℚ ℚ_[p.val]).toMonoidHom q *
+        (Units.map (PadicInt.Coe.ringHom (p := p.val)).toMonoidHom
+          (zmodUnitsTeichmuller p.val (t ⟨p, hp⟩)))⁻¹ := by
   simp [ratProdFlUnitsToPadicProd, hp]
 
 /-- For every odd prime $\ell \neq 2$, `PadicInt.ratProdFlUnitsToPadicProd ℓ` is injective. -/
@@ -753,7 +761,7 @@ theorem ratProdFlUnitsToPadicProd_injective_of_ne_two {ℓ : Nat.Primes} (hℓ :
   subst hq
   have hu_eq := congrFun hqt ℓ
   rw [ratProdFlUnitsToPadicProd_apply_self, map_one, one_mul, Pi.one_apply, inv_eq_one] at hu_eq
-  have hu : u = 1 := (units_padicInt_coe_injective ℓ.1) (by rw [map_one]; exact hu_eq)
+  have hu : u = 1 := (units_padicInt_coe_injective ℓ.val) (by rw [map_one]; exact hu_eq)
   subst hu
   ext1
   · rfl
@@ -764,8 +772,8 @@ theorem ratProdFlUnitsToPadicProd_injective_of_ne_two {ℓ : Nat.Primes} (hℓ :
       have hp_eq := congrFun hqt p
       rw [ratProdFlUnitsToPadicProd_apply_ne ℓ 1 1 t hp, map_one, one_mul, Pi.one_apply,
         inv_eq_one] at hp_eq
-      exact zmodUnitsTeichmuller_injective p.1
-        ((units_padicInt_coe_injective p.1) (by rw [map_one]; exact hp_eq))
+      exact zmodUnitsTeichmuller_injective p.val
+        ((units_padicInt_coe_injective p.val) (by rw [map_one]; exact hp_eq))
 
 private lemma units_map_neg_one {R S : Type*} [Ring R] [Ring S] (f : R →+* S) :
     Units.map f.toMonoidHom (-1 : Rˣ) = (-1 : Sˣ) := by
@@ -776,7 +784,7 @@ private noncomputable def intUnitsToKerRatProdFlUnits {ℓ : Nat.Primes} (hℓ :
     ℤˣ →* (ratProdFlUnitsToPadicProd ℓ).ker where
   toFun ε :=
     ⟨(Units.map (Int.castRingHom ℚ).toMonoidHom ε,
-      Units.map (Int.castRingHom ℤ_[ℓ.1]).toMonoidHom ε,
+      Units.map (Int.castRingHom ℤ_[ℓ.val]).toMonoidHom ε,
       fun _ ↦ Units.map (Int.castRingHom _).toMonoidHom ε), by
       rw [MonoidHom.mem_ker]
       ext p
@@ -811,7 +819,7 @@ private theorem intUnitsToKerRatProdFlUnits_bijective {ℓ : Nat.Primes} (hℓ :
     Function.Bijective (intUnitsToKerRatProdFlUnits hℓ) := by
   constructor
   · intro a b hab
-    have hq := congrArg (fun x : (ratProdFlUnitsToPadicProd ℓ).ker ↦ (x.1.1 : ℚ)) hab
+    have hq := congrArg (fun x : (ratProdFlUnitsToPadicProd ℓ).ker ↦ (x.val.1 : ℚ)) hab
     change ((Units.map (Int.castRingHom ℚ).toMonoidHom a : ℚˣ) : ℚ) =
       ((Units.map (Int.castRingHom ℚ).toMonoidHom b : ℚˣ) : ℚ) at hq
     rcases Int.units_eq_one_or a with rfl | rfl <;> rcases Int.units_eq_one_or b with rfl | rfl
@@ -822,7 +830,7 @@ private theorem intUnitsToKerRatProdFlUnits_bijective {ℓ : Nat.Primes} (hℓ :
   · rintro ⟨⟨q, u, t⟩, hmem⟩
     rw [MonoidHom.mem_ker] at hmem
     have hnorms : ∀ p : Nat.Primes,
-        ‖((q : ℚ) : ℚ_[p.1])‖ ≤ 1 ∧ ‖(((q⁻¹ : ℚˣ) : ℚ) : ℚ_[p.1])‖ ≤ 1 := by
+        ‖((q : ℚ) : ℚ_[p.val])‖ ≤ 1 ∧ ‖(((q⁻¹ : ℚˣ) : ℚ) : ℚ_[p.val])‖ ≤ 1 := by
       intro p
       have hp := congrFun hmem p
       rcases eq_or_ne p ℓ with rfl | hne
@@ -850,15 +858,15 @@ private theorem intUnitsToKerRatProdFlUnits_bijective {ℓ : Nat.Primes} (hℓ :
       have hu : u = 1 := by
         have hp := congrFun hmem ℓ
         rw [ratProdFlUnitsToPadicProd_apply_self, map_one, one_mul, Pi.one_apply, inv_eq_one] at hp
-        exact (units_padicInt_coe_injective ℓ.1) (by rw [map_one]; exact hp)
+        exact (units_padicInt_coe_injective ℓ.val) (by rw [map_one]; exact hp)
       have ht : t = 1 := by
         funext ⟨p, hp⟩
         change t ⟨p, hp⟩ = 1
         have hpeq := congrFun hmem p
         rw [ratProdFlUnitsToPadicProd_apply_ne ℓ 1 u t hp, map_one, one_mul, Pi.one_apply,
           inv_eq_one] at hpeq
-        exact zmodUnitsTeichmuller_injective p.1
-          ((units_padicInt_coe_injective p.1) (by rw [map_one]; exact hpeq))
+        exact zmodUnitsTeichmuller_injective p.val
+          ((units_padicInt_coe_injective p.val) (by rw [map_one]; exact hpeq))
       subst hu; subst ht
       ext <;> simp [intUnitsToKerRatProdFlUnits]
     · refine ⟨-1, Subtype.ext ?_⟩
@@ -866,16 +874,17 @@ private theorem intUnitsToKerRatProdFlUnits_bijective {ℓ : Nat.Primes} (hℓ :
         have hp := congrFun hmem ℓ
         rw [ratProdFlUnitsToPadicProd_apply_self, units_map_neg_one, Pi.one_apply,
           mul_inv_eq_one] at hp
-        exact (units_padicInt_coe_injective ℓ.1) (by rw [units_map_neg_one]; exact hp.symm)
+        exact (units_padicInt_coe_injective ℓ.val) (by rw [units_map_neg_one]; exact hp.symm)
       have ht : t = fun _ ↦ -1 := by
         funext ⟨p, hp⟩
         have hp2 : (p : ℕ) ≠ 2 := fun h ↦ hp (Subtype.ext (h.trans hℓ.symm))
         have hpeq := congrFun hmem p
         rw [ratProdFlUnitsToPadicProd_apply_ne ℓ (-1) u t hp, units_map_neg_one, Pi.one_apply,
           mul_inv_eq_one] at hpeq
-        have hz : zmodUnitsTeichmuller p.1 (t ⟨p, hp⟩) = -1 :=
-          (units_padicInt_coe_injective p.1) (by rw [units_map_neg_one]; exact hpeq.symm)
-        exact zmodUnitsTeichmuller_injective p.1 (hz.trans (zmodUnitsTeichmuller_neg_one hp2).symm)
+        have hz : zmodUnitsTeichmuller p.val (t ⟨p, hp⟩) = -1 :=
+          (units_padicInt_coe_injective p.val) (by rw [units_map_neg_one]; exact hpeq.symm)
+        exact zmodUnitsTeichmuller_injective p.val (hz.trans
+            (zmodUnitsTeichmuller_neg_one hp2).symm)
       subst hu; subst ht
       ext <;> simp [intUnitsToKerRatProdFlUnits]
 
@@ -891,9 +900,9 @@ noncomputable def kerRatProdFlUnitsToPadicProdTwoMulEquiv {ℓ : Nat.Primes}
 theorem kerRatProdFlUnitsToPadicProdTwoMulEquiv_symm_apply {ℓ : Nat.Primes}
     (hℓ : (ℓ : ℕ) = 2) (ε : ℤˣ) :
     ((kerRatProdFlUnitsToPadicProdTwoMulEquiv hℓ).symm ε :
-        ℚˣ × ℤ_[ℓ.1]ˣ × (∀ p : {p : Nat.Primes // p ≠ ℓ}, (ZMod p.1)ˣ)) =
+        ℚˣ × ℤ_[ℓ.val]ˣ × (∀ p : {p : Nat.Primes // p ≠ ℓ}, (ZMod p.val)ˣ)) =
       (Units.map (Int.castRingHom ℚ).toMonoidHom ε,
-        Units.map (Int.castRingHom ℤ_[ℓ.1]).toMonoidHom ε,
+        Units.map (Int.castRingHom ℤ_[ℓ.val]).toMonoidHom ε,
         fun _ ↦ Units.map (Int.castRingHom _).toMonoidHom ε) := by
   rw [kerRatProdFlUnitsToPadicProdTwoMulEquiv, MulEquiv.symm_symm, MulEquiv.ofBijective_apply]
   rfl
@@ -1222,8 +1231,8 @@ theorem two_extension_classification {E : Type*} [AddCommGroup E]
     rw [AddMonoidHom.mem_ker]
     constructor
     · intro hqt
-      obtain ⟨⟨a, b⟩, hab⟩ := (hex t.1).mp hqt
-      obtain ⟨n, hn, hnt⟩ := isOfFinAddOrder_iff_nsmul_eq_zero.mp t.2
+      obtain ⟨⟨a, b⟩, hab⟩ := (hex t.val).mp hqt
+      obtain ⟨n, hn, hnt⟩ := isOfFinAddOrder_iff_nsmul_eq_zero.mp t.property
       have hna : n • a = 0 := by
         have h0 : i (n • a, n • b) = 0 := by rw [← Prod.smul_mk, map_nsmul, hab, hnt]
         exact (Prod.ext_iff.mp (hi (h0.trans (map_zero i).symm))).1
@@ -1232,7 +1241,7 @@ theorem two_extension_classification {E : Type*} [AddCommGroup E]
       subst ha0
       exact ⟨b, hab.symm⟩
     · rintro ⟨b, hb⟩
-      change q t.1 = 0
+      change q t.val = 0
       rw [hb]
       exact hex.apply_apply_eq_zero (0, b)
   let kerHom : ZMod 2 →+ qT.ker :=
@@ -1252,15 +1261,15 @@ theorem two_extension_classification {E : Type*} [AddCommGroup E]
         exact ⟨b, Subtype.ext (Subtype.ext hb.symm)⟩⟩
   have : Finite qT.ker := Finite.of_equiv _ eKer.toEquiv
   have : Finite qT.range := Finite.of_injective _ qT.range.subtype_injective
-  have hsurj_range : ∀ y : qT.range, ∃ t : AddCommGroup.torsion E, qT t = y.1 :=
+  have hsurj_range : ∀ y : qT.range, ∃ t : AddCommGroup.torsion E, qT t = y.val :=
     fun ⟨_, t, ht⟩ ↦ ⟨t, ht⟩
   let eSplit : qT.range × qT.ker ≃ AddCommGroup.torsion E :=
-    { toFun := fun p ↦ (hsurj_range p.1).choose + p.2.1
+    { toFun := fun p ↦ (hsurj_range p.1).choose + p.2.val
       invFun := fun t ↦ (⟨qT t, t, rfl⟩, ⟨t - (hsurj_range ⟨qT t, t, rfl⟩).choose, by
         rw [AddMonoidHom.mem_ker, map_sub, (hsurj_range ⟨qT t, t, rfl⟩).choose_spec, sub_self]⟩)
       left_inv := fun ⟨y, k⟩ ↦ by
-        have hqyk : qT ((hsurj_range y).choose + k.1) = y.1 := by
-          rw [map_add, (hsurj_range y).choose_spec, AddMonoidHom.mem_ker.mp k.2, add_zero]
+        have hqyk : qT ((hsurj_range y).choose + k.val) = y.val := by
+          rw [map_add, (hsurj_range y).choose_spec, AddMonoidHom.mem_ker.mp k.property, add_zero]
         ext <;> [exact hqyk; (simp only [hqyk]; abel_nf)]
       right_inv := fun t ↦ by simp }
   have : Finite (AddCommGroup.torsion E) := Finite.of_equiv _ eSplit
@@ -1315,11 +1324,11 @@ theorem two_extension_classification {E : Type*} [AddCommGroup E]
         rw [← AddMonoidHom.range_eq_top]
         exact AddSubgroup.eq_top_of_card_eq _ (by rw [h2, Nat.card_zmod])
       obtain ⟨t2, ht2⟩ := hsurj 1
-      let t1 : AddCommGroup.torsion E := (eKer 1).1
+      let t1 : AddCommGroup.torsion E := (eKer 1).val
       have ht1_ne : t1 ≠ 0 := fun h0 ↦
         one_ne_zero (eKer.injective
           (Subtype.ext (h0.trans (congrArg Subtype.val (map_zero eKer).symm))))
-      have ht1_ker : qT t1 = 0 := AddMonoidHom.mem_ker.mp (eKer 1).2
+      have ht1_ker : qT t1 = 0 := AddMonoidHom.mem_ker.mp (eKer 1).property
       let φ : ZMod 2 × ZMod 2 →+ AddCommGroup.torsion E :=
         { toFun := fun p ↦ p.1.val • t1 + p.2.val • t2
           map_zero' := by simp

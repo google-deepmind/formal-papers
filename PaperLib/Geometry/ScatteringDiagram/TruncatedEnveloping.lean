@@ -546,8 +546,8 @@ private theorem pbwLieProj_list_prod_mem_lowerCentralSeries {ys : List L} (hys :
   cases ys with
   | nil => contradiction
   | cons y₀ ys' =>
-    let x : Fin (ys'.length + 1) → L × ℕ := fun i ↦ ((y₀ :: ys')[i.1], 1)
-    have hfn : (List.ofFn fun i : Fin (ys'.length + 1) ↦ (y₀ :: ys')[i.1]) = y₀ :: ys' :=
+    let x : Fin (ys'.length + 1) → L × ℕ := fun i ↦ ((y₀ :: ys')[i.val], 1)
+    have hfn : (List.ofFn fun i : Fin (ys'.length + 1) ↦ (y₀ :: ys')[i.val]) = y₀ :: ys' :=
       List.ext_getElem (by simp) fun i _ _ ↦ by simp
     have hprod : ((y₀ :: ys').map (UniversalEnvelopingAlgebra.ι R)).prod =
         (List.ofFn fun i : Fin (ys'.length + 1) ↦ UniversalEnvelopingAlgebra.ι R (x i).1).prod := by

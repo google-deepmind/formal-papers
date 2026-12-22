@@ -79,6 +79,8 @@ Norton elements, and idempotents on `Equiv.Perm (Fin 3)` (`CoxeterMatrix.A 2`).
   **231**, Springer, 2005, doi:10.1007/3-540-27596-7.
 * M. Geck and G. Pfeiffer, *Characters of Finite Coxeter Groups and Iwahori-Hecke Algebras*,
   Oxford University Press, 2000, doi:10.1093/oso/9780198502500.001.0001.
+* Hasan Arslan, *A New Approach to a Theorem of Eng*, arXiv:2001.04022 (2020) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 
@@ -105,7 +107,8 @@ theorem parabolicLongestElement_def (J : Set B) :
 
 /-- `cs.parabolicLongestElement J` lies in the standard parabolic subgroup `cs.parabolic J`. -/
 theorem parabolicLongestElement_mem_parabolic (J : Set B) :
-    parabolicLongestElement cs J ∈ cs.parabolic J := ((cs.parabolicSystem J).longestElement).2
+    parabolicLongestElement cs J ∈ cs.parabolic J :=
+        ((cs.parabolicSystem J).longestElement).property
 
 /-- The parabolic longest element of the empty subset is `1`. -/
 @[simp, grind =] theorem parabolicLongestElement_empty : parabolicLongestElement cs ∅ = 1 :=
@@ -191,8 +194,9 @@ theorem mem_parabolic_of_bruhatLE_parabolicLongestElement {J : Set B} {u : W}
 /-- The parabolic longest element of a singleton `{i}` is the simple reflection `cs.simple i`. -/
 @[simp, grind =] theorem parabolicLongestElement_singleton (i : B) :
     parabolicLongestElement cs {i} = cs.simple i := by
-  have hne : parabolicLongestElement cs {i} ≠ 1 := fun h1 ↦ Set.singleton_ne_empty i <| by
-    simpa [support_parabolicLongestElement] using congrArg cs.support h1
+  have hne : parabolicLongestElement cs {i} ≠ 1 := fun h1 ↦
+    (Set.singleton_nonempty i).ne_empty <| by
+      simpa [support_parabolicLongestElement] using congrArg cs.support h1
   obtain ⟨ω, hω, hJ, hprod⟩ := cs.exists_isReduced_wordProd_eq_of_mem_parabolic
     (parabolicLongestElement_mem_parabolic cs {i})
   rcases ω with _ | ⟨j, _ | ⟨k, ω⟩⟩
@@ -230,12 +234,12 @@ theorem iUnion_rightDescentClass : (⋃ I : Set B, rightDescentClass cs I) = Set
 
 /-- Disjoint-union decomposition `W ≃ Σ I : Set B, cs.rightDescentClass I`. -/
 def sigmaRightDescentClassEquiv : (Σ I : Set B, rightDescentClass cs I) ≃ W :=
-  ⟨fun p ↦ p.2.1, fun w ↦ ⟨rightDescentSet cs w, w, rfl⟩,
+  ⟨fun p ↦ p.2.val, fun w ↦ ⟨rightDescentSet cs w, w, rfl⟩,
    fun ⟨_, _, hw⟩ ↦ Sigma.ext hw (by subst hw; rfl), fun _ ↦ rfl⟩
 
 /-- `cs.sigmaRightDescentClassEquiv` forgets the index `I` and returns the underlying element. -/
 @[simp, grind =] theorem sigmaRightDescentClassEquiv_apply
-    (p : Σ I : Set B, rightDescentClass cs I) : sigmaRightDescentClassEquiv cs p = p.2.1 := (rfl)
+    (p : Σ I : Set B, rightDescentClass cs I) : sigmaRightDescentClassEquiv cs p = p.2.val := (rfl)
 
 /-- The first component of `cs.sigmaRightDescentClassEquiv.symm w` is `cs.rightDescentSet w`. -/
 @[simp, grind =] theorem sigmaRightDescentClassEquiv_symm_fst (w : W) :
@@ -504,6 +508,7 @@ private lemma basisPiW_repr_nortonElem_of_length_le [Finite W] {w z : W}
   let _ := Fintype.ofFinite W
   have hpi (x y : W) : (basisPiW (R := R) cs).repr (piW cs x) y = if x = y then 1 else 0 := by
     rw [← congrFun (coe_basisPiW cs) x, Module.Basis.repr_self, Finsupp.single_apply]
+    exact if_congr eq_comm rfl rfl
   let ez := (basisPiW (R := R) cs).coord z
   change ez (nortonElem cs w) = if w = z then 1 else 0
   rw [nortonElem_eq_piW_add_sum, map_add, map_sum]
@@ -739,7 +744,8 @@ theorem restrictScalars_nortonIdeal_eq_span (R : Type*) [CommRing R] (I : Set B)
 
 private noncomputable def spanNortonIdealEquiv (R : Type*) [CommRing R] (I : Set B) :
     Submodule.span R
-        (Set.range fun w : CoxeterSystem.rightDescentClass cs I ↦ nortonElem (R := R) cs w.1) ≃ₗ[R]
+        (Set.range fun w : CoxeterSystem.rightDescentClass cs I ↦ nortonElem (R :=
+            R) cs w.val) ≃ₗ[R]
       nortonIdeal cs R I :=
   LinearEquiv.ofEq _ ((nortonIdeal cs R I).restrictScalars R) <| by
     rw [restrictScalars_nortonIdeal_eq_span, ← Set.image_eq_range]
@@ -755,7 +761,7 @@ noncomputable def nortonIdealBasis (R : Type*) [CommRing R] (I : Set B) :
 @[simp, grind =] theorem coe_nortonIdealBasis_apply (R : Type*) [CommRing R] (I : Set B)
     (w : CoxeterSystem.rightDescentClass cs I) :
     ((nortonIdealBasis cs R I w : nortonIdeal cs R I) : ZeroHeckeAlgebra M R) =
-      nortonElem cs w.1 := by
+      nortonElem cs w.val := by
   rw [nortonIdealBasis, Module.Basis.map_apply]; exact Module.Basis.coe_span_apply _ w
 
 /-- `nortonIdeal cs R I` is a free `R`-module. -/
@@ -789,7 +795,7 @@ theorem iSupIndep_nortonIdeal (R : Type*) [CommRing R] : iSupIndep (nortonIdeal 
     have hmem_I := (basisNorton (R := R) cs).mem_span_image.mp (hsub_I hxI)
     have hmem_o := (basisNorton (R := R) cs).mem_span_image.mp (hsub_o hxo)
     apply (basisNorton (R := R) cs).repr.injective; ext w
-    rw [map_zero, Finsupp.zero_apply]; by_contra hnw
+    rw [map_zero, zero_apply]; by_contra hnw
     exact hmem_o (Finsupp.mem_support_iff.mpr hnw) (hmem_I (Finsupp.mem_support_iff.mpr hnw))
   intro I; rw [Submodule.disjoint_def]; intro x hxI hxo
   exact Submodule.disjoint_def.mp (hindR I) x hxI

@@ -4,7 +4,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 public import Mathlib.NumberTheory.LSeries.Dirichlet
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
-public import TauCeti.NumberTheory.LSeries.RiemannZeta
+public import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
 public import PaperLib.NumberTheory.QuadraticForm.BinaryRepresentation.DivisorSum
 
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
@@ -47,9 +47,14 @@ for $n, m \in \mathbb{N}$.
   Ramanujan's identities $\sum_{n \ge 1} c_n(m) / n = 0$ and
   $\sum_{i \ge 0} (-1)^i c_{2i+1}(n) / (2i + 1) = (4/\pi) \sum_{d \mid n,\, d \text{ odd}}
   (-1)^{(d-1)/2}$.
+
+## References
+
+* Hartosh Singh Bal, *Constancy of an Infinite Cyclotomic Product via Ramanujan Sums*,
+  arXiv:2511.16975 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Finset Filter Complex
 open scoped ArithmeticFunction.Moebius ArithmeticFunction.zeta Topology
@@ -61,7 +66,7 @@ namespace ArithmeticFunction
 /-- **Ramanujan's trigonometrical sum** `c_n(m)`, defined as an integer-valued arithmetic
 function of `n` via Kluyver's divisor formula
 `c_n(m) = ∑ d ∈ (Nat.gcd n m).divisors, d * μ(n / d)` (with `c_0(m) = 0`). -/
-def ramanujanSum (m : ℕ) : ArithmeticFunction ℤ where
+@[expose] def ramanujanSum (m : ℕ) : ArithmeticFunction ℤ where
   toFun n := ∑ d ∈ (Nat.gcd n m).divisors, (d : ℤ) * (μ (n / d) : ℤ)
   map_zero' := by simp
 
@@ -172,7 +177,7 @@ private theorem sum_Icc_exp_eq_ite {d : ℕ} (hd : 1 ≤ d) (m : ℕ) :
   have hterm : ∀ k : ℕ,
       Complex.exp (2 * Real.pi * Complex.I * (k : ℂ) * (m : ℂ) / (d : ℂ)) = z ^ k := by
     intro k
-    rw [← Complex.exp_nat_mul]
+    rw [← exp_natCast_mul]
     congr 1
     ring
   have hrange : ∑ k ∈ Finset.Icc 1 d, z ^ k = ∑ j ∈ Finset.range d, z ^ (j + 1) := by
@@ -187,7 +192,7 @@ private theorem sum_Icc_exp_eq_ite {d : ℕ} (hd : 1 ≤ d) (m : ℕ) :
   simp_rw [hterm]
   rw [hrange]
   have hzd : z ^ d = 1 := by
-    rw [← Complex.exp_nat_mul]
+    rw [← exp_natCast_mul]
     have harg : (d : ℂ) * (2 * Real.pi * Complex.I * (m : ℂ) / (d : ℂ)) =
         ((m : ℤ) : ℂ) * (2 * Real.pi * Complex.I) := by
       rw [Int.cast_natCast]; field_simp [hd0]
@@ -754,7 +759,7 @@ theorem abs_sum_Icc_ramanujanSum_div_le {m : ℕ} (hm : 1 ≤ m) (N : ℕ) :
 /-- **Euler–Landau Möbius reciprocal convergence predicate** (equivalent to the Prime Number
 Theorem; Euler 1748, von Mangoldt 1897, Landau 1899): the partial sums `∑_{k=1}^N μ(k) / k`
 converge to `0` as `N → ∞`. -/
-def MoebiusReciprocalSumZero : Prop :=
+@[expose] def MoebiusReciprocalSumZero : Prop :=
   Tendsto (fun N : ℕ ↦ ∑ k ∈ Finset.Icc 1 N, (μ k : ℝ) / (k : ℝ)) atTop (𝓝 0)
 
 /-- Definitional unfolding lemma for `ArithmeticFunction.MoebiusReciprocalSumZero`. -/
@@ -765,7 +770,7 @@ theorem MoebiusReciprocalSumZero_def :
 /-- **Modulo-4 alternating Möbius reciprocal convergence predicate** (equivalent to the Prime
 Number Theorem in arithmetic progressions modulo `4`; Landau 1899): the odd-indexed alternating
 partial sums `∑_{j=0}^J (-1)^j μ(2j + 1) / (2j + 1)` converge to `4 / π` as `J → ∞`. -/
-def OddMoebiusAlternatingReciprocalSumEq : Prop :=
+@[expose] def OddMoebiusAlternatingReciprocalSumEq : Prop :=
   Tendsto (fun J : ℕ ↦ ∑ j ∈ Finset.range (J + 1),
     (-1 : ℝ) ^ j * (μ (2 * j + 1) : ℝ) / (2 * j + 1 : ℝ)) atTop (𝓝 (4 / Real.pi))
 

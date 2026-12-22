@@ -32,6 +32,11 @@ simply connected polyomino is a finite tree via the planar cubical Euler charact
   `Combinatorics.Grid.IsPolyomino.connected_horizRunGraph`,
   `Combinatorics.Grid.IsSimplyConnectedPolyomino.isTree_horizRunGraph`: maximal horizontal runs
   and tree structure of the horizontal run graph via the planar cubical Euler formula.
+
+## References
+
+* David Ellison, Bertrand Jouve, Lewi Stone, *Switching checkerboards in (0,1)-matrices*,
+  arXiv:2212.07706 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -98,7 +103,7 @@ lemma reachable_induce_gridGraphZ2_vert (S : Set (ℤ × ℤ)) (x y₀ y₁ : �
       ⟨(x, y₁), h y₁ (min_le_right _ _) (le_max_right _ _)⟩ := by
   let S' : Set (ℤ × ℤ) := Prod.swap ⁻¹' S
   let f : gridGraphZ2.induce S' →g gridGraphZ2.induce S :=
-    { toFun := fun v ↦ ⟨v.1.swap, v.2⟩
+    { toFun := fun v ↦ ⟨v.val.swap, v.property⟩
       map_rel' := fun {u v} huv ↦ by
         rw [SimpleGraph.comap_adj, Function.Embedding.coe_subtype, gridGraphZ2_adj] at huv ⊢
         simpa [add_comm] using huv }
@@ -159,13 +164,13 @@ lemma isSimplyConnectedPolyomino_map_iff (e : gridGraphZ2 ≃g gridGraphZ2)
     IsSimplyConnectedPolyomino (P.map e.toEquiv.toEmbedding) ↔ IsSimplyConnectedPolyomino P := by
   let iso : gridGraphZ2.induce (Pᶜ : Set (ℤ × ℤ)) ≃g
       gridGraphZ2.induce ((P.map e.toEquiv.toEmbedding : Finset (ℤ × ℤ))ᶜ : Set (ℤ × ℤ)) :=
-    { toFun := fun v ↦ ⟨e v.1, fun hm ↦ by
+    { toFun := fun v ↦ ⟨e v.val, fun hm ↦ by
         rcases Finset.mem_map.mp hm with ⟨w, hw, hwe⟩
-        exact v.2 (e.injective hwe ▸ hw)⟩
-      invFun := fun v ↦ ⟨e.symm v.1, fun hm ↦
-        v.2 (Finset.mem_map.mpr ⟨e.symm v.1, hm, e.apply_symm_apply v.1⟩)⟩
-      left_inv := fun v ↦ Subtype.ext (e.symm_apply_apply v.1)
-      right_inv := fun v ↦ Subtype.ext (e.apply_symm_apply v.1)
+        exact v.property (e.injective hwe ▸ hw)⟩
+      invFun := fun v ↦ ⟨e.symm v.val, fun hm ↦
+        v.property (Finset.mem_map.mpr ⟨e.symm v.val, hm, e.apply_symm_apply v.val⟩)⟩
+      left_inv := fun v ↦ Subtype.ext (e.symm_apply_apply v.val)
+      right_inv := fun v ↦ Subtype.ext (e.apply_symm_apply v.val)
       map_rel_iff' := by
         simp only [Equiv.coe_fn_mk, SimpleGraph.comap_adj, Function.Embedding.coe_subtype,
           e.map_rel_iff, implies_true] }
@@ -196,8 +201,8 @@ is a simply connected polyomino. -/
 theorem isSimplyConnectedPolyomino_rectFinset {x₁ x₂ y₁ y₂ : ℤ} (hx : x₁ < x₂) (hy : y₁ < y₂) :
     IsSimplyConnectedPolyomino (rectFinset x₁ x₂ y₁ y₂) := by
   refine ⟨isPolyomino_rectFinset hx hy, fun u v ↦ ?_⟩
-  exact (reachable_compl_rectFinset x₁ x₂ y₁ y₂ u.2).symm.trans
-    (reachable_compl_rectFinset x₁ x₂ y₁ y₂ v.2)
+  exact (reachable_compl_rectFinset x₁ x₂ y₁ y₂ u.property).symm.trans
+    (reachable_compl_rectFinset x₁ x₂ y₁ y₂ v.property)
 
 end RectanglesAndSimplyConnected
 
@@ -452,17 +457,17 @@ private lemma sqParity_eq_of_walk_compl
     (h01 : (0, 1) ∉ Q) {u v : (Qᶜ : Set (ℤ × ℤ))}
     (t : (gridGraphZ2.induce (Qᶜ : Set (ℤ × ℤ))).Walk u v)
     (ht : (⟨(0, 1), h01⟩ : (Qᶜ : Set (ℤ × ℤ))) ∉ t.support) :
-    sqParity L u.1 = sqParity L v.1 := by
+    sqParity L u.val = sqParity L v.val := by
   induction t with
   | nil => rfl
   | @cons a b _ hab p ih =>
-    have ha01 : a.1 ≠ (0, 1) := fun h ↦ ht (by
+    have ha01 : a.val ≠ (0, 1) := fun h ↦ ht (by
       rw [SimpleGraph.Walk.support_cons, List.mem_cons]; exact Or.inl (Subtype.ext h.symm))
-    have hb01 : b.1 ≠ (0, 1) := fun h ↦ ht (by
+    have hb01 : b.val ≠ (0, 1) := fun h ↦ ht (by
       rw [SimpleGraph.Walk.support_cons, List.mem_cons]
       have hbeq : b = ⟨(0, 1), h01⟩ := Subtype.ext h
       exact Or.inr (hbeq ▸ p.start_mem_support))
-    exact (sqParity_eq_of_adj_compl hL hedge a.2 ha01 b.2 hb01
+    exact (sqParity_eq_of_adj_compl hL hedge a.property ha01 b.property hb01
       (SimpleGraph.comap_adj.mp hab)).trans (ih fun hm ↦ ht (List.mem_cons_of_mem a hm))
 
 private lemma exists_intLattice_walk_of_polyomino {Q : Finset (ℤ × ℤ)}
@@ -571,16 +576,16 @@ private lemma no_diag_pinch_origin {Q : Finset (ℤ × ℤ)} (hQ : IsSimplyConne
     intro h; have h' := congrArg Subtype.val h; simp only [Prod.mk.injEq] at h'; omega
   obtain ⟨z, hadj_z, tail, htail_eq⟩ := SimpleGraph.Walk.exists_eq_cons_of_ne hne0110 qPath.val
   have h01_not_tail : (⟨(0, 1), hQ01⟩ : (Qᶜ : Set (ℤ × ℤ))) ∉ tail.support := by
-    have hnodup := qPath.2.support_nodup
+    have hnodup := qPath.property.support_nodup
     rw [htail_eq, SimpleGraph.Walk.support_cons, List.nodup_cons] at hnodup
     exact hnodup.1
-  have hz_eq_10 : sqParity L z.1 = sqParity L (1, 0) :=
+  have hz_eq_10 : sqParity L z.val = sqParity L (1, 0) :=
     sqParity_eq_of_walk_compl hL hedge_notL hQ01 (u := z) (v := ⟨(1, 0), hQ10⟩) tail h01_not_tail
   rw [SimpleGraph.comap_adj, Function.Embedding.coe_subtype, ← mem_gridNeighbors,
     mem_gridNeighbors_iff] at hadj_z
   dsimp only at hadj_z; norm_num at hadj_z
   rcases hadj_z with hz | hz | hz | hz
-  · exact False.elim (z.2 (hz ▸ hQ11))
+  · exact False.elim (z.property (hz ▸ hQ11))
   · have h01_m11 : sqParity L (0, 1) = sqParity L (-1, 1) := by
       refine sqParity_eq_of_edge_notMem L hL (q₁ := (0, 1)) (q₂ := (-1, 1)) (by decide)
         (e := s(z2ToFin2 (0, 1), z2ToFin2 (0, 2))) (fun q ↦ ?_) he02_notL
@@ -589,9 +594,9 @@ private lemma no_diag_pinch_origin {Q : Finset (ℤ × ℤ)} (hQ : IsSimplyConne
       norm_num
     exact h01_00 (h01_m11.trans ((hz ▸ hz_eq_10).trans h10_00))
   · have h02_01 : sqParity L (0, 2) = sqParity L (0, 1) :=
-      (sqParity_eq_add_one_snd (x := 0) (y := 1) hL hedge_notL (hz ▸ z.2) (by decide)).symm
+      (sqParity_eq_add_one_snd (x := 0) (y := 1) hL hedge_notL (hz ▸ z.property) (by decide)).symm
     exact h01_00 (h02_01.symm.trans ((hz ▸ hz_eq_10).trans h10_00))
-  · exact False.elim (z.2 (hz ▸ hQ00))
+  · exact False.elim (z.property (hz ▸ hQ00))
 
 /-- **No-Diagonal-Pinch Lemma (NE–SW Diagonal)**: in a simply connected polyomino $P$, if
 $(x, y) \in P$ and $(x + 1, y + 1) \in P$, then $(x + 1, y) \in P$ or $(x, y + 1) \in P$. -/
@@ -686,7 +691,8 @@ instance instFintypeHorizRun (P : Finset (ℤ × ℤ)) : Fintype (HorizRun P) :=
 and $(y', l', r')$ are adjacent iff $|y - y'| = 1$ and $[l, r) \cap [l', r') \ne \emptyset$. -/
 def horizRunGraph (P : Finset (ℤ × ℤ)) : SimpleGraph (HorizRun P) where
   Adj I J :=
-    (I.1.1 + 1 = J.1.1 ∨ J.1.1 + 1 = I.1.1) ∧ max I.1.2.1 J.1.2.1 < min I.1.2.2 J.1.2.2
+    (I.val.1 + 1 = J.val.1 ∨ J.val.1 + 1 = I.val.1) ∧
+        max I.val.2.1 J.val.2.1 < min I.val.2.2 J.val.2.2
   symm := ⟨fun _ _ ⟨hy, hx⟩ ↦ ⟨hy.symm, by simpa only [max_comm, min_comm] using hx⟩⟩
   loopless := ⟨fun _ ⟨hy, _⟩ ↦ by omega⟩
 
@@ -694,25 +700,27 @@ def horizRunGraph (P : Finset (ℤ × ℤ)) : SimpleGraph (HorizRun P) where
 lemma horizRunGraph_def (P : Finset (ℤ × ℤ)) :
     horizRunGraph P =
       { Adj := fun I J ↦
-          (I.1.1 + 1 = J.1.1 ∨ J.1.1 + 1 = I.1.1) ∧ max I.1.2.1 J.1.2.1 < min I.1.2.2 J.1.2.2
+          (I.val.1 + 1 = J.val.1 ∨ J.val.1 + 1 = I.val.1) ∧
+              max I.val.2.1 J.val.2.1 < min I.val.2.2 J.val.2.2
         symm := ⟨fun _ _ ⟨hy, hx⟩ ↦ ⟨hy.symm, by simpa only [max_comm, min_comm] using hx⟩⟩
         loopless := ⟨fun _ ⟨hy, _⟩ ↦ by omega⟩ } := rfl
 
 /-- Adjacency characterization for `Combinatorics.Grid.horizRunGraph`. -/
 @[simp, grind =] lemma horizRunGraph_adj {P : Finset (ℤ × ℤ)} {I J : HorizRun P} :
     (horizRunGraph P).Adj I J ↔
-      (I.1.1 + 1 = J.1.1 ∨ J.1.1 + 1 = I.1.1) ∧ max I.1.2.1 J.1.2.1 < min I.1.2.2 J.1.2.2 :=
+      (I.val.1 + 1 = J.val.1 ∨ J.val.1 + 1 = I.val.1) ∧
+          max I.val.2.1 J.val.2.1 < min I.val.2.2 J.val.2.2 :=
   Iff.rfl
 
 instance instDecidableRelHorizRunGraphAdj (P : Finset (ℤ × ℤ)) :
     DecidableRel (horizRunGraph P).Adj :=
-  fun I J ↦ inferInstanceAs (Decidable ((I.1.1 + 1 = J.1.1 ∨ J.1.1 + 1 = I.1.1) ∧
-    max I.1.2.1 J.1.2.1 < min I.1.2.2 J.1.2.2))
+  fun I J ↦ inferInstanceAs (Decidable ((I.val.1 + 1 = J.val.1 ∨ J.val.1 + 1 = I.val.1) ∧
+    max I.val.2.1 J.val.2.1 < min I.val.2.2 J.val.2.2))
 
 /-- Two maximal horizontal runs in `Combinatorics.Grid.HorizRun` $P$ on the same row $y$ with
 overlapping intervals must coincide. -/
 lemma horizRun_eq_of_overlap {P : Finset (ℤ × ℤ)} {I J : HorizRun P}
-    (hy : I.1.1 = J.1.1) (hx : max I.1.2.1 J.1.2.1 < min I.1.2.2 J.1.2.2) : I = J := by
+    (hy : I.val.1 = J.val.1) (hx : max I.val.2.1 J.val.2.1 < min I.val.2.2 J.val.2.2) : I = J := by
   rcases I with ⟨⟨y, l₁, r₁⟩, hI⟩; rcases J with ⟨⟨y', l₂, r₂⟩, hJ⟩
   dsimp only at hy hx hI hJ
   rcases hI with ⟨_, hm₁, hl₁, hr₁⟩; rcases hJ with ⟨_, hm₂, hl₂, hr₂⟩
@@ -788,8 +796,8 @@ private noncomputable def horizRunOfCell (P : Finset (ℤ × ℤ)) (p : ℤ × �
   ⟨(p.2, hex.choose, hex.choose_spec.choose), hex.choose_spec.choose_spec.2.2⟩
 
 private lemma horizRunOfCell_spec {P : Finset (ℤ × ℤ)} {p : ℤ × ℤ} (hp : p ∈ P) :
-    (horizRunOfCell P p hp).1.1 = p.2 ∧
-      (horizRunOfCell P p hp).1.2.1 ≤ p.1 ∧ p.1 < (horizRunOfCell P p hp).1.2.2 := by
+    (horizRunOfCell P p hp).val.1 = p.2 ∧
+      (horizRunOfCell P p hp).val.2.1 ≤ p.1 ∧ p.1 < (horizRunOfCell P p hp).val.2.2 := by
   classical
   have h := (exists_horizRun_of_cell P p hp).choose_spec.choose_spec
   exact ⟨rfl, h.1, h.2.1⟩
@@ -799,36 +807,38 @@ private lemma horizRunOfCell_congr {P : Finset (ℤ × ℤ)} {p q : ℤ × ℤ} 
   subst hpq; rfl
 
 private lemma horizRunOfCell_unique {P : Finset (ℤ × ℤ)} {I : HorizRun P} {x : ℤ}
-    (hx : I.1.2.1 ≤ x ∧ x < I.1.2.2) :
-    horizRunOfCell P (x, I.1.1) (I.2.2.1 x hx) = I := by
-  have hs := horizRunOfCell_spec (I.2.2.1 x hx)
+    (hx : I.val.2.1 ≤ x ∧ x < I.val.2.2) :
+    horizRunOfCell P (x, I.val.1) (I.property.2.1 x hx) = I := by
+  have hs := horizRunOfCell_spec (I.property.2.1 x hx)
   exact horizRun_eq_of_overlap hs.1 (by dsimp only at hs ⊢; omega)
 
 private lemma horizRunGraph_reachable_of_walk {P : Finset (ℤ × ℤ)} {u v : P}
     (w : (polyominoGraph P).Walk u v) :
-    (horizRunGraph P).Reachable (horizRunOfCell P u.1 u.2) (horizRunOfCell P v.1 v.2) := by
+    (horizRunGraph P).Reachable (horizRunOfCell P u.val u.property)
+        (horizRunOfCell P v.val v.property) := by
   induction w with
   | nil => rfl
   | @cons a b _ hab _ ih =>
     refine SimpleGraph.Reachable.trans ?_ ih
-    have hadj : gridGraphZ2.Adj a.1 b.1 := polyominoGraph_adj.mp hab
+    have hadj : gridGraphZ2.Adj a.val b.val := polyominoGraph_adj.mp hab
     rw [gridGraphZ2_adj_iff] at hadj
-    have ha := horizRunOfCell_spec a.2; have hb := horizRunOfCell_spec b.2
+    have ha := horizRunOfCell_spec a.property; have hb := horizRunOfCell_spec b.property
     rcases hadj with ⟨hx, hy | hy⟩ | ⟨hy, hx⟩
     · exact SimpleGraph.Adj.reachable (horizRunGraph_adj.mpr ⟨Or.inr (by omega), by omega⟩)
     · exact SimpleGraph.Adj.reachable (horizRunGraph_adj.mpr ⟨Or.inl (by omega), by omega⟩)
-    · have hb_in : (horizRunOfCell P a.1 a.2).1.2.1 ≤ b.1.1 ∧
-          b.1.1 < (horizRunOfCell P a.1 a.2).1.2.2 := by
+    · have hb_in : (horizRunOfCell P a.val a.property).val.2.1 ≤ b.val.1 ∧
+          b.val.1 < (horizRunOfCell P a.val a.property).val.2.2 := by
         by_contra hnot
-        rcases lt_or_ge b.1.1 (horizRunOfCell P a.1 a.2).1.2.1 with hlt | hge
-        · have heq : b.1.1 = (horizRunOfCell P a.1 a.2).1.2.1 - 1 := by omega
-          exact (horizRunOfCell P a.1 a.2).2.2.2.1
-            (by rw [← heq, ha.1, hy]; exact b.2)
-        · have heq : b.1.1 = (horizRunOfCell P a.1 a.2).1.2.2 := by omega
-          exact (horizRunOfCell P a.1 a.2).2.2.2.2
-            (by rw [← heq, ha.1, hy]; exact b.2)
-      have hb_eq : horizRunOfCell P b.1 b.2 = horizRunOfCell P a.1 a.2 := by
-        rw [horizRunOfCell_congr b.2 ((horizRunOfCell P a.1 a.2).2.2.1 b.1.1 hb_in)
+        rcases lt_or_ge b.val.1 (horizRunOfCell P a.val a.property).val.2.1 with hlt | hge
+        · have heq : b.val.1 = (horizRunOfCell P a.val a.property).val.2.1 - 1 := by omega
+          exact (horizRunOfCell P a.val a.property).property.2.2.1
+            (by rw [← heq, ha.1, hy]; exact b.property)
+        · have heq : b.val.1 = (horizRunOfCell P a.val a.property).val.2.2 := by omega
+          exact (horizRunOfCell P a.val a.property).property.2.2.2
+            (by rw [← heq, ha.1, hy]; exact b.property)
+      have hb_eq : horizRunOfCell P b.val b.property = horizRunOfCell P a.val a.property := by
+        rw [horizRunOfCell_congr b.property
+            ((horizRunOfCell P a.val a.property).property.2.1 b.val.1 hb_in)
           (Prod.ext rfl (hy.symm.trans ha.1.symm)), horizRunOfCell_unique hb_in]
       rw [hb_eq]
 
@@ -838,11 +848,12 @@ theorem IsPolyomino.connected_horizRunGraph {P : Finset (ℤ × ℤ)} (hP : IsPo
     (horizRunGraph P).Connected := by
   obtain ⟨p₀, hp₀⟩ := hP.nonempty
   refine @SimpleGraph.Connected.mk _ _ (fun I J ↦ ?_) ⟨horizRunOfCell P p₀ hp₀⟩
-  have hI : (I.1.2.1, I.1.1) ∈ P := I.2.2.1 I.1.2.1 ⟨le_rfl, I.2.1⟩
-  have hJ : (J.1.2.1, J.1.1) ∈ P := J.2.2.1 J.1.2.1 ⟨le_rfl, J.2.1⟩
-  obtain ⟨w⟩ := hP.connected ⟨(I.1.2.1, I.1.1), hI⟩ ⟨(J.1.2.1, J.1.1), hJ⟩
+  have hI : (I.val.2.1, I.val.1) ∈ P := I.property.2.1 I.val.2.1 ⟨le_rfl, I.property.1⟩
+  have hJ : (J.val.2.1, J.val.1) ∈ P := J.property.2.1 J.val.2.1 ⟨le_rfl, J.property.1⟩
+  obtain ⟨w⟩ := hP.connected ⟨(I.val.2.1, I.val.1), hI⟩ ⟨(J.val.2.1, J.val.1), hJ⟩
   have hr := horizRunGraph_reachable_of_walk w
-  rwa [horizRunOfCell_unique ⟨le_rfl, I.2.1⟩, horizRunOfCell_unique ⟨le_rfl, J.2.1⟩] at hr
+  rwa [horizRunOfCell_unique ⟨le_rfl, I.property.1⟩, horizRunOfCell_unique ⟨le_rfl, J.property.1⟩]
+      at hr
 
 private def clampBox (M N : ℕ) (q : ℤ × ℤ) : Fin (M + 1) × Fin (N + 1) :=
   (⟨Int.toNat (max 0 (min (M : ℤ) q.1)), by omega⟩,
@@ -850,23 +861,23 @@ private def clampBox (M N : ℕ) (q : ℤ × ℤ) : Fin (M + 1) × Fin (N + 1) :
 
 private lemma clampBox_val_eq {M N : ℕ} {q : ℤ × ℤ} (hq1 : 0 ≤ q.1) (hq2 : q.1 ≤ M)
     (hq3 : 0 ≤ q.2) (hq4 : q.2 ≤ N) :
-    ((clampBox M N q).1.1 : ℤ) = q.1 ∧ ((clampBox M N q).2.1 : ℤ) = q.2 := by
+    ((clampBox M N q).1.val : ℤ) = q.1 ∧ ((clampBox M N q).2.val : ℤ) = q.2 := by
   dsimp only [clampBox]; omega
 
 private lemma clampBox_fin_eq {M N : ℕ} (p : Fin (M + 1) × Fin (N + 1)) :
-    clampBox M N ((p.1.1 : ℤ), (p.2.1 : ℤ)) = p := by
-  have h := clampBox_val_eq (M := M) (N := N) (q := ((p.1.1 : ℤ), (p.2.1 : ℤ)))
+    clampBox M N ((p.1.val : ℤ), (p.2.val : ℤ)) = p := by
+  have h := clampBox_val_eq (M := M) (N := N) (q := ((p.1.val : ℤ), (p.2.val : ℤ)))
     (by omega) (by have := p.1.isLt; omega) (by omega) (by have := p.2.isLt; omega)
   exact Prod.ext (Fin.ext (by omega)) (Fin.ext (by omega))
 
 private lemma reflTransGen_clamp_compl {M N : ℕ} {P : Finset (ℤ × ℤ)}
     (hInt : ∀ p ∈ P, 1 ≤ p.1 ∧ p.1 < (M : ℤ) ∧ 1 ≤ p.2 ∧ p.2 < (N : ℤ))
     {A : Finset (Fin (M + 1) × Fin (N + 1))}
-    (hA : ∀ p, p ∈ A ↔ ((p.1.1 : ℤ), (p.2.1 : ℤ)) ∈ P)
+    (hA : ∀ p, p ∈ A ↔ ((p.1.val : ℤ), (p.2.val : ℤ)) ∈ P)
     {u v : (Pᶜ : Set (ℤ × ℤ))}
     (w : (gridGraphZ2.induce (Pᶜ : Set (ℤ × ℤ))).Walk u v) :
     Relation.ReflTransGen (fun x y ↦ x ∉ A ∧ y ∉ A ∧ IsGridAdj4 x y)
-      (clampBox M N u.1) (clampBox M N v.1) := by
+      (clampBox M N u.val) (clampBox M N v.val) := by
   have hclamp_notA : ∀ q ∉ P, clampBox M N q ∉ A := fun q hq hm ↦ by
     have hqP := (hA (clampBox M N q)).mp hm
     obtain ⟨hx1, hx2, hy1, hy2⟩ := hInt _ hqP
@@ -878,22 +889,23 @@ private lemma reflTransGen_clamp_compl {M N : ℕ} {P : Finset (ℤ × ℤ)}
   induction w with
   | nil => exact Relation.ReflTransGen.refl
   | @cons a b _ hab _ ih =>
-    have hadj : gridGraphZ2.Adj a.1 b.1 := SimpleGraph.comap_adj.mp hab
+    have hadj : gridGraphZ2.Adj a.val b.val := SimpleGraph.comap_adj.mp hab
     rw [gridGraphZ2_adj_iff] at hadj
-    by_cases heq : clampBox M N a.1 = clampBox M N b.1
+    by_cases heq : clampBox M N a.val = clampBox M N b.val
     · rwa [heq]
-    · have h4 : IsGridAdj4 (clampBox M N a.1) (clampBox M N b.1) := by
+    · have h4 : IsGridAdj4 (clampBox M N a.val) (clampBox M N b.val) := by
         rw [isGridAdj4_iff]
         rcases hadj with ⟨hx, _⟩ | ⟨hy, _⟩
         · right; refine ⟨Fin.ext (by dsimp only [clampBox]; rw [hx]), ?_⟩
-          have hne : (clampBox M N a.1).2.1 ≠ (clampBox M N b.1).2.1 := fun h ↦
+          have hne : (clampBox M N a.val).2.val ≠ (clampBox M N b.val).2.val := fun h ↦
             heq (Prod.ext (Fin.ext (by dsimp only [clampBox]; rw [hx])) (Fin.ext h))
           dsimp only [clampBox] at hne ⊢; omega
         · left; refine ⟨Fin.ext (by dsimp only [clampBox]; rw [hy]), ?_⟩
-          have hne : (clampBox M N a.1).1.1 ≠ (clampBox M N b.1).1.1 := fun h ↦
+          have hne : (clampBox M N a.val).1.val ≠ (clampBox M N b.val).1.val := fun h ↦
             heq (Prod.ext (Fin.ext h) (Fin.ext (by dsimp only [clampBox]; rw [hy])))
           dsimp only [clampBox] at hne ⊢; omega
-      exact Relation.ReflTransGen.head ⟨hclamp_notA a.1 a.2, hclamp_notA b.1 b.2, h4⟩ ih
+      exact Relation.ReflTransGen.head ⟨hclamp_notA a.val a.property, hclamp_notA b.val
+          b.property, h4⟩ ih
 
 private lemma isTree_horizRunGraph_of_interior {M N : ℕ} (hM : 0 < M) (hN : 0 < N)
     {P : Finset (ℤ × ℤ)} (hP : IsSimplyConnectedPolyomino P)
@@ -901,44 +913,46 @@ private lemma isTree_horizRunGraph_of_interior {M N : ℕ} (hM : 0 < M) (hN : 0 
     (horizRunGraph P).IsTree := by
   classical
   let A : Finset (Fin (M + 1) × Fin (N + 1)) :=
-    Finset.univ.filter fun p ↦ ((p.1.1 : ℤ), (p.2.1 : ℤ)) ∈ P
-  have hA : ∀ p, p ∈ A ↔ ((p.1.1 : ℤ), (p.2.1 : ℤ)) ∈ P := fun p ↦ by simp [A]
+    Finset.univ.filter fun p ↦ ((p.1.val : ℤ), (p.2.val : ℤ)) ∈ P
+  have hA : ∀ p, p ∈ A ↔ ((p.1.val : ℤ), (p.2.val : ℤ)) ∈ P := fun p ↦ by simp [A]
   obtain ⟨q₀, hq₀P⟩ := hP.isPolyomino.nonempty
   have hq₀i := hInt q₀ hq₀P
   let p₀ : Fin (M + 1) × Fin (N + 1) := clampBox M N q₀
   have hq₀v := clampBox_val_eq (M := M) (N := N) (q := q₀)
     (by omega) (by omega) (by omega) (by omega)
   have hp₀ : p₀ ∈ A := (hA p₀).mpr (by
-    have hq₀eq : ((p₀.1.1 : ℤ), (p₀.2.1 : ℤ)) = q₀ := Prod.ext hq₀v.1 hq₀v.2
+    have hq₀eq : ((p₀.1.val : ℤ), (p₀.2.val : ℤ)) = q₀ := Prod.ext hq₀v.1 hq₀v.2
     rwa [hq₀eq])
-  have hBorder : ∀ p ∈ A, 0 < p.1.1 ∧ p.1.1 < M ∧ 0 < p.2.1 ∧ p.2.1 < N := fun p hp ↦ by
+  have hBorder : ∀ p ∈ A, 0 < p.1.val ∧ p.1.val < M ∧ 0 < p.2.val ∧ p.2.val < N := fun p hp ↦ by
     have := hInt _ ((hA p).mp hp); omega
   have hConn : ∀ p ∈ A, Relation.ReflTransGen (fun u v ↦ u ∈ A ∧ v ∈ A ∧ IsGridAdj4 u v) p₀ p :=
     fun p hp ↦ by
       obtain ⟨w⟩ := hP.isPolyomino.connected
-        ⟨((p₀.1.1 : ℤ), (p₀.2.1 : ℤ)), (hA p₀).mp hp₀⟩
-        ⟨((p.1.1 : ℤ), (p.2.1 : ℤ)), (hA p).mp hp⟩
+        ⟨((p₀.1.val : ℤ), (p₀.2.val : ℤ)), (hA p₀).mp hp₀⟩
+        ⟨((p.1.val : ℤ), (p.2.val : ℤ)), (hA p).mp hp⟩
       have hwalk : ∀ {a b : P} (wk : (polyominoGraph P).Walk a b),
           Relation.ReflTransGen (fun u v ↦ u ∈ A ∧ v ∈ A ∧ IsGridAdj4 u v)
-            (clampBox M N a.1) (clampBox M N b.1) := by
+            (clampBox M N a.val) (clampBox M N b.val) := by
         intro a b wk
         induction wk with
         | nil => exact Relation.ReflTransGen.refl
         | @cons x y _ hxy _ ih =>
-          have hax := hInt x.1 x.2; have hay := hInt y.1 y.2
-          have hadj : gridGraphZ2.Adj x.1 y.1 := polyominoGraph_adj.mp hxy
+          have hax := hInt x.val x.property; have hay := hInt y.val y.property
+          have hadj : gridGraphZ2.Adj x.val y.val := polyominoGraph_adj.mp hxy
           rw [gridGraphZ2_adj_iff] at hadj
-          have hxv := clampBox_val_eq (M := M) (N := N) (q := x.1)
+          have hxv := clampBox_val_eq (M := M) (N := N) (q := x.val)
             (by omega) (by omega) (by omega) (by omega)
-          have hyv := clampBox_val_eq (M := M) (N := N) (q := y.1)
+          have hyv := clampBox_val_eq (M := M) (N := N) (q := y.val)
             (by omega) (by omega) (by omega) (by omega)
-          have hxeq : (((clampBox M N x.1).1.1 : ℤ), ((clampBox M N x.1).2.1 : ℤ)) = x.1 :=
+          have hxeq : (((clampBox M N x.val).1.val : ℤ), ((clampBox M N x.val).2.val : ℤ)) =
+              x.val :=
             Prod.ext hxv.1 hxv.2
-          have hyeq : (((clampBox M N y.1).1.1 : ℤ), ((clampBox M N y.1).2.1 : ℤ)) = y.1 :=
+          have hyeq : (((clampBox M N y.val).1.val : ℤ), ((clampBox M N y.val).2.val : ℤ)) =
+              y.val :=
             Prod.ext hyv.1 hyv.2
           refine Relation.ReflTransGen.head
-            ⟨(hA (clampBox M N x.1)).mpr (by rw [hxeq]; exact x.2),
-             (hA (clampBox M N y.1)).mpr (by rw [hyeq]; exact y.2),
+            ⟨(hA (clampBox M N x.val)).mpr (by rw [hxeq]; exact x.property),
+             (hA (clampBox M N y.val)).mpr (by rw [hyeq]; exact y.property),
              by rw [isGridAdj4_iff]; omega⟩ ih
       have hw' := hwalk w
       simpa only [p₀, ← clampBox_val_eq (M := M) (N := N) (q := q₀)
@@ -947,8 +961,9 @@ private lemma isTree_horizRunGraph_of_interior {M N : ℕ} (hM : 0 < M) (hN : 0 
   have hConnCompl : ∀ p ∉ A,
       Relation.ReflTransGen (fun u v ↦ u ∉ A ∧ v ∉ A ∧ IsGridAdj4 u v) (0, 0) p :=
     fun p hp ↦ by
-      have hp_notP : ((p.1.1 : ℤ), (p.2.1 : ℤ)) ∉ P := fun hm ↦ hp ((hA p).mpr hm)
-      obtain ⟨w⟩ := hP.preconnected_compl ⟨(0, 0), h00_notP⟩ ⟨((p.1.1 : ℤ), (p.2.1 : ℤ)), hp_notP⟩
+      have hp_notP : ((p.1.val : ℤ), (p.2.val : ℤ)) ∉ P := fun hm ↦ hp ((hA p).mpr hm)
+      obtain ⟨w⟩ := hP.preconnected_compl ⟨(0, 0), h00_notP⟩ ⟨((p.1.val : ℤ),
+          (p.2.val : ℤ)), hp_notP⟩
       have hw := reflTransGen_clamp_compl hInt hA w
       have h0 : clampBox M N (0, 0) = ((0 : Fin (M + 1)), (0 : Fin (N + 1))) := by
         simpa only [Fin.val_zero, Nat.cast_zero] using
@@ -956,67 +971,72 @@ private lemma isTree_horizRunGraph_of_interior {M N : ℕ} (hM : 0 < M) (hN : 0 
       rwa [h0, clampBox_fin_eq p] at hw
   have heuler := grid_euler_characteristic hM hN hp₀ hBorder hConn hConnCompl
   have hA_split : A.card =
-      (A.filter fun p ↦ ((p.1.1 : ℤ) + 1, (p.2.1 : ℤ)) ∈ P).card +
-      (A.filter fun p ↦ ((p.1.1 : ℤ) + 1, (p.2.1 : ℤ)) ∉ P).card :=
+      (A.filter fun p ↦ ((p.1.val : ℤ) + 1, (p.2.val : ℤ)) ∈ P).card +
+      (A.filter fun p ↦ ((p.1.val : ℤ) + 1, (p.2.val : ℤ)) ∉ P).card :=
     (Finset.card_filter_add_card_filter_not _).symm
-  have hH_card : (A.filter fun p ↦ ((p.1.1 : ℤ) + 1, (p.2.1 : ℤ)) ∈ P).card =
+  have hH_card : (A.filter fun p ↦ ((p.1.val : ℤ) + 1, (p.2.val : ℤ)) ∈ P).card =
       (gridHorizAdj A).card := by
-    refine Finset.card_bij (fun p hp ↦ (⟨p.1.1, by
+    refine Finset.card_bij (fun p hp ↦ (⟨p.1.val, by
         have := hInt _ ((hA p).mp (Finset.mem_filter.mp hp).1); omega⟩, p.2))
       (fun p hp ↦ ?_) (fun p₁ _ p₂ _ h ↦ ?_) (fun e he ↦ ?_)
     · obtain ⟨hpA, hp1⟩ := Finset.mem_filter.mp hp
       rw [mem_gridHorizAdj]
-      refine ⟨by rwa [show ((⟨p.1.1, _⟩ : Fin M).castSucc, p.2) = p from
+      refine ⟨by rwa [show ((⟨p.1.val, _⟩ : Fin M).castSucc, p.2) = p from
           Prod.ext (Fin.ext rfl) rfl],
         (hA _).mpr (by simpa only [Fin.val_succ, Int.natCast_succ] using hp1)⟩
-    · exact Prod.ext (Fin.ext (congrArg (fun z : Fin M × Fin (N + 1) ↦ z.1.1) h))
+    · exact Prod.ext (Fin.ext (congrArg (fun z : Fin M × Fin (N + 1) ↦ z.1.val) h))
         (congrArg (fun z : Fin M × Fin (N + 1) ↦ z.2) h)
     · rw [mem_gridHorizAdj] at he
       refine ⟨(e.1.castSucc, e.2), Finset.mem_filter.mpr ⟨he.1, ?_⟩,
         Prod.ext (Fin.ext rfl) rfl⟩
       simpa only [Fin.val_castSucc, Fin.val_succ, Int.natCast_succ] using (hA _).mp he.2
-  have hR_card : (A.filter fun p ↦ ((p.1.1 : ℤ) + 1, (p.2.1 : ℤ)) ∉ P).card =
+  have hR_card : (A.filter fun p ↦ ((p.1.val : ℤ) + 1, (p.2.val : ℤ)) ∉ P).card =
       Fintype.card (HorizRun P) := by
     refine Eq.symm (Finset.card_bij (fun I _ ↦
-        (⟨Int.toNat (I.1.2.2 - 1), by
-          have hlr := I.2.1; have := hInt _ (I.2.2.1 (I.1.2.2 - 1) ⟨by omega, by omega⟩); omega⟩,
-         ⟨Int.toNat I.1.1, by
-          have hlr := I.2.1; have := hInt _ (I.2.2.1 (I.1.2.2 - 1) ⟨by omega, by omega⟩); omega⟩))
+        (⟨Int.toNat (I.val.2.2 - 1), by
+          have hlr := I.property.1; have :=
+              hInt _ (I.property.2.1 (I.val.2.2 - 1) ⟨by omega, by omega⟩); omega⟩,
+         ⟨Int.toNat I.val.1, by
+          have hlr := I.property.1; have :=
+              hInt _ (I.property.2.1 (I.val.2.2 - 1) ⟨by omega, by omega⟩); omega⟩))
       (fun I _ ↦ ?_) (fun I₁ _ I₂ _ h ↦ ?_) (fun p hp ↦ ?_))
-    · have hlr := I.2.1; have hmem := I.2.2.1 (I.1.2.2 - 1) ⟨by omega, by omega⟩
+    · have hlr := I.property.1; have hmem := I.property.2.1 (I.val.2.2 - 1) ⟨by omega, by omega⟩
       have hbi := hInt _ hmem
       refine Finset.mem_filter.mpr ⟨(hA _).mpr ?_, ?_⟩
-      · rwa [show (((Int.toNat (I.1.2.2 - 1) : ℕ) : ℤ), ((Int.toNat I.1.1 : ℕ) : ℤ)) =
-          (I.1.2.2 - 1, I.1.1) from Prod.ext (by omega) (by omega)]
-      · rw [show (((⟨Int.toNat (I.1.2.2 - 1), _⟩ : Fin (M + 1)).1 : ℤ) + 1,
-            ((⟨Int.toNat I.1.1, _⟩ : Fin (N + 1)).1 : ℤ)) = (I.1.2.2, I.1.1) from
+      · rwa [show (((Int.toNat (I.val.2.2 - 1) : ℕ) : ℤ), ((Int.toNat I.val.1 : ℕ) : ℤ)) =
+          (I.val.2.2 - 1, I.val.1) from Prod.ext (by omega) (by omega)]
+      · rw [show (((⟨Int.toNat (I.val.2.2 - 1), _⟩ : Fin (M + 1)).val : ℤ) + 1,
+            ((⟨Int.toNat I.val.1, _⟩ : Fin (N + 1)).val : ℤ)) = (I.val.2.2, I.val.1) from
           Prod.ext (by dsimp only; omega) (by dsimp only; omega)]
-        exact I.2.2.2.2
-    · have hlr1 := I₁.2.1; have hlr2 := I₂.2.1
-      have hi1 := hInt _ (I₁.2.2.1 (I₁.1.2.2 - 1) ⟨by omega, by omega⟩)
-      have hi2 := hInt _ (I₂.2.2.1 (I₂.1.2.2 - 1) ⟨by omega, by omega⟩)
-      have hx : I₁.1.2.2 - 1 = I₂.1.2.2 - 1 := by
-        have := congrArg (fun z : Fin (M + 1) × Fin (N + 1) ↦ (z.1.1 : ℤ)) h; dsimp at this; omega
-      have hy : I₁.1.1 = I₂.1.1 := by
-        have := congrArg (fun z : Fin (M + 1) × Fin (N + 1) ↦ (z.2.1 : ℤ)) h; dsimp at this; omega
+        exact I.property.2.2.2
+    · have hlr1 := I₁.property.1; have hlr2 := I₂.property.1
+      have hi1 := hInt _ (I₁.property.2.1 (I₁.val.2.2 - 1) ⟨by omega, by omega⟩)
+      have hi2 := hInt _ (I₂.property.2.1 (I₂.val.2.2 - 1) ⟨by omega, by omega⟩)
+      have hx : I₁.val.2.2 - 1 = I₂.val.2.2 - 1 := by
+        have := congrArg (fun z : Fin (M + 1) × Fin (N + 1) ↦ (z.1.val : ℤ)) h; dsimp at this; omega
+      have hy : I₁.val.1 = I₂.val.1 := by
+        have := congrArg (fun z : Fin (M + 1) × Fin (N + 1) ↦ (z.2.val : ℤ)) h; dsimp at this; omega
       exact horizRun_eq_of_overlap hy (by omega)
     · obtain ⟨hpA, hpnot⟩ := Finset.mem_filter.mp hp
       have hpP := (hA p).mp hpA; have hpi := hInt _ hpP
       have hs := horizRunOfCell_spec hpP
-      have hr : (horizRunOfCell P ((p.1.1 : ℤ), (p.2.1 : ℤ)) hpP).1.2.2 = (p.1.1 : ℤ) + 1 := by
+      have hr : (horizRunOfCell P ((p.1.val : ℤ), (p.2.val : ℤ)) hpP).val.2.2 =
+          (p.1.val : ℤ) + 1 := by
         by_contra hne
-        exact hpnot ((horizRunOfCell P ((p.1.1 : ℤ), (p.2.1 : ℤ)) hpP).2.2.1 ((p.1.1 : ℤ) + 1)
+        exact hpnot ((horizRunOfCell P ((p.1.val : ℤ), (p.2.val : ℤ)) hpP).property.2.1
+            ((p.1.val : ℤ) + 1)
           ⟨by omega, by omega⟩)
-      refine ⟨horizRunOfCell P ((p.1.1 : ℤ), (p.2.1 : ℤ)) hpP, Finset.mem_univ _,
+      refine ⟨horizRunOfCell P ((p.1.val : ℤ), (p.2.val : ℤ)) hpP, Finset.mem_univ _,
         Prod.ext (Fin.ext (by dsimp only; omega)) (Fin.ext (by dsimp only; omega))⟩
   have hV_split : (gridVertAdj A).card =
       ((gridVertAdj A).filter fun e ↦
-        ((e.1.1 : ℤ) + 1, (e.2.1 : ℤ)) ∈ P ∧ ((e.1.1 : ℤ) + 1, (e.2.1 : ℤ) + 1) ∈ P).card +
+        ((e.1.val : ℤ) + 1, (e.2.val : ℤ)) ∈ P ∧ ((e.1.val : ℤ) + 1, (e.2.val : ℤ) + 1) ∈ P).card +
       ((gridVertAdj A).filter fun e ↦
-        ¬(((e.1.1 : ℤ) + 1, (e.2.1 : ℤ)) ∈ P ∧ ((e.1.1 : ℤ) + 1, (e.2.1 : ℤ) + 1) ∈ P)).card :=
+        ¬(((e.1.val : ℤ) + 1, (e.2.val : ℤ)) ∈ P ∧
+            ((e.1.val : ℤ) + 1, (e.2.val : ℤ) + 1) ∈ P)).card :=
     (Finset.card_filter_add_card_filter_not _).symm
   have hQ_card : ((gridVertAdj A).filter fun e ↦
-      ((e.1.1 : ℤ) + 1, (e.2.1 : ℤ)) ∈ P ∧ ((e.1.1 : ℤ) + 1, (e.2.1 : ℤ) + 1) ∈ P).card =
+      ((e.1.val : ℤ) + 1, (e.2.val : ℤ)) ∈ P ∧ ((e.1.val : ℤ) + 1, (e.2.val : ℤ) + 1) ∈ P).card =
       (gridSquares A).card := by
     refine Eq.symm (Finset.card_bij (fun q _ ↦ (q.1.castSucc, q.2))
       (fun q hq ↦ ?_) (fun q₁ _ q₂ _ h ↦ ?_) (fun e he ↦ ?_))
@@ -1026,22 +1046,23 @@ private lemma isTree_horizRunGraph_of_interior {M N : ℕ} (hM : 0 < M) (hN : 0 
     · exact Prod.ext (Fin.castSucc_injective M (Prod.mk.inj h).1) (Prod.mk.inj h).2
     · obtain ⟨heV, he1, he2⟩ := Finset.mem_filter.mp he
       rw [mem_gridVertAdj] at heV; have := hInt _ he1
-      refine ⟨(⟨e.1.1, by omega⟩, e.2), mem_gridSquares.mpr ⟨heV.1, (hA _).mpr (by simpa using he1),
+      refine ⟨(⟨e.1.val, by omega⟩, e.2), mem_gridSquares.mpr ⟨heV.1, (hA _).mpr
+          (by simpa using he1),
         heV.2, (hA _).mpr (by simpa using he2)⟩, Prod.ext (Fin.ext rfl) rfl⟩
   have hV0 : ∀ (e : Fin (M + 1) × Fin N), e ∈ gridVertAdj A →
-      ((e.1.1 : ℤ), (e.2.1 : ℤ)) ∈ P := fun e he ↦ by
+      ((e.1.val : ℤ), (e.2.val : ℤ)) ∈ P := fun e he ↦ by
     simpa only [Fin.val_castSucc] using (hA (e.1, e.2.castSucc)).mp (mem_gridVertAdj.mp he).1
   have hV1 : ∀ (e : Fin (M + 1) × Fin N), e ∈ gridVertAdj A →
-      ((e.1.1 : ℤ), (e.2.1 : ℤ) + 1) ∈ P := fun e he ↦ by
+      ((e.1.val : ℤ), (e.2.val : ℤ) + 1) ∈ P := fun e he ↦ by
     simpa only [Fin.val_succ, Int.natCast_succ] using
       (hA (e.1, e.2.succ)).mp (mem_gridVertAdj.mp he).2
   have hE_card : ((gridVertAdj A).filter fun e ↦
-      ¬(((e.1.1 : ℤ) + 1, (e.2.1 : ℤ)) ∈ P ∧ ((e.1.1 : ℤ) + 1, (e.2.1 : ℤ) + 1) ∈ P)).card =
+      ¬(((e.1.val : ℤ) + 1, (e.2.val : ℤ)) ∈ P ∧ ((e.1.val : ℤ) + 1, (e.2.val : ℤ) + 1) ∈ P)).card =
       (horizRunGraph P).edgeFinset.card := by
     refine Finset.card_bij
-      (fun e he ↦ s(horizRunOfCell P ((e.1.1 : ℤ), (e.2.1 : ℤ))
+      (fun e he ↦ s(horizRunOfCell P ((e.1.val : ℤ), (e.2.val : ℤ))
           (hV0 e (Finset.mem_filter.mp he).1),
-        horizRunOfCell P ((e.1.1 : ℤ), (e.2.1 : ℤ) + 1)
+        horizRunOfCell P ((e.1.val : ℤ), (e.2.val : ℤ) + 1)
           (hV1 e (Finset.mem_filter.mp he).1)))
       (fun e he ↦ ?_) (fun e₁ he₁ e₂ he₂ h ↦ ?_) (fun s hs ↦ ?_)
     · rw [SimpleGraph.mem_edgeFinset, SimpleGraph.mem_edgeSet, horizRunGraph_adj]
@@ -1050,10 +1071,10 @@ private lemma isTree_horizRunGraph_of_interior {M N : ℕ} (hM : 0 < M) (hN : 0 
       exact ⟨Or.inl (by rw [h1.1, h2.1]), by omega⟩
     · obtain ⟨heV₁, hnot₁⟩ := Finset.mem_filter.mp he₁
       obtain ⟨heV₂, hnot₂⟩ := Finset.mem_filter.mp he₂
-      let I₁ := horizRunOfCell P ((e₁.1.1 : ℤ), (e₁.2.1 : ℤ)) (hV0 e₁ heV₁)
-      let J₁ := horizRunOfCell P ((e₁.1.1 : ℤ), (e₁.2.1 : ℤ) + 1) (hV1 e₁ heV₁)
-      let I₂ := horizRunOfCell P ((e₂.1.1 : ℤ), (e₂.2.1 : ℤ)) (hV0 e₂ heV₂)
-      let J₂ := horizRunOfCell P ((e₂.1.1 : ℤ), (e₂.2.1 : ℤ) + 1) (hV1 e₂ heV₂)
+      let I₁ := horizRunOfCell P ((e₁.1.val : ℤ), (e₁.2.val : ℤ)) (hV0 e₁ heV₁)
+      let J₁ := horizRunOfCell P ((e₁.1.val : ℤ), (e₁.2.val : ℤ) + 1) (hV1 e₁ heV₁)
+      let I₂ := horizRunOfCell P ((e₂.1.val : ℤ), (e₂.2.val : ℤ)) (hV0 e₂ heV₂)
+      let J₂ := horizRunOfCell P ((e₂.1.val : ℤ), (e₂.2.val : ℤ) + 1) (hV1 e₂ heV₂)
       have hI₁ := horizRunOfCell_spec (hV0 e₁ heV₁)
       have hJ₁ := horizRunOfCell_spec (hV1 e₁ heV₁)
       have hI₂ := horizRunOfCell_spec (hV0 e₂ heV₂)
@@ -1063,61 +1084,62 @@ private lemma isTree_horizRunGraph_of_interior {M N : ℕ} (hM : 0 < M) (hN : 0 
         rcases h with ⟨hII, hJJ⟩ | ⟨hIJ, hJI⟩
         · exact ⟨hII, hJJ⟩
         · exfalso
-          have hy1 : I₁.1.1 = J₂.1.1 := congrArg (fun x : HorizRun P ↦ x.1.1) hIJ
-          have hy2 : J₁.1.1 = I₂.1.1 := congrArg (fun x : HorizRun P ↦ x.1.1) hJI
+          have hy1 : I₁.val.1 = J₂.val.1 := congrArg (fun x : HorizRun P ↦ x.val.1) hIJ
+          have hy2 : J₁.val.1 = I₂.val.1 := congrArg (fun x : HorizRun P ↦ x.val.1) hJI
           rw [hI₁.1, hJ₂.1] at hy1
           rw [hJ₁.1, hI₂.1] at hy2
           omega
       have hy : e₁.2 = e₂.2 := by
-        have hy0 : I₁.1.1 = I₂.1.1 := congrArg (fun x : HorizRun P ↦ x.1.1) hpair.1
+        have hy0 : I₁.val.1 = I₂.val.1 := congrArg (fun x : HorizRun P ↦ x.val.1) hpair.1
         rw [hI₁.1, hI₂.1] at hy0
         exact Fin.ext (by omega)
       have hxmax : ∀ (e : Fin (M + 1) × Fin N) (heV : e ∈ gridVertAdj A),
-          ¬(((e.1.1 : ℤ) + 1, (e.2.1 : ℤ)) ∈ P ∧ ((e.1.1 : ℤ) + 1, (e.2.1 : ℤ) + 1) ∈ P) →
-          (e.1.1 : ℤ) + 1 = min (horizRunOfCell P ((e.1.1 : ℤ), (e.2.1 : ℤ)) (hV0 e heV)).1.2.2
-            (horizRunOfCell P ((e.1.1 : ℤ), (e.2.1 : ℤ) + 1) (hV1 e heV)).1.2.2 := by
+          ¬(((e.1.val : ℤ) + 1, (e.2.val : ℤ)) ∈ P ∧ ((e.1.val : ℤ) + 1, (e.2.val : ℤ) + 1) ∈ P) →
+          (e.1.val : ℤ) + 1 =
+              min (horizRunOfCell P ((e.1.val : ℤ), (e.2.val : ℤ)) (hV0 e heV)).val.2.2
+            (horizRunOfCell P ((e.1.val : ℤ), (e.2.val : ℤ) + 1) (hV1 e heV)).val.2.2 := by
         intro e heV hnot
         have hs0 := horizRunOfCell_spec (hV0 e heV)
         have hs1 := horizRunOfCell_spec (hV1 e heV)
-        have hle : (e.1.1 : ℤ) + 1 ≤
-            min (horizRunOfCell P ((e.1.1 : ℤ), (e.2.1 : ℤ)) (hV0 e heV)).1.2.2
-              (horizRunOfCell P ((e.1.1 : ℤ), (e.2.1 : ℤ) + 1) (hV1 e heV)).1.2.2 := by omega
+        have hle : (e.1.val : ℤ) + 1 ≤
+            min (horizRunOfCell P ((e.1.val : ℤ), (e.2.val : ℤ)) (hV0 e heV)).val.2.2
+              (horizRunOfCell P ((e.1.val : ℤ), (e.2.val : ℤ) + 1) (hV1 e heV)).val.2.2 := by omega
         by_contra hne
-        exact hnot ⟨(horizRunOfCell P ((e.1.1 : ℤ), (e.2.1 : ℤ)) (hV0 e heV)).2.2.1 _
+        exact hnot ⟨(horizRunOfCell P ((e.1.val : ℤ), (e.2.val : ℤ)) (hV0 e heV)).property.2.1 _
             ⟨by omega, by omega⟩,
-          by convert (horizRunOfCell P ((e.1.1 : ℤ), (e.2.1 : ℤ) + 1) (hV1 e heV)).2.2.1
-              ((e.1.1 : ℤ) + 1) ⟨by omega, by omega⟩; exact hs1.1.symm⟩
-      have hx₁ : (e₁.1.1 : ℤ) + 1 = min I₁.1.2.2 J₁.1.2.2 := hxmax e₁ heV₁ hnot₁
-      have hx₂ : (e₂.1.1 : ℤ) + 1 = min I₂.1.2.2 J₂.1.2.2 := hxmax e₂ heV₂ hnot₂
+          by convert (horizRunOfCell P ((e.1.val : ℤ), (e.2.val : ℤ) + 1) (hV1 e heV)).property.2.1
+              ((e.1.val : ℤ) + 1) ⟨by omega, by omega⟩; exact hs1.1.symm⟩
+      have hx₁ : (e₁.1.val : ℤ) + 1 = min I₁.val.2.2 J₁.val.2.2 := hxmax e₁ heV₁ hnot₁
+      have hx₂ : (e₂.1.val : ℤ) + 1 = min I₂.val.2.2 J₂.val.2.2 := hxmax e₂ heV₂ hnot₂
       rw [hpair.1, hpair.2] at hx₁
       exact Prod.ext (Fin.ext (by omega)) hy
     · induction s using Sym2.ind with
       | _ I J =>
         rw [SimpleGraph.mem_edgeFinset, SimpleGraph.mem_edgeSet, horizRunGraph_adj] at hs
-        wlog hlt : I.1.1 + 1 = J.1.1 generalizing I J
+        wlog hlt : I.val.1 + 1 = J.val.1 generalizing I J
         · rw [Sym2.eq_swap]
           exact this J I ⟨hs.1.symm, by simpa only [max_comm, min_comm] using hs.2⟩
             (hs.1.resolve_left hlt)
-        let x : ℤ := min I.1.2.2 J.1.2.2 - 1
-        have hxI : I.1.2.1 ≤ x ∧ x < I.1.2.2 := ⟨by have := hs.2; omega, by omega⟩
-        have hxJ : J.1.2.1 ≤ x ∧ x < J.1.2.2 := ⟨by have := hs.2; omega, by omega⟩
-        have hxpI := I.2.2.1 x hxI; have hxpJ := J.2.2.1 x hxJ
+        let x : ℤ := min I.val.2.2 J.val.2.2 - 1
+        have hxI : I.val.2.1 ≤ x ∧ x < I.val.2.2 := ⟨by have := hs.2; omega, by omega⟩
+        have hxJ : J.val.2.1 ≤ x ∧ x < J.val.2.2 := ⟨by have := hs.2; omega, by omega⟩
+        have hxpI := I.property.2.1 x hxI; have hxpJ := J.property.2.1 x hxJ
         have hiI := hInt _ hxpI; have hiJ := hInt _ hxpJ
-        let e : Fin (M + 1) × Fin N := (⟨Int.toNat x, by omega⟩, ⟨Int.toNat I.1.1, by omega⟩)
-        have he0 : ((e.1.1 : ℤ), (e.2.1 : ℤ)) = (x, I.1.1) := by dsimp [e]; ext <;> omega
-        have he1 : ((e.1.1 : ℤ), (e.2.1 : ℤ) + 1) = (x, J.1.1) := by dsimp [e]; ext <;> omega
+        let e : Fin (M + 1) × Fin N := (⟨Int.toNat x, by omega⟩, ⟨Int.toNat I.val.1, by omega⟩)
+        have he0 : ((e.1.val : ℤ), (e.2.val : ℤ)) = (x, I.val.1) := by dsimp [e]; ext <;> omega
+        have he1 : ((e.1.val : ℤ), (e.2.val : ℤ) + 1) = (x, J.val.1) := by dsimp [e]; ext <;> omega
         have heV : e ∈ gridVertAdj A := mem_gridVertAdj.mpr
           ⟨(hA _).mpr (by simpa only [Fin.val_castSucc] using he0 ▸ hxpI),
            (hA _).mpr (by simpa only [Fin.val_succ, Int.natCast_succ] using he1 ▸ hxpJ)⟩
-        have heNot : ¬(((e.1.1 : ℤ) + 1, (e.2.1 : ℤ)) ∈ P ∧
-            ((e.1.1 : ℤ) + 1, (e.2.1 : ℤ) + 1) ∈ P) := by
+        have heNot : ¬(((e.1.val : ℤ) + 1, (e.2.val : ℤ)) ∈ P ∧
+            ((e.1.val : ℤ) + 1, (e.2.val : ℤ) + 1) ∈ P) := by
           rintro ⟨h1, h2⟩
-          have hex1 : (e.1.1 : ℤ) + 1 = min I.1.2.2 J.1.2.2 := by dsimp [e, x]; omega
-          have hey0 : (e.2.1 : ℤ) = I.1.1 := by dsimp [e]; omega
-          have hey1 : (e.2.1 : ℤ) + 1 = J.1.1 := by omega
-          rcases min_cases I.1.2.2 J.1.2.2 with ⟨hm, _⟩ | ⟨hm, _⟩
-          · exact I.2.2.2.2 (by rwa [hex1, hm, hey0] at h1)
-          · exact J.2.2.2.2 (by rwa [hex1, hm, hey1] at h2)
+          have hex1 : (e.1.val : ℤ) + 1 = min I.val.2.2 J.val.2.2 := by dsimp [e, x]; omega
+          have hey0 : (e.2.val : ℤ) = I.val.1 := by dsimp [e]; omega
+          have hey1 : (e.2.val : ℤ) + 1 = J.val.1 := by omega
+          rcases min_cases I.val.2.2 J.val.2.2 with ⟨hm, _⟩ | ⟨hm, _⟩
+          · exact I.property.2.2.2 (by rwa [hex1, hm, hey0] at h1)
+          · exact J.property.2.2.2 (by rwa [hex1, hm, hey1] at h2)
         refine ⟨e, Finset.mem_filter.mpr ⟨heV, heNot⟩, ?_⟩
         rw [horizRunOfCell_congr _ hxpI he0, horizRunOfCell_unique hxI,
           horizRunOfCell_congr _ hxpJ he1, horizRunOfCell_unique hxJ]
@@ -1128,7 +1150,7 @@ private lemma isTree_horizRunGraph_of_interior {M N : ℕ} (hM : 0 < M) (hN : 0 
 
 private def horizRunGraphIsoTranslate (t : ℤ × ℤ) (P : Finset (ℤ × ℤ)) :
     horizRunGraph P ≃g horizRunGraph (P.map (gridTranslateIso t).toEquiv.toEmbedding) where
-  toFun I := ⟨(I.1.1 + t.2, I.1.2.1 + t.1, I.1.2.2 + t.1), by
+  toFun I := ⟨(I.val.1 + t.2, I.val.2.1 + t.1, I.val.2.2 + t.1), by
     rcases I with ⟨⟨y, l, r⟩, hI⟩; rw [isHorizRun_iff] at hI; dsimp only at hI ⊢
     refine ⟨by omega, fun x hx ↦ ?_, fun h1 ↦ ?_, fun h2 ↦ ?_⟩
     · exact (mem_map_iso_iff (gridTranslateIso t)).mpr ((Prod.ext (by simp) (by simp) :
@@ -1140,7 +1162,7 @@ private def horizRunGraphIsoTranslate (t : ℤ × ℤ) (P : Finset (ℤ × ℤ))
     · rw [mem_map_iso_iff] at h2
       exact hI.2.2.2 ((Prod.ext (by simp) (by simp) :
         (gridTranslateIso t).symm (r + t.1, y + t.2) = (r, y)) ▸ h2)⟩
-  invFun I := ⟨(I.1.1 - t.2, I.1.2.1 - t.1, I.1.2.2 - t.1), by
+  invFun I := ⟨(I.val.1 - t.2, I.val.2.1 - t.1, I.val.2.2 - t.1), by
     rcases I with ⟨⟨y, l, r⟩, hI⟩; rw [isHorizRun_iff] at hI; dsimp only at hI ⊢
     refine ⟨by omega, fun x hx ↦ ?_, fun h1 ↦ ?_, fun h2 ↦ ?_⟩
     · have hm := (mem_map_iso_iff (gridTranslateIso t)).mp (hI.2.1 (x + t.1) ⟨by omega, by omega⟩)

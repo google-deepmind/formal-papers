@@ -55,6 +55,12 @@ $A \in \Sigma(X)$:
   `TopologicalSpace.isMiddlePSpace_iff_forall_zeroSet_compl_disjoint_open`,
   `Homeomorph.isMiddlePSpace_iff`, `TopologicalSpace.isMiddlePSpace_fin_two`,
   `Real.not_isMiddlePSpace`.
+
+## References
+
+* Sagarmoy Bag, Sudip Kumar Acharyya, Dhananjoy Mandal, *$z^\circ$-ideals in intermediate rings
+  of ordered field valued continuous functions*, arXiv:1712.08312 (2017) (source licensed under
+  CC0 1.0).
 -/
 
 @[expose] public section
@@ -107,9 +113,9 @@ theorem exists_zeroSet_mem_subset_of_isGδ [CompletelyRegularSpace X] {S : Set X
   choose g hg_cont hgx hg_compl using fun n ↦
     CompletelyRegularSpace.completely_regular_isOpen x (U n) (hUo n) (Set.mem_iInter.mp hx n)
   let φ : ℕ → C(X, ℝ) :=
-    fun n ↦ ⟨fun y ↦ (g n y : ℝ), continuous_subtype_val.comp (hg_cont n)⟩
-  have hφ0 : ∀ n y, 0 ≤ φ n y := fun n y ↦ (g n y).2.1
-  have hφ1 : ∀ n y, φ n y ≤ 1 := fun n y ↦ (g n y).2.2
+    fun n ↦ ⟨fun y ↦ (g n y : ℝ), continuous_subtypeVal.comp (hg_cont n)⟩
+  have hφ0 : ∀ n y, 0 ≤ φ n y := fun n y ↦ (g n y).property.1
+  have hφ1 : ∀ n y, φ n y ≤ 1 := fun n y ↦ (g n y).property.2
   have hbound : ∀ n y, ‖φ n y * (1 / 2 / 2 ^ n : ℝ)‖ ≤ 1 / 2 / 2 ^ n := fun n y ↦ by
     rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (hφ0 n y) (by positivity))]
     exact mul_le_of_le_one_left (by positivity) (hφ1 n y)
@@ -270,24 +276,24 @@ private lemma isReduced_subring (A : Subring C(X, ℝ)) : IsReduced A :=
 private lemma zeroSet_subset_of_annihilator_le [CompletelyRegularSpace X]
     [TopologicalSpace.IsAlmostPSpace X] {A : Subring C(X, ℝ)} [hA : IsIntermediateRing A]
     {f g : A} (hann : ∀ r : A, r * f = 0 → r * g = 0) :
-    f.1.zeroSet ⊆ g.1.zeroSet := by
+    f.val.zeroSet ⊆ g.val.zeroSet := by
   intro x hfx
   by_contra hgx
-  let S : Set X := f.1.zeroSet ∩ {y : X | g.1 y ≠ 0}
-  have hSG : IsGδ S := f.1.isGδ_zeroSet.inter (isOpen_ne.preimage g.1.continuous).isGδ
+  let S : Set X := f.val.zeroSet ∩ {y : X | g.val y ≠ 0}
+  have hSG : IsGδ S := f.val.isGδ_zeroSet.inter (isOpen_ne.preimage g.val.continuous).isGδ
   obtain ⟨p, hp⟩ :=
     TopologicalSpace.IsAlmostPSpace.nonempty_interior_of_isGδ hSG ⟨x, hfx, hgx⟩
   obtain ⟨rC, hr_bdd, hrp, _, hr_zero⟩ :=
     exists_mem_eq_one_cozeroSet_subset isOpen_interior hp
   let r : A := ⟨rC, hA.boundedSubring_le hr_bdd⟩
   have hrf : r * f = 0 := Subtype.ext <| ContinuousMap.ext fun y ↦ by
-    change rC y * f.1 y = 0
+    change rC y * f.val y = 0
     by_cases hy : y ∈ interior S
-    · have hfy : f.1 y = 0 := (interior_subset hy).1
+    · have hfy : f.val y = 0 := (interior_subset hy).1
       simp [hfy]
     · simp [hr_zero y hy]
   have hrg : r * g = 0 := hann r hrf
-  have hgp : rC p * g.1 p = 0 := congrArg (fun k : A ↦ k.1 p) hrg
+  have hgp : rC p * g.val p = 0 := congrArg (fun k : A ↦ k.val p) hrg
   rw [hrp, one_mul] at hgp
   exact (interior_subset hp).2 hgp
 
@@ -320,7 +326,7 @@ theorem isAlmostPSpace_tfae [CompletelyRegularSpace X] :
     intro f g hfI hann
     have hsub : f.zeroSet ⊆ g.zeroSet :=
       zeroSet_subset_of_annihilator_le (A := ⊤) (f := ⟨f, trivial⟩) (g := ⟨g, trivial⟩)
-        fun r hrf ↦ Subtype.ext (hann r.1 (congrArg Subtype.val hrf))
+        fun r hrf ↦ Subtype.ext (hann r.val (congrArg Subtype.val hrf))
     exact (isZIdeal_iff_isZeroSetZIdeal.mp hI) hsub hfI
   tfae_finish
 
@@ -390,14 +396,14 @@ theorem exists_isMaximal_not_isZZeroIdeal_of_ne_top {A : Subring C(X, ℝ)}
       change g * ↑u⁻¹ = 1
       rw [← hu]
       exact Units.mul_inv u
-    have hh_eq : ∀ x : X, h.1 x = 1 + (f x) ^ 2 := fun x ↦ by
+    have hh_eq : ∀ x : X, h.val x = 1 + (f x) ^ 2 := fun x ↦ by
       have hpos : (0 : ℝ) < 1 + (f x) ^ 2 := by positivity
-      have hx : (1 + (f x) ^ 2)⁻¹ * h.1 x = 1 := congrArg (fun k : A ↦ k.1 x) hgh
-      calc h.1 x = (1 + (f x) ^ 2) * ((1 + (f x) ^ 2)⁻¹ * h.1 x) := by
+      have hx : (1 + (f x) ^ 2)⁻¹ * h.val x = 1 := congrArg (fun k : A ↦ k.val x) hgh
+      calc h.val x = (1 + (f x) ^ 2) * ((1 + (f x) ^ 2)⁻¹ * h.val x) := by
             rw [mul_inv_cancel_left₀ hpos.ne']
         _ = 1 + (f x) ^ 2 := by rw [hx, mul_one]
     have hf_mem : f ∈ A := by
-      refine mem_of_forall_abs_le h.2 fun x ↦ ?_
+      refine mem_of_forall_abs_le h.property fun x ↦ ?_
       rw [hh_eq x, abs_of_pos (by positivity : (0 : ℝ) < 1 + (f x) ^ 2)]
       have h0 : 0 ≤ (|f x| - 1) ^ 2 := sq_nonneg _
       have habs_sq : |f x| ^ 2 = (f x) ^ 2 := sq_abs (f x)
@@ -411,7 +417,7 @@ theorem exists_isMaximal_not_isZZeroIdeal_of_ne_top {A : Subring C(X, ℝ)}
   obtain ⟨r, hr0, hrg⟩ := hM_z0.subset_zeroDivisors_of_ne_top hM_max.ne_top hgM
   apply hr0
   ext x
-  have hx : r.1 x * gC x = 0 := congrArg (fun k : A ↦ k.1 x) hrg
+  have hx : r.val x * gC x = 0 := congrArg (fun k : A ↦ k.val x) hrg
   have hgx_ne : gC x ≠ 0 := inv_ne_zero (by positivity : (0 : ℝ) < 1 + (f x) ^ 2).ne'
   exact (mul_eq_zero.mp hx).resolve_right hgx_ne
 
@@ -467,7 +473,7 @@ namespace ContinuousMap
 theorem zeroSet_sq_add_sq {X : Type*} [TopologicalSpace X] (f g : C(X, ℝ)) :
     (f ^ 2 + g ^ 2).zeroSet = f.zeroSet ∩ g.zeroSet := by
   ext x
-  simp only [mem_zeroSet_iff, ContinuousMap.add_apply, ContinuousMap.pow_apply, Set.mem_inter_iff]
+  simp only [mem_zeroSet_iff, add_apply, pow_apply, Set.mem_inter_iff]
   constructor
   · intro h
     have hfx : f x = 0 := by nlinarith [sq_nonneg (f x), sq_nonneg (g x)]

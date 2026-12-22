@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Probability.RandomWalk.DiscreteTorus.Basic
 public import PaperLib.Probability.RandomWalk.LatticeWalk.HeatKernel
 public import PaperLib.Probability.SingularSPDE.DiscreteHeatRosenthal.FourierKernel
 
@@ -59,6 +60,8 @@ on the discrete $d$-dimensional torus $(\mathbb{Z}/N\mathbb{Z})^d$:
   `DOI: 10.1090/mbk/058`.
 - A. Grigor'yan, *Heat Kernel and Analysis on Manifolds*, AMS/IP Studies in Advanced Mathematics
   **47**, AMS, 2009/2012, `DOI: 10.1090/amsip/047`.
+* Florent Barret, Niccolo Torri, *Hydrodynamic limit of the Schelling model with spontaneous
+  Glauber and Kawasaki dynamics*, arXiv:2302.09866 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -248,9 +251,17 @@ theorem tsum_abs_discreteHeatKernel_sub_succ_le {α τ : ℝ} (hα : 0 < α) (h�
 
 /-! ### 2. Discrete Torus Laplacian, Periodized Heat Kernel, Semigroup, and Forward Heat ODE -/
 
-/-- Nearest-neighbor discrete Laplacian on `Fin d → ZMod N`. -/
-def discreteTorusLaplacian {d N : ℕ} (u : (Fin d → ZMod N) → ℝ) (i : Fin d → ZMod N) : ℝ :=
-  ∑ k : Fin d, (u (i + Pi.single k 1) + u (i - Pi.single k 1) - 2 * u i)
+/-- Nearest-neighbor discrete Laplacian on `Fin d → ZMod N`, backed canonically by
+`ProbabilityTheory.discreteTorusSrwLaplacian`. -/
+@[expose] def discreteTorusLaplacian {d N : ℕ} (u : (Fin d → ZMod N) → ℝ)
+    (i : Fin d → ZMod N) : ℝ :=
+  ProbabilityTheory.discreteTorusSrwLaplacian u i
+
+/-- Definitional bridge between `discreteTorusLaplacian` and
+`ProbabilityTheory.discreteTorusSrwLaplacian`. -/
+theorem discreteTorusLaplacian_eq_discreteTorusSrwLaplacian {d N : ℕ}
+    (u : (Fin d → ZMod N) → ℝ) (i : Fin d → ZMod N) :
+    discreteTorusLaplacian u i = ProbabilityTheory.discreteTorusSrwLaplacian u i := rfl
 
 /-- Definitional expansion of `discreteTorusLaplacian`. -/
 theorem discreteTorusLaplacian_def {d N : ℕ} (u : (Fin d → ZMod N) → ℝ) (i : Fin d → ZMod N) :
@@ -258,49 +269,44 @@ theorem discreteTorusLaplacian_def {d N : ℕ} (u : (Fin d → ZMod N) → ℝ) 
       ∑ k : Fin d, (u (i + Pi.single k 1) + u (i - Pi.single k 1) - 2 * u i) := by rfl
 
 @[simp, grind =] theorem discreteTorusLaplacian_zero {d N : ℕ} (i : Fin d → ZMod N) :
-    discreteTorusLaplacian (0 : (Fin d → ZMod N) → ℝ) i = 0 := by
-  simp [discreteTorusLaplacian_def]
+    discreteTorusLaplacian (0 : (Fin d → ZMod N) → ℝ) i = 0 :=
+  ProbabilityTheory.discreteTorusSrwLaplacian_zero i
 
 @[simp, grind =] theorem discreteTorusLaplacian_add {d N : ℕ} (u v : (Fin d → ZMod N) → ℝ)
     (i : Fin d → ZMod N) :
     discreteTorusLaplacian (u + v) i =
-      discreteTorusLaplacian u i + discreteTorusLaplacian v i := by
-  simp only [discreteTorusLaplacian_def, Pi.add_apply, ← Finset.sum_add_distrib]
-  exact Finset.sum_congr rfl fun _ _ ↦ by ring
+      discreteTorusLaplacian u i + discreteTorusLaplacian v i :=
+  ProbabilityTheory.discreteTorusSrwLaplacian_add u v i
 
 @[simp, grind =] theorem discreteTorusLaplacian_smul {d N : ℕ} (c : ℝ)
     (u : (Fin d → ZMod N) → ℝ) (i : Fin d → ZMod N) :
-    discreteTorusLaplacian (c • u) i = c * discreteTorusLaplacian u i := by
-  simp only [discreteTorusLaplacian_def, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun _ _ ↦ by ring
+    discreteTorusLaplacian (c • u) i = c * discreteTorusLaplacian u i :=
+  ProbabilityTheory.discreteTorusSrwLaplacian_smul c u i
 
 /-- Self-adjointness of `discreteTorusLaplacian` on `Fin d → ZMod N`. -/
 theorem sum_mul_discreteTorusLaplacian {d N : ℕ} [NeZero N] (u v : (Fin d → ZMod N) → ℝ) :
     (∑ i : Fin d → ZMod N, u i * discreteTorusLaplacian v i) =
-      ∑ i : Fin d → ZMod N, discreteTorusLaplacian u i * v i := by
-  simp only [discreteTorusLaplacian_def, Finset.mul_sum, Finset.sum_mul]
-  rw [Finset.sum_comm]; conv_rhs => rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  have h1 : (∑ i : Fin d → ZMod N, u i * v (i + Pi.single k 1)) =
-      ∑ i : Fin d → ZMod N, u (i - Pi.single k 1) * v i := by
-    rw [← Equiv.sum_comp (Equiv.subRight (Pi.single k (1 : ZMod N)))]
-    exact Finset.sum_congr rfl fun i _ ↦ by simp
-  have h2 : (∑ i : Fin d → ZMod N, u i * v (i - Pi.single k 1)) =
-      ∑ i : Fin d → ZMod N, u (i + Pi.single k 1) * v i := by
-    rw [← Equiv.sum_comp (Equiv.addRight (Pi.single k (1 : ZMod N)))]
-    exact Finset.sum_congr rfl fun i _ ↦ by simp
-  simp only [mul_sub, sub_mul, mul_add, add_mul, Finset.sum_sub_distrib, Finset.sum_add_distrib]
-  rw [h1, h2, show (∑ x : Fin d → ZMod N, u x * (2 * v x)) = ∑ x, 2 * u x * v x from
-    Finset.sum_congr rfl fun _ _ ↦ by ring]; ring
+      ∑ i : Fin d → ZMod N, discreteTorusLaplacian u i * v i :=
+  ProbabilityTheory.sum_mul_discreteTorusSrwLaplacian u v
 
-/-- Periodized one-dimensional discrete heat kernel on `ZMod N`. -/
-def discreteCircleHeatKernel (N : ℕ) (α τ : ℝ) (i j : ZMod N) : ℝ :=
-  ∑' z : ℤ, discreteHeatKernel α τ ((i.val : ℤ) - (j.val : ℤ) + (N : ℤ) * z)
+/-- Periodized one-dimensional discrete heat kernel on `ZMod N`, backed canonically by
+`ProbabilityTheory.discreteTorusSrwKernel1D N (α / 2) τ` for `N ≠ 0`, `0 < α`, and `0 ≤ τ`. -/
+@[expose] def discreteCircleHeatKernel (N : ℕ) (α τ : ℝ) (i j : ZMod N) : ℝ :=
+  if h : N ≠ 0 ∧ 0 < α ∧ 0 ≤ τ then
+    let : NeZero N := ⟨h.1⟩
+    ProbabilityTheory.discreteTorusSrwKernel1D N (α / 2) τ i j
+  else 0
 
-/-- Definitional expansion of `discreteCircleHeatKernel`. -/
-theorem discreteCircleHeatKernel_def (N : ℕ) (α τ : ℝ) (i j : ZMod N) :
+/-- Bridge between `discreteCircleHeatKernel` and `ProbabilityTheory.discreteTorusSrwKernel1D`
+for `[NeZero N]`, `0 < α`, and `0 ≤ τ`. -/
+theorem discreteCircleHeatKernel_eq_discreteTorusSrwKernel1D {N : ℕ} [NeZero N] {α τ : ℝ}
+    (hα : 0 < α) (hτ : 0 ≤ τ) (i j : ZMod N) :
     discreteCircleHeatKernel N α τ i j =
-      ∑' z : ℤ, discreteHeatKernel α τ ((i.val : ℤ) - (j.val : ℤ) + (N : ℤ) * z) := by rfl
+      ProbabilityTheory.discreteTorusSrwKernel1D N (α / 2) τ i j := by
+  dsimp only [discreteCircleHeatKernel]
+  split_ifs with h
+  · rfl
+  · exact absurd ⟨NeZero.ne N, hα, hτ⟩ h
 
 private lemma shift_mul_injective (N : ℕ) [NeZero N] (a : ℤ) :
     Function.Injective fun z : ℤ ↦ a + (N : ℤ) * z := fun _ _ h ↦
@@ -318,59 +324,6 @@ private lemma tsum_periodize_congr (N : ℕ) (f : ℤ → ℝ) {a b : ℤ}
   exact tsum_congr fun z ↦
     congrArg f (by change a + (N : ℤ) * (z - q) = b + (N : ℤ) * z; linarith)
 
-/-- Re-centering identity for `discreteCircleHeatKernel` along any integer lift of `i - j`. -/
-theorem discreteCircleHeatKernel_eq_tsum_of_cast {N : ℕ} [NeZero N] (α τ : ℝ) {i j : ZMod N}
-    {a : ℤ} (ha : (a : ZMod N) = i - j) :
-    discreteCircleHeatKernel N α τ i j = ∑' z : ℤ, discreteHeatKernel α τ (a + (N : ℤ) * z) := by
-  rw [discreteCircleHeatKernel_def]
-  exact tsum_periodize_congr N (discreteHeatKernel α τ) (by simp [ha])
-
-/-- Nonnegativity of `discreteCircleHeatKernel`. -/
-theorem discreteCircleHeatKernel_nonneg (N : ℕ) (α τ : ℝ) (i j : ZMod N) :
-    0 ≤ discreteCircleHeatKernel N α τ i j := tsum_nonneg fun _ ↦ discreteHeatKernel_nonneg α τ _
-
-/-- Strict positivity of `discreteCircleHeatKernel` for `0 < α` and `0 < τ`. -/
-theorem discreteCircleHeatKernel_pos {N : ℕ} [NeZero N] {α τ : ℝ} (hα : 0 < α) (hτ : 0 < τ)
-    (i j : ZMod N) : 0 < discreteCircleHeatKernel N α τ i j := by
-  rw [discreteCircleHeatKernel_def]
-  exact (discreteHeatKernel_pos hα hτ ((i.val : ℤ) - (j.val : ℤ) + (N : ℤ) * 0)).trans_le <|
-    (summable_discreteHeatKernel_shift_mul N α τ _).le_tsum 0 fun _ _ ↦
-      discreteHeatKernel_nonneg α τ _
-
-/-- Initial Dirac-delta value of `discreteCircleHeatKernel` at `τ = 0` for `0 < α`. -/
-@[simp, grind =] theorem discreteCircleHeatKernel_zero {N : ℕ} [NeZero N] {α : ℝ} (hα : 0 < α)
-    (i j : ZMod N) : discreteCircleHeatKernel N α 0 i j = if i = j then 1 else 0 := by
-  rw [discreteCircleHeatKernel_def]; simp_rw [discreteHeatKernel_zero_time hα]
-  by_cases hij : i = j
-  · subst hij; simp only [↓reduceIte]
-    have heq : (fun z : ℤ ↦ if (i.val : ℤ) - (i.val : ℤ) + (N : ℤ) * z = 0 then (1 : ℝ) else 0) =
-        fun z : ℤ ↦ if z = 0 then (1 : ℝ) else 0 := by ext z; simp [NeZero.ne N]
-    rw [heq, tsum_ite_eq]
-  · rw [ite_eq_right_iff.mpr fun h ↦ (hij h).elim]
-    have hzero (z : ℤ) (h0 : (i.val : ℤ) - (j.val : ℤ) + (N : ℤ) * z = 0) : i = j := by
-      have hdvd : (N : ℤ) ∣ (i.val : ℤ) - (j.val : ℤ) := ⟨-z, by linarith⟩
-      simpa only [Int.cast_natCast, ZMod.natCast_zmod_val] using
-        ((ZMod.intCast_eq_intCast_iff_dvd_sub (j.val : ℤ) (i.val : ℤ) N).mpr hdvd).symm
-    simp_rw [ite_eq_right_iff.mpr fun h0 ↦ (hij (hzero _ h0)).elim]; exact tsum_zero
-
-/-- Symmetry of `discreteCircleHeatKernel` in its spatial arguments. -/
-theorem discreteCircleHeatKernel_symm (N : ℕ) (α τ : ℝ) (i j : ZMod N) :
-    discreteCircleHeatKernel N α τ i j = discreteCircleHeatKernel N α τ j i := by
-  rw [discreteCircleHeatKernel_def, discreteCircleHeatKernel_def,
-    ← (Equiv.neg ℤ).tsum_eq fun z : ℤ ↦
-      discreteHeatKernel α τ ((j.val : ℤ) - (i.val : ℤ) + (N : ℤ) * z)]
-  refine tsum_congr fun z ↦ ?_
-  change discreteHeatKernel α τ ((i.val : ℤ) - (j.val : ℤ) + (N : ℤ) * z) =
-    discreteHeatKernel α τ ((j.val : ℤ) - (i.val : ℤ) + (N : ℤ) * (-z))
-  rw [← discreteHeatKernel_neg_space α τ ((j.val : ℤ) - (i.val : ℤ) + (N : ℤ) * (-z))]
-  congr 1; ring
-
-/-- Translation invariance of `discreteCircleHeatKernel`. -/
-theorem discreteCircleHeatKernel_add_right (N : ℕ) [NeZero N] (α τ : ℝ) (i j z : ZMod N) :
-    discreteCircleHeatKernel N α τ (i + z) (j + z) = discreteCircleHeatKernel N α τ i j := by
-  rw [discreteCircleHeatKernel_eq_tsum_of_cast α τ (a := (i.val : ℤ) - (j.val : ℤ)) (by simp)]
-  exact (discreteCircleHeatKernel_def N α τ i j).symm
-
 private lemma discreteHeatKernel_mul_time (α : ℝ) {c : ℝ} (hc : 0 < c) (τ : ℝ) (k : ℤ) :
     discreteHeatKernel α (c * τ) k = discreteHeatKernel (c * α) τ k := by
   rw [discreteHeatKernel_def, discreteHeatKernel_def]
@@ -382,13 +335,6 @@ private lemma discreteHeatKernel_mul_time (α : ℝ) {c : ℝ} (hc : 0 < c) (τ 
     exact intervalIntegral.integral_congr fun θ _ ↦ by
       rw [show -α * (c * τ) * (1 - Real.cos θ) = -(c * α) * τ * (1 - Real.cos θ) by ring]
   · simp only [h, mt hcond.mpr h, ↓reduceIte]
-
-/-- Time-rate scaling identity
-`discreteCircleHeatKernel N α (c * τ) = discreteCircleHeatKernel N (c * α) τ` for `0 < c`. -/
-theorem discreteCircleHeatKernel_mul_time (N : ℕ) (α : ℝ) {c : ℝ} (hc : 0 < c) (τ : ℝ)
-    (i j : ZMod N) :
-    discreteCircleHeatKernel N α (c * τ) i j = discreteCircleHeatKernel N (c * α) τ i j := by
-  simp_rw [discreteCircleHeatKernel_def, discreteHeatKernel_mul_time α hc τ]
 
 private def circleLiftEquiv (N : ℕ) [NeZero N] (i : ZMod N) : ZMod N × ℤ ≃ ℤ where
   toFun p := (i.val : ℤ) - (p.1.val : ℤ) + (N : ℤ) * p.2
@@ -410,62 +356,6 @@ private def circleLiftEquiv (N : ℕ) [NeZero N] (i : ZMod N) : ZMod N × ℤ �
 @[simp] private lemma circleLiftEquiv_apply (N : ℕ) [NeZero N] (i j : ZMod N) (z : ℤ) :
     circleLiftEquiv N i (j, z) = (i.val : ℤ) - (j.val : ℤ) + (N : ℤ) * z := rfl
 
-/-- Total mass conservation `∑ j : ZMod N, discreteCircleHeatKernel N α τ i j = 1`. -/
-theorem sum_discreteCircleHeatKernel_eq_one {N : ℕ} [NeZero N] {α τ : ℝ} (hα : 0 < α)
-    (hτ : 0 ≤ τ) (i : ZMod N) : (∑ j : ZMod N, discreteCircleHeatKernel N α τ i j) = 1 := by
-  have hsum_prod : Summable fun p : ZMod N × ℤ ↦ discreteHeatKernel α τ (circleLiftEquiv N i p) :=
-    (circleLiftEquiv N i).summable_iff.mpr (summable_discreteHeatKernel α τ)
-  rw [← tsum_discreteHeatKernel hα hτ, ← (circleLiftEquiv N i).tsum_eq (discreteHeatKernel α τ),
-    hsum_prod.tsum_prod, tsum_fintype (L := .unconditional _)]
-  exact Finset.sum_congr rfl fun j _ ↦ (discreteCircleHeatKernel_def N α τ i j).symm
-
-/-- Chapman–Kolmogorov semigroup identity for `discreteCircleHeatKernel`. -/
-theorem discreteCircleHeatKernel_semigroup {N : ℕ} [NeZero N] {α τ₁ τ₂ : ℝ} (hα : 0 < α)
-    (hτ₁ : 0 ≤ τ₁) (hτ₂ : 0 ≤ τ₂) (i j : ZMod N) :
-    (∑ k : ZMod N, discreteCircleHeatKernel N α τ₁ i k * discreteCircleHeatKernel N α τ₂ k j) =
-      discreteCircleHeatKernel N α (τ₁ + τ₂) i j := by
-  let e := circleLiftEquiv N i
-  let H : ℤ → ℝ := fun y ↦
-    discreteHeatKernel α τ₁ y * discreteCircleHeatKernel N α τ₂ (i - (y : ZMod N)) j
-  have hH : Summable H := Summable.of_nonneg_of_le
-    (fun y ↦ mul_nonneg (discreteHeatKernel_nonneg α τ₁ y)
-      (discreteCircleHeatKernel_nonneg N α τ₂ (i - (y : ZMod N)) j))
-    (fun y ↦ mul_le_of_le_one_right (discreteHeatKernel_nonneg α τ₁ y) <| by
-      rw [← sum_discreteCircleHeatKernel_eq_one hα hτ₂ (i - (y : ZMod N))]
-      exact Finset.single_le_sum
-        (fun r _ ↦ discreteCircleHeatKernel_nonneg N α τ₂ (i - (y : ZMod N)) r)
-        (Finset.mem_univ j))
-    (summable_discreteHeatKernel α τ₁)
-  have heH : Summable fun p : ZMod N × ℤ ↦ H (e p) := e.summable_iff.mpr hH
-  have hterm (k : ZMod N) :
-      discreteCircleHeatKernel N α τ₁ i k * discreteCircleHeatKernel N α τ₂ k j =
-        ∑' z₁ : ℤ, H (e (k, z₁)) := by
-    rw [discreteCircleHeatKernel_def N α τ₁ i k, ← tsum_mul_right]
-    refine tsum_congr fun z₁ ↦ ?_
-    have hk : i - ((e (k, z₁) : ℤ) : ZMod N) = k := by simp [e]
-    dsimp only [H, e]; rw [hk, circleLiftEquiv_apply]
-  have h1 : (∑ k : ZMod N, ∑' z₁ : ℤ, H (e (k, z₁))) = ∑' y : ℤ, H y := by
-    rw [← tsum_fintype (L := .unconditional _), ← heH.tsum_prod, e.tsum_eq H]
-  let G : ℤ → ℤ → ℝ := fun y z ↦ discreteHeatKernel α τ₁ y *
-    discreteHeatKernel α τ₂ ((i.val : ℤ) - (j.val : ℤ) - y + (N : ℤ) * z)
-  have hHG (y : ℤ) : H y = ∑' z : ℤ, G y z := by
-    dsimp only [H, G]
-    rw [discreteCircleHeatKernel_eq_tsum_of_cast α τ₂
-      (a := (i.val : ℤ) - (j.val : ℤ) - y) (by simp; ring), ← tsum_mul_left]
-  have hG : Summable (Function.uncurry G) := (summable_prod_of_nonneg fun p ↦
-    mul_nonneg (discreteHeatKernel_nonneg α τ₁ p.1)
-      (discreteHeatKernel_nonneg α τ₂ ((i.val : ℤ) - (j.val : ℤ) - p.1 + (N : ℤ) * p.2))).mpr
-    ⟨fun y ↦ (summable_discreteHeatKernel_shift_mul N α τ₂
-      ((i.val : ℤ) - (j.val : ℤ) - y)).mul_left (discreteHeatKernel α τ₁ y), hH.congr hHG⟩
-  refine (Finset.sum_congr rfl fun k _ ↦ hterm k).trans (h1.trans ((tsum_congr hHG).trans
-    (hG.tsum_comm.symm.trans ?_)))
-  rw [discreteCircleHeatKernel_def]
-  refine tsum_congr fun z ↦ ?_
-  have hconv := tsum_discreteHeatKernel_conv hα hτ₂ hτ₁ ((i.val : ℤ) - (j.val : ℤ) + (N : ℤ) * z)
-  rw [add_comm τ₂ τ₁] at hconv; rw [← hconv]
-  refine tsum_congr fun y ↦ ?_
-  dsimp only [G]; rw [mul_comm]; congr 2; ring
-
 private lemma summable_exp_neg_abs_int : Summable fun x : ℤ ↦ Real.exp (-|(x : ℝ)|) := by
   have hpos : Summable fun n : ℕ ↦ (Real.exp (-1)) ^ n :=
     summable_geometric_of_lt_one (Real.exp_pos _).le (Real.exp_lt_one_iff.mpr (by norm_num))
@@ -474,10 +364,11 @@ private lemma summable_exp_neg_abs_int : Summable fun x : ℤ ↦ Real.exp (-|(x
         (fun n : ℕ ↦ Real.exp (-1) * (Real.exp (-1)) ^ n) := by
     ext (n | n)
     · change Real.exp (-|((n : ℤ) : ℝ)|) = (Real.exp (-1)) ^ n
-      rw [Int.cast_natCast, abs_of_nonneg (Nat.cast_nonneg _), ← Real.exp_nat_mul]; congr 1; ring
+      rw [Int.cast_natCast, abs_of_nonneg
+          (Nat.cast_nonneg _), ← Real.exp_natCast_mul]; congr 1; ring
     · change Real.exp (-|((Int.negSucc n) : ℝ)|) = Real.exp (-1) * (Real.exp (-1)) ^ n
       rw [Int.cast_negSucc, Nat.cast_add, Nat.cast_one, abs_neg, abs_of_nonneg (by positivity),
-        ← Real.exp_nat_mul, ← Real.exp_add]; congr 1; ring
+        ← Real.exp_natCast_mul, ← Real.exp_add]; congr 1; ring
   rw [heq]; exact Summable.int_rec hpos (hpos.mul_left _)
 
 private lemma abs_discreteHeatFourier_le_on_Ioo (α τ : ℝ) {s : ℝ}
@@ -505,7 +396,7 @@ private lemma abs_discreteHeatFourier_le_on_Ioo (α τ : ℝ) {s : ℝ}
           rw [Int.cast_negSucc, show (-(m + 1 : ℕ) : ℝ) = -((m + 1 : ℕ) : ℝ) from rfl,
             abs_neg, Nat.abs_cast]; exact_mod_cast hnx
       have hexp1 : 1 ≤ (Real.exp 1) ^ n * Real.exp (-|(x : ℝ)|) := by
-        rw [← Real.exp_nat_mul, mul_one, ← Real.exp_add]; exact Real.one_le_exp (by linarith)
+        rw [← Real.exp_natCast_mul, mul_one, ← Real.exp_add]; exact Real.one_le_exp (by linarith)
       have hprob_nn := ssrwProb_nonneg n x
       have hprob_le : ssrwProb n x ≤ 1 := by
         rw [← tsum_ssrwProb n]
@@ -589,19 +480,140 @@ private lemma hasDerivAt_discreteCircleHeatKernel_fourier (N : ℕ) [NeZero N] (
   rw [hlap_eq, (hsp.add hsm).tsum_sub (hs0.mul_left 2), hsp.tsum_add hsm, tsum_mul_left,
     hcong_p, hcong_m]
 
-private lemma discreteCircleHeatKernel_eq_fourier_tsum {N : ℕ} {α τ : ℝ}
-    (hα : 0 < α) (hτ : 0 ≤ τ) (i j : ZMod N) :
+/-- Definitional expansion of `discreteCircleHeatKernel` as the $N\mathbb{Z}$-periodized lattice
+heat kernel. -/
+theorem discreteCircleHeatKernel_def (N : ℕ) (α τ : ℝ) (i j : ZMod N) :
     discreteCircleHeatKernel N α τ i j =
-      ∑' z : ℤ, discreteHeatFourier α τ ((i.val : ℤ) - (j.val : ℤ) + (N : ℤ) * z) := by
+      ∑' z : ℤ, discreteHeatKernel α τ ((i.val : ℤ) - (j.val : ℤ) + (N : ℤ) * z) := by
+  by_cases h : N ≠ 0 ∧ 0 < α ∧ 0 ≤ τ
+  · have : NeZero N := ⟨h.1⟩
+    rw [discreteCircleHeatKernel_eq_discreteTorusSrwKernel1D h.2.1 h.2.2]
+    let u : ℝ → ZMod N → ℝ := fun s k ↦
+      ∑' z : ℤ, discreteHeatFourier α s ((k.val : ℤ) - (j.val : ℤ) + (N : ℤ) * z)
+    have hu_deriv : ∀ s k, HasDerivAt (fun r ↦ u r k)
+        (ProbabilityTheory.jumpGenerator (ProbabilityTheory.torusStepRate1D N (α / 2))
+          (u s) k) s := fun s k ↦ by
+      rw [ProbabilityTheory.jumpGenerator_torusStepRate1D]
+      exact hasDerivAt_discreteCircleHeatKernel_fourier N α s k j
+    have hu0 : u 0 = fun k : ZMod N ↦ if k = j then 1 else 0 := by
+      ext k; simp only [u, discreteHeatFourier_zero_time]
+      by_cases hkj : k = j
+      · subst hkj; simp only [↓reduceIte]
+        have heq : (fun z : ℤ ↦
+            if (k.val : ℤ) - (k.val : ℤ) + (N : ℤ) * z = 0 then (1 : ℝ) else 0) =
+            fun z : ℤ ↦ if z = 0 then (1 : ℝ) else 0 := by ext z; simp [NeZero.ne N]
+        rw [heq, tsum_ite_eq]
+      · rw [ite_eq_right_iff.mpr fun heq ↦ (hkj heq).elim]
+        have hzero (z : ℤ) (h0 : (k.val : ℤ) - (j.val : ℤ) + (N : ℤ) * z = 0) : k = j := by
+          have hdvd : (N : ℤ) ∣ (k.val : ℤ) - (j.val : ℤ) := ⟨-z, by linarith⟩
+          simpa only [Int.cast_natCast, ZMod.natCast_zmod_val] using
+            ((ZMod.intCast_eq_intCast_iff_dvd_sub (j.val : ℤ) (k.val : ℤ) N).mpr hdvd).symm
+        simp_rw [ite_eq_right_iff.mpr fun h0 ↦ (hkj (hzero _ h0)).elim]; exact tsum_zero
+    have heq := congrFun (ProbabilityTheory.eq_jumpSemigroup_of_hasDerivAt
+      (ProbabilityTheory.torusStepRate1D N (α / 2)) u hu_deriv τ) i
+    rw [hu0, ← ProbabilityTheory.heatKernelMatrix_apply_eq_jumpSemigroup,
+      ← ProbabilityTheory.discreteTorusSrwKernel1D_def] at heq
+    rw [← heq]
+    exact (tsum_congr fun z ↦ discreteHeatKernel_eq_discreteHeatFourier h.2.1 h.2.2 _).symm
+  · dsimp only [discreteCircleHeatKernel]
+    split_ifs
+    by_cases hN : N = 0
+    · subst hN
+      simp only [Nat.cast_zero, zero_mul, add_zero]
+      by_cases hc : discreteHeatKernel α τ ((i.val : ℤ) - (j.val : ℤ)) = 0
+      · simp [hc]
+      · have hpos : 0 < discreteHeatKernel α τ ((i.val : ℤ) - (j.val : ℤ)) :=
+          lt_of_le_of_ne (discreteHeatKernel_nonneg α τ _) (Ne.symm hc)
+        exact (tsum_eq_zero_of_not_summable fun hs ↦
+          @not_finite ℤ _ (Finite.of_summable_const hpos hs)).symm
+    · have hnot : ¬ (0 < α ∧ 0 ≤ τ) := fun h2 ↦ h ⟨hN, h2⟩
+      simp [discreteHeatKernel_def, hnot]
+
+/-- Re-centering identity for `discreteCircleHeatKernel` along any integer lift of `i - j`. -/
+theorem discreteCircleHeatKernel_eq_tsum_of_cast {N : ℕ} [NeZero N] (α τ : ℝ) {i j : ZMod N}
+    {a : ℤ} (ha : (a : ZMod N) = i - j) :
+    discreteCircleHeatKernel N α τ i j = ∑' z : ℤ, discreteHeatKernel α τ (a + (N : ℤ) * z) := by
   rw [discreteCircleHeatKernel_def]
-  exact tsum_congr fun _ ↦ discreteHeatKernel_eq_discreteHeatFourier hα hτ _
+  exact tsum_periodize_congr N (discreteHeatKernel α τ) (by simp [ha])
+
+/-- Nonnegativity of `discreteCircleHeatKernel`. -/
+theorem discreteCircleHeatKernel_nonneg (N : ℕ) (α τ : ℝ) (i j : ZMod N) :
+    0 ≤ discreteCircleHeatKernel N α τ i j := by
+  dsimp only [discreteCircleHeatKernel]
+  split_ifs with h
+  · have : NeZero N := ⟨h.1⟩
+    exact ProbabilityTheory.discreteTorusSrwKernel1D_nonneg (by linarith [h.2.1]) h.2.2 i j
+  · exact le_rfl
+
+/-- Strict positivity of `discreteCircleHeatKernel` for `0 < α` and `0 < τ`. -/
+theorem discreteCircleHeatKernel_pos {N : ℕ} [NeZero N] {α τ : ℝ} (hα : 0 < α) (hτ : 0 < τ)
+    (i j : ZMod N) : 0 < discreteCircleHeatKernel N α τ i j := by
+  rw [discreteCircleHeatKernel_def]
+  exact (discreteHeatKernel_pos hα hτ ((i.val : ℤ) - (j.val : ℤ) + (N : ℤ) * 0)).trans_le <|
+    (summable_discreteHeatKernel_shift_mul N α τ _).le_tsum 0 fun _ _ ↦
+      discreteHeatKernel_nonneg α τ _
+
+/-- Initial Dirac-delta value of `discreteCircleHeatKernel` at `τ = 0` for `0 < α`. -/
+@[simp, grind =] theorem discreteCircleHeatKernel_zero {N : ℕ} [NeZero N] {α : ℝ} (hα : 0 < α)
+    (i j : ZMod N) : discreteCircleHeatKernel N α 0 i j = if i = j then 1 else 0 := by
+  rw [discreteCircleHeatKernel_eq_discreteTorusSrwKernel1D hα le_rfl,
+    ProbabilityTheory.discreteTorusSrwKernel1D_zero]
+
+/-- Symmetry of `discreteCircleHeatKernel` in its spatial arguments. -/
+theorem discreteCircleHeatKernel_symm (N : ℕ) (α τ : ℝ) (i j : ZMod N) :
+    discreteCircleHeatKernel N α τ i j = discreteCircleHeatKernel N α τ j i := by
+  dsimp only [discreteCircleHeatKernel]
+  split_ifs with h
+  · have : NeZero N := ⟨h.1⟩
+    exact ProbabilityTheory.discreteTorusSrwKernel1D_symm (α / 2) τ i j
+  · rfl
+
+/-- Translation invariance of `discreteCircleHeatKernel`. -/
+theorem discreteCircleHeatKernel_add_right (N : ℕ) [NeZero N] (α τ : ℝ) (i j z : ZMod N) :
+    discreteCircleHeatKernel N α τ (i + z) (j + z) = discreteCircleHeatKernel N α τ i j := by
+  dsimp only [discreteCircleHeatKernel]
+  split_ifs with h
+  · exact ProbabilityTheory.discreteTorusSrwKernel1D_add_right (α / 2) τ i j z
+  · rfl
+
+/-- Time-rate scaling identity
+`discreteCircleHeatKernel N α (c * τ) = discreteCircleHeatKernel N (c * α) τ` for `0 < c`. -/
+theorem discreteCircleHeatKernel_mul_time (N : ℕ) (α : ℝ) {c : ℝ} (hc : 0 < c) (τ : ℝ)
+    (i j : ZMod N) :
+    discreteCircleHeatKernel N α (c * τ) i j = discreteCircleHeatKernel N (c * α) τ i j := by
+  have hcond : (N ≠ 0 ∧ 0 < α ∧ 0 ≤ c * τ) ↔ (N ≠ 0 ∧ 0 < c * α ∧ 0 ≤ τ) :=
+    and_congr Iff.rfl (and_congr (mul_pos_iff_of_pos_left hc).symm
+      (mul_nonneg_iff_of_pos_left hc))
+  by_cases h : N ≠ 0 ∧ 0 < α ∧ 0 ≤ c * τ
+  · have : NeZero N := ⟨h.1⟩
+    have h' := hcond.mp h
+    rw [discreteCircleHeatKernel_eq_discreteTorusSrwKernel1D h.2.1 h.2.2,
+      discreteCircleHeatKernel_eq_discreteTorusSrwKernel1D h'.2.1 h'.2.2,
+      ProbabilityTheory.discreteTorusSrwKernel1D_mul_time, mul_div_assoc']
+  · have h' := mt hcond.mpr h
+    simp [discreteCircleHeatKernel, h, h']
+
+/-- Total mass conservation `∑ j : ZMod N, discreteCircleHeatKernel N α τ i j = 1`. -/
+theorem sum_discreteCircleHeatKernel_eq_one {N : ℕ} [NeZero N] {α τ : ℝ} (hα : 0 < α)
+    (hτ : 0 ≤ τ) (i : ZMod N) : (∑ j : ZMod N, discreteCircleHeatKernel N α τ i j) = 1 := by
+  simp_rw [discreteCircleHeatKernel_eq_discreteTorusSrwKernel1D hα hτ]
+  exact ProbabilityTheory.sum_discreteTorusSrwKernel1D_row (α / 2) τ i
+
+/-- Chapman–Kolmogorov semigroup identity for `discreteCircleHeatKernel`. -/
+theorem discreteCircleHeatKernel_semigroup {N : ℕ} [NeZero N] {α τ₁ τ₂ : ℝ} (hα : 0 < α)
+    (hτ₁ : 0 ≤ τ₁) (hτ₂ : 0 ≤ τ₂) (i j : ZMod N) :
+    (∑ k : ZMod N, discreteCircleHeatKernel N α τ₁ i k * discreteCircleHeatKernel N α τ₂ k j) =
+      discreteCircleHeatKernel N α (τ₁ + τ₂) i j := by
+  simp_rw [discreteCircleHeatKernel_eq_discreteTorusSrwKernel1D hα hτ₁,
+    discreteCircleHeatKernel_eq_discreteTorusSrwKernel1D hα hτ₂,
+    discreteCircleHeatKernel_eq_discreteTorusSrwKernel1D hα (add_nonneg hτ₁ hτ₂)]
+  exact ProbabilityTheory.discreteTorusSrwKernel1D_semigroup (α / 2) τ₁ τ₂ i j
 
 /-- Continuity of `τ ↦ discreteCircleHeatKernel N α τ i j` on `[0, ∞)` for `0 < α`. -/
 theorem continuousOn_discreteCircleHeatKernel_Ici {N : ℕ} [NeZero N] {α : ℝ} (hα : 0 < α)
     (i j : ZMod N) : ContinuousOn (fun τ ↦ discreteCircleHeatKernel N α τ i j) (Ici 0) :=
-  (continuous_iff_continuousAt.mpr fun s ↦
-    (hasDerivAt_discreteCircleHeatKernel_fourier N α s i j).continuousAt).continuousOn.congr
-      fun _ hτ ↦ discreteCircleHeatKernel_eq_fourier_tsum hα hτ i j
+  (ProbabilityTheory.continuous_discreteTorusSrwKernel1D (α / 2) i j).continuousOn.congr
+    fun _ hτ ↦ discreteCircleHeatKernel_eq_discreteTorusSrwKernel1D hα hτ i j
 
 /-- Right-hand time derivative of `discreteCircleHeatKernel` on `[0, ∞)`. -/
 theorem hasDerivWithinAt_discreteCircleHeatKernel_Ici {N : ℕ} [NeZero N] {α τ : ℝ}
@@ -610,12 +622,13 @@ theorem hasDerivWithinAt_discreteCircleHeatKernel_Ici {N : ℕ} [NeZero N] {α �
       ((α / 2) * (discreteCircleHeatKernel N α τ (i + 1) j +
         discreteCircleHeatKernel N α τ (i - 1) j - 2 * discreteCircleHeatKernel N α τ i j))
       (Ici 0) τ := by
-  have hf := (hasDerivAt_discreteCircleHeatKernel_fourier N α τ i j).hasDerivWithinAt (s := Ici 0)
-  rw [← discreteCircleHeatKernel_eq_fourier_tsum hα hτ (i + 1) j,
-    ← discreteCircleHeatKernel_eq_fourier_tsum hα hτ (i - 1) j,
-    ← discreteCircleHeatKernel_eq_fourier_tsum hα hτ i j] at hf
-  exact hf.congr (fun s hs ↦ discreteCircleHeatKernel_eq_fourier_tsum hα hs i j)
-    (discreteCircleHeatKernel_eq_fourier_tsum hα hτ i j)
+  have hf := (ProbabilityTheory.hasDerivAt_discreteTorusSrwKernel1D (α / 2) τ i j).hasDerivWithinAt
+    (s := Ici 0)
+  rw [← discreteCircleHeatKernel_eq_discreteTorusSrwKernel1D hα hτ (i + 1) j,
+    ← discreteCircleHeatKernel_eq_discreteTorusSrwKernel1D hα hτ (i - 1) j,
+    ← discreteCircleHeatKernel_eq_discreteTorusSrwKernel1D hα hτ i j] at hf
+  exact hf.congr (fun _ hs ↦ discreteCircleHeatKernel_eq_discreteTorusSrwKernel1D hα hs i j)
+    (discreteCircleHeatKernel_eq_discreteTorusSrwKernel1D hα hτ i j)
 
 /-- Forward discrete heat ODE for `discreteCircleHeatKernel` on `(0, ∞)`. -/
 theorem hasDerivAt_discreteCircleHeatKernel {N : ℕ} [NeZero N] {α τ : ℝ}
@@ -664,15 +677,47 @@ theorem sum_abs_discreteCircleHeatKernel_sub_succ_le {N : ℕ} [NeZero N] {α τ
     (hsum_eq.trans_le (tsum_abs_discreteHeatKernel_sub_succ_le hα hτ))
 
 /-- Canonical $d$-dimensional continuous-time simple symmetric random walk heat kernel on
-`Fin d → ZMod N`, defined as the $d$-fold tensor product of `discreteCircleHeatKernel` with
-generator `(α / 2) * discreteTorusLaplacian`. -/
-def discreteTorusHeatKernel (d N : ℕ) (α τ : ℝ) (i j : Fin d → ZMod N) : ℝ :=
-  ∏ m : Fin d, discreteCircleHeatKernel N α τ (i m) (j m)
+`Fin d → ZMod N` with generator `(α / 2) * discreteTorusLaplacian`, backed canonically by
+`ProbabilityTheory.discreteTorusSrwKernel d N (α / 2) τ` for `N ≠ 0`, `0 < α`, and `0 ≤ τ`. -/
+@[expose] def discreteTorusHeatKernel (d N : ℕ) (α τ : ℝ) (i j : Fin d → ZMod N) : ℝ :=
+  if h : N ≠ 0 ∧ 0 < α ∧ 0 ≤ τ then
+    let : NeZero N := ⟨h.1⟩
+    ProbabilityTheory.discreteTorusSrwKernel d N (α / 2) τ i j
+  else if d = 0 then 1 else 0
 
-/-- Definitional expansion of `discreteTorusHeatKernel`. -/
+/-- Bridge between `discreteTorusHeatKernel` and `ProbabilityTheory.discreteTorusSrwKernel` for
+`[NeZero N]`, `0 < α`, and `0 ≤ τ`. -/
+theorem discreteTorusHeatKernel_eq_discreteTorusSrwKernel {d N : ℕ} [NeZero N] {α τ : ℝ}
+    (hα : 0 < α) (hτ : 0 ≤ τ) (i j : Fin d → ZMod N) :
+    discreteTorusHeatKernel d N α τ i j =
+      ProbabilityTheory.discreteTorusSrwKernel d N (α / 2) τ i j := by
+  dsimp only [discreteTorusHeatKernel]
+  split_ifs with h
+  · rfl
+  · exact absurd ⟨NeZero.ne N, hα, hτ⟩ h
+  · exact absurd ⟨NeZero.ne N, hα, hτ⟩ h
+
+/-- Bridge between `discreteTorusHeatKernel` and `ProbabilityTheory.heatKernelMatrix (torusSrwRate)`
+for `3 ≤ N`, `0 < α`, and `0 ≤ τ`. -/
+theorem discreteTorusHeatKernel_eq_heatKernelMatrix_torusSrwRate {d N : ℕ} [NeZero N] (hN : 3 ≤ N)
+    {α τ : ℝ} (hα : 0 < α) (hτ : 0 ≤ τ) (i j : Fin d → ZMod N) :
+    discreteTorusHeatKernel d N α τ i j =
+      ProbabilityTheory.heatKernelMatrix (ProbabilityTheory.torusSrwRate d N) (α * τ) i j := by
+  rw [discreteTorusHeatKernel_eq_discreteTorusSrwKernel hα hτ,
+    ProbabilityTheory.discreteTorusSrwKernel_eq_heatKernelMatrix_torusSrwRate hN]
+  ring_nf
+
+/-- Definitional product expansion of `discreteTorusHeatKernel`. -/
 theorem discreteTorusHeatKernel_def (d N : ℕ) (α τ : ℝ) (i j : Fin d → ZMod N) :
     discreteTorusHeatKernel d N α τ i j =
-      ∏ m : Fin d, discreteCircleHeatKernel N α τ (i m) (j m) := by rfl
+      ∏ m : Fin d, discreteCircleHeatKernel N α τ (i m) (j m) := by
+  by_cases h : N ≠ 0 ∧ 0 < α ∧ 0 ≤ τ
+  · have : NeZero N := ⟨h.1⟩
+    rw [discreteTorusHeatKernel_eq_discreteTorusSrwKernel h.2.1 h.2.2,
+      ProbabilityTheory.discreteTorusSrwKernel_eq_prod]
+    exact Finset.prod_congr rfl fun m _ ↦
+      (discreteCircleHeatKernel_eq_discreteTorusSrwKernel1D h.2.1 h.2.2 (i m) (j m)).symm
+  · cases d <;> simp [discreteTorusHeatKernel, discreteCircleHeatKernel, h]
 
 /-- Time-rate scaling identity
 `discreteTorusHeatKernel d N α (c * τ) = discreteTorusHeatKernel d N (c * α) τ` for `0 < c`. -/
@@ -683,42 +728,48 @@ theorem discreteTorusHeatKernel_mul_time (d N : ℕ) (α : ℝ) {c : ℝ} (hc : 
 
 /-- Nonnegativity of `discreteTorusHeatKernel`. -/
 theorem discreteTorusHeatKernel_nonneg (d N : ℕ) (α τ : ℝ) (i j : Fin d → ZMod N) :
-    0 ≤ discreteTorusHeatKernel d N α τ i j :=
-  Finset.prod_nonneg fun m _ ↦ discreteCircleHeatKernel_nonneg N α τ (i m) (j m)
+    0 ≤ discreteTorusHeatKernel d N α τ i j := by
+  rw [discreteTorusHeatKernel_def]
+  exact Finset.prod_nonneg fun m _ ↦ discreteCircleHeatKernel_nonneg N α τ (i m) (j m)
 
 /-- Strict positivity of `discreteTorusHeatKernel` for `0 < α` and `0 < τ`. -/
 theorem discreteTorusHeatKernel_pos {d N : ℕ} [NeZero N] {α τ : ℝ} (hα : 0 < α) (hτ : 0 < τ)
-    (i j : Fin d → ZMod N) : 0 < discreteTorusHeatKernel d N α τ i j :=
-  Finset.prod_pos fun m _ ↦ discreteCircleHeatKernel_pos hα hτ (i m) (j m)
+    (i j : Fin d → ZMod N) : 0 < discreteTorusHeatKernel d N α τ i j := by
+  rw [discreteTorusHeatKernel_def]
+  exact Finset.prod_pos fun m _ ↦ discreteCircleHeatKernel_pos hα hτ (i m) (j m)
 
 /-- Initial Dirac-delta value of `discreteTorusHeatKernel` at `τ = 0` for `0 < α`. -/
 @[simp, grind =] theorem discreteTorusHeatKernel_zero {d N : ℕ} [NeZero N] {α : ℝ} (hα : 0 < α)
     (i j : Fin d → ZMod N) : discreteTorusHeatKernel d N α 0 i j = if i = j then 1 else 0 := by
-  rw [discreteTorusHeatKernel_def]
-  simp_rw [discreteCircleHeatKernel_zero hα]
-  by_cases hij : i = j
-  · subst hij; simp
-  · obtain ⟨m, hm⟩ : ∃ m : Fin d, i m ≠ j m := by contrapose! hij; ext m; exact hij m
-    rw [ite_eq_right_iff.mpr fun h ↦ (hij h).elim]
-    exact Finset.prod_eq_zero (Finset.mem_univ m) (by simp [hm])
+  rw [discreteTorusHeatKernel_eq_discreteTorusSrwKernel hα le_rfl,
+    ProbabilityTheory.discreteTorusSrwKernel_zero]
 
 /-- Spatial symmetry of `discreteTorusHeatKernel`. -/
 theorem discreteTorusHeatKernel_symm (d N : ℕ) (α τ : ℝ) (i j : Fin d → ZMod N) :
-    discreteTorusHeatKernel d N α τ i j = discreteTorusHeatKernel d N α τ j i :=
-  Finset.prod_congr rfl fun m _ ↦ discreteCircleHeatKernel_symm N α τ (i m) (j m)
+    discreteTorusHeatKernel d N α τ i j = discreteTorusHeatKernel d N α τ j i := by
+  dsimp only [discreteTorusHeatKernel]
+  split_ifs with h
+  · have : NeZero N := ⟨h.1⟩
+    exact ProbabilityTheory.discreteTorusSrwKernel_symm (α / 2) τ i j
+  · rfl
+  · rfl
 
 /-- Spatial shift invariance of `discreteTorusHeatKernel`. -/
 theorem discreteTorusHeatKernel_add_right (d N : ℕ) [NeZero N] (α τ : ℝ)
     (i j z : Fin d → ZMod N) :
-    discreteTorusHeatKernel d N α τ (i + z) (j + z) = discreteTorusHeatKernel d N α τ i j :=
-  Finset.prod_congr rfl fun m _ ↦ discreteCircleHeatKernel_add_right N α τ (i m) (j m) (z m)
+    discreteTorusHeatKernel d N α τ (i + z) (j + z) = discreteTorusHeatKernel d N α τ i j := by
+  dsimp only [discreteTorusHeatKernel]
+  split_ifs with h
+  · exact ProbabilityTheory.discreteTorusSrwKernel_add_right (α / 2) τ i j z
+  · rfl
+  · rfl
 
 /-- Total mass conservation `∑ j, discreteTorusHeatKernel d N α τ i j = 1`. -/
 theorem sum_discreteTorusHeatKernel_eq_one {d N : ℕ} [NeZero N] {α τ : ℝ}
     (hα : 0 < α) (hτ : 0 ≤ τ) (i : Fin d → ZMod N) :
     (∑ j : Fin d → ZMod N, discreteTorusHeatKernel d N α τ i j) = 1 := by
-  simp_rw [discreteTorusHeatKernel_def]; rw [← Fintype.prod_sum]
-  exact Finset.prod_eq_one fun m _ ↦ sum_discreteCircleHeatKernel_eq_one hα hτ (i m)
+  simp_rw [discreteTorusHeatKernel_eq_discreteTorusSrwKernel hα hτ]
+  exact ProbabilityTheory.sum_discreteTorusSrwKernel_row (α / 2) τ i
 
 /-- Chapman–Kolmogorov semigroup identity for `discreteTorusHeatKernel`. -/
 theorem discreteTorusHeatKernel_semigroup {d N : ℕ} [NeZero N] {α τ₁ τ₂ : ℝ}
@@ -726,19 +777,17 @@ theorem discreteTorusHeatKernel_semigroup {d N : ℕ} [NeZero N] {α τ₁ τ₂
     (∑ k : Fin d → ZMod N,
         discreteTorusHeatKernel d N α τ₁ i k * discreteTorusHeatKernel d N α τ₂ k j) =
       discreteTorusHeatKernel d N α (τ₁ + τ₂) i j := by
-  simp only [discreteTorusHeatKernel_def, ← Finset.prod_mul_distrib]
-  rw [← Fintype.prod_sum (fun m r ↦
-    discreteCircleHeatKernel N α τ₁ (i m) r * discreteCircleHeatKernel N α τ₂ r (j m))]
-  refine Finset.prod_congr rfl fun m _ ↦ ?_
-  rw [discreteCircleHeatKernel_semigroup hα hτ₁ hτ₂ (i m) (j m)]
+  simp_rw [discreteTorusHeatKernel_eq_discreteTorusSrwKernel hα hτ₁,
+    discreteTorusHeatKernel_eq_discreteTorusSrwKernel hα hτ₂,
+    discreteTorusHeatKernel_eq_discreteTorusSrwKernel hα (add_nonneg hτ₁ hτ₂)]
+  exact ProbabilityTheory.discreteTorusSrwKernel_semigroup (α / 2) τ₁ τ₂ i j
 
 /-- Continuity of `τ ↦ discreteTorusHeatKernel d N α τ i j` on `[0, ∞)` for `0 < α`. -/
 theorem continuousOn_discreteTorusHeatKernel_Ici {d N : ℕ} [NeZero N] {α : ℝ} (hα : 0 < α)
     (i j : Fin d → ZMod N) :
-    ContinuousOn (fun τ ↦ discreteTorusHeatKernel d N α τ i j) (Ici 0) := by
-  simp_rw [discreteTorusHeatKernel_def]
-  exact continuousOn_finsetProd Finset.univ fun m _ ↦
-    continuousOn_discreteCircleHeatKernel_Ici hα (i m) (j m)
+    ContinuousOn (fun τ ↦ discreteTorusHeatKernel d N α τ i j) (Ici 0) :=
+  (ProbabilityTheory.continuous_discreteTorusSrwKernel (α / 2) i j).continuousOn.congr
+    fun _ hτ ↦ discreteTorusHeatKernel_eq_discreteTorusSrwKernel hα hτ i j
 
 /-- Right-hand time derivative of `discreteTorusHeatKernel` on `[0, ∞)`. -/
 theorem hasDerivWithinAt_discreteTorusHeatKernel_Ici {d N : ℕ} [NeZero N] {α τ : ℝ}
@@ -747,30 +796,14 @@ theorem hasDerivWithinAt_discreteTorusHeatKernel_Ici {d N : ℕ} [NeZero N] {α 
       ((α / 2) *
         discreteTorusLaplacian (fun k ↦ discreteTorusHeatKernel d N α τ k j) i)
       (Ici 0) τ := by
-  simp_rw [discreteTorusHeatKernel_def]
-  let f : Fin d → ℝ → ℝ := fun m s ↦ discreteCircleHeatKernel N α s (i m) (j m)
-  let f' : Fin d → ℝ := fun m ↦ (α / 2) *
-    (discreteCircleHeatKernel N α τ (i m + 1) (j m) +
-     discreteCircleHeatKernel N α τ (i m - 1) (j m) -
-     2 * discreteCircleHeatKernel N α τ (i m) (j m))
-  have hf (m : Fin d) : HasDerivWithinAt (f m) (f' m) (Ici 0) τ :=
-    hasDerivWithinAt_discreteCircleHeatKernel_Ici (N := N) hα hτ (i m) (j m)
-  refine (HasDerivWithinAt.fun_finsetProd (u := Finset.univ) (fun m _ ↦ hf m)).congr_deriv ?_
-  rw [discreteTorusLaplacian_def, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun m _ ↦ ?_
-  have hsh (δ : ZMod N) :
-      (∏ r ∈ Finset.univ.erase m, f r τ) *
-          discreteCircleHeatKernel N α τ (i m + δ) (j m) =
-        ∏ r : Fin d, discreteCircleHeatKernel N α τ
-          ((i + Pi.single m δ : Fin d → ZMod N) r) (j r) := by
-    rw [mul_comm, ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ m)]
-    congr 1; · simp
-    · exact Finset.prod_congr rfl fun r hr ↦ by
-        simp [f, Pi.add_apply, Pi.single_eq_of_ne (Finset.mem_erase.mp hr).1]
-  have hp := hsh 1; have hm := hsh (-1); have h0 := hsh 0
-  rw [← sub_eq_add_neg, Pi.single_neg, ← sub_eq_add_neg] at hm
-  rw [add_zero, Pi.single_zero, add_zero] at h0
-  dsimp [f']; linear_combination (α / 2) * (hp + hm - 2 * h0)
+  have hf := (ProbabilityTheory.hasDerivAt_discreteTorusSrwKernel (α / 2) τ i j).hasDerivWithinAt
+    (s := Ici 0)
+  have heq : (fun k ↦ ProbabilityTheory.discreteTorusSrwKernel d N (α / 2) τ k j) =
+      fun k ↦ discreteTorusHeatKernel d N α τ k j :=
+    funext fun k ↦ (discreteTorusHeatKernel_eq_discreteTorusSrwKernel hα hτ k j).symm
+  rw [heq] at hf
+  exact hf.congr (fun _ hs ↦ discreteTorusHeatKernel_eq_discreteTorusSrwKernel hα hs i j)
+    (discreteTorusHeatKernel_eq_discreteTorusSrwKernel hα hτ i j)
 
 /-- Forward discrete heat ODE for `discreteTorusHeatKernel` on `(0, ∞)`. -/
 theorem hasDerivAt_discreteTorusHeatKernel {d N : ℕ} [NeZero N] {α τ : ℝ}

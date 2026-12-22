@@ -157,7 +157,7 @@ private lemma polyGramMatrix_spectral_decomp (μ : Measure E)
         (Fin (Module.finrank ℝ (Module.polyFunSubmodule E k))) ℝ)
       (hH : G.IsHermitian),
       (∀ c d : Fin (Module.finrank ℝ (Module.polyFunSubmodule E k)) → ℝ,
-        ∫ u in KHat, (∑ i, c i • e₀ i).1 u * (∑ j, d j • e₀ j).1 u ∂μ =
+        ∫ u in KHat, (∑ i, c i • e₀ i).val u * (∑ j, d j • e₀ j).val u ∂μ =
           dotProduct c (G.mulVec d)) ∧
       (∀ i j, dotProduct ⇑(hH.eigenvectorBasis i) ⇑(hH.eigenvectorBasis j) =
         if i = j then 1 else 0) ∧
@@ -166,14 +166,14 @@ private lemma polyGramMatrix_spectral_decomp (μ : Measure E)
   let P := Module.polyFunSubmodule E k
   let n := Module.finrank ℝ P
   let G : Matrix (Fin n) (Fin n) ℝ :=
-    Matrix.of fun i j ↦ ∫ u in KHat, (e₀ i).1 u * (e₀ j).1 u ∂μ
+    Matrix.of fun i j ↦ ∫ u in KHat, (e₀ i).val u * (e₀ j).val u ∂μ
   have hG_symm : G.IsSymm := Matrix.IsSymm.ext fun i j ↦ by
     simp only [G, Matrix.of_apply]; congr 1; ext u; ring
   have hquad : ∀ c d : Fin n → ℝ,
-      ∫ u in KHat, (∑ i : Fin n, c i • e₀ i).1 u * (∑ j : Fin n, d j • e₀ j).1 u ∂μ =
+      ∫ u in KHat, (∑ i : Fin n, c i • e₀ i).val u * (∑ j : Fin n, d j • e₀ j).val u ∂μ =
         dotProduct c (G.mulVec d) := fun c d ↦ by
-    have hfun : (fun u ↦ (∑ i : Fin n, c i • e₀ i).1 u * (∑ j : Fin n, d j • e₀ j).1 u) =
-        fun u ↦ ∑ i : Fin n, c i * ∑ j : Fin n, ((e₀ i).1 u * (e₀ j).1 u) * d j := by
+    have hfun : (fun u ↦ (∑ i : Fin n, c i • e₀ i).val u * (∑ j : Fin n, d j • e₀ j).val u) =
+        fun u ↦ ∑ i : Fin n, c i * ∑ j : Fin n, ((e₀ i).val u * (e₀ j).val u) * d j := by
       ext u
       simp only [Submodule.coe_sum, Submodule.coe_smul, Finset.sum_apply, Pi.smul_apply,
         smul_eq_mul]
@@ -187,16 +187,16 @@ private lemma polyGramMatrix_spectral_decomp (μ : Measure E)
       rw [integral_const_mul, MeasureTheory.integral_finsetSum]
       · congr 1; exact Finset.sum_congr rfl fun j _ ↦ integral_mul_const (d j) _
       · exact fun j _ ↦ (integrableOn_mul_of_mem_polyFunSubmodule μ hKHat_comp
-          (e₀ i).2 (e₀ j).2).mul_const (d j)
+          (e₀ i).property (e₀ j).property).mul_const (d j)
     · refine fun i _ ↦ Integrable.const_mul ?_ (c i)
       have hsum_int : ∀ (S : Finset (Fin n)),
-          IntegrableOn (fun u ↦ ∑ j ∈ S, ((e₀ i).1 u * (e₀ j).1 u) * d j) KHat μ := fun S ↦ by
+          IntegrableOn (fun u ↦ ∑ j ∈ S, ((e₀ i).val u * (e₀ j).val u) * d j) KHat μ := fun S ↦ by
         induction S using Finset.cons_induction with
         | empty => simp
         | cons j S hj ih =>
           simp_rw [Finset.sum_cons]
           exact ((integrableOn_mul_of_mem_polyFunSubmodule μ hKHat_comp
-            (e₀ i).2 (e₀ j).2).mul_const (d j)).add ih
+            (e₀ i).property (e₀ j).property).mul_const (d j)).add ih
       exact hsum_int Finset.univ
   let hH : G.IsHermitian := Matrix.isHermitian_iff_isSymm.mpr hG_symm
   let v : Fin n → EuclideanSpace ℝ (Fin n) := hH.eigenvectorBasis
@@ -215,12 +215,13 @@ private lemma polyGramMatrix_spectral_decomp (μ : Measure E)
     simp only [↓reduceIte] at hv1
     have hv_ne : (⇑(v i) : Fin n → ℝ) ≠ 0 := fun h0 ↦ by simp [h0] at hv1
     let p_i : P := ∑ r : Fin n, v i r • e₀ r
-    have hp_ne : p_i.1 ≠ 0 := by
+    have hp_ne : p_i.val ≠ 0 := by
       intro h0
       exact hv_ne (e₀.equivFun.symm.injective
         (by simpa [p_i, Module.Basis.equivFun_symm_apply] using Subtype.ext h0))
-    have hpos := setIntegral_sq_pos_of_mem_polyFunSubmodule μ hKHat_comp hKHat_int p_i.2 hp_ne
-    have hsq_eq : (∫ u in KHat, (p_i.1 u) ^ 2 ∂μ) = hH.eigenvalues i := by
+    have hpos := setIntegral_sq_pos_of_mem_polyFunSubmodule μ hKHat_comp hKHat_int p_i.property
+        hp_ne
+    have hsq_eq : (∫ u in KHat, (p_i.val u) ^ 2 ∂μ) = hH.eigenvalues i := by
       have h1 := hquad ⇑(v i) ⇑(v i)
       simp only [p_i, sq] at hpos ⊢
       rw [h1, hH.mulVec_eigenvectorBasis i, dotProduct_smul, smul_eq_mul, hv1, mul_one]
@@ -250,14 +251,14 @@ theorem exists_l2OrthonormalBasis_polyFunSubmodule (μ : Measure E)
   let v : Fin n → EuclideanSpace ℝ (Fin n) := hH.eigenvectorBasis
   let bSub : Fin n → P := fun i ↦
     (Real.sqrt (hH.eigenvalues i))⁻¹ • ∑ r : Fin n, v i r • e₀ r
-  let bHat : Fin n → E → ℝ := fun i ↦ (bSub i).1
+  let bHat : Fin n → E → ℝ := fun i ↦ (bSub i).val
   have hb_ortho : ∀ i j : Fin n,
       ∫ u in KHat, bHat i u * bHat j u ∂μ = if i = j then 1 else 0 := fun i j ↦ by
-    have hci : (bSub i).1 =
-        (∑ r : Fin n, ((Real.sqrt (hH.eigenvalues i))⁻¹ * v i r) • e₀ r).1 := by
+    have hci : (bSub i).val =
+        (∑ r : Fin n, ((Real.sqrt (hH.eigenvalues i))⁻¹ * v i r) • e₀ r).val := by
       simp [bSub, Finset.smul_sum, smul_smul]
-    have hcj : (bSub j).1 =
-        (∑ r : Fin n, ((Real.sqrt (hH.eigenvalues j))⁻¹ * v j r) • e₀ r).1 := by
+    have hcj : (bSub j).val =
+        (∑ r : Fin n, ((Real.sqrt (hH.eigenvalues j))⁻¹ * v j r) • e₀ r).val := by
       simp [bSub, Finset.smul_sum, smul_smul]
     dsimp only [bHat]
     rw [hci, hcj, hquad]
@@ -278,9 +279,9 @@ theorem exists_l2OrthonormalBasis_polyFunSubmodule (μ : Measure E)
     apply le_antisymm
     · rw [Submodule.span_le]
       rintro _ ⟨i, rfl⟩
-      exact (bSub i).2
+      exact (bSub i).property
     · intro p hp
-      have hexp_e : ∀ r : Fin n, (e₀ r).1 ∈ Submodule.span ℝ (Set.range bHat) := fun r ↦ by
+      have hexp_e : ∀ r : Fin n, (e₀ r).val ∈ Submodule.span ℝ (Set.range bHat) := fun r ↦ by
         let δ : EuclideanSpace ℝ (Fin n) := EuclideanSpace.single r 1
         have hsum_v : ∑ i : Fin n, inner ℝ (v i) δ • v i = δ := hH.eigenvectorBasis.sum_repr' δ
         have hlin : e₀ r = ∑ i : Fin n,
@@ -301,7 +302,7 @@ theorem exists_l2OrthonormalBasis_polyFunSubmodule (μ : Measure E)
             simpa [Finset.sum_apply, smul_eq_mul] using hs
           simp_rw [hcoeff]
           simp [δ, PiLp.single_apply]
-        have hval : (e₀ r).1 =
+        have hval : (e₀ r).val =
             ∑ i : Fin n, (inner ℝ (v i) δ * Real.sqrt (hH.eigenvalues i)) • bHat i := by
           simpa [bHat, Submodule.coe_sum, Submodule.coe_smul] using congrArg Subtype.val hlin
         rw [hval]
@@ -309,7 +310,7 @@ theorem exists_l2OrthonormalBasis_polyFunSubmodule (μ : Measure E)
           Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
       have hp_repr : (⟨p, hp⟩ : P) = ∑ r : Fin n, (e₀.repr ⟨p, hp⟩ r) • e₀ r :=
         (e₀.sum_repr ⟨p, hp⟩).symm
-      have hp_val : p = ∑ r : Fin n, (e₀.repr ⟨p, hp⟩ r) • (e₀ r).1 := by
+      have hp_val : p = ∑ r : Fin n, (e₀.repr ⟨p, hp⟩ r) • (e₀ r).val := by
         change P.subtype ⟨p, hp⟩ = _
         conv_lhs => rw [hp_repr]
         rw [map_sum]
@@ -318,14 +319,14 @@ theorem exists_l2OrthonormalBasis_polyFunSubmodule (μ : Measure E)
       exact Submodule.sum_mem _ fun r _ ↦ Submodule.smul_mem _ _ (hexp_e r)
   have hb_bdd : ∀ i : Fin n, ∃ B_i ≥ 0, ∀ u ∈ KHat, |bHat i u| ≤ B_i := fun i ↦ by
     have hcont : Continuous (bHat i) :=
-      (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule (bSub i).2).1.continuous
+      (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule (bSub i).property).1.continuous
     obtain ⟨M_i, hM_i⟩ := hKHat_comp.exists_bound_of_continuousOn hcont.continuousOn
     refine ⟨max M_i 0, le_max_right _ _, fun u hu ↦ ?_⟩
     have hu_le : |bHat i u| ≤ M_i := by simpa [Real.norm_eq_abs] using hM_i u hu
     exact hu_le.trans (le_max_left _ _)
   choose B_vec hB_nn hB_le using hb_bdd
   let B : ℝ := ∑ i : Fin n, B_vec i
-  refine ⟨bHat, B, Finset.sum_nonneg fun i _ ↦ hB_nn i, fun i ↦ (bSub i).2,
+  refine ⟨bHat, B, Finset.sum_nonneg fun i _ ↦ hB_nn i, fun i ↦ (bSub i).property,
     hb_span, hb_ortho, fun i u hu ↦ (hB_le i u hu).trans ?_⟩
   exact Finset.single_le_sum (fun j _ ↦ hB_nn j) (Finset.mem_univ i)
 
@@ -356,7 +357,7 @@ theorem setIntegral_l2RieszRepLM_mul (μ : Measure E)
     [IsFiniteMeasureOnCompacts μ] [μ.IsOpenPosMeasure] (k : ℕ) {K : Set E}
     (hK_comp : IsCompact K) (hK_int : (interior K).Nonempty)
     (ℓ : Module.polyFunSubmodule E k →ₗ[ℝ] ℝ) (v : Module.polyFunSubmodule E k) :
-    ∫ x in K, (l2RieszRepLM μ k hK_comp hK_int ℓ).1 x * v.1 x ∂μ = ℓ v := by
+    ∫ x in K, (l2RieszRepLM μ k hK_comp hK_int ℓ).val x * v.val x ∂μ = ℓ v := by
   classical
   let hEx := exists_l2OrthonormalBasis_polyFunSubmodule μ k hK_comp hK_int
   let b := hEx.choose
@@ -368,21 +369,22 @@ theorem setIntegral_l2RieszRepLM_mul (μ : Measure E)
   let π : Module.polyFunSubmodule E k := l2RieszRepLM μ k hK_comp hK_int ℓ
   have hπ_eq : π = ∑ i, ℓ ⟨b i, hb_mem i⟩ • ⟨b i, hb_mem i⟩ := rfl
   let lhsLM : Module.polyFunSubmodule E k →ₗ[ℝ] ℝ :=
-    { toFun := fun w ↦ ∫ x in K, π.1 x * w.1 x ∂μ
+    { toFun := fun w ↦ ∫ x in K, π.val x * w.val x ∂μ
       map_add' := fun w₁ w₂ ↦ by
         simp only [Submodule.coe_add, Pi.add_apply, mul_add]
-        exact integral_add (integrableOn_mul_of_mem_polyFunSubmodule μ hK_comp π.2 w₁.2)
-          (integrableOn_mul_of_mem_polyFunSubmodule μ hK_comp π.2 w₂.2)
+        exact integral_add (integrableOn_mul_of_mem_polyFunSubmodule μ hK_comp π.property
+            w₁.property)
+          (integrableOn_mul_of_mem_polyFunSubmodule μ hK_comp π.property w₂.property)
       map_smul' := fun c w ↦ by
         simp only [Submodule.coe_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
-        have hmul : (fun x ↦ π.1 x * (c * w.1 x)) = fun x ↦ c * (π.1 x * w.1 x) := by
+        have hmul : (fun x ↦ π.val x * (c * w.val x)) = fun x ↦ c * (π.val x * w.val x) := by
           ext x; ring
         rw [hmul, integral_const_mul] }
   have hbasis : ∀ j, lhsLM ⟨b j, hb_mem j⟩ = ℓ ⟨b j, hb_mem j⟩ := fun j ↦ by
     dsimp only [lhsLM, LinearMap.coe_mk, AddHom.coe_mk]
     rw [hπ_eq]
     have hfun : (fun x ↦ (∑ i, ℓ ⟨b i, hb_mem i⟩ • (⟨b i, hb_mem i⟩ :
-        Module.polyFunSubmodule E k)).1 x * b j x) =
+        Module.polyFunSubmodule E k)).val x * b j x) =
         fun x ↦ ∑ i, ℓ ⟨b i, hb_mem i⟩ * (b i x * b j x) := by
       ext x
       simp only [Submodule.coe_sum, Submodule.coe_smul, Finset.sum_apply, Pi.smul_apply,
@@ -393,7 +395,7 @@ theorem setIntegral_l2RieszRepLM_mul (μ : Measure E)
       simp
     · exact fun i _ ↦ (integrableOn_mul_of_mem_polyFunSubmodule μ hK_comp
         (hb_mem i) (hb_mem j)).const_mul _
-  have hv_span : v.1 ∈ Submodule.span ℝ (Set.range b) := hb_span.symm ▸ v.2
+  have hv_span : v.val ∈ Submodule.span ℝ (Set.range b) := hb_span.symm ▸ v.property
   refine Submodule.span_induction (p := fun g hg ↦
     lhsLM ⟨g, hb_span ▸ hg⟩ = ℓ ⟨g, hb_span ▸ hg⟩) ?_ ?_ ?_ ?_ hv_span
   · rintro _ ⟨j, rfl⟩
@@ -413,19 +415,19 @@ theorem l2RieszRepLM_unique (μ : Measure E)
     [IsFiniteMeasureOnCompacts μ] [μ.IsOpenPosMeasure] (k : ℕ) {K : Set E}
     (hK_comp : IsCompact K) (hK_int : (interior K).Nonempty)
     {ℓ : Module.polyFunSubmodule E k →ₗ[ℝ] ℝ} {π : Module.polyFunSubmodule E k}
-    (hπ : ∀ v : Module.polyFunSubmodule E k, ∫ x in K, π.1 x * v.1 x ∂μ = ℓ v) :
+    (hπ : ∀ v : Module.polyFunSubmodule E k, ∫ x in K, π.val x * v.val x ∂μ = ℓ v) :
     π = l2RieszRepLM μ k hK_comp hK_int ℓ := by
   let π₀ := l2RieszRepLM μ k hK_comp hK_int ℓ
   by_contra hne
-  have hd_ne : (π - π₀).1 ≠ 0 := fun h0 ↦ hne (sub_eq_zero.mp (Subtype.ext h0))
-  have hpos := setIntegral_sq_pos_of_mem_polyFunSubmodule μ hK_comp hK_int (π - π₀).2 hd_ne
-  have hzero : ∫ x in K, ((π - π₀).1 x) ^ 2 ∂μ = 0 := by
-    have hfun : (fun x ↦ ((π - π₀).1 x) ^ 2) =
-        fun x ↦ π.1 x * (π - π₀).1 x - π₀.1 x * (π - π₀).1 x := by
+  have hd_ne : (π - π₀).val ≠ 0 := fun h0 ↦ hne (sub_eq_zero.mp (Subtype.ext h0))
+  have hpos := setIntegral_sq_pos_of_mem_polyFunSubmodule μ hK_comp hK_int (π - π₀).property hd_ne
+  have hzero : ∫ x in K, ((π - π₀).val x) ^ 2 ∂μ = 0 := by
+    have hfun : (fun x ↦ ((π - π₀).val x) ^ 2) =
+        fun x ↦ π.val x * (π - π₀).val x - π₀.val x * (π - π₀).val x := by
       ext x; simp [sq, sub_mul]
     rw [hfun, integral_sub
-      (integrableOn_mul_of_mem_polyFunSubmodule μ hK_comp π.2 (π - π₀).2)
-      (integrableOn_mul_of_mem_polyFunSubmodule μ hK_comp π₀.2 (π - π₀).2),
+      (integrableOn_mul_of_mem_polyFunSubmodule μ hK_comp π.property (π - π₀).property)
+      (integrableOn_mul_of_mem_polyFunSubmodule μ hK_comp π₀.property (π - π₀).property),
       hπ (π - π₀), setIntegral_l2RieszRepLM_mul μ k hK_comp hK_int ℓ (π - π₀), sub_self]
   linarith
 
@@ -436,7 +438,7 @@ theorem existsUnique_l2RieszRep_polyFunSubmodule (μ : Measure E)
     (hK_comp : IsCompact K) (hK_int : (interior K).Nonempty)
     (ℓ : Module.polyFunSubmodule E k →ₗ[ℝ] ℝ) :
     ∃! π : Module.polyFunSubmodule E k,
-      ∀ v : Module.polyFunSubmodule E k, ∫ x in K, π.1 x * v.1 x ∂μ = ℓ v :=
+      ∀ v : Module.polyFunSubmodule E k, ∫ x in K, π.val x * v.val x ∂μ = ℓ v :=
   ⟨l2RieszRepLM μ k hK_comp hK_int ℓ,
     setIntegral_l2RieszRepLM_mul μ k hK_comp hK_int ℓ,
     fun _ hπ ↦ l2RieszRepLM_unique μ k hK_comp hK_int hπ⟩
@@ -592,14 +594,14 @@ over `cell : K → Set E`. -/
 noncomputable def assembleBrokenPolyFun {k : ℕ} (cell : K → Set E)
     (P : K → Module.polyFunSubmodule E k) (x : E) : ℝ :=
   @dite _ (∃ κ : K, x ∈ cell κ) (Classical.propDecidable _)
-    (fun h ↦ (P (Classical.choose h)).1 x) (fun _ ↦ 0)
+    (fun h ↦ (P (Classical.choose h)).val x) (fun _ ↦ 0)
 
 omit [MeasurableSpace E] in
 theorem assembleBrokenPolyFun_def {k : ℕ} (cell : K → Set E)
     (P : K → Module.polyFunSubmodule E k) (x : E) :
     assembleBrokenPolyFun cell P x =
       @dite _ (∃ κ : K, x ∈ cell κ) (Classical.propDecidable _)
-        (fun h ↦ (P (Classical.choose h)).1 x) (fun _ ↦ 0) := rfl
+        (fun h ↦ (P (Classical.choose h)).val x) (fun _ ↦ 0) := rfl
 
 /-- On any countable `AEDisjoint μ` family of measurable cells, `assembleBrokenPolyFun cell P`
 agrees `μ.restrict (cell κ₀)`-almost everywhere with `(P κ₀).1`. -/
@@ -607,7 +609,7 @@ theorem ae_eq_assembleBrokenPolyFun [Countable K] {μ : Measure E} {k : ℕ}
     {cell : K → Set E} (hmeas : ∀ κ : K, MeasurableSet (cell κ))
     (hdisj : Pairwise (Function.onFun (AEDisjoint μ) cell))
     (P : K → Module.polyFunSubmodule E k) (κ₀ : K) :
-    assembleBrokenPolyFun cell P =ᵐ[μ.restrict (cell κ₀)] (P κ₀).1 := by
+    assembleBrokenPolyFun cell P =ᵐ[μ.restrict (cell κ₀)] (P κ₀).val := by
   classical
   let S : Set K := {κ : K | κ ≠ κ₀}
   have hS_cnt : S.Countable := Set.to_countable S
@@ -633,7 +635,7 @@ noncomputable def assembleBrokenPoly [Countable K] (μ : Measure E) (k : ℕ)
     (hdisj : Pairwise (Function.onFun (AEDisjoint μ) cell)) :
     (K → Module.polyFunSubmodule E k) →ₗ[ℝ] brokenPolySubmodule μ k cell where
   toFun P := ⟨assembleBrokenPolyFun cell P, fun κ ↦
-    ⟨(P κ).1, (P κ).2, ae_eq_assembleBrokenPolyFun hmeas hdisj P κ⟩⟩
+    ⟨(P κ).val, (P κ).property, ae_eq_assembleBrokenPolyFun hmeas hdisj P κ⟩⟩
   map_add' P₁ P₂ := Subtype.ext <| funext fun x ↦ by
     classical
     change assembleBrokenPolyFun cell (P₁ + P₂) x =
@@ -667,8 +669,8 @@ theorem abs_assembleBrokenPoly_le [Countable K] (μ : Measure E) (k : ℕ)
     (cell : K → Set E) (hmeas : ∀ κ : K, MeasurableSet (cell κ))
     (hdisj : Pairwise (Function.onFun (AEDisjoint μ) cell))
     (P : K → Module.polyFunSubmodule E k) {M : ℝ} (hM : 0 ≤ M)
-    (hP : ∀ κ : K, ∀ x ∈ cell κ, |(P κ).1 x| ≤ M) (x : E) :
-    |(assembleBrokenPoly μ k cell hmeas hdisj P).1 x| ≤ M := by
+    (hP : ∀ κ : K, ∀ x ∈ cell κ, |(P κ).val x| ≤ M) (x : E) :
+    |(assembleBrokenPoly μ k cell hmeas hdisj P).val x| ≤ M := by
   classical
   change |assembleBrokenPolyFun cell P x| ≤ M
   rw [assembleBrokenPolyFun_def]
@@ -716,21 +718,21 @@ interior under `[μ.IsOpenPosMeasure]`, extracts the unique polynomial in
 noncomputable def cellPolyRep (μ : Measure E) [μ.IsOpenPosMeasure] (k : ℕ)
     (cell : K → Set E) (κ : K) (hint : (interior (cell κ)).Nonempty) :
     brokenPolySubmodule μ k cell →ₗ[ℝ] Module.polyFunSubmodule E k where
-  toFun v := ⟨(v.2 κ).choose, (v.2 κ).choose_spec.1⟩
+  toFun v := ⟨(v.property κ).choose, (v.property κ).choose_spec.1⟩
   map_add' v₁ v₂ := Subtype.ext <| by
-    have h₁ : v₁.1 =ᵐ[μ.restrict (cell κ)] (v₁.2 κ).choose := (v₁.2 κ).choose_spec.2
-    have h₂ : v₂.1 =ᵐ[μ.restrict (cell κ)] (v₂.2 κ).choose := (v₂.2 κ).choose_spec.2
-    have h₁₂ : (v₁ + v₂).1 =ᵐ[μ.restrict (cell κ)] ((v₁ + v₂).2 κ).choose :=
-      ((v₁ + v₂).2 κ).choose_spec.2
-    refine polyFunSubmodule_eq_of_ae_eq μ hint ((v₁ + v₂).2 κ).choose_spec.1
-      (Submodule.add_mem _ (v₁.2 κ).choose_spec.1 (v₂.2 κ).choose_spec.1) ?_
+    have h₁ : v₁.val =ᵐ[μ.restrict (cell κ)] (v₁.property κ).choose := (v₁.property κ).choose_spec.2
+    have h₂ : v₂.val =ᵐ[μ.restrict (cell κ)] (v₂.property κ).choose := (v₂.property κ).choose_spec.2
+    have h₁₂ : (v₁ + v₂).val =ᵐ[μ.restrict (cell κ)] ((v₁ + v₂).property κ).choose :=
+      ((v₁ + v₂).property κ).choose_spec.2
+    refine polyFunSubmodule_eq_of_ae_eq μ hint ((v₁ + v₂).property κ).choose_spec.1
+      (Submodule.add_mem _ (v₁.property κ).choose_spec.1 (v₂.property κ).choose_spec.1) ?_
     exact h₁₂.symm.trans (h₁.mp (h₂.mono fun x hx₂ hx₁ ↦ by simp [hx₁, hx₂]))
   map_smul' c v := Subtype.ext <| by
-    have hv : v.1 =ᵐ[μ.restrict (cell κ)] (v.2 κ).choose := (v.2 κ).choose_spec.2
-    have hcv : (c • v).1 =ᵐ[μ.restrict (cell κ)] ((c • v).2 κ).choose :=
-      ((c • v).2 κ).choose_spec.2
-    refine polyFunSubmodule_eq_of_ae_eq μ hint ((c • v).2 κ).choose_spec.1
-      (Submodule.smul_mem _ c (v.2 κ).choose_spec.1) ?_
+    have hv : v.val =ᵐ[μ.restrict (cell κ)] (v.property κ).choose := (v.property κ).choose_spec.2
+    have hcv : (c • v).val =ᵐ[μ.restrict (cell κ)] ((c • v).property κ).choose :=
+      ((c • v).property κ).choose_spec.2
+    refine polyFunSubmodule_eq_of_ae_eq μ hint ((c • v).property κ).choose_spec.1
+      (Submodule.smul_mem _ c (v.property κ).choose_spec.1) ?_
     exact hcv.symm.trans (hv.mono fun x hx ↦ by simp [hx])
 
 /-- `v.1` agrees `μ.restrict (cell κ)`-almost everywhere with its polynomial representative
@@ -738,16 +740,17 @@ noncomputable def cellPolyRep (μ : Measure E) [μ.IsOpenPosMeasure] (k : ℕ)
 theorem ae_eq_cellPolyRep (μ : Measure E) [μ.IsOpenPosMeasure] (k : ℕ)
     (cell : K → Set E) (κ : K) (hint : (interior (cell κ)).Nonempty)
     (v : brokenPolySubmodule μ k cell) :
-    v.1 =ᵐ[μ.restrict (cell κ)] (cellPolyRep μ k cell κ hint v).1 :=
-  (v.2 κ).choose_spec.2
+    v.val =ᵐ[μ.restrict (cell κ)] (cellPolyRep μ k cell κ hint v).val :=
+  (v.property κ).choose_spec.2
 
 /-- Uniqueness characterization of `cellPolyRep`. -/
 theorem cellPolyRep_unique {μ : Measure E} [μ.IsOpenPosMeasure] {k : ℕ}
     {cell : K → Set E} {κ : K} (hint : (interior (cell κ)).Nonempty)
     {v : brokenPolySubmodule μ k cell} {q : Module.polyFunSubmodule E k}
-    (hq : v.1 =ᵐ[μ.restrict (cell κ)] q.1) :
+    (hq : v.val =ᵐ[μ.restrict (cell κ)] q.val) :
     cellPolyRep μ k cell κ hint v = q :=
-  Subtype.ext <| polyFunSubmodule_eq_of_ae_eq μ hint (cellPolyRep μ k cell κ hint v).2 q.2
+  Subtype.ext <| polyFunSubmodule_eq_of_ae_eq μ hint
+      (cellPolyRep μ k cell κ hint v).property q.property
     ((ae_eq_cellPolyRep μ k cell κ hint v).symm.trans hq)
 
 @[simp]
@@ -770,8 +773,8 @@ smooth polynomial representative `cellPolyRep μ k cell κ hint v`. -/
 theorem setIntegral_eq_cellPolyRep (μ : Measure E) [μ.IsOpenPosMeasure] (k : ℕ)
     (cell : K → Set E) (κ : K) (hint : (interior (cell κ)).Nonempty)
     (v : brokenPolySubmodule μ k cell) (F : E → ℝ → ℝ) :
-    ∫ x in cell κ, F x (v.1 x) ∂μ =
-      ∫ x in cell κ, F x ((cellPolyRep μ k cell κ hint v).1 x) ∂μ :=
+    ∫ x in cell κ, F x (v.val x) ∂μ =
+      ∫ x in cell κ, F x ((cellPolyRep μ k cell κ hint v).val x) ∂μ :=
   integral_congr_ae ((ae_eq_cellPolyRep μ k cell κ hint v).mono fun x hx ↦ congrArg (F x) hx)
 
 /-- On any regular closed cell (`closure (interior (cell κ)) = cell κ`), an almost-everywhere bound
@@ -781,12 +784,12 @@ theorem abs_cellPolyRep_le_of_ae_le {μ : Measure E} [μ.IsOpenPosMeasure] {k : 
     {cell : K → Set E} {κ : K} (hint : (interior (cell κ)).Nonempty)
     (hreg : closure (interior (cell κ)) = cell κ)
     {v : brokenPolySubmodule μ k cell} {M : ℝ}
-    (hv : ∀ᵐ x ∂μ.restrict (cell κ), |v.1 x| ≤ M) :
-    ∀ x ∈ cell κ, |(cellPolyRep μ k cell κ hint v).1 x| ≤ M := by
-  let q := (cellPolyRep μ k cell κ hint v).1
+    (hv : ∀ᵐ x ∂μ.restrict (cell κ), |v.val x| ≤ M) :
+    ∀ x ∈ cell κ, |(cellPolyRep μ k cell κ hint v).val x| ≤ M := by
+  let q := (cellPolyRep μ k cell κ hint v).val
   have hq_cont : Continuous q :=
     (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule
-      (cellPolyRep μ k cell κ hint v).2).1.continuous
+      (cellPolyRep μ k cell κ hint v).property).1.continuous
   have hq_ae : ∀ᵐ x ∂μ.restrict (cell κ), |q x| ≤ M :=
     (ae_eq_cellPolyRep μ k cell κ hint v).symm.mp
       (hv.mono fun x hx heq ↦ by dsimp only [q]; rwa [heq])
@@ -817,8 +820,8 @@ to `cellPolyRep`. -/
 theorem abs_cellPolyRep_le_of_forall_le {μ : Measure E} [μ.IsOpenPosMeasure] {k : ℕ}
     {cell : K → Set E} {κ : K} (hint : (interior (cell κ)).Nonempty)
     (hreg : closure (interior (cell κ)) = cell κ) (hmeas : MeasurableSet (cell κ))
-    {v : brokenPolySubmodule μ k cell} {M : ℝ} (hv : ∀ x ∈ cell κ, |v.1 x| ≤ M) :
-    ∀ x ∈ cell κ, |(cellPolyRep μ k cell κ hint v).1 x| ≤ M :=
+    {v : brokenPolySubmodule μ k cell} {M : ℝ} (hv : ∀ x ∈ cell κ, |v.val x| ≤ M) :
+    ∀ x ∈ cell κ, |(cellPolyRep μ k cell κ hint v).val x| ≤ M :=
   abs_cellPolyRep_le_of_ae_le hint hreg ((ae_restrict_mem hmeas).mono hv)
 
 /-- Every element of `brokenPolySubmodule μ k cell` is globally `AEStronglyMeasurable` with respect
@@ -839,7 +842,7 @@ theorem aestronglyMeasurable_of_mem_brokenPolySubmodule [Countable K] {μ : Meas
 
 end BrokenPolynomialSubmodule
 
-/-! ### 3. Non-Vacuity and Interface-Jump Witnesses (under standard Lean axioms)-/
+/-! ### 3. Non-Vacuity and Interface-Jump Witnesses (under standard Lean axioms) -/
 
 section Witnesses
 
@@ -862,10 +865,10 @@ theorem exists_brokenPolySubmodule_jump_witness_1d :
     let cell : Fin 2 → Set ℝ := ![Set.Icc 0 1, Set.Icc 1 2]
     ∃ (v : brokenPolySubmodule volume 1 cell)
       (hint₀ : (interior (cell 0)).Nonempty) (hint₁ : (interior (cell 1)).Nonempty),
-      (cellPolyRep volume 1 cell 0 hint₀ v).1 1 = 1 ∧
-      (cellPolyRep volume 1 cell 1 hint₁ v).1 1 = 2 ∧
-      (cellPolyRep volume 1 cell 1 hint₁ v).1 1 ≠
-        (cellPolyRep volume 1 cell 0 hint₀ v).1 1 := by
+      (cellPolyRep volume 1 cell 0 hint₀ v).val 1 = 1 ∧
+      (cellPolyRep volume 1 cell 1 hint₁ v).val 1 = 2 ∧
+      (cellPolyRep volume 1 cell 1 hint₁ v).val 1 ≠
+        (cellPolyRep volume 1 cell 0 hint₀ v).val 1 := by
   intro cell
   have hmeas : ∀ κ : Fin 2, MeasurableSet (cell κ) := fun κ ↦ by
     fin_cases κ <;> exact measurableSet_Icc
@@ -917,27 +920,27 @@ theorem exists_l2RieszRepLM_interval_p1_witness :
       rw [interior_Icc]; exact ⟨1 / 2, by norm_num, by norm_num⟩
     let ℓ : Module.polyFunSubmodule ℝ 1 →ₗ[ℝ] ℝ :=
       (LinearMap.proj (1 : ℝ)).comp (Module.polyFunSubmodule ℝ 1).subtype
-    (l2RieszRepLM volume 1 hK_comp hK_int ℓ).1 0 ≠
-      (l2RieszRepLM volume 1 hK_comp hK_int ℓ).1 1 := by
+    (l2RieszRepLM volume 1 hK_comp hK_int ℓ).val 0 ≠
+      (l2RieszRepLM volume 1 hK_comp hK_int ℓ).val 1 := by
   intro K hK_comp hK_int ℓ
   let π := l2RieszRepLM volume 1 hK_comp hK_int ℓ
   intro heq01
-  have heq01' : π.1 0 = π.1 1 := heq01
-  let c : ℝ := π.1 0
+  have heq01' : π.val 0 = π.val 1 := heq01
+  let c : ℝ := π.val 0
   have hπ_const : π = ⟨fun _ ↦ c, const_mem_polyFunSubmodule 1 c⟩ := by
     let S := Affine.Simplex.intervalSimplex (0 : ℝ) 1 zero_ne_one
     have hunis := S.isUnisolvent_polyFunSubmodule_principalNode (Module.finrank_self ℝ) 1
-    refine Subtype.ext <| hunis.eq_of_forall_apply_eq π.2 (const_mem_polyFunSubmodule 1 c) ?_
+    refine Subtype.ext <| hunis.eq_of_forall_apply_eq π.property (const_mem_polyFunSubmodule 1 c) ?_
     intro α
-    have hα : α.1 0 ≤ 1 := by simpa using α.2
-    interval_cases h0 : α.1 0
+    have hα : α.val 0 ≤ 1 := by simpa using α.property
+    interval_cases h0 : α.val 0
     · have hα_eq : α = ⟨fun _ ↦ 1 - 1, by simp⟩ := Subtype.ext <| funext fun i ↦ by
         fin_cases i; exact h0
       have hnode := Affine.Simplex.principalNode_intervalSimplex_of_pos (0 : ℝ) 1 zero_ne_one
         Nat.one_pos (le_rfl : 1 ≤ 1)
       have hnode1 : S.principalNode α = 1 := by
         rw [hα_eq]; simpa [S] using hnode
-      change π.1 (S.principalNode α) = c
+      change π.val (S.principalNode α) = c
       rw [hnode1, ← heq01']
     · have hα_eq : α = ⟨fun _ ↦ 1 - 0, by simp⟩ := Subtype.ext <| funext fun i ↦ by
         fin_cases i; exact h0
@@ -945,14 +948,14 @@ theorem exists_l2RieszRepLM_interval_p1_witness :
         Nat.one_pos (Nat.zero_le 1)
       have hnode0 : S.principalNode α = 0 := by
         rw [hα_eq]; simpa [S] using hnode
-      change π.1 (S.principalNode α) = c
+      change π.val (S.principalNode α) = c
       rw [hnode0]
   have h1 := setIntegral_l2RieszRepLM_mul volume 1 hK_comp hK_int ℓ
     ⟨fun _ ↦ 1, const_mem_polyFunSubmodule 1 1⟩
   have hx := setIntegral_l2RieszRepLM_mul volume 1 hK_comp hK_int ℓ
     ⟨fun x ↦ x, id_mem_polyFunSubmodule_real_one⟩
-  change ∫ x in K, π.1 x * 1 = 1 at h1
-  change ∫ x in K, π.1 x * x = 1 at hx
+  change ∫ x in K, π.val x * 1 = 1 at h1
+  change ∫ x in K, π.val x * x = 1 at hx
   rw [hπ_const] at h1 hx
   have hvol : volume.real K = 1 := by
     simp [K, Measure.real, Real.volume_Icc]

@@ -140,7 +140,7 @@ def zmodSubgroupMulEquiv {n d : ℕ} [NeZero n] (hd : d ∣ n) :
             ZMod.val_natCast_of_lt (hq ▸ by nlinarith [ZMod.val_lt (Multiplicative.toAdd y)])]
           exact dvd_mul_left q _⟩
       invFun := fun x ↦
-        Multiplicative.ofAdd (((Multiplicative.toAdd x.1).val / (n / d) : ℕ) : ZMod d)
+        Multiplicative.ofAdd (((Multiplicative.toAdd x.val).val / (n / d) : ℕ) : ZMod d)
       left_inv := fun y ↦ by
         simp only [hnd, toAdd_ofAdd]
         rw [ZMod.val_natCast_of_lt (hq ▸ by nlinarith [ZMod.val_lt (Multiplicative.toAdd y)]),
@@ -290,12 +290,12 @@ private theorem coeff_zmodFourierInv {n : ℕ} [NeZero n] (ζ : ℂ) (f : ZMod n
     (zmodFourierInv ζ f).coeff x =
       (n : ℂ)⁻¹ * ∑ a : ZMod n, f a * ζ ^ (-a * Multiplicative.toAdd x).val := by
   dsimp only [zmodFourierInv]
-  rw [MonoidAlgebra.coeff_smul_apply, smul_eq_mul, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+  rw [MonoidAlgebra.coeff_smul_apply, smul_eq_mul, MonoidAlgebra.coeff_sum, sum_apply]
   congr 1
   have hterm : ∀ y : Multiplicative (ZMod n),
       ((∑ a : ZMod n, f a * ζ ^ (-a * Multiplicative.toAdd y).val) •
           MonoidAlgebra.of ℂ (Multiplicative (ZMod n)) y).coeff x =
-        if y = x then ∑ a : ZMod n, f a * ζ ^ (-a * Multiplicative.toAdd y).val else 0 :=
+        if x = y then ∑ a : ZMod n, f a * ζ ^ (-a * Multiplicative.toAdd y).val else 0 :=
     fun y ↦ by
       rw [MonoidAlgebra.coeff_smul_apply, smul_eq_mul, MonoidAlgebra.of_apply,
         MonoidAlgebra.coeff_single, Finsupp.single_apply]
@@ -349,10 +349,10 @@ private theorem zmodFourierInv_zmodFourierAlgHom {n : ℕ} [NeZero n] {ζ : ℂ}
       have hz_eq : z = ∑ y : Multiplicative (ZMod n),
           z.coeff y • MonoidAlgebra.of ℂ (Multiplicative (ZMod n)) y := by
         ext y
-        rw [MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+        rw [MonoidAlgebra.coeff_sum, sum_apply]
         have hterm : ∀ w : Multiplicative (ZMod n),
             (z.coeff w • MonoidAlgebra.of ℂ (Multiplicative (ZMod n)) w).coeff y =
-              if w = y then z.coeff w else 0 := fun w ↦ by
+              if y = w then z.coeff w else 0 := fun w ↦ by
           rw [MonoidAlgebra.coeff_smul_apply, smul_eq_mul, MonoidAlgebra.of_apply,
             MonoidAlgebra.coeff_single, Finsupp.single_apply]
           split_ifs <;> simp
@@ -422,10 +422,10 @@ theorem zmodFourierAlgEquiv_apply {n : ℕ} [NeZero n] {ζ : ℂ} (hζ : IsPrimi
   have hz_eq : z = ∑ x : Multiplicative (ZMod n),
       z.coeff x • MonoidAlgebra.of ℂ (Multiplicative (ZMod n)) x := by
     ext x
-    rw [MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+    rw [MonoidAlgebra.coeff_sum, sum_apply]
     have hterm : ∀ w : Multiplicative (ZMod n),
         (z.coeff w • MonoidAlgebra.of ℂ (Multiplicative (ZMod n)) w).coeff x =
-          if w = x then z.coeff w else 0 := fun w ↦ by
+          if x = w then z.coeff w else 0 := fun w ↦ by
       rw [MonoidAlgebra.coeff_smul_apply, smul_eq_mul, MonoidAlgebra.of_apply,
         MonoidAlgebra.coeff_single, Finsupp.single_apply]
       split_ifs <;> simp
@@ -580,8 +580,8 @@ theorem zmodFourierAlgEquiv_setSum_subgroup {n : ℕ} [NeZero n] {ζ : ℂ}
       ∑ y : ZMod d, (ζ ^ (a.val * q)) ^ y.val := by
     let e : ZMod d ≃ zmodSubgroup n d :=
       Multiplicative.ofAdd.trans (zmodSubgroupMulEquiv hd).toEquiv
-    refine (Finset.sum_bij (fun (y : ZMod d) _ ↦ (e y).1)
-      (fun y _ ↦ Set.mem_toFinset.mpr (e y).2)
+    refine (Finset.sum_bij (fun (y : ZMod d) _ ↦ (e y).val)
+      (fun y _ ↦ Set.mem_toFinset.mpr (e y).property)
       (fun _ _ _ _ h ↦ e.injective (Subtype.ext h))
       (fun x hx ↦ ⟨e.symm ⟨x, Set.mem_toFinset.mp hx⟩, Finset.mem_univ _, by simp⟩)
       (fun y _ ↦ ?_)).symm
@@ -633,7 +633,7 @@ theorem zmodPrimRoot_pow_div {n d : ℕ} [NeZero n] [NeZero d] (hd : d ∣ n) :
     Nat.cast_ne_zero.mpr fun h0 ↦ NeZero.ne n (by rw [h0, mul_zero] at hq; exact hq)
   have hnd : n / d = q := by rw [hq, Nat.mul_div_cancel_left q hd0]
   dsimp only [zmodPrimRoot]
-  rw [hnd, ← Complex.exp_nat_mul, hq, Nat.cast_mul]
+  rw [hnd, ← Complex.exp_natCast_mul, hq, Nat.cast_mul]
   congr 1
   field_simp
 
@@ -665,17 +665,17 @@ private theorem indicator_mem_constOnSubalgebraZMod {n : ℕ} {P : Set (Set (ZMo
 
 private noncomputable def constOnZModLinearEquiv {n : ℕ} {P : Set (Set (ZMod n))}
     (hP : Setoid.IsPartition P) : constOnSubalgebraZMod P ≃ₗ[ℂ] (P → ℂ) where
-  toFun f L := f.1 (Setoid.nonempty_of_mem_partition hP L.2).some
+  toFun f L := f.val (Setoid.nonempty_of_mem_partition hP L.property).some
   invFun c := ⟨fun a ↦ c ⟨(hP.2 a).choose, (hP.2 a).choose_spec.1.1⟩, fun L hL a ha b hb ↦ by
     have haL := (hP.2 a).unique (hP.2 a).choose_spec.1 ⟨hL, ha⟩
     have hbL := (hP.2 b).unique (hP.2 b).choose_spec.1 ⟨hL, hb⟩
     exact congrArg c (Subtype.ext (haL.trans hbL.symm))⟩
   left_inv f := Subtype.ext <| funext fun a ↦ by
     obtain ⟨hL, ha⟩ := (hP.2 a).choose_spec.1
-    exact f.2 _ hL _ (Setoid.nonempty_of_mem_partition hP hL).some_mem a ha
+    exact f.property _ hL _ (Setoid.nonempty_of_mem_partition hP hL).some_mem a ha
   right_inv c := funext fun L ↦ congrArg c <| Subtype.ext <|
     (hP.2 _).unique (hP.2 _).choose_spec.1
-      ⟨L.2, (Setoid.nonempty_of_mem_partition hP L.2).some_mem⟩
+      ⟨L.property, (Setoid.nonempty_of_mem_partition hP L.property).some_mem⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
@@ -754,20 +754,20 @@ theorem constOnSubalgebraZMod_levelSetoid_eq {n : ℕ} [NeZero n]
   let P := (levelSetoidZMod A).classes
   have hP := Setoid.isPartition_classes (levelSetoidZMod A)
   let _ : Fintype P := Fintype.ofFinite P
-  have hf_eq : f = ∑ L : P, f (Setoid.nonempty_of_mem_partition hP L.2).some •
-      L.1.indicator (fun _ ↦ (1 : ℂ)) := by
+  have hf_eq : f = ∑ L : P, f (Setoid.nonempty_of_mem_partition hP L.property).some •
+      L.val.indicator (fun _ ↦ (1 : ℂ)) := by
     ext a
     obtain ⟨L₀, ⟨hL₀, ha⟩, -⟩ := hP.2 a
     rw [Finset.sum_apply, Finset.sum_eq_single ⟨L₀, hL₀⟩]
     · rw [Pi.smul_apply, smul_eq_mul, Set.indicator_of_mem ha, mul_one]
       exact (hf L₀ hL₀ _ (Setoid.nonempty_of_mem_partition hP hL₀).some_mem a ha).symm
     · intro L _ hL
-      have haL : a ∉ L.1 := fun hm ↦
-        hL (Subtype.ext (Setoid.eq_of_mem_eqv_class hP.2 L.2 hm hL₀ ha))
+      have haL : a ∉ L.val := fun hm ↦
+        hL (Subtype.ext (Setoid.eq_of_mem_eqv_class hP.2 L.property hm hL₀ ha))
       simp [Set.indicator_of_notMem haL]
     · exact fun h ↦ absurd (Finset.mem_univ _) h
   rw [hf_eq]
-  exact A.sum_mem fun L _ ↦ A.smul_mem (hind L.1 L.2) _
+  exact A.sum_mem fun L _ ↦ A.smul_mem (hind L.val L.property) _
 
 private noncomputable def schurSubalgebra {G : Type*} [Group G] [Finite G]
     (𝒯 : SupercharacterTheory G) : Subalgebra ℂ (MonoidAlgebra ℂ G) :=
@@ -787,22 +787,23 @@ private theorem finrank_schurSubalgebra {G : Type*} [Group G] [Finite G]
   classical
   let 𝒦 := 𝒯.superclasses
   let _ : Fintype 𝒦 := Fintype.ofFinite 𝒦
-  let b : 𝒦 → schurSubalgebra 𝒯 := fun K ↦ ⟨setSum ℂ K.1, Submodule.subset_span ⟨K.1, K.2, rfl⟩⟩
+  let b : 𝒦 → schurSubalgebra 𝒯 :=
+      fun K ↦ ⟨setSum ℂ K.val, Submodule.subset_span ⟨K.val, K.property, rfl⟩⟩
   have hli : LinearIndependent ℂ b := by
     rw [Fintype.linearIndependent_iff]
     intro c hc K₀
-    obtain ⟨x₀, hx₀⟩ := 𝒯.nonempty_of_mem_superclasses K₀.2
+    obtain ⟨x₀, hx₀⟩ := 𝒯.nonempty_of_mem_superclasses K₀.property
     have hval := congrArg (fun z : MonoidAlgebra ℂ G ↦ z.coeff x₀) (congrArg Subtype.val hc)
-    rw [AddSubmonoidClass.coe_finsetSum, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply,
+    rw [AddSubmonoidClass.coe_finsetSum, MonoidAlgebra.coeff_sum, sum_apply,
       ZeroMemClass.coe_zero, MonoidAlgebra.coeff_zero] at hval
     simp_rw [SetLike.val_smul, MonoidAlgebra.coeff_smul_apply, smul_eq_mul] at hval
-    change ∑ K : 𝒦, c K * (setSum ℂ K.1).coeff x₀ = 0 at hval
+    change ∑ K : 𝒦, c K * (setSum ℂ K.val).coeff x₀ = 0 at hval
     rw [Finset.sum_eq_single K₀] at hval
     · rw [coeff_setSum, ite_eq_left hx₀, mul_one] at hval; exact hval
     · intro K _ hKK₀
-      have hx₀K : x₀ ∉ K.1 := fun hm ↦
+      have hx₀K : x₀ ∉ K.val := fun hm ↦
         hKK₀ (Subtype.ext (Setoid.eq_of_mem_eqv_class 𝒯.isPartition_superclasses.2
-          K.2 hm K₀.2 hx₀))
+          K.property hm K₀.property hx₀))
       rw [coeff_setSum, ite_eq_right hx₀K, mul_zero]
     · exact fun h ↦ absurd (Finset.mem_univ K₀) h
   have hle : Module.finrank ℂ (schurSubalgebra 𝒯) ≤ Fintype.card 𝒦 := by
@@ -1031,13 +1032,13 @@ theorem card_dualTheory_superclasses {n : ℕ} [NeZero n]
       rintro _ ⟨⟨K', hK', rfl⟩, ⟨x, hxK', hxa⟩⟩
       rw [huniq K' ⟨hK', (show x = Multiplicative.ofAdd a by rw [← hxa, ofAdd_toAdd]) ▸ hxK'⟩]
   have hequiv : (schurSubalgebra (dualTheory 𝒯)) ≃ₗ[ℂ] constOnSubalgebraZMod P_T :=
-    { toFun := fun z ↦ ⟨Φ z.1, (mem_span_dualTheory_iff 𝒯 z.1).mp z.2⟩
-      invFun := fun f ↦ ⟨Φ.symm f.1,
-        (mem_span_dualTheory_iff 𝒯 _).mpr (by rw [Φ.apply_symm_apply]; exact f.2)⟩
-      left_inv := fun z ↦ Subtype.ext (Φ.symm_apply_apply z.1)
-      right_inv := fun f ↦ Subtype.ext (Φ.apply_symm_apply f.1)
-      map_add' := fun x y ↦ Subtype.ext (map_add Φ x.1 y.1)
-      map_smul' := fun c x ↦ Subtype.ext (map_smul Φ c x.1) }
+    { toFun := fun z ↦ ⟨Φ z.val, (mem_span_dualTheory_iff 𝒯 z.val).mp z.property⟩
+      invFun := fun f ↦ ⟨Φ.symm f.val,
+        (mem_span_dualTheory_iff 𝒯 _).mpr (by rw [Φ.apply_symm_apply]; exact f.property)⟩
+      left_inv := fun z ↦ Subtype.ext (Φ.symm_apply_apply z.val)
+      right_inv := fun f ↦ Subtype.ext (Φ.apply_symm_apply f.val)
+      map_add' := fun x y ↦ Subtype.ext (map_add Φ x.val y.val)
+      map_smul' := fun c x ↦ Subtype.ext (map_smul Φ c x.val) }
   rw [← finrank_schurSubalgebra (dualTheory 𝒯), LinearEquiv.finrank_eq hequiv,
     finrank_constOnSubalgebraZMod hP_T]
   exact Nat.card_image_of_injective (Set.image_injective.mpr Multiplicative.toAdd.injective)

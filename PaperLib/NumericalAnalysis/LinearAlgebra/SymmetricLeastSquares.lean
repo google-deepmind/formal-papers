@@ -40,6 +40,11 @@ on `PaperLib.Analysis.Matrix.ContinuousLyapunov` and
   `Matrix.posDef_of_lyapunov_posDef`, `Matrix.spectrum_inv_mul_eq_range_eigenvaluesInc`,
   `Matrix.eigenvaluesInc_mem_Icc_sInf_sSup_spectrum_inv_mul`,
   `Matrix.exists_isSymm_mul_eq_iff_isSymm`, `Matrix.exists_posDef_mul_eq_iff_posDef`.
+
+## References
+
+* Giulia Ferrandi, Michiel E. Hochstenbach, *Limited memory gradient methods for unconstrained
+  optimization*, arXiv:2308.15145 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -49,11 +54,6 @@ open scoped InnerProductSpace Matrix.Norms.Frobenius MatrixOrder
 namespace Matrix
 
 /-! ### 1. Internal Frobenius and Matrix Helpers -/
-
-private lemma frobenius_norm_sq_eq_trace {m n : Type*} [Fintype m] [Fintype n]
-    (A : Matrix m n ℝ) : ‖A‖ ^ 2 = (Aᵀ * A).trace := by
-  rw [← real_inner_self_eq_norm_sq, frobenius_inner_eq_trace_conjTranspose_mul,
-    conjTranspose_eq_transpose_of_trivial]
 
 private lemma frobenius_inner_eq_trace_transpose_mul {m n : Type*} [Fintype m] [Fintype n]
     (U V : Matrix m n ℝ) : ⟪U, V⟫_ℝ = (Uᵀ * V).trace := by
@@ -155,8 +155,8 @@ theorem frobenius_norm_sub_mul_sq_eq_trace (S Y : Matrix n m ℝ) {B : Matrix m 
     calc
       (B * (Sᵀ * Y)).trace = (Sᵀ * Y * B).trace := trace_mul_comm B (Sᵀ * Y)
       _ = (Sᵀ * (Y * B)).trace := by rw [Matrix.mul_assoc]
-  rw [frobenius_norm_sq_eq_trace, transpose_sub, transpose_mul, hB.eq,
-    Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_sub, h2sym]
+  rw [← re_trace_conjTranspose_mul_self, RCLike.re_to_real, conjTranspose_eq_transpose_of_trivial,
+    transpose_sub, transpose_mul, hB.eq, Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_sub, h2sym]
   simp only [trace_add, trace_sub, Matrix.add_mul, Matrix.mul_assoc]
   rw [hcyc]
   ring

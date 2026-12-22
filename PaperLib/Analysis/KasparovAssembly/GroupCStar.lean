@@ -268,7 +268,7 @@ lemma groupAlgebraToLeftRegular_ell2Basis_one {G : Type*} [Group G]
   refine MonoidAlgebra.induction_linear x (by simp) (fun f₁ f₂ hf₁ hf₂ ↦ by simp [hf₁, hf₂])
     fun h c ↦ ?_
   rw [groupAlgebraToLeftRegular_single, smul_apply, leftRegularCLM_ell2Basis, mul_one,
-    lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, MonoidAlgebra.coeff_single]
+    FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, MonoidAlgebra.coeff_single]
   by_cases hgh : g = h
   · subst hgh; simp
   · simp [hgh]
@@ -406,14 +406,14 @@ private lemma adjoin_leftRegularCLM_eq_span (G : Type*) [Group G] :
 /-- Every operator in $C^*_r(G)$ commutes with every right regular unitary $\rho_g$. -/
 theorem commute_reducedGroupCStar_rightRegularCLM {G : Type*} [Group G]
     (x : ReducedGroupCStar G) (g : G) :
-    Commute x.1 (rightRegularCLM G g) := by
+    Commute x.val (rightRegularCLM G g) := by
   rw [commute_iff_eq]
   have hcl : IsClosed {T : lp (fun _ : G ↦ ℂ) 2 →L[ℂ] lp (fun _ : G ↦ ℂ) 2 |
       T * rightRegularCLM G g = rightRegularCLM G g * T} :=
     isClosed_eq (by fun_prop) (by fun_prop)
-  have hx : x.1 ∈ closure (Submodule.span ℂ (Set.range (leftRegularCLM G)) :
+  have hx : x.val ∈ closure (Submodule.span ℂ (Set.range (leftRegularCLM G)) :
       Set (lp (fun _ : G ↦ ℂ) 2 →L[ℂ] lp (fun _ : G ↦ ℂ) 2)) := by
-    rw [← adjoin_leftRegularCLM_eq_span G]; exact x.2
+    rw [← adjoin_leftRegularCLM_eq_span G]; exact x.property
   refine closure_minimal (fun T hT ↦ ?_) hcl hx
   exact Submodule.span_induction
     (fun _ ⟨h, hh⟩ ↦ hh ▸ (commute_leftRegularCLM_rightRegularCLM h g).eq) (by simp)
@@ -435,10 +435,10 @@ noncomputable def canonicalGroupTrace (G : Type*) [Group G] : ReducedGroupCStar 
 
 lemma canonicalGroupTrace_def (G : Type*) [Group G] :
     (canonicalGroupTrace G : ReducedGroupCStar G → ℂ) =
-      fun T ↦ ⟪ell2Basis G 1, T.1 (ell2Basis G 1)⟫_ℂ := rfl
+      fun T ↦ ⟪ell2Basis G 1, T.val (ell2Basis G 1)⟫_ℂ := rfl
 
 @[grind =] lemma canonicalGroupTrace_apply {G : Type*} [Group G] (x : ReducedGroupCStar G) :
-    canonicalGroupTrace G x = ⟪ell2Basis G 1, x.1 (ell2Basis G 1)⟫_ℂ := rfl
+    canonicalGroupTrace G x = ⟪ell2Basis G 1, x.val (ell2Basis G 1)⟫_ℂ := rfl
 
 @[simp, grind =] theorem canonicalGroupTrace_one (G : Type*) [Group G] :
     canonicalGroupTrace G 1 = 1 := by
@@ -491,16 +491,16 @@ theorem canonicalGroupTrace_mul_comm {G : Type*} [Group G] (x y : ReducedGroupCS
       rw [← adjoin_leftRegularCLM_eq_span G]; exact hB
     exact closure_minimal (fun U hU ↦ hd2 A hA U hU)
       (isClosed_eq (by fun_prop) (by fun_prop)) hB'
-  have hx' : x.1 ∈ closure (Submodule.span ℂ (Set.range (leftRegularCLM G)) :
+  have hx' : x.val ∈ closure (Submodule.span ℂ (Set.range (leftRegularCLM G)) :
       Set (lp (fun _ : G ↦ ℂ) 2 →L[ℂ] lp (fun _ : G ↦ ℂ) 2)) := by
-    rw [← adjoin_leftRegularCLM_eq_span G]; exact x.2
-  exact closure_minimal (fun A hA ↦ hc1 A hA y.1 y.2)
+    rw [← adjoin_leftRegularCLM_eq_span G]; exact x.property
+  exact closure_minimal (fun A hA ↦ hc1 A hA y.val y.property)
     (isClosed_eq (by fun_prop) (by fun_prop)) hx'
 
 /-- Positivity identity $\tau_G(x^* x) = \|x \delta_1\|_{\ell^2(G)}^2$ for $x \in C^*_r(G)$. -/
 lemma canonicalGroupTrace_star_mul_self {G : Type*} [Group G] (x : ReducedGroupCStar G) :
-    canonicalGroupTrace G (star x * x) = ((‖x.1 (ell2Basis G 1)‖ : ℝ) : ℂ) ^ 2 := by
-  change ⟪ell2Basis G 1, (star x.1) (x.1 (ell2Basis G 1))⟫_ℂ = _
+    canonicalGroupTrace G (star x * x) = ((‖x.val (ell2Basis G 1)‖ : ℝ) : ℂ) ^ 2 := by
+  change ⟪ell2Basis G 1, (star x.val) (x.val (ell2Basis G 1))⟫_ℂ = _
   rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right,
     inner_self_eq_norm_sq_to_K]; rfl
 
@@ -524,20 +524,20 @@ theorem canonicalGroupTrace_star_mul_self_eq_zero_iff {G : Type*} [Group G]
   have : Fact (1 ≤ (2 : ENNReal)) := ⟨by norm_num⟩
   rw [canonicalGroupTrace_star_mul_self, sq_eq_zero_iff, Complex.ofReal_eq_zero,
     norm_eq_zero] at hx
-  have hbasis : ∀ g : G, x.1 (ell2Basis G g) = 0 := fun g ↦ by
+  have hbasis : ∀ g : G, x.val (ell2Basis G g) = 0 := fun g ↦ by
     have hr : rightRegularCLM G g⁻¹ (ell2Basis G 1) = ell2Basis G g := by simp
     rw [← hr]
     have hcomm := DFunLike.congr_fun (commute_reducedGroupCStar_rightRegularCLM x g⁻¹).eq
       (ell2Basis G 1)
-    change x.1 (rightRegularCLM G g⁻¹ (ell2Basis G 1)) = 0
-    change (x.1 * rightRegularCLM G g⁻¹) (ell2Basis G 1) =
-      (rightRegularCLM G g⁻¹ * x.1) (ell2Basis G 1) at hcomm
+    change x.val (rightRegularCLM G g⁻¹ (ell2Basis G 1)) = 0
+    change (x.val * rightRegularCLM G g⁻¹) (ell2Basis G 1) =
+      (rightRegularCLM G g⁻¹ * x.val) (ell2Basis G 1) at hcomm
     rw [mul_apply_eq_comp, mul_apply_eq_comp] at hcomm
     rw [hcomm, hx, map_zero]
   refine Subtype.ext (ContinuousLinearMap.ext fun f ↦ ?_)
   have hsum : HasSum (fun g : G ↦ lp.single 2 g (f g)) f := lp.hasSum_single (by norm_num) f
-  have hmap := hsum.map x.1 x.1.continuous
-  have hzero : (x.1 ∘ fun g : G ↦ lp.single 2 g (f g)) = 0 := by
+  have hmap := hsum.map x.val x.val.continuous
+  have hzero : (x.val ∘ fun g : G ↦ lp.single 2 g (f g)) = 0 := by
     ext g
     have hsg : lp.single 2 g (f g) = f g • ell2Basis G g := by
       ext k; simp [ell2Basis, Pi.single_apply]
@@ -598,7 +598,7 @@ noncomputable def canonicalGroupTracePositive (G : Type*) [Group G] :
   PositiveLinearMap.mk₀ (canonicalGroupTrace G).toLinearMap fun x hx ↦ by
     have hpos : (x : lp (fun _ : G ↦ ℂ) 2 →L[ℂ] lp (fun _ : G ↦ ℂ) 2).IsPositive :=
       ContinuousLinearMap.nonneg_iff_isPositive.mp (Subtype.coe_le_coe.mpr hx)
-    change 0 ≤ ⟪ell2Basis G 1, x.1 (ell2Basis G 1)⟫_ℂ
+    change 0 ≤ ⟪ell2Basis G 1, x.val (ell2Basis G 1)⟫_ℂ
     exact hpos.inner_nonneg_right (ell2Basis G 1)
 
 @[simp, grind =] lemma canonicalGroupTracePositive_apply {G : Type*} [Group G]
@@ -835,18 +835,18 @@ lemma reducedGroupCStar_punit_eq_smul_one (x : ReducedGroupCStar PUnit) :
     x = canonicalGroupTrace PUnit x • 1 := by
   refine Subtype.ext (ContinuousLinearMap.ext fun f ↦ ?_)
   have hf : f = f PUnit.unit • ell2Basis PUnit PUnit.unit := by ext u; cases u; simp
-  have h1 : x.1 (ell2Basis PUnit PUnit.unit) =
+  have h1 : x.val (ell2Basis PUnit PUnit.unit) =
       canonicalGroupTrace PUnit x • ell2Basis PUnit PUnit.unit := by
     ext u; cases u
-    change x.1 (ell2Basis PUnit 1) 1 = canonicalGroupTrace PUnit x * ell2Basis PUnit 1 1
+    change x.val (ell2Basis PUnit 1) 1 = canonicalGroupTrace PUnit x * ell2Basis PUnit 1 1
     rw [canonicalGroupTrace_apply, inner_ell2Basis_left, ell2Basis_apply_self, mul_one]
-  calc x.1 f = x.1 (f PUnit.unit • ell2Basis PUnit PUnit.unit) := by rw [← hf]
-    _ = f PUnit.unit • x.1 (ell2Basis PUnit PUnit.unit) := map_smul x.1 _ _
+  calc x.val f = x.val (f PUnit.unit • ell2Basis PUnit PUnit.unit) := by rw [← hf]
+    _ = f PUnit.unit • x.val (ell2Basis PUnit PUnit.unit) := map_smul x.val _ _
     _ = f PUnit.unit • (canonicalGroupTrace PUnit x • ell2Basis PUnit PUnit.unit) := by rw [h1]
     _ = canonicalGroupTrace PUnit x • (f PUnit.unit • ell2Basis PUnit PUnit.unit) :=
         smul_comm _ _ _
     _ = canonicalGroupTrace PUnit x • f := by rw [← hf]
-    _ = (canonicalGroupTrace PUnit x • (1 : ReducedGroupCStar PUnit)).1 f := rfl
+    _ = (canonicalGroupTrace PUnit x • (1 : ReducedGroupCStar PUnit)).val f := rfl
 
 /-- Base case (under standard Lean axioms): $C^*_r(\mathrm{PUnit})$ has no nontrivial idempotents.
 -/

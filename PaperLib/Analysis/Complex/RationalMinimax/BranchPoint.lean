@@ -1209,7 +1209,7 @@ private lemma sqrtChainBranch_sq (k : Fin 10) (z : ℂ) :
       rw [inv_pow, ← ofReal_pow, Real.sq_sqrt zero_le_two]
       norm_num
     have hζ_sq : exp ((Real.pi / 8 : ℝ) * I) ^ 2 = exp ((Real.pi / 4 : ℝ) * I) := by
-      rw [← exp_nat_mul]; congr 1; push_cast; ring
+      rw [← exp_natCast_mul]; congr 1; push_cast; ring
     have hpow_swap : (exp ((Real.pi / 8 : ℝ) * I) ^ (k.val - 1)) ^ 2 =
         exp ((Real.pi / 4 : ℝ) * I) ^ (k.val - 1) := by
       rw [← pow_mul, mul_comm (k.val - 1) 2, pow_mul, hζ_sq]
@@ -1409,12 +1409,12 @@ theorem not_superexp_ratBestError_sqrt_three_halves_sub :
   let ω : ℂ := exp ((Real.pi / 4 : ℝ) * I)
   have hζ_8 : ζ ^ 8 = -1 := by
     dsimp [ζ]
-    rw [← exp_nat_mul]
+    rw [← exp_natCast_mul]
     calc
       exp ((8 : ℂ) * (↑(Real.pi / 8) * I)) = exp (Real.pi * I) := by congr 1; push_cast; ring
       _ = -1 := exp_pi_mul_I
   have hω_8 : ω ^ 8 = 1 := by
-    have hζ_sq : ζ ^ 2 = ω := by dsimp [ζ, ω]; rw [← exp_nat_mul]; congr 1; push_cast; ring
+    have hζ_sq : ζ ^ 2 = ω := by dsimp [ζ, ω]; rw [← exp_natCast_mul]; congr 1; push_cast; ring
     rw [← hζ_sq, ← pow_mul, show 2 * 8 = 8 * 2 by rfl, pow_mul, hζ_8]
     norm_num
   have hK_compact : IsCompact (closedBall (0 : ℂ) 1) := isCompact_closedBall 0 1

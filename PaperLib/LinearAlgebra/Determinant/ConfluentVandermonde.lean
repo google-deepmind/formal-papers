@@ -31,8 +31,7 @@ semirings and establishes their full-row-rank, kernel-dimension, row-independenc
 determinant criteria over characteristic-zero fields:
 
 1. **Confluent Vandermonde matrices and coefficient-polynomial evaluation**
-   (`Matrix.confluentVandermondeBlock`, `Matrix.confluentRowEquiv`,
-   `Matrix.confluentVandermondeFin`, `Matrix.polyOfCoeff`):
+   (`Matrix.confluentVandermondeBlock`, `Matrix.confluentVandermondeFin`):
    for dimensions `d h : ℕ`, multiplicity bounds `s : Fin h → ℕ`, and evaluation nodes
    `a : Fin h → R`, the matrix `Matrix.confluentVandermondeBlock d s a` has rows indexed by the
    dependent sum `(ℓ : Fin h) × Fin (s ℓ + 1)` and columns indexed by `Fin d`, with entry
@@ -40,9 +39,10 @@ determinant criteria over characteristic-zero fields:
    semiring, this equals `(Nat.descFactorial j.val k.val : R) * a ℓ ^ (j.val - k.val)` uniformly
    for all `j` and `k` (`Matrix.confluentVandermondeBlock_apply_eq_descFactorial`), and left
    multiplication of a coefficient vector `c : Fin d → R` evaluates the `k`-th iterated derivative
-   of `Matrix.polyOfCoeff c` at `a ℓ` (`Matrix.confluentVandermondeBlock_mulVec_apply`).
-   Reindexing rows along the canonical prefix-sum equivalence `Matrix.confluentRowEquiv s` produces
-   the flattened `Fin (∑ ℓ, (s ℓ + 1)) × Fin d` matrix `Matrix.confluentVandermondeFin d s a`.
+   of `((Polynomial.degreeLTEquiv R d).symm c : R[X])` at `a ℓ`
+   (`Matrix.confluentVandermondeBlock_mulVec_apply`). Reindexing rows along the canonical
+   prefix-sum equivalence `finSigmaFinEquiv` produces the flattened
+   `Fin (∑ ℓ, (s ℓ + 1)) × Fin d` matrix `Matrix.confluentVandermondeFin d s a`.
 2. **Derivative-root multiplicity criterion in characteristic zero**
    (`Matrix.forall_eval_iterate_derivative_eq_zero_iff_pow_dvd`):
    over any field `K` of characteristic zero, `∀ k : Fin (m + 1), (derivative^[k.1] P).eval x = 0`
@@ -56,11 +56,13 @@ determinant criteria over characteristic-zero fields:
    `Matrix.det_confluentVandermondeFin_ne_zero`):
    when `K` is a characteristic-zero field, `a : Fin h → K` is injective, and
    `∑ ℓ : Fin h, (s ℓ + 1) ≤ d`, the kernel of `confluentVandermondeBlock d s a` consists
-   precisely of coefficient vectors whose polynomial `polyOfCoeff c` is divisible by
+   precisely of coefficient vectors whose polynomial
+   `((Polynomial.degreeLTEquiv K d).symm c : K[X])` is divisible by
    `∏ ℓ : Fin h, (X - C (a ℓ)) ^ (s ℓ + 1)`. Constructing a linear isomorphism from that kernel to
    polynomials of degree strictly less than `d - ∑ ℓ, (s ℓ + 1)` gives exact kernel dimension
    `d - ∑ ℓ, (s ℓ + 1)` and hence full row rank `∑ ℓ, (s ℓ + 1)` (as well as surjectivity of
-   `mulVec`, linear independence of rows, and nonvanishing determinant when `∑ ℓ, (s ℓ + 1) = d`).
+   `mulVec`, linear independence of rows, and nonvanishing determinant when
+   `∑ ℓ, (s ℓ + 1) = d`).
 4. **Non-vacuity and sharpness witnesses**:
    a positive `3 × 3` witness over `ℚ` (`h = 2`, `s = ![1, 0]`, `a = ![0, 1]`, `d = 3`) with
    determinant `1 ≠ 0` and rank `3`, a non-injective node counterexample over `ℚ` (`h = 2`,
@@ -73,14 +75,10 @@ determinant criteria over characteristic-zero fields:
 * `Matrix.confluentVandermondeBlock`, `Matrix.confluentVandermondeBlock_def`,
   `Matrix.confluentVandermondeBlock_apply`,
   `Matrix.confluentVandermondeBlock_apply_eq_descFactorial`,
-  `Matrix.confluentVandermondeBlock_map`, `Matrix.confluentRowEquiv`,
-  `Matrix.confluentRowEquiv_def`, `Matrix.confluentRowEquiv_apply_val`,
+  `Matrix.confluentVandermondeBlock_map`,
   `Matrix.confluentVandermondeFin`, `Matrix.confluentVandermondeFin_def`,
   `Matrix.confluentVandermondeFin_apply`, `Matrix.confluentVandermondeFin_map`
-* `Matrix.polyOfCoeff`, `Matrix.polyOfCoeff_def`, `Matrix.polyOfCoeff_zero`,
-  `Matrix.polyOfCoeff_add`, `Matrix.polyOfCoeff_smul`, `Matrix.polyOfCoeff_mem_degreeLT`,
-  `Matrix.coeff_polyOfCoeff`, `Matrix.polyOfCoeffLinearEquiv`,
-  `Matrix.polyOfCoeffLinearEquiv_apply`, `Matrix.confluentVandermondeBlock_mulVec_apply`,
+* `Matrix.confluentVandermondeBlock_mulVec_apply`,
   `Matrix.confluentVandermondeFin_mulVec_apply`
 * `Matrix.forall_eval_iterate_derivative_eq_zero_iff_pow_dvd`
 * `Matrix.mem_ker_mulVecLin_confluentVandermondeBlock_iff`,
@@ -93,6 +91,11 @@ determinant criteria over characteristic-zero fields:
   `Matrix.det_confluentVandermondeFin_ne_zero`, `Matrix.isUnit_confluentVandermondeFin`
 * `Matrix.confluentVandermondeFin_witness_rat`, `Matrix.confluentVandermondeFin_dup_node_rat`,
   `Matrix.confluentVandermondeFin_char_two_counterexample`
+
+## References
+
+* Riccardo Camerlo, Carla Massaza, *Reducibility by polynomial functions*, arXiv:2301.12771
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -112,21 +115,21 @@ columns, `h` nodes `a : Fin h → R`, and derivative orders `0, …, s ℓ` at e
 Its `(⟨ℓ, k⟩, j)`-entry is the evaluation of the `k`-th derivative of `X ^ j` at `a ℓ`. -/
 noncomputable def confluentVandermondeBlock [CommSemiring R] (d : ℕ) {h : ℕ} (s : Fin h → ℕ)
     (a : Fin h → R) : Matrix ((ℓ : Fin h) × Fin (s ℓ + 1)) (Fin d) R :=
-  Matrix.of fun p j ↦ ((Polynomial.derivative^[p.2.1]) (Polynomial.X ^ j.1 : R[X])).eval (a p.1)
+  Matrix.of fun p j ↦ ((Polynomial.derivative^[p.2.val]) (Polynomial.X ^ j.val : R[X])).eval (a p.1)
 
 /-- Definitional unfolding of `Matrix.confluentVandermondeBlock`. -/
 theorem confluentVandermondeBlock_def [CommSemiring R] (d : ℕ) {h : ℕ} (s : Fin h → ℕ)
     (a : Fin h → R) :
     confluentVandermondeBlock d s a =
       Matrix.of fun p j ↦
-        ((Polynomial.derivative^[p.2.1]) (Polynomial.X ^ j.1 : R[X])).eval (a p.1) := rfl
+        ((Polynomial.derivative^[p.2.val]) (Polynomial.X ^ j.val : R[X])).eval (a p.1) := rfl
 
 /-- Entrywise evaluation of `Matrix.confluentVandermondeBlock`. -/
 @[simp, grind =]
 theorem confluentVandermondeBlock_apply [CommSemiring R] (d : ℕ) {h : ℕ} (s : Fin h → ℕ)
     (a : Fin h → R) (ℓ : Fin h) (k : Fin (s ℓ + 1)) (j : Fin d) :
     confluentVandermondeBlock d s a ⟨ℓ, k⟩ j =
-      ((Polynomial.derivative^[k.1]) (Polynomial.X ^ j.1 : R[X])).eval (a ℓ) := rfl
+      ((Polynomial.derivative^[k.val]) (Polynomial.X ^ j.val : R[X])).eval (a ℓ) := rfl
 
 /-- Uniform closed-form entry formula for `Matrix.confluentVandermondeBlock`:
 the `(⟨ℓ, k⟩, j)`-entry equals `(Nat.descFactorial j.1 k.1 : R) * a ℓ ^ (j.1 - k.1)`
@@ -134,7 +137,7 @@ for all `j` and `k` (vanishing automatically when `j.1 < k.1` via `Nat.descFacto
 theorem confluentVandermondeBlock_apply_eq_descFactorial [CommSemiring R] (d : ℕ) {h : ℕ}
     (s : Fin h → ℕ) (a : Fin h → R) (ℓ : Fin h) (k : Fin (s ℓ + 1)) (j : Fin d) :
     confluentVandermondeBlock d s a ⟨ℓ, k⟩ j =
-      (Nat.descFactorial j.1 k.1 : R) * a ℓ ^ (j.1 - k.1) := by
+      (Nat.descFactorial j.val k.val : R) * a ℓ ^ (j.val - k.val) := by
   rw [confluentVandermondeBlock_apply, Polynomial.iterate_derivative_X_pow_eq_C_mul,
     Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X]
 
@@ -147,40 +150,23 @@ theorem confluentVandermondeBlock_map {S : Type*} [CommSemiring R] [CommSemiring
     confluentVandermondeBlock_apply_eq_descFactorial, map_mul, map_natCast, map_pow,
     Function.comp_apply]
 
-/-- Canonical prefix-sum equivalence identifying the block row index `(ℓ : Fin h) × Fin (s ℓ + 1)`
-with `Fin (∑ ℓ : Fin h, (s ℓ + 1))`. -/
-def confluentRowEquiv {h : ℕ} (s : Fin h → ℕ) :
-    ((ℓ : Fin h) × Fin (s ℓ + 1)) ≃ Fin (∑ ℓ : Fin h, (s ℓ + 1)) :=
-  finSigmaFinEquiv
-
-/-- Definitional unfolding of `Matrix.confluentRowEquiv`. -/
-theorem confluentRowEquiv_def {h : ℕ} (s : Fin h → ℕ) :
-    confluentRowEquiv s = finSigmaFinEquiv := rfl
-
-/-- Prefix-sum index value of `Matrix.confluentRowEquiv`. -/
-@[simp, grind =]
-theorem confluentRowEquiv_apply_val {h : ℕ} (s : Fin h → ℕ) (p : (ℓ : Fin h) × Fin (s ℓ + 1)) :
-    (confluentRowEquiv s p : ℕ) =
-      ∑ i : Fin p.1, (s (Fin.castLE p.1.2.le i) + 1) + p.2 := by
-  rw [confluentRowEquiv_def, finSigmaFinEquiv_apply]
-
 /-- The `Fin`-indexed confluent (enriched) Vandermonde matrix with `∑ ℓ, (s ℓ + 1)` rows and
-`d` columns, obtained from `Matrix.confluentVandermondeBlock` via `Matrix.confluentRowEquiv`. -/
+`d` columns, obtained from `Matrix.confluentVandermondeBlock` via `finSigmaFinEquiv`. -/
 noncomputable def confluentVandermondeFin [CommSemiring R] (d : ℕ) {h : ℕ} (s : Fin h → ℕ)
     (a : Fin h → R) : Matrix (Fin (∑ ℓ : Fin h, (s ℓ + 1))) (Fin d) R :=
-  (confluentVandermondeBlock d s a).submatrix (confluentRowEquiv s).symm id
+  (confluentVandermondeBlock d s a).submatrix finSigmaFinEquiv.symm id
 
 /-- Definitional unfolding of `Matrix.confluentVandermondeFin`. -/
 theorem confluentVandermondeFin_def [CommSemiring R] (d : ℕ) {h : ℕ} (s : Fin h → ℕ)
     (a : Fin h → R) :
     confluentVandermondeFin d s a =
-      (confluentVandermondeBlock d s a).submatrix (confluentRowEquiv s).symm id := rfl
+      (confluentVandermondeBlock d s a).submatrix finSigmaFinEquiv.symm id := rfl
 
 /-- Entrywise evaluation of `Matrix.confluentVandermondeFin` at a block index `⟨ℓ, k⟩`. -/
 @[simp, grind =]
 theorem confluentVandermondeFin_apply [CommSemiring R] (d : ℕ) {h : ℕ} (s : Fin h → ℕ)
     (a : Fin h → R) (ℓ : Fin h) (k : Fin (s ℓ + 1)) (j : Fin d) :
-    confluentVandermondeFin d s a (confluentRowEquiv s ⟨ℓ, k⟩) j =
+    confluentVandermondeFin d s a (finSigmaFinEquiv ⟨ℓ, k⟩) j =
       confluentVandermondeBlock d s a ⟨ℓ, k⟩ j := by
   simp [confluentVandermondeFin_def]
 
@@ -191,7 +177,7 @@ theorem confluentVandermondeFin_map {S : Type*} [CommSemiring R] [CommSemiring S
   ext i j
   rw [Matrix.map_apply, confluentVandermondeFin_def, confluentVandermondeFin_def,
     Matrix.submatrix_apply, Matrix.submatrix_apply, id_eq]
-  obtain ⟨⟨ℓ, k⟩, hk⟩ := (confluentRowEquiv s).surjective i
+  obtain ⟨⟨ℓ, k⟩, hk⟩ := (finSigmaFinEquiv (n := fun ℓ ↦ s ℓ + 1)).surjective i
   rw [← hk, Equiv.symm_apply_apply, confluentVandermondeBlock_apply_eq_descFactorial,
     confluentVandermondeBlock_apply_eq_descFactorial, map_mul, map_natCast, map_pow,
     Function.comp_apply]
@@ -204,85 +190,19 @@ section PolyEval
 
 variable {R : Type*} [CommSemiring R]
 
-/-- Polynomial `∑ j : Fin d, C (c j) * X ^ j.1` associated with a coefficient vector
-`c : Fin d → R`. -/
-noncomputable def polyOfCoeff {d : ℕ} (c : Fin d → R) : R[X] :=
-  ∑ j : Fin d, Polynomial.C (c j) * Polynomial.X ^ j.1
-
-/-- Definitional unfolding of `Matrix.polyOfCoeff`. -/
-theorem polyOfCoeff_def {d : ℕ} (c : Fin d → R) :
-    polyOfCoeff c = ∑ j : Fin d, Polynomial.C (c j) * Polynomial.X ^ j.1 := rfl
-
-@[simp, grind =]
-theorem polyOfCoeff_zero (d : ℕ) : polyOfCoeff (0 : Fin d → R) = 0 := by
-  simp [polyOfCoeff]
-
-@[simp, grind =]
-theorem polyOfCoeff_add {d : ℕ} (c₁ c₂ : Fin d → R) :
-    polyOfCoeff (c₁ + c₂) = polyOfCoeff c₁ + polyOfCoeff c₂ := by
-  simp [polyOfCoeff, add_mul, Finset.sum_add_distrib]
-
-@[simp, grind =]
-theorem polyOfCoeff_smul {d : ℕ} (r : R) (c : Fin d → R) :
-    polyOfCoeff (r • c) = r • polyOfCoeff c := by
-  simp only [polyOfCoeff, Pi.smul_apply, smul_eq_mul, map_mul, mul_assoc, Finset.smul_sum,
-    Polynomial.smul_eq_C_mul]
-
-/-- Every polynomial `Matrix.polyOfCoeff c` for `c : Fin d → R` has degree strictly less than `d`.
--/
-theorem polyOfCoeff_mem_degreeLT {d : ℕ} (c : Fin d → R) :
-    polyOfCoeff c ∈ Polynomial.degreeLT R d := by
-  rw [polyOfCoeff, Polynomial.mem_degreeLT]
-  refine (Polynomial.degree_sum_le _ _).trans_lt ?_
-  refine (Finset.sup_lt_iff (WithBot.bot_lt_coe d)).2 fun j _ ↦ ?_
-  exact (Polynomial.degree_C_mul_X_pow_le j.1 (c j)).trans_lt (WithBot.coe_lt_coe.mpr j.2)
-
-/-- Coefficient extraction from `Matrix.polyOfCoeff`. -/
-@[simp, grind =]
-theorem coeff_polyOfCoeff {d : ℕ} (c : Fin d → R) (j : Fin d) :
-    (polyOfCoeff c).coeff j.1 = c j := by
-  rw [polyOfCoeff, Polynomial.finsetSum_coeff]
-  rw [Finset.sum_eq_single j]
-  · simp [Polynomial.C_mul_X_pow_eq_monomial]
-  · intro i _ hij
-    rw [Polynomial.C_mul_X_pow_eq_monomial, Polynomial.coeff_monomial_apply,
-      ite_eq_right (fun heq ↦ absurd (Fin.ext heq) hij)]
-  · intro hj
-    exact absurd (Finset.mem_univ j) hj
-
-/-- Canonical linear equivalence identifying coefficient vectors `Fin d → R` with polynomials of
-degree strictly less than `d`, sending `c` to `Matrix.polyOfCoeff c`. -/
-noncomputable def polyOfCoeffLinearEquiv (d : ℕ) :
-    (Fin d → R) ≃ₗ[R] Polynomial.degreeLT R d where
-  toFun c := ⟨polyOfCoeff c, polyOfCoeff_mem_degreeLT c⟩
-  map_add' c₁ c₂ := by ext1; exact polyOfCoeff_add c₁ c₂
-  map_smul' r c := by ext1; exact polyOfCoeff_smul r c
-  invFun p j := p.1.coeff j.1
-  left_inv c := by ext j; exact coeff_polyOfCoeff c j
-  right_inv p := by
-    ext1
-    change polyOfCoeff (fun j : Fin d ↦ p.1.coeff j.1) = p.1
-    rw [polyOfCoeff_def]
-    simp_rw [Polynomial.C_mul_X_pow_eq_monomial]
-    have hsum := p.1.sum_fin (fun i a ↦ Polynomial.monomial i a) (by simp)
-      (Polynomial.mem_degreeLT.mp p.2)
-    rw [hsum]
-    exact Polynomial.sum_monomial_eq p.1
-
-/-- Underlying polynomial of `Matrix.polyOfCoeffLinearEquiv`. -/
-@[simp, grind =]
-theorem polyOfCoeffLinearEquiv_apply (d : ℕ) (c : Fin d → R) :
-    ((polyOfCoeffLinearEquiv (R := R) d c : Polynomial.degreeLT R d) : R[X]) =
-      polyOfCoeff c := rfl
-
 /-- Core evaluation identity: multiplying `Matrix.confluentVandermondeBlock d s a` by a
-coefficient vector `c : Fin d → R` evaluates `(derivative^[k.1] (polyOfCoeff c)).eval (a ℓ)` on
-row `⟨ℓ, k⟩`. -/
+coefficient vector `c : Fin d → R` evaluates
+`(derivative^[k.1] ((Polynomial.degreeLTEquiv R d).symm c : R[X])).eval (a ℓ)` on row `⟨ℓ, k⟩`. -/
 theorem confluentVandermondeBlock_mulVec_apply (d : ℕ) {h : ℕ} (s : Fin h → ℕ) (a : Fin h → R)
     (c : Fin d → R) (ℓ : Fin h) (k : Fin (s ℓ + 1)) :
     ((confluentVandermondeBlock d s a).mulVec c) ⟨ℓ, k⟩ =
-      ((Polynomial.derivative^[k.1]) (polyOfCoeff c)).eval (a ℓ) := by
-  rw [polyOfCoeff, Polynomial.iterate_derivative_sum]
+      ((Polynomial.derivative^[k.val])
+        ((Polynomial.degreeLTEquiv R d).symm c : R[X])).eval (a ℓ) := by
+  have hpoly : ((Polynomial.degreeLTEquiv R d).symm c : R[X]) =
+      ∑ j : Fin d, Polynomial.C (c j) * Polynomial.X ^ j.val := by
+    change ∑ j : Fin d, Polynomial.monomial j.val (c j) = _
+    simp_rw [Polynomial.C_mul_X_pow_eq_monomial]
+  rw [hpoly, Polynomial.iterate_derivative_sum]
   simp_rw [Polynomial.iterate_derivative_C_mul]
   rw [Polynomial.eval_finsetSum]
   dsimp [Matrix.mulVec, dotProduct]
@@ -292,8 +212,9 @@ theorem confluentVandermondeBlock_mulVec_apply (d : ℕ) {h : ℕ} (s : Fin h �
 /-- Flattened evaluation identity for `Matrix.confluentVandermondeFin`. -/
 theorem confluentVandermondeFin_mulVec_apply (d : ℕ) {h : ℕ} (s : Fin h → ℕ) (a : Fin h → R)
     (c : Fin d → R) (ℓ : Fin h) (k : Fin (s ℓ + 1)) :
-    ((confluentVandermondeFin d s a).mulVec c) (confluentRowEquiv s ⟨ℓ, k⟩) =
-      ((Polynomial.derivative^[k.1]) (polyOfCoeff c)).eval (a ℓ) := by
+    ((confluentVandermondeFin d s a).mulVec c) (finSigmaFinEquiv ⟨ℓ, k⟩) =
+      ((Polynomial.derivative^[k.val])
+        ((Polynomial.degreeLTEquiv R d).symm c : R[X])).eval (a ℓ) := by
   rw [← confluentVandermondeBlock_mulVec_apply d s a c ℓ k]
   simp only [Matrix.mulVec, dotProduct, confluentVandermondeFin_apply]
 
@@ -307,7 +228,7 @@ section RootMultiplicity
 `(X - C x) ^ (m + 1)` if and only if `P` and its first `m` iterated derivatives vanish at `x`. -/
 theorem forall_eval_iterate_derivative_eq_zero_iff_pow_dvd {K : Type*} [Field K] [CharZero K]
     (P : K[X]) (x : K) (m : ℕ) :
-    (∀ k : Fin (m + 1), ((Polynomial.derivative^[k.1]) P).eval x = 0) ↔
+    (∀ k : Fin (m + 1), ((Polynomial.derivative^[k.val]) P).eval x = 0) ↔
       (Polynomial.X - Polynomial.C x) ^ (m + 1) ∣ P := by
   by_cases hP : P = 0
   · subst hP
@@ -364,16 +285,19 @@ variable {K : Type*} [Field K] [CharZero K]
 
 /-- Kernel characterization for `Matrix.confluentVandermondeBlock`: when `a : Fin h → K` is
 injective, `c` lies in `LinearMap.ker (confluentVandermondeBlock d s a).mulVecLin` if and only if
-`∏ ℓ : Fin h, (X - C (a ℓ)) ^ (s ℓ + 1)` divides `polyOfCoeff c`. -/
+`∏ ℓ : Fin h, (X - C (a ℓ)) ^ (s ℓ + 1)` divides `((Polynomial.degreeLTEquiv K d).symm c : K[X])`.
+-/
 theorem mem_ker_mulVecLin_confluentVandermondeBlock_iff {d h : ℕ} {s : Fin h → ℕ} {a : Fin h → K}
     (ha : Function.Injective a) (c : Fin d → K) :
     c ∈ LinearMap.ker (confluentVandermondeBlock d s a).mulVecLin ↔
-      (∏ ℓ : Fin h, (Polynomial.X - Polynomial.C (a ℓ)) ^ (s ℓ + 1)) ∣ polyOfCoeff c := by
+      (∏ ℓ : Fin h, (Polynomial.X - Polynomial.C (a ℓ)) ^ (s ℓ + 1)) ∣
+        ((Polynomial.degreeLTEquiv K d).symm c : K[X]) := by
   rw [LinearMap.mem_ker, Matrix.mulVecLin_apply]
   have hmul :
       (confluentVandermondeBlock d s a).mulVec c = 0 ↔
         ∀ ℓ : Fin h, ∀ k : Fin (s ℓ + 1),
-          ((Polynomial.derivative^[k.1]) (polyOfCoeff c)).eval (a ℓ) = 0 := by
+          ((Polynomial.derivative^[k.val])
+            ((Polynomial.degreeLTEquiv K d).symm c : K[X])).eval (a ℓ) = 0 := by
     constructor
     · intro h0 ℓ k
       rw [← confluentVandermondeBlock_mulVec_apply d s a c ℓ k, h0, Pi.zero_apply]
@@ -405,23 +329,24 @@ theorem finrank_ker_mulVecLin_confluentVandermondeBlock {d h : ℕ} {s : Fin h �
   have hQ_deg : Q.natDegree = ∑ ℓ : Fin h, (s ℓ + 1) := natDegree_prod_X_sub_C_pow s a
   have hdiv_mem : ∀ c : Fin d → K,
       c ∈ LinearMap.ker (confluentVandermondeBlock d s a).mulVecLin →
-        polyOfCoeff c /ₘ Q ∈ Polynomial.degreeLT K (d - ∑ ℓ : Fin h, (s ℓ + 1)) := by
+        ((Polynomial.degreeLTEquiv K d).symm c : K[X]) /ₘ Q ∈
+          Polynomial.degreeLT K (d - ∑ ℓ : Fin h, (s ℓ + 1)) := by
     intro c hc
     rw [Polynomial.mem_degreeLT]
-    have hdvd : Q ∣ polyOfCoeff c :=
+    set P : K[X] := ((Polynomial.degreeLTEquiv K d).symm c : K[X])
+    have hdvd : Q ∣ P :=
       (mem_ker_mulVecLin_confluentVandermondeBlock_iff ha c).mp hc
-    have hrem : polyOfCoeff c %ₘ Q = 0 :=
+    have hrem : P %ₘ Q = 0 :=
       (Polynomial.modByMonic_eq_zero_iff_dvd hQ_monic).mpr hdvd
-    have hmul : Q * (polyOfCoeff c /ₘ Q) = polyOfCoeff c := by
-      have hadd := Polynomial.modByMonic_add_div (polyOfCoeff c) Q
+    have hmul : Q * (P /ₘ Q) = P := by
+      have hadd := Polynomial.modByMonic_add_div P Q
       rwa [hrem, zero_add] at hadd
-    by_cases hq0 : polyOfCoeff c /ₘ Q = 0
+    by_cases hq0 : P /ₘ Q = 0
     · rw [hq0, Polynomial.degree_zero]
       exact WithBot.bot_lt_coe _
-    · have hdeg_pc : (polyOfCoeff c).degree < (d : WithBot ℕ) :=
-        Polynomial.mem_degreeLT.mp (polyOfCoeff_mem_degreeLT c)
-      have hdeg_mul : (polyOfCoeff c).degree =
-          Q.degree + (polyOfCoeff c /ₘ Q).degree := by
+    · have hdeg_pc : P.degree < (d : WithBot ℕ) :=
+        Polynomial.mem_degreeLT.mp ((Polynomial.degreeLTEquiv K d).symm c).property
+      have hdeg_mul : P.degree = Q.degree + (P /ₘ Q).degree := by
         conv_lhs => rw [← hmul]
         rw [mul_comm]
         exact (hQ_monic.degree_mul).trans (add_comm _ _)
@@ -430,61 +355,57 @@ theorem finrank_ker_mulVecLin_confluentVandermondeBlock {d h : ℕ} {s : Fin h �
       rw [Polynomial.degree_eq_natDegree hq0, Nat.cast_lt]
       omega
   have hinv_mem : ∀ q : Polynomial.degreeLT K (d - ∑ ℓ : Fin h, (s ℓ + 1)),
-      (polyOfCoeffLinearEquiv (R := K) d).symm
-          ⟨Q * q.1, prod_X_sub_C_pow_mul_mem_degreeLT hsd q.2⟩ ∈
+      Polynomial.degreeLTEquiv K d
+          ⟨Q * q.val, prod_X_sub_C_pow_mul_mem_degreeLT hsd q.property⟩ ∈
         LinearMap.ker (confluentVandermondeBlock d s a).mulVecLin := by
     intro q
-    rw [mem_ker_mulVecLin_confluentVandermondeBlock_iff ha]
-    have happ := (polyOfCoeffLinearEquiv (R := K) d).apply_symm_apply
-      ⟨Q * q.1, prod_X_sub_C_pow_mul_mem_degreeLT hsd q.2⟩
-    have hpoly :
-        polyOfCoeff ((polyOfCoeffLinearEquiv (R := K) d).symm
-          ⟨Q * q.1, prod_X_sub_C_pow_mul_mem_degreeLT hsd q.2⟩) = Q * q.1 :=
-      congr_arg Subtype.val happ
-    rw [hpoly]
-    exact dvd_mul_right Q q.1
+    rw [mem_ker_mulVecLin_confluentVandermondeBlock_iff ha, LinearEquiv.symm_apply_apply]
+    exact dvd_mul_right Q q.val
   let e : LinearMap.ker (confluentVandermondeBlock d s a).mulVecLin ≃ₗ[K]
       Polynomial.degreeLT K (d - ∑ ℓ : Fin h, (s ℓ + 1)) :=
-    { toFun := fun c ↦ ⟨polyOfCoeff c.1 /ₘ Q, hdiv_mem c.1 c.2⟩
+    { toFun := fun c ↦
+        ⟨((Polynomial.degreeLTEquiv K d).symm c.val : K[X]) /ₘ Q, hdiv_mem c.val c.property⟩
       map_add' := fun c₁ c₂ ↦ by
         ext1
-        change polyOfCoeff (c₁.1 + c₂.1) /ₘ Q = polyOfCoeff c₁.1 /ₘ Q + polyOfCoeff c₂.1 /ₘ Q
-        rw [polyOfCoeff_add, Polynomial.add_divByMonic]
+        change ((Polynomial.degreeLTEquiv K d).symm (c₁.val + c₂.val) : K[X]) /ₘ Q =
+          ((Polynomial.degreeLTEquiv K d).symm c₁.val : K[X]) /ₘ Q +
+            ((Polynomial.degreeLTEquiv K d).symm c₂.val : K[X]) /ₘ Q
+        rw [map_add, Submodule.coe_add, Polynomial.add_divByMonic]
       map_smul' := fun r c ↦ by
         ext1
-        change polyOfCoeff (r • c.1) /ₘ Q = r • (polyOfCoeff c.1 /ₘ Q)
-        rw [polyOfCoeff_smul, Polynomial.smul_divByMonic]
+        change ((Polynomial.degreeLTEquiv K d).symm (r • c.val) : K[X]) /ₘ Q =
+          r • (((Polynomial.degreeLTEquiv K d).symm c.val : K[X]) /ₘ Q)
+        rw [map_smul, SetLike.val_smul, Polynomial.smul_divByMonic]
       invFun := fun q ↦
-        ⟨(polyOfCoeffLinearEquiv (R := K) d).symm
-            ⟨Q * q.1, prod_X_sub_C_pow_mul_mem_degreeLT hsd q.2⟩,
+        ⟨Polynomial.degreeLTEquiv K d
+            ⟨Q * q.val, prod_X_sub_C_pow_mul_mem_degreeLT hsd q.property⟩,
           hinv_mem q⟩
       left_inv := fun ⟨c, hc⟩ ↦ by
         ext1
-        have hdvd : Q ∣ polyOfCoeff c :=
+        have hdvd : Q ∣ ((Polynomial.degreeLTEquiv K d).symm c : K[X]) :=
           (mem_ker_mulVecLin_confluentVandermondeBlock_iff ha c).mp hc
-        have hrem : polyOfCoeff c %ₘ Q = 0 :=
+        have hrem : ((Polynomial.degreeLTEquiv K d).symm c : K[X]) %ₘ Q = 0 :=
           (Polynomial.modByMonic_eq_zero_iff_dvd hQ_monic).mpr hdvd
-        have hmul : Q * (polyOfCoeff c /ₘ Q) = polyOfCoeff c := by
-          have hadd := Polynomial.modByMonic_add_div (polyOfCoeff c) Q
+        have hmul : Q * (((Polynomial.degreeLTEquiv K d).symm c : K[X]) /ₘ Q) =
+            ((Polynomial.degreeLTEquiv K d).symm c : K[X]) := by
+          have hadd := Polynomial.modByMonic_add_div
+            ((Polynomial.degreeLTEquiv K d).symm c : K[X]) Q
           rwa [hrem, zero_add] at hadd
         have hsub :
-            (⟨Q * (polyOfCoeff c /ₘ Q), prod_X_sub_C_pow_mul_mem_degreeLT hsd
-              (hdiv_mem c hc)⟩ : Polynomial.degreeLT K d) =
-              polyOfCoeffLinearEquiv (R := K) d c := by
+            (⟨Q * (((Polynomial.degreeLTEquiv K d).symm c : K[X]) /ₘ Q),
+              prod_X_sub_C_pow_mul_mem_degreeLT hsd (hdiv_mem c hc)⟩ :
+              Polynomial.degreeLT K d) = (Polynomial.degreeLTEquiv K d).symm c := by
           ext1
           exact hmul
-        change (polyOfCoeffLinearEquiv (R := K) d).symm _ = c
-        rw [hsub, LinearEquiv.symm_apply_apply]
+        change Polynomial.degreeLTEquiv K d _ = c
+        rw [hsub, LinearEquiv.apply_symm_apply]
       right_inv := fun ⟨q, hq⟩ ↦ by
         ext1
-        have happ := (polyOfCoeffLinearEquiv (R := K) d).apply_symm_apply
-          ⟨Q * q, prod_X_sub_C_pow_mul_mem_degreeLT hsd hq⟩
-        have hpoly :
-            polyOfCoeff ((polyOfCoeffLinearEquiv (R := K) d).symm
-              ⟨Q * q, prod_X_sub_C_pow_mul_mem_degreeLT hsd hq⟩) = Q * q :=
-          congr_arg Subtype.val happ
-        change polyOfCoeff _ /ₘ Q = q
-        rw [hpoly, Polynomial.mul_divByMonic_cancel_left _ hQ_monic] }
+        change ((Polynomial.degreeLTEquiv K d).symm
+          (Polynomial.degreeLTEquiv K d
+            ⟨Q * q, prod_X_sub_C_pow_mul_mem_degreeLT hsd hq⟩) : K[X]) /ₘ Q = q
+        rw [LinearEquiv.symm_apply_apply]
+        exact Polynomial.mul_divByMonic_cancel_left q hQ_monic }
   rw [e.finrank_eq, Module.finrank_eq_card_basis (Polynomial.degreeLT.basis K _), Fintype.card_fin]
 
 /-- **Main Theorem (Full Row Rank of Confluent Vandermonde Matrix)**:
@@ -496,7 +417,7 @@ theorem rank_confluentVandermondeBlock {d h : ℕ} {s : Fin h → ℕ} {a : Fin 
     (confluentVandermondeBlock d s a).rank = ∑ ℓ : Fin h, (s ℓ + 1) := by
   have hrk := LinearMap.finrank_range_add_finrank_ker (confluentVandermondeBlock d s a).mulVecLin
   rw [Module.finrank_fin_fun, finrank_ker_mulVecLin_confluentVandermondeBlock ha hsd] at hrk
-  rw [Matrix.rank]
+  rw [← Matrix.finrank_range_mulVecLin]
   omega
 
 /-- Full row rank for the flattened `Fin`-indexed confluent Vandermonde matrix
@@ -506,7 +427,7 @@ theorem rank_confluentVandermondeFin {d h : ℕ} {s : Fin h → ℕ} {a : Fin h 
     (confluentVandermondeFin d s a).rank = ∑ ℓ : Fin h, (s ℓ + 1) := by
   rw [confluentVandermondeFin_def]
   change ((confluentVandermondeBlock d s a).submatrix
-    (confluentRowEquiv s).symm (Equiv.refl (Fin d))).rank = _
+    finSigmaFinEquiv.symm (Equiv.refl (Fin d))).rank = _
   rw [Matrix.rank_submatrix, rank_confluentVandermondeBlock ha hsd]
 
 /-- Surjectivity of `mulVec` for `Matrix.confluentVandermondeBlock` (generalized Hermite
@@ -593,20 +514,23 @@ theorem confluentVandermondeFin_witness_rat :
       ((confluentVandermondeFin 3 ![1, 0] (![0, 1] : Fin 2 → ℚ)).submatrix id
         (finCongr hsum)).det ≠ 0 :=
     det_confluentVandermondeFin_ne_zero ha hsum
-  have hr0 : confluentRowEquiv (![1, 0] : Fin 2 → ℕ) ⟨0, 0⟩ = finCongr hsum.symm 0 := by
-    ext; simp [confluentRowEquiv_apply_val]
-  have hr1 : confluentRowEquiv (![1, 0] : Fin 2 → ℕ) ⟨0, 1⟩ = finCongr hsum.symm 1 := by
-    ext; simp [confluentRowEquiv_apply_val]
-  have hr2 : confluentRowEquiv (![1, 0] : Fin 2 → ℕ) ⟨1, 0⟩ = finCongr hsum.symm 2 := by
-    ext; simp [confluentRowEquiv_apply_val]
+  have hr0 : finSigmaFinEquiv (n := fun ℓ : Fin 2 ↦ (![1, 0] : Fin 2 → ℕ) ℓ + 1) ⟨0, 0⟩ =
+      finCongr hsum.symm 0 := by
+    ext; simp [finSigmaFinEquiv_apply]
+  have hr1 : finSigmaFinEquiv (n := fun ℓ : Fin 2 ↦ (![1, 0] : Fin 2 → ℕ) ℓ + 1) ⟨0, 1⟩ =
+      finCongr hsum.symm 1 := by
+    ext; simp [finSigmaFinEquiv_apply]
+  have hr2 : finSigmaFinEquiv (n := fun ℓ : Fin 2 ↦ (![1, 0] : Fin 2 → ℕ) ℓ + 1) ⟨1, 0⟩ =
+      finCongr hsum.symm 2 := by
+    ext; simp [finSigmaFinEquiv_apply]
   let M : Matrix (Fin (∑ ℓ : Fin 2, ((![1, 0] : Fin 2 → ℕ) ℓ + 1)))
       (Fin (∑ ℓ : Fin 2, ((![1, 0] : Fin 2 → ℕ) ℓ + 1))) ℚ :=
     (confluentVandermondeFin 3 ![1, 0] (![0, 1] : Fin 2 → ℚ)).submatrix id (finCongr hsum)
   let E : Matrix (Fin 3) (Fin 3) ℚ := M.submatrix (finCongr hsum.symm) (finCongr hsum.symm)
   have hentry1 : ∀ (ℓ : Fin 2) (k : Fin ((![1, 0] : Fin 2 → ℕ) ℓ + 1)) (j : Fin 3),
       confluentVandermondeFin 3 ![1, 0] (![0, 1] : Fin 2 → ℚ)
-          (confluentRowEquiv ![1, 0] ⟨ℓ, k⟩) j =
-        (Nat.descFactorial j.1 k.1 : ℚ) * (![0, 1] : Fin 2 → ℚ) ℓ ^ (j.1 - k.1) := by
+          (finSigmaFinEquiv (n := fun ℓ : Fin 2 ↦ (![1, 0] : Fin 2 → ℕ) ℓ + 1) ⟨ℓ, k⟩) j =
+        (Nat.descFactorial j.val k.val : ℚ) * (![0, 1] : Fin 2 → ℚ) ℓ ^ (j.val - k.val) := by
     intro ℓ k j
     rw [confluentVandermondeFin_apply, confluentVandermondeBlock_apply_eq_descFactorial]
   have hE : E = Matrix.of (fun i j : Fin 3 ↦
@@ -638,18 +562,20 @@ theorem confluentVandermondeFin_dup_node_rat :
       (confluentVandermondeFin 2 s a).rank < 2 := by
   dsimp only
   have hsum : ∑ ℓ : Fin 2, ((![0, 0] : Fin 2 → ℕ) ℓ + 1) = 2 := by decide
-  have hr0 : confluentRowEquiv (![0, 0] : Fin 2 → ℕ) ⟨0, 0⟩ = finCongr hsum.symm 0 := by
-    ext; simp [confluentRowEquiv_apply_val]
-  have hr1 : confluentRowEquiv (![0, 0] : Fin 2 → ℕ) ⟨1, 0⟩ = finCongr hsum.symm 1 := by
-    ext; simp [confluentRowEquiv_apply_val]
+  have hr0 : finSigmaFinEquiv (n := fun ℓ : Fin 2 ↦ (![0, 0] : Fin 2 → ℕ) ℓ + 1) ⟨0, 0⟩ =
+      finCongr hsum.symm 0 := by
+    ext; simp [finSigmaFinEquiv_apply]
+  have hr1 : finSigmaFinEquiv (n := fun ℓ : Fin 2 ↦ (![0, 0] : Fin 2 → ℕ) ℓ + 1) ⟨1, 0⟩ =
+      finCongr hsum.symm 1 := by
+    ext; simp [finSigmaFinEquiv_apply]
   let N : Matrix (Fin (∑ ℓ : Fin 2, ((![0, 0] : Fin 2 → ℕ) ℓ + 1)))
       (Fin (∑ ℓ : Fin 2, ((![0, 0] : Fin 2 → ℕ) ℓ + 1))) ℚ :=
     (confluentVandermondeFin 2 ![0, 0] (![1, 1] : Fin 2 → ℚ)).submatrix id (finCongr hsum)
   let M : Matrix (Fin 2) (Fin 2) ℚ := N.submatrix (finCongr hsum.symm) (finCongr hsum.symm)
   have hentry2 : ∀ (ℓ : Fin 2) (k : Fin ((![0, 0] : Fin 2 → ℕ) ℓ + 1)) (j : Fin 2),
       confluentVandermondeFin 2 ![0, 0] (![1, 1] : Fin 2 → ℚ)
-          (confluentRowEquiv ![0, 0] ⟨ℓ, k⟩) j =
-        (Nat.descFactorial j.1 k.1 : ℚ) * (![1, 1] : Fin 2 → ℚ) ℓ ^ (j.1 - k.1) := by
+          (finSigmaFinEquiv (n := fun ℓ : Fin 2 ↦ (![0, 0] : Fin 2 → ℕ) ℓ + 1) ⟨ℓ, k⟩) j =
+        (Nat.descFactorial j.val k.val : ℚ) * (![1, 1] : Fin 2 → ℚ) ℓ ^ (j.val - k.val) := by
     intro ℓ k j
     rw [confluentVandermondeFin_apply, confluentVandermondeBlock_apply_eq_descFactorial]
   have hM : M = Matrix.of (fun _ _ : Fin 2 ↦ (1 : ℚ)) := by
@@ -673,7 +599,7 @@ theorem confluentVandermondeFin_dup_node_rat :
   have hdetN : N.det = 0 :=
     (Matrix.det_submatrix_equiv_self (finCongr hsum.symm) N).symm.trans hdetM
   have hrkM1 : M.rank = 1 := by
-    rw [Matrix.rank_eq_finrank_span_cols, hM]
+    rw [← finrank_span_range_col, hM]
     have hrange : Set.range (Matrix.of (fun _ _ : Fin 2 ↦ (1 : ℚ))).col = {fun _ ↦ 1} := by
       ext v
       simp only [Set.mem_range, Fin.exists_fin_two, Set.mem_singleton_iff]
@@ -700,8 +626,9 @@ theorem confluentVandermondeFin_char_two_counterexample :
     rw [confluentVandermondeBlock_apply_eq_descFactorial]
     fin_cases j <;> decide
   have hsum : ∑ ℓ : Fin 1, ((![2] : Fin 1 → ℕ) ℓ + 1) = 3 := by decide
-  have hr2 : confluentRowEquiv (![2] : Fin 1 → ℕ) ⟨0, 2⟩ = finCongr hsum.symm 2 := by
-    ext; simp [confluentRowEquiv_apply_val]
+  have hr2 : finSigmaFinEquiv (n := fun ℓ : Fin 1 ↦ (![2] : Fin 1 → ℕ) ℓ + 1) ⟨0, 2⟩ =
+      finCongr hsum.symm 2 := by
+    ext; simp [finSigmaFinEquiv_apply]
   let N : Matrix (Fin (∑ ℓ : Fin 1, ((![2] : Fin 1 → ℕ) ℓ + 1)))
       (Fin (∑ ℓ : Fin 1, ((![2] : Fin 1 → ℕ) ℓ + 1))) (ZMod 2) :=
     (confluentVandermondeFin 3 ![2] (![0] : Fin 1 → ZMod 2)).submatrix id (finCongr hsum)

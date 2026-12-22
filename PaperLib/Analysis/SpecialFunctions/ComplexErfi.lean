@@ -37,6 +37,12 @@ $\pm\infty$, and strict unit-disk boundedness along the imaginary axis.
   `Complex.norm_erfi_I_mul_lt_one`, `Real.one_lt_erfi_one`, `Complex.norm_erfi_I_lt_one`:
   real-axis compatibility, global and sector modulus estimates, imaginary-axis unit-disk bound,
   and axis-contrast witnesses.
+
+## References
+
+* Prakash Pant, Hem Lal Dhungana, Sudip Rokaya, *An Analysis of the Generalized Gaussian
+  Integrals and Gaussian Like Integrals of Type I and II*, arXiv:2508.07939 (2025) (source
+  licensed under CC0 1.0).
 -/
 
 @[expose] public section

@@ -201,7 +201,7 @@ theorem hoffmanEval_finiteMultipleZeta_stuffle {f g : HoffmanAlgebra} (hf : f �
   have hmap_sum :
       hoffmanEval finiteMultipleZetaList
         (((indexStuffle ku kv).map fun ms ↦
-          MonoidAlgebra.single (hoffmanPosIndexEquiv ms).1 (1 : ℚ)).sum) =
+          MonoidAlgebra.single (hoffmanPosIndexEquiv ms).val (1 : ℚ)).sum) =
       ((indexStuffle ku kv).map fun ms ↦ finiteMultipleZetaList (ms.map PNat.val)).sum := by
     induction indexStuffle ku kv with
     | nil => simp
@@ -219,9 +219,9 @@ theorem hoffmanEval_finiteMultipleZeta_stuffle {f g : HoffmanAlgebra} (hf : f �
   have hsum_mk (L : List (List ℕ+)) :
       (L.map fun ms ↦ finiteMultipleZetaList (ms.map PNat.val)).sum =
       mkKanekoZagier fun p ↦
-        let : Fact p.1.Prime := ⟨p.2⟩
+        let : Fact p.val.Prime := ⟨p.property⟩
         (L.map fun ms ↦
-          truncatedMultipleHarmonicList (ZMod p.1) (p.1 - 1) (ms.map PNat.val)).sum := by
+          truncatedMultipleHarmonicList (ZMod p.val) (p.val - 1) (ms.map PNat.val)).sum := by
     induction L with
     | nil => exact mkKanekoZagier.map_zero.symm
     | cons ms rest ihr =>
@@ -229,8 +229,8 @@ theorem hoffmanEval_finiteMultipleZeta_stuffle {f g : HoffmanAlgebra} (hf : f �
         ← map_add]
       rfl
   rw [hsum_mk]; congr 1; ext p
-  let : Fact p.1.Prime := ⟨p.2⟩
-  exact truncatedMultipleHarmonicSum_mul (ZMod p.1) (p.1 - 1) ku kv
+  let : Fact p.val.Prime := ⟨p.property⟩
+  exact truncatedMultipleHarmonicSum_mul (ZMod p.val) (p.val - 1) ku kv
 
 /-! ### Section 2: Modulo-$p$ Shuffle Relation for Truncated Multiple Harmonic Sums -/
 
@@ -761,18 +761,18 @@ $$\sum_{w \in u \mathbin{\mathrm{sh}} v} H_{p-1}^{(\mathbb{Z}/p\mathbb{Z})}(w) =
 where $u = \mathrm{hoffmanWordOfIndex}(k)$ and $v = \mathrm{hoffmanWordOfIndex}(l)$. -/
 theorem truncatedMultipleHarmonicSum_zmod_wordShuffle (p : ℕ) [hp_fact : Fact p.Prime]
     (ks ls : List ℕ+) :
-    ((wordShuffle (hoffmanPosIndexEquiv ks).1 (hoffmanPosIndexEquiv ls).1).map fun w ↦
+    ((wordShuffle (hoffmanPosIndexEquiv ks).val (hoffmanPosIndexEquiv ls).val).map fun w ↦
         if hw : IsHoffmanOneWord w then
           truncatedMultipleHarmonicList (ZMod p) (p - 1)
             ((hoffmanPosIndexEquiv.symm ⟨w, hw⟩).map PNat.val)
         else 0).sum =
-      ((-1 : ZMod p) ^ (hoffmanPosIndexEquiv ls).1.toList.length) *
+      ((-1 : ZMod p) ^ (hoffmanPosIndexEquiv ls).val.toList.length) *
         truncatedMultipleHarmonicList (ZMod p) (p - 1) ((ks ++ ls.reverse).map PNat.val) := by
   have hp_sub : p - 1 + 1 = p := Nat.sub_add_cancel hp_fact.out.pos
-  let ru : HoffmanWord := FreeMonoid.ofList (hoffmanPosIndexEquiv ks).1.toList.reverse
-  let rv : HoffmanWord := FreeMonoid.ofList (hoffmanPosIndexEquiv ls).1.toList.reverse
+  let ru : HoffmanWord := FreeMonoid.ofList (hoffmanPosIndexEquiv ks).val.toList.reverse
+  let rv : HoffmanWord := FreeMonoid.ofList (hoffmanPosIndexEquiv ls).val.toList.reverse
   have hlhs_step1 :
-      ((wordShuffle (hoffmanPosIndexEquiv ks).1 (hoffmanPosIndexEquiv ls).1).map fun w ↦
+      ((wordShuffle (hoffmanPosIndexEquiv ks).val (hoffmanPosIndexEquiv ls).val).map fun w ↦
           if hw : IsHoffmanOneWord w then
             truncatedMultipleHarmonicList (ZMod p) (p - 1)
               ((hoffmanPosIndexEquiv.symm ⟨w, hw⟩).map PNat.val)
@@ -780,13 +780,13 @@ theorem truncatedMultipleHarmonicSum_zmod_wordShuffle (p : ℕ) [hp_fact : Fact 
         ∑ n ∈ Finset.range p, ((wordShuffle ru rv).map fun w ↦ partialHarmonicCoeff p w n).sum := by
     have hperm :
         List.Perm
-          ((wordShuffle (hoffmanPosIndexEquiv ks).1 (hoffmanPosIndexEquiv ls).1).map
+          ((wordShuffle (hoffmanPosIndexEquiv ks).val (hoffmanPosIndexEquiv ls).val).map
             fun w ↦ FreeMonoid.ofList w.toList.reverse)
           (wordShuffle ru rv) := by
       rw [wordShuffle_def, wordShuffle_def]
       simpa only [List.map_map, Function.comp_def] using
-        (listShuffle_reverse (hoffmanPosIndexEquiv ks).1.toList
-          (hoffmanPosIndexEquiv ls).1.toList).map FreeMonoid.ofList
+        (listShuffle_reverse (hoffmanPosIndexEquiv ks).val.toList
+          (hoffmanPosIndexEquiv ls).val.toList).map FreeMonoid.ofList
     have hsum_comm (L : List HoffmanWord) :
         (L.map fun w ↦ ∑ n ∈ Finset.range p, partialHarmonicCoeff p w n).sum =
           ∑ n ∈ Finset.range p, (L.map fun w ↦ partialHarmonicCoeff p w n).sum := by
@@ -794,7 +794,8 @@ theorem truncatedMultipleHarmonicSum_zmod_wordShuffle (p : ℕ) [hp_fact : Fact 
     rw [← hsum_comm, ← (hperm.map _).sum_eq, List.map_map]
     congr 1; refine List.map_congr_left fun w hw ↦ ?_
     have hw1 :=
-      isHoffmanOneWord_of_mem_wordShuffle (hoffmanPosIndexEquiv ks).2 (hoffmanPosIndexEquiv ls).2 hw
+      isHoffmanOneWord_of_mem_wordShuffle (hoffmanPosIndexEquiv ks).property
+          (hoffmanPosIndexEquiv ls).property hw
     rw [dite_eq_left hw1]
     have hword : hoffmanWordOfIndex ((hoffmanPosIndexEquiv.symm ⟨w, hw1⟩).map PNat.val) = w :=
       congr_arg Subtype.val (hoffmanPosIndexEquiv.apply_symm_apply ⟨w, hw1⟩)
@@ -804,9 +805,9 @@ theorem truncatedMultipleHarmonicSum_zmod_wordShuffle (p : ℕ) [hp_fact : Fact 
     rw [hword, hp_sub] at hrev_sum; exact hrev_sum.symm
   rw [hlhs_step1]
   have hrev_u : EndsWithYOrOne ru :=
-    endsWithYOrOne_of_isHoffmanOneWord_rev (hoffmanPosIndexEquiv ks).2
+    endsWithYOrOne_of_isHoffmanOneWord_rev (hoffmanPosIndexEquiv ks).property
   have hrev_v : EndsWithYOrOne rv :=
-    endsWithYOrOne_of_isHoffmanOneWord_rev (hoffmanPosIndexEquiv ls).2
+    endsWithYOrOne_of_isHoffmanOneWord_rev (hoffmanPosIndexEquiv ls).property
   have hlhs_step2 :
       (∑ n ∈ Finset.range p, ((wordShuffle ru rv).map fun w ↦ partialHarmonicCoeff p w n).sum) =
         ∑ m ∈ Finset.range p, partialHarmonicCoeff p rv m *
@@ -876,9 +877,9 @@ theorem hoffmanEval_finiteMultipleZeta_shuffle {f g : HoffmanAlgebra} (hf : f �
   have hv1 := mem_hoffmanOne_iff.mp hg v (Finsupp.mem_support_iff.mp hv)
   let ku := hoffmanPosIndexEquiv.symm ⟨u, hu1⟩
   let kv := hoffmanPosIndexEquiv.symm ⟨v, hv1⟩
-  have hku : (hoffmanPosIndexEquiv ku).1 = u :=
+  have hku : (hoffmanPosIndexEquiv ku).val = u :=
     congr_arg Subtype.val (hoffmanPosIndexEquiv.apply_symm_apply ⟨u, hu1⟩)
-  have hkv : (hoffmanPosIndexEquiv kv).1 = v :=
+  have hkv : (hoffmanPosIndexEquiv kv).val = v :=
     congr_arg Subtype.val (hoffmanPosIndexEquiv.apply_symm_apply ⟨v, hv1⟩)
   rw [hoffmanShuffle_single, hoffmanSignedRev_single, ite_eq_left hv1,
     MonoidAlgebra.single_mul_single, map_smul, hoffmanEval_single]
@@ -905,9 +906,9 @@ theorem hoffmanEval_finiteMultipleZeta_shuffle {f g : HoffmanAlgebra} (hf : f �
   have hsum_mk (L : List HoffmanWord) :
       (L.map fun w ↦ if hw : IsHoffmanOneWord w then
           finiteMultipleZetaList ((hoffmanPosIndexEquiv.symm ⟨w, hw⟩).map PNat.val) else 0).sum =
-      mkKanekoZagier fun p ↦ let : Fact p.1.Prime := ⟨p.2⟩
+      mkKanekoZagier fun p ↦ let : Fact p.val.Prime := ⟨p.property⟩
         (L.map fun w ↦ if hw : IsHoffmanOneWord w then
-            truncatedMultipleHarmonicList (ZMod p.1) (p.1 - 1)
+            truncatedMultipleHarmonicList (ZMod p.val) (p.val - 1)
               ((hoffmanPosIndexEquiv.symm ⟨w, hw⟩).map PNat.val) else 0).sum := by
     induction L with
     | nil => exact mkKanekoZagier.map_zero.symm
@@ -921,16 +922,16 @@ theorem hoffmanEval_finiteMultipleZeta_shuffle {f g : HoffmanAlgebra} (hf : f �
       · rw [dite_eq_right hw, zero_add]; congr 1; ext p
         simp only [List.map_cons, List.sum_cons, dite_eq_right hw, zero_add]
   rw [hsum_mk, ← hku, ← hkv]
-  have hsmul_neg : (((-1 : ℚ) ^ (hoffmanPosIndexEquiv kv).1.toList.length) •
+  have hsmul_neg : (((-1 : ℚ) ^ (hoffmanPosIndexEquiv kv).val.toList.length) •
         finiteMultipleZetaList ((ku ++ kv.reverse).map PNat.val)) =
-      mkKanekoZagier fun p ↦ let : Fact p.1.Prime := ⟨p.2⟩
-        ((-1 : ZMod p.1) ^ (hoffmanPosIndexEquiv kv).1.toList.length) *
-          truncatedMultipleHarmonicList (ZMod p.1) (p.1 - 1)
+      mkKanekoZagier fun p ↦ let : Fact p.val.Prime := ⟨p.property⟩
+        ((-1 : ZMod p.val) ^ (hoffmanPosIndexEquiv kv).val.toList.length) *
+          truncatedMultipleHarmonicList (ZMod p.val) (p.val - 1)
             ((ku ++ kv.reverse).map PNat.val) := by
     rw [Algebra.smul_def, map_pow, map_neg, map_one, finiteMultipleZetaList_def,
       finiteMultipleZeta_def, ← map_one mkKanekoZagier, ← map_neg mkKanekoZagier,
       ← map_pow mkKanekoZagier, ← map_mul]; rfl
-  rw [hsmul_neg]; congr 1; ext p; let : Fact p.1.Prime := ⟨p.2⟩
-  exact truncatedMultipleHarmonicSum_zmod_wordShuffle p.1 ku kv
+  rw [hsmul_neg]; congr 1; ext p; let : Fact p.val.Prime := ⟨p.property⟩
+  exact truncatedMultipleHarmonicSum_zmod_wordShuffle p.val ku kv
 
 end MultipleZeta

@@ -19,7 +19,17 @@ import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.W1p
 import TauCeti.Analysis.Sobolev.W1p.Density
 import TauCeti.Analysis.Sobolev.W1p.Multiplication
 import TauCeti.Analysis.Sobolev.W1p.Restriction
-import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.ChangeOfVariables
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.GradientEnergy
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.HessianEnergy
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.IntegrationByParts
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.LaplacianLeibniz
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Leibniz
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Linear
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Matrix
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Real
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Trace
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -86,13 +96,13 @@ private theorem setIntegral_top_eq {E F : Type*} [MeasurableSpace E] [Topologica
 
 private theorem w1p_value_zero {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {Ω : Opens E} :
-    TauCeti.W1p.value (0 : TauCeti.W1p μ Ω 2) = 0 := by
-  rw [← TauCeti.W1p.valueL_apply, map_zero]
+    TauCeti.W1p.value (0 : TauCeti.W1p μ Ω 2) = 0 :=
+  map_zero _
 
 private theorem w1p_gradient_zero {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {Ω : Opens E} :
-    TauCeti.W1p.gradient (0 : TauCeti.W1p μ Ω 2) = 0 := by
-  rw [← TauCeti.W1p.gradientL_apply, map_zero]
+    TauCeti.W1p.gradient (0 : TauCeti.W1p μ Ω 2) = 0 :=
+  map_zero _
 
 /-! ### Section 1: Inner-Product Decomposition and Confined Modulus -/
 
@@ -113,8 +123,7 @@ private theorem inner_w1p_eq_add_inner (u v : TauCeti.W1p μ Ω 2) :
   rw [TauCeti.W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq (u + v),
     TauCeti.W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq u,
     TauCeti.W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq v,
-    ← TauCeti.W1p.valueL_apply (u + v), map_add, TauCeti.W1p.gradient_add,
-    TauCeti.W1p.valueL_apply, TauCeti.W1p.valueL_apply] at hpol
+    map_add, map_add] at hpol
   linarith
 
 /-- Decomposition of the `ComplexW12` inner product into the `L²` inner product and the free
@@ -573,13 +582,11 @@ private theorem integral_inner_gradient_smul_id_w1p (u : TauCeti.W1p (volume : M
       rw [show mulχ u = u_n n from TauCeti.W1p.contDiffSMulL_apply _ _ _ _ _] at hm
       exact hm.congr fun k ↦ (hψk_eq k).symm
     have hval_lim : Tendsto (fun k ↦ TauCeti.W1p.value (uk k)) atTop
-        (𝓝 (TauCeti.W1p.value (u_n n))) := by
-      simpa only [Function.comp_def, TauCeti.W1p.valueL_apply] using
-        (TauCeti.W1p.valueL.continuous.tendsto (u_n n)).comp hψk_lim
+        (𝓝 (TauCeti.W1p.value (u_n n))) :=
+      (TauCeti.W1p.value.continuous.tendsto (u_n n)).comp hψk_lim
     have hgrad_lim : Tendsto (fun k ↦ TauCeti.W1p.gradient (uk k)) atTop
-        (𝓝 (TauCeti.W1p.gradient (u_n n))) := by
-      simpa only [Function.comp_def, TauCeti.W1p.gradientL_apply] using
-        (TauCeti.W1p.gradientL.continuous.tendsto (u_n n)).comp hψk_lim
+        (𝓝 (TauCeti.W1p.gradient (u_n n))) :=
+      (TauCeti.W1p.gradient.continuous.tendsto (u_n n)).comp hψk_lim
     let indId : E → E := (closedBall (0 : E) R).indicator id
     have hind_bdd (x : E) : ‖indId x‖ ≤ R := by
       dsimp only [indId]; by_cases hx : x ∈ closedBall (0 : E) R

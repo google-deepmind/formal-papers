@@ -73,6 +73,8 @@ property for pro-Lie groups, without assuming compact quotient kernels:
   London Math. Soc. (3) **87** (2003), 647–676, doi:10.1112/s0024611503014254.
 - N. Bourbaki, *Elements of Mathematics. General Topology. Part 1*, Hermann / Addison-Wesley,
   1966.
+* Wolfgang Herfort, Karl H. Hofmann, Francesco G. Russo, *A short note on coproducts of abelian
+  pro-Lie groups*, arXiv:2304.11544 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -183,9 +185,9 @@ noncomputable def continuousMulEquivProjectiveLimitOfIsRaikovComplete {G : Type*
     have hWj_open : IsOpen Wj :=
       QuotientGroup.isOpenMap_coe _ ((Homeomorph.mulLeft g).isOpenMap _ hVo)
     let Ω : Set (_root_.Subgroup.ProjectiveLimit N hanti) :=
-      (fun z : _root_.Subgroup.ProjectiveLimit N hanti ↦ z.1 j) ⁻¹' Wj
+      (fun z : _root_.Subgroup.ProjectiveLimit N hanti ↦ z.val j) ⁻¹' Wj
     have hΩ_open : IsOpen Ω :=
-      hWj_open.preimage ((continuous_apply j).comp continuous_subtype_val)
+      hWj_open.preimage ((continuous_apply j).comp continuous_subtypeVal)
     refine Filter.mem_of_superset (hΩ_open.mem_nhds ⟨g, ⟨1, h1V, mul_one g⟩, rfl⟩) fun z hz ↦ ?_
     obtain ⟨h, rfl⟩ := hφ_surj z
     obtain ⟨_, ⟨v, hvV, rfl⟩, hmk_eq⟩ := hz
@@ -211,7 +213,7 @@ lemma continuousMulEquivProjectiveLimitOfIsRaikovComplete_def {G : Type*} [Group
     (hclosed : ∀ j : J, IsClosed (N j : Set G))
     (hiInf : (⨅ j : J, N j) = ⊥)
     (hnhds : ∀ U ∈ 𝓝 (1 : G), ∃ j : J, (N j : Set G) ⊆ U) (g : G) :
-    (continuousMulEquivProjectiveLimitOfIsRaikovComplete N hanti hclosed hiInf hnhds g).1 =
+    (continuousMulEquivProjectiveLimitOfIsRaikovComplete N hanti hclosed hiInf hnhds g).val =
       fun j ↦ QuotientGroup.mk (s := N j) g := by
   rfl
 
@@ -223,7 +225,7 @@ theorem continuousMulEquivProjectiveLimitOfIsRaikovComplete_apply_coe {G : Type*
     (hclosed : ∀ j : J, IsClosed (N j : Set G))
     (hiInf : (⨅ j : J, N j) = ⊥)
     (hnhds : ∀ U ∈ 𝓝 (1 : G), ∃ j : J, (N j : Set G) ⊆ U) (g : G) (j : J) :
-    (continuousMulEquivProjectiveLimitOfIsRaikovComplete N hanti hclosed hiInf hnhds g).1 j =
+    (continuousMulEquivProjectiveLimitOfIsRaikovComplete N hanti hclosed hiInf hnhds g).val j =
       QuotientGroup.mk (s := N j) g := by
   rfl
 
@@ -236,19 +238,19 @@ variable {G : Type*} [Group G] [TopologicalSpace G] {J : Type*} [Preorder J]
 
 /-- Canonical continuous coordinate projection $\varprojlim_{j \in J} G / N_j \to G / N_j$. -/
 def proj (j : J) : _root_.Subgroup.ProjectiveLimit N hanti →ₜ* (G ⧸ N j) where
-  toFun x := x.1 j
+  toFun x := x.val j
   map_one' := rfl
   map_mul' _ _ := rfl
-  continuous_toFun := (continuous_apply j).comp continuous_subtype_val
+  continuous_toFun := (continuous_apply j).comp continuous_subtypeVal
 
 /-- Definitional characterization of `PaperLib.Subgroup.ProjectiveLimit.proj`. -/
 lemma proj_def (j : J) (x : _root_.Subgroup.ProjectiveLimit N hanti) :
-    proj N hanti j x = x.1 j := by
+    proj N hanti j x = x.val j := by
   rfl
 
 @[simp, grind =]
 theorem proj_apply (j : J) (x : _root_.Subgroup.ProjectiveLimit N hanti) :
-    proj N hanti j x = x.1 j := by
+    proj N hanti j x = x.val j := by
   rfl
 
 /-- Universal cone lift $P \to \varprojlim_{j \in J} G / N_j$ induced by a compatible family of
@@ -267,14 +269,14 @@ def lift {P : Type*} [Group P] [TopologicalSpace P] (ω : ∀ j : J, P →ₜ* (
 lemma lift_def {P : Type*} [Group P] [TopologicalSpace P] (ω : ∀ j : J, P →ₜ* (G ⧸ N j))
     (hcompat : ∀ ⦃i j : J⦄ (hij : i ≤ j) (x : P),
       _root_.Subgroup.towerTransitionMap N hanti hij (ω j x) = ω i x) (x : P) :
-    (lift N hanti ω hcompat x).1 = fun j ↦ ω j x := by
+    (lift N hanti ω hcompat x).val = fun j ↦ ω j x := by
   rfl
 
 @[simp, grind =]
 theorem lift_apply_coe {P : Type*} [Group P] [TopologicalSpace P] (ω : ∀ j : J, P →ₜ* (G ⧸ N j))
     (hcompat : ∀ ⦃i j : J⦄ (hij : i ≤ j) (x : P),
       _root_.Subgroup.towerTransitionMap N hanti hij (ω j x) = ω i x) (x : P) (j : J) :
-    (lift N hanti ω hcompat x).1 j = ω j x := by
+    (lift N hanti ω hcompat x).val j = ω j x := by
   rfl
 
 @[simp, grind =]
@@ -342,7 +344,7 @@ theorem isProLieGroup {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalG
     PaperLib.TopologicalGroup.IsProLieGroup.pi (fun j ↦ G ⧸ N j) fun j ↦
       PaperLib.TopologicalGroup.IsProLieGroup.of_isFiniteDimRealLieGroup (hLie j)
   have _ : _root_.TopologicalGroup.IsRaikovComplete (∀ j, G ⧸ N j) := hpi.isRaikovComplete
-  let valFun : _root_.Subgroup.ProjectiveLimit N hanti → ∀ j : J, G ⧸ N j := fun x ↦ x.1
+  let valFun : _root_.Subgroup.ProjectiveLimit N hanti → ∀ j : J, G ⧸ N j := fun x ↦ x.val
   have hind : Topology.IsInducing valFun := ⟨rfl⟩
   let S : _root_.Subgroup (∀ j : J, G ⧸ N j) :=
     { carrier := Set.range valFun
@@ -357,15 +359,15 @@ theorem isProLieGroup {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalG
   have hS_rc : _root_.TopologicalGroup.IsRaikovComplete S :=
     PaperLib.Subgroup.isRaikovComplete_of_isClosed hS_closed
   let eS : _root_.Subgroup.ProjectiveLimit N hanti ≃ₜ* S :=
-    { toFun := fun x ↦ ⟨x.1, ⟨x, rfl⟩⟩
-      invFun := fun y ↦ ⟨y.1, fun _ _ hij ↦ by
-        obtain ⟨x, hx⟩ := y.2
-        simpa [valFun, ← hx] using x.2 hij⟩
+    { toFun := fun x ↦ ⟨x.val, ⟨x, rfl⟩⟩
+      invFun := fun y ↦ ⟨y.val, fun _ _ hij ↦ by
+        obtain ⟨x, hx⟩ := y.property
+        simpa [valFun, ← hx] using x.property hij⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ Subtype.ext rfl
       map_mul' := fun _ _ ↦ Subtype.ext rfl
       continuous_toFun := hind.continuous.subtype_mk _
-      continuous_invFun := hind.continuous_iff.mpr continuous_subtype_val }
+      continuous_invFun := hind.continuous_iff.mpr continuous_subtypeVal }
   have hrc : _root_.TopologicalGroup.IsRaikovComplete (_root_.Subgroup.ProjectiveLimit N hanti) :=
     (ContinuousMulEquiv.isRaikovComplete_iff eS).mpr hS_rc
   let p := fun j : J ↦ proj N hanti j
@@ -377,7 +379,7 @@ theorem isProLieGroup {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalG
     rintro _ ⟨x, hxV, rfl⟩
     rw [hind.isOpen_iff] at hV
     obtain ⟨U, hU_open, rfl⟩ := hV
-    obtain ⟨s, W, hW, hsW⟩ := isOpen_pi_iff.mp hU_open x.1 hxV
+    obtain ⟨s, W, hW, hsW⟩ := isOpen_pi_iff.mp hU_open x.val hxV
     obtain ⟨n, hn⟩ := exists_finset_le (insert m s)
     have hmn : m ≤ n := hn m (Finset.mem_insert_self m s)
     let On : Set (G ⧸ N n) :=
@@ -407,9 +409,9 @@ theorem isProLieGroup {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalG
       rw [heq]
       exact QuotientGroup.isOpenMap_coe _ (hOn_open.preimage QuotientGroup.continuous_mk)
     have hpmx : p m x ∈ Ω := by
-      refine ⟨x.1 n, ?_, x.2 hmn⟩
+      refine ⟨x.val n, ?_, x.property hmn⟩
       refine mem_iInter₂.mpr fun j hj ↦ ⟨hn j (Finset.mem_insert_of_mem hj), ?_⟩
-      rw [x.2 (hn j (Finset.mem_insert_of_mem hj))]
+      rw [x.property (hn j (Finset.mem_insert_of_mem hj))]
       exact (hW j hj).2
     refine Filter.mem_of_superset (hΩ_open.mem_nhds hpmx) ?_
     rintro y ⟨z, hzOn, rfl⟩
@@ -446,11 +448,11 @@ theorem isProLieGroup {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalG
     obtain ⟨m, hm₁, hm₂⟩ := directed_of (· ≤ ·) m₁ m₂
     refine ⟨(p m).toMonoidHom.ker, ⟨m, rfl⟩, le_inf ?_ ?_⟩
     · intro x hx
-      change x.1 m₁ = 1
-      rw [← x.2 hm₁, show x.1 m = 1 from hx, map_one]
+      change x.val m₁ = 1
+      rw [← x.property hm₁, show x.val m = 1 from hx, map_one]
     · intro x hx
-      change x.1 m₂ = 1
-      rw [← x.2 hm₂, show x.1 m = 1 from hx, map_one]
+      change x.val m₂ = 1
+      rw [← x.property hm₂, show x.val m = 1 from hx, map_one]
   · intro U hU
     rw [hind.nhds_eq_comap, Filter.mem_comap] at hU
     obtain ⟨V, hV, hVU⟩ := hU
@@ -458,9 +460,9 @@ theorem isProLieGroup {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalG
     obtain ⟨s, W, hW, hsW⟩ := hV
     obtain ⟨m, hm⟩ := exists_finset_le s
     refine ⟨(p m).toMonoidHom.ker, ⟨m, rfl⟩, fun x hx ↦ hVU (hsW fun j hj ↦ ?_)⟩
-    have hx1 : x.1 m = 1 := hx
-    have hxj : x.1 j = 1 := by rw [← x.2 (hm j hj), hx1, map_one]
-    change x.1 j ∈ W j
+    have hx1 : x.val m = 1 := hx
+    have hxj : x.val j = 1 := by rw [← x.property (hm j hj), hx1, map_one]
+    change x.val j ∈ W j
     rw [hxj]
     exact mem_of_mem_nhds (hW j)
 
@@ -478,12 +480,12 @@ namespace TopologicalGroup
 reverse inclusion) to its underlying subgroup of `H`. -/
 def closedLieKernelTower (H : Type*) [Group H] [TopologicalSpace H] :
     {N : _root_.Subgroup H // PaperLib.Subgroup.IsClosedLieKernel N}ᵒᵈ → _root_.Subgroup H :=
-  fun N ↦ (OrderDual.ofDual N).1
+  fun N ↦ (OrderDual.ofDual N).val
 
 @[simp, grind =]
 theorem closedLieKernelTower_apply {H : Type*} [Group H] [TopologicalSpace H]
     (N : {N : _root_.Subgroup H // PaperLib.Subgroup.IsClosedLieKernel N}ᵒᵈ) :
-    closedLieKernelTower H N = (OrderDual.ofDual N).1 := by
+    closedLieKernelTower H N = (OrderDual.ofDual N).val := by
   rfl
 
 /-- `PaperLib.TopologicalGroup.closedLieKernelTower H` is antitone under reverse inclusion. -/
@@ -495,7 +497,7 @@ theorem antitone_closedLieKernelTower (H : Type*) [Group H] [TopologicalSpace H]
 instance instNormalClosedLieKernelTower {H : Type*} [Group H] [TopologicalSpace H]
     (N : {N : _root_.Subgroup H // PaperLib.Subgroup.IsClosedLieKernel N}ᵒᵈ) :
     (closedLieKernelTower H N).Normal := by
-  exact (OrderDual.ofDual N).2.normal
+  exact (OrderDual.ofDual N).property.normal
 
 /-- **Canonical projective-limit isomorphism for commutative pro-Lie groups**: any commutative
 pro-Lie group $H$ is topologically and algebraically isomorphic to
@@ -514,7 +516,7 @@ noncomputable def IsProLieGroup.continuousMulEquivProjectiveLimit {H : Type*} [G
     ⟨OrderDual.toDual
       ⟨closedLieKernelTower H a ⊓ closedLieKernelTower H b,
        PaperLib.Subgroup.IsClosedLieKernel.inf_of_isMulCommutative hH.isProtoLieGroup
-         (OrderDual.ofDual a).2 (OrderDual.ofDual b).2⟩,
+         (OrderDual.ofDual a).property (OrderDual.ofDual b).property⟩,
       show closedLieKernelTower H a ⊓ closedLieKernelTower H b ≤ closedLieKernelTower H a from
         inf_le_left,
       show closedLieKernelTower H a ⊓ closedLieKernelTower H b ≤ closedLieKernelTower H b from
@@ -522,13 +524,13 @@ noncomputable def IsProLieGroup.continuousMulEquivProjectiveLimit {H : Type*} [G
   have hclosed :
       ∀ N : {N : _root_.Subgroup H // PaperLib.Subgroup.IsClosedLieKernel N}ᵒᵈ,
         IsClosed (closedLieKernelTower H N : Set H) :=
-    fun N ↦ (OrderDual.ofDual N).2.isClosed
+    fun N ↦ (OrderDual.ofDual N).property.isClosed
   have hiInf :
       (⨅ N : {N : _root_.Subgroup H // PaperLib.Subgroup.IsClosedLieKernel N}ᵒᵈ,
         closedLieKernelTower H N) = ⊥ := by
     rw [eq_bot_iff]
     intro x hx
-    have hx' : x ∈ ⨅ N : {N : _root_.Subgroup H // PaperLib.Subgroup.IsClosedLieKernel N}, N.1 :=
+    have hx' : x ∈ ⨅ N : {N : _root_.Subgroup H // PaperLib.Subgroup.IsClosedLieKernel N}, N.val :=
       _root_.Subgroup.mem_iInf.mpr fun N ↦ _root_.Subgroup.mem_iInf.mp hx (OrderDual.toDual N)
     rwa [hH.isProtoLieGroup.iInf_isClosedLieKernel_eq_bot] at hx'
   have hnhds :
@@ -544,7 +546,7 @@ noncomputable def IsProLieGroup.continuousMulEquivProjectiveLimit {H : Type*} [G
 theorem IsProLieGroup.continuousMulEquivProjectiveLimit_apply_coe {H : Type*} [Group H]
     [TopologicalSpace H] [IsMulCommutative H] (hH : IsProLieGroup H) (x : H)
     (N : {N : _root_.Subgroup H // PaperLib.Subgroup.IsClosedLieKernel N}ᵒᵈ) :
-    (hH.continuousMulEquivProjectiveLimit x).1 N =
+    (hH.continuousMulEquivProjectiveLimit x).val N =
       QuotientGroup.mk (s := closedLieKernelTower H N) x := by
   rfl
 
@@ -569,13 +571,14 @@ theorem IsProLieGroup.liftOfQuotients {P H : Type*} [Group P] [TopologicalSpace 
   let ω' :
       ∀ j : {N : _root_.Subgroup H // PaperLib.Subgroup.IsClosedLieKernel N}ᵒᵈ,
         P →ₜ* (H ⧸ closedLieKernelTower H j) := fun j ↦
-    @ω (closedLieKernelTower H j) (OrderDual.ofDual j).2.normal (OrderDual.ofDual j).2
+    @ω (closedLieKernelTower H j) (OrderDual.ofDual j).property.normal
+      (OrderDual.ofDual j).property
   have hcompat' :
       ∀ ⦃i j : {N : _root_.Subgroup H // PaperLib.Subgroup.IsClosedLieKernel N}ᵒᵈ⦄ (hij : i ≤ j)
         (x : P),
         _root_.Subgroup.towerTransitionMap (closedLieKernelTower H)
           (antitone_closedLieKernelTower H) hij (ω' j x) = ω' i x :=
-    fun i j hij x ↦ hcompat (OrderDual.ofDual j).2 (OrderDual.ofDual i).2 hij x
+    fun i j hij x ↦ hcompat (OrderDual.ofDual j).property (OrderDual.ofDual i).property hij x
   let e :
       H ≃ₜ* _root_.Subgroup.ProjectiveLimit (closedLieKernelTower H)
         (antitone_closedLieKernelTower H) :=
@@ -586,19 +589,18 @@ theorem IsProLieGroup.liftOfQuotients {P H : Type*} [Group P] [TopologicalSpace 
     PaperLib.Subgroup.ProjectiveLimit.lift (closedLieKernelTower H)
       (antitone_closedLieKernelTower H) ω' hcompat'
   let f : P →ₜ* H :=
-    (e.symm : _root_.Subgroup.ProjectiveLimit (closedLieKernelTower H)
-      (antitone_closedLieKernelTower H) →ₜ* H).comp g
+    e.symm.toContinuousMonoidHom.comp g
   refine ⟨f, fun N _ hN x ↦ ?_, fun f' hf' ↦ ?_⟩
   · have hq : QuotientGroup.mk (s := N) (f x) =
-        (e (f x)).1 (OrderDual.toDual ⟨N, hN⟩) := rfl
+        (e (f x)).val (OrderDual.toDual ⟨N, hN⟩) := rfl
     have hefx : e (f x) = g x := e.apply_symm_apply (g x)
     rw [hq, hefx]
     rfl
   · refine ContinuousMonoidHom.ext fun x ↦
       e.injective (_root_.Subgroup.ProjectiveLimit.ext fun j ↦ ?_)
-    have hj : (e (f' x)).1 j = QuotientGroup.mk (s := closedLieKernelTower H j) (f' x) := rfl
-    have hj' := hf' (closedLieKernelTower H j) (OrderDual.ofDual j).2 x
-    have hf_eq : (e (f x)).1 j = ω' j x := by
+    have hj : (e (f' x)).val j = QuotientGroup.mk (s := closedLieKernelTower H j) (f' x) := rfl
+    have hj' := hf' (closedLieKernelTower H j) (OrderDual.ofDual j).property x
+    have hf_eq : (e (f x)).val j = ω' j x := by
       have hefx : e (f x) = g x := e.apply_symm_apply (g x)
       rw [hefx]; rfl
     exact hj.trans (hj'.trans hf_eq.symm)

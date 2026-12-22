@@ -5,10 +5,12 @@ Authors: The PaperLib contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Topology.Defs.Sequences
 public import PaperLib.Analysis.Sobolev.Duality.Basic
-public import PaperLib.Analysis.Variational.DirectMethod
 
 import PaperLib.Analysis.Sobolev.WkpReflexive
+import TauCeti.Analysis.LocallyConvex.Mazur
 import TauCeti.Analysis.Sobolev.Poincare.W1p0
 import TauCeti.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
@@ -16,7 +18,10 @@ import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Submodule
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 import TauCeti.Topology.Sets.Opens
 
 /-!
@@ -85,6 +90,9 @@ Frobenius norm `(∑ α, ∑ i, |z α i|²)¹⁄²`.
 * V. Maz'ya, *Sobolev Spaces*, 2nd ed., Springer, 2011 (DOI: `10.1007/978-3-642-15564-2`).
 * W. P. Ziemer, *Weakly Differentiable Functions*, Springer, 1989
   (DOI: `10.1007/978-1-4612-1015-3`).
+* Menita Carozza, Filomena De Filippis, Raffaella Giova, Francesco Leonetti, *Energy
+  approximation for some double phase functionals*, arXiv:2501.06499 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -175,7 +183,7 @@ def W1pVec.valueL :
   ∑ α : Fin N,
     ((((PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin N ↦ ℝ)).symm.toContinuousLinearMap.comp
       (ContinuousLinearMap.single ℝ (fun _ : Fin N ↦ ℝ) α)).compLpL p
-        (mu.restrict Omega)).comp W1p.valueL).comp
+        (mu.restrict Omega)).comp W1p.value).comp
       (PiLp.proj 2 (fun _ : Fin N ↦ W1p mu Omega p) α)
 
 /-- Explicit finite-sum formula for `W1pVec.valueL`. -/
@@ -184,7 +192,7 @@ theorem W1pVec.valueL_def :
       ∑ α : Fin N,
         ((((PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin N ↦ ℝ)).symm.toContinuousLinearMap.comp
           (ContinuousLinearMap.single ℝ (fun _ : Fin N ↦ ℝ) α)).compLpL p
-            (mu.restrict Omega)).comp W1p.valueL).comp
+            (mu.restrict Omega)).comp W1p.value).comp
           (PiLp.proj 2 (fun _ : Fin N ↦ W1p mu Omega p) α) := by rfl
 
 /-- The `L^p(Ω, μ; ℝ^N)` value component of a vector-valued Sobolev function. -/
@@ -205,7 +213,7 @@ def W1pVec.gradientL :
   ∑ α : Fin N,
     ((((PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin N ↦ E)).symm.toContinuousLinearMap.comp
       (ContinuousLinearMap.single ℝ (fun _ : Fin N ↦ E) α)).compLpL p
-        (mu.restrict Omega)).comp W1p.gradientL).comp
+        (mu.restrict Omega)).comp W1p.gradient).comp
       (PiLp.proj 2 (fun _ : Fin N ↦ W1p mu Omega p) α)
 
 /-- Explicit finite-sum formula for `W1pVec.gradientL`. -/
@@ -214,7 +222,7 @@ theorem W1pVec.gradientL_def :
       ∑ α : Fin N,
         ((((PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin N ↦ E)).symm.toContinuousLinearMap.comp
           (ContinuousLinearMap.single ℝ (fun _ : Fin N ↦ E) α)).compLpL p
-            (mu.restrict Omega)).comp W1p.gradientL).comp
+            (mu.restrict Omega)).comp W1p.gradient).comp
           (PiLp.proj 2 (fun _ : Fin N ↦ W1p mu Omega p) α) := by rfl
 
 /-- The `L^p(Ω, μ; ℓ²(Fin N, E))` weak-gradient component of a vector-valued Sobolev function. -/
@@ -491,9 +499,11 @@ theorem W1pVec.convex_add_w1p0VecSubmodule (u : W1pVec mu Omega p N) :
 /-- The affine Dirichlet subspace `{v ∈ W^{1,p}(Ω; ℝ^N) | v - u ∈ W^{1,p}_0(Ω; ℝ^N)}` is
 sequentially weakly closed by Mazur's lemma. -/
 theorem W1pVec.isWeakSeqClosed_add_w1p0VecSubmodule (u : W1pVec mu Omega p N) :
-    IsWeakSeqClosed {v : W1pVec mu Omega p N | v - u ∈ w1p0VecSubmodule mu Omega p N} :=
-  (W1pVec.isClosed_add_w1p0VecSubmodule u).isWeakSeqClosed_of_convex
-    (W1pVec.convex_add_w1p0VecSubmodule u)
+    IsSeqClosed (toWeakSpace ℝ (W1pVec mu Omega p N) ''
+      {v : W1pVec mu Omega p N | v - u ∈ w1p0VecSubmodule mu Omega p N}) :=
+  TauCeti.isSeqClosed_toWeakSpace_image_iff.2 fun _ _ hv hlim ↦
+    (W1pVec.convex_add_w1p0VecSubmodule u).mem_of_tendsto_weak
+      (W1pVec.isClosed_add_w1p0VecSubmodule u) hv hlim
 
 /-- A weak sequential limit of functions in `u + W^{1,p}_0(Ω; ℝ^N)` remains in
 `u + W^{1,p}_0(Ω; ℝ^N)`. -/
@@ -503,7 +513,8 @@ theorem W1pVec.mem_add_w1p0VecSubmodule_of_tendsto_toWeakSpace {u : W1pVec mu Om
     (hlim : Tendsto (fun k ↦ toWeakSpace ℝ (W1pVec mu Omega p N) (v k)) atTop
       (𝓝 (toWeakSpace ℝ (W1pVec mu Omega p N) w))) :
     w - u ∈ w1p0VecSubmodule mu Omega p N :=
-  isWeakSeqClosed_iff.mp (W1pVec.isWeakSeqClosed_add_w1p0VecSubmodule u) hv hlim
+  TauCeti.isSeqClosed_toWeakSpace_image_iff.1
+    (W1pVec.isWeakSeqClosed_add_w1p0VecSubmodule u) hv hlim
 
 end ReflexivityAndWeak
 
@@ -1010,7 +1021,7 @@ private theorem exists_nontrivial_vectorSobolev_witnesses (p : ℝ≥0∞) [Fact
       refine (hasGradientAt_iff_hasFDerivAt.2
         ((EuclideanSpace.proj (𝕜 := ℝ) α).hasFDerivAt.congr_fderiv ?_)).gradient
       ext v; simp [EuclideanSpace.inner_single_left]
-    simpa [I₂] using hgrad_proj
+    simp [I₂]
   obtain ⟨u, hu_val, hu_grad⟩ := hgrad_id.exists_w1pVec_of_isCompact_closure
     (p := p) (memLpLocOn_of_continuousOn continuous_id.continuousOn) (memLpLocOn_const I₂)
     (W := vectorUnitBallR2) Metric.isBounded_ball.isCompact_closure (subset_univ _)
@@ -1034,11 +1045,11 @@ private theorem exists_nontrivial_vectorSobolev_witnesses (p : ℝ≥0∞) [Fact
     (p := p) ⟨0, Metric.mem_ball_self zero_lt_one⟩
   let w : W1pVec volume vectorUnitBallR2 p 2 := WithLp.toLp 2 (fun _ ↦ (w₀ : W1p volume _ p))
   have hw_mem : w ∈ w1p0VecSubmodule volume vectorUnitBallR2 p 2 :=
-    mem_w1p0VecSubmodule_iff.mpr fun _ ↦ w₀.2
+    mem_w1p0VecSubmodule_iff.mpr fun _ ↦ w₀.property
   have hw_ne : w ≠ 0 := fun h0 ↦ hw₀_ne <| by
     have : (w₀ : W1p volume vectorUnitBallR2 p) = 0 := by
       simpa [w] using congrArg (fun z : W1pVec volume vectorUnitBallR2 p 2 ↦ z 0) h0
-    rw [this, ← W1p.valueL_apply, map_zero]
+    rw [this, map_zero]
   exact ⟨hmem, ⟨u, hu_val, hu_grad_ne⟩, ⟨w, hw_mem, hw_ne, fun hg0 ↦ hw_ne <|
     W1pVec.eq_zero_of_gradient_eq_zero_of_subset_ball (by norm_num) (c := 0) (R := 1)
       subset_rfl hw_mem hg0⟩⟩

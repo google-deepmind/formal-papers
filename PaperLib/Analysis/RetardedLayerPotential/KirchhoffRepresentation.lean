@@ -45,7 +45,7 @@ outgoing Helmholtz single-layer potentials on exterior domains in `ℝ³`.
   exterior wave solutions on `(closure D)ᶜ`.
 
 *:
-  * `\label{thm:rlp-bamberger-haduong-sayas}` (Bamberger–Ha Duong, 1986, *Math. Methods Appl. Sci.*
+  * (Bamberger–Ha Duong, 1986, *Math. Methods Appl. Sci.*
     8, pp. 405–433, Theorems 1–2; Sayas, 2016, *Retarded Potentials and Time Domain Boundary
     Integral Equations*, Springer, Propositions 1.4.2, 1.5.1, 2.5.1 and Theorem 3.3.1; Chazarain
     and Piriou, 1982, *Introduction to the Theory of Linear Partial Differential Equations*,
@@ -54,13 +54,13 @@ outgoing Helmholtz single-layer potentials on exterior domains in `ℝ³`.
     `TauCeti.eq_retardedSingleLayerPotential_of_mem_compl_closure`,
     `TauCeti.retardedSingleLayerBIE_unique_of_causal`,
     `TauCeti.exists_causalExteriorWaveSolution_and_lipschitz_density_of_smooth`.
-  * `\label{thm:rlp-colton-kress-helmholtz}` (Colton and Kress, 2013, *Inverse Acoustic and
+  * (Colton and Kress, 2013, *Inverse Acoustic and
     Electromagnetic Scattering Theory*, 3rd ed., Springer, Theorems 2.5, 3.7, and 3.12; McLean,
     2000, *Strongly Elliptic Systems and Boundary Integral Equations*, Cambridge University Press,
     Chapters 7 and 9): `TauCeti.coltonKress_exteriorHelmholtz_singleLayer`,
     `TauCeti.eq_zero_of_exteriorHelmholtz_sommerfeld`,
     `TauCeti.eq_helmholtzSingleLayerPotential_of_sommerfeld`.
-  * `\label{cor:rlp-fourier-kirchhoff-helmholtz}`:
+  *
     `TauCeti.fourier_retardedSingleLayerPotential_eq_helmholtzSingleLayerPotential`,
     `TauCeti.fourier_retardedSingleLayerPotential_eq_of_continuousOn`,
     `TauCeti.fourier_eq_helmholtzSingleLayerPotential_of_isCausalExteriorWaveSolution`.
@@ -531,7 +531,7 @@ theorem fourier_eq_helmholtzSingleLayerPotential_of_isCausalExteriorWaveSolution
   have hfin :
       IsFiniteMeasure ((μHE[2] : Measure (EuclideanSpace ℝ (Fin 3))).restrict (frontier D)) :=
     ⟨by rw [Measure.restrict_apply_univ]; exact harea.2⟩
-  have hne : (frontier D).Nonempty := nonempty_iff_ne_empty.mpr fun hemp ↦ by
+  have hne : (frontier D).Nonempty := ne_empty_iff_nonempty.mp fun hemp ↦ by
     have hpos := harea.1
     simp [hemp] at hpos
   have hx_not_frontier : x ∉ frontier D := fun hmem ↦ hx (frontier_subset_closure hmem)

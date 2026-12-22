@@ -94,6 +94,9 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`):
 * [D. F. Holt, S. Rees, and C. E. Röver, *Groups, languages and automata*][HoltReesRover2017]
   (2017), London Mathematical Society Student Texts 88, Ch. 2 (Deterministic finite-state automata,
   quotients, and minimization), doi:10.1017/9781316588246, ISBN 978-1-107-15235-9.
+* Vadim K. Weinstein, Tamara Alshammari, Kalle G. Timperi, Mehdi Bennis, Steven M. LaValle, *An
+  Internal Model Principle For Robots*, arXiv:2406.11237 (2024) (source licensed under CC BY
+  4.0).
 
 ## Tags
 

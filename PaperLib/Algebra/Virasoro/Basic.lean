@@ -23,6 +23,11 @@ perfectness, triangular decomposition, subalgebra bases, and Lie generation.
 * `zeroSubalgebraBasis`, `negSubalgebraBasis`, `posSubalgebraBasis`, `borelSubalgebraBasis`,
   `posSubalgebra_eq_lieSpan_one_two`, `negSubalgebra_eq_lieSpan_neg_one_neg_two`,
   `zeroSubalgebra_toSubmodule_eq_span`: subalgebra bases, freeness, and generation.
+
+## References
+
+* Priyanshu Chakraborty, Punita Batra, *A class of irreducible modules for loop-Virasoro
+  algebras*, arXiv:2112.13525 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -304,7 +309,7 @@ private lemma bracket_add_right (x y z : Virasoro K) : ⁅x, y + z⁆ = ⁅x, y�
     exact Finsupp.sum_congr fun _ _ ↦ Finsupp.sum_add_index' (fun _ ↦ by simp) fun _ _ _ ↦ by
       rw [mul_add, smul_add, add_smul]
   · rw [lie_central, add_mode, add_central, lie_central, lie_central, ← Finsupp.sum_add]
-    exact Finsupp.sum_congr fun _ _ ↦ by rw [Finsupp.add_apply]; ring
+    exact Finsupp.sum_congr fun _ _ ↦ by rw [add_apply]; ring
 
 private lemma bracket_smul_left (r : K) (x y : Virasoro K) : ⁅r • x, y⁆ = r • ⁅x, y⁆ := by
   refine Virasoro.ext ?_ ?_
@@ -326,7 +331,7 @@ private lemma bracket_smul_right (r : K) (x y : Virasoro K) : ⁅x, r • y⁆ =
       rw [smul_eq_mul, ← mul_left_comm r (x.mode m) (y.mode n), ← smul_eq_mul r,
         smul_comm (n - m : ℤ) r, smul_assoc]
   · rw [lie_central, smul_mode, smul_central, lie_central, Finsupp.smul_sum]
-    exact Finsupp.sum_congr fun _ _ ↦ by simp only [Finsupp.smul_apply, smul_eq_mul]; ring
+    exact Finsupp.sum_congr fun _ _ ↦ by simp only [smul_apply, smul_eq_mul]; ring
 
 private noncomputable def adLeft (x : Virasoro K) : Virasoro K →ₗ[K] Virasoro K where
   toFun y := ⁅x, y⁆; map_add' := bracket_add_right x; map_smul' r y := bracket_smul_right r x y
@@ -493,7 +498,7 @@ private lemma mode_lie_d_zero (x : Virasoro K) (n : ℤ) :
   rw [lie_mode, d_mode, Finsupp.sum_single_index (by simp), Finsupp.sum_apply,
     Finsupp.sum_eq_single n]
   · simp
-  · intro _ _ hkn; rw [Finsupp.smul_apply, zero_add, Finsupp.single_eq_of_ne hkn.symm, smul_zero]
+  · intro _ _ hkn; rw [smul_apply, zero_add, Finsupp.single_eq_of_ne hkn.symm, smul_zero]
   · intro _; simp
 
 /-- An element of `LieAlgebra.Virasoro K` lies in the center if and only if its mode component
@@ -504,7 +509,7 @@ theorem mem_center_iff {x : Virasoro K} :
   refine ⟨fun hx ↦ Finsupp.ext fun n ↦ ?_, fun hx _ ↦ ?_⟩
   · have hsupp : ∀ m : ℤ, m ≠ 0 → x.mode m = 0 := fun m hm ↦ by
       have h0 : m • x.mode m = 0 := by
-        rw [← mode_lie_d_zero x m, hx (d K 0), zero_mode, Finsupp.zero_apply]
+        rw [← mode_lie_d_zero x m, hx (d K 0), zero_mode, zero_apply]
       rw [← inv_rat_smul_int_smul (K := K) hm (x.mode m), h0, smul_zero]
     by_cases hn : n = 0
     · subst hn
@@ -564,7 +569,7 @@ private lemma lie_mode_apply_eq_zero {x y : Virasoro K} {k : ℤ}
   refine Finset.sum_eq_zero fun m hm ↦ ?_; rw [Finsupp.sum_apply, Finsupp.sum]
   refine Finset.sum_eq_zero fun n hn ↦ ?_
   rcases h m hm n hn with hne | rfl
-  · rw [Finsupp.smul_apply, Finsupp.single_eq_of_ne (Ne.symm hne), smul_zero]
+  · rw [smul_apply, Finsupp.single_eq_of_ne (Ne.symm hne), smul_zero]
   · simp
 
 private lemma lie_central_eq_zero {x y : Virasoro K}
@@ -687,10 +692,10 @@ theorem d_mem_borelSubalgebra {n : ℤ} (hn : 0 ≤ n) : d K n ∈ borelSubalgeb
   fun _ hm ↦ by rw [d_mode, Finsupp.single_eq_of_ne hm]
 
 @[simp] theorem c_mem_zeroSubalgebra : c K ∈ zeroSubalgebra K :=
-  fun _ _ ↦ by rw [c_mode, Finsupp.zero_apply]
+  fun _ _ ↦ by rw [c_mode, zero_apply]
 
 @[simp] theorem c_mem_borelSubalgebra : c K ∈ borelSubalgebra K :=
-  fun _ _ ↦ by rw [c_mode, Finsupp.zero_apply]
+  fun _ _ ↦ by rw [c_mode, zero_apply]
 
 @[simp] theorem zeroSubalgebra_le_borelSubalgebra : zeroSubalgebra K ≤ borelSubalgebra K :=
   fun _ hx n hn ↦ hx n (ne_of_lt hn)
@@ -700,7 +705,8 @@ theorem d_mem_borelSubalgebra {n : ℤ} (hn : 0 ≤ n) : d K n ∈ borelSubalgeb
 
 /-- The degree-zero Cartan subalgebra `zeroSubalgebra K` is abelian. -/
 instance instIsLieAbelianZeroSubalgebra : IsLieAbelian (zeroSubalgebra K) where
-  trivial x y := by exact Subtype.ext (bracket_eq_zero_of_mode_eq_zero_ne_zero x.2 y.2)
+  trivial x y :=
+    by exact Subtype.ext (bracket_eq_zero_of_mode_eq_zero_ne_zero x.property y.property)
 
 /-- As `K`-submodules, `borelSubalgebra K = zeroSubalgebra K ⊔ posSubalgebra K`. -/
 theorem borelSubalgebra_toSubmodule :
@@ -744,7 +750,7 @@ theorem isCompl_negSubalgebra_borelSubalgebra :
     refine Submodule.mem_sup.mpr ⟨xneg,
       ⟨fun _ hn ↦ Finsupp.filter_apply_neg (· < 0) x.mode (by omega), rfl⟩, x - xneg,
       fun n hn ↦ by
-        rw [sub_mode, Finsupp.sub_apply]
+        rw [sub_mode, sub_apply]
         change x.mode n - x.mode.filter (· < 0) n = 0
         rw [Finsupp.filter_apply_pos (· < 0) x.mode hn, sub_self], add_sub_cancel xneg x⟩
 
@@ -758,11 +764,12 @@ theorem bracket_borel_mem_pos {x y : Virasoro K}
 /-! #### Explicit Bases and Freeness of the Triangular Subalgebras -/
 
 private noncomputable def zeroSubalgebraEquiv : zeroSubalgebra K ≃ₗ[K] (Fin 2 → K) where
-  toFun x i := if i = 0 then x.1.mode 0 else x.1.central
+  toFun x i := if i = 0 then x.val.mode 0 else x.val.central
   invFun f := ⟨f 0 • d K 0 + f 1 • c K,
     add_mem (Submodule.smul_mem _ _ (d_zero_mem_zeroSubalgebra K))
       (Submodule.smul_mem _ _ (c_mem_zeroSubalgebra K))⟩
-  left_inv x := Subtype.ext (by simpa using (eq_mode_zero_smul_d_add_central_smul_c x.2).symm)
+  left_inv x :=
+    Subtype.ext (by simpa using (eq_mode_zero_smul_d_add_central_smul_c x.property).symm)
   right_inv _ := funext fun i ↦ by fin_cases i <;> simp
   map_add' _ _ := funext fun i ↦ by fin_cases i <;> simp
   map_smul' _ _ := funext fun i ↦ by fin_cases i <;> simp
@@ -780,11 +787,11 @@ noncomputable def zeroSubalgebraBasis : Module.Basis (Fin 2) K (zeroSubalgebra K
   simp [zeroSubalgebraBasis, zeroSubalgebraEquiv]
 
 @[simp, grind =] theorem zeroSubalgebraBasis_repr_zero (x : zeroSubalgebra K) :
-    (zeroSubalgebraBasis K).repr x 0 = x.1.mode 0 := by
+    (zeroSubalgebraBasis K).repr x 0 = x.val.mode 0 := by
   simp [zeroSubalgebraBasis, zeroSubalgebraEquiv]
 
 @[simp, grind =] theorem zeroSubalgebraBasis_repr_one (x : zeroSubalgebra K) :
-    (zeroSubalgebraBasis K).repr x 1 = x.1.central := by
+    (zeroSubalgebraBasis K).repr x 1 = x.val.central := by
   simp [zeroSubalgebraBasis, zeroSubalgebraEquiv]
 
 /-- `zeroSubalgebra K` is a free `K`-module. -/
@@ -795,16 +802,16 @@ private noncomputable def modeSubtypeRepr (p : ℤ → Prop) [DecidablePred p]
     (S : LieSubalgebra K (Virasoro K))
     (hS : ∀ x, x ∈ S ↔ (∀ n : ℤ, ¬p n → x.mode n = 0) ∧ x.central = 0) :
     S ≃ₗ[K] ({n : ℤ // p n} →₀ K) where
-  toFun x := x.1.mode.comapDomain Subtype.val Subtype.val_injective.injOn
+  toFun x := x.val.mode.comapDomain Subtype.val Subtype.val_injective.injOn
   invFun f := ⟨⟨f.embDomain (Function.Embedding.subtype p), 0⟩,
     (hS _).mpr ⟨fun _ hn ↦ Finsupp.embDomain_of_notMem_range _ _ _
       (by rintro ⟨⟨_, hm⟩, h⟩; dsimp at h; exact hn (h ▸ hm)), rfl⟩⟩
   left_inv x := by
-    refine Subtype.ext (Virasoro.ext (Finsupp.ext fun n ↦ ?_) ((hS x.1).mp x.2).2.symm)
+    refine Subtype.ext (Virasoro.ext (Finsupp.ext fun n ↦ ?_) ((hS x.val).mp x.property).2.symm)
     by_cases hn : p n
     · exact Finsupp.embDomain_apply_self (Function.Embedding.subtype p) _ ⟨n, hn⟩
     · rw [Finsupp.embDomain_of_notMem_range _ _ _
-        (by rintro ⟨⟨_, hm⟩, h⟩; dsimp at h; exact hn (h ▸ hm)), ((hS x.1).mp x.2).1 n hn]
+        (by rintro ⟨⟨_, hm⟩, h⟩; dsimp at h; exact hn (h ▸ hm)), ((hS x.val).mp x.property).1 n hn]
   right_inv f := Finsupp.ext fun i ↦ by
     rw [Finsupp.comapDomain_apply]; exact Finsupp.embDomain_apply_self _ f i
   map_add' _ _ := Finsupp.ext fun _ ↦ rfl
@@ -813,8 +820,9 @@ private noncomputable def modeSubtypeRepr (p : ℤ → Prop) [DecidablePred p]
 private lemma modeSubtypeBasis_apply (p : ℤ → Prop) [DecidablePred p]
     (S : LieSubalgebra K (Virasoro K))
     (hS : ∀ x, x ∈ S ↔ (∀ n : ℤ, ¬p n → x.mode n = 0) ∧ x.central = 0) (i : {n : ℤ // p n}) :
-    ((Module.Basis.ofRepr (modeSubtypeRepr K p S hS)) i : Virasoro K) = d K i.1 :=
-  Virasoro.ext (by simp [modeSubtypeRepr, d_mode, Finsupp.embDomain_single]) (d_central K i.1).symm
+    ((Module.Basis.ofRepr (modeSubtypeRepr K p S hS)) i : Virasoro K) = d K i.val :=
+  Virasoro.ext (by simp [modeSubtypeRepr, d_mode,
+    Finsupp.embDomain_single]) (d_central K i.val).symm
 
 /-- Explicit `K`-basis of `negSubalgebra K` indexed by `{n : ℤ // n < 0}`, sending `n ↦ d_n`. -/
 noncomputable def negSubalgebraBasis : Module.Basis {n : ℤ // n < 0} K (negSubalgebra K) :=
@@ -822,11 +830,11 @@ noncomputable def negSubalgebraBasis : Module.Basis {n : ℤ // n < 0} K (negSub
     (fun _ ↦ by simp [mem_negSubalgebra]))
 
 @[simp, grind =] theorem negSubalgebraBasis_apply (i : {n : ℤ // n < 0}) :
-    (negSubalgebraBasis K i : Virasoro K) = d K i.1 :=
+    (negSubalgebraBasis K i : Virasoro K) = d K i.val :=
   modeSubtypeBasis_apply K (· < 0) (negSubalgebra K) _ i
 
 @[simp, grind =] theorem negSubalgebraBasis_repr_apply (x : negSubalgebra K)
-    (i : {n : ℤ // n < 0}) : (negSubalgebraBasis K).repr x i = x.1.mode i.1 := by rfl
+    (i : {n : ℤ // n < 0}) : (negSubalgebraBasis K).repr x i = x.val.mode i.val := by rfl
 
 /-- `negSubalgebra K` is a free `K`-module. -/
 instance instModuleFreeNegSubalgebra : Module.Free K (negSubalgebra K) :=
@@ -838,11 +846,11 @@ noncomputable def posSubalgebraBasis : Module.Basis {n : ℤ // 0 < n} K (posSub
     (fun _ ↦ by simp [mem_posSubalgebra]))
 
 @[simp, grind =] theorem posSubalgebraBasis_apply (i : {n : ℤ // 0 < n}) :
-    (posSubalgebraBasis K i : Virasoro K) = d K i.1 :=
+    (posSubalgebraBasis K i : Virasoro K) = d K i.val :=
   modeSubtypeBasis_apply K (0 < ·) (posSubalgebra K) _ i
 
 @[simp, grind =] theorem posSubalgebraBasis_repr_apply (x : posSubalgebra K)
-    (i : {n : ℤ // 0 < n}) : (posSubalgebraBasis K).repr x i = x.1.mode i.1 := by rfl
+    (i : {n : ℤ // 0 < n}) : (posSubalgebraBasis K).repr x i = x.val.mode i.val := by rfl
 
 /-- `posSubalgebra K` is a free `K`-module. -/
 instance instModuleFreePosSubalgebra : Module.Free K (posSubalgebra K) :=
@@ -854,7 +862,7 @@ private lemma neg_notMem_range_natCastEmb {n : ℤ} (hn : n < 0) : n ∉ Set.ran
   rintro ⟨_, h⟩; dsimp [natCastEmb] at h; omega
 
 private noncomputable def borelSubalgebraEquiv : borelSubalgebra K ≃ₗ[K] ((ℕ →₀ K) × K) where
-  toFun x := (x.1.mode.comapDomain Nat.cast Nat.cast_injective.injOn, x.1.central)
+  toFun x := (x.val.mode.comapDomain Nat.cast Nat.cast_injective.injOn, x.val.central)
   invFun p := ⟨⟨p.1.embDomain natCastEmb, p.2⟩, fun _ hn ↦
     Finsupp.embDomain_of_notMem_range _ _ _ (neg_notMem_range_natCastEmb hn)⟩
   left_inv x := by
@@ -862,7 +870,7 @@ private noncomputable def borelSubalgebraEquiv : borelSubalgebra K ≃ₗ[K] ((�
     by_cases hn : 0 ≤ n
     · lift n to ℕ using hn; exact Finsupp.embDomain_apply_self natCastEmb _ n
     · rw [Finsupp.embDomain_of_notMem_range _ _ _ (neg_notMem_range_natCastEmb (by omega)),
-        x.2 n (by omega)]
+        x.property n (by omega)]
   right_inv p := Prod.ext (Finsupp.ext fun n ↦ by
     rw [Finsupp.comapDomain_apply]; exact Finsupp.embDomain_apply_self natCastEmb p.1 n) rfl
   map_add' _ _ := Prod.ext (Finsupp.ext fun _ ↦ rfl) rfl
@@ -883,11 +891,11 @@ noncomputable def borelSubalgebraBasis : Module.Basis (Option ℕ) K (borelSubal
   simp [borelSubalgebraBasis, prodOptionBasis, borelSubalgebraEquiv, c_def]
 
 @[simp, grind =] theorem borelSubalgebraBasis_repr_some (x : borelSubalgebra K) (n : ℕ) :
-    (borelSubalgebraBasis K).repr x (some n) = x.1.mode n := by
+    (borelSubalgebraBasis K).repr x (some n) = x.val.mode n := by
   simp [borelSubalgebraBasis, prodOptionBasis, borelSubalgebraEquiv]
 
 @[simp, grind =] theorem borelSubalgebraBasis_repr_none (x : borelSubalgebra K) :
-    (borelSubalgebraBasis K).repr x none = x.1.central := by
+    (borelSubalgebraBasis K).repr x none = x.val.central := by
   simp [borelSubalgebraBasis, prodOptionBasis, borelSubalgebraEquiv]
 
 /-- `borelSubalgebra K` is a free `K`-module. -/

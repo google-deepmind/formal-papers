@@ -30,6 +30,11 @@ approximation.
 - `ProbabilityTheory.measureReal_exists_closedBall_empiricalCount_lt`,
   `ProbabilityTheory.measureReal_exists_closedBall_empiricalCount_ge`: uniform lower and upper
   relative VC deviation bounds for `closedBallFamily (EuclideanSpace ℝ (Fin d))`.
+
+## References
+
+* Petr Zamolodtchikov, *A Minimax Theory of Nonparametric Regression Under Covariate Shift*,
+  arXiv:2603.05897 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -701,18 +706,18 @@ theorem measureReal_exists_mem_empiricalCount_ge_of_hasVCDimLe
 /-- Countable dense rational closed-ball subfamily on `EuclideanSpace ℝ (Fin d)`. -/
 def rationalClosedBallFamily (d : ℕ) : Set (Set (EuclideanSpace ℝ (Fin d))) :=
   {B | ∃ c : Fin d → ℚ, ∃ r : {q : ℚ // 0 < q},
-    B = Metric.closedBall (WithLp.toLp 2 fun i ↦ (c i : ℝ)) (r.1 : ℝ)}
+    B = Metric.closedBall (WithLp.toLp 2 fun i ↦ (c i : ℝ)) (r.val : ℝ)}
 
 /-- Definitional unfolding of `ProbabilityTheory.rationalClosedBallFamily`. -/
 lemma rationalClosedBallFamily_def (d : ℕ) :
     rationalClosedBallFamily d =
       {B | ∃ c : Fin d → ℚ, ∃ r : {q : ℚ // 0 < q},
-        B = Metric.closedBall (WithLp.toLp 2 fun i ↦ (c i : ℝ)) (r.1 : ℝ)} := rfl
+        B = Metric.closedBall (WithLp.toLp 2 fun i ↦ (c i : ℝ)) (r.val : ℝ)} := rfl
 
 /-- `ProbabilityTheory.rationalClosedBallFamily d` is countable. -/
 theorem countable_rationalClosedBallFamily (d : ℕ) : (rationalClosedBallFamily d).Countable := by
   rw [show rationalClosedBallFamily d = Set.range fun p : (Fin d → ℚ) × {q : ℚ // 0 < q} ↦
-      Metric.closedBall (WithLp.toLp 2 fun i ↦ (p.1 i : ℝ)) (p.2.1 : ℝ) from by
+      Metric.closedBall (WithLp.toLp 2 fun i ↦ (p.1 i : ℝ)) (p.2.val : ℝ) from by
     ext B; simp only [rationalClosedBallFamily_def, Set.mem_ofPred_eq, Set.mem_range, Prod.exists]
     exact ⟨fun ⟨c, r, h⟩ ↦ ⟨c, r, h.symm⟩, fun ⟨c, r, h⟩ ↦ ⟨c, r, h.symm⟩⟩]
   exact Set.countable_range _
@@ -720,7 +725,7 @@ theorem countable_rationalClosedBallFamily (d : ℕ) : (rationalClosedBallFamily
 /-- `ProbabilityTheory.rationalClosedBallFamily d` is a subfamily of `closedBallFamily`. -/
 theorem rationalClosedBallFamily_subset_closedBallFamily (d : ℕ) :
     rationalClosedBallFamily d ⊆ closedBallFamily (EuclideanSpace ℝ (Fin d)) := by
-  rintro B ⟨c, r, rfl⟩; exact closedBall_mem_closedBallFamily _ (Rat.cast_pos.mpr r.2)
+  rintro B ⟨c, r, rfl⟩; exact closedBall_mem_closedBallFamily _ (Rat.cast_pos.mpr r.property)
 
 private lemma exists_rationalClosedBall_seq_approx {d n : ℕ}
     (P : Measure (EuclideanSpace ℝ (Fin d))) [IsProbabilityMeasure P]

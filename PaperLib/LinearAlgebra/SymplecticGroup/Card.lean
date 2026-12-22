@@ -7,6 +7,7 @@ import Mathlib.Algebra.Field.ZMod
 import Mathlib.FieldTheory.Finiteness
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
+import TauCeti.LinearAlgebra.SymplecticGroup
 import TauCeti.LinearAlgebra.SymplecticGroup.BlockSucc
 
 /-!
@@ -173,13 +174,8 @@ lemma stdSympForm_mulVec {g : ℕ} (A : Matrix.symplecticGroup (Fin g) K)
 @[simp, grind =]
 lemma stdSympForm_self {g : ℕ} (u : (Fin g ⊕ Fin g) → K) :
     stdSympForm g K u u = 0 := by
-  rw [stdSympForm_def]
-  simp only [dotProduct, Matrix.mulVec, Matrix.J, Fintype.sum_sum_type, Matrix.fromBlocks_apply₁₁,
-    Matrix.fromBlocks_apply₁₂, Matrix.fromBlocks_apply₂₁, Matrix.fromBlocks_apply₂₂,
-    Matrix.zero_apply, Matrix.neg_apply, Matrix.one_apply, zero_mul, Finset.sum_const_zero,
-    zero_add, add_zero, neg_mul, ite_mul, one_mul, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte,
-    Finset.sum_neg_distrib, mul_neg]
-  simp [mul_comm]
+  rw [stdSympForm_def, ← Matrix.toBilin'_apply']
+  exact Matrix.isAlt_toBilin'_J (Fin g) K u
 
 /-- The standard symplectic form is skew-symmetric: $\omega(u, v) = -\omega(v, u)$. -/
 lemma stdSympForm_antisymm {g : ℕ} (u v : (Fin g ⊕ Fin g) → K) :
@@ -218,12 +214,12 @@ private def baseHypPair (g : ℕ) (K : Type*) [CommRing K] : HypPair g K :=
 private instance instMulActionHypPair (g : ℕ) (K : Type*) [CommRing K] :
     MulAction (Matrix.symplecticGroup (Fin (g + 1)) K) (HypPair g K) where
   smul A p :=
-    ⟨((A : Matrix _ _ K).mulVec p.1.1, (A : Matrix _ _ K).mulVec p.1.2), by
-      rw [stdSympForm_mulVec, p.2]⟩
-  one_smul p := Subtype.ext (Prod.ext (Matrix.one_mulVec p.1.1) (Matrix.one_mulVec p.1.2))
+    ⟨((A : Matrix _ _ K).mulVec p.val.1, (A : Matrix _ _ K).mulVec p.val.2), by
+      rw [stdSympForm_mulVec, p.property]⟩
+  one_smul p := Subtype.ext (Prod.ext (Matrix.one_mulVec p.val.1) (Matrix.one_mulVec p.val.2))
   mul_smul A B p :=
-    Subtype.ext (Prod.ext (Matrix.mulVec_mulVec p.1.1 _ _).symm
-      (Matrix.mulVec_mulVec p.1.2 _ _).symm)
+    Subtype.ext (Prod.ext (Matrix.mulVec_mulVec p.val.1 _ _).symm
+      (Matrix.mulVec_mulVec p.val.2 _ _).symm)
 
 variable {K : Type*} [Field K]
 
@@ -233,17 +229,6 @@ private lemma toBilin'_J_apply (g : ℕ) (u v : (Fin g ⊕ Fin g) → K) :
     Matrix.toBilin' (Matrix.J (Fin g) K) u v = stdSympForm g K u v := by
   rw [Matrix.toBilin'_apply', stdSympForm_def]
 
-/-- `Matrix.toBilin' (Matrix.J (Fin g) K)` is alternating. -/
-private lemma isAlt_toBilin'_J (g : ℕ) :
-    (Matrix.toBilin' (Matrix.J (Fin g) K)).IsAlt := fun u ↦ by
-  rw [toBilin'_J_apply, stdSympForm_self]
-
-/-- `Matrix.toBilin' (Matrix.J (Fin g) K)` is nondegenerate. -/
-private lemma nondegenerate_toBilin'_J (g : ℕ) :
-    (Matrix.toBilin' (Matrix.J (Fin g) K)).Nondegenerate := by
-  rw [LinearMap.BilinForm.nondegenerate_toBilin'_iff_det_ne_zero]
-  exact (Matrix.isUnit_det_J (Fin g) K).ne_zero
-
 /-- The symplectic group acts transitively on hyperbolic pairs: any `(u, v)` with
 `stdSympForm (g + 1) K u v = 1` is the image of `baseHypPair g K` under a symplectic matrix. -/
 private lemma exists_smul_baseHypPair_eq (g : ℕ) (p : HypPair g K) :
@@ -251,13 +236,13 @@ private lemma exists_smul_baseHypPair_eq (g : ℕ) (p : HypPair g K) :
   classical
   set B : LinearMap.BilinForm K ((Fin (g + 1) ⊕ Fin (g + 1)) → K) :=
     Matrix.toBilin' (Matrix.J (Fin (g + 1)) K)
-  have hAlt : B.IsAlt := isAlt_toBilin'_J (g + 1)
-  have hNd : B.Nondegenerate := nondegenerate_toBilin'_J (g + 1)
-  set f := p.1.1
-  set e := p.1.2
+  have hAlt : B.IsAlt := Matrix.isAlt_toBilin'_J (Fin (g + 1)) K
+  have hNd : B.Nondegenerate := Matrix.nondegenerate_toBilin'_J (Fin (g + 1)) K
+  set f := p.val.1
+  set e := p.val.2
   have hfe : B f e = 1 := by
     rw [toBilin'_J_apply]
-    exact p.2
+    exact p.property
   -- Find a symplectic basis `c` on the orthogonal complement of `span {e, f}`.
   set Z := B.orthogonal (Submodule.span K ({e, f} : Set _))
   have hZ_alt : (B.restrict Z).IsAlt := fun z ↦ hAlt z
@@ -265,7 +250,10 @@ private lemma exists_smul_baseHypPair_eq (g : ℕ) (p : HypPair g K) :
     hAlt.restrict_nondegenerate_orthogonal_span_pair hfe hNd
   obtain ⟨m, c, hc⟩ := hZ_alt.exists_basis_toMatrix_eq_J hZ_nd
   have hm : m = g := by
-    have h1 := hAlt.finrank_orthogonal_span_pair_add_two hfe
+    have hef : B e f ≠ 0 := by
+      rw [hAlt.apply_eq_neg_one_of_apply_eq_one hfe]
+      exact neg_ne_zero.mpr one_ne_zero
+    have h1 := hAlt.finrank_orthogonal_span_pair_add_two hef
     have h2 : Module.finrank K Z = Fintype.card (Fin m ⊕ Fin m) :=
       Module.finrank_eq_card_basis c
     have h3 : Module.finrank K ((Fin (g + 1) ⊕ Fin (g + 1)) → K) =
@@ -364,9 +352,10 @@ private lemma card_fiber_stdSympForm_eq_one [Fintype K] (g : ℕ)
     Matrix.toBilin' (Matrix.J (Fin (g + 1)) K) u
   have hL_apply : ∀ v, L v = stdSympForm (g + 1) K u v := fun v ↦ toBilin'_J_apply (g + 1) u v
   -- `L` is nonzero because `toBilin' J` is nondegenerate and `u ≠ 0`.
-  have hL_ne : L ≠ 0 := fun h0 ↦ hu ((nondegenerate_toBilin'_J (g + 1)).1 u fun v ↦ by
-    have := LinearMap.congr_fun h0 v
-    simpa [L] using this)
+  have hL_ne : L ≠ 0 := fun h0 ↦
+    hu ((Matrix.nondegenerate_toBilin'_J (Fin (g + 1)) K).1 u fun v ↦ by
+      have := LinearMap.congr_fun h0 v
+      simpa [L] using this)
   -- Hence `L` is surjective onto the 1-dimensional space `K`.
   have hL_surj : Function.Surjective L := by
     obtain ⟨v₀, hv₀⟩ : ∃ v₀, L v₀ ≠ 0 := by
@@ -378,12 +367,12 @@ private lemma card_fiber_stdSympForm_eq_one [Fintype K] (g : ℕ)
   obtain ⟨v₁, hv₁⟩ := hL_surj 1
   -- The fiber `{v // L v = 1}` is in bijection with `LinearMap.ker L` via `v ↦ v - v₁`.
   let eFiber : { v // stdSympForm (g + 1) K u v = 1 } ≃ LinearMap.ker L :=
-    { toFun := fun v ↦ ⟨v.1 - v₁, by
-        rw [LinearMap.mem_ker, map_sub, hL_apply, v.2, hv₁, sub_self]⟩
-      invFun := fun w ↦ ⟨w.1 + v₁, by
-        rw [← hL_apply, map_add, LinearMap.mem_ker.mp w.2, hv₁, zero_add]⟩
-      left_inv := fun v ↦ Subtype.ext (sub_add_cancel v.1 v₁)
-      right_inv := fun w ↦ Subtype.ext (add_sub_cancel_right w.1 v₁) }
+    { toFun := fun v ↦ ⟨v.val - v₁, by
+        rw [LinearMap.mem_ker, map_sub, hL_apply, v.property, hv₁, sub_self]⟩
+      invFun := fun w ↦ ⟨w.val + v₁, by
+        rw [← hL_apply, map_add, LinearMap.mem_ker.mp w.property, hv₁, zero_add]⟩
+      left_inv := fun v ↦ Subtype.ext (sub_add_cancel v.val v₁)
+      right_inv := fun w ↦ Subtype.ext (add_sub_cancel_right w.val v₁) }
   rw [Nat.card_congr eFiber]
   -- Compute `Module.finrank K (LinearMap.ker L) = 2 * g + 1` by rank-nullity.
   have hrank := LinearMap.finrank_range_add_finrank_ker L
@@ -403,21 +392,21 @@ private lemma natCard_hypPair [Fintype K] (g : ℕ) :
   -- Any `(u, v)` with `stdSympForm u v = 1` automatically has `u ≠ 0`.
   let e : HypPair g K ≃
       Σ u : { u : (Fin (g + 1) ⊕ Fin (g + 1)) → K // u ≠ 0 },
-        { v : (Fin (g + 1) ⊕ Fin (g + 1)) → K // stdSympForm (g + 1) K u.1 v = 1 } :=
+        { v : (Fin (g + 1) ⊕ Fin (g + 1)) → K // stdSympForm (g + 1) K u.val v = 1 } :=
     { toFun := fun p ↦
-        ⟨⟨p.1.1, fun h0 ↦ by
-          have hp := p.2
+        ⟨⟨p.val.1, fun h0 ↦ by
+          have hp := p.property
           rw [h0, stdSympForm_def, zero_dotProduct] at hp
-          exact zero_ne_one hp⟩, ⟨p.1.2, p.2⟩⟩
-      invFun := fun s ↦ ⟨(s.1.1, s.2.1), s.2.2⟩
+          exact zero_ne_one hp⟩, ⟨p.val.2, p.property⟩⟩
+      invFun := fun s ↦ ⟨(s.1.val, s.2.val), s.2.property⟩
       left_inv := fun p ↦ rfl
       right_inv := fun s ↦ rfl }
   rw [Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_sigma]
   have hfib : ∀ u : { u : (Fin (g + 1) ⊕ Fin (g + 1)) → K // u ≠ 0 },
-      Fintype.card { v // stdSympForm (g + 1) K u.1 v = 1 } =
+      Fintype.card { v // stdSympForm (g + 1) K u.val v = 1 } =
         (Fintype.card K) ^ (2 * g + 1) := fun u ↦ by
     rw [← Nat.card_eq_fintype_card]
-    exact card_fiber_stdSympForm_eq_one g u.2
+    exact card_fiber_stdSympForm_eq_one g u.property
   simp_rw [hfib, Finset.sum_const, Finset.card_univ, smul_eq_mul]
   congr 1
   rw [Fintype.card_subtype_compl, Fintype.card_subtype_eq, Fintype.card_fun,

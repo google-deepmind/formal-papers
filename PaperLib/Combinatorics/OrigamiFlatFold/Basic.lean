@@ -622,10 +622,10 @@ section CyclicIndexing
 variable {m : ℕ} (hm : 0 < m)
 
 /-- Cyclic successor on `Fin m` for `0 < m`. -/
-def cyclicSucc (i : Fin m) : Fin m := ⟨(i.1 + 1) % m, Nat.mod_lt _ hm⟩
+def cyclicSucc (i : Fin m) : Fin m := ⟨(i.val + 1) % m, Nat.mod_lt _ hm⟩
 
 /-- Cyclic predecessor on `Fin m` for `0 < m`. -/
-def cyclicPred (i : Fin m) : Fin m := ⟨(i.1 + m - 1) % m, Nat.mod_lt _ hm⟩
+def cyclicPred (i : Fin m) : Fin m := ⟨(i.val + m - 1) % m, Nat.mod_lt _ hm⟩
 
 @[simp, grind =] lemma cyclicSucc_val (i : Fin m) : (cyclicSucc hm i).val = (i.val + 1) % m := rfl
 
@@ -932,7 +932,7 @@ theorem foldedCreasePos_cyclicSucc_sub {n : ℕ} (hn : 0 < n) {α : Fin (2 * n) 
       foldedCreasePos_add_one α hlast, add_sub_cancel_left]
   · have hi : (i : ℕ) = 2 * n - 1 := by have := i.isLt; omega
     have hsucc : cyclicSucc (by omega) i = ⟨0, by omega⟩ := Fin.ext <| by
-      change (i.1 + 1) % (2 * n) = 0; rw [hi, show 2 * n - 1 + 1 = 2 * n by omega, Nat.mod_self]
+      change (i.val + 1) % (2 * n) = 0; rw [hi, show 2 * n - 1 + 1 = 2 * n by omega, Nat.mod_self]
     have hset : insert i (Finset.univ.filter (fun j : Fin (2 * n) ↦ (j : ℕ) < (i : ℕ))) =
         Finset.univ := by
       ext j; have := j.isLt; simp [Fin.ext_iff]; omega
@@ -985,7 +985,7 @@ theorem alternatingAngleSum_const_zero (n : ℕ) (c : R) :
   have hcard : (Finset.univ.filter (fun i : Fin (2 * n) ↦ Even (i : ℕ))).card =
       (Finset.univ.filter (fun i : Fin (2 * n) ↦ Odd (i : ℕ))).card :=
     Finset.card_bij
-      (fun i hi ↦ ⟨i.1 + 1, by rcases (Finset.mem_filter.mp hi).2 with ⟨k, hk⟩; omega⟩)
+      (fun i hi ↦ ⟨i.val + 1, by rcases (Finset.mem_filter.mp hi).2 with ⟨k, hk⟩; omega⟩)
       (fun i hi ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hi).2.add_one⟩)
       (fun _ _ _ _ heq ↦ Fin.ext <| by have h1 := congrArg Fin.val heq; dsimp at h1; omega)
       (fun j hj ↦ by rcases (Finset.mem_filter.mp hj).2 with ⟨k, hk⟩

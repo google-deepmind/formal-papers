@@ -29,6 +29,11 @@ $\omega$-nonstandard models):
   `mem_omegaSet_trichotomy`, `exists_min_omegaSet`, `natEmbed`.
 * `FirstOrder.Language.IsOmegaApprox`, `exists_omegaSeq_of_formula`, `exists_omegaSeq_of_map`,
   `exists_omega_chain_of_total`.
+
+## References
+
+* Daheng Ju, *A new kind of anti-foundation axioms*, arXiv:2608.21682 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

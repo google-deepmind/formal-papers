@@ -5,10 +5,11 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 
+import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Probability.Distributions.Gaussian.Fernique
+import Mathlib.Probability.Moments.ComplexMGF
 import PaperLib.Probability.CentralLimitTheorem.MultivariateDelta
 import PaperLib.Probability.FunctionalLimit.ContinuousMapping
-import Mathlib.Probability.Distributions.Gaussian.Fernique
-import TauCeti.Probability.Moments.ComplexMGF
 
 /-!
 # Foundations for the Hájek–Le Cam Convolution Theorem
@@ -42,6 +43,12 @@ theorem:
 * `ProbabilityTheory.isTightMeasureSet_range_prodMk_of_tendstoInDistribution`,
   `ProbabilityTheory.conv_multivariateGaussian_injective`: joint tightness from marginal
   distributional limits and injectivity of convolution with `multivariateGaussian 0 S`.
+
+## References
+
+* Frederic J. N. Jorgensen, Steven G. Johnson, *Fundamental Bounds and Efficient Estimation for
+  Dead-Time-Constrained Event Detection, with Application to Single-Photon Lidar*,
+  arXiv:2605.23210 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -805,46 +805,46 @@ lemma nonposIntRL_def : NonposIntRL = {z : ℤ // z ≤ 0} := rfl
 
 /-- Two elements of `NonposIntRL` are equal iff their underlying integers coincide. -/
 @[ext]
-lemma ext {x y : NonposIntRL} (h : x.1 = y.1) : x = y := Subtype.ext h
+lemma ext {x y : NonposIntRL} (h : x.val = y.val) : x = y := Subtype.ext h
 
 /-- Decidable equality on `NonposIntRL` induced by `Int`. -/
 instance instDecidableEq : DecidableEq NonposIntRL :=
-  fun x y ↦ decidable_of_iff (x.1 = y.1) Subtype.ext_iff.symm
+  fun x y ↦ decidable_of_iff (x.val = y.val) Subtype.ext_iff.symm
 
 /-- Residuated lattice structure on `NonposIntRL` ($\mathbb{Z}^-$) with standard order, addition as
 monoidal multiplication, $0$ as unit, and $\min(-x + z, 0)$ as residual. -/
 instance instResiduatedLattice : ResiduatedLattice NonposIntRL where
-  le x y := x.1 ≤ y.1
-  lt x y := x.1 < y.1
-  le_refl x := le_refl x.1
+  le x y := x.val ≤ y.val
+  lt x y := x.val < y.val
+  le_refl x := le_refl x.val
   le_trans _ _ _ := le_trans
   le_antisymm _ _ h₁ h₂ := Subtype.ext (le_antisymm h₁ h₂)
   lt_iff_le_not_ge _ _ := lt_iff_le_not_ge
-  sup x y := ⟨x.1 ⊔ y.1, max_le x.2 y.2⟩
-  le_sup_left x y := le_max_left x.1 y.1
-  le_sup_right x y := le_max_right x.1 y.1
+  sup x y := ⟨x.val ⊔ y.val, max_le x.property y.property⟩
+  le_sup_left x y := le_max_left x.val y.val
+  le_sup_right x y := le_max_right x.val y.val
   sup_le _ _ _ := max_le
-  inf x y := ⟨x.1 ⊓ y.1, le_trans (min_le_left x.1 y.1) x.2⟩
-  inf_le_left x y := min_le_left x.1 y.1
-  inf_le_right x y := min_le_right x.1 y.1
+  inf x y := ⟨x.val ⊓ y.val, le_trans (min_le_left x.val y.val) x.property⟩
+  inf_le_left x y := min_le_left x.val y.val
+  inf_le_right x y := min_le_right x.val y.val
   le_inf _ _ _ := le_min
-  mul x y := ⟨x.1 + y.1, Int.add_nonpos x.2 y.2⟩
+  mul x y := ⟨x.val + y.val, Int.add_nonpos x.property y.property⟩
   one := ⟨0, le_rfl⟩
-  mul_assoc x y z := Subtype.ext (Int.add_assoc x.1 y.1 z.1)
-  one_mul x := Subtype.ext (Int.zero_add x.1)
-  mul_one x := Subtype.ext (Int.add_zero x.1)
-  ldiv x z := ⟨(-x.1 + z.1) ⊓ 0, min_le_right _ _⟩
-  rdiv z y := ⟨(z.1 - y.1) ⊓ 0, min_le_right _ _⟩
+  mul_assoc x y z := Subtype.ext (Int.add_assoc x.val y.val z.val)
+  one_mul x := Subtype.ext (Int.zero_add x.val)
+  mul_one x := Subtype.ext (Int.add_zero x.val)
+  ldiv x z := ⟨(-x.val + z.val) ⊓ 0, min_le_right _ _⟩
+  rdiv z y := ⟨(z.val - y.val) ⊓ 0, min_le_right _ _⟩
   mul_le_iff_le_rdiv x y z := by
-    have hx : x.1 ≤ 0 := x.2
-    exact ⟨fun h : x.1 + y.1 ≤ z.1 ↦ le_inf (by omega) hx,
-      fun h : x.1 ≤ (z.1 - y.1) ⊓ 0 ↦
-        show x.1 + y.1 ≤ z.1 by have h1 := le_trans h (min_le_left _ _); omega⟩
+    have hx : x.val ≤ 0 := x.property
+    exact ⟨fun h : x.val + y.val ≤ z.val ↦ le_inf (by omega) hx,
+      fun h : x.val ≤ (z.val - y.val) ⊓ 0 ↦
+        show x.val + y.val ≤ z.val by have h1 := le_trans h (min_le_left _ _); omega⟩
   mul_le_iff_le_ldiv x y z := by
-    have hy : y.1 ≤ 0 := y.2
-    exact ⟨fun h : x.1 + y.1 ≤ z.1 ↦ le_inf (by omega) hy,
-      fun h : y.1 ≤ (-x.1 + z.1) ⊓ 0 ↦
-        show x.1 + y.1 ≤ z.1 by have h1 := le_trans h (min_le_left _ _); omega⟩
+    have hy : y.val ≤ 0 := y.property
+    exact ⟨fun h : x.val + y.val ≤ z.val ↦ le_inf (by omega) hy,
+      fun h : y.val ≤ (-x.val + z.val) ⊓ 0 ↦
+        show x.val + y.val ≤ z.val by have h1 := le_trans h (min_le_left _ _); omega⟩
 
 /-- Order comparison on `NonposIntRL` agrees with the standard order on $\mathbb{Z}$. -/
 @[grind =]
@@ -853,27 +853,27 @@ lemma mk_le_mk {a b : ℤ} (ha : a ≤ 0) (hb : b ≤ 0) :
 
 /-- Underlying integer of a join in `NonposIntRL`. -/
 @[simp, grind =]
-lemma val_sup (x y : NonposIntRL) : (x ⊔ y).1 = x.1 ⊔ y.1 := rfl
+lemma val_sup (x y : NonposIntRL) : (x ⊔ y).val = x.val ⊔ y.val := rfl
 
 /-- Underlying integer of a meet in `NonposIntRL`. -/
 @[simp, grind =]
-lemma val_inf (x y : NonposIntRL) : (x ⊓ y).1 = x.1 ⊓ y.1 := rfl
+lemma val_inf (x y : NonposIntRL) : (x ⊓ y).val = x.val ⊓ y.val := rfl
 
 /-- Underlying integer of a product in `NonposIntRL`. -/
 @[simp, grind =]
-lemma val_mul (x y : NonposIntRL) : (x * y).1 = x.1 + y.1 := rfl
+lemma val_mul (x y : NonposIntRL) : (x * y).val = x.val + y.val := rfl
 
 /-- Underlying integer of the unit `1` in `NonposIntRL`. -/
 @[simp, grind =]
-lemma val_one : (1 : NonposIntRL).1 = 0 := rfl
+lemma val_one : (1 : NonposIntRL).val = 0 := rfl
 
 /-- Underlying integer of left division in `NonposIntRL`. -/
 @[simp, grind =]
-lemma val_ldiv (x z : NonposIntRL) : (ldiv x z).1 = (-x.1 + z.1) ⊓ 0 := rfl
+lemma val_ldiv (x z : NonposIntRL) : (ldiv x z).val = (-x.val + z.val) ⊓ 0 := rfl
 
 /-- Underlying integer of right division in `NonposIntRL`. -/
 @[simp, grind =]
-lemma val_rdiv (z y : NonposIntRL) : (rdiv z y).1 = (z.1 - y.1) ⊓ 0 := rfl
+lemma val_rdiv (z y : NonposIntRL) : (rdiv z y).val = (z.val - y.val) ⊓ 0 := rfl
 
 /-- `NonposIntRL` is nontrivial, witnessed by $0 \ne -1$. -/
 @[expose]
@@ -885,8 +885,8 @@ instance instNontrivial : Nontrivial NonposIntRL :=
 @[expose]
 def isoNegativeConeIntRL : PointedLatticeIso NonposIntRL (PointedLattice.NegativeCone IntRL) :=
   PointedLatticeIso.mk
-    { toFun := fun x ↦ ⟨⟨x.1⟩, x.2⟩
-      invFun := fun y ↦ ⟨y.1.val, y.2⟩
+    { toFun := fun x ↦ ⟨⟨x.val⟩, x.property⟩
+      invFun := fun y ↦ ⟨y.val.val, y.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
     ⟨fun _ _ ↦ rfl, fun _ _ ↦ rfl, rfl⟩
@@ -894,18 +894,18 @@ def isoNegativeConeIntRL : PointedLatticeIso NonposIntRL (PointedLattice.Negativ
 /-- Underlying integer of the forward map `isoNegativeConeIntRL`. -/
 @[simp, grind =]
 lemma isoNegativeConeIntRL_apply_val (x : NonposIntRL) :
-    (isoNegativeConeIntRL x).1.val = x.1 := rfl
+    (isoNegativeConeIntRL x).val.val = x.val := rfl
 
 /-- Underlying integer of the inverse map `isoNegativeConeIntRL.symm`. -/
 @[simp, grind =]
 lemma isoNegativeConeIntRL_symm_apply_val (y : PointedLattice.NegativeCone IntRL) :
-    (isoNegativeConeIntRL.symm y).1 = y.1.val := rfl
+    (isoNegativeConeIntRL.symm y).val = y.val.val := rfl
 
 /-- The non-positive integer residuated lattice $\mathbb{Z}^-$ (`NonposIntRL`) is commutative. -/
-theorem isComm : IsComm NonposIntRL := fun x y ↦ Subtype.ext (Int.add_comm x.1 y.1)
+theorem isComm : IsComm NonposIntRL := fun x y ↦ Subtype.ext (Int.add_comm x.val y.val)
 
 /-- The non-positive integer residuated lattice $\mathbb{Z}^-$ (`NonposIntRL`) is integral. -/
-theorem isIntegral : IsIntegral NonposIntRL := fun x ↦ x.2
+theorem isIntegral : IsIntegral NonposIntRL := fun x ↦ x.property
 
 /-- The non-positive integer residuated lattice $\mathbb{Z}^-$ (`NonposIntRL`) is cancellative. -/
 theorem isCancellative : IsCancellative NonposIntRL := fun x y z ↦

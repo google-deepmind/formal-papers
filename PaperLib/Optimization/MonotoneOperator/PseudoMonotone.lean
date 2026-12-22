@@ -49,6 +49,12 @@ Hilbert spaces:
   `not_isMonotoneOperatorOn_radialPseudoMonotoneMap`,
   `isPowerUniformlyPseudoMonotone_opAdd_normalCone_radialPseudoMonotoneMap`,
   `not_isSetMonotone_opAdd_normalCone_radialPseudoMonotoneMap`
+
+## References
+
+* Flavia Chorobura, Ion Necoara, Jean-Christophe Pesquet, *An adaptive forward-backward-forward
+  splitting algorithm for solving pseudo-monotone inclusions*, arXiv:2503.01070 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

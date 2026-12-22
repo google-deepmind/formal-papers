@@ -64,6 +64,11 @@ $\mathcal{A}^{\natural}$ (`CStarCategory.idempotentCompletionUnitaryEquiv`).
   `CStarCategory.isIdempotentComplete_iff_nonempty_unitaryEquiv`
 * `CStarCategory.not_isIdempotentComplete_ofCStarAlgebra_complex`,
   `CStarCategory.isIdempotentComplete_idempotentCompletion_complex`
+
+## References
+
+* Arthur Pander Maat, *An Eilenberg-Watts Theorem and Morita localization for Hilbert modules
+  over $C^*$-categories*, arXiv:2305.10859 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -214,7 +219,7 @@ abbrev IdempotentObj (A : CStarCategory.{u, v}) : Type (max u v) :=
 /-- Morphisms in `A.idempotentCompletion` from `P = (x, p)` to `Q = (y, q)`: morphisms
 `a : A.Hom x y` in the corner subspace cut out by `q ∘ (a ∘ p) = a`. -/
 abbrev IdempotentHom (A : CStarCategory.{u, v}) (P Q : A.IdempotentObj) : Type v :=
-  { a : A.Hom P.1 Q.1 // A.comp Q.2.1 (A.comp a P.2.1) = a }
+  { a : A.Hom P.1 Q.1 // A.comp Q.2.val (A.comp a P.2.val) = a }
 
 namespace IdempotentHom
 
@@ -222,24 +227,24 @@ variable {A : CStarCategory.{u, v}}
 
 @[simp, grind =]
 lemma comp_left_proj {P Q : A.IdempotentObj} (a : A.IdempotentHom P Q) :
-    A.comp Q.2.1 a.1 = a.1 := by
-  calc A.comp Q.2.1 a.1
-      = A.comp Q.2.1 (A.comp Q.2.1 (A.comp a.1 P.2.1)) := by rw [a.2]
-    _ = A.comp (A.comp Q.2.1 Q.2.1) (A.comp a.1 P.2.1) := (A.comp_assoc _ _ _).symm
-    _ = a.1 := by rw [Q.2.2.1, a.2]
+    A.comp Q.2.val a.val = a.val := by
+  calc A.comp Q.2.val a.val
+      = A.comp Q.2.val (A.comp Q.2.val (A.comp a.val P.2.val)) := by rw [a.property]
+    _ = A.comp (A.comp Q.2.val Q.2.val) (A.comp a.val P.2.val) := (A.comp_assoc _ _ _).symm
+    _ = a.val := by rw [Q.2.property.1, a.property]
 
 @[simp, grind =]
 lemma comp_right_proj {P Q : A.IdempotentObj} (a : A.IdempotentHom P Q) :
-    A.comp a.1 P.2.1 = a.1 := by
-  calc A.comp a.1 P.2.1
-      = A.comp (A.comp Q.2.1 (A.comp a.1 P.2.1)) P.2.1 := by rw [a.2]
-    _ = A.comp Q.2.1 (A.comp a.1 (A.comp P.2.1 P.2.1)) := by rw [A.comp_assoc, A.comp_assoc]
-    _ = a.1 := by rw [P.2.2.1, a.2]
+    A.comp a.val P.2.val = a.val := by
+  calc A.comp a.val P.2.val
+      = A.comp (A.comp Q.2.val (A.comp a.val P.2.val)) P.2.val := by rw [a.property]
+    _ = A.comp Q.2.val (A.comp a.val (A.comp P.2.val P.2.val)) := by rw [A.comp_assoc, A.comp_assoc]
+    _ = a.val := by rw [P.2.property.1, a.property]
 
 /-- Two-sided projection absorption `q ∘ (a ∘ p) = a` is equivalent to separate left and right
 absorption `q ∘ a = a ∧ a ∘ p = a`. -/
 theorem absorb_iff {P Q : A.IdempotentObj} {a : A.Hom P.1 Q.1} :
-    A.comp Q.2.1 (A.comp a P.2.1) = a ↔ A.comp Q.2.1 a = a ∧ A.comp a P.2.1 = a := by
+    A.comp Q.2.val (A.comp a P.2.val) = a ↔ A.comp Q.2.val a = a ∧ A.comp a P.2.val = a := by
   refine ⟨fun h ↦ ?_, fun ⟨hl, hr⟩ ↦ by rw [hr, hl]⟩
   let a' : A.IdempotentHom P Q := ⟨a, h⟩
   exact ⟨a'.comp_left_proj, a'.comp_right_proj⟩
@@ -247,25 +252,25 @@ theorem absorb_iff {P Q : A.IdempotentObj} {a : A.Hom P.1 Q.1} :
 /-- Closed complex linear subspace of `A.Hom P.1 Q.1` cut out by `q ∘ (a ∘ p) = a`. -/
 noncomputable def submodule (A : CStarCategory.{u, v}) (P Q : A.IdempotentObj) :
     Submodule ℂ (A.Hom P.1 Q.1) where
-  carrier := { a : A.Hom P.1 Q.1 | A.comp Q.2.1 (A.comp a P.2.1) = a }
+  carrier := { a : A.Hom P.1 Q.1 | A.comp Q.2.val (A.comp a P.2.val) = a }
   add_mem' {a b} ha hb := by
-    change A.comp Q.2.1 (A.comp (a + b) P.2.1) = a + b
+    change A.comp Q.2.val (A.comp (a + b) P.2.val) = a + b
     rw [A.add_comp, A.comp_add, ha, hb]
   zero_mem' := by simp
   smul_mem' c {a} ha := by
-    change A.comp Q.2.1 (A.comp (c • a) P.2.1) = c • a
+    change A.comp Q.2.val (A.comp (c • a) P.2.val) = c • a
     rw [A.smul_comp, A.comp_smul, ha]
 
 @[simp, grind =]
 lemma mem_submodule (A : CStarCategory.{u, v}) (P Q : A.IdempotentObj) (a : A.Hom P.1 Q.1) :
-    a ∈ submodule A P Q ↔ A.comp Q.2.1 (A.comp a P.2.1) = a := Iff.rfl
+    a ∈ submodule A P Q ↔ A.comp Q.2.val (A.comp a P.2.val) = a := Iff.rfl
 
 /-- Norm-closedness of the morphism subspace `IdempotentHom.submodule A P Q`. -/
 theorem isClosed_submodule (A : CStarCategory.{u, v}) (P Q : A.IdempotentObj) :
     IsClosed (submodule A P Q : Set (A.Hom P.1 Q.1)) :=
   isClosed_eq
-    ((A.compCLM (x := P.1) Q.2.1).continuous.comp
-      ((A.compCLM (x := P.1) (y := P.1) (z := Q.1)).flip P.2.1).continuous)
+    ((A.compCLM (x := P.1) Q.2.val).continuous.comp
+      ((A.compCLM (x := P.1) (y := P.1) (z := Q.1)).flip P.2.val).continuous)
     continuous_id
 
 /-- Normed additive group structure on `A.IdempotentHom P Q`. -/
@@ -284,57 +289,59 @@ noncomputable instance instCompleteSpace (P Q : A.IdempotentObj) :
   (isClosed_submodule A P Q).completeSpace_coe
 
 @[simp]
-lemma zero_coe {P Q : A.IdempotentObj} : (0 : A.IdempotentHom P Q).1 = 0 := rfl
+lemma zero_coe {P Q : A.IdempotentObj} : (0 : A.IdempotentHom P Q).val = 0 := rfl
 
 @[simp, grind =]
-lemma add_coe {P Q : A.IdempotentObj} (f g : A.IdempotentHom P Q) : (f + g).1 = f.1 + g.1 := rfl
+lemma add_coe {P Q : A.IdempotentObj} (f g : A.IdempotentHom P Q) : (f + g).val =
+    f.val + g.val := rfl
 
 @[simp, grind =]
-lemma neg_coe {P Q : A.IdempotentObj} (f : A.IdempotentHom P Q) : (-f).1 = -f.1 := rfl
+lemma neg_coe {P Q : A.IdempotentObj} (f : A.IdempotentHom P Q) : (-f).val = -f.val := rfl
 
 @[simp, grind =]
-lemma sub_coe {P Q : A.IdempotentObj} (f g : A.IdempotentHom P Q) : (f - g).1 = f.1 - g.1 := rfl
+lemma sub_coe {P Q : A.IdempotentObj} (f g : A.IdempotentHom P Q) : (f - g).val =
+    f.val - g.val := rfl
 
 @[simp, grind =]
 lemma smul_coe {P Q : A.IdempotentObj} (c : ℂ) (f : A.IdempotentHom P Q) :
-    (c • f).1 = c • f.1 := rfl
+    (c • f).val = c • f.val := rfl
 
 @[simp, grind =]
-lemma norm_coe {P Q : A.IdempotentObj} (f : A.IdempotentHom P Q) : ‖f.1‖ = ‖f‖ := rfl
+lemma norm_coe {P Q : A.IdempotentObj} (f : A.IdempotentHom P Q) : ‖f.val‖ = ‖f‖ := rfl
 
 /-- Composition of morphisms in `A.idempotentCompletion`, inherited directly from `A.comp`. -/
 def comp {P Q R : A.IdempotentObj} (f : A.IdempotentHom Q R) (g : A.IdempotentHom P Q) :
     A.IdempotentHom P R :=
-  ⟨A.comp f.1 g.1, by
-    rw [A.comp_assoc f.1 g.1 P.2.1, g.comp_right_proj, ← A.comp_assoc, f.comp_left_proj]⟩
+  ⟨A.comp f.val g.val, by
+    rw [A.comp_assoc f.val g.val P.2.val, g.comp_right_proj, ← A.comp_assoc, f.comp_left_proj]⟩
 
 @[simp, grind =]
 lemma comp_coe {P Q R : A.IdempotentObj} (f : A.IdempotentHom Q R) (g : A.IdempotentHom P Q) :
-    (comp f g).1 = A.comp f.1 g.1 := rfl
+    (comp f g).val = A.comp f.val g.val := rfl
 
 /-- Contravariant involution on `A.IdempotentHom`, inherited directly from `A.starHom`. -/
 def starHom {P Q : A.IdempotentObj} (f : A.IdempotentHom P Q) : A.IdempotentHom Q P :=
-  ⟨A.starHom f.1, by
-    calc A.comp P.2.1 (A.comp (A.starHom f.1) Q.2.1)
-        = A.starHom (A.comp Q.2.1 (A.comp f.1 P.2.1)) := by
-            rw [A.starHom_comp, A.starHom_comp, P.2.2.2, Q.2.2.2, A.comp_assoc]
-      _ = A.starHom f.1 := by rw [f.2]⟩
+  ⟨A.starHom f.val, by
+    calc A.comp P.2.val (A.comp (A.starHom f.val) Q.2.val)
+        = A.starHom (A.comp Q.2.val (A.comp f.val P.2.val)) := by
+            rw [A.starHom_comp, A.starHom_comp, P.2.property.2, Q.2.property.2, A.comp_assoc]
+      _ = A.starHom f.val := by rw [f.property]⟩
 
 @[simp, grind =]
 lemma starHom_coe {P Q : A.IdempotentObj} (f : A.IdempotentHom P Q) :
-    (starHom f).1 = A.starHom f.1 := rfl
+    (starHom f).val = A.starHom f.val := rfl
 
 /-- The corner non-unital $*$-subalgebra `p ∘ A(x, x) ∘ p` inside `A.Hom P.1 P.1`. -/
 noncomputable def cornerStarSubalgebra (A : CStarCategory.{u, v}) (P : A.IdempotentObj) :
     NonUnitalStarSubalgebra ℂ (A.Hom P.1 P.1) where
   toSubmodule := submodule A P P
-  mul_mem' {f g} hf hg := (comp (P := P) (Q := P) (R := P) ⟨f, hf⟩ ⟨g, hg⟩).2
-  star_mem' {f} hf := (starHom (P := P) (Q := P) ⟨f, hf⟩).2
+  mul_mem' {f g} hf hg := (comp (P := P) (Q := P) (R := P) ⟨f, hf⟩ ⟨g, hg⟩).property
+  star_mem' {f} hf := (starHom (P := P) (Q := P) ⟨f, hf⟩).property
 
 @[simp, grind =]
 lemma mem_cornerStarSubalgebra (A : CStarCategory.{u, v}) (P : A.IdempotentObj)
     (a : A.Hom P.1 P.1) :
-    a ∈ cornerStarSubalgebra A P ↔ A.comp P.2.1 (A.comp a P.2.1) = a := Iff.rfl
+    a ∈ cornerStarSubalgebra A P ↔ A.comp P.2.val (A.comp a P.2.val) = a := Iff.rfl
 
 end IdempotentHom
 
@@ -355,19 +362,19 @@ noncomputable def idempotentCompletion (A : CStarCategory.{u, v}) :
   comp_add _ _ _ := Subtype.ext (A.comp_add _ _ _)
   smul_comp _ _ _ := Subtype.ext (A.smul_comp _ _ _)
   comp_smul _ _ _ := Subtype.ext (A.comp_smul _ _ _)
-  norm_comp_le f g := A.norm_comp_le f.1 g.1
+  norm_comp_le f g := A.norm_comp_le f.val g.val
   starHom := IdempotentHom.starHom
-  starHom_involutive f := Subtype.ext (A.starHom_involutive f.1)
-  starHom_add f g := Subtype.ext (A.starHom_add f.1 g.1)
-  starHom_smul c f := Subtype.ext (A.starHom_smul c f.1)
-  starHom_comp f g := Subtype.ext (A.starHom_comp f.1 g.1)
-  norm_star_comp_self a := A.norm_star_comp_self a.1
+  starHom_involutive f := Subtype.ext (A.starHom_involutive f.val)
+  starHom_add f g := Subtype.ext (A.starHom_add f.val g.val)
+  starHom_smul c f := Subtype.ext (A.starHom_smul c f.val)
+  starHom_comp f g := Subtype.ext (A.starHom_comp f.val g.val)
+  norm_star_comp_self a := A.norm_star_comp_self a.val
   exists_star_comp_self {P Q} a := by
     let E := IdempotentHom.cornerStarSubalgebra A P
     have : IsClosed (E : Set (A.Hom P.1 P.1)) := IdempotentHom.isClosed_submodule A P P
-    let s : A.Hom P.1 P.1 := A.comp (A.starHom a.1) a.1
-    have hs_nonneg : 0 ≤ s := A.star_comp_self_nonneg a.1
-    have hs_mem : s ∈ E := (IdempotentHom.comp (IdempotentHom.starHom a) a).2
+    let s : A.Hom P.1 P.1 := A.comp (A.starHom a.val) a.val
+    have hs_nonneg : 0 ≤ s := A.star_comp_self_nonneg a.val
+    have hs_mem : s ∈ E := (IdempotentHom.comp (IdempotentHom.starHom a) a).property
     have hb_mem : cfcₙ Real.sqrt s ∈ E := cfcₙ_mem Real.sqrt hs_mem
     refine ⟨⟨cfcₙ Real.sqrt s, hb_mem⟩, Subtype.ext ?_⟩
     have hb_sa : A.starHom (cfcₙ Real.sqrt s) = cfcₙ Real.sqrt s := by
@@ -388,23 +395,23 @@ lemma idempotentCompletion_hom_def (A : CStarCategory.{u, v}) (P Q : A.Idempoten
 
 lemma idempotentCompletion_comp_coe (A : CStarCategory.{u, v}) {P Q R : A.IdempotentObj}
     (f : A.idempotentCompletion.Hom Q R) (g : A.idempotentCompletion.Hom P Q) :
-    (A.idempotentCompletion.comp f g).1 = A.comp f.1 g.1 := rfl
+    (A.idempotentCompletion.comp f g).val = A.comp f.val g.val := rfl
 
 lemma idempotentCompletion_starHom_coe (A : CStarCategory.{u, v}) {P Q : A.IdempotentObj}
     (f : A.idempotentCompletion.Hom P Q) :
-    (A.idempotentCompletion.starHom f).1 = A.starHom f.1 := rfl
+    (A.idempotentCompletion.starHom f).val = A.starHom f.val := rfl
 
 /-- Canonical `HasIdentities` instance on `A.idempotentCompletion`, with identity `p` on each
 object `(x, p)`. -/
 noncomputable instance instHasIdentitiesIdempotentCompletion (A : CStarCategory.{u, v}) :
     A.idempotentCompletion.HasIdentities where
-  idObj P := ⟨P.2.1, by rw [P.2.2.1, P.2.2.1]⟩
+  idObj P := ⟨P.2.val, by rw [P.2.property.1, P.2.property.1]⟩
   idObj_comp f := Subtype.ext f.comp_left_proj
   comp_idObj f := Subtype.ext f.comp_right_proj
 
 @[simp, grind =]
 lemma idempotentCompletion_idObj_coe (A : CStarCategory.{u, v}) (P : A.IdempotentObj) :
-    (A.idempotentCompletion.idObj P).1 = P.2.1 := rfl
+    (A.idempotentCompletion.idObj P).val = P.2.val := rfl
 
 /-- The idempotent completion `A.idempotentCompletion` of any $C^*$-category is unital. -/
 theorem idempotentCompletion_isUnital (A : CStarCategory.{u, v}) :
@@ -415,14 +422,14 @@ theorem idempotentCompletion_isUnital (A : CStarCategory.{u, v}) :
 underlying morphism `r.1` is a $*$-projection in `A`. -/
 theorem idempotentCompletion_isStarProjection_iff (A : CStarCategory.{u, v})
     {P : A.IdempotentObj} (r : A.idempotentCompletion.Hom P P) :
-    A.idempotentCompletion.IsStarProjection r ↔ A.IsStarProjection r.1 := by
+    A.idempotentCompletion.IsStarProjection r ↔ A.IsStarProjection r.val := by
   simp [Subtype.ext_iff]
 
 /-- A morphism `v : P → Q` in `A.idempotentCompletion` is an isometry if and only if
 `v.1^* ∘ v.1 = P.2.1` in `A`. -/
 theorem idempotentCompletion_isIsometry_iff (A : CStarCategory.{u, v})
     {P Q : A.IdempotentObj} (v : A.idempotentCompletion.Hom P Q) :
-    A.idempotentCompletion.IsIsometry v ↔ A.comp (A.starHom v.1) v.1 = P.2.1 := by
+    A.idempotentCompletion.IsIsometry v ↔ A.comp (A.starHom v.val) v.val = P.2.val := by
   simp [Subtype.ext_iff]
 
 /-- A morphism `u : P → Q` in `A.idempotentCompletion` is unitary if and only if
@@ -430,7 +437,7 @@ theorem idempotentCompletion_isIsometry_iff (A : CStarCategory.{u, v})
 theorem idempotentCompletion_isUnitary_iff (A : CStarCategory.{u, v})
     {P Q : A.IdempotentObj} (u : A.idempotentCompletion.Hom P Q) :
     A.idempotentCompletion.IsUnitary u ↔
-      A.comp (A.starHom u.1) u.1 = P.2.1 ∧ A.comp u.1 (A.starHom u.1) = Q.2.1 := by
+      A.comp (A.starHom u.val) u.val = P.2.val ∧ A.comp u.val (A.starHom u.val) = Q.2.val := by
   simp [Subtype.ext_iff]
 
 /-- The idempotent completion `A.idempotentCompletion` is idempotent complete for every
@@ -438,12 +445,12 @@ $C^*$-category `A`. -/
 theorem isIdempotentComplete_idempotentCompletion (A : CStarCategory.{u, v}) :
     A.idempotentCompletion.IsIdempotentComplete := by
   intro P r hr
-  have hr_proj : A.IsStarProjection r.1 := (A.idempotentCompletion_isStarProjection_iff r).mp hr
-  let Q : A.IdempotentObj := ⟨P.1, ⟨r.1, hr_proj⟩⟩
-  let v : A.idempotentCompletion.Hom Q P := ⟨r.1, by rw [hr_proj.1, r.comp_left_proj]⟩
+  have hr_proj : A.IsStarProjection r.val := (A.idempotentCompletion_isStarProjection_iff r).mp hr
+  let Q : A.IdempotentObj := ⟨P.1, ⟨r.val, hr_proj⟩⟩
+  let v : A.idempotentCompletion.Hom Q P := ⟨r.val, by rw [hr_proj.1, r.comp_left_proj]⟩
   refine ⟨Q, v, (A.idempotentCompletion_isIsometry_iff v).mpr ?_, Subtype.ext ?_⟩
-  · change A.comp (A.starHom r.1) r.1 = r.1; rw [hr_proj.2, hr_proj.1]
-  · change A.comp r.1 (A.starHom r.1) = r.1; rw [hr_proj.2, hr_proj.1]
+  · change A.comp (A.starHom r.val) r.val = r.val; rw [hr_proj.2, hr_proj.1]
+  · change A.comp r.val (A.starHom r.val) = r.val; rw [hr_proj.2, hr_proj.1]
 
 /-! ### Canonical embedding into the idempotent completion -/
 
@@ -469,11 +476,11 @@ lemma toIdempotentCompletion_obj_fst (x : A.Obj) : (A.toIdempotentCompletion.obj
 
 @[simp, grind =]
 lemma toIdempotentCompletion_obj_proj (x : A.Obj) :
-    (A.toIdempotentCompletion.obj x).2.1 = A.idObj x := rfl
+    (A.toIdempotentCompletion.obj x).2.val = A.idObj x := rfl
 
 @[simp, grind =]
 lemma toIdempotentCompletion_map_coe {x y : A.Obj} (a : A.Hom x y) :
-    (A.toIdempotentCompletion.map a).1 = a := rfl
+    (A.toIdempotentCompletion.map a).val = a := rfl
 
 /-- `CStarCategory.toIdempotentCompletion` is a unital $C^*$-functor. -/
 theorem toIdempotentCompletion_isUnitalFunctor : A.toIdempotentCompletion.IsUnitalFunctor :=
@@ -485,7 +492,7 @@ theorem toIdempotentCompletion_isFaithful : A.toIdempotentCompletion.IsFaithful 
 
 /-- `CStarCategory.toIdempotentCompletion` is full. -/
 theorem toIdempotentCompletion_isFull : A.toIdempotentCompletion.IsFull :=
-  fun _ _ g ↦ ⟨g.1, Subtype.ext rfl⟩
+  fun _ _ g ↦ ⟨g.val, Subtype.ext rfl⟩
 
 /-- `CStarCategory.toIdempotentCompletion` preserves norms on all morphisms. -/
 @[simp, grind =]
@@ -502,15 +509,15 @@ theorem toIdempotentCompletion_isometry (x y : A.Obj) :
 `A.idempotentCompletion` exhibiting each `(x, p)` as an isometric direct summand of `(x, id_x)`. -/
 noncomputable def idempotentObjIncl (P : A.IdempotentObj) :
     A.idempotentCompletion.Hom P (A.toIdempotentCompletion.obj P.1) :=
-  ⟨P.2.1, by simp [P.2.2.1]⟩
+  ⟨P.2.val, by simp [P.2.property.1]⟩
 
 @[simp, grind =]
-lemma idempotentObjIncl_coe (P : A.IdempotentObj) : (A.idempotentObjIncl P).1 = P.2.1 := rfl
+lemma idempotentObjIncl_coe (P : A.IdempotentObj) : (A.idempotentObjIncl P).val = P.2.val := rfl
 
 /-- `A.idempotentObjIncl P` is an isometry in `A.idempotentCompletion`. -/
 theorem idempotentObjIncl_isIsometry (P : A.IdempotentObj) :
     A.idempotentCompletion.IsIsometry (A.idempotentObjIncl P) :=
-  (A.idempotentCompletion_isIsometry_iff _).mpr (by simp [P.2.2.2, P.2.2.1])
+  (A.idempotentCompletion_isIsometry_iff _).mpr (by simp [P.2.property.2, P.2.property.1])
 
 @[simp, grind =]
 lemma starHom_comp_idempotentObjIncl (P : A.IdempotentObj) :
@@ -522,12 +529,12 @@ lemma starHom_comp_idempotentObjIncl (P : A.IdempotentObj) :
 lemma comp_starHom_idempotentObjIncl (P : A.IdempotentObj) :
     A.idempotentCompletion.comp (A.idempotentObjIncl P)
       (A.idempotentCompletion.starHom (A.idempotentObjIncl P)) =
-      A.toIdempotentCompletion.map P.2.1 :=
-  Subtype.ext (by simp [P.2.2.2, P.2.2.1])
+      A.toIdempotentCompletion.map P.2.val :=
+  Subtype.ext (by simp [P.2.property.2, P.2.property.1])
 
 lemma idempotentObjIncl_naturality {P Q : A.IdempotentObj} (a : A.idempotentCompletion.Hom P Q) :
     A.idempotentCompletion.comp (A.idempotentObjIncl Q) a =
-      A.idempotentCompletion.comp (A.toIdempotentCompletion.map a.1) (A.idempotentObjIncl P) :=
+      A.idempotentCompletion.comp (A.toIdempotentCompletion.map a.val) (A.idempotentObjIncl P) :=
   Subtype.ext (by simp)
 
 @[simp, grind =]
@@ -643,12 +650,12 @@ lemma toUnitaryEquivalence_functor [A.HasIdentities] [B.HasIdentities]
 completions, sending `(x, p)` to `(F.obj x, F.map p)` and `a` to `F.map a`. -/
 def mapIdempotentCompletion (F : CStarFunctor A B) :
     CStarFunctor A.idempotentCompletion B.idempotentCompletion where
-  obj P := ⟨F.obj P.1, ⟨F.map P.2.1, F.map_isStarProjection P.2.2⟩⟩
-  map a := ⟨F.map a.1, by rw [← F.map_comp, ← F.map_comp, a.2]⟩
-  map_add f g := Subtype.ext (F.map_add f.1 g.1)
-  map_smul c f := Subtype.ext (F.map_smul c f.1)
-  map_comp f g := Subtype.ext (F.map_comp f.1 g.1)
-  map_starHom f := Subtype.ext (F.map_starHom f.1)
+  obj P := ⟨F.obj P.1, ⟨F.map P.2.val, F.map_isStarProjection P.2.property⟩⟩
+  map a := ⟨F.map a.val, by rw [← F.map_comp, ← F.map_comp, a.property]⟩
+  map_add f g := Subtype.ext (F.map_add f.val g.val)
+  map_smul c f := Subtype.ext (F.map_smul c f.val)
+  map_comp f g := Subtype.ext (F.map_comp f.val g.val)
+  map_starHom f := Subtype.ext (F.map_starHom f.val)
 
 @[simp, grind =]
 lemma mapIdempotentCompletion_obj_fst (F : CStarFunctor A B) (P : A.IdempotentObj) :
@@ -656,12 +663,12 @@ lemma mapIdempotentCompletion_obj_fst (F : CStarFunctor A B) (P : A.IdempotentOb
 
 @[simp, grind =]
 lemma mapIdempotentCompletion_obj_proj (F : CStarFunctor A B) (P : A.IdempotentObj) :
-    (F.mapIdempotentCompletion.obj P).2.1 = F.map P.2.1 := rfl
+    (F.mapIdempotentCompletion.obj P).2.val = F.map P.2.val := rfl
 
 @[simp, grind =]
 lemma mapIdempotentCompletion_map_coe (F : CStarFunctor A B) {P Q : A.IdempotentObj}
     (a : A.idempotentCompletion.Hom P Q) :
-    (F.mapIdempotentCompletion.map a).1 = F.map a.1 := rfl
+    (F.mapIdempotentCompletion.map a).val = F.map a.val := rfl
 
 /-- `F.mapIdempotentCompletion` is always a unital $C^*$-functor, even when `A` and `B` are
 non-unital. -/
@@ -700,21 +707,21 @@ theorem mapIdempotentCompletion_isFaithful {F : CStarFunctor A B} (hF : F.IsFait
   fun _ _ _ _ h ↦ Subtype.ext (hF (congrArg Subtype.val h))
 
 private lemma comp_proj_sandwich {P Q : A.IdempotentObj} (a₀ : A.Hom P.1 Q.1) :
-    A.comp Q.2.1 (A.comp (A.comp Q.2.1 (A.comp a₀ P.2.1)) P.2.1) =
-      A.comp Q.2.1 (A.comp a₀ P.2.1) := by
-  calc A.comp Q.2.1 (A.comp (A.comp Q.2.1 (A.comp a₀ P.2.1)) P.2.1)
-      = A.comp (A.comp Q.2.1 Q.2.1) (A.comp a₀ (A.comp P.2.1 P.2.1)) := by
+    A.comp Q.2.val (A.comp (A.comp Q.2.val (A.comp a₀ P.2.val)) P.2.val) =
+      A.comp Q.2.val (A.comp a₀ P.2.val) := by
+  calc A.comp Q.2.val (A.comp (A.comp Q.2.val (A.comp a₀ P.2.val)) P.2.val)
+      = A.comp (A.comp Q.2.val Q.2.val) (A.comp a₀ (A.comp P.2.val P.2.val)) := by
           simp only [A.comp_assoc]
-    _ = A.comp Q.2.1 (A.comp a₀ P.2.1) := by rw [Q.2.2.1, P.2.2.1]
+    _ = A.comp Q.2.val (A.comp a₀ P.2.val) := by rw [Q.2.property.1, P.2.property.1]
 
 /-- `F.mapIdempotentCompletion` is full whenever `F` is full. -/
 theorem mapIdempotentCompletion_isFull {F : CStarFunctor A B} (hF : F.IsFull) :
     F.mapIdempotentCompletion.IsFull := fun {P Q} g ↦ by
-  obtain ⟨a₀, ha₀⟩ := @hF P.1 Q.1 g.1
-  refine ⟨⟨A.comp Q.2.1 (A.comp a₀ P.2.1), comp_proj_sandwich a₀⟩, Subtype.ext ?_⟩
-  change F.map (A.comp Q.2.1 (A.comp a₀ P.2.1)) = g.1
+  obtain ⟨a₀, ha₀⟩ := @hF P.1 Q.1 g.val
+  refine ⟨⟨A.comp Q.2.val (A.comp a₀ P.2.val), comp_proj_sandwich a₀⟩, Subtype.ext ?_⟩
+  change F.map (A.comp Q.2.val (A.comp a₀ P.2.val)) = g.val
   rw [F.map_comp, F.map_comp, ha₀]
-  exact g.2
+  exact g.property
 
 section Lift
 
@@ -724,20 +731,20 @@ variable [B.HasIdentities]
 for `P : A.IdempotentObj`. -/
 noncomputable def liftIdempotentCompletionObj (F : CStarFunctor A B) (hB : B.IsIdempotentComplete)
     (P : A.IdempotentObj) : B.Obj :=
-  (hB.splitsProjection (F.map_isStarProjection P.2.2)).choose
+  (hB.splitsProjection (F.map_isStarProjection P.2.property)).choose
 
 /-- Chosen splitting isometry `F.liftIdempotentCompletionObj hB P → F.obj P.1` witnessing
 the image of the $*$-projection `F.map P.2.1` in `B`. -/
 noncomputable def liftIdempotentCompletionSplitHom (F : CStarFunctor A B)
     (hB : B.IsIdempotentComplete) (P : A.IdempotentObj) :
     B.Hom (F.liftIdempotentCompletionObj hB P) (F.obj P.1) :=
-  (hB.splitsProjection (F.map_isStarProjection P.2.2)).choose_spec.choose
+  (hB.splitsProjection (F.map_isStarProjection P.2.property)).choose_spec.choose
 
 /-- Each `liftIdempotentCompletionSplitHom` is an isometry in `B`. -/
 theorem liftIdempotentCompletionSplitHom_isIsometry (F : CStarFunctor A B)
     (hB : B.IsIdempotentComplete) (P : A.IdempotentObj) :
     B.IsIsometry (F.liftIdempotentCompletionSplitHom hB P) :=
-  (hB.splitsProjection (F.map_isStarProjection P.2.2)).choose_spec.choose_spec.1
+  (hB.splitsProjection (F.map_isStarProjection P.2.property)).choose_spec.choose_spec.1
 
 @[simp, grind =]
 theorem starHom_comp_liftIdempotentCompletionSplitHom (F : CStarFunctor A B)
@@ -752,8 +759,8 @@ theorem starHom_comp_liftIdempotentCompletionSplitHom (F : CStarFunctor A B)
 theorem comp_starHom_liftIdempotentCompletionSplitHom (F : CStarFunctor A B)
     (hB : B.IsIdempotentComplete) (P : A.IdempotentObj) :
     B.comp (F.liftIdempotentCompletionSplitHom hB P)
-      (B.starHom (F.liftIdempotentCompletionSplitHom hB P)) = F.map P.2.1 :=
-  (hB.splitsProjection (F.map_isStarProjection P.2.2)).choose_spec.choose_spec.2
+      (B.starHom (F.liftIdempotentCompletionSplitHom hB P)) = F.map P.2.val :=
+  (hB.splitsProjection (F.map_isStarProjection P.2.property)).choose_spec.choose_spec.2
 
 /-- Universal lifting of a $C^*$-functor `F : CStarFunctor A B` into an idempotent-complete unital
 $C^*$-category `B` to a unital $C^*$-functor `A.idempotentCompletion → B`. -/
@@ -762,11 +769,11 @@ noncomputable def liftIdempotentCompletion (F : CStarFunctor A B) (hB : B.IsIdem
   obj := F.liftIdempotentCompletionObj hB
   map {P Q} a :=
     B.comp (B.starHom (F.liftIdempotentCompletionSplitHom hB Q))
-      (B.comp (F.map a.1) (F.liftIdempotentCompletionSplitHom hB P))
+      (B.comp (F.map a.val) (F.liftIdempotentCompletionSplitHom hB P))
   map_add f g := by simp [B.comp_add, B.add_comp]
   map_smul c f := by simp [B.comp_smul, B.smul_comp]
   map_comp {P Q R} f g := by
-    have hfg : A.comp f.1 g.1 = A.comp f.1 (A.comp Q.2.1 g.1) := by rw [g.comp_left_proj]
+    have hfg : A.comp f.val g.val = A.comp f.val (A.comp Q.2.val g.val) := by rw [g.comp_left_proj]
     rw [CStarCategory.IdempotentHom.comp_coe, hfg, F.map_comp, F.map_comp,
       ← F.comp_starHom_liftIdempotentCompletionSplitHom hB Q]
     simp only [B.comp_assoc]
@@ -783,14 +790,14 @@ theorem liftIdempotentCompletion_map_eq (F : CStarFunctor A B) (hB : B.IsIdempot
     {P Q : A.IdempotentObj} (a : A.idempotentCompletion.Hom P Q) :
     (F.liftIdempotentCompletion hB).map a =
       B.comp (B.starHom (F.liftIdempotentCompletionSplitHom hB Q))
-        (B.comp (F.map a.1) (F.liftIdempotentCompletionSplitHom hB P)) := rfl
+        (B.comp (F.map a.val) (F.liftIdempotentCompletionSplitHom hB P)) := rfl
 
 /-- `F.liftIdempotentCompletion hB` is always a unital $C^*$-functor. -/
 theorem liftIdempotentCompletion_isUnitalFunctor (F : CStarFunctor A B)
     (hB : B.IsIdempotentComplete) :
     (F.liftIdempotentCompletion hB).IsUnitalFunctor := fun P ↦ by
   change B.comp (B.starHom (F.liftIdempotentCompletionSplitHom hB P))
-      (B.comp (F.map P.2.1) (F.liftIdempotentCompletionSplitHom hB P)) =
+      (B.comp (F.map P.2.val) (F.liftIdempotentCompletionSplitHom hB P)) =
     B.idObj (F.liftIdempotentCompletionObj hB P)
   rw [← F.comp_starHom_liftIdempotentCompletionSplitHom hB P, B.comp_assoc,
     ← B.comp_assoc (B.starHom _), F.starHom_comp_liftIdempotentCompletionSplitHom hB P,
@@ -805,15 +812,15 @@ theorem liftIdempotentCompletion_isFaithful (F : CStarFunctor A B)
   have h1 := congrArg (fun m ↦ B.comp vQ (B.comp m (B.starHom vP))) hab
   dsimp only [liftIdempotentCompletion] at h1
   have hL : ∀ c : A.IdempotentHom P Q,
-      B.comp vQ (B.comp (B.comp (B.starHom vQ) (B.comp (F.map c.1) vP)) (B.starHom vP)) =
-        F.map c.1 := fun c ↦ by
-    calc B.comp vQ (B.comp (B.comp (B.starHom vQ) (B.comp (F.map c.1) vP)) (B.starHom vP))
-        = B.comp (B.comp vQ (B.starHom vQ)) (B.comp (F.map c.1) (B.comp vP (B.starHom vP))) := by
+      B.comp vQ (B.comp (B.comp (B.starHom vQ) (B.comp (F.map c.val) vP)) (B.starHom vP)) =
+        F.map c.val := fun c ↦ by
+    calc B.comp vQ (B.comp (B.comp (B.starHom vQ) (B.comp (F.map c.val) vP)) (B.starHom vP))
+        = B.comp (B.comp vQ (B.starHom vQ)) (B.comp (F.map c.val) (B.comp vP (B.starHom vP))) := by
             simp only [B.comp_assoc]
-      _ = F.map (A.comp Q.2.1 (A.comp c.1 P.2.1)) := by
+      _ = F.map (A.comp Q.2.val (A.comp c.val P.2.val)) := by
             rw [F.comp_starHom_liftIdempotentCompletionSplitHom hB Q,
               F.comp_starHom_liftIdempotentCompletionSplitHom hB P, ← F.map_comp, ← F.map_comp]
-      _ = F.map c.1 := by rw [c.2]
+      _ = F.map c.val := by rw [c.property]
   rwa [hL a, hL b] at h1
 
 /-- `F.liftIdempotentCompletion hB` is full whenever `F` is full. -/
@@ -824,15 +831,15 @@ theorem liftIdempotentCompletion_isFull (F : CStarFunctor A B)
   let vP := F.liftIdempotentCompletionSplitHom hB P
   let vQ := F.liftIdempotentCompletionSplitHom hB Q
   obtain ⟨a₀, ha₀⟩ := @hF P.1 Q.1 (B.comp vQ (B.comp g' (B.starHom vP)))
-  refine ⟨⟨A.comp Q.2.1 (A.comp a₀ P.2.1), comp_proj_sandwich a₀⟩, ?_⟩
-  have hP : B.comp (F.map P.2.1) vP = vP := by
+  refine ⟨⟨A.comp Q.2.val (A.comp a₀ P.2.val), comp_proj_sandwich a₀⟩, ?_⟩
+  have hP : B.comp (F.map P.2.val) vP = vP := by
     rw [← F.comp_starHom_liftIdempotentCompletionSplitHom hB P, B.comp_assoc,
       F.starHom_comp_liftIdempotentCompletionSplitHom hB P, B.comp_idObj]
-  have hQ : B.comp (B.starHom vQ) (F.map Q.2.1) = B.starHom vQ := by
+  have hQ : B.comp (B.starHom vQ) (F.map Q.2.val) = B.starHom vQ := by
     rw [← F.comp_starHom_liftIdempotentCompletionSplitHom hB Q, ← B.comp_assoc,
       F.starHom_comp_liftIdempotentCompletionSplitHom hB Q, B.idObj_comp]
-  change B.comp (B.starHom vQ) (B.comp (F.map (A.comp Q.2.1 (A.comp a₀ P.2.1))) vP) = g'
-  rw [F.map_comp, F.map_comp, B.comp_assoc (F.map Q.2.1), B.comp_assoc (F.map a₀), hP,
+  change B.comp (B.starHom vQ) (B.comp (F.map (A.comp Q.2.val (A.comp a₀ P.2.val))) vP) = g'
+  rw [F.map_comp, F.map_comp, B.comp_assoc (F.map Q.2.val), B.comp_assoc (F.map a₀), hP,
     ← B.comp_assoc (B.starHom vQ), hQ, ha₀, B.comp_assoc vQ, ← B.comp_assoc (B.starHom vQ) vQ,
     F.starHom_comp_liftIdempotentCompletionSplitHom hB Q, B.idObj_comp, B.comp_assoc,
     F.starHom_comp_liftIdempotentCompletionSplitHom hB P, B.comp_idObj]
@@ -933,13 +940,14 @@ private lemma comp_w_isometry_and_proj (F : CStarFunctor A B)
     (P : A.IdempotentObj) :
     let αh : B.Hom (G.obj (A.toIdempotentCompletion.obj P.1)) (F.obj P.1) := (α P.1).hom
     let w : B.Hom (G.obj P) (F.obj P.1) := B.comp αh (G.map (A.idempotentObjIncl P))
-    B.comp (B.starHom w) w = B.idObj (G.obj P) ∧ B.comp w (B.starHom w) = F.map P.2.1 := by
+    B.comp (B.starHom w) w = B.idObj (G.obj P) ∧ B.comp w (B.starHom w) = F.map P.2.val := by
   let αh : B.Hom (G.obj (A.toIdempotentCompletion.obj P.1)) (F.obj P.1) := (α P.1).hom
   have hα_iso : B.comp (B.starHom αh) αh = B.idObj (G.obj (A.toIdempotentCompletion.obj P.1)) :=
     (α P.1).starHom_comp_hom
   have hα_coiso : B.comp αh (B.starHom αh) = B.idObj (F.obj P.1) := (α P.1).hom_comp_starHom
-  have hα_nat' : B.comp αh (G.map (A.toIdempotentCompletion.map P.2.1)) = B.comp (F.map P.2.1) αh :=
-    hα_nat P.2.1
+  have hα_nat' : B.comp αh (G.map (A.toIdempotentCompletion.map P.2.val)) =
+      B.comp (F.map P.2.val) αh :=
+    hα_nat P.2.val
   let w : B.Hom (G.obj P) (F.obj P.1) := B.comp αh (G.map (A.idempotentObjIncl P))
   refine ⟨?_, ?_⟩
   · calc B.comp (B.starHom w) w
@@ -951,14 +959,14 @@ private lemma comp_w_isometry_and_proj (F : CStarFunctor A B)
               A.starHom_comp_idempotentObjIncl]
       _ = B.idObj (G.obj P) := hG P
   · calc B.comp w (B.starHom w)
-        = B.comp αh (B.comp (G.map (A.toIdempotentCompletion.map P.2.1)) (B.starHom αh)) := by
+        = B.comp αh (B.comp (G.map (A.toIdempotentCompletion.map P.2.val)) (B.starHom αh)) := by
             dsimp only [w]
             rw [B.starHom_comp, ← G.map_starHom, B.comp_assoc,
               ← B.comp_assoc (G.map (A.idempotentObjIncl P)), ← G.map_comp,
               A.comp_starHom_idempotentObjIncl]
-      _ = B.comp (F.map P.2.1) (B.comp αh (B.starHom αh)) := by
+      _ = B.comp (F.map P.2.val) (B.comp αh (B.starHom αh)) := by
             rw [← B.comp_assoc, hα_nat', B.comp_assoc]
-      _ = F.map P.2.1 := by rw [hα_coiso, B.comp_idObj]
+      _ = F.map P.2.val := by rw [hα_coiso, B.comp_idObj]
 
 /-- Canonical comparison family of unitary isomorphisms `G.obj P ≅ᵤ (F.liftIdempotentCompletion
 hB).obj P` for any unital $C^*$-functor `G : A.idempotentCompletion → B` equipped with a natural
@@ -986,7 +994,7 @@ noncomputable def liftIdempotentCompletionUniqueIso (F : CStarFunctor A B)
     change B.comp (B.starHom (B.comp (B.starHom vP) w)) (B.comp (B.starHom vP) w) =
       B.idObj (G.obj P)
     calc B.comp (B.starHom (B.comp (B.starHom vP) w)) (B.comp (B.starHom vP) w)
-        = B.comp (B.starHom w) (B.comp (F.map P.2.1) w) := by
+        = B.comp (B.starHom w) (B.comp (F.map P.2.val) w) := by
             rw [B.starHom_comp, B.starHom_involutive, B.comp_assoc,
               ← B.comp_assoc vP (B.starHom vP), hv_proj]
       _ = B.comp (B.starHom w) (B.comp (B.comp w (B.starHom w)) w) := by rw [hw_proj]
@@ -1002,7 +1010,7 @@ noncomputable def liftIdempotentCompletionUniqueIso (F : CStarFunctor A B)
     change B.comp (B.comp (B.starHom vP) w) (B.starHom (B.comp (B.starHom vP) w)) =
       B.idObj (F.liftIdempotentCompletionObj hB P)
     calc B.comp (B.comp (B.starHom vP) w) (B.starHom (B.comp (B.starHom vP) w))
-        = B.comp (B.starHom vP) (B.comp (F.map P.2.1) vP) := by
+        = B.comp (B.starHom vP) (B.comp (F.map P.2.val) vP) := by
             rw [B.starHom_comp, B.starHom_involutive, B.comp_assoc, ← B.comp_assoc w, hw_proj]
       _ = B.idObj (F.liftIdempotentCompletionObj hB P) := by
             rw [← hv_proj, B.comp_assoc, ← B.comp_assoc (B.starHom vP), hv_iso, B.idObj_comp]
@@ -1037,23 +1045,23 @@ theorem liftIdempotentCompletionUniqueIso_naturality (F : CStarFunctor A B)
         (F.liftIdempotentCompletionUniqueIso hB G hG α hα_nat P).hom := by
   let αh : ∀ x : A.Obj, B.Hom (G.obj (A.toIdempotentCompletion.obj x)) (F.obj x) :=
     fun x ↦ (α x).hom
-  have hα_nat' : B.comp (αh Q.1) (G.map (A.toIdempotentCompletion.map a.1)) =
-      B.comp (F.map a.1) (αh P.1) := hα_nat a.1
+  have hα_nat' : B.comp (αh Q.1) (G.map (A.toIdempotentCompletion.map a.val)) =
+      B.comp (F.map a.val) (αh P.1) := hα_nat a.val
   let w : ∀ R : A.IdempotentObj, B.Hom (G.obj R) (F.obj R.1) :=
     fun R ↦ B.comp (αh R.1) (G.map (A.idempotentObjIncl R))
   obtain ⟨hw_iso_P, hw_proj_P⟩ := comp_w_isometry_and_proj F G hG α hα_nat P
-  have hw_nat : B.comp (w Q) (G.map a) = B.comp (F.map a.1) (w P) := by
+  have hw_nat : B.comp (w Q) (G.map a) = B.comp (F.map a.val) (w P) := by
     calc B.comp (w Q) (G.map a)
         = B.comp (αh Q.1) (G.map (A.idempotentCompletion.comp (A.idempotentObjIncl Q) a)) := by
             dsimp only [w]; rw [B.comp_assoc, ← G.map_comp]
-      _ = B.comp (B.comp (αh Q.1) (G.map (A.toIdempotentCompletion.map a.1)))
+      _ = B.comp (B.comp (αh Q.1) (G.map (A.toIdempotentCompletion.map a.val)))
             (G.map (A.idempotentObjIncl P)) := by
             rw [A.idempotentObjIncl_naturality a, G.map_comp, B.comp_assoc]
-      _ = B.comp (F.map a.1) (w P) := by rw [hα_nat', B.comp_assoc]
+      _ = B.comp (F.map a.val) (w P) := by rw [hα_nat', B.comp_assoc]
   let vP := F.liftIdempotentCompletionSplitHom hB P
   let vQ := F.liftIdempotentCompletionSplitHom hB Q
   change B.comp (B.comp (B.starHom vQ) (w Q)) (G.map a) =
-    B.comp (B.comp (B.starHom vQ) (B.comp (F.map a.1) vP)) (B.comp (B.starHom vP) (w P))
+    B.comp (B.comp (B.starHom vQ) (B.comp (F.map a.val) vP)) (B.comp (B.starHom vP) (w P))
   rw [B.comp_assoc (B.starHom vQ) (w Q), hw_nat]
   have h_vp : B.comp vP (B.comp (B.starHom vP) (w P)) = w P := by
     rw [← B.comp_assoc, F.comp_starHom_liftIdempotentCompletionSplitHom hB P, ← hw_proj_P,
@@ -1117,24 +1125,24 @@ isomorphism `u : C.UnitaryIso P.1 Q.1` intertwining the projections
 (`u.hom ∘ P.2.1 = Q.2.1 ∘ u.hom`). -/
 def UnitaryIso.ofIntertwiningProj {C : CStarCategory.{u, v}} [C.HasIdentities]
     {P Q : C.IdempotentObj} (u : C.UnitaryIso P.1 Q.1)
-    (hinter : C.comp u.hom P.2.1 = C.comp Q.2.1 u.hom) :
+    (hinter : C.comp u.hom P.2.val = C.comp Q.2.val u.hom) :
     C.idempotentCompletion.UnitaryIso P Q where
-  hom := ⟨C.comp u.hom P.2.1, by
-    rw [C.comp_assoc u.hom P.2.1, P.2.2.1, hinter, ← C.comp_assoc, Q.2.2.1]⟩
+  hom := ⟨C.comp u.hom P.2.val, by
+    rw [C.comp_assoc u.hom P.2.val, P.2.property.1, hinter, ← C.comp_assoc, Q.2.property.1]⟩
   starHom_comp_hom := Subtype.ext <| by
-    change C.comp (C.starHom (C.comp u.hom P.2.1)) (C.comp u.hom P.2.1) = P.2.1
-    rw [C.starHom_comp, P.2.2.2, C.comp_assoc, ← C.comp_assoc (C.starHom u.hom),
-      u.starHom_comp_hom, C.idObj_comp, P.2.2.1]
+    change C.comp (C.starHom (C.comp u.hom P.2.val)) (C.comp u.hom P.2.val) = P.2.val
+    rw [C.starHom_comp, P.2.property.2, C.comp_assoc, ← C.comp_assoc (C.starHom u.hom),
+      u.starHom_comp_hom, C.idObj_comp, P.2.property.1]
   hom_comp_starHom := Subtype.ext <| by
-    change C.comp (C.comp u.hom P.2.1) (C.starHom (C.comp u.hom P.2.1)) = Q.2.1
-    rw [hinter, C.starHom_comp, Q.2.2.2, C.comp_assoc, ← C.comp_assoc u.hom,
-      u.hom_comp_starHom, C.idObj_comp, Q.2.2.1]
+    change C.comp (C.comp u.hom P.2.val) (C.starHom (C.comp u.hom P.2.val)) = Q.2.val
+    rw [hinter, C.starHom_comp, Q.2.property.2, C.comp_assoc, ← C.comp_assoc u.hom,
+      u.hom_comp_starHom, C.idObj_comp, Q.2.property.1]
 
 @[simp, grind =]
 lemma UnitaryIso.ofIntertwiningProj_hom_coe {C : CStarCategory.{u, v}} [C.HasIdentities]
     {P Q : C.IdempotentObj} (u : C.UnitaryIso P.1 Q.1)
-    (hinter : C.comp u.hom P.2.1 = C.comp Q.2.1 u.hom) :
-    (UnitaryIso.ofIntertwiningProj u hinter).hom.1 = C.comp u.hom P.2.1 := rfl
+    (hinter : C.comp u.hom P.2.val = C.comp Q.2.val u.hom) :
+    (UnitaryIso.ofIntertwiningProj u hinter).hom.val = C.comp u.hom P.2.val := rfl
 
 /-- Any unitary equivalence `e : UnitaryEquivalence A B` between unital $C^*$-categories induces
 a unitary equivalence between their idempotent completions `A.idempotentCompletion` and
@@ -1148,20 +1156,21 @@ noncomputable def UnitaryEquivalence.mapIdempotentCompletion
   isUnital_functor := e.functor.mapIdempotentCompletion_isUnitalFunctor
   isUnital_inverse := e.inverse.mapIdempotentCompletion_isUnitalFunctor
   unitIso P := UnitaryIso.ofIntertwiningProj (Q := e.inverse.mapIdempotentCompletion.obj
-      (e.functor.mapIdempotentCompletion.obj P)) (e.unitIso P.1) (e.unitIso_naturality P.2.1)
+      (e.functor.mapIdempotentCompletion.obj P)) (e.unitIso P.1) (e.unitIso_naturality P.2.val)
   unitIso_naturality {P₁ P₂} f := Subtype.ext <| by
-    change A.comp (A.comp (e.unitIso P₂.1).hom P₂.2.1) f.1 =
-      A.comp (e.inverse.map (e.functor.map f.1)) (A.comp (e.unitIso P₁.1).hom P₁.2.1)
-    rw [A.comp_assoc, f.comp_left_proj, e.unitIso_naturality P₁.2.1, ← A.comp_assoc,
-      ← e.inverse.map_comp, ← e.functor.map_comp, f.comp_right_proj, e.unitIso_naturality f.1]
+    change A.comp (A.comp (e.unitIso P₂.1).hom P₂.2.val) f.val =
+      A.comp (e.inverse.map (e.functor.map f.val)) (A.comp (e.unitIso P₁.1).hom P₁.2.val)
+    rw [A.comp_assoc, f.comp_left_proj, e.unitIso_naturality P₁.2.val, ← A.comp_assoc,
+      ← e.inverse.map_comp, ← e.functor.map_comp, f.comp_right_proj, e.unitIso_naturality f.val]
   counitIso Q := UnitaryIso.ofIntertwiningProj (P := e.functor.mapIdempotentCompletion.obj
-      (e.inverse.mapIdempotentCompletion.obj Q)) (e.counitIso Q.1) (e.counitIso_naturality Q.2.1)
+      (e.inverse.mapIdempotentCompletion.obj Q)) (e.counitIso Q.1) (e.counitIso_naturality Q.2.val)
   counitIso_naturality {Q₁ Q₂} g := Subtype.ext <| by
-    change B.comp (B.comp (e.counitIso Q₂.1).hom (e.functor.map (e.inverse.map Q₂.2.1)))
-        (e.functor.map (e.inverse.map g.1)) =
-      B.comp g.1 (B.comp (e.counitIso Q₁.1).hom (e.functor.map (e.inverse.map Q₁.2.1)))
+    change B.comp (B.comp (e.counitIso Q₂.1).hom (e.functor.map (e.inverse.map Q₂.2.val)))
+        (e.functor.map (e.inverse.map g.val)) =
+      B.comp g.val (B.comp (e.counitIso Q₁.1).hom (e.functor.map (e.inverse.map Q₁.2.val)))
     rw [B.comp_assoc, ← e.functor.map_comp, ← e.inverse.map_comp, g.comp_left_proj,
-      e.counitIso_naturality g.1, e.counitIso_naturality Q₁.2.1, ← B.comp_assoc, g.comp_right_proj]
+      e.counitIso_naturality g.val, e.counitIso_naturality Q₁.2.val, ← B.comp_assoc,
+          g.comp_right_proj]
 
 @[simp, grind =]
 lemma UnitaryEquivalence.mapIdempotentCompletion_functor
@@ -1214,10 +1223,10 @@ noncomputable def idempotentCompletionUnitaryEquiv (hA : A.IsIdempotentComplete)
     let vP : A.Hom (R.obj P) P.1 := (CStarFunctor.id A).liftIdempotentCompletionSplitHom hA P
     have hv_iso : A.comp (A.starHom vP) vP = A.idObj (R.obj P) :=
       (CStarFunctor.id A).liftIdempotentCompletionSplitHom_isIsometry hA P
-    have hv_proj : A.comp vP (A.starHom vP) = P.2.1 :=
+    have hv_proj : A.comp vP (A.starHom vP) = P.2.val :=
       (CStarFunctor.id A).comp_starHom_liftIdempotentCompletionSplitHom hA P
     { hom := ⟨vP, by
-        change A.comp P.2.1 (A.comp vP (A.idObj (R.obj P))) = vP
+        change A.comp P.2.val (A.comp vP (A.idObj (R.obj P))) = vP
         rw [A.comp_idObj, ← hv_proj, A.comp_assoc, hv_iso, A.comp_idObj]⟩
       starHom_comp_hom := Subtype.ext hv_iso
       hom_comp_starHom := Subtype.ext hv_proj }
@@ -1225,9 +1234,9 @@ noncomputable def idempotentCompletionUnitaryEquiv (hA : A.IsIdempotentComplete)
     let R := (CStarFunctor.id A).liftIdempotentCompletion hA
     let vP : A.Hom (R.obj P) P.1 := (CStarFunctor.id A).liftIdempotentCompletionSplitHom hA P
     let vQ : A.Hom (R.obj Q) Q.1 := (CStarFunctor.id A).liftIdempotentCompletionSplitHom hA Q
-    have hvQ_proj : A.comp vQ (A.starHom vQ) = Q.2.1 :=
+    have hvQ_proj : A.comp vQ (A.starHom vQ) = Q.2.val :=
       (CStarFunctor.id A).comp_starHom_liftIdempotentCompletionSplitHom hA Q
-    change A.comp vQ (A.comp (A.starHom vQ) (A.comp g.1 vP)) = A.comp g.1 vP
+    change A.comp vQ (A.comp (A.starHom vQ) (A.comp g.val vP)) = A.comp g.val vP
     rw [← A.comp_assoc vQ, hvQ_proj, ← A.comp_assoc, g.comp_left_proj]
 
 @[simp, grind =]
@@ -1335,7 +1344,7 @@ theorem isIdempotentComplete_idempotentCompletion_complex :
   let P₀ : A₁.IdempotentObj := ⟨u₀, ⟨0, A₁.isStarProjection_zero u₀⟩⟩
   let P₁ : A₁.IdempotentObj := A₁.toIdempotentCompletion.obj u₀
   have h_empty : IsEmpty (A₁.idempotentCompletion.UnitaryIso P₀ P₁) := ⟨fun e ↦ by
-    let c : ℂ := e.hom.1
+    let c : ℂ := e.hom.val
     have hc_mul : c * 0 = c := e.hom.comp_right_proj
     have hc0 : c = 0 := (mul_zero c).symm.trans hc_mul |>.symm
     have hc1 : c * star c = 1 := congrArg Subtype.val e.hom_comp_starHom

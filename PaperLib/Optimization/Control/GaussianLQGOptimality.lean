@@ -25,6 +25,12 @@ output-feedback policies under arbitrary positive semidefinite Gaussian covarian
   `Optimization.gaussianLQGPurifiedOptimalGain_mem_causalGainSet`.
 - `Optimization.exists_linearOutputGain_isMin_expectedQuadraticCostENNReal`,
   `Optimization.exists_gaussianLQG_optimality_fin_one_witness`.
+
+## References
+
+* Alain Schöbi, Nicolas Lanzetti, Florian Dörfler, Raffaello D'Andrea, Antonio Terpin,
+  *Distributionally Robust Linear Quadratic Gaussian Regulator with Stationary Distributions*,
+  arXiv:2410.22826 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -58,7 +64,7 @@ private def batchEstMatrix {T : ℕ} {n p : Type*}
     (L_est : (t : Fin T) → Matrix n (Fin (t + 1) × p) ℝ) :
     Matrix (Fin T × n) (Fin T × p) ℝ :=
   Matrix.of fun r c ↦
-    if h : c.1.1 ≤ r.1.1 then L_est r.1 r.2 (⟨c.1.1, Nat.lt_succ_of_le h⟩, c.2) else 0
+    if h : c.1.val ≤ r.1.val then L_est r.1 r.2 (⟨c.1.val, Nat.lt_succ_of_le h⟩, c.2) else 0
 
 private def stepNeumannInv {T : ℕ} {m : Type*} [Fintype m] [DecidableEq m]
     (N : Matrix (Fin T × m) (Fin T × m) ℝ) : Matrix (Fin T × m) (Fin T × m) ℝ :=
@@ -92,9 +98,9 @@ private lemma feedbackLoop_strict_vanish {T : ℕ} {n m : Type*} [Fintype n] [Fi
     [DecidableEq n] [DecidableEq m]
     (A : Fin T → Matrix n n ℝ) (B : Fin T → Matrix n m ℝ)
     (Q : Fin T → Matrix n n ℝ) (R : Fin T → Matrix m m ℝ) (P : Matrix n n ℝ) :
-    ∀ (k : ℕ) ⦃t s : Fin T⦄, t.1 < s.1 + k → ∀ i j,
+    ∀ (k : ℕ) ⦃t s : Fin T⦄, t.val < s.val + k → ∀ i j,
       ((lqgGainBlockDiag A B Q R P * batchInputTrunc A B) ^ k) (t, i) (s, j) = 0 := by
-  have h1 : ∀ ⦃t s : Fin T⦄, t.1 < s.1 + 1 → ∀ i j,
+  have h1 : ∀ ⦃t s : Fin T⦄, t.val < s.val + 1 → ∀ i j,
       (lqgGainBlockDiag A B Q R P * batchInputTrunc A B) (t, i) (s, j) = 0 := by
     intro t s hts i j
     simp only [Matrix.mul_apply, Fintype.sum_prod_type, lqgGainBlockDiag, batchInputTrunc,
@@ -104,12 +110,13 @@ private lemma feedbackLoop_strict_vanish {T : ℕ} {n m : Type*} [Fintype n] [Fi
     · subst htr
       rw [ite_eq_left_iff.mpr fun h ↦ absurd rfl h]
       suffices hz : (∑ q : Fin T, ∑ b : n,
-          (if q.1 < t.castSucc.1 then stateTransitionProd A (q.1 + 1) t.castSucc.1 a b else 0) *
+          (if q.val < t.castSucc.val then stateTransitionProd A (q.val +
+              1) t.castSucc.val a b else 0) *
             if q = s then B q b j else 0) = 0 by rw [hz, mul_zero]
       refine Finset.sum_eq_zero fun q _ ↦ Finset.sum_eq_zero fun b _ ↦ ?_
       by_cases hqs : q = s
       · subst hqs
-        have hnot : ¬(q.1 < t.castSucc.1) := by simp only [Fin.val_castSucc]; omega
+        have hnot : ¬(q.val < t.castSucc.val) := by simp only [Fin.val_castSucc]; omega
         rw [ite_eq_right_iff.mpr fun h ↦ absurd h hnot, zero_mul]
       · rw [ite_eq_right_iff.mpr fun h ↦ absurd h hqs, mul_zero]
     · rw [ite_eq_right_iff.mpr fun h ↦ absurd h htr, zero_mul]
@@ -123,7 +130,7 @@ private lemma feedbackLoop_strict_vanish {T : ℕ} {n m : Type*} [Fintype n] [Fi
       intro t s hts i j
       rw [pow_succ, Matrix.mul_apply, Fintype.sum_prod_type]
       refine Finset.sum_eq_zero fun r _ ↦ Finset.sum_eq_zero fun b _ ↦ ?_
-      by_cases htr : t.1 < r.1 + k
+      by_cases htr : t.val < r.val + k
       · rw [ih htr i b, zero_mul]
       · rw [h1 (by omega) b j, mul_zero]
 
@@ -202,27 +209,27 @@ private lemma gaussianLQGPurifiedOptimalGain_cancels {T : ℕ} {n m p : Type*}
     simp only [Matrix.mulVec, dotProduct, Fintype.sum_prod_type, batchEstMatrix, Matrix.of_apply,
       lqgNoiseObsPrefix_apply]
     have hsplit : ∀ s : Fin T,
-        (∑ j : p, (if h : s.1 ≤ t.1 then L_est t a (⟨s.1, Nat.lt_succ_of_le h⟩, j) else 0) *
+        (∑ j : p, (if h : s.val ≤ t.val then L_est t a (⟨s.val, Nat.lt_succ_of_le h⟩, j) else 0) *
           η (s, j)) =
-        if h : s.1 ≤ t.1 then ∑ j : p, L_est t a (⟨s.1, Nat.lt_succ_of_le h⟩, j) * η (s, j)
-        else 0 := fun s ↦ by by_cases hs : s.1 ≤ t.1 <;> simp [hs]
+        if h : s.val ≤ t.val then ∑ j : p, L_est t a (⟨s.val, Nat.lt_succ_of_le h⟩, j) * η (s, j)
+        else 0 := fun s ↦ by by_cases hs : s.val ≤ t.val <;> simp [hs]
     symm
     simp_rw [hsplit]
-    rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun s : Fin T ↦ s.1 ≤ t.1)]
-    have hz_not : ∑ s ∈ Finset.univ.filter (fun s : Fin T ↦ ¬s.1 ≤ t.1),
-        (if h : s.1 ≤ t.1 then ∑ j : p, L_est t a (⟨s.1, Nat.lt_succ_of_le h⟩, j) * η (s, j)
+    rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun s : Fin T ↦ s.val ≤ t.val)]
+    have hz_not : ∑ s ∈ Finset.univ.filter (fun s : Fin T ↦ ¬s.val ≤ t.val),
+        (if h : s.val ≤ t.val then ∑ j : p, L_est t a (⟨s.val, Nat.lt_succ_of_le h⟩, j) * η (s, j)
          else 0) = 0 :=
       Finset.sum_eq_zero fun s hs ↦
         dite_eq_right_iff.mpr fun h ↦ absurd h (Finset.mem_filter.mp hs).2
     rw [hz_not, add_zero]
     symm
-    refine Finset.sum_bij (fun (τ : Fin (t + 1)) _ ↦ (⟨τ.1, by omega⟩ : Fin T))
-      (fun τ _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, Nat.le_of_lt_succ τ.2⟩)
+    refine Finset.sum_bij (fun (τ : Fin (t + 1)) _ ↦ (⟨τ.val, by omega⟩ : Fin T))
+      (fun τ _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, Nat.le_of_lt_succ τ.isLt⟩)
       (fun τ₁ _ τ₂ _ h ↦ Fin.ext (Fin.mk.inj h))
-      (fun s hs ↦ ⟨⟨s.1, Nat.lt_succ_of_le (Finset.mem_filter.mp hs).2⟩,
+      (fun s hs ↦ ⟨⟨s.val, Nat.lt_succ_of_le (Finset.mem_filter.mp hs).2⟩,
         Finset.mem_univ _, Fin.ext rfl⟩)
       (fun τ _ ↦ ?_)
-    have hle : τ.1 ≤ t.1 := Nat.le_of_lt_succ τ.2
+    have hle : τ.val ≤ t.val := Nat.le_of_lt_succ τ.isLt
     simp [hle]
   have hgain_diag : ∀ wv : Fin T × n → ℝ,
       lqgStateFeedbackGain A B Q R P t *ᵥ (fun a ↦ wv (t, a)) =

@@ -33,6 +33,11 @@ and the Flajolet–Viennot orthogonal polynomial moment theorem over commutative
   `Combinatorics.linearMap_X_pow_mul_sq_div_eq_motzkinWeightSum`,
   `Combinatorics.sum_linearMap_X_pow_mul_sq_div`: Flajolet–Viennot moment identities for
   monic orthogonal polynomials satisfying a three-term recurrence.
+
+## References
+
+* Isaac DeJager, Madeleine Naquin, Frank Seidl, Paul Drube, *Colored Motzkin Paths of Higher
+  Order*, arXiv:2012.14947 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -660,11 +665,11 @@ theorem motzkinWeightSum_succ_right {R : Type*} [CommSemiring R]
 sum over Dyck paths. -/
 theorem motzkinWeightSum_zero_left {R : Type*} [CommSemiring R] (lam : ℕ → R) (p j l : ℕ) :
     motzkinWeightSum (fun _ ↦ 0) lam p j l =
-      ∑ ω : DyckPath p j l, ω.1.weight (fun _ ↦ 0) lam := by
+      ∑ ω : DyckPath p j l, ω.val.weight (fun _ ↦ 0) lam := by
   rw [motzkinWeightSum_def, ← Fintype.sum_subtype_add_sum_subtype
     (fun ω : MotzkinPath p j l ↦ ω.IsDyck)]
-  have hzero : ∑ ω : {ω : MotzkinPath p j l // ¬ ω.IsDyck}, ω.1.weight (fun _ ↦ 0) lam = 0 :=
-    Finset.sum_eq_zero fun ω _ ↦ MotzkinPath.weight_eq_zero_of_not_isDyck lam ω.2
+  have hzero : ∑ ω : {ω : MotzkinPath p j l // ¬ ω.IsDyck}, ω.val.weight (fun _ ↦ 0) lam = 0 :=
+    Finset.sum_eq_zero fun ω _ ↦ MotzkinPath.weight_eq_zero_of_not_isDyck lam ω.property
   rw [hzero, add_zero]
 
 /-- Parity vanishing: when level-step weights vanish (`b = fun _ ↦ 0`) and `p + j + l` is odd,
@@ -674,7 +679,7 @@ theorem motzkinWeightSum_zero_left_of_odd {R : Type*} [CommSemiring R] (lam : �
     motzkinWeightSum (fun _ ↦ 0) lam p j l = 0 := by
   rw [motzkinWeightSum_zero_left]
   exact Finset.sum_eq_zero fun ω _ ↦
-    False.elim (Nat.not_even_iff_odd.mpr hodd (MotzkinPath.even_add_of_isDyck ω.2))
+    False.elim (Nat.not_even_iff_odd.mpr hodd (MotzkinPath.even_add_of_isDyck ω.property))
 
 /-- Reversal symmetry for weighted Motzkin path sums:
 `(∏ i ∈ Finset.Icc 1 j, lam i) * motzkinWeightSum b lam p l j =

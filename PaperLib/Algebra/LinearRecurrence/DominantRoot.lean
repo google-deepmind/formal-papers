@@ -683,8 +683,8 @@ private lemma exists_complex_dominant_expansion {u : ℕ → ℚ} {α : ℝ}
       (Polynomial.norm_le_subdominantNorm hθ_set hθα).trans_lt hqR_gt
     exact exists_bound_eval_mul_pow (P θ) hqR_pos hθ_lt
   choose B hB_nonneg hB_le using hbound_S
-  set B₀ : ℝ := ∑ θ ∈ S.attach, B θ.1 θ.2
-  have hB₀_nonneg : 0 ≤ B₀ := Finset.sum_nonneg fun θ _ ↦ hB_nonneg θ.1 θ.2
+  set B₀ : ℝ := ∑ θ ∈ S.attach, B θ.val θ.property
+  have hB₀_nonneg : 0 ≤ B₀ := Finset.sum_nonneg fun θ _ ↦ hB_nonneg θ.val θ.property
   set k₀ : ℕ := Eℂ.charPoly.rootMultiplicity 0
   have htail : ∀ n ≥ k₀, ‖(u n : ℂ) - c * (α : ℂ) ^ n‖ ≤ B₀ * (q * |α|) ^ n := by
     intro n hn
@@ -698,10 +698,10 @@ private lemma exists_complex_dominant_expansion {u : ℕ → ℚ} {α : ℝ}
     calc
       ‖∑ θ ∈ S, (P θ).eval (n : ℂ) * θ ^ n‖
           ≤ ∑ θ ∈ S, ‖(P θ).eval (n : ℂ) * θ ^ n‖ := norm_sum_le _ _
-      _ = ∑ θ ∈ S.attach, ‖(P θ.1).eval (n : ℂ) * θ.1 ^ n‖ := (Finset.sum_attach S _).symm
-      _ ≤ ∑ θ ∈ S.attach, B θ.1 θ.2 * (q * |α|) ^ n :=
-        Finset.sum_le_sum fun θ _ ↦ hB_le θ.1 θ.2 n
-      _ = (∑ θ ∈ S.attach, B θ.1 θ.2) * (q * |α|) ^ n := (Finset.sum_mul _ _ _).symm
+      _ = ∑ θ ∈ S.attach, ‖(P θ.val).eval (n : ℂ) * θ.val ^ n‖ := (Finset.sum_attach S _).symm
+      _ ≤ ∑ θ ∈ S.attach, B θ.val θ.property * (q * |α|) ^ n :=
+        Finset.sum_le_sum fun θ _ ↦ hB_le θ.val θ.property n
+      _ = (∑ θ ∈ S.attach, B θ.val θ.property) * (q * |α|) ^ n := (Finset.sum_mul _ _ _).symm
       _ = B₀ * (q * |α|) ^ n := rfl
   let f : ℕ → ℝ := fun n ↦ ‖(u n : ℂ) - c * (α : ℂ) ^ n‖ / (q * |α|) ^ n
   set C : ℝ := max (max B₀ 1) (∑ n ∈ Finset.range k₀, f n)

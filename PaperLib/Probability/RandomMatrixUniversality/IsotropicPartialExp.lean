@@ -273,13 +273,13 @@ theorem integrable_mul_indicator_isoMainTerm {Ω : Type*} [MeasurableSpace Ω]
           (Measure.pi (wignerEntryMeasures H P)) := by
       have hmp := measurePreserving_eval (wignerEntryMeasures H P) (isoUPair i x)
       have hmeas_entry : Measurable fun ω ↦
-          H ω (isoUPair i x).1.1 (isoUPair i x).1.2 := hWd.2.2.2.2.1 _ _
+          H ω (isoUPair i x).val.1 (isoUPair i x).val.2 := hWd.2.2.2.2.1 _ _
       have hint_H :
-          Integrable (fun ω ↦ ‖H ω (isoUPair i x).1.1 (isoUPair i x).1.2‖ ^ q_deg) P := by
-        have h1 := (hmom (isoUPair i x).1.1 (isoUPair i x).1.2 q_deg hq_pos le_rfl).1
-        have hscale : (fun ω ↦ ‖H ω (isoUPair i x).1.1 (isoUPair i x).1.2‖ ^ q_deg) =
+          Integrable (fun ω ↦ ‖H ω (isoUPair i x).val.1 (isoUPair i x).val.2‖ ^ q_deg) P := by
+        have h1 := (hmom (isoUPair i x).val.1 (isoUPair i x).val.2 q_deg hq_pos le_rfl).1
+        have hscale : (fun ω ↦ ‖H ω (isoUPair i x).val.1 (isoUPair i x).val.2‖ ^ q_deg) =
             fun ω ↦ (Real.sqrt N)⁻¹ ^ q_deg *
-              ‖(Real.sqrt N : ℂ) * H ω (isoUPair i x).1.1 (isoUPair i x).1.2‖ ^ q_deg := by
+              ‖(Real.sqrt N : ℂ) * H ω (isoUPair i x).val.1 (isoUPair i x).val.2‖ ^ q_deg := by
           funext ω
           rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _), mul_pow,
             ← mul_assoc, ← mul_pow, inv_mul_cancel₀ (Real.sqrt_pos.mpr hN_pos).ne', one_pow,
@@ -387,7 +387,7 @@ theorem norm_partialExp_isoMainTerm_le {Ω : Type*} [MeasurableSpace Ω]
   rcases hu with ⟨hV5, hVl2, hG3, hGl2, hD_lo⟩
   -- Set up the `upperTouchSet i` product space `μS`
   let S := {p : IsoUIdx N // p ∈ upperTouchSet i}
-  let νS : S → Measure ℂ := fun p ↦ wignerEntryMeasures H P p.1
+  let νS : S → Measure ℂ := fun p ↦ wignerEntryMeasures H P p.val
   let μS : Measure (S → ℂ) := Measure.pi νS
   have hDinv : ‖(isoDiagDenom H P (upperMatrix u) z i)⁻¹‖ ≤ 2 := by
     rw [norm_inv, inv_le_comm₀ (by linarith) zero_lt_two]; linarith
@@ -415,19 +415,19 @@ theorem norm_partialExp_isoMainTerm_le {Ω : Type*} [MeasurableSpace Ω]
     have hp : isoUPair i x = isoUPair i y := congr_arg Subtype.val hxy
     by_cases hx : i ≤ x <;> by_cases hy : i ≤ y
     · rw [iso_upperPair_of_le hx, iso_upperPair_of_le hy] at hp
-      exact congr_arg (fun p : IsoUIdx N ↦ p.1.2) hp
+      exact congr_arg (fun p : IsoUIdx N ↦ p.val.2) hp
     · have hlt : y < i := not_le.mp hy
       rw [iso_upperPair_of_le hx, iso_upperPair_of_lt hlt] at hp
-      have h1 : i = y := congr_arg (fun p : IsoUIdx N ↦ p.1.1) hp
+      have h1 : i = y := congr_arg (fun p : IsoUIdx N ↦ p.val.1) hp
       exact absurd h1 hlt.ne'
     · have hlt : x < i := not_le.mp hx
       rw [iso_upperPair_of_lt hlt, iso_upperPair_of_le hy] at hp
-      have h1 : x = i := congr_arg (fun p : IsoUIdx N ↦ p.1.1) hp
+      have h1 : x = i := congr_arg (fun p : IsoUIdx N ↦ p.val.1) hp
       exact absurd h1 hlt.ne
     · have hltx : x < i := not_le.mp hx
       have hlty : y < i := not_le.mp hy
       rw [iso_upperPair_of_lt hltx, iso_upperPair_of_lt hlty] at hp
-      exact congr_arg (fun p : IsoUIdx N ↦ p.1.1) hp
+      exact congr_arg (fun p : IsoUIdx N ↦ p.val.1) hp
   let p₀ : S := q i
   let phiX : Fin N → ℂ → ℂ := fun x c ↦ if i < x then c else if x < i then star c else 0
   have hphiX_meas (x : Fin N) : Measurable (phiX x) := by
@@ -440,9 +440,9 @@ theorem norm_partialExp_isoMainTerm_le {Ω : Type*} [MeasurableSpace Ω]
   have hA_rep_self (w : S → ℂ) :
       upperMatrix (replaceSet (upperTouchSet i) u w) i i = Aii w := by
     rw [upperMatrix_apply_self]
-    have hp : (⟨(i, i), le_rfl⟩ : IsoUIdx N) = p₀.1 := by
+    have hp : (⟨(i, i), le_rfl⟩ : IsoUIdx N) = p₀.val := by
       dsimp only [p₀, q]; exact (iso_upperPair_of_le le_rfl).symm
-    have hmem : (⟨(i, i), le_rfl⟩ : IsoUIdx N) ∈ upperTouchSet i := hp ▸ p₀.2
+    have hmem : (⟨(i, i), le_rfl⟩ : IsoUIdx N) ∈ upperTouchSet i := hp ▸ p₀.property
     rw [replaceSet_of_mem _ _ _ hmem]
     have hsub : (⟨⟨(i, i), le_rfl⟩, hmem⟩ : S) = p₀ := Subtype.ext hp
     simp only [Aii, hsub]
@@ -451,12 +451,12 @@ theorem norm_partialExp_isoMainTerm_le {Ω : Type*} [MeasurableSpace Ω]
     dsimp only [X, phiX]
     rcases lt_or_gt_of_ne (Ne.symm hxi) with hlt | hgt
     · rw [upperMatrix_apply_of_lt _ hlt, ite_eq_left hlt]
-      have hp : (⟨(i, x), hlt.le⟩ : IsoUIdx N) = (q x).1 := (iso_upperPair_of_le hlt.le).symm
-      rw [replaceSet_of_mem _ _ _ (hp ▸ (q x).2)]
+      have hp : (⟨(i, x), hlt.le⟩ : IsoUIdx N) = (q x).val := (iso_upperPair_of_le hlt.le).symm
+      rw [replaceSet_of_mem _ _ _ (hp ▸ (q x).property)]
       congr 1; exact Subtype.ext hp
     · rw [upperMatrix_apply_of_gt _ hgt, ite_eq_right (not_lt.mpr hgt.le), ite_eq_left hgt]
-      have hp : (⟨(x, i), hgt.le⟩ : IsoUIdx N) = (q x).1 := (iso_upperPair_of_lt hgt).symm
-      rw [replaceSet_of_mem _ _ _ (hp ▸ (q x).2)]
+      have hp : (⟨(x, i), hgt.le⟩ : IsoUIdx N) = (q x).val := (iso_upperPair_of_lt hgt).symm
+      rw [replaceSet_of_mem _ _ _ (hp ▸ (q x).property)]
       congr 2; exact Subtype.ext hp
   have hX_self (w : S → ℂ) : X i w = 0 := by simp [X, phiX]
   -- Independence, measurability, zero mean, and moments for `X` and `Aii` under `μS`
@@ -475,26 +475,26 @@ theorem norm_partialExp_isoMainTerm_le {Ω : Type*} [MeasurableSpace Ω]
       rw [hmp.map_eq] at h1
       change ∫ w, Function.eval (q x) w ∂μS = 0
       rw [← h1]
-      exact integral_wignerEntryMeasures_id_eq_zero hW (q x).1
+      exact integral_wignerEntryMeasures_id_eq_zero hW (q x).val
     · have hmp := measurePreserving_eval νS (q x)
       have h1 := integral_map (μ := μS) (φ := Function.eval (q x))
         (f := fun c : ℂ ↦ starRingEnd ℂ c)
         (measurable_pi_apply _).aemeasurable Complex.continuous_conj.aestronglyMeasurable
       rw [hmp.map_eq] at h1
       change ∫ w, starRingEnd ℂ (Function.eval (q x) w) ∂μS = 0
-      rw [← h1, integral_conj, integral_wignerEntryMeasures_id_eq_zero hW (q x).1, map_zero]
+      rw [← h1, integral_conj, integral_wignerEntryMeasures_id_eq_zero hW (q x).val, map_zero]
     · exact integral_zero _ _
   have hcoord_mom (p : S) (m : ℕ) (hm1 : 1 ≤ m) (hm2 : m ≤ q_deg) :
       Integrable (fun w : S → ℂ ↦ ‖w p‖ ^ m) μS ∧
         ∫ w : S → ℂ, ‖w p‖ ^ m ∂μS ≤ (K / Real.sqrt N) ^ m := by
     have hmp := measurePreserving_eval νS p
-    have hmeas_entry : Measurable fun ω ↦ H ω p.1.1.1 p.1.1.2 := hWd.2.2.2.2.1 _ _
-    have hH := hmom p.1.1.1 p.1.1.2 m hm1 hm2
-    have hscale (ω : Ω) : ‖H ω p.1.1.1 p.1.1.2‖ ^ m =
-        (Real.sqrt N)⁻¹ ^ m * ‖(Real.sqrt N : ℂ) * H ω p.1.1.1 p.1.1.2‖ ^ m := by
+    have hmeas_entry : Measurable fun ω ↦ H ω p.val.val.1 p.val.val.2 := hWd.2.2.2.2.1 _ _
+    have hH := hmom p.val.val.1 p.val.val.2 m hm1 hm2
+    have hscale (ω : Ω) : ‖H ω p.val.val.1 p.val.val.2‖ ^ m =
+        (Real.sqrt N)⁻¹ ^ m * ‖(Real.sqrt N : ℂ) * H ω p.val.val.1 p.val.val.2‖ ^ m := by
       rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _), mul_pow,
         ← mul_assoc, ← mul_pow, inv_mul_cancel₀ hsqrtN_pos.ne', one_pow, one_mul]
-    have hint_H : Integrable (fun ω ↦ ‖H ω p.1.1.1 p.1.1.2‖ ^ m) P := by
+    have hint_H : Integrable (fun ω ↦ ‖H ω p.val.val.1 p.val.val.2‖ ^ m) P := by
       simp_rw [hscale]; exact hH.1.const_mul _
     have hint_nu : Integrable (fun c : ℂ ↦ ‖c‖ ^ m) (νS p) :=
       (integrable_map_measure (continuous_norm.pow m).aestronglyMeasurable
@@ -503,12 +503,12 @@ theorem norm_partialExp_isoMainTerm_le {Ω : Type*} [MeasurableSpace Ω]
     have h1 := integral_map (μ := μS) (φ := Function.eval p) (f := fun c : ℂ ↦ ‖c‖ ^ m)
       (measurable_pi_apply _).aemeasurable (continuous_norm.pow m).aestronglyMeasurable
     rw [hmp.map_eq] at h1
-    have h2 := integral_map (μ := P) (φ := fun ω ↦ H ω p.1.1.1 p.1.1.2)
+    have h2 := integral_map (μ := P) (φ := fun ω ↦ H ω p.val.val.1 p.val.val.2)
       (f := fun c : ℂ ↦ ‖c‖ ^ m) hmeas_entry.aemeasurable
       (continuous_norm.pow m).aestronglyMeasurable
     change ∫ w : S → ℂ, ‖Function.eval p w‖ ^ m ∂μS ≤ _
     rw [← h1]
-    change ∫ c : ℂ, ‖c‖ ^ m ∂P.map (fun ω ↦ H ω p.1.1.1 p.1.1.2) ≤ _
+    change ∫ c : ℂ, ‖c‖ ^ m ∂P.map (fun ω ↦ H ω p.val.val.1 p.val.val.2) ≤ _
     rw [h2]
     simp_rw [hscale]
     rw [integral_const_mul, div_eq_mul_inv, mul_pow, mul_comm (K ^ m)]
@@ -676,7 +676,7 @@ theorem norm_partialExp_isoMainTerm_le {Ω : Type*} [MeasurableSpace Ω]
       let F_off : (S → ℂ) → ℂ := fun w ↦
         Qraw w ^ j₁ * star (Qraw w) ^ j₂ *
           (∑ x : Fin N, V₀ x * X x w) *
-          ∏ l : Fin k, isoMaybeConj (decide (a ≤ l.1))
+          ∏ l : Fin k, isoMaybeConj (decide (a ≤ l.val))
             ((∑ x : Fin N, U1 (g l) x * star (X x w)) * (∑ y : Fin N, U2 (g l) y * X y w))
       Integrable (fun w ↦ F_diag w * F_off w) μS ∧
         ‖∫ w, F_diag w * F_off w ∂μS‖ ≤
@@ -690,19 +690,19 @@ theorem norm_partialExp_isoMainTerm_le {Ω : Type*} [MeasurableSpace Ω]
     have hn_le : 2 * r + (2 * k + 1) ≤ q_deg := by
       dsimp only [q_deg, r_max] at hr_le ⊢; nlinarith
     let Bmat : Fin r → Fin N → Fin N → ℂ := fun s x y ↦
-      if s.1 < j₁ then -G₀ x y else -star (G₀ y x)
+      if s.val < j₁ then -G₀ x y else -star (G₀ y x)
     let Wvec : Fin (2 * k + 1) → Fin N → ℂ := fun j x ↦
-      if h0 : j.1 = 0 then V₀ x
+      if h0 : j.val = 0 then V₀ x
       else
-        let l : Fin k := ⟨(j.1 - 1) / 2, by omega⟩
-        if (j.1 - 1) % 2 = 0 then isoMaybeConj (decide (a ≤ l.1)) (U1 (g l) x)
-        else isoMaybeConj (decide (a ≤ l.1)) (U2 (g l) x)
+        let l : Fin k := ⟨(j.val - 1) / 2, by omega⟩
+        if (j.val - 1) % 2 = 0 then isoMaybeConj (decide (a ≤ l.val)) (U1 (g l) x)
+        else isoMaybeConj (decide (a ≤ l.val)) (U2 (g l) x)
     let sgnL : Fin (2 * k + 1) → Bool := fun j ↦
-      if h0 : j.1 = 0 then false
+      if h0 : j.val = 0 then false
       else
-        let l : Fin k := ⟨(j.1 - 1) / 2, by omega⟩
-        if (j.1 - 1) % 2 = 0 then !(decide (a ≤ l.1))
-        else decide (a ≤ l.1)
+        let l : Fin k := ⟨(j.val - 1) / 2, by omega⟩
+        if (j.val - 1) % 2 = 0 then !(decide (a ≤ l.val))
+        else decide (a ≤ l.val)
     have hF_off_eq (w : S → ℂ) :
         F_off w =
           (∏ s : Fin r, ∑ x : Fin N, ∑ y : Fin N, Bmat s x y * (X x w * star (X y w))) *
@@ -723,25 +723,25 @@ theorem norm_partialExp_isoMainTerm_le {Ω : Type*} [MeasurableSpace Ω]
       have hprod_Q :
           ∏ s : Fin r, ∑ x : Fin N, ∑ y : Fin N, Bmat s x y * (X x w * star (X y w)) =
           Qraw w ^ j₁ * star (Qraw w) ^ j₂ := by
-        rw [← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun s : Fin r ↦ s.1 < j₁)]
+        rw [← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun s : Fin r ↦ s.val < j₁)]
         congr 1
-        · have hcard : (Finset.univ.filter fun s : Fin r ↦ s.1 < j₁).card = j₁ := by
+        · have hcard : (Finset.univ.filter fun s : Fin r ↦ s.val < j₁).card = j₁ := by
             calc _ = (Finset.univ : Finset (Fin j₁)).card :=
-                  Finset.card_bij (fun s hs ↦ (⟨s.1, (Finset.mem_filter.mp hs).2⟩ : Fin j₁))
+                  Finset.card_bij (fun s hs ↦ (⟨s.val, (Finset.mem_filter.mp hs).2⟩ : Fin j₁))
                     (fun _ _ ↦ Finset.mem_univ _)
                     (fun _ _ _ _ h ↦ Fin.ext (Fin.mk.inj h))
-                    (fun m _ ↦ ⟨⟨m.1, by omega⟩, by simp [m.isLt], Fin.ext rfl⟩)
+                    (fun m _ ↦ ⟨⟨m.val, by omega⟩, by simp [m.isLt], Fin.ext rfl⟩)
               _ = j₁ := by simp
-          calc _ = ∏ _s ∈ Finset.univ.filter (fun s : Fin r ↦ s.1 < j₁), Qraw w :=
+          calc _ = ∏ _s ∈ Finset.univ.filter (fun s : Fin r ↦ s.val < j₁), Qraw w :=
                 Finset.prod_congr rfl fun s hs ↦ by
-                  have hlt : s.1 < j₁ := (Finset.mem_filter.mp hs).2
+                  have hlt : s.val < j₁ := (Finset.mem_filter.mp hs).2
                   rw [hQ1]; exact Finset.sum_congr rfl fun x _ ↦
                     Finset.sum_congr rfl fun y _ ↦ by simp [Bmat, hlt]
             _ = Qraw w ^ j₁ := by rw [Finset.prod_const, hcard]
-        · have hcard : (Finset.univ.filter fun s : Fin r ↦ ¬ s.1 < j₁).card = j₂ := by
+        · have hcard : (Finset.univ.filter fun s : Fin r ↦ ¬ s.val < j₁).card = j₂ := by
             calc _ = (Finset.univ : Finset (Fin j₂)).card :=
                   Finset.card_bij
-                    (fun s hs ↦ (⟨s.1 - j₁, by
+                    (fun s hs ↦ (⟨s.val - j₁, by
                       have := (Finset.mem_filter.mp hs).2; omega⟩ : Fin j₂))
                     (fun _ _ ↦ Finset.mem_univ _)
                     (fun s₁ hs₁ s₂ hs₂ h ↦ by
@@ -749,39 +749,39 @@ theorem norm_partialExp_isoMainTerm_le {Ω : Type*} [MeasurableSpace Ω]
                       have h2 := (Finset.mem_filter.mp hs₂).2
                       have hv := Fin.mk.inj h
                       exact Fin.ext (by omega))
-                    (fun m _ ↦ ⟨⟨j₁ + m.1, by omega⟩, by simp, Fin.ext (by dsimp; omega)⟩)
+                    (fun m _ ↦ ⟨⟨j₁ + m.val, by omega⟩, by simp, Fin.ext (by dsimp; omega)⟩)
               _ = j₂ := by simp
-          calc _ = ∏ _s ∈ Finset.univ.filter (fun s : Fin r ↦ ¬ s.1 < j₁), star (Qraw w) :=
+          calc _ = ∏ _s ∈ Finset.univ.filter (fun s : Fin r ↦ ¬ s.val < j₁), star (Qraw w) :=
                 Finset.prod_congr rfl fun s hs ↦ by
-                  have hge : ¬ s.1 < j₁ := (Finset.mem_filter.mp hs).2
+                  have hge : ¬ s.val < j₁ := (Finset.mem_filter.mp hs).2
                   rw [hQ2]; exact Finset.sum_congr rfl fun x _ ↦
                     Finset.sum_congr rfl fun y _ ↦ by simp [Bmat, hge]
             _ = star (Qraw w) ^ j₂ := by rw [Finset.prod_const, hcard]
       have hprod_L :
           ∏ j : Fin (2 * k + 1), ∑ x : Fin N, Wvec j x * isoMaybeConj (sgnL j) (X x w) =
           (∑ x : Fin N, V₀ x * X x w) *
-            ∏ l : Fin k, isoMaybeConj (decide (a ≤ l.1))
+            ∏ l : Fin k, isoMaybeConj (decide (a ≤ l.val))
               ((∑ x : Fin N, U1 (g l) x * star (X x w)) *
                (∑ y : Fin N, U2 (g l) y * X y w)) := by
         rw [Fin.prod_univ_succ]
         congr 1
         rw [← Finset.prod_filter_mul_prod_filter_not Finset.univ
-          (fun j : Fin (2 * k) ↦ j.1 % 2 = 0)]
-        have hp1 : ∏ j ∈ Finset.univ.filter (fun j : Fin (2 * k) ↦ j.1 % 2 = 0),
+          (fun j : Fin (2 * k) ↦ j.val % 2 = 0)]
+        have hp1 : ∏ j ∈ Finset.univ.filter (fun j : Fin (2 * k) ↦ j.val % 2 = 0),
             ∑ x : Fin N, Wvec j.succ x * isoMaybeConj (sgnL j.succ) (X x w) =
-            ∏ l : Fin k, isoMaybeConj (decide (a ≤ l.1))
+            ∏ l : Fin k, isoMaybeConj (decide (a ≤ l.val))
               (∑ x : Fin N, U1 (g l) x * star (X x w)) := by
-          refine Finset.prod_bij (fun (j : Fin (2 * k)) _ ↦ (⟨j.1 / 2, by omega⟩ : Fin k))
+          refine Finset.prod_bij (fun (j : Fin (2 * k)) _ ↦ (⟨j.val / 2, by omega⟩ : Fin k))
             (fun _ _ ↦ Finset.mem_univ _)
             (fun a₁ ha₁ a₂ ha₂ h ↦ by
               have h1 := (Finset.mem_filter.mp ha₁).2
               have h2 := (Finset.mem_filter.mp ha₂).2
               have hv := Fin.mk.inj h
               exact Fin.ext (by omega))
-            (fun l _ ↦ ⟨⟨2 * l.1, by omega⟩, by simp, Fin.ext (by dsimp; omega)⟩)
+            (fun l _ ↦ ⟨⟨2 * l.val, by omega⟩, by simp, Fin.ext (by dsimp; omega)⟩)
             fun j hj ↦ by
-              have hev : j.1 % 2 = 0 := (Finset.mem_filter.mp hj).2
-              cases hdec : decide (a ≤ j.1 / 2)
+              have hev : j.val % 2 = 0 := (Finset.mem_filter.mp hj).2
+              cases hdec : decide (a ≤ j.val / 2)
               · simp only [Wvec, sgnL, Fin.val_succ, Nat.add_eq_zero_iff, one_ne_zero, and_false,
                   ↓reduceDIte, Nat.add_sub_cancel, hev, ↓reduceIte, hdec, Bool.not_false,
                   isoMaybeConj_false, isoMaybeConj_true]
@@ -789,20 +789,20 @@ theorem norm_partialExp_isoMainTerm_le {Ω : Type*} [MeasurableSpace Ω]
                   ↓reduceDIte, Nat.add_sub_cancel, hev, ↓reduceIte, hdec, Bool.not_true,
                   isoMaybeConj_false, isoMaybeConj_true, star_sum, star_mul, star_star]
                 exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
-        have hp2 : ∏ j ∈ Finset.univ.filter (fun j : Fin (2 * k) ↦ ¬ j.1 % 2 = 0),
+        have hp2 : ∏ j ∈ Finset.univ.filter (fun j : Fin (2 * k) ↦ ¬ j.val % 2 = 0),
             ∑ x : Fin N, Wvec j.succ x * isoMaybeConj (sgnL j.succ) (X x w) =
-            ∏ l : Fin k, isoMaybeConj (decide (a ≤ l.1)) (∑ y : Fin N, U2 (g l) y * X y w) := by
-          refine Finset.prod_bij (fun (j : Fin (2 * k)) _ ↦ (⟨j.1 / 2, by omega⟩ : Fin k))
+            ∏ l : Fin k, isoMaybeConj (decide (a ≤ l.val)) (∑ y : Fin N, U2 (g l) y * X y w) := by
+          refine Finset.prod_bij (fun (j : Fin (2 * k)) _ ↦ (⟨j.val / 2, by omega⟩ : Fin k))
             (fun _ _ ↦ Finset.mem_univ _)
             (fun a₁ ha₁ a₂ ha₂ h ↦ by
               have h1 := (Finset.mem_filter.mp ha₁).2
               have h2 := (Finset.mem_filter.mp ha₂).2
               have hv := Fin.mk.inj h
               exact Fin.ext (by omega))
-            (fun l _ ↦ ⟨⟨2 * l.1 + 1, by omega⟩, by simp, Fin.ext (by dsimp; omega)⟩)
+            (fun l _ ↦ ⟨⟨2 * l.val + 1, by omega⟩, by simp, Fin.ext (by dsimp; omega)⟩)
             fun j hj ↦ by
-              have hodd : ¬ j.1 % 2 = 0 := (Finset.mem_filter.mp hj).2
-              cases hdec : decide (a ≤ j.1 / 2)
+              have hodd : ¬ j.val % 2 = 0 := (Finset.mem_filter.mp hj).2
+              cases hdec : decide (a ≤ j.val / 2)
               · simp only [Wvec, sgnL, Fin.val_succ, Nat.add_eq_zero_iff, one_ne_zero, and_false,
                   ↓reduceDIte, Nat.add_sub_cancel, hodd, ↓reduceIte, hdec, isoMaybeConj_false]
               · simp only [Wvec, sgnL, Fin.val_succ, Nat.add_eq_zero_iff, one_ne_zero, and_false,
@@ -811,7 +811,7 @@ theorem norm_partialExp_isoMainTerm_le {Ω : Type*} [MeasurableSpace Ω]
                 exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
         rw [hp1, hp2, ← Finset.prod_mul_distrib]
         refine Finset.prod_congr rfl fun l _ ↦ ?_
-        cases decide (a ≤ l.1)
+        cases decide (a ≤ l.val)
         · simp only [isoMaybeConj_false]
         · simp only [isoMaybeConj_true, star_mul]; rw [mul_comm]
       rw [hprod_Q, hprod_L]; dsimp only [F_off]; ring
@@ -954,12 +954,12 @@ theorem norm_partialExp_isoMainTerm_le {Ω : Type*} [MeasurableSpace Ω]
         · exact measurable_const.mul ((hXer_meas x).mul
             (Complex.continuous_conj.measurable.comp (hXer_meas y')))
         · exact measurable_const.mul ((measurable_isoMaybeConj (sgnL j)).comp (hXer_meas x))
-      have hcomp1 : F_diag = φ₁ ∘ (fun w (p : ({p₀} : Finset S)) ↦ w p.1) := rfl
-      have hcomp2 : F_off = φ₂ ∘ (fun w (p : S') ↦ w p.1) := by
+      have hcomp1 : F_diag = φ₁ ∘ (fun w (p : ({p₀} : Finset S)) ↦ w p.val) := rfl
+      have hcomp2 : F_off = φ₂ ∘ (fun w (p : S') ↦ w p.val) := by
         funext w
         rw [hF_off_eq w]
         dsimp only [Function.comp_apply, φ₂]
-        have hXer_eq (x : Fin N) : Xer x (fun p ↦ w p.1) = X x w := by
+        have hXer_eq (x : Fin N) : Xer x (fun p ↦ w p.val) = X x w := by
           dsimp only [Xer]
           split_ifs with hxi
           · subst hxi; exact (hX_self w).symm
@@ -980,61 +980,61 @@ theorem norm_partialExp_isoMainTerm_le {Ω : Type*} [MeasurableSpace Ω]
           mul_le_mul (hF_diag_int_bd.2.trans hdiag_mono) hF_off_bd (norm_nonneg _) (by positivity)
       _ = _ := by ring
   -- Expand `isoMainTerm` as a finite linear combination of the decoupled terms `hsingle`
-  let sgnS : Fin (k + 1) → Bool := fun t ↦ decide (a + 1 ≤ t.1)
+  let sgnS : Fin (k + 1) → Bool := fun t ↦ decide (a + 1 ≤ t.val)
   have hexpand_main (w : S → ℂ) :
       isoMainTerm H P (upperMatrix (replaceSet (upperTouchSet i) u w)) z v M a b i =
         ∑ f : Fin (k + 1) → Fin M,
-          (∏ t : Fin (k + 1), isoMaybeConj (sgnS t) (D₀⁻¹ * (-D₀⁻¹) ^ (f t).1)) *
-          ∑ j₁ ∈ Finset.range ((∑ t : Fin (k + 1), if t.1 < a + 1 then (f t).1 else 0) + 1),
-          ∑ j₂ ∈ Finset.range ((∑ t : Fin (k + 1), if a + 1 ≤ t.1 then (f t).1 else 0) + 1),
-            ((Nat.choose (∑ t : Fin (k + 1), if t.1 < a + 1 then (f t).1 else 0) j₁ : ℝ) : ℂ) *
-            ((Nat.choose (∑ t : Fin (k + 1), if a + 1 ≤ t.1 then (f t).1 else 0) j₂ : ℝ) : ℂ) *
+          (∏ t : Fin (k + 1), isoMaybeConj (sgnS t) (D₀⁻¹ * (-D₀⁻¹) ^ (f t).val)) *
+          ∑ j₁ ∈ Finset.range ((∑ t : Fin (k + 1), if t.val < a + 1 then (f t).val else 0) + 1),
+          ∑ j₂ ∈ Finset.range ((∑ t : Fin (k + 1), if a + 1 ≤ t.val then (f t).val else 0) + 1),
+            ((Nat.choose (∑ t : Fin (k + 1), if t.val < a + 1 then (f t).val else 0) j₁ : ℝ) : ℂ) *
+            ((Nat.choose (∑ t : Fin (k + 1), if a + 1 ≤ t.val then (f t).val else 0) j₂ : ℝ) : ℂ) *
           ∑ g : Fin k → Option (Fin N),
-            (∏ l : Fin k, isoMaybeConj (decide (a ≤ l.1)) (wt (g l))) *
+            (∏ l : Fin k, isoMaybeConj (decide (a ≤ l.val)) (wt (g l))) *
             (((Aii w + C₀) ^
-                ((∑ t : Fin (k + 1), if t.1 < a + 1 then (f t).1 else 0) - j₁) *
+                ((∑ t : Fin (k + 1), if t.val < a + 1 then (f t).val else 0) - j₁) *
               star (Aii w + C₀) ^
-                ((∑ t : Fin (k + 1), if a + 1 ≤ t.1 then (f t).1 else 0) - j₂)) *
+                ((∑ t : Fin (k + 1), if a + 1 ≤ t.val then (f t).val else 0) - j₂)) *
              (Qraw w ^ j₁ * star (Qraw w) ^ j₂ *
                (∑ x : Fin N, V₀ x * X x w) *
-               ∏ l : Fin k, isoMaybeConj (decide (a ≤ l.1))
+               ∏ l : Fin k, isoMaybeConj (decide (a ≤ l.val))
                  ((∑ x : Fin N, U1 (g l) x * star (X x w)) *
                   (∑ y : Fin N, U2 (g l) y * X y w)))) := by
     rw [isoMainTerm_def, hLin_eq w, hT_eq w]
     have hD_eq : isoDiagDenom H P (upperMatrix (replaceSet (upperTouchSet i) u w)) z i = D₀ :=
       indepOf_isoDiagDenom H P z i u w
     have hS_eq : isoDiagApprox H P (upperMatrix (replaceSet (upperTouchSet i) u w)) z M i =
-        ∑ m : Fin M, D₀⁻¹ * (-D₀⁻¹) ^ m.1 * ((Aii w + C₀) + Qraw w) ^ m.1 := by
+        ∑ m : Fin M, D₀⁻¹ * (-D₀⁻¹) ^ m.val * ((Aii w + C₀) + Qraw w) ^ m.val := by
       rw [isoDiagApprox_def, hD_eq, hSchur_eq w, ← Fin.sum_univ_eq_sum_range]
       exact Finset.sum_congr rfl fun m _ ↦ by rw [mul_pow]; ring
     have hS_prod :
         isoDiagApprox H P (upperMatrix (replaceSet (upperTouchSet i) u w)) z M i ^ (a + 1) *
           star (isoDiagApprox H P (upperMatrix (replaceSet (upperTouchSet i) u w)) z M i) ^ b =
         ∑ f : Fin (k + 1) → Fin M,
-          (∏ t : Fin (k + 1), isoMaybeConj (sgnS t) (D₀⁻¹ * (-D₀⁻¹) ^ (f t).1)) *
+          (∏ t : Fin (k + 1), isoMaybeConj (sgnS t) (D₀⁻¹ * (-D₀⁻¹) ^ (f t).val)) *
             (((Aii w + C₀) + Qraw w) ^
-                (∑ t : Fin (k + 1), if t.1 < a + 1 then (f t).1 else 0) *
+                (∑ t : Fin (k + 1), if t.val < a + 1 then (f t).val else 0) *
              star ((Aii w + C₀) + Qraw w) ^
-                (∑ t : Fin (k + 1), if a + 1 ≤ t.1 then (f t).1 else 0)) := by
+                (∑ t : Fin (k + 1), if a + 1 ≤ t.val then (f t).val else 0)) := by
       have hsplit_pow :
           isoDiagApprox H P (upperMatrix (replaceSet (upperTouchSet i) u w)) z M i ^ (a + 1) *
             star (isoDiagApprox H P (upperMatrix (replaceSet (upperTouchSet i) u w)) z M i) ^ b =
           ∏ t : Fin (k + 1), isoMaybeConj (sgnS t)
-            (∑ m : Fin M, D₀⁻¹ * (-D₀⁻¹) ^ m.1 * ((Aii w + C₀) + Qraw w) ^ m.1) := by
+            (∑ m : Fin M, D₀⁻¹ * (-D₀⁻¹) ^ m.val * ((Aii w + C₀) + Qraw w) ^ m.val) := by
         rw [← hS_eq, ← Finset.prod_filter_mul_prod_filter_not Finset.univ
-          (fun t : Fin (k + 1) ↦ t.1 < a + 1)]
-        have hc1 : (Finset.univ.filter fun t : Fin (k + 1) ↦ t.1 < a + 1).card = a + 1 := by
+          (fun t : Fin (k + 1) ↦ t.val < a + 1)]
+        have hc1 : (Finset.univ.filter fun t : Fin (k + 1) ↦ t.val < a + 1).card = a + 1 := by
           calc _ = (Finset.univ : Finset (Fin (a + 1))).card :=
-                Finset.card_bij (fun t ht ↦ (⟨t.1, (Finset.mem_filter.mp ht).2⟩ : Fin (a + 1)))
+                Finset.card_bij (fun t ht ↦ (⟨t.val, (Finset.mem_filter.mp ht).2⟩ : Fin (a + 1)))
                   (fun _ _ ↦ Finset.mem_univ _)
                   (fun _ _ _ _ h ↦ Fin.ext (Fin.mk.inj h))
-                  (fun m _ ↦ ⟨⟨m.1, by omega⟩,
+                  (fun m _ ↦ ⟨⟨m.val, by omega⟩,
                     Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp; omega⟩, Fin.ext rfl⟩)
             _ = a + 1 := by simp
-        have hc2 : (Finset.univ.filter fun t : Fin (k + 1) ↦ ¬ t.1 < a + 1).card = b := by
+        have hc2 : (Finset.univ.filter fun t : Fin (k + 1) ↦ ¬ t.val < a + 1).card = b := by
           calc _ = (Finset.univ : Finset (Fin b)).card :=
                 Finset.card_bij
-                  (fun t ht ↦ (⟨t.1 - (a + 1), by
+                  (fun t ht ↦ (⟨t.val - (a + 1), by
                     have := (Finset.mem_filter.mp ht).2; omega⟩ : Fin b))
                   (fun _ _ ↦ Finset.mem_univ _)
                   (fun t₁ ht₁ t₂ ht₂ h ↦ by
@@ -1042,32 +1042,32 @@ theorem norm_partialExp_isoMainTerm_le {Ω : Type*} [MeasurableSpace Ω]
                     have h2 := (Finset.mem_filter.mp ht₂).2
                     have hv := Fin.mk.inj h
                     exact Fin.ext (by omega))
-                  (fun m _ ↦ ⟨⟨a + 1 + m.1, by omega⟩,
+                  (fun m _ ↦ ⟨⟨a + 1 + m.val, by omega⟩,
                     Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp; omega⟩,
                     Fin.ext (by dsimp; omega)⟩)
             _ = b := by simp
         congr 1
-        · calc _ = ∏ _t ∈ Finset.univ.filter (fun t : Fin (k + 1) ↦ t.1 < a + 1),
+        · calc _ = ∏ _t ∈ Finset.univ.filter (fun t : Fin (k + 1) ↦ t.val < a + 1),
                 isoDiagApprox H P (upperMatrix (replaceSet (upperTouchSet i) u w)) z M i := by
                 rw [Finset.prod_const, hc1]
             _ = _ := Finset.prod_congr rfl fun t ht ↦ by
-                have hlt : t.1 < a + 1 := (Finset.mem_filter.mp ht).2
+                have hlt : t.val < a + 1 := (Finset.mem_filter.mp ht).2
                 have hdec : sgnS t = false := by simp [sgnS]; omega
                 rw [hdec]; rfl
-        · calc _ = ∏ _t ∈ Finset.univ.filter (fun t : Fin (k + 1) ↦ ¬ t.1 < a + 1),
+        · calc _ = ∏ _t ∈ Finset.univ.filter (fun t : Fin (k + 1) ↦ ¬ t.val < a + 1),
                 star (isoDiagApprox H P
                   (upperMatrix (replaceSet (upperTouchSet i) u w)) z M i) := by
                 rw [Finset.prod_const, hc2]
             _ = _ := Finset.prod_congr rfl fun t ht ↦ by
-                have hge : a + 1 ≤ t.1 := not_lt.mp (Finset.mem_filter.mp ht).2
+                have hge : a + 1 ≤ t.val := not_lt.mp (Finset.mem_filter.mp ht).2
                 have hdec : sgnS t = true := by simp [sgnS]; omega
                 rw [hdec]; rfl
       rw [hsplit_pow]
       have hpush (t : Fin (k + 1)) :
           isoMaybeConj (sgnS t)
-            (∑ m : Fin M, D₀⁻¹ * (-D₀⁻¹) ^ m.1 * ((Aii w + C₀) + Qraw w) ^ m.1) =
-          ∑ m : Fin M, isoMaybeConj (sgnS t) (D₀⁻¹ * (-D₀⁻¹) ^ m.1) *
-            isoMaybeConj (sgnS t) (((Aii w + C₀) + Qraw w) ^ m.1) := by
+            (∑ m : Fin M, D₀⁻¹ * (-D₀⁻¹) ^ m.val * ((Aii w + C₀) + Qraw w) ^ m.val) =
+          ∑ m : Fin M, isoMaybeConj (sgnS t) (D₀⁻¹ * (-D₀⁻¹) ^ m.val) *
+            isoMaybeConj (sgnS t) (((Aii w + C₀) + Qraw w) ^ m.val) := by
         cases sgnS t
         · simp only [isoMaybeConj_false]
         · simp only [isoMaybeConj_true, star_sum, star_mul]
@@ -1078,35 +1078,35 @@ theorem norm_partialExp_isoMainTerm_le {Ω : Type*} [MeasurableSpace Ω]
       rw [Finset.prod_mul_distrib]
       congr 1
       rw [← Finset.prod_filter_mul_prod_filter_not Finset.univ
-        (fun t : Fin (k + 1) ↦ t.1 < a + 1)]
+        (fun t : Fin (k + 1) ↦ t.val < a + 1)]
       congr 1
-      · have h1 : ∏ t ∈ Finset.univ.filter (fun t : Fin (k + 1) ↦ t.1 < a + 1),
-            isoMaybeConj (sgnS t) (((Aii w + C₀) + Qraw w) ^ (f t).1) =
+      · have h1 : ∏ t ∈ Finset.univ.filter (fun t : Fin (k + 1) ↦ t.val < a + 1),
+            isoMaybeConj (sgnS t) (((Aii w + C₀) + Qraw w) ^ (f t).val) =
             ∏ t : Fin (k + 1), ((Aii w + C₀) + Qraw w) ^
-              (if t.1 < a + 1 then (f t).1 else 0) := by
+              (if t.val < a + 1 then (f t).val else 0) := by
           rw [← Finset.prod_filter_mul_prod_filter_not Finset.univ
-            (fun t : Fin (k + 1) ↦ t.1 < a + 1)]
-          have htriv : ∏ t ∈ Finset.univ.filter (fun t : Fin (k + 1) ↦ ¬ t.1 < a + 1),
-              ((Aii w + C₀) + Qraw w) ^ (if t.1 < a + 1 then (f t).1 else 0) = 1 :=
+            (fun t : Fin (k + 1) ↦ t.val < a + 1)]
+          have htriv : ∏ t ∈ Finset.univ.filter (fun t : Fin (k + 1) ↦ ¬ t.val < a + 1),
+              ((Aii w + C₀) + Qraw w) ^ (if t.val < a + 1 then (f t).val else 0) = 1 :=
             Finset.prod_eq_one fun t ht ↦ by simp [(Finset.mem_filter.mp ht).2]
           rw [htriv, mul_one]
           refine Finset.prod_congr rfl fun t ht ↦ ?_
-          have hlt : t.1 < a + 1 := (Finset.mem_filter.mp ht).2
+          have hlt : t.val < a + 1 := (Finset.mem_filter.mp ht).2
           have hdec : sgnS t = false := by simp [sgnS]; omega
           rw [hdec, ite_eq_left hlt]; rfl
         rw [h1, Finset.prod_pow_eq_pow_sum]
-      · have h2 : ∏ t ∈ Finset.univ.filter (fun t : Fin (k + 1) ↦ ¬ t.1 < a + 1),
-            isoMaybeConj (sgnS t) (((Aii w + C₀) + Qraw w) ^ (f t).1) =
+      · have h2 : ∏ t ∈ Finset.univ.filter (fun t : Fin (k + 1) ↦ ¬ t.val < a + 1),
+            isoMaybeConj (sgnS t) (((Aii w + C₀) + Qraw w) ^ (f t).val) =
             ∏ t : Fin (k + 1), star ((Aii w + C₀) + Qraw w) ^
-              (if a + 1 ≤ t.1 then (f t).1 else 0) := by
+              (if a + 1 ≤ t.val then (f t).val else 0) := by
           rw [← Finset.prod_filter_mul_prod_filter_not Finset.univ
-            (fun t : Fin (k + 1) ↦ a + 1 ≤ t.1)]
-          have htriv : ∏ t ∈ Finset.univ.filter (fun t : Fin (k + 1) ↦ ¬ a + 1 ≤ t.1),
-              star ((Aii w + C₀) + Qraw w) ^ (if a + 1 ≤ t.1 then (f t).1 else 0) = 1 :=
+            (fun t : Fin (k + 1) ↦ a + 1 ≤ t.val)]
+          have htriv : ∏ t ∈ Finset.univ.filter (fun t : Fin (k + 1) ↦ ¬ a + 1 ≤ t.val),
+              star ((Aii w + C₀) + Qraw w) ^ (if a + 1 ≤ t.val then (f t).val else 0) = 1 :=
             Finset.prod_eq_one fun t ht ↦ by simp [(Finset.mem_filter.mp ht).2]
           rw [htriv, mul_one]
           refine Finset.prod_congr (by ext t; simp) fun t ht ↦ ?_
-          have hge : a + 1 ≤ t.1 := (Finset.mem_filter.mp ht).2
+          have hge : a + 1 ≤ t.val := (Finset.mem_filter.mp ht).2
           have hdec : sgnS t = true := by simp [sgnS]; omega
           simp only [hdec, ite_eq_left hge, isoMaybeConj_true, star_pow]
         rw [h2, Finset.prod_pow_eq_pow_sum]
@@ -1116,58 +1116,58 @@ theorem norm_partialExp_isoMainTerm_le {Ω : Type*} [MeasurableSpace Ω]
         star (∑ o : Option (Fin N), wt o * (∑ x : Fin N, U1 o x * star (X x w)) *
             (∑ y : Fin N, U2 o y * X y w)) ^ b =
         ∑ g : Fin k → Option (Fin N),
-          (∏ l : Fin k, isoMaybeConj (decide (a ≤ l.1)) (wt (g l))) *
-          ∏ l : Fin k, isoMaybeConj (decide (a ≤ l.1))
+          (∏ l : Fin k, isoMaybeConj (decide (a ≤ l.val)) (wt (g l))) *
+          ∏ l : Fin k, isoMaybeConj (decide (a ≤ l.val))
             ((∑ x : Fin N, U1 (g l) x * star (X x w)) *
              (∑ y : Fin N, U2 (g l) y * X y w)) := by
       set Tval : ℂ := ∑ o : Option (Fin N), wt o *
         (∑ x : Fin N, U1 o x * star (X x w)) * (∑ y : Fin N, U2 o y * X y w)
       have hsplit_T : Tval ^ a * star Tval ^ b =
-          ∏ l : Fin k, isoMaybeConj (decide (a ≤ l.1)) Tval := by
-        rw [← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun l : Fin k ↦ l.1 < a)]
-        have hc1 : (Finset.univ.filter fun l : Fin k ↦ l.1 < a).card = a := by
+          ∏ l : Fin k, isoMaybeConj (decide (a ≤ l.val)) Tval := by
+        rw [← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun l : Fin k ↦ l.val < a)]
+        have hc1 : (Finset.univ.filter fun l : Fin k ↦ l.val < a).card = a := by
           calc _ = (Finset.univ : Finset (Fin a)).card :=
-                Finset.card_bij (fun l hl ↦ (⟨l.1, (Finset.mem_filter.mp hl).2⟩ : Fin a))
+                Finset.card_bij (fun l hl ↦ (⟨l.val, (Finset.mem_filter.mp hl).2⟩ : Fin a))
                   (fun _ _ ↦ Finset.mem_univ _)
                   (fun _ _ _ _ h ↦ Fin.ext (Fin.mk.inj h))
-                  (fun m _ ↦ ⟨⟨m.1, by omega⟩,
+                  (fun m _ ↦ ⟨⟨m.val, by omega⟩,
                     Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp; omega⟩, Fin.ext rfl⟩)
             _ = a := by simp
-        have hc2 : (Finset.univ.filter fun l : Fin k ↦ ¬ l.1 < a).card = b := by
+        have hc2 : (Finset.univ.filter fun l : Fin k ↦ ¬ l.val < a).card = b := by
           calc _ = (Finset.univ : Finset (Fin b)).card :=
                 Finset.card_bij
-                  (fun l hl ↦ (⟨l.1 - a, by have := (Finset.mem_filter.mp hl).2; omega⟩ : Fin b))
+                  (fun l hl ↦ (⟨l.val - a, by have := (Finset.mem_filter.mp hl).2; omega⟩ : Fin b))
                   (fun _ _ ↦ Finset.mem_univ _)
                   (fun l₁ hl₁ l₂ hl₂ h ↦ by
                     have h1 := (Finset.mem_filter.mp hl₁).2
                     have h2 := (Finset.mem_filter.mp hl₂).2
                     have hv := Fin.mk.inj h
                     exact Fin.ext (by omega))
-                  (fun m _ ↦ ⟨⟨a + m.1, by omega⟩,
+                  (fun m _ ↦ ⟨⟨a + m.val, by omega⟩,
                     Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp; omega⟩,
                     Fin.ext (by dsimp; omega)⟩)
             _ = b := by simp
         congr 1
-        · calc Tval ^ a = ∏ _l ∈ Finset.univ.filter (fun l : Fin k ↦ l.1 < a), Tval := by
+        · calc Tval ^ a = ∏ _l ∈ Finset.univ.filter (fun l : Fin k ↦ l.val < a), Tval := by
                 rw [Finset.prod_const, hc1]
             _ = _ := Finset.prod_congr rfl fun l hl ↦ by
-                have hlt : l.1 < a := (Finset.mem_filter.mp hl).2
-                have hdec : decide (a ≤ l.1) = false := by simp; omega
+                have hlt : l.val < a := (Finset.mem_filter.mp hl).2
+                have hdec : decide (a ≤ l.val) = false := by simp; omega
                 rw [hdec]; rfl
         · calc star Tval ^ b =
-                ∏ _l ∈ Finset.univ.filter (fun l : Fin k ↦ ¬ l.1 < a), star Tval := by
+                ∏ _l ∈ Finset.univ.filter (fun l : Fin k ↦ ¬ l.val < a), star Tval := by
                 rw [Finset.prod_const, hc2]
             _ = _ := Finset.prod_congr rfl fun l hl ↦ by
-                have hge : a ≤ l.1 := not_lt.mp (Finset.mem_filter.mp hl).2
-                have hdec : decide (a ≤ l.1) = true := by simp; omega
+                have hge : a ≤ l.val := not_lt.mp (Finset.mem_filter.mp hl).2
+                have hdec : decide (a ≤ l.val) = true := by simp; omega
                 rw [hdec]; rfl
       rw [hsplit_T]
-      have hpush (l : Fin k) : isoMaybeConj (decide (a ≤ l.1)) Tval =
-          ∑ o : Option (Fin N), isoMaybeConj (decide (a ≤ l.1)) (wt o) *
-            isoMaybeConj (decide (a ≤ l.1))
+      have hpush (l : Fin k) : isoMaybeConj (decide (a ≤ l.val)) Tval =
+          ∑ o : Option (Fin N), isoMaybeConj (decide (a ≤ l.val)) (wt o) *
+            isoMaybeConj (decide (a ≤ l.val))
               ((∑ x : Fin N, U1 o x * star (X x w)) * (∑ y : Fin N, U2 o y * X y w)) := by
         dsimp only [Tval]
-        cases decide (a ≤ l.1)
+        cases decide (a ≤ l.val)
         · simp only [isoMaybeConj_false, mul_assoc]
         · simp only [isoMaybeConj_true, star_sum, star_mul]
           exact Finset.sum_congr rfl fun o _ ↦ by ring
@@ -1176,11 +1176,11 @@ theorem norm_partialExp_isoMainTerm_le {Ω : Type*} [MeasurableSpace Ω]
       exact Finset.sum_congr rfl fun g _ ↦ Finset.prod_mul_distrib
     rw [hS_prod]
     calc _ = (∑ f : Fin (k + 1) → Fin M,
-              (∏ t : Fin (k + 1), isoMaybeConj (sgnS t) (D₀⁻¹ * (-D₀⁻¹) ^ (f t).1)) *
+              (∏ t : Fin (k + 1), isoMaybeConj (sgnS t) (D₀⁻¹ * (-D₀⁻¹) ^ (f t).val)) *
                 (((Aii w + C₀) + Qraw w) ^
-                    (∑ t : Fin (k + 1), if t.1 < a + 1 then (f t).1 else 0) *
+                    (∑ t : Fin (k + 1), if t.val < a + 1 then (f t).val else 0) *
                  star ((Aii w + C₀) + Qraw w) ^
-                    (∑ t : Fin (k + 1), if a + 1 ≤ t.1 then (f t).1 else 0))) *
+                    (∑ t : Fin (k + 1), if a + 1 ≤ t.val then (f t).val else 0))) *
             ((∑ x : Fin N, V₀ x * X x w) *
               ((∑ o : Option (Fin N), wt o * (∑ x : Fin N, U1 o x * star (X x w)) *
                   (∑ y : Fin N, U2 o y * X y w)) ^ a *
@@ -1189,8 +1189,8 @@ theorem norm_partialExp_isoMainTerm_le {Ω : Type*} [MeasurableSpace Ω]
       _ = _ := by
           rw [hT_prod, Finset.sum_mul]
           refine Finset.sum_congr rfl fun f _ ↦ ?_
-          set d₁ : ℕ := ∑ t : Fin (k + 1), if t.1 < a + 1 then (f t).1 else 0
-          set d₂ : ℕ := ∑ t : Fin (k + 1), if a + 1 ≤ t.1 then (f t).1 else 0
+          set d₁ : ℕ := ∑ t : Fin (k + 1), if t.val < a + 1 then (f t).val else 0
+          set d₂ : ℕ := ∑ t : Fin (k + 1), if a + 1 ≤ t.val then (f t).val else 0
           have hb1 : ((Aii w + C₀) + Qraw w) ^ d₁ =
               ∑ j₁ ∈ Finset.range (d₁ + 1),
                 ((Nat.choose d₁ j₁ : ℝ) : ℂ) * (Aii w + C₀) ^ (d₁ - j₁) * Qraw w ^ j₁ := by
@@ -1214,16 +1214,16 @@ theorem norm_partialExp_isoMainTerm_le {Ω : Type*} [MeasurableSpace Ω]
   change ‖∫ w, isoMainTerm H P (upperMatrix (replaceSet (upperTouchSet i) u w)) z v M a b i ∂μS‖ ≤ _
   simp_rw [hexpand_main]
   have hd_sum_le (f : Fin (k + 1) → Fin M) :
-      (∑ t : Fin (k + 1), if t.1 < a + 1 then (f t).1 else 0) +
-      (∑ t : Fin (k + 1), if a + 1 ≤ t.1 then (f t).1 else 0) ≤ r_max := by
+      (∑ t : Fin (k + 1), if t.val < a + 1 then (f t).val else 0) +
+      (∑ t : Fin (k + 1), if a + 1 ≤ t.val then (f t).val else 0) ≤ r_max := by
     rw [← Finset.sum_add_distrib]
     calc ∑ t : Fin (k + 1),
-          ((if t.1 < a + 1 then (f t).1 else 0) + (if a + 1 ≤ t.1 then (f t).1 else 0))
-        = ∑ t : Fin (k + 1), (f t).1 := Finset.sum_congr rfl fun t _ ↦ by
-            by_cases hlt : t.1 < a + 1
+          ((if t.val < a + 1 then (f t).val else 0) + (if a + 1 ≤ t.val then (f t).val else 0))
+        = ∑ t : Fin (k + 1), (f t).val := Finset.sum_congr rfl fun t _ ↦ by
+            by_cases hlt : t.val < a + 1
             · simp [hlt, not_le.mpr hlt]
             · simp [hlt, not_lt.mp hlt]
-      _ ≤ ∑ _t : Fin (k + 1), M := Finset.sum_le_sum fun t _ ↦ (f t).2.le
+      _ ≤ ∑ _t : Fin (k + 1), M := Finset.sum_le_sum fun t _ ↦ (f t).isLt.le
       _ = r_max := by
           rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul, mul_comm]
   let B_pc : ℝ := (K + 3 * c₂ + 1) ^ r_max *
@@ -1231,22 +1231,22 @@ theorem norm_partialExp_isoMainTerm_le {Ω : Type*} [MeasurableSpace Ω]
     (Real.sqrt N)⁻¹ * Φ ^ (k + 1)
   have hB_pc_nn : 0 ≤ B_pc := by dsimp only [B_pc]; positivity
   have hint_g (f : Fin (k + 1) → Fin M) (j₁ j₂ : ℕ)
-      (hj₁ : j₁ ∈ Finset.range ((∑ t : Fin (k + 1), if t.1 < a + 1 then (f t).1 else 0) + 1))
-      (hj₂ : j₂ ∈ Finset.range ((∑ t : Fin (k + 1), if a + 1 ≤ t.1 then (f t).1 else 0) + 1))
+      (hj₁ : j₁ ∈ Finset.range ((∑ t : Fin (k + 1), if t.val < a + 1 then (f t).val else 0) + 1))
+      (hj₂ : j₂ ∈ Finset.range ((∑ t : Fin (k + 1), if a + 1 ≤ t.val then (f t).val else 0) + 1))
       (g : Fin k → Option (Fin N)) :
       Integrable (fun w ↦
-        (∏ l : Fin k, isoMaybeConj (decide (a ≤ l.1)) (wt (g l))) *
-        (((Aii w + C₀) ^ ((∑ t : Fin (k + 1), if t.1 < a + 1 then (f t).1 else 0) - j₁) *
-          star (Aii w + C₀) ^ ((∑ t : Fin (k + 1), if a + 1 ≤ t.1 then (f t).1 else 0) - j₂)) *
+        (∏ l : Fin k, isoMaybeConj (decide (a ≤ l.val)) (wt (g l))) *
+        (((Aii w + C₀) ^ ((∑ t : Fin (k + 1), if t.val < a + 1 then (f t).val else 0) - j₁) *
+          star (Aii w + C₀) ^ ((∑ t : Fin (k + 1), if a + 1 ≤ t.val then (f t).val else 0) - j₂)) *
          (Qraw w ^ j₁ * star (Qraw w) ^ j₂ *
            (∑ x : Fin N, V₀ x * X x w) *
-           ∏ l : Fin k, isoMaybeConj (decide (a ≤ l.1))
+           ∏ l : Fin k, isoMaybeConj (decide (a ≤ l.val))
              ((∑ x : Fin N, U1 (g l) x * star (X x w)) *
               (∑ y : Fin N, U2 (g l) y * X y w))))) μS := by
     have h1 := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj₁)
     have h2 := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj₂)
-    have he : ((∑ t : Fin (k + 1), if t.1 < a + 1 then (f t).1 else 0) - j₁) +
-        ((∑ t : Fin (k + 1), if a + 1 ≤ t.1 then (f t).1 else 0) - j₂) + (j₁ + j₂) ≤ r_max := by
+    have he : ((∑ t : Fin (k + 1), if t.val < a + 1 then (f t).val else 0) - j₁) +
+        ((∑ t : Fin (k + 1), if a + 1 ≤ t.val then (f t).val else 0) - j₂) + (j₁ + j₂) ≤ r_max := by
       have := hd_sum_le f; omega
     exact (hsingle _ _ j₁ j₂ he g).1.const_mul _
   rw [integral_finsetSum Finset.univ fun f _ ↦
@@ -1258,21 +1258,21 @@ theorem norm_partialExp_isoMainTerm_le {Ω : Type*} [MeasurableSpace Ω]
     _ ≤ ∑ _f : Fin (k + 1) → Fin M,
           2 ^ ((2 * M + 2) * (k + 1)) * B_pc := by
         refine Finset.sum_le_sum fun f _ ↦ ?_
-        set d₁ : ℕ := ∑ t : Fin (k + 1), if t.1 < a + 1 then (f t).1 else 0
-        set d₂ : ℕ := ∑ t : Fin (k + 1), if a + 1 ≤ t.1 then (f t).1 else 0
+        set d₁ : ℕ := ∑ t : Fin (k + 1), if t.val < a + 1 then (f t).val else 0
+        set d₂ : ℕ := ∑ t : Fin (k + 1), if a + 1 ≤ t.val then (f t).val else 0
         have hd_le : d₁ + d₂ ≤ r_max := hd_sum_le f
         rw [integral_const_mul, norm_mul]
-        have hcD : ‖∏ t : Fin (k + 1), isoMaybeConj (sgnS t) (D₀⁻¹ * (-D₀⁻¹) ^ (f t).1)‖ ≤
+        have hcD : ‖∏ t : Fin (k + 1), isoMaybeConj (sgnS t) (D₀⁻¹ * (-D₀⁻¹) ^ (f t).val)‖ ≤
             2 ^ ((M + 1) * (k + 1)) := by
           rw [norm_prod]
-          calc ∏ t : Fin (k + 1), ‖isoMaybeConj (sgnS t) (D₀⁻¹ * (-D₀⁻¹) ^ (f t).1)‖
+          calc ∏ t : Fin (k + 1), ‖isoMaybeConj (sgnS t) (D₀⁻¹ * (-D₀⁻¹) ^ (f t).val)‖
               ≤ ∏ _t : Fin (k + 1), (2 : ℝ) ^ (M + 1) := by
                 refine Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun t _ ↦ ?_
                 rw [norm_isoMaybeConj, norm_mul, norm_pow, norm_neg]
-                calc ‖D₀⁻¹‖ * ‖D₀⁻¹‖ ^ (f t).1
-                    = ‖D₀⁻¹‖ ^ ((f t).1 + 1) := by rw [pow_succ']
-                  _ ≤ 2 ^ ((f t).1 + 1) := pow_le_pow_left₀ (norm_nonneg _) hDinv _
-                  _ ≤ 2 ^ (M + 1) := pow_le_pow_right₀ one_le_two (by have := (f t).2; omega)
+                calc ‖D₀⁻¹‖ * ‖D₀⁻¹‖ ^ (f t).val
+                    = ‖D₀⁻¹‖ ^ ((f t).val + 1) := by rw [pow_succ']
+                  _ ≤ 2 ^ ((f t).val + 1) := pow_le_pow_left₀ (norm_nonneg _) hDinv _
+                  _ ≤ 2 ^ (M + 1) := pow_le_pow_right₀ one_le_two (by have := (f t).isLt; omega)
             _ = 2 ^ ((M + 1) * (k + 1)) := by
                 rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← pow_mul]
         rw [integral_finsetSum _ fun j₁ hj₁ ↦ integrable_finsetSum _ fun j₂ hj₂ ↦
@@ -1281,11 +1281,11 @@ theorem norm_partialExp_isoMainTerm_le {Ω : Type*} [MeasurableSpace Ω]
             ∑ j₂ ∈ Finset.range (d₂ + 1),
               ((Nat.choose d₁ j₁ : ℝ) : ℂ) * ((Nat.choose d₂ j₂ : ℝ) : ℂ) *
                 ∑ g : Fin k → Option (Fin N),
-                  (∏ l : Fin k, isoMaybeConj (decide (a ≤ l.1)) (wt (g l))) *
+                  (∏ l : Fin k, isoMaybeConj (decide (a ≤ l.val)) (wt (g l))) *
                     (((Aii w + C₀) ^ (d₁ - j₁) * star (Aii w + C₀) ^ (d₂ - j₂)) *
                       (Qraw w ^ j₁ * star (Qraw w) ^ j₂ *
                         (∑ x : Fin N, V₀ x * X x w) *
-                        ∏ l : Fin k, isoMaybeConj (decide (a ≤ l.1))
+                        ∏ l : Fin k, isoMaybeConj (decide (a ≤ l.val))
                           ((∑ x : Fin N, U1 (g l) x * star (X x w)) *
                             (∑ y : Fin N, U2 (g l) y * X y w)))) ∂μS‖ ≤
             2 ^ (r_max + (k + 1)) * B_pc := by
@@ -1304,7 +1304,7 @@ theorem norm_partialExp_isoMainTerm_le {Ω : Type*} [MeasurableSpace Ω]
                 have h2 := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj₂)
                 have he : (d₁ - j₁) + (d₂ - j₂) + (j₁ + j₂) ≤ r_max := by omega
                 calc _ ≤ ∑ g : Fin k → Option (Fin N),
-                      ‖∫ w, (∏ l : Fin k, isoMaybeConj (decide (a ≤ l.1)) (wt (g l))) * _ ∂μS‖ :=
+                      ‖∫ w, (∏ l : Fin k, isoMaybeConj (decide (a ≤ l.val)) (wt (g l))) * _ ∂μS‖ :=
                       norm_sum_le _ _
                   _ ≤ ∑ g : Fin k → Option (Fin N), (∏ l : Fin k, ‖wt (g l)‖) * B_pc := by
                       refine Finset.sum_le_sum fun g _ ↦ ?_

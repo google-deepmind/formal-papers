@@ -68,6 +68,9 @@ random flight.
   Probability (2007), DOI: 10.1007/s10959-007-0093-y.
 * W. Stadje, *The exact probability distribution of a two-dimensional random walk*, Journal of
   Statistical Physics (1987), DOI: 10.1007/bf01010341.
+* Alexander D. Kolesnik, *Exact formula for the 2-marginal second moment function of the
+  multidimensional symmetric Markov random flight*, arXiv:2604.26432 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

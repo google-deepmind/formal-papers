@@ -27,6 +27,11 @@ specializations), right-zero and left-zero idempotent band rigidity (`rightZero_
   `PowerSemigroup.exists_idempotent_singleton_of_mem_Loc_univ`,
   `PowerSemigroup.unique_idempotent_singleton_mem_Loc`,
   `PowerSemigroup.singleton_of_mul_singleton`.
+
+## References
+
+* Shuolin Liu, Salvatore Tringali, *Kobayashi's problem for power semigroups of inverse
+  semigroups*, arXiv:2610.29525 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -50,11 +55,11 @@ private def opSubsemigroup (D : Subsemigroup (PowerSemigroup S)) :
 
 private def opSubsemigroupEquiv (D : Subsemigroup (PowerSemigroup S)) :
     opSubsemigroup D ≃* Dᵐᵒᵖ where
-  toFun W := MulOpposite.op ⟨(opMulEquiv W.1).unop, W.2⟩
-  invFun Z := ⟨opMulEquiv.symm (MulOpposite.op Z.unop.1), by
-    change (opMulEquiv (opMulEquiv.symm (MulOpposite.op Z.unop.1))).unop ∈ D
-    rw [opMulEquiv.apply_symm_apply, MulOpposite.unop_op]; exact Z.unop.2⟩
-  left_inv W := Subtype.ext (opMulEquiv.symm_apply_apply W.1)
+  toFun W := MulOpposite.op ⟨(opMulEquiv W.val).unop, W.property⟩
+  invFun Z := ⟨opMulEquiv.symm (MulOpposite.op Z.unop.val), by
+    change (opMulEquiv (opMulEquiv.symm (MulOpposite.op Z.unop.val))).unop ∈ D
+    rw [opMulEquiv.apply_symm_apply, MulOpposite.unop_op]; exact Z.unop.property⟩
+  left_inv W := Subtype.ext (opMulEquiv.symm_apply_apply W.val)
   right_inv Z := MulOpposite.unop_injective (Subtype.ext
     (by simp only [MulOpposite.unop_op, opMulEquiv.apply_symm_apply]))
   map_mul' W₁ W₂ := MulOpposite.unop_injective (Subtype.ext (by

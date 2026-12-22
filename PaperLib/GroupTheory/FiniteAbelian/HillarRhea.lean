@@ -53,6 +53,11 @@ non-decreasing prime-power exponent convention of Hillar and Rhea (2007):
   `AddCommGroup.card_addAut_zmod_three_prod_zmod_three`,
   `AddCommGroup.card_addAut_zmod_two_prod_zmod_four`,
   `AddCommGroup.card_addAut_zmod_six_prod_zmod_six`.
+
+## References
+
+* Baojun Li, Timur Nasybullov, Vyacheslav Zadvornov, *Comparison of addition and multiplication
+  in a skew brace*, arXiv:2511.22322 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -117,18 +122,18 @@ private lemma hillarRheaMaxIdx_eq_yehThreshold_succ {r : ℕ} (e : Fin r → ℕ
 
 /-- For monotone $e : \mathrm{Fin}\,r \to \mathbb{N}$, $l < d_k \iff e_l \le e_k$. -/
 theorem lt_hillarRheaMaxIdx_iff_of_monotone {r : ℕ} {e : Fin r → ℕ} (he : Monotone e)
-    (k l : Fin r) : l.1 < hillarRheaMaxIdx e k ↔ e l ≤ e k := by
+    (k l : Fin r) : l.val < hillarRheaMaxIdx e k ↔ e l ≤ e k := by
   rw [hillarRheaMaxIdx_eq_yehThreshold_succ, lt_yehThreshold_iff_of_monotone he, Nat.lt_succ_iff]
 
 /-- For monotone $e : \mathrm{Fin}\,r \to \mathbb{N}$, $k + 1 \le d_k$ for every
 $k : \mathrm{Fin}\,r$. -/
 theorem le_hillarRheaMaxIdx_of_monotone {r : ℕ} {e : Fin r → ℕ} (he : Monotone e)
-    (k : Fin r) : k.1 + 1 ≤ hillarRheaMaxIdx e k :=
+    (k : Fin r) : k.val + 1 ≤ hillarRheaMaxIdx e k :=
   Nat.succ_le_of_lt ((lt_hillarRheaMaxIdx_iff_of_monotone he k k).mpr le_rfl)
 
 /-- For strictly monotone $e : \mathrm{Fin}\,r \to \mathbb{N}$, $d_k = k + 1$ for every $k$. -/
 theorem hillarRheaMaxIdx_of_strictMono {r : ℕ} {e : Fin r → ℕ} (he : StrictMono e)
-    (k : Fin r) : hillarRheaMaxIdx e k = k.1 + 1 := by
+    (k : Fin r) : hillarRheaMaxIdx e k = k.val + 1 := by
   have hset : (Finset.univ.filter fun l : Fin r ↦ e l ≤ e k) = Finset.Iic k := by
     ext l; simp [he.le_iff_le]
   rw [hillarRheaMaxIdx_def, hset, Fin.card_Iic]
@@ -191,19 +196,19 @@ private lemma hillarRheaMinIdx_eq_yehThreshold_add_one {r : ℕ} (e : Fin r → 
 
 /-- For monotone $e : \mathrm{Fin}\,r \to \mathbb{N}$, $c_k \le l + 1 \iff e_k \le e_l$. -/
 theorem hillarRheaMinIdx_le_add_one_iff_of_monotone {r : ℕ} {e : Fin r → ℕ} (he : Monotone e)
-    (k l : Fin r) : hillarRheaMinIdx e k ≤ l.1 + 1 ↔ e k ≤ e l := by
+    (k l : Fin r) : hillarRheaMinIdx e k ≤ l.val + 1 ↔ e k ≤ e l := by
   rw [hillarRheaMinIdx_eq_yehThreshold_add_one, Nat.add_le_add_iff_right,
     yehThreshold_le_iff_of_monotone he]
 
 /-- For monotone $e : \mathrm{Fin}\,r \to \mathbb{N}$, $c_k \le k + 1$ for every
 $k : \mathrm{Fin}\,r$. -/
 theorem hillarRheaMinIdx_le_of_monotone {r : ℕ} {e : Fin r → ℕ} (he : Monotone e)
-    (k : Fin r) : hillarRheaMinIdx e k ≤ k.1 + 1 :=
+    (k : Fin r) : hillarRheaMinIdx e k ≤ k.val + 1 :=
   (hillarRheaMinIdx_le_add_one_iff_of_monotone he k k).mpr le_rfl
 
 /-- For strictly monotone $e : \mathrm{Fin}\,r \to \mathbb{N}$, $c_k = k + 1$ for every $k$. -/
 theorem hillarRheaMinIdx_of_strictMono {r : ℕ} {e : Fin r → ℕ} (he : StrictMono e)
-    (k : Fin r) : hillarRheaMinIdx e k = k.1 + 1 := by
+    (k : Fin r) : hillarRheaMinIdx e k = k.val + 1 := by
   have hset : (Finset.univ.filter fun l : Fin r ↦ e l < e k) = Finset.Iio k := by
     ext l; simp [he.lt_iff_lt]
   rw [hillarRheaMinIdx_def, hset, Fin.card_Iio]
@@ -219,7 +224,7 @@ $e : \mathrm{Fin}\,r \to \mathbb{N}$ and coordinates $k, l : \mathrm{Fin}\,r$, $
 only if $c_k \le l + 1 \le d_k$. -/
 theorem eq_iff_hillarRheaMinIdx_le_and_le_hillarRheaMaxIdx {r : ℕ} {e : Fin r → ℕ}
     (he : Monotone e) (k l : Fin r) :
-    e l = e k ↔ hillarRheaMinIdx e k ≤ l.1 + 1 ∧ l.1 + 1 ≤ hillarRheaMaxIdx e k := by
+    e l = e k ↔ hillarRheaMinIdx e k ≤ l.val + 1 ∧ l.val + 1 ≤ hillarRheaMaxIdx e k := by
   rw [hillarRheaMinIdx_le_add_one_iff_of_monotone he, Nat.succ_le_iff,
     lt_hillarRheaMaxIdx_iff_of_monotone he]
   exact ⟨fun h ↦ ⟨h.ge, h.le⟩, fun ⟨h1, h2⟩ ↦ le_antisymm h2 h1⟩
@@ -237,10 +242,10 @@ private lemma card_nsmulKerSubgroup_pi_zmod_prime_pow {ι : Type*} [Fintype ι] 
   have : ∀ l, NeZero (p ^ e l) := fun l ↦ ⟨pow_ne_zero (e l) hp.ne_zero⟩
   have hpi : nsmulKerSubgroup (∀ l : ι, ZMod (p ^ e l)) (p ^ a) ≃+
       ∀ l : ι, nsmulKerSubgroup (ZMod (p ^ e l)) (p ^ a) :=
-    { toFun := fun x l ↦ ⟨x.1 l, mem_nsmulKerSubgroup_iff.mpr
-        (congrFun (mem_nsmulKerSubgroup_iff.mp x.2) l)⟩
-      invFun := fun f ↦ ⟨fun l ↦ (f l).1, mem_nsmulKerSubgroup_iff.mpr
-        (funext fun l ↦ mem_nsmulKerSubgroup_iff.mp (f l).2)⟩
+    { toFun := fun x l ↦ ⟨x.val l, mem_nsmulKerSubgroup_iff.mpr
+        (congrFun (mem_nsmulKerSubgroup_iff.mp x.property) l)⟩
+      invFun := fun f ↦ ⟨fun l ↦ (f l).val, mem_nsmulKerSubgroup_iff.mpr
+        (funext fun l ↦ mem_nsmulKerSubgroup_iff.mp (f l).property)⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, map_add' := fun _ _ ↦ rfl }
   rw [Nat.card_congr hpi.toEquiv, Nat.card_pi, ← Finset.prod_pow_eq_pow_sum]
   refine Finset.prod_congr rfl fun l _ ↦ ?_
@@ -286,7 +291,7 @@ private lemma sum_pred_hillarRheaMinIdx_eq_sum_sub_hillarRheaMaxIdx {r : ℕ} (e
 private def hillarRheaBlockRevPerm {r : ℕ} {e : Fin r → ℕ} (he : Monotone e) :
     Equiv.Perm (Fin r) :=
   let σ : Fin r → Fin r := fun k ↦
-    ⟨hillarRheaMaxIdx e k + hillarRheaMinIdx e k - 2 - k.1, by
+    ⟨hillarRheaMaxIdx e k + hillarRheaMinIdx e k - 2 - k.val, by
       have hck := hillarRheaMinIdx_le_of_monotone he k
       have hdr := hillarRheaMaxIdx_le e k
       have hlt := k.isLt
@@ -295,7 +300,7 @@ private def hillarRheaBlockRevPerm {r : ℕ} {e : Fin r → ℕ} (he : Monotone 
     have hc1 := one_le_hillarRheaMinIdx e k
     have hck := hillarRheaMinIdx_le_of_monotone he k
     have hkd := le_hillarRheaMaxIdx_of_monotone he k
-    have hσ_val : (σ k).1 = hillarRheaMaxIdx e k + hillarRheaMinIdx e k - 2 - k.1 := rfl
+    have hσ_val : (σ k).val = hillarRheaMaxIdx e k + hillarRheaMinIdx e k - 2 - k.val := rfl
     exact (eq_iff_hillarRheaMinIdx_le_and_le_hillarRheaMaxIdx he k (σ k)).mpr
       ⟨by rw [hσ_val]; omega, by rw [hσ_val]; omega⟩
   have hinv : Function.Involutive σ := fun k ↦ Fin.ext <| by
@@ -306,30 +311,30 @@ private def hillarRheaBlockRevPerm {r : ℕ} {e : Fin r → ℕ} (he : Monotone 
     have hc_eq : hillarRheaMinIdx e (σ k) = hillarRheaMinIdx e k :=
       hillarRheaMinIdx_eq_of_eq e (hσ_eq k)
     change hillarRheaMaxIdx e (σ k) + hillarRheaMinIdx e (σ k) - 2 -
-      (hillarRheaMaxIdx e k + hillarRheaMinIdx e k - 2 - k.1) = k.1
+      (hillarRheaMaxIdx e k + hillarRheaMinIdx e k - 2 - k.val) = k.val
     rw [hd_eq, hc_eq]
     omega
   { toFun := σ, invFun := σ, left_inv := hinv, right_inv := hinv }
 
 private lemma prod_pow_sub_rev_eq_prod_pow_hillarRheaMaxIdx {r : ℕ} (p : ℕ) {e : Fin r → ℕ}
     (he : Monotone e) :
-    (∏ k : Fin r, (p ^ (r + 1 - hillarRheaMinIdx e k) - p ^ (k.rev).1)) =
-      ∏ k : Fin r, (p ^ hillarRheaMaxIdx e k - p ^ k.1) := by
+    (∏ k : Fin r, (p ^ (r + 1 - hillarRheaMinIdx e k) - p ^ (k.rev).val)) =
+      ∏ k : Fin r, (p ^ hillarRheaMaxIdx e k - p ^ k.val) := by
   have hL_term (k : Fin r) :
-      p ^ (r + 1 - hillarRheaMinIdx e k) - p ^ (k.rev).1 =
+      p ^ (r + 1 - hillarRheaMinIdx e k) - p ^ (k.rev).val =
         p ^ (r - hillarRheaMaxIdx e k) *
           (p ^ (hillarRheaMaxIdx e k + 1 - hillarRheaMinIdx e k) -
-            p ^ (hillarRheaMaxIdx e k - 1 - k.1)) := by
+            p ^ (hillarRheaMaxIdx e k - 1 - k.val)) := by
     have hck := hillarRheaMinIdx_le_of_monotone he k
     have hkd := le_hillarRheaMaxIdx_of_monotone he k
     have hdr := hillarRheaMaxIdx_le e k
     rw [Nat.mul_sub_left_distrib, ← pow_add, ← pow_add, Fin.val_rev]
     congr 1 <;> congr 1 <;> omega
   have hR_term (k : Fin r) :
-      p ^ hillarRheaMaxIdx e k - p ^ k.1 =
+      p ^ hillarRheaMaxIdx e k - p ^ k.val =
         p ^ (hillarRheaMinIdx e k - 1) *
           (p ^ (hillarRheaMaxIdx e k + 1 - hillarRheaMinIdx e k) -
-            p ^ (k.1 + 1 - hillarRheaMinIdx e k)) := by
+            p ^ (k.val + 1 - hillarRheaMinIdx e k)) := by
     have hc1 := one_le_hillarRheaMinIdx e k
     have hck := hillarRheaMinIdx_le_of_monotone he k
     have hkd := le_hillarRheaMaxIdx_of_monotone he k
@@ -341,12 +346,12 @@ private lemma prod_pow_sub_rev_eq_prod_pow_hillarRheaMaxIdx {r : ℕ} (p : ℕ) 
   let σ := hillarRheaBlockRevPerm he
   rw [← Equiv.prod_comp σ
     (fun k : Fin r ↦ p ^ (hillarRheaMaxIdx e k + 1 - hillarRheaMinIdx e k) -
-      p ^ (k.1 + 1 - hillarRheaMinIdx e k))]
+      p ^ (k.val + 1 - hillarRheaMinIdx e k))]
   refine Finset.prod_congr rfl fun k _ ↦ ?_
   have hc1 := one_le_hillarRheaMinIdx e k
   have hck := hillarRheaMinIdx_le_of_monotone he k
   have hkd := le_hillarRheaMaxIdx_of_monotone he k
-  have hσ_val : (σ k).1 = hillarRheaMaxIdx e k + hillarRheaMinIdx e k - 2 - k.1 := rfl
+  have hσ_val : (σ k).val = hillarRheaMaxIdx e k + hillarRheaMinIdx e k - 2 - k.val := rfl
   have hσ_eq : e (σ k) = e k :=
     (eq_iff_hillarRheaMinIdx_le_and_le_hillarRheaMaxIdx he k (σ k)).mpr
       ⟨by rw [hσ_val]; omega, by rw [hσ_val]; omega⟩
@@ -365,7 +370,7 @@ where $d_k = \mathrm{hillarRheaMaxIdx}\,e\,k$ and $c_k = \mathrm{hillarRheaMinId
 theorem card_addAut_pi_zmod_prime_pow_hillarRhea {p r : ℕ} (hp : p.Prime) {e : Fin r → ℕ}
     (he : Monotone e) (hpos : ∀ k, 1 ≤ e k) :
     Nat.card (AddAut (∀ k : Fin r, ZMod (p ^ e k))) =
-      (∏ k : Fin r, (p ^ hillarRheaMaxIdx e k - p ^ k.1)) *
+      (∏ k : Fin r, (p ^ hillarRheaMaxIdx e k - p ^ k.val)) *
         (∏ j : Fin r, p ^ (e j * (r - hillarRheaMaxIdx e j))) *
         (∏ i : Fin r, p ^ ((e i - 1) * (r + 1 - hillarRheaMinIdx e i))) := by
   let h : Fin r → ℕ := fun i ↦ e (Fin.revPerm.symm i)
@@ -378,13 +383,13 @@ theorem card_addAut_pi_zmod_prime_pow_hillarRhea {p r : ℕ} (hp : p.Prime) {e :
     (RingEquiv.piCongrLeft' (fun k : Fin r ↦ ZMod (p ^ e k)) Fin.revPerm).toAddEquiv
   have haut : Nat.card (AddAut E) =
       (∏ k : Fin r, Nat.card (nsmulKerSubgroup E (p ^ (e k - 1)))) *
-        ∏ k : Fin r, (p ^ (r + 1 - hillarRheaMinIdx e k) - p ^ (k.rev).1) := by
+        ∏ k : Fin r, (p ^ (r + 1 - hillarRheaMinIdx e k) - p ^ (k.rev).val) := by
     rw [Nat.card_congr (AddAut.congr revEquiv).toEquiv,
       show Nat.card (AddAut H) = Nat.card (H ≃+ H) from rfl,
       card_addEquiv_pi_zmod_prime_pow hp hh hh_pos,
       ← Equiv.prod_comp Fin.revPerm
         (fun i : Fin r ↦ Nat.card (nsmulKerSubgroup H (p ^ (h i - 1))) *
-          (p ^ yehRankCount H p (h i) - p ^ i.1)),
+          (p ^ yehRankCount H p (h i) - p ^ i.val)),
       Finset.prod_mul_distrib]
     congr 1
     · refine Finset.prod_congr rfl fun k _ ↦ ?_
@@ -411,7 +416,7 @@ $$|\mathrm{AddAut}((\mathbb{Z}/p^a\mathbb{Z})^r)| =
   \left(\prod_{k=0}^{r-1} (p^r - p^k)\right) p^{(a - 1) r^2}.$$ -/
 theorem card_addAut_fin_pi_zmod_prime_pow {p r a : ℕ} (hp : p.Prime) (ha : 1 ≤ a) :
     Nat.card (AddAut (Fin r → ZMod (p ^ a))) =
-      (∏ k : Fin r, (p ^ r - p ^ k.1)) * p ^ ((a - 1) * r ^ 2) := by
+      (∏ k : Fin r, (p ^ r - p ^ k.val)) * p ^ ((a - 1) * r ^ 2) := by
   rw [card_addAut_pi_zmod_prime_pow_hillarRhea hp monotone_const (fun _ ↦ ha)]
   simp only [hillarRheaMaxIdx_const, hillarRheaMinIdx_const, Nat.sub_self, mul_zero, pow_zero,
     Finset.prod_const_one, mul_one, Nat.add_sub_cancel, Finset.prod_const, Finset.card_univ,
@@ -423,7 +428,7 @@ theorem card_addAut_fin_pi_zmod_prime_pow {p r a : ℕ} (hp : p.Prime) (ha : 1 �
 and rank $r \in \mathbb{N}$,
 $$|\mathrm{AddAut}((\mathbb{Z}/p\mathbb{Z})^r)| = \prod_{k=0}^{r-1} (p^r - p^k).$$ -/
 theorem card_addAut_fin_pi_zmod_prime {p r : ℕ} (hp : p.Prime) :
-    Nat.card (AddAut (Fin r → ZMod p)) = ∏ k : Fin r, (p ^ r - p ^ k.1) := by
+    Nat.card (AddAut (Fin r → ZMod p)) = ∏ k : Fin r, (p ^ r - p ^ k.val) := by
   have heq : (Fin r → ZMod p) ≃+ (Fin r → ZMod (p ^ 1)) :=
     AddEquiv.piCongrRight fun _ ↦ (ZMod.ringEquivCongr (pow_one p).symm).toAddEquiv
   rw [Nat.card_congr (AddAut.congr heq).toEquiv, card_addAut_fin_pi_zmod_prime_pow hp le_rfl]
@@ -447,21 +452,21 @@ theorem card_pi_of_pairwise_coprime {ι : Type*} [Fintype ι] (B : ι → Type*)
     Nat.card (AddAut (∀ i, B i)) = ∏ i, Nat.card (AddAut (B i)) := by
   classical
   have hfinset : ∀ s : Finset ι,
-      Nat.card (AddAut (∀ i : s, B i.1)) = ∏ i ∈ s, Nat.card (AddAut (B i)) := by
+      Nat.card (AddAut (∀ i : s, B i.val)) = ∏ i ∈ s, Nat.card (AddAut (B i)) := by
     intro s
     induction s using Finset.induction_on with
     | empty =>
-      have : Unique (AddAut (∀ i : (∅ : Finset ι), B i.1)) :=
+      have : Unique (AddAut (∀ i : (∅ : Finset ι), B i.val)) :=
         { default := AddEquiv.refl _
           uniq := fun e ↦ AddEquiv.ext fun f ↦ funext fun ⟨_, hi⟩ ↦ nomatch hi }
       rw [Nat.card_unique, Finset.prod_empty]
     | @insert a s ha ih =>
-      let split : (∀ i : (insert a s : Finset ι), B i.1) ≃+ B a × (∀ i : s, B i.1) :=
+      let split : (∀ i : (insert a s : Finset ι), B i.val) ≃+ B a × (∀ i : s, B i.val) :=
         { toFun := fun f ↦ (f ⟨a, Finset.mem_insert_self a s⟩,
-            fun j ↦ f ⟨j.1, Finset.mem_insert_of_mem j.2⟩)
+            fun j ↦ f ⟨j.val, Finset.mem_insert_of_mem j.property⟩)
           invFun := fun p i ↦
-            if hi : i.1 = a then cast (congrArg B hi.symm) p.1
-            else p.2 ⟨i.1, (Finset.mem_insert.mp i.2).resolve_left hi⟩
+            if hi : i.val = a then cast (congrArg B hi.symm) p.1
+            else p.2 ⟨i.val, (Finset.mem_insert.mp i.property).resolve_left hi⟩
           left_inv := fun f ↦ funext fun ⟨i, hi⟩ ↦ by
             dsimp only
             split_ifs with hia
@@ -471,13 +476,13 @@ theorem card_pi_of_pairwise_coprime {ι : Type*} [Fintype ι] (B : ι → Type*)
             have hja : j ≠ a := fun h ↦ ha (h ▸ hj)
             simp [hja])
           map_add' := fun _ _ ↦ rfl }
-      have hcop_as : Nat.Coprime (Nat.card (B a)) (Nat.card (∀ i : s, B i.1)) := by
+      have hcop_as : Nat.Coprime (Nat.card (B a)) (Nat.card (∀ i : s, B i.val)) := by
         rw [Nat.card_pi]
-        exact Nat.Coprime.prod_right fun j _ ↦ hcop (fun h ↦ ha (h ▸ j.2))
+        exact Nat.Coprime.prod_right fun j _ ↦ hcop (fun h ↦ ha (h ▸ j.property))
       rw [Nat.card_congr (AddAut.congr split).toEquiv, AddAut.card_prod_of_coprime hcop_as, ih,
         Finset.prod_insert ha]
-  let full : (∀ i : ι, B i) ≃+ (∀ i : (Finset.univ : Finset ι), B i.1) :=
-    { toFun := fun f i ↦ f i.1
+  let full : (∀ i : ι, B i) ≃+ (∀ i : (Finset.univ : Finset ι), B i.val) :=
+    { toFun := fun f i ↦ f i.val
       invFun := fun g i ↦ g ⟨i, Finset.mem_univ i⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, map_add' := fun _ _ ↦ rfl }
   rw [Nat.card_congr (AddAut.congr full).toEquiv, hfinset Finset.univ]
@@ -496,7 +501,7 @@ theorem card_addAut_eq_prod_primaryComponent (M : Type*) [AddCommGroup M] [Finit
       ∏ p ∈ (Nat.card M).primeFactors, Nat.card (AddAut (primaryComponent M p)) := by
   let decomp := TauCeti.AddCommGroup.primaryDecomposition M
   rw [Nat.card_congr (AddAut.congr decomp.symm).toEquiv, AddAut.card_pi_of_pairwise_coprime
-    (fun p : (Nat.card M).primeFactors ↦ primaryComponent M p.1)]
+    (fun p : (Nat.card M).primeFactors ↦ primaryComponent M p.val)]
   · exact Finset.prod_coe_sort (Nat.card M).primeFactors fun p ↦
       Nat.card (AddAut (primaryComponent M p))
   · rintro ⟨p, hp⟩ ⟨q, hq⟩ hpq

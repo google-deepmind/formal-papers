@@ -35,6 +35,11 @@ This module develops the Nomura algebra `Matrix.nomuraSubalgebra` and Jones grap
    generalized tensor product `Matrix.genTensorProd` or `Matrix.genTensorProdLeft` contains a
    proper projection in its Nomura algebra (`2 < finrank`), obstructing Type-II and Hadamard
    equivalence with any rank-`2` matrix, illustrated by explicit order-`2` and order-`4` witnesses.
+
+## References
+
+* Takuya Ikuta, Akihiro Munemasa, *Complex Hadamard matrices attached to even orthogonal schemes
+  of class 4*, arXiv:1612.00926 (2016) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -753,13 +758,13 @@ noncomputable def IsTypeIIEquiv.nomuraSubalgebraEquiv {n₁ n₂ K : Type*} [Fin
     obtain ⟨e₁, e₂, u, w, hu, hw, hA⟩ := isTypeIIEquiv_iff.mp h
     exact ⟨⟨(e₁, e₂, u, w), hu, hw, hA⟩⟩
   let p := Classical.arbitrary P
-  let e₁ := p.1.1
-  let e₂ := p.1.2.1
-  let u := p.1.2.2.1
-  let w := p.1.2.2.2
-  have hu : ∀ i, u i ≠ 0 := p.2.1
-  have hw : ∀ j, w j ≠ 0 := p.2.2.1
-  have hA : ∀ i j, A i j = u i * B (e₁ i) (e₂ j) * w j := p.2.2.2
+  let e₁ := p.val.1
+  let e₂ := p.val.2.1
+  let u := p.val.2.2.1
+  let w := p.val.2.2.2
+  have hu : ∀ i, u i ≠ 0 := p.property.1
+  have hw : ∀ j, w j ≠ 0 := p.property.2.1
+  have hA : ∀ i j, A i j = u i * B (e₁ i) (e₂ j) * w j := p.property.2.2
   let e₁' := e₁.symm
   let e₂' := e₂.symm
   let u' : n₂ → K := fun i ↦ (u (e₁' i))⁻¹
@@ -771,20 +776,18 @@ noncomputable def IsTypeIIEquiv.nomuraSubalgebraEquiv {n₁ n₂ K : Type*} [Fin
     rw [hpt, ← mul_assoc, inv_mul_cancel_left₀ (hu _), mul_assoc,
       mul_inv_cancel₀ (hw _), mul_one]
   refine
-    { toFun := fun M ↦ ⟨M.1.submatrix e₁ e₁,
-        submatrix_mem_nomuraSubalgebra_of_equiv e₁ e₂ u w hu hw hA M.2⟩
-      invFun := fun N ↦ ⟨N.1.submatrix e₁' e₁',
+    { toFun := fun M ↦ ⟨M.val.submatrix e₁ e₁,
+        submatrix_mem_nomuraSubalgebra_of_equiv e₁ e₂ u w hu hw hA M.property⟩
+      invFun := fun N ↦ ⟨N.val.submatrix e₁' e₁',
         submatrix_mem_nomuraSubalgebra_of_equiv e₁' e₂' u' w'
-          (fun i ↦ inv_ne_zero (hu _)) (fun j ↦ inv_ne_zero (hw _)) hB N.2⟩
+          (fun i ↦ inv_ne_zero (hu _)) (fun j ↦ inv_ne_zero (hw _)) hB N.property⟩
       left_inv := fun M ↦ Subtype.ext (by ext i j; simp [e₁'])
       right_inv := fun N ↦ Subtype.ext (by ext i j; simp [e₁'])
       map_mul' := fun M N ↦ Subtype.ext (by
         ext i j; simp only [Subalgebra.coe_mul, Matrix.mul_apply, Matrix.submatrix_apply]
         exact (Fintype.sum_equiv e₁ _ _ fun _ ↦ rfl).symm)
       map_add' := fun M N ↦ Subtype.ext (by ext i j; simp)
-      commutes' := fun r ↦ Subtype.ext (by
-        ext i j
-        simp [Algebra.algebraMap_eq_smul_one, Matrix.one_apply, e₁.injective.eq_iff]) }
+      map_smul' := fun r M ↦ Subtype.ext (by ext i j; simp) }
 
 /-- Type-II-equivalent matrices have equal Nomura algebra dimension. -/
 theorem IsTypeIIEquiv.finrank_nomuraSubalgebra {n₁ n₂ K : Type*} [Fintype n₁] [DecidableEq n₁]

@@ -40,6 +40,12 @@ $\ell > [F : E]$. All theorems use standard Lean axioms.
   extensions $(k', E', F')$ of prescribed degree $n > 0$ with $[F' : E'] \le [F : E]$.
 * `PaperLib.FunctionField.exists_constantExtension_classNumber_factorization_le`: combined
   constant extension existence and prime-to-degree class-number valuation bound.
+
+## References
+
+* Xubin Hu, Liming Ma, *The automorphism groups of a maximal function field with the second
+  largest genus and its algebraic geometry codes*, arXiv:2511.21292 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -59,16 +65,16 @@ noncomputable def conormDegreeZeroClassGroup
     (hE : TauCeti.IsFunctionField k E) (hF : TauCeti.IsFunctionField k F) :
     (TauCeti.Divisor.degreeClass hE).ker →+ (TauCeti.Divisor.degreeClass hF).ker where
   toFun c :=
-    ⟨TauCeti.Divisor.conormClassGroup k F hE hF c.1, by
-      obtain ⟨D, hD⟩ := (TauCeti.Place.orderSystem hE).divisorClass_surjective c.1
-      have hc0 : TauCeti.Divisor.degreeClass hE c.1 = 0 := c.2
+    ⟨TauCeti.Divisor.conormClassGroup k F hE hF c.val, by
+      obtain ⟨D, hD⟩ := (TauCeti.Place.orderSystem hE).divisorClass_surjective c.val
+      have hc0 : TauCeti.Divisor.degreeClass hE c.val = 0 := c.property
       rw [← hD, TauCeti.Divisor.degreeClass_divisorClass] at hc0
       rw [AddMonoidHom.mem_ker, ← hD, TauCeti.Divisor.conormClassGroup_divisorClass,
         TauCeti.Divisor.degreeClass_divisorClass,
         TauCeti.Divisor.degree_conorm_of_finrank_eq_one k F hE (Module.finrank_self k) D,
         hc0, mul_zero]⟩
   map_zero' := Subtype.ext (map_zero _)
-  map_add' x y := Subtype.ext (map_add _ x.1 y.1)
+  map_add' x y := Subtype.ext (map_add _ x.val y.val)
 
 /-- `conormDegreeZeroClassGroup` agrees with `conormClassGroup` on underlying divisor classes. -/
 @[simp]
@@ -119,12 +125,12 @@ theorem factorization_classNumber_le_of_finiteDimensional [Finite k]
     obtain ⟨x, hx⟩ := exists_prime_addOrderOf_dvd_card' (G := φ.ker) ℓ hdvd
     have hsmul : Module.finrank E F • x = 0 := by
       apply Subtype.ext
-      have hφx : φ x.1 = 0 := x.2
+      have hφx : φ x.val = 0 := x.property
       calc
         ((Module.finrank E F • x : φ.ker) : (TauCeti.Divisor.degreeClass hE).ker)
             = Module.finrank E F • (x : (TauCeti.Divisor.degreeClass hE).ker) := rfl
-        _ = TauCeti.Divisor.normDegreeZeroClassGroup E hE hF (φ x.1) :=
-          (normDegreeZeroClassGroup_conormDegreeZeroClassGroup hE hF x.1).symm
+        _ = TauCeti.Divisor.normDegreeZeroClassGroup E hE hF (φ x.val) :=
+          (normDegreeZeroClassGroup_conormDegreeZeroClassGroup hE hF x.val).symm
         _ = 0 := by rw [hφx, map_zero]
     have hdvd_ord : addOrderOf x ∣ Module.finrank E F := addOrderOf_dvd_iff_nsmul_eq_zero.mpr hsmul
     rw [hx] at hdvd_ord
@@ -134,7 +140,7 @@ theorem factorization_classNumber_le_of_finiteDimensional [Finite k]
       (Nat.card φ.range).factorization ℓ ≤ (TauCeti.Divisor.classNumber hF).factorization ℓ :=
     (Nat.factorization_le_iff_dvd Nat.card_pos.ne' (TauCeti.Divisor.classNumber_pos hF).ne').mpr
       hrange_dvd ℓ
-  rw [← hcardG, Nat.factorization_mul Nat.card_pos.ne' Nat.card_pos.ne', Finsupp.add_apply,
+  rw [← hcardG, Nat.factorization_mul Nat.card_pos.ne' Nat.card_pos.ne', add_apply,
     hfac_ker, zero_add]
   exact hfac_range
 
@@ -189,8 +195,8 @@ private theorem constantCompositum_subfield_eq_top
   have hrange : φ.fieldRange = TauCeti.constantCompositum E k' F' := by
     ext x
     simp only [AlgHom.mem_fieldRange, φ, IsScalarTower.coe_toAlgHom']
-    change (∃ y : ↥S, y.1 = x) ↔ x ∈ S
-    exact ⟨fun ⟨y, hy⟩ ↦ hy ▸ y.2, fun hx ↦ ⟨⟨x, hx⟩, rfl⟩⟩
+    change (∃ y : ↥S, y.val = x) ↔ x ∈ S
+    exact ⟨fun ⟨y, hy⟩ ↦ hy ▸ y.property, fun hx ↦ ⟨⟨x, hx⟩, rfl⟩⟩
   rw [← (IntermediateField.map_injective φ).eq_iff, hmap,
     ← AlgHom.fieldRange_eq_map, hrange]
 

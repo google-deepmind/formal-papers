@@ -46,6 +46,11 @@ theorem.
   `SimpleGraph.not_isElementary_deletedPetersenSpokeColoring`, and their
   `Fin deletedPetersenGraph.maxDegree` counterparts: $4$-vertex Kierstead sharpness witness data
   along `(deletedPetersenA2, deletedPetersenX0, deletedPetersenX1, deletedPetersenA3)`.
+
+## References
+
+* Yan Cao, Guantao Chen, Songling Shan, *An improvement to the vertex-splitting conjecture*,
+  arXiv:2103.05171 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -72,34 +77,34 @@ instance instDecidableEqDeletedPetersenVert : DecidableEq DeletedPetersenVert :=
 instance instFintypeDeletedPetersenVert : Fintype DeletedPetersenVert :=
   inferInstanceAs (Fintype {S : Finset (Fin 5) // S.card = 2 ∧ S ≠ ({3, 4} : Finset (Fin 5))})
 
-@[ext] theorem DeletedPetersenVert.ext {u v : DeletedPetersenVert} (h : u.1 = v.1) : u = v :=
+@[ext] theorem DeletedPetersenVert.ext {u v : DeletedPetersenVert} (h : u.val = v.val) : u = v :=
   Subtype.ext h
 
 /-- The *deleted-vertex Petersen graph* $P^*$ on `DeletedPetersenVert`, in which two vertices are
 adjacent if and only if their underlying $2$-element subsets of `Fin 5` are disjoint. -/
 def deletedPetersenGraph : SimpleGraph DeletedPetersenVert where
-  Adj u v := Disjoint u.1 v.1
+  Adj u v := Disjoint u.val v.val
   symm := ⟨fun {_ _} h ↦ h.symm⟩
   loopless := ⟨fun u h ↦ by
-    have hemp : u.1 = ∅ := disjoint_self.mp h
-    have hcard := u.2.1; rw [hemp] at hcard; exact absurd hcard (by decide)⟩
+    have hemp : u.val = ∅ := disjoint_self.mp h
+    have hcard := u.property.1; rw [hemp] at hcard; exact absurd hcard (by decide)⟩
 
 lemma deletedPetersenGraph_def (u v : DeletedPetersenVert) :
-    deletedPetersenGraph.Adj u v = Disjoint u.1 v.1 := rfl
+    deletedPetersenGraph.Adj u v = Disjoint u.val v.val := rfl
 
 @[simp, grind =] theorem deletedPetersenGraph_adj {u v : DeletedPetersenVert} :
-    deletedPetersenGraph.Adj u v ↔ Disjoint u.1 v.1 := Iff.rfl
+    deletedPetersenGraph.Adj u v ↔ Disjoint u.val v.val := Iff.rfl
 
 /-- Decidability of adjacency in `SimpleGraph.deletedPetersenGraph`. -/
 instance instDecidableRelDeletedPetersenGraphAdj : DecidableRel deletedPetersenGraph.Adj :=
-  fun u v ↦ inferInstanceAs (Decidable (Disjoint u.1 v.1))
+  fun u v ↦ inferInstanceAs (Decidable (Disjoint u.val v.val))
 
 /-- Cycle vertex `x₀ = {0, 3}` (matching `{1, 4}` in $1$-indexed notation) of $P^*$. -/
 def deletedPetersenX0 : DeletedPetersenVert := ⟨{0, 3}, by decide⟩
 
 lemma deletedPetersenX0_def : deletedPetersenX0 = ⟨{0, 3}, by decide⟩ := rfl
 
-@[simp] theorem deletedPetersenX0_val : deletedPetersenX0.1 = {0, 3} := rfl
+@[simp] theorem deletedPetersenX0_val : deletedPetersenX0.val = {0, 3} := rfl
 
 /-- Nonemptiness of `SimpleGraph.DeletedPetersenVert`. -/
 instance instNonemptyDeletedPetersenVert : Nonempty DeletedPetersenVert := ⟨deletedPetersenX0⟩
@@ -109,56 +114,56 @@ def deletedPetersenX1 : DeletedPetersenVert := ⟨{1, 4}, by decide⟩
 
 lemma deletedPetersenX1_def : deletedPetersenX1 = ⟨{1, 4}, by decide⟩ := rfl
 
-@[simp] theorem deletedPetersenX1_val : deletedPetersenX1.1 = {1, 4} := rfl
+@[simp] theorem deletedPetersenX1_val : deletedPetersenX1.val = {1, 4} := rfl
 
 /-- Cycle vertex `x₂ = {2, 3}` (matching `{3, 4}` in $1$-indexed notation) of $P^*$. -/
 def deletedPetersenX2 : DeletedPetersenVert := ⟨{2, 3}, by decide⟩
 
 lemma deletedPetersenX2_def : deletedPetersenX2 = ⟨{2, 3}, by decide⟩ := rfl
 
-@[simp] theorem deletedPetersenX2_val : deletedPetersenX2.1 = {2, 3} := rfl
+@[simp] theorem deletedPetersenX2_val : deletedPetersenX2.val = {2, 3} := rfl
 
 /-- Cycle vertex `x₃ = {0, 4}` (matching `{1, 5}` in $1$-indexed notation) of $P^*$. -/
 def deletedPetersenX3 : DeletedPetersenVert := ⟨{0, 4}, by decide⟩
 
 lemma deletedPetersenX3_def : deletedPetersenX3 = ⟨{0, 4}, by decide⟩ := rfl
 
-@[simp] theorem deletedPetersenX3_val : deletedPetersenX3.1 = {0, 4} := rfl
+@[simp] theorem deletedPetersenX3_val : deletedPetersenX3.val = {0, 4} := rfl
 
 /-- Cycle vertex `x₄ = {1, 3}` (matching `{2, 4}` in $1$-indexed notation) of $P^*$. -/
 def deletedPetersenX4 : DeletedPetersenVert := ⟨{1, 3}, by decide⟩
 
 lemma deletedPetersenX4_def : deletedPetersenX4 = ⟨{1, 3}, by decide⟩ := rfl
 
-@[simp] theorem deletedPetersenX4_val : deletedPetersenX4.1 = {1, 3} := rfl
+@[simp] theorem deletedPetersenX4_val : deletedPetersenX4.val = {1, 3} := rfl
 
 /-- Cycle vertex `x₅ = {2, 4}` (matching `{3, 5}` in $1$-indexed notation) of $P^*$. -/
 def deletedPetersenX5 : DeletedPetersenVert := ⟨{2, 4}, by decide⟩
 
 lemma deletedPetersenX5_def : deletedPetersenX5 = ⟨{2, 4}, by decide⟩ := rfl
 
-@[simp] theorem deletedPetersenX5_val : deletedPetersenX5.1 = {2, 4} := rfl
+@[simp] theorem deletedPetersenX5_val : deletedPetersenX5.val = {2, 4} := rfl
 
 /-- Degree-$2$ vertex `a₁ = {0, 1}` (matching `{1, 2}` in $1$-indexed notation) of $P^*$. -/
 def deletedPetersenA1 : DeletedPetersenVert := ⟨{0, 1}, by decide⟩
 
 lemma deletedPetersenA1_def : deletedPetersenA1 = ⟨{0, 1}, by decide⟩ := rfl
 
-@[simp] theorem deletedPetersenA1_val : deletedPetersenA1.1 = {0, 1} := rfl
+@[simp] theorem deletedPetersenA1_val : deletedPetersenA1.val = {0, 1} := rfl
 
 /-- Degree-$2$ vertex `a₂ = {1, 2}` (matching `{2, 3}` in $1$-indexed notation) of $P^*$. -/
 def deletedPetersenA2 : DeletedPetersenVert := ⟨{1, 2}, by decide⟩
 
 lemma deletedPetersenA2_def : deletedPetersenA2 = ⟨{1, 2}, by decide⟩ := rfl
 
-@[simp] theorem deletedPetersenA2_val : deletedPetersenA2.1 = {1, 2} := rfl
+@[simp] theorem deletedPetersenA2_val : deletedPetersenA2.val = {1, 2} := rfl
 
 /-- Degree-$2$ vertex `a₃ = {0, 2}` (matching `{1, 3}` in $1$-indexed notation) of $P^*$. -/
 def deletedPetersenA3 : DeletedPetersenVert := ⟨{0, 2}, by decide⟩
 
 lemma deletedPetersenA3_def : deletedPetersenA3 = ⟨{0, 2}, by decide⟩ := rfl
 
-@[simp] theorem deletedPetersenA3_val : deletedPetersenA3.1 = {0, 2} := rfl
+@[simp] theorem deletedPetersenA3_val : deletedPetersenA3.val = {0, 2} := rfl
 
 private lemma finset_fin5_card_two_cases (S : Finset (Fin 5))
     (h : S.card = 2 ∧ S ≠ ({3, 4} : Finset (Fin 5))) :
@@ -172,7 +177,7 @@ theorem eq_of_deletedPetersenVert (v : DeletedPetersenVert) :
     v = deletedPetersenX0 ∨ v = deletedPetersenX1 ∨ v = deletedPetersenX2 ∨
       v = deletedPetersenX3 ∨ v = deletedPetersenX4 ∨ v = deletedPetersenX5 ∨
       v = deletedPetersenA1 ∨ v = deletedPetersenA2 ∨ v = deletedPetersenA3 := by
-  rcases finset_fin5_card_two_cases v.1 v.2 with h | h | h | h | h | h | h | h | h <;>
+  rcases finset_fin5_card_two_cases v.val v.property with h | h | h | h | h | h | h | h | h <;>
     simp [DeletedPetersenVert.ext_iff, h]
 
 /-- Explicit graph isomorphism identifying `SimpleGraph.deletedPetersenGraph` ($P^*$) with the
@@ -180,17 +185,17 @@ induced subgraph of `SimpleGraph.petersenGraph` obtained by deleting vertex `(1,
 def deletedPetersenGraphIsoInducePetersenGraph :
     deletedPetersenGraph ≃g petersenGraph.induce {w : Fin 5 × Bool | w ≠ (1, true)} where
   toFun u :=
-    if u.1 = {1, 4} then ⟨(0, false), by decide⟩
-    else if u.1 = {0, 2} then ⟨(1, false), by decide⟩
-    else if u.1 = {1, 3} then ⟨(2, false), by decide⟩
-    else if u.1 = {2, 4} then ⟨(3, false), by decide⟩
-    else if u.1 = {0, 3} then ⟨(4, false), by decide⟩
-    else if u.1 = {2, 3} then ⟨(0, true), by decide⟩
-    else if u.1 = {0, 4} then ⟨(2, true), by decide⟩
-    else if u.1 = {0, 1} then ⟨(3, true), by decide⟩
+    if u.val = {1, 4} then ⟨(0, false), by decide⟩
+    else if u.val = {0, 2} then ⟨(1, false), by decide⟩
+    else if u.val = {1, 3} then ⟨(2, false), by decide⟩
+    else if u.val = {2, 4} then ⟨(3, false), by decide⟩
+    else if u.val = {0, 3} then ⟨(4, false), by decide⟩
+    else if u.val = {2, 3} then ⟨(0, true), by decide⟩
+    else if u.val = {0, 4} then ⟨(2, true), by decide⟩
+    else if u.val = {0, 1} then ⟨(3, true), by decide⟩
     else ⟨(4, true), by decide⟩
   invFun w :=
-    match w.1, w.2 with
+    match w.val, w.property with
     | (i, false), _ => ⟨{i + 1, i + 4}, by fin_cases i <;> decide⟩
     | (i, true), hw =>
       ⟨{i + 2, i + 3}, by fin_cases i <;> first | exact absurd rfl hw | decide⟩
@@ -888,27 +893,27 @@ theorem isIndexCriticalEdge_deletedPetersenCycleEdge :
 def deletedPetersenAut (σ : Equiv.Perm (Fin 5))
     (hσ : ({3, 4} : Finset (Fin 5)).map σ.toEmbedding = {3, 4}) :
     deletedPetersenGraph ≃g deletedPetersenGraph where
-  toFun u := ⟨u.1.map σ.toEmbedding, ⟨by simp [u.2.1], fun heq ↦
-    u.2.2 (Finset.map_inj.mp (heq.trans hσ.symm))⟩⟩
-  invFun u := ⟨u.1.map σ.symm.toEmbedding, ⟨by simp [u.2.1], fun heq ↦ by
+  toFun u := ⟨u.val.map σ.toEmbedding, ⟨by simp [u.property.1], fun heq ↦
+    u.property.2 (Finset.map_inj.mp (heq.trans hσ.symm))⟩⟩
+  invFun u := ⟨u.val.map σ.symm.toEmbedding, ⟨by simp [u.property.1], fun heq ↦ by
     have hσ' : ({3, 4} : Finset (Fin 5)).map σ.symm.toEmbedding = {3, 4} := by
       nth_rw 1 [← hσ]; ext x; simp
-    exact u.2.2 (Finset.map_inj.mp (heq.trans hσ'.symm))⟩⟩
+    exact u.property.2 (Finset.map_inj.mp (heq.trans hσ'.symm))⟩⟩
   left_inv u := by ext x; simp
   right_inv u := by ext x; simp
   map_rel_iff' := Finset.disjoint_map _
 
 lemma deletedPetersenAut_def (σ : Equiv.Perm (Fin 5))
     (hσ : ({3, 4} : Finset (Fin 5)).map σ.toEmbedding = {3, 4}) (u : DeletedPetersenVert) :
-    (deletedPetersenAut σ hσ u).1 = u.1.map σ.toEmbedding := rfl
+    (deletedPetersenAut σ hσ u).val = u.val.map σ.toEmbedding := rfl
 
 @[simp, grind =] theorem deletedPetersenAut_apply_val (σ : Equiv.Perm (Fin 5))
     (hσ : ({3, 4} : Finset (Fin 5)).map σ.toEmbedding = {3, 4}) (u : DeletedPetersenVert) :
-    (deletedPetersenAut σ hσ u).1 = u.1.map σ.toEmbedding := rfl
+    (deletedPetersenAut σ hσ u).val = u.val.map σ.toEmbedding := rfl
 
 @[simp] theorem deletedPetersenAut_symm_apply_val (σ : Equiv.Perm (Fin 5))
     (hσ : ({3, 4} : Finset (Fin 5)).map σ.toEmbedding = {3, 4}) (u : DeletedPetersenVert) :
-    ((deletedPetersenAut σ hσ).symm u).1 = u.1.map σ.symm.toEmbedding := rfl
+    ((deletedPetersenAut σ hσ).symm u).val = u.val.map σ.symm.toEmbedding := rfl
 
 private lemma isIndexCriticalEdge_of_aut_spoke (σ : Equiv.Perm (Fin 5))
     (hσ : ({3, 4} : Finset (Fin 5)).map σ.toEmbedding = {3, 4}) {e : Sym2 DeletedPetersenVert}

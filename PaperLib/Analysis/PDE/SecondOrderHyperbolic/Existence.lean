@@ -1,7 +1,8 @@
 module
 
 public import PaperLib.Analysis.PDE.SecondOrderHyperbolic.GalerkinEnergy
-public import Mathlib.Analysis.Convex.Uniform
+public import Mathlib.Analysis.Convex.Uniform.Function
+public import Mathlib.Analysis.Convex.Uniform.Space
 
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.InnerProductSpace.Projection.Basic
@@ -18,7 +19,10 @@ import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.UniformConvex
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Lions–Magenes Weak and Strong Well-Posedness for Second-Order Hyperbolic Equations
@@ -56,6 +60,9 @@ Banach space and $H$ a real Hilbert space, under pure standard Lean axioms.
 * J.-L. Lions and E. Magenes, *Non-Homogeneous Boundary Value Problems and Applications*, Vol. I,
   Springer, 1972, Ch. 3, §8.
 * L. C. Evans, *Partial Differential Equations*, 2nd ed., AMS, 2010, §7.2.
+* Benedikt Klein, Mario Ohlberger, Thomas Schuster, *Adaptive Reduced-Basis Trust-Region Methods
+  for Defect Identification in Elastic Materials*, arXiv:2605.19896 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -257,7 +264,8 @@ private lemma finiteDimensional_map_sub {E F : Type*} [AddCommGroup E] [Module �
     [AddCommGroup F] [Module ℝ F] (f : E →ₗ[ℝ] F) (W : Submodule ℝ E)
     [FiniteDimensional ℝ W] : FiniteDimensional ℝ (W.map f) :=
   FiniteDimensional.of_surjective
-    (LinearMap.codRestrict (W.map f) (f.comp W.subtype) fun x ↦ Submodule.mem_map_of_mem x.2)
+    (LinearMap.codRestrict (W.map f) (f.comp W.subtype) fun x ↦
+      Submodule.mem_map_of_mem x.property)
     fun ⟨_, hy⟩ ↦ by rcases Submodule.mem_map.mp hy with ⟨x, hx, rfl⟩; exact ⟨⟨x, hx⟩, rfl⟩
 
 private lemma integral_dual_apply_le_norm_mul_norm {E : Type*} [NormedAddCommGroup E]

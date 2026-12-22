@@ -3,6 +3,7 @@ module
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.GroupTheory.Perm.Cycle.Factors
 
+import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import TauCeti.GroupTheory.Perm.Basic
@@ -50,24 +51,29 @@ Classical interval exchange and interval rearrangement theory following M. Keane
 (1975), 25--31; G. Rauzy, *Acta Arith.* 34 (1979), 315--328; W. A. Veech, *Ann. of Math.* 115
 (1982), 201--242; A. Teplinsky, *Ukrainian Math. J.* 75 (2023), 282--304; and A. Teplinsky,
 *Ukrainian Math. J.* 76 (2024), 501--521. Matches:
-- `\label{sec:dyn-ire-defs}`: interval rearrangement schemes, positivity, and duality.
-- `\label{def:dyn-ire-scheme}`: `Dynamics.IRSide`, `Dynamics.IRSide.flip`, `Dynamics.IRLabel`,
+- interval rearrangement schemes, positivity, and duality.
+- `Dynamics.IRSide`, `Dynamics.IRSide.flip`, `Dynamics.IRLabel`,
   `Dynamics.IRScheme`, `Dynamics.flipLabelPerm`.
-- `\label{def:dyn-ire-allowed-positive}`: `Dynamics.ireLength`, `Dynamics.IsAllowedIREndpoints`,
+- `Dynamics.ireLength`, `Dynamics.IsAllowedIREndpoints`,
   `Dynamics.IsPositiveIRE`, `Dynamics.IsPositiveIRScheme`, `Dynamics.IREEndpointPositive`.
-- `\label{prop:dyn-ire-cone}`: `Dynamics.IsAllowedIREndpoints.add_const`,
+- `Dynamics.IsAllowedIREndpoints.add_const`,
   `Dynamics.IsAllowedIREndpoints.smul`, `Dynamics.IsAllowedIREndpoints.add`,
   `Dynamics.IsPositiveIRE.endpointPositive`, `Dynamics.IsPositiveIRE.add_const`,
   `Dynamics.IsPositiveIRE.smul_pos`, `Dynamics.IsPositiveIRE.add`,
   `Dynamics.not_isPositiveIRScheme_of_fixed_b`, `Dynamics.not_isPositiveIRScheme_of_fixed_e`.
-- `\label{thm:dyn-ire-cycle-balance}`: `Dynamics.isPositiveIRScheme_iff_exists_pos_cycle_balance`,
+- `Dynamics.isPositiveIRScheme_iff_exists_pos_cycle_balance`,
   `Dynamics.IsAllowedIREndpoints.sum_signed_ireLength_sameCycle_eq_zero`.
-- `\label{def:dyn-ire-duality}`: `Dynamics.dualIRScheme`.
-- `\label{prop:dyn-ire-duality-props}`: `Dynamics.dualIRScheme_dualIRScheme`,
+- `Dynamics.dualIRScheme`.
+- `Dynamics.dualIRScheme_dualIRScheme`,
   `Dynamics.dualIRScheme_involutive`, `Dynamics.symm_dualIRScheme_apply`.
-- `\label{prop:dyn-ire-unit-witness}`: `Dynamics.unitSwapScheme`, `Dynamics.unitSwapEndpoints`,
+- `Dynamics.unitSwapScheme`, `Dynamics.unitSwapEndpoints`,
   `Dynamics.isPositiveIRE_unitSwapScheme`, `Dynamics.isPositiveIRScheme_unitSwapScheme`,
   `Dynamics.dualIRScheme_unitSwapScheme`, `Dynamics.not_isPositiveIRScheme_one`.
+
+## References
+
+* Alexey Teplinsky, *Linear-fractional rotational interval exchange transformations*,
+  arXiv:2609.40261 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

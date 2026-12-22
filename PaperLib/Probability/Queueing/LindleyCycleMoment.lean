@@ -52,6 +52,12 @@ Springer, 2003, Ch. VI and X; Gut, *Stopped Random Walks*, 2nd ed., Springer, 20
   `ProbabilityTheory.integral_lindleyCycleLen_sq_dirac_neg_one`,
   `ProbabilityTheory.exists_mg1_lindleyCycleLen_sq_uniform_bound_expMeasure`,
   `ProbabilityTheory.exists_mg1_lindleyCycleLen_sq_uniform_bound_dirac`.
+
+## References
+
+* Yoshiaki Inoue, Michel Mandjes, Liron Ravner, *Structure-Aware Online Optimization of the Age
+  of Information with Unknown System Statistics*, arXiv:2610.13142 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -104,7 +110,7 @@ private lemma truncPartialSum_succ (B : ℝ) (n : ℕ) (ω : WalkStepSpace) :
   simp [truncPartialSum, Finset.sum_range_succ]
 
 private def truncHitTime (B w : ℝ) : WalkStepSpace → WithTop ℕ :=
-  hittingAfter (truncPartialSum B) (Set.Iic (-w)) 1
+  fun ω ↦ Function.hittingAfter (truncPartialSum B · ω) (Set.Iic (-w)) 1
 
 private def truncHitCap (B w : ℝ) (m : ℕ) (ω : WalkStepSpace) : ℕ :=
   match truncHitTime B w ω with
@@ -153,29 +159,30 @@ private lemma preHitInd_sq (B w : ℝ) (j : ℕ) (ω : WalkStepSpace) :
 
 private lemma exists_measurable_prefix_preHitInd (B w : ℝ) (j : ℕ) :
     ∃ g : (Fin j → ℝ) → ℝ, Measurable g ∧
-      preHitInd B w j = fun ω : WalkStepSpace ↦ g (fun r : Fin j ↦ ω r.1) := by
+      preHitInd B w j = fun ω : WalkStepSpace ↦ g (fun r : Fin j ↦ ω r.val) := by
   let Sfin (k : Fin (j + 1)) (u : Fin j → ℝ) : ℝ :=
-    ∑ i : Fin k.1, max (u ⟨i.1, Nat.lt_of_lt_of_le i.2 (Nat.le_of_lt_succ k.2)⟩) (-B)
+    ∑ i : Fin k.val,
+      max (u ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.le_of_lt_succ k.isLt)⟩) (-B)
   have hS_meas (k : Fin (j + 1)) : Measurable (Sfin k) :=
     Finset.measurable_sum Finset.univ fun i _ ↦
       (measurable_pi_apply _).max measurable_const
   have hS_eq (k : Fin (j + 1)) (ω : WalkStepSpace) :
-      Sfin k (fun r : Fin j ↦ ω r.1) = truncPartialSum B k.1 ω := by
+      Sfin k (fun r : Fin j ↦ ω r.val) = truncPartialSum B k.val ω := by
     simp only [Sfin, truncPartialSum]
-    exact Fin.sum_univ_eq_sum_range (fun i ↦ max (ω i) (-B)) k.1
-  let E : Set (Fin j → ℝ) := ⋂ k : Fin (j + 1), {u | 1 ≤ k.1 → -w < Sfin k u}
+    exact Fin.sum_univ_eq_sum_range (fun i ↦ max (ω i) (-B)) k.val
+  let E : Set (Fin j → ℝ) := ⋂ k : Fin (j + 1), {u | 1 ≤ k.val → -w < Sfin k u}
   have hE_meas : MeasurableSet E := by
     refine MeasurableSet.iInter fun k ↦ ?_
-    by_cases hk : 1 ≤ k.1
+    by_cases hk : 1 ≤ k.val
     · simp only [hk, forall_const]
       exact measurableSet_lt measurable_const (hS_meas k)
     · simp [hk]
   refine ⟨E.indicator (fun _ ↦ 1), measurable_const.indicator hE_meas, ?_⟩
   ext ω
-  have hmem : (fun r : Fin j ↦ ω r.1) ∈ E ↔ (j : WithTop ℕ) < truncHitTime B w ω := by
+  have hmem : (fun r : Fin j ↦ ω r.val) ∈ E ↔ (j : WithTop ℕ) < truncHitTime B w ω := by
     have hiff : truncHitTime B w ω ≤ (j : WithTop ℕ) ↔
         ∃ k ∈ Set.Icc 1 j, truncPartialSum B k ω ∈ Set.Iic (-w) :=
-      hittingAfter_le_iff
+      Function.hittingAfter_le_iff
     rw [← not_le, hiff]
     simp only [E, Set.mem_iInter, Set.mem_ofPred_eq, Set.mem_Icc, Set.mem_Iic, hS_eq,
       not_exists, not_and, not_le]
@@ -183,7 +190,7 @@ private lemma exists_measurable_prefix_preHitInd (B w : ℝ) (j : ℕ) :
     · intro h k ⟨hk1, hkj⟩
       exact h ⟨k, Nat.lt_succ_of_le hkj⟩ hk1
     · intro h k hk1
-      exact h k.1 ⟨hk1, Nat.le_of_lt_succ k.2⟩
+      exact h k.val ⟨hk1, Nat.le_of_lt_succ k.isLt⟩
   by_cases hlt : (j : WithTop ℕ) < truncHitTime B w ω
   · rw [preHitInd, Set.indicator_of_mem hlt, Set.indicator_of_mem (hmem.mpr hlt)]
   · rw [preHitInd, Set.indicator_of_notMem hlt, Set.indicator_of_notMem ( mt hmem.mp hlt)]
@@ -191,7 +198,7 @@ private lemma exists_measurable_prefix_preHitInd (B w : ℝ) (j : ℕ) :
 private lemma measurable_preHitInd (B w : ℝ) (j : ℕ) : Measurable (preHitInd B w j) := by
   obtain ⟨g, hg, heq⟩ := exists_measurable_prefix_preHitInd B w j
   rw [heq]
-  exact hg.comp (measurable_pi_iff.mpr fun r ↦ measurable_pi_apply r.1)
+  exact hg.comp (measurable_pi_iff.mpr fun r ↦ measurable_pi_apply r.val)
 
 private lemma sum_range_truncHitCap (B w : ℝ) (f : ℕ → ℝ) (m : ℕ) (ω : WalkStepSpace) :
     ∑ j ∈ Finset.range (truncHitCap B w m ω), f j =
@@ -241,7 +248,8 @@ private lemma neg_le_add_truncPartialSum_truncHitCap {B w : ℝ} (hB : 0 ≤ B) 
       linarith
     | succ r =>
       have hnot : truncPartialSum B (r + 1) ω ∉ Set.Iic (-w) :=
-        notMem_of_lt_hittingAfter hlt_hit (Nat.succ_pos r)
+        Function.notMem_of_lt_hittingAfter (f := fun k ↦ truncPartialSum B k ω)
+          (Nat.succ_pos r) hlt_hit
       have hgt : -w < truncPartialSum B (r + 1) ω := not_le.mp hnot
       linarith
 
@@ -273,7 +281,7 @@ private lemma mul_truncHitCap_le_add_stoppedMartingale {B w μt : ℝ} (hB : 0 �
 
 private lemma exists_measurable_prefix_stoppedMartingale (B w μt : ℝ) (m : ℕ) :
     ∃ g : (Fin m → ℝ) → ℝ, Measurable g ∧
-      stoppedMartingale B w μt m = fun ω : WalkStepSpace ↦ g (fun r : Fin m ↦ ω r.1) := by
+      stoppedMartingale B w μt m = fun ω : WalkStepSpace ↦ g (fun r : Fin m ↦ ω r.val) := by
   induction m with
   | zero =>
     refine ⟨fun _ ↦ 0, measurable_const, ?_⟩
@@ -310,7 +318,7 @@ private lemma lindleyCycleLen_le_truncHitCap {B w w₀ : ℝ} (hw₀_nn : 0 ≤ 
     refine ⟨n, ?_⟩
     have hn_cap : truncHitCap B w n ω = n := by simp [truncHitCap, hhit]
     rw [hn_cap]
-    obtain ⟨k, ⟨hk1, hkn⟩, hkle⟩ := (hittingAfter_le_iff (i := n)).mp hhit.le
+    obtain ⟨k, ⟨hk1, hkn⟩, hkle⟩ := (Function.hittingAfter_le_iff (t := n)).mp hhit.le
     have hexists_zero : ∃ j ∈ Set.Icc 1 k, X j = 0 := by
       by_contra hno
       push Not at hno
@@ -343,8 +351,8 @@ private lemma lindleyCycleLen_le_truncHitCap {B w w₀ : ℝ} (hw₀_nn : 0 ≤ 
       have hk_le : truncPartialSum B k ω ≤ -w := hkle
       linarith
     obtain ⟨j, ⟨hj1, hjk⟩, hj0⟩ := hexists_zero
-    have hhit_X : hittingAfter (fun m (y : ℕ → ℝ) ↦ y m) {0} 1 X ≤ (n : WithTop ℕ) :=
-      (hittingAfter_le_of_mem (u := fun m (y : ℕ → ℝ) ↦ y m) (s := {0}) (n := 1) (ω := X)
+    have hhit_X : Function.hittingAfter X {0} 1 ≤ (n : WithTop ℕ) :=
+      (Function.hittingAfter_le_of_mem (f := X) (A := {0}) (t₀ := 1)
         hj1 (Set.mem_singleton_iff.mpr hj0)).trans (WithTop.coe_le_coe.mpr (hjk.trans hkn))
     have hregen : lindleyRegenTimeWithTop (fun m (y : ℕ → ℝ) ↦ y m) 0 X ≤ (n : WithTop ℕ) := by
       rwa [lindleyRegenTimeWithTop_zero_eq_hittingAfter]
@@ -360,7 +368,7 @@ private lemma lindleyCycleLen_le_truncHitCap {B w w₀ : ℝ} (hw₀_nn : 0 ≤ 
       exact WithTop.coe_le_coe.mp hregen
 
 private lemma indepFun_prefix_coord {μZ : Measure ℝ} [IsProbabilityMeasure μZ] (j : ℕ) :
-    IndepFun (fun ω : WalkStepSpace ↦ fun r : Fin j ↦ ω r.1) (fun ω ↦ ω j) (walkStepLaw μZ) := by
+    IndepFun (fun ω : WalkStepSpace ↦ fun r : Fin j ↦ ω r.val) (fun ω ↦ ω j) (walkStepLaw μZ) := by
   have hind : iIndepFun (fun n (ω : WalkStepSpace) ↦ ω n) (walkStepLaw μZ) := by
     rw [walkStepLaw_def]
     exact iIndepFun_infinitePi fun _ ↦ measurable_id
@@ -494,7 +502,7 @@ private lemma lintegral_iSup_truncHitCap_sq_le {μZ : Measure ℝ} [IsProbabilit
             (Δ m) P := by
           have hprod : (fun ω ↦ stoppedMartingale B w μt m ω * preHitInd B w m ω) =
               fun ω : WalkStepSpace ↦
-                (fun u : Fin m → ℝ ↦ gm u * gi u) (fun r : Fin m ↦ ω r.1) := by
+                (fun u : Fin m → ℝ ↦ gm u * gi u) (fun r : Fin m ↦ ω r.val) := by
             ext ω; simp [hgm_eq, hgi_eq]
           rw [hprod]
           exact (indepFun_prefix_coord (μZ := μZ) m).comp (hgm_meas.mul hgi_meas)
@@ -670,7 +678,6 @@ theorem integrable_lindleyWalkCycleLen_sq {μZ : Measure ℝ} [IsProbabilityMeas
   have hlen : lindleyCycleLen (fun n (y : ℕ → ℝ) ↦ y n) 0 (Φ ω) = lindleyWalkCycleLen ω := by
     rw [lindleyCycleLen_zero, lindleyRegenTime_def, lindleyWalkCycleLen_def,
       lindleyRegenTimeWithTop_zero_eq_hittingAfter, lindleyFirstReturnWalk_def]
-    rfl
   dsimp only [Function.comp_def]
   rw [hlen]
 
@@ -829,7 +836,7 @@ theorem exists_mg1_lindleyCycleLen_sq_uniform_bound {μS : Measure ℝ} [IsProba
   have hlaw_lam := hpath_law hlam_pos
   have hlaw_max := hpath_law hlamMax
   have hae_fin : ∀ᵐ ω ∂Pc,
-      hittingAfter (fun m (y : ℕ → ℝ) ↦ y m) {0} 1 (pathFn lamMax ω) ≠ ⊤ := by
+      Function.hittingAfter (pathFn lamMax ω) {0} 1 ≠ ⊤ := by
     have h1 := markovChainLaw_dirac_hittingAfter_zero_ne_top
       (hZMax2.integrable one_le_two) hZMax_neg w₀
     have hm := measurableSet_hittingAfter_coord_ne_top (measurableSet_singleton (0 : ℝ)) 1
@@ -845,7 +852,7 @@ theorem exists_mg1_lindleyCycleLen_sq_uniform_bound {μS : Measure ℝ} [IsProba
       fun ω ↦ ENNReal.ofReal (g (pathFn lamMax ω)) := by
     filter_upwards [hae_fin] with ω hfin
     obtain ⟨k, hk⟩ := WithTop.ne_top_iff_exists.mp hfin
-    obtain ⟨j, ⟨hj1, hjk⟩, hj0⟩ := (hittingAfter_le_iff (i := k)).mp hk.symm.le
+    obtain ⟨j, ⟨hj1, hjk⟩, hj0⟩ := (Function.hittingAfter_le_iff (t := k)).mp hk.symm.le
     have hpath_le : pathFn lam ω j ≤ pathFn lamMax ω j := by
       refine lindleyWait_mono le_rfl (fun i _ ↦ ?_) (fun _ _ ↦ le_rfl)
       have hinv : lamMax⁻¹ ≤ lam⁻¹ := inv_anti₀ hlam_pos hlam_mem.2
@@ -857,10 +864,10 @@ theorem exists_mg1_lindleyCycleLen_sq_uniform_bound {μS : Measure ℝ} [IsProba
     have hlam_zero : pathFn lam ω j = 0 :=
       le_antisymm (hpath_le.trans (Set.mem_singleton_iff.mp hj0).le)
         (lindleyWait_nonneg hw₀.1 _ _ j)
-    have hhit_lam : hittingAfter (fun m (y : ℕ → ℝ) ↦ y m) {0} 1 (pathFn lam ω) ≤
+    have hhit_lam : Function.hittingAfter (pathFn lam ω) {0} 1 ≤
         (k : WithTop ℕ) :=
-      (hittingAfter_le_of_mem (u := fun m (y : ℕ → ℝ) ↦ y m) (s := {0}) (n := 1)
-        (ω := pathFn lam ω) hj1 (Set.mem_singleton_iff.mpr hlam_zero)).trans
+      (Function.hittingAfter_le_of_mem (f := pathFn lam ω) (A := {0}) (t₀ := 1)
+        hj1 (Set.mem_singleton_iff.mpr hlam_zero)).trans
         (WithTop.coe_le_coe.mpr hjk)
     have hregen_lam : lindleyRegenTimeWithTop (fun m (y : ℕ → ℝ) ↦ y m) 0 (pathFn lam ω) ≤
         (k : WithTop ℕ) := by
@@ -926,11 +933,11 @@ private lemma markovChainLaw_dirac_zero_dirac_neg_one :
 
 private lemma lindleyCycleLen_zero_const_zero :
     lindleyCycleLen (fun n (y : ℕ → ℝ) ↦ y n) 0 (fun _ : ℕ ↦ (0 : ℝ)) = 1 := by
-  have hhit : hittingAfter (fun n (y : ℕ → ℝ) ↦ y n) {0} 1 (fun _ : ℕ ↦ (0 : ℝ)) = 1 :=
+  have hhit : Function.hittingAfter (fun _ : ℕ ↦ (0 : ℝ)) {0} 1 = 1 :=
     le_antisymm
-      (hittingAfter_le_of_mem (u := fun n (y : ℕ → ℝ) ↦ y n) (s := {0}) (n := 1)
-        (ω := fun _ : ℕ ↦ (0 : ℝ)) le_rfl rfl)
-      (le_hittingAfter (fun _ : ℕ ↦ (0 : ℝ)))
+      (Function.hittingAfter_le_of_mem (f := fun _ : ℕ ↦ (0 : ℝ)) (A := {0}) (t₀ := 1)
+        le_rfl rfl)
+      (Function.start_le_hittingAfter (fun _ : ℕ ↦ (0 : ℝ)) {0} 1)
   rw [lindleyCycleLen_zero, lindleyRegenTime_def, lindleyRegenTimeWithTop_zero_eq_hittingAfter,
     hhit]
   rfl

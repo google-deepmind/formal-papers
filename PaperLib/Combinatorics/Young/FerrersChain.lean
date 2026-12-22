@@ -49,6 +49,11 @@ All results are proved under standard Lean axioms.
   `YoungDiagram.length_ferrersWord_staircase`, `YoungDiagram.ferrersBoundaryCorners_staircase_even`,
   `YoungDiagram.ferrersBoundaryCorners_staircase_odd`, `YoungDiagram.ferrersWord_staircase_even`,
   `YoungDiagram.ferrersWord_staircase_odd`.
+
+## References
+
+* Sherry H. F. Yan, *Ascent sequences and 3-nonnesting set partitions*, arXiv:1208.1915 (2012)
+  (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -278,14 +283,14 @@ by the sum of the filling entries in the corresponding column of `F`. -/
 theorem card_ferrersGrowthBoundary_succ_of_right {F : YoungDiagram} {M : ℕ → ℕ → ℕ}
     (hM : ∀ x y, M x y ≤ 1) {i : Fin (ferrersWord F).length}
     (hi : (ferrersWord F)[i] = .right) :
-    let x := ((ferrersBoundaryCorners F)[i.1]'(Nat.lt_succ_of_lt i.isLt |>.trans_eq
+    let x := ((ferrersBoundaryCorners F)[i.val]'(Nat.lt_succ_of_lt i.isLt |>.trans_eq
       (by rw [length_ferrersBoundaryCorners, length_ferrersWord]))).1
     (ferrersGrowthBoundary F M i.succ).card =
       (ferrersGrowthBoundary F M i.castSucc).card + ∑ y' ∈ Finset.range (F.colLen x), M x y' := by
   have hr := ferrersStep_right i hi
   dsimp only at hr
-  have h1 : (i.castSucc : Fin ((ferrersWord F).length + 1)).1 = i.1 := rfl
-  have h2 : (i.succ : Fin ((ferrersWord F).length + 1)).1 = i.1 + 1 := rfl
+  have h1 : (i.castSucc : Fin ((ferrersWord F).length + 1)).val = i.val := rfl
+  have h2 : (i.succ : Fin ((ferrersWord F).length + 1)).val = i.val + 1 := rfl
   rw [ferrersGrowthBoundary_apply, ferrersGrowthBoundary_apply]
   simp only [h1, h2, hr.1, ← hr.2]
   exact card_rectGrowth_succ_left hM _ _
@@ -295,14 +300,14 @@ the sum of the filling entries in the corresponding row of `F`. -/
 theorem card_ferrersGrowthBoundary_castSucc_of_down {F : YoungDiagram} {M : ℕ → ℕ → ℕ}
     (hM : ∀ x y, M x y ≤ 1) {i : Fin (ferrersWord F).length}
     (hi : (ferrersWord F)[i] = .down) :
-    let y := ((ferrersBoundaryCorners F)[i.1]'(Nat.lt_succ_of_lt i.isLt |>.trans_eq
+    let y := ((ferrersBoundaryCorners F)[i.val]'(Nat.lt_succ_of_lt i.isLt |>.trans_eq
       (by rw [length_ferrersBoundaryCorners, length_ferrersWord]))).2 - 1
     (ferrersGrowthBoundary F M i.castSucc).card =
       (ferrersGrowthBoundary F M i.succ).card + ∑ x' ∈ Finset.range (F.rowLen y), M x' y := by
   have hd := ferrersStep_down i hi
   dsimp only at hd
-  have h1 : (i.castSucc : Fin ((ferrersWord F).length + 1)).1 = i.1 := rfl
-  have h2 : (i.succ : Fin ((ferrersWord F).length + 1)).1 = i.1 + 1 := rfl
+  have h1 : (i.castSucc : Fin ((ferrersWord F).length + 1)).val = i.val := rfl
+  have h2 : (i.succ : Fin ((ferrersWord F).length + 1)).val = i.val + 1 := rfl
   rw [ferrersGrowthBoundary_apply, ferrersGrowthBoundary_apply]
   simp only [h1, h2, hd.1, ← hd.2.2]
   obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hd.2.1)
@@ -318,7 +323,7 @@ step contains exactly one `1`. -/
 theorem isSingleSquareAdd_ferrersGrowthBoundary_of_right_iff {F : YoungDiagram} {M : ℕ → ℕ → ℕ}
     (hM : ∀ x y, M x y ≤ 1) {i : Fin (ferrersWord F).length}
     (hi : (ferrersWord F)[i] = .right) :
-    let x := ((ferrersBoundaryCorners F)[i.1]'(Nat.lt_succ_of_lt i.isLt |>.trans_eq
+    let x := ((ferrersBoundaryCorners F)[i.val]'(Nat.lt_succ_of_lt i.isLt |>.trans_eq
       (by rw [length_ferrersBoundaryCorners, length_ferrersWord]))).1
     IsSingleSquareAdd (ferrersGrowthBoundary F M i.castSucc) (ferrersGrowthBoundary F M i.succ) ↔
       ∑ y' ∈ Finset.range (F.colLen x), M x y' = 1 := by
@@ -335,7 +340,7 @@ the step sums to `0`. -/
 theorem ferrersGrowthBoundary_succ_eq_castSucc_of_right_iff {F : YoungDiagram} {M : ℕ → ℕ → ℕ}
     (hM : ∀ x y, M x y ≤ 1) {i : Fin (ferrersWord F).length}
     (hi : (ferrersWord F)[i] = .right) :
-    let x := ((ferrersBoundaryCorners F)[i.1]'(Nat.lt_succ_of_lt i.isLt |>.trans_eq
+    let x := ((ferrersBoundaryCorners F)[i.val]'(Nat.lt_succ_of_lt i.isLt |>.trans_eq
       (by rw [length_ferrersBoundaryCorners, length_ferrersWord]))).1
     ferrersGrowthBoundary F M i.succ = ferrersGrowthBoundary F M i.castSucc ↔
       ∑ y' ∈ Finset.range (F.colLen x), M x y' = 0 := by
@@ -353,7 +358,7 @@ the step contains exactly one `1`. -/
 theorem isSingleSquareAdd_ferrersGrowthBoundary_of_down_iff {F : YoungDiagram} {M : ℕ → ℕ → ℕ}
     (hM : ∀ x y, M x y ≤ 1) {i : Fin (ferrersWord F).length}
     (hi : (ferrersWord F)[i] = .down) :
-    let y := ((ferrersBoundaryCorners F)[i.1]'(Nat.lt_succ_of_lt i.isLt |>.trans_eq
+    let y := ((ferrersBoundaryCorners F)[i.val]'(Nat.lt_succ_of_lt i.isLt |>.trans_eq
       (by rw [length_ferrersBoundaryCorners, length_ferrersWord]))).2 - 1
     IsSingleSquareAdd (ferrersGrowthBoundary F M i.succ) (ferrersGrowthBoundary F M i.castSucc) ↔
       ∑ x' ∈ Finset.range (F.rowLen y), M x' y = 1 := by
@@ -370,7 +375,7 @@ of the step sums to `0`. -/
 theorem ferrersGrowthBoundary_succ_eq_castSucc_of_down_iff {F : YoungDiagram} {M : ℕ → ℕ → ℕ}
     (hM : ∀ x y, M x y ≤ 1) {i : Fin (ferrersWord F).length}
     (hi : (ferrersWord F)[i] = .down) :
-    let y := ((ferrersBoundaryCorners F)[i.1]'(Nat.lt_succ_of_lt i.isLt |>.trans_eq
+    let y := ((ferrersBoundaryCorners F)[i.val]'(Nat.lt_succ_of_lt i.isLt |>.trans_eq
       (by rw [length_ferrersBoundaryCorners, length_ferrersWord]))).2 - 1
     ferrersGrowthBoundary F M i.succ = ferrersGrowthBoundary F M i.castSucc ↔
       ∑ x' ∈ Finset.range (F.rowLen y), M x' y = 0 := by
@@ -429,7 +434,7 @@ theorem isFerrersSEChain_iff {F : YoungDiagram} {M : ℕ → ℕ → ℕ} {c : L
 bounds the lengths of NE-chains in the rectangle strictly south-west of that corner. -/
 theorem exists_isRectNEChain_ferrersBoundaryCorner_iff (F : YoungDiagram) {M : ℕ → ℕ → ℕ}
     (hM : ∀ x y, M x y ≤ 1) (i : Fin ((ferrersWord F).length + 1)) (k : ℕ) :
-    let p := (ferrersBoundaryCorners F)[i.1]'(i.isLt.trans_eq
+    let p := (ferrersBoundaryCorners F)[i.val]'(i.isLt.trans_eq
       (by rw [length_ferrersBoundaryCorners, length_ferrersWord]))
     (∃ c, IsRectNEChain M p.1 p.2 c ∧ c.length = k) ↔
       k ≤ (ferrersGrowthBoundary F M i).rowLen 0 := by
@@ -440,7 +445,7 @@ theorem exists_isRectNEChain_ferrersBoundaryCorner_iff (F : YoungDiagram) {M : �
 bounds the lengths of SE-chains in the rectangle strictly south-west of that corner. -/
 theorem exists_isRectSEChain_ferrersBoundaryCorner_iff (F : YoungDiagram) {M : ℕ → ℕ → ℕ}
     (hM : ∀ x y, M x y ≤ 1) (i : Fin ((ferrersWord F).length + 1)) (k : ℕ) :
-    let p := (ferrersBoundaryCorners F)[i.1]'(i.isLt.trans_eq
+    let p := (ferrersBoundaryCorners F)[i.val]'(i.isLt.trans_eq
       (by rw [length_ferrersBoundaryCorners, length_ferrersWord]))
     (∃ c, IsRectSEChain M p.1 p.2 c ∧ c.length = k) ↔
       k ≤ (ferrersGrowthBoundary F M i).colLen 0 := by
@@ -532,7 +537,7 @@ theorem exists_isFerrersNEChain_length_iff {F : YoungDiagram} {M : ℕ → ℕ �
     rw [isRectNEChain_iff] at hc
     refine ⟨c, ?_, hlen⟩
     refine isFerrersNEChain_iff.mpr ⟨fun p hp ↦ ?_, hc.2⟩
-    have hmem_corner : (ferrersBoundaryCorners F)[i.1]'(i.isLt.trans_eq
+    have hmem_corner : (ferrersBoundaryCorners F)[i.val]'(i.isLt.trans_eq
         (by rw [length_ferrersBoundaryCorners, length_ferrersWord])) ∈
         ferrersBoundaryCorners F :=
       List.getElem_mem _
@@ -572,7 +577,7 @@ theorem exists_isFerrersSEChain_box_length_iff {F : YoungDiagram} {M : ℕ → �
     obtain ⟨c, hc, hlen⟩ :=
       (exists_isRectSEChain_ferrersBoundaryCorner_iff F hM.le_one i k).mpr hi
     rw [isRectSEChain_iff] at hc
-    have hmem_corner : (ferrersBoundaryCorners F)[i.1]'(i.isLt.trans_eq
+    have hmem_corner : (ferrersBoundaryCorners F)[i.val]'(i.isLt.trans_eq
         (by rw [length_ferrersBoundaryCorners, length_ferrersWord])) ∈
         ferrersBoundaryCorners F :=
       List.getElem_mem _

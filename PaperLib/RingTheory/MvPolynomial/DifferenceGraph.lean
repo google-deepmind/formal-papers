@@ -59,6 +59,11 @@ translation-invariant multivariate polynomials:
 * `MvPolynomial.symmSquareGraphMonomial_two_mem_squareGraphCone`,
   `MvPolynomial.X_zero_sq_add_X_one_sq_not_mem_pstSubmodule`,
   `MvPolynomial.neg_symmSquareGraphMonomial_not_mem_squareGraphCone`
+
+## References
+
+* Cordian Riener, Boris Shapiro, *Discriminants of derivatives: square graphs and sums of
+  squares*, arXiv:2605.25743 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -123,7 +128,7 @@ theorem IsLoopless.add {G₁ G₂ : Sym2 V →₀ ℕ} (h₁ : IsLoopless G₁) 
 
 theorem IsLoopless.smul {G : Sym2 V →₀ ℕ} (c : ℕ) (hG : IsLoopless G) :
     IsLoopless (c • G) := fun v ↦ by
-  simp only [Finsupp.smul_apply, smul_eq_mul, mul_eq_zero]
+  simp only [smul_apply, smul_eq_mul, mul_eq_zero]
   exact Or.inr (hG v)
 
 /-- Pushing forward a loopless multigraph along an embedding preserves looplessness. -/
@@ -175,7 +180,7 @@ theorem isSquareGraph_iff_exists_eq_two_smul (G : Sym2 V →₀ ℕ) :
     refine ⟨G.mapRange (· / 2) (Nat.zero_div 2), ?_⟩
     ext e
     rcases hG e with ⟨k, hk⟩
-    simp only [Finsupp.smul_apply, smul_eq_mul, Finsupp.mapRange_apply]
+    simp only [smul_apply, smul_eq_mul, Finsupp.mapRange_apply]
     omega
   · rintro ⟨H, rfl⟩
     exact isSquareGraph_two_smul H
@@ -368,22 +373,22 @@ theorem diffSq_self (i : V) : diffSq V R s(i, i) = 0 := by
 theorem rename_diffSq (f : V → W) (e : Sym2 V) :
     rename f (diffSq V R e) = diffSq W R (Sym2.map f e) := by
   induction e using Sym2.ind with
-  | h i j => simp
+  | mk i j => simp
 
 theorem map_diffSq {S : Type*} [CommRing S] (φ : R →+* S) (e : Sym2 V) :
     map φ (diffSq V R e) = diffSq V S e := by
   induction e using Sym2.ind with
-  | h i j => simp
+  | mk i j => simp
 
 theorem isHomogeneous_diffSq (e : Sym2 V) : (diffSq V R e).IsHomogeneous 2 := by
   induction e using Sym2.ind with
-  | h i j =>
+  | mk i j =>
     rw [diffSq_mk]
     exact ((isHomogeneous_X R i).sub (isHomogeneous_X R j)).pow 2
 
 theorem isTranslationInvariant_diffSq (e : Sym2 V) : IsTranslationInvariant (diffSq V R e) := by
   induction e using Sym2.ind with
-  | h i j =>
+  | mk i j =>
     rw [diffSq_mk]
     exact (isTranslationInvariant_X_sub_X i j).pow 2
 
@@ -453,7 +458,7 @@ theorem edgeDiff_mk_of_gt [LinearOrder V] {i j : V} (hij : j < i) :
 @[simp]
 theorem edgeDiff_sq [LinearOrder V] (e : Sym2 V) : edgeDiff V R e ^ 2 = diffSq V R e := by
   induction e using Sym2.ind with
-  | h i j =>
+  | mk i j =>
     by_cases hij : i ≤ j
     · rw [edgeDiff_mk_of_le hij, diffSq_mk]
     · have hji : j < i := lt_of_not_ge hij
@@ -462,7 +467,7 @@ theorem edgeDiff_sq [LinearOrder V] (e : Sym2 V) : edgeDiff V R e ^ 2 = diffSq V
 
 theorem isHomogeneous_edgeDiff [LinearOrder V] (e : Sym2 V) : (edgeDiff V R e).IsHomogeneous 1 := by
   induction e using Sym2.ind with
-  | h i j =>
+  | mk i j =>
     by_cases hij : i ≤ j
     · rw [edgeDiff_mk_of_le hij]
       exact (isHomogeneous_X R i).sub (isHomogeneous_X R j)
@@ -472,7 +477,7 @@ theorem isHomogeneous_edgeDiff [LinearOrder V] (e : Sym2 V) : (edgeDiff V R e).I
 theorem isTranslationInvariant_edgeDiff [LinearOrder V] (e : Sym2 V) :
     IsTranslationInvariant (edgeDiff V R e) := by
   induction e using Sym2.ind with
-  | h i j =>
+  | mk i j =>
     by_cases hij : i ≤ j
     · rw [edgeDiff_mk_of_le hij]
       exact isTranslationInvariant_X_sub_X i j
@@ -566,7 +571,7 @@ theorem isSquare_squareGraphMonomial (H : Sym2 V →₀ ℕ) :
   refine Finset.prod_induction _ _ (fun _ _ ha hb ↦ ha.mul hb) IsSquare.one fun e _ ↦ ?_
   refine IsSquare.pow _ ?_
   induction e using Sym2.ind with
-  | h i j =>
+  | mk i j =>
     rw [diffSq_mk, sq]
     exact IsSquare.mul_self _
 
@@ -740,7 +745,7 @@ theorem symmGraphMonomial_mem_squareGraphCone_of_isSquareGraph [Fintype V] [Line
   rw [symmGraphMonomial_two_smul]
   refine symmSquareGraphMonomial_mem_squareGraphCone fun v ↦ ?_
   have hv := hloop v
-  simp only [Finsupp.smul_apply, smul_eq_mul, mul_eq_zero, OfNat.ofNat_ne_zero, false_or] at hv
+  simp only [smul_apply, smul_eq_mul, mul_eq_zero, OfNat.ofNat_ne_zero, false_or] at hv
   exact hv
 
 theorem symmSquareGraphEmbed_mem_squareGraphCone [PartialOrder R] [IsOrderedRing R]
@@ -767,7 +772,7 @@ theorem eval_nonneg_of_mem_squareGraphCone [Fintype V] [DecidableEq V] [LinearOr
     exact add_nonneg ha hb
   | smul c a _ ha =>
     rw [show (c : Nonneg R) • a = (c : R) • a from rfl, smul_eq_C_mul, map_mul, eval_C]
-    exact mul_nonneg c.2 ha
+    exact mul_nonneg c.val_nonneg ha
 
 theorem isSymmetric_of_mem_squareGraphCone [Fintype V] [DecidableEq V] [PartialOrder R]
     [IsOrderedRing R] {p : MvPolynomial V R} (hp : p ∈ squareGraphCone V R) : p.IsSymmetric := by

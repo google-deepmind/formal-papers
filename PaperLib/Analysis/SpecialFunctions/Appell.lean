@@ -43,6 +43,12 @@ foundational analytic and algebraic theory:
   `Hypergeometric.appellF2Term_neg_natCast_eq_zero`, `Hypergeometric.appellF2_polynomial_left`,
   `Hypergeometric.appellF2Term_neg_natCast_right_eq_zero`,
   `Hypergeometric.appellF2_polynomial_right`, `Hypergeometric.appellF2_neg_one`.
+
+## References
+
+* M. A. Pathan, M. I. Qureshi, Javid Majid, *Analytical expression for the exact curved surface
+  area of a frustum of hemiellipsoid, through hypergeometric function approach*,
+  arXiv:2210.07964 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -10,7 +10,8 @@ public import TauCeti.Geometry.Polygon.Simple
 
 import Mathlib.Analysis.Convex.Extreme
 import Mathlib.Analysis.Convex.Strict.Extreme
-import Mathlib.Analysis.Convex.Uniform
+import Mathlib.Analysis.Convex.Uniform.Function
+import Mathlib.Analysis.Convex.Uniform.Space
 import Mathlib.Analysis.InnerProductSpace.Convex
 import Mathlib.Analysis.Normed.Affine.AddTorsor
 import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
@@ -61,6 +62,11 @@ isoperimetric inequalities in the Euclidean plane under standard Lean axioms:
 * `Polygon.perimeter_unitSquarePolygon`,
   `Polygon.four_mul_pi_mul_measureReal_enclosedRegion_lt_perimeter_sq_unitSquarePolygon`,
   `Polygon.four_mul_pi_mul_abs_signedArea_eq_perimeter_sq_const`.
+
+## References
+
+* Jérémy Lavollée, Konrad Swanepoel, *A Tight Bound for the Number of Edges of Matchstick
+  Graphs*, arXiv:2209.09800 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -103,13 +109,13 @@ theorem eVariationOn_boundaryParam_Icc_natCast_succ {n : ℕ} [NeZero n]
     simp [g, AffineMap.lineMap_apply]
   apply le_antisymm
   · rw [eVariationOn.congr hcongr]
-    have hlip : LipschitzWith (nndist (poly i) (poly (finRotate n i))) g := by
+    have hlip : LipschitzWith (nnDist (poly i) (poly (finRotate n i))) g := by
       simpa only [Function.comp_def, mul_one] using
         (lipschitzWith_lineMap (𝕜 := ℝ) (poly i) (poly (finRotate n i))).comp
           (Isometry.of_dist_eq fun x y : ℝ ↦ by simp [dist_eq_norm]).lipschitzWith
     have hle := hlip.lipschitzOnWith.comp_eVariationOn_le (Set.mapsTo_id s)
     rw [Function.comp_id, eVariationOn_id_Icc, add_sub_cancel_left, ENNReal.ofReal_one,
-      mul_one, ← edist_nndist, edist_dist, ← poly.edgeLength_def] at hle
+      mul_one, ← eDist_nnDist, edist_dist, ← poly.edgeLength_def] at hle
     exact hle
   · have h0 : (i : ℝ) ∈ s := ⟨le_rfl, le_add_of_nonneg_right zero_le_one⟩
     have h1 : (i : ℝ) + 1 ∈ s := ⟨le_add_of_nonneg_right zero_le_one, le_rfl⟩

@@ -37,10 +37,10 @@ Markov kernels, proved under standard Lean axioms (`propext`, `Classical.choice`
 
 ## Source correspondence (`source/.../DataProcessing/MarkovKernel.tex`)
 
-- `\label{sec:markov-kernel-dqm}`: overview and notation.
-- `\label{def:markov-kernel-score-ops}`: `scoreMapOp{,_def,_apply}`,
+- overview and notation.
+- `scoreMapOp{,_def,_apply}`,
   `scoreCompProdOp{,_def,_apply}`, `scoreBindOp{,_def,_apply}`.
-- `\label{prop:markov-kernel-score-op-props}`: `inner_scoreMapOp_{right,left}`,
+- `inner_scoreMapOp_{right,left}`,
   `integral_mul_scoreMapOp`, `norm_scoreMapOp_le`, `opNorm_scoreMapOp_le`,
   `norm_sq_eq_add_norm_sq_scoreMapOp`, `integral_sq_eq_add_integral_sq_scoreMapOp`,
   `ae_bdd_abs_scoreMapOp_of_ae_bdd_abs`, `scoreMapOp_eq_of_forall_integral_eq`,
@@ -48,26 +48,31 @@ Markov kernels, proved under standard Lean axioms (`propext`, `Classical.choice`
   `inner_scoreBindOp_{right,left}`, `integral_mul_scoreBindOp`, `norm_scoreBindOp_le`,
   `opNorm_scoreBindOp_le`, `norm_sq_eq_add_norm_sq_scoreBindOp`,
   `integral_sq_eq_add_integral_sq_scoreBindOp`.
-- `\label{thm:has-score-at-map}`:
+-
   `HasScoreAt.{map,exists_map,score_map_eq,fisherInfo_map_ne_top,toReal_fisherInfo_map}`.
-- `\label{thm:has-score-at-comp-prod-bind}`: `dqmRemainderSq_compProd`,
+- `dqmRemainderSq_compProd`,
   `HasScoreAt.{compProd,exists_compProd,fisherInfo_compProd,bind,exists_bind,score_bind_eq,
   fisherInfo_bind_ne_top,toReal_fisherInfo_bind}`.
-- `\label{thm:markov-kernel-fisher-loss}`: `HasScoreAt.{integral_mul_score_bind,
+- `HasScoreAt.{integral_mul_score_bind,
   setIntegral_score_bind,integral_sq_eq_add_integral_sq_bind,norm_sq_eq_add_norm_sq_bind,
   toReal_fisherInfo_eq_add_integral_sq_bind,fisherInfo_bind_eq_iff}`.
-- `\label{thm:markov-kernel-rn-score}`: `bind_eq_withDensity_integral`,
+- `bind_eq_withDensity_integral`,
   `toReal_rnDeriv_bind_eq_integral`, `HasScoreAt.ae_mul_score_bind_eq_integral_of_withDensity`,
   `HasScoreAt.ae_score_bind_eq_div_of_withDensity`.
-- `\label{thm:multivariate-markov-kernel-score}`:
+-
   `HasDirectionalScoreAt.{map,exists_map,compProd,exists_compProd,bind,exists_bind}`,
   `HasLinearScoreOpAt.{map,exists_map,compProd,exists_compProd,bind,exists_bind}`,
   `fisherBilin_{scoreMapOp_le,scoreCompProdOp_eq,scoreBindOp_le}`,
   `fisherOperator_{scoreMapOp_le,scoreCompProdOp_eq,scoreBindOp_le}`,
   `posSemidef_fisherMatrix_sub_scoreMapOp`, `fisherMatrix_scoreCompProdOp_eq`,
   `posSemidef_fisherMatrix_sub_scoreBindOp`.
-- `\label{prop:markov-kernel-witnesses}`:
+-
   `exists_hasScoreAt_bind_{strict_lt,eq_zero,eq_pos}_bool`.
+
+## References
+
+* Chiara Amorino, Arnaud Gloter, *Factorization by extremal privacy mechanisms: new insights
+  into efficiency*, arXiv:2507.21769 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -200,7 +205,7 @@ private lemma ae_le_scoreMapOp_of_ae_le {P : Measure Ω} [IsFiniteMeasure P] {T 
     (hT : Measurable T) {M : ℝ} {u : Lp ℝ 2 P} (hu : ∀ᵐ x ∂P, u x ≤ M) :
     ∀ᵐ y ∂(P.map T), scoreMapOp P T hT u y ≤ M := by
   let v := scoreMapOp P T hT u; let A : Set 𝒴 := {y | M < v y}
-  have hA : MeasurableSet A := measurableSet_lt measurable_const v.1.measurable
+  have hA : MeasurableSet A := measurableSet_lt measurable_const v.val.measurable
   by_contra hnot; change ¬ ∀ᵐ y ∂(P.map T), v y ≤ M at hnot
   have hpos : 0 < (P.map T) A :=
     pos_iff_ne_zero.mpr (by simpa only [A, ae_iff, not_le] using hnot)
@@ -426,7 +431,7 @@ private lemma abs_truncReal_le_abs (n : ℕ) (x : ℝ) : |truncReal n x| ≤ |x|
 private noncomputable def truncLp {α : Type*} [MeasurableSpace α] {μ : Measure α}
     (u : Lp ℝ 2 μ) (n : ℕ) : Lp ℝ 2 μ :=
   ((Lp.memLp u).norm.mono' ((measurable_const.max (measurable_const.min measurable_id)).comp
-    u.1.measurable).aestronglyMeasurable (ae_of_all _ fun x ↦ by
+    u.val.measurable).aestronglyMeasurable (ae_of_all _ fun x ↦ by
       rw [Real.norm_eq_abs, Real.norm_eq_abs]; exact abs_truncReal_le_abs n (u x))).toLp
     (fun x ↦ truncReal n (u x))
 
@@ -436,7 +441,8 @@ private lemma tendsto_norm_sub_truncLp_zero {α : Type*} [MeasurableSpace α] {�
     measurable_const.max (measurable_const.min measurable_id)
   have hdc := tendsto_integral_of_dominated_convergence (f := fun _ : α ↦ (0 : ℝ))
     (fun x ↦ 4 * u x ^ 2)
-    (fun n ↦ ((u.1.measurable.sub ((hm n).comp u.1.measurable)).pow_const 2).aestronglyMeasurable)
+    (fun n ↦
+      ((u.val.measurable.sub ((hm n).comp u.val.measurable)).pow_const 2).aestronglyMeasurable)
     ((Lp.memLp u).integrable_sq.const_mul 4) (fun n ↦ ae_of_all _ fun x ↦ by
       rw [Real.norm_of_nonneg (sq_nonneg _), ← sq_abs]
       have htri : |u x - truncReal n (u x)| ≤ 2 * |u x| :=
@@ -551,7 +557,7 @@ private lemma dqmRemainderSq_map_le_of_bdd {Ω 𝒴 : Type*} [mΩ : MeasurableSp
   let v := scoreMapOp P₀ T hT u
   let u' : Ω → ℝ := fun x ↦ truncReal n (u x); let v' : 𝒴 → ℝ := fun y ↦ truncReal n (v y)
   have hm : Measurable (truncReal n) := measurable_const.max (measurable_const.min measurable_id)
-  have hu'_meas := hm.comp u.1.measurable; have hv'_meas := hm.comp v.1.measurable
+  have hu'_meas := hm.comp u.val.measurable; have hv'_meas := hm.comp v.val.measurable
   have hu'_bdd : ∀ x, |u' x| ≤ n := fun x ↦ abs_truncReal_le n (u x)
   have hv'_bdd : ∀ y, |v' y| ≤ n := fun y ↦ abs_truncReal_le n (v y)
   have truncEq : ∀ {x : ℝ}, |x| ≤ n → truncReal n x = x := fun hx ↦ by
@@ -845,7 +851,7 @@ theorem dqmRemainderSq_compProd {P₀ Q : Measure Ω} [IsProbabilityMeasure P₀
     (h / 2) * u x * √((P₀.rnDeriv μ x).toReal)) ^ 2
   have hF_meas : Measurable F := (((Measure.measurable_rnDeriv Q μ).ennreal_toReal.sqrt.sub
     (Measure.measurable_rnDeriv P₀ μ).ennreal_toReal.sqrt).sub ((measurable_const.mul
-      u.1.measurable).mul (Measure.measurable_rnDeriv P₀ μ).ennreal_toReal.sqrt)).pow_const 2
+      u.val.measurable).mul (Measure.measurable_rnDeriv P₀ μ).ennreal_toReal.sqrt)).pow_const 2
   rw [MeasureTheory.dqmRemainderSq_def, MeasureTheory.dqmRemainderSq_def]
   have h_eq1 : ∫ p, (√(((Q ⊗ₘ κ).rnDeriv ((P₀ ⊗ₘ κ) + (Q ⊗ₘ κ)) p).toReal) -
       √(((P₀ ⊗ₘ κ).rnDeriv ((P₀ ⊗ₘ κ) + (Q ⊗ₘ κ)) p).toReal) - (h / 2) *
@@ -1124,7 +1130,7 @@ theorem HasScoreAt.ae_mul_score_bind_eq_integral_of_withDensity {P : ℝ → Mea
         rw [hκ x, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ], measure_univ]
       exact ENNReal.one_lt_top)
   have hF_meas : Measurable (fun p : Ω × 𝒴 ↦ u p.1 * q p.1 p.2) :=
-    (u.1.measurable.comp measurable_fst).mul hq_meas
+    (u.val.measurable.comp measurable_fst).mul hq_meas
   have hF_prod_int : Integrable (fun p : Ω × 𝒴 ↦ u p.1 * q p.1 p.2) ((P θ).prod ν₀) := by
     refine (integrable_prod_iff hF_meas.aestronglyMeasurable).mpr
       ⟨ae_of_all _ fun x ↦ (hq_int_x x).const_mul (u x),

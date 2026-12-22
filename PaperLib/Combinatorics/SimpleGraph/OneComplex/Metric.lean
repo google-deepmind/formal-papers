@@ -34,6 +34,11 @@ metric `SimpleGraph.oneComplexDist`, induced by giving every edge of `G` unit Eu
 - `SimpleGraph.Iso.mapOneComplex`, `SimpleGraph.Iso.oneComplexDist_mapOneComplex`,
   `SimpleGraph.edgeSegment`, `SimpleGraph.edgeSegment_symm`,
   `SimpleGraph.oneComplexDist_edgeSegment_le`.
+
+## References
+
+* Aischa Amrhein, *Characterizing Biautomatic Groups*, arXiv:2105.07509 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -59,26 +64,26 @@ private noncomputable def rightEndpt (G : SimpleGraph V) (x : G.OneComplex) : V 
 private noncomputable def leftOffset (G : SimpleGraph V) (x : G.OneComplex) : ℝ :=
   match G.oneComplexEquiv x with
   | Sum.inl _ => 0
-  | Sum.inr (_, t) => (t.1 : ℝ)
+  | Sum.inr (_, t) => (t.val : ℝ)
 
 private noncomputable def rightOffset (G : SimpleGraph V) (x : G.OneComplex) : ℝ :=
   match G.oneComplexEquiv x with
   | Sum.inl _ => 0
-  | Sum.inr (_, t) => 1 - (t.1 : ℝ)
+  | Sum.inr (_, t) => 1 - (t.val : ℝ)
 
 private lemma leftOffset_nonneg (G : SimpleGraph V) (x : G.OneComplex) :
     0 ≤ leftOffset G x := by
   unfold leftOffset
   cases G.oneComplexEquiv x with
   | inl _ => exact le_rfl
-  | inr p => exact unitInterval.nonneg p.2.1
+  | inr p => exact unitInterval.nonneg p.2.val
 
 private lemma rightOffset_nonneg (G : SimpleGraph V) (x : G.OneComplex) :
     0 ≤ rightOffset G x := by
   unfold rightOffset
   cases G.oneComplexEquiv x with
   | inl _ => exact le_rfl
-  | inr p => exact unitInterval.one_sub_nonneg p.2.1
+  | inr p => exact unitInterval.one_sub_nonneg p.2.val
 
 @[simp] private lemma leftEndpt_vertexMap (G : SimpleGraph V) (v : V) :
     leftEndpt G (G.vertexMap v) = v := by
@@ -129,14 +134,14 @@ components). -/
 noncomputable def oneComplexDist (G : SimpleGraph V) (x y : G.OneComplex) : ℝ :=
   match G.oneComplexEquiv x, G.oneComplexEquiv y with
   | Sum.inr (e₁, t₁), Sum.inr (e₂, t₂) =>
-    by classical exact if e₁ = e₂ then |(t₁.1 : ℝ) - (t₂.1 : ℝ)| else crossDist G x y
+    by classical exact if e₁ = e₂ then |(t₁.val : ℝ) - (t₂.val : ℝ)| else crossDist G x y
   | _, _ => crossDist G x y
 
 private lemma oneComplexDist_eq (G : SimpleGraph V) (x y : G.OneComplex) :
     oneComplexDist G x y =
       match G.oneComplexEquiv x, G.oneComplexEquiv y with
       | Sum.inr (e₁, t₁), Sum.inr (e₂, t₂) =>
-        by classical exact if e₁ = e₂ then |(t₁.1 : ℝ) - (t₂.1 : ℝ)| else crossDist G x y
+        by classical exact if e₁ = e₂ then |(t₁.val : ℝ) - (t₂.val : ℝ)| else crossDist G x y
       | _, _ => crossDist G x y := rfl
 
 /-- Definitional characterization of `SimpleGraph.oneComplexDist` on vertices and open edges. -/
@@ -146,7 +151,7 @@ theorem oneComplexDist_def (G : SimpleGraph V) (x y : G.OneComplex) :
         match G.oneComplexEquiv z with
         | Sum.inl v => (v, v, 0, 0)
         | Sum.inr (e, t) =>
-          (G.defaultOrientation.src e, G.defaultOrientation.dst e, (t.1 : ℝ), 1 - (t.1 : ℝ))
+          (G.defaultOrientation.src e, G.defaultOrientation.dst e, (t.val : ℝ), 1 - (t.val : ℝ))
       let (ux, vx, ax, bx) := d x
       let (uy, vy, ay, by') := d y
       let cross : ℝ :=
@@ -154,7 +159,7 @@ theorem oneComplexDist_def (G : SimpleGraph V) (x y : G.OneComplex) :
             (min (bx + (G.dist vx uy : ℝ) + ay) (bx + (G.dist vx vy : ℝ) + by'))
       match G.oneComplexEquiv x, G.oneComplexEquiv y with
       | Sum.inr (e₁, t₁), Sum.inr (e₂, t₂) =>
-        by classical exact if e₁ = e₂ then |(t₁.1 : ℝ) - (t₂.1 : ℝ)| else cross
+        by classical exact if e₁ = e₂ then |(t₁.val : ℝ) - (t₂.val : ℝ)| else cross
       | _, _ => cross := by
   unfold oneComplexDist crossDist leftEndpt rightEndpt leftOffset rightOffset
   dsimp only
@@ -352,14 +357,14 @@ private lemma oneComplexDist_le_crossDist (G : SimpleGraph V) (x y : G.OneComple
         have hR : rightEndpt G x = G.defaultOrientation.dst e₁ := by simp [rightEndpt, hx]
         have hLy : leftEndpt G y = G.defaultOrientation.src e₁ := by simp [leftEndpt, hy]
         have hRy : rightEndpt G y = G.defaultOrientation.dst e₁ := by simp [rightEndpt, hy]
-        have hLo : leftOffset G x = (t₁.1 : ℝ) := by simp [leftOffset, hx]
-        have hRo : rightOffset G x = 1 - (t₁.1 : ℝ) := by simp [rightOffset, hx]
-        have hLoy : leftOffset G y = (t₂.1 : ℝ) := by simp [leftOffset, hy]
-        have hRoy : rightOffset G y = 1 - (t₂.1 : ℝ) := by simp [rightOffset, hy]
-        have ht10 : 0 ≤ (t₁.1 : ℝ) := unitInterval.nonneg t₁.1
-        have ht11 : (t₁.1 : ℝ) ≤ 1 := unitInterval.le_one t₁.1
-        have ht20 : 0 ≤ (t₂.1 : ℝ) := unitInterval.nonneg t₂.1
-        have ht21 : (t₂.1 : ℝ) ≤ 1 := unitInterval.le_one t₂.1
+        have hLo : leftOffset G x = (t₁.val : ℝ) := by simp [leftOffset, hx]
+        have hRo : rightOffset G x = 1 - (t₁.val : ℝ) := by simp [rightOffset, hx]
+        have hLoy : leftOffset G y = (t₂.val : ℝ) := by simp [leftOffset, hy]
+        have hRoy : rightOffset G y = 1 - (t₂.val : ℝ) := by simp [rightOffset, hy]
+        have ht10 : 0 ≤ (t₁.val : ℝ) := unitInterval.nonneg t₁.val
+        have ht11 : (t₁.val : ℝ) ≤ 1 := unitInterval.le_one t₁.val
+        have ht20 : 0 ≤ (t₂.val : ℝ) := unitInterval.nonneg t₂.val
+        have ht21 : (t₂.val : ℝ) ≤ 1 := unitInterval.le_one t₂.val
         unfold crossDist
         rw [hL, hR, hLy, hRy, hLo, hRo, hLoy, hRoy, dist_self, dist_src_dst_eq_one,
           dist_dst_src_eq_one]
@@ -449,40 +454,41 @@ private lemma crossDist_le_abs_add_crossDist {G : SimpleGraph V} {x y : G.OneCom
     {e : G.edgeSet} {t₁ t₂ : Set.Ioo (0 : unitInterval) 1}
     (hx : G.oneComplexEquiv x = Sum.inr (e, t₁))
     (hy : G.oneComplexEquiv y = Sum.inr (e, t₂)) (z : G.OneComplex) :
-    crossDist G x z ≤ |(t₁.1 : ℝ) - (t₂.1 : ℝ)| + crossDist G y z := by
+    crossDist G x z ≤ |(t₁.val : ℝ) - (t₂.val : ℝ)| + crossDist G y z := by
   have hLx : leftEndpt G x = leftEndpt G y := by simp [leftEndpt, hx, hy]
   have hRx : rightEndpt G x = rightEndpt G y := by simp [rightEndpt, hx, hy]
-  have hLo : leftOffset G x ≤ |(t₁.1 : ℝ) - (t₂.1 : ℝ)| + leftOffset G y := by
+  have hLo : leftOffset G x ≤ |(t₁.val : ℝ) - (t₂.val : ℝ)| + leftOffset G y := by
     simp only [leftOffset, hx, hy]
-    linarith [le_abs_self ((t₁.1 : ℝ) - (t₂.1 : ℝ))]
-  have hRo : rightOffset G x ≤ |(t₁.1 : ℝ) - (t₂.1 : ℝ)| + rightOffset G y := by
+    linarith [le_abs_self ((t₁.val : ℝ) - (t₂.val : ℝ))]
+  have hRo : rightOffset G x ≤ |(t₁.val : ℝ) - (t₂.val : ℝ)| + rightOffset G y := by
     simp only [rightOffset, hx, hy]
-    linarith [neg_le_abs ((t₁.1 : ℝ) - (t₂.1 : ℝ))]
+    linarith [neg_le_abs ((t₁.val : ℝ) - (t₂.val : ℝ))]
   unfold crossDist
   rw [hLx, hRx]
   refine le_add_of_sub_left_le (le_min (le_min ?_ ?_) (le_min ?_ ?_))
   · calc min (min (leftOffset G x + ↑(G.dist (leftEndpt G y) (leftEndpt G z)) +
-            leftOffset G z) _) _ - |(t₁.1 : ℝ) - (t₂.1 : ℝ)|
+            leftOffset G z) _) _ - |(t₁.val : ℝ) - (t₂.val : ℝ)|
       _ ≤ (leftOffset G x + ↑(G.dist (leftEndpt G y) (leftEndpt G z)) + leftOffset G z) -
-          |(t₁.1 : ℝ) - (t₂.1 : ℝ)| := sub_le_sub_right (min_le_of_left_le (min_le_left _ _)) _
+          |(t₁.val : ℝ) - (t₂.val : ℝ)| := sub_le_sub_right (min_le_of_left_le (min_le_left _ _)) _
       _ ≤ leftOffset G y + ↑(G.dist (leftEndpt G y) (leftEndpt G z)) + leftOffset G z := by
           linarith
   · calc min (min _ (leftOffset G x + ↑(G.dist (leftEndpt G y) (rightEndpt G z)) +
-            rightOffset G z)) _ - |(t₁.1 : ℝ) - (t₂.1 : ℝ)|
+            rightOffset G z)) _ - |(t₁.val : ℝ) - (t₂.val : ℝ)|
       _ ≤ (leftOffset G x + ↑(G.dist (leftEndpt G y) (rightEndpt G z)) + rightOffset G z) -
-          |(t₁.1 : ℝ) - (t₂.1 : ℝ)| := sub_le_sub_right (min_le_of_left_le (min_le_right _ _)) _
+          |(t₁.val : ℝ) - (t₂.val : ℝ)| := sub_le_sub_right (min_le_of_left_le (min_le_right _ _)) _
       _ ≤ leftOffset G y + ↑(G.dist (leftEndpt G y) (rightEndpt G z)) + rightOffset G z := by
           linarith
   · calc min _ (min (rightOffset G x + ↑(G.dist (rightEndpt G y) (leftEndpt G z)) +
-            leftOffset G z) _) - |(t₁.1 : ℝ) - (t₂.1 : ℝ)|
+            leftOffset G z) _) - |(t₁.val : ℝ) - (t₂.val : ℝ)|
       _ ≤ (rightOffset G x + ↑(G.dist (rightEndpt G y) (leftEndpt G z)) + leftOffset G z) -
-          |(t₁.1 : ℝ) - (t₂.1 : ℝ)| := sub_le_sub_right (min_le_of_right_le (min_le_left _ _)) _
+          |(t₁.val : ℝ) - (t₂.val : ℝ)| := sub_le_sub_right (min_le_of_right_le (min_le_left _ _)) _
       _ ≤ rightOffset G y + ↑(G.dist (rightEndpt G y) (leftEndpt G z)) + leftOffset G z := by
           linarith
   · calc min _ (min _ (rightOffset G x + ↑(G.dist (rightEndpt G y) (rightEndpt G z)) +
-            rightOffset G z)) - |(t₁.1 : ℝ) - (t₂.1 : ℝ)|
+            rightOffset G z)) - |(t₁.val : ℝ) - (t₂.val : ℝ)|
       _ ≤ (rightOffset G x + ↑(G.dist (rightEndpt G y) (rightEndpt G z)) + rightOffset G z) -
-          |(t₁.1 : ℝ) - (t₂.1 : ℝ)| := sub_le_sub_right (min_le_of_right_le (min_le_right _ _)) _
+          |(t₁.val : ℝ) - (t₂.val : ℝ)| :=
+              sub_le_sub_right (min_le_of_right_le (min_le_right _ _)) _
       _ ≤ rightOffset G y + ↑(G.dist (rightEndpt G y) (rightEndpt G z)) + rightOffset G z := by
           linarith
 
@@ -492,7 +498,7 @@ theorem oneComplexDist_triangle (G : SimpleGraph V) (hG : G.Connected) (x y z : 
   by_cases hxy : ∃ e t₁ t₂,
       G.oneComplexEquiv x = Sum.inr (e, t₁) ∧ G.oneComplexEquiv y = Sum.inr (e, t₂)
   · rcases hxy with ⟨e, t₁, t₂, hx, hy⟩
-    have hxy_eq : oneComplexDist G x y = |(t₁.1 : ℝ) - (t₂.1 : ℝ)| := by
+    have hxy_eq : oneComplexDist G x y = |(t₁.val : ℝ) - (t₂.val : ℝ)| := by
       simp [oneComplexDist_eq, hx, hy]
     by_cases hyz : ∃ e' t₂' t₃,
         G.oneComplexEquiv y = Sum.inr (e', t₂') ∧ G.oneComplexEquiv z = Sum.inr (e', t₃)
@@ -501,12 +507,12 @@ theorem oneComplexDist_triangle (G : SimpleGraph V) (hG : G.Connected) (x y z : 
       injection hy' with heq
       injection heq with he he_t
       subst he he_t
-      have hyz_eq : oneComplexDist G y z = |(t₂.1 : ℝ) - (t₃.1 : ℝ)| := by
+      have hyz_eq : oneComplexDist G y z = |(t₂.val : ℝ) - (t₃.val : ℝ)| := by
         simp [oneComplexDist_eq, hy, hz]
-      have hxz_eq : oneComplexDist G x z = |(t₁.1 : ℝ) - (t₃.1 : ℝ)| := by
+      have hxz_eq : oneComplexDist G x z = |(t₁.val : ℝ) - (t₃.val : ℝ)| := by
         simp [oneComplexDist_eq, hx, hz]
       rw [hxy_eq, hyz_eq, hxz_eq]
-      exact abs_sub_le (t₁.1 : ℝ) (t₂.1 : ℝ) (t₃.1 : ℝ)
+      exact abs_sub_le (t₁.val : ℝ) (t₂.val : ℝ) (t₃.val : ℝ)
     · have hyz_eq : oneComplexDist G y z = crossDist G y z := by
         rw [oneComplexDist_eq, hy]
         cases hz : G.oneComplexEquiv z with
@@ -538,12 +544,13 @@ theorem oneComplexDist_triangle (G : SimpleGraph V) (hG : G.Connected) (x y z : 
     by_cases hyz : ∃ e t₂ t₃,
         G.oneComplexEquiv y = Sum.inr (e, t₂) ∧ G.oneComplexEquiv z = Sum.inr (e, t₃)
     · rcases hyz with ⟨e, t₂, t₃, hy, hz⟩
-      have hyz_eq : oneComplexDist G y z = |(t₂.1 : ℝ) - (t₃.1 : ℝ)| := by
+      have hyz_eq : oneComplexDist G y z = |(t₂.val : ℝ) - (t₃.val : ℝ)| := by
         simp [oneComplexDist_eq, hy, hz]
       rw [hxy_eq, hyz_eq, crossDist_comm G x y, add_comm, abs_sub_comm]
       calc oneComplexDist G x z ≤ crossDist G x z := oneComplexDist_le_crossDist G x z
         _ = crossDist G z x := crossDist_comm G x z
-        _ ≤ |(t₃.1 : ℝ) - (t₂.1 : ℝ)| + crossDist G y x := crossDist_le_abs_add_crossDist hz hy x
+        _ ≤ |(t₃.val : ℝ) - (t₂.val : ℝ)| + crossDist G y x :=
+            crossDist_le_abs_add_crossDist hz hy x
     · have hyz_eq : oneComplexDist G y z = crossDist G y z := by
         rw [oneComplexDist_eq]
         cases hy : G.oneComplexEquiv y with
@@ -569,7 +576,7 @@ private lemma eq_vertexMap_of_leftOffset_eq_zero {G : SimpleGraph V} {x : G.OneC
   | inl v => exact G.oneComplexEquiv.injective (by simp [heq])
   | inr p =>
     simp only [heq] at hx
-    exact absurd hx (ne_of_gt (unitInterval.coe_pos.mpr p.2.2.1))
+    exact absurd hx (ne_of_gt (unitInterval.coe_pos.mpr p.2.property.1))
 
 private lemma eq_vertexMap_of_rightOffset_eq_zero {G : SimpleGraph V} {x : G.OneComplex}
     (hx : rightOffset G x = 0) : x = G.vertexMap (rightEndpt G x) := by
@@ -578,8 +585,8 @@ private lemma eq_vertexMap_of_rightOffset_eq_zero {G : SimpleGraph V} {x : G.One
   | inl v => exact G.oneComplexEquiv.injective (by simp [heq])
   | inr p =>
     simp only [heq] at hx
-    have h1 : (p.2.1 : ℝ) = 1 := by linarith
-    exact absurd h1 (unitInterval.coe_lt_one.mpr p.2.2.2).ne
+    have h1 : (p.2.val : ℝ) = 1 := by linarith
+    exact absurd h1 (unitInterval.coe_lt_one.mpr p.2.property.2).ne
 
 private lemma eq_of_crossDist_eq_zero {G : SimpleGraph V} (hG : G.Connected) {x y : G.OneComplex}
     (h : crossDist G x y = 0) : x = y := by
@@ -694,8 +701,8 @@ private lemma isoEdgeParam_zero {G : SimpleGraph V} {H : SimpleGraph W}
   split_ifs with h
   · rw [H.edgeMap_zero, h]
   · rw [unitInterval.symm_zero, H.edgeMap_one]
-    have hmem : φ (G.defaultOrientation.src e) ∈ (φ.mapEdgeSet e).1 := by
-      change φ (G.defaultOrientation.src e) ∈ Sym2.map φ e.1
+    have hmem : φ (G.defaultOrientation.src e) ∈ (φ.mapEdgeSet e).val := by
+      change φ (G.defaultOrientation.src e) ∈ Sym2.map φ e.val
       exact Sym2.mem_map.mpr ⟨G.defaultOrientation.src e, G.defaultOrientation.src_mem e, rfl⟩
     rw [(H.defaultOrientation.mem_iff.mp hmem).resolve_left (Ne.symm h)]
 
@@ -707,19 +714,19 @@ private lemma isoEdgeParam_one {G : SimpleGraph V} {H : SimpleGraph W}
   unfold isoEdgeParam
   split_ifs with h
   · rw [H.edgeMap_one]
-    have hmem : φ (G.defaultOrientation.dst e) ∈ (φ.mapEdgeSet e).1 := by
-      change φ (G.defaultOrientation.dst e) ∈ Sym2.map φ e.1
+    have hmem : φ (G.defaultOrientation.dst e) ∈ (φ.mapEdgeSet e).val := by
+      change φ (G.defaultOrientation.dst e) ∈ Sym2.map φ e.val
       exact Sym2.mem_map.mpr ⟨G.defaultOrientation.dst e, G.defaultOrientation.dst_mem e, rfl⟩
     have hne : φ (G.defaultOrientation.dst e) ≠ H.defaultOrientation.src (φ.mapEdgeSet e) := by
       rw [h]; exact φ.injective.ne (G.defaultOrientation.src_ne_dst e).symm
     rw [(H.defaultOrientation.mem_iff.mp hmem).resolve_left hne]
   · rw [unitInterval.symm_one, H.edgeMap_zero]
-    have hmem : φ (G.defaultOrientation.dst e) ∈ (φ.mapEdgeSet e).1 := by
-      change φ (G.defaultOrientation.dst e) ∈ Sym2.map φ e.1
+    have hmem : φ (G.defaultOrientation.dst e) ∈ (φ.mapEdgeSet e).val := by
+      change φ (G.defaultOrientation.dst e) ∈ Sym2.map φ e.val
       exact Sym2.mem_map.mpr ⟨G.defaultOrientation.dst e, G.defaultOrientation.dst_mem e, rfl⟩
     have hsrc : φ (G.defaultOrientation.src e) = H.defaultOrientation.dst (φ.mapEdgeSet e) := by
-      have hm : φ (G.defaultOrientation.src e) ∈ (φ.mapEdgeSet e).1 := by
-        change φ (G.defaultOrientation.src e) ∈ Sym2.map φ e.1
+      have hm : φ (G.defaultOrientation.src e) ∈ (φ.mapEdgeSet e).val := by
+        change φ (G.defaultOrientation.src e) ∈ Sym2.map φ e.val
         exact Sym2.mem_map.mpr ⟨G.defaultOrientation.src e, G.defaultOrientation.src_mem e, rfl⟩
       exact (H.defaultOrientation.mem_iff.mp hm).resolve_left (Ne.symm h)
     have hne : φ (G.defaultOrientation.dst e) ≠ H.defaultOrientation.dst (φ.mapEdgeSet e) := by
@@ -759,7 +766,7 @@ theorem Iso.mapOneComplex_edgeMap {G : SimpleGraph V} {H : SimpleGraph W}
   | he e t _ =>
     rw [Iso.mapOneComplex_edgeMap]
     have hmap : (Iso.refl : G ≃g G).mapEdgeSet e = e := by
-      ext1; change Sym2.map id e.1 = e.1; simp
+      ext1; change Sym2.map id e.val = e.val; simp
     have hrefl : (Iso.refl : G ≃g G) (G.defaultOrientation.src e) = G.defaultOrientation.src e :=
       rfl
     simp only [hmap, hrefl, ↓reduceIte]
@@ -768,7 +775,7 @@ private lemma mapEdgeSet_comp {G : SimpleGraph V} {H : SimpleGraph W} {K : Simpl
     (ψ : H ≃g K) (φ : G ≃g H) (e : G.edgeSet) :
     (ψ.comp φ).mapEdgeSet e = ψ.mapEdgeSet (φ.mapEdgeSet e) := by
   ext1
-  change Sym2.map (ψ ∘ φ) e.1 = Sym2.map ψ (Sym2.map φ e.1)
+  change Sym2.map (ψ ∘ φ) e.val = Sym2.map ψ (Sym2.map φ e.val)
   rw [Sym2.map_map]
 
 /-- Functoriality of `SimpleGraph.Iso.mapOneComplex` under isomorphism composition. -/
@@ -795,11 +802,11 @@ private lemma mapEdgeSet_comp {G : SimpleGraph V} {H : SimpleGraph W} {K : Simpl
           rw [hcomp, ← h1]; exact h2
         split_ifs <;> first | contradiction | rfl
     · have hsrc_H : φ (G.defaultOrientation.src e) = H.defaultOrientation.dst (φ.mapEdgeSet e) := by
-        have hm : φ (G.defaultOrientation.src e) ∈ (φ.mapEdgeSet e).1 := by
-          change φ (G.defaultOrientation.src e) ∈ Sym2.map φ e.1
+        have hm : φ (G.defaultOrientation.src e) ∈ (φ.mapEdgeSet e).val := by
+          change φ (G.defaultOrientation.src e) ∈ Sym2.map φ e.val
           exact Sym2.mem_map.mpr ⟨G.defaultOrientation.src e, G.defaultOrientation.src_mem e, rfl⟩
         exact (H.defaultOrientation.mem_iff.mp hm).resolve_left (Ne.symm h1)
-      have hdst_K : ∀ a, a ∈ (ψ.mapEdgeSet (φ.mapEdgeSet e)).1 →
+      have hdst_K : ∀ a, a ∈ (ψ.mapEdgeSet (φ.mapEdgeSet e)).val →
           a = K.defaultOrientation.src (ψ.mapEdgeSet (φ.mapEdgeSet e)) ∨
           a = K.defaultOrientation.dst (ψ.mapEdgeSet (φ.mapEdgeSet e)) := fun a ha ↦
         K.defaultOrientation.mem_iff.mp ha
@@ -810,15 +817,15 @@ private lemma mapEdgeSet_comp {G : SimpleGraph V} {H : SimpleGraph W} {K : Simpl
           rw [h2, hcomp]; exact ψ.injective.ne h1
         split_ifs <;> first | contradiction | rfl
       · have hmem1 : ψ (H.defaultOrientation.src (φ.mapEdgeSet e)) ∈
-            (ψ.mapEdgeSet (φ.mapEdgeSet e)).1 := by
+            (ψ.mapEdgeSet (φ.mapEdgeSet e)).val := by
           change ψ (H.defaultOrientation.src (φ.mapEdgeSet e)) ∈
-            Sym2.map ψ (φ.mapEdgeSet e).1
+            Sym2.map ψ (φ.mapEdgeSet e).val
           exact Sym2.mem_map.mpr
             ⟨H.defaultOrientation.src (φ.mapEdgeSet e), H.defaultOrientation.src_mem _, rfl⟩
         have hmem2 : ψ (H.defaultOrientation.dst (φ.mapEdgeSet e)) ∈
-            (ψ.mapEdgeSet (φ.mapEdgeSet e)).1 := by
+            (ψ.mapEdgeSet (φ.mapEdgeSet e)).val := by
           change ψ (H.defaultOrientation.dst (φ.mapEdgeSet e)) ∈
-            Sym2.map ψ (φ.mapEdgeSet e).1
+            Sym2.map ψ (φ.mapEdgeSet e).val
           exact Sym2.mem_map.mpr
             ⟨H.defaultOrientation.dst (φ.mapEdgeSet e), H.defaultOrientation.dst_mem _, rfl⟩
         have hKdst : K.defaultOrientation.dst (ψ.mapEdgeSet (φ.mapEdgeSet e)) =
@@ -857,11 +864,11 @@ private lemma oneComplexEquiv_mapOneComplex_inr {G : SimpleGraph V} {H : SimpleG
     (φ : G ≃g H) {x : G.OneComplex} {e : G.edgeSet} {t : Set.Ioo (0 : unitInterval) 1}
     (hx : G.oneComplexEquiv x = Sum.inr (e, t)) :
     H.oneComplexEquiv (φ.mapOneComplex x) =
-      Sum.inr (φ.mapEdgeSet e, ⟨isoEdgeParam φ e t.1, isoEdgeParam_mem_Ioo φ e t.2⟩) := by
-  have hx' : x = G.edgeMap e t.1 := G.oneComplexEquiv.injective (by simpa using hx)
+      Sum.inr (φ.mapEdgeSet e, ⟨isoEdgeParam φ e t.val, isoEdgeParam_mem_Ioo φ e t.property⟩) := by
+  have hx' : x = G.edgeMap e t.val := G.oneComplexEquiv.injective (by simpa using hx)
   subst hx'
-  change H.oneComplexEquiv (H.edgeMap (φ.mapEdgeSet e) (isoEdgeParam φ e t.1)) = _
-  exact H.oneComplexEquiv_edgeMap_of_mem_Ioo _ (isoEdgeParam_mem_Ioo φ e t.2)
+  change H.oneComplexEquiv (H.edgeMap (φ.mapEdgeSet e) (isoEdgeParam φ e t.val)) = _
+  exact H.oneComplexEquiv_edgeMap_of_mem_Ioo _ (isoEdgeParam_mem_Ioo φ e t.property)
 
 private lemma crossDist_mapOneComplex {G : SimpleGraph V} {H : SimpleGraph W}
     (φ : G ≃g H) (x y : G.OneComplex) :
@@ -890,8 +897,8 @@ private lemma crossDist_mapOneComplex {G : SimpleGraph V} {H : SimpleGraph W}
       · left
         have hdst : H.defaultOrientation.dst (φ.mapEdgeSet p.1) =
             φ (G.defaultOrientation.dst p.1) := by
-          have hm : φ (G.defaultOrientation.dst p.1) ∈ (φ.mapEdgeSet p.1).1 := by
-            change φ (G.defaultOrientation.dst p.1) ∈ Sym2.map φ p.1.1
+          have hm : φ (G.defaultOrientation.dst p.1) ∈ (φ.mapEdgeSet p.1).val := by
+            change φ (G.defaultOrientation.dst p.1) ∈ Sym2.map φ p.1.val
             exact Sym2.mem_map.mpr
               ⟨G.defaultOrientation.dst p.1, G.defaultOrientation.dst_mem _, rfl⟩
           have hne : φ (G.defaultOrientation.dst p.1) ≠
@@ -906,15 +913,15 @@ private lemma crossDist_mapOneComplex {G : SimpleGraph V} {H : SimpleGraph W}
       · right
         have hdst : H.defaultOrientation.dst (φ.mapEdgeSet p.1) =
             φ (G.defaultOrientation.src p.1) := by
-          have hm : φ (G.defaultOrientation.src p.1) ∈ (φ.mapEdgeSet p.1).1 := by
-            change φ (G.defaultOrientation.src p.1) ∈ Sym2.map φ p.1.1
+          have hm : φ (G.defaultOrientation.src p.1) ∈ (φ.mapEdgeSet p.1).val := by
+            change φ (G.defaultOrientation.src p.1) ∈ Sym2.map φ p.1.val
             exact Sym2.mem_map.mpr
               ⟨G.defaultOrientation.src p.1, G.defaultOrientation.src_mem _, rfl⟩
           exact ((H.defaultOrientation.mem_iff.mp hm).resolve_left (Ne.symm hdir)).symm
         have hsrc : H.defaultOrientation.src (φ.mapEdgeSet p.1) =
             φ (G.defaultOrientation.dst p.1) := by
-          have hm : φ (G.defaultOrientation.dst p.1) ∈ (φ.mapEdgeSet p.1).1 := by
-            change φ (G.defaultOrientation.dst p.1) ∈ Sym2.map φ p.1.1
+          have hm : φ (G.defaultOrientation.dst p.1) ∈ (φ.mapEdgeSet p.1).val := by
+            change φ (G.defaultOrientation.dst p.1) ∈ Sym2.map φ p.1.val
             exact Sym2.mem_map.mpr
               ⟨G.defaultOrientation.dst p.1, G.defaultOrientation.dst_mem _, rfl⟩
           have hne : φ (G.defaultOrientation.dst p.1) ≠
@@ -967,7 +974,7 @@ theorem Iso.oneComplexDist_mapOneComplex {G : SimpleGraph V} {H : SimpleGraph W}
         split_ifs
         · rfl
         · simp only [unitInterval.coe_symm_eq]
-          rw [show (1 - (t₁.1 : ℝ)) - (1 - (t₂.1 : ℝ)) = -((t₁.1 : ℝ) - (t₂.1 : ℝ)) by ring,
+          rw [show (1 - (t₁.val : ℝ)) - (1 - (t₂.val : ℝ)) = -((t₁.val : ℝ) - (t₂.val : ℝ)) by ring,
             abs_neg]
       · exact crossDist_mapOneComplex φ x y
 
@@ -992,7 +999,7 @@ theorem edgeSegment_le_zero (G : SimpleGraph V) (u v : V) {r : ℝ} (hr : r ≤ 
     rw [ht, G.edgeMap_zero, hsrc]
   · have ht : Set.projIcc (0 : ℝ) 1 zero_le_one r = 0 := projIcc_eq_zero.mpr hr
     rw [ht, unitInterval.symm_zero, G.edgeMap_one]
-    have hmem : u ∈ (⟨s(u, v), G.mem_edgeSet.mpr h⟩ : G.edgeSet).1 := Sym2.mem_mk_left u v
+    have hmem : u ∈ (⟨s(u, v), G.mem_edgeSet.mpr h⟩ : G.edgeSet).val := Sym2.mem_mk_left u v
     congr 1
     exact ((G.defaultOrientation.mem_iff.mp hmem).resolve_left (Ne.symm hsrc)).symm
   · rfl
@@ -1009,7 +1016,7 @@ theorem edgeSegment_one_le (G : SimpleGraph V) {u v : V} (huv : G.Adj u v ∨ u 
   rcases huv with h | rfl
   · simp only [edgeSegment, h, ↓reduceDIte]
     have ht : Set.projIcc (0 : ℝ) 1 zero_le_one r = 1 := projIcc_eq_one.mpr hr
-    have hmem : v ∈ (⟨s(u, v), G.mem_edgeSet.mpr h⟩ : G.edgeSet).1 := Sym2.mem_mk_right u v
+    have hmem : v ∈ (⟨s(u, v), G.mem_edgeSet.mpr h⟩ : G.edgeSet).val := Sym2.mem_mk_right u v
     split_ifs with hsrc
     · rw [ht, G.edgeMap_one]
       have hne : v ≠ G.defaultOrientation.src ⟨s(u, v), G.mem_edgeSet.mpr h⟩ := by
@@ -1037,8 +1044,8 @@ theorem edgeSegment_symm (G : SimpleGraph V) {u v : V} (h : G.Adj u v) (r : ℝ)
   simp only [edgeSegment, h.symm, h, ↓reduceDIte]
   have he : (⟨s(v, u), G.mem_edgeSet.mpr h.symm⟩ : G.edgeSet) =
       ⟨s(u, v), G.mem_edgeSet.mpr h⟩ := Subtype.ext (Sym2.eq_swap)
-  have hmem_u : u ∈ (⟨s(u, v), G.mem_edgeSet.mpr h⟩ : G.edgeSet).1 := Sym2.mem_mk_left u v
-  have hmem_v : v ∈ (⟨s(u, v), G.mem_edgeSet.mpr h⟩ : G.edgeSet).1 := Sym2.mem_mk_right u v
+  have hmem_u : u ∈ (⟨s(u, v), G.mem_edgeSet.mpr h⟩ : G.edgeSet).val := Sym2.mem_mk_left u v
+  have hmem_v : v ∈ (⟨s(u, v), G.mem_edgeSet.mpr h⟩ : G.edgeSet).val := Sym2.mem_mk_right u v
   rw [he]
   by_cases hsrc : G.defaultOrientation.src ⟨s(u, v), G.mem_edgeSet.mpr h⟩ = u
   · have hsrc' : G.defaultOrientation.src ⟨s(u, v), G.mem_edgeSet.mpr h⟩ ≠ v := by
@@ -1135,8 +1142,8 @@ theorem oneComplexDist_edgeSegment_vertexMap_le (G : SimpleGraph V) {u v : V}
     let e : G.edgeSet := ⟨s(u, v), G.mem_edgeSet.mpr hadj⟩
     have hproj : (Set.projIcc (0 : ℝ) 1 zero_le_one r : ℝ) = r := by
       rw [Set.coe_projIcc, min_eq_right hr1, max_eq_right hr0]
-    have hmem_u : u ∈ e.1 := Sym2.mem_mk_left u v
-    have hmem_v : v ∈ e.1 := Sym2.mem_mk_right u v
+    have hmem_u : u ∈ e.val := Sym2.mem_mk_left u v
+    have hmem_v : v ∈ e.val := Sym2.mem_mk_right u v
     split_ifs with hsrc
     · have hdst : G.defaultOrientation.dst e = v := by
         have hne : v ≠ G.defaultOrientation.src e := by rw [hsrc]; exact hadj.ne.symm
@@ -1178,8 +1185,8 @@ private lemma edgeSegment_endpoints_cases (G : SimpleGraph V) {u v : V} (huv : G
         have hs_mem : unitInterval.symm r₀ ∈ Set.Ioo (0 : unitInterval) 1 :=
           ⟨unitInterval.symm_one ▸ unitInterval.symm_lt_symm.mpr hr₀_mem.2,
             unitInterval.symm_zero ▸ unitInterval.symm_lt_symm.mpr hr₀_mem.1⟩
-        have hmem_u : u ∈ e.1 := Sym2.mem_mk_left u v
-        have hmem_v : v ∈ e.1 := Sym2.mem_mk_right u v
+        have hmem_u : u ∈ e.val := Sym2.mem_mk_left u v
+        have hmem_v : v ∈ e.val := Sym2.mem_mk_right u v
         by_cases hsrc : G.defaultOrientation.src e = u
         · left
           have hdst : G.defaultOrientation.dst e = v := by
@@ -1358,7 +1365,7 @@ theorem oneComplexDist_completeTwo_midpoint :
         ⟨s(0, 1), (completeGraph (Fin 2)).mem_edgeSet.mpr hadj⟩ = 1 := by
       have hm : (1 : Fin 2) ∈
           (⟨s(0, 1), (completeGraph (Fin 2)).mem_edgeSet.mpr hadj⟩ :
-            (completeGraph (Fin 2)).edgeSet).1 := Sym2.mem_mk_right 0 1
+            (completeGraph (Fin 2)).edgeSet).val := Sym2.mem_mk_right 0 1
       exact (((completeGraph (Fin 2)).defaultOrientation.mem_iff.mp hm).resolve_left
         (by rw [hsrc]; decide)).symm
     rw [hdst, dist_eq_one_iff_adj.mpr hadj]
@@ -1371,7 +1378,7 @@ theorem oneComplexDist_completeTwo_midpoint :
         ⟨s(0, 1), (completeGraph (Fin 2)).mem_edgeSet.mpr hadj⟩ = 1 := by
       have hm : (1 : Fin 2) ∈
           (⟨s(0, 1), (completeGraph (Fin 2)).mem_edgeSet.mpr hadj⟩ :
-            (completeGraph (Fin 2)).edgeSet).1 := Sym2.mem_mk_right 0 1
+            (completeGraph (Fin 2)).edgeSet).val := Sym2.mem_mk_right 0 1
       exact ((completeGraph (Fin 2)).defaultOrientation.mem_iff.mp hm).resolve_right
         (by rw [hdst]; decide) |>.symm
     rw [hsrc1, hdst, dist_self, dist_eq_one_iff_adj.mpr hadj]

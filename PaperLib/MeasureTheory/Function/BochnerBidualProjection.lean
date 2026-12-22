@@ -41,6 +41,11 @@ $\Sigma' \le \Sigma$ along weak-$*$ closures in $L^1(\mu; E)^{**}$.
 * `MeasureTheory.bochnerL1BidualProj_mem_lpMeas_of_mem_closure`: if `Φ` lies in the weak-$*$
   closure of `J '' lpMeas E ℝ m' 1 μ` for a sub-$\sigma$-algebra `m' ≤ m0`, then
   `bochnerL1BidualProj μ Q hQ_norm hQ_inv hRNP Φ ∈ lpMeas E ℝ m' 1 μ`.
+
+## References
+
+* Syamantak Das, Tanmoy Paul, *A study on various generalizations of Generalized centers
+  $\bm{(GC)}$ in Banach spaces*, arXiv:2311.15818 (2023) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -84,7 +89,7 @@ private lemma AdditiveCellData.sum_α_biUnion {Ω : Type u} {E : Type v} [m0 : M
     {μ : Measure Ω} [NormedAddCommGroup E] (D : AdditiveCellData μ (E := E)) {ι : Type w}
     (S : Finset ι) {f : ι → Set Ω} (hf : ∀ i ∈ S, MeasurableSet (f i))
     (hdisj : (S : Set ι).PairwiseDisjoint f) :
-    ∑ i ∈ S.attach, D.α (f i.1) (hf i.1 i.2) =
+    ∑ i ∈ S.attach, D.α (f i.val) (hf i.val i.property) =
       D.α (⋃ i ∈ S, f i) (Finset.measurableSet_biUnion S hf) := by
   classical
   induction S using Finset.induction_on with
@@ -96,9 +101,9 @@ private lemma AdditiveCellData.sum_α_biUnion {Ω : Type u} {E : Type v} [m0 : M
     have hmeas_S : MeasurableSet (⋃ i ∈ S, f i) :=
       Finset.measurableSet_biUnion S fun i hi ↦ hf i (Finset.mem_insert_of_mem hi)
     have himg : ∑ x ∈ S.attach.image (fun x : {i // i ∈ S} ↦
-        (⟨x.1, Finset.mem_insert_of_mem x.2⟩ : {i // i ∈ insert a S})),
-          D.α (f x.1) (hf x.1 x.2) =
-        ∑ x ∈ S.attach, D.α (f x.1) (hf x.1 (Finset.mem_insert_of_mem x.2)) :=
+        (⟨x.val, Finset.mem_insert_of_mem x.property⟩ : {i // i ∈ insert a S})),
+          D.α (f x.val) (hf x.val x.property) =
+        ∑ x ∈ S.attach, D.α (f x.val) (hf x.val (Finset.mem_insert_of_mem x.property)) :=
       Finset.sum_image fun _ _ _ _ h ↦ Subtype.ext (Subtype.mk.inj h)
     rw [Finset.attach_insert, Finset.sum_insert (by simp [ha]), himg,
       ih (fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
@@ -196,12 +201,12 @@ private lemma AdditiveCellData.ennrealVariation_lt_top {Ω : Type u} {E : Type v
   let emb : P ↪ ℕ := P.equivFin.toEmbedding.trans Fin.valEmbedding
   let S : Finset ℕ := P.attach.map emb
   let f_emb : ℕ → Set Ω := fun k ↦
-    if hk : ∃ p : P, emb p = k then (Classical.choose hk).1 else ∅
+    if hk : ∃ p : P, emb p = k then (Classical.choose hk).val else ∅
   have hf_emb (k : ℕ) : MeasurableSet (f_emb k) := by
     dsimp [f_emb]; split_ifs with hk
-    · exact hP_meas (Classical.choose hk).1 (Classical.choose hk).2
+    · exact hP_meas (Classical.choose hk).val (Classical.choose hk).property
     · exact MeasurableSet.empty
-  have h_part_eq (p : P) : f_emb (emb p) = p.1 := by
+  have h_part_eq (p : P) : f_emb (emb p) = p.val := by
     have hk : ∃ q : P, emb q = emb p := ⟨p, rfl⟩
     dsimp [f_emb]; rw [dite_eq_left hk]
     exact congrArg Subtype.val (emb.injective (Classical.choose_spec hk))
@@ -211,23 +216,23 @@ private lemma AdditiveCellData.ennrealVariation_lt_top {Ω : Type u} {E : Type v
     obtain ⟨p₂, _, rfl⟩ := Finset.mem_map.mp hk₂
     change Disjoint (f_emb (emb p₁)) (f_emb (emb p₂))
     rw [h_part_eq p₁, h_part_eq p₂]
-    exact hP_disj p₁.2 p₂.2 fun h ↦ hne (congrArg emb (Subtype.ext h))
+    exact hP_disj p₁.property p₂.property fun h ↦ hne (congrArg emb (Subtype.ext h))
   have hle : ∑ p ∈ P, ‖D.toVectorMeasure p‖ₑ ≤ ENNReal.ofReal D.M := by
     calc ∑ p ∈ P, ‖D.toVectorMeasure p‖ₑ
-        = ∑ p ∈ P.attach, ENNReal.ofReal ‖D.cell p.1 (hP_meas p.1 p.2)‖ := by
+        = ∑ p ∈ P.attach, ENNReal.ofReal ‖D.cell p.val (hP_meas p.val p.property)‖ := by
           rw [← Finset.sum_attach P fun p ↦ ‖D.toVectorMeasure p‖ₑ]
           refine Finset.sum_congr rfl fun p _ ↦ ?_
-          rw [← ofReal_norm, D.apply (hP_meas p.1 p.2)]
-      _ ≤ ∑ p ∈ P.attach, ENNReal.ofReal (D.α p.1 (hP_meas p.1 p.2)) :=
-          Finset.sum_le_sum fun p _ ↦ ENNReal.ofReal_le_ofReal (D.hbound (hP_meas p.1 p.2))
-      _ = ENNReal.ofReal (∑ p ∈ P.attach, D.α p.1 (hP_meas p.1 p.2)) :=
+          rw [← ofReal_norm, D.apply (hP_meas p.val p.property)]
+      _ ≤ ∑ p ∈ P.attach, ENNReal.ofReal (D.α p.val (hP_meas p.val p.property)) :=
+          Finset.sum_le_sum fun p _ ↦ ENNReal.ofReal_le_ofReal (D.hbound (hP_meas p.val p.property))
+      _ = ENNReal.ofReal (∑ p ∈ P.attach, D.α p.val (hP_meas p.val p.property)) :=
           (ENNReal.ofReal_sum_of_nonneg fun p _ ↦ D.hα_nonneg _).symm
-      _ = ENNReal.ofReal (∑ k ∈ S.attach, D.α (f_emb k.1) (hf_emb k.1)) := by
+      _ = ENNReal.ofReal (∑ k ∈ S.attach, D.α (f_emb k.val) (hf_emb k.val)) := by
           congr 1
           rw [Finset.sum_attach S fun k ↦ D.α (f_emb k) (hf_emb k)]
           simp only [S, Finset.sum_map]
           refine Finset.sum_congr rfl fun p _ ↦ ?_
-          exact (D.α_congr (hf_emb (emb p)) (hP_meas p.1 p.2) (h_part_eq p)).symm
+          exact (D.α_congr (hf_emb (emb p)) (hP_meas p.val p.property) (h_part_eq p)).symm
       _ = ENNReal.ofReal (D.α (⋃ k ∈ S, f_emb k)
             (Finset.measurableSet_biUnion S fun k _ ↦ hf_emb k)) := by
           rw [D.sum_α_biUnion S (fun k _ ↦ hf_emb k) hdisj_S]
@@ -801,7 +806,8 @@ omit [CompleteSpace E] in
 private lemma trimInclusionL1_mem {m' : MeasurableSpace Ω} [m0 : MeasurableSpace Ω]
     (μ : Measure Ω) (hm' : m' ≤ m0) (h' : Lp E 1 (μ.trim hm')) :
     trimInclusionL1 μ hm' h' ∈ lpMeas E ℝ m' 1 μ :=
-  ((lpMeasToLpTrimLie (F := E) (𝕜 := ℝ) (m := m') (m0 := m0) (p := 1) (μ := μ) hm').symm h').2
+  ((lpMeasToLpTrimLie (F := E) (𝕜 := ℝ) (m := m') (m0 := m0) (p := 1) (μ := μ)
+    hm').symm h').property
 
 omit [CompleteSpace E] in
 private lemma trimInclusionL1_ae {m' : MeasurableSpace Ω} [m0 : MeasurableSpace Ω]
@@ -1190,7 +1196,7 @@ private lemma setIntegral_bochnerL1BidualProj_eq_trim
             (fun h ↦ absurd (Finset.mem_univ k) h), Set.indicator_of_mem hk]
         have hle1 : |sN ω| ≤ 1 := by
           rw [hs_eq, abs_of_nonneg (by positivity)]
-          exact (div_le_one hN_cast_pos).mpr (by exact_mod_cast Nat.le_of_lt_succ k.2)
+          exact (div_le_one hN_cast_pos).mpr (by exact_mod_cast Nat.le_of_lt_succ k.isLt)
         exact mul_le_of_le_one_left (norm_nonneg _) hle1
     rw [← integral_sub hψ_int hs_int]
     calc ‖∫ ω, (ψ₀ ω • g' ω - sN ω • g' ω) ∂μ‖
@@ -1297,7 +1303,7 @@ private lemma setIntegral_bochnerL1BidualProj_eq_trim
             (fun h ↦ absurd (Finset.mem_univ k) h), Set.indicator_of_mem hk]
         rw [Real.norm_eq_abs, abs_mul, hs_eq, abs_of_nonneg (by positivity)]
         exact mul_le_of_le_one_left (abs_nonneg _)
-          ((div_le_one hN_cast_pos).mpr (by exact_mod_cast Nat.le_of_lt_succ k.2))
+          ((div_le_one hN_cast_pos).mpr (by exact_mod_cast Nat.le_of_lt_succ k.isLt))
     rw [← integral_sub h_lh1 h_lh2]
     calc |∫ ω, (ψ₀ ω * ℓ (h' ω) - sN ω * ℓ (h' ω)) ∂μ|
         = ‖∫ ω, (ψ₀ ω * ℓ (h' ω) - sN ω * ℓ (h' ω)) ∂μ‖ := (Real.norm_eq_abs _).symm

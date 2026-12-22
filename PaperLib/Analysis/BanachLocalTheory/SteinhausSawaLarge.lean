@@ -21,6 +21,12 @@ conditioning on $z_{i_0}$ gives $\mathcal{S}_1(b) \ge \sqrt{\pi}/2$.
   $L^1$--$L^2$ Steinhaus constant $S_2 = 2 / \sqrt{\pi}$.
 - `BanachLocalTheory.sawa_large_coord`: Regime 1 lower bound $\sqrt{\pi}/2 \le \mathcal{S}_1(b)$
   when $b_{i_0} \ge 4/5$.
+
+## References
+
+* Nicolás Caro-Montoya, Daniel Núñez-Alarcón, Diana Serrano-Rodríguez, *The sharp constants in
+  the real anisotropic Littlewood's $\boldsymbol{4 / 3}$ inequality and applications*,
+  arXiv:2407.06804 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -484,7 +490,7 @@ theorem sawa_large_coord {ι : Type*} [Fintype ι] (b : ι → ℝ) (hb0 : ∀ i
     (fun _ : {j : ι // p j} ↦ TauCeti.haarProb Circle)
   let μ' : Measure ({j : ι // ¬p j} → Circle) := Measure.pi fun _ ↦ TauCeti.haarProb Circle
   let W : ({j : ι // ¬p j} → Circle) → ℂ := fun z' ↦
-    ∑ j : {j : ι // ¬p j}, (b j.1 : ℂ) * (z' j : ℂ)
+    ∑ j : {j : ι // ¬p j}, (b j.val : ℂ) * (z' j : ℂ)
   have hu_eq (xy1 : {j : ι // p j} → Circle) : u xy1 = xy1 ⟨i₀, rfl⟩ := rfl
   have hsum_split (z : ι → Circle) :
       ∑ i : ι, (z i : ℂ) • ((b i : ℝ) : ℂ) =
@@ -559,21 +565,21 @@ theorem sawa_large_coord {ι : Type*} [Fintype ι] (b : ι → ℝ) (hb0 : ∀ i
       (integrable_const _) (hint_W2.div_const _),
     integral_const, probReal_univ, one_smul, integral_div, integral_div,
     integral_const_mul] at hmono
-  have hW_sum : ∑ j : {j : ι // ¬p j}, b j.1 ^ 2 = 1 - b i₀ ^ 2 := by
+  have hW_sum : ∑ j : {j : ι // ¬p j}, b j.val ^ 2 = 1 - b i₀ ^ 2 := by
     have hs := Finset.sum_filter_add_sum_filter_not Finset.univ p (fun i ↦ b i ^ 2)
     have h1 : ∑ i ∈ Finset.univ.filter p, b i ^ 2 = b i₀ ^ 2 := by
       have hf : Finset.univ.filter p = {i₀} := by ext j; simp [p]
       rw [hf, Finset.sum_singleton]
     have h2 : ∑ i ∈ Finset.univ.filter (fun i ↦ ¬p i), b i ^ 2 =
-        ∑ j : {j : ι // ¬p j}, b j.1 ^ 2 := by
+        ∑ j : {j : ι // ¬p j}, b j.val ^ 2 := by
       rw [← Finset.sum_coe_sort (Finset.univ.filter (fun i ↦ ¬p i))]
       exact Fintype.sum_equiv (Equiv.subtypeEquivRight fun i ↦ by simp) _ _ fun _ ↦ rfl
     linarith [hs, h1, h2, hb_sq]
   have hW2 : ∫ z' : {j : ι // ¬p j} → Circle, ‖W z'‖ ^ 2 ∂μ' = 1 - b i₀ ^ 2 := by
-    rw [integral_norm_sq_steinhaus_all (fun j : {j : ι // ¬p j} ↦ b j.1), hW_sum]
+    rw [integral_norm_sq_steinhaus_all (fun j : {j : ι // ¬p j} ↦ b j.val), hW_sum]
   have hW4 : ∫ z' : {j : ι // ¬p j} → Circle, ‖W z'‖ ^ 4 ∂μ' ≤ 2 * (1 - b i₀ ^ 2) ^ 2 := by
     simpa [W, hW_sum] using integral_norm_pow_four_steinhaus_le
-      (fun j : {j : ι // ¬p j} ↦ b j.1) (fun j ↦ hb0 j.1)
+      (fun j : {j : ι // ¬p j} ↦ b j.val) (fun j ↦ hb0 j.val)
   have hlower :
       b i₀ + (1 - b i₀ ^ 2) / (4 * b i₀) - 3 * (2 * (1 - b i₀ ^ 2) ^ 2) / (64 * b i₀ ^ 3) ≤
       ∫ z' : {j : ι // ¬p j} → Circle,

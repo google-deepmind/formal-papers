@@ -36,6 +36,11 @@ Section 3.2) under standard Lean axioms:
   `EuclideanGeometry.IsHortonSet.hasDistinctXCoords`,
   `EuclideanGeometry.IsHortonSet.no_three_collinear`,
   `EuclideanGeometry.IsHortonSet.not_hasCollinearSubset_three`.
+
+## References
+
+* Sophie Leuchtner, Carlos M. Nicolas, Andrew Suk, *A note on visible islands*, arXiv:2109.00022
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

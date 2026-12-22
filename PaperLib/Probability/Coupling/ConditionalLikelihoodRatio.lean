@@ -33,6 +33,11 @@ interval.
 * `ProbabilityTheory.integral_cond_map_cast_id_le_of_pmf_lr`
 * `ProbabilityTheory.exists_cond_withDensity_isStochasticallyDominated_of_lr`
 * `ProbabilityTheory.exists_cond_not_isStochasticallyDominated_of_st`
+
+## References
+
+* Jake Clarkson, Konstantin Avrachenkov, Eitan Altman, *Queues with inspection cost: To see or
+  not to see?*, arXiv:2503.13232 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

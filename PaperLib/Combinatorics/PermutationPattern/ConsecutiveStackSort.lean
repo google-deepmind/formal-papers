@@ -42,6 +42,11 @@ fertility interval conjecture (`PatternPerm.KemeklisFertilityConjecture`).
   `Equiv.Perm.consecutiveStackSort_fin0_witness`,
   `Equiv.Perm.consecutiveFertility_fin3_witness`, and
   `PatternPerm.consecutiveStackSort_witness`.
+
+## References
+
+* Jurgis Kemeklis, *Fertility Numbers of Consecutive $S_3$ Pattern-Avoiding Stack-Sorting maps*,
+  arXiv:2408.05378 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

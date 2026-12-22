@@ -1,6 +1,6 @@
 module
 
-public import CslibFrontier.Foundations.Combinatorics.SimpleGraph.DominatingSet
+public import PaperLib.Combinatorics.Domination.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import Mathlib.Data.Set.Card
 
@@ -261,18 +261,18 @@ theorem isDefensiveAlliance_induce_sdiff_iff {F S : Set V} (hdisj : Disjoint S F
       IsDefensiveAlliance G S := by
   have hsub : S ⊆ Fᶜ := Set.disjoint_left.mp hdisj
   have hne : ((Subtype.val : ↥Fᶜ → V) ⁻¹' S).Nonempty ↔ S.Nonempty :=
-    ⟨fun ⟨x, hx⟩ ↦ ⟨x.1, hx⟩, fun ⟨v, hv⟩ ↦ ⟨⟨v, hsub hv⟩, hv⟩⟩
-  have hdiff (v : ↥Fᶜ) (hv : v.1 ∈ S) :
+    ⟨fun ⟨x, hx⟩ ↦ ⟨x.val, hx⟩, fun ⟨v, hv⟩ ↦ ⟨⟨v, hsub hv⟩, hv⟩⟩
+  have hdiff (v : ↥Fᶜ) (hv : v.val ∈ S) :
       Subtype.val '' ((G.induce Fᶜ).neighborSet v \ (Subtype.val ⁻¹' S)) =
-        G.neighborSet v.1 \ S := by
+        G.neighborSet v.val \ S := by
     ext u; constructor
     · rintro ⟨w, ⟨hwN, hwS⟩, rfl⟩; exact ⟨hwN, hwS⟩
     · rintro ⟨huN, huS⟩
-      have huF : u ∈ Fᶜ := fun hm ↦ hnoEdge v.1 hv u hm huN
+      have huF : u ∈ Fᶜ := fun hm ↦ hnoEdge v.val hv u hm huN
       exact ⟨⟨u, huF⟩, ⟨huN, huS⟩, rfl⟩
   have hinter (v : ↥Fᶜ) :
       Subtype.val '' ((G.induce Fᶜ).neighborSet v ∩ (Subtype.val ⁻¹' S)) =
-        G.neighborSet v.1 ∩ S := by
+        G.neighborSet v.val ∩ S := by
     ext u; constructor
     · rintro ⟨w, ⟨hwN, hwS⟩, rfl⟩; exact ⟨hwN, hwS⟩
     · rintro ⟨huN, huS⟩; exact ⟨⟨u, hsub huS⟩, ⟨huN, huS⟩, rfl⟩
@@ -283,7 +283,7 @@ theorem isDefensiveAlliance_induce_sdiff_iff {F S : Set V} (hdisj : Disjoint S F
     rw [← hdiff ⟨v, hsub hv⟩ hv, ← hinter ⟨v, hsub hv⟩,
       Subtype.val_injective.encard_image, Subtype.val_injective.encard_image]
     exact hp.2
-  · have hp := h v.1 hv
+  · have hp := h v.val hv
     refine ⟨hv, ?_⟩
     rw [← Subtype.val_injective.encard_image, ← Subtype.val_injective.encard_image,
       hdiff v hv, hinter v]

@@ -8,6 +8,7 @@ module
 public import PaperLib.LinearAlgebra.Matrix.MMatrix
 public import PaperLib.LinearAlgebra.Matrix.PrincipalMinorPower
 
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import PaperLib.LinearAlgebra.Matrix.InverseMMatrix
 import PaperLib.LinearAlgebra.Matrix.SmallGain
 
@@ -59,6 +60,9 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   doi:10.1137/1.9781611971262, ISBN 978-0-89871-321-3.
 * R. A. Horn and C. R. Johnson, *Topics in Matrix Analysis*, Cambridge University Press, 1991,
   doi:10.1017/cbo9780511840371, ISBN 978-0-521-30587-7.
+* Leonid Berezansky, Elena Braverman, *Exponential stability for a system of second and first
+  order delay differential equations*, arXiv:2206.05792 (2022) (source licensed under CC BY
+  4.0).
 
 ## Tags
 

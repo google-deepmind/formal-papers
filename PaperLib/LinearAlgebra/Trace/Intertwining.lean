@@ -39,6 +39,11 @@ identities.
   `LinearMap.IsIntertwining.trace_relKerEndo_sub_cokerEndo`,
   `LinearMap.IsIntertwining.trace_relKerOrthogonalEndo_sub_kerAdjointEndo`: Fowler–Guest
   intertwining rank–nullity trace identities.
+
+## References
+
+* John Owen, Bernd Schulze, *Mobility of geometric constraint systems with extrusion symmetry*,
+  arXiv:2304.12740 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -151,7 +156,7 @@ theorem IsIntertwining.submoduleOf_ker_le_comap {A : Module.End R V} {B : Module
     {T : V →ₗ[R] W} (hf : IsIntertwining A B T) {R₀ : Submodule R V}
     (hAR₀ : ∀ x ∈ R₀, A x ∈ R₀) :
     R₀.submoduleOf (ker T) ≤ (R₀.submoduleOf (ker T)).comap hf.kerEndo :=
-  fun x hx ↦ hAR₀ x.1 hx
+  fun x hx ↦ hAR₀ x.val hx
 
 /-- Relative kernel endomorphism induced by `A` on `ker T ⧸ R₀.submoduleOf (ker T)` when `T`
 intertwines `(A, B)` and `R₀ ≤ V` is `A`-invariant. -/
@@ -303,7 +308,7 @@ theorem IsIntertwining.conj_cokerEndo_eq_rangeOrthogonalEndo [FiniteDimensional 
         Submodule.Quotient.mk (y : W) := rfl
   have heq := congrArg Subtype.val
     (Submodule.quotientEquivOfIsCompl_apply_mk_right (range T).isCompl_orthogonal
-      ⟨B y, hBperp y.1 y.2⟩)
+      ⟨B y, hBperp y.val y.property⟩)
   simpa [LinearEquiv.conj_apply, hsymm] using heq
 
 end InnerProductCoker
@@ -364,7 +369,7 @@ theorem IsIntertwining.conj_cokerEndo_eq_kerAdjointEndo
     (hf : IsIntertwining A B T) (hBperp : ∀ y ∈ (range T)ᗮ, B y ∈ (range T)ᗮ) :
     (cokerEquivKerAdjoint T).conj hf.cokerEndo = T.kerAdjointEndo B hBperp := by
   ext y
-  have hperp := congrArg (fun f ↦ (f ⟨y.1, T.orthogonal_range.symm ▸ y.2⟩ : W))
+  have hperp := congrArg (fun f ↦ (f ⟨y.val, T.orthogonal_range.symm ▸ y.property⟩ : W))
     (hf.conj_cokerEndo_eq_rangeOrthogonalEndo hBperp)
   simpa [LinearEquiv.conj_apply] using hperp
 
@@ -428,12 +433,12 @@ noncomputable def relKerEquivInfOrthogonal [FiniteDimensional 𝕜 V]
     (ker T ⧸ R₀.submoduleOf (ker T)) ≃ₗ[𝕜] ↥(ker T ⊓ R₀ᗮ) :=
   ((R₀.submoduleOf (ker T)).quotientEquivOfIsCompl (R₀ᗮ.submoduleOf (ker T))
     (isCompl_submoduleOf_ker_orthogonal hR₀)).trans
-    { toFun := fun x ↦ ⟨x.1.1, Submodule.mem_inf.mpr ⟨x.1.2, x.2⟩⟩
+    { toFun := fun x ↦ ⟨x.val.val, Submodule.mem_inf.mpr ⟨x.val.property, x.property⟩⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       invFun := fun y ↦
-        ⟨⟨y.1, ((Submodule.mem_inf (p := ker T) (q := R₀ᗮ)).mp y.2).1⟩,
-          ((Submodule.mem_inf (p := ker T) (q := R₀ᗮ)).mp y.2).2⟩
+        ⟨⟨y.val, ((Submodule.mem_inf (p := ker T) (q := R₀ᗮ)).mp y.property).1⟩,
+          ((Submodule.mem_inf (p := ker T) (q := R₀ᗮ)).mp y.property).2⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
 
@@ -443,12 +448,12 @@ theorem relKerEquivInfOrthogonal_def [FiniteDimensional 𝕜 V]
     relKerEquivInfOrthogonal hR₀ =
       ((R₀.submoduleOf (ker T)).quotientEquivOfIsCompl (R₀ᗮ.submoduleOf (ker T))
         (isCompl_submoduleOf_ker_orthogonal hR₀)).trans
-        { toFun := fun x ↦ ⟨x.1.1, Submodule.mem_inf.mpr ⟨x.1.2, x.2⟩⟩
+        { toFun := fun x ↦ ⟨x.val.val, Submodule.mem_inf.mpr ⟨x.val.property, x.property⟩⟩
           map_add' := fun _ _ ↦ rfl
           map_smul' := fun _ _ ↦ rfl
           invFun := fun y ↦
-            ⟨⟨y.1, ((Submodule.mem_inf (p := ker T) (q := R₀ᗮ)).mp y.2).1⟩,
-              ((Submodule.mem_inf (p := ker T) (q := R₀ᗮ)).mp y.2).2⟩
+            ⟨⟨y.val, ((Submodule.mem_inf (p := ker T) (q := R₀ᗮ)).mp y.property).1⟩,
+              ((Submodule.mem_inf (p := ker T) (q := R₀ᗮ)).mp y.property).2⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl } := rfl
 
@@ -460,7 +465,7 @@ theorem coe_relKerEquivInfOrthogonal_apply [FiniteDimensional 𝕜 V]
     (q : ker T ⧸ R₀.submoduleOf (ker T)) :
     (relKerEquivInfOrthogonal hR₀ q : V) =
       ((((R₀.submoduleOf (ker T)).quotientEquivOfIsCompl (R₀ᗮ.submoduleOf (ker T))
-        (isCompl_submoduleOf_ker_orthogonal hR₀)) q).1 : V) := rfl
+        (isCompl_submoduleOf_ker_orthogonal hR₀)) q).val : V) := rfl
 
 /-- The inverse of `LinearMap.relKerEquivInfOrthogonal hR₀` sends `y : ↥(ker T ⊓ R₀ᗮ)` to its
 coset in `ker T ⧸ R₀.submoduleOf (ker T)`. -/
@@ -470,7 +475,7 @@ theorem relKerEquivInfOrthogonal_symm_apply [FiniteDimensional 𝕜 V]
     (y : ↥(ker T ⊓ R₀ᗮ)) :
     (relKerEquivInfOrthogonal hR₀).symm y =
       Submodule.Quotient.mk
-        ⟨y.1, ((Submodule.mem_inf (p := ker T) (q := R₀ᗮ)).mp y.2).1⟩ := rfl
+        ⟨y.val, ((Submodule.mem_inf (p := ker T) (q := R₀ᗮ)).mp y.property).1⟩ := rfl
 
 /-- Conjugating `hf.relKerEndo hAR₀` by `LinearMap.relKerEquivInfOrthogonal hR₀` yields
 `hf.relKerOrthogonalEndo hAperp` on `ker T ⊓ R₀ᗮ`. -/
@@ -481,11 +486,11 @@ theorem IsIntertwining.conj_relKerEndo_eq_relKerOrthogonalEndo [FiniteDimensiona
     (relKerEquivInfOrthogonal hR₀).conj (hf.relKerEndo hAR₀) =
       hf.relKerOrthogonalEndo hAperp := by
   ext y
-  have hy := (Submodule.mem_inf (p := ker T) (q := R₀ᗮ)).mp y.2
+  have hy := (Submodule.mem_inf (p := ker T) (q := R₀ᗮ)).mp y.property
   have he₁ :=
     Submodule.quotientEquivOfIsCompl_apply_mk_right (isCompl_submoduleOf_ker_orthogonal hR₀)
-      ⟨hf.kerEndo ⟨y.1, hy.1⟩, hAperp y.1 hy.2⟩
-  simpa [LinearEquiv.conj_apply] using congrArg (fun z ↦ (z.1 : V)) he₁
+      ⟨hf.kerEndo ⟨y.val, hy.1⟩, hAperp y.val hy.2⟩
+  simpa [LinearEquiv.conj_apply] using congrArg (fun z ↦ (z.val : V)) he₁
 
 end InnerProductRelKer
 

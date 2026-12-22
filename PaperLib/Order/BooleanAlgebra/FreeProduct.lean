@@ -38,6 +38,11 @@ free products.
   `BooleanAlgebra.FreePower.zeroOrderIso`, `BooleanAlgebra.FreePower.oneOrderIso`,
   `BooleanAlgebra.FreePower.succOrderIso`, `BooleanAlgebra.FreePower.orderIso`,
   `BooleanAlgebra.FreePower.exists_fin_rectPi_eq`, `BooleanAlgebra.FreePower.isAtomless`
+
+## References
+
+* Mario Jardón Santos, *A note on infinite partitions of free products of Boolean algebras*,
+  arXiv:2202.13451 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -66,11 +71,12 @@ private def clopensOrderIsoOfHomeomorph {X Y : Type*} [TopologicalSpace X] [Topo
       have h1 : h x ∈ TopologicalSpace.Clopens.comap ⟨h.symm, h.symm.continuous⟩ K₁ := by
         simpa [TopologicalSpace.Clopens.mem_comap] using hx
       simpa [TopologicalSpace.Clopens.mem_comap] using hle h1,
-    fun hle y hy ↦ hle hy⟩
+    fun hle y hy ↦ TopologicalSpace.Clopens.mem_comap.mpr
+      (hle (TopologicalSpace.Clopens.mem_comap.mp hy))⟩
 
 private lemma mem_clopensOrderIsoOfHomeomorph {X Y : Type*} [TopologicalSpace X]
     [TopologicalSpace Y] (h : X ≃ₜ Y) (K : TopologicalSpace.Clopens X) (y : Y) :
-    y ∈ clopensOrderIsoOfHomeomorph h K ↔ h.symm y ∈ K := Iff.rfl
+    y ∈ clopensOrderIsoOfHomeomorph h K ↔ h.symm y ∈ K := TopologicalSpace.Clopens.mem_comap
 
 /-! ### Concrete Stone-duality model of the free product -/
 
@@ -317,22 +323,16 @@ variable {A B C : Type*} [BooleanAlgebra A] [BooleanAlgebra B] [BooleanAlgebra C
     BoundedLatticeHom (FreeProduct A B) C :=
   let φ : C(StoneSpectrum C, StoneSpectrum A × StoneSpectrum B) :=
     (StoneSpectrum.comap f).prodMk (StoneSpectrum.comap g)
-  ((StoneSpectrum.clopensOrderIso C).symm :
-      BoundedLatticeHom (TopologicalSpace.Clopens (StoneSpectrum C)) C).comp
-    ((TopologicalSpace.Clopens.comap φ).comp
-      ((clopensOrderIso A B :
-        BoundedLatticeHom (FreeProduct A B)
-          (TopologicalSpace.Clopens (StoneSpectrum A × StoneSpectrum B)))))
+  (StoneSpectrum.clopensOrderIso C).symm.toBoundedLatticeHom.comp
+    ((TopologicalSpace.Clopens.comapHom φ).comp
+      (clopensOrderIso A B).toBoundedLatticeHom)
 
 lemma lift_def (f : BoundedLatticeHom A C) (g : BoundedLatticeHom B C) :
     lift f g =
-      ((StoneSpectrum.clopensOrderIso C).symm :
-          BoundedLatticeHom (TopologicalSpace.Clopens (StoneSpectrum C)) C).comp
-        ((TopologicalSpace.Clopens.comap
+      (StoneSpectrum.clopensOrderIso C).symm.toBoundedLatticeHom.comp
+        ((TopologicalSpace.Clopens.comapHom
           ((StoneSpectrum.comap f).prodMk (StoneSpectrum.comap g))).comp
-          ((clopensOrderIso A B :
-            BoundedLatticeHom (FreeProduct A B)
-              (TopologicalSpace.Clopens (StoneSpectrum A × StoneSpectrum B))))) := rfl
+          (clopensOrderIso A B).toBoundedLatticeHom) := rfl
 
 @[simp, grind =]
 theorem lift_inl (f : BoundedLatticeHom A C) (g : BoundedLatticeHom B C) (a : A) :
@@ -366,11 +366,11 @@ theorem exists_fin_rect_eq (c : FreeProduct A B) :
   classical
   obtain ⟨I, hI⟩ := TopologicalSpace.Clopens.exists_finset_eq_sup_prod (clopensOrderIso A B c)
   let e : Fin (Fintype.card I) ≃ I := (Fintype.equivFin I).symm
-  refine ⟨Fintype.card I, fun i ↦ (StoneSpectrum.clopensOrderIso A).symm (e i).1.1,
-    fun i ↦ (StoneSpectrum.clopensOrderIso B).symm (e i).1.2, ?_⟩
+  refine ⟨Fintype.card I, fun i ↦ (StoneSpectrum.clopensOrderIso A).symm (e i).val.1,
+    fun i ↦ (StoneSpectrum.clopensOrderIso B).symm (e i).val.2, ?_⟩
   apply (clopensOrderIso A B).injective
   rw [hI, map_finset_sup]; simp only [Function.comp_def, clopensOrderIso_rect]
-  have hsup : (I.sup fun p ↦ p.1 ×ˢ p.2) = Finset.univ.sup fun i ↦ (e i).1.1 ×ˢ (e i).1.2 := by
+  have hsup : (I.sup fun p ↦ p.1 ×ˢ p.2) = Finset.univ.sup fun i ↦ (e i).val.1 ×ˢ (e i).val.2 := by
     rw [← Finset.sup_attach I (fun p ↦ p.1 ×ˢ p.2), Finset.attach_eq_univ,
       ← Finset.map_univ_equiv e, Finset.sup_map]; rfl
   rw [hsup]
@@ -422,10 +422,10 @@ lemma comm_def : (comm : FreeProduct A B → FreeProduct B A) = lift inrHom inlH
 @[expose] noncomputable def orderIso {A' B' : Type*} [BooleanAlgebra A'] [BooleanAlgebra B']
     (eA : A ≃o A') (eB : B ≃o B') : FreeProduct A B ≃o FreeProduct A' B' :=
   let f : BoundedLatticeHom (FreeProduct A B) (FreeProduct A' B') :=
-    lift (inlHom.comp (eA : BoundedLatticeHom A A')) (inrHom.comp (eB : BoundedLatticeHom B B'))
+    lift (inlHom.comp eA.toBoundedLatticeHom) (inrHom.comp eB.toBoundedLatticeHom)
   let g : BoundedLatticeHom (FreeProduct A' B') (FreeProduct A B) :=
-    lift (inlHom.comp (eA.symm : BoundedLatticeHom A' A))
-      (inrHom.comp (eB.symm : BoundedLatticeHom B' B))
+    lift (inlHom.comp eA.symm.toBoundedLatticeHom)
+      (inrHom.comp eB.symm.toBoundedLatticeHom)
   have hgf : g.comp f = BoundedLatticeHom.id (FreeProduct A B) :=
     hom_ext (fun a ↦ by simp [f, g]) (fun b ↦ by simp [f, g])
   have hfg : f.comp g = BoundedLatticeHom.id (FreeProduct A' B') :=
@@ -438,8 +438,8 @@ lemma comm_def : (comm : FreeProduct A B → FreeProduct B A) = lift inrHom inlH
 lemma orderIso_def {A' B' : Type*} [BooleanAlgebra A'] [BooleanAlgebra B']
     (eA : A ≃o A') (eB : B ≃o B') :
     (orderIso eA eB : FreeProduct A B → FreeProduct A' B') =
-      lift (inlHom.comp (eA : BoundedLatticeHom A A'))
-        (inrHom.comp (eB : BoundedLatticeHom B B')) := rfl
+      lift (inlHom.comp eA.toBoundedLatticeHom)
+        (inrHom.comp eB.toBoundedLatticeHom) := rfl
 
 @[simp, grind =] lemma orderIso_inl {A' B' : Type*} [BooleanAlgebra A'] [BooleanAlgebra B']
     (eA : A ≃o A') (eB : B ≃o B') (a : A) :
@@ -500,8 +500,8 @@ theorem exists_fin_disjoint_left_rect_eq (c : FreeProduct A B) :
     · rw [not_and_or, not_ne_iff, not_ne_iff] at hmem
       rw [rect_eq_bot_iff.mpr hmem]; exact _root_.bot_le
   let e : Fin (Fintype.card S) ≃ S := (Fintype.equivFin S).symm
-  refine ⟨Fintype.card S, fun i ↦ minterm a₀ (e i).1, fun i ↦ b' (e i).1,
-    fun i ↦ (Finset.mem_filter.mp (e i).2).2,
+  refine ⟨Fintype.card S, fun i ↦ minterm a₀ (e i).val, fun i ↦ b' (e i).val,
+    fun i ↦ (Finset.mem_filter.mp (e i).property).2,
     fun i j hij ↦ disjoint_minterm_of_ne a₀ (fun heq ↦ hij (e.injective (Subtype.ext heq))), ?_⟩
   rw [hexp, hS, ← Finset.sup_attach S (fun σ ↦ rect (minterm a₀ σ) (b' σ)), Finset.attach_eq_univ,
     ← Finset.map_univ_equiv e, Finset.sup_map]
@@ -544,24 +544,24 @@ noncomputable def restrictRectOrderIso (a : A) (b : B) :
     lift (inlHom.comp (BooleanAlgebra.restrictIic a))
       (inrHom.comp (BooleanAlgebra.restrictIic b))
   let f₀ : BoundedLatticeHom (Set.Iic a) (Set.Iic (rect a b)) :=
-    { toFun := fun u ↦ ⟨rect u.1 b, rect_le_rect_iff.mpr (Or.inr (Or.inr ⟨u.2, le_rfl⟩))⟩
+    { toFun := fun u ↦ ⟨rect u.val b, rect_le_rect_iff.mpr (Or.inr (Or.inr ⟨u.property, le_rfl⟩))⟩
       map_sup' := fun u₁ u₂ ↦ Subtype.ext (by
-        change rect (u₁.1 ⊔ u₂.1) b = rect u₁.1 b ⊔ rect u₂.1 b
+        change rect (u₁.val ⊔ u₂.val) b = rect u₁.val b ⊔ rect u₂.val b
         simp [rect_def, map_sup, inf_sup_right])
       map_inf' := fun u₁ u₂ ↦ Subtype.ext (by
-        change rect (u₁.1 ⊓ u₂.1) b = rect u₁.1 b ⊓ rect u₂.1 b; simp [rect_inf_rect])
+        change rect (u₁.val ⊓ u₂.val) b = rect u₁.val b ⊓ rect u₂.val b; simp [rect_inf_rect])
       map_top' := Subtype.ext rfl, map_bot' := Subtype.ext (rect_bot_left b) }
   let g₀ : BoundedLatticeHom (Set.Iic b) (Set.Iic (rect a b)) :=
-    { toFun := fun v ↦ ⟨rect a v.1, rect_le_rect_iff.mpr (Or.inr (Or.inr ⟨le_rfl, v.2⟩))⟩
+    { toFun := fun v ↦ ⟨rect a v.val, rect_le_rect_iff.mpr (Or.inr (Or.inr ⟨le_rfl, v.property⟩))⟩
       map_sup' := fun v₁ v₂ ↦ Subtype.ext (by
-        change rect a (v₁.1 ⊔ v₂.1) = rect a v₁.1 ⊔ rect a v₂.1
+        change rect a (v₁.val ⊔ v₂.val) = rect a v₁.val ⊔ rect a v₂.val
         simp [rect_def, map_sup, inf_sup_left])
       map_inf' := fun v₁ v₂ ↦ Subtype.ext (by
-        change rect a (v₁.1 ⊓ v₂.1) = rect a v₁.1 ⊓ rect a v₂.1; simp [rect_inf_rect])
+        change rect a (v₁.val ⊓ v₂.val) = rect a v₁.val ⊓ rect a v₂.val; simp [rect_inf_rect])
       map_top' := Subtype.ext rfl, map_bot' := Subtype.ext (rect_bot_right a) }
   let toHom : BoundedLatticeHom (Set.Iic (rect a b)) (FreeProduct (Set.Iic a) (Set.Iic b)) :=
-    { toFun := fun x ↦ φ x.1, map_sup' := fun x y ↦ map_sup φ x.1 y.1
-      map_inf' := fun x y ↦ map_inf φ x.1 y.1
+    { toFun := fun x ↦ φ x.val, map_sup' := fun x y ↦ map_sup φ x.val y.val
+      map_inf' := fun x y ↦ map_inf φ x.val y.val
       map_top' := by change φ (rect a b) = ⊤; simp [φ, BooleanAlgebra.restrictIic_self]
       map_bot' := map_bot φ }
   let invHom : BoundedLatticeHom (FreeProduct (Set.Iic a) (Set.Iic b)) (Set.Iic (rect a b)) :=
@@ -571,41 +571,43 @@ noncomputable def restrictRectOrderIso (a : A) (b : B) :
       (fun u ↦ by
         simp only [BoundedLatticeHom.comp_apply, BoundedLatticeHom.id_apply, invHom, lift_inl,
           toHom, f₀]
-        have hu : BooleanAlgebra.restrictIic a u.1 = u :=
-          Subtype.ext ((BooleanAlgebra.coe_restrictIic_apply a u.1).trans (inf_eq_left.mpr u.2))
+        have hu : BooleanAlgebra.restrictIic a u.val = u :=
+          Subtype.ext ((BooleanAlgebra.coe_restrictIic_apply a u.val).trans
+              (inf_eq_left.mpr u.property))
         simp [φ, hu, BooleanAlgebra.restrictIic_self])
       (fun v ↦ by
         simp only [BoundedLatticeHom.comp_apply, BoundedLatticeHom.id_apply, invHom, lift_inr,
           toHom, g₀]
-        have hv : BooleanAlgebra.restrictIic b v.1 = v :=
-          Subtype.ext ((BooleanAlgebra.coe_restrictIic_apply b v.1).trans (inf_eq_left.mpr v.2))
+        have hv : BooleanAlgebra.restrictIic b v.val = v :=
+          Subtype.ext ((BooleanAlgebra.coe_restrictIic_apply b v.val).trans
+              (inf_eq_left.mpr v.property))
         simp [φ, hv, BooleanAlgebra.restrictIic_self])
   have hcomp : invHom.comp φ = BooleanAlgebra.restrictIic (rect a b) :=
     hom_ext
       (fun x ↦ Subtype.ext (by
-        change (invHom (φ (inlHom x))).1 = (BooleanAlgebra.restrictIic (rect a b) (inlHom x)).1
+        change (invHom (φ (inlHom x))).val = (BooleanAlgebra.restrictIic (rect a b) (inlHom x)).val
         rw [show φ (inlHom x) = inlHom (BooleanAlgebra.restrictIic a x) from lift_inl _ _ x,
           show invHom (inlHom (BooleanAlgebra.restrictIic a x)) =
             f₀ (BooleanAlgebra.restrictIic a x) from lift_inl _ _ _]
-        change rect (BooleanAlgebra.restrictIic a x).1 b =
-          (BooleanAlgebra.restrictIic (rect a b) (inlHom x)).1
+        change rect (BooleanAlgebra.restrictIic a x).val b =
+          (BooleanAlgebra.restrictIic (rect a b) (inlHom x)).val
         rw [BooleanAlgebra.coe_restrictIic_apply, BooleanAlgebra.coe_restrictIic_apply,
           rect_def, rect_def, map_inf, inf_assoc]))
       (fun y ↦ Subtype.ext (by
-        change (invHom (φ (inrHom y))).1 = (BooleanAlgebra.restrictIic (rect a b) (inrHom y)).1
+        change (invHom (φ (inrHom y))).val = (BooleanAlgebra.restrictIic (rect a b) (inrHom y)).val
         rw [show φ (inrHom y) = inrHom (BooleanAlgebra.restrictIic b y) from lift_inr _ _ y,
           show invHom (inrHom (BooleanAlgebra.restrictIic b y)) =
             g₀ (BooleanAlgebra.restrictIic b y) from lift_inr _ _ _]
-        change rect a (BooleanAlgebra.restrictIic b y).1 =
-          (BooleanAlgebra.restrictIic (rect a b) (inrHom y)).1
+        change rect a (BooleanAlgebra.restrictIic b y).val =
+          (BooleanAlgebra.restrictIic (rect a b) (inrHom y)).val
         rw [BooleanAlgebra.coe_restrictIic_apply, BooleanAlgebra.coe_restrictIic_apply,
           rect_def, rect_def, map_inf inrHom y b, inf_left_comm]))
   have hleft : ∀ x : Set.Iic (rect a b), invHom (toHom x) = x := fun x ↦ by
-    have hx := DFunLike.congr_fun hcomp x.1
-    change invHom (toHom x) = BooleanAlgebra.restrictIic (rect a b) x.1 at hx
+    have hx := DFunLike.congr_fun hcomp x.val
+    change invHom (toHom x) = BooleanAlgebra.restrictIic (rect a b) x.val at hx
     rw [hx]
-    exact Subtype.ext ((BooleanAlgebra.coe_restrictIic_apply (rect a b) x.1).trans
-      (inf_eq_left.mpr x.2))
+    exact Subtype.ext ((BooleanAlgebra.coe_restrictIic_apply (rect a b) x.val).trans
+      (inf_eq_left.mpr x.property))
   { toFun := toHom, invFun := invHom, left_inv := hleft, right_inv := DFunLike.congr_fun hright
     map_rel_iff' := fun {x y} ↦
       ⟨fun h ↦ hleft x ▸ hleft y ▸ OrderHomClass.mono invHom h,
@@ -622,17 +624,20 @@ lemma restrictRectOrderIso_apply_rect (a : A) (b : B) (x : A) (y : B) (h : rect 
 
 @[simp, grind =]
 lemma restrictRectOrderIso_symm_rect (a : A) (b : B) (u : Set.Iic a) (v : Set.Iic b) :
-    ((restrictRectOrderIso a b).symm (rect u v) : FreeProduct A B) = rect u.1 v.1 := by
-  have hle : rect u.1 v.1 ≤ rect a b := rect_le_rect_iff.mpr (Or.inr (Or.inr ⟨u.2, v.2⟩))
-  have hfw : restrictRectOrderIso a b ⟨rect u.1 v.1, hle⟩ = rect u v := by
+    ((restrictRectOrderIso a b).symm (rect u v) : FreeProduct A B) = rect u.val v.val := by
+  have hle : rect u.val v.val ≤ rect a b :=
+      rect_le_rect_iff.mpr (Or.inr (Or.inr ⟨u.property, v.property⟩))
+  have hfw : restrictRectOrderIso a b ⟨rect u.val v.val, hle⟩ = rect u v := by
     rw [restrictRectOrderIso_apply_rect]; congr 1
-    · exact Subtype.ext ((BooleanAlgebra.coe_restrictIic_apply a u.1).trans (inf_eq_left.mpr u.2))
-    · exact Subtype.ext ((BooleanAlgebra.coe_restrictIic_apply b v.1).trans (inf_eq_left.mpr v.2))
+    · exact Subtype.ext ((BooleanAlgebra.coe_restrictIic_apply a u.val).trans
+        (inf_eq_left.mpr u.property))
+    · exact Subtype.ext ((BooleanAlgebra.coe_restrictIic_apply b v.val).trans
+        (inf_eq_left.mpr v.property))
   have hback := congrArg (fun z ↦ ((restrictRectOrderIso a b).symm z : FreeProduct A B)) hfw.symm
   rw [OrderIso.symm_apply_apply] at hback; exact hback
 
 private def iicTopOrderIso (C : Type*) [BooleanAlgebra C] : Set.Iic (⊤ : C) ≃o C where
-  toFun u := u.1
+  toFun u := u.val
   invFun c := ⟨c, OrderTop.le_top c⟩
   left_inv _ := rfl
   right_inv _ := rfl
@@ -642,8 +647,8 @@ private def iicTopOrderIso (C : Type*) [BooleanAlgebra C] : Set.Iic (⊤ : C) �
 noncomputable def restrictLeftOrderIso (a : A) :
     Set.Iic (inlHom (B := B) a) ≃o FreeProduct (Set.Iic a) B :=
   let eEq : Set.Iic (inlHom (B := B) a) ≃o Set.Iic (rect a (⊤ : B)) :=
-    { toFun := fun u ↦ ⟨u.1, (rect_top_right (B := B) a).symm ▸ u.2⟩
-      invFun := fun v ↦ ⟨v.1, rect_top_right (B := B) a ▸ v.2⟩
+    { toFun := fun u ↦ ⟨u.val, (rect_top_right (B := B) a).symm ▸ u.property⟩
+      invFun := fun v ↦ ⟨v.val, rect_top_right (B := B) a ▸ v.property⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, map_rel_iff' := Iff.rfl }
   (eEq.trans (restrictRectOrderIso a ⊤)).trans (orderIso (OrderIso.refl _) (iicTopOrderIso B))
 
@@ -651,8 +656,8 @@ noncomputable def restrictLeftOrderIso (a : A) :
 noncomputable def restrictRightOrderIso (b : B) :
     Set.Iic (inrHom (A := A) b) ≃o FreeProduct A (Set.Iic b) :=
   let eEq : Set.Iic (inrHom (A := A) b) ≃o Set.Iic (rect (⊤ : A) b) :=
-    { toFun := fun u ↦ ⟨u.1, (rect_top_left (A := A) b).symm ▸ u.2⟩
-      invFun := fun v ↦ ⟨v.1, rect_top_left (A := A) b ▸ v.2⟩
+    { toFun := fun u ↦ ⟨u.val, (rect_top_left (A := A) b).symm ▸ u.property⟩
+      invFun := fun v ↦ ⟨v.val, rect_top_left (A := A) b ▸ v.property⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, map_rel_iff' := Iff.rfl }
   (eEq.trans (restrictRectOrderIso ⊤ b)).trans (orderIso (iicTopOrderIso A) (OrderIso.refl _))
 
@@ -1060,10 +1065,8 @@ variable (B) in
 private noncomputable def clopensSpectrumHomeomorph (n : ℕ) :
     StoneSpectrum (TopologicalSpace.Clopens (Fin n → StoneSpectrum B)) ≃ₜ
       StoneSpectrum (FreePower B n) where
-  toFun := StoneSpectrum.comap (clopensOrderIso B n :
-    BoundedLatticeHom (FreePower B n) (TopologicalSpace.Clopens (Fin n → StoneSpectrum B)))
-  invFun := StoneSpectrum.comap ((clopensOrderIso B n).symm :
-    BoundedLatticeHom (TopologicalSpace.Clopens (Fin n → StoneSpectrum B)) (FreePower B n))
+  toFun := StoneSpectrum.comap (clopensOrderIso B n).toBoundedLatticeHom
+  invFun := StoneSpectrum.comap (clopensOrderIso B n).symm.toBoundedLatticeHom
   left_inv W := StoneSpectrum.ext <| by ext K; simp [StoneSpectrum.mem_comap]
   right_inv W := StoneSpectrum.ext <| by ext K; simp [StoneSpectrum.mem_comap]
   continuous_toFun := ContinuousMap.continuous _
@@ -1073,8 +1076,7 @@ variable (B) in
 private lemma mem_clopensSpectrumHomeomorph (n : ℕ)
     (W : StoneSpectrum (TopologicalSpace.Clopens (Fin n → StoneSpectrum B))) (x : FreePower B n) :
     x ∈ clopensSpectrumHomeomorph B n W ↔ clopensOrderIso B n x ∈ W := by
-  change x ∈ StoneSpectrum.comap (clopensOrderIso B n : BoundedLatticeHom (FreePower B n)
-    (TopologicalSpace.Clopens (Fin n → StoneSpectrum B))) W ↔ _
+  change x ∈ StoneSpectrum.comap (clopensOrderIso B n).toBoundedLatticeHom W ↔ _
   rw [StoneSpectrum.mem_comap]; rfl
 
 variable (B) in
@@ -1148,9 +1150,9 @@ theorem exists_fin_rectPi_eq {n : ℕ} (c : FreePower B n) :
     let s : Finset (Fin (m + 1) → B) :=
       R.biUnion fun r ↦ Finset.univ.image fun j : Fin (kr r) ↦ Fin.cons (a r) (br r j)
     let e : Fin s.card ≃ s := s.equivFin.symm
-    refine ⟨s.card, fun u ↦ (e u).1, ?_, ?_⟩
+    refine ⟨s.card, fun u ↦ (e u).val, ?_, ?_⟩
     · intro u i
-      rcases Finset.mem_biUnion.mp (e u).2 with ⟨r, hrR, hjmem⟩
+      rcases Finset.mem_biUnion.mp (e u).property with ⟨r, hrR, hjmem⟩
       rcases Finset.mem_image.mp hjmem with ⟨j, -, hcons⟩
       dsimp only; rw [← hcons]
       exact Fin.cases (Finset.mem_filter.mp hrR).2 (fun l ↦ hbr_ne r j l) i
@@ -1158,7 +1160,7 @@ theorem exists_fin_rectPi_eq {n : ℕ} (c : FreePower B n) :
       rw [hrect, map_finset_sup]; simp only [Function.comp_def, succOrderIso_rectPi]
       have hsup1 :
           (Finset.univ.sup fun u : Fin s.card ↦
-            FreeProduct.rect ((e u).1 0) (rectPi (Fin.tail (e u).1))) =
+            FreeProduct.rect ((e u).val 0) (rectPi (Fin.tail (e u).val))) =
             s.sup fun v ↦ FreeProduct.rect (v 0) (rectPi (Fin.tail v)) := by
         rw [← Finset.sup_attach s (fun v ↦ FreeProduct.rect (v 0) (rectPi (Fin.tail v))),
           Finset.attach_eq_univ, ← Finset.map_univ_equiv e, Finset.sup_map]; rfl
@@ -1186,8 +1188,8 @@ theorem exists_fin_rectPi_eq {n : ℕ} (c : FreePower B n) :
 noncomputable def orderIso {B' : Type*} [BooleanAlgebra B']
     (e : B ≃o B') (n : ℕ) : FreePower B n ≃o FreePower B' n :=
   let hStone : StoneSpectrum B ≃ₜ StoneSpectrum B' :=
-    { toFun := StoneSpectrum.comap (e.symm : BoundedLatticeHom B' B)
-      invFun := StoneSpectrum.comap (e : BoundedLatticeHom B B')
+    { toFun := StoneSpectrum.comap e.symm.toBoundedLatticeHom
+      invFun := StoneSpectrum.comap e.toBoundedLatticeHom
       left_inv := fun U ↦ StoneSpectrum.ext <| by ext x; simp [StoneSpectrum.mem_comap]
       right_inv := fun W ↦ StoneSpectrum.ext <| by ext x; simp [StoneSpectrum.mem_comap]
       continuous_toFun := ContinuousMap.continuous _

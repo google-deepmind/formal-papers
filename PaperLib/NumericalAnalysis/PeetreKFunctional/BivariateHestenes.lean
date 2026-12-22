@@ -31,6 +31,12 @@ with bounded second-order differences:
   `ContinuousMap.continuous_bivariateHestenesExtension`,
   `ContinuousMap.abs_bivariateHestenesExtension_le`,
   `ContinuousMap.abs_bivariateHestenesExtension_secondDiff_le`.
+
+## References
+
+* Jaspreet Kaur, Meenu Goyal, Khursheed J. Ansari, *Fractional $\alpha$-Bernstein-Kantorovich
+  operators of order $\beta$: A new construction and approximation results*, arXiv:2409.17594
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

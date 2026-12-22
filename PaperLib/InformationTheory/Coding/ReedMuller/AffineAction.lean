@@ -64,6 +64,11 @@ $\mathbb{F}_2$ and $\mathbb{F}_3$.
   `TauCeti.finrank_reedMullerQuotient_zmod_three_two_two`,
   `TauCeti.nontrivial_reedMullerQuotient_zmod_three_two_two`,
   `TauCeti.exists_reedMullerPairing_eq_one_zmod_three`.
+
+## References
+
+* Xiang-dong Hou, *Some Algebraic Questions about the Reed-Muller Code*, arXiv:2209.00169 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -223,13 +228,13 @@ def reedMullerPairing {r r' n : ℕ} (hrr' : r + r' = n * (Fintype.card F - 1)) 
     have h1 := congrArg (Nat.cast : ℕ → ℤ) hrr'
     rwa [Nat.cast_add, Nat.cast_mul, Nat.cast_sub Fintype.card_pos, Nat.cast_one] at h1
   let step1 : reedMullerCode F (r : ℤ) n →ₗ[F] (reedMullerQuotient F r' n →ₗ[F] F) :=
-    { toFun := fun x ↦ S'.liftQ ((dotProductBilin F F x.1).domRestrict
+    { toFun := fun x ↦ S'.liftQ ((dotProductBilin F F x.val).domRestrict
           (reedMullerCode F (r' : ℤ) n)) fun y hy ↦ by
         rw [LinearMap.mem_ker, LinearMap.domRestrict_apply, dotProductBilin_apply_apply]
         have hle : reedMullerCode F ((r' : ℤ) - 1) n ≤
             Submodule.euclideanDual (reedMullerCode F (r : ℤ) n) := by
           rw [euclideanDual_reedMullerCode]; exact reedMullerCode_mono F (by omega) n
-        exact Submodule.mem_euclideanDual.mp (hle hy) x.1 x.2
+        exact Submodule.mem_euclideanDual.mp (hle hy) x.val x.property
       map_add' := fun _ _ ↦ LinearMap.ext fun q ↦ by
         obtain ⟨_, rfl⟩ := Submodule.Quotient.mk_surjective S' q; simp
       map_smul' := fun _ _ ↦ LinearMap.ext fun q ↦ by
@@ -241,12 +246,12 @@ def reedMullerPairing {r r' n : ℕ} (hrr' : r + r' = n * (Fintype.card F - 1)) 
   have hle : reedMullerCode F ((r : ℤ) - 1) n ≤
       Submodule.euclideanDual (reedMullerCode F (r' : ℤ) n) := by
     rw [euclideanDual_reedMullerCode]; exact reedMullerCode_mono F (by omega) n
-  exact Submodule.mem_euclideanDual'.mp (hle hx) y.1 y.2
+  exact Submodule.mem_euclideanDual'.mp (hle hx) y.val y.property
 
 @[simp, grind =] theorem reedMullerPairing_mk_mk {r r' n : ℕ}
     (hrr' : r + r' = n * (Fintype.card F - 1)) (x : reedMullerCode F (r : ℤ) n)
     (y : reedMullerCode F (r' : ℤ) n) :
-    reedMullerPairing F hrr' (Submodule.Quotient.mk x) (Submodule.Quotient.mk y) = x.1 ⬝ᵥ y.1 :=
+    reedMullerPairing F hrr' (Submodule.Quotient.mk x) (Submodule.Quotient.mk y) = x.val ⬝ᵥ y.val :=
   (rfl)
 
 /-- `reedMullerPairing F hrr'` pairs `reedMullerQuotientBasis F r n` and
@@ -258,10 +263,10 @@ theorem reedMullerPairing_basis_dualBasis {r r' n : ℕ}
         (reedMullerQuotientDualBasis F hrr' j) = if i = j then 1 else 0 := by
   rw [reedMullerQuotientBasis_apply, reedMullerQuotientDualBasis_apply, map_smul,
     reedMullerQuotientMonomial_def, reedMullerQuotientMonomial_def, reedMullerPairing_mk_mk,
-    ← dotProduct_smul, dotProduct_monomialFun_complement F i.2 j.2]
+    ← dotProduct_smul, dotProduct_monomialFun_complement F i.property j.property]
   by_cases hij : i = j
   · subst hij; simp
-  · simp [hij, show i.1 ≠ j.1 from fun h ↦ hij (Subtype.ext h)]
+  · simp [hij, show i.val ≠ j.val from fun h ↦ hij (Subtype.ext h)]
 
 /-- Coordinates of `u : reedMullerQuotient F r n` in `reedMullerQuotientBasis F r n` are extracted
 by pairing against `reedMullerQuotientDualBasis F hrr'`. -/
@@ -292,14 +297,14 @@ theorem eq_zero_of_reedMullerPairing_eq_zero_left {r r' n : ℕ}
     (hrr' : r + r' = n * (Fintype.card F - 1)) {u : reedMullerQuotient F r n}
     (hu : ∀ v : reedMullerQuotient F r' n, reedMullerPairing F hrr' u v = 0) : u = 0 := by
   refine (reedMullerQuotientBasis F r n).repr.injective (Finsupp.ext fun j ↦ ?_)
-  rw [map_zero, Finsupp.zero_apply, reedMullerQuotientBasis_repr_eq_reedMullerPairing F hrr', hu]
+  rw [map_zero, zero_apply, reedMullerQuotientBasis_repr_eq_reedMullerPairing F hrr', hu]
 
 /-- Right non-degeneracy of `reedMullerPairing`. -/
 theorem eq_zero_of_reedMullerPairing_eq_zero_right {r r' n : ℕ}
     (hrr' : r + r' = n * (Fintype.card F - 1)) {v : reedMullerQuotient F r' n}
     (hv : ∀ u : reedMullerQuotient F r n, reedMullerPairing F hrr' u v = 0) : v = 0 := by
   refine (reedMullerQuotientDualBasis F hrr').repr.injective (Finsupp.ext fun i ↦ ?_)
-  rw [map_zero, Finsupp.zero_apply, reedMullerQuotientDualBasis_repr_eq_reedMullerPairing F hrr',
+  rw [map_zero, zero_apply, reedMullerQuotientDualBasis_repr_eq_reedMullerPairing F hrr',
     hv]
 
 end PairingAndDuality
@@ -370,12 +375,12 @@ variable {n : ℕ} {F : Type*} [Ring F]
       M.val i (Fin.last n) = (Pi.single (Fin.last n) 1 : Fin (n + 1) → F) i := (Iff.rfl)
 
 private lemma agl_castSucc_last_eq_zero (σ : affineGeneralLinearGroup n F) (i : Fin n) :
-    σ.1.val i.castSucc (Fin.last n) = 0 := by
-  simpa [Fin.castSucc_ne_last] using mem_affineGeneralLinearGroup_iff.mp σ.2 i.castSucc
+    σ.val.val i.castSucc (Fin.last n) = 0 := by
+  simpa [Fin.castSucc_ne_last] using mem_affineGeneralLinearGroup_iff.mp σ.property i.castSucc
 
 private lemma agl_last_last_eq_one (σ : affineGeneralLinearGroup n F) :
-    σ.1.val (Fin.last n) (Fin.last n) = 1 := by
-  simpa using mem_affineGeneralLinearGroup_iff.mp σ.2 (Fin.last n)
+    σ.val.val (Fin.last n) (Fin.last n) = 1 := by
+  simpa using mem_affineGeneralLinearGroup_iff.mp σ.property (Fin.last n)
 
 /-- Construct an element of `affineGeneralLinearGroup n F` from its upper-left invertible block
 `A : GL (Fin n) F` and bottom-left translation row `a : Fin n → F`. -/
@@ -399,16 +404,16 @@ theorem aglOfBlock_inv (A : GL (Fin n) F) (a : Fin n → F) :
     (aglOfBlock A a)⁻¹ = aglOfBlock A⁻¹ (-(a ᵥ* (A⁻¹).val)) := Subtype.ext <| Units.ext rfl
 
 private def aglLinearPart (σ : affineGeneralLinearGroup n F) : GL (Fin n) F where
-  val := Matrix.of fun i j ↦ σ.1.val i.castSucc j.castSucc
-  inv := Matrix.of fun i j ↦ (σ⁻¹).1.val i.castSucc j.castSucc
+  val := Matrix.of fun i j ↦ σ.val.val i.castSucc j.castSucc
+  inv := Matrix.of fun i j ↦ (σ⁻¹).val.val i.castSucc j.castSucc
   val_inv := by
-    ext i j; have hentry := congrFun (congrFun σ.1.mul_inv i.castSucc) j.castSucc
+    ext i j; have hentry := congrFun (congrFun σ.val.mul_inv i.castSucc) j.castSucc
     rw [Matrix.mul_apply, Fin.sum_univ_castSucc, agl_castSucc_last_eq_zero σ i, zero_mul,
       add_zero] at hentry
     simpa [Matrix.mul_apply, Matrix.one_apply] using hentry
   inv_val := by
     ext i j
-    have hmul : (σ⁻¹).1.val * σ.1.val = 1 := by rw [Subgroup.coe_inv]; exact σ.1.inv_mul
+    have hmul : (σ⁻¹).val.val * σ.val.val = 1 := by rw [Subgroup.coe_inv]; exact σ.val.inv_mul
     have hentry := congrFun (congrFun hmul i.castSucc) j.castSucc
     rw [Matrix.mul_apply, Fin.sum_univ_castSucc, agl_castSucc_last_eq_zero σ⁻¹ i, zero_mul,
       add_zero] at hentry
@@ -420,27 +425,27 @@ def aglLinearPartHom : affineGeneralLinearGroup n F →* GL (Fin n) F where
   map_one' := by ext i j; simp [aglLinearPart, Units.val_one, Matrix.one_apply]
   map_mul' σ τ := by
     ext i j
-    change (σ.1.val * τ.1.val) i.castSucc j.castSucc =
+    change (σ.val.val * τ.val.val) i.castSucc j.castSucc =
       ((aglLinearPart σ).val * (aglLinearPart τ).val) i j
     rw [Matrix.mul_apply, Fin.sum_univ_castSucc, agl_castSucc_last_eq_zero σ i, zero_mul, add_zero,
       Matrix.mul_apply]; rfl
 
 @[simp, grind =] theorem aglLinearPartHom_apply (σ : affineGeneralLinearGroup n F) (i j : Fin n) :
-    (aglLinearPartHom σ).val i j = σ.1.val i.castSucc j.castSucc := (rfl)
+    (aglLinearPartHom σ).val i j = σ.val.val i.castSucc j.castSucc := (rfl)
 
 @[simp] theorem aglLinearPartHom_ofBlock (A : GL (Fin n) F) (a : Fin n → F) :
     aglLinearPartHom (aglOfBlock A a) = A := by ext i j; simp [aglOfBlock, aglRawMatrix]
 
 /-- Extract the bottom-left translation vector `a : Fin n → F` of `σ ∈ AGL(n, F)`. -/
 def aglTranslationVec (σ : affineGeneralLinearGroup n F) : Fin n → F :=
-  fun j ↦ σ.1.val (Fin.last n) j.castSucc
+  fun j ↦ σ.val.val (Fin.last n) j.castSucc
 
 /-- Definitional formula for `TauCeti.aglTranslationVec`. -/
 theorem aglTranslationVec_def (σ : affineGeneralLinearGroup n F) :
-    aglTranslationVec σ = fun j ↦ σ.1.val (Fin.last n) j.castSucc := (rfl)
+    aglTranslationVec σ = fun j ↦ σ.val.val (Fin.last n) j.castSucc := (rfl)
 
 @[simp, grind =] theorem aglTranslationVec_apply (σ : affineGeneralLinearGroup n F) (j : Fin n) :
-    aglTranslationVec σ j = σ.1.val (Fin.last n) j.castSucc := (rfl)
+    aglTranslationVec σ j = σ.val.val (Fin.last n) j.castSucc := (rfl)
 
 @[simp] theorem aglTranslationVec_one : aglTranslationVec (1 : affineGeneralLinearGroup n F) = 0 :=
   by
@@ -450,7 +455,7 @@ theorem aglTranslationVec_def (σ : affineGeneralLinearGroup n F) :
 @[simp] theorem aglTranslationVec_mul (σ τ : affineGeneralLinearGroup n F) :
     aglTranslationVec (σ * τ) =
       aglTranslationVec σ ᵥ* (aglLinearPartHom τ).val + aglTranslationVec τ := by
-  ext j; change (σ.1.val * τ.1.val) (Fin.last n) j.castSucc = _
+  ext j; change (σ.val.val * τ.val.val) (Fin.last n) j.castSucc = _
   rw [Matrix.mul_apply, Fin.sum_univ_castSucc, agl_last_last_eq_one σ, one_mul]; rfl
 
 @[simp] theorem aglTranslationVec_ofBlock (A : GL (Fin n) F) (a : Fin n → F) :
@@ -461,7 +466,7 @@ theorem aglTranslationVec_def (σ : affineGeneralLinearGroup n F) :
     aglOfBlock (aglLinearPartHom σ) (aglTranslationVec σ) = σ := by
   refine Subtype.ext <| Units.ext <| Matrix.ext fun i j ↦ Fin.lastCases ?_ (fun _ ↦ ?_) j
   · change aglRawMatrix (aglLinearPartHom σ).val (aglTranslationVec σ) i (Fin.last n) = _
-    rw [aglRawMatrix_last_col, mem_affineGeneralLinearGroup_iff.mp σ.2 i]
+    rw [aglRawMatrix_last_col, mem_affineGeneralLinearGroup_iff.mp σ.property i]
   · refine Fin.lastCases ?_ (fun _ ↦ ?_) i <;> simp [aglOfBlock, aglRawMatrix]
 
 /-- Canonical group embedding `ι : GL(n, F) →* AGL(n, F)` sending `A` to `aglOfBlock A 0`. -/
@@ -803,7 +808,7 @@ theorem aglReedMullerRep_def (r : ℤ) (n : ℕ) (σ : affineGeneralLinearGroup 
 @[simp, grind =] theorem coe_aglReedMullerRep_apply (r : ℤ) (n : ℕ)
     (σ : affineGeneralLinearGroup n F) (f : reedMullerCode F r n) :
     ((aglReedMullerRep F r n σ f : reedMullerCode F r n) : (Fin n → F) → F) =
-      aglFuncRep F n σ f.1 := (rfl)
+      aglFuncRep F n σ f.val := (rfl)
 
 /-- Restriction of `glFuncRep F n` to the invariant submodule `reedMullerCode F r n`. -/
 def glReedMullerRep (r : ℤ) (n : ℕ) : Representation F (GL (Fin n) F) (reedMullerCode F r n) :=
@@ -816,7 +821,7 @@ theorem glReedMullerRep_def (r : ℤ) (n : ℕ) :
 @[simp, grind =] theorem coe_glReedMullerRep_apply (r : ℤ) (n : ℕ) (A : GL (Fin n) F)
     (f : reedMullerCode F r n) :
     ((glReedMullerRep F r n A f : reedMullerCode F r n) : (Fin n → F) → F) =
-      glFuncRep F n A f.1 := by
+      glFuncRep F n A f.val := by
   change ((aglReedMullerRep F r n (glToAGLHom A) f : reedMullerCode F r n) : (Fin n → F) → F) = _
   rw [coe_aglReedMullerRep_apply, aglFuncRep_glToAGLHom]
 
@@ -846,10 +851,10 @@ def aglReedMullerQuotientRep (r n : ℕ) :
   rw [reedMullerQuotientBasis_apply, reedMullerQuotientMonomial_def,
     aglReedMullerQuotientRep_apply_mk, LinearMap.id_apply, Submodule.Quotient.eq,
     Submodule.mem_comap, Submodule.coe_subtype, Submodule.coe_sub, coe_aglReedMullerRep_apply]
-  rcases mem_reducedExponentsOfSum_iff.mp i.2 with ⟨_, hisum⟩
-  obtain ⟨Q, hQ_eq, hQ_deg⟩ := exists_shift_prod_decomp a i.1 Finset.univ
+  rcases mem_reducedExponentsOfSum_iff.mp i.property with ⟨_, hisum⟩
+  obtain ⟨Q, hQ_eq, hQ_deg⟩ := exists_shift_prod_decomp a i.val Finset.univ
   have hdiff_eq :
-      aglFuncRep F n (aglPureTranslation a) (monomialFun F i.1) - monomialFun F i.1 =
+      aglFuncRep F n (aglPureTranslation a) (monomialFun F i.val) - monomialFun F i.val =
         evalFuncLinearMap F n Q := by
     ext x; have heval := congrArg (MvPolynomial.eval x) hQ_eq
     simp only [MvPolynomial.eval_prod, map_add, map_pow, MvPolynomial.eval_X,
@@ -940,7 +945,7 @@ theorem reedMullerPairing_aglReedMullerQuotientRep_left {r r' n : ℕ}
   obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ u
   obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ v
   simp only [aglReedMullerQuotientRep_apply_mk, reedMullerPairing_mk_mk, coe_aglReedMullerRep_apply]
-  exact dotProduct_aglFuncRep_left F n σ x.1 y.1
+  exact dotProduct_aglFuncRep_left F n σ x.val y.val
 
 /-- Contragredient invariance of `reedMullerPairing` under `glReedMullerQuotientRep`. -/
 theorem reedMullerPairing_glReedMullerQuotientRep_left {r r' n : ℕ}
@@ -1032,16 +1037,16 @@ def subrepresentationAglQuotientOrderIsoIcc (r n : ℕ) :
         exact K.toSubmodule.zero_mem,
       fun _ hv ↦ by
         rcases Submodule.mem_map.mp hv with ⟨w, _, rfl⟩
-        exact w.2⟩
+        exact w.property⟩
   invFun M :=
     let R₂ := reedMullerCode F (r : ℤ) n
     let S := Submodule.comap R₂.subtype (reedMullerCode F ((r : ℤ) - 1) n)
-    { toSubmodule := (M.1.toSubmodule.comap R₂.subtype).map S.mkQ
+    { toSubmodule := (M.val.toSubmodule.comap R₂.subtype).map S.mkQ
       apply_mem_toSubmodule := fun σ _ hq ↦ by
         rcases Submodule.mem_map.mp hq with ⟨w, hw, rfl⟩
         refine Submodule.mem_map.mpr ⟨aglReedMullerRep F (r : ℤ) n σ w, ?_, ?_⟩
         · rw [Submodule.mem_comap, Submodule.coe_subtype, coe_aglReedMullerRep_apply]
-          exact M.1.apply_mem_toSubmodule σ hw
+          exact M.val.apply_mem_toSubmodule σ hw
         · rfl }
   left_inv K := by
     refine Subrepresentation.toSubmodule_injective (Submodule.ext fun q ↦ ?_)
@@ -1058,16 +1063,16 @@ def subrepresentationAglQuotientOrderIsoIcc (r n : ℕ) :
     simp only [Submodule.mem_map, Submodule.mem_comap, Submodule.coe_subtype, Submodule.mkQ_apply]
     refine ⟨?_, fun hv ↦ ?_⟩
     · rintro ⟨w, ⟨u, hu, huw⟩, rfl⟩
-      have hsub : w.1 - u.1 ∈ reedMullerCode F ((r : ℤ) - 1) n :=
+      have hsub : w.val - u.val ∈ reedMullerCode F ((r : ℤ) - 1) n :=
         Submodule.mem_comap.mp ((Submodule.Quotient.eq _).mp huw.symm)
-      have hmem_sub : w.1 - u.1 ∈ M.1.toSubmodule := M.2.1 hsub
-      have hadd := M.1.toSubmodule.add_mem hmem_sub hu
+      have hmem_sub : w.val - u.val ∈ M.val.toSubmodule := M.property.1 hsub
+      have hadd := M.val.toSubmodule.add_mem hmem_sub hu
       simpa using hadd
-    · exact ⟨⟨v, M.2.2 hv⟩, ⟨⟨v, M.2.2 hv⟩, hv, rfl⟩, rfl⟩
+    · exact ⟨⟨v, M.property.2 hv⟩, ⟨⟨v, M.property.2 hv⟩, hv, rfl⟩, rfl⟩
   map_rel_iff' {K₁ K₂} := by
     refine ⟨fun h q hq ↦ ?_, fun h v hv ↦ ?_⟩
     · obtain ⟨w, rfl⟩ := Submodule.Quotient.mk_surjective _ q
-      have hw : w.1 ∈ ((K₁.toSubmodule.comap
+      have hw : w.val ∈ ((K₁.toSubmodule.comap
           (Submodule.comap (reedMullerCode F (r : ℤ) n).subtype
             (reedMullerCode F ((r : ℤ) - 1) n)).mkQ).map
           (reedMullerCode F (r : ℤ) n).subtype) :=
@@ -1081,7 +1086,7 @@ def subrepresentationAglQuotientOrderIsoIcc (r n : ℕ) :
 @[simp]
 theorem subrepresentationAglQuotientOrderIsoIcc_toSubmodule (r n : ℕ)
     (K : Subrepresentation (aglReedMullerQuotientRep F r n)) :
-    (subrepresentationAglQuotientOrderIsoIcc F r n K).1.toSubmodule =
+    (subrepresentationAglQuotientOrderIsoIcc F r n K).val.toSubmodule =
       (K.toSubmodule.comap
         (Submodule.comap (reedMullerCode F (r : ℤ) n).subtype
           (reedMullerCode F ((r : ℤ) - 1) n)).mkQ).map
@@ -1092,7 +1097,7 @@ theorem subrepresentationAglQuotientOrderIsoIcc_toSubmodule (r n : ℕ)
 theorem subrepresentationAglQuotientOrderIsoIcc_symm_toSubmodule (r n : ℕ)
     (M : Set.Icc (aglReedMullerSubrep F ((r : ℤ) - 1) n) (aglReedMullerSubrep F (r : ℤ) n)) :
     ((subrepresentationAglQuotientOrderIsoIcc F r n).symm M).toSubmodule =
-      (M.1.toSubmodule.comap (reedMullerCode F (r : ℤ) n).subtype).map
+      (M.val.toSubmodule.comap (reedMullerCode F (r : ℤ) n).subtype).map
         (Submodule.comap (reedMullerCode F (r : ℤ) n).subtype
           (reedMullerCode F ((r : ℤ) - 1) n)).mkQ :=
   rfl
@@ -1109,7 +1114,7 @@ def subrepresentationGlQuotientOrderIsoIcc (r n : ℕ) :
 @[simp]
 theorem subrepresentationGlQuotientOrderIsoIcc_toSubmodule (r n : ℕ)
     (N : Subrepresentation (glReedMullerQuotientRep F r n)) :
-    (subrepresentationGlQuotientOrderIsoIcc F r n N).1.toSubmodule =
+    (subrepresentationGlQuotientOrderIsoIcc F r n N).val.toSubmodule =
       (N.toSubmodule.comap
         (Submodule.comap (reedMullerCode F (r : ℤ) n).subtype
           (reedMullerCode F ((r : ℤ) - 1) n)).mkQ).map
@@ -1120,7 +1125,7 @@ theorem subrepresentationGlQuotientOrderIsoIcc_toSubmodule (r n : ℕ)
 theorem subrepresentationGlQuotientOrderIsoIcc_symm_toSubmodule (r n : ℕ)
     (M : Set.Icc (aglReedMullerSubrep F ((r : ℤ) - 1) n) (aglReedMullerSubrep F (r : ℤ) n)) :
     ((subrepresentationGlQuotientOrderIsoIcc F r n).symm M).toSubmodule =
-      (M.1.toSubmodule.comap (reedMullerCode F (r : ℤ) n).subtype).map
+      (M.val.toSubmodule.comap (reedMullerCode F (r : ℤ) n).subtype).map
         (Submodule.comap (reedMullerCode F (r : ℤ) n).subtype
           (reedMullerCode F ((r : ℤ) - 1) n)).mkQ :=
   rfl
@@ -1163,7 +1168,7 @@ theorem exists_reedMullerPairing_eq_one_zmod_three :
       reedMullerQuotientBasis (ZMod 3) 2 2 idx := by
     rw [reedMullerQuotientDualBasis_apply, reedMullerQuotientBasis_apply,
       show ((-1 : ZMod 3) ^ 2) = 1 by decide, one_smul]
-    have hcomp : complementExponent (Fintype.card (ZMod 3)) idx.1 = idx.1 := by
+    have hcomp : complementExponent (Fintype.card (ZMod 3)) idx.val = idx.val := by
       ext j; simp only [complementExponent_apply, ZMod.card, idx]
       match j with | 0 => rfl | 1 => rfl
     simp only [reedMullerQuotientMonomial_def, hcomp]

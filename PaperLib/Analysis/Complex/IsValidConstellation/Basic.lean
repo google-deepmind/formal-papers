@@ -74,6 +74,12 @@ complex harmonic analysis and stochastic signal processing:
   `Complex.one_sub_two_mul_mem_pm_one`, `Complex.cyclicAutoCorr_one_sub_two_mul`,
   `Complex.isBinaryUnitSeq_indicator`, `Complex.cyclicMean_indicator`,
   `Complex.cyclicAutoCorr_indicator`.
+
+## References
+
+* Yifeng Xiong, Junsheng Mu, Shuangyang Li, Marco Lops, Jianhua Zhang, *Masked Modulation:
+  High-Throughput Half-Duplex ISAC Transmission Waveform Design*, arXiv:2502.08996 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -381,14 +387,14 @@ theorem integral_four_mul {Ω ι : Type*} [MeasurableSpace Ω] {P : Measure Ω}
   · rw [ite_eq_right_iff.mpr fun h ↦ absurd h hpair]
     let s : Finset ι := {a, b, c, d}
     have hprod : (fun ω ↦ x a ω * star (x b ω) * star (x c ω) * x d ω) =
-        fun ω ↦ ∏ j : s, fourIndexFactor a b c d j.1 (x j.1 ω) := by
+        fun ω ↦ ∏ j : s, fourIndexFactor a b c d j.val (x j.val ω) := by
       ext ω
       rw [Finset.prod_coe_sort s (fun i ↦ fourIndexFactor a b c d i (x i ω)),
         prod_fourIndexFactor]
     rw [hprod]
-    have hX' : iIndepFun (fun j : s ↦ x j.1) P := hx.indep.precomp Subtype.coe_injective
-    rw [hX'.integral_fun_prod_comp (fun j ↦ (hx.measurable j.1).aemeasurable)
-      (fun j ↦ (measurable_fourIndexFactor a b c d j.1).aestronglyMeasurable)]
+    have hX' : iIndepFun (fun j : s ↦ x j.val) P := hx.indep.precomp Subtype.coe_injective
+    rw [hX'.integral_fun_prod_comp (fun j ↦ (hx.measurable j.val).aemeasurable)
+      (fun j ↦ (measurable_fourIndexFactor a b c d j.val).aestronglyMeasurable)]
     refine Finset.prod_eq_zero_iff.mpr ?_
     by_cases hac : a = c
     · have hbd : b ≠ d := fun h ↦ hpair ⟨hac, h⟩

@@ -34,6 +34,11 @@ Waterman--Shiba spaces `ΛBV^{(p)}([0, 1]; E)` (`1 ≤ p < ∞`) of functions `f
 * `WatermanShiba.WatermanShibaSpace`: bundled Waterman--Shiba space with `DFunLike`, `@[ext]`,
   `NormedAddCommGroup`, `NormedSpace ℝ`, `CompleteSpace`, and sequence-normalization equivalence
   `WatermanShibaSpace.rescaledEquiv`.
+
+## References
+
+* Batoul S. Mortazavi-Samarin, Mehdi Rostami, *Non-reflexivity of the Banach space $ΛBV^{(p)}$*,
+  arXiv:2504.19781 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

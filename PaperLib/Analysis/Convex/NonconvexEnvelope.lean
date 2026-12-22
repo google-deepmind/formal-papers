@@ -43,6 +43,11 @@ affine-minorant attainment for Lipschitz functions on finite unions of convex po
 * `Convex.convexEnvelopeOf_pair_zero_one`,
   `Convex.exists_affine_minorant_eq_convexEnvelopeOf_two_intervals`,
   `Convex.not_exists_affine_minorant_eq_neg_sqrt_zero`.
+
+## References
+
+* Adrian Göß, Jan Krause, Martina Kuchlbauer, Tobias Kuen, *On convex envelopes of bilinear
+  terms over polygonal domains*, arXiv:2610.39826 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -360,26 +365,26 @@ private lemma reduce_convexComb_le_finrank_succ {S : Set E} {f : E → ℝ} {ι 
   obtain ⟨emb⟩ := Function.Embedding.nonempty_of_card_le
     (show Fintype.card t' ≤ Fintype.card (Fin (Module.finrank ℝ E + 1)) by
       rw [Fintype.card_coe, Fintype.card_fin]; exact ht'c)
-  let w := Function.extend emb (fun e : t' ↦ b e.1) 0
-  let p := Function.extend emb (fun e : t' ↦ e.1) (fun _ ↦ e₀)
+  let w := Function.extend emb (fun e : t' ↦ b e.val) 0
+  let p := Function.extend emb (fun e : t' ↦ e.val) (fun _ ↦ e₀)
   refine ⟨w, p, fun i ↦ ?_, ?_, fun i ↦ ?_, ?_, ?_⟩
   · by_cases hi : ∃ e : t', emb e = i
-    · obtain ⟨e, rfl⟩ := hi; simpa [w, emb.injective.extend_apply] using hb0 e.1 e.2
+    · obtain ⟨e, rfl⟩ := hi; simpa [w, emb.injective.extend_apply] using hb0 e.val e.property
     · simp [w, Function.extend_apply' _ _ _ hi]
   · rw [← hb1, ← Finset.sum_coe_sort t' b]
-    exact sum_extend_embedding emb (fun e : t' ↦ b e.1) w
+    exact sum_extend_embedding emb (fun e : t' ↦ b e.val) w
       (fun i hi ↦ Function.extend_apply' _ _ _ hi) fun e ↦ emb.injective.extend_apply _ _ e
   · by_cases hi : ∃ e : t', emb e = i
     · obtain ⟨e, rfl⟩ := hi
-      simpa [p, emb.injective.extend_apply] using ht'S (Finset.mem_coe.mpr e.2)
+      simpa [p, emb.injective.extend_apply] using ht'S (Finset.mem_coe.mpr e.property)
     · simpa [p, Function.extend_apply' _ _ _ hi] using ht'S (Finset.mem_coe.mpr he₀)
   · rw [← hbx, ← Finset.sum_coe_sort t' (fun e ↦ b e • e)]
-    exact sum_extend_embedding emb (fun e : t' ↦ b e.1 • e.1) (fun i ↦ w i • p i)
+    exact sum_extend_embedding emb (fun e : t' ↦ b e.val • e.val) (fun i ↦ w i • p i)
       (fun i hi ↦ by simp [w, Function.extend_apply' _ _ _ hi])
       fun e ↦ by simp [w, p, emb.injective.extend_apply]
   · exact (show ∑ i, w i * f (p i) = ∑ e ∈ t', b e * f e by
       rw [← Finset.sum_coe_sort t' (fun e ↦ b e * f e)]
-      exact sum_extend_embedding emb (fun e : t' ↦ b e.1 * f e.1) (fun i ↦ w i * f (p i))
+      exact sum_extend_embedding emb (fun e : t' ↦ b e.val * f e.val) (fun i ↦ w i * f (p i))
         (fun i hi ↦ by simp [w, Function.extend_apply' _ _ _ hi])
         fun e ↦ by simp [w, p, emb.injective.extend_apply]).symm ▸ hbf.trans_eq haf
 
@@ -436,8 +441,8 @@ theorem exists_caratheodory_convexEnvelopeOf {S : Set E} {f : E → ℝ} (hS : I
     obtain ⟨t, hts, hzt⟩ := by simpa only [mem_iUnion, exists_prop] using hz
     obtain ⟨v, hv0, hv1, rfl⟩ := Finset.mem_convexHull'.mp hzt
     obtain ⟨w, p, hw0, hw1, hpS, hwp, -⟩ := reduce_convexComb_le_finrank_succ (f := f)
-      (ι := t) (v := fun j ↦ v j.1) (q := fun j ↦ j.1) (fun j ↦ hv0 j.1 j.2)
-      (by rw [Finset.sum_coe_sort t v]; exact hv1) (fun j ↦ hts (Finset.mem_coe.mpr j.2))
+      (ι := t) (v := fun j ↦ v j.val) (q := fun j ↦ j.val) (fun j ↦ hv0 j.val j.property)
+      (by rw [Finset.sum_coe_sort t v]; exact hv1) (fun j ↦ hts (Finset.mem_coe.mpr j.property))
     exact ⟨(w, p), ⟨fun i _ ↦ ⟨hw0 i, hw1 ▸ Finset.single_le_sum (fun j _ ↦ hw0 j)
       (Finset.mem_univ i)⟩, fun i _ ↦ hpS i⟩, hw1,
       hwp.trans (Finset.sum_coe_sort t fun y ↦ v y • y)⟩
@@ -648,12 +653,12 @@ private lemma exists_supporting_dual_of_mem_intrinsicInterior {F : Set E} {g : E
   have h0U_int : (0 : V) ∈ interior U := by
     rw [TauCeti.mem_intrinsicInterior_iff_eventually] at hx₀; rw [mem_interior_iff_mem_nhds]
     have hcont : Continuous (fun v : V ↦ x₀ + (v : E)) :=
-      continuous_const.add continuous_subtype_val
+      continuous_const.add continuous_subtypeVal
     filter_upwards [(by simpa using (hcont.continuousAt (x := (0 : V))).tendsto :
         Tendsto (fun v : V ↦ x₀ + (v : E)) (𝓝 (0 : V)) (𝓝 x₀)).eventually hx₀.2] with v hv
     exact hv <| by
       simpa [vadd_eq_add, add_comm] using AffineSubspace.vadd_mem_of_mem_direction
-        (show (v : E) ∈ (affineSpan ℝ F).direction by rw [direction_affineSpan]; exact v.2)
+        (show (v : E) ∈ (affineSpan ℝ F).direction by rw [direction_affineSpan]; exact v.property)
         (subset_affineSpan ℝ F hx₀F)
   let gV : V → ℝ := fun v ↦ g (x₀ + (v : E))
   have hgV : ConvexOn ℝ U gV :=
@@ -775,7 +780,7 @@ theorem exists_affine_minorant_eq_convexEnvelopeOf_of_biUnion_isPolytope
       Ts.isCompact_biUnion fun T hT ↦ (hTs T hT).2.isCompact
   have hQ_poly : IsPolytope Q := by
     choose V hV using fun T (hT : T ∈ Ts) ↦ (hTs T hT).2
-    let Vtot : Finset E := Ts.attach.biUnion fun T ↦ V T.1 T.2
+    let Vtot : Finset E := Ts.attach.biUnion fun T ↦ V T.val T.property
     refine ⟨Vtot, Subset.antisymm (convexHull_min (fun v hv ↦ ?_) (convex_convexHull ℝ S))
       (convexHull_min (fun y hy ↦ ?_) (convex_convexHull ℝ (Vtot : Set E)))⟩
     · obtain ⟨⟨T, hT⟩, -, hvT⟩ := Finset.mem_biUnion.mp (Finset.mem_coe.mp hv)
@@ -839,12 +844,12 @@ theorem exists_affine_minorant_eq_convexEnvelopeOf_of_biUnion_isPolytope
         h1.trans (mul_le_mul_of_nonneg_left (hy₁_min hyT) (le_max_left _ _))
       linarith
   choose M_fn hM_nn hM_le using hex_MT
-  let M : ℝ := ∑ T ∈ Ts.attach, M_fn T.1 T.2
+  let M : ℝ := ∑ T ∈ Ts.attach, M_fn T.val T.property
   refine ⟨ℓ₀ - M • h, convexEnvelopeOf S f x₀ - ℓ₀ x₀ - M * d, fun y hyS ↦ ?_, ?_⟩
   · obtain ⟨T, hT, hyT⟩ := mem_iUnion₂.mp hyS
     have h1 := hM_le T hT y hyT; rw [map_sub] at h1
     have h2 : M_fn T hT * (h y + d) ≤ M * (h y + d) := mul_le_mul_of_nonneg_right
-      (Finset.single_le_sum (fun T' _ ↦ hM_nn T'.1 T'.2) (Finset.mem_attach Ts ⟨T, hT⟩))
+      (Finset.single_le_sum (fun T' _ ↦ hM_nn T'.val T'.property) (Finset.mem_attach Ts ⟨T, hT⟩))
       (hh_nn y (subset_convexHull ℝ S hyS))
     simp only [sub_apply, smul_apply, smul_eq_mul]; linarith
   · simp only [sub_apply, smul_apply, smul_eq_mul]; linear_combination -M * hx₀_h0

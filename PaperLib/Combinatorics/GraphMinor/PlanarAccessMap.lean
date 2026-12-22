@@ -372,19 +372,19 @@ lemma orbitCount_dartSymmPerm_eq_card_edgeSet (G : SimpleGraph V) :
 lemma two_mul_card_edgeSet_eq_card_dart (G : SimpleGraph V) :
     2 * Nat.card G.edgeSet = Nat.card G.Dart := by
   classical
-  have hex : ∀ e : G.edgeSet, ∃ d : G.Dart, d.edge = e.1 := by
+  have hex : ∀ e : G.edgeSet, ∃ d : G.Dart, d.edge = e.val := by
     rintro ⟨e, he⟩
     induction e using Sym2.ind with | _ u v =>
     exact ⟨⟨(u, v), he⟩, rfl⟩
   let pick : G.edgeSet → G.Dart := fun e ↦ (hex e).choose
-  have hpick : ∀ e : G.edgeSet, (pick e).edge = e.1 := fun e ↦ (hex e).choose_spec
+  have hpick : ∀ e : G.edgeSet, (pick e).edge = e.val := fun e ↦ (hex e).choose_spec
   let φ : Bool × G.edgeSet → G.Dart := fun p ↦ if p.1 then pick p.2 else (pick p.2).symm
   have hbij : Function.Bijective φ := by
     constructor
     · rintro ⟨b₁, e₁⟩ ⟨b₂, e₂⟩ h
       have he : e₁ = e₂ := Subtype.ext <| by
-        have h1 : (φ (b₁, e₁)).edge = e₁.1 := by cases b₁ <;> simp [φ, hpick]
-        have h2 : (φ (b₂, e₂)).edge = e₂.1 := by cases b₂ <;> simp [φ, hpick]
+        have h1 : (φ (b₁, e₁)).edge = e₁.val := by cases b₁ <;> simp [φ, hpick]
+        have h2 : (φ (b₂, e₂)).edge = e₂.val := by cases b₂ <;> simp [φ, hpick]
         rw [← h1, h, h2]
       subst he
       cases b₁ <;> cases b₂
@@ -645,16 +645,16 @@ private lemma mem_orbit_of_agree_on_connected [Finite V] (M : RotationMap G)
     rw [hpow_agree k a ha, hk]
   obtain ⟨p⟩ := hSconn ⟨d₁.fst, h₁⟩ ⟨d₂.fst, h₂⟩
   suffices ∀ {u v : S} (q : (G.induce S).Walk u v) (a b : G.Dart),
-      a.fst = u.1 → b.fst = v.1 → b ∈ MulAction.orbit K' a from this p d₁ d₂ rfl rfl
+      a.fst = u.val → b.fst = v.val → b ∈ MulAction.orbit K' a from this p d₁ d₂ rfl rfl
   intro u v q
   induction q with
   | @nil u =>
     intro a b ha hb
-    exact hsame_fst (ha.symm ▸ u.2) (ha.trans hb.symm)
+    exact hsame_fst (ha.symm ▸ u.property) (ha.trans hb.symm)
   | @cons u v w hadj q ih =>
     intro a b ha hb
-    let duv : G.Dart := ⟨(u.1, v.1), hadj⟩
-    have h1 : duv ∈ MulAction.orbit K' a := hsame_fst (ha.symm ▸ u.2) ha
+    let duv : G.Dart := ⟨(u.val, v.val), hadj⟩
+    have h1 : duv ∈ MulAction.orbit K' a := hsame_fst (ha.symm ▸ u.property) ha
     have h2 : duv.symm ∈ MulAction.orbit K' duv :=
       ⟨⟨paDartSymm G, Subgroup.subset_closure (by simp)⟩,
         by change paDartSymm G duv = duv.symm; rfl⟩
@@ -741,7 +741,7 @@ lemma exists_two_neighbors_of_twoConnected [Finite V] {G : SimpleGraph V}
   cases q with
   | nil => exact (hxv rfl).elim
   | @cons _ y _ hadj _ =>
-    exact ⟨w₁, y.1, Ne.symm y.2, hw₁, hadj⟩
+    exact ⟨w₁, y.val, Ne.symm y.property, hw₁, hadj⟩
 
 /-- In a finite 2-connected spherical rotation map with at least 3 vertices, the two opposite
 darts of any edge lie on distinct faces. -/

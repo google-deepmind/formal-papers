@@ -205,7 +205,7 @@ private lemma nat_le_two_pow_mul_of_log_le {A B k : ℕ} {X : ℝ} (hA : 1 ≤ A
   have h2k : X ≤ (2 : ℝ) ^ k := by
     calc X = Real.exp (Real.log X) := (Real.exp_log hX).symm
       _ ≤ Real.exp ((k : ℝ) * Real.log 2) := Real.exp_le_exp.mpr hlog
-      _ = (2 : ℝ) ^ k := by rw [Real.exp_nat_mul, Real.exp_log two_pos]
+      _ = (2 : ℝ) ^ k := by rw [Real.exp_natCast_mul, Real.exp_log two_pos]
   have hcast : (B : ℝ) ≤ ((2 ^ k * A : ℕ) : ℝ) := by
     push_cast; nlinarith [show (1 : ℝ) ≤ A by exact_mod_cast hA]
   exact_mod_cast hcast
@@ -609,7 +609,7 @@ private lemma sum_primesLE_tail_rpow_le {x : ℝ} (hx : 3 ≤ x) :
                   Real.rpow_def_of_pos (by positivity) _
               _ = Real.exp (-((k + 1 : ℕ) : ℝ)) := by
                   rw [Real.log_pow]; congr 1; field_simp [hlogx.ne']
-              _ = (Real.exp (-1)) ^ (k + 1) := by rw [← Real.exp_nat_mul]; congr 1; ring
+              _ = (Real.exp (-1)) ^ (k + 1) := by rw [← Real.exp_natCast_mul]; congr 1; ring
           calc (p : ℝ) ^ (-(1 + 1 / Real.log x))
               = (p : ℝ) ^ (-(1 / Real.log x)) * (p : ℝ) ^ (-(1 : ℝ)) := by
                 rw [← Real.rpow_add hp_pos]; congr 1; ring
@@ -799,14 +799,15 @@ theorem exists_abs_sum_primes_re_sub_log_norm_LFunction_le :
       _ ≤ ∑' p : Nat.Primes, ((p : ℕ) : ℝ) ^ (-(2 : ℝ)) :=
           (hH_re.sub hz_summ).abs.tsum_le_tsum hpt (Nat.Primes.summable_rpow.mpr (by norm_num))
   let S_le : Finset Nat.Primes := (Nat.primesLE ⌊x⌋₊).attach.map
-    (⟨fun q ↦ ⟨q.1, (Nat.mem_primesLE.mp q.2).2⟩,
+    (⟨fun q ↦ ⟨q.val, (Nat.mem_primesLE.mp q.property).2⟩,
       fun _ _ h ↦ Subtype.ext (congrArg (fun p : Nat.Primes ↦ (p : ℕ)) h)⟩ :
       {q // q ∈ Nat.primesLE ⌊x⌋₊} ↪ Nat.Primes)
   have hmem_S_le : ∀ p : Nat.Primes, p ∈ S_le ↔ (p : ℕ) ≤ ⌊x⌋₊ := fun p ↦
     ⟨fun hp ↦ by
       rcases Finset.mem_map.mp hp with ⟨q, _, hq⟩
-      exact (congrArg (fun r : Nat.Primes ↦ (r : ℕ)) hq) ▸ (Nat.mem_primesLE.mp q.2).1,
-      fun hle ↦ Finset.mem_map.mpr ⟨⟨p.1, Nat.mem_primesLE.mpr ⟨hle, p.prop⟩⟩, mem_attach _ _, rfl⟩⟩
+      exact (congrArg (fun r : Nat.Primes ↦ (r : ℕ)) hq) ▸ (Nat.mem_primesLE.mp q.property).1,
+      fun hle ↦ Finset.mem_map.mpr ⟨⟨p.val, Nat.mem_primesLE.mpr ⟨hle, p.prop⟩⟩, mem_attach _ _,
+          rfl⟩⟩
   let f₁ : Nat.Primes → ℝ := fun p ↦ if p ∈ S_le then (z p).re else 0
   let f₂ : Nat.Primes → ℝ := fun p ↦ if p ∈ S_le then 0 else (z p).re
   have hf₁_summ : Summable f₁ :=

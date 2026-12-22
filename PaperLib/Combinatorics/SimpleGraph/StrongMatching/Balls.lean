@@ -47,6 +47,11 @@ This module develops isolated edges and punctured closed metric balls for simple
   `SimpleGraph.coe_puncturedBallFinset_eq_metricBall_sdiff`,
   `SimpleGraph.coe_puncturedBallFinset_eq_setOf_pos_edist`,
   `SimpleGraph.Iso.card_puncturedBallFinset`.
+
+## References
+
+* Ghurumuruhan Ganesan, *Strong and Weighted Matchings in Inhomogenous Random Graphs*,
+  arXiv:2108.07650 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

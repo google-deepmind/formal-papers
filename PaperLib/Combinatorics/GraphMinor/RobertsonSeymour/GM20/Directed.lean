@@ -56,7 +56,7 @@ structure Digraph (α : Type u) (β : Type v) where
   /-- The head of each edge of `toGraph`. -/
   head : E(toGraph) → α
   /-- Every edge `e : E(toGraph)` links `tail e` and `head e` in `toGraph`. -/
-  isLink_of_mem : ∀ e : E(toGraph), toGraph.IsLink e.1 (tail e) (head e)
+  isLink_of_mem : ∀ e : E(toGraph), toGraph.IsLink e.val (tail e) (head e)
 
 namespace Digraph
 
@@ -66,19 +66,20 @@ theorem tail_mem (G : Digraph α β) (e : E(G.toGraph)) : G.tail e ∈ V(G.toGra
 theorem head_mem (G : Digraph α β) (e : E(G.toGraph)) : G.head e ∈ V(G.toGraph) :=
   (G.isLink_of_mem e).right_mem
 
-theorem inc_tail (G : Digraph α β) (e : E(G.toGraph)) : G.toGraph.Inc e.1 (G.tail e) :=
+theorem inc_tail (G : Digraph α β) (e : E(G.toGraph)) : G.toGraph.Inc e.val (G.tail e) :=
   (G.isLink_of_mem e).inc_left
 
-theorem inc_head (G : Digraph α β) (e : E(G.toGraph)) : G.toGraph.Inc e.1 (G.head e) :=
+theorem inc_head (G : Digraph α β) (e : E(G.toGraph)) : G.toGraph.Inc e.val (G.head e) :=
   (G.isLink_of_mem e).inc_right
 
 /-- A subgraph `H ≤ G.toGraph` of the underlying undirected graph inherits the edge orientations of
 `G` to form a directed subgraph of `G`. -/
 def ofSubgraph (G : Digraph α β) (H : Graph α β) (hH : H ≤ G.toGraph) : Digraph α β where
   toGraph := H
-  tail e := G.tail ⟨e.1, hH.edgeSet_mono e.2⟩
-  head e := G.head ⟨e.1, hH.edgeSet_mono e.2⟩
-  isLink_of_mem e := (hH.isLink_iff e.2).2 (G.isLink_of_mem ⟨e.1, hH.edgeSet_mono e.2⟩)
+  tail e := G.tail ⟨e.val, hH.edgeSet_mono e.property⟩
+  head e := G.head ⟨e.val, hH.edgeSet_mono e.property⟩
+  isLink_of_mem e :=
+      (hH.isLink_iff e.property).2 (G.isLink_of_mem ⟨e.val, hH.edgeSet_mono e.property⟩)
 
 @[simp]
 theorem ofSubgraph_toGraph (G : Digraph α β) (H : Graph α β) (hH : H ≤ G.toGraph) :
@@ -86,11 +87,11 @@ theorem ofSubgraph_toGraph (G : Digraph α β) (H : Graph α β) (hH : H ≤ G.t
 
 @[simp]
 theorem ofSubgraph_tail (G : Digraph α β) (H : Graph α β) (hH : H ≤ G.toGraph) (e : E(H)) :
-    (G.ofSubgraph H hH).tail e = G.tail ⟨e.1, hH.edgeSet_mono e.2⟩ := rfl
+    (G.ofSubgraph H hH).tail e = G.tail ⟨e.val, hH.edgeSet_mono e.property⟩ := rfl
 
 @[simp]
 theorem ofSubgraph_head (G : Digraph α β) (H : Graph α β) (hH : H ≤ G.toGraph) (e : E(H)) :
-    (G.ofSubgraph H hH).head e = G.head ⟨e.1, hH.edgeSet_mono e.2⟩ := rfl
+    (G.ofSubgraph H hH).head e = G.head ⟨e.val, hH.edgeSet_mono e.property⟩ := rfl
 
 /-- The vertex set of the component of `v` used by `PaperLib.GraphMinor.contract`. -/
 abbrev comp (G : Graph α β) (C : Set β) (v : α) : Set α :=
@@ -124,12 +125,12 @@ head equal to
 the `C`-components of `G.tail` and `G.head`. -/
 def contract (G : Digraph α β) (C : Set β) : Digraph (Set α) β where
   toGraph := PaperLib.GraphMinor.contract G.toGraph C
-  tail e := comp G.toGraph C (G.tail ⟨e.1, (mem_edgeSet_contract.1 e.2).1⟩)
-  head e := comp G.toGraph C (G.head ⟨e.1, (mem_edgeSet_contract.1 e.2).1⟩)
+  tail e := comp G.toGraph C (G.tail ⟨e.val, (mem_edgeSet_contract.1 e.property).1⟩)
+  head e := comp G.toGraph C (G.head ⟨e.val, (mem_edgeSet_contract.1 e.property).1⟩)
   isLink_of_mem e := by
-    have he := mem_edgeSet_contract.1 e.2
+    have he := mem_edgeSet_contract.1 e.property
     rw [contract_isLink]
-    exact ⟨he.2, _, _, G.isLink_of_mem ⟨e.1, he.1⟩, rfl, rfl⟩
+    exact ⟨he.2, _, _, G.isLink_of_mem ⟨e.val, he.1⟩, rfl, rfl⟩
 
 @[simp]
 theorem contract_toGraph (G : Digraph α β) (C : Set β) :
@@ -137,11 +138,13 @@ theorem contract_toGraph (G : Digraph α β) (C : Set β) :
 
 @[simp]
 theorem contract_tail (G : Digraph α β) (C : Set β) (e : E((G.contract C).toGraph)) :
-    (G.contract C).tail e = comp G.toGraph C (G.tail ⟨e.1, (mem_edgeSet_contract.1 e.2).1⟩) := rfl
+    (G.contract C).tail e =
+        comp G.toGraph C (G.tail ⟨e.val, (mem_edgeSet_contract.1 e.property).1⟩) := rfl
 
 @[simp]
 theorem contract_head (G : Digraph α β) (C : Set β) (e : E((G.contract C).toGraph)) :
-    (G.contract C).head e = comp G.toGraph C (G.head ⟨e.1, (mem_edgeSet_contract.1 e.2).1⟩) := rfl
+    (G.contract C).head e =
+        comp G.toGraph C (G.head ⟨e.val, (mem_edgeSet_contract.1 e.property).1⟩) := rfl
 
 /-- An isomorphism of directed graphs: an isomorphism of the underlying undirected graphs that
 preserves the tail and head of every edge. -/
@@ -149,10 +152,10 @@ structure Iso (H : Digraph α' β') (G : Digraph α β) extends PaperLib.GraphMi
     G.toGraph where
   /-- The vertex equivalence preserves the tail of every edge. -/
   tail_eq (e : E(H.toGraph)) :
-    (vertexEquiv ⟨H.tail e, H.tail_mem e⟩).1 = G.tail (edgeEquiv e)
+    (vertexEquiv ⟨H.tail e, H.tail_mem e⟩).val = G.tail (edgeEquiv e)
   /-- The vertex equivalence preserves the head of every edge. -/
   head_eq (e : E(H.toGraph)) :
-    (vertexEquiv ⟨H.head e, H.head_mem e⟩).1 = G.head (edgeEquiv e)
+    (vertexEquiv ⟨H.head e, H.head_mem e⟩).val = G.head (edgeEquiv e)
 
 /-- The identity isomorphism of a directed graph. -/
 def Iso.refl (G : Digraph α β) : Iso G G where
@@ -194,13 +197,13 @@ def Iso.trans {H : Digraph α'' β''} {K : Digraph α' β'} {G : Digraph α β}
   tail_eq e := by
     have h₁ : φ.vertexEquiv ⟨H.tail e, H.tail_mem e⟩ =
         ⟨K.tail (φ.edgeEquiv e), K.tail_mem (φ.edgeEquiv e)⟩ := Subtype.ext (φ.tail_eq e)
-    change (ψ.vertexEquiv (φ.vertexEquiv ⟨H.tail e, H.tail_mem e⟩)).1 =
+    change (ψ.vertexEquiv (φ.vertexEquiv ⟨H.tail e, H.tail_mem e⟩)).val =
       G.tail (ψ.edgeEquiv (φ.edgeEquiv e))
     rw [h₁, ψ.tail_eq]
   head_eq e := by
     have h₁ : φ.vertexEquiv ⟨H.head e, H.head_mem e⟩ =
         ⟨K.head (φ.edgeEquiv e), K.head_mem (φ.edgeEquiv e)⟩ := Subtype.ext (φ.head_eq e)
-    change (ψ.vertexEquiv (φ.vertexEquiv ⟨H.head e, H.head_mem e⟩)).1 =
+    change (ψ.vertexEquiv (φ.vertexEquiv ⟨H.head e, H.head_mem e⟩)).val =
       G.head (ψ.edgeEquiv (φ.edgeEquiv e))
     rw [h₁, ψ.head_eq]
 
@@ -215,9 +218,9 @@ def IsIsoMinor (H : Digraph α' β') (G : Digraph α β) : Prop :=
 underlying graph `G`. -/
 noncomputable def ofGraph (G : Graph α β) : Digraph α β where
   toGraph := G
-  tail e := (exists_isLink_of_mem_edgeSet e.2).choose
-  head e := (exists_isLink_of_mem_edgeSet e.2).choose_spec.choose
-  isLink_of_mem e := (exists_isLink_of_mem_edgeSet e.2).choose_spec.choose_spec
+  tail e := (exists_isLink_of_mem_edgeSet e.property).choose
+  head e := (exists_isLink_of_mem_edgeSet e.property).choose_spec.choose
+  isLink_of_mem e := (exists_isLink_of_mem_edgeSet e.property).choose_spec.choose_spec
 
 @[simp]
 theorem ofGraph_toGraph (G : Graph α β) : (ofGraph G).toGraph = G := rfl
@@ -246,9 +249,9 @@ of `ηe e` in `G` belongs to `ηv (H.tail e)` and the head of `ηe e` in `G` bel
 structure IsDirMinorModel (H : Digraph α' β') (G : Digraph α β) (ηv : α' → Set α) (ηe : β' → β) :
     Prop extends IsMinorModel H.toGraph G.toGraph ηv ηe where
   /-- The tail of `ηe e` lies in the branch set of the tail of `e`. -/
-  tail_mem : ∀ e : E(H.toGraph), G.tail ⟨ηe e.1, edge_mem e.1 e.2⟩ ∈ ηv (H.tail e)
+  tail_mem : ∀ e : E(H.toGraph), G.tail ⟨ηe e.val, edge_mem e.val e.property⟩ ∈ ηv (H.tail e)
   /-- The head of `ηe e` lies in the branch set of the head of `e`. -/
-  head_mem : ∀ e : E(H.toGraph), G.head ⟨ηe e.1, edge_mem e.1 e.2⟩ ∈ ηv (H.head e)
+  head_mem : ∀ e : E(H.toGraph), G.head ⟨ηe e.val, edge_mem e.val e.property⟩ ∈ ηv (H.head e)
 
 section DirModelToMinor
 
@@ -529,19 +532,19 @@ theorem isDirMinorModel_of_hasCliqueMinor [Nonempty β] {H : Digraph α' β'} {G
     if dir e then ⟨H.tail e, H.tail_mem e⟩ else ⟨H.head e, H.head_mem e⟩
   let hd : E(H.toGraph) → V(H.toGraph) := fun e ↦
     if dir e then ⟨H.head e, H.head_mem e⟩ else ⟨H.tail e, H.tail_mem e⟩
-  have htl : ∀ e : E(H.toGraph), H.toGraph.IsLink e.1 (tl e).1 (hd e).1 := fun e ↦ by
+  have htl : ∀ e : E(H.toGraph), H.toGraph.IsLink e.val (tl e).val (hd e).val := fun e ↦ by
     dsimp [tl, hd]
     split_ifs
     · exact H.isLink_of_mem e
     · exact (H.isLink_of_mem e).symm
   let en : E(H.toGraph) × Bool → V(H.toGraph) := fun e ↦ if e.2 then tl e.1 else hd e.1
-  let own : ι → α' := fun i ↦ Sum.elim (fun v ↦ v.1) (fun e ↦ (en e).1) i
+  let own : ι → α' := fun i ↦ Sum.elim (fun v ↦ v.val) (fun e ↦ (en e).val) i
   let ηv : α' → Set α := fun v ↦ ⋃ i ∈ {i | own i = v}, b i
   let ηe : β' → β := fun e ↦
     if h : e ∈ E(H.toGraph) then cf _ _ (hbne ⟨e, h⟩) else Classical.arbitrary β
   have hηe : ∀ e : E(H.toGraph),
-      G.toGraph.IsLink (ηe e.1) (cu _ _ (hbne e)) (cw _ _ (hbne e)) := fun e ↦ by
-    simp only [ηe, dite_eq_left e.2]
+      G.toGraph.IsLink (ηe e.val) (cu _ _ (hbne e)) (cw _ _ (hbne e)) := fun e ↦ by
+    simp only [ηe, dite_eq_left e.property]
     exact hcf _ _ (hbne e)
   have hmemv : ∀ {i x}, x ∈ b i → x ∈ ηv (own i) := fun {i x} hx ↦
     mem_biUnion (x := i) rfl hx
@@ -608,18 +611,21 @@ theorem isDirMinorModel_of_hasCliqueMinor [Nonempty β] {H : Digraph α' β'} {G
       | refl => exact .refl
       | tail _ hbc ih => exact .head (hsymm hbc) ih
     exact (hto i hi x hxi).trans (hrev (hto i' hi' y hyi))
-  have hownT : ∀ e : E(H.toGraph), own (Sum.inr (e, true)) = (tl e).1 := fun e ↦ by simp [own, en]
-  have hownF : ∀ e : E(H.toGraph), own (Sum.inr (e, false)) = (hd e).1 := fun e ↦ by simp [own, en]
-  have hmemT : ∀ e : E(H.toGraph), cu _ _ (hbne e) ∈ ηv (tl e).1 := fun e ↦ by
+  have hownT : ∀ e : E(H.toGraph), own (Sum.inr (e, true)) = (tl e).val := fun e ↦ by simp [own, en]
+  have hownF : ∀ e : E(H.toGraph), own (Sum.inr (e, false)) = (hd e).val :=
+      fun e ↦ by simp [own, en]
+  have hmemT : ∀ e : E(H.toGraph), cu _ _ (hbne e) ∈ ηv (tl e).val := fun e ↦ by
     rw [← hownT]
     exact hmemv (hcu _ _ _)
-  have hmemF : ∀ e : E(H.toGraph), cw _ _ (hbne e) ∈ ηv (hd e).1 := fun e ↦ by
+  have hmemF : ∀ e : E(H.toGraph), cw _ _ (hbne e) ∈ ηv (hd e).val := fun e ↦ by
     rw [← hownF]
     exact hmemv (hcw _ _ _)
-  have hownT' : ∀ {e : E(H.toGraph)} {v}, cu _ _ (hbne e) ∈ ηv v → (tl e).1 = v := fun {e v} h ↦ by
+  have hownT' : ∀ {e : E(H.toGraph)} {v}, cu _ _ (hbne e) ∈ ηv v → (tl e).val = v :=
+      fun {e v} h ↦ by
     obtain ⟨i, hi, hxi⟩ := hownv h
     rw [← hownT, ← hi, huniq (hcu _ _ (hbne e)) hxi]
-  have hownF' : ∀ {e : E(H.toGraph)} {v}, cw _ _ (hbne e) ∈ ηv v → (hd e).1 = v := fun {e v} h ↦ by
+  have hownF' : ∀ {e : E(H.toGraph)} {v}, cw _ _ (hbne e) ∈ ηv v → (hd e).val = v :=
+      fun {e v} h ↦ by
     obtain ⟨i, hi, hxi⟩ := hownv h
     rw [← hownF, ← hi, huniq (hcw _ _ (hbne e)) hxi]
   have hm : IsMinorModel H.toGraph G.toGraph ηv ηe :=
@@ -677,36 +683,36 @@ theorem isDirMinorModel_of_hasCliqueMinor [Nonempty β] {H : Digraph α' β'} {G
           exact hL
       connected := hconnected }
   refine ⟨ηv, ηe, hm, fun e ↦ ?_, fun e ↦ ?_⟩
-  · have hcf_eq : (⟨ηe e.1, hm.edge_mem e.1 e.2⟩ : E(G.toGraph)) =
+  · have hcf_eq : (⟨ηe e.val, hm.edge_mem e.val e.property⟩ : E(G.toGraph)) =
         ⟨cf _ _ (hbne e), (hcf _ _ (hbne e)).edge_mem⟩ := by
       apply Subtype.ext
-      simp [ηe, e.2]
+      simp [ηe, e.property]
     rw [hcf_eq]
     by_cases hdir : dir e
-    · have htl_eq : (tl e).1 = H.tail e := by simp [tl, hdir]
+    · have htl_eq : (tl e).val = H.tail e := by simp [tl, hdir]
       rw [← htl_eq, hdir]
       exact hmemT e
-    · have hhd_eq : (hd e).1 = H.tail e := by simp [hd, hdir]
+    · have hhd_eq : (hd e).val = H.tail e := by simp [hd, hdir]
       have hlG := G.isLink_of_mem ⟨cf _ _ (hbne e), (hcf _ _ (hbne e)).edge_mem⟩
       rcases hlG.eq_and_eq_or_eq_and_eq (hcf _ _ (hbne e)) with ⟨h₁, _⟩ | ⟨h₁, _⟩
       · exact absurd h₁ hdir
       · rw [← hhd_eq, h₁]
         exact hmemF e
-  · have hcf_eq : (⟨ηe e.1, hm.edge_mem e.1 e.2⟩ : E(G.toGraph)) =
+  · have hcf_eq : (⟨ηe e.val, hm.edge_mem e.val e.property⟩ : E(G.toGraph)) =
         ⟨cf _ _ (hbne e), (hcf _ _ (hbne e)).edge_mem⟩ := by
       apply Subtype.ext
-      simp [ηe, e.2]
+      simp [ηe, e.property]
     rw [hcf_eq]
     have hcu_ne_cw : cu _ _ (hbne e) ≠ cw _ _ (hbne e) := fun h ↦
       hbne e (huniq (hcu _ _ (hbne e)) (h ▸ hcw _ _ (hbne e)))
     have hlG := G.isLink_of_mem ⟨cf _ _ (hbne e), (hcf _ _ (hbne e)).edge_mem⟩
     by_cases hdir : dir e
-    · have hhd_eq : (hd e).1 = H.head e := by simp [hd, hdir]
+    · have hhd_eq : (hd e).val = H.head e := by simp [hd, hdir]
       rcases hlG.eq_and_eq_or_eq_and_eq (hcf _ _ (hbne e)) with ⟨_, h₂⟩ | ⟨h₁, _⟩
       · rw [← hhd_eq, h₂]
         exact hmemF e
       · exact absurd (hdir.symm.trans h₁) hcu_ne_cw
-    · have htl_eq : (tl e).1 = H.head e := by simp [tl, hdir]
+    · have htl_eq : (tl e).val = H.head e := by simp [tl, hdir]
       rcases hlG.eq_and_eq_or_eq_and_eq (hcf _ _ (hbne e)) with ⟨h₁, _⟩ | ⟨_, h₂⟩
       · exact absurd h₁ hdir
       · rw [← htl_eq, h₂]
@@ -935,10 +941,10 @@ theorem isDirMinorModel_of_simulated {H G : Digraph α β}
     obtain ⟨D, ⟨z, rfl⟩, hD_verts⟩ := hreal.2 v ((hVP v).mpr hv)
     obtain ⟨δ, hδ, hR_eq⟩ := hreal.1
     have hR_adj_to_K : ∀ a b : R.verts,
-        a.1 ∈ ηv v → b.1 ∈ ηv v → R.coe.Adj a b → K.Adj a.1 b.1 := by
+        a.val ∈ ηv v → b.val ∈ ηv v → R.coe.Adj a b → K.Adj a.val b.val := by
       intro a b ha hb hab
       have hR_adj : (realizationOf (PG.deleteEdges (ηe '' PH.G.edgeSet)).G.toHypergraph δ).Adj
-          a.1 b.1 := by
+          a.val b.val := by
         rw [← hR_eq]
         exact hab
       rw [realizationOf_adj] at hR_adj
@@ -955,13 +961,14 @@ theorem isDirMinorModel_of_simulated {H G : Digraph α β}
         exact (not_emptySubgraph_adj hδ_adj).elim
       · rw [hEq, completeSubgraph_adj] at hδ_adj
         obtain ⟨ha_inc, hb_inc, hne⟩ := hδ_adj
-        change G.toGraph.Inc e' a.1 at ha_inc
-        change G.toGraph.Inc e' b.1 at hb_inc
-        have hlink : G.toGraph.IsLink e' a.1 b.1 := isLink_of_inc_of_ne_aux ha_inc hb_inc hne
+        change G.toGraph.Inc e' a.val at ha_inc
+        change G.toGraph.Inc e' b.val at hb_inc
+        have hlink : G.toGraph.IsLink e' a.val b.val := isLink_of_inc_of_ne_aux ha_inc hb_inc hne
         refine ⟨e', ?_⟩
         simp only [K, Graph.induce_isLink, Graph.deleteEdges_isLink]
         exact ⟨⟨hlink, he'_sdiff.2⟩, ha, hb⟩
-    have hreach_K : ∀ u : R.verts, R.coe.Reachable z u → Relation.ReflTransGen K.Adj z.1 u.1 := by
+    have hreach_K : ∀ u : R.verts, R.coe.Reachable z u →
+        Relation.ReflTransGen K.Adj z.val u.val := by
       intro u hr
       rw [SimpleGraph.reachable_iff_reflTransGen] at hr
       induction hr with
@@ -971,16 +978,16 @@ theorem isDirMinorModel_of_simulated {H G : Digraph α β}
           rw [SimpleGraph.reachable_iff_reflTransGen]
           exact ha_rel
         have hb_reach : R.coe.Reachable z b := ha_reach.trans (SimpleGraph.Adj.reachable hab)
-        have ha_v : a.1 ∈ ηv v := hD_verts ▸ ⟨a.2, ha_reach⟩
-        have hb_v : b.1 ∈ ηv v := hD_verts ▸ ⟨b.2, hb_reach⟩
+        have ha_v : a.val ∈ ηv v := hD_verts ▸ ⟨a.property, ha_reach⟩
+        have hb_v : b.val ∈ ηv v := hD_verts ▸ ⟨b.property, hb_reach⟩
         exact ih.tail (hR_adj_to_K a b ha_v hb_v hab)
     have hxD : x ∈ (component R z).verts := hD_verts.symm ▸ hx
     have hyD : y ∈ (component R z).verts := hD_verts.symm ▸ hy
     obtain ⟨hxR, hx_reach⟩ := hxD
     obtain ⟨hyR, hy_reach⟩ := hyD
-    have hzx : Relation.ReflTransGen K.Adj z.1 x := hreach_K ⟨x, hxR⟩ hx_reach
-    have hzy : Relation.ReflTransGen K.Adj z.1 y := hreach_K ⟨y, hyR⟩ hy_reach
-    have hxz : Relation.ReflTransGen K.Adj x z.1 := by
+    have hzx : Relation.ReflTransGen K.Adj z.val x := hreach_K ⟨x, hxR⟩ hx_reach
+    have hzy : Relation.ReflTransGen K.Adj z.val y := hreach_K ⟨y, hyR⟩ hy_reach
+    have hxz : Relation.ReflTransGen K.Adj x z.val := by
       clear *- hzx
       induction hzx with
       | refl => exact Relation.ReflTransGen.refl
@@ -998,65 +1005,66 @@ theorem isDirMinorModel_of_simulated {H G : Digraph α β}
       connected := hconnected }
   refine ⟨ηv, ηe, hm, fun e ↦ ?_, fun e ↦ ?_⟩
   · classical
-    have he' : ηe e.1 ∈ E(G.toGraph) := hm.edge_mem e.1 e.2
-    have hμH : PH.μ e.1 =
+    have he' : ηe e.val ∈ E(G.toGraph) := hm.edge_mem e.val e.property
+    have hμH : PH.μ e.val =
         (if H.tail e = H.head e then [H.tail e] else [H.tail e, H.head e]) := by
-      change (if he : e.1 ∈ E(H.toGraph) then _ else _) = _
-      rw [dite_eq_left e.2]
-    have hμG : PG.μ (ηe e.1) =
-        (if G.tail ⟨ηe e.1, he'⟩ = G.head ⟨ηe e.1, he'⟩ then [G.tail ⟨ηe e.1, he'⟩]
-          else [G.tail ⟨ηe e.1, he'⟩, G.head ⟨ηe e.1, he'⟩]) := by
-      change (if he : ηe e.1 ∈ E(G.toGraph) then _ else _) = _
+      change (if he : e.val ∈ E(H.toGraph) then _ else _) = _
+      rw [dite_eq_left e.property]
+    have hμG : PG.μ (ηe e.val) =
+        (if G.tail ⟨ηe e.val, he'⟩ = G.head ⟨ηe e.val, he'⟩ then [G.tail ⟨ηe e.val, he'⟩]
+          else [G.tail ⟨ηe e.val, he'⟩, G.head ⟨ηe e.val, he'⟩]) := by
+      change (if he : ηe e.val ∈ E(G.toGraph) then _ else _) = _
       rw [dite_eq_left he']
-    have hr : 0 < (PH.μ e.1).length := by
+    have hr : 0 < (PH.μ e.val).length := by
       rw [hμH]
       split_ifs <;> simp
-    have hr' : 0 < (PG.μ (ηe e.1)).length := hexp.μ_length e.1 ((hdomH e.1).mpr e.2) ▸ hr
-    have h0H : (PH.μ e.1)[0] = H.tail e := by
+    have hr' : 0 < (PG.μ (ηe e.val)).length :=
+        hexp.μ_length e.val ((hdomH e.val).mpr e.property) ▸ hr
+    have h0H : (PH.μ e.val)[0] = H.tail e := by
       revert hr; rw [hμH]; split_ifs <;> intro _ <;> rfl
-    have h0G : (PG.μ (ηe e.1))[0] = G.tail ⟨ηe e.1, he'⟩ := by
+    have h0G : (PG.μ (ηe e.val))[0] = G.tail ⟨ηe e.val, he'⟩ := by
       revert hr'; rw [hμG]; split_ifs <;> intro _ <;> rfl
-    have hmem0 := hexp.μ_mem e.1 ((hdomH e.1).mpr e.2) 0 hr hr'
+    have hmem0 := hexp.μ_mem e.val ((hdomH e.val).mpr e.property) 0 hr hr'
     rwa [h0H, h0G] at hmem0
   · classical
-    have he' : ηe e.1 ∈ E(G.toGraph) := hm.edge_mem e.1 e.2
-    have hμH : PH.μ e.1 =
+    have he' : ηe e.val ∈ E(G.toGraph) := hm.edge_mem e.val e.property
+    have hμH : PH.μ e.val =
         (if H.tail e = H.head e then [H.tail e] else [H.tail e, H.head e]) := by
-      change (if he : e.1 ∈ E(H.toGraph) then _ else _) = _
-      rw [dite_eq_left e.2]
-    have hμG : PG.μ (ηe e.1) =
-        (if G.tail ⟨ηe e.1, he'⟩ = G.head ⟨ηe e.1, he'⟩ then [G.tail ⟨ηe e.1, he'⟩]
-          else [G.tail ⟨ηe e.1, he'⟩, G.head ⟨ηe e.1, he'⟩]) := by
-      change (if he : ηe e.1 ∈ E(G.toGraph) then _ else _) = _
+      change (if he : e.val ∈ E(H.toGraph) then _ else _) = _
+      rw [dite_eq_left e.property]
+    have hμG : PG.μ (ηe e.val) =
+        (if G.tail ⟨ηe e.val, he'⟩ = G.head ⟨ηe e.val, he'⟩ then [G.tail ⟨ηe e.val, he'⟩]
+          else [G.tail ⟨ηe e.val, he'⟩, G.head ⟨ηe e.val, he'⟩]) := by
+      change (if he : ηe e.val ∈ E(G.toGraph) then _ else _) = _
       rw [dite_eq_left he']
-    have hlen : (PH.μ e.1).length = (PG.μ (ηe e.1)).length :=
-      hexp.μ_length e.1 ((hdomH e.1).mpr e.2)
+    have hlen : (PH.μ e.val).length = (PG.μ (ηe e.val)).length :=
+      hexp.μ_length e.val ((hdomH e.val).mpr e.property)
     by_cases hH : H.tail e = H.head e
-    · have hlenH : (PH.μ e.1).length = 1 := by simp [hμH, hH]
-      have hG : G.tail ⟨ηe e.1, he'⟩ = G.head ⟨ηe e.1, he'⟩ := by
+    · have hlenH : (PH.μ e.val).length = 1 := by simp [hμH, hH]
+      have hG : G.tail ⟨ηe e.val, he'⟩ = G.head ⟨ηe e.val, he'⟩ := by
         by_contra hne
-        have hlenG : (PG.μ (ηe e.1)).length = 2 := by simp [hμG, hne]
+        have hlenG : (PG.μ (ηe e.val)).length = 2 := by simp [hμG, hne]
         omega
-      have hr : 0 < (PH.μ e.1).length := by omega
-      have hr' : 0 < (PG.μ (ηe e.1)).length := hlen ▸ hr
-      have h0H : (PH.μ e.1)[0] = H.head e := by
+      have hr : 0 < (PH.μ e.val).length := by omega
+      have hr' : 0 < (PG.μ (ηe e.val)).length := hlen ▸ hr
+      have h0H : (PH.μ e.val)[0] = H.head e := by
         revert hr; rw [hμH, ite_eq_left hH]; intro _; exact hH
-      have h0G : (PG.μ (ηe e.1))[0] = G.head ⟨ηe e.1, he'⟩ := by
+      have h0G : (PG.μ (ηe e.val))[0] = G.head ⟨ηe e.val, he'⟩ := by
         revert hr'; rw [hμG, ite_eq_left hG]; intro _; exact hG
-      have hmem0 := hexp.μ_mem e.1 ((hdomH e.1).mpr e.2) 0 hr hr'
+      have hmem0 := hexp.μ_mem e.val ((hdomH e.val).mpr e.property) 0 hr hr'
       rwa [h0H, h0G] at hmem0
-    · have hlenH : (PH.μ e.1).length = 2 := by simp [hμH, hH]
-      have hG : G.tail ⟨ηe e.1, he'⟩ ≠ G.head ⟨ηe e.1, he'⟩ := by
+    · have hlenH : (PH.μ e.val).length = 2 := by simp [hμH, hH]
+      have hG : G.tail ⟨ηe e.val, he'⟩ ≠ G.head ⟨ηe e.val, he'⟩ := by
         intro heq
-        have hlenG : (PG.μ (ηe e.1)).length = 1 := by simp [hμG, heq]
+        have hlenG : (PG.μ (ηe e.val)).length = 1 := by simp [hμG, heq]
         omega
-      have hr : 1 < (PH.μ e.1).length := by omega
-      have hr' : 1 < (PG.μ (ηe e.1)).length := hlen ▸ hr
-      have h1H : (PH.μ e.1)[1] = H.head e := by
+      have hr : 1 < (PH.μ e.val).length := by omega
+      have hr' : 1 < (PG.μ (ηe e.val)).length := hlen ▸ hr
+      have h1H : (PH.μ e.val)[1] = H.head e := by
         revert hr; rw [hμH, ite_eq_right hH]; intro _; rfl
-      have h1G : (PG.μ (ηe e.1))[1] = G.head ⟨ηe e.1, he'⟩ := by
+      have h1G : (PG.μ (ηe e.val))[1] = G.head ⟨ηe e.val, he'⟩ := by
         revert hr'; rw [hμG, ite_eq_right hG]; intro _; rfl
-      have hmem1 := hexp.μ_mem e.1 ((hdomH e.1).mpr e.2) 1 hr hr'
+      have hmem1 := hexp.μ_mem e.val ((hdomH e.val).mpr e.property) 1 hr hr'
       rwa [h1H, h1G] at hmem1
 
 /-! ### Isomorphism with a finite directed graph on `ℕ` and transport of `IsIsoMinor` -/
@@ -1101,8 +1109,8 @@ theorem exists_digraph_iso_nat (G : Digraph α β) (hV : V(G.toGraph).Finite)
       head := fun e ↦ f (G.head (eE.symm e))
       isLink_of_mem := fun e ↦ by
         let e₀ := eE.symm e
-        have he₀ : g e₀.1 = e.1 := congrArg Subtype.val (eE.apply_symm_apply e)
-        exact ⟨e₀.1, G.tail e₀, G.head e₀, G.isLink_of_mem e₀, he₀, rfl, rfl⟩ }
+        have he₀ : g e₀.val = e.val := congrArg Subtype.val (eE.apply_symm_apply e)
+        exact ⟨e₀.val, G.tail e₀, G.head e₀, G.isLink_of_mem e₀, he₀, rfl, rfl⟩ }
   refine ⟨G', hV.image f, hEG₀ ▸ hE.image g, ⟨?_⟩⟩
   refine
     { vertexEquiv := eV
@@ -1135,66 +1143,68 @@ theorem IsDirMinorModel.transport_iso {H G : Digraph α β} {H' G' : Digraph α'
   let ηv : α → Set α := fun v ↦
     if hv : v ∈ V(H.toGraph) then
       {x ∈ V(G.toGraph) | ∃ hx : x ∈ V(G.toGraph),
-        (φG.vertexEquiv ⟨x, hx⟩).1 ∈ ηv' (φH.vertexEquiv ⟨v, hv⟩).1}
+        (φG.vertexEquiv ⟨x, hx⟩).val ∈ ηv' (φH.vertexEquiv ⟨v, hv⟩).val}
     else ∅
   let ηe : β → β := fun e ↦
     if he : e ∈ E(H.toGraph) then
-      (φG.edgeEquiv.symm ⟨ηe' (φH.edgeEquiv ⟨e, he⟩).1,
-        hm.edge_mem _ (φH.edgeEquiv ⟨e, he⟩).2⟩).1
+      (φG.edgeEquiv.symm ⟨ηe' (φH.edgeEquiv ⟨e, he⟩).val,
+        hm.edge_mem _ (φH.edgeEquiv ⟨e, he⟩).property⟩).val
     else e
   have hηv_mem : ∀ {v : α} (hv : v ∈ V(H.toGraph)) {x : α},
       x ∈ ηv v ↔ ∃ hx : x ∈ V(G.toGraph),
-        (φG.vertexEquiv ⟨x, hx⟩).1 ∈ ηv' (φH.vertexEquiv ⟨v, hv⟩).1 := by
+        (φG.vertexEquiv ⟨x, hx⟩).val ∈ ηv' (φH.vertexEquiv ⟨v, hv⟩).val := by
     intro v hv x
     simp [ηv, hv]
   have hηe_eq : ∀ (e : E(H.toGraph)),
-      (⟨ηe e.1, by
-        simp only [ηe, dite_eq_left e.2]
-        exact (φG.edgeEquiv.symm _).2⟩ : E(G.toGraph)) =
-      φG.edgeEquiv.symm ⟨ηe' (φH.edgeEquiv e).1, hm.edge_mem _ (φH.edgeEquiv e).2⟩ := by
+      (⟨ηe e.val, by
+        simp only [ηe, dite_eq_left e.property]
+        exact (φG.edgeEquiv.symm _).property⟩ : E(G.toGraph)) =
+      φG.edgeEquiv.symm ⟨ηe' (φH.edgeEquiv e).val, hm.edge_mem _ (φH.edgeEquiv e).property⟩ := by
     intro e
     apply Subtype.ext
-    simp [ηe, e.2]
+    simp [ηe, e.property]
   have hηe_mem : ∀ e ∈ E(H.toGraph), ηe e ∈ E(G.toGraph) := by
     intro e he
     simp only [ηe, dite_eq_left he]
-    exact (φG.edgeEquiv.symm _).2
+    exact (φG.edgeEquiv.symm _).property
   have hφG_ηe : ∀ (e : E(H.toGraph)),
-      φG.edgeEquiv ⟨ηe e.1, hηe_mem e.1 e.2⟩ =
-        ⟨ηe' (φH.edgeEquiv e).1, hm.edge_mem _ (φH.edgeEquiv e).2⟩ := by
+      φG.edgeEquiv ⟨ηe e.val, hηe_mem e.val e.property⟩ =
+        ⟨ηe' (φH.edgeEquiv e).val, hm.edge_mem _ (φH.edgeEquiv e).property⟩ := by
     intro e
     rw [hηe_eq e, Equiv.apply_symm_apply]
   have hinc_G : ∀ {f : β} {x : α} (hf : f ∈ E(G.toGraph)) (hx : x ∈ V(G.toGraph)),
-      G.toGraph.Inc f x ↔ G'.toGraph.Inc (φG.edgeEquiv ⟨f, hf⟩).1 (φG.vertexEquiv ⟨x, hx⟩).1 := by
+      G.toGraph.Inc f x ↔
+          G'.toGraph.Inc (φG.edgeEquiv ⟨f, hf⟩).val (φG.vertexEquiv ⟨x, hx⟩).val := by
     intro f x hf hx
     constructor
     · rintro ⟨y, hl⟩
-      exact ⟨(φG.vertexEquiv ⟨y, hl.right_mem⟩).1,
+      exact ⟨(φG.vertexEquiv ⟨y, hl.right_mem⟩).val,
         (φG.isLink_iff ⟨f, hf⟩ ⟨x, hx⟩ ⟨y, hl.right_mem⟩).1 hl⟩
     · rintro ⟨y', hl'⟩
       obtain ⟨⟨y, hy⟩, hy_eq⟩ := φG.vertexEquiv.surjective ⟨y', hl'.right_mem⟩
-      have hl'' : G'.toGraph.IsLink (φG.edgeEquiv ⟨f, hf⟩).1 (φG.vertexEquiv ⟨x, hx⟩).1
-          (φG.vertexEquiv ⟨y, hy⟩).1 := by
+      have hl'' : G'.toGraph.IsLink (φG.edgeEquiv ⟨f, hf⟩).val (φG.vertexEquiv ⟨x, hx⟩).val
+          (φG.vertexEquiv ⟨y, hy⟩).val := by
         rwa [congrArg Subtype.val hy_eq]
       exact ⟨y, (φG.isLink_iff ⟨f, hf⟩ ⟨x, hx⟩ ⟨y, hy⟩).2 hl''⟩
   have hinc_H : ∀ {e : β} {v : α} (he : e ∈ E(H.toGraph)) (hv : v ∈ V(H.toGraph)),
-      H.toGraph.Inc e v ↔ H'.toGraph.Inc (φH.edgeEquiv ⟨e, he⟩).1 (φH.vertexEquiv ⟨v, hv⟩).1 := by
+      H.toGraph.Inc e v ↔
+          H'.toGraph.Inc (φH.edgeEquiv ⟨e, he⟩).val (φH.vertexEquiv ⟨v, hv⟩).val := by
     intro e v he hv
     constructor
     · rintro ⟨w, hl⟩
-      exact ⟨(φH.vertexEquiv ⟨w, hl.right_mem⟩).1,
+      exact ⟨(φH.vertexEquiv ⟨w, hl.right_mem⟩).val,
         (φH.isLink_iff ⟨e, he⟩ ⟨v, hv⟩ ⟨w, hl.right_mem⟩).1 hl⟩
     · rintro ⟨w', hl'⟩
       obtain ⟨⟨w, hw⟩, hw_eq⟩ := φH.vertexEquiv.surjective ⟨w', hl'.right_mem⟩
-      have hl'' : H'.toGraph.IsLink (φH.edgeEquiv ⟨e, he⟩).1 (φH.vertexEquiv ⟨v, hv⟩).1
-          (φH.vertexEquiv ⟨w, hw⟩).1 := by
+      have hl'' : H'.toGraph.IsLink (φH.edgeEquiv ⟨e, he⟩).val (φH.vertexEquiv ⟨v, hv⟩).val
+          (φH.vertexEquiv ⟨w, hw⟩).val := by
         rwa [congrArg Subtype.val hw_eq]
       exact ⟨w, (φH.isLink_iff ⟨e, he⟩ ⟨v, hv⟩ ⟨w, hw⟩).2 hl''⟩
   refine ⟨ηv, ηe,
     { vertex_nonempty := fun v hv ↦ by
-        obtain ⟨x', hx'⟩ := hm.vertex_nonempty _ (φH.vertexEquiv ⟨v, hv⟩).2
+        obtain ⟨x', hx'⟩ := hm.vertex_nonempty _ (φH.vertexEquiv ⟨v, hv⟩).property
         have hx'G' : x' ∈ V(G'.toGraph) :=
-          hm.vertex_subset _ (φH.vertexEquiv ⟨v, hv⟩).2 hx'
+          hm.vertex_subset _ (φH.vertexEquiv ⟨v, hv⟩).property hx'
         obtain ⟨⟨x, hx⟩, hx_eq⟩ := φG.vertexEquiv.surjective ⟨x', hx'G'⟩
         refine ⟨x, (hηv_mem hv).2 ⟨hx, ?_⟩⟩
         rwa [congrArg Subtype.val hx_eq]
@@ -1205,41 +1215,41 @@ theorem IsDirMinorModel.transport_iso {H G : Digraph α β} {H' G' : Digraph α'
         intro x hx₁ hx₂
         obtain ⟨hx, hx₁'⟩ := (hηv_mem hv₁).1 hx₁
         obtain ⟨_, hx₂'⟩ := (hηv_mem hv₂).1 hx₂
-        have hne' : (φH.vertexEquiv ⟨v₁, hv₁⟩).1 ≠ (φH.vertexEquiv ⟨v₂, hv₂⟩).1 := fun h ↦
+        have hne' : (φH.vertexEquiv ⟨v₁, hv₁⟩).val ≠ (φH.vertexEquiv ⟨v₂, hv₂⟩).val := fun h ↦
           hne (Subtype.mk.inj (φH.vertexEquiv.injective (Subtype.ext h)))
-        exact (hm.vertex_disjoint _ (φH.vertexEquiv ⟨v₁, hv₁⟩).2
-          _ (φH.vertexEquiv ⟨v₂, hv₂⟩).2 hne').notMem_of_mem_left hx₁' hx₂'
+        exact (hm.vertex_disjoint _ (φH.vertexEquiv ⟨v₁, hv₁⟩).property
+          _ (φH.vertexEquiv ⟨v₂, hv₂⟩).property hne').notMem_of_mem_left hx₁' hx₂'
       edge_injOn := fun e₁ he₁ e₂ he₂ heq ↦ by
         have hsub : (⟨ηe e₁, hηe_mem e₁ he₁⟩ : E(G.toGraph)) = ⟨ηe e₂, hηe_mem e₂ he₂⟩ :=
           Subtype.ext heq
         have h₁ := congrArg φG.edgeEquiv hsub
         rw [hφG_ηe ⟨e₁, he₁⟩, hφG_ηe ⟨e₂, he₂⟩] at h₁
-        have h₂ := hm.edge_injOn (φH.edgeEquiv ⟨e₁, he₁⟩).2 (φH.edgeEquiv ⟨e₂, he₂⟩).2
+        have h₂ := hm.edge_injOn (φH.edgeEquiv ⟨e₁, he₁⟩).property (φH.edgeEquiv ⟨e₂, he₂⟩).property
           (congrArg Subtype.val h₁)
         exact Subtype.mk.inj (φH.edgeEquiv.injective (Subtype.ext h₂))
       inc_iff := fun v hv e he ↦ by
         rw [hinc_H he hv,
-          hm.inc_iff _ (φH.vertexEquiv ⟨v, hv⟩).2 _ (φH.edgeEquiv ⟨e, he⟩).2]
+          hm.inc_iff _ (φH.vertexEquiv ⟨v, hv⟩).property _ (φH.edgeEquiv ⟨e, he⟩).property]
         constructor
         · rintro ⟨x', hx', hinc'⟩
           have hx'G' : x' ∈ V(G'.toGraph) :=
-            hm.vertex_subset _ (φH.vertexEquiv ⟨v, hv⟩).2 hx'
+            hm.vertex_subset _ (φH.vertexEquiv ⟨v, hv⟩).property hx'
           obtain ⟨⟨x, hx⟩, hx_eq⟩ := φG.vertexEquiv.surjective ⟨x', hx'G'⟩
-          have hx_val : (φG.vertexEquiv ⟨x, hx⟩).1 = x' := congrArg Subtype.val hx_eq
+          have hx_val : (φG.vertexEquiv ⟨x, hx⟩).val = x' := congrArg Subtype.val hx_eq
           refine ⟨x, (hηv_mem hv).2 ⟨hx, hx_val.symm ▸ hx'⟩, ?_⟩
           rw [hinc_G (hηe_mem e he) hx, hφG_ηe ⟨e, he⟩, hx_val]
           exact hinc'
         · rintro ⟨x, hx, hinc⟩
           obtain ⟨hxG, hx'⟩ := (hηv_mem hv).1 hx
-          refine ⟨(φG.vertexEquiv ⟨x, hxG⟩).1, hx', ?_⟩
+          refine ⟨(φG.vertexEquiv ⟨x, hxG⟩).val, hx', ?_⟩
           have := (hinc_G (hηe_mem e he) hxG).1 hinc
           rwa [hφG_ηe ⟨e, he⟩] at this
       isLoopAt_iff := fun v hv e he ↦ by
         have hloop_H : H.toGraph.IsLoopAt e v ↔
-            H'.toGraph.IsLoopAt (φH.edgeEquiv ⟨e, he⟩).1 (φH.vertexEquiv ⟨v, hv⟩).1 :=
+            H'.toGraph.IsLoopAt (φH.edgeEquiv ⟨e, he⟩).val (φH.vertexEquiv ⟨v, hv⟩).val :=
           φH.isLink_iff ⟨e, he⟩ ⟨v, hv⟩ ⟨v, hv⟩
         rw [hloop_H,
-          hm.isLoopAt_iff _ (φH.vertexEquiv ⟨v, hv⟩).2 _ (φH.edgeEquiv ⟨e, he⟩).2]
+          hm.isLoopAt_iff _ (φH.vertexEquiv ⟨v, hv⟩).property _ (φH.edgeEquiv ⟨e, he⟩).property]
         constructor
         · intro hall x hinc
           have hxG : x ∈ V(G.toGraph) := hinc.vertex_mem
@@ -1249,7 +1259,7 @@ theorem IsDirMinorModel.transport_iso {H G : Digraph α β} {H' G' : Digraph α'
         · intro hall x' hinc'
           have hx'G' : x' ∈ V(G'.toGraph) := hinc'.vertex_mem
           obtain ⟨⟨x, hx⟩, hx_eq⟩ := φG.vertexEquiv.surjective ⟨x', hx'G'⟩
-          have hx_val : (φG.vertexEquiv ⟨x, hx⟩).1 = x' := congrArg Subtype.val hx_eq
+          have hx_val : (φG.vertexEquiv ⟨x, hx⟩).val = x' := congrArg Subtype.val hx_eq
           have hinc : G.toGraph.Inc (ηe e) x := by
             rw [hinc_G (hηe_mem e he) hx, hφG_ηe ⟨e, he⟩, hx_val]
             exact hinc'
@@ -1257,25 +1267,25 @@ theorem IsDirMinorModel.transport_iso {H G : Digraph α β} {H' G' : Digraph α'
           rwa [← hx_val]
       connected := fun v hv ↦ by
         obtain ⟨K', hK'_le, hK'_V, hK'_conn⟩ :=
-          hm.connected _ (φH.vertexEquiv ⟨v, hv⟩).2
+          hm.connected _ (φH.vertexEquiv ⟨v, hv⟩).property
         let K : Graph α β := (G.toGraph.deleteEdges (ηe '' E(H.toGraph))).induce (ηv v)
         have hK_le : K ≤ G.toGraph.deleteEdges (ηe '' E(H.toGraph)) :=
           Graph.induce_le fun x hx ↦ ((hηv_mem hv).1 hx).1
         obtain ⟨r', hr'⟩ := hK'_conn.1
-        have hr'η : r' ∈ ηv' (φH.vertexEquiv ⟨v, hv⟩).1 := hK'_V ▸ hr'
+        have hr'η : r' ∈ ηv' (φH.vertexEquiv ⟨v, hv⟩).val := hK'_V ▸ hr'
         have hr'G' : r' ∈ V(G'.toGraph) :=
-          hm.vertex_subset _ (φH.vertexEquiv ⟨v, hv⟩).2 hr'η
+          hm.vertex_subset _ (φH.vertexEquiv ⟨v, hv⟩).property hr'η
         obtain ⟨⟨r, hrG⟩, hr_eq⟩ := φG.vertexEquiv.surjective ⟨r', hr'G'⟩
-        have hr_val : (φG.vertexEquiv ⟨r, hrG⟩).1 = r' := congrArg Subtype.val hr_eq
+        have hr_val : (φG.vertexEquiv ⟨r, hrG⟩).val = r' := congrArg Subtype.val hr_eq
         have hrη : r ∈ ηv v := (hηv_mem hv).2 ⟨hrG, hr_val.symm ▸ hr'η⟩
         refine ⟨K, hK_le, rfl, ⟨r, hrη⟩, fun x hx y hy ↦ ?_⟩
         obtain ⟨hxG, hx'⟩ := (hηv_mem hv).1 hx
         obtain ⟨hyG, hy'⟩ := (hηv_mem hv).1 hy
-        have hwalk := hK'_conn.2 (φG.vertexEquiv ⟨x, hxG⟩).1 (hK'_V.symm ▸ hx')
-          (φG.vertexEquiv ⟨y, hyG⟩).1 (hK'_V.symm ▸ hy')
+        have hwalk := hK'_conn.2 (φG.vertexEquiv ⟨x, hxG⟩).val (hK'_V.symm ▸ hx')
+          (φG.vertexEquiv ⟨y, hyG⟩).val (hK'_V.symm ▸ hy')
         have hstep : ∀ {a' b' : α'}, ReflTransGen K'.Adj a' b' →
             ∀ {a b : α} (ha : a ∈ V(G.toGraph)) (hb : b ∈ V(G.toGraph)),
-            (φG.vertexEquiv ⟨a, ha⟩).1 = a' → (φG.vertexEquiv ⟨b, hb⟩).1 = b' →
+            (φG.vertexEquiv ⟨a, ha⟩).val = a' → (φG.vertexEquiv ⟨b, hb⟩).val = b' →
             ReflTransGen K.Adj a b := by
           intro a' b' hab'
           induction hab' with
@@ -1287,24 +1297,24 @@ theorem IsDirMinorModel.transport_iso {H G : Digraph α β} {H' G' : Digraph α'
           | @tail c' d' h₁ hcd' ih =>
             intro a b ha hb ha_eq hb_eq
             obtain ⟨f', hlK'⟩ := hcd'
-            have hc'η : c' ∈ ηv' (φH.vertexEquiv ⟨v, hv⟩).1 := hK'_V ▸ hlK'.left_mem
-            have hd'η : d' ∈ ηv' (φH.vertexEquiv ⟨v, hv⟩).1 := hK'_V ▸ hlK'.right_mem
+            have hc'η : c' ∈ ηv' (φH.vertexEquiv ⟨v, hv⟩).val := hK'_V ▸ hlK'.left_mem
+            have hd'η : d' ∈ ηv' (φH.vertexEquiv ⟨v, hv⟩).val := hK'_V ▸ hlK'.right_mem
             have hc'G' : c' ∈ V(G'.toGraph) :=
-              hm.vertex_subset _ (φH.vertexEquiv ⟨v, hv⟩).2 hc'η
+              hm.vertex_subset _ (φH.vertexEquiv ⟨v, hv⟩).property hc'η
             obtain ⟨⟨c, hcG⟩, hc_eq⟩ := φG.vertexEquiv.surjective ⟨c', hc'G'⟩
-            have hc_val : (φG.vertexEquiv ⟨c, hcG⟩).1 = c' := congrArg Subtype.val hc_eq
+            have hc_val : (φG.vertexEquiv ⟨c, hcG⟩).val = c' := congrArg Subtype.val hc_eq
             have hlD' := hlK'.mono hK'_le
             rw [deleteEdges_isLink] at hlD'
             obtain ⟨hlG', hf'_not⟩ := hlD'
             obtain ⟨⟨f, hfG⟩, hf_eq⟩ := φG.edgeEquiv.surjective ⟨f', hlG'.edge_mem⟩
-            have hf_val : (φG.edgeEquiv ⟨f, hfG⟩).1 = f' := congrArg Subtype.val hf_eq
+            have hf_val : (φG.edgeEquiv ⟨f, hfG⟩).val = f' := congrArg Subtype.val hf_eq
             have hlG : G.toGraph.IsLink f c b := by
               apply (φG.isLink_iff ⟨f, hfG⟩ ⟨c, hcG⟩ ⟨b, hb⟩).2
               rwa [hf_val, hc_val, hb_eq]
             have hf_not : f ∉ ηe '' E(H.toGraph) := by
               rintro ⟨e, he, rfl⟩
               apply hf'_not
-              refine ⟨(φH.edgeEquiv ⟨e, he⟩).1, (φH.edgeEquiv ⟨e, he⟩).2, ?_⟩
+              refine ⟨(φH.edgeEquiv ⟨e, he⟩).val, (φH.edgeEquiv ⟨e, he⟩).property, ?_⟩
               have := congrArg Subtype.val (hφG_ηe ⟨e, he⟩)
               exact this.symm.trans hf_val
             have hcη : c ∈ ηv v := (hηv_mem hv).2 ⟨hcG, hc_val.symm ▸ hc'η⟩
@@ -1313,18 +1323,18 @@ theorem IsDirMinorModel.transport_iso {H G : Digraph α β} {H' G' : Digraph α'
             exact (ih ha hcG ha_eq hc_val).tail hadj
         exact hstep hwalk hxG hyG rfl rfl },
     fun e ↦ ?_, fun e ↦ ?_⟩
-  · refine (hηv_mem (H.tail_mem e)).2 ⟨G.tail_mem ⟨ηe e.1, hηe_mem e.1 e.2⟩, ?_⟩
-    rw [φG.tail_eq ⟨ηe e.1, hηe_mem e.1 e.2⟩, φH.tail_eq e]
-    have h₁ : G'.tail (φG.edgeEquiv ⟨ηe e.1, hηe_mem e.1 e.2⟩) =
-        G'.tail ⟨ηe' (φH.edgeEquiv e).1, hm.edge_mem _ (φH.edgeEquiv e).2⟩ := by
+  · refine (hηv_mem (H.tail_mem e)).2 ⟨G.tail_mem ⟨ηe e.val, hηe_mem e.val e.property⟩, ?_⟩
+    rw [φG.tail_eq ⟨ηe e.val, hηe_mem e.val e.property⟩, φH.tail_eq e]
+    have h₁ : G'.tail (φG.edgeEquiv ⟨ηe e.val, hηe_mem e.val e.property⟩) =
+        G'.tail ⟨ηe' (φH.edgeEquiv e).val, hm.edge_mem _ (φH.edgeEquiv e).property⟩ := by
       congr 1
       exact hφG_ηe e
     rw [h₁]
     exact hm.tail_mem (φH.edgeEquiv e)
-  · refine (hηv_mem (H.head_mem e)).2 ⟨G.head_mem ⟨ηe e.1, hηe_mem e.1 e.2⟩, ?_⟩
-    rw [φG.head_eq ⟨ηe e.1, hηe_mem e.1 e.2⟩, φH.head_eq e]
-    have h₁ : G'.head (φG.edgeEquiv ⟨ηe e.1, hηe_mem e.1 e.2⟩) =
-        G'.head ⟨ηe' (φH.edgeEquiv e).1, hm.edge_mem _ (φH.edgeEquiv e).2⟩ := by
+  · refine (hηv_mem (H.head_mem e)).2 ⟨G.head_mem ⟨ηe e.val, hηe_mem e.val e.property⟩, ?_⟩
+    rw [φG.head_eq ⟨ηe e.val, hηe_mem e.val e.property⟩, φH.head_eq e]
+    have h₁ : G'.head (φG.edgeEquiv ⟨ηe e.val, hηe_mem e.val e.property⟩) =
+        G'.head ⟨ηe' (φH.edgeEquiv e).val, hm.edge_mem _ (φH.edgeEquiv e).property⟩ := by
       congr 1
       exact hφG_ηe e
     rw [h₁]

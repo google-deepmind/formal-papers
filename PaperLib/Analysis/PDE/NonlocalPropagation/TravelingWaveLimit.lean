@@ -35,6 +35,12 @@ and a reaction $f$ continuous (or Lipschitz) on $[0, 1]$.
   a family of viscosity sub- and supersolutions sandwiched between $\varphi_*(x - c t)$ and
   $\varphi^*(x - c t)$ to a continuous global traveling-wave viscosity solution with limits
   $\varphi(-\infty) = 1$ and $\varphi(+\infty) = 0$.
+
+## References
+
+* Emeric Bouin, Jérôme Coville, Xi Zhang, *Acceleration or finite speed propagation in
+  integro-differential equations with logarithmic Allee effect*, arXiv:2412.06505 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

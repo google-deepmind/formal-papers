@@ -63,6 +63,8 @@ witness.
   DOI `10.1016/j.aam.2004.07.002`.
 - W. Yan and Y.-N. Yeh, *Enumeration of subtrees of trees*, Theoret. Comput. Sci. (2006),
   DOI `10.1016/j.tcs.2006.09.002`.
+* Audace A. V. Dossou-Olory, *Bicyclic graphs with the smallest and largest numbers of connected
+  sets*, arXiv:2603.26812 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -84,9 +86,10 @@ variable {V₁ V₂ : Type*}
     A.induce ({u₁} : Set V₁) ≃g B.induce ({u₂} : Set V₂) where
   toFun _ := ⟨u₂, Set.mem_singleton u₂⟩
   invFun _ := ⟨u₁, Set.mem_singleton u₁⟩
-  left_inv x := Subtype.ext x.2.symm
-  right_inv y := Subtype.ext y.2.symm
-  map_rel_iff' {x y} := by have hxy : x = y := Subtype.ext (x.2.trans y.2.symm); subst hxy; simp
+  left_inv x := Subtype.ext x.property.symm
+  right_inv y := Subtype.ext y.property.symm
+  map_rel_iff' {x y} := by
+      have hxy : x = y := Subtype.ext (x.property.trans y.property.symm); subst hxy; simp
 
 /-- Definitional characterization of `PaperLib.SimpleGraph.pointGluingIso`. -/
 theorem pointGluingIso_def (A : SimpleGraph V₁) (B : SimpleGraph V₂) (u₁ : V₁) (u₂ : V₂) :
@@ -354,16 +357,16 @@ private lemma reachable_induce_glueAtProjL {A : SimpleGraph V₁} {B : SimpleGra
     {u₁ : V₁} {u₂ : V₂} {U : Set (GluingVertex (pointGluingIso A B u₁ u₂))}
     {U₁ : Set V₁} (hU₁ : ∀ x ∈ U, glueAtProjL A B u₁ u₂ x ∈ U₁)
     {x y : U} (p : ((glueAt A B u₁ u₂).induce U).Walk x y) :
-    (A.induce U₁).Reachable ⟨glueAtProjL A B u₁ u₂ x.1, hU₁ x.1 x.2⟩
-      ⟨glueAtProjL A B u₁ u₂ y.1, hU₁ y.1 y.2⟩ := by
+    (A.induce U₁).Reachable ⟨glueAtProjL A B u₁ u₂ x.val, hU₁ x.val x.property⟩
+      ⟨glueAtProjL A B u₁ u₂ y.val, hU₁ y.val y.property⟩ := by
   induction p with
   | nil => exact Reachable.rfl
   | @cons a b _ hab _ ih =>
-    have hstep : A.Adj (glueAtProjL A B u₁ u₂ a.1) (glueAtProjL A B u₁ u₂ b.1) ∨
-        glueAtProjL A B u₁ u₂ a.1 = glueAtProjL A B u₁ u₂ b.1 := by
-      have hadj : (glueAt A B u₁ u₂).Adj a.1 b.1 := hab
-      rcases gluingVertex_eq_inl_or_inr (pointGluingIso A B u₁ u₂) a.1 with ⟨a', ha'⟩ | ⟨b', hb'⟩
-      · rcases gluingVertex_eq_inl_or_inr (pointGluingIso A B u₁ u₂) b.1 with
+    have hstep : A.Adj (glueAtProjL A B u₁ u₂ a.val) (glueAtProjL A B u₁ u₂ b.val) ∨
+        glueAtProjL A B u₁ u₂ a.val = glueAtProjL A B u₁ u₂ b.val := by
+      have hadj : (glueAt A B u₁ u₂).Adj a.val b.val := hab
+      rcases gluingVertex_eq_inl_or_inr (pointGluingIso A B u₁ u₂) a.val with ⟨a', ha'⟩ | ⟨b', hb'⟩
+      · rcases gluingVertex_eq_inl_or_inr (pointGluingIso A B u₁ u₂) b.val with
           ⟨c', hc'⟩ | ⟨d', hd'⟩
         · rw [← ha', ← hc'] at hadj ⊢
           exact Or.inl ((glueAt_adj_inl_inl A B u₁ u₂ a' c').mp hadj)
@@ -371,7 +374,7 @@ private lemma reachable_induce_glueAtProjL {A : SimpleGraph V₁} {B : SimpleGra
           rcases (glueAt_adj_inl_inr A B u₁ u₂ a' d').mp hadj with ⟨hau, _⟩ | ⟨_, ha⟩
           · exact Or.inr hau
           · exact Or.inl ha
-      · rcases gluingVertex_eq_inl_or_inr (pointGluingIso A B u₁ u₂) b.1 with
+      · rcases gluingVertex_eq_inl_or_inr (pointGluingIso A B u₁ u₂) b.val with
           ⟨c', hc'⟩ | ⟨d', hd'⟩
         · rw [← hb', ← hc'] at hadj ⊢
           rcases (glueAt_adj_inr_inl A B u₁ u₂ b' c').mp hadj with ⟨hcu, _⟩ | ⟨_, hc⟩
@@ -380,10 +383,11 @@ private lemma reachable_induce_glueAtProjL {A : SimpleGraph V₁} {B : SimpleGra
         · rw [← hb', ← hd']
           exact Or.inr rfl
     rcases hstep with hadj | heq
-    · exact (Adj.reachable (show (A.induce U₁).Adj ⟨glueAtProjL A B u₁ u₂ a.1, hU₁ a.1 a.2⟩
-        ⟨glueAtProjL A B u₁ u₂ b.1, hU₁ b.1 b.2⟩ from hadj)).trans ih
-    · have : (⟨glueAtProjL A B u₁ u₂ a.1, hU₁ a.1 a.2⟩ : U₁) =
-          ⟨glueAtProjL A B u₁ u₂ b.1, hU₁ b.1 b.2⟩ := Subtype.ext heq
+    · exact (Adj.reachable (show
+        (A.induce U₁).Adj ⟨glueAtProjL A B u₁ u₂ a.val, hU₁ a.val a.property⟩
+        ⟨glueAtProjL A B u₁ u₂ b.val, hU₁ b.val b.property⟩ from hadj)).trans ih
+    · have : (⟨glueAtProjL A B u₁ u₂ a.val, hU₁ a.val a.property⟩ : U₁) =
+          ⟨glueAtProjL A B u₁ u₂ b.val, hU₁ b.val b.property⟩ := Subtype.ext heq
       rw [this]; exact ih
 
 private lemma connected_of_connected_glueAt_left {A : SimpleGraph V₁} {B : SimpleGraph V₂}
@@ -434,7 +438,7 @@ private lemma glueAt_walk_mem_root_of_inl_inr_induce {A : SimpleGraph V₁} {B :
   obtain ⟨p⟩ := hconn.preconnected ⟨_, haU⟩ ⟨_, hbU⟩
   have hmem := glueAt_walk_mem_root_of_inl_inr A B u₁ u₂
     (p.map (Embedding.induce (U : Set _)).toHom) ⟨a, ha, rfl⟩ ⟨b, rfl⟩
-  rw [Walk.support_map] at hmem; obtain ⟨z, _, hz⟩ := List.mem_map.mp hmem; exact hz ▸ z.2
+  rw [Walk.support_map] at hmem; obtain ⟨z, _, hz⟩ := List.mem_map.mp hmem; exact hz ▸ z.property
 
 end BasicGluing
 
@@ -518,7 +522,7 @@ theorem card_edgeFinset_glueAt (A : SimpleGraph V₁) (B : SimpleGraph V₂) [De
   have hB := B.sum_degrees_eq_twice_card_edges
   have hsum : ∑ x : GluingVertex (pointGluingIso A B u₁ u₂), (glueAt A B u₁ u₂).degree x =
       (∑ a : V₁, (glueAt A B u₁ u₂).degree (gluingInl _ a)) +
-        ∑ b : {b : V₂ // b ∉ ({u₂} : Set V₂)}, (glueAt A B u₁ u₂).degree (gluingInr _ b.1) := by
+        ∑ b : {b : V₂ // b ∉ ({u₂} : Set V₂)}, (glueAt A B u₁ u₂).degree (gluingInr _ b.val) := by
     rw [← (gluingVertexEquivSum (pointGluingIso A B u₁ u₂)).symm.sum_comp, Fintype.sum_sum_type]
     rfl
   have hsumL : ∑ a : V₁, (glueAt A B u₁ u₂).degree (gluingInl (pointGluingIso A B u₁ u₂) a) =
@@ -529,11 +533,12 @@ theorem card_edgeFinset_glueAt (A : SimpleGraph V₁) (B : SimpleGraph V₂) [De
       Finset.sum_congr rfl fun a ha ↦ degree_glueAt_inl_ne A B (Finset.ne_of_mem_erase ha) u₂,
       ← glueAtRoot_eq_inl A B u₁ u₂, degree_glueAt_root A B u₁ u₂]; ring
   have hsumR : ∑ b : {b : V₂ // b ∉ ({u₂} : Set V₂)},
-        (glueAt A B u₁ u₂).degree (gluingInr (pointGluingIso A B u₁ u₂) b.1) =
+        (glueAt A B u₁ u₂).degree (gluingInr (pointGluingIso A B u₁ u₂) b.val) =
       ∑ b ∈ Finset.univ.erase u₂, B.degree b := by
-    rw [Finset.sum_congr rfl fun b _ ↦ degree_glueAt_inr_ne A B u₁ b.2]
-    exact Finset.sum_bij (fun b _ ↦ b.1)
-      (fun b _ ↦ Finset.mem_erase.mpr ⟨b.2, Finset.mem_univ _⟩) (fun _ _ _ _ h ↦ Subtype.ext h)
+    rw [Finset.sum_congr rfl fun b _ ↦ degree_glueAt_inr_ne A B u₁ b.property]
+    exact Finset.sum_bij (fun b _ ↦ b.val)
+      (fun b _ ↦ Finset.mem_erase.mpr ⟨b.property, Finset.mem_univ _⟩)
+          (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun b hb ↦ ⟨⟨b, Finset.ne_of_mem_erase hb⟩, Finset.mem_univ _, rfl⟩) (fun _ _ ↦ rfl)
   have hsumB := Finset.add_sum_erase Finset.univ (fun b ↦ B.degree b) (Finset.mem_univ u₂)
   omega
@@ -642,11 +647,11 @@ private noncomputable def mapInduceGlueIso {X Y : Type*} (e : X ↪ Y) {G : Simp
     {H : SimpleGraph Y} (hadj : ∀ x y, H.Adj (e x) (e y) ↔ G.Adj x y) (U : Finset X) :
     G.induce (U : Set X) ≃g H.induce ((U.map e : Finset Y) : Set Y) where
   toEquiv := Equiv.ofBijective
-    (fun x ↦ ⟨e x.1, Finset.mem_coe.mpr (Finset.mem_map_of_mem e x.2)⟩)
+    (fun x ↦ ⟨e x.val, Finset.mem_coe.mpr (Finset.mem_map_of_mem e x.property)⟩)
     ⟨fun _ _ h ↦ Subtype.ext (e.injective (Subtype.ext_iff.mp h)),
       fun ⟨_, hy⟩ ↦ let ⟨a, ha, h⟩ := Finset.mem_map.mp (Finset.mem_coe.mp hy)
         ⟨⟨a, ha⟩, Subtype.ext h⟩⟩
-  map_rel_iff' {x y} := hadj x.1 y.1
+  map_rel_iff' {x y} := hadj x.val y.val
 
 private lemma connected_induce_union_of_mem {V : Type*} {G : SimpleGraph V} {s t : Set V}
     {w : V} (hs : (G.induce s).Connected) (ht : (G.induce t).Connected)
@@ -654,9 +659,9 @@ private lemma connected_induce_union_of_mem {V : Type*} {G : SimpleGraph V} {s t
   rw [connected_iff_exists_forall_reachable]
   refine ⟨⟨w, Or.inl hws⟩, fun ⟨x, hx⟩ ↦ ?_⟩
   rcases hx with hxs | hxt
-  · let f₁ : G.induce s →g G.induce (s ∪ t) := ⟨fun z ↦ ⟨z.1, Or.inl z.2⟩, fun h ↦ h⟩
+  · let f₁ : G.induce s →g G.induce (s ∪ t) := ⟨fun z ↦ ⟨z.val, Or.inl z.property⟩, fun h ↦ h⟩
     exact (hs.preconnected ⟨w, hws⟩ ⟨x, hxs⟩).map f₁
-  · let f₂ : G.induce t →g G.induce (s ∪ t) := ⟨fun z ↦ ⟨z.1, Or.inr z.2⟩, fun h ↦ h⟩
+  · let f₂ : G.induce t →g G.induce (s ∪ t) := ⟨fun z ↦ ⟨z.val, Or.inr z.property⟩, fun h ↦ h⟩
     exact (ht.preconnected ⟨w, hwt⟩ ⟨x, hxt⟩).map f₂
 
 private lemma glueAt_rooted_left_of_root (A : SimpleGraph V₁) (B : SimpleGraph V₂) (u₁ : V₁)
@@ -691,14 +696,14 @@ private noncomputable def rootedGlueEquiv (A : SimpleGraph V₁) (B : SimpleGrap
     rootedConnectedSets (glueAt A B u₁ u₂) (glueAtRoot A B u₁ u₂) ≃
       rootedConnectedSets A u₁ × rootedConnectedSets B u₂ where
   toFun U :=
-    have hU' : U.1.map (glueAtSymmIso A B u₁ u₂).toEquiv.toEmbedding ∈
+    have hU' : U.val.map (glueAtSymmIso A B u₁ u₂).toEquiv.toEmbedding ∈
         rootedConnectedSets (glueAt B A u₂ u₁) (glueAtRoot B A u₂ u₁) := by
       rw [← glueAtSymmIso_root A B u₁ u₂,
         ← Iso.rootedConnectedSetsEquiv_apply (glueAtSymmIso A B u₁ u₂) _ U]
-      exact (Iso.rootedConnectedSetsEquiv (glueAtSymmIso A B u₁ u₂) _ U).2
-    ⟨⟨@Finset.filter _ (fun a : V₁ ↦ gluingInl (pointGluingIso A B u₁ u₂) a ∈ U.1)
-        (Classical.decPred _) Finset.univ, glueAt_rooted_left_of_root A B u₁ u₂ U.2⟩,
-      ⟨@Finset.filter _ (fun b : V₂ ↦ gluingInr (pointGluingIso A B u₁ u₂) b ∈ U.1)
+      exact (Iso.rootedConnectedSetsEquiv (glueAtSymmIso A B u₁ u₂) _ U).property
+    ⟨⟨@Finset.filter _ (fun a : V₁ ↦ gluingInl (pointGluingIso A B u₁ u₂) a ∈ U.val)
+        (Classical.decPred _) Finset.univ, glueAt_rooted_left_of_root A B u₁ u₂ U.property⟩,
+      ⟨@Finset.filter _ (fun b : V₂ ↦ gluingInr (pointGluingIso A B u₁ u₂) b ∈ U.val)
         (Classical.decPred _) Finset.univ, by
         convert glueAt_rooted_left_of_root B A u₂ u₁ hU' using 1
         ext b
@@ -712,18 +717,18 @@ private noncomputable def rootedGlueEquiv (A : SimpleGraph V₁) (B : SimpleGrap
   invFun p :=
     let emb₁ : V₁ ↪ GluingVertex (pointGluingIso A B u₁ u₂) := ⟨gluingInl _, gluingInl_injective _⟩
     let emb₂ : V₂ ↪ GluingVertex (pointGluingIso A B u₁ u₂) := ⟨gluingInr _, gluingInr_injective _⟩
-    ⟨p.1.1.map emb₁ ∪ p.2.1.map emb₂, by
-      obtain ⟨hc₁, hu₁⟩ := mem_rootedConnectedSets.mp p.1.2
-      obtain ⟨hc₂, hu₂⟩ := mem_rootedConnectedSets.mp p.2.2
-      have hw₁ : glueAtRoot A B u₁ u₂ ∈ ((p.1.1.map emb₁ : Finset _) : Set _) :=
+    ⟨p.1.val.map emb₁ ∪ p.2.val.map emb₂, by
+      obtain ⟨hc₁, hu₁⟩ := mem_rootedConnectedSets.mp p.1.property
+      obtain ⟨hc₂, hu₂⟩ := mem_rootedConnectedSets.mp p.2.property
+      have hw₁ : glueAtRoot A B u₁ u₂ ∈ ((p.1.val.map emb₁ : Finset _) : Set _) :=
         Finset.mem_coe.mpr (Finset.mem_map.mpr ⟨u₁, hu₁, (glueAtRoot_eq_inl A B u₁ u₂).symm⟩)
-      have hw₂ : glueAtRoot A B u₁ u₂ ∈ ((p.2.1.map emb₂ : Finset _) : Set _) :=
+      have hw₂ : glueAtRoot A B u₁ u₂ ∈ ((p.2.val.map emb₂ : Finset _) : Set _) :=
         Finset.mem_coe.mpr (Finset.mem_map.mpr ⟨u₂, hu₂, (glueAtRoot_eq_inr A B u₁ u₂).symm⟩)
       refine mem_rootedConnectedSets.mpr ⟨?_, Finset.mem_union_left _ hw₁⟩
       rw [Finset.coe_union]
       exact connected_induce_union_of_mem
-        ((mapInduceGlueIso _ (glueAt_adj_inl_inl A B u₁ u₂) p.1.1).connected_iff.mp hc₁)
-        ((mapInduceGlueIso _ (glueAt_adj_inr_inr A B u₁ u₂) p.2.1).connected_iff.mp hc₂) hw₁ hw₂⟩
+        ((mapInduceGlueIso _ (glueAt_adj_inl_inl A B u₁ u₂) p.1.val).connected_iff.mp hc₁)
+        ((mapInduceGlueIso _ (glueAt_adj_inr_inr A B u₁ u₂) p.2.val).connected_iff.mp hc₂) hw₁ hw₂⟩
   left_inv U := by
     ext z
     rcases gluingVertex_eq_inl_or_inr (pointGluingIso A B u₁ u₂) z with ⟨a, rfl⟩ | ⟨b, rfl⟩
@@ -741,12 +746,12 @@ private noncomputable def rootedGlueEquiv (A : SimpleGraph V₁) (B : SimpleGrap
         Function.Embedding.coeFn_mk, gluingInl_inj, exists_eq_right]
       exact ⟨fun h ↦ h.elim id fun ⟨b, _, hba⟩ ↦ by
         obtain ⟨hau, _⟩ := (gluingInl_eq_gluingInr_pt_iff A B u₁ u₂ a b).mp hba.symm
-        exact hau ▸ (mem_rootedConnectedSets.mp p.1.2).2, Or.inl⟩
+        exact hau ▸ (mem_rootedConnectedSets.mp p.1.property).2, Or.inl⟩
     · simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union, Finset.mem_map,
         Function.Embedding.coeFn_mk, gluingInr_inj, exists_eq_right]
       exact ⟨fun h ↦ h.elim (fun ⟨c, _, hca⟩ ↦ by
         obtain ⟨_, hau⟩ := (gluingInl_eq_gluingInr_pt_iff A B u₁ u₂ c a).mp hca
-        exact hau ▸ (mem_rootedConnectedSets.mp p.2.2).2) id, Or.inr⟩
+        exact hau ▸ (mem_rootedConnectedSets.mp p.2.property).2) id, Or.inr⟩
 
 /-- Rooted connected set count at the glued root:
 `N(glueAt A B u₁ u₂, root) = N(A, u₁) * N(B, u₂)`. -/
@@ -861,65 +866,66 @@ theorem rootedConnectedSetCount_glueAt_inl_ne (A : SimpleGraph V₁) (B : Simple
         let hUx := (Finset.mem_filter.mp hU).1
         let hwU := (Finset.mem_filter.mp hU).2
         let p := eRoot ⟨U, mem_rootedConnectedSets.mpr ⟨(mem_rootedConnectedSets.mp hUx).1, hwU⟩⟩
-        ⟨⟨p.1.1, Finset.mem_filter.mpr ⟨(mem_rootedConnectedSets_iff_mem_connectedSets.mp p.1.2).1,
+        ⟨⟨p.1.val, Finset.mem_filter.mpr ⟨(mem_rootedConnectedSets_iff_mem_connectedSets.mp
+            p.1.property).1,
           (@Finset.mem_filter _ _ (Classical.decPred _)).mpr
             ⟨Finset.mem_univ x, (mem_rootedConnectedSets.mp hUx).2⟩,
-          (mem_rootedConnectedSets.mp p.1.2).2⟩⟩, p.2⟩
+          (mem_rootedConnectedSets.mp p.1.property).2⟩⟩, p.2⟩
       invFun := fun ⟨⟨U₁, hU₁⟩, U₂⟩ ↦
         let h1 := mem_rootedConnectedSets_iff_mem_connectedSets.mpr
           ⟨(Finset.mem_filter.mp hU₁).1, (Finset.mem_filter.mp hU₁).2.2⟩
         let U := eRoot.symm ⟨⟨U₁, h1⟩, U₂⟩
-        ⟨U.1, Finset.mem_filter.mpr ⟨mem_rootedConnectedSets.mpr
-          ⟨(mem_rootedConnectedSets.mp U.2).1,
+        ⟨U.val, Finset.mem_filter.mpr ⟨mem_rootedConnectedSets.mpr
+          ⟨(mem_rootedConnectedSets.mp U.property).1,
             Finset.mem_union_left _ (Finset.mem_map_of_mem emb₁ (Finset.mem_filter.mp hU₁).2.1)⟩,
-          (mem_rootedConnectedSets.mp U.2).2⟩⟩
+          (mem_rootedConnectedSets.mp U.property).2⟩⟩
       left_inv := fun ⟨U, hU⟩ ↦ by
-        change (⟨(eRoot.symm _).1, _⟩ :
+        change (⟨(eRoot.symm _).val, _⟩ :
           {U : Finset (GluingVertex φ) //
             U ∈ (rootedConnectedSets G (gluingInl φ x)).filter (w ∈ ·)}) =
           ⟨U, hU⟩
         have hUx := (Finset.mem_filter.mp hU).1
         have hwU := (Finset.mem_filter.mp hU).2
         have hp : (⟨⟨(eRoot ⟨U, mem_rootedConnectedSets.mpr
-            ⟨(mem_rootedConnectedSets.mp hUx).1, hwU⟩⟩).1.1,
+            ⟨(mem_rootedConnectedSets.mp hUx).1, hwU⟩⟩).1.val,
             mem_rootedConnectedSets_iff_mem_connectedSets.mpr
               ⟨(mem_rootedConnectedSets_iff_mem_connectedSets.mp
                 (eRoot ⟨U, mem_rootedConnectedSets.mpr
-                  ⟨(mem_rootedConnectedSets.mp hUx).1, hwU⟩⟩).1.2).1,
+                  ⟨(mem_rootedConnectedSets.mp hUx).1, hwU⟩⟩).1.property).1,
                 (mem_rootedConnectedSets.mp (eRoot ⟨U, mem_rootedConnectedSets.mpr
-                  ⟨(mem_rootedConnectedSets.mp hUx).1, hwU⟩⟩).1.2).2⟩⟩,
+                  ⟨(mem_rootedConnectedSets.mp hUx).1, hwU⟩⟩).1.property).2⟩⟩,
             (eRoot ⟨U, mem_rootedConnectedSets.mpr
               ⟨(mem_rootedConnectedSets.mp hUx).1, hwU⟩⟩).2⟩ :
             rootedConnectedSets A u₁ × rootedConnectedSets B u₂) =
             eRoot ⟨U, mem_rootedConnectedSets.mpr ⟨(mem_rootedConnectedSets.mp hUx).1, hwU⟩⟩ :=
           Prod.ext (Subtype.ext rfl) rfl
         have hval : (eRoot.symm ⟨⟨(eRoot ⟨U, mem_rootedConnectedSets.mpr
-            ⟨(mem_rootedConnectedSets.mp hUx).1, hwU⟩⟩).1.1,
+            ⟨(mem_rootedConnectedSets.mp hUx).1, hwU⟩⟩).1.val,
             mem_rootedConnectedSets_iff_mem_connectedSets.mpr
               ⟨(mem_rootedConnectedSets_iff_mem_connectedSets.mp
                 (eRoot ⟨U, mem_rootedConnectedSets.mpr
-                  ⟨(mem_rootedConnectedSets.mp hUx).1, hwU⟩⟩).1.2).1,
+                  ⟨(mem_rootedConnectedSets.mp hUx).1, hwU⟩⟩).1.property).1,
                 (mem_rootedConnectedSets.mp (eRoot ⟨U, mem_rootedConnectedSets.mpr
-                  ⟨(mem_rootedConnectedSets.mp hUx).1, hwU⟩⟩).1.2).2⟩⟩,
+                  ⟨(mem_rootedConnectedSets.mp hUx).1, hwU⟩⟩).1.property).2⟩⟩,
             (eRoot ⟨U, mem_rootedConnectedSets.mpr
-              ⟨(mem_rootedConnectedSets.mp hUx).1, hwU⟩⟩).2⟩).1 = U :=
+              ⟨(mem_rootedConnectedSets.mp hUx).1, hwU⟩⟩).2⟩).val = U :=
           congrArg Subtype.val ((congrArg eRoot.symm hp).trans (eRoot.symm_apply_apply _))
         exact Subtype.ext hval
       right_inv := fun ⟨⟨U₁, hU₁⟩, U₂⟩ ↦ by
-        change (⟨⟨(eRoot _).1.1, _⟩, (eRoot _).2⟩ :
+        change (⟨⟨(eRoot _).1.val, _⟩, (eRoot _).2⟩ :
           {U₁ : Finset V₁ // U₁ ∈ (connectedSets A).filter (fun U ↦ x ∈ U ∧ u₁ ∈ U)} ×
             rootedConnectedSets B u₂) = (⟨U₁, hU₁⟩, U₂)
         have h1 := mem_rootedConnectedSets_iff_mem_connectedSets.mpr
           ⟨(Finset.mem_filter.mp hU₁).1, (Finset.mem_filter.mp hU₁).2.2⟩
-        have hu₀ : (⟨(eRoot.symm ⟨⟨U₁, h1⟩, U₂⟩).1, mem_rootedConnectedSets.mpr
-            ⟨(mem_rootedConnectedSets.mp (eRoot.symm ⟨⟨U₁, h1⟩, U₂⟩).2).1,
-              (mem_rootedConnectedSets.mp (eRoot.symm ⟨⟨U₁, h1⟩, U₂⟩).2).2⟩⟩ :
+        have hu₀ : (⟨(eRoot.symm ⟨⟨U₁, h1⟩, U₂⟩).val, mem_rootedConnectedSets.mpr
+            ⟨(mem_rootedConnectedSets.mp (eRoot.symm ⟨⟨U₁, h1⟩, U₂⟩).property).1,
+              (mem_rootedConnectedSets.mp (eRoot.symm ⟨⟨U₁, h1⟩, U₂⟩).property).2⟩⟩ :
             rootedConnectedSets (glueAt A B u₁ u₂) (glueAtRoot A B u₁ u₂)) =
             eRoot.symm ⟨⟨U₁, h1⟩, U₂⟩ := Subtype.ext rfl
         have h := (congrArg eRoot hu₀).trans (eRoot.apply_symm_apply ⟨⟨U₁, h1⟩, U₂⟩)
-        have h1eq : (eRoot ⟨(eRoot.symm ⟨⟨U₁, h1⟩, U₂⟩).1, _⟩).1.1 = U₁ :=
-          congrArg (fun p ↦ p.1.1) h
-        have h2eq : (eRoot ⟨(eRoot.symm ⟨⟨U₁, h1⟩, U₂⟩).1, _⟩).2 = U₂ :=
+        have h1eq : (eRoot ⟨(eRoot.symm ⟨⟨U₁, h1⟩, U₂⟩).val, _⟩).1.val = U₁ :=
+          congrArg (fun p ↦ p.1.val) h
+        have h2eq : (eRoot ⟨(eRoot.symm ⟨⟨U₁, h1⟩, U₂⟩).val, _⟩).2 = U₂ :=
           congrArg Prod.snd h
         exact Prod.ext (Subtype.ext h1eq) h2eq }
   have hfilter : (connectedSets A).filter (fun U ↦ x ∈ U ∧ u₁ ∈ U) =
@@ -1297,7 +1303,7 @@ section Witnesses
 
 private def pathThreeComplZeroIsoPathTwo :
     ((pathGraph 3).induce ({(0 : Fin 3)}ᶜ : Set (Fin 3))) ≃g pathGraph 2 where
-  toFun x := if x.1 = 1 then 0 else 1
+  toFun x := if x.val = 1 then 0 else 1
   invFun | 0 => ⟨1, by decide⟩ | 1 => ⟨2, by decide⟩
   left_inv := by
     rintro ⟨x, hx⟩; have hx' : x ≠ 0 := hx
@@ -1309,7 +1315,7 @@ private def pathThreeComplZeroIsoPathTwo :
 
 private def pathThreeComplOneIsoBotTwo :
     ((pathGraph 3).induce ({(1 : Fin 3)}ᶜ : Set (Fin 3))) ≃g (⊥ : SimpleGraph (Fin 2)) where
-  toFun x := if x.1 = 0 then 0 else 1
+  toFun x := if x.val = 0 then 0 else 1
   invFun | 0 => ⟨0, by decide⟩ | 1 => ⟨2, by decide⟩
   left_inv := by
     rintro ⟨x, hx⟩; have hx' : x ≠ 1 := hx

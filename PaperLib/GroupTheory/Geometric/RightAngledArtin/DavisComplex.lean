@@ -7,7 +7,8 @@ public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import Mathlib.Combinatorics.SimpleGraph.Ends.Defs
 
 import TauCeti.GroupTheory.Coxeter.Matsumoto
-import TauCeti.GroupTheory.Coxeter.Parabolic
+import TauCeti.GroupTheory.Coxeter.Parabolic.Basic
+import TauCeti.GroupTheory.Coxeter.Parabolic.Product
 import TauCeti.GroupTheory.Coxeter.StrongExchange
 
 /-!
@@ -50,26 +51,27 @@ def davisVertexLinkOrderIso (w : Γ.RightAngledCoxeterGroup) :
     {σ : Finset Γ.RightAngledCoxeterGroup // σ ∈ Γ.davisCubes ∧ {w} ⊂ σ} ≃o
       {S : Finset V // S ∈ Γ.cliqueComplex} where
   toFun σ :=
-    let S := (Γ.exists_davisCube_eq σ.2.1 (σ.2.2.subset (Finset.mem_singleton_self w))).choose
-    have hspec := (Γ.exists_davisCube_eq σ.2.1
-      (σ.2.2.subset (Finset.mem_singleton_self w))).choose_spec
+    let S := (Γ.exists_davisCube_eq σ.property.1 (σ.property.2.subset
+        (Finset.mem_singleton_self w))).choose
+    have hspec := (Γ.exists_davisCube_eq σ.property.1
+      (σ.property.2.subset (Finset.mem_singleton_self w))).choose_spec
     ⟨S, SimpleGraph.mem_cliqueComplex_iff.mpr ⟨by
       by_contra hem
       rw [Finset.not_nonempty_iff_eq_empty] at hem
-      have hchoose : (Γ.exists_davisCube_eq σ.2.1
-          (σ.2.2.subset (Finset.mem_singleton_self w))).choose = ∅ := hem
-      apply σ.2.2.ne
+      have hchoose : (Γ.exists_davisCube_eq σ.property.1
+          (σ.property.2.subset (Finset.mem_singleton_self w))).choose = ∅ := hem
+      apply σ.property.2.ne
       rw [hspec.2]
       ext x
       rw [Finset.mem_singleton, Γ.mem_davisCube_iff hspec.1, hchoose, Finset.coe_empty,
         CoxeterSystem.parabolic_empty, Subgroup.mem_bot, inv_mul_eq_one, eq_comm], hspec.1⟩⟩
   invFun S :=
-    have hS := SimpleGraph.mem_cliqueComplex_iff.mp S.2
-    ⟨Γ.davisCube w S.1 hS.2, Γ.davisCube_mem_davisCubes w S.1 hS.2, by
+    have hS := SimpleGraph.mem_cliqueComplex_iff.mp S.property
+    ⟨Γ.davisCube w S.val hS.2, Γ.davisCube_mem_davisCubes w S.val hS.2, by
       refine Finset.ssubset_iff_subset_ne.mpr
-        ⟨Finset.singleton_subset_iff.mpr (Γ.self_mem_davisCube w S.1 hS.2), fun h ↦ ?_⟩
+        ⟨Finset.singleton_subset_iff.mpr (Γ.self_mem_davisCube w S.val hS.2), fun h ↦ ?_⟩
       obtain ⟨s, hs⟩ := hS.1
-      have hmem : w * Γ.racgSimple s ∈ Γ.davisCube w S.1 hS.2 := by
+      have hmem : w * Γ.racgSimple s ∈ Γ.davisCube w S.val hS.2 := by
         rw [Γ.mem_davisCube_iff, inv_mul_cancel_left, Γ.racgSimple_def]
         exact Γ.rightAngledCoxeterSystem.simple_mem_parabolic hs
       rw [← h, Finset.mem_singleton] at hmem
@@ -79,28 +81,28 @@ def davisVertexLinkOrderIso (w : Γ.RightAngledCoxeterGroup) :
       omega⟩
   left_inv σ := by
     ext x
-    have hspec := (Γ.exists_davisCube_eq σ.2.1
-      (σ.2.2.subset (Finset.mem_singleton_self w))).choose_spec
+    have hspec := (Γ.exists_davisCube_eq σ.property.1
+      (σ.property.2.subset (Finset.mem_singleton_self w))).choose_spec
     dsimp only
     rw [← hspec.2]
   right_inv S := by
     ext x
-    have hS := SimpleGraph.mem_cliqueComplex_iff.mp S.2
-    let σ' := Γ.davisCube w S.1 hS.2
-    have hσ' : σ' ∈ Γ.davisCubes := Γ.davisCube_mem_davisCubes w S.1 hS.2
-    have hwσ' : w ∈ σ' := Γ.self_mem_davisCube w S.1 hS.2
+    have hS := SimpleGraph.mem_cliqueComplex_iff.mp S.property
+    let σ' := Γ.davisCube w S.val hS.2
+    have hσ' : σ' ∈ Γ.davisCubes := Γ.davisCube_mem_davisCubes w S.val hS.2
+    have hwσ' : w ∈ σ' := Γ.self_mem_davisCube w S.val hS.2
     have hspec := (Γ.exists_davisCube_eq hσ' hwσ').choose_spec
     have heq := Γ.davisCube_inj_clique hspec.1 hS.2 hspec.2.symm
     simp only [heq]
   map_rel_iff' {σ₁ σ₂} := by
-    have h1 := (Γ.exists_davisCube_eq σ₁.2.1
-      (σ₁.2.2.subset (Finset.mem_singleton_self w))).choose_spec
-    have h2 := (Γ.exists_davisCube_eq σ₂.2.1
-      (σ₂.2.2.subset (Finset.mem_singleton_self w))).choose_spec
-    change (Γ.exists_davisCube_eq σ₁.2.1
-      (σ₁.2.2.subset (Finset.mem_singleton_self w))).choose ⊆
-        (Γ.exists_davisCube_eq σ₂.2.1
-          (σ₂.2.2.subset (Finset.mem_singleton_self w))).choose ↔
+    have h1 := (Γ.exists_davisCube_eq σ₁.property.1
+      (σ₁.property.2.subset (Finset.mem_singleton_self w))).choose_spec
+    have h2 := (Γ.exists_davisCube_eq σ₂.property.1
+      (σ₂.property.2.subset (Finset.mem_singleton_self w))).choose_spec
+    change (Γ.exists_davisCube_eq σ₁.property.1
+      (σ₁.property.2.subset (Finset.mem_singleton_self w))).choose ⊆
+        (Γ.exists_davisCube_eq σ₂.property.1
+          (σ₂.property.2.subset (Finset.mem_singleton_self w))).choose ↔
       (σ₁ : Finset Γ.RightAngledCoxeterGroup) ⊆ σ₂
     rw [← Γ.davisCube_subset_davisCube_iff h1.1 h2.1 (w := w), ← h1.2, ← h2.2]
 
@@ -181,7 +183,7 @@ private lemma exists_walk_racgSimple_of_adj_complement {u w₀ : Γ.RightAngledC
     rcases Γ.rightAngledCoxeterSystem.length_mul_simple (w₀⁻¹ * u) e with h | h <;> omega
   suffices hgen : ∀ (vc vd : ↥(S : Set V)ᶜ)
       (p : (Γ.induce (S : Set V)ᶜ).Walk vc vd),
-      ∃ γ : Γ.davisOneSkeleton.Walk (u * Γ.racgSimple vc.1) (u * Γ.racgSimple vd.1),
+      ∃ γ : Γ.davisOneSkeleton.Walk (u * Γ.racgSimple vc.val) (u * Γ.racgSimple vd.val),
         ∀ z ∈ γ.support, z ∉ σ ∧
           Γ.rightAngledCoxeterSystem.length (w₀⁻¹ * z) ≤ S.card + 2 from
     hgen ⟨c, hc⟩ ⟨d, hd⟩ hwalk
@@ -191,60 +193,60 @@ private lemma exists_walk_racgSimple_of_adj_complement {u w₀ : Γ.RightAngledC
     exact ⟨.nil, fun z hz ↦ by
       rw [SimpleGraph.Walk.support_nil, List.mem_singleton] at hz
       subst hz
-      exact ⟨hz_out _ vc'.2, (hz_len1 _).trans (by omega)⟩⟩
+      exact ⟨hz_out _ vc'.property, (hz_len1 _).trans (by omega)⟩⟩
   | @cons a b x hab p' ih =>
-    have hstep : ∃ q : Γ.davisOneSkeleton.Walk (u * Γ.racgSimple a.1) (u * Γ.racgSimple b.1),
+    have hstep : ∃ q : Γ.davisOneSkeleton.Walk (u * Γ.racgSimple a.val) (u * Γ.racgSimple b.val),
         ∀ z ∈ q.support, z ∉ σ ∧
           Γ.rightAngledCoxeterSystem.length (w₀⁻¹ * z) ≤ S.card + 2 := by
-      have hadj : Γ.Adj a.1 b.1 := hab
-      have hne : a.1 ≠ b.1 := Γ.ne_of_adj hadj
-      have hcomm : Γ.racgSimple a.1 * Γ.racgSimple b.1 =
-          Γ.racgSimple b.1 * Γ.racgSimple a.1 :=
+      have hadj : Γ.Adj a.val b.val := hab
+      have hne : a.val ≠ b.val := Γ.ne_of_adj hadj
+      have hcomm : Γ.racgSimple a.val * Γ.racgSimple b.val =
+          Γ.racgSimple b.val * Γ.racgSimple a.val :=
         (Γ.commute_racgSimple_of_adj hadj).eq
-      have hmid_out : u * Γ.racgSimple a.1 * Γ.racgSimple b.1 ∉ σ := by
+      have hmid_out : u * Γ.racgSimple a.val * Γ.racgSimple b.val ∉ σ := by
         intro hm
         rw [hσeq, Γ.mem_davisCube_iff] at hm
         have hu_par := (Γ.mem_davisCube_iff hS).mp (hσeq ▸ huσ)
-        have hprod_par : Γ.racgSimple a.1 * Γ.racgSimple b.1 ∈
+        have hprod_par : Γ.racgSimple a.val * Γ.racgSimple b.val ∈
             Γ.rightAngledCoxeterSystem.parabolic (S : Set V) := by
-          have : Γ.racgSimple a.1 * Γ.racgSimple b.1 =
-              (w₀⁻¹ * u)⁻¹ * (w₀⁻¹ * (u * Γ.racgSimple a.1 * Γ.racgSimple b.1)) := by group
+          have : Γ.racgSimple a.val * Γ.racgSimple b.val =
+              (w₀⁻¹ * u)⁻¹ * (w₀⁻¹ * (u * Γ.racgSimple a.val * Γ.racgSimple b.val)) := by group
           rw [this]
           exact Subgroup.mul_mem _ (Subgroup.inv_mem _ hu_par) hm
         obtain ⟨T, hTS, hT, hTeq⟩ := exists_finset_prod_of_mem_parabolic Γ hS hprod_par
-        have h1 := congrArg (fun z ↦ Multiplicative.toAdd (Γ.racgAbelianization z) a.1) hTeq
-        have hne' : (a.1 : V) ≠ b.1 := hne
+        have h1 := congrArg (fun z ↦ Multiplicative.toAdd (Γ.racgAbelianization z) a.val) hTeq
+        have hne' : (a.val : V) ≠ b.val := hne
         simp only [map_mul, toAdd_mul, Pi.add_apply, Γ.racgAbelianization_racgSimple, ↓reduceIte,
           ite_eq_right_iff.mpr (fun h ↦ absurd h hne'), Γ.racgAbelianization_racgProd hT,
           add_zero] at h1
-        have haT : a.1 ∈ T := by
+        have haT : a.val ∈ T := by
           by_contra haT
           rw [ite_eq_right_iff.mpr (fun h ↦ absurd h haT)] at h1
           exact absurd h1 (by decide)
-        exact a.2 (hTS haT)
+        exact a.property (hTS haT)
       have hmid_len :
-          Γ.rightAngledCoxeterSystem.length (w₀⁻¹ * (u * Γ.racgSimple a.1 * Γ.racgSimple b.1)) ≤
+          Γ.rightAngledCoxeterSystem.length (w₀⁻¹ * (u * Γ.racgSimple a.val * Γ.racgSimple b.val)) ≤
             S.card + 2 := by
-        have h1 := hz_len1 a.1
+        have h1 := hz_len1 a.val
         rw [Γ.racgSimple_def] at h1
         rw [← mul_assoc, Γ.racgSimple_def, Γ.racgSimple_def]
         rcases Γ.rightAngledCoxeterSystem.length_mul_simple
-          (w₀⁻¹ * (u * Γ.rightAngledCoxeterSystem.simple a.1)) b.1 with h | h <;> omega
-      have hback : u * Γ.racgSimple a.1 * Γ.racgSimple b.1 * Γ.racgSimple a.1 =
-          u * Γ.racgSimple b.1 := by
-        calc u * Γ.racgSimple a.1 * Γ.racgSimple b.1 * Γ.racgSimple a.1
-            = u * (Γ.racgSimple a.1 * Γ.racgSimple b.1) * Γ.racgSimple a.1 := by group
-          _ = u * (Γ.racgSimple b.1 * Γ.racgSimple a.1) * Γ.racgSimple a.1 := by rw [hcomm]
-          _ = u * Γ.racgSimple b.1 * (Γ.racgSimple a.1 * Γ.racgSimple a.1) := by group
-          _ = u * Γ.racgSimple b.1 := by rw [Γ.racgSimple_mul_self, mul_one]
-      refine ⟨.cons (Γ.adj_racgSimple _ b.1)
-        (.cons (hback ▸ Γ.adj_racgSimple _ a.1) .nil), fun z hz ↦ ?_⟩
+          (w₀⁻¹ * (u * Γ.rightAngledCoxeterSystem.simple a.val)) b.val with h | h <;> omega
+      have hback : u * Γ.racgSimple a.val * Γ.racgSimple b.val * Γ.racgSimple a.val =
+          u * Γ.racgSimple b.val := by
+        calc u * Γ.racgSimple a.val * Γ.racgSimple b.val * Γ.racgSimple a.val
+            = u * (Γ.racgSimple a.val * Γ.racgSimple b.val) * Γ.racgSimple a.val := by group
+          _ = u * (Γ.racgSimple b.val * Γ.racgSimple a.val) * Γ.racgSimple a.val := by rw [hcomm]
+          _ = u * Γ.racgSimple b.val * (Γ.racgSimple a.val * Γ.racgSimple a.val) := by group
+          _ = u * Γ.racgSimple b.val := by rw [Γ.racgSimple_mul_self, mul_one]
+      refine ⟨.cons (Γ.adj_racgSimple _ b.val)
+        (.cons (hback ▸ Γ.adj_racgSimple _ a.val) .nil), fun z hz ↦ ?_⟩
       simp only [SimpleGraph.Walk.support_cons, SimpleGraph.Walk.support_nil,
         List.mem_cons] at hz
       rcases hz with rfl | rfl | rfl | hz
-      · exact ⟨hz_out _ a.2, (hz_len1 _).trans (by omega)⟩
+      · exact ⟨hz_out _ a.property, (hz_len1 _).trans (by omega)⟩
       · exact ⟨hmid_out, hmid_len⟩
-      · exact ⟨hz_out _ b.2, (hz_len1 _).trans (by omega)⟩
+      · exact ⟨hz_out _ b.property, (hz_len1 _).trans (by omega)⟩
       · simp at hz
     obtain ⟨q, hq⟩ := hstep
     obtain ⟨r, hr⟩ := ih
@@ -284,7 +286,7 @@ theorem exists_walk_avoiding_cube_dist_le_two
       cases w with
       | nil => exact absurd ht ha
       | @cons _ q _ htp _ =>
-        exact ⟨q.1, fun hqS ↦ q.2 (Finset.mem_coe.mpr
+        exact ⟨q.val, fun hqS ↦ q.property (Finset.mem_coe.mpr
           (Finset.mem_erase.mpr ⟨(Γ.ne_of_adj htp).symm, hqS⟩)), htp⟩
     obtain ⟨e, heS, hte⟩ := hex_adj
     have hcomm : x * Γ.racgSimple e * Γ.racgSimple t = x * Γ.racgSimple t * Γ.racgSimple e := by
@@ -543,7 +545,7 @@ private lemma exists_walk_length_gt_around_min [Fintype V]
     exact Nat.lt_succ_self _
   suffices hgen : ∀ (vc vd : ↥(S : Set V)ᶜ)
       (q₀ : (Γ.induce (S : Set V)ᶜ).Walk vc vd),
-      ∃ q : Γ.davisOneSkeleton.Walk (w * Γ.racgSimple vc.1) (w * Γ.racgSimple vd.1),
+      ∃ q : Γ.davisOneSkeleton.Walk (w * Γ.racgSimple vc.val) (w * Γ.racgSimple vd.val),
         ∀ z ∈ q.support,
           Γ.rightAngledCoxeterSystem.length w < Γ.rightAngledCoxeterSystem.length z from
     hgen ⟨a, ha⟩ ⟨b, hb⟩ p
@@ -552,42 +554,43 @@ private lemma exists_walk_length_gt_around_min [Fintype V]
   | @nil vc' =>
     exact ⟨.nil, fun z hz ↦ by
       rw [SimpleGraph.Walk.support_nil, List.mem_singleton] at hz
-      subst hz; exact hlen1 _ vc'.2⟩
+      subst hz; exact hlen1 _ vc'.property⟩
   | @cons c d _ hcd p' ih =>
-    have hc_nd : ¬ Γ.rightAngledCoxeterSystem.IsRightDescent w c.1 :=
-      fun h ↦ c.2 (Γ.mem_rightDescentFinset_iff.mpr h)
-    have hd_nd : ¬ Γ.rightAngledCoxeterSystem.IsRightDescent w d.1 :=
-      fun h ↦ d.2 (Γ.mem_rightDescentFinset_iff.mpr h)
+    have hc_nd : ¬ Γ.rightAngledCoxeterSystem.IsRightDescent w c.val :=
+      fun h ↦ c.property (Γ.mem_rightDescentFinset_iff.mpr h)
+    have hd_nd : ¬ Γ.rightAngledCoxeterSystem.IsRightDescent w d.val :=
+      fun h ↦ d.property (Γ.mem_rightDescentFinset_iff.mpr h)
     have hlen2 : Γ.rightAngledCoxeterSystem.length w <
-        Γ.rightAngledCoxeterSystem.length (w * Γ.racgSimple c.1 * Γ.racgSimple d.1) := by
-      have hcd_nd := Γ.not_isRightDescent_mul_racgSimple_of_adj (c := c.1) (d := d.1)
+        Γ.rightAngledCoxeterSystem.length (w * Γ.racgSimple c.val * Γ.racgSimple d.val) := by
+      have hcd_nd := Γ.not_isRightDescent_mul_racgSimple_of_adj (c := c.val) (d := d.val)
         hcd hc_nd hd_nd
       have hlen_cd := Γ.rightAngledCoxeterSystem.not_isRightDescent_iff.mp hcd_nd
       rw [Γ.racgSimple_def] at hlen_cd
-      have h1 := hlen1 _ c.2
+      have h1 := hlen1 _ c.property
       rw [Γ.racgSimple_def] at h1
       rw [Γ.racgSimple_def, Γ.racgSimple_def, hlen_cd]
       exact h1.trans (Nat.lt_succ_self _)
-    have hcomm : Γ.racgSimple c.1 * Γ.racgSimple d.1 = Γ.racgSimple d.1 * Γ.racgSimple c.1 :=
+    have hcomm : Γ.racgSimple c.val * Γ.racgSimple d.val =
+        Γ.racgSimple d.val * Γ.racgSimple c.val :=
       (Γ.commute_racgSimple_of_adj hcd).eq
-    have hback : w * Γ.racgSimple c.1 * Γ.racgSimple d.1 * Γ.racgSimple c.1 =
-        w * Γ.racgSimple d.1 := by
-      calc w * Γ.racgSimple c.1 * Γ.racgSimple d.1 * Γ.racgSimple c.1
-          = w * (Γ.racgSimple c.1 * Γ.racgSimple d.1) * Γ.racgSimple c.1 := by group
-        _ = w * (Γ.racgSimple d.1 * Γ.racgSimple c.1) * Γ.racgSimple c.1 := by rw [hcomm]
-        _ = w * Γ.racgSimple d.1 * (Γ.racgSimple c.1 * Γ.racgSimple c.1) := by group
-        _ = w * Γ.racgSimple d.1 := by rw [Γ.racgSimple_mul_self, mul_one]
-    let qstep : Γ.davisOneSkeleton.Walk (w * Γ.racgSimple c.1) (w * Γ.racgSimple d.1) :=
-      .cons (Γ.adj_racgSimple _ d.1) (.cons (hback ▸ Γ.adj_racgSimple _ c.1) .nil)
+    have hback : w * Γ.racgSimple c.val * Γ.racgSimple d.val * Γ.racgSimple c.val =
+        w * Γ.racgSimple d.val := by
+      calc w * Γ.racgSimple c.val * Γ.racgSimple d.val * Γ.racgSimple c.val
+          = w * (Γ.racgSimple c.val * Γ.racgSimple d.val) * Γ.racgSimple c.val := by group
+        _ = w * (Γ.racgSimple d.val * Γ.racgSimple c.val) * Γ.racgSimple c.val := by rw [hcomm]
+        _ = w * Γ.racgSimple d.val * (Γ.racgSimple c.val * Γ.racgSimple c.val) := by group
+        _ = w * Γ.racgSimple d.val := by rw [Γ.racgSimple_mul_self, mul_one]
+    let qstep : Γ.davisOneSkeleton.Walk (w * Γ.racgSimple c.val) (w * Γ.racgSimple d.val) :=
+      .cons (Γ.adj_racgSimple _ d.val) (.cons (hback ▸ Γ.adj_racgSimple _ c.val) .nil)
     obtain ⟨qrest, hqrest⟩ := ih
     refine ⟨qstep.append qrest, fun z hz ↦ ?_⟩
     rcases (SimpleGraph.Walk.mem_support_append_iff qstep qrest).mp hz with h | h
     · simp only [qstep, SimpleGraph.Walk.support_cons, SimpleGraph.Walk.support_nil,
         List.mem_cons] at h
       rcases h with rfl | rfl | rfl | h
-      · exact hlen1 _ c.2
+      · exact hlen1 _ c.property
       · exact hlen2
-      · exact hlen1 _ d.2
+      · exact hlen1 _ d.property
       · simp at h
     · exact hqrest z h
 
@@ -843,11 +846,11 @@ theorem nonempty_unique_end_davisOneSkeleton [Finite V]
     let hKM : K_op.unop ⊆ M := (tailData K_op.unop).choose_spec.1
     have hwalk := (tailData K_op.unop).choose_spec.2.2
     let f : Opposite.op M ⟶ K_op := CategoryTheory.opHomOfLE hKM
-    obtain ⟨u₁, hu₁M, hs₁⟩ := (s₁.1 (Opposite.op M)).exists_eq_mk
-    obtain ⟨u₂, hu₂M, hs₂⟩ := (s₂.1 (Opposite.op M)).exists_eq_mk
+    obtain ⟨u₁, hu₁M, hs₁⟩ := (s₁.val (Opposite.op M)).exists_eq_mk
+    obtain ⟨u₂, hu₂M, hs₂⟩ := (s₂.val (Opposite.op M)).exists_eq_mk
     obtain ⟨p, hp⟩ := hwalk hu₁M hu₂M
-    rw [Γ.davisOneSkeleton.end_hom_mk_of_mk s₁.2 f hu₁M hs₁.symm,
-      Γ.davisOneSkeleton.end_hom_mk_of_mk s₂.2 f hu₂M hs₂.symm]
+    rw [Γ.davisOneSkeleton.end_hom_mk_of_mk s₁.property f hu₁M hs₁.symm,
+      Γ.davisOneSkeleton.end_hom_mk_of_mk s₂.property f hu₂M hs₂.symm]
     exact hwalk_eq p hp _ _
   exact ⟨Unique.mk ⟨⟨tailComp, hsec⟩⟩ fun y ↦ hsub.elim y ⟨tailComp, hsec⟩⟩
 

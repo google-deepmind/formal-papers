@@ -32,6 +32,12 @@ bridges under standard Lean axioms.
   normalized law and `cdf` convergence bridges from PGF ratios.
 * `ProbabilityTheory.tendsto_condPMF_of_pgf`: continuous-time conditional singleton probability
   convergence from PGF ratios on $[0, 1)$.
+
+## References
+
+* Kosto V. Mitov, Nikolay M. Yanev, *Markov branching process with infinite variance and
+  non-homogeneous immigration with infinite mean*, arXiv:2501.03270 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 namespace ProbabilityTheory
@@ -201,7 +207,7 @@ private lemma pmf_zero_pos_of_critical {ν : PMF ℕ}
 
 private def renewalSeq (h : ℕ → ℝ) : ℕ → ℝ
   | 0 => 1
-  | m + 1 => ∑ k : Fin (m + 1), h k.1 * renewalSeq h (m - k.1)
+  | m + 1 => ∑ k : Fin (m + 1), h k.val * renewalSeq h (m - k.val)
 
 private lemma renewalSeq_nonneg_and_le_one {h : ℕ → ℝ}
     (hh_nonneg : ∀ n, 0 ≤ h n) (hh_sum : ∑' n : ℕ, h n = 1) (m : ℕ) :
@@ -212,11 +218,12 @@ private lemma renewalSeq_nonneg_and_le_one {h : ℕ → ℝ}
     · simp [renewalSeq]
     · rw [renewalSeq]
       refine ⟨Finset.sum_nonneg fun k _ ↦
-        mul_nonneg (hh_nonneg k.1) (ih (m - k.1) (Nat.lt_succ_of_le (Nat.sub_le m k.1))).1, ?_⟩
-      calc ∑ k : Fin (m + 1), h k.1 * renewalSeq h (m - k.1)
-          ≤ ∑ k : Fin (m + 1), h k.1 := Finset.sum_le_sum fun k _ ↦
-            mul_le_of_le_one_right (hh_nonneg k.1)
-              (ih (m - k.1) (Nat.lt_succ_of_le (Nat.sub_le m k.1))).2
+        mul_nonneg (hh_nonneg k.val) (ih (m -
+            k.val) (Nat.lt_succ_of_le (Nat.sub_le m k.val))).1, ?_⟩
+      calc ∑ k : Fin (m + 1), h k.val * renewalSeq h (m - k.val)
+          ≤ ∑ k : Fin (m + 1), h k.val := Finset.sum_le_sum fun k _ ↦
+            mul_le_of_le_one_right (hh_nonneg k.val)
+              (ih (m - k.val) (Nat.lt_succ_of_le (Nat.sub_le m k.val))).2
         _ = ∑ k ∈ Finset.range (m + 1), h k := Fin.sum_univ_eq_sum_range h (m + 1)
         _ ≤ ∑' k : ℕ, h k := Summable.sum_le_tsum (Finset.range (m + 1)) (fun k _ ↦ hh_nonneg k)
             (by
@@ -302,7 +309,7 @@ private lemma stationarySeriesCoeff_nonneg (ν η : PMF ℕ) (m : ℕ) :
     · rw [renewalSeq]
       exact Finset.sum_nonneg fun j _ ↦ mul_nonneg
         (div_nonneg (pmfTailMass_nonneg ν _) ENNReal.toReal_nonneg)
-        (ih (k - j.1) (Nat.lt_succ_of_le (Nat.sub_le k j.1)))
+        (ih (k - j.val) (Nat.lt_succ_of_le (Nat.sub_le k j.val)))
 
 private lemma stationarySeriesCoeff_le {ν : PMF ℕ} (η : PMF ℕ)
     (hν_mean : ∑' k : ℕ, (k : ℝ) * (ν k).toReal = 1) (hν1 : ν 1 < 1) (m : ℕ) :
@@ -714,7 +721,7 @@ private lemma condNormalizedLaw_laplace_eq
   rw [hΦ _ hexp_mem, hΦ 0 ⟨le_rfl, zero_le_one⟩, cond_pos_pgf_eq P Y hY hpos hexp_mem,
     TauCeti.Probability.pgf_def, integral_map hm.aemeasurable (by fun_prop)]
   refine integral_congr_ae (ae_of_all _ fun ω ↦ ?_)
-  dsimp only; rw [← Real.exp_nat_mul]; congr 1; ring
+  dsimp only; rw [← Real.exp_natCast_mul]; congr 1; ring
 
 private lemma condNormalizedLaw_Iio_zero
     {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω)

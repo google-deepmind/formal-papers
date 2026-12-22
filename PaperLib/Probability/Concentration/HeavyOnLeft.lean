@@ -648,7 +648,8 @@ theorem hasOneSidedCanonicalSelfNormalizedMGF_iff {Ω : Type*} [MeasurableSpace 
       AEStronglyMeasurable A μ ∧ AEStronglyMeasurable V μ ∧ (0 ≤ᵐ[μ] V) ∧
       (∀ t : ℝ, 0 ≤ t → Integrable (fun ω ↦ Real.exp (t * A ω - t ^ 2 / 2 * V ω)) μ) ∧
       (∀ t : ℝ, 0 ≤ t → ∫ ω, Real.exp (t * A ω - t ^ 2 / 2 * V ω) ∂μ ≤ 1) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5⟩, fun ⟨h1, h2, h3, h4, h5⟩ ↦ ⟨h1, h2, h3, h4, h5⟩⟩
+  ⟨fun h ↦ ⟨h.aestronglyMeasurable_left, h.aestronglyMeasurable_right, h.ae_nonneg_right,
+      h.integrable_exp, h.integral_exp_le_one⟩, fun ⟨h1, h2, h3, h4, h5⟩ ↦ ⟨h1, h2, h3, h4, h5⟩⟩
 
 /-- A pair `(A, B)` satisfies the *two-sided canonical self-normalized exponential assumption*
 (de la Peña–Klass–Lai 2004, de la Peña–Pang 2009) under `μ` if `A, B` are `AEStronglyMeasurable`
@@ -673,7 +674,8 @@ theorem hasCanonicalSelfNormalizedMGF_iff {Ω : Type*} [MeasurableSpace Ω]
       AEStronglyMeasurable A μ ∧ AEStronglyMeasurable B μ ∧
       (∀ t : ℝ, Integrable (fun ω ↦ Real.exp (t * A ω - t ^ 2 / 2 * (B ω) ^ 2)) μ) ∧
       (∀ t : ℝ, ∫ ω, Real.exp (t * A ω - t ^ 2 / 2 * (B ω) ^ 2) ∂μ ≤ 1) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4⟩, fun ⟨h1, h2, h3, h4⟩ ↦ ⟨h1, h2, h3, h4⟩⟩
+  ⟨fun h ↦ ⟨h.aestronglyMeasurable_left, h.aestronglyMeasurable_right, h.integrable_exp,
+      h.integral_exp_le_one⟩, fun ⟨h1, h2, h3, h4⟩ ↦ ⟨h1, h2, h3, h4⟩⟩
 
 /-- Every conditionally heavy-on-left martingale difference sequence induces a one-sided canonical
 self-normalized pair `(martingaleSum ξ n, quadraticVariation (martingaleSum ξ) n)`. -/

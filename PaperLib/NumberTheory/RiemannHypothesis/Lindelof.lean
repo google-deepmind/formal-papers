@@ -63,6 +63,11 @@ logarithmic consequences of the Lindelöf hypothesis:
   `LindelofHypothesis.integral_even_moment_isBigO`,
   `LindelofHypothesis.integral_hardyZ_pow_isBigO`,
   `LindelofHypothesis.eventually_log_norm_le`, `LindelofHypothesis.tendsto_norm_div_rpow`.
+
+## References
+
+* Shvo Regavim, *Minimal Gaps and Additive Energy in real-valued sequences*, arXiv:2106.04261
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -59,6 +59,11 @@ and uniqueness of the continuous Dirichlet problem for `Δ_h` on `Metric.closedB
   `InnerProductSpace.eqOn_hyperbolicPoissonIntegral_of_isHyperbolicHarmonic_continuousOn`:
   uniform radial and boundary convergence, and continuous Dirichlet existence, uniqueness, and
   representation for `Δ_h`.
+
+## References
+
+* Adel Khalfallah, Bojana Purtić, Miodrag Mateljević, *Schwarz-Pick Lemma for Harmonic and
+  Hyperbolic Harmonic Functions*, arXiv:2111.02618 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -650,7 +655,7 @@ private lemma integral_toSphere_eq_integral_comp_realBallMobiusSphere
     have hker : hyperbolicPoissonKernel a (η : E) = 1 := by
       rw [hyperbolicPoissonKernel_eq_pow hd, hd1, Nat.sub_self, pow_zero]
     have hmob : realBallMobiusSphere ha η = eN η := by
-      ext; exact realBallMobius_sphere_of_finrank_eq_one hd1 ha η.2
+      ext; exact realBallMobius_sphere_of_finrank_eq_one hd1 ha η.property
     dsimp only
     rw [hker, one_mul, hmob]
   · have hd2 : 2 ≤ Module.finrank ℝ E := by omega
@@ -841,7 +846,7 @@ theorem map_withDensity_hyperbolicPoissonKernel_toSphere_volume (hd : 1 ≤ Modu
       fun y : sphere (0 : E) 1 ↦
         hyperbolicPoissonKernel a (y : E) * f (realBallMobiusSphere ha y) by
       ext y; simp only [w, e, Homeomorph.toMeasurableEquiv_coe, smul_eq_mul,
-        ENNReal.toReal_ofReal (hyperbolicPoissonKernel_nonneg ha y.2)]]
+        ENNReal.toReal_ofReal (hyperbolicPoissonKernel_nonneg ha y.property)]]
   exact (integral_toSphere_eq_integral_comp_realBallMobiusSphere hd ha f f.continuous).symm
 
 /-- **Boundary Radon–Nikodym Jacobian of `realBallMobiusSphere` (uniform probability measure)**:
@@ -871,7 +876,7 @@ theorem integral_hyperbolicPoissonKernel (hd : 1 ≤ Module.finrank ℝ E) {a : 
     preimage_univ, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
     measure_univ] at h1
   rw [integral_eq_lintegral_of_nonneg_ae
-    (ae_of_all _ fun y ↦ hyperbolicPoissonKernel_nonneg ha y.2)
+    (ae_of_all _ fun y ↦ hyperbolicPoissonKernel_nonneg ha y.property)
     (continuous_hyperbolicPoissonKernel_on_sphere ha).aestronglyMeasurable, h1, ENNReal.toReal_one]
 
 /-- Total mass normalization of `genPoissonKernel (dim E - 1) (dim E - 1)` in positive dimension
@@ -905,7 +910,7 @@ theorem abs_hyperbolicPoissonIntegral_le (hd : 1 ≤ Module.finrank ℝ E) {M : 
   rw [hyperbolicPoissonIntegral_eq_integral]
   by_cases hint : Integrable (fun y : sphere (0 : E) 1 ↦ hyperbolicPoissonKernel x (y : E) * f y) σ
   · have hP_nn : ∀ y : sphere (0 : E) 1, 0 ≤ hyperbolicPoissonKernel x (y : E) :=
-      fun y ↦ hyperbolicPoissonKernel_nonneg hx y.2
+      fun y ↦ hyperbolicPoissonKernel_nonneg hx y.property
     have hP_int : Integrable (fun y : sphere (0 : E) 1 ↦ hyperbolicPoissonKernel x (y : E)) σ :=
       (continuous_hyperbolicPoissonKernel_on_sphere hx).integrable_of_hasCompactSupport
         (.of_compactSpace _)
@@ -941,7 +946,8 @@ theorem integrable_comp_realBallMobiusSphere_mul_genPoissonKernel_iff
   rw [he, e.measurableEmbedding.integrable_map_iff, integrable_withDensity_iff hw_meas hw_lt]
   refine integrable_congr (ae_of_all _ fun y ↦ ?_)
   dsimp only [w, Function.comp_apply]
-  rw [ENNReal.toReal_ofReal (hyperbolicPoissonKernel_nonneg ha y.2), hyperbolicPoissonKernel_def]
+  rw [ENNReal.toReal_ofReal (hyperbolicPoissonKernel_nonneg ha y.property),
+    hyperbolicPoissonKernel_def]
 
 /-- **Change of variables on `sphere (0 : E) 1` under `realBallMobiusSphere`**: in dimension
 `1 ≤ Module.finrank ℝ E`, for `a ∈ ball (0 : E) 1` and any `f : sphere (0 : E) 1 → ℝ`,
@@ -965,7 +971,7 @@ theorem integral_comp_realBallMobiusSphere_mul_genPoissonKernel (hd : 1 ≤ Modu
     integral_withDensity_eq_integral_toReal_smul hw_meas hw_lt]
   congr 1; ext y
   dsimp only [w, e, Homeomorph.toMeasurableEquiv_coe]
-  rw [smul_eq_mul, ENNReal.toReal_ofReal (hyperbolicPoissonKernel_nonneg ha y.2),
+  rw [smul_eq_mul, ENNReal.toReal_ofReal (hyperbolicPoissonKernel_nonneg ha y.property),
     hyperbolicPoissonKernel_def, mul_comm]
 
 /-- **Möbius equivariance of `hyperbolicPoissonIntegral`**: in positive dimension
@@ -982,7 +988,7 @@ theorem hyperbolicPoissonIntegral_comp_realBallMobiusSphere (hd : 1 ≤ Module.f
       (fun w ↦ hyperbolicPoissonKernel (realBallMobius a z) (w : E) * f w)]
   congr 1; ext y
   simp only [Function.comp_apply, realBallMobiusSphere_apply, ← hyperbolicPoissonKernel_def]
-  rw [mul_right_comm, hyperbolicPoissonKernel_realBallMobius_mul ha hz y.2]
+  rw [mul_right_comm, hyperbolicPoissonKernel_realBallMobius_mul ha hz y.property]
 
 end BoundaryMeasure
 
@@ -1052,7 +1058,7 @@ theorem contDiffOn_genPoissonIntegral (α β : ℝ) {f : sphere (0 : E) 1 → �
   have : ProperSpace E := FiniteDimensional.proper ℝ E
   have : CompactSpace (sphere (0 : E) 1) := isCompact_iff_compactSpace.mp (isCompact_sphere 0 1)
   rw [genPoissonIntegral_eq_integral_smul]
-  exact TauCeti.contDiffOn_integral_smul_of_contDiffOn (n := ⊤) hf continuous_subtype_val
+  exact TauCeti.contDiffOn_integral_smul_of_contDiffOn (n := ⊤) hf continuous_subtypeVal
     isOpen_ball_prod_ne (contDiffOn_genPoissonKernel_uncurry α β (k := ∞))
     fun x hx y ↦ mem_ball_prod_ne hx y
 
@@ -1073,7 +1079,7 @@ theorem hasFDerivAt_genPoissonIntegral (α β : ℝ) {f : sphere (0 : E) 1 → �
   have : ProperSpace E := FiniteDimensional.proper ℝ E
   have : CompactSpace (sphere (0 : E) 1) := isCompact_iff_compactSpace.mp (isCompact_sphere 0 1)
   rw [genPoissonIntegral_eq_integral_smul]
-  exact TauCeti.hasFDerivAt_integral_smul_of_contDiffOn hf continuous_subtype_val
+  exact TauCeti.hasFDerivAt_integral_smul_of_contDiffOn hf continuous_subtypeVal
     isOpen_ball_prod_ne (contDiffOn_genPoissonKernel_uncurry α β (k := 1))
     (mem_ball_prod_ne hx)
 
@@ -1089,7 +1095,7 @@ theorem laplacian_genPoissonIntegral (α β : ℝ) {f : sphere (0 : E) 1 → ℝ
   have : ProperSpace E := FiniteDimensional.proper ℝ E
   have : CompactSpace (sphere (0 : E) 1) := isCompact_iff_compactSpace.mp (isCompact_sphere 0 1)
   rw [genPoissonIntegral_eq_integral_smul]
-  exact TauCeti.laplacian_integral_smul_of_contDiffOn hf continuous_subtype_val
+  exact TauCeti.laplacian_integral_smul_of_contDiffOn hf continuous_subtypeVal
     isOpen_ball_prod_ne (contDiffOn_genPoissonKernel_uncurry α β (k := 2))
     (mem_ball_prod_ne hx)
 
@@ -1117,7 +1123,7 @@ theorem hyperbolicLaplacian_genPoissonIntegral (α β : ℝ) {f : sphere (0 : E)
   have hint_fd : Integrable
       (fun y : sphere (0 : E) 1 ↦
         f y • fderiv ℝ (fun z : E ↦ genPoissonKernel α β z (y : E)) x) μ :=
-    TauCeti.integrable_smul_of_continuousOn hf continuous_subtype_val hD1.continuousOn
+    TauCeti.integrable_smul_of_continuousOn hf continuous_subtypeVal hD1.continuousOn
       (mem_ball_prod_ne hx)
   have hint_fd_x : Integrable
       (fun y : sphere (0 : E) 1 ↦
@@ -1127,7 +1133,7 @@ theorem hyperbolicLaplacian_genPoissonIntegral (α β : ℝ) {f : sphere (0 : E)
   have hint_d2 : Integrable
       (fun y : sphere (0 : E) 1 ↦
         f y • fderiv ℝ (fderiv ℝ (fun z : E ↦ genPoissonKernel α β z (y : E))) x) μ :=
-    TauCeti.integrable_smul_of_continuousOn hf continuous_subtype_val hD2.continuousOn
+    TauCeti.integrable_smul_of_continuousOn hf continuous_subtypeVal hD2.continuousOn
       (mem_ball_prod_ne hx)
   have hint_lap : Integrable
       (fun y : sphere (0 : E) 1 ↦
@@ -1174,7 +1180,7 @@ theorem isHyperbolicHarmonic_hyperbolicPoissonIntegral (hd : 1 ≤ Module.finran
       hyperbolicLaplacian
         (fun x : E ↦ genPoissonKernel ((Module.finrank ℝ E : ℝ) - 1)
           ((Module.finrank ℝ E : ℝ) - 1) x (y : E)) z = 0 :=
-    fun y ↦ hyperbolicLaplacian_genPoissonKernel_hyperbolic hd y.2 hz
+    fun y ↦ hyperbolicLaplacian_genPoissonKernel_hyperbolic hd y.property hz
   simp [h0]
 
 private lemma abs_hyperbolicPoissonIntegral_sub_le (hd : 2 ≤ Module.finrank ℝ E)
@@ -1210,7 +1216,7 @@ private lemma abs_hyperbolicPoissonIntegral_sub_le (hd : 2 ≤ Module.finrank �
   have hpw : ∀ y : sphere (0 : E) 1,
       ‖hyperbolicPoissonKernel x (y : E) * (f y - f ζ)‖ ≤
         ε * hyperbolicPoissonKernel x (y : E) + B := fun y ↦ by
-    have hK_nn := hyperbolicPoissonKernel_nonneg hx y.2
+    have hK_nn := hyperbolicPoissonKernel_nonneg hx y.property
     rw [norm_mul, Real.norm_of_nonneg hK_nn, Real.norm_eq_abs]
     by_cases hyζ : dist y ζ < δ
     · have hlt := (hnear_f y ζ hyζ).le
@@ -1352,7 +1358,7 @@ theorem exists_isHyperbolicHarmonic_continuousOn_closedBall_eq (hd : 2 ≤ Modul
   have hP : IsHyperbolicHarmonic (hyperbolicPoissonIntegral f) :=
     isHyperbolicHarmonic_hyperbolicPoissonIntegral (by omega) hf_int
   have hu_hh : IsHyperbolicHarmonic u := (isHyperbolicHarmonic_congr hu.symm).mp hP
-  refine ⟨u, hu_hh, ?_, fun ζ ↦ dite_eq_left ζ.2, hu⟩
+  refine ⟨u, hu_hh, ?_, fun ζ ↦ dite_eq_left ζ.property, hu⟩
   rw [← ball_union_sphere]
   intro x hx
   rcases hx with hx | hx
@@ -1362,7 +1368,7 @@ theorem exists_isHyperbolicHarmonic_continuousOn_closedBall_eq (hd : 2 ≤ Modul
     · rw [ContinuousWithinAt, hux]
       exact (tendsto_hyperbolicPoissonIntegral_nhdsWithin_ball hd hf ⟨x, hx⟩).congr'
         (eventually_of_mem self_mem_nhdsWithin fun y hy ↦ (hu hy).symm)
-    · have hres : (sphere (0 : E) 1).domRestrict u = f := funext fun ζ ↦ dite_eq_left ζ.2
+    · have hres : (sphere (0 : E) 1).domRestrict u = f := funext fun ζ ↦ dite_eq_left ζ.property
       exact (continuousOn_iff_continuous_domRestrict.mpr (hres ▸ hf)) x hx
 
 omit [MeasurableSpace E] [BorelSpace E] in
@@ -1439,7 +1445,7 @@ theorem eqOn_hyperbolicPoissonIntegral_of_isHyperbolicHarmonic_continuousOn
     EqOn u (hyperbolicPoissonIntegral (fun ζ : sphere (0 : E) 1 ↦ u ζ)) (ball (0 : E) 1) := by
   obtain ⟨v, hv_hh, hv_cont, hv_sph, hv_eq⟩ :=
     exists_isHyperbolicHarmonic_continuousOn_closedBall_eq hd
-      (hcont.comp_continuous continuous_subtype_val fun ζ ↦ sphere_subset_closedBall ζ.2)
+      (hcont.comp_continuous continuous_subtypeVal fun ζ ↦ sphere_subset_closedBall ζ.property)
   have heq := eqOn_closedBall_of_isHyperbolicHarmonic_continuousOn (by omega) hcont hv_cont hu hv_hh
     fun ζ hζ ↦ (hv_sph ⟨ζ, hζ⟩).symm
   exact fun x hx ↦ (heq (ball_subset_closedBall hx)).trans (hv_eq hx)

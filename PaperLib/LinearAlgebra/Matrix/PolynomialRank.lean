@@ -38,6 +38,8 @@ all proved unconditionally under standard Lean axioms (`propext`, `Classical.cho
   Chapter 0 (§0.4, matrix rank and equivalence normal form), ISBN 978-0-521-54823-6.
 * [S. Lang, *Algebra*][serge_lang_algebra] (2002), 3rd ed., Graduate Texts in Mathematics **211**,
   Springer, Chapters IV and XIII–XV, ISBN 978-0-387-95385-4, doi:10.1007/978-1-4613-0041-0.
+* Oksana Bezushchak, *Normalized Rank- and Determinant-Preserving Mappings of Locally Matrix
+  Algebras*, arXiv:2601.06950 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -73,11 +75,11 @@ private lemma natDegree_det_X_smul_rankNormalForm_add_le (r : ℕ) (B : Matrix (
       B.map Polynomial.C).det.natDegree ≤ r := by
   let P : Matrix (Fin n) (Fin n) F[X] :=
     (Polynomial.X : F[X]) • (rankNormalForm F n n r).map Polynomial.C + B.map Polynomial.C
-  let e : Fin n → ℕ := fun j ↦ if j.1 < r then 1 else 0
+  let e : Fin n → ℕ := fun j ↦ if j.val < r then 1 else 0
   have hcol : ∀ i j : Fin n, (P i j).natDegree ≤ e j := fun i j ↦ by
     simp only [P, Matrix.add_apply, Matrix.smul_apply, Matrix.map_apply, rankNormalForm_apply,
       smul_eq_mul, e]
-    by_cases hcond : i.1 = j.1 ∧ i.1 < r
+    by_cases hcond : i.val = j.val ∧ i.val < r
     · rw [ite_eq_left hcond, map_one, mul_one, ite_eq_left (hcond.1 ▸ hcond.2)]
       exact (Polynomial.natDegree_X_add_C (B i j)).le
     · rw [ite_eq_right hcond, map_zero, mul_zero, zero_add, Polynomial.natDegree_C]
@@ -85,7 +87,7 @@ private lemma natDegree_det_X_smul_rankNormalForm_add_le (r : ℕ) (B : Matrix (
   refine (natDegree_det_le_of_natDegree_le P e hcol).trans ?_
   rw [← Finset.card_filter]
   calc
-    (Finset.univ.filter fun j : Fin n ↦ j.1 < r).card ≤ (Finset.range r).card :=
+    (Finset.univ.filter fun j : Fin n ↦ j.val < r).card ≤ (Finset.range r).card :=
       Finset.card_le_card_of_injOn Fin.val
         (fun j hj ↦ Finset.mem_range.mpr (Finset.mem_filter.mp hj).2)
         (fun _ _ _ _ h ↦ Fin.ext h)
@@ -110,38 +112,38 @@ private lemma det_X_smul_add_rankNormalForm_one_sub {r : ℕ} (hr : r ≤ n) :
   have hdiag :
       (Polynomial.X : F[X]) • (rankNormalForm F n n r).map Polynomial.C +
         (1 - rankNormalForm F n n r).map Polynomial.C =
-      Matrix.diagonal fun i : Fin n ↦ if i.1 < r then Polynomial.X else 1 := by
+      Matrix.diagonal fun i : Fin n ↦ if i.val < r then Polynomial.X else 1 := by
     ext i j
     simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.map_apply, rankNormalForm_apply,
       smul_eq_mul, Matrix.sub_apply, Matrix.one_apply, Matrix.diagonal_apply]
     by_cases hij : i = j
     · subst hij
-      by_cases hir : i.1 < r <;> simp [hir]
-    · have hij' : i.1 ≠ j.1 := Fin.val_ne_of_ne hij
+      by_cases hir : i.val < r <;> simp [hir]
+    · have hij' : i.val ≠ j.val := Fin.val_ne_of_ne hij
       simp [hij, hij']
   rw [hdiag, Matrix.det_diagonal,
-    ← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun i : Fin n ↦ i.1 < r)]
+    ← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun i : Fin n ↦ i.val < r)]
   have h1 :
-      ∏ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 < r),
-        (if i.1 < r then (Polynomial.X : F[X]) else 1) = Polynomial.X ^ r := by
+      ∏ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val < r),
+        (if i.val < r then (Polynomial.X : F[X]) else 1) = Polynomial.X ^ r := by
     calc
-      ∏ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 < r),
-          (if i.1 < r then (Polynomial.X : F[X]) else 1)
-          = ∏ _i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 < r), Polynomial.X :=
+      ∏ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val < r),
+          (if i.val < r then (Polynomial.X : F[X]) else 1)
+          = ∏ _i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val < r), Polynomial.X :=
         Finset.prod_congr rfl fun i hi ↦ ite_eq_left (Finset.mem_filter.mp hi).2
-      _ = Polynomial.X ^ (Finset.univ.filter fun i : Fin n ↦ i.1 < r).card :=
+      _ = Polynomial.X ^ (Finset.univ.filter fun i : Fin n ↦ i.val < r).card :=
         Finset.prod_const _
       _ = Polynomial.X ^ r := by
         congr 1
         refine Eq.trans ?_ (Fintype.card_fin r)
-        exact Finset.card_bij (fun i hi ↦ ⟨i.1, (Finset.mem_filter.mp hi).2⟩)
+        exact Finset.card_bij (fun i hi ↦ ⟨i.val, (Finset.mem_filter.mp hi).2⟩)
           (fun _ _ ↦ Finset.mem_univ _)
           (fun _ _ _ _ h ↦ Fin.ext (Fin.mk.inj h))
-          (fun j _ ↦ ⟨⟨j.1, lt_of_lt_of_le j.2 hr⟩,
-            Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.2⟩, rfl⟩)
+          (fun j _ ↦ ⟨⟨j.val, lt_of_lt_of_le j.isLt hr⟩,
+            Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.isLt⟩, rfl⟩)
   have h2 :
-      ∏ i ∈ Finset.univ.filter (fun i : Fin n ↦ ¬ i.1 < r),
-        (if i.1 < r then (Polynomial.X : F[X]) else 1) = 1 :=
+      ∏ i ∈ Finset.univ.filter (fun i : Fin n ↦ ¬ i.val < r),
+        (if i.val < r then (Polynomial.X : F[X]) else 1) = 1 :=
     Finset.prod_eq_one fun i hi ↦ ite_eq_right (Finset.mem_filter.mp hi).2
   rw [h1, h2, mul_one]
 

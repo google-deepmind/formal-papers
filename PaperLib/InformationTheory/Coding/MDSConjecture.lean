@@ -52,6 +52,12 @@ codimension `n - k = 2` and dimension `k = 2`, Bush's bound (`n ≥ k + 2 → k 
   `InformationTheory.mdsConjectureFor_of_sub_finrank_eq_two`,
   `InformationTheory.mdsConjectureFor_of_card_le_finrank`: unconditional special cases of
   `InformationTheory.MDSConjectureFor`.
+
+## References
+
+* Shobhit Bhatnagar, Biswadip Chakraborty, P. Vijay Kumar, *On Streaming Codes for
+  Simultaneously Correcting Burst and Random Erasures*, arXiv:2405.06621 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 open TauCeti
@@ -396,20 +402,20 @@ public theorem finrank_add_one_le_card_of_isMDS_of_add_two_le_card
   have hj₁s : j₁ ∉ s := by simpa using Finset.mem_compl.mp hj₁
   have hj₂s : j₂ ∉ s := by simpa using Finset.mem_compl.mp hj₂
   let x : s → C := fun i ↦ hs.equiv.symm (Pi.single i 1)
-  have hx_on_s : ∀ (i p : s), (x i : ι → F) p.1 = if p = i then 1 else 0 := by
+  have hx_on_s : ∀ (i p : s), (x i : ι → F) p.val = if p = i then 1 else 0 := by
     intro i p
     have hval := hs.equiv_symm_apply (Pi.single i (1 : F)) p
     rw [hval]
     simp [Pi.single_apply]
   have hx_ne_zero : ∀ (i : s) {j : ι}, j ∉ s → (x i : ι → F) j ≠ 0 := by
     intro i j hjs h0
-    let Z : Finset ι := insert j (s.toFinset.erase i.1)
-    have hi_mem : i.1 ∈ s.toFinset := Set.mem_toFinset.mpr i.2
-    have hj_notMem : j ∉ s.toFinset.erase i.1 :=
+    let Z : Finset ι := insert j (s.toFinset.erase i.val)
+    have hi_mem : i.val ∈ s.toFinset := Set.mem_toFinset.mpr i.property
+    have hj_notMem : j ∉ s.toFinset.erase i.val :=
       fun h ↦ hjs (Set.mem_toFinset.mp (Finset.mem_of_mem_erase h))
     have hZ_card : Z.card = Module.finrank F C := by
       rw [Finset.card_insert_of_notMem hj_notMem, Finset.card_erase_of_mem hi_mem, hs_card]
-      have : 1 ≤ s.toFinset.card := hs_card ▸ Finset.card_pos.mpr ⟨i.1, hi_mem⟩
+      have : 1 ≤ s.toFinset.card := hs_card ▸ Finset.card_pos.mpr ⟨i.val, hi_mem⟩
       omega
     have hZ_zero : ∀ m ∈ Z, (x i : ι → F) m = 0 := by
       intro m hm
@@ -418,8 +424,8 @@ public theorem finrank_add_one_le_card_of_isMDS_of_add_two_le_card
       · obtain ⟨hmi, hms⟩ := Finset.mem_erase.mp hm'
         have hne : (⟨m, Set.mem_toFinset.mp hms⟩ : s) ≠ i := fun h ↦ hmi (congrArg Subtype.val h)
         simpa [hne] using hx_on_s i ⟨m, Set.mem_toFinset.mp hms⟩
-    have hx0 := eq_zero_of_isMDS_of_finrank_le_card_zero hmds (x i).2 hZ_zero hZ_card.ge
-    have hx1 : (x i : ι → F) i.1 = 1 := by simpa using hx_on_s i i
+    have hx0 := eq_zero_of_isMDS_of_finrank_le_card_zero hmds (x i).property hZ_zero hZ_card.ge
+    have hx1 : (x i : ι → F) i.val = 1 := by simpa using hx_on_s i i
     rw [hx0, Pi.zero_apply] at hx1
     exact zero_ne_one hx1
   let ψ : s → {a : F // a ≠ 0} := fun i ↦
@@ -434,12 +440,12 @@ public theorem finrank_add_one_le_card_of_isMDS_of_add_two_le_card
       congrArg Subtype.val hψ
     let a : F := (x i₁ : ι → F) j₁ * ((x i₂ : ι → F) j₁)⁻¹
     let z : ι → F := (x i₁ : ι → F) - a • (x i₂ : ι → F)
-    have hz_mem : z ∈ C := C.sub_mem (x i₁).2 (C.smul_mem a (x i₂).2)
-    let S₀ : Finset ι := (s.toFinset.erase i₁.1).erase i₂.1
+    have hz_mem : z ∈ C := C.sub_mem (x i₁).property (C.smul_mem a (x i₂).property)
+    let S₀ : Finset ι := (s.toFinset.erase i₁.val).erase i₂.val
     let Z : Finset ι := insert j₁ (insert j₂ S₀)
-    have hi₁_mem : i₁.1 ∈ s.toFinset := Set.mem_toFinset.mpr i₁.2
-    have hi₂_mem : i₂.1 ∈ s.toFinset.erase i₁.1 :=
-      Finset.mem_erase.mpr ⟨fun h ↦ hi₁₂ (Subtype.ext h.symm), Set.mem_toFinset.mpr i₂.2⟩
+    have hi₁_mem : i₁.val ∈ s.toFinset := Set.mem_toFinset.mpr i₁.property
+    have hi₂_mem : i₂.val ∈ s.toFinset.erase i₁.val :=
+      Finset.mem_erase.mpr ⟨fun h ↦ hi₁₂ (Subtype.ext h.symm), Set.mem_toFinset.mpr i₂.property⟩
     have hj₂_notMem : j₂ ∉ S₀ := fun h ↦
       hj₂s (Set.mem_toFinset.mp (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase h)))
     have hj₁_notMem : j₁ ∉ insert j₂ S₀ := by
@@ -448,7 +454,7 @@ public theorem finrank_add_one_le_card_of_isMDS_of_add_two_le_card
         hj₁s (Set.mem_toFinset.mp (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase h)))⟩
     have hZ_card : Z.card = Module.finrank F C := by
       have h2le : 2 ≤ s.toFinset.card :=
-        Finset.one_lt_card_iff.mpr ⟨i₁.1, i₂.1, hi₁_mem, Set.mem_toFinset.mpr i₂.2,
+        Finset.one_lt_card_iff.mpr ⟨i₁.val, i₂.val, hi₁_mem, Set.mem_toFinset.mpr i₂.property,
           fun h ↦ hi₁₂ (Subtype.ext h)⟩
       rw [Finset.card_insert_of_notMem hj₁_notMem, Finset.card_insert_of_notMem hj₂_notMem,
         Finset.card_erase_of_mem hi₂_mem, Finset.card_erase_of_mem hi₁_mem]
@@ -485,10 +491,10 @@ public theorem finrank_add_one_le_card_of_isMDS_of_add_two_le_card
           change (x i₁ : ι → F) m - a * (x i₂ : ι → F) m = 0
           simp [hx₁m, hx₂m]
     have hz0 := eq_zero_of_isMDS_of_finrank_le_card_zero hmds hz_mem hZ_zero hZ_card.ge
-    have hz_i₁ : z i₁.1 = 1 := by
-      have hx₁ : (x i₁ : ι → F) i₁.1 = 1 := by simpa using hx_on_s i₁ i₁
-      have hx₂ : (x i₂ : ι → F) i₁.1 = 0 := by simpa [hi₁₂] using hx_on_s i₂ i₁
-      change (x i₁ : ι → F) i₁.1 - a * (x i₂ : ι → F) i₁.1 = 1
+    have hz_i₁ : z i₁.val = 1 := by
+      have hx₁ : (x i₁ : ι → F) i₁.val = 1 := by simpa using hx_on_s i₁ i₁
+      have hx₂ : (x i₂ : ι → F) i₁.val = 0 := by simpa [hi₁₂] using hx_on_s i₂ i₁
+      change (x i₁ : ι → F) i₁.val - a * (x i₂ : ι → F) i₁.val = 1
       simp [hx₁, hx₂]
     rw [hz0, Pi.zero_apply] at hz_i₁
     exact zero_ne_one hz_i₁

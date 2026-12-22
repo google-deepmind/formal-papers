@@ -83,7 +83,7 @@ private lemma surjective_laplacian_zeroTraceW2p {n : ℕ} (hn : 0 < n)
     have hgp : MemLp g p μ := Lp.simpleFunc.memLp s
     let f₂ : Lp ℝ 2 μ := hg2.toLp g
     obtain ⟨u₂, hu₂_eq⟩ := exists_poisson_h2_solution hn hΩ f₂
-    have hu₂_g : strongNonDivergenceOp (fun _ ↦ 1) 0 0 u₂.1 =ᵐ[μ] g :=
+    have hu₂_g : strongNonDivergenceOp (fun _ ↦ 1) 0 0 u₂.val =ᵐ[μ] g :=
       hu₂_eq.trans hg2.coeFn_toLp
     obtain ⟨v, hv0, hv_val⟩ := exists_wkp2_bootstrap hn ENNReal.one_lt_two ENNReal.ofNat_ne_top
       hp hp_top hΩ (a := fun _ ↦ 1) (b := 0) (c := 0) (lam := 1) (Lam := 1) (β := 0) (γ := 0)
@@ -91,7 +91,7 @@ private lemma surjective_laplacian_zeroTraceW2p {n : ℕ} (hn : 0 < n)
       (uniformlyEllipticOn_const_one_one (Omega : Set (EuclideanSpace ℝ (Fin n))))
       aestronglyMeasurable_const (Eventually.of_forall fun _ ↦ by simp)
       aestronglyMeasurable_const (Eventually.of_forall fun _ ↦ by simp)
-      hgp u₂.1 (mem_zeroTraceW2pSubmodule.1 u₂.2) hu₂_g
+      hgp u₂.val (mem_zeroTraceW2pSubmodule.1 u₂.property) hu₂_g
     let u : ZeroTraceW2p (volume : Measure (EuclideanSpace ℝ (Fin n))) Omega p :=
       ⟨v, mem_zeroTraceW2pSubmodule.2 hv0⟩
     refine ⟨u, Lp.ext ?_⟩
@@ -168,7 +168,7 @@ theorem calderonZygmund_dirichlet_w2p_existsUnique_volume
     exact (show ‖u‖ = ‖uz‖ from rfl).le.trans ((hcoerc1 uz).trans_eq (by rw [hLu]))
   refine ⟨?_, hbound_f⟩
   obtain ⟨u, hu⟩ := hsurj1 f
-  refine ⟨u.1, ⟨mem_zeroTraceW2pSubmodule.1 u.2, ?_⟩, fun v ⟨hv0, hveq⟩ ↦ ?_⟩
+  refine ⟨u.val, ⟨mem_zeroTraceW2pSubmodule.1 u.property, ?_⟩, fun v ⟨hv0, hveq⟩ ↦ ?_⟩
   · filter_upwards [strongNonDivergenceOpL_apply_ae ha_cont ha_ell hb hbβ hc hcγ u] with x hx
     rw [← hx, hu]
   · let vz : ZeroTraceW2p (volume : Measure (EuclideanSpace ℝ (Fin n))) Omega p :=

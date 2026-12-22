@@ -41,9 +41,16 @@ non-associative algebras over commutative rings and fields (`NonAssocAlgebra`).
   `NonAssocAlgebra.IsMaximalSubalgebra.top_prod`,
   `NonAssocAlgebra.frattiniSubalgebra_prod_le`,
   `NonAssocAlgebra.IsPhiFree.prod`, `NonAssocAlgebra.IsPhiFree.orthogonalSum`.
+
+## References
+
+* Manuel Ladra, Andrés Pérez-Rodríguez, *A Frattini theory for evolution algebras*,
+  arXiv:2507.01935 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
+
+open scoped NonUnitalAlgEquiv
 
 namespace NonAssocAlgebra
 
@@ -560,7 +567,7 @@ theorem squareSubmodule_le_frattiniSubalgebra_of_isNilpotent (h : IsNilpotent R 
       Nat.find_min hex (by omega) ⟨hk2, hle⟩
     have hk_succ : lowerPower R A (k + 1) ≤ M.toSubmodule := by
       rw [show k + 1 = m₀ by omega]; exact hm₀.2
-    rw [IsConcreteLE.not_le_iff_exists] at hk_lt
+    rw [not_le_iff_exists_mem_notMem] at hk_lt
     obtain ⟨x, hxk, hxM⟩ := hk_lt
     let S₀ : Submodule R A := M.toSubmodule ⊔ Submodule.span R {x}
     have hmul_S₀ : ∀ u v : A, u ∈ S₀ → v ∈ S₀ → u * v ∈ M.toSubmodule := by
@@ -638,7 +645,7 @@ theorem frattiniSubalgebra_le_squareSubmodule :
     exact hsup
   have hmax : IsMaximalSubalgebra M := by
     refine ⟨fun htop ↦ hxM (htop ▸ NonUnitalAlgebra.mem_top), fun S hMS ↦ ?_⟩
-    rw [IsConcreteLE.lt_iff_le_and_exists] at hMS
+    rw [lt_iff_le_and_exists_mem_notMem] at hMS
     obtain ⟨hMS_le, y, hyS, hyM⟩ := hMS
     have hy_top : y ∈ M₀ ⊔ Submodule.span K {x} := hM0_top ▸ Submodule.mem_top
     rcases Submodule.mem_sup.mp hy_top with ⟨m, hm, z, hz, rfl⟩
@@ -705,7 +712,7 @@ theorem ideal_le_frattiniSubalgebra_of_le_subalgebra [FiniteDimensional K A]
   have hStop : S = ⊤ := hM.2 S hlt
   have hI_le_U : I.toNonUnitalSubalgebra ≤ U := fun x hx ↦ by
     obtain ⟨y, _, rfl⟩ := NonUnitalSubalgebra.mem_map.mp (hI hx)
-    exact y.2
+    exact y.property
   let N₀ : NonUnitalSubalgebra K U := M.comap (NonUnitalSubalgebraClass.subtype U)
   have hN₀_lt : N₀ < ⊤ := by
     rw [lt_top_iff_ne_top]
@@ -728,7 +735,7 @@ theorem ideal_le_frattiniSubalgebra_of_le_subalgebra [FiniteDimensional K A]
     have hm_U : m ∈ U := by
       have hsub : m = (u : A) - i := eq_sub_of_add_eq hmi
       rw [hsub]
-      exact U.sub_mem u.2 (hI_le_U hi)
+      exact U.sub_mem u.property (hI_le_U hi)
     have hm_M₀ : (⟨m, hm_U⟩ : U) ∈ M₀ := hN₀M₀ ((NonUnitalSubalgebra.mem_comap ..).mpr hm)
     have hi_M₀ : (⟨i, hI_le_U hi⟩ : U) ∈ M₀ := hI_le_M₀ ⟨i, hI_le_U hi⟩ hi
     have hu_eq : u = ⟨m, hm_U⟩ + ⟨i, hI_le_U hi⟩ := Subtype.ext hmi.symm
@@ -849,7 +856,7 @@ theorem IsMaximalSubalgebra.prod_top {M : NonUnitalSubalgebra R A}
     have ha : (a, (0 : B)) ∈ M.prod (⊤ : NonUnitalSubalgebra R B) := by
       rw [htop]; exact NonUnitalAlgebra.mem_top
     exact ha.1
-  · rw [IsConcreteLE.lt_iff_le_and_exists] at hMS
+  · rw [lt_iff_le_and_exists_mem_notMem] at hMS
     obtain ⟨hMS_le, ⟨a, b⟩, habS, habM⟩ := hMS
     have haM : a ∉ M := fun ha ↦ habM ⟨ha, NonUnitalAlgebra.mem_top⟩
     have hbS : ((0 : A), b) ∈ S := hMS_le ⟨M.zero_mem, NonUnitalAlgebra.mem_top⟩
@@ -874,7 +881,7 @@ theorem IsMaximalSubalgebra.top_prod {N : NonUnitalSubalgebra R B}
     have hb : ((0 : A), b) ∈ (⊤ : NonUnitalSubalgebra R A).prod N := by
       rw [htop]; exact NonUnitalAlgebra.mem_top
     exact hb.2
-  · rw [IsConcreteLE.lt_iff_le_and_exists] at hNS
+  · rw [lt_iff_le_and_exists_mem_notMem] at hNS
     obtain ⟨hNS_le, ⟨a, b⟩, habS, habN⟩ := hNS
     have hbN : b ∉ N := fun hb ↦ habN ⟨NonUnitalAlgebra.mem_top, hb⟩
     have haS : (a, (0 : B)) ∈ S := hNS_le ⟨NonUnitalAlgebra.mem_top, N.zero_mem⟩
@@ -956,7 +963,7 @@ theorem IsPhiFree.orthogonalSum {C : Type*} {F : C → Type*}
           rw [htop]; exact NonUnitalAlgebra.mem_top
         have heva : ev (OrthogonalSum.single R c a) = a := DFinsupp.single_eq_same
         exact heva ▸ (NonUnitalSubalgebra.mem_comap ..).mp ha
-      · rw [IsConcreteLE.lt_iff_le_and_exists] at hMS
+      · rw [lt_iff_le_and_exists_mem_notMem] at hMS
         obtain ⟨hMS_le, u, huS, huM⟩ := hMS
         have hu_diff : u - OrthogonalSum.single R c (ev u) ∈ M.comap ev := by
           rw [NonUnitalSubalgebra.mem_comap, map_sub]

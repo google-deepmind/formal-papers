@@ -166,7 +166,7 @@ pointwise local-orientation assignment `loc` via the excision isomorphisms of th
 def ofOpenCover {ι : Type*} (U : ι → TopologicalSpace.Opens M) (hU : ∀ x : M, ∃ i, x ∈ U i)
     (loc : ∀ x : M, LocalOrientation M x n) (oU : ∀ i : ι, HomologicalOrientation (U i) E n)
     (hagree : ∀ (i : ι) (y : U i),
-      loc y.1 = (U i).isOpen.isOpenEmbedding_subtypeVal.localOrientationEquiv y n (oU i y)) :
+      loc y.val = (U i).isOpen.isOpenEmbedding_subtypeVal.localOrientationEquiv y n (oU i y)) :
     HomologicalOrientation M E n where
   toFun := loc
   localOrientationTransport_toFun' {x y} f := by
@@ -184,12 +184,12 @@ def ofOpenCover {ι : Type*} (U : ι → TopologicalSpace.Opens M) (hU : ∀ x :
       refine iSup_le fun i ↦ ?_
       rw [Subgroupoid.im, Subgroupoid.map_le_iff_le_comap]
       rintro ⟨⟨c⟩, ⟨d⟩, g⟩ -
-      set subFun : C(U i, M) := ⟨Subtype.val, continuous_subtype_val⟩
-      set gM : FundamentalGroupoid.mk c.1 ⟶ FundamentalGroupoid.mk d.1 :=
+      set subFun : C(U i, M) := ⟨Subtype.val, continuous_subtypeVal⟩
+      set gM : FundamentalGroupoid.mk c.val ⟶ FundamentalGroupoid.mk d.val :=
         (FundamentalGroupoid.map subFun).map g
-      change localOrientationTransport M E n gM (loc c.1) = loc d.1
+      change localOrientationTransport M E n gM (loc c.val) = loc d.val
       apply Subtype.ext
-      rw [coe_localOrientationTransport M E n gM (loc c.1), hagree i c, hagree i d,
+      rw [coe_localOrientationTransport M E n gM (loc c.val), hagree i c, hagree i d,
         IsOpenEmbedding.coe_localOrientationEquiv, IsOpenEmbedding.coe_localOrientationEquiv,
         ← (oU i).localOrientationTransport_apply g, coe_localOrientationTransport]
       have hnat :=
@@ -207,7 +207,7 @@ theorem ofOpenCover_apply {ι : Type*} (U : ι → TopologicalSpace.Opens M)
     (hU : ∀ x : M, ∃ i, x ∈ U i) (loc : ∀ x : M, LocalOrientation M x n)
     (oU : ∀ i : ι, HomologicalOrientation (U i) E n)
     (hagree : ∀ (i : ι) (y : U i),
-      loc y.1 = (U i).isOpen.isOpenEmbedding_subtypeVal.localOrientationEquiv y n (oU i y))
+      loc y.val = (U i).isOpen.isOpenEmbedding_subtypeVal.localOrientationEquiv y n (oU i y))
     (x : M) :
     ofOpenCover U hU loc oU hagree x = loc x :=
   (rfl)
@@ -279,52 +279,52 @@ def comapOfIsLocalHomeomorph (o' : HomologicalOrientation N F n) {p : M → N}
   let Uo : M → TopologicalSpace.Opens M := fun x ↦ ⟨(φ x).source, (φ x).open_source⟩
   have hopen (x : M) : IsOpenEmbedding (p ∘ (Subtype.val : Uo x → M)) := by
     have hrestrict : p ∘ (Subtype.val : Uo x → M) = (φ x).source.domRestrict (φ x) :=
-      funext fun y ↦ congrFun (hφp x) y.1
+      funext fun y ↦ congrFun (hφp x) y.val
     exact hrestrict ▸ (φ x).isOpenEmbedding_restrict
   let loc (x : M) : LocalOrientation M x n :=
-    (Uo x).2.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨x, hφx x⟩ n
+    (Uo x).is_open'.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨x, hφx x⟩ n
       (((hopen x).localOrientationEquiv ⟨x, hφx x⟩ n).symm (o' (p x)))
   have hagree (b : M) (y : Uo b) :
-      loc y.1 =
-        (Uo b).2.isOpenEmbedding_subtypeVal.localOrientationEquiv y n
-          (((hopen b).localOrientationEquiv y n).symm (o' (p y.1))) := by
-    let V : Set M := (φ b).source ∩ (φ y.1).source
-    have hVo : IsOpen V := (φ b).open_source.inter (φ y.1).open_source
-    have hyV : y.1 ∈ V := ⟨y.2, hφx y.1⟩
+      loc y.val =
+        (Uo b).is_open'.isOpenEmbedding_subtypeVal.localOrientationEquiv y n
+          (((hopen b).localOrientationEquiv y n).symm (o' (p y.val))) := by
+    let V : Set M := (φ b).source ∩ (φ y.val).source
+    have hVo : IsOpen V := (φ b).open_source.inter (φ y.val).open_source
+    have hyV : y.val ∈ V := ⟨y.property, hφx y.val⟩
     have hVb : V ⊆ (Uo b : Set M) := inter_subset_left
-    have hVy : V ⊆ (Uo y.1 : Set M) := inter_subset_right
+    have hVy : V ⊆ (Uo y.val : Set M) := inter_subset_right
     have hincl_b : IsOpenEmbedding (Set.inclusion hVb) :=
       IsOpenEmbedding.inclusion hVb (isOpen_induced_iff.2 ⟨V, hVo, by ext z; simp [V, Uo]⟩)
     have hincl_y : IsOpenEmbedding (Set.inclusion hVy) :=
       IsOpenEmbedding.inclusion hVy (isOpen_induced_iff.2 ⟨V, hVo, by ext z; simp [V, Uo]⟩)
     have hjV : IsOpenEmbedding (p ∘ (Subtype.val : V → M)) := (hopen b).comp hincl_b
     have h₁ :
-        (Uo b).2.isOpenEmbedding_subtypeVal.localOrientationEquiv y n
-            (((hopen b).localOrientationEquiv y n).symm (o' (p y.1))) =
-          hVo.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨y.1, hyV⟩ n
-            ((hjV.localOrientationEquiv ⟨y.1, hyV⟩ n).symm (o' (p y.1))) := by
-      have hc : hincl_b.localOrientationEquiv ⟨y.1, hyV⟩ n
-          ((hjV.localOrientationEquiv ⟨y.1, hyV⟩ n).symm (o' (p y.1))) =
-            ((hopen b).localOrientationEquiv y n).symm (o' (p y.1)) :=
-        localOrientationEquiv_symm_comp_apply (n := n) hincl_b (hopen b) ⟨y.1, hyV⟩ (o' (p y.1))
+        (Uo b).is_open'.isOpenEmbedding_subtypeVal.localOrientationEquiv y n
+            (((hopen b).localOrientationEquiv y n).symm (o' (p y.val))) =
+          hVo.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨y.val, hyV⟩ n
+            ((hjV.localOrientationEquiv ⟨y.val, hyV⟩ n).symm (o' (p y.val))) := by
+      have hc : hincl_b.localOrientationEquiv ⟨y.val, hyV⟩ n
+          ((hjV.localOrientationEquiv ⟨y.val, hyV⟩ n).symm (o' (p y.val))) =
+            ((hopen b).localOrientationEquiv y n).symm (o' (p y.val)) :=
+        localOrientationEquiv_symm_comp_apply (n := n) hincl_b (hopen b) ⟨y.val, hyV⟩ (o' (p y.val))
       rw [← hc]
-      change ((hincl_b.localOrientationEquiv ⟨y.1, hyV⟩ n).trans
-        ((Uo b).2.isOpenEmbedding_subtypeVal.localOrientationEquiv
-          (Set.inclusion hVb ⟨y.1, hyV⟩) n)) _ = _
+      change ((hincl_b.localOrientationEquiv ⟨y.val, hyV⟩ n).trans
+        ((Uo b).is_open'.isOpenEmbedding_subtypeVal.localOrientationEquiv
+          (Set.inclusion hVb ⟨y.val, hyV⟩) n)) _ = _
       rw [IsOpenEmbedding.localOrientationEquiv_trans]
     have h₂ :
-        loc y.1 =
-          hVo.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨y.1, hyV⟩ n
-            ((hjV.localOrientationEquiv ⟨y.1, hyV⟩ n).symm (o' (p y.1))) := by
-      have hjVy : (hopen y.1).comp hincl_y = hjV := Subsingleton.elim _ _
-      have hc := localOrientationEquiv_symm_comp_apply (n := n) hincl_y (hopen y.1) ⟨y.1, hyV⟩
-        (o' (p y.1))
+        loc y.val =
+          hVo.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨y.val, hyV⟩ n
+            ((hjV.localOrientationEquiv ⟨y.val, hyV⟩ n).symm (o' (p y.val))) := by
+      have hjVy : (hopen y.val).comp hincl_y = hjV := Subsingleton.elim _ _
+      have hc := localOrientationEquiv_symm_comp_apply (n := n) hincl_y (hopen y.val) ⟨y.val, hyV⟩
+        (o' (p y.val))
       rw [hjVy] at hc
       dsimp only [loc]
       rw [← hc]
-      change ((hincl_y.localOrientationEquiv ⟨y.1, hyV⟩ n).trans
-        ((Uo y.1).2.isOpenEmbedding_subtypeVal.localOrientationEquiv
-          (Set.inclusion hVy ⟨y.1, hyV⟩) n)) _ = _
+      change ((hincl_y.localOrientationEquiv ⟨y.val, hyV⟩ n).trans
+        ((Uo y.val).is_open'.isOpenEmbedding_subtypeVal.localOrientationEquiv
+          (Set.inclusion hVy ⟨y.val, hyV⟩) n)) _ = _
       rw [IsOpenEmbedding.localOrientationEquiv_trans]
     exact h₂.trans h₁.symm
   exact HomologicalOrientation.ofOpenCover Uo (fun b ↦ ⟨b, hφx b⟩) loc
@@ -345,7 +345,7 @@ theorem comapOfIsLocalHomeomorph_apply_of_isOpenEmbedding (o' : HomologicalOrien
   have hφp : (p : M → N) = φ := (hp x).choose_spec.2
   let Uox : TopologicalSpace.Opens M := ⟨φ.source, φ.open_source⟩
   let W : Set M := U ∩ (Uox : Set M)
-  have hWo : IsOpen W := hUo.inter Uox.2
+  have hWo : IsOpen W := hUo.inter Uox.is_open'
   have hxW : x ∈ W := ⟨hx, hφx⟩
   have hWU : W ⊆ U := inter_subset_left
   have hWφ : W ⊆ (Uox : Set M) := inter_subset_right
@@ -355,12 +355,12 @@ theorem comapOfIsLocalHomeomorph_apply_of_isOpenEmbedding (o' : HomologicalOrien
     IsOpenEmbedding.inclusion hWφ (isOpen_induced_iff.2 ⟨W, hWo, by ext z; simp [W, Uox]⟩)
   have hpφ : IsOpenEmbedding (p ∘ (Subtype.val : Uox → M)) := by
     have hrestrict : (p : M → N) ∘ (Subtype.val : Uox → M) = φ.source.domRestrict φ :=
-      funext fun y ↦ congrFun hφp y.1
+      funext fun y ↦ congrFun hφp y.val
     exact hrestrict ▸ φ.isOpenEmbedding_restrict
   have hpW : IsOpenEmbedding (p ∘ (Subtype.val : W → M)) := hpU.comp hinclU
   have hdef :
       o'.comapOfIsLocalHomeomorph hp hEF x =
-        Uox.2.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨x, hφx⟩ n
+        Uox.is_open'.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨x, hφx⟩ n
           ((hpφ.localOrientationEquiv ⟨x, hφx⟩ n).symm (o' (p x))) := rfl
   apply (hinclU.localOrientationEquiv ⟨x, hxW⟩ n).symm.injective
   have h₁ :
@@ -388,7 +388,7 @@ theorem comapOfIsLocalHomeomorph_apply_of_isOpenEmbedding (o' : HomologicalOrien
   rw [hpW_eq] at hc
   rw [Equiv.apply_symm_apply, ← hc]
   change ((hinclφ.localOrientationEquiv ⟨x, hxW⟩ n).trans
-    (Uox.2.isOpenEmbedding_subtypeVal.localOrientationEquiv
+    (Uox.is_open'.isOpenEmbedding_subtypeVal.localOrientationEquiv
       (Set.inclusion hWφ ⟨x, hxW⟩) n)) _ = _
   rw [IsOpenEmbedding.localOrientationEquiv_trans]
 
@@ -403,7 +403,7 @@ theorem localIndex_comapOfIsLocalHomeomorph (o' : HomologicalOrientation N F n)
   have hUo : IsOpen φ.source := φ.open_source
   have hpU : IsOpenEmbedding (p ∘ (Subtype.val : φ.source → M)) := by
     have hrestrict : (p : M → N) ∘ (Subtype.val : φ.source → M) = φ.source.domRestrict φ :=
-      funext fun y ↦ congrFun hφp y.1
+      funext fun y ↦ congrFun hφp y.val
     exact hrestrict ▸ φ.isOpenEmbedding_restrict
   have hiso : ∀ z ∈ φ.source, p z = p x → z = x := fun z hz hpz ↦
     congrArg Subtype.val (hpU.injective (a₁ := ⟨z, hz⟩) (a₂ := ⟨x, hφx⟩) hpz)

@@ -190,9 +190,9 @@ noncomputable def gerstenhaberTransposedDefect (𝒜 : ℤ → Submodule R A)
     LinearMap.mk₂' R R
       (fun (x : 𝒜 p) (y : A) ↦
         { toFun := fun z ↦
-            B (z * x.1) y +
-              B x.1 ((InternalGrading.ofDecomposition 𝒜).koszulTwist (p - 1) z * y) -
-              (2 : ℕ) • (z * B x.1 y)
+            B (z * x.val) y +
+              B x.val ((InternalGrading.ofDecomposition 𝒜).koszulTwist (p - 1) z * y) -
+              (2 : ℕ) • (z * B x.val y)
           map_add' := fun z₁ z₂ ↦ by
             simp only [add_mul, map_add, LinearMap.add_apply, smul_add]
             abel
@@ -226,7 +226,7 @@ theorem gerstenhaberTransposedDefect_def (𝒜 : ℤ → Submodule R A) [DirectS
       B (z * x) y +
         B x ((InternalGrading.ofDecomposition 𝒜).koszulTwist (p - 1) z * y) -
         (2 : ℕ) • (z * B x y) := by
-  rw [gerstenhaberTransposedDefect, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [gerstenhaberTransposedDefect, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     DirectSum.decomposeLinearEquiv_apply, DirectSum.decompose_of_mem (ℳ := 𝒜) hx,
     ← DirectSum.lof_eq_of R ℤ (fun i : ℤ ↦ 𝒜 i), DirectSum.toModule_lof]
   rfl
@@ -378,7 +378,7 @@ theorem IsGradedPoissonAlgebra.bracket_one_right {k : ℤ} {B : A →ₗ[R] A �
   | zero => simp
   | add u v hu hv => rw [map_add, LinearMap.add_apply, hu, hv, add_zero]
   | @homogeneous p w =>
-    have h := hP.leibniz_right (1 : A) w.2 (SetLike.one_mem_graded 𝒜)
+    have h := hP.leibniz_right (1 : A) w.property (SetLike.one_mem_graded 𝒜)
     simp only [mul_one, one_mul, mul_zero, Int.negOnePow_zero, one_smul] at h
     exact left_eq_add.mp h
 
@@ -389,7 +389,8 @@ theorem IsGradedPoissonAlgebra.bracket_one_left {k : ℤ} {B : A →ₗ[R] A →
   | zero => simp
   | add u v hu hv => rw [map_add, hu, hv, add_zero]
   | @homogeneous q w =>
-    rw [hP.skew w.2 (SetLike.one_mem_graded 𝒜), hP.bracket_one_right w.1, smul_zero, neg_zero]
+    rw [hP.skew w.property
+        (SetLike.one_mem_graded 𝒜), hP.bracket_one_right w.val, smul_zero, neg_zero]
 
 /-- In any unital Gerstenhaber algebra, `B w 1 = 0` for all `w : A`. -/
 theorem IsGerstenhaberAlgebra.bracket_one_right {B : A →ₗ[R] A →ₗ[R] A}
@@ -492,17 +493,20 @@ private noncomputable def gradedAlgebraGerstWitnessPiece (R : Type u) [CommRing 
       (DirectSum.linearMap_ext R fun p ↦ LinearMap.ext fun x ↦ by
         simp only [LinearMap.comp_apply, DirectSum.coeLinearMap_lof, LinearMap.id_apply]
         rcases eq_or_ne p 0 with rfl | hp0
-        · have hx := mem_gerstWitnessPiece_zero.mp x.2
-          have h0 : proj0 x.1 = x := Subtype.ext (by apply TrivSqZeroExt.ext <;> simp [proj0, hx])
-          have h1 : proj1 x.1 = 0 := Subtype.ext (by apply TrivSqZeroExt.ext <;> simp [proj1, hx])
+        · have hx := mem_gerstWitnessPiece_zero.mp x.property
+          have h0 : proj0 x.val = x := Subtype.ext (by apply TrivSqZeroExt.ext <;> simp [proj0, hx])
+          have h1 : proj1 x.val = 0 := Subtype.ext (by apply TrivSqZeroExt.ext <;> simp [proj1, hx])
           simp [dec, h0, h1]
         · rcases eq_or_ne p 1 with rfl | hp1
-          · have hx := mem_gerstWitnessPiece_one.mp x.2
-            have h0 : proj0 x.1 = 0 := Subtype.ext (by apply TrivSqZeroExt.ext <;> simp [proj0, hx])
-            have h1 : proj1 x.1 = x := Subtype.ext (by apply TrivSqZeroExt.ext <;> simp [proj1, hx])
+          · have hx := mem_gerstWitnessPiece_one.mp x.property
+            have h0 : proj0 x.val = 0 :=
+                Subtype.ext (by apply TrivSqZeroExt.ext <;> simp [proj0, hx])
+            have h1 : proj1 x.val = x :=
+                Subtype.ext (by apply TrivSqZeroExt.ext <;> simp [proj1, hx])
             simp [dec, h0, h1]
           · have hx0 : x = 0 :=
-              Subtype.ext ((Submodule.eq_bot_iff _).mp (gerstWitnessPiece_eq_bot hp0 hp1) x.1 x.2)
+              Subtype.ext ((Submodule.eq_bot_iff _).mp
+                  (gerstWitnessPiece_eq_bot hp0 hp1) x.val x.property)
             subst hx0; simp)
   refine { one_mem := mem_gerstWitnessPiece_zero.mpr rfl, mul_mem := ?_, __ := hdec }
   intro p q a b ha hb
@@ -704,7 +708,7 @@ theorem exists_nonunital_oddElementBracket_eq_zero_of_ne_zero (R : Type u) [Comm
         rcases eq_or_ne p (-1) with rfl | hp
         · rfl
         · have hx0 : x = 0 := Subtype.ext
-            ((Submodule.eq_bot_iff _).mp (degNegOneOnly_eq_bot hp) x.1 x.2)
+            ((Submodule.eq_bot_iff _).mp (degNegOneOnly_eq_bot hp) x.val x.property)
           subst hx0; simp [dec])
   let θ : ZeroMulCarrier R := (1 : R)
   have hsmul0 (u : ℤˣ) : u • (0 : ZeroMulCarrier R) = 0 := by rw [Units.smul_def, zsmul_zero]

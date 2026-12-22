@@ -32,6 +32,11 @@ coloring criterion for `TauCeti.UniformHypergraph`:
 - `TauCeti.UniformHypergraph.exists_isListEdgeColoring_of_colorDegree_le`,
   `TauCeti.UniformHypergraph.isEdgeListColorable_of_eight_mul_maxDegree_le`,
   `TauCeti.UniformHypergraph.isEdgeListColorable_fanoHypergraph_seventyTwo`.
+
+## References
+
+* Anish Gupta, *A rate for the average vacancy of uniformly random matchings in linear
+  hypergraphs*, arXiv:2609.26133 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -51,7 +56,7 @@ theorem measurableSet_blockSigma_of_eq_on_finset {Ω ι : Type*} {α : ι → Ty
     (hEq : ∀ ⦃ω₁ ω₂ : Ω⦄, (∀ i ∈ S, Ξ i ω₁ = Ξ i ω₂) → (ω₁ ∈ A ↔ ω₂ ∈ A)) :
     MeasurableSet[TauCeti.Probability.blockSigma Ξ (S : Set ι)] A := by
   rw [TauCeti.Probability.blockSigma_coe_eq_comap_finset_restrict]
-  let r : Ω → ∀ i : ↥S, α i.1 := fun ω ↦ S.restrict (fun i ↦ Ξ i ω)
+  let r : Ω → ∀ i : ↥S, α i.val := fun ω ↦ S.restrict (fun i ↦ Ξ i ω)
   have hB_meas : MeasurableSet (r '' A) := (Set.to_countable (r '' A)).measurableSet
   refine ⟨r '' A, hB_meas, ?_⟩
   ext ω
@@ -135,8 +140,8 @@ private noncomputable def unifSublistPMF {s : Finset ℕ} {ℓ : ℕ} (hcard : #
 
 private lemma unifSublistPMF_real_eq_val {s : Finset ℕ} {ℓ : ℕ} (hcard : #s = ℓ) (hℓ : 1 ≤ ℓ)
     {γ : ℕ} (hγ : γ ∈ s) :
-    ((unifSublistPMF hcard hℓ).toMeasure).real {x : ↥s | x.1 = γ} = 1 / (ℓ : ℝ) := by
-  have hset : {x : ↥s | x.1 = γ} = ({⟨γ, hγ⟩} : Set ↥s) := by
+    ((unifSublistPMF hcard hℓ).toMeasure).real {x : ↥s | x.val = γ} = 1 / (ℓ : ℝ) := by
+  have hset : {x : ↥s | x.val = γ} = ({⟨γ, hγ⟩} : Set ↥s) := by
     ext ⟨x, hx⟩
     simp
   rw [hset, measureReal_def, PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton _),
@@ -181,17 +186,17 @@ theorem exists_isListEdgeColoring_of_colorDegree_le {k : ℕ} {V : Type*} [Decid
     (colorDegree_mono_list (fun e he ↦ (hL' e he).1) v γ).trans (hD v γ)
   let m : ℕ := #H.edges
   let φ : Fin m ≃ ↥H.edges := H.edges.equivFin.symm
-  let α : Fin m → Type := fun i ↦ ↥(L' (φ i).1)
-  have hα_card : ∀ i : Fin m, #(L' (φ i).1) = ℓ := fun i ↦ (hL' (φ i).1 (φ i).2).2
+  let α : Fin m → Type := fun i ↦ ↥(L' (φ i).val)
+  have hα_card : ∀ i : Fin m, #(L' (φ i).val) = ℓ := fun i ↦ (hL' (φ i).val (φ i).property).2
   let μ : ∀ i : Fin m, Measure (α i) := fun i ↦ (unifSublistPMF (hα_card i) hℓ).toMeasure
   let Palette : Finset ℕ := H.edges.biUnion L'
   let J : Finset (Fin m × Fin m × ℕ) :=
     ((univ : Finset (Fin m)) ×ˢ (univ : Finset (Fin m)) ×ˢ Palette).filter fun q ↦
-      q.1 < q.2.1 ∧ ¬ Disjoint (φ q.1).1 (φ q.2.1).1 ∧
-        q.2.2 ∈ L' (φ q.1).1 ∧ q.2.2 ∈ L' (φ q.2.1).1
+      q.1 < q.2.1 ∧ ¬ Disjoint (φ q.1).val (φ q.2.1).val ∧
+        q.2.2 ∈ L' (φ q.1).val ∧ q.2.2 ∈ L' (φ q.2.1).val
   let S : Fin m × Fin m × ℕ → Finset (Fin m) := fun q ↦ {q.1, q.2.1}
   let A : Fin m × Fin m × ℕ → Set (∀ i : Fin m, α i) :=
-    fun q ↦ {ω | (ω q.1).1 = q.2.2 ∧ (ω q.2.1).1 = q.2.2}
+    fun q ↦ {ω | (ω q.1).val = q.2.2 ∧ (ω q.2.1).val = q.2.2}
   let D_dep : Digraph (Fin m × Fin m × ℕ) := ⟨fun q₁ q₂ ↦ ¬ Disjoint (S q₁) (S q₂)⟩
   have hdep : IsEventDependencyDigraph D_dep A (Measure.pi μ) := by
     refine isEventDependencyDigraph_pi_of_finset_support μ S ?_ fun _ _ _ hnd ↦ hnd
@@ -203,7 +208,7 @@ theorem exists_isListEdgeColoring_of_colorDegree_le {k : ℕ} {V : Type*} [Decid
     intro q hq
     rcases mem_filter.mp hq with ⟨_, hlt, _, hγ₁, hγ₂⟩
     have hne : q.1 ≠ q.2.1 := ne_of_lt hlt
-    let s_cyl : ∀ i : Fin m, Set (α i) := fun i ↦ {x : α i | x.1 = q.2.2}
+    let s_cyl : ∀ i : Fin m, Set (α i) := fun i ↦ {x : α i | x.val = q.2.2}
     have hA_eq : A q = {ω | ∀ i ∈ ({q.1, q.2.1} : Finset (Fin m)), ω i ∈ s_cyl i} := by
       ext ω
       simp [A, s_cyl]
@@ -220,7 +225,7 @@ theorem exists_isListEdgeColoring_of_colorDegree_le {k : ℕ} {V : Type*} [Decid
   have htouch_card : ∀ r : Fin m, #(touchAt r) ≤ k * ℓ * D := by
     intro r
     let partner : Fin m × Fin m × ℕ → Finset V × ℕ :=
-      fun q' ↦ ((φ (if q'.1 = r then q'.2.1 else q'.1)).1, q'.2.2)
+      fun q' ↦ ((φ (if q'.1 = r then q'.2.1 else q'.1)).val, q'.2.2)
     have hinj : Set.InjOn partner (touchAt r : Set (Fin m × Fin m × ℕ)) := by
       intro q₁ hq₁ q₂ hq₂ hEq
       rcases mem_filter.mp (mem_coe.mp hq₁) with ⟨hq₁J, hr₁⟩
@@ -251,8 +256,8 @@ theorem exists_isListEdgeColoring_of_colorDegree_le {k : ℕ} {V : Type*} [Decid
             ite_eq_right_iff.mpr fun h ↦ (hne₂ h).elim] at hs_eq
           exact Prod.ext hs_eq (Prod.ext (h₁R.trans h₂R.symm) hγ_eq)
     let target : Finset (Finset V × ℕ) :=
-      (L' (φ r).1).biUnion fun γ' ↦
-        (H.colorConflictNeighbors L' (φ r).1 γ').map
+      (L' (φ r).val).biUnion fun γ' ↦
+        (H.colorConflictNeighbors L' (φ r).val γ').map
           ⟨fun f ↦ (f, γ'), fun _ _ h ↦ (Prod.mk.inj h).1⟩
     have hsub : (touchAt r).image partner ⊆ target := by
       intro p hp
@@ -267,37 +272,37 @@ theorem exists_isListEdgeColoring_of_colorDegree_le {k : ℕ} {V : Type*} [Decid
         · have hne : q'.1 ≠ r := ne_of_lt (hR ▸ hlt')
           simp only [s, hne, ↓reduceIte]
           exact hne
-      have hne_edge : (φ s).1 ≠ (φ r).1 := fun hEq ↦ hsr (φ.injective (Subtype.ext hEq))
-      have hnd_sr : ¬ Disjoint (φ r).1 (φ s).1 := by
+      have hne_edge : (φ s).val ≠ (φ r).val := fun hEq ↦ hsr (φ.injective (Subtype.ext hEq))
+      have hnd_sr : ¬ Disjoint (φ r).val (φ s).val := by
         rcases hr' with hL | hR
         · simp only [s, hL, ↓reduceIte]
           exact hL ▸ hnd'
         · have hne : q'.1 ≠ r := ne_of_lt (hR ▸ hlt')
           simp only [s, hne, ↓reduceIte]
           exact fun hd ↦ (hR ▸ hnd') hd.symm
-      have hγ_r : q'.2.2 ∈ L' (φ r).1 := by
+      have hγ_r : q'.2.2 ∈ L' (φ r).val := by
         rcases hr' with hL | hR
         · exact hL ▸ hγ₁'
         · exact hR ▸ hγ₂'
-      have hγ_s : q'.2.2 ∈ L' (φ s).1 := by
+      have hγ_s : q'.2.2 ∈ L' (φ s).val := by
         rcases hr' with hL | hR
         · simp only [s, hL, ↓reduceIte]
           exact hγ₂'
         · have hne : q'.1 ≠ r := ne_of_lt (hR ▸ hlt')
           simp only [s, hne, ↓reduceIte]
           exact hγ₁'
-      refine mem_biUnion.mpr ⟨q'.2.2, hγ_r, mem_map.mpr ⟨(φ s).1, ?_, rfl⟩⟩
-      exact mem_colorConflictNeighbors_iff.mpr ⟨(φ s).2, hne_edge, hnd_sr, hγ_s⟩
+      refine mem_biUnion.mpr ⟨q'.2.2, hγ_r, mem_map.mpr ⟨(φ s).val, ?_, rfl⟩⟩
+      exact mem_colorConflictNeighbors_iff.mpr ⟨(φ s).property, hne_edge, hnd_sr, hγ_s⟩
     calc #(touchAt r)
         = #((touchAt r).image partner) := (card_image_of_injOn hinj).symm
       _ ≤ #target := card_le_card hsub
-      _ ≤ ∑ γ' ∈ L' (φ r).1,
-            #((H.colorConflictNeighbors L' (φ r).1 γ').map
+      _ ≤ ∑ γ' ∈ L' (φ r).val,
+            #((H.colorConflictNeighbors L' (φ r).val γ').map
               ⟨fun f ↦ (f, γ'), fun _ _ h ↦ (Prod.mk.inj h).1⟩) := card_biUnion_le
-      _ ≤ ∑ _γ' ∈ L' (φ r).1, (k * D) := by
+      _ ≤ ∑ _γ' ∈ L' (φ r).val, (k * D) := by
             refine sum_le_sum fun γ' _ ↦ ?_
             rw [card_map]
-            exact card_colorConflictNeighbors_le (φ r).2 fun v _ ↦ hD' v γ'
+            exact card_colorConflictNeighbors_le (φ r).property fun v _ ↦ hD' v γ'
       _ = k * ℓ * D := by
             rw [sum_const, hα_card r, smul_eq_mul]
             ring
@@ -335,12 +340,12 @@ theorem exists_isListEdgeColoring_of_colorDegree_le {k : ℕ} {V : Type*} [Decid
     exact (div_le_one hℓ_pos).mpr hcritR
   have hpos := symmetric_lovasz_local_lemma_four_mul_pos hdep hd_one hp_bound hdeg_bound hlll_crit
   obtain ⟨ω, hω⟩ := nonempty_iInter_compl_of_pos hpos
-  let c : Finset V → ℕ := fun e ↦ if he : e ∈ H.edges then (ω (φ.symm ⟨e, he⟩)).1 else 0
+  let c : Finset V → ℕ := fun e ↦ if he : e ∈ H.edges then (ω (φ.symm ⟨e, he⟩)).val else 0
   refine ⟨c, ?_, ?_⟩
   · intro e he
     simp only [c, dite_eq_left he]
-    have hmem : (ω (φ.symm ⟨e, he⟩)).1 ∈ L' e := by
-      have hm := (ω (φ.symm ⟨e, he⟩)).2
+    have hmem : (ω (φ.symm ⟨e, he⟩)).val ∈ L' e := by
+      have hm := (ω (φ.symm ⟨e, he⟩)).property
       simpa only [Equiv.apply_symm_apply] using hm
     exact (hL' e he).1 hmem
   · intro e₁ he₁ e₂ he₂ hne hnd hEq
@@ -349,12 +354,12 @@ theorem exists_isListEdgeColoring_of_colorDegree_le {k : ℕ} {V : Type*} [Decid
     let r₂ : Fin m := φ.symm ⟨e₂, he₂⟩
     have hr_ne : r₁ ≠ r₂ := fun hrEq ↦
       hne (congrArg Subtype.val ((φ.symm.injective hrEq)))
-    let γ : ℕ := (ω r₁).1
+    let γ : ℕ := (ω r₁).val
     have hγ₁ : γ ∈ L' e₁ := by
-      have hm := (ω r₁).2
+      have hm := (ω r₁).property
       simpa only [r₁, Equiv.apply_symm_apply] using hm
     have hγ₂ : γ ∈ L' e₂ := by
-      have hm := (ω r₂).2
+      have hm := (ω r₂).property
       rw [← hEq] at hm
       simpa only [r₂, Equiv.apply_symm_apply] using hm
     have hγP : γ ∈ Palette := mem_biUnion.mpr ⟨e₁, he₁, hγ₁⟩

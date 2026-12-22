@@ -47,10 +47,10 @@ private lemma sumFinsuppEquivProdFinsupp_symm_eq_add_mapDomain {σ : Type*} (α 
     Finsupp.sumFinsuppEquivProdFinsupp.symm (α, β) =
       Finsupp.mapDomain Sum.inl α + Finsupp.mapDomain Sum.inr β := by
   ext (i | j)
-  · rw [Finsupp.sumFinsuppEquivProdFinsupp_symm_inl, Finsupp.add_apply,
+  · rw [Finsupp.sumFinsuppEquivProdFinsupp_symm_inl, add_apply,
       Finsupp.mapDomain_apply_of_injective Sum.inl_injective α i,
       Finsupp.mapDomain_of_notMem_range _ _ (by rintro ⟨x, ⟨⟩⟩), add_zero]
-  · rw [Finsupp.sumFinsuppEquivProdFinsupp_symm_inr, Finsupp.add_apply,
+  · rw [Finsupp.sumFinsuppEquivProdFinsupp_symm_inr, add_apply,
       Finsupp.mapDomain_of_notMem_range _ _ (by rintro ⟨x, ⟨⟩⟩),
       Finsupp.mapDomain_apply_of_injective Sum.inr_injective β j, zero_add]
 
@@ -64,7 +64,7 @@ private lemma sumFinsupp_symm_monomial_split {k σ : Type*} [CommSemiring k]
     mul_one, sumFinsuppEquivProdFinsupp_symm_eq_add_mapDomain]
 
 private lemma symbol_congr_bernstein {k σ : Type*} [CommRing k] {m₁ m₂ : ℕ} (hm : m₁ = m₂)
-    (u : bernsteinFiltration k σ m₁) (v : bernsteinFiltration k σ m₂) (huv : u.1 = v.1) :
+    (u : bernsteinFiltration k σ m₁) (v : bernsteinFiltration k σ m₂) (huv : u.val = v.val) :
     Algebra.Filtration.symbol (bernsteinFiltration k σ) m₁ u =
       Algebra.Filtration.symbol (bernsteinFiltration k σ) m₂ v := by
   subst hm; exact congrArg _ (Subtype.ext huv)
@@ -235,7 +235,8 @@ noncomputable def bernsteinFiltrationBasis (m : ℕ) :
       K (bernsteinFiltration K σ m) :=
   let v : {p : (σ →₀ ℕ) × (σ →₀ ℕ) // (p.1.sum fun _ d ↦ d) + (p.2.sum fun _ d ↦ d) ≤ m} →
       bernsteinFiltration K σ m := fun p ↦
-    ⟨XMonomial K p.1.1 * DMonomial K p.1.2, XMonomial_mul_DMonomial_mem_bernsteinFiltration p.2⟩
+    ⟨XMonomial K p.val.1 * DMonomial K p.val.2, XMonomial_mul_DMonomial_mem_bernsteinFiltration
+        p.property⟩
   Module.Basis.mk (v := v)
     (by
       have hcomp : (bernsteinFiltration K σ m).subtype ∘ v = pbwBasis K σ ∘ Subtype.val := by
@@ -257,7 +258,7 @@ noncomputable def bernsteinFiltrationBasis (m : ℕ) :
 theorem coe_bernsteinFiltrationBasis_apply (m : ℕ)
     (p : {p : (σ →₀ ℕ) × (σ →₀ ℕ) // (p.1.sum fun _ d ↦ d) + (p.2.sum fun _ d ↦ d) ≤ m}) :
     ((bernsteinFiltrationBasis K σ m p : bernsteinFiltration K σ m) : WeylAlgebra K σ) =
-      XMonomial K p.1.1 * DMonomial K p.1.2 := by simp [bernsteinFiltrationBasis]
+      XMonomial K p.val.1 * DMonomial K p.val.2 := by simp [bernsteinFiltrationBasis]
 
 /-- Every step `bernsteinFiltration K σ m` is a free `K`-module over a characteristic-zero
 integral domain `K`. -/
@@ -278,20 +279,20 @@ noncomputable def bernsteinIndexEquivSym [Fintype σ] (m : ℕ) :
         Finsupp.sum_fintype _ _ (fun _ ↦ rfl)]; rfl
   let e₁ : {p : (σ →₀ ℕ) × (σ →₀ ℕ) // (p.1.sum fun _ d ↦ d) + (p.2.sum fun _ d ↦ d) ≤ m} ≃
       {f : σ ⊕ σ → ℕ // ∑ u, f u ≤ m} :=
-    { toFun := fun p ↦ ⟨Sum.elim p.1.1 p.1.2, (hsum p.1) ▸ p.2⟩
+    { toFun := fun p ↦ ⟨Sum.elim p.val.1 p.val.2, (hsum p.val) ▸ p.property⟩
       invFun := fun f ↦
-        ⟨(Finsupp.equivFunOnFinite.symm (f.1 ∘ Sum.inl),
-          Finsupp.equivFunOnFinite.symm (f.1 ∘ Sum.inr)), by
-          rw [hsum, show Sum.elim (Finsupp.equivFunOnFinite.symm (f.1 ∘ Sum.inl))
-            (Finsupp.equivFunOnFinite.symm (f.1 ∘ Sum.inr)) = f.1 by ext (_ | _) <;> rfl]
-          exact f.2⟩
+        ⟨(Finsupp.equivFunOnFinite.symm (f.val ∘ Sum.inl),
+          Finsupp.equivFunOnFinite.symm (f.val ∘ Sum.inr)), by
+          rw [hsum, show Sum.elim (Finsupp.equivFunOnFinite.symm (f.val ∘ Sum.inl))
+            (Finsupp.equivFunOnFinite.symm (f.val ∘ Sum.inr)) = f.val by ext (_ | _) <;> rfl]
+          exact f.property⟩
       left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ by ext i <;> rfl
       right_inv := fun ⟨_, _⟩ ↦ by ext (_ | _) <;> rfl }
   let pad : (σ ⊕ σ → ℕ) → Option (σ ⊕ σ) → ℕ | f, none => m - ∑ u, f u | f, some u => f u
   let e₂ : {f : σ ⊕ σ → ℕ // ∑ u, f u ≤ m} ≃ {P : Option (σ ⊕ σ) → ℕ // ∑ x, P x = m} :=
-    { toFun := fun f ↦ ⟨pad f.1, by rw [Fintype.sum_option]; exact Nat.sub_add_cancel f.2⟩
-      invFun := fun P ↦ ⟨fun u ↦ P.1 (some u), by
-        have hP := P.2; rw [Fintype.sum_option] at hP; change ∑ u, P.1 (some u) ≤ m; omega⟩
+    { toFun := fun f ↦ ⟨pad f.val, by rw [Fintype.sum_option]; exact Nat.sub_add_cancel f.property⟩
+      invFun := fun P ↦ ⟨fun u ↦ P.val (some u), by
+        have hP := P.property; rw [Fintype.sum_option] at hP; change ∑ u, P.val (some u) ≤ m; omega⟩
       left_inv := fun ⟨_, _⟩ ↦ by ext; rfl
       right_inv := fun ⟨P, hP⟩ ↦ by
         rw [Fintype.sum_option] at hP; ext (_ | _)
@@ -332,7 +333,7 @@ theorem finrank_bernsteinFiltration_symm [Fintype σ] (m : ℕ) :
 
 omit [IsDomain K] [CharZero K] in
 private lemma principalSymbol_congr_deg {m₁ m₂ : ℕ} (hm : m₁ = m₂)
-    (u : bernsteinFiltration K σ m₁) (v : bernsteinFiltration K σ m₂) (huv : u.1 = v.1) :
+    (u : bernsteinFiltration K σ m₁) (v : bernsteinFiltration K σ m₂) (huv : u.val = v.val) :
     (DirectSum.of (Algebra.Filtration.GradedPiece (bernsteinFiltration K σ)) m₁
       (Algebra.Filtration.principalSymbol (bernsteinFiltration K σ) m₁ u)) m₂ =
       Algebra.Filtration.principalSymbol (bernsteinFiltration K σ) m₂ v := by
@@ -455,8 +456,8 @@ private lemma associatedGradedBernsteinAlgHom_injective :
         intro w hw; rw [Algebra.Filtration.prev_succ, bernsteinFiltration_def] at hw
         refine Submodule.span_induction
           (p := fun u _ ↦ (pbwBasis K σ).repr u (Finsupp.sumFinsuppEquivProdFinsupp s₀) = 0)
-          ?_ (by simp) (fun _ _ _ _ h₁ h₂ ↦ by rw [map_add, Finsupp.add_apply, h₁, h₂, add_zero])
-          (fun r _ _ hu ↦ by rw [map_smul, Finsupp.smul_apply, hu, smul_zero]) hw
+          ?_ (by simp) (fun _ _ _ _ h₁ h₂ ↦ by rw [map_add, add_apply, h₁, h₂, add_zero])
+          (fun r _ _ hu ↦ by rw [map_smul, smul_apply, hu, smul_zero]) hw
         rintro _ ⟨α, β, hab, rfl⟩
         rw [show XMonomial K α * DMonomial K β = pbwBasis K σ (α, β) from
           (pbwBasis_apply K σ (α, β)).symm, Module.Basis.repr_self]
@@ -473,7 +474,7 @@ private lemma associatedGradedBernsteinAlgHom_injective :
       induction S using Finset.induction_on with
       | empty => simp
       | insert a S ha ih =>
-        rw [Finset.sum_insert ha, Finset.sum_insert ha, Finsupp.add_apply, ih]
+        rw [Finset.sum_insert ha, Finset.sum_insert ha, add_apply, ih]
     rw [Submodule.coe_sum, map_sum, hsum_apply, Finset.sum_eq_single s₀] at hrepr
     · simp only [liftElem, hs₀, ↓reduceDIte, map_smul, ← pbwBasis_apply,
         Module.Basis.repr_self, Finsupp.smul_single, smul_eq_mul, mul_one,

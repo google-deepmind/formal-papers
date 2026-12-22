@@ -212,11 +212,11 @@ theorem universal_pullback_hasBlocks {m : ℕ} {p q : Fin (m + 1) → ℕ}
           lt_of_le_of_ne (Finset.min'_le U _ hpj_mem) (Finset.ne_of_mem_erase hpj).symm
         obtain ⟨j₀, _, hj₀⟩ := Finset.mem_image.1 (hsub (Finset.min'_mem U hUne))
         have hjlt : j₀ < j := hp.lt_iff_lt.1 (hj₀.symm ▸ hpj_gt)
-        have hjpos : 0 < j.1 := Nat.lt_of_le_of_lt (Nat.zero_le _) hjlt
-        let j' : Fin m := ⟨j.1 - 1, by omega⟩
+        have hjpos : 0 < j.val := Nat.lt_of_le_of_lt (Nat.zero_le _) hjlt
+        let j' : Fin m := ⟨j.val - 1, by omega⟩
         have hj_eq : j = j'.succ := by ext; simp [j']; omega
         have hj₀_le : j₀ ≤ j'.castSucc := by
-          change j₀.1 ≤ j.1 - 1; exact Nat.le_sub_one_of_lt hjlt
+          change j₀.val ≤ j.val - 1; exact Nat.le_sub_one_of_lt hjlt
         have hsmin_k : k ≤ smin := by
           obtain ⟨i, _, hi⟩ := Finset.mem_biUnion.1 (Finset.min'_mem U hUne)
           exact hS.le_of_mem i hi
@@ -225,11 +225,11 @@ theorem universal_pullback_hasBlocks {m : ℕ} {p q : Fin (m + 1) → ℕ}
           _ ≤ p j'.castSucc := hp.monotone hj₀_le
           _ ≤ q j'.succ := hdom j'
           _ = q j := by rw [hj_eq]
-      let B : Fin k → ℕ := fun i ↦ if i.1 = 0 then 2 else 3
+      let B : Fin k → ℕ := fun i ↦ if i.val = 0 then 2 else 3
       let g_i : Fin k → ℕ → ℝ := fun i ↦ pb (f i) (S i ∩ U.erase smin)
       let T_i : Fin k → Finset ℕ := fun i ↦ T (S i ∩ U.erase smin)
       have hbi : ∀ i : Fin k, HasBlocks (B i) (g_i i) (T_i i) := fun i ↦ by
-        by_cases hi0 : i.1 = 0
+        by_cases hi0 : i.val = 0
         · have hiEq : i = ⟨0, hS.one_le⟩ := Fin.ext hi0
           have hset : S i ∩ U.erase smin = (S i).erase ((S i).min' (hS.nonempty i)) := by
             ext x; simp only [Finset.mem_inter, Finset.mem_erase, hmin0, hiEq]
@@ -896,11 +896,11 @@ theorem interleaving_hasBlocks {d r : ℕ} {u : Fin r → ℕ → ℝ} {S : Fin 
       · rw [hIavg_empty]
         simp only [Finset.card_empty, mul_zero, Finset.sum_empty, Finset.biUnion_empty]
         exact HasBlocks.zero 0 ∅
-      · have hIavg_ne : I_avg.Nonempty := Finset.nonempty_iff_ne_empty.2 hIavg_empty
-        have havg_wit (i : I_avg) : IsAvg i.1 :=
-          (hcase i.1).resolve_left (Finset.mem_filter.1 i.2).2
+      · have hIavg_ne : I_avg.Nonempty := Finset.ne_empty_iff_nonempty.1 hIavg_empty
+        have havg_wit (i : I_avg) : IsAvg i.val :=
+          (hcase i.val).resolve_left (Finset.mem_filter.1 i.property).2
         choose k f T hTadm hfK huf hST using havg_wit
-        let j : I_avg → ℕ := fun i ↦ Nat.log 2 ((S i.1).min' (hu i.1).mPlus.nonempty)
+        let j : I_avg → ℕ := fun i ↦ Nat.log 2 ((S i.val).min' (hu i.val).mPlus.nonempty)
         let J : Finset ℕ := Finset.univ.image j
         let L := J.card
         have hL_pos : 1 ≤ L := Finset.Nonempty.card_pos <| by
@@ -912,16 +912,16 @@ theorem interleaving_hasBlocks {d r : ℕ} {u : Fin r → ℕ → ℝ} {S : Fin 
         have he_mem (ℓ : Fin L) : e ℓ ∈ J := Finset.orderEmbOfFin_mem J rfl ℓ
         let top := (I_avg.biUnion S).sup id + 1
         let upper (ℓ : Fin L) : ℕ :=
-          if h : ℓ.1 + 1 < L then 2 ^ e ⟨ℓ.1 + 1, h⟩ else max top (2 ^ e ℓ)
+          if h : ℓ.val + 1 < L then 2 ^ e ⟨ℓ.val + 1, h⟩ else max top (2 ^ e ℓ)
         let I (ℓ : Fin L) : Finset ℕ := Finset.Ico (2 ^ e ℓ) (upper ℓ)
         let T_loc (ℓ : Fin L) : Finset ℕ := I_avg.biUnion S ∩ I ℓ
         have hI_ord : ∀ {ℓ₁ ℓ₂ : Fin L}, ℓ₁ < ℓ₂ → ∀ a ∈ I ℓ₁, ∀ b ∈ I ℓ₂, a < b := by
           intro ℓ₁ ℓ₂ hlt a ha b hb
-          have h1 : ℓ₁.1 + 1 < L := lt_of_le_of_lt (Nat.succ_le_of_lt hlt) ℓ₂.2
-          have ha_lt : a < 2 ^ e ⟨ℓ₁.1 + 1, h1⟩ := by
+          have h1 : ℓ₁.val + 1 < L := lt_of_le_of_lt (Nat.succ_le_of_lt hlt) ℓ₂.isLt
+          have ha_lt : a < 2 ^ e ⟨ℓ₁.val + 1, h1⟩ := by
             have := (Finset.mem_Ico.1 ha).2; simp only [upper, h1, dite_true] at this; exact this
           have hb_ge : 2 ^ e ℓ₂ ≤ b := (Finset.mem_Ico.1 hb).1
-          have hpow_le : 2 ^ e ⟨ℓ₁.1 + 1, h1⟩ ≤ 2 ^ e ℓ₂ :=
+          have hpow_le : 2 ^ e ⟨ℓ₁.val + 1, h1⟩ ≤ 2 ^ e ℓ₂ :=
             Nat.pow_le_pow_right (by decide) (e.monotone (Fin.mk_le_mk.2 (Nat.succ_le_of_lt hlt)))
           omega
         have hTloc_ord : ∀ {ℓ₁ ℓ₂ : Fin L}, ℓ₁ < ℓ₂ →
@@ -955,10 +955,10 @@ theorem interleaving_hasBlocks {d r : ℕ} {u : Fin r → ℕ → ℝ} {S : Fin 
               dsimp only [upper]
               split_ifs with hnext
               · by_contra hnot; push Not at hnot
-                have hmem : (⟨ℓ.1 + 1, hnext⟩ : Fin L) ∈ Sx :=
+                have hmem : (⟨ℓ.val + 1, hnext⟩ : Fin L) ∈ Sx :=
                   Finset.mem_filter.2 ⟨Finset.mem_univ _, hnot⟩
-                have hle := Finset.le_max' Sx ⟨ℓ.1 + 1, hnext⟩ hmem
-                have : ℓ.1 + 1 ≤ ℓ.1 := hle
+                have hle := Finset.le_max' Sx ⟨ℓ.val + 1, hnext⟩ hmem
+                have : ℓ.val + 1 ≤ ℓ.val := hle
                 omega
               · exact lt_of_lt_of_le hxtop (le_max_left _ _)
             exact ⟨ℓ, ⟨i, hi, hxi⟩, Finset.mem_Ico.2 ⟨hℓ_le, hℓ_lt⟩⟩
@@ -969,12 +969,12 @@ theorem interleaving_hasBlocks {d r : ℕ} {u : Fin r → ℕ → ℝ} {S : Fin 
           intro ℓ ac hac
           obtain ⟨x, hx⟩ := (Finset.mem_filter.1 hac).2
           obtain ⟨hxT, hxI⟩ := Finset.mem_inter.1 hx
-          have hxS : x ∈ S ac.1.1 := by
+          have hxS : x ∈ S ac.1.val := by
             rw [hST ac.1]; exact Finset.mem_biUnion.2 ⟨ac.2, Finset.mem_univ _, hxT⟩
           have hxmin : 2 ^ j ac.1 ≤ x := by
-            have hmin_pos : (S ac.1.1).min' (hu ac.1.1).mPlus.nonempty ≠ 0 := by
-              have := (hu ac.1.1).mPlus.one_le_of_mem
-                (Finset.min'_mem (S ac.1.1) (hu ac.1.1).mPlus.nonempty)
+            have hmin_pos : (S ac.1.val).min' (hu ac.1.val).mPlus.nonempty ≠ 0 := by
+              have := (hu ac.1.val).mPlus.one_le_of_mem
+                (Finset.min'_mem (S ac.1.val) (hu ac.1.val).mPlus.nonempty)
               omega
             exact (Nat.pow_log_le_self 2 hmin_pos).trans (Finset.min'_le _ x hxS)
           by_contra hgt; push Not at hgt
@@ -983,12 +983,12 @@ theorem interleaving_hasBlocks {d r : ℕ} {u : Fin r → ℕ → ℝ} {S : Fin 
             exact Finset.mem_image.2 ⟨ac.1, Finset.mem_univ _, rfl⟩
           obtain ⟨t₀, ht₀⟩ := hjJ
           have hlt_t : ℓ < t₀ := e.lt_iff_lt.1 (ht₀.symm ▸ hgt)
-          have hnext : ℓ.1 + 1 < L := lt_of_le_of_lt (Nat.succ_le_of_lt hlt_t) t₀.2
-          have hx_lt : x < 2 ^ e ⟨ℓ.1 + 1, hnext⟩ := by
+          have hnext : ℓ.val + 1 < L := lt_of_le_of_lt (Nat.succ_le_of_lt hlt_t) t₀.isLt
+          have hx_lt : x < 2 ^ e ⟨ℓ.val + 1, hnext⟩ := by
             have := (Finset.mem_Ico.1 hxI).2
             simp only [upper, hnext, dite_true] at this
             exact this
-          have hpow_le : 2 ^ e ⟨ℓ.1 + 1, hnext⟩ ≤ 2 ^ j ac.1 := by
+          have hpow_le : 2 ^ e ⟨ℓ.val + 1, hnext⟩ ≤ 2 ^ j ac.1 := by
             rw [← ht₀]
             exact Nat.pow_le_pow_right (by decide)
               (e.monotone (Fin.mk_le_mk.2 (Nat.succ_le_of_lt hlt_t)))
@@ -1010,8 +1010,8 @@ theorem interleaving_hasBlocks {d r : ℕ} {u : Fin r → ℕ → ℝ} {S : Fin 
             rw [heq, Finset.card_sigma]
             exact Finset.sum_congr rfl fun i _ ↦ Finset.card_fin (k i)
           have hk_lt (i : I_avg) : k i ≤ 2 ^ (j i + 1) := by
-            set m0 := (S i.1).min' (hu i.1).mPlus.nonempty
-            have hmin : m0 ∈ S i.1 := Finset.min'_mem _ _
+            set m0 := (S i.val).min' (hu i.val).mPlus.nonempty
+            have hmin : m0 ∈ S i.val := Finset.min'_mem _ _
             rw [hST i] at hmin
             obtain ⟨c, _, hc⟩ := Finset.mem_biUnion.1 hmin
             have hk_le : k i ≤ m0 := (hTadm i).le_of_mem c hc
@@ -1053,15 +1053,16 @@ theorem interleaving_hasBlocks {d r : ℕ} {u : Fin r → ℕ → ℝ} {S : Fin 
           let m := (A ℓ).card
           let eqv : Fin m ≃ A ℓ := (Fintype.equivFinOfCardEq (Fintype.card_coe (A ℓ))).symm
           let uc : Fin m → ℕ → ℝ :=
-            fun idx ↦ Tsirelson.restrict (I ℓ) (f (eqv idx).1.1 (eqv idx).1.2)
-          let Sc : Fin m → Finset ℕ := fun idx ↦ T (eqv idx).1.1 (eqv idx).1.2 ∩ I ℓ
+            fun idx ↦ Tsirelson.restrict (I ℓ) (f (eqv idx).val.1 (eqv idx).val.2)
+          let Sc : Fin m → Finset ℕ := fun idx ↦ T (eqv idx).val.1 (eqv idx).val.2 ∩ I ℓ
           have huc : ∀ idx : Fin m, KPlusD d (uc idx) (Sc idx) := fun idx ↦
-            (hfK (eqv idx).1.1 (eqv idx).1.2).restrict (Finset.mem_filter.1 (eqv idx).2).2
+            (hfK (eqv idx).val.1 (eqv idx).val.2).restrict (Finset.mem_filter.1
+                (eqv idx).property).2
           have hSc_disj : Pairwise (fun a b : Fin m ↦ Disjoint (Sc a) (Sc b)) := by
             intro a b hab
-            have hne : (eqv a).1 ≠ (eqv b).1 := fun h ↦ hab (eqv.injective (Subtype.ext h))
+            have hne : (eqv a).val ≠ (eqv b).val := fun h ↦ hab (eqv.injective (Subtype.ext h))
             refine Disjoint.mono Finset.inter_subset_left Finset.inter_subset_left ?_
-            by_cases hi : (eqv a).1.1 = (eqv b).1.1
+            by_cases hi : (eqv a).val.1 = (eqv b).val.1
             · rcases h1 : eqv a with ⟨⟨ia, ca⟩, ha⟩
               rcases h2 : eqv b with ⟨⟨ib, cb⟩, hb⟩
               rw [h1, h2] at hi hne
@@ -1070,19 +1071,19 @@ theorem interleaving_hasBlocks {d r : ℕ} {u : Fin r → ℕ → ℝ} {S : Fin 
               have hcne : ca ≠ cb := fun hc ↦ hne (by subst hc; rfl)
               exact (hTadm ia).disjoint hcne
             · have hSdisj := hdisj (fun h ↦ hi (Subtype.ext h))
-              have hsub1 : T (eqv a).1.1 (eqv a).1.2 ⊆ S (eqv a).1.1.1 := by
-                rw [hST (eqv a).1.1]; exact Finset.subset_biUnion_of_mem _ (Finset.mem_univ _)
-              have hsub2 : T (eqv b).1.1 (eqv b).1.2 ⊆ S (eqv b).1.1.1 := by
-                rw [hST (eqv b).1.1]; exact Finset.subset_biUnion_of_mem _ (Finset.mem_univ _)
+              have hsub1 : T (eqv a).val.1 (eqv a).val.2 ⊆ S (eqv a).val.1.val := by
+                rw [hST (eqv a).val.1]; exact Finset.subset_biUnion_of_mem _ (Finset.mem_univ _)
+              have hsub2 : T (eqv b).val.1 (eqv b).val.2 ⊆ S (eqv b).val.1.val := by
+                rw [hST (eqv b).val.1]; exact Finset.subset_biUnion_of_mem _ (Finset.mem_univ _)
               exact hSdisj.mono hsub1 hsub2
           have hih := ih huc hSc_disj
           have hsub_loc : Finset.univ.biUnion Sc ⊆ T_loc ℓ := by
             refine Finset.biUnion_subset.2 fun idx _ x hx ↦ ?_
             obtain ⟨hxT, hxI⟩ := Finset.mem_inter.1 hx
             refine Finset.mem_inter.2
-              ⟨Finset.mem_biUnion.2 ⟨(eqv idx).1.1.1, (eqv idx).1.1.2, ?_⟩, hxI⟩
-            rw [hST (eqv idx).1.1]
-            exact Finset.mem_biUnion.2 ⟨(eqv idx).1.2, Finset.mem_univ _, hxT⟩
+              ⟨Finset.mem_biUnion.2 ⟨(eqv idx).val.1.val, (eqv idx).val.1.property, ?_⟩, hxI⟩
+            rw [hST (eqv idx).val.1]
+            exact Finset.mem_biUnion.2 ⟨(eqv idx).val.2, Finset.mem_univ _, hxT⟩
           have hge_loc : ∀ x ∈ T_loc ℓ, 2 ^ e ℓ ≤ x := fun x hx ↦
             (Finset.mem_Ico.1 (Finset.mem_inter.1 hx).2).1
           have hM_le : 8 * m ≤ (2 ^ b ℓ - 1) * 2 ^ e ℓ := by
@@ -1167,49 +1168,49 @@ theorem interleaving_hasBlocks {d r : ℕ} {u : Fin r → ℕ → ℝ} {S : Fin 
                 ∑ ℓ ∈ Finset.univ.filter (fun ℓ : Fin L ↦ t ≤ ℓ),
                   ((2 : ℝ) ^ e t / (2 : ℝ) ^ e ℓ) ≤ 2 := by
               have hterm : ∀ ℓ ∈ Finset.univ.filter (fun ℓ : Fin L ↦ t ≤ ℓ),
-                  (2 : ℝ) ^ e t / (2 : ℝ) ^ e ℓ ≤ (1 / 2 : ℝ) ^ (ℓ.1 - t.1) := by
+                  (2 : ℝ) ^ e t / (2 : ℝ) ^ e ℓ ≤ (1 / 2 : ℝ) ^ (ℓ.val - t.val) := by
                 intro ℓ hℓ
                 have htl : t ≤ ℓ := (Finset.mem_filter.1 hℓ).2
-                have hdiff : e t + (ℓ.1 - t.1) ≤ e ℓ := by
+                have hdiff : e t + (ℓ.val - t.val) ≤ e ℓ := by
                   have hmono_diff :
-                      ∀ (d : ℕ) (hd : t.1 + d < L), e t + d ≤ e ⟨t.1 + d, hd⟩ := by
+                      ∀ (d : ℕ) (hd : t.val + d < L), e t + d ≤ e ⟨t.val + d, hd⟩ := by
                     intro d
                     induction d with
                     | zero => intro hd; simp
                     | succ d ihd =>
                       intro hd
                       have hlt := e.strictMono
-                        (show (⟨t.1 + d, by omega⟩ : Fin L) < ⟨t.1 + (d + 1), hd⟩ from
+                        (show (⟨t.val + d, by omega⟩ : Fin L) < ⟨t.val + (d + 1), hd⟩ from
                           Fin.mk_lt_mk.2 (by omega))
                       have := ihd (by omega)
                       omega
-                  have hEq : (⟨t.1 + (ℓ.1 - t.1), by omega⟩ : Fin L) = ℓ :=
+                  have hEq : (⟨t.val + (ℓ.val - t.val), by omega⟩ : Fin L) = ℓ :=
                     Fin.ext (by dsimp only; omega)
-                  have := hmono_diff (ℓ.1 - t.1) (by omega)
+                  have := hmono_diff (ℓ.val - t.val) (by omega)
                   rwa [hEq] at this
-                have hpow : (2 : ℝ) ^ (e t + (ℓ.1 - t.1)) ≤ (2 : ℝ) ^ e ℓ :=
+                have hpow : (2 : ℝ) ^ (e t + (ℓ.val - t.val)) ≤ (2 : ℝ) ^ e ℓ :=
                   pow_le_pow_right₀ (by norm_num) hdiff
                 rw [pow_add] at hpow
                 rw [one_div_pow, div_le_div_iff₀ (by positivity) (by positivity)]
                 simpa [one_mul] using hpow
-              have hinj_sub : Set.InjOn (fun ℓ : Fin L ↦ ℓ.1 - t.1)
+              have hinj_sub : Set.InjOn (fun ℓ : Fin L ↦ ℓ.val - t.val)
                   (Finset.univ.filter fun ℓ : Fin L ↦ t ≤ ℓ) := by
                 intro a ha b hb hab
                 dsimp only at hab
-                have hta : t.1 ≤ a.1 := (Finset.mem_filter.1 ha).2
-                have htb : t.1 ≤ b.1 := (Finset.mem_filter.1 hb).2
+                have hta : t.val ≤ a.val := (Finset.mem_filter.1 ha).2
+                have htb : t.val ≤ b.val := (Finset.mem_filter.1 hb).2
                 ext; omega
               have himg_sub : (Finset.univ.filter fun ℓ : Fin L ↦ t ≤ ℓ).image
-                  (fun ℓ : Fin L ↦ ℓ.1 - t.1) ⊆ Finset.range L := by
+                  (fun ℓ : Fin L ↦ ℓ.val - t.val) ⊆ Finset.range L := by
                 intro x hx
                 obtain ⟨ℓ, _, rfl⟩ := Finset.mem_image.1 hx
-                exact Finset.mem_range.2 (Nat.lt_of_le_of_lt (Nat.sub_le _ _) ℓ.2)
+                exact Finset.mem_range.2 (Nat.lt_of_le_of_lt (Nat.sub_le _ _) ℓ.isLt)
               calc ∑ ℓ ∈ Finset.univ.filter (fun ℓ : Fin L ↦ t ≤ ℓ),
                       ((2 : ℝ) ^ e t / (2 : ℝ) ^ e ℓ)
                   ≤ ∑ ℓ ∈ Finset.univ.filter (fun ℓ : Fin L ↦ t ≤ ℓ),
-                      (1 / 2 : ℝ) ^ (ℓ.1 - t.1) := Finset.sum_le_sum hterm
+                      (1 / 2 : ℝ) ^ (ℓ.val - t.val) := Finset.sum_le_sum hterm
                 _ = ∑ m ∈ (Finset.univ.filter fun ℓ : Fin L ↦ t ≤ ℓ).image
-                      (fun ℓ : Fin L ↦ ℓ.1 - t.1), (1 / 2 : ℝ) ^ m :=
+                      (fun ℓ : Fin L ↦ ℓ.val - t.val), (1 / 2 : ℝ) ^ m :=
                     (Finset.sum_image hinj_sub).symm
                 _ ≤ ∑ m ∈ Finset.range L, (1 / 2 : ℝ) ^ m :=
                     Finset.sum_le_sum_of_subset_of_nonneg himg_sub fun _ _ _ ↦ by positivity
@@ -1275,18 +1276,18 @@ theorem interleaving_hasBlocks {d r : ℕ} {u : Fin r → ℕ → ℝ} {S : Fin 
     -- Now insert the `I_sing.card` singletons into `havg_blk`:
     let s := I_sing.card
     let eqvS : Fin s ≃ I_sing := (Fintype.equivFinOfCardEq (Fintype.card_coe I_sing)).symm
-    have hsing_wit (j : Fin s) : ∃ p, 1 ≤ p ∧ u (eqvS j).1 = (fun n ↦ if n = p then 1 else 0) ∧
-        S (eqvS j).1 = {p} := (Finset.mem_filter.1 (eqvS j).2).2
+    have hsing_wit (j : Fin s) : ∃ p, 1 ≤ p ∧ u (eqvS j).val = (fun n ↦ if n = p then 1 else 0) ∧
+        S (eqvS j).val = {p} := (Finset.mem_filter.1 (eqvS j).property).2
     choose ps hps1 hpsu hpsS using hsing_wit
     have hps_inj : Function.Injective ps := fun j₁ j₂ hEq ↦ by
       by_contra hne
-      have hi : (eqvS j₁).1 ≠ (eqvS j₂).1 := fun h ↦ hne (eqvS.injective (Subtype.ext h))
+      have hi : (eqvS j₁).val ≠ (eqvS j₂).val := fun h ↦ hne (eqvS.injective (Subtype.ext h))
       exact Finset.disjoint_left.1 (hdisj hi) (hpsS j₁ ▸ Finset.mem_singleton_self _)
         (hpsS j₂ ▸ hEq ▸ Finset.mem_singleton_self _)
     have hps_disj : ∀ j : Fin s, ps j ∉ I_avg.biUnion S := fun j hmem ↦ by
       obtain ⟨i, hi, hpi⟩ := Finset.mem_biUnion.1 hmem
-      have hne : (eqvS j).1 ≠ i := fun h ↦ by
-        have h1 := (Finset.mem_filter.1 (eqvS j).2).2
+      have hne : (eqvS j).val ≠ i := fun h ↦ by
+        have h1 := (Finset.mem_filter.1 (eqvS j).property).2
         have h2 := (Finset.mem_filter.1 hi).2
         exact h2 (h ▸ h1)
       exact Finset.disjoint_left.1 (hdisj hne) (hpsS j ▸ Finset.mem_singleton_self _) hpi
@@ -1299,7 +1300,7 @@ theorem interleaving_hasBlocks {d r : ℕ} {u : Fin r → ℕ → ℝ} {S : Fin 
         exact Finset.mem_biUnion.2 ⟨i, Finset.mem_univ _, hi⟩
       · obtain ⟨j, _, rfl⟩ := Finset.mem_image.1 h2
         exact Finset.mem_biUnion.2
-          ⟨(eqvS j).1, Finset.mem_univ _, hpsS j ▸ Finset.mem_singleton_self _⟩
+          ⟨(eqvS j).val, Finset.mem_univ _, hpsS j ▸ Finset.mem_singleton_self _⟩
     refine ((hins.mono hB_le).subset hT_sub).of_le fun n ↦ le_of_eq ?_
     rw [← Finset.sum_filter_add_sum_filter_not Finset.univ IsSing, add_comm]
     congr 1

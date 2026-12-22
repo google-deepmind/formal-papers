@@ -47,6 +47,12 @@ positive and separation witnesses:
 ## Formalization notes
 
 None.
+
+## References
+
+* Kristóf Bérczi, Boglárka Gehér, András Imolay, László Lovász, Tamás Schwarcz, *Monotonic
+  Decompositions of Submodular Set Functions*, arXiv:2406.04728 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -686,7 +692,7 @@ theorem partitionSum_strict_witness :
     refine lt_of_le_of_ne le_top fun heq ↦ ?_
     have h0mem : ({0} : Set ℕ) ∈ Q.parts :=
       (Finpartition.mem_ofIndexed_parts Finset.univ q hdisj hcov).mpr
-        ⟨Set.singleton_ne_empty 0, 0, Finset.mem_univ 0, rfl⟩
+        ⟨(Set.singleton_nonempty 0).ne_empty, 0, Finset.mem_univ 0, rfl⟩
     rw [heq] at h0mem
     have h0univ := Finset.mem_singleton.mp (Finpartition.parts_top_subset _ h0mem)
     have h1mem : (1 : ℕ) ∈ (Set.univ : Set ℕ) := Set.mem_univ 1

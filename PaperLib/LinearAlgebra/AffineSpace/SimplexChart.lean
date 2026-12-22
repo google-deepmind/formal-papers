@@ -201,14 +201,14 @@ theorem coordBarycentric_mem_range_weights_iff {α : EuclideanSpace ℝ (Fin k)}
 with `Affine.Simplex.coordBarycentric` at $\alpha$ and $i$. -/
 @[grind =]
 theorem fullSimplexEquivStdSimplex_weights_apply (α : TauCeti.fullSimplex k) (i : Fin (k + 1)) :
-    (TauCeti.fullSimplexEquivStdSimplex k α).weights i = coordBarycentric α.1 i := by
+    (TauCeti.fullSimplexEquivStdSimplex k α).weights i = coordBarycentric α.val i := by
   cases i using Fin.cases <;> simp
 
 /-- The weight function of `TauCeti.fullSimplexEquivStdSimplex` at $\alpha \in E_k$ equals
 `Affine.Simplex.coordBarycentric` at $\alpha$. -/
 theorem fullSimplexEquivStdSimplex_weights_eq_coordBarycentric (α : TauCeti.fullSimplex k) :
     ((TauCeti.fullSimplexEquivStdSimplex k α).weights : Fin (k + 1) → ℝ) =
-      coordBarycentric α.1 :=
+      coordBarycentric α.val :=
   funext (fullSimplexEquivStdSimplex_weights_apply α)
 
 /-- Extending the inverse of `TauCeti.fullSimplexEquivStdSimplex` at $w \in \Delta^k$ via
@@ -216,7 +216,7 @@ theorem fullSimplexEquivStdSimplex_weights_eq_coordBarycentric (α : TauCeti.ful
 @[grind =]
 theorem coordBarycentric_fullSimplexEquivStdSimplex_symm
     (w : Convexity.StdSimplex ℝ (Fin (k + 1))) :
-    coordBarycentric ((TauCeti.fullSimplexEquivStdSimplex k).symm w).1 = w.weights := by
+    coordBarycentric ((TauCeti.fullSimplexEquivStdSimplex k).symm w).val = w.weights := by
   rw [← fullSimplexEquivStdSimplex_weights_eq_coordBarycentric, Homeomorph.apply_symm_apply]
 
 /-- The image of `TauCeti.fullSimplex` under `Affine.Simplex.coordBarycentric` equals the weight
@@ -230,8 +230,8 @@ theorem image_coordBarycentric_fullSimplex (k : ℕ) :
   · rintro ⟨α, hα, rfl⟩
     exact coordBarycentric_mem_range_weights_iff.mpr hα
   · obtain ⟨w, rfl⟩ := hβ
-    exact ⟨((TauCeti.fullSimplexEquivStdSimplex k).symm w).1,
-      ((TauCeti.fullSimplexEquivStdSimplex k).symm w).2,
+    exact ⟨((TauCeti.fullSimplexEquivStdSimplex k).symm w).val,
+      ((TauCeti.fullSimplexEquivStdSimplex k).symm w).property,
       coordBarycentric_fullSimplexEquivStdSimplex_symm w⟩
 
 /-- `Affine.Simplex.coordBarycentric` maps `TauCeti.fullSimplex` bijectively onto the weight range
@@ -420,7 +420,7 @@ theorem coordEquiv_apply_eq_sum_fullSimplexEquivStdSimplex (s : Affine.Simplex �
     (α : TauCeti.fullSimplex k) :
     (s.coordEquiv α : V) =
       ∑ i : Fin (k + 1), (TauCeti.fullSimplexEquivStdSimplex k α).weights i • s.points i := by
-  rw [coordEquiv_apply_coe, s.coordMap_eq_sum_coordBarycentric α.1]
+  rw [coordEquiv_apply_coe, s.coordMap_eq_sum_coordBarycentric α.val]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [fullSimplexEquivStdSimplex_weights_apply]
 

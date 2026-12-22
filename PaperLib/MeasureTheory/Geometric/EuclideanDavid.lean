@@ -37,6 +37,11 @@ This module proves Bate's Euclidean David inclusion theorem on top of
   `MeasureTheory.not_purelyUnrectifiable_of_n_independent_boundedBiLipAlbertiReps`
 - `MeasureTheory.not_purelyUnrectifiable_unitInterval_davidWitness`,
   `MeasureTheory.purelyUnrectifiable_singleton_davidNegativeWitness`
+
+## References
+
+* David Bate, *Characterising rectifiable metric spaces using tangent spaces*, arXiv:2109.12371
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -422,7 +427,7 @@ private lemma david_chaining_n_steps {K : Type*} [MetricSpace K] [MeasurableSpac
         inter_subset_left, fun y hy ↦ ?_, by simpa using hB0_lb⟩
       have hy_r : dist y x₀ ≤ r_init := mem_closedBall.mp hy.2
       have hfy : dist (f y) (f x₀) ≤ (C_lip : ℝ) * r_init :=
-        (hf.dist_le_mul y x₀).trans (mul_le_mul_of_nonneg_left hy_r C_lip.2)
+        (hf.dist_le_mul y x₀).trans (mul_le_mul_of_nonneg_left hy_r C_lip.val_nonneg)
       exact ⟨by simpa using hy_r, by simpa using hfy⟩
     | succ j ih =>
       have hj_lt : j < n := hj
@@ -518,20 +523,21 @@ private lemma exists_densLayerSeq {K : Type*} [MetricSpace K]
       (∀ k, ∀ x ∈ K_nat (k + 1), ∀ r ∈ Ioo (0 : ℝ) (R_nat (k + 1)),
         μ (ball x r \ K_nat k) < ENNReal.ofReal (ε_K * r ^ n)) := by
   let DS := {E : Set K // E ⊆ K₀ ∧ IsCompact E ∧ 0 < μ E}
-  let step (p : DS) : {q : DS × ℝ // q.1.1 ⊆ p.1 ∧ 0 < q.2 ∧
-      ∀ x ∈ q.1.1, ∀ r ∈ Ioo (0 : ℝ) q.2,
-        μ (ball x r \ p.1) < ENNReal.ofReal (ε_K * r ^ n)} :=
+  let step (p : DS) : {q : DS × ℝ // q.1.val ⊆ p.val ∧ 0 < q.2 ∧
+      ∀ x ∈ q.1.val, ∀ r ∈ Ioo (0 : ℝ) q.2,
+        μ (ball x r \ p.val) < ENNReal.ofReal (ε_K * r ^ n)} :=
     let h := exists_compact_density_subset hμ_ad hC₀ hr₀
-      (fun x hx r hr ↦ hup x (p.2.1 hx) r hr) p.2.2.1 p.2.2.2 hε_K
-    ⟨(⟨h.choose, h.choose_spec.choose_spec.1.trans p.2.1,
+      (fun x hx r hr ↦ hup x (p.property.1 hx) r hr) p.property.2.1 p.property.2.2 hε_K
+    ⟨(⟨h.choose, h.choose_spec.choose_spec.1.trans p.property.1,
         h.choose_spec.choose_spec.2.1, h.choose_spec.choose_spec.2.2.1⟩,
         h.choose_spec.choose), h.choose_spec.choose_spec.1, h.choose_spec.choose_spec.2.2.2.1,
       h.choose_spec.choose_spec.2.2.2.2⟩
-  let K_st : ℕ → DS := Nat.rec ⟨K₀, Subset.rfl, hK₀_comp, hK₀_pos⟩ fun _ p ↦ (step p).1.1
-  let R_nat : ℕ → ℝ := fun k ↦ Nat.rec r₀ (fun k' _ ↦ (step (K_st k')).1.2) k
-  exact ⟨fun k ↦ (K_st k).1, R_nat, rfl, rfl, fun k ↦ (K_st k).2.2.1, fun k ↦ (K_st k).2.2.2,
-    fun k ↦ (step (K_st k)).2.1, fun | 0 => hr₀ | k + 1 => (step (K_st k)).2.2.1,
-    fun k ↦ (step (K_st k)).2.2.2⟩
+  let K_st : ℕ → DS := Nat.rec ⟨K₀, Subset.rfl, hK₀_comp, hK₀_pos⟩ fun _ p ↦ (step p).val.1
+  let R_nat : ℕ → ℝ := fun k ↦ Nat.rec r₀ (fun k' _ ↦ (step (K_st k')).val.2) k
+  exact ⟨fun k ↦ (K_st k).val, R_nat, rfl, rfl, fun k ↦ (K_st k).property.2.1, fun k ↦
+      (K_st k).property.2.2,
+    fun k ↦ (step (K_st k)).property.1, fun | 0 => hr₀ | k + 1 => (step (K_st k)).property.2.1,
+    fun k ↦ (step (K_st k)).property.2.2⟩
 
 private lemma openness_compact_of_goodConeData
     {K : Type*} [MetricSpace K] [MeasurableSpace K] [BorelSpace K]
@@ -589,14 +595,14 @@ private lemma openness_compact_of_goodConeData
   have hR₀_m1 : R₀ ≤ 1 / (((gd.m₁ : ℝ) + 1) * (C_c + r_win)) :=
     (min_le_right _ _).trans ((min_le_right _ _).trans (min_le_right _ _))
   have h_chain_for (off : ℕ) (hoff : off + M_lay ≤ 2 * M_lay) :
-      ∀ (m : Fin M_lay) {x : K}, x ∈ K_nat (m.1 + 1 + off) →
+      ∀ (m : Fin M_lay) {x : K}, x ∈ K_nat (m.val + 1 + off) →
       ∀ {s : ℝ}, 0 < s → s < R₀ → ∀ {u : EuclideanSpace ℝ (Fin n)}, ‖u‖ ≤ Φ * s →
-      ∃ B_end : Set K, IsCompact B_end ∧ B_end ⊆ K_nat (m.1 + off) ∩ ball x s ∧
+      ∃ B_end : Set K, IsCompact B_end ∧ B_end ⊆ K_nat (m.val + off) ∩ ball x s ∧
         ENNReal.ofReal (c_min * s ^ n) ≤ μ B_end ∧
         ∀ y ∈ B_end, dist (f y) (f x + u) ≤ (Φ / 2) * s :=
     fun m x hx s hs_pos hs_R0 u hu ↦ by
-      have hs_Rd : s < R_nat (m.1 + off + 1) := (hs_R0.trans_le hR₀_arr).trans_le
-        (Finset.inf'_le (f := R_nat) (Finset.mem_range.mpr (by have := m.2; omega)))
+      have hs_Rd : s < R_nat (m.val + off + 1) := (hs_R0.trans_le hR₀_arr).trans_le
+        (Finset.inf'_le (f := R_nat) (Finset.mem_range.mpr (by have := m.isLt; omega)))
       have hs_rad0 : (C_c + r_win) * s < 1 / ((gd.m₀ : ℝ) + 1) :=
         (lt_div_iff₀ (by positivity)).mpr <| by
           have hlt := (lt_div_iff₀ (by positivity)).mp (hs_R0.trans_le hR₀_m0); linarith
@@ -606,10 +612,10 @@ private lemma openness_compact_of_goodConeData
       exact david_chaining_n_steps hn hf gd hc_rep_le hρ0 hε₁ hζ hη hΦ hCc_nn hr_win hw_min
         h_eps hL_step hδ_step h_init_ball h_init_img
         (fun x hx r hr ↦ hlo x (gd.hKb_sub (gd.hKg_sub hx)) r hr)
-        (hK_sub_good (m.1 + 1 + off)) (hK_comp_nat (m.1 + off))
+        (hK_sub_good (m.val + 1 + off)) (hK_comp_nat (m.val + off))
         (hK_sub_good _)
-        (fun z hz r hr ↦ hK_dens_nat (m.1 + off) z
-          (by rwa [show m.1 + off + 1 = m.1 + 1 + off by omega]) r hr)
+        (fun z hz r hr ↦ hK_dens_nat (m.val + off) z
+          (by rwa [show m.val + off + 1 = m.val + 1 + off by omega]) r hr)
         hε_K (min_le_left _ _) (hε_K_step.trans (half_le_self hc_min.le)) hx hs_pos
           (hs_R0.trans_le hR₀_r0) hs_Rd hs_rad0 hs_rad1 hu
   have h_open_off (off : ℕ) (hoff : off + M_lay ≤ 2 * M_lay) :
@@ -618,10 +624,10 @@ private lemma openness_compact_of_goodConeData
           volume (ball (f x) ((Φ / 8) * r) ∩ f '' (ball x r ∩ K_nat off)) :=
     fun x hx r hr ↦ by
       simpa only [Fin.val_zero, zero_add] using openness_of_compact_layers hn hf.continuous hC₀
-        hΦ hc_min hM_lay (fun m ↦ K_nat (m.1 + off))
+        hΦ hc_min hM_lay (fun m ↦ K_nat (m.val + off))
         (fun z hz s hs ↦ hup z (gd.hKb_sub (gd.hKg_sub (hK_sub_good _ hz)))
           s ⟨hs.1, hs.2.trans_le hR₀_r0⟩)
-        (fun m ↦ hK_comp_nat (m.1 + off))
+        (fun m ↦ hK_comp_nat (m.val + off))
         (fun m ↦ by rw [Fin.val_succ, Fin.val_castSucc, Nat.add_right_comm]; exact hK_step_nat _)
         (fun m x hx s hs_pos hs_r0 {u} hu ↦ h_chain_for off hoff m
           (by rw [Fin.val_succ] at hx; exact hx) hs_pos hs_r0 hu) hx hr.1 hr.2

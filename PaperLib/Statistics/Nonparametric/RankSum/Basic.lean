@@ -2,7 +2,11 @@ module
 
 public import PaperLib.Statistics.Classification.RocAuc
 public import Mathlib.Algebra.Polynomial.Derivative
-public import TauCeti.Probability.Distributions.Uniform.Finite
+public import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+public import TauCeti.Probability.Distributions.Uniform.Finite.Hoeffding
+public import TauCeti.Probability.Distributions.Uniform.Finite.Inclusion
+public import TauCeti.Probability.Distributions.Uniform.Finite.Moments
+public import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 
 /-!
 # Midranks, Wilcoxon–Mann–Whitney Statistics, Euler Polynomials, and Null Moments
@@ -26,6 +30,11 @@ Nonparametric two-sample rank-sum theory over arbitrary finite index types `[Fin
    (`ProbabilityTheory.nullSubsetMeasure`, `ProbabilityTheory.nullRankSumProb`): uniform subset
    measure bridge, normalization, exact tie-generalized null mean and variance, and classical
    untied variance `n₁ n₂ (N + 1) / 12`.
+
+## References
+
+* Andrew V. Sills, *On integer partitions and the Wilcoxon rank-sum statistic*, arXiv:2409.05741
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -263,7 +272,7 @@ theorem midrank_eq_add_one_of_injective {x : ι → ℝ} (hx : Function.Injectiv
   rw [midrank_def, midrankTwo_eq_two_mul_add_two_of_injective hx]; push_cast; ring
 
 private lemma mem_downward_finset_iff_val_lt_card {N : ℕ} (S : Finset (Fin N))
-    (hdown : ∀ {u v : Fin N}, u ≤ v → v ∈ S → u ∈ S) (j : Fin N) : j ∈ S ↔ j.1 < S.card := by
+    (hdown : ∀ {u v : Fin N}, u ≤ v → v ∈ S → u ∈ S) (j : Fin N) : j ∈ S ↔ j.val < S.card := by
   constructor
   · intro hj
     have hcard := Finset.card_le_card (show Finset.Iic j ⊆ S from
@@ -278,7 +287,7 @@ private lemma mem_downward_finset_iff_val_lt_card {N : ℕ} (S : Finset (Fin N))
 over the tie block `{j : Fin N | x j = x i}`. -/
 theorem midrank_of_monotone {N : ℕ} {x : Fin N → ℝ} (hx : Monotone x) (i : Fin N) :
     midrank x i =
-      (∑ j ∈ Finset.univ.filter (fun j : Fin N ↦ x j = x i), ((j.1 : ℝ) + 1)) /
+      (∑ j ∈ Finset.univ.filter (fun j : Fin N ↦ x j = x i), ((j.val : ℝ) + 1)) /
         ((Finset.univ.filter (fun j : Fin N ↦ x j = x i)).card : ℝ) := by
   let A := Finset.univ.filter fun j : Fin N ↦ x j < x i
   let B := Finset.univ.filter fun j : Fin N ↦ x j = x i
@@ -291,18 +300,18 @@ theorem midrank_of_monotone {N : ℕ} {x : Fin N → ℝ} (hx : Monotone x) (i :
       ext j; simp only [AB, A, B, Finset.mem_filter, Finset.mem_union, Finset.mem_univ, true_and]
       exact le_iff_lt_or_eq
     rw [hunion, Finset.card_union_of_disjoint hdisj]
-  have hA_iff : ∀ j : Fin N, x j < x i ↔ j.1 < A.card := fun j ↦ by
+  have hA_iff : ∀ j : Fin N, x j < x i ↔ j.val < A.card := fun j ↦ by
     simpa [A] using mem_downward_finset_iff_val_lt_card A (fun {u v} huv hv ↦ by
       simp only [A, Finset.mem_filter, Finset.mem_univ, true_and] at hv ⊢
       exact lt_of_le_of_lt (hx huv) hv) j
-  have hAB_iff : ∀ j : Fin N, x j ≤ x i ↔ j.1 < A.card + B.card := fun j ↦ by
+  have hAB_iff : ∀ j : Fin N, x j ≤ x i ↔ j.val < A.card + B.card := fun j ↦ by
     rw [← hAB_eq]
     simpa [AB] using mem_downward_finset_iff_val_lt_card AB (fun {u v} huv hv ↦ by
       simp only [AB, Finset.mem_filter, Finset.mem_univ, true_and] at hv ⊢
       exact le_trans (hx huv) hv) j
-  have hsum_B : ∑ j ∈ B, ((j.1 : ℝ) + 1) =
+  have hsum_B : ∑ j ∈ B, ((j.val : ℝ) + 1) =
       ∑ k ∈ Finset.Ico A.card (A.card + B.card), ((k : ℝ) + 1) := by
-    refine Finset.sum_bij (fun j _ ↦ j.1) ?_ (fun _ _ _ _ h ↦ Fin.ext h) ?_ (fun _ _ ↦ rfl)
+    refine Finset.sum_bij (fun j _ ↦ j.val) ?_ (fun _ _ _ _ h ↦ Fin.ext h) ?_ (fun _ _ ↦ rfl)
     · intro j hj; simp only [B, Finset.mem_filter, Finset.mem_univ, true_and] at hj
       rw [Finset.mem_Ico]
       exact ⟨not_lt.mp ((hA_iff j).not.mp (not_lt_of_ge (Eq.le hj.symm))), (hAB_iff j).mp hj.le⟩
@@ -331,7 +340,7 @@ theorem midrank_of_monotone {N : ℕ} {x : Fin N → ℝ} (hx : Monotone x) (i :
     simp_rw [add_assoc, Finset.sum_add_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
     rw [hgauss]; ring
   have hb_pos : (0 : ℝ) < B.card := Nat.cast_pos.mpr (Finset.card_pos.mpr ⟨i, by simp [B]⟩)
-  change midrank x i = (∑ j ∈ B, ((j.1 : ℝ) + 1)) / (B.card : ℝ)
+  change midrank x i = (∑ j ∈ B, ((j.val : ℝ) + 1)) / (B.card : ℝ)
   rw [hsum_B, hsum_Ico, midrank_def, midrankTwo_def]
   change ((2 * A.card + B.card + 1 : ℕ) : ℝ) / 2 =
     ((B.card : ℝ) * (2 * (A.card : ℝ) + (B.card : ℝ) + 1) / 2) / (B.card : ℝ)
@@ -388,7 +397,7 @@ theorem sum_midrankTwo_univ (x : ι → ℝ) :
       _ = ∑ i : ι, ∑ j : ι, (natRocTwo (x i) (x j) + natRocTwo (x j) (x i)) := by
           simp_rw [← Finset.sum_add_distrib]
       _ = ∑ _i : ι, ∑ _j : ι, (2 : ℕ) := by simp_rw [natRocTwo_add_swap]
-      _ = 2 * (Fintype.card ι) ^ 2 := by simp [Finset.sum_const, smul_eq_mul]; ring
+      _ = 2 * (Fintype.card ι) ^ 2 := by simp [Finset.sum_const]; ring
   have hsum : ∑ i : ι, ∑ j : ι, natRocTwo (x i) (x j) = (Fintype.card ι) ^ 2 := by omega
   simp_rw [midrankTwo_eq_one_add_sum_natRocTwo, Finset.sum_add_distrib, Finset.sum_const,
     Finset.card_univ, smul_eq_mul, mul_one, hsum]; ring

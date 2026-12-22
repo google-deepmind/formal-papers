@@ -4,10 +4,11 @@ public import PaperLib.Probability.RandomMatrixUniversality.BrezinHikamiDetermin
 public import Mathlib.Analysis.Complex.CauchyIntegral
 
 import Mathlib.Analysis.SpecialFunctions.Exp
-import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Analysis.Contour.Cauchy.Rectangle
+import TauCeti.Analysis.Contour.Residue.Basic
+import TauCeti.Analysis.Contour.Residue.Rectangle
+import TauCeti.Probability.Distributions.Gaussian.Basic
 
 /-!
 # Gauge-Conjugated Brézin–Hikami Double-Contour Staircase Representation
@@ -118,10 +119,10 @@ def staircaseBoundaryIntegral {M : ℕ} (xGrid : Fin (M + 1) → ℝ) (h : Fin M
         (h ⟨M - 1, Nat.sub_lt hM zero_lt_one⟩), F ⟨xGrid (Fin.last M), y⟩) -
     Complex.I * (∫ y in (-h ⟨0, hM⟩)..(h ⟨0, hM⟩), F ⟨xGrid 0, y⟩) +
     ∑ j : Fin (M - 1),
-      (Complex.I * (∫ y in (-h ⟨j.1, by omega⟩)..(-h ⟨j.1 + 1, by omega⟩),
-          F ⟨xGrid ⟨j.1 + 1, by omega⟩, y⟩) +
-       Complex.I * (∫ y in (h ⟨j.1 + 1, by omega⟩)..(h ⟨j.1, by omega⟩),
-          F ⟨xGrid ⟨j.1 + 1, by omega⟩, y⟩))
+      (Complex.I * (∫ y in (-h ⟨j.val, by omega⟩)..(-h ⟨j.val + 1, by omega⟩),
+          F ⟨xGrid ⟨j.val + 1, by omega⟩, y⟩) +
+       Complex.I * (∫ y in (h ⟨j.val + 1, by omega⟩)..(h ⟨j.val, by omega⟩),
+          F ⟨xGrid ⟨j.val + 1, by omega⟩, y⟩))
   else 0
 
 /-- Definitional expansion of `staircaseBoundaryIntegral` when `0 < M`. -/
@@ -134,10 +135,10 @@ theorem staircaseBoundaryIntegral_def {M : ℕ} (hM : 0 < M) (xGrid : Fin (M + 1
           (h ⟨M - 1, Nat.sub_lt hM zero_lt_one⟩), F ⟨xGrid (Fin.last M), y⟩) -
       Complex.I * (∫ y in (-h ⟨0, hM⟩)..(h ⟨0, hM⟩), F ⟨xGrid 0, y⟩) +
       ∑ j : Fin (M - 1),
-        (Complex.I * (∫ y in (-h ⟨j.1, by omega⟩)..(-h ⟨j.1 + 1, by omega⟩),
-            F ⟨xGrid ⟨j.1 + 1, by omega⟩, y⟩) +
-         Complex.I * (∫ y in (h ⟨j.1 + 1, by omega⟩)..(h ⟨j.1, by omega⟩),
-            F ⟨xGrid ⟨j.1 + 1, by omega⟩, y⟩)) := by
+        (Complex.I * (∫ y in (-h ⟨j.val, by omega⟩)..(-h ⟨j.val + 1, by omega⟩),
+            F ⟨xGrid ⟨j.val + 1, by omega⟩, y⟩) +
+         Complex.I * (∫ y in (h ⟨j.val + 1, by omega⟩)..(h ⟨j.val, by omega⟩),
+            F ⟨xGrid ⟨j.val + 1, by omega⟩, y⟩)) := by
   simp only [staircaseBoundaryIntegral, hM, ↓reduceDIte]
 
 @[simp] theorem staircaseBoundaryIntegral_zero {M : ℕ} (xGrid : Fin (M + 1) → ℝ)
@@ -152,14 +153,14 @@ theorem staircaseBoundaryIntegral_const_mul {M : ℕ} (xGrid : Fin (M + 1) → �
   · simp only [staircaseBoundaryIntegral_def hM, intervalIntegral.integral_const_mul]
     rw [← Finset.mul_sum, ← Finset.mul_sum]
     have hstep : ∀ j : Fin (M - 1),
-        Complex.I * (α * ∫ y in (-h ⟨j.1, by omega⟩)..(-h ⟨j.1 + 1, by omega⟩),
-            F ⟨xGrid ⟨j.1 + 1, by omega⟩, y⟩) +
-        Complex.I * (α * ∫ y in (h ⟨j.1 + 1, by omega⟩)..(h ⟨j.1, by omega⟩),
-            F ⟨xGrid ⟨j.1 + 1, by omega⟩, y⟩) =
-        α * (Complex.I * (∫ y in (-h ⟨j.1, by omega⟩)..(-h ⟨j.1 + 1, by omega⟩),
-            F ⟨xGrid ⟨j.1 + 1, by omega⟩, y⟩) +
-          Complex.I * (∫ y in (h ⟨j.1 + 1, by omega⟩)..(h ⟨j.1, by omega⟩),
-            F ⟨xGrid ⟨j.1 + 1, by omega⟩, y⟩)) := fun _ ↦ by ring
+        Complex.I * (α * ∫ y in (-h ⟨j.val, by omega⟩)..(-h ⟨j.val + 1, by omega⟩),
+            F ⟨xGrid ⟨j.val + 1, by omega⟩, y⟩) +
+        Complex.I * (α * ∫ y in (h ⟨j.val + 1, by omega⟩)..(h ⟨j.val, by omega⟩),
+            F ⟨xGrid ⟨j.val + 1, by omega⟩, y⟩) =
+        α * (Complex.I * (∫ y in (-h ⟨j.val, by omega⟩)..(-h ⟨j.val + 1, by omega⟩),
+            F ⟨xGrid ⟨j.val + 1, by omega⟩, y⟩) +
+          Complex.I * (∫ y in (h ⟨j.val + 1, by omega⟩)..(h ⟨j.val, by omega⟩),
+            F ⟨xGrid ⟨j.val + 1, by omega⟩, y⟩)) := fun _ ↦ by ring
     simp_rw [hstep, ← Finset.mul_sum]; ring
   · simp [staircaseBoundaryIntegral, hM]
 
@@ -187,12 +188,12 @@ theorem norm_staircaseBoundaryIntegral_le {M : ℕ} (hM : 0 < M)
         ‖F ⟨xGrid (Fin.last M), y⟩‖) +
       (∫ y in (-h ⟨0, hM⟩)..(h ⟨0, hM⟩), ‖F ⟨xGrid 0, y⟩‖) +
       ∑ j : Fin (M - 1),
-        ((∫ y in min (-h ⟨j.1, by omega⟩) (-h ⟨j.1 + 1, by omega⟩)..
-            max (-h ⟨j.1, by omega⟩) (-h ⟨j.1 + 1, by omega⟩),
-            ‖F ⟨xGrid ⟨j.1 + 1, by omega⟩, y⟩‖) +
-         (∫ y in min (h ⟨j.1 + 1, by omega⟩) (h ⟨j.1, by omega⟩)..
-            max (h ⟨j.1 + 1, by omega⟩) (h ⟨j.1, by omega⟩),
-            ‖F ⟨xGrid ⟨j.1 + 1, by omega⟩, y⟩‖)) := by
+        ((∫ y in min (-h ⟨j.val, by omega⟩) (-h ⟨j.val + 1, by omega⟩)..
+            max (-h ⟨j.val, by omega⟩) (-h ⟨j.val + 1, by omega⟩),
+            ‖F ⟨xGrid ⟨j.val + 1, by omega⟩, y⟩‖) +
+         (∫ y in min (h ⟨j.val + 1, by omega⟩) (h ⟨j.val, by omega⟩)..
+            max (h ⟨j.val + 1, by omega⟩) (h ⟨j.val, by omega⟩),
+            ‖F ⟨xGrid ⟨j.val + 1, by omega⟩, y⟩‖)) := by
   rw [staircaseBoundaryIntegral_def hM]
   refine (norm_five_terms_le _ _ _ _ _).trans <| add_le_add (add_le_add (add_le_add (add_le_add
     ((norm_sum_le _ _).trans <| Finset.sum_le_sum fun m _ ↦
@@ -217,15 +218,15 @@ theorem norm_staircaseBoundaryIntegral_le_sum {M : ℕ} (hM : 0 < M)
     {Bh : Fin M → ℝ} {Bs : Fin (M - 1) → ℝ} {Be : ℝ}
     (hBh : ∀ m : Fin M, ∀ z : ℂ, z.re ∈ Icc (xGrid m.castSucc) (xGrid m.succ) →
       |z.im| = h m → ‖F z‖ ≤ Bh m)
-    (hBs : ∀ j : Fin (M - 1), ∀ z : ℂ, z.re = xGrid ⟨j.1 + 1, by omega⟩ →
-      |z.im| ∈ uIcc (h ⟨j.1, by omega⟩) (h ⟨j.1 + 1, by omega⟩) → ‖F z‖ ≤ Bs j)
+    (hBs : ∀ j : Fin (M - 1), ∀ z : ℂ, z.re = xGrid ⟨j.val + 1, by omega⟩ →
+      |z.im| ∈ uIcc (h ⟨j.val, by omega⟩) (h ⟨j.val + 1, by omega⟩) → ‖F z‖ ≤ Bs j)
     (hBe_R : ∀ z : ℂ, z.re = xGrid (Fin.last M) →
       |z.im| ≤ h ⟨M - 1, Nat.sub_lt hM zero_lt_one⟩ → ‖F z‖ ≤ Be)
     (hBe_L : ∀ z : ℂ, z.re = xGrid 0 → |z.im| ≤ h ⟨0, hM⟩ → ‖F z‖ ≤ Be) :
     ‖staircaseBoundaryIntegral xGrid h F‖ ≤
       2 * (∑ m : Fin M, Bh m * (xGrid m.succ - xGrid m.castSucc)) +
       2 * Be * (h ⟨M - 1, Nat.sub_lt hM zero_lt_one⟩ + h ⟨0, hM⟩) +
-      2 * (∑ j : Fin (M - 1), Bs j * |h ⟨j.1 + 1, by omega⟩ - h ⟨j.1, by omega⟩|) := by
+      2 * (∑ j : Fin (M - 1), Bs j * |h ⟨j.val + 1, by omega⟩ - h ⟨j.val, by omega⟩|) := by
   rw [staircaseBoundaryIntegral_def hM]
   have hslab (s : ℝ) (hs : |s| = 1) :
       ‖∑ m : Fin M, ∫ x in xGrid m.castSucc..xGrid m.succ, F ⟨x, s * h m⟩‖ ≤
@@ -253,35 +254,35 @@ theorem norm_staircaseBoundaryIntegral_le_sum {M : ℕ} (hM : 0 < M)
   have h3 := hend (xGrid (Fin.last M)) (h ⟨M - 1, Nat.sub_lt hM zero_lt_one⟩) (hh _) hBe_R
   have h4 := hend (xGrid 0) (h ⟨0, hM⟩) (hh _) hBe_L
   have h5 : ‖∑ j : Fin (M - 1),
-        (Complex.I * (∫ y in (-h ⟨j.1, by omega⟩)..(-h ⟨j.1 + 1, by omega⟩),
-            F ⟨xGrid ⟨j.1 + 1, by omega⟩, y⟩) +
-         Complex.I * (∫ y in (h ⟨j.1 + 1, by omega⟩)..(h ⟨j.1, by omega⟩),
-            F ⟨xGrid ⟨j.1 + 1, by omega⟩, y⟩))‖ ≤
-      2 * (∑ j : Fin (M - 1), Bs j * |h ⟨j.1 + 1, by omega⟩ - h ⟨j.1, by omega⟩|) := by
+        (Complex.I * (∫ y in (-h ⟨j.val, by omega⟩)..(-h ⟨j.val + 1, by omega⟩),
+            F ⟨xGrid ⟨j.val + 1, by omega⟩, y⟩) +
+         Complex.I * (∫ y in (h ⟨j.val + 1, by omega⟩)..(h ⟨j.val, by omega⟩),
+            F ⟨xGrid ⟨j.val + 1, by omega⟩, y⟩))‖ ≤
+      2 * (∑ j : Fin (M - 1), Bs j * |h ⟨j.val + 1, by omega⟩ - h ⟨j.val, by omega⟩|) := by
     rw [Finset.mul_sum]
     refine (norm_sum_le _ _).trans <| Finset.sum_le_sum fun j _ ↦ ?_
-    have hnnL := hh ⟨j.1, by omega⟩; have hnnR := hh ⟨j.1 + 1, by omega⟩
-    have hbot : ‖Complex.I * ∫ y in (-h ⟨j.1, by omega⟩)..(-h ⟨j.1 + 1, by omega⟩),
-        F ⟨xGrid ⟨j.1 + 1, by omega⟩, y⟩‖ ≤
-        Bs j * |h ⟨j.1 + 1, by omega⟩ - h ⟨j.1, by omega⟩| := by
+    have hnnL := hh ⟨j.val, by omega⟩; have hnnR := hh ⟨j.val + 1, by omega⟩
+    have hbot : ‖Complex.I * ∫ y in (-h ⟨j.val, by omega⟩)..(-h ⟨j.val + 1, by omega⟩),
+        F ⟨xGrid ⟨j.val + 1, by omega⟩, y⟩‖ ≤
+        Bs j * |h ⟨j.val + 1, by omega⟩ - h ⟨j.val, by omega⟩| := by
       rw [norm_mul, Complex.norm_I, one_mul]
       refine (intervalIntegral.norm_integral_le_of_norm_le_const (C := Bs j)
-        fun y hyI ↦ ?_).trans_eq (by rw [show -h ⟨j.1 + 1, by omega⟩ - -h ⟨j.1, by omega⟩ =
-          -(h ⟨j.1 + 1, by omega⟩ - h ⟨j.1, by omega⟩) by ring, abs_neg])
+        fun y hyI ↦ ?_).trans_eq (by rw [show -h ⟨j.val + 1, by omega⟩ - -h ⟨j.val, by omega⟩ =
+          -(h ⟨j.val + 1, by omega⟩ - h ⟨j.val, by omega⟩) by ring, abs_neg])
       have hyC := Ioc_subset_Icc_self hyI
       have hy_le : y ≤ 0 := hyC.2.trans (max_le (neg_nonpos.mpr hnnL) (neg_nonpos.mpr hnnR))
-      exact hBs j ⟨xGrid ⟨j.1 + 1, by omega⟩, y⟩ rfl <| by
+      exact hBs j ⟨xGrid ⟨j.val + 1, by omega⟩, y⟩ rfl <| by
         rw [abs_of_nonpos hy_le]
-        exact ⟨by linarith [hyC.2, max_neg_neg (h ⟨j.1, by omega⟩) (h ⟨j.1 + 1, by omega⟩)],
-          by linarith [hyC.1, min_neg_neg (h ⟨j.1, by omega⟩) (h ⟨j.1 + 1, by omega⟩)]⟩
-    have htop : ‖Complex.I * ∫ y in (h ⟨j.1 + 1, by omega⟩)..(h ⟨j.1, by omega⟩),
-        F ⟨xGrid ⟨j.1 + 1, by omega⟩, y⟩‖ ≤
-        Bs j * |h ⟨j.1 + 1, by omega⟩ - h ⟨j.1, by omega⟩| := by
+        exact ⟨by linarith [hyC.2, max_neg_neg (h ⟨j.val, by omega⟩) (h ⟨j.val + 1, by omega⟩)],
+          by linarith [hyC.1, min_neg_neg (h ⟨j.val, by omega⟩) (h ⟨j.val + 1, by omega⟩)]⟩
+    have htop : ‖Complex.I * ∫ y in (h ⟨j.val + 1, by omega⟩)..(h ⟨j.val, by omega⟩),
+        F ⟨xGrid ⟨j.val + 1, by omega⟩, y⟩‖ ≤
+        Bs j * |h ⟨j.val + 1, by omega⟩ - h ⟨j.val, by omega⟩| := by
       rw [norm_mul, Complex.norm_I, one_mul]
       refine (intervalIntegral.norm_integral_le_of_norm_le_const (C := Bs j)
         fun y hyI ↦ ?_).trans_eq (by rw [abs_sub_comm])
       have hyC := Ioc_subset_Icc_self hyI
-      exact hBs j ⟨xGrid ⟨j.1 + 1, by omega⟩, y⟩ rfl <| by
+      exact hBs j ⟨xGrid ⟨j.val + 1, by omega⟩, y⟩ rfl <| by
         rw [abs_of_nonneg (le_trans (le_min hnnR hnnL) hyC.1), uIcc_comm]; exact hyC
     exact (norm_add_le _ _).trans (by linarith)
   exact (norm_five_terms_le _ _ _ _ _).trans (by linarith)
@@ -309,7 +310,7 @@ private lemma sum_intervalIntegral_adjacent {M : ℕ} (xGrid : Fin (M + 1) → �
 
 private lemma sum_fin_sub_shift {M : ℕ} (hM : 0 < M) (g : Fin M → ℂ) :
     (∑ m : Fin M, g m) - g ⟨M - 1, Nat.sub_lt hM zero_lt_one⟩ =
-      ∑ j : Fin (M - 1), g ⟨j.1, by omega⟩ := by
+      ∑ j : Fin (M - 1), g ⟨j.val, by omega⟩ := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hM.ne'
   rw [Fin.sum_univ_castSucc,
     show (⟨k + 1 - 1, Nat.sub_lt hM zero_lt_one⟩ : Fin (k + 1)) = Fin.last k by ext; simp,
@@ -317,7 +318,7 @@ private lemma sum_fin_sub_shift {M : ℕ} (hM : 0 < M) (g : Fin M → ℂ) :
   exact Fintype.sum_equiv (finCongr (by simp : k = k + 1 - 1)) _ _ fun _ ↦ rfl
 
 private lemma sum_fin_sub_zero {M : ℕ} (hM : 0 < M) (g : Fin M → ℂ) :
-    (∑ m : Fin M, g m) - g ⟨0, hM⟩ = ∑ j : Fin (M - 1), g ⟨j.1 + 1, by omega⟩ := by
+    (∑ m : Fin M, g m) - g ⟨0, hM⟩ = ∑ j : Fin (M - 1), g ⟨j.val + 1, by omega⟩ := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hM.ne'
   rw [Fin.sum_univ_succ, show (⟨0, hM⟩ : Fin (k + 1)) = 0 from rfl, add_sub_cancel_left]
   exact Fintype.sum_equiv (finCongr (by simp : k = k + 1 - 1)) _ _ fun _ ↦ rfl
@@ -365,34 +366,34 @@ theorem staircaseBoundaryIntegral_eq_rectBoundaryIntegral {M : ℕ} (hM : 0 < M)
   have hRt := sum_fin_sub_shift hM Rtop; have hLt := sum_fin_sub_zero hM Ltop
   have hRb := sum_fin_sub_shift hM Rbot; have hLb := sum_fin_sub_zero hM Lbot
   have hstep_cancel : ∀ j : Fin (M - 1),
-      (Complex.I * (∫ y in (-h ⟨j.1, by omega⟩)..(-h ⟨j.1 + 1, by omega⟩),
-          F ⟨xGrid ⟨j.1 + 1, by omega⟩, y⟩) +
-       Complex.I * (∫ y in (h ⟨j.1 + 1, by omega⟩)..(h ⟨j.1, by omega⟩),
-          F ⟨xGrid ⟨j.1 + 1, by omega⟩, y⟩)) +
-      (Rtop ⟨j.1, by omega⟩ - Ltop ⟨j.1 + 1, by omega⟩) +
-      (Rbot ⟨j.1, by omega⟩ - Lbot ⟨j.1 + 1, by omega⟩) = 0 := fun j ↦ by
-    have hint_tL : IntervalIntegrable (fun y ↦ F ⟨xGrid ⟨j.1 + 1, by omega⟩, y⟩) volume
-        (h ⟨j.1, by omega⟩) Y :=
-      ((hdiff_top ⟨j.1, by omega⟩).continuousOn.comp (continuous_mk_right _).continuousOn
+      (Complex.I * (∫ y in (-h ⟨j.val, by omega⟩)..(-h ⟨j.val + 1, by omega⟩),
+          F ⟨xGrid ⟨j.val + 1, by omega⟩, y⟩) +
+       Complex.I * (∫ y in (h ⟨j.val + 1, by omega⟩)..(h ⟨j.val, by omega⟩),
+          F ⟨xGrid ⟨j.val + 1, by omega⟩, y⟩)) +
+      (Rtop ⟨j.val, by omega⟩ - Ltop ⟨j.val + 1, by omega⟩) +
+      (Rbot ⟨j.val, by omega⟩ - Lbot ⟨j.val + 1, by omega⟩) = 0 := fun j ↦ by
+    have hint_tL : IntervalIntegrable (fun y ↦ F ⟨xGrid ⟨j.val + 1, by omega⟩, y⟩) volume
+        (h ⟨j.val, by omega⟩) Y :=
+      ((hdiff_top ⟨j.val, by omega⟩).continuousOn.comp (continuous_mk_right _).continuousOn
         fun _ hy ↦ ⟨right_mem_uIcc, hy⟩).intervalIntegrable
-    have hint_tR : IntervalIntegrable (fun y ↦ F ⟨xGrid ⟨j.1 + 1, by omega⟩, y⟩) volume
-        (h ⟨j.1 + 1, by omega⟩) Y :=
-      ((hdiff_top ⟨j.1 + 1, by omega⟩).continuousOn.comp (continuous_mk_right _).continuousOn
+    have hint_tR : IntervalIntegrable (fun y ↦ F ⟨xGrid ⟨j.val + 1, by omega⟩, y⟩) volume
+        (h ⟨j.val + 1, by omega⟩) Y :=
+      ((hdiff_top ⟨j.val + 1, by omega⟩).continuousOn.comp (continuous_mk_right _).continuousOn
         fun _ hy ↦ ⟨left_mem_uIcc, hy⟩).intervalIntegrable
-    have hint_bL : IntervalIntegrable (fun y ↦ F ⟨xGrid ⟨j.1 + 1, by omega⟩, y⟩) volume
-        (-Y) (-h ⟨j.1, by omega⟩) :=
-      ((hdiff_bot ⟨j.1, by omega⟩).continuousOn.comp (continuous_mk_right _).continuousOn
+    have hint_bL : IntervalIntegrable (fun y ↦ F ⟨xGrid ⟨j.val + 1, by omega⟩, y⟩) volume
+        (-Y) (-h ⟨j.val, by omega⟩) :=
+      ((hdiff_bot ⟨j.val, by omega⟩).continuousOn.comp (continuous_mk_right _).continuousOn
         fun _ hy ↦ ⟨right_mem_uIcc, hy⟩).intervalIntegrable
-    have hint_bR : IntervalIntegrable (fun y ↦ F ⟨xGrid ⟨j.1 + 1, by omega⟩, y⟩) volume
-        (-Y) (-h ⟨j.1 + 1, by omega⟩) :=
-      ((hdiff_bot ⟨j.1 + 1, by omega⟩).continuousOn.comp (continuous_mk_right _).continuousOn
+    have hint_bR : IntervalIntegrable (fun y ↦ F ⟨xGrid ⟨j.val + 1, by omega⟩, y⟩) volume
+        (-Y) (-h ⟨j.val + 1, by omega⟩) :=
+      ((hdiff_bot ⟨j.val + 1, by omega⟩).continuousOn.comp (continuous_mk_right _).continuousOn
         fun _ hy ↦ ⟨left_mem_uIcc, hy⟩).intervalIntegrable
     have ht_adj := intervalIntegral.integral_add_adjacent_intervals
       (hint_tR.trans hint_tL.symm) hint_tL
     have hb_adj := intervalIntegral.integral_add_adjacent_intervals
       hint_bL (hint_bL.symm.trans hint_bR)
-    have hEqL : xGrid (⟨j.1, by omega⟩ : Fin M).succ = xGrid ⟨j.1 + 1, by omega⟩ := rfl
-    have hEqR : xGrid (⟨j.1 + 1, by omega⟩ : Fin M).castSucc = xGrid ⟨j.1 + 1, by omega⟩ := rfl
+    have hEqL : xGrid (⟨j.val, by omega⟩ : Fin M).succ = xGrid ⟨j.val + 1, by omega⟩ := rfl
+    have hEqR : xGrid (⟨j.val + 1, by omega⟩ : Fin M).castSucc = xGrid ⟨j.val + 1, by omega⟩ := rfl
     dsimp only [Rtop, Ltop, Rbot, Lbot]; rw [hEqL, hEqR]
     linear_combination Complex.I * ht_adj + Complex.I * hb_adj
   have hend_merge (xE r : ℝ)
@@ -429,13 +430,15 @@ theorem staircaseBoundaryIntegral_eq_rectBoundaryIntegral {M : ℕ} (hM : 0 < M)
     hend_merge (xGrid 0) (h ⟨0, hM⟩) hcont_L
   have hsum_cancel :
       ((∑ j : Fin (M - 1),
-          Complex.I * (∫ y in (-h ⟨j.1, by omega⟩)..(-h ⟨j.1 + 1, by omega⟩),
-            F ⟨xGrid ⟨j.1 + 1, by omega⟩, y⟩)) +
+          Complex.I * (∫ y in (-h ⟨j.val, by omega⟩)..(-h ⟨j.val + 1, by omega⟩),
+            F ⟨xGrid ⟨j.val + 1, by omega⟩, y⟩)) +
        (∑ j : Fin (M - 1),
-          Complex.I * (∫ y in (h ⟨j.1 + 1, by omega⟩)..(h ⟨j.1, by omega⟩),
-            F ⟨xGrid ⟨j.1 + 1, by omega⟩, y⟩))) +
-      ((∑ j : Fin (M - 1), Rtop ⟨j.1, by omega⟩) - (∑ j : Fin (M - 1), Ltop ⟨j.1 + 1, by omega⟩)) +
-      ((∑ j : Fin (M - 1), Rbot ⟨j.1, by omega⟩) - (∑ j : Fin (M - 1), Lbot ⟨j.1 + 1, by omega⟩)) =
+          Complex.I * (∫ y in (h ⟨j.val + 1, by omega⟩)..(h ⟨j.val, by omega⟩),
+            F ⟨xGrid ⟨j.val + 1, by omega⟩, y⟩))) +
+      ((∑ j : Fin (M - 1), Rtop ⟨j.val, by omega⟩) - (∑ j : Fin (M - 1), Ltop ⟨j.val +
+          1, by omega⟩)) +
+      ((∑ j : Fin (M - 1), Rbot ⟨j.val, by omega⟩) - (∑ j : Fin (M - 1), Lbot ⟨j.val +
+          1, by omega⟩)) =
       0 := by
     rw [← Finset.sum_add_distrib, ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib,
       ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
@@ -453,117 +456,13 @@ end RectAndStaircaseContours
 
 section CauchyResidues
 
-private lemma hasDerivAt_half_log_sq_add (c : ℝ) (hc : c ≠ 0) (x : ℝ) :
-    HasDerivAt (fun x : ℝ ↦ (2 : ℝ)⁻¹ * Real.log (x ^ 2 + c ^ 2)) (x / (x ^ 2 + c ^ 2)) x := by
-  have hpos : 0 < x ^ 2 + c ^ 2 := by positivity
-  convert (((hasDerivAt_pow 2 x).add_const (c ^ 2)).log hpos.ne').const_mul (2 : ℝ)⁻¹ using 1
-  norm_num; ring
-
-private lemma hasDerivAt_arctan_div (c : ℝ) (hc : c ≠ 0) (x : ℝ) :
-    HasDerivAt (fun x : ℝ ↦ Real.arctan (x / c)) (c / (x ^ 2 + c ^ 2)) x := by
-  have hpos : 0 < x ^ 2 + c ^ 2 := by positivity
-  have h1 := (Real.hasDerivAt_arctan (x / c)).comp x ((hasDerivAt_id x).div_const c)
-  change HasDerivAt (fun x : ℝ ↦ Real.arctan (x / c)) _ x at h1
-  convert h1 using 1
-  have hne : 1 + (x / c) ^ 2 ≠ 0 := by positivity
-  field_simp [hc, hne, hpos.ne']; ring
-
-private lemma intervalIntegral_inv_horiz (u₁ u₂ y₀ : ℝ) (hy : y₀ ≠ 0) :
-    ∫ x in u₁..u₂, ((⟨x, y₀⟩ : ℂ))⁻¹ =
-      (((2 : ℝ)⁻¹ * Real.log (u₂ ^ 2 + y₀ ^ 2) : ℝ) : ℂ) -
-      (((2 : ℝ)⁻¹ * Real.log (u₁ ^ 2 + y₀ ^ 2) : ℝ) : ℂ) -
-      Complex.I * ((Real.arctan (u₂ / y₀) - Real.arctan (u₁ / y₀) : ℝ) : ℂ) := by
-  let P : ℝ → ℂ := fun x ↦
-    (((2 : ℝ)⁻¹ * Real.log (x ^ 2 + y₀ ^ 2) : ℝ) : ℂ) -
-      Complex.I * ((Real.arctan (x / y₀) : ℝ) : ℂ)
-  have hderiv (x : ℝ) : HasDerivAt P ((⟨x, y₀⟩ : ℂ))⁻¹ x := by
-    have hpos : 0 < x ^ 2 + y₀ ^ 2 := by positivity
-    convert (hasDerivAt_half_log_sq_add y₀ hy x).ofReal_comp.sub
-      ((hasDerivAt_arctan_div y₀ hy x).ofReal_comp.const_mul Complex.I) using 1
-    have hne : (⟨x, y₀⟩ : ℂ) ≠ 0 := fun h ↦ hy (congrArg Complex.im h)
-    apply mul_left_cancel₀ hne; rw [mul_inv_cancel₀ hne]
-    apply Complex.ext
-    · simp only [Complex.mul_re, Complex.sub_re, Complex.ofReal_re, Complex.I_re, Complex.I_im,
-        Complex.ofReal_im, Complex.mul_im, Complex.sub_im, Complex.one_re, zero_mul, sub_zero,
-        one_mul, zero_add]; field_simp [hpos.ne']; ring
-    · simp only [Complex.mul_im, Complex.sub_re, Complex.ofReal_re, Complex.I_re, Complex.I_im,
-        Complex.ofReal_im, Complex.mul_re, Complex.sub_im, Complex.one_im, zero_mul, sub_zero,
-        one_mul, zero_add]; field_simp [hpos.ne']; ring
-  have hcont : Continuous (fun x : ℝ ↦ ((⟨x, y₀⟩ : ℂ))⁻¹) :=
-    (continuous_mk_left y₀).inv₀ fun _ h ↦ hy (congrArg Complex.im h)
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ ↦ hderiv x)
-    (hcont.intervalIntegrable u₁ u₂)]
-  dsimp only [P]; push_cast; ring
-
-private lemma intervalIntegral_inv_vert (x₀ v₁ v₂ : ℝ) (hx : x₀ ≠ 0) :
-    Complex.I * ∫ y in v₁..v₂, ((⟨x₀, y⟩ : ℂ))⁻¹ =
-      (((2 : ℝ)⁻¹ * Real.log (x₀ ^ 2 + v₂ ^ 2) : ℝ) : ℂ) -
-      (((2 : ℝ)⁻¹ * Real.log (x₀ ^ 2 + v₁ ^ 2) : ℝ) : ℂ) +
-      Complex.I * ((Real.arctan (v₂ / x₀) - Real.arctan (v₁ / x₀) : ℝ) : ℂ) := by
-  let P : ℝ → ℂ := fun y ↦
-    (((2 : ℝ)⁻¹ * Real.log (y ^ 2 + x₀ ^ 2) : ℝ) : ℂ) +
-      Complex.I * ((Real.arctan (y / x₀) : ℝ) : ℂ)
-  have hderiv (y : ℝ) : HasDerivAt P (Complex.I * ((⟨x₀, y⟩ : ℂ))⁻¹) y := by
-    have hpos : 0 < y ^ 2 + x₀ ^ 2 := by positivity
-    convert (hasDerivAt_half_log_sq_add x₀ hx y).ofReal_comp.add
-      ((hasDerivAt_arctan_div x₀ hx y).ofReal_comp.const_mul Complex.I) using 1
-    have hne : (⟨x₀, y⟩ : ℂ) ≠ 0 := fun h ↦ hx (congrArg Complex.re h)
-    apply mul_left_cancel₀ hne; rw [mul_left_comm, mul_inv_cancel₀ hne, mul_one]
-    apply Complex.ext
-    · simp only [Complex.mul_re, Complex.add_re, Complex.ofReal_re, Complex.I_re, Complex.I_im,
-        Complex.ofReal_im, Complex.mul_im, Complex.add_im, zero_mul, sub_zero, one_mul, add_zero]
-      field_simp [hpos.ne']; ring
-    · simp only [Complex.mul_im, Complex.add_re, Complex.ofReal_re, Complex.I_re, Complex.I_im,
-        Complex.ofReal_im, Complex.mul_re, Complex.add_im, zero_mul, sub_zero, one_mul, add_zero]
-      field_simp [hpos.ne']; ring
-  have hcont : Continuous (fun y : ℝ ↦ Complex.I * ((⟨x₀, y⟩ : ℂ))⁻¹) :=
-    continuous_const.mul ((continuous_mk_right x₀).inv₀ fun _ h ↦ hx (congrArg Complex.re h))
-  rw [← intervalIntegral.integral_const_mul,
-    intervalIntegral.integral_eq_sub_of_hasDerivAt (fun y _ ↦ hderiv y)
-      (hcont.intervalIntegrable v₁ v₂)]
-  simp only [P, add_comm (v₂ ^ 2), add_comm (v₁ ^ 2)]; push_cast; ring
-
-private lemma arctan_add_arctan_swap {u v : ℝ} (hu : 0 < u) (hv : 0 < v) :
-    Real.arctan (u / v) + Real.arctan (v / u) = Real.pi / 2 := by
-  rw [show v / u = (u / v)⁻¹ by field_simp [hu.ne', hv.ne'],
-    Real.arctan_inv_of_pos (div_pos hu hv)]; ring
-
 /-- Exact Cauchy integral of `(w - p)⁻¹` around a rectangle strictly containing `p`:
 `rectBoundaryIntegral a b c d (fun w ↦ (w - p)⁻¹) = 2 * π * I`. -/
 theorem rectBoundaryIntegral_inv_sub_of_mem {a b c d : ℝ} {p : ℂ}
     (hre : p.re ∈ Ioo a b) (him : p.im ∈ Ioo c d) :
     rectBoundaryIntegral a b c d (fun w ↦ (w - p)⁻¹) = 2 * (Real.pi : ℂ) * Complex.I := by
-  let a' := a - p.re; let b' := b - p.re; let c' := c - p.im; let d' := d - p.im
-  have ha' : a' < 0 := sub_neg.mpr hre.1; have hb' : 0 < b' := sub_pos.mpr hre.2
-  have hc' : c' < 0 := sub_neg.mpr him.1; have hd' : 0 < d' := sub_pos.mpr him.2
-  have hshift_x (y : ℝ) : (∫ x in a..b, (⟨x, y⟩ - p)⁻¹) =
-      ∫ x in a'..b', (⟨x, y - p.im⟩ : ℂ)⁻¹ := by
-    have heq : (fun x : ℝ ↦ (⟨x, y⟩ - p)⁻¹) = fun x : ℝ ↦ (⟨x - p.re, y - p.im⟩ : ℂ)⁻¹ := by
-      ext x; congr 1
-    rw [heq]; exact intervalIntegral.integral_comp_sub_right (fun x ↦ (⟨x, y - p.im⟩ : ℂ)⁻¹) p.re
-  have hshift_y (x : ℝ) : (∫ y in c..d, (⟨x, y⟩ - p)⁻¹) =
-      ∫ y in c'..d', (⟨x - p.re, y⟩ : ℂ)⁻¹ := by
-    have heq : (fun y : ℝ ↦ (⟨x, y⟩ - p)⁻¹) = fun y : ℝ ↦ (⟨x - p.re, y - p.im⟩ : ℂ)⁻¹ := by
-      ext y; congr 1
-    rw [heq]; exact intervalIntegral.integral_comp_sub_right (fun y ↦ (⟨x - p.re, y⟩ : ℂ)⁻¹) p.im
-  rw [rectBoundaryIntegral_def, hshift_x c, hshift_x d, hshift_y b, hshift_y a,
-    intervalIntegral_inv_horiz a' b' c' hc'.ne, intervalIntegral_inv_horiz a' b' d' hd'.ne',
-    intervalIntegral_inv_vert b' c' d' hb'.ne', intervalIntegral_inv_vert a' c' d' ha'.ne]
-  have h1 := arctan_add_arctan_swap hd' hb'
-  have h2 := arctan_add_arctan_swap (neg_pos.mpr hc') hb'
-  have h3 := arctan_add_arctan_swap (neg_pos.mpr ha') hd'
-  have h4 := arctan_add_arctan_swap (neg_pos.mpr ha') (neg_pos.mpr hc')
-  rw [neg_div, Real.arctan_neg, div_neg, Real.arctan_neg] at h2 h3
-  rw [neg_div_neg_eq, neg_div_neg_eq] at h4
-  have hsumC : ((Real.arctan (d' / b') - Real.arctan (c' / b') +
-      (Real.arctan (b' / d') - Real.arctan (a' / d')) -
-      (Real.arctan (b' / c') - Real.arctan (a' / c')) -
-      (Real.arctan (d' / a') - Real.arctan (c' / a')) : ℝ) : ℂ) = 2 * (Real.pi : ℂ) := by
-    exact_mod_cast (by linarith : Real.arctan (d' / b') - Real.arctan (c' / b') +
-      (Real.arctan (b' / d') - Real.arctan (a' / d')) -
-      (Real.arctan (b' / c') - Real.arctan (a' / c')) -
-      (Real.arctan (d' / a') - Real.arctan (c' / a')) = 2 * Real.pi)
-  push_cast at hsumC ⊢; linear_combination Complex.I * hsumC
+  have h := TauCeti.Contour.integral_boundary_rect_sub_inv ⟨hre, him⟩
+  rw [rectBoundaryIntegral_def]; simp_rw [complex_mk_eq_add_mul_I]; linear_combination h
 
 /-- Exact Cauchy integral of `g w / (w - p)` around a rectangle strictly containing `p`, for any
 entire function `g : ℂ → ℂ`. -/
@@ -571,67 +470,24 @@ theorem rectBoundaryIntegral_div_sub_of_mem {a b c d : ℝ} {p : ℂ} {g : ℂ �
     (hg : Differentiable ℂ g) (hre : p.re ∈ Ioo a b) (him : p.im ∈ Ioo c d) :
     (2 * (Real.pi : ℂ) * Complex.I)⁻¹ *
         rectBoundaryIntegral a b c d (fun w ↦ g w / (w - p)) = g p := by
-  let q : ℂ → ℂ := fun w ↦ if w = p then deriv g p else (g w - g p) / (w - p)
-  have hq_cont : Continuous q := by
-    rw [continuous_iff_continuousAt]; intro w
-    by_cases hw : w = p
-    · subst hw
-      have htend : Tendsto (slope g w) (𝓝[≠] w) (𝓝 (deriv g w)) :=
-        hasDerivAt_iff_tendsto_slope.mp (hg w).hasDerivAt
-      have hcw : ContinuousWithinAt q {w}ᶜ w := by
-        rw [ContinuousWithinAt, show q w = deriv g w by simp [q]]
-        exact htend.congr' (eventually_nhdsWithin_of_forall fun z hz ↦ by
-          simp [q, slope_def_field, Set.mem_compl_singleton_iff.mp hz, div_eq_inv_mul])
-      exact continuousWithinAt_compl_self.mp hcw
-    · have hev : q =ᶠ[𝓝 w] fun z ↦ (g z - g p) / (z - p) :=
-        Filter.eventually_of_mem ((isOpen_compl_singleton (x := p)).mem_nhds hw) fun z hz ↦ by
-          simp [q, Set.mem_compl_singleton_iff.mp hz]
-      exact (((hg w).continuousAt.sub continuousAt_const).div
-        (continuousAt_id.sub continuousAt_const) (sub_ne_zero.mpr hw)).congr hev.symm
-  have hq_zero : rectBoundaryIntegral a b c d q = 0 := by
-    refine rectBoundaryIntegral_eq_zero_of_differentiable_on_off_countable (s := {p})
-      (Set.countable_singleton p) hq_cont.continuousOn fun w hw ↦ ?_
-    have hne : w ≠ p := fun h ↦ hw.2 (Set.mem_singleton_iff.mpr h)
-    have hev : q =ᶠ[𝓝 w] fun z ↦ (g z - g p) / (z - p) :=
-      Filter.eventually_of_mem ((isOpen_compl_singleton (x := p)).mem_nhds hne) fun z hz ↦ by
-        simp [q, Set.mem_compl_singleton_iff.mp hz]
-    exact (((hg w).sub (differentiableAt_const _)).div
-      (differentiableAt_id.sub (differentiableAt_const _))
-      (sub_ne_zero.mpr hne)).congr_of_eventuallyEq hev
-  have hne_b : ∀ x ∈ uIcc a b, (⟨x, c⟩ : ℂ) ≠ p := fun _ _ h ↦ him.1.ne (congrArg Complex.im h)
-  have hne_t : ∀ x ∈ uIcc a b, (⟨x, d⟩ : ℂ) ≠ p := fun _ _ h ↦ him.2.ne' (congrArg Complex.im h)
-  have hne_R : ∀ y ∈ uIcc c d, (⟨b, y⟩ : ℂ) ≠ p := fun _ _ h ↦ hre.2.ne' (congrArg Complex.re h)
-  have hne_L : ∀ y ∈ uIcc c d, (⟨a, y⟩ : ℂ) ≠ p := fun _ _ h ↦ hre.1.ne (congrArg Complex.re h)
-  have hq_eq (w : ℂ) (hw : w ≠ p) : q w = g w / (w - p) - g p * (w - p)⁻¹ := by
-    simp only [q, hw, ↓reduceIte]; rw [sub_div]; simp only [div_eq_mul_inv]
-  have hcongr := rectBoundaryIntegral_congr (F := q)
-    (G := fun w ↦ g w / (w - p) - g p * (w - p)⁻¹)
-    (fun x hx ↦ hq_eq _ (hne_b x hx)) (fun x hx ↦ hq_eq _ (hne_t x hx))
-    (fun y hy ↦ hq_eq _ (hne_R y hy)) (fun y hy ↦ hq_eq _ (hne_L y hy))
-  have hint_h (f : ℂ → ℂ) (hf : Continuous f) (y' : ℝ)
-      (hne : ∀ x ∈ uIcc a b, (⟨x, y'⟩ : ℂ) ≠ p) :
-      IntervalIntegrable (fun x ↦ f ⟨x, y'⟩ / (⟨x, y'⟩ - p)) volume a b :=
-    ((hf.comp (continuous_mk_left y')).continuousOn.div
-      ((continuous_mk_left y').sub continuous_const).continuousOn
-      fun x hx ↦ sub_ne_zero.mpr (hne x hx)).intervalIntegrable
-  have hint_v (f : ℂ → ℂ) (hf : Continuous f) (x' : ℝ)
-      (hne : ∀ y ∈ uIcc c d, (⟨x', y⟩ : ℂ) ≠ p) :
-      IntervalIntegrable (fun y ↦ f ⟨x', y⟩ / (⟨x', y⟩ - p)) volume c d :=
-    ((hf.comp (continuous_mk_right x')).continuousOn.div
-      ((continuous_mk_right x').sub continuous_const).continuousOn
-      fun y hy ↦ sub_ne_zero.mpr (hne y hy)).intervalIntegrable
-  have hcb := by simpa [div_eq_mul_inv] using hint_h (fun _ ↦ g p) continuous_const c hne_b
-  have hct := by simpa [div_eq_mul_inv] using hint_h (fun _ ↦ g p) continuous_const d hne_t
-  have hcR := by simpa [div_eq_mul_inv] using hint_v (fun _ ↦ g p) continuous_const b hne_R
-  have hcL := by simpa [div_eq_mul_inv] using hint_v (fun _ ↦ g p) continuous_const a hne_L
-  rw [hcongr, rectBoundaryIntegral_sub (hint_h g hg.continuous c hne_b) hcb
-    (hint_h g hg.continuous d hne_t) hct (hint_v g hg.continuous b hne_R) hcR
-    (hint_v g hg.continuous a hne_L) hcL,
-    rectBoundaryIntegral_const_mul, rectBoundaryIntegral_inv_sub_of_mem hre him,
-    sub_eq_zero] at hq_zero
-  rw [hq_zero]
+  have hd : DifferentiableOn ℂ (fun w ↦ g w / (w - p)) (Ioo a b ×ℂ Ioo c d \ ({p} : Finset ℂ)) :=
+    hg.differentiableOn.div (differentiableOn_id.sub (differentiableOn_const _))
+      fun _ hw hsub ↦ hw.2 (by simp [sub_eq_zero.mp hsub])
+  have hc : ContinuousOn (fun w ↦ g w / (w - p)) (Icc a b ×ℂ Icc c d \ ({p} : Finset ℂ)) :=
+    hg.continuous.continuousOn.div (continuousOn_id.sub continuousOn_const)
+      fun _ hw hsub ↦ hw.2 (by simp [sub_eq_zero.mp hsub])
+  have h := TauCeti.Contour.rectangle_boundary_integral_eq_residues (hre.1.trans hre.2).le
+    (him.1.trans him.2).le (P := {p})
+    (fun _ hq ↦ (Finset.mem_singleton.mp hq).symm ▸ ⟨hre, him⟩) hc hd
+  have hres := TauCeti.Contour.residue_div_sub_pow_of_analyticAt (hg.analyticAt p) 0
+  simp only [zero_add, pow_one, iteratedDeriv_zero, Nat.factorial_zero, Nat.cast_one,
+    div_one] at hres
+  simp only [Finset.sum_singleton, hres] at h
+  have hrect : rectBoundaryIntegral a b c d (fun w ↦ g w / (w - p)) =
+      2 * (Real.pi : ℂ) * Complex.I * g p := by
+    rw [rectBoundaryIntegral_def]; simp_rw [complex_mk_eq_add_mul_I]; linear_combination h
   have h2piI : (2 * (Real.pi : ℂ) * Complex.I) ≠ 0 := by simp [Real.pi_ne_zero, Complex.I_ne_zero]
-  field_simp [h2piI]
+  rw [hrect, ← mul_assoc, inv_mul_cancel₀ h2piI, one_mul]
 
 /-- Cauchy integral of `g w / (w - p)` around a rectangle not containing `p` is zero. -/
 theorem rectBoundaryIntegral_div_sub_of_not_mem {a b c d : ℝ} {p : ℂ} {g : ℂ → ℂ}

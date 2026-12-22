@@ -39,6 +39,12 @@ fields:
   `Finset.isDifferenceSet_singerDimDifferenceSet`, `Finset.card_singerDimDifferenceSet`: chosen
   higher-dimensional Singer difference set and its parameter theorems.
 - `Finset.isDifferenceSet_pg_three_two`: `(15, 7, 3)`-difference set witness in `ZMod 15`.
+
+## References
+
+* Yifeng Xiong, Junsheng Mu, Shuangyang Li, Marco Lops, Jianhua Zhang, *Masked Modulation:
+  High-Throughput Half-Duplex ISAC Transmission Waveform Design*, arXiv:2502.08996 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -201,7 +207,7 @@ private lemma injOn_orbitMap {L : Type*} [Field L] {q v : ℕ} [NeZero v]
       calc
         j.val * v + ZMod.val i < j.val * v + v := Nat.add_lt_add_left (ZMod.val_lt i) _
         _ = (j.val + 1) * v := by ring
-        _ ≤ (q - 1) * v := Nat.mul_le_mul_right v j.2
+        _ ≤ (q - 1) * v := Nat.mul_le_mul_right v j.isLt
   have hexp : j₁.val * v + ZMod.val i₁ = j₂.val * v + ZMod.val i₂ :=
     pow_injOn_Iio_orderOf hlt hlt heq
   have hmod : (j₁.val * v + ZMod.val i₁) % v = (j₂.val * v + ZMod.val i₂) % v :=
@@ -392,7 +398,7 @@ theorem exists_isDifferenceSet_singer_dim_prime_pow (p k n : ℕ) (hp : p.Prime)
         rw [sub_mul, map_sub, h0, hc_smul, map_smul, smul_eq_mul, sub_self]
       rw [mul_inv_cancel_left₀ hsub] at hf0
       exact hx₀ hf0
-    have huF : (u : L) ∈ F := huc ▸ c.2
+    have huF : (u : L) ∈ F := huc ▸ c.property
     have hj_le : ZMod.val j ≤ orderOf g := by
       have := ZMod.val_lt j
       rw [hord]

@@ -5,12 +5,24 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.Probability.Distributions.Uniform
-public import TauCeti.MeasureTheory.Integral.Entropy
+public import TauCeti.MeasureTheory.Integral.Entropy.Basic
+public import TauCeti.MeasureTheory.Integral.Entropy.Duality
+public import TauCeti.MeasureTheory.Integral.Entropy.Finite.Basic
+public import TauCeti.MeasureTheory.Integral.Entropy.Finite.Comparison
+public import TauCeti.MeasureTheory.Integral.Entropy.Finite.Perturbation
+public import TauCeti.MeasureTheory.Integral.Entropy.Han
+public import TauCeti.MeasureTheory.Integral.Entropy.Pi
+public import TauCeti.MeasureTheory.Integral.Entropy.Product
+public import TauCeti.MeasureTheory.Integral.Entropy.RelativeEntropy
 
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import Mathlib.Topology.Order.Compact
 import PaperLib.Probability.LogSobolev.TwoPointLSI
-import TauCeti.Probability.Distributions.Uniform.Finite
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Hoeffding
+import TauCeti.Probability.Distributions.Uniform.Finite.Inclusion
+import TauCeti.Probability.Distributions.Uniform.Finite.Moments
+import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 
 /-!
 # Complete-Graph Logarithmic Sobolev Inequality and Depolarizing Semigroup
@@ -58,6 +70,11 @@ probability space of a finite complete graph $K_q$ ($q \ge 2$) and its $N$-fold 
   `ProbabilityTheory.exists_completeGraph_logSobolev_equality`: the Diaconis–Saloff-Coste
   logarithmic Sobolev inequality on finite sets of cardinality at least $2$, its measure-entropy
   formulation, and a nontrivial equality witness.
+
+## References
+
+* Daniel M. Pellegrino, Anselmo Raposo Junior, *Subexponential Bohnenblust-Hille Inequalities on
+  Finite Cyclic Groups*, arXiv:2608.05366 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -693,7 +710,7 @@ theorem completeGraph_logSobolev {α : Type*} [Fintype α] (hq : 2 ≤ Fintype.c
         ext x
         simp only [Finset.mem_univ, Finset.mem_insert, Finset.notMem_empty, or_false, true_iff]
         have hlt := (e2 x).isLt
-        rcases Nat.eq_zero_or_pos (e2 x).1 with h0 | hpos
+        rcases Nat.eq_zero_or_pos (e2 x).val with h0 | hpos
         · left; exact e2.injective (Fin.ext (by simp [a₀, h0]))
         · right; exact e2.injective (Fin.ext (by simp [a₁]; omega))
       have hsum2 (g : α → ℝ) : ∑ a : α, g a = g a₀ + g a₁ := by

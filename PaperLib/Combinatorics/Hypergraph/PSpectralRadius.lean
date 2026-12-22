@@ -49,6 +49,11 @@ canonical uniform hypergraph carrier `TauCeti.UniformHypergraph r V`:
   `exists_edge_mem_induce_of_minSupport_isPEigenvector`,
   `eq_of_areEquivalent_of_isPEigenvector_nonneg`
 - `TauCeti.UniformHypergraph.pSpectralRadius_div_rpow_antitone`
+
+## References
+
+* Zhenyu Ni, Lele Liu, Liying Kang, *Spectral Tur\'an Type Problems on Cancellative
+  Hypergraphs*, arXiv:2207.03271 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

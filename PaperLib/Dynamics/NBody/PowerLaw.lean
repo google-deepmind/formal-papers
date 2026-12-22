@@ -48,6 +48,12 @@ configurations for the $N$-body problem on real normed and inner-product spaces,
   `Dynamics.not_isCenteredCosphericalPowerLawCentralConfig_fin_two_of_ne`,
   `Dynamics.exists_isCenteredCosphericalPowerLawCentralConfig_fin_two`: small-$N$ obstructions and
   antipodal two-body witnesses.
+
+## References
+
+* Zhengyang Tang, Shuqiang Zhu, *Perturbing Masses: A Study of Centered Co-Circular
+  Configurations in Power-Law n-Body Problems*, arXiv:2310.20313 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

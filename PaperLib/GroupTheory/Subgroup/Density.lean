@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.SpecificGroups.Alternating
 public import Mathlib.GroupTheory.Sylow
 public import PaperLib.GroupTheory.SpecificGroups.Quaternion
 
+import Mathlib.GroupTheory.IndexNormal
 import Mathlib.Tactic.IntervalCases
 import PaperLib.GroupTheory.Order.TSolvable.BurnsidePGroup
 import TauCeti.Algebra.Group.Subgroup.Cover
@@ -62,6 +63,8 @@ $H < X < K$. All results in this module are proved unconditionally under standar
   De Gruyter, 1994, `doi:10.1515/9783110868647`.
 * M. Suzuki, *Group Theory II*, Grundlehren der mathematischen Wissenschaften, vol. 248,
   Springer, 1986, (4.4), `doi:10.1007/978-3-642-86885-6`.
+* Marius Tărnăuceanu, *Finite groups with dense solitary subgroups*, arXiv:2412.08782 (2024)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -315,7 +318,7 @@ theorem alternatingGroup.not_hasDenseNormalSubgroups_four :
         fin_cases ihx <;> decide
     have hle4 : Nat.card K ≤ (4 : ℕ) := by
       let f : K → ({1, s, t, s * t} : Finset (alternatingGroup (Fin 4))) :=
-        fun x ↦ ⟨x.1, hK_le x.1 x.2⟩
+        fun x ↦ ⟨x.val, hK_le x.val x.property⟩
       have hf : Function.Injective f := fun x y h ↦ by
         simpa [f] using h
       calc Nat.card K ≤ Nat.card ({1, s, t, s * t} : Finset (alternatingGroup (Fin 4))) :=

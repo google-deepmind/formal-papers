@@ -49,6 +49,12 @@ Dirichlet energy identities in `PaperLib.Combinatorics.Digraph.WeightedLaplacian
 - `Matrix.weightedPath3`, `Matrix.weightedTriangle3`,
   `Matrix.algebraicConnectivity_weightedPath3_pos`,
   `Matrix.algebraicConnectivity_weightedPath3_le_weightedTriangle3`
+
+## References
+
+* Mohammadreza Doostmohammadian, Usman A. Khan, Alireza Aghasi, Themistoklis Charalambous,
+  *Distributed Constraint-Coupled Optimization over Lossy Networks*, arXiv:2208.14116 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -254,10 +260,10 @@ theorem algebraicConnectivity_mono {A B : Matrix V V ℝ} (hA : ∀ i j, 0 ≤ A
 /-- Comparison between unweighted `SimpleGraph.algebraicConnectivity` and
 `Matrix.algebraicConnectivity`: if `0 ≤ c` and `c ≤ A x y` whenever `G.Adj x y` (with `A`
 nonnegative), then `c * G.algebraicConnectivity ≤ A.algebraicConnectivity`. -/
-theorem mul_algebraicConnectivity_le_of_adj_le (G : SimpleGraph V) {A : Matrix V V ℝ}
-    (hA : ∀ i j, 0 ≤ A i j) {c : ℝ} (hc : 0 ≤ c) (hGc : ∀ x y, G.Adj x y → c ≤ A x y) :
+theorem mul_algebraicConnectivity_le_of_adj_le [DecidableEq V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] {A : Matrix V V ℝ} (hA : ∀ i j, 0 ≤ A i j) {c : ℝ} (hc : 0 ≤ c)
+    (hGc : ∀ x y, G.Adj x y → c ≤ A x y) :
     c * G.algebraicConnectivity ≤ A.algebraicConnectivity := by
-  classical
   let W : Matrix V V ℝ := fun x y ↦ if G.Adj x y then c else 0
   have hW_nonneg : ∀ i j, 0 ≤ W i j := fun i j ↦ by
     dsimp [W]; split_ifs <;> [exact hc; exact le_rfl]
@@ -338,7 +344,7 @@ theorem IsSymm.algebraicConnectivity_pos_of_connected [Nontrivial V] {A : Matrix
       Finset.min'_le W_vals _ (Finset.mem_image.mpr
         ⟨(x, y), Finset.mem_filter.mpr ⟨Finset.mem_univ _, hadj_xy⟩, rfl⟩)
     have hG_pos : 0 < G.algebraicConnectivity :=
-      (SimpleGraph.algebraicConnectivity_pos_iff_connected G).mpr hconn
+      (SimpleGraph.algebraicConnectivity_pos_iff_connected G Fintype.one_lt_card).mpr hconn
     have hcmp := mul_algebraicConnectivity_le_of_adj_le G hA hwmin_pos.le hwmin_le
     exact lt_of_lt_of_le (mul_pos hwmin_pos hG_pos) hcmp
 

@@ -17,6 +17,12 @@ the multi-sorted back-and-forth amalgamation lemma over sublanguage intersection
   of `L₁` and `M₂` of `L₂` that are `S₀`-flat elementarily equivalent on `L₁ ⊓ L₂`, constructs
   elementarily equivalent extensions `N₁` and `N₂` together with sort-wise bijections `N₁ s ≃ N₂ s`
   on `s ∈ S₀` preserving and reflecting all `(L₁ ⊓ L₂)`-symbols supported in `S₀`.
+
+## References
+
+* Gessica Alecci, Ihsane Hadeg, Franziska Jahnke, Margarete Ketelsen, Isabella Negrini,
+  *Definability via the tilting correspondence*, arXiv:2605.23466 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -413,13 +419,13 @@ private lemma exists_next_flatAmalgStage {L₁ L₂ : L.Sublanguage} {S₀ : Set
       (jB : @ElementaryEmbedding S L₂.toLanguage P.2.1 Q.2.1 P.2.2.2.1 Q.2.2.2.1)
       (g : ∀ s, s ∈ S₀ → P.2.1 s → Q.1 s),
       (∀ s (hs : s ∈ S₀) (a : P.1 s),
-        g s hs (P.2.2.2.2.1 s hs a) =
+        g s hs (P.2.2.2.2.val s hs a) =
           @ElementaryEmbedding.toFun S L₁.toLanguage P.1 Q.1 P.2.2.1 Q.2.2.1 jA s a) ∧
       (∀ s (hs : s ∈ S₀) (b : P.2.1 s),
-        Q.2.2.2.2.1 s hs (g s hs b) =
+        Q.2.2.2.2.val s hs (g s hs b) =
           @ElementaryEmbedding.toFun S L₂.toLanguage P.2.1 Q.2.1 P.2.2.2.1 Q.2.2.2.1 jB s b) := by
   let A := P.1; let B := P.2.1; let strA := P.2.2.1; let strB := P.2.2.2.1
-  let f := P.2.2.2.2.1
+  let f := P.2.2.2.2.val
   let swapHom : (L₂ ⊓ L₁).toLanguage →ᴸ (L₁ ⊓ L₂).toLanguage :=
     Sublanguage.inclusion (inf_comm (a := L₂) (b := L₁)).le
   let unswapHom : (L₁ ⊓ L₂).toLanguage →ᴸ (L₂ ⊓ L₁).toLanguage :=
@@ -434,7 +440,7 @@ private lemma exists_next_flatAmalgStage {L₁ L₂ : L.Sublanguage} {S₀ : Set
         (@LHom.reduct S _ _ (Sublanguage.inclusion inf_le_left) B strB) _ Δ θ
         (fun _ ↦ Empty.elim) (fun ⦃r⦄ u ↦ f r (hΔ r u) (xs u)) := fun hΔ θ hθ xs ↦
     (realize_sublanguage_comm_iff strA inf_le_left inf_le_right θ xs).symm.trans
-      ((P.2.2.2.2.2 hΔ _ ((swapHom.isFlatFormula_onBoundedFormula_iff θ).mpr hθ) xs).trans
+      ((P.2.2.2.2.property hΔ _ ((swapHom.isFlatFormula_onBoundedFormula_iff θ).mpr hθ) xs).trans
         (realize_sublanguage_comm_iff strB inf_le_right inf_le_left θ _))
   obtain ⟨A', strA', jA, g, hg_comm, hg⟩ :=
     @exists_flat_elementary_step S L L₂ L₁ S₀ A B strA strB f hf_swap
@@ -552,7 +558,7 @@ theorem Sublanguage.exists_amalgamated_extensions_on_sortSupport
     { obj := fun n ↦ (Pseq n).2.1
       str := fun n ↦ (Pseq n).2.2.2.1
       step := fun n ↦ hP_succ n ▸ nextJB (Pseq n) }
-  let fStage (n : ℕ) : ∀ s, s ∈ S₀ → chainA.obj n s → chainB.obj n s := (Pseq n).2.2.2.2.1
+  let fStage (n : ℕ) : ∀ s, s ∈ S₀ → chainA.obj n s → chainB.obj n s := (Pseq n).2.2.2.2.val
   let e := ElemNatChain.intertwinedEquiv chainA chainB fStage (fun n ↦ nextG (Pseq n))
     (fun n ↦ hcommA (Pseq n)) (fun n ↦ hcommB (Pseq n))
   refine ⟨chainA.Lim, chainB.Lim, chainA.limStructure, chainB.limStructure, e,
@@ -579,7 +585,7 @@ theorem Sublanguage.exists_amalgamated_extensions_on_sortSupport
         _ (s :: finList σ) θ_fn (fun _ ↦ Empty.elim) (BVar.cons y₀ (finListVal ys)) :=
       congrArg ((chainA.str n).funMap ((Sublanguage.inclusion inf_le_left).onFunction fn))
         (funext fun i ↦ (finListVal_finToBVar ys i).symm)
-    have hB_fn := ((Pseq n).2.2.2.2.2 hΔ_fn θ_fn
+    have hB_fn := ((Pseq n).2.2.2.2.property hΔ_fn θ_fn
       (.equal (.var hs _) (.func hs fn fun i ↦ .var (hσ i) _))
       (BVar.cons y₀ (finListVal ys))).mp hA_fn
     change fStage n s hs y₀ = (chainB.str n).funMap
@@ -597,7 +603,7 @@ theorem Sublanguage.exists_amalgamated_extensions_on_sortSupport
       chainB.relMap_ofStage_iff n ((Sublanguage.inclusion inf_le_right).onRelation R)]
     let θ_R : (L₁ ⊓ L₂).toLanguage.MSBoundedFormula (fun _ ↦ Empty) (finList σ) :=
       .rel R fun i ↦ .var (Sum.inr (finToBVar i))
-    have hiff := (Pseq n).2.2.2.2.2 (finList_mem hσ) θ_R
+    have hiff := (Pseq n).2.2.2.2.property (finList_mem hσ) θ_R
       (.rel R fun i ↦ .var (hσ i) _) (finListVal ys)
     have hA_eq : (fun i ↦ finListVal ys (finToBVar i)) = ys :=
       funext fun i ↦ finListVal_finToBVar ys i

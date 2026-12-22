@@ -3,7 +3,13 @@ module
 public import PaperLib.AlgebraicGeometry.Modules.Nakayama.Fiber
 public import TauCeti.AlgebraicGeometry.VectorBundle.Free.Basic
 
-import TauCeti.AlgebraicGeometry.AffineScheme
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.AffineScheme.ComparableCover
+import TauCeti.AlgebraicGeometry.AffineScheme.Factorial
+import TauCeti.AlgebraicGeometry.AffineScheme.Factorization
+import TauCeti.AlgebraicGeometry.AffineScheme.PrimesOver
+import TauCeti.AlgebraicGeometry.AffineScheme.PullbackOpen
+import TauCeti.AlgebraicGeometry.AffineScheme.RelativeHom
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.FinitePresentation
 
 /-!
@@ -108,7 +114,7 @@ theorem subsingleton_stalk_iff_exists_isZero_restrict (M : X.Modules) [M.IsQuasi
       rw [hq, mul_comm, mul_smul, show (c i : Γ(X, V)) • s (eBasis i) = 0 from hc i,
         smul_zero, smul_zero]
     let U : X.Opens := X.basicOpen (g : Γ(X, V))
-    have hxU : x ∈ U := (hAff.mem_basicOpen_iff_notMem_primeIdealOf vx (g : Γ(X, V))).mpr g.2
+    have hxU : x ∈ U := (hAff.mem_basicOpen_iff_notMem_primeIdealOf vx (g : Γ(X, V))).mpr g.property
     have hAffU : IsAffineOpen U := hAff.basicOpen (g : Γ(X, V))
     have : IsAffine U.toScheme := hAffU
     have hlocU := M.isLocalizedModule_basicOpenRestrict hAff (g : Γ(X, V))
@@ -305,7 +311,7 @@ lemma freeStalkBasis_apply (I : Type u) [Finite I] (x : X) (i : I) :
       (PresheafOfModules.sections_property
         (SheafOfModules.freeSection (R := X.ringCatSheaf) i) (homOfLE le_top).op)
   rw [hbU, ← hres]
-  exact F.presheaf.germ_res_apply (homOfLE le_top) x ux.2 _
+  exact F.presheaf.germ_res_apply (homOfLE le_top) x ux.property _
 
 /-- Action of `stalkMap (M.freeHomEquiv.symm s) x` on the canonical basis element
 `freeStalkBasis I x i`. -/
@@ -383,16 +389,16 @@ theorem exists_epi_free_restrict_of_span_fiber_eq_top (N : X.Modules) [N.IsQuasi
   let ψ : F ⟶ NV := NV.freeHomEquiv.symm sV
   let vx : V.toScheme := ⟨x, hxV⟩
   have hspan_stalk : Submodule.span (X.presheaf.stalk (V.ι vx))
-      (Set.range fun i ↦ N.presheaf.germ V (V.ι vx) vx.2 (s i)) = ⊤ :=
+      (Set.range fun i ↦ N.presheaf.germ V (V.ι vx) vx.property (s i)) = ⊤ :=
     span_stalk_eq_top_of_span_fiber_eq_top N hxV s hspan
   have hsurj_stalk : Function.Surjective (stalkMap ψ vx) := by
     intro mV
     let e := restrictStalkAddEquiv V.ι vx N
     have hm : e mV ∈ Submodule.span (X.presheaf.stalk (V.ι vx))
-        (Set.range fun i ↦ N.presheaf.germ V (V.ι vx) vx.2 (s i)) := by
+        (Set.range fun i ↦ N.presheaf.germ V (V.ι vx) vx.property (s i)) := by
       rw [hspan_stalk]; exact Submodule.mem_top
     suffices himg : ∀ z ∈ Submodule.span (X.presheaf.stalk (V.ι vx))
-        (Set.range fun i ↦ N.presheaf.germ V (V.ι vx) vx.2 (s i)),
+        (Set.range fun i ↦ N.presheaf.germ V (V.ι vx) vx.property (s i)),
         ∃ w, e (stalkMap ψ vx w) = z by
       obtain ⟨w, hw⟩ := himg (e mV) hm; exact ⟨w, e.injective hw⟩
     intro z hz
@@ -426,9 +432,9 @@ theorem exists_epi_free_restrict_of_span_fiber_eq_top (N : X.Modules) [N.IsQuasi
   change Epi targetHom
   rw [epi_iff_forall_surjective_stalkMap]
   intro u nu
-  let w : V.toScheme := ⟨u.1, hUV u.2⟩
+  let w : V.toScheme := ⟨u.val, hUV u.property⟩
   let w1 : W.toScheme := ⟨w, by
-    obtain ⟨w', hw', hwu⟩ := u.2; exact (Subtype.ext hwu : w' = w) ▸ hw'⟩
+    obtain ⟨w', hw', hwu⟩ := u.property; exact (Subtype.ext hwu : w' = w) ▸ hw'⟩
   let eU := restrictStalkAddEquiv U.ι u N
   let eV := restrictStalkAddEquiv V.ι w N
   let nuX : N.presheaf.stalk (V.ι w) := eU nu
@@ -447,7 +453,7 @@ theorem exists_epi_free_restrict_of_span_fiber_eq_top (N : X.Modules) [N.IsQuasi
     fun i ↦ (openImmersionStalkRingEquiv U.ι u).symm (rX i)
   refine ⟨∑ i : I, rU i • freeStalkBasis I u i, eU.injective ?_⟩
   have hLHS : eU (stalkMap targetHom u (∑ i : I, rU i • freeStalkBasis I u i)) =
-      ∑ i : I, rX i • N.presheaf.germ V (U.ι u) (hUV u.2) (s i) := by
+      ∑ i : I, rX i • N.presheaf.germ V (U.ι u) (hUV u.property) (s i) := by
     rw [map_sum, map_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [LinearMap.map_smul, restrictStalkAddEquiv_smul,
@@ -460,7 +466,7 @@ theorem exists_epi_free_restrict_of_span_fiber_eq_top (N : X.Modules) [N.IsQuasi
       NU.sectionsEquivTop.apply_symm_apply _
     rw [hsU]; exact congrArg (rX i • ·) (restrictStalkAddEquiv_germ_top U u N hUV (s i))
   have hRHS : eV (stalkMap ψ w mw) =
-      ∑ i : I, rX i • N.presheaf.germ V (U.ι u) (hUV u.2) (s i) := by
+      ∑ i : I, rX i • N.presheaf.germ V (U.ι u) (hUV u.property) (s i) := by
     conv_lhs => rw [← (freeStalkBasis I w).sum_repr mw]
     rw [map_sum, map_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_

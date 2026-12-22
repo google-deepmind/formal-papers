@@ -62,14 +62,14 @@ private lemma eqOn_closure_of_continuousOn_eqOn_open {m : ℕ} {Ω : Set (Euc m)
     {f g : Euc m → ℝ} (hf : ContinuousOn f (closure Ω)) (hg : ContinuousOn g (closure Ω))
     (heq : EqOn f g Ω) : EqOn f g (closure Ω) := by
   intro x hx
-  have hF : Continuous (fun z : closure Ω ↦ f z.1) :=
+  have hF : Continuous (fun z : closure Ω ↦ f z.val) :=
     continuousOn_iff_continuous_domRestrict.1 hf
-  have hG : Continuous (fun z : closure Ω ↦ g z.1) :=
+  have hG : Continuous (fun z : closure Ω ↦ g z.val) :=
     continuousOn_iff_continuous_domRestrict.1 hg
-  have hcl : IsClosed {z : closure Ω | f z.1 = g z.1} := isClosed_eq hF hG
-  have hsub : {z : closure Ω | z.1 ∈ Ω} ⊆ {z : closure Ω | f z.1 = g z.1} :=
+  have hcl : IsClosed {z : closure Ω | f z.val = g z.val} := isClosed_eq hF hG
+  have hsub : {z : closure Ω | z.val ∈ Ω} ⊆ {z : closure Ω | f z.val = g z.val} :=
     fun z hz ↦ heq hz
-  have hmem : (⟨x, hx⟩ : closure Ω) ∈ closure {z : closure Ω | z.1 ∈ Ω} := by
+  have hmem : (⟨x, hx⟩ : closure Ω) ∈ closure {z : closure Ω | z.val ∈ Ω} := by
     rw [(dense_open_in_closure Ω).closure_eq]
     exact mem_univ _
   exact closure_minimal hsub hcl hmem
@@ -92,7 +92,7 @@ private lemma exists_continuousOn_fderiv_ext {m k : ℕ} (hk : 1 ≤ k)
       (continuousMultilinearCurryFin1 ℝ (Euc m) ℝ).continuous.comp
         (u.iteratedFDeriv ⟨1, hk1⟩).continuous
     refine hcont.congr fun z ↦ ?_
-    change continuousMultilinearCurryFin1 ℝ (Euc m) ℝ (u.iteratedFDeriv ⟨1, hk1⟩ z) = D1u z.1
+    change continuousMultilinearCurryFin1 ℝ (Euc m) ℝ (u.iteratedFDeriv ⟨1, hk1⟩ z) = D1u z.val
     cases z with
     | mk x hx => simp only [D1u, hx, ↓reduceDIte]
   · simp only [D1u, subset_closure hx, ↓reduceDIte]
@@ -123,7 +123,7 @@ private lemma exists_continuousOn_fderiv2_ext {m k : ℕ} (hk : 2 ≤ k)
   refine ⟨D2u, ?_, fun x hx ↦ ?_⟩
   · rw [continuousOn_iff_continuous_domRestrict]
     refine (e2.continuous.comp (u.iteratedFDeriv ⟨2, hk2⟩).continuous).congr fun z ↦ ?_
-    change e2 (u.iteratedFDeriv ⟨2, hk2⟩ z) = D2u z.1
+    change e2 (u.iteratedFDeriv ⟨2, hk2⟩ z) = D2u z.val
     cases z with
     | mk x hx =>
       have hx' : x ∈ closure Ω := hx

@@ -3,6 +3,7 @@ module
 public import PaperLib.NumberTheory.ClassFieldHecke.Linnik.SmoothKernel
 
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Cancellation.Nonvanishing
+import TauCeti.NumberTheory.NumberField.Global.RayClass.Character.SubgroupConductor.Rat
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 
 /-!
@@ -14,10 +15,8 @@ zero-multiplicity, prime vs. prime-power decomposition, origin, and left vertica
 
 ## Main declarations
 
-- `TauCeti.LFunctions.absNorm_ratModulus_finitePart`,
-  `TauCeti.LFunctions.modulusAnalyticConductor_ratModulus`,
+- `TauCeti.LFunctions.modulusAnalyticConductor_ratModulus`,
   `TauCeti.LFunctions.absNorm_conductor_of_le_ratModulus`,
-  `TauCeti.LFunctions.card_rayClassGroup_ratModulus`,
   `TauCeti.LFunctions.card_rayClassCharacter_ratModulus`,
   `TauCeti.LFunctions.norm_character_inv_apply`,
   `TauCeti.LFunctions.stark_rayClass_ratModulus`:
@@ -48,13 +47,6 @@ namespace TauCeti.LFunctions
 
 /-! ### Section 1: Rational Modulus, Analytic Conductor, Zero Multiplicity, and Stark's Bound -/
 
-/-- The finite part of the rational modulus `ratModulus d hd` has absolute norm `d`. -/
-theorem absNorm_ratModulus_finitePart {d : ℕ} (hd : d ≠ 0) :
-    Ideal.absNorm (ratModulus d hd).finitePart = d := by
-  rw [← Ideal.absNorm_map_of_ringEquiv Rat.ringOfIntegersEquiv, ratModulus_finitePart,
-    Ideal.map_span, Set.image_singleton, map_natCast, Ideal.absNorm_span_singleton]
-  simp
-
 /-- The analytic conductor of `ratModulus d hd` over `ℚ` equals `d`. -/
 theorem modulusAnalyticConductor_ratModulus {d : ℕ} (hd : d ≠ 0) :
     modulusAnalyticConductor ℚ (ratModulus d hd) = d := by
@@ -67,13 +59,6 @@ theorem absNorm_conductor_of_le_ratModulus {d : ℕ} (hd : d ≠ 0)
     Ideal.absNorm (PrimitiveRayClassCharacter.of χ).conductor.finitePart ≤ d :=
   Nat.le_of_dvd (Nat.pos_of_ne_zero hd)
     (dvd_ratModulus_iff.mp (PrimitiveRayClassCharacter.conductor_of_dvd χ))
-
-/-- The cardinality of `RayClassGroup (ratModulus d hd)` equals `d.totient`. -/
-theorem card_rayClassGroup_ratModulus {d : ℕ} (hd : d ≠ 0) :
-    Nat.card (RayClassGroup (ratModulus d hd)) = d.totient := by
-  have : NeZero d := ⟨hd⟩
-  rw [Nat.card_congr (ratModulusEquivZMod d hd).toEquiv, Nat.card_eq_fintype_card,
-    ZMod.card_units_eq_totient]
 
 /-- The number of ray class characters modulo `ratModulus d hd` equals `d.totient`. -/
 theorem card_rayClassCharacter_ratModulus {d : ℕ} (hd : d ≠ 0) :
@@ -222,7 +207,7 @@ theorem rayClassLogDerivCoeff_rat_prime_of_gt {d p : ℕ} (hd : d ≠ 0) (hp : p
   have hv_not_supp : v ∉ (ratModulus d hd).support := by rwa [mem_ratModulus_support_iff]
   have hw_eq : (PrimitiveRayClassCharacter.of χ).character.toMultiplicativeIdealWeight v.asIdeal =
       (χ (idealClass (ratModulus d hd) ⟨v.asIdeal, hv_primeTo⟩) : ℂ) := by
-    have h1 := congrArg (fun w : UnitaryIdealWeight ℚ ↦ w.1 v.asIdeal)
+    have h1 := congrArg (fun w : UnitaryIdealWeight ℚ ↦ w.val v.asIdeal)
       (PrimitiveRayClassCharacter.toUnitaryIdealWeight_eq_restrictAway_of χ)
     rw [RayClassCharacter.val_toUnitaryIdealWeight, UnitaryIdealWeight.val_restrictAway,
       MultiplicativeIdealWeight.restrictAway_apply,
@@ -232,8 +217,9 @@ theorem rayClassLogDerivCoeff_rat_prime_of_gt {d p : ℕ} (hd : d ≠ 0) (hp : p
         (Ideal.isPrimeTo_asIdeal_iff.mpr hv_not_supp),
       RayClassCharacter.onIdeals_apply] at h1
     exact h1.symm
-  rw [rayClassLogDerivCoeff_def, normCoeff_eq_sum_normFiber,
-    show normFiber ℚ p = {J} by simpa [J, hv_norm] using normFiber_rat_absNorm J,
+  rw [rayClassLogDerivCoeff_def, normCoeff_eq_sum_absNormFiber,
+    show Ideal.absNormFiber (𝓞 ℚ) p = {J} by
+      simpa [J, hv_norm] using absNormFiber_rat_absNorm J,
     Finset.sum_singleton, IdealArithmeticFunction.vonMangoldtTransform_apply,
     UnitaryIdealWeight.toIdealArithmeticFunction_apply, RayClassCharacter.val_toUnitaryIdealWeight,
     show (J : Ideal (𝓞 ℚ)) = v.asIdeal from rfl, hw_eq,
@@ -287,8 +273,9 @@ theorem norm_rayClassLogDerivCoeff_rat_le_and_primePow {d n : ℕ} (hd : d ≠ 0
     set w := (PrimitiveRayClassCharacter.of χ).character.toUnitaryIdealWeight
     have hval : rayClassLogDerivCoeff χ n = w.toIdealArithmeticFunction J *
         (IdealArithmeticFunction.vonMangoldt : IdealArithmeticFunction ℚ) J := by
-      rw [rayClassLogDerivCoeff_def, normCoeff_eq_sum_normFiber,
-        show normFiber ℚ n = {J} by simpa [J, hJ_norm] using normFiber_rat_absNorm J,
+      rw [rayClassLogDerivCoeff_def, normCoeff_eq_sum_absNormFiber,
+        show Ideal.absNormFiber (𝓞 ℚ) n = {J} by
+          simpa [J, hJ_norm] using absNormFiber_rat_absNorm J,
         Finset.sum_singleton, IdealArithmeticFunction.vonMangoldtTransform_apply]
     refine ⟨?_, fun hnp hnz ↦ ?_⟩
     · rw [hval, norm_mul, UnitaryIdealWeight.toIdealArithmeticFunction_apply]

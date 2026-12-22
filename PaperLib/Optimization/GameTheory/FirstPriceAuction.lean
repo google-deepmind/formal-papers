@@ -85,6 +85,9 @@ proved under standard Lean axioms:
 * P. R. Milgrom and R. J. Weber (1982), *A Theory of Auctions and Competitive Bidding*,
   Econometrica 50(5), 1089–1122, `doi:10.2307/1911865`.
 * V. Krishna (2009), *Auction Theory*, 2nd ed., Academic Press, Chapter 2, §2.3.
+* Aris Filos-Ratsikas, Yiannis Giannakopoulos, Alexandros Hollender, Charalampos Kokkalis,
+  *Efficient Equilibrium Computation in Symmetric First-Price Auctions*, arXiv:2603.24317 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1192,7 +1195,7 @@ noncomputable def stieltjesOfContinuousCDF (F : ℝ → ℝ) (hmono : MonotoneOn
   toFun x := F (projIcc (0 : ℝ) 1 zero_le_one x)
   mono' _ _ hxy := hmono (Subtype.prop _) (Subtype.prop _) (monotone_projIcc zero_le_one hxy)
   right_continuous' _ :=
-    (hcont.comp_continuous (continuous_subtype_val.comp continuous_projIcc)
+    (hcont.comp_continuous (continuous_subtypeVal.comp continuous_projIcc)
       fun _ ↦ Subtype.prop _).continuousAt.continuousWithinAt
 
 /-- Atomless probability measure on `[0, 1]` whose cumulative distribution function agrees with
@@ -1228,7 +1231,7 @@ theorem measureOfContinuousCDF_spec {F : ℝ → ℝ} (hmono : MonotoneOn F (Icc
     ⟨by rw [S.measure_univ hbot htop, sub_zero, ENNReal.ofReal_one]⟩
   have hcdf_eq : cdf S.measure = S := cdf_measure_stieltjesFunction S hbot htop
   have hcont_S : Continuous S :=
-    hcont.comp_continuous (continuous_subtype_val.comp continuous_projIcc) fun _ ↦ Subtype.prop _
+    hcont.comp_continuous (continuous_subtypeVal.comp continuous_projIcc) fun _ ↦ Subtype.prop _
   have hcont_cdf : Continuous (cdf S.measure) := by
     rw [hcdf_eq]; exact hcont_S
   have hatoms : NullSingletonClass S.measure :=
@@ -1257,7 +1260,9 @@ theorem measureOfContinuousCDF_spec {F : ℝ → ℝ} (hmono : MonotoneOn F (Icc
   refine ⟨hprob, hatoms, hsupp, fun x ↦ ?_, fun x hx ↦ ?_⟩
   · exact congrArg (fun g : StieltjesFunction ℝ ↦ g x) hcdf_eq
   · have h := congrArg (fun g : StieltjesFunction ℝ ↦ g x) hcdf_eq
-    simpa [S, stieltjesOfContinuousCDF, projIcc_of_mem zero_le_one hx] using h
+    refine h.trans ?_
+    change F (projIcc (0 : ℝ) 1 zero_le_one x) = F x
+    rw [projIcc_of_mem zero_le_one hx]
 
 -- Private non-vacuity check on the non-degenerate 3-bidder quadratic prior `F(x) = x^2` on `[0,
 -- 1]`.

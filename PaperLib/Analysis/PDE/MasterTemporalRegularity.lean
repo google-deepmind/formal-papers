@@ -9,7 +9,9 @@ public import Mathlib.Topology.UniformSpace.Equicontinuity
 
 import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
+import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 
 /-!
 # Global Temporal Regularity and Joint Uniform Continuity for the Fractional Heat Operator
@@ -17,7 +19,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 For a finite-dimensional real inner product space `E` of dimension `n = Module.finrank ℝ E` and
 fractional order `s ∈ (0, 1)`, this module establishes a uniform temporal Hölder modulus of
 continuity, joint space-time uniform continuity, and uniform equicontinuity of space-time translates
-for globally bounded functions `u : E × ℝ → ℝ` belonging to
+for globally bounded functions `u: E × ℝ → ℝ` belonging to
 `ParabolicHolder.IsLocalParabolicHolder α Set.univ` (`s < α`) whose fractional heat master
 operator `FractionalHeat.masterOperator s u` is globally bounded on `E × ℝ`, proved under
 standard Lean axioms:
@@ -51,19 +53,24 @@ standard Lean axioms:
   P. R. Stinga & J. L. Torrea, *SIAM J. Math. Anal.* 49 (2017), 3893--3924;
   L. Caffarelli & L. Silvestre, in *Advances in Analysis: The Legacy of Elias M. Stein*,
   Princeton Mathematical Series, vol. 50, Princeton University Press, Princeton, NJ, 2014, 63--83.
-* `\label{thm:master-temp-reg-modulus}`:
+*
   `FractionalHeat.exists_uniform_temporal_modulus_of_bdd_masterOperator`,
   `FractionalHeat.uniformContinuous_time_of_bdd_masterOperator`.
-* `\label{thm:master-temp-reg-uniform}`:
+*
   `FractionalHeat.uniformContinuous_of_bdd_masterOperator`,
   `FractionalHeat.uniformEquicontinuous_translates_of_bdd_masterOperator`.
-* `\label{prop:master-temp-reg-base-witnesses}`:
+*
   `FractionalHeat.uniformContinuous_of_contDiff_hasCompactSupport`,
   `FractionalHeat.exists_nonconst_bdd_masterOperator_uniformContinuous`.
-* `\label{prop:master-temp-reg-sharpness}`:
+*
   `FractionalHeat.isLocalParabolicHolder_sin_time_sq`,
   `FractionalHeat.not_uniformContinuous_sin_time_sq`,
   `FractionalHeat.not_bdd_masterOperator_sin_time_sq`.
+
+## References
+
+* Wenxiong Chen, Lingwei Ma, *Gibbons' conjecture for entire solutions of master equations*,
+  arXiv:2304.07888 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -354,9 +361,6 @@ theorem exists_uniform_temporal_modulus_of_bdd_masterOperator
   set γ : ℝ := min (s / 2) ((1 - s) / 2)
   have hγ_pos : 0 < γ := lt_min (half_pos hs₀) (half_pos (sub_pos.mpr hs₁))
   refine ⟨L, le_max_of_le_left (by positivity), fun {α} hα {u} hu_loc hu_bdd hF_bdd ↦ ?_⟩
-  let _ := prodVolume_isAddLeftInvariant (E := E)
-  let _ := prodVolume_isNegInvariant (E := E)
-  let _ : (volume : Measure (E × ℝ)).IsAddHaarMeasure := ⟨⟩
   have hu_cont : Continuous u := continuousOn_univ.mp hu_loc.continuousOn
   suffices hlt : ∀ x : E, ∀ a b : ℝ, a < b → |u (x, b) - u (x, a)| ≤ L * (b - a) ^ γ by
     intro x t₁ t₂; rcases lt_trichotomy t₁ t₂ with h12 | rfl | h21

@@ -52,6 +52,11 @@ unital double twists instantiated on shifted group algebras `Δ →₀ R`
   `HomAlgebra.xuDerivation_shiftedGroup`, `HomAlgebra.shiftedGroupTwistEquiv`,
   `HomAlgebra.isMultiplicativeHomNovikovPoisson_shiftedGroup`,
   `HomAlgebra.shiftedGroupHomStar_single_one`.
+
+## References
+
+* Lamei Yuan, Hong You, *Hom-Novikov Algebras and Hom-Novikov-Poisson Algebras*, arXiv:1204.6373
+  (2012) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

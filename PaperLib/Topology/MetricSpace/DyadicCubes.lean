@@ -44,11 +44,11 @@ ball comparability.
 
 ## Source correspondence
 
-* `\label{sec:dyadic_cubes}` — `Metric.DyadicCubeTree`, `Metric.exists_dyadicCubeTree`,
+* — `Metric.DyadicCubeTree`, `Metric.exists_dyadicCubeTree`,
   `Metric.exists_dyadicCubeTree_Icc_real`.
-* `\label{def:dyadic_cube_tree}` — `Metric.DyadicCubeTree`, `Metric.DyadicCubeTree.scale`,
+* — `Metric.DyadicCubeTree`, `Metric.DyadicCubeTree.scale`,
   `Metric.DyadicCubeTree.scale_def`, `Metric.DyadicCubeTree.ancestor`.
-* `\label{prop:dyadic_cube_tree_api}` — `Metric.DyadicCubeTree.scale_zero`,
+* — `Metric.DyadicCubeTree.scale_zero`,
   `Metric.DyadicCubeTree.scale_pos`, `Metric.DyadicCubeTree.scale_succ`,
   `Metric.DyadicCubeTree.scale_anti`, `Metric.DyadicCubeTree.tendsto_scale_zero`,
   `Metric.DyadicCubeTree.rootCenter_mem`, `Metric.DyadicCubeTree.mem_cube_self`,
@@ -59,8 +59,13 @@ ball comparability.
   `Metric.DyadicCubeTree.existsUnique_mem_cube`, `Metric.DyadicCubeTree.measurableSet_cube`,
   `Metric.DyadicCubeTree.diam_cube_le`, `Metric.DyadicCubeTree.isBounded_cube`,
   `Metric.DyadicCubeTree.inner_ball_dist_compl_ge`.
-* `\label{thm:exists_dyadic_cube_tree}` — `Metric.exists_dyadicCubeTree`,
+* — `Metric.exists_dyadicCubeTree`,
   `Metric.exists_dyadicCubeTree_Icc_real`.
+
+## References
+
+* Jared Krandel, Raanan Schul, *Iterating the Big--Pieces operator and larger sets*,
+  arXiv:2108.01581 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -320,13 +325,13 @@ private lemma finite_of_isSeparatedBy_of_isDoubling {X : Type*} [MetricSpace X] 
     (hAE : A ⊆ E) (hsep : IsSeparatedBy s A) : A.Finite := by
   have huniv_bd : Bornology.IsBounded (Set.univ : Set (↥E)) := by
     obtain ⟨C, hC⟩ := Metric.isBounded_iff.mp hE_bd
-    exact Metric.isBounded_iff.mpr ⟨C, fun x _ y _ ↦ hC x.2 y.2⟩
+    exact Metric.isBounded_iff.mpr ⟨C, fun x _ y _ ↦ hC x.property y.property⟩
   have htb : TotallyBounded (Set.univ : Set (↥E)) :=
     IsBounded.totallyBounded_of_isDoubling huniv_bd
   obtain ⟨t, ht_fin, ht_cov⟩ := Metric.totallyBounded_iff.mp htb (s / 2) (half_pos hs)
   have hpick : ∀ a : A, ∃ y : t, dist (a : X) (y : X) < s / 2 := by
     intro a
-    have hmem : (⟨a.1, hAE a.2⟩ : ↥E) ∈ ⋃ y ∈ t, ball y (s / 2) := ht_cov (mem_univ _)
+    have hmem : (⟨a.val, hAE a.property⟩ : ↥E) ∈ ⋃ y ∈ t, ball y (s / 2) := ht_cov (mem_univ _)
     rcases mem_iUnion₂.mp hmem with ⟨y, hy, hdist⟩
     exact ⟨⟨y, hy⟩, mem_ball.mp hdist⟩
   choose f hf using hpick
@@ -339,7 +344,7 @@ private lemma finite_of_isSeparatedBy_of_isDoubling {X : Type*} [MetricSpace X] 
     have htri : dist (a₁ : X) (a₂ : X) ≤ dist (a₁ : X) (f a₁ : X) + dist (f a₁ : X) (a₂ : X) :=
       dist_triangle _ _ _
     rw [dist_comm (f a₁ : X) (a₂ : X)] at htri
-    linarith [hsep a₁.2 a₂.2 hne']
+    linarith [hsep a₁.property a₂.property hne']
   have : Finite t := ht_fin.to_subtype
   have : Finite A := Finite.of_injective f hf_inj
   exact Set.toFinite A
@@ -560,7 +565,7 @@ theorem exists_dyadicCubeTree {X : Type*} [MetricSpace X] {E : Set X}
       choose u hu_mem hu_dist using hpick
       let g : ℕ → ↥(centers n) := fun k ↦ ⟨iterParent π n k (u k), hiter_mem n k (hu_mem k)⟩
       obtain ⟨z, hz_inf⟩ := Finite.exists_infinite_fiber g
-      refine mem_iUnion₂.mpr ⟨z.1, z.2, ?_, hx⟩
+      refine mem_iUnion₂.mpr ⟨z.val, z.property, ?_, hx⟩
       rw [Metric.mem_closure_iff]
       intro ε hε
       have hshift : Tendsto (fun k ↦ r (n + k)) atTop (𝓝 0) :=
@@ -568,7 +573,7 @@ theorem exists_dyadicCubeTree {X : Type*} [MetricSpace X] {E : Set X}
       obtain ⟨K, hK⟩ := (Metric.tendsto_atTop.mp hshift) ε hε
       have hz_set_inf : (g ⁻¹' {z}).Infinite := Set.infinite_coe_iff.mp hz_inf
       obtain ⟨k, hk_fib, hk_gt⟩ := hz_set_inf.exists_gt K
-      have hk_anc : iterParent π n k (u k) = z.1 := congrArg Subtype.val hk_fib
+      have hk_anc : iterParent π n k (u k) = z.val := congrArg Subtype.val hk_fib
       have hr_lt : r (n + k) < ε := by
         have h := hK k hk_gt.le
         rw [Real.dist_eq, sub_zero, abs_of_pos (hr_pos (n + k))] at h

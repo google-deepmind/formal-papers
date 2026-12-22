@@ -40,6 +40,11 @@ and the combinatorial characterization of power-free cyclically reduced words.
   `FreeGroup.IsCyclicallyReduced.card_cyclicSymmFinset_singleton_lt_iff`: characterization of
   non-identity power-free cyclically reduced words via $|(w)^S| = 2|w|$, together with the
   empty-word counterexample and witnesses on `FreeGroup (Fin 2)`.
+
+## References
+
+* Alex Bishop, Michal Ferov, *Density of Metric Small Cancellation in Finitely Presented
+  Groups*, arXiv:2002.07356 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -800,29 +805,6 @@ section CyclicRotationsAndPowerFree
 
 variable {α : Type*}
 
-/-- Rotating a cyclically reduced signed word by `1` preserves cyclic reducedness. -/
-theorem IsCyclicallyReduced.rotate_one {L : List (α × Bool)} (h : IsCyclicallyReduced L) :
-    IsCyclicallyReduced (L.rotate 1) := by
-  cases L with
-  | nil => simp
-  | cons a t =>
-    cases t with
-    | nil => simp
-    | cons b m =>
-      rw [List.rotate_cons_succ, List.rotate_zero, isCyclicallyReduced_iff]
-      refine ⟨List.isChain_append.mpr ⟨(h.isReduced.infix (List.suffix_cons a _).isInfix),
-        List.isChain_singleton a, fun x hx y hy ↦ ?_⟩, fun x hx y hy heq1 ↦ ?_⟩
-      · have hlast : (a :: b :: m).getLast? = some x := by
-          rw [List.getLast?_cons_of_ne_nil (List.cons_ne_nil b m)]
-          exact Option.mem_def.mp hx
-        have hy_eq : y = a := by simpa [eq_comm] using hy
-        rw [← hy_eq] at hlast
-        exact h.2 x hlast y hy
-      · rw [List.getLast?_concat, Option.mem_some_iff] at hx
-        rw [List.cons_append, List.head?_cons, Option.mem_some_iff] at hy
-        subst hx hy
-        exact (isReduced_cons_cons.mp h.isReduced).1 heq1
-
 /-- Cyclic rotation of a cyclically reduced word is freely reduced. -/
 theorem IsCyclicallyReduced.isReduced_rotate {L : List (α × Bool)} (h : IsCyclicallyReduced L)
     (d : ℕ) : IsReduced (L.rotate d) :=
@@ -1105,7 +1087,7 @@ theorem IsCyclicallyReduced.cyclicSymmFinset_singleton_eq_of_mem {u w : FreeGrou
 theorem card_cyclicSymmFinset_singleton_le (w : FreeGroup α) :
     (cyclicSymmFinset [w]).card ≤ 2 * w.toWord.length := by
   let f : Fin w.toWord.length × Bool → FreeGroup α := fun ⟨d, s⟩ ↦
-    if s then cyclicRotate w d.1 else (cyclicRotate w d.1)⁻¹
+    if s then cyclicRotate w d.val else (cyclicRotate w d.val)⁻¹
   have hsub : cyclicSymmFinset [w] ⊆ Finset.univ.image f := by
     intro u hu
     rw [mem_cyclicSymmFinset_iff] at hu
@@ -1204,9 +1186,9 @@ private lemma isCyclicallyReduced_root_of_pow {w u : FreeGroup α} {n : ℕ}
 `(w)^S` has full size `2 * w.toWord.length` if and only if `w` is not a proper power. -/
 theorem IsCyclicallyReduced.card_cyclicSymmFinset_singleton_eq_iff {w : FreeGroup α}
     (hw : IsCyclicallyReduced w.toWord) (hw1 : w ≠ 1) :
-    (cyclicSymmFinset [w]).card = 2 * w.toWord.length ↔ ¬ Group.IsProperPower w := by
+    (cyclicSymmFinset [w]).card = 2 * w.toWord.length ↔ ¬ TauCeti.IsProperPower w := by
   let f : Fin w.toWord.length × Bool → FreeGroup α := fun ⟨d, s⟩ ↦
-    if s then cyclicRotate w d.1 else (cyclicRotate w d.1)⁻¹
+    if s then cyclicRotate w d.val else (cyclicRotate w d.val)⁻¹
   have himg : cyclicSymmFinset [w] = Finset.univ.image f := by
     ext u
     rw [mem_cyclicSymmFinset_iff, Finset.mem_image]
@@ -1227,7 +1209,7 @@ theorem IsCyclicallyReduced.card_cyclicSymmFinset_singleton_eq_iff {w : FreeGrou
   rw [hcard_iff_inj]
   constructor
   · intro hinj hpow_w
-    rw [Group.isProperPower_iff] at hpow_w
+    rw [TauCeti.isProperPower_iff] at hpow_w
     obtain ⟨u, n, hn, hpow⟩ := hpow_w
     have hu_cr : IsCyclicallyReduced u.toWord := isCyclicallyReduced_root_of_pow hw hn hpow
     have hu1 : u ≠ 1 := by
@@ -1251,7 +1233,7 @@ theorem IsCyclicallyReduced.card_cyclicSymmFinset_singleton_eq_iff {w : FreeGrou
       dsimp only [f]
       rw [cyclicRotate_zero, cyclicRotate_def, hrot_eq, mk_toWord]
     have heq_arg := hinj (a₁ := (⟨u.toWord.length, hu_lt⟩, true)) (a₂ := (⟨0, hpos_w⟩, true)) hcol
-    have hfin := congrArg (fun p : Fin w.toWord.length × Bool ↦ p.1.1) heq_arg
+    have hfin := congrArg (fun p : Fin w.toWord.length × Bool ↦ p.1.val) heq_arg
     dsimp only at hfin
     omega
   · intro hnot ⟨⟨d₁, hd₁⟩, s₁⟩ ⟨⟨d₂, hd₂⟩, s₂⟩ hfx
@@ -1328,7 +1310,7 @@ theorem IsCyclicallyReduced.card_cyclicSymmFinset_singleton_eq_iff {w : FreeGrou
         apply toWord_injective
         rw [toWord_pow_of_isCyclicallyReduced hu_cr q, toWord_mk, hu_red.reduce_eq]
         exact hrep
-      exact hnot (Group.isProperPower_iff.mpr ⟨u, q, hq_ge, hpow_u⟩)
+      exact hnot (TauCeti.isProperPower_iff.mpr ⟨u, q, hq_ge, hpow_u⟩)
     cases s₁ <;> cases s₂ <;> simp only [Bool.false_eq_true, ↓reduceIte] at hfx
     · have hfx' : cyclicRotate w d₁ = cyclicRotate w d₂ := inv_injective hfx
       rcases lt_trichotomy d₁ d₂ with hlt | rfl | hgt
@@ -1346,7 +1328,7 @@ theorem IsCyclicallyReduced.card_cyclicSymmFinset_singleton_eq_iff {w : FreeGrou
 words. -/
 theorem IsCyclicallyReduced.card_cyclicSymmFinset_singleton_lt_iff {w : FreeGroup α}
     (hw : IsCyclicallyReduced w.toWord) (hw1 : w ≠ 1) :
-    (cyclicSymmFinset [w]).card < 2 * w.toWord.length ↔ Group.IsProperPower w := by
+    (cyclicSymmFinset [w]).card < 2 * w.toWord.length ↔ TauCeti.IsProperPower w := by
   have hle := card_cyclicSymmFinset_singleton_le w
   have heq := hw.card_cyclicSymmFinset_singleton_eq_iff hw1
   constructor
@@ -1360,8 +1342,8 @@ theorem IsCyclicallyReduced.card_cyclicSymmFinset_singleton_lt_iff {w : FreeGrou
 proper power in `FreeGroup α`. -/
 theorem card_cyclicSymmFinset_one_and_isProperPower :
     (cyclicSymmFinset [(1 : FreeGroup α)]).card = 2 * (1 : FreeGroup α).toWord.length ∧
-      Group.IsProperPower (1 : FreeGroup α) := by
-  refine ⟨?_, Group.IsProperPower.one⟩
+      TauCeti.IsProperPower (1 : FreeGroup α) := by
+  refine ⟨?_, TauCeti.IsProperPower.one⟩
   have heq : cyclicSymmFinset [(1 : FreeGroup α)] = ∅ := by
     ext u; simp
   simp [heq]
@@ -1370,7 +1352,7 @@ theorem card_cyclicSymmFinset_one_and_isProperPower :
 power-free. -/
 theorem card_cyclicSymmFinset_singleton_of :
     (cyclicSymmFinset [of (0 : Fin 2)]).card = 2 * (of (0 : Fin 2)).toWord.length ∧
-      ¬ Group.IsProperPower (of (0 : Fin 2)) := by
+      ¬ TauCeti.IsProperPower (of (0 : Fin 2)) := by
   have hcr : IsCyclicallyReduced (of (0 : Fin 2)).toWord := by simp
   have hne : of (0 : Fin 2) ≠ 1 := of_ne_one _
   have hnot := not_isProperPower_of (0 : Fin 2)
@@ -1380,7 +1362,7 @@ theorem card_cyclicSymmFinset_singleton_of :
 power. -/
 theorem card_cyclicSymmFinset_singleton_of_sq :
     (cyclicSymmFinset [of (0 : Fin 2) ^ 2]).card < 2 * (of (0 : Fin 2) ^ 2).toWord.length ∧
-      Group.IsProperPower (of (0 : Fin 2) ^ 2) := by
+      TauCeti.IsProperPower (of (0 : Fin 2) ^ 2) := by
   have hcr : IsCyclicallyReduced (of (0 : Fin 2) ^ 2).toWord := by
     simpa [toWord_of_pow] using
       (IsCyclicallyReduced.singleton (x := ((0 : Fin 2), true))).flatten_replicate 2
@@ -1396,7 +1378,7 @@ of full size `8 = 2 * 4` and is power-free. -/
 theorem card_cyclicSymmFinset_singleton_commutator :
     (cyclicSymmFinset [⁅of (0 : Fin 2), of (1 : Fin 2)⁆]).card =
         2 * ⁅of (0 : Fin 2), of (1 : Fin 2)⁆.toWord.length ∧
-      ¬ Group.IsProperPower ⁅of (0 : Fin 2), of (1 : Fin 2)⁆ := by
+      ¬ TauCeti.IsProperPower ⁅of (0 : Fin 2), of (1 : Fin 2)⁆ := by
   have hword : ⁅of (0 : Fin 2), of (1 : Fin 2)⁆.toWord =
       [((0 : Fin 2), true), ((1 : Fin 2), true), ((0 : Fin 2), false), ((1 : Fin 2), false)] := by
     decide
@@ -1409,7 +1391,7 @@ theorem card_cyclicSymmFinset_singleton_commutator :
     simp only [List.cons_append, IsReduced, List.isChain_cons_cons]
     decide
   have hne : ⁅of (0 : Fin 2), of (1 : Fin 2)⁆ ≠ 1 := by decide
-  have hnot : ¬ Group.IsProperPower ⁅of (0 : Fin 2), of (1 : Fin 2)⁆ :=
+  have hnot : ¬ TauCeti.IsProperPower ⁅of (0 : Fin 2), of (1 : Fin 2)⁆ :=
     not_isProperPower_commutator (by decide)
   exact ⟨(hcr.card_cyclicSymmFinset_singleton_eq_iff hne).mpr hnot, hnot⟩
 

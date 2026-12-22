@@ -395,7 +395,7 @@ theorem slackReducedMatrix_def (M : Matrix V V ℝ) (s : V) :
 
 @[simp, grind =]
 theorem slackReducedMatrix_apply (M : Matrix V V ℝ) (s : V) (i j : {v : V // v ≠ s}) :
-    slackReducedMatrix M s i j = M i.1 j.1 := rfl
+    slackReducedMatrix M s i j = M i.val j.val := rfl
 
 /-- Taking the transpose commutes with slack-bus row/column deletion. -/
 theorem slackReducedMatrix_transpose (M : Matrix V V ℝ) (s : V) :
@@ -404,7 +404,7 @@ theorem slackReducedMatrix_transpose (M : Matrix V V ℝ) (s : V) :
 /-- Deleting row `s` and column `s` from a symmetric matrix preserves symmetry. -/
 theorem isSymm_slackReducedMatrix {M : Matrix V V ℝ} (hM : M.IsSymm) (s : V) :
     (slackReducedMatrix M s).IsSymm := by
-  ext i j; exact congrFun (congrFun hM i.1) j.1
+  ext i j; exact congrFun (congrFun hM i.val) j.val
 
 end SlackReduced
 
@@ -443,7 +443,7 @@ theorem slackLiftMatrix_apply_ne (s : V) (R : Matrix {v : V // v ≠ s} {v : V /
 @[simp, grind =]
 theorem slackReducedMatrix_slackLiftMatrix (s : V)
     (R : Matrix {v : V // v ≠ s} {v : V // v ≠ s} ℝ) :
-    slackReducedMatrix (slackLiftMatrix s R) s = R := by ext i j; simp [i.2, j.2]
+    slackReducedMatrix (slackLiftMatrix s R) s = R := by ext i j; simp [i.property, j.property]
 
 /-- Taking the transpose commutes with zero-padded lifting. -/
 theorem slackLiftMatrix_transpose (s : V) (R : Matrix {v : V // v ≠ s} {v : V // v ≠ s} ℝ) :
@@ -461,7 +461,7 @@ theorem slackLiftMatrix_mulVec_slack [Fintype V] (s : V)
     (slackLiftMatrix s R *ᵥ P) s = 0 := by simp [mulVec, dotProduct]
 
 private lemma sum_univ_eq_sum_subtype_ne [Fintype V] (s : V) (f : V → ℝ) (hs : f s = 0) :
-    ∑ j : V, f j = ∑ j : {v : V // v ≠ s}, f j.1 := by
+    ∑ j : V, f j = ∑ j : {v : V // v ≠ s}, f j.val := by
   rw [← Finset.add_sum_erase _ _ (Finset.mem_univ s), hs, zero_add]
   exact Finset.sum_subtype (Finset.univ.erase s) (p := (· ≠ s)) (fun x ↦ by simp) f
 
@@ -469,10 +469,10 @@ private lemma sum_univ_eq_sum_subtype_ne [Fintype V] (s : V) (f : V → ℝ) (hs
 restriction of `P` to `{v // v ≠ s}`. -/
 theorem slackLiftMatrix_mulVec_of_ne [Fintype V] (s : V)
     (R : Matrix {v : V // v ≠ s} {v : V // v ≠ s} ℝ) (P : V → ℝ) {i : V} (hi : i ≠ s) :
-    (slackLiftMatrix s R *ᵥ P) i = (R *ᵥ fun j : {v : V // v ≠ s} ↦ P j.1) ⟨i, hi⟩ := by
+    (slackLiftMatrix s R *ᵥ P) i = (R *ᵥ fun j : {v : V // v ≠ s} ↦ P j.val) ⟨i, hi⟩ := by
   simp only [mulVec, dotProduct]
   rw [sum_univ_eq_sum_subtype_ne s (fun j ↦ slackLiftMatrix s R i j * P j) (by simp)]
-  exact Finset.sum_congr rfl fun j _ ↦ by rw [slackLiftMatrix_apply_ne s R hi j.2]
+  exact Finset.sum_congr rfl fun j _ ↦ by rw [slackLiftMatrix_apply_ne s R hi j.property]
 
 end SlackLift
 
@@ -509,11 +509,12 @@ theorem busSusceptanceMatrix_mulVec_slackLift_eq {fromNode toNode : E → V} {b 
   set R := slackReducedMatrix B s
   set θ := slackLiftMatrix s R⁻¹ *ᵥ P
   have hne : ∀ i : V, i ≠ s → (B *ᵥ θ) i = P i := fun i hi ↦ by
-    have hmul : (B *ᵥ θ) i = (R *ᵥ fun j : {v : V // v ≠ s} ↦ θ j.1) ⟨i, hi⟩ := by
+    have hmul : (B *ᵥ θ) i = (R *ᵥ fun j : {v : V // v ≠ s} ↦ θ j.val) ⟨i, hi⟩ := by
       simp only [mulVec, dotProduct]
       rw [sum_univ_eq_sum_subtype_ne s (fun j ↦ B i j * θ j) (by simp [θ])]; rfl
-    have hθ_red : (fun j : {v : V // v ≠ s} ↦ θ j.1) = R⁻¹ *ᵥ fun j : {v : V // v ≠ s} ↦ P j.1 :=
-      funext fun j ↦ slackLiftMatrix_mulVec_of_ne s R⁻¹ P j.2
+    have hθ_red : (fun j : {v : V // v ≠ s} ↦ θ j.val) =
+      R⁻¹ *ᵥ fun j : {v : V // v ≠ s} ↦ P j.val :=
+      funext fun j ↦ slackLiftMatrix_mulVec_of_ne s R⁻¹ P j.property
     rw [hmul, hθ_red, mulVec_mulVec, Matrix.mul_nonsing_inv R hdet, one_mulVec]
   ext i
   by_cases hi : i = s
@@ -543,11 +544,11 @@ theorem slackLiftMatrix_inv_mulVec_busSusceptanceMatrix {fromNode toNode : E →
   by_cases hi : i = s
   · subst hi; simp
   · rw [slackLiftMatrix_mulVec_of_ne s R⁻¹ (B *ᵥ θ) hi]
-    have hred : (fun j : {v : V // v ≠ s} ↦ (B *ᵥ θ) j.1) =
-        R *ᵥ fun j : {v : V // v ≠ s} ↦ θ' j.1 := by
+    have hred : (fun j : {v : V // v ≠ s} ↦ (B *ᵥ θ) j.val) =
+        R *ᵥ fun j : {v : V // v ≠ s} ↦ θ' j.val := by
       ext j
       rw [← hBθ]; simp only [mulVec, dotProduct]
-      rw [sum_univ_eq_sum_subtype_ne s (fun k ↦ B j.1 k * θ' k) (by simp [θ'])]; rfl
+      rw [sum_univ_eq_sum_subtype_ne s (fun k ↦ B j.val k * θ' k) (by simp [θ'])]; rfl
     rw [hred, mulVec_mulVec, Matrix.nonsing_inv_mul R hdet, one_mulVec]
 
 /-- Exact DC flow recovery: when the slack-reduced bus susceptance matrix is nonsingular,

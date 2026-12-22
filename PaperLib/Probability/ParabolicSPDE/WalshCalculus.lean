@@ -240,40 +240,41 @@ theorem exists_isWalshIntegralBDG_zero_horizon :
   let Past (t : ℝ) : Type :=
     {φ : ℝ × ℝ → ℝ // MemLp φ 2 posHalfLineSpaceTimeMeasure ∧ ∀ z : ℝ × ℝ, t < z.1 → φ z = 0}
   let ℱ : Filtration ℝ mΩ :=
-    { seq := fun t ↦ ⨆ φ : Past t, MeasurableSpace.comap (W φ.1) inferInstance
+    { seq := fun t ↦ ⨆ φ : Past t, MeasurableSpace.comap (W φ.val) inferInstance
       mono' := fun t₁ t₂ hle ↦ iSup_le fun φ ↦
-        le_iSup_of_le (⟨φ.1, φ.2.1, fun z hz ↦ φ.2.2 z (hle.trans_lt hz)⟩ : Past t₂) le_rfl
-      le' := fun t ↦ iSup_le fun φ ↦ (hWmeas φ.1).comap_le }
+        le_iSup_of_le (⟨φ.val, φ.property.1, fun z hz ↦ φ.property.2 z
+            (hle.trans_lt hz)⟩ : Past t₂) le_rfl
+      le' := fun t ↦ iSup_le fun φ ↦ (hWmeas φ.val).comap_le }
   have hline : IsLineWalshIntegralFor P ℱ 0 W (fun _ _ ↦ 0) :=
     { whiteNoise := hW
       causal_past := fun t _ ψ hψ hsupp ↦
         ⟨W ψ, Measurable.of_comap_le (le_iSup_of_le (⟨ψ, hψ, hsupp⟩ : Past t) le_rfl),
           EventuallyEq.rfl⟩
       indep_future := fun t _ ψ hψ hsupp A hA ↦ by
-        have hcomp_eq : (W ∘ Sum.elim (fun _ : Unit ↦ ψ) fun φ : Past t ↦ φ.1) =
-            Sum.elim (fun _ : Unit ↦ W ψ) (fun φ : Past t ↦ W φ.1) := by
+        have hcomp_eq : (W ∘ Sum.elim (fun _ : Unit ↦ ψ) fun φ : Past t ↦ φ.val) =
+            Sum.elim (fun _ : Unit ↦ W ψ) (fun φ : Past t ↦ W φ.val) := by
           ext x
           cases x <;> rfl
         have hgp :
-            IsGaussianProcess (Sum.elim (fun _ : Unit ↦ W ψ) (fun φ : Past t ↦ W φ.1)) P := by
+            IsGaussianProcess (Sum.elim (fun _ : Unit ↦ W ψ) (fun φ : Past t ↦ W φ.val)) P := by
           rw [← hcomp_eq]
-          exact hW.isGaussianProcess.comp_right (Sum.elim (fun _ : Unit ↦ ψ) fun φ : Past t ↦ φ.1)
-        have hind : IndepFun (fun ω (_ : Unit) ↦ W ψ ω) (fun ω (φ : Past t) ↦ W φ.1 ω) P :=
+          exact hW.isGaussianProcess.comp_right (Sum.elim (fun _ : Unit ↦ ψ) fun φ : Past t ↦ φ.val)
+        have hind : IndepFun (fun ω (_ : Unit) ↦ W ψ ω) (fun ω (φ : Past t) ↦ W φ.val ω) P :=
           hgp.indepFun_of_covariance_eq_zero (fun _ ↦ (hWmeas ψ).aemeasurable)
-            (fun φ ↦ (hWmeas φ.1).aemeasurable) fun _ φ ↦ by
-              rw [hW.covariance_eq hψ φ.2.1]
-              have hzero : (fun z : ℝ × ℝ ↦ ψ z * φ.1 z) = 0 := funext fun z ↦ by
+            (fun φ ↦ (hWmeas φ.val).aemeasurable) fun _ φ ↦ by
+              rw [hW.covariance_eq hψ φ.property.1]
+              have hzero : (fun z : ℝ × ℝ ↦ ψ z * φ.val z) = 0 := funext fun z ↦ by
                 by_cases hz : z.1 ≤ t
                 · simp [hsupp z hz]
-                · simp [φ.2.2 z (lt_of_not_ge hz)]
+                · simp [φ.property.2 z (lt_of_not_ge hz)]
               simp [hzero]
-        have hind_eval : IndepFun (W ψ) (fun ω (φ : Past t) ↦ W φ.1 ω) P :=
+        have hind_eval : IndepFun (W ψ) (fun ω (φ : Past t) ↦ W φ.val ω) P :=
           hind.comp (measurable_pi_apply ()) measurable_id
         have hle_comap :
-            ℱ t ≤ MeasurableSpace.comap (fun ω (φ : Past t) ↦ W φ.1 ω) inferInstance := by
+            ℱ t ≤ MeasurableSpace.comap (fun ω (φ : Past t) ↦ W φ.val ω) inferInstance := by
           refine iSup_le fun φ ↦ ?_
           change MeasurableSpace.comap
-            ((fun f : Past t → ℝ ↦ f φ) ∘ (fun ω (g : Past t) ↦ W g.1 ω))
+            ((fun f : Past t → ℝ ↦ f φ) ∘ (fun ω (g : Past t) ↦ W g.val ω))
             inferInstance ≤ _
           rw [← MeasurableSpace.comap_comp]
           exact MeasurableSpace.comap_mono (measurable_pi_apply φ).comap_le
@@ -1044,11 +1045,12 @@ theorem exists_isIndepWhiteNoiseFamily_nontrivial :
   have hlift : ∀ o : Option ℕ, IsLineSpaceTimeWhiteNoise P (fun φ ω ↦ W₀ φ (ω o)) := fun o ↦
     { isGaussianProcess := ⟨fun I ↦
         { aemeasurable :=
-            (Measurable.of_eval fun i : I ↦ (hW₀meas i.1).comp (measurable_pi_apply o)).aemeasurable
+            (Measurable.of_eval fun i : I ↦ (hW₀meas i.val).comp
+                (measurable_pi_apply o)).aemeasurable
           isGaussian_map := by
             have hI := hW₀.isGaussianProcess.hasGaussianLaw I
             have hmeas : Measurable (fun ω₀ : Ω₀ ↦ I.restrict (fun x ↦ W₀ x ω₀)) :=
-              Measurable.of_eval fun i : I ↦ hW₀meas i.1
+              Measurable.of_eval fun i : I ↦ hW₀meas i.val
             have hmap : P.map (fun ω ↦ I.restrict (fun x ↦ W₀ x (ω o))) =
                 P₀.map (fun ω₀ ↦ I.restrict (fun x ↦ W₀ x ω₀)) := by
               rw [← (hmp o).map_eq, Measure.map_map hmeas (measurable_pi_apply o)]

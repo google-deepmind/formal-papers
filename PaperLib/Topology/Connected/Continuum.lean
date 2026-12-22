@@ -18,7 +18,8 @@ characterizations and witnesses for topologically rigid spaces.
 
 - `IsContinuum`, `IsSubcontinuum`, `Set.IsCutPoint`, `IsContinuum.image`, `IsSubcontinuum.image`,
   `IsContinuum.of_closure`, `isContinuum_iInter_of_directed`,
-  `Set.isCutPoint_univ_unitInterval_iff`.
+  `IsConnected.subset_or_subset_of_separated`, `IsConnected.union_of_separated_compl`,
+  `IsContinuum.union_of_separated_compl`, `Set.isCutPoint_univ_unitInterval_iff`.
 - `exists_isClopen_bipartition_of_saturated_isClosed`,
   `exists_isClopen_bipartition_of_connectedComponent_ne`.
 - `HasPreconnectedFibers`, `IsMonotoneSurjection`, `IsClosedMonotoneSurjection`,
@@ -31,7 +32,7 @@ characterizations and witnesses for topologically rigid spaces.
   `isTopologicallyRigid_prop`, `not_isTopologicallyRigid_discrete_bool`.
 -/
 
-@[expose] public section
+public section
 
 namespace TopologicalSpace
 
@@ -42,7 +43,7 @@ open Set
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 
 /-- A subset `K` of `X` is a *continuum* if `K` is nonempty, compact, and connected. -/
-def IsContinuum (K : Set X) : Prop := K.Nonempty ∧ IsCompact K ∧ IsConnected K
+@[expose] def IsContinuum (K : Set X) : Prop := K.Nonempty ∧ IsCompact K ∧ IsConnected K
 
 lemma isContinuum_def (K : Set X) :
     IsContinuum K = (K.Nonempty ∧ IsCompact K ∧ IsConnected K) := rfl
@@ -78,7 +79,7 @@ theorem IsContinuum.image {K : Set X} (hK : IsContinuum K) {f : X → Y} (hf : C
   ⟨hK.nonempty.image f, hK.isCompact.image_of_continuousOn hf, hK.isConnected.image f hf⟩
 
 /-- `K` is a *subcontinuum* of `L` if `K ⊆ L` and both `K` and `L` are continua in `X`. -/
-def IsSubcontinuum (K L : Set X) : Prop := K ⊆ L ∧ IsContinuum K ∧ IsContinuum L
+@[expose] def IsSubcontinuum (K L : Set X) : Prop := K ⊆ L ∧ IsContinuum K ∧ IsContinuum L
 
 lemma isSubcontinuum_def (K L : Set X) :
     IsSubcontinuum K L = (K ⊆ L ∧ IsContinuum K ∧ IsContinuum L) := rfl
@@ -132,6 +133,189 @@ theorem isContinuum_iInter_of_forall_exists_subset_inter [T2Space X] {ι : Type*
     IsContinuum (⋂ i, C i) :=
   isContinuum_iInter_of_directed hC fun i j ↦ let ⟨k, hk⟩ := hdir i j; ⟨k, subset_inter_iff.mp hk⟩
 
+/-- A connected set contained in the union of two separated sets lies entirely in one of them. -/
+theorem _root_.IsConnected.subset_or_subset_of_separated {C A₁ A₂ : Set X}
+    (hC : IsConnected C) (h₁₂ : Disjoint (closure A₁) A₂) (h₂₁ : Disjoint A₁ (closure A₂))
+    (hsub : C ⊆ A₁ ∪ A₂) : C ⊆ A₁ ∨ C ⊆ A₂ := by
+  let U : Set X := (closure A₂)ᶜ
+  let V : Set X := (closure A₁)ᶜ
+  have hUo : IsOpen U := isClosed_closure.isOpen_compl
+  have hVo : IsOpen V := isClosed_closure.isOpen_compl
+  have hC_UV : C ⊆ U ∪ V := by
+    intro z hzC
+    rcases hsub hzC with hz1 | hz2
+    · exact Or.inl fun hz_cl2 ↦ Set.disjoint_left.mp h₂₁ hz1 hz_cl2
+    · exact Or.inr fun hz_cl1 ↦ Set.disjoint_left.mp h₁₂ hz_cl1 hz2
+  by_cases hCU : (C ∩ U).Nonempty
+  · by_cases hCV : (C ∩ V).Nonempty
+    · exfalso
+      obtain ⟨z, hzC, hzU, hzV⟩ := hC.isPreconnected U V hUo hVo hC_UV hCU hCV
+      rcases hsub hzC with hz1 | hz2
+      · exact hzV (subset_closure hz1)
+      · exact hzU (subset_closure hz2)
+    · left
+      rw [not_nonempty_iff_eq_empty] at hCV
+      intro z hzC
+      rcases hsub hzC with hz1 | hz2
+      · exact hz1
+      · exact False.elim (Set.eq_empty_iff_forall_notMem.mp hCV z
+          ⟨hzC, fun hz_cl1 ↦ Set.disjoint_left.mp h₁₂ hz_cl1 hz2⟩)
+  · right
+    rw [not_nonempty_iff_eq_empty] at hCU
+    intro z hzC
+    rcases hsub hzC with hz1 | hz2
+    · exact False.elim (Set.eq_empty_iff_forall_notMem.mp hCU z
+        ⟨hzC, fun hz_cl2 ↦ Set.disjoint_left.mp h₂₁ hz1 hz_cl2⟩)
+    · exact hz2
+
+/-- **Nadler Proposition 6.3 (connectedness)**: if `S` is connected, `C ⊆ S` is connected, and
+`S \ C = A ∪ B` where `A` and `B` are separated in `X`
+(`Disjoint (closure A) B` and `Disjoint A (closure B)`), then `C ∪ A` is connected. -/
+theorem _root_.IsConnected.union_of_separated_compl {S C A B : Set X}
+    (hS : IsConnected S) (hC : IsConnected C) (hCS : C ⊆ S) (hsdiff : S \ C = A ∪ B)
+    (hAB : Disjoint (closure A) B) (hBA : Disjoint A (closure B)) : IsConnected (C ∪ A) := by
+  refine ⟨hC.nonempty.mono subset_union_left, ?_⟩
+  intro U V hUo hVo hsub hneU hneV
+  have hCA_sub : C ∪ A ⊆ S := union_subset hCS fun x hxA ↦ (hsdiff ▸ Or.inl hxA : x ∈ S \ C).1
+  by_contra hdisj_CA
+  rw [not_nonempty_iff_eq_empty] at hdisj_CA
+  have hC_sub_UV : C ⊆ U ∪ V := subset_union_left.trans hsub
+  have hC_disj : Disjoint (C ∩ U) (C ∩ V) := Set.disjoint_left.mpr fun x ⟨hxC, hxU⟩ ⟨_, hxV⟩ ↦
+    Set.eq_empty_iff_forall_notMem.mp hdisj_CA x ⟨Or.inl hxC, hxU, hxV⟩
+  have hCU_or_CV : C ⊆ U ∨ C ⊆ V := by
+    by_cases hCU_ne : (C ∩ U).Nonempty
+    · left
+      intro x hxC
+      rcases hC_sub_UV hxC with hxU | hxV
+      · exact hxU
+      · exfalso
+        obtain ⟨y, hyC, hyU, hyV⟩ :=
+          hC.isPreconnected U V hUo hVo hC_sub_UV hCU_ne ⟨x, hxC, hxV⟩
+        exact Set.disjoint_left.mp hC_disj ⟨hyC, hyU⟩ ⟨hyC, hyV⟩
+    · right
+      rw [not_nonempty_iff_eq_empty] at hCU_ne
+      intro x hxC
+      rcases hC_sub_UV hxC with hxU | hxV
+      · exact False.elim (Set.eq_empty_iff_forall_notMem.mp hCU_ne x ⟨hxC, hxU⟩)
+      · exact hxV
+  rcases hCU_or_CV with hCU_only | hCV_only
+  · let U' : Set X := U ∪ (closure A)ᶜ
+    let V' : Set X := V ∩ (closure B)ᶜ
+    have hUo' : IsOpen U' := hUo.union isClosed_closure.isOpen_compl
+    have hVo' : IsOpen V' := hVo.inter isClosed_closure.isOpen_compl
+    have hS_sub : S ⊆ U' ∪ V' := by
+      intro x hxS
+      by_cases hxC : x ∈ C
+      · exact Or.inl (Or.inl (hCU_only hxC))
+      · rcases (hsdiff ▸ ⟨hxS, hxC⟩ : x ∈ A ∪ B) with hxA | hxB
+        · rcases hsub (Or.inr hxA) with hxU | hxV
+          · exact Or.inl (Or.inl hxU)
+          · exact Or.inr ⟨hxV, fun hx_clB ↦ Set.disjoint_left.mp hBA hxA hx_clB⟩
+        · exact Or.inl (Or.inr fun hx_clA ↦ Set.disjoint_left.mp hAB hx_clA hxB)
+    have hSU' : (S ∩ U').Nonempty := by
+      obtain ⟨c₀, hc₀⟩ := hC.nonempty
+      exact ⟨c₀, hCS hc₀, Or.inl (hCU_only hc₀)⟩
+    have hSV' : (S ∩ V').Nonempty := by
+      obtain ⟨a₀, ha₀CA, ha₀V⟩ := hneV
+      have ha₀A : a₀ ∈ A := by
+        rcases ha₀CA with ha₀C | ha₀A
+        · exact False.elim (Set.eq_empty_iff_forall_notMem.mp hdisj_CA a₀
+            ⟨Or.inl ha₀C, hCU_only ha₀C, ha₀V⟩)
+        · exact ha₀A
+      exact ⟨a₀, hCA_sub ha₀CA, ha₀V, fun ha₀_clB ↦ Set.disjoint_left.mp hBA ha₀A ha₀_clB⟩
+    obtain ⟨z, hzS, hzU', hzV'⟩ := hS.isPreconnected U' V' hUo' hVo' hS_sub hSU' hSV'
+    rcases hzV' with ⟨hzV, hznB⟩
+    have hz_notB : z ∉ B := fun hzB ↦ hznB (subset_closure hzB)
+    have hzCA : z ∈ C ∪ A := by
+      by_cases hzC : z ∈ C
+      · exact Or.inl hzC
+      · rcases (hsdiff ▸ ⟨hzS, hzC⟩ : z ∈ A ∪ B) with hzA | hzB
+        · exact Or.inr hzA
+        · exact False.elim (hz_notB hzB)
+    rcases hzU' with hzU | hznA
+    · exact Set.eq_empty_iff_forall_notMem.mp hdisj_CA z ⟨hzCA, hzU, hzV⟩
+    · rcases hzCA with hzC | hzA
+      · exact Set.eq_empty_iff_forall_notMem.mp hdisj_CA z ⟨Or.inl hzC, hCU_only hzC, hzV⟩
+      · exact hznA (subset_closure hzA)
+  · let U' : Set X := U ∩ (closure B)ᶜ
+    let V' : Set X := V ∪ (closure A)ᶜ
+    have hUo' : IsOpen U' := hUo.inter isClosed_closure.isOpen_compl
+    have hVo' : IsOpen V' := hVo.union isClosed_closure.isOpen_compl
+    have hS_sub : S ⊆ U' ∪ V' := by
+      intro x hxS
+      by_cases hxC : x ∈ C
+      · exact Or.inr (Or.inl (hCV_only hxC))
+      · rcases (hsdiff ▸ ⟨hxS, hxC⟩ : x ∈ A ∪ B) with hxA | hxB
+        · rcases hsub (Or.inr hxA) with hxU | hxV
+          · exact Or.inl ⟨hxU, fun hx_clB ↦ Set.disjoint_left.mp hBA hxA hx_clB⟩
+          · exact Or.inr (Or.inl hxV)
+        · exact Or.inr (Or.inr fun hx_clA ↦ Set.disjoint_left.mp hAB hx_clA hxB)
+    have hSU' : (S ∩ U').Nonempty := by
+      obtain ⟨a₀, ha₀CA, ha₀U⟩ := hneU
+      have ha₀A : a₀ ∈ A := by
+        rcases ha₀CA with ha₀C | ha₀A
+        · exact False.elim (Set.eq_empty_iff_forall_notMem.mp hdisj_CA a₀
+            ⟨Or.inl ha₀C, ha₀U, hCV_only ha₀C⟩)
+        · exact ha₀A
+      exact ⟨a₀, hCA_sub ha₀CA, ha₀U, fun ha₀_clB ↦ Set.disjoint_left.mp hBA ha₀A ha₀_clB⟩
+    have hSV' : (S ∩ V').Nonempty := by
+      obtain ⟨c₀, hc₀⟩ := hC.nonempty
+      exact ⟨c₀, hCS hc₀, Or.inl (hCV_only hc₀)⟩
+    obtain ⟨z, hzS, hzU', hzV'⟩ := hS.isPreconnected U' V' hUo' hVo' hS_sub hSU' hSV'
+    rcases hzU' with ⟨hzU, hznB⟩
+    have hz_notB : z ∉ B := fun hzB ↦ hznB (subset_closure hzB)
+    have hzCA : z ∈ C ∪ A := by
+      by_cases hzC : z ∈ C
+      · exact Or.inl hzC
+      · rcases (hsdiff ▸ ⟨hzS, hzC⟩ : z ∈ A ∪ B) with hzA | hzB
+        · exact Or.inr hzA
+        · exact False.elim (hz_notB hzB)
+    rcases hzV' with hzV | hznA
+    · exact Set.eq_empty_iff_forall_notMem.mp hdisj_CA z ⟨hzCA, hzU, hzV⟩
+    · rcases hzCA with hzC | hzA
+      · exact Set.eq_empty_iff_forall_notMem.mp hdisj_CA z ⟨Or.inl hzC, hzU, hCV_only hzC⟩
+      · exact hznA (subset_closure hzA)
+
+/-- Symmetric form of Nadler Proposition 6.3 for the second separated piece `B`. -/
+theorem _root_.IsConnected.union_of_separated_compl_right {S C A B : Set X}
+    (hS : IsConnected S) (hC : IsConnected C) (hCS : C ⊆ S) (hsdiff : S \ C = A ∪ B)
+    (hAB : Disjoint (closure A) B) (hBA : Disjoint A (closure B)) : IsConnected (C ∪ B) :=
+  hS.union_of_separated_compl hC hCS (hsdiff.trans (union_comm A B)) hBA.symm hAB.symm
+
+/-- **Nadler Proposition 6.3 (subcontinua)**: in a Hausdorff space, if `S` is a continuum, `C ⊆ S`
+is a subcontinuum, and `S \ C = A ∪ B` with `A` and `B` separated, then `C ∪ A` is a
+subcontinuum of `S`. -/
+theorem IsContinuum.union_of_separated_compl [T2Space X] {S C A B : Set X}
+    (hS : IsContinuum S) (hC : IsContinuum C) (hCS : C ⊆ S) (hsdiff : S \ C = A ∪ B)
+    (hAB : Disjoint (closure A) B) (hBA : Disjoint A (closure B)) : IsContinuum (C ∪ A) := by
+  have hconn : IsConnected (C ∪ A) :=
+    hS.isConnected.union_of_separated_compl hC.isConnected hCS hsdiff hAB hBA
+  have hCA_eq : C ∪ A = S ∩ (C ∪ closure A) := by
+    ext x
+    simp only [mem_union, mem_inter_iff]
+    constructor
+    · rintro (hxC | hxA)
+      · exact ⟨hCS hxC, Or.inl hxC⟩
+      · exact ⟨(hsdiff ▸ Or.inl hxA : x ∈ S \ C).1, Or.inr (subset_closure hxA)⟩
+    · rintro ⟨hxS, hxC | hx_clA⟩
+      · exact Or.inl hxC
+      · by_cases hxC : x ∈ C
+        · exact Or.inl hxC
+        · rcases (hsdiff ▸ ⟨hxS, hxC⟩ : x ∈ A ∪ B) with hxA | hxB
+          · exact Or.inr hxA
+          · exact False.elim (Set.disjoint_left.mp hAB hx_clA hxB)
+  have hcl : IsClosed (C ∪ A) := by
+    rw [hCA_eq]
+    exact hS.isCompact.isClosed.inter (hC.isCompact.isClosed.union isClosed_closure)
+  exact isContinuum_iff.mpr
+    ⟨hconn.nonempty, hS.isCompact.of_isClosed_subset hcl (hCA_eq ▸ inter_subset_left), hconn⟩
+
+/-- Symmetric form of Nadler Proposition 6.3 (subcontinua) for the second separated piece `B`. -/
+theorem IsContinuum.union_of_separated_compl_right [T2Space X] {S C A B : Set X}
+    (hS : IsContinuum S) (hC : IsContinuum C) (hCS : C ⊆ S) (hsdiff : S \ C = A ∪ B)
+    (hAB : Disjoint (closure A) B) (hBA : Disjoint A (closure B)) : IsContinuum (C ∪ B) :=
+  hS.union_of_separated_compl hC hCS (hsdiff.trans (union_comm A B)) hBA.symm hAB.symm
+
 /-- Clopen separation of disjoint closed sets `A₀, B₀` in a compact Hausdorff space `X` when `A₀`
 is saturated with respect to connected components. -/
 theorem exists_isClopen_bipartition_of_saturated_isClosed [CompactSpace X] [T2Space X]
@@ -145,9 +329,9 @@ theorem exists_isClopen_bipartition_of_saturated_isClosed [CompactSpace X] [T2Sp
     have hcx_disj : Disjoint B₀ (connectedComponent x) := hdisj.symm.mono_right (hsat x hx)
     rw [connectedComponent_eq_iInter_isClopen x] at hcx_disj
     obtain ⟨fin_x, hfin_x⟩ := hB₀.isCompact.elim_finite_subfamily_closed
-      (fun s : { s : Set X // IsClopen s ∧ x ∈ s } ↦ s.1) (fun s ↦ s.2.1.isClosed) hcx_disj
-    exact ⟨⋂ s ∈ fin_x, s.1, isClopen_biInter_finset fun s _ ↦ s.2.1,
-      mem_iInter₂.mpr fun s _ ↦ s.2.2, hfin_x.symm⟩
+      (fun s : { s : Set X // IsClopen s ∧ x ∈ s } ↦ s.val) (fun s ↦ s.property.1.isClosed) hcx_disj
+    exact ⟨⋂ s ∈ fin_x, s.val, isClopen_biInter_finset fun s _ ↦ s.property.1,
+      mem_iInter₂.mpr fun s _ ↦ s.property.2, hfin_x.symm⟩
   choose! U hU_clopen hxU hU_disj using hpoint
   obtain ⟨t, ht_sub, ht_fin, ht_cov⟩ := hA₀.isCompact.elim_finite_subcover_image
     (fun x hx ↦ (hU_clopen x hx).isOpen) (fun x hx ↦ mem_iUnion₂_of_mem hx (hxU x hx))
@@ -178,7 +362,7 @@ variable {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalS
 
 /-- A map `f : X → Y` between topological spaces has *preconnected fibers* (monotone in Whyburn's
 sense) if `f` is continuous and every point fiber `f ⁻¹' {y}` is preconnected. -/
-def HasPreconnectedFibers (f : X → Y) : Prop :=
+@[expose] def HasPreconnectedFibers (f : X → Y) : Prop :=
   Continuous f ∧ ∀ y : Y, IsPreconnected (f ⁻¹' {y})
 
 lemma hasPreconnectedFibers_def (f : X → Y) :
@@ -201,7 +385,7 @@ theorem hasPreconnectedFibers_iff_range {v : X → Y} :
 
 /-- A map `f : X → Y` between topological spaces is a *monotone surjection* if `f` is continuous,
 surjective, and every point fiber `f ⁻¹' {y}` is connected. -/
-def IsMonotoneSurjection (f : X → Y) : Prop :=
+@[expose] def IsMonotoneSurjection (f : X → Y) : Prop :=
   Continuous f ∧ Function.Surjective f ∧ ∀ y : Y, IsConnected (f ⁻¹' {y})
 
 lemma isMonotoneSurjection_def (f : X → Y) :
@@ -246,7 +430,8 @@ theorem isMonotoneSurjection_iff_forall_isConnected {v : X → Y} :
 
 /-- A map `f : X → Y` between topological spaces is a *closed monotone surjection* if `f` is both
 a monotone surjection and a closed map. -/
-def IsClosedMonotoneSurjection (f : X → Y) : Prop := IsMonotoneSurjection f ∧ IsClosedMap f
+@[expose] def IsClosedMonotoneSurjection (f : X → Y) : Prop :=
+  IsMonotoneSurjection f ∧ IsClosedMap f
 
 lemma isClosedMonotoneSurjection_def (f : X → Y) :
     IsClosedMonotoneSurjection f = (IsMonotoneSurjection f ∧ IsClosedMap f) := rfl
@@ -376,18 +561,20 @@ theorem secondCountableTopology_of_isClosedMap_surjective [SecondCountableTopolo
   let Vfam : Set (Set Z) := (fun U : Set X ↦ (q '' Uᶜ)ᶜ) '' Ufam
   have hV_open : ∀ V ∈ Vfam, IsOpen V := by
     rintro _ ⟨U, ⟨s, -, rfl⟩, rfl⟩
-    exact (hq_cl _ (isOpen_biUnion fun b _ ↦ hB_basis.isOpen b.2).isClosed_compl).isOpen_compl
+    exact (hq_cl _ (isOpen_biUnion fun b _ ↦
+      hB_basis.isOpen b.property).isClosed_compl).isOpen_compl
   have hV_basis : IsTopologicalBasis Vfam := by
     refine IsTopologicalBasis.of_hasBasis_nhds fun z ↦ ⟨fun W ↦ ⟨fun hW ↦ ?_, ?_⟩⟩
     · obtain ⟨W₀, hW₀_sub, hW₀_open, hzW₀⟩ := mem_nhds_iff.mp hW
       have hfib_sub : q ⁻¹' {z} ⊆ q ⁻¹' W₀ := preimage_mono (singleton_subset_iff.mpr hzW₀)
-      have hcov : ∀ x : q ⁻¹' {z}, ∃ b : B, x.1 ∈ (b : Set X) ∧ (b : Set X) ⊆ q ⁻¹' W₀ := fun x ↦
+      have hcov : ∀ x : q ⁻¹' {z}, ∃ b : B, x.val ∈ (b : Set X) ∧ (b : Set X) ⊆ q ⁻¹' W₀ := fun x ↦
         let ⟨b, hbB, hxb, hbW⟩ :=
-          hB_basis.exists_subset_of_mem_open (hfib_sub x.2) (hW₀_open.preimage hq_cont)
+          hB_basis.exists_subset_of_mem_open (hfib_sub x.property) (hW₀_open.preimage hq_cont)
         ⟨⟨b, hbB⟩, hxb, hbW⟩
       choose b_of hx_b hb_sub using hcov
       obtain ⟨t, ht_cov⟩ := (hfib z).elim_finite_subcover (fun x : q ⁻¹' {z} ↦ (b_of x : Set X))
-        (fun x ↦ hB_basis.isOpen (b_of x).2) fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, hx_b ⟨x, hx⟩⟩
+        (fun x ↦ hB_basis.isOpen (b_of x).property) fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, hx_b ⟨x,
+          hx⟩⟩
       classical
       let s : Finset B := t.image b_of
       let U : Set X := ⋃ b ∈ s, (b : Set X)
@@ -413,7 +600,7 @@ variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 variable (X) in
 /-- A topological space `X` is *topologically rigid* if every self-homeomorphism `h : X ≃ₜ X`
 equals the identity homeomorphism `Homeomorph.refl X`. -/
-def IsTopologicallyRigid : Prop := ∀ h : X ≃ₜ X, h = Homeomorph.refl X
+@[expose] def IsTopologicallyRigid : Prop := ∀ h : X ≃ₜ X, h = Homeomorph.refl X
 
 variable (X) in
 lemma isTopologicallyRigid_def :
@@ -552,7 +739,7 @@ variable {X : Type*} [TopologicalSpace X]
 
 /-- A point `x ∈ X` is a *cut-point* of `S ⊆ X` if `x ∈ S`, `S` is connected, and the punctured
 subset `S \ {x}` is not preconnected. -/
-def IsCutPoint (S : Set X) (x : X) : Prop :=
+@[expose] def IsCutPoint (S : Set X) (x : X) : Prop :=
   x ∈ S ∧ IsConnected S ∧ ¬ IsPreconnected (S \ {x})
 
 lemma isCutPoint_def (S : Set X) (x : X) :

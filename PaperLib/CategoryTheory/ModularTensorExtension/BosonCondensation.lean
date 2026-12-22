@@ -10,10 +10,10 @@ Develops order-$2$ simple-current bosons, dyslectic loci, orbit-fixed partitions
 dimension identities on `ModularFusionRing`, together with Kac--Peterson compatibility predicates
 for affine $\mathfrak{sl}_2$, $\mathfrak{so}_{2r+1}$ ($r \ge 2$), $\mathfrak{so}_{2r}$ ($r \ge 4$),
 and $\mathfrak{g}_2$, (under standard Lean axioms) condensation and restriction consequences
-(level-$4N$
-$\mathfrak{sl}_2$ boson condensation, odd-level $\mathrm{PSU}(2)_{2n+1}$ adjoint restriction,
-level-$4$ $\mathfrak{so}_{2r}$ boson invariants, $\mathrm{Spin}(8)_1$ Verlinde identification, and
-the level-$8$ $\mathfrak{sl}_2$ condensed Fibonacci square), and sharp negative witnesses.
+(level-$4N$ $\mathfrak{sl}_2$ boson condensation, odd-level $\mathrm{PSU}(2)_{2n+1}$ adjoint
+restriction, level-$4$ $\mathfrak{so}_{2r}$ boson invariants, $\mathrm{Spin}(8)_1$ Verlinde
+identification, and the level-$8$ $\mathfrak{sl}_2$ condensed Fibonacci square), and sharp
+negative witnesses.
 
 ## Main declarations
 
@@ -341,8 +341,8 @@ abbrev DyslecticCore (orb fix : Finset I) : Type _ := orb ⊕ (fix × Bool)
 
 /-- Underlying parent label in `I` represented by an element of `DyslecticCore orb fix`. -/
 def dyslecticCoreRep (orb fix : Finset I) : DyslecticCore orb fix → I
-  | Sum.inl u => u.1
-  | Sum.inr p => p.1.1
+  | Sum.inl u => u.val
+  | Sum.inr p => p.1.val
 
 /-- Canonical `ℤ/2ℤ` de-equivariantization involution on `DyslecticCore orb fix`, fixing merged
 free-orbit representatives and swapping fixed-point branches `(f, false) ↔ (f, true)`. -/
@@ -367,37 +367,37 @@ variable {I : Type*} [Fintype I] [DecidableEq I]
 /-- Multiplicity of `y : DyslecticCore orb fix` in the free-module induction `F(x) = A ⊗ x`. -/
 noncomputable def dyslecticCoreMult {M : ModularFusionRing I} {b : I} (hb : M.IsOrderTwoBoson b)
     (orb fix : Finset I) (x : I) : DyslecticCore orb fix → ℕ
-  | Sum.inl u => if x = u.1 ∨ x = hb.act u.1 then 1 else 0
-  | Sum.inr p => if x = p.1.1 then 1 else 0
+  | Sum.inl u => if x = u.val ∨ x = hb.act u.val then 1 else 0
+  | Sum.inr p => if x = p.1.val then 1 else 0
 
 /-- Condensed quantum dimensions `d^core` on `DyslecticCore orb fix`: `d_u` on merged free-orbit
 representatives `u ∈ orb` and `d_x / 2` on split fixed-point pairs `(x, ε) ∈ fix × Bool`. -/
 noncomputable def dyslecticCoreQDim (M : ModularFusionRing I) (orb fix : Finset I) :
     DyslecticCore orb fix → ℝ
-  | Sum.inl u => M.qdim u.1
-  | Sum.inr p => M.qdim p.1.1 / 2
+  | Sum.inl u => M.qdim u.val
+  | Sum.inr p => M.qdim p.1.val / 2
 
 /-- Evaluation of `dyslecticCoreQDim` on a merged free-orbit representative `Sum.inl u`. -/
 @[simp] lemma dyslecticCoreQDim_inl (M : ModularFusionRing I) (orb fix : Finset I) (u : orb) :
-    M.dyslecticCoreQDim orb fix (Sum.inl u) = M.qdim u.1 := rfl
+    M.dyslecticCoreQDim orb fix (Sum.inl u) = M.qdim u.val := rfl
 
 /-- Evaluation of `dyslecticCoreQDim` on a split fixed-point element `Sum.inr p`. -/
 @[simp] lemma dyslecticCoreQDim_inr (M : ModularFusionRing I) (orb fix : Finset I)
-    (p : fix × Bool) : M.dyslecticCoreQDim orb fix (Sum.inr p) = M.qdim p.1.1 / 2 := rfl
+    (p : fix × Bool) : M.dyslecticCoreQDim orb fix (Sum.inr p) = M.qdim p.1.val / 2 := rfl
 
 /-- Inherited parent ribbon twists on `DyslecticCore orb fix`. -/
 def dyslecticCoreTwist (M : ModularFusionRing I) (orb fix : Finset I) :
     DyslecticCore orb fix → ℂ
-  | Sum.inl u => M.twist u.1
-  | Sum.inr p => M.twist p.1.1
+  | Sum.inl u => M.twist u.val
+  | Sum.inr p => M.twist p.1.val
 
 /-- Evaluation of `dyslecticCoreTwist` on a merged free-orbit representative `Sum.inl u`. -/
 @[simp] lemma dyslecticCoreTwist_inl (M : ModularFusionRing I) (orb fix : Finset I) (u : orb) :
-    M.dyslecticCoreTwist orb fix (Sum.inl u) = M.twist u.1 := rfl
+    M.dyslecticCoreTwist orb fix (Sum.inl u) = M.twist u.val := rfl
 
 /-- Evaluation of `dyslecticCoreTwist` on a split fixed-point element `Sum.inr p`. -/
 @[simp] lemma dyslecticCoreTwist_inr (M : ModularFusionRing I) (orb fix : Finset I)
-    (p : fix × Bool) : M.dyslecticCoreTwist orb fix (Sum.inr p) = M.twist p.1.1 := rfl
+    (p : fix × Bool) : M.dyslecticCoreTwist orb fix (Sum.inr p) = M.twist p.1.val := rfl
 
 /-- The dyslectic locus of an order-$2$ boson carries exactly half the global dimension:
 `∑_{x ∈ Dys(b)} d_x² = dim(M) / 2`. -/
@@ -458,15 +458,15 @@ structure IsCondensedCoreRing {I_cond : Type*} [Fintype I_cond] [DecidableEq I_c
   map_twist (y : I_cond) : M_cond.twist y = M.dyslecticCoreTwist orb fix (equiv y)
   /-- Free-orbit $S$-matrix compatibility: `S^cond_{u, v} = S_{u, v}`. -/
   map_sMatrix_orb_orb (u v : orb) :
-    M_cond.sMatrix (equiv.symm (Sum.inl u)) (equiv.symm (Sum.inl v)) = M.sMatrix u.1 v.1
+    M_cond.sMatrix (equiv.symm (Sum.inl u)) (equiv.symm (Sum.inl v)) = M.sMatrix u.val v.val
   /-- Orbit-fixed $S$-matrix compatibility: `S^cond_{u, (f, ε)} = S_{u, f} / 2`. -/
   map_sMatrix_orb_fix (u : orb) (p : fix × Bool) :
-    M_cond.sMatrix (equiv.symm (Sum.inl u)) (equiv.symm (Sum.inr p)) = M.sMatrix u.1 p.1.1 / 2
+    M_cond.sMatrix (equiv.symm (Sum.inl u)) (equiv.symm (Sum.inr p)) = M.sMatrix u.val p.1.val / 2
   /-- Fixed-point resolution $S$-matrix sum law:
   `∑ ε : Bool, S^cond_{(f, ε₁), (g, ε)} = S_{f, g} / 2`. -/
   map_sMatrix_fix_sum (p : fix × Bool) (f : fix) :
     ∑ ε : Bool, M_cond.sMatrix (equiv.symm (Sum.inr p)) (equiv.symm (Sum.inr (f, ε))) =
-      M.sMatrix p.1.1 f.1 / 2
+      M.sMatrix p.1.val f.val / 2
 
 namespace IsCondensedCoreRing
 
@@ -489,7 +489,8 @@ variable {I_cond : Type*} [Fintype I_cond] [DecidableEq I_cond] {M : ModularFusi
 /-- Symmetric form of `map_sMatrix_orb_fix`: `S^cond_{(f, ε), u} = S_{f, u} / 2`. -/
 theorem map_sMatrix_fix_orb (h : IsCondensedCoreRing M orb fix hunit equiv M_cond)
     (p : fix × Bool) (u : orb) :
-    M_cond.sMatrix (equiv.symm (Sum.inr p)) (equiv.symm (Sum.inl u)) = M.sMatrix p.1.1 u.1 / 2 := by
+    M_cond.sMatrix (equiv.symm (Sum.inr p)) (equiv.symm (Sum.inl u)) =
+        M.sMatrix p.1.val u.val / 2 := by
   rw [M_cond.sMatrix_symm, h.map_sMatrix_orb_fix u p, M.sMatrix_symm]
 
 /-- The `ℤ/2ℤ` de-equivariantization involution `dyslecticCoreSwap` preserves `M_cond.sMatrix`. -/
@@ -505,7 +506,7 @@ theorem map_sMatrix_swap (h : IsCondensedCoreRing M orb fix hunit equiv M_cond) 
   · have h1 := h.map_sMatrix_fix_sum (f₁, b₁) f₂
     have h2 := h.map_sMatrix_fix_sum (f₂, !b₂) f₁
     rw [Fintype.sum_bool] at h1 h2
-    rw [M.sMatrix_symm f₂.1 f₁.1, M_cond.sMatrix_symm (equiv.symm (Sum.inr (f₂, !b₂))),
+    rw [M.sMatrix_symm f₂.val f₁.val, M_cond.sMatrix_symm (equiv.symm (Sum.inr (f₂, !b₂))),
       M_cond.sMatrix_symm (equiv.symm (Sum.inr (f₂, !b₂)))] at h2
     dsimp only [dyslecticCoreSwap, _root_.Equiv.coe_fn_mk]
     cases b₁ <;> cases b₂ <;> simp only [Bool.not_false, Bool.not_true] at h1 h2 ⊢ <;>
@@ -568,25 +569,26 @@ theorem induction_sMatrix_law {b : I} {hb : M.IsOrderTwoBoson b}
         (M.qdim (dyslecticCoreRep orb fix (equiv y)) : ℂ) := by
   have hy_mem : dyslecticCoreRep orb fix (equiv y) ∈ M.dyslecticLocus b := by
     rw [← hp.union_eq]; rcases equiv y with u | ⟨f, _⟩
-    · exact Finset.mem_union_left _ (Finset.mem_union_left _ u.2)
-    · exact Finset.mem_union_right _ f.2
+    · exact Finset.mem_union_left _ (Finset.mem_union_left _ u.property)
+    · exact Finset.mem_union_right _ f.property
   have hcase_orb (u : orb) :
-      (∑ z : I_cond, (dyslecticCoreMult hb orb fix u.1 (equiv z) : ℂ) * M_cond.sMatrix z y) /
+      (∑ z : I_cond, (dyslecticCoreMult hb orb fix u.val (equiv z) : ℂ) * M_cond.sMatrix z y) /
           (M_cond.qdim y : ℂ) =
-        M.sMatrix u.1 (dyslecticCoreRep orb fix (equiv y)) /
+        M.sMatrix u.val (dyslecticCoreRep orb fix (equiv y)) /
           (M.qdim (dyslecticCoreRep orb fix (equiv y)) : ℂ) := by
     rw [Finset.sum_eq_single (equiv.symm (Sum.inl u)) (fun z _ hz ↦ by
-      have h0 : dyslecticCoreMult hb orb fix u.1 (equiv z) = 0 := by
+      have h0 : dyslecticCoreMult hb orb fix u.val (equiv z) = 0 := by
         cases hze : equiv z with
         | inl v =>
-          have h1 : u.1 ≠ v.1 := fun e ↦ hz (by
+          have h1 : u.val ≠ v.val := fun e ↦ hz (by
             rw [← equiv.symm_apply_apply z, hze]; congr 2; exact Subtype.ext e.symm)
-          have h2 : u.1 ≠ hb.act v.1 := fun e ↦ Finset.disjoint_left.mp hp.disjoint_orb_image u.2
-            (Finset.mem_image.mpr ⟨v.1, v.2, e.symm⟩)
+          have h2 : u.val ≠ hb.act v.val :=
+              fun e ↦ Finset.disjoint_left.mp hp.disjoint_orb_image u.property
+            (Finset.mem_image.mpr ⟨v.val, v.property, e.symm⟩)
           simp [dyslecticCoreMult, h1, h2]
         | inr p =>
-          have h1 : u.1 ≠ p.1.1 :=
-            fun e ↦ Finset.disjoint_left.mp hp.disjoint_orb_fix u.2 (e ▸ p.1.2)
+          have h1 : u.val ≠ p.1.val :=
+            fun e ↦ Finset.disjoint_left.mp hp.disjoint_orb_fix u.property (e ▸ p.1.property)
           simp [dyslecticCoreMult, h1]
       simp [h0]) (fun hm ↦ (hm (Finset.mem_univ _)).elim)]
     simp only [Equiv.apply_symm_apply, dyslecticCoreMult, true_or, ↓reduceIte, Nat.cast_one,
@@ -604,7 +606,8 @@ theorem induction_sMatrix_law {b : I} {hb : M.IsOrderTwoBoson b}
     have hact (w : DyslecticCore orb fix) :
         dyslecticCoreMult hb orb fix (hb.act u) w = dyslecticCoreMult hb orb fix u w := by
       rcases w with v | ⟨⟨f, hf⟩, _⟩ <;> simp only [dyslecticCoreMult]
-      · simp [show (hb.act u = v.1 ∨ hb.act u = hb.act v.1) ↔ (u = v.1 ∨ u = hb.act v.1) from
+      · simp [show (hb.act u = v.val ∨ hb.act u = hb.act v.val) ↔
+          (u = v.val ∨ u = hb.act v.val) from
           ⟨fun h ↦ h.elim (fun e ↦ Or.inr (by rw [← e, hb.act_act]))
             (fun e ↦ Or.inl (hb.act_injective e)),
            fun h ↦ h.elim (fun e ↦ Or.inr (congrArg hb.act e))
@@ -619,13 +622,14 @@ theorem induction_sMatrix_law {b : I} {hb : M.IsOrderTwoBoson b}
       rw [Fintype.sum_equiv equiv _ (fun w ↦ (dyslecticCoreMult hb orb fix x w : ℂ) *
         M_cond.sMatrix (equiv.symm w) y) (fun _ ↦ by simp), Fintype.sum_sum_type,
         Fintype.sum_prod_type, Finset.sum_eq_zero (fun u _ ↦ by
-          have h1 : x ≠ u.1 := fun e ↦ Finset.disjoint_left.mp hp.disjoint_orb_fix u.2 (e ▸ hx_fix)
-          have h2 : x ≠ hb.act u.1 := fun e ↦ Finset.disjoint_left.mp hp.disjoint_image_fix
-            (Finset.mem_image.mpr ⟨u.1, u.2, rfl⟩) (e ▸ hx_fix)
+          have h1 : x ≠ u.val :=
+              fun e ↦ Finset.disjoint_left.mp hp.disjoint_orb_fix u.property (e ▸ hx_fix)
+          have h2 : x ≠ hb.act u.val := fun e ↦ Finset.disjoint_left.mp hp.disjoint_image_fix
+            (Finset.mem_image.mpr ⟨u.val, u.property, rfl⟩) (e ▸ hx_fix)
           simp [dyslecticCoreMult, h1, h2]), zero_add, Finset.sum_eq_single ⟨x, hx_fix⟩]
       · exact Finset.sum_congr rfl fun _ _ ↦ by simp [dyslecticCoreMult]
       · intro f _ hf; exact Finset.sum_eq_zero fun _ _ ↦ by
-          simp [dyslecticCoreMult, show x ≠ f.1 from fun e ↦ hf (Subtype.ext e.symm)]
+          simp [dyslecticCoreMult, show x ≠ f.val from fun e ↦ hf (Subtype.ext e.symm)]
       · intro hm; exact (hm (Finset.mem_univ _)).elim
     rw [hsum_fix, h.map_qdim y]; rcases hc : equiv y with v | p
     · rw [equiv.injective (by simp [hc] : equiv y = equiv (equiv.symm (Sum.inl v)))]
@@ -633,7 +637,7 @@ theorem induction_sMatrix_law {b : I} {hb : M.IsOrderTwoBoson b}
         h.map_sMatrix_fix_orb]; ring
     · rw [equiv.injective (by simp [hc] : equiv y = equiv (equiv.symm (Sum.inr p)))]
       have hss : ∑ ε : Bool, M_cond.sMatrix (equiv.symm (Sum.inr (⟨x, hx_fix⟩, ε)))
-          (equiv.symm (Sum.inr p)) = M.sMatrix x p.1.1 / 2 := by
+          (equiv.symm (Sum.inr p)) = M.sMatrix x p.1.val / 2 := by
         simpa only [M_cond.sMatrix_symm, M.sMatrix_symm] using h.map_sMatrix_fix_sum p ⟨x, hx_fix⟩
       simp only [dyslecticCoreQDim_inr, dyslecticCoreRep, hss]
       push_cast; rw [div_div_div_cancel_right₀ (by norm_num : (2 : ℂ) ≠ 0)]
@@ -723,8 +727,8 @@ def equivOfFixEmpty {I₁ I₂ : Type*} [Fintype I₁] [DecidableEq I₁] [Finty
       rcases equiv₁ i with u | p
       · rcases equiv₁ j with v | q
         · exact (h₂.map_sMatrix_orb_orb u v).trans (h₁.map_sMatrix_orb_orb u v).symm
-        · subst hfix; exact (Finset.notMem_empty _ q.1.2).elim
-      · subst hfix; exact (Finset.notMem_empty _ p.1.2).elim)
+        · subst hfix; exact (Finset.notMem_empty _ q.1.property).elim
+      · subst hfix; exact (Finset.notMem_empty _ p.1.property).elim)
     (fun i ↦ by
       simp only [_root_.Equiv.trans_apply, h₂.map_twist, _root_.Equiv.apply_symm_apply,
         h₁.map_twist])
@@ -792,14 +796,14 @@ structure IsG2KacPetersonRing (k : ℕ) {I : Type*} [Fintype I] [DecidableEq I]
 /-- Explicit free-orbit transversal `{0, 2, ..., 2N - 2} ⊆ P_+^{4N}(sl_2)` for the level-$4N$
 order-$2$ boson. -/
 def sl2FourMulOrb (N : ℕ) : Finset (sl2Alcove (4 * N)) :=
-  Finset.univ.filter fun l : sl2Alcove (4 * N) ↦ Even l.1 ∧ l.1 < 2 * N
+  Finset.univ.filter fun l : sl2Alcove (4 * N) ↦ Even l.val ∧ l.val < 2 * N
 
 /-- Explicit fixed-point singleton `{2N} ⊆ P_+^{4N}(sl_2)` for the level-$4N$ order-$2$ boson. -/
 def sl2FourMulFix (N : ℕ) : Finset (sl2Alcove (4 * N)) := {⟨2 * N, by omega⟩}
 
 /-- Membership characterization for `sl2FourMulOrb N`: even weights strictly below `2 * N`. -/
 @[simp] lemma mem_sl2FourMulOrb {N : ℕ} {l : sl2Alcove (4 * N)} :
-    l ∈ sl2FourMulOrb N ↔ Even l.1 ∧ l.1 < 2 * N := by
+    l ∈ sl2FourMulOrb N ↔ Even l.val ∧ l.val < 2 * N := by
   simp [sl2FourMulOrb]
 
 /-- Membership characterization for the fixed-point singleton `sl2FourMulFix N`. -/
@@ -814,9 +818,9 @@ theorem zero_mem_sl2FourMulOrb {N : ℕ} (hN : 0 < N) : (0 : sl2Alcove (4 * N)) 
 /-- The free-orbit transversal `sl2FourMulOrb N` has cardinality `N`. -/
 theorem sl2FourMulOrb_card (N : ℕ) : (sl2FourMulOrb N).card = N := by
   conv_rhs => rw [← Finset.card_fin N]
-  refine Finset.card_bij (fun l hl ↦ ⟨l.1 / 2, by have := (mem_sl2FourMulOrb.mp hl).2; omega⟩)
+  refine Finset.card_bij (fun l hl ↦ ⟨l.val / 2, by have := (mem_sl2FourMulOrb.mp hl).2; omega⟩)
     (fun _ _ ↦ Finset.mem_univ _) (fun a ha b hb hab ↦ ?_) fun i _ ↦
-      ⟨⟨2 * i.1, by omega⟩, mem_sl2FourMulOrb.mpr ⟨⟨i.1, by dsimp; omega⟩, by dsimp; omega⟩,
+      ⟨⟨2 * i.val, by omega⟩, mem_sl2FourMulOrb.mpr ⟨⟨i.val, by dsimp; omega⟩, by dsimp; omega⟩,
         Fin.ext (by simp)⟩
   rcases (mem_sl2FourMulOrb.mp ha).1 with ⟨p, hp⟩
   rcases (mem_sl2FourMulOrb.mp hb).1 with ⟨q, hq⟩
@@ -877,7 +881,7 @@ theorem isOrderTwoBoson_fourMul {N : ℕ} (hN : 0 < N)
         rw [M.sMatrix_unit_left, Complex.star_def, Complex.conj_ofReal,
           mul_div_cancel_right₀ _ (Complex.ofReal_ne_zero.mpr (M.qdim_ne_zero x)),
           hM.sMatrix_eq, sl2SMatrix_sl2Boson, ← hM.qdim_eq]
-        have hsq : ((-1 : ℂ) ^ x.1) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul]; norm_num
+        have hsq : ((-1 : ℂ) ^ x.val) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul]; norm_num
         push_cast; linear_combination (M.qdim x : ℂ) ^ 2 * hsq,
       inv_mul_cancel₀ (Complex.ofReal_ne_zero.mpr M.globalDim_ne_zero)]
   exact_mod_cast h1
@@ -885,26 +889,26 @@ theorem isOrderTwoBoson_fourMul {N : ℕ} (hN : 0 < N)
 /-- At level `k = 4N` (`N ≥ 1`), the boson fusion action is reflection `l ↦ 4N - l`. -/
 theorem act_fourMul {N : ℕ} (hN : 0 < N) {M : ModularFusionRing (sl2Alcove (4 * N))}
     (hM : IsSl2KacPetersonRing (4 * N) M) (l : sl2Alcove (4 * N)) :
-    (hM.isOrderTwoBoson_fourMul hN).act l = ⟨4 * N - l.1, by omega⟩ := by
+    (hM.isOrderTwoBoson_fourMul hN).act l = ⟨4 * N - l.val, by omega⟩ := by
   refine (hM.isOrderTwoBoson_fourMul hN).act_eq_of_fusion_ne_zero ?_
-  have h1 : (M.fusion (sl2Boson N) l ⟨4 * N - l.1, by omega⟩ : ℂ) = 1 := by
+  have h1 : (M.fusion (sl2Boson N) l ⟨4 * N - l.val, by omega⟩ : ℂ) = 1 := by
     rw [M.verlinde, ← ModularFusionRing.globalDim_def]
     have horth := M.sMatrix_orthog l l
     rw [ite_eq_left rfl, ← ModularFusionRing.globalDim_def] at horth
     rw [show (∑ x, M.sMatrix (sl2Boson N) x * M.sMatrix l x *
-          star (M.sMatrix ⟨4 * N - l.1, by omega⟩ x) / (M.qdim x : ℂ)) = (M.globalDim : ℂ) by
+          star (M.sMatrix ⟨4 * N - l.val, by omega⟩ x) / (M.qdim x : ℂ)) = (M.globalDim : ℂ) by
       rw [← horth]; refine Finset.sum_congr rfl fun x _ ↦ ?_
       have hq : (M.qdim x : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (M.qdim_ne_zero x)
       rw [hM.sMatrix_eq (sl2Boson N) x, sl2SMatrix_sl2Boson, ← hM.qdim_eq x,
-        hM.sMatrix_eq ⟨4 * N - l.1, by omega⟩ x, sl2SMatrix_fourMul_reflect,
-        show star (((-1 : ℝ) ^ x.1 * sl2SMatrix (4 * N) l x : ℝ) : ℂ) =
-          (-1 : ℂ) ^ x.1 * star (M.sMatrix l x) by
+        hM.sMatrix_eq ⟨4 * N - l.val, by omega⟩ x, sl2SMatrix_fourMul_reflect,
+        show star (((-1 : ℝ) ^ x.val * sl2SMatrix (4 * N) l x : ℝ) : ℂ) =
+          (-1 : ℂ) ^ x.val * star (M.sMatrix l x) by
           rw [hM.sMatrix_eq l x, Complex.star_def, Complex.conj_ofReal, Complex.conj_ofReal]
           push_cast; rfl]
-      have hsq : ((-1 : ℂ) ^ x.1) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul]; norm_num
+      have hsq : ((-1 : ℂ) ^ x.val) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul]; norm_num
       push_cast; field_simp [hq]; linear_combination M.sMatrix l x * star (M.sMatrix l x) * hsq,
       inv_mul_cancel₀ (Complex.ofReal_ne_zero.mpr M.globalDim_ne_zero)]
-  have hnat : M.fusion (sl2Boson N) l ⟨4 * N - l.1, by omega⟩ = 1 := by exact_mod_cast h1
+  have hnat : M.fusion (sl2Boson N) l ⟨4 * N - l.val, by omega⟩ = 1 := by exact_mod_cast h1
   omega
 
 /-- At level `k = 4N` (`N ≥ 1`), the dyslectic locus of `sl2Boson N` consists of all even weights.
@@ -912,11 +916,11 @@ theorem act_fourMul {N : ℕ} (hN : 0 < N) {M : ModularFusionRing (sl2Alcove (4 
 theorem dyslecticLocus_fourMul {N : ℕ} {M : ModularFusionRing (sl2Alcove (4 * N))}
     (hM : IsSl2KacPetersonRing (4 * N) M) :
     M.dyslecticLocus (sl2Boson N) =
-      Finset.univ.filter fun l : sl2Alcove (4 * N) ↦ Even l.1 := by
+      Finset.univ.filter fun l : sl2Alcove (4 * N) ↦ Even l.val := by
   ext l; simp only [ModularFusionRing.mem_dyslecticLocus, Finset.mem_filter, Finset.mem_univ,
     true_and, hM.sMatrix_eq, sl2SMatrix_sl2Boson, hM.qdim_eq]
   refine ⟨fun h ↦ ?_, fun heven ↦ by rw [heven.neg_one_pow, one_mul]⟩
-  have hpow : (-1 : ℝ) ^ l.1 = 1 := mul_right_cancel₀ (sl2QDim_pos (4 * N) l).ne'
+  have hpow : (-1 : ℝ) ^ l.val = 1 := mul_right_cancel₀ (sl2QDim_pos (4 * N) l).ne'
     (by simpa only [one_mul] using Complex.ofReal_injective h)
   by_contra hodd; rw [(Nat.not_even_iff_odd.mp hodd).neg_one_pow] at hpow; norm_num at hpow
 
@@ -944,10 +948,10 @@ theorem isDyslecticOrbitPartition_fourMul {N : ℕ} (hN : 0 < N)
        · exact hx
        · rw [hM.act_fourMul hN]; exact ⟨2 * N - p, by dsimp; omega⟩
        · exact ⟨N, by dsimp; omega⟩
-     · rcases lt_trichotomy x.1 (2 * N) with hlt | heq | hgt
+     · rcases lt_trichotomy x.val (2 * N) with hlt | heq | hgt
        · exact Or.inl (Or.inl ⟨⟨p, hp⟩, hlt⟩)
        · exact Or.inr (Fin.ext heq)
-       · exact Or.inl (Or.inr ⟨⟨4 * N - x.1, by omega⟩,
+       · exact Or.inl (Or.inr ⟨⟨4 * N - x.val, by omega⟩,
            ⟨⟨2 * N - p, by dsimp; omega⟩, by dsimp; omega⟩,
            by rw [hM.act_fourMul hN]; exact Fin.ext (by dsimp; omega)⟩)⟩
 
@@ -967,7 +971,7 @@ theorem adjoint_closed {n : ℕ} {M : ModularFusionRing (sl2Alcove (2 * n + 1))}
     (ha : a ∈ sl2AdjointSet n) (hb : b ∈ sl2AdjointSet n) (c : sl2Alcove (2 * n + 1))
     (hpos : M.fusion a b c ≠ 0) : c ∈ sl2AdjointSet n := by
   by_contra hc
-  have hodd : Odd c.1 := Nat.not_even_iff_odd.mp (by simpa only [mem_sl2AdjointSet_iff] using hc)
+  have hodd : Odd c.val := Nat.not_even_iff_odd.mp (by simpa only [mem_sl2AdjointSet_iff] using hc)
   let f : sl2Alcove (2 * n + 1) → ℂ := fun x ↦
     M.sMatrix a x * M.sMatrix b x * star (M.sMatrix c x) / (M.qdim x : ℂ)
   have hf_rev (x : sl2Alcove (2 * n + 1)) : f x.rev = -f x := by
@@ -1050,13 +1054,13 @@ theorem isOrderTwoBoson_level4 {r : ℕ} {hr : 4 ≤ r} {I : Type*} [Fintype I] 
       soEvenSMatrix_level4_boson_even (by omega) _ (fun _ ↦ ⟨0, rfl⟩),
       ← hM.unit_eq, ← hM.sMatrix_eq, M.sMatrix_unit_left, M.qdim_unit])
   have hs_pm (x : I) : M.sMatrix b x = (M.qdim x : ℂ) ∨ M.sMatrix b x = -(M.qdim x : ℂ) := by
-    have hpar := (equiv x).2.1
-    by_cases h0 : Even ((equiv x).1 ⟨0, by omega⟩)
+    have hpar := (equiv x).property.1
+    by_cases h0 : Even ((equiv x).val ⟨0, by omega⟩)
     · exact Or.inl (by rw [hM.sMatrix_eq, Equiv.apply_symm_apply,
         soEvenSMatrix_level4_boson_even (by omega) _ fun a ↦ by
           rw [Int.even_iff] at h0 ⊢; rw [hpar a ⟨0, by omega⟩, h0],
         ← hM.unit_eq, ← hM.sMatrix_eq, M.sMatrix_unit_left])
-    · have h0o : Odd ((equiv x).1 ⟨0, by omega⟩) := Int.not_even_iff_odd.mp h0
+    · have h0o : Odd ((equiv x).val ⟨0, by omega⟩) := Int.not_even_iff_odd.mp h0
       exact Or.inr (by rw [hM.sMatrix_eq, Equiv.apply_symm_apply,
         soEvenSMatrix_level4_boson_odd (by omega) _ fun a ↦ by
           rw [Int.odd_iff] at h0o ⊢; rw [hpar a ⟨0, by omega⟩, h0o],
@@ -1136,7 +1140,7 @@ private lemma sin_pi_div_ten : Real.sin (Real.pi / 10) = 1 / (2 * Real.goldenRat
   linarith [Real.goldenRatio_sq]
 
 private lemma sl2QDim_eight_two : sl2QDim 8 2 = Real.goldenRatio ^ 2 := by
-  rw [sl2QDim_eq_div_sin, show ((2 : sl2Alcove 8).1 : ℝ) = 2 from rfl,
+  rw [sl2QDim_eq_div_sin, show ((2 : sl2Alcove 8).val : ℝ) = 2 from rfl,
     show Real.pi * (2 + 1) / ((8 : ℕ) + 2 : ℝ) = Real.pi / 2 - Real.pi / 5 by norm_num; ring,
     Real.sin_pi_div_two_sub, Real.cos_pi_div_five,
     show Real.pi / ((8 : ℕ) + 2 : ℝ) = Real.pi / 10 by norm_num, sin_pi_div_ten,
@@ -1144,32 +1148,33 @@ private lemma sl2QDim_eight_two : sl2QDim 8 2 = Real.goldenRatio ^ 2 := by
   field_simp [Real.goldenRatio_ne_zero]
 
 private lemma sl2QDim_eight_four_div_two : sl2QDim 8 4 / 2 = Real.goldenRatio := by
-  rw [sl2QDim_eq_div_sin, show ((4 : sl2Alcove 8).1 : ℝ) = 4 from rfl,
+  rw [sl2QDim_eq_div_sin, show ((4 : sl2Alcove 8).val : ℝ) = 4 from rfl,
     show Real.pi * (4 + 1) / ((8 : ℕ) + 2 : ℝ) = Real.pi / 2 by norm_num; ring, Real.sin_pi_div_two,
     show Real.pi / ((8 : ℕ) + 2 : ℝ) = Real.pi / 10 by norm_num, sin_pi_div_ten]
   field_simp [Real.goldenRatio_ne_zero]
 
 private lemma sl2SMatrix_eq_div_sin_eight (i j : sl2Alcove 8) :
     sl2SMatrix 8 i j =
-      Real.sin (Real.pi * ((i.1 : ℝ) + 1) * ((j.1 : ℝ) + 1) / 10) / Real.sin (Real.pi / 10) := by
+      Real.sin (Real.pi * ((i.val : ℝ) + 1) * ((j.val : ℝ) + 1) / 10) /
+        Real.sin (Real.pi / 10) := by
   rw [sl2SMatrix_def, sl2SMatrixKP_def, sl2SMatrixKP_def]
   simp only [Fin.val_zero, Nat.cast_zero, zero_add, mul_one, Nat.cast_ofNat,
     show (8 : ℝ) + 2 = 10 by norm_num]
   exact mul_div_mul_left _ _ (Real.sqrt_pos.mpr (by positivity)).ne'
 
 private lemma sl2SMatrix_eight_two_two : sl2SMatrix 8 2 2 = 1 := by
-  rw [sl2SMatrix_eq_div_sin_eight, show ((2 : sl2Alcove 8).1 : ℝ) = 2 from rfl,
+  rw [sl2SMatrix_eq_div_sin_eight, show ((2 : sl2Alcove 8).val : ℝ) = 2 from rfl,
     show Real.pi * (2 + 1) * (2 + 1) / 10 = Real.pi - Real.pi / 10 by ring, Real.sin_pi_sub,
     sin_pi_div_ten]; exact div_self (by positivity)
 
 private lemma sl2SMatrix_eight_two_four_div_two : sl2SMatrix 8 2 4 / 2 = -Real.goldenRatio := by
-  rw [sl2SMatrix_eq_div_sin_eight, show ((2 : sl2Alcove 8).1 : ℝ) = 2 from rfl,
-    show ((4 : sl2Alcove 8).1 : ℝ) = 4 from rfl,
+  rw [sl2SMatrix_eq_div_sin_eight, show ((2 : sl2Alcove 8).val : ℝ) = 2 from rfl,
+    show ((4 : sl2Alcove 8).val : ℝ) = 4 from rfl,
     show Real.pi * (2 + 1) * (4 + 1) / 10 = Real.pi / 2 + Real.pi by ring,
     Real.sin_add_pi, Real.sin_pi_div_two, sin_pi_div_ten]; field_simp [Real.goldenRatio_ne_zero]
 
 private lemma sl2SMatrix_eight_four_four_div_two : sl2SMatrix 8 4 4 / 2 = Real.goldenRatio := by
-  rw [sl2SMatrix_eq_div_sin_eight, show ((4 : sl2Alcove 8).1 : ℝ) = 4 from rfl,
+  rw [sl2SMatrix_eq_div_sin_eight, show ((4 : sl2Alcove 8).val : ℝ) = 4 from rfl,
     show Real.pi * (4 + 1) * (4 + 1) / 10 = Real.pi / 2 + 2 * Real.pi by ring,
     Real.sin_add_two_pi, Real.sin_pi_div_two, sin_pi_div_ten]; field_simp [Real.goldenRatio_ne_zero]
 
@@ -1226,9 +1231,7 @@ def fibProdRevSl2EightEquiv :
       · rfl
       · have hne : (2 : sl2Alcove 8) ≠ 0 := by decide
         simp [hne]
-    · simp only [Finset.mem_singleton] at hx
-      subst hx
-      cases b <;> rfl
+    · simp only [Finset.mem_singleton] at hx; subst hx; cases b <;> rfl
 
 /-- `(Fib ⊠ Fib)^rev` satisfies `IsCondensedCoreRing` over every `IsSl2KacPetersonRing 8 M` for
 the explicit dyslectic orbit-fixed partition `({0, 2}, {4})`. -/
@@ -1262,15 +1265,13 @@ theorem fibProdRev_isCondensedCoreRing_sl2_eight
         ModularFusionRing.dyslecticCoreQDim_inr, hM.qdim_eq, Bool.false_eq_true, ↓reduceIte,
         mul_one, one_mul, sl2QDim_zero, sl2QDim_eight_two, sl2QDim_eight_four_div_two, sq]
   · rintro ⟨a, b⟩
-    have ht2 : sl2Twist 8 2 = Complex.exp (2 * Real.pi * Complex.I / 5) := sl2Twist_eight_two
-    have ht4 : sl2Twist 8 4 = Complex.exp (-(4 : ℂ) * Real.pi * Complex.I / 5) :=
-      sl2Twist_eight_four
     simp only [ModularFusionRing.rev_twist, ModularFusionRing.deligneProd_twist, fibonacci_twist_eq]
     cases a <;> cases b <;>
       simp only [fibProdRevSl2EightEquiv, Equiv.coe_fn_mk,
         ModularFusionRing.dyslecticCoreTwist_inl, ModularFusionRing.dyslecticCoreTwist_inr,
         hM.twist_eq, Bool.false_eq_true, ↓reduceIte, mul_one, one_mul, star_one,
-        sl2Twist_eight_zero, ht2, ht4, hstar, hstar2]
+        sl2Twist_eight_zero, sl2Twist_eight_two.symm, sl2Twist_eight_four.symm, hstar, hstar2] <;>
+        rfl
   · rintro ⟨u, hu⟩ ⟨v, hv⟩
     simp only [Finset.mem_insert, Finset.mem_singleton] at hu hv
     rcases hu with rfl | rfl <;> rcases hv with rfl | rfl <;>
@@ -1487,7 +1488,7 @@ theorem not_isOrderTwoBoson_spin8Level1_fermion :
 theorem not_isSl2KacPetersonRing_rev_one {M : ModularFusionRing (sl2Alcove 1)}
     (hM : IsSl2KacPetersonRing 1 M) : ¬ IsSl2KacPetersonRing 1 M.rev := fun hrev ↦ by
   have htw : sl2Twist 1 1 = Complex.I := by
-    rw [sl2Twist_def, show ((1 : sl2Alcove 1).1 : ℂ) = 1 by simp,
+    rw [sl2Twist_def, show ((1 : sl2Alcove 1).val : ℂ) = 1 by simp,
       show Real.pi * Complex.I * (1 * (1 + 2)) / (2 * (((1 : ℕ) : ℂ) + 2)) =
         Real.pi / 2 * Complex.I by norm_num; ring, Complex.exp_pi_div_two_mul_I]
   have h1 : M.rev.twist 1 = Complex.I := by rw [hrev.twist_eq 1, htw]

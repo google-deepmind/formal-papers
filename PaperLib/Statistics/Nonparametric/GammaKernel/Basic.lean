@@ -6,6 +6,7 @@ import Mathlib.Analysis.SpecialFunctions.Gamma.BohrMollerup
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 import TauCeti.Probability.Distributions.Gamma.Basic
 import TauCeti.Probability.Distributions.Gamma.PDF
 
@@ -544,21 +545,29 @@ lemma stirlingRatio_nonneg (z : ℝ) : 0 ≤ stirlingRatio z := by
   · simp [not_lt.mpr hz]
 
 /-- Quantitative Stirling logarithm bound on $(0, \infty)$:
-$|\log S(z)| \le 2 / z$ for all $z > 0$, derived from `TauCeti.abs_log_norm_Gamma_sub_stirling_le`
+$|\log S(z)| \le 2 / z$ for all $z > 0$, derived from `TauCeti.abs_log_norm_Gamma_sub_stirling_lt`
 at $\delta = \pi / 2$. -/
 theorem abs_log_stirlingRatio_le {z : ℝ} (hz : 0 < z) :
     |Real.log (stirlingRatio z)| ≤ 2 / z := by
   have harg : |((z : ℂ)).arg| ≤ Real.pi - Real.pi / 2 := by
     rw [Complex.arg_ofReal_of_nonneg hz.le, abs_zero]; linarith [Real.pi_pos]
-  have hst := TauCeti.abs_log_norm_Gamma_sub_stirling_le (half_pos Real.pi_pos)
-    (half_lt_self Real.pi_pos) harg (Complex.ofReal_ne_zero.mpr hz.ne')
+  have hst := (TauCeti.abs_log_norm_Gamma_sub_stirling_lt (half_pos Real.pi_pos) harg
+    (Complex.ofReal_ne_zero.mpr hz.ne')).le
   have hnorm_z : ‖(z : ℂ)‖ = z := by
     rw [Complex.norm_real, Real.norm_eq_abs, abs_of_pos hz]
   have hnorm_G : ‖Complex.Gamma (z : ℂ)‖ = Real.Gamma z := by
     rw [Complex.Gamma_ofReal, Complex.norm_real, Real.norm_eq_abs,
       abs_of_pos (Real.Gamma_pos_of_pos hz)]
-  rw [hnorm_G, hnorm_z, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero,
-    Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hst
+  rw [hnorm_G, hnorm_z, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero] at hst
+  have hsin : Real.sin (Real.pi / 2 / 2) ^ 2 = 1 / 2 := by
+    rw [show Real.pi / 2 / 2 = Real.pi / 4 by ring, Real.sin_pi_div_four]
+    ring_nf
+    norm_num
+  rw [hsin] at hst
+  have hbound : 1 / (12 * (1 / 2) * z) ≤ 2 / z := by
+    have h6 : 1 / (12 * (1 / 2) * z) = (1 / 6 : ℝ) / z := by ring
+    rw [h6]
+    exact div_le_div_of_nonneg_right (by norm_num) hz.le
   have hlogS : Real.log (stirlingRatio z) =
       -(Real.log (Real.Gamma z) - ((z - 1 / 2) * Real.log z - z + Real.log (2 * Real.pi) / 2)) := by
     rw [stirlingRatio_apply, ite_eq_left hz, Real.Gamma_add_one hz.ne',
@@ -569,7 +578,7 @@ theorem abs_log_stirlingRatio_le {z : ℝ} (hz : 0 < z) :
       Real.log_mul hz.ne' (Real.Gamma_pos_of_pos hz).ne']
     ring
   rw [hlogS, abs_neg]
-  exact hst
+  exact hst.trans hbound
 
 /-- Uniform explicit Stirling envelope: $\exp(-2 / z) \le S(z) \le \exp(2 / z)$ for all $z > 0$. -/
 theorem exp_neg_two_div_le_stirlingRatio_le {z : ℝ} (hz : 0 < z) :

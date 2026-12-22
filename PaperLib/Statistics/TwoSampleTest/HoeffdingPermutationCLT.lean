@@ -34,6 +34,11 @@ de-Poissonization coupling to `ProbabilityTheory.tendstoInDistribution_bernoulli
 - `hoeffdingSampleLinearDiff_eq`,
   `hoeffdingSampleQuadDiff_eq`,
   `tendstoInDistribution_hoeffdingPermStat`.
+
+## References
+
+* Zexi Cai, Wenbo Fei, Doudou Zhou, *MATES: Multi-view Aggregated Two-Sample Test*,
+  arXiv:2412.16684 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -271,14 +276,14 @@ private lemma tendstoInDistribution_comp_of_map_eq
     (h : TendstoInDistribution f l Z P₂ P') :
     TendstoInDistribution (fun i ω ↦ f i (φ i ω)) l Z P₁ P' := by
   refine ⟨fun i ↦ ((hf i).comp (hφ i)).aemeasurable, h.aemeasurable_limit, ?_⟩
-  have hlaw : (fun i ↦ (⟨(P₁ i).map (fun ω ↦ f i (φ i ω)),
-      (Measure.isProbabilityMeasure_map_iff ((hf i).comp (hφ i)).aemeasurable).mpr
-        inferInstance⟩ : ProbabilityMeasure E)) =
-      fun i ↦ ⟨(P₂ i).map (f i),
-        (Measure.isProbabilityMeasure_map_iff (hf i).aemeasurable).mpr inferInstance⟩ := by
+  have : ∀ i, IsProbabilityMeasure ((P₁ i).map (fun ω ↦ f i (φ i ω))) := fun i ↦
+    (Measure.isProbabilityMeasure_map_iff ((hf i).comp (hφ i)).aemeasurable).mpr inferInstance
+  have : ∀ i, IsProbabilityMeasure ((P₂ i).map (f i)) := fun i ↦
+    (Measure.isProbabilityMeasure_map_iff (hf i).aemeasurable).mpr inferInstance
+  have hlaw : (fun i ↦ ((P₁ i).map (fun ω ↦ f i (φ i ω))).toProbabilityMeasure) =
+      fun i ↦ ((P₂ i).map (f i)).toProbabilityMeasure := by
     ext i : 1
-    apply ProbabilityMeasure.toMeasure_injective
-    simp only [ProbabilityMeasure.coe_mk]
+    rw [Measure.toProbabilityMeasure_inj]
     change (P₁ i).map (f i ∘ φ i) = (P₂ i).map (f i)
     rw [← Measure.map_map (hf i) (hφ i), hmap i]
   rw [hlaw]
@@ -1059,15 +1064,16 @@ theorem tendstoInDistribution_hoeffdingPermStat
     simp_rw [mul_add, Finset.sum_add_distrib]; congr 1
     rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun b _ ↦ by ring
   refine ⟨fun _ ↦ Measurable.of_discrete.aemeasurable, hY_clt.aemeasurable_limit, ?_⟩
-  have hlaw : (fun k ↦ (⟨(Equiv.Perm.uniformMeasure (Fin (N k))).map (Y_perm k),
-      (Measure.isProbabilityMeasure_map_iff Measurable.of_discrete.aemeasurable).mpr
-        inferInstance⟩ : ProbabilityMeasure ℝ)) =
-      fun k ↦ ⟨(μ_k k).map (Y_k k),
-        (Measure.isProbabilityMeasure_map_iff Measurable.of_discrete.aemeasurable).mpr
-          (hprob k)⟩ := by
+  have : ∀ k, IsProbabilityMeasure ((Equiv.Perm.uniformMeasure (Fin (N k))).map (Y_perm k)) :=
+    fun k ↦ (Measure.isProbabilityMeasure_map_iff Measurable.of_discrete.aemeasurable).mpr
+      inferInstance
+  have : ∀ k, IsProbabilityMeasure ((μ_k k).map (Y_k k)) := fun k ↦
+    (Measure.isProbabilityMeasure_map_iff Measurable.of_discrete.aemeasurable).mpr (hprob k)
+  have hlaw :
+      (fun k ↦ ((Equiv.Perm.uniformMeasure (Fin (N k))).map (Y_perm k)).toProbabilityMeasure) =
+      fun k ↦ ((μ_k k).map (Y_k k)).toProbabilityMeasure := by
     ext k : 1
-    apply ProbabilityMeasure.toMeasure_injective
-    simp only [ProbabilityMeasure.coe_mk]
+    rw [Measure.toProbabilityMeasure_inj]
     change (Equiv.Perm.uniformMeasure (Fin (N k))).map (Y_perm k) =
       (μ_k k).map (Y_perm k ∘ Prod.snd)
     rw [← coupledPermMeasure_map_snd (hm_le k) (hp_k0 k) (hp_k1 k),

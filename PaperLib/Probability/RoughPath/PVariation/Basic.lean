@@ -45,13 +45,13 @@ $\sum_{i=0}^{n-1} \|R(u_i, u_{i+1})\|_e^p$ over finite monotone chains
 $u : \mathbb{N} \to \mathbb{R}$ on $\{0, \dots, n\}$ valued in $[a, b]$. -/
 noncomputable def twoParamEPVar (p : ℝ) (R : ℝ × ℝ → E) (a b : ℝ) : ℝ≥0∞ :=
   ⨆ q : (n : ℕ) × { u : ℕ → ℝ // MonotoneOn u (Iic n) ∧ ∀ i ≤ n, u i ∈ Icc a b },
-    ∑ i ∈ Finset.range q.1, ‖R (q.2.1 i, q.2.1 (i + 1))‖ₑ ^ p
+    ∑ i ∈ Finset.range q.1, ‖R (q.2.val i, q.2.val (i + 1))‖ₑ ^ p
 
 /-- Explicit equational unfolding of `RoughPath.twoParamEPVar`. -/
 theorem twoParamEPVar_def (p : ℝ) (R : ℝ × ℝ → E) (a b : ℝ) :
     twoParamEPVar p R a b =
       ⨆ q : (n : ℕ) × { u : ℕ → ℝ // MonotoneOn u (Iic n) ∧ ∀ i ≤ n, u i ∈ Icc a b },
-        ∑ i ∈ Finset.range q.1, ‖R (q.2.1 i, q.2.1 (i + 1))‖ₑ ^ p := rfl
+        ∑ i ∈ Finset.range q.1, ‖R (q.2.val i, q.2.val (i + 1))‖ₑ ^ p := rfl
 
 /-- A two-parameter map $R : \mathbb{R} \times \mathbb{R} \to E$ has finite $p$-variation on
 $[a, b]$ if `twoParamEPVar p R a b ≠ ⊤`. -/

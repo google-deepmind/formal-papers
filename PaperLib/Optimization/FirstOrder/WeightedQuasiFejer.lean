@@ -14,7 +14,10 @@ import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Metric and Weighted-Metric Quasi-Fejér Monotonicity
@@ -72,6 +75,11 @@ positive and sharpness witnesses.
   `Optimization.tendsto_subseq_even_neg_one_pow_smul`,
   `Optimization.not_exists_tendsto_neg_one_pow_smul`,
   `Optimization.exists_isFejerMonotone_cluster_not_mem_and_not_tendsto`.
+
+## References
+
+* Yingxin Zhou, Stefano Cipolla, Phan Tu Vuong, *Anderson Accelerated Primal-Dual Hybrid
+  Gradient for solving LP*, arXiv:2508.08062 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

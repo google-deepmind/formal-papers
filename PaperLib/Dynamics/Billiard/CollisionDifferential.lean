@@ -12,7 +12,7 @@ time-reversal inverse formulas, determinant identities, and linear equivalence, 
 Bunimovich–Sinai–Chernov, Chernov, and Chernov–Markarian:
 
 - **Planar Euclidean $L^2$ primitives and canonical bridges
-  (`\label{thm:planar-bisector-complex-reflection}`)**: `Dynamics.planarDot`,
+**: `Dynamics.planarDot`,
   `Dynamics.planarNormSq`, `Dynamics.planarNorm`, `Dynamics.planarDet`, and
   `Dynamics.planarEuclideanEquiv`, together with inner-product and norm bridges to
   `EuclideanSpace ℝ (Fin 2)` and `WithLp 2 (ℝ × ℝ)`, positivity and homogeneity lemmas
@@ -21,7 +21,7 @@ Bunimovich–Sinai–Chernov, Chernov, and Chernov–Markarian:
   `Dynamics.planarNorm_pos_of_ne_zero`, `Dynamics.sq_planarNorm`, `Dynamics.planarNorm_neg_smul`),
   and Lagrange's identity `Dynamics.planarDot_sq_add_planarDet_sq`.
 - **Dispersing billiard differential matrices and linear maps
-  (`\label{sec:billiard-collision-cones}`, `\label{def:billiard-differential-cones}`)**:
+**:
   `Dynamics.billiardDiffMatrix`,
   `Dynamics.billiardDiffSignedMatrix`, `Dynamics.billiardDiffInvMatrix`, `Dynamics.billiardDiffMap`,
   `Dynamics.billiardDiffLinearMap`, `Dynamics.billiardDiffSignedMap`,
@@ -31,7 +31,7 @@ Bunimovich–Sinai–Chernov, Chernov, and Chernov–Markarian:
   (`Dynamics.mulVec_billiardDiffMatrix`, `Dynamics.billiardDiffMap_eq_mulVec`,
   `Dynamics.mulVec_billiardDiffSignedMatrix`, `Dynamics.mulVec_billiardDiffInvMatrix`,
   `Dynamics.billiardDiffInvMap_eq_mulVec`).
-- **Determinant and inversion identities (`\label{thm:billiard-cone-invariance}`)**: exact Jacobian
+- **Determinant and inversion identities**: exact Jacobian
   formulas `Dynamics.det_billiardDiffMatrix`, `Dynamics.det_billiardDiffSignedMatrix`, and
   `Dynamics.det_billiardDiffInvMatrix`, two-sided matrix and map inversion identities
   (`Dynamics.billiardDiffMatrix_mul_inv`, `Dynamics.billiardDiffInvMatrix_mul`,
@@ -59,6 +59,11 @@ Bunimovich–Sinai–Chernov, Chernov, and Chernov–Markarian:
   `Dynamics.billiardDiffInvMatrix_mul`, `Dynamics.billiardDiffInvMap_billiardDiffMap`,
   `Dynamics.billiardDiffMap_billiardDiffInvMap`: determinant identities $\det(\mathrm{d}F) = c / c'$
   and explicit matrix and map inversion.
+
+## References
+
+* David Blessing, J. D. Mireles James, *Weighted Birkhoff Averages and the Parameterization
+  Method*, arXiv:2306.16597 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

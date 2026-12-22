@@ -19,6 +19,11 @@ Given a commutative base ring `R₀ : Type u`, `R₀`-algebras `A, B : Type u`, 
 truncated DG endomorphism algebra `Γ := τ_{≤ 0} DGEnd_{R₀}(P)` (`tiltingDGEnd`), the degree-`0`
 algebra map `tiltingDGEndToEndAlgHom : Γ →ₐ[R₀] End T` inducing `H⁰(Γ) ≃ₗ[R₀] End T`, the DG
 bimodules `tiltingBimoduleP` and `tiltingBimoduleA`, and their free-generator comparison lemmas.
+
+## References
+
+* Yanbo Li, Zeren Zheng, *Derivations and Hochschild cohomology of zigzag algebras*,
+  arXiv:2303.00349 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -99,7 +104,7 @@ theorem cohomologyGrading_dgEnd_eq_bot_of_ne_zero
   obtain ⟨z, hz_deg, rfl⟩ := hE.mem_cohomologyGrading.mp hc
   rw [hE.quotientMk_eq_zero_iff, hE.mem_boundaries]
   obtain ⟨f, hf_eq⟩ := DGEnd.mem_grading_iff.mp hz_deg
-  have hdz : DGEnd.differential R₀ P (z : DGEnd R₀ P) = 0 := hE.mem_cycles.mp z.2
+  have hdz : DGEnd.differential R₀ P (z : DGEnd R₀ P) = 0 := hE.mem_cycles.mp z.property
   rw [← hf_eq, DGEnd.differential_lof] at hdz
   have hδf : δ p (p + 1) (f : Cochain P P p) = 0 := by
     have h0 := congrArg (fun u : DGEnd R₀ P ↦ u (p + 1)) hdz
@@ -236,7 +241,8 @@ theorem tiltingDGEnd_coeff_eq_zero_of_pos
     (γ : tiltingDGEnd R₀ T) {p : ℤ} (hp : 0 < p) :
     (γ : DGEnd R₀ (tiltingRepComplex T)) p = 0 := by
   have hproj :=
-    ((DGEnd.isDGAlgebra (R := R₀) (X := tiltingRepComplex T)).mem_goodTruncation_iff.mp γ.2).2 p hp
+    ((DGEnd.isDGAlgebra (R := R₀) (X :=
+        tiltingRepComplex T)).mem_goodTruncation_iff.mp γ.property).2 p hp
   rw [dgEnd_proj_eq_lof] at hproj
   have h := congrArg (fun u : DGEnd R₀ (tiltingRepComplex T) ↦ u p) hproj
   simpa [DirectSum.lof_eq_of, DirectSum.of_eq_same] using h
@@ -249,7 +255,8 @@ theorem tiltingDGEnd_coeff_zero_mem_dgCycles
       dgCycles R₀ (tiltingRepComplex T) (tiltingRepComplex T) := by
   rw [mem_dgCycles]
   have h0 :=
-    ((DGEnd.isDGAlgebra (R := R₀) (X := tiltingRepComplex T)).mem_goodTruncation_iff.mp γ.2).1
+    ((DGEnd.isDGAlgebra (R := R₀) (X :=
+        tiltingRepComplex T)).mem_goodTruncation_iff.mp γ.property).1
   rw [dgEnd_proj_eq_lof, DGEnd.differential_lof] at h0
   have h := congrArg (fun u : DGEnd R₀ (tiltingRepComplex T) ↦ u (0 + 1)) h0
   simpa [DirectSum.lof_eq_of, DirectSum.of_eq_same] using h
@@ -283,8 +290,10 @@ noncomputable def tiltingDGEndToCochainEndAlgHom
     apply (cochainHomLinearEquivDGCycles R₀ (tiltingRepComplex T) (tiltingRepComplex T)).injective
     apply Subtype.ext
     rw [tiltingDGEndDegreeZeroHom, LinearEquiv.apply_symm_apply,
-      ← dgCompZero_cochainHomLinearEquivDGCycles, tiltingDGEndDegreeZeroHom,
-      tiltingDGEndDegreeZeroHom, LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply]
+      cochainHomLinearEquivDGCycles_apply_coe R₀, ← dgCompZero_ofHom R₀,
+      ← cochainHomLinearEquivDGCycles_apply_coe R₀, ← cochainHomLinearEquivDGCycles_apply_coe R₀,
+      tiltingDGEndDegreeZeroHom, tiltingDGEndDegreeZeroHom,
+      LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply]
     change ((γ₁ : DGEnd R₀ (tiltingRepComplex T)) * (γ₂ : DGEnd R₀ (tiltingRepComplex T))) 0 =
       dgCompZero R₀ ((γ₂ : DGEnd R₀ (tiltingRepComplex T)) 0)
         ((γ₁ : DGEnd R₀ (tiltingRepComplex T)) 0)
@@ -342,7 +351,7 @@ noncomputable def tiltingDGEndToCochainEndAlgHom
         exact Finset.sum_eq_zero fun i hi ↦ Finset.sum_eq_zero fun j _ ↦ by
           have : i ≠ 0 := fun h0 ↦ hx0 (h0 ▸ hi)
           simp [this]
-    exact hmul γ₁.1 γ₂.1 (fun p hp ↦ tiltingDGEnd_coeff_eq_zero_of_pos γ₁ hp)
+    exact hmul γ₁.val γ₂.val (fun p hp ↦ tiltingDGEnd_coeff_eq_zero_of_pos γ₁ hp)
       (fun q hq ↦ tiltingDGEnd_coeff_eq_zero_of_pos γ₂ hq)
   map_zero' := by
     apply End.ext
@@ -390,7 +399,7 @@ noncomputable def tiltingDGEndToEndAlgHom
   have : Emb.Linear R₀ := inferInstance
   let eEnd : End T ≃ₐ[R₀] End (Emb.obj T) :=
     AlgEquiv.ofBijective (Emb.mapEndAlgHom R₀ T)
-      (Emb.mapEndAlgHom_bijective R₀ T ⟨Emb.map_injective, Emb.map_surjective⟩)
+      ((Emb.mapEndAlgHom_bijective_iff R₀ T).mpr ⟨Emb.map_injective, Emb.map_surjective⟩)
   let eIso : End ((HomotopyCategory.quotient (ModuleCat.{u} B) (.up ℤ)).obj
       (tiltingRepComplex T)) ≃ₐ[R₀] End (Emb.obj T) :=
     { toFun := fun f ↦ End.of ((tiltingRepHomotopyIso T).inv ≫ f.asHom ≫
@@ -401,11 +410,7 @@ noncomputable def tiltingDGEndToEndAlgHom
       right_inv := fun g ↦ End.ext (by simp)
       map_mul' := fun f g ↦ End.ext (by simp)
       map_add' := fun f g ↦ End.ext (by simp)
-      commutes' := fun r ↦ End.ext (by
-        dsimp only
-        rw [Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one, End.smul_asHom,
-          End.smul_asHom, End.one_asHom, End.one_asHom, Linear.smul_comp, Linear.comp_smul,
-          Category.id_comp, Iso.inv_hom_id]) }
+      map_smul' := fun r f ↦ End.ext (by simp) }
   eEnd.symm.toAlgHom.comp (eIso.toAlgHom.comp
     (((HomotopyCategory.quotient (ModuleCat.{u} B) (.up ℤ)).mapEndAlgHom R₀
       (tiltingRepComplex T)).comp (tiltingDGEndToCochainEndAlgHom T)))
@@ -429,7 +434,7 @@ private theorem emb_map_tiltingDGEndToEndAlgHom
   have : Emb.Linear R₀ := inferInstance
   let eEnd : End T ≃ₐ[R₀] End (Emb.obj T) :=
     AlgEquiv.ofBijective (Emb.mapEndAlgHom R₀ T)
-      (Emb.mapEndAlgHom_bijective R₀ T ⟨Emb.map_injective, Emb.map_surjective⟩)
+      ((Emb.mapEndAlgHom_bijective_iff R₀ T).mpr ⟨Emb.map_injective, Emb.map_surjective⟩)
   change Emb.map (tiltingDGEndToEndAlgHom R₀ T γ).asHom = _
   rw [← Functor.mapEndAlgHom_asHom (R := R₀) Emb T]
   change (eEnd (eEnd.symm (End.of ((tiltingRepHomotopyIso T).inv ≫
@@ -576,13 +581,14 @@ noncomputable def freeObjCohomologyZeroEquivOfLinearMap
     (DGKProjective.freeObj hΓ).toDG.isDGRightModule.cohomologyGrading 0 ≃ₗ[R₀] E :=
   let M := (DGKProjective.freeObj hΓ).toDG.isDGRightModule
   let πZ : M.cyclesDeg 0 →ₗ[R₀] E :=
-    { toFun := fun z ↦ π z.1.1, map_add' := fun _ _ ↦ map_add π _ _,
+    { toFun := fun z ↦ π z.val.val, map_add' := fun _ _ ↦ map_add π _ _,
       map_smul' := fun r _ ↦ map_smul π r _ }
   let qZ : M.cyclesDeg 0 →ₗ[R₀] M.cohomologyGrading 0 :=
     { toFun := fun z ↦
-        ⟨Submodule.Quotient.mk z.1, M.mem_cohomologyGrading.mpr ⟨z.1, M.mem_cyclesDeg.mp z.2, rfl⟩⟩
+        ⟨Submodule.Quotient.mk z.val, M.mem_cohomologyGrading.mpr ⟨z.val, M.mem_cyclesDeg.mp
+            z.property, rfl⟩⟩
       map_add' := fun _ _ ↦ Subtype.ext (Submodule.Quotient.mk_add _)
-      map_smul' := fun r x ↦ Subtype.ext (Submodule.Quotient.mk_smul _ r x.1) }
+      map_smul' := fun r x ↦ Subtype.ext (Submodule.Quotient.mk_smul _ r x.val) }
   have hqZ_surj : Function.Surjective qZ := by
     rintro ⟨c, hc⟩; obtain ⟨z, hz, rfl⟩ := M.mem_cohomologyGrading.mp hc
     exact ⟨⟨z, M.mem_cyclesDeg.mpr hz⟩, rfl⟩
@@ -591,10 +597,10 @@ noncomputable def freeObjCohomologyZeroEquivOfLinearMap
     exact ⟨⟨⟨γ, M.mem_cycles.mpr hcyc⟩, M.mem_cyclesDeg.mpr hdeg⟩, hval⟩
   have hker_eq : LinearMap.ker qZ = LinearMap.ker πZ := by
     ext z; rw [LinearMap.mem_ker, LinearMap.mem_ker]
-    change (⟨Submodule.Quotient.mk z.1, _⟩ : M.cohomologyGrading 0) = 0 ↔ π z.1.1 = 0
+    change (⟨Submodule.Quotient.mk z.val, _⟩ : M.cohomologyGrading 0) = 0 ↔ π z.val.val = 0
     rw [Subtype.ext_iff, Submodule.coe_zero, M.quotientMk_eq_zero_iff, M.mem_boundaries]
     exact ⟨fun ⟨w, hw⟩ ↦ by rw [← hw]; exact hdiff w,
-      fun h0 ↦ hker z.1.1 (M.mem_cyclesDeg.mp z.2) (M.mem_cycles.mp z.1.2) h0⟩
+      fun h0 ↦ hker z.val.val (M.mem_cyclesDeg.mp z.property) (M.mem_cycles.mp z.val.property) h0⟩
   linearEquivOfSurjectiveEqKer qZ πZ hqZ_surj hπZ_surj hker_eq
 
 private theorem freeObjCohomologyZeroEquivOfLinearMap_mk
@@ -606,10 +612,11 @@ private theorem freeObjCohomologyZeroEquivOfLinearMap_mk
     (hker : ∀ γ : Γ, γ ∈ 𝒢 0 → dΓ γ = 0 → π γ = 0 → ∃ w : Γ, dΓ w = γ)
     (z : (DGKProjective.freeObj hΓ).toDG.isDGRightModule.cyclesDeg 0) :
     freeObjCohomologyZeroEquivOfLinearMap hΓ π hsurj hdiff hker
-      ⟨Submodule.Quotient.mk z.1,
+      ⟨Submodule.Quotient.mk z.val,
         (DGKProjective.freeObj hΓ).toDG.isDGRightModule.mem_cohomologyGrading.mpr
-          ⟨z.1, (DGKProjective.freeObj hΓ).toDG.isDGRightModule.mem_cyclesDeg.mp z.2, rfl⟩⟩ =
-      π z.1.1 :=
+          ⟨z.val, (DGKProjective.freeObj hΓ).toDG.isDGRightModule.mem_cyclesDeg.mp z.property,
+              rfl⟩⟩ =
+      π z.val.val :=
   linearEquivOfSurjectiveEqKer_apply _ _ _ _ _ z
 
 variable (R₀) in
@@ -630,10 +637,11 @@ noncomputable def tiltingDGEndCohomologyZeroEquivEnd
       let gQ := (tiltingRepHomotopyIso T).hom ≫ Emb.map e.asHom ≫ (tiltingRepHomotopyIso T).inv
       obtain ⟨f, hf⟩ := (HomotopyCategory.quotient (ModuleCat.{u} B) (.up ℤ)).map_surjective gQ
       let x : DGEnd R₀ P :=
-        DirectSum.lof R₀ ℤ (fun n ↦ DGHom R₀ n P P) 0 (cochainHomLinearEquivDGCycles R₀ P P f).1
+        DirectSum.lof R₀ ℤ (fun n ↦ DGHom R₀ n P P) 0 (cochainHomLinearEquivDGCycles R₀ P P f).val
       have hx_deg : x ∈ DGEnd.grading R₀ P 0 := DGEnd.lof_mem_grading _
       have hdx : DGEnd.differential R₀ P x = 0 := by
-        rw [DGEnd.differential_lof, (mem_dgCycles R₀).1 (cochainHomLinearEquivDGCycles R₀ P P f).2,
+        rw [DGEnd.differential_lof, (mem_dgCycles R₀).1
+            (cochainHomLinearEquivDGCycles R₀ P P f).property,
           map_zero]
       have hx_mem : x ∈ tiltingDGEnd R₀ T :=
         ((DGEnd.isDGAlgebra (R := R₀) (X := P)).mem_goodTruncation_iff_of_mem_zero hx_deg).mpr hdx
@@ -643,7 +651,8 @@ noncomputable def tiltingDGEndCohomologyZeroEquivEnd
         apply (cochainHomLinearEquivDGCycles R₀ P P).injective; apply Subtype.ext
         rw [tiltingDGEndDegreeZeroHom, LinearEquiv.apply_symm_apply]
         change (DirectSum.lof R₀ ℤ (fun n ↦ DGHom R₀ n P P) 0
-          (cochainHomLinearEquivDGCycles R₀ P P f).1) 0 = (cochainHomLinearEquivDGCycles R₀ P P f).1
+          (cochainHomLinearEquivDGCycles R₀ P P f).val) 0 =
+              (cochainHomLinearEquivDGCycles R₀ P P f).val
         rw [DirectSum.lof_eq_of, DirectSum.of_eq_same]
       apply End.ext; apply Emb.map_injective
       change Emb.map (tiltingDGEndToEndAlgHom R₀ T γ).asHom = Emb.map e.asHom
@@ -699,12 +708,12 @@ theorem tiltingDGEndCohomologyZeroEquivEnd_mk
     (T : HomotopyCategory.Bounded (finiteProjectiveModules B).FullSubcategory)
     (z : (DGKProjective.freeObj (tiltingDGEnd_isDGAlgebra R₀ T)).toDG.isDGRightModule.cyclesDeg 0) :
     tiltingDGEndCohomologyZeroEquivEnd R₀ T
-      ⟨Submodule.Quotient.mk z.1,
+      ⟨Submodule.Quotient.mk z.val,
         (DGKProjective.freeObj (tiltingDGEnd_isDGAlgebra R₀ T)).toDG.isDGRightModule
-          |>.mem_cohomologyGrading.mpr ⟨z.1,
+          |>.mem_cohomologyGrading.mpr ⟨z.val,
             (DGKProjective.freeObj (tiltingDGEnd_isDGAlgebra R₀ T)).toDG.isDGRightModule
-              |>.mem_cyclesDeg.mp z.2, rfl⟩⟩ =
-      tiltingDGEndToEndAlgHom R₀ T z.1.1 :=
+              |>.mem_cyclesDeg.mp z.property, rfl⟩⟩ =
+      tiltingDGEndToEndAlgHom R₀ T z.val.val :=
   freeObjCohomologyZeroEquivOfLinearMap_mk (tiltingDGEnd_isDGAlgebra R₀ T)
     (tiltingDGEndToEndAlgHom R₀ T).toLinearMap _ _ _ z
 
@@ -985,10 +994,7 @@ noncomputable def tiltingDGEndToOpAlgHom
       right_inv := fun a ↦ by simp
       map_mul' := fun e₁ e₂ ↦ by rw [op_mul, map_mul, ← op_mul]
       map_add' := fun e₁ e₂ ↦ by simp
-      commutes' := fun r ↦ by
-        change op (φ₀.symm (op (algebraMap R₀ (End T) r))) = op (algebraMap R₀ A r)
-        congr 1; apply φ₀.injective
-        rw [AlgEquiv.apply_symm_apply, AlgEquiv.commutes]; rfl }
+      map_smul' := fun r e ↦ by simp }
   endToOpA.toAlgHom.comp (tiltingDGEndToEndAlgHom R₀ T)
 
 /-- The DG `(tiltingDGEnd R₀ T, Aᵐᵒᵖ)`-bimodule `X_A` with underlying right DG `Aᵐᵒᵖ`-module
@@ -1157,8 +1163,8 @@ noncomputable def freeKProjectiveEndEquivEnd
 /-- A degree-`0` cycle of `freeObj hΓ` lies in the degree-`0` graded piece `𝒢 0`. -/
 theorem freeObj_cyclesDeg_zero_mem_grading {Γ : Type u} [Ring Γ] [Algebra R₀ Γ]
     {𝒢 : ℤ → Submodule R₀ Γ} [GradedAlgebra 𝒢] {dΓ : Γ →ₗ[R₀] Γ} (hΓ : IsDGAlgebra 𝒢 dΓ)
-    (z : (DGKProjective.freeObj hΓ).toDG.isDGRightModule.cyclesDeg 0) : z.1.1 ∈ 𝒢 0 :=
-  (DGKProjective.freeObj hΓ).toDG.isDGRightModule.mem_cyclesDeg.mp z.2
+    (z : (DGKProjective.freeObj hΓ).toDG.isDGRightModule.cyclesDeg 0) : z.val.val ∈ 𝒢 0 :=
+  (DGKProjective.freeObj hΓ).toDG.isDGRightModule.mem_cyclesDeg.mp z.property
 
 private theorem freeHomLinearEquivCohomologyZero_closedHomFromFree {Γ : Type u} [Ring Γ]
     [Algebra R₀ Γ] {𝒢 : ℤ → Submodule R₀ Γ} [GradedAlgebra 𝒢] {dΓ : Γ →ₗ[R₀] Γ}
@@ -1166,8 +1172,8 @@ private theorem freeHomLinearEquivCohomologyZero_closedHomFromFree {Γ : Type u}
     (z : M.toDG.isDGRightModule.cyclesDeg 0) :
     DGKProjective.freeHomLinearEquivCohomologyZero hΓ M
         ((dgClosedToHomotopy R₀).map (DGKProjective.closedHomFromFree hΓ M z)) =
-      ⟨Submodule.Quotient.mk z.1, M.toDG.isDGRightModule.mem_cohomologyGrading.mpr
-        ⟨z.1, M.toDG.isDGRightModule.mem_cyclesDeg.mp z.2, rfl⟩⟩ := by
+      ⟨Submodule.Quotient.mk z.val, M.toDG.isDGRightModule.mem_cohomologyGrading.mpr
+        ⟨z.val, M.toDG.isDGRightModule.mem_cyclesDeg.mp z.property, rfl⟩⟩ := by
   apply (DGKProjective.freeHomLinearEquivCohomologyZero hΓ M).symm.injective
   rw [LinearEquiv.symm_apply_apply, DGKProjective.freeHomLinearEquivCohomologyZero_symm_mk]
 
@@ -1192,7 +1198,7 @@ theorem freeKProjectiveEndEquivEnd_closedHomFromFree
         ((dgClosedToHomotopy R₀).map
           (DGKProjective.closedHomFromFree (tiltingDGEnd_isDGAlgebra R₀ T)
             (DGKProjective.freeObj (tiltingDGEnd_isDGAlgebra R₀ T)) z))) =
-      tiltingDGEndToEndAlgHom R₀ T z.1.1 :=
+      tiltingDGEndToEndAlgHom R₀ T z.val.val :=
   (congrArg (tiltingDGEndCohomologyZeroEquivEnd R₀ T)
     (freeHomLinearEquivCohomologyZero_closedHomFromFree (tiltingDGEnd_isDGAlgebra R₀ T)
       (DGKProjective.freeObj (tiltingDGEnd_isDGAlgebra R₀ T)) z)).trans

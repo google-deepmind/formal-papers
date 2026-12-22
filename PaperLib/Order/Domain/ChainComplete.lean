@@ -158,21 +158,21 @@ theorem exists_monotone_cofinal_of_countable_directedOn {P : Type*} [Preorder P]
   have : Countable D := hcnt.to_subtype
   obtain ⟨e, he⟩ := exists_surjective_nat D
   have hstep : ∀ x y : D, ∃ z : D, (x : P) ≤ z ∧ (y : P) ≤ z := fun x y ↦ by
-    obtain ⟨z, hzD, hxz, hyz⟩ := hdir x.1 x.2 y.1 y.2
+    obtain ⟨z, hzD, hxz, hyz⟩ := hdir x.val x.property y.val y.property
     exact ⟨⟨z, hzD⟩, hxz, hyz⟩
   choose ub hub₁ hub₂ using hstep
   let seq : ℕ → D := fun n ↦ Nat.rec (e 0) (fun k prev ↦ ub prev (e (k + 1))) n
-  have hseq_step : ∀ k, (seq k).1 ≤ (seq (k + 1)).1 := fun k ↦ hub₁ (seq k) (e (k + 1))
-  have hseq_mono : Monotone (fun n ↦ (seq n).1) := monotone_nat_of_le_succ hseq_step
-  refine ⟨fun n ↦ (seq n).1, hseq_mono, fun n ↦ (seq n).2, fun d hd ↦ ?_⟩
+  have hseq_step : ∀ k, (seq k).val ≤ (seq (k + 1)).val := fun k ↦ hub₁ (seq k) (e (k + 1))
+  have hseq_mono : Monotone (fun n ↦ (seq n).val) := monotone_nat_of_le_succ hseq_step
+  refine ⟨fun n ↦ (seq n).val, hseq_mono, fun n ↦ (seq n).property, fun d hd ↦ ?_⟩
   obtain ⟨n, hn⟩ := he ⟨d, hd⟩
   cases n with
   | zero =>
-    have h0 : (seq 0).1 = d := congrArg Subtype.val hn
+    have h0 : (seq 0).val = d := congrArg Subtype.val hn
     exact ⟨0, h0.ge⟩
   | succ k =>
     refine ⟨k + 1, ?_⟩
-    have hle : (e (k + 1)).1 ≤ (seq (k + 1)).1 := hub₂ (seq k) (e (k + 1))
+    have hle : (e (k + 1)).val ≤ (seq (k + 1)).val := hub₂ (seq k) (e (k + 1))
     simpa [hn] using hle
 
 /-- Every nonempty subset `S` of a directed set `D` is contained in a nonempty directed subset `T`
@@ -183,10 +183,10 @@ private theorem exists_directedOn_closure_card_le {P : Type u} [Preorder P] {D S
       #T ≤ max ℵ₀ #S := by
   classical
   have hpair : ∀ x y : D, ∃ z : D, (x : P) ≤ z ∧ (y : P) ≤ z := fun x y ↦ by
-    obtain ⟨z, hzD, hxz, hyz⟩ := hdir x.1 x.2 y.1 y.2
+    obtain ⟨z, hzD, hxz, hyz⟩ := hdir x.val x.property y.val y.property
     exact ⟨⟨z, hzD⟩, hxz, hyz⟩
   choose ub hub₁ hub₂ using hpair
-  let step : Set D → Set D := fun A ↦ A ∪ (fun p : A × A ↦ ub p.1.1 p.2.1) '' Set.univ
+  let step : Set D → Set D := fun A ↦ A ∪ (fun p : A × A ↦ ub p.1.val p.2.val) '' Set.univ
   let A₀ : Set D := (↑) ⁻¹' S
   let F : ℕ → Set D := fun n ↦ Nat.rec A₀ (fun _ prev ↦ step prev) n
   have hF_mono : ∀ n, F n ⊆ F (n + 1) := fun n _ hx ↦ Or.inl hx
@@ -198,7 +198,7 @@ private theorem exists_directedOn_closure_card_le {P : Type u} [Preorder P] {D S
   let U : Set D := ⋃ n, F n
   let T : Set P := (↑) '' U
   have hST : S ⊆ T := fun x hxS ↦ ⟨⟨x, hSD hxS⟩, Set.mem_iUnion.mpr ⟨0, hxS⟩, rfl⟩
-  have hTD : T ⊆ D := by rintro _ ⟨x, _, rfl⟩; exact x.2
+  have hTD : T ⊆ D := by rintro _ ⟨x, _, rfl⟩; exact x.property
   have hTne : T.Nonempty := hSne.mono hST
   have hTdir : DirectedOn (· ≤ ·) T := by
     rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩
@@ -217,15 +217,15 @@ private theorem exists_directedOn_closure_card_le {P : Type u} [Preorder P] {D S
     induction n with
     | zero =>
       have hA₀ : #↥(F 0) = #S := Cardinal.mk_congr
-        { toFun := fun x ↦ ⟨x.1.1, x.2⟩
-          invFun := fun x ↦ ⟨⟨x.1, hSD x.2⟩, x.2⟩
+        { toFun := fun x ↦ ⟨x.val.val, x.property⟩
+          invFun := fun x ↦ ⟨⟨x.val, hSD x.property⟩, x.property⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
       exact hA₀.le.trans (le_max_right _ _)
     | succ n ihn =>
       have hstep : #↥(step (F n)) ≤ #↥(F n) + #↥(F n) * #↥(F n) := by
         refine (Cardinal.mk_union_le (F n) _).trans (add_le_add le_rfl ?_)
-        let g : ↥(F n) × ↥(F n) → D := fun p ↦ ub p.1.1 p.2.1
+        let g : ↥(F n) × ↥(F n) → D := fun p ↦ ub p.1.val p.2.val
         calc #↥(g '' Set.univ)
             ≤ #(↥(F n) × ↥(F n)) := by
               simpa using Cardinal.mk_image_le (f := g) (s := Set.univ)
@@ -259,11 +259,13 @@ cardinality strictly less than `κ`. -/
 theorem card_Iio_ord_toType_lt {κ : Cardinal.{u}} (α : κ.ord.ToType) :
     #(Set.Iio α) < κ := by
   let β : Ordinal.{u} := Ordinal.ToType.mk.symm α
-  have hβ : β < κ.ord := (Ordinal.ToType.mk.symm α).2
+  have hβ : β < κ.ord := (Ordinal.ToType.mk.symm α).property
   have hbij : Set.Iio α ≃ Set.Iio β :=
-    { toFun := fun x ↦ ⟨(Ordinal.ToType.mk.symm x.1).1, Ordinal.ToType.mk.symm.strictMono x.2⟩
-      invFun := fun y ↦ ⟨Ordinal.ToType.mk ⟨y.1, y.2.trans hβ⟩, by
-        have hlt : (⟨y.1, y.2.trans hβ⟩ : Set.Iio κ.ord) < Ordinal.ToType.mk.symm α := y.2
+    { toFun := fun x ↦ ⟨(Ordinal.ToType.mk.symm x.val).val, Ordinal.ToType.mk.symm.strictMono
+        x.property⟩
+      invFun := fun y ↦ ⟨Ordinal.ToType.mk ⟨y.val, y.property.trans hβ⟩, by
+        have hlt : (⟨y.val, y.property.trans hβ⟩ : Set.Iio κ.ord) < Ordinal.ToType.mk.symm α :=
+            y.property
         simpa using Ordinal.ToType.mk.strictMono hlt⟩
       left_inv := fun x ↦ by ext1; simp [Ordinal.ToType.mk.apply_symm_apply]
       right_inv := fun y ↦ by ext1; simp }
@@ -322,17 +324,17 @@ private theorem exists_isLUB_of_directedOn_aux :
           #A ≤ max ℵ₀ #(Set.Iic α)
       have hrec_step :
           ∀ (α : κ.ord.ToType) (f : ∀ β < α, {A : Set P // Good β A}),
-            {A : Set P // Good α A ∧ ∀ β (h : β < α), (f β h).1 ⊆ A} := by
+            {A : Set P // Good α A ∧ ∀ β (h : β < α), (f β h).val ⊆ A} := by
         intro α f
-        let S : Set P := {(e α : P)} ∪ ⋃ (β : {β // β < α}), (f β.1 β.2).1
+        let S : Set P := {(e α : P)} ∪ ⋃ (β : {β // β < α}), (f β.val β.property).val
         have hSD : S ⊆ D := by
           intro x hx
           rcases hx with hx1 | hx2
           · rw [Set.mem_singleton_iff.mp hx1]
-            exact (e α).2
+            exact (e α).property
           · rw [Set.mem_iUnion] at hx2
             obtain ⟨β, hxβ⟩ := hx2
-            exact (f β.1 β.2).2.1 hxβ
+            exact (f β.val β.property).property.1 hxβ
         have hSne : S.Nonempty := ⟨(e α : P), Or.inl rfl⟩
         let μ : Cardinal.{u} := max ℵ₀ #(Set.Iic α)
         have hμ_inf : ℵ₀ ≤ μ := le_max_left _ _
@@ -340,16 +342,16 @@ private theorem exists_isLUB_of_directedOn_aux :
           refine (Cardinal.mk_union_le _ _).trans ?_
           have hsing : #({(e α : P)} : Set P) ≤ μ := by
             simpa using (one_le_aleph0.trans hμ_inf)
-          have hU_le : #(⋃ (β : {β // β < α}), (f β.1 β.2).1) ≤ μ := by
-            have hbound : ∀ β : {β // β < α}, #((f β.1 β.2).1) ≤ μ := fun β ↦ by
-              refine (f β.1 β.2).2.2.2.2.2.trans ?_
+          have hU_le : #(⋃ (β : {β // β < α}), (f β.val β.property).val) ≤ μ := by
+            have hbound : ∀ β : {β // β < α}, #((f β.val β.property).val) ≤ μ := fun β ↦ by
+              refine (f β.val β.property).property.2.2.2.2.trans ?_
               exact max_le_max_left _ (Cardinal.mk_le_mk_of_subset
-                (Set.Iic_subset_Iic.mpr β.2.le))
+                (Set.Iic_subset_Iic.mpr β.property.le))
             have hidx : #{β : κ.ord.ToType // β < α} ≤ μ :=
               (Cardinal.mk_le_mk_of_subset (s := Set.Iio α) (t := Set.Iic α)
                 Set.Iio_subset_Iic_self).trans (le_max_right _ _)
-            calc #(⋃ (β : {β // β < α}), (f β.1 β.2).1)
-                ≤ Cardinal.sum (fun β : {β // β < α} ↦ #((f β.1 β.2).1)) :=
+            calc #(⋃ (β : {β // β < α}), (f β.val β.property).val)
+                ≤ Cardinal.sum (fun β : {β // β < α} ↦ #((f β.val β.property).val)) :=
                   Cardinal.mk_iUnion_le_sum_mk
               _ ≤ Cardinal.sum (fun _ : {β // β < α} ↦ μ) :=
                   Cardinal.sum_le_sum _ _ hbound
@@ -357,7 +359,7 @@ private theorem exists_isLUB_of_directedOn_aux :
                   simp [Cardinal.sum_const]
               _ ≤ μ * μ := mul_le_mul' hidx le_rfl
               _ = μ := Cardinal.mul_eq_self hμ_inf
-          calc #({(e α : P)} : Set P) + #(⋃ (β : {β // β < α}), (f β.1 β.2).1)
+          calc #({(e α : P)} : Set P) + #(⋃ (β : {β // β < α}), (f β.val β.property).val)
               ≤ μ + μ := add_le_add hsing hU_le
             _ = μ := Cardinal.add_eq_self hμ_inf
         have hcl := exists_directedOn_closure_card_le hSD hSne hdir
@@ -369,7 +371,7 @@ private theorem exists_isLUB_of_directedOn_aux :
       let B : κ.ord.ToType → Set P :=
         WellFounded.fix wellFounded_lt fun α f ↦
           if h : ∀ (β : κ.ord.ToType) (hβ : β < α), Good β (f β hβ) then
-            (hrec_step α fun β hβ ↦ ⟨f β hβ, h β hβ⟩).1
+            (hrec_step α fun β hβ ↦ ⟨f β hβ, h β hβ⟩).val
           else D
       have hB_good : ∀ α, Good α (B α) ∧ ∀ β < α, B β ⊆ B α := by
         intro α
@@ -377,16 +379,16 @@ private theorem exists_isLUB_of_directedOn_aux :
         | ind α ihα =>
           have hprev : ∀ (β : κ.ord.ToType) (hβ : β < α), Good β (B β) :=
             fun β hβ ↦ (ihα β hβ).1
-          have hBeq : B α = (hrec_step α fun β hβ ↦ ⟨B β, hprev β hβ⟩).1 := by
+          have hBeq : B α = (hrec_step α fun β hβ ↦ ⟨B β, hprev β hβ⟩).val := by
             have hfix : B α =
                 (if h : ∀ (β : κ.ord.ToType) (hβ : β < α), Good β (B β) then
-                  (hrec_step α fun β hβ ↦ ⟨B β, h β hβ⟩).1
+                  (hrec_step α fun β hβ ↦ ⟨B β, h β hβ⟩).val
                 else D) := WellFounded.fix_eq _ _ α
             rw [hfix]
             split_ifs
             rfl
           rw [hBeq]
-          exact (hrec_step α fun β hβ ↦ ⟨B β, hprev β hβ⟩).2
+          exact (hrec_step α fun β hβ ↦ ⟨B β, hprev β hβ⟩).property
       have hB_mono : Monotone B := fun α β hαβ ↦ by
         rcases hαβ.eq_or_lt with rfl | hlt
         · exact Subset.rfl
@@ -437,7 +439,7 @@ theorem dirSupClosed_iff_chainSupClosed {P : Type*} [PartialOrder P] [IsDirected
       rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ _
       exact hCchain.total hx hy
     obtain ⟨w, hw⟩ := IsDirectedComplete.exists_isLUB hneP hchainP.directedOn
-    have hws : w ∈ s := hchain (by rintro _ ⟨x, _, rfl⟩; exact x.2) hneP hchainP hw
+    have hws : w ∈ s := hchain (by rintro _ ⟨x, _, rfl⟩; exact x.property) hneP hchainP hw
     refine ⟨⟨w, hws⟩, ?_, ?_⟩
     · intro x hxC
       exact hw.1 ⟨x, hxC, rfl⟩
@@ -450,13 +452,13 @@ theorem dirSupClosed_iff_chainSupClosed {P : Type*} [PartialOrder P] [IsDirected
     exact ⟨⟨d, hDs hdD⟩, hdD⟩
   have hDs_dir : DirectedOn (· ≤ ·) Ds := by
     intro x hx y hy
-    obtain ⟨z, hzD, hxz, hyz⟩ := hdir x.1 hx y.1 hy
+    obtain ⟨z, hzD, hxz, hyz⟩ := hdir x.val hx y.val hy
     exact ⟨⟨z, hDs hzD⟩, hzD, hxz, hyz⟩
   obtain ⟨v, hv⟩ := hdc.exists_isLUB hDs_ne hDs_dir
-  have huv : u ≤ v.1 := hu.2 fun d hdD ↦ by
+  have huv : u ≤ v.val := hu.2 fun d hdD ↦ by
     have hmem : (⟨d, hDs hdD⟩ : s) ∈ Ds := hdD
     exact hv.1 hmem
-  exact hs huv v.2
+  exact hs huv v.property
 
 end Markowsky
 

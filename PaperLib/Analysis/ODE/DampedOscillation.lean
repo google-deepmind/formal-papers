@@ -49,6 +49,11 @@ inequalities, built directly on `PaperLib.Analysis.ODE.Sturm` (`ODE.IsSturmLiouv
   `ODE.isSturmLiouvilleSolOn_overdampedExp`, `ODE.witness_underdamped_sharp_half_period`,
   `ODE.witness_overdamped_sharp_barrier`, `ODE.witness_critical_damping_no_oscillation`,
   `ODE.not_exists_isRiccatiSolOn_underdamped_witness`.
+
+## References
+
+* Sachin Bhalekar, Jayvant Patade, *A Novel Third Order Numerical Method for Solving Volterra
+  Integro-Differential Equations*, arXiv:1604.08863 (2016) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

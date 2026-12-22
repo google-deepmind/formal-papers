@@ -48,6 +48,12 @@ dynamical systems in general normed and inner-product spaces:
   `Dynamics.affinePreprocessHomeomorph`, `HasDerivAt.affinePreprocess`,
   `HasDerivAt.affine_coord_change`, `Dynamics.asymptoticallyInPhase_affinePreprocess_iff`:
   affine coordinate preprocessing and dynamical covariance.
+
+## References
+
+* Stephen Coombes, Mustafa Sayli, Rüdiger Thul, Rachel Nicks, Mason A Porter, et al.,
+  *Oscillatory networks: Insights from piecewise-linear modeling*, arXiv:2308.09655 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

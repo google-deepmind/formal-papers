@@ -39,6 +39,11 @@ concentration, and high-probability Loewner lower bounds for empirical Gram matr
   `ProbabilityTheory.IsBlockMartingaleSmallBall.gram_ge_smul_le`: block multiplicative Chernoff
   tail bound and empirical Gram matrix Loewner lower bounds over `Finset.Ico t₀ (t₀ + T)`.
 - `ProbabilityTheory.exists_nontrivial_isBlockMartingaleSmallBall`: nontrivial Rademacher witness.
+
+## References
+
+* Negin Musavi, Ziyao Guo, Geir E. Dullerud, Yingying Li, *Finite Sample Identification of
+  Analytic Nonlinear Systems*, arXiv:2608.29908 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -144,7 +149,7 @@ theorem paleyZygmund_abs_gt_sqrt_le [IsProbabilityMeasure μ] {X : Ω → ℝ} (
     (1 - r ^ 2) ^ 2 * (∫ ω, X ω ^ 2 ∂μ) ^ 2 / (∫ ω, X ω ^ 4 ∂μ) ≤
       μ.real {ω | r * Real.sqrt (∫ ω', X ω' ^ 2 ∂μ) < |X ω|} := by
   have hY : MemLp (fun ω ↦ X ω ^ 2) 2 μ := by
-    have hnorm := hX.norm_rpow_div (2 : ℝ≥0∞)
+    have hnorm := hX.norm_rpow_div (q := (2 : ℝ≥0∞)) (by simp) (by simp)
     rw [show (4 : ℝ≥0∞) / (2 : ℝ≥0∞) = 2 from by
       rw [show (4 : ℝ≥0∞) = 2 * 2 by norm_num]
       exact ENNReal.mul_div_cancel_right (by simp) (by simp)] at hnorm
@@ -828,7 +833,7 @@ private lemma gram_tail_arithmetic {d k T S' : ℕ} {p δ detRatio cardN : ℝ}
     have hexp_pow : (((10 / p) ^ 2) ^ d : ℝ) = Real.exp (2 * (d : ℝ) * Real.log (10 / p)) := by
       have h10p : (10 / p : ℝ) = Real.exp (Real.log (10 / p)) :=
         (Real.exp_log (by positivity)).symm
-      conv_lhs => rw [← pow_mul, h10p, ← Real.exp_nat_mul]
+      conv_lhs => rw [← pow_mul, h10p, ← exp_natCast_mul]
       congr 1; push_cast; ring
     have hcard_exp : cardN ≤ Real.exp (Real.log detRatio + 2 * (d : ℝ) * Real.log (10 / p)) :=
       calc cardN ≤ Real.sqrt detRatio * (1 + 2 / (p / 8)) ^ d := hcard

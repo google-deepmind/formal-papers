@@ -2,7 +2,9 @@ module
 
 public import PaperLib.Analysis.Sobolev.WeightedPoincareSobolev.Basic
 public import PaperLib.MeasureTheory.Function.LorentzSpace
-public import TauCeti.MeasureTheory.Integral.RieszPotential
+public import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
+public import TauCeti.MeasureTheory.Integral.RieszPotential.Bounded
+public import TauCeti.MeasureTheory.Integral.RieszPotential.FiniteMeasure
 
 import PaperLib.Analysis.HarmonicAnalysis.MuckenhouptWeight.WeightedMaximal
 import Mathlib.Analysis.Complex.ExponentialBounds

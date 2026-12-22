@@ -873,7 +873,8 @@ theorem hittingAfter_def (τ : Ω → WithTop ℕ) (P : ℕ → ℕ → Set Ω) 
 
 /-- If `τ` is an `ℱ`-stopping time and `P i j` is `ℱ j`-measurable whenever `i ≤ j`, then
 `hittingAfter τ P` is an `ℱ`-stopping time. -/
-theorem isStoppingTime_hittingAfter {τ : Ω → WithTop ℕ} (hτ : IsStoppingTime ℱ τ)
+theorem _root_.PaperLib.ProbabilityTheory.isStoppingTime_hittingAfter {τ : Ω → WithTop ℕ}
+  (hτ : IsStoppingTime ℱ τ)
     {P : ℕ → ℕ → Set Ω} (hP : ∀ i j, i ≤ j → MeasurableSet[ℱ j] (P i j)) :
     IsStoppingTime ℱ (hittingAfter τ P) := by
   classical intro m

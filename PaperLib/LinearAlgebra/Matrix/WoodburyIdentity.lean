@@ -58,6 +58,8 @@ All results are proved unconditionally under standard Lean axioms.
   SIAM Review (1981), `doi:10.1137/1023004`.
 * Roger A. Horn and Charles R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge University Press,
   2013, `doi:10.1017/cbo9781139020411`, `ISBN 978-0-521-54823-6`.
+* Nicholas Krämer, Philipp Hennig, *Linear-Time Probabilistic Solutions of Boundary Value
+  Problems*, arXiv:2106.07761 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

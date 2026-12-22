@@ -88,6 +88,8 @@ standard Lean axioms:
   (§2).
 * W. W. Adams, P. Loustaunau, *An Introduction to Gröbner Bases*, Graduate Studies in Mathematics
   3, American Mathematical Society, 1994, ISBN 978-0-8218-3804-4.
+* Arpitha P. Bharathi, Monaldo Mastrolilli, *Ideal Membership Problem for Boolean Minority and
+  Dual Discriminator*, arXiv:2410.22102 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -117,21 +119,7 @@ theorem isRemainder_zero_mono {f : MvPolynomial σ R} {H G : Set (MvPolynomial �
   · intro b
     by_cases hb : ∃ a : H, incl a = b
     · rcases hb with ⟨a, rfl⟩
-      have hmap : (q.mapDomain incl) (incl a) = q a := by
-        rw [Finsupp.mapDomain, Finsupp.sum]
-        have happ : ∀ (t : Finset H), (∑ x ∈ t, Finsupp.single (incl x) (q x)) (incl a) =
-            ∑ x ∈ t, (if x = a then q x else 0) := fun t ↦ by
-          induction t using Finset.induction with
-          | empty => simp
-          | @insert x u hxu ih =>
-            rw [Finset.sum_insert hxu, Finsupp.add_apply, ih, Finset.sum_insert hxu]
-            simp [Finsupp.single_apply, hinj.eq_iff]
-        rw [happ]
-        by_cases ha : a ∈ q.support
-        · simp [ha]
-        · rw [Finset.sum_eq_zero fun x hx ↦ ite_eq_right fun (h : x = a) ↦ ha (h ▸ hx),
-            Finsupp.notMem_support_iff.1 ha]
-      rw [hmap]
+      rw [Finsupp.mapDomain_apply_of_injective hinj]
       exact hdeg a
     · push Not at hb
       have hqb : (q.mapDomain incl) b = 0 :=
@@ -169,15 +157,14 @@ theorem isRemainder_zero_of_finset_sum {ι : Type*} {s : Finset ι} {f : MvPolyn
         induction t using Finset.induction with
         | empty => simp
         | @insert j u hju ih =>
-          rw [Finset.sum_insert hju, Finsupp.add_apply, ih, Finset.sum_insert hju]
+          rw [Finset.sum_insert hju, add_apply, ih, Finset.sum_insert hju]
       change (∑ i ∈ s, if hi : b i ∈ G then Finsupp.single ⟨b i, hi⟩ (q i) else 0) x = _
       rw [happ]
       refine Finset.sum_congr rfl fun i hi ↦ ?_
       rw [dite_eq_left (hbG i hi), Finsupp.single_apply]
-      by_cases hxb : (⟨b i, hbG i hi⟩ : G) = x
-      · have hval : (x : MvPolynomial σ R) = b i := congrArg Subtype.val hxb.symm
-        simp [hxb, hval]
-      · have hval : (x : MvPolynomial σ R) ≠ b i := fun h ↦ hxb (Subtype.ext h.symm)
+      by_cases hxb : x = (⟨b i, hbG i hi⟩ : G)
+      · simp [hxb]
+      · have hval : (x : MvPolynomial σ R) ≠ b i := fun h ↦ hxb (Subtype.ext h)
         simp [hxb, hval]
     have hcoeff : (∑ i ∈ s, (if (x : MvPolynomial σ R) = b i then q i else 0).coeff
         (m.degree (g x))) ≠ 0 := by
@@ -207,11 +194,11 @@ theorem sup_eq_add_iff_disjoint_support {α β : σ →₀ ℕ} :
     have ha : 0 < α i := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.1 hia)
     have hb : 0 < β i := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.1 hib)
     have hi := DFunLike.congr_fun h i
-    simp only [Finsupp.sup_apply, Finsupp.add_apply] at hi
+    simp only [Finsupp.sup_apply, add_apply] at hi
     omega
   · intro h
     ext i
-    simp only [Finsupp.sup_apply, Finsupp.add_apply]
+    simp only [Finsupp.sup_apply, add_apply]
     by_cases hi : i ∈ α.support
     · have hb : β i = 0 := Finsupp.notMem_support_iff.1 (Finset.disjoint_left.1 h hi)
       simp [hb]
@@ -268,7 +255,7 @@ theorem isRemainder_sPolynomial_zero_of_disjoint [IsDomain R]
       · have hgi : m.degree g i = 0 :=
           Finsupp.notMem_support_iff.1 (Finset.disjoint_left.1 hcop hi)
         have h1i := h1 i
-        simp only [Finsupp.coe_add, Pi.add_apply, hgi, add_zero] at h1i
+        simp only [FunLike.coe_add, Pi.add_apply, hgi, add_zero] at h1i
         exact h1i
       · rw [Finsupp.notMem_support_iff.1 hi]
         exact Nat.zero_le _
@@ -350,23 +337,12 @@ private theorem degree_ne_zero_of_mem_reduced {K : Type*} [Field K]
     {m : _root_.MonomialOrder σ} {G : Set (MvPolynomial σ K)} {I : Ideal (MvPolynomial σ K)}
     (hG : m.IsReducedGroebnerBasis G I) (hI : I ≠ ⊤) {g : MvPolynomial σ K} (hg : g ∈ G) :
     m.degree g ≠ 0 := by
-  classical
   intro h0
   apply hI
   rw [Ideal.eq_top_iff_one]
-  have hgc : g = C (g.coeff 0) := by
-    ext c
-    rcases eq_or_ne c 0 with rfl | hc
-    · simp
-    · rw [coeff_C, ite_eq_right (Ne.symm hc)]
-      by_contra hne
-      have hle := m.le_degree (mem_support_iff.2 hne)
-      rw [h0] at hle
-      exact hc (m.toSyn.injective (le_antisymm hle (m.toSyn_monotone (bot_le : 0 ≤ c))))
-  have hc1 : g.coeff 0 = 1 := by
-    have hm : g.coeff (m.degree g) = 1 := (hG.monic g hg).coeff_degree
-    rwa [h0] at hm
-  rw [hgc, hc1, map_one] at hg
+  have hgc : g = C (m.leadingCoeff g) := m.eq_C_of_degree_eq_zero h0
+  have hlc : m.leadingCoeff g = 1 := (hG.monic g hg).leadingCoeff_eq_one
+  rw [hgc, hlc, map_one] at hg
   exact hG.isGroebnerBasis.subset hg
 
 /-- The union of two reduced monic Gröbner bases over a field supported on disjoint sets of
@@ -460,36 +436,6 @@ theorem rename_domainPoly {τ R : Type*} [CommRing R] (f : σ → τ) (D : Finse
     rename f (domainPoly D i) = domainPoly D (f i) := by
   simp [domainPoly, map_prod, map_sub]
 
-private theorem degree_X_sub_C (m : _root_.MonomialOrder σ) (i : σ) (a : K) :
-    m.degree (X i - C a : MvPolynomial σ K) = Finsupp.single i 1 ∧
-      m.Monic (X i - C a : MvPolynomial σ K) ∧
-      (X i - C a : MvPolynomial σ K) ≠ 0 := by
-  classical
-  have hdeg : m.degree (X i - C a : MvPolynomial σ K) = Finsupp.single i 1 := by
-    refine m.toSyn.injective (le_antisymm ?_ ?_)
-    · refine m.degree_le_iff.2 fun c hc ↦ ?_
-      rcases Finset.mem_union.1 (support_sub σ _ _ hc) with hcX | hcC
-      · rw [X, support_monomial, ite_eq_right one_ne_zero, Finset.mem_singleton] at hcX
-        simp [hcX]
-      · have hc0 : c = 0 := by
-          by_contra hne
-          rw [mem_support_iff, coeff_C, ite_eq_right (Ne.symm hne)] at hcC
-          exact hcC rfl
-        simp [hc0]
-    · have hs0 : (Finsupp.single i 1 : σ →₀ ℕ) ≠ 0 :=
-        Finsupp.single_ne_zero.2 one_ne_zero
-      have hc1 : (X i - C a : MvPolynomial σ K).coeff (Finsupp.single i 1) = 1 := by
-        rw [coeff_sub, coeff_X, ite_eq_left rfl, coeff_C, ite_eq_right hs0.symm, sub_zero]
-      exact m.le_degree (mem_support_iff.2 (hc1.symm ▸ one_ne_zero))
-  have hmonic : m.Monic (X i - C a : MvPolynomial σ K) := by
-    have hs0 : (Finsupp.single i 1 : σ →₀ ℕ) ≠ 0 := Finsupp.single_ne_zero.2 one_ne_zero
-    rw [_root_.MonomialOrder.Monic, _root_.MonomialOrder.leadingCoeff, hdeg,
-      coeff_sub, coeff_X, ite_eq_left rfl, coeff_C, ite_eq_right hs0.symm, sub_zero]
-  have hne : (X i - C a : MvPolynomial σ K) ≠ 0 := by
-    intro h0
-    simp [h0, _root_.MonomialOrder.Monic, _root_.MonomialOrder.leadingCoeff] at hmonic
-  exact ⟨hdeg, hmonic, hne⟩
-
 /-- `domainPoly D i` is nonzero and monic with leading exponent `Finsupp.single i D.card` for
 every monomial order `m`. -/
 theorem degree_domainPoly (m : _root_.MonomialOrder σ) (D : Finset K) (i : σ) :
@@ -499,11 +445,11 @@ theorem degree_domainPoly (m : _root_.MonomialOrder σ) (D : Finset K) (i : σ) 
   | empty =>
     simp [domainPoly, _root_.MonomialOrder.Monic, _root_.MonomialOrder.leadingCoeff]
   | @insert a s has ih =>
-    obtain ⟨hfac_deg, hfac_monic, hfac_ne⟩ := degree_X_sub_C m i a
-    have hs_ne : domainPoly s i ≠ 0 := by
-      intro h0
-      have hm := ih.2
-      simp [h0, _root_.MonomialOrder.Monic, _root_.MonomialOrder.leadingCoeff] at hm
+    have hfac_deg : m.degree (X i - C a : MvPolynomial σ K) = Finsupp.single i 1 :=
+      m.degree_X_sub_C i a
+    have hfac_monic : m.Monic (X i - C a : MvPolynomial σ K) := m.monic_X_sub_C i a
+    have hfac_ne : (X i - C a : MvPolynomial σ K) ≠ 0 := hfac_monic.ne_zero
+    have hs_ne : domainPoly s i ≠ 0 := ih.2.ne_zero
     have hins : domainPoly (insert a s) i = (X i - C a) * domainPoly s i := by
       simp [domainPoly, Finset.prod_insert has]
     rw [hins, Finset.card_insert_of_notMem has]
@@ -531,7 +477,7 @@ theorem totalDegree_domainPoly (D : Finset K) (i : σ) :
     | empty => simp [domainPoly]
     | @insert a s has ih =>
       rw [domainPoly, Finset.prod_insert has, ← domainPoly, Finset.card_insert_of_notMem has,
-        sub_mul, coeff_sub, coeff_X_mul',
+        sub_mul, AddMonoidAlgebra.coeff_sub, sub_apply, coeff_X_mul',
         ite_eq_left (Finsupp.mem_support_iff.2 (by simp :
           Finsupp.single i (s.card + 1) i ≠ 0)),
         show Finsupp.single i (s.card + 1) - Finsupp.single i 1 = Finsupp.single i s.card by
@@ -916,22 +862,7 @@ theorem isRemainder_truncatedBasis_iff {R : Type*} [CommRing R]
     · intro b
       by_cases hb : ∃ a : truncatedBasis B d, incl a = b
       · rcases hb with ⟨a, rfl⟩
-        have hmap : (g.mapDomain incl) (incl a) = g a := by
-          rw [Finsupp.mapDomain, Finsupp.sum]
-          have happ : ∀ (t : Finset (truncatedBasis B d)),
-              (∑ x ∈ t, Finsupp.single (incl x) (g x)) (incl a) =
-                ∑ x ∈ t, (if x = a then g x else 0) := fun t ↦ by
-            induction t using Finset.induction with
-            | empty => simp
-            | @insert x u hxu ih =>
-              rw [Finset.sum_insert hxu, Finsupp.add_apply, ih, Finset.sum_insert hxu]
-              simp [Finsupp.single_apply, hinj.eq_iff]
-          rw [happ]
-          by_cases ha : a ∈ g.support
-          · simp [ha]
-          · rw [Finset.sum_eq_zero fun x hx ↦ ite_eq_right fun (h : x = a) ↦ ha (h ▸ hx),
-              Finsupp.notMem_support_iff.1 ha]
-        rw [hmap]
+        rw [Finsupp.mapDomain_apply_of_injective hinj]
         exact hdeg a
       · push Not at hb
         have hgb : (g.mapDomain incl) b = 0 :=
@@ -974,7 +905,7 @@ theorem isRemainder_truncatedBasis_iff {R : Type*} [CommRing R]
         (fun b hb ↦ ?_)
         (fun a _ ↦ by simp [g', incl])
       have hgb : g b ≠ 0 := Finsupp.mem_support_iff.1 hb
-      exact ⟨⟨b.1, b.2, hsupp_deg b hgb⟩,
+      exact ⟨⟨b.val, b.property, hsupp_deg b hgb⟩,
         Finsupp.mem_support_iff.2 (by simpa [g', incl] using hgb), Subtype.ext rfl⟩
     · intro a
       simpa [g', incl] using hdeg (incl a)

@@ -75,6 +75,9 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   Mathematical Library 16, North-Holland, Amsterdam, 1977, Chapter 18, §2, ISBN 0-444-85193-3.
 * S. Lin and D. J. Costello, *Error Control Coding*, 2nd ed., Pearson Prentice Hall, 2004,
   ISBN 978-0-13-042672-7.
+* Paolo Santini, Giulia Rafaiani, Massimo Battaglioni, Franco Chiaraluce, Marco Baldi,
+  *Optimization of a Reed-Solomon code-based protocol against blockchain data availability
+  attacks*, arXiv:2201.08261 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -122,7 +125,7 @@ theorem injective_restrict_tensorProduct_of_ncard_compl_lt
     {S : Set (ι₁ × ι₂)}
     (hS : Sᶜ.ncard <
       Set.hammingMinDist (C₁ : Set (ι₁ → F)) * Set.hammingMinDist (C₂ : Set (ι₂ → F))) :
-    Function.Injective (fun x : tensorProduct C₁ C₂ ↦ fun p : S ↦ x.1 p.1) := by
+    Function.Injective (fun x : tensorProduct C₁ C₂ ↦ fun p : S ↦ x.val p.val) := by
   rw [← hammingMinDist_tensorProduct hC₁ hC₂] at hS
   exact Set.injective_restrict_of_ncard_compl_lt_hammingMinDist hS
 
@@ -137,7 +140,7 @@ theorem exists_erasure_finset_not_injective_restrict_tensorProduct
       E.card =
         Set.hammingMinDist (C₁ : Set (ι₁ → F)) * Set.hammingMinDist (C₂ : Set (ι₂ → F)) ∧
       ¬ Function.Injective
-        (fun x : tensorProduct C₁ C₂ ↦ fun p : ↥((E : Set (ι₁ × ι₂))ᶜ) ↦ x.1 p.1) := by
+        (fun x : tensorProduct C₁ C₂ ↦ fun p : ↥((E : Set (ι₁ × ι₂))ᶜ) ↦ x.val p.val) := by
   have hprod : tensorProduct C₁ C₂ ≠ ⊥ := tensorProduct_ne_bot_iff.mpr ⟨hC₁, hC₂⟩
   have hprod_add : (tensorProduct C₁ C₂).toAddSubgroup ≠ ⊥ :=
     fun h ↦ hprod (Submodule.toAddSubgroup_injective h)
@@ -354,7 +357,7 @@ theorem injective_restrict_reedSolomonProductCode [Fintype ι₁] [Fintype ι₂
     {S : Set (ι₁ × ι₂)}
     (hS : Sᶜ.ncard < (Fintype.card ι₁ - k₁ + 1) * (Fintype.card ι₂ - k₂ + 1)) :
     Function.Injective
-      (fun x : reedSolomonProductCode α₁ α₂ k₁ k₂ ↦ fun p : S ↦ x.1 p.1) := by
+      (fun x : reedSolomonProductCode α₁ α₂ k₁ k₂ ↦ fun p : S ↦ x.val p.val) := by
   classical
   refine injective_restrict_tensorProduct_of_ncard_compl_lt
     (reedSolomonCode_ne_bot hα₁ hk₁_pos hk₁) (reedSolomonCode_ne_bot hα₂ hk₂_pos hk₂) ?_
@@ -375,7 +378,7 @@ theorem exists_erasure_finset_not_injective_reedSolomonProductCode
       E.card = (Fintype.card ι₁ - k₁ + 1) * (Fintype.card ι₂ - k₂ + 1) ∧
       ¬ Function.Injective
         (fun x : reedSolomonProductCode α₁ α₂ k₁ k₂ ↦
-          fun p : ↥((E : Set (ι₁ × ι₂))ᶜ) ↦ x.1 p.1) := by
+          fun p : ↥((E : Set (ι₁ × ι₂))ᶜ) ↦ x.val p.val) := by
   classical
   obtain ⟨E, hcard, hnot⟩ := exists_erasure_finset_not_injective_restrict_tensorProduct
     (reedSolomonCode_ne_bot hα₁ hk₁_pos hk₁) (reedSolomonCode_ne_bot hα₂ hk₂_pos hk₂)

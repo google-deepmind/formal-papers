@@ -53,6 +53,11 @@ This module defines the multigraded Hilbert series `GradedAlgebra.multiHilbertSe
   `GradedAlgebra.multiHilbertSeries_weighted_mul_prod`,
   `GradedAlgebra.quotientPiece_eq_bot_of_le_of_weights_single`: weighted polynomial ring graded
   dimensions, Hilbert series identity, and upward vanishing.
+
+## References
+
+* Ralf Fröberg, *Hilbert series of generic ideals in products of projective spaces*,
+  arXiv:2102.11516 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -108,8 +113,8 @@ private theorem bijective_submoduleMap_span_singleton_of_not_le {f : A} {δ α :
   apply sub_eq_zero.1
   have hproj := DirectSum.coe_decompose_mul_of_left_mem_of_not_le 𝒜 (b := a) hf hδα
   rw [← GradedAlgebra.proj_apply, ← ha, map_sub] at hproj
-  simpa only [GradedAlgebra.proj_apply, DirectSum.decompose_of_mem_same 𝒜 x.2,
-    DirectSum.decompose_of_mem_same 𝒜 y.2] using hproj
+  simpa only [GradedAlgebra.proj_apply, DirectSum.decompose_of_mem_same 𝒜 x.property,
+    DirectSum.decompose_of_mem_same 𝒜 y.property] using hproj
 
 /-- Single-relator rank-nullity lower bound at each multidegree `α`: for `f ∈ 𝒜 δ`,
 `dim_k (𝒜 / (f))_α ≥ coeff_α ((1 - X^δ) * H_𝒜)`. -/
@@ -133,7 +138,8 @@ theorem coeff_one_sub_monomial_mul_le_quotientPiece [∀ α, Module.Finite k (�
       have hxI : x ∈ Ideal.span {f} :=
         Ideal.Quotient.eq_zero_iff_mem.1 (congrArg Subtype.val (LinearMap.mem_ker.1 hxker))
       obtain ⟨a, ha⟩ := Ideal.mem_span_singleton.1 hxI
-      refine ⟨⟨(DirectSum.decompose 𝒜 a (α - δ) : A), (DirectSum.decompose 𝒜 a (α - δ)).2⟩, ?_⟩
+      refine ⟨⟨(DirectSum.decompose 𝒜 a (α - δ) : A), (DirectSum.decompose 𝒜 a (α -
+        δ)).property⟩, ?_⟩
       apply Subtype.ext
       change f * (DirectSum.decompose 𝒜 a (α - δ) : A) = x
       have hproj := DirectSum.coe_decompose_mul_of_left_mem_of_le 𝒜 (b := a) hf hδα
@@ -296,7 +302,7 @@ theorem multiHilbertSeries_quotient_span_singleton_of_isLeftRegular
             have h1 := DirectSum.coe_decompose_mul_of_left_mem_of_le 𝒜 (b := a) hf
               (le_self_add (a := δ) (b := γ))
             rw [add_tsub_cancel_left] at h1
-            rw [← h1, ← ha, DirectSum.decompose_of_mem_ne 𝒜 x.2 hne.symm]
+            rw [← h1, ← ha, DirectSum.decompose_of_mem_ne 𝒜 x.property hne.symm]
           have ha_eq : DirectSum.decompose 𝒜 a =
               DirectSum.of (fun i ↦ 𝒜 i) (α - δ) (DirectSum.decompose 𝒜 a (α - δ)) := by
             ext γ : 1
@@ -304,7 +310,7 @@ theorem multiHilbertSeries_quotient_span_singleton_of_isLeftRegular
             · subst hγ; rw [DirectSum.of_eq_same]
             · rw [hk γ hγ, DirectSum.of_eq_of_ne _ _ _ hγ]
           rw [← (DirectSum.decompose 𝒜).symm_apply_apply a, ha_eq, DirectSum.decompose_symm_of]
-          exact (DirectSum.decompose 𝒜 a (α - δ)).2
+          exact (DirectSum.decompose 𝒜 a (α - δ)).property
         exact ⟨⟨a, ha𝒜⟩, Subtype.ext ha.symm⟩
       · rintro ⟨a, rfl⟩
         apply Subtype.ext
@@ -373,7 +379,7 @@ theorem finite_weight_eq_of_ne_zero [Finite σ] {w : σ → (ι →₀ ℕ)} (hw
   let bound : ℕ := α.sum fun _ n ↦ n
   refine Set.Finite.subset (s := {e : σ →₀ ℕ | ∀ x : σ, e x ≤ bound}) ?_ fun e he ↦ ?_
   · let emb : {e : σ →₀ ℕ | ∀ x : σ, e x ≤ bound} ↪ (σ → Fin (bound + 1)) :=
-      ⟨fun e x ↦ ⟨e.1 x, Nat.lt_succ_of_le (e.2 x)⟩, fun e₁ e₂ h ↦ Subtype.ext <| by
+      ⟨fun e x ↦ ⟨e.val x, Nat.lt_succ_of_le (e.property x)⟩, fun e₁ e₂ h ↦ Subtype.ext <| by
         ext x
         exact congrArg Fin.val (congrFun h x)⟩
     exact Finite.of_injective emb emb.injective
@@ -386,7 +392,7 @@ theorem finite_weight_eq_of_ne_zero [Finite σ] {w : σ → (ι →₀ ℕ)} (hw
     have hle : e x * w x i ≤ α i := by
       have h1 : (Finsupp.weight w e) i = α i := congrArg (fun f : ι →₀ ℕ ↦ f i) he
       have hsum : (∑ y : σ, e y • w y) i = ∑ y : σ, e y * w y i := by
-        simp [← Finsupp.applyAddHom_apply, map_sum]
+        simp [← FunLike.evalAddMonoidHom_apply, map_sum]
       rw [← h1, Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp), hsum]
       exact Finset.single_le_sum (f := fun y ↦ e y * w y i) (fun _ _ ↦ Nat.zero_le _)
         (Finset.mem_univ x)
@@ -461,15 +467,15 @@ theorem multiHilbertSeries_weighted_mul_prod [Fintype σ] {w : σ → (ι →₀
     | C c => simp [ev0]
     | add p q hp hq => simp [map_add, hp, hq]
     | mul_X p x hp => simp [ev0, map_mul]
-  have hI_eq : Ideal.ofList (fs.map Prod.fst) = RingHom.ker ev0 := by
+  have hI_eq : Ideal.ofList (fs.map Prod.fst) = RingHom.ker (ev0 : MvPolynomial σ k →+* k) := by
     rw [hmap_fst, Ideal.ofList]
     have hset : (MvPolynomial.X (R := k)) '' (Set.univ : Set σ) =
         {p | p ∈ l.map (MvPolynomial.X (R := k))} := by
       ext p; simp [l]
     rw [← hset]
     ext p
-    rw [MvPolynomial.mem_ideal_span_X_image, RingHom.mem_ker, hev0_eq,
-      MvPolynomial.constantCoeff_eq]
+    rw [MvPolynomial.mem_ideal_span_X_image, RingHom.mem_ker,
+      RingHom.coe_coe, hev0_eq, MvPolynomial.constantCoeff_eq]
     constructor
     · intro hp
       by_contra h0
@@ -488,14 +494,16 @@ theorem multiHilbertSeries_weighted_mul_prod [Fintype σ] {w : σ → (ι →₀
     rw [hI_eq, quotientPiece_def]
     have hev0_surj : Function.Surjective ev0 := fun c ↦ ⟨MvPolynomial.C c, by simp [ev0]⟩
     let e := (Ideal.quotientKerAlgEquivOfSurjective hev0_surj).toLinearEquiv
-    have hcomp : e.toLinearMap ∘ₗ (Ideal.Quotient.mkₐ k (RingHom.ker ev0)).toLinearMap =
+    have hcomp :
+        e.toLinearMap ∘ₗ
+          (Ideal.Quotient.mkₐ k (RingHom.ker (ev0 : MvPolynomial σ k →+* k))).toLinearMap =
         ev0.toLinearMap :=
       LinearMap.ext fun p ↦ Ideal.quotientKerAlgEquivOfSurjective_mk hev0_surj p
     have hdim : Module.finrank k ((MvPolynomial.weightedHomogeneousSubmodule k w α).map
-        (Ideal.Quotient.mkₐ k (RingHom.ker ev0)).toLinearMap) =
+        (Ideal.Quotient.mkₐ k (RingHom.ker (ev0 : MvPolynomial σ k →+* k))).toLinearMap) =
         Module.finrank k ((MvPolynomial.weightedHomogeneousSubmodule k w α).map
           ev0.toLinearMap) := by
-      rw [← e.finrank_map_eq, ← Submodule.map_comp, hcomp]
+      rw [← hcomp, Submodule.map_comp, e.finrank_map_eq]
     rw [hdim]
     split_ifs with hα0
     · subst hα0

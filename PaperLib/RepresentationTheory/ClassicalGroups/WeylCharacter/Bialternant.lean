@@ -664,7 +664,9 @@ zero, the character of `TauCeti.rationalWeylFDRep K n l` on the diagonal torus s
 `χ_l(diag t) * Δ(t) = N_l(t)` for every `t : Fin n → Kˣ`. -/
 theorem char_rationalWeylFDRep_diagGL_mul_glWeylDenom {n : ℕ} (l : DominantWeight n)
     (t : Fin n → Kˣ) :
-    (rationalWeylFDRep K n l).character (diagGL t) * glWeylDenom n t = glWeylNum n l.1 t := by
+    (rationalWeylFDRep K n l).character (Matrix.GeneralLinearGroup.diagonal t) *
+        glWeylDenom n t =
+      glWeylNum n l.val t := by
   rw [char_rationalWeylFDRep_diagonal_eq_eval_diagramSchurPoly, glWeylDenom_eq_eval_alternant,
     mul_assoc, ← map_mul, diagramSchurPoly_mul_alternant n l.detShiftShape
       l.colLen_zero_detShiftShape_le, alternant_def, RingHom.map_det, ← Matrix.det_transpose]
@@ -673,8 +675,8 @@ theorem char_rationalWeylFDRep_diagGL_mul_glWeylDenom {n : ℕ} (l : DominantWei
   rw [hprod, ← Matrix.det_mul_row, glWeylNum_def]; congr 1; ext i j
   change ((t j ^ l.detShift : Kˣ) : K) * MvPolynomial.eval (fun a => (t a : K))
       ((X j : MvPolynomial (Fin n) K) ^ l.detShiftShape.betaNumber n i) =
-    ((t j ^ (l.1 i + glRho n i) : Kˣ) : K)
-  have hexp : l.detShift + (l.detShiftShape.betaNumber n i : ℤ) = l.1 i + glRho n i := by
+    ((t j ^ (l.val i + glRho n i) : Kˣ) : K)
+  have hexp : l.detShift + (l.detShiftShape.betaNumber n i : ℤ) = l.val i + glRho n i := by
     rw [YoungDiagram.betaNumber_def, Nat.cast_add, ← glRho_eq_natCast]
     have := DominantWeight.natCast_rowLen_detShiftShape_add_detShift l i; omega
   rw [map_pow, eval_X, ← hexp, zpow_add, Units.val_mul, zpow_natCast, Units.val_pow_eq_pow_val]
@@ -682,19 +684,22 @@ theorem char_rationalWeylFDRep_diagGL_mul_glWeylDenom {n : ℕ} (l : DominantWei
 /-- Quotient form of the `GL(n, K)` Weyl character formula when `glWeylDenom n t ≠ 0`. -/
 theorem char_rationalWeylFDRep_diagGL_eq_div_of_ne_zero {n : ℕ} (l : DominantWeight n)
     {t : Fin n → Kˣ} (hden : glWeylDenom n t ≠ 0) :
-    (rationalWeylFDRep K n l).character (diagGL t) = glWeylNum n l.1 t / glWeylDenom n t :=
+    (rationalWeylFDRep K n l).character (Matrix.GeneralLinearGroup.diagonal t) =
+      glWeylNum n l.val t / glWeylDenom n t :=
   eq_div_of_mul_eq hden (char_rationalWeylFDRep_diagGL_mul_glWeylDenom l t)
 
 /-- Quotient form of the `GL(n, K)` Weyl character formula on regular torus elements. -/
 theorem char_rationalWeylFDRep_diagGL_eq_div {n : ℕ} (l : DominantWeight n)
     {t : Fin n → Kˣ} (ht : Function.Injective t) :
-    (rationalWeylFDRep K n l).character (diagGL t) = glWeylNum n l.1 t / glWeylDenom n t :=
+    (rationalWeylFDRep K n l).character (Matrix.GeneralLinearGroup.diagonal t) =
+      glWeylNum n l.val t / glWeylDenom n t :=
   char_rationalWeylFDRep_diagGL_eq_div_of_ne_zero l ((glWeylDenom_ne_zero_iff n t).mpr ht)
 
-/-- At the identity `diagGL 1`, the character of `rationalWeylFDRep K n l` equals
-`weylDimension l`. -/
+/-- At the identity `Matrix.GeneralLinearGroup.diagonal 1`, the character of
+`rationalWeylFDRep K n l` equals `weylDimension l`. -/
 theorem char_rationalWeylFDRep_diagGL_one {n : ℕ} (l : DominantWeight n) :
-    (rationalWeylFDRep K n l).character (diagGL 1) = (weylDimension l : K) := by
+    (rationalWeylFDRep K n l).character (Matrix.GeneralLinearGroup.diagonal 1) =
+      (weylDimension l : K) := by
   rw [map_one, FDRep.char_one, finrank_rationalWeylFDRep]
 end Field
 
@@ -703,8 +708,9 @@ net of diagonal matrices. -/
 theorem tendsto_char_rationalWeylFDRep_diagGL {ι : Type*} {n : ℕ} (l : DominantWeight n)
     {F : Filter ι} {γ : ι → Fin n → ℂˣ} {t₀ : Fin n → ℂˣ}
     (hγ : ∀ i, Filter.Tendsto (fun a => (γ a i : ℂ)) F (nhds (t₀ i : ℂ))) :
-    Filter.Tendsto (fun a => (rationalWeylFDRep ℂ n l).character (diagGL (γ a))) F
-      (nhds ((rationalWeylFDRep ℂ n l).character (diagGL t₀))) := by
+    Filter.Tendsto
+      (fun a => (rationalWeylFDRep ℂ n l).character (Matrix.GeneralLinearGroup.diagonal (γ a))) F
+      (nhds ((rationalWeylFDRep ℂ n l).character (Matrix.GeneralLinearGroup.diagonal t₀))) := by
   simp_rw [char_rationalWeylFDRep_diagonal_eq_eval_diagramSchurPoly]
   have hcast : ∀ t : Fin n → ℂˣ,
       (((∏ i, t i) ^ l.detShift : ℂˣ) : ℂ) = (∏ i, (t i : ℂ)) ^ l.detShift := fun t => by
@@ -728,8 +734,8 @@ theorem tendsto_glWeylNum_div_glWeylDenom {ι : Type*} {n : ℕ} (l : DominantWe
     {F : Filter ι} {γ : ι → Fin n → ℂˣ} {t₀ : Fin n → ℂˣ}
     (hγ : ∀ i, Filter.Tendsto (fun a => (γ a i : ℂ)) F (nhds (t₀ i : ℂ)))
     (hden : ∀ᶠ a in F, glWeylDenom n (γ a) ≠ 0) :
-    Filter.Tendsto (fun a => glWeylNum n l.1 (γ a) / glWeylDenom n (γ a)) F
-      (nhds ((rationalWeylFDRep ℂ n l).character (diagGL t₀))) :=
+    Filter.Tendsto (fun a => glWeylNum n l.val (γ a) / glWeylDenom n (γ a)) F
+      (nhds ((rationalWeylFDRep ℂ n l).character (Matrix.GeneralLinearGroup.diagonal t₀))) :=
   (tendsto_char_rationalWeylFDRep_diagGL l hγ).congr'
     (hden.mono fun _ ha => char_rationalWeylFDRep_diagGL_eq_div_of_ne_zero l ha)
 
@@ -744,9 +750,9 @@ private theorem prod_sub_fin_two {R : Type*} [CommRing R] (a : Fin 2 → R) :
 def stdWeightTwo : DominantWeight 2 :=
   ⟨![1, 0], fun i j hij => by fin_cases i <;> fin_cases j <;> simp_all⟩
 
-@[simp] theorem stdWeightTwo_zero : stdWeightTwo.1 0 = 1 := rfl
+@[simp] theorem stdWeightTwo_zero : stdWeightTwo.val 0 = 1 := rfl
 
-@[simp] theorem stdWeightTwo_one : stdWeightTwo.1 1 = 0 := rfl
+@[simp] theorem stdWeightTwo_one : stdWeightTwo.val 1 = 0 := rfl
 
 /-- Explicit `n = 2` Weyl denominator witness: `Δ(t₀, t₁) = t₀ - t₁`. -/
 theorem glWeylDenom_two {K : Type*} [CommRing K] (t : Fin 2 → Kˣ) :
@@ -755,7 +761,7 @@ theorem glWeylDenom_two {K : Type*} [CommRing K] (t : Fin 2 → Kˣ) :
 
 /-- Explicit `n = 2` Weyl numerator witness for `(1, 0)`: `t₀² - t₁²`. -/
 theorem glWeylNum_stdWeightTwo {K : Type*} [CommRing K] (t : Fin 2 → Kˣ) :
-    glWeylNum 2 stdWeightTwo.1 t = (t 0 : K) ^ 2 - (t 1 : K) ^ 2 := by
+    glWeylNum 2 stdWeightTwo.val t = (t 0 : K) ^ 2 - (t 1 : K) ^ 2 := by
   rw [glWeylNum_def, Matrix.det_fin_two]
   simp only [glAlternantMatrix_apply, Pi.add_apply, stdWeightTwo_zero, stdWeightTwo_one,
     glRho_apply, Fin.val_zero, Fin.val_one]; norm_num
@@ -764,7 +770,8 @@ theorem glWeylNum_stdWeightTwo {K : Type*} [CommRing K] (t : Fin 2 → Kˣ) :
 `(1, 0)` of `GL(2, K)` has character `t₀ + t₁` for all `t : Fin 2 → Kˣ`. -/
 theorem char_rationalWeylFDRep_stdWeightTwo_diagGL {K : Type u} [Field K] [CharZero K]
     (t : Fin 2 → Kˣ) :
-    (rationalWeylFDRep K 2 stdWeightTwo).character (diagGL t) = (t 0 : K) + (t 1 : K) := by
+    (rationalWeylFDRep K 2 stdWeightTwo).character (Matrix.GeneralLinearGroup.diagonal t) =
+      (t 0 : K) + (t 1 : K) := by
   have hpoly : diagramSchurPoly 2 K stdWeightTwo.detShiftShape = X 0 + X 1 := by
     refine bialternantQuotient_unique ?_
     rw [diagramSchurPoly_mul_alternant 2 stdWeightTwo.detShiftShape

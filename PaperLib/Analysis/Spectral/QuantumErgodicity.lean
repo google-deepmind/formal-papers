@@ -7,7 +7,6 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
 import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Order.Interval.Set.Nat
-import TauCeti.Analysis.InnerProductSpace.Parseval
 
 /-!
 # Schnirelman Cesàro Variance and Simultaneous Density-One Quantum Ergodicity
@@ -98,7 +97,7 @@ theorem Set.ncard_inter_Iio_eq_card_filter_range (S : Set ℕ) [DecidablePred (�
 namespace HilbertBasis
 
 /-! ### Eigenvalue counting function and quantum variances
-(`\label{def:quantum-variance-propagator}`) -/
+-/
 
 section Counting
 
@@ -243,7 +242,7 @@ private def diagPhaseLP (ν : ℕ → ℝ) (t : ℝ) : ℓ²(ℕ, ℂ) →L[ℂ]
   LinearMap.mkContinuous
     { toFun := fun f ↦
         ⟨fun j ↦ Complex.exp (-Complex.I * (t : ℂ) * (ν j : ℂ)) * f j,
-          Memℓp.mono' f.2 fun j ↦ by rw [norm_mul, norm_exp_neg_I_mul_freq ν, one_mul]⟩
+          Memℓp.mono' f.memℓp fun j ↦ by rw [norm_mul, norm_exp_neg_I_mul_freq ν, one_mul]⟩
       map_add' := fun f g ↦ by ext j; exact mul_add _ (f j) (g j)
       map_smul' := fun c f ↦ by ext j; simp [mul_left_comm] }
     1 fun f ↦ by
@@ -280,7 +279,8 @@ theorem modalPropagator_def (φ : HilbertBasis ℕ ℂ H) (ν : ℕ → ℝ) (t 
 @[simp] theorem modalPropagator_apply_basis (φ : HilbertBasis ℕ ℂ H) (ν : ℕ → ℝ) (t : ℝ) (j : ℕ) :
     φ.modalPropagator ν t (φ j) = Complex.exp (-Complex.I * (t : ℂ) * (ν j : ℂ)) • φ j := by
   apply φ.repr.injective; ext k
-  rw [modalPropagator_def, map_smul, lp.coeFn_smul, Pi.smul_apply, φ.repr_apply_apply, smul_eq_mul]
+  rw [modalPropagator_def, map_smul, FunLike.coe_smul, Pi.smul_apply, φ.repr_apply_apply,
+    smul_eq_mul]
   by_cases hkj : k = j
   · subst hkj; rfl
   · have horth : ⟪φ k, φ j⟫_ℂ = 0 := φ.orthonormal.2 hkj
@@ -306,14 +306,14 @@ theorem continuous_modalPropagator_apply (φ : HilbertBasis ℕ ℂ H) (ν : ℕ
     have heq (t : ℝ) : ‖φ.modalPropagator ν t u - φ.modalPropagator ν t₀ u‖ ^ 2 =
         ∑' j : ℕ, ‖(Complex.exp (-Complex.I * (t : ℂ) * (ν j : ℂ)) -
           Complex.exp (-Complex.I * (t₀ : ℂ) * (ν j : ℂ))) * ⟪φ j, u⟫_ℂ‖ ^ 2 := by
-      rw [← φ.tsum_norm_sq_inner]; refine tsum_congr fun j ↦ ?_
-      rw [← φ.repr_apply_apply, map_sub, lp.coeFn_sub, Pi.sub_apply,
+      rw [← φ.tsum_norm_inner_sq]; refine tsum_congr fun j ↦ ?_
+      rw [← φ.repr_apply_apply, map_sub, FunLike.coe_sub, Pi.sub_apply,
         modalPropagator_def, modalPropagator_def, sub_mul]
     simp_rw [heq]
     have hzero : (0 : ℝ) = ∑' _ : ℕ, (0 : ℝ) := by simp
     rw [hzero]
     refine tendsto_tsum_of_dominated_convergence
-      ((φ.summable_norm_sq_inner u).mul_left 4)
+      ((φ.summable_norm_inner_sq u).mul_left 4)
       (fun j ↦ ?_) (Eventually.of_forall fun t j ↦ ?_)
     · have hcont : Continuous fun t : ℝ ↦
           ‖(Complex.exp (-Complex.I * (t : ℂ) * (ν j : ℂ)) -
@@ -494,7 +494,7 @@ theorem sum_norm_cesaroObservable_sub_sq_eq_sum_re_inner_adjoint (φ : HilbertBa
 end CesaroObservable
 
 /-! ### Weyl ratio asymptotics and simultaneous density-one Quantum Ergodicity
-(`\label{thm:schnirelman-quantum-ergodicity}`) -/
+-/
 
 section QuantumErgodicity
 
@@ -761,7 +761,7 @@ private lemma exists_density_one_of_cesaro_zero {d : ℕ → ℕ → ℝ} (hd_no
       Tendsto (fun J : ℕ ↦ ((J + 1 : ℝ))⁻¹ * ∑ j ∈ Finset.range (J + 1), d m j) atTop (𝓝 0)) :
     ∃ S : Set ℕ,
       Tendsto (fun L : ℕ ↦ ((S ∩ Iio L).ncard : ℝ) / (L : ℝ)) atTop (𝓝 1) ∧
-      ∀ m : ℕ, Tendsto (fun j : S ↦ d m j.1) atTop (𝓝 0) := by
+      ∀ m : ℕ, Tendsto (fun j : S ↦ d m j.val) atTop (𝓝 0) := by
   let δ : ℕ → ℕ → ℝ := fun k j ↦ ∑ m ∈ Finset.range (k + 1), d m j
   have hδ_nonneg (k j : ℕ) : 0 ≤ δ k j := Finset.sum_nonneg fun m _ ↦ hd_nonneg m j
   have hδ_cesaro (k : ℕ) :
@@ -833,35 +833,35 @@ private lemma exists_density_one_of_cesaro_zero {d : ℕ → ℕ → ℝ} (hd_no
   let k₀ : ℕ := max m r
   obtain ⟨s₀, hs₀S, hs₀_gt⟩ := hS_inf.exists_gt (N k₀)
   have : Nonempty S := ⟨⟨s₀, hs₀S⟩⟩
-  refine eventually_atTop.2 ⟨⟨s₀, hs₀S⟩, fun j (hj : s₀ ≤ j.1) ↦ ?_⟩
-  have hj_ge : N k₀ ≤ j.1 := le_trans hs₀_gt.le hj
-  have hj_ge0 : N 0 ≤ j.1 := le_trans (hN_strict.monotone (Nat.zero_le k₀)) hj_ge
-  have hex_k : ∃ k : ℕ, N k ≤ j.1 ∧ j.1 < N (k + 1) := by
-    have hbd : ∀ n : ℕ, j.1 < N n → ∃ k : ℕ, N k ≤ j.1 ∧ j.1 < N (k + 1) := by
+  refine eventually_atTop.2 ⟨⟨s₀, hs₀S⟩, fun j (hj : s₀ ≤ j.val) ↦ ?_⟩
+  have hj_ge : N k₀ ≤ j.val := le_trans hs₀_gt.le hj
+  have hj_ge0 : N 0 ≤ j.val := le_trans (hN_strict.monotone (Nat.zero_le k₀)) hj_ge
+  have hex_k : ∃ k : ℕ, N k ≤ j.val ∧ j.val < N (k + 1) := by
+    have hbd : ∀ n : ℕ, j.val < N n → ∃ k : ℕ, N k ≤ j.val ∧ j.val < N (k + 1) := by
       intro n
       induction n with
       | zero => intro hlt; exact absurd hlt (not_lt.2 hj_ge0)
       | succ n ih =>
         intro hlt
-        rcases le_or_gt (N n) j.1 with hle | hgt
+        rcases le_or_gt (N n) j.val with hle | hgt
         · exact ⟨n, hle, hlt⟩
         · exact ih hgt
-    exact hbd (j.1 + 1) (lt_of_lt_of_le (Nat.lt_succ_self j.1)
-      ((Nat.le_succ _).trans (hN_ge_succ (j.1 + 1))))
+    exact hbd (j.val + 1) (lt_of_lt_of_le (Nat.lt_succ_self j.val)
+      ((Nat.le_succ _).trans (hN_ge_succ (j.val + 1))))
   obtain ⟨k, hk_spec, hk_lt⟩ := hex_k
   have hk₀_le_k : k₀ ≤ k :=
     Nat.lt_succ_iff.1 (hN_strict.lt_iff_lt.1 (lt_of_le_of_lt hj_ge hk_lt))
   have hm_le_k : m ≤ k := (le_max_left m r).trans hk₀_le_k
   have hr_le_k : r ≤ k := (le_max_right m r).trans hk₀_le_k
-  have hj_not_Bseg : j.1 ∉ Bseg k := fun hmem ↦ j.2 (Or.inr (mem_iUnion.2 ⟨k, hmem⟩))
-  have hδ_lt : δ k j.1 < (1 / 2 : ℝ) ^ (k + 1) := by
+  have hj_not_Bseg : j.val ∉ Bseg k := fun hmem ↦ j.property (Or.inr (mem_iUnion.2 ⟨k, hmem⟩))
+  have hδ_lt : δ k j.val < (1 / 2 : ℝ) ^ (k + 1) := by
     by_contra hge; exact hj_not_Bseg ⟨hk_spec, hk_lt, not_lt.1 hge⟩
-  have hd_le_δ : d m j.1 ≤ δ k j.1 :=
-    Finset.single_le_sum (fun n _ ↦ hd_nonneg n j.1)
+  have hd_le_δ : d m j.val ≤ δ k j.val :=
+    Finset.single_le_sum (fun n _ ↦ hd_nonneg n j.val)
       (Finset.mem_range.2 (Nat.lt_succ_of_le hm_le_k))
   have hpow_le : (1 / 2 : ℝ) ^ (k + 1) ≤ (1 / 2 : ℝ) ^ r :=
     pow_le_pow_of_le_one (by norm_num) (by norm_num) (hr_le_k.trans (Nat.le_succ k))
-  rw [Real.dist_eq, sub_zero, abs_of_nonneg (hd_nonneg m j.1)]
+  rw [Real.dist_eq, sub_zero, abs_of_nonneg (hd_nonneg m j.val)]
   exact lt_of_le_of_lt (le_trans (le_of_lt (lt_of_le_of_lt hd_le_δ hδ_lt)) hpow_le) hr
 
 /-- **Simultaneous density-one Quantum Ergodicity**: for any separable subspace `A_sub` of bounded
@@ -873,18 +873,18 @@ theorem exists_density_one_quantum_ergodicity (φ : HilbertBasis ℕ ℂ H) {lam
     (hratio : Tendsto (fun J : ℕ ↦ (eigenvalueCount lam (lam J) : ℝ) / ((J + 1 : ℝ))) atTop (𝓝 1))
     (A_sub : Submodule ℂ (H →L[ℂ] H)) [TopologicalSpace.SeparableSpace A_sub]
     (ω_L : A_sub →L[ℂ] ℂ) {A₀ : Set A_sub} (hA₀ : Dense A₀)
-    (hV : ∀ a ∈ A₀, Tendsto (φ.spectralQuantumVariance lam htend a.1 (ω_L a)) atTop (𝓝 0)) :
+    (hV : ∀ a ∈ A₀, Tendsto (φ.spectralQuantumVariance lam htend a.val (ω_L a)) atTop (𝓝 0)) :
     ∃ S : Set ℕ,
       Tendsto (fun J : ℕ ↦ ((S ∩ Iio (J + 1)).ncard : ℝ) / ((J + 1 : ℝ))) atTop (𝓝 1) ∧
       Tendsto (fun Λ : ℝ ↦ ((S ∩ {j : ℕ | lam j ≤ Λ}).ncard : ℝ) / (eigenvalueCount lam Λ : ℝ))
         atTop (𝓝 1) ∧
-      ∀ a : A_sub, Tendsto (fun j : S ↦ ⟪φ j.1, a.1 (φ j.1)⟫_ℂ) atTop (𝓝 (ω_L a)) := by
+      ∀ a : A_sub, Tendsto (fun j : S ↦ ⟪φ j.val, a.val (φ j.val)⟫_ℂ) atTop (𝓝 (ω_L a)) := by
   obtain ⟨a_seq, ha_mem, ha_approx⟩ := exists_seq_dense_in_sub hA₀
-  let d : ℕ → ℕ → ℝ := fun m j ↦ ‖⟪φ j, (a_seq m).1 (φ j)⟫_ℂ - ω_L (a_seq m)‖ ^ 2
+  let d : ℕ → ℕ → ℝ := fun m j ↦ ‖⟪φ j, (a_seq m).val (φ j)⟫_ℂ - ω_L (a_seq m)‖ ^ 2
   have hd_cesaro (m : ℕ) :
       Tendsto (fun J : ℕ ↦ ((J + 1 : ℝ))⁻¹ * ∑ j ∈ Finset.range (J + 1), d m j) atTop (𝓝 0) := by
     have hW := (φ.tendsto_spectralQuantumVariance_iff_indexQuantumVariance hmono htend hratio
-      (a_seq m).1 (ω_L (a_seq m))).1 (hV (a_seq m) (ha_mem m))
+      (a_seq m).val (ω_L (a_seq m))).1 (hV (a_seq m) (ha_mem m))
     refine hW.congr fun J ↦ ?_
     simp [indexQuantumVariance_def, d, Nat.cast_add, Nat.cast_one]
   obtain ⟨S, hS_dens_L, hS_seq⟩ :=
@@ -904,38 +904,38 @@ theorem exists_density_one_quantum_ergodicity (φ : HilbertBasis ℕ ℂ H) {lam
   have hC_pos : 0 < C := add_pos_of_pos_of_nonneg zero_lt_one (norm_nonneg ω_L)
   obtain ⟨m, hm_dist⟩ := ha_approx a (ε / (2 * C)) (by positivity)
   rw [dist_eq_norm] at hm_dist
-  have hseq_norm : Tendsto (fun j : S ↦ ‖⟪φ j.1, (a_seq m).1 (φ j.1)⟫_ℂ - ω_L (a_seq m)‖)
+  have hseq_norm : Tendsto (fun j : S ↦ ‖⟪φ j.val, (a_seq m).val (φ j.val)⟫_ℂ - ω_L (a_seq m)‖)
       atTop (𝓝 0) := by
     have hsqrt := (hS_seq m).sqrt; rw [Real.sqrt_zero] at hsqrt
     exact hsqrt.congr fun j ↦ Real.sqrt_sq (norm_nonneg _)
   filter_upwards [(tendsto_order.1 hseq_norm).2 (ε / 2) (half_pos hε)] with j hj
   rw [dist_eq_norm]
-  have hsplit : ⟪φ j.1, a.1 (φ j.1)⟫_ℂ - ω_L a =
-      ⟪φ j.1, (a.1 - (a_seq m).1) (φ j.1)⟫_ℂ +
-        (⟪φ j.1, (a_seq m).1 (φ j.1)⟫_ℂ - ω_L (a_seq m)) -
+  have hsplit : ⟪φ j.val, a.val (φ j.val)⟫_ℂ - ω_L a =
+      ⟪φ j.val, (a.val - (a_seq m).val) (φ j.val)⟫_ℂ +
+        (⟪φ j.val, (a_seq m).val (φ j.val)⟫_ℂ - ω_L (a_seq m)) -
         ω_L (a - a_seq m) := by
     rw [sub_apply, inner_sub_right, map_sub]; ring
-  have h1 : ‖⟪φ j.1, (a.1 - (a_seq m).1) (φ j.1)⟫_ℂ‖ ≤ ‖a - a_seq m‖ := by
+  have h1 : ‖⟪φ j.val, (a.val - (a_seq m).val) (φ j.val)⟫_ℂ‖ ≤ ‖a - a_seq m‖ := by
     calc
-      ‖⟪φ j.1, (a.1 - (a_seq m).1) (φ j.1)⟫_ℂ‖ ≤
-          ‖φ j.1‖ * ‖(a.1 - (a_seq m).1) (φ j.1)‖ := norm_inner_le_norm _ _
-      _ ≤ ‖φ j.1‖ * (‖a.1 - (a_seq m).1‖ * ‖φ j.1‖) := by
+      ‖⟪φ j.val, (a.val - (a_seq m).val) (φ j.val)⟫_ℂ‖ ≤
+          ‖φ j.val‖ * ‖(a.val - (a_seq m).val) (φ j.val)‖ := norm_inner_le_norm _ _
+      _ ≤ ‖φ j.val‖ * (‖a.val - (a_seq m).val‖ * ‖φ j.val‖) := by
         gcongr; exact ContinuousLinearMap.le_opNorm _ _
-      _ = ‖a - a_seq m‖ := by rw [φ.orthonormal.1 j.1, mul_one, one_mul]; rfl
+      _ = ‖a - a_seq m‖ := by rw [φ.orthonormal.1 j.val, mul_one, one_mul]; rfl
   have h2 : ‖ω_L (a - a_seq m)‖ ≤ ‖ω_L‖ * ‖a - a_seq m‖ := ω_L.le_opNorm _
-  have hbound : ‖⟪φ j.1, (a.1 - (a_seq m).1) (φ j.1)⟫_ℂ‖ + ‖ω_L (a - a_seq m)‖ < ε / 2 := by
+  have hbound : ‖⟪φ j.val, (a.val - (a_seq m).val) (φ j.val)⟫_ℂ‖ + ‖ω_L (a - a_seq m)‖ < ε / 2 := by
     calc
       _ ≤ ‖a - a_seq m‖ + ‖ω_L‖ * ‖a - a_seq m‖ := add_le_add h1 h2
       _ = C * ‖a - a_seq m‖ := by simp [C]; ring
       _ < C * (ε / (2 * C)) := mul_lt_mul_of_pos_left hm_dist hC_pos
       _ = ε / 2 := by field_simp [hC_pos.ne']
   calc
-    ‖⟪φ j.1, a.1 (φ j.1)⟫_ℂ - ω_L a‖ ≤
-        ‖⟪φ j.1, (a.1 - (a_seq m).1) (φ j.1)⟫_ℂ +
-          (⟪φ j.1, (a_seq m).1 (φ j.1)⟫_ℂ - ω_L (a_seq m))‖ + ‖ω_L (a - a_seq m)‖ := by
+    ‖⟪φ j.val, a.val (φ j.val)⟫_ℂ - ω_L a‖ ≤
+        ‖⟪φ j.val, (a.val - (a_seq m).val) (φ j.val)⟫_ℂ +
+          (⟪φ j.val, (a_seq m).val (φ j.val)⟫_ℂ - ω_L (a_seq m))‖ + ‖ω_L (a - a_seq m)‖ := by
       rw [hsplit]; exact norm_sub_le _ _
-    _ ≤ ‖⟪φ j.1, (a.1 - (a_seq m).1) (φ j.1)⟫_ℂ‖ +
-          ‖⟪φ j.1, (a_seq m).1 (φ j.1)⟫_ℂ - ω_L (a_seq m)‖ + ‖ω_L (a - a_seq m)‖ := by
+    _ ≤ ‖⟪φ j.val, (a.val - (a_seq m).val) (φ j.val)⟫_ℂ‖ +
+          ‖⟪φ j.val, (a_seq m).val (φ j.val)⟫_ℂ - ω_L (a_seq m)‖ + ‖ω_L (a - a_seq m)‖ := by
       gcongr; exact norm_add_le _ _
     _ < ε / 2 + ε / 2 := by linarith
     _ = ε := add_halves ε

@@ -55,13 +55,13 @@ theorem theorem_5_6_proof
     rw [theorem_5_5_cappedCuff hS hG (sep_subset _ _) hZ hCap]
     intro F hFZ hF_norm hF_oarc
     obtain ⟨φ⟩ := id hF_oarc
-    obtain ⟨g, hg_def⟩ : ∃ g : I → S, ∀ s : I, g s = (φ (arcParam 1 s)).1 := ⟨_, fun _ => rfl⟩
+    obtain ⟨g, hg_def⟩ : ∃ g : I → S, ∀ s : I, g s = (φ (arcParam 1 s)).val := ⟨_, fun _ => rfl⟩
     have hgc : Continuous g := by
-      have : g = fun s => (φ (arcParam 1 s)).1 := funext hg_def
+      have : g = fun s => (φ (arcParam 1 s)).val := funext hg_def
       rw [this]
-      exact continuous_subtype_val.comp (φ.continuous.comp (arcParam 1).continuous)
+      exact continuous_subtypeVal.comp (φ.continuous.comp (arcParam 1).continuous)
     have hg01 : g 0 = g 1 := by simp [hg_def]
-    have hg_mem : ∀ s : I, g s ∈ F := fun s => hg_def s ▸ (φ (arcParam 1 s)).2
+    have hg_mem : ∀ s : I, g s ∈ F := fun s => hg_def s ▸ (φ (arcParam 1 s)).property
     have hg_inj_Ico : InjOn g (Ico 0 1) := by
       intro s₁ hs₁ s₂ hs₂ heq
       rw [hg_def, hg_def] at heq
@@ -74,7 +74,7 @@ theorem theorem_5_6_proof
       exists_partition_of_oArc G.finite_V hg_inj_Ico
     have hs_mono : ∀ i < r, s i ≤ s (i + 1) := fun i hi => (hs_lt i hi).le
     obtain ⟨v, hv_def⟩ : ∃ v : ℕ → S, ∀ i, v i = g (s i) := ⟨_, fun _ => rfl⟩
-    have hv_eq : ∀ i ≤ r, v i = (φ (arcParam 1 (s i))).1 := fun i _ => by rw [hv_def, hg_def]
+    have hv_eq : ∀ i ≤ r, v i = (φ (arcParam 1 (s i))).val := fun i _ => by rw [hv_def, hg_def]
     have hv0r : v 0 = v r := by rw [hv_def, hv_def, hs0, hsr, hg01]
     have hex_uP : ∀ i : ℕ, ∃ (u : S) (P : Set S), u ∈ F₀ ∧ IsLineWithEnds P (v i) u ∧
         G.IsNormal P ∧ (G.V ∩ P).ncard ≤ t + 1 := by
@@ -336,7 +336,7 @@ theorem theorem_5_6_proof
         (hF₀_surr.2.1.2.2 S' j D hCap)
     have hrange_jF : range (j ∘ (Subtype.val : F → S)) = j '' F := by
       ext y
-      exact ⟨by rintro ⟨x, rfl⟩; exact ⟨x.1, x.2, rfl⟩,
+      exact ⟨by rintro ⟨x, rfl⟩; exact ⟨x.val, x.property, rfl⟩,
         by rintro ⟨x, hxF, rfl⟩; exact ⟨⟨x, hxF⟩, rfl⟩⟩
     let jF_homeo : F ≃ₜ j '' F :=
       (hj_emb.comp IsEmbedding.subtypeVal).toHomeomorph.trans (Homeomorph.setCongr hrange_jF)
@@ -348,7 +348,7 @@ theorem theorem_5_6_proof
     let B' : ℕ → Set S' := fun i => j '' B i
     refine theorem_5_4_proof hS' hjF_oarc hjF₀_oarc hjF₀_null hr φ' s hs0 hsr hs_mono v' u' A' P' B'
       (fun i hi => by
-        change j (v i) = j (φ (arcParam 1 (s i))).1
+        change j (v i) = j (φ (arcParam 1 (s i))).val
         exact congrArg j (hv_eq i hi))
       (fun i hi => ?_)
       (fun i hi => ⟨image_of_isLineWithEnds hj_emb (hP_props i hi).2.1,
@@ -361,7 +361,7 @@ theorem theorem_5_6_proof
       refine ⟨?_, image_mono (by rintro _ ⟨τ, _, rfl⟩; exact hg_mem τ)⟩
       rintro _ ⟨τ, hτ, rfl⟩
       refine ⟨g τ, ⟨τ, hτ, rfl⟩, ?_⟩
-      change j (g τ) = j (φ (arcParam 1 τ)).1
+      change j (g τ) = j (φ (arcParam 1 τ)).val
       exact congrArg j (hg_def τ)
     · rcases (hB_props i hi).1 with ⟨hueq, hBemp⟩ | ⟨hune, hBcomp, _⟩
       · exact Or.inl ⟨congrArg j hueq, by simp [B', hBemp]⟩
@@ -457,19 +457,19 @@ theorem surroundsCuff_bounds_disc_containing_cap
       obtain ⟨φΔ⟩ := id hΔ_disc
       have hpre_disc : IsClosedDisc (j ⁻¹' Δ) := by
         refine ⟨Homeomorph.trans φΔ ?_⟩
-        have h_inv_cont : Continuous (fun x : (j ⁻¹' Δ : Set S) => (⟨j x.1, x.2⟩ : Δ)) :=
-          Continuous.subtype_mk (hj.continuous.comp continuous_subtype_val) _
+        have h_inv_cont : Continuous (fun x : (j ⁻¹' Δ : Set S) => (⟨j x.val, x.property⟩ : Δ)) :=
+          Continuous.subtype_mk (hj.continuous.comp continuous_subtypeVal) _
         have : CompactSpace (j ⁻¹' Δ : Set S) :=
           isCompact_iff_compactSpace.mp (hΔ_disc.isCompact.isClosed.preimage
               hj.continuous).isCompact
         exact (h_inv_cont.homeoOfEquivCompactToT2 (f := {
-          toFun := fun x => ⟨j x.1, x.2⟩
-          invFun := fun z => ⟨Classical.choose (hΔ_range z.2), by
-            have hspec := Classical.choose_spec (hΔ_range z.2)
+          toFun := fun x => ⟨j x.val, x.property⟩
+          invFun := fun z => ⟨Classical.choose (hΔ_range z.property), by
+            have hspec := Classical.choose_spec (hΔ_range z.property)
             simp [hspec]⟩
           left_inv := fun x => Subtype.ext (hj.injective
-            (Classical.choose_spec (hΔ_range x.2)))
-          right_inv := fun z => Subtype.ext (Classical.choose_spec (hΔ_range z.2)) })).symm
+            (Classical.choose_spec (hΔ_range x.property)))
+          right_inv := fun z => Subtype.ext (Classical.choose_spec (hΔ_range z.property)) })).symm
       have hF_sub : F ⊆ j ⁻¹' Δ := by
         intro x hx
         have : j x ∈ discBd Δ := hΔ_bd ▸ mem_image_of_mem j hx
@@ -485,17 +485,17 @@ theorem surroundsCuff_bounds_disc_containing_cap
     IsLineWithEnds (j ⁻¹' L) a b ∧ j '' (j ⁻¹' L) = L := by
   have himg : j '' (j ⁻¹' L) = L := image_preimage_eq_of_subset hsub
   obtain ⟨e, he0, he1⟩ := id hL
-  have hex : ∀ t : I, ∃ x ∈ j ⁻¹' L, j x = (e t).1 := by
+  have hex : ∀ t : I, ∃ x ∈ j ⁻¹' L, j x = (e t).val := by
     intro t
-    obtain ⟨x, hx⟩ := hsub (e t).2
-    exact ⟨x, by change j x ∈ L; rw [hx]; exact (e t).2, hx⟩
+    obtain ⟨x, hx⟩ := hsub (e t).property
+    exact ⟨x, by change j x ∈ L; rw [hx]; exact (e t).property, hx⟩
   choose f hf_mem hf_eq using hex
   have hfc : Continuous f := hj.continuous_iff.mpr (by
     have : j ∘ f = Subtype.val ∘ e := funext hf_eq
     rw [this]
-    exact continuous_subtype_val.comp e.continuous)
+    exact continuous_subtypeVal.comp e.continuous)
   have hfinj : Function.Injective f := fun t₁ t₂ h => by
-    have : (e t₁).1 = (e t₂).1 := by rw [← hf_eq t₁, ← hf_eq t₂, h]
+    have : (e t₁).val = (e t₂).val := by rw [← hf_eq t₁, ← hf_eq t₂, h]
     exact e.injective (Subtype.ext this)
   have hrange : range f = j ⁻¹' L := by
     ext x
@@ -535,10 +535,10 @@ theorem exists_subarc_in_annulus {S' : Type u} [TopologicalSpace S'] (hS' : IsSu
   have hjoined : JoinedIn Δ' z₀ y₀ := hΔ'.isPathConnected.joinedIn z₀ hz₀_Δ' y₀ hy₀_Δ'
   obtain ⟨P₀, hP₀_sub, e, he0, he1⟩ :=
     ((joinedIn_iff_eq_or_exists_isLineWithEnds hz₀_Δ' hy₀_Δ').mp hjoined).resolve_left hne_zy
-  let γ : I → S' := fun t => (e t).1
-  have hγc : Continuous γ := continuous_subtype_val.comp e.continuous
+  let γ : I → S' := fun t => (e t).val
+  have hγc : Continuous γ := continuous_subtypeVal.comp e.continuous
   have hγ_inj : Function.Injective γ := Subtype.val_injective.comp e.injective
-  have hγ_mem : ∀ t : I, γ t ∈ Δ' := fun t => hP₀_sub (e t).2
+  have hγ_mem : ∀ t : I, γ t ∈ Δ' := fun t => hP₀_sub (e t).property
   have hγ0 : γ 0 = z₀ := he0
   have hγ1 : γ 1 = y₀ := he1
   let K₁ : Set I := γ ⁻¹' Δ

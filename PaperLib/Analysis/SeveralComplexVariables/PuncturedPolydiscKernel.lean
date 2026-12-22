@@ -33,6 +33,11 @@ explicit Bergman kernel on both domains.
   `Complex.piLpPuncturedPolydisc S`.
 * `Complex.bergmanKernel_piLpUnitPolydisc_zero`: value of the Bergman kernel of
   `Complex.piLpUnitPolydisc n` at the origin `(0, 0)`.
+
+## References
+
+* Rasha Almughrabi, *Bergman Kernels of Two Dimensional Monomial Polyhedra*, arXiv:2303.14268
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -173,7 +178,7 @@ lemma piLpPuncturedPolydisc_def {n : ℕ} (S : Set (Fin n)) :
 coordinate hyperplanes indexed by `S`. -/
 theorem piLpPuncturedPolydisc_eq_sdiff_iUnion {n : ℕ} (S : Set (Fin n)) :
     piLpPuncturedPolydisc S =
-      piLpUnitPolydisc n \ ⋃ i : S, {z : PiLp 2 (fun _ : Fin n ↦ ℂ) | z i.1 = 0} := by
+      piLpUnitPolydisc n \ ⋃ i : S, {z : PiLp 2 (fun _ : Fin n ↦ ℂ) | z i.val = 0} := by
   ext z
   simp
 
@@ -182,7 +187,7 @@ theorem isOpen_piLpPuncturedPolydisc {n : ℕ} (S : Set (Fin n)) :
     IsOpen (piLpPuncturedPolydisc S) := by
   rw [piLpPuncturedPolydisc_eq_sdiff_iUnion]
   refine (isOpen_piLpUnitPolydisc n).sdiff (isClosed_iUnion_of_finite fun i ↦ ?_)
-  exact isClosed_singleton.preimage (PiLp.continuous_apply 2 _ i.1)
+  exact isClosed_singleton.preimage (PiLp.continuous_apply 2 _ i.val)
 
 /-- The partially punctured polydisc `Complex.piLpPuncturedPolydisc S` is bounded in `PiLp 2`. -/
 theorem isBounded_piLpPuncturedPolydisc {n : ℕ} (S : Set (Fin n)) :

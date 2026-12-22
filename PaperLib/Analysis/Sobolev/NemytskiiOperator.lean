@@ -45,6 +45,9 @@ inner product space `E`.
   1990, Chapter II.
 * G. Leoni, *A First Course in Sobolev Spaces*, 2nd ed., American Mathematical Society, 2017,
   Section 12.4.
+* Jingye Li, Alex Bespalov, Jinglai Li, *Nemytskii neural operator: a nonlinear model reduction
+  method for parametrized partial differential equations*, arXiv:2511.07684 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -555,14 +558,10 @@ private lemma hasWeakFDerivOn_comp_of_contDiff_aux {r : ℕ} (hp : p ≠ (∞ : 
     exact ⟨a_i, ha_mem, ha_lim⟩
   choose a ha_mem ha_lim using happrox
   have hval : ∀ i : Fin r, Tendsto (fun n => W1p.value (a i n)) atTop (𝓝 (W1p.value (w i))) :=
-    fun i => by
-      simpa only [Function.comp_def, W1p.valueL_apply] using
-        (W1p.valueL.continuous.tendsto (w i)).comp (ha_lim i)
+    fun i => (W1p.value.continuous.tendsto (w i)).comp (ha_lim i)
   have hgrad : ∀ i : Fin r,
       Tendsto (fun n => W1p.gradient (a i n)) atTop (𝓝 (W1p.gradient (w i))) :=
-    fun i => by
-      simpa only [Function.comp_def, W1p.gradientL_apply] using
-        (W1p.gradientL.continuous.tendsto (w i)).comp (ha_lim i)
+    fun i => (W1p.gradient.continuous.tendsto (w i)).comp (ha_lim i)
   obtain ⟨ns, hns, hns_ae⟩ :=
     exists_seq_tendsto_ae_tuple (fun n i => a i n) w hval
   have hconv_val : Tendsto (fun k => ∫⁻ x in (V : Set E),

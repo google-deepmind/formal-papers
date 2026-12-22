@@ -9,6 +9,7 @@ public import PaperLib.Combinatorics.SymmetricFunction.Jack.Cherednik
 
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+import TauCeti.RingTheory.MvPolynomial.Prime
 
 /-!
 # Knop–Sahi Intertwiners, Cherednik Commutativity, and Nonsymmetric Jack Polynomials
@@ -58,33 +59,33 @@ private lemma cyclicShiftEquiv_zero {N : ℕ} [NeZero N] :
     rw [Fin.val_neg', Fin.val_one', Nat.mod_eq_of_lt h1,
       Nat.mod_eq_of_lt (Nat.sub_lt (NeZero.pos N) zero_lt_one)]
 
-private lemma cyclicShiftEquiv_succ {N : ℕ} [NeZero N] (j : Fin N) (hj : j.1 + 1 < N) :
-    cyclicShiftEquiv N ⟨j.1 + 1, hj⟩ = j := by
+private lemma cyclicShiftEquiv_succ {N : ℕ} [NeZero N] (j : Fin N) (hj : j.val + 1 < N) :
+    cyclicShiftEquiv N ⟨j.val + 1, hj⟩ = j := by
   ext
   rw [cyclicShiftEquiv_apply]
   have h1 : 1 < N := by omega
-  have hval1 : (1 : Fin N).1 = 1 := by rw [Fin.val_one']; exact Nat.mod_eq_of_lt h1
+  have hval1 : (1 : Fin N).val = 1 := by rw [Fin.val_one']; exact Nat.mod_eq_of_lt h1
   rw [Fin.coe_sub_iff_le.mpr (Fin.le_def.mpr (by rw [hval1]; dsimp only; omega)), hval1]
   dsimp only
   omega
 
 private lemma cyclicShiftEquiv_symm_of_lt_last {N : ℕ} [NeZero N] {j : Fin N}
-    (hj : j.1 + 1 < N) :
-    (cyclicShiftEquiv N).symm j = ⟨j.1 + 1, hj⟩ := by
+    (hj : j.val + 1 < N) :
+    (cyclicShiftEquiv N).symm j = ⟨j.val + 1, hj⟩ := by
   rw [Equiv.symm_apply_eq]
   exact (cyclicShiftEquiv_succ j hj).symm
 
-private lemma cyclicShiftEquiv_lt_iff {N : ℕ} [NeZero N] {i : Fin N} (hi : i.1 + 1 < N)
+private lemma cyclicShiftEquiv_lt_iff {N : ℕ} [NeZero N] {i : Fin N} (hi : i.val + 1 < N)
     (k : Fin N) :
-    cyclicShiftEquiv N k < i ↔ 0 < k ∧ k < ⟨i.1 + 1, hi⟩ := by
+    cyclicShiftEquiv N k < i ↔ 0 < k ∧ k < ⟨i.val + 1, hi⟩ := by
   rcases eq_or_ne k 0 with rfl | hk
   · rw [cyclicShiftEquiv_zero]
     simp only [Fin.lt_def, lt_self_iff_false, false_and, iff_false, not_lt]
     omega
-  · have hkpos : 0 < k.1 := Nat.pos_of_ne_zero (Fin.val_ne_of_ne hk)
-    have hval : cyclicShiftEquiv N k = ⟨k.1 - 1, by omega⟩ := by
-      have hk'lt : (⟨k.1 - 1, by omega⟩ : Fin N).1 + 1 < N := by simp only; omega
-      have hkeq : k = ⟨(⟨k.1 - 1, by omega⟩ : Fin N).1 + 1, hk'lt⟩ :=
+  · have hkpos : 0 < k.val := Nat.pos_of_ne_zero (Fin.val_ne_of_ne hk)
+    have hval : cyclicShiftEquiv N k = ⟨k.val - 1, by omega⟩ := by
+      have hk'lt : (⟨k.val - 1, by omega⟩ : Fin N).val + 1 < N := by simp only; omega
+      have hkeq : k = ⟨(⟨k.val - 1, by omega⟩ : Fin N).val + 1, hk'lt⟩ :=
         Fin.ext (by simp only; omega)
       conv_lhs => rw [hkeq]
       exact cyclicShiftEquiv_succ _ _
@@ -92,17 +93,17 @@ private lemma cyclicShiftEquiv_lt_iff {N : ℕ} [NeZero N] {i : Fin N} (hi : i.1
     simp only [Fin.val_zero]
     omega
 
-private lemma cyclicShiftEquiv_gt_iff {N : ℕ} [NeZero N] {i : Fin N} (hi : i.1 + 1 < N)
+private lemma cyclicShiftEquiv_gt_iff {N : ℕ} [NeZero N] {i : Fin N} (hi : i.val + 1 < N)
     (k : Fin N) :
-    i < cyclicShiftEquiv N k ↔ k = 0 ∨ ⟨i.1 + 1, hi⟩ < k := by
+    i < cyclicShiftEquiv N k ↔ k = 0 ∨ ⟨i.val + 1, hi⟩ < k := by
   rcases eq_or_ne k 0 with rfl | hk
   · rw [cyclicShiftEquiv_zero]
     simp only [Fin.lt_def, true_or, iff_true]
     omega
-  · have hkpos : 0 < k.1 := Nat.pos_of_ne_zero (Fin.val_ne_of_ne hk)
-    have hval : cyclicShiftEquiv N k = ⟨k.1 - 1, by omega⟩ := by
-      have hk'lt : (⟨k.1 - 1, by omega⟩ : Fin N).1 + 1 < N := by simp only; omega
-      have hkeq : k = ⟨(⟨k.1 - 1, by omega⟩ : Fin N).1 + 1, hk'lt⟩ :=
+  · have hkpos : 0 < k.val := Nat.pos_of_ne_zero (Fin.val_ne_of_ne hk)
+    have hval : cyclicShiftEquiv N k = ⟨k.val - 1, by omega⟩ := by
+      have hk'lt : (⟨k.val - 1, by omega⟩ : Fin N).val + 1 < N := by simp only; omega
+      have hkeq : k = ⟨(⟨k.val - 1, by omega⟩ : Fin N).val + 1, hk'lt⟩ :=
         Fin.ext (by simp only; omega)
       conv_lhs => rw [hkeq]
       exact cyclicShiftEquiv_succ _ _
@@ -165,11 +166,11 @@ private lemma knopSahi_castSucc_alg {A : Type*} [CommRing A]
 
 /-- Knop–Sahi intertwiner for $i + 1 < N$: $\xi_i (\Phi f) = \Phi (\xi_{i+1} f)$. -/
 theorem cherednikOp_comp_knopSahiPhi_castSucc {N : ℕ} [NeZero N] (θ : R) (i : Fin N)
-    (hi : i.1 + 1 < N) (f : MvPolynomial (Fin N) R) :
+    (hi : i.val + 1 < N) (f : MvPolynomial (Fin N) R) :
     cherednikOp N θ i (knopSahiPhi N f) =
-      knopSahiPhi N (cherednikOp N θ ⟨i.1 + 1, hi⟩ f) := by
+      knopSahiPhi N (cherednikOp N θ ⟨i.val + 1, hi⟩ f) := by
   let last : Fin N := ⟨N - 1, Nat.sub_lt (NeZero.pos N) zero_lt_one⟩
-  let i' : Fin N := ⟨i.1 + 1, hi⟩
+  let i' : Fin N := ⟨i.val + 1, hi⟩
   let e := cyclicShiftEquiv N
   have hei' : e i' = i := cyclicShiftEquiv_succ i hi
   have he0 : e 0 = last := cyclicShiftEquiv_zero
@@ -188,9 +189,9 @@ theorem cherednikOp_comp_knopSahiPhi_castSucc {N : ℕ} [NeZero N] (θ : R) (i :
     · simp only [mem_Iio, mem_erase, ne_eq]
       constructor
       · intro hji
-        have hjlt : j.1 + 1 < N := by omega
+        have hjlt : j.val + 1 < N := by omega
         rw [cyclicShiftEquiv_symm_of_lt_last hjlt]
-        exact ⟨Fin.ne_of_val_ne (Nat.succ_ne_zero j.1),
+        exact ⟨Fin.ne_of_val_ne (Nat.succ_ne_zero j.val),
           Fin.lt_def.mpr (Nat.succ_lt_succ (Fin.lt_def.mp hji))⟩
       · rintro ⟨hj0, hji'⟩
         have hpos : (0 : Fin N) < e.symm j :=
@@ -199,7 +200,7 @@ theorem cherednikOp_comp_knopSahiPhi_castSucc {N : ℕ} [NeZero N] (θ : R) (i :
         rwa [e.apply_symm_apply] at h
     · have hjlt : j < i := mem_Iio.mp hj
       have hjlast : j ≠ last :=
-        (lt_of_lt_of_le hjlt (Fin.le_def.mpr (by change i.1 ≤ N - 1; omega))).ne
+        (lt_of_lt_of_le hjlt (Fin.le_def.mpr (by change i.val ≤ N - 1; omega))).ne
       have hfix : swapVar i j (X last : MvPolynomial (Fin N) R) = X last :=
         swapVar_X_of_ne hilast.symm hjlast.symm
       rw [divDiff_mul_of_swapVar_eq hfix, ← mul_assoc, mul_comm (X i) (X last), mul_assoc]
@@ -207,7 +208,7 @@ theorem cherednikOp_comp_knopSahiPhi_castSucc {N : ℕ} [NeZero N] (θ : R) (i :
       have h1 := rename_cyclic_X_mul_divDiff i' (e.symm j) i' f
       rw [hei', e.apply_symm_apply] at h1
       exact h1
-  have hlast_in : last ∈ Ioi i := mem_Ioi.mpr (Fin.lt_def.mpr (by change i.1 < N - 1; omega))
+  have hlast_in : last ∈ Ioi i := mem_Ioi.mpr (Fin.lt_def.mpr (by change i.val < N - 1; omega))
   have hIoi : ∑ j ∈ Ioi i, X j * divDiff i j (X last * rename e f) =
       -(X last * rename e f) +
         X last * rename e (X i' * divDiff i' 0 f + ∑ k ∈ Ioi i', X k * divDiff i' k f) := by
@@ -225,9 +226,9 @@ theorem cherednikOp_comp_knopSahiPhi_castSucc {N : ℕ} [NeZero N] (θ : R) (i :
       · simp only [mem_erase, mem_Ioi, ne_eq]
         constructor
         · rintro ⟨hjlast, hij⟩
-          have hjlt : j.1 + 1 < N := by
+          have hjlt : j.val + 1 < N := by
             have := j.isLt
-            have : j.1 ≠ N - 1 := fun h ↦ hjlast (Fin.ext h)
+            have : j.val ≠ N - 1 := fun h ↦ hjlast (Fin.ext h)
             omega
           rw [cyclicShiftEquiv_symm_of_lt_last hjlt, Fin.lt_def]
           exact Nat.succ_lt_succ hij
@@ -312,15 +313,15 @@ theorem cherednikOp_last_comp_knopSahiPhi {N : ℕ} [NeZero N] (θ : R)
     · simp only [mem_Iio, mem_Ioi]
       constructor
       · intro hjlast
-        have hjl : j.1 + 1 < N := by
-          have : j.1 < N - 1 := Fin.lt_def.mp hjlast
+        have hjl : j.val + 1 < N := by
+          have : j.val < N - 1 := Fin.lt_def.mp hjlast
           omega
         rw [cyclicShiftEquiv_symm_of_lt_last hjl]
-        exact Fin.lt_def.mpr (by simp only [Fin.val_zero]; exact Nat.succ_pos j.1)
+        exact Fin.lt_def.mpr (by simp only [Fin.val_zero]; exact Nat.succ_pos j.val)
       · intro hj0
         have hej0 : e.symm j ≠ 0 := hj0.ne'
         have hjne : j ≠ last := fun h ↦ hej0 (by rw [Equiv.symm_apply_eq, h, he0])
-        exact lt_of_le_of_ne (Fin.le_def.mpr (by change j.1 ≤ N - 1; omega)) hjne
+        exact lt_of_le_of_ne (Fin.le_def.mpr (by change j.val ≤ N - 1; omega)) hjne
     · have h1 := rename_cyclic_X_mul_divDiff 0 (e.symm j) (e.symm j) f
       rw [he0, e.apply_symm_apply] at h1
       rw [h1]
@@ -417,8 +418,8 @@ theorem knopSahiPhi_pow_N (N : ℕ) [NeZero N] (f : MvPolynomial (Fin N) R) :
     have := congrArg Fin.val hca
     simpa [Fin.val_ofNat, Nat.mod_eq_of_lt ha', Nat.mod_eq_of_lt hb'] using this
   · intro y _
-    refine ⟨(last - y).1, mem_range.mpr (last - y).isLt, ?_⟩
-    have hof : Fin.ofNat N (last - y).1 = last - y := by
+    refine ⟨(last - y).val, mem_range.mpr (last - y).isLt, ?_⟩
+    have hof : Fin.ofNat N (last - y).val = last - y := by
       ext; simp
     rw [hof, sub_sub_cancel]
   · intro _ _
@@ -781,7 +782,7 @@ private lemma cherednikOp_zero_comm {N : ℕ} [NeZero N] (θ : R) (j : Fin N)
     cherednikOp N θ 0 (cherednikOp N θ j f) = cherednikOp N θ j (cherednikOp N θ 0 f) := by
   suffices h : ∀ (k : ℕ) (hk : k < N) (g : MvPolynomial (Fin N) R),
       cherednikOp N θ 0 (cherednikOp N θ ⟨k, hk⟩ g) =
-        cherednikOp N θ ⟨k, hk⟩ (cherednikOp N θ 0 g) from h j.1 j.2 f
+        cherednikOp N θ ⟨k, hk⟩ (cherednikOp N θ 0 g) from h j.val j.isLt f
   intro k
   induction k with
   | zero => intro hk g; rfl
@@ -812,12 +813,12 @@ theorem cherednikOp_comm {N : ℕ} (θ : R) (i j : Fin N) (f : MvPolynomial (Fin
   | zero => exact i.elim0
   | succ N =>
     suffices h : ∀ (m : ℕ) (i j : Fin (N + 1)) (f : MvPolynomial (Fin (N + 1)) R),
-        i.1 = m → i.1 ≤ j.1 →
+        i.val = m → i.val ≤ j.val →
         cherednikOp (N + 1) θ i (cherednikOp (N + 1) θ j f) =
           cherednikOp (N + 1) θ j (cherednikOp (N + 1) θ i f) by
-      rcases le_total i.1 j.1 with hij | hji
-      · exact h i.1 i j f rfl hij
-      · exact (h j.1 j i f rfl hji).symm
+      rcases le_total i.val j.val with hij | hji
+      · exact h i.val i j f rfl hij
+      · exact (h j.val j i f rfl hji).symm
     intro m
     induction m with
     | zero =>
@@ -828,13 +829,13 @@ theorem cherednikOp_comm {N : ℕ} (θ : R) (i j : Fin N) (f : MvPolynomial (Fin
     | succ m ih =>
       intro i j f hi hij
       let i' : Fin (N + 1) := ⟨m, by omega⟩
-      let j' : Fin (N + 1) := ⟨j.1 - 1, by omega⟩
-      have hi' : i'.1 + 1 < N + 1 := by simpa [i', ← hi] using i.isLt
-      have hj' : j'.1 + 1 < N + 1 := by
+      let j' : Fin (N + 1) := ⟨j.val - 1, by omega⟩
+      have hi' : i'.val + 1 < N + 1 := by simpa [i', ← hi] using i.isLt
+      have hj' : j'.val + 1 < N + 1 := by
         have := j.isLt
         simp only [j']; omega
-      have hi_eq : (⟨i'.1 + 1, hi'⟩ : Fin (N + 1)) = i := Fin.ext (by simp [i', hi])
-      have hj_eq : (⟨j'.1 + 1, hj'⟩ : Fin (N + 1)) = j := Fin.ext (by simp only [j']; omega)
+      have hi_eq : (⟨i'.val + 1, hi'⟩ : Fin (N + 1)) = i := Fin.ext (by simp [i', hi])
+      have hj_eq : (⟨j'.val + 1, hj'⟩ : Fin (N + 1)) = j := Fin.ext (by simp only [j']; omega)
       apply knopSahiPhi_injective (N + 1)
       conv_lhs => rw [← hi_eq, ← hj_eq]
       conv_rhs => rw [← hi_eq, ← hj_eq]

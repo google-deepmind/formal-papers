@@ -521,9 +521,10 @@ section ScalarHerglotzInjectivity
 
 private lemma addCircle_integral_mul_eq_zero_of_fourier {T : ℝ} [Fact (0 < T)]
     {G : AddCircle T → ℂ} (hG : Integrable G volume)
-    (hfourier : ∀ n : ℤ, ∫ t : AddCircle T, fourier n t * G t = 0) (f : C(AddCircle T, ℂ)) :
+    (hfourier : ∀ n : ℤ, ∫ t : AddCircle T, AddCircle.fourier n t * G t =
+        0) (f : C(AddCircle T, ℂ)) :
     ∫ t : AddCircle T, f t * G t = 0 := by
-  let S := Submodule.span ℂ (Set.range (@fourier T))
+  let S := Submodule.span ℂ (Set.range (@AddCircle.fourier T))
   have hint_c : ∀ h : C(AddCircle T, ℂ), Integrable (fun t ↦ h t * G t) volume := fun h ↦
     hG.bdd_mul h.continuous.aestronglyMeasurable
       (.of_forall fun t ↦ ContinuousMap.norm_coe_le_norm h t)
@@ -532,12 +533,12 @@ private lemma addCircle_integral_mul_eq_zero_of_fourier {T : ℝ} [Fact (0 < T)]
     | mem _ hmem => rcases hmem with ⟨n, rfl⟩; exact hfourier n
     | zero => simp
     | add p q _ _ hp hq =>
-      simp only [ContinuousMap.add_apply, add_mul, integral_add (hint_c p) (hint_c q), hp, hq,
+      simp only [add_apply, add_mul, integral_add (hint_c p) (hint_c q), hp, hq,
         add_zero]
     | smul c p _ hp =>
-      simp only [ContinuousMap.smul_apply, smul_eq_mul, mul_assoc, integral_const_mul, hp, mul_zero]
+      simp only [smul_apply, smul_eq_mul, mul_assoc, integral_const_mul, hp, mul_zero]
   have hdense : f ∈ closure (S : Set C(AddCircle T, ℂ)) := by
-    change f ∈ S.topologicalClosure; rw [span_fourier_closure_eq_top]; trivial
+    change f ∈ S.topologicalClosure; rw [AddCircle.span_fourier_closure_eq_top]; trivial
   refine norm_eq_zero.mp (le_antisymm (le_of_forall_pos_le_add fun ε hε ↦ ?_) (norm_nonneg _))
   rw [zero_add]
   have hint_nn : 0 ≤ ∫ t : AddCircle T, ‖G t‖ := integral_nonneg fun _ ↦ norm_nonneg _
@@ -571,15 +572,16 @@ theorem ae_eq_zero_of_forall_fourier_integral_eq_zero {g : ℝ → ℂ}
   have hmem : MemLp g 1 (volume.restrict (Ioc 0 (0 + 2 * Real.pi))) := by
     rw [zero_add]; exact memLp_one_iff_integrable.mpr hg
   have hG_int : Integrable G volume := memLp_one_iff_integrable.mp hmem.memLp_liftIoc
-  have hfourier : ∀ n : ℤ, ∫ t : AddCircle (2 * Real.pi), fourier n t * G t = 0 := fun n ↦ by
-    rw [← AddCircle.intervalIntegral_preimage (2 * Real.pi) 0 (fun t ↦ fourier n t * G t),
+  have hfourier : ∀ n : ℤ, ∫ t : AddCircle (2 * Real.pi), AddCircle.fourier n t * G t = 0 :=
+      fun n ↦ by
+    rw [← AddCircle.intervalIntegral_preimage (2 * Real.pi) 0 (fun t ↦ AddCircle.fourier n t * G t),
       zero_add]
     have heq : (∫ θ in (0 : ℝ)..(2 * Real.pi),
-          fourier (T := 2 * Real.pi) n (θ : AddCircle (2 * Real.pi)) * G θ) =
+          AddCircle.fourier (T := 2 * Real.pi) n (θ : AddCircle (2 * Real.pi)) * G θ) =
         ∫ θ in (0 : ℝ)..(2 * Real.pi), Complex.exp (Complex.I * (n : ℂ) * (θ : ℂ)) * g θ := by
       refine intervalIntegral.integral_congr_ae (.of_forall fun θ hθ ↦ ?_)
       rw [uIoc_of_le two_pi_nonneg] at hθ; dsimp only [G]
-      rw [AddCircle.liftIoc_zero_coe_apply hθ, fourier_coe_apply]; congr 2
+      rw [AddCircle.liftIoc_zero_coe_apply hθ, AddCircle.fourier_coe_apply]; congr 2
       have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
       field_simp [hpi]; push_cast; ring
     rw [heq]; exact h n
@@ -734,7 +736,7 @@ theorem ae_eq_zero_of_scalarHerglotzWave_eq_zero {k : ℝ} (hk : k ≠ 0) {g : �
     have heq : ∀ θ : ℝ, Complex.exp (Complex.I * (m : ℂ) * (θ : ℂ)) =
         ((Real.cos θ : ℂ) + Complex.I * (Real.sin θ : ℂ)) ^ m := fun θ ↦ by
       rw [show Complex.I * (m : ℂ) * (θ : ℂ) = (m : ℂ) * ((θ : ℂ) * Complex.I) by ring,
-        Complex.exp_nat_mul, Complex.exp_mul_I, Complex.ofReal_cos, Complex.ofReal_sin,
+        Complex.exp_natCast_mul, Complex.exp_mul_I, Complex.ofReal_cos, Complex.ofReal_sin,
         mul_comm Complex.I]
     simpa only [Int.ofNat_eq_natCast, Int.cast_natCast, heq] using htrig m Complex.I
   | negSucc m =>
@@ -743,7 +745,7 @@ theorem ae_eq_zero_of_scalarHerglotzWave_eq_zero {k : ℝ} (hk : k ≠ 0) {g : �
       rw [show Complex.I * (Int.negSucc m : ℂ) * (θ : ℂ) =
             ((m + 1 : ℕ) : ℂ) * (((-θ : ℝ) : ℂ) * Complex.I) by
           simp only [Int.cast_negSucc, Complex.ofReal_neg]; push_cast; ring,
-        Complex.exp_nat_mul, Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin,
+        Complex.exp_natCast_mul, Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin,
         Real.cos_neg, Real.sin_neg, Complex.ofReal_neg]; ring
     simpa only [heq] using htrig (m + 1) (-Complex.I)
 

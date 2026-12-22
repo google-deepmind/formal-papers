@@ -9,7 +9,12 @@ import Mathlib.Algebra.BigOperators.Associated
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.Algebra.Polynomial.RingDivision
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 
 /-!
 # Linear Factors, Weight Polynomials, and the Resolution Monoid
@@ -77,6 +82,12 @@ obstruction arising from `sl₂`.
   `MvPolynomial.irreducible_sl2QuadPoly`, `MvPolynomial.prime_sl2QuadPoly`,
   `MvPolynomial.not_splitsLinear_sl2QuadPoly`, `MvPolynomial.not_sl2QuadPoly_dvd_of_splitsLinear`,
   `MvPolynomial.not_sl2QuadPoly_dvd_aeval_of_splitsLinear`.
+
+## References
+
+* Amin Geng, Shoumin Liu, Xumin Wang, *Characteristic polynomials and finitely dimensional
+  representations of simple Lie Algebras*, arXiv:2211.00979 (2022) (source licensed under CC0
+  1.0).
 -/
 
 public section
@@ -118,8 +129,8 @@ theorem eval_optionElim'_zero_monicLinearPoly (z₀ : R) (w : ι → R) :
 theorem coeff_single_none_monicLinearPoly (w : ι → R) :
     (monicLinearPoly w).coeff (Finsupp.single none 1) = 1 := by
   classical
-  rw [monicLinearPoly_def, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_X, coeff_sum]
-  have hnone : ∀ x : ι, Finsupp.single (some x) (1 : ℕ) ≠ Finsupp.single none 1 := by
+  rw [monicLinearPoly_def, AddMonoidAlgebra.coeff_add, add_apply, coeff_X, coeff_sum]
+  have hnone : ∀ x : ι, Finsupp.single none (1 : ℕ) ≠ Finsupp.single (some x) 1 := by
     intro x h
     have h' := DFunLike.congr_fun h none
     simp at h'
@@ -129,8 +140,8 @@ theorem coeff_single_none_monicLinearPoly (w : ι → R) :
 theorem coeff_single_some_monicLinearPoly (w : ι → R) (i : ι) :
     (monicLinearPoly w).coeff (Finsupp.single (some i) 1) = w i := by
   classical
-  rw [monicLinearPoly_def, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_X, coeff_sum]
-  have hnone : Finsupp.single (none : Option ι) (1 : ℕ) ≠ Finsupp.single (some i) 1 := by
+  rw [monicLinearPoly_def, AddMonoidAlgebra.coeff_add, add_apply, coeff_X, coeff_sum]
+  have hnone : Finsupp.single (some i) (1 : ℕ) ≠ Finsupp.single none 1 := by
     intro h
     have h' := DFunLike.congr_fun h none
     simp at h'
@@ -139,8 +150,8 @@ theorem coeff_single_some_monicLinearPoly (w : ι → R) (i : ι) :
   rw [Finset.sum_eq_single i]
   · simp
   · intro j _ hji
-    have hne : Finsupp.single (some j) (1 : ℕ) ≠ Finsupp.single (some i) 1 :=
-      fun h ↦ hji (Option.some.inj (Finsupp.single_left_injective one_ne_zero h))
+    have hne : Finsupp.single (some i) (1 : ℕ) ≠ Finsupp.single (some j) 1 :=
+      fun h ↦ hji (Option.some.inj (Finsupp.single_left_injective one_ne_zero h)).symm
     simp [hne]
   · simp
 
@@ -426,7 +437,7 @@ theorem weightPoly_injective : Function.Injective (weightPoly (ι := ι) (R := R
           by_cases hv : v = w
           · subst hv
             simp only [μ₁', AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_single,
-              Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_same, Finsupp.coe_update,
+              FunLike.coe_add, Pi.add_apply, Finsupp.single_eq_same, Finsupp.coe_update,
               Function.update_self]
             omega
           · simp [μ₁', hv]
@@ -435,7 +446,7 @@ theorem weightPoly_injective : Function.Injective (weightPoly (ι := ι) (R := R
           by_cases hv : v = w
           · subst hv
             simp only [μ₂', AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_single,
-              Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_same, Finsupp.coe_update,
+              FunLike.coe_add, Pi.add_apply, Finsupp.single_eq_same, Finsupp.coe_update,
               Function.update_self]
             omega
           · simp [μ₂', hv]
@@ -1140,10 +1151,10 @@ theorem resolutionMul_one_left {p : MvPolynomial (Option ι) K} (hp : p ∈ weig
 `X none`. -/
 noncomputable instance instCommMonoidWeightPolySet : CommMonoid (weightPolySet ι K) where
   one := ⟨X none, X_none_mem_weightPolySet⟩
-  mul p q := ⟨resolutionMul p.1 q.1, resolutionMul_mem_weightPolySet p.2 q.2⟩
+  mul p q := ⟨resolutionMul p.val q.val, resolutionMul_mem_weightPolySet p.property q.property⟩
   mul_assoc _ _ _ := Subtype.ext (resolutionMul_assoc _ _ _)
-  one_mul p := Subtype.ext (X_none_resolutionMul p.2)
-  mul_one p := Subtype.ext (resolutionMul_X_none p.2)
+  one_mul p := Subtype.ext (X_none_resolutionMul p.property)
+  mul_one p := Subtype.ext (resolutionMul_X_none p.property)
   mul_comm _ _ := Subtype.ext (resolutionMul_comm _ _)
 
 @[simp]
@@ -1153,7 +1164,7 @@ theorem coe_one_weightPolySet :
 
 @[simp]
 theorem coe_mul_weightPolySet (p q : weightPolySet ι K) :
-    ((p * q : weightPolySet ι K) : MvPolynomial (Option ι) K) = resolutionMul p.1 q.1 := by
+    ((p * q : weightPolySet ι K) : MvPolynomial (Option ι) K) = resolutionMul p.val q.val := by
   rfl
 
 variable (ι K) in
@@ -1161,10 +1172,10 @@ variable (ι K) in
 `weightPolySet ι K` equipped with `resolutionMul`. -/
 noncomputable def weightPolyMulEquiv : AddMonoidAlgebra ℕ (ι → K) ≃* weightPolySet ι K where
   toFun μ := ⟨weightPoly μ, weightPoly_mem_weightPolySet μ⟩
-  invFun p := Exists.choose (mem_weightPolySet.mp p.2)
+  invFun p := Exists.choose (mem_weightPolySet.mp p.property)
   left_inv μ := weightPoly_injective
     (Exists.choose_spec (mem_weightPolySet.mp (weightPoly_mem_weightPolySet μ)))
-  right_inv p := Subtype.ext (Exists.choose_spec (mem_weightPolySet.mp p.2))
+  right_inv p := Subtype.ext (Exists.choose_spec (mem_weightPolySet.mp p.property))
   map_mul' μ ν := Subtype.ext (resolutionMul_weightPoly μ ν).symm
 
 @[simp]
@@ -1181,8 +1192,8 @@ theorem weightPolyMulEquiv_symm_weightPoly (μ : AddMonoidAlgebra ℕ (ι → K)
 
 @[simp]
 theorem weightPoly_weightPolyMulEquiv_symm (p : weightPolySet ι K) :
-    weightPoly ((weightPolyMulEquiv ι K).symm p) = p.1 :=
-  Exists.choose_spec (mem_weightPolySet.mp p.2)
+    weightPoly ((weightPolyMulEquiv ι K).symm p) = p.val :=
+  Exists.choose_spec (mem_weightPolySet.mp p.property)
 
 end ResolutionMul
 

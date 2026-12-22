@@ -29,6 +29,11 @@ functions.
 - `InformationTheory.map_fst_prod`, `InformationTheory.map_snd_prod`,
   `InformationTheory.discreteKLDiv_toReal_chain_rule`, `InformationTheory.map_coordTuple_pi`.
 - `InformationTheory.exists_pmf_coupling_kl_le`, `InformationTheory.exists_pmf_pi_coupling_kl_le`.
+
+## References
+
+* Shashank Vatedka, Venkat Chandar, Aslan Tchamkerten, *Local Decoding in Distributed
+  Compression*, arXiv:2204.07518 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

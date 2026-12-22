@@ -73,6 +73,11 @@ Ndikubwayo (2019) together with unconditional base-case results under standard L
   `Polynomial.ndikubwayoSignConjectureAt_iff_mem_closure`.
 * `Polynomial.tranConjectureAt_one`, `Polynomial.tranConjectureAt_two`,
   `Polynomial.exists_counterexample_at_one_of_two_le`.
+
+## References
+
+* Innocent Ndikubwayo, *Around a Conjecture of K. Tran*, arXiv:1910.00278 (2019) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -1261,7 +1266,7 @@ theorem exists_counterexample_at_one_of_two_le {k l : ℕ} (hl : 2 ≤ l) (hlk :
     have hB0 : B.eval 0 = ω := by simp [B]
     have hωk : ω ^ k = Complex.I := by
       dsimp only [ω]
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       have harg : (k : ℂ) * (Complex.I * Real.pi / (2 * (k : ℂ))) = Complex.I * (Real.pi / 2) := by
         field_simp [hk0]
       rw [harg, mul_comm Complex.I _, Complex.exp_pi_div_two_mul_I]

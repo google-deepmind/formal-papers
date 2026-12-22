@@ -61,6 +61,11 @@ Every declaration in this module is proved under standard Lean axioms.
   `Real.egyptianGreedy_one_eq_prod_add_one`, `Real.egyptianGreedy_one_le_of_sq_sub_add_one_le`,
   `Real.egyptianGreedy_one_le`, `Real.egyptianGreedy_one_one`, `Real.egyptianGreedy_one_two`,
   `Real.egyptianGreedy_one_three`, `Real.egyptianGreedy_one_four`.
+
+## References
+
+* Hung Viet Chu, *A Threshold for the Best Two-term Underapproximation by Egyptian Fractions*,
+  arXiv:2306.12564 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

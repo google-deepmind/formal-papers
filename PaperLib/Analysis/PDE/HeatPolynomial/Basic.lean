@@ -70,6 +70,9 @@ probabilists' Hermite polynomials `Polynomial.hermite`.
   `doi:10.1007/978-1-4419-7055-8`, ISBN `9781441970541`.
 - L. C. Evans, *Partial Differential Equations*, Graduate Studies in Mathematics, American
   Mathematical Society, 2010, `doi:10.1090/gsm/019`, ISBN `9780821849743`.
+* Orazbek Narbek, Samat A. Kassabek, Targyn Nauryz, *A collocation heat polynomials method for
+  one-dimensional inverse Stefan problems*, arXiv:2410.19397 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -650,7 +653,7 @@ theorem hasSum_heatPolynomial_div_factorial (a x t z : ℝ) :
     rw [hf_sum.tsum_eq, hg_sum.tsum_eq, ← Real.exp_add, ← heatGenFun_def] at htsum
     exact htsum ▸ hprod_summable.hasSum
   let e : (Σ n : ℕ, Fin (n / 2 + 1)) ≃ ℕ × ℕ :=
-    { toFun := fun s ↦ (s.1 - 2 * s.2.1, s.2.1)
+    { toFun := fun s ↦ (s.1 - 2 * s.2.val, s.2.val)
       invFun := fun pm ↦ ⟨pm.1 + 2 * pm.2, ⟨pm.2, by omega⟩⟩
       left_inv := fun ⟨n, ⟨m, hm⟩⟩ ↦ by
         have h1 : n - 2 * m + 2 * m = n := by omega
@@ -665,7 +668,7 @@ theorem hasSum_heatPolynomial_div_factorial (a x t z : ℝ) :
     intro n
     have hsum_eq : (∑ m : Fin (n / 2 + 1), f (e ⟨n, m⟩).1 * g (e ⟨n, m⟩).2) =
         heatPolynomial a n x t / (n.factorial : ℝ) * z ^ n := by
-      change (∑ m : Fin (n / 2 + 1), f (n - 2 * m.1) * g m.1) = _
+      change (∑ m : Fin (n / 2 + 1), f (n - 2 * m.val) * g m.val) = _
       rw [Fin.sum_univ_eq_sum_range (fun m ↦ f (n - 2 * m) * g m) (n / 2 + 1)]
       rw [heatPolynomial_def, div_eq_mul_inv, Finset.sum_mul, Finset.sum_mul]
       refine Finset.sum_congr rfl fun m hm ↦ ?_

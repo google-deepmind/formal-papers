@@ -7,7 +7,7 @@ import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Analysis.Calculus.ImplicitFunctionTheorem
+import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
 import TauCeti.MeasureTheory.Constructions.UnitInterval
 
@@ -285,13 +285,13 @@ private lemma contDiffOn_hadamard_extended {Λ' : Type*} [NormedAddCommGroup Λ'
       (by fun_prop : ContDiff ℝ 1 fun p : (ℝ × (Λ × X)) × ℝ ↦ ((0 : Λ), uStar + p.1.2.2)).contDiffOn
   have hΩW : ∀ q ∈ Ω, ∀ s : unitInterval, (q, (s : ℝ)) ∈ W := fun q hq s ↦ ⟨hq.1, hr₀ (by
     rw [Metric.mem_ball, dist_zero_right, norm_smul, norm_smul, Real.norm_eq_abs,
-      Real.norm_eq_abs, abs_of_nonneg s.2.1]
-    exact lt_of_le_of_lt (mul_le_of_le_one_left (by positivity) s.2.2) hq.2)⟩
+      Real.norm_eq_abs, abs_of_nonneg s.property.1]
+    exact lt_of_le_of_lt (mul_le_of_le_one_left (by positivity) s.property.2) hq.2)⟩
   have hsnd : ContDiffOn ℝ 1 (fun q : ℝ × (Λ × X) ↦
       ∫ s in (0 : ℝ)..1,
         fderiv ℝ (fun u ↦ g (q.2.1, u)) (s • (q.1 • (uStar + q.2.2))) (uStar + q.2.2)) Ω := by
     refine (TauCeti.contDiffOn_integral_smul_of_contDiffOn (μ := (volume : Measure I))
-      (integrable_const (1 : ℝ)) continuous_subtype_val ((hJ.prod hO).preimage hpos.continuous)
+      (integrable_const (1 : ℝ)) continuous_subtypeVal ((hJ.prod hO).preimage hpos.continuous)
       hF_cd hΩW).congr fun q hq ↦ ?_
     rw [TauCeti.intervalIntegral_eq_integral_unitInterval]
     refine integral_congr_ae (ae_of_all _ fun s ↦ ?_)

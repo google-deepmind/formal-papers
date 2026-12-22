@@ -78,6 +78,12 @@ disentanglement, and a concrete maximally entangled two-qubit Bell-state witness
   `Matrix.purity_partialTraceRight_bellState`, `Matrix.linearEntropy_partialTraceRight_bellState`,
   `Matrix.quantumMutualInfo_bellState`, `Matrix.quantumMutualInfoTwo_bellState`,
   `Matrix.exists_bellState_maximally_entangled`.
+
+## References
+
+* Cyrille Yetuyetu Kesiku, Begonya Garcia-Zapirain, *How Quantum Circuits Actually Learn: A
+  Causal Identification of Genuine Quantum Contributions*, arXiv:2603.16321 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

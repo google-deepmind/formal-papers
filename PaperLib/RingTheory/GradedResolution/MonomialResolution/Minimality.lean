@@ -73,6 +73,8 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 * E. Miller and B. Sturmfels, *Combinatorial Commutative Algebra*, Springer, 2005,
   `doi:10.1007/b138602`.
 * I. Peeva, *Graded Syzygies*, Springer, 2011, `doi:10.1007/978-0-85729-177-6`.
+* Trung Chau, Selvi Kara, Augustine O'Keefe, *The MorseResolutions package for Macaulay2*,
+  arXiv:2307.03633 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -321,8 +323,8 @@ theorem morseHomResidueEquiv_d_comp {I : Ideal (MvPolynomial V k)}
     morseHomResidueEquiv hI ord hA (n + 1)
         ((morseProjectiveResolution hI ord hA).complex.d (n + 1) n ≫ f) =
       morseConstDualMap hI ord hA n (morseHomResidueEquiv hI ord hA n f) := by
-  dsimp only [morseConstDualMap, LinearMap.comp_apply, LinearEquiv.coe_coe]
-  rw [LinearEquiv.symm_apply_apply]
+  dsimp only [morseConstDualMap, LinearMap.comp_apply]
+  rw [LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
   rfl
 
 /-- Constant coefficient of the `τ`-component of `morseDiff ord hA n` on `morseBasisGen`. -/
@@ -331,15 +333,15 @@ theorem constantCoeff_morseDiff_basisGen {I : Ideal (MvPolynomial V k)}
     (ord : LinearOrder (minimalMonomialGenFinset I))
     {A : Set (TaylorCell I × TaylorCell I)} (hA : IsHomogeneousAcyclicMatching I A)
     (n : ℕ) (σ : MorseBasisIdx I A (n + 1)) (τ : MorseBasisIdx I A n)
-    [Decidable (cellLcm σ.1 = cellLcm τ.1)] :
+    [Decidable (cellLcm σ.val = cellLcm τ.val)] :
     MvPolynomial.constantCoeff (morseDiff ord hA n (morseBasisGen I A (n + 1) σ) τ) =
-      if cellLcm σ.1 = cellLcm τ.1 then (morseGradCoeff ord hA.2.1 σ.1 τ.1 : k) else 0 := by
+      if cellLcm σ.val = cellLcm τ.val then (morseGradCoeff ord hA.2.1 σ.val τ.val : k) else 0 := by
   rw [morseDiff_basisGen, morseTermObj_sum_smul_basisGen_apply, map_mul, map_intCast]
-  by_cases hlcm : cellLcm σ.1 = cellLcm τ.1
+  by_cases hlcm : cellLcm σ.val = cellLcm τ.val
   · rw [ite_eq_left hlcm, cellLcmQuot_def, cellLcm_eq_cellLcm_iff.mp hlcm, tsub_self, ← one_def,
       map_one, mul_one]
   · rw [ite_eq_right hlcm]
-    by_cases hcoeff : morseGradCoeff ord hA.2.1 σ.1 τ.1 = 0
+    by_cases hcoeff : morseGradCoeff ord hA.2.1 σ.val τ.val = 0
     · rw [hcoeff, Int.cast_zero, zero_mul]
     · have hle := cellLcmExp_le_of_morseGradCoeff_ne_zero ord ⟨hA.1, hA.2.2⟩ hA.2.1 hcoeff
       have hmem := cellLcmQuot_mem_idealOfVars hle hlcm
@@ -354,10 +356,10 @@ theorem morseConstDualMap_apply {I : Ideal (MvPolynomial V k)}
     (f : MorseBasisIdx I A n → k) (σ : MorseBasisIdx I A (n + 1)) :
     morseConstDualMap hI ord hA n f σ =
       ∑ τ : MorseBasisIdx I A n,
-        (if cellLcm σ.1 = cellLcm τ.1 then (morseGradCoeff ord hA.2.1 σ.1 τ.1 : k) else 0) *
-          f τ := by
-  rw [morseConstDualMap, LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
-    LinearEquiv.coe_coe, morseHomResidueEquiv_apply]
+        (if cellLcm σ.val = cellLcm τ.val then
+          (morseGradCoeff ord hA.2.1 σ.val τ.val : k) else 0) * f τ := by
+  rw [morseConstDualMap, LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.coe_toLinearMap, morseHomResidueEquiv_apply]
   change TauCeti.mvPolynomialResidueAlgEquiv V k
       (TauCeti.mvPolyResidueLinearEquiv V k
         (((morseHomResidueEquiv hI ord hA n).symm f).hom
@@ -377,10 +379,10 @@ theorem morseConstDualMap_apply {I : Ideal (MvPolynomial V k)}
     morseHomResidueEquiv_symm_apply hI ord hA n f τ
   rw [map_smul, map_smul, hφ]
   have hsmul :
-      ((morseGradCoeff ord hA.2.1 σ.1 τ.1 : MvPolynomial V k) * cellLcmQuot σ.1 τ.1) •
+      ((morseGradCoeff ord hA.2.1 σ.val τ.val : MvPolynomial V k) * cellLcmQuot σ.val τ.val) •
         Ideal.Quotient.mk (MvPolynomial.idealOfVars V k) (MvPolynomial.C (f τ)) =
       Ideal.Quotient.mk (MvPolynomial.idealOfVars V k)
-        ((morseGradCoeff ord hA.2.1 σ.1 τ.1 : MvPolynomial V k) * cellLcmQuot σ.1 τ.1) *
+        ((morseGradCoeff ord hA.2.1 σ.val τ.val : MvPolynomial V k) * cellLcmQuot σ.val τ.val) *
       Ideal.Quotient.mk (MvPolynomial.idealOfVars V k) (MvPolynomial.C (f τ)) := rfl
   rw [hsmul, map_mul, TauCeti.mvPolynomialResidueAlgEquiv_mk,
     TauCeti.mvPolynomialResidueAlgEquiv_mk, constantCoeff_C]
@@ -447,7 +449,7 @@ private theorem finrank_range_morseConstDualMap {I : Ideal (MvPolynomial V k)}
       (LinearMap.range L).map e₁.toLinearMap := by
     ext x
     simp only [morseConstDualMap, LinearMap.mem_range, LinearMap.comp_apply,
-      LinearEquiv.coe_coe, Submodule.mem_map]
+      LinearEquiv.coe_toLinearMap, Submodule.mem_map]
     constructor
     · rintro ⟨c, rfl⟩
       exact ⟨L (e₀.symm c), ⟨e₀.symm c, rfl⟩, rfl⟩
@@ -484,7 +486,7 @@ theorem mvPolyTotalBetti_quotient_add_rank_zero {I : Ideal (MvPolynomial V k)}
         change R.complex.d 1 0 ≫ R.cokernelCofork.π ≫ g0 = 0
         rw [← Category.assoc, R.cokernelCofork.condition, Limits.zero_comp]⟩
       invFun := fun f ↦
-        R.isColimitCokernelCofork.desc (Limits.CokernelCofork.ofπ f.1 f.2)
+        R.isColimitCokernelCofork.desc (Limits.CokernelCofork.ofπ f.val f.property)
       left_inv := fun g ↦ (cancel_epi R.cokernelCofork.π).mp
         (R.isColimitCokernelCofork.fac _ Limits.WalkingParallelPair.one)
       right_inv := fun f ↦ Subtype.ext
@@ -506,9 +508,12 @@ private noncomputable def morseCocycleToExt {I : Ideal (MvPolynomial V k)}
     LinearMap.ker (CategoryTheory.Linear.leftComp k (TauCeti.mvPolyResidueModule V k)
         ((morseProjectiveResolution hI ord hA).complex.d (n + 2) (n + 1))) →ₗ[k]
       Ext.{u} (TauCeti.mvPolyQuotientModule I) (TauCeti.mvPolyResidueModule V k) (n + 1) where
-  toFun f := (morseProjectiveResolution hI ord hA).extMk f.1 (n + 2) rfl f.2
-  map_add' f g := ((morseProjectiveResolution hI ord hA).add_extMk f.1 g.1 (n + 2) rfl f.2 g.2).symm
-  map_smul' c f := ((morseProjectiveResolution hI ord hA).smul_extMk c f.1 (n + 2) rfl f.2).symm
+  toFun f := (morseProjectiveResolution hI ord hA).extMk f.val (n + 2) rfl f.property
+  map_add' f g :=
+    ((morseProjectiveResolution hI ord hA).add_extMk
+      f.val g.val (n + 2) rfl f.property g.property).symm
+  map_smul' c f :=
+    ((morseProjectiveResolution hI ord hA).smul_extMk c f.val (n + 2) rfl f.property).symm
 
 /-- **Positive-degree exact additive Morse Betti equation**:
 `β_{n+1}(R/I) + rank(∂_{n+1}^*) + rank(∂_{n+2}^*) = morseRank I A (n + 1)`. -/
@@ -537,7 +542,7 @@ theorem mvPolyTotalBetti_quotient_add_ranks_succ {I : Ideal (MvPolynomial V k)}
       (LinearMap.range Lprev).comap (LinearMap.ker Lcurr).subtype := by
     ext f
     rw [LinearMap.mem_ker, Submodule.mem_comap, Submodule.subtype_apply, LinearMap.mem_range]
-    exact R.extMk_eq_zero_iff f.1 (n + 2) rfl f.2 n rfl
+    exact R.extMk_eq_zero_iff f.val (n + 2) rfl f.property n rfl
   have hker_dim : Module.finrank k (LinearMap.ker q) =
       Module.finrank k (LinearMap.range Lprev) := by
     rw [hker_eq]
@@ -630,7 +635,7 @@ theorem morseGradedResolution_isMinimal_of_no_gradient_walk {I : Ideal (MvPolyno
     (hI : IsMonomialIdeal I) (ord : LinearOrder (minimalMonomialGenFinset I))
     {A : Set (TaylorCell I × TaylorCell I)} (hA : IsHomogeneousAcyclicMatching I A)
     (hno : ∀ (n : ℕ) (σ : MorseBasisIdx I A (n + 1)) (τ : MorseBasisIdx I A n),
-      ¬ (cellLcm σ.1 = cellLcm τ.1 ∧ (morseGradCoeff ord hA.2.1 σ.1 τ.1 : k) ≠ 0)) :
+      ¬ (cellLcm σ.val = cellLcm τ.val ∧ (morseGradCoeff ord hA.2.1 σ.val τ.val : k) ≠ 0)) :
     (morseGradedResolution hI ord hA).IsMinimal := by
   classical
   rw [morseGradedResolution_isMinimal_iff]
@@ -646,7 +651,7 @@ theorem morseGradedResolution_isMinimal_of_cellLcm_ne {I : Ideal (MvPolynomial V
     (hI : IsMonomialIdeal I) (ord : LinearOrder (minimalMonomialGenFinset I))
     {A : Set (TaylorCell I × TaylorCell I)} (hA : IsHomogeneousAcyclicMatching I A)
     (hne : ∀ (n : ℕ) (σ : MorseBasisIdx I A (n + 1)) (τ : MorseBasisIdx I A n),
-      cellLcm σ.1 ≠ cellLcm τ.1) :
+      cellLcm σ.val ≠ cellLcm τ.val) :
     (morseGradedResolution hI ord hA).IsMinimal :=
   morseGradedResolution_isMinimal_of_no_gradient_walk hI ord hA fun n σ τ h ↦ hne n σ τ h.1
 
@@ -701,7 +706,8 @@ theorem mvPolyTotalBetti_quotient_lt_morseRank {I : Ideal (MvPolynomial V k)}
     (hI : IsMonomialIdeal I) (ord : LinearOrder (minimalMonomialGenFinset I))
     {A : Set (TaylorCell I × TaylorCell I)} (hA : IsHomogeneousAcyclicMatching I A)
     {n : ℕ} (σ : MorseBasisIdx I A (n + 1)) (τ : MorseBasisIdx I A n)
-    (hlcm : cellLcm σ.1 = cellLcm τ.1) (hcoeff : (morseGradCoeff ord hA.2.1 σ.1 τ.1 : k) ≠ 0) :
+    (hlcm : cellLcm σ.val = cellLcm τ.val)
+    (hcoeff : (morseGradCoeff ord hA.2.1 σ.val τ.val : k) ≠ 0) :
     TauCeti.mvPolyTotalBetti (TauCeti.mvPolyQuotientModule I) n < morseRank I A n ∧
       TauCeti.mvPolyTotalBetti (TauCeti.mvPolyQuotientModule I) (n + 1) <
         morseRank I A (n + 1) := by
@@ -730,7 +736,7 @@ theorem mvPolyTotalBetti_quotient_eq_morseRank_iff {I : Ideal (MvPolynomial V k)
     {A : Set (TaylorCell I × TaylorCell I)} (hA : IsHomogeneousAcyclicMatching I A) :
     (∀ i : ℕ, TauCeti.mvPolyTotalBetti (TauCeti.mvPolyQuotientModule I) i = morseRank I A i) ↔
       ∀ (n : ℕ) (σ : MorseBasisIdx I A (n + 1)) (τ : MorseBasisIdx I A n),
-        cellLcm σ.1 = cellLcm τ.1 → (morseGradCoeff ord hA.2.1 σ.1 τ.1 : k) = 0 := by
+        cellLcm σ.val = cellLcm τ.val → (morseGradCoeff ord hA.2.1 σ.val τ.val : k) = 0 := by
   classical
   rw [mvPolyTotalBetti_quotient_eq_morseRank_iff_sameUniv hI ord hA,
     morseGradedResolution_isMinimal_iff]

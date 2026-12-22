@@ -36,6 +36,8 @@ and the three-term coordinate-slice decomposition of $m_q(S)$.
 * K. Engel, *An Erdös-Ko-Rado theorem for the subcubes of a cube*, Combinatorica 4(2–3),
   133–140 (1984), DOI: 10.1007/bf02579213.
 * S. Jukna, *Extremal Combinatorics*, Springer (2011), DOI: 10.1007/978-3-642-17364-6.
+* Hans Ulrich Simon, *A Note on the Subcubes of the $n$-Cube*, arXiv:2405.19066 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -161,10 +163,10 @@ theorem containedSubcubeCount_one_eq_card_edgeFinset_filter {n : ℕ} (S : Finse
   rw [containedSubcubeCount_def]
   refine Finset.card_bij
     (fun (c : Subcube (Fin n)) hc ↦
-      (dimOneEquivEdgeFinset n ⟨c, (mem_containedSubcubes_iff.mp hc).1⟩).1) ?_ ?_ ?_
+      (dimOneEquivEdgeFinset n ⟨c, (mem_containedSubcubes_iff.mp hc).1⟩).val) ?_ ?_ ?_
   · intro c hc
     have hc' := mem_containedSubcubes_iff.mp hc
-    refine Finset.mem_filter.mpr ⟨(dimOneEquivEdgeFinset n ⟨c, hc'.1⟩).2, ?_⟩
+    refine Finset.mem_filter.mpr ⟨(dimOneEquivEdgeFinset n ⟨c, hc'.1⟩).property, ?_⟩
     intro x hx
     rw [coe_dimOneEquivEdgeFinset_apply, Sym2.mem_iff] at hx
     rcases hx with rfl | rfl
@@ -179,17 +181,17 @@ theorem containedSubcubeCount_one_eq_card_edgeFinset_filter {n : ℕ} (S : Finse
   · intro e he
     rcases Finset.mem_filter.mp he with ⟨he_edge, heS⟩
     let c := (dimOneEquivEdgeFinset n).symm ⟨e, he_edge⟩
-    have hc_mem : c.1 ∈ containedSubcubes 1 S := by
+    have hc_mem : c.val ∈ containedSubcubes 1 S := by
       rw [mem_containedSubcubes_iff]
-      refine ⟨c.2, ?_⟩
-      rw [verts_eq_pair_of_dim_eq_one c.2]
-      have hsym : s(c.1.lowerVertex, c.1.upperVertex) = e :=
+      refine ⟨c.property, ?_⟩
+      rw [verts_eq_pair_of_dim_eq_one c.property]
+      have hsym : s(c.val.lowerVertex, c.val.upperVertex) = e :=
         (coe_dimOneEquivEdgeFinset_apply c).symm.trans
           (congrArg Subtype.val ((dimOneEquivEdgeFinset n).apply_symm_apply ⟨e, he_edge⟩))
       rintro x (rfl | rfl)
       · exact heS _ (hsym ▸ Sym2.mem_mk_left _ _)
       · exact heS _ (hsym ▸ Sym2.mem_mk_right _ _)
-    exact ⟨c.1, hc_mem,
+    exact ⟨c.val, hc_mem,
       congrArg Subtype.val ((dimOneEquivEdgeFinset n).apply_symm_apply ⟨e, he_edge⟩)⟩
 
 end ContainedSubcubes

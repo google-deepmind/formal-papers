@@ -39,6 +39,11 @@ multi-dimensional hyperbolic conservation laws over real normed and inner produc
   `norm_sq_laxFriedrichsFlux_sub_le`.
 - **Witnesses**: `isUniformlyConvexEntropyOn_half_norm_sq`,
   `isSystemEntropyPairOn_smul_half_norm_sq`, `not_isUniformlyConvexEntropyOn_neg_half_norm_sq`.
+
+## References
+
+* Andrew Giuliani, *A two-dimensional stabilized discontinuous Galerkin method on curvilinear
+  embedded boundary grids*, arXiv:2102.01857 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

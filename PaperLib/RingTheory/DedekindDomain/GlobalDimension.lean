@@ -5,9 +5,6 @@ public import Mathlib.RingTheory.DedekindDomain.Ideal.Basic
 public import Mathlib.SetTheory.Cardinal.Continuum
 public import TauCeti.RingTheory.GlobalDimension
 
-import Mathlib.Algebra.Category.ModuleCat.ProjectiveDimension
-import TauCeti.RingTheory.Regular.ProjectiveDimension
-
 /-!
 # Global Dimension Characterization and Residue Cardinality Bounds for Dedekind Domains
 
@@ -16,10 +13,10 @@ This module establishes two classical structural theorems for Dedekind domains o
 
 1. **Hereditary domains are Dedekind domains** ($\mathrm{gldim}(A) \le 1 \iff A$ is a Dedekind
    domain): for an integral domain $A$, every nonzero projective ideal is finitely generated and
-   invertible as a fractional ideal via the dual-basis argument. Conversely, every ideal of a
-   Dedekind domain is projective, and by dimension shifting on cyclic modules $A / I$ this yields
-   the biconditional equivalence `IsDomain.isDedekindDomain_iff_globalDimension_le_one`, together
-   with `IsDedekindDomain.globalDimension_eq_one_of_not_isField` for non-field Dedekind domains.
+   invertible as a fractional ideal via the dual-basis argument. Combined with
+   `TauCeti.globalDimension_le_one_of_isDedekindDomain` and
+   `TauCeti.globalDimension_le_one_iff_forall_projective`, this yields the biconditional
+   equivalence `IsDomain.isDedekindDomain_iff_globalDimension_le_one`.
 2. **Kearnes--Oman cardinality bound for DVRs and Dedekind domains**: every discrete valuation
    ring $V$ satisfies $|V| \le |\kappa_V|^{\aleph_0}$ by embedding $V$ into
    $\prod_{r \ge 1} V / \pi^r V$ via the Hausdorff property of the maximal ideal and induction on
@@ -33,15 +30,8 @@ This module establishes two classical structural theorems for Dedekind domains o
   an integral domain is finitely generated and invertible as a fractional ideal.
 - `IsDomain.isDedekindDomain_of_forall_projective_ideal`: an integral domain in which every ideal
   is projective is a Dedekind domain.
-- `IsDomain.forall_projective_ideal_of_globalDimension_le_one`: a commutative ring of global
-  dimension at most $1$ has all ideals projective.
-- `IsDedekindDomain.forall_projective_ideal`: every ideal of a Dedekind domain is projective.
-- `IsDedekindDomain.globalDimension_le_one`: every Dedekind domain has global dimension at most
-  $1$.
 - `IsDomain.isDedekindDomain_iff_globalDimension_le_one`: an integral domain is a Dedekind domain
   if and only if its global dimension is at most $1$.
-- `IsDedekindDomain.globalDimension_eq_one_of_not_isField`: a Dedekind domain that is not a field
-  has global dimension equal to $1$.
 - `IsDiscreteValuationRing.card_le_card_residueField_pow_aleph0`: Kearnes--Oman cardinality bound
   $|V| \le |\kappa_V|^{\aleph_0}$ for a discrete valuation ring $V$.
 - `IsDedekindDomain.card_le_card_quotient_pow_aleph0`: Kearnes--Oman cardinality bound
@@ -59,7 +49,7 @@ universe u v
 
 section HereditaryDedekind
 
-open CategoryTheory FractionalIdeal Ideal
+open FractionalIdeal Ideal
 open scoped nonZeroDivisors Pointwise
 
 section DomainIdeals
@@ -79,21 +69,21 @@ theorem IsDomain.fg_and_isUnit_fractionalIdeal_of_projective_ideal {I : Ideal A}
   have hsupport : ∀ x : I, (s x).support ⊆ F := by
     intro x j hj
     have hxj : s x j ≠ 0 := Finsupp.mem_support_iff.mp hj
-    have hcomm : a * s x j = x.1 * s a' j := by
+    have hcomm : a * s x j = x.val * s a' j := by
       have h1 : s (a • x) = a • s x := map_smul s a x
-      have h2 : s (x.1 • a') = x.1 • s a' := map_smul s x.1 a'
-      have heq : a • x = x.1 • a' := Subtype.ext (mul_comm a x.1)
+      have h2 : s (x.val • a') = x.val • s a' := map_smul s x.val a'
+      have heq : a • x = x.val • a' := Subtype.ext (mul_comm a x.val)
       have h3 := DFunLike.congr_fun (h1.symm.trans (congrArg s heq |>.trans h2)) j
-      simpa [Finsupp.smul_apply, smul_eq_mul] using h3
+      simpa [smul_apply, smul_eq_mul] using h3
     by_contra hjF
     have hzero : s a' j = 0 := Finsupp.notMem_support_iff.mp hjF
     rw [hzero, mul_zero] at hcomm
     exact hxj ((mul_eq_zero.mp hcomm).resolve_left ha0)
-  have hrep : ∀ x : I, x.1 = ∑ j ∈ F, s x j * j.1 := by
+  have hrep : ∀ x : I, x.val = ∑ j ∈ F, s x j * j.val := by
     intro x
     have hx := congrArg Subtype.val (hs x)
-    have hsum : (Finsupp.linearCombination A id (s x)).1 =
-        ∑ j ∈ (s x).support, s x j * j.1 := by
+    have hsum : (Finsupp.linearCombination A id (s x)).val =
+        ∑ j ∈ (s x).support, s x j * j.val := by
       rw [Finsupp.linearCombination_apply, Finsupp.sum, Submodule.coe_sum]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       simp [smul_eq_mul]
@@ -106,9 +96,9 @@ theorem IsDomain.fg_and_isUnit_fractionalIdeal_of_projective_ideal {I : Ideal A}
     · rw [Ideal.span_le]
       rintro y hy
       rcases Finset.mem_image.mp hy with ⟨j, _, rfl⟩
-      exact j.2
+      exact j.property
     · intro x hx
-      rw [show x = (⟨x, hx⟩ : I).1 from rfl, hrep ⟨x, hx⟩]
+      rw [show x = (⟨x, hx⟩ : I).val from rfl, hrep ⟨x, hx⟩]
       refine Ideal.sum_mem _ fun j hj ↦ ?_
       exact Ideal.mul_mem_left _ (s ⟨x, hx⟩ j)
         (Ideal.subset_span (Finset.mem_image_of_mem _ hj))
@@ -130,7 +120,7 @@ theorem IsDomain.fg_and_isUnit_fractionalIdeal_of_projective_ideal {I : Ideal A}
       have h2 : s (x • a') = x • s a' := map_smul s x a'
       have heq : a • (⟨x, hxI⟩ : I) = x • a' := Subtype.ext (mul_comm a x)
       have h3 := DFunLike.congr_fun (h1.symm.trans (congrArg s heq |>.trans h2)) j
-      simpa [Finsupp.smul_apply, smul_eq_mul] using h3
+      simpa [smul_apply, smul_eq_mul] using h3
     dsimp only [q]
     rw [div_mul_eq_mul_div, eq_div_iff haK, ← map_mul, ← map_mul, mul_comm (s ⟨x, hxI⟩ j) a,
       hcomm, mul_comm]
@@ -141,9 +131,9 @@ theorem IsDomain.fg_and_isUnit_fractionalIdeal_of_projective_ideal {I : Ideal A}
     rw [mul_comm]
     exact (mem_inv_iff hIfrac).mp hy x hx
   · rw [FractionalIdeal.one_le]
-    have hsum_one : ∑ j ∈ F, algebraMap A K j.1 * q j = 1 := by
-      have h1 : ∑ j ∈ F, algebraMap A K j.1 * q j =
-          (∑ j ∈ F, algebraMap A K (s a' j * j.1)) / algebraMap A K a := by
+    have hsum_one : ∑ j ∈ F, algebraMap A K j.val * q j = 1 := by
+      have h1 : ∑ j ∈ F, algebraMap A K j.val * q j =
+          (∑ j ∈ F, algebraMap A K (s a' j * j.val)) / algebraMap A K a := by
         rw [div_eq_mul_inv, Finset.sum_mul]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
         dsimp only [q]
@@ -152,7 +142,7 @@ theorem IsDomain.fg_and_isUnit_fractionalIdeal_of_projective_ideal {I : Ideal A}
       rw [h1, ← map_sum, ← hrep a', div_self haK]
     rw [← hsum_one]
     exact Submodule.sum_mem _ fun j _ ↦
-      FractionalIdeal.mul_mem_mul (mem_coeIdeal_of_mem A⁰ j.2) (hq_mem j)
+      FractionalIdeal.mul_mem_mul (mem_coeIdeal_of_mem A⁰ j.property) (hq_mem j)
 
 /-- An integral domain in which every ideal is projective is a Dedekind domain. -/
 theorem IsDomain.isDedekindDomain_of_forall_projective_ideal
@@ -181,156 +171,13 @@ theorem IsDomain.isDedekindDomain_of_forall_projective_ideal
 
 end DomainIdeals
 
-section GlobalDimIdeals
-
-/-- In a commutative ring of global dimension at most $1$, every ideal is projective. -/
-theorem IsDomain.forall_projective_ideal_of_globalDimension_le_one {A : Type u} [CommRing A]
-    (h : TauCeti.globalDimension.{u} A ≤ 1) (I : Ideal A) : Module.Projective A I := by
-  have hQ : HasProjectiveDimensionLE (ModuleCat.of A (A ⧸ I)) 1 :=
-    (TauCeti.globalDimension_le_iff_hasProjectiveDimensionLE.{u} A 1).mp h
-      (ModuleCat.of A (A ⧸ I))
-  have hker : HasProjectiveDimensionLE (ModuleCat.of A (LinearMap.ker I.mkQ)) 0 :=
-    (LinearMap.hasProjectiveDimensionLE_succ_iff_ker I.mkQ_surjective 0).mp hQ
-  have hcat : Projective (ModuleCat.of A (LinearMap.ker I.mkQ)) :=
-    (projective_iff_hasProjectiveDimensionLE_zero _).mpr hker
-  have hmod : Module.Projective A (LinearMap.ker I.mkQ) :=
-    (IsProjective.iff_projective (R := A) (LinearMap.ker I.mkQ)).mpr hcat
-  exact Module.Projective.of_equiv' (LinearEquiv.ofEq (LinearMap.ker I.mkQ) I I.ker_mkQ)
-
-end GlobalDimIdeals
-
-section DedekindGlobalDim
-
-variable {A : Type u} [CommRing A] [IsDedekindDomain A]
-
-/-- Every ideal of a Dedekind domain is a projective module. -/
-theorem IsDedekindDomain.forall_projective_ideal (I : Ideal A) :
-    Module.Projective A I := by
-  classical
-  by_cases hI : I = ⊥
-  · subst hI
-    refine ⟨⟨0, fun x ↦ ?_⟩⟩
-    exact Subsingleton.elim _ x
-  · let K := FractionRing A
-    have hIfrac : (I : FractionalIdeal A⁰ K) ≠ 0 := coeIdeal_ne_zero.mpr hI
-    have hmul : (I : FractionalIdeal A⁰ K) * (I : FractionalIdeal A⁰ K)⁻¹ = 1 :=
-      mul_inv_cancel₀ hIfrac
-    have hone : (1 : K) ∈ (I : FractionalIdeal A⁰ K) * (I : FractionalIdeal A⁰ K)⁻¹ := by
-      rw [hmul]
-      exact FractionalIdeal.one_mem_one A⁰
-    obtain ⟨S, T, hSI, hTinv, hmem⟩ := mem_span_mul_finite_of_mem_mul hone
-    have hmem_span : (1 : K) ∈ Submodule.span A ((S * T : Finset K) : Set K) := by
-      simpa only [Finset.coe_mul] using hmem
-    rw [Finsupp.mem_span_iff_linearCombination] at hmem_span
-    obtain ⟨c, hc⟩ := hmem_span
-    have hdecomp : ∃ (n : ℕ) (x : Fin n → I) (q : Fin n → K),
-        (∀ i, q i ∈ (I : FractionalIdeal A⁰ K)⁻¹) ∧
-        ∑ i, algebraMap A K (x i).1 * q i = 1 := by
-      have hprod : ∀ z ∈ (S * T : Finset K),
-          ∃ y : I, ∃ q : K, q ∈ (I : FractionalIdeal A⁰ K)⁻¹ ∧
-            z = algebraMap A K y.1 * q := by
-        intro z hz
-        rcases Finset.mem_mul.mp hz with ⟨u, huS, v, hvT, rfl⟩
-        rcases (mem_coeIdeal A⁰).mp (hSI huS) with ⟨y, hyI, rfl⟩
-        exact ⟨⟨y, hyI⟩, v, hTinv hvT, rfl⟩
-      choose y q hq hyq using hprod
-      let e := (S * T).equivFin
-      refine ⟨(S * T).card, fun i ↦ y (e.symm i).1 (e.symm i).2,
-        fun i ↦ algebraMap A K (c (e.symm i)) * q (e.symm i).1 (e.symm i).2,
-        fun i ↦ ?_, ?_⟩
-      · dsimp only
-        rw [← Algebra.smul_def, ← FractionalIdeal.mem_coeToSubmodule]
-        exact Submodule.smul_mem _ (c (e.symm i)) (FractionalIdeal.mem_coeToSubmodule.mpr (hq _ _))
-      · rw [← hc, Finsupp.linearCombination_apply, Finsupp.sum_fintype _ _ (by simp)]
-        refine Fintype.sum_equiv e.symm _ _ fun i ↦ ?_
-        rw [Algebra.smul_def, hyq (e.symm i).1 (e.symm i).2]
-        ring
-    obtain ⟨n, x, q, hq, hsum⟩ := hdecomp
-    have hqx : ∀ (i : Fin n) (y : I), ∃ r : A, algebraMap A K r = q i * algebraMap A K y.1 := by
-      intro i y
-      have h1 : q i * algebraMap A K y.1 ∈ (1 : FractionalIdeal A⁰ K) :=
-        (mem_inv_iff hIfrac).mp (hq i) (algebraMap A K y.1) (mem_coeIdeal_of_mem A⁰ y.2)
-      exact (mem_one_iff A⁰).mp h1
-    choose f hf using hqx
-    have hf_add : ∀ (i : Fin n) (y z : I), f i (y + z) = f i y + f i z := by
-      intro i y z
-      apply IsFractionRing.injective A K
-      rw [map_add, hf, hf, hf]
-      push_cast
-      ring
-    have hf_smul : ∀ (i : Fin n) (r : A) (y : I), f i (r • y) = r * f i y := by
-      intro i r y
-      apply IsFractionRing.injective A K
-      have hval : (r • y : I).1 = r * y.1 := rfl
-      rw [map_mul, hf, hf, hval, map_mul]
-      ring
-    let φ : Fin n → (I →ₗ[A] A) := fun i ↦
-      { toFun := f i
-        map_add' := hf_add i
-        map_smul' := fun r y ↦ by simpa [smul_eq_mul] using hf_smul i r y }
-    let inc : I →ₗ[A] (Fin n → A) :=
-      { toFun := fun y i ↦ φ i y
-        map_add' := fun y z ↦ by ext i; exact map_add (φ i) y z
-        map_smul' := fun r y ↦ by ext i; exact map_smul (φ i) r y }
-    let proj : (Fin n → A) →ₗ[A] I :=
-      { toFun := fun v ↦ ∑ i, v i • x i
-        map_add' := fun v w ↦ by
-          simp only [Pi.add_apply, add_smul, Finset.sum_add_distrib]
-        map_smul' := fun r v ↦ by
-          simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.smul_sum, mul_smul] }
-    refine Module.Projective.of_split inc proj ?_
-    ext y
-    apply IsFractionRing.injective A K
-    have hcomp : ((proj ∘ₗ inc) y).1 = ∑ i, f i y * (x i).1 := by
-      simp [proj, inc, φ, smul_eq_mul]
-    rw [hcomp, LinearMap.id_apply, map_sum]
-    calc
-      ∑ i, algebraMap A K (f i y * (x i).1)
-          = ∑ i, (q i * algebraMap A K y.1) * algebraMap A K (x i).1 := by
-            refine Finset.sum_congr rfl fun i _ ↦ ?_
-            rw [map_mul, hf i y]
-      _ = (∑ i, algebraMap A K (x i).1 * q i) * algebraMap A K y.1 := by
-            rw [Finset.sum_mul]
-            refine Finset.sum_congr rfl fun i _ ↦ by ring
-      _ = algebraMap A K y.1 := by rw [hsum, one_mul]
-
-/-- Every Dedekind domain has global dimension at most $1$. -/
-theorem IsDedekindDomain.globalDimension_le_one [Small.{v} A] :
-    TauCeti.globalDimension.{v} A ≤ 1 := by
-  rw [TauCeti.globalDimension_eq_globalDimension.{v, u} A]
-  refine ((TauCeti.globalDimension_le_tfae.{u} A 1).out 3 1).mp fun I ↦ ?_
-  have hprojI : Module.Projective A I := IsDedekindDomain.forall_projective_ideal I
-  have hprojKer : Module.Projective A (LinearMap.ker I.mkQ) :=
-    Module.Projective.of_equiv' (LinearEquiv.ofEq I (LinearMap.ker I.mkQ) I.ker_mkQ.symm)
-  have hpd0 : HasProjectiveDimensionLE (ModuleCat.of A (LinearMap.ker I.mkQ)) 0 :=
-    (projective_iff_hasProjectiveDimensionLE_zero _).mp
-      ((IsProjective.iff_projective (R := A) (LinearMap.ker I.mkQ)).mp hprojKer)
-  have hpd1 : HasProjectiveDimensionLE (ModuleCat.of A (A ⧸ I)) 1 :=
-    (LinearMap.hasProjectiveDimensionLE_succ_iff_ker I.mkQ_surjective 0).mpr hpd0
-  exact ModuleCat.hasProjectiveDimensionLE_of_linearEquiv.{u, u}
-    (M := ModuleCat.of A (A ⧸ I)) (Shrink.linearEquiv.{u} A (A ⧸ I)).symm 1
-
-/-- A Dedekind domain that is not a field has global dimension equal to $1$. -/
-theorem IsDedekindDomain.globalDimension_eq_one_of_not_isField [Small.{v} A]
-    (hA : ¬ IsField A) : TauCeti.globalDimension.{v} A = 1 := by
-  refine le_antisymm IsDedekindDomain.globalDimension_le_one ?_
-  obtain ⟨I, hbot, htop⟩ := Ring.not_isField_iff_exists_ideal_bot_lt_and_lt_top.mp hA
-  obtain ⟨a, haI, ha0⟩ := I.ne_bot_iff.mp hbot.ne'
-  have ha' : ¬ IsUnit a := fun hu ↦ htop.ne (Ideal.eq_top_of_isUnit_mem I haI hu)
-  exact (ModuleCat.projectiveDimension_quotient_span_singleton_eq_one
-    (mem_nonZeroDivisors_of_ne_zero ha0) ha').symm.le.trans
-    (ModuleCat.projectiveDimension_le_globalDimension _)
-
-end DedekindGlobalDim
-
 /-- An integral domain is a Dedekind domain if and only if its global dimension is at most $1$. -/
 theorem IsDomain.isDedekindDomain_iff_globalDimension_le_one {A : Type u} [CommRing A]
     [IsDomain A] [Small.{v} A] :
-    IsDedekindDomain A ↔ TauCeti.globalDimension.{v} A ≤ 1 := by
-  refine ⟨fun _ ↦ IsDedekindDomain.globalDimension_le_one, fun h ↦ ?_⟩
-  rw [TauCeti.globalDimension_eq_globalDimension.{v, u} A] at h
-  exact IsDomain.isDedekindDomain_of_forall_projective_ideal
-    (IsDomain.forall_projective_ideal_of_globalDimension_le_one h)
+    IsDedekindDomain A ↔ TauCeti.globalDimension.{v} A ≤ 1 :=
+  ⟨fun _ ↦ TauCeti.globalDimension_le_one_of_isDedekindDomain, fun h ↦
+    IsDomain.isDedekindDomain_of_forall_projective_ideal
+      ((TauCeti.globalDimension_le_one_iff_forall_projective.{v, u} A).mp h)⟩
 
 end HereditaryDedekind
 
@@ -512,12 +359,12 @@ open Polynomial
 /-- Positive witness: $\mathbb{Z}$ is a Dedekind domain and hence has global dimension at most
 $1$. -/
 theorem IsDomain.globalDimension_int_le_one : TauCeti.globalDimension.{0} ℤ ≤ 1 :=
-  IsDedekindDomain.globalDimension_le_one
+  TauCeti.globalDimension_le_one_of_isDedekindDomain
 
 /-- Positive witness: $\mathbb{Q}$ is a field (hence a Dedekind domain) and has global dimension
 at most $1$. -/
 theorem IsDomain.globalDimension_rat_le_one : TauCeti.globalDimension.{0} ℚ ≤ 1 :=
-  IsDedekindDomain.globalDimension_le_one
+  TauCeti.globalDimension_le_one_of_isDedekindDomain
 
 /-- Negative witness: $\mathbb{Z}[X]$ is not a Dedekind domain (its nonzero prime ideal $(X)$ is
 strictly contained in $(2, X)$), so its global dimension exceeds $1$. -/

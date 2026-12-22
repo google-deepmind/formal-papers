@@ -65,6 +65,8 @@ all proved unconditionally under standard Lean axioms (`propext`, `Classical.cho
   Springer, New York, 2001, doi:10.1007/978-1-4419-8616-0.
 * N. Jacobson, *Basic Algebra. II*, 2nd ed., W. H. Freeman and Company, New York, 1989.
 * N. Bourbaki, *Algebra. I. Chapters 1–3*, Springer-Verlag, Berlin, 1998, ISBN 3-540-64243-9.
+* Marat Nasrutdinov, Serge Tronin, *RSA cryptosystem for rings with commuting ideals*,
+  arXiv:2206.14775 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -187,8 +189,8 @@ private lemma mem_twoSidedIdeal_iff_forall_eval {ι : Type*} [Finite ι] {R : ι
   classical
   cases nonempty_fintype ι
   refine ⟨fun hx i ↦ ?_, fun hx ↦ ?_⟩
-  · exact (TwoSidedIdeal.mem_map_iff_of_surjective (Pi.evalRingHom R i)
-      (Function.surjective_eval i)).mpr ⟨x, hx, rfl⟩
+  · exact (TwoSidedIdeal.mem_map_iff_of_surjective
+      (f := Pi.evalRingHom R i) (Function.surjective_eval i)).mpr ⟨x, hx, rfl⟩
   · have hsum : x = ∑ i : ι, Pi.single i (1 : R i) * x := by
       ext j
       rw [Finset.sum_apply, Finset.sum_eq_single j]
@@ -199,8 +201,8 @@ private lemma mem_twoSidedIdeal_iff_forall_eval {ι : Type*} [Finite ι] {R : ι
         exact False.elim (hj (Finset.mem_univ j))
     rw [hsum]
     refine TwoSidedIdeal.finsetSum_mem I Finset.univ _ fun i _hi ↦ ?_
-    obtain ⟨y, hy, hyi⟩ := (TwoSidedIdeal.mem_map_iff_of_surjective (Pi.evalRingHom R i)
-      (Function.surjective_eval i)).mp (hx i)
+    obtain ⟨y, hy, hyi⟩ := (TwoSidedIdeal.mem_map_iff_of_surjective
+      (f := Pi.evalRingHom R i) (Function.surjective_eval i)).mp (hx i)
     have heq : Pi.single i (1 : R i) * x = Pi.single i (1 : R i) * y := by
       rw [← Pi.single_mul_left (1 : R i) (f := x), ← Pi.single_mul_left (1 : R i) (f := y),
         one_mul, one_mul, ← Pi.evalRingHom_apply R i y, hyi]
@@ -234,14 +236,16 @@ private lemma mem_twoSidedIdeal_iff_fst_snd {R S : Type*} [Ring R] [Ring S]
     (I : TwoSidedIdeal (R × S)) (x : R × S) :
     x ∈ I ↔ x.1 ∈ I.map (RingHom.fst R S) ∧ x.2 ∈ I.map (RingHom.snd R S) := by
   refine ⟨fun hx ↦ ⟨?_, ?_⟩, fun ⟨h1, h2⟩ ↦ ?_⟩
-  · exact (TwoSidedIdeal.mem_map_iff_of_surjective (RingHom.fst R S) Prod.fst_surjective).mpr
-      ⟨x, hx, rfl⟩
-  · exact (TwoSidedIdeal.mem_map_iff_of_surjective (RingHom.snd R S) Prod.snd_surjective).mpr
-      ⟨x, hx, rfl⟩
+  · exact (TwoSidedIdeal.mem_map_iff_of_surjective
+      (f := RingHom.fst R S) Prod.fst_surjective).mpr ⟨x, hx, rfl⟩
+  · exact (TwoSidedIdeal.mem_map_iff_of_surjective
+      (f := RingHom.snd R S) Prod.snd_surjective).mpr ⟨x, hx, rfl⟩
   · obtain ⟨y, hy, hy1⟩ :=
-      (TwoSidedIdeal.mem_map_iff_of_surjective (RingHom.fst R S) Prod.fst_surjective).mp h1
+      (TwoSidedIdeal.mem_map_iff_of_surjective
+        (f := RingHom.fst R S) Prod.fst_surjective).mp h1
     obtain ⟨z, hz, hz2⟩ :=
-      (TwoSidedIdeal.mem_map_iff_of_surjective (RingHom.snd R S) Prod.snd_surjective).mp h2
+      (TwoSidedIdeal.mem_map_iff_of_surjective
+        (f := RingHom.snd R S) Prod.snd_surjective).mp h2
     have hdecomp : x = ((1 : R), (0 : S)) * y + ((0 : R), (1 : S)) * z := by
       ext
       · simpa using hy1.symm
@@ -313,19 +317,19 @@ private lemma compress_neg {R : Type*} [NonUnitalRing R] {e : R} (he : IsIdempot
 
 private lemma compress_mul_corner_mul {R : Type*} [Ring R] {e : R} (he : IsIdempotentElem e)
     (r : R) (a : he.Corner) (s : R) :
-    he.compress (r * a.1 * s) = he.compress r * a * he.compress s := by
+    he.compress (r * a.val * s) = he.compress r * a * he.compress s := by
   apply Subtype.ext
   simp only [IsIdempotentElem.val_compress, IsIdempotentElem.Corner.val_mul]
   calc
-    e * (r * a.1 * s) * e = e * r * (e * a.1 * e) * s * e := by
+    e * (r * a.val * s) * e = e * r * (e * a.val * e) * s * e := by
       rw [he.mul_corner_val a, he.corner_val_mul a]
       simp only [mul_assoc]
-    _ = (e * r * e) * a.1 * (e * s * e) := by
+    _ = (e * r * e) * a.val * (e * s * e) := by
       simp only [mul_assoc]
 
 private lemma compress_mul_mul_mem_of_mem_span {R : Type*} [Ring R] {e : R}
     (he : IsIdempotentElem e) (A : TwoSidedIdeal he.Corner) {x : R}
-    (hx : x ∈ TwoSidedIdeal.span ((fun a : he.Corner ↦ a.1) '' (A : Set he.Corner))) :
+    (hx : x ∈ TwoSidedIdeal.span ((fun a : he.Corner ↦ a.val) '' (A : Set he.Corner))) :
     ∀ r s : R, he.compress (r * x * s) ∈ A := by
   induction hx using TwoSidedIdeal.span_induction with
   | mem w hw =>
@@ -354,15 +358,15 @@ private lemma compress_mul_mul_mem_of_mem_span {R : Type*} [Ring R] {e : R}
 
 private lemma compress_mem_of_mem_span {R : Type*} [Ring R] {e : R}
     (he : IsIdempotentElem e) (A : TwoSidedIdeal he.Corner) {x : R}
-    (hx : x ∈ TwoSidedIdeal.span ((fun a : he.Corner ↦ a.1) '' (A : Set he.Corner))) :
+    (hx : x ∈ TwoSidedIdeal.span ((fun a : he.Corner ↦ a.val) '' (A : Set he.Corner))) :
     he.compress x ∈ A := by
   simpa only [one_mul, mul_one] using compress_mul_mul_mem_of_mem_span he A hx 1 1
 
 private lemma compress_mul_mul_mem_mul_of_mem_span {R : Type*} [Ring R] {e : R}
     (he : IsIdempotentElem e) (A B : TwoSidedIdeal he.Corner) {y : R}
-    (hy : y ∈ TwoSidedIdeal.span ((fun b : he.Corner ↦ b.1) '' (B : Set he.Corner))) :
+    (hy : y ∈ TwoSidedIdeal.span ((fun b : he.Corner ↦ b.val) '' (B : Set he.Corner))) :
     ∀ (r : R) {a' : R},
-      a' ∈ TwoSidedIdeal.span ((fun a : he.Corner ↦ a.1) '' (A : Set he.Corner)) →
+      a' ∈ TwoSidedIdeal.span ((fun a : he.Corner ↦ a.val) '' (A : Set he.Corner)) →
       he.compress (r * y * a') ∈ B * A := by
   induction hy using TwoSidedIdeal.span_induction with
   | mem w hw =>
@@ -389,15 +393,15 @@ private lemma compress_mul_mul_mem_mul_of_mem_span {R : Type*} [Ring R] {e : R}
   | right_absorb u v _hv ihv =>
     intro r a' ha'
     simpa only [mul_assoc] using ihv r
-      ((TwoSidedIdeal.span ((fun a : he.Corner ↦ a.1) '' (A : Set he.Corner))).mul_mem_left
+      ((TwoSidedIdeal.span ((fun a : he.Corner ↦ a.val) '' (A : Set he.Corner))).mul_mem_left
         u a' ha')
 
 private lemma mul_le_mul_comm_corner {R : Type*} [Ring R] [Ring.IsCommutingIdealRing R] {e : R}
     (he : IsIdempotentElem e) (A B : TwoSidedIdeal he.Corner) : A * B ≤ B * A := by
   let A' : TwoSidedIdeal R :=
-    TwoSidedIdeal.span ((fun a : he.Corner ↦ a.1) '' (A : Set he.Corner))
+    TwoSidedIdeal.span ((fun a : he.Corner ↦ a.val) '' (A : Set he.Corner))
   let B' : TwoSidedIdeal R :=
-    TwoSidedIdeal.span ((fun b : he.Corner ↦ b.1) '' (B : Set he.Corner))
+    TwoSidedIdeal.span ((fun b : he.Corner ↦ b.val) '' (B : Set he.Corner))
   have hcompress : ∀ z ∈ B' * A', he.compress z ∈ B * A := by
     intro z hz
     refine TwoSidedIdeal.mul_induction_on hz (fun b' hb' a' ha' ↦ ?_) ?_ ?_ ?_
@@ -406,11 +410,11 @@ private lemma mul_le_mul_comm_corner {R : Type*} [Ring R] [Ring.IsCommutingIdeal
     · intro u v hu hv; rw [he.compress_add]; exact (B * A).add_mem hu hv
     · intro u hu; rw [compress_neg he]; exact (B * A).neg_mem hu
   refine TwoSidedIdeal.mul_le.mpr fun a ha b hb ↦ ?_
-  have hab' : (a * b).1 ∈ B' * A' := by
+  have hab' : (a * b).val ∈ B' * A' := by
     rw [← TwoSidedIdeal.mul_comm_of_isCommutingIdealRing A' B', IsIdempotentElem.Corner.val_mul]
     exact TwoSidedIdeal.mul_mem_mul (TwoSidedIdeal.subset_span ⟨a, ha, rfl⟩)
       (TwoSidedIdeal.subset_span ⟨b, hb, rfl⟩)
-  simpa only [he.compress_val] using hcompress (a * b).1 hab'
+  simpa only [he.compress_val] using hcompress (a * b).val hab'
 
 /-- Every idempotent corner `eRe` (`he.Corner`) of a unital CI-ring `R` is a CI-ring. -/
 instance instIsCommutingIdealRing {R : Type*} [Ring R] [Ring.IsCommutingIdealRing R] {e : R}

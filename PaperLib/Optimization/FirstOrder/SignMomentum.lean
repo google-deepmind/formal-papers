@@ -83,6 +83,11 @@ static regret bounds on `EuclideanSpace ℝ (Fin d)`:
   `Optimization.exists_emaRollout_exceeds_of_beta_gt_one`,
   `Optimization.exists_nonconvex_violates_gradient_ineq`,
   `Optimization.exists_nonmonotone_weights_exceeds_telescoping`.
+
+## References
+
+* Yizhou Liu, Ziming Liu, Jeff Gore, *FOCUS: First Order Concentrated Updating Scheme*,
+  arXiv:2501.12243 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

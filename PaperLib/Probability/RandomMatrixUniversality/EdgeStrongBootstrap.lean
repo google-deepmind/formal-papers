@@ -315,7 +315,7 @@ private theorem strong_step_column_boot {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v
     (hg_supp : g ∈ supportEvent E)
     {E_re : ℝ} (hre1 : 3 / 2 ≤ E_re) (hre2 : E_re ≤ 4)
     (hcol_in : ∀ k' : Fin (Nat.ceil ((2 - (N : ℝ) ^ (-1 + γ)) / (N : ℝ) ^ (-6 : ℤ)) + 1),
-      let z : ℂ := ⟨E_re, natGrid ((N : ℝ) ^ (-1 + γ)) 2 ((N : ℝ) ^ (-6 : ℤ)) k'.1⟩
+      let z : ℂ := ⟨E_re, natGrid ((N : ℝ) ^ (-1 + γ)) 2 ((N : ℝ) ^ (-6 : ℤ)) k'.val⟩
       let Λ : ℝ := min ((N : ℝ) ^ (-min (γ / 8) (1 / 12))) ((N : ℝ) ^ β * edgeControl N ε z)
       (∀ a b : Fin N, z.re * ‖E.res g z a b - blockResolvent E.B z a b‖ ≤ 1 / 50) ∧
       (∀ a b : Fin N, ‖E.res g z a b - blockResolvent E.B z a b‖ ≤ min c₁ (1 / 2) / 10000) ∧
@@ -324,7 +324,7 @@ private theorem strong_step_column_boot {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v
         ‖E.res g z a b‖ ≤ Λ + (16 / z.re ^ 2) *
           ∑ x ∈ comp E.T a, ∑ y ∈ comp E.T b, ‖hermOfCoord g x y‖))
     (hcol_ldi : ∀ k' : Fin (Nat.ceil ((2 - (N : ℝ) ^ (-1 + γ)) / (N : ℝ) ^ (-6 : ℤ)) + 1),
-      let z : ℂ := ⟨E_re, natGrid ((N : ℝ) ^ (-1 + γ)) 2 ((N : ℝ) ^ (-6 : ℤ)) k'.1⟩
+      let z : ℂ := ⟨E_re, natGrid ((N : ℝ) ^ (-1 + γ)) 2 ((N : ℝ) ^ (-6 : ℤ)) k'.val⟩
       let Λ : ℝ := min ((N : ℝ) ^ (-min (γ / 8) (1 / 12))) ((N : ℝ) ^ β * edgeControl N ε z)
       let I_G : ℝ := 90 * (resolventTransform (semicircleReal 0 1) z).im + 2 * Λ +
         (N : ℝ) ^ (-(1 : ℝ) / 3 - stage2Delta ε)
@@ -334,14 +334,14 @@ private theorem strong_step_column_boot {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v
       let τ : ℝ := (N : ℝ) ^ ζ * σ
       g ∈ StrongPointLdi E z I_G (4 / z.re) M_off τ τ τ τ)
     (hcol_fl : ∀ k' : Fin (Nat.ceil ((2 - (N : ℝ) ^ (-1 + γ)) / (N : ℝ) ^ (-6 : ℤ)) + 1),
-      let z : ℂ := ⟨E_re, natGrid ((N : ℝ) ^ (-1 + γ)) 2 ((N : ℝ) ^ (-6 : ℤ)) k'.1⟩
+      let z : ℂ := ⟨E_re, natGrid ((N : ℝ) ^ (-1 + γ)) 2 ((N : ℝ) ^ (-6 : ℤ)) k'.val⟩
       let σ : ℝ := min ((N : ℝ) ^ (-2 * min (γ / 8) (1 / 12)))
         ((N : ℝ) ^ (β / 2) * edgeControl N ε z)
       ‖(N : ℂ)⁻¹ * ∑ i ∈ (blockVerts E.T)ᶜ, rowFluct E i (fun g' ↦ (E.res g' z i i)⁻¹) g‖ ≤
         (N : ℝ) ^ (5 * ζ) * σ ^ 2)
     (k : Fin (Nat.ceil ((2 - (N : ℝ) ^ (-1 + γ)) / (N : ℝ) ^ (-6 : ℤ)) + 1)) :
     StrongStepOut E γ ζ β g
-      ⟨E_re, natGrid ((N : ℝ) ^ (-1 + γ)) 2 ((N : ℝ) ^ (-6 : ℤ)) k.1⟩ := by
+      ⟨E_re, natGrid ((N : ℝ) ^ (-1 + γ)) 2 ((N : ℝ) ^ (-6 : ℤ)) k.val⟩ := by
   have hN16 : 16 ≤ N := by omega
   have hNpos : (0 : ℝ) < N := by exact_mod_cast (by omega : 0 < N)
   have hN1 : (1 : ℝ) ≤ N := by exact_mod_cast (by omega : 1 ≤ N)
@@ -365,7 +365,7 @@ private theorem strong_step_column_boot {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v
   let Moff (z : ℂ) : ℝ := 3 * (Λin z + 192 * (N : ℝ) ^ (-stage2OffExp ε))
   let σG (z : ℂ) : ℝ := min ((N : ℝ) ^ (-2 * ρ₀)) ((N : ℝ) ^ (β / 2) * edgeControl N ε z)
   let τG (z : ℂ) : ℝ := (N : ℝ) ^ ζ * σG z
-  let zK (k' : Fin (Kη + 1)) : ℂ := ⟨E_re, natGrid ηmin 2 h k'.1⟩
+  let zK (k' : Fin (Kη + 1)) : ℂ := ⟨E_re, natGrid ηmin 2 h k'.val⟩
   have hN_sq : 180 * 432 ^ 2 * (N : ℝ) ^ (-2 * stage2OffExp ε) ≤ (N : ℝ) ^ (-stage2DiagExp ε) := by
     calc 180 * 432 ^ 2 * (N : ℝ) ^ (-2 * stage2OffExp ε)
         = (180 * 432 ^ 2 * (N : ℝ) ^ (-stage2Delta ε)) * (N : ℝ) ^ (-stage2DiagExp ε) := by
@@ -374,7 +374,7 @@ private theorem strong_step_column_boot {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v
       _ ≤ 1 * (N : ℝ) ^ (-stage2DiagExp ε) := mul_le_mul_of_nonneg_right hN_sq_b (by positivity)
       _ = (N : ℝ) ^ (-stage2DiagExp ε) := one_mul _
   have hsh (k' : Fin (Kη + 1)) := by
-    have him' := natGrid_mem hηmin_le2 hh_nn k'.1
+    have him' := natGrid_mem hηmin_le2 hh_nn k'.val
     have hz_pos' : 0 < (zK k').im := hηmin_pos.trans_le him'.1
     have hsc' := strong_point_scale_bounds E hN16 hγ hγ1 rfl hβ0 hβ1 hζ hζ_ρ hζ_δ
       hN_B hN_20 hN_R hN_O hN_R1 hN_ρ (z := zK k') hre1 hre2 him'.1 him'.2
@@ -450,7 +450,7 @@ private theorem strong_step_column_boot {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v
       _ = c₀ / 10000 := by simp [Finset.sum_const, nsmul_eq_mul, hNpos.ne']
       _ ≤ 1 / 20000 := by linarith
   have hdob (k' : Fin (Kη + 1)) := by
-    have him' := natGrid_mem hηmin_le2 hh_nn k'.1
+    have him' := natGrid_mem hηmin_le2 hh_nn k'.val
     have hz_pos' : 0 < (zK k').im := hηmin_pos.trans_le him'.1
     have hsc' := strong_point_scale_bounds E hN16 hγ hγ1 rfl hβ0 hβ1 hζ hζ_ρ hζ_δ
       hN_B hN_20 hN_R hN_O hN_R1 hN_ρ (z := zK k') hre1 hre2 him'.1 him'.2
@@ -487,16 +487,16 @@ private theorem strong_step_column_boot {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v
       let vbar : ℂ := (N : ℂ)⁻¹ * ∑ i : Fin N, (E.res g z i i - blockResolvent E.B z i i)
       ‖vbar * (vbar + semicircleStabilityDenom 0 1 z)‖ ≤ (1 / 100) * ‖vbar‖ ^ 2 + Bcol m' := by
     let k' : Fin (Kη + 1) := ⟨m', Nat.lt_succ_of_le hm'⟩
-    have him' := natGrid_mem hηmin_le2 hh_nn k'.1
+    have him' := natGrid_mem hηmin_le2 hh_nn k'.val
     have hsc' := strong_point_scale_bounds E hN16 hγ hγ1 rfl hβ0 hβ1 hζ hζ_ρ hζ_δ
       hN_B hN_20 hN_R hN_O hN_R1 hN_ρ (z := zK k') hre1 hre2 him'.1 him'.2
     exact (hdob k').1.trans (add_le_add le_rfl hsc'.2.2.2.1)
   have hboot := strong_vertical_bootstrap E g hηmin_pos hηmin_le2 hη_inv Kη hBcol_pos hBcol_mono
-    hstep_small hinit hquad_col k.1 (Nat.lt_succ_iff.mp k.2)
-  have him := natGrid_mem hηmin_le2 hh_nn k.1
+    hstep_small hinit hquad_col k.val (Nat.lt_succ_iff.mp k.isLt)
+  have him := natGrid_mem hηmin_le2 hh_nn k.val
   have hsc := strong_point_scale_bounds E hN16 hγ hγ1 rfl hβ0 hβ1 hζ hζ_ρ hζ_δ
     hN_B hN_20 hN_R hN_O hN_R1 hN_ρ (z := zK k) hre1 hre2 him.1 him.2
-  have hrtB : Real.sqrt (Bcol k.1) = (N : ℝ) ^ (3 * ζ) * σG (zK k) := by
+  have hrtB : Real.sqrt (Bcol k.val) = (N : ℝ) ^ (3 * ζ) * σG (zK k) := by
     dsimp only [Bcol]
     rw [Real.sqrt_mul (by positivity), Real.sqrt_sq hsc.1.1.le, Real.sqrt_eq_rpow,
       ← Real.rpow_mul hNpos.le]; congr 2; ring
@@ -560,8 +560,8 @@ private theorem strong_step_for_fixed_N {N p m r : ℕ}
     (hΩin_good : ∀ g ∈ Ω_in,
       ∀ (j : Fin (Nat.ceil ((4 - 3 / 2 : ℝ) / (N : ℝ) ^ (-6 : ℤ)) + 1))
         (k : Fin (Nat.ceil ((2 - (N : ℝ) ^ (-1 + γ)) / (N : ℝ) ^ (-6 : ℤ)) + 1)),
-        let z : ℂ := ⟨natGrid (3 / 2) 4 ((N : ℝ) ^ (-6 : ℤ)) j.1,
-          natGrid ((N : ℝ) ^ (-1 + γ)) 2 ((N : ℝ) ^ (-6 : ℤ)) k.1⟩
+        let z : ℂ := ⟨natGrid (3 / 2) 4 ((N : ℝ) ^ (-6 : ℤ)) j.val,
+          natGrid ((N : ℝ) ^ (-1 + γ)) 2 ((N : ℝ) ^ (-6 : ℤ)) k.val⟩
         let Λ_in : ℝ := min ((N : ℝ) ^ (-min (γ / 8) (1 / 12))) ((N : ℝ) ^ β * edgeControl N ε z)
         (∀ a b : Fin N, z.re * ‖E.res g z a b - blockResolvent E.B z a b‖ ≤ 1 / 50) ∧
         (∀ a b : Fin N, ‖E.res g z a b - blockResolvent E.B z a b‖ ≤ min c₁ (1 / 2) / 10000) ∧
@@ -577,7 +577,7 @@ private theorem strong_step_for_fixed_N {N p m r : ℕ}
       MeasurableSet Ω_out ∧ Ω_out ⊆ Ω_in ∧
       (Measure.pi E.ν).real Ω_outᶜ ≤ (N : ℝ) ^ (-D_out) ∧
       ∀ g ∈ Ω_out, ∀ (j : Fin (KE + 1)) (k : Fin (Kη + 1)),
-        let z : ℂ := ⟨natGrid (3 / 2) 4 h j.1, natGrid ηmin 2 h k.1⟩
+        let z : ℂ := ⟨natGrid (3 / 2) 4 h j.val, natGrid ηmin 2 h k.val⟩
         (∀ a b : Fin N, z.re * ‖E.res g z a b - blockResolvent E.B z a b‖ ≤ 1 / 50) ∧
         (∀ a b : Fin N, ‖E.res g z a b - blockResolvent E.B z a b‖ ≤ min c₁ (1 / 2) / 10000) ∧
         StrongStepOut E γ ζ β g z := by
@@ -592,11 +592,11 @@ private theorem strong_step_for_fixed_N {N p m r : ℕ}
   have hηmin_pos : 0 < ηmin := by dsimp only [ηmin]; positivity
   have hB_le8 : ‖E.B‖ ≤ 1 / 8 := hB_op.trans (min_le_right _ _)
   let zG (j : Fin (KE + 1)) (k : Fin (Kη + 1)) : ℂ :=
-    ⟨natGrid (3 / 2) 4 h j.1, natGrid ηmin 2 h k.1⟩
+    ⟨natGrid (3 / 2) 4 h j.val, natGrid ηmin 2 h k.val⟩
   have hzG_re (j : Fin (KE + 1)) (k : Fin (Kη + 1)) : 3 / 2 ≤ (zG j k).re ∧ (zG j k).re ≤ 4 :=
-    natGrid_mem (by norm_num) hh_nn j.1
+    natGrid_mem (by norm_num) hh_nn j.val
   have hzG_im (j : Fin (KE + 1)) (k : Fin (Kη + 1)) : ηmin ≤ (zG j k).im ∧ (zG j k).im ≤ 2 :=
-    natGrid_mem hηmin_le2 hh_nn k.1
+    natGrid_mem hηmin_le2 hh_nn k.val
   let Λin (z : ℂ) : ℝ := min ((N : ℝ) ^ (-ρ₀)) ((N : ℝ) ^ β * edgeControl N ε z)
   let IG (z : ℂ) : ℝ := 90 * (resolventTransform (semicircleReal 0 1) z).im + 2 * Λin z +
     (N : ℝ) ^ (-(1 : ℝ) / 3 - stage2Delta ε)
@@ -814,7 +814,7 @@ theorem strong_grid_iter_step
         let KE : ℕ := Nat.ceil ((4 - 3 / 2 : ℝ) / h)
         let Kη : ℕ := Nat.ceil ((2 - ηmin) / h)
         (∀ g ∈ Ω_in, ∀ (j : Fin (KE + 1)) (k : Fin (Kη + 1)),
-          let z : ℂ := ⟨natGrid (3 / 2) 4 h j.1, natGrid ηmin 2 h k.1⟩
+          let z : ℂ := ⟨natGrid (3 / 2) 4 h j.val, natGrid ηmin 2 h k.val⟩
           let Λ_in : ℝ := min ((N : ℝ) ^ (-ρ₀)) ((N : ℝ) ^ β * edgeControl N ε z)
           (∀ a b : Fin N, z.re * ‖E.res g z a b - blockResolvent E.B z a b‖ ≤ 1 / 50) ∧
           (∀ a b : Fin N, ‖E.res g z a b - blockResolvent E.B z a b‖ ≤ min c₁ (1 / 2) / 10000) ∧
@@ -827,7 +827,7 @@ theorem strong_grid_iter_step
           MeasurableSet Ω_out ∧ Ω_out ⊆ Ω_in ∧
           (Measure.pi E.ν).real Ω_outᶜ ≤ (N : ℝ) ^ (-D_out) ∧
           ∀ g ∈ Ω_out, ∀ (j : Fin (KE + 1)) (k : Fin (Kη + 1)),
-            let z : ℂ := ⟨natGrid (3 / 2) 4 h j.1, natGrid ηmin 2 h k.1⟩
+            let z : ℂ := ⟨natGrid (3 / 2) 4 h j.val, natGrid ηmin 2 h k.val⟩
             let Λ_out : ℝ := min ((N : ℝ) ^ (-ρ₀)) ((N : ℝ) ^ (β / 2 + 5 * ζ) * edgeControl N ε z)
             let σ : ℝ := min ((N : ℝ) ^ (-2 * ρ₀)) ((N : ℝ) ^ (β / 2) * edgeControl N ε z)
             let vbar : ℂ := (N : ℂ)⁻¹ * ∑ i : Fin N, (E.res g z i i - blockResolvent E.B z i i)
@@ -998,7 +998,7 @@ theorem strong_grid_iter_K
           Ω ⊆ supportEvent E ∧
           (Measure.pi E.ν).real Ωᶜ ≤ (N : ℝ) ^ (-D) ∧
           ∀ g ∈ Ω, ∀ (j : Fin (KE + 1)) (k : Fin (Kη + 1)),
-            let z : ℂ := ⟨natGrid (3 / 2) 4 h j.1, natGrid ηmin 2 h k.1⟩
+            let z : ℂ := ⟨natGrid (3 / 2) 4 h j.val, natGrid ηmin 2 h k.val⟩
             let Λ : ℝ := min ((N : ℝ) ^ (-ρ₀)) ((N : ℝ) ^ (β_of K) * edgeControl N ε z)
             (∀ a b : Fin N, z.re * ‖E.res g z a b - blockResolvent E.B z a b‖ ≤ 1 / 50) ∧
             (∀ a b : Fin N, ‖E.res g z a b - blockResolvent E.B z a b‖ ≤ min c₁ (1 / 2) / 10000) ∧
@@ -1046,13 +1046,13 @@ theorem strong_grid_iter_K
       refine (measureReal_union_le _ _).trans ?_
       rw [prob_compl_supportEvent E, add_zero]; exact hΩw_prob
     · have hh_nn : (0 : ℝ) ≤ (N : ℝ) ^ (-6 : ℤ) := by positivity
-      set z0 : ℂ := ⟨natGrid (3 / 2) 4 ((N : ℝ) ^ (-6 : ℤ)) j.1,
-        natGrid ((N : ℝ) ^ (-1 + γ)) 2 ((N : ℝ) ^ (-6 : ℤ)) k.1⟩
+      set z0 : ℂ := ⟨natGrid (3 / 2) 4 ((N : ℝ) ^ (-6 : ℤ)) j.val,
+        natGrid ((N : ℝ) ^ (-1 + γ)) 2 ((N : ℝ) ^ (-6 : ℤ)) k.val⟩
       have hre : 3 / 2 ≤ z0.re ∧ z0.re ≤ 4 :=
-        natGrid_mem (a := 3 / 2) (b := 4) (h := (N : ℝ) ^ (-6 : ℤ)) (by norm_num) hh_nn j.1
+        natGrid_mem (a := 3 / 2) (b := 4) (h := (N : ℝ) ^ (-6 : ℤ)) (by norm_num) hh_nn j.val
       have him : (N : ℝ) ^ (-1 + γ) ≤ z0.im ∧ z0.im ≤ 2 :=
         natGrid_mem (a := (N : ℝ) ^ (-1 + γ)) (b := 2) (h := (N : ℝ) ^ (-6 : ℤ))
-          hηmin_le2 hh_nn k.1
+          hηmin_le2 hh_nn k.val
       have hwg := hΩw_good g hgw z0 hre.1 him.1 him.2
       have hbt : E.blockTotal g = E.B := blockTotal_eq_B_of_mem_support E hgs
       rw [hbt] at hwg

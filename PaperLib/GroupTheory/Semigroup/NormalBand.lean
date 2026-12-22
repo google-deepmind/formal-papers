@@ -51,6 +51,11 @@ theorem characterizing normal bands as strong semilattices of rectangular bands,
   `Semigroup.isBand_withOne_rightZeroSemigroup_bool`,
   `Semigroup.isRightRegularBand_withOne_rightZeroSemigroup_bool`,
   `Semigroup.not_isNormalBand_withOne_rightZeroSemigroup_bool`.
+
+## References
+
+* C S Preenu, A R Rajan, K S Zeenath, *Partial Order in the Normal Category Arising from Normal
+  Bands*, arXiv:2105.01135 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -235,8 +240,8 @@ open Semigroup
 /-- Every subsemigroup of a normal band is a normal band. -/
 theorem isNormalBand {B : Type*} [Semigroup B] [IsNormalBand B] (T : Subsemigroup B) :
     IsNormalBand T where
-  isBand x := Subtype.ext (IsNormalBand.mul_self x.1)
-  mul_normal a b c := Subtype.ext (IsNormalBand.mul_normal a.1 b.1 c.1)
+  isBand x := Subtype.ext (IsNormalBand.mul_self x.val)
+  mul_normal a b c := Subtype.ext (IsNormalBand.mul_normal a.val b.val c.val)
 
 end Subsemigroup
 
@@ -581,7 +586,7 @@ lemma greenJClassSubsemigroup_def (α : GreenJQuotient B) :
 /-- Every $\mathcal{J}$-class subsemigroup of a normal band is a rectangular band. -/
 theorem isRectangularBand_greenJClassSubsemigroup (α : GreenJQuotient B) :
     IsRectangularBand (greenJClassSubsemigroup α) := fun a b ↦ Subtype.ext <|
-  (IsNormalBand.greenJ_iff.mp (GreenJQuotient.mk_eq_mk_iff.mp (a.2.trans b.2.symm))).1
+  (IsNormalBand.greenJ_iff.mp (GreenJQuotient.mk_eq_mk_iff.mp (a.property.trans b.property.symm))).1
 
 private lemma mul_mul_eq_of_greenJ (a : B) {b b' : B} (hJ : GreenJ b b') :
     a * b * a = a * b' * a := by
@@ -614,29 +619,31 @@ noncomputable def greenJConnectHom {α β : GreenJQuotient B} (h : β ≤ α) :
     greenJClassSubsemigroup α →ₙ* greenJClassSubsemigroup β :=
   let b : B := Classical.choose (GreenJQuotient.mk_surjective β)
   have hb : GreenJQuotient.mk b = β := Classical.choose_spec (GreenJQuotient.mk_surjective β)
-  { toFun := fun a ↦ ⟨a.1 * b * a.1, by
-      change GreenJQuotient.mk (a.1 * b * a.1) = β
-      rw [← GreenJQuotient.mk_inf_mk, ← GreenJQuotient.mk_inf_mk, a.2, hb,
+  { toFun := fun a ↦ ⟨a.val * b * a.val, by
+      change GreenJQuotient.mk (a.val * b * a.val) = β
+      rw [← GreenJQuotient.mk_inf_mk, ← GreenJQuotient.mk_inf_mk, a.property, hb,
         inf_eq_right.mpr h, inf_eq_left.mpr h]⟩
     map_mul' := fun a₁ a₂ ↦ Subtype.ext <| by
-      have ha₁ : a₁.1 * a₂.1 * a₁.1 = a₁.1 :=
-        (IsNormalBand.greenJ_iff.mp (GreenJQuotient.mk_eq_mk_iff.mp (a₁.2.trans a₂.2.symm))).1
-      change (a₁.1 * a₂.1) * b * (a₁.1 * a₂.1) = (a₁.1 * b * a₁.1) * (a₂.1 * b * a₂.1)
-      have hL : (a₁.1 * a₂.1) * b * (a₁.1 * a₂.1) = a₁.1 * b * a₂.1 := by
-        calc (a₁.1 * a₂.1) * b * (a₁.1 * a₂.1)
-            = (a₁.1 * a₂.1) * b * a₁.1 * a₂.1 := (mul_assoc _ _ _).symm
-          _ = (a₁.1 * a₂.1) * a₁.1 * b * a₂.1 :=
-              IsNormalBand.mul_middle_comm (a₁.1 * a₂.1) b a₁.1 a₂.1
-          _ = a₁.1 * b * a₂.1 := by rw [ha₁]
-      have hR : (a₁.1 * b * a₁.1) * (a₂.1 * b * a₂.1) = a₁.1 * b * a₂.1 := by
-        calc (a₁.1 * b * a₁.1) * (a₂.1 * b * a₂.1)
-            = a₁.1 * b * (a₁.1 * a₂.1) * (b * a₂.1) := by simp only [mul_assoc]
-          _ = a₁.1 * (a₁.1 * a₂.1) * b * (b * a₂.1) :=
-              IsNormalBand.mul_middle_comm a₁.1 b (a₁.1 * a₂.1) (b * a₂.1)
-          _ = (a₁.1 * a₁.1) * a₂.1 * (b * b) * a₂.1 := by simp only [mul_assoc]
-          _ = a₁.1 * a₂.1 * b * a₂.1 := by rw [IsNormalBand.mul_self, IsNormalBand.mul_self]
-          _ = a₁.1 * b * a₂.1 * a₂.1 := IsNormalBand.mul_middle_comm a₁.1 a₂.1 b a₂.1
-          _ = a₁.1 * b * a₂.1 := by rw [mul_assoc, IsNormalBand.mul_self]
+      have ha₁ : a₁.val * a₂.val * a₁.val = a₁.val :=
+        (IsNormalBand.greenJ_iff.mp (GreenJQuotient.mk_eq_mk_iff.mp
+            (a₁.property.trans a₂.property.symm))).1
+      change (a₁.val * a₂.val) * b * (a₁.val * a₂.val) =
+          (a₁.val * b * a₁.val) * (a₂.val * b * a₂.val)
+      have hL : (a₁.val * a₂.val) * b * (a₁.val * a₂.val) = a₁.val * b * a₂.val := by
+        calc (a₁.val * a₂.val) * b * (a₁.val * a₂.val)
+            = (a₁.val * a₂.val) * b * a₁.val * a₂.val := (mul_assoc _ _ _).symm
+          _ = (a₁.val * a₂.val) * a₁.val * b * a₂.val :=
+              IsNormalBand.mul_middle_comm (a₁.val * a₂.val) b a₁.val a₂.val
+          _ = a₁.val * b * a₂.val := by rw [ha₁]
+      have hR : (a₁.val * b * a₁.val) * (a₂.val * b * a₂.val) = a₁.val * b * a₂.val := by
+        calc (a₁.val * b * a₁.val) * (a₂.val * b * a₂.val)
+            = a₁.val * b * (a₁.val * a₂.val) * (b * a₂.val) := by simp only [mul_assoc]
+          _ = a₁.val * (a₁.val * a₂.val) * b * (b * a₂.val) :=
+              IsNormalBand.mul_middle_comm a₁.val b (a₁.val * a₂.val) (b * a₂.val)
+          _ = (a₁.val * a₁.val) * a₂.val * (b * b) * a₂.val := by simp only [mul_assoc]
+          _ = a₁.val * a₂.val * b * a₂.val := by rw [IsNormalBand.mul_self, IsNormalBand.mul_self]
+          _ = a₁.val * b * a₂.val * a₂.val := IsNormalBand.mul_middle_comm a₁.val a₂.val b a₂.val
+          _ = a₁.val * b * a₂.val := by rw [mul_assoc, IsNormalBand.mul_self]
       exact hL.trans hR.symm }
 
 /-- Representative-independence formula for `Semigroup.greenJConnectHom`: for any
@@ -646,7 +653,7 @@ theorem greenJConnectHom_coe_eq_mul_mul {α β : GreenJQuotient B} (h : β ≤ �
     (greenJConnectHom h a : B) = (a : B) * b * (a : B) := by
   have hb₀ : GreenJQuotient.mk (Classical.choose (GreenJQuotient.mk_surjective β)) = β :=
     Classical.choose_spec (GreenJQuotient.mk_surjective β)
-  exact mul_mul_eq_of_greenJ a.1 (GreenJQuotient.mk_eq_mk_iff.mp (hb₀.trans hb.symm))
+  exact mul_mul_eq_of_greenJ a.val (GreenJQuotient.mk_eq_mk_iff.mp (hb₀.trans hb.symm))
 
 /-- In a normal band, multiplication factors through the connecting homomorphisms
 `Semigroup.greenJConnectHom` into the meet $\mathcal{J}$-class. -/
@@ -686,7 +693,7 @@ noncomputable def greenJStrongBundle (B : Type*) [Semigroup B] [IsNormalBand B] 
     StrongSemilatticeBundle (GreenJQuotient B) (fun α ↦ greenJClassSubsemigroup α) where
   map _ _ h := greenJConnectHom h
   map_refl _ a := Subtype.ext <| by
-    rw [greenJConnectHom_coe_eq_mul_mul le_rfl a a.2, IsNormalBand.mul_self,
+    rw [greenJConnectHom_coe_eq_mul_mul le_rfl a a.property, IsNormalBand.mul_self,
       IsNormalBand.mul_self]
   map_comp α β γ h₁ h₂ a := Subtype.ext <| by
     obtain ⟨b, hb⟩ := GreenJQuotient.mk_surjective (B := B) β
@@ -697,13 +704,14 @@ noncomputable def greenJStrongBundle (B : Type*) [Semigroup B] [IsNormalBand B] 
         inf_eq_right.mpr h₂, inf_eq_left.mpr h₂]
     rw [greenJConnectHom_coe_eq_mul_mul h₂ _ hc, greenJConnectHom_coe_eq_mul_mul h₁ a hb,
       greenJConnectHom_coe_eq_mul_mul (h₂.trans h₁) a hc]
-    calc a.1 * b * a.1 * c * (a.1 * b * a.1)
-        = a.1 * b * a.1 * (c * a.1 * b) * a.1 := by simp only [mul_assoc]
-      _ = a.1 * b * (c * a.1 * b) * a.1 := IsNormalBand.mul_middle_idem a.1 b (c * a.1 * b)
-      _ = a.1 * (b * c) * a.1 * b * a.1 := by simp only [mul_assoc]
-      _ = a.1 * (b * c) * b * a.1 := IsNormalBand.mul_middle_idem a.1 (b * c) b
-      _ = a.1 * (b * c * b) * a.1 := by simp only [mul_assoc]
-      _ = a.1 * c * a.1 := mul_mul_eq_of_greenJ a.1
+    calc a.val * b * a.val * c * (a.val * b * a.val)
+        = a.val * b * a.val * (c * a.val * b) * a.val := by simp only [mul_assoc]
+      _ = a.val * b * (c * a.val * b) * a.val :=
+          IsNormalBand.mul_middle_idem a.val b (c * a.val * b)
+      _ = a.val * (b * c) * a.val * b * a.val := by simp only [mul_assoc]
+      _ = a.val * (b * c) * b * a.val := IsNormalBand.mul_middle_idem a.val (b * c) b
+      _ = a.val * (b * c * b) * a.val := by simp only [mul_assoc]
+      _ = a.val * c * a.val := mul_mul_eq_of_greenJ a.val
           (GreenJQuotient.mk_eq_mk_iff.mp (hbcb.trans hc.symm))
 
 @[simp, grind =] theorem greenJStrongBundle_map {B : Type*} [Semigroup B] [IsNormalBand B]
@@ -722,7 +730,7 @@ private lemma strongSemilattice_ext_sub {Y : Type*} [SemilatticeInf Y] {S : Type
 noncomputable def mulEquivStrongSemilattice (B : Type*) [Semigroup B] [IsNormalBand B] :
     B ≃* StrongSemilattice (greenJStrongBundle B) where
   toFun a := ⟨GreenJQuotient.mk a, ⟨a, rfl⟩⟩
-  invFun x := x.val.1
+  invFun x := x.val.val
   left_inv _ := rfl
   right_inv := by rintro ⟨α, ⟨a, ha⟩⟩; exact strongSemilattice_ext_sub ha rfl
   map_mul' a b := by
@@ -768,7 +776,7 @@ theorem isNormalBand_tfae (B : Type u) [Semigroup B] :
     have hMem : ∀ s : B, s ∈ E (idxOf s) := fun s ↦ Classical.choose_spec (hPart.exists_mem s)
     let e : B ≃* StrongSemilattice Φ :=
       { toFun := fun s ↦ ⟨idxOf s, ⟨s, hMem s⟩⟩
-        invFun := fun x ↦ x.val.1
+        invFun := fun x ↦ x.val.val
         left_inv := fun _ ↦ rfl
         right_inv := by
           rintro ⟨α, ⟨s, hs⟩⟩

@@ -19,6 +19,11 @@ and its specializations `Asymptotics.wrightCircleMethod_of_taylor` and
 
 - **Wright's circle method (`Asymptotics`)**: `wrightCircleMethod`,
   `wrightCircleMethod_of_taylor`, `wrightCircleMethod_orderZero`.
+
+## References
+
+* Catherine H. Cossaboom, *Hook length biases for self-conjugate partitions and partitions with
+  distinct odd parts*, arXiv:2406.18480 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -79,7 +84,8 @@ private lemma continuous_tsum_cexp_circle {c : ℕ → ℂ}
     summable_norm_cexp_coeff hc_sum hy
   refine continuous_tsum (fun m ↦ by fun_prop) hnorm_sum fun m t ↦ ?_
   have hre : (-(m : ℂ) * ((y : ℂ) - (t : ℂ) * Complex.I)).re = -(m : ℝ) * y := by simp
-  rw [norm_mul, Complex.norm_exp, hre, show -(m : ℝ) * y = (m : ℝ) * (-y) by ring, Real.exp_nat_mul]
+  rw [norm_mul, Complex.norm_exp, hre, show -(m : ℝ) * y =
+      (m : ℝ) * (-y) by ring, Real.exp_natCast_mul]
 
 private lemma integral_cexp_int_mul_I (k : ℤ) :
     (∫ t in (-Real.pi)..Real.pi, Complex.exp ((k : ℂ) * (t : ℂ) * Complex.I)) =
@@ -137,7 +143,7 @@ private lemma cauchy_coeff_eq_circleIntegral {c : ℕ → ℂ}
         exact Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr hy)
       have hq_pow : (fun m : ℕ ↦ c m * (Complex.exp (-((y : ℂ) - (t : ℂ) * Complex.I))) ^ m) =
           fun m : ℕ ↦ c m * Complex.exp (-(m : ℂ) * ((y : ℂ) - (t : ℂ) * Complex.I)) := by
-        ext m; rw [← Complex.exp_nat_mul]; congr 2; ring
+        ext m; rw [← Complex.exp_natCast_mul]; congr 2; ring
       rw [← hq_pow]; exact hc_sum _ hq_norm
   have hmul_eq : ∀ t : ℝ,
       (∑' m : ℕ, c m * Complex.exp (-(m : ℂ) * ((y : ℂ) - (t : ℂ) * Complex.I))) *
@@ -159,7 +165,7 @@ private lemma cauchy_coeff_eq_circleIntegral {c : ℕ → ℂ}
     have h1 : (-(m : ℂ) * ((y : ℂ) - (t : ℂ) * Complex.I)).re = -(m : ℝ) * y := by simp
     have h2 : ((n : ℂ) * ((y : ℂ) - (t : ℂ) * Complex.I)).re = (n : ℝ) * y := by simp
     rw [norm_mul, norm_mul, Complex.norm_exp, Complex.norm_exp, h1, h2,
-      show -(m : ℝ) * y = (m : ℝ) * (-y) by ring, Real.exp_nat_mul]
+      show -(m : ℝ) * y = (m : ℝ) * (-y) by ring, Real.exp_natCast_mul]
     ring
   have hf_sum_fin : (∑' m : ℕ, ∫⁻ t : ℝ in Ioc (-Real.pi) Real.pi,
       ‖c m * Complex.exp (-(m : ℂ) * ((y : ℂ) - (t : ℂ) * Complex.I)) *
@@ -624,7 +630,7 @@ end MajorMinor
 
 section MainTheorem
 
-/-- **Wright's Circle Method** (`\label{thm:asymptotics-wright-circle-method}`).
+/-- **Wright's Circle Method**.
 
 Suppose $F(q) = \sum_{n=0}^{\infty} c_n q^n$ converges on the unit disk $\|q\| < 1$, admits on a
 Stolz sector $|\mathrm{Im}\, z| \le \Delta \mathrm{Re}\, z$ ($\Delta > 0$) near $z = 0$

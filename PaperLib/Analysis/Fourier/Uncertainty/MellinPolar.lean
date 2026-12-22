@@ -210,15 +210,16 @@ theorem logPolarLift_def (f : 𝓢(EuclideanSpace ℝ (Fin 2), ℂ)) :
 
 /-- The `k`-th angular Fourier mode `u ↦ (2π)⁻¹ ∫₀^{2π} logPolarLift f u θ * e^{-i k θ} dθ`. -/
 def angularModeLift (f : 𝓢(EuclideanSpace ℝ (Fin 2), ℂ)) (k : ℤ) (u : ℝ) : ℂ :=
-  fourierCoeffOn Real.two_pi_pos (logPolarLift f u) k
+  AddCircle.fourierCoeffOn Real.two_pi_pos (logPolarLift f u) k
 
 theorem angularModeLift_def (f : 𝓢(EuclideanSpace ℝ (Fin 2), ℂ)) (k : ℤ) :
-    angularModeLift f k = fun u ↦ fourierCoeffOn Real.two_pi_pos (logPolarLift f u) k := by
+    angularModeLift f k =
+        fun u ↦ AddCircle.fourierCoeffOn Real.two_pi_pos (logPolarLift f u) k := by
   funext u; rw [angularModeLift]
 
 @[simp, grind =] theorem angularModeLift_apply (f : 𝓢(EuclideanSpace ℝ (Fin 2), ℂ))
     (k : ℤ) (u : ℝ) :
-    angularModeLift f k u = fourierCoeffOn Real.two_pi_pos (logPolarLift f u) k := by
+    angularModeLift f k u = AddCircle.fourierCoeffOn Real.two_pi_pos (logPolarLift f u) k := by
   rw [angularModeLift]
 
 /-- The one-dimensional Mellin–Fourier mode
@@ -253,12 +254,12 @@ private lemma angularModeLift_eq (f : 𝓢(EuclideanSpace ℝ (Fin 2), ℂ)) (k 
     angularModeLift f k u =
       (2 * π)⁻¹ • ∫ θ in (0 : ℝ)..(2 * π),
         logPolarLift f u θ * Complex.exp (-Complex.I * (k : ℂ) * (θ : ℂ)) := by
-  rw [angularModeLift_apply, fourierCoeffOn_eq_integral]
+  rw [angularModeLift_apply, AddCircle.fourierCoeffOn_eq_integral]
   simp only [sub_zero, one_div]
   congr 1
   refine intervalIntegral.integral_congr fun θ _ ↦ ?_
   have : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
-  rw [smul_eq_mul, fourier_coe_apply, mul_comm]
+  rw [smul_eq_mul, AddCircle.fourier_coe_apply, mul_comm]
   congr 2
   have hpi : (2 * (π : ℂ)) ≠ 0 :=
     mul_ne_zero two_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero)
@@ -482,7 +483,7 @@ private lemma parseval_angularModeLift_nonneg (f : 𝓢(EuclideanSpace ℝ (Fin 
       (memLp_two_iff_integrable_sq_norm hcont.aestronglyMeasurable).mpr
         (hcont.norm.pow 2).integrableOn_Ioc
     simpa only [angularModeLift_apply, sub_zero, smul_eq_mul] using
-      hasSum_sq_fourierCoeffOn Real.two_pi_pos hL2
+      AddCircle.hasSum_sq_fourierCoeffOn Real.two_pi_pos hL2
   have hRHS_int : Integrable
       (fun u : ℝ ↦ w u * ∫ θ in (0 : ℝ)..(2 * π), ‖logPolarLift f u θ‖ ^ 2) volume := by
     have hdom : Integrable (fun u : ℝ ↦ (A * (2 * π * C ^ 2)) *
@@ -570,7 +571,7 @@ theorem integral_norm_sq_eq_tsum_angularModeLift (f : 𝓢(EuclideanSpace ℝ (F
   have h1 := parseval_angularModeLift_nonneg f (w := fun _ ↦ (1 : ℝ)) measurable_const
     (fun _ ↦ zero_le_one) ⟨1, zero_le_one, fun u ↦ by linarith [abs_nonneg u]⟩
   have hpolar := integral_polar_logPolarLift_weight f (w := fun _ ↦ (1 : ℝ))
-    (by simpa using (f.memLp 2).integrable_norm_pow two_ne_zero)
+    (by simpa using (f.memLp 2 two_ne_zero).integrable_norm_pow two_ne_zero)
   simp only [one_mul] at h1 hpolar
   exact ⟨h1.1, hpolar.trans h1.2.symm⟩
 
@@ -985,7 +986,7 @@ theorem integral_mellin_weighted (g : 𝓢(EuclideanSpace ℝ (Fin 2), ℂ)) (k 
     rw [← intervalIntegral.integral_const_mul]
     refine intervalIntegral.integral_congr fun θ _ ↦ ?_
     rw [star_holoCoord_polarVec2D hs, norm_polarVec2D_of_nonneg hexp.le, mul_pow,
-      ← Complex.exp_nat_mul]
+      ← Complex.exp_natCast_mul]
     have hpow_r : (Real.exp u : ℂ) ^ m *
         (Real.exp u : ℂ) ^ (-((m + 1 : ℂ) + Complex.I * (τ : ℂ))) =
         (Real.exp u : ℂ) ^ (-(1 : ℂ) - Complex.I * (τ : ℂ)) := by

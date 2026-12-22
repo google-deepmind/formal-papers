@@ -44,6 +44,11 @@ and exact metric, closer-count, and Szeged index formulas for Gallai graph subst
   `SimpleGraph.szegedIndex_subst_of_nontrivial`,
   `SimpleGraph.szegedIndex_subst_top_of_edist_le_two`,
   `SimpleGraph.szegedIndex_subst_top_linearOrder_of_edist_le_two`
+
+## References
+
+* Subarsha Banerjee, *The Szeged Index of Power Graph of Finite Groups*, arXiv:2510.25686 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

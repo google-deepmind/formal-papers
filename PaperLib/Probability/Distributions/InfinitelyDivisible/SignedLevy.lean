@@ -54,6 +54,12 @@ In `namespace PaperLib.ProbabilityTheory`:
   `charFun_twoPointQuasiID_ne_zero`,
   `exists_isInfinitelyDivisible_charFun_twoPointQuasiID_eq_div`,
   `not_isInfinitelyDivisible_twoPointQuasiID`.
+
+## References
+
+* David Berger, Alexander Lindner, *A Cram\'er--Wold device for infinite divisibility of
+  $\mathbb{Z}^d$-valued distributions*, arXiv:2011.08530 (2020) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -1185,7 +1191,7 @@ private theorem charFun_twoPointQuasiID_eq_exp_signedFiniteLevyExponent (t : ℝ
     · have hw_pow : w ^ n = (1 / (3 : ℂ) ^ n) *
           Complex.exp (Complex.I * (⟪t, (2 * (n : ℝ))⟫_ℝ : ℂ)) := by
         dsimp only [w]
-        rw [mul_pow, one_div_pow, ← Complex.exp_nat_mul, RCLike.inner_apply, conj_trivial]
+        rw [mul_pow, one_div_pow, ← Complex.exp_natCast_mul, RCLike.inner_apply, conj_trivial]
         congr 2
         push_cast
         ring

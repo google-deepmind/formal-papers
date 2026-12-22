@@ -64,13 +64,19 @@ preserving compact support inside a star-shaped domain.
 
 Corresponds to the shrinking-convolution regularization and star-shaped Lipschitz covering
 (Chlebicka--De Filippis--Koch--Świerczewska-Gwiazda):
-* `\label{Sdxi}` — `DoublePhase.shrinkingMollify`, `DoublePhase.shrinkingMollify_eq_integral_sub`.
-* `\label{eq:nablaout}` — `DoublePhase.gradient_shrinkingMollify_w1p0`.
-* `\label{lem:dec2}` — `DoublePhase.tendsto_shrinkingMollify_L1`,
+* — `DoublePhase.shrinkingMollify`, `DoublePhase.shrinkingMollify_eq_integral_sub`.
+* — `DoublePhase.gradient_shrinkingMollify_w1p0`.
+* — `DoublePhase.tendsto_shrinkingMollify_L1`,
   `DoublePhase.tendstoInMeasure_shrinkingMollify`.
-* `\label{lem:dec1}`, `\label{eq:inqLinf}`, `\label{eq:inqH}` —
+* —
   `DoublePhase.norm_gradient_shrinkingMollify_le_of_bdd`,
   `DoublePhase.norm_gradient_shrinkingMollify_le_of_holder`.
+
+## References
+
+* Michał Borowski, Iwona Chlebicka, Filomena De Filippis, Błażej Miasojedow, *Absence and
+  presence of Lavrentiev's phenomenon for double phase functionals upon every choice of
+  exponents*, arXiv:2303.05877 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -322,17 +328,17 @@ theorem exists_starShaped_partitionOfUnity_of_isLipschitzDomainWith
     (fun z ↦ Metric.ball z (rB z)) (fun z hz ↦ Metric.ball_mem_nhds z (hrB_pos z hz))
   let ι := { z // z ∈ s } ⊕ { x // x ∈ t }
   let W : ι → Opens (WithLp 2 (ℝ × E)) := Sum.elim
-    (fun z ↦ ⟨Metric.ball z.1 (rB z.1), isOpen_ball⟩)
-    (fun x ↦ ⟨e x.1 ⁻¹' TauCeti.normalCylinder (a x.1) (b x.1),
-      (TauCeti.isOpen_normalCylinder _ _).preimage (e x.1).continuous⟩)
-  let c : ι → WithLp 2 (ℝ × E) := Sum.elim (fun z ↦ z.1)
-    (fun x ↦ (e x.1).symm (WithLp.toLp 2 ((a x.1 + 2 * (L : ℝ) * b x.1) / 2, (0 : E))))
-  let rad : ι → ℝ := Sum.elim (fun z ↦ rB z.1)
-    (fun x ↦ min (b x.1) ((a x.1 - 2 * (L : ℝ) * b x.1) / (2 * ((L : ℝ) + 2))))
+    (fun z ↦ ⟨Metric.ball z.val (rB z.val), isOpen_ball⟩)
+    (fun x ↦ ⟨e x.val ⁻¹' TauCeti.normalCylinder (a x.val) (b x.val),
+      (TauCeti.isOpen_normalCylinder _ _).preimage (e x.val).continuous⟩)
+  let c : ι → WithLp 2 (ℝ × E) := Sum.elim (fun z ↦ z.val)
+    (fun x ↦ (e x.val).symm (WithLp.toLp 2 ((a x.val + 2 * (L : ℝ) * b x.val) / 2, (0 : E))))
+  let rad : ι → ℝ := Sum.elim (fun z ↦ rB z.val)
+    (fun x ↦ min (b x.val) ((a x.val - 2 * (L : ℝ) * b x.val) / (2 * ((L : ℝ) + 2))))
   have hW_bdd : ∀ i : ι, Bornology.IsBounded (W i : Set (WithLp 2 (ℝ × E))) := by
     rintro (z | x)
     · exact isBounded_ball
-    · exact (e x.1).antilipschitzWith.isBounded_preimage (TauCeti.isBounded_normalCylinder _ _)
+    · exact (e x.val).antilipschitzWith.isBounded_preimage (TauCeti.isBounded_normalCylinder _ _)
   have hW_cover : closure (Ω : Set (WithLp 2 (ℝ × E))) ⊆
       ⋃ i : ι, (W i : Set (WithLp 2 (ℝ × E))) := by
     intro y hy
@@ -355,11 +361,11 @@ theorem exists_starShaped_partitionOfUnity_of_isLipschitzDomainWith
     (fun i ↦ (W i).isOpen) hW_cover
   have hstar : ∀ i : ι, IsStarShapedBall ((Ω ⊓ W i : Opens _) : Set _) (c i) (rad i) := by
     rintro (z | x)
-    · rw [show ((Ω ⊓ W (Sum.inl z) : Opens _) : Set _) = Metric.ball z.1 (rB z.1) from
-        Set.inter_eq_right.2 (hrB_sub z.1 (hs_sub z.1 z.2))]
-      exact isStarShapedBall_ball (hrB_pos z.1 (hs_sub z.1 z.2))
+    · rw [show ((Ω ⊓ W (Sum.inl z) : Opens _) : Set _) = Metric.ball z.val (rB z.val) from
+        Set.inter_eq_right.2 (hrB_sub z.val (hs_sub z.val z.property))]
+      exact isStarShapedBall_ball (hrB_pos z.val (hs_sub z.val z.property))
     · exact isStarShapedBall_inter_normalCylinder_of_isLipschitzChartWith
-        (hchart x.1 x.2).2.2.1 (hchart x.1 x.2).2.2.2
+        (hchart x.val x.property).2.2.1 (hchart x.val x.property).2.2.2
   let eFin : ι ≃ Fin (Fintype.card ι) := Fintype.equivFin ι
   refine ⟨Fintype.card ι, fun i ↦ W (eFin.symm i), fun i ↦ c (eFin.symm i),
     fun i ↦ rad (eFin.symm i), fun i ↦ ρ (eFin.symm i),
@@ -974,7 +980,7 @@ private theorem tendsto_integral_norm_conv_sub [CompleteSpace G] {w : F → G}
   rw [Metric.tendsto_nhds]; intro ε hε
   have htrans : Tendsto (fun h : F ↦ ∫ x, ‖w (x - h) - w x‖) (𝓝 0) (𝓝 0) := by
     have h1 := (memLp_one_iff_integrable.2 hw).tendsto_eLpNorm_comp_add_sub
-      (mu := volume) le_rfl ENNReal.one_ne_top
+      (mu := volume) ENNReal.one_ne_top
     have hneg : Tendsto (fun h : F ↦ -h) (𝓝 0) (𝓝 0) := by
       simpa using continuous_neg.tendsto (0 : F)
     have h2 : Tendsto (fun h : F ↦ (eLpNorm (fun x ↦ w (x + (-h)) - w x) 1 volume).toReal)
@@ -1437,7 +1443,8 @@ theorem continuousOn_closure_eq_zero_frontier_of_mem_w1p0
   have hae_g : g =ᵐ[(μHE[Module.finrank ℝ E] : Measure (WithLp 2 (ℝ × E))).restrict
       (frontier (Ω : Set (WithLp 2 (ℝ × E))))] 0 := by
     filter_upwards [TauCeti.W1p.frontierTrace_ae_eq_of_continuousOn hp hΩ hb hg hu,
-      Lp.eq_zero_iff_ae_eq_zero.1 (TauCeti.W1p.w1p0Submodule_le_ker_frontierTrace hp hΩ hb u.2)]
+      Lp.eq_zero_iff_ae_eq_zero.1
+        (TauCeti.W1p.w1p0Submodule_le_ker_frontierTrace hp hΩ hb u.property)]
       with _ hx1 hx2
     exact hx1.symm.trans hx2
   intro x hx; by_contra hgx

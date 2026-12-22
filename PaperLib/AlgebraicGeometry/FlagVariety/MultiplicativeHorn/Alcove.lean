@@ -78,6 +78,12 @@ $\mathrm{SU}(n)$.
   $\alpha^\vee_i = -\alpha_{n - 1 - i}$ on $\Delta(n)$, conjugacy equivalence for inverses, and
   characterizations of $1$-tuples and $2$-tuples in prescribed $\mathrm{SU}(n)$-conjugacy classes
   with product $1$.
+
+## References
+
+* Nathan Grieve, *About the Bohr-Sommerfeld polytope and the multiplicative
+  $\operatorname{SU}(2)$-eigenvalue problem for the trinion*, arXiv:2506.16681 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -342,8 +348,9 @@ theorem mem_specialUnitaryAlcoveConjClass_iff {n : ℕ} {α : Fin n → ℝ}
 private theorem isConj_specialUnitaryGroup_of_isConj_unitaryGroup {n : ℕ}
     {A B : Matrix.specialUnitaryGroup (Fin n) ℂ}
     (h : IsConj
-      (⟨A.1, Matrix.specialUnitaryGroup_le_unitaryGroup A.2⟩ : Matrix.unitaryGroup (Fin n) ℂ)
-      ⟨B.1, Matrix.specialUnitaryGroup_le_unitaryGroup B.2⟩) :
+      (⟨A.val, Matrix.specialUnitaryGroup_le_unitaryGroup A.property⟩
+        : Matrix.unitaryGroup (Fin n) ℂ)
+      ⟨B.val, Matrix.specialUnitaryGroup_le_unitaryGroup B.property⟩) :
     IsConj A B := by
   obtain ⟨U, hU⟩ := isConj_iff.mp h
   obtain ⟨c, hc⟩ := Matrix.exists_circle_smul_mem_specialUnitaryGroup U
@@ -366,7 +373,7 @@ private theorem isConj_unitaryTorusHom_perm {n : ℕ} (z : Fin n → Circle) (σ
   let g : Subgroup.normalizer
       (TauCeti.unitaryTorus (Fin n) : Set (Matrix.unitaryGroup (Fin n) ℂ)) :=
     ⟨Matrix.permutationUnitary σ⁻¹, TauCeti.permutationUnitary_mem_normalizer σ⁻¹⟩
-  refine isConj_iff.mpr ⟨g.1, ?_⟩
+  refine isConj_iff.mpr ⟨g.val, ?_⟩
   have hconj := TauCeti.unitaryTorusNormalizer_mul_unitaryTorusHom_mul_inv g z
   rw [TauCeti.unitaryTorusNormalizerPerm_permutationUnitary] at hconj
   exact hconj.trans rfl
@@ -384,17 +391,17 @@ private theorem circle_exp_two_pi_fract (θ : ℝ) :
 
 private def alcoveShiftVec {n : ℕ} (y : Fin (n + 1) → ℝ) (k : ℕ) (hk : k ≤ n)
     (i : Fin (n + 1)) : ℝ :=
-  if i.1 + k < n + 1 then y (Equiv.addRight ⟨k, Nat.lt_succ_of_le hk⟩ i)
+  if i.val + k < n + 1 then y (Equiv.addRight ⟨k, Nat.lt_succ_of_le hk⟩ i)
   else y (Equiv.addRight ⟨k, Nat.lt_succ_of_le hk⟩ i) - 1
 
 private theorem addRight_val_eq_ite {n k : ℕ} (hk : k ≤ n) (i : Fin (n + 1)) :
-    (Equiv.addRight (⟨k, Nat.lt_succ_of_le hk⟩ : Fin (n + 1)) i).1 =
-      if i.1 + k < n + 1 then i.1 + k else i.1 + k - (n + 1) := by
-  change (i.1 + k) % (n + 1) = _
+    (Equiv.addRight (⟨k, Nat.lt_succ_of_le hk⟩ : Fin (n + 1)) i).val =
+      if i.val + k < n + 1 then i.val + k else i.val + k - (n + 1) := by
+  change (i.val + k) % (n + 1) = _
   split_ifs with h
   · exact Nat.mod_eq_of_lt h
-  · have hlt : i.1 + k - (n + 1) < n + 1 := by omega
-    conv_lhs => rw [show i.1 + k = (i.1 + k - (n + 1)) + (n + 1) by omega]
+  · have hlt : i.val + k - (n + 1) < n + 1 := by omega
+    conv_lhs => rw [show i.val + k = (i.val + k - (n + 1)) + (n + 1) by omega]
     rw [Nat.add_mod_right, Nat.mod_eq_of_lt hlt]
 
 private theorem antitone_alcoveShiftVec {n : ℕ} {y : Fin (n + 1) → ℝ} (hy_anti : Antitone y)
@@ -402,8 +409,8 @@ private theorem antitone_alcoveShiftVec {n : ℕ} {y : Fin (n + 1) → ℝ} (hy_
     Antitone (alcoveShiftVec y k hk) := by
   let τ : Equiv.Perm (Fin (n + 1)) := Equiv.addRight ⟨k, Nat.lt_succ_of_le hk⟩
   intro i j hij
-  have hij_val : i.1 ≤ j.1 := hij
-  by_cases hi : i.1 + k < n + 1 <;> by_cases hj : j.1 + k < n + 1 <;>
+  have hij_val : i.val ≤ j.val := hij
+  by_cases hi : i.val + k < n + 1 <;> by_cases hj : j.val + k < n + 1 <;>
     simp only [alcoveShiftVec, hi, hj, ↓reduceIte]
   · refine hy_anti ?_
     rw [Fin.le_def, addRight_val_eq_ite hk i, addRight_val_eq_ite hk j]
@@ -423,7 +430,7 @@ private theorem alcoveShiftVec_zero_sub_one_le_last {n : ℕ} {y : Fin (n + 1) �
     {k : ℕ} (hk : k ≤ n) :
     alcoveShiftVec y k hk 0 - 1 ≤ alcoveShiftVec y k hk (Fin.last n) := by
   let τ : Equiv.Perm (Fin (n + 1)) := Equiv.addRight ⟨k, Nat.lt_succ_of_le hk⟩
-  have h0 : (0 : Fin (n + 1)).1 + k < n + 1 := by change 0 + k < n + 1; omega
+  have h0 : (0 : Fin (n + 1)).val + k < n + 1 := by change 0 + k < n + 1; omega
   have hα0 : alcoveShiftVec y k hk 0 = y ⟨k, Nat.lt_succ_of_le hk⟩ := by
     simp only [alcoveShiftVec, h0, ↓reduceIte]
     congr 1
@@ -432,12 +439,12 @@ private theorem alcoveShiftVec_zero_sub_one_le_last {n : ℕ} {y : Fin (n + 1) �
     simp only [Fin.val_zero, zero_add]
     split_ifs <;> omega
   rcases Nat.eq_zero_or_pos k with hk0 | hk_pos
-  · have hn : (Fin.last n).1 + k < n + 1 := by change n + k < n + 1; omega
+  · have hn : (Fin.last n).val + k < n + 1 := by change n + k < n + 1; omega
     have hαn : alcoveShiftVec y k hk (Fin.last n) = y (τ (Fin.last n)) := by
       simp only [alcoveShiftVec, τ, hn, ↓reduceIte]
     rw [hα0, hαn]
     linarith [hy_lt_one ⟨k, Nat.lt_succ_of_le hk⟩, hy_nonneg (τ (Fin.last n))]
-  · have hn : ¬((Fin.last n).1 + k < n + 1) := by change ¬(n + k < n + 1); omega
+  · have hn : ¬((Fin.last n).val + k < n + 1) := by change ¬(n + k < n + 1); omega
     have hαn : alcoveShiftVec y k hk (Fin.last n) = y ⟨k - 1, by omega⟩ - 1 := by
       simp only [alcoveShiftVec, hn, ↓reduceIte]
       congr 2
@@ -456,22 +463,22 @@ private theorem sum_alcoveShiftVec {n : ℕ} {y : Fin (n + 1) → ℝ} {k : ℕ}
     ∑ i : Fin (n + 1), alcoveShiftVec y k hk i = 0 := by
   let τ : Equiv.Perm (Fin (n + 1)) := Equiv.addRight ⟨k, Nat.lt_succ_of_le hk⟩
   have hrew : ∀ i : Fin (n + 1),
-      alcoveShiftVec y k hk i = y (τ i) - (if n + 1 ≤ i.1 + k then (1 : ℝ) else 0) := fun i ↦ by
-    by_cases h : i.1 + k < n + 1
-    · have h' : ¬(n + 1 ≤ i.1 + k) := by omega
+      alcoveShiftVec y k hk i = y (τ i) - (if n + 1 ≤ i.val + k then (1 : ℝ) else 0) := fun i ↦ by
+    by_cases h : i.val + k < n + 1
+    · have h' : ¬(n + 1 ≤ i.val + k) := by omega
       simp only [alcoveShiftVec, τ, h, h', ↓reduceIte, sub_zero]
-    · have h' : n + 1 ≤ i.1 + k := by omega
+    · have h' : n + 1 ≤ i.val + k := by omega
       simp only [alcoveShiftVec, τ, h, h', ↓reduceIte]
   simp_rw [hrew]
   rw [Finset.sum_sub_distrib, Equiv.sum_comp τ, hsum_y]
-  let S : Finset (Fin (n + 1)) := Finset.univ.filter fun i : Fin (n + 1) ↦ n + 1 ≤ i.1 + k
+  let S : Finset (Fin (n + 1)) := Finset.univ.filter fun i : Fin (n + 1) ↦ n + 1 ≤ i.val + k
   have hS_sum :
-      (∑ i : Fin (n + 1), if n + 1 ≤ i.1 + k then (1 : ℝ) else 0) = (S.card : ℝ) := by
+      (∑ i : Fin (n + 1), if n + 1 ≤ i.val + k then (1 : ℝ) else 0) = (S.card : ℝ) := by
     rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_one]
   have hS_card : S.card = k := by
     symm
     rw [← Finset.card_fin k]
-    refine Finset.card_bij (fun (j : Fin k) _ ↦ (⟨n + 1 - k + j.1, by omega⟩ : Fin (n + 1)))
+    refine Finset.card_bij (fun (j : Fin k) _ ↦ (⟨n + 1 - k + j.val, by omega⟩ : Fin (n + 1)))
       (fun j _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp; omega⟩)
       (fun j₁ _ j₂ _ h ↦ by
         have hv := congrArg Fin.val h
@@ -479,8 +486,8 @@ private theorem sum_alcoveShiftVec {n : ℕ} {y : Fin (n + 1) → ℝ} {k : ℕ}
         dsimp at hv
         omega)
       (fun i hi ↦ ?_)
-    have hi' : n + 1 ≤ i.1 + k := (Finset.mem_filter.mp hi).2
-    refine ⟨⟨i.1 - (n + 1 - k), by omega⟩, Finset.mem_univ _, ?_⟩
+    have hi' : n + 1 ≤ i.val + k := (Finset.mem_filter.mp hi).2
+    refine ⟨⟨i.val - (n + 1 - k), by omega⟩, Finset.mem_univ _, ?_⟩
     ext
     dsimp
     omega
@@ -497,7 +504,7 @@ theorem exists_mem_specialUnitaryAlcove_isConj {n : ℕ}
   · refine ⟨0, zero_mem_specialUnitaryAlcove 0, ?_⟩
     rw [Subsingleton.elim A (specialUnitaryAlcoveDiag 0 (zero_mem_specialUnitaryAlcove 0).2.2)]
   · let AU : Matrix.unitaryGroup (Fin (n + 1)) ℂ :=
-      ⟨A.1, Matrix.specialUnitaryGroup_le_unitaryGroup A.2⟩
+      ⟨A.val, Matrix.specialUnitaryGroup_le_unitaryGroup A.property⟩
     obtain ⟨z, hz⟩ := TauCeti.exists_isConj_unitaryTorusHom AU
     have hdet_z : ∏ i : Fin (n + 1), (z i : ℂ) = 1 := by
       obtain ⟨U, hU⟩ := isConj_iff.mp hz
@@ -505,8 +512,9 @@ theorem exists_mem_specialUnitaryAlcove_isConj {n : ℕ}
       rw [map_mul, map_mul, map_inv, mul_comm (Matrix.UnitaryGroup.detCircle U), mul_assoc,
         mul_inv_cancel, mul_one] at hdet
       have hdet_coe := congrArg (fun w : Circle ↦ (w : ℂ)) hdet.symm
-      simpa [Matrix.UnitaryGroup.coe_detCircle, AU, (Matrix.mem_specialUnitaryGroup_iff.mp A.2).2,
-        TauCeti.coe_unitaryTorusHom, Matrix.det_diagonal] using hdet_coe
+      rw [Matrix.UnitaryGroup.coe_detCircle, Matrix.UnitaryGroup.coe_detCircle,
+        TauCeti.coe_unitaryTorusHom, Matrix.det_diagonal] at hdet_coe
+      exact hdet_coe.trans (Matrix.mem_specialUnitaryGroup_iff.mp A.property).2
     choose θ hθ using fun i : Fin (n + 1) ↦ Circle.exp_surjective (z i)
     let x : Fin (n + 1) → ℝ := fun i ↦ Int.fract (θ i / (2 * Real.pi))
     have hx_exp (i : Fin (n + 1)) : Circle.exp (2 * Real.pi * x i) = z i :=
@@ -559,8 +567,9 @@ theorem exists_mem_specialUnitaryAlcove_isConj {n : ℕ}
     let τ : Equiv.Perm (Fin (n + 1)) := Equiv.addRight ⟨k, Nat.lt_succ_of_le hk_le⟩
     refine ⟨α, hα_mem, isConj_specialUnitaryGroup_of_isConj_unitaryGroup ?_⟩
     have hdiag_eq :
-        (⟨(specialUnitaryAlcoveDiag α hα_mem.2.2).1,
-            Matrix.specialUnitaryGroup_le_unitaryGroup (specialUnitaryAlcoveDiag α hα_mem.2.2).2⟩ :
+        (⟨(specialUnitaryAlcoveDiag α hα_mem.2.2).val,
+            Matrix.specialUnitaryGroup_le_unitaryGroup
+              (specialUnitaryAlcoveDiag α hα_mem.2.2).property⟩ :
           Matrix.unitaryGroup (Fin (n + 1)) ℂ) =
         TauCeti.unitaryTorusHom (Fin (n + 1)) (fun i ↦ z ((σ * τ) i)) := by
       ext i j
@@ -645,7 +654,7 @@ private theorem exists_perm_and_int_sub_of_isConj_specialUnitaryAlcoveDiag {n : 
       Matrix.specialUnitaryGroup.coe_star, coe_specialUnitaryAlcoveDiag,
       coe_specialUnitaryAlcoveDiag] at hval
     have hustar : star (u : Matrix (Fin n) (Fin n) ℂ) * (u : Matrix (Fin n) (Fin n) ℂ) = 1 :=
-      Matrix.mem_unitaryGroup_iff'.mp (Matrix.specialUnitaryGroup_le_unitaryGroup u.2)
+      Matrix.mem_unitaryGroup_iff'.mp (Matrix.specialUnitaryGroup_le_unitaryGroup u.property)
     calc
       (Matrix.diagonal dα).charpoly
         = (Matrix.diagonal dα * (star (u : Matrix (Fin n) (Fin n) ℂ) *
@@ -816,9 +825,10 @@ theorem existsUnique_mem_specialUnitaryAlcove_isConj {n : ℕ}
 `PaperLib.Matrix.specialUnitaryAlcoveDiag α.1 α.2.2.2`. -/
 noncomputable def specialUnitaryAlcoveEquivConjClasses (n : ℕ) :
     specialUnitaryAlcove n ≃ ConjClasses (Matrix.specialUnitaryGroup (Fin n) ℂ) :=
-  Equiv.ofBijective (fun α ↦ ConjClasses.mk (specialUnitaryAlcoveDiag α.1 α.2.2.2))
+  Equiv.ofBijective (fun α ↦ ConjClasses.mk (specialUnitaryAlcoveDiag α.val α.property.2.2))
     ⟨fun α β h ↦ Subtype.ext <|
-        eq_of_mem_specialUnitaryAlcove_of_isConj α.2 β.2 (ConjClasses.mk_eq_mk_iff_isConj.mp h),
+        eq_of_mem_specialUnitaryAlcove_of_isConj α.property β.property
+          (ConjClasses.mk_eq_mk_iff_isConj.mp h),
       fun c ↦ by
         obtain ⟨A, rfl⟩ := ConjClasses.mk_surjective c
         obtain ⟨α, hα, hconj⟩ := exists_mem_specialUnitaryAlcove_isConj A
@@ -827,7 +837,7 @@ noncomputable def specialUnitaryAlcoveEquivConjClasses (n : ℕ) :
 @[simp, grind =]
 theorem specialUnitaryAlcoveEquivConjClasses_apply {n : ℕ} (α : specialUnitaryAlcove n) :
     specialUnitaryAlcoveEquivConjClasses n α =
-      ConjClasses.mk (specialUnitaryAlcoveDiag α.1 α.2.2.2) :=
+      ConjClasses.mk (specialUnitaryAlcoveDiag α.val α.property.2.2) :=
   (rfl)
 
 /-- The inverse of `PaperLib.Matrix.specialUnitaryAlcoveEquivConjClasses` maps the conjugacy class
@@ -836,7 +846,7 @@ $\mathrm{SU}(n)$ to `PaperLib.Matrix.specialUnitaryAlcoveDiag α.1 α.2.2.2`. -/
 theorem specialUnitaryAlcoveEquivConjClasses_symm_mk_eq_iff {n : ℕ}
     {A : Matrix.specialUnitaryGroup (Fin n) ℂ} {α : specialUnitaryAlcove n} :
     (specialUnitaryAlcoveEquivConjClasses n).symm (ConjClasses.mk A) = α ↔
-      IsConj A (specialUnitaryAlcoveDiag α.1 α.2.2.2) := by
+      IsConj A (specialUnitaryAlcoveDiag α.val α.property.2.2) := by
   rw [Equiv.symm_apply_eq, specialUnitaryAlcoveEquivConjClasses_apply,
     ConjClasses.mk_eq_mk_iff_isConj]
 
@@ -963,23 +973,24 @@ $\theta \in [0, \pi]$ to $(\theta / (2\pi), -\theta / (2\pi)) \in \Delta(2)$, wi
 $\alpha \mapsto 2\pi \alpha_0$. -/
 noncomputable def su2AlcoveHomeomorphIcc :
     Set.Icc (0 : ℝ) Real.pi ≃ₜ specialUnitaryAlcove 2 where
-  toFun θ := ⟨su2AlcoveVec θ.1, su2AlcoveVec_mem_specialUnitaryAlcove_iff.mpr θ.2⟩
+  toFun θ := ⟨su2AlcoveVec θ.val, su2AlcoveVec_mem_specialUnitaryAlcove_iff.mpr θ.property⟩
   invFun α :=
-    ⟨2 * Real.pi * α.1 0, two_mul_pi_mul_apply_zero_mem_Icc_of_mem_specialUnitaryAlcove_two α.2⟩
-  left_inv θ := Subtype.ext (two_mul_pi_mul_su2AlcoveVec_zero θ.1)
-  right_inv α := Subtype.ext (su2AlcoveVec_two_mul_pi_mul_apply_zero α.2.2.2)
-  continuous_toFun := (continuous_su2AlcoveVec.comp continuous_subtype_val).subtype_mk _
+    ⟨2 * Real.pi * α.val 0,
+      two_mul_pi_mul_apply_zero_mem_Icc_of_mem_specialUnitaryAlcove_two α.property⟩
+  left_inv θ := Subtype.ext (two_mul_pi_mul_su2AlcoveVec_zero θ.val)
+  right_inv α := Subtype.ext (su2AlcoveVec_two_mul_pi_mul_apply_zero α.property.2.2)
+  continuous_toFun := (continuous_su2AlcoveVec.comp continuous_subtypeVal).subtype_mk _
   continuous_invFun :=
-    (continuous_const.mul ((continuous_apply (0 : Fin 2)).comp continuous_subtype_val)).subtype_mk _
+    (continuous_const.mul ((continuous_apply (0 : Fin 2)).comp continuous_subtypeVal)).subtype_mk _
 
 @[simp, grind =]
 theorem su2AlcoveHomeomorphIcc_apply (θ : Set.Icc (0 : ℝ) Real.pi) :
-    (su2AlcoveHomeomorphIcc θ : Fin 2 → ℝ) = su2AlcoveVec θ.1 :=
+    (su2AlcoveHomeomorphIcc θ : Fin 2 → ℝ) = su2AlcoveVec θ.val :=
   (rfl)
 
 @[simp, grind =]
 theorem su2AlcoveHomeomorphIcc_symm_apply (α : specialUnitaryAlcove 2) :
-    (su2AlcoveHomeomorphIcc.symm α : ℝ) = 2 * Real.pi * α.1 0 :=
+    (su2AlcoveHomeomorphIcc.symm α : ℝ) = 2 * Real.pi * α.val 0 :=
   (rfl)
 
 /-- The **contragredient (dual) alcove vector** $\alpha^* \in \mathbb{R}^n$ defined by
@@ -1046,8 +1057,9 @@ theorem isConj_inv_specialUnitaryAlcoveDiag_dualAlcoveVec {n : ℕ} {α : Fin n 
   apply isConj_specialUnitaryGroup_of_isConj_unitaryGroup
   let z : Fin n → Circle := fun i ↦ Circle.exp (-(2 * Real.pi * α i))
   have hinv_eq :
-      (⟨((specialUnitaryAlcoveDiag α hsum)⁻¹).1,
-          Matrix.specialUnitaryGroup_le_unitaryGroup ((specialUnitaryAlcoveDiag α hsum)⁻¹).2⟩ :
+      (⟨((specialUnitaryAlcoveDiag α hsum)⁻¹).val,
+          Matrix.specialUnitaryGroup_le_unitaryGroup ((specialUnitaryAlcoveDiag α hsum)⁻¹).property⟩
+            :
         Matrix.unitaryGroup (Fin n) ℂ) =
       TauCeti.unitaryTorusHom (Fin n) z := by
     ext i j
@@ -1067,9 +1079,10 @@ theorem isConj_inv_specialUnitaryAlcoveDiag_dualAlcoveVec {n : ℕ} {α : Fin n 
       exact hconj_exp
     · simp [Matrix.diagonal_apply_ne _ hij]
   have hdual_eq :
-      (⟨(specialUnitaryAlcoveDiag (dualAlcoveVec α) (sum_dualAlcoveVec_eq_zero hsum)).1,
+      (⟨(specialUnitaryAlcoveDiag (dualAlcoveVec α) (sum_dualAlcoveVec_eq_zero hsum)).val,
           Matrix.specialUnitaryGroup_le_unitaryGroup
-            (specialUnitaryAlcoveDiag (dualAlcoveVec α) (sum_dualAlcoveVec_eq_zero hsum)).2⟩ :
+            (specialUnitaryAlcoveDiag (dualAlcoveVec α) (sum_dualAlcoveVec_eq_zero hsum)).property⟩
+              :
         Matrix.unitaryGroup (Fin n) ℂ) =
       TauCeti.unitaryTorusHom (Fin n) (fun i ↦ z (Fin.revPerm i)) := by
     ext i j

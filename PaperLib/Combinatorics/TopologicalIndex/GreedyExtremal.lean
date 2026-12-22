@@ -43,6 +43,12 @@ kernels `SimpleGraph.IsCrossingKernel` on finite simple trees:
 - `SimpleGraph.internalGreedyTree_degree_antitone_all`,
   `SimpleGraph.edgeDegreeSum_le_internalGreedyTree`, `SimpleGraph.edgeDegreeSum_le_isGreedyTree`,
   `SimpleGraph.edgeDegreeSum_le_of_sameDegreeSeq_internalGreedyTree`.
+
+## References
+
+* Ivan Damnjanović, Marko Milošević, Dragan Stevanović, *A note on extremal Sombor indices of
+  trees with a given degree sequence*, arXiv:2211.11920 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -214,14 +220,14 @@ theorem IsTree.exists_leaf_of_internal_tree (hT : T.IsTree) [Fintype V] [Decidab
   have hTint_conn : Tint.Connected := by
     obtain ⟨w₀, hw₀⟩ := Finset.card_pos.mp (by omega : 0 < T.internalNodes.card)
     refine (connected_iff _).mpr ⟨fun a b ↦ ?_, ⟨⟨w₀, hw₀⟩⟩⟩
-    refine ⟨(hT.uniquePath a.1 b.1).induce _ fun z hz ↦ ?_⟩
-    by_cases hza : z = a.1
-    · exact hza ▸ a.2
-    by_cases hzb : z = b.1
-    · exact hzb ▸ b.2
+    refine ⟨(hT.uniquePath a.val b.val).induce _ fun z hz ↦ ?_⟩
+    by_cases hza : z = a.val
+    · exact hza ▸ a.property
+    by_cases hzb : z = b.val
+    · exact hzb ▸ b.property
     have hcardV : 2 ≤ Fintype.card V := by have := Finset.card_le_univ T.internalNodes; omega
     refine (hT.mem_internalNodes_iff_two_le_degree hcardV).mpr ?_
-    have hp := hT.uniquePath_isPath a.1 b.1
+    have hp := hT.uniquePath_isPath a.val b.val
     obtain ⟨p₁, p₂, -, -, happ⟩ := hp.mem_support_iff_exists_append.mp hz
     have h1_adj : T.Adj z p₁.penultimate :=
       (p₁.adj_penultimate (Walk.not_nil_of_ne (Ne.symm hza))).symm
@@ -240,21 +246,21 @@ theorem IsTree.exists_leaf_of_internal_tree (hT : T.IsTree) [Fintype V] [Decidab
     have : Nontrivial {z : V // z ∈ T.internalNodes} :=
       Fintype.one_lt_card_iff_nontrivial.mp (by rw [Fintype.card_coe]; omega)
     hTint_tree.exists_ne_and_degree_eq_one
-  have hpick : ∃ x : {z : V // z ∈ T.internalNodes}, x.1 ≠ r ∧ Tint.degree x = 1 := by
-    by_cases har : a.1 = r
+  have hpick : ∃ x : {z : V // z ∈ T.internalNodes}, x.val ≠ r ∧ Tint.degree x = 1 := by
+    by_cases har : a.val = r
     · exact ⟨b, fun hbr ↦ hab (Subtype.ext (har.trans hbr.symm)), hb⟩
     · exact ⟨a, har, ha⟩
   obtain ⟨x, hxr, hx_deg⟩ := hpick
-  refine ⟨x.1, x.2, hxr, ?_⟩
+  refine ⟨x.val, x.property, hxr, ?_⟩
   rw [← Tint.card_neighborFinset_eq_degree] at hx_deg
   have hcard_eq :
-      (Finset.univ.filter fun z ↦ T.Adj x.1 z ∧ z ∈ T.internalNodes).card =
+      (Finset.univ.filter fun z ↦ T.Adj x.val z ∧ z ∈ T.internalNodes).card =
         (Tint.neighborFinset x).card := by
     refine Finset.card_bij (fun z hz ↦ ⟨z, (Finset.mem_filter.mp hz).2.2⟩)
       (fun z hz ↦ (mem_neighborFinset Tint x _).mpr (Finset.mem_filter.mp hz).2.1)
       (fun _ _ _ _ h ↦ congrArg Subtype.val h) (fun y hy ↦ ?_)
-    exact ⟨y.1, Finset.mem_filter.mpr
-      ⟨Finset.mem_univ _, (mem_neighborFinset Tint x y).mp hy, y.2⟩, rfl⟩
+    exact ⟨y.val, Finset.mem_filter.mpr
+      ⟨Finset.mem_univ _, (mem_neighborFinset Tint x y).mp hy, y.property⟩, rfl⟩
   omega
 
 /-- Every non-root vertex on `hT.uniquePath r z` for `z ∈ hT.sector r u` (with `T.Adj r u`)
@@ -356,13 +362,14 @@ across all indices `a ≤ b` in `Fin (greedyTreeOrder d)`. -/
 theorem internalGreedyTree_degree_antitone_all {d : List ℕ} (hd : IsInternalDegSeq d)
     {a b : Fin (greedyTreeOrder d)} (hab : a ≤ b) :
     (internalGreedyTree d).degree b ≤ (internalGreedyTree d).degree a := by
-  rcases Nat.lt_or_ge a.1 d.length with ha | ha <;> rcases Nat.lt_or_ge b.1 d.length with hb | hb
-  · exact internalGreedyTree_degree_antitone hd.2 hd.1 hab hb a.2 b.2
-  · rw [degree_internalGreedyTree_lt hd.2 ha a.2, degree_internalGreedyTree_ge hd.2 hb b.2]
+  rcases Nat.lt_or_ge a.val d.length with ha | ha <;> rcases Nat.lt_or_ge b.val d.length with hb |
+      hb
+  · exact internalGreedyTree_degree_antitone hd.2 hd.1 hab hb a.isLt b.isLt
+  · rw [degree_internalGreedyTree_lt hd.2 ha a.isLt, degree_internalGreedyTree_ge hd.2 hb b.isLt]
     exact le_trans (by decide) (hd.2 _ (List.getElem_mem ha))
-  · have : b.1 < a.1 := lt_of_lt_of_le hb ha
+  · have : b.val < a.val := lt_of_lt_of_le hb ha
     exact absurd hab (not_le_of_gt this)
-  · rw [degree_internalGreedyTree_ge hd.2 ha a.2, degree_internalGreedyTree_ge hd.2 hb b.2]
+  · rw [degree_internalGreedyTree_ge hd.2 ha a.isLt, degree_internalGreedyTree_ge hd.2 hb b.isLt]
 
 private lemma card_childrenFinset_eq_greedyChildCount {V : Type*} [Fintype V]
     {T : SimpleGraph V} [DecidableRel T.Adj] (hT : T.IsTree) {d : List ℕ}
@@ -486,8 +493,8 @@ private lemma greedy_switch_step {V : Type*} [Fintype V]
     let cr := hS.childrenFinset o (π ⟨r, hr⟩)
     let imgs : Finset V := (Finset.Ico (internalGreedyChildStart d r)
       (internalGreedyChildStart d (r + 1))).attach.image fun j ↦
-        π ⟨j.1, by
-          have hj := (Finset.mem_Ico.mp j.2).2
+        π ⟨j.val, by
+          have hj := (Finset.mem_Ico.mp j.property).2
           have := internalGreedyChildStart_mono d hr_len
           rw [internalGreedyChildStart_length hdne hd.2] at this
           exact hj.trans_le this⟩
@@ -521,7 +528,7 @@ private lemma greedy_switch_step {V : Type*} [Fintype V]
   have hch_i_card : (hS.childrenFinset o (π ⟨i, hi_lt_n⟩)).card = internalGreedyChildCount d i :=
     card_childrenFinset_eq_greedyChildCount hS hd π hSdeg hi_len hi_lt_n
   let pre : Finset V := (Finset.Ico (internalGreedyChildStart d i) k).attach.image fun j ↦
-    π ⟨j.1, (Finset.mem_Ico.mp j.2).2.trans hk_lt⟩
+    π ⟨j.val, (Finset.mem_Ico.mp j.property).2.trans hk_lt⟩
   have hpre_sub : pre ⊆ hS.childrenFinset o (π ⟨i, hi_lt_n⟩) := by
     intro q hq; rw [Finset.mem_image] at hq
     obtain ⟨⟨j, hj_mem⟩, _, rfl⟩ := hq
@@ -543,8 +550,8 @@ private lemma greedy_switch_step {V : Type*} [Fintype V]
     omega
   obtain ⟨w, hw_mem, hw_not⟩ := Finset.exists_mem_notMem_of_card_lt_card hpre_card
   have hw_child : hS.IsChild o (π ⟨i, hi_lt_n⟩) w := (IsTree.mem_childrenFinset_iff hS).mp hw_mem
-  let m := (π.symm w).1
-  have hm_eq : π ⟨m, (π.symm w).2⟩ = w := by simp [m]
+  let m := (π.symm w).val
+  have hm_eq : π ⟨m, (π.symm w).isLt⟩ = w := by simp [m]
   have hk_lt_m : k < m := by
     by_contra hm_le
     have hm_le' : m ≤ k := Nat.le_of_not_lt hm_le
@@ -558,9 +565,9 @@ private lemma greedy_switch_step {V : Type*} [Fintype V]
         · have hp_lt_i : internalGreedyParent d m < i := by
             by_contra hge
             have h1 := internalGreedyChildStart_mono d (Nat.le_of_not_lt hge)
-            have h2 := (internalGreedyParent_spec hdne hd.2 hm_pos (π.symm w).2).2.1
+            have h2 := (internalGreedyParent_spec hdne hd.2 hm_pos (π.symm w).isLt).2.1
             omega
-          have hpar_m := hchild_lt m hm_pos hmk (π.symm w).2
+          have hpar_m := hchild_lt m hm_pos hmk (π.symm w).isLt
           rw [hm_eq] at hpar_m
           have heq := hpar_m.unique_parent hw_child
           have hval := congrArg Fin.val (π.injective heq); dsimp at hval; omega
@@ -578,8 +585,8 @@ private lemma greedy_switch_step {V : Type*} [Fintype V]
     have hk_ne_o : π ⟨k, hk_lt⟩ ≠ o := fun h ↦ by
       have := congrArg Fin.val (π.injective h); dsimp at this; omega
     obtain ⟨z, hz_child⟩ := hS.exists_child_of_two_le_degree hk_ne_o (hw_deg2.trans hdeg_wk)
-    let mz := (π.symm z).1
-    have hmz_eq : π ⟨mz, (π.symm z).2⟩ = z := by simp [mz]
+    let mz := (π.symm z).val
+    have hmz_eq : π ⟨mz, (π.symm z).isLt⟩ = z := by simp [mz]
     have hi_lt_mz : i < mz := by
       by_contra hle
       have hle' : mz ≤ i := Nat.le_of_not_lt hle
@@ -588,11 +595,11 @@ private lemma greedy_switch_step {V : Type*} [Fintype V]
         rw [heq] at hz_child; exact hadj hz_child.adj.symm
       · rcases Nat.eq_zero_or_pos mz with hm0 | hm_pos
         · exact hz_child.ne_root (by rw [← hmz_eq]; simp [o, hm0])
-        · have hpar_z := hchild_lt mz hm_pos (hmi.trans hi_lt_k) (π.symm z).2
+        · have hpar_z := hchild_lt mz hm_pos (hmi.trans hi_lt_k) (π.symm z).isLt
           rw [hmz_eq] at hpar_z
           have hval := congrArg Fin.val (π.injective (hpar_z.unique_parent hz_child))
           dsimp at hval
-          have := internalGreedyParent_lt_self hdne hd.2 hm_pos (π.symm z).2; omega
+          have := internalGreedyParent_lt_self hdne hd.2 hm_pos (π.symm z).isLt; omega
     have hdeg_zi : S.degree z ≤ S.degree (π ⟨i, hi_lt_n⟩) := by
       rw [← hmz_eq, hSdeg, hSdeg]
       exact internalGreedyTree_degree_antitone_all hd (Nat.le_of_lt hi_lt_mz)
@@ -635,16 +642,16 @@ private lemma greedy_switch_step {V : Type*} [Fintype V]
     have hp_notin_w : p ∉ hS.sector o w := fun hpw ↦
       hkw (hS.isAncestor_trans hpw hp_child.isAncestor)
     have hp_idx : ∃ (mp : ℕ) (hmp : mp < n), p = π ⟨mp, hmp⟩ ∧ i < mp := by
-      refine ⟨(π.symm p).1, (π.symm p).2, by simp, ?_⟩
+      refine ⟨(π.symm p).val, (π.symm p).isLt, by simp, ?_⟩
       by_contra hle
-      have hle' : (π.symm p).1 ≤ i := Nat.le_of_not_lt hle
+      have hle' : (π.symm p).val ≤ i := Nat.le_of_not_lt hle
       rcases Nat.eq_or_lt_of_le hle' with hpi | hpi
       · apply hadj
         have heq : π ⟨i, hi_lt_n⟩ = p :=
           (congrArg π (Fin.ext hpi.symm)).trans (π.apply_symm_apply p)
         rw [heq]; exact hp_child.adj
-      · obtain ⟨j, hj_lt_s, hj_lt_n, hjk_eq⟩ := hchild_of_lt_i (π.symm p).1 hpi
-          (π.symm p).2 (π ⟨k, hk_lt⟩) (by simpa using hp_child)
+      · obtain ⟨j, hj_lt_s, hj_lt_n, hjk_eq⟩ := hchild_of_lt_i (π.symm p).val hpi
+          (π.symm p).isLt (π ⟨k, hk_lt⟩) (by simpa using hp_child)
         dsimp only [i] at hj_lt_s
         have hv := congrArg Fin.val (π.injective hjk_eq); dsimp at hv; omega
     obtain ⟨mp, hmp_lt_n, hpeq, hi_lt_mp⟩ := hp_idx

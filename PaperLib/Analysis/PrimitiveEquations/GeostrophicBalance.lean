@@ -58,6 +58,11 @@ equations on a cylindrical slab $\Omega_h \times [a, b]$ over a real inner produ
   planetary vorticity balance and non-solenoidal witness.
 * `TauCeti.PDE.isInGeostrophicBalanceOn_hydrostaticPressure_iff_satisfiesThermalWindOn`: equivalence
   between hydrostatic geostrophic balance and the thermal wind system on $E_h \times [a, b]$.
+
+## References
+
+* Long Li, Bruno Deremble, Noé Lahaye, Etienne Mémin, *Stochastic data-driven parameterization
+  of unresolved mesoscale eddies*, arXiv:2207.12281 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

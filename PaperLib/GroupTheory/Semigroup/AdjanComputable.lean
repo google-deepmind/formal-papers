@@ -102,7 +102,7 @@ private def findPrefixInFinset {α : Type u} [DecidableEq α]
 private lemma findPrefixInFinset_some {α : Type u} [DecidableEq α]
     {C : Finset (FreeMonoid α)} {w : List α} {k : ℕ} {u : { u : FreeMonoid α // u ∈ C }}
     (h : findPrefixInFinset C w = some (k, u)) :
-    0 < k ∧ k ≤ w.length ∧ u.1 = ofList (w.take k) := by
+    0 < k ∧ k ≤ w.length ∧ u.val = ofList (w.take k) := by
   rw [findPrefixInFinset, List.findSome?_eq_some_iff] at h
   rcases h with ⟨_, k', _, hmem, hsome, _⟩
   have hkmem : k' ∈ List.range' 1 w.length := by rw [hmem]; simp
@@ -161,9 +161,9 @@ private lemma adjanDecomposePieces_eq_of_isPrefixCode {α : Type u} [DecidableEq
     | some p =>
       rcases p with ⟨k, v⟩
       obtain ⟨hk1, hk2, hv_eq⟩ := findPrefixInFinset_some hfind
-      have hprod : v.1 * ofList (w.drop k) = u * us.prod := by
+      have hprod : v.val * ofList (w.drop k) = u * us.prod := by
         rw [hv_eq, ← ofList_append, List.take_append_drop, ← List.prod_cons]
-      have hvu : v.1 = u := eq_of_isPrefixCode_mul hC v.2 huC hprod
+      have hvu : v.val = u := eq_of_isPrefixCode_mul hC v.property huC hprod
       have hk_eq : k = u.toList.length := by
         have h1 := congrArg toList (hv_eq.symm.trans hvu)
         rw [toList_ofList] at h1
@@ -230,7 +230,7 @@ theorem adjanDecompose_eq_minInvertiblePieces {α : Type u} [DecidableEq α] (r 
 theorem adjanDecompose_mem {α : Type u} [DecidableEq α] (r : FreeMonoid α) {u : FreeMonoid α}
     (hu : u ∈ adjanDecompose r) : u ∈ lallementCode [r] := by
   rw [adjanDecompose_def] at hu
-  rcases List.mem_map.mp hu with ⟨v, _, rfl⟩; exact v.2
+  rcases List.mem_map.mp hu with ⟨v, _, rfl⟩; exact v.property
 
 /-- Every factor in `adjanDecompose r` is minimal invertible in `SpecialMonoid {r}`. -/
 theorem adjanDecompose_isMinimalInvertible {α : Type u} [DecidableEq α] (r : FreeMonoid α)
@@ -249,7 +249,7 @@ theorem mem_adjanDecompose_iff {α : Type u} [DecidableEq α] {r u : FreeMonoid 
     rw [← hset, ← lallementCode_eq_adjanCode [r]]; exact hu
   let Lc : List (adjanCode ({r} : Set (FreeMonoid α))) :=
     (adjanDecomposeSubtype r).map fun v ↦
-      ⟨v.1, by rw [← hset, ← lallementCode_eq_adjanCode [r]]; exact v.2⟩
+      ⟨v.val, by rw [← hset, ← lallementCode_eq_adjanCode [r]]; exact v.property⟩
   have hLc_prod : (Lc.map Subtype.val).prod = r := by
     have hmap : Lc.map Subtype.val = (adjanDecomposeSubtype r).map Subtype.val := by
       dsimp only [Lc]; rw [List.map_map]; rfl
@@ -330,7 +330,7 @@ private lemma isUnit_of_mem_lallementCode {α : Type u} [DecidableEq α]
 
 private noncomputable def adjanComputableGenMap {α : Type u} [DecidableEq α] (r : FreeMonoid α) :
     AdjanComputableAlphabet r → (SpecialMonoid ({r} : Set (FreeMonoid α)))ˣ :=
-  fun u ↦ (isUnit_of_mem_lallementCode u.2).unit
+  fun u ↦ (isUnit_of_mem_lallementCode u.property).unit
 
 /-- Canonical homomorphism `AdjanComputableGroup r →* (SpecialMonoid {r})ˣ` sending each
 computed piece `u ∈ lallementCode [r]` to `mk {r} u.1`. -/
@@ -357,7 +357,7 @@ noncomputable def adjanComputableHom {α : Type u} [DecidableEq α] (r : FreeMon
     ((adjanComputableHom r (PresentedGroup.of u) :
         (SpecialMonoid ({r} : Set (FreeMonoid α)))ˣ) :
       SpecialMonoid ({r} : Set (FreeMonoid α))) =
-      mk ({r} : Set (FreeMonoid α)) u.1 := by
+      mk ({r} : Set (FreeMonoid α)) u.val := by
   dsimp only [adjanComputableHom]; rw [PresentedGroup.toGroup.of]; rfl
 
 /-- Unconditional bijectivity of `adjanComputableHom r` (Adjan 1966; proved under standard Lean
@@ -369,7 +369,7 @@ theorem bijective_adjanComputableHom {α : Type u} [DecidableEq α] (r : FreeMon
   let hw : IsUnit (mk R₁ r) := by rw [mk_eq_one_of_mem (Set.mem_singleton r)]; exact isUnit_one
   let L := FreeMonoid.minInvertiblePieces (mk R₁) r hw
   let Ls : List (relatorMinimalPieces R₁) :=
-    L.attach.map fun u ↦ ⟨u.1, ⟨r, Set.mem_singleton r, u.2⟩⟩
+    L.attach.map fun u ↦ ⟨u.val, ⟨r, Set.mem_singleton r, u.property⟩⟩
   have hset : ({w : FreeMonoid α | w ∈ ([r] : List (FreeMonoid α))} : Set (FreeMonoid α)) =
       {r} := by ext w; simp
   have hlal_eq : (FreeMonoid.lallementCode [r] : Set (FreeMonoid α)) =
@@ -377,9 +377,11 @@ theorem bijective_adjanComputableHom {α : Type u} [DecidableEq α] (r : FreeMon
     rw [← adjan_adjanCode_eq_relatorMinimalPieces r, ← hset,
       ← FreeMonoid.lallementCode_eq_adjanCode]
   let eAlpha : AdjanComputableAlphabet r ≃ relatorMinimalPieces R₁ :=
-    { toFun := fun u ↦ ⟨u.1, by change u.1 ∈ relatorMinimalPieces {r}; rw [← hlal_eq]; exact u.2⟩
+    { toFun := fun u ↦ ⟨u.val, by change u.val ∈ relatorMinimalPieces {r}; rw [← hlal_eq]; exact
+        u.property⟩
       invFun := fun v ↦
-        ⟨v.1, by change v.1 ∈ (FreeMonoid.lallementCode [r] : Set _); rw [hlal_eq]; exact v.2⟩
+        ⟨v.val, by change v.val ∈
+            (FreeMonoid.lallementCode [r] : Set _); rw [hlal_eq]; exact v.property⟩
       left_inv := fun _ ↦ Subtype.ext rfl
       right_inv := fun _ ↦ Subtype.ext rfl }
   have hlist_eq : (adjanDecomposeSubtype r).map eAlpha = Ls := by
@@ -458,7 +460,7 @@ theorem adjanComputableEquiv_of {α : Type u} [DecidableEq α] (r : FreeMonoid �
     ((adjanComputableEquiv r (PresentedGroup.of u) :
         (SpecialMonoid ({r} : Set (FreeMonoid α)))ˣ) :
       SpecialMonoid ({r} : Set (FreeMonoid α))) =
-      mk ({r} : Set (FreeMonoid α)) u.1 := by
+      mk ({r} : Set (FreeMonoid α)) u.val := by
   rw [adjanComputableEquiv_apply, adjanComputableHom_of]
 
 /-- Inverse evaluation of `(adjanComputableEquiv r).symm` on a unit representing `mk {r} u.1`. -/
@@ -466,7 +468,7 @@ theorem adjanComputableEquiv_symm_of {α : Type u} [DecidableEq α] (r : FreeMon
     (u : AdjanComputableAlphabet r)
     {x : (SpecialMonoid ({r} : Set (FreeMonoid α)))ˣ}
     (hx : (x : SpecialMonoid ({r} : Set (FreeMonoid α))) =
-      mk ({r} : Set (FreeMonoid α)) u.1) :
+      mk ({r} : Set (FreeMonoid α)) u.val) :
     (adjanComputableEquiv r).symm x = PresentedGroup.of u := by
   rw [(adjanComputableEquiv r).symm_apply_eq]
   apply Units.ext

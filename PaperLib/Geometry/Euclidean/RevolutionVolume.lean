@@ -45,6 +45,11 @@ Curated Euclidean geometry infrastructure on `EuclideanSpace ‚Ñù (Fin 3)` and `‚
   `EuclideanGeometry.measureReal_halfSolidOfRevolution_planarRadialShell`.
 * `EuclideanGeometry.measureReal_solidOfRevolution_cylinderShell`,
   `EuclideanGeometry.measureReal_cylindricalSector_zero_span`.
+
+## References
+
+* Matthew Bolan, *A genus-zero surface with bounded curvature enclosing less volume than the
+  unit sphere*, arXiv:2512.19659 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

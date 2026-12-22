@@ -44,6 +44,11 @@ Altschuler–Coste–Enriquez–Etingof–Gelaki–Nikshych (AEGN) identities:
 ## Formalization notes
 
 None.
+
+## References
+
+* Zhihua Wang, Gongxiang Liu, Libin Li, *Invariants from the Sweedler power maps on integrals*,
+  arXiv:2201.10710 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -468,7 +473,7 @@ theorem comul_left_antipode_mul_eq :
         smul_mul_assoc, one_mul, mul_smul_comm, tmul_smul, smul_tmul']
       rfl
     simpa only [Φ', LinearMap.comp_apply, TensorProduct.map_tmul, LinearMap.id_apply,
-      LinearEquiv.coe_coe, TensorProduct.rid_tmul] using hΦ'
+      LinearEquiv.coe_toLinearMap, TensorProduct.rid_tmul] using hΦ'
   have hu : Ψ ((Coalgebra.comul (R := R)).lTensor H J.val.val * ((1 : H) ⊗ₜ[R] J.val.val)) =
       (1 : H) ⊗ₜ[R] J.qElem := by
     rw [hleft_comul, J.counit_right, ← qElem_def]
@@ -525,7 +530,7 @@ theorem comul_left_mul_antipode_inv_eq :
         smul_mul_assoc, one_mul, mul_smul_comm, tmul_smul, smul_tmul']
       rfl
     simpa only [Φ', LinearMap.comp_apply, TensorProduct.map_tmul, LinearMap.id_apply,
-      LinearEquiv.coe_coe, TensorProduct.rid_tmul] using hΦ'
+      LinearEquiv.coe_toLinearMap, TensorProduct.rid_tmul] using hΦ'
   have hmain := congrArg Ψ J.assoc_rTensor_inv_isolate
   change Ψ (Algebra.TensorProduct.assoc R R R H H H
       ((Coalgebra.comul (R := R)).rTensor H J.val.inv)) =
@@ -553,7 +558,7 @@ theorem comul_left_mul_antipode_inv_eq :
       rw [LinearMap.comp_apply, mul_antipode_lTensor_comul_apply, Algebra.algebraMap_eq_smul_one,
         smul_mul_assoc, one_mul]
     simpa only [Φ, LinearMap.comp_apply, LinearMap.rTensor_tmul, TensorProduct.map_tmul,
-      LinearMap.id_apply, LinearEquiv.coe_coe, TensorProduct.lid_tmul] using hΦ
+      LinearMap.id_apply, LinearEquiv.coe_toLinearMap, TensorProduct.lid_tmul] using hΦ
   have hrhs (z : H ⊗[R] H) :
       LinearMap.mul' R H ((antipode R).lTensor H z * ((1 : H) ⊗ₜ[R] J.qElem)) =
         twistQInvMap R H z * J.qElem :=
@@ -584,7 +589,7 @@ theorem comul_left_mul_antipode_inv_eq :
       rw [LinearMap.comp_apply, mul_antipode_rTensor_comul_apply, Algebra.algebraMap_eq_smul_one,
         smul_mul_assoc, one_mul, map_smul]
     simpa only [Φ, LinearMap.comp_apply, LinearMap.rTensor_tmul, TensorProduct.map_tmul,
-      LinearMap.id_apply, LinearEquiv.coe_coe, TensorProduct.lid_tmul] using hΦ
+      LinearMap.id_apply, LinearEquiv.coe_toLinearMap, TensorProduct.lid_tmul] using hΦ
   have hrhs (z : H ⊗[R] H) :
       twistQMap R H (z * ((1 : H) ⊗ₜ[R] J.qInvElem)) =
         twistQMap R H z * J.qInvElem :=
@@ -680,7 +685,8 @@ theorem qInvElem_comm_antipode_eq :
         smul_mul_assoc, one_mul, mul_smul_comm, tmul_smul, smul_tmul', ← map_smul]
       rfl
     simpa only [Θ, LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, AlgEquiv.symm_apply_apply,
-      TensorProduct.map_tmul, LinearMap.id_apply, LinearEquiv.coe_coe, TensorProduct.lid_tmul]
+      TensorProduct.map_tmul, LinearMap.id_apply, LinearEquiv.coe_toLinearMap,
+          TensorProduct.lid_tmul]
       using hΘ
   have hR : ∀ w₁ w₂ : H ⊗[R] H,
       Φ (((1 : H) ⊗ₜ[R] w₂) * (Coalgebra.comul (R := R)).lTensor H w₁) =
@@ -793,12 +799,13 @@ theorem comul_qInvElem :
         (fun w t ↦ (a * antipode R t) ⊗ₜ[R] (x * w))
         (fun _ _ _ ↦ by rw [mul_add, tmul_add]) (fun p q t ↦ by
           simp only [M₁, M, LinearMap.comp_apply, AlgEquiv.toLinearMap_apply,
-            Algebra.TensorProduct.assoc_symm_tmul, LinearEquiv.coe_coe, TensorProduct.comm_tmul,
+            Algebra.TensorProduct.assoc_symm_tmul, LinearEquiv.coe_toLinearMap,
+                TensorProduct.comm_tmul,
             TensorProduct.map_tmul, LinearMap.mulLeft_apply])]
       rw [twistQInvMap_def, LinearMap.comp_apply, mul_antipode_lTensor_comul_apply,
         Algebra.algebraMap_eq_smul_one, mul_smul_comm, mul_one, tmul_smul, smul_tmul',
         ← mul_smul_comm, ← map_smul]
-      simp only [TensorProduct.map_tmul, LinearMap.id_apply, LinearEquiv.coe_coe,
+      simp only [TensorProduct.map_tmul, LinearMap.id_apply, LinearEquiv.coe_toLinearMap,
         TensorProduct.lid_tmul]
     have hM_coassoc : M₁ ((Coalgebra.comul (R := R)).lTensor H (Coalgebra.comul (R := R) b)) =
         (a * antipode R b) ⊗ₜ[R] x := by
@@ -809,7 +816,8 @@ theorem comul_qInvElem :
       rw [hca, hM₁_eq]
       change (a * antipode R ((TensorProduct.lid R H).toLinearMap
         ((Coalgebra.counit (R := R)).rTensor H (Coalgebra.comul (R := R) b)))) ⊗ₜ[R] x = _
-      rw [Coalgebra.rTensor_counit_comul, LinearEquiv.coe_coe, TensorProduct.lid_tmul, one_smul]
+      rw [Coalgebra.rTensor_counit_comul, LinearEquiv.coe_toLinearMap, TensorProduct.lid_tmul,
+          one_smul]
     have hG : ∀ z : H ⊗[R] H,
         Φ (((1 : H) ⊗ₜ[R] (x ⊗ₜ[R] y)) * (a ⊗ₜ[R] z)) =
           M₁ ((Coalgebra.comul (R := R)).lTensor H z) *
@@ -825,7 +833,8 @@ theorem comul_qInvElem :
         fun _ _ h₁ h₂ ↦ by simp only [tmul_add, mul_add, map_add, h₁, h₂]
       simp only [TensorProduct.comm_tmul, TensorProduct.map_tmul,
         Algebra.TensorProduct.tmul_mul_tmul, M₁, M, LinearMap.comp_apply,
-        AlgEquiv.toLinearMap_apply, Algebra.TensorProduct.assoc_symm_tmul, LinearEquiv.coe_coe,
+        AlgEquiv.toLinearMap_apply, Algebra.TensorProduct.assoc_symm_tmul,
+            LinearEquiv.coe_toLinearMap,
         LinearMap.mulLeft_apply, twistQInvMap_tmul, mul_assoc]
     change Φ (((1 : H) ⊗ₜ[R] (x ⊗ₜ[R] y)) * (a ⊗ₜ[R] Coalgebra.comul (R := R) b)) =
       (twistQInvMap R H (a ⊗ₜ[R] b) ⊗ₜ[R] (1 : H)) * tcMap (x ⊗ₜ[R] y)
@@ -899,7 +908,7 @@ theorem not_isDrinfeldTwist_neg_one :
       MonoidAlgebra ℚ (Multiplicative (ZMod 2)))ˣ).val) = -(1 ⊗ₜ[ℚ] 1) := by
     simp [Algebra.TensorProduct.one_def]
   rw [hval, map_neg, map_neg, map_neg, TensorProduct.map_tmul, LinearMap.id_apply,
-    LinearEquiv.coe_coe, TensorProduct.lid_tmul, Bialgebra.counit_one, one_smul,
+    LinearEquiv.coe_toLinearMap, TensorProduct.lid_tmul, Bialgebra.counit_one, one_smul,
     Bialgebra.counit_one] at hc
   norm_num at hc
 

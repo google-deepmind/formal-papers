@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Logic.Modal.Defs
+public import Mathlib.Data.Set.BooleanAlgebra
 public import Mathlib.Order.FixedPoints
 
 import Mathlib.Data.List.Chain
@@ -44,6 +45,15 @@ Duplicator owns `D` and wins all infinite plays as well as finite maximal plays 
   `ReachabilityGame.altGameStep`, `ReachabilityGame.winningRegionS_altGame_eq_lfp`,
   `ReachabilityGame.winningRegionD_altGame_eq_gfp`,
  - `ReachabilityGame.twoStepGameStep`, `ReachabilityGame.twoStepWinningRegionS_eq_lfp`.
+
+## References
+
+* Rot, Junges, Beohar (2024), Relating Apartness and Branching Bisimulation Games, LNCS 14560 /
+  arXiv:2411.02977 (CC-BY-4.0) — originating paper introducing the Spoiler-winning-region to
+  apartness correspondence, reachability-game modal fixed-point formulation, and bounded-depth
+  stratifications; unattributed in all modules and JSONL files.
+* Geuvers & Jacobs (2021), LMCS 2021 — cited only informally in prose/JSONL notes without full
+  bibliographic metadata (title, year, DOI/URL).
 -/
 
 @[expose] public section
@@ -602,13 +612,14 @@ private lemma winningConfigsS_subset_lfp (step : SetRel (S ⊕ D) (S ⊕ D)) :
     ⟨Classical.choose hex, (Classical.choose_spec hex).2.2.1,
       (Classical.choose_spec hex).2.2.2⟩
   let seq : ℕ → State := Nat.rec ⟨c₀, hwin, hc₀⟩ fun _ st ↦ next st
-  let f : ℕ → S ⊕ D := fun i ↦ (seq i).1
+  let f : ℕ → S ⊕ D := fun i ↦ (seq i).val
   have hf_step : ∀ i : ℕ, (f i, f (i + 1)) ∈ step := fun i ↦ by
     dsimp [f, seq, next]
-    exact (Classical.choose_spec (hstep_out (seq i).1 (seq i).2.1 (seq i).2.2)).1
+    exact (Classical.choose_spec (hstep_out (seq i).val (seq i).property.1 (seq i).property.2)).1
   have hf_cons : ∀ (i : ℕ) (s : S), f i = Sum.inl s → f (i + 1) = π s := fun i s hs ↦ by
     dsimp [f, seq, next]
-    exact (Classical.choose_spec (hstep_out (seq i).1 (seq i).2.1 (seq i).2.2)).2.1 s hs
+    exact (Classical.choose_spec (hstep_out (seq i).val (seq i).property.1
+      (seq i).property.2)).2.1 s hs
   exact hwin (.inf f) rfl (Play.isLegal_inf_iff.mpr hf_step) (Play.isMaximal_inf step f)
     (Play.consistentWithS_inf_iff.mpr hf_cons)
 

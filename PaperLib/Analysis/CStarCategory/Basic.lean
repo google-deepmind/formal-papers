@@ -5,9 +5,11 @@ public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 public import Mathlib.Topology.ContinuousMap.ZeroAtInfty
 
+import Mathlib.Algebra.Order.Star.Unitization
 import Mathlib.Analysis.CStarAlgebra.ContinuousMap
 import Mathlib.Analysis.CStarAlgebra.Hom
 import Mathlib.Analysis.CStarAlgebra.Spectrum
+import Mathlib.Analysis.Complex.Order
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
 
 /-!
@@ -32,6 +34,11 @@ factorization of morphisms, and convergence along endomorphism approximate units
   `CStarCategory.iso_polar_isUnitary`
 * `CStarCategory.exists_comp_right_eq`, `CStarCategory.exists_comp_left_eq`,
   `CStarCategory.tendsto_comp_approxUnit_right`, `CStarCategory.tendsto_comp_approxUnit_left`
+
+## References
+
+* Arthur Pander Maat, *An Eilenberg-Watts Theorem and Morita localization for Hilbert modules
+  over $C^*$-categories*, arXiv:2305.10859 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -290,6 +297,7 @@ theorem comp_star_self_nonneg {x y : A.Obj} (a : A.Hom x y) :
     0 ≤ A.comp a (A.starHom a) := by
   simpa using A.star_comp_self_nonneg (A.starHom a)
 
+open scoped ComplexOrder in
 /-- The spectrum of `a^* ∘ a` in the minimal unitization `Unitization ℂ (A.Hom x x)` is contained
 in the nonnegative reals. -/
 theorem spectrum_unitization_star_comp_self_subset_nonneg {x y : A.Obj} (a : A.Hom x y) :
@@ -297,7 +305,7 @@ theorem spectrum_unitization_star_comp_self_subset_nonneg {x y : A.Obj} (a : A.H
       ((↑) : ℝ → ℂ) '' Set.Ici 0 := by
   intro z hz
   have hpos : 0 ≤ ((A.comp (A.starHom a) a : A.Hom x x) : Unitization ℂ (A.Hom x x)) :=
-    Unitization.inr_nonneg_iff.mpr (A.star_comp_self_nonneg a)
+    (Unitization.inr_nonneg_iff ℂ).mpr (A.star_comp_self_nonneg a)
   have hre : z = (z.re : ℂ) := (IsSelfAdjoint.of_nonneg hpos).mem_spectrum_eq_re hz
   have hspec_re : z.re ∈ spectrum ℝ
       ((A.comp (A.starHom a) a : A.Hom x x) : Unitization ℂ (A.Hom x x)) := by
@@ -362,6 +370,7 @@ theorem star_comp_mul_comp_nonneg {x y : A.Obj} (a : A.Hom x y) {b : A.Hom y y}
   rw [h_eq]
   exact A.star_comp_self_nonneg _
 
+open scoped ComplexOrder in
 /-- Operator inequality `a^* ∘ b ∘ a ≤ ‖b‖ • (a^* ∘ a)` for any morphism `a : A.Hom x y` and
 nonnegative endomorphism `b : A.Hom y y`. -/
 theorem star_comp_mul_comp_le_norm_smul {x y : A.Obj} (a : A.Hom x y) {b : A.Hom y y}
@@ -371,7 +380,7 @@ theorem star_comp_mul_comp_le_norm_smul {x y : A.Obj} (a : A.Hom x y) {b : A.Hom
   have hu_nonneg : 0 ≤ u := by
     rw [sub_nonneg]
     simpa [Unitization.norm_inr] using
-      (IsSelfAdjoint.of_nonneg (Unitization.inr_nonneg_iff.mpr hb)).le_algebraMap_norm_self
+      (IsSelfAdjoint.of_nonneg ((Unitization.inr_nonneg_iff ℂ).mpr hb)).le_algebraMap_norm_self
   let d : Unitization ℂ (A.Hom y y) := CFC.sqrt u
   have hd_sa : star d = d := (IsSelfAdjoint.of_nonneg (CFC.sqrt_nonneg u)).star_eq
   have hd_sq : star d * d = u := by

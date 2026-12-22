@@ -52,6 +52,11 @@ of Moon's regular super-tournament embedding theorem via Hakimi's graph-orientat
 - `Digraph.isRegularTournament_cycTournamentFinThree`, `Digraph.almostRegularFinFour`,
   `Digraph.isAlmostRegularTournament_almostRegularFinFour`, `Digraph.finFourSourceOverCycThree`,
   `Digraph.not_exists_regular_tournament_fin_two`
+
+## References
+
+* Samvel Kh. Darbinyan, Gregory Z. Gutin, *On $d$-panconnected tournaments with large
+  semidegrees*, arXiv:2112.08807 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -827,7 +832,7 @@ private lemma two_mul_edgeFinset_moonSuperGraph {V : Type*} [Fintype V] (m : ℕ
     _ = ∑ _u : V, m + ∑ _j : Fin m, (Fintype.card V + (m - 1)) := by
           congr 1 <;> refine Finset.sum_congr rfl fun _ _ ↦ ?_ <;> simp [hdeg]
     _ = Fintype.card V * m + m * (Fintype.card V + (m - 1)) := by
-          simp [Finset.sum_const, smul_eq_mul]
+          simp [Finset.sum_const]
     _ = 2 * Fintype.card V * m + m * (m - 1) := by ring
 
 private lemma two_mul_induce_edgeFinset_moonSuperGraph {V : Type*}
@@ -846,7 +851,7 @@ private lemma two_mul_induce_edgeFinset_moonSuperGraph {V : Type*}
   have hdisj := disjoint_map_inl_map_inr A B
   have hdeg : ∀ y : S,
       ((moonSuperGraph V m).induce (S : Set (V ⊕ Fin m))).degree y =
-        match y.1 with
+        match y.val with
         | .inl _ => #B
         | .inr _ => #A + (#B - 1) := by
     intro ⟨y, hy⟩
@@ -854,10 +859,10 @@ private lemma two_mul_induce_edgeFinset_moonSuperGraph {V : Type*}
     have hcard_bij :
         #(((moonSuperGraph V m).induce (S : Set (V ⊕ Fin m))).neighborFinset ⟨y, hy⟩) =
           #{z ∈ S | (moonSuperGraph V m).Adj y z} := by
-      refine Finset.card_bij (fun z _ ↦ z.1)
+      refine Finset.card_bij (fun z _ ↦ z.val)
         (fun z hz ↦ by
           simp only [SimpleGraph.mem_neighborFinset, SimpleGraph.induce_adj] at hz
-          exact Finset.mem_filter.mpr ⟨Finset.mem_coe.mp z.2, hz⟩)
+          exact Finset.mem_filter.mpr ⟨Finset.mem_coe.mp z.property, hz⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun z hz ↦ by
           obtain ⟨hzS, hadj⟩ := Finset.mem_filter.mp hz
@@ -890,7 +895,7 @@ private lemma two_mul_induce_edgeFinset_moonSuperGraph {V : Type*}
     rw [hattach]
     calc
       ∑ y ∈ S.attach, ((moonSuperGraph V m).induce (S : Set (V ⊕ Fin m))).degree y =
-          ∑ y ∈ S.attach, match y.1 with | .inl _ => #B | .inr _ => #A + (#B - 1) :=
+          ∑ y ∈ S.attach, match y.val with | .inl _ => #B | .inr _ => #A + (#B - 1) :=
         Finset.sum_congr rfl fun y _ ↦ hdeg y
       _ = ∑ y ∈ S, match y with | .inl _ => #B | .inr _ => #A + (#B - 1) :=
         Finset.sum_attach S (fun y ↦ match y with | .inl _ => #B | .inr _ => #A + (#B - 1))
@@ -939,7 +944,7 @@ theorem IsTournament.exists_regular_super_tournament_on_sum {V : Type*} [Fintype
         ∑ u : V, (n - H.outDegree u) + ∑ u : V, H.outDegree u
             = ∑ u : V, ((n - H.outDegree u) + H.outDegree u) := Finset.sum_add_distrib.symm
         _ = ∑ _u : V, n := Finset.sum_congr rfl fun u _ ↦ Nat.sub_add_cancel (hdeg_bounds u).2
-        _ = p * n := by simp [p, Finset.sum_const, smul_eq_mul]
+        _ = p * n := by simp [p, Finset.sum_const]
     have hp_sub : ((p - 1 : ℕ) : ℤ) = (p : ℤ) - 1 := by omega
     have h_z : (2 * ∑ u : V, a u : ℤ) = (m * p : ℤ) := by
       have hn_z : (p : ℤ) + m = 2 * n + 1 := by exact_mod_cast hn
@@ -959,7 +964,7 @@ theorem IsTournament.exists_regular_super_tournament_on_sum {V : Type*} [Fintype
   have hsum_d_eq : ∑ x : V ⊕ Fin m, d x = #(moonSuperGraph V m).edgeFinset := by
     have h1 : 2 * ∑ x : V ⊕ Fin m, d x = 2 * p * m + m * (m - 1) := by
       rw [Fintype.sum_sum_type]
-      have hR : ∑ _j : Fin m, n = m * n := by simp [Finset.sum_const, smul_eq_mul]
+      have hR : ∑ _j : Fin m, n = m * n := by simp [Finset.sum_const]
       change 2 * (∑ u : V, a u + ∑ _j : Fin m, n) = _
       rw [hR, Nat.mul_add, hsum_a]
       by_cases hm0 : m = 0
@@ -985,7 +990,7 @@ theorem IsTournament.exists_regular_super_tournament_on_sum {V : Type*} [Fintype
     have hdisj := disjoint_map_inl_map_inr A B
     have hsumS : ∑ x ∈ S, d x = ∑ u ∈ A, a u + #B * n := by
       rw [hS_eq, Finset.sum_union hdisj, Finset.sum_map, Finset.sum_map]
-      simp [d, Finset.sum_const, smul_eq_mul]
+      simp [d, Finset.sum_const]
     have hedgeS := two_mul_induce_edgeFinset_moonSuperGraph m S
     change 2 * #((moonSuperGraph V m).induce (S : Set (V ⊕ Fin m))).edgeFinset =
       2 * #A * #B + #B * (#B - 1) at hedgeS
@@ -1006,7 +1011,7 @@ theorem IsTournament.exists_regular_super_tournament_on_sum {V : Type*} [Fintype
     · have ha_compl : ∑ u ∈ Aᶜ, a u ≤ (p - #A) * m := by
         calc
           ∑ u ∈ Aᶜ, a u ≤ ∑ _u ∈ Aᶜ, m := Finset.sum_le_sum fun u _ ↦ ha_le u
-          _ = #Aᶜ * m := by simp [Finset.sum_const, smul_eq_mul]
+          _ = #Aᶜ * m := by simp [Finset.sum_const]
           _ = (p - #A) * m := by rw [Finset.card_compl]
       have hsplit_a : ∑ u ∈ A, a u + ∑ u ∈ Aᶜ, a u = ∑ u : V, a u :=
         Finset.sum_add_sum_compl A a

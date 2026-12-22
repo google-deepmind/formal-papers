@@ -284,10 +284,10 @@ private theorem exists_seq_fin_finsupp_of_countable_flat [IsNoetherianRing T]
           rw [LinearMap.comp_apply, LinearMap.zero_apply, map_zero,
             Module.FiniteFreePresentation.zero_hom, LinearMap.zero_apply] }
     let v₂ : Z ⟶ P' :=
-      { linearMap := Finsupp.linearCombination T fun i : Fin Z.rank ↦ (eS.symm i).1
+      { linearMap := Finsupp.linearCombination T fun i : Fin Z.rank ↦ (eS.symm i).val
         comm := Finsupp.lhom_ext fun i r ↦ by
-          have hmem : (eS.symm i).1 ∈ LinearMap.ker P'.hom :=
-            hS ▸ Submodule.subset_span (eS.symm i).2
+          have hmem : (eS.symm i).val ∈ LinearMap.ker P'.hom :=
+            hS ▸ Submodule.subset_span (eS.symm i).property
           rw [LinearMap.comp_apply, Finsupp.linearCombination_single, map_smul,
             LinearMap.mem_ker.mp hmem, smul_zero, Module.FiniteFreePresentation.zero_hom,
             LinearMap.zero_apply] }
@@ -302,7 +302,7 @@ private theorem exists_seq_fin_finsupp_of_countable_flat [IsNoetherianRing T]
       have h1 := LinearMap.congr_fun (congrArg Module.FiniteFreePresentation.Hom.linearMap hw)
         (Finsupp.single j 1)
       change w.linearMap 0 = w.linearMap
-        (Finsupp.linearCombination T (fun i : Fin Z.rank ↦ (eS.symm i).1)
+        (Finsupp.linearCombination T (fun i : Fin Z.rank ↦ (eS.symm i).val)
           (Finsupp.single j 1)) at h1
       rw [map_zero, Finsupp.linearCombination_single, one_smul,
         congrArg Subtype.val (eS.symm_apply_apply ⟨x, hx⟩)] at h1
@@ -317,16 +317,17 @@ private theorem exists_seq_fin_finsupp_of_countable_flat [IsNoetherianRing T]
   let seqP : ℕ → Module.FiniteFreePresentation T K :=
     Nat.rec (Module.FiniteFreePresentation.zero T K 0) fun n P ↦ (nextPres n P).1
   let fStep (n : ℕ) : (Fin (seqP n).rank →₀ T) →ₗ[T] (Fin (seqP (n + 1)).rank →₀ T) :=
-    (nextPres n (seqP n)).2.1.linearMap
+    (nextPres n (seqP n)).2.val.linearMap
   let h (n : ℕ) : (Fin (seqP n).rank →₀ T) →ₗ[T] K := (seqP n).hom
-  have hcomm : ∀ n, (h (n + 1)).comp (fStep n) = h n := fun n ↦ (nextPres n (seqP n)).2.1.comm
-  have hker : ∀ n y, h n y = 0 → fStep n y = 0 := fun n y ↦ (nextPres n (seqP n)).2.2.2 y
+  have hcomm : ∀ n, (h (n + 1)).comp (fStep n) = h n := fun n ↦ (nextPres n (seqP n)).2.val.comm
+  have hker : ∀ n y, h n y = 0 → fStep n y = 0 := fun n y ↦ (nextPres n (seqP n)).2.property.2 y
   have hsurj : ∀ x : K, ∃ n y, h n y = x := fun x ↦ by
     refine Submodule.span_induction ?_ ⟨0, 0, map_zero _⟩ ?_
       (fun r _ _ ⟨n, y, hy⟩ ↦ ⟨n, r • y, by rw [map_smul, hy]⟩)
       (hspan_gen ▸ Submodule.mem_top : x ∈ Submodule.span T (Set.range gen))
     · rintro _ ⟨n, rfl⟩
-      exact ⟨n + 1, (nextPres n (seqP n)).2.2.1.choose, (nextPres n (seqP n)).2.2.1.choose_spec⟩
+      exact ⟨n + 1, (nextPres n (seqP n)).2.property.1.choose, (nextPres n
+          (seqP n)).2.property.1.choose_spec⟩
     · rintro _ _ _ _ ⟨n₁, y₁, rfl⟩ ⟨n₂, y₂, rfl⟩
       refine ⟨max n₁ n₂, seqMap fStep n₁ _ (le_max_left _ _) y₁ +
         seqMap fStep n₂ _ (le_max_right _ _) y₂, ?_⟩
@@ -358,13 +359,20 @@ private theorem exists_retract_of_seq_fin_finsupp_of_tensorPiMap_injective
   let RSub (m : ℕ) : Submodule T (Module.Dual T (L n)) :=
     LinearMap.range (LinearMap.dualMap (seqMap fStep n (n + m) (Nat.le_add_right n m)))
   let Q (m : ℕ) : Type u := Module.Dual T (L n) ⧸ RSub m
-  let q (i : Fin (r n)) : ∀ m : ℕ, Q m := fun m ↦ (RSub m).mkQ (Finsupp.lapply i)
+  let q (i : Fin (r n)) : ∀ m : ℕ, Q m := fun m ↦ (RSub m).mkQ (FunLike.evalLinearMap T (L n) i)
   have hdual_sum : ∀ {m : ℕ} (hle : n ≤ m) (j : Fin (r m)),
       (∑ i : Fin (r n), (seqMap fStep n m hle (Finsupp.single i 1) j) •
-        (Finsupp.lapply (R := T) i : Module.Dual T (L n))) =
-        LinearMap.dualMap (seqMap fStep n m hle) (Finsupp.lapply j) := fun hle j ↦ by
+        (FunLike.evalLinearMap T (L n) i : Module.Dual T (L n))) =
+        LinearMap.dualMap (seqMap fStep n m hle) (FunLike.evalLinearMap T (L m) j) := fun hle j ↦ by
     apply Finsupp.lhom_ext'; intro i₀; apply LinearMap.ext_ring
-    simp [Finset.sum_apply, LinearMap.dualMap_apply, Finsupp.single_apply]
+    simp only [LinearMap.coe_comp, LinearMap.coe_sum, LinearMap.coe_smul, Function.comp_apply,
+      Finsupp.lsingle_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, LinearMap.dualMap_apply]
+    change ∑ i, (seqMap fStep n _ hle (Finsupp.single i 1) j) *
+        (Finsupp.single i₀ (1 : T) i) = seqMap fStep n _ hle (Finsupp.single i₀ 1) j
+    rw [Finset.sum_eq_single i₀]
+    · simp
+    · intro i _ hi; rw [Finsupp.single_eq_of_ne hi, mul_zero]
+    · intro hmem; exact absurd (Finset.mem_univ i₀) hmem
   have hsum_zero_stage : ∀ m : ℕ,
       (∑ i : Fin (r n),
         (seqMap fStep n (n + m) (Nat.le_add_right n m) (Finsupp.single i 1)) ⊗ₜ[T] q i m) =
@@ -373,8 +381,10 @@ private theorem exists_retract_of_seq_fin_finsupp_of_tensorPiMap_injective
     have hexp (i : Fin (r n)) : g (Finsupp.single i 1) =
         ∑ j : Fin (r (n + m)), (g (Finsupp.single i 1) j) • Finsupp.single j (1 : T) := by
       ext j
-      change g (Finsupp.single i 1) j = Finsupp.lapply (R := T) j _
-      rw [map_sum]; simp [Finsupp.single_apply]
+      rw [FunLike.coe_sum, Finset.sum_apply, Finset.sum_eq_single j]
+      · simp
+      · intro k _ hk; simp [Finsupp.single_eq_of_ne (Ne.symm hk)]
+      · intro hmem; exact absurd (Finset.mem_univ j) hmem
     calc ∑ i : Fin (r n), (g (Finsupp.single i 1)) ⊗ₜ[T] q i m
         = ∑ i : Fin (r n), ∑ j : Fin (r (n + m)),
             (Finsupp.single j (1 : T)) ⊗ₜ[T] ((g (Finsupp.single i 1) j) • q i m) := by
@@ -430,10 +440,10 @@ private theorem exists_retract_of_seq_fin_finsupp_of_tensorPiMap_injective
   let m : ℕ := k - n
   have hnm_eq : n + m = k := Nat.add_sub_of_le (hnm₀.trans hmk)
   have hmem_range : ∀ j : Fin (r m₀),
-      LinearMap.dualMap (seqMap fStep n m₀ hnm₀) (Finsupp.lapply j) ∈
+      LinearMap.dualMap (seqMap fStep n m₀ hnm₀) (FunLike.evalLinearMap T (L m₀) j) ∈
         LinearMap.range (LinearMap.dualMap (seqMap fStep n k (hnm₀.trans hmk))) := fun j ↦ by
     let evalJ : (L m₀ ⊗[T] (∀ l, Q l)) →ₗ[T] (∀ l, Q l) :=
-      (Finsupp.lapply (R := T) j).comp
+      (FunLike.evalLinearMap T (Fin (r m₀) →₀ (∀ l, Q l)) j).comp
         (TensorProduct.finsuppScalarLeft T (∀ l, Q l) (Fin (r m₀))).toLinearMap
     have hj0 := congrArg (fun t ↦ evalJ t m) hm₀
     dsimp only [z₀] at hj0
@@ -442,7 +452,8 @@ private theorem exists_retract_of_seq_fin_finsupp_of_tensorPiMap_injective
         evalJ ((seqMap fStep n m₀ hnm₀).rTensor (∀ k, Q k) ((Finsupp.single i 1) ⊗ₜ[T] q i)) m =
           (seqMap fStep n m₀ hnm₀ (Finsupp.single i 1) j) • q i m := by
       dsimp only [evalJ]
-      rw [LinearMap.rTensor_tmul, LinearMap.comp_apply, LinearEquiv.coe_coe, Finsupp.lapply_apply,
+      rw [LinearMap.rTensor_tmul, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+          FunLike.evalLinearMap_apply,
         TensorProduct.finsuppScalarLeft_apply_tmul_apply, Pi.smul_apply]
     rw [Finset.sum_congr rfl fun i _ ↦ hterm i] at hj0
     dsimp only [q] at hj0; simp only [← map_smul, ← map_sum] at hj0
@@ -455,12 +466,17 @@ private theorem exists_retract_of_seq_fin_finsupp_of_tensorPiMap_injective
   let ρ : L k →ₗ[T] L m₀ := ∑ j : Fin (r m₀), (Finsupp.lsingle j).comp (φ j)
   refine ⟨ρ, LinearMap.ext fun x ↦ ?_⟩
   ext j
-  change Finsupp.lapply (R := T) j (ρ (seqMap fStep n k (hnm₀.trans hmk) x)) =
+  change FunLike.evalLinearMap T (L m₀) j (ρ (seqMap fStep n k (hnm₀.trans hmk) x)) =
     seqMap fStep n m₀ hnm₀ x j
   simp only [ρ, LinearMap.coe_sum, Finset.sum_apply, LinearMap.comp_apply, map_sum,
-    Finsupp.lapply_apply, Finsupp.lsingle_apply, Finsupp.single_apply, Finset.sum_ite_eq',
-    Finset.mem_univ, ↓reduceIte]
-  simpa [LinearMap.dualMap_apply] using LinearMap.congr_fun (hφ j) x
+    FunLike.evalLinearMap_apply, Finsupp.lsingle_apply]
+  rw [Finset.sum_eq_single j]
+  · rw [Finsupp.single_eq_same]
+    have h := LinearMap.congr_fun (hφ j) x
+    rw [LinearMap.dualMap_apply, LinearMap.dualMap_apply] at h
+    exact h
+  · intro i _ hi; exact Finsupp.single_eq_of_ne (Ne.symm hi)
+  · intro hmem; exact absurd (Finset.mem_univ j) hmem
 
 /-- **Stacks Project Tag 059K (explicit Mittag–Leffler telescope splitting)**: if `K` is the
 sequential colimit of finite free modules `L n = Fin (r n) →₀ T` whose transition maps satisfy the
@@ -539,15 +555,15 @@ private theorem projective_of_seq_fin_finsupp_of_retract
       fun m prev ↦
         if heq : n = m + 1 then ⟨t (m + 1) (ι (m + 2)), fun _ ↦ ⟨ι (m + 2), rfl⟩⟩
         else if hnm : n ≤ m then
-          ⟨(ht_surj m prev.1 (prev.2 hnm)).choose,
-            fun _ ↦ (ht_surj m prev.1 (prev.2 hnm)).choose_spec.1⟩
+          ⟨(ht_surj m prev.val (prev.property hnm)).choose,
+            fun _ ↦ (ht_surj m prev.val (prev.property hnm)).choose_spec.1⟩
         else ⟨0, fun h ↦ absurd (Nat.le_of_lt_succ (lt_of_le_of_ne h heq)) hnm⟩
-  let z (n m : ℕ) : M m →ₗ[T] F := (zRec n m).1
+  let z (n m : ℕ) : M m →ₗ[T] F := (zRec n m).val
   have hz_diag (m : ℕ) : z m m = t m (ι (m + 1)) := by cases m <;> (dsimp only [z, zRec]; simp)
   have hz_step (n m : ℕ) (hnm : n ≤ m) : t m (z n (m + 1)) = z n m := by
     dsimp only [z, zRec]; have hne : n ≠ m + 1 := by omega
     simp only [hne, hnm, ↓reduceDIte]
-    exact (ht_surj m (zRec n m).1 ((zRec n m).2 hnm)).choose_spec.2
+    exact (ht_surj m (zRec n m).val ((zRec n m).property hnm)).choose_spec.2
   let u (m : ℕ) : M m →ₗ[T] F := -ι m + ∑ n ∈ Finset.range m, z n m
   have hu_eq (m : ℕ) : t m (u (m + 1)) - u m = ι m := by
     have ht_add : t m (u (m + 1)) =
@@ -827,7 +843,7 @@ private theorem exists_free_resolution_of_hasProjectiveDimensionLE :
         simp only [ε, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
           LinearEquiv.apply_symm_apply, LinearMap.fst_apply]
         rw [hm₀_eq]
-        exact (eStab.symm w).1.2
+        exact (eStab.symm w).1.property
     · cases j with
       | zero =>
         intro w
@@ -871,7 +887,7 @@ private theorem exists_free_resolution_of_hasProjectiveDimensionLE :
       · obtain ⟨y, hy⟩ := hε' ⟨x, hx⟩
         exact ⟨y, congrArg Subtype.val hy⟩
       · rw [← hy]
-        exact (ε' y).2
+        exact (ε' y).property
     · cases j with
       | zero =>
         intro y
@@ -923,14 +939,14 @@ private lemma exists_countable_basis_lift_of_noetherian [IsNoetherianRing T]
       have hxN : x ∈ N := hG ▸ Submodule.subset_span hx
       exact hxN
     choose liftU hliftU using hex_lift
-    let Y_F : Finset U := G.attach.image fun x ↦ liftU x.1 x.2
+    let Y_F : Finset U := G.attach.image fun x ↦ liftU x.val x.property
     refine ⟨Y_F, fun u hqu ↦ ?_⟩
     let w₀ : ↥F →₀ T := Finsupp.lsubtypeDomain (R := T) (F : Set D) (qU u)
     have hw₀ : inclF w₀ = qU u := by
       ext d
       by_cases hdF : d ∈ (F : Set D)
       · change (w₀.mapDomain Subtype.val) d = qU u d
-        have hd_eq : d = (⟨d, hdF⟩ : ↥F).1 := rfl
+        have hd_eq : d = (⟨d, hdF⟩ : ↥F).val := rfl
         rw [hd_eq, Finsupp.mapDomain_apply_of_injective Subtype.val_injective w₀ ⟨d, hdF⟩]
         rfl
       · have h1 : (inclF w₀) d = 0 := by
@@ -938,7 +954,7 @@ private lemma exists_countable_basis_lift_of_noetherian [IsNoetherianRing T]
           have hmem := Finsupp.mapDomain_support (f := (Subtype.val : ↥F → D)) (s := w₀)
             (Finsupp.mem_support_iff.mpr hne)
           rcases Finset.mem_image.mp hmem with ⟨c, _, rfl⟩
-          exact hdF c.2
+          exact hdF c.property
         have h2 : qU u d = 0 := by
           by_contra hne
           exact hdF (hqu (Finsupp.mem_support_iff.mpr hne))
@@ -963,11 +979,11 @@ private lemma exists_countable_basis_lift_of_noetherian [IsNoetherianRing T]
   have _ : Countable D := hD.to_subtype
   let YU : Set U := ⋃ F : Finset D, (YF F : Set U)
   have _ : Countable YU := (Set.countable_iUnion fun F ↦ (YF F).countable_toSet).to_subtype
-  have hex_b : ∀ u : YU, ∃ b : β →₀ T, g b = u.1.1 := fun u ↦ hW u.1.2.1
+  have hex_b : ∀ u : YU, ∃ b : β →₀ T, g b = u.val.val := fun u ↦ hW u.val.property.1
   choose liftB hliftB using hex_b
   let B : Set β := ⋃ u : YU, (liftB u).support
   have hB_cnt : B.Countable := Set.countable_iUnion fun u ↦ (liftB u).support.countable_toSet
-  have hspan_lift : ∀ yU ∈ Submodule.span T YU, ∃ b ∈ Finsupp.supported T T B, g b = yU.1 := by
+  have hspan_lift : ∀ yU ∈ Submodule.span T YU, ∃ b ∈ Finsupp.supported T T B, g b = yU.val := by
     intro yU hyU
     refine Submodule.span_induction ?_ ?_ ?_ ?_ hyU
     · intro u hu
@@ -987,9 +1003,9 @@ private lemma exists_countable_basis_lift_of_noetherian [IsNoetherianRing T]
   have hyU_mem : yU ∈ Submodule.span T YU :=
     Submodule.span_mono (Set.subset_iUnion (fun F : Finset D ↦ (YF F : Set U)) Fu) hyU_span
   obtain ⟨b₁, hb₁, hgb₁⟩ := hspan_lift yU hyU_mem
-  have hyz_Sγ : yU.1 - z ∈ Finsupp.supported T T Sγ :=
-    hqD_zero (Submodule.sub_mem _ yU.2.2 hz_supp) (by rw [map_sub, sub_eq_zero]; exact hqy)
-  obtain ⟨b₀, hb₀, hgb₀⟩ := hS (yU.1 - z) (W.sub_mem yU.2.1 hzW) hyz_Sγ
+  have hyz_Sγ : yU.val - z ∈ Finsupp.supported T T Sγ :=
+    hqD_zero (Submodule.sub_mem _ yU.property.2 hz_supp) (by rw [map_sub, sub_eq_zero]; exact hqy)
+  obtain ⟨b₀, hb₀, hgb₀⟩ := hS (yU.val - z) (W.sub_mem yU.property.1 hzW) hyz_Sγ
   refine ⟨b₁ - b₀, Submodule.sub_mem _
     (Finsupp.supported_mono Set.subset_union_right hb₁)
     (Finsupp.supported_mono Set.subset_union_left hb₀), ?_⟩
@@ -1024,33 +1040,33 @@ private lemma exists_countable_exact_subcomplex_extension [IsNoetherianRing T]
   have hker_le : LinearMap.ker ε ≤ LinearMap.range (dMap 0) := fun x hx ↦ (hEx0 x).mp hx
   have stepClosure : ∀ A : ∀ j : ℕ, { s : Set (I j) // s.Countable },
       ∃ B : ∀ j : ℕ, { s : Set (I j) // s.Countable },
-        (∀ j : ℕ, (A j).1 ⊆ (B j).1) ∧
-        (∀ j : ℕ, ∀ a ∈ (A (j + 1)).1,
-          ((dMap j (Finsupp.single a 1)).support : Set (I j)) ⊆ (B j).1) ∧
-        (∀ x ∈ LinearMap.ker ε, x ∈ Finsupp.supported T T (S₀ 0 ∪ (A 0).1) →
-          ∃ y ∈ Finsupp.supported T T (S₀ 1 ∪ (B 1).1), dMap 0 y = x) ∧
-        (∀ j : ℕ, ∀ x ∈ LinearMap.range (dMap j), x ∈ Finsupp.supported T T (S₀ j ∪ (A j).1) →
-          ∃ y ∈ Finsupp.supported T T (S₀ (j + 1) ∪ (B (j + 1)).1), dMap j y = x) := by
+        (∀ j : ℕ, (A j).val ⊆ (B j).val) ∧
+        (∀ j : ℕ, ∀ a ∈ (A (j + 1)).val,
+          ((dMap j (Finsupp.single a 1)).support : Set (I j)) ⊆ (B j).val) ∧
+        (∀ x ∈ LinearMap.ker ε, x ∈ Finsupp.supported T T (S₀ 0 ∪ (A 0).val) →
+          ∃ y ∈ Finsupp.supported T T (S₀ 1 ∪ (B 1).val), dMap 0 y = x) ∧
+        (∀ j : ℕ, ∀ x ∈ LinearMap.range (dMap j), x ∈ Finsupp.supported T T (S₀ j ∪ (A j).val) →
+          ∃ y ∈ Finsupp.supported T T (S₀ (j + 1) ∪ (B (j + 1)).val), dMap j y = x) := by
     intro A
     obtain ⟨Bker, hBker_cnt, hBker⟩ := exists_countable_basis_lift_of_noetherian
-      (dMap 0) (LinearMap.ker ε) hker_le (S₀ 1) (S₀ 0) hS₀.ker_zero (A 0).2
+      (dMap 0) (LinearMap.ker ε) hker_le (S₀ 1) (S₀ 0) hS₀.ker_zero (A 0).property
     have hex_img : ∀ j : ℕ, ∃ Bimg : Set (I (j + 1)), Bimg.Countable ∧
-        ∀ x ∈ LinearMap.range (dMap j), x ∈ Finsupp.supported T T (S₀ j ∪ (A j).1) →
+        ∀ x ∈ LinearMap.range (dMap j), x ∈ Finsupp.supported T T (S₀ j ∪ (A j).val) →
           ∃ y ∈ Finsupp.supported T T (S₀ (j + 1) ∪ Bimg), dMap j y = x := fun j ↦
       exists_countable_basis_lift_of_noetherian (dMap j) (LinearMap.range (dMap j)) le_rfl
-        (S₀ (j + 1)) (S₀ j) (hS₀.img_exact j) (A j).2
+        (S₀ (j + 1)) (S₀ j) (hS₀.img_exact j) (A j).property
     choose Bimg hBimg_cnt hBimg using hex_img
     let Bfwd (j : ℕ) : Set (I j) :=
-      ⋃ a : (A (j + 1)).1, ((dMap j (Finsupp.single a.1 1)).support : Set (I j))
+      ⋃ a : (A (j + 1)).val, ((dMap j (Finsupp.single a.val 1)).support : Set (I j))
     have hBfwd_cnt (j : ℕ) : (Bfwd j).Countable := by
-      have _ : Countable (A (j + 1)).1 := (A (j + 1)).2.to_subtype
-      exact Set.countable_iUnion fun a ↦ (dMap j (Finsupp.single a.1 1)).support.countable_toSet
+      have _ : Countable (A (j + 1)).val := (A (j + 1)).property.to_subtype
+      exact Set.countable_iUnion fun a ↦ (dMap j (Finsupp.single a.val 1)).support.countable_toSet
     let B : ∀ j : ℕ, { s : Set (I j) // s.Countable }
-      | 0 => ⟨(A 0).1 ∪ Bfwd 0, (A 0).2.union (hBfwd_cnt 0)⟩
-      | 1 => ⟨(A 1).1 ∪ Bfwd 1 ∪ Bker ∪ Bimg 0,
-          (((A 1).2.union (hBfwd_cnt 1)).union hBker_cnt).union (hBimg_cnt 0)⟩
-      | j + 2 => ⟨(A (j + 2)).1 ∪ Bfwd (j + 2) ∪ Bimg (j + 1),
-          ((A (j + 2)).2.union (hBfwd_cnt (j + 2))).union (hBimg_cnt (j + 1))⟩
+      | 0 => ⟨(A 0).val ∪ Bfwd 0, (A 0).property.union (hBfwd_cnt 0)⟩
+      | 1 => ⟨(A 1).val ∪ Bfwd 1 ∪ Bker ∪ Bimg 0,
+          (((A 1).property.union (hBfwd_cnt 1)).union hBker_cnt).union (hBimg_cnt 0)⟩
+      | j + 2 => ⟨(A (j + 2)).val ∪ Bfwd (j + 2) ∪ Bimg (j + 1),
+          ((A (j + 2)).property.union (hBfwd_cnt (j + 2))).union (hBimg_cnt (j + 1))⟩
     refine ⟨B, fun j ↦ ?_, fun j a ha ↦ ?_, fun x hx hsupp ↦ ?_, fun j x hx hsupp ↦ ?_⟩
     · cases j with
       | zero => exact Set.subset_union_left
@@ -1061,7 +1077,8 @@ private lemma exists_countable_exact_subcomplex_extension [IsNoetherianRing T]
         | succ k => exact Set.subset_union_left.trans Set.subset_union_left
     · have hsub_fwd : ((dMap j (Finsupp.single a 1)).support : Set (I j)) ⊆ Bfwd j :=
         Set.subset_iUnion
-          (fun x : (A (j + 1)).1 ↦ ((dMap j (Finsupp.single x.1 1)).support : Set (I j))) ⟨a, ha⟩
+          (fun x : (A (j +
+              1)).val ↦ ((dMap j (Finsupp.single x.val 1)).support : Set (I j))) ⟨a, ha⟩
       cases j with
       | zero => exact hsub_fwd.trans Set.subset_union_right
       | succ j =>
@@ -1083,27 +1100,27 @@ private lemma exists_countable_exact_subcomplex_extension [IsNoetherianRing T]
     | _ + 1 => ⟨∅, Set.countable_empty⟩
   let seq : ℕ → ∀ j : ℕ, { s : Set (I j) // s.Countable } :=
     fun n ↦ Nat.recOn n A₀ (fun _ cur ↦ nextB cur)
-  have hseq_mono {m n : ℕ} (hmn : m ≤ n) (j : ℕ) : (seq m j).1 ⊆ (seq n j).1 := by
+  have hseq_mono {m n : ℕ} (hmn : m ≤ n) (j : ℕ) : (seq m j).val ⊆ (seq n j).val := by
     induction hmn with
     | refl => exact Set.Subset.rfl
     | @step k _ ih => exact ih.trans (hnext_sub (seq k) j)
-  let D (j : ℕ) : Set (I j) := ⋃ n : ℕ, (seq n j).1
-  have hD_cnt (j : ℕ) : (D j).Countable := Set.countable_iUnion fun n ↦ (seq n j).2
+  let D (j : ℕ) : Set (I j) := ⋃ n : ℕ, (seq n j).val
+  have hD_cnt (j : ℕ) : (D j).Countable := Set.countable_iUnion fun n ↦ (seq n j).property
   have hi₀_mem : i₀ ∈ S₀ 0 ∪ D 0 :=
     Set.mem_union_right _ (Set.mem_iUnion.mpr ⟨0, Set.mem_singleton i₀⟩)
   have hsupp_stage (j : ℕ) {x : I j →₀ T} (hx : x ∈ Finsupp.supported T T (S₀ j ∪ D j)) :
-      ∃ n : ℕ, x ∈ Finsupp.supported T T (S₀ j ∪ (seq n j).1) := by
-    have hfin : ∀ c ∈ x.support, ∃ n : ℕ, c ∈ S₀ j ∪ (seq n j).1 := fun c hc ↦ by
+      ∃ n : ℕ, x ∈ Finsupp.supported T T (S₀ j ∪ (seq n j).val) := by
+    have hfin : ∀ c ∈ x.support, ∃ n : ℕ, c ∈ S₀ j ∪ (seq n j).val := fun c hc ↦ by
       rcases hx hc with hcS | hcD
       · exact ⟨0, Or.inl hcS⟩
       · obtain ⟨n, hn⟩ := Set.mem_iUnion.mp hcD
         exact ⟨n, Or.inr hn⟩
     choose fn hfn using hfin
-    refine ⟨x.support.attach.sup fun c ↦ fn c.1 c.2, fun c hc ↦ ?_⟩
+    refine ⟨x.support.attach.sup fun c ↦ fn c.val c.property, fun c hc ↦ ?_⟩
     rcases hfn c hc with hcS | hc_seq
     · exact Or.inl hcS
     · refine Or.inr (hseq_mono ?_ j hc_seq)
-      exact Finset.le_sup (f := fun c : {c // c ∈ x.support} ↦ fn c.1 c.2)
+      exact Finset.le_sup (f := fun c : {c // c ∈ x.support} ↦ fn c.val c.property)
         (Finset.mem_attach _ ⟨c, hc⟩)
   refine ⟨D, hD_cnt, hi₀_mem, { subcomplex := ?_, ker_zero := ?_, img_exact := ?_ }⟩
   · intro j x hx
@@ -1120,19 +1137,19 @@ private lemma exists_countable_exact_subcomplex_extension [IsNoetherianRing T]
         (hS₀.subcomplex j _ (Finsupp.single_mem_supported T 1 haS))
     · obtain ⟨n, han⟩ := Set.mem_iUnion.mp haD
       refine (Finsupp.mem_supported T _).mpr ((hnext_fwd (seq n) j a han).trans ?_)
-      exact (Set.subset_iUnion (fun m : ℕ ↦ (seq m j).1) (n + 1)).trans Set.subset_union_right
+      exact (Set.subset_iUnion (fun m : ℕ ↦ (seq m j).val) (n + 1)).trans Set.subset_union_right
   · intro x hx hsupp
     obtain ⟨n, hn⟩ := hsupp_stage 0 hsupp
     obtain ⟨y, hy, hdy⟩ := hnext_ker (seq n) x hx hn
     exact ⟨y, Finsupp.supported_mono
-      (Set.union_subset_union_right _ (Set.subset_iUnion (fun m : ℕ ↦ (seq m 1).1) (n + 1))) hy,
+      (Set.union_subset_union_right _ (Set.subset_iUnion (fun m : ℕ ↦ (seq m 1).val) (n + 1))) hy,
       hdy⟩
   · intro j x hx hsupp
     obtain ⟨n, hn⟩ := hsupp_stage j hsupp
     obtain ⟨y, hy, hdy⟩ := hnext_img (seq n) j x hx hn
     exact ⟨y, Finsupp.supported_mono
       (Set.union_subset_union_right _
-        (Set.subset_iUnion (fun m : ℕ ↦ (seq m (j + 1)).1) (n + 1))) hy, hdy⟩
+        (Set.subset_iUnion (fun m : ℕ ↦ (seq m (j + 1)).val) (n + 1))) hy, hdy⟩
 
 /-- Given nested admissible basis-subset tuples `S₀ ⊆ S₁` for an exact free resolution of `M`, the
 successive submodule quotient `F₁ ⧸ F₀` (where `F_i = Submodule.map ε (supported (S_i 0))`) admits
@@ -1165,7 +1182,7 @@ private lemma exists_rel_free_resolution_of_subcomplex_pair
     intro c hc
     have hmem := Finsupp.mapDomain_support (f := (Subtype.val : ↥(S₁ j \ S₀ j) → I j)) (s := z) hc
     rcases Finset.mem_image.mp hmem with ⟨a, _, rfl⟩
-    exact a.2.1
+    exact a.property.1
   have hproj_incl (j : ℕ) (z : ↥(S₁ j \ S₀ j) →₀ T) : proj j (incl j z) = z := by
     ext a
     exact Finsupp.mapDomain_apply_of_injective Subtype.val_injective z a
@@ -1304,13 +1321,13 @@ theorem ModuleCat.hasProjectiveDimensionLE_of_countable_free_resolution [IsNoeth
   let S (α : Ordinal.{u}) : ∀ j : ℕ, Set (I j) :=
     Ordinal.limitRecOn α (fun _ ↦ ∅)
       (fun β Sβ ↦ if hβ : β < κ then
-        if hS : IsExactBasisSubcomplex dMap ε Sβ then (stepBasis β hβ Sβ hS).1 else Sβ else Sβ)
+        if hS : IsExactBasisSubcomplex dMap ε Sβ then (stepBasis β hβ Sβ hS).val else Sβ else Sβ)
       (fun α _ ih ↦ fun j ↦ ⋃ (β : Ordinal.{u}) (hβ : β < α), ih β hβ j)
   have hS_succ {β : Ordinal.{u}} (hβ : β < κ) (hSβ : IsExactBasisSubcomplex dMap ε (S β)) :
-      S (β + 1) = (stepBasis β hβ (S β) hSβ).1 := by
+      S (β + 1) = (stepBasis β hβ (S β) hSβ).val := by
     dsimp only [S]; rw [Ordinal.limitRecOn_add_one]
     change (if h : β < κ then
-      if hs : IsExactBasisSubcomplex dMap ε (S β) then (stepBasis β h (S β) hs).1
+      if hs : IsExactBasisSubcomplex dMap ε (S β) then (stepBasis β h (S β) hs).val
       else S β else S β) = _
     simp only [hβ, hSβ, dite_true]; rfl
   have hS_mono : Monotone S := fun α β hab j ↦ by
@@ -1322,7 +1339,7 @@ theorem ModuleCat.hasProjectiveDimensionLE_of_countable_free_resolution [IsNoeth
       · refine Set.Subset.trans (ih α (Order.le_of_lt_succ (Order.succ_eq_add_one β ▸ hlt))) ?_
         dsimp only [S]; rw [Ordinal.limitRecOn_add_one]
         split_ifs with h1 h2
-        · exact (stepBasis β h1 (S β) h2).2.1 j
+        · exact (stepBasis β h1 (S β) h2).property.1 j
         · exact Set.Subset.rfl
         · exact Set.Subset.rfl
     | limit β hlim _ =>
@@ -1337,18 +1354,19 @@ theorem ModuleCat.hasProjectiveDimensionLE_of_countable_free_resolution [IsNoeth
     have hSlim : S α j = ⋃ β < α, S β j := by
       dsimp only [S]; rw [Ordinal.limitRecOn_limit _ _ _ _ hlim]
     rw [hSlim] at hx
-    have hfin : ∀ c ∈ x.support, ∃ β : {β : Ordinal.{u} // β < α}, c ∈ S β.1 j := fun c hc ↦
+    have hfin : ∀ c ∈ x.support, ∃ β : {β : Ordinal.{u} // β < α}, c ∈ S β.val j := fun c hc ↦
       ⟨⟨(Set.mem_iUnion₂.mp (hx hc)).choose, (Set.mem_iUnion₂.mp (hx hc)).choose_spec.1⟩,
         (Set.mem_iUnion₂.mp (hx hc)).choose_spec.2⟩
     choose fβ hfβ using hfin
     by_cases hsupp_emp : x.support = ∅
     · exact ⟨0, hlim.pos, by
         rw [Finsupp.mem_supported, hsupp_emp, Finset.coe_empty]; exact Set.empty_subset _⟩
-    · obtain ⟨c₀, hc₀⟩ := Finset.nonempty_iff_ne_empty.mpr hsupp_emp
+    · obtain ⟨c₀, hc₀⟩ := Finset.ne_empty_iff_nonempty.mp hsupp_emp
       let β_max : {β : Ordinal.{u} // β < α} :=
-        x.support.attach.sup' ⟨⟨c₀, hc₀⟩, Finset.mem_attach _ _⟩ fun c ↦ fβ c.1 c.2
-      refine ⟨β_max.1, β_max.2, fun c hc ↦ hS_mono (Subtype.coe_le_coe.mpr ?_) j (hfβ c hc)⟩
-      exact Finset.le_sup' (f := fun c : {c // c ∈ x.support} ↦ fβ c.1 c.2)
+        x.support.attach.sup' ⟨⟨c₀, hc₀⟩, Finset.mem_attach _ _⟩ fun c ↦ fβ c.val c.property
+      refine ⟨β_max.val, β_max.property, fun c hc ↦ hS_mono (Subtype.coe_le_coe.mpr ?_) j
+          (hfβ c hc)⟩
+      exact Finset.le_sup' (f := fun c : {c // c ∈ x.support} ↦ fβ c.val c.property)
         (Finset.mem_attach _ ⟨c, hc⟩)
   have hS_exact (α : Ordinal.{u}) : α ≤ κ → IsExactBasisSubcomplex dMap ε (S α) := by
     induction α using Ordinal.limitRecOn with
@@ -1364,7 +1382,7 @@ theorem ModuleCat.hasProjectiveDimensionLE_of_countable_free_resolution [IsNoeth
     | add_one β ih =>
       intro hβ1
       have hβ : β < κ := (Order.succ_eq_add_one β ▸ Order.lt_succ β).trans_le hβ1
-      exact hS_succ hβ (ih hβ.le) ▸ (stepBasis β hβ (S β) (ih hβ.le)).2.2.2.2
+      exact hS_succ hβ (ih hβ.le) ▸ (stepBasis β hβ (S β) (ih hβ.le)).property.2.2.2
     | limit α hlim ih =>
       intro hα
       refine { subcomplex := fun j x hx ↦ ?_, ker_zero := fun x hx_ker hx ↦ ?_,
@@ -1389,14 +1407,14 @@ theorem ModuleCat.hasProjectiveDimensionLE_of_countable_free_resolution [IsNoeth
     exact (le_iSup₂_of_le β hβ le_rfl : F β ≤ ⨆ γ < α, F γ) ⟨x, hxβ, rfl⟩
   have hStop : S κ 0 = Set.univ := Set.eq_univ_iff_forall.mpr fun i ↦ by
     obtain ⟨x, rfl⟩ := henumI i
-    have hβ : (Ordinal.ToType.toOrd x).1 < κ := (Ordinal.ToType.toOrd x).2
-    have hβ1 : (Ordinal.ToType.toOrd x).1 + 1 ≤ κ :=
-      Order.succ_eq_add_one (Ordinal.ToType.toOrd x).1 ▸ Order.succ_le_of_lt hβ
+    have hβ : (Ordinal.ToType.toOrd x).val < κ := (Ordinal.ToType.toOrd x).property
+    have hβ1 : (Ordinal.ToType.toOrd x).val + 1 ≤ κ :=
+      Order.succ_eq_add_one (Ordinal.ToType.toOrd x).val ▸ Order.succ_le_of_lt hβ
     refine hS_mono hβ1 0 ?_
     rw [show enumI x = enumI (Ordinal.ToType.mk (Ordinal.ToType.toOrd x)) by
         rw [OrderIso.apply_symm_apply],
       hS_succ hβ (hS_exact _ hβ.le)]
-    exact (stepBasis _ hβ _ (hS_exact _ hβ.le)).2.2.2.1
+    exact (stepBasis _ hβ _ (hS_exact _ hβ.le)).property.2.2.1
   have hFtop : F κ = ⊤ := by
     dsimp only [F]; rw [hStop, Finsupp.supported_univ, Submodule.map_top,
       LinearMap.range_eq_top.mpr hε]
@@ -1404,7 +1422,7 @@ theorem ModuleCat.hasProjectiveDimensionLE_of_countable_free_resolution [IsNoeth
     fun α hα ↦ ?_
   have hSα := hS_exact α hα.le
   have _ : ∀ j : ℕ, Countable ↥(S (α + 1) j \ S α j) := fun j ↦ by
-    rw [hS_succ hα hSα]; exact ((stepBasis α hα (S α) hSα).2.2.1 j).to_subtype
+    rw [hS_succ hα hSα]; exact ((stepBasis α hα (S α) hSα).property.2.1 j).to_subtype
   obtain ⟨dRel, εRel, hεRel, hEx0Rel, hExRel⟩ :=
     exists_rel_free_resolution_of_subcomplex_pair dMap ε hEx0 hEx (S α) (S (α + 1))
       (fun j ↦ hS_mono (Order.succ_eq_add_one α ▸ Order.le_succ α) j)
@@ -1412,6 +1430,6 @@ theorem ModuleCat.hasProjectiveDimensionLE_of_countable_free_resolution [IsNoeth
       (F α) (F (α + 1)) rfl rfl
   exact hcount (F (α + 1) ⧸ (F α).comap (F (α + 1)).subtype)
     (fun j ↦ ↥(S (α + 1) j \ S α j)) dRel εRel
-    (fun k ↦ ⟨fun x ↦ (hEmpty k).false x.1⟩) hεRel hEx0Rel hExRel
+    (fun k ↦ ⟨fun x ↦ (hEmpty k).false x.val⟩) hεRel hEx0Rel hExRel
 
 end CountableFreeResolutionDevissage

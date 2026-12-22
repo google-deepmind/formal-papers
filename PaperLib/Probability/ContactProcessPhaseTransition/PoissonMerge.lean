@@ -70,7 +70,7 @@ theorem measurePreserving_consStream :
     let s' : Finset ℕ := s.preimage Nat.succ (Nat.succ_injective.injOn)
     let A0 : Set ℝ := if 0 ∈ s then A 0 else Set.univ
     have hA0 : MeasurableSet A0 := by
-      dsimp [A0]; split_ifs <;> [exact hA 0; exact MeasurableSet.univ]
+      dsimp [A0]; split_ifs with h0 <;> [exact hA 0 h0; exact MeasurableSet.univ]
     have hpre : consStream ⁻¹' (s : Set ℕ).pi A =
         A0 ×ˢ ((s' : Set ℕ).pi fun k ↦ A (k + 1)) := by
       ext ⟨x, u⟩
@@ -86,9 +86,10 @@ theorem measurePreserving_consStream :
         cases n with
         | zero => simpa [consStream, hn] using hx
         | succ k => exact hu k hn
-    rw [Measure.map_apply measurable_consStream (MeasurableSet.pi s.countable_toSet fun i _ ↦ hA i),
+    rw [Measure.map_apply measurable_consStream
+        (MeasurableSet.pi s.countable_toSet fun i hi ↦ hA i hi),
       hpre, Measure.prod_prod, poissonStreamMeasure_def,
-      Measure.infinitePi_pi _ fun k _ ↦ hA (k + 1)]
+      Measure.infinitePi_pi _ fun k hk ↦ hA (k + 1) ((Finset.mem_preimage (f := Nat.succ)).mp hk)]
     have hprod_s' : ∏ k ∈ s', expMeasure 1 (A (k + 1)) =
         ∏ n ∈ s.erase 0, expMeasure 1 (A n) := by
       refine Finset.prod_bij (fun k _ ↦ k + 1)
@@ -620,13 +621,13 @@ theorem measurePreserving_mergeStream {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) :
     let E := expMeasure 1
     have hprefix : ∀ N : ℕ, MeasurePreserving
         (fun z : (ℕ → ℝ) × (ℕ → ℝ) ↦
-          (fun i : Fin N ↦ mergeStream p z i.1, (nextPair p)^[N] z))
+          (fun i : Fin N ↦ mergeStream p z i.val, (nextPair p)^[N] z))
         (P.prod P) ((Measure.pi fun _ : Fin N ↦ E).prod (P.prod P)) := fun N ↦ by
       induction N with
       | zero =>
         dsimp only [Function.iterate_zero, id_eq]
         have hm0 : Measurable fun z : (ℕ → ℝ) × (ℕ → ℝ) ↦
-            (fun i : Fin 0 ↦ mergeStream p z i.1, z) :=
+            (fun i : Fin 0 ↦ mergeStream p z i.val, z) :=
           (measurable_pi_iff.mpr fun i ↦ Fin.elim0 i).prodMk measurable_id
         refine ⟨hm0, ?_⟩
         refine (Measure.prod_eq fun A B hA hB ↦ ?_).symm
@@ -635,7 +636,7 @@ theorem measurePreserving_mergeStream {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) :
         · have hA_univ : A = Set.univ := Set.eq_univ_of_forall fun f ↦ by
             have : f = Fin.elim0 := funext fun i ↦ Fin.elim0 i
             rwa [this]
-          have hpre : (fun z : (ℕ → ℝ) × (ℕ → ℝ) ↦ (fun i : Fin 0 ↦ mergeStream p z i.1, z)) ⁻¹'
+          have hpre : (fun z : (ℕ → ℝ) × (ℕ → ℝ) ↦ (fun i : Fin 0 ↦ mergeStream p z i.val, z)) ⁻¹'
               (A ×ˢ B) = B := by
             ext z; simp [hA_univ]
           rw [hpre, hA_univ, measure_univ, one_mul]
@@ -708,9 +709,9 @@ theorem measurePreserving_mergeStream {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) :
             ((Measure.pi fun _ : Fin N ↦ E).prod (E.prod (P.prod P))) :=
           (MeasurePreserving.id _).prod (measurePreserving_mergeStep hp0 hp1)
         have hcomp : (fun z : (ℕ → ℝ) × (ℕ → ℝ) ↦
-            (fun i : Fin (N + 1) ↦ mergeStream p z i.1, (nextPair p)^[N + 1] z)) =
+            (fun i : Fin (N + 1) ↦ mergeStream p z i.val, (nextPair p)^[N + 1] z)) =
             extend ∘ Prod.map id (mergeStep p) ∘
-              fun z ↦ (fun i : Fin N ↦ mergeStream p z i.1, (nextPair p)^[N] z) := by
+              fun z ↦ (fun i : Fin N ↦ mergeStream p z i.val, (nextPair p)^[N] z) := by
           funext z
           simp only [Function.comp_apply, Prod.map_apply, id_eq, extend,
             Function.iterate_succ_apply']
@@ -725,33 +726,33 @@ theorem measurePreserving_mergeStream {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) :
     let N : ℕ := s.sup id + 1
     have hlt : ∀ k ∈ s, k < N := fun k hk ↦ Nat.lt_succ_of_le (Finset.le_sup (f := id) hk)
     have hproj_mp : MeasurePreserving
-        (fun z : (ℕ → ℝ) × (ℕ → ℝ) ↦ fun i : Fin N ↦ mergeStream p z i.1)
+        (fun z : (ℕ → ℝ) × (ℕ → ℝ) ↦ fun i : Fin N ↦ mergeStream p z i.val)
         (P.prod P) (Measure.pi fun _ : Fin N ↦ E) :=
       (MeasureTheory.measurePreserving_fst (μ := Measure.pi fun _ : Fin N ↦ E)
         (ν := P.prod P)).comp (hprefix N)
-    let B : Fin N → Set ℝ := fun i ↦ if i.1 ∈ s then A i.1 else Set.univ
+    let B : Fin N → Set ℝ := fun i ↦ if i.val ∈ s then A i.val else Set.univ
     have hB : ∀ i : Fin N, MeasurableSet (B i) := fun i ↦ by
-      dsimp [B]; split_ifs with hi <;> [exact hA i.1; exact MeasurableSet.univ]
+      dsimp [B]; split_ifs with hi <;> [exact hA i.val hi; exact MeasurableSet.univ]
     have hpre : mergeStream p ⁻¹' (s : Set ℕ).pi A =
-        (fun z ↦ fun i : Fin N ↦ mergeStream p z i.1) ⁻¹' Set.univ.pi B := by
+        (fun z ↦ fun i : Fin N ↦ mergeStream p z i.val) ⁻¹' Set.univ.pi B := by
       ext z
       simp only [Set.mem_preimage, Set.mem_pi, Finset.mem_coe, Set.mem_univ, forall_true_left, B]
       constructor
       · intro h i
-        split_ifs with hi <;> [exact h i.1 hi; trivial]
+        split_ifs with hi <;> [exact h i.val hi; trivial]
       · intro h k hk
         simpa [hk] using h ⟨k, hlt k hk⟩
     rw [Measure.map_apply (measurable_mergeStream p)
-        (MeasurableSet.pi s.countable_toSet fun i _ ↦ hA i),
+        (MeasurableSet.pi s.countable_toSet fun i hi ↦ hA i hi),
       hpre, ← Measure.map_apply hproj_mp.measurable (MeasurableSet.univ_pi hB),
       hproj_mp.map_eq, Measure.pi_pi]
     have hprod_eq : ∏ i : Fin N, E (B i) = ∏ k ∈ s, E (A k) := by
-      rw [← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun i : Fin N ↦ i.1 ∈ s)]
-      have h1 : ∏ i ∈ Finset.univ.filter (fun i : Fin N ↦ i.1 ∉ s), E (B i) = 1 :=
+      rw [← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun i : Fin N ↦ i.val ∈ s)]
+      have h1 : ∏ i ∈ Finset.univ.filter (fun i : Fin N ↦ i.val ∉ s), E (B i) = 1 :=
         Finset.prod_eq_one fun i hi ↦ by
           simp [B, (Finset.mem_filter.mp hi).2]
       rw [h1, mul_one]
-      refine Finset.prod_bij (fun i _ ↦ i.1)
+      refine Finset.prod_bij (fun i _ ↦ i.val)
         (fun i hi ↦ (Finset.mem_filter.mp hi).2)
         (fun _ _ _ _ h ↦ Fin.ext h)
         (fun k hk ↦ ⟨⟨k, hlt k hk⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hk⟩, rfl⟩)
@@ -1020,7 +1021,7 @@ theorem measurePreserving_superposeSample {V : Type*} {rate₁ δ : ℝ}
     refine Measure.eq_infinitePi (fun _ : ContactStreamIndex V ↦ poissonStreamMeasure)
       fun s A hA ↦ ?_
     rw [Measure.map_apply (measurable_superposeSample rate₁ δ)
-      (MeasurableSet.pi s.countable_toSet fun i _ ↦ hA i)]
+      (MeasurableSet.pi s.countable_toSet fun i hi ↦ hA i hi)]
     let f (i : ContactStreamIndex V) : (ℕ → ℝ) × (ℕ → ℝ) → (ℕ → ℝ) := match i with
       | .inl _ => Prod.fst
       | .inr _ => mergeStream (rate₁ / (rate₁ + δ))
@@ -1040,13 +1041,14 @@ theorem measurePreserving_superposeSample {V : Type*} {rate₁ δ : ℝ}
           poissonStreamMeasure.prod poissonStreamMeasure) := by
       refine ⟨hzip_meas, ?_⟩
       refine Measure.eq_infinitePi _ fun I B hB ↦ ?_
-      rw [Measure.map_apply hzip_meas (MeasurableSet.pi I.countable_toSet fun i _ ↦ hB i)]
+      rw [Measure.map_apply hzip_meas
+        (MeasurableSet.pi I.countable_toSet fun i hi ↦ hB i hi)]
       let P2 := Measure.pi fun _ : I ↦ poissonStreamMeasure.prod poissonStreamMeasure
-      let rI : ContactGraphicalSample V → (I → (ℕ → ℝ)) := fun ω i ↦ ω i.1
+      let rI : ContactGraphicalSample V → (I → (ℕ → ℝ)) := fun ω i ↦ ω i.val
       have hrI_mp : MeasurePreserving rI μ (Measure.pi fun _ : I ↦ poissonStreamMeasure) := by
-        refine ⟨measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1, ?_⟩
+        refine ⟨measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val, ?_⟩
         refine (Measure.pi_eq fun E hE ↦ ?_).symm
-        rw [Measure.map_apply (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1)
+        rw [Measure.map_apply (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val)
           (MeasurableSet.univ_pi hE)]
         classical
         let E' (i : ContactStreamIndex V) : Set (ℕ → ℝ) :=
@@ -1055,12 +1057,12 @@ theorem measurePreserving_superposeSample {V : Type*} {rate₁ δ : ℝ}
           ext ω; simp only [Set.mem_preimage, Set.mem_pi, Set.mem_univ, forall_true_left,
             Finset.mem_coe, rI, E']
           exact ⟨fun h i hi ↦ by simpa [hi] using h ⟨i, hi⟩,
-            fun h i ↦ by simpa [i.2] using h i.1 i.2⟩
+            fun h i ↦ by simpa [i.property] using h i.val i.property⟩
         rw [hpre, show μ = Measure.infinitePi fun _ ↦ poissonStreamMeasure from
           contactGraphicalMeasure_def V, Measure.infinitePi_pi _ fun i hi ↦ by
             simp only [E', hi, ↓reduceDIte]; exact hE ⟨i, hi⟩]
         exact (Finset.prod_coe_sort I fun i ↦ poissonStreamMeasure (E' i)).symm.trans
-          (Finset.prod_congr rfl fun i _ ↦ by simp [E', i.2])
+          (Finset.prod_congr rfl fun i _ ↦ by simp [E', i.property])
       let swapI : (I → (ℕ → ℝ)) × (I → (ℕ → ℝ)) → I → (ℕ → ℝ) × (ℕ → ℝ) :=
         fun p i ↦ (p.1 i, p.2 i)
       have hswap_meas : Measurable swapI :=
@@ -1099,11 +1101,11 @@ theorem measurePreserving_superposeSample {V : Type*} {rate₁ δ : ℝ}
         refine Finset.prod_congr rfl fun i _ ↦ ?_
         rw [← hEq i, Measure.prod_prod]
       have hpre_I : zip ⁻¹' (I : Set (ContactStreamIndex V)).pi B =
-          (swapI ∘ Prod.map rI rI) ⁻¹' Set.univ.pi fun i : I ↦ B i.1 := by
+          (swapI ∘ Prod.map rI rI) ⁻¹' Set.univ.pi fun i : I ↦ B i.val := by
         ext ⟨ω₁, ω₂⟩; simp [zip, swapI, rI]
       rw [hpre_I, ← Measure.map_apply (hswap_mp.measurable.comp (hrI_mp.prod hrI_mp).measurable)
-        (MeasurableSet.univ_pi fun i ↦ hB i.1), (hswap_mp.comp (hrI_mp.prod hrI_mp)).map_eq,
-        Measure.pi_pi]
+        (MeasurableSet.univ_pi fun i ↦ hB i.val i.property),
+        (hswap_mp.comp (hrI_mp.prod hrI_mp)).map_eq, Measure.pi_pi]
       exact Finset.prod_coe_sort I fun i ↦ (poissonStreamMeasure.prod poissonStreamMeasure) (B i)
     have hpre_s : (fun z : ContactGraphicalSample V × ContactGraphicalSample V ↦
           superposeSample rate₁ δ z.1 z.2) ⁻¹' (s : Set (ContactStreamIndex V)).pi A =
@@ -1113,10 +1115,10 @@ theorem measurePreserving_superposeSample {V : Type*} {rate₁ δ : ℝ}
       refine forall₂_congr fun i _ ↦ ?_
       cases i <;> rfl
     rw [hpre_s, ← Measure.map_apply hzip_mp.measurable
-      (MeasurableSet.pi s.countable_toSet fun i _ ↦ (hf_mp i).measurable (hA i)),
-      hzip_mp.map_eq, Measure.infinitePi_pi _ fun i _ ↦ (hf_mp i).measurable (hA i)]
-    refine Finset.prod_congr rfl fun i _ ↦ ?_
-    rw [← Measure.map_apply (hf_mp i).measurable (hA i), (hf_mp i).map_eq]
+      (MeasurableSet.pi s.countable_toSet fun i hi ↦ (hf_mp i).measurable (hA i hi)),
+      hzip_mp.map_eq, Measure.infinitePi_pi _ fun i hi ↦ (hf_mp i).measurable (hA i hi)]
+    refine Finset.prod_congr rfl fun i hi ↦ ?_
+    rw [← Measure.map_apply (hf_mp i).measurable (hA i hi), (hf_mp i).map_eq]
 
 end GraphicalSuperposition
 

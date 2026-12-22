@@ -1,6 +1,8 @@
 module
 
-public import PaperLib.RingTheory.DeltaRing.Localization
+public import TauCeti.RingTheory.WittVector.MapEquiv
+public import TauCeti.RingTheory.WittVector.Truncated.Basic
+public import TauCeti.RingTheory.WittVector.Truncated.Ghost
 
 import PaperLib.AlgebraicGeometry.Prismatization.CartierWittDivisor
 
@@ -11,14 +13,17 @@ Operator calculus, exact tower sequences (`0 → W_k(R) →[V^n] W_{n + k}(R) �
 characteristic-free level-lowering Frobenius (`W_{n + 1}(R) →+* W_n(R)`), characteristic-`p`
 Frobenius endomorphisms/automorphisms, truncated ghost morphisms and `[Invertible (p : R)]`
 isomorphisms, and unconditional ghost unit characterizations (with Jacobson specialization and
-sharpness witnesses over `ℚ`) for `WittVector p R` and `TruncatedWittVector p n R`.
+sharpness witnesses over `ℚ`) for `WittVector p R` and `TruncatedWittVector p n R`, built on top of
+`TauCeti.RingTheory.WittVector.Truncated.Basic` and
+`TauCeti.RingTheory.WittVector.Truncated.Ghost`.
 
 ## Main declarations
 
-* `WittVector.map_comp`, `WittVector.mapEquiv`, `TruncatedWittVector.mapEquiv`,
-  `TruncatedWittVector.instSubsingletonZero`, `TruncatedWittVector.instUniqueZero`,
-  `TruncatedWittVector.lengthOneRingEquiv`.
-* `TruncatedWittVector.teichmuller`, `TruncatedWittVector.ghostComponent`,
+* `WittVector.mapEquiv_symm_apply`, `WittVector.mapEquiv_refl`, `WittVector.mapEquiv_trans`.
+* `TruncatedWittVector.instSubsingletonZero`, `TruncatedWittVector.instUniqueZero`,
+  `TruncatedWittVector.instNontrivial`, `TruncatedWittVector.mapEquiv_def`,
+  `TruncatedWittVector.coeff_mapEquiv`, `TruncatedWittVector.oneEquiv_toRingHom`.
+* `TruncatedWittVector.teichmuller`, `TruncatedWittVector.ghostComponent_eq_sum`,
   `TruncatedWittVector.ghostMap`, `TruncatedWittVector.ghostEquiv`.
 * `TruncatedWittVector.verschiebung`, `TruncatedWittVector.verschiebungIterate`,
   `TruncatedWittVector.mem_ker_truncate_iff_exists_verschiebungIterate`,
@@ -37,6 +42,11 @@ sharpness witnesses over `ℚ`) for `WittVector p R` and `TruncatedWittVector p 
   `TruncatedWittVector.isUnit_iff_isUnit_coeff_zero`,
   `TruncatedWittVector.exists_isUnit_coeff_zero_and_not_isUnit_rat`,
   `WittVector.exists_isUnit_coeff_zero_and_not_isUnit_rat`.
+
+## References
+
+* Wenping Ma, *New Quadriphase Sequences families with Larger Linear Span and Size*,
+  arXiv:1101.3398 (2011) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -47,44 +57,18 @@ section Functoriality
 variable {p : ℕ} [Fact p.Prime] {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
 local notation "𝕎" => WittVector p
 
-/-- Composition law for `WittVector.map`: `W(g) ∘ W(f) = W(g ∘ f)`. -/
-theorem map_comp (g : S →+* T) (f : R →+* S) :
-    (map (p := p) g).comp (map f) = map (g.comp f) := by
-  ext x n; simp only [RingHom.comp_apply, map_coeff]
-
-/-- Ring isomorphism `W(R) ≃+* W(S)` induced coordinatewise by a ring isomorphism `e : R ≃+* S`. -/
-@[expose] noncomputable def mapEquiv (e : R ≃+* S) : 𝕎 R ≃+* 𝕎 S :=
-  { map (p := p) e.toRingHom with
-    toFun := map e.toRingHom
-    invFun := map e.symm.toRingHom
-    left_inv x := by
-      rw [← RingHom.comp_apply, map_comp, e.symm_toRingHom_comp_toRingHom, map_id, RingHom.id_apply]
-    right_inv y := by
-      rw [← RingHom.comp_apply, map_comp, e.toRingHom_comp_symm_toRingHom, map_id,
-        RingHom.id_apply] }
-
-/-- Underlying ring homomorphism of `WittVector.mapEquiv e` is `WittVector.map e.toRingHom`. -/
-theorem mapEquiv_def (e : R ≃+* S) : (mapEquiv (p := p) e).toRingHom = map e.toRingHom := rfl
-
-@[simp, grind =] theorem mapEquiv_apply (e : R ≃+* S) (x : 𝕎 R) :
-    mapEquiv (p := p) e x = map e.toRingHom x := rfl
-
 @[simp, grind =] theorem mapEquiv_symm_apply (e : R ≃+* S) (y : 𝕎 S) :
-    (mapEquiv (p := p) e).symm y = map e.symm.toRingHom y := rfl
-
-/-- The `n`-th Witt coordinate of `WittVector.mapEquiv e x` is `e (x.coeff n)`. -/
-theorem coeff_mapEquiv (e : R ≃+* S) (x : 𝕎 R) (n : ℕ) :
-    (mapEquiv (p := p) e x).coeff n = e (x.coeff n) := rfl
+    (mapEquiv (p := p) e).symm y = map e.symm.toRingHom y := by
+  rw [mapEquiv_symm, mapEquiv_apply]; rfl
 
 @[simp, grind =] theorem mapEquiv_refl :
-    mapEquiv (p := p) (RingEquiv.refl R) = RingEquiv.refl (𝕎 R) := by ext x n; rfl
-
-@[simp, grind =] theorem mapEquiv_symm (e : R ≃+* S) :
-    (mapEquiv (p := p) e).symm = mapEquiv (p := p) e.symm := rfl
+    mapEquiv (p := p) (RingEquiv.refl R) = RingEquiv.refl (𝕎 R) := by
+  ext x n; simp only [coeff_mapEquiv, RingEquiv.refl_apply]
 
 /-- Transitivity of `WittVector.mapEquiv` along composed ring equivalences. -/
 theorem mapEquiv_trans (e₁ : R ≃+* S) (e₂ : S ≃+* T) :
-    (mapEquiv (p := p) e₁).trans (mapEquiv e₂) = mapEquiv (e₁.trans e₂) := by ext x n; rfl
+    (mapEquiv (p := p) e₁).trans (mapEquiv e₂) = mapEquiv (e₁.trans e₂) := by
+  ext x n; simp only [RingEquiv.trans_apply, coeff_mapEquiv]
 end Functoriality
 
 end WittVector
@@ -95,21 +79,21 @@ namespace TruncatedWittVector
 
 section BoundaryInstances
 
-/-- At length `0`, `TruncatedWittVector p 0 R` is a `Subsingleton` without any ring assumptions on
-`R`. -/
-instance instSubsingletonZero (p : ℕ) (R : Type*) :
+/-- At length `0`, `TruncatedWittVector p 0 R` is a `Subsingleton`. -/
+instance instSubsingletonZero (p : ℕ) [Fact p.Prime] (R : Type*) [CommRing R] :
     Subsingleton (TruncatedWittVector p 0 R) :=
   ⟨fun _ _ ↦ ext fun i ↦ Fin.elim0 i⟩
 
 /-- At length `0`, `TruncatedWittVector p 0 R` has a unique element for any `[Inhabited R]`,
 definitionally compatible with Mathlib's `Inhabited (TruncatedWittVector p 0 R)` instance. -/
-instance instUniqueZero (p : ℕ) (R : Type*) [Inhabited R] :
+instance instUniqueZero (p : ℕ) [Fact p.Prime] (R : Type*) [CommRing R] [Inhabited R] :
     Unique (TruncatedWittVector p 0 R) :=
   { (inferInstance : Inhabited (TruncatedWittVector p 0 R)) with
     uniq := fun _ ↦ Subsingleton.elim _ _ }
 
 /-- For `n ≠ 0` and `[Nontrivial R]`, `TruncatedWittVector p n R` is `Nontrivial`. -/
-instance instNontrivial (p n : ℕ) (R : Type*) [NeZero n] [Nontrivial R] :
+instance instNontrivial (p n : ℕ) [Fact p.Prime] (R : Type*) [CommRing R] [NeZero n]
+    [Nontrivial R] :
     Nontrivial (TruncatedWittVector p n R) := by
   obtain ⟨a, b, hab⟩ := exists_pair_ne R
   refine ⟨⟨mk p fun _ ↦ a, mk p fun _ ↦ b, fun h ↦ hab ?_⟩⟩
@@ -120,86 +104,46 @@ end BoundaryInstances
 section FunctorialityAndBoundary
 variable {p n m : ℕ} [Fact p.Prime] {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
 
-/-- `TruncatedWittVector.map f` commutes with truncation `WittVector.truncate n` from full Witt
-vectors. -/
-@[simp, grind =] theorem map_wittVector_truncate (f : R →+* S) (x : WittVector p R) :
-    map f (WittVector.truncate n x) = WittVector.truncate n (WittVector.map f x) := by
-  ext i; rw [coeff_map, WittVector.coeff_truncate, WittVector.coeff_truncate, WittVector.map_coeff]
-
-/-- `TruncatedWittVector.map f` commutes with truncation `truncate hm : W_m(R) →+* W_n(R)`. -/
-@[simp, grind =] theorem map_truncate (hm : n ≤ m) (f : R →+* S) (x : TruncatedWittVector p m R) :
-    map f (truncate hm x) = truncate hm (map f x) := by
-  ext i; rw [coeff_map, coeff_truncate, coeff_truncate, coeff_map]
-
-/-- Injectivity of `f : R →+* S` implies injectivity of `TruncatedWittVector.map f`. -/
-theorem map_injective (f : R →+* S) (hf : Function.Injective f) :
-    Function.Injective (map (p := p) (n := n) f) := fun _ _ hxy ↦
-  ext fun i ↦ hf (by simpa only [coeff_map] using congrArg (coeff i) hxy)
-
-/-- Surjectivity of `f : R →+* S` implies surjectivity of `TruncatedWittVector.map f`. -/
-theorem map_surjective (f : R →+* S) (hf : Function.Surjective f) :
-    Function.Surjective (map (p := p) (n := n) f) := fun y ↦
-  ⟨mk p fun i ↦ (hf (y.coeff i)).choose,
-    ext fun i ↦ by rw [coeff_map, coeff_mk, (hf (y.coeff i)).choose_spec]⟩
-
-/-- Ring isomorphism `W_n(R) ≃+* W_n(S)` induced coordinatewise by `e : R ≃+* S`. -/
-@[expose] def mapEquiv (e : R ≃+* S) : TruncatedWittVector p n R ≃+* TruncatedWittVector p n S :=
-  { map (p := p) (n := n) e.toRingHom with
-    toFun := map e.toRingHom
-    invFun := map e.symm.toRingHom
-    left_inv x := by
-      rw [← RingHom.comp_apply, map_comp, e.symm_toRingHom_comp_toRingHom, map_id, RingHom.id_apply]
-    right_inv y := by
-      rw [← RingHom.comp_apply, map_comp, e.toRingHom_comp_symm_toRingHom, map_id,
-        RingHom.id_apply] }
-
-/-- Underlying ring homomorphism of `TruncatedWittVector.mapEquiv e` is `map e.toRingHom`. -/
+/-- Underlying ring homomorphism of `TruncatedWittVector.mapEquiv n e` is `map n e.toRingHom`. -/
 theorem mapEquiv_def (e : R ≃+* S) :
-    (mapEquiv (p := p) (n := n) e).toRingHom = map e.toRingHom := rfl
-
-@[simp, grind =] theorem mapEquiv_apply (e : R ≃+* S) (x : TruncatedWittVector p n R) :
-    mapEquiv e x = map e.toRingHom x := rfl
+    (mapEquiv (p := p) n e).toRingHom = map n e.toRingHom := by
+  ext x i
+  rw [RingEquiv.coe_toRingHom, mapEquiv_apply, map_coeff, map_coeff]; rfl
 
 @[simp, grind =] theorem mapEquiv_symm_apply (e : R ≃+* S) (y : TruncatedWittVector p n S) :
-    (mapEquiv e).symm y = map e.symm.toRingHom y := rfl
+    (mapEquiv n e).symm y = map n e.symm.toRingHom y := by
+  rw [mapEquiv_symm, mapEquiv_apply]; rfl
 
-/-- The `i`-th Witt coordinate of `TruncatedWittVector.mapEquiv e x` is `e (x.coeff i)`. -/
+/-- The `i`-th Witt coordinate of `TruncatedWittVector.mapEquiv n e x` is `e (x.coeff i)`. -/
 theorem coeff_mapEquiv (e : R ≃+* S) (x : TruncatedWittVector p n R) (i : Fin n) :
-    (mapEquiv e x).coeff i = e (x.coeff i) := rfl
+    (mapEquiv n e x).coeff i = e (x.coeff i) := by
+  rw [mapEquiv_apply, map_coeff]; rfl
 
 @[simp, grind =] theorem mapEquiv_refl :
-    mapEquiv (p := p) (n := n) (RingEquiv.refl R) = RingEquiv.refl (TruncatedWittVector p n R) := by
-  ext x i; rfl
-
-@[simp, grind =] theorem mapEquiv_symm (e : R ≃+* S) :
-    (mapEquiv (p := p) (n := n) e).symm = mapEquiv (p := p) (n := n) e.symm := rfl
+    mapEquiv (p := p) n (RingEquiv.refl R) = RingEquiv.refl (TruncatedWittVector p n R) := by
+  ext x i
+  simp only [mapEquiv_apply, map_coeff, RingEquiv.refl_apply]; rfl
 
 /-- Transitivity of `TruncatedWittVector.mapEquiv` along composed ring equivalences. -/
 theorem mapEquiv_trans (e₁ : R ≃+* S) (e₂ : S ≃+* T) :
-    (mapEquiv (p := p) (n := n) e₁).trans (mapEquiv e₂) = mapEquiv (e₁.trans e₂) := by ext x i; rfl
+    (mapEquiv (p := p) n e₁).trans (mapEquiv n e₂) = mapEquiv n (e₁.trans e₂) := by
+  ext x i
+  simp only [RingEquiv.trans_apply, mapEquiv_apply, map_coeff]; rfl
 
-/-- Canonical ring isomorphism `W₁(R) ≃+* R` given by `x ↦ x.coeff 0` with inverse
-`r ↦ mk p (fun _ ↦ r)`. -/
-@[expose] def lengthOneRingEquiv : TruncatedWittVector p 1 R ≃+* R :=
-  { constantCoeff p 1 R with
-    toFun := constantCoeff p 1 R
-    invFun r := mk p fun _ ↦ r
-    left_inv x := ext fun i ↦ by rw [Fin.eq_zero i, coeff_mk, constantCoeff_apply]
-    right_inv r := by rw [constantCoeff_apply, coeff_mk] }
+/-- Underlying ring homomorphism of `oneEquiv` is `constantCoeff`. -/
+theorem oneEquiv_toRingHom :
+    (oneEquiv p R).toRingHom = constantCoeff := by
+  ext x
+  rw [RingEquiv.coe_toRingHom, oneEquiv_apply, constantCoeff_apply]
 
-/-- Underlying ring homomorphism of `lengthOneRingEquiv` is `constantCoeff p 1 R`. -/
-theorem lengthOneRingEquiv_def :
-    (lengthOneRingEquiv (p := p) (R := R)).toRingHom = constantCoeff p 1 R := rfl
+@[simp, grind =] theorem coeff_oneEquiv_symm (r : R) (i : Fin 1) :
+    ((oneEquiv p R).symm r).coeff i = r := by
+  rw [Fin.eq_zero i, oneEquiv_symm_apply_coeff]
 
-@[simp, grind =] theorem lengthOneRingEquiv_apply (x : TruncatedWittVector p 1 R) :
-    lengthOneRingEquiv x = x.coeff 0 := rfl
-
-@[simp, grind =] theorem coeff_lengthOneRingEquiv_symm (r : R) (i : Fin 1) :
-    (lengthOneRingEquiv (p := p) (R := R).symm r).coeff i = r := rfl
-
-/-- Compatibility of `lengthOneRingEquiv` with `WittVector.truncate 1`. -/
-@[grind =] theorem lengthOneRingEquiv_wittVector_truncate (x : WittVector p R) :
-    lengthOneRingEquiv (WittVector.truncate 1 x) = x.coeff 0 := WittVector.coeff_truncate x 0
+/-- Compatibility of `oneEquiv` with `WittVector.truncate 1`. -/
+@[grind =] theorem oneEquiv_wittVector_truncate (x : WittVector p R) :
+    oneEquiv p R (WittVector.truncate 1 x) = x.coeff 0 := by
+  rw [oneEquiv_apply, WittVector.coeff_truncate, Fin.val_zero]
 end FunctorialityAndBoundary
 
 /-! ### 2. Truncated Teichmüller and Ghost Morphisms -/
@@ -238,35 +182,10 @@ theorem teichmuller_def :
   truncate_wittVector_truncate hm (WittVector.teichmuller p r)
 
 @[simp, grind =] theorem map_teichmuller (f : R →+* S) (r : R) :
-    map f (teichmuller (p := p) (n := n) r) = teichmuller (f r) := by
-  change map f (WittVector.truncate n (WittVector.teichmuller p r)) =
+    map n f (teichmuller (p := p) (n := n) r) = teichmuller (f r) := by
+  change map n f (WittVector.truncate n (WittVector.teichmuller p r)) =
     WittVector.truncate n (WittVector.teichmuller p (f r))
   rw [map_wittVector_truncate, WittVector.map_teichmuller]
-
-private theorem ker_wittVector_truncate_le_ker_ghostComponent (i : Fin n) :
-    RingHom.ker (WittVector.truncate (p := p) (R := R) n) ≤
-      RingHom.ker (WittVector.ghostComponent (p := p) (R := R) i) := fun x hx ↦ by
-  rw [WittVector.mem_ker_truncate] at hx
-  rw [RingHom.mem_ker, WittVector.ghostComponent_apply, aeval_wittPolynomial]
-  refine Finset.sum_eq_zero fun j hj ↦ ?_
-  have hjn : j < n := lt_of_le_of_lt (Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)) i.is_lt
-  rw [hx j hjn, zero_pow (pow_ne_zero _ hp.out.ne_zero), mul_zero]
-
-/-- The `i`-th truncated ghost component ring homomorphism `w_i^{(n)} : W_n(R) →+* R` (`i : Fin n`),
-descending `WittVector.ghostComponent i` along `WittVector.truncate n`. -/
-noncomputable def ghostComponent (i : Fin n) : TruncatedWittVector p n R →+* R :=
-  RingHom.liftOfRightInverse (WittVector.truncate n) out truncateFun_out
-    ⟨WittVector.ghostComponent i, ker_wittVector_truncate_le_ker_ghostComponent i⟩
-
-/-- Explicit evaluation of `TruncatedWittVector.ghostComponent` via `TruncatedWittVector.out`. -/
-theorem ghostComponent_def (i : Fin n) (x : TruncatedWittVector p n R) :
-    ghostComponent i x = WittVector.ghostComponent i x.out := by
-  conv_lhs => rw [← truncateFun_out x]
-  exact RingHom.liftOfRightInverse_comp_apply _ _ _ _ x.out
-
-@[simp, grind =] theorem ghostComponent_wittVector_truncate (i : Fin n) (x : WittVector p R) :
-    ghostComponent i (WittVector.truncate n x) = WittVector.ghostComponent i x :=
-  RingHom.liftOfRightInverse_comp_apply _ _ _ _ _
 
 /-- Explicit Witt polynomial formula `w_i^{(n)}(x) = ∑_{j = 0}^i p^j x_j^{p^{i - j}}`. -/
 theorem ghostComponent_eq_sum (i : Fin n) (x : TruncatedWittVector p n R) :
@@ -290,62 +209,13 @@ theorem ghostMap_def : ghostMap (p := p) (n := n) (R := R) = RingHom.pi ghostCom
 @[simp, grind =] theorem ghostMap_apply (x : TruncatedWittVector p n R) (i : Fin n) :
     ghostMap x i = ghostComponent i x := rfl
 
-@[simp, grind =] theorem ghostComponent_truncate (hm : n ≤ m) (i : Fin n)
-    (x : TruncatedWittVector p m R) :
-    ghostComponent i (truncate hm x) = ghostComponent (Fin.castLE hm i) x := by
-  obtain ⟨w, rfl⟩ := WittVector.truncate_surjective p m R x
-  rw [truncate_wittVector_truncate, ghostComponent_wittVector_truncate,
-    ghostComponent_wittVector_truncate, Fin.val_castLE]
-
-@[simp, grind =] theorem ghostComponent_map (f : R →+* S) (i : Fin n)
-    (x : TruncatedWittVector p n R) :
-    ghostComponent i (map f x) = f (ghostComponent i x) := by
-  obtain ⟨w, rfl⟩ := WittVector.truncate_surjective p n R x
-  rw [map_wittVector_truncate, ghostComponent_wittVector_truncate,
-    ghostComponent_wittVector_truncate, WittVector.ghostComponent_apply,
-    WittVector.ghostComponent_apply, aeval_wittPolynomial, aeval_wittPolynomial, map_sum]
-  exact Finset.sum_congr rfl fun _ _ ↦ by
-    rw [map_mul, map_pow, map_natCast, map_pow, WittVector.map_coeff]
-
 /-- At index `0` (`n ≥ 1`), the zeroth truncated ghost component equals `constantCoeff`. -/
 theorem ghostComponent_zero_eq_constantCoeff [NeZero n] :
-    ghostComponent (p := p) (R := R) (0 : Fin n) = constantCoeff p n R := by
+    ghostComponent (p := p) (R := R) (0 : Fin n) = constantCoeff := by
   ext x; obtain ⟨w, rfl⟩ := WittVector.truncate_surjective p n R x
   rw [ghostComponent_wittVector_truncate, Fin.val_zero, WittVector.ghostComponent_apply,
     wittPolynomial_zero, MvPolynomial.aeval_X, constantCoeff_apply, WittVector.coeff_truncate,
     Fin.val_zero]
-
-private theorem ghostEquiv_symm_coeff_congr [Invertible (p : R)] {f₁ f₂ : ℕ → R} {k : ℕ}
-    (h : ∀ j < k, f₁ j = f₂ j) :
-    ∀ j < k, ((WittVector.ghostEquiv p R).symm f₁).coeff j =
-      ((WittVector.ghostEquiv p R).symm f₂).coeff j := by
-  intro j hj; induction j using Nat.strongRecOn with
-  | ind j ih =>
-    let x₁ := (WittVector.ghostEquiv p R).symm f₁
-    let x₂ := (WittVector.ghostEquiv p R).symm f₂
-    have hg₁ : WittVector.ghostComponent j x₁ = f₁ j := by
-      simpa only [← WittVector.ghostMap_apply, ← WittVector.ghostEquiv_coe,
-        RingEquiv.coe_toRingHom] using congrFun ((WittVector.ghostEquiv p R).apply_symm_apply f₁) j
-    have hg₂ : WittVector.ghostComponent j x₂ = f₂ j := by
-      simpa only [← WittVector.ghostMap_apply, ← WittVector.ghostEquiv_coe,
-        RingEquiv.coe_toRingHom] using congrFun ((WittVector.ghostEquiv p R).apply_symm_apply f₂) j
-    have heq : WittVector.ghostComponent j x₁ = WittVector.ghostComponent j x₂ := by
-      rw [hg₁, hg₂, h j hj]
-    rw [WittVector.ghostComponent_apply, WittVector.ghostComponent_apply,
-      aeval_wittPolynomial, aeval_wittPolynomial, Finset.sum_range_succ, Finset.sum_range_succ,
-      tsub_self, pow_zero, pow_one, pow_one] at heq
-    have hsum : (∑ r ∈ Finset.range j, (p : R) ^ r * x₁.coeff r ^ p ^ (j - r)) =
-        ∑ r ∈ Finset.range j, (p : R) ^ r * x₂.coeff r ^ p ^ (j - r) :=
-      Finset.sum_congr rfl fun r hr ↦ by
-        have hrj : r < j := Finset.mem_range.mp hr
-        rw [ih r hrj (hrj.trans hj)]
-    have hmul : (p : R) ^ j * x₁.coeff j = (p : R) ^ j * x₂.coeff j := by
-      linear_combination heq - hsum
-    calc
-      x₁.coeff j = ⅟((p : R) ^ j) * ((p : R) ^ j * x₁.coeff j) :=
-        (invOf_mul_cancel_left ((p : R) ^ j) _).symm
-      _ = ⅟((p : R) ^ j) * ((p : R) ^ j * x₂.coeff j) := by rw [hmul]
-      _ = x₂.coeff j := invOf_mul_cancel_left ((p : R) ^ j) _
 
 /-- When `(p : R)` is invertible in `R`, the truncated ghost map `w^{(n)} : W_n(R) ≃+* (Fin n → R)`
 is a ring isomorphism. -/
@@ -355,22 +225,17 @@ is a ring isomorphism. -/
     toFun := ghostMap
     invFun g := WittVector.truncate n ((WittVector.ghostEquiv p R).symm
       fun m ↦ if hm : m < n then g ⟨m, hm⟩ else 0)
-    left_inv x := by
-      obtain ⟨w, rfl⟩ := WittVector.truncate_surjective p n R x
-      ext ⟨i, hi⟩; rw [WittVector.coeff_truncate, WittVector.coeff_truncate]
-      have hcongr := ghostEquiv_symm_coeff_congr (p := p) (R := R) (k := n)
-        (f₁ := fun m ↦ if hm : m < n then ghostMap (WittVector.truncate n w) ⟨m, hm⟩ else 0)
-        (f₂ := WittVector.ghostEquiv p R w)
-        (fun j hj ↦ by
-          rw [dite_eq_left hj, ghostMap_apply, ghostComponent_wittVector_truncate]; rfl) i hi
-      exact hcongr.trans (congrArg (fun z : WittVector p R ↦ z.coeff i)
-        ((WittVector.ghostEquiv p R).symm_apply_apply w))
+    left_inv x :=
+      ghostComponents_injective (isUnit_of_invertible (p : R)).mem_nonZeroDivisors <|
+        funext fun ⟨i, hi⟩ ↦ by
+          dsimp only
+          rw [ghostComponent_wittVector_truncate]
+          exact (congrFun ((WittVector.ghostEquiv p R).apply_symm_apply
+            fun m ↦ if hm : m < n then ghostMap x ⟨m, hm⟩ else 0) i).trans (dite_eq_left hi)
     right_inv g := funext fun ⟨i, hi⟩ ↦ by
       rw [ghostMap_apply, ghostComponent_wittVector_truncate]
-      simpa only [← WittVector.ghostMap_apply, ← WittVector.ghostEquiv_coe,
-        RingEquiv.coe_toRingHom, dite_eq_left hi] using
-        congrFun ((WittVector.ghostEquiv p R).apply_symm_apply
-          fun m ↦ if hm : m < n then g ⟨m, hm⟩ else 0) i }
+      exact (congrFun ((WittVector.ghostEquiv p R).apply_symm_apply
+        fun m ↦ if hm : m < n then g ⟨m, hm⟩ else 0) i).trans (dite_eq_left hi) }
 
 /-- Underlying ring homomorphism of `TruncatedWittVector.ghostEquiv` is `ghostMap`. -/
 theorem ghostEquiv_def [Invertible (p : R)] :
@@ -438,7 +303,7 @@ theorem verschiebung_injective :
   ext fun i ↦ by simpa only [coeff_verschiebung_succ] using congrArg (coeff i.succ) hxy
 
 @[simp, grind =] theorem map_verschiebung (f : R →+* S) (x : TruncatedWittVector p n R) :
-    map f (verschiebung x) = verschiebung (map f x) := by
+    map (n + 1) f (verschiebung x) = verschiebung (map n f x) := by
   obtain ⟨w, rfl⟩ := WittVector.truncate_surjective p n R x
   rw [verschiebung_wittVector_truncate, map_wittVector_truncate, map_wittVector_truncate,
     verschiebung_wittVector_truncate, WittVector.map_verschiebung]
@@ -514,7 +379,7 @@ theorem verschiebungIterate_injective (n : ℕ) {k : ℕ} :
 
 @[simp, grind =] theorem map_verschiebungIterate (f : R →+* S) (n : ℕ) {k : ℕ}
     (y : TruncatedWittVector p k R) :
-    map f (verschiebungIterate n y) = verschiebungIterate n (map f y) := by
+    map (n + k) f (verschiebungIterate n y) = verschiebungIterate n (map k f y) := by
   obtain ⟨w, rfl⟩ := WittVector.truncate_surjective p k R y
   rw [verschiebungIterate_wittVector_truncate, map_wittVector_truncate, map_wittVector_truncate,
     verschiebungIterate_wittVector_truncate,
@@ -599,7 +464,9 @@ private theorem ker_wittVector_truncate_succ_le_ker_frobenius (n : ℕ) :
     RingHom.ker (WittVector.truncate (p := p) (R := R) (n + 1)) ≤
       RingHom.ker ((WittVector.truncate n).comp WittVector.frobenius) := fun z hz ↦ by
   rw [WittVector.mem_ker_truncate] at hz
-  obtain ⟨u, hu⟩ := WittVector.exists_eq_teichmuller_add_verschiebung z
+  set u := z.shift 1
+  have hu : z = WittVector.teichmuller p (z.coeff 0) + WittVector.verschiebung u :=
+    WittVector.eq_teichmuller_add_verschiebung_shift z
   rw [hz 0 (Nat.succ_pos n), WittVector.teichmuller_zero, zero_add] at hu
   have hu_ker : u ∈ RingHom.ker (WittVector.truncate (p := p) (R := R) n) := by
     rw [WittVector.mem_ker_truncate]; intro j hj
@@ -634,7 +501,7 @@ theorem frobenius_def (x : TruncatedWittVector p (n + 1) R) :
     frobenius_wittVector_truncate, truncate_wittVector_truncate]
 
 @[simp, grind =] theorem map_frobenius (f : R →+* S) (x : TruncatedWittVector p (n + 1) R) :
-    map f (frobenius x) = frobenius (map f x) := by
+    map n f (frobenius x) = frobenius (map (n + 1) f x) := by
   obtain ⟨w, rfl⟩ := WittVector.truncate_surjective p (n + 1) R x
   rw [frobenius_wittVector_truncate, map_wittVector_truncate, map_wittVector_truncate,
     frobenius_wittVector_truncate, WittVector.map_frobenius f w]
@@ -661,19 +528,22 @@ variable [CharP R p]
 
 /-- Characteristic-`p` truncated Frobenius ring endomorphism `F_n : W_n(R) →+* W_n(R)` acting
 coordinatewise as `x_i ↦ x_i ^ p`. -/
-@[expose] def frobeniusEnd : TruncatedWittVector p n R →+* TruncatedWittVector p n R :=
-  map (_root_.frobenius R p)
+@[expose] noncomputable def frobeniusEnd :
+    TruncatedWittVector p n R →+* TruncatedWittVector p n R :=
+  map n (_root_.frobenius R p)
 
-/-- Explicit definition of `frobeniusEnd` as `TruncatedWittVector.map (_root_.frobenius R p)`. -/
+/-- Explicit definition of `frobeniusEnd` as
+`TruncatedWittVector.map n (_root_.frobenius R p)`. -/
 theorem frobeniusEnd_def :
-    frobeniusEnd (p := p) (n := n) (R := R) = map (_root_.frobenius R p) := rfl
+    frobeniusEnd (p := p) (n := n) (R := R) = map n (_root_.frobenius R p) := rfl
 
 @[simp, grind =] theorem coeff_frobeniusEnd (x : TruncatedWittVector p n R) (i : Fin n) :
-    (frobeniusEnd x).coeff i = x.coeff i ^ p := rfl
+    (frobeniusEnd x).coeff i = x.coeff i ^ p := by
+  rw [frobeniusEnd_def, map_coeff, _root_.frobenius_def]
 
 @[simp, grind =] theorem frobeniusEnd_wittVector_truncate (x : WittVector p R) :
-    frobeniusEnd (WittVector.truncate n x) = WittVector.truncate n (WittVector.frobenius x) := by
-  rw [frobeniusEnd_def, map_wittVector_truncate, ← WittVector.frobenius_eq_map_frobenius]
+    frobeniusEnd (WittVector.truncate n x) = WittVector.truncate n (WittVector.frobenius x) :=
+  map_frobenius_wittVector_truncate n x
 
 /-- Truncation `truncate hm` commutes with the characteristic-`p` Frobenius endomorphism
 `frobeniusEnd`. -/
@@ -681,13 +551,13 @@ theorem frobeniusEnd_def :
     truncate hm (frobeniusEnd x) = frobeniusEnd (truncate hm x) := by
   rw [frobeniusEnd_def, frobeniusEnd_def, map_truncate]
 
-/-- Functorial pushforward `TruncatedWittVector.map f` commutes with `frobeniusEnd` between rings of
-characteristic `p`. -/
+/-- Functorial pushforward `TruncatedWittVector.map n f` commutes with `frobeniusEnd` between rings
+of characteristic `p`. -/
 @[simp, grind =] theorem map_frobeniusEnd [CharP S p] (f : R →+* S)
     (x : TruncatedWittVector p n R) :
-    map f (frobeniusEnd x) = frobeniusEnd (map f x) := by
+    map n f (frobeniusEnd x) = frobeniusEnd (map n f x) := by
   ext i
-  simp only [coeff_map, coeff_frobeniusEnd, map_pow]
+  simp only [map_coeff, coeff_frobeniusEnd, map_pow]
 
 /-- In characteristic `p`, composing `frobeniusEnd` with `truncate : W_{n + 1}(R) →+* W_n(R)`
 recovers the level-lowering `TruncatedWittVector.frobenius`. -/
@@ -711,19 +581,22 @@ theorem frobeniusEnd_truncate_succ_eq_frobenius (x : TruncatedWittVector p (n + 
 ring automorphism `W_n(R) ≃+* W_n(R)`. -/
 @[expose] noncomputable def frobeniusEquiv [PerfectRing R p] :
     TruncatedWittVector p n R ≃+* TruncatedWittVector p n R :=
-  mapEquiv (_root_.frobeniusEquiv R p)
+  mapEquiv n (_root_.frobeniusEquiv R p)
 
-/-- Explicit definition of `frobeniusEquiv` as `mapEquiv (_root_.frobeniusEquiv R p)`. -/
+/-- Explicit definition of `frobeniusEquiv` as `mapEquiv n (_root_.frobeniusEquiv R p)`. -/
 theorem frobeniusEquiv_def [PerfectRing R p] :
-    frobeniusEquiv (p := p) (n := n) (R := R) = mapEquiv (_root_.frobeniusEquiv R p) := rfl
+    frobeniusEquiv (p := p) (n := n) (R := R) = mapEquiv n (_root_.frobeniusEquiv R p) := rfl
 
 @[simp, grind =] theorem frobeniusEquiv_apply [PerfectRing R p] (x : TruncatedWittVector p n R) :
-    frobeniusEquiv x = frobeniusEnd x := rfl
+    frobeniusEquiv x = frobeniusEnd x := by
+  ext i
+  rw [frobeniusEquiv_def, mapEquiv_apply, map_coeff, coeff_frobeniusEnd]; rfl
 
 @[simp, grind =] theorem coeff_frobeniusEquiv_symm [PerfectRing R p]
     (x : TruncatedWittVector p n R) (i : Fin n) :
     ((frobeniusEquiv (p := p) (n := n) (R := R)).symm x).coeff i =
-      (_root_.frobeniusEquiv R p).symm (x.coeff i) := rfl
+      (_root_.frobeniusEquiv R p).symm (x.coeff i) := by
+  rw [frobeniusEquiv_def, mapEquiv_symm_apply, map_coeff]; rfl
 end CharP
 end Frobenius
 
@@ -917,7 +790,7 @@ in `R`. -/
 theorem isUnit_iff_isUnit_coeff_zero_of_mem_jacobson [NeZero n]
     (hpJ : (p : R) ∈ Ideal.jacobson ⊥) {x : TruncatedWittVector p n R} :
     IsUnit x ↔ IsUnit (x.coeff 0) := by
-  refine ⟨fun hx ↦ by simpa only [constantCoeff_apply] using hx.map (constantCoeff p n R),
+  refine ⟨fun hx ↦ by simpa only [constantCoeff_apply] using hx.map (constantCoeff (p := p)),
     fun hx0 ↦ ?_⟩
   obtain ⟨w, rfl⟩ := WittVector.truncate_surjective p n R x
   rw [WittVector.coeff_truncate, Fin.val_zero] at hx0

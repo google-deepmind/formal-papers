@@ -4,7 +4,7 @@ public import PaperLib.Analysis.Fourier.CyclicDecimation
 public import Mathlib.Analysis.InnerProductSpace.Basic
 
 import PaperLib.Analysis.Fourier.CyclicPlancherel
-import TauCeti.Data.ZMod.Count
+import TauCeti.Data.ZMod.FinEquiv
 
 /-!
 # Rectangular Two-Dimensional DFT and Reduced Ray Projections on `ZMod N₁ × ZMod N₂`
@@ -41,6 +41,12 @@ $\mathbb{Z}/4\mathbb{Z} \times \mathbb{Z}/6\mathbb{Z}$.
   `ZMod.rayIndexHom_two_three_values`, `ZMod.rayPeriod_four_six_two_two`,
   `ZMod.card_filter_rayIndexHom_four_six`, `ZMod.rayIndexHom_four_six_two_two_apply`,
   `ZMod.rayIndexHom_four_six_two_two_collision`
+
+## References
+
+* Arda Sahiner, Tolga Ergen, Batu Ozturkler, John Pauly, Morteza Mardani, et al., *Unraveling
+  Attention via Convex Duality: Analysis and Interpretations of Vision Transformers*,
+  arXiv:2205.08078 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

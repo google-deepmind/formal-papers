@@ -442,11 +442,12 @@ private theorem burauStrandRev_mulVec_burauCol (n : ℕ) (t : Rˣ) (i : Fin (n -
     · intro k _ hk; simp [hk]
     · intro ha; exact (ha (Finset.mem_univ _)).elim
   rw [hsum, Pi.smul_apply, smul_eq_mul, burauCol_apply, burauCol_apply]
-  simp only [(rev_eq_strand_iff a i).1, (rev_eq_strand_iff a i).2]
-  rcases eq_or_ne a (BraidGroup.strand i.rev) with rfl | ha1
-  · simp [BraidGroup.strand_ne_strandSucc i.rev, Units.mul_inv t]
-  · rcases eq_or_ne a (BraidGroup.strandSucc i.rev) with rfl | ha2
-    · simp [(BraidGroup.strand_ne_strandSucc i.rev).symm]
+  simp only [(rev_eq_strand_iff a i).1, (rev_eq_strand_iff a i).2,
+    BraidGroup.strand_rev, BraidGroup.strandSucc_rev]
+  rcases eq_or_ne a (BraidGroup.strandSucc i).rev with rfl | ha1
+  · simp [(BraidGroup.strand_ne_strandSucc i).symm, Units.mul_inv t]
+  · rcases eq_or_ne a (BraidGroup.strand i).rev with rfl | ha2
+    · simp [BraidGroup.strand_ne_strandSucc i]
     · simp [ha1, ha2]
 
 private theorem burauRow_vecMul_burauStrandRev (n : ℕ) (i : Fin (n - 1)) :

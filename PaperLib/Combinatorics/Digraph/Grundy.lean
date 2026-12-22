@@ -60,6 +60,11 @@ explicitly) over arbitrary and finite vertex types, building on `Digraph.IsIndep
   `Digraph.isGrundy_directedCycleZModFour_mod_two`,
   `Digraph.isGrundy_directedCycleZModFour_succ_mod_two`,
   `Digraph.exists_two_distinct_isGrundy_directedCycleZModFour`
+
+## References
+
+* Hortensia Galeana-Sánchez, Raúl González-Silva, *Semi-Grundy function, an hereditary approach
+  to Grundy function*, arXiv:1901.04845 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -156,40 +161,40 @@ theorem isKernelPerfect_of_forall_induce_exists_isSemiKernel [Finite V] {D : Dig
     · exact ⟨∅, isKernelSet_empty_iff_isEmpty.mpr inferInstance⟩
     obtain ⟨S₀, hS₀⟩ := h X hXne
     let S : Set V := Subtype.val '' S₀
-    have hSX : S ⊆ X := by rintro _ ⟨x, -, rfl⟩; exact x.2
+    have hSX : S ⊆ X := by rintro _ ⟨x, -, rfl⟩; exact x.property
     have hS_ind : D.IsIndepSet S := isIndepSet_induce_iff.mp hS₀.isIndepSet
     have hS_abs : ∀ ⦃x : V⦄, x ∈ S → ∀ ⦃z : V⦄, z ∈ X → D.Adj x z → ∃ y ∈ S, D.Adj z y := by
       rintro _ ⟨x, hx, rfl⟩ z hzX hxz
       obtain ⟨y, hy, hzy⟩ := hS₀.exists_adj_of_adj hx (z := ⟨z, hzX⟩) (induce_adj.mpr hxz)
-      exact ⟨y.1, ⟨y, hy, rfl⟩, induce_adj.mp hzy⟩
+      exact ⟨y.val, ⟨y, hy, rfl⟩, induce_adj.mp hzy⟩
     let U : Set V := {z ∈ X | z ∉ S ∧ ∀ y ∈ S, ¬ D.Adj z y}
     have hUX : U ⊂ X := by
       obtain ⟨x₀, hx₀⟩ := hS₀.nonempty
-      exact ⟨fun _ hz ↦ hz.1, fun hsub ↦ (hsub x₀.2).2.1 ⟨x₀, hx₀, rfl⟩⟩
+      exact ⟨fun _ hz ↦ hz.1, fun hsub ↦ (hsub x₀.property).2.1 ⟨x₀, hx₀, rfl⟩⟩
     obtain ⟨K₀, hK₀⟩ := ih U.ncard (hcard ▸ Set.ncard_lt_ncard hUX (Set.toFinite X)) U rfl
     let K : Set V := Subtype.val '' K₀
-    have hKU : K ⊆ U := by rintro _ ⟨u, -, rfl⟩; exact u.2
+    have hKU : K ⊆ U := by rintro _ ⟨u, -, rfl⟩; exact u.property
     have hK_ind : D.IsIndepSet K := isIndepSet_induce_iff.mp hK₀.isIndepSet
     have hK_abs : ∀ ⦃z : V⦄, z ∈ U → z ∉ K → ∃ y ∈ K, D.Adj z y := by
       intro z hzU hzK
       obtain ⟨y, hy, hzy⟩ :=
         hK₀.exists_adj_of_notMem (z := ⟨z, hzU⟩) (fun hm ↦ hzK ⟨⟨z, hzU⟩, hm, rfl⟩)
-      exact ⟨y.1, ⟨y, hy, rfl⟩, induce_adj.mp hzy⟩
-    refine ⟨{x : X | x.1 ∈ S ∪ K},
+      exact ⟨y.val, ⟨y, hy, rfl⟩, induce_adj.mp hzy⟩
+    refine ⟨{x : X | x.val ∈ S ∪ K},
       isKernelSet_iff_sdiff.mpr ⟨fun a ha b hb hab ↦ ?_, fun z hzN ↦ ?_⟩⟩
-    · have habD : D.Adj a.1 b.1 := induce_adj.mp hab
+    · have habD : D.Adj a.val b.val := induce_adj.mp hab
       rcases ha with haS | haK <;> rcases hb with hbS | hbK
       · exact hS_ind haS hbS habD
       · obtain ⟨y, hyS, hby⟩ := hS_abs haS (hKU hbK).1 habD
         exact (hKU hbK).2.2 y hyS hby
-      · exact (hKU haK).2.2 b.1 hbS habD
+      · exact (hKU haK).2.2 b.val hbS habD
       · exact hK_ind haK hbK habD
-    · by_cases hex : ∃ y ∈ S, D.Adj z.1 y
+    · by_cases hex : ∃ y ∈ S, D.Adj z.val y
       · obtain ⟨y, hyS, hzy⟩ := hex
         exact ⟨⟨y, hSX hyS⟩, .inl hyS, induce_adj.mpr hzy⟩
       · push Not at hex
         obtain ⟨y, hyK, hzy⟩ :=
-          hK_abs ⟨z.2, fun h ↦ hzN (.inl h), hex⟩ (fun h ↦ hzN (.inr h))
+          hK_abs ⟨z.property, fun h ↦ hzN (.inl h), hex⟩ (fun h ↦ hzN (.inr h))
         exact ⟨⟨y, (hKU hyK).1⟩, .inr hyK, induce_adj.mpr hzy⟩
 
 /-- Every finite digraph whose nonempty induced subdigraphs all possess semi-kernels admits a
@@ -501,7 +506,7 @@ Grundy function. -/
 theorem IsKernelPerfect.exists_isGrundy [Finite V] {D : Digraph V} (hD : D.IsKernelPerfect) :
     ∃ g : V → ℕ, D.IsGrundy g := by
   let chooseKer : Set V → Set V := fun X ↦ Subtype.val '' (hD X).choose
-  have hker_sub : ∀ X : Set V, chooseKer X ⊆ X := by rintro X _ ⟨x, -, rfl⟩; exact x.2
+  have hker_sub : ∀ X : Set V, chooseKer X ⊆ X := by rintro X _ ⟨x, -, rfl⟩; exact x.property
   have hker_ind : ∀ X : Set V, D.IsIndepSet (chooseKer X) := fun X ↦
     isIndepSet_induce_iff.mp (hD X).choose_spec.isIndepSet
   have hker_abs : ∀ (X : Set V) ⦃z : V⦄, z ∈ X → z ∉ chooseKer X →
@@ -509,7 +514,7 @@ theorem IsKernelPerfect.exists_isGrundy [Finite V] {D : Digraph V} (hD : D.IsKer
     intro X z hzX hzK
     obtain ⟨y, hy, hzy⟩ := (hD X).choose_spec.exists_adj_of_notMem
       (z := ⟨z, hzX⟩) (fun hm ↦ hzK ⟨⟨z, hzX⟩, hm, rfl⟩)
-    exact ⟨y.1, ⟨y, hy, rfl⟩, induce_adj.mp hzy⟩
+    exact ⟨y.val, ⟨y, hy, rfl⟩, induce_adj.mp hzy⟩
   have hker_ne : ∀ {X : Set V}, X.Nonempty → (chooseKer X).Nonempty := fun {X} hX ↦
     have : Nonempty X := hX.to_subtype
     (hD X).choose_spec.nonempty.image Subtype.val

@@ -55,6 +55,12 @@ minimizer characterizations, uniform-gap closure localization, and Euclidean uni
   `Convex.unitDisk_step_convexEnvelopeOf_minimizers`,
   `Convex.unitDisk_step_closure_boundary_ne_zero`,
   `Convex.unitDisk_zeroGap_closed_minimizers_ne_convexHull`: non-vacuity and sharpness witnesses.
+
+## References
+
+* Christopher Langrenez, Stephan De Bièvre, David R. M. Arvidsson-Shukur, *Convex roofs
+  witnessing Kirkwood-Dirac nonpositivity*, arXiv:2407.04558 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -78,17 +84,17 @@ private lemma nonempty_convexComb_values {S : Set E} (f : E → ℝ) {x : E}
   rw [convexHull_eq_union_convexHull_finite_subsets] at hx
   obtain ⟨t, hts, hxt⟩ := by simpa only [mem_iUnion, exists_prop] using hx
   obtain ⟨v, hv0, hv1, rfl⟩ := Finset.mem_convexHull'.mp hxt
-  have ht_ne : t.Nonempty := Finset.nonempty_iff_ne_empty.mpr fun h ↦ by simp [h] at hv1
+  have ht_ne : t.Nonempty := Finset.ne_empty_iff_nonempty.mp fun h ↦ by simp [h] at hv1
   let n : ℕ := t.card - 1
   have hcard : t.card = n + 1 := (Nat.succ_pred_eq_of_pos ht_ne.card_pos).symm
   let e : Fin (n + 1) ≃ t :=
     (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hcard])).symm
-  let w : Fin (n + 1) → ℝ := fun i ↦ v (e i).1
-  let p : Fin (n + 1) → E := fun i ↦ (e i).1
-  refine ⟨∑ i, w i * f (p i), n, w, p, fun i ↦ hv0 _ (e i).2, ?_,
-    fun i ↦ hts (Finset.mem_coe.mpr (e i).2), ?_, rfl⟩
-  · rw [Fintype.sum_equiv e w (fun x : t ↦ v x.1) (fun _ ↦ rfl), Finset.sum_coe_sort t v, hv1]
-  · rw [Fintype.sum_equiv e (fun i ↦ w i • p i) (fun x : t ↦ v x.1 • x.1) (fun _ ↦ rfl),
+  let w : Fin (n + 1) → ℝ := fun i ↦ v (e i).val
+  let p : Fin (n + 1) → E := fun i ↦ (e i).val
+  refine ⟨∑ i, w i * f (p i), n, w, p, fun i ↦ hv0 _ (e i).property, ?_,
+    fun i ↦ hts (Finset.mem_coe.mpr (e i).property), ?_, rfl⟩
+  · rw [Fintype.sum_equiv e w (fun x : t ↦ v x.val) (fun _ ↦ rfl), Finset.sum_coe_sort t v, hv1]
+  · rw [Fintype.sum_equiv e (fun i ↦ w i • p i) (fun x : t ↦ v x.val • x.val) (fun _ ↦ rfl),
       Finset.sum_coe_sort t fun y ↦ v y • y]
 
 private lemma bddBelow_convexComb_values {S : Set E} {f : E → ℝ} (hb : BddBelow (f '' S))
@@ -184,16 +190,15 @@ theorem convexEnvelopeOf_extremePoints_eq_self {K : Set E} (hK : Convex ℝ K) {
   refine le_csInf (nonempty_convexComb_values s (subset_convexHull ℝ _ hx)) ?_
   rintro y ⟨n, w, p, hw0, hw1, hpext, hcomb, rfl⟩
   let t : Finset (Fin (n + 1)) := Finset.univ.filter fun i ↦ w i ≠ 0
-  have hw_pos : ∀ i ∈ t, 0 < w i := fun i hi ↦
-    (hw0 i).lt_of_ne' (Finset.mem_filter.mp hi).2
   have hcm : t.centerMass w p = x := by
     dsimp only [t]
     rw [Finset.centerMass_filter_ne_zero, Finset.centerMass_eq_of_sum_1 Finset.univ p hw1, hcomb]
   have hzK : convexHull ℝ (p '' (t : Set (Fin (n + 1)))) ⊆ K :=
     convexHull_min (by rintro _ ⟨i, _, rfl⟩; exact extremePoints_subset (hpext i)) hK
   have hpi : ∀ i, w i ≠ 0 → p i = x := fun i hwi ↦
-    (isExtreme_singleton.mpr hx).mem_of_centerMass_mem hw_pos hzK
+    (isExtreme_singleton.mpr hx).mem_of_centerMass_mem (fun j _ ↦ hw0 j) hzK
       (hcm.symm ▸ mem_singleton x) (Finset.mem_filter.mpr ⟨Finset.mem_univ i, hwi⟩)
+      ((hw0 i).lt_of_ne' hwi)
   have hsum : ∑ i, w i * s (p i) = ∑ i, w i * s x := by
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     by_cases hwi : w i = 0

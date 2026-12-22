@@ -71,6 +71,12 @@ Finite-sample regression and forecast discrepancy metrics over arbitrary finite 
   `PaperLib.Statistics.exists_finThree_strict_errorMetric_separation`,
   `PaperLib.Statistics.exists_finTwo_sampleRMSLE_gt_sampleRMSE_of_neg`: concrete strict separation
   and hypothesis-sharpness witnesses.
+
+## References
+
+* Gustavo E. O. Celis, Reza Arefidamghani, Hamidreza Anbarlooei, Daniel O. A. Cruz, *An
+  optimization approach to study the phase changing behavior of multi-component mixtures*,
+  arXiv:2306.16327 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -51,6 +51,9 @@ round sphere and Euclidean coordinate inclusion base-case witnesses.
   DOI `10.2307/1969840`.
 - J. Nash, *The imbedding problem for Riemannian manifolds*, Ann. of Math. **63** (1956), 20–63,
   DOI `10.2307/1969989`.
+* Punam Gupta, Sanjay Kumar Singh, *Second Order parallel tensor on generalized f.pk-space form
+  and hypersurfaces of generalized f.pk-space form*, arXiv:2010.05548 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -417,7 +420,8 @@ theorem inner_mfderiv_eq_inner_mvfderiv {E H M F : Type*}
     [NormedAddCommGroup F] [InnerProductSpace ℝ F] (f : M → F) (x : M) (v w : TangentSpace I x) :
     inner ℝ (mfderiv I 𝓘(ℝ, F) f x v) (mfderiv I 𝓘(ℝ, F) f x w) =
       inner ℝ (mvfderiv I f x v) (mvfderiv I f x w) := by
-  rw [mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply]
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
   rfl
 
 /-- For a map into a real inner product space, the norm of an `mfderiv` image equals the norm of
@@ -733,7 +737,8 @@ theorem isIsometricEmbedding_coe_sphere {E : Type*} [NormedAddCommGroup E] [Inne
     IsEmbedding.subtypeVal⟩, fun x v w ↦ by
       rw [inner_mfderiv_eq_inner_mvfderiv, ← inner_tangentSpace_sphere]⟩
   exact injective_mvfderiv_subtypeVal_sphere x <| by
-    rw [mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply]
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
     exact congrArg (NormedSpace.fromTangentSpace (x : E)) hvw
 
 /-- The canonical inclusion of the round unit `n`-sphere into `ℝ^(n + 1)` is a `C^ω` isometric
@@ -748,17 +753,17 @@ theorem isIsometricEmbedding_coe_sphere_euclideanSpace (n : ℕ) :
 
 /-- The canonical coordinate inclusion `ℝⁿ → ℝᴺ`, padding with zeros beyond `n`. -/
 def euclideanSpaceIncl (n N : ℕ) (x : EuclideanSpace ℝ (Fin n)) : EuclideanSpace ℝ (Fin N) :=
-  WithLp.toLp 2 fun i : Fin N ↦ if hi : i.1 < n then x ⟨i.1, hi⟩ else 0
+  WithLp.toLp 2 fun i : Fin N ↦ if hi : i.val < n then x ⟨i.val, hi⟩ else 0
 
 /-- Definitional formula for the canonical coordinate inclusion `euclideanSpaceIncl n N`. -/
 theorem euclideanSpaceIncl_def (n N : ℕ) (x : EuclideanSpace ℝ (Fin n)) :
     euclideanSpaceIncl n N x =
-      WithLp.toLp 2 fun i : Fin N ↦ if hi : i.1 < n then x ⟨i.1, hi⟩ else 0 := by rfl
+      WithLp.toLp 2 fun i : Fin N ↦ if hi : i.val < n then x ⟨i.val, hi⟩ else 0 := by rfl
 
 /-- Coordinate evaluation of the canonical inclusion `ℝⁿ → ℝᴺ`, padding with zeros beyond `n`. -/
 @[simp, grind =]
 theorem euclideanSpaceIncl_apply (n N : ℕ) (x : EuclideanSpace ℝ (Fin n))
-    (i : Fin N) : euclideanSpaceIncl n N x i = if hi : i.1 < n then x ⟨i.1, hi⟩ else 0 := by rfl
+    (i : Fin N) : euclideanSpaceIncl n N x i = if hi : i.val < n then x ⟨i.val, hi⟩ else 0 := by rfl
 
 private def euclideanSpaceInclLinearIsometry {n N : ℕ} (h : n ≤ N) :
     EuclideanSpace ℝ (Fin n) →ₗᵢ[ℝ] EuclideanSpace ℝ (Fin N) where
@@ -776,13 +781,14 @@ private def euclideanSpaceInclLinearIsometry {n N : ℕ} (h : n ≤ N) :
     have hsq : ‖euclideanSpaceIncl n N x‖ ^ 2 = ‖x‖ ^ 2 := by
       rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq]
       simpa [euclideanSpaceIncl_apply] using show
-          ∑ i : Fin N, ‖if hi : i.1 < n then x ⟨i.1, hi⟩ else 0‖ ^ 2 = ∑ i : Fin n, ‖x i‖ ^ 2 by
-        rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun i : Fin N ↦ i.1 < n),
-          Finset.sum_eq_zero (s := Finset.filter (fun i : Fin N ↦ ¬i.1 < n) Finset.univ)
+          ∑ i : Fin N, ‖if hi : i.val < n then x ⟨i.val, hi⟩ else 0‖ ^ 2 = ∑ i : Fin n, ‖x i‖ ^ 2 by
+        rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun i : Fin N ↦ i.val < n),
+          Finset.sum_eq_zero (s := Finset.filter (fun i : Fin N ↦ ¬i.val < n) Finset.univ)
             fun i hi ↦ by simp [(Finset.mem_filter.mp hi).2], add_zero]
-        exact Finset.sum_bij (fun i hi ↦ ⟨i.1, (Finset.mem_filter.mp hi).2⟩)
+        exact Finset.sum_bij (fun i hi ↦ ⟨i.val, (Finset.mem_filter.mp hi).2⟩)
           (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h' ↦ Fin.ext (Fin.mk.inj h'))
-          (fun j _ ↦ ⟨Fin.castLE h j, Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.2⟩, by ext; rfl⟩)
+          (fun j _ ↦ ⟨Fin.castLE h j, Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.isLt⟩,
+            by ext; rfl⟩)
           (fun i hi ↦ by simp [(Finset.mem_filter.mp hi).2])
     nlinarith [norm_nonneg (euclideanSpaceIncl n N x), norm_nonneg x]
 
@@ -795,7 +801,8 @@ theorem isIsometricEmbedding_euclideanSpaceIncl {n N : ℕ} (h : n ≤ N) :
       mvfderiv (𝓡 n) L x v = L (NormedSpace.fromTangentSpace x v) := by
     rw [show (L : _ → _) = L.toContinuousLinearMap ∘ id from rfl,
       mvfderiv_comp_hasFDerivAt L.toContinuousLinearMap.hasFDerivAt mdifferentiableAt_id v]
-    simp only [mvfderiv_apply_eq_mfderiv_apply, mfderiv_id, ContinuousLinearMap.id_apply]
+    simp only [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, mfderiv_id,
+      ContinuousLinearMap.id_apply]
     rfl
   rw [show euclideanSpaceIncl n N = L from rfl,
     isIsometricEmbedding_iff_isIsometricImmersion_and_isEmbedding,

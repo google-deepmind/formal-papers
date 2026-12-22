@@ -874,9 +874,13 @@ private lemma hardyZ_sign_of_checkEmCore {m N invSqrtN : ℕ} {wantPos : Bool}
   have hem := abs_hardyZ_sub_em3_le hN1 t (fxVal th)
   have hnorm_em := norm_zetaEM3_le hN15 hN80 ht_lo ht_hi
   set thErr := (200000 * S) / (m * m) + (3 * m) / 1000 + 10
-  have hph_bd : |riemannSiegelTheta t - fxVal th| * ‖zetaEM3 N s‖ ≤
+  have hph_bd : |RiemannSiegel.theta t - fxVal th| * ‖zetaEM3 N s‖ ≤
       (((N + 3) * thErr : ℕ) : ℝ) / 1000000000 := by
-    rw [abs_sub_comm]
+    have hth_eq : RiemannSiegel.theta t = riemannSiegelTheta t := by
+      rw [RiemannSiegel.theta_def, riemannSiegelTheta]
+      push_cast
+      rfl
+    rw [hth_eq, abs_sub_comm]
     calc |fxVal th - riemannSiegelTheta t| * ‖zetaEM3 N s‖
         ≤ ((thErr : ℝ) / 1000000000) * ((N : ℝ) + 3) :=
           _root_.mul_le_mul hth_sd hnorm_em (norm_nonneg _) (by positivity)

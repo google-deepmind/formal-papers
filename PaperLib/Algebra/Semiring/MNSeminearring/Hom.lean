@@ -56,6 +56,8 @@ $t$-$(m, n)$-seminearrings $(R, f, g)$:
 - U. Hebisch and H. J. Weinert, *Semirings*, World Scientific, 1998, DOI:10.1142/3903.
 - J. S. Golan, *Semirings and their Applications*, Springer, 1999,
   DOI:10.1007/978-94-015-9333-5.
+* M. S. L. Liedokto, *Structures of $(m,n)$-seminearring*, arXiv:2501.02678 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -31,6 +31,11 @@ Methods, Orthogonality, and Oscillatory Integrals*, Chapter VIII, §1).
 - `MeasureTheory.exists_frostman_sublevel_cos_two_pi`: concrete witness for $f(x) = \cos(2\pi x)$.
 - `MeasureTheory.not_exists_sublevel_rpow_const`: sharpness witness showing constant functions fail
   any power sublevel estimate $C (v - u)^\gamma$ ($\gamma > 0$) at $u = v = 0$.
+
+## References
+
+* Gaétan Leclerc, Mostafa Sabri, Tuomas Sahlsten, *Arbitrarily Fast Quantum Dispersion in
+  Long-Range Crystals*, arXiv:2608.27326 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -95,25 +100,26 @@ theorem exists_sublevel_rpow_of_analyticOnNhd
     exact hne ((show x = y by linarith [hx.1, hx.2, hy.1, hy.2]) ▸ rfl)
   have hf_Icc : AnalyticOnNhd ℝ f (Set.Icc a b) := hf.mono hU
   have hlocal : ∀ x : Set.Icc a b, ∃ k : ℕ, 1 ≤ k ∧ ∃ c : ℝ, 0 < c ∧ ∃ δ : ℝ, 0 < δ ∧
-      ∀ y ∈ Set.Icc (max a (x.1 - δ)) (min b (x.1 + δ)), c ≤ |iteratedDeriv k f y| := by
+      ∀ y ∈ Set.Icc (max a (x.val - δ)) (min b (x.val + δ)), c ≤ |iteratedDeriv k f y| := by
     intro x
-    obtain ⟨k, hk, hne⟩ := exists_iteratedDeriv_ne_zero_of_analyticOnNhd hf_Icc hnc x.2
-    let c : ℝ := |iteratedDeriv k f x.1| / 2
+    obtain ⟨k, hk, hne⟩ := exists_iteratedDeriv_ne_zero_of_analyticOnNhd hf_Icc hnc x.property
+    let c : ℝ := |iteratedDeriv k f x.val| / 2
     have hc : 0 < c := half_pos (abs_pos.mpr hne)
-    have hcont : ContinuousAt (fun y ↦ |iteratedDeriv k f y|) x.1 :=
+    have hcont : ContinuousAt (fun y ↦ |iteratedDeriv k f y|) x.val :=
       continuous_abs.continuousAt.comp
-        (continuousAt_iteratedDeriv_of_contDiffAt (n := k) (hf_Icc x.1 x.2).contDiffAt le_rfl)
+        (continuousAt_iteratedDeriv_of_contDiffAt (n :=
+            k) (hf_Icc x.val x.property).contDiffAt le_rfl)
     obtain ⟨r, hr, hball⟩ := Metric.continuousAt_iff.mp hcont c hc
     refine ⟨k, hk, c, hc, r / 2, half_pos hr, fun y hy ↦ ?_⟩
-    have hdist : dist y x.1 < r := by
+    have hdist : dist y x.val < r := by
       rw [Real.dist_eq, abs_lt]
-      exact ⟨by linarith [(le_max_right a (x.1 - r / 2)).trans hy.1],
-        by linarith [hy.2.trans (min_le_right b (x.1 + r / 2))]⟩
+      exact ⟨by linarith [(le_max_right a (x.val - r / 2)).trans hy.1],
+        by linarith [hy.2.trans (min_le_right b (x.val + r / 2))]⟩
     have hlow := (abs_lt.mp (by simpa only [Real.dist_eq] using hball hdist)).1
     dsimp only [c] at hlow ⊢; linarith
   choose k_of hk_of c_of hc_of δ_of hδ_of hge_of using hlocal
   obtain ⟨t, ht_cov⟩ := isCompact_Icc.elim_finite_subcover
-    (fun x : Set.Icc a b ↦ Set.Ioo (x.1 - δ_of x) (x.1 + δ_of x)) (fun _ ↦ isOpen_Ioo)
+    (fun x : Set.Icc a b ↦ Set.Ioo (x.val - δ_of x) (x.val + δ_of x)) (fun _ ↦ isOpen_Ioo)
     (fun z hz ↦ Set.mem_iUnion.mpr ⟨⟨z, hz⟩, by linarith [hδ_of ⟨z, hz⟩],
       by linarith [hδ_of ⟨z, hz⟩]⟩)
   let k_max : ℕ := max 1 (t.sup k_of)
@@ -128,7 +134,7 @@ theorem exists_sublevel_rpow_of_analyticOnNhd
     linarith [sub_pos.mpr hab]
   refine ⟨k_max, hk_max, C, hC_pos, fun {u v} huv ↦ ?_⟩
   by_cases hvu1 : v - u ≤ 1
-  · let J : Set.Icc a b → Set ℝ := fun x ↦ Set.Icc (max a (x.1 - δ_of x)) (min b (x.1 + δ_of x))
+  · let J : Set.Icc a b → Set ℝ := fun x ↦ Set.Icc (max a (x.val - δ_of x)) (min b (x.val + δ_of x))
     have hJx_sub : ∀ x, J x ⊆ Set.Icc a b := fun x ↦
       Set.Icc_subset_Icc (le_max_left _ _) (min_le_left _ _)
     have hcov_sub : Set.Icc a b ∩ f ⁻¹' Set.Icc u v ⊆ ⋃ x ∈ t, (J x ∩ f ⁻¹' Set.Icc u v) := by
@@ -142,9 +148,9 @@ theorem exists_sublevel_rpow_of_analyticOnNhd
     have hpiece : ∀ x ∈ t,
         volume.real (J x ∩ f ⁻¹' Set.Icc u v) ≤ K x * (v - u) ^ (1 / (k_max : ℝ)) := by
       intro x hxt
-      have hJx_le : max a (x.1 - δ_of x) ≤ min b (x.1 + δ_of x) :=
-        max_le (le_min hab.le (by linarith [x.2.1, hδ_of x]))
-          (le_min (by linarith [x.2.2, hδ_of x]) (by linarith [hδ_of x]))
+      have hJx_le : max a (x.val - δ_of x) ≤ min b (x.val + δ_of x) :=
+        max_le (le_min hab.le (by linarith [x.property.1, hδ_of x]))
+          (le_min (by linarith [x.property.2, hδ_of x]) (by linarith [hδ_of x]))
       have hvol_x := volume_Icc_inter_preimage_Icc_le_of_contDiffAt_iteratedDeriv_ge
         (hk_of x) hJx_le (hc_of x) huv
         (fun y hy ↦ (hf_Icc y (hJx_sub x hy)).contDiffAt) (hge_of x)

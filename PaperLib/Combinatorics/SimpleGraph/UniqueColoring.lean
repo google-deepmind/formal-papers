@@ -70,6 +70,11 @@ This module develops the theory of uniquely $k$-colorable and uniquely colorable
   `SimpleGraph.isUniquelyKColorable_completeEquipartiteGraph_three_two`,
   `SimpleGraph.not_isUniquelyKColorable_cycleGraph_five`,
   `SimpleGraph.not_isUniquelyColorable_cycleGraph_five`.
+
+## References
+
+* Milan Bašić, *On uniquely colorable Cayley graphs*, arXiv:2609.03184 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

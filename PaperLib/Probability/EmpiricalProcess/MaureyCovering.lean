@@ -35,6 +35,11 @@ sum bounds for empirical Rademacher complexity, and sharpness results.
   sum bound for empirical Rademacher complexity.
 - `ProbabilityTheory.maurey_sparsification_orthonormal_sharpness`,
   `ProbabilityTheory.dyadic_dudley_witness_fin2`: sharpness bound and concrete `Fin 2` example.
+
+## References
+
+* Lan V. Truong, *On Generalisation Error Bounds for Transformers*, arXiv:2410.11500 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -55,7 +60,7 @@ def maureyGrid {H : Type*} [AddCommMonoid H] [Module ℝ H] {ι : Type*}
     (s : Finset ι) (g : ι → H) (t : ℕ) : Finset H :=
   let _ : DecidableEq H := Classical.decEq H
   (Finset.univ : Finset (Fin t → Option s)).image
-    (fun φ ↦ (t : ℝ)⁻¹ • ∑ r : Fin t, Option.elim (φ r) 0 (fun j ↦ g j.1))
+    (fun φ ↦ (t : ℝ)⁻¹ • ∑ r : Fin t, Option.elim (φ r) 0 (fun j ↦ g j.val))
 
 /-- Definitional expansion of `maureyGrid`. -/
 lemma maureyGrid_def {H : Type*} [AddCommMonoid H] [Module ℝ H] {ι : Type*}
@@ -63,7 +68,7 @@ lemma maureyGrid_def {H : Type*} [AddCommMonoid H] [Module ℝ H] {ι : Type*}
     maureyGrid s g t =
       let _ : DecidableEq H := Classical.decEq H
       (Finset.univ : Finset (Fin t → Option s)).image
-        (fun φ ↦ (t : ℝ)⁻¹ • ∑ r : Fin t, Option.elim (φ r) 0 (fun j ↦ g j.1)) := by rfl
+        (fun φ ↦ (t : ℝ)⁻¹ • ∑ r : Fin t, Option.elim (φ r) 0 (fun j ↦ g j.val)) := by rfl
 
 /-- The origin `0` always belongs to `maureyGrid s g t`. -/
 @[simp] theorem zero_mem_maureyGrid {H : Type*} [AddCommMonoid H] [Module ℝ H] {ι : Type*}
@@ -90,9 +95,9 @@ theorem maureyGrid_card_le {H : Type*} [AddCommMonoid H] [Module ℝ H] {ι : Ty
 
 private lemma list_flatMap_replicate_sum {H : Type*} [AddCommMonoid H] [Module ℝ H]
     {ι : Type*} {s : Finset ι} (g : ι → H) (k : ι → ℕ) (l : List s) :
-    ((l.flatMap fun j : s ↦ List.replicate (k j.1) (some j)).map
-      (fun o : Option s ↦ Option.elim o 0 (fun j ↦ g j.1))).sum =
-      (l.map fun j : s ↦ (k j.1 : ℝ) • g j.1).sum := by
+    ((l.flatMap fun j : s ↦ List.replicate (k j.val) (some j)).map
+      (fun o : Option s ↦ Option.elim o 0 (fun j ↦ g j.val))).sum =
+      (l.map fun j : s ↦ (k j.val : ℝ) • g j.val).sum := by
   induction l with
   | nil => simp
   | cons a tl ih =>
@@ -128,13 +133,13 @@ theorem mem_maureyGrid_iff {H : Type*} [AddCommMonoid H] [Module ℝ H] {ι : Ty
     have hsum_k : ∑ j ∈ s, k j ≤ t := by
       have heq : ∑ j ∈ s, k j = ∑ j ∈ s.attach, (fib j).card := by
         rw [← Finset.sum_attach s k]
-        exact Finset.sum_congr rfl fun j _ ↦ dite_eq_left j.2
+        exact Finset.sum_congr rfl fun j _ ↦ dite_eq_left j.property
       rw [heq, ← Finset.card_biUnion hdisj]
       exact (Finset.card_le_univ _).trans_eq (Fintype.card_fin t)
-    have hsum_g : (∑ r : Fin t, Option.elim (φ r) 0 (fun j ↦ g j.1)) =
+    have hsum_g : (∑ r : Fin t, Option.elim (φ r) 0 (fun j ↦ g j.val)) =
         ∑ j ∈ s, (k j : ℝ) • g j := by
-      have hpt : ∀ r : Fin t, Option.elim (φ r) 0 (fun j ↦ g j.1) =
-          ∑ j ∈ s.attach, if φ r = some j then g j.1 else 0 := fun r ↦ by
+      have hpt : ∀ r : Fin t, Option.elim (φ r) 0 (fun j ↦ g j.val) =
+          ∑ j ∈ s.attach, if φ r = some j then g j.val else 0 := fun r ↦ by
         cases hφ : φ r with
         | none => simp
         | some j₀ =>
@@ -144,25 +149,25 @@ theorem mem_maureyGrid_iff {H : Type*} [AddCommMonoid H] [Module ℝ H] {ι : Ty
       simp_rw [hpt]
       rw [Finset.sum_comm, ← Finset.sum_attach s (fun j ↦ (k j : ℝ) • g j)]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      simp [fib, k, j.2, Finset.sum_ite, Nat.cast_smul_eq_nsmul]
+      simp [fib, k, j.property, Finset.sum_ite, Nat.cast_smul_eq_nsmul]
     exact ⟨k, hsum_k, by rw [hsum_g]⟩
   · rintro ⟨k, hk_sum, rfl⟩
     let L₁ : List (Option s) :=
-      s.attach.toList.flatMap (fun j : s ↦ List.replicate (k j.1) (some j))
+      s.attach.toList.flatMap (fun j : s ↦ List.replicate (k j.val) (some j))
     have hL₁_len : L₁.length = ∑ j ∈ s, k j := by
       rw [List.length_flatMap]
-      have hmap : (s.attach.toList.map (fun j : s ↦ (List.replicate (k j.1) (some j)).length)) =
-          s.attach.toList.map (fun j : s ↦ k j.1) := by simp
+      have hmap : (s.attach.toList.map (fun j : s ↦ (List.replicate (k j.val) (some j)).length)) =
+          s.attach.toList.map (fun j : s ↦ k j.val) := by simp
       rw [hmap, Finset.sum_map_toList, Finset.sum_attach s k]
     let L : List (Option s) := L₁ ++ List.replicate (t - ∑ j ∈ s, k j) none
     have hL_len : L.length = t := by
       dsimp only [L]
       rw [List.length_append, hL₁_len, List.length_replicate]
       omega
-    let φ : Fin t → Option s := fun r ↦ L[r.1]'(by rw [hL_len]; exact r.2)
+    let φ : Fin t → Option s := fun r ↦ L[r.val]'(by rw [hL_len]; exact r.isLt)
     refine ⟨φ, Finset.mem_univ φ, ?_⟩
     congr 1
-    let f : Option s → H := fun o ↦ Option.elim o 0 (fun j ↦ g j.1)
+    let f : Option s → H := fun o ↦ Option.elim o 0 (fun j ↦ g j.val)
     have hofFn : List.ofFn (fun r : Fin t ↦ f (φ r)) = L.map f := by
       refine List.ext_getElem (by rw [List.length_ofFn, List.length_map, hL_len]) fun idx h1 h2 ↦ ?_
       simp [φ, f]
@@ -235,12 +240,12 @@ theorem maurey_sparsification {H : Type*} [NormedAddCommGroup H] [InnerProductSp
         ((∑ j ∈ s, w j) * b ^ 2 - ‖∑ j ∈ s, w j • g j‖ ^ 2) / (t : ℝ) := by
   let W : ℝ := ∑ j ∈ s, w j
   let f : H := ∑ j ∈ s, w j • g j
-  let p : Option s → ℝ := fun q ↦ Option.elim q (1 - W) (fun j ↦ w j.1)
-  let z : Option s → H := fun q ↦ Option.elim q 0 (fun j ↦ g j.1)
+  let p : Option s → ℝ := fun q ↦ Option.elim q (1 - W) (fun j ↦ w j.val)
+  let z : Option s → H := fun q ↦ Option.elim q 0 (fun j ↦ g j.val)
   have hp₀ : ∀ q : Option s, 0 ≤ p q := fun q ↦ by
     cases q with
     | none => simpa [p, W] using hw_sum
-    | some j => exact hw_nonneg j.1 j.2
+    | some j => exact hw_nonneg j.val j.property
   have hp₁ : ∑ q : Option s, p q = 1 := by
     rw [Fintype.sum_option, Finset.univ_eq_attach]
     simp only [p, Option.elim_none, Option.elim_some]
@@ -255,13 +260,14 @@ theorem maurey_sparsification {H : Type*} [NormedAddCommGroup H] [InnerProductSp
     rw [Fintype.sum_option]
     simp only [p, z, Option.elim_none, norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
       zero_pow, mul_zero, zero_add, Option.elim_some]
-    calc ∑ j : s, w j.1 * ‖g j.1‖ ^ 2
-        ≤ ∑ j : s, w j.1 * b ^ 2 := Finset.sum_le_sum fun j _ ↦ by
-          have hg2 : ‖g j.1‖ ^ 2 ≤ b ^ 2 := by
+    calc ∑ j : s, w j.val * ‖g j.val‖ ^ 2
+        ≤ ∑ j : s, w j.val * b ^ 2 := Finset.sum_le_sum fun j _ ↦ by
+          have hg2 : ‖g j.val‖ ^ 2 ≤ b ^ 2 := by
             rw [sq, sq]
-            exact mul_le_mul (hg_norm j.1 j.2) (hg_norm j.1 j.2) (norm_nonneg _) hb
-          exact mul_le_mul_of_nonneg_left hg2 (hw_nonneg j.1 j.2)
-      _ = (∑ j : s, w j.1) * b ^ 2 := (Finset.sum_mul _ _ _).symm
+            exact mul_le_mul (hg_norm j.val j.property) (hg_norm j.val j.property)
+                (norm_nonneg _) hb
+          exact mul_le_mul_of_nonneg_left hg2 (hw_nonneg j.val j.property)
+      _ = (∑ j : s, w j.val) * b ^ 2 := (Finset.sum_mul _ _ _).symm
       _ = W * b ^ 2 := by rw [Finset.univ_eq_attach, Finset.sum_attach s w]
   have hind : ∀ m : ℕ, ∃ φ : Fin m → Option s,
       ‖(m : ℝ) • f - ∑ r : Fin m, z (φ r)‖ ^ 2 ≤ (m : ℝ) * (W * b ^ 2 - ‖f‖ ^ 2) := by
@@ -283,7 +289,7 @@ theorem maurey_sparsification {H : Type*} [NormedAddCommGroup H] [InnerProductSp
       push_cast
       linarith
   obtain ⟨φ, hφ⟩ := hind t
-  let y : H := (t : ℝ)⁻¹ • ∑ r : Fin t, Option.elim (φ r) 0 (fun j ↦ g j.1)
+  let y : H := (t : ℝ)⁻¹ • ∑ r : Fin t, Option.elim (φ r) 0 (fun j ↦ g j.val)
   have hy_mem : y ∈ maureyGrid s g t := by
     classical
     rw [maureyGrid_def]
@@ -461,7 +467,7 @@ theorem empSupCoveringNumber_le_iff {α E κ : Type*} [SeminormedAddCommGroup E]
     obtain ⟨C', hC'_cov, _⟩ := hex
     have : Nonempty {C : Set (κ → E) // Metric.IsCover r A C} := ⟨⟨C', hC'_cov⟩⟩
     obtain ⟨⟨C₀, hC₀_cov⟩, hmin⟩ :=
-      ENat.exists_eq_iInf (fun C : {C : Set (κ → E) // Metric.IsCover r A C} ↦ C.1.encard)
+      ENat.exists_eq_iInf (fun C : {C : Set (κ → E) // Metric.IsCover r A C} ↦ C.val.encard)
     have heq : C₀.encard = empSupCoveringNumber ℱ ε x := by
       rw [hmin, empSupCoveringNumber_def]
       unfold Metric.externalCoveringNumber
@@ -592,7 +598,7 @@ theorem empVecL2CoveringNumber_le_of_net {α E κ : Type*} [SeminormedAddCommGro
     empVecL2CoveringNumber ℱ ε x = 0 ↔ ℱ = ∅ := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ empVecL2CoveringNumber_empty ε x⟩
   by_contra hne
-  obtain ⟨f, hf⟩ := Set.nonempty_iff_ne_empty.mpr hne
+  obtain ⟨f, hf⟩ := Set.ne_empty_iff_nonempty.mp hne
   have h1 : (1 : ℕ∞) ≤ empVecL2CoveringNumber ℱ ε x := le_iInf₂ fun C hC ↦ by
     obtain ⟨c, hc, _⟩ := hC f hf
     exact_mod_cast Finset.card_pos.mpr ⟨c, hc⟩
@@ -603,7 +609,8 @@ theorem empVecL2CoveringNumber_le_of_net {α E κ : Type*} [SeminormedAddCommGro
 @[simp] theorem empVecL2CoveringNumber_pos_iff {α E κ : Type*} [SeminormedAddCommGroup E]
     [Fintype κ] (ℱ : Set (α → E)) (ε : ℝ) (x : κ → α) :
     0 < empVecL2CoveringNumber ℱ ε x ↔ ℱ.Nonempty := by
-  rw [pos_iff_ne_zero, ne_eq, empVecL2CoveringNumber_eq_zero, Set.nonempty_iff_ne_empty]
+  rw [pos_iff_ne_zero, ne_eq, empVecL2CoveringNumber_eq_zero, ← ne_eq,
+    Set.ne_empty_iff_nonempty]
 
 /-- Finite-net characterization of `empVecL2CoveringNumber ℱ ε x ≤ m` for `m : ℕ`. -/
 theorem empVecL2CoveringNumber_le_iff {α E κ : Type*} [SeminormedAddCommGroup E] [Fintype κ]
@@ -623,7 +630,7 @@ theorem empVecL2CoveringNumber_le_iff {α E κ : Type*} [SeminormedAddCommGroup 
       push Not at hnone
       exact hlt.ne (iInf_eq_top.mpr fun C ↦ iInf_eq_top.mpr fun hC ↦ False.elim (hnone C hC))
     have : Nonempty {C // P C} := ⟨⟨hex.choose, hex.choose_spec⟩⟩
-    obtain ⟨⟨C₀, hC₀⟩, hmin⟩ := ENat.exists_eq_iInf (fun C : {C // P C} ↦ (C.1.card : ℕ∞))
+    obtain ⟨⟨C₀, hC₀⟩, hmin⟩ := ENat.exists_eq_iInf (fun C : {C // P C} ↦ (C.val.card : ℕ∞))
     have heq : (C₀.card : ℕ∞) = empVecL2CoveringNumber ℱ ε x := by
       rw [hmin, empVecL2CoveringNumber_def, iInf_subtype]
     exact ⟨C₀, ENat.natCast_le_natCast.mp (heq.trans_le hle), hC₀⟩
@@ -803,14 +810,14 @@ theorem log_empSupCoveringNumber_l1Hull_le {α ι κ : Type*} [Fintype κ]
     intro f hf
     obtain ⟨w, hw_nn, hw_sum, hf_eq⟩ := hℱ hf
     let W : ℝ := ∑ j ∈ s, w j
-    let p : Fin (s.card + 1) → ℝ := Fin.cases (1 - W) (fun k ↦ w (e k).1)
+    let p : Fin (s.card + 1) → ℝ := Fin.cases (1 - W) (fun k ↦ w (e k).val)
     have hp₀ : ∀ q : Fin (s.card + 1), 0 ≤ p q := fun q ↦ by
-      refine Fin.cases ?_ (fun k ↦ hw_nn (e k).1 (e k).2) q
+      refine Fin.cases ?_ (fun k ↦ hw_nn (e k).val (e k).property) q
       simpa [p, W] using hw_sum
     have hp₁ : ∑ q : Fin (s.card + 1), p q = 1 := by
       rw [Fin.sum_univ_succ]
       simp only [p, Fin.cases_zero, Fin.cases_succ]
-      rw [Equiv.sum_comp e (fun j : s ↦ w j.1), Finset.univ_eq_attach, Finset.sum_attach s w]
+      rw [Equiv.sum_comp e (fun j : s ↦ w j.val), Finset.univ_eq_attach, Finset.sum_attach s w]
       ring
     let μ : Measure (Fin (s.card + 1)) :=
       ∑ q : Fin (s.card + 1), ENNReal.ofReal (p q) • Measure.dirac q
@@ -826,12 +833,12 @@ theorem log_empSupCoveringNumber_l1Hull_le {α ι κ : Type*} [Fintype κ]
     let Ω := Fin t → Fin (s.card + 1)
     let P_pi : Measure Ω := Measure.pi (fun _ : Fin t ↦ μ)
     let Y : Ω → (κ → ℝ) :=
-      fun φ ↦ (t : ℝ)⁻¹ • ∑ r : Fin t, Option.elim (toOpt (φ r)) 0 (fun j ↦ g j.1)
+      fun φ ↦ (t : ℝ)⁻¹ • ∑ r : Fin t, Option.elim (toOpt (φ r)) 0 (fun j ↦ g j.val)
     have hcoord_tail : ∀ i : κ,
         P_pi.real {φ : Ω | ε ≤ |Y φ i - f (x i)|} ≤
           2 * Real.exp (-(t : ℝ) * ε ^ 2 / (2 * B ^ 2)) := by
       intro i
-      let atom : Fin (s.card + 1) → ℝ := Fin.cases 0 (fun k ↦ Φ (e k).1 (x i))
+      let atom : Fin (s.card + 1) → ℝ := Fin.cases 0 (fun k ↦ Φ (e k).val (x i))
       let Z : Fin t → Ω → ℝ := fun r φ ↦ atom (φ r)
       have hindep : iIndepFun Z P_pi :=
         (iIndepFun_pi (μ := fun _ : Fin t ↦ μ) (fun _ ↦ aemeasurable_id)).comp
@@ -843,7 +850,7 @@ theorem log_empSupCoveringNumber_l1Hull_le {α ι κ : Type*} [Fintype κ]
           dsimp only [Z, atom]
           refine Fin.cases ?_ (fun k ↦ ?_) (φ r)
           · simp only [Fin.cases_zero]; exact ⟨by linarith, hB.le⟩
-          · simp only [Fin.cases_succ]; exact abs_le.mp (hΦ (e k).1 (e k).2 i)
+          · simp only [Fin.cases_succ]; exact abs_le.mp (hΦ (e k).val (e k).property i)
       have hsum_eq : ∑ _r : Fin t, (B - (-B)) ^ 2 = 4 * (t : ℝ) * B ^ 2 := by
         rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]; ring
       have hsum_pos : 0 < ∑ _r : Fin t, (B - (-B)) ^ 2 := by rw [hsum_eq]; positivity
@@ -856,7 +863,7 @@ theorem log_empSupCoveringNumber_l1Hull_le {α ι κ : Type*} [Fintype κ]
             (measurable_of_countable atom).aestronglyMeasurable]
         rw [heval, hint_μ, Fin.sum_univ_succ]
         simp only [p, atom, Fin.cases_zero, Fin.cases_succ, mul_zero, zero_add]
-        rw [Equiv.sum_comp e (fun j : s ↦ w j.1 * Φ j.1 (x i)), Finset.univ_eq_attach,
+        rw [Equiv.sum_comp e (fun j : s ↦ w j.val * Φ j.val (x i)), Finset.univ_eq_attach,
           Finset.sum_attach s (fun j ↦ w j * Φ j (x i)), hf_eq i]
       have hhoef := measureReal_abs_mean_sub_mean_integral_ge_le_hoeffding ht_pos hindep hmeas
         hbdd hsum_pos hε.le

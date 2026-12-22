@@ -52,6 +52,11 @@ Urysohn-type peaking lemma proved strictly under standard Lean axioms.
   `FunctionAlgebra.diskPolynomialSubalgebra`,
   `FunctionAlgebra.not_isFunctionAlgebra_diskPolynomialSubalgebra`,
   `FunctionAlgebra.strongPeakPoint_one_diskPolynomialSubalgebra`.
+
+## References
+
+* Han Ju Lee, Hyung-Joon Tag, *Diameter two properties in some vector-valued function spaces*,
+  arXiv:2103.04012 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -147,7 +152,7 @@ def continuousMapAlgEquivBounded (K : Type*) [TopologicalSpace K] [CompactSpace 
   toEquiv := ContinuousMap.equivBoundedOfCompact K ℂ
   map_mul' _ _ := rfl
   map_add' _ _ := rfl
-  commutes' _ := rfl
+  map_smul' _ _ := rfl
 
 /-- Unapplied characterization of `FunctionAlgebra.continuousMapAlgEquivBounded`. -/
 theorem continuousMapAlgEquivBounded_def (K : Type*) [TopologicalSpace K] [CompactSpace K] :
@@ -355,15 +360,11 @@ theorem norm_gelfandTransform {Ω : Type*} [TopologicalSpace Ω] (A : Subalgebra
     have hop : ‖(WeakDual.CharacterSpace.toCLM φ) f‖ ≤
         ‖WeakDual.toStrongDual (φ : WeakDual ℂ A)‖ * ‖f‖ :=
       (WeakDual.toStrongDual (φ : WeakDual ℂ A)).le_opNorm f
-    have hφ : ‖WeakDual.toStrongDual (φ : WeakDual ℂ A)‖ ≤ ‖(1 : A)‖ :=
-      WeakDual.CharacterSpace.norm_le_norm_one φ
-    have h1 : ‖(1 : A)‖ ≤ 1 := by
-      change ‖BoundedContinuousFunction.const Ω (1 : ℂ)‖ ≤ 1
-      simpa using BoundedContinuousFunction.norm_const_le (α := Ω) (1 : ℂ)
+    have hφ : ‖WeakDual.toStrongDual (φ : WeakDual ℂ A)‖ ≤ 1 :=
+      WeakDual.CharacterSpace.norm_toStrongDual_le_one φ
     calc
       ‖WeakDual.gelfandTransform ℂ A f φ‖ = ‖(WeakDual.CharacterSpace.toCLM φ) f‖ := rfl
       _ ≤ ‖WeakDual.toStrongDual (φ : WeakDual ℂ A)‖ * ‖f‖ := hop
-      _ ≤ ‖(1 : A)‖ * ‖f‖ := by gcongr
       _ ≤ 1 * ‖f‖ := by gcongr
       _ = ‖f‖ := one_mul _
   · change ‖(f : Ω →ᵇ ℂ)‖ ≤ ‖WeakDual.gelfandTransform ℂ A f‖
@@ -1028,7 +1029,7 @@ theorem urysohn_strongPeak {Ω : Type*} [TopologicalSpace Ω]
       rw [show 1 - (1 - w ^ (α : ℂ)) = w ^ (α : ℂ) by ring]
       change ‖1 - w ^ (α : ℂ)‖ + (1 - ε) * u ≤ 1
       linarith
-  exact ⟨φ, φA.2, hφ_norm, hφ_t₀, fun t ht ↦ (hφ_out t ht).trans_lt hm_lt,
+  exact ⟨φ, φA.property, hφ_norm, hφ_t₀, fun t ht ↦ (hφ_out t ht).trans_lt hm_lt,
     ⟨r₁ ^ m, hm_lt, hφ_out⟩, hφ_ineq⟩
 
 /-- Compact version of the Kim–Lee Urysohn-type peaking lemma for any closed unital
@@ -1076,7 +1077,7 @@ private theorem not_finiteDimensional_polynomial : ¬ FiniteDimensional ℂ (Pol
 as an element of $C(\mathrm{unitInterval}, \mathbb{C})$. -/
 def idUnitIntervalComplex : C(unitInterval, ℂ) where
   toFun t := ((t : ℝ) : ℂ)
-  continuous_toFun := Complex.continuous_ofReal.comp continuous_subtype_val
+  continuous_toFun := Complex.continuous_ofReal.comp continuous_subtypeVal
 
 /-- Definitional equality for `FunctionAlgebra.idUnitIntervalComplex`. -/
 theorem idUnitIntervalComplex_def (t : unitInterval) :
@@ -1173,10 +1174,10 @@ theorem strongPeakPointCompact_top_unitInterval (t₀ : unitInterval) :
       continuous_toFun := by fun_prop }
   have hf_bounds : ∀ t : unitInterval, (1 / 2 : ℝ) ≤ 1 - ((t : ℝ) - (t₀ : ℝ)) ^ 2 / 2 ∧
       1 - ((t : ℝ) - (t₀ : ℝ)) ^ 2 / 2 ≤ 1 := fun t ↦ by
-    have ht0 : 0 ≤ (t : ℝ) := t.2.1
-    have ht1 : (t : ℝ) ≤ 1 := t.2.2
-    have ht₀0 : 0 ≤ (t₀ : ℝ) := t₀.2.1
-    have ht₀1 : (t₀ : ℝ) ≤ 1 := t₀.2.2
+    have ht0 : 0 ≤ (t : ℝ) := t.property.1
+    have ht1 : (t : ℝ) ≤ 1 := t.property.2
+    have ht₀0 : 0 ≤ (t₀ : ℝ) := t₀.property.1
+    have ht₀1 : (t₀ : ℝ) ≤ 1 := t₀.property.2
     have hsq0 : 0 ≤ ((t : ℝ) - (t₀ : ℝ)) ^ 2 := sq_nonneg _
     have hsq1 : ((t : ℝ) - (t₀ : ℝ)) ^ 2 ≤ 1 := by nlinarith
     constructor <;> linarith
@@ -1220,7 +1221,7 @@ $\overline{\mathbb{D}} = \mathrm{closedBall}(0, 1) \subseteq \mathbb{C}$, as a b
 continuous function. -/
 def coordClosedUnitDisk : Metric.closedBall (0 : ℂ) 1 →ᵇ ℂ :=
   BoundedContinuousFunction.ofNormedAddCommGroup (fun z : Metric.closedBall (0 : ℂ) 1 ↦ (z : ℂ))
-    continuous_subtype_val 1 fun z ↦ mem_closedBall_zero_iff.mp z.2
+    continuous_subtypeVal 1 fun z ↦ mem_closedBall_zero_iff.mp z.property
 
 /-- Definitional formula for `FunctionAlgebra.coordClosedUnitDisk`. -/
 theorem coordClosedUnitDisk_def (z : Metric.closedBall (0 : ℂ) 1) :
@@ -1281,8 +1282,8 @@ private theorem aeval_coordClosedUnitDisk_injective :
     Set.infinite_coe_iff.mpr (Set.Icc_infinite (zero_lt_one : (0 : ℝ) < 1))
   let ι : Set.Icc (0 : ℝ) 1 → Metric.closedBall (0 : ℂ) 1 :=
     fun t ↦ ⟨((t : ℝ) : ℂ), by
-      rw [mem_closedBall_zero_iff, Complex.norm_real, Real.norm_of_nonneg t.2.1]
-      exact t.2.2⟩
+      rw [mem_closedBall_zero_iff, Complex.norm_real, Real.norm_of_nonneg t.property.1]
+      exact t.property.2⟩
   have hinf_disk : Infinite (Metric.closedBall (0 : ℂ) 1) :=
     Infinite.of_injective ι fun _ _ h ↦
       Subtype.ext (Complex.ofReal_injective (congrArg Subtype.val h))
@@ -1308,19 +1309,19 @@ theorem not_isClosed_diskPolynomialSubalgebra :
   let r : Metric.closedBall (0 : ℂ) 1 →ᵇ ℂ := (2 : ℂ)⁻¹ • coordClosedUnitDisk
   have hr_norm : ‖r‖ ≤ (1 / 2 : ℝ) := by
     refine (r.norm_le (by norm_num)).mpr fun z ↦ ?_
-    have hz : ‖(z : ℂ)‖ ≤ 1 := mem_closedBall_zero_iff.mp z.2
+    have hz : ‖(z : ℂ)‖ ≤ 1 := mem_closedBall_zero_iff.mp z.property
     simp only [r, smul_apply, coordClosedUnitDisk_apply, smul_eq_mul, norm_mul, norm_inv,
       Complex.norm_ofNat]
     linarith
   have hne : ∀ z : Metric.closedBall (0 : ℂ) 1, 1 - (z : ℂ) / 2 ≠ 0 := fun z h0 ↦ by
-    have hz_norm : ‖(z : ℂ)‖ ≤ 1 := mem_closedBall_zero_iff.mp z.2
+    have hz_norm : ‖(z : ℂ)‖ ≤ 1 := mem_closedBall_zero_iff.mp z.property
     have h1 : ‖(z : ℂ) / 2‖ = 1 := by rw [(sub_eq_zero.mp h0).symm, norm_one]
     rw [norm_div, Complex.norm_ofNat] at h1
     linarith
   let g : Metric.closedBall (0 : ℂ) 1 →ᵇ ℂ :=
     BoundedContinuousFunction.ofNormedAddCommGroup (fun z ↦ (1 - (z : ℂ) / 2)⁻¹)
       (Continuous.inv₀ (by fun_prop) hne) 2 fun z ↦ by
-        have hz_norm : ‖(z : ℂ)‖ ≤ 1 := mem_closedBall_zero_iff.mp z.2
+        have hz_norm : ‖(z : ℂ)‖ ≤ 1 := mem_closedBall_zero_iff.mp z.property
         have htri : ‖(1 : ℂ)‖ - ‖(z : ℂ) / 2‖ ≤ ‖1 - (z : ℂ) / 2‖ := norm_sub_norm_le 1 _
         rw [norm_one, norm_div, Complex.norm_ofNat] at htri
         rw [norm_inv]
@@ -1392,7 +1393,7 @@ theorem strongPeakPoint_one_diskPolynomialSubalgebra :
     simp only [f, z₀, smul_apply, add_apply, one_apply, coordClosedUnitDisk_apply, smul_eq_mul]
     norm_num
   have hfle1 : ∀ z : Metric.closedBall (0 : ℂ) 1, ‖f z‖ ≤ 1 := fun z ↦ by
-    have hz : ‖(z : ℂ)‖ ≤ 1 := mem_closedBall_zero_iff.mp z.2
+    have hz : ‖(z : ℂ)‖ ≤ 1 := mem_closedBall_zero_iff.mp z.property
     simp only [f, smul_apply, add_apply, one_apply, coordClosedUnitDisk_apply, smul_eq_mul,
       norm_mul, norm_inv, Complex.norm_ofNat]
     have htri : ‖(1 : ℂ) + (z : ℂ)‖ ≤ ‖(1 : ℂ)‖ + ‖(z : ℂ)‖ := norm_add_le 1 (z : ℂ)
@@ -1427,7 +1428,7 @@ theorem strongPeakPoint_one_diskPolynomialSubalgebra :
     simp only [Complex.normSq_apply, Complex.add_re, Complex.one_re, Complex.add_im,
       Complex.one_im, Complex.sub_re, Complex.sub_im]
     ring
-  have hz_norm : ‖(z : ℂ)‖ ≤ 1 := mem_closedBall_zero_iff.mp z.2
+  have hz_norm : ‖(z : ℂ)‖ ≤ 1 := mem_closedBall_zero_iff.mp z.property
   have hfz_sq : ‖f z‖ ^ 2 ≤ 1 - δ₁ ^ 2 / 4 := by
     have hfz_eq : ‖f z‖ = ‖(1 : ℂ) + (z : ℂ)‖ / 2 := by
       simp only [f, smul_apply, add_apply, one_apply, coordClosedUnitDisk_apply, smul_eq_mul,

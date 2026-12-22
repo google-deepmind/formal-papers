@@ -29,6 +29,11 @@ homeomorphisms (`IndexedRelHomeomorph`, `CylindricRelHomeomorph`), cylindric upp
   `exists_nontrivial_nonDiscrete_diagFreeCylindricUVSpace`,
   `exists_nontrivial_nonDiscrete_cylindricUVSpace`, `exists_nontrivial_offDiagDisjoint_and_not`,
   `exists_nontrivial_isCylindricUVMap`, `exists_nontrivial_isUVMap_not_isCylindricUVMap`.
+
+## References
+
+* Joseph McDonald, *Canonical completion and duality for cylindric ortholattices and cylindric
+  Boolean algebras*, arXiv:2507.17715 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -587,7 +592,7 @@ variable {I X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y] [Topologica
 
 /-- `FunLike` instance for bundled cylindric upper Vietoris maps. -/
 instance instFunLike : FunLike (CylindricUVMap I X Y) X Y where
-  coe f := f.1; coe_injective _ _ h := Subtype.ext h
+  coe f := f.val; coe_injective _ _ h := Subtype.ext h
 
 /-- Construct a bundled `CylindricUVMap` from $f : X \to Y$ and `IsCylindricUVMap I f`. -/
 def mk (f : X → Y) (hf : IsCylindricUVMap I f) : CylindricUVMap I X Y := ⟨f, hf⟩
@@ -630,7 +635,7 @@ section Operations
 variable (f : CylindricUVMap I X Y)
 
 /-- Every bundled `CylindricUVMap` satisfies `IsCylindricUVMap`. -/
-theorem isCylindricUVMap : IsCylindricUVMap I f := f.2
+theorem isCylindricUVMap : IsCylindricUVMap I f := f.property
 
 /-- Every bundled `CylindricUVMap` satisfies `IsUVMap`. -/
 theorem isUVMap : IsUVMap f := f.isCylindricUVMap.isUVMap

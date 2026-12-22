@@ -33,6 +33,11 @@ in the prime-field planar rectangle decomposition.
   `FiniteFieldRestriction.gridInter_zmod3_witness`: joint-satisfiability witness for
   `exists_const_dyadicGridInter_sum_le` using primes `p ≡ 3 [MOD 4]` and concrete `ZMod 3`
   grid-intersection witness.
+
+## References
+
+* Doowon Koh, *Restriction estimates for the flat disks over finite fields*, arXiv:2208.07784
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

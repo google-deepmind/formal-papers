@@ -48,6 +48,12 @@ $(0, \infty)^m$ together with its exponentially scaled counterpart.
 ## Formalization notes
 
 None.
+
+## References
+
+* Armine Bagyan, Donald Richards, *Hoffmann-J{\o}rgensen Inequalities for Random Walks on the
+  Cone of Positive Definite Matrices*, arXiv:2206.10138 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section

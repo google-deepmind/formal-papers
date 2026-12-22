@@ -34,6 +34,12 @@ transport compatibility, total-$S^z$ weight, and non-vacuity witnesses are devel
 ## Formalization notes
 
 None.
+
+## References
+
+* Parameshwar R. Pasnoori, *Quantum Knizhnik-Zamolodchikov Equations and Integrability of
+  Quantum Field Theories with Time-dependent Interaction Strength*, arXiv:2510.14764 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -260,11 +266,11 @@ theorem prod_adjacent_siteSwapOp_eq_cycShiftRightOp (N : ℕ) :
   ext ψ x
   have hfold : ∀ (m : ℕ) (hm : m ≤ N) (φ : QubitSpace (N + 1)) (y : Fin (N + 1) → Bool),
       (((List.finRange m).foldl (fun T (k : Fin m) ↦
-        T * siteSwapOp ⟨k.1, by omega⟩ ⟨k.1 + 1, by omega⟩)
+        T * siteSwapOp ⟨k.val, by omega⟩ ⟨k.val + 1, by omega⟩)
           (1 : Module.End ℂ (QubitSpace (N + 1)))) φ).ofLp y =
         φ.ofLp (fun i : Fin (N + 1) ↦
-          if h1 : i.1 < m then y ⟨i.1 + 1, by omega⟩
-          else if i.1 = m then y 0
+          if h1 : i.val < m then y ⟨i.val + 1, by omega⟩
+          else if i.val = m then y 0
           else y i) := by
     intro m hm φ y
     induction m generalizing φ y with
@@ -282,16 +288,16 @@ theorem prod_adjacent_siteSwapOp_eq_cycShiftRightOp (N : ℕ) :
       rw [Module.End.mul_eq_comp, LinearMap.comp_apply, ih hm', siteSwapOp_apply]
       refine congrArg φ.ofLp (funext fun i ↦ ?_)
       rw [bitSwap_apply]
-      by_cases hlt : i.1 < m
+      by_cases hlt : i.val < m
       · have hne1 : i ≠ ⟨m, by omega⟩ := fun e ↦ by
           have := congrArg Fin.val e; simp at this; omega
         have hne2 : i ≠ ⟨m + 1, by omega⟩ := fun e ↦ by
           have := congrArg Fin.val e; simp at this; omega
-        rw [Equiv.swap_apply_of_ne_of_ne hne1 hne2]; simp [hlt, show i.1 < m + 1 by omega]
-      · by_cases heqm : i.1 = m
+        rw [Equiv.swap_apply_of_ne_of_ne hne1 hne2]; simp [hlt, show i.val < m + 1 by omega]
+      · by_cases heqm : i.val = m
         · have him : i = ⟨m, by omega⟩ := Fin.ext heqm
           rw [him, Equiv.swap_apply_left]; simp
-        · by_cases heqm1 : i.1 = m + 1
+        · by_cases heqm1 : i.val = m + 1
           · have him1 : i = ⟨m + 1, by omega⟩ := Fin.ext heqm1
             rw [him1, Equiv.swap_apply_right]; simp
           · have hne1 : i ≠ ⟨m, by omega⟩ := fun e ↦ by
@@ -299,16 +305,16 @@ theorem prod_adjacent_siteSwapOp_eq_cycShiftRightOp (N : ℕ) :
             have hne2 : i ≠ ⟨m + 1, by omega⟩ := fun e ↦ by
               have := congrArg Fin.val e; simp at this; omega
             rw [Equiv.swap_apply_of_ne_of_ne hne1 hne2]
-            simp [hlt, heqm, show ¬ i.1 < m + 1 by omega, heqm1]
+            simp [hlt, heqm, show ¬ i.val < m + 1 by omega, heqm1]
   have hN := hfold N le_rfl ψ x
   have hcast : (List.finRange N).foldl (fun T k ↦ T * siteSwapOp k.castSucc k.succ)
       (1 : Module.End ℂ (QubitSpace (N + 1))) =
       (List.finRange N).foldl (fun T (k : Fin N) ↦
-        T * siteSwapOp ⟨k.1, by omega⟩ ⟨k.1 + 1, by omega⟩) 1 := rfl
+        T * siteSwapOp ⟨k.val, by omega⟩ ⟨k.val + 1, by omega⟩) 1 := rfl
   rw [hcast, hN, cycShiftRightOp_apply]
   refine congrArg ψ.ofLp (funext fun i ↦ ?_)
   split_ifs with hlt heq
-  · have hi : ∃ k : Fin N, i = k.castSucc := ⟨⟨i.1, hlt⟩, Fin.ext rfl⟩
+  · have hi : ∃ k : Fin N, i = k.castSucc := ⟨⟨i.val, hlt⟩, Fin.ext rfl⟩
     obtain ⟨k, rfl⟩ := hi
     rw [cycSuccPerm_castSucc]; exact congrArg x (Fin.ext rfl)
   · have hi : i = Fin.last N := Fin.ext heq
@@ -485,33 +491,33 @@ private lemma comm_xxxRCheck_subMono {N : ℕ} (u₁ c₁ u c : ℂ) (w : Fin N 
       (ih hj' hk' 0 b)).add_right
       ((comm_xxxRCheck_laxMatrix u₁ c₁ (w m) u c hmj hmk a 1).mul_right (ih hj' hk' 1 b))
 
-private lemma list_finRange_split_pair {N : ℕ} (j : Fin N) (hj : j.1 + 1 < N) :
-    List.finRange N = (List.finRange N).take j.1 ++ [j, ⟨j.1 + 1, hj⟩] ++
-      (List.finRange N).drop (j.1 + 2) := by
-  have h1 : List.finRange N = (List.finRange N).take j.1 ++ (List.finRange N).drop j.1 :=
-    (List.take_append_drop j.1 (List.finRange N)).symm
-  have h2 : (List.finRange N).drop j.1 = j :: (List.finRange N).drop (j.1 + 1) := by
+private lemma list_finRange_split_pair {N : ℕ} (j : Fin N) (hj : j.val + 1 < N) :
+    List.finRange N = (List.finRange N).take j.val ++ [j, ⟨j.val + 1, hj⟩] ++
+      (List.finRange N).drop (j.val + 2) := by
+  have h1 : List.finRange N = (List.finRange N).take j.val ++ (List.finRange N).drop j.val :=
+    (List.take_append_drop j.val (List.finRange N)).symm
+  have h2 : (List.finRange N).drop j.val = j :: (List.finRange N).drop (j.val + 1) := by
     simpa [List.getElem_finRange] using
-      List.drop_eq_getElem_cons (i := j.1) (l := List.finRange N) (by simp)
-  have h3 : (List.finRange N).drop (j.1 + 1) =
-      ⟨j.1 + 1, hj⟩ :: (List.finRange N).drop (j.1 + 2) := by
-    rw [List.drop_eq_getElem_cons (i := j.1 + 1) (l := List.finRange N) (by simp [hj])]
+      List.drop_eq_getElem_cons (i := j.val) (l := List.finRange N) (by simp)
+  have h3 : (List.finRange N).drop (j.val + 1) =
+      ⟨j.val + 1, hj⟩ :: (List.finRange N).drop (j.val + 2) := by
+    rw [List.drop_eq_getElem_cons (i := j.val + 1) (l := List.finRange N) (by simp [hj])]
     simp [List.getElem_finRange, add_assoc]
   conv_lhs => rw [h1, h2, h3]
   simp only [List.append_assoc, List.cons_append, List.nil_append]
 
 /-- Adjacent-site intertwining of the full monodromy matrix by `xxxRCheck`. -/
 theorem xxxRCheck_mul_monodromyMatrix {N : ℕ} (w : Fin N → ℂ) (u c : ℂ) (j : Fin N)
-    (hj : j.1 + 1 < N) (a b : Fin 2) :
-    let k : Fin N := ⟨j.1 + 1, hj⟩
+    (hj : j.val + 1 < N) (a b : Fin 2) :
+    let k : Fin N := ⟨j.val + 1, hj⟩
     xxxRCheck (w j - w k) c j k * monodromyMatrix w u c a b =
       monodromyMatrix (w ∘ Equiv.swap j k) u c a b * xxxRCheck (w j - w k) c j k := by
   intro k
-  let l₁ := (List.finRange N).take j.1
-  let l₂ := (List.finRange N).drop (j.1 + 2)
+  let l₁ := (List.finRange N).take j.val
+  let l₂ := (List.finRange N).drop (j.val + 2)
   have hjk : j ≠ k := by intro e; have := congrArg Fin.val e; dsimp [k] at this; omega
   have hmem1 : ∀ m ∈ l₁, m ≠ j ∧ m ≠ k := fun m hm ↦ by
-    have hlt : m.1 < j.1 := by
+    have hlt : m.val < j.val := by
       have hi := (List.mem_iff_getElem.mp hm)
       obtain ⟨i, hi_len, rfl⟩ := hi
       simp only [l₁, List.length_take, List.length_finRange] at hi_len
@@ -519,7 +525,7 @@ theorem xxxRCheck_mul_monodromyMatrix {N : ℕ} (w : Fin N → ℂ) (u c : ℂ) 
     exact ⟨fun e ↦ by subst e; omega,
       fun e ↦ by have := congrArg Fin.val e; dsimp [k] at this; omega⟩
   have hmem2 : ∀ m ∈ l₂, m ≠ j ∧ m ≠ k := fun m hm ↦ by
-    have hgt : j.1 + 1 < m.1 := by
+    have hgt : j.val + 1 < m.val := by
       obtain ⟨i, hi_len, rfl⟩ := List.mem_iff_getElem.mp hm
       simp [l₂, List.getElem_drop, List.getElem_finRange]; omega
     exact ⟨fun e ↦ by subst e; omega,
@@ -545,8 +551,8 @@ theorem xxxRCheck_mul_monodromyMatrix {N : ℕ} (w : Fin N → ℂ) (u c : ℂ) 
     subMono_append, subMono_cons, subMono_cons, subMono_nil, mul_one,
     subMono_cons, subMono_cons, subMono_nil, mul_one, hw1, hw2]
   have hswapL : w (Equiv.swap j k j) = w k := by simp
-  have hswapR : w (Equiv.swap j k ⟨j.1 + 1, hj⟩) = w j := by
-    have hkeq : (⟨j.1 + 1, hj⟩ : Fin N) = k := rfl
+  have hswapR : w (Equiv.swap j k ⟨j.val + 1, hj⟩) = w j := by
+    have hkeq : (⟨j.val + 1, hj⟩ : Fin N) = k := rfl
     rw [hkeq, Equiv.swap_apply_right]
   simp only [Function.comp_apply, hswapL, hswapR]
   have hmat : ∀ (A B C : Matrix (Fin 2) (Fin 2) (Module.End ℂ (QubitSpace N))),
@@ -577,8 +583,8 @@ theorem xxxRCheck_mul_monodromyMatrix {N : ℕ} (w : Fin N → ℂ) (u c : ℂ) 
         rw [(hc2 q b).eq]; simp only [mul_assoc]
 
 /-- Adjacent-site intertwining of `abaB` by `xxxRCheck`. -/
-theorem xxxRCheck_mul_abaB {N : ℕ} (w : Fin N → ℂ) (u c : ℂ) (j : Fin N) (hj : j.1 + 1 < N) :
-    let k : Fin N := ⟨j.1 + 1, hj⟩
+theorem xxxRCheck_mul_abaB {N : ℕ} (w : Fin N → ℂ) (u c : ℂ) (j : Fin N) (hj : j.val + 1 < N) :
+    let k : Fin N := ⟨j.val + 1, hj⟩
     xxxRCheck (w j - w k) c j k * abaB w u c =
       abaB (w ∘ Equiv.swap j k) u c * xxxRCheck (w j - w k) c j k := by
   intro k
@@ -588,8 +594,8 @@ theorem xxxRCheck_mul_abaB {N : ℕ} (w : Fin N → ℂ) (u c : ℂ) (j : Fin N)
 /-- Adjacent-site exchange of multi-magnon `abaBProd` vectors under `xxxRMatrix` (`w j - w k ≠ c`).
 -/
 theorem xxxRMatrix_abaBProd_swap {N M : ℕ} (w : Fin N → ℂ) (u : Fin M → ℂ) (c : ℂ)
-    (j : Fin N) (hj : j.1 + 1 < N) (hdiff : w j - w ⟨j.1 + 1, hj⟩ ≠ c) :
-    let k : Fin N := ⟨j.1 + 1, hj⟩
+    (j : Fin N) (hj : j.val + 1 < N) (hdiff : w j - w ⟨j.val + 1, hj⟩ ≠ c) :
+    let k : Fin N := ⟨j.val + 1, hj⟩
     xxxRMatrix (w j - w k) c j k (abaBProd w u c refVacuum) =
       siteSwapOp j k (abaBProd (w ∘ Equiv.swap j k) u c refVacuum) := by
   intro k
@@ -810,13 +816,13 @@ theorem offShellBetheTerm_summable {N M : ℕ} (w : Fin N → ℂ) (uTilde : Fin
 $R_{j,j+1}(w_j - w_{j+1}, c)\, \Psi_{\mathrm{qKZ}}(w) =
 P_{j,j+1}\, \Psi_{\mathrm{qKZ}}(w \circ \tau_{j,j+1})$. -/
 theorem xxxRMatrix_mul_offShellBetheQKZ {N M : ℕ} (w : Fin N → ℂ) (uTilde : Fin M → ℂ) (c : ℂ)
-    (j : Fin N) (hj : j.1 + 1 < N) (hc : c.re < 0) (hNM : 2 * (M - 1) < N)
-    (hdiff : w j - w ⟨j.1 + 1, hj⟩ ≠ c)
+    (j : Fin N) (hj : j.val + 1 < N) (hc : c.re < 0) (hNM : 2 * (M - 1) < N)
+    (hdiff : w j - w ⟨j.val + 1, hj⟩ ≠ c)
     (hwu : ∀ (i : Fin N) (β : Fin M) (n : ℤ), w i - uTilde β + n ≠ 0)
     (hwuc : ∀ (i : Fin N) (β : Fin M) (n : ℤ), w i - uTilde β - c + n ≠ 0)
     (huuc1 : ∀ i j : Fin M, i < j → ∀ n : ℤ, uTilde i - uTilde j - c + n ≠ 0)
     (huuc2 : ∀ i j : Fin M, i < j → ∀ n : ℤ, uTilde i - uTilde j + c + 1 + n ≠ 0) :
-    let k : Fin N := ⟨j.1 + 1, hj⟩
+    let k : Fin N := ⟨j.val + 1, hj⟩
     xxxRMatrix (w j - w k) c j k (offShellBetheQKZ w uTilde c) =
       siteSwapOp j k (offShellBetheQKZ (w ∘ Equiv.swap j k) uTilde c) := by
   intro k

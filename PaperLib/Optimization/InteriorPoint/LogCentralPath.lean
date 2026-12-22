@@ -33,6 +33,12 @@ Foundational central-path and potential-reduction theory for the log-domain inte
   `Optimization.InteriorPoint.norm_newtonDir_le_half_of_potential`).
 
 All results are proved under standard Lean axioms.
+
+## References
+
+* Jordan Leung, Frank Permenter, Ilya V. Kolmanovsky, *A Computationally Governed Log-domain
+  Interior-point Method for Model Predictive Control*, arXiv:2205.05648 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

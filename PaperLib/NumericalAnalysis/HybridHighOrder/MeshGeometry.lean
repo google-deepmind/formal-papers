@@ -1,7 +1,8 @@
 module
 
 public import PaperLib.Analysis.ConvexPolyhedronSobolev.FacetRegularity
-public import TauCeti.Analysis.PDE.Spectrum.Interval
+public import TauCeti.Analysis.PDE.Spectrum.Interval.Basic
+public import TauCeti.Analysis.PDE.Spectrum.Interval.SineBasis
 
 /-!
 # Polytopal Cell and Facet Geometry Helpers for HHO Meshes
@@ -620,11 +621,11 @@ section GridHelpers
 `2` for interior vertices `0 < j < N` and `1` for the two boundary vertices `j ∈ {0, N}`. -/
 theorem card_fin_succ_adj {N : ℕ} (hN : 0 < N) (j : Fin (N + 1)) :
     (Finset.univ.filter fun i : Fin N ↦ j = i.castSucc ∨ j = i.succ).card =
-      if 0 < j.1 ∧ j.1 < N then 2 else 1 := by
+      if 0 < j.val ∧ j.val < N then 2 else 1 := by
   have hj_lt := j.isLt
   split_ifs with h
-  · let i₁ : Fin N := ⟨j.1 - 1, by omega⟩
-    let i₂ : Fin N := ⟨j.1, h.2⟩
+  · let i₁ : Fin N := ⟨j.val - 1, by omega⟩
+    let i₂ : Fin N := ⟨j.val, h.2⟩
     have hne : i₁ ≠ i₂ := by simp [i₁, i₂, Fin.ext_iff]; omega
     have hs : Finset.univ.filter (fun i : Fin N ↦ j = i.castSucc ∨ j = i.succ) = {i₁, i₂} := by
       ext i
@@ -632,7 +633,7 @@ theorem card_fin_succ_adj {N : ℕ} (hN : 0 < N) (j : Fin (N + 1)) :
         Finset.mem_singleton, Fin.ext_iff, Fin.val_castSucc, Fin.val_succ, i₁, i₂]
       omega
     rw [hs, Finset.card_pair hne]
-  · have h0N : j.1 = 0 ∨ j.1 = N := by omega
+  · have h0N : j.val = 0 ∨ j.val = N := by omega
     rcases h0N with hj0 | hjN
     · have hs : Finset.univ.filter (fun i : Fin N ↦ j = i.castSucc ∨ j = i.succ) =
           {⟨0, hN⟩} := by

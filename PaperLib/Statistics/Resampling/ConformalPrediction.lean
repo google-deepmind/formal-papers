@@ -22,6 +22,11 @@ conformal prediction under exchangeability, under standard Lean axioms.
   `ProbabilityTheory.measureReal_indepFun_mem_splitConformalRegion_{ge,le}`,
   `ProbabilityTheory.conformalUniformAbsResidual_exact_coverage`,
   `ProbabilityTheory.exists_not_isPermSymmetric_fullConformal_coverage_lt`.
+
+## References
+
+* Davidson Lova Razafindrakoto, Alain Celisse, Jérôme Lacaille, *Approximate full conformal
+  prediction in an RKHS*, arXiv:2601.13102 (2026) (source licensed under CC BY 4.0).
 -/
 @[expose] public section
 open MeasureTheory Set

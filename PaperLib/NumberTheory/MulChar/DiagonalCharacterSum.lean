@@ -45,6 +45,12 @@ fields:
   `MulChar.norm_sum_diagonal_add_const_le`, `MulChar.norm_sum_diagonal_add_const_le_pow_sub_one`
 - `MulChar.norm_sum_diagonal_of_pow_eq_one_le`
 - `MulChar.norm_sum_diagonal_mul_prod_le`, `MulChar.norm_sum_diagonal_mul_prod_le_pow`
+
+## References
+
+* Dragos Ghioca, Alina Ostafe, Sina Saleh, Igor E. Shparlinski, *On sparsity of representations
+  of polynomials as linear combinations of exponential functions*, arXiv:2102.01949 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -710,7 +716,7 @@ example : ∃ η : MulChar (ZMod 5) ℂ, η ≠ 1 ∧
     rw [ha, hEq]
   let c₀ : Fin 2 → nontrivialTorsionFinset (ZMod 5) ℂ 2 := fun _ ↦ ⟨χ ^ 2, hmem⟩
   have huniq : ∀ f, f = c₀ := fun f ↦
-    funext fun i ↦ Subtype.ext (mem_singleton.mp (hsing ▸ (f i).2))
+    funext fun i ↦ Subtype.ext (mem_singleton.mp (hsing ▸ (f i).property))
   have hneg1 : (-1 : ZMod 5) / 1 ≠ 0 := div_ne_zero (neg_ne_zero.mpr one_ne_zero) one_ne_zero
   rw [Fintype.sum_eq_single c₀ (fun f hf ↦ absurd (huniq f) hf), norm_mul, norm_mul,
     norm_apply_of_ne_zero χ one_ne_zero, one_mul, norm_prod,

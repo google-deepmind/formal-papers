@@ -29,6 +29,11 @@ hypothesis sharpness counterexamples.
 * `Graph.hosoyaIndex_bouquet_singleton_ne_delete_add`,
   `Graph.hosoyaIndex_banana_two_ne_unweighted`: sharpness counterexamples showing the necessity of
   the non-loop and edge-multiplicity hypotheses in the deletion and neighbor-sum recurrences.
+
+## References
+
+* Takao Komatsu, *Asymmetric Circular Graph with Hosoya Index and Negative Continued Fractions*,
+  arXiv:2105.08277 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -63,7 +68,8 @@ private theorem ncard_merge_compatible_matchings {G H : Graph α β}
     ext e
     have hnot : Set.inclusion h.left_le_union.edgeSet_mono e ∉ inclH M₂ := by
       rintro ⟨f, _, hf⟩
-      exact Set.disjoint_left.mp hE e.2 (congrArg (Subtype.val : E(h.union) → β) hf ▸ f.2)
+      exact Set.disjoint_left.mp hE e.property
+        (congrArg (Subtype.val : E(h.union) → β) hf ▸ f.property)
     simp only [merge, inclG, mem_preimage, mem_union, mem_image, hnot, or_false]
     exact ⟨fun ⟨e', he', h'⟩ ↦ (Set.inclusion_injective _ h') ▸ he', fun he ↦ ⟨e, he, rfl⟩⟩
   have hpreH (M₁ : Set E(G)) (M₂ : Set E(H)) :
@@ -71,7 +77,8 @@ private theorem ncard_merge_compatible_matchings {G H : Graph α β}
     ext f
     have hnot : Set.inclusion h.right_le_union.edgeSet_mono f ∉ inclG M₁ := by
       rintro ⟨e, _, he⟩
-      exact Set.disjoint_left.mp hE (congrArg (Subtype.val : E(h.union) → β) he ▸ e.2) f.2
+      exact Set.disjoint_left.mp hE
+        (congrArg (Subtype.val : E(h.union) → β) he ▸ e.property) f.property
     simp only [merge, inclH, mem_preimage, mem_union, mem_image, hnot, false_or]
     exact ⟨fun ⟨f', hf', h'⟩ ↦ (Set.inclusion_injective _ h') ▸ hf', fun hf ↦ ⟨f, hf, rfl⟩⟩
   have hinj : Function.Injective merge := by
@@ -101,17 +108,17 @@ private theorem ncard_merge_compatible_matchings {G H : Graph α β}
             obtain ⟨f', hf'M₂, rfl⟩ := hf₂
             exact Set.disjoint_left.mp (hsupp M₁ hM₁ M₂ hM₂)
               ((mem_matchingSupport (G := G)).mpr
-                ⟨e', he'M₁, hex.of_compatible h.left_le_union.compatible.symm e'.2⟩)
+                ⟨e', he'M₁, hex.of_compatible h.left_le_union.compatible.symm e'.property⟩)
               ((mem_matchingSupport (G := H)).mpr
-                ⟨f', hf'M₂, hfx.of_compatible h.right_le_union.compatible.symm f'.2⟩)
+                ⟨f', hf'M₂, hfx.of_compatible h.right_le_union.compatible.symm f'.property⟩)
         · rcases (Set.mem_union _ _ _).mp hf with hf₁ | hf₂
           · obtain ⟨e', he'M₂, rfl⟩ := he₂
             obtain ⟨f', hf'M₁, rfl⟩ := hf₁
             exact Set.disjoint_left.mp (hsupp M₁ hM₁ M₂ hM₂)
               ((mem_matchingSupport (G := G)).mpr
-                ⟨f', hf'M₁, hfx.of_compatible h.left_le_union.compatible.symm f'.2⟩)
+                ⟨f', hf'M₁, hfx.of_compatible h.left_le_union.compatible.symm f'.property⟩)
               ((mem_matchingSupport (G := H)).mpr
-                ⟨e', he'M₂, hex.of_compatible h.right_le_union.compatible.symm e'.2⟩)
+                ⟨e', he'M₂, hex.of_compatible h.right_le_union.compatible.symm e'.property⟩)
           · exact (isMatching_def.mp hM₂').2 e he₂ f hf₂ hef x ⟨hex, hfx⟩
     · rintro ⟨_, hM₁, hM₂⟩
       refine ⟨(Set.inclusion h.left_le_union.edgeSet_mono ⁻¹' M,
@@ -121,11 +128,11 @@ private theorem ncard_merge_compatible_matchings {G H : Graph α β}
       constructor
       · rintro (⟨e', he', rfl⟩ | ⟨f', hf', rfl⟩) <;> assumption
       · intro heM
-        have heE : e.1 ∈ E(G) ∪ E(H) := by
-          simpa only [h.edgeSet_union] using e.2
+        have heE : e.val ∈ E(G) ∪ E(H) := by
+          simpa only [h.edgeSet_union] using e.property
         rcases heE with heG | heH
-        · exact Or.inl ⟨⟨e.1, heG⟩, heM, rfl⟩
-        · exact Or.inr ⟨⟨e.1, heH⟩, heM, rfl⟩
+        · exact Or.inl ⟨⟨e.val, heG⟩, heM, rfl⟩
+        · exact Or.inr ⟨⟨e.val, heH⟩, heM, rfl⟩
   rw [← hsurj, Set.ncard_image_of_injective _ hinj, Set.ncard_prod]
 
 private theorem isMatching_preimage_left {G H : Graph α β} (h : G.Compatible H)
@@ -134,7 +141,8 @@ private theorem isMatching_preimage_left {G H : Graph α β} (h : G.Compatible H
   rw [isMatching_def]
   refine ⟨fun f hf x hloop ↦ hM.not_isLoopAt hf x (hloop.mono h.left_le_union),
     fun f hf g hg hfg x ⟨hfx, hgx⟩ ↦ (isMatching_def.mp hM).2
-      ⟨f.1, h.left_le_union.edgeSet_mono f.2⟩ hf ⟨g.1, h.left_le_union.edgeSet_mono g.2⟩ hg
+      ⟨f.val, h.left_le_union.edgeSet_mono f.property⟩ hf
+      ⟨g.val, h.left_le_union.edgeSet_mono g.property⟩ hg
       (fun h' ↦ hfg (Subtype.ext (congrArg (Subtype.val : E(h.union) → β) h'))) x
       ⟨hfx.mono h.left_le_union, hgx.mono h.left_le_union⟩⟩
 
@@ -144,7 +152,8 @@ private theorem isMatching_preimage_right {G H : Graph α β} (h : G.Compatible 
   rw [isMatching_def]
   refine ⟨fun f hf x hloop ↦ hM.not_isLoopAt hf x (hloop.mono h.right_le_union),
     fun f hf g hg hfg x ⟨hfx, hgx⟩ ↦ (isMatching_def.mp hM).2
-      ⟨f.1, h.right_le_union.edgeSet_mono f.2⟩ hf ⟨g.1, h.right_le_union.edgeSet_mono g.2⟩ hg
+      ⟨f.val, h.right_le_union.edgeSet_mono f.property⟩ hf
+      ⟨g.val, h.right_le_union.edgeSet_mono g.property⟩ hg
       (fun h' ↦ hfg (Subtype.ext (congrArg (Subtype.val : E(h.union) → β) h'))) x
       ⟨hfx.mono h.right_le_union, hgx.mono h.right_le_union⟩⟩
 
@@ -179,7 +188,7 @@ private def subgraphOfSimpleCompSet (G : Graph α β)
 /-- **Connected-component factorization**: the Hosoya index of a finite-vertex multigraph equals
 the product of the Hosoya indices of its connected-component subgraphs. -/
 theorem hosoyaIndex_eq_prod_connectedComponent (G : Graph α β) [Finite V(G)] :
-    G.hosoyaIndex = ∏ᶠ C : G.ConnectedComponent, C.1.hosoyaIndex := by
+    G.hosoyaIndex = ∏ᶠ C : G.ConnectedComponent, C.val.hosoyaIndex := by
   classical
   let instSCC : Fintype G.toSimpleGraph.ConnectedComponent := Fintype.ofFinite _
   let instCC : Fintype G.ConnectedComponent := Fintype.ofFinite _
@@ -263,7 +272,7 @@ theorem hosoyaIndex_eq_prod_connectedComponent (G : Graph α β) [Finite V(G)] :
         fun hx ↦ ⟨G.toSimpleGraph.connectedComponentMk ⟨x, hx⟩, hx, rfl⟩⟩
     simp only [subgraphOfSimpleCompSet, hV, induce_vertexSet]
   conv_lhs => rw [← huniv, hprod Finset.univ]
-  rw [@finprod_eq_prod_of_fintype _ _ _ instCC (fun C : G.ConnectedComponent ↦ C.1.hosoyaIndex)]
+  rw [@finprod_eq_prod_of_fintype _ _ _ instCC (fun C : G.ConnectedComponent ↦ C.val.hosoyaIndex)]
   refine (@Fintype.prod_equiv G.ConnectedComponent G.toSimpleGraph.ConnectedComponent ℕ
     instCC instSCC _ G.connectedComponentEquiv _ _ fun C ↦ ?_).symm
   rw [connectedComponentEquiv_apply, ← ConnectedComponent.coe_ofSimple,
@@ -295,7 +304,7 @@ theorem Compatible.deleteVerts_singleton_union_of_inter_subset_singleton
 
 private theorem deleteVerts_preimage_mem_image_right {G H : Graph α β} (h : G.Compatible H)
     (hE : Disjoint E(G) E(H)) {v₀ : α} {M : Set E(h.union)} (hM : h.union.IsMatching M)
-    {e₀ : E(h.union)} (he₀M : e₀ ∈ M) (he₀G : e₀.1 ∈ E(G)) (he₀v : G.Inc e₀.1 v₀) :
+    {e₀ : E(h.union)} (he₀M : e₀ ∈ M) (he₀G : e₀.val ∈ E(G)) (he₀v : G.Inc e₀.val v₀) :
     (Set.inclusion h.right_le_union.edgeSet_mono ⁻¹' M) ∈
       (fun N : Set E(H.deleteVerts {v₀}) ↦ Set.inclusion deleteVerts_le.edgeSet_mono '' N) ''
         (H.deleteVerts {v₀}).matchingSet := by
@@ -306,8 +315,8 @@ private theorem deleteVerts_preimage_mem_image_right {G H : Graph α β} (h : G.
     refine ⟨fun f hf x hloop ↦
         hM.not_isLoopAt hf x (hloop.mono (deleteVerts_le.trans h.right_le_union)),
       fun f hf g hg hfg x ⟨hfx, hgx⟩ ↦ (isMatching_def.mp hM).2
-        ⟨f.1, (deleteVerts_le.trans h.right_le_union).edgeSet_mono f.2⟩ hf
-        ⟨g.1, (deleteVerts_le.trans h.right_le_union).edgeSet_mono g.2⟩ hg
+        ⟨f.val, (deleteVerts_le.trans h.right_le_union).edgeSet_mono f.property⟩ hf
+        ⟨g.val, (deleteVerts_le.trans h.right_le_union).edgeSet_mono g.property⟩ hg
         (fun h' ↦ hfg (Subtype.ext (congrArg (Subtype.val : E(h.union) → β) h'))) x
         ⟨hfx.mono (deleteVerts_le.trans h.right_le_union),
           hgx.mono (deleteVerts_le.trans h.right_le_union)⟩⟩
@@ -315,27 +324,27 @@ private theorem deleteVerts_preimage_mem_image_right {G H : Graph α β} (h : G.
   ext f
   simp only [N, mem_image, mem_preimage]
   refine ⟨fun ⟨f', hf', hff'⟩ ↦ ?_, fun hfM ↦ ?_⟩
-  · have hsub : f'.1 = f.1 := congrArg (Subtype.val : E(H) → β) hff'
+  · have hsub : f'.val = f.val := congrArg (Subtype.val : E(H) → β) hff'
     exact (Subtype.ext hsub :
       Set.inclusion (deleteVerts_le.trans h.right_le_union).edgeSet_mono f' =
         Set.inclusion h.right_le_union.edgeSet_mono f) ▸ hf'
-  · obtain ⟨x, y, hxy⟩ := H.exists_isLink_of_mem_edgeSet f.2
+  · obtain ⟨x, y, hxy⟩ := H.exists_isLink_of_mem_edgeSet f.property
     have hxv : x ≠ v₀ := fun hx ↦ Set.disjoint_left.mp hE
       ((congrArg (Subtype.val : E(h.union) → β) (hM.eq_of_inc hfM he₀M
         (h.union_inc_iff.mpr (Or.inr (hx ▸ hxy.inc_left)))
-        (h.union_inc_iff.mpr (Or.inl he₀v)))) ▸ he₀G) f.2
+        (h.union_inc_iff.mpr (Or.inl he₀v)))) ▸ he₀G) f.property
     have hyv : y ≠ v₀ := fun hy ↦ Set.disjoint_left.mp hE
       ((congrArg (Subtype.val : E(h.union) → β) (hM.eq_of_inc hfM he₀M
         (h.union_inc_iff.mpr (Or.inr (hy ▸ hxy.inc_right)))
-        (h.union_inc_iff.mpr (Or.inl he₀v)))) ▸ he₀G) f.2
-    have hfdel : f.1 ∈ E(H.deleteVerts {v₀}) := by
+        (h.union_inc_iff.mpr (Or.inl he₀v)))) ▸ he₀G) f.property
+    have hfdel : f.val ∈ E(H.deleteVerts {v₀}) := by
       simp only [edgeSet_deleteVerts, mem_ofPred_eq]
       exact ⟨x, y, hxy, by simp [hxv], by simp [hyv]⟩
-    exact ⟨⟨f.1, hfdel⟩, hfM, rfl⟩
+    exact ⟨⟨f.val, hfdel⟩, hfM, rfl⟩
 
 private theorem deleteVerts_preimage_mem_image_left {G H : Graph α β} (h : G.Compatible H)
     (hE : Disjoint E(G) E(H)) {v₀ : α} {M : Set E(h.union)} (hM : h.union.IsMatching M)
-    {e₀ : E(h.union)} (he₀M : e₀ ∈ M) (he₀H : e₀.1 ∈ E(H)) (he₀v : H.Inc e₀.1 v₀) :
+    {e₀ : E(h.union)} (he₀M : e₀ ∈ M) (he₀H : e₀.val ∈ E(H)) (he₀v : H.Inc e₀.val v₀) :
     (Set.inclusion h.left_le_union.edgeSet_mono ⁻¹' M) ∈
       (fun N : Set E(G.deleteVerts {v₀}) ↦ Set.inclusion deleteVerts_le.edgeSet_mono '' N) ''
         (G.deleteVerts {v₀}).matchingSet := by
@@ -346,8 +355,8 @@ private theorem deleteVerts_preimage_mem_image_left {G H : Graph α β} (h : G.C
     refine ⟨fun f hf x hloop ↦
         hM.not_isLoopAt hf x (hloop.mono (deleteVerts_le.trans h.left_le_union)),
       fun f hf g hg hfg x ⟨hfx, hgx⟩ ↦ (isMatching_def.mp hM).2
-        ⟨f.1, (deleteVerts_le.trans h.left_le_union).edgeSet_mono f.2⟩ hf
-        ⟨g.1, (deleteVerts_le.trans h.left_le_union).edgeSet_mono g.2⟩ hg
+        ⟨f.val, (deleteVerts_le.trans h.left_le_union).edgeSet_mono f.property⟩ hf
+        ⟨g.val, (deleteVerts_le.trans h.left_le_union).edgeSet_mono g.property⟩ hg
         (fun h' ↦ hfg (Subtype.ext (congrArg (Subtype.val : E(h.union) → β) h'))) x
         ⟨hfx.mono (deleteVerts_le.trans h.left_le_union),
           hgx.mono (deleteVerts_le.trans h.left_le_union)⟩⟩
@@ -355,22 +364,22 @@ private theorem deleteVerts_preimage_mem_image_left {G H : Graph α β} (h : G.C
   ext f
   simp only [N, mem_image, mem_preimage]
   refine ⟨fun ⟨f', hf', hff'⟩ ↦ ?_, fun hfM ↦ ?_⟩
-  · have hsub : f'.1 = f.1 := congrArg (Subtype.val : E(G) → β) hff'
+  · have hsub : f'.val = f.val := congrArg (Subtype.val : E(G) → β) hff'
     exact (Subtype.ext hsub : Set.inclusion (deleteVerts_le.trans h.left_le_union).edgeSet_mono f' =
       Set.inclusion h.left_le_union.edgeSet_mono f) ▸ hf'
-  · obtain ⟨x, y, hxy⟩ := G.exists_isLink_of_mem_edgeSet f.2
-    have hxv : x ≠ v₀ := fun hx ↦ Set.disjoint_left.mp hE f.2
+  · obtain ⟨x, y, hxy⟩ := G.exists_isLink_of_mem_edgeSet f.property
+    have hxv : x ≠ v₀ := fun hx ↦ Set.disjoint_left.mp hE f.property
       ((congrArg (Subtype.val : E(h.union) → β) (hM.eq_of_inc hfM he₀M
         (h.union_inc_iff.mpr (Or.inl (hx ▸ hxy.inc_left)))
         (h.union_inc_iff.mpr (Or.inr he₀v)))) ▸ he₀H)
-    have hyv : y ≠ v₀ := fun hy ↦ Set.disjoint_left.mp hE f.2
+    have hyv : y ≠ v₀ := fun hy ↦ Set.disjoint_left.mp hE f.property
       ((congrArg (Subtype.val : E(h.union) → β) (hM.eq_of_inc hfM he₀M
         (h.union_inc_iff.mpr (Or.inl (hy ▸ hxy.inc_right)))
         (h.union_inc_iff.mpr (Or.inr he₀v)))) ▸ he₀H)
-    have hfdel : f.1 ∈ E(G.deleteVerts {v₀}) := by
+    have hfdel : f.val ∈ E(G.deleteVerts {v₀}) := by
       simp only [edgeSet_deleteVerts, mem_ofPred_eq]
       exact ⟨x, y, hxy, by simp [hxv], by simp [hyv]⟩
-    exact ⟨⟨f.1, hfdel⟩, hfM, rfl⟩
+    exact ⟨⟨f.val, hfdel⟩, hfM, rfl⟩
 
 /-- **Pointed wedge vertex-saturated count**: when `V(G) ∩ V(H) ⊆ {v₀}` and
 `Disjoint E(G) E(H)`, a matching saturating `v₀` in `G ∪ H` saturates `v₀` in either `G` or `H`
@@ -391,9 +400,9 @@ theorem Compatible.satHosoyaIndex_union_of_inter_subset_singleton
   have hfinH' : Finite E(H.deleteVerts {v₀}) :=
     (Set.finite_coe_iff.mp ‹Finite E(H)›).subset deleteVerts_le.edgeSet_mono |>.to_subtype
   let S₁ : Set (Set E(h.union)) :=
-    {M ∈ h.union.matchingSet | ∃ e ∈ M, e.1 ∈ E(G) ∧ G.Inc e.1 v₀}
+    {M ∈ h.union.matchingSet | ∃ e ∈ M, e.val ∈ E(G) ∧ G.Inc e.val v₀}
   let S₂ : Set (Set E(h.union)) :=
-    {M ∈ h.union.matchingSet | ∃ e ∈ M, e.1 ∈ E(H) ∧ H.Inc e.1 v₀}
+    {M ∈ h.union.matchingSet | ∃ e ∈ M, e.val ∈ E(H) ∧ H.Inc e.val v₀}
   have hunion : S₁ ∪ S₂ = h.union.satMatchingSet v₀ := by
     ext M
     simp only [S₁, S₂, mem_union, mem_ofPred_eq, mem_matchingSet_iff, mem_satMatchingSet_iff,
@@ -424,9 +433,9 @@ theorem Compatible.satHosoyaIndex_union_of_inter_subset_singleton
     ext M
     simp only [S₁, mem_ofPred_eq, mem_matchingSet_iff, mem_satMatchingSet_iff]
     refine ⟨fun ⟨hM, e₀, he₀M, he₀G, he₀v⟩ ↦ ⟨hM, ⟨isMatching_preimage_left h hM,
-      ⟨e₀.1, he₀G⟩, he₀M, he₀v⟩, deleteVerts_preimage_mem_image_right h hE hM he₀M he₀G he₀v⟩,
+      ⟨e₀.val, he₀G⟩, he₀M, he₀v⟩, deleteVerts_preimage_mem_image_right h hE hM he₀M he₀G he₀v⟩,
       fun ⟨hM, ⟨_, e₀, he₀M, he₀v⟩, _⟩ ↦
-        ⟨hM, Set.inclusion h.left_le_union.edgeSet_mono e₀, he₀M, e₀.2, he₀v⟩⟩
+        ⟨hM, Set.inclusion h.left_le_union.edgeSet_mono e₀, he₀M, e₀.property, he₀v⟩⟩
   have hS₂eq : S₂ = {M ∈ h.union.matchingSet |
       (Set.inclusion h.left_le_union.edgeSet_mono ⁻¹' M) ∈ 𝒜G ∧
       (Set.inclusion h.right_le_union.edgeSet_mono ⁻¹' M) ∈ H.satMatchingSet v₀} := by
@@ -434,9 +443,9 @@ theorem Compatible.satHosoyaIndex_union_of_inter_subset_singleton
     simp only [S₂, mem_ofPred_eq, mem_matchingSet_iff, mem_satMatchingSet_iff]
     refine ⟨fun ⟨hM, e₀, he₀M, he₀H, he₀v⟩ ↦ ⟨hM,
       deleteVerts_preimage_mem_image_left h hE hM he₀M he₀H he₀v,
-      ⟨isMatching_preimage_right h hM, ⟨e₀.1, he₀H⟩, he₀M, he₀v⟩⟩,
+      ⟨isMatching_preimage_right h hM, ⟨e₀.val, he₀H⟩, he₀M, he₀v⟩⟩,
       fun ⟨hM, _, ⟨_, e₀, he₀M, he₀v⟩⟩ ↦
-        ⟨hM, Set.inclusion h.right_le_union.edgeSet_mono e₀, he₀M, e₀.2, he₀v⟩⟩
+        ⟨hM, Set.inclusion h.right_le_union.edgeSet_mono e₀, he₀M, e₀.property, he₀v⟩⟩
   have hS₁ : S₁.ncard = G.satHosoyaIndex v₀ * (H.deleteVerts {v₀}).hosoyaIndex := by
     rw [hS₁eq, ncard_merge_compatible_matchings h hE (G.satMatchingSet_subset_matchingSet v₀)
       (by rintro _ ⟨N, hN, rfl⟩
@@ -451,7 +460,7 @@ theorem Compatible.satHosoyaIndex_union_of_inter_subset_singleton
     obtain ⟨e₁, _, he₁⟩ := hx₁
     obtain ⟨_, ⟨f₂, _, rfl⟩, hf₂⟩ := hx₂
     have hxH' : x ∈ V(H.deleteVerts {v₀}) :=
-      (hf₂.of_compatible deleteVerts_le.compatible.symm f₂.2).vertex_mem
+      (hf₂.of_compatible deleteVerts_le.compatible.symm f₂.property).vertex_mem
     rw [vertexSet_deleteVerts] at hxH'
     exact hxH'.2 (hV ⟨he₁.vertex_mem, hxH'.1⟩)
   have hS₂ : S₂.ncard = (G.deleteVerts {v₀}).hosoyaIndex * H.satHosoyaIndex v₀ := by
@@ -469,7 +478,7 @@ theorem Compatible.satHosoyaIndex_union_of_inter_subset_singleton
     obtain ⟨_, ⟨f₁, _, rfl⟩, hf₁⟩ := hx₁
     obtain ⟨e₂, _, he₂⟩ := hx₂
     have hxG' : x ∈ V(G.deleteVerts {v₀}) :=
-      (hf₁.of_compatible deleteVerts_le.compatible.symm f₁.2).vertex_mem
+      (hf₁.of_compatible deleteVerts_le.compatible.symm f₁.property).vertex_mem
     rw [vertexSet_deleteVerts] at hxG'
     exact hxG'.2 (hV ⟨hxG'.1, he₂.vertex_mem⟩)
   rw [satHosoyaIndex_def, ← hunion,

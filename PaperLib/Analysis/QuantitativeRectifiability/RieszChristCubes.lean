@@ -108,7 +108,7 @@ lemma exists_finset_maximal_separated {K : Set E_space} (hK : IsCompact K)
       obtain ⟨c, hc, hxc⟩ := hmem
       exact ⟨c, ht_fin.mem_toFinset.mpr hc, hxc⟩
     choose f hf_mem hf_ball using hmap
-    have hinj : Function.Injective (fun x : {x // x ∈ F} ↦ f x.1 x.2) := by
+    have hinj : Function.Injective (fun x : {x // x ∈ F} ↦ f x.val x.property) := by
       rintro ⟨x, hx⟩ ⟨y, hy⟩ hxy
       dsimp only at hxy
       apply Subtype.ext
@@ -120,8 +120,8 @@ lemma exists_finset_maximal_separated {K : Set E_space} (hK : IsCompact K)
       rw [dist_comm (f x hx) y] at h3
       linarith [hsep x hx y hy hne]
     have hcard_att : F.attach.card ≤ ht_fin.toFinset.card :=
-      Finset.card_le_card_of_injOn (fun x : {x // x ∈ F} ↦ f x.1 x.2)
-        (fun x _ ↦ hf_mem x.1 x.2) (fun _ _ _ _ h ↦ hinj h)
+      Finset.card_le_card_of_injOn (fun x : {x // x ∈ F} ↦ f x.val x.property)
+        (fun x _ ↦ hf_mem x.val x.property) (fun _ _ _ _ h ↦ hinj h)
     simpa only [Finset.card_attach] using hcard_att
   let P : ℕ → Prop := fun m ↦ ∃ F : Finset E_space, F.card = m ∧ (↑F : Set E_space) ⊆ K ∧
     (∀ x ∈ F, ∀ y ∈ F, x ≠ y → r ≤ dist x y)

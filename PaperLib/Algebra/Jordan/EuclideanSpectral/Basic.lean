@@ -235,7 +235,7 @@ variable {J : Type*} [EuclideanJordanAlgebra J] {c : J} {hc : IsIdempotentElem c
 /-- Canonical bijection `PeirceOne hc ≃ ↥(peirceOne ℝ c)`. -/
 def toSubmoduleEquiv : PeirceOne hc ≃ ↥(peirceOne ℝ c) where
   toFun x := ⟨x.val, x.mem⟩
-  invFun x := ⟨x.1, x.2⟩
+  invFun x := ⟨x.val, x.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -357,7 +357,7 @@ noncomputable instance instEuclideanJordanAlgebra : EuclideanJordanAlgebra (Peir
 /-- Canonical linear isometry equivalence `PeirceOne hc ≃ₗᵢ[ℝ] ↥(peirceOne ℝ c)`. -/
 def toSubmoduleLinearIsometryEquiv : PeirceOne hc ≃ₗᵢ[ℝ] ↥(peirceOne ℝ c) where
   toFun x := ⟨x.val, x.mem⟩
-  invFun x := ⟨x.1, x.2⟩
+  invFun x := ⟨x.val, x.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl
@@ -709,22 +709,22 @@ theorem exists_spectral_decomp_distinct [FiniteDimensional ℝ J] (x : J) :
       rw [jordanEval_mul, jordanEval_X]⟩
   let T : Module.End ℝ A := (LinearMap.mulLeft ℝ x).restrict hinvA
   have hTsym : T.IsSymmetric := fun u v ↦
-    EuclideanJordanAlgebra.isSymmetric_mulLeft x u.1 v.1
+    EuclideanJordanAlgebra.isSymmetric_mulLeft x u.val v.val
   let n := Module.finrank ℝ A
   let b := hTsym.eigenvectorBasis (rfl : Module.finrank ℝ A = n)
   let μ := hTsym.eigenvalues (rfl : Module.finrank ℝ A = n)
   let S : Finset ℝ := Finset.univ.image μ
   let m := S.card
   let eEquiv : Fin m ≃ S := (Fintype.equivFinOfCardEq (Fintype.card_coe S)).symm
-  let β : Fin m → ℝ := fun i ↦ (eEquiv i).1
+  let β : Fin m → ℝ := fun i ↦ (eEquiv i).val
   have hβ_inj : Function.Injective β := fun i j hij ↦
     eEquiv.injective (Subtype.ext hij)
   let oneA : A := ⟨1, h1A⟩
   let raw : Fin m → A := fun i ↦
     ∑ j ∈ Finset.univ.filter (fun j ↦ μ j = β i), ⟪b j, oneA⟫_ℝ • b j
-  have hraw_eig : ∀ i, x * (raw i).1 = β i • (raw i).1 := by
+  have hraw_eig : ∀ i, x * (raw i).val = β i • (raw i).val := by
     intro i
-    change (T (raw i)).1 = (β i • raw i).1
+    change (T (raw i)).val = (β i • raw i).val
     congr 1
     rw [map_sum, Finset.smul_sum]
     refine Finset.sum_congr rfl fun j hj ↦ ?_
@@ -732,11 +732,11 @@ theorem exists_spectral_decomp_distinct [FiniteDimensional ℝ J] (x : J) :
     rw [map_smul, hTsym.apply_eigenvectorBasis (rfl : Module.finrank ℝ A = n) j]
     change ⟪b j, oneA⟫_ℝ • (μ j • b j) = β i • ⟪b j, oneA⟫_ℝ • b j
     rw [hj.2, smul_comm]
-  have hraw_sum : ∑ i : Fin m, (raw i).1 = 1 := by
-    have hsum_coe : (∑ i : Fin m, raw i).1 = ∑ i : Fin m, (raw i).1 :=
+  have hraw_sum : ∑ i : Fin m, (raw i).val = 1 := by
+    have hsum_coe : (∑ i : Fin m, raw i).val = ∑ i : Fin m, (raw i).val :=
       map_sum A.subtype raw Finset.univ
     rw [← hsum_coe]
-    change (∑ i : Fin m, raw i).1 = oneA.1
+    change (∑ i : Fin m, raw i).val = oneA.val
     congr 1
     have hsum1 : ∑ j : Fin n, ⟪b j, oneA⟫_ℝ • b j = oneA := by
       simpa only [real_inner_comm] using b.sum_repr' oneA
@@ -751,95 +751,95 @@ theorem exists_spectral_decomp_distinct [FiniteDimensional ℝ J] (x : J) :
     · intro h; apply eEquiv.injective; exact Subtype.ext (by simp [β, h])
     · intro h; rw [← h]; simp [β]
   have hraw_poly : ∀ i, ∀ p : Polynomial ℝ,
-      jordanEval x p * (raw i).1 = p.eval (β i) • (raw i).1 := by
+      jordanEval x p * (raw i).val = p.eval (β i) • (raw i).val := by
     intro i p
-    obtain ⟨q, hq⟩ := (raw i).2
-    have hq' : jordanEval x q = (raw i).1 := hq
-    have hpow : ∀ d : ℕ, jordanPow x d * (raw i).1 = (β i) ^ d • (raw i).1 := by
+    obtain ⟨q, hq⟩ := (raw i).property
+    have hq' : jordanEval x q = (raw i).val := hq
+    have hpow : ∀ d : ℕ, jordanPow x d * (raw i).val = (β i) ^ d • (raw i).val := by
       intro d
       induction d with
       | zero => simp
       | succ d ih =>
         have hd_eq : jordanPow x d = jordanEval x (Polynomial.monomial d 1) := by
           simp [jordanEval_monomial]
-        have h1 : jordanPow x (d + 1) * (raw i).1 = x * (jordanPow x d * (raw i).1) := by
-          calc jordanPow x (d + 1) * (raw i).1
+        have h1 : jordanPow x (d + 1) * (raw i).val = x * (jordanPow x d * (raw i).val) := by
+          calc jordanPow x (d + 1) * (raw i).val
               = (jordanEval x Polynomial.X * jordanEval x (Polynomial.monomial d 1)) *
                   jordanEval x q := by rw [jordanPow_succ, jordanEval_X, ← hd_eq, ← hq']
             _ = jordanEval x (Polynomial.X * Polynomial.monomial d 1 * q) := by
                 rw [← jordanEval_mul, ← jordanEval_mul]
             _ = jordanEval x (Polynomial.X * (Polynomial.monomial d 1 * q)) := by rw [mul_assoc]
-            _ = x * (jordanPow x d * (raw i).1) := by
+            _ = x * (jordanPow x d * (raw i).val) := by
                 rw [jordanEval_mul, jordanEval_mul, jordanEval_X, ← hd_eq, hq']
         rw [h1, ih, mul_smul_comm, hraw_eig i, smul_smul, pow_succ]
     simp only [jordanEval, Polynomial.sum_def, Finset.sum_mul, smul_mul_assoc]
     simp_rw [hpow, smul_smul]
     rw [Polynomial.eval_eq_sum, Polynomial.sum_def, Finset.sum_smul]
   have hraw_eq_lagrange : ∀ i : Fin m,
-      (raw i).1 = jordanEval x (Lagrange.basis Finset.univ β i) := by
+      (raw i).val = jordanEval x (Lagrange.basis Finset.univ β i) := by
     intro i
     have hinj : Set.InjOn β (Finset.univ : Finset (Fin m)) := hβ_inj.injOn
-    calc (raw i).1
-        = (1 : ℝ) • (raw i).1 := (one_smul ℝ _).symm
-      _ = (Lagrange.basis Finset.univ β i).eval (β i) • (raw i).1 := by
+    calc (raw i).val
+        = (1 : ℝ) • (raw i).val := (one_smul ℝ _).symm
+      _ = (Lagrange.basis Finset.univ β i).eval (β i) • (raw i).val := by
           rw [Lagrange.eval_basis_self hinj (Finset.mem_univ i)]
-      _ = ∑ j : Fin m, (Lagrange.basis Finset.univ β i).eval (β j) • (raw j).1 := by
+      _ = ∑ j : Fin m, (Lagrange.basis Finset.univ β i).eval (β j) • (raw j).val := by
           rw [Finset.sum_eq_single i]
           · intro j _ hji
             rw [Lagrange.eval_basis_of_ne hji.symm (Finset.mem_univ j), zero_smul]
           · intro hi; exact (hi (Finset.mem_univ i)).elim
-      _ = ∑ j : Fin m, jordanEval x (Lagrange.basis Finset.univ β i) * (raw j).1 := by
+      _ = ∑ j : Fin m, jordanEval x (Lagrange.basis Finset.univ β i) * (raw j).val := by
           refine Finset.sum_congr rfl fun j _ ↦ (hraw_poly j _).symm
-      _ = jordanEval x (Lagrange.basis Finset.univ β i) * ∑ j : Fin m, (raw j).1 := by
+      _ = jordanEval x (Lagrange.basis Finset.univ β i) * ∑ j : Fin m, (raw j).val := by
           rw [Finset.mul_sum]
       _ = jordanEval x (Lagrange.basis Finset.univ β i) := by rw [hraw_sum, mul_one]
-  have hraw_idem : ∀ i, IsIdempotentElem (raw i).1 := by
+  have hraw_idem : ∀ i, IsIdempotentElem (raw i).val := by
     intro i
     rw [IsIdempotentElem]
     conv_lhs => arg 1; rw [hraw_eq_lagrange i]
     rw [hraw_poly i, Lagrange.eval_basis_self hβ_inj.injOn (Finset.mem_univ i), one_smul]
-  have hraw_orth : Pairwise fun i j ↦ (raw i).1 * (raw j).1 = 0 := by
+  have hraw_orth : Pairwise fun i j ↦ (raw i).val * (raw j).val = 0 := by
     intro i j hij
     conv_lhs => arg 1; rw [hraw_eq_lagrange i]
     rw [hraw_poly j, Lagrange.eval_basis_of_ne hij (Finset.mem_univ j), zero_smul]
-  have hraw_x : ∑ i : Fin m, β i • (raw i).1 = x := by
-    calc ∑ i : Fin m, β i • (raw i).1
-        = ∑ i : Fin m, x * (raw i).1 := Finset.sum_congr rfl fun i _ ↦ (hraw_eig i).symm
-      _ = x * ∑ i : Fin m, (raw i).1 := (Finset.mul_sum _ _ _).symm
+  have hraw_x : ∑ i : Fin m, β i • (raw i).val = x := by
+    calc ∑ i : Fin m, β i • (raw i).val
+        = ∑ i : Fin m, x * (raw i).val := Finset.sum_congr rfl fun i _ ↦ (hraw_eig i).symm
+      _ = x * ∑ i : Fin m, (raw i).val := (Finset.mul_sum _ _ _).symm
       _ = x := by rw [hraw_sum, mul_one]
   -- Filter out zero idempotents to obtain strictly nonzero idempotents.
-  let nz : Finset (Fin m) := Finset.univ.filter fun i ↦ (raw i).1 ≠ 0
+  let nz : Finset (Fin m) := Finset.univ.filter fun i ↦ (raw i).val ≠ 0
   let k := nz.card
   let nzEquiv : Fin k ≃ nz := (Fintype.equivFinOfCardEq (Fintype.card_coe nz)).symm
-  let α : Fin k → ℝ := fun i ↦ β (nzEquiv i).1
-  let e : Fin k → J := fun i ↦ (raw (nzEquiv i).1).1
+  let α : Fin k → ℝ := fun i ↦ β (nzEquiv i).val
+  let e : Fin k → J := fun i ↦ (raw (nzEquiv i).val).val
   refine ⟨k, α, e, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i j hij
     exact nzEquiv.injective (Subtype.ext (hβ_inj hij))
-  · intro i; exact hraw_idem (nzEquiv i).1
-  · intro i; exact (Finset.mem_filter.mp (nzEquiv i).2).2
+  · intro i; exact hraw_idem (nzEquiv i).val
+  · intro i; exact (Finset.mem_filter.mp (nzEquiv i).property).2
   · intro i j hij
     exact hraw_orth (fun h ↦ hij (nzEquiv.injective (Subtype.ext h)))
   · calc ∑ i : Fin k, e i
-        = ∑ i ∈ nz, (raw i).1 := by
-          rw [← Finset.sum_coe_sort nz (fun i ↦ (raw i).1)]
-          exact Equiv.sum_comp nzEquiv (fun s : nz ↦ (raw s.1).1)
-      _ = ∑ i : Fin m, (raw i).1 := by
+        = ∑ i ∈ nz, (raw i).val := by
+          rw [← Finset.sum_coe_sort nz (fun i ↦ (raw i).val)]
+          exact Equiv.sum_comp nzEquiv (fun s : nz ↦ (raw s.val).val)
+      _ = ∑ i : Fin m, (raw i).val := by
           refine Finset.sum_subset (Finset.subset_univ nz) fun i _ hi ↦ ?_
           simpa only [nz, Finset.mem_filter, Finset.mem_univ, true_and, not_not] using hi
       _ = 1 := hraw_sum
   · calc ∑ i : Fin k, α i • e i
-        = ∑ i ∈ nz, β i • (raw i).1 := by
-          rw [← Finset.sum_coe_sort nz (fun i ↦ β i • (raw i).1)]
-          exact Equiv.sum_comp nzEquiv (fun s : nz ↦ β s.1 • (raw s.1).1)
-      _ = ∑ i : Fin m, β i • (raw i).1 := by
+        = ∑ i ∈ nz, β i • (raw i).val := by
+          rw [← Finset.sum_coe_sort nz (fun i ↦ β i • (raw i).val)]
+          exact Equiv.sum_comp nzEquiv (fun s : nz ↦ β s.val • (raw s.val).val)
+      _ = ∑ i : Fin m, β i • (raw i).val := by
           refine Finset.sum_subset (Finset.subset_univ nz) fun i _ hi ↦ ?_
-          have h0 : (raw i).1 = 0 := by
+          have h0 : (raw i).val = 0 := by
             simpa only [nz, Finset.mem_filter, Finset.mem_univ, true_and, not_not] using hi
           rw [h0, smul_zero]
       _ = x := hraw_x
   · intro i
-    exact ⟨Lagrange.basis Finset.univ β (nzEquiv i).1, (hraw_eq_lagrange (nzEquiv i).1).symm⟩
+    exact ⟨Lagrange.basis Finset.univ β (nzEquiv i).val, (hraw_eq_lagrange (nzEquiv i).val).symm⟩
 
 /-- **Unique sum of idempotents** (Faraut–Korányi Thm. III.1.1 / Paper Prop. 3):
 given any two decompositions of `x : J` into pairwise orthogonal idempotents summing to `1`,

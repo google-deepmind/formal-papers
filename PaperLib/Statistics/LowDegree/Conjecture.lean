@@ -54,6 +54,11 @@ polynomial method on finite random graphs (`SimpleGraph (Fin n)`):
   `SimpleGraph.HopkinsLowDegreeConjecture.not_hasDetPolyTimeStrongDetector`,
   `SimpleGraph.HopkinsLowDegreeConjecture.of_eventually`,
   `SimpleGraph.hopkinsLowDegreeConjecture_binomialRandomMeasure`.
+
+## References
+
+* Asaf Rotenberg, Wasim Huleihel, Ofer Shayevitz, *Planted Bipartite Graph Detection*,
+  arXiv:2302.03658 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -462,8 +467,8 @@ noncomputable def edgeResampleProb {V : Type*} (q δ : unitInterval) (G : Simple
     (e : Sym2 V) : unitInterval :=
   let _ := Classical.propDecidable (e ∈ G.edgeSet)
   ⟨if e ∈ G.edgeSet then (1 - (δ : ℝ)) + (δ : ℝ) * (q : ℝ) else (δ : ℝ) * (q : ℝ),
-    by split_ifs <;> nlinarith [q.2.1, q.2.2, δ.2.1, δ.2.2],
-    by split_ifs <;> nlinarith [q.2.1, q.2.2, δ.2.1, δ.2.2]⟩
+    by split_ifs <;> nlinarith [q.property.1, q.property.2, δ.property.1, δ.property.2],
+    by split_ifs <;> nlinarith [q.property.1, q.property.2, δ.property.1, δ.property.2]⟩
 
 @[simp]
 lemma edgeResampleProb_of_mem {V : Type*} (q δ : unitInterval) {G : SimpleGraph V}
@@ -611,8 +616,8 @@ theorem edgeResampleMeasure_finset_sum {V : Type*} [Fintype V] {ι : Type*} (q �
 
 private lemma sum_simpleGraph_prod {V : Type*} [Fintype V] [DecidableEq V]
     {f : SimpleGraph V → NonDiagPair V → ℝ} (a b : NonDiagPair V → ℝ)
-    (hpos : ∀ G e, e.1 ∈ G.edgeSet → f G e = a e)
-    (hneg : ∀ G e, e.1 ∉ G.edgeSet → f G e = b e) :
+    (hpos : ∀ G e, e.val ∈ G.edgeSet → f G e = a e)
+    (hneg : ∀ G e, e.val ∉ G.edgeSet → f G e = b e) :
     ∑ G : SimpleGraph V, (∏ e : NonDiagPair V, f G e) = ∏ e : NonDiagPair V, (a e + b e) := by
   classical
   rw [Finset.prod_add]
@@ -620,18 +625,18 @@ private lemma sum_simpleGraph_prod {V : Type*} [Fintype V] [DecidableEq V]
     (fun A : Finset (NonDiagPair V) ↦ (∏ e ∈ A, a e) * ∏ e ∈ Finset.univ \ A, b e)
     fun G ↦ ?_).trans ?_
   · rw [← Finset.prod_filter_mul_prod_filter_not Finset.univ
-      (fun e : NonDiagPair V ↦ e.1 ∈ G.edgeSet)]
-    have h1 : Finset.univ.filter (fun e : NonDiagPair V ↦ e.1 ∈ G.edgeSet) =
+      (fun e : NonDiagPair V ↦ e.val ∈ G.edgeSet)]
+    have h1 : Finset.univ.filter (fun e : NonDiagPair V ↦ e.val ∈ G.edgeSet) =
         simpleGraphEquivNonDiagSubset V G := by
       ext e; simp [mem_simpleGraphEquivNonDiagSubset_iff]
-    have h2 : Finset.univ.filter (fun e : NonDiagPair V ↦ ¬ e.1 ∈ G.edgeSet) =
+    have h2 : Finset.univ.filter (fun e : NonDiagPair V ↦ ¬ e.val ∈ G.edgeSet) =
         Finset.univ \ simpleGraphEquivNonDiagSubset V G := by
       ext e; simp [mem_simpleGraphEquivNonDiagSubset_iff]
     have hL :
-        (∏ e ∈ Finset.univ.filter (fun e : NonDiagPair V ↦ e.1 ∈ G.edgeSet), f G e) *
-            ∏ e ∈ Finset.univ.filter (fun e : NonDiagPair V ↦ ¬ e.1 ∈ G.edgeSet), f G e =
-          (∏ e ∈ Finset.univ.filter (fun e : NonDiagPair V ↦ e.1 ∈ G.edgeSet), a e) *
-            ∏ e ∈ Finset.univ.filter (fun e : NonDiagPair V ↦ ¬ e.1 ∈ G.edgeSet), b e :=
+        (∏ e ∈ Finset.univ.filter (fun e : NonDiagPair V ↦ e.val ∈ G.edgeSet), f G e) *
+            ∏ e ∈ Finset.univ.filter (fun e : NonDiagPair V ↦ ¬ e.val ∈ G.edgeSet), f G e =
+          (∏ e ∈ Finset.univ.filter (fun e : NonDiagPair V ↦ e.val ∈ G.edgeSet), a e) *
+            ∏ e ∈ Finset.univ.filter (fun e : NonDiagPair V ↦ ¬ e.val ∈ G.edgeSet), b e :=
       congrArg₂ (· * ·)
         (Finset.prod_congr rfl fun e he ↦ hpos G e (Finset.mem_filter.mp he).2)
         (Finset.prod_congr rfl fun e he ↦ hneg G e (Finset.mem_filter.mp he).2)
@@ -640,11 +645,11 @@ private lemma sum_simpleGraph_prod {V : Type*} [Fintype V] [DecidableEq V]
 
 private lemma prod_nonDiagSym2Finset_eq_prod_nonDiagPair {V : Type*} [Fintype V] [DecidableEq V]
     (f : Sym2 V → ℝ) :
-    ∏ e ∈ nonDiagSym2Finset V, f e = ∏ e : NonDiagPair V, f e.1 :=
+    ∏ e ∈ nonDiagSym2Finset V, f e = ∏ e : NonDiagPair V, f e.val :=
   Finset.prod_bij (fun e he ↦ ⟨e, mem_nonDiagSym2Finset_iff.mp he⟩)
     (fun _ _ ↦ Finset.mem_univ _)
     (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-    (fun e _ ↦ ⟨e.1, mem_nonDiagSym2Finset_iff.mpr e.2, rfl⟩)
+    (fun e _ ↦ ⟨e.val, mem_nonDiagSym2Finset_iff.mpr e.property, rfl⟩)
     (fun _ _ ↦ rfl)
 
 /-- Action of `edgeResampleMeasure q δ` on any inhomogeneous independent-edge random graph law
@@ -655,13 +660,17 @@ theorem edgeResampleMeasure_inhomogeneousRandomMeasure {V : Type*} [Fintype V]
     edgeResampleMeasure q δ (inhomogeneousRandomMeasure V p) =
       inhomogeneousRandomMeasure V
         (fun e ↦ ⟨(1 - (δ : ℝ)) * (p e : ℝ) + (δ : ℝ) * (q : ℝ),
-          by nlinarith [q.2.1, q.2.2, δ.2.1, δ.2.2, (p e).2.1, (p e).2.2],
-          by nlinarith [q.2.1, q.2.2, δ.2.1, δ.2.2, (p e).2.1, (p e).2.2]⟩) := by
+          by nlinarith [q.property.1, q.property.2, δ.property.1, δ.property.2,
+            (p e).property.1, (p e).property.2],
+          by nlinarith [q.property.1, q.property.2, δ.property.1, δ.property.2,
+            (p e).property.1, (p e).property.2]⟩) := by
   classical
   let p' : Sym2 V → unitInterval := fun e ↦
     ⟨(1 - (δ : ℝ)) * (p e : ℝ) + (δ : ℝ) * (q : ℝ),
-      by nlinarith [q.2.1, q.2.2, δ.2.1, δ.2.2, (p e).2.1, (p e).2.2],
-      by nlinarith [q.2.1, q.2.2, δ.2.1, δ.2.2, (p e).2.1, (p e).2.2]⟩
+      by nlinarith [q.property.1, q.property.2, δ.property.1, δ.property.2,
+        (p e).property.1, (p e).property.2],
+      by nlinarith [q.property.1, q.property.2, δ.property.1, δ.property.2,
+        (p e).property.1, (p e).property.2]⟩
   ext A _
   have hfinA : A.Finite := Set.toFinite A
   rw [measure_eq_sum_singleton _ hfinA, measure_eq_sum_singleton _ hfinA]
@@ -673,14 +682,14 @@ theorem edgeResampleMeasure_inhomogeneousRandomMeasure {V : Type*} [Fintype V]
     inhomogeneousRandomMeasure_real_singleton, inhomogeneousWeight_def p',
     prod_nonDiagSym2Finset_eq_prod_nonDiagPair]
   let f : SimpleGraph V → NonDiagPair V → ℝ := fun G e ↦
-    (if e.1 ∈ G.edgeSet then (p e.1 : ℝ) else 1 - (p e.1 : ℝ)) *
-      if e.1 ∈ H.edgeSet then (edgeResampleProb q δ G e.1 : ℝ)
-      else 1 - (edgeResampleProb q δ G e.1 : ℝ)
+    (if e.val ∈ G.edgeSet then (p e.val : ℝ) else 1 - (p e.val : ℝ)) *
+      if e.val ∈ H.edgeSet then (edgeResampleProb q δ G e.val : ℝ)
+      else 1 - (edgeResampleProb q δ G e.val : ℝ)
   let a : NonDiagPair V → ℝ := fun e ↦
-    (p e.1 : ℝ) * if e.1 ∈ H.edgeSet then (1 - (δ : ℝ)) + (δ : ℝ) * (q : ℝ)
+    (p e.val : ℝ) * if e.val ∈ H.edgeSet then (1 - (δ : ℝ)) + (δ : ℝ) * (q : ℝ)
       else 1 - ((1 - (δ : ℝ)) + (δ : ℝ) * (q : ℝ))
   let b : NonDiagPair V → ℝ := fun e ↦
-    (1 - (p e.1 : ℝ)) * if e.1 ∈ H.edgeSet then (δ : ℝ) * (q : ℝ) else 1 - (δ : ℝ) * (q : ℝ)
+    (1 - (p e.val : ℝ)) * if e.val ∈ H.edgeSet then (δ : ℝ) * (q : ℝ) else 1 - (δ : ℝ) * (q : ℝ)
   have hsum : (∑ G : SimpleGraph V,
       inhomogeneousWeight p G * inhomogeneousWeight (edgeResampleProb q δ G) H) =
       ∑ G : SimpleGraph V, ∏ e : NonDiagPair V, f G e := by
@@ -689,10 +698,10 @@ theorem edgeResampleMeasure_inhomogeneousRandomMeasure {V : Type*} [Fintype V]
       prod_nonDiagSym2Finset_eq_prod_nonDiagPair, prod_nonDiagSym2Finset_eq_prod_nonDiagPair,
       ← Finset.prod_mul_distrib]
   rw [hsum, sum_simpleGraph_prod a b
-    (fun G e heG ↦ by by_cases heH : e.1 ∈ H.edgeSet <;> simp [f, a, heG, heH])
-    (fun G e heG ↦ by by_cases heH : e.1 ∈ H.edgeSet <;> simp [f, b, heG, heH])]
+    (fun G e heG ↦ by by_cases heH : e.val ∈ H.edgeSet <;> simp [f, a, heG, heH])
+    (fun G e heG ↦ by by_cases heH : e.val ∈ H.edgeSet <;> simp [f, b, heG, heH])]
   refine Finset.prod_congr rfl fun e _ ↦ ?_
-  by_cases heH : e.1 ∈ H.edgeSet
+  by_cases heH : e.val ∈ H.edgeSet
   · simp [a, b, heH, p']; ring
   · simp [a, b, heH, p']; ring
 
@@ -748,13 +757,13 @@ theorem isVertexPermInvariant_edgeResample {V : Type*} [Fintype V] (q δ : unitI
     rw [inhomogeneousWeight_def, inhomogeneousWeight_def,
       prod_nonDiagSym2Finset_eq_prod_nonDiagPair, prod_nonDiagSym2Finset_eq_prod_nonDiagPair]
     let ePerm : NonDiagPair V ≃ NonDiagPair V :=
-      { toFun := fun e ↦ ⟨Sym2.map ⇑π e.1, fun hdiag ↦ e.2 (by
+      { toFun := fun e ↦ ⟨Sym2.map ⇑π e.val, fun hdiag ↦ e.property (by
           rcases e with ⟨eVal, _⟩
           induction eVal using Sym2.ind with
           | _ u v =>
             simp only [Sym2.map_mk, Sym2.mk_isDiag_iff] at hdiag ⊢
             exact π.injective hdiag)⟩
-        invFun := fun e ↦ ⟨Sym2.map ⇑π.symm e.1, fun hdiag ↦ e.2 (by
+        invFun := fun e ↦ ⟨Sym2.map ⇑π.symm e.val, fun hdiag ↦ e.property (by
           rcases e with ⟨eVal, _⟩
           induction eVal using Sym2.ind with
           | _ u v =>
@@ -787,34 +796,34 @@ inhomogeneous random graph measure `inhomogeneousRandomMeasure V p`. -/
 theorem integral_graphChar_inhomogeneousRandomMeasure {V : Type*} [Fintype V] [DecidableEq V]
     (q : ℝ) (p : Sym2 V → unitInterval) (S : Finset (NonDiagPair V)) :
     ∫ H, graphChar q S H ∂(inhomogeneousRandomMeasure V p) =
-      ∏ e ∈ S, (((p e.1 : ℝ) - q) / Real.sqrt (q * (1 - q))) := by
+      ∏ e ∈ S, (((p e.val : ℝ) - q) / Real.sqrt (q * (1 - q))) := by
   classical
   let sd : ℝ := Real.sqrt (q * (1 - q))
   let f : SimpleGraph V → NonDiagPair V → ℝ := fun H e ↦
-    (if e.1 ∈ H.edgeSet then (p e.1 : ℝ) else 1 - (p e.1 : ℝ)) *
-      if e ∈ S then ((if e.1 ∈ H.edgeSet then (1 : ℝ) else 0) - q) / sd else 1
-  let a : NonDiagPair V → ℝ := fun e ↦ (p e.1 : ℝ) * if e ∈ S then (1 - q) / sd else 1
-  let b : NonDiagPair V → ℝ := fun e ↦ (1 - (p e.1 : ℝ)) * if e ∈ S then -q / sd else 1
+    (if e.val ∈ H.edgeSet then (p e.val : ℝ) else 1 - (p e.val : ℝ)) *
+      if e ∈ S then ((if e.val ∈ H.edgeSet then (1 : ℝ) else 0) - q) / sd else 1
+  let a : NonDiagPair V → ℝ := fun e ↦ (p e.val : ℝ) * if e ∈ S then (1 - q) / sd else 1
+  let b : NonDiagPair V → ℝ := fun e ↦ (1 - (p e.val : ℝ)) * if e ∈ S then -q / sd else 1
   have hpoint : ∀ H : SimpleGraph V,
       inhomogeneousWeight p H * graphChar q S H = ∏ e : NonDiagPair V, f H e := by
     intro H
     rw [inhomogeneousWeight_def, prod_nonDiagSym2Finset_eq_prod_nonDiagPair, graphChar_eq_prod]
-    have hS : (∏ e ∈ S, ((@ite ℝ (e.1 ∈ H.edgeSet) (Classical.propDecidable _) 1 0 - q) / sd)) =
+    have hS : (∏ e ∈ S, ((@ite ℝ (e.val ∈ H.edgeSet) (Classical.propDecidable _) 1 0 - q) / sd)) =
         ∏ e : NonDiagPair V,
-          if e ∈ S then ((@ite ℝ (e.1 ∈ H.edgeSet) (Classical.propDecidable _) 1 0 - q) / sd)
+          if e ∈ S then ((@ite ℝ (e.val ∈ H.edgeSet) (Classical.propDecidable _) 1 0 - q) / sd)
           else 1 := by
       rw [Finset.prod_ite, Finset.prod_const_one, mul_one]
       simp
     rw [hS, ← Finset.prod_mul_distrib]
     refine Finset.prod_congr rfl fun e _ ↦ ?_
-    by_cases heH : e.1 ∈ H.edgeSet <;> by_cases heS : e ∈ S <;>
+    by_cases heH : e.val ∈ H.edgeSet <;> by_cases heS : e ∈ S <;>
       simp [f, heH, heS, sd]
   rw [integral_inhomogeneousRandomMeasure]
   simp_rw [hpoint]
   rw [sum_simpleGraph_prod a b
     (fun H e heH ↦ by by_cases heS : e ∈ S <;> simp [f, a, heH, heS])
     (fun H e heH ↦ by by_cases heS : e ∈ S <;> simp [f, b, heH, heS])]
-  have hfactor : ∀ e : NonDiagPair V, a e + b e = if e ∈ S then ((p e.1 : ℝ) - q) / sd else 1 :=
+  have hfactor : ∀ e : NonDiagPair V, a e + b e = if e ∈ S then ((p e.val : ℝ) - q) / sd else 1 :=
     fun e ↦ by by_cases heS : e ∈ S <;> simp [a, b, heS]; ring
   simp_rw [hfactor, Finset.prod_ite, Finset.prod_const_one, mul_one]
   simp [sd]
@@ -834,7 +843,7 @@ theorem integral_graphChar_edgeResampleMeasure {V : Type*} [Fintype V] [Decidabl
     rw [integral_graphChar_inhomogeneousRandomMeasure, graphChar_eq_prod,
       ← Finset.prod_const, ← Finset.prod_mul_distrib]
     refine Finset.prod_congr rfl fun e _ ↦ ?_
-    by_cases heG : e.1 ∈ G.edgeSet <;> simp [heG] <;> ring
+    by_cases heG : e.val ∈ G.edgeSet <;> simp [heG] <;> ring
   simp_rw [hinner, integral_const_mul]
 
 /-- $\delta$-edge resampling contracts the squared low-degree likelihood ratio norm:
@@ -850,8 +859,8 @@ theorem probNormSq_lowDegreeLikelihoodRatio_edgeResample_le
   refine add_le_add le_rfl (Finset.sum_le_sum fun S _ ↦ ?_)
   rw [integral_graphChar_edgeResampleMeasure, mul_pow]
   have hpow : ((1 - (δ : ℝ)) ^ S.card) ^ 2 ≤ 1 := by
-    have h1d0 : 0 ≤ 1 - (δ : ℝ) := sub_nonneg.mpr δ.2.2
-    have h1d1 : 1 - (δ : ℝ) ≤ 1 := by linarith [δ.2.1]
+    have h1d0 : 0 ≤ 1 - (δ : ℝ) := sub_nonneg.mpr δ.property.2
+    have h1d1 : 1 - (δ : ℝ) ≤ 1 := by linarith [δ.property.1]
     have hp1 : (1 - (δ : ℝ)) ^ S.card ≤ 1 := pow_le_one₀ h1d0 h1d1
     have hp0 : 0 ≤ (1 - (δ : ℝ)) ^ S.card := pow_nonneg h1d0 _
     nlinarith

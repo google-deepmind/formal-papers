@@ -49,6 +49,11 @@ Bianchi four-point and isotropic-finite zero-curvature holonomy identities:
   `LinearMap.BilinForm.lorentzBoost_conj_isometry`
 - `LinearMap.BilinForm.bianchiFourPoint_holonomy`, `LinearMap.BilinForm.bianchiFourPoint_unique`,
   `LinearMap.BilinForm.isotropicFinite_holonomy`
+
+## References
+
+* Joseph Cho, Mason Pember, Wayne Rossman, *Special cases of the discretization principle via
+  permutability*, arXiv:2603.21870 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -172,7 +177,8 @@ theorem wedgeSkewEndo_conj_isometry (B : LinearMap.BilinForm R V) (g : V ≃ₗ[
         g.symm.toLinearMap =
       B.wedgeSkewEndo (ExteriorAlgebra.ι R (g u) * ExteriorAlgebra.ι R (g v)) := by
   ext y
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, wedgeSkewEndo_ι_mul_ι, map_sub, map_smul]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, wedgeSkewEndo_ι_mul_ι, map_sub,
+    map_smul]
   have h1 : B (g.symm y) u = B y (g u) := by
     simpa [LinearEquiv.apply_symm_apply] using (hg (g.symm y) u).symm
   have h2 : B (g.symm y) v = B y (g v) := by
@@ -552,7 +558,8 @@ theorem lorentzBoost_conj_isometry (B : LinearMap.BilinForm K V) (g : V ≃ₗ[K
     rw [mapLine, Projectivization.submodule_mk]
     exact Submodule.mem_span_singleton_self _
   ext y
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.coe_coe,
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.coe_toLinearMap,
     B.lorentzBoost_apply_of_reps hgL (g.map_ne_zero_iff.mpr L.rep_ne_zero)
       hgL' (g.map_ne_zero_iff.mpr L'.rep_ne_zero) lam y]
   simp only [lorentzBoost, lorentzBoostVec, LinearMap.coe_mk, AddHom.coe_mk, map_add, map_smul]

@@ -1,29 +1,28 @@
 module
 
-public import PaperLib.Analysis.MvPolynomial.SchurOrthogonality
-public import Mathlib.Probability.Moments.SubGaussian
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+public import TauCeti.Geometry.Euclidean.Volume.OrthogonalGroup
+public import TauCeti.Probability.Distributions.Uniform.Sphere.Basic
+public import TauCeti.RepresentationTheory.Compact.Haar
 
+import PaperLib.Analysis.MvPolynomial.SchurOrthogonality
 import PaperLib.Probability.Concentration.JohnsonLindenstrauss
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.MeasureTheory.Integral.Layercake
+import TauCeti.Probability.Concentration.SubgaussianTail
+import TauCeti.Probability.Moments.SubGaussian.Gaussian.Real
 
 /-!
 # Schechtman–Zinn Supremum-Norm Concentration on the Euclidean Sphere
 
-This module proves elementary Gaussian sub-Gaussian tail bounds, the Schechtman–Zinn
-supremum-norm tail bound for the uniform law `TauCeti.Probability.uniformSphereMeasure` on the
-Euclidean unit sphere `S^{n-1} ⊆ ℝⁿ`, an expected-maximum `L_∞^n` bound for collections of
-(not necessarily independent) uniform random vectors on `S^{n-1}`, and the pushforward identity
-identifying a random orthogonal rotation `g ↦ g v` under `MvPolynomial.orthogonalGroupProbMeasure`
-with `uniformSphereMeasure`.
+This module proves the Schechtman–Zinn supremum-norm tail bound for the uniform law
+`TauCeti.Probability.uniformSphereMeasure` on the Euclidean unit sphere `S^{n-1} ⊆ ℝⁿ`, an
+expected-maximum `L_∞^n` bound for collections of (not necessarily independent) uniform random
+vectors on `S^{n-1}`, and the pushforward identity identifying a random orthogonal rotation
+`g ↦ g v` under `TauCeti.haarProb (Matrix.orthogonalGroup (Fin n) ℝ)` with `uniformSphereMeasure`.
 
 ## Main declarations
 
-* `ProbabilityTheory.hasSubgaussianMGF_id_stdGaussianReal`,
-  `ProbabilityTheory.HasLaw.hasSubgaussianMGF_gaussianReal`,
-  `ProbabilityTheory.measureReal_abs_ge_le_gaussianReal`,
-  `ProbabilityTheory.measureReal_abs_ge_le_of_hasLaw_gaussianReal`: standard Gaussian sub-Gaussian
-  moment-generating property and two-sided tail bounds.
 * `ProbabilityTheory.hasLaw_eval_stdGaussian`,
   `ProbabilityTheory.measureReal_abs_eval_ge_le_stdGaussian`,
   `ProbabilityTheory.measureReal_norm_lt_stdGaussian_le`,
@@ -38,79 +37,31 @@ with `uniformSphereMeasure`.
   `ProbabilityTheory.integral_iSup_linfty_le_of_hasLaw_uniformSphere_self`,
   `ProbabilityTheory.integral_iSup_linfty_le_of_hasLaw_uniformSphere_of_le`: expected-maximum
   `L_∞^n` bound `5 * √(log (max n m))` for uniform sphere vectors (`n ≥ 2`).
-* `ProbabilityTheory.hasLaw_orthogonalGroupToLinearIsometryEquiv_sphere`,
-  `ProbabilityTheory.integral_iSup_linfty_orthogonalGroupProbMeasure_le`,
+* `ProbabilityTheory.hasLaw_toLinearIsometryEquiv_haarProb_sphere`,
+  `ProbabilityTheory.integral_iSup_linfty_haarProb_le`,
   `ProbabilityTheory.exists_orthogonalGroup_linfty_le`: Haar-random orthogonal rotation pushforward
   to `uniformSphereMeasure` and deterministic rotation existence bound.
 * `ProbabilityTheory.sphere_linfty_witness_sixteen`,
   `ProbabilityTheory.orthogonalGroup_linfty_witness_sixteen`,
   `ProbabilityTheory.deterministic_sphere_linfty_sharpness_two`: non-degenerate positive
   expectation witnesses and `n = 2` deterministic sharpness check.
+
+## References
+
+* Alexandros Eskenazis, *$\varepsilon$-isometric dimension reduction for incompressible subsets
+  of $\ell_p$*, arXiv:2109.06602 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory Metric Set MvPolynomial TauCeti TauCeti.Probability
+open MeasureTheory ProbabilityTheory Metric Set TauCeti TauCeti.Probability
 open scoped ENNReal NNReal RealInnerProductSpace
 
 namespace ProbabilityTheory
 
-/-! ### 1. Standard Gaussian sub-Gaussian MGF and two-sided tail bounds -/
-
-section GaussianSubGaussian
-
-/-- The identity map on `ℝ` has sub-Gaussian moment-generating function with variance proxy `1`
-under the standard Gaussian measure `gaussianReal 0 1`. -/
-theorem hasSubgaussianMGF_id_stdGaussianReal :
-    HasSubgaussianMGF (id : ℝ → ℝ) 1 (gaussianReal 0 1) where
-  integrable_exp_mul t := by
-    have hmem : t ∈ integrableExpSet id (gaussianReal 0 1) := by
-      rw [integrableExpSet_id_gaussianReal]
-      exact mem_univ t
-    simpa [integrableExpSet] using hmem
-  mgf_le t := by
-    rw [mgf_id_gaussianReal]
-    simp
-
-/-- Any real random variable distributed as `gaussianReal 0 1` has sub-Gaussian MGF with
-variance proxy `1`. -/
-theorem HasLaw.hasSubgaussianMGF_gaussianReal {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    {X : Ω → ℝ} (hX : HasLaw X (gaussianReal 0 1) P) :
-    HasSubgaussianMGF X 1 P := by
-  refine (HasSubgaussianMGF.id_map_iff hX.aemeasurable).mp ?_
-  rw [hX.map_eq]
-  exact hasSubgaussianMGF_id_stdGaussianReal
-
-/-- Two-sided tail bound for `gaussianReal 0 1`: for `0 ≤ t`,
-`(gaussianReal 0 1).real {x | t ≤ |x|} ≤ 2 * exp (-t ^ 2 / 2)`. -/
-theorem measureReal_abs_ge_le_gaussianReal {t : ℝ} (ht : 0 ≤ t) :
-    (gaussianReal 0 1).real {x : ℝ | t ≤ |x|} ≤ 2 * Real.exp (-t ^ 2 / 2) := by
-  have hsub : {x : ℝ | t ≤ |x|} ⊆ {x : ℝ | t ≤ x} ∪ {x : ℝ | t ≤ -x} := by
-    intro x hx
-    simp only [Set.mem_ofPred_eq, Set.mem_union] at hx ⊢
-    exact le_abs.mp hx
-  have hpos := hasSubgaussianMGF_id_stdGaussianReal.measure_ge_le ht
-  have hneg := hasSubgaussianMGF_id_stdGaussianReal.neg.measure_ge_le ht
-  simp only [NNReal.coe_one, mul_one, id_eq, Pi.neg_apply] at hpos hneg
-  exact (measureReal_mono hsub).trans ((measureReal_union_le _ _).trans
-    ((add_le_add hpos hneg).trans_eq (by ring)))
-
-/-- Two-sided Gaussian tail bound transferred through `HasLaw X (gaussianReal 0 1) P`:
-for `0 ≤ t`, `P.real {ω | t ≤ |X ω|} ≤ 2 * exp (-t ^ 2 / 2)`. -/
-theorem measureReal_abs_ge_le_of_hasLaw_gaussianReal {Ω : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} {X : Ω → ℝ} (hX : HasLaw X (gaussianReal 0 1) P) {t : ℝ} (ht : 0 ≤ t) :
-    P.real {ω | t ≤ |X ω|} ≤ 2 * Real.exp (-t ^ 2 / 2) := by
-  have hs : MeasurableSet {x : ℝ | t ≤ |x|} :=
-    measurableSet_le measurable_const continuous_abs.measurable
-  have hpre : {ω | t ≤ |X ω|} = X ⁻¹' {x : ℝ | t ≤ |x|} := rfl
-  rw [hpre, measureReal_def, ← Measure.map_apply_of_aemeasurable hX.aemeasurable hs, hX.map_eq]
-  exact measureReal_abs_ge_le_gaussianReal ht
-
-end GaussianSubGaussian
-
-/-! ### 2. Standard Gaussian coordinates and Euclidean radius concentration -/
+/-! ### 1. Standard Gaussian coordinates and Euclidean radius concentration -/
 
 section StdGaussianCoordsAndNorm
 
@@ -128,8 +79,8 @@ theorem hasLaw_eval_stdGaussian {ι : Type*} [Fintype ι] (i : ι) :
 `(stdGaussian (EuclideanSpace ℝ ι)).real {x | t ≤ |x i|} ≤ 2 * exp (-t ^ 2 / 2)`. -/
 theorem measureReal_abs_eval_ge_le_stdGaussian {ι : Type*} [Fintype ι] (i : ι) {t : ℝ}
     (ht : 0 ≤ t) :
-    (stdGaussian (EuclideanSpace ℝ ι)).real {x | t ≤ |x i|} ≤ 2 * Real.exp (-t ^ 2 / 2) :=
-  measureReal_abs_ge_le_of_hasLaw_gaussianReal (hasLaw_eval_stdGaussian i) ht
+    (stdGaussian (EuclideanSpace ℝ ι)).real {x | t ≤ |x i|} ≤ 2 * Real.exp (-t ^ 2 / 2) := by
+  simpa using (hasLaw_eval_stdGaussian i).hasSubgaussianMGF.measureReal_abs_ge_le ht
 
 /-- Lower tail bound on the Euclidean norm of a standard Gaussian vector in `ℝⁿ`:
 `(stdGaussian (EuclideanSpace ℝ (Fin n))).real {x | ‖x‖ < √(n / 2)} ≤ exp (-n / 16)`. -/
@@ -255,7 +206,7 @@ theorem measureReal_uniformSphere_linfty_ge_le {n : ℕ} (hn : 12 ≤ n) {t : �
         √(n : ℝ) * ‖WithLp.toLp ∞ (u : EuclideanSpace ℝ (Fin n)).ofLp‖ :=
       continuous_const.mul
         ((PiLp.continuous_toLp ∞ _).comp
-          ((PiLp.continuous_ofLp 2 _).comp continuous_subtype_val)).norm
+          ((PiLp.continuous_ofLp 2 _).comp continuous_subtypeVal)).norm
     have hS : MeasurableSet S := measurableSet_le measurable_const hcont_linf.measurable
     have hT : MeasurableSet T := measurableSet_Ici
     have hindep : IndepFun (sphereDirection e) (fun x : EuclideanSpace ℝ (Fin n) ↦ ‖x‖) P :=
@@ -384,7 +335,7 @@ theorem integral_sup'_linfty_le_of_hasLaw_uniformSphere {Ω ι : Type*} [Measura
       √(n : ℝ) * ‖WithLp.toLp ∞ (u : EuclideanSpace ℝ (Fin n)).ofLp‖ :=
     continuous_const.mul
       ((PiLp.continuous_toLp ∞ _).comp
-        ((PiLp.continuous_ofLp 2 _).comp continuous_subtype_val)).norm
+        ((PiLp.continuous_ofLp 2 _).comp continuous_subtypeVal)).norm
   have hf_meas : ∀ i, AEMeasurable (f i) P := fun i ↦
     hcont_linf.measurable.comp_aemeasurable (hX i).aemeasurable
   have hW_meas : AEMeasurable W P := by
@@ -538,7 +489,7 @@ theorem integral_sup'_linfty_le_of_hasLaw_uniformSphere {Ω ι : Type*} [Measura
               -(4 * √(Real.log M) / 4) * (4 * √(Real.log M)) =
                   -4 * (√(Real.log M) * √(Real.log M)) := by ring
               _ = -(((4 : ℕ) : ℝ) * Real.log M) := by rw [hsq_log]; norm_num
-          rw [hpow, Real.exp_neg, Real.exp_nat_mul, Real.exp_log (by linarith)]
+          rw [hpow, Real.exp_neg, Real.exp_natCast_mul, Real.exp_log (by linarith)]
         rw [integral_const_mul, hI, hexp_val]
         have hT₀_div : T₀ / 4 = √(Real.log M) := by dsimp [T₀]; ring
         rw [show -(T₀ / 4) = -(√(Real.log M)) by rw [hT₀_div], neg_div_neg_eq]
@@ -604,7 +555,7 @@ end ExpectedMax
 
 end ProbabilityTheory
 
-/-! ### 5. Random orthogonal rotation pushforward and non-degenerate witnesses -/
+/-! ### 4. Random orthogonal rotation pushforward and non-degenerate witnesses -/
 
 namespace ProbabilityTheory
 
@@ -612,36 +563,37 @@ section OrthogonalRotation
 
 /-- For `n ≥ 1` (`[NeZero n]`) and any fixed unit vector
 `v : sphere (0 : EuclideanSpace ℝ (Fin n)) 1`, evaluating a Haar-random orthogonal matrix
-`g ∼ orthogonalGroupProbMeasure n` at `v` yields a random vector distributed as
-`uniformSphereMeasure (EuclideanSpace ℝ (Fin n))`. -/
-theorem hasLaw_orthogonalGroupToLinearIsometryEquiv_sphere {n : ℕ} [NeZero n]
+`g ∼ TauCeti.haarProb (Matrix.orthogonalGroup (Fin n) ℝ)` at `v` yields a random vector
+distributed as `uniformSphereMeasure (EuclideanSpace ℝ (Fin n))`. -/
+theorem hasLaw_toLinearIsometryEquiv_haarProb_sphere {n : ℕ} [NeZero n]
     (v : sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :
     HasLaw
       (fun g : Matrix.orthogonalGroup (Fin n) ℝ ↦
-        (⟨orthogonalGroupToLinearIsometryEquiv g (v : EuclideanSpace ℝ (Fin n)), by
-          simp⟩ :
+        (⟨Matrix.UnitaryGroup.toLinearIsometryEquiv g (v : EuclideanSpace ℝ (Fin n)), by
+          rw [mem_sphere_zero_iff_norm, LinearIsometryEquiv.norm_map, norm_eq_of_mem_sphere]⟩ :
           sphere (0 : EuclideanSpace ℝ (Fin n)) 1))
-      (uniformSphereMeasure (EuclideanSpace ℝ (Fin n))) (orthogonalGroupProbMeasure n) := by
+      (uniformSphereMeasure (EuclideanSpace ℝ (Fin n)))
+      (TauCeti.haarProb (Matrix.orthogonalGroup (Fin n) ℝ)) := by
   obtain ⟨k, hk⟩ : ∃ k, n = k + 1 := ⟨n - 1, by have := NeZero.pos n; omega⟩
   subst hk
   obtain ⟨h, hh⟩ := TauCeti.orthogonalGroupLastColumn_surjective k v
   have hact (g : Matrix.orthogonalGroup (Fin (k + 1)) ℝ) :
-      (⟨orthogonalGroupToLinearIsometryEquiv g (v : EuclideanSpace ℝ (Fin (k + 1))), by
-          simp⟩ :
+      (⟨Matrix.UnitaryGroup.toLinearIsometryEquiv g (v : EuclideanSpace ℝ (Fin (k + 1))), by
+          rw [mem_sphere_zero_iff_norm, LinearIsometryEquiv.norm_map, norm_eq_of_mem_sphere]⟩ :
         sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) =
         TauCeti.orthogonalGroupLastColumn k (g * h) := by
     apply Subtype.ext
     rw [TauCeti.coe_orthogonalGroupLastColumn, Matrix.UnitaryGroup.toLinearIsometryEquiv_mul_apply,
-      ← TauCeti.coe_orthogonalGroupLastColumn, hh, orthogonalGroupToLinearIsometryEquiv_def]
+      ← TauCeti.coe_orthogonalGroupLastColumn, hh]
   have hfun : (fun g : Matrix.orthogonalGroup (Fin (k + 1)) ℝ ↦
-      (⟨orthogonalGroupToLinearIsometryEquiv g (v : EuclideanSpace ℝ (Fin (k + 1))), by
-          simp⟩ :
+      (⟨Matrix.UnitaryGroup.toLinearIsometryEquiv g (v : EuclideanSpace ℝ (Fin (k + 1))), by
+          rw [mem_sphere_zero_iff_norm, LinearIsometryEquiv.norm_map, norm_eq_of_mem_sphere]⟩ :
         sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1)) =
       (TauCeti.orthogonalGroupLastColumn k) ∘ (· * h) :=
     funext hact
   have hm : Measurable (fun g : Matrix.orthogonalGroup (Fin (k + 1)) ℝ ↦
-      (⟨orthogonalGroupToLinearIsometryEquiv g (v : EuclideanSpace ℝ (Fin (k + 1))), by
-          simp⟩ :
+      (⟨Matrix.UnitaryGroup.toLinearIsometryEquiv g (v : EuclideanSpace ℝ (Fin (k + 1))), by
+          rw [mem_sphere_zero_iff_norm, LinearIsometryEquiv.norm_map, norm_eq_of_mem_sphere]⟩ :
         sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1)) := by
     rw [hfun]
     exact ((TauCeti.continuous_orthogonalGroupLastColumn k).comp
@@ -649,52 +601,53 @@ theorem hasLaw_orthogonalGroupToLinearIsometryEquiv_sphere {n : ℕ} [NeZero n]
   refine ⟨hm.aemeasurable, ?_⟩
   rw [hfun, ← Measure.map_map (TauCeti.continuous_orthogonalGroupLastColumn k).measurable
     (continuous_mul_const h).measurable, map_mul_right_eq_self,
-    map_orthogonalGroupLastColumn_orthogonalGroupProbMeasure]
+    MvPolynomial.map_orthogonalGroupLastColumn_haarProb]
 
-private lemma continuous_orthogonalGroupToLinearIsometryEquiv_sup {n m : ℕ} (hm : 1 ≤ m)
+private lemma continuous_toLinearIsometryEquiv_sup {n m : ℕ} (hm : 1 ≤ m)
     (v : Fin m → sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :
     Continuous fun g : Matrix.orthogonalGroup (Fin n) ℝ ↦
       Finset.univ.sup' (Finset.univ_nonempty_iff.mpr (Fin.pos_iff_nonempty.mp hm))
         (fun i ↦ √(n : ℝ) *
-          ‖WithLp.toLp ∞ (orthogonalGroupToLinearIsometryEquiv g
+          ‖WithLp.toLp ∞ (Matrix.UnitaryGroup.toLinearIsometryEquiv g
             (v i : EuclideanSpace ℝ (Fin n))).ofLp‖) := by
   let _ : Nonempty (Fin m) := Fin.pos_iff_nonempty.mp hm
   refine Continuous.finset_sup'_apply Finset.univ_nonempty fun i _ ↦ ?_
   refine continuous_const.mul ?_
   have hc : Continuous fun g : Matrix.orthogonalGroup (Fin n) ℝ ↦
-      (orthogonalGroupToLinearIsometryEquiv g (v i : EuclideanSpace ℝ (Fin n))).ofLp := by
+      (Matrix.UnitaryGroup.toLinearIsometryEquiv g (v i : EuclideanSpace ℝ (Fin n))).ofLp := by
     refine (PiLp.continuous_ofLp 2 _).comp ?_
     have hmat : (fun g : Matrix.orthogonalGroup (Fin n) ℝ ↦
-        orthogonalGroupToLinearIsometryEquiv g (v i : EuclideanSpace ℝ (Fin n))) =
+        Matrix.UnitaryGroup.toLinearIsometryEquiv g (v i : EuclideanSpace ℝ (Fin n))) =
         fun (g : Matrix.orthogonalGroup (Fin n) ℝ) ↦
-          WithLp.toLp 2 (g.1.mulVec (v i : EuclideanSpace ℝ (Fin n)).ofLp) := by
+          WithLp.toLp 2 (g.val.mulVec (v i : EuclideanSpace ℝ (Fin n)).ofLp) := by
       funext g
-      simp [orthogonalGroupToLinearIsometryEquiv_def,
-        Matrix.UnitaryGroup.toLinearIsometryEquiv_apply]
+      simp [Matrix.UnitaryGroup.toLinearIsometryEquiv_apply]
     rw [hmat]
-    exact (PiLp.continuous_toLp 2 _).comp (continuous_subtype_val.matrix_mulVec continuous_const)
+    exact (PiLp.continuous_toLp 2 _).comp (continuous_subtypeVal.matrix_mulVec continuous_const)
   exact ((PiLp.continuous_toLp ∞ _).comp hc).norm
 
 /-- Expected maximum `L_∞^n` norm of `m` unit vectors under a single Haar-random orthogonal
-rotation `g ∼ orthogonalGroupProbMeasure n`:
-`∫ g, sup_i √n * ‖WithLp.toLp ∞ (U_g (v i)).ofLp‖ ∂(orthogonalGroupProbMeasure n)`
+rotation `g ∼ TauCeti.haarProb (Matrix.orthogonalGroup (Fin n) ℝ)`:
+`∫ g, sup_i √n * ‖WithLp.toLp ∞ (U_g (v i)).ofLp‖ ∂(TauCeti.haarProb _)`
 is at most `5 * √(log (max n m))`. -/
-theorem integral_iSup_linfty_orthogonalGroupProbMeasure_le {n m : ℕ} (hn : 2 ≤ n) (hm : 1 ≤ m)
+theorem integral_iSup_linfty_haarProb_le {n m : ℕ} (hn : 2 ≤ n) (hm : 1 ≤ m)
     (v : Fin m → sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :
     ∫ g : Matrix.orthogonalGroup (Fin n) ℝ,
         Finset.univ.sup' (Finset.univ_nonempty_iff.mpr (Fin.pos_iff_nonempty.mp hm))
           (fun i ↦ √(n : ℝ) *
-            ‖WithLp.toLp ∞ (orthogonalGroupToLinearIsometryEquiv g
+            ‖WithLp.toLp ∞ (Matrix.UnitaryGroup.toLinearIsometryEquiv g
               (v i : EuclideanSpace ℝ (Fin n))).ofLp‖)
-        ∂orthogonalGroupProbMeasure n ≤
+        ∂TauCeti.haarProb (Matrix.orthogonalGroup (Fin n) ℝ) ≤
       5 * √(Real.log (max n m)) := by
   have : NeZero n := ⟨by omega⟩
   let X : Fin m → Matrix.orthogonalGroup (Fin n) ℝ →
       sphere (0 : EuclideanSpace ℝ (Fin n)) 1 :=
-    fun i g ↦ ⟨orthogonalGroupToLinearIsometryEquiv g (v i : EuclideanSpace ℝ (Fin n)), by simp⟩
+    fun i g ↦ ⟨Matrix.UnitaryGroup.toLinearIsometryEquiv g
+      (v i : EuclideanSpace ℝ (Fin n)), by
+        rw [mem_sphere_zero_iff_norm, LinearIsometryEquiv.norm_map, norm_eq_of_mem_sphere]⟩
   have hlaw : ∀ i, HasLaw (X i) (uniformSphereMeasure (EuclideanSpace ℝ (Fin n)))
-      (orthogonalGroupProbMeasure n) :=
-    fun i ↦ hasLaw_orthogonalGroupToLinearIsometryEquiv_sphere (v i)
+      (TauCeti.haarProb (Matrix.orthogonalGroup (Fin n) ℝ)) :=
+    fun i ↦ hasLaw_toLinearIsometryEquiv_haarProb_sphere (v i)
   exact integral_iSup_linfty_le_of_hasLaw_uniformSphere (X := X) hn hm hlaw
 
 /-- Deterministic existence of an orthogonal transformation `g ∈ O(n)` flattening `m` vectors
@@ -703,7 +656,7 @@ theorem integral_iSup_linfty_orthogonalGroupProbMeasure_le {n m : ℕ} (hn : 2 �
 theorem exists_orthogonalGroup_linfty_le {n m : ℕ} (hn : 2 ≤ n) (hm : 1 ≤ m)
     (x : Fin m → EuclideanSpace ℝ (Fin n)) (hx : ∀ i, ‖x i‖ ≤ √(n : ℝ)) :
     ∃ g : Matrix.orthogonalGroup (Fin n) ℝ,
-      ∀ i, ‖WithLp.toLp ∞ (orthogonalGroupToLinearIsometryEquiv g (x i)).ofLp‖ ≤
+      ∀ i, ‖WithLp.toLp ∞ (Matrix.UnitaryGroup.toLinearIsometryEquiv g (x i)).ofLp‖ ≤
         5 * √(Real.log (max n m)) := by
   have hn_pos : 0 < n := by omega
   let e : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 :=
@@ -712,42 +665,44 @@ theorem exists_orthogonalGroup_linfty_le {n m : ℕ} (hn : 2 ≤ n) (hm : 1 ≤ 
   let F : Matrix.orthogonalGroup (Fin n) ℝ → ℝ := fun g ↦
     Finset.univ.sup' (Finset.univ_nonempty_iff.mpr (Fin.pos_iff_nonempty.mp hm))
       (fun i ↦ √(n : ℝ) *
-        ‖WithLp.toLp ∞ (orthogonalGroupToLinearIsometryEquiv g
+        ‖WithLp.toLp ∞ (Matrix.UnitaryGroup.toLinearIsometryEquiv g
           (v i : EuclideanSpace ℝ (Fin n))).ofLp‖)
-  have hcont_F : Continuous F := continuous_orthogonalGroupToLinearIsometryEquiv_sup hm v
-  have hint_F : Integrable F (orthogonalGroupProbMeasure n) :=
+  have hcont_F : Continuous F := continuous_toLinearIsometryEquiv_sup hm v
+  have hint_F : Integrable F (TauCeti.haarProb (Matrix.orthogonalGroup (Fin n) ℝ)) :=
     hcont_F.integrable_of_hasCompactSupport (.of_compactSpace _)
-  have hle_int : ∫ g, F g ∂orthogonalGroupProbMeasure n ≤ 5 * √(Real.log (max n m)) :=
-    integral_iSup_linfty_orthogonalGroupProbMeasure_le hn hm v
+  have hle_int : ∫ g, F g ∂TauCeti.haarProb (Matrix.orthogonalGroup (Fin n) ℝ) ≤
+      5 * √(Real.log (max n m)) :=
+    integral_iSup_linfty_haarProb_le hn hm v
   obtain ⟨g₀, -, hg₀⟩ := isCompact_univ.exists_isMinOn ⟨1, mem_univ 1⟩ hcont_F.continuousOn
   have hg₀_le : F g₀ ≤ 5 * √(Real.log (max n m)) := by
     have hconst : ∫ _g : Matrix.orthogonalGroup (Fin n) ℝ, F g₀
-        ∂orthogonalGroupProbMeasure n = F g₀ := by
+        ∂TauCeti.haarProb (Matrix.orthogonalGroup (Fin n) ℝ) = F g₀ := by
       rw [integral_const, probReal_univ, one_smul]
-    have hmono : F g₀ ≤ ∫ g, F g ∂orthogonalGroupProbMeasure n := by
+    have hmono : F g₀ ≤ ∫ g, F g ∂TauCeti.haarProb (Matrix.orthogonalGroup (Fin n) ℝ) := by
       rw [← hconst]
       exact integral_mono (integrable_const _) hint_F fun g ↦ hg₀ (mem_univ g)
     exact hmono.trans hle_int
   refine ⟨g₀, fun i ↦ ?_⟩
   have hdecomp : x i = ‖x i‖ • (v i : EuclideanSpace ℝ (Fin n)) :=
     (TauCeti.norm_smul_sphereDirection e (x i)).symm
-  have hnorm_xi : ‖WithLp.toLp ∞ (orthogonalGroupToLinearIsometryEquiv g₀ (x i)).ofLp‖ =
-      ‖x i‖ * ‖WithLp.toLp ∞ (orthogonalGroupToLinearIsometryEquiv g₀
+  have hnorm_xi : ‖WithLp.toLp ∞ (Matrix.UnitaryGroup.toLinearIsometryEquiv g₀ (x i)).ofLp‖ =
+      ‖x i‖ * ‖WithLp.toLp ∞ (Matrix.UnitaryGroup.toLinearIsometryEquiv g₀
         (v i : EuclideanSpace ℝ (Fin n))).ofLp‖ := by
     conv_lhs => rw [hdecomp, map_smul]
     rw [PiLp.norm_toLp, PiLp.norm_toLp]
-    change ‖‖x i‖ • (orthogonalGroupToLinearIsometryEquiv g₀
+    change ‖‖x i‖ • (Matrix.UnitaryGroup.toLinearIsometryEquiv g₀
       (v i : EuclideanSpace ℝ (Fin n))).ofLp‖ = _
     rw [norm_smul, Real.norm_of_nonneg (norm_nonneg _)]
-  have hsup_i : √(n : ℝ) * ‖WithLp.toLp ∞ (orthogonalGroupToLinearIsometryEquiv g₀
+  have hsup_i : √(n : ℝ) * ‖WithLp.toLp ∞ (Matrix.UnitaryGroup.toLinearIsometryEquiv g₀
       (v i : EuclideanSpace ℝ (Fin n))).ofLp‖ ≤ F g₀ :=
-    Finset.le_sup' (fun j ↦ √(n : ℝ) * ‖WithLp.toLp ∞ (orthogonalGroupToLinearIsometryEquiv g₀
-      (v j : EuclideanSpace ℝ (Fin n))).ofLp‖) (Finset.mem_univ i)
+    Finset.le_sup' (fun j ↦ √(n : ℝ) *
+      ‖WithLp.toLp ∞ (Matrix.UnitaryGroup.toLinearIsometryEquiv g₀
+        (v j : EuclideanSpace ℝ (Fin n))).ofLp‖) (Finset.mem_univ i)
   calc
-    ‖WithLp.toLp ∞ (orthogonalGroupToLinearIsometryEquiv g₀ (x i)).ofLp‖
-        = ‖x i‖ * ‖WithLp.toLp ∞ (orthogonalGroupToLinearIsometryEquiv g₀
+    ‖WithLp.toLp ∞ (Matrix.UnitaryGroup.toLinearIsometryEquiv g₀ (x i)).ofLp‖
+        = ‖x i‖ * ‖WithLp.toLp ∞ (Matrix.UnitaryGroup.toLinearIsometryEquiv g₀
             (v i : EuclideanSpace ℝ (Fin n))).ofLp‖ := hnorm_xi
-    _ ≤ √(n : ℝ) * ‖WithLp.toLp ∞ (orthogonalGroupToLinearIsometryEquiv g₀
+    _ ≤ √(n : ℝ) * ‖WithLp.toLp ∞ (Matrix.UnitaryGroup.toLinearIsometryEquiv g₀
           (v i : EuclideanSpace ℝ (Fin n))).ofLp‖ :=
         mul_le_mul_of_nonneg_right (hx i) (norm_nonneg _)
     _ ≤ F g₀ := hsup_i
@@ -757,7 +712,7 @@ end OrthogonalRotation
 
 end ProbabilityTheory
 
-/-! ### 6. Non-degenerate witnesses and deterministic sharpness check -/
+/-! ### 5. Non-degenerate witnesses and deterministic sharpness check -/
 
 section Witnesses
 
@@ -771,74 +726,76 @@ theorem orthogonalGroup_linfty_witness_sixteen :
     ((1 : ℝ) ≤ ∫ g : Matrix.orthogonalGroup (Fin 16) ℝ,
         Finset.univ.sup' Finset.univ_nonempty
           (fun i ↦ √(16 : ℝ) *
-            ‖WithLp.toLp ∞ (orthogonalGroupToLinearIsometryEquiv g
+            ‖WithLp.toLp ∞ (Matrix.UnitaryGroup.toLinearIsometryEquiv g
               (v i : EuclideanSpace ℝ (Fin 16))).ofLp‖)
-        ∂orthogonalGroupProbMeasure 16) ∧
+        ∂TauCeti.haarProb (Matrix.orthogonalGroup (Fin 16) ℝ)) ∧
     (∫ g : Matrix.orthogonalGroup (Fin 16) ℝ,
         Finset.univ.sup' Finset.univ_nonempty
           (fun i ↦ √(16 : ℝ) *
-            ‖WithLp.toLp ∞ (orthogonalGroupToLinearIsometryEquiv g
+            ‖WithLp.toLp ∞ (Matrix.UnitaryGroup.toLinearIsometryEquiv g
               (v i : EuclideanSpace ℝ (Fin 16))).ofLp‖)
-        ∂orthogonalGroupProbMeasure 16 ≤ 5 * √(Real.log 16)) := by
+        ∂TauCeti.haarProb (Matrix.orthogonalGroup (Fin 16) ℝ) ≤ 5 * √(Real.log 16)) := by
   intro v
-  have hup := integral_iSup_linfty_orthogonalGroupProbMeasure_le (n := 16) (m := 16)
+  have hup := integral_iSup_linfty_haarProb_le (n := 16) (m := 16)
     (by norm_num) (by norm_num) v
   simp only [max_self] at hup
   have hcont : Continuous fun g : Matrix.orthogonalGroup (Fin 16) ℝ ↦
       Finset.univ.sup' Finset.univ_nonempty
         (fun i ↦ √(16 : ℝ) *
-          ‖WithLp.toLp ∞ (orthogonalGroupToLinearIsometryEquiv g
+          ‖WithLp.toLp ∞ (Matrix.UnitaryGroup.toLinearIsometryEquiv g
             (v i : EuclideanSpace ℝ (Fin 16))).ofLp‖) :=
-    continuous_orthogonalGroupToLinearIsometryEquiv_sup (n := 16) (m := 16) (by norm_num) v
-  have hint : Integrable _ (orthogonalGroupProbMeasure 16) :=
+    continuous_toLinearIsometryEquiv_sup (n := 16) (m := 16) (by norm_num) v
+  have hint : Integrable _ (TauCeti.haarProb (Matrix.orthogonalGroup (Fin 16) ℝ)) :=
     hcont.integrable_of_hasCompactSupport (.of_compactSpace _)
   have hlow : (1 : ℝ) ≤ ∫ g : Matrix.orthogonalGroup (Fin 16) ℝ,
       Finset.univ.sup' Finset.univ_nonempty
         (fun i ↦ √(16 : ℝ) *
-          ‖WithLp.toLp ∞ (orthogonalGroupToLinearIsometryEquiv g
+          ‖WithLp.toLp ∞ (Matrix.UnitaryGroup.toLinearIsometryEquiv g
             (v i : EuclideanSpace ℝ (Fin 16))).ofLp‖)
-      ∂orthogonalGroupProbMeasure 16 := by
+      ∂TauCeti.haarProb (Matrix.orthogonalGroup (Fin 16) ℝ) := by
     have hpt : ∀ g : Matrix.orthogonalGroup (Fin 16) ℝ,
         (1 : ℝ) ≤ Finset.univ.sup' Finset.univ_nonempty
           (fun i ↦ √(16 : ℝ) *
-            ‖WithLp.toLp ∞ (orthogonalGroupToLinearIsometryEquiv g
+            ‖WithLp.toLp ∞ (Matrix.UnitaryGroup.toLinearIsometryEquiv g
               (v i : EuclideanSpace ℝ (Fin 16))).ofLp‖) := by
       intro g
       let u0 : sphere (0 : EuclideanSpace ℝ (Fin 16)) 1 :=
-        ⟨orthogonalGroupToLinearIsometryEquiv g (v 0 : EuclideanSpace ℝ (Fin 16)), by simp⟩
+        ⟨Matrix.UnitaryGroup.toLinearIsometryEquiv g (v 0 : EuclideanSpace ℝ (Fin 16)), by
+          rw [mem_sphere_zero_iff_norm, LinearIsometryEquiv.norm_map, norm_eq_of_mem_sphere]⟩
       exact (one_le_linfty_sphere (n := 16) (by norm_num) u0).trans
         (Finset.le_sup' (fun i ↦ √(16 : ℝ) *
-          ‖WithLp.toLp ∞ (orthogonalGroupToLinearIsometryEquiv g
+          ‖WithLp.toLp ∞ (Matrix.UnitaryGroup.toLinearIsometryEquiv g
             (v i : EuclideanSpace ℝ (Fin 16))).ofLp‖) (Finset.mem_univ (0 : Fin 16)))
     have hconst : (1 : ℝ) = ∫ _g : Matrix.orthogonalGroup (Fin 16) ℝ, (1 : ℝ)
-        ∂orthogonalGroupProbMeasure 16 := by
+        ∂TauCeti.haarProb (Matrix.orthogonalGroup (Fin 16) ℝ) := by
       rw [integral_const, probReal_univ, one_smul]
     exact hconst.trans_le (integral_mono (integrable_const _) hint hpt)
   exact ⟨hlow, hup⟩
 
 /-- Positive concrete `HasLaw` expectation witness (`n = 16`, `m = 16`): for the pushforward
-coordinate vectors under `MvPolynomial.orthogonalGroupProbMeasure 16`, the expected supremum
-lies strictly in `[1, 5 * √(log 16)]` with `0 < 5 * √(log 16)`. -/
+coordinate vectors under `TauCeti.haarProb (Matrix.orthogonalGroup (Fin 16) ℝ)`, the expected
+supremum lies strictly in `[1, 5 * √(log 16)]` with `0 < 5 * √(log 16)`. -/
 theorem sphere_linfty_witness_sixteen :
     let v : Fin 16 → sphere (0 : EuclideanSpace ℝ (Fin 16)) 1 :=
       fun i ↦ ⟨EuclideanSpace.single i 1, by simp⟩
     let X : Fin 16 → Matrix.orthogonalGroup (Fin 16) ℝ →
         sphere (0 : EuclideanSpace ℝ (Fin 16)) 1 :=
-      fun i g ↦ ⟨orthogonalGroupToLinearIsometryEquiv g
-          (v i : EuclideanSpace ℝ (Fin 16)), by simp⟩
+      fun i g ↦ ⟨Matrix.UnitaryGroup.toLinearIsometryEquiv g
+          (v i : EuclideanSpace ℝ (Fin 16)), by
+        rw [mem_sphere_zero_iff_norm, LinearIsometryEquiv.norm_map, norm_eq_of_mem_sphere]⟩
     (∀ i, HasLaw (X i) (uniformSphereMeasure (EuclideanSpace ℝ (Fin 16)))
-        (orthogonalGroupProbMeasure 16)) ∧
+        (TauCeti.haarProb (Matrix.orthogonalGroup (Fin 16) ℝ))) ∧
     ((1 : ℝ) ≤ ∫ g, Finset.univ.sup' Finset.univ_nonempty
         (fun i ↦ √(16 : ℝ) * ‖WithLp.toLp ∞ (X i g : EuclideanSpace ℝ (Fin 16)).ofLp‖)
-        ∂orthogonalGroupProbMeasure 16) ∧
+        ∂TauCeti.haarProb (Matrix.orthogonalGroup (Fin 16) ℝ)) ∧
     (∫ g, Finset.univ.sup' Finset.univ_nonempty
         (fun i ↦ √(16 : ℝ) * ‖WithLp.toLp ∞ (X i g : EuclideanSpace ℝ (Fin 16)).ofLp‖)
-        ∂orthogonalGroupProbMeasure 16 ≤ 5 * √(Real.log 16)) ∧
+        ∂TauCeti.haarProb (Matrix.orthogonalGroup (Fin 16) ℝ) ≤ 5 * √(Real.log 16)) ∧
     (0 < 5 * √(Real.log 16)) := by
   intro v X
   have hlaw : ∀ i, HasLaw (X i) (uniformSphereMeasure (EuclideanSpace ℝ (Fin 16)))
-      (orthogonalGroupProbMeasure 16) :=
-    fun i ↦ hasLaw_orthogonalGroupToLinearIsometryEquiv_sphere (v i)
+      (TauCeti.haarProb (Matrix.orthogonalGroup (Fin 16) ℝ)) :=
+    fun i ↦ hasLaw_toLinearIsometryEquiv_haarProb_sphere (v i)
   have hw := orthogonalGroup_linfty_witness_sixteen
   have hlog_pos : 0 < 5 * √(Real.log 16) := by
     have : (1 : ℝ) < 16 := by norm_num

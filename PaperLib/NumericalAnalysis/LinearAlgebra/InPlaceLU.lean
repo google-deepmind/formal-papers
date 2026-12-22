@@ -50,6 +50,11 @@ decompositions, and packed two-pass in-place matrix-vector multiplication:
   `Matrix.not_isUnitLowerTriangular_upper_fin_two`,
   `Matrix.not_isTransposeLU_of_not_isUpperTriangular_fin_two`,
   `Matrix.not_exists_isTransposeLU_one_swapMatrix_fin_two`.
+
+## References
+
+* Michał P. Karpowicz, *A theory of meta-factorization*, arXiv:2111.14385 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

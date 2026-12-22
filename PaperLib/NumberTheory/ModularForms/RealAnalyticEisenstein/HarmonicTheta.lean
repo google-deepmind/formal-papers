@@ -6,7 +6,8 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
 
 import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.Analysis.Distribution.SchwartzSpace.ZLattice
-import TauCeti.Analysis.Fourier.PoissonSummation
+import TauCeti.Analysis.Fourier.Poisson.Lattice
+import Mathlib.Analysis.Fourier.PoissonSummation
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Harmonic
 
 /-!
@@ -35,6 +36,11 @@ $\Theta_{z, \pm}^{(k)}(t)$.
   `ModularForm.exists_norm_harmonicThetaSign_le_exp`, `ModularForm.harmonicThetaWeakFEPair`,
   `ModularForm.isStrongFEPair_harmonicThetaWeakFEPair`: harmonic-Gaussian theta series, self-dual
   Poisson inversion, exponential decay, and strong functional-equation pairs.
+
+## References
+
+* Michael Montoro, *The Hlawka Zeta Function as a Respectable Object*, arXiv:1810.00382 (2018)
+  (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -234,13 +240,13 @@ multiplication by `i / Im(z)`. -/
 def planarLatticeDualEquiv (z : ℍ) : planarLattice z ≃ₗ[ℤ] ZLattice.dual (planarLattice z) where
   toFun w := ⟨(Complex.I / (z.im : ℂ)) * w, by
     rw [mem_dual_planarLattice_iff]
-    exact ⟨w.1, w.2, rfl⟩⟩
+    exact ⟨w.val, w.property, rfl⟩⟩
   map_add' w₁ w₂ := Subtype.ext (by simp [mul_add])
   map_smul' n w := Subtype.ext (by simp [zsmul_eq_mul]; ring)
   invFun v := ⟨-((z.im : ℂ) * Complex.I) * v, by
-    obtain ⟨w, hw, hvw⟩ := (mem_dual_planarLattice_iff z v.1).mp v.2
+    obtain ⟨w, hw, hvw⟩ := (mem_dual_planarLattice_iff z v.val).mp v.property
     have hz : (z.im : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr z.im_ne_zero
-    have heq : -((z.im : ℂ) * Complex.I) * v.1 = w := by
+    have heq : -((z.im : ℂ) * Complex.I) * v.val = w := by
       rw [hvw]
       field_simp [hz]
       simp [Complex.I_sq]
@@ -248,13 +254,13 @@ def planarLatticeDualEquiv (z : ℍ) : planarLattice z ≃ₗ[ℤ] ZLattice.dual
   left_inv w := by
     apply Subtype.ext
     have hz : (z.im : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr z.im_ne_zero
-    change -((z.im : ℂ) * Complex.I) * ((Complex.I / (z.im : ℂ)) * w.1) = w.1
+    change -((z.im : ℂ) * Complex.I) * ((Complex.I / (z.im : ℂ)) * w.val) = w.val
     field_simp [hz]
     simp [Complex.I_sq]
   right_inv v := by
     apply Subtype.ext
     have hz : (z.im : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr z.im_ne_zero
-    change (Complex.I / (z.im : ℂ)) * (-((z.im : ℂ) * Complex.I) * v.1) = v.1
+    change (Complex.I / (z.im : ℂ)) * (-((z.im : ℂ) * Complex.I) * v.val) = v.val
     field_simp [hz]
     simp [Complex.I_sq]
 
@@ -393,7 +399,7 @@ theorem sharpRealAnalyticEisensteinOne_zero_eq_epsteinZeta (g : GL(2, ℝ)⁺) {
     exact hs
   rw [sharpRealAnalyticEisensteinOne_def, sharpRealAnalyticEisenstein_eq_tsum 0 hs' g,
     Matrix.epsteinZeta_apply]
-  have hpow0 : ((g.1.det : ℝ) : ℂ) ^ (((s - 1 / 2) + (-s + 1 / 2)) / 2) = 1 := by
+  have hpow0 : ((g.val.det : ℝ) : ℂ) ^ (((s - 1 / 2) + (-s + 1 / 2)) / 2) = 1 := by
     have h0 : ((s - 1 / 2) + (-s + 1 / 2)) / 2 = 0 := by ring
     rw [h0, Complex.cpow_zero]
   have hy_eq : ((s - 1 / 2) - (-s + 1 / 2) + 1) / 2 = s := by ring
@@ -401,29 +407,29 @@ theorem sharpRealAnalyticEisensteinOne_zero_eq_epsteinZeta (g : GL(2, ℝ)⁺) {
   rw [hpow0, one_mul, hy_eq, zpow_zero, mul_one, ← tsum_mul_left]
   refine tsum_congr fun v ↦ ?_
   rw [zpow_zero, one_mul, h2s_eq, epsteinLatticeMatrix_quadratic]
-  have hv_real : (fun i : Fin 2 ↦ (v.1 i : ℝ)) ≠ 0 := by
+  have hv_real : (fun i : Fin 2 ↦ (v.val i : ℝ)) ≠ 0 := by
     intro h0
-    apply v.2
+    apply v.property
     ext i
     exact Int.cast_eq_zero.mp (congrFun h0 i)
-  have hw_ne : (v.1 0 : ℂ) * (z : ℂ) + (v.1 1 : ℂ) ≠ 0 := by
+  have hw_ne : (v.val 0 : ℂ) * (z : ℂ) + (v.val 1 : ℂ) ≠ 0 := by
     simpa using UpperHalfPlane.linear_ne_zero z hv_real
-  have hnorm_pos : 0 < ‖(v.1 0 : ℂ) * (z : ℂ) + (v.1 1 : ℂ)‖ := norm_pos_iff.mpr hw_ne
+  have hnorm_pos : 0 < ‖(v.val 0 : ℂ) * (z : ℂ) + (v.val 1 : ℂ)‖ := norm_pos_iff.mpr hw_ne
   have hy_pos : 0 < z.im := z.im_pos
-  have hdiv : ((‖(v.1 0 : ℂ) * (z : ℂ) + (v.1 1 : ℂ)‖ ^ 2 / z.im : ℝ) : ℂ) ^ (-s) =
-      (z.im : ℂ) ^ s * (‖(v.1 0 : ℂ) * (z : ℂ) + (v.1 1 : ℂ)‖ : ℂ) ^ (-2 * s) := by
+  have hdiv : ((‖(v.val 0 : ℂ) * (z : ℂ) + (v.val 1 : ℂ)‖ ^ 2 / z.im : ℝ) : ℂ) ^ (-s) =
+      (z.im : ℂ) ^ s * (‖(v.val 0 : ℂ) * (z : ℂ) + (v.val 1 : ℂ)‖ : ℂ) ^ (-2 * s) := by
     rw [div_eq_mul_inv, Complex.ofReal_mul,
-      Complex.mul_cpow_ofReal_nonneg (sq_nonneg _) (inv_nonneg.mpr hy_pos.le),
+      Complex.ofReal_mul_cpow (sq_nonneg _),
       Complex.ofReal_inv,
       Complex.inv_cpow _ _ (by rw [Complex.arg_ofReal_of_nonneg hy_pos.le]; exact Real.pi_pos.ne),
       Complex.cpow_neg (z.im : ℂ), inv_inv,
-      ← Real.rpow_two ‖(v.1 0 : ℂ) * (z : ℂ) + (v.1 1 : ℂ)‖,
+      ← Real.rpow_two ‖(v.val 0 : ℂ) * (z : ℂ) + (v.val 1 : ℂ)‖,
       ← Complex.cpow_mul_ofReal_nonneg hnorm_pos.le 2 (-s)]
     have hmul_exp : ((2 : ℝ) : ℂ) * (-s) = -2 * s := by push_cast; ring
     rw [hmul_exp, mul_comm]
   change (iwasawaY g : ℂ) ^ s *
-      (‖(v.1 0 : ℂ) * (z : ℂ) + (v.1 1 : ℂ)‖ : ℂ) ^ (-2 * s) =
-    ((‖(v.1 0 : ℂ) * (z : ℂ) + (v.1 1 : ℂ)‖ ^ 2 / z.im : ℝ) : ℂ) ^ (-s)
+      (‖(v.val 0 : ℂ) * (z : ℂ) + (v.val 1 : ℂ)‖ : ℂ) ^ (-2 * s) =
+    ((‖(v.val 0 : ℂ) * (z : ℂ) + (v.val 1 : ℂ)‖ ^ 2 / z.im : ℝ) : ℂ) ^ (-s)
   rw [show iwasawaY g = z.im from rfl, hdiv]
 
 /-! ### 2. Harmonic-Gaussian Theta Series and Self-Dual Poisson Inversion -/
@@ -793,18 +799,19 @@ private lemma exists_planarLattice_norm_sq_div_im_ge (z : ℍ) :
     exact one_ne_zero (L.injective (h1.trans (map_zero L).symm))
   set c : ℝ := ‖(L : ℂ →L[ℝ] (Fin 2 → ℝ))‖⁻¹ ^ 2 / z.im
   refine ⟨c, div_pos (sq_pos_of_pos (inv_pos.mpr hL_pos)) z.im_pos, fun v hv ↦ ?_⟩
-  obtain ⟨m, n, hmn⟩ := (mem_planarLattice_iff z v.1).mp v.2
+  obtain ⟨m, n, hmn⟩ := (mem_planarLattice_iff z v.val).mp v.property
   have hmn_ne : m ≠ 0 ∨ n ≠ 0 := by
     by_contra h
     simp only [not_or, ne_eq, not_not] at h
     apply hv
     apply Subtype.ext
     simp [hmn, h.1, h.2]
-  have hLv : L v.1 = ![(m : ℝ), (n : ℝ)] := by
+  have hLv : L v.val = ![(m : ℝ), (n : ℝ)] := by
     apply (planarCoordEquiv z).injective
-    rw [show (planarCoordEquiv z) (L v.1) = v.1 from (planarCoordEquiv z).apply_symm_apply v.1]
+    rw [show (planarCoordEquiv z) (L v.val) =
+        v.val from (planarCoordEquiv z).apply_symm_apply v.val]
     simpa [planarCoordEquiv] using hmn
-  have hnorm_ge_one : 1 ≤ ‖L v.1‖ := by
+  have hnorm_ge_one : 1 ≤ ‖L v.val‖ := by
     rw [hLv, Pi.norm_def]
     rcases hmn_ne with hm | hn
     · have hm1 : (1 : ℝ) ≤ ‖(m : ℝ)‖ := by
@@ -819,7 +826,7 @@ private lemma exists_planarLattice_norm_sq_div_im_ge (z : ℍ) :
         (Finset.le_sup (f := fun i : Fin 2 ↦ ‖![(m : ℝ), (n : ℝ)] i‖₊) (Finset.mem_univ 1)))
   have hle : 1 ≤ ‖(v : ℂ)‖ * ‖(L : ℂ →L[ℝ] (Fin 2 → ℝ))‖ := by
     rw [mul_comm]
-    exact hnorm_ge_one.trans ((L : ℂ →L[ℝ] (Fin 2 → ℝ)).le_opNorm v.1)
+    exact hnorm_ge_one.trans ((L : ℂ →L[ℝ] (Fin 2 → ℝ)).le_opNorm v.val)
   have hinv : ‖(L : ℂ →L[ℝ] (Fin 2 → ℝ))‖⁻¹ ≤ ‖(v : ℂ)‖ :=
     (inv_le_iff_one_le_mul₀ hL_pos).mpr hle
   have hsq : ‖(L : ℂ →L[ℝ] (Fin 2 → ℝ))‖⁻¹ ^ 2 ≤ ‖(v : ℂ)‖ ^ 2 :=
@@ -860,61 +867,61 @@ theorem exists_norm_harmonicThetaSign_le_exp (pos : Bool) (z : ℍ) {k : ℕ} (h
   have ht_pos : 0 < t := lt_of_lt_of_le zero_lt_one ht
   have htheta_eq : harmonicThetaSign pos z k t =
       ∑' v : {v : planarLattice z // v ≠ 0},
-        (if pos then star ((v.1 : ℂ)) else (v.1 : ℂ)) ^ (2 * k) *
-          Complex.exp (-Real.pi * t * ‖(v.1 : ℂ)‖ ^ 2 / z.im) := by
+        (if pos then star ((v.val : ℂ)) else (v.val : ℂ)) ^ (2 * k) *
+          Complex.exp (-Real.pi * t * ‖(v.val : ℂ)‖ ^ 2 / z.im) := by
     cases pos
     · exact harmonicThetaNeg_eq_tsum_ne_zero z hk t
     · exact harmonicThetaPos_eq_tsum_ne_zero z hk t
   have hnorm_sum : Summable fun v : {v : planarLattice z // v ≠ 0} ↦
-      ‖(if pos then star ((v.1 : ℂ)) else (v.1 : ℂ)) ^ (2 * k) *
-        Complex.exp (-Real.pi * t * ‖(v.1 : ℂ)‖ ^ 2 / z.im)‖ := by
+      ‖(if pos then star ((v.val : ℂ)) else (v.val : ℂ)) ^ (2 * k) *
+        Complex.exp (-Real.pi * t * ‖(v.val : ℂ)‖ ^ 2 / z.im)‖ := by
     cases pos
     · exact (summable_norm_harmonicThetaNeg z k ht_pos).subtype (· ≠ 0)
     · exact (summable_norm_harmonicThetaPos z k ht_pos).subtype (· ≠ 0)
   have hle_term : ∀ v : {v : planarLattice z // v ≠ 0},
-      ‖(if pos then star ((v.1 : ℂ)) else (v.1 : ℂ)) ^ (2 * k) *
-          Complex.exp (-Real.pi * t * ‖(v.1 : ℂ)‖ ^ 2 / z.im)‖ ≤
-        (‖(v.1 : ℂ)‖ ^ (2 * k) *
-          Real.exp (-Real.pi * ‖(v.1 : ℂ)‖ ^ 2 / (2 * z.im))) *
+      ‖(if pos then star ((v.val : ℂ)) else (v.val : ℂ)) ^ (2 * k) *
+          Complex.exp (-Real.pi * t * ‖(v.val : ℂ)‖ ^ 2 / z.im)‖ ≤
+        (‖(v.val : ℂ)‖ ^ (2 * k) *
+          Real.exp (-Real.pi * ‖(v.val : ℂ)‖ ^ 2 / (2 * z.im))) *
           Real.exp (-Real.pi * c / 2 * t) := by
     intro v
-    have hnorm_if : ‖if pos then star (v.1 : ℂ) else (v.1 : ℂ)‖ = ‖(v.1 : ℂ)‖ := by
+    have hnorm_if : ‖if pos then star (v.val : ℂ) else (v.val : ℂ)‖ = ‖(v.val : ℂ)‖ := by
       cases pos <;> simp
     have hexp_eq :
-        (-Real.pi * (t : ℂ) * (‖(v.1 : ℂ)‖ : ℂ) ^ 2 / (z.im : ℂ)) =
-          ((-Real.pi * t * ‖(v.1 : ℂ)‖ ^ 2 / z.im : ℝ) : ℂ) := by
+        (-Real.pi * (t : ℂ) * (‖(v.val : ℂ)‖ : ℂ) ^ 2 / (z.im : ℂ)) =
+          ((-Real.pi * t * ‖(v.val : ℂ)‖ ^ 2 / z.im : ℝ) : ℂ) := by
       push_cast
       ring
     rw [norm_mul, norm_pow, hnorm_if, hexp_eq, Complex.norm_exp_ofReal,
-      mul_assoc (‖(v.1 : ℂ)‖ ^ (2 * k))]
+      mul_assoc (‖(v.val : ℂ)‖ ^ (2 * k))]
     refine mul_le_mul_of_nonneg_left ?_ (pow_nonneg (norm_nonneg _) _)
     rw [← Real.exp_add]
     refine Real.exp_le_exp.mpr ?_
-    have hc_v : c ≤ ‖(v.1 : ℂ)‖ ^ 2 / z.im := hc_lb v.1 v.2
+    have hc_v : c ≤ ‖(v.val : ℂ)‖ ^ 2 / z.im := hc_lb v.val v.property
     have hhalf : t / 2 ≤ t - 1 / 2 := by linarith
     have hpi : 0 ≤ Real.pi := Real.pi_pos.le
-    have hcomb : Real.pi * (t / 2) * c ≤ Real.pi * (t - 1 / 2) * (‖(v.1 : ℂ)‖ ^ 2 / z.im) :=
+    have hcomb : Real.pi * (t / 2) * c ≤ Real.pi * (t - 1 / 2) * (‖(v.val : ℂ)‖ ^ 2 / z.im) :=
       mul_le_mul (mul_le_mul_of_nonneg_left hhalf hpi) hc_v hc_pos.le
         (mul_nonneg hpi (sub_nonneg.mpr (by linarith)))
     have hz : z.im ≠ 0 := z.im_ne_zero
-    have hsplit : -Real.pi * t * ‖(v.1 : ℂ)‖ ^ 2 / z.im =
-        -Real.pi * ‖(v.1 : ℂ)‖ ^ 2 / (2 * z.im) +
-          -(Real.pi * (t - 1 / 2) * (‖(v.1 : ℂ)‖ ^ 2 / z.im)) := by
+    have hsplit : -Real.pi * t * ‖(v.val : ℂ)‖ ^ 2 / z.im =
+        -Real.pi * ‖(v.val : ℂ)‖ ^ 2 / (2 * z.im) +
+          -(Real.pi * (t - 1 / 2) * (‖(v.val : ℂ)‖ ^ 2 / z.im)) := by
       field_simp [hz]
       ring
     rw [hsplit]
     linarith
   calc ‖harmonicThetaSign pos z k t‖
       = ‖∑' v : {v : planarLattice z // v ≠ 0},
-          (if pos then star ((v.1 : ℂ)) else (v.1 : ℂ)) ^ (2 * k) *
-            Complex.exp (-Real.pi * t * ‖(v.1 : ℂ)‖ ^ 2 / z.im)‖ := by rw [htheta_eq]
+          (if pos then star ((v.val : ℂ)) else (v.val : ℂ)) ^ (2 * k) *
+            Complex.exp (-Real.pi * t * ‖(v.val : ℂ)‖ ^ 2 / z.im)‖ := by rw [htheta_eq]
     _ ≤ ∑' v : {v : planarLattice z // v ≠ 0},
-          ‖(if pos then star ((v.1 : ℂ)) else (v.1 : ℂ)) ^ (2 * k) *
-            Complex.exp (-Real.pi * t * ‖(v.1 : ℂ)‖ ^ 2 / z.im)‖ :=
+          ‖(if pos then star ((v.val : ℂ)) else (v.val : ℂ)) ^ (2 * k) *
+            Complex.exp (-Real.pi * t * ‖(v.val : ℂ)‖ ^ 2 / z.im)‖ :=
         norm_tsum_le_tsum_norm hnorm_sum
     _ ≤ ∑' v : {v : planarLattice z // v ≠ 0},
-          (‖(v.1 : ℂ)‖ ^ (2 * k) *
-            Real.exp (-Real.pi * ‖(v.1 : ℂ)‖ ^ 2 / (2 * z.im))) *
+          (‖(v.val : ℂ)‖ ^ (2 * k) *
+            Real.exp (-Real.pi * ‖(v.val : ℂ)‖ ^ 2 / (2 * z.im))) *
             Real.exp (-Real.pi * c / 2 * t) :=
         hnorm_sum.tsum_le_tsum hle_term (hC_sum.mul_right _)
     _ = C * Real.exp (-Real.pi * c / 2 * t) := tsum_mul_right

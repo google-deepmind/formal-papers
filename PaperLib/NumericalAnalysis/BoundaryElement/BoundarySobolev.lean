@@ -771,7 +771,7 @@ theorem mean_galerkinSolution_stabilizedForm_eq_zero
     (hμe₀ : μ e₀ ≠ 0) (hα : α ≠ 0) {ℓ : StrongDual ℝ E} (hℓe₀ : ℓ e₀ = 0) :
     μ (hS.galerkinSolution V ℓ) = 0 := by
   have hvar := hS.apply_galerkinSolution_eq V ℓ he₀V
-  rw [stabilizedForm_apply, hBe₀ _ (hS.galerkinSolution V ℓ).2, zero_add, hℓe₀] at hvar
+  rw [stabilizedForm_apply, hBe₀ _ (hS.galerkinSolution V ℓ).property, zero_add, hℓe₀] at hvar
   have hmul : (α * μ e₀) * μ (hS.galerkinSolution V ℓ) = 0 := by linarith
   exact (mul_eq_zero.mp hmul).resolve_left (mul_ne_zero hα hμe₀)
 

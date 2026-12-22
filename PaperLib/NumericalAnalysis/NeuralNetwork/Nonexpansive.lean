@@ -38,6 +38,12 @@ operators:
   `NeuralNetwork.HilbertNN.lipschitzWith_one_of_separable_signDiag`,
   `NeuralNetwork.matrixToEuclideanCLM`,
   `NeuralNetwork.HilbertNN.lipschitzWith_one_of_nonneg_weights`
+
+## References
+
+* Jean-Christophe Pesquet, Audrey Repetti, Matthieu Terris, Yves Wiaux, *Learning Maximally
+  Monotone Operators for Image Recovery*, arXiv:2012.13247 (2020) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -476,7 +482,7 @@ private lemma diagWeightedCLMUpTo_update_eq {M : ℕ}
     [∀ m, NormedAddCommGroup (H m)] [∀ m, InnerProductSpace ℝ (H m)]
     (e : (m : Fin (M - 1)) → H ⟨m + 1, by omega⟩ ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (K m)))
     (Q : HilbertNN M H) (dvec : (m : Fin (M - 1)) → Fin (K m) → ℝ)
-    (m₀ : Fin (M - 1)) (v : Fin (K m₀) → ℝ) (n : ℕ) (hn1 : 1 ≤ n) (hnM : n ≤ m₀.1 + 1)
+    (m₀ : Fin (M - 1)) (v : Fin (K m₀) → ℝ) (n : ℕ) (hn1 : 1 ≤ n) (hnM : n ≤ m₀.val + 1)
     (hnM' : n ≤ M) :
     Q.diagWeightedCLMUpTo e (Function.update dvec m₀ v) n hn1 hnM' =
       Q.diagWeightedCLMUpTo e dvec n hn1 hnM' := by
@@ -487,9 +493,9 @@ private lemma diagWeightedCLMUpTo_update_eq {M : ℕ}
     · rfl
     · have hn_lt : n < M - 1 := by omega
       have hn1_pos : 1 ≤ n + 1 := by omega
-      have hn_le : n + 1 ≤ m₀.1 + 1 := by omega
+      have hn_le : n + 1 ≤ m₀.val + 1 := by omega
       have hne : (⟨n, hn_lt⟩ : Fin (M - 1)) ≠ m₀ := fun h ↦ by
-        have hval : n = m₀.1 := congrArg Fin.val h
+        have hval : n = m₀.val := congrArg Fin.val h
         omega
       rw [HilbertNN.diagWeightedCLMUpTo_add_two, HilbertNN.diagWeightedCLMUpTo_add_two]
       have hupd : Function.update dvec m₀ v ⟨n, hn_lt⟩ = dvec ⟨n, hn_lt⟩ :=
@@ -524,7 +530,7 @@ private lemma diagWeightedCLMUpTo_affine {M : ℕ}
         (Q.layers ⟨m + 1, hmM⟩).weight
       by_cases hm_eq : m' = m₀
       · let k₀' : Fin (K m') := Fin.cast (congrArg K hm_eq.symm) k₀
-        have hm_val : m = m₀.1 := congrArg Fin.val hm_eq
+        have hm_val : m = m₀.val := congrArg Fin.val hm_eq
         have hupd : ∀ t : ℝ, Function.update dvec m₀ (Function.update (dvec m₀) k₀ t) m' =
             Function.update (dvec m') k₀' t := fun t ↦ by
           ext i
@@ -611,7 +617,7 @@ private lemma opNorm_diagWeightedCLM_le {M : ℕ} (hM : 1 ≤ M)
         exact Finset.notMem_empty _
       simp only [badSet, Finset.mem_filter, Finset.mem_univ, true_and, not_and, not_not] at hnot
       exact or_iff_not_imp_left.mpr hnot
-    · obtain ⟨⟨m₀, k₀⟩, hp⟩ := Finset.nonempty_iff_ne_empty.mpr hempty
+    · obtain ⟨⟨m₀, k₀⟩, hp⟩ := Finset.ne_empty_iff_nonempty.mp hempty
       let f_lo := Function.update f m₀ (Function.update (f m₀) k₀ (lo m₀))
       let f_hi := Function.update f m₀ (Function.update (f m₀) k₀ (hi m₀))
       have hsub_lo : badSet f_lo ⊆ (badSet f).erase ⟨m₀, k₀⟩ := by
@@ -708,7 +714,7 @@ theorem HilbertNN.lipschitzWith_one_of_separable_signDiag {M : ℕ} (hM : 1 ≤ 
     LipschitzWith 1 Q.eval := by
   have hprefix : ∀ (m : ℕ) (hm : m + 1 ≤ M) (x y : H 0),
       ∃ dvec : (i : Fin (M - 1)) → Fin (K i) → ℝ,
-        (∀ i k, dvec i k ∈ Set.Icc (1 - 2 * α ⟨i.1, Nat.lt_of_lt_pred i.isLt⟩) 1) ∧
+        (∀ i k, dvec i k ∈ Set.Icc (1 - 2 * α ⟨i.val, Nat.lt_of_lt_pred i.isLt⟩) 1) ∧
         (Q.layers ⟨m, hm⟩).weight (Q.evalUpTo m (Nat.le_of_succ_le hm) x) -
           (Q.layers ⟨m, hm⟩).weight (Q.evalUpTo m (Nat.le_of_succ_le hm) y) =
           Q.diagWeightedCLMUpTo e dvec (m + 1) (Nat.succ_pos m) hm (x - y) := by
@@ -717,7 +723,7 @@ theorem HilbertNN.lipschitzWith_one_of_separable_signDiag {M : ℕ} (hM : 1 ≤ 
     | zero =>
       intro hm x y
       refine ⟨fun _ _ ↦ 1, fun i _ ↦ ?_, ?_⟩
-      · have hα := (hact ⟨i.1, Nat.lt_of_lt_pred i.isLt⟩).1
+      · have hα := (hact ⟨i.val, Nat.lt_of_lt_pred i.isLt⟩).1
         exact ⟨by linarith [hα.1], le_rfl⟩
       · rw [HilbertNN.diagWeightedCLMUpTo_one]
         exact (map_sub (Q.layers ⟨0, hm⟩).weight x y).symm
@@ -878,8 +884,8 @@ theorem HilbertNN.lipschitzWith_one_of_nonneg_weights {M : ℕ} (hM : 1 ≤ M)
     (α : Fin M → ℝ)
     (hact : ∀ m : Fin M, IsNonexpansiveAveraged (α m) (R m))
     (hsep : ∀ m : Fin (M - 1),
-      ∃ ρ : Fin (K (⟨m.1, Nat.lt_of_lt_pred m.isLt⟩ : Fin M).succ) → ℝ → ℝ,
-        ∀ z k, R ⟨m.1, Nat.lt_of_lt_pred m.isLt⟩ z k = ρ k (z k))
+      ∃ ρ : Fin (K (⟨m.val, Nat.lt_of_lt_pred m.isLt⟩ : Fin M).succ) → ℝ → ℝ,
+        ∀ z k, R ⟨m.val, Nat.lt_of_lt_pred m.isLt⟩ z k = ρ k (z k))
     (hprod : ‖(⟨fun m ↦ ⟨matrixToEuclideanCLM (W m), b m, R m⟩⟩ :
       HilbertNN M (fun m ↦ EuclideanSpace ℝ (Fin (K m)))).diagWeightedCLM hM
         (fun _ ↦ LinearIsometryEquiv.refl ℝ _) (fun _ _ ↦ 1)‖ ≤ 1) :

@@ -45,6 +45,11 @@ satisfying the same `L¹` bound.
   `MeasureTheory.forwardConvexComb_pair_half_oscillatingUnitIntervalSeq`,
   `MeasureTheory.not_tendsto_forwardConvexComb_natCast`,
   `MeasureTheory.not_ae_exists_tendsto_forwardConvexComb_natCast`.
+
+## References
+
+* Tongseok Lim, *Optimal exercise decision of American options under model uncertainty*,
+  arXiv:2310.14473 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -87,7 +92,7 @@ lemma IsForwardConvexWeightSeq.sum_eq_one (hw : IsForwardConvexWeightSeq s w) (n
 /-- Every support `s n` in a forward convex-combination weight sequence is nonempty. -/
 lemma IsForwardConvexWeightSeq.nonempty (hw : IsForwardConvexWeightSeq s w) (n : ℕ) :
     (s n).Nonempty := by
-  refine Finset.nonempty_iff_ne_empty.mpr fun h ↦ ?_
+  refine Finset.ne_empty_iff_nonempty.mp fun h ↦ ?_
   have hsum := hw.sum_eq_one n; rw [h, Finset.sum_empty] at hsum; linarith
 
 /-- Every active weight in a forward convex-combination weight sequence is at most `1`. -/

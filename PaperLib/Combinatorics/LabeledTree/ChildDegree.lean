@@ -62,6 +62,11 @@ standard Lean axioms:
 - `SimpleGraph.sum_childDeg_zero_fin_three`,
   `SimpleGraph.childDeg_starGraph_fin_three_zero`,
   `SimpleGraph.childDeg_pathGraph_three_zero`
+
+## References
+
+* Laura Eslava, Sergio I. López, Marco L. Ortiz, *A degree-biased cutting process for random
+  recursive trees*, arXiv:2408.05168 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -176,39 +181,40 @@ theorem IsOrderIncreasingTree.childDeg_eq_ncard_children {V : Type*} [LinearOrde
 has total graph degree `T.1.degree v = childDeg T.1 v + 1` (one parent and `childDeg T.1 v`
 children). -/
 theorem IncreasingTree.degree_eq_childDeg_add_one_of_ne_minVertex {V : Type*} [Fintype V]
-    [LinearOrder V] [Nonempty V] (T : IncreasingTree V) [DecidableRel T.1.Adj] {v : V}
+    [LinearOrder V] [Nonempty V] (T : IncreasingTree V) [DecidableRel T.val.Adj] {v : V}
     (hv : v ≠ minVertex V) :
-    T.1.degree v = childDeg T.1 v + 1 := by
+    T.val.degree v = childDeg T.val v + 1 := by
   classical
   rw [← card_neighborFinset_eq_degree,
     ← Finset.card_filter_add_card_filter_not (fun w ↦ v < w)]
-  have hgt : ((T.1.neighborFinset v).filter fun w ↦ v < w) =
-      Finset.univ.filter fun w ↦ T.1.Adj v w ∧ v < w := by
+  have hgt : ((T.val.neighborFinset v).filter fun w ↦ v < w) =
+      Finset.univ.filter fun w ↦ T.val.Adj v w ∧ v < w := by
     ext w; simp [mem_neighborFinset]
-  have hlt : ((T.1.neighborFinset v).filter fun w ↦ ¬ v < w) =
-      {T.2.isTree.rootParent (minVertex V) v} := by
+  have hlt : ((T.val.neighborFinset v).filter fun w ↦ ¬ v < w) =
+      {T.property.isTree.rootParent (minVertex V) v} := by
     ext w
     simp only [Finset.mem_filter, mem_neighborFinset, Finset.mem_singleton]
     constructor
     · rintro ⟨hadj, hnlt⟩
       have hwv : w < v := lt_of_le_of_ne (le_of_not_gt hnlt) hadj.ne.symm
-      exact (T.2.rootParent_eq_of_adj_of_lt T.2.isTree minVertex_le hwv hadj.symm).symm
+      exact (T.property.rootParent_eq_of_adj_of_lt T.property.isTree minVertex_le hwv
+          hadj.symm).symm
     · rintro rfl
-      exact ⟨T.2.isTree.adj_rootParent_of_ne hv,
-        not_lt_of_gt (T.2.rootParent_lt_of_ne T.2.isTree minVertex_le hv)⟩
+      exact ⟨T.property.isTree.adj_rootParent_of_ne hv,
+        not_lt_of_gt (T.property.rootParent_lt_of_ne T.property.isTree minVertex_le hv)⟩
   rw [hgt, ← childDeg_eq_card_filter, hlt, Finset.card_singleton]
 
 /-- The sum of child degrees over all vertices of an increasing tree on `V` equals
 `Fintype.card V - 1`. -/
 theorem sum_childDeg_eq_card_sub_one {V : Type*} [Fintype V] [LinearOrder V]
     (T : IncreasingTree V) :
-    ∑ v : V, childDeg T.1 v = Fintype.card V - 1 := by
+    ∑ v : V, childDeg T.val v = Fintype.card V - 1 := by
   classical
-  have hne : Nonempty V := T.2.nonempty
+  have hne : Nonempty V := T.property.nonempty
   let r := minVertex V
-  have hT : T.1.IsTree := T.2.isTree
+  have hT : T.val.IsTree := T.property.isTree
   have hchild : ∀ v : V,
-      childDeg T.1 v = (Finset.univ.filter fun w ↦ w ≠ r ∧ hT.rootParent r w = v).card := by
+      childDeg T.val v = (Finset.univ.filter fun w ↦ w ≠ r ∧ hT.rootParent r w = v).card := by
     intro v
     rw [childDeg_eq_card_filter]
     congr 1
@@ -217,9 +223,9 @@ theorem sum_childDeg_eq_card_sub_one {V : Type*} [Fintype V] [LinearOrder V]
     constructor
     · rintro ⟨hadj, hvw⟩
       have hw : w ≠ r := ne_of_gt (lt_of_le_of_lt (minVertex_le v) hvw)
-      exact ⟨hw, T.2.rootParent_eq_of_adj_of_lt hT minVertex_le hvw hadj⟩
+      exact ⟨hw, T.property.rootParent_eq_of_adj_of_lt hT minVertex_le hvw hadj⟩
     · rintro ⟨hw, rfl⟩
-      exact ⟨(hT.adj_rootParent_of_ne hw).symm, T.2.rootParent_lt_of_ne hT minVertex_le hw⟩
+      exact ⟨(hT.adj_rootParent_of_ne hw).symm, T.property.rootParent_lt_of_ne hT minVertex_le hw⟩
   simp_rw [hchild, Finset.card_filter]
   rw [Finset.sum_comm]
   have hinner : ∀ w : V,
@@ -238,8 +244,8 @@ section HarmonicExpectation
 
 private lemma childDeg_increasingTreeFinSuccEquiv (n : ℕ)
     (T : IncreasingTree (Fin (n + 1))) (k : Fin (n + 1)) :
-    childDeg T.1 k =
-      (Finset.univ.filter fun i : Fin n ↦ (increasingTreeFinSuccEquiv n T i).1 = k.1).card := by
+    childDeg T.val k =
+      (Finset.univ.filter fun i : Fin n ↦ (increasingTreeFinSuccEquiv n T i).val = k.val).card := by
   classical
   rw [childDeg_eq_card_filter]
   have h0 : (0 : Fin (n + 1)) = minVertex (Fin (n + 1)) := (minVertex_fin n).symm
@@ -250,8 +256,8 @@ private lemma childDeg_increasingTreeFinSuccEquiv (n : ℕ)
     rw [Finset.mem_filter] at hw ⊢
     refine ⟨Finset.mem_univ _, ?_⟩
     have hw_ne0 : w ≠ 0 := ne_of_gt (lt_of_le_of_lt (Fin.zero_le k) hw.2.2)
-    have hpar : T.2.isTree.rootParent (minVertex (Fin (n + 1))) w = k :=
-      T.2.rootParent_eq_of_adj_of_lt T.2.isTree minVertex_le hw.2.2 hw.2.1
+    have hpar : T.property.isTree.rootParent (minVertex (Fin (n + 1))) w = k :=
+      T.property.rootParent_eq_of_adj_of_lt T.property.isTree minVertex_le hw.2.2 hw.2.1
     rw [increasingTreeFinSuccEquiv_apply_val, Fin.succ_pred w hw_ne0, hpar]
   · intro a _ b _ hab
     exact Fin.pred_inj.mp hab
@@ -259,35 +265,35 @@ private lemma childDeg_increasingTreeFinSuccEquiv (n : ℕ)
     rw [Finset.mem_filter] at hi
     have hk_lt : k < i.succ := by
       rw [Fin.lt_def, Fin.val_succ, ← hi.2]
-      exact (increasingTreeFinSuccEquiv n T i).2
+      exact (increasingTreeFinSuccEquiv n T i).isLt
     refine ⟨i.succ, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_, hk_lt⟩, Fin.pred_succ i⟩
     have hsucc0 : i.succ ≠ minVertex (Fin (n + 1)) := h0 ▸ Fin.succ_ne_zero i
-    have hpar : T.2.isTree.rootParent (minVertex (Fin (n + 1))) i.succ = k :=
+    have hpar : T.property.isTree.rootParent (minVertex (Fin (n + 1))) i.succ = k :=
       Fin.ext (by simpa [increasingTreeFinSuccEquiv_apply_val] using hi.2)
     rw [← hpar]
-    exact (T.2.isTree.adj_rootParent_of_ne hsucc0).symm
+    exact (T.property.isTree.adj_rootParent_of_ne hsucc0).symm
 
 private lemma sum_pi_indicator_val (n : ℕ) (i : Fin n) (m : ℕ) :
-    (∑ f : (∀ j : Fin n, Fin (j.1 + 1)), if (f i).1 = m then (1 : ℝ) else 0) =
-      if m ≤ i.1 then (n ! : ℝ) * ((i.1 + 1 : ℝ))⁻¹ else 0 := by
+    (∑ f : (∀ j : Fin n, Fin (j.val + 1)), if (f i).val = m then (1 : ℝ) else 0) =
+      if m ≤ i.val then (n ! : ℝ) * ((i.val + 1 : ℝ))⁻¹ else 0 := by
   classical
-  let eSplit := Equiv.piSplitAt i (fun j : Fin n ↦ Fin (j.1 + 1))
+  let eSplit := Equiv.piSplitAt i (fun j : Fin n ↦ Fin (j.val + 1))
   rw [Fintype.sum_equiv eSplit
-    (fun f ↦ if (f i).1 = m then (1 : ℝ) else 0)
-    (fun p ↦ if p.1.1 = m then (1 : ℝ) else 0)
+    (fun f ↦ if (f i).val = m then (1 : ℝ) else 0)
+    (fun p ↦ if p.1.val = m then (1 : ℝ) else 0)
     (fun _ ↦ rfl)]
   rw [Fintype.sum_prod_type]
-  have hinner : ∀ x : Fin (i.1 + 1),
-      (∑ g : (∀ j : {j : Fin n // j ≠ i}, Fin (j.1.1 + 1)),
-        if x.1 = m then (1 : ℝ) else 0) =
-        (if x.1 = m then (1 : ℝ) else 0) *
-          ((Fintype.card (∀ j : {j : Fin n // j ≠ i}, Fin (j.1.1 + 1)) : ℕ) : ℝ) := by
+  have hinner : ∀ x : Fin (i.val + 1),
+      (∑ g : (∀ j : {j : Fin n // j ≠ i}, Fin (j.val.val + 1)),
+        if x.val = m then (1 : ℝ) else 0) =
+        (if x.val = m then (1 : ℝ) else 0) *
+          ((Fintype.card (∀ j : {j : Fin n // j ≠ i}, Fin (j.val.val + 1)) : ℕ) : ℝ) := by
     intro x
     rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_comm]
   simp_rw [hinner, ← Finset.sum_mul]
-  by_cases hm : m ≤ i.1
+  by_cases hm : m ≤ i.val
   · rw [ite_eq_left_iff.mpr fun h ↦ absurd hm h]
-    have hsum_x : (∑ x : Fin (i.1 + 1), if x.1 = m then (1 : ℝ) else 0) = 1 := by
+    have hsum_x : (∑ x : Fin (i.val + 1), if x.val = m then (1 : ℝ) else 0) = 1 := by
       rw [Finset.sum_eq_single ⟨m, Nat.lt_succ_of_le hm⟩]
       · simp
       · intro x _ hx
@@ -296,23 +302,23 @@ private lemma sum_pi_indicator_val (n : ℕ) (i : Fin n) (m : ℕ) :
     rw [hsum_x, one_mul, Fintype.card_pi]
     simp_rw [Fintype.card_fin]
     have hprod_split :
-        ((i.1 : ℝ) + 1) *
-          ((∏ j : {j : Fin n // j ≠ i}, (j.1.1 + 1) : ℕ) : ℝ) = (n ! : ℝ) := by
+        ((i.val : ℝ) + 1) *
+          ((∏ j : {j : Fin n // j ≠ i}, (j.val.val + 1) : ℕ) : ℝ) = (n ! : ℝ) := by
       norm_cast
-      have hpi : (∏ j : {j : Fin n // j ≠ i}, (j.1.1 + 1)) =
-          ∏ j ∈ Finset.univ.erase i, (j.1 + 1) := by
-        rw [← Finset.prod_subtype (Finset.univ.erase i) (fun _ ↦ by simp) (fun j ↦ j.1 + 1)]
+      have hpi : (∏ j : {j : Fin n // j ≠ i}, (j.val.val + 1)) =
+          ∏ j ∈ Finset.univ.erase i, (j.val + 1) := by
+        rw [← Finset.prod_subtype (Finset.univ.erase i) (fun _ ↦ by simp) (fun j ↦ j.val + 1)]
       rw [hpi]
       have hmul := Finset.mul_prod_erase (Finset.univ : Finset (Fin n))
-        (fun j : Fin n ↦ j.1 + 1) (Finset.mem_univ i)
+        (fun j : Fin n ↦ j.val + 1) (Finset.mem_univ i)
       rw [hmul, Fin.prod_univ_eq_prod_range (fun k ↦ k + 1) n,
         Finset.prod_range_add_one_eq_factorial]
-    have hne : ((i.1 : ℝ) + 1) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero i.1
+    have hne : ((i.val : ℝ) + 1) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero i.val
     exact (eq_mul_inv_iff_mul_eq₀ hne).mpr ((mul_comm _ _).trans hprod_split)
   · rw [ite_eq_right_iff.mpr fun h ↦ absurd h hm]
-    have hsum_zero : (∑ x : Fin (i.1 + 1), if x.1 = m then (1 : ℝ) else 0) = 0 :=
+    have hsum_zero : (∑ x : Fin (i.val + 1), if x.val = m then (1 : ℝ) else 0) = 0 :=
       Finset.sum_eq_zero fun x _ ↦
-        ite_eq_right_iff.mpr fun hxm ↦ (hm (hxm ▸ Nat.lt_succ_iff.mp x.2)).elim
+        ite_eq_right_iff.mpr fun hxm ↦ (hm (hxm ▸ Nat.lt_succ_iff.mp x.isLt)).elim
     rw [hsum_zero, zero_mul]
 
 /-- Exact child-degree sum for an arbitrary vertex `k : Fin (n + 1)` over all increasing trees on
@@ -320,31 +326,31 @@ private lemma sum_pi_indicator_val (n : ℕ) (i : Fin n) (m : ℕ) :
 `∑ T : IncreasingTree (Fin (n + 1)), (childDeg T.1 k : ℝ) =
 (n ! : ℝ) * ((harmonic n : ℝ) - (harmonic k.1 : ℝ))`. -/
 theorem sum_childDeg_fin_eq_factorial_mul_harmonic_sub (n : ℕ) (k : Fin (n + 1)) :
-    ∑ T : IncreasingTree (Fin (n + 1)), (childDeg T.1 k : ℝ) =
-      (n ! : ℝ) * ((harmonic n : ℝ) - (harmonic k.1 : ℝ)) := by
-  have hpi : (∑ T : IncreasingTree (Fin (n + 1)), (childDeg T.1 k : ℝ)) =
-      ∑ f : (∀ i : Fin n, Fin (i.1 + 1)),
-        ∑ i : Fin n, if (f i).1 = k.1 then (1 : ℝ) else 0 := by
+    ∑ T : IncreasingTree (Fin (n + 1)), (childDeg T.val k : ℝ) =
+      (n ! : ℝ) * ((harmonic n : ℝ) - (harmonic k.val : ℝ)) := by
+  have hpi : (∑ T : IncreasingTree (Fin (n + 1)), (childDeg T.val k : ℝ)) =
+      ∑ f : (∀ i : Fin n, Fin (i.val + 1)),
+        ∑ i : Fin n, if (f i).val = k.val then (1 : ℝ) else 0 := by
     refine Fintype.sum_equiv (increasingTreeFinSuccEquiv n) _ _ fun T ↦ ?_
     rw [childDeg_increasingTreeFinSuccEquiv n T k, Finset.card_filter]
     push_cast
     rfl
   rw [hpi, Finset.sum_comm]
-  simp_rw [sum_pi_indicator_val n _ k.1]
-  have hfactor : (∑ i : Fin n, if k.1 ≤ i.1 then (n ! : ℝ) * ((i.1 + 1 : ℝ))⁻¹ else 0) =
-      (n ! : ℝ) * ∑ i : Fin n, if k.1 ≤ i.1 then ((i.1 + 1 : ℝ))⁻¹ else 0 := by
+  simp_rw [sum_pi_indicator_val n _ k.val]
+  have hfactor : (∑ i : Fin n, if k.val ≤ i.val then (n ! : ℝ) * ((i.val + 1 : ℝ))⁻¹ else 0) =
+      (n ! : ℝ) * ∑ i : Fin n, if k.val ≤ i.val then ((i.val + 1 : ℝ))⁻¹ else 0 := by
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     split_ifs <;> ring
   rw [hfactor]
   congr 1
-  rw [Fin.sum_univ_eq_sum_range (fun m ↦ if k.1 ≤ m then (((m : ℝ) + 1))⁻¹ else 0) n]
-  have hk_le : k.1 ≤ n := Nat.lt_succ_iff.mp k.2
-  have hsplit : (∑ m ∈ Finset.range k.1, (((m : ℝ) + 1))⁻¹) +
-      (∑ m ∈ Finset.range n, if k.1 ≤ m then (((m : ℝ) + 1))⁻¹ else 0) =
+  rw [Fin.sum_univ_eq_sum_range (fun m ↦ if k.val ≤ m then (((m : ℝ) + 1))⁻¹ else 0) n]
+  have hk_le : k.val ≤ n := Nat.lt_succ_iff.mp k.isLt
+  have hsplit : (∑ m ∈ Finset.range k.val, (((m : ℝ) + 1))⁻¹) +
+      (∑ m ∈ Finset.range n, if k.val ≤ m then (((m : ℝ) + 1))⁻¹ else 0) =
       ∑ m ∈ Finset.range n, (((m : ℝ) + 1))⁻¹ := by
-    have hlt : (∑ m ∈ Finset.range k.1, (((m : ℝ) + 1))⁻¹) =
-        ∑ m ∈ Finset.range n, if m < k.1 then (((m : ℝ) + 1))⁻¹ else 0 := by
+    have hlt : (∑ m ∈ Finset.range k.val, (((m : ℝ) + 1))⁻¹) =
+        ∑ m ∈ Finset.range n, if m < k.val then (((m : ℝ) + 1))⁻¹ else 0 := by
       rw [← Finset.sum_filter]
       congr 1
       ext m
@@ -352,22 +358,22 @@ theorem sum_childDeg_fin_eq_factorial_mul_harmonic_sub (n : ℕ) (k : Fin (n + 1
       omega
     rw [hlt, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun m _ ↦ ?_
-    by_cases hmk : m < k.1
-    · have hnle : ¬ k.1 ≤ m := not_le_of_gt hmk
+    by_cases hmk : m < k.val
+    · have hnle : ¬ k.val ≤ m := not_le_of_gt hmk
       simp [hmk, hnle]
-    · have hle : k.1 ≤ m := le_of_not_gt hmk
+    · have hle : k.val ≤ m := le_of_not_gt hmk
       simp [hmk, hle]
   have harm : ∀ r : ℕ, (harmonic r : ℝ) = ∑ m ∈ Finset.range r, (((m : ℝ) + 1))⁻¹ := by
     intro r; rw [harmonic]; push_cast; rfl
-  rw [harm n, harm k.1]
+  rw [harm n, harm k.val]
   exact eq_sub_of_add_eq' hsplit
 
 /-- Uniform expected child degree of vertex `k : Fin (n + 1)` in a random increasing tree on
 `Fin (n + 1)` equals `(harmonic n : ℝ) - (harmonic k.1 : ℝ)`. -/
 theorem inv_card_mul_sum_childDeg_fin_eq_harmonic_sub (n : ℕ) (k : Fin (n + 1)) :
     (Fintype.card (IncreasingTree (Fin (n + 1))) : ℝ)⁻¹ *
-      ∑ T : IncreasingTree (Fin (n + 1)), (childDeg T.1 k : ℝ) =
-        (harmonic n : ℝ) - (harmonic k.1 : ℝ) := by
+      ∑ T : IncreasingTree (Fin (n + 1)), (childDeg T.val k : ℝ) =
+        (harmonic n : ℝ) - (harmonic k.val : ℝ) := by
   rw [fintypeCard_increasingTree, Fintype.card_fin, Nat.add_sub_cancel,
     sum_childDeg_fin_eq_factorial_mul_harmonic_sub]
   have hne : (n ! : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
@@ -378,7 +384,7 @@ theorem inv_card_mul_sum_childDeg_fin_eq_harmonic_sub (n : ℕ) (k : Fin (n + 1)
 ((Fintype.card V - 1)! : ℝ) * (harmonic (Fintype.card V - 1) : ℝ)`. -/
 theorem sum_childDeg_minVertex_eq_factorial_mul_harmonic
     (V : Type*) [Fintype V] [LinearOrder V] [Nonempty V] :
-    ∑ T : IncreasingTree V, (childDeg T.1 (minVertex V) : ℝ) =
+    ∑ T : IncreasingTree V, (childDeg T.val (minVertex V) : ℝ) =
       ((Fintype.card V - 1)! : ℝ) * (harmonic (Fintype.card V - 1) : ℝ) := by
   let n := Fintype.card V - 1
   have hcard : Fintype.card V = n + 1 := (Nat.sub_add_cancel (@Fintype.card_pos V _ _)).symm
@@ -386,10 +392,10 @@ theorem sum_childDeg_minVertex_eq_factorial_mul_harmonic
   have he0 : e 0 = minVertex V := by
     rw [← minVertex_fin n]
     exact minVertex_orderIso e
-  have htrans : (∑ T : IncreasingTree V, (childDeg T.1 (minVertex V) : ℝ)) =
-      ∑ T : IncreasingTree (Fin (n + 1)), (childDeg T.1 0 : ℝ) := by
+  have htrans : (∑ T : IncreasingTree V, (childDeg T.val (minVertex V) : ℝ)) =
+      ∑ T : IncreasingTree (Fin (n + 1)), (childDeg T.val 0 : ℝ) := by
     refine Fintype.sum_equiv (IncreasingTree.congrOrderIso e).symm _ _ fun T ↦ ?_
-    rw [IncreasingTree.congrOrderIso_symm_apply, ← he0, childDeg_comap_orderIso e T.1 0]
+    rw [IncreasingTree.congrOrderIso_symm_apply, ← he0, childDeg_comap_orderIso e T.val 0]
   rw [htrans, sum_childDeg_fin_eq_factorial_mul_harmonic_sub n 0]
   simp only [Fin.val_zero, harmonic_zero, Rat.cast_zero, sub_zero]
   rfl
@@ -400,7 +406,7 @@ theorem sum_childDeg_minVertex_eq_factorial_mul_harmonic
 theorem inv_card_mul_sum_childDeg_minVertex_eq_harmonic
     (V : Type*) [Fintype V] [LinearOrder V] [Nonempty V] :
     (Fintype.card (IncreasingTree V) : ℝ)⁻¹ *
-      ∑ T : IncreasingTree V, (childDeg T.1 (minVertex V) : ℝ) =
+      ∑ T : IncreasingTree V, (childDeg T.val (minVertex V) : ℝ) =
         (harmonic (Fintype.card V - 1) : ℝ) := by
   rw [fintypeCard_increasingTree V, sum_childDeg_minVertex_eq_factorial_mul_harmonic V]
   have hne : ((Fintype.card V - 1)! : ℝ) ≠ 0 :=
@@ -410,11 +416,11 @@ theorem inv_card_mul_sum_childDeg_minVertex_eq_harmonic
 /-- Specialization of the root-degree sum formula to `Set.Icc 1 n` (`1 ≤ n`). -/
 theorem sum_childDeg_one_Icc_eq_factorial_mul_harmonic (n : ℕ) (hn : 1 ≤ n) :
     ∑ T : IncreasingTree (Set.Icc 1 n),
-      (childDeg T.1 ⟨1, Set.left_mem_Icc.mpr hn⟩ : ℝ) =
+      (childDeg T.val ⟨1, Set.left_mem_Icc.mpr hn⟩ : ℝ) =
         ((n - 1)! : ℝ) * (harmonic (n - 1) : ℝ) := by
   have hne : Nonempty (Set.Icc 1 n) := ⟨⟨1, Set.left_mem_Icc.mpr hn⟩⟩
   have hmin : minVertex (Set.Icc 1 n) = ⟨1, Set.left_mem_Icc.mpr hn⟩ :=
-    (eq_minVertex_of_forall_le fun x ↦ x.2.1).symm
+    (eq_minVertex_of_forall_le fun x ↦ x.property.1).symm
   have hcard : Fintype.card (Set.Icc 1 n) = n := by
     rw [Fintype.card_Icc, Nat.card_Icc]; omega
   simpa [hmin, hcard] using sum_childDeg_minVertex_eq_factorial_mul_harmonic (Set.Icc 1 n)
@@ -425,7 +431,7 @@ theorem sum_childDeg_one_Icc_eq_factorial_mul_harmonic (n : ℕ) (hn : 1 ≤ n) 
 theorem inv_card_mul_sum_childDeg_one_Icc_eq_harmonic (n : ℕ) (hn : 1 ≤ n) :
     (Fintype.card (IncreasingTree (Set.Icc 1 n)) : ℝ)⁻¹ *
       ∑ T : IncreasingTree (Set.Icc 1 n),
-        (childDeg T.1 ⟨1, Set.left_mem_Icc.mpr hn⟩ : ℝ) =
+        (childDeg T.val ⟨1, Set.left_mem_Icc.mpr hn⟩ : ℝ) =
           (harmonic (n - 1) : ℝ) := by
   rw [fintypeCard_increasingTree_Icc n hn, sum_childDeg_one_Icc_eq_factorial_mul_harmonic n hn]
   have hne : ((n - 1)! : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
@@ -440,7 +446,7 @@ section Witnesses
 /-- On `Fin 3`, the sum of root child degrees over all increasing trees equals
 `2! * harmonic 2 = 3`. -/
 theorem sum_childDeg_zero_fin_three :
-    ∑ T : IncreasingTree (Fin 3), (childDeg T.1 0 : ℝ) = 3 := by
+    ∑ T : IncreasingTree (Fin 3), (childDeg T.val 0 : ℝ) = 3 := by
   have h0 : (0 : Fin 3) = minVertex (Fin 3) := (minVertex_fin 2).symm
   rw [h0, sum_childDeg_minVertex_eq_factorial_mul_harmonic, Fintype.card_fin]
   norm_num [harmonic, Finset.sum_range_succ]

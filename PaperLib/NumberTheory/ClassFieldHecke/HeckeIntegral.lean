@@ -8,7 +8,8 @@ import Mathlib.Analysis.Meromorphic.Basic
 import Mathlib.Analysis.Meromorphic.NormalForm
 import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 import Mathlib.RingTheory.DedekindDomain.Different
-import TauCeti.NumberTheory.LFunctions.DedekindZeta.PartialZeta
+import TauCeti.NumberTheory.LFunctions.DedekindZeta.PartialZeta.Basic
+import TauCeti.NumberTheory.LFunctions.DedekindZeta.PartialZeta.ModulusOne
 import TauCeti.NumberTheory.NumberField.Global.RayClass.Basic
 import TauCeti.NumberTheory.NumberField.Global.RayClass.Integral
 import TauCeti.NumberTheory.NumberField.Global.RayClass.MainTerm
@@ -219,7 +220,7 @@ private theorem dual_one_ne_zero :
     rw [FractionalIdeal.mem_one_iff] at ha
     obtain ⟨b, rfl⟩ := ha
     rw [Algebra.traceForm_apply, one_mul]
-    exact IsIntegrallyClosed.isIntegral_iff.mp (Algebra.isIntegral_trace b.2)
+    exact IsIntegrallyClosed.isIntegral_iff.mp (Algebra.isIntegral_trace b.property)
   rw [h0] at h1
   simp at h1
 

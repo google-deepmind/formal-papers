@@ -39,6 +39,11 @@ equivalently that the graph `{(x, f x) | x : F}` is a `K`-vector subspace of `F 
   `e ≤ Module.finrank (ZMod (ringChar F)) F`.
 * `FiniteField.IsSubfieldLinearGraph`: `K`-linearity of `f` for a subfield `K : Subfield F`,
   characterized equivalently by the graph being a `K`-submodule of `F × F`.
+
+## References
+
+* Bence Csajbók, *Extending a result of Carlitz and McConnel to polynomials which are not
+  permutations*, arXiv:2409.04045 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -285,7 +290,7 @@ def IsSubfieldLinearGraph.toLinearMap {K : Subfield F} {f : F → F}
     (hf : IsSubfieldLinearGraph K f) : F →ₗ[K] F where
   toFun := f
   map_add' := hf.1
-  map_smul' c x := hf.2 c.1 c.2 x
+  map_smul' c x := hf.2 c.val c.property x
 
 /-- Evaluation of `IsSubfieldLinearGraph.toLinearMap`. -/
 @[simp, grind =]

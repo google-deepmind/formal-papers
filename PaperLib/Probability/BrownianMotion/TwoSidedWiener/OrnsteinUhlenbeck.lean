@@ -51,6 +51,12 @@ properties:
 * `negRampTwoSided`, `negRampTwoSided_apply`, `negRampTwoSided_mem_temperedWienerSet`,
   `negRampPath`, `negRampPath_def`, `negRampPath_apply`, `ouVar_negRampPath_lt_zero`,
   `exists_ouVar_ne_zero`.
+
+## References
+
+* Anhui Gu, Yangrong Li, *Sufficient Criteria for Existence of Pullback Attractors for
+  Stochastic Lattice Dynamical Systems with Deterministic Non-autonomous Terms*, arXiv:1404.0488
+  (2014) (source licensed under CC BY 3.0).
 -/
 
 public section

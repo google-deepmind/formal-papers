@@ -45,6 +45,11 @@ subtransversality and set-valued inclusion global error bounds:
   `VariationalAnalysis.subdifferential_valueFun_core_eq`.
 - `VariationalAnalysis.valueFun_Ici_real_witness`,
   `VariationalAnalysis.dualNormalCone_graph_core_Ici_sub_real_witness`.
+
+## References
+
+* Amos Uderzo, *Marginal Analysis of Convex Optimization Problems with Set-Valued Inclusion
+  Constraints*, arXiv:2412.04155 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

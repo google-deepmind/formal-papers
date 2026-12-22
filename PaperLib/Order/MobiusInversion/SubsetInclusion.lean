@@ -52,6 +52,11 @@ set-union difference operators and measure-theoretic inclusion--exclusion for hi
   `MeasureTheory.measureReal_hitMissFilter_eq_iterDiffOp`,
   `MeasureTheory.ofReal_measureReal_hitMissFilter_eq_iterDiffOp`,
   `MeasureTheory.measureReal_hitMissFilter_eq_sum_powerset`.
+
+## References
+
+* A. R. Mirotin, *On Laplace transform on semitattices*, arXiv:2512.06857 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

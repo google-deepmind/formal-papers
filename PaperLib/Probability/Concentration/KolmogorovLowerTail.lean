@@ -23,6 +23,11 @@ Esscher tilting bounds.
   exponential lower-tail bound for independent centered bounded sums.
 - `ProbabilityTheory.iIndepFun.le_measureReal_sum_ge_of_abs_le`: reverse sub-Gaussian
   `(1 + ε) * t^2 / (2 * V)` exponential lower-tail bound under upper and lower threshold regimes.
+
+## References
+
+* Ashwin Ram, Aaditya Ramdas, *An Asymptotic Law of the Iterated Logarithm for
+  $\mathrm{KL}_{\inf}$*, arXiv:2602.05259 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -39,7 +44,7 @@ private lemma integrable_of_measurable_abs_le {Ω : Type*} [MeasurableSpace Ω] 
 
 private lemma exp_half_lt_two : Real.exp (1 / 2 : ℝ) < 2 := by
   have hsq : Real.exp (1 / 2 : ℝ) ^ 2 < (2 : ℝ) ^ 2 := by
-    calc Real.exp (1 / 2 : ℝ) ^ 2 = Real.exp 1 := by rw [← Real.exp_nat_mul]; norm_num
+    calc Real.exp (1 / 2 : ℝ) ^ 2 = Real.exp 1 := by rw [← Real.exp_natCast_mul]; norm_num
       _ < (2 : ℝ) ^ 2 := lt_trans Real.exp_one_lt_d9 (by norm_num)
   exact (pow_lt_pow_iff_left₀ (Real.exp_pos _).le (by norm_num) (by norm_num)).mp hsq
 
@@ -120,10 +125,11 @@ private lemma integral_prod_comp_of_iIndepFun {Ω ι : Type*} [MeasurableSpace �
     (hX : ∀ i ∈ s, Measurable (X i)) {φ : ι → ℝ → ℝ} (hφ : ∀ i ∈ s, Measurable (φ i))
     {B : ι → ℝ} (hB : ∀ i ∈ s, ∀ ω, |φ i (X i ω)| ≤ B i) :
     ∫ ω, (∏ i ∈ s, φ i (X i ω)) ∂μ = ∏ i ∈ s, ∫ ω, φ i (X i ω) ∂μ := by
-  let Y : s → Ω → ℝ := fun j ω ↦ φ j.1 (X j.1 ω)
-  have hY_meas : ∀ j : s, Measurable (Y j) := fun j ↦ (hφ j.1 j.2).comp (hX j.1 j.2)
+  let Y : s → Ω → ℝ := fun j ω ↦ φ j.val (X j.val ω)
+  have hY_meas : ∀ j : s, Measurable (Y j) :=
+      fun j ↦ (hφ j.val j.property).comp (hX j.val j.property)
   have hindY : iIndepFun Y μ :=
-    (hind.precomp Subtype.val_injective).comp (fun j : s ↦ φ j.1) fun j ↦ hφ j.1 j.2
+    (hind.precomp Subtype.val_injective).comp (fun j : s ↦ φ j.val) fun j ↦ hφ j.val j.property
   have h_sub : ∀ t : Finset s, ∫ ω, (∏ j ∈ t, Y j ω) ∂μ = ∏ j ∈ t, ∫ ω, Y j ω ∂μ := by
     intro t
     induction t using Finset.cons_induction with
@@ -132,11 +138,11 @@ private lemma integral_prod_comp_of_iIndepFun {Ω ι : Type*} [MeasurableSpace �
       have h_ind_jt : IndepFun (Y j) (∏ k ∈ t, Y k) μ :=
         (hindY.indepFun_finsetProd_of_notMem hY_meas hj).symm
       have hYj_int : Integrable (Y j) μ :=
-        integrable_of_measurable_abs_le (hY_meas j) fun ω ↦ hB j.1 j.2 ω
+        integrable_of_measurable_abs_le (hY_meas j) fun ω ↦ hB j.val j.property ω
       have hPt_int : Integrable (fun ω ↦ ∏ k ∈ t, Y k ω) μ :=
         integrable_of_measurable_abs_le (Finset.measurable_prod t fun k _ ↦ hY_meas k) fun ω ↦ by
           rw [Finset.abs_prod]
-          exact Finset.prod_le_prod₀ (fun _ _ ↦ abs_nonneg _) fun k _ ↦ hB k.1 k.2 ω
+          exact Finset.prod_le_prod₀ (fun _ _ ↦ abs_nonneg _) fun k _ ↦ hB k.val k.property ω
       have hPt_aesm : AEStronglyMeasurable (∏ k ∈ t, Y k) μ := by
         rw [show (∏ k ∈ t, Y k) = fun ω ↦ ∏ k ∈ t, Y k ω by ext ω; simp [Finset.prod_apply]]
         exact hPt_int.aestronglyMeasurable
@@ -532,7 +538,7 @@ theorem le_measureReal_sum_ge_tilted_of_abs_le {ξ : ι → Ω → ℝ}
   set h : ℝ := 2 * Real.exp (lam * M / 2) * Real.sqrt V
   have hh_pos : 0 < h := by dsimp only [h]; positivity
   have hh_sq : h ^ 2 = 4 * Real.exp (lam * M) * V := by
-    dsimp only [h]; rw [mul_pow, mul_pow, Real.sq_sqrt hV.le, ← Real.exp_nat_mul]; ring_nf
+    dsimp only [h]; rw [mul_pow, mul_pow, Real.sq_sqrt hV.le, ← Real.exp_natCast_mul]; ring_nf
   let A : Set Ω := {ω | |S₁ ω - μsum| ≤ h}
   have hS₁_meas : Measurable S₁ := Finset.measurable_sum s fun i hi ↦ hξ₁_meas i hi
   have hA_meas : MeasurableSet A :=

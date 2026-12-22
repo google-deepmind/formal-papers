@@ -52,6 +52,11 @@ Two reusable analytical pillars for second-order and bilevel/minimax optimizatio
   `TauCeti.hasGradientAt_comp_implicit_of_coercive_selfAdjoint`.
 * `Matrix.weightedLocalInverse_witness_fin_two`, `TauCeti.danskin_quadratic_witness_real`,
   `TauCeti.implicit_hypergradient_witness_real`.
+
+## References
+
+* Qihao Zhou, Shanshui Niu, *Accelerating Finite-Sum Bilevel Optimization with Fully First-Order
+  Oracles*, arXiv:2610.24538 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

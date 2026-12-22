@@ -9,7 +9,9 @@ public import Mathlib.MeasureTheory.Measure.Haar.Basic
 
 import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
 import TauCeti.MeasureTheory.Measure.Haar.Unique
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.Pi
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 import TauCeti.Topology.Algebra.OrthogonalGroup
@@ -27,7 +29,7 @@ inner products given an arbitrary measurable vector function of preceding column
 
 ## Main declarations
 
-- **Stiefel manifold & Euclidean column/frame operators (`\label{def:sfo-stiefel-haar}`)**:
+- **Stiefel manifold & Euclidean column/frame operators**:
   - `Matrix.Stiefel`, `Matrix.Stiefel.transpose_mul_self`, `Matrix.Stiefel.mkOfTransposeMulSelf`,
     `Matrix.setOf_transpose_mul_self_eq_one_eq_stiefelMatrixSet`, `Matrix.instCompactSpaceStiefel`:
     real Stiefel manifold subtype of `Matrix.stiefelMatrixSet (Fin d) (Fin T)`
@@ -46,23 +48,29 @@ inner products given an arbitrary measurable vector function of preceding column
     `Matrix.map_stiefelLeftMul_stiefelUniformMeasure`: canonical column projection
     $O(d) \to \mathrm{St}(d, T)$ and left-$O(d)$-invariant Stiefel uniform probability measure
     pushed forward from `MeasureTheory.orthogonalHaarProbMeasure d`.
-- **Orthogonal Haar sub-Gaussian MGF & tail bounds (`\label{thm:sfo-orthogonal-subgaussian}`)**:
+- **Orthogonal Haar sub-Gaussian MGF & tail bounds**:
   - `Matrix.integral_exp_inner_orthogonalHaarProbMeasure_le`: exact spherical sub-Gaussian MGF
     bound $\int_{O(m)} \exp\langle Q_{:, j_0}, v \rangle \, d\mu_m(Q) \le \exp(\|v\|^2 / (2 m))$
     for $1 \le m$.
   - `Matrix.orthogonalHaarProbMeasure_abs_inner_gt_le`: two-sided Chernoff tail bound
     $\mu_m(\{Q \mid \tau < |\langle Q_{:, j_0}, v \rangle|\}) \le 2 \exp(-m \tau^2 / (2 R^2))$
     whenever $\|v\| \le R$.
-- **Conditional Stiefel column concentration (`\label{thm:sfo-stiefel-conditional-cap}`)**:
+- **Conditional Stiefel column concentration**:
   - `Matrix.blockDiagOrthogonal`: block-diagonal orthogonal embedding
     $O(d - k) \hookrightarrow O(d)$ fixing the first $k$ coordinates.
   - `Matrix.stiefelUniformMeasure_abs_inner_col_gt_le`: conditional spherical cap bound
     $\nu_{d, T}(\{U \mid \tau < |\langle u_j, w(u_0, \dots, u_{k-1}) \rangle|\}) \le
     2 \exp(-(d - k) \tau^2 / (2 R^2))$ for $k \le j < T \le d$ and $\|w(\cdot)\| \le R$.
-- **Non-vacuity & sharpness witnesses (`\label{prop:sfo-stiefel-witnesses}`)**:
+- **Non-vacuity & sharpness witnesses**:
   - `Matrix.exists_stiefel_one_exact_sign_witness`: non-vacuous witness on `Stiefel 2 1`.
   - `Matrix.exists_stiefel_zero_codim_violation`: sharpness witness at $d = T = k = 1$ showing
     failure of sub-Gaussian decay when conditioning on an already-revealed column ($k > j$).
+
+## References
+
+* Yanpeng Liang, Luo Luo, *On the Complexity of Finding Stationary Points in Stochastic $(L_0,
+  L_1)$-Smooth Nonconvex Optimization*, arXiv:2610.21692 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -84,8 +92,8 @@ noncomputable section
 section StiefelGeometry
 
 /-- Orthonormality relation $U^\top U = I_T$ for any $U \in \mathrm{St}(d, T)$. -/
-theorem Stiefel.transpose_mul_self {d T : ℕ} (U : Stiefel d T) : U.1ᵀ * U.1 = 1 :=
-  Matrix.isOrthonormalCols_iff.mp (Matrix.mem_stiefelMatrixSet_iff.mp U.2)
+theorem Stiefel.transpose_mul_self {d T : ℕ} (U : Stiefel d T) : U.valᵀ * U.val = 1 :=
+  Matrix.isOrthonormalCols_iff.mp (Matrix.mem_stiefelMatrixSet_iff.mp U.property)
 
 /-- Construct an element of `Matrix.Stiefel d T` from $U^\top U = I_T$. -/
 def Stiefel.mkOfTransposeMulSelf {d T : ℕ} {U : Matrix (Fin d) (Fin T) ℝ}
@@ -94,7 +102,7 @@ def Stiefel.mkOfTransposeMulSelf {d T : ℕ} {U : Matrix (Fin d) (Fin T) ℝ}
 
 @[simp, grind =]
 theorem Stiefel.coe_mkOfTransposeMulSelf {d T : ℕ} {U : Matrix (Fin d) (Fin T) ℝ}
-    (hU : Uᵀ * U = 1) : (Stiefel.mkOfTransposeMulSelf hU).1 = U := rfl
+    (hU : Uᵀ * U = 1) : (Stiefel.mkOfTransposeMulSelf hU).val = U := rfl
 
 /-- Identification of $\{U \in \mathbb{R}^{d \times T} \mid U^\top U = I_T\}$ with
 `Matrix.stiefelMatrixSet (Fin d) (Fin T)`. -/
@@ -117,7 +125,7 @@ theorem abs_entry_le_one_of_transpose_mul_self_eq_one {d T : ℕ}
 
 /-- Every entry of $U \in \mathrm{St}(d, T)$ has absolute value at most $1$. -/
 theorem Stiefel.abs_apply_le_one {d T : ℕ} (U : Stiefel d T) (i : Fin d) (j : Fin T) :
-    |U.1 i j| ≤ 1 :=
+    |U.val i j| ≤ 1 :=
   abs_entry_le_one_of_transpose_mul_self_eq_one U.transpose_mul_self i j
 
 /-- The Stiefel locus $\{U \in \mathbb{R}^{d \times T} \mid U^\top U = I_T\}$ is closed in the
@@ -139,21 +147,21 @@ scoped instance instCompactSpaceStiefel (d T : ℕ) : CompactSpace (Stiefel d T)
 
 /-- Extract column `j` of `U : Stiefel d T` as a vector in `EuclideanSpace ℝ (Fin d)`. -/
 def stiefelCol {d T : ℕ} (U : Stiefel d T) (j : Fin T) : EuclideanSpace ℝ (Fin d) :=
-  WithLp.toLp 2 (fun i ↦ U.1 i j)
+  WithLp.toLp 2 (fun i ↦ U.val i j)
 
 theorem stiefelCol_def {d T : ℕ} (U : Stiefel d T) (j : Fin T) :
-    stiefelCol U j = WithLp.toLp 2 (fun i ↦ U.1 i j) := rfl
+    stiefelCol U j = WithLp.toLp 2 (fun i ↦ U.val i j) := rfl
 
 @[simp, grind =]
 theorem stiefelCol_apply {d T : ℕ} (U : Stiefel d T) (j : Fin T) (i : Fin d) :
-    stiefelCol U j i = U.1 i j := rfl
+    stiefelCol U j i = U.val i j := rfl
 
 /-- Continuity of `U ↦ stiefelCol U j` on `Stiefel d T`. -/
 @[fun_prop]
 theorem continuous_stiefelCol {d T : ℕ} (j : Fin T) :
     Continuous (fun U : Stiefel d T ↦ stiefelCol U j) :=
   (PiLp.continuous_toLp 2 _).comp <| continuous_pi fun i ↦
-    (continuous_apply j).comp ((continuous_apply i).comp continuous_subtype_val)
+    (continuous_apply j).comp ((continuous_apply i).comp continuous_subtypeVal)
 
 /-- Measurability of `U ↦ stiefelCol U j` on `Stiefel d T`. -/
 @[fun_prop]
@@ -231,7 +239,7 @@ theorem stiefelVec_def {d T : ℕ} (U : Stiefel d T) (y : EuclideanSpace ℝ (Fi
 @[simp, grind =]
 theorem stiefelVec_apply {d T : ℕ} (U : Stiefel d T)
     (y : EuclideanSpace ℝ (Fin T)) (i : Fin d) :
-    stiefelVec U y i = ∑ j : Fin T, y j * U.1 i j := by simp [stiefelVec_def]
+    stiefelVec U y i = ∑ j : Fin T, y j * U.val i j := by simp [stiefelVec_def]
 
 @[simp] theorem stiefelVec_zero {d T : ℕ} (U : Stiefel d T) :
     stiefelVec U 0 = 0 := by simp [stiefelVec_def]
@@ -311,35 +319,35 @@ section OrthogonalHaar
 `T` orthonormal columns (`T ≤ d`). -/
 def orthogonalToStiefel {d T : ℕ} (hTd : T ≤ d)
     (Q : Matrix.orthogonalGroup (Fin d) ℝ) : Stiefel d T :=
-  Stiefel.mkOfTransposeMulSelf (U := Matrix.of fun i j ↦ Q.1 i (Fin.castLE hTd j)) <| by
-    have hQ : Q.1ᵀ * Q.1 = 1 := (Matrix.mem_orthogonalGroup_iff' (Fin d) ℝ).1 Q.2
+  Stiefel.mkOfTransposeMulSelf (U := Matrix.of fun i j ↦ Q.val i (Fin.castLE hTd j)) <| by
+    have hQ : Q.valᵀ * Q.val = 1 := (Matrix.mem_orthogonalGroup_iff' (Fin d) ℝ).1 Q.property
     ext j₁ j₂
     have hj := congr_fun (congr_fun hQ (Fin.castLE hTd j₁)) (Fin.castLE hTd j₂)
     simpa [Matrix.mul_apply, Matrix.one_apply, Fin.castLE_inj] using hj
 
 theorem orthogonalToStiefel_def {d T : ℕ} (hTd : T ≤ d)
     (Q : Matrix.orthogonalGroup (Fin d) ℝ) :
-    (orthogonalToStiefel hTd Q).1 = Matrix.of fun i j ↦ Q.1 i (Fin.castLE hTd j) := rfl
+    (orthogonalToStiefel hTd Q).val = Matrix.of fun i j ↦ Q.val i (Fin.castLE hTd j) := rfl
 
 @[simp, grind =]
 theorem orthogonalToStiefel_apply {d T : ℕ} (hTd : T ≤ d)
     (Q : Matrix.orthogonalGroup (Fin d) ℝ) (i : Fin d) (j : Fin T) :
-    (orthogonalToStiefel hTd Q).1 i j = Q.1 i (Fin.castLE hTd j) := rfl
+    (orthogonalToStiefel hTd Q).val i j = Q.val i (Fin.castLE hTd j) := rfl
 
 @[simp, grind =]
 theorem stiefelCol_orthogonalToStiefel {d T : ℕ} (hTd : T ≤ d)
     (Q : Matrix.orthogonalGroup (Fin d) ℝ) (j : Fin T) :
     stiefelCol (orthogonalToStiefel hTd Q) j =
-      WithLp.toLp 2 (fun i ↦ Q.1 i (Fin.castLE hTd j)) := rfl
+      WithLp.toLp 2 (fun i ↦ Q.val i (Fin.castLE hTd j)) := rfl
 
 /-- Continuity of `orthogonalToStiefel hTd`. -/
 @[fun_prop]
 theorem continuous_orthogonalToStiefel {d T : ℕ} (hTd : T ≤ d) :
     Continuous (orthogonalToStiefel hTd) := by
   refine Continuous.subtype_mk (continuous_matrix fun i j ↦ ?_) _
-  change Continuous (fun Q : Matrix.orthogonalGroup (Fin d) ℝ ↦ Q.1 i (Fin.castLE hTd j))
+  change Continuous (fun Q : Matrix.orthogonalGroup (Fin d) ℝ ↦ Q.val i (Fin.castLE hTd j))
   exact (continuous_apply (Fin.castLE hTd j)).comp
-    ((continuous_apply i).comp continuous_subtype_val)
+    ((continuous_apply i).comp continuous_subtypeVal)
 
 /-- Borel measurability of `orthogonalToStiefel hTd`. -/
 @[fun_prop]
@@ -350,24 +358,24 @@ theorem measurable_orthogonalToStiefel {d T : ℕ} (hTd : T ≤ d) :
 /-- Left action of `orthogonalGroup (Fin d) ℝ` on `Stiefel d T` by matrix multiplication. -/
 def stiefelLeftMul {d T : ℕ} (Q : Matrix.orthogonalGroup (Fin d) ℝ)
     (U : Stiefel d T) : Stiefel d T :=
-  Stiefel.mkOfTransposeMulSelf (U := Q.1 * U.1) <| by
-    have hQ : Q.1ᵀ * Q.1 = 1 := (Matrix.mem_orthogonalGroup_iff' (Fin d) ℝ).1 Q.2
-    rw [Matrix.transpose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc Q.1ᵀ, hQ,
+  Stiefel.mkOfTransposeMulSelf (U := Q.val * U.val) <| by
+    have hQ : Q.valᵀ * Q.val = 1 := (Matrix.mem_orthogonalGroup_iff' (Fin d) ℝ).1 Q.property
+    rw [Matrix.transpose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc Q.valᵀ, hQ,
       Matrix.one_mul, U.transpose_mul_self]
 
 theorem stiefelLeftMul_def {d T : ℕ} (Q : Matrix.orthogonalGroup (Fin d) ℝ) (U : Stiefel d T) :
-    (stiefelLeftMul Q U).1 = Q.1 * U.1 := rfl
+    (stiefelLeftMul Q U).val = Q.val * U.val := rfl
 
 @[simp, grind =]
 theorem stiefelLeftMul_apply {d T : ℕ} (Q : Matrix.orthogonalGroup (Fin d) ℝ)
     (U : Stiefel d T) (i : Fin d) (j : Fin T) :
-    (stiefelLeftMul Q U).1 i j = (Q.1 * U.1) i j := rfl
+    (stiefelLeftMul Q U).val i j = (Q.val * U.val) i j := rfl
 
 /-- Continuity of `stiefelLeftMul Q` on `Stiefel d T`. -/
 @[fun_prop]
 theorem continuous_stiefelLeftMul {d T : ℕ} (Q : Matrix.orthogonalGroup (Fin d) ℝ) :
     Continuous (stiefelLeftMul Q : Stiefel d T → Stiefel d T) :=
-  Continuous.subtype_mk (continuous_const.matrix_mul continuous_subtype_val) _
+  Continuous.subtype_mk (continuous_const.matrix_mul continuous_subtypeVal) _
 
 /-- Measurability of `stiefelLeftMul Q` on `Stiefel d T`. -/
 @[fun_prop]
@@ -417,14 +425,14 @@ section SubGaussianOrthogonal
 
 private lemma continuous_orthogonalCol {m : ℕ} (j₀ : Fin m) :
     Continuous (fun Q : Matrix.orthogonalGroup (Fin m) ℝ ↦
-      WithLp.toLp 2 (fun i ↦ Q.1 i j₀)) :=
+      WithLp.toLp 2 (fun i ↦ Q.val i j₀)) :=
   (PiLp.continuous_toLp 2 _).comp <| continuous_pi fun i ↦
-    (continuous_apply j₀).comp ((continuous_apply i).comp continuous_subtype_val)
+    (continuous_apply j₀).comp ((continuous_apply i).comp continuous_subtypeVal)
 
 /-- Householder reflection sending any unit vector `u` to any unit vector `w`. -/
 private lemma exists_orthogonal_mulVec_eq {m : ℕ}
     {u w : EuclideanSpace ℝ (Fin m)} (hu : ‖u‖ = 1) (hw : ‖w‖ = 1) :
-    ∃ R : Matrix.orthogonalGroup (Fin m) ℝ, R.1 *ᵥ u.ofLp = w.ofLp := by
+    ∃ R : Matrix.orthogonalGroup (Fin m) ℝ, R.val *ᵥ u.ofLp = w.ofLp := by
   by_cases huw : u = w
   · subst huw; exact ⟨1, by simp⟩
   · have hn_pos : 0 < ‖u - w‖ := norm_pos_iff.mpr (sub_ne_zero.mpr huw)
@@ -465,37 +473,38 @@ private lemma exists_orthogonal_mulVec_eq {m : ℕ}
     field_simp [hn_pos.ne']; ring
 
 /-- Orthogonal invariance of the standard product Gaussian measure on `Fin m → ℝ`. -/
-private lemma map_toLin'_pi_gaussianReal {m : ℕ} (M : Matrix.orthogonalGroup (Fin m) ℝ) :
-    (Measure.pi fun _ : Fin m ↦ (gaussianReal 0 1 : Measure ℝ)).map (Matrix.toLin' M.1) =
+private lemma map_mulVecLin_pi_gaussianReal {m : ℕ} (M : Matrix.orthogonalGroup (Fin m) ℝ) :
+    (Measure.pi fun _ : Fin m ↦ (gaussianReal 0 1 : Measure ℝ)).map M.val.mulVecLin =
       Measure.pi fun _ : Fin m ↦ (gaussianReal 0 1 : Measure ℝ) := by
   let γ : Measure (Fin m → ℝ) := Measure.pi fun _ : Fin m ↦ (gaussianReal 0 1 : Measure ℝ)
-  have hdet_or := TauCeti.det_eq_one_or_neg_one_of_mem_orthogonalGroup M.2
-  have hdet_abs : |M.1.det| = 1 := by rcases hdet_or with h | h <;> simp [h]
-  have hdet_ne : M.1.det ≠ 0 := by rcases hdet_or with h | h <;> linarith
-  have hlin_meas : Measurable (Matrix.toLin' M.1) := (Matrix.toLin' M.1).continuous_on_pi.measurable
-  have hvol : (volume : Measure (Fin m → ℝ)).map (Matrix.toLin' M.1) = volume := by
+  have hdet_or := TauCeti.det_eq_one_or_neg_one_of_mem_orthogonalGroup M.property
+  have hdet_abs : |M.val.det| = 1 := by rcases hdet_or with h | h <;> simp [h]
+  have hdet_ne : M.val.det ≠ 0 := by rcases hdet_or with h | h <;> linarith
+  have hlin_meas : Measurable M.val.mulVecLin := M.val.mulVecLin.continuous_on_pi.measurable
+  have hvol : (volume : Measure (Fin m → ℝ)).map M.val.mulVecLin = volume := by
     rw [Real.map_matrix_volume_pi_eq_smul_volume_pi hdet_ne, abs_inv, hdet_abs, inv_one,
       ENNReal.ofReal_one, one_smul]
   have hpdf_inv : ∀ x : Fin m → ℝ,
-      (∏ i : Fin m, gaussianPDFReal 0 1 ((M.1 *ᵥ x) i)) =
+      (∏ i : Fin m, gaussianPDFReal 0 1 ((M.val *ᵥ x) i)) =
         ∏ i : Fin m, gaussianPDFReal 0 1 (x i) := fun x ↦ by
-    have hdot : ∑ i : Fin m, (M.1 *ᵥ x) i ^ 2 = ∑ i : Fin m, x i ^ 2 := by
-      simpa [dotProduct, sq] using (Matrix.mem_orthogonalGroup_iff_dotProduct_mulVec.mp M.2) x x
-    rw [TauCeti.Probability.prod_gaussianPDFReal_zero_one (Fin m) (M.1 *ᵥ x),
+    have hdot : ∑ i : Fin m, (M.val *ᵥ x) i ^ 2 = ∑ i : Fin m, x i ^ 2 := by
+      simpa [dotProduct, sq] using
+          (Matrix.mem_orthogonalGroup_iff_dotProduct_mulVec.mp M.property) x x
+    rw [TauCeti.Probability.prod_gaussianPDFReal_zero_one (Fin m) (M.val *ᵥ x),
       TauCeti.Probability.prod_gaussianPDFReal_zero_one (Fin m) x, hdot]
   ext s hs
-  change (γ.map (Matrix.toLin' M.1)) s = γ s
+  change (γ.map M.val.mulVecLin) s = γ s
   have hγ : γ = (volume : Measure (Fin m → ℝ)).withDensity
       fun x ↦ ENNReal.ofReal (∏ i : Fin m, gaussianPDFReal 0 1 (x i)) := by
     simpa only [MeasureTheory.volume_pi] using
       TauCeti.Probability.pi_gaussianReal_eq_withDensity (Fin m)
   rw [Measure.map_apply hlin_meas hs, hγ, withDensity_apply _ (hlin_meas hs),
     withDensity_apply _ hs]
-  have hpre : ∫⁻ x in Matrix.toLin' M.1 ⁻¹' s,
+  have hpre : ∫⁻ x in M.val.mulVecLin ⁻¹' s,
       ENNReal.ofReal (∏ i : Fin m, gaussianPDFReal 0 1 (x i)) =
-      ∫⁻ x in Matrix.toLin' M.1 ⁻¹' s,
-        ENNReal.ofReal (∏ i : Fin m, gaussianPDFReal 0 1 ((Matrix.toLin' M.1 x) i)) :=
-    setLIntegral_congr_fun (hlin_meas hs) fun x _ ↦ by simp [Matrix.toLin'_apply, hpdf_inv x]
+      ∫⁻ x in M.val.mulVecLin ⁻¹' s,
+        ENNReal.ofReal (∏ i : Fin m, gaussianPDFReal 0 1 ((M.val.mulVecLin x) i)) :=
+    setLIntegral_congr_fun (hlin_meas hs) fun x _ ↦ by simp [hpdf_inv x]
   rw [hpre]
   have hchg := setLIntegral_map (μ := (volume : Measure (Fin m → ℝ))) hs
     (TauCeti.Probability.measurable_prod_gaussianPDFReal (Fin m)).ennreal_ofReal hlin_meas
@@ -757,25 +766,25 @@ private lemma integral_sum_sq_pow_pi_gaussianReal {m : ℕ} :
 private lemma integral_inner_pow_odd_orthogonalHaarProbMeasure {m : ℕ} (j₀ : Fin m)
     (v : EuclideanSpace ℝ (Fin m)) (k : ℕ) :
     ∫ Q : Matrix.orthogonalGroup (Fin m) ℝ,
-      ⟪WithLp.toLp 2 (fun i ↦ Q.1 i j₀), v⟫ ^ (2 * k + 1)
+      ⟪WithLp.toLp 2 (fun i ↦ Q.val i j₀), v⟫ ^ (2 * k + 1)
         ∂(orthogonalHaarProbMeasure m) = 0 := by
   let negOne : Matrix.orthogonalGroup (Fin m) ℝ :=
     ⟨-1, by rw [Matrix.mem_orthogonalGroup_iff']; simp⟩
   have hcont : Continuous (fun Q : Matrix.orthogonalGroup (Fin m) ℝ ↦
-      ⟪WithLp.toLp 2 (fun i ↦ Q.1 i j₀), v⟫ ^ (2 * k + 1)) :=
+      ⟪WithLp.toLp 2 (fun i ↦ Q.val i j₀), v⟫ ^ (2 * k + 1)) :=
     ((continuous_orthogonalCol j₀).inner continuous_const).pow (2 * k + 1)
   have hinv : ∫ Q : Matrix.orthogonalGroup (Fin m) ℝ,
-      ⟪WithLp.toLp 2 (fun i ↦ Q.1 i j₀), v⟫ ^ (2 * k + 1) ∂(orthogonalHaarProbMeasure m) =
+      ⟪WithLp.toLp 2 (fun i ↦ Q.val i j₀), v⟫ ^ (2 * k + 1) ∂(orthogonalHaarProbMeasure m) =
       ∫ Q : Matrix.orthogonalGroup (Fin m) ℝ,
-        ⟪WithLp.toLp 2 (fun i ↦ (negOne * Q).1 i j₀), v⟫ ^ (2 * k + 1)
+        ⟪WithLp.toLp 2 (fun i ↦ (negOne * Q).val i j₀), v⟫ ^ (2 * k + 1)
           ∂(orthogonalHaarProbMeasure m) := by
     conv_lhs => rw [← map_mul_left_eq_self (orthogonalHaarProbMeasure m) negOne]
     exact integral_map (measurable_const_mul negOne).aemeasurable hcont.aestronglyMeasurable
   have hneg_pt : ∀ Q : Matrix.orthogonalGroup (Fin m) ℝ,
-      ⟪WithLp.toLp 2 (fun i ↦ (negOne * Q).1 i j₀), v⟫ ^ (2 * k + 1) =
-        -(⟪WithLp.toLp 2 (fun i ↦ Q.1 i j₀), v⟫ ^ (2 * k + 1)) := fun Q ↦ by
-    have hcol_neg : WithLp.toLp 2 (fun i ↦ (negOne * Q).1 i j₀) =
-        -WithLp.toLp 2 (fun i ↦ Q.1 i j₀) := by ext i; simp [negOne]
+      ⟪WithLp.toLp 2 (fun i ↦ (negOne * Q).val i j₀), v⟫ ^ (2 * k + 1) =
+        -(⟪WithLp.toLp 2 (fun i ↦ Q.val i j₀), v⟫ ^ (2 * k + 1)) := fun Q ↦ by
+    have hcol_neg : WithLp.toLp 2 (fun i ↦ (negOne * Q).val i j₀) =
+        -WithLp.toLp 2 (fun i ↦ Q.val i j₀) := by ext i; simp [negOne]
     rw [hcol_neg, inner_neg_left, (odd_two_mul_add_one k).neg_pow]
   simp_rw [hneg_pt, integral_neg] at hinv; linarith
 
@@ -797,7 +806,7 @@ private lemma mul_integral_inner_pow_two_mul_orthogonalHaarProbMeasure {m : ℕ}
     (v : EuclideanSpace ℝ (Fin m)) (k : ℕ) :
     (∏ r ∈ Finset.range k, ((m : ℝ) + 2 * (r : ℝ))) *
       (∫ Q : Matrix.orthogonalGroup (Fin m) ℝ,
-        ⟪WithLp.toLp 2 (fun i ↦ Q.1 i j₀), v⟫ ^ (2 * k) ∂(orthogonalHaarProbMeasure m)) =
+        ⟪WithLp.toLp 2 (fun i ↦ Q.val i j₀), v⟫ ^ (2 * k) ∂(orthogonalHaarProbMeasure m)) =
       ‖v‖ ^ (2 * k) * ∏ r ∈ Finset.range k, (2 * (r : ℝ) + 1) := by
   let γ : Measure (Fin m → ℝ) := Measure.pi fun _ : Fin m ↦ gaussianReal 0 1
   let μO : Measure (Matrix.orthogonalGroup (Fin m) ℝ) := orthogonalHaarProbMeasure m
@@ -808,21 +817,21 @@ private lemma mul_integral_inner_pow_two_mul_orthogonalHaarProbMeasure {m : ℕ}
   have huv_norm : ‖u_v‖ = 1 := by
     rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hv_pos.le), inv_mul_cancel₀ hv_pos.ne']
   let G : (Fin m → ℝ) × Matrix.orthogonalGroup (Fin m) ℝ → ℝ :=
-    fun p ↦ (∑ i : Fin m, p.2.1 i j₀ * p.1 i) ^ (2 * k)
+    fun p ↦ (∑ i : Fin m, p.2.val i j₀ * p.1 i) ^ (2 * k)
   have hG_cont : Continuous G := by
     refine (continuous_finsetSum Finset.univ fun i _ ↦ ?_).pow (2 * k)
-    have hQ : Continuous (fun Q : Matrix.orthogonalGroup (Fin m) ℝ ↦ Q.1 i j₀) :=
-      (continuous_apply j₀).comp ((continuous_apply i).comp continuous_subtype_val)
+    have hQ : Continuous (fun Q : Matrix.orthogonalGroup (Fin m) ℝ ↦ Q.val i j₀) :=
+      (continuous_apply j₀).comp ((continuous_apply i).comp continuous_subtypeVal)
     exact (hQ.comp continuous_snd).mul ((continuous_apply i).comp continuous_fst)
   have hG_bound : ∀ p : (Fin m → ℝ) × Matrix.orthogonalGroup (Fin m) ℝ,
       |G p| ≤ (∑ i : Fin m, p.1 i ^ 2) ^ k := by
     rintro ⟨x, Q⟩
-    have hcs : |∑ i : Fin m, Q.1 i j₀ * x i| ≤ ‖WithLp.toLp 2 x‖ := by
-      have hinner : ∑ i : Fin m, Q.1 i j₀ * x i =
-          ⟪WithLp.toLp 2 (fun i ↦ Q.1 i j₀), WithLp.toLp 2 x⟫ := by
+    have hcs : |∑ i : Fin m, Q.val i j₀ * x i| ≤ ‖WithLp.toLp 2 x‖ := by
+      have hinner : ∑ i : Fin m, Q.val i j₀ * x i =
+          ⟪WithLp.toLp 2 (fun i ↦ Q.val i j₀), WithLp.toLp 2 x⟫ := by
         simp [PiLp.inner_apply, mul_comm]
       rw [hinner]
-      have hQ_unit : ‖WithLp.toLp 2 (fun i ↦ Q.1 i j₀)‖ = 1 :=
+      have hQ_unit : ‖WithLp.toLp 2 (fun i ↦ Q.val i j₀)‖ = 1 :=
         norm_stiefelCol (orthogonalToStiefel le_rfl Q) j₀
       exact (abs_real_inner_le_norm _ _).trans_eq (by rw [hQ_unit, one_mul])
     have hpow := pow_le_pow_left₀ (abs_nonneg _) hcs (2 * k)
@@ -838,38 +847,38 @@ private lemma mul_integral_inner_pow_two_mul_orthogonalHaarProbMeasure {m : ℕ}
   have h_inner_x : ∀ Q : Matrix.orthogonalGroup (Fin m) ℝ,
       ∫ x : Fin m → ℝ, G (x, Q) ∂γ = ∏ r ∈ Finset.range k, (2 * (r : ℝ) + 1) := fun Q ↦ by
     let Qinv : Matrix.orthogonalGroup (Fin m) ℝ := Q⁻¹
-    have hQinv_coe : Qinv.1 = Q.1ᵀ := rfl
-    have hfun : ∀ x : Fin m → ℝ, G (x, Q) = (Matrix.toLin' Qinv.1 x j₀) ^ (2 * k) := fun x ↦ by
-      simp [G, Matrix.toLin'_apply, Matrix.mulVec, dotProduct, hQinv_coe, Matrix.transpose_apply]
+    have hQinv_coe : Qinv.val = Q.valᵀ := rfl
+    have hfun : ∀ x : Fin m → ℝ, G (x, Q) = (Qinv.val.mulVecLin x j₀) ^ (2 * k) := fun x ↦ by
+      simp [G, hQinv_coe, Matrix.vecMul, dotProduct, mul_comm]
     simp_rw [hfun]
-    have hchg : ∫ y : Fin m → ℝ, (y j₀) ^ (2 * k) ∂(γ.map (Matrix.toLin' Qinv.1)) =
-        ∫ x : Fin m → ℝ, (Matrix.toLin' Qinv.1 x j₀) ^ (2 * k) ∂γ :=
+    have hchg : ∫ y : Fin m → ℝ, (y j₀) ^ (2 * k) ∂(γ.map Qinv.val.mulVecLin) =
+        ∫ x : Fin m → ℝ, (Qinv.val.mulVecLin x j₀) ^ (2 * k) ∂γ :=
       integral_map (μ := γ) (f := fun y : Fin m → ℝ ↦ (y j₀) ^ (2 * k))
-        (Matrix.toLin' Qinv.1).continuous_on_pi.measurable.aemeasurable
+        Qinv.val.mulVecLin.continuous_on_pi.measurable.aemeasurable
         ((continuous_apply j₀).pow (2 * k)).aestronglyMeasurable
-    rw [← hchg, map_toLin'_pi_gaussianReal Qinv]
+    rw [← hchg, map_mulVecLin_pi_gaussianReal Qinv]
     exact integral_coord_pow_two_mul_pi_gaussianReal j₀ k
   have h_inner_Q_unit : ∀ u : EuclideanSpace ℝ (Fin m), ‖u‖ = 1 →
       ∫ Q : Matrix.orthogonalGroup (Fin m) ℝ,
-        ⟪WithLp.toLp 2 (fun i ↦ Q.1 i j₀), u⟫ ^ (2 * k) ∂μO =
+        ⟪WithLp.toLp 2 (fun i ↦ Q.val i j₀), u⟫ ^ (2 * k) ∂μO =
       ∫ Q : Matrix.orthogonalGroup (Fin m) ℝ,
-        ⟪WithLp.toLp 2 (fun i ↦ Q.1 i j₀), u_v⟫ ^ (2 * k) ∂μO := fun u hu ↦ by
+        ⟪WithLp.toLp 2 (fun i ↦ Q.val i j₀), u_v⟫ ^ (2 * k) ∂μO := fun u hu ↦ by
     obtain ⟨R, hR⟩ := exists_orthogonal_mulVec_eq huv_norm hu
     have hpt : ∀ Q : Matrix.orthogonalGroup (Fin m) ℝ,
-        ⟪WithLp.toLp 2 (fun i ↦ Q.1 i j₀), u⟫ =
-          ⟪WithLp.toLp 2 (fun i ↦ (R⁻¹ * Q).1 i j₀), u_v⟫ := fun Q ↦ by
-      have hu_eq : u = WithLp.toLp 2 (R.1 *ᵥ u_v.ofLp) := by ext i; exact (congr_fun hR i).symm
+        ⟪WithLp.toLp 2 (fun i ↦ Q.val i j₀), u⟫ =
+          ⟪WithLp.toLp 2 (fun i ↦ (R⁻¹ * Q).val i j₀), u_v⟫ := fun Q ↦ by
+      have hu_eq : u = WithLp.toLp 2 (R.val *ᵥ u_v.ofLp) := by ext i; exact (congr_fun hR i).symm
       rw [hu_eq, PiLp.inner_apply, PiLp.inner_apply]
       simp only [RCLike.inner_apply, conj_trivial]
-      change ∑ i : Fin m, (R.1 *ᵥ u_v.ofLp) i * Q.1 i j₀ =
-        ∑ r : Fin m, u_v.ofLp r * (R.1ᵀ * Q.1) r j₀
+      change ∑ i : Fin m, (R.val *ᵥ u_v.ofLp) i * Q.val i j₀ =
+        ∑ r : Fin m, u_v.ofLp r * (R.valᵀ * Q.val) r j₀
       simp only [Matrix.mulVec, dotProduct, Matrix.mul_apply, Matrix.transpose_apply,
         Finset.sum_mul, Finset.mul_sum]
       rw [Finset.sum_comm]
       exact Finset.sum_congr rfl fun r _ ↦ Finset.sum_congr rfl fun i _ ↦ by ring
     simp_rw [hpt]
     have hcont_uv : Continuous (fun Q : Matrix.orthogonalGroup (Fin m) ℝ ↦
-        ⟪WithLp.toLp 2 (fun i ↦ Q.1 i j₀), u_v⟫ ^ (2 * k)) :=
+        ⟪WithLp.toLp 2 (fun i ↦ Q.val i j₀), u_v⟫ ^ (2 * k)) :=
       ((continuous_orthogonalCol j₀).inner continuous_const).pow (2 * k)
     rw [← integral_map (measurable_const_mul R⁻¹).aemeasurable hcont_uv.aestronglyMeasurable,
       map_mul_left_eq_self μO R⁻¹]
@@ -877,9 +886,9 @@ private lemma mul_integral_inner_pow_two_mul_orthogonalHaarProbMeasure {m : ℕ}
       ∫ Q : Matrix.orthogonalGroup (Fin m) ℝ, G (x, Q) ∂μO =
         (∑ i : Fin m, x i ^ 2) ^ k *
           ∫ Q : Matrix.orthogonalGroup (Fin m) ℝ,
-            ⟪WithLp.toLp 2 (fun i ↦ Q.1 i j₀), u_v⟫ ^ (2 * k) ∂μO := fun x ↦ by
+            ⟪WithLp.toLp 2 (fun i ↦ Q.val i j₀), u_v⟫ ^ (2 * k) ∂μO := fun x ↦ by
     have hGx : ∀ Q : Matrix.orthogonalGroup (Fin m) ℝ,
-        G (x, Q) = ⟪WithLp.toLp 2 (fun i ↦ Q.1 i j₀), WithLp.toLp 2 x⟫ ^ (2 * k) := fun Q ↦ by
+        G (x, Q) = ⟪WithLp.toLp 2 (fun i ↦ Q.val i j₀), WithLp.toLp 2 x⟫ ^ (2 * k) := fun Q ↦ by
       dsimp [G]; congr 1; simp [PiLp.inner_apply, mul_comm]
     simp_rw [hGx]
     by_cases hx0 : WithLp.toLp 2 x = (0 : EuclideanSpace ℝ (Fin m))
@@ -895,9 +904,9 @@ private lemma mul_integral_inner_pow_two_mul_orthogonalHaarProbMeasure {m : ℕ}
         simpa [Real.norm_eq_abs, sq_abs] using
           PiLp.norm_sq_eq_of_L2 (fun _ : Fin m ↦ ℝ) (WithLp.toLp 2 x)
       have hscale : ∀ Q : Matrix.orthogonalGroup (Fin m) ℝ,
-          ⟪WithLp.toLp 2 (fun i ↦ Q.1 i j₀), WithLp.toLp 2 x⟫ ^ (2 * k) =
+          ⟪WithLp.toLp 2 (fun i ↦ Q.val i j₀), WithLp.toLp 2 x⟫ ^ (2 * k) =
             (∑ i : Fin m, x i ^ 2) ^ k *
-              ⟪WithLp.toLp 2 (fun i ↦ Q.1 i j₀), u_x⟫ ^ (2 * k) := fun Q ↦ by
+              ⟪WithLp.toLp 2 (fun i ↦ Q.val i j₀), u_x⟫ ^ (2 * k) := fun Q ↦ by
         conv_lhs => rw [hx_decomp]
         rw [inner_smul_right, mul_pow, pow_mul, hnorm_sq]
       simp_rw [hscale, integral_const_mul]
@@ -911,31 +920,31 @@ private lemma mul_integral_inner_pow_two_mul_orthogonalHaarProbMeasure {m : ℕ}
     probReal_univ, smul_eq_mul, one_mul] at heq_fub
   have hv_decomp : v = ‖v‖ • u_v := by simp [u_v, smul_smul, mul_inv_cancel₀ hv_pos.ne']
   have hv_pt : ∀ Q : Matrix.orthogonalGroup (Fin m) ℝ,
-      ⟪WithLp.toLp 2 (fun i ↦ Q.1 i j₀), v⟫ ^ (2 * k) =
-        ‖v‖ ^ (2 * k) * ⟪WithLp.toLp 2 (fun i ↦ Q.1 i j₀), u_v⟫ ^ (2 * k) := fun Q ↦ by
+      ⟪WithLp.toLp 2 (fun i ↦ Q.val i j₀), v⟫ ^ (2 * k) =
+        ‖v‖ ^ (2 * k) * ⟪WithLp.toLp 2 (fun i ↦ Q.val i j₀), u_v⟫ ^ (2 * k) := fun Q ↦ by
     conv_lhs => rw [hv_decomp]
     rw [inner_smul_right, mul_pow]
   have hv_int : ∫ Q : Matrix.orthogonalGroup (Fin m) ℝ,
-      ⟪WithLp.toLp 2 (fun i ↦ Q.1 i j₀), v⟫ ^ (2 * k) ∂(orthogonalHaarProbMeasure m) =
+      ⟪WithLp.toLp 2 (fun i ↦ Q.val i j₀), v⟫ ^ (2 * k) ∂(orthogonalHaarProbMeasure m) =
       ‖v‖ ^ (2 * k) * ∫ Q : Matrix.orthogonalGroup (Fin m) ℝ,
-        ⟪WithLp.toLp 2 (fun i ↦ Q.1 i j₀), u_v⟫ ^ (2 * k) ∂μO := by
-    change ∫ Q, ⟪WithLp.toLp 2 (fun i ↦ Q.1 i j₀), v⟫ ^ (2 * k) ∂μO = _
+        ⟪WithLp.toLp 2 (fun i ↦ Q.val i j₀), u_v⟫ ^ (2 * k) ∂μO := by
+    change ∫ Q, ⟪WithLp.toLp 2 (fun i ↦ Q.val i j₀), v⟫ ^ (2 * k) ∂μO = _
     simp_rw [hv_pt]; exact integral_const_mul _ _
   rw [hv_int]
   calc (∏ r ∈ Finset.range k, ((m : ℝ) + 2 * (r : ℝ))) *
         (‖v‖ ^ (2 * k) * ∫ Q : Matrix.orthogonalGroup (Fin m) ℝ,
-          ⟪WithLp.toLp 2 (fun i ↦ Q.1 i j₀), u_v⟫ ^ (2 * k) ∂μO)
+          ⟪WithLp.toLp 2 (fun i ↦ Q.val i j₀), u_v⟫ ^ (2 * k) ∂μO)
       = ‖v‖ ^ (2 * k) *
           ((∏ r ∈ Finset.range k, ((m : ℝ) + 2 * (r : ℝ))) *
             ∫ Q : Matrix.orthogonalGroup (Fin m) ℝ,
-              ⟪WithLp.toLp 2 (fun i ↦ Q.1 i j₀), u_v⟫ ^ (2 * k) ∂μO) := by ring
+              ⟪WithLp.toLp 2 (fun i ↦ Q.val i j₀), u_v⟫ ^ (2 * k) ∂μO) := by ring
     _ = ‖v‖ ^ (2 * k) * ∏ r ∈ Finset.range k, (2 * (r : ℝ) + 1) := by rw [heq_fub]
 
 /-- Even Taylor-term comparison for `orthogonalHaarProbMeasure m`. -/
 private lemma integral_inner_pow_two_mul_div_factorial_le {m : ℕ} (hm : 1 ≤ m) (j₀ : Fin m)
     (v : EuclideanSpace ℝ (Fin m)) (k : ℕ) :
     (∫ Q : Matrix.orthogonalGroup (Fin m) ℝ,
-        ⟪WithLp.toLp 2 (fun i ↦ Q.1 i j₀), v⟫ ^ (2 * k) ∂(orthogonalHaarProbMeasure m)) /
+        ⟪WithLp.toLp 2 (fun i ↦ Q.val i j₀), v⟫ ^ (2 * k) ∂(orthogonalHaarProbMeasure m)) /
       ((2 * k).factorial : ℝ) ≤
       (‖v‖ ^ 2 / (2 * (m : ℝ))) ^ k / (k.factorial : ℝ) := by
   have hm_pos : (0 : ℝ) < m := Nat.cast_pos.mpr (Nat.lt_of_lt_of_le Nat.zero_lt_one hm)
@@ -949,7 +958,7 @@ private lemma integral_inner_pow_two_mul_div_factorial_le {m : ℕ} (hm : 1 ≤ 
   have hprod_pos : 0 < ∏ r ∈ Finset.range k, ((m : ℝ) + 2 * (r : ℝ)) :=
     Finset.prod_pos fun r _ ↦ by positivity
   have hint_eq : ∫ Q : Matrix.orthogonalGroup (Fin m) ℝ,
-      ⟪WithLp.toLp 2 (fun i ↦ Q.1 i j₀), v⟫ ^ (2 * k) ∂(orthogonalHaarProbMeasure m) =
+      ⟪WithLp.toLp 2 (fun i ↦ Q.val i j₀), v⟫ ^ (2 * k) ∂(orthogonalHaarProbMeasure m) =
       (‖v‖ ^ (2 * k) * ∏ r ∈ Finset.range k, (2 * (r : ℝ) + 1)) /
         ∏ r ∈ Finset.range k, ((m : ℝ) + 2 * (r : ℝ)) := by
     rw [eq_div_iff hprod_pos.ne', mul_comm]
@@ -981,14 +990,14 @@ $$\int_{O(m)} \exp\langle Q_{:, j_0}, v \rangle \, d\mu_m(Q) \le
 theorem integral_exp_inner_orthogonalHaarProbMeasure_le {m : ℕ} (hm : 1 ≤ m) (j₀ : Fin m)
     (v : EuclideanSpace ℝ (Fin m)) :
     ∫ Q : Matrix.orthogonalGroup (Fin m) ℝ,
-      Real.exp ⟪WithLp.toLp 2 (fun i ↦ Q.1 i j₀), v⟫ ∂(orthogonalHaarProbMeasure m) ≤
+      Real.exp ⟪WithLp.toLp 2 (fun i ↦ Q.val i j₀), v⟫ ∂(orthogonalHaarProbMeasure m) ≤
       Real.exp (‖v‖ ^ 2 / (2 * (m : ℝ))) := by
   let μO : Measure (Matrix.orthogonalGroup (Fin m) ℝ) := orthogonalHaarProbMeasure m
   let X : Matrix.orthogonalGroup (Fin m) ℝ → ℝ :=
-    fun Q ↦ ⟪WithLp.toLp 2 (fun i ↦ Q.1 i j₀), v⟫
+    fun Q ↦ ⟪WithLp.toLp 2 (fun i ↦ Q.val i j₀), v⟫
   have hX_cont : Continuous X := (continuous_orthogonalCol j₀).inner continuous_const
   have hX_abs : ∀ Q : Matrix.orthogonalGroup (Fin m) ℝ, |X Q| ≤ ‖v‖ := fun Q ↦ by
-    have hQ_unit : ‖WithLp.toLp 2 (fun i ↦ Q.1 i j₀)‖ = 1 :=
+    have hQ_unit : ‖WithLp.toLp 2 (fun i ↦ Q.val i j₀)‖ = 1 :=
       norm_stiefelCol (orthogonalToStiefel le_rfl Q) j₀
     exact (abs_real_inner_le_norm _ _).trans_eq (by rw [hQ_unit, one_mul])
   let F : ℕ → Matrix.orthogonalGroup (Fin m) ℝ → ℝ := fun n Q ↦ X Q ^ n / (n.factorial : ℝ)
@@ -1051,19 +1060,19 @@ theorem orthogonalHaarProbMeasure_abs_inner_gt_le {m : ℕ} (hm : 1 ≤ m) (j₀
     {v : EuclideanSpace ℝ (Fin m)} (hv : ‖v‖ ≤ R) :
     (orthogonalHaarProbMeasure m).real
       { Q : Matrix.orthogonalGroup (Fin m) ℝ |
-        τ < |⟪WithLp.toLp 2 (fun i ↦ Q.1 i j₀), v⟫| } ≤
+        τ < |⟪WithLp.toLp 2 (fun i ↦ Q.val i j₀), v⟫| } ≤
       2 * Real.exp (-((m : ℝ) * τ ^ 2) / (2 * R ^ 2)) := by
   let μO : Measure (Matrix.orthogonalGroup (Fin m) ℝ) := orthogonalHaarProbMeasure m
   let X : Matrix.orthogonalGroup (Fin m) ℝ → ℝ :=
-    fun Q ↦ ⟪WithLp.toLp 2 (fun i ↦ Q.1 i j₀), v⟫
+    fun Q ↦ ⟪WithLp.toLp 2 (fun i ↦ Q.val i j₀), v⟫
   have hm_pos : (0 : ℝ) < m := Nat.cast_pos.mpr (Nat.lt_of_lt_of_le Nat.zero_lt_one hm)
   set t : ℝ := (m : ℝ) * τ / R ^ 2
   have ht_pos : 0 < t := by positivity
   have hone_side : ∀ (w : EuclideanSpace ℝ (Fin m)), ‖w‖ ≤ R →
-      μO.real { Q | τ ≤ ⟪WithLp.toLp 2 (fun i ↦ Q.1 i j₀), w⟫ } ≤
+      μO.real { Q | τ ≤ ⟪WithLp.toLp 2 (fun i ↦ Q.val i j₀), w⟫ } ≤
         Real.exp (-((m : ℝ) * τ ^ 2) / (2 * R ^ 2)) := fun w hw ↦ by
     let Y : Matrix.orthogonalGroup (Fin m) ℝ → ℝ :=
-      fun Q ↦ ⟪WithLp.toLp 2 (fun i ↦ Q.1 i j₀), w⟫
+      fun Q ↦ ⟪WithLp.toLp 2 (fun i ↦ Q.val i j₀), w⟫
     have hY_cont : Continuous Y := (continuous_orthogonalCol j₀).inner continuous_const
     have hY_int : Integrable (fun Q ↦ Real.exp (t * Y Q)) μO := by
       refine (integrable_const (Real.exp (t * R))).mono'
@@ -1071,7 +1080,7 @@ theorem orthogonalHaarProbMeasure_abs_inner_gt_le {m : ℕ} (hm : 1 ≤ m) (j₀
         (Filter.Eventually.of_forall fun Q ↦ ?_)
       rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), Real.exp_le_exp]
       refine mul_le_mul_of_nonneg_left ?_ ht_pos.le
-      have hQ_unit : ‖WithLp.toLp 2 (fun i ↦ Q.1 i j₀)‖ = 1 :=
+      have hQ_unit : ‖WithLp.toLp 2 (fun i ↦ Q.val i j₀)‖ = 1 :=
         norm_stiefelCol (orthogonalToStiefel le_rfl Q) j₀
       exact (le_abs_self _).trans <|
         (abs_real_inner_le_norm _ _).trans <| by rw [hQ_unit, one_mul]; exact hw
@@ -1079,7 +1088,7 @@ theorem orthogonalHaarProbMeasure_abs_inner_gt_le {m : ℕ} (hm : 1 ≤ m) (j₀
       (μ := μO) (X := Y) τ ht_pos.le hY_int
     have hmgf_le : mgf Y μO t ≤ Real.exp ((t * R) ^ 2 / (2 * (m : ℝ))) := by
       rw [mgf]
-      have hsmul : ∀ Q, t * Y Q = ⟪WithLp.toLp 2 (fun i ↦ Q.1 i j₀), t • w⟫ := fun Q ↦ by
+      have hsmul : ∀ Q, t * Y Q = ⟪WithLp.toLp 2 (fun i ↦ Q.val i j₀), t • w⟫ := fun Q ↦ by
         simp [Y, inner_smul_right]
       simp_rw [hsmul]
       refine (integral_exp_inner_orthogonalHaarProbMeasure_le hm j₀ (t • w)).trans ?_
@@ -1096,17 +1105,17 @@ theorem orthogonalHaarProbMeasure_abs_inner_gt_le {m : ℕ} (hm : 1 ≤ m) (j₀
           congr 1; dsimp [t]
           field_simp [pow_ne_zero 2 hR.ne', hm_pos.ne']; ring
   have hsub : { Q : Matrix.orthogonalGroup (Fin m) ℝ | τ < |X Q| } ⊆
-      { Q | τ ≤ X Q } ∪ { Q | τ ≤ ⟪WithLp.toLp 2 (fun i ↦ Q.1 i j₀), -v⟫ } := by
+      { Q | τ ≤ X Q } ∪ { Q | τ ≤ ⟪WithLp.toLp 2 (fun i ↦ Q.val i j₀), -v⟫ } := by
     intro Q hQ
     simp only [Set.mem_ofPred_eq, lt_abs] at hQ
     rcases hQ with hpos | hneg
     · exact Or.inl hpos.le
     · right; simp only [Set.mem_ofPred_eq, inner_neg_right]; linarith
   calc μO.real { Q | τ < |X Q| }
-      ≤ μO.real ({ Q | τ ≤ X Q } ∪ { Q | τ ≤ ⟪WithLp.toLp 2 (fun i ↦ Q.1 i j₀), -v⟫ }) :=
+      ≤ μO.real ({ Q | τ ≤ X Q } ∪ { Q | τ ≤ ⟪WithLp.toLp 2 (fun i ↦ Q.val i j₀), -v⟫ }) :=
         measureReal_mono hsub (measure_ne_top _ _)
     _ ≤ μO.real { Q | τ ≤ X Q } +
-          μO.real { Q | τ ≤ ⟪WithLp.toLp 2 (fun i ↦ Q.1 i j₀), -v⟫ } :=
+          μO.real { Q | τ ≤ ⟪WithLp.toLp 2 (fun i ↦ Q.val i j₀), -v⟫ } :=
         measureReal_union_le _ _
     _ ≤ Real.exp (-((m : ℝ) * τ ^ 2) / (2 * R ^ 2)) +
           Real.exp (-((m : ℝ) * τ ^ 2) / (2 * R ^ 2)) :=
@@ -1134,8 +1143,8 @@ acts as the identity on coordinates $< k$ and as $S \in O(d - k)$ on coordinates
 def blockDiagOrthogonal {d k : ℕ} (hkd : k ≤ d)
     (S : Matrix.orthogonalGroup (Fin (d - k)) ℝ) : Matrix.orthogonalGroup (Fin d) ℝ :=
   let e := finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hkd))
-  ⟨Matrix.reindex e e (Matrix.fromBlocks 1 0 0 S.1), by
-    have hS : S.1ᵀ * S.1 = 1 := (Matrix.mem_orthogonalGroup_iff' (Fin (d - k)) ℝ).1 S.2
+  ⟨Matrix.reindex e e (Matrix.fromBlocks 1 0 0 S.val), by
+    have hS : S.valᵀ * S.val = 1 := (Matrix.mem_orthogonalGroup_iff' (Fin (d - k)) ℝ).1 S.property
     rw [Matrix.mem_orthogonalGroup_iff', Matrix.reindex_apply, Matrix.transpose_submatrix,
       Matrix.submatrix_mul_equiv, Matrix.fromBlocks_transpose, Matrix.transpose_one,
       Matrix.transpose_zero, Matrix.fromBlocks_multiply]
@@ -1143,15 +1152,15 @@ def blockDiagOrthogonal {d k : ℕ} (hkd : k ≤ d)
 
 theorem blockDiagOrthogonal_def {d k : ℕ} (hkd : k ≤ d)
     (S : Matrix.orthogonalGroup (Fin (d - k)) ℝ) (i j : Fin d) :
-    (blockDiagOrthogonal hkd S).1 i j =
+    (blockDiagOrthogonal hkd S).val i j =
       if hi : i.val < k then
         if i = j then 1 else 0
       else if hj : j.val < k then
         0
       else
-        S.1 ⟨i.val - k, by omega⟩ ⟨j.val - k, by omega⟩ := by
+        S.val ⟨i.val - k, by omega⟩ ⟨j.val - k, by omega⟩ := by
   let e := finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hkd))
-  change Matrix.fromBlocks 1 0 0 S.1 (e.symm i) (e.symm j) = _
+  change Matrix.fromBlocks 1 0 0 S.val (e.symm i) (e.symm j) = _
   by_cases hi : i.val < k <;> by_cases hj : j.val < k
   · rw [sumSub_symm_lt hkd hi, sumSub_symm_lt hkd hj]
     simp [hi, Matrix.one_apply, Fin.ext_iff]
@@ -1169,13 +1178,13 @@ theorem continuous_blockDiagOrthogonal {d k : ℕ} (hkd : k ≤ d) :
     Continuous (blockDiagOrthogonal hkd) := by
   refine Continuous.subtype_mk (continuous_matrix fun i j ↦ ?_) _
   have hfn : (fun S : Matrix.orthogonalGroup (Fin (d - k)) ℝ ↦
-      (blockDiagOrthogonal hkd S).1 i j) =
+      (blockDiagOrthogonal hkd S).val i j) =
       fun S ↦ if hi : i.val < k then (if i = j then 1 else 0)
         else if hj : j.val < k then 0
-        else S.1 ⟨i.val - k, by omega⟩ ⟨j.val - k, by omega⟩ :=
+        else S.val ⟨i.val - k, by omega⟩ ⟨j.val - k, by omega⟩ :=
     funext fun S ↦ blockDiagOrthogonal_def hkd S i j
   change Continuous (fun S : Matrix.orthogonalGroup (Fin (d - k)) ℝ ↦
-    (blockDiagOrthogonal hkd S).1 i j)
+    (blockDiagOrthogonal hkd S).val i j)
   rw [hfn]
   by_cases hi : i.val < k
   · simp only [hi, ↓reduceDIte]; exact continuous_const
@@ -1184,7 +1193,7 @@ theorem continuous_blockDiagOrthogonal {d k : ℕ} (hkd : k ≤ d) :
     · simp only [hi, hj, ↓reduceDIte]
       let i' : Fin (d - k) := ⟨i.val - k, by omega⟩
       let j' : Fin (d - k) := ⟨j.val - k, by omega⟩
-      exact (continuous_apply j').comp ((continuous_apply i').comp continuous_subtype_val)
+      exact (continuous_apply j').comp ((continuous_apply i').comp continuous_subtypeVal)
 
 /-- Measurability of `blockDiagOrthogonal hkd`. -/
 @[fun_prop]
@@ -1197,8 +1206,8 @@ private lemma mul_blockDiagOrthogonal_col_lt {d k : ℕ} (hkd : k ≤ d)
     (Q : Matrix.orthogonalGroup (Fin d) ℝ)
     (S : Matrix.orthogonalGroup (Fin (d - k)) ℝ)
     {j : Fin d} (hj : j.val < k) (i : Fin d) :
-    (Q * blockDiagOrthogonal hkd S).1 i j = Q.1 i j := by
-  change (Q.1 * (blockDiagOrthogonal hkd S).1) i j = Q.1 i j
+    (Q * blockDiagOrthogonal hkd S).val i j = Q.val i j := by
+  change (Q.val * (blockDiagOrthogonal hkd S).val) i j = Q.val i j
   rw [Matrix.mul_apply, Finset.sum_eq_single j]
   · simp [blockDiagOrthogonal_def, hj]
   · intro r _ hrj
@@ -1211,17 +1220,17 @@ private lemma mul_blockDiagOrthogonal_col_ge {d k : ℕ} (hkd : k ≤ d)
     (Q : Matrix.orthogonalGroup (Fin d) ℝ)
     (S : Matrix.orthogonalGroup (Fin (d - k)) ℝ)
     {j : Fin d} (hj : k ≤ j.val) (i : Fin d) :
-    (Q * blockDiagOrthogonal hkd S).1 i j =
+    (Q * blockDiagOrthogonal hkd S).val i j =
       ∑ r : Fin (d - k),
-        Q.1 i ⟨k + r.val, by omega⟩ * S.1 r ⟨j.val - k, by omega⟩ := by
-  change (Q.1 * (blockDiagOrthogonal hkd S).1) i j = _
+        Q.val i ⟨k + r.val, by omega⟩ * S.val r ⟨j.val - k, by omega⟩ := by
+  change (Q.val * (blockDiagOrthogonal hkd S).val) i j = _
   rw [Matrix.mul_apply]
   let emb : Fin (d - k) ↪ Fin d :=
     ⟨fun r ↦ ⟨k + r.val, by omega⟩, fun r₁ r₂ hr ↦ by
       simp only [Fin.mk.injEq] at hr; ext; omega⟩
   have hsum_emb :
-      (∑ r : Fin (d - k), Q.1 i ⟨k + r.val, by omega⟩ * S.1 r ⟨j.val - k, by omega⟩) =
-        ∑ x ∈ Finset.univ.map emb, Q.1 i x * (blockDiagOrthogonal hkd S).1 x j := by
+      (∑ r : Fin (d - k), Q.val i ⟨k + r.val, by omega⟩ * S.val r ⟨j.val - k, by omega⟩) =
+        ∑ x ∈ Finset.univ.map emb, Q.val i x * (blockDiagOrthogonal hkd S).val x j := by
     rw [Finset.sum_map]
     refine Finset.sum_congr rfl fun r _ ↦ ?_
     have hr_val : (emb r).val = k + r.val := rfl
@@ -1297,11 +1306,11 @@ theorem stiefelUniformMeasure_abs_inner_col_gt_le {d T : ℕ} (hTd : T ≤ d) {k
     let wQ := w (fun i : Fin k ↦
       stiefelCol UQ ⟨i.val, lt_of_lt_of_le i.isLt (hkj.trans j.isLt.le)⟩)
     WithLp.toLp 2 (fun r : Fin (d - k) ↦
-      ⟪WithLp.toLp 2 (fun a : Fin d ↦ Q.1 a ⟨k + r.val, by omega⟩), wQ⟫)
+      ⟪WithLp.toLp 2 (fun a : Fin d ↦ Q.val a ⟨k + r.val, by omega⟩), wQ⟫)
   have hslice_eq : ∀ Q : Matrix.orthogonalGroup (Fin d) ℝ,
       Prod.mk Q ⁻¹' E =
         { S : Matrix.orthogonalGroup (Fin (d - k)) ℝ |
-          τ < |⟪WithLp.toLp 2 (fun r ↦ S.1 r j_sub), v_of Q⟫| } := fun Q ↦ by
+          τ < |⟪WithLp.toLp 2 (fun r ↦ S.val r j_sub), v_of Q⟫| } := fun Q ↦ by
     ext S
     simp only [E, B, A, mem_preimage, Set.mem_ofPred_eq]
     have hcols_eq : (fun i : Fin k ↦
@@ -1319,24 +1328,24 @@ theorem stiefelUniformMeasure_abs_inner_col_gt_le {d T : ℕ} (hTd : T ≤ d) {k
         ⟨i.val, lt_of_lt_of_le i.isLt (hkj.trans j.isLt.le)⟩)
     have hinner_eq :
         ⟪stiefelCol (orthogonalToStiefel hTd (Q * blockDiagOrthogonal hkd S)) j, wQ⟫ =
-          ⟪WithLp.toLp 2 (fun r ↦ S.1 r j_sub), v_of Q⟫ := by
+          ⟪WithLp.toLp 2 (fun r ↦ S.val r j_sub), v_of Q⟫ := by
       rw [PiLp.inner_apply, PiLp.inner_apply]
       simp only [RCLike.inner_apply, conj_trivial, stiefelCol_apply, orthogonalToStiefel_apply]
       have hcol_j : ∀ a : Fin d,
-          (Q * blockDiagOrthogonal hkd S).1 a (Fin.castLE hTd j) =
-            ∑ r : Fin (d - k), Q.1 a ⟨k + r.val, by omega⟩ * S.1 r j_sub := fun a ↦
+          (Q * blockDiagOrthogonal hkd S).val a (Fin.castLE hTd j) =
+            ∑ r : Fin (d - k), Q.val a ⟨k + r.val, by omega⟩ * S.val r j_sub := fun a ↦
         mul_blockDiagOrthogonal_col_ge hkd Q S (by simp [Fin.castLE, hkj]) a
       simp_rw [hcol_j, Finset.mul_sum]; rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun r _ ↦ ?_
-      change ∑ a : Fin d, wQ.ofLp a * (Q.1 a ⟨k + r.val, by omega⟩ * S.1 r j_sub) =
-        ⟪WithLp.toLp 2 (fun a : Fin d ↦ Q.1 a ⟨k + r.val, by omega⟩), wQ⟫ * S.1 r j_sub
+      change ∑ a : Fin d, wQ.ofLp a * (Q.val a ⟨k + r.val, by omega⟩ * S.val r j_sub) =
+        ⟪WithLp.toLp 2 (fun a : Fin d ↦ Q.val a ⟨k + r.val, by omega⟩), wQ⟫ * S.val r j_sub
       rw [PiLp.inner_apply, Finset.sum_mul]
       exact Finset.sum_congr rfl fun a _ ↦ by simp only [RCLike.inner_apply, conj_trivial]; ring
     rw [hinner_eq]
   have hv_norm : ∀ Q : Matrix.orthogonalGroup (Fin d) ℝ, ‖v_of Q‖ ≤ R := fun Q ↦ by
     let U_tail : Stiefel d (d - k) :=
-      Stiefel.mkOfTransposeMulSelf (U := Matrix.of fun a r ↦ Q.1 a ⟨k + r.val, by omega⟩) <| by
-        have hQ : Q.1ᵀ * Q.1 = 1 := (Matrix.mem_orthogonalGroup_iff' (Fin d) ℝ).1 Q.2
+      Stiefel.mkOfTransposeMulSelf (U := Matrix.of fun a r ↦ Q.val a ⟨k + r.val, by omega⟩) <| by
+        have hQ : Q.valᵀ * Q.val = 1 := (Matrix.mem_orthogonalGroup_iff' (Fin d) ℝ).1 Q.property
         ext r₁ r₂
         have hr := congr_fun (congr_fun hQ ⟨k + r₁.val, by omega⟩) ⟨k + r₂.val, by omega⟩
         have hinj : (⟨k + r₁.val, by omega⟩ : Fin d) = ⟨k + r₂.val, by omega⟩ ↔ r₁ = r₂ := by

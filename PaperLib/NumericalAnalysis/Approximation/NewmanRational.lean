@@ -59,6 +59,8 @@ axioms.
 * R. A. DeVore and G. G. Lorentz, *Constructive Approximation*, Grundlehren der mathematischen
   Wissenschaften 303, Springer-Verlag, Berlin, 1993, doi:10.1007/978-3-662-02888-9,
   ISBN 978-3-540-50627-0.
+* Toby Driscoll, Yuji Nakatsukasa, Lloyd N. Trefethen, *AAA Rational Approximation on a
+  Continuum*, arXiv:2305.03677 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -102,7 +104,7 @@ theorem newmanXi_pow_self (n : ℕ) : newmanXi n ^ n = Real.exp (-Real.sqrt n) :
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp
   · have hsqrt_pos : 0 < Real.sqrt n := Real.sqrt_pos.mpr (by exact_mod_cast hn)
-    rw [newmanXi, ← Real.exp_nat_mul]
+    rw [newmanXi, ← Real.exp_natCast_mul]
     congr 1
     have hsq : (n : ℝ) = Real.sqrt n * Real.sqrt n := (Real.mul_self_sqrt (Nat.cast_nonneg n)).symm
     field_simp [hsqrt_pos.ne']

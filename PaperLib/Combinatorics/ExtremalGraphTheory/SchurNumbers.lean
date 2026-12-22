@@ -36,6 +36,11 @@ Ramsey numbers `SimpleGraph.multicolorCliqueRamsey (fun _ : Fin r ↦ 3)`:
 - `SimpleGraph.three_pow_add_one_div_two_lt_multicolorCliqueRamsey_three`,
   `SimpleGraph.exists_cliqueFree_three_topEdgeLabeling`: multicolor triangle Ramsey lower bound
   and triangle-free `r`-edge-labelings of `K_{(3 ^ r + 1) / 2}`.
+
+## References
+
+* Zhiyang Chen, Ligeng Zhu, Fan Long, *A new lower bound for the sixth Schur number: S(6) >=
+  537*, arXiv:2610.31362 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -146,7 +151,7 @@ theorem exists_isSchurRamsey (r : ℕ) : ∃ n : ℕ, IsSchurRamsey n r := by
       omega
     · have hne : ∀ e : (⊤ : SimpleGraph (Fin 1)).edgeSet, False := by
         rintro ⟨e, he⟩
-        induction e using Sym2.inductionOn with | hf x y => exact he (Subsingleton.elim x y)
+        induction e using Sym2.inductionOn with | mk x y => exact he (Subsingleton.elim x y)
       obtain ⟨_, ⟨f⟩⟩ := h1 (fun e ↦ (hne e).elim)
       have hcard := Fintype.card_le_of_injective f f.injective
       simp only [Fintype.card_fin] at hcard; omega
@@ -207,7 +212,7 @@ theorem schurNumber_lt_multicolorCliqueRamsey_three (r : ℕ) :
       rw [SimpleGraph.multicolorCliqueRamsey_le_iff, SimpleGraph.isEdgeRamsey_iff] at h1
       have hne : ∀ e : (⊤ : SimpleGraph (Fin 1)).edgeSet, False := by
         rintro ⟨e, he⟩
-        induction e using Sym2.inductionOn with | hf x y => exact he (Subsingleton.elim x y)
+        induction e using Sym2.inductionOn with | mk x y => exact he (Subsingleton.elim x y)
       obtain ⟨_, ⟨f⟩⟩ := h1 (fun e ↦ (hne e).elim)
       have hcard := Fintype.card_le_of_injective f f.injective
       simp only [Fintype.card_fin] at hcard; omega

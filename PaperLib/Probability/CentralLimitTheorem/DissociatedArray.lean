@@ -57,6 +57,11 @@ of real random variables.
   `ProbabilityTheory.exists_hajek_l2_approx_dissociated`: non-negativity of $\tau^2$, the
   $\tau^2 = 0$ degeneracy dichotomy, ergodic symmetric-kernel coding, and the $O(n^2)$ $L^2$
   Aldous–Hoover Hájek approximation bound.
+
+## References
+
+* Daniel Gaigall, Stefan Weber, *Jointly Exchangeable Collective Risk Models: Interaction,
+  Structure, and Limit Theorems*, arXiv:2504.06287 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

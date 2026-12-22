@@ -1,8 +1,8 @@
 module
 
 public import PaperLib.Combinatorics.SimpleGraph.MetricDimension
-public import PaperLib.Combinatorics.Domination.Basic
 public import PaperLib.Combinatorics.StructuralDecomposition.Twin
+public import PaperLib.Combinatorics.Domination.Basic
 
 /-!
 # Fault-Tolerant Metric Dimension, Edge Metric Dimension, and Twin Bounds
@@ -49,10 +49,15 @@ edge-metric dimension bounds.
   `SimpleGraph.Connected.exists_common_neighbor_of_isTwin`,
   `SimpleGraph.Connected.ncard_twinVertices_sub_ncard_twinSets_le_edgeMetricDim`,
   `SimpleGraph.Connected.ncard_twinVertices_le_faultTolerantEdgeMetricDim`.
-* Witnesses: `SimpleGraph.completeGraph_fin_two_witness`, `SimpleGraph.starGraph_fin_four_witness`.
+* Witness: `SimpleGraph.completeGraph_fin_two_witness`.
+
+## References
+
+* Savari Prabhu, T. Jenifer Janany, Sandi Klavžar, *Metric dimensions of generalized Sierpiński
+  graphs over squares*, arXiv:2404.00771 (2024) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace SimpleGraph
 
@@ -130,7 +135,7 @@ private lemma iso_basis_iff {P : Set V → Prop} {Q : Set W → Prop} (f : V ≃
 
 /-- A vertex subset `S` is a *metric basis* of `G` if `S` is finite, is a metric generator of
 `G`, and satisfies `S.ncard = G.metricDim`. -/
-def IsMetricBasis (G : SimpleGraph V) (S : Set V) : Prop :=
+@[expose] def IsMetricBasis (G : SimpleGraph V) (S : Set V) : Prop :=
   S.Finite ∧ G.IsMetricGenerator S ∧ S.ncard = G.metricDim
 theorem isMetricBasis_def (G : SimpleGraph V) (S : Set V) :
     G.IsMetricBasis S ↔ S.Finite ∧ G.IsMetricGenerator S ∧ S.ncard = G.metricDim := Iff.rfl
@@ -159,7 +164,7 @@ theorem Iso.isMetricBasis_iff {G : SimpleGraph V} {H : SimpleGraph W} (f : G ≃
 
 /-- A vertex subset `F` is a *fault-tolerant metric generator* of `G` if `F` is a metric generator
 and `F \ {u}` remains a metric generator for every `u ∈ F`. -/
-def IsFaultTolerantMetricGenerator (G : SimpleGraph V) (F : Set V) : Prop :=
+@[expose] def IsFaultTolerantMetricGenerator (G : SimpleGraph V) (F : Set V) : Prop :=
   G.IsMetricGenerator F ∧ ∀ u ∈ F, G.IsMetricGenerator (F \ {u})
 theorem isFaultTolerantMetricGenerator_def (G : SimpleGraph V) (F : Set V) :
     G.IsFaultTolerantMetricGenerator F ↔
@@ -208,7 +213,7 @@ theorem isFaultTolerantMetricGenerator_univ (G : SimpleGraph V) :
     by rw [edist_self]; exact (edist_pos_of_ne hxy.symm).ne.symm⟩
 
 /-- The *fault-tolerant metric dimension* `G.faultTolerantMetricDim` of a simple graph `G`. -/
-noncomputable def faultTolerantMetricDim (G : SimpleGraph V) : ℕ :=
+@[expose] noncomputable def faultTolerantMetricDim (G : SimpleGraph V) : ℕ :=
   sInf {k : ℕ | ∃ F : Finset V, F.card = k ∧ G.IsFaultTolerantMetricGenerator (F : Set V)}
 theorem faultTolerantMetricDim_def (G : SimpleGraph V) :
     G.faultTolerantMetricDim =
@@ -217,7 +222,7 @@ theorem faultTolerantMetricDim_def (G : SimpleGraph V) :
 
 /-- A vertex subset `F` is a *fault-tolerant metric basis* of `G` if `F` is finite, is a
 fault-tolerant metric generator, and satisfies `F.ncard = G.faultTolerantMetricDim`. -/
-def IsFaultTolerantMetricBasis (G : SimpleGraph V) (F : Set V) : Prop :=
+@[expose] def IsFaultTolerantMetricBasis (G : SimpleGraph V) (F : Set V) : Prop :=
   F.Finite ∧ G.IsFaultTolerantMetricGenerator F ∧ F.ncard = G.faultTolerantMetricDim
 theorem isFaultTolerantMetricBasis_def (G : SimpleGraph V) (F : Set V) :
     G.IsFaultTolerantMetricBasis F ↔
@@ -277,25 +282,25 @@ theorem Iso.isFaultTolerantMetricBasis_iff {G : SimpleGraph V} {H : SimpleGraph 
 
 /-- A vertex subset `S` is an *edge metric generator* of `G` if every pair of distinct edges
 `e₁ ≠ e₂` in `G.edgeSet` is distinguished by `G.edgeEDist v` for some `v ∈ S`. -/
-def IsEdgeMetricGenerator (G : SimpleGraph V) (S : Set V) : Prop :=
-  ∀ ⦃e₁ e₂ : G.edgeSet⦄, e₁ ≠ e₂ → ∃ v ∈ S, G.edgeEDist v e₁.1 ≠ G.edgeEDist v e₂.1
+@[expose] def IsEdgeMetricGenerator (G : SimpleGraph V) (S : Set V) : Prop :=
+  ∀ ⦃e₁ e₂ : G.edgeSet⦄, e₁ ≠ e₂ → ∃ v ∈ S, G.edgeEDist v e₁.val ≠ G.edgeEDist v e₂.val
 theorem isEdgeMetricGenerator_def (G : SimpleGraph V) (S : Set V) :
     G.IsEdgeMetricGenerator S ↔
-      ∀ ⦃e₁ e₂ : G.edgeSet⦄, e₁ ≠ e₂ → ∃ v ∈ S, G.edgeEDist v e₁.1 ≠ G.edgeEDist v e₂.1 :=
+      ∀ ⦃e₁ e₂ : G.edgeSet⦄, e₁ ≠ e₂ → ∃ v ∈ S, G.edgeEDist v e₁.val ≠ G.edgeEDist v e₂.val :=
   Iff.rfl
 
 theorem isEdgeMetricGenerator_iff (G : SimpleGraph V) (S : Set V) :
     G.IsEdgeMetricGenerator S ↔
-      ∀ ⦃e₁ e₂ : G.edgeSet⦄, (∀ v ∈ S, G.edgeEDist v e₁.1 = G.edgeEDist v e₂.1) → e₁ = e₂ := by
+      ∀ ⦃e₁ e₂ : G.edgeSet⦄, (∀ v ∈ S, G.edgeEDist v e₁.val = G.edgeEDist v e₂.val) → e₁ = e₂ := by
   refine ⟨fun h e₁ e₂ heq ↦ by_contra fun hne ↦ let ⟨v, hv, hd⟩ := h hne; hd (heq v hv),
     fun h e₁ e₂ hne ↦ by_contra fun hn ↦ by push Not at hn; exact hne (h hn)⟩
 
 theorem Connected.isEdgeMetricGenerator_iff_dist {G : SimpleGraph V} (hconn : G.Connected)
     (S : Set V) :
     G.IsEdgeMetricGenerator S ↔
-      ∀ ⦃e₁ e₂ : G.edgeSet⦄, e₁ ≠ e₂ → ∃ v ∈ S, G.edgeDist v e₁.1 ≠ G.edgeDist v e₂.1 := by
+      ∀ ⦃e₁ e₂ : G.edgeSet⦄, e₁ ≠ e₂ → ∃ v ∈ S, G.edgeDist v e₁.val ≠ G.edgeDist v e₂.val := by
   refine forall₃_congr fun e₁ e₂ _ ↦ exists_congr fun v ↦ and_congr_right fun _ ↦ ?_
-  rw [← hconn.coe_edgeDist_eq_edgeEDist v e₁.1, ← hconn.coe_edgeDist_eq_edgeEDist v e₂.1,
+  rw [← hconn.coe_edgeDist_eq_edgeEDist v e₁.val, ← hconn.coe_edgeDist_eq_edgeEDist v e₂.val,
     Nat.cast_injective.ne_iff]
 
 /-- Any superset of an edge metric generator is an edge metric generator. -/
@@ -314,7 +319,7 @@ theorem isEdgeMetricGenerator_univ (G : SimpleGraph V) :
   (G.isMixedMetricGenerator_univ).isEdgeMetricGenerator
 
 /-- The *edge metric dimension* `G.edgeMetricDim` of a simple graph `G`. -/
-noncomputable def edgeMetricDim (G : SimpleGraph V) : ℕ :=
+@[expose] noncomputable def edgeMetricDim (G : SimpleGraph V) : ℕ :=
   sInf {k : ℕ | ∃ S : Finset V, S.card = k ∧ G.IsEdgeMetricGenerator (S : Set V)}
 theorem edgeMetricDim_def (G : SimpleGraph V) :
     G.edgeMetricDim =
@@ -322,7 +327,7 @@ theorem edgeMetricDim_def (G : SimpleGraph V) :
 
 /-- A vertex subset `S` is an *edge metric basis* of `G` if `S` is finite, is an edge metric
 generator of `G`, and satisfies `S.ncard = G.edgeMetricDim`. -/
-def IsEdgeMetricBasis (G : SimpleGraph V) (S : Set V) : Prop :=
+@[expose] def IsEdgeMetricBasis (G : SimpleGraph V) (S : Set V) : Prop :=
   S.Finite ∧ G.IsEdgeMetricGenerator S ∧ S.ncard = G.edgeMetricDim
 theorem isEdgeMetricBasis_def (G : SimpleGraph V) (S : Set V) :
     G.IsEdgeMetricBasis S ↔ S.Finite ∧ G.IsEdgeMetricGenerator S ∧ S.ncard = G.edgeMetricDim :=
@@ -387,7 +392,7 @@ theorem Iso.isEdgeMetricBasis_iff {G : SimpleGraph V} {H : SimpleGraph W} (f : G
 
 /-- A vertex subset `F` is a *fault-tolerant edge metric generator* of `G` if `F` is an edge
 metric generator and `F \ {v}` remains an edge metric generator for every `v ∈ F`. -/
-def IsFaultTolerantEdgeMetricGenerator (G : SimpleGraph V) (F : Set V) : Prop :=
+@[expose] def IsFaultTolerantEdgeMetricGenerator (G : SimpleGraph V) (F : Set V) : Prop :=
   G.IsEdgeMetricGenerator F ∧ ∀ v ∈ F, G.IsEdgeMetricGenerator (F \ {v})
 theorem isFaultTolerantEdgeMetricGenerator_def (G : SimpleGraph V) (F : Set V) :
     G.IsFaultTolerantEdgeMetricGenerator F ↔
@@ -401,16 +406,17 @@ theorem isFaultTolerantEdgeMetricGenerator_iff_exists_two (G : SimpleGraph V) (F
     G.IsFaultTolerantEdgeMetricGenerator F ↔
       ∀ ⦃e₁ e₂ : G.edgeSet⦄, e₁ ≠ e₂ →
         ∃ u ∈ F, ∃ v ∈ F, u ≠ v ∧
-          G.edgeEDist u e₁.1 ≠ G.edgeEDist u e₂.1 ∧ G.edgeEDist v e₁.1 ≠ G.edgeEDist v e₂.1 := by
+          G.edgeEDist u e₁.val ≠ G.edgeEDist u e₂.val ∧
+              G.edgeEDist v e₁.val ≠ G.edgeEDist v e₂.val := by
   simpa only [isFaultTolerantEdgeMetricGenerator_def, isEdgeMetricGenerator_def] using
     ft_iff_exists_two
 
 theorem Connected.isFaultTolerantEdgeMetricGenerator_iff_dist {G : SimpleGraph V}
     (hconn : G.Connected) (F : Set V) :
     G.IsFaultTolerantEdgeMetricGenerator F ↔
-      (∀ ⦃e₁ e₂ : G.edgeSet⦄, e₁ ≠ e₂ → ∃ v ∈ F, G.edgeDist v e₁.1 ≠ G.edgeDist v e₂.1) ∧
+      (∀ ⦃e₁ e₂ : G.edgeSet⦄, e₁ ≠ e₂ → ∃ v ∈ F, G.edgeDist v e₁.val ≠ G.edgeDist v e₂.val) ∧
         ∀ u ∈ F, ∀ ⦃e₁ e₂ : G.edgeSet⦄, e₁ ≠ e₂ →
-          ∃ v ∈ F \ {u}, G.edgeDist v e₁.1 ≠ G.edgeDist v e₂.1 := by
+          ∃ v ∈ F \ {u}, G.edgeDist v e₁.val ≠ G.edgeDist v e₂.val := by
   simp only [isFaultTolerantEdgeMetricGenerator_def, hconn.isEdgeMetricGenerator_iff_dist]
 
 theorem Connected.isFaultTolerantEdgeMetricGenerator_iff_exists_two_dist {G : SimpleGraph V}
@@ -418,11 +424,11 @@ theorem Connected.isFaultTolerantEdgeMetricGenerator_iff_exists_two_dist {G : Si
     G.IsFaultTolerantEdgeMetricGenerator F ↔
       ∀ ⦃e₁ e₂ : G.edgeSet⦄, e₁ ≠ e₂ →
         ∃ u ∈ F, ∃ v ∈ F, u ≠ v ∧
-          G.edgeDist u e₁.1 ≠ G.edgeDist u e₂.1 ∧ G.edgeDist v e₁.1 ≠ G.edgeDist v e₂.1 :=
+          G.edgeDist u e₁.val ≠ G.edgeDist u e₂.val ∧ G.edgeDist v e₁.val ≠ G.edgeDist v e₂.val :=
   ft_connected_iff_exists_two_dist
-    (fun v (e : G.edgeSet) ↦ G.edgeEDist v e.1)
-    (fun v (e : G.edgeSet) ↦ G.edgeDist v e.1)
-    (fun v e ↦ hconn.coe_edgeDist_eq_edgeEDist v e.1)
+    (fun v (e : G.edgeSet) ↦ G.edgeEDist v e.val)
+    (fun v (e : G.edgeSet) ↦ G.edgeDist v e.val)
+    (fun v e ↦ hconn.coe_edgeDist_eq_edgeEDist v e.val)
 
 /-- Every fault-tolerant edge metric generator is an edge metric generator. -/
 theorem IsFaultTolerantEdgeMetricGenerator.isEdgeMetricGenerator {G : SimpleGraph V} {F : Set V}
@@ -435,7 +441,7 @@ theorem IsFaultTolerantEdgeMetricGenerator.mono {G : SimpleGraph V} {F T : Set V
   ft_mono hFT hF
 
 private lemma exists_mem_notMem_of_ne_edgeSet {G : SimpleGraph V} {e₁ e₂ : G.edgeSet}
-    (hne : e₁ ≠ e₂) : ∃ u : V, u ∈ e₁.1 ∧ u ∉ e₂.1 := by
+    (hne : e₁ ≠ e₂) : ∃ u : V, u ∈ e₁.val ∧ u ∉ e₂.val := by
   rcases e₁ with ⟨s₁, hs₁⟩; rcases e₂ with ⟨s₂, hs₂⟩
   induction s₁ using Sym2.ind with
   | _ a b =>
@@ -463,7 +469,7 @@ theorem isFaultTolerantEdgeMetricGenerator_univ (G : SimpleGraph V) :
     exact fun h0 ↦ hv1 ((G.edgeEDist_eq_zero_iff).mp h0)
 
 /-- The *fault-tolerant edge metric dimension* `G.faultTolerantEdgeMetricDim` of `G`. -/
-noncomputable def faultTolerantEdgeMetricDim (G : SimpleGraph V) : ℕ :=
+@[expose] noncomputable def faultTolerantEdgeMetricDim (G : SimpleGraph V) : ℕ :=
   sInf {k : ℕ | ∃ F : Finset V, F.card = k ∧ G.IsFaultTolerantEdgeMetricGenerator (F : Set V)}
 theorem faultTolerantEdgeMetricDim_def (G : SimpleGraph V) :
     G.faultTolerantEdgeMetricDim =
@@ -472,7 +478,7 @@ theorem faultTolerantEdgeMetricDim_def (G : SimpleGraph V) :
 
 /-- A vertex subset `F` is a *fault-tolerant edge metric basis* of `G` if `F` is finite, is a
 fault-tolerant edge metric generator, and satisfies `F.ncard = G.faultTolerantEdgeMetricDim`. -/
-def IsFaultTolerantEdgeMetricBasis (G : SimpleGraph V) (F : Set V) : Prop :=
+@[expose] def IsFaultTolerantEdgeMetricBasis (G : SimpleGraph V) (F : Set V) : Prop :=
   F.Finite ∧ G.IsFaultTolerantEdgeMetricGenerator F ∧ F.ncard = G.faultTolerantEdgeMetricDim
 theorem isFaultTolerantEdgeMetricBasis_def (G : SimpleGraph V) (F : Set V) :
     G.IsFaultTolerantEdgeMetricBasis F ↔
@@ -648,7 +654,8 @@ section Twins
 variable {V W : Type*}
 
 /-- Two vertices `u` and `v` are *twins* in `G` if they are either false twins or true twins. -/
-def IsTwin (G : SimpleGraph V) (u v : V) : Prop := G.IsFalseTwin u v ∨ G.IsTrueTwin u v
+@[expose] def IsTwin (G : SimpleGraph V) (u v : V) : Prop :=
+  G.IsFalseTwin u v ∨ G.IsTrueTwin u v
 theorem isTwin_def (G : SimpleGraph V) (u v : V) :
     G.IsTwin u v ↔ G.IsFalseTwin u v ∨ G.IsTrueTwin u v := Iff.rfl
 @[grind =] theorem isTwin_iff (G : SimpleGraph V) (u v : V) :
@@ -701,7 +708,8 @@ private lemma adj_swap_of_isTwin [DecidableEq V] {G : SimpleGraph V} {u v : V} (
 
 /-- The graph automorphism swapping `u` and `v` and fixing all other vertices, whenever `u = v`
 or `G.IsTwin u v`. -/
-noncomputable def twinSwapIso {G : SimpleGraph V} {u v : V} (h : u = v ∨ G.IsTwin u v) :
+@[expose] noncomputable def twinSwapIso {G : SimpleGraph V} {u v : V}
+    (h : u = v ∨ G.IsTwin u v) :
     G ≃g G where
   toEquiv := by classical exact Equiv.swap u v
   map_rel_iff' := by
@@ -723,14 +731,14 @@ noncomputable def twinSwapIso {G : SimpleGraph V} {u v : V} (h : u = v ∨ G.IsT
   ext a; change (Equiv.swap u v).symm a = Equiv.swap u v a; simp
 
 /-- A vertex `u` is a *twin vertex* of `G` if there exists `v` such that `G.IsTwin u v`. -/
-def IsTwinVertex (G : SimpleGraph V) (u : V) : Prop := ∃ v : V, G.IsTwin u v
+@[expose] def IsTwinVertex (G : SimpleGraph V) (u : V) : Prop := ∃ v : V, G.IsTwin u v
 theorem isTwinVertex_def (G : SimpleGraph V) (u : V) :
     G.IsTwinVertex u ↔ ∃ v : V, G.IsTwin u v := Iff.rfl
 theorem isTwinVertex_iff (G : SimpleGraph V) (u : V) :
     G.IsTwinVertex u ↔ ∃ v : V, G.IsTwin u v := Iff.rfl
 
 /-- The set of all twin vertices of `G`. -/
-def twinVertices (G : SimpleGraph V) : Set V := {u : V | G.IsTwinVertex u}
+@[expose] def twinVertices (G : SimpleGraph V) : Set V := {u : V | G.IsTwinVertex u}
 theorem twinVertices_def (G : SimpleGraph V) : G.twinVertices = {u : V | G.IsTwinVertex u} := rfl
 @[simp, grind =] theorem mem_twinVertices (G : SimpleGraph V) (u : V) :
     u ∈ G.twinVertices ↔ G.IsTwinVertex u := Iff.rfl
@@ -753,7 +761,7 @@ private lemma isTwin_trans_of_ne {G : SimpleGraph V} {u v w : V} (huv : G.IsTwin
   · exact (hall1 z hzu hzv).trans (hall2 z hzv hzw)
 
 /-- The twin equivalence relation `u = v ∨ G.IsTwin u v` on `V`. -/
-def twinSetoid (G : SimpleGraph V) : Setoid V where
+@[expose] def twinSetoid (G : SimpleGraph V) : Setoid V where
   r u v := u = v ∨ G.IsTwin u v
   iseqv :=
     { refl := fun _ ↦ Or.inl rfl
@@ -771,7 +779,7 @@ theorem twinSetoid_iff (G : SimpleGraph V) (u v : V) :
 
 /-- A vertex subset `C` is a *twin set* (or *twin class*) of `G` if it is the
 `twinSetoid`-equivalence class of some twin vertex `u`. -/
-def IsTwinSet (G : SimpleGraph V) (C : Set V) : Prop :=
+@[expose] def IsTwinSet (G : SimpleGraph V) (C : Set V) : Prop :=
   ∃ u : V, G.IsTwinVertex u ∧ C = {v : V | G.twinSetoid.r u v}
 theorem isTwinSet_def (G : SimpleGraph V) (C : Set V) :
     G.IsTwinSet C ↔ ∃ u : V, G.IsTwinVertex u ∧ C = {v : V | G.twinSetoid.r u v} := Iff.rfl
@@ -779,7 +787,7 @@ theorem isTwinSet_iff (G : SimpleGraph V) (C : Set V) :
     G.IsTwinSet C ↔ ∃ u : V, G.IsTwinVertex u ∧ C = {v : V | G.twinSetoid.r u v} := Iff.rfl
 
 /-- The family of all twin sets (equivalence classes of size at least `2`) of `G`. -/
-def twinSets (G : SimpleGraph V) : Set (Set V) := {C : Set V | G.IsTwinSet C}
+@[expose] def twinSets (G : SimpleGraph V) : Set (Set V) := {C : Set V | G.IsTwinSet C}
 theorem twinSets_def (G : SimpleGraph V) : G.twinSets = {C : Set V | G.IsTwinSet C} := rfl
 @[simp, grind =] theorem mem_twinSets (G : SimpleGraph V) (C : Set V) :
     C ∈ G.twinSets ↔ G.IsTwinSet C := Iff.rfl
@@ -937,7 +945,7 @@ private lemma ncard_twinVertices_sub_ncard_twinSets_le_of_inter_pair_nonempty [F
     intro C hC; have hC' : C ∈ G.twinSets := hpart ▸ Finset.mem_coe.mpr hC
     have hsub_le : (C \ S).ncard ≤ 1 := by
       rw [Set.ncard_le_one_iff_eq]; by_contra hne
-      obtain ⟨a, ha⟩ := Set.nonempty_iff_ne_empty.mpr fun hemp ↦ hne (Or.inl hemp)
+      obtain ⟨a, ha⟩ := Set.ne_empty_iff_nonempty.mp fun hemp ↦ hne (Or.inl hemp)
       by_cases hex : ∃ b ∈ C \ S, b ≠ a
       · obtain ⟨b, hb, hba⟩ := hex
         obtain ⟨z, hzS, hzab⟩ :=
@@ -1178,7 +1186,7 @@ theorem Connected.inter_pair_nonempty_of_isEdgeMetricGenerator_of_isTwin {G : Si
   obtain ⟨x, hxu, hxv, hux, hvx⟩ := hconn.exists_common_neighbor_of_isTwin h3 ht
   let e₁ : G.edgeSet := ⟨s(u, x), hux⟩; let e₂ : G.edgeSet := ⟨s(v, x), hvx⟩
   have he : e₁ ≠ e₂ := fun h ↦ by
-    have hmem : u ∈ e₂.1 := by rw [← congrArg Subtype.val h]; simp [e₁]
+    have hmem : u ∈ e₂.val := by rw [← congrArg Subtype.val h]; simp [e₁]
     rcases Sym2.mem_iff.mp (by simpa [e₂] using hmem) with rfl | rfl; exacts [ht.ne rfl, hxu rfl]
   obtain ⟨z, hzS, hdiff⟩ := hS he
   by_cases hzu : z = u
@@ -1186,9 +1194,9 @@ theorem Connected.inter_pair_nonempty_of_isEdgeMetricGenerator_of_isTwin {G : Si
   · by_cases hzv : z = v
     · exact ⟨z, hzS, by simp [hzv]⟩
     · exfalso; let ψ : G ≃g G := twinSwapIso (Or.inr ht)
-      have hmap : e₁.1.map ψ = e₂.1 := by simp [e₁, e₂, ψ, hxu, hxv]
-      have hdist_eq : G.edgeEDist z e₂.1 = G.edgeEDist z e₁.1 := by
-        rw [← hmap]; simpa [ψ, hzu, hzv] using ψ.edgeEDist_map z e₁.1
+      have hmap : e₁.val.map ψ = e₂.val := by simp [e₁, e₂, ψ, hxu, hxv]
+      have hdist_eq : G.edgeEDist z e₂.val = G.edgeEDist z e₁.val := by
+        rw [← hmap]; simpa [ψ, hzu, hzv] using ψ.edgeEDist_map z e₁.val
       exact hdiff hdist_eq.symm
 
 /-- In a connected graph on at least `3` vertices, any edge metric basis intersects every pair
@@ -1410,7 +1418,7 @@ theorem faultTolerantEdgeMetricDim_starGraph_fin_four :
 
 /-- Joint witness on `starGraph (0 : Fin 4)` (`K_{1,3}`) realizing all four dimensions on a
 connected bipartite graph. -/
-theorem starGraph_fin_four_witness :
+private theorem starGraph_fin_four_witness :
     (starGraph (0 : Fin 4)).Connected ∧ (starGraph (0 : Fin 4)).IsBipartite ∧
       (starGraph (0 : Fin 4)).metricDim = 2 ∧ (starGraph (0 : Fin 4)).edgeMetricDim = 2 ∧
       (starGraph (0 : Fin 4)).faultTolerantMetricDim = 3 ∧

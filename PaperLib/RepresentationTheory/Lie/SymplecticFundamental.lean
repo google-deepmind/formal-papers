@@ -68,6 +68,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   Theorem 13.28, doi:10.1017/CBO9780511614910.
 * William Fulton and Joe Harris, *Representation Theory: A First Course*, Springer, 2004, §17.2,
   doi:10.1007/978-1-4612-0979-9.
+* Vyacheslav Futorny, Santanu Tantubay, *Representations of Hamiltonian Lie algebras*,
+  arXiv:2503.00749 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -400,20 +402,22 @@ private lemma diff_mem_posRoots_spBase {a b : Fin n} (hab : a < b) :
   rw [mem_posRoots_spBase_iff]
   exact .inl ⟨a, b, hab, by rw [toLinear_diffWeight]⟩
 
-private lemma coe_lie_eq_zero_matExtDeriv {k : ℕ} {lam : Dual K (diagCartan n K)}
+private lemma coe_lie_eq_zero_derivationOfEnd {k : ℕ} {lam : Dual K (diagCartan n K)}
     {v : (symplecticContractHom n K k).ker}
     (hv : TauCeti.IsHighestWeightVector (spBase n K) lam v)
     {α : (diagCartan n K).root} {X : sp (Fin n) K}
     (hα : α ∈ TauCeti.posRoots (IsKilling.rootSystem (diagCartan n K)) (spBase n K))
     (hX : X ∈ rootSpace (diagCartan n K) (α : diagCartan n K → K)) :
-    matExtDeriv n K (X : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) K)
+    (ExteriorAlgebra.derivationOfEnd K (stdSpace n K)
+        (X : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) K).mulVecLin :
+      Module.End K (ExteriorAlgebra K (stdSpace n K)))
       ((v : ⋀[K]^k (stdSpace n K)) : ExteriorAlgebra K (stdSpace n K)) = 0 := by
   have hval := congrArg (fun z : (symplecticContractHom n K k).ker ↦
     ((z : ⋀[K]^k (stdSpace n K)) : ExteriorAlgebra K (stdSpace n K)))
     (hv.lie_eq_zero_of_mem_rootSpace hα hX)
-  change ((⁅X, (v : ⋀[K]^k (stdSpace n K))⁆ : ⋀[K]^k (stdSpace n K)) :
-    ExteriorAlgebra K (stdSpace n K)) = 0 at hval
-  rwa [coe_sp_lie_eq_matExtDeriv] at hval
+  rw [ExteriorAlgebra.derivationOfEnd_apply_coe, ← Matrix.toLin'_apply', ← spExtLieHom_apply,
+    ← sp_lie_extPower_def]
+  simpa only [LieSubmodule.coe_bracket, ZeroMemClass.coe_zero] using hval
 
 private lemma eq_of_exchange_powersetCard {α : Type*} [DecidableEq α] {β : Type*}
     {U : Finset α} {s : ℕ} (f : Finset α → β)
@@ -472,7 +476,7 @@ private lemma lefschetzMap_pow_pureLeftWedge_ne_zero (A : Finset (Fin n)) {r : �
   intro hzero
   have hrep := congrArg (fun w ↦ (extBasis n K).repr w (setAB n A B_ref)) hzero
   rw [lefschetzMap_pow_pureLeftWedge, ← Nat.cast_smul_eq_nsmul K, map_smul,
-    Finsupp.smul_apply, map_zero, Finsupp.zero_apply] at hrep
+    _root_.smul_apply, map_zero, zero_apply] at hrep
   have hsum_ne :
       (extBasis n K).repr (∑ B ∈ Aᶜ.powersetCard r,
         (((∏ b ∈ B, pairCenter n K b : Subalgebra.center K _) : ExteriorAlgebra K _) *
@@ -533,32 +537,43 @@ theorem exists_eq_smul_topFundWedge_of_isHighestWeightVector_ker {k : ℕ} (hkn 
   have hv_ne : v_ext ≠ 0 := fun h ↦ hv.ne_zero (Subtype.ext (Subtype.ext h))
   have hv_contract : extAlgContract n K v_ext = 0 := by
     have h := congrArg (fun z : ⋀[K]^(k - 2) (stdSpace n K) ↦
-      (z : ExteriorAlgebra K (stdSpace n K))) (LieModuleHom.mem_ker.mp v.2)
+      (z : ExteriorAlgebra K (stdSpace n K))) (LieModuleHom.mem_ker.mp v.property)
     simpa [symplecticContractHom_apply, coe_symplecticContract_apply] using h
-  have hv_cartan (m : Fin n) : matExtDeriv n K
-      ((cartanGenDiag n K m : sp (Fin n) K) : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) K) v_ext =
+  have hv_cartan (m : Fin n) :
+      (ExteriorAlgebra.derivationOfEnd K (stdSpace n K)
+          ((cartanGenDiag n K m : sp (Fin n) K) :
+            Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) K).mulVecLin :
+        Module.End K (ExteriorAlgebra K (stdSpace n K))) v_ext =
       lam (cartanGenDiag n K m) • v_ext := by
     have hval := congrArg (fun z : (symplecticContractHom n K k).ker ↦
       ((z : ⋀[K]^k (stdSpace n K)) : ExteriorAlgebra K (stdSpace n K)))
       (hv.lie_eq_smul (cartanGenDiag n K m))
-    change ((⁅(cartanGenDiag n K m : sp (Fin n) K), (v : ⋀[K]^k (stdSpace n K))⁆ :
-      ⋀[K]^k (stdSpace n K)) : ExteriorAlgebra K (stdSpace n K)) = _ at hval
-    rw [coe_sp_lie_eq_matExtDeriv] at hval; simpa [v_ext] using hval
-  have hv_posLong (b : Fin n) : matExtDeriv n K
-      (rootVecPosLong n K b : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) K) v_ext = 0 := by
+    dsimp only [v_ext]
+    rw [ExteriorAlgebra.derivationOfEnd_apply_coe, ← Matrix.toLin'_apply', ← spExtLieHom_apply,
+      ← sp_lie_extPower_def]
+    simpa only [LieSubmodule.coe_bracket, LieSubalgebra.coe_bracket_of_module, SetLike.val_smul,
+      Submodule.coe_smul_of_tower] using hval
+  have hv_posLong (b : Fin n) :
+      (ExteriorAlgebra.derivationOfEnd K (stdSpace n K)
+          (rootVecPosLong n K b : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) K).mulVecLin :
+        Module.End K (ExteriorAlgebra K (stdSpace n K))) v_ext = 0 := by
     have h1 : (posSumWeight n K b b).toLinear = (2 : K) • eps n K b := by
       rw [toLinear_posSumWeight]; ext h; simp [two_mul]
-    exact coe_lie_eq_zero_matExtDeriv n K hv (posSum_mem_posRoots_spBase n K b b)
+    exact coe_lie_eq_zero_derivationOfEnd n K hv (posSum_mem_posRoots_spBase n K b b)
       (h1 ▸ rootVecPosLong_mem_rootSpace n K b)
-  have hv_posSum (a b : Fin n) : matExtDeriv n K
-      (rootVecPosSum n K a b : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) K) v_ext = 0 :=
-    coe_lie_eq_zero_matExtDeriv n K hv (posSum_mem_posRoots_spBase n K a b) <| by
+  have hv_posSum (a b : Fin n) :
+      (ExteriorAlgebra.derivationOfEnd K (stdSpace n K)
+          (rootVecPosSum n K a b : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) K).mulVecLin :
+        Module.End K (ExteriorAlgebra K (stdSpace n K))) v_ext = 0 :=
+    coe_lie_eq_zero_derivationOfEnd n K hv (posSum_mem_posRoots_spBase n K a b) <| by
       change rootVecPosSum n K a b ∈ rootSpace (diagCartan n K) (posSumWeight n K a b).toLinear
       rw [toLinear_posSumWeight]
       exact rootVecPosSum_mem_rootSpace n K a b
-  have hv_diff {i j : Fin n} (hij : i < j) : matExtDeriv n K
-      (rootVecDiff n K i j : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) K) v_ext = 0 :=
-    coe_lie_eq_zero_matExtDeriv n K hv (diff_mem_posRoots_spBase n K hij) <| by
+  have hv_diff {i j : Fin n} (hij : i < j) :
+      (ExteriorAlgebra.derivationOfEnd K (stdSpace n K)
+          (rootVecDiff n K i j : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) K).mulVecLin :
+        Module.End K (ExteriorAlgebra K (stdSpace n K))) v_ext = 0 :=
+    coe_lie_eq_zero_derivationOfEnd n K hv (diff_mem_posRoots_spBase n K hij) <| by
       change rootVecDiff n K i j ∈ rootSpace (diagCartan n K) (diffWeight n K hij.ne).toLinear
       rw [toLinear_diffWeight]
       exact rootVecDiff_mem_rootSpace n K i j
@@ -570,7 +585,7 @@ theorem exists_eq_smul_topFundWedge_of_isHighestWeightVector_ker {k : ℕ} (hkn 
       (by simp : (Sum.inl b : Fin n ⊕ Fin n) ≠ Sum.inr b) v_ext hbinr hbinl
     have hzero : (extBasis n K).repr (unitExtDeriv n K (.inl b) (.inr b) v_ext)
         (insert (toLex (Sum.inl b)) (S.erase (toLex (Sum.inr b)))) = 0 := by
-      rw [← rootVecPosLong_eq_unitExtDeriv, hv_posLong b, map_zero, Finsupp.zero_apply]
+      rw [← rootVecPosLong_eq_unitExtDeriv, hv_posLong b, map_zero, zero_apply]
     rw [hzero, Units.smul_def, zsmul_eq_mul, eq_comm, mul_eq_zero] at hu
     exact hS (hu.resolve_left (Int.cast_ne_zero.mpr (Units.ne_zero _)))
   -- Step 3: Cartan eigenvalues fix the unmatched set `A` and restrict support to `setAB n A B`.
@@ -589,7 +604,7 @@ theorem exists_eq_smul_topFundWedge_of_isHighestWeightVector_ker {k : ℕ} (hkn 
         Basis.repr_self, Finsupp.single_eq_of_ne (Ne.symm hS'), smul_zero, smul_zero])] at hc
     rw [map_smul, cartanGenDiag_action_extBasis, map_smul, map_smul, Basis.coord_apply,
       Basis.repr_self, Finsupp.single_eq_same, smul_eq_mul, smul_eq_mul, mul_one,
-      Basis.coord_apply, map_smul, Finsupp.smul_apply, smul_eq_mul, mul_comm] at hc
+      Basis.coord_apply, map_smul, _root_.smul_apply, smul_eq_mul, mul_comm] at hc
     have heig : lam (cartanGenDiag n K m) =
         (if toLex (Sum.inl m) ∈ S then (1 : K) else 0) -
           if toLex (Sum.inr m) ∈ S then (1 : K) else 0 := (mul_right_cancel₀ hS hc).symm
@@ -709,10 +724,16 @@ theorem exists_eq_smul_topFundWedge_of_isHighestWeightVector_ker {k : ℕ} (hkn 
     have hij_ne : (Sum.inl i : Fin n ⊕ Fin n) ≠ Sum.inl j := by simp [hij.ne]
     have hjr_ne : (Sum.inr j : Fin n ⊕ Fin n) ≠ Sum.inr i := by simp [hij.ne']
     have hdiff_act :
-        matExtDeriv n K (rootVecDiff n K i j : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) K)
-          (pureLeftWedge n K A) = unitExtDeriv n K (.inl i) (.inl j) (pureLeftWedge n K A) := by
-      rw [val_rootVecDiff, matExtDeriv_sub, LinearMap.sub_apply, matExtDeriv_single,
-        matExtDeriv_single, pureLeftWedge_def, unitExtDeriv_offDiag_extBasis n K hjr_ne]
+        (ExteriorAlgebra.derivationOfEnd K (stdSpace n K)
+            (rootVecDiff n K i j : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) K).mulVecLin :
+          Module.End K (ExteriorAlgebra K (stdSpace n K))) (pureLeftWedge n K A) =
+          unitExtDeriv n K (.inl i) (.inl j) (pureLeftWedge n K A) := by
+      have hsub (A B : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) K) :
+          (A - B).mulVecLin = A.mulVecLin - B.mulVecLin :=
+        map_sub (Matrix.mulVecBilin K K) A B
+      rw [val_rootVecDiff, hsub, map_sub, AddSubgroupClass.coe_sub,
+        LinearMap.sub_apply, derivationOfEnd_single_mulVecLin, derivationOfEnd_single_mulVecLin,
+        pureLeftWedge_def, unitExtDeriv_offDiag_extBasis n K hjr_ne]
       have hjr : toLex (Sum.inr j) ∉ setAB n A ∅ := by simp
       simp [hjr]
     have hrep := congrArg (fun w ↦ (extBasis n K).repr w
@@ -720,8 +741,8 @@ theorem exists_eq_smul_topFundWedge_of_isHighestWeightVector_ker {k : ℕ} (hkn 
     rw [hv_expand, map_smul, hdiff_act, pureLeftWedge_def,
       unitExtDeriv_offDiag_extBasis n K hij_ne] at hrep
     simp only [hj_mem, hi_nmem, not_false_eq_true, and_self, ↓reduceIte, Units.smul_def,
-      map_smul, map_zsmul, Finsupp.smul_apply, Basis.repr_self, Finsupp.single_eq_same, zsmul_one,
-      smul_eq_mul, map_zero, Finsupp.zero_apply] at hrep
+      map_smul, map_zsmul, _root_.smul_apply, Basis.repr_self, Finsupp.single_eq_same, zsmul_one,
+      smul_eq_mul, map_zero, zero_apply] at hrep
     set u := TauCeti.ExteriorAlgebra.basisEraseSign (toLex (Sum.inl j)) (setAB n A ∅) *
       TauCeti.ExteriorAlgebra.basisEraseSign (toLex (Sum.inl i))
         (insert (toLex (Sum.inl i)) ((setAB n A ∅).erase (toLex (Sum.inl j))))
@@ -814,7 +835,7 @@ theorem isIrreducible_ker_symplecticContract {k : ℕ} (hk2 : 2 ≤ k) (hkn : k 
       hv.map P.incl (fun h ↦ hv.ne_zero (Subtype.ext h))
     obtain ⟨c, hc, hveq⟩ :=
       exists_eq_smul_topFundWedge_of_isHighestWeightVector_ker n K hkn hv_ker
-    have hmem : c⁻¹ • (v : (symplecticContractHom n K k).ker) ∈ P := P.smul_mem _ v.2
+    have hmem : c⁻¹ • (v : (symplecticContractHom n K k).ker) ∈ P := P.smul_mem _ v.property
     have heq : c⁻¹ • (v : (symplecticContractHom n K k).ker) = w_ker := Subtype.ext <| by
       rw [SetLike.val_smul, hveq, smul_smul, inv_mul_cancel₀ hc, one_smul]
     rwa [heq] at hmem

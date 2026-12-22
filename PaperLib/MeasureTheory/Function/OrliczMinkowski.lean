@@ -55,6 +55,11 @@ constant-one generalized Minkowski integral inequality for both Lebesgue and Boc
   `MeasureTheory.eLuxemburgNormENN_lintegral_le`,
   `MeasureTheory.eLuxemburgNorm_integral_le`,
   `MeasureTheory.eLuxemburgNorm_integral_le_two_mul`.
+
+## References
+
+* Lucas Yong, *Weighted Orlicz-Poincaré inequalities in product spaces*, arXiv:2409.19102 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -962,13 +967,13 @@ theorem aemeasurable_eLuxemburgNormENN_prod_left {μ : Measure α} {ν : Measure
   refine AEMeasurable.congr ?_ hEq.symm
   have hrat : ∀ y, eLuxemburgNormENN Φ (fun x ↦ G x y) μ =
       ⨅ (q : {q : ℚ // 0 < q}),
-        if ∫⁻ x, extendYoung Φ (G x y / (Real.toNNReal q.1 : ℝ≥0∞)) ∂μ ≤ 1
-        then (Real.toNNReal q.1 : ℝ≥0∞) else ⊤ := fun y ↦ by
+        if ∫⁻ x, extendYoung Φ (G x y / (Real.toNNReal q.val : ℝ≥0∞)) ∂μ ≤ 1
+        then (Real.toNNReal q.val : ℝ≥0∞) else ⊤ := fun y ↦ by
     refine le_antisymm ?_ ?_
     · refine le_iInf fun q ↦ ?_
-      have hq0 : 0 < Real.toNNReal q.1 := Real.toNNReal_pos.2 (by exact_mod_cast q.2)
+      have hq0 : 0 < Real.toNNReal q.val := Real.toNNReal_pos.2 (by exact_mod_cast q.property)
       split_ifs with hq
-      · exact iInf₂_le_of_le (Real.toNNReal q.1) hq0 (iInf_le _ hq)
+      · exact iInf₂_le_of_le (Real.toNNReal q.val) hq0 (iInf_le _ hq)
       · exact le_top
     · refine le_iInf₂ fun c hc ↦ le_iInf fun hint ↦ ?_
       refine ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
@@ -983,11 +988,11 @@ theorem aemeasurable_eLuxemburgNormENN_prod_left {μ : Measure α} {ν : Measure
         (lintegral_mono fun _ ↦ hΦ.monotone_extendYoung
           (ENNReal.div_le_div_left (ENNReal.coe_le_coe.2 hcq') _)).trans hint
       have hle_q : (⨅ (r : {r : ℚ // 0 < r}),
-          if ∫⁻ x, extendYoung Φ (G x y / (Real.toNNReal r.1 : ℝ≥0∞)) ∂μ ≤ 1
-          then (Real.toNNReal r.1 : ℝ≥0∞) else ⊤) ≤ (Real.toNNReal q : ℝ≥0∞) := by
+          if ∫⁻ x, extendYoung Φ (G x y / (Real.toNNReal r.val : ℝ≥0∞)) ∂μ ≤ 1
+          then (Real.toNNReal r.val : ℝ≥0∞) else ⊤) ≤ (Real.toNNReal q : ℝ≥0∞) := by
         have hi := iInf_le (fun r : {r : ℚ // 0 < r} ↦
-          if ∫⁻ x, extendYoung Φ (G x y / (Real.toNNReal r.1 : ℝ≥0∞)) ∂μ ≤ 1
-          then (Real.toNNReal r.1 : ℝ≥0∞) else ⊤) ⟨q, hqpos⟩
+          if ∫⁻ x, extendYoung Φ (G x y / (Real.toNNReal r.val : ℝ≥0∞)) ∂μ ≤ 1
+          then (Real.toNNReal r.val : ℝ≥0∞) else ⊤) ⟨q, hqpos⟩
         simpa only [hq_int, ↓reduceIte] using hi
       refine hle_q.trans ?_
       rw [← ENNReal.coe_add, ENNReal.coe_le_coe, ← NNReal.coe_le_coe,
@@ -995,7 +1000,7 @@ theorem aemeasurable_eLuxemburgNormENN_prod_left {μ : Measure α} {ν : Measure
       exact hqε.le
   simp_rw [hrat]
   refine Measurable.aemeasurable (Measurable.iInf fun q ↦ ?_)
-  have hI : Measurable (fun y ↦ ∫⁻ x, extendYoung Φ (G x y / (Real.toNNReal q.1 : ℝ≥0∞)) ∂μ) :=
+  have hI : Measurable (fun y ↦ ∫⁻ x, extendYoung Φ (G x y / (Real.toNNReal q.val : ℝ≥0∞)) ∂μ) :=
     (hΦ.measurable_extendYoung.comp (hG_meas.div_const _)).lintegral_prod_left'
   exact measurable_const.ite (measurableSet_le hI measurable_const) measurable_const
 

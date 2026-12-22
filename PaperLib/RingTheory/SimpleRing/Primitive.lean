@@ -93,13 +93,13 @@ theorem isLeftPrimitiveRing_iff :
     IsLeftPrimitiveRing R ↔
       ∃ (M : Type u) (instG : AddCommGroup M) (instM : Module R M),
         @IsSimpleModule R _ M instG instM ∧ @FaithfulSMul R M instM.toSMul :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.exists_faithful_simple', fun h ↦ ⟨h⟩⟩
 
 /-- Characterization of `IsRightPrimitiveRing R` as left primitivity of `Rᵐᵒᵖ`. -/
 @[simp, grind =]
 theorem isRightPrimitiveRing_iff :
     IsRightPrimitiveRing R ↔ IsLeftPrimitiveRing Rᵐᵒᵖ :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.mulOpposite', fun h ↦ ⟨h⟩⟩
 
 /-- Any faithful simple left `R`-module `M : Type v` in an arbitrary universe `v` witnesses that
 `R` is left primitive. -/
@@ -303,14 +303,14 @@ namespace IsRightPrimitiveRing
 /-- Every right primitive ring is nontrivial (`0 ≠ 1`). -/
 instance instNontrivial (R : Type u) [Ring R] [IsRightPrimitiveRing R] :
     Nontrivial R := by
-  have : IsLeftPrimitiveRing Rᵐᵒᵖ := ‹IsRightPrimitiveRing R›.1
+  have : IsLeftPrimitiveRing Rᵐᵒᵖ := ‹IsRightPrimitiveRing R›.mulOpposite'
   obtain ⟨x, y, hxy⟩ := exists_pair_ne Rᵐᵒᵖ
   exact ⟨⟨x.unop, y.unop, fun h ↦ hxy (MulOpposite.unop_injective h)⟩⟩
 
 /-- Every right primitive ring has zero Jacobson radical (`Ring.jacobson R = ⊥`). -/
 theorem jacobson_eq_bot (R : Type u) [Ring R] [IsRightPrimitiveRing R] :
     Ring.jacobson R = ⊥ := by
-  have : IsLeftPrimitiveRing Rᵐᵒᵖ := ‹IsRightPrimitiveRing R›.1
+  have : IsLeftPrimitiveRing Rᵐᵒᵖ := ‹IsRightPrimitiveRing R›.mulOpposite'
   have hop : Ring.jacobson Rᵐᵒᵖ = ⊥ := IsLeftPrimitiveRing.jacobson_eq_bot Rᵐᵒᵖ
   rw [Submodule.eq_bot_iff]
   intro x hx
@@ -322,7 +322,7 @@ theorem jacobson_eq_bot (R : Type u) [Ring R] [IsRightPrimitiveRing R] :
 /-- Every right primitive ring is a prime ring (`IsPrimeRing R`). -/
 instance instIsPrimeRing (R : Type u) [Ring R] [IsRightPrimitiveRing R] :
     IsPrimeRing R := by
-  have : IsLeftPrimitiveRing Rᵐᵒᵖ := ‹IsRightPrimitiveRing R›.1
+  have : IsLeftPrimitiveRing Rᵐᵒᵖ := ‹IsRightPrimitiveRing R›.mulOpposite'
   have : IsPrimeRing Rᵐᵒᵖ := inferInstance
   have : Nontrivial R := inferInstance
   rw [isPrimeRing_iff_forall_mul_mul_eq_zero]
@@ -435,8 +435,8 @@ theorem Matrix.isLeftPrimitiveRing_iff (R : Type u) [Ring R] (n : Type v) [Finty
     have : IsSimpleModule R Ssub := by
       rw [isSimpleModule_iff_toSpanSingleton_surjective]
       refine ⟨hS_nt, fun x hx w ↦ ?_⟩
-      have hx_self : e • (x : N) = x := x.2
-      have hw_self : e • (w : N) = w.1 := w.2
+      have hx_self : e • (x : N) = x := x.property
+      have hw_self : e • (w : N) = w.val := w.property
       have hxN : (x : N) ≠ 0 := fun h ↦ hx (Subtype.ext h)
       obtain ⟨A, hA⟩ := IsSimpleModule.toSpanSingleton_surjective (Matrix n n R) hxN (w : N)
       refine ⟨A i₀ i₀, Subtype.ext ?_⟩

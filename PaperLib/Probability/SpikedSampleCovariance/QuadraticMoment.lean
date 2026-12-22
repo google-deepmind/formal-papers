@@ -136,7 +136,7 @@ theorem sum_row_sq_le_l2_opNorm_sq {d : ℕ} (A : Matrix (Fin d) (Fin d) ℝ) (i
     rw [hj, Real.norm_eq_abs, sq_abs]
   have hle : ‖v‖ ≤ ‖Aᵀ‖ * ‖e‖ := Aᵀ.l2_opNorm_mulVec e
   have hAT : ‖Aᵀ‖ = ‖A‖ := by
-    simpa [Matrix.conjTranspose_eq_transpose_of_trivial] using Matrix.l2_opNorm_conjTranspose A
+    simp
   rw [hAT, he, mul_one] at hle
   rw [← hv_sq]
   exact pow_le_pow_left₀ (norm_nonneg v) hle 2
@@ -255,8 +255,7 @@ theorem l2_opNorm_transpose_mul_blockMatrix_le {d : ℕ} (S : Finset (Fin d))
     (A : Matrix (Fin d) (Fin d) ℝ) :
     ‖(blockMatrix S A)ᵀ * blockMatrix S A‖ ≤ ‖A‖ ^ 2 := by
   have hT : ‖(blockMatrix S A)ᵀ‖ = ‖blockMatrix S A‖ := by
-    simpa [Matrix.conjTranspose_eq_transpose_of_trivial] using
-      Matrix.l2_opNorm_conjTranspose (blockMatrix S A)
+    simp
   calc ‖(blockMatrix S A)ᵀ * blockMatrix S A‖
       ≤ ‖(blockMatrix S A)ᵀ‖ * ‖blockMatrix S A‖ := Matrix.l2_opNorm_mul _ _
     _ = ‖blockMatrix S A‖ ^ 2 := by rw [hT, sq]
@@ -267,7 +266,7 @@ theorem frobeniusSq_transpose_mul_blockMatrix_le {d : ℕ} (S : Finset (Fin d))
     frobeniusSq ((blockMatrix S A)ᵀ * blockMatrix S A) ≤ ‖A‖ ^ 2 * frobeniusSq A := by
   set B := blockMatrix S A
   have hT : ‖Bᵀ‖ = ‖B‖ := by
-    simpa [Matrix.conjTranspose_eq_transpose_of_trivial] using Matrix.l2_opNorm_conjTranspose B
+    simp
   have hcol (j : Fin d) :
       ∑ i : Fin d, ((Bᵀ * B) i j) ^ 2 ≤ ‖B‖ ^ 2 * ∑ k : Fin d, (B k j) ^ 2 := by
     let col : EuclideanSpace ℝ (Fin d) := WithLp.toLp 2 (fun k ↦ B k j)

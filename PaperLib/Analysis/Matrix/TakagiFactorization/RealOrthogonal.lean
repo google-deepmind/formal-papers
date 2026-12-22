@@ -3,7 +3,7 @@ module
 public import PaperLib.Analysis.Matrix.TakagiFactorization.Basic
 public import TauCeti.Analysis.Matrix.Cayley
 
-import PaperLib.Analysis.Matrix.SimultaneousSymmDiag
+import PaperLib.Analysis.Matrix.SimultaneousDiagonalization
 import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 
 /-!
@@ -31,14 +31,20 @@ This module characterizes the complex symmetric unitary manifold
   `Matrix.mem_complexSymmetricUnitarySet_iff_orthogonal_diagonal_exp`: unconditional equivalence
   between `complexSymmetricUnitarySet n` and real-orthogonal phase congruences.
 * `Matrix.cayley_ofReal_mem_complexSymmetricUnitarySet`, `Matrix.one_add_cayley_mul`,
-  `Matrix.isUnit_det_one_add_cayley`, `Matrix.mem_range_cayley_ofReal_isSymm_iff`: exact image
-  of `Matrix.cayley` on real symmetric matrices.
+  `Matrix.mem_range_cayley_ofReal_isSymm_iff`: exact image of `Matrix.cayley` on real symmetric
+  matrices.
 * `Matrix.neg_cayley_ofReal_mem_complexSymmetricUnitarySet`,
   `Matrix.isUnit_det_one_sub_neg_cayley`, `Matrix.mem_range_neg_cayley_ofReal_isSymm_iff`: exact
   image of `-Matrix.cayley` on real symmetric matrices.
 * `Matrix.realOrthogonalTakagi_fin_two_witness`,
   `Matrix.cayley_ofReal_isSymm_excluded_witness`: non-diagonal `Fin 2` existence witness and
   eigenvalue `-1` / `+1` exclusion witnesses.
+
+## References
+
+* Matteo Nerini, Shanpu Shen, Bruno Clerckx, *Closed-Form Global Optimization of Beyond Diagonal
+  Reconfigurable Intelligent Surfaces*, arXiv:2211.06117 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -181,9 +187,19 @@ theorem exists_orthogonal_diagonal_exp_of_mem_complexSymmetricUnitarySet {n : Ty
     have hid : ((1 : Matrix n n ℂ) i j).im = 0 := by
       by_cases h : i = j <;> simp [Matrix.one_apply, h]
     simpa [hid] using h1
-  obtain ⟨V, hV, μA, μB, hVA, hVB⟩ :=
-    (exists_mem_orthogonalGroup_diagonal_pair_iff_commute hA_symm hB_symm).mpr
-      (sub_eq_zero.mp hAB_im)
+  let W : Bool → Matrix n n ℝ := fun b ↦ bif b then B else A
+  have hS : ∀ b, (W b).IsSymm := fun b ↦ by cases b <;> assumption
+  have hWcomm : ∀ b₁ b₂, Commute (W b₁) (W b₂) := fun b₁ b₂ ↦ by
+    cases b₁ <;> cases b₂
+    · exact Commute.refl _
+    · exact sub_eq_zero.mp hAB_im
+    · exact (sub_eq_zero.mp hAB_im).symm
+    · exact Commute.refl _
+  obtain ⟨V, lam, hV, _, hdiag, _⟩ := Matrix.IsSymm.exists_orthogonal_simultaneous_diag hS hWcomm
+  let μA : n → ℝ := lam false
+  let μB : n → ℝ := lam true
+  have hVA : Vᵀ * A * V = diagonal μA := hdiag false
+  have hVB : Vᵀ * B * V = diagonal μB := hdiag true
   have hVVt : V * Vᵀ = 1 := mem_unitaryGroup_iff.mp hV
   have hVtV : Vᵀ * V = 1 := mem_unitaryGroup_iff'.mp hV
   have hA_diag : A = V * diagonal μA * Vᵀ := by
@@ -301,16 +317,6 @@ theorem one_add_cayley_mul {n : Type*} [Fintype n] [DecidableEq n] {A : Matrix n
   · subst h; simp; ring
   · simp [Matrix.one_apply_ne h]
 
-/-- For any Hermitian matrix `A`, `1 + cayley A` has invertible determinant. -/
-theorem isUnit_det_one_add_cayley {n : Type*} [Fintype n] [DecidableEq n] {A : Matrix n n ℂ}
-    (hA : A.IsHermitian) :
-    IsUnit (1 + cayley A).det := by
-  have hdet := congrArg Matrix.det (one_add_cayley_mul hA)
-  rw [det_mul, det_smul, det_one, mul_one] at hdet
-  have hne : (2 : ℂ) ^ Fintype.card n ≠ 0 := pow_ne_zero _ (by norm_num)
-  have hprod : (1 + cayley A).det * (1 - Complex.I • A).det ≠ 0 := by rw [hdet]; exact hne
-  exact isUnit_iff_ne_zero.mpr (mul_ne_zero_iff.mp hprod).1
-
 /-- Exact range of `Matrix.cayley` on real symmetric matrices: `Θ` equals
 `cayley (X.map Complex.ofReal)` for some real symmetric matrix `X` if and only if
 `Θ ∈ complexSymmetricUnitarySet n` and `IsUnit (1 + Θ).det`. -/
@@ -321,7 +327,7 @@ theorem mem_range_cayley_ofReal_isSymm_iff {n : Type*} [Fintype n] [DecidableEq 
   constructor
   · rintro ⟨X, hX, rfl⟩
     exact ⟨cayley_ofReal_mem_complexSymmetricUnitarySet hX,
-      isUnit_det_one_add_cayley (isHermitian_map_ofReal_of_isSymm hX)⟩
+      isUnit_det_one_add_cayley (X.map Complex.ofReal)⟩
   · rintro ⟨hΘ, hdet⟩
     rw [mem_complexSymmetricUnitarySet_iff] at hΘ
     rcases hΘ with ⟨hT, hUU⟩
@@ -453,12 +459,11 @@ theorem neg_cayley_ofReal_mem_complexSymmetricUnitarySet {n : Type*} [Fintype n]
   refine ⟨by rw [transpose_neg, hmem.1], ?_⟩
   rw [conjTranspose_neg, neg_mul_neg, hmem.2]
 
-/-- For any Hermitian matrix `A`, `1 - (-cayley A)` has invertible determinant. -/
-theorem isUnit_det_one_sub_neg_cayley {n : Type*} [Fintype n] [DecidableEq n] {A : Matrix n n ℂ}
-    (hA : A.IsHermitian) :
+/-- For any matrix `A`, `1 - (-cayley A)` has invertible determinant. -/
+theorem isUnit_det_one_sub_neg_cayley {n : Type*} [Fintype n] [DecidableEq n] (A : Matrix n n ℂ) :
     IsUnit (1 - -cayley A).det := by
   rw [sub_neg_eq_add]
-  exact isUnit_det_one_add_cayley hA
+  exact isUnit_det_one_add_cayley A
 
 /-- Exact range of `-Matrix.cayley` on real symmetric matrices: `Θ` equals
 `-cayley (X.map Complex.ofReal)` for some real symmetric matrix `X` if and only if
@@ -517,7 +522,7 @@ theorem realOrthogonalTakagi_fin_two_witness :
     rw [cayley_def, hmul, Matrix.mul_assoc, mul_nonsing_inv _ hden, Matrix.mul_one]
   have hdet_plus : IsUnit (1 + Θ₀).det := by
     rw [← hcay]
-    exact isUnit_det_one_add_cayley (isHermitian_map_ofReal_of_isSymm hX)
+    exact isUnit_det_one_add_cayley (X₀.map Complex.ofReal)
   have hdet_minus : IsUnit (1 - Θ₀).det := by
     have h0 : (1 - Θ₀).det = (2 : ℂ) := by
       rw [Matrix.det_fin_two]
@@ -553,22 +558,22 @@ theorem cayley_ofReal_isSymm_excluded_witness :
     ext i j
     fin_cases i <;> fin_cases j <;> simp [D, Matrix.mul_apply, Fin.sum_univ_two]
   refine ⟨hm1, h1, hD, ?_, ?_, ?_⟩
-  · intro X hX heq
-    have hu := isUnit_det_one_add_cayley (isHermitian_map_ofReal_of_isSymm hX)
+  · intro X _ heq
+    have hu := isUnit_det_one_add_cayley (X.map Complex.ofReal)
     rw [heq, add_neg_cancel, det_zero] at hu
     exact zero_ne_one (isUnit_zero_iff.mp hu)
-  · intro X hX heq
-    have hu := isUnit_det_one_sub_neg_cayley (isHermitian_map_ofReal_of_isSymm hX)
+  · intro X _ heq
+    have hu := isUnit_det_one_sub_neg_cayley (X.map Complex.ofReal)
     rw [heq, sub_self, det_zero] at hu
     exact zero_ne_one (isUnit_zero_iff.mp hu)
-  · intro X hX
+  · intro X _
     refine ⟨fun heq ↦ ?_, fun heq ↦ ?_⟩
-    · have hu := isUnit_det_one_add_cayley (isHermitian_map_ofReal_of_isSymm hX)
+    · have hu := isUnit_det_one_add_cayley (X.map Complex.ofReal)
       rw [heq] at hu
       have h0 : (1 + D).det = 0 := by rw [Matrix.det_fin_two]; simp [D]
       rw [h0] at hu
       exact zero_ne_one (isUnit_zero_iff.mp hu)
-    · have hu := isUnit_det_one_sub_neg_cayley (isHermitian_map_ofReal_of_isSymm hX)
+    · have hu := isUnit_det_one_sub_neg_cayley (X.map Complex.ofReal)
       rw [heq] at hu
       have h0 : (1 - D).det = 0 := by rw [Matrix.det_fin_two]; simp [D]
       rw [h0] at hu

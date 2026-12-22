@@ -44,6 +44,9 @@ Walsh–Fejér means `walshFejerMean` with their convolution representations and
   Hungar. 61 (1993), 131–149.
 * U. Goginava, *Maximal operators of Fejér means of double Walsh–Fourier series*, Acta Sci. Math.
   (Szeged) 74 (2008), 615–624.
+* Davit Baramidze, Lars-Erik Persson, George Tephnadze, *Some new restricted maximal operators
+  of Fejér means of Walsh-Fourier series in the space $H_{1/2}$*, arXiv:2302.12997 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -87,8 +90,8 @@ private theorem dirichletKernel_add_two_pow_of_le {m j : ℕ} (hj : j ≤ 2 ^ m)
     (Finset.sum_congr rfl fun k hk ↦
       walsh_two_pow_add_of_lt ((Finset.mem_range.mp hk).trans_le hj) x)
 
-/-! ### 1. Additional Dyadic Kernel Decompositions (`\label{thm:cdg-fm-fejer-decomp}`,
-`\label{thm:cdg-fm-fejer-two-pow}`, `\label{prop:cdg-fm-fejer-two-pow-sub-one}`) -/
+/-! ### 1. Additional Dyadic Kernel Decompositions (
+  ) -/
 
 /-- The dyadic Walsh–Dirichlet kernel `dirichletKernel (2 ^ n)` is everywhere nonnegative. -/
 theorem dirichletKernel_two_pow_nonneg (n : ℕ) (x : CantorDyadicGroup) :
@@ -559,7 +562,7 @@ theorem abs_mul_fejerKernel_two_pow_sub_one_le (n : ℕ) (x : CantorDyadicGroup)
         have := fejerKernel_two_pow_nonneg n x
         positivity
 
-/-! ### 2. Localized Subgroup Estimate (`\label{thm:cdg-fm-fejer-localized}`) -/
+/-! ### 2. Localized Subgroup Estimate -/
 
 private theorem abs_natCast_mul_fejerKernel_add_two_pow_le {m r : ℕ} (hr1 : 1 ≤ r)
     (hr2 : r < 2 ^ m) (x : CantorDyadicGroup) :
@@ -848,7 +851,7 @@ theorem integral_dyadicSubgroup_abs_fejerKernel_le {n M k l : ℕ}
       _ = 3 * (2 : ℝ) ^ ((k + l : ℤ) - 2 * (l : ℤ)) := by rw [hz]
 
 /-! ### 3. Walsh Partial Sums and Walsh–Fejér Means
-(`\label{def:cdg-fm-means}`, `\label{thm:cdg-fm-means}`) -/
+-/
 
 /-- The `n`-th Walsh–Fourier partial sum `S_n f(x) = ∑_{k < n} \widehat{f}(k) w_k(x)`. -/
 noncomputable def walshPartialSum (n : ℕ) (f : CantorDyadicGroup → ℝ)

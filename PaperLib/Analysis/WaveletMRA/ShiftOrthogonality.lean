@@ -48,6 +48,12 @@ coefficient vanishing, and concrete Haar scaling and QMF witnesses.
   `MeasureTheory.spectralPeriodizationNormSq_haarScalingLp`,
   `MeasureTheory.not_orthonormal_translateLp_zero`,
   `MeasureTheory.haarLowPassFilter`, `MeasureTheory.haarLowPassFilter_qmf_unitary`.
+
+## References
+
+* Vikash K. Sahu, Waseem Z. Lone, Amit K. Verma, *Special-Affine Wavelets: Multi-Resolution
+  Analysis and Function Approximation in L^2(R)*, arXiv:2510.09612 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -185,10 +191,10 @@ private lemma tsum_int_even_odd {E : Type*} [NormedAddCommGroup E] [CompleteSpac
     {f : ℤ → E} (hf : Summable f) :
     ∑' k : ℤ, f k = (∑' r : ℤ, f (2 * r)) + ∑' r : ℤ, f (2 * r + 1) := by
   let eEven : ℤ ≃ {k : ℤ | k % 2 = 0} :=
-    ⟨fun r ↦ ⟨2 * r, by simp [Set.mem_ofPred_eq]⟩, fun k ↦ k.1 / 2, fun r ↦ by dsimp; omega,
+    ⟨fun r ↦ ⟨2 * r, by simp [Set.mem_ofPred_eq]⟩, fun k ↦ k.val / 2, fun r ↦ by dsimp; omega,
       fun ⟨k, hk⟩ ↦ Subtype.ext (by simp only [Set.mem_ofPred_eq] at hk; dsimp; omega)⟩
   let eOdd : ℤ ≃ {k : ℤ | k % 2 ≠ 0} :=
-    ⟨fun r ↦ ⟨2 * r + 1, by simp [Set.mem_ofPred_eq]⟩, fun k ↦ (k.1 - 1) / 2,
+    ⟨fun r ↦ ⟨2 * r + 1, by simp [Set.mem_ofPred_eq]⟩, fun k ↦ (k.val - 1) / 2,
       fun r ↦ by dsimp; omega,
       fun ⟨k, hk⟩ ↦ Subtype.ext (by simp only [Set.mem_ofPred_eq] at hk; dsimp; omega)⟩
   have h1 : Summable (fun r : ℤ ↦ f (2 * r)) :=
@@ -209,7 +215,7 @@ private lemma tsum_int_even_odd {E : Type*} [NormedAddCommGroup E] [CompleteSpac
 private lemma ae_eq_zero_of_periodic_of_forall_fourierCoeffOn_eq_zero {F : ℝ → ℂ}
     (hper : Function.Periodic F (2 * Real.pi))
     (hint : IntegrableOn F (Set.Ioc 0 (2 * Real.pi)) volume)
-    (hcoeff : ∀ n : ℤ, fourierCoeffOn (by positivity : (0 : ℝ) < 2 * Real.pi) F n = 0) :
+    (hcoeff : ∀ n : ℤ, AddCircle.fourierCoeffOn (by positivity : (0 : ℝ) < 2 * Real.pi) F n = 0) :
     F =ᵐ[volume] 0 := by
   have hT : Fact (0 < 2 * Real.pi) := ⟨by positivity⟩
   have hF1 : MemLp F 1 (volume.restrict (Set.Ioc 0 (0 + 2 * Real.pi))) := by
@@ -217,9 +223,10 @@ private lemma ae_eq_zero_of_periodic_of_forall_fourierCoeffOn_eq_zero {F : ℝ �
     exact hint
   have hlift_int : Integrable (AddCircle.liftIoc (2 * Real.pi) 0 F) AddCircle.haarAddCircle :=
     memLp_one_iff_integrable.mp hF1.memLp_liftIoc.haarAddCircle
-  have hlift_coeff : ∀ n : ℤ, fourierCoeff (AddCircle.liftIoc (2 * Real.pi) 0 F) n = 0 := by
+  have hlift_coeff : ∀ n : ℤ, AddCircle.fourierCoeff (AddCircle.liftIoc (2 * Real.pi) 0 F) n =
+      0 := by
     intro n
-    rw [fourierCoeff_liftIoc_eq]
+    rw [AddCircle.fourierCoeff_liftIoc_eq]
     simpa only [zero_add] using hcoeff n
   have hlift_zero_haar :
       AddCircle.liftIoc (2 * Real.pi) 0 F =ᵐ[AddCircle.haarAddCircle] 0 :=
@@ -493,18 +500,18 @@ theorem integrableOn_spectralPeriodization_Ioc (f g : Lp ℂ 2 (volume : Measure
 /-- The `n`-th Fourier coefficient of `spectralPeriodization f g` on `(0, 2π]` equals
 `(2π)⁻¹ * ⟪T_{-n} f, g⟫`. -/
 theorem fourierCoeffOn_spectralPeriodization (f g : Lp ℂ 2 (volume : Measure ℝ)) (n : ℤ) :
-    fourierCoeffOn (by positivity : (0 : ℝ) < 2 * Real.pi) (spectralPeriodization f g) n =
+    AddCircle.fourierCoeffOn (by positivity : (0 : ℝ) < 2 * Real.pi) (spectralPeriodization f g) n =
       (((2 * Real.pi)⁻¹ : ℝ) : ℂ) * ⟪Gabor.translateLp ((-n : ℤ) : ℝ) f, g⟫_ℂ := by
   have hpi : (2 * Real.pi : ℝ) ≠ 0 := by positivity
   have hpiC : (2 : ℂ) * (Real.pi : ℂ) ≠ 0 := by exact_mod_cast hpi
-  rw [fourierCoeffOn_eq_integral, sub_zero,
+  rw [AddCircle.fourierCoeffOn_eq_integral, sub_zero,
     intervalIntegral.integral_of_le (by positivity : (0 : ℝ) ≤ 2 * Real.pi),
     inner_translateLp_eq_integral, ← integral_exp_mul_periodizeTwoPi_Ioc
       (integrable_star_mul_bochnerPlancherelEquiv f g) (-n)]
   rw [one_div, Complex.real_smul]
   congr 1
   refine setIntegral_congr_fun measurableSet_Ioc fun ξ _ ↦ ?_
-  rw [smul_eq_mul, fourier_coe_apply]
+  rw [smul_eq_mul, AddCircle.fourier_coe_apply]
   congr 2
   push_cast
   field_simp [hpiC]
@@ -597,50 +604,57 @@ theorem orthonormal_translateLp_iff_spectralPeriodizationNormSq
     (integrableOn_spectralPeriodization_Ioc φ φ).sub
       (integrableOn_const (hs := by rw [Real.volume_Ioc, sub_zero]; exact ENNReal.ofReal_ne_top))
   have hconst_coeff : ∀ k : ℤ,
-      fourierCoeffOn hpi_pos (fun _ : ℝ ↦ (((2 * Real.pi)⁻¹ : ℝ) : ℂ)) k =
+      AddCircle.fourierCoeffOn hpi_pos (fun _ : ℝ ↦ (((2 * Real.pi)⁻¹ : ℝ) : ℂ)) k =
         if k = 0 then (((2 * Real.pi)⁻¹ : ℝ) : ℂ) else 0 := fun k ↦ by
     have : Fact (0 < 2 * Real.pi) := ⟨hpi_pos⟩
     have hlift : AddCircle.liftIoc (2 * Real.pi) 0 (fun _ : ℝ ↦ (((2 * Real.pi)⁻¹ : ℝ) : ℂ)) =
         fun _ ↦ (((2 * Real.pi)⁻¹ : ℝ) : ℂ) := rfl
-    have hfc : fourierCoeff
+    have hfc : AddCircle.fourierCoeff
           (AddCircle.liftIoc (2 * Real.pi) 0 (fun _ : ℝ ↦ (((2 * Real.pi)⁻¹ : ℝ) : ℂ))) k =
-        fourierCoeffOn hpi_pos (fun _ : ℝ ↦ (((2 * Real.pi)⁻¹ : ℝ) : ℂ)) k := by
-      simpa only [zero_add] using fourierCoeff_liftIoc_eq (T := 2 * Real.pi) (a := 0)
+        AddCircle.fourierCoeffOn hpi_pos (fun _ : ℝ ↦ (((2 * Real.pi)⁻¹ : ℝ) : ℂ)) k := by
+      simpa only [zero_add] using AddCircle.fourierCoeff_liftIoc_eq (T := 2 * Real.pi) (a := 0)
         (fun _ : ℝ ↦ (((2 * Real.pi)⁻¹ : ℝ) : ℂ)) k
-    rw [← hfc, hlift, fourierCoeff_const, Pi.single_apply]
-  have hF_coeff : ∀ k : ℤ, fourierCoeffOn hpi_pos F k =
+    rw [← hfc, hlift, AddCircle.fourierCoeff_const, Pi.single_apply]
+  have hF_coeff : ∀ k : ℤ, AddCircle.fourierCoeffOn hpi_pos F k =
       (((2 * Real.pi)⁻¹ : ℝ) : ℂ) * ⟪Gabor.translateLp ((-k : ℤ) : ℝ) φ, φ⟫_ℂ -
         (if k = 0 then (((2 * Real.pi)⁻¹ : ℝ) : ℂ) else 0) := fun k ↦ by
-    rw [fourierCoeffOn_eq_integral, sub_zero, intervalIntegral.integral_of_le hpi_pos.le]
+    rw [AddCircle.fourierCoeffOn_eq_integral, sub_zero, intervalIntegral.integral_of_le hpi_pos.le]
     have h1 : IntegrableOn
-        (fun ξ : ℝ ↦ fourier (-k) (ξ : AddCircle (2 * Real.pi)) • spectralPeriodization φ φ ξ)
+        (fun ξ : ℝ ↦
+          AddCircle.fourier (-k) (ξ : AddCircle (2 * Real.pi)) • spectralPeriodization φ φ ξ)
         (Set.Ioc 0 (2 * Real.pi)) volume := by
       refine (integrableOn_spectralPeriodization_Ioc φ φ).norm.mono'
-        (((fourier (-k)).continuous.comp (AddCircle.continuous_mk' _)).aestronglyMeasurable.smul
+        (((AddCircle.fourier (-k)).continuous.comp
+          (AddCircle.continuous_mk' _)).aestronglyMeasurable.smul
           (integrableOn_spectralPeriodization_Ioc φ φ).aestronglyMeasurable)
         (.of_forall fun ξ ↦ ?_)
-      rw [norm_smul, fourier_apply, Circle.norm_coe, one_mul]
+      rw [norm_smul, AddCircle.fourier_apply, Circle.norm_coe, one_mul]
     have h2 : IntegrableOn
-        (fun ξ : ℝ ↦ fourier (-k) (ξ : AddCircle (2 * Real.pi)) • (((2 * Real.pi)⁻¹ : ℝ) : ℂ))
+        (fun ξ : ℝ ↦
+          AddCircle.fourier (-k) (ξ : AddCircle (2 * Real.pi)) • (((2 * Real.pi)⁻¹ : ℝ) : ℂ))
         (Set.Ioc 0 (2 * Real.pi)) volume :=
-      (((fourier (-k)).continuous.comp (AddCircle.continuous_mk' _)).smul
+      (((AddCircle.fourier (-k)).continuous.comp (AddCircle.continuous_mk' _)).smul
         continuous_const).integrableOn_Ioc
-    have hsub : (fun ξ : ℝ ↦ fourier (-k) (ξ : AddCircle (2 * Real.pi)) • F ξ) =
-        fun ξ : ℝ ↦ fourier (-k) (ξ : AddCircle (2 * Real.pi)) • spectralPeriodization φ φ ξ -
-          fourier (-k) (ξ : AddCircle (2 * Real.pi)) • (((2 * Real.pi)⁻¹ : ℝ) : ℂ) := by
+    have hsub : (fun ξ : ℝ ↦ AddCircle.fourier (-k) (ξ : AddCircle (2 * Real.pi)) • F ξ) =
+        fun ξ : ℝ ↦
+          AddCircle.fourier (-k) (ξ : AddCircle (2 * Real.pi)) • spectralPeriodization φ φ ξ -
+            AddCircle.fourier (-k) (ξ : AddCircle (2 * Real.pi)) •
+              (((2 * Real.pi)⁻¹ : ℝ) : ℂ) := by
       ext ξ
       simp only [F, smul_sub]
     rw [hsub, integral_sub h1 h2, smul_sub]
     have hterm1 : (1 / (2 * Real.pi)) •
         ∫ ξ in Set.Ioc 0 (2 * Real.pi),
-          fourier (-k) (ξ : AddCircle (2 * Real.pi)) • spectralPeriodization φ φ ξ =
-        fourierCoeffOn hpi_pos (spectralPeriodization φ φ) k := by
-      rw [fourierCoeffOn_eq_integral, sub_zero, intervalIntegral.integral_of_le hpi_pos.le]
+          AddCircle.fourier (-k) (ξ : AddCircle (2 * Real.pi)) • spectralPeriodization φ φ ξ =
+        AddCircle.fourierCoeffOn hpi_pos (spectralPeriodization φ φ) k := by
+      rw [AddCircle.fourierCoeffOn_eq_integral, sub_zero,
+        intervalIntegral.integral_of_le hpi_pos.le]
     have hterm2 : (1 / (2 * Real.pi)) •
         ∫ ξ in Set.Ioc 0 (2 * Real.pi),
-          fourier (-k) (ξ : AddCircle (2 * Real.pi)) • (((2 * Real.pi)⁻¹ : ℝ) : ℂ) =
-        fourierCoeffOn hpi_pos (fun _ : ℝ ↦ (((2 * Real.pi)⁻¹ : ℝ) : ℂ)) k := by
-      rw [fourierCoeffOn_eq_integral, sub_zero, intervalIntegral.integral_of_le hpi_pos.le]
+          AddCircle.fourier (-k) (ξ : AddCircle (2 * Real.pi)) • (((2 * Real.pi)⁻¹ : ℝ) : ℂ) =
+        AddCircle.fourierCoeffOn hpi_pos (fun _ : ℝ ↦ (((2 * Real.pi)⁻¹ : ℝ) : ℂ)) k := by
+      rw [AddCircle.fourierCoeffOn_eq_integral, sub_zero,
+        intervalIntegral.integral_of_le hpi_pos.le]
     rw [hterm1, hterm2, fourierCoeffOn_spectralPeriodization, hconst_coeff]
   constructor
   · intro horth
@@ -662,10 +676,11 @@ theorem orthonormal_translateLp_iff_spectralPeriodizationNormSq
     rw [orthonormal_iff_ite]
     intro n m
     rw [inner_translateLp_translateLp]
-    have hk_eq : fourierCoeffOn hpi_pos F (-(n - m)) = 0 := by
-      rw [fourierCoeffOn_eq_integral, sub_zero, intervalIntegral.integral_of_le hpi_pos.le]
+    have hk_eq : AddCircle.fourierCoeffOn hpi_pos F (-(n - m)) = 0 := by
+      rw [AddCircle.fourierCoeffOn_eq_integral, sub_zero, intervalIntegral.integral_of_le
+          hpi_pos.le]
       have hzero : ∫ ξ in Set.Ioc 0 (2 * Real.pi),
-          fourier (-( -(n - m))) (ξ : AddCircle (2 * Real.pi)) • F ξ = 0 := by
+          AddCircle.fourier (-( -(n - m))) (ξ : AddCircle (2 * Real.pi)) • F ξ = 0 := by
         refine integral_eq_zero_of_ae ?_
         filter_upwards [ae_restrict_of_ae hae] with ξ hξ
         simp only [F, spectralPeriodization_self, hξ, sub_self, smul_zero, Pi.zero_apply]
@@ -1057,19 +1072,20 @@ theorem canonicalHighPass_qmf_unitary {m₀ : ℝ → ℂ} {ξ : ℝ}
 theorem fourierCoeffOn_two_mul_eq_zero_of_antiperiodic {ρ : ℝ → ℂ}
     (hρ_int : IntegrableOn ρ (Set.Ioc 0 (2 * Real.pi)) volume)
     (hanti : ∀ ξ : ℝ, ρ (ξ + Real.pi) = -ρ ξ) (k : ℤ) :
-    fourierCoeffOn (by positivity : (0 : ℝ) < 2 * Real.pi) ρ (2 * k) = 0 := by
+    AddCircle.fourierCoeffOn (by positivity : (0 : ℝ) < 2 * Real.pi) ρ (2 * k) = 0 := by
   have hpi_pos : (0 : ℝ) < Real.pi := Real.pi_pos
   have h2pi_pos : (0 : ℝ) < 2 * Real.pi := by positivity
   have h2pi_ne : (2 * Real.pi : ℝ) ≠ 0 := h2pi_pos.ne'
   have h2piC : (2 : ℂ) * (Real.pi : ℂ) ≠ 0 := by exact_mod_cast h2pi_ne
-  rw [fourierCoeffOn_eq_integral, sub_zero]
-  let F : ℝ → ℂ := fun ξ ↦ fourier (-(2 * k)) (ξ : AddCircle (2 * Real.pi)) • ρ ξ
+  rw [AddCircle.fourierCoeffOn_eq_integral, sub_zero]
+  let F : ℝ → ℂ := fun ξ ↦ AddCircle.fourier (-(2 * k)) (ξ : AddCircle (2 * Real.pi)) • ρ ξ
   have hF_Ioc : IntegrableOn F (Set.Ioc 0 (2 * Real.pi)) volume := by
     refine hρ_int.norm.mono'
-      (((fourier (-(2 * k))).continuous.comp (AddCircle.continuous_mk' _)).aestronglyMeasurable.smul
+      (((AddCircle.fourier (-(2 * k))).continuous.comp
+        (AddCircle.continuous_mk' _)).aestronglyMeasurable.smul
         hρ_int.aestronglyMeasurable)
       (.of_forall fun ξ ↦ ?_)
-    rw [norm_smul, fourier_apply, Circle.norm_coe, one_mul]
+    rw [norm_smul, AddCircle.fourier_apply, Circle.norm_coe, one_mul]
   have hF_0pi : IntervalIntegrable F volume 0 Real.pi :=
     (intervalIntegrable_iff_integrableOn_Ioc_of_le hpi_pos.le).mpr
       (hF_Ioc.mono_set (Set.Ioc_subset_Ioc_right (by linarith)))
@@ -1077,7 +1093,7 @@ theorem fourierCoeffOn_two_mul_eq_zero_of_antiperiodic {ρ : ℝ → ℂ}
     (intervalIntegrable_iff_integrableOn_Ioc_of_le (by linarith)).mpr
       (hF_Ioc.mono_set (Set.Ioc_subset_Ioc_left hpi_pos.le))
   have hF_anti : ∀ ξ : ℝ, F (ξ + Real.pi) = -F ξ := fun ξ ↦ by
-    simp only [F, smul_eq_mul, fourier_coe_apply, hanti ξ, mul_neg]
+    simp only [F, smul_eq_mul, AddCircle.fourier_coe_apply, hanti ξ, mul_neg]
     congr 2
     have hexp :
         2 * (Real.pi : ℂ) * Complex.I * (-(2 * k) : ℤ) * ((ξ + Real.pi : ℝ) : ℂ) /

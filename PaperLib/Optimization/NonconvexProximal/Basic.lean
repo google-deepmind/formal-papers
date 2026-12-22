@@ -56,6 +56,11 @@ extensions:
   `Optimization.mem_nonconvexLqProxSet_half_iff`,
   `Optimization.exists_nonconvexLqProxSet_empty_of_neg_lam`,
   `Optimization.exists_nonconvexLqProx_ne_zero_of_ge_one`.
+
+## References
+
+* Chenyi Huang, Xianchao Xiu, *Federated Structured Sparse PCA for Anomaly Detection in IoT
+  Networks*, arXiv:2503.23981 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

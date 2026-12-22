@@ -8,7 +8,8 @@ import Mathlib.Analysis.Normed.Operator.Compact.FiniteDimension
 import TauCeti.Analysis.Normed.Lp.Basis
 import TauCeti.Analysis.Normed.Lp.Dual
 import TauCeti.Analysis.Normed.Lp.Reflexive
-import TauCeti.Analysis.Normed.Module.Bases.Perturbation.Ambient
+import TauCeti.Analysis.Normed.Module.Bases.Basic
+import TauCeti.Analysis.Normed.Module.Bases.Map
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Submodule
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basis
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Dual
@@ -29,6 +30,12 @@ copy and reflexive total-incomparability theorems over `ℝ` or `ℂ`.
 - `ZeroAtInftyContinuousMap.exists_closed_equiv_self`,
   `ZeroAtInftyContinuousMap.moduleFinite_of_closed_of_embed_reflexive`,
   `lp.exists_closed_equiv_one`, `lp.moduleFinite_of_closed_one_of_embed_reflexive`
+
+## References
+
+* Sanne ter Horst, Niels Jakob Laustsen, *Equivalence after extension and Schur coupling for
+  Fredholm operators on Banach spaces*, arXiv:2210.16926 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -103,7 +110,7 @@ private lemma norm_sum_disjoint_lp {𝕜 : Type*} [RCLike 𝕜] {p : ℝ≥0∞}
     ENNReal.toReal_pos (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hp
   rw [lp.norm_rpow_eq_tsum hp0]
   have hpoint (k : ℕ) : ‖(∑ i ∈ s, u i) k‖ ^ p.toReal = ∑ i ∈ s, ‖u i k‖ ^ p.toReal := by
-    rw [lp.coeFn_sum, Finset.sum_apply]
+    rw [FunLike.coe_sum, Finset.sum_apply]
     by_cases hex : ∃ i ∈ s, u i k ≠ 0
     · obtain ⟨i₀, hi₀, hne⟩ := hex
       rw [Finset.sum_eq_single i₀ (fun j hj hji ↦ (hdisj j hj i₀ hi₀ hji k).resolve_right hne)
@@ -141,7 +148,7 @@ private lemma tendsto_dual_comp_sub_cutoff {𝕜 X : Type*} [RCLike 𝕜]
       ‖f.comp (ContinuousLinearMap.id 𝕜 X - P M)‖ = ‖a - lpCutoffProj 𝕜 r hr M a‖ := by
     rw [← e.norm_map]; congr 1; ext n
     simp only [he, ContinuousLinearMap.comp_apply, sub_apply, ContinuousLinearMap.id_apply,
-      lp.coeFn_sub, Pi.sub_apply, lpCutoffProj_apply, hP_single M n, a]
+      lpCutoffProj_apply, hP_single M n, a]
     split_ifs <;> simp
   simp_rw [hnorm_eq]
   have ht := tendsto_lpCutoffProj hr a
@@ -238,7 +245,7 @@ private lemma norm_lpCutoffProj_apply_le_sum {𝕜 : Type*} [RCLike 𝕜] {p : �
     (hp : p ≠ ∞) (L : ℕ) (y : ℓ^p(ℕ, 𝕜)) :
     ‖lpCutoffProj 𝕜 p hp L y‖ ≤ ∑ r ∈ Finset.range L, ‖y r‖ := by
   have heq : lpCutoffProj 𝕜 p hp L y = ∑ r ∈ Finset.range L, lp.single p r (y r) := by
-    ext k; rw [lpCutoffProj_apply, lp.coeFn_sum, Finset.sum_apply]
+    ext k; rw [lpCutoffProj_apply, FunLike.coe_sum, Finset.sum_apply]
     simp [lp.single_apply, Pi.single_apply]
   rw [heq]
   exact (norm_sum_le _ _).trans_eq (Finset.sum_congr rfl fun r _ ↦ by
@@ -382,21 +389,21 @@ private lemma isCompactOperator_pitt_core {𝕜 E : Type*} [RCLike 𝕜]
   have hcut2_mono : Monotone (fun j ↦ (cut j).2) := monotone_nat_of_le_succ fun j ↦ (hspec j).2.1
   have hdisj_of {f : ℕ → ℕ → 𝕜} {c : ℕ → ℕ} (hc : Monotone c)
       (hsupp : ∀ j k, k < c j ∨ c (j + 1) ≤ k → f j k = 0)
-      (i j : Fin m) (hij : i ≠ j) (k : ℕ) : f i.1 k = 0 ∨ f j.1 k = 0 := by
+      (i j : Fin m) (hij : i ≠ j) (k : ℕ) : f i.val k = 0 ∨ f j.val k = 0 := by
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hij) with hlt | hgt
-    · exact (lt_or_ge k (c j.1)).imp_left (fun hk ↦ hsupp j.1 k (Or.inl hk)) |>.symm.imp_left
-        fun hk ↦ hsupp i.1 k (Or.inr ((hc (Nat.succ_le_of_lt hlt)).trans hk))
-    · exact (lt_or_ge k (c i.1)).imp_left (fun hk ↦ hsupp i.1 k (Or.inl hk)) |>.imp_right
-        fun hk ↦ hsupp j.1 k (Or.inr ((hc (Nat.succ_le_of_lt hgt)).trans hk))
+    · exact (lt_or_ge k (c j.val)).imp_left (fun hk ↦ hsupp j.val k (Or.inl hk)) |>.symm.imp_left
+        fun hk ↦ hsupp i.val k (Or.inr ((hc (Nat.succ_le_of_lt hlt)).trans hk))
+    · exact (lt_or_ge k (c i.val)).imp_left (fun hk ↦ hsupp i.val k (Or.inl hk)) |>.imp_right
+        fun hk ↦ hsupp j.val k (Or.inr ((hc (Nat.succ_le_of_lt hgt)).trans hk))
   have hu_disj := hdisj_of hcut1_mono (fun j k hk ↦ (hspec j).2.2.2.1 k hk)
   have hv_disj := hdisj_of hcut2_mono (fun j k hk ↦ (hspec j).2.2.2.2.1 k hk)
-  have hlow := lp_norm_disjoint_block_lower hp hδ (v := fun j : Fin m ↦ v j.1)
-    (w := fun j : Fin m ↦ T (u j.1)) (fun j ↦ (hspec j.1).2.2.2.2.2.1) hv_disj
-    (fun j ↦ ((hspec j.1).2.2.2.2.2.2).trans (min_le_left _ _))
-  have hupp : ‖∑ j : Fin m, T (u j.1)‖ ≤ ‖T‖ * (m : ℝ) ^ b_exp := by
+  have hlow := lp_norm_disjoint_block_lower hp hδ (v := fun j : Fin m ↦ v j.val)
+    (w := fun j : Fin m ↦ T (u j.val)) (fun j ↦ (hspec j.val).2.2.2.2.2.1) hv_disj
+    (fun j ↦ ((hspec j.val).2.2.2.2.2.2).trans (min_le_left _ _))
+  have hupp : ‖∑ j : Fin m, T (u j.val)‖ ≤ ‖T‖ * (m : ℝ) ^ b_exp := by
     rw [← map_sum]
     exact (T.le_opNorm _).trans (mul_le_mul_of_nonneg_left
-      (hdisj_upp m (fun j ↦ u j.1) (fun j ↦ (hspec j.1).2.2.1) hu_disj) (norm_nonneg T))
+      (hdisj_upp m (fun j ↦ u j.val) (fun j ↦ (hspec j.val).2.2.1) hu_disj) (norm_nonneg T))
   have hmη : (m : ℝ) * η = (m : ℝ) ^ (1 / p.toReal) * δ / 2 := mul_div_cancel₀ _ hm_pos.ne'
   linarith
 
@@ -434,9 +441,9 @@ theorem not_isCompactOperator_id_two (𝕜 : Type*) [RCLike 𝕜] :
   have : FiniteDimensional 𝕜 ℓ^2(ℕ, 𝕜) := FiniteDimensional.of_isCompactOperator_id h
   have hli : LinearIndependent 𝕜 (fun n : ℕ ↦ lp.single (E := fun _ : ℕ ↦ 𝕜) 2 n (1 : 𝕜)) := by
     rw [linearIndependent_iff']; intro s c hc i hi
-    simpa only [lp.coeFn_sum, lp.coeFn_smul, Finset.sum_apply, Pi.smul_apply, lp.single_apply,
+    simpa only [FunLike.coe_sum, FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply, lp.single_apply,
       Pi.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, hi, ↓reduceIte,
-      lp.coeFn_zero, Pi.zero_apply] using congrArg (fun x : ℓ^2(ℕ, 𝕜) ↦ x i) hc
+      FunLike.coe_zero, Pi.zero_apply] using congrArg (fun x : ℓ^2(ℕ, 𝕜) ↦ x i) hc
   exact Module.Finite.not_linearIndependent_of_infinite _ hli
 
 /-- **Non-vacuity witness for Pitt's theorem**: for any `1 ≤ p < q < ∞`, there exists a nonzero
@@ -505,7 +512,8 @@ private lemma not_finite_inf_ker_of_not_finite {𝕜 X Y : Type*} [DivisionRing 
     ¬ Module.Finite 𝕜 (M ⊓ LinearMap.ker f : Submodule 𝕜 X) := fun _ ↦ by
   let g : M →ₗ[𝕜] Y := f.comp M.subtype
   have hker_eq : LinearMap.ker g ≃ₗ[𝕜] (M ⊓ LinearMap.ker f : Submodule 𝕜 X) :=
-    { toFun := fun x ↦ ⟨x.1.1, x.1.2, x.2⟩, invFun := fun x ↦ ⟨⟨x.1, x.2.1⟩, x.2.2⟩
+    { toFun := fun x ↦ ⟨x.val.val, x.val.property, x.property⟩, invFun :=
+        fun x ↦ ⟨⟨x.val, x.property.1⟩, x.property.2⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   have : Module.Finite 𝕜 (LinearMap.ker g) := Module.Finite.equiv hker_eq.symm
@@ -533,7 +541,7 @@ private lemma exists_gliding_block_basis {𝕜 Y : Type*} [RCLike 𝕜]
       z = b.proj (Finset.Ico n m) x ∧ ‖x - z‖ < ε ∧ 1 / 2 ≤ ‖z‖ ∧
       ‖z‖ ≤ b.nnNormProjBound := by
   let f : Y →ₗ[𝕜] (Fin n → 𝕜) :=
-    { toFun := fun y i ↦ b.coord i.1 y
+    { toFun := fun y i ↦ b.coord i.val y
       map_add' := fun _ _ ↦ by ext i; simp
       map_smul' := fun _ _ ↦ by ext i; simp }
   obtain ⟨x, hxM, hxnorm, hfx⟩ := exists_unit_mem_ker_of_not_finite hM_inf f
@@ -687,7 +695,7 @@ theorem UnconditionalSchauderBasis.exists_block {𝕜 Y : Type*} [RCLike 𝕜]
               rw [Submodule.span_le]; rintro _ ⟨k, rfl⟩
               change b.coord i (z k) = 0; rw [← hz_proj k]
               simp [GeneralSchauderBasis.proj_apply, b.ortho, Pi.single_apply, hex k]
-            exact hker y.2
+            exact hker y.property
           rw [hw0, hy_coord0]
       exact ((b.expansion w).unique (by simpa only [hcoord_eq] using b.expansion (y : Y))) ▸ hw
     rw [HasSum, SummationFilter.unconditional_filter] at hexpY ⊢
@@ -725,13 +733,14 @@ private lemma exists_perturbed_block_subspace {𝕜 Y : Type*} [RCLike 𝕜]
     have hex := exists_gliding_block_basis b hM_inf n (div_pos (by positivity) hKpos : 0 < ε k)
     exact ⟨(hex.choose, hex.choose_spec.choose, hex.choose_spec.choose_spec.choose),
       hex.choose_spec.choose_spec.choose_spec⟩
-  let m : ℕ → ℕ := Nat.rec 0 fun k mk ↦ (step k mk).1.1
-  let x : ℕ → Y := fun k ↦ (step k (m k)).1.2.1
-  let z : ℕ → Y := fun k ↦ (step k (m k)).1.2.2
-  have hm : ∀ k, m k < m (k + 1) := fun k ↦ (step k (m k)).2.1
-  have hz_ge : ∀ k, 1 / 2 ≤ ‖z k‖ := fun k ↦ (step k (m k)).2.2.2.2.2.2.1
+  let m : ℕ → ℕ := Nat.rec 0 fun k mk ↦ (step k mk).val.1
+  let x : ℕ → Y := fun k ↦ (step k (m k)).val.2.1
+  let z : ℕ → Y := fun k ↦ (step k (m k)).val.2.2
+  have hm : ∀ k, m k < m (k + 1) := fun k ↦ (step k (m k)).property.1
+  have hz_ge : ∀ k, 1 / 2 ≤ ‖z k‖ := fun k ↦ (step k (m k)).property.2.2.2.2.2.1
   have hz_proj : ∀ k, b.proj (Finset.Ico (m k) (m (k + 1))) (z k) = z k := fun k ↦ by
-    have hz_eq : z k = b.proj (Finset.Ico (m k) (m (k + 1))) (x k) := (step k (m k)).2.2.2.2.1
+    have hz_eq : z k = b.proj (Finset.Ico (m k) (m (k + 1))) (x k) :=
+        (step k (m k)).property.2.2.2.1
     rw [hz_eq]; simp only [GeneralSchauderBasis.proj_apply, map_sum, map_smul]
     exact Finset.sum_congr rfl fun i hi ↦ by congr 1; simp [b.ortho, Pi.single_apply, hi]
   obtain ⟨bz, hbz_coe, hbz_coord⟩ :=
@@ -743,7 +752,7 @@ private lemma exists_perturbed_block_subspace {𝕜 Y : Type*} [RCLike 𝕜]
     rw [show jZ (bz k) = z k from hbz_coe k]
     have hcoord2 : ‖bz.coord k‖ ≤ 2 * b.nnNormProjBound := by
       simpa [show ((1 / 2 : ℝ)⁻¹ : ℝ) = 2 by norm_num] using hbz_coord k
-    have hxz : ‖x k - z k‖ < ε k := (step k (m k)).2.2.2.2.2.1
+    have hxz : ‖x k - z k‖ < ε k := (step k (m k)).property.2.2.2.2.1
     calc ‖bz.coord k‖ * ‖x k - z k‖
         ≤ (2 * (b.nnNormProjBound : ℝ) + 1) * ε k :=
           (mul_le_mul hcoord2 hxz.le (norm_nonneg _) (by positivity)).trans
@@ -755,21 +764,69 @@ private lemma exists_perturbed_block_subspace {𝕜 Y : Type*} [RCLike 𝕜]
     lt_of_le_of_lt (hs.tsum_le_tsum hterm_le hasSum_geometric_eighth.summable)
       (by rw [hasSum_geometric_eighth.tsum_eq]; norm_num)
   let N : Submodule 𝕜 Y := (Submodule.span 𝕜 (Set.range x)).topologicalClosure
-  let bN : UnconditionalSchauderBasis ℕ 𝕜 N := bz.ambientPerturb jZ x hs hθ
+  have : CompleteSpace N := (Submodule.isClosed_topologicalClosure _).completeSpace_coe
+  let D : Z →L[𝕜] Y := ∑' k, (bz.coord k).smulRight (x k - jZ (bz k))
+  have hD_sum : Summable (fun k ↦ (bz.coord k).smulRight (x k - jZ (bz k))) :=
+    bz.summable_coord_smulRight _ hs
+  have hD_norm : ‖D‖ < 1 := (bz.norm_tsum_coord_smulRight_le _ hs).trans_lt hθ
+  let T : Z →L[𝕜] Y := jZ.toContinuousLinearMap + D
+  have hT_basis : ∀ k, T (bz k) = x k := fun k ↦ by
+    simp [T, D, bz.tsum_coord_smulRight_apply_basis _ hD_sum k]
+  have hT_anti : AntilipschitzWith ⟨(1 - ‖D‖)⁻¹, inv_nonneg.2 (sub_nonneg.2 hD_norm.le)⟩ T :=
+    ContinuousLinearMap.antilipschitz_of_bound T fun w ↦
+      (le_inv_mul_iff₀ (sub_pos.2 hD_norm)).2 <| by
+        have htri : ‖w‖ ≤ ‖T w‖ + ‖D w‖ := by
+          rw [← jZ.norm_map w, show jZ w = T w - D w by simp [T]]
+          exact norm_sub_le _ _
+        have hDw : ‖D w‖ ≤ ‖D‖ * ‖w‖ := D.le_opNorm w
+        linarith
+  have hT_mem : ∀ w : Z, T w ∈ N := by
+    have hcl : IsClosed (T ⁻¹' (N : Set Y)) :=
+      (Submodule.isClosed_topologicalClosure _).preimage T.continuous
+    have hspan : (Submodule.span 𝕜 (Set.range bz) : Set Z) ⊆ T ⁻¹' (N : Set Y) := by
+      have hle : Submodule.span 𝕜 (Set.range bz) ≤ N.comap T.toLinearMap := by
+        rw [Submodule.span_le]; rintro _ ⟨k, rfl⟩
+        change T (bz k) ∈ N
+        rw [hT_basis k]
+        exact Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨k, rfl⟩)
+      exact hle
+    have hdens : closure (Submodule.span 𝕜 (Set.range bz) : Set Z) = Set.univ :=
+      bz.dense_span.closure_eq
+    intro w
+    have hw : w ∈ closure (Submodule.span 𝕜 (Set.range bz) : Set Z) := by rw [hdens]; trivial
+    exact (closure_minimal hspan hcl) hw
+  let T' : Z →L[𝕜] N := T.codRestrict N hT_mem
+  have hT'_ker : LinearMap.ker T'.toLinearMap = ⊥ := by
+    rw [LinearMap.ker_eq_bot]; intro u v huv
+    exact hT_anti.injective (congrArg Subtype.val huv)
+  have hT'_range : LinearMap.range T'.toLinearMap = ⊤ := by
+    rw [eq_top_iff]; rintro ⟨y, hy⟩ _
+    have hR_cl : IsClosed (Set.range T) := hT_anti.isClosed_range T.uniformContinuous
+    have hN_le : N ≤ LinearMap.range T.toLinearMap :=
+      Submodule.topologicalClosure_minimal _
+        (Submodule.span_le.2 (by rintro _ ⟨k, rfl⟩; exact ⟨bz k, hT_basis k⟩)) hR_cl
+    obtain ⟨w, hw⟩ := hN_le hy
+    exact ⟨w, Subtype.ext hw⟩
+  let eZN : Z ≃L[𝕜] N := ContinuousLinearEquiv.ofBijective T' hT'_ker hT'_range
+  let bN : UnconditionalSchauderBasis ℕ 𝕜 N := bz.map eZN
   have hbN_norm : bN.IsNormalized := by
     rw [GeneralSchauderBasis.isNormalized_iff]; intro k
-    rw [← Submodule.norm_coe]; simpa [bN] using (step k (m k)).2.2.2.1
+    rw [← Submodule.norm_coe]
+    have hcoe : (bN k : Y) = x k := by
+      simp only [bN, GeneralSchauderBasis.map_apply]
+      exact hT_basis k
+    rw [hcoe]
+    exact (step k (m k)).property.2.2.1
   have hN_inf : ¬ Module.Finite 𝕜 N := fun _ ↦ by
     have hli : LinearIndependent 𝕜 (fun k : ℕ ↦ bN k) := by
       rw [linearIndependent_iff']; intro s c hc i hi
       simpa only [map_sum, map_smul, bN.ortho, Pi.single_apply, smul_eq_mul, mul_ite, mul_one,
         mul_zero, Finset.sum_ite_eq, hi, ↓reduceIte, map_zero] using congrArg (bN.coord i) hc
     exact Module.Finite.not_linearIndependent_of_infinite _ hli
-  exact ⟨m, z, bz, N, hm, hz_proj, hz_ge, fun k ↦ (step k (m k)).2.2.2.2.2.2.2, hbz_coe,
+  exact ⟨m, z, bz, N, hm, hz_proj, hz_ge, fun k ↦ (step k (m k)).property.2.2.2.2.2.2, hbz_coe,
     Submodule.topologicalClosure_minimal _
-      (Submodule.span_le.2 (by rintro _ ⟨k, rfl⟩; exact (step k (m k)).2.2.1)) hM_closed,
-    Submodule.isClosed_topologicalClosure _, hN_inf, ⟨bN, hbN_norm⟩,
-    ⟨bz.ambientSmallPerturbationEquiv jZ x hs hθ⟩⟩
+      (Submodule.span_le.2 (by rintro _ ⟨k, rfl⟩; exact (step k (m k)).property.2.1)) hM_closed,
+    Submodule.isClosed_topologicalClosure _, hN_inf, ⟨bN, hbN_norm⟩, ⟨eZN⟩⟩
 
 /-- **Bessaga–Pełczyński Unconditional Basic Sequence Extraction**: in any Banach space `Y` over
 `ℝ` or `ℂ` admitting an `ℕ`-indexed unconditional Schauder basis, every closed infinite-dimensional
@@ -810,7 +867,7 @@ private lemma moduleFinite_of_closed_of_exists_copy_of_not_reflexive {𝕜 X Z :
   let TN : N →L[𝕜] Z := T.comp incl
   have hTN_anti : AntilipschitzWith ⟨c⁻¹, inv_nonneg.2 hc.le⟩ TN :=
     ContinuousLinearMap.antilipschitz_of_bound TN fun y ↦
-      (le_inv_mul_iff₀ hc).2 (hT ⟨y.1, hNM y.2⟩)
+      (le_inv_mul_iff₀ hc).2 (hT ⟨y.val, hNM y.property⟩)
   have hR_closed : IsClosed (TN.range : Set Z) := hTN_anti.isClosed_range TN.uniformContinuous
   let eNZ : N ≃L[𝕜] TN.range := TN.equivRange hTN_anti.injective hR_closed
   exact hX_nrefl ((eN.symm.trans eNZ).surjective_inclusionInDoubleDual_iff.2

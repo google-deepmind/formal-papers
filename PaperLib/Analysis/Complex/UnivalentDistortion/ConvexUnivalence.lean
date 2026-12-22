@@ -11,6 +11,7 @@ import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Analysis.Complex.Conformal.ImageSimplyConnected
 import TauCeti.Analysis.Complex.Conformal.Inverse.Function
 
@@ -46,6 +47,11 @@ This module develops three foundational results in planar convex univalent funct
   of `2 * x * Real.tan x = 1` in `[0, π / 2)`.
 * `Complex.injOn_and_convex_image_of_norm_schwarzian_le`: Arbeláez–Chuaqui–Hernández–Sierra
   Schwarzian Riccati convexity criterion on `Metric.ball (0 : ℂ) 1`.
+
+## References
+
+* Iason Efraimidis, Rodrigo Hernández, *Harmonic mappings, univalence criteria and a theorem of
+  Lehtinen*, arXiv:2604.00269 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1085,7 +1091,7 @@ private lemma firstTwoXTanXRoot_spec :
     fun b hb ↦ hb hc_in_S⟩
   have h_eq : firstTwoXTanXRoot = c := by
     rw [firstTwoXTanXRoot_def]
-    exact hc_is_inf.csInf_eq ⟨c, hc_in_S⟩
+    exact hc_is_inf.sInf_eq
   rw [h_eq]
   exact ⟨hc_mem, hc_eq⟩
 

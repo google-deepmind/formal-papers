@@ -35,6 +35,11 @@ counterexamples to one-sided limits and countable discontinuity loci.
   for an essentially unbounded exponent `p ≥ 1`.
 - `VariableWiener.exists_unbounded_wbv_continuum_discontinuities`: Cantor-type witness in
   `WBVSpace` with continuum-many discontinuities for an essentially unbounded exponent `p ≥ 1`.
+
+## References
+
+* Ani Ozbetelashvili, Shalva Zviadadze, *On the generalized Wiener bounded variation spaces with
+  p-variable*, arXiv:2201.11537 (2022) (source licensed under CC0 1.0).
 -/
 
 namespace VariableWiener
@@ -57,7 +62,7 @@ instance instFactAeOneLeOfAllOneLe {a b : ℝ} {p : ℝ → ℝ}
 bounded exponents `p ≥ 1` on `[a, b]` (`a < b`). -/
 theorem wbvNorm_le_taggedLuxemburg {p f : ℝ → ℝ} {a b : ℝ}
     (hab : a < b) (hp : Measurable p) (hp1 : ∀ x ∈ Set.Icc a b, 1 ≤ p x)
-    (hp_bdd : BddAbove (Set.range fun x : Set.Icc a b ↦ p x.1))
+    (hp_bdd : BddAbove (Set.range fun x : Set.Icc a b ↦ p x.val))
     (hf : ∃ r : ℝ, 0 < r ∧ eTaggedVar p (fun x ↦ f x / r) a b ≤ 1) :
     wbvNorm p f a b ≤ taggedLuxemburg p f a b := by
   refine le_csInf hf ?_
@@ -70,7 +75,7 @@ namespace TaggedBVSpace
 for measurable bounded exponents `p ≥ 1` on `[a, b]` (`a < b`). -/
 noncomputable def toWBVCLM {a b : ℝ} {p : ℝ → ℝ} (hab : a < b)
     [hp : Fact (Measurable p)] [hp_ge : Fact (∀ x ∈ Set.Icc a b, 1 ≤ p x)]
-    (hp_bdd : BddAbove (Set.range fun x : Set.Icc a b ↦ p x.1)) :
+    (hp_bdd : BddAbove (Set.range fun x : Set.Icc a b ↦ p x.val)) :
     TaggedBVSpace a b p →L[ℝ] WBVSpace a b p :=
   LinearMap.mkContinuous
     { toFun := fun f ↦ ⟨f.toFun, f.map_left', by
@@ -87,14 +92,14 @@ noncomputable def toWBVCLM {a b : ℝ} {p : ℝ → ℝ} (hab : a < b)
 @[simp, grind =]
 theorem toWBVCLM_apply {a b : ℝ} {p : ℝ → ℝ} (hab : a < b)
     [Fact (Measurable p)] [Fact (∀ x ∈ Set.Icc a b, 1 ≤ p x)]
-    (hp_bdd : BddAbove (Set.range fun x : Set.Icc a b ↦ p x.1))
+    (hp_bdd : BddAbove (Set.range fun x : Set.Icc a b ↦ p x.val))
     (f : TaggedBVSpace a b p) (x : Set.Icc a b) :
     toWBVCLM hab hp_bdd f x = f x := rfl
 
 /-- Norm contraction `‖toWBVCLM hab hp_bdd f‖ ≤ ‖f‖`. -/
 theorem norm_toWBVCLM_le {a b : ℝ} {p : ℝ → ℝ} (hab : a < b)
     [hp : Fact (Measurable p)] [hp_ge : Fact (∀ x ∈ Set.Icc a b, 1 ≤ p x)]
-    (hp_bdd : BddAbove (Set.range fun x : Set.Icc a b ↦ p x.1))
+    (hp_bdd : BddAbove (Set.range fun x : Set.Icc a b ↦ p x.val))
     (f : TaggedBVSpace a b p) :
     ‖toWBVCLM hab hp_bdd f‖ ≤ ‖f‖ := by
   rw [WBVSpace.norm_def, TaggedBVSpace.norm_def]
@@ -103,7 +108,7 @@ theorem norm_toWBVCLM_le {a b : ℝ} {p : ℝ → ℝ} (hab : a < b)
 /-- Operator norm bound `‖toWBVCLM hab hp_bdd‖ ≤ 1`. -/
 theorem norm_toWBVCLM_opNorm_le {a b : ℝ} {p : ℝ → ℝ} (hab : a < b)
     [Fact (Measurable p)] [Fact (∀ x ∈ Set.Icc a b, 1 ≤ p x)]
-    (hp_bdd : BddAbove (Set.range fun x : Set.Icc a b ↦ p x.1)) :
+    (hp_bdd : BddAbove (Set.range fun x : Set.Icc a b ↦ p x.val)) :
     ‖toWBVCLM (a := a) (b := b) (p := p) hab hp_bdd‖ ≤ 1 :=
   ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun f ↦ by
     simpa using norm_toWBVCLM_le hab hp_bdd f
@@ -111,7 +116,7 @@ theorem norm_toWBVCLM_opNorm_le {a b : ℝ} {p : ℝ → ℝ} (hab : a < b)
 /-- Injectivity of the continuous embedding `toWBVCLM hab hp_bdd`. -/
 theorem toWBVCLM_injective {a b : ℝ} {p : ℝ → ℝ} (hab : a < b)
     [Fact (Measurable p)] [Fact (∀ x ∈ Set.Icc a b, 1 ≤ p x)]
-    (hp_bdd : BddAbove (Set.range fun x : Set.Icc a b ↦ p x.1)) :
+    (hp_bdd : BddAbove (Set.range fun x : Set.Icc a b ↦ p x.val)) :
     Function.Injective (toWBVCLM (a := a) (b := b) (p := p) hab hp_bdd) :=
   fun _ _ h ↦ by ext x; exact DFunLike.congr_fun h x
 
@@ -212,16 +217,16 @@ private lemma exists_partition_cell_of_finset {a b : ℝ} (hab : a < b) (S : Fin
   obtain ⟨j₁, hj₁⟩ := (Partition.mem_range_ofFinset hab S ha hb hS).mpr hu
   obtain ⟨j₂, hj₂⟩ := (Partition.mem_range_ofFinset hab S ha hb hS).mpr hv
   have hj12 : j₁ < j₂ := P.strictMono.lt_iff_lt.mp (by rw [hj₁, hj₂]; exact huv)
-  have hj_eq : j₂.1 = j₁.1 + 1 := by
+  have hj_eq : j₂.val = j₁.val + 1 := by
     by_contra hne
-    have hj₂lt : j₂.1 < P.n + 1 := j₂.2
-    let j₀ : Fin (P.n + 1) := ⟨j₁.1 + 1, by omega⟩
+    have hj₂lt : j₂.val < P.n + 1 := j₂.isLt
+    let j₀ : Fin (P.n + 1) := ⟨j₁.val + 1, by omega⟩
     refine hbetween (P.pts j₀) ((Partition.mem_range_ofFinset hab S ha hb hS).mp ⟨j₀, rfl⟩)
       ⟨?_, ?_⟩
-    · rw [← hj₁]; exact P.strictMono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self j₁.1))
+    · rw [← hj₁]; exact P.strictMono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self j₁.val))
     · rw [← hj₂]; exact P.strictMono (Fin.mk_lt_mk.mpr (Nat.lt_of_le_of_ne hj12 (Ne.symm hne)))
-  refine ⟨⟨j₁.1, by omega⟩, hj₁, ?_⟩
-  change P.pts ⟨j₁.1 + 1, _⟩ = v; convert hj₂ using 2; exact Fin.ext hj_eq.symm
+  refine ⟨⟨j₁.val, by omega⟩, hj₁, ?_⟩
+  change P.pts ⟨j₁.val + 1, _⟩ = v; convert hj₂ using 2; exact Fin.ext hj_eq.symm
 
 private lemma rpow_four_sub_le_add {f : ℝ → ℝ} (hf : ∀ x, 0 ≤ f x) (u v : ℝ) :
     |f v - f u| ^ (4 : ℝ) ≤ (f u) ^ 4 + (f v) ^ 4 := by
@@ -258,12 +263,12 @@ private lemma sum_pow_four_le_tsum {a b : ℝ} (f : ℝ → ℝ)
         _ = 1 / ((ν k hk : ℝ) + 1) ^ 2 := one_div_pow _ 2
     rw [hsq]
   calc (∑ k ∈ S, ENNReal.ofReal ((f (φ k)) ^ 4))
-      = ∑ k : S, ENNReal.ofReal (1 / ((ν k.1 k.2 : ℝ) + 1) ^ 2) := by
-        rw [← Finset.sum_coe_sort S]; exact Finset.sum_congr rfl fun k _ ↦ hterm k.1 k.2
-    _ = ∑ n ∈ Finset.univ.image (fun k : S ↦ ν k.1 k.2),
+      = ∑ k : S, ENNReal.ofReal (1 / ((ν k.val k.property : ℝ) + 1) ^ 2) := by
+        rw [← Finset.sum_coe_sort S]; exact Finset.sum_congr rfl fun k _ ↦ hterm k.val k.property
+    _ = ∑ n ∈ Finset.univ.image (fun k : S ↦ ν k.val k.property),
           ENNReal.ofReal (1 / ((n : ℝ) + 1) ^ 2) := by
         rw [Finset.sum_image]
-        exact fun k₁ _ k₂ _ heq ↦ Subtype.ext (hν_inj k₁.1 k₁.2 k₂.1 k₂.2 heq)
+        exact fun k₁ _ k₂ _ heq ↦ Subtype.ext (hν_inj k₁.val k₁.property k₂.val k₂.property heq)
     _ ≤ ∑' n : ℕ, ENNReal.ofReal (1 / ((n : ℝ) + 1) ^ 2) :=
         sum_le_tsum _
 
@@ -303,7 +308,7 @@ theorem exists_bounded_wbv_not_mem_taggedBV {a b : ℝ} (hab : a < b) :
       (∀ x ∉ Set.Icc a b, f x = 0) ∧
       HasFiniteVarWBV p f a b ∧
       ¬ HasFiniteTaggedVar p f a b ∧
-      ¬ ∃ g : TaggedBVSpace a b p, ∀ x : Set.Icc a b, g x = f x.1 := by
+      ¬ ∃ g : TaggedBVSpace a b p, ∀ x : Set.Icc a b, g x = f x.val := by
   classical
   have hba : 0 < b - a := sub_pos.mpr hab
   let A : Set ℝ := Set.range (harmSeq a b)
@@ -469,13 +474,15 @@ theorem exists_bounded_wbv_not_mem_taggedBV {a b : ℝ} (hab : a < b) :
         rw [hp2, hfu, hfv, zero_sub, abs_neg, abs_of_nonneg (Real.sqrt_nonneg _),
           show (2 : ℝ) = ((2 : ℕ) : ℝ) by norm_num, Real.rpow_natCast, Real.sq_sqrt (by positivity)]
       calc (∑ k ∈ K, ENNReal.ofReal (1 / (k : ℝ)))
-          = ∑ k : K, ENNReal.ofReal (1 / (k.1 : ℝ)) := by rw [← Finset.sum_coe_sort K]
-        _ = ∑ k : K, ENNReal.ofReal (|f (PT.right (ι k.1 k.2)) - f (PT.left (ι k.1 k.2))| ^
-              p (PT.tag (ι k.1 k.2))) := Finset.sum_congr rfl fun k _ ↦ hterm_k k.1 k.2
-        _ = ∑ i ∈ Finset.univ.image (fun k : K ↦ ι k.1 k.2),
+          = ∑ k : K, ENNReal.ofReal (1 / (k.val : ℝ)) := by rw [← Finset.sum_coe_sort K]
+        _ = ∑ k : K, ENNReal.ofReal (|f (PT.right (ι k.val k.property)) -
+            f (PT.left (ι k.val k.property))| ^
+              p (PT.tag (ι k.val k.property))) :=
+                  Finset.sum_congr rfl fun k _ ↦ hterm_k k.val k.property
+        _ = ∑ i ∈ Finset.univ.image (fun k : K ↦ ι k.val k.property),
               ENNReal.ofReal (|f (PT.right i) - f (PT.left i)| ^ p (PT.tag i)) := by
             rw [Finset.sum_image]
-            exact fun k₁ _ k₂ _ heq ↦ Subtype.ext (hι_inj k₁.1 k₁.2 k₂.1 k₂.2 heq)
+            exact fun k₁ _ k₂ _ heq ↦ Subtype.ext (hι_inj k₁.val k₁.property k₂.val k₂.property heq)
         _ ≤ ∑ i : Fin PT.n,
               ENNReal.ofReal (|f (PT.right i) - f (PT.left i)| ^ p (PT.tag i)) :=
             Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun _ _ _ ↦ zero_le
@@ -1288,7 +1295,7 @@ private lemma card_not_continuousWithinAt_cantorStepFun :
   let D : Type := {x : Icc (0 : ℝ) 1 | ¬ ContinuousWithinAt cantorStepFun (Icc 0 1) x}
   have hle : Cardinal.mk D ≤ Cardinal.continuum := by
     rw [← Cardinal.mk_real]
-    exact Cardinal.mk_le_of_injective (f := fun z : D ↦ z.1.1) fun x y h ↦
+    exact Cardinal.mk_le_of_injective (f := fun z : D ↦ z.val.val) fun x y h ↦
       Subtype.ext (Subtype.ext h)
   have hdisc : ∀ x ∈ cantorNZ, ¬ ContinuousWithinAt cantorStepFun (Icc 0 1) x := by
     intro x hx hcont
@@ -1342,8 +1349,8 @@ private lemma card_not_continuousWithinAt_cantorStepFun :
     rwa [Cardinal.add_one_of_aleph0_le hinf] at hle_add
   have hge : Cardinal.continuum ≤ Cardinal.mk D :=
     hge_nz.trans (Cardinal.mk_le_of_injective (f := fun x : cantorNZ ↦
-      (⟨⟨x.1, cantorSet_subset_unitInterval x.2.1⟩, hdisc x.1 x.2⟩ : D))
-      fun _ _ h ↦ Subtype.ext (congrArg (fun z : D ↦ z.1.1) h))
+      (⟨⟨x.val, cantorSet_subset_unitInterval x.property.1⟩, hdisc x.val x.property⟩ : D))
+      fun _ _ h ↦ Subtype.ext (congrArg (fun z : D ↦ z.val.val) h))
   exact le_antisymm hle hge
 
 /-- For every `a < b`, there exist a measurable exponent `p ≥ 1` that is essentially unbounded on
@@ -1450,23 +1457,25 @@ theorem exists_unbounded_wbv_continuum_discontinuities {a b : ℝ} (hab : a < b)
       { toFun := φ, invFun := ψ, left_inv := hψφ, right_inv := hφψ
         continuous_toFun := by fun_prop, continuous_invFun := by fun_prop }
     have hcont_iff : ∀ x : Icc a b,
-        ContinuousWithinAt f (Icc a b) x.1 ↔
-        ContinuousWithinAt cantorStepFun (Icc 0 1) (φ x.1) := by
+        ContinuousWithinAt f (Icc a b) x.val ↔
+        ContinuousWithinAt cantorStepFun (Icc 0 1) (φ x.val) := by
       intro x
       refine ⟨fun hx ↦ ?_, fun hy ↦
         hy.comp e.continuous.continuousWithinAt (fun z hz ↦ (hφ_icc z).mp hz)⟩
-      have hx' : ContinuousWithinAt f (Icc a b) (e.symm (φ x.1)) := by simpa [e, hψφ] using hx
-      have hcomp : ContinuousWithinAt (f ∘ e.symm) (Icc 0 1) (φ x.1) :=
+      have hx' : ContinuousWithinAt f (Icc a b) (e.symm (φ x.val)) := by simpa [e, hψφ] using hx
+      have hcomp : ContinuousWithinAt (f ∘ e.symm) (Icc 0 1) (φ x.val) :=
         hx'.comp e.symm.continuous.continuousWithinAt
           (fun y hy ↦ (hφ_icc (e.symm y)).mpr (by simpa [e, hφψ] using hy))
       refine hcomp.congr (fun y _ ↦ ?_) ?_ <;> · dsimp [f, e]; rw [hφψ]
     let equivD : {x : Icc a b | ¬ ContinuousWithinAt f (Icc a b) x} ≃
         {y : Icc (0 : ℝ) 1 | ¬ ContinuousWithinAt cantorStepFun (Icc 0 1) y} :=
-      { toFun := fun x ↦ ⟨⟨φ x.1.1, (hφ_icc x.1.1).mp x.1.2⟩, mt (hcont_iff x.1).mpr x.2⟩
-        invFun := fun y ↦ ⟨⟨ψ y.1.1, (hφ_icc (ψ y.1.1)).mpr (by simp [hφψ, y.1.2])⟩,
-          fun h ↦ y.2 (by simpa [hφψ] using (hcont_iff _).mp h)⟩
-        left_inv := fun x ↦ Subtype.ext (Subtype.ext (hψφ x.1.1))
-        right_inv := fun y ↦ Subtype.ext (Subtype.ext (hφψ y.1.1)) }
+      { toFun := fun x ↦ ⟨⟨φ x.val.val, (hφ_icc x.val.val).mp x.val.property⟩, mt
+          (hcont_iff x.val).mpr x.property⟩
+        invFun := fun y ↦ ⟨⟨ψ y.val.val, (hφ_icc (ψ y.val.val)).mpr
+            (by simp [hφψ, y.val.property])⟩,
+          fun h ↦ y.property (by simpa [hφψ] using (hcont_iff _).mp h)⟩
+        left_inv := fun x ↦ Subtype.ext (Subtype.ext (hψφ x.val.val))
+        right_inv := fun y ↦ Subtype.ext (Subtype.ext (hφψ y.val.val)) }
     rw [Cardinal.mk_congr equivD, card_not_continuousWithinAt_cantorStepFun]
   exact ⟨p, f, hp_meas, hp_ge1, hp_unbdd, hfa, hf_out, hfin, hcard⟩
 

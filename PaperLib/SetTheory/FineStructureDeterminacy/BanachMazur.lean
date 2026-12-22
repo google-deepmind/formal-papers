@@ -8,6 +8,7 @@ public import Mathlib.Topology.List
 
 import PaperLib.SetTheory.Descriptive.SuslinBaire
 import Mathlib.Topology.Baire.CompleteMetrizable
+import TauCeti.SetTheory.Descriptive.EZero
 import TauCeti.SetTheory.Descriptive.GSGraph
 
 /-!
@@ -48,18 +49,18 @@ abbrev NonemptyWord (A : Type*) : Type _ := {w : List A // w ≠ []}
 instance instNonemptyNonemptyWord [Nonempty A] : Nonempty (NonemptyWord A) :=
   let ⟨a⟩ := ‹Nonempty A›; ⟨⟨[a], by simp⟩⟩
 
-lemma length_pos_nonemptyWord (w : NonemptyWord A) : 0 < w.1.length :=
-  List.length_pos_iff.mpr w.2
+lemma length_pos_nonemptyWord (w : NonemptyWord A) : 0 < w.val.length :=
+  List.length_pos_iff.mpr w.property
 
 /-- Cumulative word-length offsets `L_m(ws)` of an infinite sequence of nonempty words `ws`. -/
 def concatOffset (ws : ℕ → NonemptyWord A) : ℕ → ℕ
   | 0 => 0
-  | m + 1 => concatOffset ws m + (ws m).1.length
+  | m + 1 => concatOffset ws m + (ws m).val.length
 
 @[simp, grind =] lemma concatOffset_zero (ws : ℕ → NonemptyWord A) : concatOffset ws 0 = 0 := rfl
 
 @[simp, grind =] lemma concatOffset_succ (ws : ℕ → NonemptyWord A) (m : ℕ) :
-    concatOffset ws (m + 1) = concatOffset ws m + (ws m).1.length := rfl
+    concatOffset ws (m + 1) = concatOffset ws m + (ws m).val.length := rfl
 
 /-- `m ↦ concatOffset ws m` is strictly increasing because every word in `ws` is nonempty. -/
 theorem strictMono_concatOffset (ws : ℕ → NonemptyWord A) : StrictMono (concatOffset ws) :=
@@ -116,23 +117,25 @@ lemma concatBlockIndex_eq_iff {ws : ℕ → NonemptyWord A} {k m : ℕ} :
       ⟨concatOffset_concatBlockIndex_le ws k, lt_concatOffset_concatBlockIndex_succ ws k⟩).symm⟩
 
 lemma sub_concatOffset_lt_length (ws : ℕ → NonemptyWord A) (k : ℕ) :
-    k - concatOffset ws (concatBlockIndex ws k) < (ws (concatBlockIndex ws k)).1.length := by
+    k - concatOffset ws (concatBlockIndex ws k) < (ws (concatBlockIndex ws k)).val.length := by
   have h1 := concatOffset_concatBlockIndex_le ws k
   have h2 := lt_concatOffset_concatBlockIndex_succ ws k
   rw [concatOffset_succ] at h2; omega
 
 /-- Infinite concatenation `concatPlay ws : ℕ → A` of a sequence of nonempty words `ws`. -/
 def concatPlay (ws : ℕ → NonemptyWord A) (k : ℕ) : A :=
-  (ws (concatBlockIndex ws k)).1[k - concatOffset ws (concatBlockIndex ws k)]'(
+  (ws (concatBlockIndex ws k)).val[k - concatOffset ws (concatBlockIndex ws k)]'(
     sub_concatOffset_lt_length ws k)
 
 lemma concatPlay_def (ws : ℕ → NonemptyWord A) (k : ℕ) :
-    concatPlay ws k = (ws (concatBlockIndex ws k)).1[k - concatOffset ws (concatBlockIndex ws k)]'(
+    concatPlay ws k =
+        (ws (concatBlockIndex ws k)).val[k - concatOffset ws (concatBlockIndex ws k)]'(
       sub_concatOffset_lt_length ws k) := rfl
 
 lemma concatPlay_apply_of_mem_interval (ws : ℕ → NonemptyWord A) {m k : ℕ}
     (h1 : concatOffset ws m ≤ k) (h2 : k < concatOffset ws (m + 1)) :
-    concatPlay ws k = (ws m).1[k - concatOffset ws m]'(by rw [concatOffset_succ] at h2; omega) := by
+    concatPlay ws k =
+        (ws m).val[k - concatOffset ws m]'(by rw [concatOffset_succ] at h2; omega) := by
   obtain rfl := (concatBlockIndex_eq_iff.mpr ⟨h1, h2⟩).symm; rfl
 
 private lemma concatOffset_eq_length_flatten (ws : ℕ → NonemptyWord A) (m : ℕ) :
@@ -146,7 +149,7 @@ words `(List.ofFn fun i : Fin m ↦ (ws i).1).flatten`. -/
 @[simp, grind =]
 theorem seqPrefix_concatPlay_concatOffset (ws : ℕ → NonemptyWord A) (m : ℕ) :
     seqPrefix (concatPlay ws) (concatOffset ws m) =
-      (List.ofFn fun i : Fin m ↦ (ws i).1).flatten := by
+      (List.ofFn fun i : Fin m ↦ (ws i).val).flatten := by
   have haux (n : ℕ) : seqPrefix (concatPlay ws) (concatOffset ws n) =
       ((seqPrefix ws n).map Subtype.val).flatten := by
     induction n with
@@ -169,43 +172,43 @@ theorem seqPrefix_concatPlay_concatOffset (ws : ℕ → NonemptyWord A) (m : ℕ
 
 /-- `concatPlay ws` belongs to the cylinder of the flattened first `m` words for every `m : ℕ`. -/
 theorem concatPlay_mem_wordCylinder (ws : ℕ → NonemptyWord A) (m : ℕ) :
-    concatPlay ws ∈ wordCylinder ((List.ofFn fun i : Fin m ↦ (ws i).1).flatten) := by
-  have hlen : ((List.ofFn fun i : Fin m ↦ (ws i).1).flatten).length = concatOffset ws m := by
+    concatPlay ws ∈ wordCylinder ((List.ofFn fun i : Fin m ↦ (ws i).val).flatten) := by
+  have hlen : ((List.ofFn fun i : Fin m ↦ (ws i).val).flatten).length = concatOffset ws m := by
     rw [← seqPrefix_concatPlay_concatOffset, length_seqPrefix]
   rw [mem_wordCylinder_iff_seqPrefix_eq, hlen]
   exact seqPrefix_concatPlay_concatOffset ws m
 
 lemma concatPlay_mem_wordCylinder_seqPrefix (ws : ℕ → NonemptyWord A) (m : ℕ) :
     concatPlay ws ∈ wordCylinder ((seqPrefix ws m).map Subtype.val).flatten := by
-  have heq : ((seqPrefix ws m).map Subtype.val) = List.ofFn fun i : Fin m ↦ (ws i).1 := by
+  have heq : ((seqPrefix ws m).map Subtype.val) = List.ofFn fun i : Fin m ↦ (ws i).val := by
     rw [seqPrefix_def, List.map_ofFn]; rfl
   rw [heq]; exact concatPlay_mem_wordCylinder ws m
 
 /-- Prepending a single nonempty word `w` via `prependWord [w]` prepends `w.1` to `concatPlay`. -/
 @[grind =]
 theorem concatPlay_prependWord_singleton (w : NonemptyWord A) (ws : ℕ → NonemptyWord A) :
-    concatPlay (prependWord [w] ws) = prependWord w.1 (concatPlay ws) := by
+    concatPlay (prependWord [w] ws) = prependWord w.val (concatPlay ws) := by
   have hshift (m : ℕ) : prependWord [w] ws (m + 1) = ws m := by
     rw [Nat.add_comm]; exact prependWord_apply_length_add [w] ws m
   have hoff (m : ℕ) :
-      concatOffset (prependWord [w] ws) (m + 1) = w.1.length + concatOffset ws m := by
+      concatOffset (prependWord [w] ws) (m + 1) = w.val.length + concatOffset ws m := by
     induction m with
     | zero => simp [prependWord_apply_of_lt]
     | succ m ih =>
       rw [concatOffset_succ (prependWord [w] ws) (m + 1), ih, hshift m, concatOffset_succ,
         Nat.add_assoc]
   ext k
-  rcases lt_or_ge k w.1.length with hk | hk
+  rcases lt_or_ge k w.val.length with hk | hk
   · rw [prependWord_apply_of_lt hk,
       concatPlay_apply_of_mem_interval (prependWord [w] ws) (m := 0) (by simp)
         (by simpa [prependWord_apply_of_lt] using hk)]
     simp [prependWord_apply_of_lt]
-  · let j := k - w.1.length
-    have hj_eq : k = w.1.length + j := (Nat.add_sub_of_le hk).symm
+  · let j := k - w.val.length
+    have hj_eq : k = w.val.length + j := (Nat.add_sub_of_le hk).symm
     let m := concatBlockIndex ws j
-    have hm1 : concatOffset (prependWord [w] ws) (m + 1) ≤ w.1.length + j := by
+    have hm1 : concatOffset (prependWord [w] ws) (m + 1) ≤ w.val.length + j := by
       rw [hoff m]; exact Nat.add_le_add_left (concatOffset_concatBlockIndex_le ws j) _
-    have hm2 : w.1.length + j < concatOffset (prependWord [w] ws) (m + 2) := by
+    have hm2 : w.val.length + j < concatOffset (prependWord [w] ws) (m + 2) := by
       rw [hoff (m + 1)]; exact Nat.add_lt_add_left (lt_concatOffset_concatBlockIndex_succ ws j) _
     rw [hj_eq, prependWord_apply_length_add,
       concatPlay_apply_of_mem_interval (prependWord [w] ws) hm1 hm2,
@@ -227,7 +230,7 @@ theorem concatPlay_prependWord (us : List (NonemptyWord A)) (ws : ℕ → Nonemp
       List.flatten_append, List.map_singleton, List.flatten_singleton, prependWord_append]
 
 private lemma concatOffset_congr {ws₁ ws₂ : ℕ → NonemptyWord A} {m : ℕ}
-    (h : ∀ j < m, (ws₁ j).1.length = (ws₂ j).1.length) :
+    (h : ∀ j < m, (ws₁ j).val.length = (ws₂ j).val.length) :
     concatOffset ws₁ m = concatOffset ws₂ m := by
   induction m with
   | zero => rfl
@@ -249,28 +252,28 @@ theorem continuous_concatPlay [TopologicalSpace A] :
   refine continuous_pi fun k ↦ continuous_iff_continuousAt.mpr fun ws ↦ ?_
   let m := concatBlockIndex ws k
   let idx := k - concatOffset ws m
-  have hidx : idx < (ws m).1.length := sub_concatOffset_lt_length ws k
-  let d : A := (ws m).1[idx]
-  have hd : concatPlay ws k = (ws m).1.getD idx d := by simp [concatPlay, m, idx, d, hidx]
-  have hval_cont (n : ℕ) : Continuous (fun ws' : ℕ → NonemptyWord A ↦ (ws' n).1) :=
-    continuous_subtype_val.comp (continuous_apply n)
+  have hidx : idx < (ws m).val.length := sub_concatOffset_lt_length ws k
+  let d : A := (ws m).val[idx]
+  have hd : concatPlay ws k = (ws m).val.getD idx d := by simp [concatPlay, m, idx, d, hidx]
+  have hval_cont (n : ℕ) : Continuous (fun ws' : ℕ → NonemptyWord A ↦ (ws' n).val) :=
+    continuous_subtypeVal.comp (continuous_apply n)
   have hlen_ev (n : ℕ) : ∀ᶠ ws' : ℕ → NonemptyWord A in 𝓝 ws,
-      ∀ j < n, (ws' j).1.length = (ws j).1.length := by
+      ∀ j < n, (ws' j).val.length = (ws j).val.length := by
     induction n with
     | zero => exact Eventually.of_forall fun _ _ hj ↦ absurd hj (Nat.not_lt_zero _)
     | succ n ih =>
-      have hc : Tendsto (fun ws' : ℕ → NonemptyWord A ↦ (ws' n).1.length)
-          (𝓝 ws) (𝓝 (ws n).1.length) :=
-        Filter.Tendsto.comp (List.continuousAt_length (ws n).1) (hval_cont n).continuousAt
-      have hs : ∀ᶠ ws' : ℕ → NonemptyWord A in 𝓝 ws, (ws' n).1.length = (ws n).1.length := by
+      have hc : Tendsto (fun ws' : ℕ → NonemptyWord A ↦ (ws' n).val.length)
+          (𝓝 ws) (𝓝 (ws n).val.length) :=
+        Filter.Tendsto.comp (List.continuousAt_length (ws n).val) (hval_cont n).continuousAt
+      have hs : ∀ᶠ ws' : ℕ → NonemptyWord A in 𝓝 ws, (ws' n).val.length = (ws n).val.length := by
         simpa [nhds_discrete] using hc
       filter_upwards [ih, hs] with ws' hlt heq j hj
       rcases Nat.lt_succ_iff_lt_or_eq.mp hj with hj' | rfl
       · exact hlt j hj'
       · exact heq
-  have hget : Tendsto (fun ws' : ℕ → NonemptyWord A ↦ (ws' m).1.getD idx d)
-      (𝓝 ws) (𝓝 ((ws m).1.getD idx d)) :=
-    Filter.Tendsto.comp (tendsto_list_getD (ws m).1 idx d) (hval_cont m).continuousAt
+  have hget : Tendsto (fun ws' : ℕ → NonemptyWord A ↦ (ws' m).val.getD idx d)
+      (𝓝 ws) (𝓝 ((ws m).val.getD idx d)) :=
+    Filter.Tendsto.comp (tendsto_list_getD (ws m).val idx d) (hval_cont m).continuousAt
   rw [ContinuousAt, hd]
   refine hget.congr' ?_
   filter_upwards [hlen_ev (m + 1)] with ws' hws'
@@ -279,7 +282,7 @@ theorem continuous_concatPlay [TopologicalSpace A] :
   have hoff_m1 : concatOffset ws' (m + 1) = concatOffset ws (m + 1) := concatOffset_congr hws'
   have h1' : concatOffset ws' m ≤ k := hoff_m ▸ concatOffset_concatBlockIndex_le ws k
   have h2' : k < concatOffset ws' (m + 1) := hoff_m1 ▸ lt_concatOffset_concatBlockIndex_succ ws k
-  have hidx' : idx < (ws' m).1.length := by rw [hws' m (Nat.lt_succ_self m)]; exact hidx
+  have hidx' : idx < (ws' m).val.length := by rw [hws' m (Nat.lt_succ_self m)]; exact hidx
   rw [concatPlay_apply_of_mem_interval ws' h1' h2']; simp [hoff_m, idx, hidx']
 
 /-- Surjectivity of `concatPlay : (ℕ → NonemptyWord A) → (ℕ → A)`. -/
@@ -400,7 +403,7 @@ private lemma exists_isWinningTwo_of_isMeagre {A : Type*} [TopologicalSpace A]
       exact mem_iUnion.mpr ⟨n, subset_closure hxg⟩
   obtain ⟨F, hF_closed, hF_int, hBF⟩ := hexF
   have hex_avoid (n : ℕ) (p : List A) :
-      ∃ v : NonemptyWord A, Disjoint (wordCylinder (p ++ v.1)) (F n) := by
+      ∃ v : NonemptyWord A, Disjoint (wordCylinder (p ++ v.val)) (F n) := by
     have hne : (wordCylinder p \ F n).Nonempty := by
       by_contra hemp
       have hsub_p : wordCylinder p ⊆ interior (F n) :=
@@ -426,7 +429,7 @@ private lemma exists_isWinningTwo_of_isMeagre {A : Type*} [TopologicalSpace A]
     rw [happ] at hyp
     exact hk_sub hyp hyF
   let τ : PlayerTwoStrategy (NonemptyWord A) := fun s ↦
-    (hex_avoid (s.1.length / 2) (s.1.map Subtype.val).flatten).choose
+    (hex_avoid (s.val.length / 2) (s.val.map Subtype.val).flatten).choose
   refine ⟨τ, isWinningTwo_iff.mpr fun ws hws hmem ↦ ?_⟩
   rcases mem_iUnion.mp (hBF hmem) with ⟨n, hxn⟩
   have hstep : ws (2 * n + 1) =
@@ -438,9 +441,9 @@ private lemma exists_isWinningTwo_of_isMeagre {A : Type*} [TopologicalSpace A]
   have hdisj := (hex_avoid n ((seqPrefix ws (2 * n + 1)).map Subtype.val).flatten).choose_spec
   have hcyl : concatPlay ws ∈
       wordCylinder
-        (((seqPrefix ws (2 * n + 1)).map Subtype.val).flatten ++ (ws (2 * n + 1)).1) := by
+        (((seqPrefix ws (2 * n + 1)).map Subtype.val).flatten ++ (ws (2 * n + 1)).val) := by
     have heq : ((seqPrefix ws (2 * n + 2)).map Subtype.val).flatten =
-        ((seqPrefix ws (2 * n + 1)).map Subtype.val).flatten ++ (ws (2 * n + 1)).1 := by
+        ((seqPrefix ws (2 * n + 1)).map Subtype.val).flatten ++ (ws (2 * n + 1)).val := by
       rw [show 2 * n + 2 = (2 * n + 1) + 1 by omega, seqPrefix_succ, List.map_append,
         List.flatten_append, List.map_singleton, List.flatten_singleton]
     rw [← heq]; exact concatPlay_mem_wordCylinder_seqPrefix ws (2 * n + 2)
@@ -449,14 +452,14 @@ private lemma exists_isWinningTwo_of_isMeagre {A : Type*} [TopologicalSpace A]
 
 private def stepTwoEven {A : Type*} (τ : PlayerTwoStrategy (NonemptyWord A))
     (h : EvenHistory (NonemptyWord A)) (u : NonemptyWord A) : EvenHistory (NonemptyWord A) :=
-  let ho : Odd (h.1 ++ [u]).length := by
-    rcases h.2 with ⟨k, hk⟩; exact ⟨k, by simp [hk]; omega⟩
-  ⟨h.1 ++ [u, τ ⟨h.1 ++ [u], ho⟩], by
-    rcases h.2 with ⟨k, hk⟩; exact ⟨k + 1, by simp [hk]; omega⟩⟩
+  let ho : Odd (h.val ++ [u]).length := by
+    rcases h.property with ⟨k, hk⟩; exact ⟨k, by simp [hk]; omega⟩
+  ⟨h.val ++ [u, τ ⟨h.val ++ [u], ho⟩], by
+    rcases h.property with ⟨k, hk⟩; exact ⟨k + 1, by simp [hk]; omega⟩⟩
 
 private lemma val_stepTwoEven_exists {A : Type*} (τ : PlayerTwoStrategy (NonemptyWord A))
     (h : EvenHistory (NonemptyWord A)) (u : NonemptyWord A) :
-    ∃ v : NonemptyWord A, (stepTwoEven τ h u).1 = h.1 ++ [u, v] :=
+    ∃ v : NonemptyWord A, (stepTwoEven τ h u).val = h.val ++ [u, v] :=
   ⟨_, rfl⟩
 
 private def bmTreeLevel {A : Type*} (τ : PlayerTwoStrategy (NonemptyWord A))
@@ -470,11 +473,11 @@ private lemma isMeagre_of_isWinningTwo {A : Type*} [TopologicalSpace A]
     {τ : PlayerTwoStrategy (NonemptyWord A)} (hτ : IsWinningTwo (banachMazurPayoff B) τ) :
     IsMeagre B := by
   classical
-  let flat (h : EvenHistory (NonemptyWord A)) : List A := (h.1.map Subtype.val).flatten
+  let flat (h : EvenHistory (NonemptyWord A)) : List A := (h.val.map Subtype.val).flatten
   have hflat_ext (h : EvenHistory (NonemptyWord A)) (u : NonemptyWord A) :
-      ∃ v : List A, flat (stepTwoEven τ h u) = (flat h ++ u.1) ++ v := by
+      ∃ v : List A, flat (stepTwoEven τ h u) = (flat h ++ u.val) ++ v := by
     rcases val_stepTwoEven_exists τ h u with ⟨w, hw⟩
-    refine ⟨w.1, ?_⟩
+    refine ⟨w.val, ?_⟩
     dsimp only [flat]
     rw [hw, List.map_append, List.flatten_append, List.map_cons, List.map_singleton,
       List.flatten_cons, List.flatten_singleton, List.append_assoc]
@@ -503,7 +506,7 @@ private lemma isMeagre_of_isWinningTwo {A : Type*} [TopologicalSpace A]
     have htake : (seqPrefix x m).take (flat h).length = flat h := by
       rw [← hx_fh]; refine List.ext_getElem (by simp; omega) fun i hi₁ hi₂ ↦ ?_
       rw [List.getElem_take, getElem_seqPrefix, getElem_seqPrefix]
-    have hseq_eq : flat h ++ u.1 = seqPrefix x m := by
+    have hseq_eq : flat h ++ u.val = seqPrefix x m := by
       simpa [u, u_list, htake] using (List.take_append_drop (flat h).length (seqPrefix x m))
     have hcyl_sub : wordCylinder (flat (stepTwoEven τ h u)) ⊆ U := by
       rcases hflat_ext h u with ⟨v, hfeq⟩
@@ -532,7 +535,7 @@ private lemma isMeagre_of_isWinningTwo {A : Type*} [TopologicalSpace A]
   have hsub_ext (h : EvenHistory (NonemptyWord A)) (u : NonemptyWord A) :
       wordCylinder (flat (stepTwoEven τ h u)) ⊆ wordCylinder (flat h) := by
     rcases hflat_ext h u with ⟨v, hfeq⟩
-    have hp : flat h <+: flat (stepTwoEven τ h u) := ⟨u.1 ++ v, by rw [hfeq, List.append_assoc]⟩
+    have hp : flat h <+: flat (stepTwoEven τ h u) := ⟨u.val ++ v, by rw [hfeq, List.append_assoc]⟩
     exact hp.wordCylinder_subset
   have hlevel_disj (n : ℕ) : (level n).PairwiseDisjoint (fun h ↦ wordCylinder (flat h)) := by
     induction n with
@@ -570,22 +573,22 @@ private lemma isMeagre_of_isWinningTwo {A : Type*} [TopologicalSpace A]
       subst hPrev_eq; exact ⟨u, hu, heq⟩
     choose uSeq huSeq hhn_succ using hstep_eq
     let ws : ℕ → NonemptyWord A := playAgainstTwo τ uSeq
-    have hhn_val (n : ℕ) : (hn n).1 = seqPrefix ws (2 * n) := by
+    have hhn_val (n : ℕ) : (hn n).val = seqPrefix ws (2 * n) := by
       induction n with
       | zero =>
         have h0 : hn 0 = ⟨[], by simp⟩ := hhn_mem 0
         simp [h0]
       | succ n ih =>
-        have hlen_odd : Odd ((hn n).1 ++ [uSeq n]).length := by
-          rcases (hn n).2 with ⟨k, hk⟩; exact ⟨k, by simp [hk]; omega⟩
-        have h2n1 : (hn n).1 ++ [uSeq n] = seqPrefix ws (2 * n + 1) := by
+        have hlen_odd : Odd ((hn n).val ++ [uSeq n]).length := by
+          rcases (hn n).property with ⟨k, hk⟩; exact ⟨k, by simp [hk]; omega⟩
+        have h2n1 : (hn n).val ++ [uSeq n] = seqPrefix ws (2 * n + 1) := by
           rw [seqPrefix_succ, ih, show ws (2 * n) = uSeq n from playAgainstTwo_two_mul τ uSeq n]
-        have hτ_eq : τ ⟨(hn n).1 ++ [uSeq n], hlen_odd⟩ = ws (2 * n + 1) := by
+        have hτ_eq : τ ⟨(hn n).val ++ [uSeq n], hlen_odd⟩ = ws (2 * n + 1) := by
           change _ = playAgainstTwo τ uSeq (2 * n + 1)
           rw [playAgainstTwo_two_mul_add_one]
           exact congrArg τ (Subtype.ext h2n1)
         rw [hhn_succ n]
-        change (hn n).1 ++ [uSeq n, τ ⟨(hn n).1 ++ [uSeq n], hlen_odd⟩] = _
+        change (hn n).val ++ [uSeq n, τ ⟨(hn n).val ++ [uSeq n], hlen_odd⟩] = _
         rw [show 2 * (n + 1) = (2 * n + 1) + 1 by omega, seqPrefix_succ, ← h2n1, hτ_eq,
           List.append_assoc]; rfl
     have hws_eq : concatPlay ws = x := by
@@ -624,20 +627,20 @@ theorem exists_isWinningOne_banachMazurPayoff_iff {A : Type*} [TopologicalSpace 
   refine ⟨?_, ?_⟩
   · rintro ⟨w₀, τ, hτ⟩
     have hset : {ws : ℕ → NonemptyWord A | prependWord [w₀] ws ∉ banachMazurPayoff B} =
-        banachMazurPayoff (shiftSet w₀.1 B)ᶜ := by
+        banachMazurPayoff (shiftSet w₀.val B)ᶜ := by
       ext ws; simp
     rw [hset] at hτ
-    have hm : IsMeagre (shiftSet w₀.1 B)ᶜ :=
+    have hm : IsMeagre (shiftSet w₀.val B)ᶜ :=
       exists_isWinningTwo_banachMazurPayoff_iff_isMeagre.mp ⟨τ, hτ⟩
-    exact ⟨w₀.1, w₀.2, (isMeagre_wordCylinder_sdiff_iff_shiftSet_compl w₀.1 B).mpr hm⟩
+    exact ⟨w₀.val, w₀.property, (isMeagre_wordCylinder_sdiff_iff_shiftSet_compl w₀.val B).mpr hm⟩
   · rintro ⟨u, hu_ne, hmeagre⟩
     let w₀ : NonemptyWord A := ⟨u, hu_ne⟩
-    have hm : IsMeagre (shiftSet w₀.1 B)ᶜ :=
+    have hm : IsMeagre (shiftSet w₀.val B)ᶜ :=
       (isMeagre_wordCylinder_sdiff_iff_shiftSet_compl u B).mp hmeagre
     obtain ⟨τ, hτ⟩ := exists_isWinningTwo_banachMazurPayoff_iff_isMeagre.mpr hm
     refine ⟨w₀, τ, ?_⟩
     have hset : {ws : ℕ → NonemptyWord A | prependWord [w₀] ws ∉ banachMazurPayoff B} =
-        banachMazurPayoff (shiftSet w₀.1 B)ᶜ := by
+        banachMazurPayoff (shiftSet w₀.val B)ᶜ := by
       ext ws; simp
     rwa [hset]
 
@@ -759,16 +762,6 @@ theorem exists_not_isDetermined_banachMazurPayoff_of_forall_mem_flipAt_iff_not
   exact not_baireMeasurableSet_of_forall_mem_flipAt_iff_not hflip
     (baireMeasurableSet_of_forall_isDetermined_banachMazur hall)
 
-private def finDiffSetoid : Setoid (ℕ → Bool) where
-  r x y := {n : ℕ | x n ≠ y n}.Finite
-  iseqv :=
-    ⟨fun x ↦ by simp,
-     fun h ↦ by simpa [ne_comm] using h,
-     fun hxy hyz ↦ (hxy.union hyz).subset fun n hn ↦ by
-       by_contra hnot
-       simp only [mem_union, mem_ofPred_eq, not_or, Decidable.not_not] at hnot
-       exact hn (hnot.1.trans hnot.2)⟩
-
 /-- In ZFC, there exists `E ⊆ (ℕ → Bool)` flipping membership under every single-coordinate flip
 `flipAt n`, hence lacking the property of Baire and having an undetermined localized Banach–Mazur
 game. -/
@@ -777,21 +770,19 @@ theorem exists_forall_mem_flipAt_iff_not :
       ¬ BaireMeasurableSet E ∧
       ∃ u : List Bool, ¬ IsDetermined (banachMazurPayoff (shiftSet u E)) := by
   classical
-  let rep : Quotient finDiffSetoid → (ℕ → Bool) := Quotient.out
+  let rep : Quotient TauCeti.eZero → (ℕ → Bool) := Quotient.out
   let E : Set (ℕ → Bool) :=
-    {z | Odd ({m : ℕ | z m ≠ rep (Quotient.mk finDiffSetoid z) m}).ncard}
+    {z | Odd ({m : ℕ | z m ≠ rep (Quotient.mk TauCeti.eZero z) m}).ncard}
   have hflip (n : ℕ) (z : ℕ → Bool) : flipAt n z ∈ E ↔ z ∉ E := by
-    have hrel : finDiffSetoid.r (flipAt n z) z :=
-      (finite_singleton n).subset fun m hm ↦ by
-        by_contra hne; exact hm (flipAt_apply_of_ne hne z)
-    have hq : Quotient.mk finDiffSetoid (flipAt n z) = Quotient.mk finDiffSetoid z :=
-      Quotient.sound hrel
-    let r := rep (Quotient.mk finDiffSetoid z)
-    have hfin_symm : finDiffSetoid.r r z := Quotient.exact (Quotient.out_eq _)
-    have hfin : {m : ℕ | z m ≠ r m}.Finite := finDiffSetoid.symm hfin_symm
+    have hq : Quotient.mk TauCeti.eZero (flipAt n z) = Quotient.mk TauCeti.eZero z :=
+      Quotient.sound (TauCeti.eZero_flipAt n z)
+    let r := rep (Quotient.mk TauCeti.eZero z)
+    have hfin_symm : TauCeti.eZero.r r z := Quotient.exact (Quotient.out_eq _)
+    have hfin : {m : ℕ | z m ≠ r m}.Finite :=
+      TauCeti.eZero_iff_finite.mp (TauCeti.eZero.symm hfin_symm)
     let S := {m : ℕ | z m ≠ r m}
     let S' := {m : ℕ | flipAt n z m ≠ r m}
-    change Odd ({m : ℕ | flipAt n z m ≠ rep (Quotient.mk finDiffSetoid (flipAt n z)) m}).ncard ↔
+    change Odd ({m : ℕ | flipAt n z m ≠ rep (Quotient.mk TauCeti.eZero (flipAt n z)) m}).ncard ↔
       ¬ Odd S.ncard
     rw [hq]
     by_cases hn : n ∈ S
@@ -800,7 +791,7 @@ theorem exists_forall_mem_flipAt_iff_not :
         rcases eq_or_ne m n with rfl | hne
         · have hzr : z m ≠ r m := hn
           cases hzm : z m <;> cases hrm : r m <;> simp_all
-        · simp [flipAt_apply_of_ne hne, hne]
+        · simp [hne]
       have hcard : S'.ncard + 1 = S.ncard := hS' ▸ ncard_sdiff_singleton_add_one hn hfin
       change Odd S'.ncard ↔ ¬ Odd S.ncard
       rw [← hcard, Nat.odd_add_one, Decidable.not_not]
@@ -809,7 +800,7 @@ theorem exists_forall_mem_flipAt_iff_not :
         rcases eq_or_ne m n with rfl | hne
         · have hzr : ¬ z m ≠ r m := hn
           cases hzm : z m <;> cases hrm : r m <;> simp_all
-        · simp [flipAt_apply_of_ne hne, hne]
+        · simp [hne]
       have hcard : S'.ncard = S.ncard + 1 := hS' ▸ ncard_insert_of_notMem hn hfin
       change Odd S'.ncard ↔ ¬ Odd S.ncard
       rw [hcard, Nat.odd_add_one]

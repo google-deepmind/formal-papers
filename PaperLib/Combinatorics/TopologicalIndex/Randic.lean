@@ -92,6 +92,11 @@ graphs:
   `SimpleGraph.isComponentRegular_top_fin_two_sum_top_fin_three`,
   `SimpleGraph.not_isRegular_top_fin_two_sum_top_fin_three`,
   `SimpleGraph.randicIndex_top_fin_two_sum_top_fin_three`.
+
+## References
+
+* John Haslegrave, *The extremal generalised Randi\'c index for a given degree range*,
+  arXiv:2402.01346 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -186,12 +191,12 @@ theorem isComponentRegular_iff_adj_degree_eq (G : SimpleGraph V) [G.LocallyFinit
 the ambient finite graph `G`. -/
 theorem ConnectedComponent.degree_toSimpleGraph [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
     (c : G.ConnectedComponent) [Fintype c] [DecidableRel c.toSimpleGraph.Adj] (u : c) :
-    c.toSimpleGraph.degree u = G.degree u.1 := by
+    c.toSimpleGraph.degree u = G.degree u.val := by
   rw [← card_neighborSet_eq_degree, ← card_neighborSet_eq_degree]
   refine Fintype.card_congr
-    { toFun := fun ⟨w, hw⟩ ↦ ⟨w.1, (c.toSimpleGraph_adj u.2 w.2).mp hw⟩
+    { toFun := fun ⟨w, hw⟩ ↦ ⟨w.val, (c.toSimpleGraph_adj u.property w.property).mp hw⟩
       invFun := fun ⟨w, hw⟩ ↦
-        ⟨⟨w, c.mem_supp_of_adj_mem_supp u.2 hw⟩, (c.toSimpleGraph_adj u.2 _).mpr hw⟩
+        ⟨⟨w, c.mem_supp_of_adj_mem_supp u.property hw⟩, (c.toSimpleGraph_adj u.property _).mpr hw⟩
       left_inv := fun ⟨_, _⟩ ↦ rfl
       right_inv := fun ⟨_, _⟩ ↦ rfl }
 
@@ -208,7 +213,7 @@ theorem isComponentRegular_iff_forall_toSimpleGraph_isRegular [Fintype V] (G : S
     obtain ⟨d, hd⟩ := h c
     refine ⟨d, fun u ↦ ?_⟩
     rw [c.degree_toSimpleGraph u]
-    exact hd u.1 u.2
+    exact hd u.val u.property
   · intro h c
     have hcFin : Fintype c := Fintype.ofFinite c
     obtain ⟨d, hd⟩ := h c

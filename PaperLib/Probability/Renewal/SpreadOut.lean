@@ -89,14 +89,6 @@ theorem IsSpreadOut.mono {μ ν : Measure ℝ} [SFinite ν]
   obtain ⟨n, hn, hnsing⟩ := hμ
   exact ⟨n, hn, fun hνsing ↦ hnsing (hνsing.mono (convolutionPower_mono hle n) le_rfl)⟩
 
-private lemma convolutionPower_smul {ν : Measure ℝ} [SFinite ν] (c : ℝ≥0∞) (n : ℕ) :
-    (c • ν).convolutionPower n = c ^ n • ν.convolutionPower n := by
-  induction n with
-  | zero => simp
-  | succ k ih =>
-    rw [convolutionPower_succ, ih, Measure.conv_smul_left, Measure.conv_smul_right, smul_smul,
-      ← pow_succ, ← convolutionPower_succ]
-
 /-- Any finite positive scalar multiple of an s-finite spread-out measure is spread-out. -/
 theorem IsSpreadOut.smul {ν : Measure ℝ} [SFinite ν] (hν : ν.IsSpreadOut) {c : ℝ≥0∞}
     (hc0 : c ≠ 0) (hctop : c ≠ ∞) : (c • ν).IsSpreadOut := by

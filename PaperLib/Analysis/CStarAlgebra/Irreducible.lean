@@ -34,6 +34,11 @@ density in $\mathcal{B}(H)$, and supplies `[Nontrivial]` irreducible and reducib
 * `NonUnitalStarAlgHom.isIrreducible_id`, `StarAlgHom.isIrreducible_id`,
   `NonUnitalStarAlgHom.not_isIrreducible_diagTwoStarAlgHom`: `[Nontrivial]` irreducible and
   reducible witnesses (reusing `VonNeumannAlgebra.diagTwoStarAlgHom`).
+
+## References
+
+* Takehiko Mori, *Dynamical Systems with Bounded Condition and $C^{*}$-algebras*,
+  arXiv:2508.05713 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -150,7 +155,8 @@ protected theorem eq_bot_of_projections_trivial {M : VonNeumannAlgebra H}
     · let _ : IsStarNormal T := hT.isSelfAdjoint.isStarNormal
       have hsr : SpectrumRestricts T Complex.reCLM := hT.isSelfAdjoint.spectrumRestricts
       have hnonneg : ∀ z : spectrum ℂ T, 0 ≤ (z : ℂ).re := fun z ↦ by
-        rcases (hsr.algebraMap_image.symm ▸ z.2 : (z : ℂ) ∈ algebraMap ℝ ℂ '' spectrum ℝ T) with
+        rcases (hsr.algebraMap_image.symm ▸ z.property :
+            (z : ℂ) ∈ algebraMap ℝ ℂ '' spectrum ℝ T) with
           ⟨r, hr, hrz⟩
         exact (by rw [← hrz]; simp : (z : ℂ).re = r) ▸ spectrum_nonneg_of_nonneg hT hr
       let B : ℝ → Set (spectrum ℂ T) := VonNeumannAlgebra.spectralSetLe T
@@ -171,7 +177,7 @@ protected theorem eq_bot_of_projections_trivial {M : VonNeumannAlgebra H}
       have hS_ne : S.Nonempty := ⟨‖T‖, by
         have huniv : B ‖T‖ = Set.univ := by
           ext z; simp only [B, Set.mem_univ, iff_true]
-          exact ⟨hnonneg z, (Complex.re_le_norm _).trans (spectrum.norm_le_norm_of_mem z.2)⟩
+          exact ⟨hnonneg z, (Complex.re_le_norm _).trans (spectrum.norm_le_norm_of_mem z.property)⟩
         exact (T.spectralPVM.proj_congr huniv
           (VonNeumannAlgebra.measurableSet_spectralSetLe T ‖T‖)
           MeasurableSet.univ).trans T.spectralPVM.proj_univ⟩
@@ -218,7 +224,7 @@ protected theorem eq_bot_of_projections_trivial {M : VonNeumannAlgebra H}
   obtain ⟨y, hy_nn, -, hy_eq⟩ := CStarAlgebra.exists_sum_four_nonneg xM
   rw [show x = ∑ i : Fin 4, Complex.I ^ (i : ℕ) • (y i : H →L[ℂ] H) by
     simpa using congrArg Subtype.val hy_eq]
-  refine sum_mem fun i _ ↦ SMulMemClass.smul_mem _ (hpos (y i : H →L[ℂ] H) (y i).2 ?_)
+  refine sum_mem fun i _ ↦ SMulMemClass.smul_mem _ (hpos (y i : H →L[ℂ] H) (y i).property ?_)
   obtain ⟨s, hs⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp (hy_nn i)
   exact congrArg Subtype.val hs ▸ star_mul_self_nonneg (s : H →L[ℂ] H)
 

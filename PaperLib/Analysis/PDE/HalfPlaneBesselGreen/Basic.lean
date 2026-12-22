@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.Sobolev.BesselKernel
 public import PaperLib.Analysis.SpecialFunctions.ModifiedBessel.Bounds
+public import TauCeti.Analysis.PDE.HeatKernel.Resolvent
 
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 
@@ -9,8 +10,9 @@ import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 # Planar Bessel Fundamental Solution and Upper Half-Plane Dirichlet Green Kernel
 
 Develops the real-variable kernel theory of the planar screened Poisson (Bessel) operator
-`-\Delta + I` on `EuclideanSpace ℝ (Fin 2)` and its homogeneous Dirichlet Green function on the
-open upper half-plane `upperHalfPlane = {x | 0 < x 1}`.
+`-\Delta + I` on `EuclideanSpace ℝ (Fin 2)` — realized via the upstream heat resolvent kernel
+`TauCeti.heatResolventKernel 1` — and its homogeneous Dirichlet Green function on the open upper
+half-plane `upperHalfPlane = {x | 0 < x 1}`.
 
 ## Main declarations
 
@@ -18,17 +20,23 @@ open upper half-plane `upperHalfPlane = {x | 0 < x 1}`.
   `Real.besselK ν` on `(0, ∞)`.
 * `PDE.upperHalfPlane`, `PDE.reflectSecond`: the open planar upper half-plane and
   the involutive, measure-preserving linear isometry `(x₀, x₁) ↦ (x₀, -x₁)`.
-* `PDE.besselFundamental2D`: the planar fundamental solution `(2π)⁻¹ K₀(‖x‖)`, with
-  radial symmetry, positivity, strict radial antitonicity, logarithmic small-argument and
-  Gaussian–exponential large-argument bounds, heat-kernel subordination
-  `besselFundamental2D_eq_integral_heatKernel`, scaled agreement with `TauCeti.besselKernel 2`,
-  unit integral `integral_besselFundamental2D`, global `L^p(ℝ²)` membership for all `1 ≤ p < ∞`
-  (including `p = 1, 2, 4`), and endpoint sharpness `not_memLp_besselFundamental2D_top`.
+* `PDE.heatResolventKernel_one_eq_besselK`: identifies the planar heat resolvent kernel
+  `TauCeti.heatResolventKernel 1` with Macdonald's fundamental solution `(2π)⁻¹ K₀(‖x‖)`, together
+  with positivity, strict radial antitonicity, logarithmic small-argument and Gaussian–exponential
+  large-argument bounds, scaled agreement with `TauCeti.besselKernel 2`, global `L^p(ℝ²)`
+  membership for all `1 ≤ p < ∞` (including `p = 1, 2, 4`), and endpoint sharpness
+  `not_memLp_heatResolventKernel_one_top`.
 * `PDE.besselGreenHalfPlane`: the upper half-plane Dirichlet Green function
-  `G(x - y) - G(reflectSecond x - y)`, with symmetry, horizontal translation invariance, boundary
+  `G₁(x - y) - G₁(reflectSecond x - y)`, with symmetry, horizontal translation invariance, boundary
   vanishing, strict interior positivity, strict upward vertical-shift monotonicity, Dirichlet
   heat-kernel subordination, horizontal-slice evenness and strict antitonicity, and concrete
   positive witness `besselGreenHalfPlane_witness_pos`.
+
+## References
+
+* Shanfa Lai, Guolin Qin, Weicheng Zhan, *Existence and Stability of the Lamb Dipoles for the
+  Quasi-Geostrophic Shallow-Water Equations*, arXiv:2206.02174 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -158,174 +166,7 @@ private lemma norm_sq_fin_two (x : EuclideanSpace ℝ (Fin 2)) :
 private lemma finrank_plane : Module.finrank ℝ (EuclideanSpace ℝ (Fin 2)) = 2 := by
   simp
 
-/-! ### 2. Planar Bessel fundamental solution `besselFundamental2D` -/
-
-/-- The planar Bessel fundamental solution `G(x) = (2π)⁻¹ K₀(‖x‖)` for the operator `-Δ + I` on
-`EuclideanSpace ℝ (Fin 2)`. -/
-def besselFundamental2D (x : EuclideanSpace ℝ (Fin 2)) : ℝ :=
-  (2 * π)⁻¹ * Real.besselK 0 ‖x‖
-
-/-- Unfolds `besselFundamental2D` to `(2π)⁻¹ * Real.besselK 0 ‖x‖`. -/
-theorem besselFundamental2D_def (x : EuclideanSpace ℝ (Fin 2)) :
-    besselFundamental2D x = (2 * π)⁻¹ * Real.besselK 0 ‖x‖ := by rfl
-
-@[simp, grind =]
-theorem besselFundamental2D_zero : besselFundamental2D 0 = 0 := by
-  rw [besselFundamental2D_def, norm_zero, Real.besselK_def,
-    integral_undef (Real.not_integrableOn_exp_neg_mul_cosh_mul_cosh_of_nonpos 0 le_rfl), mul_zero]
-
-@[simp, grind =]
-theorem besselFundamental2D_neg (x : EuclideanSpace ℝ (Fin 2)) :
-    besselFundamental2D (-x) = besselFundamental2D x := by
-  simp [besselFundamental2D_def]
-
-/-- Difference symmetry `G(x - y) = G(y - x)`. -/
-theorem besselFundamental2D_sub_comm (x y : EuclideanSpace ℝ (Fin 2)) :
-    besselFundamental2D (x - y) = besselFundamental2D (y - x) := by
-  rw [← neg_sub y x, besselFundamental2D_neg]
-
-/-- Radial symmetry: `besselFundamental2D x` depends only on `‖x‖`. -/
-theorem besselFundamental2D_eq_of_norm_eq {x y : EuclideanSpace ℝ (Fin 2)} (h : ‖x‖ = ‖y‖) :
-    besselFundamental2D x = besselFundamental2D y := by
-  simp [besselFundamental2D_def, h]
-
-/-- Invariance of `besselFundamental2D` under any linear isometry of `ℝ²`. -/
-@[simp, grind =]
-theorem besselFundamental2D_comp_linearIsometry
-    (L : EuclideanSpace ℝ (Fin 2) →ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 2))
-    (x : EuclideanSpace ℝ (Fin 2)) :
-    besselFundamental2D (L x) = besselFundamental2D x :=
-  besselFundamental2D_eq_of_norm_eq (L.norm_map x)
-
-@[simp, grind =]
-theorem besselFundamental2D_reflectSecond (x : EuclideanSpace ℝ (Fin 2)) :
-    besselFundamental2D (reflectSecond x) = besselFundamental2D x :=
-  besselFundamental2D_eq_of_norm_eq (reflectSecond.norm_map x)
-
-/-- Pointwise nonnegativity `0 ≤ besselFundamental2D x` for all `x ∈ ℝ²`. -/
-theorem besselFundamental2D_nonneg (x : EuclideanSpace ℝ (Fin 2)) :
-    0 ≤ besselFundamental2D x := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp
-  · exact mul_nonneg (by positivity) (Real.besselK_pos 0 (norm_pos_iff.mpr hx)).le
-
-/-- Strict positivity `0 < besselFundamental2D x` away from the origin. -/
-theorem besselFundamental2D_pos {x : EuclideanSpace ℝ (Fin 2)} (hx : x ≠ 0) :
-    0 < besselFundamental2D x :=
-  mul_pos (by positivity) (Real.besselK_pos 0 (norm_pos_iff.mpr hx))
-
-@[simp, grind =]
-theorem besselFundamental2D_pos_iff {x : EuclideanSpace ℝ (Fin 2)} :
-    0 < besselFundamental2D x ↔ x ≠ 0 := by
-  refine ⟨fun h hx ↦ ?_, besselFundamental2D_pos⟩
-  rw [hx, besselFundamental2D_zero] at h
-  exact lt_irrefl 0 h
-
-/-- Strict radial antitonicity: for `x ≠ 0` and `‖x‖ < ‖y‖`,
-`besselFundamental2D y < besselFundamental2D x`. -/
-theorem besselFundamental2D_lt_of_norm_lt {x y : EuclideanSpace ℝ (Fin 2)}
-    (hx : x ≠ 0) (hxy : ‖x‖ < ‖y‖) :
-    besselFundamental2D y < besselFundamental2D x := by
-  have hx0 : 0 < ‖x‖ := norm_pos_iff.mpr hx
-  have hy0 : 0 < ‖y‖ := hx0.trans hxy
-  rw [besselFundamental2D_def, besselFundamental2D_def]
-  exact mul_lt_mul_of_pos_left (Real.strictAntiOn_besselK_zero hx0 hy0 hxy) (by positivity)
-
-/-- Radial antitonicity: for `x ≠ 0` and `‖x‖ ≤ ‖y‖`,
-`besselFundamental2D y ≤ besselFundamental2D x`. -/
-theorem besselFundamental2D_le_of_norm_le {x y : EuclideanSpace ℝ (Fin 2)}
-    (hx : x ≠ 0) (hxy : ‖x‖ ≤ ‖y‖) :
-    besselFundamental2D y ≤ besselFundamental2D x := by
-  rcases eq_or_lt_of_le hxy with heq | hlt
-  · exact (besselFundamental2D_eq_of_norm_eq heq.symm).le
-  · exact (besselFundamental2D_lt_of_norm_lt hx hlt).le
-
-/-- `besselFundamental2D` is continuous on `ℝ² \ {0}`. -/
-theorem continuousOn_besselFundamental2D_compl_zero :
-    ContinuousOn besselFundamental2D ({0}ᶜ : Set (EuclideanSpace ℝ (Fin 2))) := by
-  have hk : ContinuousOn (Real.besselK 0) (Ioi 0) :=
-    (Real.contDiffOn_besselK_Ioi 0).continuousOn
-  refine continuousOn_const.mul (hk.comp continuous_norm.continuousOn ?_)
-  intro x hx
-  exact norm_pos_iff.mpr (mem_compl_singleton_iff.mp hx)
-
-/-- `besselFundamental2D` is Borel measurable on `ℝ²`. -/
-@[fun_prop]
-theorem measurable_besselFundamental2D : Measurable besselFundamental2D := by
-  classical
-  have hpiece : besselFundamental2D =
-      ({0}ᶜ : Set (EuclideanSpace ℝ (Fin 2))).piecewise besselFundamental2D (fun _ ↦ 0) := by
-    ext x
-    by_cases hx : x = 0
-    · subst hx; simp
-    · simp [Set.piecewise_eq_of_mem _ _ _ (mem_compl_singleton_iff.mpr hx)]
-  rw [hpiece]
-  exact continuousOn_besselFundamental2D_compl_zero.measurable_piecewise
-    continuous_const.continuousOn (measurableSet_singleton 0).compl
-
-/-! ### 3. Quantitative small-argument and large-argument bounds -/
-
-/-- Small-argument logarithmic bound: for `x ≠ 0` with `‖x‖ ≤ 2`,
-`besselFundamental2D x ≤ (2 * π)⁻¹ * (Real.log (2 / ‖x‖) + Real.exp (-1))`. -/
-theorem besselFundamental2D_le_log_of_norm_le_two {x : EuclideanSpace ℝ (Fin 2)}
-    (hx : x ≠ 0) (hx2 : ‖x‖ ≤ 2) :
-    besselFundamental2D x ≤ (2 * π)⁻¹ * (Real.log (2 / ‖x‖) + Real.exp (-1)) := by
-  rw [besselFundamental2D_def]
-  exact mul_le_mul_of_nonneg_left
-    (Real.besselK_zero_le_log_two_div_add_exp_neg_one (norm_pos_iff.mpr hx) hx2) (by positivity)
-
-/-- Gaussian–exponential upper bound on `ℝ² \ {0}`: for `x ≠ 0`,
-`besselFundamental2D x ≤ (2 * π)⁻¹ * √(π / (2 * ‖x‖)) * Real.exp (-‖x‖)`. -/
-theorem besselFundamental2D_le_sqrt_mul_exp_neg {x : EuclideanSpace ℝ (Fin 2)} (hx : x ≠ 0) :
-    besselFundamental2D x ≤ (2 * π)⁻¹ * √(π / (2 * ‖x‖)) * Real.exp (-‖x‖) := by
-  rw [besselFundamental2D_def, mul_assoc]
-  exact mul_le_mul_of_nonneg_left
-    (Real.besselK_zero_le_sqrt_pi_div_two_mul_exp_neg (norm_pos_iff.mpr hx)) (by positivity)
-
-/-- Sharp exponential upper bound for `2 ≤ ‖x‖`:
-`besselFundamental2D x ≤ (4 * √π)⁻¹ * Real.exp (-‖x‖)`. -/
-theorem besselFundamental2D_le_const_mul_exp_neg_of_two_le_norm {x : EuclideanSpace ℝ (Fin 2)}
-    (hx2 : 2 ≤ ‖x‖) :
-    besselFundamental2D x ≤ (4 * √π)⁻¹ * Real.exp (-‖x‖) := by
-  have hx0 : 0 < ‖x‖ := by linarith
-  have hxne : x ≠ 0 := norm_pos_iff.mp hx0
-  refine (besselFundamental2D_le_sqrt_mul_exp_neg hxne).trans ?_
-  refine mul_le_mul_of_nonneg_right ?_ (Real.exp_pos _).le
-  have hrad : √(π / (2 * ‖x‖)) ≤ √π / 2 := by
-    calc √(π / (2 * ‖x‖)) ≤ √(π / 4) := by
-          apply Real.sqrt_le_sqrt
-          rw [div_le_div_iff₀ (by positivity) (by positivity)]
-          nlinarith [Real.pi_pos]
-      _ = √π / 2 := by
-          rw [Real.sqrt_div Real.pi_pos.le, show (4 : ℝ) = 2 ^ 2 by norm_num,
-            Real.sqrt_sq zero_le_two]
-  calc (2 * π)⁻¹ * √(π / (2 * ‖x‖)) ≤ (2 * π)⁻¹ * (√π / 2) :=
-        mul_le_mul_of_nonneg_left hrad (by positivity)
-    _ = (4 * √π)⁻¹ := by
-        have hsq : √π * √π = π := Real.mul_self_sqrt Real.pi_pos.le
-        field_simp [Real.pi_pos.ne', (Real.sqrt_pos.mpr Real.pi_pos).ne']
-        linarith
-
-/-- Exponential half-rate upper bound with explicit constant `(4 * √π)⁻¹` for `2 ≤ ‖x‖`. -/
-theorem besselFundamental2D_le_const_mul_exp_neg_half_of_two_le_norm
-    {x : EuclideanSpace ℝ (Fin 2)} (hx2 : 2 ≤ ‖x‖) :
-    besselFundamental2D x ≤ (4 * √π)⁻¹ * Real.exp (-‖x‖ / 2) := by
-  refine (besselFundamental2D_le_const_mul_exp_neg_of_two_le_norm hx2).trans ?_
-  exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr (by linarith)) (by positivity)
-
-/-- Unit-prefactor exponential half-rate upper bound for `2 ≤ ‖x‖`:
-`besselFundamental2D x ≤ Real.exp (-‖x‖ / 2)`. -/
-theorem besselFundamental2D_le_exp_neg_half_of_two_le_norm {x : EuclideanSpace ℝ (Fin 2)}
-    (hx2 : 2 ≤ ‖x‖) :
-    besselFundamental2D x ≤ Real.exp (-‖x‖ / 2) := by
-  refine (besselFundamental2D_le_const_mul_exp_neg_half_of_two_le_norm hx2).trans ?_
-  have hpi1 : 1 ≤ √π := by
-    rw [Real.le_sqrt zero_le_one Real.pi_pos.le]
-    linarith [Real.two_le_pi]
-  have hinv : (4 * √π)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by linarith)
-  exact (mul_le_mul_of_nonneg_right hinv (Real.exp_pos _).le).trans_eq (one_mul _)
-
-/-! ### 4. Heat-kernel subordination, `besselKernel 2`, unit mass, and `L^p(ℝ²)` theory -/
+/-! ### 2. Planar heat resolvent kernel `TauCeti.heatResolventKernel 1` and `Real.besselK 0` -/
 
 private lemma heatKernel_plane_apply (t : ℝ) (x : EuclideanSpace ℝ (Fin 2)) :
     TauCeti.heatKernel t x = (4 * π * t)⁻¹ * Real.exp (-‖x‖ ^ 2 / (4 * t)) := by
@@ -333,6 +174,26 @@ private lemma heatKernel_plane_apply (t : ℝ) (x : EuclideanSpace ℝ (Fin 2)) 
   norm_num
   rw [Real.rpow_neg_one]
   ring
+
+private lemma not_integrableOn_exp_neg_div_Ioi :
+    ¬ IntegrableOn (fun u : ℝ ↦ Real.exp (-u) * (π / u)) (Ioi 0) := by
+  intro hint
+  have hIoc : IntegrableOn (fun u : ℝ ↦ Real.exp (-u) * (π / u)) (Ioc 0 1) :=
+    hint.mono_set Ioc_subset_Ioi_self
+  have hinv : IntegrableOn (fun u : ℝ ↦ (π * Real.exp (-1)) * u⁻¹) (Ioc 0 1) := by
+    refine hIoc.mono' (by fun_prop) ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioc] with u hu
+    rw [Real.norm_eq_abs, abs_of_pos (by have := hu.1; positivity)]
+    have hexp : Real.exp (-1) ≤ Real.exp (-u) := Real.exp_le_exp.mpr (by linarith [hu.2])
+    calc π * Real.exp (-1) * u⁻¹ = Real.exp (-1) * (π / u) := by ring
+      _ ≤ Real.exp (-u) * (π / u) :=
+        mul_le_mul_of_nonneg_right hexp (div_nonneg Real.pi_pos.le hu.1.le)
+  have hinv' : IntervalIntegrable (fun u : ℝ ↦ u⁻¹) volume 0 1 := by
+    rw [intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one]
+    refine IntegrableOn.congr_fun (hinv.const_mul (π * Real.exp (-1))⁻¹)
+      (fun u _ ↦ ?_) measurableSet_Ioc
+    field_simp [Real.pi_pos.ne', (Real.exp_pos (-1)).ne']
+  exact (intervalIntegrable_inv_iff.mp hinv').resolve_left (by norm_num) left_mem_uIcc
 
 /-- For `x ≠ 0`, the subordinated heat-kernel integrand `t ↦ exp (-t) * heatKernel t x` is
 integrable on `(0, ∞)`. -/
@@ -364,69 +225,216 @@ theorem integrableOn_exp_neg_mul_heatKernel {x : EuclideanSpace ℝ (Fin 2)} (hx
   rw [hmul, ← Real.exp_add, hexp]
   ring
 
-/-- **Heat-kernel subordination identity**: for `x ≠ 0`,
-`besselFundamental2D x = ∫ t in Ioi 0, Real.exp (-t) * TauCeti.heatKernel t x`. -/
-theorem besselFundamental2D_eq_integral_heatKernel {x : EuclideanSpace ℝ (Fin 2)} (hx : x ≠ 0) :
-    besselFundamental2D x = ∫ t in Ioi (0 : ℝ), Real.exp (-t) * TauCeti.heatKernel t x := by
-  have hr : 0 < ‖x‖ := norm_pos_iff.mpr hx
-  have hr2 : 0 < ‖x‖ / 2 := half_pos hr
-  have himg : (fun u : ℝ ↦ ‖x‖ / 2 * u) '' Ioi (0 : ℝ) = Ioi (0 : ℝ) := by
-    ext t
-    simp only [mem_image, mem_Ioi]
-    refine ⟨fun ⟨u, hu, htu⟩ ↦ htu ▸ mul_pos hr2 hu, fun ht ↦ ⟨2 / ‖x‖ * t, by positivity, ?_⟩⟩
-    field_simp [hr.ne']
-  have hd : ∀ u ∈ Ioi (0 : ℝ),
-      HasDerivWithinAt (fun u : ℝ ↦ ‖x‖ / 2 * u) (‖x‖ / 2) (Ioi 0) u := fun u _ ↦
-    (((hasDerivAt_id' u).const_mul (‖x‖ / 2)).congr_deriv (mul_one _)).hasDerivWithinAt
-  symm
-  rw [← himg, integral_image_eq_integral_abs_deriv_smul measurableSet_Ioi hd
-    (mul_right_injective₀ hr2.ne').injOn]
-  have hcongr : ∫ u in Ioi (0 : ℝ),
-        |‖x‖ / 2| • (Real.exp (-(‖x‖ / 2 * u)) * TauCeti.heatKernel (‖x‖ / 2 * u) x) =
-      (4 * π)⁻¹ * ∫ u in Ioi (0 : ℝ), u ^ ((0 : ℝ) - 1) * Real.exp (-(‖x‖ / 2) * (u + u⁻¹)) := by
-    rw [← integral_const_mul]
-    refine setIntegral_congr_fun measurableSet_Ioi fun u (hu : 0 < u) ↦ ?_
-    rw [smul_eq_mul, abs_of_pos hr2, heatKernel_plane_apply, zero_sub, Real.rpow_neg_one]
-    have hexp : -(‖x‖ / 2 * u) + -‖x‖ ^ 2 / (4 * (‖x‖ / 2 * u)) = -(‖x‖ / 2) * (u + u⁻¹) := by
-      field_simp [hr.ne', hu.ne']
-      ring
-    have hmul : ‖x‖ / 2 * (Real.exp (-(‖x‖ / 2 * u)) *
-          ((4 * π * (‖x‖ / 2 * u))⁻¹ * Real.exp (-‖x‖ ^ 2 / (4 * (‖x‖ / 2 * u))))) =
-        (4 * π)⁻¹ * u⁻¹ *
-          (Real.exp (-(‖x‖ / 2 * u)) * Real.exp (-‖x‖ ^ 2 / (4 * (‖x‖ / 2 * u)))) := by
-      field_simp [hr.ne', hu.ne', Real.pi_pos.ne']
-    rw [hmul, ← Real.exp_add, hexp]
-    ring
-  rw [hcongr, besselFundamental2D_def, Real.besselK_eq_basset_integral 0 hr]
-  ring
+/-- At the origin of `ℝ²`, the integral defining `TauCeti.heatResolventKernel 1 0` diverges, so
+the totalized Bochner integral takes the value `0`. -/
+@[simp, grind =]
+theorem heatResolventKernel_one_zero :
+    TauCeti.heatResolventKernel 1 (0 : EuclideanSpace ℝ (Fin 2)) = 0 := by
+  rw [TauCeti.heatResolventKernel_apply]
+  have hcongr : EqOn
+      (fun t : ℝ ↦ Real.exp (-(1 * t)) * TauCeti.heatKernel t (0 : EuclideanSpace ℝ (Fin 2)))
+      (fun t : ℝ ↦ (4 * π ^ 2)⁻¹ * (Real.exp (-t) * (π / t))) (Ioi 0) := by
+    intro t (ht : 0 < t)
+    dsimp only
+    rw [one_mul, heatKernel_plane_apply, norm_zero]
+    simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, neg_zero, zero_div,
+      Real.exp_zero, mul_one]
+    field_simp [ht.ne', Real.pi_pos.ne']
+  rw [setIntegral_congr_fun measurableSet_Ioi hcongr, integral_const_mul,
+    integral_undef not_integrableOn_exp_neg_div_Ioi, mul_zero]
 
-private lemma not_integrableOn_exp_neg_div_Ioi :
-    ¬ IntegrableOn (fun u : ℝ ↦ Real.exp (-u) * (π / u)) (Ioi 0) := by
-  intro hint
-  have hIoc : IntegrableOn (fun u : ℝ ↦ Real.exp (-u) * (π / u)) (Ioc 0 1) :=
-    hint.mono_set Ioc_subset_Ioi_self
-  have hinv : IntegrableOn (fun u : ℝ ↦ (π * Real.exp (-1)) * u⁻¹) (Ioc 0 1) := by
-    refine hIoc.mono' (by fun_prop) ?_
-    filter_upwards [ae_restrict_mem measurableSet_Ioc] with u hu
-    rw [Real.norm_eq_abs, abs_of_pos (by have := hu.1; positivity)]
-    have hexp : Real.exp (-1) ≤ Real.exp (-u) := Real.exp_le_exp.mpr (by linarith [hu.2])
-    calc π * Real.exp (-1) * u⁻¹ = Real.exp (-1) * (π / u) := by ring
-      _ ≤ Real.exp (-u) * (π / u) :=
-        mul_le_mul_of_nonneg_right hexp (div_nonneg Real.pi_pos.le hu.1.le)
-  have hinv' : IntervalIntegrable (fun u : ℝ ↦ u⁻¹) volume 0 1 := by
-    rw [intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one]
-    refine IntegrableOn.congr_fun (hinv.const_mul (π * Real.exp (-1))⁻¹)
-      (fun u _ ↦ ?_) measurableSet_Ioc
-    field_simp [Real.pi_pos.ne', (Real.exp_pos (-1)).ne']
-  exact (intervalIntegrable_inv_iff.mp hinv').resolve_left (by norm_num) left_mem_uIcc
-
-/-- Exact relation between `besselFundamental2D` and the Fourier-normalized Bessel potential kernel
-`TauCeti.besselKernel 2`:
-`besselFundamental2D x = ((2 * π) ^ 2)⁻¹ * TauCeti.besselKernel 2 ((2 * π)⁻¹ • x)`. -/
-theorem besselFundamental2D_eq_besselKernel (x : EuclideanSpace ℝ (Fin 2)) :
-    besselFundamental2D x = ((2 * π) ^ 2)⁻¹ * TauCeti.besselKernel 2 ((2 * π)⁻¹ • x) := by
+/-- **Planar Bessel representation of the heat resolvent kernel**: for every
+`x : EuclideanSpace ℝ (Fin 2)`, `TauCeti.heatResolventKernel 1 x = (2 * π)⁻¹ * Real.besselK 0 ‖x‖`.
+-/
+theorem heatResolventKernel_one_eq_besselK (x : EuclideanSpace ℝ (Fin 2)) :
+    TauCeti.heatResolventKernel 1 x = (2 * π)⁻¹ * Real.besselK 0 ‖x‖ := by
   rcases eq_or_ne x 0 with rfl | hx
-  · rw [besselFundamental2D_zero, smul_zero, TauCeti.besselKernel_def]
+  · rw [heatResolventKernel_one_zero, norm_zero, Real.besselK_def,
+      integral_undef (Real.not_integrableOn_exp_neg_mul_cosh_mul_cosh_of_nonpos 0 le_rfl),
+      mul_zero]
+  · have hr : 0 < ‖x‖ := norm_pos_iff.mpr hx
+    have hr2 : 0 < ‖x‖ / 2 := half_pos hr
+    have himg : (fun u : ℝ ↦ ‖x‖ / 2 * u) '' Ioi (0 : ℝ) = Ioi (0 : ℝ) := by
+      ext t
+      simp only [mem_image, mem_Ioi]
+      refine ⟨fun ⟨u, hu, htu⟩ ↦ htu ▸ mul_pos hr2 hu, fun ht ↦ ⟨2 / ‖x‖ * t, by positivity, ?_⟩⟩
+      field_simp [hr.ne']
+    have hd : ∀ u ∈ Ioi (0 : ℝ),
+        HasDerivWithinAt (fun u : ℝ ↦ ‖x‖ / 2 * u) (‖x‖ / 2) (Ioi 0) u := fun u _ ↦
+      (((hasDerivAt_id' u).const_mul (‖x‖ / 2)).congr_deriv (mul_one _)).hasDerivWithinAt
+    rw [TauCeti.heatResolventKernel_apply]
+    simp_rw [one_mul]
+    rw [← himg, integral_image_eq_integral_abs_deriv_smul measurableSet_Ioi hd
+      (mul_right_injective₀ hr2.ne').injOn]
+    have hcongr : ∫ u in Ioi (0 : ℝ),
+          |‖x‖ / 2| • (Real.exp (-(‖x‖ / 2 * u)) * TauCeti.heatKernel (‖x‖ / 2 * u) x) =
+        (4 * π)⁻¹ * ∫ u in Ioi (0 : ℝ), u ^ ((0 : ℝ) - 1) * Real.exp (-(‖x‖ / 2) * (u + u⁻¹)) := by
+      rw [← integral_const_mul]
+      refine setIntegral_congr_fun measurableSet_Ioi fun u (hu : 0 < u) ↦ ?_
+      rw [smul_eq_mul, abs_of_pos hr2, heatKernel_plane_apply, zero_sub, Real.rpow_neg_one]
+      have hexp : -(‖x‖ / 2 * u) + -‖x‖ ^ 2 / (4 * (‖x‖ / 2 * u)) = -(‖x‖ / 2) * (u + u⁻¹) := by
+        field_simp [hr.ne', hu.ne']
+        ring
+      have hmul : ‖x‖ / 2 * (Real.exp (-(‖x‖ / 2 * u)) *
+            ((4 * π * (‖x‖ / 2 * u))⁻¹ * Real.exp (-‖x‖ ^ 2 / (4 * (‖x‖ / 2 * u))))) =
+          (4 * π)⁻¹ * u⁻¹ *
+            (Real.exp (-(‖x‖ / 2 * u)) * Real.exp (-‖x‖ ^ 2 / (4 * (‖x‖ / 2 * u)))) := by
+        field_simp [hr.ne', hu.ne', Real.pi_pos.ne']
+      rw [hmul, ← Real.exp_add, hexp]
+      ring
+    rw [hcongr, Real.besselK_eq_basset_integral 0 hr]
+    ring
+
+/-- Difference symmetry `G_λ(x - y) = G_λ(y - x)` for `TauCeti.heatResolventKernel`. -/
+theorem heatResolventKernel_sub_comm {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (lam : ℝ) (x y : E) :
+    TauCeti.heatResolventKernel lam (x - y) = TauCeti.heatResolventKernel lam (y - x) := by
+  rw [← neg_sub y x, TauCeti.heatResolventKernel_neg]
+
+/-- Invariance of `TauCeti.heatResolventKernel` under any linear isometry. -/
+@[simp, grind =]
+theorem heatResolventKernel_comp_linearIsometry {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] (lam : ℝ) (L : E →ₗᵢ[ℝ] E) (x : E) :
+    TauCeti.heatResolventKernel lam (L x) = TauCeti.heatResolventKernel lam x :=
+  TauCeti.heatResolventKernel_eq_of_norm_eq lam (L.norm_map x)
+
+@[simp, grind =]
+theorem heatResolventKernel_reflectSecond (lam : ℝ) (x : EuclideanSpace ℝ (Fin 2)) :
+    TauCeti.heatResolventKernel lam (reflectSecond x) = TauCeti.heatResolventKernel lam x :=
+  TauCeti.heatResolventKernel_eq_of_norm_eq lam (reflectSecond.norm_map x)
+
+/-- Strict positivity `0 < TauCeti.heatResolventKernel 1 x` away from the origin in `ℝ²`. -/
+theorem heatResolventKernel_one_pos {x : EuclideanSpace ℝ (Fin 2)} (hx : x ≠ 0) :
+    0 < TauCeti.heatResolventKernel 1 x := by
+  rw [heatResolventKernel_one_eq_besselK]
+  exact mul_pos (by positivity) (Real.besselK_pos 0 (norm_pos_iff.mpr hx))
+
+@[simp, grind =]
+theorem heatResolventKernel_one_pos_iff {x : EuclideanSpace ℝ (Fin 2)} :
+    0 < TauCeti.heatResolventKernel 1 x ↔ x ≠ 0 := by
+  refine ⟨fun h hx ↦ ?_, heatResolventKernel_one_pos⟩
+  rw [hx, heatResolventKernel_one_zero] at h
+  exact lt_irrefl 0 h
+
+/-- Strict radial antitonicity: for `x ≠ 0` and `‖x‖ < ‖y‖` in `ℝ²`,
+`TauCeti.heatResolventKernel 1 y < TauCeti.heatResolventKernel 1 x`. -/
+theorem heatResolventKernel_one_lt_of_norm_lt {x y : EuclideanSpace ℝ (Fin 2)}
+    (hx : x ≠ 0) (hxy : ‖x‖ < ‖y‖) :
+    TauCeti.heatResolventKernel 1 y < TauCeti.heatResolventKernel 1 x := by
+  have hx0 : 0 < ‖x‖ := norm_pos_iff.mpr hx
+  have hy0 : 0 < ‖y‖ := hx0.trans hxy
+  rw [heatResolventKernel_one_eq_besselK, heatResolventKernel_one_eq_besselK]
+  exact mul_lt_mul_of_pos_left (Real.strictAntiOn_besselK_zero hx0 hy0 hxy) (by positivity)
+
+/-- Radial antitonicity: for `x ≠ 0` and `‖x‖ ≤ ‖y‖` in `ℝ²`,
+`TauCeti.heatResolventKernel 1 y ≤ TauCeti.heatResolventKernel 1 x`. -/
+theorem heatResolventKernel_one_le_of_norm_le {x y : EuclideanSpace ℝ (Fin 2)}
+    (hx : x ≠ 0) (hxy : ‖x‖ ≤ ‖y‖) :
+    TauCeti.heatResolventKernel 1 y ≤ TauCeti.heatResolventKernel 1 x := by
+  rcases eq_or_lt_of_le hxy with heq | hlt
+  · exact (TauCeti.heatResolventKernel_eq_of_norm_eq 1 heq.symm).le
+  · exact (heatResolventKernel_one_lt_of_norm_lt hx hlt).le
+
+/-- `TauCeti.heatResolventKernel 1` is continuous on `ℝ² \ {0}`. -/
+theorem continuousOn_heatResolventKernel_one_compl_zero :
+    ContinuousOn (TauCeti.heatResolventKernel 1) ({0}ᶜ : Set (EuclideanSpace ℝ (Fin 2))) := by
+  have heq : (TauCeti.heatResolventKernel 1 : EuclideanSpace ℝ (Fin 2) → ℝ) =
+      fun x ↦ (2 * π)⁻¹ * Real.besselK 0 ‖x‖ :=
+    funext heatResolventKernel_one_eq_besselK
+  rw [heq]
+  have hk : ContinuousOn (Real.besselK 0) (Ioi 0) :=
+    (Real.contDiffOn_besselK_Ioi 0).continuousOn
+  refine continuousOn_const.mul (hk.comp continuous_norm.continuousOn ?_)
+  intro x hx
+  exact norm_pos_iff.mpr (mem_compl_singleton_iff.mp hx)
+
+/-- `TauCeti.heatResolventKernel 1` is Borel measurable on `ℝ²`. -/
+@[fun_prop]
+theorem measurable_heatResolventKernel_one :
+    Measurable (TauCeti.heatResolventKernel 1 : EuclideanSpace ℝ (Fin 2) → ℝ) := by
+  classical
+  have hpiece : (TauCeti.heatResolventKernel 1 : EuclideanSpace ℝ (Fin 2) → ℝ) =
+      ({0}ᶜ : Set (EuclideanSpace ℝ (Fin 2))).piecewise
+        (TauCeti.heatResolventKernel 1) (fun _ ↦ 0) := by
+    ext x
+    by_cases hx : x = 0
+    · subst hx; simp
+    · simp [Set.piecewise_eq_of_mem _ _ _ (mem_compl_singleton_iff.mpr hx)]
+  rw [hpiece]
+  exact continuousOn_heatResolventKernel_one_compl_zero.measurable_piecewise
+    continuous_const.continuousOn (measurableSet_singleton 0).compl
+
+/-! ### 3. Quantitative small-argument and large-argument bounds -/
+
+/-- Small-argument logarithmic bound: for `x ≠ 0` with `‖x‖ ≤ 2`,
+`TauCeti.heatResolventKernel 1 x ≤ (2 * π)⁻¹ * (Real.log (2 / ‖x‖) + Real.exp (-1))`. -/
+theorem heatResolventKernel_one_le_log_of_norm_le_two {x : EuclideanSpace ℝ (Fin 2)}
+    (hx : x ≠ 0) (hx2 : ‖x‖ ≤ 2) :
+    TauCeti.heatResolventKernel 1 x ≤ (2 * π)⁻¹ * (Real.log (2 / ‖x‖) + Real.exp (-1)) := by
+  rw [heatResolventKernel_one_eq_besselK]
+  exact mul_le_mul_of_nonneg_left
+    (Real.besselK_zero_le_log_two_div_add_exp_neg_one (norm_pos_iff.mpr hx) hx2) (by positivity)
+
+/-- Gaussian–exponential upper bound on `ℝ² \ {0}`: for `x ≠ 0`,
+`TauCeti.heatResolventKernel 1 x ≤ (2 * π)⁻¹ * √(π / (2 * ‖x‖)) * Real.exp (-‖x‖)`. -/
+theorem heatResolventKernel_one_le_sqrt_mul_exp_neg {x : EuclideanSpace ℝ (Fin 2)} (hx : x ≠ 0) :
+    TauCeti.heatResolventKernel 1 x ≤ (2 * π)⁻¹ * √(π / (2 * ‖x‖)) * Real.exp (-‖x‖) := by
+  rw [heatResolventKernel_one_eq_besselK, mul_assoc]
+  exact mul_le_mul_of_nonneg_left
+    (Real.besselK_zero_le_sqrt_pi_div_two_mul_exp_neg (norm_pos_iff.mpr hx)) (by positivity)
+
+/-- Sharp exponential upper bound for `2 ≤ ‖x‖`:
+`TauCeti.heatResolventKernel 1 x ≤ (4 * √π)⁻¹ * Real.exp (-‖x‖)`. -/
+theorem heatResolventKernel_one_le_const_mul_exp_neg_of_two_le_norm
+    {x : EuclideanSpace ℝ (Fin 2)} (hx2 : 2 ≤ ‖x‖) :
+    TauCeti.heatResolventKernel 1 x ≤ (4 * √π)⁻¹ * Real.exp (-‖x‖) := by
+  have hx0 : 0 < ‖x‖ := by linarith
+  have hxne : x ≠ 0 := norm_pos_iff.mp hx0
+  refine (heatResolventKernel_one_le_sqrt_mul_exp_neg hxne).trans ?_
+  refine mul_le_mul_of_nonneg_right ?_ (Real.exp_pos _).le
+  have hrad : √(π / (2 * ‖x‖)) ≤ √π / 2 := by
+    calc √(π / (2 * ‖x‖)) ≤ √(π / 4) := by
+          apply Real.sqrt_le_sqrt
+          rw [div_le_div_iff₀ (by positivity) (by positivity)]
+          nlinarith [Real.pi_pos]
+      _ = √π / 2 := by
+          rw [Real.sqrt_div Real.pi_pos.le, show (4 : ℝ) = 2 ^ 2 by norm_num,
+            Real.sqrt_sq zero_le_two]
+  calc (2 * π)⁻¹ * √(π / (2 * ‖x‖)) ≤ (2 * π)⁻¹ * (√π / 2) :=
+        mul_le_mul_of_nonneg_left hrad (by positivity)
+    _ = (4 * √π)⁻¹ := by
+        have hsq : √π * √π = π := Real.mul_self_sqrt Real.pi_pos.le
+        field_simp [Real.pi_pos.ne', (Real.sqrt_pos.mpr Real.pi_pos).ne']
+        linarith
+
+/-- Exponential half-rate upper bound with explicit constant `(4 * √π)⁻¹` for `2 ≤ ‖x‖`. -/
+theorem heatResolventKernel_one_le_const_mul_exp_neg_half_of_two_le_norm
+    {x : EuclideanSpace ℝ (Fin 2)} (hx2 : 2 ≤ ‖x‖) :
+    TauCeti.heatResolventKernel 1 x ≤ (4 * √π)⁻¹ * Real.exp (-‖x‖ / 2) := by
+  refine (heatResolventKernel_one_le_const_mul_exp_neg_of_two_le_norm hx2).trans ?_
+  exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr (by linarith)) (by positivity)
+
+/-- Unit-prefactor exponential half-rate upper bound for `2 ≤ ‖x‖`:
+`TauCeti.heatResolventKernel 1 x ≤ Real.exp (-‖x‖ / 2)`. -/
+theorem heatResolventKernel_one_le_exp_neg_half_of_two_le_norm
+    {x : EuclideanSpace ℝ (Fin 2)} (hx2 : 2 ≤ ‖x‖) :
+    TauCeti.heatResolventKernel 1 x ≤ Real.exp (-‖x‖ / 2) := by
+  refine (heatResolventKernel_one_le_const_mul_exp_neg_half_of_two_le_norm hx2).trans ?_
+  have hpi1 : 1 ≤ √π := by
+    rw [Real.le_sqrt zero_le_one Real.pi_pos.le]
+    linarith [Real.two_le_pi]
+  have hinv : (4 * √π)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by linarith)
+  exact (mul_le_mul_of_nonneg_right hinv (Real.exp_pos _).le).trans_eq (one_mul _)
+
+/-! ### 4. Relation to `TauCeti.besselKernel 2` and planar `L^p(ℝ²)` theory -/
+
+/-- Exact relation between `TauCeti.heatResolventKernel 1` on `ℝ²` and the Fourier-normalized
+Bessel potential kernel `TauCeti.besselKernel 2`:
+`TauCeti.heatResolventKernel 1 x = ((2 * π) ^ 2)⁻¹ * TauCeti.besselKernel 2 ((2 * π)⁻¹ • x)`. -/
+theorem heatResolventKernel_one_eq_besselKernel (x : EuclideanSpace ℝ (Fin 2)) :
+    TauCeti.heatResolventKernel 1 x = ((2 * π) ^ 2)⁻¹ * TauCeti.besselKernel 2 ((2 * π)⁻¹ • x) := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · rw [heatResolventKernel_one_zero, smul_zero, TauCeti.besselKernel_def]
     have hcongr : EqOn (fun u : ℝ ↦ u ^ ((2 : ℝ) / 2 - 1) * Real.exp (-u) *
         TauCeti.heatKernel (u / (2 * π) ^ 2) (0 : EuclideanSpace ℝ (Fin 2)))
         (fun u : ℝ ↦ Real.exp (-u) * (π / u)) (Ioi 0) := by
@@ -440,7 +448,8 @@ theorem besselFundamental2D_eq_besselKernel (x : EuclideanSpace ℝ (Fin 2)) :
       ring
     rw [setIntegral_congr_fun measurableSet_Ioi hcongr,
       integral_undef not_integrableOn_exp_neg_div_Ioi, mul_zero, mul_zero]
-  · rw [besselFundamental2D_eq_integral_heatKernel hx, TauCeti.besselKernel_def]
+  · rw [TauCeti.heatResolventKernel_apply, TauCeti.besselKernel_def]
+    simp_rw [one_mul]
     have hgamma : Real.Gamma ((2 : ℝ) / 2) = 1 := by norm_num
     rw [hgamma, inv_one, one_mul]
     have hcongr : EqOn (fun u : ℝ ↦ u ^ ((2 : ℝ) / 2 - 1) * Real.exp (-u) *
@@ -457,28 +466,6 @@ theorem besselFundamental2D_eq_besselKernel (x : EuclideanSpace ℝ (Fin 2)) :
       field_simp [hu.ne', Real.pi_pos.ne']
     rw [setIntegral_congr_fun measurableSet_Ioi hcongr, integral_const_mul,
       inv_mul_cancel_left₀ (by positivity)]
-
-/-- `besselFundamental2D` is globally integrable on `ℝ²`. -/
-theorem integrable_besselFundamental2D :
-    Integrable besselFundamental2D (volume : Measure (EuclideanSpace ℝ (Fin 2))) := by
-  have heq : besselFundamental2D =
-      fun x : EuclideanSpace ℝ (Fin 2) ↦
-        ((2 * π) ^ 2)⁻¹ * TauCeti.besselKernel 2 ((2 * π)⁻¹ • x) :=
-    funext besselFundamental2D_eq_besselKernel
-  rw [heq]
-  exact ((TauCeti.integrable_besselKernel (E := EuclideanSpace ℝ (Fin 2)) two_pos).comp_smul
-    (by positivity : (2 * π)⁻¹ ≠ 0)).const_mul _
-
-/-- `besselFundamental2D` has total integral `1` on `ℝ²`. -/
-@[simp]
-theorem integral_besselFundamental2D :
-    ∫ x : EuclideanSpace ℝ (Fin 2), besselFundamental2D x = 1 := by
-  simp_rw [besselFundamental2D_eq_besselKernel]
-  rw [integral_const_mul, Measure.integral_comp_smul, finrank_plane,
-    TauCeti.integral_besselKernel two_pos]
-  simp only [smul_eq_mul, mul_one, inv_pow, inv_inv]
-  rw [abs_of_pos (by positivity)]
-  exact inv_mul_cancel₀ (by positivity)
 
 private lemma measurable_heatSubord :
     Measurable (Function.uncurry fun (x : EuclideanSpace ℝ (Fin 2)) (t : ℝ) ↦
@@ -499,9 +486,9 @@ private lemma measurable_heatSubord :
   exact h1.mul h2
 
 /-- Quantitative `L^p(ℝ²)` seminorm bound for `1 ≤ p < ∞`:
-`eLpNorm besselFundamental2D p volume ≤ (4π)^(1/p - 1) Γ(1/p)`. -/
-theorem eLpNorm_besselFundamental2D_le {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hptop : p ≠ ∞) :
-    eLpNorm besselFundamental2D p volume ≤
+`eLpNorm (TauCeti.heatResolventKernel 1) p volume ≤ (4π)^(1/p - 1) Γ(1/p)`. -/
+theorem eLpNorm_heatResolventKernel_one_le {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hptop : p ≠ ∞) :
+    eLpNorm (TauCeti.heatResolventKernel 1 : EuclideanSpace ℝ (Fin 2) → ℝ) p volume ≤
       ENNReal.ofReal ((4 * π) ^ (1 / p.toReal - 1) * Real.Gamma (1 / p.toReal)) := by
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp1).ne'
   set r : ℝ := p.toReal
@@ -509,19 +496,20 @@ theorem eLpNorm_besselFundamental2D_le {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hptop :
   have hr0 : 0 < r := zero_lt_one.trans_le hr1
   have hinv_pos : 0 < 1 / r := one_div_pos.mpr hr0
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hptop
-    measurable_besselFundamental2D.aestronglyMeasurable]
+    measurable_heatResolventKernel_one.aestronglyMeasurable]
   set F : EuclideanSpace ℝ (Fin 2) → ℝ → ℝ≥0∞ :=
     fun x t ↦ ENNReal.ofReal (Real.exp (-t) * TauCeti.heatKernel t x)
   have hae : ∀ᵐ x : EuclideanSpace ℝ (Fin 2) ∂volume,
-      ‖besselFundamental2D x‖ₑ ^ r = (∫⁻ t in Ioi (0 : ℝ), F x t) ^ r := by
+      ‖TauCeti.heatResolventKernel 1 x‖ₑ ^ r = (∫⁻ t in Ioi (0 : ℝ), F x t) ^ r := by
     have hzero : ({0} : Set (EuclideanSpace ℝ (Fin 2)))ᶜ ∈ ae volume := by
       rw [compl_mem_ae_iff, measure_singleton]
     filter_upwards [hzero] with x hx
     have hx' : x ≠ 0 := mem_compl_singleton_iff.mp hx
     congr 1
-    rw [Real.eNorm_eq_ofReal (besselFundamental2D_nonneg x),
-      besselFundamental2D_eq_integral_heatKernel hx',
-      ofReal_integral_eq_lintegral_ofReal (integrableOn_exp_neg_mul_heatKernel hx')]
+    rw [Real.eNorm_eq_ofReal (TauCeti.heatResolventKernel_nonneg 1 x),
+      TauCeti.heatResolventKernel_apply]
+    simp_rw [one_mul]
+    rw [ofReal_integral_eq_lintegral_ofReal (integrableOn_exp_neg_mul_heatKernel hx')]
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
     exact mul_nonneg (Real.exp_pos _).le (TauCeti.heatKernel_pos ht x).le
   rw [lintegral_congr_ae hae]
@@ -571,35 +559,39 @@ theorem eLpNorm_besselFundamental2D_le {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hptop :
         congr 2
         exact setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ mul_comm _ _
 
-/-- `besselFundamental2D` belongs to `L^p(ℝ²)` for every `1 ≤ p < ∞`. -/
-theorem memLp_besselFundamental2D {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hptop : p ≠ ∞) :
-    MemLp besselFundamental2D p volume :=
-  (eLpNorm_besselFundamental2D_le hp1 hptop).trans_lt ENNReal.ofReal_lt_top
+/-- `TauCeti.heatResolventKernel 1` belongs to `L^p(ℝ²)` for every `1 ≤ p < ∞`. -/
+theorem memLp_heatResolventKernel_one {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hptop : p ≠ ∞) :
+    MemLp (TauCeti.heatResolventKernel 1 : EuclideanSpace ℝ (Fin 2) → ℝ) p volume :=
+  (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp1).ne').mpr
+    ((eLpNorm_heatResolventKernel_one_le hp1 hptop).trans_lt ENNReal.ofReal_lt_top)
 
-/-- `besselFundamental2D` belongs to `L¹(ℝ²)`. -/
-theorem memLp_besselFundamental2D_one : MemLp besselFundamental2D 1 volume :=
-  memLp_besselFundamental2D le_rfl ENNReal.one_ne_top
+/-- `TauCeti.heatResolventKernel 1` belongs to `L¹(ℝ²)`. -/
+theorem memLp_heatResolventKernel_one_one :
+    MemLp (TauCeti.heatResolventKernel 1 : EuclideanSpace ℝ (Fin 2) → ℝ) 1 volume :=
+  memLp_heatResolventKernel_one le_rfl ENNReal.one_ne_top
 
-/-- `besselFundamental2D` belongs to `L²(ℝ²)`. -/
-theorem memLp_besselFundamental2D_two : MemLp besselFundamental2D 2 volume :=
-  memLp_besselFundamental2D one_le_two (by norm_num)
+/-- `TauCeti.heatResolventKernel 1` belongs to `L²(ℝ²)`. -/
+theorem memLp_heatResolventKernel_one_two :
+    MemLp (TauCeti.heatResolventKernel 1 : EuclideanSpace ℝ (Fin 2) → ℝ) 2 volume :=
+  memLp_heatResolventKernel_one one_le_two (by norm_num)
 
-/-- `besselFundamental2D` belongs to `L⁴(ℝ²)`. -/
-theorem memLp_besselFundamental2D_four : MemLp besselFundamental2D 4 volume :=
-  memLp_besselFundamental2D (by norm_num) (by norm_num)
+/-- `TauCeti.heatResolventKernel 1` belongs to `L⁴(ℝ²)`. -/
+theorem memLp_heatResolventKernel_one_four :
+    MemLp (TauCeti.heatResolventKernel 1 : EuclideanSpace ℝ (Fin 2) → ℝ) 4 volume :=
+  memLp_heatResolventKernel_one (by norm_num) (by norm_num)
 
-/-- `x ↦ besselFundamental2D x ^ 2` is globally integrable on `ℝ²`. -/
-theorem integrable_besselFundamental2D_sq :
-    Integrable (fun x : EuclideanSpace ℝ (Fin 2) ↦ besselFundamental2D x ^ 2) volume :=
-  memLp_besselFundamental2D_two.integrable_sq
+/-- `x ↦ TauCeti.heatResolventKernel 1 x ^ 2` is globally integrable on `ℝ²`. -/
+theorem integrable_heatResolventKernel_one_sq :
+    Integrable (fun x : EuclideanSpace ℝ (Fin 2) ↦ TauCeti.heatResolventKernel 1 x ^ 2) volume :=
+  memLp_heatResolventKernel_one_two.integrable_sq
 
-/-- `x ↦ besselFundamental2D x ^ 4` is globally integrable on `ℝ²`. -/
-theorem integrable_besselFundamental2D_pow_four :
-    Integrable (fun x : EuclideanSpace ℝ (Fin 2) ↦ besselFundamental2D x ^ 4) volume := by
-  have h := memLp_besselFundamental2D_four.integrable_norm_pow (by norm_num : (4 : ℕ) ≠ 0)
+/-- `x ↦ TauCeti.heatResolventKernel 1 x ^ 4` is globally integrable on `ℝ²`. -/
+theorem integrable_heatResolventKernel_one_pow_four :
+    Integrable (fun x : EuclideanSpace ℝ (Fin 2) ↦ TauCeti.heatResolventKernel 1 x ^ 4) volume := by
+  have h := memLp_heatResolventKernel_one_four.integrable_norm_pow (by norm_num : (4 : ℕ) ≠ 0)
   refine h.congr (Eventually.of_forall fun x ↦ ?_)
   dsimp only
-  rw [Real.norm_of_nonneg (besselFundamental2D_nonneg x)]
+  rw [Real.norm_of_nonneg (TauCeti.heatResolventKernel_nonneg 1 x)]
 
 private lemma log_div_le_besselK_zero {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) :
     Real.exp (-1) * Real.log (1 / r) ≤ Real.besselK 0 r := by
@@ -635,12 +627,14 @@ private lemma log_div_le_besselK_zero {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) :
     rw [setIntegral_const, Real.volume_real_Ioc_of_le hT.le, sub_zero, smul_eq_mul, mul_comm]
   exact heval ▸ hmono.trans hset
 
-/-- Endpoint sharpness: `besselFundamental2D` does not belong to `L^∞(ℝ²)` because of its
-logarithmic singularity at the origin. -/
-theorem not_memLp_besselFundamental2D_top :
-    ¬ MemLp besselFundamental2D ∞ (volume : Measure (EuclideanSpace ℝ (Fin 2))) := by
+/-- Endpoint sharpness: `TauCeti.heatResolventKernel 1` does not belong to `L^∞(ℝ²)` because of
+its logarithmic singularity at the origin. -/
+theorem not_memLp_heatResolventKernel_one_top :
+    ¬ MemLp (TauCeti.heatResolventKernel 1 : EuclideanSpace ℝ (Fin 2) → ℝ) ∞
+      (volume : Measure (EuclideanSpace ℝ (Fin 2))) := by
   intro htop
-  set M : ℝ := (eLpNorm besselFundamental2D ∞ volume).toReal
+  set G : EuclideanSpace ℝ (Fin 2) → ℝ := TauCeti.heatResolventKernel 1
+  set M : ℝ := (eLpNorm G ∞ volume).toReal
   set r : ℝ := min (1 / 2) (Real.exp (-(2 * π * Real.exp 1 * (|M| + 1))))
   have hr0 : 0 < r := lt_min (by norm_num) (Real.exp_pos _)
   have hr1 : r < 1 := (min_le_left _ _).trans_lt (by norm_num)
@@ -651,18 +645,18 @@ theorem not_memLp_besselFundamental2D_top :
       exact hle
     exact (Real.log_exp (2 * π * Real.exp 1 * (|M| + 1))).symm.trans_le
       (Real.log_le_log (Real.exp_pos _) hdiv)
-  have hae := ae_le_eLpNormEssSup (f := besselFundamental2D) (μ := volume)
-  rw [← eLpNorm_exponent_top measurable_besselFundamental2D.aestronglyMeasurable] at hae
-  have hfin : eLpNorm besselFundamental2D ∞ volume ≠ ∞ := htop.eLpNorm_ne_top
+  have hae := ae_le_eLpNormEssSup (f := G) (μ := volume)
+  rw [← eLpNorm_exponent_top measurable_heatResolventKernel_one.aestronglyMeasurable] at hae
+  have hfin : eLpNorm G ∞ volume ≠ ∞ := htop.eLpNorm_ne_top
   let S : Set (EuclideanSpace ℝ (Fin 2)) := ball 0 r \ {0}
   have hS_pos : 0 < volume S := by
     rw [measure_sdiff_null (measure_singleton 0)]
     exact measure_ball_pos volume 0 hr0
-  have hsub : S ⊆ {x | eLpNorm besselFundamental2D ∞ volume < ‖besselFundamental2D x‖ₑ} := by
+  have hsub : S ⊆ {x | eLpNorm G ∞ volume < ‖G x‖ₑ} := by
     intro x ⟨hx_ball, hx0⟩
     have hx_ne : x ≠ 0 := mem_singleton_iff.not.mp hx0
     have hxr : ‖x‖ < r := by simpa using hx_ball
-    have hgt : |M| + 1 ≤ besselFundamental2D x := by
+    have hgt : |M| + 1 ≤ G x := by
       have hk1 : Real.besselK 0 r ≤ Real.besselK 0 ‖x‖ :=
         Real.besselK_anti_right 0 (norm_pos_iff.mpr hx_ne) hxr.le
       have hk2 : 2 * π * (|M| + 1) ≤ Real.besselK 0 r := by
@@ -674,17 +668,17 @@ theorem not_memLp_besselFundamental2D_top :
           _ ≤ Real.exp (-1) * Real.log (1 / r) :=
               mul_le_mul_of_nonneg_left hlog (Real.exp_pos _).le
           _ ≤ Real.besselK 0 r := log_div_le_besselK_zero hr0 hr1
-      rw [besselFundamental2D_def]
+      dsimp only [G]
+      rw [heatResolventKernel_one_eq_besselK]
       calc |M| + 1 = (2 * π)⁻¹ * (2 * π * (|M| + 1)) := by
             field_simp [Real.pi_pos.ne']
         _ ≤ (2 * π)⁻¹ * Real.besselK 0 ‖x‖ :=
             mul_le_mul_of_nonneg_left (hk2.trans hk1) (by positivity)
-    have hlt : M < besselFundamental2D x := (le_abs_self M).trans_lt (by linarith)
-    change eLpNorm besselFundamental2D ∞ volume < ‖besselFundamental2D x‖ₑ
-    rw [Real.eNorm_eq_ofReal (besselFundamental2D_nonneg x), ← ENNReal.ofReal_toReal hfin]
-    exact (ENNReal.ofReal_lt_ofReal_iff (besselFundamental2D_pos hx_ne)).mpr hlt
-  have hnull :
-      volume {x | eLpNorm besselFundamental2D ∞ volume < ‖besselFundamental2D x‖ₑ} = 0 := by
+    have hlt : M < G x := (le_abs_self M).trans_lt (by linarith)
+    change eLpNorm G ∞ volume < ‖G x‖ₑ
+    rw [Real.eNorm_eq_ofReal (TauCeti.heatResolventKernel_nonneg 1 x), ← ENNReal.ofReal_toReal hfin]
+    exact (ENNReal.ofReal_lt_ofReal_iff (heatResolventKernel_one_pos hx_ne)).mpr hlt
+  have hnull : volume {x | eLpNorm G ∞ volume < ‖G x‖ₑ} = 0 := by
     rw [ae_iff] at hae
     simpa [not_le] using hae
   exact hS_pos.ne' (measure_mono_null hsub hnull)
@@ -692,25 +686,27 @@ theorem not_memLp_besselFundamental2D_top :
 /-! ### 5. Upper half-plane Dirichlet Green function `besselGreenHalfPlane` -/
 
 /-- The homogeneous Dirichlet Green function on the planar upper half-plane `upperHalfPlane` for
-`-Δ + I`: `besselGreenHalfPlane x y = G(x - y) - G(reflectSecond x - y)`. -/
+`-Δ + I`: `besselGreenHalfPlane x y = G₁(x - y) - G₁(reflectSecond x - y)` where
+`G₁ = TauCeti.heatResolventKernel 1`. -/
 def besselGreenHalfPlane (x y : EuclideanSpace ℝ (Fin 2)) : ℝ :=
-  besselFundamental2D (x - y) - besselFundamental2D (reflectSecond x - y)
+  TauCeti.heatResolventKernel 1 (x - y) - TauCeti.heatResolventKernel 1 (reflectSecond x - y)
 
 /-- Unfolds `besselGreenHalfPlane` to its method-of-images difference formula. -/
 theorem besselGreenHalfPlane_def (x y : EuclideanSpace ℝ (Fin 2)) :
     besselGreenHalfPlane x y =
-      besselFundamental2D (x - y) - besselFundamental2D (reflectSecond x - y) := by rfl
+      TauCeti.heatResolventKernel 1 (x - y) -
+        TauCeti.heatResolventKernel 1 (reflectSecond x - y) := by rfl
 
 /-- Joint Borel measurability of `besselGreenHalfPlane` on `ℝ² × ℝ²`. -/
 @[fun_prop]
 theorem measurable_besselGreenHalfPlane :
     Measurable (Function.uncurry besselGreenHalfPlane) := by
   have h1 : Measurable (fun p : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) ↦
-      besselFundamental2D (p.1 - p.2)) :=
-    measurable_besselFundamental2D.comp (measurable_fst.sub measurable_snd)
+      TauCeti.heatResolventKernel 1 (p.1 - p.2)) :=
+    measurable_heatResolventKernel_one.comp (measurable_fst.sub measurable_snd)
   have h2 : Measurable (fun p : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) ↦
-      besselFundamental2D (reflectSecond p.1 - p.2)) :=
-    measurable_besselFundamental2D.comp
+      TauCeti.heatResolventKernel 1 (reflectSecond p.1 - p.2)) :=
+    measurable_heatResolventKernel_one.comp
       ((reflectSecond.continuous.measurable.comp measurable_fst).sub measurable_snd)
   exact h1.sub h2
 
@@ -723,9 +719,9 @@ private lemma norm_reflectSecond_sub_sq_sub_norm_sub_sq (x y : EuclideanSpace �
 /-- Symmetry `besselGreenHalfPlane x y = besselGreenHalfPlane y x` for all `x, y ∈ ℝ²`. -/
 theorem besselGreenHalfPlane_symm (x y : EuclideanSpace ℝ (Fin 2)) :
     besselGreenHalfPlane x y = besselGreenHalfPlane y x := by
-  rw [besselGreenHalfPlane_def, besselGreenHalfPlane_def, besselFundamental2D_sub_comm x y]
+  rw [besselGreenHalfPlane_def, besselGreenHalfPlane_def, heatResolventKernel_sub_comm 1 x y]
   congr 1
-  apply besselFundamental2D_eq_of_norm_eq
+  apply TauCeti.heatResolventKernel_eq_of_norm_eq
   calc ‖reflectSecond x - y‖
       = ‖reflectSecond (reflectSecond x - y)‖ := (reflectSecond.norm_map _).symm
     _ = ‖x - reflectSecond y‖ := by
@@ -774,11 +770,11 @@ theorem besselGreenHalfPlane_zero_boundary_right (x : EuclideanSpace ℝ (Fin 2)
     besselGreenHalfPlane x y = 0 := by
   rw [besselGreenHalfPlane_symm, besselGreenHalfPlane_zero_boundary hy]
 
-/-- Pointwise domination `besselGreenHalfPlane x y ≤ besselFundamental2D (x - y)` for all
-`x, y ∈ ℝ²`. -/
-theorem besselGreenHalfPlane_le_besselFundamental2D (x y : EuclideanSpace ℝ (Fin 2)) :
-    besselGreenHalfPlane x y ≤ besselFundamental2D (x - y) :=
-  sub_le_self _ (besselFundamental2D_nonneg _)
+/-- Pointwise domination `besselGreenHalfPlane x y ≤ TauCeti.heatResolventKernel 1 (x - y)` for
+all `x, y ∈ ℝ²`. -/
+theorem besselGreenHalfPlane_le_heatResolventKernel_one (x y : EuclideanSpace ℝ (Fin 2)) :
+    besselGreenHalfPlane x y ≤ TauCeti.heatResolventKernel 1 (x - y) :=
+  sub_le_self _ (TauCeti.heatResolventKernel_nonneg 1 _)
 
 /-- Nonnegativity `0 ≤ besselGreenHalfPlane x y` for distinct points in the closed upper
 half-plane (`0 ≤ x 1`, `0 ≤ y 1`, `x ≠ y`). -/
@@ -786,7 +782,7 @@ theorem besselGreenHalfPlane_nonneg {x y : EuclideanSpace ℝ (Fin 2)}
     (hx : 0 ≤ x 1) (hy : 0 ≤ y 1) (hxy : x ≠ y) :
     0 ≤ besselGreenHalfPlane x y := by
   rw [besselGreenHalfPlane_def, sub_nonneg]
-  refine besselFundamental2D_le_of_norm_le (sub_ne_zero.mpr hxy) ?_
+  refine heatResolventKernel_one_le_of_norm_le (sub_ne_zero.mpr hxy) ?_
   have hsq : ‖x - y‖ ^ 2 ≤ ‖reflectSecond x - y‖ ^ 2 := by
     linarith [norm_reflectSecond_sub_sq_sub_norm_sub_sq x y, mul_nonneg hx hy]
   exact le_of_sq_le_sq hsq (norm_nonneg _)
@@ -808,18 +804,18 @@ theorem besselGreenHalfPlane_pos {x y : EuclideanSpace ℝ (Fin 2)}
     (hx : x ∈ upperHalfPlane) (hy : y ∈ upperHalfPlane) (hxy : x ≠ y) :
     0 < besselGreenHalfPlane x y := by
   rw [besselGreenHalfPlane_def, sub_pos]
-  refine besselFundamental2D_lt_of_norm_lt (sub_ne_zero.mpr hxy) ?_
+  refine heatResolventKernel_one_lt_of_norm_lt (sub_ne_zero.mpr hxy) ?_
   have hx' : 0 < x 1 := hx
   have hy' : 0 < y 1 := hy
   have hsq : ‖x - y‖ ^ 2 < ‖reflectSecond x - y‖ ^ 2 := by
     nlinarith [norm_reflectSecond_sub_sq_sub_norm_sub_sq x y]
   exact lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) hsq
 
-/-- Strict upper bound `besselGreenHalfPlane x y < besselFundamental2D (x - y)` on
+/-- Strict upper bound `besselGreenHalfPlane x y < TauCeti.heatResolventKernel 1 (x - y)` on
 `upperHalfPlane`. -/
-theorem besselGreenHalfPlane_lt_besselFundamental2D {x y : EuclideanSpace ℝ (Fin 2)}
+theorem besselGreenHalfPlane_lt_heatResolventKernel_one {x y : EuclideanSpace ℝ (Fin 2)}
     (hx : x ∈ upperHalfPlane) (hy : y ∈ upperHalfPlane) :
-    besselGreenHalfPlane x y < besselFundamental2D (x - y) := by
+    besselGreenHalfPlane x y < TauCeti.heatResolventKernel 1 (x - y) := by
   have hne : reflectSecond x - y ≠ 0 := by
     intro h0
     have h1 := congrArg (fun v : EuclideanSpace ℝ (Fin 2) ↦ v 1) h0
@@ -827,7 +823,7 @@ theorem besselGreenHalfPlane_lt_besselFundamental2D {x y : EuclideanSpace ℝ (F
     have hx' : 0 < x 1 := hx
     have hy' : 0 < y 1 := hy
     linarith
-  exact sub_lt_self _ (besselFundamental2D_pos hne)
+  exact sub_lt_self _ (heatResolventKernel_one_pos hne)
 
 /-- Concrete positive witness: `0 < besselGreenHalfPlane !₂[0, 1] !₂[1, 1]`. -/
 theorem besselGreenHalfPlane_witness_pos :
@@ -851,7 +847,7 @@ theorem besselGreenHalfPlane_strictMono_vertical_shift {x y : EuclideanSpace ℝ
     have h1 := congrArg (fun v : EuclideanSpace ℝ (Fin 2) ↦ v 1) h0
     simp only [PiLp.sub_apply, reflectSecond_apply_one, PiLp.zero_apply] at h1
     linarith
-  refine besselFundamental2D_lt_of_norm_lt hne ?_
+  refine heatResolventKernel_one_lt_of_norm_lt hne ?_
   have hsq1 : ‖reflectSecond x - y‖ ^ 2 = (x 0 - y 0) ^ 2 + (x 1 + y 1) ^ 2 := by
     rw [norm_sq_fin_two]
     simp only [PiLp.sub_apply, reflectSecond_apply_zero, reflectSecond_apply_one]
@@ -886,9 +882,10 @@ theorem besselGreenHalfPlane_eq_integral_heatKernel {x y : EuclideanSpace ℝ (F
     have hx' : 0 < x 1 := hx
     have hy' : 0 < y 1 := hy
     linarith
-  rw [besselGreenHalfPlane_def, besselFundamental2D_eq_integral_heatKernel hne1,
-    besselFundamental2D_eq_integral_heatKernel hne2,
-    ← integral_sub (integrableOn_exp_neg_mul_heatKernel hne1)
+  rw [besselGreenHalfPlane_def, TauCeti.heatResolventKernel_apply,
+    TauCeti.heatResolventKernel_apply]
+  simp_rw [one_mul]
+  rw [← integral_sub (integrableOn_exp_neg_mul_heatKernel hne1)
       (integrableOn_exp_neg_mul_heatKernel hne2)]
   exact setIntegral_congr_fun measurableSet_Ioi fun s _ ↦ (mul_sub _ _ _).symm
 
@@ -909,7 +906,8 @@ theorem besselGreenHalfPlane_horiz_even (t x₂ y₂ : ℝ) :
     change (-t - 0) ^ 2 + (-x₂ - y₂) ^ 2 = (t - 0) ^ 2 + (-x₂ - y₂) ^ 2
     ring
   rw [besselGreenHalfPlane_def, besselGreenHalfPlane_def,
-    besselFundamental2D_eq_of_norm_eq hn1, besselFundamental2D_eq_of_norm_eq hn2]
+    TauCeti.heatResolventKernel_eq_of_norm_eq 1 hn1,
+    TauCeti.heatResolventKernel_eq_of_norm_eq 1 hn2]
 
 private lemma besselGreenHalfPlane_horiz_lt {x₂ y₂ t₁ t₂ : ℝ}
     (hx₂ : 0 < x₂) (hy₂ : 0 < y₂) (ht₁ : 0 ≤ t₁) (htt : t₁ < t₂)

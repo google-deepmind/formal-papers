@@ -24,6 +24,12 @@ at most $2$.
 * `SimpleGraph.IsK4MinorFree.hasTreewidthLe_two`, `SimpleGraph.IsK4MinorFree.treewidth_le_two`.
 * `SimpleGraph.IsK4MinorFree.colorable_three`, `SimpleGraph.IsK4MinorFree.exists_two_degree_le_two`,
   `SimpleGraph.isK4MinorFree_cycleGraph_four`, `SimpleGraph.not_isK4MinorFree_completeGraph_fin4`.
+
+## References
+
+* Laurent Beaudou, Caroline Brosse, Oscar Defrain, Florent Foucaud, Aurélie Lagoutte, et al.,
+  *Connected greedy colourings of perfect graphs and other classes: the good, the bad and the
+  ugly*, arXiv:2110.14003 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -98,16 +104,16 @@ private lemma contractProj_ne_of_ne {V : Type*} {u v x w : V}
   · rcases Sym2.eq_iff.mp hpair with ⟨h1, _⟩ | ⟨h1, _⟩ <;> [exact hxu h1; exact hxv h1]
 
 private noncomputable def addPairEdgeInduceComplIso {V : Type*} (G : SimpleGraph V) (v : V)
-    (a b : ({v}ᶜ : Set V)) (hvb : G.Adj v b.1)
-    (hv_nb : ∀ z : ({v}ᶜ : Set V), G.Adj v z.1 → z = a ∨ z = b) :
-    addPairEdge (G.induce ({v}ᶜ : Set V)) a b ≃g G.contractEdge s(v, a.1) := by
+    (a b : ({v}ᶜ : Set V)) (hvb : G.Adj v b.val)
+    (hv_nb : ∀ z : ({v}ᶜ : Set V), G.Adj v z.val → z = a ∨ z = b) :
+    addPairEdge (G.induce ({v}ᶜ : Set V)) a b ≃g G.contractEdge s(v, a.val) := by
   classical
   refine
-    { toFun := fun x ↦ contractProj s(v, a.1) x.1
+    { toFun := fun x ↦ contractProj s(v, a.val) x.val
       invFun := Quotient.lift
         (fun x ↦ if hx : x = v then a else ⟨x, show x ∈ ({v}ᶜ : Set V) from hx⟩) ?_
       left_inv := fun x ↦ by
-        rw [contractProj_def, Quotient.lift_mk]; simp [show x.1 ≠ v from x.2]
+        rw [contractProj_def, Quotient.lift_mk]; simp [show x.val ≠ v from x.property]
       right_inv := fun c ↦ by
         obtain ⟨x, rfl⟩ := Quotient.exists_rep c; rw [Quotient.lift_mk]
         by_cases hxv : x = v <;>
@@ -117,28 +123,29 @@ private noncomputable def addPairEdgeInduceComplIso {V : Type*} (G : SimpleGraph
   · rintro x y (rfl | hpair)
     · rfl
     · rcases Sym2.eq_iff.mp hpair with ⟨hxv, hya⟩ | ⟨hxa, hyv⟩
-      · have hyv : y ≠ v := fun h ↦ a.2 (hya.symm.trans h)
+      · have hyv : y ≠ v := fun h ↦ a.property (hya.symm.trans h)
         simp only [hxv, hyv, ↓reduceDIte]; exact Subtype.ext hya.symm
-      · have hxv : x ≠ v := fun h ↦ a.2 (hxa.symm.trans h)
+      · have hxv : x ≠ v := fun h ↦ a.property (hxa.symm.trans h)
         simp only [hxv, hyv, ↓reduceDIte]; exact Subtype.ext hxa
   · intro x y
-    have hproj : contractProj s(v, a.1) x.1 = contractProj s(v, a.1) y.1 ↔ x = y := by
+    have hproj : contractProj s(v, a.val) x.val = contractProj s(v, a.val) y.val ↔ x = y := by
       rw [contractProj_eq_iff]
       refine ⟨fun h ↦ h.elim Subtype.ext fun hpair ↦ ?_, fun h ↦ Or.inl (congrArg Subtype.val h)⟩
       rcases Sym2.eq_iff.mp hpair with ⟨hxv, _⟩ | ⟨_, hyv⟩ <;>
-        first | exact False.elim (x.2 hxv) | exact False.elim (y.2 hyv)
-    change (G.contractEdge s(v, a.1)).Adj (contractProj s(v, a.1) x.1)
-      (contractProj s(v, a.1) y.1) ↔ (addPairEdge (G.induce ({v}ᶜ : Set V)) a b).Adj x y
+        first | exact False.elim (x.property hxv) | exact False.elim (y.property hyv)
+    change (G.contractEdge s(v, a.val)).Adj (contractProj s(v, a.val) x.val)
+      (contractProj s(v, a.val) y.val) ↔ (addPairEdge (G.induce ({v}ᶜ : Set V)) a b).Adj x y
     rw [contractEdge_adj_iff]
     refine ⟨?_, ?_⟩
     · rintro ⟨hcne, p, q, hpq, hp, hq⟩
       have hxne : x ≠ y := fun h ↦ hcne (hproj.mpr h)
       have hcases : ∀ {z : ({v}ᶜ : Set V)} {r : V},
-          contractProj s(v, a.1) r = contractProj s(v, a.1) z.1 → r = z.1 ∨ (r = v ∧ z = a) := by
+          contractProj s(v, a.val) r = contractProj s(v, a.val) z.val →
+              r = z.val ∨ (r = v ∧ z = a) := by
         intro z r hr; rcases contractProj_eq_iff.mp hr with rfl | hpair
         · exact Or.inl rfl
         · rcases Sym2.eq_iff.mp hpair with ⟨hrv, hza⟩ | ⟨_, hzv⟩ <;>
-            first | exact Or.inr ⟨hrv, Subtype.ext hza⟩ | exact False.elim (z.2 hzv)
+            first | exact Or.inr ⟨hrv, Subtype.ext hza⟩ | exact False.elim (z.property hzv)
       rcases hcases hp with rfl | ⟨rfl, rfl⟩ <;> rcases hcases hq with rfl | ⟨rfl, rfl⟩
       · exact Or.inl hpq
       · exact (hv_nb x hpq.symm).elim (fun h ↦ False.elim (hxne h))
@@ -147,16 +154,16 @@ private noncomputable def addPairEdgeInduceComplIso {V : Type*} (G : SimpleGraph
           fun hyb ↦ Or.inr ⟨hxne, by rw [hyb]⟩
       · exact False.elim (hpq.ne rfl)
     · rintro (hxy | ⟨hxne, hpair⟩)
-      · exact ⟨(hproj.not).mpr hxy.ne, x.1, y.1, hxy, rfl, rfl⟩
+      · exact ⟨(hproj.not).mpr hxy.ne, x.val, y.val, hxy, rfl, rfl⟩
       · rcases Sym2.eq_iff.mp hpair with ⟨hxa, hyb⟩ | ⟨hxb, hya⟩
-        · exact ⟨(hproj.not).mpr hxne, v, b.1, hvb,
+        · exact ⟨(hproj.not).mpr hxne, v, b.val, hvb,
             contractProj_eq_iff.mpr (Or.inr (by rw [hxa])), by rw [hyb]⟩
-        · exact ⟨(hproj.not).mpr hxne, b.1, v, hvb.symm,
+        · exact ⟨(hproj.not).mpr hxne, b.val, v, hvb.symm,
             by rw [hxb], contractProj_eq_iff.mpr (Or.inr (by rw [hya]))⟩
 
 private lemma isMinor_addPairEdge_induce_compl {V : Type*} (G : SimpleGraph V) (v : V)
-    (a b : ({v}ᶜ : Set V)) (hva : G.Adj v a.1) (hvb : G.Adj v b.1)
-    (hv_nb : ∀ z : ({v}ᶜ : Set V), G.Adj v z.1 → z = a ∨ z = b) :
+    (a b : ({v}ᶜ : Set V)) (hva : G.Adj v a.val) (hvb : G.Adj v b.val)
+    (hv_nb : ∀ z : ({v}ᶜ : Set V), G.Adj v z.val → z = a ∨ z = b) :
     IsMinor (addPairEdge (G.induce ({v}ᶜ : Set V)) a b) G :=
   ((addPairEdgeInduceComplIso G v a b hvb hv_nb).isMinor_congr_left.mpr hva.isMinor_contractEdge)
 
@@ -277,10 +284,10 @@ private lemma connected_induce_reachCompCompl {V : Type*} (G : SimpleGraph V) (S
   refine (connected_iff _).mpr ⟨fun ⟨x, hx⟩ ⟨y, hy⟩ ↦ ?_, ⟨⟨a, self_mem_reachCompCompl G S ha⟩⟩⟩
   obtain ⟨_, hrx⟩ := hx; obtain ⟨_, hry⟩ := hy; obtain ⟨p⟩ := hrx.symm.trans hry
   classical
-  let F : Set (Sᶜ : Set V) := {z : (Sᶜ : Set V) | z.1 ∈ C}
+  let F : Set (Sᶜ : Set V) := {z : (Sᶜ : Set V) | z.val ∈ C}
   let φ : (G.induce Sᶜ).induce F →g G.induce C :=
-    { toFun := fun z ↦ ⟨z.1.1, z.2⟩, map_rel' := fun h ↦ h }
-  exact ⟨(p.induce F fun z hz ↦ ⟨z.2, hrx.trans ⟨p.takeUntil z hz⟩⟩).map φ⟩
+    { toFun := fun z ↦ ⟨z.val.val, z.property⟩, map_rel' := fun h ↦ h }
+  exact ⟨(p.induce F fun z hz ↦ ⟨z.property, hrx.trans ⟨p.takeUntil z hz⟩⟩).map φ⟩
 
 private lemma adj_mem_reachCompCompl {V : Type*} {G : SimpleGraph V} {S : Set V} {a x y : V}
     (ha : a ∈ Sᶜ) (hx : x ∈ reachCompCompl G S ha) (hy : y ∈ Sᶜ) (hxy : G.Adj x y) :
@@ -296,11 +303,11 @@ private lemma isCutVertex_of_boundary {V : Type*} {G : SimpleGraph V} (hG : G.Co
   intro hpre; obtain ⟨x, hxA⟩ := hA; obtain ⟨w, hw⟩ := hcompl
   obtain ⟨p⟩ := hpre ⟨x, fun h ↦ hvA (h ▸ hxA)⟩ ⟨w, fun h ↦ hw (Or.inl h)⟩
   have hstay : ∀ {u z : ({v}ᶜ : Set V)} (q : (G.induce ({v}ᶜ : Set V)).Walk u z),
-      u.1 ∈ A → z.1 ∈ A := by
+      u.val ∈ A → z.val ∈ A := by
     intro u z q hu; induction q with
     | nil => exact hu
     | @cons a b _ hab _ ih =>
-      exact ih ((hbd a.1 hu b.1 hab).elim (fun h ↦ False.elim (b.2 h)) id)
+      exact ih ((hbd a.val hu b.val hab).elim (fun h ↦ False.elim (b.property h)) id)
   exact hw (Or.inr (hstay p hxA))
 
 private lemma isMinor_completeGraph_fin4_of_path_avoiding {V : Type*} {G : SimpleGraph V}
@@ -321,17 +328,17 @@ private lemma isMinor_completeGraph_fin4_of_path_avoiding {V : Type*} {G : Simpl
       | 0 => {x} | 1 => {b} | 2 => {c}
       | 3 => Subtype.val '' {z : ({x, b}ᶜ : Set V) | z ∈ q'.support}
     have ha_B3 : a ∈ B 3 := ⟨⟨a, ha⟩, q'.end_mem_support, rfl⟩
-    have hu_B3 : u.1 ∈ B 3 := ⟨u, q'.start_mem_support, rfl⟩
+    have hu_B3 : u.val ∈ B 3 := ⟨u, q'.start_mem_support, rfl⟩
     refine (isMinor_iff _ _).mpr ⟨B, (isMinorModel_iff _ _ _).mpr ⟨?_, ?_, ?_, ?_⟩⟩
     · intro i; fin_cases i; exacts [⟨x, rfl⟩, ⟨b, rfl⟩, ⟨c, rfl⟩, ⟨a, ha_B3⟩]
     · intro i; fin_cases i
       · exact (connected_iff _).mpr ⟨Preconnected.of_subsingleton, ⟨⟨x, rfl⟩⟩⟩
       · exact (connected_iff _).mpr ⟨Preconnected.of_subsingleton, ⟨⟨b, rfl⟩⟩⟩
       · exact (connected_iff _).mpr ⟨Preconnected.of_subsingleton, ⟨⟨c, rfl⟩⟩⟩
-      · refine (connected_iff _).mpr ⟨?_, ⟨⟨u.1, hu_B3⟩⟩⟩
+      · refine (connected_iff _).mpr ⟨?_, ⟨⟨u.val, hu_B3⟩⟩⟩
         have hreach : ∀ {w₁ w₂ : ({x, b}ᶜ : Set V)} (r : H.Walk w₁ w₂)
-            (hr : ∀ z ∈ r.support, z.1 ∈ B 3) (z : ({x, b}ᶜ : Set V)) (hz : z ∈ r.support),
-            (G.induce (B 3)).Reachable ⟨w₁.1, hr w₁ r.start_mem_support⟩ ⟨z.1, hr z hz⟩ := by
+            (hr : ∀ z ∈ r.support, z.val ∈ B 3) (z : ({x, b}ᶜ : Set V)) (hz : z ∈ r.support),
+            (G.induce (B 3)).Reachable ⟨w₁.val, hr w₁ r.start_mem_support⟩ ⟨z.val, hr z hz⟩ := by
           intro w₁ w₂ r hr z hz; induction r with
           | nil => simp only [Walk.support_nil, List.mem_singleton] at hz; subst hz; exact .refl _
           | @cons w₁ w₂ w₃ h12 r' ih =>
@@ -339,8 +346,8 @@ private lemma isMinor_completeGraph_fin4_of_path_avoiding {V : Type*} {G : Simpl
             rcases hz with rfl | hz'
             · exact .refl _
             · exact (Adj.reachable (show (G.induce (B 3)).Adj
-                ⟨w₁.1, hr w₁ (Walk.start_mem_support _)⟩
-                ⟨w₂.1, hr w₂ (List.mem_cons_of_mem _ r'.start_mem_support)⟩ from h12)).trans
+                ⟨w₁.val, hr w₁ (Walk.start_mem_support _)⟩
+                ⟨w₂.val, hr w₂ (List.mem_cons_of_mem _ r'.start_mem_support)⟩ from h12)).trans
                 (ih (fun w hw ↦ hr w (List.mem_cons_of_mem _ hw)) hz')
         rintro ⟨z₁, y₁, hy₁, rfl⟩ ⟨z₂, y₂, hy₂, rfl⟩
         exact (hreach q' (fun z hz ↦ ⟨z, hz, rfl⟩) y₁ hy₁).symm.trans
@@ -348,7 +355,7 @@ private lemma isMinor_completeGraph_fin4_of_path_avoiding {V : Type*} {G : Simpl
     · intro i j hij
       have hB3_avoid : ∀ z ∈ B 3, z ≠ x ∧ z ≠ b ∧ z ≠ c := by
         rintro _ ⟨y, hy, rfl⟩
-        exact ⟨fun hyx ↦ y.2 (Or.inl hyx), fun hyb ↦ y.2 (Or.inr hyb),
+        exact ⟨fun hyx ↦ y.property (Or.inl hyx), fun hyb ↦ y.property (Or.inr hyb),
                fun hyc ↦ hc_not_q' ((Subtype.ext hyc : y = ⟨c, hc⟩) ▸ hy)⟩
       rw [Set.disjoint_left]
       fin_cases i <;> fin_cases j <;> simp only [B, Set.mem_singleton_iff] at hij ⊢
@@ -367,8 +374,8 @@ private lemma isMinor_completeGraph_fin4_of_path_avoiding {V : Type*} {G : Simpl
               ⟨x, rfl, a, ha_B3, hadj_xa⟩, ⟨b, rfl, x, rfl, hadj_xb.symm⟩,
               ⟨b, rfl, c, rfl, hadj_bc⟩, ⟨b, rfl, a, ha_B3, hadj_ba⟩,
               ⟨c, rfl, x, rfl, hadj_xc.symm⟩, ⟨c, rfl, b, rfl, hadj_bc.symm⟩,
-              ⟨c, rfl, u.1, hu_B3, hcu⟩, ⟨a, ha_B3, x, rfl, hadj_xa.symm⟩,
-              ⟨a, ha_B3, b, rfl, hadj_ba.symm⟩, ⟨u.1, hu_B3, c, rfl, hcu.symm⟩]
+              ⟨c, rfl, u.val, hu_B3, hcu⟩, ⟨a, ha_B3, x, rfl, hadj_xa.symm⟩,
+              ⟨a, ha_B3, b, rfl, hadj_ba.symm⟩, ⟨u.val, hu_B3, c, rfl, hcu.symm⟩]
 
 private lemma ne_of_contractProj_ne {V : Type*} {u v z : V}
     (h : contractProj s(u, v) z ≠ contractProj s(u, v) u) : z ≠ u ∧ z ≠ v :=
@@ -403,8 +410,8 @@ private lemma four_le_card_induce_of_three_le_degree {V : Type*} {G : SimpleGrap
 
 private lemma le_degree_induce_of_neighborSet_subset {V : Type*} [Fintype V] {G : SimpleGraph V}
     [DecidableRel G.Adj] {U : Set V} [Fintype U] [DecidableRel (G.induce U).Adj]
-    (u : U) (hsub : G.neighborSet u.1 ⊆ U) :
-    G.degree u.1 ≤ (G.induce U).degree u := by
+    (u : U) (hsub : G.neighborSet u.val ⊆ U) :
+    G.degree u.val ≤ (G.induce U).degree u := by
   rw [degree_eq_ncard_neighborSet, degree_eq_ncard_neighborSet,
     ← Subtype.coe_injective.injOn.ncard_image]
   exact Set.ncard_le_ncard (fun y hy ↦ ⟨⟨y, hsub hy⟩, hy, rfl⟩) (Set.toFinite _)
@@ -416,7 +423,7 @@ private lemma card_edgeFinset_induce_le {V : Type*} [Fintype V] (G : SimpleGraph
   have hinj : Set.InjOn (Sym2.map (Subtype.val : S → V)) (G.induce S).edgeSet :=
     (Sym2.map.injective Subtype.coe_injective).injOn
   rw [← hinj.ncard_image]
-  exact Set.ncard_le_ncard (by rintro _ ⟨e, he, rfl⟩; induction e with | h u v => exact he)
+  exact Set.ncard_le_ncard (by rintro _ ⟨e, he, rfl⟩; induction e with | mk u v => exact he)
     (Set.toFinite _)
 
 private lemma card_edgeFinset_contractEdge_lt {V : Type*} [Fintype V] (G : SimpleGraph V)
@@ -466,39 +473,41 @@ private lemma isMinor_completeGraph_fin4_of_four_le_card_of_adj_two_le_degree :
       by_cases hpre : G.Preconnected
       · by_cases hcut : ∃ v : V, G.IsCutVertex v
         · have hex_comp : ∃ n : ℕ, ∃ (v : V) (a : ({v}ᶜ : Set V)),
-              G.IsCutVertex v ∧ Disjoint ({a₀, b₀} : Set V) (reachCompCompl G {v} a.2) ∧
-              (reachCompCompl G {v} a.2).ncard = n := by
+              G.IsCutVertex v ∧ Disjoint ({a₀, b₀} : Set V) (reachCompCompl G {v} a.property) ∧
+              (reachCompCompl G {v} a.property).ncard = n := by
             obtain ⟨v, hv⟩ := hcut
             have hnot_pre : ¬ (G.induce ({v}ᶜ : Set V)).Preconnected :=
               (⟨hpre⟩ : G.Connected).isCutVertex_iff_not_preconnected.mp hv
             have hex_xy : ∃ x y : ({v}ᶜ : Set V), ¬ (G.induce ({v}ᶜ : Set V)).Reachable x y := by
               by_contra hall; push Not at hall; exact hnot_pre hall
             obtain ⟨x, y, hxy⟩ := hex_xy
-            let C₁ := reachCompCompl G {v} x.2; let C₂ := reachCompCompl G {v} y.2
+            let C₁ := reachCompCompl G {v} x.property; let C₂ := reachCompCompl G {v} y.property
             have hC_disj : Disjoint C₁ C₂ :=
               Set.disjoint_left.mpr fun z ⟨_, hxz⟩ ⟨_, hyz⟩ ↦ hxy (hxz.trans hyz.symm)
             by_cases ha₁ : a₀ ∈ C₁
             · refine ⟨C₂.ncard, v, y, hv, Set.disjoint_left.mpr ?_, rfl⟩
               rintro z (rfl | rfl) hz₂
               · exact Set.disjoint_left.mp hC_disj ha₁ hz₂
-              · exact Set.disjoint_left.mp hC_disj (adj_mem_reachCompCompl x.2 ha₁ hz₂.1 hadj₀) hz₂
+              · exact Set.disjoint_left.mp hC_disj
+                  (adj_mem_reachCompCompl x.property ha₁ hz₂.1 hadj₀) hz₂
             · by_cases hb₁ : b₀ ∈ C₁
               · refine ⟨C₂.ncard, v, y, hv, Set.disjoint_left.mpr ?_, rfl⟩
                 rintro z (rfl | rfl) hz₂
                 · exact Set.disjoint_left.mp hC_disj
-                    (adj_mem_reachCompCompl x.2 hb₁ hz₂.1 hadj₀.symm) hz₂
+                    (adj_mem_reachCompCompl x.property hb₁ hz₂.1 hadj₀.symm) hz₂
                 · exact Set.disjoint_left.mp hC_disj hb₁ hz₂
               · refine ⟨C₁.ncard, v, x, hv, Set.disjoint_left.mpr ?_, rfl⟩
                 rintro z (rfl | rfl) hz₁ <;> [exact ha₁ hz₁; exact hb₁ hz₁]
           let n₀ := Nat.find hex_comp
           obtain ⟨v, a, hv_cut, hdisj_ab, hC_ncard⟩ := Nat.find_spec hex_comp
-          let C := reachCompCompl G {v} a.2
+          let C := reachCompCompl G {v} a.property
           let U : Set V := insert v C
           let H : SimpleGraph U := G.induce U
-          have ha_mem : a.1 ∈ C := self_mem_reachCompCompl G {v} a.2
+          have ha_mem : a.val ∈ C := self_mem_reachCompCompl G {v} a.property
           have hv_not_C : v ∉ C := fun h ↦ h.1 rfl
           have hC_nb : ∀ x ∈ C, ∀ y : V, G.Adj x y → y ∈ U := fun x hx y hxy ↦
-            if hyv : y = v then Or.inl hyv else Or.inr (adj_mem_reachCompCompl a.2 hx hyv hxy)
+            if hyv : y = v then Or.inl hyv else Or.inr
+                (adj_mem_reachCompCompl a.property hx hyv hxy)
           have hdeg_C : ∀ (x : V) (hx : x ∈ C), 3 ≤ H.degree ⟨x, Or.inr hx⟩ := fun x hx ↦
             (hdeg_other x (fun h ↦ Set.disjoint_left.mp hdisj_ab (Or.inl h) hx)
               (fun h ↦ Set.disjoint_left.mp hdisj_ab (Or.inr h) hx)).trans
@@ -509,9 +518,9 @@ private lemma isMinor_completeGraph_fin4_of_four_le_card_of_adj_two_le_degree :
               ⟨fun hz ↦ hz.1, fun hzv ↦ (Set.eq_univ_iff_forall.mp huniv z).elim
                 (fun h ↦ False.elim (hzv h)) id⟩
             exact ((⟨hpre⟩ : G.Connected).isCutVertex_iff_not_preconnected.mp hv_cut)
-              (heq ▸ (connected_induce_reachCompCompl G {v} a.2).preconnected)
+              (heq ▸ (connected_induce_reachCompCompl G {v} a.property).preconnected)
           have hU_ge4 : 4 ≤ Fintype.card U :=
-            four_le_card_induce_of_three_le_degree ⟨a.1, Or.inr ha_mem⟩ (hdeg_C a.1 ha_mem)
+            four_le_card_induce_of_three_le_degree ⟨a.val, Or.inr ha_mem⟩ (hdeg_C a.val ha_mem)
           have hv_deg2 : 2 ≤ H.degree ⟨v, Or.inl rfl⟩ := by
             by_contra hv_lt2
             have hv_ne0 : H.degree ⟨v, Or.inl rfl⟩ ≠ 0 := by
@@ -528,7 +537,7 @@ private lemma isMinor_completeGraph_fin4_of_four_le_card_of_adj_two_le_degree :
                   rw [← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card, Nat.card_coe_set_eq,
                     hmt, Set.ncard_univ]
                 omega
-              obtain ⟨z, hzU⟩ := hU_compl; obtain ⟨p⟩ := hpre a.1 z
+              obtain ⟨z, hzU⟩ := hU_compl; obtain ⟨p⟩ := hpre a.val z
               have hstay : ∀ {u w : V} (q : G.Walk u w), u ∈ C → w ∈ C := by
                 intro u w q hu; induction q with
                 | nil => exact hu
@@ -536,57 +545,59 @@ private lemma isMinor_completeGraph_fin4_of_four_le_card_of_adj_two_le_degree :
                   exact ih ((hC_nb x hu y hxy).elim (fun h ↦ absurd (h ▸ hxy.symm) (hno_v x hu)) id)
               exact hzU (Or.inr (hstay p ha_mem))
             obtain ⟨w, hw_uniq⟩ := Finset.card_eq_one.mp (by omega : H.degree ⟨v, Or.inl rfl⟩ = 1)
-            have hw_adj : G.Adj v w.1 :=
+            have hw_adj : G.Adj v w.val :=
               (mem_neighborFinset H ⟨v, Or.inl rfl⟩ w).mp (hw_uniq ▸ Finset.mem_singleton_self w)
-            have hwC : w.1 ∈ C := w.2.elim (fun h ↦ absurd (h ▸ hw_adj) (G.loopless.irrefl v)) id
-            have hC_diff_ne : (C \ {w.1}).Nonempty := by
+            have hwC : w.val ∈ C :=
+                w.property.elim (fun h ↦ absurd (h ▸ hw_adj) (G.loopless.irrefl v)) id
+            have hC_diff_ne : (C \ {w.val}).Nonempty := by
               by_contra hmt; rw [Set.not_nonempty_iff_eq_empty, Set.sdiff_eq_empty] at hmt
-              have hU_sub : U ⊆ {v, w.1} := fun z hz ↦ hz.elim Or.inl fun hzC ↦ Or.inr (hmt hzC)
+              have hU_sub : U ⊆ {v, w.val} := fun z hz ↦ hz.elim Or.inl fun hzC ↦ Or.inr (hmt hzC)
               have hU_le2 : Fintype.card U ≤ 2 := by
                 rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq]
                 exact (Set.ncard_le_ncard hU_sub (Set.toFinite _)).trans (ncard_pair_le_two _ _)
               omega
-            have hC_diff_bd : ∀ x ∈ C \ {w.1}, ∀ y : V, G.Adj x y → y ∈ insert w.1 (C \ {w.1}) := by
+            have hC_diff_bd : ∀ x ∈ C \ {w.val}, ∀ y : V, G.Adj x y →
+                y ∈ insert w.val (C \ {w.val}) := by
               intro x ⟨hxC, hxw⟩ y hxy
               rcases hC_nb x hxC y hxy with hyv | hyC
               · have hmem : (⟨x, Or.inr hxC⟩ : U) ∈ H.neighborFinset ⟨v, Or.inl rfl⟩ :=
                   (mem_neighborFinset _ _ _).mpr (hyv ▸ hxy.symm)
                 rw [hw_uniq, Finset.mem_singleton] at hmem
                 exact False.elim (hxw (congrArg Subtype.val hmem))
-              · exact if hyw : y = w.1 then Or.inl hyw else Or.inr ⟨hyC, hyw⟩
-            have hw_cut : G.IsCutVertex w.1 :=
+              · exact if hyw : y = w.val then Or.inl hyw else Or.inr ⟨hyC, hyw⟩
+            have hw_cut : G.IsCutVertex w.val :=
               isCutVertex_of_boundary ⟨hpre⟩ (by simp) hC_diff_ne
                 ⟨v, by rintro (hvw | ⟨hvC, _⟩) <;>
                   [exact G.loopless.irrefl v (hvw ▸ hw_adj); exact hv_not_C hvC]⟩
                 hC_diff_bd
             obtain ⟨z, hz_diff⟩ := hC_diff_ne
-            let C' := reachCompCompl G {w.1} hz_diff.2
-            have hC'_sub : C' ⊆ C \ {w.1} := by
+            let C' := reachCompCompl G {w.val} hz_diff.2
+            have hC'_sub : C' ⊆ C \ {w.val} := by
               intro u ⟨_, hru⟩; obtain ⟨q⟩ := hru
-              have hstay : ∀ {p₁ p₂ : ({w.1}ᶜ : Set V)}
-                  (r : (G.induce ({w.1}ᶜ : Set V)).Walk p₁ p₂),
-                  p₁.1 ∈ C \ {w.1} → p₂.1 ∈ C \ {w.1} := by
+              have hstay : ∀ {p₁ p₂ : ({w.val}ᶜ : Set V)}
+                  (r : (G.induce ({w.val}ᶜ : Set V)).Walk p₁ p₂),
+                  p₁.val ∈ C \ {w.val} → p₂.val ∈ C \ {w.val} := by
                 intro p₁ p₂ r hp₁; induction r with
                 | nil => exact hp₁
                 | @cons x y _ hxy _ ih =>
-                  exact ih ((hC_diff_bd x.1 hp₁ y.1 hxy).elim (fun h ↦ absurd h y.2) id)
+                  exact ih ((hC_diff_bd x.val hp₁ y.val hxy).elim (fun h ↦ absurd h y.property) id)
               exact hstay q hz_diff
             have hC'_lt : C'.ncard < n₀ := by
               dsimp only [n₀]; rw [← hC_ncard]
               exact Set.ncard_lt_ncard
                 ⟨hC'_sub.trans Set.sdiff_subset, fun hsub ↦ (hC'_sub (hsub hwC)).2 rfl⟩
                 (Set.toFinite _)
-            exact Nat.find_min hex_comp hC'_lt ⟨w.1, ⟨z, hz_diff.2⟩, hw_cut,
+            exact Nat.find_min hex_comp hC'_lt ⟨w.val, ⟨z, hz_diff.2⟩, hw_cut,
               hdisj_ab.mono_right (hC'_sub.trans Set.sdiff_subset), rfl⟩
           obtain ⟨w, hw⟩ := Finset.card_pos.mp (by omega : 0 < H.degree ⟨v, Or.inl rfl⟩)
           have hvw : H.Adj ⟨v, Or.inl rfl⟩ w := (mem_neighborFinset _ _ _).mp hw
-          have hwC : w.1 ∈ C := w.2.elim (fun h ↦ absurd (Subtype.ext h) hvw.ne.symm) id
+          have hwC : w.val ∈ C := w.property.elim (fun h ↦ absurd (Subtype.ext h) hvw.ne.symm) id
           have hH_le : Fintype.card U + H.edgeFinset.card ≤ m := by
             have he := card_edgeFinset_induce_le G U; dsimp only [H]; omega
-          have hw_deg3 : 3 ≤ H.degree w := hdeg_C w.1 hwC
+          have hw_deg3 : 3 ≤ H.degree w := hdeg_C w.val hwC
           refine (ih H hH_le hU_ge4 ⟨⟨v, Or.inl rfl⟩, w, hvw, hv_deg2,
             by omega, fun u huv huw ↦ ?_⟩).trans (isMinor_induce G U)
-          exact u.2.elim (fun huv' ↦ False.elim (huv (Subtype.ext huv'))) (hdeg_C u.1)
+          exact u.property.elim (fun huv' ↦ False.elim (huv (Subtype.ext huv'))) (hdeg_C u.val)
         · -- `G` is biconnected and `5 ≤ Fintype.card V`
           have hbiconn : G.IsBiconnected := ⟨⟨hpre⟩, fun v hv ↦ hcut ⟨v, hv⟩⟩
           by_cases hex_heavy : ∃ u v : V, G.Adj u v ∧ 4 ≤ G.degree u ∧ 4 ≤ G.degree v
@@ -945,8 +956,8 @@ private lemma isMinor_completeGraph_fin4_of_four_le_card_of_adj_two_le_degree :
                         have he := card_edgeFinset_induce_le G U; dsimp only [H]; omega
                       refine (ih H hH_le hU_ge4 ⟨⟨b, Or.inl rfl⟩, ⟨a, Or.inr haA⟩, hadj_ab.symm,
                         hb_deg2, by omega, fun u hub hua ↦ ?_⟩).trans (isMinor_induce G U)
-                      exact u.2.elim (fun hub' ↦ False.elim (hub (Subtype.ext hub')))
-                        fun huA ↦ hdeg_A_diff u.1 ⟨huA, fun h ↦ hua (Subtype.ext h)⟩
+                      exact u.property.elim (fun hub' ↦ False.elim (hub (Subtype.ext hub')))
+                        fun huA ↦ hdeg_A_diff u.val ⟨huA, fun h ↦ hua (Subtype.ext h)⟩
                     · have ha_sub : G.neighborSet a ⊆ insert x (Subtype.val ''
                           H.neighborSet ⟨a, Or.inr haA⟩) := fun y hay ↦
                         (hA_bd a haA y hay).elim
@@ -968,12 +979,12 @@ private lemma isMinor_completeGraph_fin4_of_four_le_card_of_adj_two_le_degree :
                       obtain ⟨e, he_eq⟩ := Set.ncard_eq_one.mp hdiff_Ha
                       have he_mem : e ∈ H.neighborSet ⟨a, Or.inr haA⟩ \ {⟨b, Or.inl rfl⟩} :=
                         he_eq ▸ Set.mem_singleton e
-                      have hae_adj : G.Adj a e.1 := he_mem.1
-                      have heb_ne : e.1 ≠ b := fun h ↦ he_mem.2 (Subtype.ext h)
-                      have heA : e.1 ∈ A := e.2.elim (fun h ↦ absurd h heb_ne) id
-                      have hex_ne : e.1 ≠ x := fun h ↦ hxA (h ▸ heA)
-                      have hxe_not : ¬ G.Adj x e.1 := fun hxe ↦ by
-                        rcases hx_nb' e.1 hxe with h1 | h2 | h3 <;>
+                      have hae_adj : G.Adj a e.val := he_mem.1
+                      have heb_ne : e.val ≠ b := fun h ↦ he_mem.2 (Subtype.ext h)
+                      have heA : e.val ∈ A := e.property.elim (fun h ↦ absurd h heb_ne) id
+                      have hex_ne : e.val ≠ x := fun h ↦ hxA (h ▸ heA)
+                      have hxe_not : ¬ G.Adj x e.val := fun hxe ↦ by
+                        rcases hx_nb' e.val hxe with h1 | h2 | h3 <;>
                           first | exact hae_adj.ne.symm h1 | exact heb_ne h2 | exact hcA (h3 ▸ heA)
                       let G' := G.contractEdge s(x, a)
                       let π := contractProj s(x, a)
@@ -1027,10 +1038,10 @@ private lemma isMinor_completeGraph_fin4_of_four_le_card_of_adj_two_le_degree :
         let H : SimpleGraph C := G.induce C
         have hxC : x ∈ C := .refl x
         have hC_nb : ∀ u ∈ C, G.neighborSet u ⊆ C := fun u hu w huw ↦ hu.trans huw.reachable
-        have hdeg_C : ∀ u : C, H.degree u = G.degree u.1 := fun u ↦ by
+        have hdeg_C : ∀ u : C, H.degree u = G.degree u.val := fun u ↦ by
           rw [degree_eq_ncard_neighborSet, degree_eq_ncard_neighborSet]
-          have heq : Subtype.val '' H.neighborSet u = G.neighborSet u.1 := Set.ext fun w ↦
-            ⟨fun ⟨z, hz, hzw⟩ ↦ hzw ▸ hz, fun hw ↦ ⟨⟨w, hC_nb u.1 u.2 hw⟩, hw, rfl⟩⟩
+          have heq : Subtype.val '' H.neighborSet u = G.neighborSet u.val := Set.ext fun w ↦
+            ⟨fun ⟨z, hz, hzw⟩ ↦ hzw ▸ hz, fun hw ↦ ⟨⟨w, hC_nb u.val u.property hw⟩, hw, rfl⟩⟩
           rw [← heq, Subtype.coe_injective.injOn.ncard_image]
         have hC_lt : Fintype.card C < Fintype.card V :=
           card_lt_of_ssubset fun huniv ↦ hxy (Set.eq_univ_iff_forall.mp huniv y)
@@ -1050,10 +1061,11 @@ private lemma isMinor_completeGraph_fin4_of_four_le_card_of_adj_two_le_degree :
             by rw [hdeg_C]; exact hdeg_a₀, by rw [hdeg_C]; exact hdeg_b₀,
             fun u hua hub ↦ ?_⟩).trans (isMinor_induce G C)
           rw [hdeg_C]
-          exact hdeg_other u.1 (fun h ↦ hua (Subtype.ext h)) (fun h ↦ hub (Subtype.ext h))
+          exact hdeg_other u.val (fun h ↦ hua (Subtype.ext h)) (fun h ↦ hub (Subtype.ext h))
         · have hb₀C : b₀ ∉ C := fun hb ↦ ha₀C (hC_nb b₀ hb hadj₀.symm)
           have hall3 : ∀ u : C, 3 ≤ H.degree u := fun u ↦ by
-            rw [hdeg_C]; exact hdeg_other u.1 (fun h ↦ ha₀C (h ▸ u.2)) (fun h ↦ hb₀C (h ▸ u.2))
+            rw [hdeg_C]; exact hdeg_other u.val (fun h ↦ ha₀C (h ▸ u.property)) (fun h ↦ hb₀C
+                (h ▸ u.property))
           obtain ⟨w, hw⟩ := Finset.card_pos.mp
             (by have := hall3 ⟨x, hxC⟩; omega : 0 < H.degree ⟨x, hxC⟩)
           exact (ih H hH_le (four_le_card_induce_of_three_le_degree ⟨x, hxC⟩ (hall3 ⟨x, hxC⟩))
@@ -1175,8 +1187,8 @@ private lemma hasTreewidthLe_two_of_isK4MinorFree_aux :
         have hv_adj : G.Adj w v := by change v ∈ G.neighborSet w; rw [huv_eq]; exact Or.inr rfl
         let u' : ({w}ᶜ : Set V) := ⟨u, hu_adj.ne.symm⟩
         let v' : ({w}ᶜ : Set V) := ⟨v, hv_adj.ne.symm⟩
-        have hw_nb : ∀ z : ({w}ᶜ : Set V), G.Adj w z.1 → z = u' ∨ z = v' := fun z hwz ↦ by
-          have hz : z.1 ∈ G.neighborSet w := hwz; rw [huv_eq] at hz
+        have hw_nb : ∀ z : ({w}ᶜ : Set V), G.Adj w z.val → z = u' ∨ z = v' := fun z hwz ↦ by
+          have hz : z.val ∈ G.neighborSet w := hwz; rw [huv_eq] at hz
           exact hz.elim (fun h ↦ Or.inl (Subtype.ext h)) (fun h ↦ Or.inr (Subtype.ext h))
         obtain ⟨m, T, X, hTD'⟩ := ih hV'_card
           (hG.of_isMinor (isMinor_addPairEdge_induce_compl G w u' v' hu_adj hv_adj hw_nb))
@@ -1252,8 +1264,8 @@ private lemma exists_two_degree_le_two_aux :
             have := (Set.ncard_pos (Set.toFinite (G.neighborSet v₀))).mpr ⟨x, hx⟩
             rw [← degree_eq_ncard_neighborSet, hd0] at this; omega
           have hdeg_compl : ∀ x : ({v₀}ᶜ : Set V), 3 ≤ (G.induce ({v₀}ᶜ : Set V)).degree x :=
-            fun x ↦ (hother3 x.1 x.2).trans (le_degree_induce_of_neighborSet_subset x
-              fun y hy hyv ↦ hno_v₀ x.1 (hyv ▸ hy.symm))
+            fun x ↦ (hother3 x.val x.property).trans (le_degree_induce_of_neighborSet_subset x
+              fun y hy hyv ↦ hno_v₀ x.val (hyv ▸ hy.symm))
           have : Nontrivial V := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
           obtain ⟨x, hx⟩ := exists_ne v₀
           exact (hG.induce ({v₀}ᶜ : Set V))
@@ -1262,12 +1274,12 @@ private lemma exists_two_degree_le_two_aux :
         · let G' := G.induce ({v₀}ᶜ : Set V)
           obtain ⟨a, b, hab, hda', hdb'⟩ := ih (by rw [card_compl_singleton]; omega)
             (by rw [card_compl_singleton]; omega) (hG.induce ({v₀}ᶜ : Set V))
-          have hadj_v₀ : ∀ x : ({v₀}ᶜ : Set V), G'.degree x ≤ 2 → G.Adj v₀ x.1 := fun x hdx ↦ by
+          have hadj_v₀ : ∀ x : ({v₀}ᶜ : Set V), G'.degree x ≤ 2 → G.Adj v₀ x.val := fun x hdx ↦ by
             by_contra hno
-            have := (hother3 x.1 x.2).trans
+            have := (hother3 x.val x.property).trans
               (le_degree_induce_of_neighborSet_subset x fun y hy hyv ↦ hno (hyv ▸ hy.symm))
             change 3 ≤ G'.degree x at this; omega
-          have hpair_le : ({a.1, b.1} : Set V).ncard ≤ (G.neighborSet v₀).ncard :=
+          have hpair_le : ({a.val, b.val} : Set V).ncard ≤ (G.neighborSet v₀).ncard :=
             Set.ncard_le_ncard
               (by rintro z (rfl | rfl) <;> [exact hadj_v₀ a hda'; exact hadj_v₀ b hdb'])
               (Set.toFinite _)
@@ -1321,7 +1333,7 @@ private lemma exists_two_degree_le_two_aux :
             · refine ⟨p₀.1, fun x hx ↦ ?_⟩
               obtain ⟨q⟩ := (hB.connected j).preconnected ⟨.inr p₀, hx₀⟩ ⟨x, hx⟩
               have hstep : ∀ {a₁ a₂ : B j} (r : (H.induce (B j)).Walk a₁ a₂),
-                  (∃ u, a₁.1 = .inr (p₀.1, u)) → ∃ u, a₂.1 = .inr (p₀.1, u) := fun r ha₁ ↦ by
+                  (∃ u, a₁.val = .inr (p₀.1, u)) → ∃ u, a₂.val = .inr (p₀.1, u) := fun r ha₁ ↦ by
                 induction r with
                 | nil => exact ha₁
                 | @cons b₁ b₂ _ hb12 _ ih =>
@@ -1363,10 +1375,10 @@ private lemma exists_two_degree_le_two_aux :
               · exact ⟨0, 1, by decide, by decide, by decide⟩
             exact Set.disjoint_left.mp (hB.disjoint hab) (hv₀_in a hak₀) (hv₀_in b hbk₀)
           have hwalk_no_inl : ∀ {k : Fin 4} {a₁ a₂ : B k} (r : (H.induce (B k)).Walk a₁ a₂),
-              (∀ z ∈ r.support, z.1 ≠ .inl ()) →
-              ∀ {u₁ u₂ : V}, (hu₁ : a₁.1 = .inr (i₀, u₁)) → (hu₂ : a₂.1 = .inr (i₀, u₂)) →
-              (G.induce (B' k)).Reachable ⟨u₁, show .inr (i₀, u₁) ∈ B k from hu₁ ▸ a₁.2⟩
-                ⟨u₂, show .inr (i₀, u₂) ∈ B k from hu₂ ▸ a₂.2⟩ := fun {k} _ _ r ↦ by
+              (∀ z ∈ r.support, z.val ≠ .inl ()) →
+              ∀ {u₁ u₂ : V}, (hu₁ : a₁.val = .inr (i₀, u₁)) → (hu₂ : a₂.val = .inr (i₀, u₂)) →
+              (G.induce (B' k)).Reachable ⟨u₁, show .inr (i₀, u₁) ∈ B k from hu₁ ▸ a₁.property⟩
+                ⟨u₂, show .inr (i₀, u₂) ∈ B k from hu₂ ▸ a₂.property⟩ := fun {k} _ _ r ↦ by
             induction r with
             | nil => intro _ u₁ u₂ h1 h2
                      obtain rfl : u₁ = u₂ := (Prod.mk.inj (Sum.inr.inj (h1.symm.trans h2))).2
@@ -1378,7 +1390,7 @@ private lemma exists_two_degree_le_two_aux :
                 have hb2 : (.inr p₂ : Unit ⊕ (Fin 3 × V)) = .inr (i₀, p₂.2) :=
                   congrArg Sum.inr (Prod.ext hadj.1.symm rfl)
                 exact (Adj.reachable (show (G.induce (B' k)).Adj
-                  ⟨u₁, show .inr (i₀, u₁) ∈ B k from h1 ▸ b₁.2⟩
+                  ⟨u₁, show .inr (i₀, u₁) ∈ B k from h1 ▸ b₁.property⟩
                   ⟨p₂.2, show .inr (i₀, p₂.2) ∈ B k from hb2 ▸ hb₂⟩ from hadj.2)).trans
                   (ih (fun z hz ↦ hr z (List.mem_cons_of_mem _ hz)) hb2 h3)
           have hreach_v₀ : (.inl () : Unit ⊕ (Fin 3 × V)) ∈ B k₀ →
@@ -1386,8 +1398,8 @@ private lemma exists_two_degree_le_two_aux :
                 (G.induce (B' k₀)).Reachable ⟨u, hu⟩ ⟨v₀, hv₀⟩ := fun hinl u hu ↦ by
             obtain ⟨q⟩ := (hB.connected k₀).preconnected ⟨.inr (i₀, u), hu⟩ ⟨.inl (), hinl⟩
             have hstep : ∀ {c₁ c₂ : B k₀} (s : (H.induce (B k₀)).Walk c₁ c₂) {w : V},
-                (hw : c₁.1 = .inr (i₀, w)) → c₂.1 = .inl () → ∃ hv₀ : v₀ ∈ B' k₀,
-                  (G.induce (B' k₀)).Reachable ⟨w, show .inr (i₀, w) ∈ B k₀ from hw ▸ c₁.2⟩
+                (hw : c₁.val = .inr (i₀, w)) → c₂.val = .inl () → ∃ hv₀ : v₀ ∈ B' k₀,
+                  (G.induce (B' k₀)).Reachable ⟨w, show .inr (i₀, w) ∈ B k₀ from hw ▸ c₁.property⟩
                     ⟨v₀, hv₀⟩ := fun s ↦ by
               induction s with
               | nil => intro w h1 h2; rw [h1] at h2; cases h2
@@ -1395,13 +1407,13 @@ private lemma exists_two_degree_le_two_aux :
                 intro w h1 h3; rcases d₂ with ⟨_ | p₂, hd₂⟩
                 · have hadj : H.Adj (.inr (i₀, w)) (.inl ()) := by rw [← h1]; exact hd12
                   obtain rfl : w = v₀ := hadj
-                  exact ⟨show .inr (i₀, w) ∈ B k₀ from h1 ▸ d₁.2, .refl _⟩
+                  exact ⟨show .inr (i₀, w) ∈ B k₀ from h1 ▸ d₁.property, .refl _⟩
                 · have hadj : H.Adj (.inr (i₀, w)) (.inr p₂) := by rw [← h1]; exact hd12
                   have hp2 : (.inr p₂ : Unit ⊕ (Fin 3 × V)) = .inr (i₀, p₂.2) :=
                     congrArg Sum.inr (Prod.ext hadj.1.symm rfl)
                   obtain ⟨hv₀, hr⟩ := ih hp2 h3
                   exact ⟨hv₀, (Adj.reachable (show (G.induce (B' k₀)).Adj
-                    ⟨w, show .inr (i₀, w) ∈ B k₀ from h1 ▸ d₁.2⟩
+                    ⟨w, show .inr (i₀, w) ∈ B k₀ from h1 ▸ d₁.property⟩
                     ⟨p₂.2, show .inr (i₀, p₂.2) ∈ B k₀ from hp2 ▸ hd₂⟩ from hadj.2)).trans hr⟩
             exact hstep q rfl rfl
           have hB'_ne : ∀ k : Fin 4, (B' k).Nonempty := fun k ↦
@@ -1431,8 +1443,8 @@ private lemma exists_two_degree_le_two_aux :
             · obtain ⟨q⟩ := (hB.connected k).preconnected ⟨.inr (i₀, u₁), hu₁⟩ ⟨.inr (i₀, u₂), hu₂⟩
               exact hwalk_no_inl q (fun z _ hz ↦ by
                 by_cases hk : k = k₀
-                · subst hk; exact h_inl_mem ⟨rfl, hz ▸ z.2⟩
-                · exact hk₀_not k hk (hz ▸ z.2)) rfl rfl
+                · subst hk; exact h_inl_mem ⟨rfl, hz ▸ z.property⟩
+                · exact hk₀_not k hk (hz ▸ z.property)) rfl rfl
           · exact fun a b hab ↦ Set.disjoint_left.mpr fun u hua hub ↦
               Set.disjoint_left.mp (hB.disjoint hab) hua hub
           · intro a b hab

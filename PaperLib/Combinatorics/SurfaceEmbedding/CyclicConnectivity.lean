@@ -57,6 +57,12 @@ cubic cut-classification lemmas on `G.paEdgeBdy U` and `G.induce U`:
 * `SimpleGraph.not_hasCycleInSet_or_compl_of_isCyclicallyEdgeConnected`,
   `SimpleGraph.exists_four_bond_of_cyclically_four_not_five`.
 * `SimpleGraph.exists_bool_eq_of_bipartite_cubic_paEdgeBdy_three`.
+
+## References
+
+* Meike Weiß, Alice C. Niemeyer, *Strong Embeddings of 3-Connected Cubic Planar Graphs on
+  Surfaces of non-negative Euler Characteristic*, arXiv:2407.17972 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -229,7 +235,7 @@ theorem sum_degree_eq_two_mul_ncard_induce_add_ncard_paEdgeBdy [Fintype V] {G : 
     intro v _
     rw [← card_neighborFinset_eq_degree, Finset.card_inter_add_card_sdiff]
   let _ : DecidableRel (G.induce (S : Set V)).Adj :=
-    fun a b ↦ inferInstanceAs (Decidable (G.Adj a.1 b.1))
+    fun a b ↦ inferInstanceAs (Decidable (G.Adj a.val b.val))
   have hind : ∑ v ∈ S, (G.neighborFinset v ∩ S).card =
       2 * (G.induce (S : Set V)).edgeSet.ncard := by
     rw [← Set.fintypeCard_eq_ncard, ← edgeFinset_card,
@@ -342,8 +348,8 @@ theorem connected_induce_of_isEdgeConnected_three_of_ncard_paEdgeBdy_le_five [Fi
   let W₂ : Set V := U \ W₁
   have hW₁_sub : W₁ ⊆ U := fun _ ⟨hv, _⟩ ↦ hv
   have hW₂_sub : W₂ ⊆ U := Set.sdiff_subset
-  have hW₁_ne : W₁.Nonempty := ⟨a.1, a.2, Reachable.refl _⟩
-  have hW₂_ne : W₂.Nonempty := ⟨b.1, b.2, fun ⟨_, hrb⟩ ↦ hnr hrb⟩
+  have hW₁_ne : W₁.Nonempty := ⟨a.val, a.property, Reachable.refl _⟩
+  have hW₂_ne : W₂.Nonempty := ⟨b.val, b.property, fun ⟨_, hrb⟩ ↦ hnr hrb⟩
   have hW₁c_ne : W₁ᶜ.Nonempty := hUc.mono (Set.compl_subset_compl.mpr hW₁_sub)
   have hW₂c_ne : W₂ᶜ.Nonempty := hUc.mono (Set.compl_subset_compl.mpr hW₂_sub)
   have hno_cross : ∀ ⦃x y : V⦄, x ∈ W₁ → y ∈ W₂ → ¬ G.Adj x y := by
@@ -458,7 +464,7 @@ theorem ncard_eq_two_and_exists_adj_of_cubic_of_not_hasCycleInSet_of_paEdgeBdy_e
   obtain ⟨e, he⟩ := hene
   induction e using Sym2.ind with | _ a b =>
   rw [mem_edgeSet] at he
-  exact ⟨hcard, a.1, a.2, b.1, b.2, fun hEq ↦ he.ne (Subtype.ext hEq), he⟩
+  exact ⟨hcard, a.val, a.property, b.val, b.property, fun hEq ↦ he.ne (Subtype.ext hEq), he⟩
 
 end HasCycleInSet
 
@@ -480,12 +486,12 @@ private lemma hasCycleInComponent_deleteEdges_paEdgeBdy_of_hasCycleInSet {G : Si
         refine deleteEdges_adj.mpr ⟨hxy, fun hmem ↦ ?_⟩
         obtain ⟨_, ⟨hx, hy⟩ | ⟨hy, hx⟩⟩ := mem_edgeBoundary_pair.mp hmem
         · rcases hsub with rfl | rfl
-          · exact hy y.2
-          · exact x.2 hx
+          · exact hy y.property
+          · exact x.property hx
         · rcases hsub with rfl | rfl
-          · exact hx x.2
-          · exact y.2 hy }
-  exact ⟨u.1, u.2, u.1, p.map ι, rfl, hp.map Subtype.val_injective⟩
+          · exact hx x.property
+          · exact y.property hy }
+  exact ⟨u.val, u.property, u.val, p.map ι, rfl, hp.map Subtype.val_injective⟩
 
 /-- If `G` is cyclically `k`-edge connected and `U : Set V` has fewer than `k` boundary edges,
 then at least one of `G.induce U` or `G.induce Uᶜ` is acyclic. -/
@@ -545,8 +551,8 @@ theorem exists_four_bond_of_cyclically_four_not_five [Finite V] {G : SimpleGraph
   have hU_cyc : G.HasCycleInSet U := hasCycleInSet_of_sub (fun _ h ↦ h) hc₁
   have hUc_cyc : G.HasCycleInSet Uᶜ :=
     hasCycleInSet_of_sub (fun _ h hv ↦ hcne (hv.symm.trans h)) hc₂
-  have hU_ne : U.Nonempty := by obtain ⟨u₀, _⟩ := hU_cyc; exact ⟨u₀.1, u₀.2⟩
-  have hUc_ne : Uᶜ.Nonempty := by obtain ⟨v₀, _⟩ := hUc_cyc; exact ⟨v₀.1, v₀.2⟩
+  have hU_ne : U.Nonempty := by obtain ⟨u₀, _⟩ := hU_cyc; exact ⟨u₀.val, u₀.property⟩
+  have hUc_ne : Uᶜ.Nonempty := by obtain ⟨v₀, _⟩ := hUc_cyc; exact ⟨v₀.val, v₀.property⟩
   have hbd_sub : G.paEdgeBdy U ⊆ A := by
     intro e he
     induction e using Sym2.ind with | _ a b =>
@@ -599,7 +605,7 @@ theorem exists_bool_eq_of_bipartite_cubic_paEdgeBdy_three [Fintype V] {G : Simpl
       induction e using Sym2.ind with | _ a b =>
       simp only [mem_edgeSet, induce_adj, Set.mem_empty_iff_false, iff_false]
       intro hadj
-      exact hcol hadj (a.2.2.trans b.2.2.symm)
+      exact hcol hadj (a.property.2.trans b.property.2.symm)
     simpa [he] using hcubic.mul_ncard_eq_two_mul_ncard_induce_add_ncard_paEdgeBdy (U_col c)
   have hbd_un : G.paEdgeBdy U = E_col true ∪ E_col false := by
     ext e

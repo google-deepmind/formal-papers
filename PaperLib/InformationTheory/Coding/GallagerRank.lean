@@ -28,6 +28,13 @@ non-vacuity and sharpness rank witnesses.
   `eventually_prob_rank_lt_sub_one_of_even`, `scaledBalance`, `tendsto_prob_rank_eq_of_odd`,
   `tendsto_prob_rank_eq_sub_one_of_even`.
 - **Concrete rank witnesses**: `rank_even_witness_eq_sub_one`, `rank_odd_witness_full`.
+
+## References
+
+* Benedikt Placke, Grace M. Sommers, Nikolas P. Breuckmann, Tibor Rakovszky, Vedika Khemani,
+  *Expansion creates spin-glass order in finite-connectivity models: a rigorous and intuitive
+  approach from the theory of LDPC codes*, arXiv:2507.13342 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -221,7 +228,7 @@ private lemma evenPoly_le_exp_sq {ℓ : ℕ} {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x 
           refine Finset.sum_le_sum fun s hs ↦ ?_
           have hsne : s ≠ ∅ := (Finset.mem_erase.mp hs).1
           have hsev : Even #s := (Finset.mem_filter.mp (Finset.mem_erase.mp hs).2).2
-          have hpos : 0 < #s := Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hsne)
+          have hpos : 0 < #s := Finset.card_pos.mpr (Finset.ne_empty_iff_nonempty.mp hsne)
           have h2 : 2 ≤ #s := by rcases hsev with ⟨k, hk⟩; omega
           exact pow_le_pow_of_le_one hx0 hx1 h2
       _ = (#(E.erase ∅) : ℝ) * x ^ 2 := by simp
@@ -708,7 +715,8 @@ private lemma rank_term_small_le {n m ℓ r w : ℕ} (h : n * ℓ = m * r)
             rw [← sum_even_finsets]
             exact Finset.sum_nonneg fun _ _ ↦ pow_nonneg hx_pos.le _
           exact pow_le_pow_left₀ hev_nn (evenPoly_le_exp_sq hx_pos.le hx_le1) n
-      _ = Real.exp ((n : ℝ) * (2 : ℝ) ^ ℓ * x ^ 2) := by rw [← Real.exp_nat_mul]; congr 1; ring
+      _ = Real.exp ((n : ℝ) * (2 : ℝ) ^ ℓ * x ^ 2) := by
+          rw [← Real.exp_natCast_mul]; congr 1; ring
   have hbal : (n : ℝ) * (ℓ : ℝ) = (m : ℝ) * (r : ℝ) := by exact_mod_cast h
   have hexp_arg : (n : ℝ) * (2 : ℝ) ^ ℓ * x ^ 2 = ((r : ℝ) * (2 : ℝ) ^ ℓ / (ℓ : ℝ)) * (w : ℝ) := by
     rw [Real.sq_sqrt (div_nonneg hw_pos.le hm_pos.le)]
@@ -748,8 +756,8 @@ private lemma rank_term_small_le {n m ℓ r w : ℕ} (h : n * ℓ = m * r)
   have hexp_eq : Real.exp (w : ℝ) * Real.exp (((r : ℝ) * (2 : ℝ) ^ ℓ / (ℓ : ℝ)) * (w : ℝ)) =
       Real.exp ((w : ℝ) * (1 + (r : ℝ) * (2 : ℝ) ^ ℓ / (ℓ : ℝ))) := by
     rw [← Real.exp_add]; congr 1; ring
-  rw [mul_div_assoc, mul_pow, hmw_w, hmw_rw, hxpow, ← Real.exp_nat_mul, mul_one, mul_pow,
-    ← Real.exp_nat_mul, ← Real.rpow_natCast ((w / m) ^ _), ← Real.rpow_mul hwm_pos.le, div_div]
+  rw [mul_div_assoc, mul_pow, hmw_w, hmw_rw, hxpow, ← Real.exp_natCast_mul, mul_one, mul_pow,
+    ← Real.exp_natCast_mul, ← Real.rpow_natCast ((w / m) ^ _), ← Real.rpow_mul hwm_pos.le, div_div]
   calc Real.exp (w : ℝ) * ((w : ℝ) / (m : ℝ)) ^ (-(w : ℝ)) *
         (Real.exp ((r : ℝ) * (2 : ℝ) ^ ℓ / (ℓ : ℝ) * (w : ℝ)) /
           (((w : ℝ) / (m : ℝ)) ^ ((r : ℝ) / 2 * (w : ℝ)) *
@@ -1233,8 +1241,9 @@ theorem rank_even_witness_eq_sub_one :
     have h0 : (parityCheckMatrix (n := 2) (m := 2) (ℓ := 2) (r := 2) h π).rank = 0 := by omega
     have hzero : parityCheckMatrix (n := 2) (m := 2) (ℓ := 2) (r := 2) h π = 0 := by
       have hr : LinearMap.range
-          (parityCheckMatrix (n := 2) (m := 2) (ℓ := 2) (r := 2) h π).mulVecLin = ⊥ :=
-        Submodule.finrank_eq_zero.mp h0
+          (parityCheckMatrix (n := 2) (m := 2) (ℓ := 2) (r := 2) h π).mulVecLin = ⊥ := by
+        rw [Matrix.range_mulVecLin]
+        exact Submodule.finrank_eq_zero.mp ((Matrix.finrank_span_range_col _).trans h0)
       ext c v
       have hmem : (parityCheckMatrix (n := 2) (m := 2) (ℓ := 2) (r := 2) h π).mulVecLin
             (Pi.single v 1) ∈

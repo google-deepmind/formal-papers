@@ -217,19 +217,19 @@ def periodicL2ToVolCLE (d : ℕ) {L : ℝ} (hL : 0 < L) :
   have hle₂ : periodicBoxMeasure d L ≤
       ENNReal.ofReal (L ^ d) • (volume : Measure (UnitAddTorus (Fin d))) := by
     rw [periodicBoxMeasure_def]
-  refine ContinuousLinearEquiv.equivOfInverse
+  refine ContinuousLinearEquiv.ofContinuousLinearMap
     (Lp.LpToLpOfMeasureLeSMul ENNReal.ofReal_ne_top hle₁)
     (Lp.LpToLpOfMeasureLeSMul ENNReal.ofReal_ne_top hle₂)
-    (fun f ↦ Lp.ext ?_) (fun g ↦ Lp.ext ?_)
-  · have h1 := Lp.coeFn_LpToLpOfMeasureLeSMul ENNReal.ofReal_ne_top hle₂
-      (Lp.LpToLpOfMeasureLeSMul ENNReal.ofReal_ne_top hle₁ f)
-    have h2 := (ae_periodicBoxMeasure_iff hL).2
-      (Lp.coeFn_LpToLpOfMeasureLeSMul ENNReal.ofReal_ne_top hle₁ f)
-    exact h1.trans h2
+    (ContinuousLinearMap.ext fun g ↦ Lp.ext ?_) (ContinuousLinearMap.ext fun f ↦ Lp.ext ?_)
   · have h1 := Lp.coeFn_LpToLpOfMeasureLeSMul ENNReal.ofReal_ne_top hle₁
       (Lp.LpToLpOfMeasureLeSMul ENNReal.ofReal_ne_top hle₂ g)
     have h2 := (ae_periodicBoxMeasure_iff hL).1
       (Lp.coeFn_LpToLpOfMeasureLeSMul ENNReal.ofReal_ne_top hle₂ g)
+    exact h1.trans h2
+  · have h1 := Lp.coeFn_LpToLpOfMeasureLeSMul ENNReal.ofReal_ne_top hle₂
+      (Lp.LpToLpOfMeasureLeSMul ENNReal.ofReal_ne_top hle₁ f)
+    have h2 := (ae_periodicBoxMeasure_iff hL).2
+      (Lp.coeFn_LpToLpOfMeasureLeSMul ENNReal.ofReal_ne_top hle₁ f)
     exact h1.trans h2
 
 /-- `periodicL2ToVolCLE` preserves underlying functions almost everywhere. -/
@@ -437,7 +437,7 @@ private def complexOfCoeffs {d : ℕ} (c s : (Fin d → ℤ) → ℝ)
 private theorem mFourierCoeff_complexOfCoeffs {d : ℕ} (c s : (Fin d → ℤ) → ℝ)
     (hsum : Summable fun k : Fin d → ℤ ↦ c k ^ 2 + s k ^ 2) (k : Fin d → ℤ) :
     mFourierCoeff (complexOfCoeffs c s hsum) k = (c k : ℂ) + (s k : ℂ) * I := by
-  rw [← mFourierReprVol_apply, complexOfCoeffs, LinearIsometryEquiv.apply_symm_apply]
+  rw [← mFourierReprVol_apply, complexOfCoeffs, LinearIsometryEquiv.apply_symm_apply, lp.coe_mk]
 
 private theorem complexOfCoeffs_im_eq_zero_ae {d : ℕ} (c s : (Fin d → ℤ) → ℝ)
     (hc : ∀ k, c (-k) = c k) (hs : ∀ k, s (-k) = -s k)
@@ -988,7 +988,7 @@ private theorem isClosed_range_toSeq :
     exact tendsto_nhds_unique h1 (hcoeff k)
   have hv_mem : MemPeriodicSobolev L m v := by
     rw [memPeriodicSobolev_iff]
-    have hy_sum := (memℓp_gen_iff (by norm_num : 0 < (2 : ℝ≥0∞).toReal)).1 y.2
+    have hy_sum := (memℓp_gen_iff (by norm_num : 0 < (2 : ℝ≥0∞).toReal)).1 y.memℓp
     have hpos : L ^ d ≠ 0 := (pow_pos hL.out d).ne'
     refine (hy_sum.mul_left (L ^ d)⁻¹).congr fun k ↦ ?_
     rw [hy_eq k, ENNReal.toReal_ofNat, Real.rpow_two, WithLp.prod_norm_sq_eq_of_L2]

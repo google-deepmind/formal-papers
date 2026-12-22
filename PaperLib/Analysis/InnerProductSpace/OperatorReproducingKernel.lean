@@ -708,7 +708,7 @@ theorem IsGBesselFamily.norm_gAnalysisCLM_le {L : J → H →L[𝕜] Y} {B : ℝ
 
 private lemma sum_single_lp_two_apply [DecidableEq J] (s : Finset J) (ξ : J → Y) (i : J) :
     (∑ j ∈ s, lp.single (E := fun _ : J ↦ Y) 2 j (ξ j)) i = if i ∈ s then ξ i else 0 := by
-  rw [lp.coeFn_sum, Finset.sum_apply]
+  rw [FunLike.coe_sum, Finset.sum_apply]
   trans ∑ j ∈ s, if i = j then ξ j else 0
   · refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [lp.coeFn_single, Pi.single_apply]
@@ -865,7 +865,7 @@ theorem isGBesselFamily_of_unitSphere_synthesis_le {L : J → H →L[𝕜] Y} {c
       have hfun : (fun j ↦ (L j).adjoint (u j)) =
           fun j ↦ if j ∈ s then ((‖x‖⁻¹ : ℝ) : 𝕜) • (L j).adjoint (ξ j) else 0 := by
         ext j
-        simp only [u, lp.coeFn_smul, Pi.smul_apply, x, sum_single_lp_two_apply s ξ j]
+        simp only [u, FunLike.coe_smul, Pi.smul_apply, x, sum_single_lp_two_apply s ξ j]
         split_ifs <;> simp
       rw [hfun, tsum_eq_sum (s := s) (fun j hj ↦ by simp only [hj, ↓reduceIte]), Finset.smul_sum]
       exact Finset.sum_congr rfl fun j hj ↦ by simp only [hj, ↓reduceIte]

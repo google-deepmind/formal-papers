@@ -17,7 +17,8 @@ import TauCeti.Analysis.Normed.Algebra.Arens.ApproximateUnit
 import TauCeti.Analysis.Normed.Module.Dual.Functoriality
 import TauCeti.Analysis.Normed.Module.Dual.Goldstine
 import TauCeti.Analysis.Normed.Module.Dual.Submodule
-import TauCeti.Analysis.Normed.Module.HahnBanach
+import TauCeti.Analysis.Normed.Module.HahnBanach.Basic
+import TauCeti.Analysis.Normed.Module.HahnBanach.Nonarchimedean
 import TauCeti.Analysis.LocallyConvex.Mazur
 
 /-!
@@ -36,6 +37,11 @@ units.
 * `Subalgebra.exists_nontrivial_isMIdeal`
 * `Subalgebra.exists_twoSidedIdeal_hasBoundedApproxUnit_not_isMIdeal`
 * `Subalgebra.exists_twoSidedIdeal_hasContractiveLeftApproxUnit_not_isMIdeal`
+
+## References
+
+* Charalampos Magiatis, *Ideals with approximate unit in semicrossed products*, arXiv:2301.04380
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -198,8 +204,8 @@ private lemma approx_unit_from_weak_left_right {J : Type*}
     · simp
   have hcut_ev : ∀ᶠ u in l, cut u = u := by
     filter_upwards [hl_ball] with u hu; exact ite_eq_left_iff.mpr fun h ↦ absurd hu h
-  let φ : J → (↥F → J) × (↥F → J) := fun u ↦ (fun a ↦ cut u * a.1, fun a ↦ a.1 * cut u)
-  let target : (↥F → J) × (↥F → J) := (fun a ↦ a.1, fun a ↦ a.1)
+  let φ : J → (↥F → J) × (↥F → J) := fun u ↦ (fun a ↦ cut u * a.val, fun a ↦ a.val * cut u)
+  let target : (↥F → J) × (↥F → J) := (fun a ↦ a.val, fun a ↦ a.val)
   have hweak_prod :
       Tendsto (fun u ↦ toWeakSpace ℝ ((↥F → J) × (↥F → J)) (φ u)) l
         (𝓝 (toWeakSpace ℝ ((↥F → J) × (↥F → J)) target)) := by
@@ -243,18 +249,18 @@ private lemma approx_unit_from_weak_left_right {J : Type*}
         | @insert a s has ih => simp only [Finset.sum_insert has]; exact (hg a).add ih
       exact aux Finset.univ
     have htend := Tendsto.add
-      (hsum_tend fun a ↦ h_real (L a) (hl_left a.1))
-      (hsum_tend fun a ↦ h_real (R a) (hl_right a.1))
+      (hsum_tend fun a ↦ h_real (L a) (hl_left a.val))
+      (hsum_tend fun a ↦ h_real (R a) (hl_right a.val))
     exact (htend.congr fun u ↦ (hΦ_eq _ _).symm).trans_eq (congrArg 𝓝 (hΦ_eq _ _).symm)
   let K : Set ((↥F → J) × (↥F → J)) :=
-    { z | ∃ u ∈ Metric.closedBall (0 : J) 1, z = (fun a ↦ u * a.1, fun a ↦ a.1 * u) }
+    { z | ∃ u ∈ Metric.closedBall (0 : J) 1, z = (fun a ↦ u * a.val, fun a ↦ a.val * u) }
   have hK_conv : Convex ℝ K := by
     rintro _ ⟨u, hu, rfl⟩ _ ⟨v, hv, rfl⟩ s t hs ht hst
     refine ⟨s • u + t • v, (convex_closedBall (0 : J) 1) hu hv hs ht hst, ?_⟩
     refine Prod.ext (funext fun a ↦ ?_) (funext fun a ↦ ?_)
-    · change s • (u * a.1) + t • (v * a.1) = (s • u + t • v) * a.1
+    · change s • (u * a.val) + t • (v * a.val) = (s • u + t • v) * a.val
       rw [add_mul, smul_mul_assoc, smul_mul_assoc]
-    · change s • (a.1 * u) + t • (a.1 * v) = a.1 * (s • u + t • v)
+    · change s • (a.val * u) + t • (a.val * v) = a.val * (s • u + t • v)
       rw [mul_add, mul_smul_comm, mul_smul_comm]
   have hhull_sub : convexHull ℝ (range φ) ⊆ K := convexHull_min (range_subset_iff.mpr fun u ↦
     ⟨cut u, by simpa [Metric.mem_closedBall, dist_zero_right] using hcut_norm u, rfl⟩) hK_conv
@@ -266,9 +272,9 @@ private lemma approx_unit_from_weak_left_right {J : Type*}
   dsimp only [target] at hz_dist
   refine ⟨?_, ?_⟩
   · rw [dist_eq_norm]
-    exact (norm_le_pi_norm (fun b : ↥F ↦ u * b.1 - b.1) ⟨a, ha⟩).trans_lt hz_dist.1
+    exact (norm_le_pi_norm (fun b : ↥F ↦ u * b.val - b.val) ⟨a, ha⟩).trans_lt hz_dist.1
   · rw [dist_eq_norm]
-    exact (norm_le_pi_norm (fun b : ↥F ↦ b.1 * u - b.1) ⟨a, ha⟩).trans_lt hz_dist.2
+    exact (norm_le_pi_norm (fun b : ↥F ↦ b.val * u - b.val) ⟨a, ha⟩).trans_lt hz_dist.2
 
 end EffrosRuanHelpers
 
@@ -283,7 +289,7 @@ variable {C : Type*} [CStarAlgebra C]
 
 private noncomputable def nonUnitalSubalgebraValLI {A : Subalgebra ℂ C}
     (J : NonUnitalSubalgebra ℂ ↥A) : ↥J →ₗᵢ[ℂ] ↥A where
-  toLinearMap := { toFun x := x.1, map_add' _ _ := rfl, map_smul' _ _ := rfl }
+  toLinearMap := { toFun x := x.val, map_add' _ _ := rfl, map_smul' _ _ := rfl }
   norm_map' _ := rfl
 
 private noncomputable def bidualInclJ {A : Subalgebra ℂ C} (J : NonUnitalSubalgebra ℂ ↥A) :
@@ -321,8 +327,9 @@ private lemma bidualInclJ_mem_closure_range {A : Subalgebra ℂ C}
     (J : NonUnitalSubalgebra ℂ ↥A) (E : StrongDual ℂ (StrongDual ℂ ↥J)) :
     StrongDual.toWeakDual (bidualInclJ J E) ∈ closure (range fun u : ↥J ↦
       StrongDual.toWeakDual (NormedSpace.inclusionInDoubleDual ℂ ↥A (u : ↥A))) := by
-  have hcont := ContinuousLinearMap.continuous_toWeakDual_precomp_precomp
-    (nonUnitalSubalgebraValLI J).toContinuousLinearMap
+  have hcont := WeakDual.continuous_precomp
+    (ContinuousLinearMap.precomp ℂ (nonUnitalSubalgebraValLI J).toContinuousLinearMap :
+      StrongDual ℂ ↥A →L[ℂ] StrongDual ℂ ↥J)
   have hmem : StrongDual.toWeakDual E ∈
       closure (range (NormedSpace.inclusionInDoubleDualWeak ℂ ↥J)) :=
     (NormedSpace.denseRange_inclusionInDoubleDualWeak ℂ ↥J).closure_range ▸ Set.mem_univ _
@@ -340,7 +347,7 @@ private lemma isMIdeal_submodule_twoSided (A : Subalgebra ℂ C) [Nontrivial C]
   obtain ⟨hJ_closed, hJ_lsum⟩ := Submodule.isMIdeal_iff.mp hJ
   obtain ⟨P, hP, hPr⟩ := Submodule.isLSummand_iff.mp hJ_lsum
   let Q : StrongDual ℂ ↥A →L[ℂ] StrongDual ℂ ↥A := 1 - P
-  have hQ : NormedSpace.IsLProjection (StrongDual ℂ ↥A) Q := hP.one_sub
+  have hQ : IsLprojection (StrongDual ℂ ↥A) Q := hP.Lcomplement
   let Pi : StrongDual ℂ (StrongDual ℂ ↥A) →L[ℂ] StrongDual ℂ (StrongDual ℂ ↥A) :=
     ContinuousLinearMap.precomp ℂ Q
   have hmem_range (Φ : StrongDual ℂ (StrongDual ℂ ↥A)) :
@@ -351,7 +358,7 @@ private lemma isMIdeal_submodule_twoSided (A : Subalgebra ℂ C) [Nontrivial C]
       rw [← h1, ← hPr, LinearMap.mem_range]; rfl
     constructor
     · intro hΦ f hf; obtain ⟨g, rfl⟩ := (hann f).mp hf
-      have hQP : Q (P g) = 0 := DFunLike.congr_fun hP.isIdempotentElem.one_sub_mul_self g
+      have hQP : Q (P g) = 0 := DFunLike.congr_fun hP.proj.one_sub_mul_self g
       calc Φ (P g) = Pi Φ (P g) := by rw [hΦ]
         _ = Φ (Q (P g)) := rfl
         _ = 0 := by rw [hQP, map_zero]
@@ -391,7 +398,7 @@ private lemma isMIdeal_forward_cau (A : Subalgebra ℂ C) [Nontrivial C]
   obtain ⟨_, hJ_lsum⟩ := Submodule.isMIdeal_iff.mp hJ
   obtain ⟨P, hP, hPr⟩ := Submodule.isLSummand_iff.mp hJ_lsum
   let Q : StrongDual ℂ ↥A →L[ℂ] StrongDual ℂ ↥A := 1 - P
-  have hQ : NormedSpace.IsLProjection (StrongDual ℂ ↥A) Q := hP.one_sub
+  have hQ : IsLprojection (StrongDual ℂ ↥A) Q := hP.Lcomplement
   let PiOp : StrongDual ℂ (StrongDual ℂ ↥A) →L[ℂ] StrongDual ℂ (StrongDual ℂ ↥A) :=
     ContinuousLinearMap.precomp ℂ Q
   let ι1 : StrongDual ℂ (StrongDual ℂ ↥A) := NormedSpace.inclusionInDoubleDual ℂ ↥A 1
@@ -402,7 +409,7 @@ private lemma isMIdeal_forward_cau (A : Subalgebra ℂ C) [Nontrivial C]
       have h1 : f ∈ J.toSubmodule.orthogonalBilin (topDualPairing ℂ ↥A).flip :=
         Submodule.mem_orthogonalBilin.mpr hf
       rw [← hPr] at h1; exact LinearMap.mem_range.mp h1
-    have hQP : Q (P g) = 0 := DFunLike.congr_fun hP.isIdempotentElem.one_sub_mul_self g
+    have hQP : Q (P g) = 0 := DFunLike.congr_fun hP.proj.one_sub_mul_self g
     change ι1 (Q (P g)) = 0; rw [hQP, map_zero]
   obtain ⟨E, hE_norm, hE_eq⟩ := exists_bidualLift_of_annihilator J he_ann
   have hE_le1 : ‖E‖ ≤ 1 := hE_norm.trans
@@ -425,8 +432,9 @@ private lemma isMIdeal_forward_cau (A : Subalgebra ℂ C) [Nontrivial C]
     simpa [Metric.mem_closedBall, dist_zero_right] using hu
   have hl_incl : Tendsto (fun u : ↥J ↦ StrongDual.toWeakDual
       (NormedSpace.inclusionInDoubleDual ℂ ↥A (u : ↥A))) l (𝓝 (StrongDual.toWeakDual e)) := by
-    have hcont := ContinuousLinearMap.continuous_toWeakDual_precomp_precomp
-      (nonUnitalSubalgebraValLI J).toContinuousLinearMap
+    have hcont := WeakDual.continuous_precomp
+      (ContinuousLinearMap.precomp ℂ (nonUnitalSubalgebraValLI J).toContinuousLinearMap :
+        StrongDual ℂ ↥A →L[ℂ] StrongDual ℂ ↥J)
     have hc : Tendsto jMap l (𝓝 (StrongDual.toWeakDual E)) := tendsto_inf_left tendsto_comap
     have h1 := (hcont.tendsto (StrongDual.toWeakDual E)).comp hc
     change Tendsto _ l (𝓝 (StrongDual.toWeakDual (bidualInclJ J E))) at h1
@@ -440,7 +448,7 @@ private lemma isMIdeal_forward_cau (A : Subalgebra ℂ C) [Nontrivial C]
     ext f
     have hPa : P f ∈ J.toSubmodule.orthogonalBilin (topDualPairing ℂ ↥A).flip := by
       rw [← hPr]; exact ⟨f, rfl⟩
-    have h0 : P f (a : ↥A) = 0 := Submodule.mem_orthogonalBilin.mp hPa (a : ↥A) a.2
+    have h0 : P f (a : ↥A) = 0 := Submodule.mem_orthogonalBilin.mp hPa (a : ↥A) a.property
     change f (a : ↥A) - P f (a : ↥A) = f (a : ↥A); rw [h0, sub_zero]
   have hl_left (a : ↥J) :
       Tendsto (fun u ↦ toWeakSpace ℂ ↥J (u * a)) l (𝓝 (toWeakSpace ℂ ↥J a)) := by
@@ -504,8 +512,8 @@ private lemma cluster_idempotent_of_cau (A : Subalgebra ℂ C)
     exact ⟨u, huS, hVT hV_mem⟩
   have hl'_tend : Tendsto φ l' (𝓝 (StrongDual.toWeakDual e)) := tendsto_inf_right tendsto_comap
   have he_ann (f : StrongDual ℂ ↥A) (hf : ∀ x ∈ J, f x = 0) : e f = 0 :=
-    tendsto_nhds_unique (((WeakDual.eval_continuous f).tendsto _).comp hl'_tend)
-      (tendsto_const_nhds.congr' (Eventually.of_forall fun u ↦ (hf (u : ↥A) u.2).symm))
+    tendsto_nhds_unique (((WeakDual.continuous_eval continuous_id f).tendsto _).comp hl'_tend)
+      (tendsto_const_nhds.congr' (Eventually.of_forall fun u ↦ (hf (u : ↥A) u.property).symm))
   have he_mul_j (a : ↥J) :
       TauCeti.arensMul ℂ ↥A e (NormedSpace.inclusionInDoubleDual ℂ ↥A (a : ↥A)) =
         NormedSpace.inclusionInDoubleDual ℂ ↥A (a : ↥A) ∧
@@ -513,10 +521,10 @@ private lemma cluster_idempotent_of_cau (A : Subalgebra ℂ C)
         NormedSpace.inclusionInDoubleDual ℂ ↥A (a : ↥A) := by
     constructor <;> refine ContinuousLinearMap.ext fun f ↦ ?_
     · exact tendsto_nhds_unique (Subalgebra.tendsto_weakDual_arensMul_left hl'_tend (a : ↥A) f)
-        ((f.continuous.tendsto (a : ↥A)).comp ((continuous_subtype_val.tendsto a).comp
+        ((f.continuous.tendsto (a : ↥A)).comp ((continuous_subtypeVal.tendsto a).comp
           ((hl.tendsto_mul_right a).mono_left inf_le_left)))
     · exact tendsto_nhds_unique (Subalgebra.tendsto_weakDual_arensMul_right hl'_tend (a : ↥A) f)
-        ((f.continuous.tendsto (a : ↥A)).comp ((continuous_subtype_val.tendsto a).comp
+        ((f.continuous.tendsto (a : ↥A)).comp ((continuous_subtypeVal.tendsto a).comp
           ((hl.tendsto_mul_left a).mono_left inf_le_left)))
   have he_ideal (Φ : StrongDual ℂ (StrongDual ℂ ↥A)) (f : StrongDual ℂ ↥A)
       (hf : ∀ x ∈ J, f x = 0) :
@@ -527,16 +535,18 @@ private lemma cluster_idempotent_of_cau (A : Subalgebra ℂ C)
         TauCeti.arensMul ℂ ↥A (NormedSpace.inclusionInDoubleDual ℂ ↥A b) e f = 0 :=
       ⟨tendsto_nhds_unique (Subalgebra.tendsto_weakDual_arensMul_left hl'_tend b f)
         (tendsto_const_nhds.congr'
-          (Eventually.of_forall fun u ↦ (hf _ (hJ_ideal (u : ↥A) u.2 b).1).symm)),
+          (Eventually.of_forall fun u ↦ (hf _ (hJ_ideal (u : ↥A) u.property b).1).symm)),
        tendsto_nhds_unique (Subalgebra.tendsto_weakDual_arensMul_right hl'_tend b f)
         (tendsto_const_nhds.congr'
-          (Eventually.of_forall fun u ↦ (hf _ (hJ_ideal (u : ↥A) u.2 b).2).symm))⟩
-    exact ⟨congrFun (hdense.equalizer ((WeakDual.eval_continuous f).comp
-        (Subalgebra.continuous_toWeakDual_arensMul_right A e)) continuous_const (funext fun w ↦ by
+          (Eventually.of_forall fun u ↦ (hf _ (hJ_ideal (u : ↥A) u.property b).2).symm))⟩
+    exact ⟨congrFun (hdense.equalizer
+        (WeakDual.continuous_eval (Subalgebra.continuous_toWeakDual_arensMul_right A e) f)
+        continuous_const (funext fun w ↦ by
         obtain ⟨b, rfl⟩ := (toWeakSpace ℂ ↥A).surjective w; exact (hbase b).1))
         (StrongDual.toWeakDual Φ),
-      congrFun (hdense.equalizer ((WeakDual.eval_continuous f).comp
-        (TauCeti.continuous_toWeakDual_arensMul_left e)) continuous_const (funext fun w ↦ by
+      congrFun (hdense.equalizer
+        (WeakDual.continuous_eval (TauCeti.continuous_toWeakDual_arensMul_left e) f)
+        continuous_const (funext fun w ↦ by
         obtain ⟨b, rfl⟩ := (toWeakSpace ℂ ↥A).surjective w; exact (hbase b).2))
         (StrongDual.toWeakDual Φ)⟩
   have he_unit_ann (Ψ : StrongDual ℂ (StrongDual ℂ ↥A))
@@ -548,12 +558,12 @@ private lemma cluster_idempotent_of_cau (A : Subalgebra ℂ C)
       simpa only [hE_Ψ] using bidualInclJ_mem_closure_range J E_Ψ
     constructor <;> refine ContinuousLinearMap.ext fun f ↦ ?_
     · exact (isClosed_eq
-        ((WeakDual.eval_continuous f).comp (Subalgebra.continuous_toWeakDual_arensMul_right A e))
-        (WeakDual.eval_continuous f)).closure_subset_iff.mpr
+        (WeakDual.continuous_eval (Subalgebra.continuous_toWeakDual_arensMul_right A e) f)
+        (WeakDual.continuous_eval continuous_id f)).closure_subset_iff.mpr
         (by rintro _ ⟨u, rfl⟩; exact congrArg (fun X ↦ X f) (he_mul_j u).1) hclos
     · exact (isClosed_eq
-        ((WeakDual.eval_continuous f).comp (TauCeti.continuous_toWeakDual_arensMul_left e))
-        (WeakDual.eval_continuous f)).closure_subset_iff.mpr
+        (WeakDual.continuous_eval (TauCeti.continuous_toWeakDual_arensMul_left e) f)
+        (WeakDual.continuous_eval continuous_id f)).closure_subset_iff.mpr
         (by rintro _ ⟨u, rfl⟩; exact congrArg (fun X ↦ X f) (he_mul_j u).2) hclos
   have he_comm (Φ : StrongDual ℂ (StrongDual ℂ ↥A)) :
       TauCeti.arensMul ℂ ↥A e Φ = TauCeti.arensMul ℂ ↥A Φ e := by
@@ -575,8 +585,8 @@ private lemma precomp_op_of_arensMul_left (A : Subalgebra ℂ C)
       map_smul' c Φ := by
         change (TauCeti.arensMul ℂ ↥A e (c • WeakDual.toStrongDual Φ)) f = _
         rw [map_smul]; rfl
-      cont := (WeakDual.eval_continuous f).comp
-        (Subalgebra.continuous_toWeakDual_arensMul_right A e) }
+      cont := WeakDual.continuous_eval
+        (Subalgebra.continuous_toWeakDual_arensMul_right A e) f }
   have hQ_ex (f : StrongDual ℂ ↥A) :
       ∃ q : StrongDual ℂ ↥A, ∀ Φ : StrongDual ℂ (StrongDual ℂ ↥A),
         Φ q = TauCeti.arensMul ℂ ↥A e Φ f := by
@@ -628,8 +638,7 @@ private lemma isMIdeal_reverse (A : Subalgebra ℂ C)
     congrArg Subtype.val (show p * p = p by dsimp [p]; rw [← Subalgebra.bidualToVNA_mul, he_idem])
   have hpn : ‖pOp‖ ≤ 1 := (Subalgebra.norm_bidualToVNA A e).le.trans he_norm
   have horth := hilbert_orth_of_idem_norm_le_one pOp hpOp2 hpn
-  have hM_proj : NormedSpace.IsMProjection (StrongDual ℂ (StrongDual ℂ ↥A)) Pi := by
-    rw [NormedSpace.isMProjection_iff]
+  have hM_proj : IsMprojection (StrongDual ℂ (StrongDual ℂ ↥A)) Pi := by
     refine ⟨?_, fun Φ ↦ ?_⟩
     · ext Φ f; change (Pi (Pi Φ)) f = _
       rw [show Pi = ContinuousLinearMap.precomp ℂ Q from rfl, hprecomp_eq,
@@ -646,17 +655,17 @@ private lemma isMIdeal_reverse (A : Subalgebra ℂ C)
         rw [← Subalgebra.norm_bidualToVNA A, map_sub, hprecomp_eq, Subalgebra.bidualToVNA_mul]
       rw [hpx_norm, h1px_norm, ← Subalgebra.norm_bidualToVNA A Φ]
       exact vna_norm_eq_max_of_commute_orthProj pOp xOp hpOp2 hpn horth hcomm
-  have hQ : NormedSpace.IsLProjection (StrongDual ℂ ↥A) Q := by
+  have hQ : IsLprojection (StrongDual ℂ ↥A) Q := by
     dsimp only [Pi] at hM_proj
     exact NormedSpace.isMProjection_precomp_iff.mp hM_proj
   refine Submodule.isMIdeal_iff.mpr
-    ⟨hJ_closed, Submodule.isLSummand_iff.mpr ⟨1 - Q, hQ.one_sub, ?_⟩⟩
+    ⟨hJ_closed, Submodule.isLSummand_iff.mpr ⟨1 - Q, hQ.Lcomplement, ?_⟩⟩
   ext f
   simp only [LinearMap.mem_range, ContinuousLinearMap.coe_coe, Submodule.mem_orthogonalBilin,
     LinearMap.flip_apply, topDualPairing_apply]
   constructor
   · rintro ⟨g, rfl⟩ x hx
-    have hQ1 : Q ((1 - Q) g) = 0 := DFunLike.congr_fun hQ.isIdempotentElem.mul_one_sub_self g
+    have hQ1 : Q ((1 - Q) g) = 0 := DFunLike.congr_fun hQ.proj.mul_one_sub_self g
     have h1 := congrArg (fun Φ : StrongDual ℂ (StrongDual ℂ ↥A) ↦ Φ ((1 - Q) g))
       (he_mul_j ⟨x, hx⟩).1
     change TauCeti.arensMul ℂ ↥A e (NormedSpace.inclusionInDoubleDual ℂ ↥A x) ((1 - Q) g) =
@@ -739,29 +748,30 @@ private noncomputable def cstarMatrixEntryCLM (i j : Fin 2) :
       simpa only [one_mul] using CStarMatrix.norm_entry_le_norm (M := M) (i := i) (j := j)
 
 private lemma isClosed_entry_zero {A : Subalgebra ℂ (CStarMatrix (Fin 2) (Fin 2) ℂ)}
-    (i j : Fin 2) : IsClosed { M : ↥A | M.1 i j = 0 } :=
-  isClosed_singleton.preimage ((cstarMatrixEntryCLM i j).continuous.comp continuous_subtype_val)
+    (i j : Fin 2) : IsClosed { M : ↥A | M.val i j = 0 } :=
+  isClosed_singleton.preimage ((cstarMatrixEntryCLM i j).continuous.comp continuous_subtypeVal)
 
 private noncomputable def entry11ZeroIdeal
-    (A : Subalgebra ℂ (CStarMatrix (Fin 2) (Fin 2) ℂ)) (h10 : ∀ a : ↥A, a.1 1 0 = 0) :
+    (A : Subalgebra ℂ (CStarMatrix (Fin 2) (Fin 2) ℂ)) (h10 : ∀ a : ↥A, a.val 1 0 = 0) :
     NonUnitalSubalgebra ℂ ↥A where
-  carrier := { M : ↥A | M.1 1 1 = 0 }
+  carrier := { M : ↥A | M.val 1 1 = 0 }
   zero_mem' := rfl
   add_mem' {a b} ha hb := by
-    change a.1 1 1 + b.1 1 1 = 0; rw [show a.1 1 1 = 0 from ha, show b.1 1 1 = 0 from hb, add_zero]
-  smul_mem' c {a} ha := by change c * a.1 1 1 = 0; rw [show a.1 1 1 = 0 from ha, mul_zero]
+    change a.val 1 1 + b.val 1 1 = 0
+    rw [show a.val 1 1 = 0 from ha, show b.val 1 1 = 0 from hb, add_zero]
+  smul_mem' c {a} ha := by change c * a.val 1 1 = 0; rw [show a.val 1 1 = 0 from ha, mul_zero]
   mul_mem' {a b} ha _ := by
-    change (a.1 * b.1) 1 1 = 0
-    simp [CStarMatrix.mul_apply, Fin.sum_univ_two, h10 a, show a.1 1 1 = 0 from ha]
+    change (a.val * b.val) 1 1 = 0
+    simp [CStarMatrix.mul_apply, Fin.sum_univ_two, h10 a, show a.val 1 1 = 0 from ha]
 
 private lemma entry11ZeroIdeal_twoSided
-    (A : Subalgebra ℂ (CStarMatrix (Fin 2) (Fin 2) ℂ)) (h10 : ∀ a : ↥A, a.1 1 0 = 0) :
+    (A : Subalgebra ℂ (CStarMatrix (Fin 2) (Fin 2) ℂ)) (h10 : ∀ a : ↥A, a.val 1 0 = 0) :
     ∀ a ∈ entry11ZeroIdeal A h10, ∀ b : ↥A,
       a * b ∈ entry11ZeroIdeal A h10 ∧ b * a ∈ entry11ZeroIdeal A h10 := fun a ha b ↦
-  ⟨by change (a.1 * b.1) 1 1 = 0
-      simp [CStarMatrix.mul_apply, Fin.sum_univ_two, h10 a, show a.1 1 1 = 0 from ha],
-   by change (b.1 * a.1) 1 1 = 0
-      simp [CStarMatrix.mul_apply, Fin.sum_univ_two, h10 b, show a.1 1 1 = 0 from ha]⟩
+  ⟨by change (a.val * b.val) 1 1 = 0
+      simp [CStarMatrix.mul_apply, Fin.sum_univ_two, h10 a, show a.val 1 1 = 0 from ha],
+   by change (b.val * a.val) 1 1 = 0
+      simp [CStarMatrix.mul_apply, Fin.sum_univ_two, h10 b, show a.val 1 1 = 0 from ha]⟩
 
 private lemma norm_diag_unit_zero :
     ‖CStarMatrix.ofMatrix (Matrix.single (0 : Fin 2) (0 : Fin 2) (1 : ℂ))‖ = 1 := by
@@ -789,25 +799,27 @@ theorem Subalgebra.exists_nontrivial_isMIdeal :
       add_mem' ha hb := ⟨by simp [ha.1, hb.1], by simp [ha.2, hb.2]⟩
       algebraMap_mem' c := ⟨by simp [Algebra.algebraMap_eq_smul_one],
         by simp [Algebra.algebraMap_eq_smul_one]⟩ }
-  let J := entry11ZeroIdeal A (fun a ↦ a.2.2)
+  let J := entry11ZeroIdeal A (fun a ↦ a.property.2)
   let e₀₀ : ↥A := ⟨CStarMatrix.ofMatrix (Matrix.single 0 0 1), ⟨by simp, by simp⟩⟩
   have heJ : e₀₀ ∈ J := by change CStarMatrix.ofMatrix (Matrix.single 0 0 (1 : ℂ)) 1 1 = 0; simp
   refine ⟨A, J, fun hbot ↦ ?_, fun htop ↦ ?_, ?_⟩
   · have heSub : e₀₀ ∈ J.toSubmodule := heJ
     rw [hbot] at heSub
-    have h00 := congrArg (fun M : ↥A ↦ M.1 0 0) ((Submodule.mem_bot ℂ).mp heSub)
+    have h00 := congrArg (fun M : ↥A ↦ M.val 0 0) ((Submodule.mem_bot ℂ).mp heSub)
     simp [e₀₀] at h00
   · have h1 : (1 : ↥A) ∈ J.toSubmodule := htop ▸ Submodule.mem_top
-    have h11 : (1 : ↥A).1 1 1 = 0 := h1
+    have h11 : (1 : ↥A).val 1 1 = 0 := h1
     simp at h11
   · refine (Subalgebra.isMIdeal_iff_isClosedTwoSidedIdeal_and_hasContractiveApproximateUnit
-      A J).mpr ⟨isClosed_entry_zero 1 1, entry11ZeroIdeal_twoSided A (fun a ↦ a.2.2), ?_⟩
+      A J).mpr ⟨isClosed_entry_zero 1 1, entry11ZeroIdeal_twoSided A (fun a ↦ a.property.2), ?_⟩
     let u : ↥J := ⟨e₀₀, heJ⟩
     have hu (x : ↥J) : u * x = x ∧ x * u = x := by
       refine ⟨Subtype.ext <| Subtype.ext ?_, Subtype.ext <| Subtype.ext ?_⟩ <;>
         · ext i j; fin_cases i <;> fin_cases j <;>
-            simp [u, e₀₀, CStarMatrix.mul_apply, show x.1.1 0 1 = 0 from x.1.2.1,
-              show x.1.1 1 0 = 0 from x.1.2.2, show x.1.1 1 1 = 0 from x.2]
+            simp [u, e₀₀, CStarMatrix.mul_apply,
+              show x.val.val 0 1 = 0 from x.val.property.1,
+              show x.val.val 1 0 = 0 from x.val.property.2,
+              show x.val.val 1 1 = 0 from x.property]
     exact NormedRing.HasContractiveApproximateUnit.of_net (fun _ : Unit ↦ u)
       (fun _ ↦ by simpa [u, e₀₀] using norm_diag_unit_zero.le)
       (fun x ↦ by simpa only [(hu x).1] using tendsto_const_nhds)
@@ -833,7 +845,7 @@ theorem Subalgebra.exists_twoSidedIdeal_hasBoundedApproxUnit_not_isMIdeal :
       add_mem' ha hb := ⟨by simp [ha.1, hb.1], by simp [ha.2, hb.2]; ring⟩
       algebraMap_mem' c := ⟨by simp [Algebra.algebraMap_eq_smul_one],
         by simp [Algebra.algebraMap_eq_smul_one]⟩ }
-  let J := entry11ZeroIdeal A (fun a ↦ a.2.1)
+  let J := entry11ZeroIdeal A (fun a ↦ a.property.1)
   have hnorm_idem : ‖NormedRing.finTwoIdemMat‖ = √2 := NormedRing.norm_finTwoIdemMat
   let idemJ : ↥J := ⟨⟨NormedRing.finTwoIdemMat, ⟨by simp, by simp⟩⟩, by
     change NormedRing.finTwoIdemMat 1 1 = 0; simp⟩
@@ -841,10 +853,10 @@ theorem Subalgebra.exists_twoSidedIdeal_hasBoundedApproxUnit_not_isMIdeal :
     refine ⟨Subtype.ext <| Subtype.ext ?_, Subtype.ext <| Subtype.ext ?_⟩ <;>
       · ext i j; fin_cases i <;> fin_cases j <;>
           simp [idemJ, CStarMatrix.mul_apply, Fin.sum_univ_two,
-            show a.1.1 1 0 = 0 from a.1.2.1,
-            show a.1.1 0 1 = a.1.1 0 0 - a.1.1 1 1 from a.1.2.2,
-            show a.1.1 1 1 = 0 from a.2]
-  refine ⟨A, J, isClosed_entry_zero 1 1, entry11ZeroIdeal_twoSided A (fun a ↦ a.2.1),
+            show a.val.val 1 0 = 0 from a.val.property.1,
+            show a.val.val 0 1 = a.val.val 0 0 - a.val.val 1 1 from a.val.property.2,
+            show a.val.val 1 1 = 0 from a.property]
+  refine ⟨A, J, isClosed_entry_zero 1 1, entry11ZeroIdeal_twoSided A (fun a ↦ a.property.1),
     NormedRing.HasBoundedApproximateUnit.of_net (fun _ : Unit ↦ idemJ) (r := 2) zero_lt_two
       (fun _ ↦ by rw [show ‖idemJ‖ = √2 from hnorm_idem]
                   nlinarith [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)])
@@ -883,21 +895,22 @@ theorem Subalgebra.exists_twoSidedIdeal_hasContractiveLeftApproxUnit_not_isMIdea
         change a 1 0 + b 1 0 = 0
         rw [show a 1 0 = 0 from ha, show b 1 0 = 0 from hb, add_zero]
       algebraMap_mem' c := by simp [Algebra.algebraMap_eq_smul_one] }
-  let J := entry11ZeroIdeal A (fun a ↦ a.2)
+  let J := entry11ZeroIdeal A (fun a ↦ a.property)
   let e₀₀ : ↥J := ⟨⟨CStarMatrix.ofMatrix (Matrix.single 0 0 1),
     by change CStarMatrix.ofMatrix (Matrix.single 0 0 (1 : ℂ)) 1 0 = 0; simp⟩,
     by change CStarMatrix.ofMatrix (Matrix.single 0 0 (1 : ℂ)) 1 1 = 0; simp⟩
   let e₀₁ : ↥J := ⟨⟨CStarMatrix.ofMatrix (Matrix.single 0 1 1),
     by change CStarMatrix.ofMatrix (Matrix.single 0 1 (1 : ℂ)) 1 0 = 0; simp⟩,
     by change CStarMatrix.ofMatrix (Matrix.single 0 1 (1 : ℂ)) 1 1 = 0; simp⟩
-  refine ⟨A, J, isClosed_entry_zero 1 1, entry11ZeroIdeal_twoSided A (fun a ↦ a.2), ?_,
+  refine ⟨A, J, isClosed_entry_zero 1 1, entry11ZeroIdeal_twoSided A (fun a ↦ a.property), ?_,
     fun hMI ↦ ?_⟩
   · exact NormedRing.HasContractiveLeftApproximateUnit.of_net (fun _ : Unit ↦ e₀₀)
       (fun _ ↦ by simpa [e₀₀] using norm_diag_unit_zero.le) fun a ↦ by
         have hmul : e₀₀ * a = a := Subtype.ext <| Subtype.ext <| by
           ext i j; fin_cases i <;> fin_cases j <;>
             simp [e₀₀, CStarMatrix.mul_apply, Fin.sum_univ_two,
-              show a.1.1 1 0 = 0 from a.1.2, show a.1.1 1 1 = 0 from a.2]
+              show a.val.val 1 0 = 0 from a.val.property,
+              show a.val.val 1 1 = 0 from a.property]
         simpa only [hmul] using tendsto_const_nhds
   · have hcau := ((Subalgebra.isMIdeal_iff_isClosedTwoSidedIdeal_and_hasContractiveApproximateUnit
       A J).mp hMI).2.2
@@ -906,12 +919,13 @@ theorem Subalgebra.exists_twoSidedIdeal_hasContractiveLeftApproxUnit_not_isMIdea
     have h0 : e₀₁ * u = 0 := Subtype.ext <| Subtype.ext <| by
       ext i j; fin_cases i <;> fin_cases j <;>
         simp [e₀₁, CStarMatrix.mul_apply, Fin.sum_univ_two,
-          show u.1.1 1 0 = 0 from u.1.2, show u.1.1 1 1 = 0 from u.2]
+          show u.val.val 1 0 = 0 from u.val.property,
+          show u.val.val 1 1 = 0 from u.property]
     have hdist := (hu_dist e₀₁ (Finset.mem_singleton_self e₀₁)).2
     rw [h0, dist_zero_left] at hdist
-    have h01 : e₀₁.1.1 0 1 = 1 := by simp [e₀₁]
+    have h01 : e₀₁.val.val 0 1 = 1 := by simp [e₀₁]
     have hge : (1 : ℝ) ≤ ‖e₀₁‖ := by
-      have h := CStarMatrix.norm_entry_le_norm (M := e₀₁.1.1) (i := 0) (j := 1)
+      have h := CStarMatrix.norm_entry_le_norm (M := e₀₁.val.val) (i := 0) (j := 1)
       rwa [h01, norm_one] at h
     linarith
 

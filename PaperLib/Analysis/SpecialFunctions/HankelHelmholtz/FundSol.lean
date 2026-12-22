@@ -36,6 +36,11 @@ tempered distributions in dimensions `1` and `2` and nonvanishing witnesses.
   `TemperedDistribution.neg_laplacian_sub_helmholtzFundSol2DTempered`.
 * **Witnesses**: `TemperedDistribution.helmholtzFundSol1D_zero`,
   `TemperedDistribution.helmholtzFundSol2D_single_ne_zero`, `Real.exists_besselYInt_zero_ne_zero`.
+
+## References
+
+* Ashkan Javaherian, Ben Cox, *Ray-based inversion accounting for scattering for biomedical
+  ultrasound computed tomography*, arXiv:2105.14098 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

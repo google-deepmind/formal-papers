@@ -5,6 +5,7 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.Matrix.Notation
 
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -57,6 +58,8 @@ argument.
 * A. G. White, Jr., *2-Banach spaces*, Math. Nachr. **42** (1969), 43–60.
 * C. Diminnie, S. Gähler, and A. White, *Strictly convex linear 2-normed spaces*,
   Math. Nachr. **59** (1974), 319–324.
+* Mehmet Acikgoz, *The best simultaneous approximation in linear 2-normed spaces*,
+  arXiv:1205.3369 (2012) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -735,7 +738,7 @@ theorem isStrictlyConvexTwoNorm_of_finrank_eq_two {𝕜 E : Type*} [RCLike 𝕜]
       have hrange : Set.range B = ({x, y} : Set E) := by
         ext w
         simp only [Set.mem_range, Fin.exists_fin_two, Set.mem_insert_iff, Set.mem_singleton_iff, B,
-          coe_basisOfLinearIndependentOfCardEqFinrank, Matrix.cons_val_zero, Matrix.cons_val_one]
+          coe_basisOfLinearIndependentOfCardEqFinrank]
         tauto
       rw [← hrange, htop]
       trivial

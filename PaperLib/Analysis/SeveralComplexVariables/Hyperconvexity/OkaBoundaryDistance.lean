@@ -44,6 +44,11 @@ frontier specialization and Hartogs-shell sharpness counterexample).
 * `Complex.not_isPlurisubharmonicOn_neg_log_infDist_compl_hartogsShell`: sharpness witness showing
   that `z ↦ -Real.log (Metric.infDist z Sᶜ)` fails to be plurisubharmonic on the Euclidean Hartogs
   spherical shell `S = Metric.ball 0 2 \ Metric.closedBall 0 1 ⊆ EuclideanSpace ℂ (Fin 2)`.
+
+## References
+
+* Tianlong Yu, *On the log-hyperconvexity index of pseudoconvex H$\ddot{o}$lder domains in
+  $\mathbb{C}^n$*, arXiv:2402.05047 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -367,11 +372,11 @@ private lemma exp_neg_mem_of_isPseudoconvex_disc {n : ℕ}
       (((hh_diff.neg.cexp).const_mul (t : ℂ)).smul_const w)
   let Dbar := ↥(closedBall (0 : ℂ) 1)
   have : CompactSpace Dbar := isCompact_iff_compactSpace.mp (isCompact_closedBall (0 : ℂ) 1)
-  let Ψ : ℝ × Dbar → EuclideanSpace ℂ (Fin n) := fun p ↦ Φ p.1 p.2.1
-  have hh_Dbar : Continuous (fun q : Dbar ↦ h q.1) :=
+  let Ψ : ℝ × Dbar → EuclideanSpace ℂ (Fin n) := fun p ↦ Φ p.1 p.2.val
+  have hh_Dbar : Continuous (fun q : Dbar ↦ h q.val) :=
     continuousOn_iff_continuous_domRestrict.mp (hh_diff.continuousOn.mono hcb_sub_R)
   have hΨ_cont : Continuous Ψ := by
-    refine ((continuous_const.add (continuous_subtype_val.comp continuous_snd |>.smul
+    refine ((continuous_const.add (continuous_subtypeVal.comp continuous_snd |>.smul
       continuous_const)).add (((Complex.continuous_ofReal.comp continuous_fst).mul
         (Complex.continuous_exp.comp (hh_Dbar.comp continuous_snd).neg)).smul continuous_const))
   let B : Set (EuclideanSpace ℂ (Fin n)) :=
@@ -427,7 +432,7 @@ private lemma exp_neg_mem_of_isPseudoconvex_disc {n : ℕ}
       rw [mem_closedBall_zero_iff] at h1
       rw [mem_ball_zero_iff, not_lt] at h2
       exact mem_sphere_zero_iff_norm.mpr (le_antisymm h1 h2)
-    have hle_ζ₀ : ψ (Φ t q.1) ≤ ψ (Φ t ζ₀) := EReal.coe_le_coe_iff.mp (hζ₀_max q.1 q.2)
+    have hle_ζ₀ : ψ (Φ t q.val) ≤ ψ (Φ t ζ₀) := EReal.coe_le_coe_iff.mp (hζ₀_max q.val q.property)
     have hle_M : ψ (Φ t ζ₀) ≤ M := isMaxOn_iff.mp hb₀_max (Φ t ζ₀) ⟨(t, ζ₀), ⟨ht, hζ₀_sph⟩, rfl⟩
     exact ⟨htΩ q, hle_ζ₀.trans hle_M⟩
   let U_good : Set ℝ := (Prod.fst '' (Ψ ⁻¹' Ωᶜ))ᶜ
@@ -445,7 +450,7 @@ private lemma exp_neg_mem_of_isPseudoconvex_disc {n : ℕ}
     rintro ⟨⟨t, q⟩, hqΩc, ht0⟩
     dsimp only at ht0
     subst ht0
-    have hmem : Ψ (0, q) ∈ Ω := by simpa [Ψ, Φ] using hD ⟨q.1, q.2, rfl⟩
+    have hmem : Ψ (0, q) ∈ Ω := by simpa [Ψ, Φ] using hD ⟨q.val, q.property, rfl⟩
     exact hqΩc hmem
   have h1_not_V : (1 : ℝ) ∉ V_bad := fun h1V ↦ by
     obtain ⟨t, ht_Icc, htU, ⟨⟨t', q⟩, hqKM, htt'⟩⟩ :=

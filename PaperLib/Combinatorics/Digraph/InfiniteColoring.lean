@@ -10,24 +10,24 @@ This module extends `PaperLib.Combinatorics.Digraph.TournamentColoring` in two d
 arbitrary universe-polymorphic vertex types `V`:
 
 1. **Cardinal acyclic colorings and cardinal dichromatic number**:
-   `Digraph.CardinalAcyclicColorable D κ` (`∃ α : Type u, ∃ c : V → α, #α ≤ κ ∧ ...`)
-   and `Digraph.cardinalDichromaticNumber D : Cardinal.{u}` (the infimum of all cardinals `κ`
+   `Digraph.CardinalAcyclicColorable D κ` (`∃ α: Type u, ∃ c: V → α, #α ≤ κ ∧...`)
+   and `Digraph.cardinalDichromaticNumber D: Cardinal.{u}` (the infimum of all cardinals `κ`
    admitting an acyclic `κ`-coloring). We prove finite-cardinal equivalence with
    `Digraph.AcyclicColorable`, countable-coloring equivalence with
-   `∃ c : V → ℕ, D.IsAcyclicColoring c`, threshold characterizations for loopless digraphs,
+   `∃ c: V → ℕ, D.IsAcyclicColoring c`, threshold characterizations for loopless digraphs,
    uncountability criteria (`ℵ₁ ≤ D.cardinalDichromaticNumber` iff no countable acyclic coloring
    exists), induced-subdigraph monotonicity, isomorphism and converse invariance, and equality with
-   `(D.chromaticNumber : Cardinal)` when finitely colorable.
+   `(D.chromaticNumber: Cardinal)` when finitely colorable.
 2. **Triangle-free colorings and triangle-free chromatic number**:
    `Digraph.IsTriangleFreeColoring` (every color class induces a subdigraph with no cyclic
-   triangle), `Digraph.TriangleFreeColorable`, `Digraph.etriangleFreeChromaticNumber : ℕ∞`, and
-   `Digraph.triangleFreeChromaticNumber : ℕ`. We prove equivalence with acyclic colorings for
+   triangle), `Digraph.TriangleFreeColorable`, `Digraph.etriangleFreeChromaticNumber: ℕ∞`, and
+   `Digraph.triangleFreeChromaticNumber: ℕ`. We prove equivalence with acyclic colorings for
    tournaments, inequality `etriangleFreeChromaticNumber ≤ echromaticNumber`, finite-type
    colorability without looplessness, and the pigeonhole lower bound
-   `(Fintype.card V : ℝ) / B ≤ D.triangleFreeChromaticNumber` whenever every triangle-free induced
+   `(Fintype.card V: ℝ) / B ≤ D.triangleFreeChromaticNumber` whenever every triangle-free induced
    subset has size at most `B > 0`.
 
-### Boundary regimes (`\label{rem:digraph_infinite_coloring_boundaries}`)
+### Boundary regimes
 For a digraph with a self-loop (`¬ D.IsLoopless`), no coloring can be acyclic, so
 `{κ | D.CardinalAcyclicColorable κ}` is empty and `sInf ∅ = 0` in `Cardinal`. Every lower bound
 or attainment theorem for `Digraph.cardinalDichromaticNumber` therefore carries an explicit
@@ -51,6 +51,11 @@ or attainment theorem for `Digraph.cardinalDichromaticNumber` therefore carries 
   `Digraph.card_le_mul_of_isTriangleFreeColoring`,
   `Digraph.div_le_triangleFreeChromaticNumber`,
   `Digraph.div_le_chromaticNumber_of_isLoopless`
+
+## References
+
+* Arpan Sadhukhan, *A Simple Construction of Tournaments with Finite and Uncountable Dichromatic
+  Number*, arXiv:2401.00829 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -104,7 +109,7 @@ theorem IsAcyclicColoring.cardinalAcyclicColorable {D : Digraph V} {α : Type u}
 /-- `CardinalAcyclicColorable` is hereditary under taking induced subdigraphs. -/
 theorem CardinalAcyclicColorable.induce {D : Digraph V} {κ : Cardinal.{u}}
     (h : D.CardinalAcyclicColorable κ) (S : Set V) : (D.induce S).CardinalAcyclicColorable κ :=
-  let ⟨α, c, hα, hc⟩ := h; ⟨α, fun x ↦ c x.1, hα, hc.induce S⟩
+  let ⟨α, c, hα, hc⟩ := h; ⟨α, fun x ↦ c x.val, hα, hc.induce S⟩
 
 /-- Digraph isomorphisms between types in the same universe preserve `CardinalAcyclicColorable`. -/
 theorem Iso.cardinalAcyclicColorable_iff {D : Digraph V} {E : Digraph W} (φ : D.Iso E)
@@ -130,7 +135,7 @@ theorem cardinalAcyclicColorable_natCast_iff {D : Digraph V} {n : ℕ} :
     D.CardinalAcyclicColorable (n : Cardinal.{u}) ↔ D.AcyclicColorable n := by
   refine ⟨fun ⟨α, c, hα, hc⟩ ↦ ?_, AcyclicColorable.cardinalAcyclicColorable⟩
   have hfin : Finite α :=
-    Cardinal.lt_aleph0_iff_finite.mp (hα.trans_lt Cardinal.natCast_lt_aleph0)
+    mk_lt_aleph0_iff.mp (hα.trans_lt Cardinal.natCast_lt_aleph0)
   cases nonempty_fintype α
   have hcard : Fintype.card α ≤ n := by
     rw [← Nat.cast_le (α := Cardinal.{u}), ← Cardinal.mk_fintype]
@@ -155,9 +160,9 @@ theorem IsLoopless.cardinalAcyclicColorable_mk {D : Digraph V} (hD : D.IsLooples
     D.CardinalAcyclicColorable #V := by
   refine ⟨V, id, le_rfl, fun a x hx ↦ ?_⟩
   obtain ⟨y, hxy, -⟩ := Relation.TransGen.head'_iff.mp hx
-  have hadj : D.Adj x.1 y.1 := induce_adj.mp hxy
-  have heq : x.1 = y.1 := x.2.trans y.2.symm
-  exact hD.not_adj_self x.1 (heq ▸ hadj)
+  have hadj : D.Adj x.val y.val := induce_adj.mp hxy
+  have heq : x.val = y.val := x.property.trans y.property.symm
+  exact hD.not_adj_self x.val (heq ▸ hadj)
 
 /-- The cardinal dichromatic number of a digraph `D` on `V : Type u`, defined as the infimum of all
 cardinals `κ : Cardinal.{u}` for which `D` is `κ`-acyclically colorable. -/
@@ -242,7 +247,7 @@ theorem cardinalDichromaticNumber_eq_natCast_chromaticNumber {D : Digraph V}
     have hlt' : D.cardinalDichromaticNumber < (D.chromaticNumber : Cardinal.{u}) :=
       lt_of_not_ge hlt
     have hfin : Finite α :=
-      Cardinal.lt_aleph0_iff_finite.mp (hα.trans_lt (hlt'.trans Cardinal.natCast_lt_aleph0))
+      mk_lt_aleph0_iff.mp (hα.trans_lt (hlt'.trans Cardinal.natCast_lt_aleph0))
     cases nonempty_fintype α
     have hcard_lt : Fintype.card α < D.chromaticNumber := by
       rw [← Nat.cast_lt (α := Cardinal.{u}), ← Cardinal.mk_fintype]
@@ -327,7 +332,7 @@ theorem IsTriangleFreeColoring.comp_injective {D : Digraph V} {α β : Type*} {c
 -/
 theorem IsTriangleFreeColoring.induce {D : Digraph V} {α : Type*} {c : V → α}
     (hc : D.IsTriangleFreeColoring c) (S : Set V) :
-    (D.induce S).IsTriangleFreeColoring (fun x : S ↦ c x.1) := by
+    (D.induce S).IsTriangleFreeColoring (fun x : S ↦ c x.val) := by
   rw [isTriangleFreeColoring_iff_forall_not_isCyclicTriangle] at hc ⊢
   intro a C' hC' htri
   refine hc a (Subtype.val '' C') ?_ (isCyclicTriangle_induce_iff.mp htri)
@@ -379,7 +384,7 @@ theorem TriangleFreeColorable.mono {D : Digraph V} {m n : ℕ} (h : D.TriangleFr
 /-- Every digraph on an empty vertex type is `n`-triangle-free-colorable for every `n : ℕ`. -/
 theorem TriangleFreeColorable.of_isEmpty [IsEmpty V] (D : Digraph V) (n : ℕ) :
     D.TriangleFreeColorable n :=
-  ⟨isEmptyElim, fun _ ⟨_, u, _⟩ ↦ isEmptyElim u.1⟩
+  ⟨isEmptyElim, fun _ ⟨_, u, _⟩ ↦ isEmptyElim u.val⟩
 
 @[simp] theorem triangleFreeColorable_zero_iff {D : Digraph V} :
     D.TriangleFreeColorable 0 ↔ IsEmpty V :=
@@ -388,7 +393,7 @@ theorem TriangleFreeColorable.of_isEmpty [IsEmpty V] (D : Digraph V) (n : ℕ) :
 /-- `TriangleFreeColorable` is hereditary under taking induced subdigraphs. -/
 theorem TriangleFreeColorable.induce {D : Digraph V} {n : ℕ} (h : D.TriangleFreeColorable n)
     (S : Set V) : (D.induce S).TriangleFreeColorable n :=
-  let ⟨c, hc⟩ := h; ⟨fun x ↦ c x.1, hc.induce S⟩
+  let ⟨c, hc⟩ := h; ⟨fun x ↦ c x.val, hc.induce S⟩
 
 /-- Digraph isomorphisms preserve and reflect `n`-triangle-free-colorability. -/
 theorem Iso.triangleFreeColorable_iff {D : Digraph V} {E : Digraph W} (φ : D.Iso E) {n : ℕ} :

@@ -716,17 +716,17 @@ abbrev SymSemidirect (ρ : Operation X Y) : Type _ :=
 
 namespace SymSemidirect
 
-lemma prop_eq (ρ : Operation X Y) (p : SymSemidirect ρ) : ρ p.1.snd p.1.fst = p.1.fst :=
-  p.2
+lemma prop_eq (ρ : Operation X Y) (p : SymSemidirect ρ) : ρ p.val.snd p.val.fst = p.val.fst :=
+  p.property
 
 /-- Simplified multiplication law on `SymSemidirect ρ`:
 `((x, u) · (y, v)).1 = (x · ρ_{v · u}(y), u · v)`. -/
 lemma lMul_val (ρ : Operation X Y) (p q : SymSemidirect ρ) :
     ((lMul p q : SymSemidirect ρ) : Semidirect ρ.toLAlgebraOperation) =
-      ⟨lMul p.1.fst (ρ (lMul q.1.snd p.1.snd) q.1.fst), lMul p.1.snd q.1.snd⟩ := by
+      ⟨lMul p.val.fst (ρ (lMul q.val.snd p.val.snd) q.val.fst), lMul p.val.snd q.val.snd⟩ := by
   apply Semidirect.ext
   · dsimp only [Subalgebra.coe_lMul, Semidirect.fst_lMul, Semidirect.snd_lMul]
-    exact sym_lMul_fst_eq ρ q.2
+    exact sym_lMul_fst_eq ρ q.property
   · rfl
 
 private lemma sym_lMul_left_comm (ρ : Operation X Y) (p q r : SymSemidirect ρ) :
@@ -734,27 +734,28 @@ private lemma sym_lMul_left_comm (ρ : Operation X Y) (p q r : SymSemidirect ρ)
   apply Subtype.ext
   rw [lMul_val ρ p (lMul q r), lMul_val ρ q r, lMul_val ρ q (lMul p r), lMul_val ρ p r]
   apply Semidirect.ext <;> dsimp only
-  · rw [ρ.apply_lMul, ρ.apply_lMul, CKLAlgebra.lMul_left_comm p.1.fst q.1.fst]
+  · rw [ρ.apply_lMul, ρ.apply_lMul, CKLAlgebra.lMul_left_comm p.val.fst q.val.fst]
     congr 2
-    calc ρ (lMul (lMul q.1.snd r.1.snd) p.1.snd) (ρ (lMul r.1.snd q.1.snd) r.1.fst)
-      _ = ρ (lMul (lMul q.1.snd r.1.snd) p.1.snd)
-            (ρ (lMul r.1.snd q.1.snd) (ρ r.1.snd r.1.fst)) := by rw [r.2]
-      _ = ρ (lMul (lMul q.1.snd r.1.snd) p.1.snd)
-            (ρ (lMul q.1.snd r.1.snd) (ρ q.1.snd r.1.fst)) := by
-          rw [ρ.apply_lMul_apply r.1.snd q.1.snd r.1.fst]
-      _ = ρ (lMul p.1.snd (lMul q.1.snd r.1.snd)) (ρ p.1.snd (ρ q.1.snd r.1.fst)) :=
-          ρ.apply_lMul_apply (lMul q.1.snd r.1.snd) p.1.snd (ρ q.1.snd r.1.fst)
-      _ = ρ (lMul q.1.snd (lMul p.1.snd r.1.snd)) (ρ q.1.snd (ρ p.1.snd r.1.fst)) := by
-          rw [CKLAlgebra.lMul_left_comm p.1.snd q.1.snd r.1.snd, ρ.comm_apply p.1.snd]
-      _ = ρ (lMul (lMul p.1.snd r.1.snd) q.1.snd)
-            (ρ (lMul p.1.snd r.1.snd) (ρ p.1.snd r.1.fst)) :=
-          ρ.apply_lMul_apply q.1.snd (lMul p.1.snd r.1.snd) (ρ p.1.snd r.1.fst)
-      _ = ρ (lMul (lMul p.1.snd r.1.snd) q.1.snd)
-            (ρ (lMul r.1.snd p.1.snd) (ρ r.1.snd r.1.fst)) := by
-          rw [ρ.apply_lMul_apply p.1.snd r.1.snd r.1.fst]
-      _ = ρ (lMul (lMul p.1.snd r.1.snd) q.1.snd) (ρ (lMul r.1.snd p.1.snd) r.1.fst) := by
-          rw [r.2]
-  · exact CKLAlgebra.lMul_left_comm p.1.snd q.1.snd r.1.snd
+    calc ρ (lMul (lMul q.val.snd r.val.snd) p.val.snd) (ρ (lMul r.val.snd q.val.snd) r.val.fst)
+      _ = ρ (lMul (lMul q.val.snd r.val.snd) p.val.snd)
+            (ρ (lMul r.val.snd q.val.snd) (ρ r.val.snd r.val.fst)) := by rw [r.property]
+      _ = ρ (lMul (lMul q.val.snd r.val.snd) p.val.snd)
+            (ρ (lMul q.val.snd r.val.snd) (ρ q.val.snd r.val.fst)) := by
+          rw [ρ.apply_lMul_apply r.val.snd q.val.snd r.val.fst]
+      _ = ρ (lMul p.val.snd (lMul q.val.snd r.val.snd)) (ρ p.val.snd (ρ q.val.snd r.val.fst)) :=
+          ρ.apply_lMul_apply (lMul q.val.snd r.val.snd) p.val.snd (ρ q.val.snd r.val.fst)
+      _ = ρ (lMul q.val.snd (lMul p.val.snd r.val.snd)) (ρ q.val.snd (ρ p.val.snd r.val.fst)) := by
+          rw [CKLAlgebra.lMul_left_comm p.val.snd q.val.snd r.val.snd, ρ.comm_apply p.val.snd]
+      _ = ρ (lMul (lMul p.val.snd r.val.snd) q.val.snd)
+            (ρ (lMul p.val.snd r.val.snd) (ρ p.val.snd r.val.fst)) :=
+          ρ.apply_lMul_apply q.val.snd (lMul p.val.snd r.val.snd) (ρ p.val.snd r.val.fst)
+      _ = ρ (lMul (lMul p.val.snd r.val.snd) q.val.snd)
+            (ρ (lMul r.val.snd p.val.snd) (ρ r.val.snd r.val.fst)) := by
+          rw [ρ.apply_lMul_apply p.val.snd r.val.snd r.val.fst]
+      _ = ρ (lMul (lMul p.val.snd r.val.snd) q.val.snd) (ρ (lMul r.val.snd p.val.snd) r.val.fst)
+        := by
+          rw [r.property]
+  · exact CKLAlgebra.lMul_left_comm p.val.snd q.val.snd r.val.snd
 
 /-- CKL-algebra structure on the symmetric semidirect product `SymSemidirect ρ`. -/
 instance instCKLAlgebra (ρ : Operation X Y) : CKLAlgebra (SymSemidirect ρ) where
@@ -772,7 +773,7 @@ lemma valHom_def (ρ : Operation X Y) : ⇑(valHom ρ) = Subtype.val :=
   (symSubalgebra ρ).subtypeHom_def
 
 @[simp, grind =]
-lemma valHom_apply (ρ : Operation X Y) (p : SymSemidirect ρ) : valHom ρ p = p.1 :=
+lemma valHom_apply (ρ : Operation X Y) (p : SymSemidirect ρ) : valHom ρ p = p.val :=
   (symSubalgebra ρ).subtypeHom_apply p
 
 lemma valHom_injective (ρ : Operation X Y) : Function.Injective (valHom ρ) :=
@@ -794,7 +795,7 @@ lemma val_inlHom (ρ : Operation X Y) (x : X) :
     (inlHom ρ x : Semidirect ρ.toLAlgebraOperation) = ⟨x, 1⟩ := by rfl
 
 lemma inlHom_injective (ρ : Operation X Y) : Function.Injective (inlHom ρ) :=
-  fun _ _ h ↦ congrArg (fun p : SymSemidirect ρ ↦ p.1.fst) h
+  fun _ _ h ↦ congrArg (fun p : SymSemidirect ρ ↦ p.val.fst) h
 
 /-- Canonical right inclusion $u \mapsto (1, u)$ from `Y` into `SymSemidirect ρ`. -/
 def inrHom (ρ : Operation X Y) : Hom Y (SymSemidirect ρ) where
@@ -812,7 +813,7 @@ lemma val_inrHom (ρ : Operation X Y) (u : Y) :
     (inrHom ρ u : Semidirect ρ.toLAlgebraOperation) = ⟨1, u⟩ := by rfl
 
 lemma inrHom_injective (ρ : Operation X Y) : Function.Injective (inrHom ρ) :=
-  fun _ _ h ↦ congrArg (fun p : SymSemidirect ρ ↦ p.1.snd) h
+  fun _ _ h ↦ congrArg (fun p : SymSemidirect ρ ↦ p.val.snd) h
 
 end SymSemidirect
 
@@ -956,67 +957,70 @@ instance instHilbertAlgebra (ρ : Operation X Y) : HilbertAlgebra (SymSemidirect
       CKLAlgebra.SymSemidirect.lMul_val ρ.toCKLOperation p r]
     simp only [Operation.toCKLOperation_apply]
     apply Semidirect.ext <;> dsimp only
-    · have hq2 : ρ q.1.snd q.1.fst = q.1.fst := q.2
-      have hr2 : ρ r.1.snd r.1.fst = r.1.fst := r.2
-      let t := ρ (lMul p.1.snd (lMul q.1.snd r.1.snd)) (ρ p.1.snd r.1.fst)
-      have ht : ρ p.1.snd t = t := by
+    · have hq2 : ρ q.val.snd q.val.fst = q.val.fst := q.property
+      have hr2 : ρ r.val.snd r.val.fst = r.val.fst := r.property
+      let t := ρ (lMul p.val.snd (lMul q.val.snd r.val.snd)) (ρ p.val.snd r.val.fst)
+      have ht : ρ p.val.snd t = t := by
         dsimp only [t]
         rw [ρ.comm_apply, ρ.apply_apply]
-      have hlhs : ρ (lMul (lMul q.1.snd r.1.snd) p.1.snd) (ρ (lMul r.1.snd q.1.snd) r.1.fst) =
-          ρ q.1.snd t := by
-        calc ρ (lMul (lMul q.1.snd r.1.snd) p.1.snd) (ρ (lMul r.1.snd q.1.snd) r.1.fst)
-          _ = ρ (lMul (lMul q.1.snd r.1.snd) p.1.snd)
-                (ρ (lMul r.1.snd q.1.snd) (ρ r.1.snd r.1.fst)) := by rw [hr2]
-          _ = ρ (lMul (lMul q.1.snd r.1.snd) p.1.snd)
-                (ρ (lMul q.1.snd r.1.snd) (ρ q.1.snd r.1.fst)) := by
-              rw [ρ.apply_lMul_apply r.1.snd q.1.snd r.1.fst]
-          _ = ρ (lMul p.1.snd (lMul q.1.snd r.1.snd)) (ρ p.1.snd (ρ q.1.snd r.1.fst)) :=
-              ρ.apply_lMul_apply (lMul q.1.snd r.1.snd) p.1.snd (ρ q.1.snd r.1.fst)
-          _ = ρ q.1.snd t := by rw [ρ.comm_apply p.1.snd q.1.snd r.1.fst, ρ.comm_apply]
-      have hrhs1 : ρ (lMul q.1.snd p.1.snd) q.1.fst =
-          ρ (lMul p.1.snd q.1.snd) (ρ p.1.snd q.1.fst) := by
-        calc ρ (lMul q.1.snd p.1.snd) q.1.fst
-          _ = ρ (lMul q.1.snd p.1.snd) (ρ q.1.snd q.1.fst) := by rw [hq2]
-          _ = ρ (lMul p.1.snd q.1.snd) (ρ p.1.snd q.1.fst) :=
-              ρ.apply_lMul_apply q.1.snd p.1.snd q.1.fst
-      have hrhs2 : ρ (lMul (lMul p.1.snd r.1.snd) (lMul p.1.snd q.1.snd))
-          (ρ (lMul r.1.snd p.1.snd) r.1.fst) = ρ (lMul p.1.snd q.1.snd) t := by
-        calc ρ (lMul (lMul p.1.snd r.1.snd) (lMul p.1.snd q.1.snd))
-              (ρ (lMul r.1.snd p.1.snd) r.1.fst)
-          _ = ρ (lMul (lMul p.1.snd r.1.snd) (lMul p.1.snd q.1.snd))
-                (ρ (lMul r.1.snd p.1.snd) (ρ r.1.snd r.1.fst)) := by rw [hr2]
-          _ = ρ (lMul (lMul p.1.snd r.1.snd) (lMul p.1.snd q.1.snd))
-                (ρ (lMul p.1.snd r.1.snd) (ρ p.1.snd r.1.fst)) := by
-              rw [ρ.apply_lMul_apply r.1.snd p.1.snd r.1.fst]
-          _ = ρ (lMul (lMul p.1.snd q.1.snd) (lMul p.1.snd r.1.snd))
-                (ρ (lMul p.1.snd q.1.snd) (ρ p.1.snd r.1.fst)) :=
-              ρ.apply_lMul_apply (lMul p.1.snd r.1.snd) (lMul p.1.snd q.1.snd) (ρ p.1.snd r.1.fst)
-          _ = ρ (lMul p.1.snd (lMul q.1.snd r.1.snd))
-                (ρ (lMul p.1.snd q.1.snd) (ρ p.1.snd r.1.fst)) := by
-              rw [HilbertAlgebra.lMul_self_distrib p.1.snd q.1.snd r.1.snd]
-          _ = ρ (lMul p.1.snd q.1.snd) t := ρ.comm_apply _ _ _
-      have hfix : ρ (lMul q.1.snd p.1.snd) (ρ q.1.snd t) = ρ q.1.snd t := by
-        apply ρ.apply_eq_of_le (KLAlgebra.le_lMul_left p.1.snd q.1.snd)
+      have hlhs : ρ (lMul (lMul q.val.snd r.val.snd) p.val.snd)
+        (ρ (lMul r.val.snd q.val.snd) r.val.fst) =
+          ρ q.val.snd t := by
+        calc ρ (lMul (lMul q.val.snd r.val.snd) p.val.snd) (ρ (lMul r.val.snd q.val.snd) r.val.fst)
+          _ = ρ (lMul (lMul q.val.snd r.val.snd) p.val.snd)
+                (ρ (lMul r.val.snd q.val.snd) (ρ r.val.snd r.val.fst)) := by rw [hr2]
+          _ = ρ (lMul (lMul q.val.snd r.val.snd) p.val.snd)
+                (ρ (lMul q.val.snd r.val.snd) (ρ q.val.snd r.val.fst)) := by
+              rw [ρ.apply_lMul_apply r.val.snd q.val.snd r.val.fst]
+          _ = ρ (lMul p.val.snd (lMul q.val.snd r.val.snd)) (ρ p.val.snd (ρ q.val.snd r.val.fst)) :=
+              ρ.apply_lMul_apply (lMul q.val.snd r.val.snd) p.val.snd (ρ q.val.snd r.val.fst)
+          _ = ρ q.val.snd t := by rw [ρ.comm_apply p.val.snd q.val.snd r.val.fst, ρ.comm_apply]
+      have hrhs1 : ρ (lMul q.val.snd p.val.snd) q.val.fst =
+          ρ (lMul p.val.snd q.val.snd) (ρ p.val.snd q.val.fst) := by
+        calc ρ (lMul q.val.snd p.val.snd) q.val.fst
+          _ = ρ (lMul q.val.snd p.val.snd) (ρ q.val.snd q.val.fst) := by rw [hq2]
+          _ = ρ (lMul p.val.snd q.val.snd) (ρ p.val.snd q.val.fst) :=
+              ρ.apply_lMul_apply q.val.snd p.val.snd q.val.fst
+      have hrhs2 : ρ (lMul (lMul p.val.snd r.val.snd) (lMul p.val.snd q.val.snd))
+          (ρ (lMul r.val.snd p.val.snd) r.val.fst) = ρ (lMul p.val.snd q.val.snd) t := by
+        calc ρ (lMul (lMul p.val.snd r.val.snd) (lMul p.val.snd q.val.snd))
+              (ρ (lMul r.val.snd p.val.snd) r.val.fst)
+          _ = ρ (lMul (lMul p.val.snd r.val.snd) (lMul p.val.snd q.val.snd))
+                (ρ (lMul r.val.snd p.val.snd) (ρ r.val.snd r.val.fst)) := by rw [hr2]
+          _ = ρ (lMul (lMul p.val.snd r.val.snd) (lMul p.val.snd q.val.snd))
+                (ρ (lMul p.val.snd r.val.snd) (ρ p.val.snd r.val.fst)) := by
+              rw [ρ.apply_lMul_apply r.val.snd p.val.snd r.val.fst]
+          _ = ρ (lMul (lMul p.val.snd q.val.snd) (lMul p.val.snd r.val.snd))
+                (ρ (lMul p.val.snd q.val.snd) (ρ p.val.snd r.val.fst)) :=
+              ρ.apply_lMul_apply (lMul p.val.snd r.val.snd) (lMul p.val.snd q.val.snd)
+                (ρ p.val.snd r.val.fst)
+          _ = ρ (lMul p.val.snd (lMul q.val.snd r.val.snd))
+                (ρ (lMul p.val.snd q.val.snd) (ρ p.val.snd r.val.fst)) := by
+              rw [HilbertAlgebra.lMul_self_distrib p.val.snd q.val.snd r.val.snd]
+          _ = ρ (lMul p.val.snd q.val.snd) t := ρ.comm_apply _ _ _
+      have hfix : ρ (lMul q.val.snd p.val.snd) (ρ q.val.snd t) = ρ q.val.snd t := by
+        apply ρ.apply_eq_of_le (KLAlgebra.le_lMul_left p.val.snd q.val.snd)
         rw [ρ.comm_apply, ht]
       rw [ρ.apply_lMul, hlhs, ρ.apply_lMul, hrhs1, hrhs2]
       symm
       rw [← HilbertAlgebra.lMul_self_distrib]
-      calc lMul p.1.fst (lMul (ρ (lMul p.1.snd q.1.snd) (ρ p.1.snd q.1.fst))
-            (ρ (lMul p.1.snd q.1.snd) t))
-        _ = lMul p.1.fst (ρ (lMul p.1.snd q.1.snd) (lMul (ρ p.1.snd q.1.fst) t)) := by
-            rw [← (ρ (lMul p.1.snd q.1.snd)).map_lMul]
-        _ = lMul p.1.fst (ρ (lMul p.1.snd q.1.snd) (lMul (ρ p.1.snd q.1.fst) (ρ p.1.snd t))) := by
+      calc lMul p.val.fst (lMul (ρ (lMul p.val.snd q.val.snd) (ρ p.val.snd q.val.fst))
+            (ρ (lMul p.val.snd q.val.snd) t))
+        _ = lMul p.val.fst (ρ (lMul p.val.snd q.val.snd) (lMul (ρ p.val.snd q.val.fst) t)) := by
+            rw [← (ρ (lMul p.val.snd q.val.snd)).map_lMul]
+        _ = lMul p.val.fst (ρ (lMul p.val.snd q.val.snd) (lMul (ρ p.val.snd q.val.fst)
+            (ρ p.val.snd t))) := by
             rw [ht]
-        _ = lMul p.1.fst (ρ (lMul p.1.snd q.1.snd) (ρ p.1.snd (lMul q.1.fst t))) := by
-            rw [← (ρ p.1.snd).map_lMul]
-        _ = lMul p.1.fst (ρ (lMul q.1.snd p.1.snd) (ρ q.1.snd (lMul q.1.fst t))) := by
-            rw [ρ.apply_lMul_apply p.1.snd q.1.snd]
-        _ = lMul p.1.fst (ρ (lMul q.1.snd p.1.snd) (lMul q.1.fst (ρ q.1.snd t))) := by
+        _ = lMul p.val.fst (ρ (lMul p.val.snd q.val.snd) (ρ p.val.snd (lMul q.val.fst t))) := by
+            rw [← (ρ p.val.snd).map_lMul]
+        _ = lMul p.val.fst (ρ (lMul q.val.snd p.val.snd) (ρ q.val.snd (lMul q.val.fst t))) := by
+            rw [ρ.apply_lMul_apply p.val.snd q.val.snd]
+        _ = lMul p.val.fst (ρ (lMul q.val.snd p.val.snd) (lMul q.val.fst (ρ q.val.snd t))) := by
             rw [ρ.apply_lMul]
-        _ = lMul p.1.fst (lMul q.1.fst (ρ (lMul q.1.snd p.1.snd) (ρ q.1.snd t))) := by
+        _ = lMul p.val.fst (lMul q.val.fst (ρ (lMul q.val.snd p.val.snd) (ρ q.val.snd t))) := by
             rw [ρ.apply_lMul]
-        _ = lMul p.1.fst (lMul q.1.fst (ρ q.1.snd t)) := by rw [hfix]
-    · exact HilbertAlgebra.lMul_self_distrib p.1.snd q.1.snd r.1.snd
+        _ = lMul p.val.fst (lMul q.val.fst (ρ q.val.snd t)) := by rw [hfix]
+    · exact HilbertAlgebra.lMul_self_distrib p.val.snd q.val.snd r.val.snd
 
 end SymSemidirect
 

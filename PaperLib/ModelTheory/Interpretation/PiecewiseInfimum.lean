@@ -35,6 +35,11 @@ infimum universal property under piecewise interpretability `Theory.PiecewiseInt
   `FirstOrder.Language.piecewiseInterprets_theoryInf_right`,
   `FirstOrder.Language.theoryInf_piecewiseInterprets_of_piecewiseInterprets`:
   binary lower-bound and universal infimum properties under `Theory.PiecewiseInterprets`.
+
+## References
+
+* Fedor Pakhomov, Juvenal Murwanashyaka, Albert Visser, *There are no minimal essentially
+  undecidable Theories*, arXiv:2207.08174 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1223,7 +1228,7 @@ theorem theoryInf_piecewiseInterprets_of_piecewiseInterprets
           rw [Sentence.realize_imp, LHom.realize_onSentence] at hm; exact hm hM
         obtain ⟨w₁, hw₁⟩ := (hI₁.validIn_of_models M).nonempty_param
         let w : Fin J.paramDim → M := fun i ↦
-          if hi : i.1 < I₁.paramDim then w₁ ⟨i.1, hi⟩ else Classical.arbitrary M
+          if hi : i.val < I₁.paramDim then w₁ ⟨i.val, hi⟩ else Classical.arbitrary M
         let wMax : Fin (max I₁.paramDim I₂.paramDim) → M := w
         refine ⟨w, ?_⟩
         change (branchFormula True True _ _).Realize wMax default
@@ -1242,7 +1247,7 @@ theorem theoryInf_piecewiseInterprets_of_piecewiseInterprets
           exact hm hM
         obtain ⟨w₂, hw₂⟩ := (hI₂.validIn_of_models M).nonempty_param
         let w : Fin J.paramDim → M := fun i ↦
-          if hi : i.1 < I₂.paramDim then w₂ ⟨i.1, hi⟩ else Classical.arbitrary M
+          if hi : i.val < I₂.paramDim then w₂ ⟨i.val, hi⟩ else Classical.arbitrary M
         let wMax : Fin (max I₁.paramDim I₂.paramDim) → M := w
         refine ⟨w, ?_⟩
         change (branchFormula True True _ _).Realize wMax default

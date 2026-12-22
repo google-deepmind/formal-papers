@@ -62,6 +62,12 @@ witnesses:
   `Coding.exists_isMDS_fin`, `Coding.sub_one_le_card_of_isMDS_finrank_two`,
   `Coding.sub_one_le_card_of_isMDS_finrank_sub_two`, `Coding.mdsConjectureFor_two`,
   `Coding.mdsConjectureFor_sub_two`, `Coding.exists_isMDS_galoisField_two_two_fin_six`.
+
+## References
+
+* Vinayak Ramkumar, Xiangliang Kong, G. Yeswanth Sai, Myna Vajha, M. Nikhil Krishnan, *On MDS
+  Convertible Codes in the Merge Regime*, arXiv:2508.06219 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -264,21 +270,21 @@ private lemma ker_one_fromCols_compl_iff {F ρ τ : Type*} [Field F] [Fintype ρ
     have hw_out : ∀ i ∉ A, w i = 0 := fun i hi ↦ by simp [w, hi]
     have hw_B : ∀ j ∈ B, (w ᵥ* P) j = 0 := fun j hj ↦ by
       have hsplit := Fintype.sum_subtype_add_sum_subtype (· ∈ A) (fun i ↦ w i * P i j)
-      have hout : (∑ x : {i : ρ // i ∉ A}, w x.1 * P x.1 j) = 0 :=
-        Finset.sum_eq_zero fun x _ ↦ by rw [hw_out x.1 x.2, zero_mul]
-      have hin : (∑ x : {i : ρ // i ∈ A}, w x.1 * P x.1 j) =
+      have hout : (∑ x : {i : ρ // i ∉ A}, w x.val * P x.val j) = 0 :=
+        Finset.sum_eq_zero fun x _ ↦ by rw [hw_out x.val x.property, zero_mul]
+      have hin : (∑ x : {i : ρ // i ∈ A}, w x.val * P x.val j) =
           (z ᵥ* P.submatrix Subtype.val (Subtype.val : B → τ)) ⟨j, hj⟩ :=
-        Finset.sum_congr rfl fun x _ ↦ by simp [w, x.2]
+        Finset.sum_congr rfl fun x _ ↦ by simp [w, x.property]
       rw [hout, add_zero, hin, congrFun hz ⟨j, hj⟩] at hsplit
       exact hsplit.symm
     have hw0 := h w hw_out hw_B
-    exact funext fun x ↦ by simpa [w, x.2] using congrFun hw0 x.1
+    exact funext fun x ↦ by simpa [w, x.property] using congrFun hw0 x.val
   · intro h w hw_out hw_B
-    let z : A → F := fun x ↦ w x.1
+    let z : A → F := fun x ↦ w x.val
     have hz : z ᵥ* P.submatrix Subtype.val (Subtype.val : B → τ) = 0 := funext fun ⟨j, hj⟩ ↦ by
       have hsplit := Fintype.sum_subtype_add_sum_subtype (· ∈ A) (fun i ↦ w i * P i j)
-      have hout : (∑ x : {i : ρ // i ∉ A}, w x.1 * P x.1 j) = 0 :=
-        Finset.sum_eq_zero fun x _ ↦ by rw [hw_out x.1 x.2, zero_mul]
+      have hout : (∑ x : {i : ρ // i ∉ A}, w x.val * P x.val j) = 0 :=
+        Finset.sum_eq_zero fun x _ ↦ by rw [hw_out x.val x.property, zero_mul]
       rw [hout, add_zero] at hsplit
       exact hsplit.trans (hw_B j hj)
     have hz0 := h z hz
@@ -370,7 +376,7 @@ theorem isMDS_generatedBy_one_fromCols_iff {ρ τ : Type*} [Fintype ρ] [Fintype
         have huv := congrFun hu v
         simp only [Matrix.vecMul, dotProduct, Matrix.submatrix_apply] at huv ⊢
         refine (Fintype.sum_equiv ef.symm _ _ fun x ↦ ?_).trans huv
-        have hfx : f (ef.symm x) = x.1 := congrArg Subtype.val (ef.apply_symm_apply x)
+        have hfx : f (ef.symm x) = x.val := congrArg Subtype.val (ef.apply_symm_apply x)
         simp [z, hfx]
       have hz_eq := hkerP z hz0
       exact funext fun r ↦ by simpa [z] using congrFun hz_eq (ef r)
@@ -394,7 +400,7 @@ theorem isMDS_generatedBy_one_fromCols_iff {ρ τ : Type*} [Fintype ρ] [Fintype
           have hunit := hP.isUnit_submatrix (Subtype.val_injective.comp e.injective)
             Subtype.val_injective
           have hze0 : (z ∘ e) ᵥ* P.submatrix (Subtype.val ∘ e) (Subtype.val : s₂ → τ) = 0 :=
-            funext fun j ↦ (e.sum_comp (fun x : A ↦ z x * P x.1 j.1)).trans (congrFun hz j)
+            funext fun j ↦ (e.sum_comp (fun x : A ↦ z x * P x.val j.val)).trans (congrFun hz j)
           have hze := (Matrix.isUnit_iff_vecMul_eq_zero _).mp hunit (z ∘ e) hze0
           exact funext fun x ↦ by simpa using congrFun hze (e.symm x)
       have hkerW := (ker_one_fromCols_compl_iff P A s₂).mpr hkerA
@@ -752,10 +758,11 @@ private lemma vecMul_vandermondeParity_eq_zero {α : ι → F} (hα : Function.I
     {r : ℕ} (hr : r ≤ Fintype.card ι) {w : Fin r → F}
     (hw : w ᵥ* vandermondeParity α r = 0) : w = 0 := by
   let p := (Polynomial.degreeLTEquiv F r).symm w
-  have hp_deg : p.1.degree < ↑(Finset.univ : Finset ι).card := by
-    rw [Finset.card_univ]; exact (Polynomial.mem_degreeLT.mp p.2).trans_le (Nat.cast_le.mpr hr)
-  have hp_eval : ∀ j ∈ (Finset.univ : Finset ι), p.1.eval (α j) = 0 := fun j _ ↦ by
-    rw [Polynomial.eval_eq_sum_degreeLTEquiv p.2, LinearEquiv.apply_symm_apply]
+  have hp_deg : p.val.degree < ↑(Finset.univ : Finset ι).card := by
+    rw [Finset.card_univ]; exact (Polynomial.mem_degreeLT.mp p.property).trans_le
+        (Nat.cast_le.mpr hr)
+  have hp_eval : ∀ j ∈ (Finset.univ : Finset ι), p.val.eval (α j) = 0 := fun j _ ↦ by
+    rw [Polynomial.eval_eq_sum_degreeLTEquiv p.property, LinearEquiv.apply_symm_apply]
     simpa [Matrix.vecMul, dotProduct] using congrFun hw j
   have hp0 : p = 0 := Subtype.ext <|
     Polynomial.eq_zero_of_degree_lt_of_eval_index_eq_zero Finset.univ hα.injOn hp_deg hp_eval
@@ -814,18 +821,24 @@ theorem isUnit_doublyExtVandermonde [DecidableEq ι] {α : ι → F} {r : ℕ}
   have h0 := vecMul_doublyExtVandermonde_eq_zero hα (by omega) hwe
   exact funext fun x ↦ by simpa using congrFun h0 (e x)
 
-private lemma rank_colScaled_eq {ρ κ : Type*} [Fintype κ] (H : Matrix ρ κ F) (v : κ → Fˣ) :
+private lemma rank_colScaled_eq {ρ κ : Type*} (H : Matrix ρ κ F) (v : κ → Fˣ) :
     (Matrix.of fun i j ↦ H i j * (v j : F)).rank = H.rank := by
-  let M := Matrix.of fun i j ↦ H i j * (v j : F)
-  let e : (κ → F) ≃ₗ[F] (κ → F) := monomialEquiv v (Equiv.refl κ)
-  have hcomp : M.mulVecLin = H.mulVecLin.comp e.toLinearMap :=
-    LinearMap.ext fun x ↦ funext fun i ↦ by
-      simp only [M, e, Matrix.mulVecLin_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
-        Matrix.mulVec, dotProduct, Matrix.of_apply, monomialEquiv_apply, Equiv.refl_symm,
-        Equiv.refl_apply]
-      exact Finset.sum_congr rfl fun _ _ ↦ by ring
-  rw [Matrix.rank, Matrix.rank, hcomp, LinearMap.range_comp,
-    LinearMap.range_eq_top.mpr e.surjective, Submodule.map_top]
+  have hspan : Submodule.span F (Set.range (Matrix.of fun i j ↦ H i j * (v j : F)).col) =
+      Submodule.span F (Set.range H.col) := by
+    refine le_antisymm (Submodule.span_le.mpr ?_) (Submodule.span_le.mpr ?_)
+    · rintro _ ⟨j, rfl⟩
+      have hcol : (Matrix.of fun i j ↦ H i j * (v j : F)).col j = (v j : F) • H.col j := by
+        ext i; simp [mul_comm]
+      rw [hcol]
+      exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, rfl⟩)
+    · rintro _ ⟨j, rfl⟩
+      have hcol : H.col j = (↑(v j)⁻¹ : F) • (Matrix.of fun i j ↦ H i j * (v j : F)).col j := by
+        ext i
+        simp only [Pi.smul_apply, smul_eq_mul, Matrix.col_apply, Matrix.of_apply]
+        rw [mul_left_comm, Units.inv_mul, mul_one]
+      rw [hcol]
+      exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, rfl⟩)
+  rw [← Matrix.finrank_span_range_col, ← Matrix.finrank_span_range_col, hspan]
 
 private lemma linearIndepOn_col_colScaled_iff {ρ κ : Type*} (H : Matrix ρ κ F) (v : κ → Fˣ)
     (t : Set κ) :
@@ -854,7 +867,7 @@ private lemma linearIndependent_col_of_vecMul_eq_zero {ρ κ : Type*} [Fintype �
   have hli_row : LinearIndependent F M.row := Fintype.linearIndependent_iff.mpr fun w hw i ↦
     congrFun (hker w (by rw [Matrix.vecMul_eq_sum]; simpa [Matrix.row_apply'] using hw)) i
   have hrk : M.rank = Fintype.card κ := by rw [hli_row.rank_matrix, hcard]
-  rw [← Matrix.rank_transpose, Matrix.rank_eq_finrank_span_row] at hrk
+  rw [← Matrix.finrank_span_range_col] at hrk
   exact linearIndependent_iff_card_eq_finrank_span.mpr hrk.symm
 
 /-- **Exact dimension of doubly-extended GRS codes**: when `α : ι → F` is injective and
@@ -899,10 +912,10 @@ theorem isMDS_doublyExtendedGRS [DecidableEq F] {α : ι → F} (hα : Function.
       (by rw [Fintype.card_sum, Fintype.card_unit, Fintype.card_fin]; exact ht₁_card)
       fun w hw ↦ vecMul_doublyExtVandermonde_eq_zero (hα.comp Subtype.val_injective)
         (le_of_eq ht₁_card.symm) hw
-    have hcomp : (fun u : t ↦ (doublyExtVandermonde α r).col u.1) =
+    have hcomp : (fun u : t ↦ (doublyExtVandermonde α r).col u.val) =
         (doublyExtVandermonde (α ∘ (Subtype.val : t₁ → ι)) r).col ∘ e :=
       funext fun ⟨u, _⟩ ↦ funext fun _ ↦ by rcases u with _ | ⟨⟩ <;> rfl
-    change LinearIndependent F (fun u : t ↦ (doublyExtVandermonde α r).col u.1)
+    change LinearIndependent F (fun u : t ↦ (doublyExtVandermonde α r).col u.val)
     rw [hcomp]; exact hli_ext.comp e e.injective
   · let e : t ≃ t₁ :=
       { toFun := fun ⟨u, hu⟩ ↦ match u, hu with
@@ -917,11 +930,11 @@ theorem isMDS_doublyExtendedGRS [DecidableEq F] {α : ι → F} (hα : Function.
       (by rw [Fintype.card_fin]; exact ht₁_card)
       fun w hw ↦ vecMul_vandermondeParity_eq_zero (hα.comp Subtype.val_injective)
         (le_of_eq ht₁_card.symm) hw
-    have hcomp : (fun u : t ↦ (doublyExtVandermonde α r).col u.1) =
+    have hcomp : (fun u : t ↦ (doublyExtVandermonde α r).col u.val) =
         (vandermondeParity (α ∘ (Subtype.val : t₁ → ι)) r).col ∘ e :=
       funext fun ⟨u, hu⟩ ↦ funext fun _ ↦ match u, hu with
         | Sum.inl _, _ => rfl | Sum.inr (), h => (hinr h).elim
-    change LinearIndependent F (fun u : t ↦ (doublyExtVandermonde α r).col u.1)
+    change LinearIndependent F (fun u : t ↦ (doublyExtVandermonde α r).col u.val)
     rw [hcomp]; exact hli_van.comp e e.injective
 
 /-- **Exact dimension of triply-extended GRS codes**: over any field `F`, `triplyExtendedGRS α v`
@@ -1149,7 +1162,7 @@ private lemma finrank_mapLinearCodeRingEquiv {F₁ F₂ ι : Type*} [Field F₁]
   let _ : Fintype ι := Fintype.ofFinite ι
   let b := Module.finBasis F₁ C
   let v : Fin (Module.finrank F₁ C) → mapLinearCodeRingEquiv σ C :=
-    fun r ↦ ⟨fun i ↦ σ ((b r : ι → F₁) i), ⟨b r, (b r).2, rfl⟩⟩
+    fun r ↦ ⟨fun i ↦ σ ((b r : ι → F₁) i), ⟨b r, (b r).property, rfl⟩⟩
   have hli : LinearIndependent F₂ v := Fintype.linearIndependent_iff.mpr fun c hc r ↦ by
     have hsum : ∑ s, σ.symm (c s) • b s = 0 := Subtype.ext <| funext fun i ↦ by
       have hci := congrFun (congrArg Subtype.val hc) i

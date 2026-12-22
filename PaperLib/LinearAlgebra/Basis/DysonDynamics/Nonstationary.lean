@@ -121,6 +121,8 @@ pulled-down observables:
   Berlin, 1995, DOI `10.1007/978-3-642-66282-9`.
 * J. Weidmann, *Linear Operators in Hilbert Spaces*, Graduate Texts in Mathematics **68**,
   Springer, New York, 1980, DOI `10.1007/978-1-4612-6027-1`.
+* Miloslav Znojil, *Quasi-Hermitian formulation of quantum mechanics using two conjugate
+  Schr\"{o}dinger equations*, arXiv:2306.12179 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

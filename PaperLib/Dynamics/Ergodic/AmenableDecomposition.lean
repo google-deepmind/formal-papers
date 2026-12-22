@@ -45,6 +45,11 @@ essentially free actions on infinite groups versus non-ergodicity on finite grou
   `MulAction.isEssentiallyFree_bernoulliUnitMeasure`, `MulAction.ergodicSMul_bernoulliUnitMeasure`,
   `MulAction.not_ergodicSMul_bernoulliUnitMeasure_of_finite`,
   `MulAction.exists_bernoulli_ergodicDecomposition_int`.
+
+## References
+
+* Georgii Veprev, *Scaling entropy growth gap*, arXiv:2311.17580 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

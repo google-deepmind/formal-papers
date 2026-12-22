@@ -10,7 +10,29 @@ public import Mathlib.AlgebraicGeometry.Group.Affine
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.BaseChange
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Corestrict
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Finiteness
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.FixedPointIdeal
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Free
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Galois
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Grading
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Grading.Connected
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Integral
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.IntegrallyClosed
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.LinearlyReductive
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Localization
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.MvPolynomial
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Polynomial
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Quotient
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Reynolds
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.ScalarExtension
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.SmashProduct
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.SymmetricAlgebra
+
+import Mathlib.Data.Nat.Choose.Vandermonde
 
 /-!
 # Arc Quotients, Canonical Higher Derivations, and Formal Arc Group Actions
@@ -49,6 +71,11 @@ identifies $\mathcal{L}_\infty(\mathrm{Spec}(A)) \cong \mathrm{Spec}(\mathrm{HS}
 * `Algebra.ArcAlgebra.fatPoint_arcAlgebra_witness`,
   `Algebra.ArcAlgebra.not_isLocallyFinite_canonicalHigherDerivation_mvPolynomial`,
   `Algebra.ArcAlgebra.hyperbolicScaling_coinvariants_witness`
+
+## References
+
+* Andrew R. Linshaw, Bailin Song, *Standard monomials and invariant theory for arc spaces I:
+  general linear group*, arXiv:2108.06864 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -716,10 +743,9 @@ theorem lift_coassoc_algHom {M H : Type*} [CommRing M] [Algebra k M] [CommRing H
           ((Algebra.TensorProduct.map (tensorProductEquiv k M H).toAlgHom (.id k _)).comp
             (tensorProductEquiv k (M ⊗[k] H) H).toAlgHom)).comp
           (map ((Algebra.TensorProduct.map ρ (.id k H)).comp ρ)) := by
-        change (Algebra.TensorProduct.assoc k k k _ _ _).toAlgHom.comp
-          (((Algebra.TensorProduct.map _ (.id k _)).comp
-            (tensorProductEquiv k M H).toAlgHom).comp (map ρ)) = _
-        rw [map_id_right_comp_tensor]; simp only [AlgHom.comp_assoc, ← map_comp]
+        dsimp only [ρ']
+        rw [← AlgHom.comp_assoc (Algebra.TensorProduct.map _ _), map_id_right_comp_tensor]
+        simp only [AlgHom.comp_assoc, ← map_comp]
     _ = (Algebra.TensorProduct.map (.id k _) (tensorProductEquiv k H H).toAlgHom).comp
           ((tensorProductEquiv k M (H ⊗[k] H)).toAlgHom.comp
             (map ((Algebra.TensorProduct.assoc k k k M H H).toAlgHom.comp
@@ -995,7 +1021,7 @@ theorem map_coinvariants_val_range_le :
   let j := (TauCeti.ComoduleAlgebra.coinvariants k H A).val
   have hj : (TauCeti.ComoduleAlgebra.coactAlgHom k H A).comp j =
       Algebra.TensorProduct.includeLeft.comp j :=
-    (TauCeti.ComoduleAlgebra.range_le_coinvariants_iff j).mp fun _ ⟨c, hc⟩ ↦ hc ▸ c.2
+    (TauCeti.ComoduleAlgebra.range_le_coinvariants_iff j).mp fun _ ⟨c, hc⟩ ↦ hc ▸ c.property
   rw [TauCeti.ComoduleAlgebra.range_le_coinvariants_iff, comoduleAlgebra_coactAlgHom_eq,
     coactAlgHom_def, AlgHom.comp_assoc, ← map_comp, hj, map_comp, ← AlgHom.comp_assoc,
     tensorProductEquiv_comp_map_includeLeft]
@@ -1017,7 +1043,7 @@ variable {k H A} in
 theorem arcGen_mem_coinvariants_of_mem {a : A}
     (ha : a ∈ TauCeti.ComoduleAlgebra.coinvariants k H A) (n : ℕ) :
     arcGen k A n a ∈ TauCeti.ComoduleAlgebra.coinvariants k (ArcAlgebra k H) (ArcAlgebra k A) := by
-  simpa using (coinvariantsComparison k H A (arcGen k _ n ⟨a, ha⟩)).2
+  simpa using (coinvariantsComparison k H A (arcGen k _ n ⟨a, ha⟩)).property
 
 variable {k H A} in
 /-- Right coaction of `g ∈ Hom_{Alg_k}(H, R)` on `x ∈ Hom_{Alg_k}(A, R)`. -/
@@ -1063,7 +1089,7 @@ section AffineArcScheme
 variable (k : Type u) [CommRing k]
 /-- Canonical `k`-algebra isomorphism `Γ(Spec A, ⊤) ≃ₐ[k] A` for a commutative `k`-algebra `A`. -/
 def gammaSpecAlgEquiv (A : Type u) [CommRing A] [Algebra k A] : Γ(Spec (.of A), ⊤) ≃ₐ[k] A :=
-  AlgEquiv.ofRingEquiv (f := (Scheme.ΓSpecIso (.of A)).commRingCatIsoToRingEquiv) fun r ↦ by
+  AlgEquiv.ofCommutes (e := (Scheme.ΓSpecIso (.of A)).commRingCatIsoToRingEquiv) fun r ↦ by
     have hnat := ConcreteCategory.congr_hom
       (Scheme.ΓSpecIso_inv_naturality (CommRingCat.ofHom (algebraMap k A))) r
     have halg : algebraMap k Γ(Spec (.of A), ⊤) r =
@@ -1120,9 +1146,9 @@ theorem arcSchemeSpecIso_inv_toBase (A : Type u) [CommRing A] [Algebra k A] :
       CommRingCat.of (Algebra.ArcAlgebra k A) :=
     CommRingCat.ofHom (Algebra.ArcAlgebra.map (gammaSpecAlgEquiv k A).toAlgHom).toRingHom
   have hinv : (arcSchemeSpecIso k A).inv = Spec.map gTop ≫ ιTop := rfl
-  have hcov : ιTop ≫ X.arcSchemeToBase k = Spec.map eTop ≫ Utop.2.fromSpec :=
+  have hcov : ιTop ≫ X.arcSchemeToBase k = Spec.map eTop ≫ Utop.property.fromSpec :=
     X.arcSchemeCover_f_toBase k Utop
-  have hfrom : Utop.2.fromSpec = Spec.map (Scheme.ΓSpecIso (.of A)).inv := by
+  have hfrom : Utop.property.fromSpec = Spec.map (Scheme.ΓSpecIso (.of A)).inv := by
     rw [IsAffineOpen.fromSpec_top, Scheme.isoSpec_Spec_inv]
   change (arcSchemeSpecIso k A).inv ≫ X.arcSchemeToBase k = _
   rw [hinv, Category.assoc, hcov, hfrom, ← Spec.map_comp_assoc, ← Spec.map_comp]; congr 1; ext a

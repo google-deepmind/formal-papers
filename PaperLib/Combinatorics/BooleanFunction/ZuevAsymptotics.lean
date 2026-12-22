@@ -34,6 +34,11 @@ together with the corresponding signed-permutation equivalence-class limits.
   `BooleanFunction.tendsto_logb_two_thresholdCount_div_sq`,
   `BooleanFunction.tendsto_logb_two_selfDualThresholdClassCount_div_sq`,
   `BooleanFunction.tendsto_logb_two_thresholdClassCount_div_sq`.
+
+## References
+
+* Anna A. Taranenko, *Multidimensional threshold matrices and extremal matrices of order $2$*,
+  arXiv:2210.12405 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -57,9 +62,9 @@ theorem card_boolSignVec_dotProduct_eq_le {p : ℕ} (α : Fin p → ℝ) (t : �
           ((Finset.univ.filter fun i : Fin p ↦ α i ≠ 0).card / 2) := by
   classical
   let I : Finset (Fin p) := Finset.univ.filter fun i : Fin p ↦ α i ≠ 0; let s := I.card
-  let res : (Fin p → Bool) → (↥I → Bool) := fun c i ↦ c i.1
+  let res : (Fin p → Bool) → (↥I → Bool) := fun c i ↦ c i.val
   have hdot : ∀ c : Fin p → Bool,
-      α ⬝ᵥ boolSignVec c = ∑ i : ↥I, α i.1 * boolSignVec (res c) i := fun c ↦ by
+      α ⬝ᵥ boolSignVec c = ∑ i : ↥I, α i.val * boolSignVec (res c) i := fun c ↦ by
     rw [dotProduct, ← Finset.sum_filter_add_sum_filter_not (s := Finset.univ)
       (p := fun i : Fin p ↦ α i ≠ 0)]
     have hzero : ∑ i ∈ Finset.univ.filter (fun i : Fin p ↦ ¬ α i ≠ 0), α i * boolSignVec c i = 0 :=
@@ -67,10 +72,10 @@ theorem card_boolSignVec_dotProduct_eq_le {p : ℕ} (α : Fin p → ℝ) (t : �
     rw [hzero, add_zero, ← Finset.sum_coe_sort I]
     exact Finset.sum_congr rfl fun i _ ↦ by simp [res, boolSignVec_apply]
   let S_all := Finset.univ.filter fun c : Fin p → Bool ↦ α ⬝ᵥ boolSignVec c = t
-  let S_I := Finset.univ.filter fun u : ↥I → Bool ↦ ∑ i : ↥I, α i.1 * boolSignVec u i = t
+  let S_I := Finset.univ.filter fun u : ↥I → Bool ↦ ∑ i : ↥I, α i.val * boolSignVec u i = t
   have hfib : ∀ u ∈ S_I, (S_all.filter fun c ↦ res c = u).card = 2 ^ (p - s) := fun u hu ↦ by
     let e : ↥(S_all.filter fun c ↦ res c = u) ≃ ({j : Fin p // j ∉ I} → Bool) :=
-      { toFun := fun c j ↦ c.1 j.1
+      { toFun := fun c j ↦ c.val j.val
         invFun := fun v ↦ ⟨fun i ↦ if hi : i ∈ I then u ⟨i, hi⟩ else v ⟨i, hi⟩,
           Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
             rw [hdot, show res (fun i ↦ if hi : i ∈ I then u ⟨i, hi⟩ else v ⟨i, hi⟩) = u from
@@ -90,30 +95,31 @@ theorem card_boolSignVec_dotProduct_eq_le {p : ℕ} (α : Fin p → ℝ) (t : �
       Finset.sum_congr rfl hfib, Finset.sum_const, smul_eq_mul]
   have hS_le : S_I.card ≤ s.choose (s / 2) := by
     let Φ : (↥I → Bool) → Finset ↥I :=
-      fun u ↦ Finset.univ.filter fun i ↦ 0 < α i.1 * boolSignVec u i
-    have hα_ne : ∀ i : ↥I, α i.1 ≠ 0 := fun i ↦ (Finset.mem_filter.mp i.2).2
+      fun u ↦ Finset.univ.filter fun i ↦ 0 < α i.val * boolSignVec u i
+    have hα_ne : ∀ i : ↥I, α i.val ≠ 0 := fun i ↦ (Finset.mem_filter.mp i.property).2
     have hΦ_inj : Function.Injective Φ := fun u₁ u₂ hΦ ↦ funext fun i ↦ by
       have hmem : (i ∈ Φ u₁) ↔ (i ∈ Φ u₂) := by rw [hΦ]
       simp only [Φ, Finset.mem_filter, Finset.mem_univ, true_and] at hmem; by_contra hne
       have hflip : boolSignVec u₂ i = -boolSignVec u₁ i := by
         cases hu₁ : u₁ i <;> cases hu₂ : u₂ i <;> simp_all [boolSignVec_apply]
       rw [hflip, mul_neg] at hmem
-      have hnz : α i.1 * boolSignVec u₁ i ≠ 0 :=
+      have hnz : α i.val * boolSignVec u₁ i ≠ 0 :=
         mul_ne_zero (hα_ne i) (by cases h : u₁ i <;> simp [boolSignVec_apply, h])
       rcases lt_or_gt_of_ne hnz with hneg | hpos
       · exact absurd (hmem.mpr (neg_pos.mpr hneg)) (not_lt.mpr hneg.le)
       · exact absurd (hmem.mp hpos) (not_lt.mpr (neg_nonpos.mpr hpos.le))
-    let β : ↥I → ℝ := fun i ↦ |α i.1|
+    let β : ↥I → ℝ := fun i ↦ |α i.val|
     have hsum_Φ : ∀ u : ↥I → Bool,
-        ∑ i : ↥I, α i.1 * boolSignVec u i = 2 * (∑ i ∈ Φ u, β i) - ∑ i : ↥I, β i := fun u ↦ by
-      have hterm : ∀ i : ↥I, α i.1 * boolSignVec u i = (if i ∈ Φ u then 2 * β i else 0) - β i := by
-        intro i; have habs : |α i.1 * boolSignVec u i| = β i := by
+        ∑ i : ↥I, α i.val * boolSignVec u i = 2 * (∑ i ∈ Φ u, β i) - ∑ i : ↥I, β i := fun u ↦ by
+      have hterm : ∀ i : ↥I,
+          α i.val * boolSignVec u i = (if i ∈ Φ u then 2 * β i else 0) - β i := by
+        intro i; have habs : |α i.val * boolSignVec u i| = β i := by
           rw [abs_mul, show |boolSignVec u i| = 1 by cases h : u i <;> simp [boolSignVec_apply, h],
             mul_one]
         by_cases hi : i ∈ Φ u
         · rw [ite_eq_left_iff.mpr (fun h ↦ absurd hi h), ← habs,
             abs_of_pos (Finset.mem_filter.mp hi).2]; ring
-        · have hle : α i.1 * boolSignVec u i ≤ 0 := by
+        · have hle : α i.val * boolSignVec u i ≤ 0 := by
             have := hi; simp only [Φ, Finset.mem_filter, Finset.mem_univ, true_and] at this
             exact not_lt.mp this
           rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hi), ← habs, abs_of_nonpos hle]; ring
@@ -202,29 +208,29 @@ private def signMat {p q : ℕ} (M : Fin p → Fin q → Bool) : Matrix (Fin p) 
 
 private def blockSplitEquiv (p d d₁ d₂ : ℕ) (hd : d₁ + d₂ = d) :
     (Fin p → Fin d → Bool) ≃ (Fin p → Fin d₁ → Bool) × (Fin p → Fin d₂ → Bool) where
-  toFun M := (fun i j₁ ↦ M i ⟨j₁.1, by omega⟩, fun i j₂ ↦ M i ⟨d₁ + j₂.1, by omega⟩)
-  invFun q i j := if h : j.1 < d₁ then q.1 i ⟨j.1, h⟩ else q.2 i ⟨j.1 - d₁, by omega⟩
+  toFun M := (fun i j₁ ↦ M i ⟨j₁.val, by omega⟩, fun i j₂ ↦ M i ⟨d₁ + j₂.val, by omega⟩)
+  invFun q i j := if h : j.val < d₁ then q.1 i ⟨j.val, h⟩ else q.2 i ⟨j.val - d₁, by omega⟩
   left_inv M := funext fun i ↦ funext fun j ↦ by
-    by_cases h : j.1 < d₁
+    by_cases h : j.val < d₁
     · simp [h]
     · simp only [h, ↓reduceDIte]; congr 1; exact Fin.ext (by simp; omega)
-  right_inv q := Prod.ext (funext fun i ↦ funext fun j₁ ↦ by simp [j₁.2])
+  right_inv q := Prod.ext (funext fun i ↦ funext fun j₁ ↦ by simp [j₁.isLt])
     (funext fun i ↦ funext fun j₂ ↦ by
-      have hn : ¬ d₁ + j₂.1 < d₁ := by omega
+      have hn : ¬ d₁ + j₂.val < d₁ := by omega
       simp only [hn, ↓reduceDIte]
-      exact congrArg (q.2 i) (Fin.ext (Nat.add_sub_cancel_left d₁ j₂.1)))
+      exact congrArg (q.2 i) (Fin.ext (Nat.add_sub_cancel_left d₁ j₂.val)))
 
 private lemma vecMul_signMat_split_fst {p d d₁ d₂ : ℕ} (hd : d₁ + d₂ = d)
     (M₁ : Fin p → Fin d₁ → Bool) (M₂ : Fin p → Fin d₂ → Bool) (α : Fin p → ℝ) (j₁ : Fin d₁) :
-    Matrix.vecMul α (signMat ((blockSplitEquiv p d d₁ d₂ hd).symm (M₁, M₂))) ⟨j₁.1, by omega⟩ =
+    Matrix.vecMul α (signMat ((blockSplitEquiv p d d₁ d₂ hd).symm (M₁, M₂))) ⟨j₁.val, by omega⟩ =
       Matrix.vecMul α (signMat M₁) j₁ := by
-  simp [Matrix.vecMul, dotProduct, signMat, blockSplitEquiv, boolSignVec_apply, j₁.2]
+  simp [Matrix.vecMul, dotProduct, signMat, blockSplitEquiv, boolSignVec_apply, j₁.isLt]
 
 private lemma vecMul_signMat_split_snd {p d d₁ d₂ : ℕ} (hd : d₁ + d₂ = d)
     (M₁ : Fin p → Fin d₁ → Bool) (M₂ : Fin p → Fin d₂ → Bool) (α : Fin p → ℝ) (j₂ : Fin d₂) :
     Matrix.vecMul α (signMat ((blockSplitEquiv p d d₁ d₂ hd).symm (M₁, M₂)))
-        ⟨d₁ + j₂.1, by omega⟩ = Matrix.vecMul α (signMat M₂) j₂ := by
-  have hn : ¬ d₁ + j₂.1 < d₁ := by omega
+        ⟨d₁ + j₂.val, by omega⟩ = Matrix.vecMul α (signMat M₂) j₂ := by
+  have hn : ¬ d₁ + j₂.val < d₁ := by omega
   simp [Matrix.vecMul, dotProduct, signMat, blockSplitEquiv, boolSignVec_apply, hn]
 
 private lemma vecMul_signMat_split_mem_range_iff {p d d₁ d₂ : ℕ} (hd : d₁ + d₂ = d)
@@ -235,49 +241,50 @@ private lemma vecMul_signMat_split_mem_range_iff {p d d₁ d₂ : ℕ} (hd : d�
         Matrix.vecMul α (signMat M₂) ∈ Set.range (@boolSignVec (Fin d₂)) := by
   simp only [mem_range_boolSignVec_iff]
   refine ⟨fun h ↦ ⟨fun j₁ ↦ ?_, fun j₂ ↦ ?_⟩, fun ⟨h₁, h₂⟩ j ↦ ?_⟩
-  · rw [← vecMul_signMat_split_fst hd M₁ M₂ α j₁]; exact h ⟨j₁.1, by omega⟩
-  · rw [← vecMul_signMat_split_snd hd M₁ M₂ α j₂]; exact h ⟨d₁ + j₂.1, by omega⟩
-  · by_cases hj : j.1 < d₁
-    · have := h₁ ⟨j.1, hj⟩; rwa [← vecMul_signMat_split_fst hd M₁ M₂ α ⟨j.1, hj⟩] at this
-    · have := h₂ ⟨j.1 - d₁, by omega⟩
-      have hjeq : (⟨d₁ + (j.1 - d₁), by omega⟩ : Fin d) = j := Fin.ext (by simp; omega)
-      rw [← hjeq]; rwa [← vecMul_signMat_split_snd hd M₁ M₂ α ⟨j.1 - d₁, by omega⟩] at this
+  · rw [← vecMul_signMat_split_fst hd M₁ M₂ α j₁]; exact h ⟨j₁.val, by omega⟩
+  · rw [← vecMul_signMat_split_snd hd M₁ M₂ α j₂]; exact h ⟨d₁ + j₂.val, by omega⟩
+  · by_cases hj : j.val < d₁
+    · have := h₁ ⟨j.val, hj⟩; rwa [← vecMul_signMat_split_fst hd M₁ M₂ α ⟨j.val, hj⟩] at this
+    · have := h₂ ⟨j.val - d₁, by omega⟩
+      have hjeq : (⟨d₁ + (j.val - d₁), by omega⟩ : Fin d) = j := Fin.ext (by simp; omega)
+      rw [← hjeq]; rwa [← vecMul_signMat_split_snd hd M₁ M₂ α ⟨j.val - d₁, by omega⟩] at this
 
 private lemma exists_mem_span_prefix_of_not_linearIndependent {p : ℕ} {V : Type*}
     [AddCommGroup V] [Module ℝ V] {v : Fin p → V} (h : ¬ LinearIndependent ℝ v) :
     ∃ k : Fin p, v k ∈ Submodule.span ℝ {x | ∃ j : Fin p, j < k ∧ v j = x} := by
   by_contra hcon; push Not at hcon
   have hpref : ∀ m (hm : m ≤ p),
-      LinearIndependent ℝ (fun j : Fin m ↦ v ⟨j.1, Nat.lt_of_lt_of_le j.2 hm⟩) := by
+      LinearIndependent ℝ (fun j : Fin m ↦ v ⟨j.val, Nat.lt_of_lt_of_le j.isLt hm⟩) := by
     intro m hm; induction m with | zero => exact linearIndependent_empty_type | succ m ih =>
       have ihm := ih (Nat.le_of_succ_le hm); rw [Fintype.linearIndependent_iff] at ihm ⊢
       intro c hc
-      have hltp : ∀ j : Fin m, j.1 < p := fun j ↦ Nat.lt_of_lt_of_le j.2 (Nat.le_of_succ_le hm)
+      have hltp : ∀ j : Fin m, j.val < p := fun j ↦ Nat.lt_of_lt_of_le j.isLt (Nat.le_of_succ_le hm)
       have hcm : c ⟨m, Nat.lt_succ_self m⟩ = 0 := by
         by_contra hne
-        have hsum : ∑ j : Fin m, c ⟨j.1, Nat.lt_succ_of_lt j.2⟩ • v ⟨j.1, hltp j⟩ +
+        have hsum : ∑ j : Fin m, c ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩ • v ⟨j.val, hltp j⟩ +
             c ⟨m, Nat.lt_succ_self m⟩ • v ⟨m, hm⟩ = 0 := by
           rw [Fin.sum_univ_castSucc] at hc; exact hc
         have h1 := eq_neg_of_add_eq_zero_right hsum
         have hv_eq : v ⟨m, hm⟩ = ∑ j : Fin m,
-            (-(c ⟨j.1, Nat.lt_succ_of_lt j.2⟩ / c ⟨m, Nat.lt_succ_self m⟩)) • v ⟨j.1, hltp j⟩ := by
+            (-(c ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩ / c ⟨m, Nat.lt_succ_self m⟩)) •
+              v ⟨j.val, hltp j⟩ := by
           have h2 : v ⟨m, hm⟩ = (c ⟨m, Nat.lt_succ_self m⟩)⁻¹ •
-              (-∑ j : Fin m, c ⟨j.1, Nat.lt_succ_of_lt j.2⟩ • v ⟨j.1, hltp j⟩) := by
+              (-∑ j : Fin m, c ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩ • v ⟨j.val, hltp j⟩) := by
             rw [← h1, smul_smul, inv_mul_cancel₀ hne, one_smul]
           rw [h2, smul_neg, Finset.smul_sum, ← Finset.sum_neg_distrib]
           refine Finset.sum_congr rfl fun j _ ↦ ?_; rw [smul_smul, ← neg_smul]; congr 1; ring
         have hmem : v ⟨m, hm⟩ ∈ Submodule.span ℝ {x | ∃ j : Fin p, j < ⟨m, hm⟩ ∧ v j = x} := by
           rw [hv_eq]; exact Submodule.sum_mem _ fun j _ ↦
-            Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨j.1, hltp j⟩, j.2, rfl⟩)
+            Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨j.val, hltp j⟩, j.isLt, rfl⟩)
         exact hcon ⟨m, hm⟩ hmem
-      have hsum0 : ∑ j : Fin m, c ⟨j.1, Nat.lt_succ_of_lt j.2⟩ • v ⟨j.1, hltp j⟩ = 0 := by
+      have hsum0 : ∑ j : Fin m, c ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩ • v ⟨j.val, hltp j⟩ = 0 := by
         rw [Fin.sum_univ_castSucc] at hc; have hlast : c (Fin.last m) = 0 := hcm
         rw [hlast, zero_smul, add_zero] at hc; exact hc
-      have hrest := ihm (fun j ↦ c ⟨j.1, Nat.lt_succ_of_lt j.2⟩) hsum0
-      intro i; by_cases hi : i.1 < m
-      · exact hrest ⟨i.1, hi⟩
+      have hrest := ihm (fun j ↦ c ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩) hsum0
+      intro i; by_cases hi : i.val < m
+      · exact hrest ⟨i.val, hi⟩
       · exact (show i = ⟨m, Nat.lt_succ_self m⟩ from
-          Fin.ext (Nat.le_antisymm (Nat.lt_succ_iff.mp i.2) (not_lt.mp hi))) ▸ hcm
+          Fin.ext (Nat.le_antisymm (Nat.lt_succ_iff.mp i.isLt) (not_lt.mp hi))) ▸ hcm
   exact h (hpref p le_rfl)
 
 private lemma sum_two_pow_range_lt (p : ℕ) : ∑ k ∈ Finset.range p, 2 ^ k < 2 ^ p := by
@@ -321,12 +328,13 @@ private lemma card_badRank_le {p d₁ : ℕ} (hd₁ : p + 3 ≤ d₁) :
       rcases exists_mem_span_prefix_of_not_linearIndependent (mem_badRankM₁.mp hM₁) with ⟨k, hk⟩
       exact Finset.mem_biUnion.mpr
         ⟨k, Finset.mem_univ k, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hk⟩⟩
-    have hBk : ∀ k : Fin p, (B k).card ≤ 2 ^ ((p - 1) * d₁) * 2 ^ k.1 := fun k ↦ by
-      let rest : (Fin p → Fin d₁ → Bool) → ({i : Fin p // i ≠ k} → Fin d₁ → Bool) := fun M i ↦ M i.1
+    have hBk : ∀ k : Fin p, (B k).card ≤ 2 ^ ((p - 1) * d₁) * 2 ^ k.val := fun k ↦ by
+      let rest : (Fin p → Fin d₁ → Bool) → ({i : Fin p // i ≠ k} → Fin d₁ → Bool) :=
+        fun M i ↦ M i.val
       let W : ({i : Fin p // i ≠ k} → Fin d₁ → Bool) → Submodule ℝ (Fin d₁ → ℝ) := fun q ↦
-        Submodule.span ℝ (Set.range fun j : Fin k.1 ↦
-          boolSignVec (q ⟨⟨j.1, Nat.lt_trans j.2 k.2⟩, Fin.ne_of_lt j.2⟩))
-      have hfib : ∀ q ∈ (B k).image rest, ((B k).filter fun M ↦ rest M = q).card ≤ 2 ^ k.1 := by
+        Submodule.span ℝ (Set.range fun j : Fin k.val ↦
+          boolSignVec (q ⟨⟨j.val, Nat.lt_trans j.isLt k.isLt⟩, Fin.ne_of_lt j.isLt⟩))
+      have hfib : ∀ q ∈ (B k).image rest, ((B k).filter fun M ↦ rest M = q).card ≤ 2 ^ k.val := by
         intro q _; have hinj : Set.InjOn (fun (M : Fin p → Fin d₁ → Bool) ↦ M k)
             ↑((B k).filter fun M ↦ rest M = q) := fun M₁ h₁ M₂ h₂ hk_eq ↦ by
           ext i j; by_cases hik : i = k
@@ -338,10 +346,10 @@ private lemma card_badRank_le {p d₁ : ℕ} (hd₁ : p + 3 ≤ d₁) :
           intro r hr; rcases Finset.mem_image.mp hr with ⟨M, hM, rfl⟩
           have hM' := Finset.mem_filter.mp hM; refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
           have hset : {x | ∃ j : Fin p, j < k ∧ boolSignVec (M j) = x} = Set.range
-              (fun j : Fin k.1 ↦
-                boolSignVec (q ⟨⟨j.1, Nat.lt_trans j.2 k.2⟩, Fin.ne_of_lt j.2⟩)) := by
-            ext x; exact ⟨fun ⟨j, hj, hjx⟩ ↦ ⟨⟨j.1, hj⟩, by rw [← hjx, ← hM'.2]⟩,
-              fun ⟨j, hjx⟩ ↦ ⟨⟨j.1, Nat.lt_trans j.2 k.2⟩, j.2, by rw [← hjx, ← hM'.2]⟩⟩
+              (fun j : Fin k.val ↦
+                boolSignVec (q ⟨⟨j.val, Nat.lt_trans j.isLt k.isLt⟩, Fin.ne_of_lt j.isLt⟩)) := by
+            ext x; exact ⟨fun ⟨j, hj, hjx⟩ ↦ ⟨⟨j.val, hj⟩, by rw [← hjx, ← hM'.2]⟩,
+              fun ⟨j, hjx⟩ ↦ ⟨⟨j.val, Nat.lt_trans j.isLt k.isLt⟩, j.isLt, by rw [← hjx, ← hM'.2]⟩⟩
           dsimp only [W]; rw [← hset]; exact (Finset.mem_filter.mp hM'.1).2
         calc ((B k).filter fun M ↦ rest M = q).card =
               (((B k).filter fun M ↦ rest M = q).image fun M ↦ M k).card :=
@@ -349,15 +357,16 @@ private lemma card_badRank_le {p d₁ : ℕ} (hd₁ : p + 3 ≤ d₁) :
           _ ≤ (Finset.univ.filter fun r : Fin d₁ → Bool ↦ boolSignVec r ∈ W q).card :=
               Finset.card_le_card himg
           _ ≤ 2 ^ Module.finrank ℝ (W q) := card_signCube_mem_submodule_le (W q)
-          _ ≤ 2 ^ k.1 := Nat.pow_le_pow_right (by norm_num) ((finrank_span_le_card _).trans (by
-              rw [Set.toFinset_range]; exact Finset.card_image_le.trans_eq (Finset.card_fin k.1)))
+          _ ≤ 2 ^ k.val := Nat.pow_le_pow_right (by norm_num) ((finrank_span_le_card _).trans (by
+              rw [Set.toFinset_range]; exact Finset.card_image_le.trans_eq (Finset.card_fin k.val)))
       calc (B k).card = ∑ q ∈ (B k).image rest, ((B k).filter fun M ↦ rest M = q).card :=
             Finset.card_eq_sum_card_image rest (B k)
-        _ ≤ ∑ _q ∈ (B k).image rest, 2 ^ k.1 := Finset.sum_le_sum hfib
-        _ = ((B k).image rest).card * 2 ^ k.1 := by rw [Finset.sum_const, smul_eq_mul]
-        _ ≤ 2 ^ ((p - 1) * d₁) * 2 ^ k.1 := Nat.mul_le_mul_right _ ((Finset.card_le_univ _).trans_eq
-            (by simp only [Fintype.card_fun, Fintype.card_bool, Fintype.card_subtype_compl,
-              Fintype.card_fin, Fintype.card_subtype_eq, ← pow_mul]; rw [mul_comm]))
+        _ ≤ ∑ _q ∈ (B k).image rest, 2 ^ k.val := Finset.sum_le_sum hfib
+        _ = ((B k).image rest).card * 2 ^ k.val := by rw [Finset.sum_const, smul_eq_mul]
+        _ ≤ 2 ^ ((p - 1) * d₁) * 2 ^ k.val :=
+            Nat.mul_le_mul_right _ ((Finset.card_le_univ _).trans_eq
+              (by simp only [Fintype.card_fun, Fintype.card_bool, Fintype.card_subtype_compl,
+                Fintype.card_fin, Fintype.card_subtype_eq, ← pow_mul]; rw [mul_comm]))
     have hsum : (badRankM₁ p d₁).card ≤ 2 ^ ((p - 1) * d₁) * ∑ k ∈ Finset.range p, 2 ^ k :=
       (Finset.card_le_card hsub).trans (Finset.card_biUnion_le.trans
         ((Finset.sum_le_sum fun k _ ↦ hBk k).trans_eq
@@ -439,12 +448,12 @@ private lemma card_badSupport_fiber_le {δ : ℝ} (hδ : 0 < δ) {K p d d₁ d�
           Matrix.vecMul α (signMat M₂) j = α ⬝ᵥ boolSignVec (fun i ↦ M₂ i j) := fun M₂ j ↦ by
         simp [Matrix.vecMul, dotProduct, signMat, boolSignVec_apply]
       let eCol : ↥(fiber α) ≃ (Fin d₂ → ↥Col) :=
-        { toFun := fun M₂ j ↦ ⟨fun i ↦ M₂.1 i j, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-            have := (mem_range_boolSignVec_iff.mp (Finset.mem_filter.mp M₂.2).2) j
+        { toFun := fun M₂ j ↦ ⟨fun i ↦ M₂.val i j, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
+            have := (mem_range_boolSignVec_iff.mp (Finset.mem_filter.mp M₂.property).2) j
             rwa [hcol_val] at this⟩⟩
-          invFun := fun g ↦ ⟨fun i j ↦ (g j).1 i, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+          invFun := fun g ↦ ⟨fun i j ↦ (g j).val i, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
             mem_range_boolSignVec_iff.mpr fun j ↦ by
-              rw [hcol_val]; exact (Finset.mem_filter.mp (g j).2).2⟩⟩
+              rw [hcol_val]; exact (Finset.mem_filter.mp (g j).property).2⟩⟩
           left_inv := fun ⟨_, _⟩ ↦ Subtype.ext rfl
           right_inv := fun _ ↦ funext fun _ ↦ Subtype.ext rfl }
       rw [← Fintype.card_coe (fiber α), Fintype.card_congr eCol, Fintype.card_fun,
@@ -517,11 +526,11 @@ private lemma card_signCube_mem_rowSpan_le {K p d d₁ d₂ : ℕ} (hd : d₁ + 
         by_contra hne; exact hi (hsub_I (Finset.mem_filter.mpr ⟨Finset.mem_univ i, hne⟩)), hα'⟩⟩
   have hSI_le : ∀ I ∈ P_K, (S_I I).card ≤ 2 ^ K := fun I hI ↦ by
     have hI_card : I.card = K := (Finset.mem_powersetCard.mp hI).2
-    let W_I := Submodule.span ℝ (Set.range fun i : ↥I ↦ boolSignVec (M₁ i.1))
+    let W_I := Submodule.span ℝ (Set.range fun i : ↥I ↦ boolSignVec (M₁ i.val))
     have hW_dim : Module.finrank ℝ W_I ≤ K := by
-      refine (finrank_span_le_card (Set.range fun i : ↥I ↦ boolSignVec (M₁ i.1))).trans ?_
+      refine (finrank_span_le_card (Set.range fun i : ↥I ↦ boolSignVec (M₁ i.val))).trans ?_
       rw [Set.toFinset_range]; exact Finset.card_image_le.trans_eq (by simp [hI_card])
-    let proj : (Fin d → Bool) → (Fin d₁ → Bool) := fun x j₁ ↦ x ⟨j₁.1, by omega⟩
+    let proj : (Fin d → Bool) → (Fin d₁ → Bool) := fun x j₁ ↦ x ⟨j₁.val, by omega⟩
     have hinj : Set.InjOn proj ↑(S_I I) := fun x hx y hy hxy ↦ by
       rcases (Finset.mem_filter.mp hx).2 with ⟨α, _, hα⟩
       rcases (Finset.mem_filter.mp hy).2 with ⟨β, _, hβ⟩
@@ -650,7 +659,7 @@ private lemma card_goodMat_lower_bound {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ < 1
             fun q i ↦ (blockSplitEquiv p d d₁ d₂ hd_split).symm q i).card :=
           (Finset.card_image_of_injOn fun _ _ _ _ hq ↦
             (blockSplitEquiv p d d₁ d₂ hd_split).symm.injective hq).symm
-      _ ≤ ((Finset.univ : Finset (Fin p → ↥S_U)).image (fun f i ↦ (f i).1)).card :=
+      _ ≤ ((Finset.univ : Finset (Fin p → ↥S_U)).image (fun f i ↦ (f i).val)).card :=
           Finset.card_le_card (Finset.image_subset_iff.mpr fun q hq ↦ Finset.mem_image.mpr
             ⟨fun i ↦ ⟨_, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
               (Finset.mem_filter.mp hq).2 ▸ Submodule.subset_span ⟨i, rfl⟩⟩⟩,

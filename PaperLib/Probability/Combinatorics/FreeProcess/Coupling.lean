@@ -6,7 +6,8 @@ public import TauCeti.Probability.Distributions.Uniform.Basic
 
 import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Probability.Independence.InfinitePi
-import TauCeti.Combinatorics.SimpleGraph.Measurable
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Realize
 import TauCeti.Probability.Distributions.Uniform.Permutation
 import TauCeti.Probability.Independence.DisjointBlocks
 
@@ -56,6 +57,11 @@ $(H, F)$-free random graph process on `SimpleGraph V`, with exact terminal-law e
   `SimpleGraph.measurableSet_setOf_isLocalGoodEdge`,
   `SimpleGraph.indepFun_indicator_isLocalGoodEdge_of_disjoint`,
   `SimpleGraph.edgeArrivalMeasure_real_inter_isLocalGoodEdge_of_disjoint`.
+
+## References
+
+* J. Robert Johnson, Trevor Pinto, *The $Q_2$-free process in the hypercube*, arXiv:1804.09029
+  (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -283,8 +289,8 @@ theorem nonempty_of_finite (hS : S.Finite) : Nonempty (EdgeOrdering S) := by
     (σ • π) k = σ (π k) := rfl
 
 /-- Ordered candidate edge list `[π 0, ..., π (S.ncard - 1)]` induced by `π : EdgeOrdering S`. -/
-noncomputable def edgeList (π : EdgeOrdering S) : List (Sym2 V) := List.ofFn fun k ↦ (π k).1
-theorem edgeList_def (π : EdgeOrdering S) : π.edgeList = List.ofFn fun k ↦ (π k).1 := rfl
+noncomputable def edgeList (π : EdgeOrdering S) : List (Sym2 V) := List.ofFn fun k ↦ (π k).val
+theorem edgeList_def (π : EdgeOrdering S) : π.edgeList = List.ofFn fun k ↦ (π k).val := rfl
 @[simp, grind =] theorem length_edgeList (π : EdgeOrdering S) : π.edgeList.length = S.ncard :=
   List.length_ofFn
 
@@ -294,7 +300,7 @@ theorem nodup_edgeList (π : EdgeOrdering S) : π.edgeList.Nodup :=
 @[simp, grind =] theorem mem_edgeList_iff (π : EdgeOrdering S) {e : Sym2 V} :
     e ∈ π.edgeList ↔ e ∈ S := by
   rw [edgeList_def, List.mem_ofFn]
-  exact ⟨fun ⟨k, hk⟩ ↦ hk ▸ (π k).2, fun he ↦ ⟨π.symm ⟨e, he⟩, by simp⟩⟩
+  exact ⟨fun ⟨k, hk⟩ ↦ hk ▸ (π k).property, fun he ↦ ⟨π.symm ⟨e, he⟩, by simp⟩⟩
 end ImplicitSet
 
 /-- When `S` is finite, `EdgeOrdering S` is nonempty. -/
@@ -329,23 +335,23 @@ variable {V : Type*} (H : SimpleGraph V) (π : EdgeOrdering H.edgeSet)
 
 /-- Unconstrained prefix graph `H_π(j)` formed by the first `j` edges of `H` along `π`. -/
 def unconstrainedPrefix (j : ℕ) : SimpleGraph V :=
-  fromEdgeSet {e | ∃ k : Fin H.edgeSet.ncard, (k : ℕ) < j ∧ (π k).1 = e}
+  fromEdgeSet {e | ∃ k : Fin H.edgeSet.ncard, (k : ℕ) < j ∧ (π k).val = e}
 theorem unconstrainedPrefix_def (j : ℕ) : H.unconstrainedPrefix π j =
-    fromEdgeSet {e | ∃ k : Fin H.edgeSet.ncard, (k : ℕ) < j ∧ (π k).1 = e} := rfl
+    fromEdgeSet {e | ∃ k : Fin H.edgeSet.ncard, (k : ℕ) < j ∧ (π k).val = e} := rfl
 @[simp, grind =] theorem unconstrainedPrefix_zero : H.unconstrainedPrefix π 0 = ⊥ := by
-  have hempty : {e | ∃ k : Fin H.edgeSet.ncard, (k : ℕ) < 0 ∧ (π k).1 = e} = ∅ := by ext e; simp
+  have hempty : {e | ∃ k : Fin H.edgeSet.ncard, (k : ℕ) < 0 ∧ (π k).val = e} = ∅ := by ext e; simp
   rw [unconstrainedPrefix_def, hempty, fromEdgeSet_empty]
 
 /-- Every unconstrained prefix `H.unconstrainedPrefix π j` is a subgraph of `H`. -/
 theorem unconstrainedPrefix_le (j : ℕ) : H.unconstrainedPrefix π j ≤ H := by
   rw [unconstrainedPrefix_def]; intro u v huv; rw [fromEdgeSet_adj] at huv
-  rcases huv.1 with ⟨k, _, hke⟩; rw [← mem_edgeSet, ← hke]; exact (π k).2
+  rcases huv.1 with ⟨k, _, hke⟩; rw [← mem_edgeSet, ← hke]; exact (π k).property
 
 /-- Exact edge set of `H.unconstrainedPrefix π j`. -/
 theorem edgeSet_unconstrainedPrefix (j : ℕ) : (H.unconstrainedPrefix π j).edgeSet =
-    {e | ∃ k : Fin H.edgeSet.ncard, (k : ℕ) < j ∧ (π k).1 = e} := by
+    {e | ∃ k : Fin H.edgeSet.ncard, (k : ℕ) < j ∧ (π k).val = e} := by
   rw [unconstrainedPrefix_def, edgeSet_fromEdgeSet, sdiff_eq_left]
-  exact Set.disjoint_left.mpr fun _ ⟨k, _, h⟩ ↦ h ▸ H.not_isDiag_of_mem_edgeSet (π k).2
+  exact Set.disjoint_left.mpr fun _ ⟨k, _, h⟩ ↦ h ▸ H.not_isDiag_of_mem_edgeSet (π k).property
 
 /-- `H.unconstrainedPrefix π` is monotone in the prefix length `j`. -/
 theorem unconstrainedPrefix_mono : Monotone (H.unconstrainedPrefix π) := fun _ _ hj ↦ by
@@ -355,12 +361,14 @@ theorem unconstrainedPrefix_mono : Monotone (H.unconstrainedPrefix π) := fun _ 
 /-- The unconstrained prefix `H.unconstrainedPrefix π j` has `min j H.edgeSet.ncard` edges. -/
 @[simp, grind =] theorem ncard_edgeSet_unconstrainedPrefix (j : ℕ) :
     (H.unconstrainedPrefix π j).edgeSet.ncard = min j H.edgeSet.ncard := by
-  rw [edgeSet_unconstrainedPrefix, show {e | ∃ k : Fin H.edgeSet.ncard, (k : ℕ) < j ∧ (π k).1 = e} =
-    (fun k : Fin H.edgeSet.ncard ↦ (π k).1) '' {k : Fin H.edgeSet.ncard | (k : ℕ) < j} by
+  rw [edgeSet_unconstrainedPrefix, show {e | ∃ k : Fin H.edgeSet.ncard, (k : ℕ) < j ∧
+    (π k).val = e} =
+    (fun k : Fin H.edgeSet.ncard ↦ (π k).val) '' {k : Fin H.edgeSet.ncard | (k : ℕ) < j} by
       ext e; simp, Set.ncard_image_of_injective _ (fun _ _ h ↦ π.injective (Subtype.ext h))]
   let eFin : Fin (min j H.edgeSet.ncard) ≃ {k : Fin H.edgeSet.ncard | (k : ℕ) < j} :=
-    ⟨fun i ↦ ⟨⟨i.1, lt_of_lt_of_le i.2 (min_le_right _ _)⟩, lt_of_lt_of_le i.2 (min_le_left _ _)⟩,
-     fun k ↦ ⟨k.1.1, lt_min k.2 k.1.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨fun i ↦ ⟨⟨i.val, lt_of_lt_of_le i.isLt (min_le_right _ _)⟩,
+      lt_of_lt_of_le i.isLt (min_le_left _ _)⟩,
+     fun k ↦ ⟨k.val.val, lt_min k.property k.val.isLt⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   rw [← Nat.card_coe_set_eq, Nat.card_congr eFin.symm, Nat.card_fin]
 end UnconstrainedPrefix
 
@@ -368,7 +376,7 @@ end UnconstrainedPrefix
 theorem unconstrainedPrefix_of_ge {V : Type*} {H : SimpleGraph V} (π : EdgeOrdering H.edgeSet)
     {j : ℕ} (hj : H.edgeSet.ncard ≤ j) : H.unconstrainedPrefix π j = H := by
   rw [← edgeSet_inj, edgeSet_unconstrainedPrefix]; ext e
-  exact ⟨fun ⟨k, _, hke⟩ ↦ hke ▸ (π k).2,
+  exact ⟨fun ⟨k, _, hke⟩ ↦ hke ▸ (π k).property,
     fun he ↦ ⟨π.symm ⟨e, he⟩, (π.symm ⟨e, he⟩).isLt.trans_le hj, by simp⟩⟩
 section GreedyChain
 variable {V W : Type*}
@@ -389,10 +397,10 @@ theorem freeProcessGreedyPrefix_def (j : ℕ) :
 /-- One-step recursion for `freeProcessGreedyPrefix` at index `k : Fin H.edgeSet.ncard`. -/
 theorem freeProcessGreedyPrefix_succ (k : Fin H.edgeSet.ncard) :
     H.freeProcessGreedyPrefix F π ((k : ℕ) + 1) =
-      H.freeProcessGreedyStep F (H.freeProcessGreedyPrefix F π k) (π k).1 := by
+      H.freeProcessGreedyStep F (H.freeProcessGreedyPrefix F π k) (π k).val := by
   have hlt : (k : ℕ) < π.edgeList.length := by simp
   rw [freeProcessGreedyPrefix_def, List.take_add_one, List.getElem?_eq_getElem hlt,
-    Option.toList_some, show π.edgeList[k.1]'hlt = (π k).1 by simp [EdgeOrdering.edgeList_def],
+    Option.toList_some, show π.edgeList[k.val]'hlt = (π k).val by simp [EdgeOrdering.edgeList_def],
     freeProcessGreedyScan_append, ← freeProcessGreedyPrefix_def, freeProcessGreedyScan_cons,
     freeProcessGreedyScan_nil]
 
@@ -647,8 +655,8 @@ theorem edgeOrderingUniformMeasure_real_disjoint_unconstrainedPrefix {H : Simple
   let J₀ : Finset (Fin H.edgeSet.ncard) := Finset.univ.filter fun k ↦ (k : ℕ) < j
   have hJ₀_card : #J₀ = j := by
     have h1 := H.ncard_edgeSet_unconstrainedPrefix π₀ j
-    have himg : {e | ∃ k : Fin H.edgeSet.ncard, (k : ℕ) < j ∧ (π₀ k).1 = e} =
-        (fun k : Fin H.edgeSet.ncard ↦ (π₀ k).1) '' (J₀ : Set (Fin H.edgeSet.ncard)) := by
+    have himg : {e | ∃ k : Fin H.edgeSet.ncard, (k : ℕ) < j ∧ (π₀ k).val = e} =
+        (fun k : Fin H.edgeSet.ncard ↦ (π₀ k).val) '' (J₀ : Set (Fin H.edgeSet.ncard)) := by
       ext e; simp [J₀]
     rw [edgeSet_unconstrainedPrefix, himg,
       Set.ncard_image_of_injective _ (fun _ _ h ↦ π₀.injective (Subtype.ext h)),
@@ -666,7 +674,7 @@ theorem edgeOrderingUniformMeasure_real_disjoint_unconstrainedPrefix {H : Simple
       exact ⟨fun ⟨k, hk, hkx⟩ ↦ ⟨π₀ k, ⟨k, hk, rfl⟩, hkx⟩,
         fun ⟨_, ⟨k, hk, rfl⟩, hyx⟩ ↦ ⟨k, hk, hyx⟩⟩
     rw [hcomp, Finset.map_uniformOn_perm, Finset.card_map, hJ₀_card]
-  let B' : Finset H.edgeSet := Finset.univ.filter fun x : H.edgeSet ↦ x.1 ∈ B
+  let B' : Finset H.edgeSet := Finset.univ.filter fun x : H.edgeSet ↦ x.val ∈ B
   have hB'_card : #B' = B.ncard := by
     have himg : Subtype.val '' (B' : Set H.edgeSet) = B := by
       ext e; simp only [Set.mem_image, Finset.mem_coe, Finset.mem_filter, Finset.mem_univ,
@@ -735,9 +743,9 @@ theorem injEdgeArrivalSet_def (H : SimpleGraph V) :
     ω ∈ H.injEdgeArrivalSet ↔ Function.Injective ω := Iff.rfl
 private lemma card_filter_edgeOrdering_mem {U S : Set (Sym2 V)} (hUS : U ⊆ S)
     (π : EdgeOrdering S) [DecidablePred (· ∈ U)] :
-    #(Finset.univ.filter fun k : Fin S.ncard ↦ (π k).1 ∈ U) = U.ncard := by
-  let I : Finset (Fin S.ncard) := Finset.univ.filter fun k ↦ (π k).1 ∈ U
-  have himg : (fun k : Fin S.ncard ↦ (π k).1) '' (I : Set (Fin S.ncard)) = U := by
+    #(Finset.univ.filter fun k : Fin S.ncard ↦ (π k).val ∈ U) = U.ncard := by
+  let I : Finset (Fin S.ncard) := Finset.univ.filter fun k ↦ (π k).val ∈ U
+  have himg : (fun k : Fin S.ncard ↦ (π k).val) '' (I : Set (Fin S.ncard)) = U := by
     ext e
     simp only [Set.mem_image, Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and, I]
     exact ⟨fun ⟨k, hk, hke⟩ ↦ hke ▸ hk, fun he ↦ ⟨π.symm ⟨e, hUS he⟩, by simp [he], by simp⟩⟩
@@ -753,25 +761,27 @@ private lemma filter_finRange_eq_sort {n : ℕ} (I : Finset (Fin n)) (p : Fin n 
 private noncomputable def restrictEdgeOrdering {U S : Set (Sym2 V)} (hUS : U ⊆ S)
     (π : EdgeOrdering S) : EdgeOrdering U := by
   classical
-  let I : Finset (Fin S.ncard) := Finset.univ.filter fun k ↦ (π k).1 ∈ U
+  let I : Finset (Fin S.ncard) := Finset.univ.filter fun k ↦ (π k).val ∈ U
   have hI_card : #I = U.ncard := card_filter_edgeOrdering_mem hUS π
   let emb := I.orderEmbOfFin hI_card
   exact
-    { toFun := fun r ↦ ⟨(π (emb r)).1, (Finset.mem_filter.mp (I.orderEmbOfFin_mem hI_card r)).2⟩
+    { toFun := fun r ↦ ⟨(π (emb r)).val, (Finset.mem_filter.mp (I.orderEmbOfFin_mem hI_card r)).2⟩
       invFun := fun u ↦ (I.orderIsoOfFin hI_card).symm
-        ⟨π.symm ⟨u.1, hUS u.2⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [u.2]⟩⟩
+        ⟨π.symm ⟨u.val, hUS u.property⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+          by simp [u.property]⟩⟩
       left_inv := fun r ↦ (I.orderIsoOfFin hI_card).injective (Subtype.ext (by simp [emb]))
       right_inv := fun u ↦ by
         apply Subtype.ext
         have hcoe : ↑(I.orderIsoOfFin hI_card ((I.orderIsoOfFin hI_card).symm
-          ⟨π.symm ⟨u.1, hUS u.2⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [u.2]⟩⟩)) =
-            π.symm ⟨u.1, hUS u.2⟩ := by simp
-        change (π ↑(I.orderIsoOfFin hI_card _)).1 = u.1; rw [hcoe]; simp }
+          ⟨π.symm ⟨u.val, hUS u.property⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+            by simp [u.property]⟩⟩)) =
+            π.symm ⟨u.val, hUS u.property⟩ := by simp
+        change (π ↑(I.orderIsoOfFin hI_card _)).val = u.val; rw [hcoe]; simp }
 private lemma edgeList_restrictEdgeOrdering {U S : Set (Sym2 V)} (hUS : U ⊆ S)
     (π : EdgeOrdering S) (p : Sym2 V → Bool) (hp : ∀ e, p e = true ↔ e ∈ U) :
     (restrictEdgeOrdering hUS π).edgeList = π.edgeList.filter p := by
   classical
-  let I : Finset (Fin S.ncard) := Finset.univ.filter fun k ↦ (π k).1 ∈ U
+  let I : Finset (Fin S.ncard) := Finset.univ.filter fun k ↦ (π k).val ∈ U
   rw [EdgeOrdering.edgeList_def, EdgeOrdering.edgeList_def, List.ofFn_eq_map, List.ofFn_eq_map,
     List.filter_map, filter_finRange_eq_sort I _ fun k ↦ by simp [I, hp],
     ← I.listMap_orderEmbOfFin_finRange (card_filter_edgeOrdering_mem hUS π), List.map_map]; rfl
@@ -779,27 +789,28 @@ private noncomputable def extendSubPerm {U S : Set (Sym2 V)} (hUS : U ⊆ S) (τ
     Equiv.Perm S := by
   classical
   exact
-    { toFun := fun x ↦ if hx : x.1 ∈ U then ⟨(τ ⟨x.1, hx⟩).1, hUS (τ ⟨x.1, hx⟩).2⟩ else x
+    { toFun := fun x ↦ if hx : x.val ∈ U then ⟨(τ ⟨x.val, hx⟩).val, hUS (τ ⟨x.val,
+      hx⟩).property⟩ else x
       invFun := fun x ↦
-        if hx : x.1 ∈ U then ⟨(τ.symm ⟨x.1, hx⟩).1, hUS (τ.symm ⟨x.1, hx⟩).2⟩ else x
+        if hx : x.val ∈ U then ⟨(τ.symm ⟨x.val, hx⟩).val, hUS (τ.symm ⟨x.val, hx⟩).property⟩ else x
       left_inv := fun x ↦ by
-        by_cases hx : x.1 ∈ U
-        · apply Subtype.ext; simp [hx, (τ ⟨x.1, hx⟩).2]
+        by_cases hx : x.val ∈ U
+        · apply Subtype.ext; simp [hx, (τ ⟨x.val, hx⟩).property]
         · simp [hx]
       right_inv := fun x ↦ by
-        by_cases hx : x.1 ∈ U
-        · apply Subtype.ext; simp [hx, (τ.symm ⟨x.1, hx⟩).2]
+        by_cases hx : x.val ∈ U
+        · apply Subtype.ext; simp [hx, (τ.symm ⟨x.val, hx⟩).property]
         · simp [hx] }
 private lemma restrictEdgeOrdering_smul {U S : Set (Sym2 V)} (hUS : U ⊆ S) (τ : Equiv.Perm U)
     (π : EdgeOrdering S) :
     restrictEdgeOrdering hUS (extendSubPerm hUS τ • π) = τ • restrictEdgeOrdering hUS π := by
   classical
   let p : Sym2 V → Bool := fun e ↦ decide (e ∈ U)
-  have hmem_iff : ∀ k : Fin S.ncard, ((extendSubPerm hUS τ (π k)).1 ∈ U) ↔ ((π k).1 ∈ U) := by
-    intro k; by_cases hk : (π k).1 ∈ U <;> simp [extendSubPerm, hk, (τ ⟨(π k).1, _⟩).2]
+  have hmem_iff : ∀ k : Fin S.ncard, ((extendSubPerm hUS τ (π k)).val ∈ U) ↔ ((π k).val ∈ U) := by
+    intro k; by_cases hk : (π k).val ∈ U <;> simp [extendSubPerm, hk, (τ ⟨(π k).val, _⟩).property]
   have hlist : (restrictEdgeOrdering hUS (extendSubPerm hUS τ • π)).edgeList =
       (τ • restrictEdgeOrdering hUS π).edgeList := by
-    let I : Finset (Fin S.ncard) := Finset.univ.filter fun k ↦ (π k).1 ∈ U
+    let I : Finset (Fin S.ncard) := Finset.univ.filter fun k ↦ (π k).val ∈ U
     have hI_card : #I = U.ncard := card_filter_edgeOrdering_mem hUS π
     rw [edgeList_restrictEdgeOrdering hUS _ p (fun _ ↦ decide_eq_true_iff),
       EdgeOrdering.edgeList_def, List.ofFn_eq_map, List.filter_map,
@@ -811,7 +822,7 @@ private lemma restrictEdgeOrdering_smul {U S : Set (Sym2 V)} (hUS : U ⊆ S) (τ
       dite_eq_left (Finset.mem_filter.mp (I.orderEmbOfFin_mem hI_card r)).2]; rfl
   refine EdgeOrdering.ext fun r ↦ Subtype.ext ?_
   simpa only [EdgeOrdering.edgeList_def, List.getElem?_ofFn, r.isLt, dite_true, Option.some.injEq]
-    using congrArg (fun l : List (Sym2 V) ↦ l[r.1]?) hlist
+    using congrArg (fun l : List (Sym2 V) ↦ l[r.val]?) hlist
 private def arrivalChamber (H : SimpleGraph V) (π : EdgeOrdering H.edgeSet) :
     Set (H.edgeSet → ℝ) := {ω | StrictMono (ω ∘ π)}
 private lemma measurableSet_arrivalChamber (H : SimpleGraph V) (π : EdgeOrdering H.edgeSet) :
@@ -984,9 +995,9 @@ private lemma map_freeProcessGreedyScan_openEdgeSet_step {H : SimpleGraph V} {F 
       (measurable_of_countable _).aemeasurable (measurable_of_countable _).aemeasurable,
       τ.map_uniformOn_univ]
   have htail_law : ∀ e : U,
-      (uniformOn (fiber e)).map (restrictEdgeOrdering (Set.sdiff_subset : U \ {e.1} ⊆ U)) =
-        edgeOrderingUniformMeasure (U \ {e.1}) := fun e ↦ by
-    let hsub_e : U \ {e.1} ⊆ U := Set.sdiff_subset
+      (uniformOn (fiber e)).map (restrictEdgeOrdering (Set.sdiff_subset : U \ {e.val} ⊆ U)) =
+        edgeOrderingUniformMeasure (U \ {e.val}) := fun e ↦ by
+    let hsub_e : U \ {e.val} ⊆ U := Set.sdiff_subset
     refine map_restrictEdgeOrdering_uniformOn hsub_e (hfiber_ne e) fun τ ↦ ?_
     have hfix : extendSubPerm hsub_e τ e = e := by simp [extendSubPerm]
     have hfix_inv : (extendSubPerm hsub_e τ)⁻¹ e = e := by
@@ -994,10 +1005,11 @@ private lemma map_freeProcessGreedyScan_openEdgeSet_step {H : SimpleGraph V} {F 
     exact ⟨fun σ hσ ↦ by simp [fiber, show σ z = e from hσ, hfix], (MulAction.injective _).injOn,
       fun σ hσ ↦ ⟨(extendSubPerm hsub_e τ)⁻¹ • σ,
         by simp [fiber, show σ z = e from hσ, hfix_inv], smul_inv_smul _ _⟩⟩
-  have hbij_next : Set.BijOn (fun e : U ↦ G ⊔ fromEdgeSet {e.1}) Set.univ
+  have hbij_next : Set.BijOn (fun e : U ↦ G ⊔ fromEdgeSet {e.val}) Set.univ
       (H.freeProcessNextGraphs F G) :=
-    ⟨fun e _ ↦ ⟨e.1, e.2, rfl⟩,
-      fun e₁ _ e₂ _ hEq ↦ Subtype.ext (H.injOn_sup_fromEdgeSet_openEdgeSet F G e₁.2 e₂.2 hEq),
+    ⟨fun e _ ↦ ⟨e.val, e.property, rfl⟩,
+      fun e₁ _ e₂ _ hEq ↦
+        Subtype.ext (H.injOn_sup_fromEdgeSet_openEdgeSet F G e₁.property e₂.property hEq),
       fun _ hG₁ ↦ let ⟨e, he, hEq⟩ := mem_freeProcessNextGraphs.mp hG₁
         ⟨⟨e, he⟩, Set.mem_univ _, hEq⟩⟩
   rw [hdisint, Measure.map_bind (measurable_of_countable _).aemeasurable
@@ -1005,31 +1017,32 @@ private lemma map_freeProcessGreedyScan_openEdgeSet_step {H : SimpleGraph V} {F 
     ← hbij_next.map_uniformOn, Measure.bind_map (measurable_of_countable _).aemeasurable
       (measurable_of_countable _).aemeasurable]
   congr 1; funext e
-  let hsub_e : U \ {e.1} ⊆ U := Set.sdiff_subset
-  let scanNext : EdgeOrdering (U \ {e.1}) → SimpleGraph V := fun σ₁ ↦
-    H.freeProcessGreedyScan F (G ⊔ fromEdgeSet {e.1}) σ₁.edgeList
+  let hsub_e : U \ {e.val} ⊆ U := Set.sdiff_subset
+  let scanNext : EdgeOrdering (U \ {e.val}) → SimpleGraph V := fun σ₁ ↦
+    H.freeProcessGreedyScan F (G ⊔ fromEdgeSet {e.val}) σ₁.edgeList
   have hlist_on_fib : ∀ σ ∈ fiber e,
-      σ.edgeList = e.1 :: (restrictEdgeOrdering hsub_e σ).edgeList := fun σ hσ ↦ by
+      σ.edgeList = e.val :: (restrictEdgeOrdering hsub_e σ).edgeList := fun σ hσ ↦ by
     have hlen : 0 < σ.edgeList.length := by simpa using hpos
-    have hhead : σ.edgeList.head (List.ne_nil_of_length_pos hlen) = e.1 := by
+    have hhead : σ.edgeList.head (List.ne_nil_of_length_pos hlen) = e.val := by
       rw [← List.getElem_zero hlen]; simp [EdgeOrdering.edgeList_def, ← show σ z = e from hσ, z]
-    have hcons : σ.edgeList = e.1 :: σ.edgeList.tail := by rw [← hhead, List.cons_head_tail]
-    have he_not_tail : e.1 ∉ σ.edgeList.tail := (List.nodup_cons.mp (hcons ▸ σ.nodup_edgeList)).1
-    rw [edgeList_restrictEdgeOrdering hsub_e σ (fun x ↦ decide (x ∈ U \ {e.1}))
+    have hcons : σ.edgeList = e.val :: σ.edgeList.tail := by rw [← hhead, List.cons_head_tail]
+    have he_not_tail : e.val ∉ σ.edgeList.tail := (List.nodup_cons.mp (hcons ▸ σ.nodup_edgeList)).1
+    rw [edgeList_restrictEdgeOrdering hsub_e σ (fun x ↦ decide (x ∈ U \ {e.val}))
       (fun _ ↦ decide_eq_true_iff), hcons, List.filter_cons_of_neg (by simp),
       List.filter_eq_self.mpr fun x hx ↦ decide_eq_true_eq.mpr
-        ⟨(σ.mem_edgeList_iff).mp (hcons ▸ List.mem_cons_of_mem e.1 hx),
+        ⟨(σ.mem_edgeList_iff).mp (hcons ▸ List.mem_cons_of_mem e.val hx),
           fun hxe ↦ he_not_tail (hxe ▸ hx)⟩]
   have hae_fib : (fun σ : EdgeOrdering U ↦ H.freeProcessGreedyScan F G σ.edgeList) =ᵐ[
       uniformOn (fiber e)] (scanNext ∘ restrictEdgeOrdering hsub_e) := by
     rw [Filter.EventuallyEq, ae_iff]
     refine measure_mono_null (t := (fiber e)ᶜ) (fun σ hσ hmem ↦ hσ ?_) ?_
     · dsimp only [Function.comp_apply, scanNext]
-      rw [hlist_on_fib σ hmem, freeProcessGreedyScan_cons, freeProcessGreedyStep_of_mem e.2]
+      rw [hlist_on_fib σ hmem, freeProcessGreedyScan_cons, freeProcessGreedyStep_of_mem e.property]
     · rw [ProbabilityTheory.uniformOn_eq_zero_iff (Set.toFinite _)]; exact Set.inter_compl_self _
-  have hsub_open : H.openEdgeSet F (G ⊔ fromEdgeSet {e.1}) ⊆ U \ {e.1} := fun x hx ↦ by
-    have hx' := openEdgeSet_anti_of_le (le_sup_left : G ≤ G ⊔ fromEdgeSet {e.1}) hx
-    rw [edgeSet_sup_fromEdgeSet_of_mem_diff (H.openEdgeSet_subset_diff_edgeSet F G e.2)] at hx'
+  have hsub_open : H.openEdgeSet F (G ⊔ fromEdgeSet {e.val}) ⊆ U \ {e.val} := fun x hx ↦ by
+    have hx' := openEdgeSet_anti_of_le (le_sup_left : G ≤ G ⊔ fromEdgeSet {e.val}) hx
+    rw [edgeSet_sup_fromEdgeSet_of_mem_diff
+      (H.openEdgeSet_subset_diff_edgeSet F G e.property)] at hx'
     exact ⟨hx'.1, fun hxe ↦ hx'.2 (Set.mem_insert_iff.mpr (Or.inl hxe))⟩
   rw [Measure.map_congr hae_fib,
     ← Measure.map_map (measurable_of_countable scanNext) (measurable_of_countable _), htail_law e,
@@ -1037,7 +1050,7 @@ private lemma map_freeProcessGreedyScan_openEdgeSet_step {H : SimpleGraph V} {F 
     Measure.map_map (measurable_of_countable _) (measurable_of_countable _)]
   congr 1; funext σ'; dsimp only [Function.comp_apply, scanNext]
   rw [edgeList_restrictEdgeOrdering hsub_open σ'
-      (fun x ↦ decide (x ∈ H.openEdgeSet F (G ⊔ fromEdgeSet {e.1}))) (fun _ ↦ decide_eq_true_iff),
+      (fun x ↦ decide (x ∈ H.openEdgeSet F (G ⊔ fromEdgeSet {e.val}))) (fun _ ↦ decide_eq_true_iff),
     freeProcessGreedyScan_filter (fun _ hx ↦ decide_eq_true_eq.mpr hx)]
 private lemma map_freeProcessGreedyScan_empty (H : SimpleGraph V) (F : SimpleGraph W)
     (G₀ : SimpleGraph V) : (edgeOrderingUniformMeasure (∅ : Set (Sym2 V))).map
@@ -1269,19 +1282,19 @@ variable (H : SimpleGraph V) (F : SimpleGraph W)
 copy `c : F.Copy H` whose mapped edge set `Sym2.map c '' F.edgeSet` contains `e.1` also contains
 another edge `f ≠ e` of `H` with `ω e < ω f`. -/
 def IsLocalGoodEdge (ω : H.edgeSet → ℝ) (e : H.edgeSet) : Prop :=
-  ∀ c : F.Copy H, e.1 ∈ Sym2.map c '' F.edgeSet →
-    ∃ f : H.edgeSet, f.1 ∈ Sym2.map c '' F.edgeSet ∧ f ≠ e ∧ ω e < ω f
+  ∀ c : F.Copy H, e.val ∈ Sym2.map c '' F.edgeSet →
+    ∃ f : H.edgeSet, f.val ∈ Sym2.map c '' F.edgeSet ∧ f ≠ e ∧ ω e < ω f
 theorem isLocalGoodEdge_def (ω : H.edgeSet → ℝ) (e : H.edgeSet) : H.IsLocalGoodEdge F ω e =
-    (∀ c : F.Copy H, e.1 ∈ Sym2.map c '' F.edgeSet →
-      ∃ f : H.edgeSet, f.1 ∈ Sym2.map c '' F.edgeSet ∧ f ≠ e ∧ ω e < ω f) := rfl
+    (∀ c : F.Copy H, e.val ∈ Sym2.map c '' F.edgeSet →
+      ∃ f : H.edgeSet, f.val ∈ Sym2.map c '' F.edgeSet ∧ f ≠ e ∧ ω e < ω f) := rfl
 
 /-- Forbidden copy neighborhood of `e : H.edgeSet` in `H` relative to `F`. -/
 def forbiddenCopyNeighborhood (e : H.edgeSet) : Set H.edgeSet :=
   insert e {f : H.edgeSet | ∃ c : F.Copy H,
-    e.1 ∈ Sym2.map c '' F.edgeSet ∧ f.1 ∈ Sym2.map c '' F.edgeSet}
+    e.val ∈ Sym2.map c '' F.edgeSet ∧ f.val ∈ Sym2.map c '' F.edgeSet}
 theorem forbiddenCopyNeighborhood_def (e : H.edgeSet) : H.forbiddenCopyNeighborhood F e =
     insert e {f : H.edgeSet | ∃ c : F.Copy H,
-      e.1 ∈ Sym2.map c '' F.edgeSet ∧ f.1 ∈ Sym2.map c '' F.edgeSet} := rfl
+      e.val ∈ Sym2.map c '' F.edgeSet ∧ f.val ∈ Sym2.map c '' F.edgeSet} := rfl
 
 /-- Every host edge `e` belongs to `H.forbiddenCopyNeighborhood F e`. -/
 theorem mem_self_forbiddenCopyNeighborhood (e : H.edgeSet) :
@@ -1289,11 +1302,11 @@ theorem mem_self_forbiddenCopyNeighborhood (e : H.edgeSet) :
 end ExplicitLocalGood
 @[simp, grind =] theorem isLocalGoodEdge_iff {H : SimpleGraph V} {F : SimpleGraph W}
     {ω : H.edgeSet → ℝ} {e : H.edgeSet} : H.IsLocalGoodEdge F ω e ↔
-      ∀ c : F.Copy H, e.1 ∈ Sym2.map c '' F.edgeSet →
-        ∃ f : H.edgeSet, f.1 ∈ Sym2.map c '' F.edgeSet ∧ f ≠ e ∧ ω e < ω f := Iff.rfl
+      ∀ c : F.Copy H, e.val ∈ Sym2.map c '' F.edgeSet →
+        ∃ f : H.edgeSet, f.val ∈ Sym2.map c '' F.edgeSet ∧ f ≠ e ∧ ω e < ω f := Iff.rfl
 @[simp, grind =] theorem mem_forbiddenCopyNeighborhood {H : SimpleGraph V} {F : SimpleGraph W}
     {e f : H.edgeSet} : f ∈ H.forbiddenCopyNeighborhood F e ↔ f = e ∨ ∃ c : F.Copy H,
-        e.1 ∈ Sym2.map c '' F.edgeSet ∧ f.1 ∈ Sym2.map c '' F.edgeSet := Iff.rfl
+        e.val ∈ Sym2.map c '' F.edgeSet ∧ f.val ∈ Sym2.map c '' F.edgeSet := Iff.rfl
 
 /-- `H.IsLocalGoodEdge F ω e` depends on `ω` only through `H.forbiddenCopyNeighborhood F e`. -/
 theorem isLocalGoodEdge_congr_on_neighborhood {H : SimpleGraph V} {F : SimpleGraph W}
@@ -1315,29 +1328,30 @@ theorem mem_edgeSet_freeProcessGreedyPrefix_of_isLocalGoodEdge {H : SimpleGraph 
     {F : SimpleGraph W} {ω : H.edgeSet → ℝ} {e : H.edgeSet} {j : ℕ}
     (hFree : F.Free (⊥ : SimpleGraph V)) (hω : Function.Injective ω)
     (hgood : H.IsLocalGoodEdge F ω e) (hj : ((H.arrivalEdgeOrdering hω).symm e : ℕ) < j) :
-    e.1 ∈ (H.freeProcessGreedyPrefix F (H.arrivalEdgeOrdering hω) j).edgeSet := by
+    e.val ∈ (H.freeProcessGreedyPrefix F (H.arrivalEdgeOrdering hω) j).edgeSet := by
   let π := H.arrivalEdgeOrdering hω
   let k : Fin H.edgeSet.ncard := π.symm e
   let G := H.freeProcessGreedyPrefix F π k
-  have hearlier : ∀ g : H.edgeSet, g.1 ∈ G.edgeSet → ω g < ω e := fun g hg ↦ by
+  have hearlier : ∀ g : H.edgeSet, g.val ∈ G.edgeSet → ω g < ω e := fun g hg ↦ by
     have hg_pre := edgeSet_mono (H.freeProcessGreedyPrefix_le_unconstrainedPrefix F π k) hg
     rw [edgeSet_unconstrainedPrefix] at hg_pre; obtain ⟨s, hs, hsg⟩ := hg_pre
     have hslt : s < k := hs
     rw [← Subtype.ext hsg, ← π.apply_symm_apply e]
     exact (H.lt_iff_arrivalEdgeOrdering_lt hω).mp hslt
-  have he_notG : e.1 ∉ G.edgeSet := fun heG ↦ (hearlier e heG).false
-  have he_open : e.1 ∈ H.openEdgeSet F G := by
-    rw [mem_openEdgeSet]; refine ⟨e.2, he_notG, fun ⟨c₀⟩ ↦ ?_⟩
-    have hsup_le : G ⊔ fromEdgeSet {e.1} ≤ H := by
+  have he_notG : e.val ∉ G.edgeSet := fun heG ↦ (hearlier e heG).false
+  have he_open : e.val ∈ H.openEdgeSet F G := by
+    rw [mem_openEdgeSet]; refine ⟨e.property, he_notG, fun ⟨c₀⟩ ↦ ?_⟩
+    have hsup_le : G ⊔ fromEdgeSet {e.val} ≤ H := by
       refine sup_le (H.freeProcessGreedyPrefix_le F π k) fun u v huv ↦ ?_
-      rw [fromEdgeSet_adj, Set.mem_singleton_iff] at huv; rw [← mem_edgeSet, huv.1]; exact e.2
+      rw [fromEdgeSet_adj, Set.mem_singleton_iff] at huv; rw [← mem_edgeSet,
+        huv.1]; exact e.property
     let c : F.Copy H := Copy.mk ⟨c₀, fun huv ↦ hsup_le (c₀.toHom.map_adj huv)⟩ c₀.injective
-    have hmap_sub : Sym2.map c '' F.edgeSet ⊆ insert e.1 G.edgeSet := by
+    have hmap_sub : Sym2.map c '' F.edgeSet ⊆ insert e.val G.edgeSet := by
       rintro _ ⟨x, hx, rfl⟩; induction x using Sym2.ind with | _ u v =>
-      have hmem : s(c u, c v) ∈ (G ⊔ fromEdgeSet {e.1}).edgeSet := by
+      have hmem : s(c u, c v) ∈ (G ⊔ fromEdgeSet {e.val}).edgeSet := by
         rw [mem_edgeSet]; exact c₀.toHom.map_adj (by rwa [← mem_edgeSet])
-      rwa [edgeSet_sup_fromEdgeSet_of_mem_diff ⟨e.2, he_notG⟩] at hmem
-    by_cases he_in : e.1 ∈ Sym2.map c '' F.edgeSet
+      rwa [edgeSet_sup_fromEdgeSet_of_mem_diff ⟨e.property, he_notG⟩] at hmem
+    by_cases he_in : e.val ∈ Sym2.map c '' F.edgeSet
     · obtain ⟨f, hf_in, hfe, hlt⟩ := hgood c he_in
       exact (hearlier f ((Set.mem_insert_iff.mp (hmap_sub hf_in)).resolve_left
         (fun hval ↦ hfe (Subtype.ext hval)))).not_gt hlt
@@ -1346,9 +1360,10 @@ theorem mem_edgeSet_freeProcessGreedyPrefix_of_isLocalGoodEdge {H : SimpleGraph 
         ⟨s(u, v), by rwa [mem_edgeSet], rfl⟩
       exact G.mem_edgeSet.mp ((Set.mem_insert_iff.mp (hmap_sub hmem)).resolve_left
         (fun hEq ↦ he_in (hEq ▸ hmem)))
-  have he_step : e.1 ∈ (H.freeProcessGreedyPrefix F π ((k : ℕ) + 1)).edgeSet := by
+  have he_step : e.val ∈ (H.freeProcessGreedyPrefix F π ((k : ℕ) + 1)).edgeSet := by
     rw [freeProcessGreedyPrefix_succ, π.apply_symm_apply e, freeProcessGreedyStep_of_mem he_open,
-      edgeSet_sup_fromEdgeSet_of_mem_diff ⟨e.2, he_notG⟩]; exact Set.mem_insert e.1 G.edgeSet
+      edgeSet_sup_fromEdgeSet_of_mem_diff ⟨e.property,
+        he_notG⟩]; exact Set.mem_insert e.val G.edgeSet
   exact edgeSet_mono (H.freeProcessGreedyPrefix_mono F π (Nat.succ_le_of_lt hj)) he_step
 
 /-- Threshold-count prefix inclusion for locally good edges with `ω e ≤ t` and
@@ -1358,7 +1373,7 @@ theorem mem_edgeSet_freeProcessGreedyPrefix_of_isLocalGoodEdge_of_le {H : Simple
     (hFree : F.Free (⊥ : SimpleGraph V)) (hω : Function.Injective ω)
     (hgood : H.IsLocalGoodEdge F ω e) (ht : ω e ≤ t)
     (hcard : {f : H.edgeSet | ω f ≤ t}.ncard ≤ j) :
-    e.1 ∈ (H.freeProcessGreedyPrefix F (H.arrivalEdgeOrdering hω) j).edgeSet := by
+    e.val ∈ (H.freeProcessGreedyPrefix F (H.arrivalEdgeOrdering hω) j).edgeSet := by
   classical
   let π := H.arrivalEdgeOrdering hω
   have hk_lt_fin : (π.symm e : ℕ) < #{i : Fin H.edgeSet.ncard | (ω ∘ π) i ≤ t} :=
@@ -1378,7 +1393,7 @@ theorem mem_edgeSet_freeProcessGreedyPrefix_of_isLocalGoodEdge_of_le {H : Simple
 theorem mem_edgeSet_freeProcessArrival_of_isLocalGoodEdge {H : SimpleGraph V}
     {F : SimpleGraph W} {ω : H.edgeSet → ℝ} {e : H.edgeSet}
     (hFree : F.Free (⊥ : SimpleGraph V)) (hω : Function.Injective ω)
-    (hgood : H.IsLocalGoodEdge F ω e) : e.1 ∈ (H.freeProcessArrival F ω).edgeSet :=
+    (hgood : H.IsLocalGoodEdge F ω e) : e.val ∈ (H.freeProcessArrival F ω).edgeSet :=
   freeProcessArrival_of_injective F hω ▸ freeProcessGreedyPrefix_ncard H F _ ▸
     mem_edgeSet_freeProcessGreedyPrefix_of_isLocalGoodEdge hFree hω hgood
       ((H.arrivalEdgeOrdering hω).symm e).isLt
@@ -1402,8 +1417,8 @@ private lemma measurableSet_blockSigma_isLocalGoodEdge (H : SimpleGraph V) (F : 
   have : Finite (F.Copy H) := Finite.of_injective (fun c : F.Copy H ↦ (c : W → V))
     DFunLike.coe_injective
   have heq : {ω : H.edgeSet → ℝ | H.IsLocalGoodEdge F ω e} =
-      ⋂ (c : F.Copy H) (_ : e.1 ∈ Sym2.map c '' F.edgeSet),
-        ⋃ (f : H.edgeSet) (_ : f.1 ∈ Sym2.map c '' F.edgeSet ∧ f ≠ e),
+      ⋂ (c : F.Copy H) (_ : e.val ∈ Sym2.map c '' F.edgeSet),
+        ⋃ (f : H.edgeSet) (_ : f.val ∈ Sym2.map c '' F.edgeSet ∧ f ≠ e),
           {ω : H.edgeSet → ℝ | ω e < ω f} := by
     ext ω; simp only [Set.mem_ofPred_eq, isLocalGoodEdge_iff, Set.mem_iInter, Set.mem_iUnion,
       exists_prop, and_assoc]

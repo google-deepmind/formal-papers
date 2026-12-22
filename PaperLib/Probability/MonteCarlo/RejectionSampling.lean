@@ -43,6 +43,12 @@ stream extraction, and continuum witnesses on the unit interval:
   `ProbabilityTheory.sum_range_integral_add_one_geometricMeasure`,
   `ProbabilityTheory.length_rejectionSampleExtractor`,
   `ProbabilityTheory.rejectionAcceptedLaw_uniformMeasure_id_one_real_Icc`.
+
+## References
+
+* Emil Løvbak, Frédéric Blondeel, Adam Lee, Lander Vanroye, Andreas Van Barel, et al.,
+  *Reversible random number generation for adjoint Monte Carlo simulation of the heat equation*,
+  arXiv:2302.02778 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

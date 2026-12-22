@@ -38,6 +38,12 @@ estimate for branch overlaps, the renewal-theoretic lattice vs. non-lattice dich
   `Dynamics.isLatticeIFS_cantorRatio`, `Dynamics.twoSlopeRatio`,
   `Dynamics.isNonLatticeIFS_twoSlopeRatio`, `Dynamics.overlapFin2IFS`,
   `Dynamics.isContractingSimilarity_overlapFin2IFS`, `Dynamics.not_satisfiesOSC_overlapFin2IFS`.
+
+## References
+
+* Céline Esser, Béatrice Vedel, *Constructing self-similar subsets within the fractal support of
+  Lacunary Wavelet Series for their multifractal analysis*, arXiv:2501.17712 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -497,28 +503,28 @@ theorem exists_boundary_mass_decay_of_satisfiesOSC [Fintype ι] [Nonempty ι]
           (fun l _ ↦ Real.rpow_nonneg (hsim l).pos.le s), hdim]⟩
       dsimp only [ℙ]; rw [bernoulliSymMeasure_def]; infer_instance
     have hA_meas : ∀ n : ℕ, MeasurableSet (A n) := fun n ↦ by
-      have hcyl : A n = ⋂ m : Fin n, (fun ω ↦ block m.1 ω) ⁻¹' {w₀}ᶜ := by
+      have hcyl : A n = ⋂ m : Fin n, (fun ω ↦ block m.val ω) ⁻¹' {w₀}ᶜ := by
         ext ω; simp [A, Fin.forall_iff]
       rw [hcyl]
       refine MeasurableSet.iInter fun m ↦ ?_
-      have hm_eq : (fun ω : ℕ → ι ↦ block m.1 ω) ⁻¹' {w₀}ᶜ =
-          (⋂ a : Fin L, (fun ω ↦ ω (a.1 + m.1 * L)) ⁻¹' {w₀[a.1]'(by omega)})ᶜ := by
+      have hm_eq : (fun ω : ℕ → ι ↦ block m.val ω) ⁻¹' {w₀}ᶜ =
+          (⋂ a : Fin L, (fun ω ↦ ω (a.val + m.val * L)) ⁻¹' {w₀[a.val]'(by omega)})ᶜ := by
         ext ω
         simp only [mem_preimage, mem_compl_iff, mem_singleton_iff, mem_iInter]
         refine not_congr ⟨fun h a ↦ ?_, fun hall ↦ ?_⟩
-        · have hget := seqRestrict_getElem (ω := seqShift^[m.1 * L] ω) a.2
+        · have hget := seqRestrict_getElem (ω := seqShift^[m.val * L] ω) a.isLt
           rw [seqShift_iterate] at hget
-          have hw_eq : (block m.1 ω)[a.1]'(by simp [block, a.2]) = w₀[a.1]'(by omega) := by
+          have hw_eq : (block m.val ω)[a.val]'(by simp [block, a.isLt]) = w₀[a.val]'(by omega) := by
             simp [h]
           exact hget.symm.trans hw_eq
         · refine List.ext_getElem (by simp [block, hw₀_len]) fun a ha _ ↦ ?_
           have haL : a < L := by simpa [block] using ha
-          have hget := seqRestrict_getElem (ω := seqShift^[m.1 * L] ω) haL
+          have hget := seqRestrict_getElem (ω := seqShift^[m.val * L] ω) haL
           rw [seqShift_iterate] at hget
           exact hget.trans (hall ⟨a, haL⟩)
       rw [hm_eq]
       exact (MeasurableSet.iInter fun a : Fin L ↦
-        (measurable_pi_apply (a.1 + m.1 * L)) MeasurableSet.of_discrete).compl
+        (measurable_pi_apply (a.val + m.val * L)) MeasurableSet.of_discrete).compl
     have hℙ_avoid : ∀ n : ℕ, ℙ (A n) = ENNReal.ofReal (q ^ n) := fun n ↦ by
       induction n with
       | zero =>

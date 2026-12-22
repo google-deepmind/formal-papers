@@ -7,7 +7,6 @@ module
 
 public import PaperLib.RingTheory.GradedAlgebra.HilbertReduction
 public import PaperLib.RingTheory.Groebner.InitialIdealDim
-public import PaperLib.RingTheory.Groebner.MatrixOrder.Basic
 public import PaperLib.RingTheory.Groebner.MinimalBasis
 public import PaperLib.RingTheory.StanleyReisner.Defs
 public import Mathlib.Data.Finsupp.MonomialOrder.DegLex
@@ -17,17 +16,19 @@ public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 public import TauCeti.RingTheory.MvPolynomial.Groebner.Homogeneous
 
 import Mathlib.RingTheory.Ideal.Operations
+import TauCeti.Data.Finsupp.MonomialOrder.Refinement
 import TauCeti.RingTheory.KrullDimension.FiniteType
 import TauCeti.RingTheory.MvPolynomial.Groebner.Finite
 import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
+import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
-# Homogeneous Initial Ideals, Macaulay's Theorem, Radicality, Regularity, and Weighted DegLex
+# Homogeneous Initial Ideals, Macaulay's Theorem, Radicality, and Regularity
 
 This module develops Gröbner-basis and initial-ideal theory for homogeneous ideals in
 `MvPolynomial σ R` under an *arbitrary* (not necessarily degree-compatible) `MonomialOrder σ`,
-together with radicality from squarefree initial ideals, weak regularity from pairwise coprime
-leading monomials, and weighted degree-lexicographic global monomial orders:
+together with radicality from squarefree initial ideals and weak regularity from pairwise coprime
+leading monomials:
 
 1. **Homogeneity and monomiality of initial ideals:** `MonomialOrder.isHomogeneous_initialIdeal`
    and `MonomialOrder.isMonomialIdeal_initialIdeal_of_field`.
@@ -44,13 +45,10 @@ leading monomials, and weighted degree-lexicographic global monomial orders:
    `MonomialOrder.isRadical_of_isSquarefreeMonomialIdeal_initialIdeal`.
 5. **Weak regular sequences from pairwise coprime leading monomials:**
    `MvPolynomial.isWeaklyRegular_of_pairwise_disjoint_degree_support`.
-6. **Weighted degree-lexicographic monomial orders:**
-   `MonomialOrder.weightedDegLex`, `MonomialOrder.weightedDegLex_lt_iff`, and
-   `MonomialOrder.weightedDegLex_le_iff`.
-7. **Concrete witnesses** over `ℚ` in `Fin 3`: Krull-dimension equality for a homogeneous ideal
+6. **Concrete witnesses** over `ℚ` in `Fin 3`: Krull-dimension equality for a homogeneous ideal
    under the non-degree-compatible `lex` order, radicality via a squarefree `lex` initial ideal,
    and a weakly regular sequence of quadratic/linear forms with pairwise coprime leading monomials
-   under a non-uniform `weightedDegLex` order.
+   under a non-uniform weight refinement `MonomialOrder.weightRefinement degLex w`.
 
 ## Main declarations
 
@@ -65,11 +63,15 @@ leading monomials, and weighted degree-lexicographic global monomial orders:
   `MonomialOrder.ringKrullDim_quotient_initialIdeal_eq_of_isHomogeneous`
 - `MonomialOrder.isRadical_of_isSquarefreeMonomialIdeal_initialIdeal`
 - `MvPolynomial.isWeaklyRegular_of_pairwise_disjoint_degree_support`
-- `MonomialOrder.weightedDegLex`, `MonomialOrder.weightedDegLex_lt_iff`,
-  `MonomialOrder.weightedDegLex_le_iff`
 - Witnesses: `MonomialOrder.ringKrullDim_quotient_initialIdeal_lex_witness`,
   `MonomialOrder.isRadical_lex_squarefree_witness`,
   `MvPolynomial.isWeaklyRegular_weightedDegLex_witness`
+
+## References
+
+* Mohammad Farrokhi Derakhshandeh Ghouchan, Ali Akbar Yazdan Pour, *Gröbner basis and Krull
+  dimension of Lovász-Saks-Sherijver ideal associated to a tree*, arXiv:2305.18587 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -284,7 +286,7 @@ private theorem exists_card_standardMonomials_le [Fintype σ] (m : MonomialOrder
     ∀ α : σ →₀ ℕ, (α.support : Set σ) ⊆ S → monomial α (1 : K) ∉ m.initialIdeal I
   let big : Finset (σ → ℕ) := goodS.biUnion box
   have hinj : ∀ α : {α : σ →₀ ℕ // α ∈ m.standardMonomials I ∧ α.degree ≤ D},
-      (α.1 : σ → ℕ) ∈ big := by
+      (α.val : σ → ℕ) ∈ big := by
     rintro ⟨α, hαstd, hαdeg⟩
     let S : Finset σ := Finset.univ.filter (fun i : σ ↦ M < α i)
     have hS : S ∈ goodS := Finset.mem_filter.2 ⟨Finset.mem_univ S, fun β hβ hmem ↦ by
@@ -309,7 +311,7 @@ private theorem exists_card_standardMonomials_le [Fintype σ] (m : MonomialOrder
     · exact Finset.mem_range.2 (Nat.lt_succ_of_le <| Nat.le_of_not_lt fun hlt ↦
         hi (Finset.mem_filter.2 ⟨Finset.mem_univ i, hlt⟩))
   let f : {α : σ →₀ ℕ // α ∈ m.standardMonomials I ∧ α.degree ≤ D} → big :=
-    fun α ↦ ⟨fun i ↦ α.1 i, hinj α⟩
+    fun α ↦ ⟨fun i ↦ α.val i, hinj α⟩
   have hf_inj : Function.Injective f := fun _ _ hab ↦
     Subtype.ext (Finsupp.ext fun i ↦ congr_fun (congr_arg Subtype.val hab) i)
   have hbox : ∀ S ∈ goodS, (box S).card ≤ (M + 1) ^ Fintype.card σ * (D + 1) ^ d := by
@@ -395,19 +397,19 @@ theorem ringKrullDim_quotient_initialIdeal_eq_of_isHomogeneous [Finite σ] (m : 
   have : Module.Finite K W := Module.Finite.of_basis (basisRestrictSupport K _)
   have : Module.Finite K (W.map (Ideal.Quotient.mkₐ K I).toLinearMap) := Module.Finite.map _ _
   have hmap_mem : ∀ p : restrictTotalDegree (Fin s) K D,
-      g p.1 ∈ W.map (Ideal.Quotient.mkₐ K I).toLinearMap := fun p ↦ by
-    let f := aeval h p.1
+      g p.val ∈ W.map (Ideal.Quotient.mkₐ K I).toLinearMap := fun p ↦ by
+    let f := aeval h p.val
     have hfD : f.totalDegree ≤ c * D :=
-      totalDegree_aeval_le h hhc ((mem_restrictTotalDegree (Fin s) D p.1).1 p.2)
+      totalDegree_aeval_le h hhc ((mem_restrictTotalDegree (Fin s) D p.val).1 p.property)
     obtain ⟨r, hrstd, hrdeg, hfr⟩ :=
       exists_mem_restrictSupport_totalDegree_le_of_isHomogeneous m hI f
     refine ⟨r, (mem_restrictSupport_iff K).2 fun α hα ↦ ⟨(mem_restrictSupport_iff K).1 hrstd hα,
       (Finset.le_sup (f := fun e : σ →₀ ℕ ↦ e.sum fun _ k ↦ k) hα).trans (hrdeg.trans hfD)⟩,
-      (Ideal.Quotient.eq.2 hfr).symm.trans (hcomp p.1)⟩
+      (Ideal.Quotient.eq.2 hfr).symm.trans (hcomp p.val)⟩
   let emb : restrictTotalDegree (Fin s) K D →ₗ[K] W.map (Ideal.Quotient.mkₐ K I).toLinearMap :=
-    { toFun := fun p ↦ ⟨g p.1, hmap_mem p⟩
-      map_add' := fun p q ↦ Subtype.ext (map_add g p.1 q.1)
-      map_smul' := fun r p ↦ Subtype.ext (map_smul g r p.1) }
+    { toFun := fun p ↦ ⟨g p.val, hmap_mem p⟩
+      map_add' := fun p q ↦ Subtype.ext (map_add g p.val q.val)
+      map_smul' := fun r p ↦ Subtype.ext (map_smul g r p.val) }
   have hemb_inj : Function.Injective emb := fun _ _ hpq ↦
     Subtype.ext (hginj (congr_arg Subtype.val hpq))
   calc (D + s).choose s = Module.finrank K (restrictTotalDegree (Fin s) K D) := by
@@ -462,92 +464,9 @@ theorem isRadical_of_isSquarefreeMonomialIdeal_initialIdeal {σ K : Type*} [Fiel
 
 end SquarefreeRadical
 
-/-! ### 5. Weighted degree-lexicographic global monomial orders -/
-
-section WeightedDegLex
-
-/-- Strict comparison for the weighted degree-lexicographic order: compare `Finsupp.weight w` first,
-breaking ties by `degLex`. -/
-private def weightedDegLexLT {σ : Type*} [LinearOrder σ] [WellFoundedGT σ]
-    (w : σ → ℕ) (a b : σ →₀ ℕ) : Prop :=
-  Finsupp.weight w a < Finsupp.weight w b ∨
-    Finsupp.weight w a = Finsupp.weight w b ∧ a ≺[degLex] b
-
-private theorem isGlobalMonomialOrder_weightedDegLexLT {σ : Type*} [LinearOrder σ]
-    [WellFoundedGT σ] (w : σ → ℕ) :
-    IsGlobalMonomialOrder (weightedDegLexLT w) where
-  irrefl a h := by
-    rcases h with hlt | ⟨_, hdl⟩
-    · exact lt_irrefl _ hlt
-    · exact lt_irrefl _ hdl
-  trans a b c hab hbc := by
-    rcases hab with hab | ⟨hab_eq, hab_dl⟩ <;> rcases hbc with hbc | ⟨hbc_eq, hbc_dl⟩
-    · exact Or.inl (lt_trans hab hbc)
-    · exact Or.inl (hbc_eq ▸ hab)
-    · exact Or.inl (hab_eq.symm ▸ hbc)
-    · exact Or.inr ⟨hab_eq.trans hbc_eq, lt_trans hab_dl hbc_dl⟩
-  trichotomous a b hab hba := by
-    rcases lt_trichotomy (Finsupp.weight w a) (Finsupp.weight w b) with hlt | heq | hgt
-    · exact absurd (Or.inl hlt) hab
-    · rcases lt_trichotomy ((degLex : MonomialOrder σ).toSyn a)
-        ((degLex : MonomialOrder σ).toSyn b) with hdl | hdeq | hdl
-      · exact absurd (Or.inr ⟨heq, hdl⟩) hab
-      · exact (degLex : MonomialOrder σ).toSyn.injective hdeq
-      · exact absurd (Or.inr ⟨heq.symm, hdl⟩) hba
-    · exact absurd (Or.inl hgt) hba
-  add_lt_add_right {a b} hab c := by
-    rcases hab with hlt | ⟨heq, hdl⟩
-    · exact Or.inl (by simpa only [map_add] using add_lt_add_left hlt (Finsupp.weight w c))
-    · refine Or.inr ⟨by simp only [map_add, heq], ?_⟩
-      simpa only [map_add] using add_lt_add_left hdl ((degLex : MonomialOrder σ).toSyn c)
-  zero_lt a ha := by
-    rcases Nat.eq_zero_or_pos (Finsupp.weight w a) with h0 | hpos
-    · refine Or.inr ⟨by simp [h0], ?_⟩
-      rw [map_zero, (degLex : MonomialOrder σ).toSyn_lt_iff_ne_zero]
-      exact fun h ↦ ha (((degLex : MonomialOrder σ).toSyn_eq_zero_iff _).1 h)
-    · exact Or.inl (by simpa only [map_zero] using hpos)
-
-/-- The weighted degree-lexicographic global monomial order on a finite linearly ordered variable
-set `σ` with weight vector `w : σ → ℕ`, breaking ties in `Finsupp.weight w` by `degLex`. -/
-noncomputable def weightedDegLex {σ : Type*} [Finite σ] [LinearOrder σ] (w : σ → ℕ) :
-    MonomialOrder σ :=
-  let _ := isGlobalMonomialOrder_weightedDegLexLT w
-  ofGlobalMonomialOrder (weightedDegLexLT w)
-
-/-- Strict comparison characterization of `MonomialOrder.weightedDegLex`. -/
-@[simp, grind =]
-theorem weightedDegLex_lt_iff {σ : Type*} [Finite σ] [LinearOrder σ] (w : σ → ℕ)
-    {a b : σ →₀ ℕ} :
-    a ≺[weightedDegLex w] b ↔
-      Finsupp.weight w a < Finsupp.weight w b ∨
-        Finsupp.weight w a = Finsupp.weight w b ∧ a ≺[degLex] b := by
-  let _ := isGlobalMonomialOrder_weightedDegLexLT w
-  exact ofGlobalMonomialOrder_lt_iff (weightedDegLexLT w)
-
-/-- Weak comparison characterization of `MonomialOrder.weightedDegLex`. -/
-@[simp, grind =]
-theorem weightedDegLex_le_iff {σ : Type*} [Finite σ] [LinearOrder σ] (w : σ → ℕ)
-    {a b : σ →₀ ℕ} :
-    a ≼[weightedDegLex w] b ↔
-      Finsupp.weight w a < Finsupp.weight w b ∨
-        Finsupp.weight w a = Finsupp.weight w b ∧ a ≼[degLex] b := by
-  rw [le_iff_eq_or_lt, (weightedDegLex w).toSyn.injective.eq_iff, weightedDegLex_lt_iff,
-    le_iff_eq_or_lt, (degLex : MonomialOrder σ).toSyn.injective.eq_iff]
-  constructor
-  · rintro (rfl | hlt | ⟨heq, hdl⟩)
-    · exact Or.inr ⟨rfl, Or.inl rfl⟩
-    · exact Or.inl hlt
-    · exact Or.inr ⟨heq, Or.inr hdl⟩
-  · rintro (hlt | ⟨heq, rfl | hdl⟩)
-    · exact Or.inr (Or.inl hlt)
-    · exact Or.inl rfl
-    · exact Or.inr (Or.inr ⟨heq, hdl⟩)
-
-end WeightedDegLex
-
 end MonomialOrder
 
-/-! ### 6. Regular sequences from pairwise coprime leading monomials -/
+/-! ### 5. Regular sequences from pairwise coprime leading monomials -/
 
 namespace MvPolynomial
 
@@ -562,19 +481,9 @@ private lemma isUnit_of_degree_eq_zero {σ R : Type*} [CommRing R] (m : Monomial
     · subst hα; rw [MonomialOrder.leadingCoeff, h0]
     · by_contra hne
       have hle : m.toSyn α ≤ m.toSyn 0 := h0 ▸ m.le_degree (mem_support_iff.2 hne)
-      exact hα (m.toSyn.injective (le_antisymm hle (by simp))).symm
+      exact hα (m.toSyn.injective (le_antisymm hle (by simp)))
   rw [hg]
   exact hu.map C
-
-private lemma idealOfList_eq_span_set {R : Type*} [CommRing R] (fs : List R) :
-    Ideal.ofList fs = Ideal.span {x | x ∈ fs} := by
-  induction fs with
-  | nil => simp [Ideal.ofList_nil]
-  | cons a fs ih =>
-    rw [Ideal.ofList_cons, ih, ← Ideal.span_union]
-    congr 1
-    ext x
-    simp
 
 private lemma isSMulRegular_quotient_of_disjoint_degree_support {σ R : Type*} [CommRing R]
     (m : MonomialOrder σ) {fs : List (MvPolynomial σ R)}
@@ -597,7 +506,7 @@ private lemma isSMulRegular_quotient_of_disjoint_degree_support {σ R : Type*} [
     have hfU : IsUnit f := isUnit_of_degree_eq_zero m hf0 (hfs_unit f hffs).2
     have hItop : I = ⊤ := (Ideal.eq_top_iff_one I).2 <| by
       have hfI : f ∈ I := by
-        rw [show I = Ideal.span {x | x ∈ fs} from idealOfList_eq_span_set fs]
+        rw [show I = Ideal.span {x | x ∈ fs} from Ideal.ofList_eq_span fs]
         exact Ideal.subset_span hffs
       exact Ideal.eq_top_of_isUnit_mem I hfI hfU ▸ Submodule.mem_top
     have : Subsingleton (MvPolynomial σ R ⧸ I) := Ideal.Quotient.subsingleton_iff.2 hItop
@@ -629,7 +538,7 @@ private lemma isSMulRegular_quotient_of_disjoint_degree_support {σ R : Type*} [
     exact hmem hfs_disj hf₁ hf₂ hne
   have hG_unit : ∀ f ∈ G, f ≠ 0 → IsUnit (m.leadingCoeff f) := fun f hf _ ↦ (hfs_unit f hf).2
   have hG_gb : m.IsGroebnerBasis G I := by
-    rw [show I = Ideal.span G from idealOfList_eq_span_set fs]
+    rw [show I = Ideal.span G from Ideal.ofList_eq_span fs]
     exact MonomialOrder.isGroebnerBasis_span_of_pairwise_disjoint_support hG_unit hG_disj
   -- Show `IsSMulRegular (K[σ] ⧸ I) g` via linearity: if `g * p ∈ I`, then `p ∈ I`.
   intro x y hxy
@@ -673,7 +582,7 @@ private lemma isSMulRegular_quotient_of_disjoint_degree_support {σ R : Type*} [
     · have hgi : (m.degree g) i = 0 :=
         Finsupp.notMem_support_iff.1 (Finset.disjoint_left.1 (hg_disj f hfG) hfi)
       have hi := hfle i
-      simp only [Finsupp.add_apply, hgi, zero_add] at hi
+      simp only [add_apply, hgi, zero_add] at hi
       exact hi
     · rw [Finsupp.notMem_support_iff.1 hfi]; exact Nat.zero_le _
   have hr_std : m.degree r ∈ m.standardMonomials I :=
@@ -709,7 +618,7 @@ theorem isWeaklyRegular_of_pairwise_disjoint_degree_support {σ R : Type*} [Comm
 
 end MvPolynomial
 
-/-! ### 7. Concrete non-degenerate witnesses over `ℚ` -/
+/-! ### 6. Concrete non-degenerate witnesses over `ℚ` -/
 
 section Witnesses
 
@@ -725,8 +634,8 @@ private theorem lex_leadingTerm_X0_sub_X1_fin3 :
       ((X 0 : MvPolynomial (Fin 3) ℚ) - X 1) = Finsupp.single 0 1 := by
     rw [sub_eq_add_neg, degree_add_of_lt (by simp only [degree_neg, degree_X]; exact hlt)]
     simp [degree_X]
-  have hne : Finsupp.single (1 : Fin 3) 1 ≠ Finsupp.single (0 : Fin 3) 1 := fun h ↦ by
-    have := congr_arg (fun f : Fin 3 →₀ ℕ ↦ f 1) h; simp at this
+  have hne : Finsupp.single (0 : Fin 3) 1 ≠ Finsupp.single (1 : Fin 3) 1 := fun h ↦ by
+    have := congr_arg (fun f : Fin 3 →₀ ℕ ↦ f 0) h; simp at this
   rw [leadingTerm, hdeg, leadingCoeff, hdeg]
   have hcoeff : ((X 0 : MvPolynomial (Fin 3) ℚ) - X 1).coeff (Finsupp.single 0 1) = 1 := by
     simp [coeff_X, hne]
@@ -799,22 +708,23 @@ end MonomialOrder
 namespace MvPolynomial
 
 /-- Witness 3 (Weakly regular sequence via pairwise coprime leading monomials under a non-uniform
-`weightedDegLex` order): for weight `w = ![3, 2, 1]` on `Fin 3`, the polynomials
+weight refinement of `degLex`): for weight `w = ![3, 2, 1]` on `Fin 3`, the polynomials
 `x₀ + x₁ + x₂`, `x₁² + x₂³`, and `x₂` have leading monomials `x₀`, `x₁²`, and `x₂` with pairwise
-disjoint supports, hence form a weakly regular sequence in `ℚ[x₀, x₁, x₂]`. -/
+disjoint supports under `MonomialOrder.weightRefinement MonomialOrder.degLex w`, hence form a
+weakly regular sequence in `ℚ[x₀, x₁, x₂]`. -/
 theorem isWeaklyRegular_weightedDegLex_witness :
     RingTheory.Sequence.IsWeaklyRegular (MvPolynomial (Fin 3) ℚ)
       [(X 0 : MvPolynomial (Fin 3) ℚ) + X 1 + X 2, X 1 ^ 2 + X 2 ^ 3, X 2] := by
   let w : Fin 3 → ℕ := ![3, 2, 1]
-  let m : MonomialOrder (Fin 3) := MonomialOrder.weightedDegLex w
+  let m : MonomialOrder (Fin 3) := MonomialOrder.weightRefinement MonomialOrder.degLex w
   have hw01 : Finsupp.single (1 : Fin 3) 1 ≺[m] Finsupp.single 0 1 := by
-    rw [MonomialOrder.weightedDegLex_lt_iff]
+    rw [MonomialOrder.weightRefinement_lt_iff]
     exact Or.inl (by simp [w, Finsupp.weight_apply])
   have hw02 : Finsupp.single (2 : Fin 3) 1 ≺[m] Finsupp.single 0 1 := by
-    rw [MonomialOrder.weightedDegLex_lt_iff]
+    rw [MonomialOrder.weightRefinement_lt_iff]
     exact Or.inl (by simp [w, Finsupp.weight_apply])
   have hw21 : 3 • Finsupp.single (2 : Fin 3) 1 ≺[m] 2 • Finsupp.single 1 1 := by
-    rw [MonomialOrder.weightedDegLex_lt_iff]
+    rw [MonomialOrder.weightRefinement_lt_iff]
     exact Or.inl (by simp [w, Finsupp.weight_apply])
   have hdeg1 : m.degree (X 0 + X 1 + X 2 : MvPolynomial (Fin 3) ℚ) = Finsupp.single 0 1 := by
     have h01 : m.degree (X 0 + X 1 : MvPolynomial (Fin 3) ℚ) = Finsupp.single 0 1 := by

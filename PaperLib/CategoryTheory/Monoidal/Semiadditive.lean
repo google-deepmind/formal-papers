@@ -915,20 +915,20 @@ section PermRestrictHelper
 
 private lemma succAbove_eraseIdx {n : ℕ} (p x : Fin (n + 1)) (hx : x ≠ p) :
     p.succAbove
-      (if h : x.1 < p.1 then
-        ⟨x.1, by omega⟩
+      (if h : x.val < p.val then
+        ⟨x.val, by omega⟩
       else
-        ⟨x.1 - 1, by
-          have hne : x.1 ≠ p.1 := fun he ↦ hx (Fin.ext he)
+        ⟨x.val - 1, by
+          have hne : x.val ≠ p.val := fun he ↦ hx (Fin.ext he)
           omega⟩) = x := by
-  have hne : x.1 ≠ p.1 := fun he ↦ hx (Fin.ext he)
+  have hne : x.val ≠ p.val := fun he ↦ hx (Fin.ext he)
   ext
   simp only [Fin.succAbove, Fin.lt_def, Fin.val_castSucc]
   split_ifs with h₁ h₂
   · rfl
-  · change x.1 - 1 < p.1 at h₂
+  · change x.val - 1 < p.val at h₂
     omega
-  · change x.1 - 1 + 1 = x.1
+  · change x.val - 1 + 1 = x.val
     omega
 
 /-- Restriction of a permutation `σ : Equiv.Perm (Fin (n + 1))` to `Equiv.Perm (Fin n)` obtained by
@@ -937,11 +937,11 @@ noncomputable def permRestrictLast {n : ℕ} (σ : Equiv.Perm (Fin (n + 1))) :
     Equiv.Perm (Fin n) :=
   (Equiv.ofBijective
     (fun j : Fin n ↦
-      if h : (σ.symm j.castSucc).1 < (σ.symm (Fin.last n)).1 then
-        ⟨(σ.symm j.castSucc).1, by omega⟩
+      if h : (σ.symm j.castSucc).val < (σ.symm (Fin.last n)).val then
+        ⟨(σ.symm j.castSucc).val, by omega⟩
       else
-        ⟨(σ.symm j.castSucc).1 - 1, by
-          have hne : (σ.symm j.castSucc).1 ≠ (σ.symm (Fin.last n)).1 :=
+        ⟨(σ.symm j.castSucc).val - 1, by
+          have hne : (σ.symm j.castSucc).val ≠ (σ.symm (Fin.last n)).val :=
             fun he ↦ Fin.castSucc_ne_last j (σ.symm.injective (Fin.ext he))
           omega⟩)
     (by

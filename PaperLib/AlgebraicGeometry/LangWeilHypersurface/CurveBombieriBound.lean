@@ -86,15 +86,15 @@ private lemma exists_pole_basis_at_rational_place
     (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F)
     {Q : Place k F} (hQ : Q.degree = 1) (r : ℕ) :
     ∃ h : Fin r → F, ∀ j : Fin r,
-      h j ≠ 0 ∧ Q.ord (h j) = -((2 * genus k F + j.1 : ℕ) : ℤ) ∧
+      h j ≠ 0 ∧ Q.ord (h j) = -((2 * genus k F + j.val : ℕ) : ℤ) ∧
         ∀ P : Place k F, P ≠ Q → 0 ≤ P.ord (h j) := by
   classical
   set g := genus k F
   have h1 : ∀ j : Fin r, ∃ x : F,
-      x ≠ 0 ∧ Q.ord x = -((2 * g + j.1 : ℕ) : ℤ) ∧
+      x ≠ 0 ∧ Q.ord x = -((2 * g + j.val : ℕ) : ℤ) ∧
         ∀ P : Place k F, P ≠ Q → 0 ≤ P.ord x := by
     intro j
-    set n := 2 * g + j.1
+    set n := 2 * g + j.val
     rcases Nat.eq_zero_or_pos n with hn0 | hnpos
     · refine ⟨1, one_ne_zero, ?_, fun P _ ↦ by simp⟩
       simp [hn0]
@@ -170,7 +170,7 @@ theorem rationalPlaceCount_le_of_card_eq_sq
     rcases eq_or_ne P Q with rfl | hPQ
     · rw [AlgebraicGeometry.WeilDivisor.coeff_zsmul,
         AlgebraicGeometry.WeilDivisor.coeff_ofPoint_self, mul_one, hjQ]
-      have : j.1 ≤ r - 1 := Nat.le_sub_one_of_lt j.2
+      have : j.val ≤ r - 1 := Nat.le_sub_one_of_lt j.isLt
       omega
     · rw [AlgebraicGeometry.WeilDivisor.coeff_zsmul,
         AlgebraicGeometry.WeilDivisor.coeff_ofPoint_of_ne hPQ, mul_zero, neg_zero]
@@ -183,7 +183,7 @@ theorem rationalPlaceCount_le_of_card_eq_sq
       (∑ j : Fin r, (f j : F) * (h j) ^ r) ∈ riemannRochSpace DM := by
     refine Submodule.sum_mem _ fun j _ ↦ ?_
     rw [← hD_eq]
-    exact mul_mem_riemannRochSpace_add (f j).2 (pow_mem_riemannRochSpace_zsmul (hh_mem j) r)
+    exact mul_mem_riemannRochSpace_add (f j).property (pow_mem_riemannRochSpace_zsmul (hh_mem j) r)
   let T : (Fin r → riemannRochSpace Dm) →ₗ[k] riemannRochSpace DM :=
     { toFun := fun f ↦ ⟨∑ j : Fin r, (f j : F) * (h j) ^ r, hT_mem f⟩
       map_add' := fun f₁ f₂ ↦ Subtype.ext (by simp [add_mul, Finset.sum_add_distrib])
@@ -253,16 +253,16 @@ theorem rationalPlaceCount_le_of_card_eq_sq
     have h2 := (Finset.mem_filter.mp hj₂).2
     rw [Q.ord_mul (pow_ne_zero r h1) (hh j₁).1, Q.ord_pow (f j₁ : F) r, (hh j₁).2.1,
       Q.ord_mul (pow_ne_zero r h2) (hh j₂).1, Q.ord_pow (f j₂ : F) r, (hh j₂).2.1] at heq
-    have hdvd : (r : ℤ) ∣ ((j₁.1 : ℤ) - (j₂.1 : ℤ)) := by
+    have hdvd : (r : ℤ) ∣ ((j₁.val : ℤ) - (j₂.val : ℤ)) := by
       refine ⟨Q.ord (f j₁ : F) - Q.ord (f j₂ : F), ?_⟩
       push_cast at heq
       linarith
     obtain ⟨t, ht⟩ := hdvd
-    have hlt1 : (j₁.1 : ℤ) < r := Nat.cast_lt.mpr j₁.2
-    have hlt2 : (j₂.1 : ℤ) < r := Nat.cast_lt.mpr j₂.2
+    have hlt1 : (j₁.val : ℤ) < r := Nat.cast_lt.mpr j₁.isLt
+    have hlt2 : (j₂.val : ℤ) < r := Nat.cast_lt.mpr j₂.isLt
     have ht0 : t = 0 := by nlinarith
     rw [ht0, mul_zero] at ht
-    have hj_eq : j₁.1 = j₂.1 := by omega
+    have hj_eq : j₁.val = j₂.val := by omega
     exact Fin.ext hj_eq
   obtain ⟨j₀, hj₀S, hj₀_min⟩ :=
     Finset.exists_min_image S (fun j ↦ Q.ord ((f j : F) ^ r * h j)) hS_ne
@@ -286,7 +286,7 @@ theorem rationalPlaceCount_le_of_card_eq_sq
       rw [P.mem_integers_iff_ord_nonneg]
       rcases eq_or_ne (f j : F) 0 with h0 | hne
       · simp [h0]
-      · have := (mem_riemannRochSpace_iff_neg_le_ord hne).mp (f j).2 P
+      · have := (mem_riemannRochSpace_iff_neg_le_ord hne).mp (f j).property P
         simpa [Dm, AlgebraicGeometry.WeilDivisor.coeff_ofPoint_of_ne hPQ] using this
     have hhP : h j ∈ P.integers := P.mem_integers_iff_ord_nonneg.mpr ((hh j).2.2 P hPQ)
     exact mul_mem (pow_mem hfP r) hhP
@@ -298,7 +298,7 @@ theorem rationalPlaceCount_le_of_card_eq_sq
         rw [P.mem_integers_iff_ord_nonneg]
         rcases eq_or_ne (f j : F) 0 with h0 | hne
         · simp [h0]
-        · have := (mem_riemannRochSpace_iff_neg_le_ord hne).mp (f j).2 P
+        · have := (mem_riemannRochSpace_iff_neg_le_ord hne).mp (f j).property P
           simpa [Dm, AlgebraicGeometry.WeilDivisor.coeff_ofPoint_of_ne hPQ] using this
       have hh_int (j : Fin r) : h j ∈ P.integers :=
         P.mem_integers_iff_ord_nonneg.mpr ((hh j).2.2 P hPQ)
@@ -331,7 +331,8 @@ theorem rationalPlaceCount_le_of_card_eq_sq
         push_cast
         rfl
       rw [← hdiv_eq]
-      exact mul_mem_riemannRochSpace_add (pow_mem_riemannRochSpace_zsmul (f j).2 r) (hh_mem j)
+      exact mul_mem_riemannRochSpace_add (pow_mem_riemannRochSpace_zsmul (f j).property r)
+          (hh_mem j)
     have h := (mem_riemannRochSpace_iff_neg_le_ord hw0).mp hw_mem Q
     simpa [AlgebraicGeometry.WeilDivisor.coeff_zsmul,
       AlgebraicGeometry.WeilDivisor.coeff_ofPoint_self] using h
@@ -782,7 +783,7 @@ theorem rationalPlaceCount_fixedField_eq_card_fixed
   have _ : Algebra.IsIntegral Eτ E'_N := Algebra.IsIntegral.of_finite Eτ E'_N
   have _ : Algebra.IsAlgebraic Eτ E'_N := inferInstance
   have hfix_elem (x : Eτ) : (ρ φ) (x : E'_N) = (x : E'_N) :=
-    (IntermediateField.mem_fixedField_iff ρ.range (x : E'_N)).mp x.2 (ρ φ) ⟨φ, rfl⟩
+    (IntermediateField.mem_fixedField_iff ρ.range (x : E'_N)).mp x.property (ρ φ) ⟨φ, rfl⟩
   have hfix_symm (x : Eτ) : (ρ φ).symm (x : E'_N) = (x : E'_N) := by
     apply (ρ φ).injective; simp [hfix_elem x]
   have hrestrict_στ (P_N : Place L E'_N) :
@@ -828,7 +829,7 @@ theorem rationalPlaceCount_fixedField_eq_card_fixed
         intro g z
         have hsurj := FixedPoints.toAlgAut_surjective ρ.range E'_N
         let g' : E'_N ≃ₐ[FixedPoints.subfield ρ.range E'_N] E'_N :=
-          AlgEquiv.ofRingEquiv (f := g) (fun ⟨x, hx⟩ ↦ g.commutes ⟨x, hx⟩)
+          AlgEquiv.ofCommutes g.toRingEquiv (fun ⟨x, hx⟩ ↦ g.commutes ⟨x, hx⟩)
         obtain ⟨⟨γ, σ, hγ⟩, hg'⟩ := hsurj g'
         obtain ⟨m, rfl⟩ := hφ_gen σ
         have hg_eq : ∀ w : E'_N, g w = ((ρ φ) ^ m) w := fun w ↦ by
@@ -874,7 +875,7 @@ theorem rationalPlaceCount_fixedField_eq_card_fixed
   rw [rationalPlaceCount_def]
   let f : {P_N : Place L E'_N | P_N.degree = 1 ∧ στ P_N = P_N} →
       {Q : Place k' Eτ | Q.degree = 1} :=
-    fun P ↦ ⟨P.1.restrict k' Eτ, (hdeg_iff P.1 P.2.1).mpr P.2.2⟩
+    fun P ↦ ⟨P.val.restrict k' Eτ, (hdeg_iff P.val P.property.1).mpr P.property.2⟩
   have hbij : Function.Bijective f := by
     constructor
     · intro ⟨P₁, h1⟩ ⟨P₂, h2⟩ heq
@@ -935,7 +936,7 @@ theorem card_unramified_rationalPlaces_ge
       intro v hv
       obtain ⟨-, P', hres, hgt⟩ := hR_fin.mem_toFinset.mp hv
       exact ⟨P', hres, Divisor.mem_support_different_of_one_lt_ramificationIdx k' E' hK' hgt⟩
-    choose fP hfP_res hfP_supp using fun (v : hR_fin.toFinset) ↦ h_choose v.1 v.2
+    choose fP hfP_res hfP_supp using fun (v : hR_fin.toFinset) ↦ h_choose v.val v.property
     have hinj : Function.Injective fP := fun v₁ v₂ heq ↦ Subtype.ext (by
       rw [← hfP_res v₁, ← hfP_res v₂, heq])
     have hcard_le : hR_fin.toFinset.card ≤ (Divisor.different k' E' hK').support.card := by

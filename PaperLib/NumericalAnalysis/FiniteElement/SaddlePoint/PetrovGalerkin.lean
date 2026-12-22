@@ -150,9 +150,9 @@ theorem norm_petrovGalerkinProjector_le_of_bound (B : U →L[ℝ] V →L[ℝ] �
   let ℓz : StrongDual ℝ V_h := B.bilinearComp (ContinuousLinearMap.id ℝ U) V_h.subtypeL z
   have hℓ : ‖ℓz‖ ≤ M * ‖z‖ := by
     refine ℓz.opNorm_le_bound (mul_nonneg hM (norm_nonneg z)) fun v_h ↦ ?_
-    change ‖B z v_h.1‖ ≤ M * ‖z‖ * ‖v_h‖
+    change ‖B z v_h.val‖ ≤ M * ‖z‖ * ‖v_h‖
     rw [Real.norm_eq_abs, ← Submodule.norm_coe]
-    exact hM_bound z v_h.1
+    exact hM_bound z v_h.val
   have hproj : ‖(B_h.necasBabuskaEquiv hβh hnd_h).symm ℓz‖ ≤ ‖ℓz‖ / βh :=
     B_h.norm_necasBabuskaEquiv_symm_apply_le hβh hnd_h ℓz
   calc ‖B.petrovGalerkinProjector U_h V_h hβh hnd_h z‖
@@ -253,17 +253,17 @@ theorem satisfiesInfSupWith_bilinearComp_of_fortin {B : U →L[ℝ] V →L[ℝ] 
   rw [satisfiesInfSupWith_iff]
   refine ⟨div_pos hB.pos hC_F, fun u_h ↦ ?_⟩
   rw [div_mul_eq_mul_div, div_le_iff₀ hC_F]
-  have hBu : ‖B u_h.1‖ ≤ ‖B_h u_h‖ * C_F := by
-    refine (B u_h.1).opNorm_le_bound (mul_nonneg (norm_nonneg (B_h u_h)) hC_F.le) fun v ↦ ?_
+  have hBu : ‖B u_h.val‖ ≤ ‖B_h u_h‖ * C_F := by
+    refine (B u_h.val).opNorm_le_bound (mul_nonneg (norm_nonneg (B_h u_h)) hC_F.le) fun v ↦ ?_
     let v_h : V_h := ⟨P_F v, hP_mem v⟩
-    calc ‖B u_h.1 v‖ = ‖B u_h.1 (P_F v)‖ := by rw [hP_orth u_h.1 u_h.2 v]
+    calc ‖B u_h.val v‖ = ‖B u_h.val (P_F v)‖ := by rw [hP_orth u_h.val u_h.property v]
       _ = ‖B_h u_h v_h‖ := rfl
       _ ≤ ‖B_h u_h‖ * ‖v_h‖ := (B_h u_h).le_opNorm v_h
       _ = ‖B_h u_h‖ * ‖P_F v‖ := rfl
       _ ≤ ‖B_h u_h‖ * (C_F * ‖v‖) :=
           mul_le_mul_of_nonneg_left (hP_bound v) (norm_nonneg (B_h u_h))
       _ = (‖B_h u_h‖ * C_F) * ‖v‖ := (mul_assoc _ _ _).symm
-  exact (hB.mul_norm_le u_h.1).trans hBu
+  exact (hB.mul_norm_le u_h.val).trans hBu
 
 end Fortin
 
@@ -327,9 +327,9 @@ theorem exists_petrovGalerkin_fortin_witness :
       (indefiniteInfSupWitness.bilinearComp U_h.subtypeL V_h.subtypeL).IsAdjointNondegenerate := by
     rw [isAdjointNondegenerate_iff]
     intro v_h hv_h
-    rcases Submodule.mem_span_singleton.mp v_h.2 with ⟨d, hd⟩
+    rcases Submodule.mem_span_singleton.mp v_h.property with ⟨d, hd⟩
     have h0 := hv_h ⟨e₀, Submodule.subset_span rfl⟩
-    change indefiniteInfSupWitness e₀ v_h.1 = 0 at h0
+    change indefiniteInfSupWitness e₀ v_h.val = 0 at h0
     rw [← hd] at h0
     have hd0 : d = 0 := by
       simpa [e₀, e₁] using h0

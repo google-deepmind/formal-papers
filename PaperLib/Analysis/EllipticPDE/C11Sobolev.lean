@@ -18,7 +18,17 @@ import Mathlib.Analysis.InnerProductSpace.Trace
 import TauCeti.Analysis.Sobolev.LipschitzDomain.RellichKondrachov
 import TauCeti.Analysis.Sobolev.LipschitzDomain.SobolevEmbedding
 import TauCeti.Analysis.Sobolev.Poincare.W1p0
-import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.ChangeOfVariables
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.GradientEnergy
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.HessianEnergy
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.IntegrationByParts
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.LaplacianLeibniz
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Leibniz
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Linear
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Matrix
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Real
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Trace
 import TauCeti.Analysis.Sobolev.Wkp.Compactness
 
 /-!
@@ -394,58 +404,14 @@ end C11IsLipschitz
 
 section SobolevTheory
 
-/-- Image of an open domain `Ω ⊆ ℝᵈ` (`d ≥ 1`) under the canonical coordinate splitting. -/
-private abbrev splitDomain {d : ℕ} (hd : 0 < d) (Ω : Opens (EuclideanSpace ℝ (Fin d))) :
-    Opens (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (d - 1)))) :=
-  ⟨(euclideanSplitEquiv hd).toAffineIsometryEquiv '' (Ω : Set _),
-    (euclideanSplitEquiv hd).toHomeomorph.isOpenMap _ Ω.isOpen⟩
-
-private lemma splitDomain_eq_preimage_symm {d : ℕ} (hd : 0 < d)
-    (Ω : Opens (EuclideanSpace ℝ (Fin d))) :
-    (splitDomain hd Ω : Set _) =
-      (euclideanSplitEquiv hd).toAffineIsometryEquiv.symm ⁻¹' (Ω : Set _) := by
-  let g := (euclideanSplitEquiv hd).toAffineIsometryEquiv
-  ext y
-  exact ⟨fun ⟨x, hx, hxy⟩ ↦ by rw [mem_preimage, ← hxy, g.symm_apply_apply]; exact hx,
-    fun hy ↦ ⟨g.symm y, hy, g.apply_symm_apply y⟩⟩
-
 /-- On any bounded `C^{1,1}` domain `Ω ⊆ ℝᵈ` (`d ≥ 1`) and any `1 ≤ p ≤ ∞`, the value map
 `W^{1,p}(Ω) → Lᵖ(Ω)` is a compact operator. -/
 public theorem IsC11Domain.isCompactOperator_valueL {d : ℕ} {hd : 0 < d}
     {Ω : Opens (EuclideanSpace ℝ (Fin d))}
     (hΩ : IsC11Domain hd (Ω : Set (EuclideanSpace ℝ (Fin d))))
     {p : ℝ≥0∞} [Fact (1 ≤ p)] :
-    IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := p)) := by
-  let e := euclideanSplitEquiv hd
-  let g := e.toAffineIsometryEquiv
-  let Ω' := splitDomain hd Ω
-  obtain ⟨L, hLip⟩ := IsC11Domain.exists_isLipschitzDomainWith hΩ g
-  have hK' : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω') (p := p)) :=
-    W1p.isCompactOperator_valueL_of_isLipschitzDomainWith hLip
-      (g.lipschitzWith.isBounded_image hΩ.isBounded)
-  have hΩ'Ω := splitDomain_eq_preimage_symm hd Ω
-  have hmp : MeasurePreserving e
-      (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))))
-      (volume.restrict (Ω' : Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (d - 1)))))) := by
-    have hpre : (Ω : Set (EuclideanSpace ℝ (Fin d))) =
-        e ⁻¹' (Ω' : Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (d - 1))))) := by
-      ext x; exact ⟨fun hx ↦ ⟨x, hx, rfl⟩, fun ⟨y, hy, hxy⟩ ↦ by simpa [g.injective hxy] using hy⟩
-    rw [hpre]; exact e.measurePreserving.restrict_preimage_emb e.toHomeomorph.measurableEmbedding _
-  let T₁ : W1p volume Ω p →L[ℝ] W1p volume Ω' p := W1p.compAffineIsometryEquivL g.symm hΩ'Ω
-  let T₂ : Lp ℝ p (volume.restrict (Ω' : Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (d - 1)))))) →L[ℝ]
-      Lp ℝ p (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) :=
-    (Lp.compMeasurePreservingₗᵢ (E := ℝ) (p := p) ℝ e hmp).toContinuousLinearMap
-  have hfac : W1p.valueL (mu := volume) (Omega := Ω) (p := p) =
-      (T₂.comp (W1p.valueL (mu := volume) (Omega := Ω') (p := p))).comp T₁ := by
-    refine ContinuousLinearMap.ext fun u ↦ Lp.ext ?_
-    simp only [ContinuousLinearMap.comp_apply, W1p.valueL_apply]
-    filter_upwards [Lp.coeFn_compMeasurePreserving (W1p.value (T₁ u)) hmp,
-      hmp.quasiMeasurePreserving.ae_eq_comp (W1p.value_compAffineIsometryEquivL_ae g.symm hΩ'Ω u)]
-      with x h1 h2
-    change W1p.value u x = (Lp.compMeasurePreserving e hmp (W1p.value (T₁ u)) : _ → ℝ) x
-    rw [h1, h2, Function.comp_apply]; change W1p.value u x = W1p.value u (e.symm (e x))
-    rw [e.symm_apply_apply]
-  rw [hfac]; exact (hK'.clm_comp T₂).comp_clm T₁
+    IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := p)) :=
+  W1p.isCompactOperator_value_of_isLipschitzDomain (IsC11Domain.isLipschitzDomain hΩ) hΩ.isBounded
 
 /-- **Higher-order Rellich–Kondrachov on bounded `C^{1,1}` domains.** For every `d ≥ 1`,
 `1 ≤ p ≤ ∞`, and `k : ℕ`, forgetting the highest weak derivative is a compact operator
@@ -455,7 +421,7 @@ public theorem IsC11Domain.isCompactOperator_lowerOrderL {d : ℕ} {hd : 0 < d}
     (hΩ : IsC11Domain hd (Ω : Set (EuclideanSpace ℝ (Fin d))))
     {p : ℝ≥0∞} [Fact (1 ≤ p)] (k : ℕ) :
     IsCompactOperator (Wkp.lowerOrderL (mu := volume) (Omega := Ω) (p := p) k) :=
-  Wkp.isCompactOperator_lowerOrderL_of_isCompactOperator_valueL
+  Wkp.isCompactOperator_lowerOrderL_of_isCompactOperator_w1pValue
     (IsC11Domain.isCompactOperator_valueL hΩ) k
 
 /-- **Joint weak–strong Rellich–Kondrachov subsequence extraction on bounded `C^{1,1}` domains.**
@@ -491,7 +457,7 @@ public theorem IsC11Domain.exists_subseq_tendsto_lowerOrder {d : ℕ} {hd : 0 < 
       ℓ.comp (Wkp.lowerOrderL (mu := volume) (Omega := Ω) (p := p) k)
     have h2 : Tendsto (fun j ↦ ℓ (Wkp.lowerOrder k (u (φ₁ (φ₂ j))))) atTop
         (𝓝 (ℓ (Wkp.lowerOrder k u₀))) := by
-      have ht := ((WeakBilin.eval_continuous (topDualPairing ℝ _).flip L).tendsto
+      have ht := ((LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ _) L).tendsto
         (toWeakSpace ℝ _ u₀)).comp (hweak₁.comp hφ₂.tendsto_atTop)
       convert ht using 1
       · ext j; exact congrArg ℓ
@@ -545,41 +511,29 @@ public theorem IsC11Domain.exists_eLpNorm_le_w1p {d : ℕ} {hd : 0 < d}
         MemLp (W1p.value u) q (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) ∧
         eLpNorm (W1p.value u) q (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) ≤
           ENNReal.ofReal (C * ‖u‖) := by
-  let e := euclideanSplitEquiv hd; let g := e.toAffineIsometryEquiv; let Ω' := splitDomain hd Ω
-  obtain ⟨L, hLip⟩ := IsC11Domain.exists_isLipschitzDomainWith hΩ g
-  have hb' : IsBounded (Ω' : Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (d - 1))))) :=
-    g.lipschitzWith.isBounded_image hΩ.isBounded
-  have hfinrank : Module.finrank ℝ (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (d - 1)))) = d := by
-    rw [← e.toLinearEquiv.finrank_eq, finrank_euclideanSpace_fin]
-  have hC0 : ∃ C₀ : ℝ≥0, ∀ v : W1p volume Ω' p,
-      eLpNorm (W1p.value v) q (volume.restrict (Ω' : Set _)) ≤ C₀ * ‖v‖ₑ := by
+  have : Nontrivial (EuclideanSpace ℝ (Fin d)) :=
+    Module.nontrivial_of_finrank_pos (R := ℝ) (by rwa [finrank_euclideanSpace_fin])
+  have : IsFiniteMeasure (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) :=
+    ⟨by rw [Measure.restrict_apply_univ]; exact hΩ.isBounded.measure_lt_top⟩
+  have hC0 : ∃ C₀ : ℝ≥0, ∀ u : W1p volume Ω p,
+      eLpNorm (W1p.value u) q (volume.restrict (Ω : Set _)) ≤ C₀ * ‖u‖ₑ := by
     rcases eq_or_lt_of_le hexp with heq | hlt
-    · exact W1p.exists_eLpNorm_value_le_of_isLipschitzDomainWith (pstar := q) hq_top
-        (by rw [hfinrank]; exact heq.symm) hLip hb' le_rfl
-    · exact W1p.exists_eLpNorm_value_le_of_subcritical_gain_of_isLipschitzDomainWith
-        hq_top (by rw [hfinrank]; exact hlt) hLip hb'
+    · exact W1p.exists_eLpNorm_value_le_of_isLipschitzDomain (pstar := q) hq_top
+        (by rw [finrank_euclideanSpace_fin]; exact heq.symm)
+        (IsC11Domain.isLipschitzDomain hΩ) hΩ.isBounded le_rfl
+    · exact W1p.exists_eLpNorm_value_le_of_subcritical_gain_of_isLipschitzDomain hq_top
+        (by rw [finrank_euclideanSpace_fin]; exact hlt)
+        (IsC11Domain.isLipschitzDomain hΩ) hΩ.isBounded
   obtain ⟨C₀, hC₀⟩ := hC0
-  have hΩ'Ω := splitDomain_eq_preimage_symm hd Ω
-  have hmp_symm : MeasurePreserving e.symm (volume.restrict (Ω' : Set _))
-      (volume.restrict (Ω : Set _)) := by
-    rw [show (Ω' : Set _) = e.symm ⁻¹' (Ω : Set _) from hΩ'Ω]
-    exact e.symm.measurePreserving.restrict_preimage_emb e.symm.toHomeomorph.measurableEmbedding _
-  let T₁ : W1p volume Ω p →L[ℝ] W1p volume Ω' p := W1p.compAffineIsometryEquivL g.symm hΩ'Ω
   refine ⟨max (C₀ : ℝ) 1, lt_of_lt_of_le zero_lt_one (le_max_right _ _), fun u ↦ ?_⟩
   have hbound : eLpNorm (W1p.value u) q (volume.restrict (Ω : Set _)) ≤
       ENNReal.ofReal (max (C₀ : ℝ) 1 * ‖u‖) := by
     calc eLpNorm (W1p.value u) q (volume.restrict (Ω : Set _))
-        = eLpNorm (W1p.value u ∘ e.symm) q (volume.restrict (Ω' : Set _)) :=
-          (eLpNorm_comp_measurePreserving (Lp.aestronglyMeasurable _) hmp_symm).symm
-      _ = eLpNorm (W1p.value (T₁ u)) q (volume.restrict (Ω' : Set _)) :=
-          eLpNorm_congr_ae (W1p.value_compAffineIsometryEquivL_ae g.symm hΩ'Ω u).symm
-      _ ≤ C₀ * ‖T₁ u‖ₑ := hC₀ (T₁ u)
-      _ = ENNReal.ofReal ((C₀ : ℝ) * ‖T₁ u‖) := nnreal_mul_enorm_eq_ofReal C₀ (T₁ u)
+        ≤ C₀ * ‖u‖ₑ := hC₀ u
+      _ = ENNReal.ofReal ((C₀ : ℝ) * ‖u‖) := nnreal_mul_enorm_eq_ofReal C₀ u
       _ ≤ ENNReal.ofReal (max (C₀ : ℝ) 1 * ‖u‖) :=
-          ENNReal.ofReal_le_ofReal (mul_le_mul (le_max_left _ _)
-            (W1p.norm_compAffineIsometryEquivL_le g.symm hΩ'Ω u) (norm_nonneg _)
-            (le_trans zero_le_one (le_max_right _ _)))
-  exact ⟨hbound.trans_lt ENNReal.ofReal_lt_top, hbound⟩
+          ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _))
+  exact ⟨memLp_iff_eLpNorm_of_isFiniteMeasure.2 (hbound.trans_lt ENNReal.ofReal_lt_top), hbound⟩
 
 /-- **Poincaré inequality on `W^{1,p}_0(Ω)` for bounded `C^{1,1}` domains.** -/
 public theorem IsC11Domain.exists_poincare_w1p0 {d : ℕ} {hd : 0 < d}
@@ -645,17 +599,17 @@ public theorem integral_neg_wkpWeakLaplacian_mul_of_mem_w1p0 {d : ℕ}
     have hL : ∀ v : W1p volume Ω 2,
         ∫ x in (Ω : Set (EuclideanSpace ℝ (Fin d))),
             (-(wkpWeakLaplacian u : EuclideanSpace ℝ (Fin d) → ℝ) x) * W1p.value v x =
-          ⟪-wkpWeakLaplacian u, W1p.valueL v⟫_ℝ := fun v ↦ by
+          ⟪-wkpWeakLaplacian u, W1p.value v⟫_ℝ := fun v ↦ by
       rw [L2.inner_def]; refine integral_congr_ae ?_
       filter_upwards [Lp.coeFn_neg (wkpWeakLaplacian u)] with x hx
-      rw [W1p.valueL_apply, hx, Pi.neg_apply, RCLike.inner_apply, conj_trivial, mul_comm]
+      rw [hx, Pi.neg_apply, RCLike.inner_apply, conj_trivial, mul_comm]
     simp_rw [hL, show ∀ v : W1p volume Ω 2,
       ∫ x in (Ω : Set (EuclideanSpace ℝ (Fin d))),
           ⟪W1p.gradient (Wkp.firstOrder 1 u) x, W1p.gradient v x⟫_ℝ =
-        ⟪W1p.gradient (Wkp.firstOrder 1 u), W1p.gradientL v⟫_ℝ from
-      fun v ↦ by rw [L2.inner_def, W1p.gradientL_apply]]
-    exact isClosed_eq (continuous_const.inner W1p.valueL.continuous)
-      (continuous_const.inner W1p.gradientL.continuous)
+        ⟪W1p.gradient (Wkp.firstOrder 1 u), W1p.gradient v⟫_ℝ from
+      fun v ↦ by rw [L2.inner_def]]
+    exact isClosed_eq (continuous_const.inner W1p.value.continuous)
+      (continuous_const.inner W1p.gradient.continuous)
   refine w1p0Submodule_subset_of_isClosed hclosed (fun ψ ↦ ?_) hφ
   have hibp :=
     (Wkp.hasWeakFDerivOn_iteratedGradient 0 u).integral_inner_gradient_eq_neg_integral_smul_trace ψ

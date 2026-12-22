@@ -43,6 +43,11 @@ under standard Lean axioms.
 - **Witnesses**: `Dynamics.isEquilibriumState_id_bool_dirac_true`,
   `Dynamics.not_isEquilibriumState_id_bool_dirac_false`,
   `Dynamics.isEquilibriumState_id_bool_zero_dirac`.
+
+## References
+
+* Maria Carvalho, Sebastián A. Pérez, *A formula for the local metric pressure*,
+  arXiv:1901.07198 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section

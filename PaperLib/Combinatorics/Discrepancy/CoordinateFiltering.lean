@@ -143,11 +143,11 @@ theorem norm_toLp_one_extend_eq {e : ι → κ} (he : Function.Injective e) (w :
 into $\kappa$ does not increase the sum of absolute coordinate values. -/
 theorem sum_abs_extend_subtype_le {P : ι → Prop} {e : {x : ι // P x} → κ}
     (he : Function.Injective e) (w : ι → ℝ) :
-    ∑ y : κ, |Function.extend e (fun x ↦ w x.1) 0 y| ≤ ∑ i : ι, |w i| := by
+    ∑ y : κ, |Function.extend e (fun x ↦ w x.val) 0 y| ≤ ∑ i : ι, |w i| := by
   classical
   calc
-    ∑ y : κ, |Function.extend e (fun x ↦ w x.1) 0 y|
-      = ∑ x : {x : ι // P x}, |w x.1| := sum_abs_extend_eq he (fun x ↦ w x.1)
+    ∑ y : κ, |Function.extend e (fun x ↦ w x.val) 0 y|
+      = ∑ x : {x : ι // P x}, |w x.val| := sum_abs_extend_eq he (fun x ↦ w x.val)
     _ = ∑ i ∈ Finset.univ.filter P, |w i| :=
         (Finset.sum_subtype (Finset.univ.filter P) (fun _ ↦ by simp) (fun i ↦ |w i|)).symm
     _ ≤ ∑ i : ι, |w i| := Finset.sum_le_univ_sum_of_nonneg fun i ↦ abs_nonneg (w i)
@@ -156,14 +156,14 @@ theorem sum_abs_extend_subtype_le {P : ι → Prop} {e : {x : ι // P x} → κ}
 into $\kappa$ contracts its `PiLp 1` norm. -/
 theorem norm_toLp_one_extend_subtype_le {P : ι → Prop} {e : {x : ι // P x} → κ}
     (he : Function.Injective e) (w : ι → ℝ) :
-    ‖WithLp.toLp 1 (Function.extend e (fun x ↦ w x.1) 0)‖ ≤ ‖WithLp.toLp 1 w‖ := by
+    ‖WithLp.toLp 1 (Function.extend e (fun x ↦ w x.val) 0)‖ ≤ ‖WithLp.toLp 1 w‖ := by
   simpa [PiLp.norm_eq_of_L1, Real.norm_eq_abs] using sum_abs_extend_subtype_le he w
 
 /-- Restricting $w \in \mathrm{l1Ball}(\iota)$ to a subtype and extending by zero along an
 injection into $\kappa$ produces a vector in `TauCeti.l1Ball κ`. -/
 lemma extend_subtype_mem_l1Ball {P : ι → Prop} {e : {x : ι // P x} → κ}
     (he : Function.Injective e) {w : ι → ℝ} (hw : w ∈ TauCeti.l1Ball ι) :
-    Function.extend e (fun x ↦ w x.1) 0 ∈ TauCeti.l1Ball κ := by
+    Function.extend e (fun x ↦ w x.val) 0 ∈ TauCeti.l1Ball κ := by
   rw [TauCeti.mem_l1Ball]
   exact (sum_abs_extend_subtype_le he w).trans ((TauCeti.mem_l1Ball ι w).mp hw)
 
@@ -207,23 +207,23 @@ lemma notMem_heavyCoords_iff {v : Fin n → ι → ℝ} {i : ι} :
 $e : \mathrm{heavyCoords}(v) \to \mathrm{Fin}\,k$, extending by zero outside the range of $e$. -/
 noncomputable def heavyCoordRestrict (v : Fin n → ι → ℝ)
     (e : heavyCoords v → Fin k) : Fin n → Fin k → ℝ :=
-  fun j ↦ Function.extend e (fun x ↦ v j x.1) 0
+  fun j ↦ Function.extend e (fun x ↦ v j x.val) 0
 
 /-- Explicit definitional formula for `Discrepancy.heavyCoordRestrict`. -/
 lemma heavyCoordRestrict_def (v : Fin n → ι → ℝ) (e : heavyCoords v → Fin k) :
-    heavyCoordRestrict v e = fun j ↦ Function.extend e (fun x ↦ v j x.1) 0 := rfl
+    heavyCoordRestrict v e = fun j ↦ Function.extend e (fun x ↦ v j x.val) 0 := rfl
 
 /-- The $j$-th vector of `Discrepancy.heavyCoordRestrict v e` is the zero-extension along $e$. -/
 lemma heavyCoordRestrict_eq_extend (v : Fin n → ι → ℝ) (e : heavyCoords v → Fin k) (j : Fin n) :
-    heavyCoordRestrict v e j = Function.extend e (fun x ↦ v j x.1) 0 := rfl
+    heavyCoordRestrict v e j = Function.extend e (fun x ↦ v j x.val) 0 := rfl
 
 /-- Along an injective reindexing $e$, `Discrepancy.heavyCoordRestrict` evaluates at $e(x)$ to the
 original heavy coordinate $v_{j, x}$. -/
 lemma heavyCoordRestrict_apply {v : Fin n → ι → ℝ} {e : heavyCoords v → Fin k}
     (he : Function.Injective e) (j : Fin n) (x : heavyCoords v) :
-    heavyCoordRestrict v e j (e x) = v j x.1 := by
+    heavyCoordRestrict v e j (e x) = v j x.val := by
   rw [heavyCoordRestrict_eq_extend]
-  exact he.extend_apply (fun y : heavyCoords v ↦ v j y.1) 0 x
+  exact he.extend_apply (fun y : heavyCoords v ↦ v j y.val) 0 x
 
 /-- Outside the range of $e$, `Discrepancy.heavyCoordRestrict` vanishes. -/
 lemma heavyCoordRestrict_apply_of_notMem_range (v : Fin n → ι → ℝ) (e : heavyCoords v → Fin k)

@@ -27,6 +27,12 @@ equations.
   `ProbabilityTheory.isGlobalDispersionFlow_linDispersionFlow`.
 * `ProbabilityTheory.SolvesControlledIntegralODE`,
   `ProbabilityTheory.solvesDossSussmannReduced_iff_solvesControlledIntegralODE`.
+
+## References
+
+* Dominic Phillips, Charles Matthews, Benedict Leimkuhler, *Numerical Methods with Coordinate
+  Transforms for Efficient Brownian Dynamics Simulations*, arXiv:2307.02913 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -73,6 +73,12 @@ linear operators and nonlinear vector fields on real Banach spaces:
   `Dynamics.exists_nontrivial_globalFlow_hartmanGrobman`,
   `Dynamics.exists_nontrivial_localFlow_hartmanGrobman_planar`,
   `Dynamics.not_exists_local_semiconj_cubic_damping_zero`.
+
+## References
+
+* Isidora Rapajić, Srboljub Simić, Endre Süli, *Modelling Capillary Rise with a Slip Boundary
+  Condition: Well-posedness and Long-time Dynamics of Solutions to Washburn's Equation*,
+  arXiv:2502.14312 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -185,12 +191,12 @@ theorem HasContinuousDichotomyWith.hasDiscreteDichotomyWith {A P : E →L[ℝ] E
   · rw [hpow n (P v)]
     have h1 := h.norm_exp_proj_le (mul_nonneg (Nat.cast_nonneg n) hτ.le) v
     rw [show Real.exp (-α * ((n : ℝ) * τ)) = (Real.exp (-α * τ)) ^ n by
-      rw [← Real.exp_nat_mul]; congr 1; ring] at h1
+      rw [← Real.exp_natCast_mul]; congr 1; ring] at h1
     exact h1
   · rw [hsymm_pow n (v - P v)]
     have h1 := h.norm_exp_sub_proj_le (neg_nonpos.mpr (mul_nonneg (Nat.cast_nonneg n) hτ.le)) v
     rw [show Real.exp (α * -((n : ℝ) * τ)) = (Real.exp (-α * τ)) ^ n by
-      rw [← Real.exp_nat_mul]; congr 1; ring] at h1
+      rw [← Real.exp_natCast_mul]; congr 1; ring] at h1
     exact h1
 
 end DichotomyDiscretize
@@ -714,7 +720,7 @@ theorem exists_contDiff_cutoff_perturbation {f : E → E} {x₀ : E}
     exact hmv.trans
       ((mul_le_mul_of_nonneg_left (mem_closedBall_zero_iff.mp hy) hε_pos.le).trans_eq
         (mul_comm _ _))
-  obtain ⟨ρ, ρ', hρ_cd, hρ_range, hρ_one, hρ_zero, hρ_fd, hρ'_le⟩ := hcut (0 : E) r hr_pos
+  obtain ⟨ρ, ρ', hρ_cd, hρ_range, hρ_one, hρ_zero, hρ_fd, hρ'_le, _, _⟩ := hcut (0 : E) r hr_pos
   let Rfun : E → E := fun y ↦ ρ y • R₀ y
   have hRfun_bd : ∀ y : E, ‖Rfun y‖ ≤ 2 * r * ε := fun y ↦ by
     by_cases hy : y ∈ closedBall (0 : E) (2 * r)

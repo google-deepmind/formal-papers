@@ -24,6 +24,11 @@ equivalence `structureCategoryEquivWithUnitsPres`, and the quadratic isoperimetr
 * `StructPresWithUnitsRel`, `structPresWithUnitsRel_sound_unitEquiv`,
   `elemStepN_structPresWithUnitsRel_of_unitEquiv`, `structPresWithUnitsRel_quotient_map_eq_iff`,
   `structureCategoryEquivWithUnitsPres`, `hasQuadraticIsoperimetric_structPresWithUnitsRel`
+
+## References
+
+* Davide Ferri, Youichi Shibukawa, *Structure groupoids of quiver-theoretic Yang–Baxter maps*,
+  arXiv:2503.10327 (2026) (source licensed under CC0 1.0).
 -/
 
 public section

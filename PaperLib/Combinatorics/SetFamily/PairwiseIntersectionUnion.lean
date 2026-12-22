@@ -75,6 +75,11 @@ indexed families `A : ι → Finset α` over `s : Finset ι`:
   `Finset.le_card_biUnion_of_inter_card_le_real_not_neg_witness`,
   `Finset.bonferroni_union_strict_witness_triple`: disjoint-family equality, sharpness, and
   non-vacuity witnesses.
+
+## References
+
+* A. Grebennikov, A. Sagdeev, A. Semchankau, A. Vasilevskii, *On the sequence $n! \bmod p$*,
+  arXiv:2204.01153 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

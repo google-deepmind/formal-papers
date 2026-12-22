@@ -32,6 +32,12 @@ aspect-ratio-bounded open hyperrectangles.
   `FiniteElement.exists_box_coordPoly_approx_const`
 - `FiniteElement.exists_box_sobolev_witness`,
   `FiniteElement.exists_not_hasBoundedAspectRatio_witness`
+
+## References
+
+* Shicheng Liu, Xiangyun Meng, Qilong Zhai, *Convergence analysis of a weak Galerkin finite
+  element method on a Shishkin mesh for a singularly perturbed fourth-order problem in 2D*,
+  arXiv:2306.15867 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -356,14 +362,14 @@ theorem value_smoothToWkp_ae (U : Opens (EuclideanSpace ℝ (Fin n)))
 def polyToWkp (U : Opens (EuclideanSpace ℝ (Fin n)))
     (hUb : Bornology.IsBounded (U : Set (EuclideanSpace ℝ (Fin n)))) (m : ℕ)
     {p : Fin n → ℕ} (q : coordPolySubmodule p) : TauCeti.Wkp volume U 2 m :=
-  smoothToWkp U hUb m q.1 (contDiff_of_mem_coordPolySubmodule q.2)
+  smoothToWkp U hUb m q.val (contDiff_of_mem_coordPolySubmodule q.property)
 
 theorem value_polyToWkp_ae (U : Opens (EuclideanSpace ℝ (Fin n)))
     (hUb : Bornology.IsBounded (U : Set (EuclideanSpace ℝ (Fin n)))) (m : ℕ)
     {p : Fin n → ℕ} (q : coordPolySubmodule p) :
     (TauCeti.Wkp.value m (polyToWkp U hUb m q) : EuclideanSpace ℝ (Fin n) → ℝ) =ᵐ[
-      volume.restrict U] q.1 :=
-  value_smoothToWkp_ae U hUb m q.1 (contDiff_of_mem_coordPolySubmodule q.2)
+      volume.restrict U] q.val :=
+  value_smoothToWkp_ae U hUb m q.val (contDiff_of_mem_coordPolySubmodule q.property)
 
 @[simp, grind =]
 theorem polyToWkp_add (U : Opens (EuclideanSpace ℝ (Fin n)))
@@ -429,7 +435,7 @@ private theorem eq_zero_of_eq_zero_on_openBox
     have hdecomp : ∀ {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}, f ∈ coordPolySubmodule p →
         ∃ c : Fin (p 0 + 1) → (EuclideanSpace ℝ (Fin n) → ℝ),
           (∀ j, c j ∈ coordPolySubmodule (fun i : Fin n ↦ p i.succ)) ∧
-          ∀ x, f x = ∑ j : Fin (p 0 + 1), c j (tail x) * (x 0) ^ j.1 := by
+          ∀ x, f x = ∑ j : Fin (p 0 + 1), c j (tail x) * (x 0) ^ j.val := by
       intro f hf
       rw [coordPolySubmodule_def] at hf
       refine Submodule.span_induction ?_ ?_ ?_ ?_ hf
@@ -457,7 +463,7 @@ private theorem eq_zero_of_eq_zero_on_openBox
       have hcy : ∀ y ∈ openBox (fun i : Fin n ↦ a i.succ) (fun i : Fin n ↦ b i.succ),
           ∀ j : Fin (p 0 + 1), c j y = 0 := by
         intro y hy
-        let P : Polynomial ℝ := ∑ j : Fin (p 0 + 1), Polynomial.C (c j y) * Polynomial.X ^ j.1
+        let P : Polynomial ℝ := ∑ j : Fin (p 0 + 1), Polynomial.C (c j y) * Polynomial.X ^ j.val
         have hP_zero : ∀ t ∈ Ioo (a 0) (b 0), Polynomial.eval t P = 0 := by
           intro t ht
           let x : EuclideanSpace ℝ (Fin (n + 1)) :=
@@ -478,13 +484,13 @@ private theorem eq_zero_of_eq_zero_on_openBox
             simp [Polynomial.mem_roots hne, hP_zero t ht]
           exact (Set.Ioo_infinite (hab 0)) ((P.roots.toFinset.finite_toSet).subset hsub)
         intro j
-        have hcoeff : P.coeff j.1 = 0 := by rw [hP]; simp
-        have hcalc : P.coeff j.1 = c j y := by
-          have hl : P.coeff j.1 = ∑ k : Fin (p 0 + 1),
-              (Polynomial.C (c k y) * Polynomial.X ^ k.1).coeff j.1 := by
+        have hcoeff : P.coeff j.val = 0 := by rw [hP]; simp
+        have hcalc : P.coeff j.val = c j y := by
+          have hl : P.coeff j.val = ∑ k : Fin (p 0 + 1),
+              (Polynomial.C (c k y) * Polynomial.X ^ k.val).coeff j.val := by
             simpa only [P, Polynomial.lcoeff_apply] using
-              map_sum (Polynomial.lcoeff ℝ j.1)
-                (fun k : Fin (p 0 + 1) ↦ Polynomial.C (c k y) * Polynomial.X ^ k.1) Finset.univ
+              map_sum (Polynomial.lcoeff ℝ j.val)
+                (fun k : Fin (p 0 + 1) ↦ Polynomial.C (c k y) * Polynomial.X ^ k.val) Finset.univ
           rw [hl, Finset.sum_eq_single j]
           · simp
           · intro k _ hkj
@@ -506,12 +512,12 @@ theorem polyToWkp_value_injective_zero_one (k : ℕ) (p : Fin n → ℕ) :
   have h1 := value_polyToWkp_ae Q₀ (isBounded_openBox 0 1) k q₁
   have h2 := value_polyToWkp_ae Q₀ (isBounded_openBox 0 1) k q₂
   have h1' : (TauCeti.Wkp.value k (polyToWkp Q₀ (isBounded_openBox 0 1) k q₂) :
-      EuclideanSpace ℝ (Fin n) → ℝ) =ᵐ[volume.restrict Q₀] q₁.1 := by
+      EuclideanSpace ℝ (Fin n) → ℝ) =ᵐ[volume.restrict Q₀] q₁.val := by
     simpa only [Q₀, h] using h1
-  have hae : ∀ᵐ x ∂volume.restrict (Q₀ : Set _), (q₁.1 - q₂.1) x = 0 :=
+  have hae : ∀ᵐ x ∂volume.restrict (Q₀ : Set _), (q₁.val - q₂.val) x = 0 :=
     (h1'.symm.trans h2).mono fun x hx ↦ sub_eq_zero.mpr hx
-  have hmem : q₁.1 - q₂.1 ∈ coordPolySubmodule p := Submodule.sub_mem _ q₁.2 q₂.2
-  have hzero : q₁.1 - q₂.1 = 0 := eq_zero_of_eq_zero_on_openBox (a := 0) (b := 1)
+  have hmem : q₁.val - q₂.val ∈ coordPolySubmodule p := Submodule.sub_mem _ q₁.property q₂.property
+  have hzero : q₁.val - q₂.val = 0 := eq_zero_of_eq_zero_on_openBox (a := 0) (b := 1)
     (fun _ ↦ zero_lt_one) hmem
     (eq_zero_on_openBox_of_ae_zero (contDiff_of_mem_coordPolySubmodule hmem).continuous hae)
   exact Subtype.ext (sub_eq_zero.mp hzero)
@@ -572,7 +578,7 @@ theorem exists_poly_inverse_ineq_const (hn : 0 < n) (p : Fin n → ℕ) (k : ℕ
   let u := polyToWkp Q (isBounded_openBox a b) k q
   obtain ⟨w, hw_ae, hfwd, hrev⟩ := exists_pullback_openBox hn hγ k u
   let qhat : coordPolySubmodule p :=
-    ⟨fun x ↦ q.1 (boxAffineMap a b x), comp_boxAffineMap_mem_coordPolySubmodule a b q.2⟩
+    ⟨fun x ↦ q.val (boxAffineMap a b x), comp_boxAffineMap_mem_coordPolySubmodule a b q.property⟩
   have hfun : ∀ x, boxLinearEquiv hab x + WithLp.toLp 2 a = boxAffineMap a b x := fun x ↦
     (boxAffineMap_eq_boxLinearEquiv_add hab x).symm
   have hUV : (Q₀ : Set _) = (fun x ↦ boxLinearEquiv hab x + WithLp.toLp 2 a) ⁻¹' (Q : Set _) := by
@@ -582,9 +588,9 @@ theorem exists_poly_inverse_ineq_const (hn : 0 < n) (p : Fin n → ℕ) (k : ℕ
   have hw_eq : w = polyToWkp Q₀ (isBounded_openBox 0 1) k qhat := by
     apply TauCeti.Wkp.ext k; apply Lp.ext
     have hqmp' : (fun x ↦ TauCeti.Wkp.value k u (boxAffineMap a b x)) =ᵐ[
-        volume.restrict (Q₀ : Set _)] qhat.1 :=
+        volume.restrict (Q₀ : Set _)] qhat.val :=
       (hqmp.ae (value_polyToWkp_ae Q (isBounded_openBox a b) k q)).mono fun x hx ↦ by
-        change TauCeti.Wkp.value k u (boxAffineMap a b x) = q.1 (boxAffineMap a b x)
+        change TauCeti.Wkp.value k u (boxAffineMap a b x) = q.val (boxAffineMap a b x)
         rw [← hfun x]; exact hx
     exact hw_ae.trans (hqmp'.trans (value_polyToWkp_ae Q₀ (isBounded_openBox 0 1) k qhat).symm)
   have hstep2 := hinv0 qhat; rw [← hw_eq] at hstep2
@@ -942,7 +948,7 @@ private theorem exists_unit_cube_poly_approx_const_smooth (n : ℕ) :
         (volume.restrict (openBox (0 : Fin n → ℝ) (1 : Fin n → ℝ) : Set _))) →
       ∃ q : totalDegreePolySubmodule n (m - 1),
         ∀ k ≤ m,
-          lpNorm (iteratedFDeriv ℝ k (fun x ↦ f x - q.1 x)) 2
+          lpNorm (iteratedFDeriv ℝ k (fun x ↦ f x - q.val x)) 2
               (volume.restrict (openBox (0 : Fin n → ℝ) (1 : Fin n → ℝ) : Set _)) ≤
             C * lpNorm (iteratedFDeriv ℝ m f) 2
               (volume.restrict (openBox (0 : Fin n → ℝ) (1 : Fin n → ℝ) : Set _))
@@ -1033,29 +1039,29 @@ private theorem exists_unit_cube_poly_approx_const_smooth (n : ℕ) :
       exact htr.trans (mul_le_mul_of_nonneg_right (by linarith) hlp_nn)
     obtain ⟨qlow, hqlow⟩ := hIH g hg_cd_m hg_mem
     let q : totalDegreePolySubmodule n m :=
-      ⟨fun x ↦ qm_fun x + qlow.1 x,
-        Submodule.add_mem _ hqm_mem (totalDegreePolySubmodule_mono (Nat.sub_le m 1) qlow.2)⟩
+      ⟨fun x ↦ qm_fun x + qlow.val x,
+        Submodule.add_mem _ hqm_mem (totalDegreePolySubmodule_mono (Nat.sub_le m 1) qlow.property)⟩
     refine ⟨q, fun k hk ↦ ?_⟩
     rcases eq_or_lt_of_le hk with rfl | hlt
-    · have hq_cd : ContDiff ℝ (⊤ : ℕ∞) q.1 := contDiff_of_mem_totalDegreePolySubmodule q.2
-      have hae : iteratedFDeriv ℝ (m + 1) (fun x ↦ f x - q.1 x) =ᵐ[volume.restrict (Q₀ : Set _)]
+    · have hq_cd : ContDiff ℝ (⊤ : ℕ∞) q.val := contDiff_of_mem_totalDegreePolySubmodule q.property
+      have hae : iteratedFDeriv ℝ (m + 1) (fun x ↦ f x - q.val x) =ᵐ[volume.restrict (Q₀ : Set _)]
           iteratedFDeriv ℝ (m + 1) f := by
         filter_upwards [ae_restrict_mem hQ₀_open.measurableSet] with x hx
-        rw [show iteratedFDeriv ℝ (m + 1) (fun x ↦ f x - q.1 x) x =
-            iteratedFDeriv ℝ (m + 1) f x - iteratedFDeriv ℝ (m + 1) q.1 x from
+        rw [show iteratedFDeriv ℝ (m + 1) (fun x ↦ f x - q.val x) x =
+            iteratedFDeriv ℝ (m + 1) f x - iteratedFDeriv ℝ (m + 1) q.val x from
           iteratedFDeriv_sub_apply (hf.contDiffAt (hQ₀_open.mem_nhds hx))
             (hq_cd.of_le (by simp)).contDiffAt,
-          iteratedFDeriv_eq_zero_of_mem_totalDegreePolySubmodule q.2 x, sub_zero]
-      have hl : lpNorm (iteratedFDeriv ℝ (m + 1) (fun x ↦ f x - q.1 x)) 2
+          iteratedFDeriv_eq_zero_of_mem_totalDegreePolySubmodule q.property x, sub_zero]
+      have hl : lpNorm (iteratedFDeriv ℝ (m + 1) (fun x ↦ f x - q.val x)) 2
             (volume.restrict (Q₀ : Set _)) =
           lpNorm (iteratedFDeriv ℝ (m + 1) f) 2 (volume.restrict (Q₀ : Set _)) := by
         simp only [lpNorm]; rw [eLpNorm_congr_ae hae]
       rw [hl]
       simpa only [one_mul] using mul_le_mul_of_nonneg_right (le_max_left (1 : ℝ) _) hlp_nn
-    · have heq_sub : (fun x ↦ f x - q.1 x) = (fun x ↦ g x - qlow.1 x) := by
+    · have heq_sub : (fun x ↦ f x - q.val x) = (fun x ↦ g x - qlow.val x) := by
         ext x; simp [q, g]; ring
       rw [heq_sub]
-      calc lpNorm (iteratedFDeriv ℝ k (fun x ↦ g x - qlow.1 x)) 2 (volume.restrict (Q₀ : Set _))
+      calc lpNorm (iteratedFDeriv ℝ k (fun x ↦ g x - qlow.val x)) 2 (volume.restrict (Q₀ : Set _))
           ≤ Cm * lpNorm (iteratedFDeriv ℝ m g) 2 (volume.restrict (Q₀ : Set _)) :=
             hqlow k (Nat.le_of_lt_succ hlt)
         _ ≤ Cm * ((Cpw + 1) * lpNorm (iteratedFDeriv ℝ (m + 1) f) 2
@@ -1075,8 +1081,8 @@ theorem exists_unit_cube_poly_approx_const (n m : ℕ) :
           sobolevSeminorm (openBox (0 : Fin n → ℝ) (1 : Fin n → ℝ)) k m hkm
             (u - polyToWkp (openBox (0 : Fin n → ℝ) (1 : Fin n → ℝ))
               (isBounded_openBox 0 1) m
-              ⟨q.1, totalDegreePolySubmodule_le_coordPolySubmodule
-                (p := fun _ ↦ m - 1) (fun _ ↦ le_rfl) q.2⟩) ≤
+              ⟨q.val, totalDegreePolySubmodule_le_coordPolySubmodule
+                (p := fun _ ↦ m - 1) (fun _ ↦ le_rfl) q.property⟩) ≤
           C * sobolevSeminorm (openBox (0 : Fin n → ℝ) (1 : Fin n → ℝ)) m m le_rfl u := by
   let Q₀ := openBox (0 : Fin n → ℝ) (1 : Fin n → ℝ)
   obtain ⟨C, hC, hsmooth⟩ := exists_unit_cube_poly_approx_const_smooth n m
@@ -1087,8 +1093,8 @@ theorem exists_unit_cube_poly_approx_const (n m : ℕ) :
       ∀ k (hkm : k ≤ m),
         sobolevSeminorm Q₀ k m hkm
           (v j - polyToWkp Q₀ (isBounded_openBox 0 1) m
-            ⟨q.1, totalDegreePolySubmodule_le_coordPolySubmodule
-              (p := fun _ ↦ m - 1) (fun _ ↦ le_rfl) q.2⟩) ≤
+            ⟨q.val, totalDegreePolySubmodule_le_coordPolySubmodule
+              (p := fun _ ↦ m - 1) (fun _ ↦ le_rfl) q.property⟩) ≤
         C * sobolevSeminorm Q₀ m m le_rfl (v j) := by
     intro j
     have hfj : ContDiffOn ℝ m (f j) Q₀ := (hf j).of_le (by simp)
@@ -1097,20 +1103,20 @@ theorem exists_unit_cube_poly_approx_const (n m : ℕ) :
     obtain ⟨qj, hqj⟩ := hsmooth (f j) hfj hmemj
     refine ⟨qj, fun k hkm ↦ ?_⟩
     let qj_wkp := polyToWkp Q₀ (isBounded_openBox 0 1) m
-      ⟨qj.1, totalDegreePolySubmodule_le_coordPolySubmodule
-        (p := fun _ ↦ m - 1) (fun _ ↦ le_rfl) qj.2⟩
-    have hsub_cd : ContDiffOn ℝ m (fun x ↦ f j x - qj.1 x) Q₀ :=
-      hfj.sub ((contDiff_of_mem_totalDegreePolySubmodule qj.2).of_le (by simp)).contDiffOn
+      ⟨qj.val, totalDegreePolySubmodule_le_coordPolySubmodule
+        (p := fun _ ↦ m - 1) (fun _ ↦ le_rfl) qj.property⟩
+    have hsub_cd : ContDiffOn ℝ m (fun x ↦ f j x - qj.val x) Q₀ :=
+      hfj.sub ((contDiff_of_mem_totalDegreePolySubmodule qj.property).of_le (by simp)).contDiffOn
     have hsub_ae : (TauCeti.Wkp.value m (v j - qj_wkp) : EuclideanSpace ℝ (Fin n) → ℝ) =ᵐ[
-        volume.restrict (Q₀ : Set _)] (fun x ↦ f j x - qj.1 x) := by
+        volume.restrict (Q₀ : Set _)] (fun x ↦ f j x - qj.val x) := by
       have hs : TauCeti.Wkp.value m (v j - qj_wkp) =
           TauCeti.Wkp.value m (v j) - TauCeti.Wkp.value m qj_wkp := by
         simpa only [← TauCeti.Wkp.valueL_apply] using map_sub (TauCeti.Wkp.valueL m) (v j) qj_wkp
       rw [hs]
       filter_upwards [Lp.coeFn_sub (TauCeti.Wkp.value m (v j)) (TauCeti.Wkp.value m qj_wkp),
         hvf j, value_polyToWkp_ae Q₀ (isBounded_openBox 0 1) m
-          ⟨qj.1, totalDegreePolySubmodule_le_coordPolySubmodule
-            (p := fun _ ↦ m - 1) (fun _ ↦ le_rfl) qj.2⟩] with x hx h1 h2
+          ⟨qj.val, totalDegreePolySubmodule_le_coordPolySubmodule
+            (p := fun _ ↦ m - 1) (fun _ ↦ le_rfl) qj.property⟩] with x hx h1 h2
       rw [hx, Pi.sub_apply, h1, h2]
     rw [sobolevSeminorm_of_contDiffOn Q₀ k m hkm (v j - qj_wkp) hsub_cd hsub_ae,
       sobolevSeminorm_of_contDiffOn Q₀ m m le_rfl (v j) hfj (hvf j)]
@@ -1128,7 +1134,7 @@ theorem exists_unit_cube_poly_approx_const (n m : ℕ) :
     have h1 : incl q₁ = incl q₂ := polyToWkp_value_injective_zero_one m (fun _ ↦ m - 1) (by
       simpa only [valMap, emb, LinearMap.comp_apply, ContinuousLinearMap.coe_coe,
         TauCeti.Wkp.valueL_apply, polyToWkpLM_apply] using h)
-    exact Subtype.ext (congrArg (fun z : coordPolySubmodule (fun _ : Fin n ↦ m - 1) ↦ z.1) h1)
+    exact Subtype.ext (congrArg (fun z : coordPolySubmodule (fun _ : Fin n ↦ m - 1) ↦ z.val) h1)
   let eVal : totalDegreePolySubmodule n (m - 1) ≃ₗ[ℝ] LinearMap.range valMap :=
     LinearEquiv.ofInjective valMap hval_inj
   have : FiniteDimensional ℝ (LinearMap.range valMap) := LinearMap.finiteDimensional_range valMap
@@ -1201,8 +1207,8 @@ theorem exists_box_poly_approx_const (hn : 0 < n) (m : ℕ) {γ : ℝ} (hγ1 : 1
           ∀ k (hkm : k ≤ m),
             sobolevSeminorm (openBox a b) k m hkm
               (u - polyToWkp (openBox a b) (isBounded_openBox a b) m
-                ⟨q.1, totalDegreePolySubmodule_le_coordPolySubmodule
-                  (p := fun _ ↦ m - 1) (fun _ ↦ le_rfl) q.2⟩) ≤
+                ⟨q.val, totalDegreePolySubmodule_le_coordPolySubmodule
+                  (p := fun _ ↦ m - 1) (fun _ ↦ le_rfl) q.property⟩) ≤
             C * (boxMeshSize a b) ^ (m - k) *
               sobolevSeminorm (openBox a b) m m le_rfl u := by
   obtain ⟨C₀, hC₀, hcube⟩ := exists_unit_cube_poly_approx_const n m
@@ -1216,14 +1222,14 @@ theorem exists_box_poly_approx_const (hn : 0 < n) (m : ℕ) {γ : ℝ} (hγ1 : 1
   obtain ⟨w, hw_ae, hfwd, _⟩ := exists_pullback_openBox hn hγ m u
   obtain ⟨qhat, hqhat⟩ := hcube w
   let q : totalDegreePolySubmodule n (m - 1) :=
-    ⟨fun y ↦ qhat.1 (boxAffineMapInv hab y),
-      comp_boxAffineMapInv_mem_totalDegreePolySubmodule hab qhat.2⟩
+    ⟨fun y ↦ qhat.val (boxAffineMapInv hab y),
+      comp_boxAffineMapInv_mem_totalDegreePolySubmodule hab qhat.property⟩
   let q_wkp := polyToWkp Q (isBounded_openBox a b) m
-    ⟨q.1, totalDegreePolySubmodule_le_coordPolySubmodule
-      (p := fun _ ↦ m - 1) (fun _ ↦ le_rfl) q.2⟩
+    ⟨q.val, totalDegreePolySubmodule_le_coordPolySubmodule
+      (p := fun _ ↦ m - 1) (fun _ ↦ le_rfl) q.property⟩
   let qhat_wkp := polyToWkp Q₀ (isBounded_openBox 0 1) m
-    ⟨qhat.1, totalDegreePolySubmodule_le_coordPolySubmodule
-      (p := fun _ ↦ m - 1) (fun _ ↦ le_rfl) qhat.2⟩
+    ⟨qhat.val, totalDegreePolySubmodule_le_coordPolySubmodule
+      (p := fun _ ↦ m - 1) (fun _ ↦ le_rfl) qhat.property⟩
   obtain ⟨wdiff, hwdiff_ae, _, hrev_diff⟩ := exists_pullback_openBox hn hγ m (u - q_wkp)
   have hfun : ∀ x, boxLinearEquiv hab x + WithLp.toLp 2 a = boxAffineMap a b x := fun x ↦
     (boxAffineMap_eq_boxLinearEquiv_add hab x).symm
@@ -1241,13 +1247,13 @@ theorem exists_box_poly_approx_const (hn : 0 < n) (m : ℕ) {γ : ℝ} (hγ1 : 1
       simpa only [← TauCeti.Wkp.valueL_apply] using map_sub (TauCeti.Wkp.valueL m) w qhat_wkp
     rw [hval_sub0]
     have hq_ae : (fun x ↦ TauCeti.Wkp.value m q_wkp (boxAffineMap a b x)) =ᵐ[
-        volume.restrict (Q₀ : Set _)] qhat.1 := by
+        volume.restrict (Q₀ : Set _)] qhat.val := by
       filter_upwards [hqmp.ae (value_polyToWkp_ae Q (isBounded_openBox a b) m
-        ⟨q.1, totalDegreePolySubmodule_le_coordPolySubmodule
-          (p := fun _ ↦ m - 1) (fun _ ↦ le_rfl) q.2⟩)] with x hx
+        ⟨q.val, totalDegreePolySubmodule_le_coordPolySubmodule
+          (p := fun _ ↦ m - 1) (fun _ ↦ le_rfl) q.property⟩)] with x hx
       rw [← hfun x]
       have hx' : TauCeti.Wkp.value m q_wkp (boxLinearEquiv hab x + WithLp.toLp 2 a) =
-          q.1 (boxLinearEquiv hab x + WithLp.toLp 2 a) := hx
+          q.val (boxLinearEquiv hab x + WithLp.toLp 2 a) := hx
       rw [hx', hfun x]; simp [q]
     have hsub_aeQ : (fun x ↦ TauCeti.Wkp.value m (u - q_wkp) (boxAffineMap a b x)) =ᵐ[
         volume.restrict (Q₀ : Set _)]
@@ -1263,8 +1269,8 @@ theorem exists_box_poly_approx_const (hn : 0 < n) (m : ℕ) {γ : ℝ} (hγ1 : 1
       rw [← hfun x]; exact hx
     filter_upwards [hwdiff_ae, hsub_aeQ, hw_ae, hq_ae,
       value_polyToWkp_ae Q₀ (isBounded_openBox 0 1) m
-        ⟨qhat.1, totalDegreePolySubmodule_le_coordPolySubmodule
-          (p := fun _ ↦ m - 1) (fun _ ↦ le_rfl) qhat.2⟩,
+        ⟨qhat.val, totalDegreePolySubmodule_le_coordPolySubmodule
+          (p := fun _ ↦ m - 1) (fun _ ↦ le_rfl) qhat.property⟩,
       Lp.coeFn_sub (TauCeti.Wkp.value m w) (TauCeti.Wkp.value m qhat_wkp)]
       with x h1 h2 h3 h4 h5 h6
     rw [h1, h2, h6, Pi.sub_apply, h3, h4, h5]
@@ -1318,12 +1324,13 @@ theorem exists_box_coordPoly_approx_const (hn : 0 < n) (p : Fin n → ℕ) (m : 
   refine ⟨C, hC, fun a b hγ u ↦ ?_⟩
   obtain ⟨q, hq⟩ := hbox a b hγ u
   let qp : coordPolySubmodule p :=
-    ⟨q.1, totalDegreePolySubmodule_le_coordPolySubmodule (fun i ↦ by have := hmp i; omega) q.2⟩
+    ⟨q.val, totalDegreePolySubmodule_le_coordPolySubmodule
+      (fun i ↦ by have := hmp i; omega) q.property⟩
   refine ⟨qp, fun k hkm ↦ ?_⟩
   have heq : polyToWkp (openBox a b) (isBounded_openBox a b) m qp =
       polyToWkp (openBox a b) (isBounded_openBox a b) m
-        ⟨q.1, totalDegreePolySubmodule_le_coordPolySubmodule
-          (p := fun _ ↦ m - 1) (fun _ ↦ le_rfl) q.2⟩ := by
+        ⟨q.val, totalDegreePolySubmodule_le_coordPolySubmodule
+          (p := fun _ ↦ m - 1) (fun _ ↦ le_rfl) q.property⟩ := by
     apply TauCeti.Wkp.ext m; apply Lp.ext
     exact (value_polyToWkp_ae _ _ _ _).trans (value_polyToWkp_ae _ _ _ _).symm
   rw [heq]; exact hq k hkm
@@ -1356,35 +1363,36 @@ theorem exists_box_sobolev_witness :
           (0 : coordPolySubmodule (fun _ : Fin 2 ↦ 1)) = 0 :=
         map_zero (polyToWkpLM Q₀ (isBounded_openBox 0 1) 1 (fun _ : Fin 2 ↦ 1))
       rw [hzero]; simp [← TauCeti.Wkp.valueL_apply])
-    have heval : q.1 (WithLp.toLp 2 (fun _ : Fin 2 ↦ (1 : ℝ))) = 0 := by
+    have heval : q.val (WithLp.toLp 2 (fun _ : Fin 2 ↦ (1 : ℝ))) = 0 := by
       rw [hq0]; rfl
     simp [q, monomialFun_def, α] at heval
   · refine lt_of_le_of_ne (sobolevSeminorm_nonneg _ _ _ _ _) (Ne.symm fun h0 ↦ ?_)
-    have hq_cd : ContDiffOn ℝ 1 q.1 Q₀ :=
-      ((contDiff_of_mem_coordPolySubmodule q.2).of_le (by simp)).contDiffOn
-    have hlp : lpNorm (iteratedFDeriv ℝ 1 q.1) 2 (volume.restrict (Q₀ : Set _)) = 0 := by
+    have hq_cd : ContDiffOn ℝ 1 q.val Q₀ :=
+      ((contDiff_of_mem_coordPolySubmodule q.property).of_le (by simp)).contDiffOn
+    have hlp : lpNorm (iteratedFDeriv ℝ 1 q.val) 2 (volume.restrict (Q₀ : Set _)) = 0 := by
       rw [← sobolevSeminorm_of_contDiffOn Q₀ 1 1 le_rfl u hq_cd
         (value_polyToWkp_ae Q₀ (isBounded_openBox 0 1) 1 q)]
       exact h0
-    have hq_eq : q.1 = fun x : EuclideanSpace ℝ (Fin 2) ↦ x 0 := by
+    have hq_eq : q.val = fun x : EuclideanSpace ℝ (Fin 2) ↦ x 0 := by
       ext x; simp [q, monomialFun_def, α, Fin.prod_univ_two]
-    have hmem1 : MemLp (iteratedFDeriv ℝ 1 q.1) 2 (volume.restrict (Q₀ : Set _)) :=
+    have hmem1 : MemLp (iteratedFDeriv ℝ 1 q.val) 2 (volume.restrict (Q₀ : Set _)) :=
       TauCeti.Wkp.memLp_iteratedFDeriv_of_contDiffOn 1 u hq_cd
         (value_polyToWkp_ae Q₀ (isBounded_openBox 0 1) 1 q) 1 le_rfl
-    have he0 : eLpNorm (iteratedFDeriv ℝ 1 q.1) 2 (volume.restrict (Q₀ : Set _)) = 0 :=
+    have he0 : eLpNorm (iteratedFDeriv ℝ 1 q.val) 2 (volume.restrict (Q₀ : Set _)) = 0 :=
       (ENNReal.toReal_eq_zero_iff _).mp hlp |>.resolve_right hmem1.eLpNorm_ne_top
-    have hae0 : iteratedFDeriv ℝ 1 q.1 =ᵐ[volume.restrict (Q₀ : Set _)] 0 :=
+    have hae0 : iteratedFDeriv ℝ 1 q.val =ᵐ[volume.restrict (Q₀ : Set _)] 0 :=
       (eLpNorm_eq_zero_iff (p := 2) (by norm_num)).mp he0
-    have hcont : Continuous (fun x : EuclideanSpace ℝ (Fin 2) ↦ ‖iteratedFDeriv ℝ 1 q.1 x‖) :=
-      ((contDiff_of_mem_coordPolySubmodule q.2).continuous_iteratedFDeriv (m := 1) (by simp)).norm
-    have hnorm0 : ∀ x ∈ Q₀, ‖iteratedFDeriv ℝ 1 q.1 x‖ = 0 :=
+    have hcont : Continuous (fun x : EuclideanSpace ℝ (Fin 2) ↦ ‖iteratedFDeriv ℝ 1 q.val x‖) :=
+      ((contDiff_of_mem_coordPolySubmodule q.property).continuous_iteratedFDeriv
+        (m := 1) (by simp)).norm
+    have hnorm0 : ∀ x ∈ Q₀, ‖iteratedFDeriv ℝ 1 q.val x‖ = 0 :=
       eq_zero_on_openBox_of_ae_zero hcont (hae0.mono fun x hx ↦ by simp [hx])
     let x₀ : EuclideanSpace ℝ (Fin 2) := WithLp.toLp 2 (fun _ : Fin 2 ↦ (1 / 2 : ℝ))
     have hx₀ : x₀ ∈ Q₀ := mem_openBox_iff.mpr fun _ ↦ by norm_num [x₀]
-    have hd0 : iteratedFDeriv ℝ 1 q.1 x₀ = 0 := norm_eq_zero.mp (hnorm0 x₀ hx₀)
+    have hd0 : iteratedFDeriv ℝ 1 q.val x₀ = 0 := norm_eq_zero.mp (hnorm0 x₀ hx₀)
     let v₁ : Fin 1 → EuclideanSpace ℝ (Fin 2) := fun _ ↦ WithLp.toLp 2 (fun _ : Fin 2 ↦ (1 : ℝ))
-    have hval : iteratedFDeriv ℝ 1 q.1 x₀ v₁ = 0 := by rw [hd0]; simp
-    have hproj : iteratedFDeriv ℝ 1 q.1 x₀ v₁ = 1 := by
+    have hval : iteratedFDeriv ℝ 1 q.val x₀ v₁ = 0 := by rw [hd0]; simp
+    have hproj : iteratedFDeriv ℝ 1 q.val x₀ v₁ = 1 := by
       rw [iteratedFDeriv_one_apply, hq_eq]
       have hfd : fderiv ℝ (fun x : EuclideanSpace ℝ (Fin 2) ↦ x 0) x₀ =
           EuclideanSpace.proj (𝕜 := ℝ) (ι := Fin 2) 0 :=

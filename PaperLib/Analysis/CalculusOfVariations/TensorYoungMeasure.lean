@@ -51,6 +51,12 @@ generation via `C₀(E, ℝ) ⊗ C₀(E, ℝ)` Stone–Weierstrass approximation
   `MeasureTheory.diagSymTwoPointMeasure`,
   `MeasureTheory.youngPairing_diagSymTwoPointMeasure_sub_sq`,
   `MeasureTheory.diagSymTwoPointMeasure_ne_prod_symTwoPointMeasure`
+
+## References
+
+* Abhishek Chaudhary, Ujjwal Koley, Emil Wiedemann, *Dissipative measure-valued solutions and
+  weak-strong uniqueness for the Euler alignment system*, arXiv:2412.09590 (2024) (source
+  licensed under CC0 1.0).
 -/
 
 open Filter Function Set
@@ -198,7 +204,7 @@ private lemma exists_c0_seq_tendsto_indicator_isOpen {E : Type*} [TopologicalSpa
   rcases U.eq_empty_or_nonempty with rfl | hUne
   · exact ⟨fun _ ↦ 0, fun _ _ ↦ by simp, fun _ ↦ by simp⟩
   · have : Nonempty U := hUne.to_subtype
-    choose K hKcomp hyK hKU using fun y : U ↦ exists_compact_subset hU y.2
+    choose K hKcomp hyK hKU using fun y : U ↦ exists_compact_subset hU y.property
     obtain ⟨idx, hidx⟩ := (HereditarilyLindelofSpace.isLindelof U).indexed_countable_subcover
       (fun y : U ↦ interior (K y)) (fun _ ↦ isOpen_interior)
       (fun z hz ↦ mem_iUnion.mpr ⟨⟨z, hz⟩, hyK ⟨z, hz⟩⟩)

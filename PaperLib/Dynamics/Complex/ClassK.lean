@@ -9,11 +9,14 @@ public import Mathlib.Topology.Compactification.OnePoint.Sphere
 public import Mathlib.Topology.UniformSpace.Equicontinuity
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.Basic
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.Schwarz
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Order.Filter.Finite
+import Mathlib.Topology.Connected.LocallyConnected
 import Mathlib.Topology.MetricSpace.Equicontinuity
 import Mathlib.Topology.UniformSpace.Ascoli
+import TauCeti.Analysis.Complex.RiemannSurface.PowerMap
 
 /-!
 # Spherical Normality, Fatou/Julia Sets, and Fatou Components for Class $\mathbb{K}$ Maps
@@ -44,6 +47,11 @@ Foundational holomorphic dynamics for maps of class $\mathbb{K}$ on the Riemann 
 * `Dynamics.powSphere`, `Dynamics.sqSphere`, `Dynamics.expSphere`, `Dynamics.isClassK_sqSphere`,
   `Dynamics.isClassK_expSphere`, `Dynamics.isAttractingBasin_sqSphere_unitBall`,
   `Dynamics.sphere_unit_subset_sphereJuliaSet_sqSphere`
+
+## References
+
+* Anna Jové, *Periodic boundary points for simply connected Fatou components of transcendental
+  maps*, arXiv:2404.11094 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -55,27 +63,8 @@ open scoped Manifold OnePoint
 
 private lemma isOpen_connectedComponentIn_onePoint {U : Set (OnePoint ℂ)} (hU : IsOpen U)
     (x : OnePoint ℂ) : IsOpen (connectedComponentIn U x) := by
-  rw [isOpen_iff_mem_nhds]
-  intro y hy
-  let c := chartAt ℂ y; have hyc : y ∈ c.source := mem_chart_source ℂ y
-  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp
-    (c.isOpen_image_of_subset_source (hU.inter c.open_source) inter_subset_right)
-    (c y) ⟨y, ⟨connectedComponentIn_subset U x hy, hyc⟩, rfl⟩
-  let B : Set (OnePoint ℂ) := c.source ∩ c ⁻¹' Metric.ball (c y) r
-  have hyB : y ∈ B := ⟨hyc, Metric.mem_ball_self hr⟩
-  have hBU : B ⊆ U := fun z hz ↦ by
-    obtain ⟨w, ⟨hwU, hwc⟩, hwc_eq⟩ := hball hz.2; exact (c.injOn hz.1 hwc hwc_eq.symm) ▸ hwU
-  have hball_t : Metric.ball (c y) r ⊆ c.target := fun w hw ↦ by
-    obtain ⟨u, ⟨_, huc⟩, rfl⟩ := hball hw; exact c.map_source huc
-  have hB_eq : B = c.symm '' Metric.ball (c y) r := by
-    ext z; refine ⟨fun hz ↦ ⟨c z, hz.2, c.left_inv hz.1⟩, ?_⟩
-    rintro ⟨w, hw, rfl⟩; obtain ⟨u, ⟨_, huc⟩, rfl⟩ := hball hw
-    rw [c.left_inv huc]; exact ⟨huc, hw⟩
-  have hB_conn : IsPreconnected B := hB_eq ▸
-    (convex_ball (c y) r).isPreconnected.image c.symm (c.continuousOn_symm.mono hball_t)
-  exact _root_.mem_nhds_iff.mpr ⟨B,
-    (connectedComponentIn_eq hy ▸ hB_conn.subset_connectedComponentIn hyB hBU),
-    c.continuousOn_toFun.isOpen_inter_preimage c.open_source Metric.isOpen_ball, hyB⟩
+  have : LocallyConnectedSpace (OnePoint ℂ) := ChartedSpace.locallyConnectedSpace ℂ (OnePoint ℂ)
+  exact hU.connectedComponentIn
 
 /-! ### Spherical Normality, Fatou Set, and Julia Set -/
 
@@ -668,44 +657,10 @@ theorem expSphere_coe (z : ℂ) : expSphere (z : OnePoint ℂ) = (Complex.exp z 
 /-- For $d \ge 1$, `Dynamics.powSphere d` is holomorphic on all of `OnePoint ℂ`. -/
 theorem mdifferentiable_powSphere {d : ℕ} (hd : 1 ≤ d) :
     MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (powSphere d) := by
-  intro x
-  induction x using OnePoint.rec with
-  | coe w =>
-    have hmd : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (fun u : ℂ ↦ ((u ^ d : ℂ) : OnePoint ℂ))
-        (OnePoint.affineChart (w : OnePoint ℂ)) :=
-      OnePoint.mdifferentiableAt_coe_comp_iff.mpr
-        (mdifferentiableAt_iff_differentiableAt.mpr ((differentiable_pow d) _))
-    have hev : powSphere d =ᶠ[𝓝 (w : OnePoint ℂ)]
-        (fun u : ℂ ↦ ((u ^ d : ℂ) : OnePoint ℂ)) ∘ OnePoint.affineChart := by
-      filter_upwards [OnePoint.isClosed_infty.isOpen_compl.mem_nhds
-        (OnePoint.coe_ne_infty w)] with y hy
-      induction y using OnePoint.rec with
-      | infty => exact absurd rfl hy
-      | coe u => simp
-    exact (hmd.comp (w : OnePoint ℂ)
-      (mdifferentiableAt_atlas (Or.inl rfl) (by simp))).congr_of_eventuallyEq hev
-  | infty =>
-    rw [OnePoint.mdifferentiableAt_iff_of_eq_infty (powSphere_infty d)]
-    have heq_inv : OnePoint.invChart ∘ powSphere d = fun y ↦ (OnePoint.invChart y) ^ d := by
-      funext y; induction y using OnePoint.rec with
-      | infty => simp [zero_pow (by omega : d ≠ 0)]
-      | coe u => simp [inv_pow]
-    have hev_loc : powSphere d =ᶠ[𝓝 (∞ : OnePoint ℂ)]
-        OnePoint.invChart.symm ∘ (fun z : ℂ ↦ z ^ d) ∘ OnePoint.invChart := by
-      have hopen : IsOpen ({((0 : ℂ) : OnePoint ℂ)}ᶜ : Set (OnePoint ℂ)) :=
-        isClosed_singleton.isOpen_compl
-      filter_upwards [hopen.mem_nhds (OnePoint.coe_ne_infty (0 : ℂ)).symm] with y hy
-      induction y using OnePoint.rec with
-      | infty => simp [zero_pow (by omega : d ≠ 0)]
-      | coe u =>
-        have hu : u ≠ 0 := fun h ↦ hy (congrArg OnePoint.some h)
-        simp [OnePoint.invChart_symm_of_ne_zero (inv_ne_zero (pow_ne_zero d hu)), inv_pow]
-    have hinv_md : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (OnePoint.invChart : OnePoint ℂ → ℂ) ∞ :=
-      mdifferentiableAt_atlas (Or.inr rfl) (by simp)
-    exact ⟨ContinuousAt.congr (OnePoint.contMDiff_invChart_symm.continuous.continuousAt.comp
-        ((continuous_pow d).continuousAt.comp hinv_md.continuousAt)) hev_loc.symm,
-      heq_inv ▸ (mdifferentiableAt_iff_differentiableAt.mpr
-        ((differentiable_pow d) _)).comp ∞ hinv_md⟩
+  have heq : powSphere d = OnePoint.map (fun z : ℂ ↦ z ^ d) := by
+    funext x; cases x <;> rfl
+  rw [heq]
+  exact TauCeti.RiemannSurface.mdifferentiable_onePointMap_pow (by omega)
 
 /-- For $d \ge 1$, `Dynamics.powSphere d` belongs to class $\mathbb{K}$ with $E = \emptyset$. -/
 theorem isClassK_powSphere {d : ℕ} (hd : 1 ≤ d) : IsClassK ∅ (powSphere d) :=
@@ -913,15 +868,19 @@ theorem isAttractingBasin_sqSphere_unitBall :
     rw [Metric.mem_ball, dist_zero_right, norm_pow]; nlinarith [norm_nonneg z]
   · have hmd : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) sqSphere ((0 : ℂ) : OnePoint ℂ) :=
       mdifferentiable_powSphere (d := 2) (by omega) _
-    have hφ : chartAt ℂ (sqSphere ((0 : ℂ) : OnePoint ℂ)) ∘ sqSphere ∘
-        (chartAt ℂ ((0 : ℂ) : OnePoint ℂ)).symm =ᶠ[𝓝 (chartAt ℂ ((0 : ℂ) : OnePoint ℂ)
-          ((0 : ℂ) : OnePoint ℂ))] (fun z : ℂ ↦ z ^ 2) := by
-      filter_upwards with z; simp
-    have hderiv : HasDerivAt (fun z : ℂ ↦ z ^ 2) 0
-        (chartAt ℂ ((0 : ℂ) : OnePoint ℂ) ((0 : ℂ) : OnePoint ℂ)) := by
-      simpa using (hasDerivAt_pow 2 (0 : ℂ))
-    have h0 := OnePoint.mfderiv_apply_eq_of_hasDerivAt hmd hφ hderiv (1 : ℂ)
-    simp only [zero_mul] at h0; rw [h0, norm_zero]; exact zero_lt_one
+    have hφ : writtenInExtChartAt 𝓘(ℂ) 𝓘(ℂ) ((0 : ℂ) : OnePoint ℂ) sqSphere =
+        fun z : ℂ ↦ z ^ 2 := by
+      funext z; simp [writtenInExtChartAt]
+    have h0 : (mfderiv 𝓘(ℂ) 𝓘(ℂ) sqSphere ((0 : ℂ) : OnePoint ℂ) (1 : ℂ) : ℂ) = 0 := by
+      have hfd : fderiv ℂ (fun z : ℂ ↦ z ^ 2) 0 = 0 := by
+        simpa using (hasDerivAt_pow 2 (0 : ℂ)).hasFDerivAt.fderiv
+      have h0' : extChartAt 𝓘(ℂ) ((0 : ℂ) : OnePoint ℂ) ((0 : ℂ) : OnePoint ℂ) = 0 := by simp
+      rw [hmd.mfderiv_abuse, hφ, modelWithCornersSelf_coe, range_id, fderivWithin_univ, h0', hfd]
+      rfl
+    rw [h0]
+    change ‖(0 : ℂ)‖ < 1
+    rw [norm_zero]
+    exact zero_lt_one
   · rintro _ ⟨w, hw, rfl⟩
     rw [Metric.mem_ball, dist_zero_right] at hw
     have hlim_c : Tendsto (fun n : ℕ ↦ w ^ (2 ^ n)) atTop (𝓝 0) :=

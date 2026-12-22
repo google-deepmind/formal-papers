@@ -36,6 +36,11 @@ evaluations `(TauCeti.multisetOfCols G).evalSubspace S`.
   `CodingTheory.generalizedHammingWeight_finrank_eq_card_of_col_ne_zero`,
   `CodingTheory.singleParityCheckCode_zmod_two_fin_three_witness`: boundary checks at $r = 0$ and
   $r = k$ and a concrete witness on `TauCeti.singleParityCheckCode (ZMod 2) (Fin 3)`.
+
+## References
+
+* Mrinmoy Datta, Trygve Johnsen, *Codes from symmetric polynomials*, arXiv:2201.01930 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -109,7 +114,7 @@ private lemma commonZeros_map_encodingEquiv {F ρ ι : Type*} [Field F] [Fintype
       {j : ι | G.col j ∈ Submodule.euclideanDual U} := by
   ext j
   simp only [Set.mem_ofPred_eq, Submodule.mem_euclideanDual, Submodule.mem_map,
-    Submodule.coe_subtype, LinearEquiv.coe_coe]
+    Submodule.coe_subtype, LinearEquiv.coe_toLinearMap]
   constructor
   · intro h u hu
     have hmem : ((hG.encodingEquiv hli u : C) : ι → F) ∈
@@ -155,7 +160,7 @@ theorem generalizedHammingWeight_eq_card_sub_sSup_colMem
         rw [Submodule.map_comap_subtype, inf_of_le_right hDC]
       have hU_map : U.map (e : (ρ → F) →ₗ[F] C) = D₀ := by
         ext x
-        simp only [U, Submodule.mem_map, LinearEquiv.coe_coe]
+        simp only [U, Submodule.mem_map, LinearEquiv.coe_toLinearMap]
         exact ⟨fun ⟨y, ⟨u, hu, hu_eq⟩, hy_eq⟩ ↦ by subst hy_eq; simpa [← hu_eq] using hu,
           fun hx ↦ ⟨e.symm x, ⟨x, hx, rfl⟩, e.apply_symm_apply x⟩⟩
       have hD_eq : (U.map (e : (ρ → F) →ₗ[F] C)).map C.subtype = D := by
@@ -450,7 +455,7 @@ subspace, giving $d_0(C) = 0$, $d_1(C) = 2$, and $d_2(C) = 3$. -/
 theorem singleParityCheckCode_zmod_two_fin_three_witness :
     let C : TauCeti.LinearCode (ZMod 2) (Fin 3) := TauCeti.singleParityCheckCode (ZMod 2) (Fin 3)
     let G : Matrix (Fin 2) (Fin 3) (ZMod 2) :=
-      Matrix.of fun i j ↦ if i.1 = j.1 ∨ j.1 = 2 then 1 else 0
+      Matrix.of fun i j ↦ if i.val = j.val ∨ j.val = 2 then 1 else 0
     C.IsGeneratorMatrix G ∧ LinearIndependent (ZMod 2) G.row ∧
       (∀ j : Fin 3, G.col j ≠ 0) ∧
       TauCeti.generalizedHammingWeight C 0 = 0 ∧
@@ -463,7 +468,7 @@ theorem singleParityCheckCode_zmod_two_fin_three_witness :
   classical
   let C : TauCeti.LinearCode (ZMod 2) (Fin 3) := TauCeti.singleParityCheckCode (ZMod 2) (Fin 3)
   let G : Matrix (Fin 2) (Fin 3) (ZMod 2) :=
-    Matrix.of fun i j ↦ if i.1 = j.1 ∨ j.1 = 2 then 1 else 0
+    Matrix.of fun i j ↦ if i.val = j.val ∨ j.val = 2 then 1 else 0
   have hG : C.IsGeneratorMatrix G := by
     rw [TauCeti.LinearCode.isGeneratorMatrix_iff_forall]
     constructor
@@ -506,11 +511,11 @@ theorem singleParityCheckCode_zmod_two_fin_three_witness :
     have hdimS : Module.finrank (ZMod 2) S = 1 := by omega
     obtain ⟨v, hv0⟩ :=
       Module.finrank_pos_iff_exists_ne_zero.mp (by rw [hdimS]; exact Nat.zero_lt_one)
-    let w : Fin 2 → ZMod 2 := v.1
+    let w : Fin 2 → ZMod 2 := v.val
     have hw_val : w ≠ 0 := fun h ↦ hv0 (Subtype.ext h)
     have hS_span : S = Submodule.span (ZMod 2) {w} :=
       (Submodule.eq_of_le_of_finrank_eq
-        (Submodule.span_le.mpr (Set.singleton_subset_iff.mpr v.2))
+        (Submodule.span_le.mpr (Set.singleton_subset_iff.mpr v.property))
         (by rw [finrank_span_singleton hw_val, hdimS])).symm
     have hcol_iff : ∀ j : Fin 3,
         (Projectivization.mk (ZMod 2) (G.col j) (hcol j)).submodule ≤ S ↔ G.col j = w := by

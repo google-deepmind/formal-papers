@@ -10,7 +10,7 @@ import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
-import PaperLib.Analysis.Fourier.HausdorffYoungLp
+import TauCeti.Analysis.Fourier.LpSpace
 
 /-!
 # Product $L^p$ Tensor Products and Slicewise Fourier Multiplier Extensions
@@ -131,8 +131,7 @@ public theorem memLp_tensorProd {p : ℝ≥0∞} (hp0 : p ≠ 0) (hpt : p ≠ �
       eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hpt hf₁.aestronglyMeasurable,
       eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hpt hf₂.aestronglyMeasurable,
       hlint, ENNReal.mul_rpow_of_nonneg _ _ (one_div_nonneg.2 hr_pos.le)]
-  exact ⟨by
-    change eLpNorm (fun y : WithLp 2 (E × F) ↦ f₁ y.fst * f₂ y.snd) p volume < ∞
+  exact ⟨(memLp_iff_eLpNorm_of_ne_zero hp0).2 <| by
     rw [heLp]
     exact ENNReal.mul_lt_top hf₁.eLpNorm_lt_top hf₂.eLpNorm_lt_top, heLp⟩
 
@@ -299,7 +298,7 @@ private theorem fourier_tensor_integrable {f₁ : E → ℂ} {f₂ : F → ℂ}
       rw [Circle.smul_def, norm_smul, Circle.norm_coe, one_mul])
     have hc : Continuous
         (fun x : E ↦ (Real.fourierChar (-(⟪x, ξ.fst⟫_ℝ : ℝ)) : ℂ)) :=
-      (continuous_subtype_val.comp Real.continuous_fourierChar).comp
+      (continuous_subtypeVal.comp Real.continuous_fourierChar).comp
         (continuous_inner.comp (continuous_id.prodMk continuous_const)).neg
     exact hc.aestronglyMeasurable.mul hf₁.aestronglyMeasurable
   have h2 : Integrable
@@ -309,18 +308,11 @@ private theorem fourier_tensor_integrable {f₁ : E → ℂ} {f₂ : F → ℂ}
       rw [Circle.smul_def, norm_smul, Circle.norm_coe, one_mul])
     have hc : Continuous
         (fun y' : F ↦ (Real.fourierChar (-(⟪y', ξ.snd⟫_ℝ : ℝ)) : ℂ)) :=
-      (continuous_subtype_val.comp Real.continuous_fourierChar).comp
+      (continuous_subtypeVal.comp Real.continuous_fourierChar).comp
         (continuous_inner.comp (continuous_id.prodMk continuous_const)).neg
     exact hc.aestronglyMeasurable.mul hf₂.aestronglyMeasurable
   rw [integral_prod _ (h1.mul_prod h2)]
   simp_rw [integral_const_mul, integral_mul_const]
-
-private lemma coeFn_fourier_toLp_of_integrable {X : Type*} [NormedAddCommGroup X]
-    [InnerProductSpace ℝ X] [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X]
-    {f : X → ℂ} (hf₁ : Integrable f volume) (hf₂ : MemLp f 2 volume) :
-    (⇑(𝓕 (hf₂.toLp f) : Lp ℂ 2 (volume : Measure X)) : X → ℂ) =ᵐ[volume] 𝓕 f :=
-  (fourierTransformLp_two_eq (hf₂.toLp f)).symm.trans
-    (fourierTransformLp_eq_fourier_ae le_rfl hf₁ hf₂)
 
 /-- **Fourier factorization of tensor products** on `WithLp 2 (E × F)`:
 $\mathcal{F}(f_1 \otimes f_2) = (\mathcal{F} f_1) \otimes (\mathcal{F} f_2)$ in
@@ -340,12 +332,14 @@ public theorem fourier_tensorLp2 (f₁ : Lp ℂ 2 (volume : Measure E))
         φ₁.integrable.mul_prod φ₂.integrable
       exact (hmp.integrable_comp_emb (measurableEmbedding_prodL2 (E := E) (F := F))).2 h1
     have hprod_l2 : MemLp (fun y : WithLp 2 (E × F) ↦ φ₁ y.fst * φ₂ y.snd) 2 volume :=
-      (memLp_tensorProd (by norm_num) ENNReal.ofNat_ne_top (φ₁.memLp 2) (φ₂.memLp 2)).1
+      (memLp_tensorProd (by norm_num) ENNReal.ofNat_ne_top
+        (φ₁.memLp 2 (by norm_num)) (φ₂.memLp 2 (by norm_num))).1
     have htensor_eq : tensorLp2 (φ₁.toLp 2) (φ₂.toLp 2) =
         hprod_l2.toLp (fun y : WithLp 2 (E × F) ↦ φ₁ y.fst * φ₂ y.snd) := by
       apply Lp.ext
       filter_upwards [coeFn_tensorLp2 (φ₁.toLp 2) (φ₂.toLp 2), hprod_l2.coeFn_toLp,
-        hqmp1.ae_eq_comp (φ₁.coeFn_toLp 2), hqmp2.ae_eq_comp (φ₂.coeFn_toLp 2)]
+        hqmp1.ae_eq_comp (φ₁.coeFn_toLp (p := 2) (by norm_num)),
+        hqmp2.ae_eq_comp (φ₂.coeFn_toLp (p := 2) (by norm_num))]
         with y h1 h2 h3 h4
       rw [h1, h2]
       simp only [Function.comp_apply] at h3 h4
@@ -353,12 +347,14 @@ public theorem fourier_tensorLp2 (f₁ : Lp ℂ 2 (volume : Measure E))
     rw [htensor_eq]
     apply Lp.ext
     have hF1_eq : ⇑(𝓕 (φ₁.toLp 2) : Lp ℂ 2 (volume : Measure E)) =ᵐ[volume]
-        𝓕 (φ₁ : E → ℂ) :=
-      coeFn_fourier_toLp_of_integrable φ₁.integrable (φ₁.memLp 2)
+        𝓕 (φ₁ : E → ℂ) := by
+      rw [φ₁.toLp_of_ne_zero (by norm_num)]
+      exact φ₁.integrable.coeFn_fourier_toLp (φ₁.memLp 2 (by norm_num))
     have hF2_eq : ⇑(𝓕 (φ₂.toLp 2) : Lp ℂ 2 (volume : Measure F)) =ᵐ[volume]
-        𝓕 (φ₂ : F → ℂ) :=
-      coeFn_fourier_toLp_of_integrable φ₂.integrable (φ₂.memLp 2)
-    filter_upwards [coeFn_fourier_toLp_of_integrable hprod_int hprod_l2,
+        𝓕 (φ₂ : F → ℂ) := by
+      rw [φ₂.toLp_of_ne_zero (by norm_num)]
+      exact φ₂.integrable.coeFn_fourier_toLp (φ₂.memLp 2 (by norm_num))
+    filter_upwards [hprod_int.coeFn_fourier_toLp hprod_l2,
       coeFn_tensorLp2 (𝓕 (φ₁.toLp 2)) (𝓕 (φ₂.toLp 2)),
       hqmp1.ae_eq_comp hF1_eq, hqmp2.ae_eq_comp hF2_eq] with ξ h1 h2 h3 h4
     rw [h1, h2, fourier_tensor_integrable φ₁.integrable φ₂.integrable ξ]
@@ -1136,7 +1132,7 @@ public theorem eLpNorm_tangentialMultL2_le {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp
     exact eLpNorm_le_of_tendstoInMeasure hev hT_inMeas (fun n ↦ Lp.aestronglyMeasurable _)
   · have hinf : eLpNorm f p volume = ∞ := by
       by_contra hne
-      exact hfp (lt_top_iff_ne_top.2 hne)
+      exact hfp ((memLp_iff_eLpNorm_of_ne_zero hp0).2 (lt_top_iff_ne_top.2 hne))
     rw [hinf]
     by_cases hC0 : (C : ℝ≥0∞) = 0
     · obtain ⟨φ, hφ, hφ2, _⟩ :=
@@ -1150,7 +1146,7 @@ public theorem eLpNorm_tangentialMultL2_le {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp
             EventuallyEq.rfl)
       have hT_zero : ∀ n, tangentialMultL2 ℝ m (φLp n) = 0 := fun n ↦ by
         have hle := eLpNorm_tangentialMultL2_le_of_continuous hpt m hC (hφ n).1 (hφ n).2
-        rw [hC0, zero_mul, le_zero_iff] at hle
+        rw [hC0, zero_mul, nonpos_iff_eq_zero] at hle
         rw [eLpNorm_eq_zero_iff hp0] at hle
         exact Lp.ext (hle.trans (Lp.coeFn_zero ℂ 2 _).symm)
       have hT_lim : Tendsto (fun n ↦ tangentialMultL2 ℝ m (φLp n)) atTop

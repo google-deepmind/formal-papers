@@ -44,6 +44,11 @@ pretopologies on `S` and the induced cover classes; and concrete nontrivial witn
 - `CategoryTheory.IsSingletonPretopology`, `CategoryTheory.internalCover`,
   `CategoryTheory.internalGroupoidCover`: singleton pretopologies on a 1-category and closure of
   the induced internal cover classes under identities, composition, and strict pullbacks.
+
+## References
+
+* David Michael Roberts, *On certain 2-categories admitting localisation by bicategories of
+  fractions*, arXiv:1402.7108 (2014) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section
@@ -1279,8 +1284,8 @@ section ConcreteWitnesses
 private lemma pairBoolPullbackIsPullback :
     IsPullback
       (↾fun q : Types.PullbackObj (↾_root_.Prod.snd : Bool × Bool ⟶ Bool)
-          (↾_root_.Prod.fst : Bool × Bool ⟶ Bool) ↦ q.1.1)
-      (↾fun q ↦ q.1.2)
+          (↾_root_.Prod.fst : Bool × Bool ⟶ Bool) ↦ q.val.1)
+      (↾fun q ↦ q.val.2)
       (↾_root_.Prod.snd : Bool × Bool ⟶ Bool) (↾_root_.Prod.fst : Bool × Bool ⟶ Bool) where
   w := (Types.pullbackCone _ _).condition
   isLimit' := ⟨(Types.pullbackLimitCone _ _).isLimit⟩
@@ -1288,14 +1293,14 @@ private lemma pairBoolPullbackIsPullback :
 private lemma pairBool_lift_fst {W : Type} (a b : W ⟶ Bool × Bool)
     (hab : a ≫ (↾_root_.Prod.snd : Bool × Bool ⟶ Bool) =
       b ≫ (↾_root_.Prod.fst : Bool × Bool ⟶ Bool)) (w : W) :
-    (pairBoolPullbackIsPullback.lift a b hab w).1.1 = a w := by
+    (pairBoolPullbackIsPullback.lift a b hab w).val.1 = a w := by
   have h := congr_hom (pairBoolPullbackIsPullback.lift_fst a b hab) w
   rwa [types_comp_apply, TypeCat.ofHom_apply] at h
 
 private lemma pairBool_lift_snd {W : Type} (a b : W ⟶ Bool × Bool)
     (hab : a ≫ (↾_root_.Prod.snd : Bool × Bool ⟶ Bool) =
       b ≫ (↾_root_.Prod.fst : Bool × Bool ⟶ Bool)) (w : W) :
-    (pairBoolPullbackIsPullback.lift a b hab w).1.2 = b w := by
+    (pairBoolPullbackIsPullback.lift a b hab w).val.2 = b w := by
   have h := congr_hom (pairBoolPullbackIsPullback.lift_snd a b hab) w
   rwa [types_comp_apply, TypeCat.ofHom_apply] at h
 
@@ -1314,7 +1319,7 @@ lemma isSingletonPretopology_surjective_type :
     have hbij : Function.Bijective c.toPullbackObj :=
       PullbackCone.isLimitEquivBijective c hpb.isLimit
     obtain ⟨p₀, hp₀⟩ := hbij.surjective ⟨(u₀, y₀), hu₀⟩
-    exact ⟨p₀, congrArg (fun z ↦ z.1.2) hp₀⟩
+    exact ⟨p₀, congrArg (fun z ↦ z.val.2) hp₀⟩
 
 /-- Concrete nontrivial witness jointly inhabiting `InternalGroupoid Type`, its strict
 (2,1)-category structure, `isIso_internalNatTrans_groupoid`, `IsSingletonPretopology`, and
@@ -1334,10 +1339,10 @@ lemma exists_nontrivial_internalGroupoid_witness :
       src := ↾_root_.Prod.fst
       tgt := ↾_root_.Prod.snd
       idMor := ↾fun b : Bool ↦ (b, b)
-      fst := ↾fun q ↦ q.1.1
-      snd := ↾fun q ↦ q.1.2
+      fst := ↾fun q ↦ q.val.1
+      snd := ↾fun q ↦ q.val.2
       isPullback := pairBoolPullbackIsPullback
-      compMor := ↾fun q ↦ (q.1.1.1, q.1.2.2)
+      compMor := ↾fun q ↦ (q.val.1.1, q.val.2.2)
       id_src := rfl
       id_tgt := rfl
       comp_src := rfl
@@ -1366,9 +1371,9 @@ lemma exists_nontrivial_internalGroupoid_witness :
       map_tgt := rfl
       idMor_map := rfl
       compMor_map := ConcreteCategory.hom_ext _ _ fun q ↦ by
-        change (!q.1.1.1, !q.1.2.2) =
-          ((pairBoolPullbackIsPullback.lift _ _ _ q).1.1.1,
-            (pairBoolPullbackIsPullback.lift _ _ _ q).1.2.2)
+        change (!q.val.1.1, !q.val.2.2) =
+          ((pairBoolPullbackIsPullback.lift _ _ _ q).val.1.1,
+            (pairBoolPullbackIsPullback.lift _ _ _ q).val.2.2)
         rw [pairBool_lift_fst, pairBool_lift_snd]
         rfl }
   have hFF : F ≫ F = 𝟙 G := InternalFunctor.ext
@@ -1379,10 +1384,10 @@ lemma exists_nontrivial_internalGroupoid_witness :
       app_src := rfl
       app_tgt := rfl
       naturality := ConcreteCategory.hom_ext _ _ fun ⟨a, b⟩ ↦ by
-        change ((pairBoolPullbackIsPullback.lift _ _ _ (a, b)).1.1.1,
-          (pairBoolPullbackIsPullback.lift _ _ _ (a, b)).1.2.2) =
-          ((pairBoolPullbackIsPullback.lift _ _ _ (a, b)).1.1.1,
-          (pairBoolPullbackIsPullback.lift _ _ _ (a, b)).1.2.2)
+        change ((pairBoolPullbackIsPullback.lift _ _ _ (a, b)).val.1.1,
+          (pairBoolPullbackIsPullback.lift _ _ _ (a, b)).val.2.2) =
+          ((pairBoolPullbackIsPullback.lift _ _ _ (a, b)).val.1.1,
+          (pairBoolPullbackIsPullback.lift _ _ _ (a, b)).val.2.2)
         rw [pairBool_lift_fst, pairBool_lift_snd, pairBool_lift_fst, pairBool_lift_snd]
         rfl }
   refine ⟨G, ⟨false, true, Bool.false_ne_true⟩,

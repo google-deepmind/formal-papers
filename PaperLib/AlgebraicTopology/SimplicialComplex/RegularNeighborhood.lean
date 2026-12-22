@@ -87,6 +87,11 @@ hypotheses on `K`:
   `AbstractSimplicialComplex.epsOpenNhdsHomotopyEquiv_singularHomologyIso_inv_naturality`,
   `AbstractSimplicialComplex.epsOpenNhdsHomotopyEquiv_singularHomologyIso_hom_naturality`:
   naturality of the induced singular homology isomorphisms under vertex set inclusions.
+
+## References
+
+* Nicholas Wawrykow, *Homology Generators and Relations for the Ordered Configuration Space of a
+  Star Graph*, arXiv:2401.13821 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -109,9 +114,9 @@ private lemma isOpen_iff_faceInclusion {K : AbstractSimplicialComplex ι} {s : S
   exact forall_congr' fun σ ↦ by rw [preimage_compl, isClosed_compl_iff]
 
 private lemma continuous_standardSimplex_coord {σ : Finset ι} (v : ι) :
-    Continuous fun y : StandardSimplex σ ↦ y.1 v :=
+    Continuous fun y : StandardSimplex σ ↦ y.val v :=
   (continuous_apply v).comp
-    (continuous_induced_dom (f := fun y : StandardSimplex σ ↦ (y.1 : ι → ℝ)))
+    (continuous_induced_dom (f := fun y : StandardSimplex σ ↦ (y.val : ι → ℝ)))
 
 private lemma continuous_finset_sup' {X β : Type*} [TopologicalSpace X] {σ : Finset β}
     (hσ : σ.Nonempty) (f : β → X → ℝ) (hf : ∀ b ∈ σ, Continuous (f b)) :
@@ -172,71 +177,64 @@ private lemma homotopic_toFun_naturality_of_invFun {X₁ X₂ Y₁ Y₂ : Type*}
 
 private def subStarRetraction (K : AbstractSimplicialComplex ι) (W : Set ι)
     {U : Set (Realization K)} (hstar : U ⊆ K.openStarRealizationSet W) :
-    C(U, {x : Realization K | (x.1.support : Set ι) ⊆ W}) :=
+    C(U, {x : Realization K | (x.val.support : Set ι) ⊆ W}) :=
   (K.openStarRetraction W).comp (ContinuousMap.inclusion hstar)
 
 private def subStarDeformation (K : AbstractSimplicialComplex ι) (W : Set ι)
-    {U : Set (Realization K)} (hsub : {x : Realization K | (x.1.support : Set ι) ⊆ W} ⊆ U)
+    {U : Set (Realization K)} (hsub : {x : Realization K | (x.val.support : Set ι) ⊆ W} ⊆ U)
     (hstar : U ⊆ K.openStarRealizationSet W)
     (hdef : ∀ (t : unitInterval) {x : Realization K} (hx : x ∈ U),
       (K.openStarDeformation W (t, ⟨x, hstar hx⟩) : Realization K) ∈ U) :
     (ContinuousMap.id U).HomotopyRel
       ((ContinuousMap.inclusion hsub).comp (subStarRetraction K W hstar))
-      {x | ((x : Realization K).1.support : Set ι) ⊆ W} where
-  toFun p := ⟨(K.openStarDeformation W (p.1, ⟨p.2.1, hstar p.2.2⟩) : Realization K),
-    hdef p.1 p.2.2⟩
+      {x | ((x : Realization K).val.support : Set ι) ⊆ W} where
+  toFun p := ⟨(K.openStarDeformation W (p.1, ⟨p.2.val, hstar p.2.property⟩) : Realization K),
+    hdef p.1 p.2.property⟩
   continuous_toFun :=
-    (continuous_subtype_val.comp ((K.openStarDeformation W).continuous.comp
+    (continuous_subtypeVal.comp ((K.openStarDeformation W).continuous.comp
       (continuous_id.prodMap (ContinuousMap.inclusion hstar).continuous))).subtype_mk _
   map_zero_left x := Subtype.ext (by
-    change (K.openStarDeformation W (0, ⟨x.1, hstar x.2⟩) : Realization K) = x.1
+    change (K.openStarDeformation W (0, ⟨x.val, hstar x.property⟩) : Realization K) = x.val
     rw [(K.openStarDeformation W).apply_zero]; rfl)
   map_one_left x := Subtype.ext (by
-    change (K.openStarDeformation W (1, ⟨x.1, hstar x.2⟩) : Realization K) =
-      (K.openStarRetraction W ⟨x.1, hstar x.2⟩ : Realization K)
+    change (K.openStarDeformation W (1, ⟨x.val, hstar x.property⟩) : Realization K) =
+      (K.openStarRetraction W ⟨x.val, hstar x.property⟩ : Realization K)
     rw [(K.openStarDeformation W).apply_one]; rfl)
   prop' t x hx := Subtype.ext (by
-    change (K.openStarDeformation W (t, ⟨x.1, hstar x.2⟩) : Realization K) = x.1
-    exact congrArg Subtype.val ((K.openStarDeformation W).eq_fst t (x := ⟨x.1, hstar x.2⟩) hx))
+    change (K.openStarDeformation W (t, ⟨x.val, hstar x.property⟩) : Realization K) = x.val
+    exact congrArg Subtype.val ((K.openStarDeformation W).eq_fst t (x :=
+      ⟨x.val, hstar x.property⟩) hx))
 
 private def subStarHomotopyEquiv (K : AbstractSimplicialComplex ι) (W : Set ι)
-    {U : Set (Realization K)} (hsub : {x : Realization K | (x.1.support : Set ι) ⊆ W} ⊆ U)
+    {U : Set (Realization K)} (hsub : {x : Realization K | (x.val.support : Set ι) ⊆ W} ⊆ U)
     (hstar : U ⊆ K.openStarRealizationSet W)
     (hdef : ∀ (t : unitInterval) {x : Realization K} (hx : x ∈ U),
       (K.openStarDeformation W (t, ⟨x, hstar hx⟩) : Realization K) ∈ U) :
     ContinuousMap.HomotopyEquiv U (Realization (K.restrict W)) where
-  toFun := ((K.restrictRealizationHomeomorph W).symm :
-      C({x : Realization K // (x.1.support : Set ι) ⊆ W}, Realization (K.restrict W))).comp
+  toFun := (K.restrictRealizationHomeomorph W).symm.toContinuousMap.comp
     (subStarRetraction K W hstar)
   invFun := (ContinuousMap.inclusion hsub).comp
-    ((K.restrictRealizationHomeomorph W) :
-      C(Realization (K.restrict W), {x : Realization K // (x.1.support : Set ι) ⊆ W}))
+    (K.restrictRealizationHomeomorph W).toContinuousMap
   left_inv := by
     have hcomp :
         ((ContinuousMap.inclusion hsub).comp
-          ((K.restrictRealizationHomeomorph W) :
-            C(Realization (K.restrict W),
-              {x : Realization K // (x.1.support : Set ι) ⊆ W}))).comp
-          (((K.restrictRealizationHomeomorph W).symm :
-            C({x : Realization K // (x.1.support : Set ι) ⊆ W},
-              Realization (K.restrict W))).comp (subStarRetraction K W hstar)) =
+          (K.restrictRealizationHomeomorph W).toContinuousMap).comp
+          ((K.restrictRealizationHomeomorph W).symm.toContinuousMap.comp
+            (subStarRetraction K W hstar)) =
         (ContinuousMap.inclusion hsub).comp (subStarRetraction K W hstar) := by
       apply ContinuousMap.ext; intro x; apply Subtype.ext
       change ((K.restrictRealizationHomeomorph W)
-        ((K.restrictRealizationHomeomorph W).symm (subStarRetraction K W hstar x))).1 =
-        (subStarRetraction K W hstar x).1
+        ((K.restrictRealizationHomeomorph W).symm (subStarRetraction K W hstar x))).val =
+        (subStarRetraction K W hstar x).val
       rw [(K.restrictRealizationHomeomorph W).apply_symm_apply]
     rw [hcomp]
     exact ⟨(subStarDeformation K W hsub hstar hdef).symm.toHomotopy⟩
   right_inv := by
     have hcomp :
-        (((K.restrictRealizationHomeomorph W).symm :
-            C({x : Realization K // (x.1.support : Set ι) ⊆ W},
-              Realization (K.restrict W))).comp (subStarRetraction K W hstar)).comp
+        ((K.restrictRealizationHomeomorph W).symm.toContinuousMap.comp
+            (subStarRetraction K W hstar)).comp
           ((ContinuousMap.inclusion hsub).comp
-            ((K.restrictRealizationHomeomorph W) :
-              C(Realization (K.restrict W),
-                {x : Realization K // (x.1.support : Set ι) ⊆ W}))) =
+            (K.restrictRealizationHomeomorph W).toContinuousMap) =
         ContinuousMap.id (Realization (K.restrict W)) := by
       apply ContinuousMap.ext; intro y
       have hr := K.openStarRetraction_inclusion W (K.restrictRealizationHomeomorph W y)
@@ -261,46 +259,45 @@ induced by an inclusion `W₁ ⊆ W₂` of vertex sets, defined via `restrictRea
 without requiring decidable equality on `ι`. -/
 def restrictRealizationInclusion {W₁ W₂ : Set ι} (h : W₁ ⊆ W₂) :
     C(Realization (K.restrict W₁), Realization (K.restrict W₂)) :=
-  (((K.restrictRealizationHomeomorph W₂).symm :
-      C({x : Realization K // (x.1.support : Set ι) ⊆ W₂}, Realization (K.restrict W₂))).comp
-    (ContinuousMap.inclusion (s := {x : Realization K | (x.1.support : Set ι) ⊆ W₁})
-      (t := {x : Realization K | (x.1.support : Set ι) ⊆ W₂})
+  ((K.restrictRealizationHomeomorph W₂).symm.toContinuousMap.comp
+    (ContinuousMap.inclusion (s := {x : Realization K | (x.val.support : Set ι) ⊆ W₁})
+      (t := {x : Realization K | (x.val.support : Set ι) ⊆ W₂})
       fun _ hx ↦ Set.Subset.trans hx h)).comp
-    ((K.restrictRealizationHomeomorph W₁) :
-      C(Realization (K.restrict W₁), {x : Realization K // (x.1.support : Set ι) ⊆ W₁}))
+    (K.restrictRealizationHomeomorph W₁).toContinuousMap
 
 /-- Compatibility of `restrictRealizationInclusion` with `restrictRealizationHomeomorph`. -/
 theorem restrictRealizationHomeomorph_restrictRealizationInclusion {W₁ W₂ : Set ι} (h : W₁ ⊆ W₂)
     (x : Realization (K.restrict W₁)) :
-    (K.restrictRealizationHomeomorph W₂ (K.restrictRealizationInclusion h x)).1 =
-      (K.restrictRealizationHomeomorph W₁ x).1 := by
-  let y : {z : Realization K // (z.1.support : Set ι) ⊆ W₂} :=
-    ⟨(K.restrictRealizationHomeomorph W₁ x).1, (K.restrictRealizationHomeomorph W₁ x).2.trans h⟩
-  change ((K.restrictRealizationHomeomorph W₂) ((K.restrictRealizationHomeomorph W₂).symm y)).1 =
-    (K.restrictRealizationHomeomorph W₁ x).1
+    (K.restrictRealizationHomeomorph W₂ (K.restrictRealizationInclusion h x)).val =
+      (K.restrictRealizationHomeomorph W₁ x).val := by
+  let y : {z : Realization K // (z.val.support : Set ι) ⊆ W₂} :=
+    ⟨(K.restrictRealizationHomeomorph W₁ x).val,
+      (K.restrictRealizationHomeomorph W₁ x).property.trans h⟩
+  change ((K.restrictRealizationHomeomorph W₂) ((K.restrictRealizationHomeomorph W₂).symm y)).val =
+    (K.restrictRealizationHomeomorph W₁ x).val
   rw [(K.restrictRealizationHomeomorph W₂).apply_symm_apply]
 
 /-- `restrictRealizationInclusion` pushes barycentric coordinates forward along `Set.inclusion h`.
 -/
 theorem restrictRealizationInclusion_val {W₁ W₂ : Set ι} (h : W₁ ⊆ W₂)
     (x : Realization (K.restrict W₁)) :
-    (K.restrictRealizationInclusion h x).1 = Finsupp.mapDomain (Set.inclusion h) x.1 := by
+    (K.restrictRealizationInclusion h x).val = Finsupp.mapDomain (Set.inclusion h) x.val := by
   classical
   ext w
-  have hval := congrArg (fun z : Realization K ↦ z.1 w.1)
+  have hval := congrArg (fun z : Realization K ↦ z.val w.val)
     (K.restrictRealizationHomeomorph_restrictRealizationInclusion h x)
   simp only [restrictRealizationHomeomorph_apply,
     PreAbstractSimplicialComplex.SimplicialMap.realizationMap_val, coe_restrictInclusion] at hval
   rw [Finsupp.mapDomain_apply_of_injective Subtype.val_injective _ w] at hval
   rw [hval]
-  by_cases hw : w.1 ∈ W₁
-  · have hw' : w = Set.inclusion h ⟨w.1, hw⟩ := rfl
+  by_cases hw : w.val ∈ W₁
+  · have hw' : w = Set.inclusion h ⟨w.val, hw⟩ := rfl
     conv_rhs => rw [hw']
     rw [Finsupp.mapDomain_apply_of_injective (Set.inclusion_injective h)]
-    have : w.1 = (⟨w.1, hw⟩ : W₁).1 := rfl
+    have : w.val = (⟨w.val, hw⟩ : W₁).val := rfl
     conv_lhs => rw [this]
-    exact Finsupp.mapDomain_apply_of_injective Subtype.val_injective _ ⟨w.1, hw⟩
-  · have h1 : w.1 ∉ range (Subtype.val : W₁ → ι) := fun ⟨⟨_, hv⟩, heq⟩ ↦ hw (heq ▸ hv)
+    exact Finsupp.mapDomain_apply_of_injective Subtype.val_injective _ ⟨w.val, hw⟩
+  · have h1 : w.val ∉ range (Subtype.val : W₁ → ι) := fun ⟨⟨_, hv⟩, heq⟩ ↦ hw (heq ▸ hv)
     have h2 : w ∉ range (Set.inclusion h) := fun ⟨⟨_, hv⟩, heq⟩ ↦ hw (congrArg Subtype.val heq ▸ hv)
     rw [Finsupp.mapDomain_of_notMem_range _ _ h1, Finsupp.mapDomain_of_notMem_range _ _ h2]
 
@@ -332,8 +329,8 @@ theorem restrictRealizationInclusion_comp {W₁ W₂ W₃ : Set ι} (h₁₂ : W
       K.restrictRealizationInclusion (h₁₂.trans h₂₃) := by
   apply ContinuousMap.ext; intro x
   have h1 : (K.restrictRealizationHomeomorph W₃
-      (K.restrictRealizationInclusion h₂₃ (K.restrictRealizationInclusion h₁₂ x))).1 =
-      (K.restrictRealizationHomeomorph W₁ x).1 := by
+      (K.restrictRealizationInclusion h₂₃ (K.restrictRealizationInclusion h₁₂ x))).val =
+      (K.restrictRealizationHomeomorph W₁ x).val := by
     rw [restrictRealizationHomeomorph_restrictRealizationInclusion,
       restrictRealizationHomeomorph_restrictRealizationInclusion]
   exact (K.restrictRealizationHomeomorph W₃).injective
@@ -350,23 +347,23 @@ variable {ι : Type*} (K : AbstractSimplicialComplex ι)
 
 /-- The maximum barycentric coordinate of a point in the geometric realization of `K`. -/
 def maxCoord (x : Realization K) : ℝ :=
-  x.1.support.sup' (K.isRelLowerSet_faces.prop_of_mem (support_mem K x)) fun v ↦ x.1 v
+  x.val.support.sup' (K.isRelLowerSet_faces.prop_of_mem (support_mem K x)) fun v ↦ x.val v
 
 /-- Definitional unfolding of `AbstractSimplicialComplex.maxCoord`. -/
 theorem maxCoord_def (x : Realization K) :
     K.maxCoord x =
-      x.1.support.sup' (K.isRelLowerSet_faces.prop_of_mem (support_mem K x)) fun v ↦ x.1 v := by
+      x.val.support.sup' (K.isRelLowerSet_faces.prop_of_mem (support_mem K x)) fun v ↦ x.val v := by
   rfl
 
 /-- The maximum barycentric coordinate of any realization point is strictly positive. -/
 theorem maxCoord_pos (x : Realization K) : 0 < K.maxCoord x := by
   obtain ⟨v, hv⟩ := K.isRelLowerSet_faces.prop_of_mem (support_mem K x)
-  exact (Realization.pos_of_mem_support K x hv).trans_le (Finset.le_sup' (fun w ↦ x.1 w) hv)
+  exact (Realization.pos_of_mem_support K x hv).trans_le (Finset.le_sup' (fun w ↦ x.val w) hv)
 
 /-- Every barycentric coordinate is bounded above by `maxCoord`. -/
-theorem le_maxCoord (x : Realization K) (w : ι) : x.1 w ≤ K.maxCoord x := by
-  by_cases hw : w ∈ x.1.support
-  · exact Finset.le_sup' (fun v ↦ x.1 v) hw
+theorem le_maxCoord (x : Realization K) (w : ι) : x.val w ≤ K.maxCoord x := by
+  by_cases hw : w ∈ x.val.support
+  · exact Finset.le_sup' (fun v ↦ x.val v) hw
   · rw [Finsupp.notMem_support_iff.mp hw]
     exact (K.maxCoord_pos x).le
 
@@ -376,58 +373,58 @@ theorem maxCoord_le_one (x : Realization K) : K.maxCoord x ≤ 1 :=
 
 /-- The maximum barycentric coordinate is achieved at some vertex in the support. -/
 theorem exists_eq_maxCoord (x : Realization K) :
-    ∃ v ∈ x.1.support, x.1 v = K.maxCoord x := by
+    ∃ v ∈ x.val.support, x.val v = K.maxCoord x := by
   obtain ⟨v, hv, heq⟩ := Finset.exists_mem_eq_sup'
-    (K.isRelLowerSet_faces.prop_of_mem (support_mem K x)) fun w ↦ x.1 w
+    (K.isRelLowerSet_faces.prop_of_mem (support_mem K x)) fun w ↦ x.val w
   exact ⟨v, hv, heq.symm⟩
 
 /-- Any vertex achieving `maxCoord` belongs to the support of the point. -/
-theorem mem_support_of_eq_maxCoord {x : Realization K} {w : ι} (hw : x.1 w = K.maxCoord x) :
-    w ∈ x.1.support :=
+theorem mem_support_of_eq_maxCoord {x : Realization K} {w : ι} (hw : x.val w = K.maxCoord x) :
+    w ∈ x.val.support :=
   Finsupp.mem_support_iff.mpr (by rw [hw]; exact (K.maxCoord_pos x).ne')
 
 /-- On any nonempty finite vertex set containing the support of `x`, `maxCoord` equals the maximum
 over that finite set. -/
 theorem maxCoord_eq_sup'_of_support_subset {x : Realization K} {σ : Finset ι} (hσ : σ.Nonempty)
-    (hsub : x.1.support ⊆ σ) :
-    K.maxCoord x = σ.sup' hσ fun v ↦ x.1 v :=
-  le_antisymm (Finset.sup'_le _ _ fun _ hv ↦ Finset.le_sup' (fun w ↦ x.1 w) (hsub hv))
+    (hsub : x.val.support ⊆ σ) :
+    K.maxCoord x = σ.sup' hσ fun v ↦ x.val v :=
+  le_antisymm (Finset.sup'_le _ _ fun _ hv ↦ Finset.le_sup' (fun w ↦ x.val w) (hsub hv))
     (Finset.sup'_le _ _ fun v _ ↦ K.le_maxCoord x v)
 
 /-- The maximum barycentric coordinate is continuous on the weak realization. -/
 theorem continuous_maxCoord : Continuous K.maxCoord := by
   refine continuous_iff_faceInclusion.mpr fun σ ↦ ?_
-  have hσ := K.isRelLowerSet_faces.prop_of_mem σ.2
+  have hσ := K.isRelLowerSet_faces.prop_of_mem σ.property
   have heq : (K.maxCoord ∘ faceInclusion K σ) =
-      fun y : StandardSimplex σ.1 ↦ σ.1.sup' hσ fun v ↦ y.1 v := by
+      fun y : StandardSimplex σ.val ↦ σ.val.sup' hσ fun v ↦ y.val v := by
     funext y
-    have hsub : (faceInclusion K σ y).1.support ⊆ σ.1 := by
+    have hsub : (faceInclusion K σ y).val.support ⊆ σ.val := by
       rw [faceInclusion_val]; exact StandardSimplex.support_subset y
     rw [Function.comp_apply, K.maxCoord_eq_sup'_of_support_subset hσ hsub]
     congr 1; funext v; rw [faceInclusion_val]
   rw [heq]
-  exact continuous_finset_sup' hσ (fun v (y : StandardSimplex σ.1) ↦ y.1 v)
+  exact continuous_finset_sup' hσ (fun v (y : StandardSimplex σ.val) ↦ y.val v)
     fun v _ ↦ continuous_standardSimplex_coord v
 
 /-- The argmax regular open neighborhood of the full subcomplex spanned by `W`: the points whose
 barycentric coordinates outside `W` are strictly dominated by some coordinate in `W`. -/
 def argmaxOpenNhds (W : Set ι) : Set (Realization K) :=
-  {x | ∀ w ∉ W, ∃ v ∈ W, x.1 w < x.1 v}
+  {x | ∀ w ∉ W, ∃ v ∈ W, x.val w < x.val v}
 
 /-- Definitional unfolding of `AbstractSimplicialComplex.argmaxOpenNhds`. -/
 theorem argmaxOpenNhds_def (W : Set ι) :
-    K.argmaxOpenNhds W = {x | ∀ w ∉ W, ∃ v ∈ W, x.1 w < x.1 v} := by
+    K.argmaxOpenNhds W = {x | ∀ w ∉ W, ∃ v ∈ W, x.val w < x.val v} := by
   rfl
 
 @[simp, grind =]
 theorem mem_argmaxOpenNhds {W : Set ι} {x : Realization K} :
-    x ∈ K.argmaxOpenNhds W ↔ ∀ w ∉ W, ∃ v ∈ W, x.1 w < x.1 v :=
+    x ∈ K.argmaxOpenNhds W ↔ ∀ w ∉ W, ∃ v ∈ W, x.val w < x.val v :=
   Iff.rfl
 
 /-- A point lies in `K.argmaxOpenNhds W` if and only if every vertex attaining `K.maxCoord x`
 belongs to `W`. -/
 theorem mem_argmaxOpenNhds_iff_maxCoord {W : Set ι} {x : Realization K} :
-    x ∈ K.argmaxOpenNhds W ↔ ∀ w, x.1 w = K.maxCoord x → w ∈ W := by
+    x ∈ K.argmaxOpenNhds W ↔ ∀ w, x.val w = K.maxCoord x → w ∈ W := by
   constructor
   · intro hx w hw
     by_contra hwW
@@ -441,32 +438,32 @@ theorem mem_argmaxOpenNhds_iff_maxCoord {W : Set ι} {x : Realization K} :
 theorem isOpen_argmaxOpenNhds (W : Set ι) : IsOpen (K.argmaxOpenNhds W) := by
   refine isOpen_iff_faceInclusion.mpr fun σ ↦ ?_
   have heq : faceInclusion K σ ⁻¹' K.argmaxOpenNhds W =
-      ⋂ w ∈ ({w : ι | w ∈ σ.1 ∧ w ∉ W} : Set ι),
-        {y : StandardSimplex σ.1 | y.1 w < K.maxCoord (faceInclusion K σ y)} := by
+      ⋂ w ∈ ({w : ι | w ∈ σ.val ∧ w ∉ W} : Set ι),
+        {y : StandardSimplex σ.val | y.val w < K.maxCoord (faceInclusion K σ y)} := by
     ext y
     simp only [mem_preimage, mem_argmaxOpenNhds_iff_maxCoord, mem_iInter, mem_ofPred_eq]
     constructor
     · intro hy w ⟨_, hwW⟩
-      have hle : y.1 w ≤ K.maxCoord (faceInclusion K σ y) := by
+      have hle : y.val w ≤ K.maxCoord (faceInclusion K σ y) := by
         simpa only [faceInclusion_val] using K.le_maxCoord (faceInclusion K σ y) w
       exact hle.lt_of_ne fun heq ↦ hwW (hy w (by simpa only [faceInclusion_val] using heq))
     · intro hy w hw
       by_contra hwW
-      have hsupp : w ∈ (faceInclusion K σ y).1.support := K.mem_support_of_eq_maxCoord hw
+      have hsupp : w ∈ (faceInclusion K σ y).val.support := K.mem_support_of_eq_maxCoord hw
       rw [faceInclusion_val] at hsupp
       have hlt := hy w ⟨StandardSimplex.support_subset y hsupp, hwW⟩
       rw [faceInclusion_val] at hw
       exact hlt.ne hw
   rw [heq]
-  have hfin : ({w : ι | w ∈ σ.1 ∧ w ∉ W} : Set ι).Finite :=
-    σ.1.finite_toSet.subset fun _ hw ↦ hw.1
+  have hfin : ({w : ι | w ∈ σ.val ∧ w ∉ W} : Set ι).Finite :=
+    σ.val.finite_toSet.subset fun _ hw ↦ hw.1
   exact hfin.isOpen_biInter fun w _ ↦
     isOpen_lt (continuous_standardSimplex_coord w)
       (K.continuous_maxCoord.comp (continuous_faceInclusion K σ))
 
 /-- The polyhedron of the full subcomplex spanned by `W` lies in `K.argmaxOpenNhds W`. -/
 theorem restrict_subset_argmaxOpenNhds (W : Set ι) :
-    {x : Realization K | (x.1.support : Set ι) ⊆ W} ⊆ K.argmaxOpenNhds W := fun _ hx ↦
+    {x : Realization K | (x.val.support : Set ι) ⊆ W} ⊆ K.argmaxOpenNhds W := fun _ hx ↦
   (K.mem_argmaxOpenNhds_iff_maxCoord).mpr fun _ hw ↦ hx (K.mem_support_of_eq_maxCoord hw)
 
 /-- `K.argmaxOpenNhds W` is contained in the open star `K.openStarRealizationSet W`. -/
@@ -551,7 +548,7 @@ theorem argmaxOpenNhds_nonempty_iff_nonempty_restrict (W : Set ι) :
   rw [K.argmaxOpenNhds_nonempty_iff_nonempty]
   refine ⟨fun ⟨v, hv⟩ ↦ ⟨vertex (K.restrict W) ⟨v, hv⟩⟩, fun ⟨y⟩ ↦ ?_⟩
   obtain ⟨v, _⟩ := (K.restrict W).isRelLowerSet_faces.prop_of_mem (support_mem (K.restrict W) y)
-  exact ⟨v.1, v.2⟩
+  exact ⟨v.val, v.property⟩
 
 /-- Covering criterion for `argmaxOpenNhds`: if every face of `K` is contained in some `W a`, then
 the open neighborhoods `K.argmaxOpenNhds (W a)` cover `Realization K`. -/
@@ -559,7 +556,7 @@ theorem iUnion_argmaxOpenNhds_eq_univ {α : Sort*} (W : α → Set ι)
     (hcov : ∀ σ ∈ K, ∃ a, (σ : Set ι) ⊆ W a) :
     (⋃ a, K.argmaxOpenNhds (W a)) = Set.univ := by
   refine eq_univ_of_forall fun x ↦ ?_
-  obtain ⟨a, ha⟩ := hcov x.1.support (support_mem K x)
+  obtain ⟨a, ha⟩ := hcov x.val.support (support_mem K x)
   exact mem_iUnion.mpr ⟨a, K.restrict_subset_argmaxOpenNhds (W a) ha⟩
 
 /-- The open-star straight-line deformation preserves `K.argmaxOpenNhds W` at all times. -/
@@ -569,10 +566,10 @@ theorem openStarDeformation_mem_argmaxOpenNhds (W : Set ι) (t : unitInterval)
       Realization K) ∈ K.argmaxOpenNhds W := by
   classical
   have hxStar := K.argmaxOpenNhds_subset_openStarRealizationSet W hx
-  let S : ℝ := (x.1.filter (· ∈ W)).sum fun _ r ↦ r
+  let S : ℝ := (x.val.filter (· ∈ W)).sum fun _ r ↦ r
   have hS_pos : 0 < S := by
     obtain ⟨u, huW, hupos⟩ := (K.mem_openStarRealizationSet W).mp hxStar
-    have hmem : u ∈ (x.1.filter (· ∈ W)).support := by
+    have hmem : u ∈ (x.val.filter (· ∈ W)).support := by
       rw [Finsupp.support_filter]
       exact Finset.mem_filter.mpr ⟨Finsupp.mem_support_iff.mpr hupos.ne', huW⟩
     exact Finset.sum_pos' (fun w _ ↦ by
@@ -580,35 +577,36 @@ theorem openStarDeformation_mem_argmaxOpenNhds (W : Set ι) (t : unitInterval)
       ⟨u, hmem, by simpa [Finsupp.filter_apply, huW] using hupos⟩
   intro w hwW
   obtain ⟨v, hvW, hlt⟩ := hx w hwW
-  have hv_pos : 0 < x.1 v := (Realization.nonneg K x w).trans_lt hlt
+  have hv_pos : 0 < x.val v := (Realization.nonneg K x w).trans_lt hlt
   refine ⟨v, hvW, ?_⟩
-  simp only [openStarDeformation_apply_coe, openStarRetraction_apply_coe, Finsupp.add_apply,
-    Finsupp.smul_apply, Finsupp.filter_apply, smul_eq_mul, hwW, hvW, ↓reduceIte, mul_zero, add_zero]
-  change (1 - (t : ℝ)) * x.1 w < (1 - (t : ℝ)) * x.1 v + (t : ℝ) * (S⁻¹ * x.1 v)
-  rcases t.2.2.eq_or_lt with ht1 | ht1
+  simp only [openStarDeformation_apply_coe, openStarRetraction_apply_coe, add_apply,
+    smul_apply, Finsupp.filter_apply, smul_eq_mul, hwW, hvW, ↓reduceIte, mul_zero, add_zero]
+  change (1 - (t : ℝ)) * x.val w < (1 - (t : ℝ)) * x.val v + (t : ℝ) * (S⁻¹ * x.val v)
+  rcases t.property.2.eq_or_lt with ht1 | ht1
   · rw [ht1, sub_self, zero_mul, zero_mul, zero_add, one_mul]
     exact mul_pos (inv_pos.mpr hS_pos) hv_pos
   · have h1 := mul_lt_mul_of_pos_left hlt (sub_pos.mpr ht1)
-    have h2 : 0 ≤ (t : ℝ) * (S⁻¹ * x.1 v) :=
-      mul_nonneg t.2.1 (mul_nonneg (inv_nonneg.mpr hS_pos.le) hv_pos.le)
+    have h2 : 0 ≤ (t : ℝ) * (S⁻¹ * x.val v) :=
+      mul_nonneg t.property.1 (mul_nonneg (inv_nonneg.mpr hS_pos.le) hv_pos.le)
     linarith
 
 /-- The retraction of `K.argmaxOpenNhds W` onto the polyhedron of the full subcomplex spanned by
 `W`, obtained by restricting `K.openStarRetraction W`. -/
 def argmaxOpenNhdsRetraction (W : Set ι) :
-    C(K.argmaxOpenNhds W, {x : Realization K | (x.1.support : Set ι) ⊆ W}) :=
+    C(K.argmaxOpenNhds W, {x : Realization K | (x.val.support : Set ι) ⊆ W}) :=
   subStarRetraction K W (K.argmaxOpenNhds_subset_openStarRealizationSet W)
 
 /-- Coordinates of `argmaxOpenNhdsRetraction` agree with `openStarRetraction`. -/
 theorem argmaxOpenNhdsRetraction_apply_coe (W : Set ι) [DecidablePred (· ∈ W)]
     (x : K.argmaxOpenNhds W) :
     ((K.argmaxOpenNhdsRetraction W x : Realization K) : ι →₀ ℝ) =
-      ((x.1.1.filter (· ∈ W)).sum fun _ r ↦ r)⁻¹ • x.1.1.filter (· ∈ W) :=
-  K.openStarRetraction_apply_coe W ⟨x.1, K.argmaxOpenNhds_subset_openStarRealizationSet W x.2⟩
+      ((x.val.val.filter (· ∈ W)).sum fun _ r ↦ r)⁻¹ • x.val.val.filter (· ∈ W) :=
+  K.openStarRetraction_apply_coe W ⟨x.val,
+    K.argmaxOpenNhds_subset_openStarRealizationSet W x.property⟩
 
 @[simp]
 theorem argmaxOpenNhdsRetraction_inclusion (W : Set ι)
-    (x : {x : Realization K | (x.1.support : Set ι) ⊆ W}) :
+    (x : {x : Realization K | (x.val.support : Set ι) ⊆ W}) :
     K.argmaxOpenNhdsRetraction W
       (Set.inclusion (K.restrict_subset_argmaxOpenNhds W) x) = x :=
   K.openStarRetraction_inclusion W x
@@ -621,7 +619,7 @@ def argmaxOpenNhdsDeformation (W : Set ι) :
     (ContinuousMap.id (K.argmaxOpenNhds W)).HomotopyRel
       ((ContinuousMap.inclusion (K.restrict_subset_argmaxOpenNhds W)).comp
         (K.argmaxOpenNhdsRetraction W))
-      {x | ((x : Realization K).1.support : Set ι) ⊆ W} :=
+      {x | ((x : Realization K).val.support : Set ι) ⊆ W} :=
   subStarDeformation K W (K.restrict_subset_argmaxOpenNhds W)
     (K.argmaxOpenNhds_subset_openStarRealizationSet W)
     (fun t _ hx ↦ K.openStarDeformation_mem_argmaxOpenNhds W t hx)
@@ -630,9 +628,10 @@ def argmaxOpenNhdsDeformation (W : Set ι) :
 theorem argmaxOpenNhdsDeformation_apply_coe (W : Set ι) (t : unitInterval)
     (x : K.argmaxOpenNhds W) :
     ((K.argmaxOpenNhdsDeformation W (t, x) : Realization K) : ι →₀ ℝ) =
-      (1 - (t : ℝ)) • x.1.1 +
+      (1 - (t : ℝ)) • x.val.val +
         (t : ℝ) • ((K.argmaxOpenNhdsRetraction W x : Realization K) : ι →₀ ℝ) :=
-  K.openStarDeformation_apply_coe W t ⟨x.1, K.argmaxOpenNhds_subset_openStarRealizationSet W x.2⟩
+  K.openStarDeformation_apply_coe W t ⟨x.val,
+    K.argmaxOpenNhds_subset_openStarRealizationSet W x.property⟩
 
 /-- The canonical homotopy equivalence between `K.argmaxOpenNhds W` and the realization of the full
 subcomplex `K.restrict W`. -/
@@ -651,7 +650,7 @@ theorem argmaxOpenNhdsHomotopyEquiv_apply (W : Set ι) (x : K.argmaxOpenNhds W) 
 @[simp]
 theorem argmaxOpenNhdsHomotopyEquiv_symm_apply (W : Set ι) (y : Realization (K.restrict W)) :
     ((K.argmaxOpenNhdsHomotopyEquiv W).symm y : Realization K) =
-      (K.restrictRealizationHomeomorph W y).1 := by
+      (K.restrictRealizationHomeomorph W y).val := by
   rfl
 
 /-- Strict naturality of the inclusion direction of `argmaxOpenNhdsHomotopyEquiv` under vertex set
@@ -690,24 +689,24 @@ variable {ι : Type*} (K : AbstractSimplicialComplex ι)
 
 /-- The total barycentric weight of `x : Realization K` supported on the vertex set `W`. -/
 def massOn (W : Set ι) (x : Realization K) : ℝ :=
-  x.1.sum fun v r ↦ W.indicator (fun _ ↦ r) v
+  x.val.sum fun v r ↦ W.indicator (fun _ ↦ r) v
 
 /-- Definitional unfolding of `AbstractSimplicialComplex.massOn`. -/
 theorem massOn_def (W : Set ι) (x : Realization K) :
-    K.massOn W x = x.1.sum fun v r ↦ W.indicator (fun _ ↦ r) v := by
+    K.massOn W x = x.val.sum fun v r ↦ W.indicator (fun _ ↦ r) v := by
   rfl
 
 /-- With a decidable membership predicate on `W`, `massOn` is the filtered finite sum over the
 support of `x`. -/
 theorem massOn_eq_sum_filter (W : Set ι) [DecidablePred (· ∈ W)] (x : Realization K) :
-    K.massOn W x = ∑ v ∈ x.1.support with v ∈ W, x.1 v := by
+    K.massOn W x = ∑ v ∈ x.val.support with v ∈ W, x.val v := by
   rw [massOn_def, Finsupp.sum, Finset.sum_filter]
   exact Finset.sum_congr rfl fun v _ ↦ by by_cases hv : v ∈ W <;> simp [hv]
 
 /-- With a decidable membership predicate on `W`, `massOn` equals the sum of `x.1.filter (· ∈ W)`.
 -/
 theorem massOn_eq_finsupp_filter_sum (W : Set ι) [DecidablePred (· ∈ W)] (x : Realization K) :
-    K.massOn W x = (x.1.filter (· ∈ W)).sum fun _ r ↦ r := by
+    K.massOn W x = (x.val.filter (· ∈ W)).sum fun _ r ↦ r := by
   rw [massOn_eq_sum_filter, Finsupp.sum, Finsupp.support_filter]
   exact Finset.sum_congr rfl fun v hv ↦
     (Finsupp.filter_apply_pos _ _ (Finset.mem_filter.mp hv).2).symm
@@ -715,8 +714,8 @@ theorem massOn_eq_finsupp_filter_sum (W : Set ι) [DecidablePred (· ∈ W)] (x 
 /-- On any finite vertex set containing the support of `x`, `massOn` is the finite sum over that
 set. -/
 theorem massOn_eq_sum_of_support_subset (W : Set ι) {x : Realization K} {σ : Finset ι}
-    (hσ : x.1.support ⊆ σ) :
-    K.massOn W x = ∑ v ∈ σ, W.indicator (fun _ ↦ x.1 v) v :=
+    (hσ : x.val.support ⊆ σ) :
+    K.massOn W x = ∑ v ∈ σ, W.indicator (fun _ ↦ x.val v) v :=
   Finsupp.sum_of_support_subset _ hσ _ fun v _ ↦ by by_cases hv : v ∈ W <;> simp [hv]
 
 /-- `massOn` is always nonnegative. -/
@@ -727,8 +726,9 @@ theorem massOn_nonneg (W : Set ι) (x : Realization K) : 0 ≤ K.massOn W x :=
 theorem massOn_add_massOn_compl (W : Set ι) (x : Realization K) :
     K.massOn W x + K.massOn Wᶜ x = 1 := by
   rw [massOn_def, massOn_def, Finsupp.sum, Finsupp.sum, ← Finset.sum_add_distrib]
-  have h : (∑ v ∈ x.1.support, (W.indicator (fun _ ↦ x.1 v) v + Wᶜ.indicator (fun _ ↦ x.1 v) v)) =
-      ∑ v ∈ x.1.support, x.1 v :=
+  have h : (∑ v ∈ x.val.support, (W.indicator (fun _ ↦ x.val v) v +
+    Wᶜ.indicator (fun _ ↦ x.val v) v)) =
+      ∑ v ∈ x.val.support, x.val v :=
     Finset.sum_congr rfl fun v _ ↦ by by_cases hv : v ∈ W <;> simp [hv]
   rw [h]
   exact Realization.sum_eq_one K x
@@ -755,7 +755,7 @@ theorem massOn_univ (x : Realization K) : K.massOn Set.univ x = 1 := by
 
 /-- `K.massOn W x = 1` if and only if the support of `x` is contained in `W`. -/
 theorem massOn_eq_one_iff (W : Set ι) (x : Realization K) :
-    K.massOn W x = 1 ↔ (x.1.support : Set ι) ⊆ W := by
+    K.massOn W x = 1 ↔ (x.val.support : Set ι) ⊆ W := by
   have hcompl := K.massOn_add_massOn_compl W x
   constructor
   · intro h1 v hv
@@ -768,7 +768,8 @@ theorem massOn_eq_one_iff (W : Set ι) (x : Realization K) :
     exact (Realization.pos_of_mem_support K x hv).ne' hv0
   · intro hsub
     rw [massOn_def, Finsupp.sum]
-    have heq : (∑ v ∈ x.1.support, W.indicator (fun _ ↦ x.1 v) v) = ∑ v ∈ x.1.support, x.1 v :=
+    have heq : (∑ v ∈ x.val.support, W.indicator (fun _ ↦ x.val v) v) =
+      ∑ v ∈ x.val.support, x.val v :=
       Finset.sum_congr rfl fun v hv ↦ by simp [hsub hv]
     rw [heq]
     exact Realization.sum_eq_one K x
@@ -794,16 +795,16 @@ theorem massOn_pos_iff (W : Set ι) (x : Realization K) :
 theorem continuous_massOn (W : Set ι) : Continuous (K.massOn W) := by
   refine continuous_iff_faceInclusion.mpr fun σ ↦ ?_
   have heq : (K.massOn W ∘ faceInclusion K σ) =
-      fun y : StandardSimplex σ.1 ↦ ∑ v ∈ σ.1, W.indicator (fun _ ↦ y.1 v) v := by
+      fun y : StandardSimplex σ.val ↦ ∑ v ∈ σ.val, W.indicator (fun _ ↦ y.val v) v := by
     funext y
-    have hsub : (faceInclusion K σ y).1.support ⊆ σ.1 := by
+    have hsub : (faceInclusion K σ y).val.support ⊆ σ.val := by
       rw [faceInclusion_val]; exact StandardSimplex.support_subset y
     rw [Function.comp_apply, K.massOn_eq_sum_of_support_subset W hsub]
     exact Finset.sum_congr rfl fun v _ ↦ by rw [faceInclusion_val]
   rw [heq]
-  refine continuous_finsetSum σ.1 fun v _ ↦ ?_
+  refine continuous_finsetSum σ.val fun v _ ↦ ?_
   by_cases hv : v ∈ W
-  · simpa [hv] using continuous_standardSimplex_coord (σ := σ.1) v
+  · simpa [hv] using continuous_standardSimplex_coord (σ := σ.val) v
   · simpa [hv] using continuous_const
 
 /-- The `ε`-neighborhood of the full subcomplex spanned by `W`: points of `Realization K` whose
@@ -824,7 +825,7 @@ theorem mem_epsOpenNhds {ε : ℝ} {W : Set ι} {x : Realization K} :
 /-- Membership in `epsOpenNhds` written with a filtered finite sum when `W` is decidable. -/
 theorem mem_epsOpenNhds_iff_sum_filter {ε : ℝ} {W : Set ι} [DecidablePred (· ∈ W)]
     {x : Realization K} :
-    x ∈ K.epsOpenNhds ε W ↔ 1 - ε < ∑ v ∈ x.1.support with v ∈ W, x.1 v := by
+    x ∈ K.epsOpenNhds ε W ↔ 1 - ε < ∑ v ∈ x.val.support with v ∈ W, x.val v := by
   rw [mem_epsOpenNhds, massOn_eq_sum_filter]
 
 /-- A point lies in `K.epsOpenNhds ε W` if and only if its barycentric weight outside `W` is
@@ -842,7 +843,7 @@ theorem isOpen_epsOpenNhds (ε : ℝ) (W : Set ι) : IsOpen (K.epsOpenNhds ε W)
 /-- For `0 < ε`, the polyhedron of the full subcomplex spanned by `W` lies in `K.epsOpenNhds ε W`.
 -/
 theorem restrict_subset_epsOpenNhds {ε : ℝ} (W : Set ι) (hε : 0 < ε) :
-    {x : Realization K | (x.1.support : Set ι) ⊆ W} ⊆ K.epsOpenNhds ε W := fun x hx ↦ by
+    {x : Realization K | (x.val.support : Set ι) ⊆ W} ⊆ K.epsOpenNhds ε W := fun x hx ↦ by
   rw [mem_epsOpenNhds, (K.massOn_eq_one_iff W x).mpr hx]; linarith
 
 /-- For `ε ≤ 1`, `K.epsOpenNhds ε W` is contained in the open star `K.openStarRealizationSet W`. -/
@@ -896,7 +897,7 @@ theorem iUnion_epsOpenNhds_eq_univ {α : Sort*} {ε : ℝ} (W : α → Set ι) (
     (hcov : ∀ σ ∈ K, ∃ a, (σ : Set ι) ⊆ W a) :
     (⋃ a, K.epsOpenNhds ε (W a)) = Set.univ := by
   refine eq_univ_of_forall fun x ↦ ?_
-  obtain ⟨a, ha⟩ := hcov x.1.support (support_mem K x)
+  obtain ⟨a, ha⟩ := hcov x.val.support (support_mem K x)
   exact mem_iUnion.mpr ⟨a, K.restrict_subset_epsOpenNhds (W a) hε ha⟩
 
 /-- The open-star straight-line deformation increases total barycentric mass on `W` from `S` to
@@ -907,7 +908,7 @@ theorem openStarDeformation_mem_epsOpenNhds {ε : ℝ} (W : Set ι) (hε₁ : ε
       Realization K) ∈ K.epsOpenNhds ε W := by
   have hxStar := K.epsOpenNhds_subset_openStarRealizationSet W hε₁ hx
   let r := K.openStarRetraction W ⟨x, hxStar⟩
-  have hr_mass : K.massOn W r.1 = 1 := (K.massOn_eq_one_iff W r.1).mpr r.2
+  have hr_mass : K.massOn W r.val = 1 := (K.massOn_eq_one_iff W r.val).mpr r.property
   have h_add (f g : ι →₀ ℝ) :
       (f + g).sum (fun v a ↦ W.indicator (fun _ ↦ a) v) =
         f.sum (fun v a ↦ W.indicator (fun _ ↦ a) v) +
@@ -923,30 +924,31 @@ theorem openStarDeformation_mem_epsOpenNhds {ε : ℝ} (W : Set ι) (hε₁ : ε
       K.massOn W (K.openStarDeformation W (t, ⟨x, hxStar⟩) : Realization K) =
         (1 - (t : ℝ)) * K.massOn W x + (t : ℝ) := by
     rw [massOn_def, openStarDeformation_apply_coe, h_add, h_smul, h_smul]
-    change (1 - (t : ℝ)) * K.massOn W x + (t : ℝ) * K.massOn W r.1 = _
+    change (1 - (t : ℝ)) * K.massOn W x + (t : ℝ) * K.massOn W r.val = _
     rw [hr_mass, mul_one]
   rw [mem_epsOpenNhds, hmass]
   have hnonneg : 0 ≤ (t : ℝ) * (1 - K.massOn W x) :=
-    mul_nonneg t.2.1 (sub_nonneg.mpr (K.massOn_le_one W x))
+    mul_nonneg t.property.1 (sub_nonneg.mpr (K.massOn_le_one W x))
   rw [mem_epsOpenNhds] at hx
   linarith
 
 /-- The retraction of `K.epsOpenNhds ε W` onto the polyhedron of the full subcomplex spanned by
 `W`, obtained by restricting `K.openStarRetraction W`. -/
 def epsOpenNhdsRetraction {ε : ℝ} (W : Set ι) (hε₁ : ε ≤ 1) :
-    C(K.epsOpenNhds ε W, {x : Realization K | (x.1.support : Set ι) ⊆ W}) :=
+    C(K.epsOpenNhds ε W, {x : Realization K | (x.val.support : Set ι) ⊆ W}) :=
   subStarRetraction K W (K.epsOpenNhds_subset_openStarRealizationSet W hε₁)
 
 /-- Coordinates of `epsOpenNhdsRetraction` agree with `openStarRetraction`. -/
 theorem epsOpenNhdsRetraction_apply_coe {ε : ℝ} (W : Set ι) [DecidablePred (· ∈ W)]
     (hε₁ : ε ≤ 1) (x : K.epsOpenNhds ε W) :
     ((K.epsOpenNhdsRetraction W hε₁ x : Realization K) : ι →₀ ℝ) =
-      ((x.1.1.filter (· ∈ W)).sum fun _ r ↦ r)⁻¹ • x.1.1.filter (· ∈ W) :=
-  K.openStarRetraction_apply_coe W ⟨x.1, K.epsOpenNhds_subset_openStarRealizationSet W hε₁ x.2⟩
+      ((x.val.val.filter (· ∈ W)).sum fun _ r ↦ r)⁻¹ • x.val.val.filter (· ∈ W) :=
+  K.openStarRetraction_apply_coe W ⟨x.val,
+    K.epsOpenNhds_subset_openStarRealizationSet W hε₁ x.property⟩
 
 @[simp]
 theorem epsOpenNhdsRetraction_inclusion {ε : ℝ} (W : Set ι) (hε₀ : 0 < ε) (hε₁ : ε ≤ 1)
-    (x : {x : Realization K | (x.1.support : Set ι) ⊆ W}) :
+    (x : {x : Realization K | (x.val.support : Set ι) ⊆ W}) :
     K.epsOpenNhdsRetraction W hε₁
       (Set.inclusion (K.restrict_subset_epsOpenNhds W hε₀) x) = x :=
   K.openStarRetraction_inclusion W x
@@ -959,7 +961,7 @@ def epsOpenNhdsDeformation {ε : ℝ} (W : Set ι) (hε₀ : 0 < ε) (hε₁ : �
     (ContinuousMap.id (K.epsOpenNhds ε W)).HomotopyRel
       ((ContinuousMap.inclusion (K.restrict_subset_epsOpenNhds W hε₀)).comp
         (K.epsOpenNhdsRetraction W hε₁))
-      {x | ((x : Realization K).1.support : Set ι) ⊆ W} :=
+      {x | ((x : Realization K).val.support : Set ι) ⊆ W} :=
   subStarDeformation K W (K.restrict_subset_epsOpenNhds W hε₀)
     (K.epsOpenNhds_subset_openStarRealizationSet W hε₁)
     (fun t _ hx ↦ K.openStarDeformation_mem_epsOpenNhds W hε₁ t hx)
@@ -968,9 +970,10 @@ def epsOpenNhdsDeformation {ε : ℝ} (W : Set ι) (hε₀ : 0 < ε) (hε₁ : �
 theorem epsOpenNhdsDeformation_apply_coe {ε : ℝ} (W : Set ι) (hε₀ : 0 < ε) (hε₁ : ε ≤ 1)
     (t : unitInterval) (x : K.epsOpenNhds ε W) :
     ((K.epsOpenNhdsDeformation W hε₀ hε₁ (t, x) : Realization K) : ι →₀ ℝ) =
-      (1 - (t : ℝ)) • x.1.1 +
+      (1 - (t : ℝ)) • x.val.val +
         (t : ℝ) • ((K.epsOpenNhdsRetraction W hε₁ x : Realization K) : ι →₀ ℝ) :=
-  K.openStarDeformation_apply_coe W t ⟨x.1, K.epsOpenNhds_subset_openStarRealizationSet W hε₁ x.2⟩
+  K.openStarDeformation_apply_coe W t ⟨x.val,
+    K.epsOpenNhds_subset_openStarRealizationSet W hε₁ x.property⟩
 
 /-- The canonical homotopy equivalence between `K.epsOpenNhds ε W` and `Realization (K.restrict W)`
 for `0 < ε ≤ 1`. -/
@@ -991,7 +994,7 @@ theorem epsOpenNhdsHomotopyEquiv_apply {ε : ℝ} (W : Set ι) (hε₀ : 0 < ε)
 theorem epsOpenNhdsHomotopyEquiv_symm_apply {ε : ℝ} (W : Set ι) (hε₀ : 0 < ε) (hε₁ : ε ≤ 1)
     (y : Realization (K.restrict W)) :
     ((K.epsOpenNhdsHomotopyEquiv W hε₀ hε₁).symm y : Realization K) =
-      (K.restrictRealizationHomeomorph W y).1 := by
+      (K.restrictRealizationHomeomorph W y).val := by
   rfl
 
 /-- Strict naturality of the inclusion direction of `epsOpenNhdsHomotopyEquiv` under vertex set
@@ -1033,10 +1036,10 @@ variable {ι : Type*} (K : AbstractSimplicialComplex ι)
 
 private lemma support_eq_singleton_or_pair [DecidableEq ι] (hdim : ∀ σ ∈ K, σ.card ≤ 2)
     (x : Realization K) :
-    (∃ u, x.1.support = {u}) ∨ (∃ u v, u ≠ v ∧ x.1.support = {u, v}) := by
-  have hle := hdim x.1.support (support_mem K x)
+    (∃ u, x.val.support = {u}) ∨ (∃ u v, u ≠ v ∧ x.val.support = {u, v}) := by
+  have hle := hdim x.val.support (support_mem K x)
   have hpos := Finset.one_le_card.mpr (K.isRelLowerSet_faces.prop_of_mem (support_mem K x))
-  rcases (by omega : x.1.support.card = 1 ∨ x.1.support.card = 2) with h1 | h2
+  rcases (by omega : x.val.support.card = 1 ∨ x.val.support.card = 2) with h1 | h2
   · exact Or.inl (Finset.card_eq_one.mp h1)
   · exact Or.inr (Finset.card_eq_two.mp h2)
 
@@ -1048,7 +1051,7 @@ theorem argmaxOpenNhds_eq_epsOpenNhds_half (hdim : ∀ σ ∈ K, σ.card ≤ 2) 
   ext x
   rw [mem_argmaxOpenNhds_iff_maxCoord, mem_epsOpenNhds]
   rcases support_eq_singleton_or_pair K hdim x with ⟨u, hu⟩ | ⟨u, v, huv, huv_supp⟩
-  · have hxu : x.1 u = 1 := by
+  · have hxu : x.val u = 1 := by
       simpa [Finsupp.sum, hu] using Realization.sum_eq_one K x
     have hmax : K.maxCoord x = 1 := by rw [maxCoord_def]; simp [hu, hxu]
     have hmass : K.massOn W x = if u ∈ W then 1 else 0 := by
@@ -1061,14 +1064,15 @@ theorem argmaxOpenNhds_eq_epsOpenNhds_half (hdim : ∀ σ ∈ K, σ.card ≤ 2) 
       have huW : u ∈ W := by by_contra huW; simp [huW] at hx; norm_num at hx
       have hws : w ∈ ({u} : Finset ι) := hu ▸ K.mem_support_of_eq_maxCoord (hw.trans hmax.symm)
       rwa [Finset.mem_singleton.mp hws]
-  · have hsum : x.1 u + x.1 v = 1 := by
+  · have hsum : x.val u + x.val v = 1 := by
       simpa [Finsupp.sum, huv_supp, Finset.sum_pair huv] using Realization.sum_eq_one K x
-    have hmax : K.maxCoord x = max (x.1 u) (x.1 v) := by
+    have hmax : K.maxCoord x = max (x.val u) (x.val v) := by
       rw [maxCoord_def]; simp [huv_supp, Finset.sup'_insert]
-    have hmass : K.massOn W x = (if u ∈ W then x.1 u else 0) + (if v ∈ W then x.1 v else 0) := by
+    have hmass : K.massOn W x =
+      (if u ∈ W then x.val u else 0) + (if v ∈ W then x.val v else 0) := by
       rw [massOn_def, Finsupp.sum, huv_supp, Finset.sum_pair huv]
       by_cases huW : u ∈ W <;> by_cases hvW : v ∈ W <;> simp [huW, hvW]
-    have hmem_pair {w : ι} (hw : x.1 w = K.maxCoord x) : w = u ∨ w = v := by
+    have hmem_pair {w : ι} (hw : x.val w = K.maxCoord x) : w = u ∨ w = v := by
       have hws := K.mem_support_of_eq_maxCoord hw
       rwa [huv_supp, Finset.mem_insert, Finset.mem_singleton] at hws
     rw [hmass]
@@ -1078,7 +1082,7 @@ theorem argmaxOpenNhds_eq_epsOpenNhds_half (hdim : ∀ σ ∈ K, σ.card ≤ 2) 
       rcases hmem_pair hw with rfl | rfl <;> assumption
     · simp only [huW, hvW, ↓reduceIte, add_zero]
       refine ⟨fun hx ↦ ?_, fun hx _ hw ↦ ?_⟩
-      · have hlt : x.1 v < x.1 u := by
+      · have hlt : x.val v < x.val u := by
           by_contra hle; push Not at hle; exact hvW (hx v (by rw [hmax, max_eq_right hle]))
         linarith
       · rcases hmem_pair hw with rfl | rfl
@@ -1086,7 +1090,7 @@ theorem argmaxOpenNhds_eq_epsOpenNhds_half (hdim : ∀ σ ∈ K, σ.card ≤ 2) 
         · exfalso; have := K.le_maxCoord x u; linarith
     · simp only [huW, hvW, ↓reduceIte, zero_add]
       refine ⟨fun hx ↦ ?_, fun hx _ hw ↦ ?_⟩
-      · have hlt : x.1 u < x.1 v := by
+      · have hlt : x.val u < x.val v := by
           by_contra hle; push Not at hle; exact huW (hx u (by rw [hmax, max_eq_left hle]))
         linarith
       · rcases hmem_pair hw with rfl | rfl
@@ -1094,7 +1098,7 @@ theorem argmaxOpenNhds_eq_epsOpenNhds_half (hdim : ∀ σ ∈ K, σ.card ≤ 2) 
         · exact hvW
     · simp only [huW, hvW, ↓reduceIte, add_zero]
       refine ⟨fun hx ↦ False.elim ?_, fun hx ↦ False.elim (by norm_num at hx)⟩
-      rcases le_total (x.1 u) (x.1 v) with hle | hle
+      rcases le_total (x.val u) (x.val v) with hle | hle
       · exact hvW (hx v (by rw [hmax, max_eq_right hle]))
       · exact huW (hx u (by rw [hmax, max_eq_left hle]))
 
@@ -1136,12 +1140,12 @@ theorem iInter_epsOpenNhds_eq {α : Sort*} {ε : ℝ} (W : α → Set ι)
       rw [Finset.mem_coe, hu, Finset.mem_singleton] at hw
       exact hw ▸ mem_iInter.mpr hu_all
   · have hmass (U : Set ι) :
-        K.massOn U x = (if u ∈ U then x.1 u else 0) + (if v ∈ U then x.1 v else 0) := by
+        K.massOn U x = (if u ∈ U then x.val u else 0) + (if v ∈ U then x.val v else 0) := by
       rw [massOn_def, Finsupp.sum, huv_supp, Finset.sum_pair huv]
       by_cases huU : u ∈ U <;> by_cases hvU : v ∈ U <;> simp [huU, hvU]
-    have haux {u' v' : ι} (hsupp' : x.1.support = {u', v'})
+    have haux {u' v' : ι} (hsupp' : x.val.support = {u', v'})
         (hmass' : ∀ U : Set ι,
-          K.massOn U x = (if u' ∈ U then x.1 u' else 0) + (if v' ∈ U then x.1 v' else 0))
+          K.massOn U x = (if u' ∈ U then x.val u' else 0) + (if v' ∈ U then x.val v' else 0))
         (himp : ∀ a, u' ∈ W a → v' ∈ W a) :
         x ∈ K.epsOpenNhds ε (⋂ a, W a) := by
       have hv_all : ∀ a, v' ∈ W a := fun a ↦ by
@@ -1175,11 +1179,11 @@ theorem biInter_epsOpenNhds_eq {α : Type*} {ε : ℝ} (s : Set α) (W : α → 
       (∀ a, u ∈ W a → v ∈ W a) ∨ (∀ a, v ∈ W a → u ∈ W a))
     (hε₀ : 0 < ε) (hε₁ : ε ≤ 1) :
     (⋂ a ∈ s, K.epsOpenNhds ε (W a)) = K.epsOpenNhds ε (⋂ a ∈ s, W a) := by
-  have h1 : (⋂ a ∈ s, K.epsOpenNhds ε (W a)) = ⋂ a : s, K.epsOpenNhds ε (W a.1) := by ext x; simp
-  have h2 : (⋂ a ∈ s, W a) = ⋂ a : s, W a.1 := by ext x; simp
+  have h1 : (⋂ a ∈ s, K.epsOpenNhds ε (W a)) = ⋂ a : s, K.epsOpenNhds ε (W a.val) := by ext x; simp
+  have h2 : (⋂ a ∈ s, W a) = ⋂ a : s, W a.val := by ext x; simp
   rw [h1, h2]
-  exact K.iInter_epsOpenNhds_eq (fun a : s ↦ W a.1) hdim
-    (fun _ hσ u hu v hv ↦ (hdir hσ u hu v hv).imp (fun h a ↦ h a.1) (fun h a ↦ h a.1))
+  exact K.iInter_epsOpenNhds_eq (fun a : s ↦ W a.val) hdim
+    (fun _ hσ u hu v hv ↦ (hdir hσ u hu v hv).imp (fun h a ↦ h a.val) (fun h a ↦ h a.val))
     hε₀ hε₁
 
 /-- Finite-set-indexed version of `iInter_epsOpenNhds_eq`. -/

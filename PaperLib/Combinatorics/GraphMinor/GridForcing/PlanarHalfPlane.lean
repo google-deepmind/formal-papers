@@ -56,7 +56,7 @@ private lemma continuous_mkC {X : Type*} [TopologicalSpace X] {f g : X → ℝ}
 private def segPath (p q : ℂ) : _root_.Path p q where
   toFun t := p + ((t : ℝ) : ℂ) * (q - p)
   continuous_toFun := continuous_const.add
-    ((Complex.continuous_ofReal.comp continuous_subtype_val).mul continuous_const)
+    ((Complex.continuous_ofReal.comp continuous_subtypeVal).mul continuous_const)
   source' := by simp
   target' := by simp
 
@@ -72,15 +72,15 @@ private lemma segPath_injective {p q : ℂ} (hpq : p ≠ q) : Injective (segPath
 
 private lemma segPath_im_lt {p q : ℂ} {y : ℝ} (hp : p.im < y) (hq : q.im ≤ y)
     {t : unitInterval} (ht : (t : ℝ) < 1) : (segPath p q t).im < y := by
-  rw [segPath_im]; have := t.2.1; nlinarith
+  rw [segPath_im]; have := t.property.1; nlinarith
 
 private lemma segPath_im_gt {p q : ℂ} {y : ℝ} (hp : y ≤ p.im) (hq : y < q.im)
     {t : unitInterval} (ht : 0 < (t : ℝ)) : y < (segPath p q t).im := by
-  rw [segPath_im]; have := t.2.2; nlinarith
+  rw [segPath_im]; have := t.property.2; nlinarith
 
 private lemma segPath_re_mem_Ioo {p q : ℂ} {a b : ℝ} (hp : p.re ∈ Ioo a b) (hq : q.re ∈ Ioo a b)
     (t : unitInterval) : (segPath p q t).re ∈ Ioo a b := by
-  rw [segPath_re]; have ht0 : 0 ≤ (t : ℝ) := t.2.1; have ht1 : (t : ℝ) ≤ 1 := t.2.2
+  rw [segPath_re]; have ht0 : 0 ≤ (t : ℝ) := t.property.1; have ht1 : (t : ℝ) ≤ 1 := t.property.2
   rcases eq_or_lt_of_le ht0 with h0 | h0
   · rw [← h0]; exact ⟨by linarith [hp.1], by linarith [hp.2]⟩
   · exact ⟨by nlinarith [hp.1, hq.1], by nlinarith [hp.2, hq.2]⟩
@@ -98,9 +98,9 @@ private lemma segPath_disj_fan {p q₁ q₂ : ℂ} {y : ℝ} (hp : p.im < y)
 private def tentPath (a b : ℝ) : _root_.Path (mkC a 0) (mkC b 0) where
   toFun t := mkC (a + (t : ℝ) * (b - a)) ((b - a) * min (t : ℝ) (1 - (t : ℝ)))
   continuous_toFun := continuous_mkC
-    (continuous_const.add (continuous_subtype_val.mul continuous_const))
+    (continuous_const.add (continuous_subtypeVal.mul continuous_const))
     (continuous_const.mul
-      (continuous_subtype_val.min (continuous_const.sub continuous_subtype_val)))
+      (continuous_subtypeVal.min (continuous_const.sub continuous_subtypeVal)))
   source' := by simp [mkC]
   target' := by simp [mkC]
 
@@ -232,9 +232,9 @@ private lemma path_range_inter_of_im_sep {x y z : ℂ} {γ₁ : _root_.Path x y}
   · have hlt := h₁ s hs
     by_cases ht : 0 < (t : ℝ)
     · linarith [h₂ t ht, congrArg Complex.im hst]
-    · have ht0 : t = 0 := Subtype.ext (le_antisymm (not_lt.mp ht) t.2.1)
+    · have ht0 : t = 0 := Subtype.ext (le_antisymm (not_lt.mp ht) t.property.1)
       rw [ht0, γ₂.source] at hst; linarith [congrArg Complex.im hst]
-  · have hs1 : s = 1 := Subtype.ext (le_antisymm s.2.2 (not_lt.mp hs))
+  · have hs1 : s = 1 := Subtype.ext (le_antisymm s.property.2 (not_lt.mp hs))
     rw [hs1, γ₁.target]; exact mem_singleton y
 
 private lemma path_trans_segPath_im_lt {a b c : ℂ} (γ₁ : _root_.Path a b) {y₀ y : ℝ}
@@ -242,12 +242,12 @@ private lemma path_trans_segPath_im_lt {a b c : ℂ} (γ₁ : _root_.Path a b) {
     (hy : y₀ < y) {t : unitInterval} (ht : (t : ℝ) < 1) : (γ₁.trans (segPath b c) t).im < y := by
   rw [_root_.Path.trans_apply]; split_ifs with hh
   · by_cases hlt : 2 * (t : ℝ) < 1
-    · linarith [h₁ ⟨2 * (t : ℝ), by linarith [t.2.1], by linarith⟩ hlt]
-    · have h1 : (⟨2 * (t : ℝ), by linarith [t.2.1], by linarith⟩ : unitInterval) = 1 :=
+    · linarith [h₁ ⟨2 * (t : ℝ), by linarith [t.property.1], by linarith⟩ hlt]
+    · have h1 : (⟨2 * (t : ℝ), by linarith [t.property.1], by linarith⟩ : unitInterval) = 1 :=
         Subtype.ext (by change 2 * (t : ℝ) = 1; linarith)
       rw [h1, γ₁.target, hb]; linarith
-  · have ht' : (⟨2 * (t : ℝ) - 1, by linarith [not_le.mp hh], by linarith [t.2.2]⟩ :
-        unitInterval).1 < 1 := by dsimp; linarith
+  · have ht' : (⟨2 * (t : ℝ) - 1, by linarith [not_le.mp hh], by linarith [t.property.2]⟩ :
+        unitInterval).val < 1 := by dsimp; linarith
     exact segPath_im_lt (by linarith) hc ht'
 
 end ComplexGeomHelpers
@@ -379,7 +379,7 @@ theorem isTopologicallyPlanar_of_connectedComponents {V : Type*} [Finite V] {H :
       (ConnectedComponent.mem_supp_iff _ v).mpr hCeq.symm
     have h12 : νS (H.connectedComponentMk u) ⟨u, mkMem u⟩ =
         νS (H.connectedComponentMk u) ⟨v, hvC⟩ := by rw [← hν_eq (mkMem u), ← hν_eq hvC, heq]
-    exact congrArg (fun z : (H.connectedComponentMk u).supp ↦ z.1) ((hDS _).injective_vertex h12)
+    exact congrArg (fun z : (H.connectedComponentMk u).supp ↦ z.val) ((hDS _).injective_vertex h12)
   · intro u v h; exact (hDS _).injective_arc _
   · intro u v h w ⟨t, ht, htw⟩
     have hw_strip := hstrip_v (H.connectedComponentMk w) ⟨w, mkMem w⟩
@@ -567,16 +567,16 @@ private lemma peel_step_combinatorics {N : ℕ} {τ : Perm (Fin N)}
     have h2 := two_mul_involutionEdgeCount hτ'_inv
     let φ : {i : Fin N' // τ' i ≠ i} ⊕ Bool → {x : Fin N // τ x ≠ x} :=
       Sum.elim
-        (fun i ↦ ⟨skipEmb hlr i.1, fun h ↦ i.2 ((skipEmb_strictMono hlr).injective
-          (by rw [hτ'_ne i.1 (fun heq ↦ i.2 (heq ▸ hτ'_l')), h]))⟩)
+        (fun i ↦ ⟨skipEmb hlr i.val, fun h ↦ i.property ((skipEmb_strictMono hlr).injective
+          (by rw [hτ'_ne i.val (fun heq ↦ i.property (heq ▸ hτ'_l')), h]))⟩)
         (fun b ↦ if b then ⟨l, ne_of_gt hlr⟩ else ⟨r, by rw [hτr]; exact ne_of_lt hlr⟩)
     have hbij : Bijective φ := by
       refine ⟨?_, ?_⟩
       · rintro (i₁ | b₁) (i₂ | b₂) heq
         · exact congrArg Sum.inl (Subtype.ext ((skipEmb_strictMono hlr).injective
-            (congrArg (fun z : {x : Fin N // τ x ≠ x} ↦ z.1) heq)))
-        · have hx := hτ_closed i₁.1 (fun h ↦ i₁.2 (h ▸ hτ'_l'))
-          have hv := congrArg (fun z : {x : Fin N // τ x ≠ x} ↦ z.1) heq
+            (congrArg (fun z : {x : Fin N // τ x ≠ x} ↦ z.val) heq)))
+        · have hx := hτ_closed i₁.val (fun h ↦ i₁.property (h ▸ hτ'_l'))
+          have hv := congrArg (fun z : {x : Fin N // τ x ≠ x} ↦ z.val) heq
           cases b₂ <;>
             simp only [φ, Sum.elim_inl, Sum.elim_inr, Bool.false_eq_true, ↓reduceIte] at hv
           · rcases hx with h | h <;> rw [hv] at h
@@ -585,8 +585,8 @@ private lemma peel_step_combinatorics {N : ℕ} {τ : Perm (Fin N)}
           · rcases hx with h | h <;> rw [hv] at h
             · exact (lt_irrefl l h).elim
             · exact (lt_asymm hlr h).elim
-        · have hx := hτ_closed i₂.1 (fun h ↦ i₂.2 (h ▸ hτ'_l'))
-          have hv := congrArg (fun z : {x : Fin N // τ x ≠ x} ↦ z.1) heq
+        · have hx := hτ_closed i₂.val (fun h ↦ i₂.property (h ▸ hτ'_l'))
+          have hv := congrArg (fun z : {x : Fin N // τ x ≠ x} ↦ z.val) heq
           cases b₁ <;>
             simp only [φ, Sum.elim_inl, Sum.elim_inr, Bool.false_eq_true, ↓reduceIte] at hv
           · rcases hx with h | h <;> rw [hv.symm] at h
@@ -597,9 +597,9 @@ private lemma peel_step_combinatorics {N : ℕ} {τ : Perm (Fin N)}
             · exact (lt_asymm hlr h).elim
         · cases b₁ <;> cases b₂
           · rfl
-          · have hv := congrArg (fun z : {x : Fin N // τ x ≠ x} ↦ z.1) heq
+          · have hv := congrArg (fun z : {x : Fin N // τ x ≠ x} ↦ z.val) heq
             dsimp [φ] at hv; exact (ne_of_gt hlr hv).elim
-          · have hv := congrArg (fun z : {x : Fin N // τ x ≠ x} ↦ z.1) heq
+          · have hv := congrArg (fun z : {x : Fin N // τ x ≠ x} ↦ z.val) heq
             dsimp [φ] at hv; exact (ne_of_lt hlr hv).elim
           · rfl
       · rintro ⟨x, hx⟩
@@ -949,7 +949,7 @@ private noncomputable def ribbonTreeDrawing_step {N : ℕ} {τ : Perm (Fin N)}
       rw [h1]
       linarith [path_trans_segPath_im_lt stubL' (c := vNew) (y₀ := yTop - 1) (y := yTop - 1 / 2)
         (by simp [pMid]) (by simp [vNew]) (fun u hu ↦ D.stub_im_lt l' hτ'_l' u hu) (by linarith) hs]
-    · have hs1 : s = 1 := Subtype.ext (le_antisymm s.2.2 (not_lt.mp hs))
+    · have hs1 : s = 1 := Subtype.ext (le_antisymm s.property.2 (not_lt.mp hs))
       rw [hs1, edgeRL.target, hν_l]; simp [vNew]
   exact {
     ν := ν
@@ -982,7 +982,7 @@ private noncomputable def ribbonTreeDrawing_step {N : ℕ} {τ : Perm (Fin N)}
     treeArc := treeArc
     treeArc_inj := fun x hx ↦ by
       dsimp only [treeArc]; split_ifs with hxl hxr
-      · exact (_root_.Path.injective_symm_iff edgeRL).mpr hedgeRL_inj
+      · exact _root_.Path.injective_symm_iff.mpr hedgeRL_inj
       · exact hedgeRL_inj
       · exact D.treeArc_inj _ _
     treeArc_im_lt := fun x hx t ↦ by
@@ -1159,8 +1159,8 @@ private lemma isPretransitive_closure_of_connected {V : Type*} {H : SimpleGraph 
       obtain ⟨g₁, hg₁⟩ := hsame (d₁ := d₁) (d₂ := dux) h1
       obtain ⟨g₂, hg₂⟩ := ih dux.symm d₂ rfl h2
       refine ⟨g₂ * ⟨α, hαG⟩ * g₁, ?_⟩
-      change g₂.1 (α (g₁.1 d₁)) = d₂
-      have h1' : g₁.1 d₁ = dux := hg₁
+      change g₂.val (α (g₁.val d₁)) = d₂
+      have h1' : g₁.val d₁ = dux := hg₁
       rw [h1', hα dux]; exact hg₂
   exact ⟨fun d₁ d₂ ↦ let ⟨w⟩ := hconn.preconnected d₁.fst d₂.fst; hwalk w d₁ d₂ rfl rfl⟩
 
@@ -1295,7 +1295,8 @@ theorem isTopologicallyPlanar_of_dartEulerChar_eq_two {V : Type*} {H : SimpleGra
       Injective (chordPath ha hb) := by
     have htent_ge : ∀ t : unitInterval, 0 ≤ (tentPath (pos a) (pos b) t).im := fun t ↦ by
       rw [tentPath_im]
-      exact mul_nonneg (by linarith [hpos_sm hab]) (le_min t.2.1 (by linarith [t.2.2]))
+      exact mul_nonneg (by linarith [hpos_sm hab]) (le_min t.property.1
+          (by linarith [t.property.2]))
     have h1_inj : Injective ((D.stub a ha).trans (tentPath (pos a) (pos b))) := by
       refine path_trans_injective (D.stub_inj a ha) (tentPath_injective (hpos_sm hab))
         (Subset.antisymm ?_ (by rintro _ rfl; exact ⟨(D.stub a ha).target_mem_range,
@@ -1303,15 +1304,16 @@ theorem isTopologicallyPlanar_of_dartEulerChar_eq_two {V : Type*} {H : SimpleGra
       rintro _ ⟨⟨s, rfl⟩, ⟨t, hst⟩⟩
       by_cases hs : (s : ℝ) < 1
       · linarith [D.stub_im_lt a ha s hs, htent_ge t, congrArg Complex.im hst]
-      · have hs1 : s = 1 := Subtype.ext (le_antisymm s.2.2 (not_lt.mp hs))
+      · have hs1 : s = 1 := Subtype.ext (le_antisymm s.property.2 (not_lt.mp hs))
         rw [hs1, (D.stub a ha).target]; exact mem_singleton _
-    refine path_trans_injective h1_inj ((_root_.Path.injective_symm_iff _).mpr (D.stub_inj b hb))
+    refine path_trans_injective h1_inj (_root_.Path.injective_symm_iff.mpr (D.stub_inj b hb))
       (Subset.antisymm ?_ (by rintro _ rfl; exact ⟨((D.stub a ha).trans _).target_mem_range,
         (D.stub b hb).symm.source_mem_range⟩))
     rintro _ ⟨hp1, ⟨t, rfl⟩⟩; rw [_root_.Path.trans_range] at hp1
     by_cases ht0 : t = 0
     · rw [ht0, (D.stub b hb).symm.source]; exact mem_singleton _
-    · have ht_pos : (0 : ℝ) < (t : ℝ) := lt_of_le_of_ne t.2.1 (fun h ↦ ht0 (Subtype.ext h.symm))
+    · have ht_pos : (0 : ℝ) < (t : ℝ) :=
+        lt_of_le_of_ne t.property.1 (fun h ↦ ht0 (Subtype.ext h.symm))
       have hst_lt : ((unitInterval.symm t : unitInterval) : ℝ) < 1 := by
         change 1 - (t : ℝ) < 1; linarith
       have him_lt : ((D.stub b hb).symm t).im < 0 := D.stub_im_lt b hb (unitInterval.symm t) hst_lt
@@ -1324,17 +1326,17 @@ theorem isTopologicallyPlanar_of_dartEulerChar_eq_two {V : Type*} {H : SimpleGra
             · rw [ht1, (D.stub b hb).symm.target] at hs; exact (hνne hs).elim
             · have ht_ioo : unitInterval.symm t ∈ Ioo (0 : unitInterval) 1 :=
                 ⟨show (0 : ℝ) < 1 - (t : ℝ) by
-                  linarith [lt_of_le_of_ne t.2.2 (fun h ↦ ht1 (Subtype.ext h))], hst_lt⟩
+                  linarith [lt_of_le_of_ne t.property.2 (fun h ↦ ht1 (Subtype.ext h))], hst_lt⟩
               exact (D.stub_avoid_ν b hb a ⟨unitInterval.symm t, ht_ioo, hs.symm⟩).elim
           · have hs_ioo : s ∈ Ioo (0 : unitInterval) 1 :=
-              ⟨lt_of_le_of_ne (show (0 : unitInterval) ≤ s from s.2.1) (Ne.symm hs0),
-                lt_of_le_of_ne (show s ≤ 1 from s.2.2) hs1⟩
+              ⟨lt_of_le_of_ne (show (0 : unitInterval) ≤ s from s.property.1) (Ne.symm hs0),
+                lt_of_le_of_ne (show s ≤ 1 from s.property.2) hs1⟩
             by_cases ht1 : t = 1
             · rw [ht1, (D.stub b hb).symm.target] at hs
               exact (D.stub_avoid_ν a ha b ⟨s, hs_ioo, hs⟩).elim
             · have ht_ioo : unitInterval.symm t ∈ Ioo (0 : unitInterval) 1 :=
                 ⟨show (0 : ℝ) < 1 - (t : ℝ) by
-                  linarith [lt_of_le_of_ne t.2.2 (fun h ↦ ht1 (Subtype.ext h))], hst_lt⟩
+                  linarith [lt_of_le_of_ne t.property.2 (fun h ↦ ht1 (Subtype.ext h))], hst_lt⟩
               exact (Set.disjoint_left.mp (D.stub_disj_stub a ha b hb (ne_of_lt hab))
                 ⟨s, hs_ioo, hs⟩ ⟨unitInterval.symm t, ht_ioo, rfl⟩).elim
       · linarith [htent_ge s, congrArg Complex.im hs]
@@ -1421,7 +1423,7 @@ theorem isTopologicallyPlanar_of_dartEulerChar_eq_two {V : Type*} {H : SimpleGra
     dsimp only [γH]; split_ifs with hi hlt
     · exact D.treeArc_inj i hi
     · exact hchord_inj hlt _ _ hνne
-    · exact (_root_.Path.injective_symm_iff _).mpr
+    · exact _root_.Path.injective_symm_iff.mpr
         (hchord_inj (lt_of_le_of_ne (not_lt.mp hlt) (hα'_ne i)) _ _ hνne.symm)
   · intro u v h w hw
     rcases hγH_cases h with ⟨hi, -, ho⟩ | ⟨a, b, hab, ha, hb, -, -, ho⟩

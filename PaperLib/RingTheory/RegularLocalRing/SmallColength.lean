@@ -367,7 +367,7 @@ theorem exists_isRegular_isListSystemOfParameters_maximalIdeal
   choose x' hx' using fun i : Fin (maximalIdeal T).spanFinrank ↦
     (maximalIdeal T).toCotangent_surjective (b i)
   let x : Fin (maximalIdeal T).spanFinrank → T := fun i ↦ (x' i : T)
-  have hx_max : ∀ i, x i ∈ maximalIdeal T := fun i ↦ (x' i).2
+  have hx_max : ∀ i, x i ∈ maximalIdeal T := fun i ↦ (x' i).property
   have hli : LinearIndependent (ResidueField T)
       (fun i ↦ (maximalIdeal T).toCotangent ⟨x i, hx_max i⟩) := by
     convert b.linearIndependent using 1
@@ -431,13 +431,13 @@ private lemma exists_cotangent_basis_of_length_quotient_eq_two
   have hy_exists : ∀ i : Fin m, ∃ t : maximalIdeal T,
       (t : T) ∈ a ∧ (maximalIdeal T).toCotangent t = (bV i : CotangentSpace T) := by
     intro i
-    have hmem : (bV i : CotangentSpace T) ∈ V := (bV i).2
+    have hmem : (bV i : CotangentSpace T) ∈ V := (bV i).property
     simpa only [V, Submodule.mem_map, Submodule.mem_comap, Submodule.coe_subtype,
       toCotangentSpace_apply] using hmem
   choose y' hy'_a hy'_cot using hy_exists
   let y : Fin m → T := fun i ↦ (y' i : T)
   have hy_a : ∀ i, y i ∈ a := hy'_a
-  have hy_max : ∀ i, y i ∈ maximalIdeal T := fun i ↦ (y' i).2
+  have hy_max : ∀ i, y i ∈ maximalIdeal T := fun i ↦ (y' i).property
   have hV_ne_top : V ≠ ⊤ := by
     intro htop
     have : Subsingleton (CotangentSpace T ⧸ V) :=
@@ -450,7 +450,7 @@ private lemma exists_cotangent_basis_of_length_quotient_eq_two
   obtain ⟨w, hw_not⟩ := hw_ex
   obtain ⟨x₀', hx₀'_cot⟩ := (maximalIdeal T).toCotangent_surjective w
   let x₀ : T := (x₀' : T)
-  have hx₀_max : x₀ ∈ maximalIdeal T := x₀'.2
+  have hx₀_max : x₀ ∈ maximalIdeal T := x₀'.property
   have hx₀_not_sq : x₀ ∉ maximalIdeal T ^ 2 := by
     intro hxsq
     have hw0 : w = 0 := hx₀'_cot.symm.trans ((Ideal.toCotangent_eq_zero _ x₀').mpr hxsq)
@@ -469,7 +469,7 @@ private lemma exists_cotangent_basis_of_length_quotient_eq_two
           (bV i : CotangentSpace T) := fun i ↦ hy'_cot i
       simpa only [h0, hs] using hc
     have hsum_V : ∑ i : Fin m, c i.succ • (bV i : CotangentSpace T) ∈ V :=
-      V.sum_mem fun i _ ↦ V.smul_mem _ (bV i).2
+      V.sum_mem fun i _ ↦ V.smul_mem _ (bV i).property
     have hc0 : c 0 = 0 := by
       by_contra hne
       have hsm : c 0 • w ∈ V := by

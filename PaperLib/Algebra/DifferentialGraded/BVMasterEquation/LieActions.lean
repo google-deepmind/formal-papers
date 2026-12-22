@@ -33,6 +33,11 @@ Mathlib `LieAlgebra` / `LieModule` bases and `TauCeti.IsGradedLieAlgebra` /
   `DifferentialGraded.isClassicalMasterEquation_bvActionLie_iff_isGradedLieAlgebra`,
   `DifferentialGraded.isClassicalMasterEquation_bvActionLieModule_iff_isGradedLieModule`:
   bridges to `LieAlgebra`, `LieModule`, `IsGradedLieAlgebra`, and `IsGradedLieModule`.
+
+## References
+
+* Andrey Losev, Dmitrii Sheptunov, Xin Geng, *On induced L-infinity action of diffeomorphisms on
+  Cochains*, arXiv:2406.17922 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -917,7 +922,7 @@ theorem lieStructConst_def {ι₁ : Type*} (bL : Module.Basis ι₁ R L) (a b d 
 theorem lieStructConst_antisymm {ι₁ : Type*} (bL : Module.Basis ι₁ R L) (a b d : ι₁) :
     lieStructConst bL a b d = -lieStructConst bL b a d := by
   rw [lieStructConst_def, lieStructConst_def, ← lie_skew (bL a) (bL b), map_neg,
-    Finsupp.neg_apply]
+    neg_apply]
 
 end StructConst
 
@@ -937,15 +942,15 @@ theorem lieStructConst_jacobi {ι₁ : Type*} [Fintype ι₁] (bL : Module.Basis
         - ∑ d : ι₁, lieStructConst bL v w d * lieStructConst bL d u e := fun u v w ↦ by
     have hr : ⁅bL v, bL w⁆ = ∑ d : ι₁, lieStructConst bL v w d • bL d :=
       (bL.sum_repr ⁅bL v, bL w⁆).symm
-    change Finsupp.lapply (R := R) e (bL.repr ⁅bL u, ⁅bL v, bL w⁆⁆) = _
+    change FunLike.evalLinearMap R (ι₁ →₀ R) e (bL.repr ⁅bL u, ⁅bL v, bL w⁆⁆) = _
     rw [hr, lie_sum]
-    simp only [lie_smul, map_sum, map_smul, Finsupp.lapply_apply, smul_eq_mul,
+    simp only [lie_smul, map_sum, map_smul, FunLike.evalLinearMap_apply, smul_eq_mul,
       ← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun d _ ↦ ?_
-    rw [← lie_skew (bL u) (bL d), map_neg, Finsupp.neg_apply, mul_neg, lieStructConst_def,
+    rw [← lie_skew (bL u) (bL d), map_neg, neg_apply, mul_neg, lieStructConst_def,
       lieStructConst_def]
   have h0 := congrArg (fun x ↦ bL.repr x e) hjac
-  simp only [map_add, Finsupp.coe_add, Pi.add_apply, map_zero, Finsupp.coe_zero, Pi.zero_apply,
+  simp only [map_add, FunLike.coe_add, Pi.add_apply, map_zero, FunLike.coe_zero, Pi.zero_apply,
     hexp] at h0
   simp only [Finset.sum_add_distrib]
   linear_combination -h0
@@ -996,18 +1001,20 @@ theorem isClassicalMasterEquation_bvActionLieModule_of_lieModule [Invertible (2 
       ∑ k : ι₀, lieModuleMatrix bL bM u i k * lieModuleMatrix bL bM v k j := fun u v ↦ by
     have hv : ⁅bL v, bM j⁆ = ∑ k : ι₀, lieModuleMatrix bL bM v k j • bM k :=
       (bM.sum_repr ⁅bL v, bM j⁆).symm
-    change Finsupp.lapply (R := R) i (bM.repr ⁅bL u, ⁅bL v, bM j⁆⁆) = _
+    change FunLike.evalLinearMap R (ι₀ →₀ R) i (bM.repr ⁅bL u, ⁅bL v, bM j⁆⁆) = _
     rw [hv, lie_sum]
-    simp only [lie_smul, map_sum, map_smul, Finsupp.lapply_apply, smul_eq_mul, lieModuleMatrix_def]
+    simp only [lie_smul, map_sum, map_smul, FunLike.evalLinearMap_apply, smul_eq_mul,
+      lieModuleMatrix_def]
     exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
   have hbr : bM.repr ⁅⁅bL a, bL b⁆, bM j⁆ i =
       ∑ d : ι₁, lieStructConst bL a b d * lieModuleMatrix bL bM d i j := by
     have hab : ⁅bL a, bL b⁆ = ∑ d : ι₁, lieStructConst bL a b d • bL d :=
       (bL.sum_repr ⁅bL a, bL b⁆).symm
-    change Finsupp.lapply (R := R) i (bM.repr ⁅⁅bL a, bL b⁆, bM j⁆) = _
+    change FunLike.evalLinearMap R (ι₀ →₀ R) i (bM.repr ⁅⁅bL a, bL b⁆, bM j⁆) = _
     rw [hab, sum_lie]
-    simp only [smul_lie, map_sum, map_smul, Finsupp.lapply_apply, smul_eq_mul, lieModuleMatrix_def]
-  rw [map_add, Finsupp.coe_add, Pi.add_apply, hact a b, hact b a, hbr] at hleib
+    simp only [smul_lie, map_sum, map_smul, FunLike.evalLinearMap_apply, smul_eq_mul,
+      lieModuleMatrix_def]
+  rw [map_add, FunLike.coe_add, Pi.add_apply, hact a b, hact b a, hbr] at hleib
   simp only [Finset.sum_sub_distrib]
   linear_combination hleib
 
@@ -1049,14 +1056,15 @@ theorem isClassicalMasterEquation_bvActionLie_iff_isGradedLieAlgebra [Invertible
       bL.repr (bracket (bracket (bL u) (bL v)) (bL w)) e = ∑ d : ι₁, f u v d * f d w e :=
     fun u v w e ↦ by
       have huv : bracket (bL u) (bL v) = ∑ d : ι₁, f u v d • bL d := (bL.sum_repr _).symm
-      change Finsupp.lapply (R := R) e (bL.repr (bracket (bracket (bL u) (bL v)) (bL w))) = _
+      change FunLike.evalLinearMap R (ι₁ →₀ R) e
+          (bL.repr (bracket (bracket (bL u) (bL v)) (bL w))) = _
       rw [huv]
       simp only [map_sum, LinearMap.sum_apply, map_smul, LinearMap.smul_apply,
-        Finsupp.lapply_apply, smul_eq_mul, f]
+        FunLike.evalLinearMap_apply, smul_eq_mul, f]
   have hexpR : ∀ u v w e : ι₁,
       bL.repr (bracket (bL u) (bracket (bL v) (bL w))) e = - ∑ d : ι₁, f v w d * f d u e :=
     fun u v w e ↦ by
-      rw [hskewAll (bracket (bL v) (bL w)) (bL u), map_neg, Finsupp.neg_apply, hexp v w u e]
+      rw [hskewAll (bracket (bL v) (bL w)) (bL u), map_neg, neg_apply, hexp v w u e]
   rw [isClassicalMasterEquation_bvActionLie_iff hf, isGradedLieAlgebra_iff]
   refine ⟨fun hjac ↦ ⟨fun p q x y hx hy ↦ ?_, fun p q x y hx hy ↦ ?_,
       fun p q r x y z hx hy hz ↦ ?_⟩,
@@ -1080,7 +1088,7 @@ theorem isClassicalMasterEquation_bvActionLie_iff_isGradedLieAlgebra [Invertible
           bracket (bL a) (bracket (bL b) (bL c)) =
             bracket (bracket (bL a) (bL b)) (bL c) + bracket (bL b) (bracket (bL a) (bL c)) :=
         fun a b c ↦ bL.repr.injective <| Finsupp.ext fun e ↦ by
-          rw [map_add, Finsupp.coe_add, Pi.add_apply, hexpR a b c e, hexp a b c e, hexpR b a c e]
+          rw [map_add, FunLike.coe_add, Pi.add_apply, hexpR a b c e, hexp a b c e, hexpR b a c e]
           have h0 := hjac a b c e
           simp only [Finset.sum_add_distrib] at h0
           have h2 : ∑ d : ι₁, f a c d * f d b e = - ∑ d : ι₁, f c a d * f d b e := by
@@ -1111,7 +1119,7 @@ theorem isClassicalMasterEquation_bvActionLie_iff_isGradedLieAlgebra [Invertible
     have hb := hjac ha0 hb0 hc0
     simp only [add_zero, zero_mul, Int.negOnePow_zero, one_smul] at hb
     have hb' := congrArg (fun x ↦ bL.repr x e) hb
-    rw [map_add, Finsupp.coe_add, Pi.add_apply, hexpR a b c e, hexp a b c e, hexpR b a c e] at hb'
+    rw [map_add, FunLike.coe_add, Pi.add_apply, hexpR a b c e, hexp a b c e, hexpR b a c e] at hb'
     have h2 : ∑ d : ι₁, f a c d * f d b e = - ∑ d : ι₁, f c a d * f d b e := by
       simp_rw [hf a c _, neg_mul, Finset.sum_neg_distrib]
     rw [h2] at hb'
@@ -1146,18 +1154,19 @@ theorem isClassicalMasterEquation_bvActionLieModule_iff_isGradedLieModule [Inver
   have hactExp : ∀ (a b : ι₁) (j i : ι₀),
       bM.repr (act (bL a) (act (bL b) (bM j))) i = ∑ k : ι₀, T a i k * T b k j := fun a b j i ↦ by
     have hb : act (bL b) (bM j) = ∑ k : ι₀, T b k j • bM k := (bM.sum_repr _).symm
-    change Finsupp.lapply (R := R) i (bM.repr (act (bL a) (act (bL b) (bM j)))) = _
+    change FunLike.evalLinearMap R (ι₀ →₀ R) i (bM.repr (act (bL a) (act (bL b) (bM j)))) = _
     rw [hb]
-    simp only [map_sum, map_smul, Finsupp.lapply_apply, smul_eq_mul, T]
+    simp only [map_sum, map_smul, FunLike.evalLinearMap_apply, smul_eq_mul, T]
     exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
   have hbrExp : ∀ (a b : ι₁) (j i : ι₀),
       bM.repr (act (bracket (bL a) (bL b)) (bM j)) i = ∑ d : ι₁, f a b d * T d i j :=
     fun a b j i ↦ by
       have hab : bracket (bL a) (bL b) = ∑ d : ι₁, f a b d • bL d := (bL.sum_repr _).symm
-      change Finsupp.lapply (R := R) i (bM.repr (act (bracket (bL a) (bL b)) (bM j))) = _
+      change FunLike.evalLinearMap R (ι₀ →₀ R) i
+          (bM.repr (act (bracket (bL a) (bL b)) (bM j))) = _
       rw [hab]
       simp only [map_sum, LinearMap.sum_apply, map_smul, LinearMap.smul_apply,
-        Finsupp.lapply_apply, smul_eq_mul, f, T]
+        FunLike.evalLinearMap_apply, smul_eq_mul, f, T]
   refine ⟨fun hmod ↦ ⟨fun p q x m hx hm ↦ ?_, fun p q r x y m hx hy hm ↦ ?_⟩,
       fun ⟨_, hmod⟩ a b i j ↦ ?_⟩
   · by_cases hp : p = 0 <;> by_cases hq : q = 0
@@ -1172,7 +1181,7 @@ theorem isClassicalMasterEquation_bvActionLieModule_iff_isGradedLieModule [Inver
           act (bracket (bL a) (bL b)) (bM j) =
             act (bL a) (act (bL b) (bM j)) - act (bL b) (act (bL a) (bM j)) := fun a b j ↦
         bM.repr.injective <| Finsupp.ext fun i ↦ by
-          rw [map_sub, Finsupp.coe_sub, Pi.sub_apply, hactExp a b j i, hactExp b a j i,
+          rw [map_sub, FunLike.coe_sub, Pi.sub_apply, hactExp a b j i, hactExp b a j i,
             hbrExp a b j i, ← Finset.sum_sub_distrib, hmod a b i j]
       have hx1 : ∀ (u : L) (b : ι₁) (j : ι₀),
           act (bracket u (bL b)) (bM j) = act u (act (bL b) (bM j)) - act (bL b) (act u (bM j)) :=
@@ -1197,7 +1206,7 @@ theorem isClassicalMasterEquation_bvActionLieModule_iff_isGradedLieModule [Inver
     have hb0 : bL b ∈ trivialGrading R L 0 := by simp
     have hj0 : bM j ∈ trivialGrading R M 0 := by simp
     have hb := congrArg (fun m ↦ bM.repr m i) (hmod ha0 hb0 hj0)
-    simp only [add_zero, zero_mul, Int.negOnePow_zero, one_smul, map_sub, Finsupp.coe_sub,
+    simp only [add_zero, zero_mul, Int.negOnePow_zero, one_smul, map_sub, FunLike.coe_sub,
       Pi.sub_apply, hactExp a b j i, hactExp b a j i, hbrExp a b j i,
       ← Finset.sum_sub_distrib] at hb
     exact hb.symm

@@ -22,8 +22,9 @@ when `y ∈ subdifferential d (fun w ↦ b w y) x` and `x ∈ subdifferential d.
 
 ## Main definitions
 
-* `PaperLib.Bipotential.IsWeakBipotential`, `PaperLib.Bipotential.IsBipotential`: weak and
-  convex–lower-semicontinuous bipotential predicates with respect to `d : E →ₗ[ℝ] F →ₗ[ℝ] ℝ`.
+* `PaperLib.Bipotential.IsWeakBipotential`, `PaperLib.Bipotential.IsBipotential`,
+  `PaperLib.Bipotential.IsDualBipotential`, `PaperLib.Bipotential.IsInnerBipotential`: weak,
+  general, normed-dual, and inner-product bipotential predicates.
 * `PaperLib.Bipotential.bipotentialShift`: duality change `b'(x, y) = b(x, y) - d(x, y) + d'(x, y)`.
 * `PaperLib.Bipotential.fenchelBipotential`: separable Fenchel bipotential `f(x) + f⋆(y)`.
 * `PaperLib.Bipotential.infoContent`, `PaperLib.Bipotential.IsLikelihoodPair`,
@@ -39,8 +40,10 @@ when `y ∈ subdifferential d (fun w ↦ b w y) x` and `x ∈ subdifferential d.
   `PaperLib.Bipotential.isBipotential_bipotentialShift_iff`: invariance of weak bipotentials and
   bipotentials under duality shifts.
 * `PaperLib.Bipotential.isBipotential_fenchelBipotential`,
+  `PaperLib.Bipotential.isBipotential_fenchelBipotential_topDualPairing`,
   `PaperLib.Bipotential.isBipotential_fenchelBipotential_innerₗ`: separable Fenchel bipotentials
-  `f(x) + f⋆(y)` are bipotentials on locally convex dual pairs and Hilbert spaces.
+  `f(x) + f⋆(y)` are bipotentials on locally convex dual pairs, seminormed spaces, and Hilbert
+  spaces.
 * `PaperLib.Bipotential.isLikelihoodPair_iff_isBipotential`: exact equivalence between two-variable
   likelihoods and bipotentials.
 * `PaperLib.Bipotential.gaussianLikelihood_isBipotential`,
@@ -62,6 +65,8 @@ when `y ∈ subdifferential d (fun w ↦ b w y) x` and `x ∈ subdifferential d.
   DOI: 10.1007/978-3-642-02431-3.
 * I. Ekeland and R. Témam, *Convex Analysis and Variational Problems*, SIAM (1999),
   DOI: 10.1137/1.9781611971088.
+* Marius Buliga, *Dissipation and the information content of the deviation from hamiltonian
+  dynamics*, arXiv:2304.14158 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -313,7 +318,26 @@ theorem isBipotential_flip_iff [TopologicalSpace E] [TopologicalSpace F]
   exact ⟨fun ⟨h₁, h₂, h₃, h₄, hw⟩ ↦ ⟨h₃, h₄, h₁, h₂, hw⟩,
     fun ⟨h₁, h₂, h₃, h₄, hw⟩ ↦ ⟨h₃, h₄, h₁, h₂, hw⟩⟩
 
+/-- Swapping arguments turns a bipotential with respect to `d` into a bipotential with respect to
+`d.flip`. -/
+theorem IsBipotential.flip [TopologicalSpace E] [TopologicalSpace F]
+    {d : E →ₗ[ℝ] F →ₗ[ℝ] ℝ} {b : E → F → EReal} (hb : IsBipotential d b) :
+    IsBipotential d.flip (Function.swap b) :=
+  (isBipotential_flip_iff d b).2 hb
+
 end BipotentialDefs
+
+/-- A *dual bipotential* on a real seminormed space `E` is a bipotential with respect to the
+canonical evaluation pairing `(topDualPairing ℝ E).flip : E →ₗ[ℝ] StrongDual ℝ E →ₗ[ℝ] ℝ`. -/
+abbrev IsDualBipotential (E : Type*) [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    (b : E → StrongDual ℝ E → EReal) : Prop :=
+  IsBipotential (topDualPairing ℝ E).flip b
+
+/-- An *inner-product bipotential* on a real seminormed inner product space `H` is a bipotential
+with respect to `innerₗ H : H →ₗ[ℝ] H →ₗ[ℝ] ℝ`. -/
+abbrev IsInnerBipotential (H : Type*) [SeminormedAddCommGroup H] [InnerProductSpace ℝ H]
+    (b : H → H → EReal) : Prop :=
+  IsBipotential (innerₗ H) b
 
 /-! ### Duality change for bipotentials -/
 
@@ -556,6 +580,17 @@ theorem isBipotential_fenchelBipotential {E F : Type*}
       rw [subdifferential_add_const_eq d.flip (hf_bot x) hx_top y] at hmem
       have hy := (mem_subdifferential_fenchelConjugate_iff d (congrFun hbic x)).1 hmem
       exact (mem_subdifferential_iff_add_fenchelConjugate_eq d).1 hy
+
+/-- On a real seminormed space, every proper convex lower-semicontinuous function `f` yields a
+separable Fenchel bipotential `f(x) + f⋆(ξ)` with respect to `(topDualPairing ℝ E).flip`. -/
+theorem isBipotential_fenchelBipotential_topDualPairing {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] {f : E → EReal}
+    (hf_conv : Convex ℝ {p : E × ℝ | f p.1 ≤ (p.2 : EReal)})
+    (hf_lsc : LowerSemicontinuous f) (hf_bot : ∀ x, f x ≠ ⊥) (hf_top : ∃ x₀, f x₀ ≠ ⊤) :
+    IsBipotential (topDualPairing ℝ E).flip (fenchelBipotential (topDualPairing ℝ E).flip f) :=
+  isBipotential_fenchelBipotential
+    (fun x ↦ (ContinuousLinearMap.apply ℝ ℝ x).continuous)
+    (fun ℓ ↦ ⟨ℓ, fun _ ↦ rfl⟩) hf_conv hf_lsc hf_bot hf_top
 
 /-- On a real Hilbert space, every proper convex lower-semicontinuous function `f` yields a
 separable Fenchel bipotential `f(x) + f⋆(y)` with respect to `innerₗ G`. -/

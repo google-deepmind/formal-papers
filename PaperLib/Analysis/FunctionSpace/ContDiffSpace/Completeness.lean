@@ -27,6 +27,9 @@ When `F` is a Banach space and `U : Set E` is a compact convex subset of a real 
 
 * H. Brézis, *Functional Analysis, Sobolev Spaces and Partial Differential Equations*, Springer,
   2010, doi:10.1007/978-0-387-70914-7.
+* Jochen Schmid, Miltiadis Poursanidis, *Approximate solutions of convex semi-infinite
+  optimization problems in finitely many iterations*, arXiv:2105.08417 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -186,7 +189,7 @@ private theorem completeSpace_succ_order [CompleteSpace F] [CompactSpace U]
     dsimp only [f_res]
     rw [derivWithin_mkOfContDiffOn]
     have heq := hp_taylor.eq_iteratedFDerivWithin_of_uniqueDiffOn (m := k)
-      (by exact_mod_cast hk) hU_uniq u.2
+      (by exact_mod_cast hk) hU_uniq u.property
     rw [← heq]
     simp only [p, dite_eq_left hk]
     exact Subtype.val_injective.extend_apply _ _ u

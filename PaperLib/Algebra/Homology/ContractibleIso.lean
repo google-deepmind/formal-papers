@@ -82,6 +82,8 @@ to isomorphism by the isomorphism classes of the images of their differentials:
   DOI `10.1007/978-3-642-62029-4`.
 - P. J. Hilton and U. Stammbach, *A Course in Homological Algebra*, Springer, New York, 1997,
   DOI `10.1007/978-1-4419-8566-8`.
+* Wajid Mannan, *Homotopy types of truncated projective resolutions*, arXiv:2308.11871 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

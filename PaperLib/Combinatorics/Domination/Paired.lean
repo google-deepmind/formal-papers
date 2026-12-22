@@ -55,6 +55,11 @@ and bipartite $4$-regular conjectures with $K_{4,4}$ and Petersen witnesses.
   `SimpleGraph.pairedDomFourSeventhFor_completeBipartiteGraph_fin_four`,
   `SimpleGraph.minDegree_petersenGraph`, `SimpleGraph.pairedDominationNumber_petersenGraph`,
   `SimpleGraph.not_pairedDomFourSeventhFor_petersenGraph`.
+
+## References
+
+* Csilla Bujtás, Michael A. Henning, *Paired domination in graphs with minimum degree four*,
+  arXiv:2505.01815 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -99,7 +104,7 @@ theorem setClosedNeighborSet_eq_setNeighborSet_of_isPerfectMatching {G : SimpleG
   rw [Subgraph.isPerfectMatching_iff] at hM
   rw [setClosedNeighborSet_def, Set.union_eq_self_of_subset_right]
   intro u hu; obtain ⟨w, hadj, -⟩ := hM ⟨u, hu⟩
-  exact (G.mem_setNeighborSet S u).mpr ⟨w.1, w.2, (M.adj_sub hadj).symm⟩
+  exact (G.mem_setNeighborSet S u).mpr ⟨w.val, w.property, (M.adj_sub hadj).symm⟩
 
 /-- `Finset` specialization of `setClosedNeighborSet_eq_setNeighborSet_of_isPerfectMatching`. -/
 theorem finsetClosedNeighborFinset_eq_finsetNeighborFinset_of_isPerfectMatching
@@ -127,11 +132,11 @@ private lemma exists_isPerfectMatching_induce_iff_exists_isMatching {G : SimpleG
     rw [Subgraph.map_verts, hspan.verts_eq_univ]; ext; simp
   · rintro ⟨M, rfl, hM⟩
     let N : (G.induce M.verts).Subgraph :=
-      { verts := Set.univ, Adj := fun x y ↦ M.Adj x.1 y.1, adj_sub := fun h ↦ M.adj_sub h,
+      { verts := Set.univ, Adj := fun x y ↦ M.Adj x.val y.val, adj_sub := fun h ↦ M.adj_sub h,
         edge_vert := fun _ ↦ trivial, symm := ⟨fun _ _ h ↦ h.symm⟩ }
     refine ⟨N, Subgraph.isPerfectMatching_iff.mpr fun x ↦ ?_⟩
-    obtain ⟨w, hw, huniq⟩ := hM x.2
-    exact ⟨⟨w, M.edge_vert hw.symm⟩, hw, fun y hy ↦ Subtype.ext (huniq y.1 hy)⟩
+    obtain ⟨w, hw, huniq⟩ := hM x.property
+    exact ⟨⟨w, M.edge_vert hw.symm⟩, hw, fun y hy ↦ Subtype.ext (huniq y.val hy)⟩
 
 /-- Ambient-matching characterization of `SimpleGraph.IsPairedDominatingSet`. -/
 theorem isPairedDominatingSet_iff_exists_isMatching {G : SimpleGraph V} {S : Set V} :
@@ -167,7 +172,8 @@ theorem exists_isPerfectMatching_induce_coe_union [DecidableEq V] {G : SimpleGra
 theorem isPairedDominatingSet_empty_iff {G : SimpleGraph V} :
     G.IsPairedDominatingSet ∅ ↔ IsEmpty V :=
   ⟨fun h ↦ G.isDominatingSet_empty_iff.mp h.isDominatingSet, fun hE ↦
-    ⟨G.isDominatingSet_empty_iff.mpr hE, ⊥, Subgraph.isPerfectMatching_iff.mpr fun x ↦ x.2.elim⟩⟩
+    ⟨G.isDominatingSet_empty_iff.mpr hE, ⊥, Subgraph.isPerfectMatching_iff.mpr fun x ↦
+        x.property.elim⟩⟩
 
 /-- The induced subgraph on `{u, v}` admits a perfect matching iff `G.Adj u v`. -/
 theorem exists_isPerfectMatching_induce_pair_iff {G : SimpleGraph V} {u v : V} :
@@ -223,7 +229,7 @@ theorem exists_isPerfectMatching_induce_biUnion_pair {ι : Type*} [DecidableEq V
   classical
   induction I using Finset.induction_on with
   | empty =>
-    exact ⟨⊥, Subgraph.isPerfectMatching_iff.mpr fun x ↦ (by simpa using x.2 : False).elim⟩
+    exact ⟨⊥, Subgraph.isPerfectMatching_iff.mpr fun x ↦ (by simpa using x.property : False).elim⟩
   | insert i₀ J hi₀ ih =>
     rw [Finset.biUnion_insert]
     have hadj₀ : G.Adj (f i₀) (g i₀) := hadj i₀ (Finset.mem_insert_self i₀ J)
@@ -267,29 +273,23 @@ theorem Iso.isPairedDominatingSet_image_iff {G : SimpleGraph V} {H : SimpleGraph
   rw [isPairedDominatingSet_iff_exists_isOneFactor, isPairedDominatingSet_iff_exists_isOneFactor,
     e.isDominatingSet_image_iff]
   refine and_congr_right fun _ ↦ ?_
-  let eS : G.induce S ≃g H.induce (e '' S) :=
-    { toFun := fun x ↦ ⟨e x.1, x.1, x.2, rfl⟩
-      invFun := fun y ↦ ⟨e.symm y.1, by obtain ⟨x, hx, heq⟩ := y.2; rw [← heq]; simpa using hx⟩
-      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1)
-      map_rel_iff' := fun {_ _} ↦ e.map_adj_iff }
-  exact eS.exists_isOneFactor_iff.symm
+  exact (e.induce e.injective.injOn.bijOn_image).exists_isOneFactor_iff.symm
 
 private lemma pullback_isOneFactor {α β : Type*} {G : SimpleGraph α} {H : SimpleGraph β}
     {S : Set β} {μ : S → S} (hμ : (H.induce S).IsOneFactor μ) {ι : α → β}
     (hι : Function.Injective ι)
-    (hclosed : ∀ x : ι ⁻¹' S, ∃ y : ι ⁻¹' S, μ ⟨ι x.1, x.2⟩ = ⟨ι y.1, y.2⟩)
+    (hclosed : ∀ x : ι ⁻¹' S, ∃ y : ι ⁻¹' S, μ ⟨ι x.val, x.property⟩ = ⟨ι y.val, y.property⟩)
     (hadj : ∀ x y : α, H.Adj (ι x) (ι y) → G.Adj x y) :
     ∃ f : ι ⁻¹' S → ι ⁻¹' S, (G.induce (ι ⁻¹' S)).IsOneFactor f := by
   classical
   choose f hf using hclosed
   refine ⟨f, ⟨fun x ↦ ?_, fun x ↦ ?_⟩⟩
-  · have h3 : (⟨ι (f (f x)).1, (f (f x)).2⟩ : S) = ⟨ι x.1, x.2⟩ := by
+  · have h3 : (⟨ι (f (f x)).val, (f (f x)).property⟩ : S) = ⟨ι x.val, x.property⟩ := by
       rw [← hf (f x), ← hf x, hμ.apply_apply]
     exact Subtype.ext (hι (congrArg Subtype.val h3))
-  · have h := hμ.adj ⟨ι x.1, x.2⟩
-    have hval : (μ ⟨ι x.1, x.2⟩).1 = ι (f x).1 := congrArg Subtype.val (hf x)
-    exact hadj x.1 (f x).1 (hval ▸ h)
+  · have h := hμ.adj ⟨ι x.val, x.property⟩
+    have hval : (μ ⟨ι x.val, x.property⟩).val = ι (f x).val := congrArg Subtype.val (hf x)
+    exact hadj x.val (f x).val (hval ▸ h)
 
 /-- `S` is paired dominating in `G ⊕g H` iff its preimages are paired dominating in `G` and `H`. -/
 @[simp]
@@ -300,25 +300,27 @@ theorem isPairedDominatingSet_sum_iff (G : SimpleGraph V) (H : SimpleGraph W) (S
   refine ⟨fun ⟨⟨hdomG, hdomH⟩, μ, hμ⟩ ↦ ⟨⟨hdomG, ?_⟩, ⟨hdomH, ?_⟩⟩,
     fun ⟨⟨hdomG, μ₁, hμ₁⟩, ⟨hdomH, μ₂, hμ₂⟩⟩ ↦ ⟨⟨hdomG, hdomH⟩, ?_⟩⟩
   · refine pullback_isOneFactor hμ Sum.inl_injective (fun x ↦ ?_) fun _ _ h ↦ sum_adj_inl.mp h
-    have hadj : (G ⊕g H).Adj (.inl x.1) (μ ⟨.inl x.1, x.2⟩).1 := hμ.adj ⟨.inl x.1, x.2⟩
-    rcases hμx : μ ⟨.inl x.1, x.2⟩ with ⟨u | w, hmem⟩
+    have hadj : (G ⊕g H).Adj (.inl x.val) (μ ⟨.inl x.val, x.property⟩).val :=
+        hμ.adj ⟨.inl x.val, x.property⟩
+    rcases hμx : μ ⟨.inl x.val, x.property⟩ with ⟨u | w, hmem⟩
     · exact ⟨⟨u, hmem⟩, rfl⟩
     · rw [hμx] at hadj; simp at hadj
   · refine pullback_isOneFactor hμ Sum.inr_injective (fun x ↦ ?_) fun _ _ h ↦ sum_adj_inr.mp h
-    have hadj : (G ⊕g H).Adj (.inr x.1) (μ ⟨.inr x.1, x.2⟩).1 := hμ.adj ⟨.inr x.1, x.2⟩
-    rcases hμx : μ ⟨.inr x.1, x.2⟩ with ⟨u | w, hmem⟩
+    have hadj : (G ⊕g H).Adj (.inr x.val) (μ ⟨.inr x.val, x.property⟩).val :=
+        hμ.adj ⟨.inr x.val, x.property⟩
+    rcases hμx : μ ⟨.inr x.val, x.property⟩ with ⟨u | w, hmem⟩
     · rw [hμx] at hadj; simp at hadj
     · exact ⟨⟨w, hmem⟩, rfl⟩
   · refine ⟨fun x ↦ match x with
-      | ⟨.inl u, hu⟩ => ⟨.inl (μ₁ ⟨u, hu⟩).1, (μ₁ ⟨u, hu⟩).2⟩
-      | ⟨.inr w, hw⟩ => ⟨.inr (μ₂ ⟨w, hw⟩).1, (μ₂ ⟨w, hw⟩).2⟩, ⟨?_, ?_⟩⟩
+      | ⟨.inl u, hu⟩ => ⟨.inl (μ₁ ⟨u, hu⟩).val, (μ₁ ⟨u, hu⟩).property⟩
+      | ⟨.inr w, hw⟩ => ⟨.inr (μ₂ ⟨w, hw⟩).val, (μ₂ ⟨w, hw⟩).property⟩, ⟨?_, ?_⟩⟩
     · rintro ⟨u | w, hmem⟩
       · exact Subtype.ext (congrArg Sum.inl (congrArg Subtype.val (hμ₁.apply_apply ⟨u, hmem⟩)))
       · exact Subtype.ext (congrArg Sum.inr (congrArg Subtype.val (hμ₂.apply_apply ⟨w, hmem⟩)))
     · rintro ⟨u | w, hmem⟩
-      · exact show (G ⊕g H).Adj (.inl u) (.inl (μ₁ ⟨u, hmem⟩).1) from
+      · exact show (G ⊕g H).Adj (.inl u) (.inl (μ₁ ⟨u, hmem⟩).val) from
           sum_adj_inl.mpr (hμ₁.adj ⟨u, hmem⟩)
-      · exact show (G ⊕g H).Adj (.inr w) (.inr (μ₂ ⟨w, hmem⟩).1) from
+      · exact show (G ⊕g H).Adj (.inr w) (.inr (μ₂ ⟨w, hmem⟩).val) from
           sum_adj_inr.mpr (hμ₂.adj ⟨w, hmem⟩)
 
 /-- `s.disjSum t` is paired dominating in `G ⊕g H` iff `s` and `t` are paired dominating. -/
@@ -343,18 +345,20 @@ theorem isPairedDominatingSet_sigmaGraph_iff {ι : Type*} {U : ι → Type*}
   refine and_congr_right fun _ ↦ ⟨fun ⟨μ, hμ⟩ i ↦ ?_, fun hfib ↦ ?_⟩
   · refine pullback_isOneFactor hμ sigma_mk_injective (fun x ↦ ?_) fun a b h ↦
       (sigmaGraph_adj_mk_mk G a b).mp h
-    have hadj : (sigmaGraph G).Adj ⟨i, x.1⟩ (μ ⟨⟨i, x.1⟩, x.2⟩).1 := hμ.adj ⟨⟨i, x.1⟩, x.2⟩
-    rcases hμx : μ ⟨⟨i, x.1⟩, x.2⟩ with ⟨⟨j, y⟩, hmem⟩
-    rw [hμx] at hadj; obtain ⟨rfl, -⟩ := (sigmaGraph_adj_mk G x.1 y).mp hadj
+    have hadj : (sigmaGraph G).Adj ⟨i, x.val⟩ (μ ⟨⟨i, x.val⟩, x.property⟩).val :=
+        hμ.adj ⟨⟨i, x.val⟩, x.property⟩
+    rcases hμx : μ ⟨⟨i, x.val⟩, x.property⟩ with ⟨⟨j, y⟩, hmem⟩
+    rw [hμx] at hadj; obtain ⟨rfl, -⟩ := (sigmaGraph_adj_mk G x.val y).mp hadj
     exact ⟨⟨y, hmem⟩, rfl⟩
   · classical
     choose f hf using hfib
-    refine ⟨fun x ↦ ⟨⟨x.1.1, (f x.1.1 ⟨x.1.2, x.2⟩).1⟩, (f x.1.1 ⟨x.1.2, x.2⟩).2⟩, ⟨?_, ?_⟩⟩
+    refine ⟨fun x ↦ ⟨⟨x.val.1, (f x.val.1 ⟨x.val.2, x.property⟩).val⟩,
+        (f x.val.1 ⟨x.val.2, x.property⟩).property⟩, ⟨?_, ?_⟩⟩
     · rintro ⟨⟨i, u⟩, hu⟩
       exact Subtype.ext (congrArg (Sigma.mk i)
         (congrArg Subtype.val ((hf i).apply_apply ⟨u, hu⟩)))
     · rintro ⟨⟨i, u⟩, hu⟩
-      exact (sigmaGraph_adj_mk_mk G u (f i ⟨u, hu⟩).1).mpr ((hf i).adj ⟨u, hu⟩)
+      exact (sigmaGraph_adj_mk_mk G u (f i ⟨u, hu⟩).val).mpr ((hf i).adj ⟨u, hu⟩)
 
 /-- Any graph admitting a paired dominating set has no isolated vertices. -/
 theorem IsPairedDominatingSet.not_isIsolated {G : SimpleGraph V} {S : Set V}
@@ -641,8 +645,8 @@ theorem pairedDominationNumber_eq_sum_connectedComponents [Fintype V] (G : Simpl
     G.pairedDominationNumber =
       ∑ c : G.ConnectedComponent, c.toSimpleGraph.pairedDominationNumber := by
   have hc : ∀ (c : G.ConnectedComponent) (x : c), ¬ c.toSimpleGraph.IsIsolated x := fun c x ↦ by
-    obtain ⟨y, hadj⟩ := exists_adj_iff_not_isIsolated.mpr (h x.1)
-    exact ((c.toSimpleGraph_adj x.2 (c.mem_supp_of_adj_mem_supp x.2 hadj)).mpr
+    obtain ⟨y, hadj⟩ := exists_adj_iff_not_isIsolated.mpr (h x.val)
+    exact ((c.toSimpleGraph_adj x.property (c.mem_supp_of_adj_mem_supp x.property hadj)).mpr
       hadj).not_isIsolated_left
   rw [G.connectedComponentSigmaIso.pairedDominationNumber_eq, pairedDominationNumber_sigmaGraph hc]
 
@@ -1234,16 +1238,16 @@ theorem pairedDominationNumber_petersenGraph : petersenGraph.pairedDominationNum
     have hex_two_edges : ∃ a b c d : Fin 5 × Bool, petersenGraph.Adj a b ∧
         petersenGraph.Adj c d ∧ (S : Set (Fin 5 × Bool)) = {a, b} ∪ {c, d} := by
       obtain ⟨a, ha⟩ := Finset.card_pos.mp (by omega : 0 < S.card)
-      let b : Fin 5 × Bool := (μ ⟨a, ha⟩).1
+      let b : Fin 5 × Bool := (μ ⟨a, ha⟩).val
       have hadj₁ : petersenGraph.Adj a b := hμ.adj ⟨a, ha⟩
       rcases (by omega : S.card = 2 ∨ S.card = 4) with hc2 | hc4
       · have hsub : ({a, b} : Finset _) = S := Finset.eq_of_subset_of_card_le
-          (Finset.insert_subset_iff.mpr ⟨ha, Finset.singleton_subset_iff.mpr (μ ⟨a, ha⟩).2⟩)
+          (Finset.insert_subset_iff.mpr ⟨ha, Finset.singleton_subset_iff.mpr (μ ⟨a, ha⟩).property⟩)
           (by rw [Finset.card_pair hadj₁.ne, hc2])
         exact ⟨a, b, a, b, hadj₁, hadj₁, by rw [← hsub, Set.union_self, Finset.coe_pair]⟩
       · obtain ⟨c, hcS, hcab⟩ := Finset.exists_mem_notMem_of_card_lt_card
           (s := ({a, b} : Finset _)) (t := S) (by rw [Finset.card_pair hadj₁.ne, hc4]; omega)
-        let d : Fin 5 × Bool := (μ ⟨c, hcS⟩).1
+        let d : Fin 5 × Bool := (μ ⟨c, hcS⟩).val
         have hadj₂ : petersenGraph.Adj c d := hμ.adj ⟨c, hcS⟩
         have hdab : d ∉ ({a, b} : Finset _) := fun hd ↦ (Finset.mem_insert.mp hd).elim
           (fun hda ↦ hcab (Finset.mem_insert.mpr (Or.inr (Finset.mem_singleton.mpr
@@ -1258,8 +1262,10 @@ theorem pairedDominationNumber_petersenGraph : petersenGraph.pairedDominationNum
             (fun h ↦ Finset.mem_singleton.mp h ▸ hdab)
         have hTS : ({a, b} ∪ {c, d} : Finset _) = S := Finset.eq_of_subset_of_card_le
           (Finset.union_subset_iff.mpr
-            ⟨Finset.insert_subset_iff.mpr ⟨ha, Finset.singleton_subset_iff.mpr (μ ⟨a, ha⟩).2⟩,
-             Finset.insert_subset_iff.mpr ⟨hcS, Finset.singleton_subset_iff.mpr (μ ⟨c, hcS⟩).2⟩⟩)
+            ⟨Finset.insert_subset_iff.mpr ⟨ha, Finset.singleton_subset_iff.mpr
+                (μ ⟨a, ha⟩).property⟩,
+             Finset.insert_subset_iff.mpr ⟨hcS, Finset.singleton_subset_iff.mpr
+                 (μ ⟨c, hcS⟩).property⟩⟩)
           (by rw [Finset.card_union_of_disjoint hdisj, Finset.card_pair hadj₁.ne,
             Finset.card_pair hadj₂.ne, hc4])
         exact ⟨a, b, c, d, hadj₁, hadj₂, by

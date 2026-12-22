@@ -41,6 +41,11 @@ orientation-preserving circle homeomorphisms:
   `Dynamics.exists_fixedPt_in_isClosed_of_zero_translationNumber`,
   `Dynamics.exists_common_fixedPt_of_comm_of_exists_fixedPt`: translation-number shift formula,
   commuting lifts, and common fixed-point theorem on `UnitAddCircle`.
+
+## References
+
+* Shengkui Ye, Yanxin Zhao, *The group of quasi-isometries of the real line cannot act
+  effectively on the line*, arXiv:2202.04911 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

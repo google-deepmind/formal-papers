@@ -44,6 +44,11 @@ geodesics on `Fuchsian.TeichmullerSpace` for closed orientable hyperbolic surfac
    * Generic intersection oscillation bound (`fnTwist_unorientedAngleFn_bounded_away_pi_or_zero`,
      `fnTwist_unorientedAngleFn_bounded_away_pi_up_to_inv`) and single-intersection rigidity
      (`eq_zero_and_simultaneous_conj_of_unorientedAngleFn_sub_const`).
+
+## References
+
+* Greg McShane, *Geodesic intersections and isoxial Fuchsian groups*, arXiv:1709.08958 (2017)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -67,11 +72,12 @@ section StandardWitnesses
 
 private lemma rep_torsionFree_td {g : ℕ} {hg : 2 ≤ g}
     (r : { ρ : Orientable g 0 →* PSL(2, ℝ) // IsFuchsianSurfaceRep hg ρ }) :
-    ∀ u ∈ r.1.range, ∀ n : ℕ, 0 < n → u ^ n = 1 → u = 1 := by
+    ∀ u ∈ r.val.range, ∀ n : ℕ, 0 < n → u ^ n = 1 → u = 1 := by
   rintro u ⟨a, rfl⟩ n hn hpow; by_cases ha : a = 1
   · subst ha; simp
   · exact absurd (isOfFinOrder_iff_pow_eq_one.mpr ⟨n, hn, hpow⟩)
-      (TauCeti.UpperHalfPlane.not_isOfFinOrder_of_isHyperbolic (r.2.isHyperbolic_of_ne_one ha))
+      (TauCeti.UpperHalfPlane.not_isOfFinOrder_of_isHyperbolic
+          (r.property.isHyperbolic_of_ne_one ha))
 
 /-- Pure hyperbolic twist shears send every `ξ ∈ boundaryRightHalfPlane h_e` to `h_e • ∞` as
 `t → +∞` and to `h_e • 0` as `t → -∞`. -/
@@ -118,9 +124,9 @@ theorem kerckhoff_twist_at_zero_witness {g : ℕ} {hg : 2 ≤ g}
     (a : Orientable g 0) (x₀ : ℍ) :
     let F₀ : OnePoint ℝ ≃ₜ OnePoint ℝ := Homeomorph.refl (OnePoint ℝ)
     IsOrientationPreservingBoundary F₀ ∧
-      (∀ (b : Orientable g 0) (ξ : OnePoint ℝ), F₀ (r.1 b • ξ) = r.1 b • F₀ ξ) ∧
+      (∀ (b : Orientable g 0) (ξ : OnePoint ℝ), F₀ (r.val b • ξ) = r.val b • F₀ ξ) ∧
       (∀ b : Orientable g 0,
-        r.1 b ∈ regionStabilizer r (complementaryRegion r a x₀) → r.1 b = r.1 b) ∧
+        r.val b ∈ regionStabilizer r (complementaryRegion r a x₀) → r.val b = r.val b) ∧
       (∀ h_e : PSL(2, ℝ), IsBoundaryEdge r a (complementaryRegion r a x₀) h_e →
         ∀ x : ℝ, 0 < x →
           ∃ y : ℝ, Real.exp 0 * x ≤ y ∧ y ≤ Real.exp 0 * x ∧
@@ -139,20 +145,23 @@ theorem not_exists_lengthPreserving_angle_tendsto_of_not_isSimpleElt {g : ℕ} {
         (∀ t : ℝ, lengthFn (γ t) a = lengthFn X a) ∧
         Tendsto (fun t : ℝ ↦ unorientedAngleFn (γ t) a (c * a * c⁻¹)) atTop (𝓝 0) := by
   obtain ⟨r, rfl⟩ := exists_rep X
-  have hnot_simp : ¬ UpperHalfPlane.IsSimpleAxis r.1.range (r.2.isHyperbolic_of_ne_one ha1) :=
+  have hnot_simp : ¬ UpperHalfPlane.IsSimpleAxis r.val.range
+      (r.property.isHyperbolic_of_ne_one ha1) :=
     fun hs ↦ hns ((isSimpleElt_iff_simpleAxis_rep r a).mpr ⟨ha1, hs⟩)
   rw [isSimpleAxis_iff] at hnot_simp
   push Not at hnot_simp
   obtain ⟨δ, ⟨c, rfl⟩, hne, hndisj⟩ := hnot_simp
   have hcac1 : c * a * c⁻¹ ≠ 1 := fun h ↦
     ha1 (by simpa [mul_assoc] using congrArg (fun x ↦ c⁻¹ * x * c) h)
-  have hconj_ax : Set.range (geodesicLine (hyperbolicAxis (r.2.isHyperbolic_of_ne_one hcac1))) =
-      r.1 c • Set.range (geodesicLine (hyperbolicAxis (r.2.isHyperbolic_of_ne_one ha1))) := by
-    convert range_geodesicLine_hyperbolicAxis_conj (r.1 c) (r.2.isHyperbolic_of_ne_one ha1)
+  have hconj_ax : Set.range (geodesicLine (hyperbolicAxis
+      (r.property.isHyperbolic_of_ne_one hcac1))) =
+      r.val c • Set.range (geodesicLine (hyperbolicAxis
+          (r.property.isHyperbolic_of_ne_one ha1))) := by
+    convert range_geodesicLine_hyperbolicAxis_conj (r.val c) (r.property.isHyperbolic_of_ne_one ha1)
     simp [map_mul, map_inv]
   have hinter : axesIntersect (mk r) a (c * a * c⁻¹) := by
-    rw [axesIntersect_mk, Fuchsian.axesIntersect_iff (r.2.isHyperbolic_of_ne_one ha1)
-      (r.2.isHyperbolic_of_ne_one hcac1), hconj_ax]
+    rw [axesIntersect_mk, Fuchsian.axesIntersect_iff (r.property.isHyperbolic_of_ne_one ha1)
+      (r.property.isHyperbolic_of_ne_one hcac1), hconj_ax]
     exact ⟨hne.symm, Set.not_disjoint_iff_nonempty_inter.mp fun h ↦ hndisj h.symm⟩
   refine ⟨c, hinter, ?_⟩
   rintro ⟨γ, hlen, hlim⟩
@@ -170,18 +179,19 @@ theorem not_exists_lengthPreserving_angle_tendsto_of_not_isSimpleElt {g : ℕ} {
     have hcomm_le : commutatorTraceFn (γ t) a (c * a * c⁻¹) ≤ -2 := by
       obtain ⟨rt, hrt⟩ := exists_rep (γ t)
       rw [← hrt, commutatorTraceFn_mk]
-      obtain ⟨A₁, hA₁⟩ := QuotientGroup.mk_surjective (rt.1 a)
-      obtain ⟨A₂, hA₂⟩ := QuotientGroup.mk_surjective (rt.1 (c * a * c⁻¹))
+      obtain ⟨A₁, hA₁⟩ := QuotientGroup.mk_surjective (rt.val a)
+      obtain ⟨A₂, hA₂⟩ := QuotientGroup.mk_surjective (rt.val (c * a * c⁻¹))
       have hint_rt : AxesIntersect (A₁ : PSL(2, ℝ)) (A₂ : PSL(2, ℝ)) := by
         rw [hA₁, hA₂, ← axesIntersect_mk, hrt]; exact hint_t
       obtain ⟨hh₁, hh₂, hne_rt, z, ⟨s₁, hs₁⟩, ⟨s₂, hs₂⟩⟩ :=
         (Fuchsian.axesIntersect_def _ _).mp hint_rt
-      have : DiscreteTopology rt.1.range := ((isFuchsianSurfaceRep_def hg rt.1).mp rt.2).1
-      have hcomm_mem : ((⁅A₁, A₂⁆ : SL(2, ℝ)) : PSL(2, ℝ)) ∈ rt.1.range := by
+      have : DiscreteTopology rt.val.range :=
+          ((isFuchsianSurfaceRep_def hg rt.val).mp rt.property).1
+      have hcomm_mem : ((⁅A₁, A₂⁆ : SL(2, ℝ)) : PSL(2, ℝ)) ∈ rt.val.range := by
         rw [commutatorElement_def, QuotientGroup.mk_mul, QuotientGroup.mk_mul,
           QuotientGroup.mk_mul, QuotientGroup.mk_inv, QuotientGroup.mk_inv, hA₁, hA₂]
         exact ⟨⁅a, c * a * c⁻¹⁆, by simp [commutatorElement_def]⟩
-      have h2le := Fuchsian.two_le_abs_trace_of_discrete_torsionFree rt.1.range
+      have h2le := Fuchsian.two_le_abs_trace_of_discrete_torsionFree rt.val.range
         (rep_torsionFree_td rt) hcomm_mem
       have hlt2 := UpperHalfPlane.trace_commutator_lt_two_of_axes_inter hh₁ hh₂
         (hs₁.trans hs₂.symm) hne_rt
@@ -228,9 +238,9 @@ theorem kerckhoff_fenchelNielsenTwist {g : ℕ} (hg : 2 ≤ g)
           (∀ t : ℝ, mk (r_t t) = gam t) ∧
           (∀ t : ℝ, IsOrientationPreservingBoundary (F t)) ∧
           (∀ (t : ℝ) (b : Orientable g 0) (xi : OnePoint ℝ),
-            F t (r.1 b • xi) = (r_t t).1 b • F t xi) ∧
+            F t (r.val b • xi) = (r_t t).val b • F t xi) ∧
           (∀ (t : ℝ) (b : Orientable g 0),
-            r.1 b ∈ regionStabilizer r (complementaryRegion r a x0) → (r_t t).1 b = r.1 b) ∧
+            r.val b ∈ regionStabilizer r (complementaryRegion r a x0) → (r_t t).val b = r.val b) ∧
           (∀ (h_e : PSL(2, ℝ)), IsBoundaryEdge r a (complementaryRegion r a x0) h_e →
             ∀ (x : ℝ), 0 < x → ∀ (t : ℝ), ∃ y : Set.Ioi (0 : ℝ),
               0 ≤ t * ((y : ℝ) - Real.exp t * x) ∧
@@ -283,9 +293,9 @@ theorem exists_lift_fnTwist {g : ℕ} {hg : 2 ≤ g}
       (F : ℝ → (OnePoint ℝ ≃ₜ OnePoint ℝ)),
       (∀ t : ℝ, mk (r_t t) = fnTwist (mk r) a t) ∧
       (∀ t : ℝ, IsOrientationPreservingBoundary (F t) ∧
-        ∀ (b : Orientable g 0) (ξ : OnePoint ℝ), F t (r.1 b • ξ) = (r_t t).1 b • F t ξ) ∧
+        ∀ (b : Orientable g 0) (ξ : OnePoint ℝ), F t (r.val b • ξ) = (r_t t).val b • F t ξ) ∧
       (∀ (t : ℝ) (b : Orientable g 0),
-        r.1 b ∈ regionStabilizer r (complementaryRegion r a x₀) → (r_t t).1 b = r.1 b) ∧
+        r.val b ∈ regionStabilizer r (complementaryRegion r a x₀) → (r_t t).val b = r.val b) ∧
       (∀ (h_e : PSL(2, ℝ)), IsBoundaryEdge r a (complementaryRegion r a x₀) h_e →
         ∀ x : ℝ, 0 < x →
           (∀ t : ℝ, 0 < t → ∃ y : ℝ, Real.exp t * x ≤ y ∧
@@ -305,7 +315,7 @@ theorem exists_lift_fnTwist {g : ℕ} {hg : 2 ≤ g}
     obtain ⟨y, hy, hFy⟩ := hshear h_e he x hx t
     have hsub : (y : ℝ) - Real.exp t * x ≤ 0 :=
       nonpos_of_mul_nonneg_right hy ht
-    exact ⟨y, y.2, sub_nonpos.mp hsub, hFy⟩
+    exact ⟨y, y.property, sub_nonpos.mp hsub, hFy⟩
 
 /-- Fenchel–Nielsen twisting along `a` preserves `lengthFn · a`. -/
 theorem lengthFn_fnTwist_self {g : ℕ} {hg : 2 ≤ g} (X : TeichmullerSpace hg)
@@ -336,7 +346,7 @@ theorem fnTwist_boundaryMap_eq_and_tendsto_limitSet {g : ℕ} {hg : 2 ≤ g}
       (F : ℝ → (OnePoint ℝ ≃ₜ OnePoint ℝ)),
       (∀ t : ℝ, mk (r_t t) = fnTwist (mk r) a t) ∧
       (∀ t : ℝ, IsOrientationPreservingBoundary (F t) ∧
-        ∀ (b : Orientable g 0) (ξ : OnePoint ℝ), F t (r.1 b • ξ) = (r_t t).1 b • F t ξ) ∧
+        ∀ (b : Orientable g 0) (ξ : OnePoint ℝ), F t (r.val b • ξ) = (r_t t).val b • F t ξ) ∧
       (∀ (t : ℝ) (ξ : OnePoint ℝ), ξ ∈ limitSet (regionStabilizer r P) → F t ξ = ξ) ∧
       (∀ w : OnePoint ℝ, w ∉ limitSet (regionStabilizer r P) →
         ∃ h_e : PSL(2, ℝ), IsBoundaryEdge r a P h_e ∧
@@ -369,27 +379,32 @@ theorem fnTwist_tendsto_dist_of_areSeparatedGeodesics {g : ℕ} {hg : 2 ≤ g}
     {a b₁ b₂ : Orientable g 0} (ha : IsSimpleElt hg a) (hb₁ : b₁ ≠ 1) (hb₂ : b₂ ≠ 1)
     {h_sep : PSL(2, ℝ)}
     (h_lift : ∃ c : Orientable g 0, Set.range (geodesicLine h_sep) =
-      (r.1 c) • Set.range (geodesicLine (hyperbolicAxis (r.2.isHyperbolic_of_ne_one ha.ne_one))))
+      (r.val c) • Set.range (geodesicLine (hyperbolicAxis
+          (r.property.isHyperbolic_of_ne_one ha.ne_one))))
     (hsep : AreSeparatedGeodesics
-      (hyperbolicAxis (r.2.isHyperbolic_of_ne_one hb₁))
-      (hyperbolicAxis (r.2.isHyperbolic_of_ne_one hb₂)) h_sep) :
+      (hyperbolicAxis (r.property.isHyperbolic_of_ne_one hb₁))
+      (hyperbolicAxis (r.property.isHyperbolic_of_ne_one hb₂)) h_sep) :
     ∃ r_t : ℝ → { ρ : Orientable g 0 →* PSL(2, ℝ) // IsFuchsianSurfaceRep hg ρ },
       (∀ t : ℝ, mk (r_t t) = fnTwist (mk r) a t) ∧
       (∀ R : ℝ, ∀ᶠ t in atTop,
-        ∀ p₁ ∈ Set.range (geodesicLine (hyperbolicAxis ((r_t t).2.isHyperbolic_of_ne_one hb₁))),
-        ∀ p₂ ∈ Set.range (geodesicLine (hyperbolicAxis ((r_t t).2.isHyperbolic_of_ne_one hb₂))),
+        ∀ p₁ ∈ Set.range (geodesicLine (hyperbolicAxis
+            ((r_t t).property.isHyperbolic_of_ne_one hb₁))),
+        ∀ p₂ ∈ Set.range (geodesicLine (hyperbolicAxis
+            ((r_t t).property.isHyperbolic_of_ne_one hb₂))),
           R ≤ dist p₁ p₂) ∧
       (∀ R : ℝ, ∀ᶠ t in atBot,
-        ∀ p₁ ∈ Set.range (geodesicLine (hyperbolicAxis ((r_t t).2.isHyperbolic_of_ne_one hb₁))),
-        ∀ p₂ ∈ Set.range (geodesicLine (hyperbolicAxis ((r_t t).2.isHyperbolic_of_ne_one hb₂))),
+        ∀ p₁ ∈ Set.range (geodesicLine (hyperbolicAxis
+            ((r_t t).property.isHyperbolic_of_ne_one hb₁))),
+        ∀ p₂ ∈ Set.range (geodesicLine (hyperbolicAxis
+            ((r_t t).property.isHyperbolic_of_ne_one hb₂))),
           R ≤ dist p₁ p₂) := by
   obtain ⟨c, hc⟩ := h_lift
   obtain ⟨x₀, hx₀, h_e, he, h_e_range⟩ := exists_complementaryRegion_isBoundaryEdge_of_lift r ha c
   have hrange_eq : Set.range (geodesicLine h_sep) = Set.range (geodesicLine h_e) :=
     hc.trans h_e_range.symm
   have hsep_e : AreSeparatedGeodesics
-      (hyperbolicAxis (r.2.isHyperbolic_of_ne_one hb₁))
-      (hyperbolicAxis (r.2.isHyperbolic_of_ne_one hb₂)) h_e := by
+      (hyperbolicAxis (r.property.isHyperbolic_of_ne_one hb₁))
+      (hyperbolicAxis (r.property.isHyperbolic_of_ne_one hb₂)) h_e := by
     rw [areSeparatedGeodesics_def] at hsep ⊢
     rcases TopologicalSpace.eq_mul_dilation_or_pslS_of_range_geodesicLine_eq hrange_eq with
       ⟨s, hs⟩ | ⟨s, hs⟩
@@ -510,14 +525,15 @@ theorem tendsto_unorientedAngleFn_fnTwist_zero_and_pi {g : ℕ} {hg : 2 ≤ g}
   have hfix : ∀ (t : ℝ) (ξ : OnePoint ℝ), ξ ∈ limitSet (regionStabilizer r P) → F t ξ = ξ :=
     fun t ↦ boundaryMap_eq_self_on_limitSet_of_eq_on_regionStabilizer ha hx₀ (hFeq t).2 (hstab t)
   have he_lift1 : Set.range (geodesicLine h_e) =
-      (r.1 1) • Set.range (geodesicLine (hyperbolicAxis (r.2.isHyperbolic_of_ne_one ha.ne_one))) :=
+      (r.val 1) • Set.range (geodesicLine (hyperbolicAxis
+          (r.property.isHyperbolic_of_ne_one ha.ne_one))) :=
     by simpa using h_e_range
   obtain ⟨hmem_a, h0_lim, hi_lim⟩ := he.edgeStabilizer_mem_regionStabilizer ha he_lift1
   simp only [one_mul, mul_one, inv_one] at hmem_a
-  have hra_eq : ∀ t : ℝ, (r_t t).1 a = r.1 a := fun t ↦ hstab t a hmem_a
-  let h_a := hyperbolicAxis (r.2.isHyperbolic_of_ne_one ha.ne_one)
-  let h_b := hyperbolicAxis (r.2.isHyperbolic_of_ne_one hb1)
-  have hinter_r : AxesIntersect (r.1 a) (r.1 b) := (axesIntersect_mk r a b).mp hinter
+  have hra_eq : ∀ t : ℝ, (r_t t).val a = r.val a := fun t ↦ hstab t a hmem_a
+  let h_a := hyperbolicAxis (r.property.isHyperbolic_of_ne_one ha.ne_one)
+  let h_b := hyperbolicAxis (r.property.isHyperbolic_of_ne_one hb1)
+  have hinter_r : AxesIntersect (r.val a) (r.val b) := (axesIntersect_mk r a b).mp hinter
   obtain ⟨_, _, hne_ab, z_int, hz_a, hz_b⟩ := (Fuchsian.axesIntersect_def _ _).mp hinter_r
   have hsides := axesIntersect_boundary_sides (h₁ := h_e) (h₂ := h_b)
     (by rwa [h_e_range]) (by rw [h_e_range]; exact ⟨z_int, hz_a, hz_b⟩)
@@ -525,19 +541,22 @@ theorem tendsto_unorientedAngleFn_fnTwist_zero_and_pi {g : ℕ} {hg : 2 ≤ g}
     intro c hcomm
     have hcac1 : c * a * c⁻¹ ≠ 1 := fun h ↦
       ha.ne_one (by simpa [mul_assoc] using congrArg (fun x ↦ c⁻¹ * x * c) h)
-    have hneq_c : Set.range (geodesicLine (hyperbolicAxis (r.2.isHyperbolic_of_ne_one hcac1))) ≠
+    have hneq_c : Set.range (geodesicLine (hyperbolicAxis
+        (r.property.isHyperbolic_of_ne_one hcac1))) ≠
         Set.range (geodesicLine h_b) := by
       intro heq
-      have hL : Set.range (geodesicLine (hyperbolicAxis (r.2.isHyperbolic_of_ne_one hcac1))) =
-          r.1 c • Set.range (geodesicLine h_a) := by
-        convert range_geodesicLine_hyperbolicAxis_conj (r.1 c)
-          (r.2.isHyperbolic_of_ne_one ha.ne_one); simp [map_mul, map_inv]
+      have hL : Set.range (geodesicLine (hyperbolicAxis
+          (r.property.isHyperbolic_of_ne_one hcac1))) =
+          r.val c • Set.range (geodesicLine h_a) := by
+        convert range_geodesicLine_hyperbolicAxis_conj (r.val c)
+          (r.property.isHyperbolic_of_ne_one ha.ne_one); simp [map_mul, map_inv]
       have hsim := ((isSimpleElt_iff_simpleAxis_rep r a).mp ha).2
-      rcases (isSimpleAxis_iff r.1.range _).mp hsim (r.1 c) ⟨c, rfl⟩ with hsame | hdisj
+      rcases (isSimpleAxis_iff r.val.range _).mp hsim (r.val c) ⟨c, rfl⟩ with hsame | hdisj
       · exact hne_ab (hsame.symm.trans (hL.symm.trans heq))
       · exact Set.disjoint_left.mp hdisj (hL ▸ heq.symm ▸ hz_b) hz_a
-    exact UpperHalfPlane.not_commute_of_axes_inter (r.2.isHyperbolic_of_ne_one hcac1)
-      (r.2.isHyperbolic_of_ne_one hb1) hneq_c (by simpa [map_mul] using congrArg r.1 hcomm.eq)
+    exact UpperHalfPlane.not_commute_of_axes_inter (r.property.isHyperbolic_of_ne_one hcac1)
+      (r.property.isHyperbolic_of_ne_one hb1) hneq_c
+          (by simpa [map_mul] using congrArg r.val hcomm.eq)
   have hL_sep : ∀ {ξ : OnePoint ℝ}, ξ ∈ boundaryLeftHalfPlane h_e →
       (ξ = h_b • ((0 : ℝ) : OnePoint ℝ) ∨ ξ = h_b • (∞ : OnePoint ℝ)) →
       ∃ δ : ℝ, 0 < δ ∧ ∀ t : ℝ,
@@ -563,15 +582,15 @@ theorem tendsto_unorientedAngleFn_fnTwist_zero_and_pi {g : ℕ} {hg : 2 ≤ g}
     · exact hsep _ (map_mem_endpointEnvelope ha hx₀ (hFeq t).1 (hfix t) ξ) _ (Or.inl rfl)
     · exact hsep _ (map_mem_endpointEnvelope ha hx₀ (hFeq t).1 (hfix t) ξ) _ (Or.inr rfl)
   have h_angle_eq : ∀ t : ℝ, unorientedAngleFn (fnTwist (mk r) a t) a b =
-      geodesicAxisUnorientedAngle ((r_t t).1 a) ((r_t t).1 b) := fun t ↦ by
+      geodesicAxisUnorientedAngle ((r_t t).val a) ((r_t t).val b) := fun t ↦ by
     rw [← hmk t, unorientedAngleFn_mk]
-  have hinter_t : ∀ t : ℝ, AxesIntersect ((r_t t).1 a) ((r_t t).1 b) := fun t ↦ by
+  have hinter_t : ∀ t : ℝ, AxesIntersect ((r_t t).val a) ((r_t t).val b) := fun t ↦ by
     rw [← axesIntersect_mk]
     exact (axesIntersect_iff_const (mk (r_t t)) (mk r) a b).mpr hinter
   have ha_ax_t : ∀ (t : ℝ),
-      hyperbolicAxis ((r_t t).2.isHyperbolic_of_ne_one ha.ne_one) • ((0 : ℝ) : OnePoint ℝ) =
+      hyperbolicAxis ((r_t t).property.isHyperbolic_of_ne_one ha.ne_one) • ((0 : ℝ) : OnePoint ℝ) =
         h_a • ((0 : ℝ) : OnePoint ℝ) ∧
-      hyperbolicAxis ((r_t t).2.isHyperbolic_of_ne_one ha.ne_one) • (∞ : OnePoint ℝ) =
+      hyperbolicAxis ((r_t t).property.isHyperbolic_of_ne_one ha.ne_one) • (∞ : OnePoint ℝ) =
         h_a • (∞ : OnePoint ℝ) := fun t ↦ by
     have hfp : ∀ {x y : PSL(2, ℝ)} (hx : TauCeti.UpperHalfPlane.IsHyperbolic x)
         (hy : TauCeti.UpperHalfPlane.IsHyperbolic y), x = y →
@@ -579,12 +598,13 @@ theorem tendsto_unorientedAngleFn_fnTwist_zero_and_pi {g : ℕ} {hg : 2 ≤ g}
           attractingFixedPoint hx = attractingFixedPoint hy := by
       rintro x _ hx hy rfl; exact ⟨rfl, rfl⟩
     simpa only [hyperbolicAxis_smul_zero, hyperbolicAxis_smul_infty, h_a] using
-      hfp ((r_t t).2.isHyperbolic_of_ne_one ha.ne_one) (r.2.isHyperbolic_of_ne_one ha.ne_one)
+      hfp ((r_t t).property.isHyperbolic_of_ne_one ha.ne_one)
+          (r.property.isHyperbolic_of_ne_one ha.ne_one)
         (hra_eq t)
   have hb_ax_t : ∀ t : ℝ,
-      hyperbolicAxis ((r_t t).2.isHyperbolic_of_ne_one hb1) • ((0 : ℝ) : OnePoint ℝ) =
+      hyperbolicAxis ((r_t t).property.isHyperbolic_of_ne_one hb1) • ((0 : ℝ) : OnePoint ℝ) =
         F t (h_b • ((0 : ℝ) : OnePoint ℝ)) ∧
-      hyperbolicAxis ((r_t t).2.isHyperbolic_of_ne_one hb1) • (∞ : OnePoint ℝ) =
+      hyperbolicAxis ((r_t t).property.isHyperbolic_of_ne_one hb1) • (∞ : OnePoint ℝ) =
         F t (h_b • (∞ : OnePoint ℝ)) := fun t ↦ by
     obtain ⟨h0, hi⟩ := boundaryMap_fixedPoints_of_equivariant (hFeq t).2 hb1
     exact ⟨h0.symm, hi.symm⟩
@@ -610,7 +630,7 @@ theorem tendsto_unorientedAngleFn_fnTwist_zero_and_pi {g : ℕ} {hg : 2 ≤ g}
     have hu0 : Tendsto (fun t : ℝ ↦
         ‖(onePointCayleyEquiv (u t) : ℂ) - (onePointCayleyEquiv ζ : ℂ)‖) l (𝓝 0) := by
       simpa [sub_self, norm_zero] using
-        (((continuous_subtype_val.comp onePointCayleyEquiv.continuous).tendsto ζ).comp hu
+        (((continuous_subtypeVal.comp onePointCayleyEquiv.continuous).tendsto ζ).comp hu
           |>.sub_const (onePointCayleyEquiv ζ : ℂ)).norm
     refine squeeze_zero (fun _ ↦ mul_nonneg (norm_nonneg _) (norm_nonneg _)) (fun t ↦ ?_)
       (by simpa [zero_mul] using hu0.mul_const (2 : ℝ))
@@ -644,7 +664,7 @@ theorem tendsto_unorientedAngleFn_fnTwist_zero_and_pi {g : ℕ} {hg : 2 ≤ g}
     have htop_norm : Tendsto (fun t : ℝ ↦
         ‖(onePointCayleyEquiv (F t ξ) : ℂ) -
           (onePointCayleyEquiv (h_e • ((0 : ℝ) : OnePoint ℝ)) : ℂ)‖) atTop (𝓝 d0) :=
-      ((((continuous_subtype_val.comp onePointCayleyEquiv.continuous).tendsto _).comp hconv.2.1)
+      ((((continuous_subtypeVal.comp onePointCayleyEquiv.continuous).tendsto _).comp hconv.2.1)
         |>.sub_const _).norm
     have hbot_norm : Tendsto (fun t : ℝ ↦
         ‖(onePointCayleyEquiv (F t ξ) : ℂ) -
@@ -652,7 +672,7 @@ theorem tendsto_unorientedAngleFn_fnTwist_zero_and_pi {g : ℕ} {hg : 2 ≤ g}
       have hd0' : ‖(onePointCayleyEquiv (h_e • ((0 : ℝ) : OnePoint ℝ)) : ℂ) -
           (onePointCayleyEquiv (h_e • (∞ : OnePoint ℝ)) : ℂ)‖ = d0 := norm_sub_rev _ _
       rw [← hd0']
-      exact ((((continuous_subtype_val.comp onePointCayleyEquiv.continuous).tendsto _).comp
+      exact ((((continuous_subtypeVal.comp onePointCayleyEquiv.continuous).tendsto _).comp
         hconv.2.2) |>.sub_const _).norm
     exact ⟨⟨d0 / 2, half_pos hd0, htop_norm.eventually (eventually_ge_nhds (half_lt_self hd0))⟩,
       ⟨d0 / 2, half_pos hd0, hbot_norm.eventually (eventually_ge_nhds (half_lt_self hd0))⟩⟩
@@ -665,8 +685,8 @@ theorem tendsto_unorientedAngleFn_fnTwist_zero_and_pi {g : ℕ} {hg : 2 ≤ g}
     · left
       refine ⟨?_, ?_⟩
       · refine (tendsto_geodesicAxisUnorientedAngle_zero_of_endpoints_tendsto
-          (hg₁ := fun t ↦ (r_t t).2.isHyperbolic_of_ne_one ha.ne_one)
-          (hg₂ := fun t ↦ (r_t t).2.isHyperbolic_of_ne_one hb1) hinter_t ?_
+          (hg₁ := fun t ↦ (r_t t).property.isHyperbolic_of_ne_one ha.ne_one)
+          (hg₂ := fun t ↦ (r_t t).property.isHyperbolic_of_ne_one hb1) hinter_t ?_
           (lt_min hδL hδtop) ?_ ?_).congr fun t ↦ (h_angle_eq t).symm
         · simp only [ha_ax_t, hb_ax_t]
           exact hprod_zero_left (hei ▸ hconvR.2.1)
@@ -677,8 +697,8 @@ theorem tendsto_unorientedAngleFn_fnTwist_zero_and_pi {g : ℕ} {hg : 2 ≤ g}
             rw [(ha_ax_t t).2, (hb_ax_t t).1]
             exact (min_le_left _ _).trans (hsepL t).2
       · refine (tendsto_geodesicAxisUnorientedAngle_pi_of_endpoints_tendsto
-          (hg₁ := fun t ↦ (r_t t).2.isHyperbolic_of_ne_one ha.ne_one)
-          (hg₂ := fun t ↦ (r_t t).2.isHyperbolic_of_ne_one hb1) hinter_t ?_
+          (hg₁ := fun t ↦ (r_t t).property.isHyperbolic_of_ne_one ha.ne_one)
+          (hg₂ := fun t ↦ (r_t t).property.isHyperbolic_of_ne_one hb1) hinter_t ?_
           (lt_min hδL hδbot) ?_ ?_).congr fun t ↦ (h_angle_eq t).symm
         · simp only [ha_ax_t, hb_ax_t]
           exact hprod_zero_left (he0 ▸ hconvR.2.2)
@@ -691,8 +711,8 @@ theorem tendsto_unorientedAngleFn_fnTwist_zero_and_pi {g : ℕ} {hg : 2 ≤ g}
     · right
       refine ⟨?_, ?_⟩
       · refine (tendsto_geodesicAxisUnorientedAngle_pi_of_endpoints_tendsto
-          (hg₁ := fun t ↦ (r_t t).2.isHyperbolic_of_ne_one ha.ne_one)
-          (hg₂ := fun t ↦ (r_t t).2.isHyperbolic_of_ne_one hb1) hinter_t ?_
+          (hg₁ := fun t ↦ (r_t t).property.isHyperbolic_of_ne_one ha.ne_one)
+          (hg₂ := fun t ↦ (r_t t).property.isHyperbolic_of_ne_one hb1) hinter_t ?_
           (lt_min hδL hδtop) ?_ ?_).congr fun t ↦ (h_angle_eq t).symm
         · simp only [ha_ax_t, hb_ax_t]
           exact hprod_zero_left (hei ▸ hconvR.2.1)
@@ -703,8 +723,8 @@ theorem tendsto_unorientedAngleFn_fnTwist_zero_and_pi {g : ℕ} {hg : 2 ≤ g}
             rw [(ha_ax_t t).1, (hb_ax_t t).1]
             exact (min_le_left _ _).trans (hsepL t).1
       · refine (tendsto_geodesicAxisUnorientedAngle_zero_of_endpoints_tendsto
-          (hg₁ := fun t ↦ (r_t t).2.isHyperbolic_of_ne_one ha.ne_one)
-          (hg₂ := fun t ↦ (r_t t).2.isHyperbolic_of_ne_one hb1) hinter_t ?_
+          (hg₁ := fun t ↦ (r_t t).property.isHyperbolic_of_ne_one ha.ne_one)
+          (hg₂ := fun t ↦ (r_t t).property.isHyperbolic_of_ne_one hb1) hinter_t ?_
           (lt_min hδL hδbot) ?_ ?_).congr fun t ↦ (h_angle_eq t).symm
         · simp only [ha_ax_t, hb_ax_t]
           exact hprod_zero_left (he0 ▸ hconvR.2.2)
@@ -722,8 +742,8 @@ theorem tendsto_unorientedAngleFn_fnTwist_zero_and_pi {g : ℕ} {hg : 2 ≤ g}
     · right
       refine ⟨?_, ?_⟩
       · refine (tendsto_geodesicAxisUnorientedAngle_pi_of_endpoints_tendsto
-          (hg₁ := fun t ↦ (r_t t).2.isHyperbolic_of_ne_one ha.ne_one)
-          (hg₂ := fun t ↦ (r_t t).2.isHyperbolic_of_ne_one hb1) hinter_t ?_
+          (hg₁ := fun t ↦ (r_t t).property.isHyperbolic_of_ne_one ha.ne_one)
+          (hg₂ := fun t ↦ (r_t t).property.isHyperbolic_of_ne_one hb1) hinter_t ?_
           (lt_min hδL hδtop) ?_ ?_).congr fun t ↦ (h_angle_eq t).symm
         · simp only [ha_ax_t, hb_ax_t]
           exact hprod_zero_right (hei ▸ hconvR.2.1)
@@ -734,8 +754,8 @@ theorem tendsto_unorientedAngleFn_fnTwist_zero_and_pi {g : ℕ} {hg : 2 ≤ g}
           rw [(ha_ax_t t).1, (hb_ax_t t).1, ← he0]
           exact (min_le_right _ _).trans ht
       · refine (tendsto_geodesicAxisUnorientedAngle_zero_of_endpoints_tendsto
-          (hg₁ := fun t ↦ (r_t t).2.isHyperbolic_of_ne_one ha.ne_one)
-          (hg₂ := fun t ↦ (r_t t).2.isHyperbolic_of_ne_one hb1) hinter_t ?_
+          (hg₁ := fun t ↦ (r_t t).property.isHyperbolic_of_ne_one ha.ne_one)
+          (hg₂ := fun t ↦ (r_t t).property.isHyperbolic_of_ne_one hb1) hinter_t ?_
           (lt_min hδL hδbot) ?_ ?_).congr fun t ↦ (h_angle_eq t).symm
         · simp only [ha_ax_t, hb_ax_t]
           exact hprod_zero_right (he0 ▸ hconvR.2.2)
@@ -748,8 +768,8 @@ theorem tendsto_unorientedAngleFn_fnTwist_zero_and_pi {g : ℕ} {hg : 2 ≤ g}
     · left
       refine ⟨?_, ?_⟩
       · refine (tendsto_geodesicAxisUnorientedAngle_zero_of_endpoints_tendsto
-          (hg₁ := fun t ↦ (r_t t).2.isHyperbolic_of_ne_one ha.ne_one)
-          (hg₂ := fun t ↦ (r_t t).2.isHyperbolic_of_ne_one hb1) hinter_t ?_
+          (hg₁ := fun t ↦ (r_t t).property.isHyperbolic_of_ne_one ha.ne_one)
+          (hg₂ := fun t ↦ (r_t t).property.isHyperbolic_of_ne_one hb1) hinter_t ?_
           (lt_min hδL hδtop) ?_ ?_).congr fun t ↦ (h_angle_eq t).symm
         · simp only [ha_ax_t, hb_ax_t]
           exact hprod_zero_right (hei ▸ hconvR.2.1)
@@ -760,8 +780,8 @@ theorem tendsto_unorientedAngleFn_fnTwist_zero_and_pi {g : ℕ} {hg : 2 ≤ g}
           rw [(ha_ax_t t).2, (hb_ax_t t).1, ← he0]
           exact (min_le_right _ _).trans ht
       · refine (tendsto_geodesicAxisUnorientedAngle_pi_of_endpoints_tendsto
-          (hg₁ := fun t ↦ (r_t t).2.isHyperbolic_of_ne_one ha.ne_one)
-          (hg₂ := fun t ↦ (r_t t).2.isHyperbolic_of_ne_one hb1) hinter_t ?_
+          (hg₁ := fun t ↦ (r_t t).property.isHyperbolic_of_ne_one ha.ne_one)
+          (hg₂ := fun t ↦ (r_t t).property.isHyperbolic_of_ne_one hb1) hinter_t ?_
           (lt_min hδL hδbot) ?_ ?_).congr fun t ↦ (h_angle_eq t).symm
         · simp only [ha_ax_t, hb_ax_t]
           exact hprod_zero_right (he0 ▸ hconvR.2.2)
@@ -836,7 +856,7 @@ theorem fnTwist_unorientedAngleFn_bounded_away_pi_or_zero {g : ℕ} {hg : 2 ≤ 
   obtain ⟨r, rfl⟩ := exists_rep X
   have hb₁1 : b₁ ≠ 1 := axesIntersect_ne_one_left hinter
   have hb₂1 : b₂ ≠ 1 := axesIntersect_ne_one_right hinter
-  have hinter_r : AxesIntersect (r.1 b₁) (r.1 b₂) := (axesIntersect_mk r b₁ b₂).mp hinter
+  have hinter_r : AxesIntersect (r.val b₁) (r.val b₂) := (axesIntersect_mk r b₁ b₂).mp hinter
   obtain ⟨hh₁, hh₂, hne₁₂, y, hy₁, hy₂⟩ := (Fuchsian.axesIntersect_def _ _).mp hinter_r
   let h₁ := hyperbolicAxis hh₁
   let h₂ := hyperbolicAxis hh₂
@@ -846,29 +866,29 @@ theorem fnTwist_unorientedAngleFn_bounded_away_pi_or_zero {g : ℕ} {hg : 2 ≤ 
   let w₂ := h₂ • ((0 : ℝ) : OnePoint ℝ)
   have hfp_disj : Disjoint ({w₁, z₁} : Set (OnePoint ℝ)) {w₂, z₂} := by
     rw [Set.disjoint_left]; intro ξ hξ₁ hξ₂
-    have : DiscreteTopology r.1.range := ((isFuchsianSurfaceRep_def hg r.1).mp r.2).1
-    have : IsCancelSMul r.1.range ℍ := r.2.isCancelSMul
-    have : CompactSpace (MulAction.orbitRel.Quotient r.1.range ℍ) :=
-      ((isFuchsianSurfaceRep_def hg r.1).mp r.2).2.2.1
-    have hinj : Function.Injective r.1 := ((isFuchsianSurfaceRep_def hg r.1).mp r.2).2.1
-    let γ₁ : r.1.range := ⟨r.1 b₁, ⟨_, rfl⟩⟩
-    let γ₂ : r.1.range := ⟨r.1 b₂, ⟨_, rfl⟩⟩
+    have : DiscreteTopology r.val.range := ((isFuchsianSurfaceRep_def hg r.val).mp r.property).1
+    have : IsCancelSMul r.val.range ℍ := r.property.isCancelSMul
+    have : CompactSpace (MulAction.orbitRel.Quotient r.val.range ℍ) :=
+      ((isFuchsianSurfaceRep_def hg r.val).mp r.property).2.2.1
+    have hinj : Function.Injective r.val := ((isFuchsianSurfaceRep_def hg r.val).mp r.property).2.1
+    let γ₁ : r.val.range := ⟨r.val b₁, ⟨_, rfl⟩⟩
+    let γ₂ : r.val.range := ⟨r.val b₂, ⟨_, rfl⟩⟩
     have hγ₁1 : γ₁ ≠ 1 := fun h ↦ hb₁1 (hinj (by simpa [γ₁] using congrArg Subtype.val h))
     have hγ₂1 : γ₂ ≠ 1 := fun h ↦ hb₂1 (hinj (by simpa [γ₂] using congrArg Subtype.val h))
     have hfix₁ : (γ₁ : PSL(2, ℝ)) • ξ = ξ := by
-      change r.1 b₁ • ξ = ξ
+      change r.val b₁ • ξ = ξ
       rw [smul_eq_self_iff_of_isHyperbolic hh₁]
       rcases Set.mem_insert_iff.mp hξ₁ with rfl | hmem
       · exact Or.inl (hyperbolicAxis_smul_zero hh₁)
       · rw [Set.mem_singleton_iff.mp hmem]; exact Or.inr (hyperbolicAxis_smul_infty hh₁)
     have hfix₂ : (γ₂ : PSL(2, ℝ)) • ξ = ξ := by
-      change r.1 b₂ • ξ = ξ
+      change r.val b₂ • ξ = ξ
       rw [smul_eq_self_iff_of_isHyperbolic hh₂]
       rcases Set.mem_insert_iff.mp hξ₂ with rfl | hmem
       · exact Or.inl (hyperbolicAxis_smul_zero hh₂)
       · rw [Set.mem_singleton_iff.mp hmem]; exact Or.inr (hyperbolicAxis_smul_infty hh₂)
     have hcomm :=
-      (commute_and_eq_fixedPoints_of_shared_fixedPoint r.1.range hγ₁1 hγ₂1 hfix₁ hfix₂).1
+      (commute_and_eq_fixedPoints_of_shared_fixedPoint r.val.range hγ₁1 hγ₂1 hfix₁ hfix₂).1
     exact UpperHalfPlane.not_commute_of_axes_inter hh₁ hh₂ hne₁₂
       (by simpa [γ₁, γ₂] using congrArg Subtype.val hcomm)
   obtain ⟨x₀, hx₀, h_no_both⟩ : ∃ (x₀ : ℍ) (_ : x₀ ∉ liftAxesSet r a),
@@ -897,7 +917,7 @@ theorem fnTwist_unorientedAngleFn_bounded_away_pi_or_zero {g : ℕ} {hg : 2 ≤ 
   obtain ⟨r_t, F, hmk, hFeq, hstab, _⟩ := exists_lift_fnTwist r ha hx₀
   have hfix : ∀ (t : ℝ) (ξ : OnePoint ℝ), ξ ∈ limitSet (regionStabilizer r P) → F t ξ = ξ :=
     fun t ↦ boundaryMap_eq_self_on_limitSet_of_eq_on_regionStabilizer ha hx₀ (hFeq t).2 (hstab t)
-  have hinter_t : ∀ t : ℝ, AxesIntersect ((r_t t).1 b₁) ((r_t t).1 b₂) := fun t ↦ by
+  have hinter_t : ∀ t : ℝ, AxesIntersect ((r_t t).val b₁) ((r_t t).val b₂) := fun t ↦ by
     rw [← axesIntersect_mk]
     exact (axesIntersect_iff_const (mk (r_t t)) (mk r) b₁ b₂).mpr hinter
   have hb₁_end : ∀ {ξ : OnePoint ℝ}, (ξ = w₁ ∨ ξ = z₁) →
@@ -1045,18 +1065,18 @@ theorem fnTwist_unorientedAngleFn_bounded_away_pi_up_to_inv {g : ℕ} {hg : 2 �
     linarith [hlb t]
 
 private lemma eq_or_eq_inv_of_commute_primitive {g : ℕ} (hg : 2 ≤ g)
-    {a b : Orientable g 0} (ha : ¬ Group.IsProperPower a) (hb : ¬ Group.IsProperPower b)
+    {a b : Orientable g 0} (ha : ¬ IsProperPower a) (hb : ¬ IsProperPower b)
     (hcomm : Commute a b) :
     b = a ∨ b = a⁻¹ := by
   let r : { ρ : Orientable g 0 →* PSL(2, ℝ) // IsFuchsianSurfaceRep hg ρ } :=
     ⟨basepointRep hg, isFuchsianSurfaceRep_basepoint hg⟩
-  have ha1 := Group.ne_one_of_not_isProperPower ha
-  have hb1 := Group.ne_one_of_not_isProperPower hb
+  have ha1 := ne_one_of_not_isProperPower ha
+  have hb1 := ne_one_of_not_isProperPower hb
   apply eq_or_eq_inv_of_range_geodesicLine_eq r ha hb
   by_contra hne
   exact UpperHalfPlane.not_commute_of_axes_inter
-    (r.2.isHyperbolic_of_ne_one ha1) (r.2.isHyperbolic_of_ne_one hb1) hne
-    (by simpa [map_mul] using congrArg r.1 hcomm.eq)
+    (r.property.isHyperbolic_of_ne_one ha1) (r.property.isHyperbolic_of_ne_one hb1) hne
+    (by simpa [map_mul] using congrArg r.val hcomm.eq)
 
 private lemma axesIntersect_conj_teich {g : ℕ} {hg : 2 ≤ g} (X : TeichmullerSpace hg)
     (c a₁ a₂ : Orientable g 0) :
@@ -1074,33 +1094,35 @@ private lemma not_axesIntersect_self_conj_of_isSimpleElt {g : ℕ} {hg : 2 ≤ g
   obtain ⟨_, _, hne_ax, z, hz1, hz2⟩ := (Fuchsian.axesIntersect_def _ _).mp
     ((axesIntersect_iff_basepoint (basepoint hg) _ _).mp hint)
   have hs_rep := ((isSimpleElt_iff_simpleAxis_rep r0 a).mp ha).2
-  have hL1 : Set.range (geodesicLine (hyperbolicAxis (r0.2.isHyperbolic_of_ne_one
+  have hL1 : Set.range (geodesicLine (hyperbolicAxis (r0.property.isHyperbolic_of_ne_one
       (axesIntersect_ne_one_left hint)))) =
-      r0.1 d₂ • Set.range (geodesicLine (hyperbolicAxis
-        (r0.2.isHyperbolic_of_ne_one ha.ne_one))) := by
-    convert range_geodesicLine_hyperbolicAxis_conj (r0.1 d₂)
-      (r0.2.isHyperbolic_of_ne_one ha.ne_one); simp [map_mul, map_inv]
-  have hL2 : Set.range (geodesicLine (hyperbolicAxis (r0.2.isHyperbolic_of_ne_one
+      r0.val d₂ • Set.range (geodesicLine (hyperbolicAxis
+        (r0.property.isHyperbolic_of_ne_one ha.ne_one))) := by
+    convert range_geodesicLine_hyperbolicAxis_conj (r0.val d₂)
+      (r0.property.isHyperbolic_of_ne_one ha.ne_one); simp [map_mul, map_inv]
+  have hL2 : Set.range (geodesicLine (hyperbolicAxis (r0.property.isHyperbolic_of_ne_one
       (axesIntersect_ne_one_right hint)))) =
-      r0.1 d₁ • Set.range (geodesicLine (hyperbolicAxis
-        (r0.2.isHyperbolic_of_ne_one ha.ne_one))) := by
-    convert range_geodesicLine_hyperbolicAxis_conj (r0.1 d₁)
-      (r0.2.isHyperbolic_of_ne_one ha.ne_one); simp [map_mul, map_inv]
-  rcases (isSimpleAxis_iff r0.1.range _).mp hs_rep (r0.1 (d₂⁻¹ * d₁)) ⟨_, rfl⟩ with
+      r0.val d₁ • Set.range (geodesicLine (hyperbolicAxis
+        (r0.property.isHyperbolic_of_ne_one ha.ne_one))) := by
+    convert range_geodesicLine_hyperbolicAxis_conj (r0.val d₁)
+      (r0.property.isHyperbolic_of_ne_one ha.ne_one); simp [map_mul, map_inv]
+  rcases (isSimpleAxis_iff r0.val.range _).mp hs_rep (r0.val (d₂⁻¹ * d₁)) ⟨_, rfl⟩ with
     hsame | hdisj
   · apply hne_ax
     rw [hL1, hL2]
-    have := congrArg (r0.1 d₂ • ·) hsame
+    have := congrArg (r0.val d₂ • ·) hsame
     simpa [map_mul, map_inv, mul_smul, smul_inv_smul] using this.symm
-  · have hz2' : (r0.1 d₂)⁻¹ • z ∈ r0.1 (d₂⁻¹ * d₁) •
-        Set.range (geodesicLine (hyperbolicAxis (r0.2.isHyperbolic_of_ne_one ha.ne_one))) := by
+  · have hz2' : (r0.val d₂)⁻¹ • z ∈ r0.val (d₂⁻¹ * d₁) •
+        Set.range (geodesicLine (hyperbolicAxis
+            (r0.property.isHyperbolic_of_ne_one ha.ne_one))) := by
       rw [hL2] at hz2
       simpa [map_mul, map_inv, mul_smul] using
-        Set.smul_mem_smul_set (a := (r0.1 d₂)⁻¹) hz2
-    have hz1' : (r0.1 d₂)⁻¹ • z ∈
-        Set.range (geodesicLine (hyperbolicAxis (r0.2.isHyperbolic_of_ne_one ha.ne_one))) := by
+        Set.smul_mem_smul_set (a := (r0.val d₂)⁻¹) hz2
+    have hz1' : (r0.val d₂)⁻¹ • z ∈
+        Set.range (geodesicLine (hyperbolicAxis
+            (r0.property.isHyperbolic_of_ne_one ha.ne_one))) := by
       rw [hL1] at hz1
-      simpa [inv_smul_smul] using Set.smul_mem_smul_set (a := (r0.1 d₂)⁻¹) hz1
+      simpa [inv_smul_smul] using Set.smul_mem_smul_set (a := (r0.val d₂)⁻¹) hz1
     exact Set.disjoint_left.mp hdisj hz2' hz1'
 
 /-- **Rigidity of constant angle differences for single-intersection simple pairs**: if `(a₁, a₂)`
@@ -1110,7 +1132,7 @@ C` for all `X : TeichmullerSpace hg`, then `C = 0` and `(b₁, b₂)` is simulta
 `Orientable g 0` to `(a₁, a₂)`, `(a₁⁻¹, a₂⁻¹)`, `(a₂, a₁)`, or `(a₂⁻¹, a₁⁻¹)`. -/
 theorem eq_zero_and_simultaneous_conj_of_unorientedAngleFn_sub_const {g : ℕ} {hg : 2 ≤ g}
     {a₁ a₂ b₁ b₂ : Orientable g 0} (hpair : SingleIntersectionPair hg a₁ a₂)
-    (hb₁_prim : ¬ Group.IsProperPower b₁) (hb₂_prim : ¬ Group.IsProperPower b₂)
+    (hb₁_prim : ¬ IsProperPower b₁) (hb₂_prim : ¬ IsProperPower b₂)
     (hb_inter : axesIntersect (basepoint hg) b₁ b₂) {C : ℝ}
     (hconst : ∀ X : TeichmullerSpace hg,
       unorientedAngleFn X a₁ a₂ - unorientedAngleFn X b₁ b₂ = C) :
@@ -1206,8 +1228,8 @@ theorem eq_zero_and_simultaneous_conj_of_unorientedAngleFn_sub_const {g : ℕ} {
         (d₂ * a₂ * d₂⁻¹)).mpr hint'
       rw [← h] at hint_i
       exact not_axesIntersect_self_conj_of_isSimpleElt hs₁ d₁ d₂ hint_i
-  have hprim_conj : ∀ {x : Orientable g 0}, ¬ Group.IsProperPower x →
-      ∀ c : Orientable g 0, ¬ Group.IsProperPower (c * x * c⁻¹) :=
+  have hprim_conj : ∀ {x : Orientable g 0}, ¬ IsProperPower x →
+      ∀ c : Orientable g 0, ¬ IsProperPower (c * x * c⁻¹) :=
     fun hx c hpow ↦ hx (by
       simpa [mul_assoc] using hpow.map (MulAut.conj c⁻¹).toMonoidHom)
   have h_not_pi_sub : ¬ ∀ X : TeichmullerSpace hg,

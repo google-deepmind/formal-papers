@@ -48,6 +48,9 @@ factorization height at most `3 * Fintype.card S` under standard Lean axioms.
   `doi:10.1007/b104443`.
 * J. M. Howie, *Fundamentals of Semigroup Theory*, Oxford University Press, 1995,
   `doi:10.1093/oso/9780198511946.001.0001`, `ISBN 0-19-851194-9`.
+* Romain Bourneuf, Gwenaël Joret, Piotr Micek, Martin Milanič, Michał Pilipczuk, *Tree
+  decompositions whose trees are subgraphs: An application of Simon's factorization*,
+  arXiv:2602.24270 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -211,12 +214,12 @@ noncomputable def factorizationHeight (w : FreeSemigroup S) : ℕ :=
       max u.factorizationHeight v.factorizationHeight = m) ∨
     (∃ (F : FreeSemigroup (FreeSemigroup S)) (_ : 2 ≤ F.length) (_ : FreeSemigroup.lift id F = w),
       (∃ e : S, IsIdempotentElem e ∧ ∀ u ∈ F.head :: F.tail, eval u = e) ∧
-      (F.head :: F.tail).attach.foldr (fun u acc ↦ max u.1.factorizationHeight acc) 0 = m)}
+      (F.head :: F.tail).attach.foldr (fun u acc ↦ max u.val.factorizationHeight acc) 0 = m)}
 termination_by w.length
 decreasing_by
   · exact ‹u * v = w› ▸ length_lt_of_mul_left u v
   · exact ‹u * v = w› ▸ length_lt_of_mul_right u v
-  · exact ‹FreeSemigroup.lift id F = w› ▸ length_lt_of_mem_unranked ‹2 ≤ F.length› u.2
+  · exact ‹FreeSemigroup.lift id F = w› ▸ length_lt_of_mem_unranked ‹2 ≤ F.length› u.property
 
 /-- Maximum factorization height across a list of words `ws : List (FreeSemigroup S)`. -/
 noncomputable def maxFactorHeight (ws : List (FreeSemigroup S)) : ℕ :=
@@ -254,7 +257,7 @@ theorem maxFactorHeight_le_iff {ws : List (FreeSemigroup S)} {B : ℕ} :
       max_le (h u List.mem_cons_self) (ih fun v hv ↦ h v (List.mem_cons_of_mem u hv))
 
 private lemma foldr_attach_factorizationHeight (ws : List (FreeSemigroup S)) :
-    ws.attach.foldr (fun u acc ↦ max u.1.factorizationHeight acc) 0 = maxFactorHeight ws := by
+    ws.attach.foldr (fun u acc ↦ max u.val.factorizationHeight acc) 0 = maxFactorHeight ws := by
   induction ws with
   | nil => rfl
   | cons _ _ ih =>
@@ -353,9 +356,9 @@ private lemma factorizationHeight_prodList_le_of_idempotent {ws : List (FreeSemi
 
 private lemma factorizationHeight_prodList_blocks_le
     {Bs : List { B : List (FreeSemigroup S) // B ≠ [] }} (hBs : Bs ≠ []) {e : S}
-    (he : IsIdempotentElem e) (heval : ∀ B ∈ Bs, eval (prodList B.1 B.2) = e)
-    {K : ℕ} (hht : ∀ B ∈ Bs, (prodList B.1 B.2).factorizationHeight ≤ K) :
-    (prodList (Bs.map fun B ↦ prodList B.1 B.2) (map_ne_nil _ hBs)).factorizationHeight ≤
+    (he : IsIdempotentElem e) (heval : ∀ B ∈ Bs, eval (prodList B.val B.property) = e)
+    {K : ℕ} (hht : ∀ B ∈ Bs, (prodList B.val B.property).factorizationHeight ≤ K) :
+    (prodList (Bs.map fun B ↦ prodList B.val B.property) (map_ne_nil _ hBs)).factorizationHeight ≤
       K + 1 := by
   rcases Bs with _ | ⟨B₁, _ | ⟨_, _⟩⟩
   · exact absurd rfl hBs
@@ -719,13 +722,14 @@ private lemma exists_idempotent_pair_blocks {s₀ : S} :
       ∀ (e : S) (R₀ : Finset S), IsIdempotentElem e → e ∈ R₀ →
         rClassFinset (eval (ws.head hws)) = R₀ →
         ∃ (Bs : List { B : List (FreeSemigroup S) // B ≠ [] }) (R : List (FreeSemigroup S))
-          (hR : R ≠ []), (∀ B ∈ Bs, (∀ u ∈ B.1, u ∈ ws) ∧ eval (prodList B.1 B.2) = e ∧
-            rClassFinset (eval (B.1.head B.2)) = R₀ ∧ (∀ x ∈ cutPairs B.1, x ∈ cutPairs ws) ∧
-            (e, R₀) ∉ pairFinset B.1) ∧ (∀ u ∈ R, u ∈ ws) ∧
+          (hR : R ≠ []), (∀ B ∈ Bs, (∀ u ∈ B.val, u ∈ ws) ∧ eval (prodList B.val B.property) = e ∧
+            rClassFinset (eval (B.val.head B.property)) = R₀ ∧
+                (∀ x ∈ cutPairs B.val, x ∈ cutPairs ws) ∧
+            (e, R₀) ∉ pairFinset B.val) ∧ (∀ u ∈ R, u ∈ ws) ∧
           eval (prodList R hR) ∈ jClassFinset s₀ ∧
           rClassFinset (eval (R.head hR)) = R₀ ∧ (∀ x ∈ cutPairs R, x ∈ cutPairs ws) ∧
           (e, R₀) ∉ pairFinset R ∧ ((Bs = [] ∧ R = ws) ∨ ∃ hBs : Bs ≠ [], prodList ws hws =
-            prodList (Bs.map fun B ↦ prodList B.1 B.2) (map_ne_nil _ hBs) * prodList R hR ∧
+            prodList (Bs.map fun B ↦ prodList B.val B.property) (map_ne_nil _ hBs) * prodList R hR ∧
             ∃ pref, cutPairs ws = pref ++ (e, R₀) :: cutPairs R) := by
   classical
   intro n
@@ -889,16 +893,17 @@ private lemma factorizationHeight_prodList_le_add_three_mul {s₀ : S} {H : ℕ}
             rw [prodList_singleton]
             exact huH u_last (hcat ▸ List.mem_append_right L (hR_sub u_last List.mem_cons_self))
           -- Step 4: Bound each block `B ∈ Bs` by the IH (`≤ k - 1` cut-pairs) and combine.
-          have hB_ht : ∀ B ∈ Bs, (prodList B.1 B.2).factorizationHeight ≤ H + 3 * (k - 1) := by
+          have hB_ht : ∀ B ∈ Bs, (prodList B.val B.property).factorizationHeight ≤
+              H + 3 * (k - 1) := by
             intro B hB
             obtain ⟨hB_sub, hB_ev, _, hB_cp, hB_not⟩ := hBs B hB
             let f : S × Finset S → S × Finset S := fun x ↦ (π.1 * x.1, x.2)
-            have hf_inj : Set.InjOn f (pairFinset B.1 : Set (S × Finset S)) := by
+            have hf_inj : Set.InjOn f (pairFinset B.val : Set (S × Finset S)) := by
               intro x₁ hx₁ x₂ hx₂ hf_eq
               have hsnd := congrArg Prod.snd hf_eq
               exact Prod.ext (hinj (mem_R₀_of_cp (hB_cp x₁ (mem_pairFinset.mp hx₁)))
                 (mem_R₀_of_cp (hB_cp x₂ (mem_pairFinset.mp hx₂))) (congrArg Prod.fst hf_eq)) hsnd
-            have hf_sub : (pairFinset B.1).image f ⊆ (pairFinset us).erase π := by
+            have hf_sub : (pairFinset B.val).image f ⊆ (pairFinset us).erase π := by
               intro y hy
               obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hy
               have hx_R' := hB_cp x (mem_pairFinset.mp hx)
@@ -909,12 +914,13 @@ private lemma factorizationHeight_prodList_le_add_three_mul {s₀ : S} {H : ℕ}
                 ((congrArg Prod.fst hfeq).trans hpe.symm)
               have hx2 := congrArg Prod.snd hfeq
               exact (Prod.ext hx1 hx2 : x = (e, π.2)) ▸ hx
-            have hB_card : (pairFinset B.1).card ≤ k - 1 := by
+            have hB_card : (pairFinset B.val).card ≤ k - 1 := by
               have := Finset.card_image_of_injOn hf_inj
               have := Finset.card_le_card hf_sub
               have := Finset.card_erase_of_mem (mem_pairFinset.mpr hπ_mem)
               omega
-            exact ih (k - 1) (by omega) B.1 B.2 hB_card (fun u hu ↦ hR'_mem u (hB_sub u hu))
+            exact ih (k - 1) (by omega) B.val B.property hB_card (fun u hu ↦ hR'_mem u
+                (hB_sub u hu))
               (hB_ev ▸ mem_jClassFinset.mpr he_J)
               (fun u hu ↦ huH u (hcat ▸ List.mem_append_right L (hB_sub u hu)))
           rw [hus_prod, hR'_prod_eq, ← mul_assoc]
@@ -1057,7 +1063,7 @@ private lemma factorizationHeight_le_three_mul_jUpper {S : Type*} [Semigroup S] 
           have he₀_in_J := mem_jClassFinset.mpr (hRe₀.greenD.greenJ.trans hu₁_J)
           have hM_ht := factorizationHeight_prodList_blocks_le hBs_ne he₀_idem
             (fun B hB ↦ (hBs B hB).2.1) fun B hB ↦
-              factorizationHeight_prodList_le_of_not_mem_pairFinset B.2
+              factorizationHeight_prodList_le_of_not_mem_pairFinset B.property
                 (fun u hu ↦ huJ u ((hBs B hB).1 u hu)) ((hBs B hB).2.1 ▸ he₀_in_J)
                 (fun u hu ↦ huH u ((hBs B hB).1 u hu)) hu₁_in he₀_mem
                 (hBs B hB).2.2.1 (hBs B hB).2.2.2.2

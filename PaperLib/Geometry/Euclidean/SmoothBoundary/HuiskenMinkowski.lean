@@ -103,6 +103,8 @@ specializations):
 * G. Huisken, T. Ilmanen, *The inverse mean curvature flow and the Riemannian Penrose inequality*,
   J. Differential Geom. **59** (2001), no. 3, 353–437, DOI: `10.4310/jdg/1090349447`.
 * H. Minkowski, *Volumen und Oberfläche*, Math. Ann. **57** (1903), 447–495.
+* Otis Chodosh, Ian Ruohoniemi, *On minimizers in the liquid drop model*, arXiv:2401.04822
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

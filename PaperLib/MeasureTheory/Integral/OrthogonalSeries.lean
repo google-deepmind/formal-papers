@@ -50,6 +50,12 @@ non-vacuity and sharpness witnesses.
   `MeasureTheory.orthogonalSeries_count_witness`,
   `MeasureTheory.exists_not_integrable_mul_of_not_summable`,
   `MeasureTheory.exists_not_integral_mul_eq_of_orthogonal_of_not_summable`.
+
+## References
+
+* Michael A. Baeder, Howard S. Cohl, Hans Volkmer, *Generalizations of generating functions for
+  higher continuous hypergeometric orthogonal polynomials in the Askey scheme*, arXiv:1405.1918
+  (2014) (source licensed under CC-PDDC).
 -/
 
 public section
@@ -201,7 +207,7 @@ section TriangularSummation
 
 private def triangularEquiv : ℕ × ℕ ≃ Σ n : ℕ, Fin (n + 1) where
   toFun p := ⟨p.1 + p.2, ⟨p.1, Nat.lt_succ_of_le (Nat.le_add_right p.1 p.2)⟩⟩
-  invFun q := (q.2.1, q.1 - q.2.1)
+  invFun q := (q.2.val, q.1 - q.2.val)
   left_inv p := by
     ext <;> dsimp
     exact Nat.add_sub_cancel_left p.1 p.2
@@ -212,7 +218,7 @@ private def triangularEquiv : ℕ × ℕ ≃ Σ n : ℕ, Fin (n + 1) where
     exact (Fin.heq_ext_iff (by dsimp; rw [hkn])).mpr rfl
 
 private lemma triangularEquiv_apply (p : ℕ × ℕ) :
-    (triangularEquiv p).1 = p.1 + p.2 ∧ (triangularEquiv p).2.1 = p.1 :=
+    (triangularEquiv p).1 = p.1 + p.2 ∧ (triangularEquiv p).2.val = p.1 :=
   ⟨rfl, rfl⟩
 
 /-- Weighted $\ell^1$ summability from an upper-triangular nonnegative majorant: if
@@ -224,8 +230,8 @@ theorem summable_norm_tsum_add_mul_of_triangular {A : ℕ → ℕ → ℝ} {s : 
     (hd_le : ∀ k, ‖d k‖ ≤ ∑' m, A (k + m) k)
     (hrow_sum : Summable (fun n ↦ ∑ k ∈ range (n + 1), A n k * s k)) :
     Summable (fun k ↦ ‖d k‖ * s k) := by
-  let f : (Σ n : ℕ, Fin (n + 1)) → ℝ := fun q ↦ A q.1 q.2.1 * s q.2.1
-  have hf_nonneg : ∀ q, 0 ≤ f q := fun q ↦ mul_nonneg (hA_nonneg q.1 q.2.1) (hs_nonneg q.2.1)
+  let f : (Σ n : ℕ, Fin (n + 1)) → ℝ := fun q ↦ A q.1 q.2.val * s q.2.val
+  have hf_nonneg : ∀ q, 0 ≤ f q := fun q ↦ mul_nonneg (hA_nonneg q.1 q.2.val) (hs_nonneg q.2.val)
   have hf_sum : Summable f := by
     refine (summable_sigma_of_nonneg hf_nonneg).2 ⟨fun n ↦ hasSum_fintype _ |>.summable, ?_⟩
     have hsum_eq : (fun n ↦ ∑' k : Fin (n + 1), f ⟨n, k⟩) =
@@ -255,7 +261,7 @@ theorem tsum_sum_range_eq_tsum_add {a : ℕ → ℕ → ℂ}
     (∀ k, Summable (fun m ↦ a (k + m) k)) ∧
       Summable (fun k ↦ ∑' m, a (k + m) k) ∧
       ∑' n, ∑ k ∈ range (n + 1), a n k = ∑' k, ∑' m, a (k + m) k := by
-  let g : (Σ n : ℕ, Fin (n + 1)) → ℂ := fun q ↦ a q.1 q.2.1
+  let g : (Σ n : ℕ, Fin (n + 1)) → ℂ := fun q ↦ a q.1 q.2.val
   have hg_norm : Summable (fun q ↦ ‖g q‖) := by
     refine (summable_sigma_of_nonneg fun q ↦ norm_nonneg (g q)).2
       ⟨fun n ↦ hasSum_fintype _ |>.summable, ?_⟩
@@ -361,7 +367,7 @@ private lemma hasSum_poisson_cos (x : ℝ) :
     Complex.ofRealCLM.hasSum hre
   refine hofReal.congr_fun fun n ↦ ?_
   have hzn : z ^ n = (1 / 2 : ℂ) ^ n * Complex.exp ((((n : ℝ) * x : ℝ) : ℂ) * Complex.I) := by
-    rw [mul_pow, ← Complex.exp_nat_mul]
+    rw [mul_pow, ← Complex.exp_natCast_mul]
     congr 2
     push_cast
     ring

@@ -42,6 +42,11 @@ Corollary 6.10):
 * `Module.hasFiniteGoldieDim_iff_uniformDim_lt_top`, `Module.HasFiniteGoldieDim.prod_iff`
 * `Module.uniformDim_pi`, `Module.uniformDim_finsupp`
 * `Module.uniformDim_int_prod`, `Module.uniformDim_fin_fun_int`
+
+## References
+
+* Laura Cossu, *Some applications of a new approach to factorization*, arXiv:2312.08145 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -979,7 +984,7 @@ private lemma exists_disjoint_unbounded_submodule_of_uniformDim_eq_top
           refine disjoint_sup_right_of_disjoint_sup_left (hUind i') ?_
           exact hSK'_disj.mono_left (sup_le (le_iSup U i') (iSup₂_le fun r _ ↦ le_iSup U r)))
   have hprefix : ∀ (m d : ℕ) (k : Fin (m + 2)),
-      (step (m + d)).1 ⟨k.1, by omega⟩ = (step m).1 k := by
+      (step (m + d)).val ⟨k.val, by omega⟩ = (step m).val k := by
     intro m d
     induction d with
     | zero =>
@@ -987,50 +992,51 @@ private lemma exists_disjoint_unbounded_submodule_of_uniformDim_eq_top
       rfl
     | succ d ih =>
       intro k
-      have hcast : (⟨k.1, by omega⟩ : Fin (m + (d + 1) + 2)) =
-          Fin.castSucc ⟨k.1, by omega⟩ := rfl
+      have hcast : (⟨k.val, by omega⟩ : Fin (m + (d + 1) + 2)) =
+          Fin.castSucc ⟨k.val, by omega⟩ := rfl
       rw [hcast]
-      change Fin.snoc (α := fun _ ↦ Submodule R M) (step (m + d)).1 _
-        (Fin.castSucc ⟨k.1, by omega⟩) = (step m).1 k
+      change Fin.snoc (α := fun _ ↦ Submodule R M) (step (m + d)).val _
+        (Fin.castSucc ⟨k.val, by omega⟩) = (step m).val k
       rw [Fin.snoc_castSucc]
       exact ih k
-  let f : ℕ → Submodule R M := fun n ↦ (step n).1 (Fin.last (n + 1))
-  refine (Module.hasFiniteGoldieDim_iff.mp hfg) ⟨f, fun n ↦ (step n).2.2.1 _, ?_⟩
+  let f : ℕ → Submodule R M := fun n ↦ (step n).val (Fin.last (n + 1))
+  refine (Module.hasFiniteGoldieDim_iff.mp hfg) ⟨f, fun n ↦ (step n).property.2.1 _, ?_⟩
   rw [iSupIndep_iff_supIndep]
   intro s
   let m : ℕ := s.sup id
   have hkm_all : ∀ k ∈ s, k ≤ m := fun k hk ↦ Finset.le_sup (f := id) hk
   have hsub_aux : ∀ (m₀ k d : ℕ) (hmd : m₀ = k + d) (hk : k + 1 < m₀ + 2),
-      f k = (step m₀).1 ⟨k + 1, hk⟩ := by
+      f k = (step m₀).val ⟨k + 1, hk⟩ := by
     intro m₀ k d hmd hk
     subst hmd
     have heq := hprefix k d (Fin.last (k + 1))
-    have hfin_eq : (step (k + d)).1 ⟨(Fin.last (k + 1)).1, by omega⟩ =
-        (step (k + d)).1 ⟨k + 1, hk⟩ := by
+    have hfin_eq : (step (k + d)).val ⟨(Fin.last (k + 1)).val, by omega⟩ =
+        (step (k + d)).val ⟨k + 1, hk⟩ := by
       congr 1
     exact (hfin_eq.symm.trans heq).symm
-  have hsub : ∀ (k : ℕ) (hk : k ∈ s), f k = (step m).1 ⟨k + 1, by
+  have hsub : ∀ (k : ℕ) (hk : k ∈ s), f k = (step m).val ⟨k + 1, by
       have := hkm_all k hk
       omega⟩ := by
     intro k hk
     obtain ⟨d, hmd⟩ := Nat.exists_eq_add_of_le (hkm_all k hk)
     exact hsub_aux m k d hmd _
   let emb : Fin (s.card) ↪ Fin (m + 2) :=
-    ⟨fun i ↦ ⟨(s.equivFin.symm i).1 + 1, by
-        have hk : (s.equivFin.symm i).1 ≤ m := Finset.le_sup (f := id) (s.equivFin.symm i).2
+    ⟨fun i ↦ ⟨(s.equivFin.symm i).val + 1, by
+        have hk : (s.equivFin.symm i).val ≤ m := Finset.le_sup (f :=
+            id) (s.equivFin.symm i).property
         omega⟩,
       fun i j h ↦ by
-        have h1 : (s.equivFin.symm i).1 = (s.equivFin.symm j).1 := Nat.succ.inj (Fin.mk.inj h)
+        have h1 : (s.equivFin.symm i).val = (s.equivFin.symm j).val := Nat.succ.inj (Fin.mk.inj h)
         exact s.equivFin.symm.injective (Subtype.ext h1)⟩
-  have hfin_ind : (Finset.univ.map emb).SupIndep (step m).1 :=
-    (iSupIndep_iff_supIndep.mp (step m).2.2.2.2) _
+  have hfin_ind : (Finset.univ.map emb).SupIndep (step m).val :=
+    (iSupIndep_iff_supIndep.mp (step m).property.2.2.2) _
   rw [Finset.supIndep_iff_disjoint_erase] at hfin_ind ⊢
   intro k hk
   have hkm : k ≤ m := Finset.le_sup (f := id) hk
   have hidx : ⟨k + 1, by omega⟩ ∈ Finset.univ.map emb :=
     Finset.mem_map.mpr
       ⟨s.equivFin ⟨k, hk⟩, Finset.mem_univ _,
-        Fin.ext (by change (s.equivFin.symm (s.equivFin ⟨k, hk⟩)).1 + 1 = k + 1; simp)⟩
+        Fin.ext (by change (s.equivFin.symm (s.equivFin ⟨k, hk⟩)).val + 1 = k + 1; simp)⟩
   have hd := hfin_ind _ hidx
   rw [hsub k hk]
   refine hd.mono_right ?_
@@ -1044,7 +1050,7 @@ private lemma exists_disjoint_unbounded_submodule_of_uniformDim_eq_top
     exact hjk (Nat.succ.inj (Fin.mk.inj heq))
   · exact Finset.mem_map.mpr
       ⟨s.equivFin ⟨j, hj_mem⟩, Finset.mem_univ _,
-        Fin.ext (by change (s.equivFin.symm (s.equivFin ⟨j, hj_mem⟩)).1 + 1 = j + 1; simp)⟩
+        Fin.ext (by change (s.equivFin.symm (s.equivFin ⟨j, hj_mem⟩)).val + 1 = j + 1; simp)⟩
 
 variable (R M) in
 /-- Over any ring $R$, a left $R$-module $M$ has finite Goldie dimension
@@ -1069,18 +1075,19 @@ theorem Module.hasFiniteGoldieDim_iff_uniformDim_lt_top :
          (Classical.choose_spec (Classical.choose_spec h0)).2.2.2.1,
          (Classical.choose_spec (Classical.choose_spec h0)).2.2.2.2⟩)
       (fun _ ih ↦
-        let hn := hex ih.1.2 ih.2.2.2
+        let hn := hex ih.val.2 ih.property.2.2
         ⟨(Classical.choose hn, Classical.choose (Classical.choose_spec hn)),
           (Classical.choose_spec (Classical.choose_spec hn)).2.2.1,
           (Classical.choose_spec (Classical.choose_spec hn)).2.2.2.1,
           (Classical.choose_spec (Classical.choose_spec hn)).2.2.2.2⟩)
   have hstep_le : ∀ n : ℕ,
-      (pair (n + 1)).1.1 ≤ (pair n).1.2 ∧ (pair (n + 1)).1.2 ≤ (pair n).1.2 := fun n ↦
-    ⟨(Classical.choose_spec (Classical.choose_spec (hex (pair n).1.2 (pair n).2.2.2))).1,
-      (Classical.choose_spec (Classical.choose_spec (hex (pair n).1.2 (pair n).2.2.2))).2.1⟩
-  let f : ℕ → Submodule R M := fun n ↦ (pair n).1.1
+      (pair (n + 1)).val.1 ≤ (pair n).val.2 ∧ (pair (n + 1)).val.2 ≤ (pair n).val.2 := fun n ↦
+    ⟨(Classical.choose_spec (Classical.choose_spec (hex (pair n).val.2 (pair n).property.2.2))).1,
+      (Classical.choose_spec (Classical.choose_spec (hex (pair n).val.2
+          (pair n).property.2.2))).2.1⟩
+  let f : ℕ → Submodule R M := fun n ↦ (pair n).val.1
   have hind_prefix : ∀ k : ℕ,
-      Disjoint (⨆ n < k, f n) ((pair k).1.1 ⊔ (pair k).1.2) ∧ f k ⊓ (⨆ n < k, f n) = ⊥ := by
+      Disjoint (⨆ n < k, f n) ((pair k).val.1 ⊔ (pair k).val.2) ∧ f k ⊓ (⨆ n < k, f n) = ⊥ := by
     intro k
     induction k with
     | zero =>
@@ -1096,19 +1103,19 @@ theorem Module.hasFiniteGoldieDim_iff_uniformDim_lt_top :
         · exact iSup₂_le fun n hn ↦
             le_iSup₂ (f := fun r (_ : r < k + 1) ↦ f r) n (Nat.lt_succ_of_lt hn)
         · exact le_iSup₂ (f := fun r (_ : r < k + 1) ↦ f r) k (Nat.lt_succ_self k)
-      have hdisj_pk2 : Disjoint (pair k).1.2 ((⨆ n < k, f n) ⊔ (pair k).1.1) :=
+      have hdisj_pk2 : Disjoint (pair k).val.2 ((⨆ n < k, f n) ⊔ (pair k).val.1) :=
         disjoint_sup_right_of_disjoint_sup_left
-          (b := (pair k).1.1) (c := ⨆ n < k, f n)
-          (pair k).2.2.1.symm
+          (b := (pair k).val.1) (c := ⨆ n < k, f n)
+          (pair k).property.2.1.symm
           (by rw [sup_comm]; exact ih.1.symm)
-      have hdisj_all_pk2 : Disjoint (⨆ n < k + 1, f n) (pair k).1.2 := by
+      have hdisj_all_pk2 : Disjoint (⨆ n < k + 1, f n) (pair k).val.2 := by
         rw [hsup_succ]
         exact hdisj_pk2.symm
-      have hdisj_next : Disjoint (⨆ n < k + 1, f n) ((pair (k + 1)).1.1 ⊔ (pair (k + 1)).1.2) :=
+      have hdisj_next : Disjoint (⨆ n < k + 1, f n) ((pair (k + 1)).val.1 ⊔ (pair (k + 1)).val.2) :=
         hdisj_all_pk2.mono_right (sup_le (hstep_le k).1 (hstep_le k).2)
       refine ⟨hdisj_next, ?_⟩
       exact disjoint_iff.mp (hdisj_all_pk2.symm.mono_left (hstep_le k).1)
-  refine (Module.hasFiniteGoldieDim_iff.mp hfg) ⟨f, fun n ↦ (pair n).2.1, ?_⟩
+  refine (Module.hasFiniteGoldieDim_iff.mp hfg) ⟨f, fun n ↦ (pair n).property.1, ?_⟩
   rw [iSupIndep_nat_iff]
   exact fun k ↦ (hind_prefix k).2
 

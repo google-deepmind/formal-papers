@@ -7,7 +7,12 @@ module
 
 public import PaperLib.Geometry.Riemannian.HarmonicCurvature
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.Connection
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.Divergence
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.SMul
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.Second
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.Trace
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.ContractedBianchi
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Tensor
@@ -70,6 +75,9 @@ manifolds with harmonic curvature.
 - K. Arslan, R. Deszcz, R. Ezentaş, C. Murathan, and C. Özgür,
   *On pseudosymmetry type curvature conditions*,
   Facta Univ. Ser. Math. Inform. **16** (2001), 71–82.
+* Punam Gupta, Sanjay Kumar Singh, *Second Order parallel tensor on generalized f.pk-space form
+  and hypersurfaces of generalized f.pk-space form*, arXiv:2010.05548 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -136,7 +144,7 @@ theorem SmoothBilinearPair.mdifferentiableAt_apply
   let e := trivializationAt F V x
   let finB := Module.finBasis ℝ F
   have hx : x ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' x
-  obtain ⟨s, hs, hseq⟩ := e.exists_contMDiff_eventuallyEq_localFrame (I := I) finB hx
+  obtain ⟨s, hs, hseq⟩ := e.exists_contMDiff_eventuallyEq_localFrame (I := I) finB le_rfl hx
   have hfin {f : Fin (Module.finrank ℝ F) → M → ℝ} (hf : ∀ i, MDiffAt (f i) x) :
       MDiffAt (fun y ↦ ∑ i, f i y) x := by
     simpa only [Finset.sum_fn] using MDifferentiableAt.sum (t := Finset.univ) fun i _ ↦ hf i
@@ -149,7 +157,7 @@ theorem SmoothBilinearPair.mdifferentiableAt_apply
   refine hsum.congr_of_eventuallyEq ?_
   filter_upwards [e.eventually_eq_localFrame_sum_coeff_smul (I := I) finB (s := σ) hx,
     e.eventually_eq_localFrame_sum_coeff_smul (I := I) finB (s := τ) hx,
-    Filter.eventually_all.2 hseq] with y hσy hτy hsy
+    hseq] with y hσy hτy hsy
   have hσy' : σ y = ∑ i, e.localFrameCoeff I finB i y (σ y) • s i y := by
     simpa only [hsy] using hσy
   have hτy' : τ y = ∑ j, e.localFrameCoeff I finB j y (τ y) • s j y := by

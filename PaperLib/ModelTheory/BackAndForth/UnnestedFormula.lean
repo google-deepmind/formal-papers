@@ -455,7 +455,7 @@ private theorem realize_exsLast {L' : Language} {M : Type w} [L'.Structure M] {�
       dsimp [Fin.append, Fin.addCases]
       split_ifs with hi
       · rfl
-      · exact (hi i.2).elim
+      · exact (hi i.isLt).elim
     exact ⟨fun h ↦ ⟨Fin.elim0, by rwa [happ]⟩, fun ⟨ys, h⟩ ↦ by rwa [happ] at h⟩
   | k + 1, φ, v, xs => by
     simp only [exsLast, realize_exsLast φ.ex v xs, realize_ex, ← Fin.append_snoc]
@@ -867,15 +867,15 @@ theorem IsUnnested.fromGraphFormula_toGraphFormula {φ : L.BoundedFormula α n}
 `L.graphLanguage`-formulas. -/
 def unnestedFormulaEquiv (L : Language.{u, v}) (α : Type u') (n : ℕ) :
     {φ : L.BoundedFormula α n // φ.IsUnnested} ≃ L.graphLanguage.BoundedFormula α n where
-  toFun φ := φ.1.toGraphFormula
+  toFun φ := φ.val.toGraphFormula
   invFun ψ := ⟨ψ.fromGraphFormula, ψ.fromGraphFormula_isUnnested⟩
-  left_inv φ := Subtype.ext φ.2.fromGraphFormula_toGraphFormula
+  left_inv φ := Subtype.ext φ.property.fromGraphFormula_toGraphFormula
   right_inv ψ := toGraphFormula_fromGraphFormula ψ
 
 /-- Applying `unnestedFormulaEquiv` translates an unnested formula via `toGraphFormula`. -/
 @[simp, grind =] theorem unnestedFormulaEquiv_apply
     (φ : {φ : L.BoundedFormula α n // φ.IsUnnested}) :
-    unnestedFormulaEquiv L α n φ = φ.1.toGraphFormula := by rfl
+    unnestedFormulaEquiv L α n φ = φ.val.toGraphFormula := by rfl
 
 /-- Applying the inverse of `unnestedFormulaEquiv` back-translates via `fromGraphFormula`. -/
 @[simp, grind =] theorem unnestedFormulaEquiv_symm_apply

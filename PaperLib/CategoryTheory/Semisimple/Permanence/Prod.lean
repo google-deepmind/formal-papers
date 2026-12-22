@@ -86,17 +86,18 @@ private noncomputable def isLimitKernelForkProd {W X Y : C × D} {i : W ⟶ X} {
     (h₂ : IsLimit (KernelFork.ofι i.2 (congrArg _root_.Prod.snd w))) :
     IsLimit (KernelFork.ofι i w) :=
   KernelFork.IsLimit.ofι _ _
-    (fun k hk ↦ ((KernelFork.IsLimit.lift' h₁ k.1 (congrArg _root_.Prod.fst hk)).1,
-      (KernelFork.IsLimit.lift' h₂ k.2 (congrArg _root_.Prod.snd hk)).1))
-    (fun k hk ↦ Prod.hom_ext (KernelFork.IsLimit.lift' h₁ k.1 (congrArg _root_.Prod.fst hk)).2
-      (KernelFork.IsLimit.lift' h₂ k.2 (congrArg _root_.Prod.snd hk)).2)
+    (fun k hk ↦ ((KernelFork.IsLimit.lift' h₁ k.1 (congrArg _root_.Prod.fst hk)).val,
+      (KernelFork.IsLimit.lift' h₂ k.2 (congrArg _root_.Prod.snd hk)).val))
+    (fun k hk ↦
+      Prod.hom_ext (KernelFork.IsLimit.lift' h₁ k.1 (congrArg _root_.Prod.fst hk)).property
+      (KernelFork.IsLimit.lift' h₂ k.2 (congrArg _root_.Prod.snd hk)).property)
     (fun k hk _ hm ↦ Prod.hom_ext
       (Fork.IsLimit.hom_ext h₁ <| by
         simpa using (congrArg _root_.Prod.fst hm).trans
-          (KernelFork.IsLimit.lift' h₁ k.1 (congrArg _root_.Prod.fst hk)).2.symm)
+          (KernelFork.IsLimit.lift' h₁ k.1 (congrArg _root_.Prod.fst hk)).property.symm)
       (Fork.IsLimit.hom_ext h₂ <| by
         simpa using (congrArg _root_.Prod.snd hm).trans
-          (KernelFork.IsLimit.lift' h₂ k.2 (congrArg _root_.Prod.snd hk)).2.symm))
+          (KernelFork.IsLimit.lift' h₂ k.2 (congrArg _root_.Prod.snd hk)).property.symm))
 
 private noncomputable def prodKernelCone {X Y : C × D} (f : X ⟶ Y) [HasKernel f.1]
     [HasKernel f.2] : LimitCone (parallelPair f 0) :=
@@ -149,18 +150,18 @@ private noncomputable def isColimitCokernelCoforkProd {X Y Z : C × D} {f : X �
     (h₂ : IsColimit (CokernelCofork.ofπ p.2 (congrArg _root_.Prod.snd w))) :
     IsColimit (CokernelCofork.ofπ p w) :=
   CokernelCofork.IsColimit.ofπ _ _
-    (fun k hk ↦ ((CokernelCofork.IsColimit.desc' h₁ k.1 (congrArg _root_.Prod.fst hk)).1,
-      (CokernelCofork.IsColimit.desc' h₂ k.2 (congrArg _root_.Prod.snd hk)).1))
+    (fun k hk ↦ ((CokernelCofork.IsColimit.desc' h₁ k.1 (congrArg _root_.Prod.fst hk)).val,
+      (CokernelCofork.IsColimit.desc' h₂ k.2 (congrArg _root_.Prod.snd hk)).val))
     (fun k hk ↦ Prod.hom_ext
-      (CokernelCofork.IsColimit.desc' h₁ k.1 (congrArg _root_.Prod.fst hk)).2
-      (CokernelCofork.IsColimit.desc' h₂ k.2 (congrArg _root_.Prod.snd hk)).2)
+      (CokernelCofork.IsColimit.desc' h₁ k.1 (congrArg _root_.Prod.fst hk)).property
+      (CokernelCofork.IsColimit.desc' h₂ k.2 (congrArg _root_.Prod.snd hk)).property)
     (fun k hk _ hm ↦ Prod.hom_ext
       (Cofork.IsColimit.hom_ext h₁ <| by
         simpa using (congrArg _root_.Prod.fst hm).trans
-          (CokernelCofork.IsColimit.desc' h₁ k.1 (congrArg _root_.Prod.fst hk)).2.symm)
+          (CokernelCofork.IsColimit.desc' h₁ k.1 (congrArg _root_.Prod.fst hk)).property.symm)
       (Cofork.IsColimit.hom_ext h₂ <| by
         simpa using (congrArg _root_.Prod.snd hm).trans
-          (CokernelCofork.IsColimit.desc' h₂ k.2 (congrArg _root_.Prod.snd hk)).2.symm))
+          (CokernelCofork.IsColimit.desc' h₂ k.2 (congrArg _root_.Prod.snd hk)).property.symm))
 
 private noncomputable def prodCokernelCocone {X Y : C × D} (f : X ⟶ Y) [HasCokernel f.1]
     [HasCokernel f.2] : ColimitCocone (parallelPair f 0) :=
@@ -324,7 +325,7 @@ zero-padded sections `S ↦ [(S.repr, 0)]` and `T ↦ [(0, T.repr)]`. -/
     classical
     exact if h : Simple U.repr.1 then have : Simple U.repr.1 := h; Sum.inl (classOf U.repr.1)
     else
-      have : Simple U.repr.2 := ((simple_prod_iff U.repr).mp U.2).resolve_left (h ·.1) |>.2
+      have : Simple U.repr.2 := ((simple_prod_iff U.repr).mp U.property).resolve_left (h ·.1) |>.2
       Sum.inr (classOf U.repr.2)
   left_inv := by
     classical
@@ -345,7 +346,7 @@ zero-padded sections `S ↦ [(S.repr, 0)]` and `T ↦ [(0, T.repr)]`. -/
           (_root_.CategoryTheory.Prod.snd C D).mapIso (classOfReprIso _)⟩)
   right_inv U := by
     classical
-    dsimp only; rcases (simple_prod_iff U.repr).mp U.2 with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩
+    dsimp only; rcases (simple_prod_iff U.repr).mp U.property with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩
     · rw [dite_eq_left h₁]; exact (eq_iff_nonempty_iso _ _).2 ⟨classOfReprIso _ ≪≫
         Iso.prod (classOfReprIso U.repr.1) ((isZero_zero D).iso h₂) ≪≫ prod.etaIso U.repr⟩
     · rw [dite_eq_right fun hs ↦ @Simple.not_isZero _ _ _ _ hs h₁]
@@ -446,7 +447,7 @@ noncomputable instance instIsFiniteSemisimpleCategoryProd
   let L := _root_.CategoryTheory.Prod.sectL C (0 : D)
   let R := _root_.CategoryTheory.Prod.sectR (0 : C) D
   rw [simpleMultiplicities_eq_of_iso (CategoryTheory.prod.biprodComponentsIso X).symm,
-    simpleMultiplicities_biprod, Finsupp.add_apply]
+    simpleMultiplicities_biprod, add_apply]
   change simpleMultiplicities (L.obj X.1) (SimpleClasses.prodEquiv C D (Sum.inl S)) +
       simpleMultiplicities (R.obj X.2) (SimpleClasses.prodEquiv C D (Sum.inl S)) =
     simpleMultiplicities X.1 S

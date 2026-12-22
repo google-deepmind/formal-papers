@@ -1,5 +1,8 @@
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import PaperLib.Analysis.NonlinearParabolicRegularity.FullyNonlinear.Pucci
 
 import TauCeti.Analysis.PDE.MaximumPrinciple.NonDivergence.Basic

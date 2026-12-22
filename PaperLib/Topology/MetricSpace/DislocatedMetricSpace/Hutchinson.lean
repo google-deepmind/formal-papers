@@ -65,6 +65,9 @@ $(X, \delta)$ and their compact Hausdorff hyperspaces $(\mathcal{C}(X), H_\delta
 - M. Arshad, A. Shoaib, and I. Beg, *Fixed point of a pair of contractive dominated mappings on a
   closed ball in an ordered dislocated metric space*, Fixed Point Theory Appl. 2013, 115,
   doi:10.1186/1687-1812-2013-115.
+* Talat Nazir, Sergei Silvestrov, *Generalized Iterated Function System and Common Attractors of
+  Generalized Hutchinson Operators in Dislocated Metric Spaces*, arXiv:2306.00729 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

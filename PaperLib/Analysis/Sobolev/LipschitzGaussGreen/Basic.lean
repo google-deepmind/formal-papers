@@ -5,15 +5,19 @@ public import PaperLib.Geometry.MeasureTheory.DeGiorgiStructure.GaussGreen
 public import TauCeti.Analysis.Normed.Lp.GraphDomain
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
 
-import PaperLib.Analysis.Sobolev.Hardy.Radial
 import Mathlib.Analysis.InnerProductSpace.Trace
 import TauCeti.Analysis.BoundedVariation.Isometry
+import TauCeti.Analysis.BoundedVariation.Perimeter
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
-import TauCeti.Analysis.Calculus.GraphFlattening
-import TauCeti.Analysis.Sobolev.LipschitzDomain.PartitionOfUnity
+import TauCeti.Analysis.Calculus.GraphFlattening.Basic
+import TauCeti.Analysis.Calculus.GraphFlattening.Direction
+import TauCeti.Analysis.Calculus.GraphFlattening.Extension
+import TauCeti.Analysis.Calculus.GraphFlattening.Mollification
+import TauCeti.Analysis.Calculus.GraphFlattening.Volume
+import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Basic
 import TauCeti.Analysis.Sobolev.Mollification.Lipschitz
 import TauCeti.Analysis.Sobolev.Trace.IntegrationByParts
-import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
+import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
@@ -37,11 +41,12 @@ domains in both the `TauCeti` product-model predicate `Set.IsLipschitzDomainWith
    `L`-Lipschitz graph `φ` and applying the half-space divergence theorem on flattened smooth
    epigraphs yields the sharp epigraph divergence bound
    `|∫_{normalEpigraph φ} tr(Dψ)| ≤ √(1 + L²) ∫_E ‖ψ(φ y, y)‖`
-   (`TauCeti.setIntegral_normalEpigraph_trace_fderiv_le`). Patching over a bounded Lipschitz
-   domain via `Set.IsLipschitzDomainWith.exists_contDiff_partitionOfUnity` shows
-   `TauCeti.perimeter volume ⊤ Ω < ⊤`, hence
-   `PaperLib.Geometry.MeasureTheory.HasLocallyFinitePerimeterOn volume ⊤ Ω` and
-   finite `(dim - 1)`-dimensional Euclidean Hausdorff frontier measure.
+   (`TauCeti.setIntegral_normalEpigraph_trace_fderiv_le`). Together with `TauCeti`'s general
+   `Set.IsLipschitzDomain` perimeter and surface-measure theorems, this yields
+   `TauCeti.perimeter volume ⊤ Ω < ⊤`,
+   `PaperLib.Geometry.MeasureTheory.HasLocallyFinitePerimeterOn volume ⊤ Ω`, and
+   finite `(dim - 1)`-dimensional Euclidean Hausdorff frontier measure for
+   `Set.IsLipschitzDomainWith` and `MeasureTheory.IsBoundedLipschitzDomain`.
 3. **Concrete positive and negative witnesses**: the planar unit ball `ball 0 1 ⊂ ℝ²` is a bounded
    Lipschitz domain, whereas the punctured unit ball `ball 0 1 \ {0}` in `ℝ²` and `WithLp 2 (ℝ × ℝ)`
    is open, bounded, and `volume`-a.e. equal to `ball 0 1`, yet fails regular openness and
@@ -64,13 +69,18 @@ domains in both the `TauCeti` product-model predicate `Set.IsLipschitzDomainWith
 * `MeasureTheory.isBoundedLipschitzDomain_ball_fin_two`,
   `MeasureTheory.not_isBoundedLipschitzDomain_punctured_ball_fin_two`,
   `TauCeti.not_isLipschitzDomainWith_punctured_ball_fin_two`.
+
+## References
+
+* Naomichi Hatano, *What is the resonant state in open quantum systems?*, arXiv:2106.15068
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
 
 noncomputable section
 
-open Filter MeasureTheory Metric Module Set TestFunction TopologicalSpace
+open Filter MeasureTheory Metric Module Set TopologicalSpace
 open PaperLib.Geometry.MeasureTheory
 open scoped ContDiff Convolution ENNReal InnerProductSpace NNReal RealInnerProductSpace Topology
 
@@ -85,41 +95,8 @@ section RegularOpen
 theorem _root_.Set.IsLipschitzDomainWith.interior_closure_eq
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {Ω : Set (WithLp 2 (ℝ × E))} {L : ℝ≥0} (hΩ : Ω.IsLipschitzDomainWith L) :
-    interior (closure Ω) = Ω := by
-  obtain ⟨hΩopen, hΩchart⟩ := (Set.isLipschitzDomainWith_iff ..).1 hΩ
-  refine Subset.antisymm (fun x hx ↦ ?_) hΩopen.subset_interior_closure
-  by_contra hxΩ
-  have hxfr : x ∈ frontier Ω := ⟨interior_subset hx, by rwa [hΩopen.interior_eq]⟩
-  obtain ⟨e, φ, a, b, hex, hchart⟩ := (Set.isLipschitzDomainAtWith_iff ..).1 (hΩchart x hxfr)
-  let V : Set (WithLp 2 (ℝ × E)) :=
-    e ⁻¹' ({z : WithLp 2 (ℝ × E) | z.fst < φ z.snd} ∩ normalCylinder a b)
-  have hVopen : IsOpen V :=
-    ((isOpen_lt (WithLp.prod_continuous_ofLp 2 ℝ E).fst
-      (hchart.lipschitzWith.continuous.comp (WithLp.prod_continuous_ofLp 2 ℝ E).snd)).inter
-      (isOpen_normalCylinder a b)).preimage e.continuous
-  have hVdisj : Disjoint V Ω := Set.disjoint_left.2 fun y hyV hyΩ ↦
-    lt_asymm hyV.1 ((hchart.mem_iff hyV.2).1 hyΩ)
-  have hVcl : Disjoint V (closure Ω) := hVdisj.closure_right hVopen
-  obtain ⟨r, hr_pos, hr_sub⟩ := Metric.mem_nhds_iff.1 (isOpen_interior.mem_nhds hx)
-  set δ : ℝ := min (a / 2) (r / 2)
-  have hδ_pos : 0 < δ := lt_min (half_pos hchart.toIsLipschitzChart.height_pos) (half_pos hr_pos)
-  set p : WithLp 2 (ℝ × E) := e.symm (WithLp.toLp 2 (-δ, (0 : E)))
-  have hpV : p ∈ V := by
-    simp only [V, mem_preimage, mem_inter_iff, mem_ofPred_eq, p, e.apply_symm_apply,
-      mem_normalCylinder, WithLp.toLp_fst, WithLp.toLp_snd]
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · simp [hchart.apply_zero, hδ_pos]
-    · linarith [min_le_left (a / 2) (r / 2)]
-    · linarith [hchart.toIsLipschitzChart.height_pos]
-    · simpa using hchart.toIsLipschitzChart.radius_pos
-  have hp_ball : p ∈ ball x r := by
-    rw [mem_ball, ← e.isometry.dist_eq p x, hex]
-    simp only [p, e.apply_symm_apply, dist_zero_right, ← sq_lt_sq₀ (norm_nonneg _) hr_pos.le,
-      WithLp.prod_norm_sq_eq_of_L2, WithLp.toLp_fst, WithLp.toLp_snd, norm_neg,
-      Real.norm_of_nonneg hδ_pos.le, norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
-      zero_pow, add_zero]
-    exact sq_lt_sq' (by linarith) (lt_of_le_of_lt (min_le_right _ _) (half_lt_self hr_pos))
-  exact Set.disjoint_left.1 hVcl hpV (interior_subset (hr_sub hp_ball))
+    interior (closure Ω) = Ω :=
+  hΩ.isLipschitzDomain.interior_closure
 
 /-- Two Lipschitz domains in finite-dimensional `WithLp 2 (ℝ × E)` that agree `volume`-almost
 everywhere coincide everywhere. -/
@@ -279,38 +256,6 @@ private lemma continuous_trace_fderiv {F : Type*}
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
-
-private lemma measurePreserving_affineIsometryEquiv {F G : Type*}
-    [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
-    [MeasurableSpace F] [BorelSpace F]
-    [NormedAddCommGroup G] [InnerProductSpace ℝ G] [FiniteDimensional ℝ G]
-    [MeasurableSpace G] [BorelSpace G]
-    (e : F ≃ᵃⁱ[ℝ] G) : MeasurePreserving e volume volume := by
-  have hfun : (e : F → G) = (· + e 0) ∘ e.linearIsometryEquiv := funext fun x ↦ by
-    simpa [vadd_eq_add] using e.map_vadd 0 x
-  rw [hfun]
-  exact (measurePreserving_add_right volume (e 0)).comp e.linearIsometryEquiv.measurePreserving
-
-private lemma trace_fderiv_conj_linearIsometryEquiv {F G : Type*}
-    [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
-    [NormedAddCommGroup G] [InnerProductSpace ℝ G] [FiniteDimensional ℝ G]
-    (e : F ≃ₗᵢ[ℝ] G) (f : F → F) (hf : Differentiable ℝ f) (w : G) :
-    LinearMap.trace ℝ G (fderiv ℝ (fun z ↦ e (f (e.symm z))) w : G →ₗ[ℝ] G) =
-      LinearMap.trace ℝ F (fderiv ℝ f (e.symm w) : F →ₗ[ℝ] F) := by
-  have hf_at : HasFDerivAt (fun z ↦ e (f (e.symm z)))
-      (e.toContinuousLinearMap.comp
-        ((fderiv ℝ f (e.symm w)).comp e.symm.toContinuousLinearMap)) w :=
-    e.toContinuousLinearMap.hasFDerivAt.comp w
-      ((hf (e.symm w)).hasFDerivAt.comp w e.symm.toContinuousLinearMap.hasFDerivAt)
-  rw [hf_at.fderiv]
-  let b := stdOrthonormalBasis ℝ F
-  rw [LinearMap.trace_eq_sum_inner _ (b.map e), LinearMap.trace_eq_sum_inner _ b]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have h1 : e.symm (e (b i)) = b i := e.symm_apply_apply _
-  simp only [OrthonormalBasis.map_apply, ContinuousLinearMap.coe_coe,
-    ContinuousLinearMap.comp_apply]
-  change ⟪e (b i), e ((fderiv ℝ f (e.symm w)) (e.symm (e (b i))))⟫_ℝ = _
-  rw [h1, e.inner_map_map]
 
 private lemma integrable_trace_fderiv {F : Type*}
     [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
@@ -551,114 +496,42 @@ theorem setIntegral_normalEpigraph_trace_fderiv_le
       ((mul_le_mul_of_nonneg_left hnu (norm_nonneg _)).trans_eq (mul_comm _ _))
   exact le_of_tendsto_of_tendsto hLHS.abs (hRHS.const_mul _) (Eventually.of_forall hbound)
 
-private lemma chart_epigraph_trace_fderiv_le
-    {Ω : Set (WithLp 2 (ℝ × E))} {L : ℝ≥0} (hΩopen : IsOpen Ω)
-    {e : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)} {φ : E → ℝ} {a b : ℝ}
-    (hxc : Ω.IsLipschitzChartWith L e φ a b)
-    {ψx : WithLp 2 (ℝ × E) → ℝ} (hψx_cd : ContDiff ℝ ∞ ψx)
-    (hψx_01 : range ψx ⊆ Icc 0 1) (hψx_cpt : HasCompactSupport ψx)
-    (hψx_supp : tsupport ψx ⊆ e ⁻¹' normalCylinder a b)
-    {Φ : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E)} (hΦ_cd : ContDiff ℝ 1 Φ)
-    (hΦ : ∀ z, ‖Φ z‖ ≤ 1) :
-    ∫ z in Ω, LinearMap.trace ℝ (WithLp 2 (ℝ × E))
-        (fderiv ℝ (fun z ↦ ψx z • Φ z) z : WithLp 2 (ℝ × E) →ₗ[ℝ] WithLp 2 (ℝ × E)) ≤
-      √(1 + (L : ℝ) ^ 2) * volume.real (ball (0 : E) b) := by
-  let Fx : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E) := fun z ↦ ψx z • Φ z
-  have hFx_cd : ContDiff ℝ 1 Fx := (hψx_cd.of_le (by simp)).smul hΦ_cd
-  have hts : tsupport Fx ⊆ e ⁻¹' normalCylinder a b :=
-    (tsupport_smul_subset_left _ _).trans hψx_supp
-  let Ψ : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E) := fun w ↦ e.linearIsometryEquiv (Fx (e.symm w))
-  have he_symm_eq : ∀ z, e.symm z = e.linearIsometryEquiv.symm z + e.symm 0 := fun z ↦
-    eq_add_of_sub_eq (e.linearIsometryEquiv.symm_apply_eq.2
-      (by simpa [vsub_eq_sub, e.apply_symm_apply] using
-        (e.map_vsub (e.symm z) (e.symm 0)).symm)).symm
-  have hΨ_cd : ContDiff ℝ 1 Ψ := by
-    have hlin : Ψ = fun z ↦ e.linearIsometryEquiv (Fx (e.linearIsometryEquiv.symm z + e.symm 0)) :=
-      funext fun z ↦ by dsimp only [Ψ]; rw [he_symm_eq z]
-    rw [hlin]
-    exact e.linearIsometryEquiv.contDiff.comp
-      (hFx_cd.comp (e.linearIsometryEquiv.symm.contDiff.add contDiff_const))
-  have hΨ_cpt : HasCompactSupport Ψ :=
-    (hψx_cpt.smul_right.comp_homeomorph e.symm.toHomeomorph).comp_left
-      (map_zero e.linearIsometryEquiv)
-  have h_epi : ∫ z in Ω, LinearMap.trace ℝ (WithLp 2 (ℝ × E))
-        (fderiv ℝ Fx z : WithLp 2 (ℝ × E) →ₗ[ℝ] WithLp 2 (ℝ × E)) =
-      ∫ w in (normalEpigraph ⟨φ, hxc.lipschitzWith.continuous⟩ : Set (WithLp 2 (ℝ × E))),
+private lemma perimeter_normalCylinder_normalEpigraph_le
+    {φ : E → ℝ} {L : ℝ≥0} (hφ : LipschitzWith L φ) (a b : ℝ) :
+    perimeter volume ⟨normalCylinder a b, isOpen_normalCylinder a b⟩
+      (normalEpigraph ⟨φ, hφ.continuous⟩ : Set (WithLp 2 (ℝ × E))) ≤
+      ENNReal.ofReal (√(1 + (L : ℝ) ^ 2) * (volume (ball (0 : E) b)).toReal) := by
+  rw [perimeter_eq_iSup (normalEpigraph ⟨φ, hφ.continuous⟩).isOpen.measurableSet.nullMeasurableSet]
+  refine iSup₂_le fun ψ hψ ↦ ENNReal.ofReal_le_ofReal ?_
+  have hdiv : ∫ x in (normalEpigraph ⟨φ, hφ.continuous⟩ : Set (WithLp 2 (ℝ × E))),
+      TestFunction.divergenceCLM ψ x =
+      ∫ x in (normalEpigraph ⟨φ, hφ.continuous⟩ : Set (WithLp 2 (ℝ × E))),
         LinearMap.trace ℝ (WithLp 2 (ℝ × E))
-          (fderiv ℝ Ψ w : WithLp 2 (ℝ × E) →ₗ[ℝ] WithLp 2 (ℝ × E)) := by
-    have h1 : ∫ z in Ω, LinearMap.trace ℝ (WithLp 2 (ℝ × E))
-          (fderiv ℝ Fx z : WithLp 2 (ℝ × E) →ₗ[ℝ] WithLp 2 (ℝ × E)) =
-        ∫ z in (chartEpigraph e hxc.lipschitzWith.continuous : Set (WithLp 2 (ℝ × E))),
-          LinearMap.trace ℝ (WithLp 2 (ℝ × E))
-            (fderiv ℝ Fx z : WithLp 2 (ℝ × E) →ₗ[ℝ] WithLp 2 (ℝ × E)) := by
-      rw [← integral_indicator hΩopen.measurableSet,
-        ← integral_indicator (chartEpigraph e hxc.lipschitzWith.continuous).isOpen.measurableSet]
-      refine integral_congr_ae (Eventually.of_forall fun z ↦ ?_)
-      by_cases htz : z ∈ tsupport Fx
-      · have hmem : z ∈ Ω ↔
-            z ∈ (chartEpigraph e hxc.lipschitzWith.continuous : Set (WithLp 2 (ℝ × E))) := by
-          simpa [mem_chartEpigraph] using hxc.mem_iff (hts htz)
-        by_cases hzΩ : z ∈ Ω <;> simp [hzΩ, hmem.1, mt hmem.2]
-      · have h0 : LinearMap.trace ℝ (WithLp 2 (ℝ × E))
-            (fderiv ℝ Fx z : WithLp 2 (ℝ × E) →ₗ[ℝ] WithLp 2 (ℝ × E)) = 0 := by
-          simp [(notMem_tsupport_iff_eventuallyEq.1 htz).fderiv_eq]
-        by_cases hzΩ : z ∈ Ω <;>
-          by_cases hzc : z ∈ (chartEpigraph e hxc.lipschitzWith.continuous :
-            Set (WithLp 2 (ℝ × E))) <;> simp [hzΩ, hzc, h0]
-    have hpre : e.symm ⁻¹' (chartEpigraph e hxc.lipschitzWith.continuous :
-          Set (WithLp 2 (ℝ × E))) =
-        (normalEpigraph ⟨φ, hxc.lipschitzWith.continuous⟩ : Set (WithLp 2 (ℝ × E))) := by
-      ext z; simp [mem_normalEpigraph]
-    rw [h1, ← (measurePreserving_affineIsometryEquiv e.symm).setIntegral_preimage_emb
-        e.symm.toHomeomorph.toMeasurableEquiv.measurableEmbedding, hpre]
-    refine setIntegral_congr_fun
-      (normalEpigraph ⟨φ, hxc.lipschitzWith.continuous⟩).isOpen.measurableSet fun w _ ↦ ?_
-    have hlin : Ψ = fun z ↦ e.linearIsometryEquiv (Fx (e.linearIsometryEquiv.symm z + e.symm 0)) :=
-      funext fun z ↦ by dsimp only [Ψ]; rw [he_symm_eq z]
-    have htr := trace_fderiv_conj_linearIsometryEquiv e.linearIsometryEquiv
-      (fun u ↦ Fx (u + e.symm 0))
-      ((hFx_cd.comp (contDiff_id.add contDiff_const)).differentiable one_ne_zero) w
-    have hadd_fd :=
-      (hasFDerivAt_id (𝕜 := ℝ) (e.linearIsometryEquiv.symm w)).add_const (e.symm 0)
-    have hfd_shift : fderiv ℝ (fun u ↦ Fx (u + e.symm 0)) (e.linearIsometryEquiv.symm w) =
-        fderiv ℝ Fx (e.linearIsometryEquiv.symm w + e.symm 0) := by
-      simpa [Function.comp_def] using
-        ((hFx_cd.differentiable one_ne_zero _).hasFDerivAt.comp
-          (e.linearIsometryEquiv.symm w) hadd_fd).fderiv
-    rw [hlin, htr, hfd_shift, ← he_symm_eq w]
-  rw [h_epi]
-  refine (le_abs_self _).trans
-    ((setIntegral_normalEpigraph_trace_fderiv_le hxc.lipschitzWith hΨ_cd hΨ_cpt).trans ?_)
-  gcongr
-  have hnorm_le : ∀ y : E,
-      ‖Ψ (WithLp.toLp 2 (φ y, y))‖ ≤ (ball (0 : E) b).indicator (fun _ ↦ (1 : ℝ)) y := fun y ↦ by
-    dsimp only [Ψ]; rw [LinearIsometryEquiv.norm_map]
+          (fderiv ℝ (ψ : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E)) x :
+            WithLp 2 (ℝ × E) →ₗ[ℝ] WithLp 2 (ℝ × E)) :=
+    setIntegral_congr_fun (normalEpigraph ⟨φ, hφ.continuous⟩).isOpen.measurableSet
+      fun x _ ↦ TestFunction.divergenceCLM_apply ψ x
+  rw [hdiv]
+  refine (le_abs_self _).trans ((setIntegral_normalEpigraph_trace_fderiv_le hφ
+    (ψ.contDiff.of_le (by simp)) ψ.hasCompactSupport).trans ?_)
+  refine mul_le_mul_of_nonneg_left ?_ (Real.sqrt_nonneg _)
+  have hint_ind : Integrable ((ball (0 : E) b).indicator (fun _ ↦ (1 : ℝ))) volume :=
+    (integrableOn_const (hs := measure_ball_lt_top.ne)).integrable_indicator measurableSet_ball
+  have hmono : ∫ y : E, ‖ψ (WithLp.toLp 2 (φ y, y))‖ ≤
+      ∫ y : E, (ball (0 : E) b).indicator (fun _ ↦ (1 : ℝ)) y := by
+    refine integral_mono_of_nonneg (Eventually.of_forall fun _ ↦ norm_nonneg _) hint_ind
+      (Eventually.of_forall fun y ↦ ?_)
     by_cases hy : y ∈ ball (0 : E) b
-    · rw [indicator_of_mem hy]
-      have hr := hψx_01 (mem_range_self (e.symm (WithLp.toLp 2 (φ y, y))))
-      have hψ_le : |ψx (e.symm (WithLp.toLp 2 (φ y, y)))| ≤ 1 := by
-        rw [abs_of_nonneg hr.1]; exact hr.2
-      simpa [Fx, norm_smul, Real.norm_eq_abs] using
-        mul_le_mul hψ_le (hΦ _) (norm_nonneg _) zero_le_one
+    · rw [indicator_of_mem hy]; exact hψ _
     · rw [indicator_of_notMem hy]
-      have hnot_cyl : WithLp.toLp 2 (φ y, y) ∉ normalCylinder a b := by
-        simp only [mem_normalCylinder, WithLp.toLp_fst, WithLp.toLp_snd, not_and]
-        intro _ _ hlt; exact hy (by simpa [mem_ball, dist_zero_right] using hlt)
-      have hnot_ts : e.symm (WithLp.toLp 2 (φ y, y)) ∉ tsupport Fx := fun hmem ↦
-        hnot_cyl (by simpa using hts hmem)
-      simp [image_eq_zero_of_notMem_tsupport hnot_ts]
-  have hint_Ψ : Integrable (fun y : E ↦ ‖Ψ (WithLp.toLp 2 (φ y, y))‖) :=
-    (hΨ_cd.continuous.comp ((WithLp.prodContinuousLinearEquiv 2 ℝ ℝ E).symm.continuous.comp
-      (hxc.lipschitzWith.continuous.prodMk continuous_id))).norm.integrable_of_hasCompactSupport
-      (HasCompactSupport.of_support_subset_isCompact (isCompact_closedBall (0 : E) b) fun y hy ↦ by
-        by_contra hy_not
-        have hle := hnorm_le y
-        rw [indicator_of_notMem (fun hb' ↦ hy_not (ball_subset_closedBall hb'))] at hle
-        exact hy (le_antisymm hle (norm_nonneg _)))
-  refine (integral_mono hint_Ψ
-    ((integrableOn_const (hs := measure_ball_lt_top.ne)).integrable_indicator
-      measurableSet_ball) hnorm_le).trans_eq ?_
-  rw [integral_indicator measurableSet_ball, setIntegral_const, smul_eq_mul, mul_one]
+      have h0 : ψ (WithLp.toLp 2 (φ y, y)) = 0 :=
+        image_eq_zero_of_notMem_tsupport fun hmem ↦ hy <| by
+          have hc : WithLp.toLp 2 (φ y, y) ∈ normalCylinder a b := ψ.tsupport_subset hmem
+          rw [mem_normalCylinder] at hc
+          simpa [mem_ball_zero_iff] using hc.2.2
+      simp [h0]
+  refine hmono.trans_eq ?_
+  rw [integral_indicator measurableSet_ball, setIntegral_const, smul_eq_mul, mul_one, Measure.real]
 
 /-- Every bounded Lipschitz domain `Ω` in `WithLp 2 (ℝ × E)` has finite De Giorgi perimeter:
 `TauCeti.perimeter volume ⊤ Ω < ⊤`. -/
@@ -666,71 +539,49 @@ theorem _root_.Set.IsLipschitzDomainWith.perimeter_lt_top
     {Ω : Set (WithLp 2 (ℝ × E))} {L : ℝ≥0}
     (hΩ : Ω.IsLipschitzDomainWith L) (hb : Bornology.IsBounded Ω) :
     perimeter volume (⊤ : Opens (WithLp 2 (ℝ × E))) Ω < ⊤ := by
-  classical
-  obtain ⟨hΩopen, -⟩ := (Set.isLipschitzDomainWith_iff ..).1 hΩ
-  obtain ⟨t, e, φ, a, b, ψ₀, ψ, hchart, hψ₀, hψ, hsum⟩ :=
-    hΩ.exists_contDiff_partitionOfUnity hb
-  let C : ℝ := ∑ x ∈ t, √(1 + (L : ℝ) ^ 2) * volume.real (ball (0 : E) (b x))
-  rw [perimeter_eq_iSup hΩopen.measurableSet.nullMeasurableSet]
-  refine lt_of_le_of_lt (iSup₂_le fun Φ hΦ ↦ ENNReal.ofReal_le_ofReal (q := C) ?_)
-    ENNReal.ofReal_lt_top
-  let divOf : (WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E)) → WithLp 2 (ℝ × E) → ℝ := fun F z ↦
-    LinearMap.trace ℝ (WithLp 2 (ℝ × E))
-      (fderiv ℝ F z : WithLp 2 (ℝ × E) →ₗ[ℝ] WithLp 2 (ℝ × E))
-  let Φ₀ : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E) := fun z ↦ ψ₀ z • Φ z
-  let Φx : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E) := fun x z ↦ ψ x z • Φ z
-  have hΦ₀_cd : ContDiff ℝ 1 Φ₀ := (hψ₀.1.of_le (by simp)).smul (Φ.contDiff.of_le (by simp))
-  have hΦ₀_cpt : HasCompactSupport Φ₀ := hψ₀.2.2.1.smul_right
-  have hΦx_cd : ∀ x ∈ t, ContDiff ℝ 1 (Φx x) := fun x hx ↦
-    ((hψ x hx).1.of_le (by simp)).smul (Φ.contDiff.of_le (by simp))
-  have hΦx_cpt : ∀ x ∈ t, HasCompactSupport (Φx x) := fun x hx ↦ (hψ x hx).2.2.1.smul_right
-  have hdiv_split : ∀ z ∈ Ω, divergenceCLM Φ z = divOf Φ₀ z + ∑ x ∈ t, divOf (Φx x) z := by
+  have hΩ_open : IsOpen Ω := ((Set.isLipschitzDomainWith_iff ..).1 hΩ).1
+  obtain ⟨t, e, φ, a, b, hchart, hcover⟩ := hΩ.exists_finset_isLipschitzChartWith_cover hb
+  let U : t → Opens (WithLp 2 (ℝ × E)) := fun x ↦
+    ⟨e x ⁻¹' normalCylinder (a x) (b x),
+      (isOpen_normalCylinder (a x) (b x)).preimage (e x).continuous⟩
+  have htop : perimeter volume (⨆ x : t, U x) Ω =
+      perimeter volume (⊤ : Opens (WithLp 2 (ℝ × E))) Ω := by
+    refine perimeter_eq_of_frontier_inter_subset hΩ_open.measurableSet.nullMeasurableSet le_top ?_
     intro z hz
-    have hloc : (Φ : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E)) =ᶠ[𝓝 z]
-        (fun w ↦ Φ₀ w + ∑ x ∈ t, Φx x w) := by
-      filter_upwards [hΩopen.mem_nhds hz] with w hw
-      calc Φ w = (ψ₀ w + ∑ x ∈ t, ψ x w) • Φ w := by rw [hsum w (subset_closure hw), one_smul]
-        _ = Φ₀ w + ∑ x ∈ t, Φx x w := by simp [Φ₀, Φx, add_smul, Finset.sum_smul]
-    have hdx : ∀ x ∈ t, DifferentiableAt ℝ (Φx x) z := fun x hx ↦
-      (hΦx_cd x hx).differentiable one_ne_zero z
-    have hfsum : fderiv ℝ (fun w ↦ Φ₀ w + ∑ x ∈ t, Φx x w) z =
-        fderiv ℝ Φ₀ z + ∑ x ∈ t, fderiv ℝ (Φx x) z := by
-      rw [fderiv_fun_add (hΦ₀_cd.differentiable one_ne_zero z) (DifferentiableAt.fun_sum hdx),
-        fderiv_fun_sum hdx]
-    rw [divergenceCLM_apply]
-    change divOf Φ z = divOf Φ₀ z + ∑ x ∈ t, divOf (Φx x) z
-    simp only [divOf, hloc.fderiv_eq, hfsum, ContinuousLinearMap.toLinearMap_add, LinearMap.map_add]
-    congr 1
-    have hcoe : (↑(∑ x ∈ t, fderiv ℝ (Φx x) z) :
-        WithLp 2 (ℝ × E) →ₗ[ℝ] WithLp 2 (ℝ × E)) =
-        ∑ x ∈ t, (fderiv ℝ (Φx x) z : WithLp 2 (ℝ × E) →ₗ[ℝ] WithLp 2 (ℝ × E)) := by ext v; simp
-    rw [hcoe, map_sum]
-  have h_eq : ∫ z in Ω, divergenceCLM Φ z =
-      (∫ z in Ω, divOf Φ₀ z) + ∑ x ∈ t, ∫ z in Ω, divOf (Φx x) z := by
-    rw [setIntegral_congr_fun hΩopen.measurableSet hdiv_split,
-      integral_add (integrable_trace_fderiv hΦ₀_cd hΦ₀_cpt).integrableOn
-        (integrable_finsetSum _ fun x hx ↦
-          (integrable_trace_fderiv (hΦx_cd x hx) (hΦx_cpt x hx)).integrableOn),
-      integral_finsetSum _ fun x hx ↦
-        (integrable_trace_fderiv (hΦx_cd x hx) (hΦx_cpt x hx)).integrableOn]
-  have h0_zero : ∫ z in Ω, divOf Φ₀ z = 0 := by
-    have hzero_off : ∀ z ∉ Ω, divOf Φ₀ z = 0 := fun z hz ↦ by
-      have hnt : z ∉ tsupport Φ₀ := fun hmem ↦ hz (hψ₀.2.2.2 (tsupport_smul_subset_left _ _ hmem))
-      simp [divOf, (notMem_tsupport_iff_eventuallyEq.1 hnt).fderiv_eq]
-    rw [setIntegral_eq_integral_of_forall_compl_eq_zero hzero_off]
-    exact integral_trace_fderiv_eq_zero (mu := (volume : Measure (WithLp 2 (ℝ × E)))) hΦ₀_cd hΦ₀_cpt
-  have hx_bound : ∀ x ∈ t,
-      ∫ z in Ω, divOf (Φx x) z ≤ √(1 + (L : ℝ) ^ 2) * volume.real (ball (0 : E) (b x)) :=
-    fun x hx ↦ by
-      obtain ⟨_, _, hxc, _⟩ := hchart x hx
-      have hsupp : tsupport (ψ x) ⊆ e x ⁻¹' normalCylinder (a x) (b x) :=
-        (hψ x hx).2.2.2.trans fun z hz ↦
-          normalCylinder_mono (sub_le_self _ (mul_nonneg (mul_nonneg zero_le_two L.coe_nonneg)
-            hxc.toIsLipschitzChart.radius_pos.le)) le_rfl hz
-      exact chart_epigraph_trace_fderiv_le hΩopen hxc (hψ x hx).1 (hψ x hx).2.1
-        (hψ x hx).2.2.1 hsupp (Φ.contDiff.of_le (by simp)) hΦ
-  rw [h_eq, h0_zero, zero_add]
-  exact Finset.sum_le_sum hx_bound
+    obtain ⟨x, hx, hzx⟩ := mem_iUnion₂.1 (hcover hz.1)
+    exact Opens.mem_iSup.2 ⟨⟨x, hx⟩, hzx⟩
+  rw [← htop, perimeter_def]
+  have hint : Integrable (Ω.indicator (1 : WithLp 2 (ℝ × E) → ℝ)) volume :=
+    (integrableOn_const (C := (1 : ℝ)) (hs := hb.measure_lt_top.ne)).integrable_indicator
+      hΩ_open.measurableSet
+  have hloc : LocallyIntegrableOn (Ω.indicator (1 : WithLp 2 (ℝ × E) → ℝ))
+      (⨆ x : t, U x : Opens (WithLp 2 (ℝ × E))) volume :=
+    hint.locallyIntegrable.locallyIntegrableOn _
+  refine (totalVariationOn_iSup_le_tsum hloc).trans_lt ?_
+  rw [tsum_fintype]
+  refine ENNReal.sum_lt_top.2 fun x _ ↦ ?_
+  rw [← perimeter_def]
+  have hc := (hchart x x.property).2.2
+  let C : Opens (WithLp 2 (ℝ × E)) := ⟨normalCylinder (a x) (b x), isOpen_normalCylinder _ _⟩
+  have hper : perimeter volume (U x) Ω = perimeter volume C ((e x) '' Ω) :=
+    ((e x).perimeter_image (e x).measurePreserving (e x).symm.continuous.measurable
+      (fun _ hz ↦ hz) (fun z hz ↦ by simpa [U, C] using hz)).symm
+  have hinter : ((e x) '' Ω) ∩ (C : Set (WithLp 2 (ℝ × E))) =
+      (normalEpigraph ⟨φ x, hc.lipschitzWith.continuous⟩ : Set (WithLp 2 (ℝ × E))) ∩
+        (C : Set (WithLp 2 (ℝ × E))) := by
+    ext z
+    simp only [mem_inter_iff, SetLike.mem_coe, mem_normalEpigraph, ContinuousMap.coe_mk]
+    constructor
+    · rintro ⟨⟨w, hw, rfl⟩, hz⟩
+      refine ⟨?_, hz⟩
+      have := ((isLipschitzChartWith_iff ..).1 hc).2.2.2.2 (e x w) hz
+      simpa using this.1 (by simpa using hw)
+    · rintro ⟨hgt, hz⟩
+      refine ⟨⟨(e x).symm z, ?_, (e x).apply_symm_apply z⟩, hz⟩
+      exact (((isLipschitzChartWith_iff ..).1 hc).2.2.2.2 z hz).2 hgt
+  rw [hper, perimeter_congr_of_inter_eq hinter]
+  exact (perimeter_normalCylinder_normalEpigraph_le hc.lipschitzWith (a x) (b x)).trans_lt
+    ENNReal.ofReal_lt_top
 
 /-- Every bounded Lipschitz domain `Ω` in `WithLp 2 (ℝ × E)` has locally finite perimeter on
 `WithLp 2 (ℝ × E)`. -/
@@ -747,48 +598,8 @@ Euclidean Hausdorff frontier measure `μHE[finrank ℝ (WithLp 2 (ℝ × E)) - 1
 theorem _root_.Set.IsLipschitzDomainWith.euclideanHausdorffMeasure_frontier_lt_top
     {Ω : Set (WithLp 2 (ℝ × E))} {L : ℝ≥0}
     (hΩ : Ω.IsLipschitzDomainWith L) (hb : Bornology.IsBounded Ω) :
-    μHE[finrank ℝ (WithLp 2 (ℝ × E)) - 1] (frontier Ω) < ⊤ := by
-  have hdim : finrank ℝ (WithLp 2 (ℝ × E)) - 1 = finrank ℝ E := by
-    have heq : finrank ℝ (WithLp 2 (ℝ × E)) = 1 + finrank ℝ E := by
-      rw [(WithLp.prodContinuousLinearEquiv 2 ℝ ℝ E).toLinearEquiv.finrank_eq,
-        finrank_prod, finrank_self]
-    omega
-  rw [hdim]
-  obtain ⟨t, e, φ, a, b, hchart, hcover⟩ := hΩ.exists_finset_isLipschitzChartWith_cover hb
-  have hsub : frontier Ω ⊆
-      ⋃ x ∈ t, (fun y : E ↦ (e x).symm (WithLp.toLp 2 (φ x y, y))) '' ball (0 : E) (b x) := by
-    intro z hz
-    obtain ⟨x, hxt, hzx⟩ := mem_iUnion₂.1 (hcover hz)
-    refine mem_iUnion₂.2 ⟨x, hxt, (e x z).snd, ?_, ?_⟩
-    · rw [mem_ball, dist_zero_right]; exact (mem_normalCylinder.1 hzx).2.2
-    · have hfst : (e x z).fst = φ x (e x z).snd :=
-        (hchart x hxt).2.2.toIsLipschitzChart.fst_apply_eq_of_mem_frontier hz hzx
-      dsimp only; rw [← hfst]
-      have hid : WithLp.toLp 2 ((e x z).fst, (e x z).snd) = e x z := by
-        apply WithLp.ofLp_injective 2; ext1 <;> rfl
-      rw [hid, (e x).symm_apply_apply]
-  refine (measure_mono hsub).trans_lt (measure_biUnion_lt_top t.finite_toSet fun x hx ↦ ?_)
-  let g : E → WithLp 2 (ℝ × E) := fun y ↦ (e x).symm (WithLp.toLp 2 (φ x y, y))
-  have hlip : LipschitzWith (L + 1) g := by
-    refine LipschitzWith.of_dist_le_mul fun y₁ y₂ ↦ ?_
-    dsimp only [g]
-    rw [(e x).symm.isometry.dist_eq, dist_eq_norm, dist_eq_norm]
-    have h1 : ‖WithLp.toLp 2 (φ x y₁, y₁) - WithLp.toLp 2 (φ x y₂, y₂)‖ ≤
-        ((L : ℝ) + 1) * ‖y₁ - y₂‖ := by
-      rw [← sq_le_sq₀ (norm_nonneg _) (by positivity), WithLp.prod_norm_sq_eq_of_L2]
-      change ‖φ x y₁ - φ x y₂‖ ^ 2 + ‖y₁ - y₂‖ ^ 2 ≤ _
-      rw [Real.norm_eq_abs, sq_abs]
-      have hφ_le : |φ x y₁ - φ x y₂| ≤ L * ‖y₁ - y₂‖ := by
-        simpa [Real.dist_eq, dist_eq_norm] using (hchart x hx).2.2.lipschitzWith.dist_le_mul y₁ y₂
-      have hsq : (φ x y₁ - φ x y₂) ^ 2 ≤ (L * ‖y₁ - y₂‖) ^ 2 := by
-        rw [← sq_abs (φ x y₁ - φ x y₂)]
-        exact (sq_le_sq₀ (abs_nonneg _) (by positivity)).2 hφ_le
-      nlinarith [norm_nonneg (y₁ - y₂), L.coe_nonneg]
-    simpa [NNReal.coe_add, NNReal.coe_one] using h1
-  have hball_lt : μHE[finrank ℝ E] (ball (0 : E) (b x)) < ⊤ := by
-    rw [InnerProductSpace.euclideanHausdorffMeasure_eq_volume]; exact measure_ball_lt_top
-  exact (hlip.lipschitzOnWith.euclideanHausdorffMeasure_image_le (finrank ℝ E)).trans_lt
-    (ENNReal.mul_lt_top (ENNReal.pow_lt_top ENNReal.coe_lt_top) hball_lt)
+    μHE[finrank ℝ (WithLp 2 (ℝ × E)) - 1] (frontier Ω) < ⊤ :=
+  hΩ.isLipschitzDomain.euclideanHausdorffMeasure_frontier_lt_top hb
 
 end EpigraphAndPerimeter
 
@@ -810,7 +621,7 @@ theorem IsBoundedLipschitzDomain.perimeter_lt_top {d : ℕ}
   let e := euclideanSplitEquiv hd
   have hper : perimeter volume (⊤ : Opens (EuclideanSpace ℝ (Fin d))) Ω =
       perimeter volume (⊤ : Opens _) (e '' Ω) :=
-    (e.perimeter_image (measurePreserving_euclideanSplitEquiv hd)
+    (e.perimeter_image (measurePreserving_euclideanSplitEquiv hd) e.symm.continuous.measurable
       (mapsTo_univ _ _) (mapsTo_univ _ _)).symm
   rw [hper]
   exact hLD.perimeter_lt_top hbdd

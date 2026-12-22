@@ -42,6 +42,12 @@ $$
   `Complex.DiskHardySpace.norm_compOp_bounds`,
   `Complex.DiskHardySpace.norm_compOp_eq_one_of_apply_zero`:
   sharp upper and lower operator-norm bounds and isometric specialization at $\varphi(0) = 0$.
+
+## References
+
+* Maria Kourou, Eleftherios K. Theodosiadis, Konstantinos Zarvalis, *Eigenvalues for
+  Infinitesimal Generators of Semigroups of Composition Operators*, arXiv:2508.00666 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -67,7 +73,7 @@ private lemma circleAverage_eq_integral_circleChar {E : Type*} [NormedAddCommGro
   rw [PolydiscHardyCore.unitCircleMeasure_def,
     ← AddCircle.integral_haarAddCircle_comp_toCircle (T := 1)]
   exact integral_congr_ae (Eventually.of_forall fun θ ↦ by
-    dsimp only; rw [PolydiscHardyCore.circleChar_def, fourier_apply, one_zsmul, add_zero])
+    dsimp only; rw [PolydiscHardyCore.circleChar_def, AddCircle.fourier_apply, one_zsmul, add_zero])
 
 /-! ### 1. Littlewood Subordination and Upper Operator-Norm Bound -/
 

@@ -38,6 +38,12 @@ single-entry, and fixed-plus-swap expansion identities:
 * `Matrix.hookImmanant_add_single_diag`, `Matrix.hookImmanant_add_single`,
   `Matrix.hookImmanant_eq_sum_fixed_plus_swap`.
 * `Matrix.hookImmanantPoly_coeff_card_zmod_sharp`, `Matrix.hookImmanant_empty_and_diag_witness`.
+
+## References
+
+* Tingzeng Wu, Wenwei Zhang, Hong-Jian Lai, *On the edge reconstruction of the second immanantal
+  polynomials of undirected graph and digraph*, arXiv:2507.14607 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -65,18 +71,18 @@ private def optionSubtypeEquiv {ι κ : Type*} [DecidableEq ι] (i : ι)
     (r : κ ≃ {x : ι // x ≠ i}) : Option κ ≃ ι where
   toFun
     | none => i
-    | some k => (r k).1
+    | some k => (r k).val
   invFun x := if hx : x = i then none else some (r.symm ⟨x, hx⟩)
   left_inv
     | none => by simp
-    | some k => by simp [(r k).2]
+    | some k => by simp [(r k).property]
   right_inv x := by by_cases hx : x = i <;> simp [hx]
 
 private lemma optionSubtypeEquiv_none {ι κ : Type*} [DecidableEq ι] (i : ι)
     (r : κ ≃ {x : ι // x ≠ i}) : optionSubtypeEquiv i r none = i := rfl
 
 private lemma optionSubtypeEquiv_some {ι κ : Type*} [DecidableEq ι] (i : ι)
-    (r : κ ≃ {x : ι // x ≠ i}) (k : κ) : optionSubtypeEquiv i r (some k) = (r k).1 := rfl
+    (r : κ ≃ {x : ι // x ≠ i}) (k : κ) : optionSubtypeEquiv i r (some k) = (r k).val := rfl
 
 private lemma optionSubtypeEquiv_symm_self {ι κ : Type*} [DecidableEq ι] (i : ι)
     (r : κ ≃ {x : ι // x ≠ i}) : (optionSubtypeEquiv i r).symm i = none :=
@@ -89,24 +95,24 @@ private lemma optionSubtypeEquiv_symm_ne {ι κ : Type*} [DecidableEq ι] (i : �
 
 private def subtypeSwapEquiv {ι : Type*} [DecidableEq ι] (i j : ι) :
     {x : ι // x ≠ i} ≃ {y : ι // y ≠ j} where
-  toFun x := ⟨Equiv.swap i j x.1, fun h ↦ x.2 ((Equiv.swap i j).injective
+  toFun x := ⟨Equiv.swap i j x.val, fun h ↦ x.property ((Equiv.swap i j).injective
     (h.trans (Equiv.swap_apply_left i j).symm))⟩
-  invFun y := ⟨Equiv.swap i j y.1, fun h ↦ y.2 ((Equiv.swap i j).injective
+  invFun y := ⟨Equiv.swap i j y.val, fun h ↦ y.property ((Equiv.swap i j).injective
     (h.trans (Equiv.swap_apply_right i j).symm))⟩
-  left_inv x := Subtype.ext (Equiv.swap_apply_self i j x.1)
-  right_inv y := Subtype.ext (Equiv.swap_apply_self i j y.1)
+  left_inv x := Subtype.ext (Equiv.swap_apply_self i j x.val)
+  right_inv y := Subtype.ext (Equiv.swap_apply_self i j y.val)
 
 private lemma optionSubtypeEquiv_swap_some {ι κ : Type*} [DecidableEq ι] [DecidableEq κ]
     (i j : ι) (r : κ ≃ {x : ι // x ≠ i}) (k : κ) :
     optionSubtypeEquiv i r (Equiv.swap none ((optionSubtypeEquiv i r).symm j) (some k)) =
-      Equiv.swap i j (r k).1 := by
+      Equiv.swap i j (r k).val := by
   let e := optionSubtypeEquiv i r
-  rcases eq_or_ne (r k).1 j with hkj | hne
+  rcases eq_or_ne (r k).val j with hkj | hne
   · have hsym : e.symm j = some k := e.symm_apply_eq.mpr hkj.symm
     rw [hsym, Equiv.swap_apply_right, optionSubtypeEquiv_none, hkj, Equiv.swap_apply_right]
   · have hne' : some k ≠ e.symm j := fun h ↦ hne ((congrArg e h).trans (e.apply_symm_apply j))
     rw [Equiv.swap_apply_of_ne_of_ne (Option.some_ne_none _) hne', optionSubtypeEquiv_some,
-      Equiv.swap_apply_of_ne_of_ne (r k).2 hne]
+      Equiv.swap_apply_of_ne_of_ne (r k).property hne]
 
 private def fixSubtypeEquiv {ι : Type*} [DecidableEq ι] (i : ι) :
     Equiv.Perm {x : ι // x ≠ i} ≃ {σ : Equiv.Perm ι // σ i = i} :=
@@ -114,11 +120,11 @@ private def fixSubtypeEquiv {ι : Type*} [DecidableEq ι] (i : ι) :
   { toFun := fun τ ↦ ⟨e.permCongr τ.optionCongr, by
       rw [Equiv.permCongr_apply, optionSubtypeEquiv_symm_self, Equiv.optionCongr_apply,
         Option.map_none, optionSubtypeEquiv_none]⟩
-    invFun := fun σ ↦ σ.1.subtypePerm fun x ↦
-      ⟨fun h h' ↦ h (h' ▸ σ.2),
-       fun h h' ↦ h (σ.1.injective (h'.trans σ.2.symm))⟩
+    invFun := fun σ ↦ σ.val.subtypePerm fun x ↦
+      ⟨fun h h' ↦ h (h' ▸ σ.property),
+       fun h h' ↦ h (σ.val.injective (h'.trans σ.property.symm))⟩
     left_inv := fun τ ↦ Equiv.ext fun ⟨x, hx⟩ ↦ Subtype.ext <| by
-      change (e.permCongr τ.optionCongr) x = (τ ⟨x, hx⟩).1
+      change (e.permCongr τ.optionCongr) x = (τ ⟨x, hx⟩).val
       rw [Equiv.permCongr_apply, optionSubtypeEquiv_symm_ne i _ hx,
         Equiv.optionCongr_apply, Option.map_some, optionSubtypeEquiv_some]
       rfl
@@ -126,24 +132,24 @@ private def fixSubtypeEquiv {ι : Type*} [DecidableEq ι] (i : ι) :
       by_cases hx : x = i
       · subst hx
         rw [Equiv.permCongr_apply, optionSubtypeEquiv_symm_self, Equiv.optionCongr_apply,
-          Option.map_none, optionSubtypeEquiv_none, σ.2]
+          Option.map_none, optionSubtypeEquiv_none, σ.property]
       · rw [Equiv.permCongr_apply, optionSubtypeEquiv_symm_ne i _ hx, Equiv.optionCongr_apply,
           Option.map_some, optionSubtypeEquiv_some, Equiv.Perm.subtypePerm_apply]
         rfl }
 
 private lemma fixSubtypeEquiv_apply_ne {ι : Type*} [DecidableEq ι] (i : ι)
     (τ : Equiv.Perm {x : ι // x ≠ i}) (x : {x : ι // x ≠ i}) :
-    ((fixSubtypeEquiv i τ).1 x.1) = (τ x).1 := by
-  change (optionSubtypeEquiv i (Equiv.refl _)).permCongr τ.optionCongr x.1 = (τ x).1
-  rw [Equiv.permCongr_apply, optionSubtypeEquiv_symm_ne i _ x.2, Equiv.optionCongr_apply,
+    ((fixSubtypeEquiv i τ).val x.val) = (τ x).val := by
+  change (optionSubtypeEquiv i (Equiv.refl _)).permCongr τ.optionCongr x.val = (τ x).val
+  rw [Equiv.permCongr_apply, optionSubtypeEquiv_symm_ne i _ x.property, Equiv.optionCongr_apply,
     Option.map_some, optionSubtypeEquiv_some]
   rfl
 
 private lemma sign_fixSubtypeEquiv {ι : Type*} [Fintype ι] [DecidableEq ι] (i : ι)
     (τ : Equiv.Perm {x : ι // x ≠ i}) :
-    Equiv.Perm.sign (fixSubtypeEquiv i τ).1 = Equiv.Perm.sign τ := by
+    Equiv.Perm.sign (fixSubtypeEquiv i τ).val = Equiv.Perm.sign τ := by
   let e := optionSubtypeEquiv i (Equiv.refl _)
-  have heq : (fixSubtypeEquiv i τ).1 =
+  have heq : (fixSubtypeEquiv i τ).val =
       e.permCongr (Equiv.Perm.decomposeOption.symm (none, τ)) := by
     ext x
     cases h : e.symm x with
@@ -156,10 +162,10 @@ private lemma sign_fixSubtypeEquiv {ι : Type*} [Fintype ι] [DecidableEq ι] (i
         Option.map_none, Equiv.Perm.decomposeOption_symm_apply, Equiv.Perm.mul_apply,
         Equiv.optionCongr_apply, Option.map_none, Equiv.swap_self, Equiv.refl_apply]
     | some y =>
-      have hx : x = y.1 := (e.apply_symm_apply x).symm.trans (congrArg e h)
+      have hx : x = y.val := (e.apply_symm_apply x).symm.trans (congrArg e h)
       subst hx
-      change e.permCongr τ.optionCongr y.1 =
-        e.permCongr (Equiv.Perm.decomposeOption.symm (none, τ)) y.1
+      change e.permCongr τ.optionCongr y.val =
+        e.permCongr (Equiv.Perm.decomposeOption.symm (none, τ)) y.val
       rw [Equiv.permCongr_apply, Equiv.permCongr_apply, h, Equiv.optionCongr_apply,
         Option.map_some, Equiv.Perm.decomposeOption_symm_apply, Equiv.Perm.mul_apply,
         Equiv.optionCongr_apply, Option.map_some, Equiv.swap_self, Equiv.refl_apply]
@@ -177,7 +183,7 @@ private lemma immanant_add_single_diag_eq {ι R : Type*} [Fintype ι] [Decidable
     [CommSemiring R] (χ : Equiv.Perm ι → R) (A : Matrix ι ι R) (i : ι) (c : R) :
     Matrix.immanant χ (A + Matrix.single i i c) =
       Matrix.immanant χ A +
-        c * Matrix.immanant (fun τ ↦ χ (fixSubtypeEquiv i τ).1)
+        c * Matrix.immanant (fun τ ↦ χ (fixSubtypeEquiv i τ).val)
           (A.submatrix Subtype.val Subtype.val) := by
   rw [Matrix.immanant_eq_sum, Matrix.immanant_eq_sum, Matrix.immanant_eq_sum]
   have hsplit : ∀ σ : Equiv.Perm ι,
@@ -201,8 +207,8 @@ private lemma immanant_add_single_diag_eq {ι R : Type*} [Fintype ι] [Decidable
   refine Finset.sum_congr rfl fun τ _ ↦ ?_
   rw [mul_left_comm _ c]
   congr 2
-  refine (Finset.prod_bij (fun x _ ↦ x.1)
-    (fun x _ ↦ Finset.mem_erase.mpr ⟨x.2, Finset.mem_univ _⟩)
+  refine (Finset.prod_bij (fun x _ ↦ x.val)
+    (fun x _ ↦ Finset.mem_erase.mpr ⟨x.property, Finset.mem_univ _⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun y hy ↦ ⟨⟨y, Finset.ne_of_mem_erase hy⟩, Finset.mem_univ _, rfl⟩)
     fun x _ ↦ by simp [Matrix.submatrix_apply, fixSubtypeEquiv_apply_ne]).symm
@@ -283,7 +289,7 @@ theorem permanent_eq_sum_submatrix_row_of_equiv {ι κ R : Type*} [Fintype ι] [
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   have hterm : ∀ τ : Equiv.Perm κ,
       ∏ o : Option κ, (Aᵀ.submatrix e e) (Equiv.Perm.decomposeOption.symm (e.symm j, τ) o) o =
-        A i j * ∏ k : κ, A (r k : ι) (Equiv.swap i j (r (τ k)).1) := fun τ ↦ by
+        A i j * ∏ k : κ, A (r k : ι) (Equiv.swap i j (r (τ k)).val) := fun τ ↦ by
     rw [Fintype.prod_option]
     congr 1
     · simp only [Matrix.submatrix_apply, Equiv.Perm.decomposeOption_symm_apply,
@@ -297,9 +303,9 @@ theorem permanent_eq_sum_submatrix_row_of_equiv {ι κ R : Type*} [Fintype ι] [
   simp_rw [hterm, ← Finset.mul_sum]
   congr 1
   let ρ : Equiv.Perm κ := (r.trans (subtypeSwapEquiv i j)).trans (c j).symm
-  have hcol : (A.submatrix (fun k ↦ (r k : ι)) (fun k ↦ Equiv.swap i j (r k).1)).permanent =
+  have hcol : (A.submatrix (fun k ↦ (r k : ι)) (fun k ↦ Equiv.swap i j (r k).val)).permanent =
       (A.submatrix (fun k ↦ (r k : ι)) (fun k ↦ (c j k : ι))).permanent := by
-    have hcomp : A.submatrix (fun k ↦ (r k : ι)) (fun k ↦ Equiv.swap i j (r k).1) =
+    have hcomp : A.submatrix (fun k ↦ (r k : ι)) (fun k ↦ Equiv.swap i j (r k).val) =
         (A.submatrix (fun k ↦ (r k : ι)) (fun k ↦ (c j k : ι))).submatrix id ρ := by
       ext a b; simp [ρ, subtypeSwapEquiv]
     rw [hcomp, Matrix.permanent_permute_rows]
@@ -313,7 +319,7 @@ theorem permanent_eq_sum_submatrix_row {ι R : Type*} [Fintype ι] [DecidableEq 
     A.permanent =
       ∑ j : ι, A i j *
         (A.submatrix (Subtype.val : {x : ι // x ≠ i} → ι)
-          (fun x : {x : ι // x ≠ i} ↦ Equiv.swap i j x.1)).permanent :=
+          (fun x : {x : ι // x ≠ i} ↦ Equiv.swap i j x.val)).permanent :=
   permanent_eq_sum_submatrix_row_of_equiv A i (Equiv.refl _) (fun j ↦ subtypeSwapEquiv i j)
 
 /-- Shifting a single diagonal entry $(i, i)$ by $c$ shifts the permanent by $c$ times the
@@ -805,9 +811,10 @@ theorem hookImmanant_add_single_diag {ι R : Type*} [Fintype ι] [DecidableEq ι
     ← Equiv.sum_comp ef.permCongr]
   refine Finset.sum_congr rfl fun τ _ ↦ ?_
   have hstep : ∀ j : Fin n, (ef (τ j) : Fin (n + 1)) =
-      (fixSubtypeEquiv (e i) (ef.permCongr τ)).1 (ef j) := fun j ↦ by
+      (fixSubtypeEquiv (e i) (ef.permCongr τ)).val (ef j) := fun j ↦ by
     rw [fixSubtypeEquiv_apply_ne]; simp [Equiv.permCongr_apply]
-  have hch := Nat.Partition.hookChar_one_rimHook hk1 (fixSubtypeEquiv (e i) (ef.permCongr τ)).2
+  have hch := Nat.Partition.hookChar_one_rimHook hk1 (fixSubtypeEquiv (e i)
+      (ef.permCongr τ)).property
     ef hstep
   rw [Pi.add_apply, ← Int.cast_add, ← hch]
   congr 1
@@ -848,7 +855,7 @@ private def swapSumEquiv {n : ℕ} {u v : Fin (n + 2)} (huv : u ≠ v)
   left_inv := by
     rintro (b | j)
     · cases b <;> simp [huv.symm]
-    · simp [(e j).2.1, (e j).2.2]
+    · simp [(e j).property.1, (e j).property.2]
   right_inv := fun x ↦ by
     by_cases hxu : x = u
     · simp [hxu]
@@ -864,10 +871,10 @@ private def swapSubtypeEquiv {n : ℕ} {u v : Fin (n + 2)} (huv : u ≠ v)
       constructor
       · rw [Equiv.permCongr_apply, hu]; simp [sumE, swapSumEquiv]
       · rw [Equiv.permCongr_apply, hv]; simp [sumE, swapSumEquiv]⟩
-    invFun := fun σ ↦ e.symm.permCongr (σ.1.subtypePerm fun x ↦
-      ⟨fun ⟨h1, h2⟩ ↦ ⟨fun hx ↦ h2 (hx ▸ σ.2.1), fun hx ↦ h1 (hx ▸ σ.2.2)⟩,
-       fun ⟨h1, h2⟩ ↦ ⟨fun hx ↦ h2 (σ.1.injective (hx.trans σ.2.2.symm)),
-         fun hx ↦ h1 (σ.1.injective (hx.trans σ.2.1.symm))⟩⟩)
+    invFun := fun σ ↦ e.symm.permCongr (σ.val.subtypePerm fun x ↦
+      ⟨fun ⟨h1, h2⟩ ↦ ⟨fun hx ↦ h2 (hx ▸ σ.property.1), fun hx ↦ h1 (hx ▸ σ.property.2)⟩,
+       fun ⟨h1, h2⟩ ↦ ⟨fun hx ↦ h2 (σ.val.injective (hx.trans σ.property.2.symm)),
+         fun hx ↦ h1 (σ.val.injective (hx.trans σ.property.1.symm))⟩⟩)
     left_inv := fun σ' ↦ Equiv.ext fun j ↦ by
       have hj : sumE.symm (e j : Fin (n + 2)) = Sum.inr j := sumE.symm_apply_eq.mpr rfl
       apply e.injective; apply Subtype.ext
@@ -878,12 +885,12 @@ private def swapSubtypeEquiv {n : ℕ} {u v : Fin (n + 2)} (huv : u ≠ v)
       by_cases hxu : x = u
       · subst hxu
         have hu : sumE.symm x = Sum.inl true := sumE.symm_apply_eq.mpr rfl
-        rw [Equiv.permCongr_apply, hu]; simp [σ.2.1, sumE, swapSumEquiv]
+        rw [Equiv.permCongr_apply, hu]; simp [σ.property.1, sumE, swapSumEquiv]
       · by_cases hxv : x = v
         · subst hxv
           have hv : sumE.symm x = Sum.inl false :=
             sumE.symm_apply_eq.mpr (by simp [sumE, swapSumEquiv])
-          rw [Equiv.permCongr_apply, hv]; simp [σ.2.2, sumE, swapSumEquiv]
+          rw [Equiv.permCongr_apply, hv]; simp [σ.property.2, sumE, swapSumEquiv]
         · obtain ⟨j, hj⟩ := e.surjective ⟨x, hxu, hxv⟩
           have hxj : (e j : Fin (n + 2)) = x := congrArg Subtype.val hj
           have hjs : sumE.symm x = Sum.inr j := sumE.symm_apply_eq.mpr hxj.symm
@@ -892,7 +899,7 @@ private def swapSubtypeEquiv {n : ℕ} {u v : Fin (n + 2)} (huv : u ≠ v)
 
 private lemma swapSubtypeEquiv_apply {n : ℕ} {u v : Fin (n + 2)} (huv : u ≠ v)
     (e : Fin n ≃ {x : Fin (n + 2) // x ≠ u ∧ x ≠ v}) (σ' : Equiv.Perm (Fin n)) (j : Fin n) :
-    (swapSubtypeEquiv huv e σ').1 (e j : Fin (n + 2)) = (e (σ' j) : Fin (n + 2)) := by
+    (swapSubtypeEquiv huv e σ').val (e j : Fin (n + 2)) = (e (σ' j) : Fin (n + 2)) := by
   let sumE := swapSumEquiv huv e
   have hjs : sumE.symm (e j : Fin (n + 2)) = Sum.inr j := sumE.symm_apply_eq.mpr rfl
   change (sumE.permCongr (Equiv.Perm.sumCongr (Equiv.swap true false) σ')) (e j) = _
@@ -956,20 +963,20 @@ private lemma hookImmanant_eq_sum_fixed_plus_swap_fin {n : ℕ} {R : Type*} [Com
     rw [Finset.sum_subtype (p := fun σ : Equiv.Perm (Fin (n + 2)) ↦ σ u = u) _ (fun _ ↦ by simp),
       ← Equiv.sum_comp eFix]
     have hterm1 : ∀ σ' : Equiv.Perm (Fin (n + 1)),
-        (Nat.Partition.hookChar (n + 2) k (eFix σ').1 : R) *
-          ∏ j : Fin (n + 2), A ((eFix σ').1 j) j =
+        (Nat.Partition.hookChar (n + 2) k (eFix σ').val : R) *
+          ∏ j : Fin (n + 2), A ((eFix σ').val j) j =
         A u u * (((Nat.Partition.hookChar (n + 1) k σ' : R) +
           (Nat.Partition.hookChar (n + 1) (k - 1) σ' : R)) *
           ∏ j : Fin (n + 1), (A.submatrix (fun x ↦ (eu x : Fin (n + 2)))
             (fun x ↦ (eu x : Fin (n + 2)))) (σ' j) j) := fun σ' ↦ by
-      have hfix : (eFix σ').1 u = u := (eFix σ').2
-      have hstep : ∀ j : Fin (n + 1), (eu (σ' j) : Fin (n + 2)) = (eFix σ').1 (eu j) := fun j ↦ by
+      have hfix : (eFix σ').val u = u := (eFix σ').property
+      have hstep : ∀ j : Fin (n + 1), (eu (σ' j) : Fin (n + 2)) = (eFix σ').val (eu j) := fun j ↦ by
         simp [eFix, fixSubtypeEquiv_apply_ne, Equiv.permCongr_apply]
       rw [Nat.Partition.hookChar_one_rimHook hk1 hfix eu hstep, Int.cast_add,
         ← Finset.mul_prod_erase _ _ (Finset.mem_univ u), hfix, mul_left_comm _ (A u u)]
       congr 2
       refine (Finset.prod_bij (fun j _ ↦ (eu j : Fin (n + 2)))
-        (fun j _ ↦ Finset.mem_erase.mpr ⟨(eu j).2, Finset.mem_univ _⟩)
+        (fun j _ ↦ Finset.mem_erase.mpr ⟨(eu j).property, Finset.mem_univ _⟩)
         (fun _ _ _ _ h ↦ eu.injective (Subtype.ext h))
         (fun x hx ↦ let ⟨j, hj⟩ := eu.surjective ⟨x, Finset.ne_of_mem_erase hx⟩
           ⟨j, Finset.mem_univ _, congrArg Subtype.val hj⟩)
@@ -979,29 +986,29 @@ private lemma hookImmanant_eq_sum_fixed_plus_swap_fin {n : ℕ} {R : Type*} [Com
   · rw [Finset.sum_subtype (p := fun σ : Equiv.Perm (Fin (n + 2)) ↦ σ u = v ∧ σ v = u) _
         (fun _ ↦ by simp), ← Equiv.sum_comp (swapSubtypeEquiv huv euv)]
     have hterm2 : ∀ σ' : Equiv.Perm (Fin n),
-        (Nat.Partition.hookChar (n + 2) k (swapSubtypeEquiv huv euv σ').1 : R) *
-          ∏ j : Fin (n + 2), A ((swapSubtypeEquiv huv euv σ').1 j) j =
+        (Nat.Partition.hookChar (n + 2) k (swapSubtypeEquiv huv euv σ').val : R) *
+          ∏ j : Fin (n + 2), A ((swapSubtypeEquiv huv euv σ').val j) j =
         A u v * A v u *
           (((if 2 ≤ k then (Nat.Partition.hookChar n (k - 2) σ' : R) else 0) -
             (if n = 0 ∧ k = 1 then 1 else (Nat.Partition.hookChar n k σ' : R))) *
             ∏ j : Fin n, (A.submatrix (fun x ↦ (euv x : Fin (n + 2)))
               (fun x ↦ (euv x : Fin (n + 2)))) (σ' j) j) := fun σ' ↦ by
-      have ⟨hσu, hσv⟩ := (swapSubtypeEquiv huv euv σ').2
+      have ⟨hσu, hσv⟩ := (swapSubtypeEquiv huv euv σ').property
       have hstep : ∀ j : Fin n, (euv (σ' j) : Fin (n + 2)) =
-          (swapSubtypeEquiv huv euv σ').1 (euv j) := fun j ↦
+          (swapSubtypeEquiv huv euv σ').val (euv j) := fun j ↦
         (swapSubtypeEquiv_apply huv euv σ' j).symm
       have hch := Nat.Partition.hookChar_two_rimHook hk1 huv hσu hσv euv hstep
-      have hcast : (Nat.Partition.hookChar (n + 2) k (swapSubtypeEquiv huv euv σ').1 : R) =
+      have hcast : (Nat.Partition.hookChar (n + 2) k (swapSubtypeEquiv huv euv σ').val : R) =
           (if 2 ≤ k then (Nat.Partition.hookChar n (k - 2) σ' : R) else 0) -
             (if n = 0 ∧ k = 1 then 1 else (Nat.Partition.hookChar n k σ' : R)) := by
         rw [hch, Int.cast_sub]; congr 1 <;> split_ifs <;> simp
       have hprod : ∏ j ∈ (Finset.univ.erase u).erase v,
-            A ((swapSubtypeEquiv huv euv σ').1 j) j =
+            A ((swapSubtypeEquiv huv euv σ').val j) j =
           ∏ j : Fin n, (A.submatrix (fun x ↦ (euv x : Fin (n + 2)))
             (fun x ↦ (euv x : Fin (n + 2)))) (σ' j) j :=
         (Finset.prod_bij (fun j _ ↦ (euv j : Fin (n + 2)))
           (fun j _ ↦ Finset.mem_erase.mpr
-            ⟨(euv j).2.2, Finset.mem_erase.mpr ⟨(euv j).2.1, Finset.mem_univ _⟩⟩)
+            ⟨(euv j).property.2, Finset.mem_erase.mpr ⟨(euv j).property.1, Finset.mem_univ _⟩⟩)
           (fun _ _ _ _ h ↦ euv.injective (Subtype.ext h))
           (fun x hx ↦ let ⟨j, hj⟩ := euv.surjective ⟨x, Finset.ne_of_mem_erase
               (Finset.mem_erase.mp hx).2, Finset.ne_of_mem_erase hx⟩

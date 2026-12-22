@@ -61,6 +61,11 @@ positive-semidefinite quadratic objectives.
 * `Optimization.exists_nontrivial_gradDescentIter_sub_lt`,
   `Optimization.not_affineQuadObj_gradDescentIter_sub_le_of_half_lt_step`: active nontrivial descent
   witness and step-size factor-`2` sharpness counterexample on `ℝ`.
+
+## References
+
+* Nathan Gaby, Xiaojing Ye, Haomin Zhou, *Neural Control of Parametric Solutions for
+  High-dimensional Evolution PDEs*, arXiv:2302.00045 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

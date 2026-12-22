@@ -58,6 +58,11 @@ shift-plus-Volterra similarity identity $\mathcal{V}(M_z + \mathcal{V}) = M_z \m
   the closed codimension-one ideal $\mathcal{S}_0^2(\mathbb{D})$, cyclicity of $z$, the Volterra
   isomorphism $H^2(\mathbb{D}) \simeq \mathcal{S}_0^2(\mathbb{D})$, and similarity
   $\mathcal{V}(M_z + \mathcal{V}) = M_z \mathcal{V}$.
+
+## References
+
+* Željko Čučković, Bhupendra Paudyal, *Invariant subspaces of the shift plus complex Volterra
+  operator*, arXiv:1501.05985 (2015) (source licensed under CC-PDDC).
 -/
 
 public section
@@ -229,17 +234,18 @@ theorem toDiskAlgebra_apply_of_mem_ball (f : HardySobolevSpace) {z : ℂ}
   rw [ev.map_tsum hsumm, TauCeti.HardySpace.diskFunction_def]
   refine tsum_congr fun n ↦ ?_
   rw [← TauCeti.hardyBasis_repr]
-  have hpow : ∀ k : ℕ, (diskCoord ^ k : DiskAlgebra).1 ⟨z, ball_subset_closedBall hz⟩ = z ^ k := by
+  have hpow : ∀ k : ℕ, (diskCoord ^ k : DiskAlgebra).val ⟨z, ball_subset_closedBall hz⟩ =
+      z ^ k := by
     intro k
     induction k with
     | zero => simp
     | succ j ih =>
       rw [pow_succ]
-      change (diskCoord ^ j : DiskAlgebra).1 ⟨z, ball_subset_closedBall hz⟩ *
-        diskCoord.1 ⟨z, ball_subset_closedBall hz⟩ = z ^ (j + 1)
+      change (diskCoord ^ j : DiskAlgebra).val ⟨z, ball_subset_closedBall hz⟩ *
+        diskCoord.val ⟨z, ball_subset_closedBall hz⟩ = z ^ (j + 1)
       rw [ih, coe_diskCoord_apply, pow_succ]
   change TauCeti.hardyBasis.repr f.toHardy n *
-    (diskCoord ^ n : DiskAlgebra).1 ⟨z, ball_subset_closedBall hz⟩ = _
+    (diskCoord ^ n : DiskAlgebra).val ⟨z, ball_subset_closedBall hz⟩ = _
   rw [hpow n]
 
 /-- Supremum-norm bound on `f.toDiskAlgebra`:
@@ -249,15 +255,15 @@ theorem norm_toDiskAlgebra_le (f : HardySobolevSpace) :
   have hM : 0 ≤ 2 * ‖f.derivHardy‖ + ‖f.toHardy‖ := by positivity
   rw [← norm_diskAlgebraToHInfty]
   refine (BoundedContinuousFunction.norm_le hM).mpr fun z ↦ ?_
-  change ‖(diskAlgebraToHInfty f.toDiskAlgebra).1 z‖ ≤ _
-  rw [coe_diskAlgebraToHInfty_apply, toDiskAlgebra_apply_of_mem_ball f z.2]
+  change ‖(diskAlgebraToHInfty f.toDiskAlgebra).val z‖ ≤ _
+  rw [coe_diskAlgebraToHInfty_apply, toDiskAlgebra_apply_of_mem_ball f z.property]
   have h0 : ‖f.toHardy.diskFunction 0‖ ≤ ‖f.toHardy‖ := by
     rw [TauCeti.HardySpace.diskFunction_apply_zero]
     exact f.toHardy.norm_fourierCoeff_le 0
-  have htri : ‖f.toHardy.diskFunction z.1‖ ≤
-      ‖f.toHardy.diskFunction 0‖ + ‖f.toHardy.diskFunction z.1 - f.toHardy.diskFunction 0‖ :=
+  have htri : ‖f.toHardy.diskFunction z.val‖ ≤
+      ‖f.toHardy.diskFunction 0‖ + ‖f.toHardy.diskFunction z.val - f.toHardy.diskFunction 0‖ :=
     norm_le_insert' _ _
-  linarith [norm_diskFunction_sub_zero_le f z.2]
+  linarith [norm_diskFunction_sub_zero_le f z.property]
 
 /-- Uniform bound `‖f.toDiskAlgebra‖ ≤ Real.sqrt 5 * ‖f‖`. -/
 theorem norm_toDiskAlgebra_le_sqrt_five (f : HardySobolevSpace) :
@@ -283,8 +289,8 @@ theorem toDiskAlgebra_injective : Function.Injective toDiskAlgebra := by
 def boundaryContinuousMap (f : HardySobolevSpace) : C(UnitAddCircle, ℂ) where
   toFun t := (f.toDiskAlgebra : C(closedBall (0 : ℂ) 1, ℂ))
     ⟨(AddCircle.toCircle t : ℂ), by rw [mem_closedBall_zero_iff, Circle.norm_coe]⟩
-  continuous_toFun := f.toDiskAlgebra.1.continuous.comp
-    ((continuous_subtype_val.comp AddCircle.continuous_toCircle).subtype_mk _)
+  continuous_toFun := f.toDiskAlgebra.val.continuous.comp
+    ((continuous_subtypeVal.comp AddCircle.continuous_toCircle).subtype_mk _)
 
 /-- The bounded analytic multiplier symbol in `TauCeti.hardyMultiplierAlgebra` associated to
 `f : HardySobolevSpace`. -/
@@ -336,7 +342,7 @@ theorem toHardyMultiplier_spec (f : HardySobolevSpace) :
           (𝓝[closedBall (0 : ℂ) 1] (AddCircle.toCircle t : ℂ)) :=
         tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ h0_lim
           (Eventually.of_forall fun n ↦ hmaps ⟨(hr0 n).le, (hr1 n).le⟩)
-      have h2 := ((continuousOn_diskZeroExtend f.toDiskAlgebra.1).continuousWithinAt
+      have h2 := ((continuousOn_diskZeroExtend f.toDiskAlgebra.val).continuousWithinAt
         (show (AddCircle.toCircle t : ℂ) ∈ closedBall (0 : ℂ) 1 by
           rw [mem_closedBall_zero_iff, Circle.norm_coe])).tendsto.comp h1
       rw [diskZeroExtend_of_mem _ (by rw [mem_closedBall_zero_iff, Circle.norm_coe])] at h2
@@ -576,30 +582,34 @@ instance instIsTopologicalRing : IsTopologicalRing HardySobolevSpace where
 def toDiskAlgebraAlgHom : HardySobolevSpace →ₐ[ℂ] DiskAlgebra where
   toFun := toDiskAlgebra
   map_one' := eq_of_eqOn_ball_diskAlgebra fun z ↦ by
-    change (toDiskAlgebra 1 : C(closedBall (0 : ℂ) 1, ℂ)) ⟨z.1, ball_subset_closedBall z.2⟩ = 1
-    rw [toDiskAlgebra_apply_of_mem_ball 1 z.2, toHardy_one,
+    change (toDiskAlgebra 1 : C(closedBall
+        (0 : ℂ) 1, ℂ)) ⟨z.val, ball_subset_closedBall z.property⟩ = 1
+    rw [toDiskAlgebra_apply_of_mem_ball 1 z.property, toHardy_one,
       TauCeti.HardySpace.diskFunction_hardyBasis, pow_zero]
   map_mul' f g := eq_of_eqOn_ball_diskAlgebra fun z ↦ by
-    change (toDiskAlgebra (f * g) : C(closedBall (0 : ℂ) 1, ℂ)) ⟨z.1, ball_subset_closedBall z.2⟩ =
-      (f.toDiskAlgebra : C(closedBall (0 : ℂ) 1, ℂ)) ⟨z.1, ball_subset_closedBall z.2⟩ *
-      (g.toDiskAlgebra : C(closedBall (0 : ℂ) 1, ℂ)) ⟨z.1, ball_subset_closedBall z.2⟩
-    rw [toDiskAlgebra_apply_of_mem_ball (f * g) z.2, diskFunction_mul f g z.2,
-      toDiskAlgebra_apply_of_mem_ball f z.2, toDiskAlgebra_apply_of_mem_ball g z.2]
+    change (toDiskAlgebra (f * g) : C(closedBall
+        (0 : ℂ) 1, ℂ)) ⟨z.val, ball_subset_closedBall z.property⟩ =
+      (f.toDiskAlgebra : C(closedBall (0 : ℂ) 1, ℂ)) ⟨z.val, ball_subset_closedBall z.property⟩ *
+      (g.toDiskAlgebra : C(closedBall (0 : ℂ) 1, ℂ)) ⟨z.val, ball_subset_closedBall z.property⟩
+    rw [toDiskAlgebra_apply_of_mem_ball (f * g) z.property, diskFunction_mul f g z.property,
+      toDiskAlgebra_apply_of_mem_ball f z.property, toDiskAlgebra_apply_of_mem_ball g z.property]
   map_zero' := eq_of_eqOn_ball_diskAlgebra fun z ↦ by
-    change (toDiskAlgebra 0 : C(closedBall (0 : ℂ) 1, ℂ)) ⟨z.1, ball_subset_closedBall z.2⟩ = 0
-    rw [toDiskAlgebra_apply_of_mem_ball 0 z.2, toHardy_zero,
+    change (toDiskAlgebra 0 : C(closedBall
+        (0 : ℂ) 1, ℂ)) ⟨z.val, ball_subset_closedBall z.property⟩ = 0
+    rw [toDiskAlgebra_apply_of_mem_ball 0 z.property, toHardy_zero,
       TauCeti.HardySpace.diskFunction_zero]
   map_add' f g := eq_of_eqOn_ball_diskAlgebra fun z ↦ by
-    change (toDiskAlgebra (f + g) : C(closedBall (0 : ℂ) 1, ℂ)) ⟨z.1, ball_subset_closedBall z.2⟩ =
-      (f.toDiskAlgebra : C(closedBall (0 : ℂ) 1, ℂ)) ⟨z.1, ball_subset_closedBall z.2⟩ +
-      (g.toDiskAlgebra : C(closedBall (0 : ℂ) 1, ℂ)) ⟨z.1, ball_subset_closedBall z.2⟩
-    rw [toDiskAlgebra_apply_of_mem_ball (f + g) z.2, toHardy_add,
-      TauCeti.HardySpace.diskFunction_add _ _ (mem_ball_zero_iff.mp z.2),
-      toDiskAlgebra_apply_of_mem_ball f z.2, toDiskAlgebra_apply_of_mem_ball g z.2]
+    change (toDiskAlgebra (f +
+        g) : C(closedBall (0 : ℂ) 1, ℂ)) ⟨z.val, ball_subset_closedBall z.property⟩ =
+      (f.toDiskAlgebra : C(closedBall (0 : ℂ) 1, ℂ)) ⟨z.val, ball_subset_closedBall z.property⟩ +
+      (g.toDiskAlgebra : C(closedBall (0 : ℂ) 1, ℂ)) ⟨z.val, ball_subset_closedBall z.property⟩
+    rw [toDiskAlgebra_apply_of_mem_ball (f + g) z.property, toHardy_add,
+      TauCeti.HardySpace.diskFunction_add _ _ (mem_ball_zero_iff.mp z.property),
+      toDiskAlgebra_apply_of_mem_ball f z.property, toDiskAlgebra_apply_of_mem_ball g z.property]
   commutes' c := eq_of_eqOn_ball_diskAlgebra fun z ↦ by
     change ((c • (1 : HardySobolevSpace)).toDiskAlgebra : C(closedBall (0 : ℂ) 1, ℂ))
-      ⟨z.1, ball_subset_closedBall z.2⟩ = c
-    rw [toDiskAlgebra_apply_of_mem_ball _ z.2, toHardy_smul, toHardy_one,
+      ⟨z.val, ball_subset_closedBall z.property⟩ = c
+    rw [toDiskAlgebra_apply_of_mem_ball _ z.property, toHardy_smul, toHardy_one,
       TauCeti.HardySpace.diskFunction_smul, TauCeti.HardySpace.diskFunction_hardyBasis,
       pow_zero, mul_one]
 
@@ -746,32 +756,32 @@ theorem mul_mem_zeroSubspace (f : HardySobolevSpace) {g : HardySobolevSpace}
 
 /-- `zeroSubspace` as a non-unital commutative ring (and topological algebra over `ℂ`). -/
 instance instNonUnitalCommRingZeroSubspace : NonUnitalCommRing zeroSubspace where
-  mul f g := ⟨f.1 * g.1, mul_mem_zeroSubspace f.1 g.2⟩
-  left_distrib a b c := Subtype.ext (mul_add a.1 b.1 c.1)
-  right_distrib a b c := Subtype.ext (add_mul a.1 b.1 c.1)
-  zero_mul a := Subtype.ext (zero_mul a.1)
-  mul_zero a := Subtype.ext (mul_zero a.1)
-  mul_assoc a b c := Subtype.ext (mul_assoc a.1 b.1 c.1)
-  mul_comm a b := Subtype.ext (mul_comm a.1 b.1)
+  mul f g := ⟨f.val * g.val, mul_mem_zeroSubspace f.val g.property⟩
+  left_distrib a b c := Subtype.ext (mul_add a.val b.val c.val)
+  right_distrib a b c := Subtype.ext (add_mul a.val b.val c.val)
+  zero_mul a := Subtype.ext (zero_mul a.val)
+  mul_zero a := Subtype.ext (mul_zero a.val)
+  mul_assoc a b c := Subtype.ext (mul_assoc a.val b.val c.val)
+  mul_comm a b := Subtype.ext (mul_comm a.val b.val)
 
 @[simp, grind =]
 theorem coe_mul_zeroSubspace (f g : zeroSubspace) :
-    ((f * g : zeroSubspace) : HardySobolevSpace) = f.1 * g.1 := rfl
+    ((f * g : zeroSubspace) : HardySobolevSpace) = f.val * g.val := rfl
 
 @[expose]
 instance instIsScalarTowerZeroSubspace : IsScalarTower ℂ zeroSubspace zeroSubspace where
-  smul_assoc c f g := Subtype.ext (smul_mul_assoc c f.1 g.1)
+  smul_assoc c f g := Subtype.ext (smul_mul_assoc c f.val g.val)
 
 @[expose]
 instance instSMulCommClassZeroSubspace : SMulCommClass ℂ zeroSubspace zeroSubspace where
-  smul_comm c f g := Subtype.ext (mul_smul_comm c f.1 g.1).symm
+  smul_comm c f g := Subtype.ext (mul_smul_comm c f.val g.val).symm
 
 @[expose]
 instance instContinuousMulZeroSubspace : ContinuousMul zeroSubspace where
   continuous_mul :=
     continuous_induced_rng.mpr
-      ((continuous_subtype_val.comp continuous_fst).mul
-        (continuous_subtype_val.comp continuous_snd))
+      ((continuous_subtypeVal.comp continuous_fst).mul
+        (continuous_subtypeVal.comp continuous_snd))
 
 /-- Direct sum decomposition $\mathcal{S}^2(\mathbb{D}) = \mathbb{C}\cdot 1 \oplus
 \mathcal{S}_0^2(\mathbb{D})$. -/
@@ -829,8 +839,8 @@ theorem isCyclicElement_coordZero :
   rw [NonUnitalAlgebra.isCyclicElement_iff_dense_span_pnatPow, dense_iff_closure_eq,
     eq_univ_iff_forall]
   intro f
-  have hcl : f.1 ∈ closure (Submodule.span ℂ (Set.range monomial) : Set HardySobolevSpace) := by
-    change f.1 ∈ (Submodule.span ℂ (Set.range monomial)).topologicalClosure
+  have hcl : f.val ∈ closure (Submodule.span ℂ (Set.range monomial) : Set HardySobolevSpace) := by
+    change f.val ∈ (Submodule.span ℂ (Set.range monomial)).topologicalClosure
     rw [dense_span_monomial]; trivial
   rw [Metric.mem_closure_iff] at hcl ⊢
   intro ε hε
@@ -841,14 +851,14 @@ theorem isCyclicElement_coordZero :
       TauCeti.HardySpace.diskFunction_sub _ _ (by norm_num : ‖(0 : ℂ)‖ < 1),
       TauCeti.HardySpace.diskFunction_smul, TauCeti.HardySpace.diskFunction_hardyBasis,
       pow_zero, mul_one, sub_self]
-  have hval_le : ‖p.toHardy.diskFunction 0‖ ≤ ‖f.1 - p‖ := by
-    have hf0 : f.1.toHardy.diskFunction 0 = 0 := f.2
-    have hdiff : ‖(f.1 - p).toHardy.diskFunction 0‖ ≤ ‖f.1 - p‖ := by
-      calc ‖(f.1 - p).toHardy.diskFunction 0‖
-          ≤ ‖(f.1 - p).toHardy‖ := by
+  have hval_le : ‖p.toHardy.diskFunction 0‖ ≤ ‖f.val - p‖ := by
+    have hf0 : f.val.toHardy.diskFunction 0 = 0 := f.property
+    have hdiff : ‖(f.val - p).toHardy.diskFunction 0‖ ≤ ‖f.val - p‖ := by
+      calc ‖(f.val - p).toHardy.diskFunction 0‖
+          ≤ ‖(f.val - p).toHardy‖ := by
             rw [TauCeti.HardySpace.diskFunction_apply_zero]
-            exact (f.1 - p).toHardy.norm_fourierCoeff_le 0
-        _ ≤ ‖f.1 - p‖ := norm_toHardy_le _
+            exact (f.val - p).toHardy.norm_fourierCoeff_le 0
+        _ ≤ ‖f.val - p‖ := norm_toHardy_le _
     rw [toHardy_sub, TauCeti.HardySpace.diskFunction_sub _ _ (by norm_num : ‖(0 : ℂ)‖ < 1),
       hf0, zero_sub, norm_neg] at hdiff
     exact hdiff
@@ -915,19 +925,19 @@ theorem isCyclicElement_coordZero :
     exact hmap p hp_span
   refine ⟨⟨p₀, hp₀_zero⟩, hp₀_span, ?_⟩
   rw [dist_eq_norm] at hdist ⊢
-  change ‖f.1 - p₀‖ < ε
+  change ‖f.val - p₀‖ < ε
   have h1 : ‖(1 : HardySobolevSpace)‖ = 1 := by
     have hsq : ‖(1 : HardySobolevSpace)‖ ^ 2 = 1 := by
       change ‖monomial 0‖ ^ 2 = 1
       simpa using norm_monomial_sq 0
     nlinarith [norm_nonneg (1 : HardySobolevSpace)]
-  have hsplit : f.1 - p₀ = (f.1 - p) + p.toHardy.diskFunction 0 • (1 : HardySobolevSpace) := by
+  have hsplit : f.val - p₀ = (f.val - p) + p.toHardy.diskFunction 0 • (1 : HardySobolevSpace) := by
     dsimp [p₀]; abel
   rw [hsplit]
-  calc ‖(f.1 - p) + p.toHardy.diskFunction 0 • (1 : HardySobolevSpace)‖
-      ≤ ‖f.1 - p‖ + ‖p.toHardy.diskFunction 0 • (1 : HardySobolevSpace)‖ := norm_add_le _ _
-    _ = ‖f.1 - p‖ + ‖p.toHardy.diskFunction 0‖ := by rw [norm_smul, h1, mul_one]
-    _ ≤ ‖f.1 - p‖ + ‖f.1 - p‖ := add_le_add_right hval_le _
+  calc ‖(f.val - p) + p.toHardy.diskFunction 0 • (1 : HardySobolevSpace)‖
+      ≤ ‖f.val - p‖ + ‖p.toHardy.diskFunction 0 • (1 : HardySobolevSpace)‖ := norm_add_le _ _
+    _ = ‖f.val - p‖ + ‖p.toHardy.diskFunction 0‖ := by rw [norm_smul, h1, mul_one]
+    _ ≤ ‖f.val - p‖ + ‖f.val - p‖ := add_le_add_right hval_le _
     _ < ε / 2 + ε / 2 := add_lt_add hdist hdist
     _ = ε := add_halves ε
 
@@ -935,7 +945,7 @@ theorem isCyclicElement_coordZero :
 \mathcal{S}_0^2(\mathbb{D})$ given by the complex Volterra operator, with inverse $D$. -/
 @[expose]
 def volterraEquiv : TauCeti.HardySpace ≃L[ℂ] zeroSubspace :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (LinearMap.mkContinuous
       { toFun := fun f ↦ ⟨ofZeroDeriv 0 f, by
           rw [mem_zeroSubspace_iff, ofZeroDeriv_diskFunction_zero]⟩
@@ -962,13 +972,14 @@ def volterraEquiv : TauCeti.HardySpace ≃L[ℂ] zeroSubspace :=
           nlinarith [norm_nonneg (PaperLib.HardySpace.volterraOp f), norm_nonneg f]
         exact le_of_sq_le_sq hsq (by positivity))
     (derivCLM.comp (Submodule.subtypeL zeroSubspace))
-    (fun f ↦ rfl)
-    (fun g ↦ Subtype.ext <| ext_of_eval_zero_derivHardy
+    (ContinuousLinearMap.ext fun g ↦ Subtype.ext <| ext_of_eval_zero_derivHardy
       (by
-        change (ofZeroDeriv 0 g.1.derivHardy).toHardy.diskFunction 0 = g.1.toHardy.diskFunction 0
+        change (ofZeroDeriv 0 g.val.derivHardy).toHardy.diskFunction 0 =
+            g.val.toHardy.diskFunction 0
         rw [ofZeroDeriv_diskFunction_zero]
-        exact (mem_zeroSubspace_iff.mp g.2).symm)
+        exact (mem_zeroSubspace_iff.mp g.property).symm)
       rfl)
+    (ContinuousLinearMap.ext fun _ ↦ rfl)
 
 @[simp, grind =]
 theorem volterraEquiv_apply_toHardy (f : TauCeti.HardySpace) :
@@ -982,7 +993,7 @@ theorem volterraEquiv_apply_derivHardy (f : TauCeti.HardySpace) :
 
 @[simp, grind =]
 theorem volterraEquiv_symm_apply (g : zeroSubspace) :
-    volterraEquiv.symm g = g.1.derivHardy := rfl
+    volterraEquiv.symm g = g.val.derivHardy := rfl
 
 /-- The multiplication-by-$z$ continuous linear operator $M_z$ on $\mathcal{S}_0^2(\mathbb{D})$. -/
 @[expose]
@@ -992,7 +1003,7 @@ def mulCoordZeroCLM : zeroSubspace →L[ℂ] zeroSubspace :=
       map_add' := fun g h ↦ mul_add coordZero g h
       map_smul' := fun c g ↦ by simp [mul_smul_comm] }
     (5 * ‖(coordZero : HardySobolevSpace)‖) fun g ↦
-      norm_mul_le (coordZero : HardySobolevSpace) g.1
+      norm_mul_le (coordZero : HardySobolevSpace) g.val
 
 @[simp, grind =]
 theorem mulCoordZeroCLM_apply (g : zeroSubspace) :
@@ -1007,8 +1018,8 @@ theorem volterraEquiv_shift_add_volterra (f : TauCeti.HardySpace) :
       mulCoordZeroCLM (volterraEquiv f) := by
   apply Subtype.ext
   apply ext_of_eval_zero_derivHardy
-  · rw [mem_zeroSubspace_iff.mp (volterraEquiv _).2,
-      mem_zeroSubspace_iff.mp (mulCoordZeroCLM _).2]
+  · rw [mem_zeroSubspace_iff.mp (volterraEquiv _).property,
+      mem_zeroSubspace_iff.mp (mulCoordZeroCLM _).property]
   · rw [volterraEquiv_apply_derivHardy, mulCoordZeroCLM_apply, coe_mul_zeroSubspace, coe_coordZero]
     refine sub_eq_zero.mp ?_
     rw [← TauCeti.HardySpace.eqOn_diskFunction_zero_iff]

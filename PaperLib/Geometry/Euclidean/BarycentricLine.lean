@@ -32,6 +32,11 @@ and the barycentric Euler line of a non-equilateral Euclidean triangle.
   `EuclideanGeometry.orthocenter_vsub_circumcenter`,
   `EuclideanGeometry.line_circumcenter_centroid_eq_baryLine`,
   `EuclideanGeometry.baryPoint_mem_eulerLine_iff`: Conway--Heron symbols, circumsphere, Euler line.
+
+## References
+
+* Ercole Suppa, Stanley Rabinowitz, *A Triad of Circles Associated with a Triangle*,
+  arXiv:2311.01549 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

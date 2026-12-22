@@ -79,8 +79,9 @@ private lemma fintype_card_eq_of_cube_equiv {ι ι' : Type*} [Fintype ι] [Finty
 private def sliceSplitEquivC {ι : Type*} [DecidableEq ι] (i : ι) :
     Bool × ({j : ι // j ≠ i} → Bool) ≃ Ω[ι] where
   toFun p := sliceBool i p.1 p.2
-  invFun x := (x i, fun j ↦ x j.1)
-  left_inv p := Prod.ext (sliceBool_same i p.1 p.2) (funext fun j ↦ sliceBool_of_ne i p.1 p.2 j.2)
+  invFun x := (x i, fun j ↦ x j.val)
+  left_inv p := Prod.ext (sliceBool_same i p.1 p.2)
+      (funext fun j ↦ sliceBool_of_ne i p.1 p.2 j.property)
   right_inv x := funext fun j ↦ by
     by_cases hj : j = i
     · subst hj; exact sliceBool_same j (x j) _
@@ -794,7 +795,7 @@ lemma complexNoiseOp_def (z : ℂ) (f : Ω[ι] → ℂ) (x : Ω[ι]) :
 @[simp] lemma complexNoiseOp_const (z c : ℂ) : complexNoiseOp z (fun _ : Ω[ι] ↦ c) = fun _ ↦ c := by
   ext x; rw [complexNoiseOp_def, Finset.sum_eq_single ∅]
   · simp
-  · intro S _ hS; simp [fourierCoeffC_const, Finset.nonempty_iff_ne_empty.mpr hS]
+  · intro S _ hS; simp [fourierCoeffC_const, Finset.ne_empty_iff_nonempty.mp hS]
   · exact fun h ↦ absurd (Finset.mem_univ ∅) h
 
 @[simp, grind =] lemma complexNoiseOp_zero (z : ℂ) : complexNoiseOp z (0 : Ω[ι] → ℂ) = 0 := by
@@ -831,7 +832,7 @@ lemma complexNoiseOp_sum {α : Type*} (z : ℂ) (s : Finset α) (f : α → Ω[�
     complexNoiseOp 0 f = fun _ ↦ cubeExpectC f := by
   ext x; rw [complexNoiseOp_def, Finset.sum_eq_single ∅]
   · simp
-  · intro S _ hS; simp [zero_pow (Finset.card_ne_zero.mpr (Finset.nonempty_iff_ne_empty.mpr hS))]
+  · intro S _ hS; simp [zero_pow (Finset.card_ne_zero.mpr (Finset.ne_empty_iff_nonempty.mp hS))]
   · exact fun h ↦ absurd (Finset.mem_univ ∅) h
 
 /-- At parameter $z = -1$, $T_{-1} f(x) = f(\bar{x})$ evaluates $f$ at the antipodal point. -/
@@ -932,7 +933,7 @@ private lemma noiseKernelC_sliceBool (i : ι) (z : ℂ) (b c : Bool)
   · simp
   · refine Finset.prod_bij (fun j hj ↦ ⟨j, Finset.ne_of_mem_erase hj⟩)
       (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congr_arg Subtype.val h)
-      (fun j _ ↦ ⟨j.1, Finset.mem_erase.mpr ⟨j.2, Finset.mem_univ j.1⟩, Subtype.ext rfl⟩)
+      (fun j _ ↦ ⟨j.val, Finset.mem_erase.mpr ⟨j.property, Finset.mem_univ j.val⟩, Subtype.ext rfl⟩)
       (fun j hj ↦ by simp [Finset.ne_of_mem_erase hj])
 
 private lemma complexNoiseOp_sliceBool_eq (i : ι) (z : ℂ) (b : Bool) (f : Ω[ι] → ℂ)

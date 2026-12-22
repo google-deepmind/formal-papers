@@ -3,6 +3,7 @@ module
 public import PaperLib.AlgebraicGeometry.Singularity.WeierstrassSemigroup
 public import PaperLib.NumberTheory.NumericalSemigroup.HilbertSeries
 public import TauCeti.NumberTheory.NumericalSemigroup.Apery
+public import TauCeti.NumberTheory.NumericalSemigroup.TwoGenerator
 
 /-!
 # Apéry Sets, Small Examples, and Fel Coefficient Formulas for Numerical Semigroups
@@ -34,8 +35,13 @@ and computes `Ap(⟨a, b⟩, a)` together with Sylvester's genus formula.
   explicit gap polynomials, Apéry sets, and Hilbert numerators for `⟨2, 3⟩` and `⟨3, 4, 5⟩`.
 - `AddSubmonoid.felSyzygyCoeff_eq`, `AddSubmonoid.felSyzygyCoeff_zero_eq_gapPowerSum_add`:
   series formula for `K_p(S)` and explicit evaluation `K_0(S) = G_0(S) + (∑ d_i - 1) / 2`.
-- `AddSubmonoid.aperySet_closure_pair`, `AddSubmonoid.gapPowerSum_zero_closure_pair`,
+- `AddSubmonoid.gapPowerSum_zero_closure_pair`,
   `AddSubmonoid.numericalGenus_closure_pair`: `Ap(⟨a, b⟩, a)` and Sylvester's genus formula.
+
+## References
+
+* Feihu Liu, *On quotients of numerical semigroups for almost arithmetic progressions*,
+  arXiv:2312.06096 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -110,27 +116,27 @@ theorem aperySet_union_add_image {S : AddSubmonoid ℕ} {d : ℕ} (hd : d ∈ S)
 /-- Explicit bijection `s ↦ s + d` from `S` onto `(· + d) '' S`. -/
 def addShiftEquiv (S : AddSubmonoid ℕ) (d : ℕ) :
     (S : Set ℕ) ≃ ((· + d) '' (S : Set ℕ)) where
-  toFun s := ⟨s.1 + d, ⟨s.1, s.2, rfl⟩⟩
-  invFun t := ⟨t.1 - d, by
-    rcases t.2 with ⟨s, hs_mem, hs_eq⟩
+  toFun s := ⟨s.val + d, ⟨s.val, s.property, rfl⟩⟩
+  invFun t := ⟨t.val - d, by
+    rcases t.property with ⟨s, hs_mem, hs_eq⟩
     dsimp only at hs_eq
     rwa [← hs_eq, Nat.add_sub_cancel]⟩
   left_inv s := by ext; simp
   right_inv t := by
     ext
-    rcases t.2 with ⟨s, _, hs_eq⟩
+    rcases t.property with ⟨s, _, hs_eq⟩
     dsimp only at *
     rw [← hs_eq, Nat.add_sub_cancel]
 
 /-- Forward evaluation of `AddSubmonoid.addShiftEquiv`. -/
 @[grind =]
 theorem addShiftEquiv_apply (S : AddSubmonoid ℕ) (d : ℕ) (s : (S : Set ℕ)) :
-    (S.addShiftEquiv d s : ℕ) = s.1 + d := rfl
+    (S.addShiftEquiv d s : ℕ) = s.val + d := rfl
 
 /-- Inverse evaluation of `AddSubmonoid.addShiftEquiv`. -/
 @[grind =]
 theorem addShiftEquiv_symm_apply (S : AddSubmonoid ℕ) (d : ℕ) (t : ((· + d) '' (S : Set ℕ))) :
-    ((S.addShiftEquiv d).symm t : ℕ) = t.1 - d := rfl
+    ((S.addShiftEquiv d).symm t : ℕ) = t.val - d := rfl
 
 /-- For a numerical semigroup `S` and `0 < d`, every residue class modulo `d` contains an
 element of `S`. -/
@@ -243,32 +249,32 @@ semigroup, `d ∈ S`, and `0 < d`. -/
 noncomputable def IsNumericalSemigroup.aperySetEquivFin {S : AddSubmonoid ℕ}
     (hS : S.IsNumericalSemigroup) {d : ℕ} (hd : d ∈ S) (hd_pos : 0 < d) :
     S.aperySet d ≃ Fin d where
-  toFun s := ⟨s.1 % d, Nat.mod_lt _ hd_pos⟩
-  invFun r := ⟨sInf {s ∈ S | s ≡ r.1 [MOD d]}, by
-    obtain ⟨w, ⟨hw_ap, hw_mod⟩, _⟩ := existsUnique_aperySet_mem_modEq hS hd hd_pos r.1
+  toFun s := ⟨s.val % d, Nat.mod_lt _ hd_pos⟩
+  invFun r := ⟨sInf {s ∈ S | s ≡ r.val [MOD d]}, by
+    obtain ⟨w, ⟨hw_ap, hw_mod⟩, _⟩ := existsUnique_aperySet_mem_modEq hS hd hd_pos r.val
     rwa [(isLeast_of_mem_aperySet_modEq hd hd_pos hw_ap hw_mod).csInf_eq]⟩
   left_inv s := by
     ext
-    exact (isLeast_of_mem_aperySet_modEq hd hd_pos s.2 (Nat.mod_modEq s.1 d).symm).csInf_eq
+    exact (isLeast_of_mem_aperySet_modEq hd hd_pos s.property (Nat.mod_modEq s.val d).symm).csInf_eq
   right_inv r := by
     ext
-    obtain ⟨w, ⟨hw_ap, hw_mod⟩, _⟩ := existsUnique_aperySet_mem_modEq hS hd hd_pos r.1
+    obtain ⟨w, ⟨hw_ap, hw_mod⟩, _⟩ := existsUnique_aperySet_mem_modEq hS hd hd_pos r.val
     dsimp only
     rw [(isLeast_of_mem_aperySet_modEq hd hd_pos hw_ap hw_mod).csInf_eq]
-    rw [Nat.ModEq, Nat.mod_eq_of_lt r.2] at hw_mod
+    rw [Nat.ModEq, Nat.mod_eq_of_lt r.isLt] at hw_mod
     exact hw_mod
 
 /-- Forward evaluation of `IsNumericalSemigroup.aperySetEquivFin`. -/
 @[simp, grind =]
 theorem IsNumericalSemigroup.aperySetEquivFin_apply {S : AddSubmonoid ℕ}
     (hS : S.IsNumericalSemigroup) {d : ℕ} (hd : d ∈ S) (hd_pos : 0 < d) (s : S.aperySet d) :
-    hS.aperySetEquivFin hd hd_pos s = ⟨s.1 % d, Nat.mod_lt _ hd_pos⟩ := rfl
+    hS.aperySetEquivFin hd hd_pos s = ⟨s.val % d, Nat.mod_lt _ hd_pos⟩ := rfl
 
 /-- Inverse evaluation of `IsNumericalSemigroup.aperySetEquivFin`. -/
 @[simp, grind =]
 theorem IsNumericalSemigroup.aperySetEquivFin_symm_apply {S : AddSubmonoid ℕ}
     (hS : S.IsNumericalSemigroup) {d : ℕ} (hd : d ∈ S) (hd_pos : 0 < d) (r : Fin d) :
-    ((hS.aperySetEquivFin hd hd_pos).symm r : ℕ) = sInf {s ∈ S | s ≡ r.1 [MOD d]} := rfl
+    ((hS.aperySetEquivFin hd hd_pos).symm r : ℕ) = sInf {s ∈ S | s ≡ r.val [MOD d]} := rfl
 
 /-- The minimal Apéry-set element in residue class `0 mod d` is `0` (`w_0 = 0`). -/
 theorem IsNumericalSemigroup.aperySetEquivFin_symm_zero {S : AddSubmonoid ℕ}
@@ -289,7 +295,7 @@ noncomputable def IsNumericalSemigroup.aperySetEquivZMod {S : AddSubmonoid ℕ}
 @[simp, grind =]
 theorem IsNumericalSemigroup.aperySetEquivZMod_apply {S : AddSubmonoid ℕ}
     (hS : S.IsNumericalSemigroup) {d : ℕ} (hd : d ∈ S) (hd_pos : 0 < d) (s : S.aperySet d) :
-    hS.aperySetEquivZMod hd hd_pos s = (s.1 : ZMod d) := by
+    hS.aperySetEquivZMod hd hd_pos s = (s.val : ZMod d) := by
   rcases d with _ | d
   · exact absurd hd_pos (Nat.lt_irrefl 0)
   · apply ZMod.val_injective
@@ -697,60 +703,6 @@ theorem felSyzygyCoeff_zero_eq_numericalGenus {S : AddSubmonoid ℕ} (hS : S.IsN
 end FelCoefficients
 
 section TwoGeneratorAperyAndSylvester
-
-/-- For coprime `a, b : ℕ`, the Apéry set of `⟨a, b⟩` with respect to `a` is
-`{0, b, 2 * b, ..., (a - 1) * b}`. -/
-theorem aperySet_closure_pair {a b : ℕ} (hab : a.Coprime b) :
-    (closure ({a, b} : Set ℕ)).aperySet a = (fun k ↦ k * b) '' Set.Iio a := by
-  rcases Nat.eq_zero_or_pos a with rfl | ha
-  · simp
-  rcases Nat.eq_zero_or_pos b with rfl | hb
-  · have ha1 : a = 1 := by simpa using hab
-    subst ha1
-    have htop : closure ({1, 0} : Set ℕ) = ⊤ := eq_top_iff.mpr fun n _ ↦ by
-      simpa using nsmul_mem (subset_closure (by simp : (1 : ℕ) ∈ ({1, 0} : Set ℕ))) n
-    rw [htop, aperySet_top]; ext s; simp
-  ext n
-  simp only [mem_aperySet_iff_sub, mem_closure_pair, smul_eq_mul, Set.mem_image, Set.mem_Iio]
-  constructor
-  · rintro ⟨⟨x, y, rfl⟩, hsub⟩
-    have hx0 : x = 0 := by
-      by_contra hx
-      have hle : a ≤ x * a + y * b :=
-        le_trans (by simpa using Nat.mul_le_mul_right a (Nat.pos_of_ne_zero hx))
-          (Nat.le_add_right _ _)
-      apply hsub hle
-      refine ⟨x - 1, y, ?_⟩
-      have hx1 : 1 ≤ x := Nat.pos_of_ne_zero hx
-      have hxa : (x - 1) * a + a = x * a := by rw [← add_one_mul, Nat.sub_add_cancel hx1]
-      omega
-    subst hx0
-    rw [zero_mul, zero_add] at hsub ⊢
-    refine ⟨y, ?_, rfl⟩
-    by_contra! hya
-    have hle : a ≤ y * b := (Nat.le_mul_of_pos_right a hb).trans (Nat.mul_le_mul_right b hya)
-    apply hsub hle
-    refine ⟨b - 1, y - a, ?_⟩
-    have hb1 : 1 ≤ b := hb
-    have h2 : (b - 1) * a + a = a * b := by
-      rw [mul_comm (b - 1) a, ← mul_add_one, Nat.sub_add_cancel hb1]
-    have h3 : a * b + (y - a) * b = y * b := by rw [← add_mul, Nat.add_sub_cancel' hya]
-    omega
-  · rintro ⟨k, hk, rfl⟩
-    refine ⟨⟨0, k, by simp⟩, fun hle ⟨x, y, hxy⟩ ↦ ?_⟩
-    have heq : (x + 1) * a + y * b = k * b := by rw [add_mul, one_mul]; omega
-    have hmod : y * b ≡ k * b [MOD a] := by
-      rw [← heq, Nat.ModEq, Nat.add_mod, Nat.mul_mod_left, zero_add, Nat.mod_mod]
-    have hyk : y ≡ k [MOD a] := by
-      rw [mul_comm y b, mul_comm k b] at hmod
-      exact Nat.ModEq.cancel_left_of_coprime hab hmod
-    have hle_ky : k ≤ y := by
-      calc k = k % a := (Nat.mod_eq_of_lt hk).symm
-        _ = y % a := hyk.symm
-        _ ≤ y := Nat.mod_le y a
-    have hkb : k * b ≤ y * b := Nat.mul_le_mul_right b hle_ky
-    have hpos : 0 < (x + 1) * a := Nat.mul_pos (Nat.succ_pos x) ha
-    omega
 
 /-- Finset form of `aperySet_closure_pair` when
 `hS : (closure ({a, b} : Set ℕ)).IsNumericalSemigroup` (i.e. when `a.Coprime b`). -/

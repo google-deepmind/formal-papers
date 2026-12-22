@@ -68,6 +68,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   Press, doi:10.1017/cbo9780511897450.
 * J. K. Hale and S. M. Verduyn Lunel, *Introduction to Functional Differential Equations* (1993),
   Springer, doi:10.1007/978-1-4612-4342-7.
+* Ruqaya Hussein, Sergey Kryzhevich, Khosro Tajbakhsh, *Residual fertility and delay in sterile
+  insect population dynamics*, arXiv:2509.17519 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

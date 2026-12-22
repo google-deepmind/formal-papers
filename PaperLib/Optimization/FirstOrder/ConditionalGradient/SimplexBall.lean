@@ -85,6 +85,9 @@ gradient (Frank–Wolfe) methods:
   `doi:10.1017/cbo9780511804441`.
 - R. T. Rockafellar, *Convex Analysis*, Princeton University Press (1970),
   `doi:10.1515/9781400873173`.
+* Houduo Qi, Haoning Wang, Liping Zhang, *Rank-Adaptive and Linearly Convergent Frank--Wolfe
+  Method over Spectrahedron via Nonconvex Oracle*, arXiv:2609.08522 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

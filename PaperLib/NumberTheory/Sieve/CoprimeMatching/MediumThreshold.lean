@@ -35,6 +35,11 @@ coprime partner count estimates for the unit-step coprime matching reduction:
 - `Nat.sum_primeCeilSum_composite_coprime_le`
 - `Nat.le_card_filter_coprimeIntervalLB_of_div_sixteen_le`
 - `Nat.le_card_filter_coprimeIntervalLB_of_div_thirtyThree_le`
+
+## References
+
+* Holly Carter, N. Bradley Fox, *Odd Prime Graph Labelings*, arXiv:2208.08488 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

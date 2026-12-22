@@ -33,6 +33,9 @@ showing failure when positivity is omitted.
 ## References
 
 - P. C. Sikkema, *On some linear positive operators*, Indag. Math. 32 (1970), 327–337, Theorem 3.
+* Ulrich Abel, Octavian Agratini, Radu Paltanea, *A complete asymptotic expansion for the
+  semi-exponential Post-Widder operators*, arXiv:2509.12270 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section

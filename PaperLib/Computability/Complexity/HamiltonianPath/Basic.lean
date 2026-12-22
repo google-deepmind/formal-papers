@@ -75,6 +75,11 @@ positive and negative witnesses on `Fin 3` and `Fin 4` under standard Lean axiom
   `Computability.exists_mem_and_not_mem_dirHamSTLanguage`, `Computability.yesWitnessHamST`,
   `Computability.noWitnessHamST`, `Computability.yesWitnessHamST_mem`,
   `Computability.noWitnessHamST_not_mem`, `Computability.exists_mem_and_not_mem_hamSTLanguage`.
+
+## References
+
+* Peter Dankelmann, *On the Wiener Index of Orientations of Graphs*, arXiv:2209.08946 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -141,17 +146,17 @@ theorem Iso.hasHamiltonianPathBetween_iff {V W : Type*} {G : SimpleGraph V} {H :
 
 private def walkOfChain {V : Type*} (G : SimpleGraph V) :
     ∀ (k : ℕ) (g : Fin (k + 1) → V),
-      (∀ i : Fin k, G.Adj (g ⟨i.1, by omega⟩) (g ⟨i.1 + 1, by omega⟩)) →
+      (∀ i : Fin k, G.Adj (g ⟨i.val, by omega⟩) (g ⟨i.val + 1, by omega⟩)) →
       G.Walk (g ⟨0, by omega⟩) (g ⟨k, by omega⟩)
   | 0, _, _ => Walk.nil
   | k + 1, g, hadj =>
     Walk.cons (hadj ⟨0, by omega⟩)
-      (walkOfChain G k (fun j ↦ g ⟨j.1 + 1, by omega⟩)
-        (fun i ↦ hadj ⟨i.1 + 1, by omega⟩))
+      (walkOfChain G k (fun j ↦ g ⟨j.val + 1, by omega⟩)
+        (fun i ↦ hadj ⟨i.val + 1, by omega⟩))
 
 private lemma support_walkOfChain {V : Type*} (G : SimpleGraph V) :
     ∀ (k : ℕ) (g : Fin (k + 1) → V)
-      (hadj : ∀ i : Fin k, G.Adj (g ⟨i.1, by omega⟩) (g ⟨i.1 + 1, by omega⟩)),
+      (hadj : ∀ i : Fin k, G.Adj (g ⟨i.val, by omega⟩) (g ⟨i.val + 1, by omega⟩)),
       (walkOfChain G k g hadj).support = (List.finRange (k + 1)).map g
   | 0, g, _ => by simp [walkOfChain, List.finRange_succ]
   | k + 1, g, hadj => by
@@ -170,8 +175,8 @@ theorem hasHamiltonianPathBetween_iff_exists_equiv {V : Type*} [Fintype V]
         f ⟨0, Fintype.card_pos_iff.mpr ⟨s⟩⟩ = s ∧
         f ⟨Fintype.card V - 1, Nat.sub_lt (Fintype.card_pos_iff.mpr ⟨s⟩) Nat.zero_lt_one⟩ = t ∧
         ∀ i : Fin (Fintype.card V - 1),
-          G.Adj (f ⟨i.1, Nat.lt_of_lt_of_le i.2 (Nat.sub_le _ _)⟩)
-            (f ⟨i.1 + 1, Nat.add_lt_of_lt_sub i.2⟩) := by
+          G.Adj (f ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le _ _)⟩)
+            (f ⟨i.val + 1, Nat.add_lt_of_lt_sub i.isLt⟩) := by
   classical
   have hpos : 0 < Fintype.card V := Fintype.card_pos_iff.mpr ⟨s⟩
   rw [hasHamiltonianPathBetween_iff]
@@ -186,17 +191,17 @@ theorem hasHamiltonianPathBetween_iff_exists_equiv {V : Type*} [Fintype V]
     refine ⟨f, by simpa using hf_val 0 hpos, ?_, fun i ↦ ?_⟩
     · have hsub : Fintype.card V - 1 < Fintype.card V := Nat.sub_lt hpos Nat.zero_lt_one
       rw [hf_val (Fintype.card V - 1) hsub, ← hp.length_eq, p.getVert_length]
-    · have hi1 : i.1 < Fintype.card V := Nat.lt_of_lt_of_le i.2 (Nat.sub_le _ _)
-      have hi2 : i.1 + 1 < Fintype.card V := Nat.add_lt_of_lt_sub i.2
-      rw [hf_val i.1 hi1, hf_val (i.1 + 1) hi2]
-      exact p.adj_getVert_succ (by rw [hp.length_eq]; exact i.2)
+    · have hi1 : i.val < Fintype.card V := Nat.lt_of_lt_of_le i.isLt (Nat.sub_le _ _)
+      have hi2 : i.val + 1 < Fintype.card V := Nat.add_lt_of_lt_sub i.isLt
+      rw [hf_val i.val hi1, hf_val (i.val + 1) hi2]
+      exact p.adj_getVert_succ (by rw [hp.length_eq]; exact i.isLt)
   · rintro ⟨f, hs, ht, hadj⟩
     rcases hcard : Fintype.card V with _ | k
     · rw [hcard] at hpos; exact (lt_irrefl 0 hpos).elim
     · have hks : Fintype.card V - 1 = k := by omega
-      let g : Fin (k + 1) → V := fun i ↦ f ⟨i.1, by omega⟩
-      have hg_adj : ∀ i : Fin k, G.Adj (g ⟨i.1, by omega⟩) (g ⟨i.1 + 1, by omega⟩) := fun i ↦
-        hadj ⟨i.1, hks ▸ i.2⟩
+      let g : Fin (k + 1) → V := fun i ↦ f ⟨i.val, by omega⟩
+      have hg_adj : ∀ i : Fin k, G.Adj (g ⟨i.val, by omega⟩) (g ⟨i.val + 1, by omega⟩) := fun i ↦
+        hadj ⟨i.val, hks ▸ i.isLt⟩
       let w := walkOfChain G k g hg_adj
       have hw0 : g ⟨0, by omega⟩ = s := by
         dsimp only [g]; convert hs using 2
@@ -210,9 +215,9 @@ theorem hasHamiltonianPathBetween_iff_exists_equiv {V : Type*} [Fintype V]
         rw [support_walkOfChain]; exact (List.nodup_finRange _).map hg_inj
       refine (Walk.IsPath.mk' hnodup).isHamiltonian_of_mem fun v ↦ ?_
       rw [support_walkOfChain, List.mem_map]
-      refine ⟨⟨(f.symm v).1, by omega⟩, List.mem_finRange _, ?_⟩
+      refine ⟨⟨(f.symm v).val, by omega⟩, List.mem_finRange _, ?_⟩
       dsimp only [g]
-      have hfin : (⟨(f.symm v).1, by omega⟩ : Fin (Fintype.card V)) = f.symm v := Fin.ext rfl
+      have hfin : (⟨(f.symm v).val, by omega⟩ : Fin (Fintype.card V)) = f.symm v := Fin.ext rfl
       rw [hfin, f.apply_symm_apply]
 
 private lemma fin_ham_equiv_congr {m n : ℕ} (h : m = n) (hm : 0 < m) (hn : 0 < n)
@@ -221,14 +226,14 @@ private lemma fin_ham_equiv_congr {m n : ℕ} (h : m = n) (hm : 0 < m) (hn : 0 <
       f ⟨0, hm⟩ = s ∧
       f ⟨m - 1, Nat.sub_lt hm Nat.zero_lt_one⟩ = t ∧
       ∀ i : Fin (m - 1),
-        R (f ⟨i.1, Nat.lt_of_lt_of_le i.2 (Nat.sub_le _ _)⟩)
-          (f ⟨i.1 + 1, Nat.add_lt_of_lt_sub i.2⟩)) ↔
+        R (f ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le _ _)⟩)
+          (f ⟨i.val + 1, Nat.add_lt_of_lt_sub i.isLt⟩)) ↔
     (∃ f : Fin n ≃ Fin n,
       f ⟨0, hn⟩ = s ∧
       f ⟨n - 1, Nat.sub_lt hn Nat.zero_lt_one⟩ = t ∧
       ∀ i : Fin (n - 1),
-        R (f ⟨i.1, Nat.lt_of_lt_of_le i.2 (Nat.sub_le _ _)⟩)
-          (f ⟨i.1 + 1, Nat.add_lt_of_lt_sub i.2⟩)) := by
+        R (f ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le _ _)⟩)
+          (f ⟨i.val + 1, Nat.add_lt_of_lt_sub i.isLt⟩)) := by
   cases h; rfl
 
 /-- Specialized bijection characterization of `(s, t)`-Hamiltonian paths on `Fin n`. -/
@@ -236,11 +241,11 @@ theorem hasHamiltonianPathBetween_fin_iff_exists_equiv {n : ℕ}
     (G : SimpleGraph (Fin n)) (s t : Fin n) :
     G.HasHamiltonianPathBetween s t ↔
       ∃ f : Fin n ≃ Fin n,
-        f ⟨0, Nat.lt_of_le_of_lt (Nat.zero_le _) s.2⟩ = s ∧
-        f ⟨n - 1, Nat.sub_lt (Nat.lt_of_le_of_lt (Nat.zero_le _) s.2) Nat.zero_lt_one⟩ = t ∧
+        f ⟨0, Nat.lt_of_le_of_lt (Nat.zero_le _) s.isLt⟩ = s ∧
+        f ⟨n - 1, Nat.sub_lt (Nat.lt_of_le_of_lt (Nat.zero_le _) s.isLt) Nat.zero_lt_one⟩ = t ∧
         ∀ i : Fin (n - 1),
-          G.Adj (f ⟨i.1, Nat.lt_of_lt_of_le i.2 (Nat.sub_le _ _)⟩)
-            (f ⟨i.1 + 1, Nat.add_lt_of_lt_sub i.2⟩) :=
+          G.Adj (f ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le _ _)⟩)
+            (f ⟨i.val + 1, Nat.add_lt_of_lt_sub i.isLt⟩) :=
   (hasHamiltonianPathBetween_iff_exists_equiv G s t).trans
     (fin_ham_equiv_congr (Fintype.card_fin n) _ _ s t G.Adj)
 
@@ -317,8 +322,8 @@ theorem hasDirectedHamiltonPathBetween_iff_exists_equiv {V : Type*} [Fintype V]
         f ⟨0, Fintype.card_pos_iff.mpr ⟨s⟩⟩ = s ∧
         f ⟨Fintype.card V - 1, Nat.sub_lt (Fintype.card_pos_iff.mpr ⟨s⟩) Nat.zero_lt_one⟩ = t ∧
         ∀ i : Fin (Fintype.card V - 1),
-          D.Adj (f ⟨i.1, Nat.lt_of_lt_of_le i.2 (Nat.sub_le _ _)⟩)
-            (f ⟨i.1 + 1, Nat.add_lt_of_lt_sub i.2⟩) := by
+          D.Adj (f ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le _ _)⟩)
+            (f ⟨i.val + 1, Nat.add_lt_of_lt_sub i.isLt⟩) := by
   classical
   have hpos : 0 < Fintype.card V := Fintype.card_pos_iff.mpr ⟨s⟩
   constructor
@@ -345,10 +350,10 @@ theorem hasDirectedHamiltonPathBetween_iff_exists_equiv {V : Type*} [Fintype V]
       rw [← hlast]
       congr 1
       omega
-    · have hi1 : i.1 < Fintype.card V := Nat.lt_of_lt_of_le i.2 (Nat.sub_le _ _)
-      have hi2 : i.1 + 1 < Fintype.card V := Nat.add_lt_of_lt_sub i.2
-      rw [hf_val i.1 hi1, hf_val (i.1 + 1) hi2]
-      exact (List.isChain_iff_getElem.mp hch) i.1 (by omega)
+    · have hi1 : i.val < Fintype.card V := Nat.lt_of_lt_of_le i.isLt (Nat.sub_le _ _)
+      have hi2 : i.val + 1 < Fintype.card V := Nat.add_lt_of_lt_sub i.isLt
+      rw [hf_val i.val hi1, hf_val (i.val + 1) hi2]
+      exact (List.isChain_iff_getElem.mp hch) i.val (by omega)
   · rintro ⟨f, hs, ht, hadj⟩
     let P : List V := (List.finRange (Fintype.card V)).map f
     have hPlen : P.length = Fintype.card V := by simp [P]
@@ -377,14 +382,14 @@ private lemma fin_dirham_equiv_congr {m n : ℕ} (h : m = n) (hm : 0 < m) (hn : 
       f ⟨0, hm⟩ = s ∧
       f ⟨m - 1, Nat.sub_lt hm Nat.zero_lt_one⟩ = t ∧
       ∀ i : Fin (m - 1),
-        R (f ⟨i.1, Nat.lt_of_lt_of_le i.2 (Nat.sub_le _ _)⟩)
-          (f ⟨i.1 + 1, Nat.add_lt_of_lt_sub i.2⟩)) ↔
+        R (f ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le _ _)⟩)
+          (f ⟨i.val + 1, Nat.add_lt_of_lt_sub i.isLt⟩)) ↔
     (∃ f : Fin n ≃ Fin n,
       f ⟨0, hn⟩ = s ∧
       f ⟨n - 1, Nat.sub_lt hn Nat.zero_lt_one⟩ = t ∧
       ∀ i : Fin (n - 1),
-        R (f ⟨i.1, Nat.lt_of_lt_of_le i.2 (Nat.sub_le _ _)⟩)
-          (f ⟨i.1 + 1, Nat.add_lt_of_lt_sub i.2⟩)) := by
+        R (f ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le _ _)⟩)
+          (f ⟨i.val + 1, Nat.add_lt_of_lt_sub i.isLt⟩)) := by
   cases h; rfl
 
 /-- Specialized bijection characterization of directed `(s, t)`-Hamiltonian paths on `Fin n`. -/
@@ -392,11 +397,11 @@ theorem hasDirectedHamiltonPathBetween_fin_iff_exists_equiv {n : ℕ}
     (D : Digraph (Fin n)) (s t : Fin n) :
     D.HasDirectedHamiltonPathBetween s t ↔
       ∃ f : Fin n ≃ Fin n,
-        f ⟨0, Nat.lt_of_le_of_lt (Nat.zero_le _) s.2⟩ = s ∧
-        f ⟨n - 1, Nat.sub_lt (Nat.lt_of_le_of_lt (Nat.zero_le _) s.2) Nat.zero_lt_one⟩ = t ∧
+        f ⟨0, Nat.lt_of_le_of_lt (Nat.zero_le _) s.isLt⟩ = s ∧
+        f ⟨n - 1, Nat.sub_lt (Nat.lt_of_le_of_lt (Nat.zero_le _) s.isLt) Nat.zero_lt_one⟩ = t ∧
         ∀ i : Fin (n - 1),
-          D.Adj (f ⟨i.1, Nat.lt_of_lt_of_le i.2 (Nat.sub_le _ _)⟩)
-            (f ⟨i.1 + 1, Nat.add_lt_of_lt_sub i.2⟩) :=
+          D.Adj (f ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le _ _)⟩)
+            (f ⟨i.val + 1, Nat.add_lt_of_lt_sub i.isLt⟩) :=
   (hasDirectedHamiltonPathBetween_iff_exists_equiv D s t).trans
     (fin_dirham_equiv_congr (Fintype.card_fin n) _ _ s t D.Adj)
 
@@ -478,18 +483,18 @@ private lemma getElem?_flatMap_const {α β : Type*} {f : α → List β} {m : �
     exact getElem?_flatMap_const hf as k j hj
 
 private lemma encodeFinDigraph_getD_entry (I : FinDigraph) (i j : Fin I.n) :
-    (encodeFinDigraph I).getD (i.1 * I.n + j.1) false =
+    (encodeFinDigraph I).getD (i.val * I.n + j.val) false =
       let _ := Classical.decRel I.digraph.Adj; decide (I.digraph.Adj i j) := by
   rw [List.getD_eq_getElem?_getD, encodeFinDigraph_def]
-  rw [getElem?_flatMap_const (m := I.n) (fun _ ↦ by simp) _ i.1 j.1 j.2]
-  simp [i.2, j.2]
+  rw [getElem?_flatMap_const (m := I.n) (fun _ ↦ by simp) _ i.val j.val j.isLt]
+  simp [i.isLt, j.isLt]
 
 private lemma encodeFinGraph_getD_entry (G : SimpleGraph.FinGraph) (i j : Fin G.1) :
-    (SimpleGraph.encodeFinGraph G).getD (i.1 * G.1 + j.1) false =
+    (SimpleGraph.encodeFinGraph G).getD (i.val * G.1 + j.val) false =
       let _ := Classical.decRel G.2.Adj; decide (G.2.Adj i j) := by
   rw [List.getD_eq_getElem?_getD, SimpleGraph.encodeFinGraph_def]
-  rw [getElem?_flatMap_const (m := G.1) (fun _ ↦ by simp) _ i.1 j.1 j.2]
-  simp [i.2, j.2]
+  rw [getElem?_flatMap_const (m := G.1) (fun _ ↦ by simp) _ i.val j.val j.isLt]
+  simp [i.isLt, j.isLt]
 
 /-- `encodeFinDigraph` is injective on `FinDigraph`. -/
 theorem encodeFinDigraph_injective : Function.Injective encodeFinDigraph := by
@@ -499,7 +504,7 @@ theorem encodeFinDigraph_injective : Function.Injective encodeFinDigraph := by
   subst hn
   refine FinDigraph.ext rfl (heq_of_eq ?_)
   ext i j
-  have hg := congrArg (fun L : List Bool ↦ L.getD (i.1 * n₁ + j.1) false) h
+  have hg := congrArg (fun L : List Bool ↦ L.getD (i.val * n₁ + j.val) false) h
   rw [encodeFinDigraph_getD_entry ⟨n₁, D₁⟩ i j, encodeFinDigraph_getD_entry ⟨n₁, D₂⟩ i j] at hg
   classical
   simpa using congrArg (· = true) hg
@@ -524,11 +529,11 @@ structure DirHamSTInstance where
 /-- Canonical bit-string encoding of `I : DirHamSTInstance`, concatenating the `n`-bit one-hot
 indicators of `source` and `target` with the `n × n` row-major adjacency matrix of `digraph`. -/
 noncomputable def encodeDirHamST (I : DirHamSTInstance) : List Bool :=
-  oneHotBits I.n I.source.1 ++ oneHotBits I.n I.target.1 ++ encodeFinDigraph ⟨I.n, I.digraph⟩
+  oneHotBits I.n I.source.val ++ oneHotBits I.n I.target.val ++ encodeFinDigraph ⟨I.n, I.digraph⟩
 
 lemma encodeDirHamST_def (I : DirHamSTInstance) :
     encodeDirHamST I =
-      oneHotBits I.n I.source.1 ++ oneHotBits I.n I.target.1 ++
+      oneHotBits I.n I.source.val ++ oneHotBits I.n I.target.val ++
         encodeFinDigraph ⟨I.n, I.digraph⟩ := rfl
 
 @[simp, grind =]
@@ -548,22 +553,22 @@ theorem encodeDirHamST_injective : Function.Injective encodeDirHamST := by
   rw [encodeDirHamST_def, encodeDirHamST_def, List.append_assoc, List.append_assoc] at h
   obtain ⟨hs_bits, hrest⟩ := List.append_inj h (by simp)
   obtain ⟨ht_bits, hmat⟩ := List.append_inj hrest (by simp)
-  have hs : s₁ = s₂ := Fin.ext (oneHotBits_inj s₁.2 hs_bits)
-  have ht : t₁ = t₂ := Fin.ext (oneHotBits_inj t₁.2 ht_bits)
+  have hs : s₁ = s₂ := Fin.ext (oneHotBits_inj s₁.isLt hs_bits)
+  have ht : t₁ = t₂ := Fin.ext (oneHotBits_inj t₁.isLt ht_bits)
   have hD : (⟨n₁, D₁⟩ : FinDigraph) = ⟨n₁, D₂⟩ := encodeFinDigraph_injective hmat
   cases hD; subst hs; subst ht; rfl
 
 /-- Reading bit `i < I.n` of `encodeDirHamST I` tests whether `i = I.source.1`. -/
 lemma getD_encodeDirHamST_source (I : DirHamSTInstance) {i : ℕ} (hi : i < I.n) :
-    (encodeDirHamST I).getD i false = decide (i = I.source.1) := by
+    (encodeDirHamST I).getD i false = decide (i = I.source.val) := by
   rw [encodeDirHamST_def, List.append_assoc,
     getD_append_lt _ _ (by simpa using hi), getD_oneHotBits hi]
 
 /-- Reading bit `I.n + i` (`i < I.n`) of `encodeDirHamST I` tests whether `i = I.target.1`. -/
 lemma getD_encodeDirHamST_target (I : DirHamSTInstance) {i : ℕ} (hi : i < I.n) :
-    (encodeDirHamST I).getD (I.n + i) false = decide (i = I.target.1) := by
+    (encodeDirHamST I).getD (I.n + i) false = decide (i = I.target.val) := by
   rw [encodeDirHamST_def, getD_append_lt _ _ (by simp; omega)]
-  have hadd := getD_append_add (oneHotBits I.n I.source.1) (oneHotBits I.n I.target.1) i false
+  have hadd := getD_append_add (oneHotBits I.n I.source.val) (oneHotBits I.n I.target.val) i false
   rw [length_oneHotBits] at hadd
   rw [hadd, getD_oneHotBits hi]
 
@@ -573,7 +578,7 @@ lemma getD_encodeDirHamST_adj (I : DirHamSTInstance) {i j : ℕ} (hi : i < I.n) 
     (encodeDirHamST I).getD (2 * I.n + (i * I.n + j)) false =
       let _ := Classical.decRel I.digraph.Adj
       decide (I.digraph.Adj ⟨i, hi⟩ ⟨j, hj⟩) := by
-  have hlen : (oneHotBits I.n I.source.1 ++ oneHotBits I.n I.target.1).length = 2 * I.n := by
+  have hlen : (oneHotBits I.n I.source.val ++ oneHotBits I.n I.target.val).length = 2 * I.n := by
     simp; omega
   rw [encodeDirHamST_def, ← hlen, getD_append_add,
     encodeFinDigraph_getD_entry ⟨I.n, I.digraph⟩ ⟨i, hi⟩ ⟨j, hj⟩]
@@ -610,12 +615,12 @@ structure HamSTInstance where
 /-- Canonical bit-string encoding of `I : HamSTInstance`, concatenating the `n`-bit one-hot
 indicators of `source` and `target` with `SimpleGraph.encodeFinGraph ⟨I.n, I.graph⟩`. -/
 noncomputable def encodeHamST (I : HamSTInstance) : List Bool :=
-  oneHotBits I.n I.source.1 ++ oneHotBits I.n I.target.1 ++
+  oneHotBits I.n I.source.val ++ oneHotBits I.n I.target.val ++
     SimpleGraph.encodeFinGraph ⟨I.n, I.graph⟩
 
 lemma encodeHamST_def (I : HamSTInstance) :
     encodeHamST I =
-      oneHotBits I.n I.source.1 ++ oneHotBits I.n I.target.1 ++
+      oneHotBits I.n I.source.val ++ oneHotBits I.n I.target.val ++
         SimpleGraph.encodeFinGraph ⟨I.n, I.graph⟩ := rfl
 
 @[simp, grind =]
@@ -636,23 +641,23 @@ theorem encodeHamST_injective : Function.Injective encodeHamST := by
   rw [encodeHamST_def, encodeHamST_def, List.append_assoc, List.append_assoc] at h
   obtain ⟨hs_bits, hrest⟩ := List.append_inj h (by simp)
   obtain ⟨ht_bits, hmat⟩ := List.append_inj hrest (by simp)
-  have hs : s₁ = s₂ := Fin.ext (oneHotBits_inj s₁.2 hs_bits)
-  have ht : t₁ = t₂ := Fin.ext (oneHotBits_inj t₁.2 ht_bits)
+  have hs : s₁ = s₂ := Fin.ext (oneHotBits_inj s₁.isLt hs_bits)
+  have ht : t₁ = t₂ := Fin.ext (oneHotBits_inj t₁.isLt ht_bits)
   have hG : (⟨n₁, G₁⟩ : SimpleGraph.FinGraph) = ⟨n₁, G₂⟩ :=
     SimpleGraph.encodeFinGraph_injective hmat
   cases hG; subst hs; subst ht; rfl
 
 /-- Reading bit `i < I.n` of `encodeHamST I` tests whether `i = I.source.1`. -/
 lemma getD_encodeHamST_source (I : HamSTInstance) {i : ℕ} (hi : i < I.n) :
-    (encodeHamST I).getD i false = decide (i = I.source.1) := by
+    (encodeHamST I).getD i false = decide (i = I.source.val) := by
   rw [encodeHamST_def, List.append_assoc,
     getD_append_lt _ _ (by simpa using hi), getD_oneHotBits hi]
 
 /-- Reading bit `I.n + i` (`i < I.n`) of `encodeHamST I` tests whether `i = I.target.1`. -/
 lemma getD_encodeHamST_target (I : HamSTInstance) {i : ℕ} (hi : i < I.n) :
-    (encodeHamST I).getD (I.n + i) false = decide (i = I.target.1) := by
+    (encodeHamST I).getD (I.n + i) false = decide (i = I.target.val) := by
   rw [encodeHamST_def, getD_append_lt _ _ (by simp; omega)]
-  have hadd := getD_append_add (oneHotBits I.n I.source.1) (oneHotBits I.n I.target.1) i false
+  have hadd := getD_append_add (oneHotBits I.n I.source.val) (oneHotBits I.n I.target.val) i false
   rw [length_oneHotBits] at hadd
   rw [hadd, getD_oneHotBits hi]
 
@@ -662,7 +667,7 @@ lemma getD_encodeHamST_adj (I : HamSTInstance) {i j : ℕ} (hi : i < I.n) (hj : 
     (encodeHamST I).getD (2 * I.n + (i * I.n + j)) false =
       let _ := Classical.decRel I.graph.Adj
       decide (I.graph.Adj ⟨i, hi⟩ ⟨j, hj⟩) := by
-  have hlen : (oneHotBits I.n I.source.1 ++ oneHotBits I.n I.target.1).length = 2 * I.n := by
+  have hlen : (oneHotBits I.n I.source.val ++ oneHotBits I.n I.target.val).length = 2 * I.n := by
     simp; omega
   rw [encodeHamST_def, ← hlen, getD_append_add,
     encodeFinGraph_getD_entry ⟨I.n, I.graph⟩ ⟨i, hi⟩ ⟨j, hj⟩]
@@ -779,20 +784,21 @@ theorem computableInPolyTime_numVertices_dirHamST :
 
 /-- Extracting `I.source.1` (in unary) from `encodeDirHamST I` is computable in polynomial time. -/
 theorem computableInPolyTime_source_dirHamST :
-    ComputableInPolyTime encodeDirHamST unaryUnit (fun I ↦ I.source.1) :=
-  computableInPolyTime_extractOneHot encodeDirHamST (fun I ↦ I.n) (fun _ ↦ 0) (fun I ↦ I.source.1)
+    ComputableInPolyTime encodeDirHamST unaryUnit (fun I ↦ I.source.val) :=
+  computableInPolyTime_extractOneHot encodeDirHamST (fun I ↦ I.n) (fun _ ↦ 0) (fun I ↦ I.source.val)
     computableInPolyTime_numVertices_dirHamST (pconst 0)
     (fun I ↦ by rw [length_encodeDirHamST]; nlinarith)
-    (fun I ↦ I.source.2)
+    (fun I ↦ I.source.isLt)
     (fun I i hi ↦ by rw [Nat.zero_add]; exact getD_encodeDirHamST_source I hi)
 
 /-- Extracting `I.target.1` (in unary) from `encodeDirHamST I` is computable in polynomial time. -/
 theorem computableInPolyTime_target_dirHamST :
-    ComputableInPolyTime encodeDirHamST unaryUnit (fun I ↦ I.target.1) :=
-  computableInPolyTime_extractOneHot encodeDirHamST (fun I ↦ I.n) (fun I ↦ I.n) (fun I ↦ I.target.1)
+    ComputableInPolyTime encodeDirHamST unaryUnit (fun I ↦ I.target.val) :=
+  computableInPolyTime_extractOneHot encodeDirHamST (fun I ↦ I.n) (fun I ↦ I.n)
+      (fun I ↦ I.target.val)
     computableInPolyTime_numVertices_dirHamST computableInPolyTime_numVertices_dirHamST
     (fun I ↦ by rw [length_encodeDirHamST]; nlinarith)
-    (fun I ↦ I.target.2)
+    (fun I ↦ I.target.isLt)
     (fun I i hi ↦ getD_encodeDirHamST_target I hi)
 
 /-- Extracting the directed adjacency bit `(I, (u, v)) ↦ decide (I.digraph.Adj u v)` for
@@ -824,20 +830,20 @@ theorem computableInPolyTime_numVertices_hamST :
 
 /-- Extracting `I.source.1` (in unary) from `encodeHamST I` is computable in polynomial time. -/
 theorem computableInPolyTime_source_hamST :
-    ComputableInPolyTime encodeHamST unaryUnit (fun I ↦ I.source.1) :=
-  computableInPolyTime_extractOneHot encodeHamST (fun I ↦ I.n) (fun _ ↦ 0) (fun I ↦ I.source.1)
+    ComputableInPolyTime encodeHamST unaryUnit (fun I ↦ I.source.val) :=
+  computableInPolyTime_extractOneHot encodeHamST (fun I ↦ I.n) (fun _ ↦ 0) (fun I ↦ I.source.val)
     computableInPolyTime_numVertices_hamST (pconst 0)
     (fun I ↦ by rw [length_encodeHamST]; nlinarith)
-    (fun I ↦ I.source.2)
+    (fun I ↦ I.source.isLt)
     (fun I i hi ↦ by rw [Nat.zero_add]; exact getD_encodeHamST_source I hi)
 
 /-- Extracting `I.target.1` (in unary) from `encodeHamST I` is computable in polynomial time. -/
 theorem computableInPolyTime_target_hamST :
-    ComputableInPolyTime encodeHamST unaryUnit (fun I ↦ I.target.1) :=
-  computableInPolyTime_extractOneHot encodeHamST (fun I ↦ I.n) (fun I ↦ I.n) (fun I ↦ I.target.1)
+    ComputableInPolyTime encodeHamST unaryUnit (fun I ↦ I.target.val) :=
+  computableInPolyTime_extractOneHot encodeHamST (fun I ↦ I.n) (fun I ↦ I.n) (fun I ↦ I.target.val)
     computableInPolyTime_numVertices_hamST computableInPolyTime_numVertices_hamST
     (fun I ↦ by rw [length_encodeHamST]; nlinarith)
-    (fun I ↦ I.target.2)
+    (fun I ↦ I.target.isLt)
     (fun I i hi ↦ getD_encodeHamST_target I hi)
 
 /-- Extracting the undirected adjacency bit `(I, (u, v)) ↦ decide (I.graph.Adj u v)` for
@@ -868,12 +874,12 @@ private lemma count_range_fin_eq {n : ℕ} (p : Fin n → Bool) :
     List.ext_getElem (by simp) fun i hi _ ↦ by simp
   rw [hmap, List.filter_map, List.length_map]
   congr 1
-  exact List.filter_congr fun k _ ↦ by simp [k.2]
+  exact List.filter_congr fun k _ ↦ by simp [k.isLt]
 
 private lemma count_range_eq_one_of_fin {n : ℕ} (a : Fin n) :
-    ((List.range n).filter (fun k ↦ decide (a.1 = k))).length = 1 := by
+    ((List.range n).filter (fun k ↦ decide (a.val = k))).length = 1 := by
   let p : Fin n → Bool := fun k ↦ decide (a = k)
-  have hcongr : (List.range n).filter (fun k ↦ decide (a.1 = k)) =
+  have hcongr : (List.range n).filter (fun k ↦ decide (a.val = k)) =
       (List.range n).filter (fun k ↦ if hk : k < n then p ⟨k, hk⟩ else false) :=
     List.filter_congr fun k hk ↦ by
       have hkn : k < n := List.mem_range.mp hk
@@ -889,20 +895,20 @@ private lemma permMatrix_witness_iff {n : ℕ} (hn : 0 < n) (s t : Fin n)
         f ⟨0, hn⟩ = s ∧
         f ⟨n - 1, Nat.sub_lt hn Nat.zero_lt_one⟩ = t ∧
         ∀ i : Fin (n - 1),
-          R (f ⟨i.1, Nat.lt_of_lt_of_le i.2 (Nat.sub_le _ _)⟩)
-            (f ⟨i.1 + 1, Nat.add_lt_of_lt_sub i.2⟩)) ↔
+          R (f ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le _ _)⟩)
+            (f ⟨i.val + 1, Nat.add_lt_of_lt_sub i.isLt⟩)) ↔
       ∃ w : List Bool, w.length ≤ n * n + 2 * n ∧
         (∀ i < n, ((List.range n).filter (fun u ↦ w.getD (i * n + u) false)).length = 1) ∧
         (∀ u < n, ((List.range n).filter (fun i ↦ w.getD (i * n + u) false)).length = 1) ∧
-        w.getD s.1 false = true ∧
-        w.getD ((n - 1) * n + t.1) false = true ∧
+        w.getD s.val false = true ∧
+        w.getD ((n - 1) * n + t.val) false = true ∧
         (∀ i < n - 1, ∀ u (hu : u < n) v (hv : v < n),
           !(w.getD (i * n + u) false && w.getD ((i + 1) * n + v) false) ||
             decide (R ⟨u, hu⟩ ⟨v, hv⟩) = true) := by
   constructor
   · rintro ⟨f, hs, ht, hR⟩
     let row : ℕ → List Bool := fun i ↦
-      if hi : i < n then (List.range n).map fun u ↦ decide ((f ⟨i, hi⟩).1 = u)
+      if hi : i < n then (List.range n).map fun u ↦ decide ((f ⟨i, hi⟩).val = u)
       else List.replicate n false
     have hrow_len : ∀ i, (row i).length = n := fun i ↦ by
       by_cases hi : i < n <;> simp [row, hi]
@@ -911,18 +917,18 @@ private lemma permMatrix_witness_iff {n : ℕ} (hn : 0 < n) (s t : Fin n)
       rw [List.length_flatMap, List.map_congr_left fun i _ ↦ hrow_len i, List.map_const',
         List.length_range, List.sum_replicate, smul_eq_mul, mul_comm]
     have hw_get : ∀ {i u : ℕ} (hi : i < n) (hu : u < n),
-        w.getD (i * n + u) false = decide ((f ⟨i, hi⟩).1 = u) := fun {i u} hi hu ↦ by
+        w.getD (i * n + u) false = decide ((f ⟨i, hi⟩).val = u) := fun {i u} hi hu ↦ by
       dsimp only [w]
       rw [List.getD_eq_getElem?_getD, getElem?_flatMap_const hrow_len (List.range n) i u hu]
       simp [row, hi, hu]
     refine ⟨w, by omega, fun i hi ↦ ?_, fun u hu ↦ ?_, ?_, ?_, fun i hi u hu v hv ↦ ?_⟩
     · have hcongr : (List.range n).filter (fun u ↦ w.getD (i * n + u) false) =
-          (List.range n).filter (fun u ↦ decide ((f ⟨i, hi⟩).1 = u)) :=
+          (List.range n).filter (fun u ↦ decide ((f ⟨i, hi⟩).val = u)) :=
         List.filter_congr fun u hu ↦ hw_get hi (List.mem_range.mp hu)
       rw [hcongr]
       exact count_range_eq_one_of_fin (f ⟨i, hi⟩)
     · have hcongr : (List.range n).filter (fun i ↦ w.getD (i * n + u) false) =
-          (List.range n).filter (fun i ↦ decide ((f.symm ⟨u, hu⟩).1 = i)) :=
+          (List.range n).filter (fun i ↦ decide ((f.symm ⟨u, hu⟩).val = i)) :=
         List.filter_congr fun i hi ↦ by
           have hin : i < n := List.mem_range.mp hi
           rw [hw_get hin hu]
@@ -937,17 +943,17 @@ private lemma permMatrix_witness_iff {n : ℕ} (hn : 0 < n) (s t : Fin n)
             rw [hfin, f.apply_symm_apply]
       rw [hcongr]
       exact count_range_eq_one_of_fin (f.symm ⟨u, hu⟩)
-    · have h0 := hw_get hn s.2
+    · have h0 := hw_get hn s.isLt
       rw [Nat.zero_mul, Nat.zero_add, hs] at h0
       simpa using h0
     · have hsub : n - 1 < n := Nat.sub_lt hn Nat.zero_lt_one
-      have h1 := hw_get hsub t.2
+      have h1 := hw_get hsub t.isLt
       rw [ht] at h1
       simpa using h1
     · have hi1 : i < n := by omega
       have hi2 : i + 1 < n := by omega
       rw [hw_get hi1 hu, hw_get hi2 hv]
-      by_cases h1 : (f ⟨i, hi1⟩).1 = u <;> by_cases h2 : (f ⟨i + 1, hi2⟩).1 = v
+      by_cases h1 : (f ⟨i, hi1⟩).val = u <;> by_cases h2 : (f ⟨i + 1, hi2⟩).val = v
       · have hu' : (⟨u, hu⟩ : Fin n) = f ⟨i, hi1⟩ := Fin.ext h1.symm
         have hv' : (⟨v, hv⟩ : Fin n) = f ⟨i + 1, hi2⟩ := Fin.ext h2.symm
         rw [hu', hv']
@@ -958,38 +964,39 @@ private lemma permMatrix_witness_iff {n : ℕ} (hn : 0 < n) (s t : Fin n)
   · rintro ⟨w, _, hrow, hcol, hsrc, htgt, hedge⟩
     have hrow_card : ∀ i : Fin n,
         ((Finset.univ : Finset (Fin n)).filter
-          (fun u ↦ w.getD (i.1 * n + u.1) false = true)).card = 1 := fun i ↦ by
-      let p : Fin n → Bool := fun u ↦ w.getD (i.1 * n + u.1) false
+          (fun u ↦ w.getD (i.val * n + u.val) false = true)).card = 1 := fun i ↦ by
+      let p : Fin n → Bool := fun u ↦ w.getD (i.val * n + u.val) false
       rw [← count_range_fin_eq p]
       have hcongr : (List.range n).filter (fun k ↦ if hk : k < n then p ⟨k, hk⟩ else false) =
-          (List.range n).filter (fun u ↦ w.getD (i.1 * n + u) false) :=
+          (List.range n).filter (fun u ↦ w.getD (i.val * n + u) false) :=
         List.filter_congr fun u hu ↦ by simp [p, List.mem_range.mp hu]
       rw [hcongr]
-      exact hrow i.1 i.2
+      exact hrow i.val i.isLt
     have hcol_card : ∀ u : Fin n,
         ((Finset.univ : Finset (Fin n)).filter
-          (fun i ↦ w.getD (i.1 * n + u.1) false = true)).card = 1 := fun u ↦ by
-      let p : Fin n → Bool := fun i ↦ w.getD (i.1 * n + u.1) false
+          (fun i ↦ w.getD (i.val * n + u.val) false = true)).card = 1 := fun u ↦ by
+      let p : Fin n → Bool := fun i ↦ w.getD (i.val * n + u.val) false
       rw [← count_range_fin_eq p]
       have hcongr : (List.range n).filter (fun k ↦ if hk : k < n then p ⟨k, hk⟩ else false) =
-          (List.range n).filter (fun i ↦ w.getD (i * n + u.1) false) :=
+          (List.range n).filter (fun i ↦ w.getD (i * n + u.val) false) :=
         List.filter_congr fun i hi ↦ by simp [p, List.mem_range.mp hi]
       rw [hcongr]
-      exact hcol u.1 u.2
+      exact hcol u.val u.isLt
     let fFun : Fin n → Fin n := fun i ↦ Classical.choose (Finset.card_eq_one.mp (hrow_card i))
-    have hfSpec : ∀ i u : Fin n, w.getD (i.1 * n + u.1) false = true ↔ fFun i = u := fun i u ↦ by
+    have hfSpec : ∀ i u : Fin n, w.getD (i.val * n + u.val) false = true ↔ fFun i = u :=
+        fun i u ↦ by
       have hsng := Classical.choose_spec (Finset.card_eq_one.mp (hrow_card i))
       have hmem : u ∈ (Finset.univ : Finset (Fin n)).filter
-          (fun v ↦ w.getD (i.1 * n + v.1) false = true) ↔
-          w.getD (i.1 * n + u.1) false = true := by simp
+          (fun v ↦ w.getD (i.val * n + v.val) false = true) ↔
+          w.getD (i.val * n + u.val) false = true := by simp
       rw [← hmem, hsng, Finset.mem_singleton, eq_comm]
     have hfInj : Function.Injective fFun := fun i₁ i₂ heq ↦ by
       obtain ⟨i₀, hi₀⟩ := Finset.card_eq_one.mp (hcol_card (fFun i₁))
       have h1 : i₁ ∈ (Finset.univ : Finset (Fin n)).filter
-          (fun i ↦ w.getD (i.1 * n + (fFun i₁).1) false = true) :=
+          (fun i ↦ w.getD (i.val * n + (fFun i₁).val) false = true) :=
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, (hfSpec i₁ (fFun i₁)).mpr rfl⟩
       have h2 : i₂ ∈ (Finset.univ : Finset (Fin n)).filter
-          (fun i ↦ w.getD (i.1 * n + (fFun i₁).1) false = true) :=
+          (fun i ↦ w.getD (i.val * n + (fFun i₁).val) false = true) :=
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, (hfSpec i₂ (fFun i₁)).mpr heq.symm⟩
       rw [hi₀, Finset.mem_singleton] at h1 h2
       exact h1.trans h2.symm
@@ -998,13 +1005,14 @@ private lemma permMatrix_witness_iff {n : ℕ} (hn : 0 < n) (s t : Fin n)
     refine ⟨f, ?_, ?_, fun i ↦ ?_⟩
     · exact (hfSpec ⟨0, hn⟩ s).mp (by simpa using hsrc)
     · exact (hfSpec ⟨n - 1, Nat.sub_lt hn Nat.zero_lt_one⟩ t).mp htgt
-    · have hi1 : i.1 < n := Nat.lt_of_lt_of_le i.2 (Nat.sub_le _ _)
-      have hi2 : i.1 + 1 < n := Nat.add_lt_of_lt_sub i.2
-      let u := f ⟨i.1, hi1⟩
-      let v := f ⟨i.1 + 1, hi2⟩
-      have huw : w.getD (i.1 * n + u.1) false = true := (hfSpec ⟨i.1, hi1⟩ u).mpr rfl
-      have hvw : w.getD ((i.1 + 1) * n + v.1) false = true := (hfSpec ⟨i.1 + 1, hi2⟩ v).mpr rfl
-      have hdec := hedge i.1 i.2 u u.2 v v.2
+    · have hi1 : i.val < n := Nat.lt_of_lt_of_le i.isLt (Nat.sub_le _ _)
+      have hi2 : i.val + 1 < n := Nat.add_lt_of_lt_sub i.isLt
+      let u := f ⟨i.val, hi1⟩
+      let v := f ⟨i.val + 1, hi2⟩
+      have huw : w.getD (i.val * n + u.val) false = true := (hfSpec ⟨i.val, hi1⟩ u).mpr rfl
+      have hvw : w.getD ((i.val + 1) * n + v.val) false = true :=
+          (hfSpec ⟨i.val + 1, hi2⟩ v).mpr rfl
+      have hdec := hedge i.val i.isLt u u.isLt v v.isLt
       rw [huw, hvw] at hdec
       exact of_decide_eq_true (by simpa using hdec)
 
@@ -1085,15 +1093,15 @@ private lemma inNP_hamiltonian_of_extractors {α : Type} (enc : α → List Bool
 
 /-- `dirHamSTLanguage` belongs unconditionally to `InNP encodeDirHamST`. -/
 theorem dirHamSTLanguage_inNP : InNP encodeDirHamST dirHamSTLanguage := by
-  refine inNP_hamiltonian_of_extractors encodeDirHamST (fun I ↦ I.n) (fun I ↦ I.source.1)
-    (fun I ↦ I.target.1)
+  refine inNP_hamiltonian_of_extractors encodeDirHamST (fun I ↦ I.n) (fun I ↦ I.source.val)
+    (fun I ↦ I.target.val)
     (fun q : DirHamSTInstance × ℕ × ℕ ↦
       (encodeDirHamST q.1).getD (2 * q.1.n + (q.2.1 * q.1.n + q.2.2)) false)
     computableInPolyTime_numVertices_dirHamST computableInPolyTime_source_dirHamST
     computableInPolyTime_target_dirHamST computableInPolyTime_adj_dirHamST
     dirHamSTLanguage fun I ↦ ?_
   classical
-  have hpos : 0 < I.n := Nat.lt_of_le_of_lt (Nat.zero_le _) I.source.2
+  have hpos : 0 < I.n := Nat.lt_of_le_of_lt (Nat.zero_le _) I.source.isLt
   rw [mem_dirHamSTLanguage_iff,
     Digraph.hasDirectedHamiltonPathBetween_fin_iff_exists_equiv I.digraph I.source I.target,
     permMatrix_witness_iff hpos I.source I.target I.digraph.Adj]
@@ -1105,15 +1113,15 @@ theorem dirHamSTLanguage_inNP : InNP encodeDirHamST dirHamSTLanguage := by
 
 /-- `hamSTLanguage` belongs unconditionally to `InNP encodeHamST`. -/
 theorem hamSTLanguage_inNP : InNP encodeHamST hamSTLanguage := by
-  refine inNP_hamiltonian_of_extractors encodeHamST (fun I ↦ I.n) (fun I ↦ I.source.1)
-    (fun I ↦ I.target.1)
+  refine inNP_hamiltonian_of_extractors encodeHamST (fun I ↦ I.n) (fun I ↦ I.source.val)
+    (fun I ↦ I.target.val)
     (fun q : HamSTInstance × ℕ × ℕ ↦
       (encodeHamST q.1).getD (2 * q.1.n + (q.2.1 * q.1.n + q.2.2)) false)
     computableInPolyTime_numVertices_hamST computableInPolyTime_source_hamST
     computableInPolyTime_target_hamST computableInPolyTime_adj_hamST
     hamSTLanguage fun I ↦ ?_
   classical
-  have hpos : 0 < I.n := Nat.lt_of_le_of_lt (Nat.zero_le _) I.source.2
+  have hpos : 0 < I.n := Nat.lt_of_le_of_lt (Nat.zero_le _) I.source.isLt
   rw [mem_hamSTLanguage_iff,
     SimpleGraph.hasHamiltonianPathBetween_fin_iff_exists_equiv I.graph I.source I.target,
     permMatrix_witness_iff hpos I.source I.target I.graph.Adj]
@@ -1129,7 +1137,7 @@ theorem hamSTLanguage_inNP : InNP encodeHamST hamSTLanguage := by
 `0 → 1 → 2` from `source = 0` to `target = 2`. -/
 def yesWitnessDirHamST : DirHamSTInstance where
   n := 3
-  digraph := Digraph.mk' fun u v ↦ decide ((u.1 = 0 ∧ v.1 = 1) ∨ (u.1 = 1 ∧ v.1 = 2))
+  digraph := Digraph.mk' fun u v ↦ decide ((u.val = 0 ∧ v.val = 1) ∨ (u.val = 1 ∧ v.val = 2))
   source := 0
   target := 2
 
@@ -1137,7 +1145,7 @@ def yesWitnessDirHamST : DirHamSTInstance where
 `0 → 1 → 2` with reversed endpoints `source = 2` and `target = 0`. -/
 def noWitnessDirHamST : DirHamSTInstance where
   n := 3
-  digraph := Digraph.mk' fun u v ↦ decide ((u.1 = 0 ∧ v.1 = 1) ∨ (u.1 = 1 ∧ v.1 = 2))
+  digraph := Digraph.mk' fun u v ↦ decide ((u.val = 0 ∧ v.val = 1) ∨ (u.val = 1 ∧ v.val = 2))
   source := 2
   target := 0
 
@@ -1156,8 +1164,8 @@ theorem noWitnessDirHamST_not_mem : noWitnessDirHamST ∉ dirHamSTLanguage := by
   have h01 := hadj ⟨0, by decide⟩
   have h0 : f ⟨0, by omega⟩ = 2 := hs
   rw [h0] at h01
-  change decide ((2 = 0 ∧ (f ⟨1, by omega⟩).1 = 1) ∨
-    (2 = 1 ∧ (f ⟨1, by omega⟩).1 = 2)) = true at h01
+  change decide ((2 = 0 ∧ (f ⟨1, by omega⟩).val = 1) ∨
+    (2 = 1 ∧ (f ⟨1, by omega⟩).val = 2)) = true at h01
   simp at h01
 
 /-- Non-vacuity: `dirHamSTLanguage` contains both yes- and no-instances. -/
@@ -1170,8 +1178,8 @@ theorem exists_mem_and_not_mem_dirHamSTLanguage :
 def yesWitnessHamST : HamSTInstance where
   n := 3
   graph :=
-    { Adj := fun u v ↦ (u.1 = 0 ∧ v.1 = 1) ∨ (u.1 = 1 ∧ v.1 = 0) ∨
-        (u.1 = 1 ∧ v.1 = 2) ∨ (u.1 = 2 ∧ v.1 = 1)
+    { Adj := fun u v ↦ (u.val = 0 ∧ v.val = 1) ∨ (u.val = 1 ∧ v.val = 0) ∨
+        (u.val = 1 ∧ v.val = 2) ∨ (u.val = 2 ∧ v.val = 1)
       symm := ⟨fun _ _ h ↦ by tauto⟩
       loopless := ⟨fun u h ↦ by omega⟩ }
   source := 0
@@ -1182,7 +1190,7 @@ $K_{1, 3}$ centered at `0` with leaves `{1, 2, 3}`, `source = 1`, and `target = 
 def noWitnessHamST : HamSTInstance where
   n := 4
   graph :=
-    { Adj := fun u v ↦ (u.1 = 0 ∧ v.1 ≠ 0) ∨ (v.1 = 0 ∧ u.1 ≠ 0)
+    { Adj := fun u v ↦ (u.val = 0 ∧ v.val ≠ 0) ∨ (v.val = 0 ∧ u.val ≠ 0)
       symm := ⟨fun _ _ h ↦ by tauto⟩
       loopless := ⟨fun u h ↦ by omega⟩ }
   source := 1
@@ -1205,11 +1213,11 @@ theorem noWitnessHamST_not_mem : noWitnessHamST ∉ hamSTLanguage := by
   have hf0 : f ⟨0, by omega⟩ = 1 := hs
   have hf3 : f ⟨3, by omega⟩ = 2 := ht
   rw [hf0] at h01
-  change (1 = 0 ∧ (f ⟨1, by omega⟩).1 ≠ 0) ∨ ((f ⟨1, by omega⟩).1 = 0 ∧ 1 ≠ 0) at h01
+  change (1 = 0 ∧ (f ⟨1, by omega⟩).val ≠ 0) ∨ ((f ⟨1, by omega⟩).val = 0 ∧ 1 ≠ 0) at h01
   have hf1 : f ⟨1, by omega⟩ = 0 := Fin.ext (by omega)
   have hf3' : (⟨2 + 1, by omega⟩ : Fin 4) = ⟨3, by omega⟩ := Fin.ext rfl
   rw [hf3', hf3] at h34
-  change ((f ⟨2, by omega⟩).1 = 0 ∧ 2 ≠ 0) ∨ (2 = 0 ∧ (f ⟨2, by omega⟩).1 ≠ 0) at h34
+  change ((f ⟨2, by omega⟩).val = 0 ∧ 2 ≠ 0) ∨ (2 = 0 ∧ (f ⟨2, by omega⟩).val ≠ 0) at h34
   have hf2 : f ⟨2, by omega⟩ = 0 := Fin.ext (by omega)
   exact absurd (f.injective (hf1.trans hf2.symm)) (by simp [Fin.ext_iff])
 

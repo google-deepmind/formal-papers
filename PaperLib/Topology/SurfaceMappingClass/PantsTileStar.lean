@@ -613,7 +613,7 @@ private theorem exists_margin_finite_star {t : P.Tile} {S : Set (Γ × ι × Boo
     obtain ⟨x₀, hx₀⟩ := hSsub hidx
     have hsm : P.sourceMap ⟨idx.1, idx.2.1, idx.2.2, x₀⟩ = P.sourceMap t := by
       simpa [sourceProj_mk] using congrArg P.sourceProj hx₀
-    obtain ⟨d, hd, hmarg⟩ := exists_pos_margin_nonincident_sides (P.hex idx.2.1) x₀.1
+    obtain ⟨d, hd, hmarg⟩ := exists_pos_margin_nonincident_sides (P.hex idx.2.1) x₀.val
     exact ⟨d, hd, x₀, hsm, hmarg⟩
   by_cases hSne : S.Nonempty
   · let Sfin : Finset (Γ × ι × Bool) := hSfin.toFinset
@@ -634,7 +634,7 @@ private theorem exists_margin_finite_star {t : P.Tile} {S : Set (Γ × ι × Boo
     have hle1 : dFun idx₀ ≤ dFun (γu, pu, bu) :=
       hidx₀_min (γu, pu, bu) (hSfin.mem_toFinset.2 huS)
     have hle2 : dFun (γu, pu, bu) ≤ dist (xu : ℍ) (x₀ : ℍ) := by
-      dsimp only [dFun]; rw [dite_eq_left huS]; exact hmarg₀ i hni xu.1 hui
+      dsimp only [dFun]; rw [dite_eq_left huS]; exact hmarg₀ i hni xu.val hui
     have hdist_eq : dist (xu : ℍ) (x₀ : ℍ) =
         dist (P.sourceMap ⟨γu, pu, bu, xu⟩) (P.sourceMap t) := by
       rw [← hsm₀, P.dist_sourceMap_same_tile]
@@ -1200,7 +1200,7 @@ theorem exists_star_ball_saturated (t : P.Tile) :
     obtain ⟨u₀, u₀', _, _, hEq, hsat⟩ := P.starTiles_cuff γ p b x s hcs
     exact ⟨hEq ▸ (P.finite_cuffSideStar _ p s u₀).union
       (P.finite_cuffSideStar _ _ _ u₀'), hsat⟩
-  · rcases mem_carrier_six_trichotomy (P.hex p) x.2 with hint | ⟨s, hcs⟩ | ⟨k, hss⟩
+  · rcases mem_carrier_six_trichotomy (P.hex p) x.property with hint | ⟨s, hcs⟩ | ⟨k, hss⟩
     · obtain ⟨hEq, hsat⟩ := P.starTiles_interior γ p b x hint
       exact ⟨hEq ▸ Set.finite_singleton _, hsat⟩
     · exact absurd ⟨s, hcs⟩ hcuff

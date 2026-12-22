@@ -33,6 +33,11 @@ upper-triangular witness.
   shifted falling-factorial, and forward-difference raw moment identities.
 * `ProbabilityTheory.exists_discretePhaseType_fin_two_witness`: non-degenerate two-phase
   upper-triangular witness on `Fin 2`.
+
+## References
+
+* Ludwig Frank, *Moment Generating Stirling Numbers of the first kind and Applications*,
+  arXiv:2310.12607 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

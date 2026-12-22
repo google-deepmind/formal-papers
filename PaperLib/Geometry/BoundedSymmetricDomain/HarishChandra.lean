@@ -541,20 +541,21 @@ theorem sum_smul_mem_domain_of_isUnitTripotent {e : Fin D.rank → E} (he : ∀ 
   let z₀ : E := ∑ i, ζ i • e i; let ε : ℝ := ∏ i, (1 - ‖ζ i‖ ^ 2)
   have hε_pos : 0 < ε := Finset.prod_pos fun i _ ↦ by nlinarith [hζ i, norm_nonneg (ζ i)]
   let K : Set E := {z ∈ D.domain | ε ≤ (D.genericNorm z z).re}
-  let γ : Set.Icc (0 : ℝ) 1 → E := fun t ↦ (t.1 : ℂ) • z₀
+  let γ : Set.Icc (0 : ℝ) 1 → E := fun t ↦ (t.val : ℂ) • z₀
   have hγ_cont : Continuous γ :=
-    (ofRealCLM.continuous.comp continuous_subtype_val).smul continuous_const
+    (ofRealCLM.continuous.comp continuous_subtypeVal).smul continuous_const
   have hγ_ge (t : Set.Icc (0 : ℝ) 1) : ε ≤ (D.genericNorm (γ t) (γ t)).re := by
-    have hγ_eq : γ t = ∑ i, ((t.1 : ℂ) * ζ i) • e i := by simp [γ, z₀, Finset.smul_sum, smul_smul]
+    have hγ_eq : γ t = ∑ i, ((t.val : ℂ) * ζ i) • e i := by simp [γ, z₀, Finset.smul_sum, smul_smul]
     have hgen := D.genericNorm_sum_isUnitTripotent e he horth
-      (fun i ↦ (t.1 : ℂ) * ζ i) (fun i ↦ (t.1 : ℂ) * ζ i)
-    have hprod : ∏ i, (1 - ((t.1 : ℂ) * ζ i) * starRingEnd ℂ ((t.1 : ℂ) * ζ i)) =
-        ((∏ i, (1 - t.1 ^ 2 * ‖ζ i‖ ^ 2) : ℝ) : ℂ) := by
+      (fun i ↦ (t.val : ℂ) * ζ i) (fun i ↦ (t.val : ℂ) * ζ i)
+    have hprod : ∏ i, (1 - ((t.val : ℂ) * ζ i) * starRingEnd ℂ ((t.val : ℂ) * ζ i)) =
+        ((∏ i, (1 - t.val ^ 2 * ‖ζ i‖ ^ 2) : ℝ) : ℂ) := by
       rw [ofReal_prod]; refine Finset.prod_congr rfl fun i _ ↦ ?_
-      rw [map_mul, conj_ofReal, show (1 : ℂ) - (t.1 : ℂ) * ζ i * ((t.1 : ℂ) * starRingEnd ℂ (ζ i))
-        = 1 - (t.1 : ℂ) ^ 2 * (ζ i * starRingEnd ℂ (ζ i)) by ring, mul_conj']; push_cast; ring
+      rw [map_mul, conj_ofReal, show (1 : ℂ) -
+          (t.val : ℂ) * ζ i * ((t.val : ℂ) * starRingEnd ℂ (ζ i))
+        = 1 - (t.val : ℂ) ^ 2 * (ζ i * starRingEnd ℂ (ζ i)) by ring, mul_conj']; push_cast; ring
     rw [hγ_eq, hgen, hprod, ofReal_re]
-    have ht2 : t.1 ^ 2 ≤ 1 := by nlinarith [t.2.1, t.2.2]
+    have ht2 : t.val ^ 2 ≤ 1 := by nlinarith [t.property.1, t.property.2]
     exact Finset.prod_le_prod₀ (fun i _ ↦ by nlinarith [hζ i, norm_nonneg (ζ i)])
       (fun i _ ↦ by nlinarith [sq_nonneg ‖ζ i‖])
   have hpre_eq : γ ⁻¹' D.domain = γ ⁻¹' K := Set.ext fun t ↦ ⟨fun ht ↦ ⟨ht, hγ_ge t⟩, fun ht ↦ ht.1⟩

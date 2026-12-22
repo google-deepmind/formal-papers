@@ -49,9 +49,14 @@ non-Ramseyness of the collinear three-point configuration.
   `EuclideanSpace.not_arrowsRamsey_six_collinearThreeConfig`,
   `EuclideanSpace.not_isEuclideanRamsey_collinearThreeConfig`: non-sphericity and non-Ramseyness of
   the collinear three-point configuration `l₃ = {-1, 0, 1}`.
+
+## References
+
+* Isabel McGuigan, Katherine Pan, *Bipartite and Euclidean Gallai-Ramsey Theory*,
+  arXiv:2410.07634 (2024) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped InnerProductSpace
 
@@ -64,7 +69,7 @@ section Concat
 variable {d₁ d₂ : ℕ}
 
 /-- Orthogonal coordinate concatenation of `x ∈ ℝ^{d₁}` and `y ∈ ℝ^{d₂}` in `ℝ^{d₁ + d₂}`. -/
-noncomputable def concat (x : EuclideanSpace ℝ (Fin d₁)) (y : EuclideanSpace ℝ (Fin d₂)) :
+@[expose] noncomputable def concat (x : EuclideanSpace ℝ (Fin d₁)) (y : EuclideanSpace ℝ (Fin d₂)) :
     EuclideanSpace ℝ (Fin (d₁ + d₂)) :=
   WithLp.toLp 2 (Fin.append x.ofLp y.ofLp)
 
@@ -157,7 +162,7 @@ theorem isometry_concat_right (x : EuclideanSpace ℝ (Fin d₁)) :
 
 /-- Canonical linear isometry equivalence identifying the `L²`-product of `ℝ^{d₁}` and `ℝ^{d₂}`
 with `ℝ^{d₁ + d₂}` via coordinate concatenation. -/
-noncomputable def appendLinearIsometryEquiv (d₁ d₂ : ℕ) :
+@[expose] noncomputable def appendLinearIsometryEquiv (d₁ d₂ : ℕ) :
     WithLp 2 (EuclideanSpace ℝ (Fin d₁) × EuclideanSpace ℝ (Fin d₂)) ≃ₗᵢ[ℝ]
       EuclideanSpace ℝ (Fin (d₁ + d₂)) where
   toLinearEquiv :=
@@ -193,7 +198,7 @@ theorem appendLinearIsometryEquiv_symm_snd_apply
     ((appendLinearIsometryEquiv d₁ d₂).symm z).snd j = z (Fin.natAdd d₁ j) := rfl
 
 /-- Isometric zero-padding linear embedding `ℝ^d →ₗᵢ[ℝ] ℝ^{d'}` when `d ≤ d'`. -/
-noncomputable def padLinearIsometry {d d' : ℕ} (hd : d ≤ d') :
+@[expose] noncomputable def padLinearIsometry {d d' : ℕ} (hd : d ≤ d') :
     EuclideanSpace ℝ (Fin d) →ₗᵢ[ℝ] EuclideanSpace ℝ (Fin d') :=
   let padMap : EuclideanSpace ℝ (Fin d) →ₗ[ℝ] EuclideanSpace ℝ (Fin (d + (d' - d))) :=
     { toFun := fun x ↦ concat x (0 : EuclideanSpace ℝ (Fin (d' - d)))
@@ -212,6 +217,25 @@ theorem padLinearIsometry_def {d d' : ℕ} (hd : d ≤ d') (x : EuclideanSpace �
       LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ (finCongr (Nat.add_sub_of_le hd))
         (concat x (0 : EuclideanSpace ℝ (Fin (d' - d)))) := rfl
 
+/-- Coordinate evaluation of `EuclideanSpace.padLinearIsometry`. -/
+theorem padLinearIsometry_apply {d d' : ℕ} (hd : d ≤ d')
+    (x : EuclideanSpace ℝ (Fin d)) (j : Fin d') :
+    padLinearIsometry hd x j = if hj : (j : ℕ) < d then x ⟨j, hj⟩ else 0 := by
+  rw [padLinearIsometry_def, LinearIsometryEquiv.piLpCongrLeft_apply]
+  change (concat x (0 : EuclideanSpace ℝ (Fin (d' - d))))
+    ((finCongr (Nat.add_sub_of_le hd)).symm j) = _
+  have hval : (((finCongr (Nat.add_sub_of_le hd)).symm j : Fin (d + (d' - d))) : ℕ) = j := rfl
+  split_ifs with hj
+  · have hidx : (finCongr (Nat.add_sub_of_le hd)).symm j = Fin.castAdd (d' - d) ⟨j, hj⟩ :=
+      Fin.ext hval
+    rw [hidx, concat_apply_castAdd]
+  · have hge : d ≤ (j : ℕ) := Nat.le_of_not_lt hj
+    have hlt : (j : ℕ) - d < d' - d := by omega
+    have hidx : (finCongr (Nat.add_sub_of_le hd)).symm j = Fin.natAdd d ⟨j - d, hlt⟩ :=
+      Fin.ext (by simp [Nat.add_sub_cancel' hge])
+    rw [hidx, concat_apply_natAdd]
+    rfl
+
 end Concat
 
 end EuclideanSpace
@@ -229,14 +253,26 @@ theorem AreCongruent.exists_subset_areCongruent {A B : Set E} {C : Set F}
     ∃ A' ⊆ C, A.AreCongruent A' := by
   rw [areCongruent_def] at hBC
   obtain ⟨e, he⟩ := hBC
-  let f : A → C := fun a ↦ e ⟨a.1, hAB a.2⟩
+  let f : A → C := fun a ↦ e ⟨a.val, hAB a.property⟩
   have hf_inj : Function.Injective (fun a : A ↦ (f a : F)) :=
     Subtype.val_injective.comp (e.injective.comp fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
   refine ⟨Set.range (fun a : A ↦ (f a : F)), ?_, ?_⟩
-  · rintro _ ⟨a, rfl⟩; exact (f a).2
+  · rintro _ ⟨a, rfl⟩; exact (f a).property
   · rw [areCongruent_def]
     exact ⟨Equiv.ofInjective (fun a : A ↦ (f a : F)) hf_inj,
-      fun a₁ a₂ ↦ he ⟨a₁.1, hAB a₁.2⟩ ⟨a₂.1, hAB a₂.2⟩⟩
+      fun a₁ a₂ ↦ he ⟨a₁.val, hAB a₁.property⟩ ⟨a₂.val, hAB a₂.property⟩⟩
+
+/-- Congruent subsets share finiteness. -/
+theorem AreCongruent.finite_iff {A : Set E} {B : Set F} (h : A.AreCongruent B) :
+    A.Finite ↔ B.Finite := by
+  rw [areCongruent_def] at h
+  obtain ⟨e, _⟩ := h
+  exact e.finite_iff
+
+/-- An isometry injective on `A` maps `A` congruently onto `f '' A`. -/
+theorem AreCongruent.of_injOn {A : Set E} {f : E → F}
+    (hf : Isometry f) (hinj : Set.InjOn f A) : A.AreCongruent (f '' A) :=
+  ⟨Equiv.Set.imageOfInjOn f A hinj, fun x y ↦ (hf x.val y.val).symm⟩
 
 end SubsetCongruence
 
@@ -246,6 +282,7 @@ variable {d₁ d₂ d₁' d₂' : ℕ}
 
 /-- The Cartesian product `K₁ * K₂ ⊆ ℝ^{d₁ + d₂}` of two Euclidean point configurations
 `K₁ ⊆ ℝ^{d₁}` and `K₂ ⊆ ℝ^{d₂}`, formed by concatenating coordinates. -/
+@[expose]
 noncomputable def euclideanProd (K₁ : Set (EuclideanSpace ℝ (Fin d₁)))
     (K₂ : Set (EuclideanSpace ℝ (Fin d₂))) : Set (EuclideanSpace ℝ (Fin (d₁ + d₂))) :=
   Set.image2 EuclideanSpace.concat K₁ K₂
@@ -294,28 +331,29 @@ theorem Finite.euclideanProd {K₁ : Set (EuclideanSpace ℝ (Fin d₁))}
     (K₁.euclideanProd K₂).Finite := h₁.image2 _ h₂
 
 /-- Canonical bijection between `↥K₁ × ↥K₂` and `↥(K₁.euclideanProd K₂)`. -/
+@[expose]
 noncomputable def euclideanProdEquiv (K₁ : Set (EuclideanSpace ℝ (Fin d₁)))
     (K₂ : Set (EuclideanSpace ℝ (Fin d₂))) : (K₁ × K₂) ≃ (K₁.euclideanProd K₂) :=
   Equiv.ofBijective
-    (fun p ↦ ⟨EuclideanSpace.concat p.1.1 p.2.1,
-      mem_euclideanProd.mpr ⟨p.1.1, p.1.2, p.2.1, p.2.2, rfl⟩⟩)
+    (fun p ↦ ⟨EuclideanSpace.concat p.1.val p.2.val,
+      mem_euclideanProd.mpr ⟨p.1.val, p.1.property, p.2.val, p.2.property, rfl⟩⟩)
     ⟨fun _ _ h ↦ by
       obtain ⟨hx, hy⟩ := EuclideanSpace.concat_inj.mp (Subtype.mk.inj h)
       exact Prod.ext (Subtype.ext hx) (Subtype.ext hy),
      fun z ↦ by
-      obtain ⟨x, hx, y, hy, hxy⟩ := mem_euclideanProd.mp z.2
+      obtain ⟨x, hx, y, hy, hxy⟩ := mem_euclideanProd.mp z.property
       exact ⟨(⟨x, hx⟩, ⟨y, hy⟩), Subtype.ext hxy⟩⟩
 
 theorem euclideanProdEquiv_def (K₁ : Set (EuclideanSpace ℝ (Fin d₁)))
     (K₂ : Set (EuclideanSpace ℝ (Fin d₂))) (p : K₁ × K₂) :
     (euclideanProdEquiv K₁ K₂ p : EuclideanSpace ℝ (Fin (d₁ + d₂))) =
-      EuclideanSpace.concat p.1.1 p.2.1 := rfl
+      EuclideanSpace.concat p.1.val p.2.val := rfl
 
 @[simp, grind =]
 theorem coe_euclideanProdEquiv_apply (K₁ : Set (EuclideanSpace ℝ (Fin d₁)))
     (K₂ : Set (EuclideanSpace ℝ (Fin d₂))) (p : K₁ × K₂) :
     (euclideanProdEquiv K₁ K₂ p : EuclideanSpace ℝ (Fin (d₁ + d₂))) =
-      EuclideanSpace.concat p.1.1 p.2.1 := rfl
+      EuclideanSpace.concat p.1.val p.2.val := rfl
 
 /-- Cardinality of `K₁.euclideanProd K₂` equals `K₁.ncard * K₂.ncard`. -/
 theorem ncard_euclideanProd (K₁ : Set (EuclideanSpace ℝ (Fin d₁)))
@@ -383,6 +421,7 @@ section EuclideanProd
 variable {d₁ d₂ : ℕ}
 
 /-- Finite-set Cartesian product `K₁ * K₂` of Euclidean point configurations in `ℝ^{d₁ + d₂}`. -/
+@[expose]
 noncomputable def euclideanProd (K₁ : Finset (EuclideanSpace ℝ (Fin d₁)))
     (K₂ : Finset (EuclideanSpace ℝ (Fin d₂))) : Finset (EuclideanSpace ℝ (Fin (d₁ + d₂))) :=
   (K₁ ×ˢ K₂).map ⟨fun p ↦ EuclideanSpace.concat p.1 p.2, EuclideanSpace.concat_injective⟩
@@ -420,6 +459,7 @@ variable {E E₁ E₂ : Type*} [PseudoMetricSpace E] [PseudoMetricSpace E₁] [P
 
 /-- `K` is the vertex set of a `k`-dimensional regular simplex of side length `a` if `K` is finite
 of cardinality `k + 1` and all pairs of distinct points in `K` have distance `a`. -/
+@[expose]
 def IsRegularSimplexConfig (K : Set E) (k : ℕ) (a : ℝ) : Prop :=
   K.Finite ∧ K.ncard = k + 1 ∧ ∀ x ∈ K, ∀ y ∈ K, x ≠ y → dist x y = a
 
@@ -476,7 +516,8 @@ theorem IsRegularSimplexConfig.areCongruent {K₁ : Set E₁} {K₂ : Set E₂} 
   · subst hxy; simp
   · have hxne : (x : E₁) ≠ (y : E₁) := Subtype.coe_ne_coe.mpr hxy
     have hene : (e x : E₂) ≠ (e y : E₂) := Subtype.coe_ne_coe.mpr (e.injective.ne hxy)
-    simp only [edist_dist, h₁.dist_eq x.2 y.2 hxne, h₂.dist_eq (e x).2 (e y).2 hene]
+    simp only [edist_dist, h₁.dist_eq x.property y.property hxne, h₂.dist_eq (e x).property
+        (e y).property hene]
 
 private lemma isRegularSimplexConfig_of_areCongruent {F₁ F₂ : Type*}
     [PseudoMetricSpace F₁] [PseudoMetricSpace F₂] {S₁ : Set F₁} {S₂ : Set F₂} {k : ℕ} {a : ℝ}
@@ -490,7 +531,7 @@ private lemma isRegularSimplexConfig_of_areCongruent {F₁ F₂ : Type*}
   have hd := he.dist_eq (e.symm ⟨u, hu⟩) (e.symm ⟨v, hv⟩)
   simp only [Equiv.apply_symm_apply] at hd
   rw [← hd]
-  refine hS₁.dist_eq (e.symm ⟨u, hu⟩).2 (e.symm ⟨v, hv⟩).2 fun hsub ↦ huv ?_
+  refine hS₁.dist_eq (e.symm ⟨u, hu⟩).property (e.symm ⟨v, hv⟩).property fun hsub ↦ huv ?_
   exact Subtype.mk.inj (e.symm.injective (Subtype.ext hsub))
 
 /-- Congruence preserves `IsRegularSimplexConfig`. -/
@@ -533,6 +574,7 @@ namespace EuclideanSpace
 section RegularSimplexCoord
 
 /-- The canonical coordinate simplex vertex set `Q_{s, a} = {(a / √2) eᵢ | i : Fin s} ⊆ ℝ^s`. -/
+@[expose]
 noncomputable def regularSimplexCoord (s : ℕ) (a : ℝ) : Set (EuclideanSpace ℝ (Fin s)) :=
   Set.range (fun i : Fin s ↦ EuclideanSpace.single i (a / Real.sqrt 2))
 
@@ -541,6 +583,7 @@ theorem regularSimplexCoord_def (s : ℕ) (a : ℝ) :
       Set.range (fun i : Fin s ↦ EuclideanSpace.single i (a / Real.sqrt 2)) := rfl
 
 /-- Finite-set version of the canonical coordinate simplex `Q_{s, a} ⊆ ℝ^s`. -/
+@[expose]
 noncomputable def regularSimplexCoordFinset (s : ℕ) (a : ℝ) : Finset (EuclideanSpace ℝ (Fin s)) :=
   by classical exact Finset.univ.image (fun i : Fin s ↦ EuclideanSpace.single i (a / Real.sqrt 2))
 
@@ -641,6 +684,7 @@ theorem card_regularSimplexCoordFinset {s : ℕ} {a : ℝ} (ha : a ≠ 0) :
   rw [← Set.ncard_coe_finset, coe_regularSimplexCoordFinset, ncard_regularSimplexCoord ha]
 
 /-- The canonical coordinate `k`-simplex in `ℝ^{k + 1}` with vertices `(a / √2) eᵢ` (`a ≠ 0`). -/
+@[expose]
 noncomputable def regularCoordSimplex (k : ℕ) {a : ℝ} (ha : a ≠ 0) :
     Affine.Simplex ℝ (EuclideanSpace ℝ (Fin (k + 1))) k where
   points i := EuclideanSpace.single i (a / Real.sqrt 2)
@@ -706,6 +750,7 @@ variable {E F κ κ' : Type*}
 
 /-- A subset `S ⊆ E` is **monochromatic** under `c : E → κ` if all points of `S` share a single
 color `k : κ`. -/
+@[expose]
 def IsMonoConfig (c : E → κ) (S : Set E) : Prop :=
   ∃ k : κ, ∀ x ∈ S, c x = k
 
@@ -740,6 +785,7 @@ theorem IsMonoConfig.comp {c : E → κ} {S : Set E} (g : κ → κ') (h : IsMon
   let ⟨k, hk⟩ := h; ⟨g k, fun x hx ↦ congrArg g (hk x hx)⟩
 
 /-- A subset `S ⊆ E` is **rainbow** under `c : E → κ` if `c` is injective on `S`. -/
+@[expose]
 def IsRainbowConfig (c : E → κ) (S : Set E) : Prop :=
   Set.InjOn c S
 
@@ -776,8 +822,8 @@ theorem isRainbowConfig_image_iff {c : F → κ} {f : E → F} {S : Set E}
 theorem IsRainbowConfig.ncard_le_natCard [Finite κ] {c : E → κ} {S : Set E}
     (h : IsRainbowConfig c S) : S.ncard ≤ Nat.card κ := by
   rw [← Nat.card_coe_set_eq]
-  exact Nat.card_le_card_of_injective (fun x : S ↦ c x.1) fun x y hxy ↦
-    Subtype.ext (h x.2 y.2 hxy)
+  exact Nat.card_le_card_of_injective (fun x : S ↦ c x.val) fun x y hxy ↦
+    Subtype.ext (h x.property y.property hxy)
 
 end ColoringPredicates
 
@@ -794,6 +840,7 @@ variable {E F E₁ F₁ E₂ F₂ : Type*}
 
 /-- Euclidean Ramsey arrow predicate ($\mathbb{E}^d \xrightarrow{r} K$): every `Fin r`-coloring of
 `ℝ^d` admits a monochromatic subset congruent to `K`. -/
+@[expose]
 def ArrowsRamsey (d r : ℕ) (K : Set E) : Prop :=
   ∀ c : EuclideanSpace ℝ (Fin d) → Fin r,
     ∃ S : Set (EuclideanSpace ℝ (Fin d)), K.AreCongruent S ∧ Set.IsMonoConfig c S
@@ -811,6 +858,7 @@ theorem arrowsRamsey_iff {d r : ℕ} {K : Set E} :
 
 /-- A point configuration `K` is **Euclidean Ramsey** if for every `1 ≤ r`, there exists a
 dimension `d` such that `ArrowsRamsey d r K`. -/
+@[expose]
 def IsEuclideanRamsey (K : Set E) : Prop :=
   ∀ r : ℕ, 1 ≤ r → ∃ d : ℕ, ArrowsRamsey d r K
 
@@ -824,6 +872,7 @@ theorem isEuclideanRamsey_iff {K : Set E} :
 /-- Euclidean Gallai–Ramsey arrow predicate
 ($\mathbb{E}^d \xrightarrow{r} (K_1, K_2)_{\mathrm{GR}}$): every `Fin r`-coloring of `ℝ^d` admits
 either a rainbow subset congruent to `K₁` or a monochromatic subset congruent to `K₂`. -/
+@[expose]
 def ArrowsGallaiRamsey (d r : ℕ) (K₁ : Set E₁) (K₂ : Set E₂) : Prop :=
   ∀ c : EuclideanSpace ℝ (Fin d) → Fin r,
     (∃ S₁ : Set (EuclideanSpace ℝ (Fin d)), K₁.AreCongruent S₁ ∧ Set.IsRainbowConfig c S₁) ∨
@@ -846,6 +895,7 @@ theorem arrowsGallaiRamsey_iff {d r : ℕ} {K₁ : Set E₁} {K₂ : Set E₂} :
 
 /-- A point configuration `K` is **Euclidean Gallai–Ramsey** if for every `1 ≤ r`, there exists a
 dimension `d` such that `ArrowsGallaiRamsey d r K K`. -/
+@[expose]
 def IsEuclideanGallaiRamsey (K : Set E) : Prop :=
   ∀ r : ℕ, 1 ≤ r → ∃ d : ℕ, ArrowsGallaiRamsey d r K K
 
@@ -861,7 +911,7 @@ theorem arrowsRamsey_empty (d : ℕ) {r : ℕ} (hr : 1 ≤ r) :
     ArrowsRamsey d r (∅ : Set E) := by
   refine fun _ ↦ ⟨∅, ?_, ⟨⟨0, hr⟩, fun _ hx ↦ hx.elim⟩⟩
   rw [Set.areCongruent_def]
-  exact ⟨Equiv.equivOfIsEmpty _ _, fun x ↦ x.2.elim⟩
+  exact ⟨Equiv.equivOfIsEmpty _ _, fun x ↦ x.property.elim⟩
 
 /-- The empty configuration is Euclidean Ramsey. -/
 theorem isEuclideanRamsey_empty : IsEuclideanRamsey (∅ : Set E) :=
@@ -1052,16 +1102,16 @@ private lemma exists_finset_of_local_coloring {d r : ℕ} (hr : 1 ≤ r)
     (P : ∀ X : Finset (EuclideanSpace ℝ (Fin d)), (X → Fin r) → Prop)
     (hmono : ∀ {X₁ X₂ : Finset (EuclideanSpace ℝ (Fin d))}, X₁ ⊆ X₂ →
       ∀ c : EuclideanSpace ℝ (Fin d) → Fin r,
-        P X₁ (fun x ↦ c x.1) → P X₂ (fun x ↦ c x.1))
+        P X₁ (fun x ↦ c x.val) → P X₂ (fun x ↦ c x.val))
     (hglobal : ∀ c : EuclideanSpace ℝ (Fin d) → Fin r,
-      ∃ X : Finset (EuclideanSpace ℝ (Fin d)), P X (fun x ↦ c x.1)) :
+      ∃ X : Finset (EuclideanSpace ℝ (Fin d)), P X (fun x ↦ c x.val)) :
     ∃ X : Finset (EuclideanSpace ℝ (Fin d)), ∀ c₀ : X → Fin r, P X c₀ := by
   classical
   let Bad : Finset (EuclideanSpace ℝ (Fin d)) → Set (EuclideanSpace ℝ (Fin d) → Fin r) :=
-    fun X ↦ (fun (c : EuclideanSpace ℝ (Fin d) → Fin r) (x : X) ↦ c x.1) ⁻¹'
+    fun X ↦ (fun (c : EuclideanSpace ℝ (Fin d) → Fin r) (x : X) ↦ c x.val) ⁻¹'
       {c₀ : X → Fin r | ¬ P X c₀}
   have hClosed : ∀ X, IsClosed (Bad X) := fun X ↦
-    (Set.toFinite _).isCompact.isClosed.preimage (continuous_pi fun x ↦ continuous_apply x.1)
+    (Set.toFinite _).isCompact.isClosed.preimage (continuous_pi fun x ↦ continuous_apply x.val)
   have hDisj : Disjoint Set.univ (⋂ X, Bad X) := by
     rw [Set.disjoint_left]
     intro c _ hc
@@ -1077,7 +1127,7 @@ private lemma exists_finset_of_local_coloring {d r : ℕ} (hr : 1 ≤ r)
     fun x ↦ if hx : x ∈ X then c₀ ⟨x, hx⟩ else ⟨0, hr⟩
   have hcNotBad : c ∉ Bad X := Set.disjoint_left.mp hX (Set.mem_univ c)
   rw [Set.mem_preimage, Set.mem_ofPred_eq, not_not] at hcNotBad
-  have hres : (fun x : X ↦ c x.1) = c₀ := by ext x; simp [c, x.2]
+  have hres : (fun x : X ↦ c x.val) = c₀ := by ext x; simp [c, x.property]
   rwa [hres] at hcNotBad
 
 /-- De Bruijn–Erdős compactness for `ArrowsRamsey`: if `K` is finite, `1 ≤ r`, and
@@ -1095,13 +1145,11 @@ theorem exists_finset_of_arrowsRamsey {E : Type*} [PseudoMetricSpace E]
       K.AreCongruent S ∧ Set.IsMonoConfig c₀ (Subtype.val ⁻¹' S))
     (fun {X₁ X₂} hsub c ⟨S, hSX₁, hKS, col, hcol⟩ ↦
       ⟨S, hSX₁.trans (Finset.coe_subset.mpr hsub), hKS, col,
-        fun x hx ↦ hcol ⟨x.1, hSX₁ hx⟩ hx⟩)
+        fun x hx ↦ hcol ⟨x.val, hSX₁ hx⟩ hx⟩)
     fun c ↦ ?_
   obtain ⟨S, hKS, col, hcol⟩ := h c
-  have _ : Finite K := hK
-  have hSfin : S.Finite := by
-    rw [Set.areCongruent_def] at hKS; obtain ⟨e, _⟩ := hKS; exact Finite.of_equiv K e
-  exact ⟨hSfin.toFinset, S, by simp, hKS, col, fun x hx ↦ hcol x.1 hx⟩
+  have hSfin : S.Finite := hKS.finite_iff.mp hK
+  exact ⟨hSfin.toFinset, S, by simp, hKS, col, fun x hx ↦ hcol x.val hx⟩
 
 /-- De Bruijn–Erdős compactness characterization of `ArrowsRamsey` for finite `K` and `1 ≤ r`. -/
 theorem arrowsRamsey_iff_exists_finset {E : Type*} [PseudoMetricSpace E]
@@ -1112,7 +1160,7 @@ theorem arrowsRamsey_iff_exists_finset {E : Type*} [PseudoMetricSpace E]
           ∃ S ⊆ (X : Set (EuclideanSpace ℝ (Fin d))),
             K.AreCongruent S ∧ Set.IsMonoConfig c (Subtype.val ⁻¹' S) := by
   refine ⟨exists_finset_of_arrowsRamsey hK hr, fun ⟨X, hX⟩ c ↦ ?_⟩
-  obtain ⟨S, hSX, hKS, col, hcol⟩ := hX (fun x : X ↦ c x.1)
+  obtain ⟨S, hSX, hKS, col, hcol⟩ := hX (fun x : X ↦ c x.val)
   exact ⟨S, hKS, col, fun y hy ↦ hcol ⟨y, hSX hy⟩ hy⟩
 
 /-- De Bruijn–Erdős compactness for `ArrowsGallaiRamsey`: if `K₁` and `K₂` are finite, `1 ≤ r`,
@@ -1137,24 +1185,20 @@ theorem exists_finset_of_arrowsGallaiRamsey {E₁ E₂ : Type*}
     (fun {X₁ X₂} hsub c hp ↦ hp.imp
       (fun ⟨S₁, hS₁X₁, hKS₁, hrb⟩ ↦
         ⟨S₁, hS₁X₁.trans (Finset.coe_subset.mpr hsub), hKS₁, fun x hx y hy hxy ↦ by
-          have heq : (⟨x.1, hS₁X₁ hx⟩ : X₁) = ⟨y.1, hS₁X₁ hy⟩ :=
-            hrb (show (⟨x.1, hS₁X₁ hx⟩ : X₁) ∈ Subtype.val ⁻¹' S₁ from hx)
-              (show (⟨y.1, hS₁X₁ hy⟩ : X₁) ∈ Subtype.val ⁻¹' S₁ from hy) hxy
+          have heq : (⟨x.val, hS₁X₁ hx⟩ : X₁) = ⟨y.val, hS₁X₁ hy⟩ :=
+            hrb (show (⟨x.val, hS₁X₁ hx⟩ : X₁) ∈ Subtype.val ⁻¹' S₁ from hx)
+              (show (⟨y.val, hS₁X₁ hy⟩ : X₁) ∈ Subtype.val ⁻¹' S₁ from hy) hxy
           exact Subtype.ext (congrArg (Subtype.val : X₁ → _) heq)⟩)
       (fun ⟨S₂, hS₂X₁, hKS₂, col, hcol⟩ ↦
         ⟨S₂, hS₂X₁.trans (Finset.coe_subset.mpr hsub), hKS₂, col,
-          fun x hx ↦ hcol ⟨x.1, hS₂X₁ hx⟩ hx⟩))
+          fun x hx ↦ hcol ⟨x.val, hS₂X₁ hx⟩ hx⟩))
     fun c ↦ ?_
   rcases h c with ⟨S₁, hK₁S₁, hrb⟩ | ⟨S₂, hK₂S₂, col, hcol⟩
-  · have _ : Finite K₁ := hK₁
-    have hS₁fin : S₁.Finite := by
-      rw [Set.areCongruent_def] at hK₁S₁; obtain ⟨e, _⟩ := hK₁S₁; exact Finite.of_equiv K₁ e
+  · have hS₁fin : S₁.Finite := hK₁S₁.finite_iff.mp hK₁
     exact ⟨hS₁fin.toFinset, Or.inl ⟨S₁, by simp, hK₁S₁,
       fun x hx y hy hxy ↦ Subtype.ext (hrb hx hy hxy)⟩⟩
-  · have _ : Finite K₂ := hK₂
-    have hS₂fin : S₂.Finite := by
-      rw [Set.areCongruent_def] at hK₂S₂; obtain ⟨e, _⟩ := hK₂S₂; exact Finite.of_equiv K₂ e
-    exact ⟨hS₂fin.toFinset, Or.inr ⟨S₂, by simp, hK₂S₂, col, fun x hx ↦ hcol x.1 hx⟩⟩
+  · have hS₂fin : S₂.Finite := hK₂S₂.finite_iff.mp hK₂
+    exact ⟨hS₂fin.toFinset, Or.inr ⟨S₂, by simp, hK₂S₂, col, fun x hx ↦ hcol x.val hx⟩⟩
 
 /-- De Bruijn–Erdős compactness characterization of `ArrowsGallaiRamsey` for finite `K₁, K₂` and
 `1 ≤ r`. -/
@@ -1169,7 +1213,7 @@ theorem arrowsGallaiRamsey_iff_exists_finset {E₁ E₂ : Type*}
           (∃ S₂ ⊆ (X : Set (EuclideanSpace ℝ (Fin d))),
             K₂.AreCongruent S₂ ∧ Set.IsMonoConfig c (Subtype.val ⁻¹' S₂)) := by
   refine ⟨exists_finset_of_arrowsGallaiRamsey hK₁ hK₂ hr, fun ⟨X, hX⟩ c ↦ ?_⟩
-  rcases hX (fun x : X ↦ c x.1) with ⟨S₁, hS₁X, hK₁S₁, hrb⟩ | ⟨S₂, hS₂X, hK₂S₂, col, hcol⟩
+  rcases hX (fun x : X ↦ c x.val) with ⟨S₁, hS₁X, hK₁S₁, hrb⟩ | ⟨S₂, hS₂X, hK₂S₂, col, hcol⟩
   · refine Or.inl ⟨S₁, hK₁S₁, fun x hx y hy hxy ↦ ?_⟩
     have heq : (⟨x, hS₁X hx⟩ : X) = ⟨y, hS₁X hy⟩ :=
       hrb (show (⟨x, hS₁X hx⟩ : X) ∈ Subtype.val ⁻¹' S₁ from hx)
@@ -1193,7 +1237,7 @@ theorem arrowsRamsey_add_of_finset_arrowsRamsey {n₁ n₂ d₁ d₂ r : ℕ}
   let e : (X₁ → Fin r) ≃ Fin (r ^ X₁.card) := Fintype.equivFinOfCardEq hcard
   intro c
   let c₂ : EuclideanSpace ℝ (Fin d₂) → Fin (r ^ X₁.card) :=
-    fun y ↦ e (fun x : X₁ ↦ c (concat x.1 y))
+    fun y ↦ e (fun x : X₁ ↦ c (concat x.val y))
   obtain ⟨S₂, hK₂S₂, col₂, hcol₂⟩ := hd₂ c₂
   let c₁ : X₁ → Fin r := e.symm col₂
   obtain ⟨S₁, hS₁X₁, hK₁S₁, col, hcol⟩ := hX₁ c₁
@@ -1236,27 +1280,27 @@ theorem IsRegularSimplexConfig.arrowsRamsey_hypergraphRamsey {E : Type*} [Pseudo
   set N := Finset.hypergraphRamsey k (fun _ : Fin r ↦ k + 1)
   intro c
   let c' : {e : Finset (Fin N) // e.card = k} → Fin r :=
-    fun e ↦ c (∑ i ∈ e.1, EuclideanSpace.single i (b / Real.sqrt 2))
+    fun e ↦ c (∑ i ∈ e.val, EuclideanSpace.single i (b / Real.sqrt 2))
   obtain ⟨col, U, hUcard, hUmono⟩ := Finset.isHypergraphRamsey_iff.mp
     (Finset.isHypergraphRamsey_hypergraphRamsey k (fun _ : Fin r ↦ k + 1)) c'
   let p : U → EuclideanSpace ℝ (Fin N) :=
-    fun u ↦ ∑ i ∈ U.erase u.1, EuclideanSpace.single i (b / Real.sqrt 2)
+    fun u ↦ ∑ i ∈ U.erase u.val, EuclideanSpace.single i (b / Real.sqrt 2)
   have hp_dist : ∀ {u v : U}, u ≠ v → dist (p u) (p v) = b := fun {u v} huv ↦ by
-    have hne : u.1 ≠ v.1 := Subtype.coe_ne_coe.mpr huv
-    have hv_mem : v.1 ∈ U.erase u.1 := Finset.mem_erase.mpr ⟨hne.symm, v.2⟩
-    have hu_mem : u.1 ∈ U.erase v.1 := Finset.mem_erase.mpr ⟨hne, u.2⟩
-    let W : Finset (Fin N) := (U.erase u.1).erase v.1
-    have hW₁ : U.erase u.1 = insert v.1 W := (Finset.insert_erase hv_mem).symm
-    have hW₂ : U.erase v.1 = insert u.1 W := by
-      rw [show W = (U.erase v.1).erase u.1 from Finset.erase_right_comm]
+    have hne : u.val ≠ v.val := Subtype.coe_ne_coe.mpr huv
+    have hv_mem : v.val ∈ U.erase u.val := Finset.mem_erase.mpr ⟨hne.symm, v.property⟩
+    have hu_mem : u.val ∈ U.erase v.val := Finset.mem_erase.mpr ⟨hne, u.property⟩
+    let W : Finset (Fin N) := (U.erase u.val).erase v.val
+    have hW₁ : U.erase u.val = insert v.val W := (Finset.insert_erase hv_mem).symm
+    have hW₂ : U.erase v.val = insert u.val W := by
+      rw [show W = (U.erase v.val).erase u.val from Finset.erase_right_comm]
       exact (Finset.insert_erase hu_mem).symm
-    have hvW : v.1 ∉ W := Finset.notMem_erase v.1 (U.erase u.1)
-    have huW : u.1 ∉ W := by
-      rw [show W = (U.erase v.1).erase u.1 from Finset.erase_right_comm]
-      exact Finset.notMem_erase u.1 (U.erase v.1)
+    have hvW : v.val ∉ W := Finset.notMem_erase v.val (U.erase u.val)
+    have huW : u.val ∉ W := by
+      rw [show W = (U.erase v.val).erase u.val from Finset.erase_right_comm]
+      exact Finset.notMem_erase u.val (U.erase v.val)
     have hsub : p u - p v =
-        EuclideanSpace.single v.1 (b / Real.sqrt 2) -
-          EuclideanSpace.single u.1 (b / Real.sqrt 2) := by
+        EuclideanSpace.single v.val (b / Real.sqrt 2) -
+          EuclideanSpace.single u.val (b / Real.sqrt 2) := by
       simp only [p]; rw [hW₁, hW₂, Finset.sum_insert hvW, Finset.sum_insert huW]; abel
     rw [dist_eq_norm, hsub, ← dist_eq_norm]
     exact EuclideanSpace.dist_single_div_sqrt_two_of_nonneg hb.le hne.symm
@@ -1269,8 +1313,9 @@ theorem IsRegularSimplexConfig.arrowsRamsey_hypergraphRamsey {E : Type*} [Pseudo
       by rintro _ ⟨u, rfl⟩ _ ⟨v, rfl⟩ hne; exact hp_dist fun huv ↦ hne (congrArg p huv)⟩
   refine ⟨Set.range p, hK.areCongruent hS_reg, col, ?_⟩
   rintro _ ⟨u, rfl⟩
-  have hcard_erase : (U.erase u.1).card = k := by have := Finset.card_erase_add_one u.2; omega
-  exact Finset.isUniformMono_iff.mp hUmono (U.erase u.1) hcard_erase (Finset.erase_subset u.1 U)
+  have hcard_erase : (U.erase u.val).card = k := by
+      have := Finset.card_erase_add_one u.property; omega
+  exact Finset.isUniformMono_iff.mp hUmono (U.erase u.val) hcard_erase (Finset.erase_subset u.val U)
 
 /-- Every regular `k`-simplex configuration of positive side length `0 < b` in a pseudometric space
 is Euclidean Ramsey (Erdős–Graham–Montgomery–Rothschild–Spencer–Straus, 1973). -/
@@ -1320,6 +1365,7 @@ theorem isEuclideanRamsey_regularSimplexCoord (s : ℕ) (a : ℝ) :
 
 /-- The canonical collinear three-point configuration `l₃ = {-1, 0, 1}` in `ℝ¹`, with pairwise
 distances `1`, `1`, and `2`. -/
+@[expose]
 noncomputable def collinearThreeConfig : Set (EuclideanSpace ℝ (Fin 1)) :=
   {EuclideanSpace.single 0 (-1), 0, EuclideanSpace.single 0 1}
 
@@ -1360,7 +1406,8 @@ theorem exists_collinear_triple_of_areCongruent {E : Type*} [PseudoMetricSpace E
   let pm : collinearThreeConfig := ⟨EuclideanSpace.single 0 (-1), by simp [collinearThreeConfig]⟩
   let p0 : collinearThreeConfig := ⟨0, by simp [collinearThreeConfig]⟩
   let pp : collinearThreeConfig := ⟨EuclideanSpace.single 0 1, by simp [collinearThreeConfig]⟩
-  refine ⟨(e pm).1, (e pm).2, (e p0).1, (e p0).2, (e pp).1, (e pp).2, ?_, ?_, ?_⟩
+  refine ⟨(e pm).val, (e pm).property, (e p0).val, (e p0).property, (e pp).val,
+      (e pp).property, ?_, ?_, ?_⟩
   · rw [← he.dist_eq pm p0]; simp [pm, p0, dist_eq_norm]
   · rw [← he.dist_eq p0 pp]; simp [p0, pp, dist_eq_norm]
   · rw [← he.dist_eq pm pp]
@@ -1388,12 +1435,9 @@ theorem norm_sub_sq_add_of_collinear_unit {E : Type*} [NormedAddCommGroup E]
   have hab_add : a + b = (2 : ℝ) • (y - o) := by
     have hmid : x + z = (2 : ℝ) • y := by
       rw [two_smul]
-      exact eq_of_sub_eq_zero (by
-        calc x + z - (y + y) = u - v := by simp [u, v]; abel
-        _ = 0 := sub_eq_zero.mpr huv_eq)
+      exact eq_of_sub_eq_zero (by rw [← sub_eq_zero.mpr huv_eq]; simp [u, v]; abel)
     calc (x - o) + (z - o) = (x + z) - (2 : ℝ) • o := by rw [two_smul]; abel
-    _ = (2 : ℝ) • y - (2 : ℝ) • o := by rw [hmid]
-    _ = (2 : ℝ) • (y - o) := (smul_sub 2 y o).symm
+    _ = (2 : ℝ) • (y - o) := by rw [hmid, smul_sub]
   have hab_sub : a - b = x - z := by simp [a, b]
   have hp₁ := norm_add_sq_real a b
   have hp₂ := norm_sub_sq_real a b
@@ -1437,9 +1481,9 @@ theorem not_arrowsRamsey_six_collinearThreeConfig (d : ℕ) :
   have hmz_lt : 2 * ‖z‖ ^ 2 < (mz : ℝ) + 1 := Nat.lt_floor_add_one _
   have hlo : 2 * my + 2 < mx + mz := Nat.cast_lt (α := ℝ).mp (by push_cast; linarith)
   have hhi : mx + mz < 2 * my + 6 := Nat.cast_lt (α := ℝ).mp (by push_cast; linarith)
-  have hcx : mx % 6 = col.1 := congrArg Fin.val (hcol x hx)
-  have hcy : my % 6 = col.1 := congrArg Fin.val (hcol y hy)
-  have hcz : mz % 6 = col.1 := congrArg Fin.val (hcol z hz)
+  have hcx : mx % 6 = col.val := congrArg Fin.val (hcol x hx)
+  have hcy : my % 6 = col.val := congrArg Fin.val (hcol y hy)
+  have hcz : mz % 6 = col.val := congrArg Fin.val (hcol z hz)
   omega
 
 /-- The collinear three-point configuration `collinearThreeConfig` (`l₃`) is not Euclidean Ramsey

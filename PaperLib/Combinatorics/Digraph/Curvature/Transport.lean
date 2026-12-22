@@ -11,7 +11,7 @@ public import Mathlib.Topology.MetricSpace.Bounded
 public import TauCeti.MeasureTheory.OptimalTransport.Finite.Duality
 
 import Mathlib.Probability.ProbabilityMassFunction.Constructions
-import TauCeti.Combinatorics.Quiver.PathWeight
+import TauCeti.Combinatorics.Quiver.Path.Weight
 
 open scoped NNReal
 
@@ -72,6 +72,11 @@ and finite $1$-Wasserstein optimal transport duality on directed graphs (`Digrap
   `Digraph.directedWasserstein_self`, `Digraph.directedWasserstein_pure`,
   `Digraph.directedWasserstein_triangle`, `Digraph.directedWasserstein_convex`
 - `Digraph.exists_fin3_weightedDist_and_wasserstein_asymm`
+
+## References
+
+* Shuliang Bai, Rui Li, Shuang Liu, Xin Lai, *Ricci Flow on Weighted Digraphs with Balancing
+  Factor*, arXiv:2509.19989 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -327,19 +332,19 @@ private theorem finite_subtype_isPath [Finite V] (u v : V) :
   have : Fintype V := Fintype.ofFinite V
   refine Finite.of_injective
     (fun (p : { p : ArrowWalk D.AdjHom u v // p.IsPath }) (i : Fin (Fintype.card V)) ↦
-      p.1.vertices[i.1]?)
+      p.val.vertices[i.val]?)
     fun p q hpq ↦ ?_
-  have hp_nd : p.1.vertices.Nodup := (ArrowWalk.isPath_def p.1).1 p.2
-  have hq_nd : q.1.vertices.Nodup := (ArrowWalk.isPath_def q.1).1 q.2
-  have hp_len : p.1.vertices.length ≤ Fintype.card V := hp_nd.length_le_card
-  have hq_len : q.1.vertices.length ≤ Fintype.card V := hq_nd.length_le_card
-  have hlist : p.1.vertices = q.1.vertices := by
+  have hp_nd : p.val.vertices.Nodup := (ArrowWalk.isPath_def p.val).1 p.property
+  have hq_nd : q.val.vertices.Nodup := (ArrowWalk.isPath_def q.val).1 q.property
+  have hp_len : p.val.vertices.length ≤ Fintype.card V := hp_nd.length_le_card
+  have hq_len : q.val.vertices.length ≤ Fintype.card V := hq_nd.length_le_card
+  have hlist : p.val.vertices = q.val.vertices := by
     refine List.ext_getElem? fun k ↦ ?_
     by_cases hk : k < Fintype.card V
     · exact congrFun hpq ⟨k, hk⟩
-    · have h1 : p.1.vertices[k]? = none :=
+    · have h1 : p.val.vertices[k]? = none :=
         List.getElem?_eq_none (hp_len.trans (Nat.le_of_not_lt hk))
-      have h2 : q.1.vertices[k]? = none :=
+      have h2 : q.val.vertices[k]? = none :=
         List.getElem?_eq_none (hq_len.trans (Nat.le_of_not_lt hk))
       rw [h1, h2]
   exact Subtype.ext (ArrowWalk.vertices_injective hlist)
@@ -382,18 +387,18 @@ theorem IsStronglyConnected.exists_isPath_weightedPathLength_eq_weightedDist [Fi
   obtain ⟨q, hq, _⟩ := D.exists_isPath_weightedPathLength_le len hlen w
   let T : Finset ℝ :=
     Finset.univ.image fun p : { p : ArrowWalk D.AdjHom u v // p.IsPath } ↦
-      D.weightedPathLength len p.1
+      D.weightedPathLength len p.val
   have hne : T.Nonempty := ⟨D.weightedPathLength len q,
     Finset.mem_image.2 ⟨⟨q, hq⟩, Finset.mem_univ _, rfl⟩⟩
   obtain ⟨p, _, hp⟩ := Finset.mem_image.1 (Finset.min'_mem T hne)
-  refine ⟨p.1, p.2, ?_⟩
+  refine ⟨p.val, p.property, ?_⟩
   rw [hp, D.weightedDist_def len u v]
   refine le_antisymm ?_ ?_
   · refine le_csInf ⟨D.weightedPathLength len q, q, hq, rfl⟩ ?_
     rintro r ⟨p', hp', rfl⟩
     exact Finset.min'_le T _ (Finset.mem_image.2 ⟨⟨p', hp'⟩, Finset.mem_univ _, rfl⟩)
   · refine csInf_le ⟨0, fun r ⟨p', _, hr⟩ ↦ hr ▸ D.weightedPathLength_nonneg len hlen p'⟩ ?_
-    exact ⟨p.1, p.2, hp.symm⟩
+    exact ⟨p.val, p.property, hp.symm⟩
 
 /-- **Directed triangle inequality** for `weightedDist` on a finite strongly connected digraph. -/
 theorem IsStronglyConnected.weightedDist_triangle [Finite V]
@@ -687,7 +692,7 @@ variable {V : Type*}
 /-- Convex combination `(1 - t) μ + t ν` of two probability mass functions on `V`
 for `t ∈ [0, 1]`, expressed via `PMF.mix`. -/
 noncomputable def pmfConvexComb (μ ν : PMF V) {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) : PMF V :=
-  μ.mix (a := ⟨1 - t, sub_nonneg.2 ht.2⟩) (b := ⟨t, ht.1⟩) (Subtype.ext (sub_add_cancel 1 t)) ν
+  μ.mix (a := ⟨1 - t, sub_nonneg.2 ht.2⟩) (b := ⟨t, ht.1⟩) (Nonneg.ext (sub_add_cancel 1 t)) ν
 
 /-- Real-valued point mass evaluation of `Digraph.pmfConvexComb`. -/
 @[simp, grind =]
@@ -696,7 +701,7 @@ theorem pmfConvexComb_apply (μ ν : PMF V) {t : ℝ} (ht : t ∈ Set.Icc (0 : �
   let a : ℝ≥0 := ⟨1 - t, sub_nonneg.2 ht.2⟩
   let b : ℝ≥0 := ⟨t, ht.1⟩
   have hmix : pmfConvexComb μ ν ht x = (a : ℝ≥0∞) * μ x + (b : ℝ≥0∞) * ν x :=
-    PMF.mix_apply (p := μ) (q := ν) (a := a) (b := b) (Subtype.ext (sub_add_cancel 1 t)) x
+    PMF.mix_apply (p := μ) (q := ν) (a := a) (b := b) (Nonneg.ext (sub_add_cancel 1 t)) x
   rw [hmix]
   simp only [ENNReal.toReal_add, ENNReal.mul_ne_top, ENNReal.coe_ne_top, PMF.apply_ne_top,
     ne_eq, not_false_eq_true, ENNReal.toReal_mul, ENNReal.coe_toReal]

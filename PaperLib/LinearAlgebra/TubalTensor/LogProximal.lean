@@ -1,686 +1,106 @@
+/-
+Copyright (c) 2026 The PaperLib contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The PaperLib contributors
+-/
 module
 
-public import PaperLib.Optimization.VariationalAnalysis.LimitingSubdiff
+public import Mathlib.Analysis.Calculus.Deriv.Add
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.Calculus.Deriv.MeanValue
+public import Mathlib.Analysis.Calculus.Deriv.Mul
+public import Mathlib.Analysis.Complex.ExponentialBounds
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+public import Mathlib.Topology.Order.LocalExtr
 
-import Mathlib.Analysis.Complex.ExponentialBounds
-import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
 
 /-!
-# Hilbert-Space Vector Subdifferentials and Scalar Log-Sum Proximal Calculus
+# Scalar Log-Sum Proximal Calculus
 
-This module develops two foundational components for non-convex spectral and tubal tensor
-optimization:
+This module develops the one-dimensional non-convex scalar log-sum proximal calculus:
+the scalar objective `logProxScalarObj`, its symmetric extension `logProxSymmObj`, the quadratic
+stationary discriminant `logProxDiscrim`, the stationary thresholding operator `logStatThresh`,
+and the global-comparison proximal operator `logGlobalProx`.
 
-1. **Hilbert-space Riesz vector subdifferentials** (`namespace VariationalAnalysis`):
-   Fréchet (`frechetGrad`) and Mordukhovich limiting (`limitingGrad`) vector subdifferentials of
-   real-valued functionals on real Hilbert spaces via `InnerProductSpace.toDual ℝ E`, including
-   `ε`-ball and sequential characterizations, graph closure, Fermat rules, smooth perturbation
-   invariance, smooth singleton collapse, positive scalar homogeneity, quadratic proximal Fermat
-   stationarity, linear-isometry pullback, finite `PiLp 2` separable sum exactness, Lipschitz norm
-   bounds, and universal nonemptiness in finite dimensions.
-2. **Scalar log-sum proximal calculus** (`namespace TubalTensor`):
-   The non-convex scalar log-sum proximal objective `logProxScalarObj`, symmetric extension
-   `logProxSymmObj`, quadratic stationary discriminant `logProxDiscrim`, stationary thresholding
-   operator `logStatThresh`, and global-comparison proximal operator `logGlobalProx`, together with
-   universal global optimality and monotonicity of `logGlobalProx`, strict local optimality and
-   monotonicity of `logStatThresh` when `τ = 0 ∨ ε ^ 2 ≤ τ`, phase-transition and
-   experimental-parameter suboptimality counterexamples, negative-output and Fermat
-   non-stationarity counterexamples across `0 < τ < ε ^ 2`, and universal coercive growth bounds.
+## Main definitions
 
-## Main declarations
+- `TubalTensor.logProxScalarObj`: `g_{τ, ε, y}(x) = (1 / 2) * (x - y) ^ 2 + τ * log (x + ε)`.
+- `TubalTensor.logProxSymmObj`: `F_{τ, ε, y}(x) = (1 / 2) * (x - y) ^ 2 + τ * log (|x| + ε)`.
+- `TubalTensor.logProxC1`, `TubalTensor.logProxDiscrim`, `TubalTensor.logProxRoot`:
+  stationary quadratic coefficients and upper root.
+- `TubalTensor.logStatThresh`: stationary thresholding map `T^{stat}_{τ, ε}(y)`.
+- `TubalTensor.logGlobalProx`: global-comparison proximal map `T^{prox}_{τ, ε}(y)`.
 
-- `VariationalAnalysis.frechetGrad`, `VariationalAnalysis.limitingGrad`,
-  `VariationalAnalysis.mem_frechetGrad_iff_eventually`,
-  `VariationalAnalysis.mem_limitingGrad_iff_exists_seq`,
-  `VariationalAnalysis.frechetGrad_subset_limitingGrad`,
-  `VariationalAnalysis.isClosed_limitingGrad`, `VariationalAnalysis.mem_limitingGrad_of_tendsto`.
-- `VariationalAnalysis.zero_mem_frechetGrad_of_isLocalMin`,
-  `VariationalAnalysis.zero_mem_limitingGrad_of_isLocalMin`,
-  `VariationalAnalysis.mem_frechetGrad_add_iff_of_hasFDerivAt`,
-  `VariationalAnalysis.mem_frechetGrad_add_left_iff_of_hasFDerivAt`,
-  `VariationalAnalysis.mem_limitingGrad_add_iff_of_hasFDerivAt`,
-  `VariationalAnalysis.mem_limitingGrad_add_left_iff_of_hasFDerivAt`,
-  `VariationalAnalysis.frechetGrad_eq_singleton_of_hasFDerivAt`,
-  `VariationalAnalysis.frechetGrad_eq_singleton_of_contDiffAt`,
-  `VariationalAnalysis.limitingGrad_eq_singleton_of_contDiffAt`,
-  `VariationalAnalysis.mem_frechetGrad_const_mul_iff`,
-  `VariationalAnalysis.mem_limitingGrad_const_mul_iff`,
-  `VariationalAnalysis.frechetGrad_const`, `VariationalAnalysis.limitingGrad_const`,
-  `VariationalAnalysis.hasFDerivAt_half_norm_sub_sq`,
-  `VariationalAnalysis.contDiff_half_norm_sub_sq`,
-  `VariationalAnalysis.sub_mem_frechetGrad_const_mul_of_isLocalMin`,
-  `VariationalAnalysis.sub_mem_limitingGrad_const_mul_of_isLocalMin`,
-  `VariationalAnalysis.inv_smul_sub_mem_frechetGrad_of_isLocalMin`,
-  `VariationalAnalysis.inv_smul_sub_mem_limitingGrad_of_isLocalMin`.
-- `VariationalAnalysis.mem_frechetGrad_comp_linearIsometryEquiv`,
-  `VariationalAnalysis.mem_limitingGrad_comp_linearIsometryEquiv`,
-  `VariationalAnalysis.mem_frechetGrad_sum_piLp_iff`,
-  `VariationalAnalysis.mem_limitingGrad_sum_piLp_iff_of_continuousAt`,
-  `VariationalAnalysis.norm_le_of_mem_frechetGrad_of_lipschitzWith`,
-  `VariationalAnalysis.norm_le_of_mem_limitingGrad_of_lipschitzWith`,
-  `VariationalAnalysis.nonempty_limitingGrad_of_lipschitzWith`.
-- `TubalTensor.logProxScalarObj`, `TubalTensor.logProxSymmObj`, `TubalTensor.logProxC1`,
-  `TubalTensor.logProxDiscrim`, `TubalTensor.logProxDiscrim_eq_sq_sub`,
-  `TubalTensor.logProxRoot`, `TubalTensor.logStatThresh`, `TubalTensor.logGlobalProx`.
-- `TubalTensor.logGlobalProx_nonneg`, `TubalTensor.logGlobalProx_of_tau_zero`,
-  `TubalTensor.logGlobalProx_zero`, `TubalTensor.logProxScalarObj_logGlobalProx_le`,
-  `TubalTensor.monotoneOn_logGlobalProx`, `TubalTensor.logStatThresh_nonneg`,
-  `TubalTensor.logStatThresh_zero`, `TubalTensor.logStatThresh_of_tau_zero`,
-  `TubalTensor.exists_pos_forall_lt_logProxScalarObj_logStatThresh`,
+## Main results
+
+- `TubalTensor.logProxScalarObj_logGlobalProx_le`, `TubalTensor.monotoneOn_logGlobalProx`:
+  universal global optimality on `[0, ∞)` and monotonicity of `logGlobalProx`.
+- `TubalTensor.exists_pos_forall_lt_logProxScalarObj_logStatThresh`,
   `TubalTensor.isLocalMinOn_logStatThresh`, `TubalTensor.isLocalMin_logProxSymmObj_logStatThresh`,
-  `TubalTensor.monotoneOn_logStatThresh`, `TubalTensor.logStatThresh_eq_logGlobalProx`.
-- `TubalTensor.logStatThresh_four_one`, `TubalTensor.logGlobalProx_four_one`,
-  `TubalTensor.logProxScalarObj_zero_lt_logStatThresh_four_one`,
-  `TubalTensor.logProxScalarObj_zero_lt_logStatThresh_quarter_ten_inv_pow_eight`,
-  `TubalTensor.logProxDiscrim_one_two`, `TubalTensor.logStatThresh_one_two`,
-  `TubalTensor.deriv_logProxSymmObj_one_two`, `TubalTensor.deriv_logProxScalarObj_one_two`,
-  `TubalTensor.exists_pos_logStatThresh_neg_of_lt_sq`,
-  `TubalTensor.le_two_mul_abs_logStatThresh_add`, `TubalTensor.le_two_mul_logGlobalProx_add`.
+  `TubalTensor.monotoneOn_logStatThresh`, `TubalTensor.logStatThresh_eq_logGlobalProx`:
+  strict local optimality, monotonicity, and agreement regimes for `logStatThresh` when
+  `τ = 0 ∨ ε ^ 2 ≤ τ`.
+- `TubalTensor.logProxScalarObj_zero_lt_logStatThresh_four_one`,
+  `TubalTensor.exists_pos_logStatThresh_neg_of_lt_sq`: phase-transition suboptimality and
+  sharpness counterexamples across `0 < τ < ε ^ 2`.
+- `TubalTensor.le_two_mul_abs_logStatThresh_add`, `TubalTensor.le_two_mul_logGlobalProx_add`:
+  universal coercive linear growth bounds.
+
+## References
+
+* Pinghua Gong, Changshui Zhang, Zhaosong Lu, Jianhua Huang, and Jieping Ye,
+  "A General Iterative Shrinkage and Thresholding Algorithm for Non-convex Regularized
+  Optimization Problems", *Proceedings of the 30th International Conference on Machine Learning*,
+  2013. DOI: 10.48550/arxiv.1303.4434.
+* Canyi Lu, Jinhui Tang, Shuicheng Yan, and Zhouchen Lin, "Nonconvex Nonsmooth Low Rank
+  Minimization via Iteratively Reweighted Nuclear Norm", *IEEE Transactions on Image Processing*,
+  2016. DOI: 10.1109/tip.2015.2511584.
+* Jun Zhang, Chao Yi, Mingxi Ma, Mengling He, Chao Wang, *Low-rankness and Smoothness Meet
+  Subspace: A Unified Tensor Regularization for Hyperspectral Image Super-resolution*,
+  arXiv:2508.03049 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
 open Filter Set
-open scoped Topology NNReal InnerProductSpace ContDiff
-
-/-! ### Part A: Hilbert-Space Riesz Vector Subdifferentials -/
-
-namespace VariationalAnalysis
-
-private lemma tendsto_sum_nhds {ι α : Type*} [AddCommMonoid α] [TopologicalSpace α]
-    [ContinuousAdd α] (s : Finset ι) {f : ι → ℕ → α} {a : ι → α}
-    (hf : ∀ i ∈ s, Tendsto (f i) atTop (𝓝 (a i))) :
-    Tendsto (fun n ↦ ∑ i ∈ s, f i n) atTop (𝓝 (∑ i ∈ s, a i)) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using tendsto_const_nhds
-  | insert i s hi ih =>
-    have h1 := hf i (Finset.mem_insert_self i s)
-    have h2 := ih fun j hj ↦ hf j (Finset.mem_insert_of_mem hj)
-    simpa [Finset.sum_insert hi] using h1.add h2
-
-/-- The translated half-squared norm `y ↦ (1 / 2) * ‖y - y₀‖ ^ 2` on a real inner product space is
-`C²` smooth. -/
-theorem contDiff_half_norm_sub_sq {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℝ G]
-    (y₀ : G) :
-    ContDiff ℝ 2 (fun y : G ↦ (1 / 2 : ℝ) * ‖y - y₀‖ ^ 2) :=
-  contDiff_const.mul ((contDiff_id.sub contDiff_const).norm_sq ℝ)
-
-section HilbertSubdiff
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
-
-private lemma toDual_smul_real (c : ℝ) (v : E) :
-    InnerProductSpace.toDual ℝ E (c • v) = c • InnerProductSpace.toDual ℝ E v := by
-  ext w; simp
-
-/-- The Hilbert-space Fréchet (regular) vector subdifferential of `f : E → ℝ` at `x : E`,
-via the Fréchet–Riesz equivalence `InnerProductSpace.toDual ℝ E`. -/
-def frechetGrad (f : E → ℝ) (x : E) : Set E :=
-  {v | InnerProductSpace.toDual ℝ E v ∈ frechetSubdiff (fun y ↦ (f y : EReal)) x}
-
-theorem frechetGrad_def (f : E → ℝ) (x : E) :
-    frechetGrad f x =
-      {v | InnerProductSpace.toDual ℝ E v ∈ frechetSubdiff (fun y ↦ (f y : EReal)) x} := rfl
-
-@[simp, grind =]
-theorem mem_frechetGrad_iff {f : E → ℝ} {x v : E} :
-    v ∈ frechetGrad f x ↔
-      InnerProductSpace.toDual ℝ E v ∈ frechetSubdiff (fun y ↦ (f y : EReal)) x := Iff.rfl
-
-/-- The Hilbert-space Mordukhovich (limiting) vector subdifferential of `f : E → ℝ` at `x : E`,
-via the Fréchet–Riesz equivalence `InnerProductSpace.toDual ℝ E`. -/
-def limitingGrad (f : E → ℝ) (x : E) : Set E :=
-  {v | InnerProductSpace.toDual ℝ E v ∈ limitingSubdiff (fun y ↦ (f y : EReal)) x}
-
-theorem limitingGrad_def (f : E → ℝ) (x : E) :
-    limitingGrad f x =
-      {v | InnerProductSpace.toDual ℝ E v ∈ limitingSubdiff (fun y ↦ (f y : EReal)) x} := rfl
-
-@[simp, grind =]
-theorem mem_limitingGrad_iff {f : E → ℝ} {x v : E} :
-    v ∈ limitingGrad f x ↔
-      InnerProductSpace.toDual ℝ E v ∈ limitingSubdiff (fun y ↦ (f y : EReal)) x := Iff.rfl
-
-/-- Direct inner-product `ε`-characterization of `VariationalAnalysis.frechetGrad`. -/
-theorem mem_frechetGrad_iff_eventually {f : E → ℝ} {x v : E} :
-    v ∈ frechetGrad f x ↔
-      ∀ ε > (0 : ℝ), ∀ᶠ y in 𝓝 x, f x + ⟪v, y - x⟫_ℝ - ε * ‖y - x‖ ≤ f y := by
-  rw [mem_frechetGrad_iff, mem_frechetSubdiff_coe_iff]; rfl
-
-/-- Sequential characterization of `VariationalAnalysis.limitingGrad`. -/
-theorem mem_limitingGrad_iff_exists_seq {f : E → ℝ} {x v : E} :
-    v ∈ limitingGrad f x ↔
-      ∃ (u : ℕ → E) (w : ℕ → E),
-        (∀ n, w n ∈ frechetGrad f (u n)) ∧ Tendsto u atTop (𝓝 x) ∧
-          Tendsto (fun n ↦ f (u n)) atTop (𝓝 (f x)) ∧ Tendsto w atTop (𝓝 v) := by
-  rw [mem_limitingGrad_iff, mem_limitingSubdiff_iff]
-  simp only [ne_eq, EReal.coe_ne_bot, not_false_eq_true, EReal.coe_ne_top, EReal.toReal_coe,
-    true_and]
-  constructor
-  · rintro ⟨u, η, hmem, hu, hval, hη⟩
-    refine ⟨u, fun n ↦ (InnerProductSpace.toDual ℝ E).symm (η n), fun n ↦ ?_, hu, hval, ?_⟩
-    · rw [mem_frechetGrad_iff, LinearIsometryEquiv.apply_symm_apply]; exact hmem n
-    · simpa only [Function.comp_def, LinearIsometryEquiv.symm_apply_apply] using
-        ((InnerProductSpace.toDual ℝ E).symm.continuous.tendsto _).comp hη
-  · rintro ⟨u, w, hmem, hu, hval, hw⟩
-    exact ⟨u, fun n ↦ InnerProductSpace.toDual ℝ E (w n), hmem, hu, hval,
-      ((InnerProductSpace.toDual ℝ E).continuous.tendsto v).comp hw⟩
-
-/-- Every Fréchet vector subgradient of `f` at `x` belongs to `limitingGrad f x`. -/
-theorem frechetGrad_subset_limitingGrad (f : E → ℝ) (x : E) :
-    frechetGrad f x ⊆ limitingGrad f x :=
-  fun _ hv ↦ mem_limitingGrad_iff.2
-    (frechetSubdiff_subset_limitingSubdiff _ x (mem_frechetGrad_iff.1 hv))
-
-/-- At every point `x : E`, `limitingGrad f x` is closed in `E`. -/
-theorem isClosed_limitingGrad (f : E → ℝ) (x : E) : IsClosed (limitingGrad f x) :=
-  (isClosed_limitingSubdiff (fun y ↦ (f y : EReal)) x).preimage
-    (InnerProductSpace.toDual ℝ E).continuous
-
-/-- Sequential graph closure of `limitingGrad`: if `w n ∈ limitingGrad f (u n)`, `u n → x`,
-`f (u n) → f x`, and `w n → v`, then `v ∈ limitingGrad f x`. -/
-theorem mem_limitingGrad_of_tendsto {f : E → ℝ} {x v : E} {u w : ℕ → E}
-    (hmem : ∀ n, w n ∈ limitingGrad f (u n)) (hu : Tendsto u atTop (𝓝 x))
-    (hval : Tendsto (fun n ↦ f (u n)) atTop (𝓝 (f x))) (hw : Tendsto w atTop (𝓝 v)) :
-    v ∈ limitingGrad f x :=
-  mem_limitingGrad_iff.2 (mem_limitingSubdiff_of_tendsto (EReal.coe_ne_bot _) (EReal.coe_ne_top _)
-    (fun n ↦ mem_limitingGrad_iff.1 (hmem n)) hu
-    (by simpa only [EReal.toReal_coe] using hval)
-    (((InnerProductSpace.toDual ℝ E).continuous.tendsto v).comp hw))
-
-/-- Unconstrained Fermat rule for `frechetGrad` at a local minimizer. -/
-theorem zero_mem_frechetGrad_of_isLocalMin {f : E → ℝ} {x : E} (hmin : IsLocalMin f x) :
-    (0 : E) ∈ frechetGrad f x := by
-  rw [mem_frechetGrad_iff, map_zero]
-  exact zero_mem_frechetSubdiff_of_isLocalMin (EReal.coe_ne_bot _) (EReal.coe_ne_top _)
-    (hmin.mono fun y hy ↦ EReal.coe_le_coe_iff.2 hy)
-
-/-- Unconstrained Fermat rule for `limitingGrad` at a local minimizer. -/
-theorem zero_mem_limitingGrad_of_isLocalMin {f : E → ℝ} {x : E} (hmin : IsLocalMin f x) :
-    (0 : E) ∈ limitingGrad f x :=
-  frechetGrad_subset_limitingGrad f x (zero_mem_frechetGrad_of_isLocalMin hmin)
-
-/-- Smooth right perturbation invariance of `frechetGrad`. -/
-theorem mem_frechetGrad_add_iff_of_hasFDerivAt {f g : E → ℝ} {g' x v : E}
-    (hg : HasFDerivAt g (InnerProductSpace.toDual ℝ E g') x) :
-    v ∈ frechetGrad (fun y ↦ f y + g y) x ↔ v - g' ∈ frechetGrad f x := by
-  have hcoe : (fun y ↦ ((f y + g y : ℝ) : EReal)) = fun y ↦ (f y : EReal) + (g y : EReal) := by
-    ext y; exact EReal.coe_add (f y) (g y)
-  rw [mem_frechetGrad_iff, mem_frechetGrad_iff, hcoe,
-    mem_frechetSubdiff_add_coe_iff_of_hasFDerivAt hg, map_sub]
-
-/-- Smooth left perturbation invariance of `frechetGrad`. -/
-theorem mem_frechetGrad_add_left_iff_of_hasFDerivAt {f g : E → ℝ} {g' x v : E}
-    (hg : HasFDerivAt g (InnerProductSpace.toDual ℝ E g') x) :
-    v ∈ frechetGrad (fun y ↦ g y + f y) x ↔ v - g' ∈ frechetGrad f x := by
-  have hcomm : (fun y ↦ g y + f y) = fun y ↦ f y + g y := by ext y; exact add_comm (g y) (f y)
-  rw [hcomm, mem_frechetGrad_add_iff_of_hasFDerivAt hg]
-
-/-- Smooth right perturbation invariance of `limitingGrad`. -/
-theorem mem_limitingGrad_add_iff_of_hasFDerivAt {f g : E → ℝ} {g' x v : E}
-    (hg : HasFDerivAt g (InnerProductSpace.toDual ℝ E g') x)
-    (hdiff : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ g y)
-    (hcont : ContinuousAt (fderiv ℝ g) x) :
-    v ∈ limitingGrad (fun y ↦ f y + g y) x ↔ v - g' ∈ limitingGrad f x := by
-  have hcoe : (fun y ↦ ((f y + g y : ℝ) : EReal)) = fun y ↦ (f y : EReal) + (g y : EReal) := by
-    ext y; exact EReal.coe_add (f y) (g y)
-  rw [mem_limitingGrad_iff, mem_limitingGrad_iff, hcoe,
-    mem_limitingSubdiff_add_coe_iff_of_hasFDerivAt hg hdiff hcont, map_sub]
-
-/-- Smooth left perturbation invariance of `limitingGrad`. -/
-theorem mem_limitingGrad_add_left_iff_of_hasFDerivAt {f g : E → ℝ} {g' x v : E}
-    (hg : HasFDerivAt g (InnerProductSpace.toDual ℝ E g') x)
-    (hdiff : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ g y)
-    (hcont : ContinuousAt (fderiv ℝ g) x) :
-    v ∈ limitingGrad (fun y ↦ g y + f y) x ↔ v - g' ∈ limitingGrad f x := by
-  have hcomm : (fun y ↦ g y + f y) = fun y ↦ f y + g y := by ext y; exact add_comm (g y) (f y)
-  rw [hcomm, mem_limitingGrad_add_iff_of_hasFDerivAt hg hdiff hcont]
-
-/-- Smooth singleton collapse for `frechetGrad` from Fréchet differentiability at `x`. -/
-theorem frechetGrad_eq_singleton_of_hasFDerivAt {f : E → ℝ} {g' x : E}
-    (hf : HasFDerivAt f (InnerProductSpace.toDual ℝ E g') x) :
-    frechetGrad f x = {g'} := by
-  ext v
-  have hfun : f = fun y ↦ (0 : ℝ) + f y := by ext y; exact (zero_add (f y)).symm
-  have hzero : frechetGrad (fun _ : E ↦ (0 : ℝ)) x = {0} := by
-    refine Subset.antisymm (fun w hw ↦ ?_)
-      (singleton_subset_iff.2 (zero_mem_frechetGrad_of_isLocalMin isLocalMin_const))
-    rw [mem_singleton_iff]
-    refine ext_inner_right ℝ fun z ↦ ?_
-    have hle : ∀ u : E, inner ℝ w u ≤ 0 := fun u ↦ by
-      by_cases hu : u = 0
-      · simp [hu]
-      · have hu_pos : 0 < ‖u‖ := norm_pos_iff.2 hu
-        refine le_of_forall_pos_le_add fun δ hδ ↦ ?_
-        obtain ⟨r, hr, hball⟩ := Metric.nhds_basis_ball.eventually_iff.1
-          (mem_frechetGrad_iff_eventually.1 hw (δ / ‖u‖) (div_pos hδ hu_pos))
-        let t : ℝ := r / (2 * ‖u‖)
-        have ht_pos : 0 < t := div_pos hr (by positivity)
-        have hmem_ball : x + t • u ∈ Metric.ball x r := by
-          rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul,
-            Real.norm_of_nonneg ht_pos.le]
-          calc (r / (2 * ‖u‖)) * ‖u‖ = r / 2 := by field_simp
-            _ < r := half_lt_self hr
-        have hineq := hball hmem_ball
-        rw [add_sub_cancel_left, real_inner_smul_right, norm_smul,
-          Real.norm_of_nonneg ht_pos.le] at hineq
-        have hineq' : t * inner ℝ w u ≤ t * ((δ / ‖u‖) * ‖u‖) := by linarith
-        rw [div_mul_cancel₀ δ hu_pos.ne', mul_le_mul_iff_right₀ ht_pos] at hineq'
-        linarith
-    rw [inner_zero_left]
-    exact le_antisymm (hle z) (by have hneg := hle (-z); rw [inner_neg_right] at hneg; linarith)
-  rw [hfun, mem_frechetGrad_add_iff_of_hasFDerivAt hf, hzero, mem_singleton_iff,
-    mem_singleton_iff, sub_eq_zero]
-
-/-- Smooth singleton collapse for `limitingGrad` for a `C¹` function at `x`. -/
-theorem limitingGrad_eq_singleton_of_contDiffAt {f : E → ℝ} {g' x : E}
-    (hf_cont : ContDiffAt ℝ 1 f x)
-    (hf : HasFDerivAt f (InnerProductSpace.toDual ℝ E g') x) :
-    limitingGrad f x = {g'} := by
-  ext v
-  rw [mem_limitingGrad_iff, limitingSubdiff_coe_eq_singleton_of_contDiffAt hf_cont, hf.fderiv,
-    mem_singleton_iff, mem_singleton_iff, (InnerProductSpace.toDual ℝ E).injective.eq_iff]
-
-/-- Smooth singleton collapse for `frechetGrad` under `ContDiffAt ℝ 1 f x` and `HasFDerivAt`. -/
-theorem frechetGrad_eq_singleton_of_contDiffAt {f : E → ℝ} {g' x : E}
-    (hf_cont : ContDiffAt ℝ 1 f x)
-    (hf : HasFDerivAt f (InnerProductSpace.toDual ℝ E g') x) :
-    frechetGrad f x = {g'} := by
-  refine Subset.antisymm ((frechetGrad_subset_limitingGrad f x).trans_eq
-    (limitingGrad_eq_singleton_of_contDiffAt hf_cont hf)) ?_
-  rw [frechetGrad_eq_singleton_of_hasFDerivAt hf]
-
-@[simp]
-theorem frechetGrad_const (c : ℝ) (x : E) : frechetGrad (fun _ ↦ c) x = {0} :=
-  frechetGrad_eq_singleton_of_hasFDerivAt (by simpa only [map_zero] using hasFDerivAt_const c x)
-
-@[simp]
-theorem limitingGrad_const (c : ℝ) (x : E) : limitingGrad (fun _ ↦ c) x = {0} :=
-  limitingGrad_eq_singleton_of_contDiffAt contDiffAt_const
-    (by simpa only [map_zero] using hasFDerivAt_const c x)
-
-private lemma smul_mem_frechetGrad_const_mul {c : ℝ} (hc : 0 < c) {f : E → ℝ} {x v : E}
-    (hv : v ∈ frechetGrad f x) : c • v ∈ frechetGrad (fun y ↦ c * f y) x := by
-  rw [mem_frechetGrad_iff_eventually] at hv ⊢
-  intro ε hε
-  filter_upwards [hv (ε / c) (div_pos hε hc)] with y hy
-  rw [real_inner_smul_left]
-  have hmul := mul_le_mul_of_nonneg_left hy hc.le
-  have hcancel : c * ((ε / c) * ‖y - x‖) = ε * ‖y - x‖ := by field_simp [hc.ne']
-  linarith
-
-/-- Positive scalar homogeneity of `frechetGrad` for `0 < τ`. -/
-theorem mem_frechetGrad_const_mul_iff {τ : ℝ} (hτ : 0 < τ) {f : E → ℝ} {x w : E} :
-    w ∈ frechetGrad (fun y ↦ τ * f y) x ↔ τ⁻¹ • w ∈ frechetGrad f x := by
-  refine ⟨fun hw ↦ ?_, fun hw ↦ ?_⟩
-  · have h := smul_mem_frechetGrad_const_mul (inv_pos.2 hτ) hw
-    have hfun : (fun y ↦ τ⁻¹ * (τ * f y)) = f := by ext y; exact inv_mul_cancel_left₀ hτ.ne' (f y)
-    rwa [hfun] at h
-  · have h := smul_mem_frechetGrad_const_mul hτ hw
-    rwa [smul_inv_smul₀ hτ.ne'] at h
-
-/-- Positive scalar homogeneity of `limitingGrad` for `0 < τ`. -/
-theorem mem_limitingGrad_const_mul_iff {τ : ℝ} (hτ : 0 < τ) {f : E → ℝ} {x w : E} :
-    w ∈ limitingGrad (fun y ↦ τ * f y) x ↔ τ⁻¹ • w ∈ limitingGrad f x := by
-  rw [mem_limitingGrad_iff_exists_seq, mem_limitingGrad_iff_exists_seq]
-  refine ⟨?_, ?_⟩
-  · rintro ⟨u, z, hz, hu, hval, hlim⟩
-    refine ⟨u, fun n ↦ τ⁻¹ • z n, fun n ↦ (mem_frechetGrad_const_mul_iff hτ).1 (hz n), hu, ?_,
-      hlim.const_smul τ⁻¹⟩
-    simpa only [inv_mul_cancel_left₀ hτ.ne'] using hval.const_mul τ⁻¹
-  · rintro ⟨u, z, hz, hu, hval, hlim⟩
-    refine ⟨u, fun n ↦ τ • z n, fun n ↦ ?_, hu, hval.const_mul τ, ?_⟩
-    · rw [mem_frechetGrad_const_mul_iff hτ, inv_smul_smul₀ hτ.ne']; exact hz n
-    · simpa only [smul_inv_smul₀ hτ.ne'] using hlim.const_smul τ
-
-/-- The translated half-squared norm `y ↦ (1 / 2) * ‖y - y₀‖ ^ 2` has Fréchet derivative
-`InnerProductSpace.toDual ℝ E (x - y₀)` at `x`. -/
-theorem hasFDerivAt_half_norm_sub_sq (y₀ x : E) :
-    HasFDerivAt (fun y ↦ (1 / 2 : ℝ) * ‖y - y₀‖ ^ 2)
-      (InnerProductSpace.toDual ℝ E (x - y₀)) x := by
-  have hp : HasFDerivAt (fun y ↦ (1 / 2 : ℝ) * ‖y - y₀‖ ^ 2)
-      ((1 / 2 : ℝ) • (2 • (innerSL ℝ (x - y₀)).comp (ContinuousLinearMap.id ℝ E))) x :=
-    (((hasFDerivAt_id x).sub_const y₀).norm_sq).const_mul (1 / 2 : ℝ)
-  refine hp.congr_fderiv ?_
-  ext v
-  simp only [smul_apply, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.id_apply, innerSL_apply_apply, InnerProductSpace.toDual_apply_apply,
-    smul_eq_mul]
-  ring
-
-/-- Quadratic proximal Fermat rule for `frechetGrad`: if `x` locally minimizes
-`y ↦ (1 / 2) * ‖y - y₀‖ ^ 2 + τ * f y`, then `y₀ - x ∈ frechetGrad (fun y ↦ τ * f y) x`. -/
-theorem sub_mem_frechetGrad_const_mul_of_isLocalMin {f : E → ℝ} {y₀ x : E} {τ : ℝ}
-    (hmin : IsLocalMin (fun y ↦ (1 / 2 : ℝ) * ‖y - y₀‖ ^ 2 + τ * f y) x) :
-    y₀ - x ∈ frechetGrad (fun y ↦ τ * f y) x := by
-  have h0 := (mem_frechetGrad_add_left_iff_of_hasFDerivAt (hasFDerivAt_half_norm_sub_sq y₀ x)).1
-    (zero_mem_frechetGrad_of_isLocalMin hmin)
-  rwa [zero_sub, neg_sub] at h0
-
-/-- Quadratic proximal Fermat rule for `limitingGrad`. -/
-theorem sub_mem_limitingGrad_const_mul_of_isLocalMin {f : E → ℝ} {y₀ x : E} {τ : ℝ}
-    (hmin : IsLocalMin (fun y ↦ (1 / 2 : ℝ) * ‖y - y₀‖ ^ 2 + τ * f y) x) :
-    y₀ - x ∈ limitingGrad (fun y ↦ τ * f y) x :=
-  frechetGrad_subset_limitingGrad _ x (sub_mem_frechetGrad_const_mul_of_isLocalMin hmin)
-
-/-- Rescaled quadratic proximal Fermat rule for `frechetGrad` when `0 < τ`. -/
-theorem inv_smul_sub_mem_frechetGrad_of_isLocalMin {f : E → ℝ} {y₀ x : E} {τ : ℝ}
-    (hτ : 0 < τ) (hmin : IsLocalMin (fun y ↦ (1 / 2 : ℝ) * ‖y - y₀‖ ^ 2 + τ * f y) x) :
-    τ⁻¹ • (y₀ - x) ∈ frechetGrad f x :=
-  (mem_frechetGrad_const_mul_iff hτ).1 (sub_mem_frechetGrad_const_mul_of_isLocalMin hmin)
-
-/-- Rescaled quadratic proximal Fermat rule for `limitingGrad` when `0 < τ`. -/
-theorem inv_smul_sub_mem_limitingGrad_of_isLocalMin {f : E → ℝ} {y₀ x : E} {τ : ℝ}
-    (hτ : 0 < τ) (hmin : IsLocalMin (fun y ↦ (1 / 2 : ℝ) * ‖y - y₀‖ ^ 2 + τ * f y) x) :
-    τ⁻¹ • (y₀ - x) ∈ limitingGrad f x :=
-  frechetGrad_subset_limitingGrad f x (inv_smul_sub_mem_frechetGrad_of_isLocalMin hτ hmin)
-
-/-- Exact pullback of `frechetGrad` under a linear isometric equivalence `e : E ≃ₗᵢ[ℝ] F`. -/
-theorem mem_frechetGrad_comp_linearIsometryEquiv {F : Type*}
-    [NormedAddCommGroup F] [InnerProductSpace ℝ F] [CompleteSpace F]
-    {f : F → ℝ} (e : E ≃ₗᵢ[ℝ] F) {x v : E} :
-    v ∈ frechetGrad (f ∘ e) x ↔ e v ∈ frechetGrad f (e x) := by
-  have hdual : InnerProductSpace.toDual ℝ E v =
-      (InnerProductSpace.toDual ℝ F (e v)).comp (e.toContinuousLinearEquiv : E →L[ℝ] F) := by
-    ext w; change inner ℝ v w = inner ℝ (e v) (e w); exact (e.inner_map_map v w).symm
-  have hcomp : (fun y : E ↦ ((f ∘ e) y : EReal)) = (fun z : F ↦ (f z : EReal)) ∘ e := rfl
-  rw [mem_frechetGrad_iff, mem_frechetGrad_iff, hdual, hcomp]
-  exact mem_frechetSubdiff_comp_continuousLinearEquiv (φ := fun z ↦ (f z : EReal))
-    e.toContinuousLinearEquiv
-
-/-- Exact pullback of `limitingGrad` under a linear isometric equivalence `e : E ≃ₗᵢ[ℝ] F`. -/
-theorem mem_limitingGrad_comp_linearIsometryEquiv {F : Type*}
-    [NormedAddCommGroup F] [InnerProductSpace ℝ F] [CompleteSpace F]
-    {f : F → ℝ} (e : E ≃ₗᵢ[ℝ] F) {x v : E} :
-    v ∈ limitingGrad (f ∘ e) x ↔ e v ∈ limitingGrad f (e x) := by
-  have hdual : InnerProductSpace.toDual ℝ E v =
-      (InnerProductSpace.toDual ℝ F (e v)).comp (e.toContinuousLinearEquiv : E →L[ℝ] F) := by
-    ext w; change inner ℝ v w = inner ℝ (e v) (e w); exact (e.inner_map_map v w).symm
-  have hcomp : (fun y : E ↦ ((f ∘ e) y : EReal)) = (fun z : F ↦ (f z : EReal)) ∘ e := rfl
-  rw [mem_limitingGrad_iff, mem_limitingGrad_iff, hdual, hcomp]
-  exact mem_limitingSubdiff_comp_continuousLinearEquiv (φ := fun z ↦ (f z : EReal))
-    e.toContinuousLinearEquiv
-
-/-- Global Lipschitz bound on Fréchet subgradients: `‖v‖ ≤ K`. -/
-theorem norm_le_of_mem_frechetGrad_of_lipschitzWith {f : E → ℝ} {K : NNReal}
-    (hf : LipschitzWith K f) {x v : E} (hv : v ∈ frechetGrad f x) :
-    ‖v‖ ≤ K := by
-  by_cases hv0 : v = 0
-  · simp [hv0]
-  · have hv_pos : 0 < ‖v‖ := norm_pos_iff.2 hv0
-    refine le_of_forall_pos_le_add fun ε hε ↦ ?_
-    obtain ⟨δ, hδ, hball⟩ := Metric.nhds_basis_ball.eventually_iff.1
-      (mem_frechetGrad_iff_eventually.1 hv ε hε)
-    let t : ℝ := δ / (2 * ‖v‖)
-    have ht_pos : 0 < t := div_pos hδ (by positivity)
-    have htv_norm : ‖t • v‖ = δ / 2 := by
-      rw [norm_smul, Real.norm_of_nonneg ht_pos.le]; dsimp [t]; field_simp
-    have hmem : x + t • v ∈ Metric.ball x δ := by
-      rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left, htv_norm]; exact half_lt_self hδ
-    have hsub := hball hmem
-    have hdiff : x + t • v - x = t • v := add_sub_cancel_left x (t • v)
-    rw [hdiff, real_inner_smul_right, real_inner_self_eq_norm_sq, norm_smul,
-      Real.norm_of_nonneg ht_pos.le] at hsub
-    have hlip : f (x + t • v) - f x ≤ (K : ℝ) * (t * ‖v‖) := by
-      have hd := hf.dist_le_mul (x + t • v) x
-      rw [Real.dist_eq, dist_eq_norm, hdiff, norm_smul, Real.norm_of_nonneg ht_pos.le] at hd
-      exact (le_abs_self _).trans hd
-    have hprod : (t * ‖v‖) * ‖v‖ ≤ (t * ‖v‖) * ((K : ℝ) + ε) := by nlinarith
-    exact (mul_le_mul_iff_right₀ (mul_pos ht_pos hv_pos)).1 hprod
-
-/-- Global Lipschitz bound on Mordukhovich limiting subgradients: `‖v‖ ≤ K`. -/
-theorem norm_le_of_mem_limitingGrad_of_lipschitzWith {f : E → ℝ} {K : NNReal}
-    (hf : LipschitzWith K f) {x v : E} (hv : v ∈ limitingGrad f x) :
-    ‖v‖ ≤ K := by
-  obtain ⟨u, w, hmem, _, _, hw⟩ := mem_limitingGrad_iff_exists_seq.1 hv
-  exact le_of_tendsto' ((continuous_norm.tendsto v).comp hw)
-    fun n ↦ norm_le_of_mem_frechetGrad_of_lipschitzWith hf (hmem n)
-
-/-- **Universal nonemptiness of `limitingGrad` for Lipschitz functions in finite dimensions**:
-on a finite-dimensional real Hilbert space `E`, every globally `K`-Lipschitz function `f : E → ℝ`
-has nonempty Mordukhovich limiting subdifferential at every point `x : E`. -/
-theorem nonempty_limitingGrad_of_lipschitzWith [FiniteDimensional ℝ E] {f : E → ℝ} {K : NNReal}
-    (hf : LipschitzWith K f) (x : E) :
-    (limitingGrad f x).Nonempty := by
-  let R : ℝ := (K : ℝ) + 1
-  have hR_nonneg : 0 ≤ R := by positivity
-  have hcomp_B : IsCompact (Metric.closedBall x R) := isCompact_closedBall x R
-  have hne_B : (Metric.closedBall x R).Nonempty := ⟨x, Metric.mem_closedBall_self hR_nonneg⟩
-  let φ : ℕ → E → ℝ := fun m z ↦ f z + ((m : ℝ) + 1) * ‖z - x‖ ^ 2
-  have hex : ∀ m : ℕ, ∃ u ∈ Metric.closedBall x R, IsMinOn (φ m) (Metric.closedBall x R) u :=
-    fun m ↦ hcomp_B.exists_isMinOn hne_B
-      (hf.continuous.add (continuous_const.mul
-        ((continuous_id.sub continuous_const).norm.pow 2))).continuousOn
-  choose u _ hu_min using hex
-  have hglob : ∀ (m : ℕ) (z : E), φ m (u m) ≤ φ m z := by
-    intro m z
-    have hux : φ m (u m) ≤ f x := by
-      simpa [φ] using hu_min m (Metric.mem_closedBall_self hR_nonneg)
-    by_cases hz : z ∈ Metric.closedBall x R
-    · exact hu_min m hz
-    · rw [Metric.mem_closedBall, dist_eq_norm, not_le] at hz
-      have hlip : f x - f z ≤ (K : ℝ) * ‖z - x‖ := by
-        have hd := hf.dist_le_mul x z
-        rw [Real.dist_eq, dist_eq_norm, norm_sub_rev] at hd
-        exact (le_abs_self _).trans hd
-      have hm1 : (1 : ℝ) ≤ (m : ℝ) + 1 := le_add_of_nonneg_left (Nat.cast_nonneg m)
-      have hsq : ‖z - x‖ ^ 2 ≤ ((m : ℝ) + 1) * ‖z - x‖ ^ 2 :=
-        le_mul_of_one_le_left (sq_nonneg _) hm1
-      have hnorm_pos : 0 < ‖z - x‖ := lt_of_le_of_lt hR_nonneg hz
-      have hcoercive : f x < φ m z := by dsimp [φ, R] at hz ⊢; nlinarith
-      exact hux.trans hcoercive.le
-  have hnorm_u : ∀ m : ℕ, ‖u m - x‖ ≤ (K : ℝ) / ((m : ℝ) + 1) := by
-    intro m
-    have hm_pos : (0 : ℝ) < (m : ℝ) + 1 := by positivity
-    by_cases h0 : ‖u m - x‖ = 0
-    · rw [h0]; positivity
-    · have hpos : 0 < ‖u m - x‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm h0)
-      have hle_fx : φ m (u m) ≤ f x := by simpa [φ] using hglob m x
-      have hlip : f x - f (u m) ≤ (K : ℝ) * ‖u m - x‖ := by
-        have hd := hf.dist_le_mul x (u m)
-        rw [Real.dist_eq, dist_eq_norm, norm_sub_rev] at hd
-        exact (le_abs_self _).trans hd
-      have hsq : (((m : ℝ) + 1) * ‖u m - x‖) * ‖u m - x‖ ≤ (K : ℝ) * ‖u m - x‖ := by
-        dsimp [φ] at hle_fx; nlinarith
-      exact (le_div_iff₀ hm_pos).2 (by rw [mul_comm]; exact (mul_le_mul_iff_left₀ hpos).1 hsq)
-  have hu_tendsto : Tendsto u atTop (𝓝 x) := by
-    rw [tendsto_iff_norm_sub_tendsto_zero]
-    have hzero : Tendsto (fun m : ℕ ↦ (K : ℝ) / ((m : ℝ) + 1)) atTop (𝓝 0) := by
-      simpa using tendsto_const_nhds.div_atTop
-        (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
-    exact squeeze_zero (fun _ ↦ norm_nonneg _) hnorm_u hzero
-  let w : ℕ → E := fun m ↦ -((2 * ((m : ℝ) + 1)) • (u m - x))
-  have hw_mem : ∀ m : ℕ, w m ∈ frechetGrad f (u m) := fun m ↦ by
-    have hquad_eq : (fun z : E ↦ ((m : ℝ) + 1) * ‖z - x‖ ^ 2) =
-        fun z : E ↦ (2 * ((m : ℝ) + 1)) * ((1 / 2 : ℝ) * ‖z - x‖ ^ 2) := by ext z; ring
-    have hfderiv : HasFDerivAt (fun z : E ↦ ((m : ℝ) + 1) * ‖z - x‖ ^ 2)
-        (InnerProductSpace.toDual ℝ E ((2 * ((m : ℝ) + 1)) • (u m - x))) (u m) := by
-      rw [hquad_eq, toDual_smul_real]
-      exact (hasFDerivAt_half_norm_sub_sq x (u m)).const_mul (2 * ((m : ℝ) + 1))
-    simpa [w] using (mem_frechetGrad_add_iff_of_hasFDerivAt hfderiv).1
-      (zero_mem_frechetGrad_of_isLocalMin (Eventually.of_forall (hglob m)))
-  have hw_ball : ∀ m : ℕ, w m ∈ Metric.closedBall (0 : E) K := fun m ↦ by
-    rw [Metric.mem_closedBall, dist_zero_right]
-    exact norm_le_of_mem_frechetGrad_of_lipschitzWith hf (hw_mem m)
-  obtain ⟨v, _, ψ, hψ_mono, hψ_lim⟩ :=
-    (isCompact_closedBall (0 : E) K).tendsto_subseq hw_ball
-  exact ⟨v, mem_limitingGrad_iff_exists_seq.2
-    ⟨u ∘ ψ, w ∘ ψ, fun n ↦ hw_mem (ψ n), hu_tendsto.comp hψ_mono.tendsto_atTop,
-      (hf.continuous.tendsto x).comp (hu_tendsto.comp hψ_mono.tendsto_atTop), hψ_lim⟩⟩
-
-end HilbertSubdiff
-
-section PiLpSumRule
-
-private lemma norm_apply_le_piLp_two {ι : Type*} [Fintype ι] {F : ι → Type*}
-    [∀ i, NormedAddCommGroup (F i)] (z : PiLp 2 F) (i : ι) : ‖z i‖ ≤ ‖z‖ := by
-  have hsq : ‖z i‖ ^ 2 ≤ ‖z‖ ^ 2 := by
-    rw [PiLp.norm_sq_eq_of_L2]
-    exact Finset.single_le_sum (fun j _ ↦ sq_nonneg ‖z j‖) (Finset.mem_univ i)
-  nlinarith [norm_nonneg (z i), norm_nonneg z]
-
-private lemma tendsto_piLp_two_of_forall {ι : Type*} [Finite ι] {F : ι → Type*}
-    [∀ i, NormedAddCommGroup (F i)] {u : ℕ → PiLp 2 F} {x : PiLp 2 F}
-    (h : ∀ i : ι, Tendsto (fun n ↦ u n i) atTop (𝓝 (x i))) :
-    Tendsto u atTop (𝓝 x) := by
-  let _ : Fintype ι := Fintype.ofFinite ι
-  rw [tendsto_iff_norm_sub_tendsto_zero]
-  have hsq : Tendsto (fun n ↦ ‖u n - x‖ ^ 2) atTop (𝓝 0) := by
-    have hsum : Tendsto (fun n ↦ ∑ i : ι, ‖u n i - x i‖ ^ 2) atTop (𝓝 (∑ _i : ι, (0 : ℝ) ^ 2)) :=
-      tendsto_sum_nhds Finset.univ fun i _ ↦ (tendsto_iff_norm_sub_tendsto_zero.1 (h i)).pow 2
-    simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, Finset.sum_const_zero]
-      at hsum
-    exact hsum.congr fun n ↦ (PiLp.norm_sq_eq_of_L2 F (u n - x)).symm
-  have hsqrt := (Real.continuous_sqrt.tendsto 0).comp hsq
-  rw [Real.sqrt_zero] at hsqrt
-  exact hsqrt.congr fun n ↦ Real.sqrt_sq (norm_nonneg (u n - x))
-
-variable {ι : Type*} [Fintype ι] {F : ι → Type*}
-  [∀ i, NormedAddCommGroup (F i)] [∀ i, InnerProductSpace ℝ (F i)] [∀ i, CompleteSpace (F i)]
-
-/-- Exact coordinatewise separable sum rule for `frechetGrad` on `PiLp 2 F`. -/
-theorem mem_frechetGrad_sum_piLp_iff {f : ∀ i, F i → ℝ} {x v : PiLp 2 F} :
-    v ∈ frechetGrad (fun y : PiLp 2 F ↦ ∑ i : ι, f i (y i)) x ↔
-      ∀ i : ι, v i ∈ frechetGrad (f i) (x i) := by
-  constructor
-  · intro hv i
-    classical
-    rw [mem_frechetGrad_iff_eventually] at hv ⊢
-    intro ε hε
-    let g : F i → PiLp 2 F := fun z ↦ WithLp.toLp 2 (Function.update x.ofLp i z)
-    have hnorm_g : ∀ z₁ z₂ : F i, ‖g z₁ - g z₂‖ = ‖z₁ - z₂‖ := fun z₁ z₂ ↦ by
-      have hsq : ‖g z₁ - g z₂‖ ^ 2 = ‖z₁ - z₂‖ ^ 2 := by
-        rw [PiLp.norm_sq_eq_of_L2]
-        refine (Finset.sum_eq_single i (fun j _ hji ↦ ?_)
-          (fun hi ↦ False.elim (hi (Finset.mem_univ i)))).trans ?_
-        · change ‖Function.update x.ofLp i z₁ j - Function.update x.ofLp i z₂ j‖ ^ 2 = 0
-          rw [Function.update_of_ne hji, Function.update_of_ne hji, sub_self, norm_zero, sq]; ring
-        · change ‖Function.update x.ofLp i z₁ i - Function.update x.ofLp i z₂ i‖ ^ 2 = _
-          rw [Function.update_self, Function.update_self]
-      nlinarith [norm_nonneg (g z₁ - g z₂), norm_nonneg (z₁ - z₂)]
-    have hgx : g (x i) = x := by
-      ext j; change Function.update x.ofLp i (x i) j = x j
-      rcases eq_or_ne j i with rfl | hji
-      · exact Function.update_self j (x j) x.ofLp
-      · exact Function.update_of_ne hji (x i) x.ofLp
-    have hnorm_zx : ∀ z : F i, ‖g z - x‖ = ‖z - x i‖ := fun z ↦ by
-      have hsub_eq : g z - x = g z - g (x i) := congrArg (g z - ·) hgx.symm
-      rw [hsub_eq, hnorm_g z (x i)]
-    have htendsto_g : Tendsto g (𝓝 (x i)) (𝓝 x) := Metric.tendsto_nhds_nhds.2 fun δ hδ ↦
-      ⟨δ, hδ, fun {z} hz ↦ by
-        rw [dist_eq_norm, hnorm_zx z]
-        simpa [dist_eq_norm] using hz⟩
-    filter_upwards [htendsto_g.eventually (hv ε hε)] with z hz
-    have hinner : inner ℝ v (g z - x) = inner ℝ (v i) (z - x i) := by
-      rw [PiLp.inner_apply]
-      refine (Finset.sum_eq_single i (fun j _ hji ↦ ?_)
-        (fun hi ↦ False.elim (hi (Finset.mem_univ i)))).trans ?_
-      · change inner ℝ (v j) (Function.update x.ofLp i z j - x j) = 0
-        rw [Function.update_of_ne hji, sub_self, inner_zero_right]
-      · change inner ℝ (v i) (Function.update x.ofLp i z i - x i) = _; rw [Function.update_self]
-    have hsum : ∑ j : ι, f j ((g z) j) - ∑ j : ι, f j (x j) = f i z - f i (x i) := by
-      rw [← Finset.sum_sub_distrib]
-      refine (Finset.sum_eq_single i (fun j _ hji ↦ ?_)
-        (fun hi ↦ False.elim (hi (Finset.mem_univ i)))).trans ?_
-      · change f j (Function.update x.ofLp i z j) - f j (x j) = 0
-        rw [Function.update_of_ne hji, sub_self]
-      · change f i (Function.update x.ofLp i z i) - f i (x i) = _; rw [Function.update_self]
-    rw [hinner, hnorm_zx z] at hz; linarith
-  · intro hv
-    rw [mem_frechetGrad_iff_eventually]
-    intro ε hε
-    by_cases hne : (Finset.univ : Finset ι).Nonempty
-    · have hcard : (0 : ℝ) < (Fintype.card ι : ℝ) := Nat.cast_pos.2 (Finset.card_pos.2 hne)
-      have hε' : 0 < ε / (Fintype.card ι : ℝ) := div_pos hε hcard
-      have hfi : ∀ i ∈ (Finset.univ : Finset ι),
-          ∀ᶠ y : PiLp 2 F in 𝓝 x,
-            f i (x i) + inner ℝ (v i) (y i - x i) -
-              (ε / (Fintype.card ι : ℝ)) * ‖y i - x i‖ ≤ f i (y i) := fun i _ ↦
-        ((PiLp.continuous_apply 2 F i).continuousAt (x := x)).eventually
-          (mem_frechetGrad_iff_eventually.1 (hv i) _ hε')
-      filter_upwards [(Filter.eventually_all_finset Finset.univ).2 hfi] with y hy
-      have hsum_le := Finset.sum_le_sum hy
-      rw [Finset.sum_sub_distrib, Finset.sum_add_distrib] at hsum_le
-      have herr : ∑ i : ι, (ε / (Fintype.card ι : ℝ)) * ‖y i - x i‖ ≤ ε * ‖y - x‖ := by
-        calc ∑ i : ι, (ε / (Fintype.card ι : ℝ)) * ‖y i - x i‖
-            ≤ ∑ _i : ι, (ε / (Fintype.card ι : ℝ)) * ‖y - x‖ :=
-              Finset.sum_le_sum fun i _ ↦
-                mul_le_mul_of_nonneg_left (norm_apply_le_piLp_two (y - x) i) hε'.le
-          _ = (Fintype.card ι : ℝ) * ((ε / (Fintype.card ι : ℝ)) * ‖y - x‖) := by
-              simp [nsmul_eq_mul]
-          _ = ε * ‖y - x‖ := by field_simp [hcard.ne']
-      have hinner : inner ℝ v (y - x) = ∑ i : ι, inner ℝ (v i) (y i - x i) :=
-        PiLp.inner_apply v (y - x)
-      linarith
-    · rw [Finset.not_nonempty_iff_eq_empty] at hne
-      refine Eventually.of_forall fun y ↦ ?_
-      rw [PiLp.inner_apply, hne]
-      simp only [Finset.sum_empty, add_zero, zero_sub]
-      linarith [mul_nonneg hε.le (norm_nonneg (y - x))]
-
-/-- Exact coordinatewise separable sum rule for `limitingGrad` on `PiLp 2 F` when each summand
-`f i` is continuous at `x i`. -/
-theorem mem_limitingGrad_sum_piLp_iff_of_continuousAt {f : ∀ i, F i → ℝ} {x v : PiLp 2 F}
-    (hcont : ∀ i : ι, ContinuousAt (f i) (x i)) :
-    v ∈ limitingGrad (fun y : PiLp 2 F ↦ ∑ i : ι, f i (y i)) x ↔
-      ∀ i : ι, v i ∈ limitingGrad (f i) (x i) := by
-  constructor
-  · intro hv i
-    obtain ⟨u, w, hmem, hu, _, hw⟩ := mem_limitingGrad_iff_exists_seq.1 hv
-    have hui : Tendsto (fun n ↦ u n i) atTop (𝓝 (x i)) :=
-      ((PiLp.continuous_apply 2 F i).tendsto x).comp hu
-    have hwi : Tendsto (fun n ↦ w n i) atTop (𝓝 (v i)) :=
-      ((PiLp.continuous_apply 2 F i).tendsto v).comp hw
-    exact mem_limitingGrad_iff_exists_seq.2
-      ⟨fun n ↦ u n i, fun n ↦ w n i, fun n ↦ mem_frechetGrad_sum_piLp_iff.1 (hmem n) i,
-        hui, (hcont i).tendsto.comp hui, hwi⟩
-  · intro hv
-    have hex : ∀ i : ι, ∃ (u : ℕ → F i) (w : ℕ → F i),
-        (∀ n, w n ∈ frechetGrad (f i) (u n)) ∧ Tendsto u atTop (𝓝 (x i)) ∧
-          Tendsto (fun n ↦ f i (u n)) atTop (𝓝 (f i (x i))) ∧ Tendsto w atTop (𝓝 (v i)) :=
-      fun i ↦ mem_limitingGrad_iff_exists_seq.1 (hv i)
-    choose u w hmem hu hval hw using hex
-    exact mem_limitingGrad_iff_exists_seq.2
-      ⟨fun n ↦ WithLp.toLp 2 (fun i ↦ u i n), fun n ↦ WithLp.toLp 2 (fun i ↦ w i n),
-       fun n ↦ mem_frechetGrad_sum_piLp_iff.2 fun i ↦ hmem i n,
-       tendsto_piLp_two_of_forall hu,
-       tendsto_sum_nhds Finset.univ fun i _ ↦ hval i,
-       tendsto_piLp_two_of_forall hw⟩
-
-end PiLpSumRule
-
-end VariationalAnalysis
-
-/-! ### Part B: Scalar Log-Sum Proximal Calculus -/
+open scoped Topology
 
 namespace TubalTensor
 
 /-- The scalar log-sum proximal objective
 `g_{τ, ε, y}(x) = (1 / 2) * (x - y) ^ 2 + τ * log (x + ε)`. -/
-def logProxScalarObj (τ ε y x : ℝ) : ℝ :=
+@[expose] def logProxScalarObj (τ ε y x : ℝ) : ℝ :=
   (1 / 2 : ℝ) * (x - y) ^ 2 + τ * Real.log (x + ε)
 
+/-- Definitional unfolding of `TubalTensor.logProxScalarObj`. -/
 theorem logProxScalarObj_def (τ ε y x : ℝ) :
     logProxScalarObj τ ε y x = (1 / 2 : ℝ) * (x - y) ^ 2 + τ * Real.log (x + ε) := rfl
 
 /-- The symmetric extension `F_{τ, ε, y}(x) = (1 / 2) * (x - y) ^ 2 + τ * log (|x| + ε)`. -/
-def logProxSymmObj (τ ε y x : ℝ) : ℝ :=
+@[expose] def logProxSymmObj (τ ε y x : ℝ) : ℝ :=
   (1 / 2 : ℝ) * (x - y) ^ 2 + τ * Real.log (|x| + ε)
 
+/-- Definitional unfolding of `TubalTensor.logProxSymmObj`. -/
 theorem logProxSymmObj_def (τ ε y x : ℝ) :
     logProxSymmObj τ ε y x = (1 / 2 : ℝ) * (x - y) ^ 2 + τ * Real.log (|x| + ε) := rfl
 
 /-- The linear stationary coefficient `c₁(y, ε) = y - ε`. -/
-def logProxC1 (y ε : ℝ) : ℝ := y - ε
+@[expose] def logProxC1 (y ε : ℝ) : ℝ := y - ε
 
+/-- Definitional unfolding of `TubalTensor.logProxC1`. -/
 theorem logProxC1_def (y ε : ℝ) : logProxC1 y ε = y - ε := rfl
 
 /-- The quadratic discriminant `c₂(τ, ε, y) = (y - ε) ^ 2 - 4 * (τ - ε * y)`. -/
-def logProxDiscrim (τ ε y : ℝ) : ℝ := (y - ε) ^ 2 - 4 * (τ - ε * y)
+@[expose] def logProxDiscrim (τ ε y : ℝ) : ℝ := (y - ε) ^ 2 - 4 * (τ - ε * y)
 
+/-- Definitional unfolding of `TubalTensor.logProxDiscrim`. -/
 theorem logProxDiscrim_def (τ ε y : ℝ) :
     logProxDiscrim τ ε y = (y - ε) ^ 2 - 4 * (τ - ε * y) := rfl
 
@@ -689,25 +109,28 @@ theorem logProxDiscrim_eq_sq_sub (τ ε y : ℝ) :
     logProxDiscrim τ ε y = (y + ε) ^ 2 - 4 * τ := by rw [logProxDiscrim_def]; ring
 
 /-- The upper quadratic stationary root `(c₁(y, ε) + √(c₂(τ, ε, y))) / 2`. -/
-def logProxRoot (τ ε y : ℝ) : ℝ :=
+@[expose] def logProxRoot (τ ε y : ℝ) : ℝ :=
   (logProxC1 y ε + Real.sqrt (logProxDiscrim τ ε y)) / 2
 
+/-- Definitional unfolding of `TubalTensor.logProxRoot`. -/
 theorem logProxRoot_def (τ ε y : ℝ) :
     logProxRoot τ ε y = (logProxC1 y ε + Real.sqrt (logProxDiscrim τ ε y)) / 2 := rfl
 
 /-- The Xie et al. (2016) stationary thresholding map `T^{stat}_{τ, ε}(y)`. -/
-def logStatThresh (τ ε y : ℝ) : ℝ :=
+@[expose] def logStatThresh (τ ε y : ℝ) : ℝ :=
   if logProxDiscrim τ ε y ≤ 0 then 0 else logProxRoot τ ε y
 
+/-- Definitional unfolding of `TubalTensor.logStatThresh`. -/
 theorem logStatThresh_def (τ ε y : ℝ) :
     logStatThresh τ ε y = if logProxDiscrim τ ε y ≤ 0 then 0 else logProxRoot τ ε y := rfl
 
 /-- The Gong et al. (2013) global-comparison proximal map `T^{prox}_{τ, ε}(y)`. -/
-def logGlobalProx (τ ε y : ℝ) : ℝ :=
+@[expose] def logGlobalProx (τ ε y : ℝ) : ℝ :=
   if 0 < logProxDiscrim τ ε y ∧ 0 < logProxRoot τ ε y ∧
       logProxScalarObj τ ε y (logProxRoot τ ε y) ≤ logProxScalarObj τ ε y 0
     then logProxRoot τ ε y else 0
 
+/-- Definitional unfolding of `TubalTensor.logGlobalProx`. -/
 theorem logGlobalProx_def (τ ε y : ℝ) :
     logGlobalProx τ ε y =
       if 0 < logProxDiscrim τ ε y ∧ 0 < logProxRoot τ ε y ∧
@@ -1077,8 +500,7 @@ theorem isLocalMin_logProxSymmObj_logStatThresh {τ ε y : ℝ}
         nlinarith [le_abs_self x, sq_abs x]
       rw [hsymm_eq 0 le_rfl]
       exact (habs_lt.trans_le hsymm_le).le
-  · let r : ℝ := min δ (logStatThresh τ ε y)
-    filter_upwards [Metric.ball_mem_nhds (logStatThresh τ ε y) (lt_min hδ hpos)] with x hx_ball
+  · filter_upwards [Metric.ball_mem_nhds (logStatThresh τ ε y) (lt_min hδ hpos)] with x hx_ball
     rw [Metric.mem_ball, Real.dist_eq] at hx_ball
     have hx_nonneg : 0 ≤ x := by
       linarith [(abs_lt.1 (hx_ball.trans_le (min_le_right _ _))).1]
@@ -1148,7 +570,7 @@ theorem logStatThresh_eq_logGlobalProx {τ ε y : ℝ}
         rw [logGlobalProx_def,
           ite_eq_left_iff.2 (fun hnot ↦ False.elim (hnot ⟨hΔ, hroot_pos, hobj_lt.le⟩))]
 
-/-! #### 3. Phase-Transition and Experimental-Parameter Counterexamples -/
+/-! #### 3. Phase-Transition Counterexamples -/
 
 /-- At `(τ, ε, y) = (4, 1, 31 / 10)` inside `(3, 4)`, `logStatThresh 4 1 (31 / 10) = 3 / 2`. -/
 theorem logStatThresh_four_one : logStatThresh 4 1 (31 / 10) = 3 / 2 := by
@@ -1187,47 +609,6 @@ theorem logGlobalProx_four_one : logGlobalProx 4 1 (31 / 10) = 0 := by
     rw [logStatThresh_def, ite_eq_right_iff.2 (fun hc ↦ False.elim (not_le_of_gt hΔ hc))]
   rw [logGlobalProx_def]
   exact ite_eq_right_iff.2 fun ⟨_, _, hle⟩ ↦ False.elim (by rw [hroot] at hle; linarith)
-
-/-- **Experimental-parameter counterexample** at `(τ, ε, y) = (1 / 4, 10⁻⁸, 2)`. -/
-theorem logProxScalarObj_zero_lt_logStatThresh_quarter_ten_inv_pow_eight :
-    logProxScalarObj (1 / 4) ((10 : ℝ)⁻¹ ^ 8) 2 0 <
-      logProxScalarObj (1 / 4) ((10 : ℝ)⁻¹ ^ 8) 2
-        (logStatThresh (1 / 4) ((10 : ℝ)⁻¹ ^ 8) 2) := by
-  set ε₀ : ℝ := (10 : ℝ)⁻¹ ^ 8
-  have hε₀_pos : 0 < ε₀ := by dsimp [ε₀]; norm_num
-  have hε₀_lt : ε₀ < 1 / 10 := by dsimp [ε₀]; norm_num
-  have hΔ_gt : 1 < logProxDiscrim (1 / 4) ε₀ 2 := by rw [logProxDiscrim_eq_sq_sub]; nlinarith
-  have hstat_eq : logStatThresh (1 / 4) ε₀ 2 = logProxRoot (1 / 4) ε₀ 2 := by
-    rw [logStatThresh_def]; exact ite_eq_right_iff.2 fun hc ↦ False.elim (by linarith)
-  have hroot_gt_one : 1 < logProxRoot (1 / 4) ε₀ 2 := by
-    have hs : Real.sqrt 1 < Real.sqrt (logProxDiscrim (1 / 4) ε₀ 2) :=
-      Real.sqrt_lt_sqrt zero_le_one hΔ_gt
-    rw [Real.sqrt_one] at hs
-    rw [logProxRoot_def, logProxC1_def]; linarith
-  have hpos_rhs : 0 < logProxScalarObj (1 / 4) ε₀ 2 (logStatThresh (1 / 4) ε₀ 2) := by
-    rw [hstat_eq, logProxScalarObj_def]
-    have hlog_pos : 0 < Real.log (logProxRoot (1 / 4) ε₀ 2 + ε₀) := Real.log_pos (by linarith)
-    nlinarith [sq_nonneg (logProxRoot (1 / 4) ε₀ 2 - 2)]
-  have hexp8 : Real.exp 8 < (10 : ℝ) ^ 8 := by
-    have h1 : Real.exp (8 : ℝ) = Real.exp 1 ^ 8 := by
-      have hm := Real.exp_nat_mul 1 8
-      rw [Nat.cast_ofNat, mul_one] at hm
-      exact hm
-    rw [h1]
-    exact (pow_lt_pow_left₀ Real.exp_one_lt_three (Real.exp_pos 1).le (by decide)).trans
-      (by norm_num)
-  have hlog_ε₀ : Real.log ε₀ < -8 := by
-    rw [Real.log_lt_iff_lt_exp hε₀_pos, Real.exp_neg]
-    have hinv : ε₀ = ((10 : ℝ) ^ 8)⁻¹ := by dsimp [ε₀]; rw [inv_pow]
-    rw [hinv]; exact inv_strictAnti₀ (Real.exp_pos 8) hexp8
-  have hneg_lhs : logProxScalarObj (1 / 4) ε₀ 2 0 < 0 := by
-    rw [logProxScalarObj_def, zero_add]
-    have hq : (1 / 2 : ℝ) * ((0 : ℝ) - 2) ^ 2 = 2 := by norm_num
-    have hmul : (1 / 4 : ℝ) * Real.log ε₀ < (1 / 4 : ℝ) * (-8) :=
-      mul_lt_mul_of_pos_left hlog_ε₀ (by norm_num)
-    have hval : (1 / 4 : ℝ) * (-8) = -2 := by norm_num
-    linarith
-  exact hneg_lhs.trans hpos_rhs
 
 /-! #### 4. Negative-Output and Non-Stationarity Counterexamples when `0 < τ < ε ^ 2` -/
 

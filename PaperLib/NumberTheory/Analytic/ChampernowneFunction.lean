@@ -31,6 +31,11 @@ Champernowne functions.
   and existing $\eta(f')$ (with $f'(x) > 0$ eventually) is a Champernowne function.
 - `Real.isChampernowneFunction_id`, `Real.isChampernowneFunction_sqrt`: Champernowne property of
   the identity function $x \mapsto x$ and the square-root function $x \mapsto \sqrt{x}$.
+
+## References
+
+* John M. Campbell, *The prime-counting Copeland-Erdős constant*, arXiv:2309.13520 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -43,20 +48,20 @@ namespace Real
 
 private lemma wordOfBaseDigits_injective {g L : ℕ} [NeZero g] (hg : 2 ≤ g) (hL : 1 ≤ L) :
     Function.Injective (fun m : {m : ℕ // g ^ (L - 1) ≤ m ∧ m < g ^ L} ↦
-      (fun j : Fin L ↦ (Nat.baseDigits g m.1).getD j.val 0)) := by
+      (fun j : Fin L ↦ (Nat.baseDigits g m.val).getD j.val 0)) := by
   intro m₁ m₂ heq
-  have hlen1 : (Nat.baseDigits g m₁.1).length = L :=
-    Nat.length_baseDigits_eq_of_pow_le_lt hg hL m₁.2.1 m₁.2.2
-  have hlen2 : (Nat.baseDigits g m₂.1).length = L :=
-    Nat.length_baseDigits_eq_of_pow_le_lt hg hL m₂.2.1 m₂.2.2
-  have hlist : Nat.baseDigits g m₁.1 = Nat.baseDigits g m₂.1 := by
+  have hlen1 : (Nat.baseDigits g m₁.val).length = L :=
+    Nat.length_baseDigits_eq_of_pow_le_lt hg hL m₁.property.1 m₁.property.2
+  have hlen2 : (Nat.baseDigits g m₂.val).length = L :=
+    Nat.length_baseDigits_eq_of_pow_le_lt hg hL m₂.property.1 m₂.property.2
+  have hlist : Nat.baseDigits g m₁.val = Nat.baseDigits g m₂.val := by
     rw [List.ext_getElem_iff]
     refine ⟨hlen1.trans hlen2.symm, fun i hi1 hi2 ↦ ?_⟩
     have hget := congrFun heq ⟨i, by omega⟩
     simpa [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi1,
       List.getElem?_eq_getElem hi2] using hget
-  have h1 := Nat.ofDigits_baseDigits (m := m₁.1) hg
-  have h2 := Nat.ofDigits_baseDigits (m := m₂.1) hg
+  have h1 := Nat.ofDigits_baseDigits (m := m₁.val) hg
+  have h2 := Nat.ofDigits_baseDigits (m := m₂.val) hg
   exact Subtype.ext (by rw [← h1, ← h2, hlist])
 
 private lemma eq_pow_length_sub_one_of_forall_ge_sub_one {g m : ℕ} [NeZero g] (hg : 2 ≤ g)
@@ -270,7 +275,7 @@ private lemma card_le_diam_add_one {F : Finset ℕ} {D : ℝ} (hD : 0 ≤ D)
     (F.card : ℝ) ≤ D + 1 := by
   by_cases hF : F = ∅
   · subst hF; simp; linarith
-  · have hne : F.Nonempty := Finset.nonempty_iff_ne_empty.mpr hF
+  · have hne : F.Nonempty := Finset.ne_empty_iff_nonempty.mp hF
     let x₀ := F.min' hne
     let x₁ := F.max' hne
     have hsub : F ⊆ Finset.Icc x₀ x₁ := fun x hx ↦
@@ -685,7 +690,8 @@ private lemma bad_shell_length_sum_le {X₀ α η δ C_bad ρ : ℝ}
           congrArg Subtype.val heq
         have hsub_eq := wordOfBaseDigits_injective hg (by omega : 1 ≤ ℓ)
           (a₁ := ⟨m₁, hm₁_ico.1, hm₁_ico.2⟩) (a₂ := ⟨m₂, hm₂_ico.1, hm₂_ico.2⟩) hfun
-        exact Subtype.ext (congrArg (fun x : {m : ℕ // g ^ (ℓ - 1) ≤ m ∧ m < g ^ ℓ} ↦ x.1) hsub_eq)
+        exact Subtype.ext (congrArg (fun x : {m : ℕ // g ^ (ℓ - 1) ≤ m ∧
+            m < g ^ ℓ} ↦ x.val) hsub_eq)
       have hcard_le : BadM.card ≤ BadW.card := by
         have := Fintype.card_le_of_injective φ hφ_inj; simpa using this
       exact (by exact_mod_cast hcard_le : (BadM.card : ℝ) ≤ (BadW.card : ℝ)).trans
@@ -979,7 +985,7 @@ private lemma blockCount_concatBlockStart_dist_lt {g k N₁ N : ℕ} [NeZero g] 
     have hmul_b : ((g : ℝ) ^ k)⁻¹ * (∑ n ∈ BadSet, ((Nat.baseDigits g (a n)).length : ℝ)) ≤
         ∑ n ∈ BadSet, ((Nat.baseDigits g (a n)).length : ℝ) :=
       mul_le_of_le_one_left hbad_len_nonneg hinv_le1
-    conv_lhs => congr; rhs; rw [hsplit_len]
+    conv_lhs => lhs; rhs; rw [hsplit_len]
     linarith
   have htotal_hi :
       (blockCount g E x (S N) : ℝ) ≤
@@ -987,7 +993,7 @@ private lemma blockCount_concatBlockStart_dist_lt {g k N₁ N : ℕ} [NeZero g] 
     have hmul_c : 0 ≤ ((g : ℝ) ^ k)⁻¹ * C_init := by positivity
     have hmul_b : 0 ≤ ((g : ℝ) ^ k)⁻¹ * (∑ n ∈ BadSet, ((Nat.baseDigits g (a n)).length : ℝ)) :=
       by positivity
-    conv_rhs => congr; rhs; rw [hsplit_len]
+    conv_rhs => lhs; rhs; rw [hsplit_len]
     linarith
   have habs_num :
       |(blockCount g E x (S N) : ℝ) - ((g : ℝ) ^ k)⁻¹ * (S N : ℝ)| ≤

@@ -17,7 +17,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Pi
 import Mathlib.Analysis.Calculus.FDeriv.Prod
 import Mathlib.Topology.Algebra.Module.FiniteDimension
-import TauCeti.Analysis.Calculus.ImplicitFunctionTheorem
+import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 
 /-!
 # First-Order Coordinate Adjoint Sensitivity Calculus
@@ -61,6 +61,11 @@ theorems on finite-dimensional real coordinate spaces `(XIdx → ℝ)` and `(UId
   `AdjointSensitivity.exists_isFirstOrderAdjoint_fin2`,
   `AdjointSensitivity.exists_not_isFirstOrderAdjoint_fin2`: non-vacuity and non-tautology witnesses
   on `Fin 2 → ℝ`.
+
+## References
+
+* Thomas Dick, Stephan Schmidt, Nicolas R. Gauger, *Combining Sobolev Smoothing with
+  Parameterized Shape Optimization*, arXiv:2109.15279 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -419,9 +424,9 @@ private noncomputable def matrixToCLE [Fintype XIdx] [DecidableEq XIdx]
     (XIdx → ℝ) ≃L[ℝ] (XIdx → ℝ) :=
   let hdet : IsUnit A.det := (Matrix.isUnit_iff_isUnit_det A).mp hA
   LinearEquiv.toContinuousLinearEquiv <|
-    LinearEquiv.ofLinearMap (Matrix.toLin' A) (Matrix.toLin' A⁻¹)
-      (by rw [← Matrix.toLin'_mul, Matrix.mul_nonsing_inv _ hdet, Matrix.toLin'_one])
-      (by rw [← Matrix.toLin'_mul, Matrix.nonsing_inv_mul _ hdet, Matrix.toLin'_one])
+    LinearEquiv.ofLinearMap (Matrix.mulVecLin A) (Matrix.mulVecLin A⁻¹)
+      (by rw [← Matrix.mulVecLin_mul, Matrix.mul_nonsing_inv _ hdet, Matrix.mulVecLin_one])
+      (by rw [← Matrix.mulVecLin_mul, Matrix.nonsing_inv_mul _ hdet, Matrix.mulVecLin_one])
 
 /-- Openness of the locus where `partialJacX g p.1 p.2` is invertible inside an open set `Ω` on
 which `g` is $C^n$ (`n ≠ 0`). -/

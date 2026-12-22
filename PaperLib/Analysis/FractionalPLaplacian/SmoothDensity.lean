@@ -29,6 +29,11 @@ without uniform `L^∞` bounds) together with the characterization of `W_0^{s,p}
   `MeasureTheory.exists_contDiff_tsupport_subset_tendsto_wspNorm_of_ae_abs_le`,
   `MeasureTheory.memWspZero_iff_exists_contDiff_tsupport_subset_tendsto_wspNorm`,
   `MeasureTheory.exists_ne_zero_contDiff_tsupport_subset_ball_tendsto_wspNorm`.
+
+## References
+
+* Dingding Li, Chao Zhang, *On the solutions of nonlocal 1-Laplacian equation with $L^1$-data*,
+  arXiv:2311.00218 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -212,7 +217,7 @@ private lemma lintegral_enorm_rpow_le_ofReal_wspNorm_rpow {p : ℝ} (hp : 0 < p)
   have hu_lp : MemLp u (ENNReal.ofReal p) (volume : Measure E) := by
     have h := hu.memLp; rwa [Measure.restrict_univ] at h
   have hfin : ∫⁻ x : E, ‖u x‖ₑ ^ p ∂(volume : Measure E) ≠ ⊤ := by
-    have hv : eLpNorm u (ENNReal.ofReal p) (volume : Measure E) < ⊤ := hu_lp
+    have hv : eLpNorm u (ENNReal.ofReal p) (volume : Measure E) < ⊤ := hu_lp.eLpNorm_lt_top
     rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hp).ne'
       ENNReal.ofReal_ne_top hu_lp.aestronglyMeasurable, ENNReal.toReal_ofReal hp.le] at hv
     intro ht; rw [ht, ENNReal.top_rpow_of_pos (one_div_pos.mpr hp)] at hv; exact lt_irrefl ⊤ hv

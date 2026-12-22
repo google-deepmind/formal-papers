@@ -25,6 +25,12 @@ quadratic root self-bounding under standard Lean axioms.
   `ProbabilityTheory.gineGuillouExpConst_pos`: explicit constant in the expectation inequality.
 - `ProbabilityTheory.integral_iSup_abs_sum_le_of_polynomial_covering`: Giné–Guillou
   polynomial-covering expectation bound.
+
+## References
+
+* Cheikh Tidiane Seck, Salha Mamane, *Strong uniform convergence rates of the linear wavelet
+  estimator of a multivariate copula density*, arXiv:2303.05627 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

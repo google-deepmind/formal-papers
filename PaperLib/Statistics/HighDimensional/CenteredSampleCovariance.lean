@@ -1,6 +1,8 @@
 module
 
+public import PaperLib.Probability.Moments.SecondMomentMatrix
 public import PaperLib.Probability.Moments.SubgaussianTail
+public import PaperLib.Statistics.HighDimensional.EmpiricalCovarianceConcentration
 public import PaperLib.Statistics.HighDimensional.TopEigenvector
 
 import PaperLib.Probability.SpikedSampleCovariance.Concentration
@@ -15,16 +17,17 @@ This module develops non-asymptotic sample second-moment concentration and cente
 covariance recovery on top of `PaperLib.Statistics.HighDimensional.TopEigenvector`:
 
 1. **Sub-Gaussian sample second-moment concentration**: defines
-   `ProbabilityTheory.sampleSecondMomentExp`, bounds its Euclidean operator norm by
-   `4 * C * σ ^ 2` (`l2_opNorm_sampleSecondMomentExp_le`), and proves explicit Bernstein plus
-   `η = 1 / 4` sphere-net tail and high-probability confidence bounds for
-   `TauCeti.sampleSecondMoment - sampleSecondMomentExp`
+   `ProbabilityTheory.sampleSecondMomentExp` (via `ProbabilityTheory.secondMomentMatrix`), bounds
+   its Euclidean operator norm by `4 * C * σ ^ 2` (`l2_opNorm_sampleSecondMomentExp_le`), and
+   proves explicit Bernstein plus `η = 1 / 4` sphere-net tail and high-probability confidence bounds
+   for `TauCeti.sampleSecondMoment - sampleSecondMomentExp`
    (`measureReal_l2_opNorm_sampleSecondMoment_sub_exp_gt_le`,
    `one_sub_le_measureReal_l2_opNorm_sampleSecondMoment_sub_exp`).
 2. **Centered two-cluster covariance decomposition and eigenvector recovery**: defines
-   `Matrix.centeredSampleCov`, establishes the algebraic two-cluster rank-one spike decomposition
-   (`Matrix.centeredSampleCov_twoCluster_decomp`), proves high-probability Davis–Kahan top
-   unit eigenvector recovery
+   `Matrix.centeredSampleCov` (via `ProbabilityTheory.empiricalCovMatrix`), establishes the
+   algebraic two-cluster rank-one spike decomposition
+   (`Matrix.centeredSampleCov_twoCluster_decomp`), proves high-probability Davis–Kahan top unit
+   eigenvector recovery
    (`ProbabilityTheory.twoCluster_centeredSampleCov_topUnitEigenvector_recovery`), and supplies
    a genuinely non-constant `Fin 2` Rademacher witness
    (`ProbabilityTheory.exists_sampleSecondMoment_sub_exp_tail_fin_two`).
@@ -43,6 +46,11 @@ covariance recovery on top of `PaperLib.Statistics.HighDimensional.TopEigenvecto
   `Matrix.posSemidef_centeredSampleCov`, `Matrix.centeredSampleCov_twoCluster_decomp`.
 - `ProbabilityTheory.twoCluster_centeredSampleCov_topUnitEigenvector_recovery`,
   `ProbabilityTheory.exists_sampleSecondMoment_sub_exp_tail_fin_two`.
+
+## References
+
+* Abhinav Chakraborty, Subha Maity, *The Statistical Cost of Adaptation in Multi-Source Transfer
+  Learning*, arXiv:2605.09471 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -61,18 +69,20 @@ section SampleSecondMomentExp
 open scoped Matrix.Norms.L2Operator
 
 /-- Expected empirical second-moment matrix `(m : ℝ)⁻¹ • ∑ k, E[X_k X_kᵀ]` of a finite sample
-`X : Fin m → Ω → EuclideanSpace ℝ (Fin d)` under `μ`. -/
+`X : Fin m → Ω → EuclideanSpace ℝ (Fin d)` under `μ`, factored onto
+`ProbabilityTheory.secondMomentMatrix`. -/
 @[expose]
 def sampleSecondMomentExp {Ω : Type*} [MeasurableSpace Ω] {m d : ℕ}
     (μ : Measure Ω) (X : Fin m → Ω → EuclideanSpace ℝ (Fin d)) : Matrix (Fin d) (Fin d) ℝ :=
-  (m : ℝ)⁻¹ • ∑ k : Fin m, Matrix.of fun i j ↦ ∫ ω, (X k ω).ofLp i * (X k ω).ofLp j ∂μ
+  (m : ℝ)⁻¹ • ∑ k : Fin m, secondMomentMatrix μ (X k)
 
 /-- Definitional expansion of `ProbabilityTheory.sampleSecondMomentExp`. -/
 theorem sampleSecondMomentExp_def {Ω : Type*} [MeasurableSpace Ω] {m d : ℕ}
     (μ : Measure Ω) (X : Fin m → Ω → EuclideanSpace ℝ (Fin d)) :
     sampleSecondMomentExp μ X =
-      (m : ℝ)⁻¹ • ∑ k : Fin m, Matrix.of fun i j ↦ ∫ ω, (X k ω).ofLp i * (X k ω).ofLp j ∂μ :=
-  rfl
+      (m : ℝ)⁻¹ • ∑ k : Fin m, Matrix.of fun i j ↦ ∫ ω, (X k ω).ofLp i * (X k ω).ofLp j ∂μ := by
+  ext i j
+  simp [sampleSecondMomentExp, secondMomentMatrix_apply, Matrix.sum_apply]
 
 /-- Entrywise evaluation of `ProbabilityTheory.sampleSecondMomentExp`. -/
 @[simp, grind =]
@@ -333,7 +343,7 @@ theorem one_sub_le_measureReal_l2_opNorm_sampleSecondMoment_sub_exp {Ω : Type*}
       calc 2 * (9 : ℝ) ^ d * Real.exp (-((m : ℝ) * t ^ 2) / (16 * K ^ 2 + 8 * K * t))
           ≤ 2 * (9 : ℝ) ^ d * Real.exp (-x) := by gcongr
         _ = 2 * Real.exp (d * Real.log 9) * Real.exp (-x) := by
-            rw [Real.exp_nat_mul, Real.exp_log (by norm_num)]
+            rw [Real.exp_natCast_mul, Real.exp_log (by norm_num)]
         _ = 2 * Real.exp (-(Real.log (2 / δ))) := by
             rw [mul_assoc, ← Real.exp_add]; congr 2; dsimp only [x]; ring
         _ = δ := by rw [Real.exp_neg, Real.exp_log (div_pos zero_lt_two hδ)]; field_simp [hδ.ne']
@@ -368,13 +378,12 @@ section CenteredSampleCov
 open scoped Matrix.Norms.L2Operator
 
 /-- Centered empirical sample covariance matrix `m⁻¹ • ∑ k, (x k - x̄)(x k - x̄)ᵀ` of a finite
-sample `x : Fin m → EuclideanSpace ℝ (Fin d)`. -/
+sample `x : Fin m → EuclideanSpace ℝ (Fin d)`, factored onto
+`ProbabilityTheory.empiricalCovMatrix`. -/
 @[expose]
 def centeredSampleCov {m d : ℕ} (x : Fin m → EuclideanSpace ℝ (Fin d)) :
     Matrix (Fin d) (Fin d) ℝ :=
-  (m : ℝ)⁻¹ • ∑ k : Fin m,
-    vecMulVec (x k - (m : ℝ)⁻¹ • ∑ l : Fin m, x l).ofLp
-      (x k - (m : ℝ)⁻¹ • ∑ l : Fin m, x l).ofLp
+  ProbabilityTheory.empiricalCovMatrix x
 
 /-- Definitional expansion of `Matrix.centeredSampleCov`. -/
 theorem centeredSampleCov_def {m d : ℕ} (x : Fin m → EuclideanSpace ℝ (Fin d)) :
@@ -401,28 +410,13 @@ theorem centeredSampleCov_eq_sampleSecondMoment {m d : ℕ}
 
 /-- `Matrix.centeredSampleCov x` is always Hermitian. -/
 theorem isHermitian_centeredSampleCov {m d : ℕ} (x : Fin m → EuclideanSpace ℝ (Fin d)) :
-    (centeredSampleCov x).IsHermitian := by
-  rw [centeredSampleCov_eq_sampleSecondMoment]; exact TauCeti.isHermitian_sampleSecondMoment _
+    (centeredSampleCov x).IsHermitian :=
+  ProbabilityTheory.isHermitian_empiricalCovMatrix x
 
 /-- `Matrix.centeredSampleCov x` is always positive semidefinite. -/
 theorem posSemidef_centeredSampleCov {m d : ℕ} (x : Fin m → EuclideanSpace ℝ (Fin d)) :
-    (centeredSampleCov x).PosSemidef := by
-  rw [centeredSampleCov_eq_sampleSecondMoment]; exact TauCeti.posSemidef_sampleSecondMoment _
-
-private lemma l2_opNorm_vecMulVec_le {d : ℕ} (u v : EuclideanSpace ℝ (Fin d)) :
-    ‖vecMulVec u.ofLp v.ofLp‖ ≤ ‖u‖ * ‖v‖ := by
-  rw [Matrix.l2_opNorm_def, LinearEquiv.trans_apply]
-  refine ContinuousLinearMap.opNorm_le_bound _ (mul_nonneg (norm_nonneg u) (norm_nonneg v))
-    fun x ↦ ?_
-  have hact : (vecMulVec u.ofLp v.ofLp).toEuclideanLin x = ⟪v, x⟫_ℝ • u := by
-    apply WithLp.ofLp_injective 2; ext i
-    simp only [toLpLin_apply, mulVec, vecMulVec_apply, dotProduct, WithLp.ofLp_smul, Pi.smul_apply,
-      smul_eq_mul, PiLp.inner_apply, RCLike.inner_apply, conj_trivial]
-    rw [Finset.sum_mul]; exact Finset.sum_congr rfl fun j _ ↦ by ring
-  rw [LinearMap.coe_toContinuousLinearMap', hact, norm_smul, Real.norm_eq_abs]
-  calc |⟪v, x⟫_ℝ| * ‖u‖ ≤ (‖v‖ * ‖x‖) * ‖u‖ :=
-      mul_le_mul_of_nonneg_right (abs_real_inner_le_norm v x) (norm_nonneg u)
-    _ = ‖u‖ * ‖v‖ * ‖x‖ := by ring
+    (centeredSampleCov x).PosSemidef :=
+  ProbabilityTheory.posSemidef_empiricalCovMatrix x
 
 private lemma twoCluster_weights_props {m : ℕ} (G₁ : Finset (Fin m)) (hm₁ : 1 ≤ G₁.card)
     (hm₂ : 1 ≤ m - G₁.card) :
@@ -580,9 +574,7 @@ theorem centeredSampleCov_twoCluster_decomp {m d : ℕ} (G₁ : Finset (Fin m))
     calc Δ * ‖vecMulVec uStar.ofLp w.ofLp + vecMulVec w.ofLp uStar.ofLp‖
         ≤ Δ * (‖vecMulVec uStar.ofLp w.ofLp‖ + ‖vecMulVec w.ofLp uStar.ofLp‖) :=
           mul_le_mul_of_nonneg_left (norm_add_le _ _) hΔ_pos.le
-      _ ≤ Δ * (‖uStar‖ * ‖w‖ + ‖w‖ * ‖uStar‖) := mul_le_mul_of_nonneg_left
-          (add_le_add (l2_opNorm_vecMulVec_le uStar w) (l2_opNorm_vecMulVec_le w uStar)) hΔ_pos.le
-      _ = 2 * Δ * ‖w‖ := by rw [huStar_norm]; ring
+      _ = 2 * Δ * ‖w‖ := by simp [huStar_norm]; ring
 
 end CenteredSampleCov
 
@@ -600,14 +592,14 @@ private lemma log_nine_lt_three : Real.log 9 < 3 := by
   have h1 : (21 / 10 : ℝ) < Real.exp 1 := by linarith [Real.exp_one_gt_d9]
   have h3 : (9 : ℝ) < Real.exp 3 := by
     have hp := pow_lt_pow_left₀ h1 (by norm_num) (by norm_num : 3 ≠ 0)
-    rw [← Real.exp_nat_mul] at hp; norm_num at hp ⊢; linarith
+    rw [← Real.exp_natCast_mul] at hp; norm_num at hp ⊢; linarith
   exact (Real.log_lt_log (by norm_num) h3).trans_eq (Real.log_exp 3)
 
 private lemma log_three_lt_two : Real.log 3 < 2 := by
   have h1 : (2 : ℝ) < Real.exp 1 := by linarith [Real.exp_one_gt_d9]
   have h2 : (3 : ℝ) < Real.exp 2 := by
     have hp := pow_lt_pow_left₀ h1 (by norm_num) (by norm_num : 2 ≠ 0)
-    rw [← Real.exp_nat_mul] at hp; norm_num at hp ⊢; linarith
+    rw [← Real.exp_natCast_mul] at hp; norm_num at hp ⊢; linarith
   exact (Real.log_lt_log (by norm_num) h2).trans_eq (Real.log_exp 2)
 
 private lemma five_pow_exp_neg_five_le {d : ℕ} {δ L : ℝ} (hδ : 0 < δ)
@@ -616,7 +608,7 @@ private lemma five_pow_exp_neg_five_le {d : ℕ} {δ L : ℝ} (hδ : 0 < δ)
   calc 5 ^ d * Real.exp (-(5 * L))
       ≤ 5 ^ d * Real.exp (-(d * Real.log 5 + Real.log (3 / δ))) := by gcongr
     _ = Real.exp (d * Real.log 5) * Real.exp (-(d * Real.log 5 + Real.log (3 / δ))) := by
-        rw [Real.exp_nat_mul, Real.exp_log (by norm_num)]
+        rw [Real.exp_natCast_mul, Real.exp_log (by norm_num)]
     _ = Real.exp (-(Real.log (3 / δ))) := by rw [← Real.exp_add]; congr 1; ring
     _ = δ / 3 := by rw [Real.exp_neg, Real.exp_log (div_pos (by norm_num) hδ)]; field_simp [hδ.ne']
 
@@ -868,7 +860,7 @@ private lemma twoCluster_recovery_on_good_event {m d : ℕ} (hd : 1 ≤ d)
       (Matrix.vecMulVec ηbar.ofLp ηbar.ofLp)
     have h3 := norm_add_le (TauCeti.sampleSecondMoment (fun k ↦ (η k).ofLp) - E) E
     have h4 : ‖Matrix.vecMulVec ηbar.ofLp ηbar.ofLp‖ ≤ ‖ηbar‖ ^ 2 := by
-      simpa [sq] using Matrix.l2_opNorm_vecMulVec_le ηbar ηbar
+      simp [sq]
     linarith [hcross_norm]
   have hηbar_sq : ‖ηbar‖ ^ 2 ≤ 8 * ((m : ℝ)⁻¹ * (36 * (1 + 2 * C) * σ ^ 2)) * (5 * L) :=
     (pow_le_pow_left₀ (norm_nonneg ηbar) hηbar 2).trans_eq (Real.sq_sqrt (by positivity))

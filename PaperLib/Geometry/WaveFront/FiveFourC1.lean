@@ -47,6 +47,12 @@ entirely under standard Lean axioms:
 * `WaveFront.isCusp54C1At_cuspModel`, `WaveFront.isCusp54C1At_cuspFiveFourPlusModel`,
   `WaveFront.isCusp54C1At_cuspFiveFourMinusModel`,
   `WaveFront.not_isCusp54C1At_cuspModel_four_seven`.
+
+## References
+
+* Michał Zwierzyński, *Singularities of the Wigner Caustic and the Centre Symmetry Set of
+  Frontal Curves in the Euclidean Plane*, arXiv:2609.14653 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

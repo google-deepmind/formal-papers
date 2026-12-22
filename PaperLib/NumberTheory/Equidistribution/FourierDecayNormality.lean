@@ -54,6 +54,9 @@ for Rajchman measures), proved unconditionally under standard Lean axioms.
   Mathematics 1651, Springer, Berlin–Heidelberg, 1997, doi:10.1007/bfb0093404.
 - V. I. Bernik and M. M. Dodson, *Metric Diophantine Approximation on Manifolds*, Cambridge
   University Press, 1999, doi:10.1017/cbo9780511565991.
+* Ralf Stephan, *Isaac's Condition (TU) is false*, arXiv:2610.21899 (2026) (source licensed
+  under CC0 1.0).
+* Related companion mechanization (arXiv:2610.21899): https://github.com/rwst/lean-code.
 
 ## Tags
 
@@ -454,10 +457,10 @@ theorem ae_isNormalInBase_of_fourierDecay
   have hr1 : 1 < r := by omega
   have hr_ge1 : (1 : ℝ) ≤ (r : ℝ) := by exact_mod_cast (by omega : 1 ≤ r)
   have hall : ∀ᵐ z ∂μ, ∀ n : {n : ℕ // 0 < n}, ∀ m : ℕ,
-      IsEquidistributedModOne (fun i : ℕ ↦ ((r ^ n.1 : ℕ) : ℝ) ^ i * ((r : ℝ) ^ m * z)) :=
+      IsEquidistributedModOne (fun i : ℕ ↦ ((r ^ n.val : ℕ) : ℝ) ^ i * ((r : ℝ) ^ m * z)) :=
     MeasureTheory.ae_all_iff.mpr fun n ↦ MeasureTheory.ae_all_iff.mpr fun m ↦
       ae_isEquidistributedModOne_pow_mul_of_fourierDecay hσ hdecay
-        (hr.trans (Nat.le_self_pow n.2.ne' r)) (one_le_pow₀ hr_ge1)
+        (hr.trans (Nat.le_self_pow n.property.ne' r)) (one_le_pow₀ hr_ge1)
   filter_upwards [hall] with z hz
   exact ⟨hr1, fun n hn m ↦
     isSimplyNormal_of_isEquidistributedModOne_pow (Nat.one_lt_pow hn.ne' hr1) (hz ⟨n, hn⟩ m)⟩
@@ -498,9 +501,9 @@ theorem ae_isAbsolutelyNormal_of_hasPolynomialFourierDecay
     {μ : MeasureTheory.Measure ℝ} [MeasureTheory.IsProbabilityMeasure μ]
     (hμ : MeasureTheory.HasPolynomialFourierDecay μ) :
     ∀ᵐ z ∂μ, IsAbsolutelyNormal z := by
-  have hall : ∀ᵐ z ∂μ, ∀ r : {r : ℕ // 2 ≤ r}, IsNormalInBase r.1 z :=
+  have hall : ∀ᵐ z ∂μ, ∀ r : {r : ℕ // 2 ≤ r}, IsNormalInBase r.val z :=
     MeasureTheory.ae_all_iff.mpr fun r ↦
-      ae_isNormalInBase_of_hasPolynomialFourierDecay hμ r.2
+      ae_isNormalInBase_of_hasPolynomialFourierDecay hμ r.property
   filter_upwards [hall] with z hz r hr
   exact hz ⟨r, hr⟩
 

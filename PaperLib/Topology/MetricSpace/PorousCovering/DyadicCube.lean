@@ -35,6 +35,11 @@ and lattice ball-counting bounds.
   `Metric.thickening_subset_iUnion_gridCubeDilatedCoverFinset`,
   `Metric.disjoint_closure_dilatedGridCube_thickening`,
   `Metric.exists_axisCube_dyadicSubcube_eq_gridCube_of_closedBall`.
+
+## References
+
+* Nikolai A. Shirokov, Andrei V. Vasin, *On harmonic approximation of Lipschitz functions on
+  compacts in $\mathbb{R}^d$*, arXiv:2508.02798 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -173,7 +173,7 @@ theorem range_evalTop_eq_setOf_ringHom_of_isAffine :
   · rintro ⟨φ, rfl⟩
     exact ⟨φ.toRingHom, RingHom.ext fun k ↦ φ.commutes k, rfl⟩
   · rintro ⟨φ, hcomp, rfl⟩
-    exact ⟨@AlgHom.mk K Γ(X, ⊤) K _ _ _ alg _ φ fun k ↦ RingHom.congr_fun hcomp k, rfl⟩
+    exact ⟨{ φ with commutes' := fun k ↦ RingHom.congr_fun hcomp k }, rfl⟩
 
 /-- On an affine scheme `X` over `Spec K`, global section evaluation separates points of
 `X.Analytification K`. -/
@@ -256,7 +256,7 @@ theorem analyticTopology_eq_induced_of_isAffine :
     refine le_generateFrom fun S hS ↦ ?_
     obtain ⟨U, s, W, hW, rfl⟩ := hS
     choose M hM_open hpM hM_sub using fun p : basicSet U s W ↦
-      exists_piOpen_nhd_of_mem_basicSet hW p.2
+      exists_piOpen_nhd_of_mem_basicSet hW p.property
     have heq : basicSet U s W =
         (fun (q : X.Analytification K) (r : Γ(X, ⊤)) ↦ q.evalTop r) ⁻¹' (⋃ p, M p) := by
       ext q

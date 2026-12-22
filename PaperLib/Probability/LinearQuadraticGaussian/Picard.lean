@@ -78,7 +78,7 @@ private lemma brownianIntegrable_finsetSum {α : Type*} {ℱ : Filtration ℝ≥
     have h0 : (fun t ω ↦ ∑ a ∈ (∅ : Finset α), f a t ω) = 0 := by ext t ω; simp
     rw [h0]
     refine ⟨stronglyMeasurable_zero, fun T ↦ ?_⟩
-    rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
+    rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
     have hu0 : Function.uncurry (0 : ℝ≥0 → Ω → ℝ) = 0 := by ext ⟨t, ω⟩; rfl
     rw [hu0]
     exact MemLp.zero
@@ -95,7 +95,7 @@ private lemma brownianIntegrable_det_mul {ℱ : Filtration ℝ≥0 mΩ} {P : Mea
   have hpred : IsStronglyPredictable ℱ (fun s ω ↦ g s * H s ω) :=
     ((hg_meas.comp ℱ.measurable_fst_predictable).stronglyMeasurable).mul hH.isStronglyPredictable
   refine ⟨hpred, fun T ↦ ?_⟩
-  rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
   let B : ℝ := max 0 (sSup ((fun s ↦ |g s|) '' Set.Icc 0 T))
   have hm : AEStronglyMeasurable (fun p : ℝ≥0 × Ω ↦ g p.1 * H p.1 p.2)
       ((timeMeasure T).prod P) :=

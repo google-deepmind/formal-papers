@@ -1,8 +1,8 @@
 module
 
-public import PaperLib.Statistics.HighDimensional.SubgaussianProcess
 public import Mathlib.Probability.Distributions.Beta
 public import TauCeti.Probability.Distributions.Uniform.Sphere.Basic
+public import TauCeti.Probability.Moments.SubGaussian.Vector
 
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 import TauCeti.Probability.Distributions.Beta.Reflection
@@ -34,9 +34,9 @@ This module develops sharp variance-proxy moment-generating function bounds for 
    `exp (Var * (-3) ^ 2 / 2)` (driven by negative skewness `-1 / 135`), while on `betaMeasure 4 1`
    even the fourth central moment strictly exceeds the Gaussian fourth-order Taylor bound
    `3 * Var ^ 2`.
-5. **Uniform sphere sub-Gaussianity (`IsSubgaussianVec`) in arbitrary finite dimension**: for every
-   finite-dimensional Borel real inner product space `E`, the canonical inclusion of the unit
-   sphere `Metric.sphere (0 : E) 1 → E` is `(1 / dim E)`-sub-Gaussian under
+5. **Uniform sphere sub-Gaussianity (`TauCeti.IsSubgaussianVector`) in arbitrary finite dimension**:
+   for every finite-dimensional Borel real inner product space `E`, the canonical inclusion of the
+   unit sphere `Metric.sphere (0 : E) 1 → E` is `(1 / dim E)`-sub-Gaussian under
    `uniformSphereMeasure E`, and `1 / dim E` is optimal whenever `Nontrivial E`.
 
 ## Main declarations
@@ -68,17 +68,22 @@ This module develops sharp variance-proxy moment-generating function bounds for 
   `ProbabilityTheory.not_hasSubgaussianMGF_sub_mean_betaMeasure_two_one`,
   `ProbabilityTheory.variance_sq_div_eight_lt_fourth_central_moment_betaMeasure_four_one`:
   left-tail MGF and fourth-moment counterexamples for skewed Beta laws.
-- `ProbabilityTheory.isSubgaussianVec_coe_uniformSphereMeasure`,
+- `ProbabilityTheory.isSubgaussianVector_coe_uniformSphereMeasure`,
   `ProbabilityTheory.hasSubgaussianMGF_inner_uniformSphereMeasure`,
   `ProbabilityTheory.hasSubgaussianMGF_inner_uniformSphereMeasure_mul`,
-  `ProbabilityTheory.HasLaw.isSubgaussianVec_uniformSphereMeasure`,
-  `ProbabilityTheory.HasLaw.isSubgaussianVec_map_coe_uniformSphereMeasure`,
+  `ProbabilityTheory.HasLaw.isSubgaussianVector_uniformSphereMeasure`,
+  `ProbabilityTheory.HasLaw.isSubgaussianVector_map_coe_uniformSphereMeasure`,
   `ProbabilityTheory.HasLaw.hasSubgaussianMGF_inner_uniformSphereMeasure`,
-  `ProbabilityTheory.isSubgaussianVec_coe_uniformSphereMeasure_euclideanSpace`,
-  `ProbabilityTheory.isSubgaussianVec_coe_uniformSphereMeasure_fin`,
-  `ProbabilityTheory.HasLaw.isSubgaussianVec_uniformSphereMeasure_fin`,
-  `ProbabilityTheory.le_of_isSubgaussianVec_coe_uniformSphereMeasure`: sub-Gaussianity and proxy
+  `ProbabilityTheory.isSubgaussianVector_coe_uniformSphereMeasure_euclideanSpace`,
+  `ProbabilityTheory.isSubgaussianVector_coe_uniformSphereMeasure_fin`,
+  `ProbabilityTheory.HasLaw.isSubgaussianVector_uniformSphereMeasure_fin`,
+  `ProbabilityTheory.le_of_isSubgaussianVector_coe_uniformSphereMeasure`: sub-Gaussianity and proxy
   optimality for the uniform law on unit spheres in arbitrary finite dimension.
+
+## References
+
+* Yingru Li, *Probability Tools for Sequential Random Projection*, arXiv:2402.14026 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -216,10 +221,9 @@ private lemma integral_tilted_betaMeasure_recurrence {α β : ℝ} (hα : 0 < α
       rw [← Real.rpow_add_one h1x.ne', sub_add_cancel]
     simp only [h', P, hx_pm1, hx_p, h1x_b, p]
     ring
-  have hint : IntervalIntegrable h' volume 0 1 := by
-    refine (TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow hα hβ
-      ⟨le_rfl, zero_le_one⟩ ⟨zero_le_one, le_rfl⟩).mul_continuousOn ?_
-    exact (by fun_prop : Continuous fun x ↦ Real.exp (u * x) * P x).continuousOn
+  have hint : IntervalIntegrable h' volume 0 1 :=
+    (TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow hα hβ).mul_continuousOn
+      (by fun_prop : Continuous fun x ↦ Real.exp (u * x) * P x).continuousOn
   have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le zero_le_one hcont hderiv hint
   have hh0 : h 0 = 0 := by simp [h, Real.zero_rpow hp.ne']
   have hh1 : h 1 = 0 := by simp [h, Real.zero_rpow hβ.ne']
@@ -760,13 +764,20 @@ theorem HasLaw.hasSubgaussianMGF_map_centered_betaMeasure {Ω : Type*} {mΩ : Me
   rw [hZ.map_eq]
   exact hasSubgaussianMGF_id_map_centered_betaMeasure ha
 
+private lemma hasSubgaussianMGF_variance_le {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    {μ : Measure Ω} [IsZeroOrProbabilityMeasure μ] {X : Ω → ℝ} {c : ℝ≥0}
+    (hX : HasSubgaussianMGF X c μ) :
+    Var[X; μ] ≤ (c : ℝ) := by
+  rw [variance_eq_integral hX.aemeasurable, hX.integral_eq_zero]
+  simpa using hX.integral_sq_le
+
 /-- Optimality of the variance proxy `1 / (4 * (2 * a + 1))` for `x ↦ x - 1 / 2` under
 `betaMeasure a a`. -/
 theorem le_of_hasSubgaussianMGF_sub_half_betaMeasure_self {a : ℝ} (ha : 0 < a) {c : ℝ≥0}
     (hc : HasSubgaussianMGF (fun x ↦ x - 1 / 2) c (betaMeasure a a)) :
     1 / (4 * (2 * a + 1)) ≤ (c : ℝ) := by
   let _ : IsProbabilityMeasure (betaMeasure a a) := isProbabilityMeasureBeta ha ha
-  have hv := hc.variance_le
+  have hv := hasSubgaussianMGF_variance_le hc
   have hvar : Var[fun x ↦ x - 1 / 2; betaMeasure a a] = 1 / (4 * (2 * a + 1)) := by
     rw [show (fun x : ℝ ↦ x - 1 / 2) = fun x ↦ id x - 1 / 2 from rfl,
       variance_sub_const aestronglyMeasurable_id, variance_id_betaMeasure ha ha]
@@ -860,7 +871,7 @@ theorem mgf_sub_mean_betaMeasure_two_one_neg_three :
     change ∫ x, x ∂betaMeasure 2 1 = 2 / 3
     rw [integral_id_betaMeasure two_pos one_pos]; norm_num
   rw [mgf, hm, integral_betaMeasure_eq_one_div_beta_smul two_pos one_pos]
-  have hbeta : beta 2 1 = 1 / 2 := beta_one_right two_pos
+  have hbeta : beta 2 1 = 1 / 2 := beta_one_right zero_le_two
   rw [hbeta]
   simp_rw [smul_eq_mul]
   rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le zero_le_one]
@@ -980,14 +991,14 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 inner product space `E`, the canonical embedding `Metric.sphere (0 : E) 1 → E` is a
 `(1 / Module.finrank ℝ E)`-sub-Gaussian random vector under `uniformSphereMeasure E` (with
 `1 / 0 = 0` on the empty-sphere zero measure when `Module.finrank ℝ E = 0`). -/
-theorem isSubgaussianVec_coe_uniformSphereMeasure :
-    IsSubgaussianVec ((↑) : Metric.sphere (0 : E) 1 → E)
+theorem isSubgaussianVector_coe_uniformSphereMeasure :
+    TauCeti.IsSubgaussianVector ((↑) : Metric.sphere (0 : E) 1 → E)
       ⟨1 / (Module.finrank ℝ E : ℝ), by positivity⟩ (uniformSphereMeasure E) := by
   rcases Nat.eq_zero_or_pos (Module.finrank ℝ E) with hd0 | hd_pos
   · have : Subsingleton E := Module.finrank_zero_iff.mp hd0
     have hzero : uniformSphereMeasure E = 0 := Subsingleton.elim _ _
     rw [hzero]
-    exact IsSubgaussianVec.zero_measure
+    exact TauCeti.isSubgaussianVector_zero_measure
   · rcases eq_or_lt_of_le (Nat.succ_le_of_lt hd_pos) with hd1 | hd2
     · have hd1' : Module.finrank ℝ E = 1 := hd1.symm
       have : Nontrivial E := Module.nontrivial_of_finrank_pos hd_pos
@@ -995,8 +1006,7 @@ theorem isSubgaussianVec_coe_uniformSphereMeasure :
       let e : Metric.sphere (0 : E) 1 := ⟨‖v₀‖⁻¹ • v₀, by
         rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm,
           inv_mul_cancel₀ (norm_ne_zero_iff.mpr hv₀)]⟩
-      intro u
-      refine ⟨fun t ↦ ?_, fun t ↦ ?_⟩
+      refine TauCeti.isSubgaussianVector_def.mpr fun u ↦ ⟨fun t ↦ ?_, fun t ↦ ?_⟩
       · have h := integrable_exp_inner_uniformSphereMeasure (t • u)
         exact h.congr (ae_of_all _ fun x ↦ by dsimp only; rw [real_inner_smul_left])
       · have hmgf : mgf (fun x : Metric.sphere (0 : E) 1 ↦ inner ℝ u (x : E))
@@ -1011,17 +1021,17 @@ theorem isSubgaussianVec_coe_uniformSphereMeasure :
             _ = ‖u‖ ^ 2 * t ^ 2 := by rw [mul_pow, sq_abs, mul_comm]
         rw [hmgf]
         refine (Real.cosh_le_exp_half_sq _).trans (Real.exp_le_exp.mpr ?_)
-        have hgoal : ‖u‖ ^ 2 * (1 / (Module.finrank ℝ E : ℝ)) = ‖u‖ ^ 2 := by
-          rw [hd1', Nat.cast_one, div_one, mul_one]
+        have hgoal : (1 / (Module.finrank ℝ E : ℝ)) * ‖u‖ ^ 2 = ‖u‖ ^ 2 := by
+          rw [hd1', Nat.cast_one, div_one, one_mul]
         change (inner ℝ (t • u) (e : E)) ^ 2 / 2 ≤
-          (‖u‖ ^ 2 * (1 / (Module.finrank ℝ E : ℝ))) * t ^ 2 / 2
+          ((1 / (Module.finrank ℝ E : ℝ)) * ‖u‖ ^ 2) * t ^ 2 / 2
         rw [hgoal]
         exact div_le_div_of_nonneg_right hcs zero_le_two
     · let d := Module.finrank ℝ E
       have hd2' : 2 ≤ d := hd2
       have ha : 0 < ((d : ℝ) - 1) / 2 :=
         div_pos (sub_pos.mpr (by exact_mod_cast (lt_of_lt_of_le one_lt_two hd2'))) two_pos
-      intro u
+      refine TauCeti.isSubgaussianVector_def.mpr fun u ↦ ?_
       refine (HasSubgaussianMGF.id_map_iff (by fun_prop)).mp ?_
       rw [map_inner_uniformSphereMeasure hd2' u]
       have hmap : (betaMeasure (((d : ℝ) - 1) / 2) (((d : ℝ) - 1) / 2)).map
@@ -1032,55 +1042,57 @@ theorem isSubgaussianVec_coe_uniformSphereMeasure :
       rw [hmap]
       refine (HasSubgaussianMGF.id_map_iff (by fun_prop)).mpr ?_
       refine ((hasSubgaussianMGF_id_map_centered_betaMeasure ha).const_mul ‖u‖).mono ?_
-      have hd_pos_real : (0 : ℝ) < d := mod_cast hd_pos
       rw [← NNReal.coe_le_coe]
-      change ‖u‖ ^ 2 * (1 / (2 * (((d : ℝ) - 1) / 2) + 1)) ≤ ‖u‖ ^ 2 * (1 / (d : ℝ))
+      change ‖u‖ ^ 2 * (1 / (2 * (((d : ℝ) - 1) / 2) + 1)) ≤ (1 / (d : ℝ)) * ‖u‖ ^ 2
       have hden : 2 * (((d : ℝ) - 1) / 2) + 1 = (d : ℝ) := by ring
-      rw [hden]
+      rw [hden, mul_comm]
 
 /-- Every unit-ball linear observable `‖v‖ ≤ 1` on `Metric.sphere (0 : E) 1` is
 `(1 / Module.finrank ℝ E)`-sub-Gaussian under `uniformSphereMeasure E`. -/
 theorem hasSubgaussianMGF_inner_uniformSphereMeasure {v : E} (hv : ‖v‖ ≤ 1) :
     HasSubgaussianMGF (fun x : Metric.sphere (0 : E) 1 ↦ inner ℝ v (x : E))
       ⟨1 / (Module.finrank ℝ E : ℝ), by positivity⟩ (uniformSphereMeasure E) :=
-  isSubgaussianVec_coe_uniformSphereMeasure.hasSubgaussianMGF_inner_of_norm_le_one hv
+  (isSubgaussianVector_coe_uniformSphereMeasure.hasSubgaussianMGF_inner v).mono
+    (mul_le_of_le_one_right zero_le (pow_le_one₀ zero_le (by exact_mod_cast hv)))
 
 /-- Every linear observable `v : E` on `Metric.sphere (0 : E) 1` has a
-`(‖v‖ ^ 2 / Module.finrank ℝ E)`-sub-Gaussian MGF under `uniformSphereMeasure E`. -/
+`(1 / Module.finrank ℝ E * ‖v‖ ^ 2)`-sub-Gaussian MGF under `uniformSphereMeasure E`. -/
 theorem hasSubgaussianMGF_inner_uniformSphereMeasure_mul (v : E) :
     HasSubgaussianMGF (fun x : Metric.sphere (0 : E) 1 ↦ inner ℝ v (x : E))
-      (‖v‖₊ ^ 2 * ⟨1 / (Module.finrank ℝ E : ℝ), by positivity⟩) (uniformSphereMeasure E) :=
-  isSubgaussianVec_coe_uniformSphereMeasure.hasSubgaussianMGF_inner v
+      (⟨1 / (Module.finrank ℝ E : ℝ), by positivity⟩ * ‖v‖₊ ^ 2) (uniformSphereMeasure E) :=
+  isSubgaussianVector_coe_uniformSphereMeasure.hasSubgaussianMGF_inner v
 
 /-- `HasLaw` transfer: if `X : Ω → Metric.sphere (0 : E) 1` has law `uniformSphereMeasure E` under
 `P`, then its ambient embedding `fun ω ↦ (X ω : E)` is `(1 / Module.finrank ℝ E)`-sub-Gaussian. -/
-theorem HasLaw.isSubgaussianVec_uniformSphereMeasure {Ω : Type*} {mΩ : MeasurableSpace Ω}
+theorem HasLaw.isSubgaussianVector_uniformSphereMeasure {Ω : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} {X : Ω → Metric.sphere (0 : E) 1}
     (hX : HasLaw X (uniformSphereMeasure E) P) :
-    IsSubgaussianVec (fun ω ↦ (X ω : E))
-      ⟨1 / (Module.finrank ℝ E : ℝ), by positivity⟩ P := fun u ↦ by
+    TauCeti.IsSubgaussianVector (fun ω ↦ (X ω : E))
+      ⟨1 / (Module.finrank ℝ E : ℝ), by positivity⟩ P := by
+  refine TauCeti.isSubgaussianVector_def.mpr fun u ↦ ?_
   refine HasSubgaussianMGF.of_map hX.aemeasurable
     (X := fun x : Metric.sphere (0 : E) 1 ↦ inner ℝ u (x : E)) ?_
   rw [hX.map_eq]
-  exact isSubgaussianVec_coe_uniformSphereMeasure u
+  exact isSubgaussianVector_coe_uniformSphereMeasure.hasSubgaussianMGF_inner u
 
 /-- `HasLaw` transfer for an ambient random vector `Z : Ω → E` whose law is the pushforward
 `(uniformSphereMeasure E).map (↑)`. -/
-theorem HasLaw.isSubgaussianVec_map_coe_uniformSphereMeasure {Ω : Type*} {mΩ : MeasurableSpace Ω}
-    {P : Measure Ω} {Z : Ω → E}
+theorem HasLaw.isSubgaussianVector_map_coe_uniformSphereMeasure {Ω : Type*}
+    {mΩ : MeasurableSpace Ω} {P : Measure Ω} {Z : Ω → E}
     (hZ : HasLaw Z ((uniformSphereMeasure E).map ((↑) : Metric.sphere (0 : E) 1 → E)) P) :
-    IsSubgaussianVec Z ⟨1 / (Module.finrank ℝ E : ℝ), by positivity⟩ P := fun u ↦ by
+    TauCeti.IsSubgaussianVector Z ⟨1 / (Module.finrank ℝ E : ℝ), by positivity⟩ P := by
+  refine TauCeti.isSubgaussianVector_def.mpr fun u ↦ ?_
   have hinner : HasSubgaussianMGF (fun y : E ↦ inner ℝ u y)
-      (‖u‖₊ ^ 2 * ⟨1 / (Module.finrank ℝ E : ℝ), by positivity⟩)
+      (⟨1 / (Module.finrank ℝ E : ℝ), by positivity⟩ * ‖u‖₊ ^ 2)
       ((uniformSphereMeasure E).map ((↑) : Metric.sphere (0 : E) 1 → E)) := by
     have hmap : ((uniformSphereMeasure E).map ((↑) : Metric.sphere (0 : E) 1 → E)).map
         (fun y : E ↦ inner ℝ u y) =
         (uniformSphereMeasure E).map (fun x : Metric.sphere (0 : E) 1 ↦ inner ℝ u (x : E)) := by
-      rw [Measure.map_map (by fun_prop) measurable_subtype_coe]; rfl
+      rw [Measure.map_map (by fun_prop) measurable_subtypeVal]; rfl
     refine (HasSubgaussianMGF.id_map_iff (by fun_prop)).mp ?_
     rw [hmap]
     exact (HasSubgaussianMGF.id_map_iff (by fun_prop)).mpr
-      (isSubgaussianVec_coe_uniformSphereMeasure u)
+      (isSubgaussianVector_coe_uniformSphereMeasure.hasSubgaussianMGF_inner u)
   refine HasSubgaussianMGF.of_map hZ.aemeasurable (X := fun y : E ↦ inner ℝ u y) ?_
   rwa [hZ.map_eq]
 
@@ -1090,18 +1102,24 @@ theorem HasLaw.hasSubgaussianMGF_inner_uniformSphereMeasure {Ω : Type*} {mΩ : 
     (hX : HasLaw X (uniformSphereMeasure E) P) {v : E} (hv : ‖v‖ ≤ 1) :
     HasSubgaussianMGF (fun ω ↦ inner ℝ v (X ω : E))
       ⟨1 / (Module.finrank ℝ E : ℝ), by positivity⟩ P :=
-  hX.isSubgaussianVec_uniformSphereMeasure.hasSubgaussianMGF_inner_of_norm_le_one hv
+  (hX.isSubgaussianVector_uniformSphereMeasure.hasSubgaussianMGF_inner v).mono
+    (mul_le_of_le_one_right zero_le (pow_le_one₀ zero_le (by exact_mod_cast hv)))
 
 /-- Optimality of the `1 / Module.finrank ℝ E` sub-Gaussian variance proxy on the unit sphere in
 every positive dimension (`[Nontrivial E]`). -/
-theorem le_of_isSubgaussianVec_coe_uniformSphereMeasure [Nontrivial E] {c : ℝ≥0}
-    (hc : IsSubgaussianVec ((↑) : Metric.sphere (0 : E) 1 → E) c (uniformSphereMeasure E)) :
+theorem le_of_isSubgaussianVector_coe_uniformSphereMeasure [Nontrivial E] {c : ℝ≥0}
+    (hc : TauCeti.IsSubgaussianVector ((↑) : Metric.sphere (0 : E) 1 → E) c
+      (uniformSphereMeasure E)) :
     1 / (Module.finrank ℝ E : ℝ) ≤ (c : ℝ) := by
   obtain ⟨v₀, hv₀⟩ := exists_ne (0 : E)
   let u : E := ‖v₀‖⁻¹ • v₀
   have hu : ‖u‖ = 1 := by
     simp [u, norm_smul, inv_mul_cancel₀ (norm_ne_zero_iff.mpr hv₀)]
-  have hv := (hc.hasSubgaussianMGF_inner_of_norm_le_one hu.le).variance_le
+  have hu_nn : ‖u‖₊ = 1 := NNReal.eq hu
+  have hsub : HasSubgaussianMGF (fun x : Metric.sphere (0 : E) 1 ↦ inner ℝ u (x : E)) c
+      (uniformSphereMeasure E) := by
+    simpa [hu_nn] using hc.hasSubgaussianMGF_inner u
+  have hv := hasSubgaussianMGF_variance_le hsub
   rwa [variance_inner_uniformSphereMeasure, hu, one_pow] at hv
 
 end UniformSphereSubgaussian
@@ -1110,31 +1128,32 @@ section EuclideanSphereCorollaries
 
 /-- Uniform sphere sub-Gaussianity on `EuclideanSpace ℝ ι` with variance proxy
 `1 / Fintype.card ι`. -/
-theorem isSubgaussianVec_coe_uniformSphereMeasure_euclideanSpace {ι : Type*} [Fintype ι] :
-    IsSubgaussianVec ((↑) : Metric.sphere (0 : EuclideanSpace ℝ ι) 1 → EuclideanSpace ℝ ι)
+theorem isSubgaussianVector_coe_uniformSphereMeasure_euclideanSpace {ι : Type*} [Fintype ι] :
+    TauCeti.IsSubgaussianVector
+      ((↑) : Metric.sphere (0 : EuclideanSpace ℝ ι) 1 → EuclideanSpace ℝ ι)
       ⟨1 / (Fintype.card ι : ℝ), by positivity⟩
       (uniformSphereMeasure (EuclideanSpace ℝ ι)) := by
-  refine (isSubgaussianVec_coe_uniformSphereMeasure (E := EuclideanSpace ℝ ι)).mono ?_
+  refine (isSubgaussianVector_coe_uniformSphereMeasure (E := EuclideanSpace ℝ ι)).mono ?_
   change 1 / (Module.finrank ℝ (EuclideanSpace ℝ ι) : ℝ) ≤ 1 / (Fintype.card ι : ℝ)
   rw [finrank_euclideanSpace]
 
 /-- Uniform sphere sub-Gaussianity on `EuclideanSpace ℝ (Fin M)` with variance proxy `1 / M`. -/
-theorem isSubgaussianVec_coe_uniformSphereMeasure_fin (M : ℕ) :
-    IsSubgaussianVec ((↑) : Metric.sphere (0 : EuclideanSpace ℝ (Fin M)) 1 →
-        EuclideanSpace ℝ (Fin M))
+theorem isSubgaussianVector_coe_uniformSphereMeasure_fin (M : ℕ) :
+    TauCeti.IsSubgaussianVector
+      ((↑) : Metric.sphere (0 : EuclideanSpace ℝ (Fin M)) 1 → EuclideanSpace ℝ (Fin M))
       ⟨1 / (M : ℝ), by positivity⟩ (uniformSphereMeasure (EuclideanSpace ℝ (Fin M))) := by
-  refine (isSubgaussianVec_coe_uniformSphereMeasure_euclideanSpace (ι := Fin M)).mono ?_
+  refine (isSubgaussianVector_coe_uniformSphereMeasure_euclideanSpace (ι := Fin M)).mono ?_
   change 1 / (Fintype.card (Fin M) : ℝ) ≤ 1 / (M : ℝ)
   rw [Fintype.card_fin]
 
-/-- `HasLaw` transfer of `isSubgaussianVec_coe_uniformSphereMeasure_fin` on
+/-- `HasLaw` transfer of `isSubgaussianVector_coe_uniformSphereMeasure_fin` on
 `EuclideanSpace ℝ (Fin M)`. -/
-theorem HasLaw.isSubgaussianVec_uniformSphereMeasure_fin {Ω : Type*} {mΩ : MeasurableSpace Ω}
+theorem HasLaw.isSubgaussianVector_uniformSphereMeasure_fin {Ω : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} {M : ℕ} {X : Ω → Metric.sphere (0 : EuclideanSpace ℝ (Fin M)) 1}
     (hX : HasLaw X (uniformSphereMeasure (EuclideanSpace ℝ (Fin M))) P) :
-    IsSubgaussianVec (fun ω ↦ (X ω : EuclideanSpace ℝ (Fin M)))
+    TauCeti.IsSubgaussianVector (fun ω ↦ (X ω : EuclideanSpace ℝ (Fin M)))
       ⟨1 / (M : ℝ), by positivity⟩ P := by
-  refine hX.isSubgaussianVec_uniformSphereMeasure.mono ?_
+  refine hX.isSubgaussianVector_uniformSphereMeasure.mono ?_
   change 1 / (Module.finrank ℝ (EuclideanSpace ℝ (Fin M)) : ℝ) ≤ 1 / (M : ℝ)
   rw [finrank_euclideanSpace, Fintype.card_fin]
 

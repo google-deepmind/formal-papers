@@ -52,6 +52,12 @@ periodic-compatible knot sequences, and isoparametric lifting on top of
   `BSpline.finrank_pushforward_hierarchicalBasis_eq_card`,
   `BSpline.exists_quadratic_hierarchical_witness`, `BSpline.exists_periodic_cubic_witness`,
   `BSpline.exists_not_isPeriodicCompatKnot`
+
+## References
+
+* Antonella Falini, Carlotta Giannelli, Tadej Kanduc, Maria Lucia Sampoli, Alessandra Sestini,
+  *An adaptive IGA-BEM with hierarchical B-splines based on quasi-interpolation quadrature
+  schemes*, arXiv:1807.03563 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -128,13 +134,13 @@ theorem openCell_def (k : ℕ → ℝ) (p c : ℕ) :
 noncomputable def splineSpaceAtLevel (k₀ : ℕ → ℝ) (p m₀ ℓ : ℕ) : Submodule ℝ (ℝ → ℝ) :=
   Submodule.span ℝ
     (Set.range fun j : Fin (numBasis p (iteratedNumKnots p m₀ ℓ)) ↦
-      basisAtLevel k₀ p m₀ ℓ j.1)
+      basisAtLevel k₀ p m₀ ℓ j.val)
 
 theorem splineSpaceAtLevel_def (k₀ : ℕ → ℝ) (p m₀ ℓ : ℕ) :
     splineSpaceAtLevel k₀ p m₀ ℓ =
       Submodule.span ℝ
         (Set.range fun j : Fin (numBasis p (iteratedNumKnots p m₀ ℓ)) ↦
-          basisAtLevel k₀ p m₀ ℓ j.1) := rfl
+          basisAtLevel k₀ p m₀ ℓ j.val) := rfl
 
 /-- The lower bound `2 * (p + 1) ≤ iteratedNumKnots p m₀ ℓ` is preserved at all levels `ℓ`. -/
 theorem two_mul_le_iteratedNumKnots {p m₀ : ℕ} (hm₀ : 2 * (p + 1) ≤ m₀) (ℓ : ℕ) :
@@ -421,12 +427,12 @@ theorem basisAtLevel_mem_splineSpaceAtLevel {k₀ : ℕ → ℝ} {p m₀ : ℕ} 
   obtain ⟨c, _, hsum⟩ := exists_nonneg_coeffs_basisAtLevel_eq_sum hk₀ hℓ hj
   have heq : basisAtLevel k₀ p m₀ ℓ₁ j =
       ∑ q : Fin (numBasis p (iteratedNumKnots p m₀ ℓ₂)),
-        c q.1 • basisAtLevel k₀ p m₀ ℓ₂ q.1 := by
+        c q.val • basisAtLevel k₀ p m₀ ℓ₂ q.val := by
     ext x; rw [Finset.sum_apply]; simp only [Pi.smul_apply, smul_eq_mul]
     rw [hsum x, Fin.sum_univ_eq_sum_range (fun q ↦ c q * basisAtLevel k₀ p m₀ ℓ₂ q x)]
   rw [heq]
   exact Submodule.sum_mem _ fun q _ ↦
-    Submodule.smul_mem _ (c q.1) (Submodule.subset_span ⟨q, rfl⟩)
+    Submodule.smul_mem _ (c q.val) (Submodule.subset_span ⟨q, rfl⟩)
 
 /-- Nestedness of dyadic spline spaces: `ℓ₁ ≤ ℓ₂` implies
   `splineSpaceAtLevel k₀ p m₀ ℓ₁ ≤ splineSpaceAtLevel k₀ p m₀ ℓ₂`. -/
@@ -925,7 +931,7 @@ theorem linearIndependent_hierarchicalBasis_on_Icc {k₀ : ℕ → ℝ} {p m₀ 
     {a b : ℝ} {Ω : ℕ → Set ℝ} (hk₀ : IsSimpleOpenKnot k₀ p m₀ a b)
     (hΩ : IsNestedSubdomainHierarchy k₀ p m₀ M a b Ω) :
     LinearIndependent ℝ (fun idx : activeHierarchicalBasis k₀ p m₀ M Ω ↦
-      fun x : Set.Icc a b ↦ hierarchicalBasis k₀ p m₀ idx.1.1 idx.1.2 x.1) := by
+      fun x : Set.Icc a b ↦ hierarchicalBasis k₀ p m₀ idx.val.1 idx.val.2 x.val) := by
   classical
   rw [Fintype.linearIndependent_iff]; intro g hg
   let coeff : ℕ × ℕ → ℝ := fun idx ↦
@@ -937,18 +943,18 @@ theorem linearIndependent_hierarchicalBasis_on_Icc {k₀ : ℕ → ℝ} {p m₀ 
     refine Finset.sum_congr rfl fun idx _ ↦ ?_
     dsimp [coeff]; split_ifs with hmem
     · rfl
-    · exact absurd idx.2 hmem)
-  intro idx; have h := hzero idx.1 idx.2; dsimp [coeff] at h
+    · exact absurd idx.property hmem)
+  intro idx; have h := hzero idx.val idx.property; dsimp [coeff] at h
   split_ifs at h with hmem
   · exact h
-  · exact absurd idx.2 hmem
+  · exact absurd idx.property hmem
 
 /-- **Linear independence of active hierarchical B-splines on `ℝ`**. -/
 theorem linearIndependent_hierarchicalBasis {k₀ : ℕ → ℝ} {p m₀ M : ℕ}
     {a b : ℝ} {Ω : ℕ → Set ℝ} (hk₀ : IsSimpleOpenKnot k₀ p m₀ a b)
     (hΩ : IsNestedSubdomainHierarchy k₀ p m₀ M a b Ω) :
     LinearIndependent ℝ (fun idx : activeHierarchicalBasis k₀ p m₀ M Ω ↦
-      hierarchicalBasis k₀ p m₀ idx.1.1 idx.1.2) := by
+      hierarchicalBasis k₀ p m₀ idx.val.1 idx.val.2) := by
   classical
   rw [Fintype.linearIndependent_iff]; intro g hg
   refine Fintype.linearIndependent_iff.mp (linearIndependent_hierarchicalBasis_on_Icc hk₀ hΩ) g ?_
@@ -1211,16 +1217,16 @@ theorem isPeriodicExtendedDomain_support_subset_iff {t : ℕ → ℝ} {d N : ℕ
 /-- Reference hierarchical B-spline basis restricted to `Set.Icc a b`. -/
 noncomputable def refHierarchicalBasis (k₀ : ℕ → ℝ) (p m₀ M : ℕ) (a b : ℝ)
     (Ω : ℕ → Set ℝ) (idx : activeHierarchicalBasis k₀ p m₀ M Ω) (ξ : Set.Icc a b) : ℝ :=
-  hierarchicalBasis k₀ p m₀ idx.1.1 idx.1.2 ξ.1
+  hierarchicalBasis k₀ p m₀ idx.val.1 idx.val.2 ξ.val
 
 theorem refHierarchicalBasis_def (k₀ : ℕ → ℝ) (p m₀ M : ℕ) (a b : ℝ) (Ω : ℕ → Set ℝ) :
     refHierarchicalBasis k₀ p m₀ M a b Ω = fun idx ξ ↦
-      hierarchicalBasis k₀ p m₀ idx.1.1 idx.1.2 ξ.1 := rfl
+      hierarchicalBasis k₀ p m₀ idx.val.1 idx.val.2 ξ.val := rfl
 
 @[simp, grind =] theorem refHierarchicalBasis_apply (k₀ : ℕ → ℝ) (p m₀ M : ℕ) (a b : ℝ)
     (Ω : ℕ → Set ℝ) (idx : activeHierarchicalBasis k₀ p m₀ M Ω) (ξ : Set.Icc a b) :
     refHierarchicalBasis k₀ p m₀ M a b Ω idx ξ =
-      hierarchicalBasis k₀ p m₀ idx.1.1 idx.1.2 ξ.1 := rfl
+      hierarchicalBasis k₀ p m₀ idx.val.1 idx.val.2 ξ.val := rfl
 
 /-- **Linear independence of the isoparametrically lifted physical hierarchical basis**. -/
 theorem linearIndependent_pushforward_hierarchicalBasis {k₀ : ℕ → ℝ} {p m₀ M : ℕ}
@@ -1259,7 +1265,7 @@ theorem exists_quadratic_hierarchical_witness :
       (⋃ idx ∈ activeHierarchicalCells k₀ 2 7 2 Ω,
         closedCell (iteratedBisectKnot k₀ 2 7 idx.1) 2 idx.2) = Set.Icc 0 1 ∧
       LinearIndependent ℝ (fun idx : activeHierarchicalBasis k₀ 2 7 2 Ω ↦
-        hierarchicalBasis k₀ 2 7 idx.1.1 idx.1.2) ∧
+        hierarchicalBasis k₀ 2 7 idx.val.1 idx.val.2) ∧
       Module.finrank ℝ (Isoparametric.space (Equiv.refl (Set.Icc (0 : ℝ) 1))
         (refHierarchicalBasis k₀ 2 7 2 0 1 Ω)) = 5 := by
   intro k₀ Ω

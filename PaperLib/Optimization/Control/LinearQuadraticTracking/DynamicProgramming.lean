@@ -71,6 +71,12 @@ handling empty index types (`IsEmpty n`, `IsEmpty m`) without extra hypotheses:
   `PaperLib.Matrix.lqtFiniteCost_lqtDdpControl_lt`.
 - `PaperLib.Matrix.lqtFinTwoTrackingWitness`, `PaperLib.Matrix.lqtFinTwoSharpness_zeroPenalty`,
   `PaperLib.Matrix.lqtFinTwoSharpness_negDef`.
+
+## References
+
+* Kun Cao, Muqing Cao, Shenghai Yuan, Lihua Xie, *DIRECT: A Differential Dynamic Programming
+  Based Framework for Trajectory Generation*, arXiv:2109.04686 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

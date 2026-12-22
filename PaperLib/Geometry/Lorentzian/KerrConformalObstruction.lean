@@ -21,6 +21,11 @@ that `IsAnnihilatingPrincipalVMinus` fails everywhere on non-flat ingoing Kerr--
 holds identically on Ehlers--Kundt type B1 spacetimes, and the resulting non-existence of local
 isometric or local conformal embeddings from any nonempty open subset of Ehlers--Kundt type B1 into
 any ingoing Kerr--NUT spacetime.
+
+## References
+
+* A. García-Parrado, *An ideal conformally covariant characterization of the Kerr conformal
+  structure*, arXiv:2308.04783 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -110,16 +115,16 @@ end Helpers
 section KerrNUTInvariants
 
 private lemma kerrNUT_zeta_ne_zero {a₀ n₀ : ℝ} (x : kerrNUTDomain a₀ n₀) :
-    (x.1 1 : ℂ) + Complex.I * (kerrNUTRho a₀ n₀ x.1 : ℂ) ≠ 0 := by
-  intro h; have hs := kerrNUTSigma_pos x.2
-  rw [kerrNUTSigma_def, show x.1 1 = 0 by simpa using congrArg Complex.re h,
-    show kerrNUTRho a₀ n₀ x.1 = 0 by simpa using congrArg Complex.im h] at hs; norm_num at hs
+    (x.val 1 : ℂ) + Complex.I * (kerrNUTRho a₀ n₀ x.val : ℂ) ≠ 0 := by
+  intro h; have hs := kerrNUTSigma_pos x.property
+  rw [kerrNUTSigma_def, show x.val 1 = 0 by simpa using congrArg Complex.re h,
+    show kerrNUTRho a₀ n₀ x.val = 0 by simpa using congrArg Complex.im h] at hs; norm_num at hs
 
 /-- For all `(M₀, a₀, n₀)`, `weylScalarW` of `ingoingKerrNUTMetric` equals `kerrNUTWeylW`. -/
 theorem weylScalarW_ingoingKerrNUTMetric_eq_kerrNUTWeylW (M₀ a₀ n₀ : ℝ)
     (x : kerrNUTDomain a₀ n₀) :
     weylScalarW (ingoingKerrNUTMetric M₀ a₀ n₀) (kerrNUTOrientation a₀ n₀) x =
-      kerrNUTWeylW M₀ a₀ n₀ x.1 := by
+      kerrNUTWeylW M₀ a₀ n₀ x.val := by
   rw [weylScalarW_ingoingKerrNUTMetric]; split_ifs with h
   · simp [h.1, h.2, kerrNUTWeylW_def]
   · rfl
@@ -127,32 +132,32 @@ theorem weylScalarW_ingoingKerrNUTMetric_eq_kerrNUTWeylW (M₀ a₀ n₀ : ℝ)
 private lemma hasFDerivAt_kerrNUTWeylW (M₀ a₀ n₀ : ℝ) (x : kerrNUTDomain a₀ n₀) :
     HasFDerivAt (kerrNUTWeylW M₀ a₀ n₀)
       ((3 * ((M₀ : ℂ) + Complex.I * (n₀ : ℂ)) /
-        ((x.1 1 : ℂ) + Complex.I * (kerrNUTRho a₀ n₀ x.1 : ℂ)) ^ 4) •
+        ((x.val 1 : ℂ) + Complex.I * (kerrNUTRho a₀ n₀ x.val : ℂ)) ^ 4) •
         (Complex.ofRealCLM.comp (proj4 1) +
-          (Complex.I * (a₀ : ℂ)) • Complex.ofRealCLM.comp (proj4 2))) x.1 := by
+          (Complex.I * (a₀ : ℂ)) • Complex.ofRealCLM.comp (proj4 2))) x.val := by
   let ζ : E4 → ℂ := fun z ↦ (z 1 : ℂ) + Complex.I * (kerrNUTRho a₀ n₀ z : ℂ)
   let Lζ : E4 →L[ℝ] ℂ :=
     Complex.ofRealCLM.comp (proj4 1) + (Complex.I * (a₀ : ℂ)) • Complex.ofRealCLM.comp (proj4 2)
-  have hζ : HasFDerivAt ζ Lζ x.1 := by
-    have h1 := Complex.ofRealCLM.hasFDerivAt.comp x.1 (proj4 1).hasFDerivAt
-    have hrho : HasFDerivAt (kerrNUTRho a₀ n₀) (a₀ • proj4 2) x.1 :=
-      (((hasFDerivAt_const n₀ x.1).add ((proj4 2).hasFDerivAt.const_mul a₀)).congr_fderiv
+  have hζ : HasFDerivAt ζ Lζ x.val := by
+    have h1 := Complex.ofRealCLM.hasFDerivAt.comp x.val (proj4 1).hasFDerivAt
+    have hrho : HasFDerivAt (kerrNUTRho a₀ n₀) (a₀ • proj4 2) x.val :=
+      (((hasFDerivAt_const n₀ x.val).add ((proj4 2).hasFDerivAt.const_mul a₀)).congr_fderiv
         (by ext v; simp)).congr_of_eventuallyEq
         (Eventually.of_forall fun z ↦ by simp [kerrNUTRho_def, proj4])
     have h2 : HasFDerivAt (fun z : E4 ↦ (kerrNUTRho a₀ n₀ z : ℂ))
-        ((a₀ : ℂ) • Complex.ofRealCLM.comp (proj4 2)) x.1 :=
-      (Complex.ofRealCLM.hasFDerivAt.comp x.1 hrho).congr_fderiv (by ext v; simp)
+        ((a₀ : ℂ) • Complex.ofRealCLM.comp (proj4 2)) x.val :=
+      (Complex.ofRealCLM.hasFDerivAt.comp x.val hrho).congr_fderiv (by ext v; simp)
     exact ((h1.add (h2.const_smul Complex.I)).congr_fderiv
       (by ext v; simp [Lζ, mul_assoc])).congr_of_eventuallyEq
       (Eventually.of_forall fun z ↦ by simp [ζ, proj4])
-  have hζne : ζ x.1 ≠ 0 := kerrNUT_zeta_ne_zero x
+  have hζne : ζ x.val ≠ 0 := kerrNUT_zeta_ne_zero x
   have hpow : HasDerivAt (fun w : ℂ ↦ -((M₀ : ℂ) + Complex.I * (n₀ : ℂ)) * (w ^ 3)⁻¹)
-      (3 * ((M₀ : ℂ) + Complex.I * (n₀ : ℂ)) / ζ x.1 ^ 4) (ζ x.1) := by
-    have h3 : HasDerivAt (fun w : ℂ ↦ w ^ 3) (3 * ζ x.1 ^ 2) (ζ x.1) := by
-      simpa using hasDerivAt_pow 3 (ζ x.1)
+      (3 * ((M₀ : ℂ) + Complex.I * (n₀ : ℂ)) / ζ x.val ^ 4) (ζ x.val) := by
+    have h3 : HasDerivAt (fun w : ℂ ↦ w ^ 3) (3 * ζ x.val ^ 2) (ζ x.val) := by
+      simpa using hasDerivAt_pow 3 (ζ x.val)
     convert (h3.inv (pow_ne_zero 3 hζne)).const_mul (-((M₀ : ℂ) + Complex.I * (n₀ : ℂ))) using 1
     field_simp [hζne]
-  refine (((hpow.hasFDerivAt.restrictScalars ℝ).comp x.1 hζ).congr_of_eventuallyEq
+  refine (((hpow.hasFDerivAt.restrictScalars ℝ).comp x.val hζ).congr_of_eventuallyEq
     (Eventually.of_forall fun z ↦ by
       simp only [Function.comp_def, kerrNUTWeylW_def, ζ, div_eq_mul_inv])).congr_fderiv ?_
   ext v; simp [Lζ, ζ, mul_comm]
@@ -162,12 +167,12 @@ theorem gradWeylScalarW_ingoingKerrNUTMetric_apply (M₀ a₀ n₀ : ℝ) (x : k
     (u : TangentSpace 𝓘(ℝ, E4) x) :
     gradWeylScalarW (ingoingKerrNUTMetric M₀ a₀ n₀) (kerrNUTOrientation a₀ n₀) x u =
       3 * ((M₀ : ℂ) + Complex.I * (n₀ : ℂ)) /
-        ((x.1 1 : ℂ) + Complex.I * (kerrNUTRho a₀ n₀ x.1 : ℂ)) ^ 4 *
+        ((x.val 1 : ℂ) + Complex.I * (kerrNUTRho a₀ n₀ x.val : ℂ)) ^ 4 *
         ((mvfderiv 𝓘(ℝ, E4) Subtype.val x u 1 : ℂ) +
           Complex.I * (a₀ : ℂ) * (mvfderiv 𝓘(ℝ, E4) Subtype.val x u 2 : ℂ)) := by
   have hd := hasFDerivAt_kerrNUTWeylW M₀ a₀ n₀ x
   have hsub : MDiffAt (Subtype.val : kerrNUTDomain a₀ n₀ → E4) x :=
-    (contMDiff_subtype_val (I := 𝓘(ℝ, E4)) (U := kerrNUTDomain a₀ n₀) (n := ∞)).mdifferentiableAt
+    (contMDiff_subtypeVal (I := 𝓘(ℝ, E4)) (U := kerrNUTDomain a₀ n₀) (n := ∞)).mdifferentiableAt
       (by simp)
   have hre : (fun y : kerrNUTDomain a₀ n₀ ↦
       (weylScalarW (ingoingKerrNUTMetric M₀ a₀ n₀) (kerrNUTOrientation a₀ n₀) y).re) =
@@ -177,8 +182,8 @@ theorem gradWeylScalarW_ingoingKerrNUTMetric_apply (M₀ a₀ n₀ : ℝ) (x : k
       (weylScalarW (ingoingKerrNUTMetric M₀ a₀ n₀) (kerrNUTOrientation a₀ n₀) y).im) =
       (Complex.imCLM ∘ kerrNUTWeylW M₀ a₀ n₀) ∘ Subtype.val :=
     funext fun y ↦ congrArg Complex.im (weylScalarW_ingoingKerrNUTMetric_eq_kerrNUTWeylW M₀ a₀ n₀ y)
-  have hdre := Complex.reCLM.hasFDerivAt.comp x.1 hd
-  have hdim := Complex.imCLM.hasFDerivAt.comp x.1 hd
+  have hdre := Complex.reCLM.hasFDerivAt.comp x.val hd
+  have hdim := Complex.imCLM.hasFDerivAt.comp x.val hd
   rw [gradWeylScalarW_apply, hre, him,
     TauCeti.mvfderiv_comp_apply_of_differentiableAt hdre.differentiableAt hsub,
     TauCeti.mvfderiv_comp_apply_of_differentiableAt hdim.differentiableAt hsub,
@@ -196,9 +201,9 @@ theorem gradWeylScalarW_kerrNUTRationalFrame (M₀ a₀ n₀ : ℝ) (x : kerrNUT
         (kerrNUTRationalFrame a₀ n₀ i x) =
       match i with
       | 1 => 3 * ((M₀ : ℂ) + Complex.I * (n₀ : ℂ)) /
-          ((x.1 1 : ℂ) + Complex.I * (kerrNUTRho a₀ n₀ x.1 : ℂ)) ^ 4
+          ((x.val 1 : ℂ) + Complex.I * (kerrNUTRho a₀ n₀ x.val : ℂ)) ^ 4
       | 2 => 3 * Complex.I * (a₀ : ℂ) * ((M₀ : ℂ) + Complex.I * (n₀ : ℂ)) /
-          ((x.1 1 : ℂ) + Complex.I * (kerrNUTRho a₀ n₀ x.1 : ℂ)) ^ 4 | _ => 0 := by
+          ((x.val 1 : ℂ) + Complex.I * (kerrNUTRho a₀ n₀ x.val : ℂ)) ^ 4 | _ => 0 := by
   rw [gradWeylScalarW_ingoingKerrNUTMetric_apply]
   rcases fin4_cases i with rfl | rfl | rfl | rfl <;>
     simp only [mvfderiv_subtype_val_kerrNUTRationalFrame, PiLp.add_apply, PiLp.smul_apply,
@@ -210,13 +215,13 @@ theorem gradWeylScalarW_kerrNUTLorentzBasis (M₀ a₀ n₀ : ℝ) (x : kerrNUTD
     gradWeylScalarW (ingoingKerrNUTMetric M₀ a₀ n₀) (kerrNUTOrientation a₀ n₀) x
         (kerrNUTLorentzBasis M₀ a₀ n₀ x i) =
       let lam := 3 * ((M₀ : ℂ) + Complex.I * (n₀ : ℂ)) /
-        ((x.1 1 : ℂ) + Complex.I * (kerrNUTRho a₀ n₀ x.1 : ℂ)) ^ 4
+        ((x.val 1 : ℂ) + Complex.I * (kerrNUTRho a₀ n₀ x.val : ℂ)) ^ 4
       match i with
-      | 0 => ((1 / Real.sqrt 2 * (kerrNUTDelta M₀ a₀ n₀ x.1 / (2 * kerrNUTSigma a₀ n₀ x.1) - 1)
+      | 0 => ((1 / Real.sqrt 2 * (kerrNUTDelta M₀ a₀ n₀ x.val / (2 * kerrNUTSigma a₀ n₀ x.val) - 1)
           : ℝ) : ℂ) * lam
-      | 1 => ((1 / Real.sqrt 2 * (kerrNUTDelta M₀ a₀ n₀ x.1 / (2 * kerrNUTSigma a₀ n₀ x.1) + 1)
+      | 1 => ((1 / Real.sqrt 2 * (kerrNUTDelta M₀ a₀ n₀ x.val / (2 * kerrNUTSigma a₀ n₀ x.val) + 1)
           : ℝ) : ℂ) * lam
-      | 2 => ((Real.sqrt (kerrNUTP x.1 / kerrNUTSigma a₀ n₀ x.1) : ℝ) : ℂ) *
+      | 2 => ((Real.sqrt (kerrNUTP x.val / kerrNUTSigma a₀ n₀ x.val) : ℝ) : ℂ) *
           (Complex.I * (a₀ : ℂ) * lam) | 3 => 0 := by
   rw [kerrNUTLorentzBasis_apply, kerrNUTLorentzFrame_def]
   rcases fin4_cases i with rfl | rfl | rfl | rfl <;>
@@ -234,42 +239,42 @@ theorem conformalWeylOneForm_ingoingKerrNUTMetric (M₀ a₀ n₀ : ℝ) (x : ke
 theorem weylGradSqScalar_ingoingKerrNUTMetric (M₀ a₀ n₀ : ℝ) (x : kerrNUTDomain a₀ n₀) :
     weylGradSqScalar (ingoingKerrNUTMetric M₀ a₀ n₀) (kerrNUTOrientation a₀ n₀) x =
       9 * ((M₀ : ℂ) + Complex.I * (n₀ : ℂ)) ^ 2 *
-        ((kerrNUTDelta M₀ a₀ n₀ x.1 - a₀ ^ 2 * kerrNUTP x.1 : ℝ) : ℂ) /
-        ((kerrNUTSigma a₀ n₀ x.1 : ℂ) *
-          ((x.1 1 : ℂ) + Complex.I * (kerrNUTRho a₀ n₀ x.1 : ℂ)) ^ 8) := by
+        ((kerrNUTDelta M₀ a₀ n₀ x.val - a₀ ^ 2 * kerrNUTP x.val : ℝ) : ℂ) /
+        ((kerrNUTSigma a₀ n₀ x.val : ℂ) *
+          ((x.val 1 : ℂ) + Complex.I * (kerrNUTRho a₀ n₀ x.val : ℂ)) ^ 8) := by
   rw [weylGradSqScalar_def, covectorContraction_eq_sum_dualBasis _ _ (kerrNUTRationalBasis a₀ n₀ x)]
   simp only [Fin.sum_univ_four, Fin.isValue, dualBasis_kerrNUTRationalBasis,
     kerrNUTRationalBasis_apply, map_add, map_smul, Complex.real_smul,
     gradWeylScalarW_kerrNUTRationalFrame, mul_zero, add_zero, zero_add]
-  have hs : (kerrNUTSigma a₀ n₀ x.1 : ℂ) ≠ 0 :=
-    Complex.ofReal_ne_zero.mpr (kerrNUTSigma_ne_zero x.2)
-  have hz : ((x.1 1 : ℂ) + Complex.I * (kerrNUTRho a₀ n₀ x.1 : ℂ)) ≠ 0 := kerrNUT_zeta_ne_zero x
+  have hs : (kerrNUTSigma a₀ n₀ x.val : ℂ) ≠ 0 :=
+    Complex.ofReal_ne_zero.mpr (kerrNUTSigma_ne_zero x.property)
+  have hz : ((x.val 1 : ℂ) + Complex.I * (kerrNUTRho a₀ n₀ x.val : ℂ)) ≠ 0 := kerrNUT_zeta_ne_zero x
   set c : ℂ := (M₀ : ℂ) + Complex.I * (n₀ : ℂ)
-  set ζ : ℂ := (x.1 1 : ℂ) + Complex.I * (kerrNUTRho a₀ n₀ x.1 : ℂ)
+  set ζ : ℂ := (x.val 1 : ℂ) + Complex.I * (kerrNUTRho a₀ n₀ x.val : ℂ)
   push_cast; field_simp [hs, hz]; ring_nf; simp only [Complex.I_sq]; ring
 
 /-- Closed-form conformal Kerr gradient square scalar `z` of `ingoingKerrNUTMetric M₀ a₀ n₀`. -/
 theorem conformalKerrGradSqScalar_ingoingKerrNUTMetric (M₀ a₀ n₀ : ℝ) (x : kerrNUTDomain a₀ n₀) :
     conformalKerrGradSqScalar (ingoingKerrNUTMetric M₀ a₀ n₀) (kerrNUTOrientation a₀ n₀) x =
       9 * ((M₀ : ℂ) + Complex.I * (n₀ : ℂ)) ^ 2 *
-        ((kerrNUTDelta M₀ a₀ n₀ x.1 - a₀ ^ 2 * kerrNUTP x.1 : ℝ) : ℂ) /
-        ((kerrNUTSigma a₀ n₀ x.1 : ℂ) *
-          ((x.1 1 : ℂ) + Complex.I * (kerrNUTRho a₀ n₀ x.1 : ℂ)) ^ 8) := by
+        ((kerrNUTDelta M₀ a₀ n₀ x.val - a₀ ^ 2 * kerrNUTP x.val : ℝ) : ℂ) /
+        ((kerrNUTSigma a₀ n₀ x.val : ℂ) *
+          ((x.val 1 : ℂ) + Complex.I * (kerrNUTRho a₀ n₀ x.val : ℂ)) ^ 8) := by
   rw [conformalKerrGradSqScalar_eq_weylGradSqScalar_of_isEinstein
     (isEinstein_ingoingKerrNUTMetric M₀ a₀ n₀), weylGradSqScalar_ingoingKerrNUTMetric]
 
 private lemma kerrNUTRationalFrame_eq_lorentz (M₀ a₀ n₀ : ℝ) (x : kerrNUTDomain a₀ n₀) (k : Fin 4) :
     let e := kerrNUTLorentzBasis M₀ a₀ n₀ x
-    let S := kerrNUTSigma a₀ n₀ x.1; let D := kerrNUTDelta M₀ a₀ n₀ x.1; let P := kerrNUTP x.1
+    let S := kerrNUTSigma a₀ n₀ x.val; let D := kerrNUTDelta M₀ a₀ n₀ x.val; let P := kerrNUTP x.val
     kerrNUTRationalFrame a₀ n₀ k x = match k with
       | 0 => (S / Real.sqrt 2 * (D / (2 * S) + 1)) • e 0 -
           (S / Real.sqrt 2 * (D / (2 * S) - 1)) • e 1
       | 1 => (1 / Real.sqrt 2) • (e 1 - e 0)
       | 2 => Real.sqrt (S / P) • e 2 | 3 => Real.sqrt (P * S) • e 3 := by
-  have hS := kerrNUTSigma_pos x.2; have hP := kerrNUTP_pos x.2
+  have hS := kerrNUTSigma_pos x.property; have hP := kerrNUTP_pos x.property
   have hrt2 : Real.sqrt 2 ≠ 0 := by positivity
   have h2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-  set S := kerrNUTSigma a₀ n₀ x.1; set D := kerrNUTDelta M₀ a₀ n₀ x.1; set P := kerrNUTP x.1
+  set S := kerrNUTSigma a₀ n₀ x.val; set D := kerrNUTDelta M₀ a₀ n₀ x.val; set P := kerrNUTP x.val
   rcases fin4_cases k with rfl | rfl | rfl | rfl
   · simp only [kerrNUTLorentzBasis_apply, kerrNUTLorentzFrame_def, smul_add, smul_smul]
     rw [sub_eq_add_neg, neg_add, ← neg_smul, ← neg_smul, add_add_add_comm, ← add_smul, ← add_smul,
@@ -294,13 +299,13 @@ private lemma selfDualMetricG_kerrNUTRationalFrame_01_eval (M₀ a₀ n₀ : ℝ
     selfDualMetricG (ingoingKerrNUTMetric M₀ a₀ n₀) (kerrNUTOrientation a₀ n₀) x
         (kerrNUTRationalFrame a₀ n₀ 0 x) (kerrNUTRationalFrame a₀ n₀ 1 x)
         (kerrNUTRationalFrame a₀ n₀ k x) (kerrNUTRationalFrame a₀ n₀ l x) =
-      (kerrNUTSigma a₀ n₀ x.1 : ℂ) ^ 2 * lorentz01Val k l := by
-  have hS := kerrNUTSigma_pos x.2; have hP := kerrNUTP_pos x.2
-  have hSC : (kerrNUTSigma a₀ n₀ x.1 : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hS.ne'
+      (kerrNUTSigma a₀ n₀ x.val : ℂ) ^ 2 * lorentz01Val k l := by
+  have hS := kerrNUTSigma_pos x.property; have hP := kerrNUTP_pos x.property
+  have hSC : (kerrNUTSigma a₀ n₀ x.val : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hS.ne'
   rw [show selfDualMetricG (ingoingKerrNUTMetric M₀ a₀ n₀) (kerrNUTOrientation a₀ n₀) x
       (kerrNUTRationalFrame a₀ n₀ 0 x) (kerrNUTRationalFrame a₀ n₀ 1 x)
       (kerrNUTRationalFrame a₀ n₀ k x) (kerrNUTRationalFrame a₀ n₀ l x) =
-      (kerrNUTSigma a₀ n₀ x.1 : ℂ) *
+      (kerrNUTSigma a₀ n₀ x.val : ℂ) *
         selfDualMetricG (ingoingKerrNUTMetric M₀ a₀ n₀) (kerrNUTOrientation a₀ n₀) x
           (kerrNUTLorentzBasis M₀ a₀ n₀ x 0) (kerrNUTLorentzBasis M₀ a₀ n₀ x 1)
           (kerrNUTRationalFrame a₀ n₀ k x) (kerrNUTRationalFrame a₀ n₀ l x) by
@@ -311,11 +316,12 @@ private lemma selfDualMetricG_kerrNUTRationalFrame_01_eval (M₀ a₀ n₀ : ℝ
     (kerrNUTLorentzBasis_orientation M₀ a₀ n₀ x) (ingoingKerrNUTMetric_lorentzBasis M₀ a₀ n₀ x)
   have hrt2 : (Real.sqrt 2 : ℂ) ^ 2 = 2 := by
     rw [← Complex.ofReal_pow, Real.sq_sqrt (by norm_num)]; norm_num
-  have hSP : (Real.sqrt (kerrNUTSigma a₀ n₀ x.1 / kerrNUTP x.1) : ℂ) *
-      (Real.sqrt (kerrNUTP x.1 * kerrNUTSigma a₀ n₀ x.1) : ℂ) = (kerrNUTSigma a₀ n₀ x.1 : ℂ) := by
+  have hSP : (Real.sqrt (kerrNUTSigma a₀ n₀ x.val / kerrNUTP x.val) : ℂ) *
+      (Real.sqrt (kerrNUTP x.val * kerrNUTSigma a₀ n₀ x.val) : ℂ) =
+          (kerrNUTSigma a₀ n₀ x.val : ℂ) := by
     rw [← Complex.ofReal_mul, ← Real.sqrt_mul (div_pos hS hP).le,
-      show kerrNUTSigma a₀ n₀ x.1 / kerrNUTP x.1 * (kerrNUTP x.1 * kerrNUTSigma a₀ n₀ x.1) =
-        kerrNUTSigma a₀ n₀ x.1 ^ 2 by field_simp [hP.ne'], Real.sqrt_sq hS.le]
+      show kerrNUTSigma a₀ n₀ x.val / kerrNUTP x.val * (kerrNUTP x.val * kerrNUTSigma a₀ n₀ x.val) =
+        kerrNUTSigma a₀ n₀ x.val ^ 2 by field_simp [hP.ne'], Real.sqrt_sq hS.le]
   have hrt2ne : (Real.sqrt 2 : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (by positivity)
   have hinv2 : ((Real.sqrt 2 : ℂ)⁻¹) ^ 2 = 1 / 2 := by
     field_simp [hrt2ne]; rw [hrt2]
@@ -324,10 +330,10 @@ private lemma selfDualMetricG_kerrNUTRationalFrame_01_eval (M₀ a₀ n₀ : ℝ
     simp only [map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply, Complex.real_smul,
       hG01, lorentz01Val, Fin.reduceEq, and_self, and_false, false_and, ↓reduceIte] <;>
     try ring1
-  · push_cast; linear_combination -(kerrNUTSigma a₀ n₀ x.1 : ℂ) ^ 2 * hinv2
-  · push_cast; linear_combination (kerrNUTSigma a₀ n₀ x.1 : ℂ) ^ 2 * hinv2
-  · linear_combination -Complex.I / 2 * (kerrNUTSigma a₀ n₀ x.1 : ℂ) * hSP
-  · linear_combination Complex.I / 2 * (kerrNUTSigma a₀ n₀ x.1 : ℂ) * hSP
+  · push_cast; linear_combination -(kerrNUTSigma a₀ n₀ x.val : ℂ) ^ 2 * hinv2
+  · push_cast; linear_combination (kerrNUTSigma a₀ n₀ x.val : ℂ) ^ 2 * hinv2
+  · linear_combination -Complex.I / 2 * (kerrNUTSigma a₀ n₀ x.val : ℂ) * hSP
+  · linear_combination Complex.I / 2 * (kerrNUTSigma a₀ n₀ x.val : ℂ) * hSP
 
 private lemma kerrNUT_selfDual01_contract_gradW_basis (M₀ a₀ n₀ : ℝ) (x : kerrNUTDomain a₀ n₀)
     (k : Fin 4) :
@@ -339,15 +345,15 @@ private lemma kerrNUT_selfDual01_contract_gradW_basis (M₀ a₀ n₀ : ℝ) (x 
           ((ingoingKerrNUTMetric M₀ a₀ n₀).nondegenerate x) (kerrNUTRationalBasis a₀ n₀ x)) p) *
       gradWeylScalarW (ingoingKerrNUTMetric M₀ a₀ n₀) (kerrNUTOrientation a₀ n₀) x
         (kerrNUTRationalBasis a₀ n₀ x p)) =
-      ((kerrNUTSigma a₀ n₀ x.1 : ℂ) *
+      ((kerrNUTSigma a₀ n₀ x.val : ℂ) *
         (3 * ((M₀ : ℂ) + Complex.I * (n₀ : ℂ)) /
-          ((x.1 1 : ℂ) + Complex.I * (kerrNUTRho a₀ n₀ x.1 : ℂ)) ^ 4) / 2) *
-        (((kerrNUTSigma a₀ n₀ x.1)⁻¹ * ingoingKerrNUTMetric M₀ a₀ n₀ x
+          ((x.val 1 : ℂ) + Complex.I * (kerrNUTRho a₀ n₀ x.val : ℂ)) ^ 4) / 2) *
+        (((kerrNUTSigma a₀ n₀ x.val)⁻¹ * ingoingKerrNUTMetric M₀ a₀ n₀ x
           (kerrNUTRationalFrame a₀ n₀ 0 x - a₀ • kerrNUTRationalFrame a₀ n₀ 3 x)
           (kerrNUTRationalFrame a₀ n₀ k x) : ℝ) : ℂ) := by
-  have hsig : (kerrNUTSigma a₀ n₀ x.1 : ℂ) ≠ 0 :=
-    Complex.ofReal_ne_zero.mpr (kerrNUTSigma_ne_zero x.2)
-  have hz : ((x.1 1 : ℂ) + Complex.I * (kerrNUTRho a₀ n₀ x.1 : ℂ)) ≠ 0 := kerrNUT_zeta_ne_zero x
+  have hsig : (kerrNUTSigma a₀ n₀ x.val : ℂ) ≠ 0 :=
+    Complex.ofReal_ne_zero.mpr (kerrNUTSigma_ne_zero x.property)
+  have hz : ((x.val 1 : ℂ) + Complex.I * (kerrNUTRho a₀ n₀ x.val : ℂ)) ≠ 0 := kerrNUT_zeta_ne_zero x
   rw [Fin.sum_univ_four]
   simp only [Fin.isValue, kerrNUTRationalBasis_apply, gradWeylScalarW_kerrNUTRationalFrame,
     mul_zero, add_zero, zero_add, dualBasis_kerrNUTRationalBasis, map_add, map_smul,
@@ -356,46 +362,47 @@ private lemma kerrNUT_selfDual01_contract_gradW_basis (M₀ a₀ n₀ : ℝ) (x 
   rcases fin4_cases k with rfl | rfl | rfl | rfl <;>
     simp only [lorentz01Val, Fin.reduceEq, and_self, and_false, false_and, ↓reduceIte]
   · set c0 : ℂ := (M₀ : ℂ) + Complex.I * (n₀ : ℂ)
-    set ζ : ℂ := (x.1 1 : ℂ) + Complex.I * (kerrNUTRho a₀ n₀ x.1 : ℂ)
+    set ζ : ℂ := (x.val 1 : ℂ) + Complex.I * (kerrNUTRho a₀ n₀ x.val : ℂ)
     push_cast; field_simp [hsig, hz]; ring
   · set c0 : ℂ := (M₀ : ℂ) + Complex.I * (n₀ : ℂ)
-    set ζ : ℂ := (x.1 1 : ℂ) + Complex.I * (kerrNUTRho a₀ n₀ x.1 : ℂ)
+    set ζ : ℂ := (x.val 1 : ℂ) + Complex.I * (kerrNUTRho a₀ n₀ x.val : ℂ)
     push_cast; field_simp [hsig, hz]; ring
   · set c0 : ℂ := (M₀ : ℂ) + Complex.I * (n₀ : ℂ)
-    set ζ : ℂ := (x.1 1 : ℂ) + Complex.I * (kerrNUTRho a₀ n₀ x.1 : ℂ)
+    set ζ : ℂ := (x.val 1 : ℂ) + Complex.I * (kerrNUTRho a₀ n₀ x.val : ℂ)
     push_cast; field_simp [hsig, hz]; ring
   · set c0 : ℂ := (M₀ : ℂ) + Complex.I * (n₀ : ℂ)
-    set ζ : ℂ := (x.1 1 : ℂ) + Complex.I * (kerrNUTRho a₀ n₀ x.1 : ℂ)
+    set ζ : ℂ := (x.val 1 : ℂ) + Complex.I * (kerrNUTRho a₀ n₀ x.val : ℂ)
     push_cast; field_simp [hsig, hz]
-    linear_combination (kerrNUTSigma a₀ n₀ x.1 : ℂ) * c0 * (kerrNUTP x.1 : ℂ) * (a₀ : ℂ) *
+    linear_combination (kerrNUTSigma a₀ n₀ x.val : ℂ) * c0 * (kerrNUTP x.val : ℂ) * (a₀ : ℂ) *
       Complex.I_sq
 
 /-- Closed-form rank-one formula for `kerrWeylGradBilin` on `ingoingKerrNUTMetric M₀ a₀ n₀`. -/
 theorem kerrWeylGradBilin_ingoingKerrNUTMetric_apply (M₀ a₀ n₀ : ℝ) (x : kerrNUTDomain a₀ n₀)
     (a c : TangentSpace 𝓘(ℝ, E4) x) :
     let φ : TangentSpace 𝓘(ℝ, E4) x → ℝ := fun u ↦
-      (kerrNUTSigma a₀ n₀ x.1)⁻¹ * ingoingKerrNUTMetric M₀ a₀ n₀ x
+      (kerrNUTSigma a₀ n₀ x.val)⁻¹ * ingoingKerrNUTMetric M₀ a₀ n₀ x
         (kerrNUTRationalFrame a₀ n₀ 0 x - a₀ • kerrNUTRationalFrame a₀ n₀ 3 x) u
     kerrWeylGradBilin (ingoingKerrNUTMetric M₀ a₀ n₀) (kerrNUTOrientation a₀ n₀) x a c =
       -(27 / 2 : ℂ) * ((M₀ : ℂ) + Complex.I * (n₀ : ℂ)) ^ 3 /
-        ((x.1 1 : ℂ) + Complex.I * (kerrNUTRho a₀ n₀ x.1 : ℂ)) ^ 11 * ((φ a * φ c : ℝ) : ℂ) := by
+        ((x.val 1 : ℂ) +
+            Complex.I * (kerrNUTRho a₀ n₀ x.val : ℂ)) ^ 11 * ((φ a * φ c : ℝ) : ℂ) := by
   let g := ingoingKerrNUTMetric M₀ a₀ n₀; let o := kerrNUTOrientation a₀ n₀
   let B := kerrNUTRationalBasis a₀ n₀ x; let U := fun k ↦ kerrNUTRationalFrame a₀ n₀ k x
   let d := (g x).toBilinForm.dualBasis (g.nondegenerate x) B
   let lam : ℂ := 3 * ((M₀ : ℂ) + Complex.I * (n₀ : ℂ)) /
-    ((x.1 1 : ℂ) + Complex.I * (kerrNUTRho a₀ n₀ x.1 : ℂ)) ^ 4
+    ((x.val 1 : ℂ) + Complex.I * (kerrNUTRho a₀ n₀ x.val : ℂ)) ^ 4
   let φ : TangentSpace 𝓘(ℝ, E4) x →ₗ[ℝ] ℝ :=
-    (kerrNUTSigma a₀ n₀ x.1)⁻¹ • (g x (U 0 - a₀ • U 3)).toLinearMap
-  have hsig : (kerrNUTSigma a₀ n₀ x.1 : ℂ) ≠ 0 :=
-    Complex.ofReal_ne_zero.mpr (kerrNUTSigma_ne_zero x.2)
-  have hz : ((x.1 1 : ℂ) + Complex.I * (kerrNUTRho a₀ n₀ x.1 : ℂ)) ≠ 0 := kerrNUT_zeta_ne_zero x
+    (kerrNUTSigma a₀ n₀ x.val)⁻¹ • (g x (U 0 - a₀ • U 3)).toLinearMap
+  have hsig : (kerrNUTSigma a₀ n₀ x.val : ℂ) ≠ 0 :=
+    Complex.ofReal_ne_zero.mpr (kerrNUTSigma_ne_zero x.property)
+  have hz : ((x.val 1 : ℂ) + Complex.I * (kerrNUTRho a₀ n₀ x.val : ℂ)) ≠ 0 := kerrNUT_zeta_ne_zero x
   have hψ (u : TangentSpace 𝓘(ℝ, E4) x) :
       (∑ p : Fin 4, selfDualMetricG g o x (U 0) (U 1) u (d p) * gradWeylScalarW g o x (B p)) =
-        ((kerrNUTSigma a₀ n₀ x.1 : ℂ) * lam / 2) * (φ u : ℂ) := by
+        ((kerrNUTSigma a₀ n₀ x.val : ℂ) * lam / 2) * (φ u : ℂ) := by
     let LHS : TangentSpace 𝓘(ℝ, E4) x →ₗ[ℝ] ℂ :=
       ∑ p : Fin 4, gradWeylScalarW g o x (B p) • (selfDualMetricG g o x (U 0) (U 1)).flip (d p)
     let RHS : TangentSpace 𝓘(ℝ, E4) x →ₗ[ℝ] ℂ :=
-      ((kerrNUTSigma a₀ n₀ x.1 : ℂ) * lam / 2) • (Complex.ofRealCLM.toLinearMap.comp φ)
+      ((kerrNUTSigma a₀ n₀ x.val : ℂ) * lam / 2) • (Complex.ofRealCLM.toLinearMap.comp φ)
     have hLR : LHS = RHS := B.ext fun k ↦ by
       have hk := kerrNUT_selfDual01_contract_gradW_basis M₀ a₀ n₀ x k
       simp only [LHS, RHS, φ, LinearMap.sum_apply, LinearMap.smul_apply, LinearMap.flip_apply,
@@ -410,7 +417,7 @@ theorem kerrWeylGradBilin_ingoingKerrNUTMetric_apply (M₀ a₀ n₀ : ℝ) (x :
   have hdiff (p q : Fin 4) :
       selfDualWeyl g o x a (d p) c (d q) -
         weylScalarW g o x * selfDualMetricG g o x a (d p) c (d q) =
-        (6 * kerrNUTWeylW M₀ a₀ n₀ x.1 / (kerrNUTSigma a₀ n₀ x.1 : ℂ) ^ 2) *
+        (6 * kerrNUTWeylW M₀ a₀ n₀ x.val / (kerrNUTSigma a₀ n₀ x.val : ℂ) ^ 2) *
           selfDualMetricG g o x (U 0) (U 1) a (d p) * selfDualMetricG g o x (U 0) (U 1) c (d q)
             := by
     rw [weylScalarW_ingoingKerrNUTMetric_eq_kerrNUTWeylW,
@@ -421,10 +428,10 @@ theorem kerrWeylGradBilin_ingoingKerrNUTMetric_apply (M₀ a₀ n₀ : ℝ) (x :
       gradWeylScalarW g o x (B p) * gradWeylScalarW g o x (B q)) = _
   simp_rw [hdiff]
   rw [show (∑ p : Fin 4, ∑ q : Fin 4,
-        (6 * kerrNUTWeylW M₀ a₀ n₀ x.1 / (kerrNUTSigma a₀ n₀ x.1 : ℂ) ^ 2) *
+        (6 * kerrNUTWeylW M₀ a₀ n₀ x.val / (kerrNUTSigma a₀ n₀ x.val : ℂ) ^ 2) *
           selfDualMetricG g o x (U 0) (U 1) a (d p) * selfDualMetricG g o x (U 0) (U 1) c (d q) *
           gradWeylScalarW g o x (B p) * gradWeylScalarW g o x (B q)) =
-      (6 * kerrNUTWeylW M₀ a₀ n₀ x.1 / (kerrNUTSigma a₀ n₀ x.1 : ℂ) ^ 2) *
+      (6 * kerrNUTWeylW M₀ a₀ n₀ x.val / (kerrNUTSigma a₀ n₀ x.val : ℂ) ^ 2) *
         (∑ p : Fin 4, selfDualMetricG g o x (U 0) (U 1) a (d p) * gradWeylScalarW g o x (B p)) *
         (∑ q : Fin 4, selfDualMetricG g o x (U 0) (U 1) c (d q) * gradWeylScalarW g o x (B q)) by
     simp only [Finset.mul_sum, Finset.sum_mul]; rw [Finset.sum_comm]
@@ -441,8 +448,8 @@ theorem isComplexSymmetricRankOne_kerrWeylGradBilin_ingoingKerrNUTMetric (M₀ a
       (kerrWeylGradBilin (ingoingKerrNUTMetric M₀ a₀ n₀) (kerrNUTOrientation a₀ n₀) x) :=
   isComplexSymmetricRankOne_of_eq_mul_real_prod
     (-(27 / 2 : ℂ) * ((M₀ : ℂ) + Complex.I * (n₀ : ℂ)) ^ 3 /
-      ((x.1 1 : ℂ) + Complex.I * (kerrNUTRho a₀ n₀ x.1 : ℂ)) ^ 11)
-    (fun u ↦ (kerrNUTSigma a₀ n₀ x.1)⁻¹ * ingoingKerrNUTMetric M₀ a₀ n₀ x
+      ((x.val 1 : ℂ) + Complex.I * (kerrNUTRho a₀ n₀ x.val : ℂ)) ^ 11)
+    (fun u ↦ (kerrNUTSigma a₀ n₀ x.val)⁻¹ * ingoingKerrNUTMetric M₀ a₀ n₀ x
       (kerrNUTRationalFrame a₀ n₀ 0 x - a₀ • kerrNUTRationalFrame a₀ n₀ 3 x) u)
     (kerrWeylGradBilin_ingoingKerrNUTMetric_apply M₀ a₀ n₀ x)
 
@@ -456,8 +463,8 @@ theorem isComplexSymmetricRankOne_conformalKerrBilin_ingoingKerrNUTMetric (M₀ 
   exact isComplexSymmetricRankOne_kerrWeylGradBilin_ingoingKerrNUTMetric M₀ a₀ n₀ x
 
 private lemma kerr_zeta_star_eq (a₀ : ℝ) (x : kerrNUTDomain a₀ 0) :
-    let ζ : ℂ := (x.1 1 : ℂ) + Complex.I * (kerrNUTRho a₀ 0 x.1 : ℂ)
-    ζ * star ζ = (kerrNUTSigma a₀ 0 x.1 : ℂ) ∧ Complex.normSq ζ = kerrNUTSigma a₀ 0 x.1 := by
+    let ζ : ℂ := (x.val 1 : ℂ) + Complex.I * (kerrNUTRho a₀ 0 x.val : ℂ)
+    ζ * star ζ = (kerrNUTSigma a₀ 0 x.val : ℂ) ∧ Complex.normSq ζ = kerrNUTSigma a₀ 0 x.val := by
   refine ⟨?_, ?_⟩
   · simp only [kerrNUTSigma_def, Complex.star_def, map_add, map_mul, Complex.conj_ofReal,
       Complex.conj_I]; push_cast; ring_nf; simp only [Complex.I_sq]; ring
@@ -469,15 +476,15 @@ private lemma kerrNutScalar_ingoingKerrMetric_eq (M₀ a₀ : ℝ) (x : kerrNUTD
     kerrNutScalar
       (weylScalarW (ingoingKerrNUTMetric M₀ a₀ 0) (kerrNUTOrientation a₀ 0) x)
       (weylGradSqScalar (ingoingKerrNUTMetric M₀ a₀ 0) (kerrNUTOrientation a₀ 0) x) =
-    ((729 * M₀ ^ 14 * (kerrNUTDelta M₀ a₀ 0 x.1 - a₀ ^ 2 * kerrNUTP x.1) ^ 3 /
-      kerrNUTSigma a₀ 0 x.1 ^ 27 : ℝ) : ℂ) := by
+    ((729 * M₀ ^ 14 * (kerrNUTDelta M₀ a₀ 0 x.val - a₀ ^ 2 * kerrNUTP x.val) ^ 3 /
+      kerrNUTSigma a₀ 0 x.val ^ 27 : ℝ) : ℂ) := by
   rw [kerrNutScalar_def, weylScalarW_ingoingKerrNUTMetric_eq_kerrNUTWeylW,
     weylGradSqScalar_ingoingKerrNUTMetric, kerrNUTWeylW_def]
-  set S := kerrNUTSigma a₀ 0 x.1; set D := kerrNUTDelta M₀ a₀ 0 x.1 - a₀ ^ 2 * kerrNUTP x.1
-  set ζ : ℂ := (x.1 1 : ℂ) + Complex.I * (kerrNUTRho a₀ 0 x.1 : ℂ)
+  set S := kerrNUTSigma a₀ 0 x.val; set D := kerrNUTDelta M₀ a₀ 0 x.val - a₀ ^ 2 * kerrNUTP x.val
+  set ζ : ℂ := (x.val 1 : ℂ) + Complex.I * (kerrNUTRho a₀ 0 x.val : ℂ)
   have hζ : ζ ≠ 0 := kerrNUT_zeta_ne_zero x
   have hζs : (starRingEnd ℂ) ζ ≠ 0 := star_ne_zero.mpr hζ
-  have hS : (S : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (kerrNUTSigma_ne_zero x.2)
+  have hS : (S : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (kerrNUTSigma_ne_zero x.property)
   have hζstar : ζ * (starRingEnd ℂ) ζ = (S : ℂ) := (kerr_zeta_star_eq a₀ x).1
   have h24 : (ζ ^ 8) ^ 3 * ((starRingEnd ℂ) ζ ^ 3) ^ 8 = (S : ℂ) ^ 24 := by
     rw [← hζstar, mul_pow]; ring
@@ -504,15 +511,15 @@ theorem kerrSignCondition_ingoingKerrMetric {M₀ : ℝ} (hM : M₀ ≠ 0) (a₀
     kerrSignCondition
       (weylScalarW (ingoingKerrNUTMetric M₀ a₀ 0) (kerrNUTOrientation a₀ 0) x)
       (weylGradSqScalar (ingoingKerrNUTMetric M₀ a₀ 0) (kerrNUTOrientation a₀ 0) x) := by
-  set S := kerrNUTSigma a₀ 0 x.1; set D := kerrNUTDelta M₀ a₀ 0 x.1 - a₀ ^ 2 * kerrNUTP x.1
-  set ζ : ℂ := (x.1 1 : ℂ) + Complex.I * (kerrNUTRho a₀ 0 x.1 : ℂ)
-  have hS : S ≠ 0 := (kerrNUTSigma_pos x.2).ne'
+  set S := kerrNUTSigma a₀ 0 x.val; set D := kerrNUTDelta M₀ a₀ 0 x.val - a₀ ^ 2 * kerrNUTP x.val
+  set ζ : ℂ := (x.val 1 : ℂ) + Complex.I * (kerrNUTRho a₀ 0 x.val : ℂ)
+  have hS : S ≠ 0 := (kerrNUTSigma_pos x.property).ne'
   have hSC : (S : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hS
   have hζ : ζ ≠ 0 := kerrNUT_zeta_ne_zero x
   have hζs : (starRingEnd ℂ) ζ ≠ 0 := star_ne_zero.mpr hζ
   have hζstar : ζ * (starRingEnd ℂ) ζ = (S : ℂ) := (kerr_zeta_star_eq a₀ x).1
   have hnormζ : Complex.normSq ζ = S := (kerr_zeta_star_eq a₀ x).2
-  have hD : D = S - 2 * M₀ * x.1 1 := by
+  have hD : D = S - 2 * M₀ * x.val 1 := by
     simp only [D, S, kerrNUTDelta_def, kerrNUTP_def, kerrNUTSigma_def, kerrNUTRho_def]; ring
   have hden : kerrDenomScalar
       (weylScalarW (ingoingKerrNUTMetric M₀ a₀ 0) (kerrNUTOrientation a₀ 0) x)
@@ -536,7 +543,7 @@ theorem kerrSignCondition_ingoingKerrMetric {M₀ : ℝ} (hM : M₀ ≠ 0) (a₀
         _ = _ := by rw [← h9]; ring
     have hre1 : ((-((M₀ : ℂ) + Complex.I * (0 : ℝ)) / ζ ^ 3) ^ 3 *
         star (9 * ((M₀ : ℂ) + Complex.I * (0 : ℝ)) ^ 2 * (D : ℂ) / ((S : ℂ) * ζ ^ 8))).re =
-        -9 * M₀ ^ 5 * D * x.1 1 / S ^ 10 := by
+        -9 * M₀ ^ 5 * D * x.val 1 / S ^ 10 := by
       rw [hc, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero,
         Complex.star_def, Complex.conj_re]
       simp only [ζ, Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re, Complex.I_im,
@@ -580,25 +587,25 @@ theorem not_isAnnihilatingPrincipalVMinus_ingoingKerrNUTMetric {M₀ a₀ n₀ :
         lorentzSign4_zero, lorentzSign4_one, lorentzSign4_two, lorentzSign4_three]
       norm_num; ring_nf; simp only [Complex.I_sq]; ring
     rw [LinearMap.mem_ker]; refine Subtype.ext (e.ext fun a ↦ e.ext fun b ↦ ?_)
-    change (selfDualWeylEndo g o x Φ₀).1 (e a) (e b) +
+    change (selfDualWeylEndo g o x Φ₀).val (e a) (e b) +
       2 * weylScalarW g o x * selfDualMetricG g o x (e 0) (e 1) (e a) (e b) = 0
     rw [selfDualWeylEndo_eq_sum_lorentzBasis g o hgx e he,
       weylScalarW_ingoingKerrNUTMetric_eq_kerrNUTWeylW]
     have hW (p q : Fin 4) : selfDualWeyl g o x (e a) (e b) (e p) (e q) =
-        kerrNUTWeylW M₀ a₀ n₀ x.1 * (selfDualMetricG g o x (e a) (e b) (e p) (e q) +
+        kerrNUTWeylW M₀ a₀ n₀ x.val * (selfDualMetricG g o x (e a) (e b) (e p) (e q) +
           6 * selfDualMetricG g o x (e 0) (e 1) (e a) (e b) *
             selfDualMetricG g o x (e 0) (e 1) (e p) (e q)) :=
       selfDualWeyl_ingoingKerrNUTMetric_lorentz_eq M₀ a₀ n₀ x (e a) (e b) (e p) (e q)
     dsimp only [Φ₀]; simp_rw [hW]
     rw [show (1 / 2 : ℂ) * ∑ p : Fin 4, ∑ q : Fin 4, (lorentzSign4 p : ℂ) * (lorentzSign4 q : ℂ) *
-          (kerrNUTWeylW M₀ a₀ n₀ x.1 * (selfDualMetricG g o x (e a) (e b) (e p) (e q) +
+          (kerrNUTWeylW M₀ a₀ n₀ x.val * (selfDualMetricG g o x (e a) (e b) (e p) (e q) +
             6 * selfDualMetricG g o x (e 0) (e 1) (e a) (e b) *
               selfDualMetricG g o x (e 0) (e 1) (e p) (e q))) *
           selfDualMetricG g o x (e 0) (e 1) (e p) (e q) =
-        kerrNUTWeylW M₀ a₀ n₀ x.1 * ((1 / 2 : ℂ) * ∑ p : Fin 4, ∑ q : Fin 4,
+        kerrNUTWeylW M₀ a₀ n₀ x.val * ((1 / 2 : ℂ) * ∑ p : Fin 4, ∑ q : Fin 4,
             (lorentzSign4 p : ℂ) * (lorentzSign4 q : ℂ) *
-            selfDualMetricG g o x (e a) (e b) (e p) (e q) * Φ₀.1 (e p) (e q)) +
-        3 * kerrNUTWeylW M₀ a₀ n₀ x.1 * selfDualMetricG g o x (e 0) (e 1) (e a) (e b) *
+            selfDualMetricG g o x (e a) (e b) (e p) (e q) * Φ₀.val (e p) (e q)) +
+        3 * kerrNUTWeylW M₀ a₀ n₀ x.val * selfDualMetricG g o x (e 0) (e 1) (e a) (e b) *
           (∑ p : Fin 4, ∑ q : Fin 4, (lorentzSign4 p : ℂ) * (lorentzSign4 q : ℂ) *
             selfDualMetricG g o x (e 0) (e 1) (e p) (e q) *
               selfDualMetricG g o x (e 0) (e 1) (e p) (e q)) by
@@ -615,7 +622,7 @@ theorem not_isAnnihilatingPrincipalVMinus_ingoingKerrNUTMetric {M₀ a₀ n₀ :
   intro hAnn
   have h0 := (isAnnihilatingPrincipalVMinus_def g o x (conformalWeylOneForm g o x)).mp hAnn Φ₀ hker
     U1
-  have hval : principalVMinusContraction g x Φ₀.1 (conformalWeylOneForm g o x) U1 =
+  have hval : principalVMinusContraction g x Φ₀.val (conformalWeylOneForm g o x) U1 =
       2 * gradWeylScalarW g o x U1 := by
     rw [conformalWeylOneForm_ingoingKerrNUTMetric, hU1, principalVMinusContraction_smul_vec,
       sub_eq_add_neg, principalVMinusContraction_add_vec, ← neg_one_smul ℝ (e 0),
@@ -632,7 +639,7 @@ theorem not_isAnnihilatingPrincipalVMinus_ingoingKerrNUTMetric {M₀ a₀ n₀ :
       neg_one_smul, ← sub_eq_add_neg, ← hU1]
     push_cast; field_simp [hrt2]
   rw [hval, show gradWeylScalarW g o x U1 = 3 * ((M₀ : ℂ) + Complex.I * (n₀ : ℂ)) /
-    ((x.1 1 : ℂ) + Complex.I * (kerrNUTRho a₀ n₀ x.1 : ℂ)) ^ 4 from
+    ((x.val 1 : ℂ) + Complex.I * (kerrNUTRho a₀ n₀ x.val : ℂ)) ^ 4 from
     gradWeylScalarW_kerrNUTRationalFrame M₀ a₀ n₀ x 1] at h0
   have hMnC : (M₀ : ℂ) + Complex.I * (n₀ : ℂ) ≠ 0 := fun hc ↦
     hMn.elim (fun h ↦ h (by simpa using congrArg Complex.re hc))
@@ -646,21 +653,21 @@ end KerrNUTInvariants
 
 section EhlersKundtB1Invariants
 
-private lemma ek_r_gt {m : ℝ} (x : ehlersKundtB1Domain m) : 2 * m < x.1 1 :=
-  (mem_ehlersKundtB1Domain_iff m x.1).mp x.2
+private lemma ek_r_gt {m : ℝ} (x : ehlersKundtB1Domain m) : 2 * m < x.val 1 :=
+  (mem_ehlersKundtB1Domain_iff m x.val).mp x.property
 
-private lemma ek_r_pos {m : ℝ} (hm : 0 < m) (x : ehlersKundtB1Domain m) : 0 < x.1 1 :=
+private lemma ek_r_pos {m : ℝ} (hm : 0 < m) (x : ehlersKundtB1Domain m) : 0 < x.val 1 :=
   lt_trans (by positivity) (ek_r_gt x)
 
 private lemma ek_f_pos {m : ℝ} (hm : 0 < m) (x : ehlersKundtB1Domain m) :
-    0 < 1 - 2 * m / x.1 1 := sub_pos.mpr ((div_lt_one (ek_r_pos hm x)).mpr (ek_r_gt x))
+    0 < 1 - 2 * m / x.val 1 := sub_pos.mpr ((div_lt_one (ek_r_pos hm x)).mpr (ek_r_gt x))
 
 /-- Closed-form exterior differential `gradWeylScalarW` of `ehlersKundtB1Metric m hm`. -/
 theorem gradWeylScalarW_ehlersKundtB1Metric_apply (m : ℝ) (hm : 0 < m)
     (x : ehlersKundtB1Domain m) (v : TangentSpace 𝓘(ℝ, E4) x) :
     gradWeylScalarW (ehlersKundtB1Metric m hm) (ehlersKundtB1Orientation m) x v =
-      ((3 * m / x.1 1 ^ 4 * mvfderiv 𝓘(ℝ, E4) Subtype.val x v 1 : ℝ) : ℂ) := by
-  have hr : x.1 1 ≠ 0 := (ek_r_pos hm x).ne'
+      ((3 * m / x.val 1 ^ 4 * mvfderiv 𝓘(ℝ, E4) Subtype.val x v 1 : ℝ) : ℂ) := by
+  have hr : x.val 1 ≠ 0 := (ek_r_pos hm x).ne'
   have hre : (fun y : ehlersKundtB1Domain m ↦
       (weylScalarW (ehlersKundtB1Metric m hm) (ehlersKundtB1Orientation m) y).re) =
       (fun z : E4 ↦ -(m / z 1 ^ 3)) ∘ Subtype.val :=
@@ -668,15 +675,15 @@ theorem gradWeylScalarW_ehlersKundtB1Metric_apply (m : ℝ) (hm : 0 < m)
   have him : (fun y : ehlersKundtB1Domain m ↦
       (weylScalarW (ehlersKundtB1Metric m hm) (ehlersKundtB1Orientation m) y).im) = fun _ ↦ 0 :=
     funext fun y ↦ by rw [weylScalarW_ehlersKundtB1Metric m hm y]; norm_cast
-  have hd : HasFDerivAt (fun z : E4 ↦ -(m / z 1 ^ 3)) ((3 * m / x.1 1 ^ 4) • proj4 1) x.1 := by
-    have hpow : HasDerivAt (fun t : ℝ ↦ -(m * (t ^ 3)⁻¹)) (3 * m / x.1 1 ^ 4) (x.1 1) := by
-      have h3 : HasDerivAt (fun t : ℝ ↦ t ^ 3) (3 * x.1 1 ^ 2) (x.1 1) := by
-        simpa using hasDerivAt_pow 3 (x.1 1)
+  have hd : HasFDerivAt (fun z : E4 ↦ -(m / z 1 ^ 3)) ((3 * m / x.val 1 ^ 4) • proj4 1) x.val := by
+    have hpow : HasDerivAt (fun t : ℝ ↦ -(m * (t ^ 3)⁻¹)) (3 * m / x.val 1 ^ 4) (x.val 1) := by
+      have h3 : HasDerivAt (fun t : ℝ ↦ t ^ 3) (3 * x.val 1 ^ 2) (x.val 1) := by
+        simpa using hasDerivAt_pow 3 (x.val 1)
       convert ((h3.inv (pow_ne_zero 3 hr)).const_mul m).neg using 1; field_simp [hr]
-    exact (hpow.comp_hasFDerivAt x.1 (proj4 1).hasFDerivAt).congr_of_eventuallyEq
+    exact (hpow.comp_hasFDerivAt x.val (proj4 1).hasFDerivAt).congr_of_eventuallyEq
       (Eventually.of_forall fun z ↦ by simp [proj4, div_eq_mul_inv])
   have hsub : MDiffAt (Subtype.val : ehlersKundtB1Domain m → E4) x :=
-    (contMDiff_subtype_val (I := 𝓘(ℝ, E4)) (U := ehlersKundtB1Domain m) (n := ∞)).mdifferentiableAt
+    (contMDiff_subtypeVal (I := 𝓘(ℝ, E4)) (U := ehlersKundtB1Domain m) (n := ∞)).mdifferentiableAt
       (by simp)
   rw [gradWeylScalarW_apply, hre, him, mvfderiv_const, _root_.zero_apply, Complex.ofReal_zero,
     mul_zero, add_zero, TauCeti.mvfderiv_comp_apply_of_differentiableAt hd.differentiableAt hsub,
@@ -688,12 +695,12 @@ theorem gradWeylScalarW_ehlersKundtB1Frame (m : ℝ) (hm : 0 < m) (x : ehlersKun
     (i : Fin 4) :
     gradWeylScalarW (ehlersKundtB1Metric m hm) (ehlersKundtB1Orientation m) x
         (ehlersKundtB1Frame m hm i x) =
-      if i = 1 then ((3 * m / x.1 1 ^ 4 * Real.sqrt (1 - 2 * m / x.1 1) : ℝ) : ℂ) else 0 := by
+      if i = 1 then ((3 * m / x.val 1 ^ 4 * Real.sqrt (1 - 2 * m / x.val 1) : ℝ) : ℂ) else 0 := by
   rw [gradWeylScalarW_ehlersKundtB1Metric_apply, ehlersKundtB1Frame_def, map_smul,
     TauCeti.Manifold.mvfderiv_subtype_val_apply]
   have hsingle (k : Fin 4) :
       ((tangentSpaceOpenEquiv (I := 𝓘(ℝ, E4)) x).symm
-        ((NormedSpace.fromTangentSpace (𝕜 := ℝ) x.1).symm (EuclideanSpace.single k 1)) : E4) =
+        ((NormedSpace.fromTangentSpace (𝕜 := ℝ) x.val).symm (EuclideanSpace.single k 1)) : E4) =
       EuclideanSpace.single k 1 := by
     rw [TauCeti.Manifold.tangentSpaceOpenEquiv_symm_apply, NormedSpace.fromTangentSpace_symm_apply]
   rcases fin4_cases i with rfl | rfl | rfl | rfl <;>
@@ -709,7 +716,7 @@ theorem conformalWeylOneForm_ehlersKundtB1Metric (m : ℝ) (hm : 0 < m) (x : ehl
 /-- Closed-form quadratic gradient scalar `Z = 9 m^2 (r - 2m) / r^9` of `ehlersKundtB1Metric`. -/
 theorem weylGradSqScalar_ehlersKundtB1Metric (m : ℝ) (hm : 0 < m) (x : ehlersKundtB1Domain m) :
     weylGradSqScalar (ehlersKundtB1Metric m hm) (ehlersKundtB1Orientation m) x =
-      ((9 * m ^ 2 * (x.1 1 - 2 * m) / x.1 1 ^ 9 : ℝ) : ℂ) := by
+      ((9 * m ^ 2 * (x.val 1 - 2 * m) / x.val 1 ^ 9 : ℝ) : ℂ) := by
   have hr := (ek_r_pos hm x).ne'; have hf := (ek_f_pos hm x).le
   rw [weylGradSqScalar_def, covectorContraction_eq_sum_lorentzBasis _ _ (ehlersKundtB1Basis m hm x)
     (ehlersKundtB1Metric_basis m hm x)]
@@ -717,16 +724,16 @@ theorem weylGradSqScalar_ehlersKundtB1Metric (m : ℝ) (hm : 0 < m) (x : ehlersK
     gradWeylScalarW_ehlersKundtB1Frame, Fin.reduceEq, ↓reduceIte, lorentzSign4_one, mul_zero,
     add_zero, zero_add, Complex.ofReal_one, one_mul, ← Complex.ofReal_mul]
   refine congrArg ((↑) : ℝ → ℂ) ?_
-  rw [show (3 * m / x.1 1 ^ 4 * Real.sqrt (1 - 2 * m / x.1 1)) *
-      (3 * m / x.1 1 ^ 4 * Real.sqrt (1 - 2 * m / x.1 1)) =
-    (3 * m / x.1 1 ^ 4) ^ 2 * Real.sqrt (1 - 2 * m / x.1 1) ^ 2 by ring, Real.sq_sqrt hf]
+  rw [show (3 * m / x.val 1 ^ 4 * Real.sqrt (1 - 2 * m / x.val 1)) *
+      (3 * m / x.val 1 ^ 4 * Real.sqrt (1 - 2 * m / x.val 1)) =
+    (3 * m / x.val 1 ^ 4) ^ 2 * Real.sqrt (1 - 2 * m / x.val 1) ^ 2 by ring, Real.sq_sqrt hf]
   field_simp [hr]; ring
 
 /-- Closed-form conformal Kerr gradient square scalar `z` of `ehlersKundtB1Metric m hm`. -/
 theorem conformalKerrGradSqScalar_ehlersKundtB1Metric (m : ℝ) (hm : 0 < m)
     (x : ehlersKundtB1Domain m) :
     conformalKerrGradSqScalar (ehlersKundtB1Metric m hm) (ehlersKundtB1Orientation m) x =
-      ((9 * m ^ 2 * (x.1 1 - 2 * m) / x.1 1 ^ 9 : ℝ) : ℂ) := by
+      ((9 * m ^ 2 * (x.val 1 - 2 * m) / x.val 1 ^ 9 : ℝ) : ℂ) := by
   rw [conformalKerrGradSqScalar_eq_weylGradSqScalar_of_isEinstein
     (isEinstein_ehlersKundtB1Metric m hm), weylGradSqScalar_ehlersKundtB1Metric]
 
@@ -734,7 +741,7 @@ theorem conformalKerrGradSqScalar_ehlersKundtB1Metric (m : ℝ) (hm : 0 < m)
 theorem kerrWeylGradBilin_ehlersKundtB1Metric_apply (m : ℝ) (hm : 0 < m)
     (x : ehlersKundtB1Domain m) (a c : TangentSpace 𝓘(ℝ, E4) x) :
     kerrWeylGradBilin (ehlersKundtB1Metric m hm) (ehlersKundtB1Orientation m) x a c =
-      ((27 * m ^ 3 * (x.1 1 - 2 * m) / (2 * x.1 1 ^ 12) : ℝ) : ℂ) *
+      ((27 * m ^ 3 * (x.val 1 - 2 * m) / (2 * x.val 1 ^ 12) : ℝ) : ℂ) *
         ((ehlersKundtB1Metric m hm x (ehlersKundtB1Frame m hm 2 x) a *
           ehlersKundtB1Metric m hm x (ehlersKundtB1Frame m hm 2 x) c : ℝ) : ℂ) := by
   let g := ehlersKundtB1Metric m hm; let o := ehlersKundtB1Orientation m
@@ -750,24 +757,24 @@ theorem kerrWeylGradBilin_ehlersKundtB1Metric_apply (m : ℝ) (hm : 0 < m)
   dsimp only [g, f]
   simp only [ehlersKundtB1Metric_frame, Fin.reduceEq, ↓reduceIte, lorentzSign4_one, mul_zero,
     mul_one, zero_sub, sub_self, Complex.ofReal_zero, add_zero, Complex.ofReal_neg]
-  have hsq : ((3 * m / x.1 1 ^ 4 * Real.sqrt (1 - 2 * m / x.1 1) : ℝ) : ℂ) *
-      ((3 * m / x.1 1 ^ 4 * Real.sqrt (1 - 2 * m / x.1 1) : ℝ) : ℂ) =
-      ((9 * m ^ 2 * (x.1 1 - 2 * m) / x.1 1 ^ 9 : ℝ) : ℂ) := by
+  have hsq : ((3 * m / x.val 1 ^ 4 * Real.sqrt (1 - 2 * m / x.val 1) : ℝ) : ℂ) *
+      ((3 * m / x.val 1 ^ 4 * Real.sqrt (1 - 2 * m / x.val 1) : ℝ) : ℂ) =
+      ((9 * m ^ 2 * (x.val 1 - 2 * m) / x.val 1 ^ 9 : ℝ) : ℂ) := by
     rw [← Complex.ofReal_mul]; refine congrArg ((↑) : ℝ → ℂ) ?_
-    rw [show (3 * m / x.1 1 ^ 4 * Real.sqrt (1 - 2 * m / x.1 1)) *
-        (3 * m / x.1 1 ^ 4 * Real.sqrt (1 - 2 * m / x.1 1)) =
-      (3 * m / x.1 1 ^ 4) ^ 2 * Real.sqrt (1 - 2 * m / x.1 1) ^ 2 by ring, Real.sq_sqrt hf]
+    rw [show (3 * m / x.val 1 ^ 4 * Real.sqrt (1 - 2 * m / x.val 1)) *
+        (3 * m / x.val 1 ^ 4 * Real.sqrt (1 - 2 * m / x.val 1)) =
+      (3 * m / x.val 1 ^ 4) ^ 2 * Real.sqrt (1 - 2 * m / x.val 1) ^ 2 by ring, Real.sq_sqrt hf]
     field_simp [hr]; ring
-  rw [show (((m / x.1 1 ^ 3 : ℝ) : ℂ) * ((3 / 2 : ℂ) * -(g x (f 2 x) a : ℂ) * -(g x (f 2 x) c : ℂ)
+  rw [show (((m / x.val 1 ^ 3 : ℝ) : ℂ) * ((3 / 2 : ℂ) * -(g x (f 2 x) a : ℂ) * -(g x (f 2 x) c : ℂ)
           - selfDualMetricG g o x a (f 1 x) c (f 1 x)) -
-        -((m / x.1 1 ^ 3 : ℝ) : ℂ) * selfDualMetricG g o x a (f 1 x) c (f 1 x)) *
-      ((3 * m / x.1 1 ^ 4 * Real.sqrt (1 - 2 * m / x.1 1) : ℝ) : ℂ) *
-      ((3 * m / x.1 1 ^ 4 * Real.sqrt (1 - 2 * m / x.1 1) : ℝ) : ℂ) =
-      ((3 / 2 : ℂ) * ((m / x.1 1 ^ 3 : ℝ) : ℂ) *
-        (((3 * m / x.1 1 ^ 4 * Real.sqrt (1 - 2 * m / x.1 1) : ℝ) : ℂ) *
-          ((3 * m / x.1 1 ^ 4 * Real.sqrt (1 - 2 * m / x.1 1) : ℝ) : ℂ))) *
+        -((m / x.val 1 ^ 3 : ℝ) : ℂ) * selfDualMetricG g o x a (f 1 x) c (f 1 x)) *
+      ((3 * m / x.val 1 ^ 4 * Real.sqrt (1 - 2 * m / x.val 1) : ℝ) : ℂ) *
+      ((3 * m / x.val 1 ^ 4 * Real.sqrt (1 - 2 * m / x.val 1) : ℝ) : ℂ) =
+      ((3 / 2 : ℂ) * ((m / x.val 1 ^ 3 : ℝ) : ℂ) *
+        (((3 * m / x.val 1 ^ 4 * Real.sqrt (1 - 2 * m / x.val 1) : ℝ) : ℂ) *
+          ((3 * m / x.val 1 ^ 4 * Real.sqrt (1 - 2 * m / x.val 1) : ℝ) : ℂ))) *
         ((g x (f 2 x) a * g x (f 2 x) c : ℝ) : ℂ) by simp only [Complex.ofReal_mul]; ring, hsq]
-  push_cast; have hrC : (x.1 1 : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hr
+  push_cast; have hrC : (x.val 1 : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hr
   congr 1; field_simp [hrC]; ring
 
 /-- `kerrWeylGradBilin` of `ehlersKundtB1Metric m hm` satisfies `IsComplexSymmetricRankOne`. -/
@@ -776,7 +783,7 @@ theorem isComplexSymmetricRankOne_kerrWeylGradBilin_ehlersKundtB1Metric (m : ℝ
     IsComplexSymmetricRankOne
       (kerrWeylGradBilin (ehlersKundtB1Metric m hm) (ehlersKundtB1Orientation m) x) :=
   isComplexSymmetricRankOne_of_eq_mul_real_prod
-    ((27 * m ^ 3 * (x.1 1 - 2 * m) / (2 * x.1 1 ^ 12) : ℝ) : ℂ)
+    ((27 * m ^ 3 * (x.val 1 - 2 * m) / (2 * x.val 1 ^ 12) : ℝ) : ℂ)
     (fun u ↦ ehlersKundtB1Metric m hm x (ehlersKundtB1Frame m hm 2 x) u)
     (kerrWeylGradBilin_ehlersKundtB1Metric_apply m hm x)
 
@@ -804,7 +811,7 @@ theorem kerrDenomScalar_ehlersKundtB1Metric (m : ℝ) (hm : 0 < m) (x : ehlersKu
     kerrDenomScalar
       (weylScalarW (ehlersKundtB1Metric m hm) (ehlersKundtB1Orientation m) x)
       (weylGradSqScalar (ehlersKundtB1Metric m hm) (ehlersKundtB1Orientation m) x) =
-      -81 * m ^ 4 * (x.1 1 - 2 * m) / x.1 1 ^ 17 := by
+      -81 * m ^ 4 * (x.val 1 - 2 * m) / x.val 1 ^ 17 := by
   have hr := (ek_r_pos hm x).ne'
   rw [kerrDenomScalar_def, weylScalarW_ehlersKundtB1Metric m hm x,
     weylGradSqScalar_ehlersKundtB1Metric m hm x]
@@ -819,8 +826,8 @@ theorem kerrDenomScalar_ehlersKundtB1Metric_neg (m : ℝ) (hm : 0 < m) (x : ehle
       (weylGradSqScalar (ehlersKundtB1Metric m hm) (ehlersKundtB1Orientation m) x) < 0 := by
   rw [kerrDenomScalar_ehlersKundtB1Metric m hm x]
   have hr := ek_r_pos hm x; have hrm := sub_pos.mpr (ek_r_gt x)
-  rw [show -81 * m ^ 4 * (x.1 1 - 2 * m) / x.1 1 ^ 17 =
-    -(81 * m ^ 4 * (x.1 1 - 2 * m) / x.1 1 ^ 17) by ring]
+  rw [show -81 * m ^ 4 * (x.val 1 - 2 * m) / x.val 1 ^ 17 =
+    -(81 * m ^ 4 * (x.val 1 - 2 * m) / x.val 1 ^ 17) by ring]
   exact neg_lt_zero.mpr (by positivity)
 
 /-- On `ehlersKundtB1Metric m hm`, `kerrSignCondition w Z` holds identically. -/
@@ -828,18 +835,18 @@ theorem kerrSignCondition_ehlersKundtB1Metric (m : ℝ) (hm : 0 < m) (x : ehlers
     kerrSignCondition
       (weylScalarW (ehlersKundtB1Metric m hm) (ehlersKundtB1Orientation m) x)
       (weylGradSqScalar (ehlersKundtB1Metric m hm) (ehlersKundtB1Orientation m) x) := by
-  have hr := (ek_r_pos hm x).ne'; have hrm : x.1 1 - 2 * m ≠ 0 := (sub_pos.mpr (ek_r_gt x)).ne'
+  have hr := (ek_r_pos hm x).ne'; have hrm : x.val 1 - 2 * m ≠ 0 := (sub_pos.mpr (ek_r_gt x)).ne'
   rw [kerrSignCondition_iff]
   refine ⟨fun _ ↦ ?_, fun h0 ↦ absurd h0 (kerrDenomScalar_ehlersKundtB1Metric_neg m hm x).ne⟩
   rw [kerrDenomScalar_ehlersKundtB1Metric m hm x, kerrNutScalar_def,
     weylScalarW_ehlersKundtB1Metric m hm x, weylGradSqScalar_ehlersKundtB1Metric m hm x]
   simp only [Complex.star_def, Complex.conj_ofReal, ← Complex.ofReal_neg, ← Complex.ofReal_pow,
     ← Complex.ofReal_mul, Complex.ofReal_re]
-  have hden_ne : (-81 * m ^ 4 * (x.1 1 - 2 * m) / x.1 1 ^ 17) ^ 3 ≠ 0 :=
+  have hden_ne : (-81 * m ^ 4 * (x.val 1 - 2 * m) / x.val 1 ^ 17) ^ 3 ≠ 0 :=
     pow_ne_zero 3 (div_ne_zero (mul_ne_zero (mul_ne_zero (by norm_num) (pow_ne_zero 4 hm.ne')) hrm)
       (pow_ne_zero 17 hr))
-  rw [show (9 * m ^ 2 * (x.1 1 - 2 * m) / x.1 1 ^ 9) ^ 3 * (-(m / x.1 1 ^ 3)) ^ 8 /
-      (-81 * m ^ 4 * (x.1 1 - 2 * m) / x.1 1 ^ 17) ^ 3 = -(m ^ 2 / 729) by
+  rw [show (9 * m ^ 2 * (x.val 1 - 2 * m) / x.val 1 ^ 9) ^ 3 * (-(m / x.val 1 ^ 3)) ^ 8 /
+      (-81 * m ^ 4 * (x.val 1 - 2 * m) / x.val 1 ^ 17) ^ 3 = -(m ^ 2 / 729) by
     rw [div_eq_iff hden_ne]; field_simp [hr]; ring]
   exact neg_lt_zero.mpr (by positivity)
 
@@ -853,57 +860,58 @@ theorem isAnnihilatingPrincipalVMinus_ehlersKundtB1Metric (m : ℝ) (hm : 0 < m)
   have hgx : g.signature x = (3, 1) :=
     (isLorentzianMetric_iff 3 g).mp (isLorentzianMetric_ehlersKundtB1Metric m hm) x
   have he := ehlersKundtB1Metric_basis m hm x; have hori := ehlersKundtB1Basis_orientation m hm x
-  have hw0 : ((m / x.1 1 ^ 3 : ℝ) : ℂ) ≠ 0 :=
+  have hw0 : ((m / x.val 1 ^ 3 : ℝ) : ℂ) ≠ 0 :=
     Complex.ofReal_ne_zero.mpr (div_ne_zero hm.ne' (pow_ne_zero 3 (ek_r_pos hm x).ne'))
   rw [isAnnihilatingPrincipalVMinus_def]
-  intro Φ hΦ u; obtain ⟨hΦ0, hΦs⟩ := (mem_selfDualBivector_iff g o x Φ.1).mp Φ.2
-  have hanti (p q : Fin 4) : Φ.1 (e p) (e q) = -Φ.1 (e q) (e p) :=
+  intro Φ hΦ u; obtain ⟨hΦ0, hΦs⟩ := (mem_selfDualBivector_iff g o x Φ.val).mp Φ.property
+  have hanti (p q : Fin 4) : Φ.val (e p) (e q) = -Φ.val (e q) (e p) :=
     eq_neg_of_add_eq_zero_left (by simpa [hΦ0] using hΦ0 (e p + e q))
   have hsd (p q : Fin 4) :
-      dualClosedC lorentzSign4 (fun i j ↦ Φ.1 (e i) (e j)) p q = Complex.I * Φ.1 (e p) (e q) := by
+      dualClosedC lorentzSign4 (fun i j ↦ Φ.val (e i) (e j)) p q =
+          Complex.I * Φ.val (e p) (e q) := by
     have h1 := congrArg (fun Ψ : _ →ₗ[ℝ] _ →ₗ[ℝ] ℂ ↦ Ψ (e p) (e q)) hΦs
     rw [bivectorHodgeStar_eq_sum_lorentzBasis g o x e he,
       lorentzianVolumeForm_eq_det_of_lorentzBasis g o x e hori he] at h1
     simp only [LinearMap.smul_apply, smul_eq_mul] at h1
     rw [← h1, ← dualSumC_eq_dualClosedC lorentzSign4 _ hanti]
     congr 1; exact sum2_congr fun i j ↦ by rw [basis_det_eq_delta e, Complex.ofReal_intCast]
-  have h23 : Φ.1 (e 2) (e 3) = Complex.I * Φ.1 (e 0) (e 1) := by
+  have h23 : Φ.val (e 2) (e 3) = Complex.I * Φ.val (e 0) (e 1) := by
     simpa [dualClosedC, lorentzSign4_two, lorentzSign4_three] using hsd 0 1
-  have h13 : Φ.1 (e 1) (e 3) = -(Complex.I * Φ.1 (e 0) (e 2)) := by
+  have h13 : Φ.val (e 1) (e 3) = -(Complex.I * Φ.val (e 0) (e 2)) := by
     have h := hsd 0 2; simp [dualClosedC, lorentzSign4_one, lorentzSign4_three] at h
     linear_combination -h
-  have h12 : Φ.1 (e 1) (e 2) = Complex.I * Φ.1 (e 0) (e 3) := by
+  have h12 : Φ.val (e 1) (e 2) = Complex.I * Φ.val (e 0) (e 3) := by
     simpa [dualClosedC, lorentzSign4_one, lorentzSign4_two] using hsd 0 3
-  have hv {k : Fin 4} (hk : k = 1 ∨ k = 2) : Φ.1 (e 0) (e k) = 0 := by
-    have heig : (selfDualWeylEndo g o x Φ).1 (e 0) (e k) +
-        2 * weylScalarW g o x * Φ.1 (e 0) (e k) = 0 := by
+  have hv {k : Fin 4} (hk : k = 1 ∨ k = 2) : Φ.val (e 0) (e k) = 0 := by
+    have heig : (selfDualWeylEndo g o x Φ).val (e 0) (e k) +
+        2 * weylScalarW g o x * Φ.val (e 0) (e k) = 0 := by
       simpa only [LinearMap.add_apply, LinearMap.smul_apply, Submodule.coe_add, SetLike.val_smul,
         one_apply_eq_self, Submodule.coe_zero, LinearMap.zero_apply, smul_eq_mul] using
-        congrArg (fun Ψ : SelfDualBivector g o x ↦ Ψ.1 (e 0) (e k)) (LinearMap.mem_ker.mp hΦ)
+        congrArg (fun Ψ : SelfDualBivector g o x ↦ Ψ.val (e 0) (e k)) (LinearMap.mem_ker.mp hΦ)
     have hW (p q : Fin 4) : selfDualWeyl g o x (e 0) (e k) (e p) (e q) =
-        -((m / x.1 1 ^ 3 : ℝ) : ℂ) * selfDualMetricG g o x (e 0) (e k) (e p) (e q) := by
+        -((m / x.val 1 ^ 3 : ℝ) : ℂ) * selfDualMetricG g o x (e 0) (e k) (e p) (e q) := by
       dsimp only [g, o, e]
       rw [selfDualWeyl_ehlersKundtB1Metric_apply m hm x]
       rcases hk with rfl | rfl <;>
         simp only [ehlersKundtB1Basis_apply, ehlersKundtB1Metric_frame, Fin.reduceEq, ↓reduceIte,
           mul_zero, zero_mul, sub_self, Complex.ofReal_zero, add_zero, zero_sub, mul_neg, neg_mul]
-    have heval : (selfDualWeylEndo g o x Φ).1 (e 0) (e k) =
-        -((m / x.1 1 ^ 3 : ℝ) : ℂ) * Φ.1 (e 0) (e k) := by
+    have heval : (selfDualWeylEndo g o x Φ).val (e 0) (e k) =
+        -((m / x.val 1 ^ 3 : ℝ) : ℂ) * Φ.val (e 0) (e k) := by
       rw [selfDualWeylEndo_eq_sum_lorentzBasis g o hgx e he]
       simp_rw [hW]
       rw [show (1 / 2 : ℂ) * ∑ p : Fin 4, ∑ q : Fin 4, (lorentzSign4 p : ℂ) * (lorentzSign4 q : ℂ) *
-            (-((m / x.1 1 ^ 3 : ℝ) : ℂ) * selfDualMetricG g o x (e 0) (e k) (e p) (e q)) *
-            Φ.1 (e p) (e q) =
-          -((m / x.1 1 ^ 3 : ℝ) : ℂ) * ((1 / 2 : ℂ) * ∑ p : Fin 4, ∑ q : Fin 4,
+            (-((m / x.val 1 ^ 3 : ℝ) : ℂ) * selfDualMetricG g o x (e 0) (e k) (e p) (e q)) *
+            Φ.val (e p) (e q) =
+          -((m / x.val 1 ^ 3 : ℝ) : ℂ) * ((1 / 2 : ℂ) * ∑ p : Fin 4, ∑ q : Fin 4,
             (lorentzSign4 p : ℂ) * (lorentzSign4 q : ℂ) *
-            selfDualMetricG g o x (e 0) (e k) (e p) (e q) * Φ.1 (e p) (e q)) by
+            selfDualMetricG g o x (e 0) (e k) (e p) (e q) * Φ.val (e p) (e q)) by
         simp only [Finset.mul_sum]; exact sum2_congr fun _ _ ↦ by ring,
         selfDualMetricG_contract_mem_selfDual g o e he Φ 0 k]
     rw [heval, weylScalarW_ehlersKundtB1Metric m hm x] at heig
     exact (mul_eq_zero.mp (by linear_combination -heig / 3 :
-      ((m / x.1 1 ^ 3 : ℝ) : ℂ) * _ = 0)).resolve_left hw0
-  set c : ℂ := Φ.1 (e 0) (e 3)
-  have hΦmat (p q : Fin 4) : Φ.1 (e p) (e q) =
+      ((m / x.val 1 ^ 3 : ℝ) : ℂ) * _ = 0)).resolve_left hw0
+  set c : ℂ := Φ.val (e 0) (e 3)
+  have hΦmat (p q : Fin 4) : Φ.val (e p) (e q) =
       match p, q with
       | 0, 3 => c | 3, 0 => -c
       | 1, 2 => Complex.I * c | 2, 1 => -(Complex.I * c) | _, _ => 0 := by
@@ -912,14 +920,14 @@ theorem isAnnihilatingPrincipalVMinus_ehlersKundtB1Metric (m : ℝ) (hm : 0 < m)
       rcases fin4_cases q with rfl | rfl | rfl | rfl <;>
       simp [hΦ0, hanti 1 0, hanti 2 0, hanti 3 0, hanti 2 1, hanti 3 1, hanti 3 2,
         h23, h13, h12, hv0, hv1, c]
-  have hnorm : principalBivectorNormSq g x Φ.1 = 4 * ‖c‖ ^ 2 := by
-    rw [principalBivectorNormSq_eq_sum_lorentzBasis g x e he Φ.1,
+  have hnorm : principalBivectorNormSq g x Φ.val = 4 * ‖c‖ ^ 2 := by
+    rw [principalBivectorNormSq_eq_sum_lorentzBasis g x e he Φ.val,
       show (∑ i : Fin 4, ∑ j : Fin 4, (lorentzSign4 i : ℂ) * (lorentzSign4 j : ℂ) *
-        Φ.1 (e i) (e j) ^ 2) = -4 * c ^ 2 by
+        Φ.val (e i) (e j) ^ 2) = -4 * c ^ 2 by
         simp only [Fin.sum_univ_four, Fin.isValue, hΦmat, lorentzSign4_zero, lorentzSign4_one,
           lorentzSign4_two, lorentzSign4_three]; push_cast; ring_nf; simp only [Complex.I_sq]; ring,
       norm_mul, norm_neg, Complex.norm_ofNat, norm_pow]
-  have hform1 (a : Fin 4) : principalVMinusForm g x Φ.1 (e a) (e 1) = 0 := by
+  have hform1 (a : Fin 4) : principalVMinusForm g x Φ.val (e a) (e 1) = 0 := by
     rw [principalVMinusForm_def, hnorm,
       principalBivectorHermitian_eq_sum_lorentzBasis g x e he, he]
     rcases fin4_cases a with rfl | rfl | rfl | rfl
@@ -932,7 +940,7 @@ theorem isAnnihilatingPrincipalVMinus_ehlersKundtB1Metric (m : ℝ) (hm : 0 < m)
       push_cast; linear_combination -4 * hcc + 4 * c * starRingEnd ℂ c * Complex.I_sq
     · simp [Fin.sum_univ_four, hΦmat]
     · simp [Fin.sum_univ_four, hΦmat]
-  have hform1_all := principalVMinusForm_eq_zero_of_basis g x e Φ.1 (e 1) hform1 u
+  have hform1_all := principalVMinusForm_eq_zero_of_basis g x e Φ.val (e 1) hform1 u
   rw [conformalWeylOneForm_ehlersKundtB1Metric,
     principalVMinusContraction_eq_sum_lorentzBasis g x e he]
   simp only [Fin.sum_univ_four, Fin.isValue, e, ehlersKundtB1Basis_apply,
@@ -1026,7 +1034,7 @@ theorem not_locallyConformal_ehlersKundtB1_ingoingKerrNUT' {m : ℝ} (hm : 0 < m
   have hgU_lor : IsLorentzianMetric 3 gU := (isLorentzianMetric_iff 3 gU).mpr fun y ↦
     (signature_isLocalIsometry ((ehlersKundtB1Metric m hm).isLocalIsometry_subtype_val U) y).trans
       ((isLorentzianMetric_iff 3 (ehlersKundtB1Metric m hm)).mp
-        (isLorentzianMetric_ehlersKundtB1Metric m hm) y.1)
+        (isLorentzianMetric_ehlersKundtB1Metric m hm) y.val)
   by_cases hMn : M₀ ≠ 0 ∨ n₀ ≠ 0
   · have hW : gU.weylScalar xU ≠ 0 := by
       rw [weylScalar_restrictOpenTangentSpace]

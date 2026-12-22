@@ -175,10 +175,10 @@ private lemma glueTree_isTree {I₁ I₂ : Type*} {T₁ : SimpleGraph I₁} {T�
   have hreach_root (x : Option (I₁ ⊕ I₂)) : T.Reachable none x := by
     rcases x with _ | (u | v)
     · exact Reachable.refl none
-    · obtain ⟨p⟩ := hT₁.1.preconnected r₁ u
+    · obtain ⟨p⟩ := hT₁.connected.preconnected r₁ u
       exact ⟨Walk.cons (by rfl : T.Adj none (some (Sum.inl r₁)))
         (p.map (glueTreeInlHom T₁ T₂ r₁ r₂))⟩
-    · obtain ⟨p⟩ := hT₂.1.preconnected r₂ v
+    · obtain ⟨p⟩ := hT₂.connected.preconnected r₂ v
       exact ⟨Walk.cons (by rfl : T.Adj none (some (Sum.inr r₂)))
         (p.map (glueTreeInrHom T₁ T₂ r₁ r₂))⟩
   have hconn : T.Connected :=
@@ -291,11 +291,11 @@ private lemma isSubTreeDecomp_relabel {G : SimpleGraph V} {H : Finset V} {w : �
       ⟨e.symm t, by simpa using htu, by simpa using htv⟩,
     fun v hv ⟨t₁, ht₁⟩ ⟨t₂, ht₂⟩ ↦ ?_, fun t ↦ hbag (e t), by simpa using hW⟩
   obtain ⟨p⟩ := hfib v hv ⟨e t₁, ht₁⟩ ⟨e t₂, ht₂⟩
-  have hmem (z : {t : I | v ∈ X t}) : v ∈ (X ∘ e) (e.symm z.1) := by
-    change v ∈ X (e (e.symm z.1)); rw [e.apply_symm_apply]; exact z.2
+  have hmem (z : {t : I | v ∈ X t}) : v ∈ (X ∘ e) (e.symm z.val) := by
+    change v ∈ X (e (e.symm z.val)); rw [e.apply_symm_apply]; exact z.property
   let φ : T.induce {t : I | v ∈ X t} →g
       (T.comap e).induce {t' : Fin (Fintype.card I) | v ∈ X (e t')} :=
-    { toFun := fun z ↦ ⟨e.symm z.1, hmem z⟩, map_rel' := fun hadj ↦ by simpa [eIso] using hadj }
+    { toFun := fun z ↦ ⟨e.symm z.val, hmem z⟩, map_rel' := fun hadj ↦ by simpa [eIso] using hadj }
   exact ⟨(p.map φ).copy (Subtype.ext (e.symm_apply_apply t₁))
     (Subtype.ext (e.symm_apply_apply t₂))⟩
 
@@ -352,13 +352,13 @@ private lemma isSubTreeDecomp_glue [DecidableEq V] {G : SimpleGraph V} {H H₁ H
         (T.induce {t | v ∈ X t}).Reachable ⟨some (Sum.inl t₁), ht₁⟩ ⟨some (Sum.inl t₂), ht₂⟩ := by
       obtain ⟨p⟩ := hfib₁ v hv₁ ⟨t₁, ht₁⟩ ⟨t₂, ht₂⟩
       let φ : T₁.induce {t | v ∈ X₁ t} →g T.induce {t | v ∈ X t} :=
-        { toFun := fun z ↦ ⟨some (Sum.inl z.1), z.2⟩, map_rel' := fun h ↦ h }
+        { toFun := fun z ↦ ⟨some (Sum.inl z.val), z.property⟩, map_rel' := fun h ↦ h }
       exact ⟨p.map φ⟩
     have hinr_reach {t₁ t₂ : Fin n₂} (hv₂ : v ∈ H₂) (ht₁ : v ∈ X₂ t₁) (ht₂ : v ∈ X₂ t₂) :
         (T.induce {t | v ∈ X t}).Reachable ⟨some (Sum.inr t₁), ht₁⟩ ⟨some (Sum.inr t₂), ht₂⟩ := by
       obtain ⟨p⟩ := hfib₂ v hv₂ ⟨t₁, ht₁⟩ ⟨t₂, ht₂⟩
       let φ : T₂.induce {t | v ∈ X₂ t} →g T.induce {t | v ∈ X t} :=
-        { toFun := fun z ↦ ⟨some (Sum.inr z.1), z.2⟩, map_rel' := fun h ↦ h }
+        { toFun := fun z ↦ ⟨some (Sum.inr z.val), z.property⟩, map_rel' := fun h ↦ h }
       exact ⟨p.map φ⟩
     by_cases hvS : v ∈ S
     · have hv₁ : v ∈ H₁ := (Finset.mem_inter.mp (hSsub hvS)).1
@@ -473,7 +473,7 @@ private lemma isSubTreeDecomp_of_not_exists_isExternallyConnected
             fun u hu v hv _ ↦ ⟨0, hu, hv⟩, fun _ _ ↦ Preconnected.of_subsingleton,
             fun _ ↦ ⟨Finset.finite_toSet _, by rw [Set.ncard_coe_finset]; omega⟩,
             Set.Subset.refl _⟩
-        · obtain ⟨v, hv⟩ := Finset.nonempty_iff_ne_empty.mpr hEq
+        · obtain ⟨v, hv⟩ := Finset.ne_empty_iff_nonempty.mp hEq
           obtain ⟨hvH, hvW⟩ := Finset.mem_sdiff.mp hv
           let W' := insert v W
           have hW'sub : W' ⊆ H := Finset.insert_subset hvH hWH
@@ -534,12 +534,12 @@ private lemma isSubTreeDecomp_of_not_exists_isExternallyConnected
             Finset.mem_filter.mpr ⟨hvHS, hvHS, a, haAS, haHS, hreach.trans hadj'.reachable⟩
           exact (Finset.mem_sdiff.mp hv).2 hvC₁
         have hAS_ne : (A \ S).Nonempty := by
-          rw [Finset.nonempty_iff_ne_empty]
+          rw [← Finset.ne_empty_iff_nonempty]
           intro hE
           have hle : #A ≤ #S := Finset.card_le_card (Finset.sdiff_eq_empty_iff_subset.mp hE)
           omega
         have hBS_ne : (B \ S).Nonempty := by
-          rw [Finset.nonempty_iff_ne_empty]
+          rw [← Finset.ne_empty_iff_nonempty]
           intro hE
           have hle : #B ≤ #S := Finset.card_le_card (Finset.sdiff_eq_empty_iff_subset.mp hE)
           omega
@@ -773,16 +773,16 @@ private lemma exists_isNormalTree_aux :
   let G' := G.induce ({r}ᶜ : Set V)
   let compOf (x : {v : V // v ≠ r}) : G'.ConnectedComponent := G'.connectedComponentMk x
   have hcomp_adj (C : G'.ConnectedComponent) :
-      ∃ y : {v : V // v ≠ r}, compOf y = C ∧ G.Adj r y.1 := by
+      ∃ y : {v : V // v ≠ r}, compOf y = C ∧ G.Adj r y.val := by
     obtain ⟨x, hx⟩ := C.nonempty_supp
-    obtain ⟨p⟩ := hconn.preconnected r x.1
+    obtain ⟨p⟩ := hconn.preconnected r x.val
     let q := p.toPath.val
-    have hex : ∃ y : {v : V // v ≠ r}, G.Adj r y.1 ∧ G'.Reachable y x := by
-      have hpath_step : ∀ {a b : V} (w : G.Walk a b), w.IsPath → a = r → b = x.1 →
-          ∃ y : {v : V // v ≠ r}, G.Adj r y.1 ∧ G'.Reachable y x := by
+    have hex : ∃ y : {v : V // v ≠ r}, G.Adj r y.val ∧ G'.Reachable y x := by
+      have hpath_step : ∀ {a b : V} (w : G.Walk a b), w.IsPath → a = r → b = x.val →
+          ∃ y : {v : V // v ≠ r}, G.Adj r y.val ∧ G'.Reachable y x := by
         intro a b w hw ha hb
         cases w with
-        | nil => exact (x.2 (Set.mem_singleton_iff.mpr (hb.symm.trans ha))).elim
+        | nil => exact (x.property (Set.mem_singleton_iff.mpr (hb.symm.trans ha))).elim
         | @cons _ c _ hadj w' =>
           subst a
           subst hb
@@ -790,7 +790,7 @@ private lemma exists_isNormalTree_aux :
           have hc_ne : c ≠ r := fun hc ↦ hnot_r (hc ▸ w'.start_mem_support)
           refine ⟨⟨c, hc_ne⟩, hadj, ?_⟩
           exact ⟨(w'.induce ({r}ᶜ : Set V) (fun z hz hzr ↦ hnot_r (hzr ▸ hz))).copy rfl
-            (Subtype.eta x x.2)⟩
+            (Subtype.eta x x.property)⟩
       exact hpath_step q p.toPath.property rfl rfl
     obtain ⟨y, hadj, hreach⟩ := hex
     refine ⟨y, ?_, hadj⟩
@@ -804,30 +804,30 @@ private lemma exists_isNormalTree_aux :
     refine Fintype.card_lt_of_injective_not_surjective Subtype.val Subtype.val_injective
       fun hsurj ↦ ?_
     rcases hsurj r with ⟨a, ha⟩
-    rcases a.2 with ⟨x, -, hxa⟩
-    exact x.2 (Set.mem_singleton_iff.mpr (hxa.trans ha))
+    rcases a.property with ⟨x, -, hxa⟩
+    exact x.property (Set.mem_singleton_iff.mpr (hxa.trans ha))
   have hC_conn (C : G'.ConnectedComponent) : (G.induce (V_C C)).Connected := by
-    refine (connected_iff _).mpr ⟨?_, ⟨⟨(rootC C).1, ⟨rootC C, hrootC_mem C, rfl⟩⟩⟩⟩
+    refine (connected_iff _).mpr ⟨?_, ⟨⟨(rootC C).val, ⟨rootC C, hrootC_mem C, rfl⟩⟩⟩⟩
     rintro ⟨u, ⟨xu, hxu, rfl⟩⟩ ⟨v, ⟨xv, hxv, rfl⟩⟩
     have hreach : G'.Reachable xu xv := ConnectedComponent.eq.mp (hxu.trans hxv.symm)
     obtain ⟨p⟩ := hreach
-    have hmem_p : ∀ z ∈ p.support, z.1 ∈ V_C C := by
+    have hmem_p : ∀ z ∈ p.support, z.val ∈ V_C C := by
       intro z hz
       have hrz : G'.Reachable xu z := ⟨p.takeUntil z hz⟩
       exact ⟨z, (ConnectedComponent.eq.mpr hrz).symm.trans hxu, rfl⟩
-    let φ : G'.induce {z | z.1 ∈ V_C C} →g G.induce (V_C C) :=
-      { toFun := fun z ↦ ⟨z.1.1, z.2⟩, map_rel' := fun h ↦ h }
-    exact ⟨(p.induce {z | z.1 ∈ V_C C} hmem_p).map φ⟩
+    let φ : G'.induce {z | z.val ∈ V_C C} →g G.induce (V_C C) :=
+      { toFun := fun z ↦ ⟨z.val.val, z.property⟩, map_rel' := fun h ↦ h }
+    exact ⟨(p.induce {z | z.val ∈ V_C C} hmem_p).map φ⟩
   have hC_tree (C : G'.ConnectedComponent) :
       ∃ T_C : SimpleGraph (V_C C),
-        IsNormalTree (G.induce (V_C C)) T_C ⟨(rootC C).1, ⟨rootC C, hrootC_mem C, rfl⟩⟩ :=
+        IsNormalTree (G.induce (V_C C)) T_C ⟨(rootC C).val, ⟨rootC C, hrootC_mem C, rfl⟩⟩ :=
     ih (Fintype.card (V_C C)) (hC_card C) (V_C C) rfl (G.induce (V_C C)) (hC_conn C)
-      ⟨(rootC C).1, ⟨rootC C, hrootC_mem C, rfl⟩⟩
+      ⟨(rootC C).val, ⟨rootC C, hrootC_mem C, rfl⟩⟩
   choose TC hTC using hC_tree
   let T : SimpleGraph V := {
     Adj u v :=
-      (u = r ∧ ∃ C, v = (rootC C).1) ∨
-      (v = r ∧ ∃ C, u = (rootC C).1) ∨
+      (u = r ∧ ∃ C, v = (rootC C).val) ∨
+      (v = r ∧ ∃ C, u = (rootC C).val) ∨
       ∃ C, ∃ hu : u ∈ V_C C, ∃ hv : v ∈ V_C C, (TC C).Adj ⟨u, hu⟩ ⟨v, hv⟩
     symm := ⟨fun u v h ↦ by
       rcases h with h1 | h2 | ⟨C, hu, hv, hadj⟩
@@ -836,8 +836,8 @@ private lemma exists_isNormalTree_aux :
       · exact Or.inr (Or.inr ⟨C, hv, hu, hadj.symm⟩)⟩
     loopless := ⟨fun u h ↦ by
       rcases h with ⟨rfl, C, hC⟩ | ⟨rfl, C, hC⟩ | ⟨C, hu, _, hadj⟩
-      · exact (rootC C).2 hC.symm
-      · exact (rootC C).2 hC.symm
+      · exact (rootC C).property hC.symm
+      · exact (rootC C).property hC.symm
       · exact (TC C).loopless.irrefl ⟨u, hu⟩ hadj⟩
   }
   have hT_le : T ≤ G := by
@@ -854,9 +854,10 @@ private lemma exists_isNormalTree_aux :
     subst this
     exact hy₁.symm.trans hy₂
   have hVC_not_r {C : G'.ConnectedComponent} : r ∉ V_C C := by
-    rintro ⟨y, -, hy⟩; exact y.2 hy
+    rintro ⟨y, -, hy⟩; exact y.property hy
   let embC (C : G'.ConnectedComponent) : TC C →g T :=
-    { toFun := Subtype.val, map_rel' := fun {a b} h ↦ Or.inr (Or.inr ⟨C, a.2, b.2, h⟩) }
+    { toFun := Subtype.val, map_rel' :=
+        fun {a b} h ↦ Or.inr (Or.inr ⟨C, a.property, b.property, h⟩) }
   have hwalk_stay (C : G'.ConnectedComponent) :
       ∀ {x y : V} (p : T.Walk x y), r ∉ p.support → (hx : x ∈ V_C C) →
         ∃ (hy : y ∈ V_C C) (q : (TC C).Walk ⟨x, hx⟩ ⟨y, hy⟩), p = q.map (embC C) := by
@@ -881,9 +882,9 @@ private lemma exists_isNormalTree_aux :
       · rw [hxr]
       · let C := compOf ⟨x, hxr⟩
         have hxC : x ∈ V_C C := ⟨⟨x, hxr⟩, rfl, rfl⟩
-        have hrC : (rootC C).1 ∈ V_C C := ⟨rootC C, hrootC_mem C, rfl⟩
-        obtain ⟨p⟩ := (hTC C).2.1.1.preconnected ⟨(rootC C).1, hrC⟩ ⟨x, hxC⟩
-        have hadj : T.Adj r (rootC C).1 := Or.inl ⟨rfl, C, rfl⟩
+        have hrC : (rootC C).val ∈ V_C C := ⟨rootC C, hrootC_mem C, rfl⟩
+        obtain ⟨p⟩ := (hTC C).2.1.connected.preconnected ⟨(rootC C).val, hrC⟩ ⟨x, hxC⟩
+        have hadj : T.Adj r (rootC C).val := Or.inl ⟨rfl, C, rfl⟩
         exact ⟨Walk.cons hadj (p.map (embC C))⟩
     exact (connected_iff T).mpr ⟨fun x y ↦ (hreach_r x).symm.trans (hreach_r y), ⟨r⟩⟩
   have hT_acyc : T.IsAcyclic := by
@@ -917,25 +918,25 @@ private lemma exists_isNormalTree_aux :
             have hsup : q_rev.reverse.support = p'.support.dropLast := by
               rw [hq_eq, Walk.support_concat, List.dropLast_concat]
             rw [hsup]; exact hnr_dl
-          have hb_root : ∃ C, b = (rootC C).1 := by
+          have hb_root : ∃ C, b = (rootC C).val := by
             rcases hadj with ⟨-, C, hC⟩ | ⟨-, C, hC⟩ | ⟨C, hrC, _⟩
             · exact ⟨C, hC⟩
-            · exact ((rootC C).2 hC.symm).elim
+            · exact ((rootC C).property hC.symm).elim
             · exact (hVC_not_r hrC).elim
           obtain ⟨C, rfl⟩ := hb_root
-          have hbC : (rootC C).1 ∈ V_C C := ⟨rootC C, hrootC_mem C, rfl⟩
+          have hbC : (rootC C).val ∈ V_C C := ⟨rootC C, hrootC_mem C, rfl⟩
           obtain ⟨hwC, -, -⟩ := hwalk_stay C q_rev.reverse hnr_q hbC
-          have hw_root : ∃ C', w = (rootC C').1 := by
+          have hw_root : ∃ C', w = (rootC C').val := by
             rcases hadj_last with ⟨-, C', hC'⟩ | ⟨-, C', hC'⟩ | ⟨C', hrC', _⟩
             · exact ⟨C', hC'⟩
-            · exact ((rootC C').2 hC'.symm).elim
+            · exact ((rootC C').property hC'.symm).elim
             · exact (hVC_not_r hrC').elim
           obtain ⟨C', rfl⟩ := hw_root
           have hCC' : C = C' := hVC_disj hwC ⟨rootC C', hrootC_mem C', rfl⟩
           subst hCC'
           have hnodup_edges : (Walk.cons hadj p').edges.Nodup := by
             rw [← hcw]; exact hc'.edges_nodup
-          have hmem_last : s((rootC C).1, r) ∈ p'.edges := by
+          have hmem_last : s((rootC C).val, r) ∈ p'.edges := by
             rw [hq_eq, Walk.edges_concat, List.concat_eq_append]
             exact List.mem_concat_self
           rw [Walk.edges_cons, List.nodup_cons, Sym2.eq_swap] at hnodup_edges
@@ -958,15 +959,15 @@ private lemma exists_isNormalTree_aux :
       have hvC : v ∈ V_C C := ⟨⟨v, hvr⟩, (ConnectedComponent.eq.mpr hadj'.reachable).symm, rfl⟩
       have hadjC : (G.induce (V_C C)).Adj ⟨u, huC⟩ ⟨v, hvC⟩ := hadj
       have lift_anc {a b : V_C C}
-          (hab : a ∈ treeAnc (TC C) ⟨(rootC C).1, ⟨rootC C, hrootC_mem C, rfl⟩⟩ b) :
-          a.1 ∈ treeAnc T r b.1 := by
+          (hab : a ∈ treeAnc (TC C) ⟨(rootC C).val, ⟨rootC C, hrootC_mem C, rfl⟩⟩ b) :
+          a.val ∈ treeAnc T r b.val := by
         obtain ⟨q, hq, haq⟩ := hab
-        have hstep : T.Adj r (rootC C).1 := Or.inl ⟨rfl, C, rfl⟩
+        have hstep : T.Adj r (rootC C).val := Or.inl ⟨rfl, C, rfl⟩
         have hr_not : r ∉ (q.map (embC C)).support := by
           rw [Walk.support_map, List.mem_map]
           rintro ⟨z, -, hzr⟩
-          change z.1 = r at hzr
-          exact hVC_not_r (hzr ▸ z.2)
+          change z.val = r at hzr
+          exact hVC_not_r (hzr ▸ z.property)
         refine ⟨Walk.cons hstep (q.map (embC C)),
           Walk.IsPath.cons (hq.map Subtype.val_injective) hr_not,
           List.mem_cons_of_mem _ ?_⟩

@@ -623,9 +623,9 @@ theorem exists_isMinimalSubset_of_isCompact_isClosed {f : X → X} {K : Set X} (
     have hne_inter : (⋂ s : c, (s : Set X)).Nonempty :=
       IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed
         (fun s : c ↦ (s : Set X)) hdir
-        (fun s ↦ (hcS s.2).2.1)
-        (fun s ↦ hK.of_isClosed_subset (hcS s.2).2.2.1 (hcS s.2).1)
-        (fun s ↦ (hcS s.2).2.2.1)
+        (fun s ↦ (hcS s.property).2.1)
+        (fun s ↦ hK.of_isClosed_subset (hcS s.property).2.2.1 (hcS s.property).1)
+        (fun s ↦ (hcS s.property).2.2.1)
     rcases hcne with ⟨s₀, hs₀⟩
     refine ⟨⋂ s ∈ c, s, ⟨?_, ?_, ?_, ?_⟩, fun s hs ↦ biInter_subset_of_mem hs⟩
     · exact (biInter_subset_of_mem hs₀).trans (hcS hs₀).1

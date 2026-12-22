@@ -40,6 +40,11 @@ uniformly, including empty semigroups, `T = ⊥`, and `T = ⊤`.
 
 - N. Ruškuc (1998), *On large subsemigroups and finiteness conditions of semigroups*,
   Proc. London Math. Soc. 76, 383–407.
+
+## References
+
+* Jung Won Cho, Nik Ruskuc, *On Finite Presentability of Subsemigroups of the Monogenic Free
+  Inverse Semigroup*, arXiv:2404.05244 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -208,10 +213,10 @@ theorem IsFinitelyPresented.of_subsemigroup_of_compl_finite {T : Subsemigroup S}
   let F := {x : S // x ∉ T}
   have : Finite B := hfinB
   have : Finite F := hFin.to_subtype
-  let θ : B ⊕ F → S | .inl b => (θ_T b).1 | .inr f => f.1
+  let θ : B ⊕ F → S | .inl b => (θ_T b).val | .inr f => f.val
   let ιB : FreeSemigroup B →ₙ* FreeSemigroup (B ⊕ F) := FreeSemigroup.map Sum.inl
   have hlift_ιB : ∀ u : FreeSemigroup B,
-      FreeSemigroup.lift θ (ιB u) = (FreeSemigroup.lift θ_T u).1 := fun u ↦
+      FreeSemigroup.lift θ (ιB u) = (FreeSemigroup.lift θ_T u).val := fun u ↦
     DFunLike.congr_fun
       (FreeSemigroup.hom_ext rfl :
         (FreeSemigroup.lift θ).comp ιB =
@@ -313,9 +318,9 @@ theorem IsFinitelyPresented.of_subsemigroup_of_compl_finite {T : Subsemigroup S}
     · rw [hlift_ιB, hlift_ιB] at heq
       exact hpush_T (hDefT.lift_eq_iff.mp (Subtype.ext heq))
     · rw [hlift_ιB, FreeSemigroup.lift_of] at heq; dsimp only [θ] at heq
-      exact (f₂.2 (heq ▸ (FreeSemigroup.lift θ_T u₁).2)).elim
+      exact (f₂.property (heq ▸ (FreeSemigroup.lift θ_T u₁).property)).elim
     · rw [FreeSemigroup.lift_of, hlift_ιB] at heq; dsimp only [θ] at heq
-      exact (f₁.2 (heq.symm ▸ (FreeSemigroup.lift θ_T u₂).2)).elim
+      exact (f₁.property (heq.symm ▸ (FreeSemigroup.lift θ_T u₂).property)).elim
     · rw [FreeSemigroup.lift_of, FreeSemigroup.lift_of] at heq; dsimp only [θ] at heq
       cases Subtype.ext heq; exact c.refl _
   exact c.trans hz₁ (c.trans hz_con (c.symm hz₂))
@@ -818,21 +823,21 @@ variable {S : Type u} [Semigroup S]
 
 private def evalExt {T : Subsemigroup S} {B : Type u} (ψ₀ : B → T) :
     FreeSemigroup B ⊕ {x : S // x ∉ T} → S
-  | .inl w => (FreeSemigroup.lift ψ₀ w).1
-  | .inr f => f.1
+  | .inl w => (FreeSemigroup.lift ψ₀ w).val
+  | .inr f => f.val
 
 private lemma evalExt_rawMul {T : Subsemigroup S} {B : Type u} (ψ₀ : B → T)
     (mulFF : {x : S // x ∉ T} → {x : S // x ∉ T} → FreeSemigroup B ⊕ {x : S // x ∉ T})
     (mulFB : {x : S // x ∉ T} → B → FreeSemigroup B ⊕ {x : S // x ∉ T})
     (mulBF : B → {x : S // x ∉ T} → FreeSemigroup B ⊕ {x : S // x ∉ T})
-    (hFF : ∀ f₁ f₂, evalExt ψ₀ (mulFF f₁ f₂) = f₁.1 * f₂.1)
-    (hFB : ∀ f b, evalExt ψ₀ (mulFB f b) = f.1 * (ψ₀ b).1)
-    (hBF : ∀ b f, evalExt ψ₀ (mulBF b f) = (ψ₀ b).1 * f.1)
+    (hFF : ∀ f₁ f₂, evalExt ψ₀ (mulFF f₁ f₂) = f₁.val * f₂.val)
+    (hFB : ∀ f b, evalExt ψ₀ (mulFB f b) = f.val * (ψ₀ b).val)
+    (hBF : ∀ b f, evalExt ψ₀ (mulBF b f) = (ψ₀ b).val * f.val)
     (x y : FreeSemigroup B ⊕ {x : S // x ∉ T}) :
     evalExt ψ₀ (rawMul mulFF mulFB mulBF x y) = evalExt ψ₀ x * evalExt ψ₀ y := by
   rcases x with w₁ | f₁ <;> rcases y with w₂ | f₂
   · exact congrArg Subtype.val (map_mul (FreeSemigroup.lift ψ₀) w₁ w₂)
-  · change evalExt ψ₀ (actR mulBF w₁ f₂) = (FreeSemigroup.lift ψ₀ w₁).1 * f₂.1
+  · change evalExt ψ₀ (actR mulBF w₁ f₂) = (FreeSemigroup.lift ψ₀ w₁).val * f₂.val
     induction w₁ using FreeSemigroup.recOnMul with
     | ih1 b => exact hBF b f₂
     | ih2 b w' _ ih =>
@@ -844,7 +849,7 @@ private lemma evalExt_rawMul {T : Subsemigroup S} {B : Type u} (ψ₀ : B → T)
       · rw [h] at ih; dsimp only [evalExt] at ih
         rw [hBF b f', ih, map_mul (FreeSemigroup.lift ψ₀), FreeSemigroup.lift_of,
           MulMemClass.coe_mul, mul_assoc]
-  · change evalExt ψ₀ (actL mulFB f₁ w₂) = f₁.1 * (FreeSemigroup.lift ψ₀ w₂).1
+  · change evalExt ψ₀ (actL mulFB f₁ w₂) = f₁.val * (FreeSemigroup.lift ψ₀ w₂).val
     induction w₂ using FreeSemigroup.recOnMul generalizing f₁ with
     | ih1 b => exact hFB f₁ b
     | ih2 b w' _ ih =>
@@ -871,8 +876,8 @@ private lemma extRel_of_evalExt_eq {T : Subsemigroup S} {B : Type u} (ψ₀ : B 
     (hsub : relPair x y ⊆ R) : extRel (SemigroupPresentation.con R) x y := by
   rcases x with w₁ | f₁ <;> rcases y with w₂ | f₂ <;> dsimp only [evalExt] at heq
   · exact SemigroupPresentation.con_of_mem (hsub (Set.mem_singleton (w₁, w₂)))
-  · exact (f₂.2 (heq ▸ (FreeSemigroup.lift ψ₀ w₁).2)).elim
-  · exact (f₁.2 (heq.symm ▸ (FreeSemigroup.lift ψ₀ w₂).2)).elim
+  · exact (f₂.property (heq ▸ (FreeSemigroup.lift ψ₀ w₁).property)).elim
+  · exact (f₁.property (heq.symm ▸ (FreeSemigroup.lift ψ₀ w₂).property)).elim
   · exact Subtype.ext heq
 
 /-- **Ruškuc's large-subsemigroup theorem (downward direction)**: if `S` is a finitely presented
@@ -895,12 +900,12 @@ theorem IsFinitelyPresented.subsemigroup_of_compl_finite {T : Subsemigroup S}
         mul_mem' := by rintro _ _ ⟨u, rfl⟩ ⟨v, rfl⟩; exact ⟨u * v, map_mul _ u v⟩ }
     (Subsemigroup.closure_le (S := U)).mpr (fun x hx ↦ ⟨FreeSemigroup.of ⟨x, hx⟩, rfl⟩)
       (hB_top.symm ▸ Subsemigroup.mem_top t)
-  let θ : B ⊕ F → S | .inl b => (ψ₀ b).1 | .inr f => f.1
+  let θ : B ⊕ F → S | .inl b => (ψ₀ b).val | .inr f => f.val
   have hθ_surj : Function.Surjective (FreeSemigroup.lift θ) := fun s ↦
     if hs : s ∈ T then
       let ⟨w, hw⟩ := hψ₀_surj ⟨s, hs⟩
       have hmap :
-          FreeSemigroup.lift θ (FreeSemigroup.map Sum.inl w) = (FreeSemigroup.lift ψ₀ w).1 :=
+          FreeSemigroup.lift θ (FreeSemigroup.map Sum.inl w) = (FreeSemigroup.lift ψ₀ w).val :=
         DFunLike.congr_fun
           (FreeSemigroup.hom_ext rfl :
             (FreeSemigroup.lift θ).comp (FreeSemigroup.map Sum.inl) =
@@ -914,9 +919,9 @@ theorem IsFinitelyPresented.subsemigroup_of_compl_finite {T : Subsemigroup S}
     dsimp only [toRep]; split_ifs with hs
     · exact congrArg Subtype.val (hψ₀_surj ⟨s, hs⟩).choose_spec
     · rfl
-  let mulFF : F → F → FreeSemigroup B ⊕ F := fun f₁ f₂ ↦ toRep (f₁.1 * f₂.1)
-  let mulFB : F → B → FreeSemigroup B ⊕ F := fun f b ↦ toRep (f.1 * (ψ₀ b).1)
-  let mulBF : B → F → FreeSemigroup B ⊕ F := fun b f ↦ toRep ((ψ₀ b).1 * f.1)
+  let mulFF : F → F → FreeSemigroup B ⊕ F := fun f₁ f₂ ↦ toRep (f₁.val * f₂.val)
+  let mulFB : F → B → FreeSemigroup B ⊕ F := fun f b ↦ toRep (f.val * (ψ₀ b).val)
+  let mulBF : B → F → FreeSemigroup B ⊕ F := fun b f ↦ toRep ((ψ₀ b).val * f.val)
   have heval_rawMul : ∀ x y : FreeSemigroup B ⊕ F,
       evalExt ψ₀ (rawMul mulFF mulFB mulBF x y) = evalExt ψ₀ x * evalExt ψ₀ y :=
     evalExt_rawMul ψ₀ mulFF mulFB mulBF (fun _ _ ↦ heval_toRep _)
@@ -1015,9 +1020,9 @@ theorem IsFinitelyPresented.subsemigroup_of_compl_finite {T : Subsemigroup S}
             show genEmb (.inr f₃) = .inr f₃ from rfl, h1, h2]
           exact Set.mem_singleton _⟩⟩⟩)) f₁
     · rw [h1, h2] at heq_in; dsimp only [evalExt] at heq_in
-      exact (g₂.2 (heq_in ▸ (FreeSemigroup.lift ψ₀ p₁).2)).elim
+      exact (g₂.property (heq_in ▸ (FreeSemigroup.lift ψ₀ p₁).property)).elim
     · rw [h1, h2] at heq_in; dsimp only [evalExt] at heq_in
-      exact (g₁.2 (heq_in.symm ▸ (FreeSemigroup.lift ψ₀ p₂).2)).elim
+      exact (g₁.property (heq_in.symm ▸ (FreeSemigroup.lift ψ₀ p₂).property)).elim
     · rw [h1, h2] at heq_in; dsimp only [evalExt] at heq_in
       cases Subtype.ext heq_in; exact extRel_refl c_T _
   have hcT_le_good :=
@@ -1044,7 +1049,7 @@ theorem IsFinitelyPresented.subsemigroup_of_compl_finite {T : Subsemigroup S}
   let inlHom : Q →ₙ* ExtCarrier Q F := ⟨ExtCarrier.inl, fun _ _ ↦ rfl⟩
   have hcomp_eq : Ψ.comp ((MulMemClass.subtype T).comp φ_Q) = inlHom :=
     PresentedSemigroup.ext fun b ↦ by
-      change Ψ ((φ_Q (PresentedSemigroup.of R_T b)).1) = .inl (PresentedSemigroup.of R_T b)
+      change Ψ ((φ_Q (PresentedSemigroup.of R_T b)).val) = .inl (PresentedSemigroup.of R_T b)
       rw [PresentedSemigroup.lift_of]
       exact hDefS.desc_apply_theta ψ hψ_rel (.inl b)
   have hφ_inj : Function.Injective φ_Q := fun q₁ q₂ hq ↦
@@ -1081,8 +1086,8 @@ theorem isFinitelyPresented_iff_of_compl_finite {T : Subsemigroup S}
 
 private def comapSubtypeMulEquiv {U V : Subsemigroup S} (hUV : U ≤ V) :
     U.comap (MulMemClass.subtype V) ≃* U where
-  toFun x := ⟨x.1.1, x.2⟩
-  invFun y := ⟨⟨y.1, hUV y.2⟩, y.2⟩
+  toFun x := ⟨x.val.val, x.property⟩
+  invFun y := ⟨⟨y.val, hUV y.property⟩, y.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_mul' _ _ := rfl
@@ -1092,7 +1097,7 @@ private lemma finite_compl_comap_of_sdiff_finite {U V : Subsemigroup S}
     (((U.comap (MulMemClass.subtype V) : Subsemigroup V) : Set V)ᶜ).Finite := by
   have : Finite ↥((V : Set S) \ (U : Set S)) := hFin.to_subtype
   let f : ↥(((U.comap (MulMemClass.subtype V) : Subsemigroup V) : Set V)ᶜ) →
-      ↥((V : Set S) \ (U : Set S)) := fun x ↦ ⟨x.1.1, ⟨x.1.2, x.2⟩⟩
+      ↥((V : Set S) \ (U : Set S)) := fun x ↦ ⟨x.val.val, ⟨x.val.property, x.property⟩⟩
   have hf_inj : Function.Injective f := fun x₁ x₂ h ↦ by
     dsimp only [f] at h
     exact Subtype.ext (Subtype.ext (Subtype.mk.inj h))
@@ -1269,11 +1274,12 @@ theorem nontrivial_infinite_noncomm_large_subsemigroup_witness :
   let y : T := ⟨FreeSemigroup.of true * FreeSemigroup.of true, by
     rw [FreeSemigroup.mem_wordsLengthGeTwo_iff, FreeSemigroup.length_mul]; decide⟩
   have hnc : x * y ≠ y * x := fun h ↦ by
-    have hlist : (x.1 * y.1).toList = (y.1 * x.1).toList := congrArg (fun z : T ↦ z.1.toList) h
+    have hlist : (x.val * y.val).toList = (y.val * x.val).toList :=
+        congrArg (fun z : T ↦ z.val.toList) h
     simp only [x, y, FreeSemigroup.toList_mul, FreeSemigroup.toList_of] at hlist
     cases hlist
   have hnontriv : Nontrivial T := ⟨⟨x, y, fun h ↦ by
-    have hlist : x.1.toList = y.1.toList := congrArg (fun z : T ↦ z.1.toList) h
+    have hlist : x.val.toList = y.val.toList := congrArg (fun z : T ↦ z.val.toList) h
     simp only [x, y, FreeSemigroup.toList_mul, FreeSemigroup.toList_of] at hlist
     cases hlist⟩⟩
   have hinf : Infinite T :=
@@ -1282,7 +1288,7 @@ theorem nontrivial_infinite_noncomm_large_subsemigroup_witness :
         rw [FreeSemigroup.mem_wordsLengthGeTwo_iff, ← FreeSemigroup.length_toList,
           FreeSemigroup.toList_def, List.length_cons, List.length_replicate]; omega⟩ : T))
       fun m n h ↦ by
-        have hlen := congrArg (fun z : T ↦ z.1.toList.length) h
+        have hlen := congrArg (fun z : T ↦ z.val.toList.length) h
         simp only [FreeSemigroup.toList_def, List.length_cons, List.length_replicate] at hlen
         omega
   have hcard : ((T : Set (FreeSemigroup Bool))ᶜ).ncard = 2 := by

@@ -56,32 +56,32 @@ private theorem isAlgebraic_intermediateField_adjoin_over_adjoin
   intro F Z'
   let A := Algebra.adjoin E Z'
   let S_rat : IntermediateField E κ :=
-    { carrier := { z | ∃ p q : A, q ≠ 0 ∧ (q.1 : κ) * z = (p.1 : κ) }
+    { carrier := { z | ∃ p q : A, q ≠ 0 ∧ (q.val : κ) * z = (p.val : κ) }
       zero_mem' := ⟨0, 1, one_ne_zero, by simp⟩
       one_mem' := ⟨1, 1, one_ne_zero, by simp⟩
       add_mem' := fun {z₁ z₂} ⟨p₁, q₁, hq₁, h₁⟩ ⟨p₂, q₂, hq₂, h₂⟩ ↦
         ⟨p₁ * q₂ + p₂ * q₁, q₁ * q₂, mul_ne_zero hq₁ hq₂, by
           simp only [Subalgebra.coe_mul, Subalgebra.coe_add]
-          change ((q₁.1 : κ) * (q₂.1 : κ)) * (z₁ + z₂) =
-            (p₁.1 : κ) * (q₂.1 : κ) + (p₂.1 : κ) * (q₁.1 : κ)
-          linear_combination (q₂.1 : κ) * h₁ + (q₁.1 : κ) * h₂⟩
+          change ((q₁.val : κ) * (q₂.val : κ)) * (z₁ + z₂) =
+            (p₁.val : κ) * (q₂.val : κ) + (p₂.val : κ) * (q₁.val : κ)
+          linear_combination (q₂.val : κ) * h₁ + (q₁.val : κ) * h₂⟩
       mul_mem' := fun {z₁ z₂} ⟨p₁, q₁, hq₁, h₁⟩ ⟨p₂, q₂, hq₂, h₂⟩ ↦
         ⟨p₁ * p₂, q₁ * q₂, mul_ne_zero hq₁ hq₂, by
-          change ((q₁.1 : κ) * (q₂.1 : κ)) * (z₁ * z₂) = (p₁.1 : κ) * (p₂.1 : κ)
-          calc ((q₁.1 : κ) * (q₂.1 : κ)) * (z₁ * z₂)
-              = ((q₁.1 : κ) * z₁) * ((q₂.1 : κ) * z₂) := by ring
-            _ = (p₁.1 : κ) * (p₂.1 : κ) := by rw [h₁, h₂]⟩
+          change ((q₁.val : κ) * (q₂.val : κ)) * (z₁ * z₂) = (p₁.val : κ) * (p₂.val : κ)
+          calc ((q₁.val : κ) * (q₂.val : κ)) * (z₁ * z₂)
+              = ((q₁.val : κ) * z₁) * ((q₂.val : κ) * z₂) := by ring
+            _ = (p₁.val : κ) * (p₂.val : κ) := by rw [h₁, h₂]⟩
       inv_mem' := fun {z} ⟨p, q, hq, h⟩ ↦ by
         by_cases hp : p = 0
         · have hz0 : z = 0 := by
-            have hq' : (q.1 : κ) ≠ 0 := fun h0 ↦ hq (Subtype.ext (Subtype.ext h0))
-            have hp0 : (p.1 : κ) = 0 := by rw [hp]; rfl
+            have hq' : (q.val : κ) ≠ 0 := fun h0 ↦ hq (Subtype.ext (Subtype.ext h0))
+            have hp0 : (p.val : κ) = 0 := by rw [hp]; rfl
             rw [hp0] at h
             exact (mul_eq_zero.mp h).resolve_left hq'
           rw [hz0, inv_zero]
           exact ⟨0, 1, one_ne_zero, by simp⟩
         · refine ⟨q, p, hp, ?_⟩
-          have hp' : (p.1 : κ) ≠ 0 := fun h0 ↦ hp (Subtype.ext (Subtype.ext h0))
+          have hp' : (p.val : κ) ≠ 0 := fun h0 ↦ hp (Subtype.ext (Subtype.ext h0))
           have hz0 : z ≠ 0 := fun h0 ↦ hp' (by rw [← h, h0, mul_zero])
           rw [← h, mul_assoc, mul_inv_cancel₀ hz0, mul_one]
       algebraMap_mem' := fun c ↦ ⟨algebraMap E A c, 1, one_ne_zero, by
@@ -91,7 +91,7 @@ private theorem isAlgebraic_intermediateField_adjoin_over_adjoin
     ⟨⟨⟨z, IntermediateField.subset_adjoin E Z hz⟩, Algebra.subset_adjoin hz⟩, 1, one_ne_zero,
       by simp⟩
   refine ⟨fun y ↦ ?_⟩
-  rcases hle y.2 with ⟨p, q, hq, hpq⟩
+  rcases hle y.property with ⟨p, q, hq, hpq⟩
   refine ⟨Polynomial.C q * Polynomial.X - Polynomial.C p, ?_, ?_⟩
   · intro h0
     have h1 := congrArg (fun f : Polynomial A ↦ f.coeff 1) h0
@@ -100,7 +100,7 @@ private theorem isAlgebraic_intermediateField_adjoin_over_adjoin
     exact hq h1
   · simp only [map_sub, map_mul, Polynomial.aeval_C, Polynomial.aeval_X]
     apply Subtype.ext
-    change (q.1 : κ) * (y : κ) - (p.1 : κ) = 0
+    change (q.val : κ) * (y : κ) - (p.val : κ) = 0
     exact sub_eq_zero.mpr hpq
 
 private noncomputable abbrev resFieldHom (P : Ideal (YuCoordRing k Λ₀)) [P.IsPrime] :
@@ -161,7 +161,8 @@ private theorem isAlgebraic_adjoin_of_intermediateField
       (IsScalarTower.of_algebraMap_eq fun _ ↦ rfl) _ _ _
   have hle : A' ≤ (Algebra.adjoin E Z).comap (IntermediateField.val F) :=
     Algebra.adjoin_le fun _ hy ↦ Algebra.subset_adjoin hy
-  let eA : A' →ₐ[E] Algebra.adjoin E Z := AlgHom.codRestrict φ (Algebra.adjoin E Z) fun z ↦ hle z.2
+  let eA : A' →ₐ[E] Algebra.adjoin E Z :=
+      AlgHom.codRestrict φ (Algebra.adjoin E Z) fun z ↦ hle z.property
   refine ⟨fun y ↦ ?_⟩
   rcases hA'κ.isAlgebraic y with ⟨p, hp0, hpeval⟩
   refine ⟨p.map eA.toRingHom, ?_, ?_⟩
@@ -210,7 +211,7 @@ theorem algSublattice_of_prime (P : Ideal (YuCoordRing k Λ₀)) [P.IsPrime] :
         (Ideal.Quotient.mkₐ k P)
     ∃ Λ₁ : Submodule ℤ (Fin n → ℤ),
       Λ₁ ≤ Λ₀ ∧
-      (∀ x : Λ₀, x.1 ∈ Λ₁ ↔ IsAlgebraic k (π (coordExp x))) ∧
+      (∀ x : Λ₀, x.val ∈ Λ₁ ↔ IsAlgebraic k (π (coordExp x))) ∧
       (∀ x ∈ Λ₀, ∀ m : ℤ, m ≠ 0 → m • x ∈ Λ₁ → x ∈ Λ₁) := by
   let π := resFieldHom P
   let Λ₁ : Submodule ℤ (Fin n → ℤ) :=
@@ -233,7 +234,7 @@ theorem algSublattice_of_prime (P : Ideal (YuCoordRing k Λ₀)) [P.IsPrime] :
         | negSucc m =>
           rw [zpow_negSucc]
           exact (hax.pow (m + 1)).inv⟩ }
-  refine ⟨Λ₁, fun _ h ↦ h.1, fun x ↦ ⟨fun ⟨_, ha⟩ ↦ ha, fun ha ↦ ⟨x.2, ha⟩⟩, ?_⟩
+  refine ⟨Λ₁, fun _ h ↦ h.1, fun x ↦ ⟨fun ⟨_, ha⟩ ↦ ha, fun ha ↦ ⟨x.property, ha⟩⟩, ?_⟩
   intro x hx m hm ⟨_, hma⟩
   refine ⟨hx, ?_⟩
   have hsub : (⟨m • x, Λ₀.smul_mem m hx⟩ : Λ₀) = m • ⟨x, hx⟩ := rfl
@@ -314,16 +315,16 @@ private theorem exists_poly_of_isAlgebraic_coordX (P : Ideal (YuCoordRing k Λ�
       rintro _ ⟨x, rfl⟩
       exact ⟨AddMonoidAlgebra.single x 1, 1, h1not, by
         rw [map_one, map_one, one_mul]; rfl⟩)
-    exact hle u.2
+    exact hle u.property
   rcases halg with ⟨f, hf0, hfeval⟩
-  choose ac bc hbc_not hbc_eq using fun i : Fin (f.natDegree + 1) ↦ hmem_κT (f.coeff i.1)
+  choose ac bc hbc_not hbc_eq using fun i : Fin (f.natDegree + 1) ↦ hmem_κT (f.coeff i.val)
   let D : AddMonoidAlgebra k Λ₀ := ∏ i : Fin (f.natDegree + 1), bc i
   have hD_not : Polynomial.C D ∉ P := by
     intro hmem
     obtain ⟨i, _, hi⟩ := Ideal.IsPrime.prod_mem_iff.mp (by simpa [D, map_prod] using hmem)
     exact hbc_not i hi
   let F : Polynomial (AddMonoidAlgebra k Λ₀) := ∑ i : Fin (f.natDegree + 1),
-    Polynomial.C (ac i * ∏ j ∈ Finset.univ.erase i, bc j) * Polynomial.X ^ i.1
+    Polynomial.C (ac i * ∏ j ∈ Finset.univ.erase i, bc j) * Polynomial.X ^ i.val
   have hF_eval : π F = π (Polynomial.C D) * Polynomial.aeval (π coordX) f := by
     rw [Polynomial.aeval_eq_sum_range, Finset.mul_sum]
     simp only [F, map_sum, map_mul, map_pow]
@@ -332,11 +333,11 @@ private theorem exists_poly_of_isAlgebraic_coordX (P : Ideal (YuCoordRing k Λ�
     have hD_split : D = bc i * ∏ j ∈ Finset.univ.erase i, bc j :=
       (Finset.mul_prod_erase Finset.univ bc (Finset.mem_univ i)).symm
     rw [hD_split, map_mul, map_mul]
-    have hcoef : π (Polynomial.C (bc i)) * (f.coeff i.1 : κ) = π (Polynomial.C (ac i)) := hbc_eq i
+    have hcoef : π (Polynomial.C (bc i)) * (f.coeff i.val : κ) = π (Polynomial.C (ac i)) := hbc_eq i
     change π (Polynomial.C (ac i)) * π (Polynomial.C (∏ j ∈ Finset.univ.erase i, bc j)) *
-        π coordX ^ i.1 =
+        π coordX ^ i.val =
       π (Polynomial.C (bc i)) * π (Polynomial.C (∏ j ∈ Finset.univ.erase i, bc j)) *
-        ((f.coeff i.1 : κ) * π coordX ^ i.1)
+        ((f.coeff i.val : κ) * π coordX ^ i.val)
     rw [← hcoef]; ring
   have hFP : F ∈ P := mem_of_resFieldHom_eq_zero (by rw [hF_eval, hfeval, mul_zero])
   have hf_deg1 : 1 ≤ f.natDegree := one_le_natDegree_of_aeval_eq_zero hf0 hfeval
@@ -347,8 +348,8 @@ private theorem exists_poly_of_isAlgebraic_coordX (P : Ideal (YuCoordRing k Λ�
     dsimp only [F]
     rw [Polynomial.finsetSum_coeff]
     have hterm : ∀ i : Fin (f.natDegree + 1),
-        (Polynomial.C (ac i * ∏ l ∈ Finset.univ.erase i, bc l) * Polynomial.X ^ i.1).coeff j =
-          if j = i.1 then ac i * ∏ l ∈ Finset.univ.erase i, bc l else 0 := fun i ↦ by
+        (Polynomial.C (ac i * ∏ l ∈ Finset.univ.erase i, bc l) * Polynomial.X ^ i.val).coeff j =
+          if j = i.val then ac i * ∏ l ∈ Finset.univ.erase i, bc l else 0 := fun i ↦ by
       rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, mul_ite, mul_one, mul_zero]
     rw [Finset.sum_congr rfl fun i _ ↦ hterm i]
     split_ifs with hj
@@ -356,7 +357,7 @@ private theorem exists_poly_of_isAlgebraic_coordX (P : Ideal (YuCoordRing k Λ�
       · simp
       · intro i _ hne; exact ite_eq_right_iff.mpr fun heq ↦ absurd (Fin.ext heq.symm) hne
       · intro h; exact absurd (Finset.mem_univ _) h
-    · exact Finset.sum_eq_zero fun i _ ↦ ite_eq_right_iff.mpr fun heq ↦ absurd (heq ▸ i.2) hj
+    · exact Finset.sum_eq_zero fun i _ ↦ ite_eq_right_iff.mpr fun heq ↦ absurd (heq ▸ i.isLt) hj
   have hF_top_not : Polynomial.C (F.coeff f.natDegree) ∉ P := by
     have hlt : f.natDegree < f.natDegree + 1 := Nat.lt_succ_self _
     rw [hF_coeff f.natDegree]
@@ -409,13 +410,13 @@ theorem trdeg_split_coordX (P : Ideal (YuCoordRing k Λ₀)) [P.IsPrime] :
   have htr_fin : Algebra.trdeg k κ < Cardinal.aleph0 := by
     have _ : Algebra.IsAlgebraic (B ⧸ P) κ := ⟨fun z ↦ by
       obtain ⟨⟨a, b⟩, hz⟩ := IsLocalization.surj (nonZeroDivisors (B ⧸ P)) z
-      refine ⟨Polynomial.C b.1 * Polynomial.X - Polynomial.C a, ?_, ?_⟩
+      refine ⟨Polynomial.C b.val * Polynomial.X - Polynomial.C a, ?_, ?_⟩
       · intro h0
         have h1 := congrArg (fun p : Polynomial (B ⧸ P) ↦ p.coeff 1) h0
         simp only [Polynomial.coeff_sub, Polynomial.coeff_C_mul, Polynomial.coeff_X,
           Polynomial.coeff_C, one_ne_zero, ↓reduceIte, mul_one, sub_zero,
           Polynomial.coeff_zero] at h1
-        exact nonZeroDivisors.ne_zero b.2 h1
+        exact nonZeroDivisors.ne_zero b.property h1
       · simp only [map_sub, map_mul, Polynomial.aeval_C, Polynomial.aeval_X]
         rw [mul_comm, hz, sub_self]⟩
     have _ : FaithfulSMul k (B ⧸ P) :=
@@ -441,9 +442,9 @@ theorem trdeg_split_coordX (P : Ideal (YuCoordRing k Λ₀)) [P.IsPrime] :
             (⟨π (coordExp x), IntermediateField.subset_adjoin k _ ⟨x, rfl⟩⟩ : κT)))
     obtain ⟨⟨a, b⟩, hz⟩ := IsLocalization.surj (nonZeroDivisors (B ⧸ P)) z
     rcases Ideal.Quotient.mk_surjective a with ⟨fa, rfl⟩
-    rcases Ideal.Quotient.mk_surjective b.1 with ⟨fb, hfb⟩
+    rcases Ideal.Quotient.mk_surjective b.val with ⟨fb, hfb⟩
     have hfb_ne : π fb ≠ 0 := by
-      have hb0 : b.1 ≠ 0 := nonZeroDivisors.ne_zero b.2
+      have hb0 : b.val ≠ 0 := nonZeroDivisors.ne_zero b.property
       rw [← hfb] at hb0
       exact fun h0 ↦ hb0 ((map_eq_zero_iff _ (IsFractionRing.injective (B ⧸ P) κ)).mp h0)
     have hz_eq : z = π fa / π fb := by
@@ -562,7 +563,7 @@ private theorem finrank_quotientPiece_ge_of_linearIndependent
       intro y hy; rcases mem_sumset.mp hy with ⟨g, hg, rfl⟩
       exact ⟨g, fun i _ ↦ hg i, rfl⟩
     have hgen_fin : ({f : YuCoordRing k Λ₀ | ∃ ℓ ≤ m * (L₀ - 1),
-        ∃ x : Λ₀, x.1 ∈ sumset m Ω ∧ f = coordMon ℓ x}).Finite := by
+        ∃ x : Λ₀, x.val ∈ sumset m Ω ∧ f = coordMon ℓ x}).Finite := by
       have hprod : (Set.Iic (m * (L₀ - 1)) ×ˢ (Subtype.val ⁻¹' sumset m Ω : Set Λ₀)).Finite :=
         (Set.finite_Iic _).prod (hsum_fin.preimage Subtype.val_injective.injOn)
       refine (hprod.image fun p ↦ coordMon p.1 p.2).subset ?_
@@ -615,15 +616,15 @@ independence of `{π(e^x)}` over any transversal of `Λ₁` in `N ≤ Λ₁ ⊔ 
 private theorem linearIndependent_coordExp_of_algIndep
     (P : Ideal (YuCoordRing k Λ₀)) [P.IsPrime]
     {Λ₁ N : Submodule ℤ (Fin n → ℤ)} (hNΛ₀ : N ≤ Λ₀)
-    (hΛ₁_alg : ∀ x : Λ₀, x.1 ∈ Λ₁ → IsAlgebraic k (resFieldHom P (coordExp x)))
+    (hΛ₁_alg : ∀ x : Λ₀, x.val ∈ Λ₁ → IsAlgebraic k (resFieldHom P (coordExp x)))
     {ι : Type*} [Finite ι] (v : ι → Λ₀)
     (hv_ind : AlgebraicIndependent k (fun i : ι ↦ resFieldHom P (coordExp (v i))))
     (hN_span : N ≤ Λ₁ ⊔ Submodule.span ℤ (Set.range fun i : ι ↦ (v i : Fin n → ℤ)))
     {α : Type*} [Finite α] (s : α → N)
-    (hs_inj : Function.Injective (fun a ↦ Submodule.mkQ Λ₁ (s a).1)) :
+    (hs_inj : Function.Injective (fun a ↦ Submodule.mkQ Λ₁ (s a).val)) :
     LinearIndependent k (fun a : α ↦
       ((IsScalarTower.toAlgHom k (YuCoordRing k Λ₀ ⧸ P) P.ResidueField).comp
-        (Ideal.Quotient.mkₐ k P)) (coordExp ⟨(s a).1, hNΛ₀ (s a).2⟩)) := by
+        (Ideal.Quotient.mkₐ k P)) (coordExp ⟨(s a).val, hNΛ₀ (s a).property⟩)) := by
   classical
   let _ := Fintype.ofFinite ι
   let _ := Fintype.ofFinite α
@@ -640,20 +641,20 @@ private theorem linearIndependent_coordExp_of_algIndep
     exact left_ne_zero_of_mul_eq_one hmul
   -- Decompose each `s a ∈ N ≤ Λ₁ ⊔ span {v_i}` as `y a + ∑ i, m a i • v i`.
   have hdecomp : ∀ a : α, ∃ (y : Λ₀) (m : ι → ℤ),
-      y.1 ∈ Λ₁ ∧ (s a).1 = y.1 + ∑ i : ι, m i • (v i).1 := fun a ↦ by
-    rcases Submodule.mem_sup.mp (hN_span (s a).2) with ⟨y, hy, z, hz, hyz⟩
+      y.val ∈ Λ₁ ∧ (s a).val = y.val + ∑ i : ι, m i • (v i).val := fun a ↦ by
+    rcases Submodule.mem_sup.mp (hN_span (s a).property) with ⟨y, hy, z, hz, hyz⟩
     rw [Submodule.mem_span_range_iff_exists_fun] at hz
     rcases hz with ⟨m, rfl⟩
     have hyΛ₀ : y ∈ Λ₀ := by
-      have hy_eq : y = (s a).1 - ∑ i : ι, m i • (v i).1 := eq_sub_of_add_eq hyz
+      have hy_eq : y = (s a).val - ∑ i : ι, m i • (v i).val := eq_sub_of_add_eq hyz
       rw [hy_eq]
-      exact Λ₀.sub_mem (hNΛ₀ (s a).2) (Λ₀.sum_mem fun i _ ↦ Λ₀.smul_mem _ (v i).2)
+      exact Λ₀.sub_mem (hNΛ₀ (s a).property) (Λ₀.sum_mem fun i _ ↦ Λ₀.smul_mem _ (v i).property)
     exact ⟨⟨y, hyΛ₀⟩, m, hy, hyz.symm⟩
   choose y m hy_mem hm_eq using hdecomp
   have hm_inj : Function.Injective m := fun a₁ a₂ hm ↦ hs_inj (by
     dsimp only
     rw [Submodule.mkQ_apply, Submodule.mkQ_apply, Submodule.Quotient.eq]
-    have hsub : (s a₁).1 - (s a₂).1 = (y a₁).1 - (y a₂).1 := by
+    have hsub : (s a₁).val - (s a₂).val = (y a₁).val - (y a₂).val := by
       rw [hm_eq a₁, hm_eq a₂, hm]; abel
     rw [hsub]
     exact Λ₁.sub_mem (hy_mem a₁) (hy_mem a₂))
@@ -678,16 +679,16 @@ private theorem linearIndependent_coordExp_of_algIndep
     ∑ a : α, MvPolynomial.monomial (d a) (algebraMap k Kbar (c a) * u a)
   have hpoly_eval : MvPolynomial.aeval (fun i : ι ↦ π (coordExp (v i))) poly = 0 := by
     have hprod_mul : (∏ i : ι, π (coordExp (v i)) ^ M i) *
-        (∑ a : α, c a • π (coordExp ⟨(s a).1, hNΛ₀ (s a).2⟩)) = 0 := by
+        (∑ a : α, c a • π (coordExp ⟨(s a).val, hNΛ₀ (s a).property⟩)) = 0 := by
       rw [hc, mul_zero]
     rw [Finset.mul_sum] at hprod_mul
     rw [← hprod_mul]
     simp only [poly, map_sum, MvPolynomial.aeval_monomial]
     refine Finset.sum_congr rfl fun a _ ↦ ?_
-    have hsa : (⟨(s a).1, hNΛ₀ (s a).2⟩ : Λ₀) = y a + ∑ i : ι, m a i • v i := by
+    have hsa : (⟨(s a).val, hNΛ₀ (s a).property⟩ : Λ₀) = y a + ∑ i : ι, m a i • v i := by
       apply Subtype.ext
       simpa [Submodule.coe_sum, SetLike.val_smul] using hm_eq a
-    have hexp_a : π (coordExp ⟨(s a).1, hNΛ₀ (s a).2⟩) =
+    have hexp_a : π (coordExp ⟨(s a).val, hNΛ₀ (s a).property⟩) =
         (u a : P.ResidueField) * ∏ i : ι, (π (coordExp (v i))) ^ (m a i) := by
       rw [hsa, coordExp_add, map_mul]
       congr 1
@@ -717,13 +718,13 @@ private theorem linearIndependent_coordExp_of_algIndep
     (algebraicIndependent_iff_injective_aeval.mp hv_ind_Kbar) (by rw [hpoly_eval, map_zero])
   have hcoeff0 := congrArg (fun p : MvPolynomial ι Kbar ↦ p.coeff (d a₀)) hpoly0
   simp only [poly, MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial,
-    AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply] at hcoeff0
+    AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply] at hcoeff0
   rw [Finset.sum_eq_single a₀] at hcoeff0
   · simp only [↓reduceIte] at hcoeff0
     have hcK : algebraMap k Kbar (c a₀) = 0 := (mul_eq_zero.mp hcoeff0).resolve_right (hu_ne a₀)
     exact (map_eq_zero_iff _ (algebraMap k Kbar).injective).mp hcK
   · intro a _ hne
-    exact ite_eq_right_iff.mpr fun heq ↦ absurd (hd_inj heq) hne
+    exact ite_eq_right_iff.mpr fun heq ↦ absurd (hd_inj heq) hne.symm
   · intro h; exact absurd (Finset.mem_univ a₀) h
 
 /-- Helper: if `π coordX` is transcendental over `κT` and `{π(e^{x a})}` is `k`-linearly
@@ -733,7 +734,7 @@ private theorem linearIndependent_coordMon_of_transc_coordX
     (htr : Transcendental (torusSubfield P) (resFieldHom P coordX))
     (M : ℕ) {α : Type*} [Finite α] (f : α → Λ₀)
     (hli : LinearIndependent k (fun a : α ↦ resFieldHom P (coordExp (f a)))) :
-    LinearIndependent k (fun p : Fin M × α ↦ resFieldHom P (coordMon p.1.1 (f p.2))) := by
+    LinearIndependent k (fun p : Fin M × α ↦ resFieldHom P (coordMon p.1.val (f p.2))) := by
   classical
   let _ := Fintype.ofFinite α
   let π := resFieldHom P
@@ -744,19 +745,19 @@ private theorem linearIndependent_coordMon_of_transc_coordX
     ⟨∑ a : α, c (ℓ, a) • π (coordExp (f a)),
       sum_mem fun a _ ↦ Subalgebra.smul_mem κT.toSubalgebra
         (IntermediateField.subset_adjoin k _ ⟨f a, rfl⟩) _⟩
-  let q : Polynomial κT := ∑ ℓ : Fin M, Polynomial.C (g ℓ) * Polynomial.X ^ ℓ.1
+  let q : Polynomial κT := ∑ ℓ : Fin M, Polynomial.C (g ℓ) * Polynomial.X ^ ℓ.val
   have hq_eval : Polynomial.aeval (π coordX) q = 0 := by
     simp only [q, map_sum, map_mul, Polynomial.aeval_C, map_pow, Polynomial.aeval_X]
     rw [← hc, Fintype.sum_prod_type]
     refine Finset.sum_congr rfl fun ℓ _ ↦ ?_
-    change (∑ a : α, c (ℓ, a) • π (coordExp (f a))) * π coordX ^ ℓ.1 = _
+    change (∑ a : α, c (ℓ, a) • π (coordExp (f a))) * π coordX ^ ℓ.val = _
     rw [Finset.sum_mul]
     refine Finset.sum_congr rfl fun a _ ↦ ?_
     rw [← coordX_pow_mul_coordExp, map_mul, map_pow, smul_mul_assoc, mul_comm]
   have hq0 : q = 0 := by
     by_contra hne
     exact htr ⟨q, hne, hq_eval⟩
-  have hcoeff0 := congrArg (fun p : Polynomial κT ↦ p.coeff ℓ₀.1) hq0
+  have hcoeff0 := congrArg (fun p : Polynomial κT ↦ p.coeff ℓ₀.val) hq0
   simp only [q, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow,
     mul_ite, mul_one, mul_zero, Polynomial.coeff_zero] at hcoeff0
   rw [Finset.sum_eq_single ℓ₀] at hcoeff0
@@ -774,7 +775,7 @@ private theorem finrank_quotientPiece_ge_coordX_mul_ncard
     (hΩΛ : Ω ⊆ (Λ₀ : Set (Fin n → ℤ))) (hΩfin : Ω.Finite)
     (P : Ideal (YuCoordRing k Λ₀)) [P.IsPrime]
     {Λ₁ N : Submodule ℤ (Fin n → ℤ)} (hNΛ₀ : N ≤ Λ₀)
-    (hΛ₁_alg : ∀ x : Λ₀, x.1 ∈ Λ₁ → IsAlgebraic k (resFieldHom P (coordExp x)))
+    (hΛ₁_alg : ∀ x : Λ₀, x.val ∈ Λ₁ → IsAlgebraic k (resFieldHom P (coordExp x)))
     {ι : Type*} [Finite ι] (v : ι → Λ₀)
     (hv_ind : AlgebraicIndependent k (fun i : ι ↦ resFieldHom P (coordExp (v i))))
     (hN_span : N ≤ Λ₁ ⊔ Submodule.span ℤ (Set.range fun i : ι ↦ (v i : Fin n → ℤ)))
@@ -789,29 +790,32 @@ private theorem finrank_quotientPiece_ge_coordX_mul_ncard
     Submodule.mkQ Λ₁ '' ((N : Set (Fin n → ℤ)) ∩ sumset m Ω)
   have hSquot_fin : Squot.Finite := (hS_fin.inter_of_right _).image _
   let _ : Fintype Squot := hSquot_fin.fintype
-  have hpick : ∀ q : Squot, ∃ x : N, x.1 ∈ sumset m Ω ∧ Submodule.mkQ Λ₁ x.1 = q.1 := fun q ↦ by
-    rcases q.2 with ⟨x, ⟨hxN, hxS⟩, hxq⟩
+  have hpick : ∀ q : Squot, ∃ x : N, x.val ∈ sumset m Ω ∧ Submodule.mkQ Λ₁ x.val = q.val :=
+      fun q ↦ by
+    rcases q.property with ⟨x, ⟨hxN, hxS⟩, hxq⟩
     exact ⟨⟨x, hxN⟩, hxS, hxq⟩
   choose s hs_sum hs_mkQ using hpick
-  have hs_inj : Function.Injective (fun q : Squot ↦ Submodule.mkQ Λ₁ (s q).1) :=
+  have hs_inj : Function.Injective (fun q : Squot ↦ Submodule.mkQ Λ₁ (s q).val) :=
     fun q₁ q₂ h ↦ Subtype.ext (by dsimp only at h; rw [← hs_mkQ q₁, ← hs_mkQ q₂, h])
   have hli_exp := linearIndependent_coordExp_of_algIndep P hNΛ₀ hΛ₁_alg v hv_ind hN_span s hs_inj
   have hcard_eq : Fintype.card Squot = Squot.ncard := by
     rw [Set.ncard_eq_toFinset_card _ hSquot_fin]
     exact (Set.toFinset_card Squot).symm
   have hmem_deg : ∀ (ℓ : ℕ), ℓ ≤ m * (L₀ - 1) → ∀ q : Squot,
-      coordMon ℓ ⟨(s q).1, hNΛ₀ (s q).2⟩ ∈ yuDegOneSubmodule k Λ₀ L₀ Ω ^ m := fun ℓ hℓ q ↦ by
+      coordMon ℓ ⟨(s q).val, hNΛ₀ (s q).property⟩ ∈ yuDegOneSubmodule k Λ₀ L₀ Ω ^ m :=
+          fun ℓ hℓ q ↦ by
     rw [yuDegOneSubmodule_pow_eq_span hL₀ hΩΛ m]
-    exact Submodule.subset_span ⟨ℓ, hℓ, ⟨(s q).1, hNΛ₀ (s q).2⟩, hs_sum q, rfl⟩
+    exact Submodule.subset_span ⟨ℓ, hℓ, ⟨(s q).val, hNΛ₀ (s q).property⟩, hs_sum q, rfl⟩
   by_cases htr : Transcendental κT (π coordX)
   · have hcf : coordXFactor L₀ P m = m * (L₀ - 1) + 1 := by
       simpa only [coordXFactor] using ite_eq_left_iff.mpr fun h ↦ absurd htr h
     rw [hcf]
     have hli_mon := linearIndependent_coordMon_of_transc_coordX P htr (m * (L₀ - 1) + 1)
-      (fun q : Squot ↦ ⟨(s q).1, hNΛ₀ (s q).2⟩) hli_exp
+      (fun q : Squot ↦ ⟨(s q).val, hNΛ₀ (s q).property⟩) hli_exp
     have hdim := finrank_quotientPiece_ge_of_linearIndependent hL₀ hΩΛ hΩfin P m
-      (fun p : Fin (m * (L₀ - 1) + 1) × Squot ↦ coordMon p.1.1 ⟨(s p.2).1, hNΛ₀ (s p.2).2⟩)
-      (fun p ↦ hmem_deg p.1.1 (Nat.lt_succ_iff.mp p.1.2) p.2) hli_mon
+      (fun p : Fin (m * (L₀ - 1) +
+          1) × Squot ↦ coordMon p.1.val ⟨(s p.2).val, hNΛ₀ (s p.2).property⟩)
+      (fun p ↦ hmem_deg p.1.val (Nat.lt_succ_iff.mp p.1.isLt) p.2) hli_mon
     rw [Fintype.card_prod, Fintype.card_fin, hcard_eq] at hdim
     have hmul : ((m * (L₀ - 1) + 1 : ℕ) : ℝ) * (Squot.ncard : ℝ) =
         (((m * (L₀ - 1) + 1) * Squot.ncard : ℕ) : ℝ) := by push_cast; ring
@@ -821,10 +825,10 @@ private theorem finrank_quotientPiece_ge_coordX_mul_ncard
       simpa only [coordXFactor] using ite_eq_right_iff.mpr fun h ↦ absurd h htr
     rw [hcf, Nat.cast_one, one_mul]
     have hdim := finrank_quotientPiece_ge_of_linearIndependent hL₀ hΩΛ hΩfin P m
-      (fun q : Squot ↦ coordExp ⟨(s q).1, hNΛ₀ (s q).2⟩)
+      (fun q : Squot ↦ coordExp ⟨(s q).val, hNΛ₀ (s q).property⟩)
       (fun q ↦ by
-        have h0 : coordExp (k := k) ⟨(s q).1, hNΛ₀ (s q).2⟩ =
-            coordMon (k := k) 0 ⟨(s q).1, hNΛ₀ (s q).2⟩ := by
+        have h0 : coordExp (k := k) ⟨(s q).val, hNΛ₀ (s q).property⟩ =
+            coordMon (k := k) 0 ⟨(s q).val, hNΛ₀ (s q).property⟩ := by
           rw [← coordX_pow_mul_coordExp, pow_zero, one_mul]
         rw [h0]
         exact hmem_deg 0 (Nat.zero_le _) q)
@@ -834,7 +838,7 @@ private theorem finrank_quotientPiece_ge_coordX_mul_ncard
 
 private theorem isAlgebraic_torusSubfield_over_adjoin (P : Ideal (YuCoordRing k Λ₀)) [P.IsPrime]
     {S : Finset (Fin n)} {D : ℤ} (hD : D ≠ 0) (u : S → Λ₀)
-    (hdecomp : ∀ x : Λ₀, D • (x : Fin n → ℤ) = ∑ s : S, (x : Fin n → ℤ) s.1 • (u s : Fin n → ℤ)) :
+    (hdecomp : ∀ x : Λ₀, D • (x : Fin n → ℤ) = ∑ s : S, (x : Fin n → ℤ) s.val • (u s : Fin n → ℤ)) :
     Algebra.IsAlgebraic (Algebra.adjoin k (Set.range (fun s : S ↦
       (⟨resFieldHom P (coordExp (u s)),
         IntermediateField.subset_adjoin k _ ⟨u s, rfl⟩⟩ : torusSubfield P))))
@@ -845,25 +849,25 @@ private theorem isAlgebraic_torusSubfield_over_adjoin (P : Ideal (YuCoordRing k 
   have hgen_alg : ∀ x : Λ₀, IsAlgebraic Fu'
       (⟨π (coordExp x), IntermediateField.subset_adjoin k _ ⟨x, rfl⟩⟩ : κT) := fun x ↦ by
     set z : κT := ⟨π (coordExp x), IntermediateField.subset_adjoin k _ ⟨x, rfl⟩⟩
-    have hDx : D • x = ∑ s : S, (x : Fin n → ℤ) s.1 • u s := by
+    have hDx : D • x = ∑ s : S, (x : Fin n → ℤ) s.val • u s := by
       apply Subtype.ext; simpa [Submodule.coe_sum, SetLike.val_smul] using hdecomp x
     have hpow_mem : z ^ D ∈ Fu' := by
       have hEq : (π (coordExp x)) ^ D =
-          ∏ s : S, (π (coordExp (u s))) ^ ((x : Fin n → ℤ) s.1) := by
+          ∏ s : S, (π (coordExp (u s))) ^ ((x : Fin n → ℤ) s.val) := by
         rw [← map_coordExp_zsmul P D x, hDx]
         have hsum : ∀ t : Finset S,
-            π (coordExp (∑ s ∈ t, (x : Fin n → ℤ) s.1 • u s)) =
-              ∏ s ∈ t, (π (coordExp (u s))) ^ ((x : Fin n → ℤ) s.1) := fun t ↦ by
+            π (coordExp (∑ s ∈ t, (x : Fin n → ℤ) s.val • u s)) =
+              ∏ s ∈ t, (π (coordExp (u s))) ^ ((x : Fin n → ℤ) s.val) := fun t ↦ by
           induction t using Finset.induction_on with
           | empty => simp [coordExp_zero]
           | insert s t hs ih =>
             rw [Finset.sum_insert hs, coordExp_add, map_mul, Finset.prod_insert hs, ih,
               map_coordExp_zsmul]
         exact hsum Finset.univ
-      have hval : z ^ D = ∏ s : S, (zu s) ^ ((x : Fin n → ℤ) s.1) := by
+      have hval : z ^ D = ∏ s : S, (zu s) ^ ((x : Fin n → ℤ) s.val) := by
         apply Subtype.ext
         change (IntermediateField.val κT) (z ^ D) =
-          (IntermediateField.val κT) (∏ s : S, (zu s) ^ ((x : Fin n → ℤ) s.1))
+          (IntermediateField.val κT) (∏ s : S, (zu s) ^ ((x : Fin n → ℤ) s.val))
         rw [map_zpow₀, map_prod]
         simpa only [map_zpow₀, IntermediateField.coe_val, z, zu] using hEq
       rw [hval]
@@ -889,7 +893,7 @@ private theorem isAlgebraic_torusSubfield_over_adjoin (P : Ideal (YuCoordRing k 
       rintro _ ⟨x, rfl⟩
       exact ⟨⟨π (coordExp x), IntermediateField.subset_adjoin k _ ⟨x, rfl⟩⟩,
         IntermediateField.subset_adjoin Fu' _ ⟨x, rfl⟩, rfl⟩)
-    rcases hle_im y.2 with ⟨z, hz, hzy⟩
+    rcases hle_im y.property with ⟨z, hz, hzy⟩
     have : y = z := Subtype.ext hzy.symm
     rwa [this]
   let _ : Algebra.IsAlgebraic Fu' (IntermediateField.adjoin Fu' (Set.range fun x : Λ₀ ↦
@@ -952,14 +956,14 @@ theorem exists_quotientPiece_lower_bound_transc
       simpa [Cardinal.mk_fintype] using h1
     have h3 := congrArg Cardinal.toNat h2
     simpa [dT] using h3
-  have hpick_s : ∀ y : t, ∃ s : S, zu s = y.1 := fun y ↦ ht_sub y.2
+  have hpick_s : ∀ y : t, ∃ s : S, zu s = y.val := fun y ↦ ht_sub y.property
   choose idx hidx using hpick_s
   have hidx_inj : Function.Injective idx := fun y₁ y₂ h ↦ Subtype.ext (by
     rw [← hidx y₁, ← hidx y₂, h])
-  let I : Finset (Fin n) := Finset.univ.image (fun y : t ↦ (idx y).1)
+  let I : Finset (Fin n) := Finset.univ.image (fun y : t ↦ (idx y).val)
   have hIS : I ⊆ S := fun j hj ↦ by
     rcases Finset.mem_image.mp hj with ⟨y, _, rfl⟩
-    exact (idx y).2
+    exact (idx y).property
   have hI_card : I.card = dT := by
     rw [Finset.card_image_of_injective _ (fun y₁ y₂ h ↦ hidx_inj (Subtype.ext h)),
       Finset.card_univ, ht_card]
@@ -979,23 +983,23 @@ theorem exists_quotientPiece_lower_bound_transc
   let b : Module.Basis (Fin dT) ℤ M_J :=
     (Module.Free.chooseBasis ℤ M_J).reindex (Fintype.equivFinOfCardEq (by
       rw [← Module.finrank_eq_card_basis (Module.Free.chooseBasis ℤ M_J), hrk_M, hI_card]))
-  let zb : Fin dT → P.ResidueField := fun j ↦ π (coordExp ⟨(b j).1, hle_M (b j).2⟩)
+  let zb : Fin dT → P.ResidueField := fun j ↦ π (coordExp ⟨(b j).val, hle_M (b j).property⟩)
   let Fb : IntermediateField k P.ResidueField := IntermediateField.adjoin k (Set.range zb)
-  have huI_mem_Fb : ∀ y : t, (y.1 : P.ResidueField) ∈ Fb := fun y ↦ by
-    have hidxI : (idx y).1 ∈ I := Finset.mem_image.mpr ⟨y, Finset.mem_univ y, rfl⟩
+  have huI_mem_Fb : ∀ y : t, (y.val : P.ResidueField) ∈ Fb := fun y ↦ by
+    have hidxI : (idx y).val ∈ I := Finset.mem_image.mpr ⟨y, Finset.mem_univ y, rfl⟩
     have hu_in_M : (u (idx y) : Fin n → ℤ) ∈ M_J := by
-      have := hu_mem ⟨(idx y).1, hidxI⟩
+      have := hu_mem ⟨(idx y).val, hidxI⟩
       convert this using 2
-    let uM : M_J := ⟨(u (idx y)).1, hu_in_M⟩
-    have hrepr : u (idx y) = ∑ j : Fin dT, b.repr uM j • ⟨(b j).1, hle_M (b j).2⟩ := by
+    let uM : M_J := ⟨(u (idx y)).val, hu_in_M⟩
+    have hrepr : u (idx y) = ∑ j : Fin dT, b.repr uM j • ⟨(b j).val, hle_M (b j).property⟩ := by
       apply Subtype.ext
       have hs := (congrArg Subtype.val (b.sum_repr uM)).symm
       rw [Submodule.coe_sum] at hs ⊢; exact hs
-    have hy_eq : (y.1 : P.ResidueField) = π (coordExp (u (idx y))) :=
+    have hy_eq : (y.val : P.ResidueField) = π (coordExp (u (idx y))) :=
       (congrArg Subtype.val (hidx y)).symm
     rw [hy_eq, hrepr]
     have hsum : ∀ s' : Finset (Fin dT),
-        π (coordExp (∑ j ∈ s', b.repr uM j • (⟨(b j).1, hle_M (b j).2⟩ : Λ₀))) ∈ Fb := by
+        π (coordExp (∑ j ∈ s', b.repr uM j • (⟨(b j).val, hle_M (b j).property⟩ : Λ₀))) ∈ Fb := by
       intro s'
       induction s' using Finset.induction_on with
       | empty => simp [coordExp_zero]
@@ -1003,7 +1007,7 @@ theorem exists_quotientPiece_lower_bound_transc
         rw [Finset.sum_insert hj, coordExp_add, map_mul, map_coordExp_zsmul]
         exact mul_mem (zpow_mem (IntermediateField.subset_adjoin k (Set.range zb) ⟨j, rfl⟩) _) ih
     exact hsum Finset.univ
-  have hind_t_Fb : AlgebraicIndependent k (fun y : t ↦ (⟨y.1.1, huI_mem_Fb y⟩ : Fb)) := by
+  have hind_t_Fb : AlgebraicIndependent k (fun y : t ↦ (⟨y.val.val, huI_mem_Fb y⟩ : Fb)) := by
     have h1 : AlgebraicIndependent k ((IntermediateField.val κT) ∘ ((↑) : t → κT)) :=
       htb.1.map' (f := IntermediateField.val κT) (IntermediateField.val κT).injective
     exact AlgebraicIndependent.of_comp (IntermediateField.val Fb) h1
@@ -1026,13 +1030,13 @@ theorem exists_quotientPiece_lower_bound_transc
       (by simpa [Cardinal.mk_fintype] using htr_Fb_ge)
   have hzb_ind : AlgebraicIndependent k zb :=
     htb_b.1.map' (f := IntermediateField.val Fb) (IntermediateField.val Fb).injective
-  have hbot_alg : ∀ x : Λ₀, x.1 ∈ (⊥ : Submodule ℤ (Fin n → ℤ)) →
+  have hbot_alg : ∀ x : Λ₀, x.val ∈ (⊥ : Submodule ℤ (Fin n → ℤ)) →
       IsAlgebraic k (π (coordExp x)) := fun x hx ↦ by
     rw [Submodule.mem_bot] at hx
     have hx0 : x = 0 := Subtype.ext hx
     rw [hx0, coordExp_zero, map_one]; exact isAlgebraic_one
   have hM_span : M_J ≤ ⊥ ⊔ Submodule.span ℤ
-      (Set.range fun j : Fin dT ↦ ((⟨(b j).1, hle_M (b j).2⟩ : Λ₀) : Fin n → ℤ)) := by
+      (Set.range fun j : Fin dT ↦ ((⟨(b j).val, hle_M (b j).property⟩ : Λ₀) : Fin n → ℤ)) := by
     intro x hx; rw [bot_sup_eq]
     have hx_eq : x = ∑ j : Fin dT, b.repr ⟨x, hx⟩ j • (b j : Fin n → ℤ) := by
       have hs := (congrArg Subtype.val (b.sum_repr ⟨x, hx⟩)).symm
@@ -1055,7 +1059,7 @@ theorem exists_quotientPiece_lower_bound_transc
   have hS_fin : (sumset m (weightedBox h Λ₀ U)).Finite :=
     (finite_weightedBox hhpos Λ₀ ((m : ℝ) * U)).subset (sumset_weightedBox_subset h Λ₀ U m)
   have hdim := finrank_quotientPiece_ge_coordX_mul_ncard hL₀ hΩΛ hΩfin P hle_M hbot_alg
-    (fun j ↦ ⟨(b j).1, hle_M (b j).2⟩) hzb_ind hM_span m hS_fin
+    (fun j ↦ ⟨(b j).val, hle_M (b j).property⟩) hzb_ind hM_span m hS_fin
   have hcard := hC m hm hCm
   rw [hrk_M, hI_card] at hcard
   have hsub : 0 ≤ (1 - ε) * (m : ℝ) * U - C := sub_nonneg.mpr hCm
@@ -1079,11 +1083,11 @@ sublattice of `P`, extract a subset `I : Finset (Fin r')` of size `d_T = trdeg_k
 private theorem exists_kz_algIndep_subset
     (P : Ideal (YuCoordRing k Λ₀)) [P.IsPrime]
     {Λ₁ : Submodule ℤ (Fin n → ℤ)} (hΛ₁_le : Λ₁ ≤ Λ₀)
-    (hΛ₁_iff : ∀ x : Λ₀, x.1 ∈ Λ₁ ↔ IsAlgebraic k (resFieldHom P (coordExp x)))
+    (hΛ₁_iff : ∀ x : Λ₀, x.val ∈ Λ₁ ↔ IsAlgebraic k (resFieldHom P (coordExp x)))
     {r' : ℕ} (v : Fin r' → Λ₀)
     (hspan_v : Λ₀ = Λ₁ ⊔ Submodule.span ℤ (Set.range fun i : Fin r' ↦ (v i : Fin n → ℤ))) :
     ∃ I : Finset (Fin r'), I.card = (Algebra.trdeg k (torusSubfield P)).toNat ∧
-      AlgebraicIndependent k (fun i : I ↦ resFieldHom P (coordExp (v i.1))) := by
+      AlgebraicIndependent k (fun i : I ↦ resFieldHom P (coordExp (v i.val))) := by
   classical
   let π := resFieldHom P
   let κT := torusSubfield P
@@ -1101,8 +1105,9 @@ private theorem exists_kz_algIndep_subset
         |>.map (IntermediateField.val κT)
     have hle_im : κT ≤ S_im := IntermediateField.adjoin_le_iff.mpr (by
       rintro _ ⟨x, rfl⟩
-      have hx_mem : x.1 ∈ Λ₁ ⊔ Submodule.span ℤ (Set.range fun i : Fin r' ↦ (v i : Fin n → ℤ)) := by
-        rw [← hspan_v]; exact x.2
+      have hx_mem : x.val ∈ Λ₁ ⊔ Submodule.span ℤ (Set.range fun i : Fin r' ↦ (v i : Fin n →
+          ℤ)) := by
+        rw [← hspan_v]; exact x.property
       rcases Submodule.mem_sup.mp hx_mem with ⟨a, ha, b, hb, hab⟩
       rw [Submodule.mem_span_range_iff_exists_fun] at hb
       rcases hb with ⟨m, rfl⟩
@@ -1159,7 +1164,7 @@ private theorem exists_kz_algIndep_subset
         Subtype.ext hmul_x_val
       rw [hmul_x]
       exact mul_mem ha_in (hb_in Finset.univ))
-    rcases hle_im y.2 with ⟨z, hz, hzy⟩
+    rcases hle_im y.property with ⟨z, hz, hzy⟩
     have : y = z := Subtype.ext hzy.symm
     rwa [this]
   let _ : Algebra.IsAlgebraic (IntermediateField.adjoin KbarT (Set.range zv)) κT :=
@@ -1185,7 +1190,7 @@ private theorem exists_kz_algIndep_subset
     rw [htr_Kbar] at h1
     have h2 := congrArg Cardinal.toNat (by simpa [Cardinal.mk_fintype] using h1)
     simpa [dT] using h2
-  have hpick_i : ∀ y : t, ∃ i : Fin r', zv i = y.1 := fun y ↦ ht_sub y.2
+  have hpick_i : ∀ y : t, ∃ i : Fin r', zv i = y.val := fun y ↦ ht_sub y.property
   choose idx hidx using hpick_i
   have hidx_inj : Function.Injective idx := fun y₁ y₂ h ↦ Subtype.ext (by
     rw [← hidx y₁, ← hidx y₂, h])
@@ -1193,15 +1198,15 @@ private theorem exists_kz_algIndep_subset
   have hI_card : I.card = dT := by
     rw [Finset.card_image_of_injective _ hidx_inj, Finset.card_univ, ht_card]
   refine ⟨I, hI_card, ?_⟩
-  have hmap : ∀ i : I, ∃ y : t, idx y = i.1 := fun i ↦ by
-    rcases Finset.mem_image.mp i.2 with ⟨y, _, hy⟩
+  have hmap : ∀ i : I, ∃ y : t, idx y = i.val := fun i ↦ by
+    rcases Finset.mem_image.mp i.property with ⟨y, _, hy⟩
     exact ⟨y, hy⟩
   choose g hg using hmap
   have hg_inj : Function.Injective g := fun i₁ i₂ h ↦ Subtype.ext (by
     rw [← hg i₁, ← hg i₂, h])
   have hind_t_k : AlgebraicIndependent k ((↑) : t → κT) :=
     htb.1.restrictScalars (algebraMap k KbarT).injective
-  have hcomp : (fun i : I ↦ π (coordExp (v i.1))) =
+  have hcomp : (fun i : I ↦ π (coordExp (v i.val))) =
       (IntermediateField.val κT) ∘ ((↑) : t → κT) ∘ g := by
     ext i
     simp only [Function.comp_apply]
@@ -1225,7 +1230,7 @@ theorem exists_quotientPiece_lower_bound_alg
         ((2 : ℝ) ^ Module.finrank ℤ Λ₀ / unitBallVol (Module.finrank ℤ Λ₀)) *
         latCovolume h Λ₀ / δ ^ (Module.finrank ℤ Λ₀ - 1) ≤ ε * U)
     (c : Λ₀) (hc0 : c ≠ 0)
-    (hopt : ∀ K : Submodule ℤ (Fin n → ℤ), K ≤ Λ₀ → c.1 ∈ K →
+    (hopt : ∀ K : Submodule ℤ (Fin n → ℤ), K ≤ Λ₀ → c.val ∈ K →
       A ^ (Module.finrank ℤ Λ₀ - Module.finrank ℤ K) * latCovolume h Λ₀ ≤ latCovolume h K)
     (P : Ideal (YuCoordRing k Λ₀)) [P.IsPrime]
     (hcalg : IsAlgebraic k
@@ -1248,11 +1253,11 @@ theorem exists_quotientPiece_lower_bound_alg
   set r := Module.finrank ℤ Λ₀
   set dT := (Algebra.trdeg k (torusSubfield P)).toNat
   obtain ⟨Λ₁, hΛ₁_le, hΛ₁_iff, hΛ₁_sat⟩ := algSublattice_of_prime P
-  have hc_mem : c.1 ∈ Λ₁ := (hΛ₁_iff c).mpr hcalg
+  have hc_mem : c.val ∈ Λ₁ := (hΛ₁_iff c).mpr hcalg
   have hΛ₁_pos : 0 < Module.finrank ℤ Λ₁ := by
-    have hli : LinearIndependent ℤ (fun _ : Unit ↦ (⟨c.1, hc_mem⟩ : Λ₁)) := by
+    have hli : LinearIndependent ℤ (fun _ : Unit ↦ (⟨c.val, hc_mem⟩ : Λ₁)) := by
       rw [Fintype.linearIndependent_iff]; intro a ha _
-      have hv : a () • c.1 = 0 := by simpa using congrArg Subtype.val ha
+      have hv : a () • c.val = 0 := by simpa using congrArg Subtype.val ha
       exact (smul_eq_zero.mp hv).resolve_right fun h0 ↦ hc0 (Subtype.ext h0)
     have h1 := hli.fintype_card_le_finrank
     simp only [Fintype.card_unique] at h1; omega
@@ -1269,7 +1274,7 @@ theorem exists_quotientPiece_lower_bound_alg
   refine ⟨r', by omega, hdT_le_r', ?_⟩
   obtain ⟨hΛ₁N, hNΛ₀, _, hrk_N, hcov_N⟩ := hN_prop I
   let N : Submodule ℤ (Fin n → ℤ) :=
-    Λ₁ ⊔ Submodule.span ℤ (Set.range fun i : I ↦ (v i.1 : Fin n → ℤ))
+    Λ₁ ⊔ Submodule.span ℤ (Set.range fun i : I ↦ (v i.val : Fin n → ℤ))
   change Module.finrank ℤ N = Module.finrank ℤ Λ₁ + I.card at hrk_N
   change latCovolume h N ≤ latCovolume h Λ₁ * ((r' : ℝ) / A) ^ I.card at hcov_N
   obtain ⟨C, hC_nn, hC⟩ := quotient_inter_sumset_box_two_pow_ncard_ge hδ hh hΛ₁N hNΛ₀
@@ -1280,7 +1285,7 @@ theorem exists_quotientPiece_lower_bound_alg
   have hS_fin : (sumset m (weightedBox h Λ₀ U)).Finite :=
     (finite_weightedBox hhpos Λ₀ ((m : ℝ) * U)).subset (sumset_weightedBox_subset h Λ₀ U m)
   have hdim := finrank_quotientPiece_ge_coordX_mul_ncard hL₀ hΩΛ hΩfin P hNΛ₀
-    (fun x hx ↦ (hΛ₁_iff x).mp hx) (fun i : I ↦ v i.1) hvI_ind le_rfl m hS_fin
+    (fun x hx ↦ (hΛ₁_iff x).mp hx) (fun i : I ↦ v i.val) hvI_ind le_rfl m hS_fin
   have hcard := hC m hm hCm
   rw [show Module.finrank ℤ N - Module.finrank ℤ Λ₁ = dT by omega] at hcard
   have hcov_ratio : (A / (max 1 r' : ℝ)) ^ dT ≤ latCovolume h Λ₁ / latCovolume h N := by

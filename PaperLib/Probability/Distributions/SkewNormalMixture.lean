@@ -17,6 +17,7 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Cdf.Density
 import TauCeti.Probability.Distributions.Mixture.Basic
 import TauCeti.Probability.Distributions.StudentT.ChiSquared
@@ -52,6 +53,13 @@ This module develops three families and monotonicity properties in univariate pr
   `ProbabilityTheory.strictAnti_gaussianPDFReal_div_cdf`,
   `ProbabilityTheory.le_deriv_log_skewNormalPDFReal_div`,
   `ProbabilityTheory.strictMono_skewNormalPDFReal_div_of_lt`.
+
+## References
+
+* Renato de Paula, Helena Mouriño, Tiago Dias Domingues, *Parametric ROC Analysis and Optimal
+  Cutoff Selection under Scale Mixtures of Skew-Normal Distributions: A Decision-Theoretic
+  Framework with Asymptotic Inference*, arXiv:2605.07829 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -301,7 +309,7 @@ theorem smsnMeasure_eq_withDensity (ξ ω α : ℝ) (H : Measure ℝ) [IsFiniteM
         volume.withDensity (fun x ↦ ∫⁻ u in Set.Ioi 0, skewNormalPDF ξ (ω / √u) α x ∂H) := by
       simp_rw [skewNormalMeasure_eq_withDensity]
       exact Measure.bind_withDensity (H.restrict (Set.Ioi 0)) volume
-        (measurable_uncurry_smsnKernel ξ ω α)
+        (measurable_uncurry_smsnKernel ξ ω α).aemeasurable
     rw [hbind]; refine withDensity_congr_ae ?_
     filter_upwards [ae_volume_ne ξ] with x hx
     rw [smsnPDF_of_pos hω, ofReal_integral_eq_lintegral_ofReal
@@ -312,7 +320,7 @@ theorem smsnMeasure_eq_withDensity (ξ ω α : ℝ) (H : Measure ℝ) [IsFiniteM
 /-- For any finite mixing measure `H`, `smsnPDFReal ξ ω α H` is Lebesgue integrable on `ℝ`. -/
 theorem integrable_smsnPDFReal (ξ ω α : ℝ) (H : Measure ℝ) [IsFiniteMeasure H] :
     Integrable (smsnPDFReal ξ ω α H) :=
-  integrable_of_eq_withDensity (smsnMeasure_eq_withDensity ξ ω α H)
+  TauCeti.MeasureTheory.integrable_of_eq_withDensity (smsnMeasure_eq_withDensity ξ ω α H)
     (measurable_smsnPDFReal ξ ω α H).aemeasurable (ae_of_all _ (smsnPDFReal_nonneg ξ ω α H))
 
 /-- Mixture integral representation of the cumulative distribution function of `smsnMeasure`. -/

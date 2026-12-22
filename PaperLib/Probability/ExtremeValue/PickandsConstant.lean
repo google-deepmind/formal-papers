@@ -21,7 +21,8 @@ import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import Mathlib.Probability.Distributions.Gaussian.Real
 import Mathlib.Probability.Independence.Basic
 import TauCeti.Probability.Distributions.Tilted
-import TauCeti.Probability.Moments.Covariance
+import TauCeti.Probability.Moments.Covariance.Basic
+import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 import TauCeti.Probability.Moments.LaplaceDeterminacy.Basic
 
 /-!
@@ -51,6 +52,9 @@ Develops the full first-principles theory of the Pickands window functional
   Sequences and Processes*, Springer, 1983.
 * V. I. Piterbarg, *Asymptotic Methods in the Theory of Gaussian Processes and Fields*,
   Amer. Math. Soc., 1996.
+* Nikita Karagodin, Mikhail Lifshits, *On the distribution of the last exit time over a slowly
+  growing linear boundary for a Gaussian process*, arXiv:2012.03222 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -336,7 +340,7 @@ private lemma dyadicGridPoint_mono_sup' {a b : ℝ} (f : ℝ → ℝ) :
       Finset.univ.sup' Finset.univ_nonempty (fun j : Fin (2 ^ m + 1) ↦
         f (dyadicGridPoint a b m j))) := monotone_nat_of_le_succ fun m ↦ by
   refine Finset.sup'_le _ _ fun j _ ↦ ?_
-  let j' : Fin (2 ^ (m + 1) + 1) := ⟨2 * j.1, by have := j.2; rw [pow_succ]; omega⟩
+  let j' : Fin (2 ^ (m + 1) + 1) := ⟨2 * j.val, by have := j.isLt; rw [pow_succ]; omega⟩
   rw [show dyadicGridPoint a b m j = dyadicGridPoint a b (m + 1) j' by
     simp only [dyadicGridPoint_apply, j', Nat.cast_mul, Nat.cast_ofNat, pow_succ]; field_simp]
   exact Finset.le_sup' (fun i ↦ f (dyadicGridPoint a b (m + 1) i)) (Finset.mem_univ j')

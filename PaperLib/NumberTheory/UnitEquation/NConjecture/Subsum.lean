@@ -85,8 +85,8 @@ theorem ssc_iff_eq_empty_or_eq_univ {n : ℕ} {a : Fin n → ℤ} :
     · exact Or.inl hb
     · refine Or.inr ?_
       by_contra hbu
-      have hne : b.Nonempty := Finset.nonempty_iff_ne_empty.mpr hb
-      have hcne : bᶜ.Nonempty := Finset.nonempty_iff_ne_empty.mpr (by simp [hbu])
+      have hne : b.Nonempty := Finset.ne_empty_iff_nonempty.mp hb
+      have hcne : bᶜ.Nonempty := Finset.ne_empty_iff_nonempty.mp (by simp [hbu])
       exact h b hne hcne hsum
   · rcases h b hsum with rfl | rfl
     · exact hb.ne_empty rfl
@@ -99,7 +99,7 @@ theorem sum_eq_zero_and_ssc_iff_isNondegenerateHomogeneousSolution {n : ℕ} {a 
     (∑ i, a i = 0 ∧ SSC a) ↔ IsNondegenerateHomogeneousSolution (fun _ ↦ (1 : ℤ)) a := by
   rw [isNondegenerateHomogeneousSolution_iff, ssc_def]
   refine and_congr (by simp) ⟨fun h I hI hIu ↦ ?_, fun h b hb hbc ↦ ?_⟩
-  · have hIc : Iᶜ.Nonempty := Finset.nonempty_iff_ne_empty.mpr (by simp [hIu])
+  · have hIc : Iᶜ.Nonempty := Finset.ne_empty_iff_nonempty.mp (by simp [hIu])
     simpa using h I hI hIc
   · have hbu : b ≠ Finset.univ := fun hbu ↦ by simp [hbu] at hbc
     simpa using h b hb hbu

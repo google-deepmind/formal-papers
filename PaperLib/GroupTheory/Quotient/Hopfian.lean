@@ -58,6 +58,11 @@ For the companion ring- and algebra-endomorphism notions (`PaperLib.Ring.IsHopfi
   `Monoid.Coprod.mulEquivCoprodIBool`, `Monoid.Coprod.instGroupFG`,
   `Monoid.CoprodI.instGroupFG`: functoriality, injectivity, binary-to-indexed isomorphism, and
   finite generation of free products.
+
+## References
+
+* Marc Lackenby, *Every finite group admits a just finite presentation*, arXiv:2605.10402 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

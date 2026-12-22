@@ -78,6 +78,8 @@ None; all results are stated on canonical `Mathlib`, `TauCeti`, and `PaperLib` c
   *Rings That Are Nearly Associative*, Academic Press, 1982.
 - I. Kaygorodov and Yu. Popov, *A characterization of nilpotent nonassociative algebras by
   invertible Leibniz-derivations*, J. Algebra 456 (2016), 323--347.
+* Zeyu Hao, Liangyun Chen, *Local derivations is a Lie algebra*, arXiv:2609.09198 (2026) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -732,15 +734,15 @@ private def idealSubring {K A : Type*} [Field K] [NonUnitalNonAssocRing A] [Modu
 private def idealSubringVal {K A : Type*} [Field K] [NonUnitalNonAssocRing A] [Module K A]
     (B : Submodule K A) (hsq : NonAssocAlgebra.squareSubmodule K A ≤ B) :
     idealSubring B hsq →ₗ[K] A where
-  toFun x := x.1
+  toFun x := x.val
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
 private def idealSubringEquiv {K A : Type*} [Field K] [NonUnitalNonAssocRing A] [Module K A]
     (B : Submodule K A) (hsq : NonAssocAlgebra.squareSubmodule K A ≤ B) :
     idealSubring B hsq ≃ₗ[K] B where
-  toFun x := ⟨x.1, x.2⟩
-  invFun x := ⟨x.1, x.2⟩
+  toFun x := ⟨x.val, x.property⟩
+  invFun x := ⟨x.val, x.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl
@@ -752,8 +754,8 @@ private theorem idealSubring_isMinusOneOne {K A : Type*} [Field K] [NonUnitalNon
     (hA : NonAssocRing.IsMinusOneOne A) :
     NonAssocRing.IsMinusOneOne (idealSubring B hsq) := by
   rw [NonAssocRing.isMinusOneOne_iff] at hA ⊢
-  exact ⟨⟨fun x y ↦ Subtype.ext (hA.1.right_alt x.1 y.1)⟩,
-    fun x y z ↦ Subtype.ext (hA.2 x.1 y.1 z.1)⟩
+  exact ⟨⟨fun x y ↦ Subtype.ext (hA.1.right_alt x.val y.val)⟩,
+    fun x y z ↦ Subtype.ext (hA.2 x.val y.val z.val)⟩
 
 private theorem idealSubring_isRightNilpotent {K A : Type*} [Field K] [NonUnitalNonAssocRing A]
     [Module K A]
@@ -806,7 +808,7 @@ private theorem lowerPower_ideal_mem_mul {K A : Type*} [Field K] [NonUnitalNonAs
         ext z
         simp only [Bp, val, idealSubringVal, NonAssocAlgebra.lowerPower_one, Submodule.mem_map,
           Submodule.mem_top, true_and, LinearMap.coe_mk, AddHom.coe_mk]
-        exact ⟨fun ⟨w, hw⟩ ↦ hw ▸ w.2, fun hz ↦ ⟨⟨z, hz⟩, rfl⟩⟩
+        exact ⟨fun ⟨w, hw⟩ ↦ hw ▸ w.property, fun hz ↦ ⟨⟨z, hz⟩, rfl⟩⟩
       change x * y ∈ Bp 1 ∧ y * x ∈ Bp 1; rw [hB1]
       exact ⟨hsq (NonAssocAlgebra.mul_mem_squareSubmodule x y),
         hsq (NonAssocAlgebra.mul_mem_squareSubmodule y x)⟩
@@ -974,7 +976,7 @@ theorem isNilpotent_of_isMinusOneOne_of_isRightNilpotent
         ext z
         simp only [Bp, val, idealSubringVal, NonAssocAlgebra.lowerPower_one, Submodule.mem_map,
           Submodule.mem_top, true_and, LinearMap.coe_mk, AddHom.coe_mk]
-        exact ⟨fun ⟨w, hw⟩ ↦ hw ▸ w.2, fun hz ↦ ⟨⟨z, hz⟩, rfl⟩⟩
+        exact ⟨fun ⟨w, hw⟩ ↦ hw ▸ w.property, fun hz ↦ ⟨⟨z, hz⟩, rfl⟩⟩
       have hBpk : Bp k = ⊥ := by dsimp only [Bp]; rw [hBk, Submodule.map_bot]
       have hBp_ideal := lowerPower_ideal_mem_mul hA B hsq
       have hBp_mul : ∀ r ≥ 1, ∀ b ∈ B, ∀ v ∈ Bp r,
@@ -1000,10 +1002,10 @@ theorem isNilpotent_of_isMinusOneOne_of_isRightNilpotent
         let liftOp : ∀ (T : Module.End K A),
             (∀ v ∈ Bp r, T v ∈ Bp r) → (∀ v ∈ Bp (r + 1), T v ∈ Bp (r + 1)) →
             Module.End K V := fun T hTr hTr1 ↦
-          Submodule.mapQ Q Q (T.restrict hTr) (fun u hu ↦ hTr1 u.1 hu)
+          Submodule.mapQ Q Q (T.restrict hTr) (fun u hu ↦ hTr1 u.val hu)
         have hlift_apply : ∀ (T : Module.End K A) (hTr) (hTr1) (u : Bp r),
             liftOp T hTr hTr1 (Submodule.Quotient.mk u)
-              = Submodule.Quotient.mk ⟨T u.1, hTr u.1 u.2⟩ := fun _ _ _ _ ↦ rfl
+              = Submodule.Quotient.mk ⟨T u.val, hTr u.val u.property⟩ := fun _ _ _ _ ↦ rfl
         have hL_pres : ∀ x : A, ∀ r' ≥ 1, ∀ v ∈ Bp r', LinearMap.mulLeft K x v ∈ Bp r' :=
           fun x r' hr' v hv ↦ (hBp_ideal r' hr' x v hv).1
         have hR_pres : ∀ x : A, ∀ r' ≥ 1, ∀ v ∈ Bp r', LinearMap.mulRight K x v ∈ Bp r' :=
@@ -1017,29 +1019,31 @@ theorem isNilpotent_of_isMinusOneOne_of_isRightNilpotent
           simp only [LinearMap.comp_apply, Submodule.mkQ_apply, mul_apply_eq_comp,
             LinearMap.zero_apply, Ra, hlift_apply]
           rw [Submodule.Quotient.mk_eq_zero]
-          change (u.1 * a) * a ∈ Bp (r + 1)
-          rw [hRA.right_alt u.1 a]
-          exact (hBp_mul r hr (a * a) (hsq (NonAssocAlgebra.mul_mem_squareSubmodule a a)) u.1 u.2).2
+          change (u.val * a) * a ∈ Bp (r + 1)
+          rw [hRA.right_alt u.val a]
+          exact (hBp_mul r hr (a * a) (hsq
+              (NonAssocAlgebra.mul_mem_squareSubmodule a a)) u.val u.property).2
         have hLa2 : La * La = Ra * La - La * Ra := by
           ext u
           simp only [LinearMap.comp_apply, Submodule.mkQ_apply, mul_apply_eq_comp,
             LinearMap.sub_apply, La, Ra, hlift_apply]
           rw [← Submodule.mkQ_apply, ← Submodule.mkQ_apply, ← Submodule.mkQ_apply,
             ← map_sub Q.mkQ, Submodule.mkQ_apply, Submodule.mkQ_apply, Submodule.Quotient.eq]
-          change a * (a * u.1) - ((a * u.1) * a - a * (u.1 * a)) ∈ Bp (r + 1)
-          have hid : a * (a * u.1) - ((a * u.1) * a - a * (u.1 * a)) = (a * a) * u.1 := by
-            have hc := hCyc a a u.1
-            have hra := associator_self_right u.1 a
+          change a * (a * u.val) - ((a * u.val) * a - a * (u.val * a)) ∈ Bp (r + 1)
+          have hid : a * (a * u.val) - ((a * u.val) * a - a * (u.val * a)) = (a * a) * u.val := by
+            have hc := hCyc a a u.val
+            have hra := associator_self_right u.val a
             simp only [associator_apply] at hc hra
             refine sub_eq_zero.mp ?_
             calc
-              a * (a * u.1) - ((a * u.1) * a - a * (u.1 * a)) - (a * a) * u.1
-                  = -(((a * a) * u.1 - a * (a * u.1)) + ((a * u.1) * a - a * (u.1 * a))
-                      + ((u.1 * a) * a - u.1 * (a * a)))
-                    + ((u.1 * a) * a - u.1 * (a * a)) := by abel
+              a * (a * u.val) - ((a * u.val) * a - a * (u.val * a)) - (a * a) * u.val
+                  = -(((a * a) * u.val - a * (a * u.val)) + ((a * u.val) * a - a * (u.val * a))
+                      + ((u.val * a) * a - u.val * (a * a)))
+                    + ((u.val * a) * a - u.val * (a * a)) := by abel
               _ = 0 := by rw [hc, hra]; simp
           rw [hid]
-          exact (hBp_mul r hr (a * a) (hsq (NonAssocAlgebra.mul_mem_squareSubmodule a a)) u.1 u.2).1
+          exact (hBp_mul r hr (a * a) (hsq
+              (NonAssocAlgebra.mul_mem_squareSubmodule a a)) u.val u.property).1
         have hlift_mul : ∀ (T : Module.End K A),
             (∃ x, T = LinearMap.mulLeft K x ∨ T = LinearMap.mulRight K x) →
             ∃ (hTr : ∀ v ∈ Bp r, T v ∈ Bp r) (hTr1 : ∀ v ∈ Bp (r + 1), T v ∈ Bp (r + 1))
@@ -1053,9 +1057,9 @@ theorem isNilpotent_of_isMinusOneOne_of_isRightNilpotent
               hlift_apply]
             rw [← Submodule.mkQ_apply, ← Submodule.mkQ_apply, ← map_smul Q.mkQ,
               Submodule.mkQ_apply, Submodule.mkQ_apply, Submodule.Quotient.eq]
-            change (c • a + b) * u.1 - c • (a * u.1) ∈ Bp (r + 1)
+            change (c • a + b) * u.val - c • (a * u.val) ∈ Bp (r + 1)
             rw [add_mul, smul_mul_assoc, add_sub_cancel_left]
-            exact (hBp_mul r hr b hb u.1 u.2).1
+            exact (hBp_mul r hr b hb u.val u.property).1
           · obtain ⟨c, b, hb, rfl⟩ := hdecomp x
             refine ⟨hR_pres _ r hr, hR_pres _ (r + 1) (by omega), c, Ra, Or.inr rfl, ?_⟩
             ext u
@@ -1063,9 +1067,9 @@ theorem isNilpotent_of_isMinusOneOne_of_isRightNilpotent
               hlift_apply]
             rw [← Submodule.mkQ_apply, ← Submodule.mkQ_apply, ← map_smul Q.mkQ,
               Submodule.mkQ_apply, Submodule.mkQ_apply, Submodule.Quotient.eq]
-            change u.1 * (c • a + b) - c • (u.1 * a) ∈ Bp (r + 1)
+            change u.val * (c • a + b) - c • (u.val * a) ∈ Bp (r + 1)
             rw [mul_add, mul_smul_comm, add_sub_cancel_left]
-            exact (hBp_mul r hr b hb u.1 u.2).2
+            exact (hBp_mul r hr b hb u.val u.property).2
         intro T₁ T₂ T₃ T₄ h₁ h₂ h₃ h₄ v hv
         obtain ⟨h₁r, h₁r1, c₁, f₁, hf₁, heq₁⟩ := hlift_mul T₁ h₁
         obtain ⟨h₂r, h₂r1, c₂, f₂, hf₂, heq₂⟩ := hlift_mul T₂ h₂
@@ -1090,8 +1094,8 @@ theorem isNilpotent_of_isMinusOneOne_of_isRightNilpotent
           simpa only [Nat.mul_zero, List.ofFn_zero, List.prod_nil, one_apply_eq_self] using hv
         | succ j ihj =>
           intro T hT v hv
-          let Ttail : Fin (4 * j) → Module.End K A := fun i ↦ T ⟨i.1 + 4, by omega⟩
-          have htail := ihj Ttail (fun i ↦ hT ⟨i.1 + 4, by omega⟩) v hv
+          let Ttail : Fin (4 * j) → Module.End K A := fun i ↦ T ⟨i.val + 4, by omega⟩
+          have htail := ihj Ttail (fun i ↦ hT ⟨i.val + 4, by omega⟩) v hv
           have hsplit :
               (List.ofFn T).prod
                 = (T ⟨0, by omega⟩ * T ⟨1, by omega⟩ * T ⟨2, by omega⟩ * T ⟨3, by omega⟩)
@@ -1113,7 +1117,7 @@ theorem isNilpotent_of_isMinusOneOne_of_isRightNilpotent
             (hT ⟨0, by omega⟩) (hT ⟨1, by omega⟩) (hT ⟨2, by omega⟩) (hT ⟨3, by omega⟩) _ htail
       refine isNilpotent_of_forall_mulOp_prod_eq_zero (m := 4 * (k - 1) + 1) fun T hT ↦ ?_
       ext v
-      let Tinit : Fin (4 * (k - 1)) → Module.End K A := fun i ↦ T ⟨i.1, by omega⟩
+      let Tinit : Fin (4 * (k - 1)) → Module.End K A := fun i ↦ T ⟨i.val, by omega⟩
       let Tlast : Module.End K A := T ⟨4 * (k - 1), by omega⟩
       have hsplit : (List.ofFn T).prod = (List.ofFn Tinit).prod * Tlast := by
         have hof : List.ofFn T = List.ofFn Tinit ++ [Tlast] := by
@@ -1132,7 +1136,7 @@ theorem isNilpotent_of_isMinusOneOne_of_isRightNilpotent
           exact hsq (NonAssocAlgebra.mul_mem_squareSubmodule x v)
         · dsimp only [Tlast]; rw [hx, LinearMap.mulRight_apply]
           exact hsq (NonAssocAlgebra.mul_mem_squareSubmodule v x)
-      have hmemk := hiter (k - 1) Tinit (fun i ↦ hT ⟨i.1, by omega⟩) (Tlast v) hlast_mem
+      have hmemk := hiter (k - 1) Tinit (fun i ↦ hT ⟨i.val, by omega⟩) (Tlast v) hlast_mem
       rw [Nat.sub_add_cancel hk, hBpk, Submodule.mem_bot] at hmemk
       exact hmemk
     · rw [not_nontrivial_iff_subsingleton] at hnt

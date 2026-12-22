@@ -53,6 +53,12 @@ G\psi$ embeddings into Grand Lebesgue spaces.
   `ProbabilityTheory.eLpNorm_le_mul_subPhiENorm_subexpGen`,
   `ProbabilityTheory.subPhiENorm_id_rademacherMeasure`,
   `ProbabilityTheory.exists_nontrivial_subPhi_witness`.
+
+## References
+
+* M. R. Formica, E. Ostrovsky, L. Sirota, *Exponential confidence region based on the projection
+  density estimate. Recursivity of these estimations*, arXiv:2110.01983 (2021) (source licensed
+  under CC0 1.0).
 -/
 
 @[expose] public section
@@ -705,7 +711,8 @@ private lemma hasSubPhiMGF_sum_of_iIndepFun {ι : Type*} {μ : Measure Ω} [IsPr
   have hτs_coe : (τs : ℝ) = √(∑ i ∈ s, (τ i : ℝ) ^ 2) := by
     rw [← Real.sqrt_sq τs.coe_nonneg]; congr 1
     exact (NNReal.coe_pow τs 2).symm.trans (by rw [NNReal.sq_sqrt]; simp)
-  have hsub_meas : ∀ i : s, AEMeasurable (X i) μ := fun i ↦ (hX i i.2).aemeasurable hφ.lam₀_pos
+  have hsub_meas : ∀ i : s, AEMeasurable (X i) μ :=
+    fun i ↦ (hX i i.property).aemeasurable hφ.lam₀_pos
   have hsub_indep : iIndepFun (fun i : s ↦ X i) μ := h_indep.precomp Subtype.val_injective
   have hstep : ∀ lam : ℝ, ENNReal.ofReal (|lam| * (τs : ℝ)) < lam₀ →
       Integrable (fun ω ↦ Real.exp (lam * ∑ i ∈ s, X i ω)) μ ∧
@@ -719,7 +726,7 @@ private lemma hasSubPhiMGF_sum_of_iIndepFun {ι : Type*} {μ : Measure Ω} [IsPr
     have hsum_att : ∀ ω, (∑ i : s, X i ω) = ∑ i ∈ s, X i ω := fun ω ↦
       Finset.sum_coe_sort s (fun i ↦ X i ω)
     have hint_i : ∀ i : s, Integrable (fun ω ↦ Real.exp (lam * X i ω)) μ := fun i ↦
-      ((hX i i.2).integrable_and_mgf_le hφ.map_zero (hlam_i i i.2)).1
+      ((hX i i.property).integrable_and_mgf_le hφ.map_zero (hlam_i i i.property)).1
     refine ⟨(integrable_exp_mul_finset_sum_of_iIndepFun hsub_indep hsub_meas (s := Finset.univ)
         (lam := lam) fun i _ ↦ hint_i i).congr (ae_of_all _ fun ω ↦ by simp only [hsum_att ω]), ?_⟩
     have hmgf_prod : mgf (fun ω ↦ ∑ i ∈ s, X i ω) μ lam = ∏ i ∈ s, mgf (X i) μ lam := by

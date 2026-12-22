@@ -5,6 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
+public import Mathlib.RingTheory.Localization.FractionRing
 public import PaperLib.Combinatorics.Digraph.TransferMatrixRank
 
 import Mathlib.RingTheory.MvPolynomial.Basic
@@ -50,6 +51,8 @@ rank theorem** for transfer resolvents `((1 - G)⁻¹)_{I, J}` of digraph-suppor
 * R. A. Brualdi and H. J. Ryser, *Combinatorial Matrix Theory*, Cambridge University Press, 1991,
   doi:10.1017/cbo9781107325708.
 * A. Schrijver, *Combinatorial Optimization. Polyhedra and Efficiency*, Springer, Berlin, 2003.
+* Antoine Legat, Julien M. Hendrickx, *Path-Based Conditions for Local Network Identifiability
+  -- Full Version*, arXiv:2110.00126 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -175,7 +178,7 @@ theorem exists_supported_nilpotent_rank_inv_one_sub_eq {V K : Type*} [Field K] [
     [DecidableEq V] (D : Digraph V) (I J : Finset V) :
     ∃ G : Matrix V V K,
       D.IsMatrixSupported G ∧ (1 - G).det = 1 ∧
-        (((1 - G)⁻¹).submatrix (fun i : I ↦ i.1) (fun j : J ↦ j.1)).rank =
+        (((1 - G)⁻¹).submatrix (fun i : I ↦ i.val) (fun j : J ↦ j.val)).rank =
           D.maxVertexDisjointPaths J I := by
   classical
   -- Step 1: Extract a maximum vertex-disjoint `J`–`I` path family and define its arc matrix `G`.
@@ -282,20 +285,20 @@ theorem exists_supported_nilpotent_rank_inv_one_sub_eq {V K : Type*} [Field K] [
     · have hnot : b r ∉ (P s).vertices := fun hmem ↦ hdisj hrs hbr_mem hmem
       simp [w, hrs, hnot]
   have hsub_id :
-      (((1 - G)⁻¹).submatrix (fun i : I ↦ i.1) (fun j : J ↦ j.1)).submatrix
+      (((1 - G)⁻¹).submatrix (fun i : I ↦ i.val) (fun j : J ↦ j.val)).submatrix
           (fun r : Fin k ↦ ⟨b r, hb r⟩) (fun s : Fin k ↦ ⟨a s, ha s⟩) =
         (1 : Matrix (Fin k) (Fin k) K) := by
     ext r s
     simp [Matrix.submatrix_apply, hinv_entry r s, Matrix.one_apply]
-  have hge : k ≤ (((1 - G)⁻¹).submatrix (fun i : I ↦ i.1) (fun j : J ↦ j.1)).rank := by
+  have hge : k ≤ (((1 - G)⁻¹).submatrix (fun i : I ↦ i.val) (fun j : J ↦ j.val)).rank := by
     calc k = Fintype.card (Fin k) := (Fintype.card_fin k).symm
       _ = (1 : Matrix (Fin k) (Fin k) K).rank := Matrix.rank_one.symm
-      _ = ((((1 - G)⁻¹).submatrix (fun i : I ↦ i.1) (fun j : J ↦ j.1)).submatrix
+      _ = ((((1 - G)⁻¹).submatrix (fun i : I ↦ i.val) (fun j : J ↦ j.val)).submatrix
             (fun r : Fin k ↦ ⟨b r, hb r⟩) (fun s : Fin k ↦ ⟨a s, ha s⟩)).rank := by
           rw [hsub_id]
-      _ ≤ (((1 - G)⁻¹).submatrix (fun i : I ↦ i.1) (fun j : J ↦ j.1)).rank :=
+      _ ≤ (((1 - G)⁻¹).submatrix (fun i : I ↦ i.val) (fun j : J ↦ j.val)).rank :=
           Matrix.rank_submatrix_le _ _ _
-  have hle : (((1 - G)⁻¹).submatrix (fun i : I ↦ i.1) (fun j : J ↦ j.1)).rank ≤ k :=
+  have hle : (((1 - G)⁻¹).submatrix (fun i : I ↦ i.val) (fun j : J ↦ j.val)).rank ≤ k :=
     rank_inv_one_sub_submatrix_le hsupp hdet_unit I J
   exact ⟨G, hsupp, hdet, le_antisymm hle hge⟩
 
@@ -305,8 +308,8 @@ section GenericRank
 
 private lemma rank_inv_submatrix_eq_rank_adjugate_submatrix {V K : Type*} [Field K] [Fintype V]
     [DecidableEq V] {M : Matrix V V K} (hM : IsUnit M.det) (I J : Finset V) :
-    ((M⁻¹).submatrix (fun i : I ↦ i.1) (fun j : J ↦ j.1)).rank =
-      (M.adjugate.submatrix (fun i : I ↦ i.1) (fun j : J ↦ j.1)).rank := by
+    ((M⁻¹).submatrix (fun i : I ↦ i.val) (fun j : J ↦ j.val)).rank =
+      (M.adjugate.submatrix (fun i : I ↦ i.val) (fun j : J ↦ j.val)).rank := by
   rw [Matrix.nonsing_inv_apply M hM, Matrix.submatrix_smul]
   exact Matrix.rank_smul_of_mem_nonZeroDivisors _
     ((Units.isUnit (hM.unit⁻¹ : Kˣ)).mem_nonZeroDivisors)
@@ -326,8 +329,8 @@ private lemma exists_eval_det_one_and_adjugate_minor_ne_zero {V K : Type*} [Fiel
       (c : Fin (D.maxVertexDisjointPaths J I) ↪ J),
       MvPolynomial.eval x₀ (1 - D.symbolicAdjMatrix K).det = 1 ∧
         MvPolynomial.eval x₀
-          (((1 - D.symbolicAdjMatrix K).adjugate.submatrix (fun i : I ↦ i.1)
-            (fun j : J ↦ j.1)).submatrix r c).det ≠ 0 := by
+          (((1 - D.symbolicAdjMatrix K).adjugate.submatrix (fun i : I ↦ i.val)
+            (fun j : J ↦ j.val)).submatrix r c).det ≠ 0 := by
   obtain ⟨G₀, hsupp₀, hdet₀, hrank₀⟩ :=
     D.exists_supported_nilpotent_rank_inv_one_sub_eq (K := K) I J
   obtain ⟨x₀, hx₀⟩ := exists_arcWeightMatrix_eq_of_isMatrixSupported hsupp₀
@@ -336,7 +339,7 @@ private lemma exists_eval_det_one_and_adjugate_minor_ne_zero {V K : Type*} [Fiel
     rw [map_eval_one_sub_symbolicAdjMatrix, hx₀]
   have hdet₀_unit : IsUnit (1 - G₀).det := by rw [hdet₀]; exact isUnit_one
   have hrank_adj₀ :
-      ((A.adjugate.submatrix (fun i : I ↦ i.1) (fun j : J ↦ j.1)).map
+      ((A.adjugate.submatrix (fun i : I ↦ i.val) (fun j : J ↦ j.val)).map
           (MvPolynomial.eval x₀)).rank = D.maxVertexDisjointPaths J I := by
     rw [← Matrix.submatrix_map, ← RingHom.mapMatrix_apply, RingHom.map_adjugate,
       RingHom.mapMatrix_apply, hA_eval, ← rank_inv_submatrix_eq_rank_adjugate_submatrix hdet₀_unit]
@@ -357,7 +360,7 @@ theorem rank_inv_one_sub_symbolicAdjMatrix_eq {V K : Type*} [Field K] [Fintype V
     let S : Matrix V V L := (D.symbolicAdjMatrix K).map
       (algebraMap (MvPolynomial {e : V × V // D.Adj e.1 e.2} K) L)
     IsUnit (1 - S).det ∧
-      (((1 - S)⁻¹).submatrix (fun i : I ↦ i.1) (fun j : J ↦ j.1)).rank =
+      (((1 - S)⁻¹).submatrix (fun i : I ↦ i.val) (fun j : J ↦ j.val)).rank =
         D.maxVertexDisjointPaths J I := by
   classical
   intro L S
@@ -369,7 +372,7 @@ theorem rank_inv_one_sub_symbolicAdjMatrix_eq {V K : Type*} [Field K] [Fintype V
   have hAdet_ne : A.det ≠ 0 := fun h ↦ by
     rw [h, map_zero] at hAdet_eval
     exact zero_ne_one hAdet_eval
-  let m : R := ((A.adjugate.submatrix (fun i : I ↦ i.1) (fun j : J ↦ j.1)).submatrix r c).det
+  let m : R := ((A.adjugate.submatrix (fun i : I ↦ i.val) (fun j : J ↦ j.val)).submatrix r c).det
   have hm_ne : m ≠ 0 := fun h ↦ by
     dsimp [m, A] at h
     rw [h, map_zero] at hminor_eval
@@ -384,21 +387,21 @@ theorem rank_inv_one_sub_symbolicAdjMatrix_eq {V K : Type*} [Field K] [Fintype V
     exact (map_ne_zero_iff ι hinj).mpr hAdet_ne
   have hS_det : IsUnit (1 - S).det := hS_det_ne.isUnit
   have hS_supp : D.IsMatrixSupported S := (D.isMatrixSupported_symbolicAdjMatrix K).map ι.map_zero
-  have hle : (((1 - S)⁻¹).submatrix (fun i : I ↦ i.1) (fun j : J ↦ j.1)).rank ≤
+  have hle : (((1 - S)⁻¹).submatrix (fun i : I ↦ i.val) (fun j : J ↦ j.val)).rank ≤
       D.maxVertexDisjointPaths J I :=
     rank_inv_one_sub_submatrix_le hS_supp hS_det I J
   have hminor_L :
-      ((((1 - S).adjugate.submatrix (fun i : I ↦ i.1) (fun j : J ↦ j.1)).submatrix r c)).det ≠
+      ((((1 - S).adjugate.submatrix (fun i : I ↦ i.val) (fun j : J ↦ j.val)).submatrix r c)).det ≠
         0 := by
     have h_eq :
-        ((1 - S).adjugate.submatrix (fun i : I ↦ i.1) (fun j : J ↦ j.1)).submatrix r c =
-          ((A.adjugate.submatrix (fun i : I ↦ i.1) (fun j : J ↦ j.1)).submatrix r c).map ι := by
+        ((1 - S).adjugate.submatrix (fun i : I ↦ i.val) (fun j : J ↦ j.val)).submatrix r c =
+          ((A.adjugate.submatrix (fun i : I ↦ i.val) (fun j : J ↦ j.val)).submatrix r c).map ι := by
       rw [hS_eq, ← RingHom.mapMatrix_apply, ← RingHom.map_adjugate, RingHom.mapMatrix_apply,
         Matrix.submatrix_map, Matrix.submatrix_map]
     rw [h_eq, ← RingHom.mapMatrix_apply, ← RingHom.map_det]
     exact (map_ne_zero_iff ι hinj).mpr hm_ne
   have hge : D.maxVertexDisjointPaths J I ≤
-      (((1 - S)⁻¹).submatrix (fun i : I ↦ i.1) (fun j : J ↦ j.1)).rank := by
+      (((1 - S)⁻¹).submatrix (fun i : I ↦ i.val) (fun j : J ↦ j.val)).rank := by
     rw [rank_inv_submatrix_eq_rank_adjugate_submatrix hS_det]
     exact Matrix.le_rank_iff_exists_det_submatrix_ne_zero.mpr ⟨r, c, hminor_L⟩
   exact ⟨hS_det, le_antisymm hle hge⟩
@@ -413,19 +416,19 @@ theorem exists_poly_ne_zero_rank_inv_one_sub_eq {V K : Type*} [Field K] [Fintype
     ∃ g : MvPolynomial {e : V × V // D.Adj e.1 e.2} K, g ≠ 0 ∧
       ∀ x : {e : V × V // D.Adj e.1 e.2} → K, MvPolynomial.eval x g ≠ 0 →
         IsUnit (1 - D.arcWeightMatrix x).det ∧
-          (((1 - D.arcWeightMatrix x)⁻¹).submatrix (fun i : I ↦ i.1) (fun j : J ↦ j.1)).rank =
+          (((1 - D.arcWeightMatrix x)⁻¹).submatrix (fun i : I ↦ i.val) (fun j : J ↦ j.val)).rank =
             D.maxVertexDisjointPaths J I := by
   classical
   let R := MvPolynomial {e : V × V // D.Adj e.1 e.2} K
   let A : Matrix V V R := 1 - D.symbolicAdjMatrix K
   obtain ⟨x₀, r, c, hAdet₀, hminor₀⟩ :=
     exists_eval_det_one_and_adjugate_minor_ne_zero (K := K) D I J
-  let m : R := ((A.adjugate.submatrix (fun i : I ↦ i.1) (fun j : J ↦ j.1)).submatrix r c).det
+  let m : R := ((A.adjugate.submatrix (fun i : I ↦ i.val) (fun j : J ↦ j.val)).submatrix r c).det
   let g : R := A.det * m
   have heval_m : ∀ x : {e : V × V // D.Adj e.1 e.2} → K,
       MvPolynomial.eval x m =
-        (((1 - D.arcWeightMatrix x).adjugate.submatrix (fun i : I ↦ i.1)
-          (fun j : J ↦ j.1)).submatrix r c).det := by
+        (((1 - D.arcWeightMatrix x).adjugate.submatrix (fun i : I ↦ i.val)
+          (fun j : J ↦ j.val)).submatrix r c).det := by
     intro x
     rw [RingHom.map_det, RingHom.mapMatrix_apply, ← Matrix.submatrix_map, ← Matrix.submatrix_map,
       ← RingHom.mapMatrix_apply, RingHom.map_adjugate, RingHom.mapMatrix_apply,
@@ -444,11 +447,11 @@ theorem exists_poly_ne_zero_rank_inv_one_sub_eq {V K : Type*} [Field K] [Fintype
   have hdet_x : IsUnit (1 - D.arcWeightMatrix x).det := by
     rw [← map_eval_one_sub_symbolicAdjMatrix D x, ← RingHom.mapMatrix_apply, ← RingHom.map_det]
     exact hdet_ne.isUnit
-  have hle : (((1 - D.arcWeightMatrix x)⁻¹).submatrix (fun i : I ↦ i.1)
-      (fun j : J ↦ j.1)).rank ≤ D.maxVertexDisjointPaths J I :=
+  have hle : (((1 - D.arcWeightMatrix x)⁻¹).submatrix (fun i : I ↦ i.val)
+      (fun j : J ↦ j.val)).rank ≤ D.maxVertexDisjointPaths J I :=
     rank_inv_one_sub_submatrix_le (D.isMatrixSupported_arcWeightMatrix x) hdet_x I J
   have hge : D.maxVertexDisjointPaths J I ≤
-      (((1 - D.arcWeightMatrix x)⁻¹).submatrix (fun i : I ↦ i.1) (fun j : J ↦ j.1)).rank := by
+      (((1 - D.arcWeightMatrix x)⁻¹).submatrix (fun i : I ↦ i.val) (fun j : J ↦ j.val)).rank := by
     rw [rank_inv_submatrix_eq_rank_adjugate_submatrix hdet_x]
     exact Matrix.le_rank_iff_exists_det_submatrix_ne_zero.mpr
       ⟨r, c, by rwa [← heval_m x]⟩
@@ -522,7 +525,7 @@ theorem exists_fin_four_cyclic_rank_inv_one_sub_eq_maxVertexDisjointPaths (K : T
       D.Adj 0 1 ∧ D.Adj 1 0 ∧
       D.maxVertexDisjointPaths J I = 1 ∧
       IsUnit (1 - D.arcWeightMatrix x).det ∧
-      (((1 - D.arcWeightMatrix x)⁻¹).submatrix (fun i : I ↦ i.1) (fun j : J ↦ j.1)).rank =
+      (((1 - D.arcWeightMatrix x)⁻¹).submatrix (fun i : I ↦ i.val) (fun j : J ↦ j.val)).rank =
         D.maxVertexDisjointPaths J I := by
   let D : Digraph (Fin 4) := ⟨fun u v ↦
     (u = 0 ∧ v = 1) ∨ (u = 1 ∧ v = 0) ∨ (u = 1 ∧ v = 2) ∨ (u = 1 ∧ v = 3) ∨ (u = 2 ∧ v = 3)⟩
@@ -558,7 +561,7 @@ theorem exists_fin_four_cyclic_rank_inv_one_sub_eq_maxVertexDisjointPaths (K : T
   have hsupp : D.IsMatrixSupported G := by
     intro i j hnot
     fin_cases i <;> fin_cases j <;> simp [D] at hnot <;> simp [G]
-  let x : {e : Fin 4 × Fin 4 // D.Adj e.1 e.2} → K := fun e ↦ G e.1.2 e.1.1
+  let x : {e : Fin 4 × Fin 4 // D.Adj e.1 e.2} → K := fun e ↦ G e.val.2 e.val.1
   have hxG : D.arcWeightMatrix x = G := by
     ext i j
     by_cases h : D.Adj j i
@@ -584,15 +587,15 @@ theorem exists_fin_four_cyclic_rank_inv_one_sub_eq_maxVertexDisjointPaths (K : T
       simp [M, G, Minv, Matrix.mul_apply, Fin.sum_univ_four, Matrix.one_apply] <;> ring
   have hdet_unit : IsUnit M.det := Matrix.isUnit_det_of_right_inverse hmul
   have hMinv : M⁻¹ = Minv := Matrix.inv_eq_right_inv hmul
-  have hle : (((1 - D.arcWeightMatrix x)⁻¹).submatrix (fun i : I ↦ i.1)
-      (fun j : J ↦ j.1)).rank ≤ 1 := by
+  have hle : (((1 - D.arcWeightMatrix x)⁻¹).submatrix (fun i : I ↦ i.val)
+      (fun j : J ↦ j.val)).rank ≤ 1 := by
     rw [hxG]
     exact (rank_inv_one_sub_submatrix_le hsupp hdet_unit I J).trans_eq hmax
-  have hge : 1 ≤ (((1 - D.arcWeightMatrix x)⁻¹).submatrix (fun i : I ↦ i.1)
-      (fun j : J ↦ j.1)).rank := by
+  have hge : 1 ≤ (((1 - D.arcWeightMatrix x)⁻¹).submatrix (fun i : I ↦ i.val)
+      (fun j : J ↦ j.val)).rank := by
     rw [hxG]
     have hminor :
-        ((((1 - G)⁻¹).submatrix (fun i : I ↦ i.1) (fun j : J ↦ j.1)).submatrix
+        ((((1 - G)⁻¹).submatrix (fun i : I ↦ i.val) (fun j : J ↦ j.val)).submatrix
           (fun _ : Fin 1 ↦ (⟨2, by simp [I]⟩ : I))
           (fun _ : Fin 1 ↦ (⟨0, by simp [J]⟩ : J))).det ≠ 0 := by
       rw [Matrix.det_fin_one]
@@ -614,7 +617,7 @@ transfer submatrix `((1 - G)⁻¹)_{I, J}` collapses to rank `1 < 2`. -/
 theorem exists_fin_four_supported_rank_lt_maxVertexDisjointPaths (K : Type*) [Field K] :
     ∃ (D : Digraph (Fin 4)) (I J : Finset (Fin 4)) (G : Matrix (Fin 4) (Fin 4) K),
       D.IsMatrixSupported G ∧ (1 - G).det = 1 ∧
-      (((1 - G)⁻¹).submatrix (fun i : I ↦ i.1) (fun j : J ↦ j.1)).rank <
+      (((1 - G)⁻¹).submatrix (fun i : I ↦ i.val) (fun j : J ↦ j.val)).rank <
         D.maxVertexDisjointPaths J I := by
   let D : Digraph (Fin 4) := ⟨fun u v ↦ (u = 0 ∨ u = 1) ∧ (v = 2 ∨ v = 3)⟩
   let J : Finset (Fin 4) := {0, 1}
@@ -664,14 +667,14 @@ theorem exists_fin_four_supported_rank_lt_maxVertexDisjointPaths (K : Type*) [Fi
     simp [G, Matrix.det_fin_three, Matrix.one_apply]
   have hinv : (1 - G)⁻¹ = 1 + G := Matrix.inv_eq_right_inv hmul
   have hsub_all_one :
-      (((1 - G)⁻¹).submatrix (fun i : I ↦ i.1) (fun j : J ↦ j.1)) =
+      (((1 - G)⁻¹).submatrix (fun i : I ↦ i.val) (fun j : J ↦ j.val)) =
         Matrix.vecMulVec (fun _ : I ↦ (1 : K)) (fun _ : J ↦ (1 : K)) := by
     ext ⟨i, hi⟩ ⟨j, hj⟩
     rw [hinv]
     fin_cases i <;> fin_cases j <;> simp [I] at hi <;> simp [J] at hj <;>
       simp [G, Matrix.vecMulVec]
   have hrank_le :
-      (((1 - G)⁻¹).submatrix (fun i : I ↦ i.1) (fun j : J ↦ j.1)).rank ≤ 1 := by
+      (((1 - G)⁻¹).submatrix (fun i : I ↦ i.val) (fun j : J ↦ j.val)).rank ≤ 1 := by
     rw [hsub_all_one]
     exact Matrix.rank_vecMulVec_le _ _
   refine ⟨D, I, J, G, hsupp, hdet, ?_⟩
@@ -685,7 +688,7 @@ theorem exists_fin_four_unsupported_rank_gt_maxVertexDisjointPaths (K : Type*) [
     ∃ (D : Digraph (Fin 4)) (I J : Finset (Fin 4)) (G : Matrix (Fin 4) (Fin 4) K),
       ¬ D.IsMatrixSupported G ∧ IsUnit (1 - G).det ∧
       D.maxVertexDisjointPaths J I <
-        (((1 - G)⁻¹).submatrix (fun i : I ↦ i.1) (fun j : J ↦ j.1)).rank := by
+        (((1 - G)⁻¹).submatrix (fun i : I ↦ i.val) (fun j : J ↦ j.val)).rank := by
   let D : Digraph (Fin 4) := ⟨fun u v ↦ (u = 0 ∧ v = 1) ∨ (u = 1 ∧ v = 2) ∨ (u = 1 ∧ v = 3)⟩
   let J : Finset (Fin 4) := {0, 1}
   let I : Finset (Fin 4) := {2, 3}
@@ -713,7 +716,7 @@ theorem exists_fin_four_unsupported_rank_gt_maxVertexDisjointPaths (K : Type*) [
     { toFun
         | 0 => ⟨2, by simp [I]⟩
         | 1 => ⟨3, by simp [I]⟩
-      invFun x := if x.1 = 2 then 0 else 1
+      invFun x := if x.val = 2 then 0 else 1
       left_inv x := by fin_cases x <;> rfl
       right_inv x := by
         rcases x with ⟨x, hx⟩
@@ -722,17 +725,18 @@ theorem exists_fin_four_unsupported_rank_gt_maxVertexDisjointPaths (K : Type*) [
     { toFun
         | 0 => ⟨0, by simp [J]⟩
         | 1 => ⟨1, by simp [J]⟩
-      invFun x := if x.1 = 0 then 0 else 1
+      invFun x := if x.val = 0 then 0 else 1
       left_inv x := by fin_cases x <;> rfl
       right_inv x := by
         rcases x with ⟨x, hx⟩
         fin_cases x <;> simp [J] at hx ⊢ }
   have hsub_det :
-      ((((1 - G)⁻¹).submatrix (fun i : I ↦ i.1) (fun j : J ↦ j.1)).submatrix eI eJ).det ≠ 0 := by
+      ((((1 - G)⁻¹).submatrix (fun i : I ↦ i.val) (fun j : J ↦ j.val)).submatrix eI eJ).det ≠
+        0 := by
     rw [Matrix.det_fin_two, hinv]
     simp [G, eI, eJ]
   have hrank2 :
-      (((1 - G)⁻¹).submatrix (fun i : I ↦ i.1) (fun j : J ↦ j.1)).rank = 2 := by
+      (((1 - G)⁻¹).submatrix (fun i : I ↦ i.val) (fun j : J ↦ j.val)).rank = 2 := by
     rw [← Matrix.rank_submatrix _ eI eJ, Matrix.rank_of_det_ne_zero hsub_det, Fintype.card_fin]
   refine ⟨D, I, J, G, hnot_supp, hdet_unit, ?_⟩
   omega

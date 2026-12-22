@@ -45,6 +45,11 @@ $(a - 1, a, a + 1)$ modulo $n$ ($k = 3$).
   `Nat.schemmelTotient_three_pos_iff`, `Nat.schemmelTotient_three_eq_zero_iff`,
   `Nat.schemmelTotient_two_odd_iff`, `Nat.even_schemmelTotient_of_odd`: positivity, vanishing,
   parity criteria, and concrete witnesses at $k = 3$.
+
+## References
+
+* Sergiy Koshkin, Jaeho Lee, *Panmagic permutations and N-ary groups*, arXiv:2606.22221 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -176,7 +181,7 @@ theorem schemmelTotient_antitone_left {k₁ k₂ : ℕ} (hk : k₁ ≤ k₂) (n 
   · let _ : NeZero n := ⟨hn⟩
     rw [schemmelTotient_apply_ne_zero hn, schemmelTotient_apply_ne_zero hn]
     exact Nat.card_le_card_of_injective
-      (fun a ↦ ⟨a.1, fun i ↦ a.2 (Fin.castLE hk i)⟩)
+      (fun a ↦ ⟨a.val, fun i ↦ a.property (Fin.castLE hk i)⟩)
       fun a₁ a₂ h ↦ Subtype.ext (by cases a₁; cases a₂; injection h)
 
 /-- For $1 \le k$, Schemmel's totient is bounded above by Euler's totient:
@@ -441,7 +446,7 @@ theorem schemmelTotient_eq_prod_factorization {k n : ℕ} (hn : n ≠ 0) :
   rw [← ArithmeticFunction.schemmelTotient_apply,
     (ArithmeticFunction.isMultiplicative_schemmelTotient k).multiplicative_factorization _ hn]
   refine Finsupp.prod_congr fun p hp ↦ ?_
-  have hr : 0 < n.factorization p := zero_lt_iff.mpr (Finsupp.mem_support_iff.mp hp)
+  have hr : 0 < n.factorization p := pos_iff_ne_zero.mpr (Finsupp.mem_support_iff.mp hp)
   rw [ArithmeticFunction.schemmelTotient_apply,
     schemmelTotient_prime_pow (prime_of_mem_primeFactors hp) hr]
 
@@ -455,7 +460,7 @@ theorem schemmelTotient_mul_prod_primeFactors (k n : ℕ) :
     nth_rw 3 [← prod_factorization_pow_eq_self hn]
     simp only [prod_primeFactors_prod_factorization, ← Finsupp.prod_mul]
     refine Finsupp.prod_congr fun p hp ↦ ?_
-    rw [Finsupp.mem_support_iff, ← zero_lt_iff] at hp
+    rw [Finsupp.mem_support_iff, ← pos_iff_ne_zero] at hp
     rw [mul_comm, ← mul_assoc, ← pow_succ', Nat.sub_one, Nat.succ_pred_eq_of_pos hp]
 
 /-- Cross-multiplication identity comparing `schemmelTotient` and `totient`:

@@ -52,6 +52,11 @@ functions `f : ℝ → NonemptyInterval ℝ`:
   `NonemptyInterval.exists_hasMarkovDerivAt_no_add_remainder`.
 * `NonemptyInterval.markovSub_subset_iUnion_smul_markovDeriv_Ioo`,
   `NonemptyInterval.markovSub_subset_iUnion_smul_markovDeriv_Icc`.
+
+## References
+
+* Priyanka Roy, Geetanjali Panda, *On Critical Point for Functions with Bounded Parameters*,
+  arXiv:1907.09940 (2019) (source licensed under CC BY 4.0).
 -/
 
 open Set Filter Topology

@@ -50,6 +50,11 @@ of nonholonomic constraints on $\mathbb{R}^n$ (`Fin n → ℝ`), building on
   `PaperLib.Dynamics.forall_cetaev_velOnlyConstraint_iff_deriv_velPartial_eq_sum`,
   `PaperLib.Dynamics.deriv_velPartial_eq_sum_of_cetaev_totalVar_commutation`, and
   `PaperLib.Dynamics.commutationError_mem_cetaevSubspace_velOnlyConstraint`.
+
+## References
+
+* Federico Talamucci, *Transpositional rule for constrained systems*, arXiv:2601.00032 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -57,6 +57,11 @@ for external and internal semidirect products, and concrete unimodular and non-u
   and internal semidirect Fubini theorems.
 - `MeasureTheory.reflAction`, `MeasureTheory.dyadicScaleAction`: unimodular (`ℝ ⋊ ZMod 2`) and
   non-unimodular dyadic affine (`ℝ ⋊ ℤ`, `Δ(x, k) = 2^k`) witnesses.
+
+## References
+
+* Chase Bender, Debraj Chakrabarti, *Polarization identities*, arXiv:2204.12014 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1066,9 +1071,9 @@ instance instContinuousActionConjNormalSubtype (N H : Subgroup K) [N.Normal] :
         fun p : H × N ↦ (p.1 : K) * (p.2 : K) * (p.1 : K)⁻¹ := by
       ext p; simp [MulAut.conjNormal_apply]
     rw [hfun]
-    exact ((continuous_subtype_val.comp continuous_fst).mul
-      (continuous_subtype_val.comp continuous_snd)).mul
-      (continuous_subtype_val.comp continuous_fst).inv
+    exact ((continuous_subtypeVal.comp continuous_fst).mul
+      (continuous_subtypeVal.comp continuous_snd)).mul
+      (continuous_subtypeVal.comp continuous_fst).inv
 
 /-- **Internal semidirect product topological group isomorphism**: when `N` and `H` are compact
 complementary subgroups of a Hausdorff topological group `K` with `N` normal, `⟨n, h⟩ ↦ n * h` is
@@ -1081,8 +1086,8 @@ noncomputable def internalContinuousMulEquiv [T2Space K] (N H : Subgroup K) [N.N
   let e : (N ⋊[(MulAut.conjNormal (G := K) (H := N)).comp H.subtype] H) ≃* K :=
     MulEquiv.ofBijective f ((SemidirectProduct.equivProd.bijective_comp _).mpr hcomp)
   let hcont : Continuous e :=
-    (continuous_subtype_val.comp SemidirectProduct.continuous_left).mul
-      (continuous_subtype_val.comp SemidirectProduct.continuous_right)
+    (continuous_subtypeVal.comp SemidirectProduct.continuous_left).mul
+      (continuous_subtypeVal.comp SemidirectProduct.continuous_right)
   { toMulEquiv := e
     continuous_toFun := hcont
     continuous_invFun := (hcont.homeoOfEquivCompactToT2 (f := e.toEquiv)).continuous_invFun }

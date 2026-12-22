@@ -63,22 +63,22 @@ connected sums and disjoint unions of Markov braids and braid words.
 
 ## Source correspondence
 
-- Section `\label{sec:tower_factorization_connected_sum}`:
+- Section:
   `TauCeti.TemperleyLieb.castAdd`, `TauCeti.TemperleyLieb.natAdd`,
   `TauCeti.MarkovBraid.connectedSum`, `TauCeti.MarkovBraid.disjointUnion`,
   `TauCeti.BraidWord.disjointUnion`.
-- Definition `\label{def:tl_embeddings_and_braid_operations}`:
+- Definition:
   `TauCeti.TemperleyLieb.castAdd`, `TauCeti.TemperleyLieb.castAdd_def`,
   `TauCeti.TemperleyLieb.natAdd`, `TauCeti.TemperleyLieb.natAdd_def`,
   `TauCeti.MarkovBraid.connectedSum`, `TauCeti.MarkovBraid.connectedSum_def`,
   `TauCeti.MarkovBraid.disjointUnion`, `TauCeti.MarkovBraid.disjointUnion_def`,
   `TauCeti.MarkovBraid.mirror_connectedSum`, `TauCeti.MarkovBraid.mirror_disjointUnion`,
   `TauCeti.BraidWord.disjointUnion`, `TauCeti.BraidWord.disjointUnion_def`.
-- Proposition `\label{prop:tl_markov_trace_factorization}`:
+- Proposition:
   `TauCeti.TemperleyLieb.IsMarkovTrace.mul_map_castAdd_mul_natAdd`,
   `TauCeti.TemperleyLieb.IsMarkovTrace.map_castAdd_succ_mul_natAdd_succ`,
   `TauCeti.TemperleyLieb.commute_castAdd_natAdd_succ`.
-- Theorem `\label{thm:jones_connected_sum_and_disjoint_union}`:
+- Theorem:
   `TauCeti.MarkovBraid.componentCount_disjointUnion`,
   `TauCeti.MarkovBraid.componentCount_connectedSum_add_one`,
   `TauCeti.MarkovBraid.componentCount_connectedSum_eq_one_iff`,

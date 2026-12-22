@@ -26,6 +26,11 @@ distributional pullback `Distribution.pullback`:
   `(pullback hf hf_maps T hdisj).waveFrontSet ⊆ cotangentPullback f Ω₁ T.waveFrontSet`.
 * `Distribution.pullback_id`:
   `pullback contDiffOn_id mapsTo_id T _ = T`.
+
+## References
+
+* Brian Sherson, *Wavefront sets of convolutions of distributions with (weighted) line integral
+  distributions*, arXiv:1507.06704 (2015) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -55,7 +60,7 @@ private lemma integrable_mul_fourierChar_phase {U : Opens E₁} {f : E₁ → E�
   refine continuous_iff_continuousAt.mpr fun x₀ ↦ ?_
   by_cases hx₀ : x₀ ∈ Ω₁
   · exact φ.continuous.continuousAt.mul
-      ((continuous_subtype_val.comp Real.continuous_fourierChar).continuousAt.comp
+      ((continuous_subtypeVal.comp Real.continuous_fourierChar).continuousAt.comp
         (((hf.continuousOn.continuousAt (Ω₁.isOpen.mem_nhds hx₀)).inner continuousAt_const).sub
           (continuousAt_id.inner (continuousAt_const (y := ξ)))))
   · refine (continuousAt_const (y := (0 : ℂ))).congr_of_eventuallyEq ?_
@@ -404,7 +409,7 @@ theorem waveFrontSet_pullback_subset {f : E₁ → E₂} (hf : ContDiffOn ℝ �
     linarith
   let K_sm : Set E₂ := sphere (0 : E₂) 1 \ U_ns
   have hK_sm_cpt : IsCompact K_sm := (isCompact_sphere (0 : E₂) 1).diff hU_ns_open
-  have hlocal : ∀ η : K_sm, ∃ V ∈ 𝓝 (f x₀), ∃ Γ : Set E₂, IsOpen Γ ∧ η.1 ∈ Γ ∧
+  have hlocal : ∀ η : K_sm, ∃ V ∈ 𝓝 (f x₀), ∃ Γ : Set E₂, IsOpen Γ ∧ η.val ∈ Γ ∧
       (∀ t : ℝ, 0 < t → ∀ ζ ∈ Γ, t • ζ ∈ Γ) ∧
       ∀ ψ : 𝓓(Ω₂, ℂ), tsupport ψ ⊆ V →
         ∀ N : ℕ, ∃ C, ∀ ζ ∈ Γ, (1 + ‖ζ‖) ^ N * ‖T.localFourier ψ ζ‖ ≤ C := fun ⟨η, h1, h2⟩ ↦ by
@@ -471,7 +476,7 @@ theorem waveFrontSet_pullback_subset {f : E₁ → E₂} (hf : ContDiffOn ℝ �
       have hmem : (ξ₁, t) ∈ rect := ⟨⟨mem_sphere_zero_iff_norm.mpr hξ₁_n, hξ₁_c⟩, ht1, ht2⟩
       simpa only [g_rec, sub_pos] using hnotΓ_U η hη0 hη_notΓ (ξ₁, t) hmem
   have hnhds : {x : E₁ | x ∈ U_loc ∧ f x ∈ W₂ ∧ ‖fderiv ℝ f x - fderiv ℝ f x₀‖ < c_cut} ∈ 𝓝 x₀ := by
-    refine Filter.Eventually.and (U_loc.2.mem_nhds hx₀U) (Filter.Eventually.and ?_ ?_)
+    refine Filter.Eventually.and (U_loc.is_open'.mem_nhds hx₀U) (Filter.Eventually.and ?_ ?_)
     · exact (hf.continuousOn.continuousAt (Ω₁.isOpen.mem_nhds hx₀)).preimage_mem_nhds
         (isOpen_interior.mem_nhds (hχ₂_one rfl))
     · simpa only [dist_eq_norm] using Metric.tendsto_nhds.mp
@@ -513,10 +518,10 @@ theorem waveFrontSet_pullback_subset {f : E₁ → E₂} (hf : ContDiffOn ℝ �
   refine hns (isMicrolocallySmoothAt_iff.mpr ⟨φ, hφ_ne, Λ, hΛ_open, hξ₀_Λ, hΛ_cone, fun N ↦ ?_⟩)
   let M_exp : ℕ := k_T + P + N
   have h_each : ∀ i : s, ∃ C : ℝ, 0 ≤ C ∧
-      ∀ η ∈ Γ_η i.1, (1 + ‖η‖) ^ (P + N) * ‖T.localFourier χ₂ η‖ ≤ C := fun i ↦ by
-    obtain ⟨C, hC⟩ := hΓ_decay i.1 χ₂ ((tsupport_comp_subset Complex.ofReal_zero χ₂_r).trans
+      ∀ η ∈ Γ_η i.val, (1 + ‖η‖) ^ (P + N) * ‖T.localFourier χ₂ η‖ ≤ C := fun i ↦ by
+    obtain ⟨C, hC⟩ := hΓ_decay i.val χ₂ ((tsupport_comp_subset Complex.ofReal_zero χ₂_r).trans
       (hχ₂_sub.trans (inter_subset_right.trans
-        ((biInter_subset_of_mem i.2).trans interior_subset)))) (P + N)
+        ((biInter_subset_of_mem i.property).trans interior_subset)))) (P + N)
     exact ⟨max 0 C, le_max_left _ _, fun η hη ↦ (hC η hη).trans (le_max_right _ _)⟩
   choose C_i hC_i0 hC_i using h_each
   let C_Γ := ∑ i : s, C_i i
@@ -700,7 +705,7 @@ theorem waveFrontSet_pullback_subset {f : E₁ → E₂} (hf : ContDiffOn ℝ �
           (φ.continuous.integrable_of_hasCompactSupport φ.hasCompactSupport |>.norm)
           (Eventually.of_forall fun x ↦ by
             by_cases hx : x ∈ Ω₁
-            · exact continuousAt_const.mul ((continuous_subtype_val.comp
+            · exact continuousAt_const.mul ((continuous_subtypeVal.comp
                 Real.continuous_fourierChar).continuousAt.comp
                   ((continuousAt_const.inner continuousAt_id).sub continuousAt_const))
             · simp [image_eq_zero_of_notMem_tsupport fun hm ↦ hx (φ.tsupport_subset hm),

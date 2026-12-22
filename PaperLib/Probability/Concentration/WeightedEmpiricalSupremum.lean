@@ -69,6 +69,8 @@ empirical indicator processes over `ℝ`, proved unconditionally under standard 
 * G. R. Shorack and J. A. Wellner (2009), *Empirical Processes with Applications to Statistics*,
   Classics in Applied Mathematics **59**, Society for Industrial and Applied Mathematics,
   Philadelphia, PA, doi:10.1137/1.9780898719017.
+* Andreas Anastasiou, Piotr Fryzlewicz, *Non-parametric multiple change-point detection*,
+  arXiv:2504.21379 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -528,7 +530,7 @@ theorem empiricalSumSup_eq_iSup_rat (P : Measure Ω) (X : ℕ → Ω → ℝ) (m
 theorem measurable_empiricalSumSup {P : Measure Ω} {X : ℕ → Ω → ℝ} {m : ℕ}
     (hX : ∀ j < m, Measurable (X j)) :
     Measurable (empiricalSumSup P X m) :=
-  measurable_weightedEmpiricalSup (fun i : Fin m ↦ hX i.1 i.2) (fun _ ↦ 1)
+  measurable_weightedEmpiricalSup (fun i : Fin m ↦ hX i.val i.isLt) (fun _ ↦ 1)
 
 private def ratExhaustion (n : ℕ) : Finset ℚ :=
   insert 0 ((Finset.range (n + 1)).biUnion fun k ↦ (Encodable.decode₂ ℚ k).toFinset)
@@ -558,28 +560,28 @@ private lemma exp_neg_one_le_half : Real.exp (-1) ≤ 1 / 2 := by
 private lemma norm_sum_Ico_ratGrid_le_weightedEmpiricalSup (P : Measure Ω) (X : ℕ → Ω → ℝ)
     {Q : Finset ℚ} {k m : ℕ} (_hk : k ≤ m) (ω : Ω) :
     ‖∑ j ∈ Finset.Ico k m,
-        (fun q : Q ↦ (if X j ω ≤ (q.1 : ℝ) then (1 : ℝ) else 0) - cdf (P.map (X j)) q.1)‖ ≤
-      weightedEmpiricalSup P (fun i : Fin (m - k) ↦ X (k + i.1)) (fun _ ↦ 1) ω := by
+        (fun q : Q ↦ (if X j ω ≤ (q.val : ℝ) then (1 : ℝ) else 0) - cdf (P.map (X j)) q.val)‖ ≤
+      weightedEmpiricalSup P (fun i : Fin (m - k) ↦ X (k + i.val)) (fun _ ↦ 1) ω := by
   rw [pi_norm_le_iff_of_nonneg (weightedEmpiricalSup_nonneg _ _ _ _)]
   intro q
   have hsum_eq :
       (∑ j ∈ Finset.Ico k m,
-        (fun q' : Q ↦ (if X j ω ≤ (q'.1 : ℝ) then (1 : ℝ) else 0) -
-          cdf (P.map (X j)) q'.1)) q =
+        (fun q' : Q ↦ (if X j ω ≤ (q'.val : ℝ) then (1 : ℝ) else 0) -
+          cdf (P.map (X j)) q'.val)) q =
         ∑ i : Fin (m - k), (1 : ℝ) *
-          ((if X (k + i.1) ω ≤ (q.1 : ℝ) then (1 : ℝ) else 0) -
-            cdf (P.map (X (k + i.1))) q.1) := by
+          ((if X (k + i.val) ω ≤ (q.val : ℝ) then (1 : ℝ) else 0) -
+            cdf (P.map (X (k + i.val))) q.val) := by
     rw [Finset.sum_apply, Finset.sum_Ico_eq_sum_range]
     have hfin := Fin.sum_univ_eq_sum_range (fun j ↦ (1 : ℝ) *
-      ((if X (k + j) ω ≤ (q.1 : ℝ) then (1 : ℝ) else 0) - cdf (P.map (X (k + j))) q.1))
+      ((if X (k + j) ω ≤ (q.val : ℝ) then (1 : ℝ) else 0) - cdf (P.map (X (k + j))) q.val))
       (m - k)
     rw [hfin]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     simp only [one_mul]
   rw [Real.norm_eq_abs, hsum_eq]
   exact le_ciSup
-    (bddAbove_range_abs_coordEmpiricalSum (fun i : Fin (m - k) ↦ P.map (X (k + i.1))) _ _)
-    (q.1 : ℝ)
+    (bddAbove_range_abs_coordEmpiricalSum (fun i : Fin (m - k) ↦ P.map (X (k + i.val))) _ _)
+    (q.val : ℝ)
 
 /-- **Ottaviani maximal inequality for empirical CDF processes.**
 For mutually independent measurable `X : ℕ → Ω → ℝ` under a probability measure `P`, horizon
@@ -594,22 +596,22 @@ theorem measureReal_exists_le_weightedEmpiricalSup_ge_ottaviani {P : Measure Ω}
   have ht_pos : 0 < t := by linarith [Real.sqrt_pos.mpr hm_pos]
   -- Step 1: Discretize the centered empirical process on the finite grid `ratExhaustion n`.
   let Y (n : ℕ) (j : ℕ) (ω : Ω) (q : ratExhaustion n) : ℝ :=
-    (if X j ω ≤ (q.1 : ℝ) then (1 : ℝ) else 0) - cdf (P.map (X j)) q.1
+    (if X j ω ≤ (q.val : ℝ) then (1 : ℝ) else 0) - cdf (P.map (X j)) q.val
   have hY_meas (n j : ℕ) : Measurable (Y n j) := by
     refine measurable_pi_iff.mpr fun q ↦ ?_
-    have hind_q : (fun ω ↦ if X j ω ≤ (q.1 : ℝ) then (1 : ℝ) else 0) =
-        (Set.Iic (q.1 : ℝ)).indicator (1 : ℝ → ℝ) ∘ X j := by
-      ext ω; by_cases h : X j ω ≤ (q.1 : ℝ) <;> simp [h]
+    have hind_q : (fun ω ↦ if X j ω ≤ (q.val : ℝ) then (1 : ℝ) else 0) =
+        (Set.Iic (q.val : ℝ)).indicator (1 : ℝ → ℝ) ∘ X j := by
+      ext ω; by_cases h : X j ω ≤ (q.val : ℝ) <;> simp [h]
     refine Measurable.sub ?_ measurable_const
     rw [hind_q]
     exact (measurable_const.indicator measurableSet_Iic).comp (hX j)
   have hindY (n : ℕ) : iIndepFun (Y n) P :=
     hind.comp (fun j x (q : ratExhaustion n) ↦
-      (if x ≤ (q.1 : ℝ) then (1 : ℝ) else 0) - cdf (P.map (X j)) q.1)
+      (if x ≤ (q.val : ℝ) then (1 : ℝ) else 0) - cdf (P.map (X j)) q.val)
       fun j ↦ measurable_pi_iff.mpr fun q ↦ by
-        have hind_q : (fun x : ℝ ↦ if x ≤ (q.1 : ℝ) then (1 : ℝ) else 0) =
-            (Set.Iic (q.1 : ℝ)).indicator (1 : ℝ → ℝ) := by
-          ext x; by_cases h : x ≤ (q.1 : ℝ) <;> simp [h]
+        have hind_q : (fun x : ℝ ↦ if x ≤ (q.val : ℝ) then (1 : ℝ) else 0) =
+            (Set.Iic (q.val : ℝ)).indicator (1 : ℝ → ℝ) := by
+          ext x; by_cases h : x ≤ (q.val : ℝ) <;> simp [h]
         refine Measurable.sub ?_ measurable_const
         rw [hind_q]
         exact measurable_const.indicator measurableSet_Iic
@@ -626,8 +628,8 @@ theorem measureReal_exists_le_weightedEmpiricalSup_ge_ottaviani {P : Measure Ω}
       rw [hemp, measureReal_empty]
       norm_num
     · have hklt : k < m := lt_of_le_of_ne hk hkm
-      let X' : Fin (m - k) → Ω → ℝ := fun i ↦ X (k + i.1)
-      have hX' : ∀ i, Measurable (X' i) := fun i ↦ hX (k + i.1)
+      let X' : Fin (m - k) → Ω → ℝ := fun i ↦ X (k + i.val)
+      have hX' : ∀ i, Measurable (X' i) := fun i ↦ hX (k + i.val)
       have hind' : iIndepFun X' P := hind.precomp fun a b hab ↦ Fin.ext (by
         have := congrArg (· - k) hab
         simpa [Nat.add_sub_cancel_left] using this)
@@ -694,12 +696,12 @@ theorem measureReal_exists_le_weightedEmpiricalSup_ge_ottaviani {P : Measure Ω}
     refine ⟨k, hk, hge.trans ?_⟩
     rw [pi_norm_le_iff_of_nonneg (norm_nonneg _)]
     intro q
-    have hq_mem : q.1 ∈ ratExhaustion b := ratExhaustion_mono hab q.2
+    have hq_mem : q.val ∈ ratExhaustion b := ratExhaustion_mono hab q.property
     have heq : (∑ j ∈ Finset.range k, Y a j ω) q =
-        (∑ j ∈ Finset.range k, Y b j ω) ⟨q.1, hq_mem⟩ := by
+        (∑ j ∈ Finset.range k, Y b j ω) ⟨q.val, hq_mem⟩ := by
       simp only [Finset.sum_apply, Y]
     rw [heq]
-    exact norm_le_pi_norm (∑ j ∈ Finset.range k, Y b j ω) ⟨q.1, hq_mem⟩
+    exact norm_le_pi_norm (∑ j ∈ Finset.range k, Y b j ω) ⟨q.val, hq_mem⟩
   have hE_eq : {ω | ∃ k ≤ m, 2 * t < empiricalSumSup P X k ω} ⊆ ⋃ n : ℕ, E n := by
     intro ω ⟨k, hk, hlt⟩
     rw [empiricalSumSup_eq_iSup_rat] at hlt
@@ -846,7 +848,7 @@ theorem measureReal_exists_ge_div_weightedEmpiricalSup_le {P : Measure Ω}
   have hterm_eq (k : ℕ) : 2 * Real.exp (-((k + 1 : ℕ) : ℝ) * a) = 2 * r * r ^ k := by
     have hexp : Real.exp (-((k + 1 : ℕ) : ℝ) * a) = r ^ (k + 1) := by
       dsimp only [r]
-      rw [← Real.exp_nat_mul]
+      rw [← exp_natCast_mul]
       congr 1
       push_cast
       ring

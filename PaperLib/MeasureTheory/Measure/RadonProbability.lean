@@ -49,6 +49,12 @@ conditional measures, and Arzelà–Ascoli uniform equicontinuity transfer.
 - `MeasureTheory.RegularProbabilityMeasure.restrictDiv`,
   `MeasureTheory.RegularProbabilityMeasure.integral_restrictDiv`: conditioning a regular
   probability measure on a positive-measure Borel subset.
+
+## References
+
+* María Isabel Cortez, Till Hauser, *Induced dynamics and quasifactors for minimal
+  equicontinuous actions on Stone spaces*, arXiv:2602.11034 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 open BoundedContinuousFunction Filter MeasureTheory Set TopologicalSpace Topology UniformSpace
@@ -118,7 +124,7 @@ public theorem hasBasis_uniformity_weakStarEntourage :
       obtain ⟨I, hIfin, V, hV, hEeq⟩ := Filter.mem_iInf.mp hE
       have hδ : ∀ f : I, ∃ δ : ℝ, 0 < δ ∧
           (fun p : RegularProbabilityMeasure X × RegularProbabilityMeasure X ↦
-            (eval p.1 f.1, eval p.2 f.1)) ⁻¹' {ab : ℝ × ℝ | dist ab.1 ab.2 < δ} ⊆ V f := by
+            (eval p.1 f.val, eval p.2 f.val)) ⁻¹' {ab : ℝ × ℝ | dist ab.1 ab.2 < δ} ⊆ V f := by
         intro f
         obtain ⟨W, hW, hWV⟩ := Filter.mem_comap.mp (hV f)
         obtain ⟨δ, hδ_pos, hδ_sub⟩ := Metric.mem_uniformity_dist.mp hW
@@ -129,11 +135,11 @@ public theorem hasBasis_uniformity_weakStarEntourage :
       · refine ⟨(∅, 1), zero_lt_one, fun p _ ↦ ?_⟩
         rw [hEeq]
         refine Set.mem_iInter.mpr fun f ↦ ?_
-        have hmem : f.1 ∈ s := hIfin.mem_toFinset.mpr f.2
+        have hmem : f.val ∈ s := hIfin.mem_toFinset.mpr f.property
         rw [hs_emp] at hmem
         simp at hmem
       · let ε : ℝ := s.attach.inf' (Finset.attach_nonempty_iff.mpr hs_ne)
-          fun f ↦ δ ⟨f.1, hIfin.mem_toFinset.mp f.2⟩ / 2
+          fun f ↦ δ ⟨f.val, hIfin.mem_toFinset.mp f.property⟩ / 2
         have hε_pos : 0 < ε := by
           rw [Finset.lt_inf'_iff]
           intro f _
@@ -143,19 +149,19 @@ public theorem hasBasis_uniformity_weakStarEntourage :
         refine Set.mem_iInter.mpr fun f ↦ ?_
         apply hδ_sub f
         rw [Set.mem_preimage, Set.mem_ofPred_eq, Real.dist_eq]
-        have hf_s : f.1 ∈ s := hIfin.mem_toFinset.mpr f.2
-        have hp' : |eval p.1 f.1 - eval p.2 f.1| ≤ ε := hp f.1 hf_s
+        have hf_s : f.val ∈ s := hIfin.mem_toFinset.mpr f.property
+        have hp' : |eval p.1 f.val - eval p.2 f.val| ≤ ε := hp f.val hf_s
         have hle : ε ≤ δ f / 2 := by
           have hinf := Finset.inf'_le
-            (fun g : {x // x ∈ s} ↦ δ ⟨g.1, hIfin.mem_toFinset.mp g.2⟩ / 2)
-            (Finset.mem_attach s ⟨f.1, hf_s⟩)
+            (fun g : {x // x ∈ s} ↦ δ ⟨g.val, hIfin.mem_toFinset.mp g.property⟩ / 2)
+            (Finset.mem_attach s ⟨f.val, hf_s⟩)
           simpa using hinf
         have hlt : δ f / 2 < δ f := half_lt_self (hδ_pos f)
         exact (hp'.trans hle).trans_lt hlt
     · rintro ⟨⟨s, ε⟩, hε, hE⟩
       let V : ↥(s : Set C(X, ℝ)) →
           Set (RegularProbabilityMeasure X × RegularProbabilityMeasure X) :=
-        fun f ↦ (fun p ↦ (eval p.1 f.1, eval p.2 f.1)) ⁻¹' {ab : ℝ × ℝ | dist ab.1 ab.2 ≤ ε}
+        fun f ↦ (fun p ↦ (eval p.1 f.val, eval p.2 f.val)) ⁻¹' {ab : ℝ × ℝ | dist ab.1 ab.2 ≤ ε}
       have hmem : weakStarEntourage s ε ∈
           ⨅ f : C(X, ℝ), Filter.comap
             (fun p : RegularProbabilityMeasure X × RegularProbabilityMeasure X ↦
@@ -269,14 +275,15 @@ public theorem isClosed_range_toWeakDual :
     IsClosed (Set.range (toWeakDual (X := X))) := by
   rw [range_toWeakDual]
   have h1 : IsClosed {φ : WeakDual ℝ C(X, ℝ) | φ 1 = 1} :=
-    isClosed_singleton.preimage (WeakDual.eval_continuous (1 : C(X, ℝ)))
+    isClosed_singleton.preimage (WeakDual.continuous_eval continuous_id (1 : C(X, ℝ)))
   have h2 : IsClosed {φ : WeakDual ℝ C(X, ℝ) | ∀ f : C(X, ℝ), 0 ≤ f → 0 ≤ φ f} := by
     have heq : {φ : WeakDual ℝ C(X, ℝ) | ∀ f : C(X, ℝ), 0 ≤ f → 0 ≤ φ f} =
-        ⋂ (f : {f : C(X, ℝ) // 0 ≤ f}), {φ : WeakDual ℝ C(X, ℝ) | 0 ≤ φ f.1} := by
+        ⋂ (f : {f : C(X, ℝ) // 0 ≤ f}), {φ : WeakDual ℝ C(X, ℝ) | 0 ≤ φ f.val} := by
       ext φ
       simp
     rw [heq]
-    exact isClosed_iInter fun f ↦ isClosed_Ici.preimage (WeakDual.eval_continuous f.1)
+    exact isClosed_iInter fun f ↦
+      isClosed_Ici.preimage (WeakDual.continuous_eval continuous_id f.val)
   exact h1.inter h2
 
 omit [T2Space X] in
@@ -321,7 +328,7 @@ public theorem isClosedEmbedding_toWeakDual :
         (Filter.comap (toWeakDual (X := X)) (𝓝 (toWeakDual μ))) (𝓝 μ) := by
       rw [tendsto_iff_forall_integral_tendsto]
       intro f
-      have hev := (WeakDual.eval_continuous f).tendsto (toWeakDual μ)
+      have hev := (WeakDual.continuous_eval continuous_id f).tendsto (toWeakDual μ)
       have hfn : (fun ν : RegularProbabilityMeasure X ↦ ∫ x, f x ∂ν.toMeasure) =
           (fun φ : WeakDual ℝ C(X, ℝ) ↦ φ f) ∘ toWeakDual :=
         funext fun ν ↦ (toWeakDual_apply ν f).symm
@@ -502,7 +509,7 @@ public theorem uniformEquicontinuous_map {X ι : Type*}
           have hW : W ∈ 𝓤 X := hg_uc (Metric.dist_mem_uniformity hδ)
           obtain ⟨V, hV, hVW⟩ := equicontinuousAt_iff_pair.mp (heq x₀) W hW
           refine Filter.mem_of_superset hV fun y hy f ↦ ?_
-          obtain ⟨i, hi⟩ := f.2
+          obtain ⟨i, hi⟩ := f.property
           rw [← hi]
           exact hVW x₀ (mem_of_mem_nhds hV) y hy i
       have hA_tb : TotallyBounded A := hA_cpt.totallyBounded.subset subset_closure
@@ -576,7 +583,7 @@ public theorem isUniformEmbedding_dirac {X : Type*}
     e.toEquiv.isUniformEmbedding
       (CompactSpace.uniformContinuous_of_continuous e.continuous)
       (CompactSpace.uniformContinuous_of_continuous e.symm.continuous)
-  exact isUniformEmbedding_subtype_val.comp he
+  exact isUniformEmbedding_subtypeVal.comp he
 
 end MapAndDirac
 

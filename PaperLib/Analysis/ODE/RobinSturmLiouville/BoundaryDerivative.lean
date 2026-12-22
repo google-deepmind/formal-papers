@@ -44,6 +44,11 @@ examples and boundary-degeneracy (`a = b`) counterexamples.
   `ODE.not_continuousAt_robinPrincipalEigenvalue_left_endpoint`,
   `ODE.not_differentiableAt_robinPrincipalEigenvalue_left_endpoint`: explicit closed-form
   examples and boundary-degeneracy counterexamples.
+
+## References
+
+* Justin Gwee, Mihail Zervos, *A Risk-Sensitive Ergodic Singular Stochastic Control Problem*,
+  arXiv:2509.09835 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -415,7 +420,7 @@ private lemma tendsto_robinPrincipalEigenfun_at {P : Type*} {F : Filter P} {a₀
     Tendsto (fun q ↦ φ q (u q)) F (𝓝 (φ₀ u₀)) := by
   rw [Metric.tendsto_nhds]; intro ε hε
   filter_upwards [hu_mem, hunif (ε / 2) (half_pos hε),
-    (((hφ₀.comp (continuous_subtype_val.comp continuous_projIcc)).continuousAt.tendsto.comp
+    (((hφ₀.comp (continuous_subtypeVal.comp continuous_projIcc)).continuousAt.tendsto.comp
       hu)).eventually (Metric.ball_mem_nhds _ (half_pos hε))] with q hqu hq hq0
   rw [Real.dist_eq] at hq0 ⊢; dsimp only [Function.comp_apply] at hq0
   rw [show (Set.projIcc a₀ b₀ hab₀.le u₀ : ℝ) = u₀ from
@@ -450,7 +455,7 @@ private lemma tendsto_Icc_unif_of_projIcc {P : Type*} {F : Filter P} {a₀ b₀ 
         linarith only [hx.2, le_abs_self (b q - b₀), abs_nonneg (a q - a₀)]
       · rw [show y = x from congrArg Subtype.val (Set.projIcc_of_mem hab₀.le ⟨hax, hxb⟩),
           sub_self, abs_zero]; positivity
-  have hu := huc x (hss hx) y (Icc_subset_Icc hA₀ hB₀ (Set.projIcc a₀ b₀ hab₀.le x).2)
+  have hu := huc x (hss hx) y (Icc_subset_Icc hA₀ hB₀ (Set.projIcc a₀ b₀ hab₀.le x).property)
     (by rw [Real.dist_eq]; linarith only [hle, hqa, hqb])
   rw [Real.dist_eq, abs_sub_comm] at hu
   exact (abs_sub_le _ (g₀ y) _).trans_lt (by linarith only [hq x hx, hu])

@@ -12,16 +12,19 @@ dissipative dynamical systems on sets, topological spaces, pseudometric spaces, 
 spaces:
 1. Forward invariance (`IsForwardInvariant`), strict invariance
    (`PaperLib.Dynamics.Semigroup.IsStrictlyInvariant`), continuous dynamical semigroups
-   (`PaperLib.Dynamics.Semigroup.IsContinuousSemigroup`), closure invariance, and bridges from
-   `Flow` and from `TauCeti.Semigroups.StronglyContinuousSemigroup` ($C_0$-semigroups).
+   (`PaperLib.Dynamics.Semigroup.IsContinuousSemigroup`), jointly continuous dynamical semigroups
+   (`PaperLib.Dynamics.Semigroup.IsJointlyContinuousSemigroup`), closure invariance, and bridges
+   from `Flow` and from `TauCeti.Semigroups.StronglyContinuousSemigroup` ($C_0$-semigroups).
 2. The canonical linear exponential contraction semigroup
    `PaperLib.Dynamics.Semigroup.expContractionFlow` ($S_\gamma(t)(x) = e^{-\gamma t} x$) on a
    real normed space, together with its bundled continuous linear map
    `PaperLib.Dynamics.Semigroup.expContractionCLM` and continuous linear equivalence
    `PaperLib.Dynamics.Semigroup.expContractionCLE`.
 3. Uniform attraction in the extended Hausdorff semidistance
-   (`PaperLib.Dynamics.Semigroup.UniformlyAttracts`) and its real-valued Hausdorff semidistance
-   characterization on eventually bounded orbits, absorbing sets
+   (`PaperLib.Dynamics.Semigroup.UniformlyAttracts`), its real-valued Hausdorff semidistance
+   characterization on eventually bounded orbits, its metric $\varepsilon$--$T$ characterizations
+   (`PaperLib.Dynamics.Semigroup.uniformlyAttracts_iff_infDist`,
+   `PaperLib.Dynamics.Semigroup.uniformlyAttracts_iff_exists`), absorbing sets
    (`PaperLib.Dynamics.Semigroup.IsAbsorbingSet`), ultimate dissipativity
    (`PaperLib.Dynamics.Semigroup.IsUltimatelyDissipative`), compact attracting sets
    (`PaperLib.Dynamics.Semigroup.HasCompactAttractingSet`), asymptotic smoothness
@@ -34,8 +37,9 @@ spaces:
 
 - `PaperLib.Dynamics.Semigroup.isForwardInvariant_iff_image_subset`,
   `PaperLib.Dynamics.Semigroup.IsStrictlyInvariant`,
-  `PaperLib.Dynamics.Semigroup.IsContinuousSemigroup`: forward invariance, strict invariance,
-  and continuous-time dynamical semigroup axioms.
+  `PaperLib.Dynamics.Semigroup.IsContinuousSemigroup`,
+  `PaperLib.Dynamics.Semigroup.IsJointlyContinuousSemigroup`: forward invariance, strict
+  invariance, and continuous / jointly continuous dynamical semigroup axioms.
 - `PaperLib.Dynamics.Semigroup.StronglyContinuousSemigroup.isContinuousSemigroup_realOperator`,
   `PaperLib.Dynamics.Semigroup.ContractionSemigroup.isContinuousSemigroup_realOperator`: bridges
   from linear $C_0$-semigroups and contraction semigroups in `TauCeti` to
@@ -46,6 +50,8 @@ spaces:
   `PaperLib.Dynamics.Semigroup.tendsto_const_mul_exp_neg_mul_atTop_nhds_zero`: linear exponential
   contraction flow, bundled continuous linear equivalence, and exponential decay limit.
 - `PaperLib.Dynamics.Semigroup.UniformlyAttracts`,
+  `PaperLib.Dynamics.Semigroup.uniformlyAttracts_iff_infDist`,
+  `PaperLib.Dynamics.Semigroup.uniformlyAttracts_iff_exists`,
   `PaperLib.Dynamics.Semigroup.IsAbsorbingSet`,
   `PaperLib.Dynamics.Semigroup.IsUltimatelyDissipative`,
   `PaperLib.Dynamics.Semigroup.HasCompactAttractingSet`,
@@ -53,6 +59,12 @@ spaces:
   `PaperLib.Dynamics.Semigroup.IsGlobalAttractor`,
   `PaperLib.Dynamics.Semigroup.IsCompactGlobalAttractor`: uniform attraction, absorbing sets,
   ultimate dissipativity, compact attracting sets, asymptotic smoothness, and global attractors.
+
+## References
+
+* Dirk Hennig, Nikos I. Karachalios, *Dynamics of nonlocal and local discrete Ginzburg-Landau
+  equations: global attractors and their congruence*, arXiv:2104.00338 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -222,6 +234,71 @@ theorem exists_not_isContinuousSemigroup [Nontrivial H] :
   refine ⟨fun _ _ ↦ y, fun h ↦ hxy ?_⟩
   exact (h.map_zero x).symm
 
+/-- A jointly continuous dynamical semigroup (continuous semiflow) on a topological space $H$ is a
+continuous dynamical semigroup $S : \mathbb{R} \to H \to H$ whose evolution map
+$(t, x) \mapsto S_t(x)$ is jointly continuous on $[0, \infty) \times H$. -/
+@[expose]
+def IsJointlyContinuousSemigroup (S : ℝ → H → H) : Prop :=
+  IsContinuousSemigroup S ∧ Continuous (fun p : Set.Ici (0 : ℝ) × H ↦ S p.1.val p.2)
+
+/-- Unfolding characterization of `PaperLib.Dynamics.Semigroup.IsJointlyContinuousSemigroup`. -/
+lemma isJointlyContinuousSemigroup_iff {S : ℝ → H → H} :
+    IsJointlyContinuousSemigroup S ↔
+      IsContinuousSemigroup S ∧ Continuous (fun p : Set.Ici (0 : ℝ) × H ↦ S p.1.val p.2) :=
+  Iff.rfl
+
+/-- Every jointly continuous dynamical semigroup is a continuous dynamical semigroup. -/
+lemma IsJointlyContinuousSemigroup.isContinuousSemigroup {S : ℝ → H → H}
+    (hS : IsJointlyContinuousSemigroup S) :
+    IsContinuousSemigroup S :=
+  hS.1
+
+/-- Joint continuity of $(t, x) \mapsto S_t(x)$ on $[0, \infty) \times H$. -/
+lemma IsJointlyContinuousSemigroup.continuous_uncurry {S : ℝ → H → H}
+    (hS : IsJointlyContinuousSemigroup S) :
+    Continuous (fun p : Set.Ici (0 : ℝ) × H ↦ S p.1.val p.2) :=
+  hS.2
+
+/-- A family $S : \mathbb{R} \to H \to H$ satisfying $S_0 = \mathrm{id}$,
+$S_{t + s} = S_t \circ S_s$ for $t, s \ge 0$, and joint continuity on $[0, \infty) \times H$ is a
+jointly continuous dynamical semigroup. -/
+lemma isJointlyContinuousSemigroup_of_continuous_uncurry {S : ℝ → H → H}
+    (h0 : ∀ x : H, S 0 x = x)
+    (hadd : ∀ ⦃t s : ℝ⦄, 0 ≤ t → 0 ≤ s → ∀ x : H, S (t + s) x = S t (S s x))
+    (hcont : Continuous (fun p : Set.Ici (0 : ℝ) × H ↦ S p.1.val p.2)) :
+    IsJointlyContinuousSemigroup S :=
+  ⟨⟨h0, hadd, fun t ht ↦ hcont.comp ((continuous_const : Continuous fun _ : H ↦
+      (⟨t, ht⟩ : Set.Ici (0 : ℝ))).prodMk continuous_id)⟩, hcont⟩
+
+/-- Every forward orbit $t \mapsto S_t(x)$ of a jointly continuous dynamical semigroup is continuous
+on $[0, \infty)$. -/
+lemma IsJointlyContinuousSemigroup.continuous_orbit {S : ℝ → H → H}
+    (hS : IsJointlyContinuousSemigroup S) (x : H) :
+    Continuous (fun t : Set.Ici (0 : ℝ) ↦ S t.val x) :=
+  hS.2.comp (continuous_id.prodMk continuous_const)
+
+/-- Every forward orbit $t \mapsto S_t(x)$ of a jointly continuous dynamical semigroup is
+`ContinuousOn` `Set.Ici 0`. -/
+lemma IsJointlyContinuousSemigroup.continuousOn_orbit {S : ℝ → H → H}
+    (hS : IsJointlyContinuousSemigroup S) (x : H) :
+    ContinuousOn (fun t : ℝ ↦ S t x) (Set.Ici 0) :=
+  continuousOn_iff_continuous_domRestrict.mpr (hS.continuous_orbit x)
+
+/-- Every continuous flow $\phi : \mathrm{Flow}\;\mathbb{R}\;H$ defines a jointly continuous
+dynamical semigroup on $H$. -/
+lemma Flow.isJointlyContinuousSemigroup (ϕ : Flow ℝ H) :
+    IsJointlyContinuousSemigroup ϕ :=
+  ⟨Flow.isContinuousSemigroup ϕ,
+    ϕ.cont'.comp ((continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd)⟩
+
+/-- Every continuous semiflow $\phi : \mathrm{Flow}\;\mathbb{R}_{\ge 0}\;H$ extended to
+$\mathbb{R}$ via $t \mapsto \max(t, 0)$ defines a jointly continuous dynamical semigroup on $H$. -/
+lemma Flow.isJointlyContinuousSemigroup_nnreal (ϕ : Flow ℝ≥0 H) :
+    IsJointlyContinuousSemigroup (fun t x ↦ ϕ (Real.toNNReal t) x) :=
+  ⟨Flow.isContinuousSemigroup_nnreal ϕ,
+    ϕ.cont'.comp ((continuous_real_toNNReal.comp
+      (continuous_subtypeVal.comp continuous_fst)).prodMk continuous_snd)⟩
+
 end ContinuousSemigroups
 
 section TauCetiBridge
@@ -358,14 +435,17 @@ lemma expContractionCLM_neg_comp (γ t : ℝ) (x : E) :
 continuous linear equivalence on $E$ with inverse $x \mapsto e^{\gamma t} x$. -/
 @[expose]
 noncomputable def expContractionCLE (γ t : ℝ) : E ≃L[ℝ] E :=
-  ContinuousLinearEquiv.equivOfInverse (expContractionCLM γ t) (expContractionCLM γ (-t))
-    (expContractionCLM_comp_neg γ t) (expContractionCLM_neg_comp γ t)
+  ContinuousLinearEquiv.ofContinuousLinearMap (expContractionCLM γ t) (expContractionCLM γ (-t))
+    (by ext x; exact expContractionCLM_neg_comp γ t x)
+    (by ext x; exact expContractionCLM_comp_neg γ t x)
 
 /-- Function-level definitional equality for `PaperLib.Dynamics.Semigroup.expContractionCLE`. -/
 lemma expContractionCLE_def (γ t : ℝ) :
     expContractionCLE (E := E) γ t =
-      ContinuousLinearEquiv.equivOfInverse (expContractionCLM γ t) (expContractionCLM γ (-t))
-        (expContractionCLM_comp_neg γ t) (expContractionCLM_neg_comp γ t) :=
+      ContinuousLinearEquiv.ofContinuousLinearMap (expContractionCLM γ t)
+        (expContractionCLM γ (-t))
+        (by ext x; exact expContractionCLM_neg_comp γ t x)
+        (by ext x; exact expContractionCLM_comp_neg γ t x) :=
   rfl
 
 /-- Pointwise evaluation of the bundled continuous linear exponential contraction equivalence. -/
@@ -424,6 +504,14 @@ theorem isContinuousSemigroup_expContractionFlow (γ : ℝ) :
     IsContinuousSemigroup (expContractionFlow (E := E) γ) :=
   ⟨expContractionFlow_zero γ, fun t s _ _ x ↦ expContractionFlow_add γ t s x,
     fun t _ ↦ (expContractionCLM γ t).continuous⟩
+
+/-- For every $\gamma \in \mathbb{R}$, the linear exponential contraction flow is a jointly
+continuous dynamical semigroup on $E$. -/
+theorem isJointlyContinuousSemigroup_expContractionFlow (γ : ℝ) :
+    IsJointlyContinuousSemigroup (expContractionFlow (E := E) γ) :=
+  ⟨isContinuousSemigroup_expContractionFlow γ,
+    (Real.continuous_exp.comp
+      (continuous_const.mul (continuous_subtypeVal.comp continuous_fst))).smul continuous_snd⟩
 
 /-- Any closed ball around the origin is forward invariant under the linear exponential contraction
 flow when $\gamma \ge 0$. -/
@@ -565,6 +653,73 @@ theorem uniformlyAttracts_iff_tendsto_hausdorffSemidist {S : ℝ → H → H} {K
         Tendsto (fun t ↦ hausdorffSemidist (S t '' D) K) atTop (𝓝 0) :=
   ⟨fun h ↦ ⟨h.nonempty_of_nonempty, h.tendsto_hausdorffSemidist⟩,
    fun ⟨hK, htend⟩ ↦ uniformlyAttracts_of_tendsto_hausdorffSemidist hK hbdd htend⟩
+
+/-- Metric $\varepsilon$--$T$ characterization of uniform attraction: $K$ uniformly attracts $D$
+under $S$ if and only if $(D \ne \emptyset \implies K \ne \emptyset)$ and for every
+$\varepsilon > 0$ there exists $T \ge 0$ such that $\mathrm{dist}(S_t(x), K) < \varepsilon$ for
+all $t \ge T$ and all $x \in D$. -/
+theorem uniformlyAttracts_iff_infDist {S : ℝ → H → H} {K D : Set H} :
+    UniformlyAttracts S K D ↔
+      (D.Nonempty → K.Nonempty) ∧
+        ∀ ε > 0, ∃ T ≥ 0, ∀ t ≥ T, ∀ x ∈ D, Metric.infDist (S t x) K < ε := by
+  constructor
+  · intro h
+    refine ⟨h.nonempty_of_nonempty, fun ε hε ↦ ?_⟩
+    have hlt : ∀ᶠ t in atTop, hausdorffESemidist (S t '' D) K < ENNReal.ofReal ε :=
+      h.eventually (Iio_mem_nhds (ENNReal.ofReal_pos.mpr hε))
+    rcases eventually_atTop.mp hlt with ⟨T₀, hT₀⟩
+    refine ⟨max T₀ 0, le_max_right _ _, fun t ht x hx ↦ ?_⟩
+    have h1 : infEDist (S t x) K < ENNReal.ofReal ε :=
+      lt_of_le_of_lt (infEDist_le_hausdorffESemidist (mem_image_of_mem (S t) hx))
+        (hT₀ t (le_trans (le_max_left _ _) ht))
+    have hne : infEDist (S t x) K ≠ ⊤ := ne_top_of_lt h1
+    rw [Metric.infDist, ← ENNReal.toReal_ofReal hε.le]
+    exact (ENNReal.toReal_lt_toReal hne ENNReal.ofReal_ne_top).mpr h1
+  · rintro ⟨hK, hε⟩
+    rcases D.eq_empty_or_nonempty with rfl | hD
+    · exact uniformlyAttracts_empty S K
+    · have hKne := hK hD
+      rw [uniformlyAttracts_iff, ENNReal.tendsto_nhds_zero]
+      intro r hr
+      rcases exists_between hr with ⟨r', hr'0, hr'r⟩
+      have hεpos : 0 < (min r' 1).toReal :=
+        ENNReal.toReal_pos (lt_min hr'0 zero_lt_one).ne' (lt_of_le_of_lt (min_le_right _ _)
+          ENNReal.one_lt_top).ne
+      rcases hε (min r' 1).toReal hεpos with ⟨T, _, hT⟩
+      refine eventually_atTop.mpr ⟨T, fun t ht ↦ ?_⟩
+      refine le_trans (hausdorffESemidist_le_iff.mpr ?_)
+        (le_trans (min_le_left r' 1) hr'r.le)
+      rintro _ ⟨x, hx, rfl⟩
+      have hdist : Metric.infDist (S t x) K < (min r' 1).toReal := hT t ht x hx
+      have hne_top : infEDist (S t x) K ≠ ⊤ := by
+        rcases hKne with ⟨a, ha⟩
+        exact ne_top_of_le_ne_top (edist_ne_top _ _) (infEDist_le_edist_of_mem ha)
+      rw [← ENNReal.ofReal_toReal hne_top, ← ENNReal.ofReal_toReal
+        (lt_of_le_of_lt (min_le_right r' 1) ENNReal.one_lt_top).ne]
+      exact ENNReal.ofReal_le_ofReal hdist.le
+
+/-- Existential witness characterization of uniform attraction: $K$ uniformly attracts $D$ under $S$
+if and only if for every $\varepsilon > 0$ there exists $T \ge 0$ such that every $x \in D$ and
+$t \ge T$ satisfy $d(S_t(x), a) < \varepsilon$ for some $a \in K$. -/
+theorem uniformlyAttracts_iff_exists {S : ℝ → H → H} {K D : Set H} :
+    UniformlyAttracts S K D ↔
+      ∀ ε > 0, ∃ T ≥ 0, ∀ t ≥ T, ∀ x ∈ D, ∃ a ∈ K, dist (S t x) a < ε := by
+  rw [uniformlyAttracts_iff_infDist]
+  constructor
+  · rintro ⟨hK, h⟩ ε hε
+    rcases D.eq_empty_or_nonempty with rfl | hD
+    · exact ⟨0, le_rfl, fun _ _ _ hx ↦ hx.elim⟩
+    · rcases h ε hε with ⟨T, hT, hT'⟩
+      exact ⟨T, hT, fun t ht x hx ↦ (Metric.infDist_lt_iff (hK hD)).mp (hT' t ht x hx)⟩
+  · intro h
+    refine ⟨fun ⟨x, hx⟩ ↦ ?_, fun ε hε ↦ ?_⟩
+    · rcases h 1 zero_lt_one with ⟨T, _, hT'⟩
+      rcases hT' T le_rfl x hx with ⟨a, ha, _⟩
+      exact ⟨a, ha⟩
+    · rcases h ε hε with ⟨T, hT, hT'⟩
+      refine ⟨T, hT, fun t ht x hx ↦ ?_⟩
+      rcases hT' t ht x hx with ⟨a, ha, hda⟩
+      exact (Metric.infDist_lt_iff ⟨a, ha⟩).mpr ⟨a, ha, hda⟩
 
 /-- A subset $B_0 \subseteq H$ of a pseudometric space $H$ is an absorbing set for
 $S : \mathbb{R} \to H \to H$ if for every bounded set $B \subseteq H$ there exists $t_B \ge 0$ such
@@ -854,36 +1009,38 @@ lemma not_hasCompactAttractingSet_add_right :
 semigroup $S_t(x) = \min(x, 1)$ is not asymptotically smooth. -/
 lemma not_isAsymptoticallySmooth_min_Ioi :
     ¬ IsAsymptoticallySmooth
-      (Function.const ℝ fun x : Ioi (0 : ℝ) ↦ ⟨min x.1 1, lt_min x.2 zero_lt_one⟩) := by
+      (Function.const ℝ fun x : Ioi (0 : ℝ) ↦ ⟨min x.val 1, lt_min x.property zero_lt_one⟩) := by
   intro h_smooth
   let x₁ : Ioi (0 : ℝ) := ⟨1, zero_lt_one⟩
   have hD_bdd : IsBounded (Iic x₁) := by
     rw [Metric.isBounded_iff]
     refine ⟨1, fun x hx y hy ↦ ?_⟩
-    have hx1 : x.1 ≤ 1 := hx
-    have hy1 : y.1 ≤ 1 := hy
+    have hx1 : x.val ≤ 1 := hx
+    have hy1 : y.val ≤ 1 := hy
     rw [Subtype.dist_eq, Real.dist_eq, abs_le]
-    exact ⟨by linarith [mem_Ioi.mp x.2], by linarith [mem_Ioi.mp y.2]⟩
+    exact ⟨by linarith [mem_Ioi.mp x.property], by linarith [mem_Ioi.mp y.property]⟩
   have hD_img : ∀ t : ℝ,
-      (fun (x : Ioi (0 : ℝ)) ↦ (⟨min x.1 1, lt_min x.2 zero_lt_one⟩ : Ioi (0 : ℝ))) '' Iic x₁ =
+      (fun (x : Ioi (0 : ℝ)) ↦ (⟨min x.val 1, lt_min x.property zero_lt_one⟩ : Ioi
+          (0 : ℝ))) '' Iic x₁ =
         Iic x₁ := by
     intro _
     ext y
     simp only [mem_image, mem_Iic, x₁]
     constructor
     · rintro ⟨x, _, rfl⟩
-      exact min_le_right x.1 1
+      exact min_le_right x.val 1
     · intro hy
       exact ⟨y, hy, Subtype.ext (min_eq_left hy)⟩
   have hD_inv : IsForwardInvariant
-      (Function.const ℝ fun x : Ioi (0 : ℝ) ↦ ⟨min x.1 1, lt_min x.2 zero_lt_one⟩) (Iic x₁) :=
+      (Function.const ℝ fun x : Ioi (0 : ℝ) ↦ ⟨min x.val 1, lt_min x.property zero_lt_one⟩)
+          (Iic x₁) :=
     isForwardInvariant_iff_image_subset.mpr fun t _ ↦ (hD_img t).subset
   rcases h_smooth (Iic x₁) hD_bdd hD_inv with ⟨K, hK_compact, _, hK_attr⟩
   have hK_ne : K.Nonempty := hK_attr.nonempty_of_nonempty ⟨x₁, le_rfl⟩
   have h_const : ∀ t : ℝ,
       hausdorffSemidist
         ((fun (x : Ioi (0 : ℝ)) ↦
-          (⟨min x.1 1, lt_min x.2 zero_lt_one⟩ : Ioi (0 : ℝ))) '' Iic x₁) K =
+          (⟨min x.val 1, lt_min x.property zero_lt_one⟩ : Ioi (0 : ℝ))) '' Iic x₁) K =
         hausdorffSemidist (Iic x₁) K := fun t ↦ by rw [hD_img t]
   have h_zero : hausdorffSemidist (Iic x₁) K = 0 :=
     tendsto_nhds_unique tendsto_const_nhds
@@ -891,13 +1048,13 @@ lemma not_isAsymptoticallySmooth_min_Ioi :
   have hD_sub_K : Iic x₁ ⊆ K := by
     rw [← hK_compact.isClosed.closure_eq]
     exact subset_closure_of_hausdorffSemidist_eq_zero hD_bdd hK_ne h_zero
-  rcases hK_compact.exists_isMinOn hK_ne continuous_subtype_val.continuousOn with
+  rcases hK_compact.exists_isMinOn hK_ne continuous_subtypeVal.continuousOn with
     ⟨k₀, _, hk₀_min⟩
-  let y : Ioi (0 : ℝ) := ⟨min (k₀.1 / 2) 1, lt_min (half_pos k₀.2) zero_lt_one⟩
-  have hy_D : y ∈ Iic x₁ := min_le_right (k₀.1 / 2) 1
-  have hk₀_le : k₀.1 ≤ y.1 := hk₀_min (hD_sub_K hy_D)
-  have hy_le : y.1 ≤ k₀.1 / 2 := min_le_left (k₀.1 / 2) 1
-  linarith [mem_Ioi.mp k₀.2]
+  let y : Ioi (0 : ℝ) := ⟨min (k₀.val / 2) 1, lt_min (half_pos k₀.property) zero_lt_one⟩
+  have hy_D : y ∈ Iic x₁ := min_le_right (k₀.val / 2) 1
+  have hk₀_le : k₀.val ≤ y.val := hk₀_min (hD_sub_K hy_D)
+  have hy_le : y.val ≤ k₀.val / 2 := min_le_left (k₀.val / 2) 1
+  linarith [mem_Ioi.mp k₀.property]
 
 end NonVacuityExamples
 

@@ -28,7 +28,8 @@ polynomial at `-1`:
      (G.contractEdge s(u, v)).AcyclicOrientation`
    for any edge `huv : G.Adj u v`, and deduces `a(G) = a(G - {u, v}) + a(G / {u, v})` and its
    non-edge addition form `a(H ⊔ fromEdgeSet {s(u, v)}) = a(H) + a(H / {u, v})`.
-3. **Canonical chromatic polynomial and Stanley's theorem (`SimpleGraph.chromaticPolynomial`)**:
+3. **Canonical chromatic polynomial and Stanley's theorem
+(`PaperLib.Combinatorics.chromaticPolynomial`)**:
    Defines `G.chromaticPolynomial : Polynomial ℤ` on finite vertex types as the sum of falling
    factorials `descPochhammer ℤ P.parts.card` over partitions `P` of `V` into nonempty independent
    sets; proves `P_G(k) = |Coloring G (Fin k)|` for all `k : ℕ`, uniqueness among integer
@@ -56,16 +57,17 @@ polynomial at `-1`:
   `SimpleGraph.Adj.acyclicOrientationCount_eq_deleteEdges_add_contractEdge`,
   `SimpleGraph.acyclicOrientationCount_eq_deleteEdges_add_contractEdge_of_mem_edgeSet`,
   `SimpleGraph.acyclicOrientationCount_sup_fromEdgeSet_singleton`
-- `SimpleGraph.chromaticPolynomial`, `SimpleGraph.chromaticPolynomial_def`,
+- `PaperLib.Combinatorics.chromaticPolynomial`, `PaperLib.Combinatorics.chromaticPolynomial_def`,
   `SimpleGraph.chromaticPolynomial_eq_sum_finpartition`,
   `SimpleGraph.eval_chromaticPolynomial_natCast`,
   `SimpleGraph.eval_chromaticPolynomial_natCast_eq_natCard`,
   `SimpleGraph.eq_chromaticPolynomial_of_eval_natCast`,
   `SimpleGraph.eq_chromaticPolynomial_of_eval_natCast_natCard`,
-  `SimpleGraph.Iso.chromaticPolynomial_eq`, `SimpleGraph.monic_chromaticPolynomial`,
+  `PaperLib.Combinatorics.chromaticPolynomial_eq`, `SimpleGraph.monic_chromaticPolynomial`,
   `SimpleGraph.natDegree_chromaticPolynomial`, `SimpleGraph.chromaticPolynomial_bot_natCard`,
-  `SimpleGraph.chromaticPolynomial_bot`, `SimpleGraph.chromaticPolynomial_top_natCard`,
-  `SimpleGraph.chromaticPolynomial_top`, `SimpleGraph.IsTree.chromaticPolynomial_eq`,
+  `PaperLib.Combinatorics.chromaticPolynomial_bot`, `SimpleGraph.chromaticPolynomial_top_natCard`,
+  `PaperLib.Combinatorics.chromaticPolynomial_top`,
+  `PaperLib.Combinatorics.ChromaticPolynomial.chromaticPolynomial_eq`,
   `SimpleGraph.Adj.deleteEdgesColoringEquivSum`,
   `SimpleGraph.Adj.chromaticPolynomial_eq_deleteEdges_sub_contractEdge`,
   `SimpleGraph.chromaticPolynomial_eq_deleteEdges_sub_contractEdge_of_mem_edgeSet`,
@@ -79,6 +81,11 @@ polynomial at `-1`:
   `SimpleGraph.acyclicOrientationCount_top_fin_three`,
   `SimpleGraph.chromaticPolynomial_pathGraph_three`,
   `SimpleGraph.acyclicOrientationCount_pathGraph_three`
+
+## References
+
+* Peter J. Cameron, C. A. Glass, Kamilla Rekvényi, R. U. Schumacher, *Acyclic orientations and
+  poly-Bernoulli numbers*, arXiv:1412.3685 (2014) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -209,13 +216,13 @@ private noncomputable def orientationEquivEdgeSetBool {V : Type*} (G : SimpleGra
   classical
   let _ : LinearOrder V := linearOrderOfSTO WellOrderingRel
   let toBool : {D : Digraph V // D.IsOrientationOf G} → G.edgeSet → Bool := fun D e ↦
-    Sym2.lift ⟨fun u v ↦ if G.Adj u v then decide (D.1.Adj u v) == decide (u < v) else false, by
+    Sym2.lift ⟨fun u v ↦ if G.Adj u v then decide (D.val.Adj u v) == decide (u < v) else false, by
       intro u v
       dsimp only
       by_cases huv : G.Adj u v
       · simp only [huv, huv.symm, ↓reduceIte]
-        have hna := fun {a b : V} (h : D.1.Adj a b) ↦ D.2.isOriented.not_adj_symm h
-        rcases D.2.adj_or_adj_of_adj huv with hd | hd <;>
+        have hna := fun {a b : V} (h : D.val.Adj a b) ↦ D.property.isOriented.not_adj_symm h
+        rcases D.property.adj_or_adj_of_adj huv with hd | hd <;>
           rcases lt_or_gt_of_ne huv.ne with hl | hl
         · rw [decide_eq_true hd, decide_eq_false (hna hd), decide_eq_true hl,
             decide_eq_false (not_lt_of_gt hl)]; rfl
@@ -226,7 +233,7 @@ private noncomputable def orientationEquivEdgeSetBool {V : Type*} (G : SimpleGra
         · rw [decide_eq_false (hna hd), decide_eq_true hd, decide_eq_false (not_lt_of_gt hl),
             decide_eq_true hl]; rfl
       · have hvu : ¬ G.Adj v u := fun h ↦ huv h.symm
-        simp only [huv, hvu, ↓reduceIte]⟩ e.1
+        simp only [huv, hvu, ↓reduceIte]⟩ e.val
   let ofBoolDigraph : (G.edgeSet → Bool) → Digraph V := fun f ↦
     ⟨fun u v ↦ ∃ h : G.Adj u v, f ⟨s(u, v), G.mem_edgeSet.mpr h⟩ = decide (u < v)⟩
   have hOrient : ∀ f : G.edgeSet → Bool, (ofBoolDigraph f).IsOrientationOf G := by
@@ -271,7 +278,7 @@ private noncomputable def orientationEquivEdgeSetBool {V : Type*} (G : SimpleGra
       · rw [decide_eq_true hd, decide_eq_true hl]; rfl
       · rw [decide_eq_true hd, decide_eq_false hl]; rfl
   · intro f; ext ⟨e, he⟩
-    induction e with | h u v =>
+    induction e with | mk u v =>
       have huv : G.Adj u v := G.mem_edgeSet.mp he
       dsimp only [toBool]
       simp only [Sym2.lift_mk, huv, ↓reduceIte]
@@ -369,7 +376,7 @@ theorem IsAcyclic.isAcyclic_of_isOrientationOf {V : Type*} {G : SimpleGraph V} (
     have hpath_eq : (⟨w, hw_path⟩ : G.Path v u) = Path.singleton (hD.adj_of_adj e.down).symm :=
       (hG.subsingleton_path v u).elim _ _
     have hlen_eq : w.length = 1 := by
-      simpa using congrArg (fun q : G.Path v u ↦ q.1.length) hpath_eq
+      simpa using congrArg (fun q : G.Path v u ↦ q.val.length) hpath_eq
     rw [length_arrowWalkToSimpleGraphWalk hD p'] at hlen_eq
     omega
 
@@ -380,7 +387,7 @@ theorem IsAcyclic.acyclicOrientationCount_eq_two_pow_natCard_edgeSet {V : Type*}
     G.acyclicOrientationCount = 2 ^ Nat.card G.edgeSet := by
   let eqv : G.AcyclicOrientation ≃ {D : Digraph V // D.IsOrientationOf G} :=
     { toFun := fun ρ ↦ ⟨ρ.toDigraph, ρ.isOrientationOf⟩
-      invFun := fun D ↦ ⟨D.1, D.2, hG.isAcyclic_of_isOrientationOf D.2⟩
+      invFun := fun D ↦ ⟨D.val, D.property, hG.isAcyclic_of_isOrientationOf D.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   rw [acyclicOrientationCount_def, Nat.card_congr (eqv.trans (orientationEquivEdgeSetBool G))]
@@ -405,7 +412,8 @@ private lemma isOrientationOf_sup_single {V : Type*} {H : SimpleGraph V} {D : Di
   rw [Digraph.isOrientationOf_iff_inf_reverse_and_sup_reverse]
   refine ⟨?_, ?_⟩
   · ext x y
-    simp only [Digraph.inf_adj, Digraph.reverse_adj, Digraph.sup_adj, Digraph.bot_adj, iff_false,
+    simp only [Digraph.inf_adj, Digraph.reverse_adj, Digraph.sup_adj, Digraph.bot_adj,
+      iff_false,
       not_and]
     rintro (hxy | ⟨rfl, rfl⟩) (hyx | ⟨hyv, hxu⟩)
     · exact hD.isOriented.not_adj_symm hxy hyx
@@ -413,7 +421,8 @@ private lemma isOrientationOf_sup_single {V : Type*} {H : SimpleGraph V} {D : Di
     · exact hnot (hD.adj_of_adj hyx).symm
     · exact hne hyv.symm
   · ext x y
-    simp only [Digraph.sup_adj, Digraph.reverse_adj, toDigraph_adj, sup_adj, fromEdgeSet_adj,
+    simp only [Digraph.sup_adj, Digraph.reverse_adj, toDigraph_adj, sup_adj,
+      fromEdgeSet_adj,
       Set.mem_singleton_iff]
     constructor
     · rintro ((hxy | ⟨rfl, rfl⟩) | (hyx | ⟨rfl, rfl⟩))
@@ -499,7 +508,7 @@ private noncomputable def incompAcyclicOrientationEquivContractEdge {V : Type*}
     · rw [hav, hbv] at htr; exact σ.isAcyclic v htr
   have hfwdAcyc : ∀ σ : {σ : H.AcyclicOrientation //
       ¬ ReflTransGen σ.toDigraph.Adj u v ∧ ¬ ReflTransGen σ.toDigraph.Adj v u},
-      (fwdDigraph σ.1).IsAcyclic := by
+      (fwdDigraph σ.val).IsAcyclic := by
     rintro ⟨σ, huv_not, hvu_not⟩
     have hno : ∀ {a b : V}, (a = u ∨ a = v) → (b = u ∨ b = v) → ¬ TransGen σ.toDigraph.Adj a b :=
       hno_uv_trans σ huv_not hvu_not
@@ -551,7 +560,7 @@ private noncomputable def incompAcyclicOrientationEquivContractEdge {V : Type*}
         exact huy.elim (hno (.inl rfl) hy_uv) (hno (.inr rfl) hy_uv)
   have hfwdOrient : ∀ σ : {σ : H.AcyclicOrientation //
       ¬ ReflTransGen σ.toDigraph.Adj u v ∧ ¬ ReflTransGen σ.toDigraph.Adj v u},
-      (fwdDigraph σ.1).IsOrientationOf (G.contractEdge s(u, v)) := by
+      (fwdDigraph σ.val).IsOrientationOf (G.contractEdge s(u, v)) := by
     intro σ
     have hacyc := hfwdAcyc σ
     rw [Digraph.isOrientationOf_iff_inf_reverse_and_sup_reverse]
@@ -561,13 +570,13 @@ private noncomputable def incompAcyclicOrientationEquivContractEdge {V : Type*}
     constructor
     · rintro (⟨x, y, hxy, rfl, rfl⟩ | ⟨x, y, hyx, rfl, rfl⟩)
       · exact ⟨hacyc.isLoopless.ne_of_adj ⟨x, y, hxy, rfl, rfl⟩,
-          x, y, (deleteEdges_adj.mp (σ.1.adj_of_toDigraph_adj hxy)).1, rfl, rfl⟩
+          x, y, (deleteEdges_adj.mp (σ.val.adj_of_toDigraph_adj hxy)).1, rfl, rfl⟩
       · exact ⟨(hacyc.isLoopless.ne_of_adj ⟨x, y, hyx, rfl, rfl⟩).symm,
-          y, x, (deleteEdges_adj.mp (σ.1.adj_of_toDigraph_adj hyx)).1.symm, rfl, rfl⟩
+          y, x, (deleteEdges_adj.mp (σ.val.adj_of_toDigraph_adj hyx)).1.symm, rfl, rfl⟩
     · rintro ⟨hcne, x, y, hxy, rfl, rfl⟩
       have hHxy : H.Adj x y :=
         deleteEdges_adj.mpr ⟨hxy, fun hp ↦ hcne (contractProj_eq_iff.mpr (.inr hp))⟩
-      rcases σ.1.adj_iff_or_rev.mp hHxy with hd | hd
+      rcases σ.val.adj_iff_or_rev.mp hHxy with hd | hd
       exacts [.inl ⟨x, y, hd, rfl, rfl⟩, .inr ⟨y, x, hd, rfl, rfl⟩]
   let invDigraph : (G.contractEdge s(u, v)).AcyclicOrientation → Digraph V :=
     fun τ ↦ ⟨fun x y ↦ H.Adj x y ∧ τ.toDigraph.Adj (π x) (π y)⟩
@@ -608,7 +617,7 @@ private noncomputable def incompAcyclicOrientationEquivContractEdge {V : Type*}
         rw [hπ_uv] at htr'
         exact τ.isAcyclic (π v) htr'
   refine
-    { toFun := fun σ ↦ ⟨fwdDigraph σ.1, hfwdOrient σ, hfwdAcyc σ⟩
+    { toFun := fun σ ↦ ⟨fwdDigraph σ.val, hfwdOrient σ, hfwdAcyc σ⟩
       invFun := fun τ ↦ ⟨⟨invDigraph τ, hinvOrient τ, hinvAcyc τ⟩, hinvIncomp τ⟩
       left_inv := ?_
       right_inv := ?_ }
@@ -685,7 +694,7 @@ noncomputable def Adj.acyclicOrientationEquivDeleteEdgesSumContractEdge {V : Typ
       invFun := Sum.elim
         (fun σ ↦ if hvu : ReflTransGen σ.toDigraph.Adj v u
           then extVU σ (hnot_both σ hvu) else extUV σ hvu)
-        (fun σ ↦ extVU σ.1 σ.2.1)
+        (fun σ ↦ extVU σ.val σ.property.1)
       left_inv := fun ρ ↦ by
         let σ := restrictDeleteEdge u v ρ
         have hsub : σ.toDigraph ≤ ρ.toDigraph := fun _ _ h ↦ h.1
@@ -773,7 +782,7 @@ theorem acyclicOrientationCount_eq_deleteEdges_add_contractEdge_of_mem_edgeSet {
     G.acyclicOrientationCount =
       (G.deleteEdges {e}).acyclicOrientationCount +
         (G.contractEdge e).acyclicOrientationCount := by
-  induction e with | h u v =>
+  induction e with | mk u v =>
     exact (G.mem_edgeSet.mp he).acyclicOrientationCount_eq_deleteEdges_add_contractEdge
 
 /-- **Edge-addition recurrence for `acyclicOrientationCount`**: for any distinct non-adjacent
@@ -797,7 +806,8 @@ section ChromaticPolynomial
 finite vertex type `V`, defined in the falling-factorial basis as the sum of
 `descPochhammer ℤ P.parts.card` over all `Finpartition`s `P` of `V` whose parts are `G`-independent
 sets. -/
-noncomputable def chromaticPolynomial {V : Type*} [Finite V] (G : SimpleGraph V) :
+noncomputable def _root_.PaperLib.Combinatorics.chromaticPolynomial {V : Type*} [Finite V]
+  (G : SimpleGraph V) :
     Polynomial ℤ :=
   let _ : Fintype V := Fintype.ofFinite V
   let _ : DecidableEq V := Classical.decEq V
@@ -806,9 +816,10 @@ noncomputable def chromaticPolynomial {V : Type*} [Finite V] (G : SimpleGraph V)
   ∑ P ∈ Finset.univ.filter (fun P : Finpartition (Finset.univ : Finset V) ↦
     ∀ S ∈ P.parts, G.IsIndepSet (S : Set V)), descPochhammer ℤ P.parts.card
 
-/-- Definitional expansion of `SimpleGraph.chromaticPolynomial`. -/
-theorem chromaticPolynomial_def {V : Type*} [Finite V] (G : SimpleGraph V) :
-    G.chromaticPolynomial =
+/-- Definitional expansion of `PaperLib.Combinatorics.chromaticPolynomial`. -/
+theorem _root_.PaperLib.Combinatorics.chromaticPolynomial_def {V : Type*} [Finite V]
+  (G : SimpleGraph V) :
+    (PaperLib.Combinatorics.chromaticPolynomial G) =
       let _ : Fintype V := Fintype.ofFinite V
       let _ : DecidableEq V := Classical.decEq V
       let _ : DecidablePred (fun P : Finpartition (Finset.univ : Finset V) ↦
@@ -816,16 +827,17 @@ theorem chromaticPolynomial_def {V : Type*} [Finite V] (G : SimpleGraph V) :
       ∑ P ∈ Finset.univ.filter (fun P : Finpartition (Finset.univ : Finset V) ↦
         ∀ S ∈ P.parts, G.IsIndepSet (S : Set V)), descPochhammer ℤ P.parts.card := by rfl
 
-/-- Expansion of `SimpleGraph.chromaticPolynomial` over `[Fintype V]` in terms of independent-set
+/-- Expansion of `PaperLib.Combinatorics.chromaticPolynomial` over `[Fintype V]` in terms of
+independent-set
 `Finpartition`s of `Finset.univ : Finset V`. -/
 theorem chromaticPolynomial_eq_sum_finpartition {V : Type*} [inst : Fintype V] (G : SimpleGraph V) :
-    G.chromaticPolynomial =
+    (PaperLib.Combinatorics.chromaticPolynomial G) =
       let _ : DecidableEq V := Classical.decEq V
       let _ : DecidablePred (fun P : Finpartition (Finset.univ : Finset V) ↦
         ∀ S ∈ P.parts, G.IsIndepSet (S : Set V)) := Classical.decPred _
       ∑ P ∈ Finset.univ.filter (fun P : Finpartition (Finset.univ : Finset V) ↦
         ∀ S ∈ P.parts, G.IsIndepSet (S : Set V)), descPochhammer ℤ P.parts.card := by
-  rw [chromaticPolynomial_def]
+  rw [PaperLib.Combinatorics.chromaticPolynomial_def]
   exact congrArg
     (fun ft : Fintype V ↦
       let _ : Fintype V := ft
@@ -856,7 +868,7 @@ private noncomputable def coloringEquivSigmaIndepFinpartition {V α : Type*} [Fi
     G.Coloring α ≃
       Σ P : {P : Finpartition (Finset.univ : Finset V) //
           ∀ S ∈ P.parts, G.IsIndepSet (S : Set V)},
-        (P.1.parts ↪ α) := by
+        (P.val.parts ↪ α) := by
   classical
   have hIndepKer : ∀ C : G.Coloring α, ∀ S ∈ (Finpartition.ofSetoid (Setoid.ker C)).parts,
       G.IsIndepSet (S : Set V) := by
@@ -866,7 +878,8 @@ private noncomputable def coloringEquivSigmaIndepFinpartition {V α : Type*} [Fi
     exact C.valid hadj (Finpartition.mem_part_ofSetoid_iff_rel.mp hy_mem)
   let partColor : ∀ C : G.Coloring α, (Finpartition.ofSetoid (Setoid.ker C)).parts ↪ α :=
     fun C ↦
-      ⟨fun S ↦ C ((Finpartition.ofSetoid (Setoid.ker C)).nonempty_of_mem_parts S.2).choose, by
+      ⟨fun S ↦ C ((Finpartition.ofSetoid
+          (Setoid.ker C)).nonempty_of_mem_parts S.property).choose, by
         rintro ⟨S₁, hS₁⟩ ⟨S₂, hS₂⟩ heq
         let P := Finpartition.ofSetoid (Setoid.ker C)
         have hx₁ : (P.nonempty_of_mem_parts hS₁).choose ∈ S₁ :=
@@ -879,39 +892,39 @@ private noncomputable def coloringEquivSigmaIndepFinpartition {V α : Type*} [Fi
         rw [P.part_eq_of_mem hS₁ hx₁] at hx₂_in
         exact Subtype.ext (P.eq_of_mem_parts hS₁ hS₂ hx₂_in hx₂)⟩
   have hpartColor_eq : ∀ (C : G.Coloring α) (S : (Finpartition.ofSetoid (Setoid.ker C)).parts)
-      {x : V}, x ∈ S.1 → partColor C S = C x := by
+      {x : V}, x ∈ S.val → partColor C S = C x := by
     intro C S x hx
     let P := Finpartition.ofSetoid (Setoid.ker C)
-    have hx₀ : (P.nonempty_of_mem_parts S.2).choose ∈ S.1 :=
-      (P.nonempty_of_mem_parts S.2).choose_spec
-    have hx_mem : x ∈ P.part (P.nonempty_of_mem_parts S.2).choose := by
-      rw [P.part_eq_of_mem S.2 hx₀]; exact hx
+    have hx₀ : (P.nonempty_of_mem_parts S.property).choose ∈ S.val :=
+      (P.nonempty_of_mem_parts S.property).choose_spec
+    have hx_mem : x ∈ P.part (P.nonempty_of_mem_parts S.property).choose := by
+      rw [P.part_eq_of_mem S.property hx₀]; exact hx
     exact Finpartition.mem_part_ofSetoid_iff_rel.mp hx_mem
   let mkColoring :
       (Σ P : {P : Finpartition (Finset.univ : Finset V) //
-          ∀ S ∈ P.parts, G.IsIndepSet (S : Set V)}, (P.1.parts ↪ α)) → G.Coloring α :=
+          ∀ S ∈ P.parts, G.IsIndepSet (S : Set V)}, (P.val.parts ↪ α)) → G.Coloring α :=
     fun ⟨P, f⟩ ↦ Coloring.mk
-      (fun v ↦ f ⟨P.1.part v, P.1.part_mem.mpr (Finset.mem_univ v)⟩)
+      (fun v ↦ f ⟨P.val.part v, P.val.part_mem.mpr (Finset.mem_univ v)⟩)
       fun {u v} huv heq ↦ by
-        have hpeq : P.1.part u = P.1.part v := congrArg Subtype.val (f.injective heq)
-        have hu : u ∈ P.1.part u := P.1.mem_part (Finset.mem_univ u)
-        have hv : v ∈ P.1.part u := hpeq ▸ P.1.mem_part (Finset.mem_univ v)
-        exact P.2 (P.1.part u) (P.1.part_mem.mpr (Finset.mem_univ u)) hu hv huv.ne huv
+        have hpeq : P.val.part u = P.val.part v := congrArg Subtype.val (f.injective heq)
+        have hu : u ∈ P.val.part u := P.val.mem_part (Finset.mem_univ u)
+        have hv : v ∈ P.val.part u := hpeq ▸ P.val.mem_part (Finset.mem_univ v)
+        exact P.property (P.val.part u) (P.val.part_mem.mpr (Finset.mem_univ u)) hu hv huv.ne huv
   have hsigma_eq : ∀ (C : G.Coloring α)
       (Q : {P : Finpartition (Finset.univ : Finset V) //
         ∀ S ∈ P.parts, G.IsIndepSet (S : Set V)})
       (hQ : (⟨Finpartition.ofSetoid (Setoid.ker C), hIndepKer C⟩ :
         {P : Finpartition (Finset.univ : Finset V) //
           ∀ S ∈ P.parts, G.IsIndepSet (S : Set V)}) = Q)
-      (g : Q.1.parts ↪ α),
-      (∀ (S : Q.1.parts) {x : V}, x ∈ S.1 → g S = C x) →
+      (g : Q.val.parts ↪ α),
+      (∀ (S : Q.val.parts) {x : V}, x ∈ S.val → g S = C x) →
         (⟨⟨Finpartition.ofSetoid (Setoid.ker C), hIndepKer C⟩, partColor C⟩ :
           Σ P : {P : Finpartition (Finset.univ : Finset V) //
-            ∀ S ∈ P.parts, G.IsIndepSet (S : Set V)}, (P.1.parts ↪ α)) = ⟨Q, g⟩ := by
+            ∀ S ∈ P.parts, G.IsIndepSet (S : Set V)}, (P.val.parts ↪ α)) = ⟨Q, g⟩ := by
     rintro C _ rfl g hg
     congr 1
     ext S
-    obtain ⟨x, hx⟩ := (Finpartition.ofSetoid (Setoid.ker C)).nonempty_of_mem_parts S.2
+    obtain ⟨x, hx⟩ := (Finpartition.ofSetoid (Setoid.ker C)).nonempty_of_mem_parts S.property
     exact (hpartColor_eq C S hx).trans (hg S hx).symm
   refine
     { toFun := fun C ↦ ⟨⟨Finpartition.ofSetoid (Setoid.ker C), hIndepKer C⟩, partColor C⟩
@@ -924,22 +937,23 @@ private noncomputable def coloringEquivSigmaIndepFinpartition {V α : Type*} [Fi
           ((Finpartition.ofSetoid (Setoid.ker C)).mem_part (Finset.mem_univ v))
       right_inv := fun ⟨P, f⟩ ↦ by
         let C := mkColoring ⟨P, f⟩
-        have hP_eq : Finpartition.ofSetoid (Setoid.ker C) = P.1 := by
+        have hP_eq : Finpartition.ofSetoid (Setoid.ker C) = P.val := by
           refine finpartition_univ_eq_of_part_eq fun a ↦ ?_
           ext b
           rw [Finpartition.mem_part_ofSetoid_iff_rel]
-          change f ⟨P.1.part a, _⟩ = f ⟨P.1.part b, _⟩ ↔ b ∈ P.1.part a
+          change f ⟨P.val.part a, _⟩ = f ⟨P.val.part b, _⟩ ↔ b ∈ P.val.part a
           rw [f.injective.eq_iff, Subtype.ext_iff, eq_comm,
-            ← P.1.mem_part_iff_part_eq_part (Finset.mem_univ b) (Finset.mem_univ a)]
+            ← P.val.mem_part_iff_part_eq_part (Finset.mem_univ b) (Finset.mem_univ a)]
         refine hsigma_eq C P (Subtype.ext hP_eq) f fun S {x} hx ↦ ?_
-        change f S = f ⟨P.1.part x, _⟩
+        change f S = f ⟨P.val.part x, _⟩
         congr 1
-        exact Subtype.ext (P.1.part_eq_of_mem S.2 hx).symm }
+        exact Subtype.ext (P.val.part_eq_of_mem S.property hx).symm }
 
 /-- **Evaluation of the chromatic polynomial at natural numbers (`Fintype.card` version)**:
 for every `k : ℕ`, `P_G(k)` counts the proper `k`-colorings `G.Coloring (Fin k)`. -/
 theorem eval_chromaticPolynomial_natCast {V : Type*} [Fintype V] (G : SimpleGraph V) (k : ℕ) :
-    G.chromaticPolynomial.eval (k : ℤ) = (Fintype.card (G.Coloring (Fin k)) : ℤ) := by
+    (PaperLib.Combinatorics.chromaticPolynomial G).eval (k : ℤ) = (Fintype.card (G.Coloring
+      (Fin k)) : ℤ) := by
   rw [chromaticPolynomial_eq_sum_finpartition]
   dsimp only
   let _ : DecidableEq V := Classical.decEq V
@@ -963,7 +977,8 @@ theorem eval_chromaticPolynomial_natCast {V : Type*} [Fintype V] (G : SimpleGrap
 `[Finite V]` vertex type. -/
 theorem eval_chromaticPolynomial_natCast_eq_natCard {V : Type*} [Finite V] (G : SimpleGraph V)
     (k : ℕ) :
-    G.chromaticPolynomial.eval (k : ℤ) = (Nat.card (G.Coloring (Fin k)) : ℤ) := by
+    (PaperLib.Combinatorics.chromaticPolynomial G).eval (k : ℤ) = (Nat.card (G.Coloring
+      (Fin k)) : ℤ) := by
   let _ : Fintype V := Fintype.ofFinite V
   rw [eval_chromaticPolynomial_natCast, Nat.card_eq_fintype_card]
 
@@ -973,8 +988,8 @@ unique polynomial in `ℤ[X]` whose evaluation at every `k : ℕ` equals
 theorem eq_chromaticPolynomial_of_eval_natCast_natCard {V : Type*} [Finite V]
     {G : SimpleGraph V} {P : Polynomial ℤ}
     (h : ∀ k : ℕ, P.eval (k : ℤ) = (Nat.card (G.Coloring (Fin k)) : ℤ)) :
-    P = G.chromaticPolynomial := by
-  refine Polynomial.eq_of_infinite_eval_eq P G.chromaticPolynomial
+    P = (PaperLib.Combinatorics.chromaticPolynomial G) := by
+  refine Polynomial.eq_of_infinite_eval_eq P (PaperLib.Combinatorics.chromaticPolynomial G)
     (Set.infinite_of_injective_forall_mem Nat.cast_injective fun k ↦ ?_)
   rw [Set.mem_ofPred_eq, h k, eval_chromaticPolynomial_natCast_eq_natCard]
 
@@ -984,13 +999,14 @@ the unique polynomial in `ℤ[X]` whose evaluation at every `k : ℕ` equals
 theorem eq_chromaticPolynomial_of_eval_natCast {V : Type*} [Fintype V]
     {G : SimpleGraph V} {P : Polynomial ℤ}
     (h : ∀ k : ℕ, P.eval (k : ℤ) = (Fintype.card (G.Coloring (Fin k)) : ℤ)) :
-    P = G.chromaticPolynomial :=
+    P = (PaperLib.Combinatorics.chromaticPolynomial G) :=
   eq_chromaticPolynomial_of_eval_natCast_natCard fun k ↦ by rw [Nat.card_eq_fintype_card, h k]
 
-/-- Graph isomorphisms preserve `SimpleGraph.chromaticPolynomial`. -/
-theorem Iso.chromaticPolynomial_eq {V W : Type*} [Finite V] [Finite W]
+/-- Graph isomorphisms preserve `PaperLib.Combinatorics.chromaticPolynomial`. -/
+theorem _root_.PaperLib.Combinatorics.chromaticPolynomial_eq {V W : Type*} [Finite V] [Finite W]
     {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) :
-    G.chromaticPolynomial = H.chromaticPolynomial := by
+    (PaperLib.Combinatorics.chromaticPolynomial G) = (PaperLib.Combinatorics.chromaticPolynomial H)
+      := by
   symm
   refine eq_chromaticPolynomial_of_eval_natCast_natCard fun k ↦ ?_
   rw [eval_chromaticPolynomial_natCast_eq_natCard]
@@ -1057,8 +1073,8 @@ private lemma bot_mem_indep_finpartitions {V : Type*} [Fintype V] [DecidableEq V
 
 /-- The chromatic polynomial of any finite simple graph is monic. -/
 theorem monic_chromaticPolynomial {V : Type*} [Finite V] (G : SimpleGraph V) :
-    G.chromaticPolynomial.Monic := by
-  rw [chromaticPolynomial_def]
+    (PaperLib.Combinatorics.chromaticPolynomial G).Monic := by
+  rw [PaperLib.Combinatorics.chromaticPolynomial_def]
   dsimp only
   let _ : Fintype V := Fintype.ofFinite V
   let _ : DecidableEq V := Classical.decEq V
@@ -1069,8 +1085,8 @@ theorem monic_chromaticPolynomial {V : Type*} [Finite V] (G : SimpleGraph V) :
 
 /-- The `natDegree` of `G.chromaticPolynomial` equals `Nat.card V`. -/
 theorem natDegree_chromaticPolynomial_natCard {V : Type*} [Finite V] (G : SimpleGraph V) :
-    G.chromaticPolynomial.natDegree = Nat.card V := by
-  rw [chromaticPolynomial_def]
+    (PaperLib.Combinatorics.chromaticPolynomial G).natDegree = Nat.card V := by
+  rw [PaperLib.Combinatorics.chromaticPolynomial_def]
   dsimp only
   let _ : Fintype V := Fintype.ofFinite V
   let _ : DecidableEq V := Classical.decEq V
@@ -1082,12 +1098,12 @@ theorem natDegree_chromaticPolynomial_natCard {V : Type*} [Finite V] (G : Simple
 
 /-- The `natDegree` of `G.chromaticPolynomial` on `[Fintype V]` equals `Fintype.card V`. -/
 @[simp] theorem natDegree_chromaticPolynomial {V : Type*} [Fintype V] (G : SimpleGraph V) :
-    G.chromaticPolynomial.natDegree = Fintype.card V := by
+    (PaperLib.Combinatorics.chromaticPolynomial G).natDegree = Fintype.card V := by
   rw [natDegree_chromaticPolynomial_natCard, Nat.card_eq_fintype_card]
 
 /-- On `[Finite V]`, the chromatic polynomial of the edgeless graph `⊥` is `X ^ Nat.card V`. -/
 @[simp, grind =] theorem chromaticPolynomial_bot_natCard {V : Type*} [Finite V] :
-    (⊥ : SimpleGraph V).chromaticPolynomial = X ^ Nat.card V := by
+    (PaperLib.Combinatorics.chromaticPolynomial (⊥ : SimpleGraph V)) = X ^ Nat.card V := by
   symm
   refine eq_chromaticPolynomial_of_eval_natCast_natCard fun k ↦ ?_
   have heqv : (⊥ : SimpleGraph V).Coloring (Fin k) ≃ (V → Fin k) :=
@@ -1099,14 +1115,15 @@ theorem natDegree_chromaticPolynomial_natCard {V : Type*} [Finite V] (G : Simple
 
 /-- On `[Fintype V]`, the chromatic polynomial of the edgeless graph `⊥` is `X ^ Fintype.card V`.
 -/
-@[grind =] theorem chromaticPolynomial_bot {V : Type*} [Fintype V] :
-    (⊥ : SimpleGraph V).chromaticPolynomial = X ^ Fintype.card V := by
+@[grind =] theorem _root_.PaperLib.Combinatorics.chromaticPolynomial_bot {V : Type*} [Fintype V] :
+    (PaperLib.Combinatorics.chromaticPolynomial (⊥ : SimpleGraph V)) = X ^ Fintype.card V := by
   simp
 
 /-- On `[Finite V]`, the chromatic polynomial of the complete graph `⊤` is
 `descPochhammer ℤ (Nat.card V)`. -/
 @[simp, grind =] theorem chromaticPolynomial_top_natCard {V : Type*} [Finite V] :
-    (⊤ : SimpleGraph V).chromaticPolynomial = descPochhammer ℤ (Nat.card V) := by
+    (PaperLib.Combinatorics.chromaticPolynomial (⊤ : SimpleGraph V)) = descPochhammer ℤ (Nat.card V)
+      := by
   let _ : Fintype V := Fintype.ofFinite V
   symm
   refine eq_chromaticPolynomial_of_eval_natCast fun k ↦ ?_
@@ -1120,19 +1137,21 @@ theorem natDegree_chromaticPolynomial_natCard {V : Type*} [Finite V] (G : Simple
 
 /-- On `[Fintype V]`, the chromatic polynomial of the complete graph `⊤` is
 `descPochhammer ℤ (Fintype.card V)`. -/
-@[grind =] theorem chromaticPolynomial_top {V : Type*} [Fintype V] :
-    (⊤ : SimpleGraph V).chromaticPolynomial = descPochhammer ℤ (Fintype.card V) := by
+@[grind =] theorem _root_.PaperLib.Combinatorics.chromaticPolynomial_top {V : Type*} [Fintype V] :
+    (PaperLib.Combinatorics.chromaticPolynomial (⊤ : SimpleGraph V)) = descPochhammer ℤ
+      (Fintype.card V) := by
   simp
 
 private lemma tree_chromaticPolynomial_aux :
     ∀ (n : ℕ) {V : Type u} [Fintype V] {T : SimpleGraph V},
-      T.IsTree → Fintype.card V = n → T.chromaticPolynomial = X * (X - 1) ^ (n - 1)
+      T.IsTree → Fintype.card V = n → (PaperLib.Combinatorics.chromaticPolynomial T) = X * (X - 1) ^
+        (n - 1)
   | 0, V, _, T, hT, hcard => by
       have := hT.connected.nonempty
       exact absurd hcard Fintype.card_ne_zero
   | 1, V, _, T, _, hcard => by
       have : Subsingleton V := Fintype.card_le_one_iff_subsingleton.mp hcard.le
-      rw [Subsingleton.elim T ⊥, chromaticPolynomial_bot, hcard]
+      rw [Subsingleton.elim T ⊥, PaperLib.Combinatorics.chromaticPolynomial_bot, hcard]
       simp
   | n + 2, V, _, T, hT, hcard => by
       classical
@@ -1159,18 +1178,18 @@ private lemma tree_chromaticPolynomial_aux :
           { toFun := fun C ↦
               ⟨C.comp (Embedding.induce {v}ᶜ).toHom, ⟨C v, C.valid huv⟩⟩
             invFun := fun ⟨C', c⟩ ↦
-              Coloring.mk (fun x ↦ if hx : x = v then c.1 else C' ⟨x, hx⟩) fun {a b} hab ↦ by
+              Coloring.mk (fun x ↦ if hx : x = v then c.val else C' ⟨x, hx⟩) fun {a b} hab ↦ by
                 by_cases ha : a = v
                 · have hvb : T.Adj v b := ha ▸ hab
                   have hb : b ≠ v := hvb.ne.symm
                   have hbu : (⟨b, hb⟩ : ({v}ᶜ : Set V)) = u' := Subtype.ext (hu_uniq b hvb)
                   simp only [ha, hb, ↓reduceDIte, hbu]
-                  exact c.2
+                  exact c.property
                 · by_cases hb : b = v
                   · have hva : T.Adj v a := hb ▸ hab.symm
                     have hau : (⟨a, ha⟩ : ({v}ᶜ : Set V)) = u' := Subtype.ext (hu_uniq a hva)
                     simp only [ha, hb, ↓reduceDIte, hau]
-                    exact c.2.symm
+                    exact c.property.symm
                   · simp only [ha, hb, ↓reduceDIte]
                     exact C'.valid hab
             left_inv := fun C ↦ DFunLike.ext _ _ fun x ↦ by
@@ -1178,7 +1197,7 @@ private lemma tree_chromaticPolynomial_aux :
               split_ifs with hx <;> [exact congrArg C hx.symm; rfl]
             right_inv := fun ⟨C', c⟩ ↦ by
               have hsig : ∀ (D : T'.Coloring (Fin (k + 1))) (hD : D = C')
-                  (d : Fin (k + 1)) (hd : d ≠ D u') (hdc : d = c.1),
+                  (d : Fin (k + 1)) (hd : d ≠ D u') (hdc : d = c.val),
                   (⟨D, ⟨d, hd⟩⟩ :
                     Σ C' : T'.Coloring (Fin (k + 1)), {c : Fin (k + 1) // c ≠ C' u'}) =
                     ⟨C', c⟩ := by
@@ -1189,9 +1208,9 @@ private lemma tree_chromaticPolynomial_aux :
               refine hsig _ (DFunLike.ext _ _ fun z ↦ ?_) _ _ ?_
               · rcases z with ⟨x, hx⟩
                 have hxv : x ≠ v := hx
-                change (if h : x = v then c.1 else C' ⟨x, h⟩) = C' ⟨x, hx⟩
+                change (if h : x = v then c.val else C' ⟨x, h⟩) = C' ⟨x, hx⟩
                 simp only [hxv, ↓reduceDIte]
-              · change (if h : v = v then c.1 else C' ⟨v, h⟩) = c.1
+              · change (if h : v = v then c.val else C' ⟨v, h⟩) = c.val
                 simp only [↓reduceDIte] }
         have hcompl : ∀ C' : T'.Coloring (Fin (k + 1)),
             Fintype.card {c : Fin (k + 1) // c ≠ C' u'} = k := fun C' ↦ by
@@ -1199,8 +1218,8 @@ private lemma tree_chromaticPolynomial_aux :
               (Finset.univ.erase (C' u')).card := by
             rw [← Fintype.card_coe]
             exact Fintype.card_congr
-              { toFun := fun c ↦ ⟨c.1, Finset.mem_erase.mpr ⟨c.2, Finset.mem_univ _⟩⟩
-                invFun := fun c ↦ ⟨c.1, (Finset.mem_erase.mp c.2).1⟩
+              { toFun := fun c ↦ ⟨c.val, Finset.mem_erase.mpr ⟨c.property, Finset.mem_univ _⟩⟩
+                invFun := fun c ↦ ⟨c.val, (Finset.mem_erase.mp c.property).1⟩
                 left_inv := fun _ ↦ rfl
                 right_inv := fun _ ↦ rfl }
           rw [heq_card, Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_fin]
@@ -1218,8 +1237,9 @@ private lemma tree_chromaticPolynomial_aux :
 
 /-- **Tree chromatic polynomial closed form**: for every finite tree `T` (`T.IsTree`),
 `T.chromaticPolynomial = X * (X - 1) ^ (Fintype.card V - 1)`. -/
-theorem IsTree.chromaticPolynomial_eq {V : Type*} [Fintype V] {T : SimpleGraph V} (hT : T.IsTree) :
-    T.chromaticPolynomial = X * (X - 1) ^ (Fintype.card V - 1) :=
+theorem _root_.PaperLib.Combinatorics.ChromaticPolynomial.chromaticPolynomial_eq {V : Type*}
+  [Fintype V] {T : SimpleGraph V} (hT : T.IsTree) :
+    (PaperLib.Combinatorics.chromaticPolynomial T) = X * (X - 1) ^ (Fintype.card V - 1) :=
   tree_chromaticPolynomial_aux (Fintype.card V) hT rfl
 
 /-- **Bijective coloring deletion–contraction**: for any adjacent pair `huv : G.Adj u v` and any
@@ -1281,9 +1301,9 @@ a simple graph on a finite vertex type,
 `P_G = P_{G - {u, v}} - P_{G / {u, v}}`. -/
 theorem Adj.chromaticPolynomial_eq_deleteEdges_sub_contractEdge {V : Type*} [Finite V]
     {G : SimpleGraph V} {u v : V} (huv : G.Adj u v) :
-    G.chromaticPolynomial =
-      (G.deleteEdges {s(u, v)}).chromaticPolynomial -
-        (G.contractEdge s(u, v)).chromaticPolynomial := by
+    (PaperLib.Combinatorics.chromaticPolynomial G) =
+      (PaperLib.Combinatorics.chromaticPolynomial (G.deleteEdges {s(u, v)})) -
+        (PaperLib.Combinatorics.chromaticPolynomial (G.contractEdge s(u, v))) := by
   rw [eq_sub_iff_add_eq]
   refine eq_chromaticPolynomial_of_eval_natCast_natCard fun k ↦ ?_
   rw [eval_add, eval_chromaticPolynomial_natCast_eq_natCard,
@@ -1294,9 +1314,10 @@ theorem Adj.chromaticPolynomial_eq_deleteEdges_sub_contractEdge {V : Type*} [Fin
 any `e ∈ G.edgeSet`. -/
 theorem chromaticPolynomial_eq_deleteEdges_sub_contractEdge_of_mem_edgeSet {V : Type*} [Finite V]
     {G : SimpleGraph V} {e : Sym2 V} (he : e ∈ G.edgeSet) :
-    G.chromaticPolynomial =
-      (G.deleteEdges {e}).chromaticPolynomial - (G.contractEdge e).chromaticPolynomial := by
-  induction e with | h u v =>
+    (PaperLib.Combinatorics.chromaticPolynomial G) =
+      (PaperLib.Combinatorics.chromaticPolynomial (G.deleteEdges {e})) -
+        (PaperLib.Combinatorics.chromaticPolynomial (G.contractEdge e)) := by
+  induction e with | mk u v =>
     exact (G.mem_edgeSet.mp he).chromaticPolynomial_eq_deleteEdges_sub_contractEdge
 
 /-- **Edge-addition recurrence for `chromaticPolynomial`**: for distinct non-adjacent vertices
@@ -1304,11 +1325,12 @@ theorem chromaticPolynomial_eq_deleteEdges_sub_contractEdge_of_mem_edgeSet {V : 
 `P_{H + {u, v}} = P_H - P_{H / {u, v}}`. -/
 theorem chromaticPolynomial_sup_fromEdgeSet_singleton {V : Type*} [Finite V]
     {H : SimpleGraph V} {u v : V} (hne : u ≠ v) (hnot : ¬ H.Adj u v) :
-    (H ⊔ fromEdgeSet {s(u, v)}).chromaticPolynomial =
-      H.chromaticPolynomial - (H.contractEdge s(u, v)).chromaticPolynomial := by
+    (PaperLib.Combinatorics.chromaticPolynomial (H ⊔ fromEdgeSet {s(u, v)})) =
+      (PaperLib.Combinatorics.chromaticPolynomial H) - (PaperLib.Combinatorics.chromaticPolynomial
+        (H.contractEdge s(u, v))) := by
   have huv : (H ⊔ fromEdgeSet {s(u, v)}).Adj u v :=
     .inr ((fromEdgeSet_adj _).mpr ⟨Set.mem_singleton _, hne⟩)
-  rw [huv.chromaticPolynomial_eq_deleteEdges_sub_contractEdge,
+  rw [(SimpleGraph.Adj.chromaticPolynomial_eq_deleteEdges_sub_contractEdge huv),
     deleteEdges_singleton_sup_fromEdgeSet_singleton hnot,
     contractEdge_sup_fromEdgeSet_singleton]
 
@@ -1319,7 +1341,7 @@ section StanleyTheorem
 private lemma stanley_theorem_aux (m : ℕ) :
     ∀ {V : Type u} [Finite V] (G : SimpleGraph V), G.edgeSet.ncard ≤ m →
       (G.acyclicOrientationCount : ℤ) =
-        (-1 : ℤ) ^ Nat.card V * G.chromaticPolynomial.eval (-1) := by
+        (-1 : ℤ) ^ Nat.card V * (PaperLib.Combinatorics.chromaticPolynomial G).eval (-1) := by
   induction m with
   | zero =>
     intro V _ G hm
@@ -1337,7 +1359,7 @@ private lemma stanley_theorem_aux (m : ℕ) :
     rcases G.edgeSet.eq_empty_or_nonempty with hempty | ⟨e, he⟩
     · have hzero : G.edgeSet.ncard = 0 := by simp [hempty]
       exact ih G (by omega)
-    · induction e with | h u v =>
+    · induction e with | mk u v =>
       have huv : G.Adj u v := G.mem_edgeSet.mp he
       have hdel_card : (G.deleteEdges {s(u, v)}).edgeSet.ncard ≤ m := by
         rw [edgeSet_deleteEdges]
@@ -1351,7 +1373,8 @@ private lemma stanley_theorem_aux (m : ℕ) :
         huv.natCard_quotient_edgeSetoid_add_one
       rw [huv.acyclicOrientationCount_eq_deleteEdges_add_contractEdge, Nat.cast_add,
         ih (G.deleteEdges {s(u, v)}) hdel_card, ih (G.contractEdge s(u, v)) hcon_card,
-        huv.chromaticPolynomial_eq_deleteEdges_sub_contractEdge, eval_sub, ← hv_card, pow_succ]
+        (SimpleGraph.Adj.chromaticPolynomial_eq_deleteEdges_sub_contractEdge huv), eval_sub, ←
+          hv_card, pow_succ]
       ring
 
 /-- **Stanley's Theorem (1973, `Nat.card` version)**: for any simple graph `G` on a finite vertex
@@ -1360,7 +1383,7 @@ type `V`, `(G.acyclicOrientationCount : ℤ) = (-1) ^ Nat.card V * G.chromaticPo
 theorem acyclicOrientationCount_eq_eval_chromaticPolynomial_neg_one_natCard {V : Type*} [Finite V]
     (G : SimpleGraph V) :
     (G.acyclicOrientationCount : ℤ) =
-      (-1 : ℤ) ^ Nat.card V * G.chromaticPolynomial.eval (-1) :=
+      (-1 : ℤ) ^ Nat.card V * (PaperLib.Combinatorics.chromaticPolynomial G).eval (-1) :=
   stanley_theorem_aux G.edgeSet.ncard G le_rfl
 
 /-- **Stanley's Theorem (1973)**: for any simple graph `G` on a `[Fintype V]` vertex type,
@@ -1368,13 +1391,13 @@ theorem acyclicOrientationCount_eq_eval_chromaticPolynomial_neg_one_natCard {V :
 theorem acyclicOrientationCount_eq_eval_chromaticPolynomial_neg_one {V : Type*} [Fintype V]
     (G : SimpleGraph V) :
     (G.acyclicOrientationCount : ℤ) =
-      (-1 : ℤ) ^ Fintype.card V * G.chromaticPolynomial.eval (-1) := by
+      (-1 : ℤ) ^ Fintype.card V * (PaperLib.Combinatorics.chromaticPolynomial G).eval (-1) := by
   simpa using G.acyclicOrientationCount_eq_eval_chromaticPolynomial_neg_one_natCard
 
 /-- Equivalent evaluation form of **Stanley's Theorem (1973)**:
 `G.chromaticPolynomial.eval (-1) = (-1) ^ Fintype.card V * G.acyclicOrientationCount`. -/
 theorem eval_chromaticPolynomial_neg_one {V : Type*} [Fintype V] (G : SimpleGraph V) :
-    G.chromaticPolynomial.eval (-1) =
+    (PaperLib.Combinatorics.chromaticPolynomial G).eval (-1) =
       (-1 : ℤ) ^ Fintype.card V * (G.acyclicOrientationCount : ℤ) := by
   rw [G.acyclicOrientationCount_eq_eval_chromaticPolynomial_neg_one, ← mul_assoc, ← mul_pow]
   norm_num
@@ -1402,8 +1425,9 @@ section Benchmarks
 /-- Concrete benchmark on `⊤ : SimpleGraph (Fin 3)` ($K_3$):
 $P_{K_3}(X) = X(X - 1)(X - 2)$. -/
 theorem chromaticPolynomial_top_fin_three :
-    (⊤ : SimpleGraph (Fin 3)).chromaticPolynomial = X * (X - 1) * (X - 2) := by
-  rw [chromaticPolynomial_top, Fintype.card_fin, descPochhammer_succ_right,
+    (PaperLib.Combinatorics.chromaticPolynomial (⊤ : SimpleGraph (Fin 3))) = X * (X - 1) * (X - 2)
+      := by
+  rw [PaperLib.Combinatorics.chromaticPolynomial_top, Fintype.card_fin, descPochhammer_succ_right,
     descPochhammer_succ_right, descPochhammer_one]
   norm_num
 
@@ -1417,8 +1441,9 @@ theorem acyclicOrientationCount_top_fin_three :
 /-- Concrete benchmark on the `3`-vertex path tree `pathGraph 3` ($P_3$):
 $P_{P_3}(X) = X(X - 1)^2$. -/
 theorem chromaticPolynomial_pathGraph_three :
-    (pathGraph 3).chromaticPolynomial = X * (X - 1) ^ 2 := by
-  rw [(isTree_pathGraph_add_one 2).chromaticPolynomial_eq, Fintype.card_fin]
+    (PaperLib.Combinatorics.chromaticPolynomial (pathGraph 3)) = X * (X - 1) ^ 2 := by
+  rw [(PaperLib.Combinatorics.ChromaticPolynomial.chromaticPolynomial_eq
+    (isTree_pathGraph_add_one 2)), Fintype.card_fin]
 
 /-- Concrete benchmark on the `3`-vertex path tree `pathGraph 3` ($P_3$):
 $a(P_3) = 4$. -/

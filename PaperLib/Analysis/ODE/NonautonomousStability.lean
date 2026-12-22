@@ -15,6 +15,7 @@ import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Prod
+import Mathlib.Analysis.Calculus.TangentCone.Prod
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Normed.Module.Ball.Retraction
@@ -46,6 +47,10 @@ Lyapunov uniform stability with scalar witnesses.
   `ODE.IsNonautGloballyUniformlyAsymptoticallyStable.isNonautUniformlyAsymptoticallyStable`,
   `ODE.isNonautUniformlyStable_of_lyapunovDeriv_nonpos`,
   `ODE.isNonautGloballyUniformlyAsymptoticallyStable_neg`, `ODE.not_isNonautUniformlyStable_id`.
+
+## References
+
+* Majid Akbarian, *Beyond the stability*, arXiv:2507.04718 (2025) (source licensed under CC BY 4.0).
 -/
 public section
 open Filter Function MeasureTheory Metric Set
@@ -165,8 +170,8 @@ private lemma integrableOn_of_piecewiseContinuous {g : ℝ → E} {a b : ℝ} {S
     · exact le_max_left _ _
     · exact (hM₁ t ⟨htI, ball_subset_ball (min_le_left _ _) htb, hst⟩).trans
         ((le_max_left M₁ M₂).trans (le_max_right _ _))
-  choose δ hδ M hM using fun s : Icc a b ↦ hloc s.1 s.2
-  obtain ⟨F, hF⟩ := isCompact_Icc.elim_finite_subcover (fun s : Icc a b ↦ ball s.1 (δ s))
+  choose δ hδ M hM using fun s : Icc a b ↦ hloc s.val s.property
+  obtain ⟨F, hF⟩ := isCompact_Icc.elim_finite_subcover (fun s : Icc a b ↦ ball s.val (δ s))
     (fun _ ↦ isOpen_ball) fun t ht ↦ mem_iUnion.mpr ⟨⟨t, ht⟩, mem_ball_self (hδ ⟨t, ht⟩)⟩
   have hFne : F.Nonempty := let ⟨s, hsF, _⟩ := mem_iUnion₂.mp (hF (left_mem_Icc.mpr hab)); ⟨s, hsF⟩
   let gBnd : Icc a b → ℝ := fun s ↦ max (M s) 0
@@ -296,9 +301,10 @@ theorem IsLocallyLipschitzInState.of_contDiffOn {f : ℝ → E → E} {D : Set E
   have hfS : ContDiffOn ℝ 1 (Function.uncurry f) S := hf.mono (prod_mono (fun _ ht ↦ ht.1) hR_sub)
   have hS_conv : Convex ℝ S := (convex_Icc 0 b).prod (convex_ball x R)
   have hloc : ∀ s : Icc 0 b, ∃ δ > 0, ∃ r > 0, ∃ K : ℝ≥0,
-      ∀ t ∈ Icc 0 b ∩ ball s.1 δ, LipschitzOnWith K (f t) (ball x r) := fun s ↦ by
+      ∀ t ∈ Icc 0 b ∩ ball s.val δ, LipschitzOnWith K (f t) (ball x r) := fun s ↦ by
     obtain ⟨K, W, hW, hlip⟩ :=
-      ContDiffWithinAt.exists_lipschitzOnWith (hfS (s.1, x) ⟨s.2, mem_ball_self hR_pos⟩) hS_conv
+      ContDiffWithinAt.exists_lipschitzOnWith (hfS
+          (s.val, x) ⟨s.property, mem_ball_self hR_pos⟩) hS_conv
     obtain ⟨δ, hδ, hsub⟩ := Metric.mem_nhdsWithin_iff.mp hW
     refine ⟨δ, hδ, min R δ, lt_min hR_pos hδ, K, fun t ⟨htI, htδ⟩ ↦ ?_⟩
     have hmem : ∀ {u : E}, u ∈ ball x (min R δ) → (t, u) ∈ W := fun hu ↦ hsub ⟨by
@@ -309,7 +315,7 @@ theorem IsLocallyLipschitzInState.of_contDiffOn {f : ℝ → E → E} {D : Set E
       simpa only [Function.uncurry_apply_pair, Prod.dist_eq, dist_self, max_eq_right dist_nonneg]
         using hlip.dist_le_mul (t, y) (hmem hy) (t, z) (hmem hz)
   choose δ hδ r hr K hK using hloc
-  obtain ⟨F, hF⟩ := isCompact_Icc.elim_finite_subcover (fun s : Icc 0 b ↦ ball s.1 (δ s))
+  obtain ⟨F, hF⟩ := isCompact_Icc.elim_finite_subcover (fun s : Icc 0 b ↦ ball s.val (δ s))
     (fun _ ↦ isOpen_ball) fun t ht ↦ mem_iUnion.mpr ⟨⟨t, ht⟩, mem_ball_self (hδ ⟨t, ht⟩)⟩
   have hFne : F.Nonempty := let ⟨s, hsF, _⟩ := mem_iUnion₂.mp (hF (left_mem_Icc.mpr hb)); ⟨s, hsF⟩
   refine ⟨F.inf' hFne r, (Finset.lt_inf'_iff hFne).mpr fun s _ ↦ hr s, F.sup K, fun t ht ↦ ?_⟩
@@ -325,8 +331,8 @@ theorem IsLocallyLipschitzInState.exists_lipschitzOnWith_of_isCompact_convex
     ∃ K : ℝ≥0, ∀ t ∈ Icc 0 b, LipschitzOnWith K (f t) C := by
   rcases C.eq_empty_or_nonempty with rfl | hCne
   · exact ⟨0, fun _ _ ↦ lipschitzOnWith_empty _ _⟩
-  choose r hr K hK using fun x : C ↦ hf b hb x.1 (hCD x.2)
-  obtain ⟨F, hF⟩ := hC_comp.elim_finite_subcover (fun x : C ↦ ball x.1 (r x / 2))
+  choose r hr K hK using fun x : C ↦ hf b hb x.val (hCD x.property)
+  obtain ⟨F, hF⟩ := hC_comp.elim_finite_subcover (fun x : C ↦ ball x.val (r x / 2))
     (fun _ ↦ isOpen_ball) fun y hy ↦ mem_iUnion.mpr ⟨⟨y, hy⟩, mem_ball_self (half_pos (hr ⟨y, hy⟩))⟩
   have hFne : F.Nonempty := let ⟨_, hy⟩ := hCne; let ⟨x, hxF, _⟩ := mem_iUnion₂.mp (hF hy); ⟨x, hxF⟩
   let δ : ℝ := F.inf' hFne fun x ↦ r x / 2; let Kmax : ℝ≥0 := F.sup K
@@ -334,9 +340,9 @@ theorem IsLocallyLipschitzInState.exists_lipschitzOnWith_of_isCompact_convex
   have hsmall : ∀ t ∈ Icc 0 b, ∀ u ∈ C, ∀ v ∈ C, dist u v < δ →
       dist (f t u) (f t v) ≤ (Kmax : ℝ) * dist u v := fun t ht u hu v hv huv ↦ by
     obtain ⟨x, hxF, hux⟩ := mem_iUnion₂.mp (hF hu)
-    have hvx : v ∈ ball x.1 (r x) := by
+    have hvx : v ∈ ball x.val (r x) := by
       rw [mem_ball] at hux ⊢
-      linarith [dist_triangle v u x.1, dist_comm v u, Finset.inf'_le (fun z ↦ r z / 2) hxF]
+      linarith [dist_triangle v u x.val, dist_comm v u, Finset.inf'_le (fun z ↦ r z / 2) hxF]
     exact ((hK x t ht).dist_le_mul u ⟨ball_subset_ball (half_le_self (hr x).le) hux, hCD hu⟩
       v ⟨hvx, hCD hv⟩).trans
       (mul_le_mul_of_nonneg_right (NNReal.coe_le_coe.mpr (Finset.le_sup hxF)) dist_nonneg)

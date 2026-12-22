@@ -52,6 +52,18 @@ failing both MV-commutativity and BE join-commutativity.
 - `Bool.instSupplementAlgebra`, `Bool.instRightMVAlgebra`, `Bool.instLeftMVAlgebra`,
   `Bool.instRightQuantumMVAlgebra`, `Bool.instLeftQuantumMVAlgebra`: canonical two-element Boolean
   instances.
+
+## References
+
+* Lavinia Corina Ciungu (2023), "Quantum-Wajsberg algebras", arXiv:2303.16481 — originating
+  paper for QuantumWajsbergAlgebra, m-BE equivalences, and Wajsberg/QMV structural bridges;
+  completely uncited in PaperLib and annotations.
+* Roberto Giuntini (1995/1996) & Stanley Gudder — classical literature for quantum-MV (QMV)
+  algebras and supplement (S-)algebras named in QuantumMVAlgebra.lean docstrings with empty
+  annotation metadata.
+* Afrodita Iorgulescu (2008), Andrzej Walendziak (2008), & Wolfgang Rump / Y. C. Yang (2014) —
+  classical sources for BE/BCK characterizations, join-commutative BE algebras, and quantum
+  B-algebras named in BCKAlgebra.lean without annotation citations.
 -/
 
 @[expose] public section

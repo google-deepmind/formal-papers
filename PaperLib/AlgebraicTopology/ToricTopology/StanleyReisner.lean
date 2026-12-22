@@ -104,7 +104,7 @@ terms of nonempty subsets of `S`. -/
 @[grind =] lemma isMinimalNonFace_iff {K : PreAbstractSimplicialComplex ι} {S : Finset ι} :
     K.IsMinimalNonFace S ↔ S.Nonempty ∧ S ∉ K ∧ ∀ ⦃T : Finset ι⦄, T.Nonempty → T ⊂ S → T ∈ K := by
   rw [isMinimalNonFace_def, LowerSet.isMinimalNonFace_iff, coe_mem_faceIdeal_iff, not_or,
-    ← ne_eq, ← Finset.nonempty_iff_ne_empty, and_assoc]
+    ← ne_eq, Finset.ne_empty_iff_nonempty, and_assoc]
   exact and_congr_right fun _ ↦ and_congr_right fun _ ↦
     ⟨fun h T hTne hTS ↦ (coe_mem_faceIdeal_iff.mp (h hTS)).resolve_left hTne.ne_empty, fun h T hTS ↦
       coe_mem_faceIdeal_iff.mpr <| T.eq_empty_or_nonempty.imp id fun hTne ↦ h hTne hTS⟩
@@ -267,7 +267,7 @@ theorem squarefreeMonomial_eq_monomial (S : Finset ι) :
 
 private lemma finset_sum_single_one_apply [DecidableEq ι] (S : Finset ι) (i : ι) :
     (S.sum fun j ↦ Finsupp.single j (1 : ℕ)) i = if i ∈ S then 1 else 0 := by
-  simp [Finset.sum_apply', Finsupp.single_apply]
+  simp [sum_apply, Finsupp.single_apply]
 
 /-- The support of the indicator exponent vector `∑ j ∈ S, Finsupp.single j 1` is `S`. -/
 @[simp] lemma support_finset_sum_single_one (S : Finset ι) :
@@ -734,7 +734,7 @@ lemma stanleyReisnerIdeal_def (K : PreAbstractSimplicialComplex ι) (R : Type*) 
     f ∈ K.stanleyReisnerIdeal R ↔ ∀ m ∈ f.support, m.support.Nonempty ∧ m.support ∉ K := by
   rw [stanleyReisnerIdeal_def, MvPolynomial.mem_stanleyReisnerIdeal_iff]
   refine forall₂_congr fun m _ ↦ by
-    rw [coe_mem_faceIdeal_iff, not_or, ← ne_eq, ← Finset.nonempty_iff_ne_empty]
+    rw [coe_mem_faceIdeal_iff, not_or, ← ne_eq, Finset.ne_empty_iff_nonempty]
 
 /-- Over `[Nontrivial R]`, `L.stanleyReisnerIdeal R ≤ K.stanleyReisnerIdeal R ↔ K ≤ L`. -/
 @[simp, grind =] theorem stanleyReisnerIdeal_le_stanleyReisnerIdeal_iff

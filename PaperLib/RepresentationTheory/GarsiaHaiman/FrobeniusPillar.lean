@@ -70,6 +70,8 @@ Macdonald positivity, regular-character, and single-corner corollaries depend so
   Univ. Lecture Ser. **41**, Amer. Math. Soc., 2007, `doi:10.1090/ulect/041`.
 - I. G. Macdonald, *Symmetric Functions and Hall Polynomials*, 2nd ed.,
   Oxford Univ. Press, 1995, `doi:10.1093/oso/9780198534891.001.0001`.
+* Sam Armon, *A proof of the $\frac{n!}{2}$ conjecture for hook shapes*, arXiv:2203.15146 (2022)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -344,6 +346,7 @@ theorem bergeronGarsiaConjecture_one (n : ℕ) (lam : YoungDiagram)
   rw [one_mul, ciInf_unique]
   have hdef : (default : Fin 1) = 0 := rfl
   rw [hdef, YoungDiagram.finrank_garsiaHaimanHarmonicOfCard,
-    finrank_garsiaHaimanHarmonic_erase_of_isCorner hlam (YoungDiagram.mem_corners.mp (c 0).2)]
+    finrank_garsiaHaimanHarmonic_erase_of_isCorner hlam
+      (YoungDiagram.mem_corners.mp (c 0).property)]
 
 end PaperLib.YoungDiagram

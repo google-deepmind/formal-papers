@@ -3,7 +3,7 @@ module
 public import PaperLib.AlgebraicGeometry.Analytification.ProjectiveSpace
 public import PaperLib.AlgebraicGeometry.LineBundle.ProjectiveMorphism.ProjSym
 
-import all PaperLib.AlgebraicGeometry.Analytification.ProjectiveSpace
+import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
 
 /-!
 # Coordinate Specialization to $\mathbb{P}^n_R$
@@ -11,7 +11,7 @@ import all PaperLib.AlgebraicGeometry.Analytification.ProjectiveSpace
 Specializing the universal property of $\mathrm{Proj}(\mathrm{Sym}_R M)$ from
 `PaperLib.AlgebraicGeometry.LineBundle.ProjectiveMorphism.ProjSym` along the canonical
 `Spec R`-isomorphism `projSymmetricAlgebraIsoProjectiveSpace` for $M = R^{n+1}$, this module
-establishes part (c) of `\label{thm:lb-proj-universal-property}`:
+establishes part (c) of:
 
 1. **Tautological sheaf and coordinate sections**: `projectiveSpaceTwistingOne`
    ($\mathcal{O}_{\mathbb{P}^n_R}(1)$), coordinate global sections `projectiveSpaceCoordSection`
@@ -59,7 +59,7 @@ universe u
 
 namespace TauCeti.AlgebraicGeometry
 
-/-! ### Specialization to `projectiveSpace R n` (`\label{thm:lb-proj-universal-property}`(c)) -/
+/-! ### Specialization to `projectiveSpace R n` ( (c)) -/
 
 section PullbackFunctorialityHelpers
 
@@ -124,8 +124,7 @@ private theorem quotientBotToSymmetricGradedHom_mk_X (i : Fin (n + 1)) :
         (Ideal.Quotient.mk ⊥ (MvPolynomial.X i)))) = _
     rw [AlgEquiv.apply_symm_apply, AlgEquiv.quotientBot_mk]
   change SymmetricAlgebra.equivMvPolynomial b ((quotientBotToSymmetricGradedHom b).toRingHom _) = _
-  rw [hlhs, SymmetricAlgebra.equivMvPolynomial_ι, ← Pi.basisFun_apply R (Fin (n + 1)) i,
-    Module.Basis.constr_basis]
+  rw [hlhs, ← Pi.basisFun_apply R (Fin (n + 1)) i, SymmetricAlgebra.equivMvPolynomial_ι_apply b i]
 
 private theorem projSymmetricAlgebraIso_hom_preimage_basicOpen (i : Fin (n + 1)) :
     (projSymmetricAlgebraIsoProjectiveSpace (Pi.basisFun R (Fin (n + 1)))).hom ⁻¹ᵁ
@@ -246,10 +245,10 @@ private theorem eqToHom_away_apply_mk {A σ : Type u} [CommRing A] [SetLike σ A
 
 namespace InvertibleSheaf
 
-/-- The `Spec R`-morphism $\Phi_{\mathcal{L}; s_0, \dots, s_n} : X \to \mathbb{P}^n_R =
+/-- The `Spec R`-morphism $\Phi_{\mathcal{L}; s_0, \dots, s_n}: X \to \mathbb{P}^n_R =
 \mathrm{projectiveSpace}\,R\,n$ induced by an invertible $\mathcal{O}_X$-module $\mathcal{L}$ and
 a generating family of global sections $s_0, \dots, s_n \in \Gamma(X, \mathcal{L})$
-(`\label{thm:lb-proj-universal-property}`(c)). -/
+( (c)). -/
 def toProjectiveSpace (L : InvertibleSheaf X) (s : Fin (n + 1) → Γ(L.obj, ⊤))
     (hs : L.IsGeneratingSectionFamily s) : X ⟶ projectiveSpace R n :=
   L.toProjSym R ((Pi.basisFun R (Fin (n + 1))).constr R s)
@@ -304,7 +303,7 @@ def projectiveSpaceChartHom (L : InvertibleSheaf X) (s : Fin (n + 1) → Γ(L.ob
   let U := L.obj.nonvanishingLocus (s i)
   let _ : Algebra R Γ(X, U) := ((X.baseRingToStructurePresheaf R).app (op U)).hom.toAlgebra
   (MvPolynomial.aeval (fun j : Fin n ↦
-    L.sectionRatio (s i) (s (i.succAbove j)) le_rfl)).toRingHom
+    L.sectionRatio (fun x ↦ x) (s i) (s (i.succAbove j)))).toRingHom
 
 /-- Definitional unfolding of `projectiveSpaceChartHom R L s i` as polynomial evaluation at the
 section ratios $s_{\mathrm{succAbove}(i, j)} / s_i$ on $X_{s_i}$. -/
@@ -314,7 +313,7 @@ theorem projectiveSpaceChartHom_def (L : InvertibleSheaf X) (s : Fin (n + 1) →
       (let U := L.obj.nonvanishingLocus (s i)
        let _ : Algebra R Γ(X, U) := ((X.baseRingToStructurePresheaf R).app (op U)).hom.toAlgebra
        (MvPolynomial.aeval (fun j : Fin n ↦
-         L.sectionRatio (s i) (s (i.succAbove j)) le_rfl)).toRingHom) := rfl
+         L.sectionRatio (fun x ↦ x) (s i) (s (i.succAbove j)))).toRingHom) := rfl
 
 /-- Evaluating `projectiveSpaceChartHom R L s i` at the $j$-th indeterminate yields the section
 ratio $s_{\mathrm{succAbove}(i, j)} / s_i$ on $X_{s_i}$. -/
@@ -322,7 +321,7 @@ ratio $s_{\mathrm{succAbove}(i, j)} / s_i$ on $X_{s_i}$. -/
 theorem projectiveSpaceChartHom_X (L : InvertibleSheaf X) (s : Fin (n + 1) → Γ(L.obj, ⊤))
     (i : Fin (n + 1)) (j : Fin n) :
     projectiveSpaceChartHom R L s i (MvPolynomial.X j) =
-      L.sectionRatio (s i) (s (i.succAbove j)) le_rfl := by
+      L.sectionRatio (fun x ↦ x) (s i) (s (i.succAbove j)) := by
   let U := L.obj.nonvanishingLocus (s i)
   let _ : Algebra R Γ(X, U) := ((X.baseRingToStructurePresheaf R).app (op U)).hom.toAlgebra
   exact MvPolynomial.aeval_X _ j
@@ -430,14 +429,11 @@ private theorem chartHom_ring_eq (L : InvertibleSheaf X) (s : Fin (n + 1) → Γ
           Away.mk 𝒜 (TauCeti.SymmetricAlgebra.ι_mem_homogeneousSubmodule R _ (Pi.single i 1)) 1
             (SymmetricAlgebra.ι R (Fin (n + 1) → R) (Pi.single (i.succAbove j) 1)) hmem2 := by
         apply HomogeneousLocalization.val_injective; rw [Away.val_mk, Away.val_mk, hFXj]
-      rw [hmk_eq, chartAwayHom_mk_ι, sectionRatio_res]
-      refine L.eq_sectionRatio_of_smul_eq (s i) (s (i.succAbove j)) le_rfl ?_
-      set q := L.sectionRatio (v (Pi.single i 1)) (v (Pi.single (i.succAbove j) 1)) hopen
-      have hsm : q • L.obj.presheaf.map (L.obj.nonvanishingLocus (s i)).leTop.op
-          (v (Pi.single i 1)) = L.obj.presheaf.map (L.obj.nonvanishingLocus (s i)).leTop.op
-            (v (Pi.single (i.succAbove j) 1)) :=
-        L.sectionRatio_smul (v (Pi.single i 1)) (v (Pi.single (i.succAbove j) 1)) hopen
-      rwa [hv i, hv (i.succAbove j)] at hsm
+      rw [hmk_eq, chartAwayHom_mk_ι,
+        L.eq_sectionRatio_iff (fun x ↦ x) (s i) (s (i.succAbove j))]
+      have hsm := L.map_sectionRatio_smul (fun x ↦ x)
+        (v (Pi.single i 1)) (v (Pi.single (i.succAbove j) 1)) hopen
+      simpa only [sectionOnNonvanishing_def, hv i, hv (i.succAbove j)] using hsm
   apply CommRingCat.hom_ext; ext z
   have hz := RingHom.congr_fun hring (chartAwayEquivMvPolynomial R n i z)
   change X.presheaf.map (homOfLE hopen).op (α (Away.map F _ ((chartAwayEquivMvPolynomial R n i).symm
@@ -544,10 +540,10 @@ private theorem exists_pullback_iso_of_toProjectiveSpace (L : InvertibleSheaf X)
     GeneratingSectionFamily.ofIsGenerating_sections] at hi
 
 variable (R) in
-/-- Canonical isomorphism $\eta_{\mathcal{L}; s_0, \dots, s_n} :
+/-- Canonical isomorphism $\eta_{\mathcal{L}; s_0, \dots, s_n}:
 (\Phi_{\mathcal{L}; s_0, \dots, s_n})^* \mathcal{O}_{\mathbb{P}^n_R}(1) \cong \mathcal{L}$
 carrying the pulled-back $i$-th universal coordinate section $Z_i$ to $s_i$
-(`\label{thm:lb-proj-universal-property}`(c)). -/
+( (c)). -/
 @[no_expose]
 def pullbackTwistingIsoOfToProjectiveSpace (L : InvertibleSheaf X)
     (s : Fin (n + 1) → Γ(L.obj, ⊤)) (hs : L.IsGeneratingSectionFamily s) :
@@ -624,13 +620,13 @@ end InvertibleSheaf
 
 variable (n X) in
 /-- Universal property of $\mathbb{P}^n_R = \mathrm{projectiveSpace}\,R\,n$
-(`\label{thm:lb-proj-universal-property}`(c)): `Spec R`-morphisms
+( (c)): `Spec R`-morphisms
 $X \to \mathrm{projectiveSpace}\,R\,n$ correspond bijectively to
 `GeneratingSectionClass R n X`. -/
 def projectiveSpaceOverEquivGeneratingSectionClass :
     {f : X ⟶ projectiveSpace R n // f ≫ (projectiveSpace R n ↘ Spec (.of R)) = X ↘ Spec (.of R)} ≃
       GeneratingSectionClass R n X where
-  toFun f := GeneratingSectionClass.mk ((projectiveSpaceUniversalFamily R n).pullback f.1)
+  toFun f := GeneratingSectionClass.mk ((projectiveSpaceUniversalFamily R n).pullback f.val)
   invFun := Quotient.lift
     (fun S : GeneratingSectionFamily R n X ↦
       ⟨S.lineBundle.toProjectiveSpace R S.sections S.isGeneratingSectionFamily,
@@ -639,8 +635,8 @@ def projectiveSpaceOverEquivGeneratingSectionClass :
       (InvertibleSheaf.toProjectiveSpace_eq_of_iso S₁.isGeneratingSectionFamily
         S₂.isGeneratingSectionFamily φ hφ)
   left_inv f := by
-    let _ : Scheme.Hom.IsOver f.1 (Spec (.of R)) := ⟨f.2⟩
-    exact Subtype.ext (InvertibleSheaf.toProjectiveSpace_pullback_universalFamily f.1)
+    let _ : Scheme.Hom.IsOver f.val (Spec (.of R)) := ⟨f.property⟩
+    exact Subtype.ext (InvertibleSheaf.toProjectiveSpace_pullback_universalFamily f.val)
   right_inv := Quotient.ind fun S ↦ GeneratingSectionClass.mk_eq_mk_iff.mpr
     ⟨S.lineBundle.pullbackTwistingIsoOfToProjectiveSpace R S.sections
         S.isGeneratingSectionFamily,
@@ -656,7 +652,7 @@ theorem projectiveSpaceOverEquivGeneratingSectionClass_apply
     (f : {f : X ⟶ projectiveSpace R n //
       f ≫ (projectiveSpace R n ↘ Spec (.of R)) = X ↘ Spec (.of R)}) :
     projectiveSpaceOverEquivGeneratingSectionClass R n X f =
-      GeneratingSectionClass.mk ((projectiveSpaceUniversalFamily R n).pullback f.1) := rfl
+      GeneratingSectionClass.mk ((projectiveSpaceUniversalFamily R n).pullback f.val) := rfl
 
 variable {R} in
 /-- The underlying scheme morphism of `(projectiveSpaceOverEquivGeneratingSectionClass R n X).symm`
@@ -665,7 +661,7 @@ applied to the class of a generating section family `S` is `toProjectiveSpace` o
 theorem projectiveSpaceOverEquivGeneratingSectionClass_symm_mk
     (S : GeneratingSectionFamily R n X) :
     ((projectiveSpaceOverEquivGeneratingSectionClass R n X).symm
-      (GeneratingSectionClass.mk S)).1 =
+      (GeneratingSectionClass.mk S)).val =
       S.lineBundle.toProjectiveSpace R S.sections S.isGeneratingSectionFamily := rfl
 
 end ToProjectiveSpace
@@ -697,7 +693,7 @@ theorem nontrivial_hom_specInt_projectiveSpace_one :
     ⟨O.toProjectiveSpace ℤ s₂ hs₂, O.toProjectiveSpace_over s₂ hs₂⟩, ?_⟩⟩
   intro heq
   have hpre := congrArg (fun g : {f : A ⟶ projectiveSpace ℤ 1 // _} ↦
-    g.1 ⁻¹ᵁ projectiveSpaceBasicOpen ℤ 1 0) heq
+    g.val ⁻¹ᵁ projectiveSpaceBasicOpen ℤ 1 0) heq
   simp only [InvertibleSheaf.toProjectiveSpace_preimage_basicOpen] at hpre
   have htop : O.obj.nonvanishingLocus (s₁ 0) = ⊤ := by
     rw [show s₁ 0 = one from rfl, Scheme.Modules.nonvanishingLocus_unit, A.basicOpen_one]

@@ -2,6 +2,8 @@ module
 
 public import TauCeti.FieldTheory.RatFunc.Mobius
 
+import TauCeti.FieldTheory.RatFunc.Automorphism
+
 /-!
 # Translation Bridges, Shift-Coprime Polynomials, and Hypergeometric Sequences
 
@@ -75,6 +77,8 @@ indefinite hypergeometric summation algorithm over fields:
   `doi:10.1007/978-3-7091-0445-3`.
 * J. von zur Gathen and J. Gerhard, *Modern Computer Algebra*, Cambridge University Press, 2013,
   `doi:10.1017/cbo9781139856065`.
+* Hossein Teimoori Faal, *On Gosper-Karaji algebraic Identities*, arXiv:2212.10979 (2022)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -100,28 +104,29 @@ variable {K : Type*} [Field K]
 `K(X)` computes polynomial composition with `X + C c`. -/
 @[simp]
 theorem translationAut_algebraMap (c : K) (p : K[X]) :
-    RatFunc.translationAut c (algebraMap K[X] K⟮X⟯ p) =
+    TauCeti.RatFunc.translationAut c (algebraMap K[X] K⟮X⟯ p) =
       algebraMap K[X] K⟮X⟯ (p.comp (Polynomial.X + Polynomial.C c)) := by
-  have halg : (RatFunc.translationAut c).toAlgHom.comp (IsScalarTower.toAlgHom K K[X] K⟮X⟯) =
+  have halg : (TauCeti.RatFunc.translationAut c).toAlgHom.comp
+      (IsScalarTower.toAlgHom K K[X] K⟮X⟯) =
       (IsScalarTower.toAlgHom K K[X] K⟮X⟯).comp
         (Polynomial.algEquivAevalXAddC c).toAlgHom := by
     apply Polynomial.algHom_ext
-    simp [Polynomial.algEquivAevalXAddC_apply, RatFunc.translationAut_X]
+    simp [Polynomial.algEquivAevalXAddC_apply, TauCeti.RatFunc.translationAut_X]
   simpa [Polynomial.algEquivAevalXAddC_apply, Polynomial.comp_eq_aeval] using
     DFunLike.congr_fun halg p
 
 /-- Translating by `0` is the identity automorphism of `K(X)`. -/
 @[simp]
-theorem translationAut_zero : RatFunc.translationAut (0 : K) = AlgEquiv.refl :=
-  algEquiv_ext (by simp [RatFunc.translationAut_X])
+theorem translationAut_zero : TauCeti.RatFunc.translationAut (0 : K) = AlgEquiv.refl :=
+  TauCeti.RatFunc.algEquiv_ext (by simp [TauCeti.RatFunc.translationAut_X])
 
 /-- Composition of translation automorphisms via `AlgEquiv.trans` adds their shift
 parameters. -/
 theorem translationAut_trans (b c : K) :
-    (RatFunc.translationAut c).trans (RatFunc.translationAut b) =
-      RatFunc.translationAut (b + c) := by
-  refine algEquiv_ext ?_
-  simp only [AlgEquiv.trans_apply, RatFunc.translationAut_X, map_add, ← algebraMap_eq_C,
+    (TauCeti.RatFunc.translationAut c).trans (TauCeti.RatFunc.translationAut b) =
+      TauCeti.RatFunc.translationAut (b + c) := by
+  refine TauCeti.RatFunc.algEquiv_ext ?_
+  simp only [AlgEquiv.trans_apply, TauCeti.RatFunc.translationAut_X, map_add, ← algebraMap_eq_C,
     AlgEquiv.commutes]
   simp only [algebraMap_eq_C, add_assoc]
 
@@ -129,19 +134,20 @@ theorem translationAut_trans (b c : K) :
 parameters. -/
 @[simp]
 theorem translationAut_mul (b c : K) :
-    RatFunc.translationAut b * RatFunc.translationAut c = RatFunc.translationAut (b + c) := by
-  refine algEquiv_ext ?_
-  simp only [AlgEquiv.mul_apply, RatFunc.translationAut_X, map_add, ← algebraMap_eq_C,
+    TauCeti.RatFunc.translationAut b * TauCeti.RatFunc.translationAut c =
+      TauCeti.RatFunc.translationAut (b + c) := by
+  refine TauCeti.RatFunc.algEquiv_ext ?_
+  simp only [AlgEquiv.mul_apply, TauCeti.RatFunc.translationAut_X, map_add, ← algebraMap_eq_C,
     AlgEquiv.commutes]
   simp only [algebraMap_eq_C, add_assoc]
 
 /-- The inverse of translation by `c` is translation by `-c`. -/
 @[simp]
 theorem translationAut_symm (c : K) :
-    (RatFunc.translationAut c).symm = RatFunc.translationAut (-c) := by
-  refine algEquiv_ext ?_
+    (TauCeti.RatFunc.translationAut c).symm = TauCeti.RatFunc.translationAut (-c) := by
+  refine TauCeti.RatFunc.algEquiv_ext ?_
   rw [AlgEquiv.symm_apply_eq]
-  simp only [RatFunc.translationAut_X, map_add, ← algebraMap_eq_C, AlgEquiv.commutes]
+  simp only [TauCeti.RatFunc.translationAut_X, map_add, ← algebraMap_eq_C, AlgEquiv.commutes]
   simp only [algebraMap_eq_C, map_neg, add_assoc, add_neg_cancel, add_zero]
 
 end Translation
@@ -603,11 +609,12 @@ theorem HasRationalRatioFrom.num_eval_ne_zero {t : ℕ → K} {k₀ n : ℕ} {r 
   apply hratio
   simp [hz]
 
-/-- Shifting a sequence `t` forward by `m` translates its rational ratio by `RatFunc.translationAut`
-and lowers the starting index from `k₀` to `k₀ - m`. -/
+/-- Shifting a sequence `t` forward by `m` translates its rational ratio by
+`TauCeti.RatFunc.translationAut` and lowers the starting index from `k₀` to `k₀ - m`. -/
 theorem HasRationalRatioFrom.shift {t : ℕ → K} {k₀ : ℕ} {r : K⟮X⟯}
     (ht : HasRationalRatioFrom t k₀ r) (m : ℕ) :
-    HasRationalRatioFrom (fun n ↦ t (n + m)) (k₀ - m) (RatFunc.translationAut (m : K) r) := by
+    HasRationalRatioFrom (fun n ↦ t (n + m)) (k₀ - m)
+      (TauCeti.RatFunc.translationAut (m : K) r) := by
   obtain ⟨p, q, _, rfl, h⟩ := ht
   refine ⟨p.comp (Polynomial.X + Polynomial.C (m : K)),
     q.comp (Polynomial.X + Polynomial.C (m : K)), ?_, ?_, fun n hn ↦ ?_⟩
@@ -690,8 +697,8 @@ from `k₀` and `t n ≠ t (n - 1)` for all `n ≥ N`, then `n ↦ t n - t (n - 
 theorem HasRationalRatioFrom.diff_sub_prev {t : ℕ → K} {k₀ N : ℕ} {r : K⟮X⟯}
     (ht : HasRationalRatioFrom t k₀ r) (hne : ∀ n : ℕ, N ≤ n → t n ≠ t (n - 1)) :
     HasRationalRatioFrom (fun n ↦ t n - t (n - 1)) (max (k₀ + 1) N)
-      (RatFunc.translationAut (-1 : K) r * (r - 1) /
-        (RatFunc.translationAut (-1 : K) r - 1)) := by
+      (TauCeti.RatFunc.translationAut (-1 : K) r * (r - 1) /
+        (TauCeti.RatFunc.translationAut (-1 : K) r - 1)) := by
   obtain ⟨p, q, hq0, rfl, h⟩ := ht
   let pPrev : K[X] := p.comp (Polynomial.X - 1)
   let qPrev : K[X] := q.comp (Polynomial.X - 1)
@@ -716,13 +723,13 @@ theorem HasRationalRatioFrom.diff_sub_prev {t : ℕ → K} {k₀ N : ℕ} {r : K
     simpa [Q, Polynomial.eval_mul, Polynomial.eval_sub] using
       mul_ne_zero (h n (by omega)).2.1 (hpq_prev_ne n hn)
   have hQ0 : Q ≠ 0 := fun h0 ↦ hQ_eval (max (k₀ + 1) N) le_rfl (by simp [h0])
-  have hrat : RatFunc.translationAut (-1 : K)
+  have hrat : TauCeti.RatFunc.translationAut (-1 : K)
       (algebraMap K[X] K⟮X⟯ p / algebraMap K[X] K⟮X⟯ q) *
         (algebraMap K[X] K⟮X⟯ p / algebraMap K[X] K⟮X⟯ q - 1) /
-      (RatFunc.translationAut (-1 : K)
+      (TauCeti.RatFunc.translationAut (-1 : K)
         (algebraMap K[X] K⟮X⟯ p / algebraMap K[X] K⟮X⟯ q) - 1) =
       algebraMap K[X] K⟮X⟯ P / algebraMap K[X] K⟮X⟯ Q := by
-    have htr : RatFunc.translationAut (-1 : K)
+    have htr : TauCeti.RatFunc.translationAut (-1 : K)
         (algebraMap K[X] K⟮X⟯ p / algebraMap K[X] K⟮X⟯ q) =
         algebraMap K[X] K⟮X⟯ pPrev / algebraMap K[X] K⟮X⟯ qPrev := by
       rw [map_div₀, RatFunc.translationAut_algebraMap, RatFunc.translationAut_algebraMap]

@@ -52,6 +52,11 @@ This module defines the $\mathbb{Q}$-subalgebras $\mathcal{Z} = \mathbb{Q}[\math
   `Harmonic.oddEulerSum_one_two_mul_mem_zetaLogTwoSubalgebra`,
   `Harmonic.quadraticOddEulerSum_one_two_mul_mem_zetaSubalgebra`: Euler-sum membership in
   $\mathcal{Z}$ and $\mathcal{Z}_{\log 2}$
+
+## References
+
+* J. Braun, D. Romberger, H. J. Bentz, *On an infinite number of new families of odd-type Euler
+  sums*, arXiv:2103.06103 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

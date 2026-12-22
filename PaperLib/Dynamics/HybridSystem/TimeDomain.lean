@@ -75,6 +75,9 @@ Hespanha–Morse), proved under standard Lean axioms:
 - X. Zhao, L. Zhang, and P. Shi, "Stability and stabilization of switched linear systems with
   mode-dependent average dwell time," *IEEE Trans. Autom. Control*, 2011
   (DOI: `10.1109/tac.2011.2178629`).
+* Victor Hugo Pereira Rodrigues, Tiago Roux Oliveira, Miroslav Krstic, Paulo Tabuada,
+  *Event-Triggered Newton-Based Extremum Seeking Control*, arXiv:2502.00930 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

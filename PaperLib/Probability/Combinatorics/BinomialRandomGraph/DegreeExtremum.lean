@@ -47,6 +47,11 @@ binomial Erdős–Rényi random graph `G(V, p)`.
   `SimpleGraph.tendsto_integral_minDegree_div_averageDegree_binomialRandom`,
   `SimpleGraph.tendsto_integral_maxDegree_add_minDegree_div_two_mul_averageDegree`,
   `SimpleGraph.exists_nontrivial_binomialRandom_degree_extremum_witness`.
+
+## References
+
+* Lukas Dijkstra, Andrei Gagarin, Vadim Zverovich, *Weighted domination models and randomized
+  heuristics*, arXiv:2203.00799 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -132,9 +137,9 @@ private lemma powersetExp_mono {α : Type*} [DecidableEq α] (U : Finset α)
     have hgap : powersetExp U q g ≤ powersetExp U q (fun s ↦ g (insert a s)) :=
       Finset.sum_le_sum fun s _ ↦
         mul_le_mul_of_nonneg_left (hg (Finset.subset_insert a s))
-          (mul_nonneg (pow_nonneg q.2.1 _) (pow_nonneg (sub_nonneg.mpr q.2.2) _))
-    have h1 := add_le_add (mul_le_mul_of_nonneg_left hlo (sub_nonneg.mpr p.2.2))
-      (mul_le_mul_of_nonneg_left hhi p.2.1)
+          (mul_nonneg (pow_nonneg q.property.1 _) (pow_nonneg (sub_nonneg.mpr q.property.2) _))
+    have h1 := add_le_add (mul_le_mul_of_nonneg_left hlo (sub_nonneg.mpr p.property.2))
+      (mul_le_mul_of_nonneg_left hhi p.property.1)
     have hpq' : (p : ℝ) ≤ (q : ℝ) := hpq
     nlinarith
 
@@ -144,7 +149,7 @@ private noncomputable def graphEquivNonDiagPowerset (V : Type*) [Fintype V] [Dec
     let _ := Classical.decPred (· ∈ G.edgeSet)
     ⟨G.edgeFinset, Finset.mem_powerset.mpr fun e he ↦
       mem_nonDiagSym2Finset_iff.mpr (G.not_isDiag_of_mem_edgeSet (mem_edgeFinset.mp he))⟩
-  invFun E := fromEdgeSet (E.1 : Set (Sym2 V))
+  invFun E := fromEdgeSet (E.val : Set (Sym2 V))
   left_inv G := by classical simp
   right_inv E := Subtype.ext <| by
     classical
@@ -152,7 +157,7 @@ private noncomputable def graphEquivNonDiagPowerset (V : Type*) [Fintype V] [Dec
     induction e using Sym2.ind with | _ u v =>
     simp only [mem_edgeSet, fromEdgeSet_adj, Finset.mem_coe]
     exact ⟨fun h ↦ h.1, fun he ↦ ⟨he, by
-      simpa using mem_nonDiagSym2Finset_iff.mp (Finset.mem_powerset.mp E.2 he)⟩⟩
+      simpa using mem_nonDiagSym2Finset_iff.mp (Finset.mem_powerset.mp E.property he)⟩⟩
 
 private lemma integral_binomialRandom_eq_powersetExp {V : Type*} [Fintype V] [DecidableEq V]
     (p : unitInterval) (f : SimpleGraph V → ℝ) :
@@ -163,14 +168,14 @@ private lemma integral_binomialRandom_eq_powersetExp {V : Type*} [Fintype V] [De
   let g : Finset (Sym2 V) → ℝ := fun s ↦
     (p : ℝ) ^ s.card * (1 - (p : ℝ)) ^ (nonDiagSym2Finset V \ s).card *
       f (fromEdgeSet (s : Set (Sym2 V)))
-  refine (Fintype.sum_equiv (graphEquivNonDiagPowerset V) _ (fun E ↦ g E.1) fun G ↦ ?_).trans
+  refine (Fintype.sum_equiv (graphEquivNonDiagPowerset V) _ (fun E ↦ g E.val) fun G ↦ ?_).trans
     (Finset.sum_coe_sort (nonDiagSym2Finset V).powerset g)
-  have hsub : (graphEquivNonDiagPowerset V G).1 ⊆ nonDiagSym2Finset V :=
-    Finset.mem_powerset.mp (graphEquivNonDiagPowerset V G).2
-  have hcard : (graphEquivNonDiagPowerset V G).1.card = G.edgeSet.ncard := by
+  have hsub : (graphEquivNonDiagPowerset V G).val ⊆ nonDiagSym2Finset V :=
+    Finset.mem_powerset.mp (graphEquivNonDiagPowerset V G).property
+  have hcard : (graphEquivNonDiagPowerset V G).val.card = G.edgeSet.ncard := by
     rw [← Set.ncard_coe_finset]; congr 1
     ext e; simp [graphEquivNonDiagPowerset]
-  have hleft : fromEdgeSet ((graphEquivNonDiagPowerset V G).1 : Set (Sym2 V)) = G :=
+  have hleft : fromEdgeSet ((graphEquivNonDiagPowerset V G).val : Set (Sym2 V)) = G :=
     (graphEquivNonDiagPowerset V).left_inv G
   dsimp only [g]
   rw [hleft, binomialRandom_real_singleton,
@@ -778,9 +783,9 @@ theorem binomialRandom_real_minDegree_eq_zero_le_exp (p : unitInterval) :
       rw [binomial_real_zero]
       calc (1 - (p : ℝ)) ^ (Fintype.card V - 1)
           ≤ Real.exp (-(p : ℝ)) ^ (Fintype.card V - 1) :=
-            pow_le_pow_left₀ (sub_nonneg.mpr p.2.2)
+            pow_le_pow_left₀ (sub_nonneg.mpr p.property.2)
               (by linarith [Real.add_one_le_exp (-(p : ℝ))]) _
-        _ = _ := by rw [← Real.exp_nat_mul]; congr 1; ring)
+        _ = _ := by rw [← exp_natCast_mul]; congr 1; ring)
 
 end FiniteChernoff
 
@@ -819,13 +824,13 @@ private lemma tendsto_pow_mul_exp_neg_mul_zero
   have hmul : 2 * ((k + 1 : ℕ) : ℝ) / c * Real.log (n : ℝ) ≤ (n : ℝ) * (p n : ℝ) :=
     (le_div_iff₀ hlog_pos).mp hnp
   have hexp_le : ((k + 1 : ℕ) : ℝ) * Real.log (n : ℝ) ≤ c * (((n - 1 : ℕ) : ℝ) * (p n : ℝ)) := by
-    have h1 := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hn1 (p n).2.1) hc.le
+    have h1 := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hn1 (p n).property.1) hc.le
     have h2 : c * (2 * ((k + 1 : ℕ) : ℝ) / c * Real.log (n : ℝ)) / 2 =
         ((k + 1 : ℕ) : ℝ) * Real.log (n : ℝ) := by field_simp [hc.ne']
     nlinarith
   have hden : (n : ℝ) ^ (k + 1) ≤ Real.exp (c * (((n - 1 : ℕ) : ℝ) * (p n : ℝ))) := by
     calc (n : ℝ) ^ (k + 1) = (Real.exp (Real.log (n : ℝ))) ^ (k + 1) := by rw [Real.exp_log hn_pos]
-      _ = Real.exp (((k + 1 : ℕ) : ℝ) * Real.log (n : ℝ)) := (Real.exp_nat_mul _ _).symm
+      _ = Real.exp (((k + 1 : ℕ) : ℝ) * Real.log (n : ℝ)) := (exp_natCast_mul _ _).symm
       _ ≤ _ := Real.exp_le_exp.mpr hexp_le
   have hexp_inv : Real.exp (-c * (((n - 1 : ℕ) : ℝ) * (p n : ℝ))) ≤ ((n : ℝ) ^ (k + 1))⁻¹ := by
     rw [show -c * (((n - 1 : ℕ) : ℝ) * (p n : ℝ)) = -(c * (((n - 1 : ℕ) : ℝ) * (p n : ℝ))) by
@@ -846,7 +851,7 @@ private lemma eventually_one_le_expected_degree
   have hn2r : (2 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn2
   have hnp' := (le_div_iff₀ (by linarith : 0 < Real.log (n : ℝ))).mp hnp
   have hn1 : (n : ℝ) / 2 ≤ (n : ℝ) - 1 := by linarith
-  linarith [mul_le_mul_of_nonneg_right hn1 (p n).2.1]
+  linarith [mul_le_mul_of_nonneg_right hn1 (p n).property.1]
 
 variable [∀ (n : ℕ) (G : SimpleGraph (Fin n)), DecidableRel G.Adj]
 

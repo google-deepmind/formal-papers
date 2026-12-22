@@ -31,6 +31,11 @@ quantifier-free predicate (`MSSentence.IsQF`).
 - `ManySortedAlgebra.EqAtom`, `ManySortedAlgebra.CondEq`,
   `ManySortedAlgebra.CondEq.IsUnconditional`, `ManySortedAlgebra.MSSentence`,
   `ManySortedAlgebra.MSSentence.IsQF`, `ManySortedAlgebra.CondEq.toMSSentence`
+
+## References
+
+* Răzvan Diaconescu, *Non-determinsitic algebraic rewriting as adjunction*, arXiv:2204.12133
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -218,9 +223,9 @@ def equivFn {S : Type u} (M : S → Type v) {n : ℕ} (σ : Fin n → S) :
     ArgList M (List.ofFn σ) ≃ (∀ i : Fin n, M (σ i)) :=
   (equivGet M (List.ofFn σ)).trans
     { toFun := fun f i ↦
-        cast (congrArg M (by simp)) (f ⟨i.1, by simp [i.2]⟩)
+        cast (congrArg M (by simp)) (f ⟨i.val, by simp [i.isLt]⟩)
       invFun := fun g j ↦
-        cast (congrArg M (by simp)) (g ⟨j.1, by simpa using j.2⟩)
+        cast (congrArg M (by simp)) (g ⟨j.val, by simpa using j.isLt⟩)
       left_inv := fun f ↦ funext fun j ↦ by
         dsimp
         exact eq_of_heq ((cast_heq _ _).trans (cast_heq _ (f j)))
@@ -231,7 +236,7 @@ def equivFn {S : Type u} (M : S → Type v) {n : ℕ} (σ : Fin n → S) :
 @[simp] lemma equivFn_apply {S : Type u} (M : S → Type v) {n : ℕ} (σ : Fin n → S)
     (args : ArgList M (List.ofFn σ)) (i : Fin n) :
     equivFn M σ args i =
-      cast (congrArg M (by simp)) (equivGet M (List.ofFn σ) args ⟨i.1, by simp [i.2]⟩) := rfl
+      cast (congrArg M (by simp)) (equivGet M (List.ofFn σ) args ⟨i.val, by simp [i.isLt]⟩) := rfl
 
 /-- Pointwise lifting of a sort-indexed binary relation `R` to `ArgList`s. -/
 inductive All₂ {S : Type u} {M : S → Type v₁} {N : S → Type v₂}
@@ -323,18 +328,18 @@ def quotLiftAux {S : Type u} {A : S → Type v} (R : ∀ s, A s → A s → Prop
       let rec_w := quotLiftAux R hrefl w'
       ⟨fun f hf (.cons q qs) ↦ Quot.lift
           (fun x : A s ↦
-            rec_w.1 (fun xs ↦ f (.cons x xs)) (fun _ _ hxy ↦ hf _ _ (.cons (hrefl s x) hxy)) qs)
-          (fun x y hxy ↦ rec_w.2 (fun xs ↦ f (.cons x xs)) (fun xs ↦ f (.cons y xs))
+            rec_w.val (fun xs ↦ f (.cons x xs)) (fun _ _ hxy ↦ hf _ _ (.cons (hrefl s x) hxy)) qs)
+          (fun x y hxy ↦ rec_w.property (fun xs ↦ f (.cons x xs)) (fun xs ↦ f (.cons y xs))
             _ _ (fun _ _ hrest ↦ hf _ _ (.cons hxy hrest)) qs) q,
        fun f₁ f₂ _ _ h₁₂ (.cons q qs) ↦ Quot.inductionOn q fun x ↦
-          rec_w.2 (fun xs ↦ f₁ (.cons x xs)) (fun xs ↦ f₂ (.cons x xs))
+          rec_w.property (fun xs ↦ f₁ (.cons x xs)) (fun xs ↦ f₂ (.cons x xs))
             _ _ (fun _ _ hrest ↦ h₁₂ _ _ (.cons (hrefl s x) hrest)) qs⟩
 
 /-- Lifts a congruence-respecting function `ArgList A w → B` to `ArgList (fun s ↦ Quot (R s)) w`. -/
 def quotLift {S : Type u} {A : S → Type v} (R : ∀ s, A s → A s → Prop)
     (hrefl : ∀ s x, R s x x) {B : Type w} {w : List S} (f : ArgList A w → B)
     (hf : ∀ xs ys, All₂ R xs ys → f xs = f ys) (qs : ArgList (fun s ↦ Quot (R s)) w) : B :=
-  (quotLiftAux R hrefl w).1 f hf qs
+  (quotLiftAux R hrefl w).val f hf qs
 
 @[simp] lemma quotLift_map {S : Type u} {A : S → Type v} (R : ∀ s, A s → A s → Prop)
     (hrefl : ∀ s x, R s x x) {B : Type w} :

@@ -6,7 +6,6 @@ public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import Mathlib.Data.Int.Interval
 
 import Mathlib.Algebra.BigOperators.Fin
-import PaperLib.Combinatorics.GirthRamseyTheory.CycleGirth
 import PaperLib.Combinatorics.OrderedGraph.Basic
 
 /-!
@@ -54,6 +53,11 @@ target set `T(|E(G)|)` and `f^*` bijects `V` onto `T(|V(G)|)`, where `T(m)` is
   `SimpleGraph.isSuperEdgeGraceful_cycleGraph_one`,
   `SimpleGraph.not_isSuperEdgeGraceful_cycleGraph_two`,
   `SimpleGraph.isSuperEdgeGraceful_cycleGraph_three`.
+
+## References
+
+* Sylwia Cichacz, Dalibor Froncek, Wenjie Xu, *Super edge-graceful paths*, arXiv:0804.3640
+  (2008) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -241,29 +245,29 @@ defined at `v` as the sum of `f` over all edges incident to `v`. -/
 def inducedVertexLabel (G : SimpleGraph V) [∀ v, Fintype (G.neighborSet v)]
     (f : G.edgeSet → ℤ) (v : V) : ℤ :=
   ∑ u ∈ (G.neighborFinset v).attach,
-    f ⟨s(v, u.1), G.mem_edgeSet.mpr ((G.mem_neighborFinset v u.1).mp u.2)⟩
+    f ⟨s(v, u.val), G.mem_edgeSet.mpr ((G.mem_neighborFinset v u.val).mp u.property)⟩
 
 lemma inducedVertexLabel_def (G : SimpleGraph V) [∀ v, Fintype (G.neighborSet v)]
     (f : G.edgeSet → ℤ) (v : V) :
     G.inducedVertexLabel f v =
       ∑ u ∈ (G.neighborFinset v).attach,
-        f ⟨s(v, u.1), G.mem_edgeSet.mpr ((G.mem_neighborFinset v u.1).mp u.2)⟩ := rfl
+        f ⟨s(v, u.val), G.mem_edgeSet.mpr ((G.mem_neighborFinset v u.val).mp u.property)⟩ := rfl
 
 /-- Rewriting `inducedVertexLabel` as a sum indexed by the subtype `G.neighborSet v`. -/
 lemma inducedVertexLabel_eq_sum_neighborSet (G : SimpleGraph V) [∀ v, Fintype (G.neighborSet v)]
     (f : G.edgeSet → ℤ) (v : V) :
     G.inducedVertexLabel f v =
-      ∑ u : G.neighborSet v, f ⟨s(v, u.1), G.mem_edgeSet.mpr u.2⟩ := by
+      ∑ u : G.neighborSet v, f ⟨s(v, u.val), G.mem_edgeSet.mpr u.property⟩ := by
   rw [inducedVertexLabel_def]
   refine Finset.sum_bij
-    (fun u _ ↦ (⟨u.1, (G.mem_neighborFinset v u.1).mp u.2⟩ : G.neighborSet v))
+    (fun u _ ↦ (⟨u.val, (G.mem_neighborFinset v u.val).mp u.property⟩ : G.neighborSet v))
     ?_ ?_ ?_ ?_
   · intro _ _
     exact Finset.mem_univ _
   · intro u₁ _ u₂ _ h
     exact Subtype.ext (Subtype.mk.inj h)
   · intro u _
-    exact ⟨⟨u.1, (G.mem_neighborFinset v u.1).mpr u.2⟩, Finset.mem_attach _ _, rfl⟩
+    exact ⟨⟨u.val, (G.mem_neighborFinset v u.val).mpr u.property⟩, Finset.mem_attach _ _, rfl⟩
   · intro _ _
     rfl
 
@@ -271,14 +275,15 @@ lemma inducedVertexLabel_eq_sum_neighborSet (G : SimpleGraph V) [∀ v, Fintype 
 lemma inducedVertexLabel_eq_sum_edgeFinset (G : SimpleGraph V) [Fintype V] [DecidableRel G.Adj]
     [DecidableEq V] (f : G.edgeSet → ℤ) (v : V) :
     G.inducedVertexLabel f v =
-      ∑ e ∈ G.edgeFinset.attach, if v ∈ e.1 then f ⟨e.1, mem_edgeFinset.mp e.2⟩ else 0 := by
+      ∑ e ∈ G.edgeFinset.attach,
+        if v ∈ e.val then f ⟨e.val, mem_edgeFinset.mp e.property⟩ else 0 := by
   rw [inducedVertexLabel_def, ← Finset.sum_filter]
   refine Finset.sum_bij
-    (fun u _ ↦ (⟨s(v, u.1), mem_edgeFinset.mpr (G.mem_edgeSet.mpr
-      ((G.mem_neighborFinset v u.1).mp u.2))⟩ : {e // e ∈ G.edgeFinset}))
+    (fun u _ ↦ (⟨s(v, u.val), mem_edgeFinset.mpr (G.mem_edgeSet.mpr
+      ((G.mem_neighborFinset v u.val).mp u.property))⟩ : {e // e ∈ G.edgeFinset}))
     ?_ ?_ ?_ ?_
   · intro u _
-    exact Finset.mem_filter.mpr ⟨Finset.mem_attach _ _, Sym2.mem_mk_left v u.1⟩
+    exact Finset.mem_filter.mpr ⟨Finset.mem_attach _ _, Sym2.mem_mk_left v u.val⟩
   · intro u₁ _ u₂ _ h
     exact Subtype.ext (Sym2.congr_right.mp (Subtype.mk.inj h))
   · intro e he
@@ -305,27 +310,27 @@ theorem sum_inducedVertexLabel_eq_two_mul_sum_edgeFinset (G : SimpleGraph V) [Fi
   simp_rw [inducedVertexLabel_eq_sum_edgeFinset]
   rw [Finset.sum_comm]
   have hterm : ∀ e ∈ G.edgeFinset.attach,
-      (∑ v : V, if v ∈ e.1 then f ⟨e.1, mem_edgeFinset.mp e.2⟩ else 0) =
-        2 * f ⟨e.1, mem_edgeFinset.mp e.2⟩ := by
+      (∑ v : V, if v ∈ e.val then f ⟨e.val, mem_edgeFinset.mp e.property⟩ else 0) =
+        2 * f ⟨e.val, mem_edgeFinset.mp e.property⟩ := by
     intro e _
     rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
-    have hcard : #(Finset.univ.filter fun v : V ↦ v ∈ e.1) = 2 := by
-      have hset : (Finset.univ.filter fun v : V ↦ v ∈ e.1) = e.1.toFinset := by
+    have hcard : #(Finset.univ.filter fun v : V ↦ v ∈ e.val) = 2 := by
+      have hset : (Finset.univ.filter fun v : V ↦ v ∈ e.val) = e.val.toFinset := by
         ext v
         simp [Sym2.mem_toFinset]
       rw [hset]
-      exact G.card_toFinset_mem_edgeFinset ⟨e.1, e.2⟩
+      exact G.card_toFinset_mem_edgeFinset ⟨e.val, e.property⟩
     rw [hcard]
     norm_cast
   rw [Finset.sum_congr rfl hterm, ← Finset.mul_sum]
   congr 1
-  refine Finset.sum_bij (fun e _ ↦ (⟨e.1, mem_edgeFinset.mp e.2⟩ : G.edgeSet)) ?_ ?_ ?_ ?_
+  refine Finset.sum_bij (fun e _ ↦ (⟨e.val, mem_edgeFinset.mp e.property⟩ : G.edgeSet)) ?_ ?_ ?_ ?_
   · intro _ _
     exact Finset.mem_univ _
   · intro e₁ _ e₂ _ h
     exact Subtype.ext (Subtype.mk.inj h)
   · intro e _
-    exact ⟨⟨e.1, mem_edgeFinset.mpr e.2⟩, Finset.mem_attach _ _, rfl⟩
+    exact ⟨⟨e.val, mem_edgeFinset.mpr e.property⟩, Finset.mem_attach _ _, rfl⟩
   · intro _ _
     rfl
 
@@ -367,7 +372,7 @@ theorem inducedVertexLabel_pullback_iso {G : SimpleGraph V} {H : SimpleGraph W}
     G.inducedVertexLabel (f ∘ φ.mapEdgeSet) v = H.inducedVertexLabel f (φ v) := by
   rw [inducedVertexLabel_eq_sum_neighborSet, inducedVertexLabel_eq_sum_neighborSet]
   refine Equiv.sum_comp (φ.mapNeighborSet v)
-    (fun w : H.neighborSet (φ v) ↦ f ⟨s(φ v, w.1), H.mem_edgeSet.mpr w.2⟩)
+    (fun w : H.neighborSet (φ v) ↦ f ⟨s(φ v, w.val), H.mem_edgeSet.mpr w.property⟩)
 
 end InducedVertexLabel
 
@@ -563,7 +568,7 @@ theorem isSuperEdgeGraceful_bot_iff (V : Type*) [Fintype V] :
     intro g w
     rw [inducedVertexLabel_def]
     refine Finset.sum_eq_zero fun u _ ↦ ?_
-    exact False.elim (by simpa using u.2)
+    exact False.elim (by simpa using u.property)
   refine ⟨fun ⟨f, hf⟩ ↦ ?_, fun hcard ↦ ?_⟩
   · by_contra! hgt
     have hnt : Nontrivial V := Fintype.one_lt_card_iff_nontrivial.mp hgt
@@ -572,8 +577,8 @@ theorem isSuperEdgeGraceful_bot_iff (V : Type*) [Fintype V] :
   · refine ⟨fun _ ↦ 0, ?_⟩
     have hedge : #(⊥ : SimpleGraph V).edgeFinset = 0 := by simp
     refine IsSuperEdgeGracefulLabeling.of_bijOn_finset
-      (fun e ↦ False.elim (by simpa using e.2))
-      (fun e ↦ False.elim (by simpa using e.2))
+      (fun e ↦ False.elim (by simpa using e.property))
+      (fun e ↦ False.elim (by simpa using e.property))
       (fun v ↦ ?_)
       (fun u v _ ↦ ?_)
     · rw [h0]
@@ -598,7 +603,7 @@ private lemma inducedVertexLabel_eq_sum_neighborFinset {V : Type*} (G : SimpleGr
     ← Finset.sum_attach (G.neighborFinset v)
       (fun u ↦ if hu : G.Adj v u then f ⟨s(v, u), G.mem_edgeSet.mpr hu⟩ else 0)]
   refine Finset.sum_congr rfl fun u _ ↦ ?_
-  have hu : G.Adj v u.1 := (G.mem_neighborFinset v u.1).mp u.2
+  have hu : G.Adj v u.val := (G.mem_neighborFinset v u.val).mp u.property
   split_ifs
   rfl
 
@@ -665,7 +670,7 @@ private lemma cycleGraph_edgeSet_eq_insert {n : ℕ} (h3 : 3 ≤ n) :
 outside `pathGraph n` (namely the closing edge `{0, n - 1}`). -/
 def pathToCycleEdgeLabeling (n : ℕ) (f : (pathGraph n).edgeSet → ℤ)
     (e : (cycleGraph n).edgeSet) : ℤ :=
-  if he : e.1 ∈ (pathGraph n).edgeSet then f ⟨e.1, he⟩ else 0
+  if he : e.val ∈ (pathGraph n).edgeSet then f ⟨e.val, he⟩ else 0
 
 /-- For `3 ≤ n`, extending an edge labeling of `pathGraph n` by `0` on the closing edge
 preserves all induced vertex labels. -/
@@ -768,7 +773,17 @@ theorem isSuperEdgeGraceful_cycleGraph_of_isSuperEdgeGraceful_pathGraph
   obtain ⟨f, hf⟩ := hp
   refine ⟨pathToCycleEdgeLabeling n f, ?_⟩
   have hecard_path : #(pathGraph n).edgeFinset = n - 1 := card_edgeFinset_pathGraph n
-  have hecard_cycle : #(cycleGraph n).edgeFinset = n := card_edgeFinset_cycleGraph h3
+  have hecard_cycle : #(cycleGraph n).edgeFinset = n := by
+    have hfin : (cycleGraph n).edgeFinset =
+        insert s(⟨0, by omega⟩, ⟨n - 1, by omega⟩) (pathGraph n).edgeFinset := by
+      ext e
+      simp only [mem_edgeFinset, Finset.mem_insert]
+      simpa [Set.mem_insert_iff] using congrArg (e ∈ ·) (cycleGraph_edgeSet_eq_insert h3)
+    have hnot : s((⟨0, by omega⟩ : Fin n), ⟨n - 1, by omega⟩) ∉ (pathGraph n).edgeFinset := by
+      rw [mem_edgeFinset, mem_edgeSet]
+      exact not_pathGraph_adj_zero_last h3
+    rw [hfin, Finset.card_insert_of_notMem hnot, hecard_path]
+    omega
   have hv_eq : (cycleGraph n).inducedVertexLabel (pathToCycleEdgeLabeling n f) =
       (pathGraph n).inducedVertexLabel f := by
     ext v
@@ -787,24 +802,24 @@ theorem isSuperEdgeGraceful_cycleGraph_of_isSuperEdgeGraceful_pathGraph
     split_ifs with he
     · right
       rw [← hecard_path]
-      exact hf.edge_mem_target ⟨e.1, he⟩
+      exact hf.edge_mem_target ⟨e.val, he⟩
     · left
       rfl
   · intro e₁ e₂ heq
     unfold pathToCycleEdgeLabeling at heq
     split_ifs at heq with he₁ he₂ he₂
     · exact Subtype.ext (Subtype.mk.inj (hf.injective_edge heq))
-    · have hmem := hf.edge_mem_target ⟨e₁.1, he₁⟩
+    · have hmem := hf.edge_mem_target ⟨e₁.val, he₁⟩
       rw [hecard_path, heq] at hmem
       exact False.elim (hzero_not hmem)
-    · have hmem := hf.edge_mem_target ⟨e₂.1, he₂⟩
+    · have hmem := hf.edge_mem_target ⟨e₂.val, he₂⟩
       rw [hecard_path, ← heq] at hmem
       exact False.elim (hzero_not hmem)
     · have hset := cycleGraph_edgeSet_eq_insert h3
-      have hm₁ : e₁.1 ∈ insert s(⟨0, by omega⟩, ⟨n - 1, by omega⟩) (pathGraph n).edgeSet :=
-        hset ▸ e₁.2
-      have hm₂ : e₂.1 ∈ insert s(⟨0, by omega⟩, ⟨n - 1, by omega⟩) (pathGraph n).edgeSet :=
-        hset ▸ e₂.2
+      have hm₁ : e₁.val ∈ insert s(⟨0, by omega⟩, ⟨n - 1, by omega⟩) (pathGraph n).edgeSet :=
+        hset ▸ e₁.property
+      have hm₂ : e₂.val ∈ insert s(⟨0, by omega⟩, ⟨n - 1, by omega⟩) (pathGraph n).edgeSet :=
+        hset ▸ e₂.property
       rw [Set.mem_insert_iff] at hm₁ hm₂
       exact Subtype.ext ((hm₁.resolve_right he₁).trans (hm₂.resolve_right he₂).symm)
   · intro v
@@ -844,7 +859,7 @@ theorem not_isSuperEdgeGraceful_pathGraph_two : ¬(pathGraph 2).IsSuperEdgeGrace
 
 /-- The 3-vertex path graph `P_3` is super edge-graceful. -/
 theorem isSuperEdgeGraceful_pathGraph_three : (pathGraph 3).IsSuperEdgeGraceful := by
-  let f : (pathGraph 3).edgeSet → ℤ := fun e ↦ if (0 : Fin 3) ∈ e.1 then 1 else -1
+  let f : (pathGraph 3).edgeSet → ℤ := fun e ↦ if (0 : Fin 3) ∈ e.val then 1 else -1
   have hadj01 : (pathGraph 3).Adj 0 1 := by simp [pathGraph_adj]
   have hadj12 : (pathGraph 3).Adj 1 2 := by simp [pathGraph_adj]
   have hnb0 : (pathGraph 3).neighborFinset 0 = {1} := by

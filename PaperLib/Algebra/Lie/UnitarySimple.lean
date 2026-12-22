@@ -52,6 +52,11 @@ positive `Fin 2` and negative `Fin 1` / `Fin 0` / `u (Fin 2)` sharpness witnesse
   `LieAlgebra.Unitary.not_isSimple_u_fin_one`,
   `LieAlgebra.Unitary.not_isSimple_u_fin_two`,
   `LieAlgebra.Unitary.exists_commute_ad_u_fin_two_not_smul_id`: positive and sharpness witnesses.
+
+## References
+
+* Lorenzo Mattioli, Adam Sawicki, *On the universality and membership problems for quantum
+  gates*, arXiv:2110.04210 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -419,7 +424,7 @@ private lemma trace_real_smul {N : Type*} [Fintype N] (r : ℝ) (A : Matrix N N 
 
 /-- The canonical `ℝ`-Lie algebra embedding `su N →ₗ⁅ℝ⁆ sl N ℂ`. -/
 def suToSl (N : Type*) [Fintype N] [DecidableEq N] : su N →ₗ⁅ℝ⁆ sl N ℂ where
-  toFun X := ⟨(X : Matrix N N ℂ), mem_sl_iff.mpr (trace_eq_zero_of_mem_su X.2)⟩
+  toFun X := ⟨(X : Matrix N N ℂ), mem_sl_iff.mpr (trace_eq_zero_of_mem_su X.property)⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   map_lie' := rfl
@@ -519,21 +524,22 @@ theorem val_slSplitReal_add_I_smul_val_slSplitImag (A : sl N ℂ) :
 @[simp]
 theorem slSplitReal_suToSl (X : su N) : slSplitReal (suToSl N X) = X := by
   apply Subtype.ext
-  rw [val_slSplitReal, val_suToSl, conjTranspose_eq_neg_of_mem_su X.2, sub_neg_eq_add,
+  rw [val_slSplitReal, val_suToSl, conjTranspose_eq_neg_of_mem_su X.property, sub_neg_eq_add,
     real_smul_eq_complex_smul]
   ext i j; simp only [Matrix.smul_apply, Matrix.add_apply, smul_eq_mul]; push_cast; ring
 
 @[simp]
 theorem slSplitImag_suToSl (X : su N) : slSplitImag (suToSl N X) = 0 := by
   apply Subtype.ext
-  rw [val_slSplitImag, val_suToSl, conjTranspose_eq_neg_of_mem_su X.2, add_neg_cancel, smul_zero]
+  rw [val_slSplitImag, val_suToSl, conjTranspose_eq_neg_of_mem_su X.property, add_neg_cancel,
+      smul_zero]
   rfl
 
 @[simp]
 theorem slSplitReal_I_smul_suToSl (X : su N) : slSplitReal (Complex.I • suToSl N X) = 0 := by
   apply Subtype.ext
   rw [val_slSplitReal, SetLike.val_smul, val_suToSl, Matrix.conjTranspose_smul,
-    conjTranspose_eq_neg_of_mem_su X.2, Complex.star_def, Complex.conj_I]
+    conjTranspose_eq_neg_of_mem_su X.property, Complex.star_def, Complex.conj_I]
   ext i j
   change (1 / 2 : ℝ) * (Complex.I * (X : Matrix N N ℂ) i j -
     (-Complex.I) * (-(X : Matrix N N ℂ) i j)) = 0
@@ -543,7 +549,7 @@ theorem slSplitReal_I_smul_suToSl (X : su N) : slSplitReal (Complex.I • suToSl
 theorem slSplitImag_I_smul_suToSl (X : su N) : slSplitImag (Complex.I • suToSl N X) = X := by
   apply Subtype.ext
   rw [val_slSplitImag, SetLike.val_smul, val_suToSl, Matrix.conjTranspose_smul,
-    conjTranspose_eq_neg_of_mem_su X.2, Complex.star_def, Complex.conj_I]
+    conjTranspose_eq_neg_of_mem_su X.property, Complex.star_def, Complex.conj_I]
   ext i j; simp only [Matrix.smul_apply, Matrix.add_apply, Matrix.neg_apply, smul_eq_mul]
   calc (-(Complex.I / 2)) * (Complex.I * (X : Matrix N N ℂ) i j +
         (-Complex.I) * (-(X : Matrix N N ℂ) i j))
@@ -825,8 +831,8 @@ theorem exists_smul_id_of_commute_ad_su (hN : 2 ≤ Fintype.card N) (T : su N �
   have hB_val : (T B : Matrix N N ℂ) = c • (B : Matrix N N ℂ) := by
     simpa [val_suToSl] using congrArg Subtype.val hB_eq
   have hB_conj := congrArg Matrix.conjTranspose hB_val
-  rw [conjTranspose_eq_neg_of_mem_su (T B).2, hB_val, Matrix.conjTranspose_smul,
-    conjTranspose_eq_neg_of_mem_su B.2, smul_neg] at hB_conj
+  rw [conjTranspose_eq_neg_of_mem_su (T B).property, hB_val, Matrix.conjTranspose_smul,
+    conjTranspose_eq_neg_of_mem_su B.property, smul_neg] at hB_conj
   have hc_star : (c - star c) • (B : Matrix N N ℂ) = 0 := by
     rw [sub_smul, sub_eq_zero]; exact neg_inj.mp hB_conj
   have hc_sub : c - star c = 0 := by
@@ -840,7 +846,7 @@ theorem exists_smul_id_of_commute_ad_su (hN : 2 ≤ Fintype.card N) (T : su N �
   refine ⟨c.re, LinearMap.ext fun X ↦ suToSl_injective N ?_⟩
   have hX : complexifyEndSu T (suToSl N X) = c • suToSl N X := DFunLike.congr_fun hc (suToSl N X)
   rw [complexifyEndSu_suToSl, hc_real] at hX
-  apply Subtype.ext; change (T X : Matrix N N ℂ) = (c.re • X : su N).1
+  apply Subtype.ext; change (T X : Matrix N N ℂ) = (c.re • X : su N).val
   simpa [val_suToSl, SetLike.val_smul, Complex.real_smul] using congrArg Subtype.val hX
 
 /-- Characterization of `ad`-commuting real endomorphisms of `su N` via `⁅T, ad X⁆ = 0`. -/

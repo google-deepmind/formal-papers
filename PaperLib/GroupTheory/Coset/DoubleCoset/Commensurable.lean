@@ -200,7 +200,8 @@ theorem leftCoset_out_mul_injective (H K : Subgroup G) (a : G) :
 private def doubleCosetQuotientProdOfRepFun (H K : Subgroup G) (a : G)
     (r : H ⧸ (MulAut.conj a • K).subgroupOf H → H)
     (p : (H ⧸ (MulAut.conj a • K).subgroupOf H) × K) : doubleCoset a (H : Set G) K :=
-  ⟨(r p.1 : G) * a * (p.2 : G), mem_doubleCoset.mpr ⟨r p.1, (r p.1).2, p.2, p.2.2, rfl⟩⟩
+  ⟨(r p.1 : G) * a * (p.2 : G), mem_doubleCoset.mpr ⟨r p.1, (r p.1).property, p.2, p.2.property,
+    rfl⟩⟩
 
 private lemma doubleCosetQuotientProdOfRepFun_bijective (H K : Subgroup G) (a : G)
     (r : H ⧸ (MulAut.conj a • K).subgroupOf H → H)
@@ -216,7 +217,7 @@ private lemma doubleCosetQuotientProdOfRepFun_bijective (H K : Subgroup G) (a : 
         rw [inv_mul_eq_iff_eq_mul, ← mul_assoc, eq_mul_inv_iff_mul_eq]
         exact heq.symm
       rw [hmul]
-      exact K.mul_mem k₁.2 (K.inv_mem k₂.2)
+      exact K.mul_mem k₁.property (K.inv_mem k₂.property)
     have hij : i = j := leftCoset_mul_injective_of_rep H K a hr hcoset
     subst hij
     exact Prod.ext rfl (Subtype.ext (mul_left_cancel heq))
@@ -248,7 +249,7 @@ theorem doubleCosetEquivQuotientProdOfRep_def (H K : Subgroup G) (a : G)
     (hr : ∀ i, (r i : H ⧸ (MulAut.conj a • K).subgroupOf H) = i)
     (i : H ⧸ (MulAut.conj a • K).subgroupOf H) (k : K) :
     doubleCosetEquivQuotientProdOfRep H K a r hr (i, k) =
-      ⟨(r i : G) * a * (k : G), mem_doubleCoset.mpr ⟨r i, (r i).2, k, k.2, rfl⟩⟩ :=
+      ⟨(r i : G) * a * (k : G), mem_doubleCoset.mpr ⟨r i, (r i).property, k, k.property, rfl⟩⟩ :=
   (rfl)
 
 /-- Underlying group element of `PaperLib.DoubleCoset.doubleCosetEquivQuotientProdOfRep` at
@@ -294,7 +295,8 @@ $(i, k)$. -/
 theorem doubleCosetEquivQuotientProd_def (H K : Subgroup G) (a : G)
     (i : H ⧸ (MulAut.conj a • K).subgroupOf H) (k : K) :
     doubleCosetEquivQuotientProd H K a (i, k) =
-      ⟨(i.out : G) * a * (k : G), mem_doubleCoset.mpr ⟨i.out, i.out.2, k, k.2, rfl⟩⟩ :=
+      ⟨(i.out : G) * a * (k : G), mem_doubleCoset.mpr ⟨i.out, i.out.property, k, k.property,
+        rfl⟩⟩ :=
   (rfl)
 
 /-- Underlying group element of `PaperLib.DoubleCoset.doubleCosetEquivQuotientProd` at $(i, k)$. -/
@@ -337,11 +339,11 @@ theorem finite_doubleCoset_iff (H K : Subgroup G) (a : G) :
   rw [← Set.finite_coe_iff]
   refine ⟨fun hfin ↦ ⟨?_, ?_⟩, fun ⟨hH, hK⟩ ↦ ?_⟩
   · refine Finite.of_injective
-      (fun h : H ↦ (⟨(h : G) * a * 1, mem_doubleCoset.mpr ⟨h, h.2, 1, K.one_mem, rfl⟩⟩ :
+      (fun h : H ↦ (⟨(h : G) * a * 1, mem_doubleCoset.mpr ⟨h, h.property, 1, K.one_mem, rfl⟩⟩ :
         doubleCoset a (H : Set G) K)) fun h₁ h₂ heq ↦ Subtype.ext ?_
     exact mul_right_cancel (mul_right_cancel (congrArg Subtype.val heq))
   · refine Finite.of_injective
-      (fun k : K ↦ (⟨1 * a * (k : G), mem_doubleCoset.mpr ⟨1, H.one_mem, k, k.2, rfl⟩⟩ :
+      (fun k : K ↦ (⟨1 * a * (k : G), mem_doubleCoset.mpr ⟨1, H.one_mem, k, k.property, rfl⟩⟩ :
         doubleCoset a (H : Set G) K)) fun k₁ k₂ heq ↦ Subtype.ext ?_
     exact mul_left_cancel (congrArg Subtype.val heq)
   · exact Finite.of_equiv _ (doubleCosetEquivQuotientProd H K a)
@@ -437,8 +439,8 @@ noncomputable def quotientEquivLeftCosetOrbit (H K : Subgroup G) :
     Quotient (K : Set G) H ≃ MulAction.orbitRel.Quotient K (G ⧸ H) where
   toFun := quotientToLeftCosetOrbit H K
   invFun := leftCosetOrbitToQuotient H K
-  left_inv q := Quotient.inductionOn' q fun _ ↦ rfl
-  right_inv q := Quotient.inductionOn' q fun c ↦ QuotientGroup.induction_on c fun _ ↦ rfl
+  left_inv q := Quotient.inductionOn q fun _ ↦ rfl
+  right_inv q := Quotient.inductionOn q fun c ↦ QuotientGroup.induction_on c fun _ ↦ rfl
 
 /-- `PaperLib.DoubleCoset.quotientEquivLeftCosetOrbit` sends the double coset $K g H$ to the
 $K$-orbit of $g H$. -/
@@ -472,15 +474,15 @@ private lemma quotientStabilizerToOrbit_bijective {X : Type*} [MulAction G X]
     Function.Bijective (quotientStabilizerToOrbit K x₀) := by
   refine ⟨?_, ?_⟩
   · intro q₁ q₂ h
-    induction q₁ using Quotient.inductionOn' with
+    induction q₁ using Quotient.inductionOn with
     | h a =>
-      induction q₂ using Quotient.inductionOn' with
+      induction q₂ using Quotient.inductionOn with
       | h b =>
         have horb : MulAction.orbitRel K X (a • x₀) (b • x₀) := Quotient.exact' h
         exact (TauCeti.doubleCosetMk_eq_mk_iff_mem K (MulAction.stabilizer G x₀) b a).mpr
           ((TauCeti.orbitRel_smul_iff_mem_doubleCoset_stabilizer K x₀ a b).mp horb)
   · intro q
-    induction q using Quotient.inductionOn' with
+    induction q using Quotient.inductionOn with
     | h x =>
       obtain ⟨g, rfl⟩ := MulAction.exists_smul_eq G x₀ x
       exact ⟨mk K (MulAction.stabilizer G x₀) g, rfl⟩
@@ -544,7 +546,7 @@ theorem card_quotient_self_eq_two_iff (B : Subgroup G) :
   rw [Nat.card_eq_two_iff' (mk B B 1)]
   refine ⟨?_, ?_⟩
   · rintro ⟨q, hq1, huniq⟩
-    induction q using Quotient.inductionOn' with
+    induction q using Quotient.inductionOn with
     | h w =>
       have hw : w ∉ B := fun hwB ↦ hq1 ((TauCeti.doubleCosetMk_eq_mk_one_iff_mem B w).mpr hwB)
       refine ⟨w, hw, fun g hg ↦ ?_⟩
@@ -554,7 +556,7 @@ theorem card_quotient_self_eq_two_iff (B : Subgroup G) :
   · rintro ⟨w, hw, hcell⟩
     refine ⟨mk B B w, fun h ↦ hw ((TauCeti.doubleCosetMk_eq_mk_one_iff_mem B w).mp h),
       fun q hq ↦ ?_⟩
-    induction q using Quotient.inductionOn' with
+    induction q using Quotient.inductionOn with
     | h g =>
       have hg : g ∉ B := fun hgB ↦ hq ((TauCeti.doubleCosetMk_eq_mk_one_iff_mem B g).mpr hgB)
       exact (TauCeti.doubleCosetMk_eq_mk_iff_mem B B w g).mpr (hcell g hg)
@@ -592,7 +594,7 @@ theorem card_quotient_stabilizer_eq_two_iff_isMultiplyPretransitive {X : Type*} 
       rw [MulAction.orbitRel_apply, MulAction.mem_orbit_iff] at horb
       obtain ⟨b, hb⟩ := horb
       refine ⟨h * (b : G), ?_, ?_⟩
-      · rw [mul_smul, MulAction.mem_stabilizer_iff.mp b.2]
+      · rw [mul_smul, MulAction.mem_stabilizer_iff.mp b.property]
       · rw [mul_smul, ← Subgroup.smul_def, hb, hk, smul_inv_smul]
     intro a b c d hab hcd
     obtain ⟨g₁, ha, hb⟩ := hstep hab

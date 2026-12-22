@@ -76,6 +76,11 @@ unconditional low-girth (`g ≤ 3`) and low-chromatic (`k ≤ 2`) base cases:
 - `SimpleGraph.erdosHajnalSubgraphGirthConjecture_iff_forall`,
   `SimpleGraph.ErdosHajnalSubgraphGirthConjecture.forall_fintype`: full-`ℕ` equivalence and
   universe-polymorphic elimination interface for `ErdosHajnalSubgraphGirthConjecture`.
+
+## References
+
+* Raphael Steiner, *Locally bipartite subgraphs via multicolor Ramsey numbers*, arXiv:2608.02522
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -446,7 +451,7 @@ theorem exists_subgraph_chromaticNumber_ge_and_egirth_ge_of_le_two {V : Type*} (
     have hacyc : H.coe.IsAcyclic := by
       classical
       intro a w hw
-      let f : H.verts → Fin 2 := fun x ↦ if x.1 = u then 0 else 1
+      let f : H.verts → Fin 2 := fun x ↦ if x.val = u then 0 else 1
       have hf : Function.Injective f := by
         rintro ⟨x, hx⟩ ⟨y, hy⟩ hxy
         simp only [H, subgraphOfAdj_verts, Set.mem_insert_iff, Set.mem_singleton_iff] at hx hy

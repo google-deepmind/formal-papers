@@ -61,6 +61,11 @@ regression dependence coefficient:
   diagonal dominance.
 * `ProbabilityTheory.Copula.detteSiburgStoimenov_eq_spearmanFootrule_psi`: identity between
   Chatterjee/Dette–Siburg–Stoimenov dependence and Spearman's footrule via `Ψ`.
+
+## References
+
+* Roman Drnovšek, Damjana Kokol Bukovšek, Nik Stopar, *On diagonal sections of Markov products
+  of copulas*, arXiv:2610.13846 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -83,8 +88,8 @@ private lemma integrable_of_continuous_compact {α : Type*} [TopologicalSpace α
 
 private lemma integral_unitInterval_eq_setIntegral (f : ℝ → ℝ) :
     (∫ u : unitInterval, f u) = ∫ x in Set.Icc (0 : ℝ) 1, f x := by
-  rw [← unitInterval.measurePreserving_coe.map_eq,
-    unitInterval.measurableEmbedding_coe.integral_map]
+  rw [← unitInterval.measurePreserving_subtypeVal.map_eq,
+    unitInterval.measurableEmbedding_subtypeVal.integral_map]
 
 private lemma integral_unitInterval_eq_intervalIntegral (f : ℝ → ℝ) :
     (∫ u : unitInterval, f u) = ∫ x in (0 : ℝ)..1, f x := by
@@ -159,7 +164,7 @@ private lemma cdf_eq_apply_projIcc (C : Copula) (s : ℝ) (v : unitInterval) :
     C.cdf s v = C (Set.projIcc 0 1 zero_le_one s) v := by
   rw [cdf_def]
   congr 1
-  exact Subtype.ext (by simp [Set.projIcc_of_mem zero_le_one v.2])
+  exact Subtype.ext (by simp [Set.projIcc_of_mem zero_le_one v.property])
 
 /-- Monotonicity of horizontal copula partials in the second argument almost everywhere: if
 `v₁ ≤ v₂` in `unitInterval`, then `C.firstPartial u v₁ ≤ C.firstPartial u v₂` for Lebesgue-a.e.
@@ -517,7 +522,8 @@ theorem psi_fgm (θ : ℝ) (hθ : θ ∈ Set.Icc (-1 : ℝ) 1) :
       have hev : (fun s : ℝ ↦ (fgm θ hθ).cdf s u) =ᶠ[𝓝 t]
           fun s ↦ s * u + a * (s - s ^ 2) := by
         filter_upwards [Ioo_mem_nhds ht.1 ht.2] with s hs
-        rw [cdf_of_mem_Icc (fgm θ hθ) (Set.Ioo_subset_Icc_self hs) ⟨u.2.1, u.2.2⟩, fgm_apply]
+        rw [cdf_of_mem_Icc (fgm θ hθ)
+            (Set.Ioo_subset_Icc_self hs) ⟨u.property.1, u.property.2⟩, fgm_apply]
         dsimp only [a]; ring
       have hd_quad : HasDerivAt (fun s : ℝ ↦ s - s ^ 2) (1 - 2 * t) t := by
         simpa [pow_one] using (hasDerivAt_id t).fun_sub (hasDerivAt_pow 2 t)
@@ -529,7 +535,8 @@ theorem psi_fgm (θ : ℝ) (hθ : θ ∈ Set.Icc (-1 : ℝ) 1) :
       have hev : (fun s : ℝ ↦ (fgm θ hθ).cdf s v) =ᶠ[𝓝 t]
           fun s ↦ s * v + b * (s - s ^ 2) := by
         filter_upwards [Ioo_mem_nhds ht.1 ht.2] with s hs
-        rw [cdf_of_mem_Icc (fgm θ hθ) (Set.Ioo_subset_Icc_self hs) ⟨v.2.1, v.2.2⟩, fgm_apply]
+        rw [cdf_of_mem_Icc (fgm θ hθ)
+            (Set.Ioo_subset_Icc_self hs) ⟨v.property.1, v.property.2⟩, fgm_apply]
         dsimp only [b]; ring
       have hd_quad : HasDerivAt (fun s : ℝ ↦ s - s ^ 2) (1 - 2 * t) t := by
         simpa [pow_one] using (hasDerivAt_id t).fun_sub (hasDerivAt_pow 2 t)

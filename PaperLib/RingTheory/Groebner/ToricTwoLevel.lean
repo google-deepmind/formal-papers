@@ -75,6 +75,8 @@ every reverse-lexicographic initial ideal of the associated complex toric ideal
   **58** (2006), 433–445, doi:10.2748/tmj/1163775139, Corollary 2.5.
 - J. Gouveia, P. A. Parrilo, and R. R. Thomas, *Theta bodies for polynomial ideals*, SIAM J.
   Optim. **20** (2010), 2097–2118.
+* J. A. De Loera, C. Hillar, P. N. Malkin, M. Omar, *Recognizing Graph Theoretic Properties with
+  Polynomial Ideals*, arXiv:1002.4435 (2010) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -148,7 +150,7 @@ private theorem eval_totalDegree_le_one_fin_three {p : MvPolynomial (Fin 3) ℝ}
     ext d
     have hcoeff_single (k : Fin 3) (c : ℝ) :
         (C c * X k : MvPolynomial (Fin 3) ℝ).coeff d =
-          if Finsupp.single k 1 = d then c else 0 := by
+          if d = Finsupp.single k 1 then c else 0 := by
       rw [X, C_mul_monomial, mul_one, coeff_monomial]
     have hcoeff_add (a b : MvPolynomial (Fin 3) ℝ) : (a + b).coeff d = a.coeff d + b.coeff d := rfl
     rw [hcoeff_add, hcoeff_add, hcoeff_add, coeff_C, hcoeff_single, hcoeff_single, hcoeff_single]
@@ -163,9 +165,12 @@ private theorem eval_totalDegree_le_one_fin_three {p : MvPolynomial (Fin 3) ℝ}
           · exact h1
           · exact h2
         subst hd0
-        have hn0 : Finsupp.single (0 : Fin 3) 1 ≠ 0 := Finsupp.single_ne_zero.2 one_ne_zero
-        have hn1 : Finsupp.single (1 : Fin 3) 1 ≠ 0 := Finsupp.single_ne_zero.2 one_ne_zero
-        have hn2 : Finsupp.single (2 : Fin 3) 1 ≠ 0 := Finsupp.single_ne_zero.2 one_ne_zero
+        have hn0 : (0 : Fin 3 →₀ ℕ) ≠ Finsupp.single 0 1 :=
+          Ne.symm (Finsupp.single_ne_zero.2 one_ne_zero)
+        have hn1 : (0 : Fin 3 →₀ ℕ) ≠ Finsupp.single 1 1 :=
+          Ne.symm (Finsupp.single_ne_zero.2 one_ne_zero)
+        have hn2 : (0 : Fin 3 →₀ ℕ) ≠ Finsupp.single 2 1 :=
+          Ne.symm (Finsupp.single_ne_zero.2 one_ne_zero)
         simp [hn0, hn1, hn2]
       · have hd1 : d = Finsupp.single 0 1 := by
           ext i
@@ -174,13 +179,11 @@ private theorem eval_totalDegree_le_one_fin_three {p : MvPolynomial (Fin 3) ℝ}
           · simp [h1]
           · simp [h2]
         subst hd1
-        have h10 : (0 : Fin 3 →₀ ℕ) ≠ Finsupp.single 0 1 :=
-          Ne.symm (Finsupp.single_ne_zero.2 one_ne_zero)
-        have h11 : Finsupp.single (1 : Fin 3) 1 ≠ Finsupp.single 0 1 := fun h ↦ by
+        have h11 : Finsupp.single (0 : Fin 3) 1 ≠ Finsupp.single 1 1 := fun h ↦ by
           simpa using congrArg (fun f : Fin 3 →₀ ℕ ↦ f 0) h
-        have h12 : Finsupp.single (2 : Fin 3) 1 ≠ Finsupp.single 0 1 := fun h ↦ by
+        have h12 : Finsupp.single (0 : Fin 3) 1 ≠ Finsupp.single 2 1 := fun h ↦ by
           simpa using congrArg (fun f : Fin 3 →₀ ℕ ↦ f 0) h
-        simp [h10, h11, h12]
+        simp [h11, h12]
       · have hd2 : d = Finsupp.single 1 1 := by
           ext i
           fin_cases i
@@ -188,13 +191,11 @@ private theorem eval_totalDegree_le_one_fin_three {p : MvPolynomial (Fin 3) ℝ}
           · simp [h1]
           · simp [h2]
         subst hd2
-        have h20 : (0 : Fin 3 →₀ ℕ) ≠ Finsupp.single 1 1 :=
-          Ne.symm (Finsupp.single_ne_zero.2 one_ne_zero)
-        have h21 : Finsupp.single (0 : Fin 3) 1 ≠ Finsupp.single 1 1 := fun h ↦ by
+        have h21 : Finsupp.single (1 : Fin 3) 1 ≠ Finsupp.single 0 1 := fun h ↦ by
           simpa using congrArg (fun f : Fin 3 →₀ ℕ ↦ f 1) h
-        have h22 : Finsupp.single (2 : Fin 3) 1 ≠ Finsupp.single 1 1 := fun h ↦ by
+        have h22 : Finsupp.single (1 : Fin 3) 1 ≠ Finsupp.single 2 1 := fun h ↦ by
           simpa using congrArg (fun f : Fin 3 →₀ ℕ ↦ f 1) h
-        simp [h20, h21, h22]
+        simp [h21, h22]
       · have hd3 : d = Finsupp.single 2 1 := by
           ext i
           fin_cases i
@@ -202,27 +203,25 @@ private theorem eval_totalDegree_le_one_fin_three {p : MvPolynomial (Fin 3) ℝ}
           · simp [h1]
           · simp [h2]
         subst hd3
-        have h30 : (0 : Fin 3 →₀ ℕ) ≠ Finsupp.single 2 1 :=
-          Ne.symm (Finsupp.single_ne_zero.2 one_ne_zero)
-        have h31 : Finsupp.single (0 : Fin 3) 1 ≠ Finsupp.single 2 1 := fun h ↦ by
+        have h31 : Finsupp.single (2 : Fin 3) 1 ≠ Finsupp.single 0 1 := fun h ↦ by
           simpa using congrArg (fun f : Fin 3 →₀ ℕ ↦ f 2) h
-        have h32 : Finsupp.single (1 : Fin 3) 1 ≠ Finsupp.single 2 1 := fun h ↦ by
+        have h32 : Finsupp.single (2 : Fin 3) 1 ≠ Finsupp.single 1 1 := fun h ↦ by
           simpa using congrArg (fun f : Fin 3 →₀ ℕ ↦ f 2) h
-        simp [h30, h31, h32]
+        simp [h31, h32]
     · have hd_not : d ∉ p.support := fun hd ↦ hsum <| by
         have hle := (MvPolynomial.le_totalDegree hd).trans hp
         simpa [Finsupp.sum_fintype, Fin.sum_univ_three, add_assoc] using hle
       have hpc : p.coeff d = 0 := notMem_support_iff.1 hd_not
-      have hne0 : 0 ≠ d := fun h ↦ by
+      have hne0 : d ≠ 0 := fun h ↦ by
         subst h
         simp at hsum
-      have hnes0 : Finsupp.single (0 : Fin 3) 1 ≠ d := fun h ↦ by
+      have hnes0 : d ≠ Finsupp.single (0 : Fin 3) 1 := fun h ↦ by
         subst h
         simp at hsum
-      have hnes1 : Finsupp.single (1 : Fin 3) 1 ≠ d := fun h ↦ by
+      have hnes1 : d ≠ Finsupp.single (1 : Fin 3) 1 := fun h ↦ by
         subst h
         simp at hsum
-      have hnes2 : Finsupp.single (2 : Fin 3) 1 ≠ d := fun h ↦ by
+      have hnes2 : d ≠ Finsupp.single (2 : Fin 3) 1 := fun h ↦ by
         subst h
         simp at hsum
       simp [hpc, hne0, hnes0, hnes1, hnes2]
@@ -245,7 +244,7 @@ theorem toricIdeal_fin_one_eq_bot {σ : Type*} (R : Type*) [CommRing R]
   obtain ⟨j, hj⟩ := Finsupp.ne_iff.mp ha
   have hcoord := congrArg (fun f : σ →₀ ℕ ↦ f j) huv
   simp only [Finsupp.linearCombination_apply, Finsupp.sum_fintype, Finset.univ_unique,
-    Fin.default_eq_zero, Finset.sum_singleton, Finsupp.smul_apply, smul_eq_mul,
+    Fin.default_eq_zero, Finset.sum_singleton, smul_apply, smul_eq_mul,
     zero_smul, implies_true] at hcoord
   have hu0 : u 0 = v 0 := Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero hj) hcoord
   have huv_eq : u = v := Finsupp.ext fun i ↦ (Subsingleton.elim i 0) ▸ hu0
@@ -489,7 +488,7 @@ private theorem toricTrapezoid_linearCombination_eq_imp {α β : Fin 4 →₀ �
   have hc0 := hc 0
   have hc1 := hc 1
   have hc2 := hc 2
-  simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul,
+  simp only [FunLike.coe_add, Pi.add_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
     toricTrapezoid_zero, toricTrapezoid_one, toricTrapezoid_two, toricTrapezoid_three,
     Finsupp.single_eq_same,
     Finsupp.single_eq_of_ne (by decide : (0 : Fin 3) ≠ 1),
@@ -628,14 +627,14 @@ theorem toricTrapezoid_not_isSquarefree_and_not_isTwoLevel :
           (Finsupp.linearCombination ℕ toricTrapezoid β) = f.coeff β := by
       conv_lhs => rw [f.as_sum, map_sum]
       simp only [TauCeti.aeval_single_monomial, AddMonoidAlgebra.coeff_sum,
-        AddMonoidAlgebra.coeff_single, Finset.sum_apply']
+        AddMonoidAlgebra.coeff_single, sum_apply]
       simp_rw [Finsupp.single_apply]
       rw [Finset.sum_eq_single β]
       · simp
       · intro α _ hαβ
         rw [ite_eq_right]
         intro heq
-        exact hαβ (toricTrapezoid_linearCombination_eq_imp hfdeg heq)
+        exact hαβ (toricTrapezoid_linearCombination_eq_imp hfdeg heq.symm)
       · intro hnot
         exact absurd hβ_mem hnot
     rw [hcoeff_sum] at hcoeff_ev

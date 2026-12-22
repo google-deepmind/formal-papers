@@ -80,6 +80,8 @@ and competitive specializations on `ℝ × ℝ`, and global monotone box converg
 - E. Norman Dancer and Peter Hess, *Stability of fixed points for order-preserving discrete-time
   dynamical systems*, Journal für die reine und angewandte Mathematik 419 (1991), 125–139.
   DOI: `10.1515/crll.1991.419.125`.
+* Z.S. Boxonov, *Global Dynamics of a Discrete Mosquito Model with Allee Effect*,
+  arXiv:2407.01969 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

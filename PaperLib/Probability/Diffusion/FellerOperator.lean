@@ -540,10 +540,10 @@ $\Psi(x) = (x - x_0)^2$. -/
       (fun y _ ↦ (((hasDerivAt_id y).sub_const x₀).pow 2).congr_deriv (by simp))
       ((continuous_const.mul (continuous_id.sub continuous_const)).intervalIntegrable a b)
   rw [fellerPotential_def, stieltjes_id_measure]; split_ifs with hx
-  · rw [← intervalIntegral.integral_of_le hx]
-    simpa [show ∀ y : ℝ, ((2 : ℝ≥0) • StieltjesFunction.id) y -
-      ((2 : ℝ≥0) • StieltjesFunction.id) x₀ = 2 * (y - x₀) from fun y ↦ by
-        change (2 : ℝ) * y - (2 : ℝ) * x₀ = 2 * (y - x₀); ring] using hftc x₀ x
+  · have hpos : ∀ y : ℝ, ((2 : ℝ≥0) • StieltjesFunction.id) y -
+        ((2 : ℝ≥0) • StieltjesFunction.id) x₀ = 2 * (y - x₀) := fun y ↦ by
+      change (2 : ℝ) * y - (2 : ℝ) * x₀ = 2 * (y - x₀); ring
+    simp_rw [hpos, ← intervalIntegral.integral_of_le hx, hftc x₀ x]; ring
   · push Not at hx
     have hneg : ∀ y : ℝ, ((2 : ℝ≥0) • StieltjesFunction.id) x₀ -
         ((2 : ℝ≥0) • StieltjesFunction.id) y = -(2 * (y - x₀)) := fun y ↦ by

@@ -31,6 +31,11 @@ an internal equivalence in `UnitaryCat`.
   `CategoryTheory.UnitaryCat.nonempty_unitEquivalence_iff`,
   `CategoryTheory.UnitaryCat.unitEquivalenceOfThin`: pre-unitary objects, the strict 2-adjunction
   `forgetToInvolutiveCat ⊣ coreflector`, and sharp unit equivalence criteria.
+
+## References
+
+* Robin Cockett, Durgesh Kumar, Priyaa Varshinee Srinivasan, *Unitary, Inner product, and Dagger
+  categories*, arXiv:2603.27614 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

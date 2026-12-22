@@ -24,6 +24,11 @@ This module proves the small-$n$ and large-$m$ coprime partner count bounds:
 
 - `Nat.le_card_filter_coprimeIntervalLB_of_lt_300`
 - `Nat.le_card_filter_coprimeIntervalLB_of_large_m`
+
+## References
+
+* Holly Carter, N. Bradley Fox, *Odd Prime Graph Labelings*, arXiv:2208.08488 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -813,7 +818,7 @@ private lemma div_totient_sub_one_le {n i : ℕ} (hi : i < n) :
   have hsub : P.image (fun T ↦ ∏ p ∈ T, p) ⊆
       (oddSqfreeSet n).filter (fun e ↦ e ∣ 2 * i + 1) := fun e he ↦ by
     rcases Finset.mem_image.mp he with ⟨T, hT, rfl⟩; have hT' := hTp T hT
-    rcases Finset.nonempty_iff_ne_empty.mpr (Finset.mem_erase.mp hT).1 with ⟨p₀, hp₀⟩
+    rcases Finset.ne_empty_iff_nonempty.mp (Finset.mem_erase.mp hT).1 with ⟨p₀, hp₀⟩
     have he1 : 1 < ∏ p ∈ T, p := (hT' p₀ hp₀).one_lt.trans_le
       (Finset.single_le_prod (fun _ h ↦ (hT' _ h).one_lt.le) hp₀)
     have hedvd : ∏ p ∈ T, p ∣ 2 * i + 1 := (Finset.prod_dvd_prod_of_subset _ _ id

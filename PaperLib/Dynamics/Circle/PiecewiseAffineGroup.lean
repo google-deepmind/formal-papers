@@ -41,6 +41,11 @@ inside `UnitAddCircle ≃ₜ UnitAddCircle`.
   `Dynamics.neg_notMem_paffPosCircleSubgroup`, `Dynamics.exists_nonrot_mem_paffPosCircleSubgroup`:
   membership of rigid rotations and piecewise-linear node interpolations, together with nontrivial
   separation witnesses.
+
+## References
+
+* Juliusz Banecki, Tomasz Szarek, *Distortion in the group of circle homeomorphisms*,
+  arXiv:2104.11973 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

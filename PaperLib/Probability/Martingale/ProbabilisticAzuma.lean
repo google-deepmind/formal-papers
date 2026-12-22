@@ -57,6 +57,11 @@ nonnegative step bounds `b c : ℕ → ℝ`, and `0 ≤ r` satisfying `b i * √
 * `MeasureTheory.measureReal_exists_family_abs_sub_gt_lt_of_prob_bounded_increments`
 * `MeasureTheory.exists_nontrivial_probAzuma_witness`
 * `MeasureTheory.exists_counterexample_oneBased_probAzuma`
+
+## References
+
+* Sreejeet Maity, Aritra Mitra, *Corruption-Tolerant Asynchronous Q-Learning with Near-Optimal
+  Rates*, arXiv:2509.08933 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1307,7 +1312,7 @@ theorem exists_nontrivial_probAzuma_witness :
       calc
         (4 : ℝ) = (2 : ℝ) ^ 2 := by norm_num
         _ < (Real.exp 1) ^ 2 := by gcongr
-        _ = Real.exp 2 := by rw [← Real.exp_nat_mul]; norm_num
+        _ = Real.exp 2 := by rw [← Real.exp_natCast_mul]; norm_num
     simpa [Real.log_exp] using Real.log_lt_log (by norm_num) h4
   have hsqrt_lt : Real.sqrt (32 * c 0 ^ 2 * Real.log (2 / δ)) < 80 := by
     have hsq_lt : 32 * c 0 ^ 2 * Real.log (2 / δ) < 80 ^ 2 := by

@@ -34,6 +34,11 @@ independent of `loebLower n N B`, and derives their i.i.d. product law across al
 * `UniformHypergraphon.lowerIdxEquivBounded`
 * `UniformHypergraphon.symmUniformRV`
 * `UniformHypergraphon.symmUniformRV_joint_pi`
+
+## References
+
+* Oleg Pikhurko, *On the Limit of the Positive $\ell$-Degree Turán Problem*, arXiv:2302.08123
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -109,7 +114,7 @@ private lemma tsum_binary_fract_eq {y : ℝ} (hy0 : 0 ≤ y) (hy1 : y < 1) :
   exact tendsto_nhds_unique htend1 htend2
 
 private noncomputable def dyadicLeft (K : ℕ) (b : Fin K → Bool) : ℝ :=
-  ∑ j : Fin K, if b j then (2⁻¹ : ℝ) ^ (j.1 + 1) else 0
+  ∑ j : Fin K, if b j then (2⁻¹ : ℝ) ^ (j.val + 1) else 0
 
 private noncomputable def dyadicIco (K : ℕ) (b : Fin K → Bool) : Set ℝ :=
   Set.Ico (dyadicLeft K b) (dyadicLeft K b + (2⁻¹ : ℝ) ^ K)
@@ -126,36 +131,36 @@ private lemma dyadicLeft_sep {K : ℕ} {a c : Fin K → Bool} (hdiff : ∃ j : F
     exact not_lt.mpr (Finset.min'_le S j (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hne⟩)) hj
   have htail : ∀ g : Fin K → Bool,
       (∑ j ∈ Finset.univ.filter (fun j : Fin K ↦ j₀ < j),
-        if g j then (2⁻¹ : ℝ) ^ (j.1 + 1) else 0) ≤
-        (2⁻¹ : ℝ) ^ (j₀.1 + 1) - (2⁻¹ : ℝ) ^ K := fun g ↦ by
+        if g j then (2⁻¹ : ℝ) ^ (j.val + 1) else 0) ≤
+        (2⁻¹ : ℝ) ^ (j₀.val + 1) - (2⁻¹ : ℝ) ^ K := fun g ↦ by
     calc (∑ j ∈ Finset.univ.filter (fun j : Fin K ↦ j₀ < j),
-            if g j then (2⁻¹ : ℝ) ^ (j.1 + 1) else 0)
-        ≤ ∑ m ∈ Finset.Ico (j₀.1 + 1) K, (2⁻¹ : ℝ) ^ (m + 1) := by
-          refine (Finset.sum_le_sum (g := fun j : Fin K ↦ (2⁻¹ : ℝ) ^ (j.1 + 1))
+            if g j then (2⁻¹ : ℝ) ^ (j.val + 1) else 0)
+        ≤ ∑ m ∈ Finset.Ico (j₀.val + 1) K, (2⁻¹ : ℝ) ^ (m + 1) := by
+          refine (Finset.sum_le_sum (g := fun j : Fin K ↦ (2⁻¹ : ℝ) ^ (j.val + 1))
             fun j _ ↦ by cases g j <;> simp).trans_eq ?_
-          refine Finset.sum_bij (fun (j : Fin K) _ ↦ j.1)
-            (fun j hj ↦ Finset.mem_Ico.mpr ⟨Nat.succ_le_of_lt (Finset.mem_filter.mp hj).2, j.2⟩)
+          refine Finset.sum_bij (fun (j : Fin K) _ ↦ j.val)
+            (fun j hj ↦ Finset.mem_Ico.mpr ⟨Nat.succ_le_of_lt (Finset.mem_filter.mp hj).2, j.isLt⟩)
             (fun _ _ _ _ h ↦ Fin.ext h)
             (fun m hm ↦ ⟨⟨m, (Finset.mem_Ico.mp hm).2⟩,
               Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_Ico.mp hm).1⟩, rfl⟩)
             (fun _ _ ↦ rfl)
-      _ = (2⁻¹ : ℝ) ^ (j₀.1 + 1) - (2⁻¹ : ℝ) ^ K := by
+      _ = (2⁻¹ : ℝ) ^ (j₀.val + 1) - (2⁻¹ : ℝ) ^ K := by
           have hsum : ∀ d : ℕ,
-              ∑ m ∈ Finset.Ico (j₀.1 + 1) (j₀.1 + 1 + d), (2⁻¹ : ℝ) ^ (m + 1) =
-                (2⁻¹ : ℝ) ^ (j₀.1 + 1) - (2⁻¹ : ℝ) ^ (j₀.1 + 1 + d) := fun d ↦ by
+              ∑ m ∈ Finset.Ico (j₀.val + 1) (j₀.val + 1 + d), (2⁻¹ : ℝ) ^ (m + 1) =
+                (2⁻¹ : ℝ) ^ (j₀.val + 1) - (2⁻¹ : ℝ) ^ (j₀.val + 1 + d) := fun d ↦ by
             induction d with
             | zero => simp
             | succ d ih =>
                 rw [← Nat.add_assoc, Finset.sum_Ico_succ_top (by omega), ih, pow_succ]; ring
-          obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le (j₀.2 : j₀.1 + 1 ≤ K)
+          obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le (j₀.isLt : j₀.val + 1 ≤ K)
           simpa [hd] using hsum d
   have hdecomp : ∀ g : Fin K → Bool,
       dyadicLeft K g =
         (∑ j ∈ Finset.univ.filter (fun j : Fin K ↦ j < j₀),
-          if g j then (2⁻¹ : ℝ) ^ (j.1 + 1) else 0) +
-        (if g j₀ then (2⁻¹ : ℝ) ^ (j₀.1 + 1) else 0) +
+          if g j then (2⁻¹ : ℝ) ^ (j.val + 1) else 0) +
+        (if g j₀ then (2⁻¹ : ℝ) ^ (j₀.val + 1) else 0) +
         (∑ j ∈ Finset.univ.filter (fun j : Fin K ↦ j₀ < j),
-          if g j then (2⁻¹ : ℝ) ^ (j.1 + 1) else 0) := fun g ↦ by
+          if g j then (2⁻¹ : ℝ) ^ (j.val + 1) else 0) := fun g ↦ by
     dsimp only [dyadicLeft]
     have hpart1 : (Finset.univ : Finset (Fin K)) =
         Finset.univ.filter (fun j : Fin K ↦ j ≤ j₀) ∪
@@ -171,9 +176,9 @@ private lemma dyadicLeft_sep {K : ℕ} {a c : Fin K → Bool} (hdiff : ∃ j : F
     ring
   have hpre :
       (∑ j ∈ Finset.univ.filter (fun j : Fin K ↦ j < j₀),
-        if a j then (2⁻¹ : ℝ) ^ (j.1 + 1) else 0) =
+        if a j then (2⁻¹ : ℝ) ^ (j.val + 1) else 0) =
       (∑ j ∈ Finset.univ.filter (fun j : Fin K ↦ j < j₀),
-        if c j then (2⁻¹ : ℝ) ^ (j.1 + 1) else 0) :=
+        if c j then (2⁻¹ : ℝ) ^ (j.val + 1) else 0) :=
     Finset.sum_congr rfl fun j hj ↦ by rw [hagree j (Finset.mem_filter.mp hj).2]
   cases ha : a j₀ <;> cases hc : c j₀
   · exact absurd (ha.trans hc.symm) hj₀_ne
@@ -181,14 +186,14 @@ private lemma dyadicLeft_sep {K : ℕ} {a c : Fin K → Bool} (hdiff : ∃ j : F
     simp only [Bool.false_eq_true, ↓reduceIte, add_zero]
     have := htail a
     have : 0 ≤ ∑ j ∈ Finset.univ.filter (fun j : Fin K ↦ j₀ < j),
-        if c j then (2⁻¹ : ℝ) ^ (j.1 + 1) else 0 :=
+        if c j then (2⁻¹ : ℝ) ^ (j.val + 1) else 0 :=
       Finset.sum_nonneg fun j _ ↦ by cases c j <;> positivity
     linarith
   · right; rw [hdecomp a, hdecomp c, hpre, ha, hc]
     simp only [Bool.false_eq_true, ↓reduceIte, add_zero]
     have := htail c
     have : 0 ≤ ∑ j ∈ Finset.univ.filter (fun j : Fin K ↦ j₀ < j),
-        if a j then (2⁻¹ : ℝ) ^ (j.1 + 1) else 0 :=
+        if a j then (2⁻¹ : ℝ) ^ (j.val + 1) else 0 :=
       Finset.sum_nonneg fun j _ ↦ by cases a j <;> positivity
     linarith
   · exact absurd (ha.trans hc.symm) hj₀_ne
@@ -196,15 +201,15 @@ private lemma dyadicLeft_sep {K : ℕ} {a c : Fin K → Bool} (hdiff : ∃ j : F
 private lemma mem_dyadicIco_iff_bits {f : ℕ → Bool} {K : ℕ} (b : Fin K → Bool)
     (hnot1 : ∃ j : ℕ, K ≤ j ∧ f j = false) :
     (∑' j : ℕ, (2⁻¹ : ℝ) ^ (j + 1) * if f j then (1 : ℝ) else 0) ∈ dyadicIco K b ↔
-      ∀ j : Fin K, f j.1 = b j := by
+      ∀ j : Fin K, f j.val = b j := by
   have hsumm := summable_bit_series (fun j ↦ f j = true)
   have hsplit : (∑' j : ℕ, (2⁻¹ : ℝ) ^ (j + 1) * if f j then (1 : ℝ) else 0) =
-      dyadicLeft K (fun j : Fin K ↦ f j.1) +
+      dyadicLeft K (fun j : Fin K ↦ f j.val) +
         ∑' r : ℕ, (2⁻¹ : ℝ) ^ (r + K + 1) * if f (r + K) then (1 : ℝ) else 0 := by
     rw [← hsumm.sum_add_tsum_nat_add K,
       ← Fin.sum_univ_eq_sum_range (fun i : ℕ ↦ (2⁻¹ : ℝ) ^ (i + 1) * if f i then (1 : ℝ) else 0) K]
     dsimp only [dyadicLeft]; congr 1
-    refine Finset.sum_congr rfl fun j _ ↦ ?_; by_cases h : f j.1 <;> simp [h]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_; by_cases h : f j.val <;> simp [h]
   have htail_nn : 0 ≤ ∑' r : ℕ, (2⁻¹ : ℝ) ^ (r + K + 1) * if f (r + K) then (1 : ℝ) else 0 :=
     tsum_nonneg fun r ↦ by cases f (r + K) <;> positivity
   have htail_lt : (∑' r : ℕ, (2⁻¹ : ℝ) ^ (r + K + 1) * if f (r + K) then (1 : ℝ) else 0) <
@@ -229,7 +234,7 @@ private lemma mem_dyadicIco_iff_bits {f : ℕ → Bool} {K : ℕ} (b : Fin K →
   · rw [dyadicIco, Set.mem_Ico] at hmem; by_contra hnot; push Not at hnot
     rcases dyadicLeft_sep hnot with hle1 | hle2 <;>
       linarith [hsplit, htail_nn, htail_lt, hmem.1, hmem.2]
-  · rw [dyadicIco, Set.mem_Ico, hsplit, (funext hall : (fun j : Fin K ↦ f j.1) = b)]
+  · rw [dyadicIco, Set.mem_Ico, hsplit, (funext hall : (fun j : Fin K ↦ f j.val) = b)]
     exact ⟨by linarith, by linarith⟩
 
 private lemma dyadicLeft_nonneg (K : ℕ) (b : Fin K → Bool) : 0 ≤ dyadicLeft K b :=
@@ -258,7 +263,7 @@ private lemma dyadicIco_disjoint {K : ℕ} {b₁ b₂ : Fin K → Bool} (hne : b
 private lemma mem_dyadicIco_iff_fract_bits {y : ℝ} (hy : y ∈ Set.Ico (0 : ℝ) 1)
     {K : ℕ} (b : Fin K → Bool) :
     y ∈ dyadicIco K b ↔
-      ∀ i : Fin K, decide ((2⁻¹ : ℝ) ≤ Int.fract ((2 : ℝ) ^ i.1 * y)) = b i := by
+      ∀ i : Fin K, decide ((2⁻¹ : ℝ) ≤ Int.fract ((2 : ℝ) ^ i.val * y)) = b i := by
   let p : ℕ → Bool := fun j ↦ decide ((2⁻¹ : ℝ) ≤ Int.fract ((2 : ℝ) ^ j * y))
   have hp : ∀ j : ℕ, p j = true ↔ (2⁻¹ : ℝ) ≤ Int.fract ((2 : ℝ) ^ j * y) :=
     fun _ ↦ decide_eq_true_iff
@@ -268,7 +273,7 @@ private lemma mem_dyadicIco_iff_fract_bits {y : ℝ} (hy : y ∈ Set.Ico (0 : �
         ({t : ℝ | (1 / 2 : ℝ) ≤ Int.fract ((2 : ℝ) ^ j * t)}.indicator (1 : ℝ → ℝ) y)) := by
       convert summable_bit_series (fun j ↦ (2⁻¹ : ℝ) ≤ Int.fract ((2 : ℝ) ^ j * y)) using 1
       ext j; simp only [one_div]; by_cases h : (2⁻¹ : ℝ) ≤ Int.fract ((2 : ℝ) ^ j * y) <;> simp [h]
-    let b₀ : Fin K → Bool := fun j ↦ p j.1
+    let b₀ : Fin K → Bool := fun j ↦ p j.val
     have hsum1 :
         (∑' j : ℕ, (2⁻¹ : ℝ) ^ (j + 1) *
           ({t : ℝ | (1 / 2 : ℝ) ≤ Int.fract ((2 : ℝ) ^ j * t)}.indicator (1 : ℝ → ℝ) y)) =
@@ -278,11 +283,11 @@ private lemma mem_dyadicIco_iff_fract_bits {y : ℝ} (hy : y ∈ Set.Ico (0 : �
           ({t : ℝ | (1 / 2 : ℝ) ≤ Int.fract ((2 : ℝ) ^ i * t)}.indicator (1 : ℝ → ℝ) y)) K]
       congr 1
       · refine Finset.sum_congr rfl fun j _ ↦ ?_
-        by_cases h : (1 / 2 : ℝ) ≤ Int.fract ((2 : ℝ) ^ j.1 * y)
+        by_cases h : (1 / 2 : ℝ) ≤ Int.fract ((2 : ℝ) ^ j.val * y)
         · rw [Set.indicator_of_mem h]
-          simp [b₀, hp, show (2⁻¹ : ℝ) ≤ Int.fract ((2 : ℝ) ^ j.1 * y) by linarith]
+          simp [b₀, hp, show (2⁻¹ : ℝ) ≤ Int.fract ((2 : ℝ) ^ j.val * y) by linarith]
         · rw [Set.indicator_of_notMem h]
-          simp [b₀, hp, show ¬ ((2⁻¹ : ℝ) ≤ Int.fract ((2 : ℝ) ^ j.1 * y)) by linarith]
+          simp [b₀, hp, show ¬ ((2⁻¹ : ℝ) ≤ Int.fract ((2 : ℝ) ^ j.val * y)) by linarith]
       · simp_rw [show ∀ r : ℕ, (2⁻¹ : ℝ) ^ (r + K + 1) *
           ({t : ℝ | (1 / 2 : ℝ) ≤ Int.fract ((2 : ℝ) ^ (r + K) * t)}.indicator (1 : ℝ → ℝ) y) =
           (2⁻¹ : ℝ) ^ K * ((2⁻¹ : ℝ) * (2⁻¹ : ℝ) ^ r) from fun r ↦ by
@@ -295,14 +300,14 @@ private lemma mem_dyadicIco_iff_fract_bits {y : ℝ} (hy : y ∈ Set.Ico (0 : �
     have hts := tsum_binary_fract_eq hy.1 hy.2
     simp only [one_div] at hsum1 hts; rw [hsum1] at hts
     have hint_val : (2 : ℝ) ^ K * y =
-        ((∑ j : Fin K, if b₀ j then 2 ^ (K - (j.1 + 1)) else 0) + 1 : ℕ) := by
+        ((∑ j : Fin K, if b₀ j then 2 ^ (K - (j.val + 1)) else 0) + 1 : ℕ) := by
       rw [← hts, mul_add, dyadicLeft, Finset.mul_sum]; push_cast; congr 1
       · refine Finset.sum_congr rfl fun j _ ↦ ?_; cases b₀ j
         · simp
         · simp only [↓reduceIte, inv_pow]
-          obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le (j.2 : j.1 + 1 ≤ K)
-          rw [show K - (j.1 + 1) = d by omega, congrArg ((2 : ℝ) ^ ·) hd, pow_add]
-          field_simp [show (2 : ℝ) ^ (j.1 + 1) ≠ 0 by positivity]
+          obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le (j.isLt : j.val + 1 ≤ K)
+          rw [show K - (j.val + 1) = d by omega, congrArg ((2 : ℝ) ^ ·) hd, pow_add]
+          field_simp [show (2 : ℝ) ^ (j.val + 1) ≠ 0 by positivity]
       · rw [inv_pow]; field_simp [show (2 : ℝ) ^ K ≠ 0 by positivity]
     have hgeK := (hp K).mp (Bool.eq_true_of_not_eq_false (hall K le_rfl))
     rw [hint_val, Int.fract_natCast] at hgeK; norm_num at hgeK
@@ -318,7 +323,7 @@ private lemma mem_dyadicIco_iff_fract_bits {y : ℝ} (hy : y ∈ Set.Ico (0 : �
 private lemma iUnion_dyadicIco_eq (K : ℕ) :
     (⋃ b : Fin K → Bool, dyadicIco K b) = Set.Ico (0 : ℝ) 1 := by
   ext y; simp only [Set.mem_iUnion]
-  refine ⟨fun ⟨b, hyb⟩ ↦ ?_, fun hy ↦ ⟨fun j ↦ decide ((2⁻¹ : ℝ) ≤ Int.fract ((2 : ℝ) ^ j.1 * y)),
+  refine ⟨fun ⟨b, hyb⟩ ↦ ?_, fun hy ↦ ⟨fun j ↦ decide ((2⁻¹ : ℝ) ≤ Int.fract ((2 : ℝ) ^ j.val * y)),
     (mem_dyadicIco_iff_fract_bits hy _).mpr fun _ ↦ rfl⟩⟩
   rw [dyadicIco, Set.mem_Ico] at hyb
   exact ⟨(dyadicLeft_nonneg K b).trans hyb.1, hyb.2.trans_le (dyadicLeft_add_pow_le_one K b)⟩
@@ -505,8 +510,8 @@ private lemma symmBitFamily_lim_bits {n : ℕ → ℕ} (hn : ∀ m, 0 < n m) {s 
     (β : SymmBitFamily n s) {N' : ℕ} {B' : Finset (Fin N')} (hB' : #B' = s)
     {K : ℕ} (b : Fin K → Bool) {F' : Set (LoebSpace n N')} (hF' : MeasurableSet F') :
     let cylFin := fun (L M m : ℕ) ↦ Finset.univ.filter fun u : FullTuple (n m) s ↦
-      ∀ i : Fin K, if b i then u ∈ (Finset.Ico L (L + M)).biUnion (fun l ↦ β.approx i.1 l m)
-        else u ∉ (Finset.Ico L (L + M)).biUnion (fun l ↦ β.approx i.1 l m)
+      ∀ i : Fin K, if b i then u ∈ (Finset.Ico L (L + M)).biUnion (fun l ↦ β.approx i.val l m)
+        else u ∉ (Finset.Ico L (L + M)).biUnion (fun l ↦ β.approx i.val l m)
     (∀ L : ℕ, ∃ y, Tendsto (fun M : ℕ ↦
       (loebMeasure n hn N').real
         (internalSet B' (fun m ↦ pullFinset hB' (cylFin L M m)) ∩ F')) atTop (𝓝 y)) ∧
@@ -514,7 +519,7 @@ private lemma symmBitFamily_lim_bits {n : ℕ → ℕ} (hn : ∀ m, 0 < n m) {s 
       (loebMeasure n hn N').real
         (internalSet B' (fun m ↦ pullFinset hB' (cylFin L M m)) ∩ F'))
       atTop (𝓝 ((loebMeasure n hn N').real
-        ((⋂ i : Fin K, if b i then β.bitEvent hB' i.1 else (β.bitEvent hB' i.1)ᶜ) ∩ F'))) := by
+        ((⋂ i : Fin K, if b i then β.bitEvent hB' i.val else (β.bitEvent hB' i.val)ᶜ) ∩ F'))) := by
   intro cylFin; let μ' := loebMeasure n hn N'
   let A_l (j l : ℕ) := internalSet B' (fun m ↦ pullFinset hB' (β.approx j l m))
   let U_LM (j L M : ℕ) := ⋃ l ∈ Finset.Ico L (L + M), A_l j l
@@ -527,7 +532,7 @@ private lemma symmBitFamily_lim_bits {n : ℕ → ℕ} (hn : ∀ m, 0 < n m) {s 
     MeasurableSet.iUnion fun _ ↦ MeasurableSet.iUnion fun _ ↦ hAl_meas j _
   have hcyl_expand : ∀ L M,
       internalSet B' (fun m ↦ pullFinset hB' (cylFin L M m)) =
-        ⋂ i : Fin K, if b i then U_LM i.1 L M else (U_LM i.1 L M)ᶜ := fun L M ↦ by
+        ⋂ i : Fin K, if b i then U_LM i.val L M else (U_LM i.val L M)ᶜ := fun L M ↦ by
     have heq_bi : ∀ j, U_LM j L M =
         internalSet B'
           (fun m ↦ pullFinset hB' ((Finset.Ico L (L + M)).biUnion (β.approx j · m))) :=
@@ -539,29 +544,29 @@ private lemma symmBitFamily_lim_bits {n : ℕ → ℕ} (hn : ∀ m, 0 < n m) {s 
       (⋂ i : Fin K, f i) = ⋂ i ∈ (Finset.univ : Finset (Fin K)), f i from fun _ ↦ by ext x; simp]
     simp_rw [show ∀ i : Fin K,
       (if b i then internalSet B' (fun m ↦ pullFinset hB'
-          ((Finset.Ico L (L + M)).biUnion (β.approx i.1 · m)))
+          ((Finset.Ico L (L + M)).biUnion (β.approx i.val · m)))
         else (internalSet B' (fun m ↦ pullFinset hB'
-          ((Finset.Ico L (L + M)).biUnion (β.approx i.1 · m))))ᶜ) =
+          ((Finset.Ico L (L + M)).biUnion (β.approx i.val · m))))ᶜ) =
       internalSet B' (fun m ↦ if b i then pullFinset hB'
-          ((Finset.Ico L (L + M)).biUnion (β.approx i.1 · m))
-        else (pullFinset hB' ((Finset.Ico L (L + M)).biUnion (β.approx i.1 · m)))ᶜ) from
+          ((Finset.Ico L (L + M)).biUnion (β.approx i.val · m))
+        else (pullFinset hB' ((Finset.Ico L (L + M)).biUnion (β.approx i.val · m)))ᶜ) from
       fun i ↦ by cases b i <;> simp [internalSet_compl], internalSet_biInter]
     congr 1; funext m; ext v; simp only [mem_pullFinset_iff, cylFin, Finset.mem_filter,
       Finset.mem_univ, true_and]
     refine forall_congr' fun i ↦ ?_; cases b i <;> simp
   have hM_tend : ∀ L : ℕ,
       Tendsto (fun M : ℕ ↦ μ'.real (internalSet B' (fun m ↦ pullFinset hB' (cylFin L M m)) ∩ F'))
-        atTop (𝓝 (μ'.real ((⋂ i : Fin K, if b i then U_L i.1 L else (U_L i.1 L)ᶜ) ∩ F'))) := by
+        atTop (𝓝 (μ'.real ((⋂ i : Fin K, if b i then U_L i.val L else (U_L i.val L)ᶜ) ∩ F'))) := by
     intro L; simp_rw [hcyl_expand L]
     exact tendsto_measureReal_inter_cyl μ' b F'
       (fun i ↦ by
-        have hemp : ∀ M, (U_LM i.1 L M \ U_L i.1 L) ∩ F' = ∅ := fun M ↦ by
+        have hemp : ∀ M, (U_LM i.val L M \ U_L i.val L) ∩ F' = ∅ := fun M ↦ by
           ext x; simp only [U_LM, U_L, Set.mem_inter_iff, Set.mem_sdiff, Set.mem_iUnion,
             exists_prop, Finset.mem_Ico, Set.mem_empty_iff_false, iff_false, not_and]
           rintro ⟨⟨l, hl, hxl⟩, hnot⟩ _; exact hnot ⟨l, hl.1, hxl⟩
         simp [hemp])
       (fun i ↦ by
-        let D (M : ℕ) := (U_L i.1 L \ U_LM i.1 L M) ∩ F'
+        let D (M : ℕ) := (U_L i.val L \ U_LM i.val L M) ∩ F'
         have hD_anti : Antitone D := fun M₁ M₂ hM ↦ Set.inter_subset_inter_left F'
           (Set.sdiff_subset_sdiff_right (Set.biUnion_subset_biUnion_left fun l hl ↦
             Finset.mem_Ico.mpr ⟨(Finset.mem_Ico.mp hl).1,
@@ -572,7 +577,7 @@ private lemma symmBitFamily_lim_bits {n : ℕ → ℕ} (hn : ∀ m, 0 < n m) {s 
           intro h; rcases h 0 with ⟨⟨⟨l, hLl, hxl⟩, _⟩, _⟩
           exact (h (l - L + 1)).1.2 ⟨l, ⟨hLl, by omega⟩, hxl⟩
         have ht0 := tendsto_measure_iInter_atTop
-          (fun M ↦ (((hUL_meas i.1 L).diff (hULM_meas i.1 L M)).inter hF').nullMeasurableSet)
+          (fun M ↦ (((hUL_meas i.val L).diff (hULM_meas i.val L M)).inter hF').nullMeasurableSet)
           hD_anti ⟨0, measure_ne_top μ' _⟩
         rw [hD_emp, measure_empty] at ht0
         convert (ENNReal.continuousAt_toReal ENNReal.zero_ne_top).tendsto.comp ht0 <;>
@@ -580,11 +585,11 @@ private lemma symmBitFamily_lim_bits {n : ℕ → ℕ} (hn : ∀ m, 0 < n m) {s 
   refine ⟨fun L ↦ ⟨_, hM_tend L⟩, ?_⟩
   rw [show (fun L ↦ limUnder atTop fun M ↦
       μ'.real (internalSet B' (fun m ↦ pullFinset hB' (cylFin L M m)) ∩ F')) =
-    fun L ↦ μ'.real ((⋂ i : Fin K, if b i then U_L i.1 L else (U_L i.1 L)ᶜ) ∩ F') from
+    fun L ↦ μ'.real ((⋂ i : Fin K, if b i then U_L i.val L else (U_L i.val L)ᶜ) ∩ F') from
     funext fun L ↦ (hM_tend L).limUnder_eq]
   exact tendsto_measureReal_inter_cyl μ' b F'
     (fun i ↦ by
-      let D (L : ℕ) := (U_L i.1 L \ β.bitEvent hB' i.1) ∩ F'
+      let D (L : ℕ) := (U_L i.val L \ β.bitEvent hB' i.val) ∩ F'
       have hD_anti : Antitone D := fun L₁ L₂ hL ↦ Set.inter_subset_inter_left F'
         (Set.sdiff_subset_sdiff_left
           (Set.iUnion₂_subset fun l hl _ hx ↦ Set.mem_iUnion₂.mpr ⟨l, hL.trans hl, hx⟩))
@@ -592,14 +597,14 @@ private lemma symmBitFamily_lim_bits {n : ℕ → ℕ} (hn : ∀ m, 0 < n m) {s 
         ext x; simp only [D, SymmBitFamily.bitEvent_def, Set.mem_iInter, Set.mem_inter_iff,
           Set.mem_sdiff, Set.mem_empty_iff_false, iff_false]
         intro h; exact (h 0).1.2 fun L ↦ (h L).1.1
-      have ht0 := tendsto_measure_iInter_atTop (fun L ↦ (((hUL_meas i.1 L).diff
-        (loebSub_le n N' B' _ (β.measurableSet_bitEvent hB' i.1))).inter hF').nullMeasurableSet)
+      have ht0 := tendsto_measure_iInter_atTop (fun L ↦ (((hUL_meas i.val L).diff
+        (loebSub_le n N' B' _ (β.measurableSet_bitEvent hB' i.val))).inter hF').nullMeasurableSet)
         hD_anti ⟨0, measure_ne_top μ' _⟩
       rw [hD_emp, measure_empty] at ht0
       convert (ENNReal.continuousAt_toReal ENNReal.zero_ne_top).tendsto.comp ht0 <;>
         simp [Measure.real_def])
     (fun i ↦ by
-      have hemp : ∀ L, (β.bitEvent hB' i.1 \ U_L i.1 L) ∩ F' = ∅ := fun L ↦ by
+      have hemp : ∀ L, (β.bitEvent hB' i.val \ U_L i.val L) ∩ F' = ∅ := fun L ↦ by
         ext x; simp only [SymmBitFamily.bitEvent_def, U_L, Set.mem_inter_iff, Set.mem_sdiff,
           Set.mem_iInter, Set.mem_iUnion, exists_prop, Set.mem_empty_iff_false, iff_false, not_and]
         rintro ⟨hx, hnot⟩ _; exact hnot (hx L)
@@ -627,7 +632,7 @@ private lemma symmBitFamily_bit_ae_Ms {n : ℕ → ℕ} (hn : ∀ m, 0 < n m) {s
   have hbit_amb : MeasurableSet (β.bitEvent (card_fullIdx s) j) :=
     loebSub_le n s (FullIdx s) _ (β.measurableSet_bitEvent _ j)
   let eFin : Fin s ≃ FullIdx s :=
-    { toFun := fun i ↦ ⟨i, Finset.mem_univ i⟩, invFun := fun i ↦ i.1,
+    { toFun := fun i ↦ ⟨i, Finset.mem_univ i⟩, invFun := fun i ↦ i.val,
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   have hinter_eq : ∀ l,
       internalSet (FullIdx s) (fun m ↦ pullFinset (card_fullIdx s) (β.approx j l m)) ∩ Ms =
@@ -717,7 +722,7 @@ private lemma symmBitFamily_cyl_gen {n : ℕ → ℕ} (hn : ∀ m, 0 < n m)
     {N : ℕ} {B : Finset (Fin N)} (hB : #B = s)
     (K : ℕ) (b : Fin K → Bool) {E : Set (LoebSpace n N)} (hE : E ∈ lowerGen n N B) :
     (loebMeasure n hn N).real
-        ((⋂ i : Fin K, if b i then β.bitEvent hB i.1 else (β.bitEvent hB i.1)ᶜ) ∩ E) =
+        ((⋂ i : Fin K, if b i then β.bitEvent hB i.val else (β.bitEvent hB i.val)ᶜ) ∩ E) =
       (2⁻¹ : ℝ) ^ K * (loebMeasure n hn N).real E := by
   classical
   let μs := loebMeasure n hn s; let μN := loebMeasure n hn N
@@ -727,7 +732,7 @@ private lemma symmBitFamily_cyl_gen {n : ℕ → ℕ} (hn : ∀ m, 0 < n m)
   let BitU (j : ℕ) : Set (LoebSpace n s) :=
     U ⁻¹' {t : ℝ | (2⁻¹ : ℝ) ≤ Int.fract ((2 : ℝ) ^ j * t)}
   let eFin : Fin s ≃ FullIdx s :=
-    { toFun := fun i ↦ ⟨i, Finset.mem_univ i⟩, invFun := fun i ↦ i.1,
+    { toFun := fun i ↦ ⟨i, Finset.mem_univ i⟩, invFun := fun i ↦ i.val,
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   obtain ⟨C, rfl, hC_low⟩ := lowerGen_mem_pullFinset hB hE
   let Eσ (σ : Equiv.Perm (Fin s)) := internalSet (FullIdx s)
@@ -744,15 +749,15 @@ private lemma symmBitFamily_cyl_gen {n : ℕ → ℕ} (hn : ∀ m, 0 < n m)
         fun m ↦ monoFin (n m) s from funext fun m ↦ Finset.univ_inter _]
   let cylFin (L M m : ℕ) : Finset (FullTuple (n m) s) :=
     Finset.univ.filter fun u : FullTuple (n m) s ↦
-      ∀ i : Fin K, if b i then u ∈ (Finset.Ico L (L + M)).biUnion (fun l ↦ β.approx i.1 l m)
-        else u ∉ (Finset.Ico L (L + M)).biUnion (fun l ↦ β.approx i.1 l m)
+      ∀ i : Fin K, if b i then u ∈ (Finset.Ico L (L + M)).biUnion (fun l ↦ β.approx i.val l m)
+        else u ∉ (Finset.Ico L (L + M)).biUnion (fun l ↦ β.approx i.val l m)
   have hcylFin_symm : ∀ L M, IsSymmTupleSet (cylFin L M) := fun L M m σ u ↦ by
     simp only [cylFin, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_biUnion]
     refine forall_congr' fun i ↦ ?_; cases b i
     · simp only [Bool.false_eq_true, ↓reduceIte, not_exists, not_and]
-      exact forall₂_congr fun a _ ↦ not_congr (β.symm i.1 a m σ u)
+      exact forall₂_congr fun a _ ↦ not_congr (β.symm i.val a m σ u)
     · simp only [↓reduceIte]
-      exact exists_congr fun a ↦ and_congr_right fun _ ↦ β.symm i.1 a m σ u
+      exact exists_congr fun a ↦ and_congr_right fun _ ↦ β.symm i.val a m σ u
   have hstep_id : ∀ L M,
       μN.real (internalSet B (fun m ↦ pullFinset hB (cylFin L M m)) ∩
         internalSet B (fun m ↦ pullFinset hB (C m))) =
@@ -780,11 +785,11 @@ private lemma symmBitFamily_cyl_gen {n : ℕ → ℕ} (hn : ∀ m, 0 < n m)
     symmBitFamily_lim_bits hn β (card_fullIdx s) b
       (hMs_amb.inter (loebLower_le n s (FullIdx s) _ (hC_low σ)))
   have hlim_eq :
-      μN.real ((⋂ i : Fin K, if b i then β.bitEvent hB i.1 else (β.bitEvent hB i.1)ᶜ) ∩
+      μN.real ((⋂ i : Fin K, if b i then β.bitEvent hB i.val else (β.bitEvent hB i.val)ᶜ) ∩
         internalSet B (fun m ↦ pullFinset hB (C m))) =
       ∑ σ : Equiv.Perm (Fin s),
-        μs.real ((⋂ i : Fin K, if b i then β.bitEvent (card_fullIdx s) i.1
-          else (β.bitEvent (card_fullIdx s) i.1)ᶜ) ∩ (Ms ∩ Eσ σ)) := by
+        μs.real ((⋂ i : Fin K, if b i then β.bitEvent (card_fullIdx s) i.val
+          else (β.bitEvent (card_fullIdx s) i.val)ᶜ) ∩ (Ms ∩ Eσ σ)) := by
     have hcongr_L : ∀ L : ℕ,
         (limUnder atTop fun M : ℕ ↦ μN.real (internalSet B (fun m ↦ pullFinset hB (cylFin L M m)) ∩
           internalSet B (fun m ↦ pullFinset hB (C m)))) =
@@ -797,28 +802,29 @@ private lemma symmBitFamily_cyl_gen {n : ℕ → ℕ} (hn : ∀ m, 0 < n m)
     exact tendsto_nhds_unique (hlhs.2.congr hcongr_L)
       (tendsto_finset_sum_real Finset.univ fun σ _ ↦ (hrhs σ).2)
   have hU_term : ∀ σ : Equiv.Perm (Fin s),
-      μs.real ((⋂ i : Fin K, if b i then β.bitEvent (card_fullIdx s) i.1
-        else (β.bitEvent (card_fullIdx s) i.1)ᶜ) ∩ (Ms ∩ Eσ σ)) =
+      μs.real ((⋂ i : Fin K, if b i then β.bitEvent (card_fullIdx s) i.val
+        else (β.bitEvent (card_fullIdx s) i.val)ᶜ) ∩ (Ms ∩ Eσ σ)) =
       (2⁻¹ : ℝ) ^ K * μs.real (Ms ∩ Eσ σ) := by
     intro σ; let Fσ := Ms ∩ Eσ σ
     have hswap := tendsto_measureReal_inter_cyl μs b Fσ
-      (X := fun _ i ↦ β.bitEvent (card_fullIdx s) i.1) (Y := fun i ↦ BitU i.1)
+      (X := fun _ i ↦ β.bitEvent (card_fullIdx s) i.val) (Y := fun i ↦ BitU i.val)
       (fun i ↦ by
-        have hsub : (β.bitEvent (card_fullIdx s) i.1 \ BitU i.1) ∩ Fσ ⊆
-            (β.bitEvent (card_fullIdx s) i.1 \ BitU i.1) ∩ Ms :=
+        have hsub : (β.bitEvent (card_fullIdx s) i.val \ BitU i.val) ∩ Fσ ⊆
+            (β.bitEvent (card_fullIdx s) i.val \ BitU i.val) ∩ Ms :=
           Set.inter_subset_inter_right _ Set.inter_subset_left
-        have hle : μs.real ((β.bitEvent (card_fullIdx s) i.1 \ BitU i.1) ∩ Fσ) ≤ 0 :=
-          (measureReal_mono hsub (measure_ne_top μs _)).trans_eq (hbit_ae i.1).2
+        have hle : μs.real ((β.bitEvent (card_fullIdx s) i.val \ BitU i.val) ∩ Fσ) ≤ 0 :=
+          (measureReal_mono hsub (measure_ne_top μs _)).trans_eq (hbit_ae i.val).2
         rw [le_antisymm hle measureReal_nonneg]; exact tendsto_const_nhds)
       (fun i ↦ by
-        have hsub : (BitU i.1 \ β.bitEvent (card_fullIdx s) i.1) ∩ Fσ ⊆
-            (BitU i.1 \ β.bitEvent (card_fullIdx s) i.1) ∩ Ms :=
+        have hsub : (BitU i.val \ β.bitEvent (card_fullIdx s) i.val) ∩ Fσ ⊆
+            (BitU i.val \ β.bitEvent (card_fullIdx s) i.val) ∩ Ms :=
           Set.inter_subset_inter_right _ Set.inter_subset_left
-        have hle : μs.real ((BitU i.1 \ β.bitEvent (card_fullIdx s) i.1) ∩ Fσ) ≤ 0 :=
-          (measureReal_mono hsub (measure_ne_top μs _)).trans_eq (hbit_ae i.1).1
+        have hle : μs.real ((BitU i.val \ β.bitEvent (card_fullIdx s) i.val) ∩ Fσ) ≤ 0 :=
+          (measureReal_mono hsub (measure_ne_top μs _)).trans_eq (hbit_ae i.val).1
         rw [le_antisymm hle measureReal_nonneg]; exact tendsto_const_nhds)
     rw [← tendsto_nhds_unique hswap (tendsto_const_nhds (x := μs.real ((⋂ i : Fin K,
-      if b i then β.bitEvent (card_fullIdx s) i.1 else (β.bitEvent (card_fullIdx s) i.1)ᶜ) ∩ Fσ)))]
+      if b i then β.bitEvent (card_fullIdx s) i.val else (β.bitEvent
+          (card_fullIdx s) i.val)ᶜ) ∩ Fσ)))]
     have hU_amb : Measurable U := hU_meas.mono (loebSub_le n s (FullIdx s)) le_rfl
     have hU_cube : μs.real ((U ⁻¹' (Set.Ico (0 : ℝ) 1)ᶜ) ∩ Fσ) = 0 := by
       have hnull : μs (U ⁻¹' (Set.Ico (0 : ℝ) 1)ᶜ) = 0 := by
@@ -826,21 +832,21 @@ private lemma symmBitFamily_cyl_gen {n : ℕ → ℕ} (hn : ∀ m, 0 < n m)
           unitIntervalMeasure_Ico_compl]
       rw [Measure.real_def, measure_mono_null Set.inter_subset_left hnull, ENNReal.toReal_zero]
     have hBitU_dyad :
-        μs.real ((⋂ i : Fin K, if b i then BitU i.1 else (BitU i.1)ᶜ) ∩ Fσ) =
+        μs.real ((⋂ i : Fin K, if b i then BitU i.val else (BitU i.val)ᶜ) ∩ Fσ) =
           μs.real (U ⁻¹' dyadicIco K b ∩ Fσ) := by
       have hagree : ∀ x, U x ∈ Set.Ico (0 : ℝ) 1 →
-          ((x ∈ ⋂ i : Fin K, if b i then BitU i.1 else (BitU i.1)ᶜ) ↔
+          ((x ∈ ⋂ i : Fin K, if b i then BitU i.val else (BitU i.val)ᶜ) ↔
             x ∈ U ⁻¹' dyadicIco K b) := fun x h01 ↦ by
         rw [Set.mem_preimage, mem_dyadicIco_iff_fract_bits h01 b, Set.mem_iInter]
         refine forall_congr' fun i ↦ ?_; cases b i <;> simp [BitU]
-      have hsub1 : (⋂ i : Fin K, if b i then BitU i.1 else (BitU i.1)ᶜ) ∩ Fσ ⊆
+      have hsub1 : (⋂ i : Fin K, if b i then BitU i.val else (BitU i.val)ᶜ) ∩ Fσ ⊆
           (U ⁻¹' dyadicIco K b ∩ Fσ) ∪ ((U ⁻¹' (Set.Ico (0 : ℝ) 1)ᶜ) ∩ Fσ) := by
         rintro x ⟨hxB, hxF⟩
         by_cases h01 : U x ∈ Set.Ico (0 : ℝ) 1
         · exact Or.inl ⟨(hagree x h01).mp hxB, hxF⟩
         · exact Or.inr ⟨h01, hxF⟩
       have hsub2 : U ⁻¹' dyadicIco K b ∩ Fσ ⊆
-          ((⋂ i : Fin K, if b i then BitU i.1 else (BitU i.1)ᶜ) ∩ Fσ) ∪
+          ((⋂ i : Fin K, if b i then BitU i.val else (BitU i.val)ᶜ) ∩ Fσ) ∪
             ((U ⁻¹' (Set.Ico (0 : ℝ) 1)ᶜ) ∩ Fσ) := by
         rintro x ⟨hxD, hxF⟩
         by_cases h01 : U x ∈ Set.Ico (0 : ℝ) 1
@@ -852,7 +858,7 @@ private lemma symmBitFamily_cyl_gen {n : ℕ → ℕ} (hn : ∀ m, 0 < n m)
             ((U ⁻¹' (Set.Ico (0 : ℝ) 1)ᶜ) ∩ Fσ)]
       · linarith [measureReal_mono hsub2 (measure_ne_top μs _),
           measureReal_union_le (μ := μs)
-            ((⋂ i : Fin K, if b i then BitU i.1 else (BitU i.1)ᶜ) ∩ Fσ)
+            ((⋂ i : Fin K, if b i then BitU i.val else (BitU i.val)ᶜ) ∩ Fσ)
             ((U ⁻¹' (Set.Ico (0 : ℝ) 1)ᶜ) ∩ Fσ)]
     rw [hBitU_dyad]
     have hFσ_gen : MeasurableSet[loebLower n s (FullIdx s) ⊔
@@ -876,26 +882,27 @@ private lemma symmBitFamily_allOnes_zero {n : ℕ → ℕ} (hn : ∀ m, 0 < n m)
     (β : SymmBitFamily n s) {N : ℕ} {B : Finset (Fin N)} (hB : #B = s)
     (hcyl_gen : ∀ (K : ℕ) (b : Fin K → Bool) {E : Set (LoebSpace n N)}, E ∈ lowerGen n N B →
       (loebMeasure n hn N).real
-          ((⋂ i : Fin K, if b i then β.bitEvent hB i.1 else (β.bitEvent hB i.1)ᶜ) ∩ E) =
+          ((⋂ i : Fin K, if b i then β.bitEvent hB i.val else (β.bitEvent hB i.val)ᶜ) ∩ E) =
         (2⁻¹ : ℝ) ^ K * (loebMeasure n hn N).real E)
-    (K : ℕ) : loebMeasure n hn N (⋂ M : ℕ, ⋂ r : Fin M, β.bitEvent hB (K + r.1)) = 0 := by
+    (K : ℕ) : loebMeasure n hn N (⋂ M : ℕ, ⋂ r : Fin M, β.bitEvent hB (K + r.val)) = 0 := by
   have huniv_gen : (Set.univ : Set (LoebSpace n N)) ∈ lowerGen n N B :=
     ⟨fun _ _ ↦ Finset.univ, by ext x; simp⟩
   have hM : ∀ M : ℕ,
-      (loebMeasure n hn N).real (⋂ M' : ℕ, ⋂ r : Fin M', β.bitEvent hB (K + r.1)) ≤
+      (loebMeasure n hn N).real (⋂ M' : ℕ, ⋂ r : Fin M', β.bitEvent hB (K + r.val)) ≤
         (2⁻¹ : ℝ) ^ M := fun M ↦ by
     classical
     let extB (b₀ : Fin K → Bool) : Fin (K + M) → Bool := Fin.addCases b₀ (fun _ ↦ true)
     let cyl (b₀ : Fin K → Bool) : Set (LoebSpace n N) :=
-      (⋂ i : Fin (K + M), if extB b₀ i then β.bitEvent hB i.1 else (β.bitEvent hB i.1)ᶜ) ∩ Set.univ
-    have hsub : (⋂ M' : ℕ, ⋂ r : Fin M', β.bitEvent hB (K + r.1)) ⊆
+      (⋂ i : Fin (K +
+          M), if extB b₀ i then β.bitEvent hB i.val else (β.bitEvent hB i.val)ᶜ) ∩ Set.univ
+    have hsub : (⋂ M' : ℕ, ⋂ r : Fin M', β.bitEvent hB (K + r.val)) ⊆
         ⋃ b₀ : Fin K → Bool, cyl b₀ := fun x hx ↦ by
       refine Set.mem_iUnion.mpr
-        ⟨fun i : Fin K ↦ decide (x ∈ β.bitEvent hB i.1), Set.mem_iInter.mpr fun i ↦ ?_, trivial⟩
+        ⟨fun i : Fin K ↦ decide (x ∈ β.bitEvent hB i.val), Set.mem_iInter.mpr fun i ↦ ?_, trivial⟩
       refine Fin.addCases (fun i₁ ↦ ?_) (fun i₂ ↦ ?_) i
-      · simp only [extB, Fin.addCases_left]; by_cases hxi : x ∈ β.bitEvent hB i₁.1 <;> simp [hxi]
+      · simp only [extB, Fin.addCases_left]; by_cases hxi : x ∈ β.bitEvent hB i₁.val <;> simp [hxi]
       · simp only [extB, Fin.addCases_right, ↓reduceIte]
-        exact Set.mem_iInter.mp (Set.mem_iInter.mp hx (i₂.1 + 1)) ⟨i₂.1, by omega⟩
+        exact Set.mem_iInter.mp (Set.mem_iInter.mp hx (i₂.val + 1)) ⟨i₂.val, by omega⟩
     have hunion_le : (loebMeasure n hn N).real (⋃ b₀ : Fin K → Bool, cyl b₀) ≤
         ∑ b₀ : Fin K → Bool, (loebMeasure n hn N).real (cyl b₀) := by
       simp only [Measure.real_def]; rw [← ENNReal.toReal_sum fun _ _ ↦ measure_ne_top _ _]
@@ -911,7 +918,7 @@ private lemma symmBitFamily_allOnes_zero {n : ℕ → ℕ} (hn : ∀ m, 0 < n m)
       rw [show (2 : ℝ) ^ K * (2⁻¹ : ℝ) ^ K = 1 from by rw [← mul_pow]; norm_num, one_mul]
     exact (measureReal_mono hsub (measure_ne_top _ _)).trans (hunion_le.trans_eq hsum_eq)
   have hr0 :
-      (loebMeasure n hn N).real (⋂ M' : ℕ, ⋂ r : Fin M', β.bitEvent hB (K + r.1)) = 0 := by
+      (loebMeasure n hn N).real (⋂ M' : ℕ, ⋂ r : Fin M', β.bitEvent hB (K + r.val)) = 0 := by
     refine le_antisymm (le_of_forall_pos_le_add fun ε hε ↦ ?_) measureReal_nonneg
     obtain ⟨M, hM'⟩ := exists_pow_lt_of_lt_one hε (by norm_num : (2⁻¹ : ℝ) < 1); linarith [hM M]
   exact (ENNReal.toReal_eq_zero_iff _).mp hr0 |>.resolve_right (measure_ne_top _ _)
@@ -920,20 +927,20 @@ private lemma symmBitFamily_dyadic_gen {n : ℕ → ℕ} (hn : ∀ m, 0 < n m) {
     (β : SymmBitFamily n s) {N : ℕ} {B : Finset (Fin N)} (hB : #B = s)
     (hcyl_gen : ∀ (K : ℕ) (b : Fin K → Bool) {E : Set (LoebSpace n N)}, E ∈ lowerGen n N B →
       (loebMeasure n hn N).real
-          ((⋂ i : Fin K, if b i then β.bitEvent hB i.1 else (β.bitEvent hB i.1)ᶜ) ∩ E) =
+          ((⋂ i : Fin K, if b i then β.bitEvent hB i.val else (β.bitEvent hB i.val)ᶜ) ∩ E) =
         (2⁻¹ : ℝ) ^ K * (loebMeasure n hn N).real E)
     (K : ℕ) (b : Fin K → Bool) {E : Set (LoebSpace n N)} (hE : E ∈ lowerGen n N B) :
     (loebMeasure n hn N).real (β.toRV hB ⁻¹' dyadicIco K b ∩ E) =
       (2⁻¹ : ℝ) ^ K * (loebMeasure n hn N).real E := by
   classical
-  let μN := loebMeasure n hn N; let AllOnes := ⋂ M : ℕ, ⋂ r : Fin M, β.bitEvent hB (K + r.1)
+  let μN := loebMeasure n hn N; let AllOnes := ⋂ M : ℕ, ⋂ r : Fin M, β.bitEvent hB (K + r.val)
   have hAllOnes_zero : μN AllOnes = 0 := symmBitFamily_allOnes_zero hn β hB hcyl_gen K
   have hiff : ∀ z, z ∉ AllOnes → (z ∈ β.toRV hB ⁻¹' dyadicIco K b ↔
-      z ∈ ⋂ i : Fin K, if b i then β.bitEvent hB i.1 else (β.bitEvent hB i.1)ᶜ) := fun z hz ↦ by
+      z ∈ ⋂ i : Fin K, if b i then β.bitEvent hB i.val else (β.bitEvent hB i.val)ᶜ) := fun z hz ↦ by
     simp only [AllOnes, Set.mem_iInter] at hz; push Not at hz; rcases hz with ⟨M, r, hr⟩
     let f : ℕ → Bool := fun j ↦ decide (z ∈ β.bitEvent hB j)
     have hnot1 : ∃ j : ℕ, K ≤ j ∧ f j = false :=
-      ⟨K + r.1, Nat.le_add_right K r.1, by simp [f, hr]⟩
+      ⟨K + r.val, Nat.le_add_right K r.val, by simp [f, hr]⟩
     have heq_rv : β.toRV hB z = ∑' j : ℕ, (2⁻¹ : ℝ) ^ (j + 1) * if f j then (1 : ℝ) else 0 := by
       rw [SymmBitFamily.toRV_apply]; refine tsum_congr fun j ↦ ?_; congr 1
       by_cases h : z ∈ β.bitEvent hB j <;> simp [f, h]
@@ -942,13 +949,13 @@ private lemma symmBitFamily_dyadic_gen {n : ℕ → ℕ} (hn : ∀ m, 0 < n m) {
   have hnullE : μN.real (AllOnes ∩ E) = 0 := by
     simp [Measure.real_def, measure_mono_null Set.inter_subset_left hAllOnes_zero]
   have hsub1 : β.toRV hB ⁻¹' dyadicIco K b ∩ E ⊆
-      ((⋂ i : Fin K, if b i then β.bitEvent hB i.1 else (β.bitEvent hB i.1)ᶜ) ∩ E) ∪
+      ((⋂ i : Fin K, if b i then β.bitEvent hB i.val else (β.bitEvent hB i.val)ᶜ) ∩ E) ∪
         (AllOnes ∩ E) := by
     rintro z ⟨hz1, hzE⟩
     by_cases h0 : z ∈ AllOnes
     · exact Or.inr ⟨h0, hzE⟩
     · exact Or.inl ⟨(hiff z h0).mp hz1, hzE⟩
-  have hsub2 : (⋂ i : Fin K, if b i then β.bitEvent hB i.1 else (β.bitEvent hB i.1)ᶜ) ∩ E ⊆
+  have hsub2 : (⋂ i : Fin K, if b i then β.bitEvent hB i.val else (β.bitEvent hB i.val)ᶜ) ∩ E ⊆
       (β.toRV hB ⁻¹' dyadicIco K b ∩ E) ∪ (AllOnes ∩ E) := by
     rintro z ⟨hz1, hzE⟩
     by_cases h0 : z ∈ AllOnes
@@ -957,7 +964,8 @@ private lemma symmBitFamily_dyadic_gen {n : ℕ → ℕ} (hn : ∀ m, 0 < n m) {
   refine (le_antisymm ?_ ?_).trans (hcyl_gen K b hE)
   · linarith [measureReal_mono hsub1 (measure_ne_top μN _),
       measureReal_union_le (μ := μN)
-        ((⋂ i : Fin K, if b i then β.bitEvent hB i.1 else (β.bitEvent hB i.1)ᶜ) ∩ E) (AllOnes ∩ E)]
+        ((⋂ i : Fin K, if b i then β.bitEvent hB i.val else (β.bitEvent hB i.val)ᶜ) ∩ E)
+            (AllOnes ∩ E)]
   · linarith [measureReal_mono hsub2 (measure_ne_top μN _),
       measureReal_union_le (μ := μN) (β.toRV hB ⁻¹' dyadicIco K b ∩ E) (AllOnes ∩ E)]
 
@@ -1127,57 +1135,57 @@ abbrev LowerIdx (k r : ℕ) := {e : Finset (Fin k) // e.Nonempty ∧ #e < r}
 
 /-- Strict subsets of `S` in `LowerIdx k r`. -/
 def subIdx {k r : ℕ} (S : Finset (Fin k)) : Finset (LowerIdx k r) :=
-  Finset.univ.filter fun e : LowerIdx k r ↦ e.1 ⊂ S
+  Finset.univ.filter fun e : LowerIdx k r ↦ e.val ⊂ S
 
 @[simp]
 lemma mem_subIdx_iff {k r : ℕ} (S : Finset (Fin k)) (e : LowerIdx k r) :
-    e ∈ subIdx S ↔ e.1 ⊂ S := by
+    e ∈ subIdx S ↔ e.val ⊂ S := by
   simp [subIdx]
 
 /-- Subsets of `S` in `LowerIdx k r`. -/
 def subEqIdx {k r : ℕ} (S : Finset (Fin k)) : Finset (LowerIdx k r) :=
-  Finset.univ.filter fun e : LowerIdx k r ↦ e.1 ⊆ S
+  Finset.univ.filter fun e : LowerIdx k r ↦ e.val ⊆ S
 
 @[simp]
 lemma mem_subEqIdx_iff {k r : ℕ} (S : Finset (Fin k)) (e : LowerIdx k r) :
-    e ∈ subEqIdx S ↔ e.1 ⊆ S := by
+    e ∈ subEqIdx S ↔ e.val ⊆ S := by
   simp [subEqIdx]
 
 /-- Equivalence between `LowerIdx N k` and `BoundedSubIdx (Fin N) (k - 1)` for `2 ≤ k`. -/
 def lowerIdxEquivBounded {k : ℕ} (hk : 2 ≤ k) (N : ℕ) :
     LowerIdx N k ≃ BoundedSubIdx (Fin N) (k - 1) where
-  toFun e := ⟨e.1, Finset.card_pos.mpr e.2.1, by have := e.2.2; omega⟩
-  invFun S := ⟨S.1, Finset.card_pos.mp S.2.1, by have := S.2.2; omega⟩
+  toFun e := ⟨e.val, Finset.card_pos.mpr e.property.1, by have := e.property.2; omega⟩
+  invFun S := ⟨S.val, Finset.card_pos.mp S.property.1, by have := S.property.2; omega⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := Subtype.ext rfl
 
 @[simp]
 lemma lowerIdxEquivBounded_apply {k : ℕ} (hk : 2 ≤ k) (N : ℕ) (e : LowerIdx N k) :
-    (lowerIdxEquivBounded hk N e).1 = e.1 := rfl
+    (lowerIdxEquivBounded hk N e).val = e.val := rfl
 
 /-- Evaluation of a symmetric uniform noise family `βOf` at `B : BoundedSubIdx (Fin N) (k - 1)`. -/
 noncomputable def symmUniformRV {n : ℕ → ℕ}
     (βOf : ∀ s : ℕ, 1 ≤ s → SymmBitFamily n s)
     {k N : ℕ} (B : BoundedSubIdx (Fin N) (k - 1)) : LoebSpace n N → ℝ :=
-  (βOf #B.1 B.2.1).toRV rfl
+  (βOf #B.val B.property.1).toRV rfl
 
 @[simp]
 lemma symmUniformRV_apply {n : ℕ → ℕ}
     (βOf : ∀ s : ℕ, 1 ≤ s → SymmBitFamily n s)
     {k N : ℕ} (B : BoundedSubIdx (Fin N) (k - 1)) (x : LoebSpace n N) :
-    symmUniformRV βOf B x = (βOf #B.1 B.2.1).toRV rfl x := rfl
+    symmUniformRV βOf B x = (βOf #B.val B.property.1).toRV rfl x := rfl
 
 private lemma joint_map_eq_pi {n : ℕ → ℕ} (hn : ∀ m, 0 < n m) {k r : ℕ}
     (U : LowerIdx k r → LoebSpace n k → ℝ)
-    (hU_meas : ∀ e, Measurable[loebSub n k e.1] (U e))
+    (hU_meas : ∀ e, Measurable[loebSub n k e.val] (U e))
     (hU_dist : ∀ e, (loebMeasure n hn k).map (U e) = unitIntervalMeasure)
     (hU_indep : ∀ e, Indep (MeasurableSpace.comap (U e) inferInstance)
-      (loebLower n k e.1) (loebMeasure n hn k)) :
+      (loebLower n k e.val) (loebMeasure n hn k)) :
     (loebMeasure n hn k).map (fun x e ↦ U e x) =
       Measure.pi (fun _ : LowerIdx k r ↦ unitIntervalMeasure) := by
   classical
   let μ := loebMeasure n hn k; let Φ : LoebSpace n k → (LowerIdx k r → ℝ) := fun x e ↦ U e x
-  have hU_amb : ∀ e, Measurable (U e) := fun e ↦ (hU_meas e).mono (loebSub_le n k e.1) le_rfl
+  have hU_amb : ∀ e, Measurable (U e) := fun e ↦ (hU_meas e).mono (loebSub_le n k e.val) le_rfl
   symm; refine Measure.pi_eq fun s hs ↦ ?_
   rw [Measure.map_apply (Measurable.of_eval hU_amb) (MeasurableSet.univ_pi hs),
     show Φ ⁻¹' Set.univ.pi s = ⋂ e ∈ (Finset.univ : Finset (LowerIdx k r)), U e ⁻¹' s e from by
@@ -1187,28 +1195,28 @@ private lemma joint_map_eq_pi {n : ℕ → ℕ} (hn : ∀ m, 0 < n m) {k r : ℕ
   intro F; induction hnF : #F using Nat.strong_induction_on generalizing F with
   | _ m ih =>
     by_cases hFne : F.Nonempty
-    · obtain ⟨e₀, he₀F, he₀max⟩ := Finset.exists_max_image F (fun e ↦ #e.1) hFne
+    · obtain ⟨e₀, he₀F, he₀max⟩ := Finset.exists_max_image F (fun e ↦ #e.val) hFne
       let F' := F.erase e₀; let A := U e₀ ⁻¹' s e₀; let M := ⋂ e ∈ F', U e ⁻¹' s e
-      have hA_sub : MeasurableSet[loebSub n k e₀.1] A := hU_meas e₀ (hs e₀)
-      have hA_amb : MeasurableSet A := loebSub_le n k e₀.1 A hA_sub
+      have hA_sub : MeasurableSet[loebSub n k e₀.val] A := hU_meas e₀ (hs e₀)
+      have hA_amb : MeasurableSet A := loebSub_le n k e₀.val A hA_sub
       let 𝒢 : Finset (Finset (Fin k)) := F'.image Subtype.val
-      have h𝒢 : ∀ T ∈ 𝒢, ¬ e₀.1 ⊆ T := fun T hT hsub ↦ by
+      have h𝒢 : ∀ T ∈ 𝒢, ¬ e₀.val ⊆ T := fun T hT hsub ↦ by
         rcases Finset.mem_image.mp hT with ⟨e, heF', rfl⟩
         exact (Finset.mem_erase.mp heF').1 (Subtype.ext (Finset.eq_of_subset_of_card_le hsub
           (he₀max e (Finset.mem_erase.mp heF').2)).symm)
-      have hsup_le : (⨆ T ∈ 𝒢, loebSub n k T) ⊔ loebLower n k e₀.1 ≤
+      have hsup_le : (⨆ T ∈ 𝒢, loebSub n k T) ⊔ loebLower n k e₀.val ≤
           (inferInstance : MeasurableSpace (LoebSpace n k)) :=
-        sup_le (iSup₂_le fun T _ ↦ loebSub_le n k T) (loebLower_le n k e₀.1)
-      have hM_sup : MeasurableSet[(⨆ T ∈ 𝒢, loebSub n k T) ⊔ loebLower n k e₀.1] M :=
+        sup_le (iSup₂_le fun T _ ↦ loebSub_le n k T) (loebLower_le n k e₀.val)
+      have hM_sup : MeasurableSet[(⨆ T ∈ 𝒢, loebSub n k T) ⊔ loebLower n k e₀.val] M :=
         MeasurableSet.biInter (Finset.countable_toSet F') fun e heF' ↦
-          ((le_iSup₂_of_le (f := fun T _ ↦ loebSub n k T) e.1
+          ((le_iSup₂_of_le (f := fun T _ ↦ loebSub n k T) e.val
             (Finset.mem_image_of_mem _ heF') le_rfl).trans le_sup_left) _ (hU_meas e (hs e))
       have hM_amb : MeasurableSet M := hsup_le M hM_sup
       have hIntA : Integrable (A.indicator (1 : LoebSpace n k → ℝ)) μ :=
         (integrable_const (1 : ℝ)).indicator hA_amb
       have hcond_const :
-          μ[A.indicator (1 : LoebSpace n k → ℝ) | loebLower n k e₀.1] =ᵐ[μ] fun _ ↦ μ.real A := by
-        refine (ae_eq_condExp_of_forall_setIntegral_eq (loebLower_le n k e₀.1) hIntA
+          μ[A.indicator (1 : LoebSpace n k → ℝ) | loebLower n k e₀.val] =ᵐ[μ] fun _ ↦ μ.real A := by
+        refine (ae_eq_condExp_of_forall_setIntegral_eq (loebLower_le n k e₀.val) hIntA
           (fun _ _ _ ↦ (integrable_const _).integrableOn) ?_
           stronglyMeasurable_const.aestronglyMeasurable).symm
         intro B hB _; rw [setIntegral_indicator hA_amb]
@@ -1227,11 +1235,11 @@ private lemma joint_map_eq_pi {n : ℕ → ℕ} (hn : ∀ m, 0 < n m) {k r : ℕ
               rw [setIntegral_indicator hA_amb]; simp
           _ = ∫ x in M,
                 μ[A.indicator (1 : LoebSpace n k → ℝ) |
-                  (⨆ T ∈ 𝒢, loebSub n k T) ⊔ loebLower n k e₀.1] x ∂μ :=
+                  (⨆ T ∈ 𝒢, loebSub n k T) ⊔ loebLower n k e₀.val] x ∂μ :=
               (setIntegral_condExp hsup_le hIntA hM_sup).symm
-          _ = ∫ x in M, μ[A.indicator (1 : LoebSpace n k → ℝ) | loebLower n k e₀.1] x ∂μ :=
+          _ = ∫ x in M, μ[A.indicator (1 : LoebSpace n k → ℝ) | loebLower n k e₀.val] x ∂μ :=
               setIntegral_congr_ae hM_amb
-                ((condExp_loeb_eq_lower hn e₀.1 𝒢 h𝒢 hA_sub).mono fun _ hx _ ↦ hx)
+                ((condExp_loeb_eq_lower hn e₀.val 𝒢 h𝒢 hA_sub).mono fun _ hx _ ↦ hx)
           _ = ∫ x in M, μ.real A ∂μ :=
               setIntegral_congr_ae hM_amb (hcond_const.mono fun _ hx _ ↦ hx)
           _ = μ.real M * μ.real A := by simp
@@ -1265,12 +1273,12 @@ lemma symmUniformRV_joint_pi {n : ℕ → ℕ} (hn : ∀ m, 0 < n m) {k : ℕ} (
   have hf₀_pi : (loebMeasure n hn N).map f₀ =
       Measure.pi (fun _ : LowerIdx N k ↦ unitIntervalMeasure) :=
     joint_map_eq_pi hn (fun d ↦ symmUniformRV βOf (e d))
-      (fun d ↦ (βOf #(e d).1 (e d).2.1).measurable_toRV rfl)
-      (fun d ↦ (hβ (e d).2.1 rfl).1) (fun d ↦ (hβ (e d).2.1 rfl).2)
+      (fun d ↦ (βOf #(e d).val (e d).property.1).measurable_toRV rfl)
+      (fun d ↦ (hβ (e d).property.1 rfl).1) (fun d ↦ (hβ (e d).property.1 rfl).2)
   let g : (LowerIdx N k → ℝ) → (BoundedSubIdx (Fin N) (k - 1) → ℝ) := fun v B ↦ v (e.symm B)
   have hg_meas : Measurable g := Measurable.of_eval fun B ↦ measurable_pi_apply (e.symm B)
   have hf₀_meas : Measurable f₀ := Measurable.of_eval fun d ↦
-    ((βOf #(e d).1 (e d).2.1).measurable_toRV rfl).mono (loebSub_le n N (e d).1) le_rfl
+    ((βOf #(e d).val (e d).property.1).measurable_toRV rfl).mono (loebSub_le n N (e d).val) le_rfl
   have hcomp : (fun x B ↦ symmUniformRV βOf B x) = g ∘ f₀ := by
     ext x B
     change symmUniformRV βOf B x = symmUniformRV βOf (e (e.symm B)) x

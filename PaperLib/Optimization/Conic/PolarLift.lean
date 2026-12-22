@@ -54,6 +54,12 @@ principal-branch phase angle recovery via `Complex.arg`:
   `ProperCone.complex_arg_polarLift_ne_of_two_pi`,
   `ProperCone.polarLiftVec_mem_interior_rotatedSecondOrderCone_witness`,
   `ProperCone.polarLiftVec_not_mem_rotatedSecondOrderCone_witness`.
+
+## References
+
+* Sezen Ece Kayacık, Albert H. Schrotenboer, Evrim Ursavas, Iris F. A. Vis, *Towards Low-carbon
+  Power Networks: Optimal Integration of Renewable Energy Sources and Hydrogen Storage*,
+  arXiv:2207.11054 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

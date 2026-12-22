@@ -13,6 +13,7 @@ public import PaperLib.Analysis.ODE.Observability
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+public import TauCeti.Analysis.Matrix.Exponential.EuclideanCLM
 
 import PaperLib.Analysis.Matrix.SchurTriangular
 import Mathlib.Analysis.Complex.Polynomial.Basic
@@ -25,6 +26,7 @@ import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Normed.Algebra.Exponential
+import TauCeti.Analysis.Normed.Algebra.Exponential.Spectrum
 import TauCeti.Analysis.Normed.Operator.Exponential
 
 /-!
@@ -66,6 +68,12 @@ $\rho_A(t) = \|e^{t A}\|_{2 \to 2}$:
   `Matrix.tendsto_inv_mul_log_l2_opNorm_exp_nhdsGT`,
   `Matrix.tendsto_inv_mul_log_l2_opNorm_exp_atTop`,
   `Matrix.isReactive_iff_exists_one_lt_l2_opNorm_exp`.
+
+## References
+
+* Fasma Diele, Andrew L. Krause, Deborah Lacitignola, Carmela Marangi, Angela Monti, et al.,
+  *Transient Instability and Patterns of Reactivity in Diffusive-Chemotaxis Soil Carbon
+  Dynamics*, arXiv:2501.08757 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -122,70 +130,6 @@ private lemma l2_opNorm_rectToCLM {m n 𝕜 : Type*} [RCLike 𝕜] [Fintype m] [
 private lemma rectToCLM_apply {m n 𝕜 : Type*} [RCLike 𝕜] [Fintype m] [Fintype n]
     [DecidableEq n] (A : Matrix m n 𝕜) (x : EuclideanSpace 𝕜 n) :
     rectToCLM A x = A.toEuclideanLin x := rfl
-
-private lemma l2_opNorm_map_ofReal {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n]
-    (M : Matrix m n ℝ) : ‖M.map Complex.ofReal‖ = ‖M‖ := by
-  refine le_antisymm ?_ ?_
-  · rw [← l2_opNorm_rectToCLM]
-    refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg M) fun x ↦ ?_
-    let u : EuclideanSpace ℝ n := WithLp.toLp 2 (fun j ↦ (x.ofLp j).re)
-    let v : EuclideanSpace ℝ n := WithLp.toLp 2 (fun j ↦ (x.ofLp j).im)
-    have hnormx : ‖x‖ ^ 2 = ‖u‖ ^ 2 + ‖v‖ ^ 2 := by
-      rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq,
-        ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [Complex.sq_norm, Complex.normSq_apply]
-      simp [u, v, sq]
-    have hmul : ‖rectToCLM (M.map Complex.ofReal) x‖ ^ 2 =
-        ‖rectToCLM M u‖ ^ 2 + ‖rectToCLM M v‖ ^ 2 := by
-      rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq,
-        ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      have hre : (∑ j, (M i j : ℂ) * x.ofLp j).re = ∑ j, M i j * (x.ofLp j).re := by
-        simp [Complex.re_sum]
-      have him : (∑ j, (M i j : ℂ) * x.ofLp j).im = ∑ j, M i j * (x.ofLp j).im := by
-        simp [Complex.im_sum]
-      simp only [rectToCLM_apply, toLpLin_apply, mulVec, dotProduct, Matrix.map_apply,
-        Real.norm_eq_abs, sq_abs, Complex.sq_norm, Complex.normSq_apply] at hre him ⊢
-      rw [hre, him]
-      simp only [u, v]
-      change (∑ j, M i j * (x.ofLp j).re) * (∑ j, M i j * (x.ofLp j).re) +
-          (∑ j, M i j * (x.ofLp j).im) * (∑ j, M i j * (x.ofLp j).im) =
-        (∑ j, M i j * (x.ofLp j).re) ^ 2 + (∑ j, M i j * (x.ofLp j).im) ^ 2
-      ring
-    have hu : ‖rectToCLM M u‖ ≤ ‖M‖ * ‖u‖ := by
-      simpa [l2_opNorm_rectToCLM] using (rectToCLM M).le_opNorm u
-    have hv : ‖rectToCLM M v‖ ≤ ‖M‖ * ‖v‖ := by
-      simpa [l2_opNorm_rectToCLM] using (rectToCLM M).le_opNorm v
-    have hsq : ‖rectToCLM (M.map Complex.ofReal) x‖ ^ 2 ≤ (‖M‖ * ‖x‖) ^ 2 := by
-      rw [hmul, mul_pow, hnormx]
-      calc ‖rectToCLM M u‖ ^ 2 + ‖rectToCLM M v‖ ^ 2
-        _ ≤ (‖M‖ * ‖u‖) ^ 2 + (‖M‖ * ‖v‖) ^ 2 := add_le_add
-            (pow_le_pow_left₀ (norm_nonneg _) hu 2) (pow_le_pow_left₀ (norm_nonneg _) hv 2)
-        _ = ‖M‖ ^ 2 * (‖u‖ ^ 2 + ‖v‖ ^ 2) := by ring
-    exact (sq_le_sq₀ (norm_nonneg _) (by positivity)).mp hsq
-  · rw [← l2_opNorm_rectToCLM]
-    refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg (M.map Complex.ofReal)) fun x ↦ ?_
-    let xc : EuclideanSpace ℂ n := WithLp.toLp 2 (fun j ↦ (x.ofLp j : ℂ))
-    have hxnorm : ‖xc‖ = ‖x‖ := by
-      have hsq : ‖xc‖ ^ 2 = ‖x‖ ^ 2 := by
-        rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq]
-        simp [xc]
-      exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp hsq
-    have hmul : ‖rectToCLM M x‖ = ‖rectToCLM (M.map Complex.ofReal) xc‖ := by
-      have hsq : ‖rectToCLM M x‖ ^ 2 = ‖rectToCLM (M.map Complex.ofReal) xc‖ ^ 2 := by
-        rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq]
-        refine Finset.sum_congr rfl fun i _ ↦ ?_
-        simp only [rectToCLM_apply, toLpLin_apply, mulVec, dotProduct, Matrix.map_apply, xc]
-        have hs : (∑ j, (M i j : ℂ) * (x.ofLp j : ℂ)) = ((∑ j, M i j * x.ofLp j : ℝ) : ℂ) := by
-          rw [Complex.ofReal_sum]
-          refine Finset.sum_congr rfl fun j _ ↦ ?_
-          rw [Complex.ofReal_mul]
-        change ‖∑ j, M i j * x.ofLp j‖ ^ 2 = ‖∑ j, (M i j : ℂ) * (x.ofLp j : ℂ)‖ ^ 2
-        rw [hs, Complex.norm_real]
-      exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp hsq
-    rw [hmul, ← hxnorm]
-    simpa [l2_opNorm_rectToCLM] using (rectToCLM (M.map Complex.ofReal)).le_opNorm xc
 
 variable {𝕜 ι : Type*} [RCLike 𝕜]
 
@@ -480,12 +424,8 @@ theorem re_le_spectralAbscissa {A : Matrix ι ι 𝕜} {z : ℂ} (hz : z ∈ spe
 `z ∈ spectrum ℂ A.toComplex` when `ι` is nonempty. -/
 theorem exists_mem_spectrum_re_eq_spectralAbscissa [Nonempty ι] (A : Matrix ι ι 𝕜) :
     ∃ z ∈ spectrum ℂ A.toComplex, z.re = A.spectralAbscissa := by
-  have hcomp : IsCompact (spectrum ℂ A.toComplex) := by
-    have : Nontrivial (EuclideanSpace ℂ ι →L[ℂ] EuclideanSpace ℂ ι) := by
-      obtain ⟨i₀⟩ := ‹Nonempty ι›
-      exact ⟨⟨0, 1, fun h ↦ (one_ne_zero : (1 : ℂ) ≠ 0) <| by
-        simpa using congrArg (fun T ↦ (T (EuclideanSpace.single i₀ 1)).ofLp i₀) h.symm⟩⟩
-    exact spectrum.isCompact (A.toComplex)
+  have hcomp : IsCompact (spectrum ℂ A.toComplex) :=
+    spectrum.isCompact ℂ A.toComplex
   have him : IsCompact (Complex.re '' spectrum ℂ A.toComplex) :=
     hcomp.image Complex.continuous_re
   have hne : (Complex.re '' spectrum ℂ A.toComplex).Nonempty :=
@@ -949,19 +889,6 @@ private lemma l2_opNorm_one_of_nonempty [Nonempty ι] : ‖(1 : Matrix ι ι �
   obtain ⟨i⟩ := ‹Nonempty ι›
   simpa only [norm_one] using norm_le_pi_norm (fun _ : ι ↦ (1 : 𝕜)) i
 
-/-- The Euclidean continuous linear map of `exp A` equals `exp (toEuclideanCLM A)`. -/
-theorem toEuclideanCLM_exp_rclike (A : Matrix ι ι 𝕜) :
-    toEuclideanCLM (𝕜 := 𝕜) (exp A) = exp (toEuclideanCLM (𝕜 := 𝕜) A) := by
-  have h1 : HasSum (fun k : ℕ ↦ (k.factorial⁻¹ : 𝕜) • A ^ k) (exp A) := by
-    open scoped Matrix.Norms.Operator in exact exp_series_hasSum_exp' (𝕂 := 𝕜) A
-  have h2 := h1.map (toEuclideanCLM (n := ι) (𝕜 := 𝕜)).toAddMonoidHom
-    (Matrix.continuous_toEuclideanCLM (ι := ι) (𝕜 := 𝕜))
-  refine (h2.congr_fun fun k ↦ ?_).unique (exp_series_hasSum_exp' (𝕂 := 𝕜) _)
-  rw [Function.comp_apply]
-  change (k.factorial⁻¹ : 𝕜) • (toEuclideanCLM (𝕜 := 𝕜) A) ^ k =
-    toEuclideanCLM (𝕜 := 𝕜) ((k.factorial⁻¹ : 𝕜) • A ^ k)
-  rw [map_smul, map_pow]
-
 private lemma exp_add_smul_matrix (A : Matrix ι ι 𝕜) (s t : ℝ) :
     exp (((s + t : ℝ) : 𝕜) • A) = exp ((s : 𝕜) • A) * exp ((t : 𝕜) • A) := by
   have hcomm : Commute ((s : 𝕜) • A) ((t : 𝕜) • A) :=
@@ -972,7 +899,7 @@ private lemma exp_real_smul_one_matrix (c : ℝ) :
     exp ((c : 𝕜) • (1 : Matrix ι ι 𝕜)) = ((Real.exp c : ℝ) : 𝕜) • (1 : Matrix ι ι 𝕜) :=
   (toEuclideanCLM (n := ι) (𝕜 := 𝕜)).injective <|
     show toEuclideanCLM (n := ι) (𝕜 := 𝕜) _ = toEuclideanCLM (n := ι) (𝕜 := 𝕜) _ by
-      rw [toEuclideanCLM_exp_rclike, map_smul, map_one,
+      rw [Matrix.toEuclideanCLM_exp, map_smul, map_one,
         ← Algebra.algebraMap_eq_smul_one (R := 𝕜),
         ← NormedSpace.algebraMap_exp_comm (𝕂 := 𝕜), RCLike.exp_ofReal,
         Algebra.algebraMap_eq_smul_one, map_smul, map_one]
@@ -996,7 +923,7 @@ private lemma hasDerivAt_norm_sq_exp_smul_rclike (A : Matrix ι ι 𝕜) (v : Eu
         A.toEuclideanLin ((exp ((t : 𝕜) • A)).toEuclideanLin v)⟫_𝕜) t := by
   let T : EuclideanSpace 𝕜 ι →L[𝕜] EuclideanSpace 𝕜 ι := toEuclideanCLM (𝕜 := 𝕜) A
   have heq_vec : ∀ s : ℝ, (exp ((s : 𝕜) • A)).toEuclideanLin v = exp ((s : 𝕜) • T) v :=
-    fun s ↦ by rw [← toEuclideanCLM_apply, toEuclideanCLM_exp_rclike, map_smul]
+    fun s ↦ by rw [← toEuclideanCLM_apply, Matrix.toEuclideanCLM_exp, map_smul]
   have hv_deriv :
       HasDerivAt (fun s : ℝ ↦ exp ((s : 𝕜) • T) v) (T (exp ((t : 𝕜) • T) v)) t := by
     have hd_op :
@@ -1083,14 +1010,14 @@ theorem exp_smul_spectralAbscissa_le_l2_opNorm_exp [Nonempty ι] (A : Matrix ι 
         have hm := (spectrum.smul_mem_smul_iff (a := T) (s := μ) (r := u)).mpr hμT
         rw [Units.smul_def] at hm
         exact hm
-    simpa only [ContinuousLinearMap.spectrum_exp] using Set.mem_image_of_mem _ hsmul
+    exact exp_mem_spectrum_exp ((t : ℂ) • T) hsmul
   have hnorm_le : ‖NormedSpace.exp ((t : ℂ) * μ)‖ ≤ ‖exp ((t : ℂ) • T)‖ :=
     spectrum.norm_le_norm_of_mem hexp_mem
   have hleft : ‖NormedSpace.exp ((t : ℂ) * μ)‖ = Real.exp (t * A.spectralAbscissa) := by
     rw [← Complex.exp_eq_exp_ℂ, Complex.norm_exp, Complex.mul_re, Complex.ofReal_re,
       Complex.ofReal_im, zero_mul, sub_zero, hre]
   have hright : ‖exp ((t : ℂ) • T)‖ = ‖exp ((t : 𝕜) • A)‖ := by
-    rw [← map_smul, ← toEuclideanCLM_exp_rclike, l2_opNorm_toEuclideanCLM,
+    rw [← map_smul, ← Matrix.toEuclideanCLM_exp, l2_opNorm_toEuclideanCLM,
       ← toComplex_smul_real, ← toComplex_exp, l2_opNorm_toComplex]
   rwa [hleft, hright] at hnorm_le
 
@@ -1212,12 +1139,13 @@ theorem tendsto_inv_mul_log_l2_opNorm_exp_atTop [Nonempty ι] (A : Matrix ι ι 
     linarith
   have hspec_exp : ∀ w ∈ spectrum ℂ (exp T), ‖w‖₊ < 1 := by
     intro w hw
-    have hw' : w ∈ exp '' spectrum ℂ T := by rwa [← ContinuousLinearMap.spectrum_exp]
+    have hw' : w ∈ exp '' spectrum ℂ T := by rwa [← spectrum.map_exp]
     obtain ⟨z, hz, rfl⟩ := hw'
     rw [← NNReal.coe_lt_coe, coe_nnNorm, ← Complex.exp_eq_exp_ℂ, Complex.norm_exp,
       NNReal.coe_one, Real.exp_lt_one_iff]
     exact (hspec_neg z hz).trans_lt (neg_lt_zero.mpr (by positivity))
-  have hρ := spectrum.spectralRadius_lt_of_forall_lt _ hspec_exp
+  have hρ := spectrum.spectralRadius_lt_of_forall_lt _ (r := 1) fun z hz ↦ by
+    simpa [eNorm_eq_nnNorm] using ENNReal.coe_lt_coe.2 (hspec_exp z hz)
   rw [spectrum.spectralRadius_eq_gelfandRadius, ENNReal.coe_one, ENNReal.ofReal_lt_one] at hρ
   obtain ⟨C, hC0, hC⟩ := norm_pow_le_mul_pow_of_gelfandRadius_lt _ hρ
   simp only [one_pow, mul_one] at hC
@@ -1225,7 +1153,7 @@ theorem tendsto_inv_mul_log_l2_opNorm_exp_atTop [Nonempty ι] (A : Matrix ι ι 
   have hK0 : 0 < K := by positivity
   have hbound : ∀ t : ℝ, 0 ≤ t → ‖exp ((t : 𝕜) • A)‖ ≤ K * Real.exp (t * M) := fun t ht ↦ by
     have hexp_N : ‖exp ((t : ℂ) • N)‖ ≤ K := by
-      rw [← l2_opNorm_toEuclideanCLM, toEuclideanCLM_exp_rclike, map_smul]
+      rw [← l2_opNorm_toEuclideanCLM, Matrix.toEuclideanCLM_exp, map_smul]
       exact TauCeti.norm_exp_smul_le_mul_exp_norm_of_norm_exp_pow_le
         ContinuousLinearMap.norm_id_le hC ht
     have hrewrite : ‖exp ((t : 𝕜) • A)‖ = Real.exp (t * M) * ‖exp ((t : ℂ) • N)‖ := by

@@ -40,6 +40,12 @@ All declarations below are in `namespace VariationalAnalysis`:
   `secondSubderiv_charIndicator_le_neg_supportFun_iff`,
   `secondSubderiv_charIndicator_le_neg_supportFun_chain_iff`,
   `innerLimitingNormalCone_secondOrderTangentSet_subset_dirLimitingNormalCone`.
+
+## References
+
+* Matúš Benko, Helmut Gfrerer, Jane J. Ye, Jin Zhang, Jinchuan Zhou, *Second-Order Optimality
+  Conditions for General Nonconvex Optimization Problems and Variational Analysis of Disjunctive
+  Systems*, arXiv:2203.10015 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1017,7 +1023,7 @@ theorem secondSubderiv_charIndicator_le_neg_supportFun_iff {S : Set H} {z w zSta
   constructor
   · intro hle; by_contra hnot; rw [not_or, not_and_or, not_le] at hnot
     have htop := secondSubderiv_charIndicator_eq_top_of_notMem hz hnot.1
-    obtain ⟨s, hs⟩ := Set.nonempty_iff_ne_empty.mpr hnot.2
+    obtain ⟨s, hs⟩ := Set.ne_empty_iff_nonempty.mp hnot.2
     rw [htop, top_le_iff, EReal.neg_eq_top_iff] at hle
     exact EReal.coe_ne_bot _ (le_bot_iff.mp (hle ▸ le_supportFun (innerₗ H) hs zStar))
   · rintro (⟨hw, hzw⟩ | hempty)
@@ -1118,7 +1124,8 @@ private lemma exists_seq_mem_innerProximalNormalCone_of_mem_innerFrechetNormalCo
 private lemma innerProximalNormalCone_secondOrderTangentSet_subset_dirLimitingNormalCone
     {S : Set H} (hS : IsClosed S) {z w p : H} (hz : z ∈ S) :
     innerProximalNormalCone (secondOrderTangentSet S z w) p ⊆ dirLimitingNormalCone S z w := by
-  rintro v ⟨hp_tan, γ, hγ, hb⟩
+  intro v hv
+  obtain ⟨hp_tan, γ, hγ, hb⟩ := mem_innerProximalNormalCone_iff.mp hv
   let r : ℝ := 1 / (4 * γ); have hr_pos : 0 < r := by dsimp [r]; positivity
   have hquad : ∀ y ∈ secondOrderTangentSet S z w,
       ‖r • v‖ ^ 2 + (1 / 2 : ℝ) * ‖y - p‖ ^ 2 ≤ ‖(p + r • v) - y‖ ^ 2 := fun y hy ↦ by

@@ -47,6 +47,11 @@ the Zhu--Wu bounded-defect integer-lattice coloring lemma
   `Metric.coasdim_int`, `Metric.coasdim_pi_int`, `Metric.coasdim_pi_real`,
   `Metric.coasdim_euclideanSpace`, `Metric.trasdim_real`, `Metric.trasdim_int`,
   `Metric.not_hasCoasdimLE_zero_real`.
+
+## References
+
+* Yan Wu, Jingming Zhu, Taras Radul, *On metric spaces with given transfinite asymptotic
+  dimensions*, arXiv:2007.07416 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -171,13 +176,13 @@ private def scaleFamilySet (scale : ℕ → ℝ) {X : Type*} [PseudoMetricSpace 
     Set (Finset ℕ) :=
   {σ : Finset ℕ | σ.Nonempty ∧ ¬ ∃ (D : ℝ) (_ : 0 ≤ D) (𝒰 : σ → Set (Set X)),
     (∀ i, ∀ U ∈ 𝒰 i, U ⊆ S) ∧ (∀ i, IsBoundedCover D (𝒰 i)) ∧
-    (∀ i, IsScaleDisjointFamily (scale i.1) (𝒰 i)) ∧ S ⊆ ⋃ i : σ, ⋃₀ (𝒰 i)}
+    (∀ i, IsScaleDisjointFamily (scale i.val) (𝒰 i)) ∧ S ⊆ ⋃ i : σ, ⋃₀ (𝒰 i)}
 
 private lemma mem_scaleFamilySet_iff_no_ambient {scale : ℕ → ℝ} {X : Type*} [PseudoMetricSpace X]
     {S : Set X} {σ : Finset ℕ} :
     σ ∈ scaleFamilySet scale S ↔
       σ.Nonempty ∧ ¬ ∃ (D : ℝ) (_ : 0 ≤ D) (𝒰 : σ → Set (Set X)),
-        (∀ i, IsBoundedCover D (𝒰 i)) ∧ (∀ i, IsScaleDisjointFamily (scale i.1) (𝒰 i)) ∧
+        (∀ i, IsBoundedCover D (𝒰 i)) ∧ (∀ i, IsScaleDisjointFamily (scale i.val) (𝒰 i)) ∧
         S ⊆ ⋃ i : σ, ⋃₀ (𝒰 i) := by
   refine and_congr_right fun _ ↦ not_congr ⟨fun ⟨D, hD, 𝒰, _, hB, hDis, hCov⟩ ↦
     ⟨D, hD, 𝒰, hB, hDis, hCov⟩, fun ⟨D, hD, 𝒰, hB, hDis, hCov⟩ ↦
@@ -193,15 +198,15 @@ private lemma isInclusive_scaleFamilySet (scale : ℕ → ℝ) {X : Type*} [Pseu
   classical
   rintro σ τ ⟨_, hσ⟩ hτ hτσ
   refine ⟨hτ, fun ⟨D, hD, 𝒰, hsub, hBdd, hDisj, hCov⟩ ↦ hσ
-    ⟨D, hD, fun i ↦ if hi : i.1 ∈ τ then 𝒰 ⟨i.1, hi⟩ else ∅, ?_, ?_, ?_, ?_⟩⟩
-  · intro i U hU; by_cases hi : i.1 ∈ τ <;> simp only [hi, ↓reduceDIte] at hU
-    exacts [hsub ⟨i.1, hi⟩ U hU, hU.elim]
-  · intro i; by_cases hi : i.1 ∈ τ <;> simp only [hi, ↓reduceDIte]
-    exacts [hBdd ⟨i.1, hi⟩, fun _ h ↦ h.elim]
-  · intro i; by_cases hi : i.1 ∈ τ <;> simp only [hi, ↓reduceDIte]
-    exacts [hDisj ⟨i.1, hi⟩, Set.pairwise_empty _]
+    ⟨D, hD, fun i ↦ if hi : i.val ∈ τ then 𝒰 ⟨i.val, hi⟩ else ∅, ?_, ?_, ?_, ?_⟩⟩
+  · intro i U hU; by_cases hi : i.val ∈ τ <;> simp only [hi, ↓reduceDIte] at hU
+    exacts [hsub ⟨i.val, hi⟩ U hU, hU.elim]
+  · intro i; by_cases hi : i.val ∈ τ <;> simp only [hi, ↓reduceDIte]
+    exacts [hBdd ⟨i.val, hi⟩, fun _ h ↦ h.elim]
+  · intro i; by_cases hi : i.val ∈ τ <;> simp only [hi, ↓reduceDIte]
+    exacts [hDisj ⟨i.val, hi⟩, Set.pairwise_empty _]
   · intro x hx; obtain ⟨j, hj⟩ := mem_iUnion.mp (hCov hx)
-    exact mem_iUnion.mpr ⟨⟨j.1, hτσ j.2⟩, by simpa [j.2] using hj⟩
+    exact mem_iUnion.mpr ⟨⟨j.val, hτσ j.property⟩, by simpa [j.property] using hj⟩
 
 private lemma scaleFamilySet_mono_set (scale : ℕ → ℝ) {X : Type*} [PseudoMetricSpace X]
     {A B : Set X} (hAB : A ⊆ B) : scaleFamilySet scale A ⊆ scaleFamilySet scale B := by
@@ -229,7 +234,7 @@ private lemma isometry_scaleFamilySet_subset (scale : ℕ → ℝ) {X Y : Type*}
 private lemma scaleFamilySet_univ_subtype (scale : ℕ → ℝ) {X : Type*} [PseudoMetricSpace X]
     (S : Set X) : scaleFamilySet scale (Set.univ : Set ↥S) = scaleFamilySet scale S := by
   refine subset_antisymm ?_ fun σ hσ ↦ ⟨hσ.1, fun ⟨D, hD, 𝒰, _, hBdd, hDisj, hCov⟩ ↦ hσ.2 ?_⟩
-  · have hsub := isometry_scaleFamilySet_subset scale (isometry_subtype_coe (s := S)) Set.univ
+  · have hsub := isometry_scaleFamilySet_subset scale (isometry_subtypeVal (s := S)) Set.univ
     rwa [Subtype.coe_image_univ] at hsub
   · refine ⟨D, hD, fun i ↦ ((Subtype.val : S → X) '' ·) '' 𝒰 i,
       by rintro _ _ ⟨_, _, rfl⟩; exact Subtype.coe_image_subset S _,
@@ -245,25 +250,25 @@ into `i`-disjoint families for `i ∈ σ`. -/
 def trasdimFamilySet {X : Type*} [PseudoMetricSpace X] (S : Set X) : Set (Finset ℕ) :=
   {σ : Finset ℕ | σ.Nonempty ∧ ¬ ∃ (D : ℝ) (_ : 0 ≤ D) (𝒰 : σ → Set (Set X)),
     (∀ i, ∀ U ∈ 𝒰 i, U ⊆ S) ∧ (∀ i, IsBoundedCover D (𝒰 i)) ∧
-    (∀ i, IsScaleDisjointFamily (i.1 : ℝ) (𝒰 i)) ∧ S ⊆ ⋃ i : σ, ⋃₀ (𝒰 i)}
+    (∀ i, IsScaleDisjointFamily (i.val : ℝ) (𝒰 i)) ∧ S ⊆ ⋃ i : σ, ⋃₀ (𝒰 i)}
 
 /-- Definitional unfolding of `Metric.trasdimFamilySet`. -/
 theorem trasdimFamilySet_def {X : Type*} [PseudoMetricSpace X] (S : Set X) :
     trasdimFamilySet S = {σ : Finset ℕ | σ.Nonempty ∧ ¬ ∃ (D : ℝ) (_ : 0 ≤ D)
       (𝒰 : σ → Set (Set X)), (∀ i, ∀ U ∈ 𝒰 i, U ⊆ S) ∧ (∀ i, IsBoundedCover D (𝒰 i)) ∧
-      (∀ i, IsScaleDisjointFamily (i.1 : ℝ) (𝒰 i)) ∧ S ⊆ ⋃ i : σ, ⋃₀ (𝒰 i)} := rfl
+      (∀ i, IsScaleDisjointFamily (i.val : ℝ) (𝒰 i)) ∧ S ⊆ ⋃ i : σ, ⋃₀ (𝒰 i)} := rfl
 
 /-- Radul's dyadic-scale finset family `A₂(S, d)`, replacing `i` by `2 ^ i`. -/
 def trasdimTwoFamilySet {X : Type*} [PseudoMetricSpace X] (S : Set X) : Set (Finset ℕ) :=
   {σ : Finset ℕ | σ.Nonempty ∧ ¬ ∃ (D : ℝ) (_ : 0 ≤ D) (𝒰 : σ → Set (Set X)),
     (∀ i, ∀ U ∈ 𝒰 i, U ⊆ S) ∧ (∀ i, IsBoundedCover D (𝒰 i)) ∧
-    (∀ i, IsScaleDisjointFamily ((2 : ℝ) ^ i.1) (𝒰 i)) ∧ S ⊆ ⋃ i : σ, ⋃₀ (𝒰 i)}
+    (∀ i, IsScaleDisjointFamily ((2 : ℝ) ^ i.val) (𝒰 i)) ∧ S ⊆ ⋃ i : σ, ⋃₀ (𝒰 i)}
 
 /-- Definitional unfolding of `Metric.trasdimTwoFamilySet`. -/
 theorem trasdimTwoFamilySet_def {X : Type*} [PseudoMetricSpace X] (S : Set X) :
     trasdimTwoFamilySet S = {σ : Finset ℕ | σ.Nonempty ∧ ¬ ∃ (D : ℝ) (_ : 0 ≤ D)
       (𝒰 : σ → Set (Set X)), (∀ i, ∀ U ∈ 𝒰 i, U ⊆ S) ∧ (∀ i, IsBoundedCover D (𝒰 i)) ∧
-      (∀ i, IsScaleDisjointFamily ((2 : ℝ) ^ i.1) (𝒰 i)) ∧ S ⊆ ⋃ i : σ, ⋃₀ (𝒰 i)} := rfl
+      (∀ i, IsScaleDisjointFamily ((2 : ℝ) ^ i.val) (𝒰 i)) ∧ S ⊆ ⋃ i : σ, ⋃₀ (𝒰 i)} := rfl
 
 /-- Global Radul finset family `A(X, d) = trasdimFamilySet Set.univ`. -/
 def trasdimFamily (X : Type*) [PseudoMetricSpace X] : Set (Finset ℕ) :=
@@ -303,7 +308,7 @@ theorem mem_trasdimFamilySet_iff_no_ambient {X : Type*} [PseudoMetricSpace X] {S
     {σ : Finset ℕ} :
     σ ∈ trasdimFamilySet S ↔
       σ.Nonempty ∧ ¬ ∃ (D : ℝ) (_ : 0 ≤ D) (𝒰 : σ → Set (Set X)),
-        (∀ i, IsBoundedCover D (𝒰 i)) ∧ (∀ i, IsScaleDisjointFamily (i.1 : ℝ) (𝒰 i)) ∧
+        (∀ i, IsBoundedCover D (𝒰 i)) ∧ (∀ i, IsScaleDisjointFamily (i.val : ℝ) (𝒰 i)) ∧
         S ⊆ ⋃ i : σ, ⋃₀ (𝒰 i) :=
   mem_scaleFamilySet_iff_no_ambient (scale := fun n : ℕ ↦ (n : ℝ))
 
@@ -313,7 +318,7 @@ theorem mem_trasdimTwoFamilySet_iff_no_ambient {X : Type*} [PseudoMetricSpace X]
     σ ∈ trasdimTwoFamilySet S ↔
       σ.Nonempty ∧ ¬ ∃ (D : ℝ) (_ : 0 ≤ D) (𝒰 : σ → Set (Set X)),
         (∀ i, IsBoundedCover D (𝒰 i)) ∧
-        (∀ i, IsScaleDisjointFamily ((2 : ℝ) ^ i.1) (𝒰 i)) ∧ S ⊆ ⋃ i : σ, ⋃₀ (𝒰 i) :=
+        (∀ i, IsScaleDisjointFamily ((2 : ℝ) ^ i.val) (𝒰 i)) ∧ S ⊆ ⋃ i : σ, ⋃₀ (𝒰 i) :=
   mem_scaleFamilySet_iff_no_ambient (scale := fun n : ℕ ↦ (2 : ℝ) ^ n)
 
 @[simp] theorem trasdimFamilySet_empty (X : Type*) [PseudoMetricSpace X] :
@@ -349,7 +354,7 @@ theorem trasdimFamilySet_subset_trasdimTwoFamilySet {X : Type*} [PseudoMetricSpa
   intro σ hσ
   rw [mem_trasdimFamilySet_iff_no_ambient] at hσ; rw [mem_trasdimTwoFamilySet_iff_no_ambient]
   refine ⟨hσ.1, fun ⟨D, hD, 𝒰, hBdd, hDisj, hCov⟩ ↦ hσ.2 ⟨D, hD, 𝒰, hBdd, fun i ↦ ?_, hCov⟩⟩
-  exact (hDisj i).anti_radius (by exact_mod_cast (Nat.lt_two_pow_self (n := i.1)).le)
+  exact (hDisj i).anti_radius (by exact_mod_cast (Nat.lt_two_pow_self (n := i.val)).le)
 
 /-- Dyadic-scale invariance: `Borst.ord (trasdimFamilySet S) =
 Borst.ord (trasdimTwoFamilySet S)`. -/
@@ -360,11 +365,11 @@ theorem ord_trasdimFamilySet_eq_trasdimTwoFamilySet {X : Type*} [PseudoMetricSpa
   intro σ hσ hσne
   rw [mem_trasdimTwoFamilySet_iff_no_ambient] at hσ; rw [mem_trasdimFamilySet_iff_no_ambient]
   refine ⟨hσne.map, fun ⟨D, hD, 𝒰, hBdd, hDisj, hCov⟩ ↦ hσ.2 ?_⟩
-  refine ⟨D, hD, fun i ↦ 𝒰 ⟨2 ^ i.1, Finset.mem_map_of_mem _ i.2⟩,
-    fun i ↦ hBdd ⟨2 ^ i.1, Finset.mem_map_of_mem _ i.2⟩,
-    fun i ↦ by simpa using hDisj ⟨2 ^ i.1, Finset.mem_map_of_mem _ i.2⟩, fun x hx ↦ ?_⟩
+  refine ⟨D, hD, fun i ↦ 𝒰 ⟨2 ^ i.val, Finset.mem_map_of_mem _ i.property⟩,
+    fun i ↦ hBdd ⟨2 ^ i.val, Finset.mem_map_of_mem _ i.property⟩,
+    fun i ↦ by simpa using hDisj ⟨2 ^ i.val, Finset.mem_map_of_mem _ i.property⟩, fun x hx ↦ ?_⟩
   obtain ⟨j, U, hU, hxU⟩ := mem_iUnion.mp (hCov hx)
-  obtain ⟨k, hkσ, hkj⟩ := Finset.mem_map.mp j.2
+  obtain ⟨k, hkσ, hkj⟩ := Finset.mem_map.mp j.property
   refine mem_iUnion.mpr ⟨⟨k, hkσ⟩, U, ?_, hxU⟩
   dsimp only; convert hU using 2; exact Subtype.ext hkj
 
@@ -414,9 +419,9 @@ def HasCoasdimLESet {X : Type*} [PseudoMetricSpace X] (S : Set X) (γ : Ordinal.
     (∀ i, IsScaleDisjointFamily r (𝒰 i)) ∧
     let R := S \ ⋃ i, ⋃₀ (𝒰 i)
     if Ordinal.limitPart γ = 0 then R = ∅
-    else ∃ β : Set.Iio (Ordinal.limitPart γ), HasCoasdimLESet R β.1
+    else ∃ β : Set.Iio (Ordinal.limitPart γ), HasCoasdimLESet R β.val
 termination_by γ
-decreasing_by exact lt_of_lt_of_le β.2 (Ordinal.limitPart_le γ)
+decreasing_by exact lt_of_lt_of_le β.property (Ordinal.limitPart_le γ)
 
 /-- Unfolding characterization of `Metric.HasCoasdimLESet`. -/
 theorem hasCoasdimLESet_def {X : Type*} [PseudoMetricSpace X] (S : Set X) (γ : Ordinal.{0}) :
@@ -491,25 +496,25 @@ theorem hasCoasdimLESet_mono_ord {X : Type*} [PseudoMetricSpace X] {S : Set X}
       exact Nat.cast_le.mp ((add_le_add_iff_left (Ordinal.limitPart γ₂)).mp h1)
     rw [hasCoasdimLESet_def] at h ⊢
     intro r hr; obtain ⟨D, hD, 𝒰, hsub, hBdd, hDisj, hR⟩ := h r hr
-    refine ⟨D, hD, fun i ↦ if hi : i.1 < Ordinal.natPart γ₁ + 1 then 𝒰 ⟨i.1, hi⟩ else ∅,
+    refine ⟨D, hD, fun i ↦ if hi : i.val < Ordinal.natPart γ₁ + 1 then 𝒰 ⟨i.val, hi⟩ else ∅,
       fun i U hU ↦ by
-        by_cases hi : i.1 < Ordinal.natPart γ₁ + 1 <;> simp only [hi, ↓reduceDIte] at hU
-        exacts [hsub ⟨i.1, hi⟩ U hU, hU.elim],
+        by_cases hi : i.val < Ordinal.natPart γ₁ + 1 <;> simp only [hi, ↓reduceDIte] at hU
+        exacts [hsub ⟨i.val, hi⟩ U hU, hU.elim],
       fun i ↦ by
-        by_cases hi : i.1 < Ordinal.natPart γ₁ + 1 <;> simp only [hi, ↓reduceDIte]
-        exacts [hBdd ⟨i.1, hi⟩, fun _ hU ↦ hU.elim],
+        by_cases hi : i.val < Ordinal.natPart γ₁ + 1 <;> simp only [hi, ↓reduceDIte]
+        exacts [hBdd ⟨i.val, hi⟩, fun _ hU ↦ hU.elim],
       fun i ↦ by
-        by_cases hi : i.1 < Ordinal.natPart γ₁ + 1 <;> simp only [hi, ↓reduceDIte]
-        exacts [hDisj ⟨i.1, hi⟩, Set.pairwise_empty _], ?_⟩
+        by_cases hi : i.val < Ordinal.natPart γ₁ + 1 <;> simp only [hi, ↓reduceDIte]
+        exacts [hDisj ⟨i.val, hi⟩, Set.pairwise_empty _], ?_⟩
     have hunion : (⋃ i : Fin (Ordinal.natPart γ₂ + 1),
-          ⋃₀ (if hi : i.1 < Ordinal.natPart γ₁ + 1 then 𝒰 ⟨i.1, hi⟩ else ∅)) =
+          ⋃₀ (if hi : i.val < Ordinal.natPart γ₁ + 1 then 𝒰 ⟨i.val, hi⟩ else ∅)) =
         ⋃ i : Fin (Ordinal.natPart γ₁ + 1), ⋃₀ (𝒰 i) := by
       ext x; simp only [mem_iUnion, mem_sUnion]; constructor
-      · rintro ⟨i, U, hU, hx⟩; by_cases hi : i.1 < Ordinal.natPart γ₁ + 1 <;>
+      · rintro ⟨i, U, hU, hx⟩; by_cases hi : i.val < Ordinal.natPart γ₁ + 1 <;>
           simp only [hi, ↓reduceDIte] at hU
-        exacts [⟨⟨i.1, hi⟩, U, hU, hx⟩, hU.elim]
+        exacts [⟨⟨i.val, hi⟩, U, hU, hx⟩, hU.elim]
       · rintro ⟨i, U, hU, hx⟩
-        exact ⟨⟨i.1, Nat.lt_of_lt_of_le i.isLt (Nat.add_le_add_right hnat_le 1)⟩,
+        exact ⟨⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.add_le_add_right hnat_le 1)⟩,
           U, by simpa [i.isLt] using hU, hx⟩
     dsimp only; rwa [hunion, ← hlim_eq]
   · have hne0 : Ordinal.limitPart γ₂ ≠ 0 := ne_of_gt (lt_of_le_of_lt bot_le hlim_lt)
@@ -710,13 +715,13 @@ theorem _root_.Isometry.coasdim_le {X Y : Type*} [PseudoMetricSpace X] [PseudoMe
 theorem hasCoasdimLESet_subtype_iff {X : Type*} [PseudoMetricSpace X] {S : Set X}
     {γ : Ordinal.{0}} : HasCoasdimLESet S γ ↔ HasCoasdimLE γ ↥S := by
   rw [hasCoasdimLE_def]; conv_lhs => rw [← Subtype.coe_image_univ S]
-  exact isometry_subtype_coe.hasCoasdimLESet_image_iff
+  exact isometry_subtypeVal.hasCoasdimLESet_image_iff
 
 /-- Subspace invariance of `Metric.coasdimSet`: `coasdimSet S = coasdim ↥S`. -/
 theorem coasdimSet_eq_coasdim_subtype {X : Type*} [PseudoMetricSpace X] (S : Set X) :
     coasdimSet S = coasdim ↥S := by
   rw [coasdim_def]; conv_lhs => rw [← Subtype.coe_image_univ S]
-  exact isometry_subtype_coe.coasdimSet_image Set.univ
+  exact isometry_subtypeVal.coasdimSet_image Set.univ
 
 /-- Equivalence between `HasCoasdimLE n X` and Gromov's `CoarseSpace.HasAsymptoticDimLE n X`
 for finite ordinals `n : ℕ` (`remarkCOASDIMandASDIM`). -/
@@ -979,8 +984,9 @@ theorem HasCoasdimLESet.trasdimSet_le {X : Type*} [PseudoMetricSpace X] {S : Set
       · intro j; dsimp only [𝒱]; split_ifs with hj
         exacts [hBdd hj.choose, fun _ hU ↦ hU.elim]
       · intro j; dsimp only [𝒱]; split_ifs with hj
-        · have hjr : (j.1 : ℝ) ≤ r := by
-            have hle : (j.1 : ℝ) ≤ (σ.sup id : ℕ) := by exact_mod_cast Finset.le_sup (f := id) j.2
+        · have hjr : (j.val : ℝ) ≤ r := by
+            have hle : (j.val : ℝ) ≤ (σ.sup id : ℕ) := by
+                exact_mod_cast Finset.le_sup (f := id) j.property
             linarith
           exact (hDisj hj.choose).anti_radius hjr
         · exact Set.pairwise_empty _
@@ -1004,29 +1010,30 @@ theorem HasCoasdimLESet.trasdimSet_le {X : Type*} [PseudoMetricSpace X] {S : Set
           σ.equivFin.trans (Fin.castOrderIso hσcard).toEquiv
         classical
         let 𝒲 : ↥(τ.disjUnion σ hdis) → Set (Set X) := fun k ↦
-          if hk : k.1 ∈ σ then 𝒰 (e ⟨k.1, hk⟩)
-          else 𝒱 ⟨k.1, (Finset.mem_disjUnion.mp k.2).resolve_right hk⟩
+          if hk : k.val ∈ σ then 𝒰 (e ⟨k.val, hk⟩)
+          else 𝒱 ⟨k.val, (Finset.mem_disjUnion.mp k.property).resolve_right hk⟩
         refine ⟨max D D_R, le_max_of_le_left hD, 𝒲, ?_, ?_, ?_⟩
         · intro k; dsimp only [𝒲]; split_ifs with hk
           exacts [(hBdd _).mono_bound (le_max_left _ _), (hBR _).mono_bound (le_max_right _ _)]
         · intro k; dsimp only [𝒲]; split_ifs with hk
-          · have hkr : (k.1 : ℝ) ≤ r := by
-              have hle : (k.1 : ℝ) ≤ (σ.sup id : ℕ) := by exact_mod_cast Finset.le_sup (f := id) hk
+          · have hkr : (k.val : ℝ) ≤ r := by
+              have hle : (k.val : ℝ) ≤ (σ.sup id : ℕ) := by
+                  exact_mod_cast Finset.le_sup (f := id) hk
               linarith
             exact (hDisj _).anti_radius hkr
           · exact hDisR _
         · intro x hx; by_cases hxin : x ∈ ⋃ i, ⋃₀ (𝒰 i)
           · obtain ⟨i, U, hU, hxU⟩ := mem_iUnion.mp hxin
             let k₀ := e.symm i
-            exact mem_iUnion.mpr ⟨⟨k₀.1, Finset.mem_disjUnion.mpr (Or.inr k₀.2)⟩, U,
+            exact mem_iUnion.mpr ⟨⟨k₀.val, Finset.mem_disjUnion.mpr (Or.inr k₀.property)⟩, U,
               by
                 dsimp only [𝒲]
-                rw [dite_eq_left k₀.2]
+                rw [dite_eq_left k₀.property]
                 simpa [k₀] using hU,
               hxU⟩
           · obtain ⟨j, U, hU, hxU⟩ := mem_iUnion.mp (hCovR ⟨hx, hxin⟩)
-            have hjnot : j.1 ∉ σ := Finset.disjoint_left.mp hdis j.2
-            exact mem_iUnion.mpr ⟨⟨j.1, Finset.mem_disjUnion.mpr (Or.inl j.2)⟩, U,
+            have hjnot : j.val ∉ σ := Finset.disjoint_left.mp hdis j.property
+            exact mem_iUnion.mpr ⟨⟨j.val, Finset.mem_disjUnion.mpr (Or.inl j.property)⟩, U,
               by
                 dsimp only [𝒲]
                 rw [dite_eq_right hjnot]
@@ -1153,9 +1160,9 @@ private noncomputable def defectInterval (M δ : ℝ) (c : ℕ) (q : ℤ × Bool
 
 private lemma abs_sub_le_of_mem_defectInterval {M δ : ℝ} {n : ℕ} {c : Fin (n + 1)} {q : ℤ × Bool}
     (hδ : 0 < δ) (hbound : 2 * (n + 1 : ℝ) * δ ≤ M)
-    {x y : ℝ} (hx : x ∈ defectInterval M δ c.1 q) (hy : y ∈ defectInterval M δ c.1 q) :
+    {x y : ℝ} (hx : x ∈ defectInterval M δ c.val q) (hy : y ∈ defectInterval M δ c.val q) :
     |x - y| ≤ M := by
-  have htop : 2 * ((c.1 : ℝ) + 1) * δ ≤ M :=
+  have htop : 2 * ((c.val : ℝ) + 1) * δ ≤ M :=
     (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
       (by exact_mod_cast c.isLt) zero_le_two) hδ.le).trans hbound
   cases hb : q.2 <;>
@@ -1164,9 +1171,10 @@ private lemma abs_sub_le_of_mem_defectInterval {M δ : ℝ} {n : ℕ} {c : Fin (
 
 private lemma defect_sep_same_bool {M δ : ℝ} {n : ℕ} {c : Fin (n + 1)} {b : Bool}
     {k₁ k₂ : ℤ} (hδ : 0 < δ) (hbound : 2 * (n + 1 : ℝ) * δ ≤ M) (hne : k₁ ≠ k₂)
-    {x y : ℝ} (hx : x ∈ defectInterval M δ c.1 (k₁, b)) (hy : y ∈ defectInterval M δ c.1 (k₂, b)) :
+    {x y : ℝ} (hx : x ∈ defectInterval M δ c.val (k₁, b)) (hy : y ∈ defectInterval M δ c.val
+        (k₂, b)) :
     δ ≤ |x - y| := by
-  have htop : 2 * ((c.1 : ℝ) + 1) * δ ≤ M :=
+  have htop : 2 * ((c.val : ℝ) + 1) * δ ≤ M :=
     (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
       (by exact_mod_cast c.isLt) zero_le_two) hδ.le).trans hbound
   have hM0 : 0 ≤ M := by nlinarith
@@ -1180,14 +1188,14 @@ private lemma defect_sep_same_bool {M δ : ℝ} {n : ℕ} {c : Fin (n + 1)} {b :
 
 private lemma defect_sep_of_ne {M δ : ℝ} {n : ℕ} {c : Fin (n + 1)} {q₁ q₂ : ℤ × Bool}
     (hδ : 0 < δ) (hbound : 2 * (n + 1 : ℝ) * δ ≤ M) (hne : q₁ ≠ q₂)
-    {x y : ℝ} (hx : x ∈ defectInterval M δ c.1 q₁) (hy : y ∈ defectInterval M δ c.1 q₂) :
+    {x y : ℝ} (hx : x ∈ defectInterval M δ c.val q₁) (hy : y ∈ defectInterval M δ c.val q₂) :
     δ ≤ |x - y| := by
-  have htop : 2 * ((c.1 : ℝ) + 1) * δ ≤ M :=
+  have htop : 2 * ((c.val : ℝ) + 1) * δ ≤ M :=
     (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
       (by exact_mod_cast c.isLt) zero_le_two) hδ.le).trans hbound
   have hM0 : 0 ≤ M := by nlinarith
-  have htf : ∀ k₁ k₂ : ℤ, ∀ u v : ℝ, u ∈ defectInterval M δ c.1 (k₁, true) →
-      v ∈ defectInterval M δ c.1 (k₂, false) → δ ≤ |u - v| := by
+  have htf : ∀ k₁ k₂ : ℤ, ∀ u v : ℝ, u ∈ defectInterval M δ c.val (k₁, true) →
+      v ∈ defectInterval M δ c.val (k₂, false) → δ ≤ |u - v| := by
     intro k₁ k₂ u v hu hv
     simp only [defectInterval, ↓reduceIte, Bool.false_eq_true, mem_Icc] at hu hv
     rcases le_or_gt k₁ k₂ with hle | hgt
@@ -1238,16 +1246,16 @@ private lemma exists_color_avoiding_defect {m n p : ℕ} {δ : ℝ} (hδ : 0 < �
     (x : Fin m → ℤ) (hx : {j : Fin m | ¬ ((2 ^ p : ℤ) ∣ x j)}.ncard ≤ n) :
     ∃ c : Fin (n + 1), ∀ j : Fin m,
       defectDist ((2 : ℝ) ^ p) (x j : ℝ) ∉
-        Set.Ioo ((c.1 : ℝ) * δ) (((c.1 : ℝ) + 1) * δ) := by
+        Set.Ioo ((c.val : ℝ) * δ) (((c.val : ℝ) + 1) * δ) := by
   by_contra h; push Not at h; choose f hf using h
   have hf_inj : Function.Injective f := by
     intro c₁ c₂ heq; have h1 := hf c₁; have h2 := hf c₂; rw [heq] at h1
     by_contra hne
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
-    · have : ((c₁.1 : ℝ) + 1) * δ ≤ (c₂.1 : ℝ) * δ :=
+    · have : ((c₁.val : ℝ) + 1) * δ ≤ (c₂.val : ℝ) * δ :=
         mul_le_mul_of_nonneg_right (by exact_mod_cast Nat.succ_le_of_lt hlt) hδ.le
       linarith [h1.2, h2.1]
-    · have : ((c₂.1 : ℝ) + 1) * δ ≤ (c₁.1 : ℝ) * δ :=
+    · have : ((c₂.val : ℝ) + 1) * δ ≤ (c₁.val : ℝ) * δ :=
         mul_le_mul_of_nonneg_right (by exact_mod_cast Nat.succ_le_of_lt hgt) hδ.le
       linarith [h2.2, h1.1]
   let B : Set (Fin m) := {j : Fin m | ¬ ((2 ^ p : ℤ) ∣ x j)}
@@ -1255,7 +1263,7 @@ private lemma exists_color_avoiding_defect {m n p : ℕ} {δ : ℝ} (hδ : 0 < �
     rintro _ ⟨c, rfl⟩ hdvd
     have hz := defectDist_eq_zero_of_dvd (by simpa using hdvd : ((2 ^ p : ℕ) : ℤ) ∣ x (f c))
     have hmem := hf c; rw [hz] at hmem
-    linarith [mul_nonneg (Nat.cast_nonneg (α := ℝ) c.1) hδ.le, hmem.1]
+    linarith [mul_nonneg (Nat.cast_nonneg (α := ℝ) c.val) hδ.le, hmem.1]
   have hcard : n + 1 ≤ B.ncard := by
     have h1 : (Set.range f).ncard = n + 1 := by
       rw [← Set.image_univ, Set.ncard_image_of_injective _ hf_inj, Set.ncard_univ,
@@ -1279,7 +1287,7 @@ theorem exists_bounded_defect_int_coloring (m n p : ℕ) {R : ℝ} (hR : 0 < R)
   have hδ : 0 < δ := by positivity
   have hbound' : 2 * (n + 1 : ℝ) * δ ≤ M := by dsimp only [δ, M]; linarith
   let Q : Fin (n + 1) → (Fin m → ℤ × Bool) → Set ↥Z := fun c a ↦
-    {x : ↥Z | ∀ j : Fin m, (x.1 j : ℝ) ∈ defectInterval M δ c.1 (a j)}
+    {x : ↥Z | ∀ j : Fin m, (x.val j : ℝ) ∈ defectInterval M δ c.val (a j)}
   refine ⟨fun c ↦ Set.range (Q c), ?_, ?_, ?_⟩
   · intro c; refine isBoundedCover_range.mpr fun a x hx y hy ↦ ?_
     rw [Subtype.dist_eq]; refine (dist_pi_le_iff hM.le).mpr fun j ↦ ?_
@@ -1290,10 +1298,10 @@ theorem exists_bounded_defect_int_coloring (m n p : ℕ) {R : ℝ} (hR : 0 < R)
     have hRlt : R < δ := by dsimp only [δ]; linarith
     rw [Subtype.dist_eq]
     calc R < δ := hRlt
-      _ ≤ |(x.1 j : ℝ) - (y.1 j : ℝ)| := hsep
-      _ = dist (x.1 j) (y.1 j) := (Int.dist_eq _ _).symm
-      _ ≤ dist x.1 y.1 := dist_le_pi_dist x.1 y.1 j
-  · intro x; obtain ⟨c, hc⟩ := exists_color_avoiding_defect hδ x.1 x.2
+      _ ≤ |(x.val j : ℝ) - (y.val j : ℝ)| := hsep
+      _ = dist (x.val j) (y.val j) := (Int.dist_eq _ _).symm
+      _ ≤ dist x.val y.val := dist_le_pi_dist x.val y.val j
+  · intro x; obtain ⟨c, hc⟩ := exists_color_avoiding_defect hδ x.val x.property
     choose a ha using fun j ↦ exists_mem_defectInterval hM (hc j)
     exact ⟨Q c a, mem_iUnion.mpr ⟨c, a, rfl⟩, ha⟩
 
@@ -1391,10 +1399,10 @@ private lemma one_le_trasdim_of_nat_chain {X : Type*} [PseudoMetricSpace X] (f :
     rw [trasdimFamily_def, mem_trasdimFamilySet_iff_no_ambient]
     refine ⟨Finset.singleton_nonempty 1, fun ⟨D, _, 𝒰, hBdd, hDisj, hCov⟩ ↦ ?_⟩
     let i₀ : ({1} : Finset ℕ) := ⟨1, Finset.mem_singleton_self 1⟩
-    have hi₀ : (i₀.1 : ℝ) = 1 := by simp [i₀]
+    have hi₀ : (i₀.val : ℝ) = 1 := by simp [i₀]
     have hcov_one : ∀ x : X, ∃ U ∈ 𝒰 i₀, x ∈ U := fun x ↦ by
       obtain ⟨i, U, hU, hxU⟩ := mem_iUnion.mp (hCov (mem_univ x))
-      exact ⟨U, (Subtype.ext (Finset.mem_singleton.mp i.2) : i = i₀) ▸ hU, hxU⟩
+      exact ⟨U, (Subtype.ext (Finset.mem_singleton.mp i.property) : i = i₀) ▸ hU, hxU⟩
     obtain ⟨U₀, hU₀, h0U₀⟩ := hcov_one (f 0)
     have hmem_nat : ∀ m : ℕ, f m ∈ U₀ := fun m ↦ by
       induction m with

@@ -4,7 +4,10 @@ public import Mathlib.Topology.Bases
 public import Mathlib.Topology.IsLocalHomeomorph
 public import TauCeti.Data.Set.Prod
 public import TauCeti.Topology.Constructions.Basic
-public import TauCeti.Topology.IsLocalHomeomorph
+public import TauCeti.Topology.IsLocalHomeomorph.Basic
+public import TauCeti.Topology.IsLocalHomeomorph.CompactLifting
+public import TauCeti.Topology.IsLocalHomeomorph.Lifting
+public import TauCeti.Topology.IsLocalHomeomorph.PuncturedNhds
 public import TauCeti.Topology.SeparatedMap
 
 import Mathlib.Topology.Instances.Real.Lemmas
@@ -225,11 +228,11 @@ local section `t : U → E` of `p`. -/
 theorem continuous_of_comp_eq {p : E → X} {s : X → E} (hps : ∀ x, p (s x) = x) :
     Continuous s ↔
       ∀ x : X, ∃ (U : Set X) (_ : IsOpen U) (_ : x ∈ U) (t : U → E),
-        Continuous t ∧ (∀ y : U, p (t y) = y.1) ∧ ∀ y : U, s y.1 = t y := by
+        Continuous t ∧ (∀ y : U, p (t y) = y.val) ∧ ∀ y : U, s y.val = t y := by
   constructor
   · intro hs x
-    exact ⟨Set.univ, isOpen_univ, Set.mem_univ x, fun y ↦ s y.1,
-      hs.comp continuous_subtype_val, fun y ↦ hps y.1, fun _ ↦ rfl⟩
+    exact ⟨Set.univ, isOpen_univ, Set.mem_univ x, fun y ↦ s y.val,
+      hs.comp continuous_subtypeVal, fun y ↦ hps y.val, fun _ ↦ rfl⟩
   · intro hloc
     rw [continuous_iff_continuousAt]
     intro x
@@ -247,7 +250,7 @@ theorem continuous_of_comp_localSection {F : Type w} [TopologicalSpace F]
     {p : E → X} (hp : IsLocalHomeomorph p) {φ : E → F} :
     Continuous φ ↔
       ∀ (U : Set X) (_ : IsOpen U) (s : U → E),
-        Continuous s → (∀ x : U, p (s x) = x.1) → Continuous (φ ∘ s) := by
+        Continuous s → (∀ x : U, p (s x) = x.val) → Continuous (φ ∘ s) := by
   constructor
   · intro hφ U _ s hs _
     exact hφ.comp hs
@@ -255,18 +258,18 @@ theorem continuous_of_comp_localSection {F : Type w} [TopologicalSpace F]
     rw [continuous_iff_continuousAt]
     intro e
     obtain ⟨g, heg, rfl⟩ := hp e
-    let s : g.target → E := fun y ↦ g.symm y.1
+    let s : g.target → E := fun y ↦ g.symm y.val
     have hs_cont : Continuous s :=
-      g.continuousOn_symm.comp_continuous continuous_subtype_val fun y ↦ y.2
-    have hs_proj : ∀ y : g.target, g (s y) = y.1 := fun y ↦ g.right_inv y.2
+      g.continuousOn_symm.comp_continuous continuous_subtypeVal fun y ↦ y.property
+    have hs_proj : ∀ y : g.target, g (s y) = y.val := fun y ↦ g.right_inv y.property
     have hφs : Continuous (φ ∘ s) := hsec g.target g.open_target s hs_cont hs_proj
-    let ψ : g.source → g.target := fun z ↦ ⟨g z.1, g.map_source z.2⟩
+    let ψ : g.source → g.target := fun z ↦ ⟨g z.val, g.map_source z.property⟩
     have hψ : Continuous ψ :=
-      (g.continuousOn_toFun.comp_continuous continuous_subtype_val fun z ↦ z.2).subtype_mk _
+      (g.continuousOn_toFun.comp_continuous continuous_subtypeVal fun z ↦ z.property).subtype_mk _
     have hcomp : φ ∘ (Subtype.val : g.source → E) = (φ ∘ s) ∘ ψ := by
       funext z
-      change φ z.1 = φ (g.symm (g z.1))
-      rw [g.left_inv z.2]
+      change φ z.val = φ (g.symm (g z.val))
+      rw [g.left_inv z.property]
     have hca : ContinuousAt (φ ∘ (Subtype.val : g.source → E)) ⟨e, heg⟩ := by
       rw [hcomp]
       exact (hφs.comp hψ).continuousAt
@@ -281,40 +284,40 @@ theorem continuous_fiberwise {F : Type w} {Y : Type z} [TopologicalSpace F] [Top
     {f : X → Y} (hf : Continuous f) {φ : E → F} (hcomm : q ∘ φ = f ∘ p) :
     Continuous φ ↔
       ∀ (U : Set X) (_ : IsOpen U) (s : U → E),
-        Continuous s → (∀ x : U, p (s x) = x.1) →
-        ∀ x : U, ∃ (V : Set Y) (_ : IsOpen V) (_ : f x.1 ∈ V) (t : V → F),
-          Continuous t ∧ (∀ y : V, q (t y) = y.1) ∧
-          ∃ (W : Set X), IsOpen W ∧ x.1 ∈ W ∧ ∃ (hWU : W ⊆ U),
+        Continuous s → (∀ x : U, p (s x) = x.val) →
+        ∀ x : U, ∃ (V : Set Y) (_ : IsOpen V) (_ : f x.val ∈ V) (t : V → F),
+          Continuous t ∧ (∀ y : V, q (t y) = y.val) ∧
+          ∃ (W : Set X), IsOpen W ∧ x.val ∈ W ∧ ∃ (hWU : W ⊆ U),
             ∀ (w : X) (hw : w ∈ W),
               ∃ hfw : f w ∈ V, φ (s ⟨w, hWU hw⟩) = t ⟨f w, hfw⟩ := by
   constructor
   · intro hφ U hUo s hs hps x
     obtain ⟨g, hgx, rfl⟩ := hq (φ (s x))
-    let t : g.target → F := fun y ↦ g.symm y.1
+    let t : g.target → F := fun y ↦ g.symm y.val
     have ht_cont : Continuous t :=
-      g.continuousOn_symm.comp_continuous continuous_subtype_val fun y ↦ y.2
-    have hfx : f x.1 ∈ g.target := by
-      have hqφ : g (φ (s x)) = f x.1 := by
+      g.continuousOn_symm.comp_continuous continuous_subtypeVal fun y ↦ y.property
+    have hfx : f x.val ∈ g.target := by
+      have hqφ : g (φ (s x)) = f x.val := by
         simpa [Function.comp_apply, hps x] using congrFun hcomm (s x)
       exact hqφ ▸ g.map_source hgx
     let W₀ : Set U := (φ ∘ s) ⁻¹' g.source
     have hW₀o : IsOpen W₀ := g.open_source.preimage (hφ.comp hs)
     let W : Set X := Subtype.val '' W₀
-    have hWo : IsOpen W := hUo.isOpenMap_subtype_val W₀ hW₀o
+    have hWo : IsOpen W := hUo.isOpenMap_subtypeVal W₀ hW₀o
     have hWU : W ⊆ U := by
       rintro _ ⟨u, -, rfl⟩
-      exact u.2
-    refine ⟨g.target, g.open_target, hfx, t, ht_cont, fun y ↦ g.right_inv y.2,
+      exact u.property
+    refine ⟨g.target, g.open_target, hfx, t, ht_cont, fun y ↦ g.right_inv y.property,
       W, hWo, ⟨x, hgx, rfl⟩, hWU, fun w hw ↦ ?_⟩
     obtain ⟨u, hu, rfl⟩ := hw
-    have hfw : f u.1 ∈ g.target := by
-      have hqφ : g (φ (s u)) = f u.1 := by
+    have hfw : f u.val ∈ g.target := by
+      have hqφ : g (φ (s u)) = f u.val := by
         simpa [Function.comp_apply, hps u] using congrFun hcomm (s u)
       exact hqφ ▸ g.map_source hu
     refine ⟨hfw, ?_⟩
-    have hqφ : g (φ (s u)) = f u.1 := by
+    have hqφ : g (φ (s u)) = f u.val := by
       simpa [Function.comp_apply, hps u] using congrFun hcomm (s u)
-    change φ (s u) = g.symm (f u.1)
+    change φ (s u) = g.symm (f u.val)
     rw [← hqφ]
     exact (g.left_inv hu).symm
   · intro hloc
@@ -325,14 +328,14 @@ theorem continuous_fiberwise {F : Type w} {Y : Type z} [TopologicalSpace F] [Top
     obtain ⟨V, hVo, hfxV, t, ht, -, W, hWo, hxW, hWU, hagree⟩ := hloc U hUo s hs hps x
     let W' : Set U := (Subtype.val : U → X) ⁻¹' W ∩ (f ∘ Subtype.val) ⁻¹' V
     have hW'o : IsOpen W' :=
-      (hWo.preimage continuous_subtype_val).inter (hVo.preimage (hf.comp continuous_subtype_val))
+      (hWo.preimage continuous_subtypeVal).inter (hVo.preimage (hf.comp continuous_subtypeVal))
     have hxW' : x ∈ W' := ⟨hxW, hfxV⟩
-    let k : W' → V := fun w ↦ ⟨f w.1.1, w.2.2⟩
+    let k : W' → V := fun w ↦ ⟨f w.val.val, w.property.2⟩
     have hk : Continuous k :=
-      (hf.comp (continuous_subtype_val.comp continuous_subtype_val)).subtype_mk _
+      (hf.comp (continuous_subtypeVal.comp continuous_subtypeVal)).subtype_mk _
     have hcomp : (φ ∘ s) ∘ (Subtype.val : W' → U) = t ∘ k := by
       funext w
-      obtain ⟨hfw, hfeq⟩ := hagree w.1.1 w.2.1
+      obtain ⟨hfw, hfeq⟩ := hagree w.val.val w.property.1
       simpa [k] using hfeq
     have hca : ContinuousAt ((φ ∘ s) ∘ (Subtype.val : W' → U)) ⟨x, hxW'⟩ := by
       rw [hcomp]
@@ -604,13 +607,13 @@ theorem isLocalHomeomorph_fst_etaleSigmaTopology (σ : ι → ∀ x : X, F x)
   refine ⟨S, hSo.mem_nhds hmem, ?_⟩
   have hcont_s : Continuous (etaleSigmaSection σ i) := continuous_etaleSigmaSection σ hopen i
   let φ : S ≃ₜ X :=
-    { toFun := fun e ↦ e.1.1
+    { toFun := fun e ↦ e.val.1
       invFun := fun z ↦ ⟨etaleSigmaSection σ i z, ⟨z, rfl⟩⟩
       left_inv := fun ⟨e, he⟩ ↦ by
         obtain ⟨z, rfl⟩ := he
         rfl
       right_inv := fun _ ↦ rfl
-      continuous_toFun := hfst.comp continuous_subtype_val
+      continuous_toFun := hfst.comp continuous_subtypeVal
       continuous_invFun := hcont_s.subtype_mk _ }
   exact φ.isOpenEmbedding
 
@@ -665,11 +668,11 @@ theorem continuous_section_etaleSigmaTopology_iff (σ : ι → ∀ x : X, F x)
     have hcomp : (fun y : X ↦ (⟨y, s y⟩ : Σ x : X, F x)) ∘ (Subtype.val : U → X) =
         etaleSigmaSection σ i ∘ (Subtype.val : U → X) := by
       funext y
-      exact Sigma.ext rfl (heq_of_eq (hi y.1 y.2))
+      exact Sigma.ext rfl (heq_of_eq (hi y.val y.property))
     have hca : ContinuousAt ((fun y : X ↦ (⟨y, s y⟩ : Σ x : X, F x)) ∘ (Subtype.val : U → X))
         ⟨x, hxU⟩ := by
       rw [hcomp]
-      exact ((continuous_etaleSigmaSection σ hopen i).comp continuous_subtype_val).continuousAt
+      exact ((continuous_etaleSigmaSection σ hopen i).comp continuous_subtypeVal).continuousAt
     exact (hUo.isOpenEmbedding_subtypeVal.continuousAt_iff (x := ⟨x, hxU⟩)).mp hca
 
 private lemma sigma_eq_mk_cast {X : Type u} {F : X → Type v} {e : Σ x : X, F x} {x : X}
@@ -754,53 +757,53 @@ def Pullback.snd {p : E → X} {f : Y → X} (z : Pullback p f) : E :=
 
 @[grind =]
 lemma Pullback.fst_eq {p : E → X} {f : Y → X} (z : Pullback p f) :
-    Pullback.fst z = z.1.1 :=
+    Pullback.fst z = z.val.1 :=
   rfl
 
 @[grind =]
 lemma Pullback.snd_eq {p : E → X} {f : Y → X} (z : Pullback p f) :
-    Pullback.snd z = z.1.2 :=
+    Pullback.snd z = z.val.2 :=
   rfl
 
 /-- Pullback relation `f (Pullback.fst z) = p (Pullback.snd z)`. -/
 lemma Pullback.cond {p : E → X} {f : Y → X} (z : Pullback p f) :
     f (Pullback.fst z) = p (Pullback.snd z) :=
-  z.2
+  z.property
 
 /-- Canonical bijection between the fiber `{z : Pullback p f // Pullback.fst z = y}` over `y : Y`
 and the fiber `{e : E // p e = f y}` of `p` over `f y`. -/
 def pullbackFiberEquiv (p : E → X) (f : Y → X) (y : Y) :
     {z : Pullback p f // Pullback.fst z = y} ≃ {e : E // p e = f y} where
-  toFun z := ⟨z.1.1.2, z.1.2.symm.trans (congrArg f z.2)⟩
-  invFun e := ⟨⟨(y, e.1), e.2.symm⟩, rfl⟩
-  left_inv z := Subtype.ext (Function.Pullback.ext z.2.symm rfl)
+  toFun z := ⟨z.val.val.2, z.val.property.symm.trans (congrArg f z.property)⟩
+  invFun e := ⟨⟨(y, e.val), e.property.symm⟩, rfl⟩
+  left_inv z := Subtype.ext (Function.Pullback.ext z.property.symm rfl)
   right_inv _ := rfl
 
 /-- Definitional unfolding of `IsLocalHomeomorph.pullbackFiberEquiv`. -/
 lemma pullbackFiberEquiv_def (p : E → X) (f : Y → X) (y : Y) :
     pullbackFiberEquiv p f y =
-      { toFun := fun z ↦ ⟨z.1.1.2, z.1.2.symm.trans (congrArg f z.2)⟩
-        invFun := fun e ↦ ⟨⟨(y, e.1), e.2.symm⟩, rfl⟩
-        left_inv := fun z ↦ Subtype.ext (Function.Pullback.ext z.2.symm rfl)
+      { toFun := fun z ↦ ⟨z.val.val.2, z.val.property.symm.trans (congrArg f z.property)⟩
+        invFun := fun e ↦ ⟨⟨(y, e.val), e.property.symm⟩, rfl⟩
+        left_inv := fun z ↦ Subtype.ext (Function.Pullback.ext z.property.symm rfl)
         right_inv := fun _ ↦ rfl } :=
   rfl
 
 @[simp, grind =]
 lemma pullbackFiberEquiv_apply_val (p : E → X) (f : Y → X) (y : Y)
     (z : {z : Pullback p f // Pullback.fst z = y}) :
-    (pullbackFiberEquiv p f y z).1 = Pullback.snd z.1 :=
+    (pullbackFiberEquiv p f y z).val = Pullback.snd z.val :=
   rfl
 
 @[simp, grind =]
 lemma pullbackFiberEquiv_symm_apply_fst (p : E → X) (f : Y → X) (y : Y)
     (e : {e : E // p e = f y}) :
-    Pullback.fst ((pullbackFiberEquiv p f y).symm e).1 = y :=
+    Pullback.fst ((pullbackFiberEquiv p f y).symm e).val = y :=
   rfl
 
 @[simp, grind =]
 lemma pullbackFiberEquiv_symm_apply_snd (p : E → X) (f : Y → X) (y : Y)
     (e : {e : E // p e = f y}) :
-    Pullback.snd ((pullbackFiberEquiv p f y).symm e).1 = e.1 :=
+    Pullback.snd ((pullbackFiberEquiv p f y).symm e).val = e.val :=
   rfl
 
 end PullbackData
@@ -828,8 +831,8 @@ theorem isLocalHomeomorph_pullback_fst {p : E → X} {f : Y → X}
     (hp : IsLocalHomeomorph p) (hf : Continuous f) :
     IsLocalHomeomorph (Pullback.fst : Pullback p f → Y) := by
   let sw : Pullback p f ≃ₜ p.Pullback f :=
-    { toFun := fun z ↦ ⟨(z.1.2, z.1.1), z.2.symm⟩
-      invFun := fun z ↦ ⟨(z.1.2, z.1.1), z.2.symm⟩
+    { toFun := fun z ↦ ⟨(z.val.2, z.val.1), z.property.symm⟩
+      invFun := fun z ↦ ⟨(z.val.2, z.val.1), z.property.symm⟩
       left_inv := fun _ ↦ Function.Pullback.ext rfl rfl
       right_inv := fun _ ↦ Function.Pullback.ext rfl rfl
       continuous_toFun :=
@@ -902,10 +905,10 @@ theorem existsUnique_glue_globalSection_of_isOpen {p : E → X} {ι : Type w}
     let i := idx x
     have hcomp : f ∘ (Subtype.val : U i → X) = s i ∘ (Subtype.val : U i → X) := by
       funext y
-      exact hf_eq i y.1 y.2
+      exact hf_eq i y.val y.property
     have hca : ContinuousAt (f ∘ (Subtype.val : U i → X)) ⟨x, hidx x⟩ := by
       rw [hcomp]
-      exact ((s i).continuous.comp continuous_subtype_val).continuousAt
+      exact ((s i).continuous.comp continuous_subtypeVal).continuousAt
     exact ((hU i).isOpenEmbedding_subtypeVal.continuousAt_iff (x := ⟨x, hidx x⟩)).mp hca
   have hf_proj : ∀ x : X, p (f x) = x := fun x ↦ (s (idx x)).proj_apply x
   refine ⟨⟨f, hf_cont, hf_proj⟩, hf_eq, ?_⟩
@@ -927,21 +930,21 @@ noncomputable def GlobalSection.glueClopen {p : E → X} {U : Set X} (hU : IsClo
     · have hcomp : (fun y ↦ if y ∈ U then s₁ y else s₂ y) ∘ (Subtype.val : U → X) =
           s₁ ∘ (Subtype.val : U → X) := by
         funext y
-        simp [y.2]
+        simp [y.property]
       have hca : ContinuousAt ((fun y ↦ if y ∈ U then s₁ y else s₂ y) ∘ (Subtype.val : U → X))
           ⟨x, hx⟩ := by
         rw [hcomp]
-        exact (s₁.continuous.comp continuous_subtype_val).continuousAt
+        exact (s₁.continuous.comp continuous_subtypeVal).continuousAt
       exact (hU.isOpen.isOpenEmbedding_subtypeVal.continuousAt_iff (x := ⟨x, hx⟩)).mp hca
     · let V : Set X := Uᶜ
       have hcomp : (fun y ↦ if y ∈ U then s₁ y else s₂ y) ∘ (Subtype.val : V → X) =
           s₂ ∘ (Subtype.val : V → X) := by
         funext y
-        exact ite_eq_right_iff.mpr fun hy ↦ (y.2 hy).elim
+        exact ite_eq_right_iff.mpr fun hy ↦ (y.property hy).elim
       have hca : ContinuousAt ((fun y ↦ if y ∈ U then s₁ y else s₂ y) ∘ (Subtype.val : V → X))
           ⟨x, hx⟩ := by
         rw [hcomp]
-        exact (s₂.continuous.comp continuous_subtype_val).continuousAt
+        exact (s₂.continuous.comp continuous_subtypeVal).continuousAt
       exact (hU.isClosed.isOpen_compl.isOpenEmbedding_subtypeVal.continuousAt_iff
         (x := ⟨x, hx⟩)).mp hca
   proj_apply' x := by
@@ -984,11 +987,11 @@ theorem isLocalHomeomorph_prod_fst_bool (X : Type u) [TopologicalSpace X] :
   have hSo : IsOpen S := isOpen_univ.prod (isOpen_discrete {b})
   refine ⟨S, hSo.mem_nhds ⟨Set.mem_univ x, rfl⟩, ?_⟩
   let φ : S ≃ₜ X :=
-    { toFun := fun z ↦ z.1.1
+    { toFun := fun z ↦ z.val.1
       invFun := fun y ↦ ⟨(y, b), ⟨Set.mem_univ y, rfl⟩⟩
       left_inv := fun ⟨⟨y, b'⟩, ⟨_, hb'⟩⟩ ↦ Subtype.ext (Prod.ext rfl hb'.symm)
       right_inv := fun _ ↦ rfl
-      continuous_toFun := continuous_fst.comp continuous_subtype_val
+      continuous_toFun := continuous_fst.comp continuous_subtypeVal
       continuous_invFun := (continuous_id.prodMk continuous_const).subtype_mk _ }
   exact φ.isOpenEmbedding
 

@@ -395,7 +395,7 @@ theorem measure_doubling_of_compact_central_quot
         intro hmem
         apply hnot
         refine ⟨Quotient.out z * (h : L), hmem, ?_⟩
-        have h1 : π (h : L) = 1 := (QuotientGroup.eq_one_iff _).mpr h.2
+        have h1 : π (h : L) = 1 := (QuotientGroup.eq_one_iff _).mpr h.property
         rw [map_mul, h1, mul_one]
         exact Quotient.out_eq z
       have h0 : φ A z = 0 := by dsimp only [φ]; rw [hemp, measure_empty]
@@ -413,7 +413,7 @@ theorem measure_doubling_of_compact_central_quot
       let E : ℕ → Set N := fun k ↦ {h : N | a (ψ k) * (h : L) ∈ A}
       let Elim : Set N := {h : N | a₀ * (h : L) ∈ A}
       have hE_meas : ∀ k, MeasurableSet (E k) := fun k ↦
-        (hAc.isClosed.preimage (continuous_const.mul continuous_subtype_val)).measurableSet
+        (hAc.isClosed.preimage (continuous_const.mul continuous_subtypeVal)).measurableSet
       have hlim_sub : (⋂ m : ℕ, ⋃ k ≥ m, E k) ⊆ Elim := by
         intro h hh
         have hfreq : ∃ᶠ k in atTop, a (ψ k) * (h : L) ∈ A := by
@@ -464,13 +464,13 @@ theorem measure_doubling_of_compact_central_quot
       exact ENNReal.measurable_ofReal.comp (hf_meas hAc)
     have hprod_meas : Measurable (fun p : L × N ↦ A.indicator (1 : L → ℝ≥0∞) (p.1 * (p.2 : L))) :=
       (measurable_const.indicator hAc.isClosed.measurableSet).comp
-        (continuous_fst.mul (continuous_subtype_val.comp continuous_snd)).measurable
+        (continuous_fst.mul (continuous_subtypeVal.comp continuous_snd)).measurable
     have hton : ν A = ∫⁻ g : L, φ A (π g) ∂ν := by
       calc ν A = ∫⁻ _h : N, ν A ∂μN := by simp [hμN_univ]
         _ = ∫⁻ h : N, ν ((fun g : L ↦ g * (h : L)) ⁻¹' A) ∂μN := by
             refine lintegral_congr fun h ↦ ?_
             have hcomm : (fun g : L ↦ g * (h : L)) = fun g : L ↦ (h : L) * g := by
-              ext g; exact Subgroup.mem_center_iff.mp (hN_cent h.2) g
+              ext g; exact Subgroup.mem_center_iff.mp (hN_cent h.property) g
             rw [hcomm, measure_preimage_mul]
         _ = ∫⁻ h : N, ∫⁻ g : L, A.indicator (1 : L → ℝ≥0∞) (g * (h : L)) ∂ν ∂μN := by
             refine lintegral_congr fun h ↦ ?_
@@ -492,7 +492,7 @@ theorem measure_doubling_of_compact_central_quot
               by_cases hh : g * (h : L) ∈ A <;> simp [hh]
             rw [hpre]
             exact lintegral_indicator_one
-              (hAc.isClosed.preimage (continuous_const.mul continuous_subtype_val)).measurableSet
+              (hAc.isClosed.preimage (continuous_const.mul continuous_subtypeVal)).measurableSet
     rw [hton, ← lintegral_map hφ_meas hπ_cont.measurable]
     change ∫⁻ z : L ⧸ N, φ A z ∂ν' = _
     simp_rw [hφ_ofReal]
@@ -527,10 +527,10 @@ theorem measure_doubling_of_compact_central_quot
       rintro _ ⟨h, hh, rfl⟩
       simp only [Set.mem_ofPred_eq] at hh₀ hh ⊢
       have hcomm : (h₀ : L)⁻¹ * (g₂ * (h : L)) = g₂ * ((h₀ : L)⁻¹ * (h : L)) := by
-        have hc := Subgroup.mem_center_iff.mp (hN_cent (N.inv_mem h₀.2)) g₂
+        have hc := Subgroup.mem_center_iff.mp (hN_cent (N.inv_mem h₀.property)) g₂
         rw [← mul_assoc, ← hc, mul_assoc]
       have hprod : (g₁⁻¹ * (h₀ : L))⁻¹ * (g₂ * (h : L)) = (g₁ * g₂) * ((h₀⁻¹ * h : N) : L) := by
-        have hc1 := Subgroup.mem_center_iff.mp (hN_cent (N.inv_mem h₀.2)) g₁
+        have hc1 := Subgroup.mem_center_iff.mp (hN_cent (N.inv_mem h₀.property)) g₁
         rw [Subgroup.coe_mul, Subgroup.coe_inv, mul_inv_rev, inv_inv, mul_assoc, ← mul_assoc _ g₁,
           ← hc1, mul_assoc g₁, hcomm, mul_assoc g₁ g₂]
       rw [← hprod]
@@ -864,7 +864,7 @@ theorem measure_doubling_of_real_central_quot
           congrArg Subtype.val (eV.apply_symm_apply _)
         dsimp only [pW, pVc]
         simp only [LinearMap.comp_apply, LinearMap.snd_apply, LinearMap.fst_apply,
-          Submodule.coe_subtype, LinearEquiv.coe_coe]
+          Submodule.coe_subtype, LinearEquiv.coe_toLinearMap]
         have hv_eq : (eV (eV.symm (eVW.symm x).1) : LieSpace D) =
             (eV.symm (eVW.symm x).1 : ℝ) • v := rfl
         rw [← hv_eq, h2, add_comm]
@@ -900,7 +900,7 @@ theorem measure_doubling_of_real_central_quot
         rw [hdecomp x, LieSpace.exp_add_of_central D (pW x) (pVc x • v)
           ((LieSpace.centralLieSpace D).smul_mem _ hv_cent)]
         exact Set.mul_mem_mul
-          ⟨pW x, ⟨(eVW.symm x).2.2, Metric.ball_subset_closedBall hxW⟩, rfl⟩
+          ⟨pW x, ⟨(eVW.symm x).2.property, Metric.ball_subset_closedBall hxW⟩, rfl⟩
           ⟨pVc x, Set.Ioo_subset_Icc_self hxV, rfl⟩
       exact ⟨1, mem_interior.mpr ⟨LieSpace.exp '' Ω₀, hexpΩ₀_sub, hexpΩ₀_open,
         ⟨0, h0Ω₀, LieSpace.exp_zero⟩⟩⟩

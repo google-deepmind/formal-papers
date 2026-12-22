@@ -41,6 +41,12 @@ following Fan–Grama–Liu (2017, Corollary 2.5):
   `MeasureTheory.exists_not_isMartingaleDifference_fukNagaev_fails_bool`,
   `MeasureTheory.exists_fukNagaev_without_moment_term_fails_bool`: non-vacuity and sharpness
   witnesses on `Bool`.
+
+## References
+
+* Yuchen Fang, Javad Lavaei, Sen Na, *High Probability Complexity Bounds of Trust-Region
+  Stochastic Sequential Quadratic Programming with Heavy-Tailed Noise*, arXiv:2503.19091 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1227,7 +1233,7 @@ private lemma ae_nonneg_sum_condExp_abs_rpow {ℱ : Filtration ℕ m0} {μ : Mea
   simp only [Pi.zero_apply, Finset.sum_apply]; exact Finset.sum_nonneg fun k hk ↦ hω k hk
 
 /-- Essential-supremum (`MeasureTheory.essSup`) form of the martingale Fuk–Nagaev inequality,
-matching Fan–Grama–Liu (2017, Corollary 2.5) and `Appendix_D.tex` (`\label{Fuk–Nagaev}`). -/
+matching Fan–Grama–Liu (2017, Corollary 2.5) and `Appendix_D.tex`. -/
 theorem IsMartingaleDifference.measureReal_martingaleSum_ge_le_fukNagaev_essSup
     {ℱ : Filtration ℕ m0} {μ : Measure Ω} [IsProbabilityMeasure μ] {X : ℕ → Ω → ℝ}
     (hX : IsMartingaleDifference X ℱ μ) {p : ℝ} (hp : 2 ≤ p) (T : ℕ)

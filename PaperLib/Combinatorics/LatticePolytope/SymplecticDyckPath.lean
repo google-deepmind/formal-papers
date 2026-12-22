@@ -55,6 +55,11 @@ standard Lean axioms.
   `LatticePolytope.vertRun`, `LatticePolytope.isChain_splice`, `LatticePolytope.splice_ne_nil`,
   `LatticePolytope.splice_head`, `LatticePolytope.splice_getLast`,
   `LatticePolytope.exists_dyckPath_mem`, `LatticePolytope.fflvCoordEquiv_fin2_witness`.
+
+## References
+
+* Ghislain Fourier, *Makhlin polytopes are Demazure string polytopes*, arXiv:2608.23431 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -99,13 +104,13 @@ def FFLVIdx.subtypeEquiv (n : ℕ) :
     FFLVIdx n ≃ {p : Fin n × Fin (2 * n - 1) // (p.1 : ℕ) ≤ p.2 ∧ (p.1 : ℕ) + p.2 ≤ 2 * n - 2}
     where
   toFun c := ⟨(c.row, c.col), c.row_le_col, c.sum_le⟩
-  invFun p := ⟨p.1.1, p.1.2, p.2.1, p.2.2⟩
+  invFun p := ⟨p.val.1, p.val.2, p.property.1, p.property.2⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 /-- Definitional characterization of `LatticePolytope.FFLVIdx.subtypeEquiv`. -/
 theorem FFLVIdx.subtypeEquiv_apply {n : ℕ} (c : FFLVIdx n) :
-    (FFLVIdx.subtypeEquiv n c).1 = (c.row, c.col) := by rfl
+    (FFLVIdx.subtypeEquiv n c).val = (c.row, c.col) := by rfl
 
 /-- Finite type instance on `FFLVIdx n` induced by `FFLVIdx.subtypeEquiv`. -/
 instance instFintypeFFLVIdx (n : ℕ) : Fintype (FFLVIdx n) :=
@@ -349,7 +354,7 @@ theorem card_fflvIdx (n : ℕ) : Fintype.card (FFLVIdx n) = n ^ 2 := by
     have e1 : FFLVIdx n ≃
         Σ b : Fin (2 * n - 1), {a : Fin n // (a : ℕ) ≤ b ∧ (a : ℕ) + b ≤ 2 * n - 2} :=
       { toFun := fun c ↦ ⟨c.col, c.row, c.row_le_col, c.sum_le⟩
-        invFun := fun p ↦ ⟨p.2.1, p.1, p.2.2.1, p.2.2.2⟩
+        invFun := fun p ↦ ⟨p.2.val, p.1, p.2.property.1, p.2.property.2⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     rw [Fintype.card_congr e1, Fintype.card_sigma]
@@ -360,8 +365,8 @@ theorem card_fflvIdx (n : ℕ) : Fintype.card (FFLVIdx n) = n ^ 2 := by
       have hmin_lt : min (b : ℕ) (2 * n - 2 - b) + 1 ≤ n := by omega
       have ef : {a : Fin n // (a : ℕ) ≤ b ∧ (a : ℕ) + b ≤ 2 * n - 2} ≃
           Fin (min (b : ℕ) (2 * n - 2 - b) + 1) :=
-        { toFun := fun a ↦ ⟨a.1.1, by have := a.2.1; have := a.2.2; omega⟩
-          invFun := fun k ↦ ⟨⟨k.1, by omega⟩, by dsimp; have := k.isLt; omega,
+        { toFun := fun a ↦ ⟨a.val.val, by have := a.property.1; have := a.property.2; omega⟩
+          invFun := fun k ↦ ⟨⟨k.val, by omega⟩, by dsimp; have := k.isLt; omega,
             by dsimp; have := k.isLt; omega⟩
           left_inv := fun _ ↦ Subtype.ext (Fin.ext rfl)
           right_inv := fun _ ↦ Fin.ext rfl }
@@ -544,7 +549,7 @@ theorem SymplecticDyckPath.coord_bounds {n : ℕ} (p : SymplecticDyckPath n) {c 
 /-- There are finitely many symplectic Dyck paths of rank `n`. -/
 theorem SymplecticDyckPath.finite (n : ℕ) : Finite (SymplecticDyckPath n) := by
   let f : SymplecticDyckPath n → Fin (Fintype.card (FFLVIdx n)) → Option (FFLVIdx n) :=
-    fun p i ↦ p.cells[i.1]?
+    fun p i ↦ p.cells[i.val]?
   refine Finite.of_injective f fun p₁ p₂ h ↦ SymplecticDyckPath.ext ?_
   refine List.ext_getElem? fun i ↦ ?_
   by_cases hi : i < Fintype.card (FFLVIdx n)

@@ -52,6 +52,11 @@ choices. Nothing in this module assumes a linear order on `ι`, and no main defi
   `AbstractSimplicialComplex.orientedBoundary_top_fin_three_triangle`,
   `AbstractSimplicialComplex.orientedBoundary_orientedBoundary_top_fin_three_triangle`: concrete
   computations on `1`- and `2`-simplices in `⊤ : AbstractSimplicialComplex (Fin 3)`.
+
+## References
+
+* Sanjay Mishra, *Simplicial Homology Groups*, arXiv:2511.03326 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -67,12 +72,12 @@ variable {ι : Type u}
 /-- The order-free alternating boundary of a `(p + 1)`-cell `c` equipped with a vertex ordering
 `o`: the alternating sum of the elementary chains of its vertex-deleted codimension-one faces. -/
 noncomputable def orientedBoundaryOrdering {K : AbstractSimplicialComplex ι} {p : ℕ}
-    (c : K.RealizationCell (p + 1)) (o : SimplexOrdering c.1.1 (p + 1)) : K.OrientedChain p :=
+    (c : K.RealizationCell (p + 1)) (o : SimplexOrdering c.val.val (p + 1)) : K.OrientedChain p :=
   ∑ i : Fin (p + 2), (-1 : ℤ) ^ (i : ℕ) • elementaryChain (OrientedSimplex.faceDelete K c o i)
 
 /-- Definitional formula for `orientedBoundaryOrdering`. -/
 theorem orientedBoundaryOrdering_def {K : AbstractSimplicialComplex ι} {p : ℕ}
-    (c : K.RealizationCell (p + 1)) (o : SimplexOrdering c.1.1 (p + 1)) :
+    (c : K.RealizationCell (p + 1)) (o : SimplexOrdering c.val.val (p + 1)) :
     orientedBoundaryOrdering c o =
       ∑ i : Fin (p + 2),
         (-1 : ℤ) ^ (i : ℕ) • elementaryChain (OrientedSimplex.faceDelete K c o i) := rfl
@@ -103,7 +108,7 @@ private lemma swap_adj_succAbove_succ {p : ℕ} (k : Fin (p + 1)) (j : Fin (p + 
   rw [← swap_adj_succAbove_castSucc k j, Equiv.swap_apply_self]
 
 private lemma faceDelete_permute_swap_adj_castSucc {K : AbstractSimplicialComplex ι} {p : ℕ}
-    (c : K.RealizationCell (p + 1)) (o : SimplexOrdering c.1.1 (p + 1)) (k : Fin (p + 1)) :
+    (c : K.RealizationCell (p + 1)) (o : SimplexOrdering c.val.val (p + 1)) (k : Fin (p + 1)) :
     OrientedSimplex.faceDelete K c (o.permute (Equiv.swap k.castSucc k.succ)) k.castSucc =
       OrientedSimplex.faceDelete K c o k.succ := by
   rw [OrientedSimplex.faceDelete_def, OrientedSimplex.faceDelete_def,
@@ -112,7 +117,7 @@ private lemma faceDelete_permute_swap_adj_castSucc {K : AbstractSimplicialComple
   simp [OrientedSimplex.faceDeleteEmbedding_apply, swap_adj_succAbove_castSucc]
 
 private lemma faceDelete_permute_swap_adj_succ {K : AbstractSimplicialComplex ι} {p : ℕ}
-    (c : K.RealizationCell (p + 1)) (o : SimplexOrdering c.1.1 (p + 1)) (k : Fin (p + 1)) :
+    (c : K.RealizationCell (p + 1)) (o : SimplexOrdering c.val.val (p + 1)) (k : Fin (p + 1)) :
     OrientedSimplex.faceDelete K c (o.permute (Equiv.swap k.castSucc k.succ)) k.succ =
       OrientedSimplex.faceDelete K c o k.castSucc := by
   rw [OrientedSimplex.faceDelete_def, OrientedSimplex.faceDelete_def,
@@ -121,7 +126,7 @@ private lemma faceDelete_permute_swap_adj_succ {K : AbstractSimplicialComplex ι
   simp [OrientedSimplex.faceDeleteEmbedding_apply, swap_adj_succAbove_succ]
 
 private lemma faceDelete_permute_swap_isOpposite {K : AbstractSimplicialComplex ι} {p : ℕ}
-    (c : K.RealizationCell (p + 1)) (o : SimplexOrdering c.1.1 (p + 1))
+    (c : K.RealizationCell (p + 1)) (o : SimplexOrdering c.val.val (p + 1))
     {u v i : Fin (p + 2)} (huv : u ≠ v) (hiu : i ≠ u) (hiv : i ≠ v) :
     (OrientedSimplex.faceDelete K c o i).IsOpposite
       (OrientedSimplex.faceDelete K c (o.permute (Equiv.swap u v)) i) := by
@@ -176,7 +181,7 @@ private lemma faceDelete_permute_swap_isOpposite {K : AbstractSimplicialComplex 
 
 /-- Swapping two adjacent vertices in an ordering negates its alternating boundary. -/
 theorem orientedBoundaryOrdering_permute_swap_adj {K : AbstractSimplicialComplex ι} {p : ℕ}
-    (c : K.RealizationCell (p + 1)) (o : SimplexOrdering c.1.1 (p + 1)) (k : Fin (p + 1)) :
+    (c : K.RealizationCell (p + 1)) (o : SimplexOrdering c.val.val (p + 1)) (k : Fin (p + 1)) :
     orientedBoundaryOrdering c (o.permute (Equiv.swap k.castSucc k.succ)) =
       -orientedBoundaryOrdering c o := by
   let τ : Equiv.Perm (Fin (p + 2)) := Equiv.swap k.castSucc k.succ
@@ -220,7 +225,7 @@ private lemma swap_eq_conj_swap {n : ℕ} {a m b : Fin n} (ham : a ≠ m) (hab :
 
 private lemma orientedBoundaryOrdering_permute_swap_of_lt {K : AbstractSimplicialComplex ι} {p : ℕ}
     (c : K.RealizationCell (p + 1)) :
-    ∀ d : ℕ, ∀ (o : SimplexOrdering c.1.1 (p + 1)) (a b : Fin (p + 2)),
+    ∀ d : ℕ, ∀ (o : SimplexOrdering c.val.val (p + 1)) (a b : Fin (p + 2)),
       a < b → b.val - a.val = d →
         orientedBoundaryOrdering c (o.permute (Equiv.swap a b)) =
           -orientedBoundaryOrdering c o := by
@@ -251,7 +256,7 @@ private lemma orientedBoundaryOrdering_permute_swap_of_lt {K : AbstractSimplicia
 
 /-- Swapping any two distinct vertices in an ordering negates its alternating boundary. -/
 theorem orientedBoundaryOrdering_permute_swap {K : AbstractSimplicialComplex ι} {p : ℕ}
-    (c : K.RealizationCell (p + 1)) (o : SimplexOrdering c.1.1 (p + 1))
+    (c : K.RealizationCell (p + 1)) (o : SimplexOrdering c.val.val (p + 1))
     {a b : Fin (p + 2)} (hab : a ≠ b) :
     orientedBoundaryOrdering c (o.permute (Equiv.swap a b)) = -orientedBoundaryOrdering c o := by
   rcases lt_or_gt_of_ne hab with h | h
@@ -261,7 +266,7 @@ theorem orientedBoundaryOrdering_permute_swap {K : AbstractSimplicialComplex ι}
 
 /-- Permuting a vertex ordering scales its alternating boundary by the sign of the permutation. -/
 theorem orientedBoundaryOrdering_permute {K : AbstractSimplicialComplex ι} {p : ℕ}
-    (c : K.RealizationCell (p + 1)) (o : SimplexOrdering c.1.1 (p + 1))
+    (c : K.RealizationCell (p + 1)) (o : SimplexOrdering c.val.val (p + 1))
     (f : Equiv.Perm (Fin (p + 2))) :
     orientedBoundaryOrdering c (o.permute f) =
       (Equiv.Perm.sign f : ℤ) • orientedBoundaryOrdering c o := by
@@ -273,7 +278,7 @@ theorem orientedBoundaryOrdering_permute {K : AbstractSimplicialComplex ι} {p :
 
 /-- Orientation-equivalent vertex orderings have the same alternating boundary. -/
 theorem orientedBoundaryOrdering_of_equiv {K : AbstractSimplicialComplex ι} {p : ℕ}
-    (c : K.RealizationCell (p + 1)) {o₁ o₂ : SimplexOrdering c.1.1 (p + 1)} (h : o₁.Equiv o₂) :
+    (c : K.RealizationCell (p + 1)) {o₁ o₂ : SimplexOrdering c.val.val (p + 1)} (h : o₁.Equiv o₂) :
     orientedBoundaryOrdering c o₁ = orientedBoundaryOrdering c o₂ := by
   have hsign : Equiv.Perm.sign (SimplexOrdering.permBetween o₁ o₂) = 1 :=
     (SimplexOrdering.equiv_iff_sign_eq_one o₁ o₂).mp h
@@ -304,7 +309,7 @@ theorem orientedBoundarySimplex_def {K : AbstractSimplicialComplex ι} {p : ℕ}
 `orientedBoundaryOrdering`. -/
 @[simp, grind =]
 theorem orientedBoundarySimplex_ofOrdering (K : AbstractSimplicialComplex ι) {p : ℕ}
-    (c : K.RealizationCell (p + 1)) (o : SimplexOrdering c.1.1 (p + 1)) :
+    (c : K.RealizationCell (p + 1)) (o : SimplexOrdering c.val.val (p + 1)) :
     orientedBoundarySimplex (OrientedSimplex.ofOrdering K c o) = orientedBoundaryOrdering c o := rfl
 
 /-- Explicit alternating-sum formula for `orientedBoundarySimplex` on an embedding-induced
@@ -381,7 +386,7 @@ theorem orientedBoundary_elementaryChain {K : AbstractSimplicialComplex ι} {p :
 
 /-- Explicit alternating-sum formula for the boundary of an `ofOrdering` elementary chain. -/
 theorem orientedBoundary_elementaryChain_ofOrdering (K : AbstractSimplicialComplex ι) {p : ℕ}
-    (c : K.RealizationCell (p + 1)) (o : SimplexOrdering c.1.1 (p + 1)) :
+    (c : K.RealizationCell (p + 1)) (o : SimplexOrdering c.val.val (p + 1)) :
     orientedBoundary K p (elementaryChain (OrientedSimplex.ofOrdering K c o)) =
       ∑ i : Fin (p + 2),
         (-1 : ℤ) ^ (i : ℕ) • elementaryChain (OrientedSimplex.faceDelete K c o i) := by
@@ -496,7 +501,7 @@ private lemma succAbove_castSucc_succAbove_eq {p : ℕ} {i j : Fin (p + 2)} (hij
 /-- Order-free double-face-deletion identity: deleting vertex `i` then `j` (`i ≤ j`) yields the
 same oriented `p`-simplex as deleting vertex `j + 1` then `i`. -/
 theorem OrientedSimplex.faceDelete_faceDelete_of_le (K : AbstractSimplicialComplex ι) {p : ℕ}
-    (c : K.RealizationCell (p + 2)) (o : SimplexOrdering c.1.1 (p + 2))
+    (c : K.RealizationCell (p + 2)) (o : SimplexOrdering c.val.val (p + 2))
     {i j : Fin (p + 2)} (hij : i ≤ j) :
     OrientedSimplex.faceDelete K (OrientedSimplex.faceDelete K c o i.castSucc).face
         (SimplexOrdering.ofEmbedding (OrientedSimplex.faceDeleteEmbedding o i.castSucc)) j =
@@ -675,7 +680,7 @@ theorem includeSubcomplex_comp_orientedBoundary {L K : AbstractSimplicialComplex
   refine OrientedChain.hom_ext_elementaryChain fun σ ↦ ?_
   obtain ⟨o, ho⟩ := σ.exists_ofOrdering
   rw [← ho]
-  let cK : K.RealizationCell (p + 1) := ⟨⟨σ.face.1.1, hLK σ.face.1.2⟩, σ.face.2⟩
+  let cK : K.RealizationCell (p + 1) := ⟨⟨σ.face.val.val, hLK σ.face.val.property⟩, σ.face.property⟩
   have hinc :
       includeSubcomplex hLK (p + 1) (elementaryChain (OrientedSimplex.ofOrdering L σ.face o)) =
         elementaryChain (OrientedSimplex.ofOrdering K cK o) := by
@@ -696,7 +701,7 @@ theorem orientedBoundary_isCarriedBy {K L : AbstractSimplicialComplex ι} {p : �
     (fun _ _ ↦ OrientedChain.isCarriedBy_add) (OrientedChain.isCarriedBy_zero L) fun x hx ↦ ?_
   rw [map_zsmul]
   refine OrientedChain.isCarriedBy_zsmul _ ?_
-  have hxL : x.1.1 ∈ L := by
+  have hxL : x.val.val ∈ L := by
     by_contra hnot
     have hzero : c (ω.simplex x) = 0 := hc (ω.simplex x) hnot
     simp only [Finsupp.mem_support_iff, orientedChainEquivFinsupp_apply] at hx
@@ -714,16 +719,16 @@ theorem orientedBoundary_isCarriedBy {K L : AbstractSimplicialComplex ι} {p : �
     exact Finset.univ_nonempty.map
 
 private lemma faceDelete_face_injective (K : AbstractSimplicialComplex ι) {p : ℕ}
-    (c : K.RealizationCell (p + 1)) (o : SimplexOrdering c.1.1 (p + 1)) :
+    (c : K.RealizationCell (p + 1)) (o : SimplexOrdering c.val.val (p + 1)) :
     Function.Injective (fun i : Fin (p + 2) ↦ (OrientedSimplex.faceDelete K c o i).face) := by
   intro i j hij
   dsimp only at hij
-  have hmem : (o i : ι) ∉ (OrientedSimplex.faceDelete K c o i).face.1.1 := by
+  have hmem : (o i : ι) ∉ (OrientedSimplex.faceDelete K c o i).face.val.val := by
     rw [OrientedSimplex.mem_faceDelete_face_iff]
     exact fun h ↦ h.2 rfl
   rw [hij, OrientedSimplex.mem_faceDelete_face_iff] at hmem
   by_contra hne
-  exact hmem ⟨(o i).2, fun h ↦ hne (o.injective (Subtype.ext h))⟩
+  exact hmem ⟨(o i).property, fun h ↦ hne (o.injective (Subtype.ext h))⟩
 
 /-- The incidence matrix of `orientedBoundary K p` relative to orientation choices `ω₁` in degree
 `p + 1` and `ω₀` in degree `p`. -/

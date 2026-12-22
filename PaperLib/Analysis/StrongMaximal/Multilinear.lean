@@ -41,6 +41,12 @@ where `ℛ` is the family of continuous axis-parallel rectangles (`IsAxisParalle
   `MeasureTheory.multilinearStrongMaximal_two_le_mul`,
   `MeasureTheory.multilinearStrongMaximal_indicator_unitBox_zero`: specializations to `m = 1`
   and `m = 2`, together with the unit-box boundary benchmark at `0`.
+
+## References
+
+* Moyan Qin, Huoxiong Wu, Qingying Xue, *The limiting weak type behaviors and The lower bound
+  for a new weak $L\log L$ type norm of strong maximal operators*, arXiv:2104.03497 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

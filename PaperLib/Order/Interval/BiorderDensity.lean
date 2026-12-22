@@ -31,6 +31,11 @@ $X / {\sim^{**}}$. All results are proved under standard Lean axioms.
 - `Order.exists_countable_isStrictlyDenseBiorder_of_countable_leftQuotient`,
   `Order.exists_countable_isStrictlyDenseBiorder_of_countable_rightQuotient`: sufficiency of a
   countable left or right trace quotient for admitting a countable strictly dense subset.
+
+## References
+
+* Asier Estevan Muguerza, *A new approach on distributed systems: orderings and
+  representability*, arXiv:2306.16888 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

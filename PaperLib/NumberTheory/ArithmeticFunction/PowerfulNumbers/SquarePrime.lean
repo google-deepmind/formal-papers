@@ -52,6 +52,11 @@ natural numbers $n = p k^2$ with $p$ prime and $k \ge 2$, building on
 - `PaperLib.Nat.squarePrime_twins_twentySeven_twentyEight`,
   `PaperLib.Nat.not_exists_isSquarePrime_between_le_four`:
   benchmark twin pair and sharpness check at `n ≤ 4`
+
+## References
+
+* Raghavendra N. Bhat, *An Algebraic Structure for Square-Prime Numbers*, arXiv:2303.14296
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

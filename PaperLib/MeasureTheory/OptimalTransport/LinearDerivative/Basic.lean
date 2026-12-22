@@ -53,6 +53,11 @@ and the separated-form decomposition for control-independent linear derivatives.
   `MeasureTheory.separated_eq_of_linearDeriv_indep`,
   `MeasureTheory.exists_add_of_linearDeriv_indep`,
   `MeasureTheory.tendsto_Lp_of_dominated_ae`.
+
+## References
+
+* P. Jameson Graber, *Remarks on potential mean field games*, arXiv:2405.15921 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

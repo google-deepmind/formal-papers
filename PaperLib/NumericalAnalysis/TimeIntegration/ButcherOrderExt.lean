@@ -46,6 +46,11 @@ truncation error bounds for autonomous and non-autonomous Runge–Kutta steps of
   `ButcherTableau.exists_norm_stageOutNonauto_sub_exact_le_of_isOrder_of_lipschitz`,
   `ButcherTableau.exists_norm_stageOutNonauto_sub_exact_le_radauIIA3`,
   `ButcherTableau.exists_norm_stageOutNonauto_sub_exact_le_radauIA3`.
+
+## References
+
+* Radoslaw Pytlak, Damian Suski, *Numerical procedure for optimal control of hybrid systems with
+  sliding modes, Part I*, arXiv:2101.05829 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

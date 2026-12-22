@@ -53,6 +53,11 @@ GDDs with $\lambda_2 = \lambda_1 + 1$, and complementary group divisible designs
     `contrastMinEigenvalue_cMatrix_suboptimalFourByFour_lt`,
     `isGroupDivisibleDesign_compl_kTwoTwoIncidence`, `isSemiregularGDD_compl_kTwoTwoIncidence`:
     concrete realizations on $K_{2, 2}$.
+
+## References
+
+* Shoko Chisaki, Ryoh Fuji-Hara, Nobuko Miyamoto, *GDD type Spanning Bipartite Block Designs*,
+  arXiv:2308.16402 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -97,10 +102,10 @@ theorem contrastSubspace_eq_orthogonal (V : Type*) [Fintype V] :
 
 private def contrastSubspaceEquivZeroSum (V : Type*) [Fintype V] :
     contrastSubspace V ≃ₗ[ℝ] Submodule.zeroSum ℝ ℝ V where
-  toFun w := ⟨WithLp.ofLp w.1, w.2⟩
+  toFun w := ⟨WithLp.ofLp w.val, w.property⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  invFun u := ⟨WithLp.toLp 2 u.1, u.2⟩
+  invFun u := ⟨WithLp.toLp 2 u.val, u.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -115,54 +120,55 @@ theorem finrank_contrastSubspace (V : Type*) [Fintype V] :
       Fintype.card_subtype_compl, Fintype.card_subtype_eq]
   · have hemp : IsEmpty V := not_nonempty_iff.mp hV
     have : Subsingleton (EuclideanSpace ℝ V) := ⟨fun a b ↦ PiLp.ext fun v ↦ hemp.elim v⟩
-    have : Subsingleton (contrastSubspace V) := ⟨fun a b ↦ Subtype.ext (Subsingleton.elim a.1 b.1)⟩
+    have : Subsingleton (contrastSubspace V) :=
+        ⟨fun a b ↦ Subtype.ext (Subsingleton.elim a.val b.val)⟩
     rw [Module.finrank_zero_of_subsingleton, Fintype.card_eq_zero]
 
 /-- Orthogonal compression of a real matrix `M : Matrix V V ℝ` onto the treatment-contrast
 subspace `BlockDesign.contrastSubspace V`. -/
 noncomputable def contrastEnd {V : Type*} [Fintype V] (M : Matrix V V ℝ) :
     contrastSubspace V →ₗ[ℝ] contrastSubspace V where
-  toFun w := (contrastSubspace V).orthogonalProjectionOnto (WithLp.toLp 2 (M *ᵥ WithLp.ofLp w.1))
+  toFun w := (contrastSubspace V).orthogonalProjectionOnto (WithLp.toLp 2 (M *ᵥ WithLp.ofLp w.val))
   map_add' x y := by
-    have hadd : WithLp.toLp 2 (M *ᵥ WithLp.ofLp (x + y).1) =
-        WithLp.toLp 2 (M *ᵥ WithLp.ofLp x.1) + WithLp.toLp 2 (M *ᵥ WithLp.ofLp y.1) := by
+    have hadd : WithLp.toLp 2 (M *ᵥ WithLp.ofLp (x + y).val) =
+        WithLp.toLp 2 (M *ᵥ WithLp.ofLp x.val) + WithLp.toLp 2 (M *ᵥ WithLp.ofLp y.val) := by
       ext v; simp [Matrix.mulVec_add]
     rw [hadd, map_add]
   map_smul' c x := by
-    have hsmul : WithLp.toLp 2 (M *ᵥ WithLp.ofLp (c • x).1) =
-        c • WithLp.toLp 2 (M *ᵥ WithLp.ofLp x.1) := by
+    have hsmul : WithLp.toLp 2 (M *ᵥ WithLp.ofLp (c • x).val) =
+        c • WithLp.toLp 2 (M *ᵥ WithLp.ofLp x.val) := by
       ext v; simp [Matrix.mulVec_smul]
     rw [hsmul, map_smul, RingHom.id_apply]
 
 /-- Definitional evaluation of `BlockDesign.contrastEnd`. -/
 lemma contrastEnd_apply {V : Type*} [Fintype V] (M : Matrix V V ℝ) (w : contrastSubspace V) :
     contrastEnd M w =
-      (contrastSubspace V).orthogonalProjectionOnto (WithLp.toLp 2 (M *ᵥ WithLp.ofLp w.1)) := rfl
+      (contrastSubspace V).orthogonalProjectionOnto (WithLp.toLp 2 (M *ᵥ WithLp.ofLp w.val)) := rfl
 
 /-- Coercing `contrastEnd M w` to the ambient Euclidean space agrees with orthogonal projection of
 `M *ᵥ w` onto `contrastSubspace V`. -/
 lemma coe_contrastEnd_apply {V : Type*} [Fintype V] (M : Matrix V V ℝ) (w : contrastSubspace V) :
     ((contrastEnd M w : contrastSubspace V) : EuclideanSpace ℝ V) =
-      (contrastSubspace V).starProjection (WithLp.toLp 2 (M *ᵥ WithLp.ofLp w.1)) := rfl
+      (contrastSubspace V).starProjection (WithLp.toLp 2 (M *ᵥ WithLp.ofLp w.val)) := rfl
 
 /-- When `[DecidableEq V]` is present, `contrastEnd M w` agrees with the orthogonal projection of
 `Matrix.toEuclideanLin M w` onto `contrastSubspace V`. -/
 lemma coe_contrastEnd_apply_toEuclideanLin {V : Type*} [Fintype V] [DecidableEq V]
     (M : Matrix V V ℝ) (w : contrastSubspace V) :
     ((contrastEnd M w : contrastSubspace V) : EuclideanSpace ℝ V) =
-      (contrastSubspace V).starProjection (M.toEuclideanLin w.1) := rfl
+      (contrastSubspace V).starProjection (M.toEuclideanLin w.val) := rfl
 
 /-- Inner product identity for `contrastEnd`: `⟪contrastEnd M w, u⟫ = u ⬝ᵥ (M *ᵥ w)` for all
 `w, u ∈ contrastSubspace V`. -/
 lemma inner_contrastEnd_left {V : Type*} [Fintype V] (M : Matrix V V ℝ) (w u : contrastSubspace V) :
-    ⟪contrastEnd M w, u⟫_ℝ = WithLp.ofLp u.1 ⬝ᵥ (M *ᵥ WithLp.ofLp w.1) := by
+    ⟪contrastEnd M w, u⟫_ℝ = WithLp.ofLp u.val ⬝ᵥ (M *ᵥ WithLp.ofLp w.val) := by
   rw [contrastEnd_apply, Submodule.inner_orthogonalProjectionOnto_eq_of_mem_right, PiLp.inner_apply]
   rfl
 
 /-- Quadratic form identity for `contrastEnd`: `⟪contrastEnd M w, w⟫ = w ⬝ᵥ (M *ᵥ w)` for every
 `w ∈ contrastSubspace V`. -/
 lemma inner_contrastEnd_self {V : Type*} [Fintype V] (M : Matrix V V ℝ) (w : contrastSubspace V) :
-    ⟪contrastEnd M w, w⟫_ℝ = WithLp.ofLp w.1 ⬝ᵥ (M *ᵥ WithLp.ofLp w.1) :=
+    ⟪contrastEnd M w, w⟫_ℝ = WithLp.ofLp w.val ⬝ᵥ (M *ᵥ WithLp.ofLp w.val) :=
   inner_contrastEnd_left M w w
 
 /-- When `M` is symmetric, its contrast compression `BlockDesign.contrastEnd M` is a symmetric
@@ -191,9 +197,9 @@ theorem invariant_contrastSubspace_of_mulVec_ones {V : Type*} [Fintype V] {M : M
 
 /-- When `M *ᵥ w` lies in `contrastSubspace V`, `contrastEnd M w` agrees directly with `M *ᵥ w`. -/
 lemma coe_contrastEnd_eq_of_invariant {V : Type*} [Fintype V] {M : Matrix V V ℝ}
-    {w : contrastSubspace V} (hinv : WithLp.toLp 2 (M *ᵥ WithLp.ofLp w.1) ∈ contrastSubspace V) :
+    {w : contrastSubspace V} (hinv : WithLp.toLp 2 (M *ᵥ WithLp.ofLp w.val) ∈ contrastSubspace V) :
     ((contrastEnd M w : contrastSubspace V) : EuclideanSpace ℝ V) =
-      WithLp.toLp 2 (M *ᵥ WithLp.ofLp w.1) := by
+      WithLp.toLp 2 (M *ᵥ WithLp.ofLp w.val) := by
   rw [coe_contrastEnd_apply]
   exact (contrastSubspace V).starProjection_eq_self_iff.mpr hinv
 
@@ -239,7 +245,7 @@ theorem contrastMinEigenvalue_le_contrastEigenvalues {V : Type*} [Fintype V] (M 
 `contrastMinEigenvalue M hM * ‖w‖ ^ 2 ≤ w ⬝ᵥ (M *ᵥ w)`. -/
 theorem contrastMinEigenvalue_mul_norm_sq_le {V : Type*} [Fintype V] (M : Matrix V V ℝ)
     (hM : M.IsSymm) (w : contrastSubspace V) :
-    contrastMinEigenvalue M hM * ‖w‖ ^ 2 ≤ WithLp.ofLp w.1 ⬝ᵥ (M *ᵥ WithLp.ofLp w.1) := by
+    contrastMinEigenvalue M hM * ‖w‖ ^ 2 ≤ WithLp.ofLp w.val ⬝ᵥ (M *ᵥ WithLp.ofLp w.val) := by
   by_cases hcard : 1 < Fintype.card V
   · let hT := isSymmetric_contrastEnd M hM
     let hd := finrank_contrastSubspace V
@@ -271,7 +277,7 @@ theorem contrastMinEigenvalue_mul_norm_sq_le {V : Type*} [Fintype V] (M : Matrix
         ext v; exact hemp.elim v
       · obtain ⟨v₀, hv₀⟩ := Fintype.card_eq_one_iff.mp hc1
         ext v
-        have hsum := w.2
+        have hsum := w.property
         rw [mem_contrastSubspace_iff, Finset.sum_eq_single v₀] at hsum
         · have hv : v = v₀ := hv₀ v; simpa [hv] using hsum
         · intro u _ hu; exact absurd (hv₀ u) hu
@@ -321,10 +327,10 @@ theorem exists_contrastMinEigenvalue_eq_rayleigh {V : Type*} [Fintype V] (M : Ma
   let b := hT.eigenvectorBasis hd
   let idx : Fin (Fintype.card V - 1) := ⟨Fintype.card V - 2, by omega⟩
   let u : contrastSubspace V := b idx
-  let w : V → ℝ := WithLp.ofLp u.1
+  let w : V → ℝ := WithLp.ofLp u.val
   have hu_norm : ‖u‖ = 1 := b.orthonormal.1 idx
   have hw_dot : w ⬝ᵥ w = 1 := by
-    have hsq : ‖u.1‖ ^ 2 = 1 := by change ‖u‖ ^ 2 = 1; rw [hu_norm, one_pow]
+    have hsq : ‖u.val‖ ^ 2 = 1 := by change ‖u‖ ^ 2 = 1; rw [hu_norm, one_pow]
     rw [EuclideanSpace.real_norm_sq_eq] at hsq
     simpa [w, dotProduct, sq] using hsq
   have hw_ne : w ≠ 0 := fun h0 ↦ by simp [h0] at hw_dot
@@ -335,7 +341,7 @@ theorem exists_contrastMinEigenvalue_eq_rayleigh {V : Type*} [Fintype V] (M : Ma
       exact hT.apply_eigenvectorBasis hd idx
     rw [hact, inner_smul_left, starRingEnd_apply, star_trivial, real_inner_self_eq_norm_sq,
       hu_norm, one_pow, mul_one]
-  exact ⟨w, hw_ne, u.2, hw_dot, hw_eig⟩
+  exact ⟨w, hw_ne, u.property, hw_dot, hw_eig⟩
 
 /-- Variational characterization: if `a * (w ⬝ᵥ w) ≤ w ⬝ᵥ (M *ᵥ w)` for all nonzero mean-zero
 vectors `w : V → ℝ`, then `a ≤ contrastMinEigenvalue M hM`. -/

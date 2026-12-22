@@ -158,18 +158,18 @@ theorem isOpenEmbedding_equilateralFlatChartEmbed (i : EquilateralFlatChartIdx M
     simp only [mem_range, mem_preimage, equilateralFlatChartEmbed, Subtype.mk.injEq]
     exact Iff.rfl
   rw [hrange]
-  exact hemb.isOpen_range.preimage continuous_subtype_val
+  exact hemb.isOpen_range.preimage continuous_subtypeVal
 
 /-- The four families of flat charts cover `{p // p ∉ equilateralConeSet hconn}`. -/
 theorem equilateralFlatChart_cover
     (p : {p : EquilateralSurface M hconn // p ∉ equilateralConeSet hconn}) :
     ∃ (i : EquilateralFlatChartIdx M) (y : equilateralFlatChartOpens M i),
       equilateralFlatChartEmbed hconn hface i y = p := by
-  by_cases hv : ∃ v : M.Vertex, p.1 = vertexPoint (hconn := hconn) v
+  by_cases hv : ∃ v : M.Vertex, p.val = vertexPoint (hconn := hconn) v
   · obtain ⟨v, hpv⟩ := hv
     have hv_eq : equilateralVertexAngle M v = 2 * Real.pi := by
       by_contra hne
-      exact p.2 ((mem_equilateralConeSet_iff hconn).mpr ⟨v, hpv, hne⟩)
+      exact p.property ((mem_equilateralConeSet_iff hconn).mpr ⟨v, hpv, hne⟩)
     refine ⟨.regVert v hv_eq, ⟨0, zero_mem_vertConeBall M v⟩, Subtype.ext ?_⟩
     exact (equilateralVertEmbed_zero hconn hface v).trans hpv.symm
   · push Not at hv
@@ -188,43 +188,43 @@ theorem flatChart_smul_factor_edge_or_spoke (i : EquilateralFlatChartIdx M)
       equilateralChartEmbed hconn hface i.toChartIdx x ≠ faceCenter (hconn := hconn) f) :
     (∃ (d : M.D) (g : EuclideanMotion2D),
       ∀ᶠ x' : equilateralFlatChartOpens M i in 𝓝 x,
-        ∃ hm : g • x'.1 ∈ edgeDiamond M d,
+        ∃ hm : g • x'.val ∈ edgeDiamond M d,
           equilateralChartEmbed hconn hface i.toChartIdx x' =
             equilateralEdgeEmbed hconn hface d ⟨_, hm⟩) ∨
     (∃ (d : M.D) (g : EuclideanMotion2D),
       ∀ᶠ x' : equilateralFlatChartOpens M i in 𝓝 x,
-        ∃ hm : g • x'.1 ∈ spokeDiamond (M.faceDegree (M.faceOf d)),
+        ∃ hm : g • x'.val ∈ spokeDiamond (M.faceDegree (M.faceOf d)),
           equilateralChartEmbed hconn hface i.toChartIdx x' =
             equilateralSpokeEmbed hconn hface d ⟨_, hm⟩) := by
   cases i with
   | edge d =>
     refine Or.inl ⟨d, 1, Filter.Eventually.of_forall fun x' ↦ ?_⟩
-    have hx' : (1 : EuclideanMotion2D) • x'.1 ∈ edgeDiamond M d := by
-      rw [one_smul]; exact x'.2
+    have hx' : (1 : EuclideanMotion2D) • x'.val ∈ edgeDiamond M d := by
+      rw [one_smul]; exact x'.property
     exact ⟨hx', congrArg (equilateralEdgeEmbed hconn hface d) (Subtype.ext (one_smul _ _).symm)⟩
   | spoke d =>
     refine Or.inr ⟨d, 1, Filter.Eventually.of_forall fun x' ↦ ?_⟩
-    have hx' : (1 : EuclideanMotion2D) • x'.1 ∈ spokeDiamond (M.faceDegree (M.faceOf d)) := by
-      rw [one_smul]; exact x'.2
+    have hx' : (1 : EuclideanMotion2D) • x'.val ∈ spokeDiamond (M.faceDegree (M.faceOf d)) := by
+      rw [one_smul]; exact x'.property
     exact ⟨hx', congrArg (equilateralSpokeEmbed hconn hface d) (Subtype.ext (one_smul _ _).symm)⟩
   | face f =>
-    have hx0 : x.1 ≠ 0 := fun h0 ↦ hnot_fc f
+    have hx0 : x.val ≠ 0 := fun h0 ↦ hnot_fc f
       ((equilateralFaceEmbed_eq_faceCenter_iff hconn hface f f x).mpr ⟨rfl, h0⟩)
     rcases equilateralFaceEmbed_eventually_edge_or_spoke hconn hface f x hx0 with
       ⟨j, hev⟩ | ⟨j, hev⟩
     · exact Or.inl ⟨faceCycleDart M f j, faceToWedgeMotion (M.faceDegree f) j, hev⟩
     · exact Or.inr ⟨faceCycleDart M f j, faceToWedgeMotion (M.faceDegree f) j, hev⟩
   | regVert v hv =>
-    have hx0 : x.1 ≠ 0 := fun h0 ↦ hnot_vert v
+    have hx0 : x.val ≠ 0 := fun h0 ↦ hnot_vert v
       ((equilateralVertEmbed_eq_vertexPoint_iff hconn hface v v x).mpr ⟨rfl, h0⟩)
-    have hb := vertUnfoldedAngle_bounds hface v x.1
+    have hb := vertUnfoldedAngle_bounds hface v x.val
     set j := (existsUnique_vertSector hface v hb.1 hb.2).choose
     have hj := (existsUnique_vertSector hface v hb.1 hb.2).choose_spec.1
     rcases eq_or_lt_of_le hj.1 with hray | hgt
-    · refine Or.inl ⟨vertCycleDart M v j, ⟨Circle.exp (-vertAngularOffset M v j.1), 0⟩, ?_⟩
+    · refine Or.inl ⟨vertCycleDart M v j, ⟨Circle.exp (-vertAngularOffset M v j.val), 0⟩, ?_⟩
       filter_upwards [regularVert_eventually_edge hconn hface hv x hx0 j hray.symm] with z ⟨h, hz⟩
-      have hsm : (⟨Circle.exp (-vertAngularOffset M v j.1), 0⟩ : EuclideanMotion2D) • z.1 =
-          (Circle.exp (-vertAngularOffset M v j.1) : ℂ) * z.1 := by
+      have hsm : (⟨Circle.exp (-vertAngularOffset M v j.val), 0⟩ : EuclideanMotion2D) • z.val =
+          (Circle.exp (-vertAngularOffset M v j.val) : ℂ) * z.val := by
         rw [EuclideanMotion2D.smul_def, add_zero]
       exact ⟨hsm.symm ▸ h,
         hz.trans (congrArg (equilateralEdgeEmbed hconn hface _) (Subtype.ext hsm.symm))⟩
@@ -232,7 +232,7 @@ theorem flatChart_smul_factor_edge_or_spoke (i : EquilateralFlatChartIdx M)
       dsimp only at hev
       refine Or.inr ⟨M.facePerm⁻¹ (vertCycleDart M v j),
         spokeFromNextMotion (M.faceDegree (M.faceOf (vertCycleDart M v j))) *
-          { rot := Circle.exp (-vertAngularOffset M v j.1), trans := 0 }, ?_⟩
+          { rot := Circle.exp (-vertAngularOffset M v j.val), trans := 0 }, ?_⟩
       exact hev
 
 /-- Helper composing two `EuclideanMotion2D` factorizations across an edge/spoke overlap. -/
@@ -240,44 +240,45 @@ private theorem flat_overlap_of_factor {U₁ U₂ V₁ V₂ : Opens ℂ}
     {φ₁ : U₁ → EquilateralSurface M hconn} {φ₂ : U₂ → EquilateralSurface M hconn}
     {e₁ : V₁ → EquilateralSurface M hconn} {e₂ : V₂ → EquilateralSurface M hconn}
     {x₁ : U₁} {x₂ : U₂} {g₁ g₂ : EuclideanMotion2D}
-    (hev₁ : ∀ᶠ x : U₁ in 𝓝 x₁, ∃ h₁ : g₁ • x.1 ∈ V₁, φ₁ x = e₁ ⟨_, h₁⟩)
-    (hev₂ : ∀ᶠ y : U₂ in 𝓝 x₂, ∃ h₂ : g₂ • y.1 ∈ V₂, φ₂ y = e₂ ⟨_, h₂⟩)
+    (hev₁ : ∀ᶠ x : U₁ in 𝓝 x₁, ∃ h₁ : g₁ • x.val ∈ V₁, φ₁ x = e₁ ⟨_, h₁⟩)
+    (hev₂ : ∀ᶠ y : U₂ in 𝓝 x₂, ∃ h₂ : g₂ • y.val ∈ V₂, φ₂ y = e₂ ⟨_, h₂⟩)
     (hxy : φ₁ x₁ = φ₂ x₂)
     (hov : ∀ (a : V₁) (b : V₂), e₁ a = e₂ b →
-      ∃ g : EuclideanMotion2D, g • a.1 = b.1 ∧
-        ∀ᶠ a' : V₁ in 𝓝 a, ∃ hm : g • a'.1 ∈ V₂, e₁ a' = e₂ ⟨_, hm⟩) :
-    ∃ g : EuclideanMotion2D, g • x₁.1 = x₂.1 ∧
-      ∀ᶠ x : U₁ in 𝓝 x₁, ∃ hm : g • x.1 ∈ U₂, φ₁ x = φ₂ ⟨_, hm⟩ := by
+      ∃ g : EuclideanMotion2D, g • a.val = b.val ∧
+        ∀ᶠ a' : V₁ in 𝓝 a, ∃ hm : g • a'.val ∈ V₂, e₁ a' = e₂ ⟨_, hm⟩) :
+    ∃ g : EuclideanMotion2D, g • x₁.val = x₂.val ∧
+      ∀ᶠ x : U₁ in 𝓝 x₁, ∃ hm : g • x.val ∈ U₂, φ₁ x = φ₂ ⟨_, hm⟩ := by
   obtain ⟨hv₁, hφ₁⟩ := hev₁.self_of_nhds
   obtain ⟨hv₂, hφ₂⟩ := hev₂.self_of_nhds
-  obtain ⟨gm, hgm, hev_m⟩ := hov ⟨g₁ • x₁.1, hv₁⟩ ⟨g₂ • x₂.1, hv₂⟩
+  obtain ⟨gm, hgm, hev_m⟩ := hov ⟨g₁ • x₁.val, hv₁⟩ ⟨g₂ • x₂.val, hv₂⟩
     (hφ₁.symm.trans (hxy.trans hφ₂))
   let G : EuclideanMotion2D := g₂⁻¹ * (gm * g₁)
-  have hGx₁ : G • x₁.1 = x₂.1 := by
+  have hGx₁ : G • x₁.val = x₂.val := by
     dsimp only [G]; rw [mul_smul, mul_smul, hgm, inv_smul_smul]
   refine ⟨G, hGx₁, ?_⟩
   obtain ⟨S₂, hS₂_ev, hS₂_open, hx₂S₂⟩ := _root_.eventually_nhds_iff.mp hev₂
   obtain ⟨W₂, hW₂_open, hW₂_eq⟩ := isOpen_induced_iff.mp hS₂_open
-  have hx₂W₂ : G • x₁.1 ∈ W₂ ∩ (U₂ : Set ℂ) := by
-    rw [hGx₁]; exact ⟨by have : x₂ ∈ Subtype.val ⁻¹' W₂ := hW₂_eq.symm ▸ hx₂S₂; exact this, x₂.2⟩
+  have hx₂W₂ : G • x₁.val ∈ W₂ ∩ (U₂ : Set ℂ) := by
+    rw [hGx₁]; exact ⟨by have : x₂ ∈ Subtype.val ⁻¹' W₂ :=
+        hW₂_eq.symm ▸ hx₂S₂; exact this, x₂.property⟩
   obtain ⟨Sm, hSm_ev, hSm_open, hv₁Sm⟩ := _root_.eventually_nhds_iff.mp hev_m
   obtain ⟨Wm, hWm_open, hWm_eq⟩ := isOpen_induced_iff.mp hSm_open
-  have hv₁Wm : g₁ • x₁.1 ∈ Wm := by
-    have : (⟨g₁ • x₁.1, hv₁⟩ : V₁) ∈ Subtype.val ⁻¹' Wm := hWm_eq.symm ▸ hv₁Sm; exact this
-  have hcontG : Continuous (fun x : U₁ ↦ G • x.1) :=
-    (continuous_const_smul G).comp continuous_subtype_val
-  have hcont₁ : Continuous (fun x : U₁ ↦ g₁ • x.1) :=
-    (continuous_const_smul g₁).comp continuous_subtype_val
+  have hv₁Wm : g₁ • x₁.val ∈ Wm := by
+    have : (⟨g₁ • x₁.val, hv₁⟩ : V₁) ∈ Subtype.val ⁻¹' Wm := hWm_eq.symm ▸ hv₁Sm; exact this
+  have hcontG : Continuous (fun x : U₁ ↦ G • x.val) :=
+    (continuous_const_smul G).comp continuous_subtypeVal
+  have hcont₁ : Continuous (fun x : U₁ ↦ g₁ • x.val) :=
+    (continuous_const_smul g₁).comp continuous_subtypeVal
   filter_upwards [hev₁,
     hcontG.continuousAt.eventually ((hW₂_open.inter U₂.isOpen).mem_nhds hx₂W₂),
     hcont₁.continuousAt.eventually (hWm_open.mem_nhds hv₁Wm)] with
     x ⟨hv₁_x, hφ₁_x⟩ ⟨hxW₂, hxU₂⟩ hxWm
   refine ⟨hxU₂, ?_⟩
-  have hxS₂ : (⟨G • x.1, hxU₂⟩ : U₂) ∈ S₂ := by rw [← hW₂_eq]; exact hxW₂
+  have hxS₂ : (⟨G • x.val, hxU₂⟩ : U₂) ∈ S₂ := by rw [← hW₂_eq]; exact hxW₂
   obtain ⟨hv₂_x, hφ₂_x⟩ := hS₂_ev _ hxS₂
-  have hxSm : (⟨g₁ • x.1, hv₁_x⟩ : V₁) ∈ Sm := by rw [← hWm_eq]; exact hxWm
+  have hxSm : (⟨g₁ • x.val, hv₁_x⟩ : V₁) ∈ Sm := by rw [← hWm_eq]; exact hxWm
   obtain ⟨hm_x, he_x⟩ := hSm_ev _ hxSm
-  have hsub : g₂ • (G • x.1) = gm • (g₁ • x.1) := by
+  have hsub : g₂ • (G • x.val) = gm • (g₁ • x.val) := by
     dsimp only [G]; rw [← mul_smul, ← mul_assoc, mul_inv_cancel, one_mul, mul_smul]
   exact hφ₁_x.trans (he_x.trans ((congrArg e₂ (Subtype.ext hsub.symm)).trans hφ₂_x.symm))
 
@@ -287,16 +288,16 @@ theorem equilateralFlatChart_overlap_smul (j k : EquilateralFlatChartIdx M)
     (x : equilateralFlatChartOpens M j) (y : equilateralFlatChartOpens M k)
     (hxy : equilateralFlatChartEmbed hconn hface j x =
       equilateralFlatChartEmbed hconn hface k y) :
-    ∃ g : EuclideanMotion2D, g • x.1 = y.1 ∧
+    ∃ g : EuclideanMotion2D, g • x.val = y.val ∧
       ∀ᶠ x' : equilateralFlatChartOpens M j in 𝓝 x,
-        ∃ hm : g • x'.1 ∈ equilateralFlatChartOpens M k,
+        ∃ hm : g • x'.val ∈ equilateralFlatChartOpens M k,
           equilateralFlatChartEmbed hconn hface j x' =
             equilateralFlatChartEmbed hconn hface k ⟨_, hm⟩ := by
   have hxy' : equilateralChartEmbed hconn hface j.toChartIdx x =
       equilateralChartEmbed hconn hface k.toChartIdx y := congrArg Subtype.val hxy
-  suffices h : ∃ g : EuclideanMotion2D, g • x.1 = y.1 ∧
+  suffices h : ∃ g : EuclideanMotion2D, g • x.val = y.val ∧
       ∀ᶠ x' : equilateralFlatChartOpens M j in 𝓝 x,
-        ∃ hm : g • x'.1 ∈ equilateralFlatChartOpens M k,
+        ∃ hm : g • x'.val ∈ equilateralFlatChartOpens M k,
           equilateralChartEmbed hconn hface j.toChartIdx x' =
             equilateralChartEmbed hconn hface k.toChartIdx ⟨_, hm⟩ by
     obtain ⟨g, hgx, hev⟩ := h
@@ -322,7 +323,7 @@ theorem equilateralFlatChart_overlap_smul (j k : EquilateralFlatChartIdx M)
           (equilateralVertEmbed_eq_vertexPoint_iff hconn hface v₂ v₁ y).mp hvy
         cases hv₂_eq
         refine ⟨1, by rw [one_smul, hx0, hy0], Filter.Eventually.of_forall fun z ↦ ?_⟩
-        exact ⟨by simpa only [one_smul] using z.2,
+        exact ⟨by simpa only [one_smul] using z.property,
           congrArg (equilateralVertEmbed hconn hface v₁) (Subtype.ext (one_smul _ _).symm)⟩
   · push Not at hv
     by_cases hf : ∃ f : M.Face,
@@ -346,7 +347,7 @@ theorem equilateralFlatChart_overlap_smul (j k : EquilateralFlatChartIdx M)
             (equilateralFaceEmbed_eq_faceCenter_iff hconn hface f₂ f₁ y).mp hfy
           cases hf₂_eq
           refine ⟨1, by rw [one_smul, hx0, hy0], Filter.Eventually.of_forall fun z ↦ ?_⟩
-          exact ⟨by simpa only [one_smul] using z.2,
+          exact ⟨by simpa only [one_smul] using z.property,
             congrArg (equilateralFaceEmbed hconn hface f₁) (Subtype.ext (one_smul _ _).symm)⟩
     · push Not at hf
       have hvy : ∀ v, equilateralChartEmbed hconn hface k.toChartIdx y ≠
@@ -391,7 +392,7 @@ def equilateralFlatChart (i : EquilateralFlatChartIdx M) :
 
 @[simp] theorem equilateralFlatChart_apply (i : EquilateralFlatChartIdx M)
     (z : equilateralFlatChartOpens M i) :
-    equilateralFlatChart hconn hface i (equilateralFlatChartEmbed hconn hface i z) = z.1 := by
+    equilateralFlatChart hconn hface i (equilateralFlatChartEmbed hconn hface i z) = z.val := by
   have _ : Nonempty (equilateralFlatChartOpens M i) := nonempty_equilateralFlatChartOpens hface i
   simp [equilateralFlatChart, IsOpenEmbedding.toOpenPartialHomeomorph_left_inv]
 
@@ -498,7 +499,7 @@ private theorem exists_local_logBranch_of_ne_zero {z₀ : ℂ} (hz₀ : z₀ ≠
 private theorem flatChartAt_eventuallyEq_smul_embed (j : EquilateralFlatChartIdx M)
     (x : {p : EquilateralSurface M hconn // p ∉ equilateralConeSet hconn})
     (z₀ : equilateralFlatChartOpens M j) (hz₀ : equilateralFlatChartEmbed hconn hface j z₀ = x) :
-    ∃ g : EuclideanMotion2D, ∀ᶠ w in 𝓝 z₀.1,
+    ∃ g : EuclideanMotion2D, ∀ᶠ w in 𝓝 z₀.val,
       ∃ hw : w ∈ equilateralFlatChartOpens M j,
         (@chartAt ℂ _ _ _ (equilateralFlatChartedSpace hconn hface) x)
           (equilateralFlatChartEmbed hconn hface j ⟨w, hw⟩) = g • w := by
@@ -508,8 +509,8 @@ private theorem flatChartAt_eventuallyEq_smul_embed (j : EquilateralFlatChartIdx
   refine ⟨g, ?_⟩
   obtain ⟨S, hS_ev, hS_open, hz₀S⟩ := _root_.eventually_nhds_iff.mp hev
   obtain ⟨W, hW_open, hW_eq⟩ := isOpen_induced_iff.mp hS_open
-  have hz₀W : z₀.1 ∈ W ∩ (equilateralFlatChartOpens M j : Set ℂ) :=
-    ⟨by have : z₀ ∈ Subtype.val ⁻¹' W := hW_eq.symm ▸ hz₀S; exact this, z₀.2⟩
+  have hz₀W : z₀.val ∈ W ∩ (equilateralFlatChartOpens M j : Set ℂ) :=
+    ⟨by have : z₀ ∈ Subtype.val ⁻¹' W := hW_eq.symm ▸ hz₀S; exact this, z₀.property⟩
   filter_upwards [(hW_open.inter (equilateralFlatChartOpens M j).isOpen).mem_nhds hz₀W]
     with w ⟨hwW, hw_j⟩
   refine ⟨hw_j, ?_⟩
@@ -577,20 +578,20 @@ def equilateralConeSurface :
         exact hqw
       refine ⟨vertConeRad M v, e, vertConeRad_pos M v, he_max, hp_src, hep, he_tgt, h_iso, ?_⟩
       intro x hx_src
-      have hx_ne : x.1 ≠ vertexPoint (hconn := hconn) v := fun heq ↦ x.2 (heq ▸ hp_cone)
+      have hx_ne : x.val ≠ vertexPoint (hconn := hconn) v := fun heq ↦ x.property (heq ▸ hp_cone)
       refine ⟨fun _ ↦ ?_, fun heq ↦ (hx_ne heq).elim⟩
-      have hex_mem : e x.1 ∈ vertConeBall M v := by
+      have hex_mem : e x.val ∈ vertConeBall M v := by
         have := e.map_source hx_src
         rwa [he_tgt] at this
-      set z₀ : vertConeBall M v := ⟨e x.1, hex_mem⟩
-      have hz₀_val : equilateralVertEmbed hconn hface v z₀ = x.1 := by
+      set z₀ : vertConeBall M v := ⟨e x.val, hex_mem⟩
+      have hz₀_val : equilateralVertEmbed hconn hface v z₀ = x.val := by
         calc equilateralVertEmbed hconn hface v z₀
-            = e.symm (e x.1) := (equilateralChart_symm_apply hconn hface (.vert v) hex_mem).symm
-          _ = x.1 := e.left_inv hx_src
-      have hz₀_ne : z₀.1 ≠ 0 := fun h0 ↦ hx_ne <| by
+            = e.symm (e x.val) := (equilateralChart_symm_apply hconn hface (.vert v) hex_mem).symm
+          _ = x.val := e.left_inv hx_src
+      have hz₀_ne : z₀.val ≠ 0 := fun h0 ↦ hx_ne <| by
         rw [← hz₀_val, show z₀ = ⟨0, zero_mem_vertConeBall M v⟩ from Subtype.ext h0,
           equilateralVertEmbed_zero]
-      have hb := vertUnfoldedAngle_bounds hface v z₀.1
+      have hb := vertUnfoldedAngle_bounds hface v z₀.val
       set j := (existsUnique_vertSector hface v hb.1 hb.2).choose
       have hj := (existsUnique_vertSector hface v hb.1 hb.2).choose_spec.1
       set α : ℝ := equilateralVertexAngle M v / (2 * Real.pi)
@@ -602,12 +603,12 @@ def equilateralConeSurface :
       -- Helper extracting the logarithmic derivative formula from a linear-in-`vertBranchPower`
       -- local factorization into a flat chart.
       have hfinish : ∀ (β : ℝ) (a b : ℂ) (ha_ne : a ≠ 0)
-          (hslit : z₀.1 * Complex.exp (((-β : ℝ) : ℂ) * Complex.I) ∈ Complex.slitPlane)
+          (hslit : z₀.val * Complex.exp (((-β : ℝ) : ℂ) * Complex.I) ∈ Complex.slitPlane)
           (hev_pb : pullbackChart (equilateralConeSet hconn) e
-            (@chartAt ℂ _ _ _ (equilateralFlatChartedSpace hconn hface) x) =ᶠ[𝓝 z₀.1]
+            (@chartAt ℂ _ _ _ (equilateralFlatChartedSpace hconn hface) x) =ᶠ[𝓝 z₀.val]
             fun w ↦ a * vertBranchPower M v β w + b),
           ∃ (c : ℂ) (logBranch : ℂ → ℂ), c ≠ 0 ∧
-            ∀ᶠ w in 𝓝 (e x.1), DifferentiableAt ℂ logBranch w ∧
+            ∀ᶠ w in 𝓝 (e x.val), DifferentiableAt ℂ logBranch w ∧
               Complex.exp (logBranch w) = w ∧
               HasDerivAt (pullbackChart (equilateralConeSet hconn) e
                 (@chartAt ℂ _ _ _ (equilateralFlatChartedSpace hconn hface) x))
@@ -676,17 +677,17 @@ def equilateralConeSurface :
       rcases eq_or_lt_of_le hj.1 with hray | hgt
       · obtain ⟨hev_v, hslit⟩ :=
           equilateralVertEmbed_eventuallyEq_edge hconn hface v z₀ hz₀_ne j hray.symm
-        set β := 2 * Real.pi / equilateralVertexAngle M v * vertAngularOffset M v j.1
+        set β := 2 * Real.pi / equilateralVertexAngle M v * vertAngularOffset M v j.val
         set d := vertCycleDart M v j
         obtain ⟨hed₀, hval₀⟩ := hev_v.self_of_nhds
         obtain ⟨g, hev_g⟩ := flatChartAt_eventuallyEq_smul_embed hconn hface (.edge d) x
-          ⟨vertBranchPower M v β z₀.1, hed₀⟩ (Subtype.ext (hval₀.symm.trans hz₀_val))
-        have hcont_bp : ContinuousAt (vertBranchPower M v β) z₀.1 :=
+          ⟨vertBranchPower M v β z₀.val, hed₀⟩ (Subtype.ext (hval₀.symm.trans hz₀_val))
+        have hcont_bp : ContinuousAt (vertBranchPower M v β) z₀.val :=
           (analyticAt_vertBranchPower M v β hslit).continuousAt
         obtain ⟨Sv, hSv_ev, hSv_open, hz₀Sv⟩ := _root_.eventually_nhds_iff.mp hev_v
         obtain ⟨Wv, hWv_open, hWv_eq⟩ := isOpen_induced_iff.mp hSv_open
-        have hz₀Wv : z₀.1 ∈ Wv ∩ vertConeBall M v :=
-          ⟨by have : z₀ ∈ Subtype.val ⁻¹' Wv := hWv_eq.symm ▸ hz₀Sv; exact this, z₀.2⟩
+        have hz₀Wv : z₀.val ∈ Wv ∩ vertConeBall M v :=
+          ⟨by have : z₀ ∈ Subtype.val ⁻¹' Wv := hWv_eq.symm ▸ hz₀Sv; exact this, z₀.property⟩
         refine hfinish β (g.rot : ℂ) g.trans (Circle.coe_ne_zero _) hslit ?_
         filter_upwards [(hWv_open.inter Metric.isOpen_ball).mem_nhds hz₀Wv,
           hcont_bp.eventually hev_g] with w ⟨hwWv, hw_ball⟩ ⟨hw_ed, hch⟩
@@ -705,13 +706,13 @@ def equilateralConeSurface :
       · obtain ⟨hev_v, hslit⟩ :=
           equilateralVertEmbed_eventuallyEq_spoke hconn hface v z₀ hz₀_ne j hgt hj.2
         set d := vertCycleDart M v j; set k := M.faceDegree (M.faceOf d)
-        set φ₀ := vertUnfoldedAngle M v z₀.1 - vertAngularOffset M v j.1
-        set β := 2 * Real.pi / equilateralVertexAngle M v * vertUnfoldedAngle M v z₀.1
+        set φ₀ := vertUnfoldedAngle M v z₀.val - vertAngularOffset M v j.val
+        set β := 2 * Real.pi / equilateralVertexAngle M v * vertUnfoldedAngle M v z₀.val
         let ψ : ℂ → ℂ := fun w ↦
           spokeRotFromNext k (Complex.exp ((φ₀ : ℂ) * Complex.I) * vertBranchPower M v β w)
         obtain ⟨hsp₀, hval₀⟩ := hev_v.self_of_nhds
         obtain ⟨g, hev_g⟩ := flatChartAt_eventuallyEq_smul_embed hconn hface
-          (.spoke (M.facePerm⁻¹ d)) x ⟨ψ z₀.1, hsp₀⟩ (Subtype.ext (hval₀.symm.trans hz₀_val))
+          (.spoke (M.facePerm⁻¹ d)) x ⟨ψ z₀.val, hsp₀⟩ (Subtype.ext (hval₀.symm.trans hz₀_val))
         have hψ_lin : ∀ w : ℂ, g • ψ w =
             ((g.rot : ℂ) * Complex.exp (((2 * Real.pi / (k : ℝ) : ℝ) : ℂ) * Complex.I) *
               Complex.exp ((φ₀ : ℂ) * Complex.I)) * vertBranchPower M v β w +
@@ -719,14 +720,14 @@ def equilateralConeSurface :
               Complex.exp (((2 * Real.pi / (k : ℝ) : ℝ) : ℂ) * Complex.I) * wedgeApex k) +
               g.trans) := fun w ↦ by
           dsimp only [ψ]; rw [EuclideanMotion2D.smul_def, spokeRotFromNext_def]; ring
-        have hcont_ψ : ContinuousAt ψ z₀.1 := by
+        have hcont_ψ : ContinuousAt ψ z₀.val := by
           have h1 := (analyticAt_vertBranchPower M v β hslit).continuousAt.const_mul
             (Complex.exp ((φ₀ : ℂ) * Complex.I))
           exact (continuous_spokeRotFromNext k).continuousAt.comp h1
         obtain ⟨Sv, hSv_ev, hSv_open, hz₀Sv⟩ := _root_.eventually_nhds_iff.mp hev_v
         obtain ⟨Wv, hWv_open, hWv_eq⟩ := isOpen_induced_iff.mp hSv_open
-        have hz₀Wv : z₀.1 ∈ Wv ∩ vertConeBall M v :=
-          ⟨by have : z₀ ∈ Subtype.val ⁻¹' Wv := hWv_eq.symm ▸ hz₀Sv; exact this, z₀.2⟩
+        have hz₀Wv : z₀.val ∈ Wv ∩ vertConeBall M v :=
+          ⟨by have : z₀ ∈ Subtype.val ⁻¹' Wv := hWv_eq.symm ▸ hz₀Sv; exact this, z₀.property⟩
         refine hfinish β
           ((g.rot : ℂ) * Complex.exp (((2 * Real.pi / (k : ℝ) : ℝ) : ℂ) * Complex.I) *
             Complex.exp ((φ₀ : ℂ) * Complex.I))
@@ -759,11 +760,11 @@ def equilateralConeSurface :
       have hc_max : c ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 (EquilateralSurface M hconn) :=
         equilateralChart_mem_maximalAtlas hconn hface j.toChartIdx
       obtain ⟨r, hr_pos, hball⟩ :=
-        Metric.isOpen_iff.mp (equilateralFlatChartOpens M j).isOpen y₀.1 y₀.2
+        Metric.isOpen_iff.mp (equilateralFlatChartOpens M j).isOpen y₀.val y₀.property
       let shiftHomeo : ℂ ≃ₜ ℂ :=
-        { toFun := fun z ↦ z - y₀.1, invFun := fun z ↦ z + y₀.1
-          left_inv := fun z ↦ sub_add_cancel z y₀.1
-          right_inv := fun z ↦ add_sub_cancel_right z y₀.1
+        { toFun := fun z ↦ z - y₀.val, invFun := fun z ↦ z + y₀.val
+          left_inv := fun z ↦ sub_add_cancel z y₀.val
+          right_inv := fun z ↦ add_sub_cancel_right z y₀.val
           continuous_toFun := continuous_id.sub continuous_const
           continuous_invFun := continuous_id.add continuous_const }
       let shift : OpenPartialHomeomorph ℂ ℂ := shiftHomeo.toOpenPartialHomeomorph
@@ -790,7 +791,7 @@ def equilateralConeSurface :
         restr_mem_maximalAtlas (contDiffGroupoid 1 𝓘(ℂ)) he0_max hU_open
       have hp_c : p ∈ c.source := by
         rw [equilateralChart_source]; exact ⟨y₀, hy₀_val⟩
-      have hcp : c p = y₀.1 := by
+      have hcp : c p = y₀.val := by
         rw [← hy₀_val]; exact equilateralChart_apply hconn hface j.toChartIdx y₀
       have hep : e p = 0 := by simp [e, e0, shift, shiftHomeo, hcp]
       have hp_src : p ∈ e.source := by
@@ -806,7 +807,7 @@ def equilateralConeSurface :
           have hw_e0 : w ∈ e0.target := by
             simp only [e0, shift, shiftHomeo, OpenPartialHomeomorph.trans_target,
               Homeomorph.toOpenPartialHomeomorph_target, univ_inter, mem_preimage]
-            change w + y₀.1 ∈ c.target
+            change w + y₀.val ∈ c.target
             rw [equilateralChart_target]
             exact hball (by
               rw [Metric.mem_ball, dist_eq_norm] at hw ⊢
@@ -819,45 +820,48 @@ def equilateralConeSurface :
         exact (equilateralChartEmbed_not_mem_coneSet hconn hface j z hq_cone).elim
       refine ⟨r, e, hr_pos, he_max, hp_src, hep, he_tgt, h_iso, ?_⟩
       intro x hx_src
-      have hxc : x.1 ∈ c.source := hx_src.1.1
-      have hcx_mem : c x.1 ∈ equilateralFlatChartOpens M j := by
+      have hxc : x.val ∈ c.source := hx_src.1.1
+      have hcx_mem : c x.val ∈ equilateralFlatChartOpens M j := by
         have := c.map_source hxc
         rwa [equilateralChart_target] at this
-      have hcx_embed : equilateralFlatChartEmbed hconn hface j ⟨c x.1, hcx_mem⟩ = x := by
+      have hcx_embed : equilateralFlatChartEmbed hconn hface j ⟨c x.val, hcx_mem⟩ = x := by
         apply Subtype.ext
-        calc equilateralChartEmbed hconn hface j.toChartIdx ⟨c x.1, hcx_mem⟩
-            = c.symm (c x.1) := (equilateralChart_symm_apply hconn hface j.toChartIdx hcx_mem).symm
-          _ = x.1 := c.left_inv hxc
+        calc equilateralChartEmbed hconn hface j.toChartIdx ⟨c x.val, hcx_mem⟩
+            = c.symm (c x.val) :=
+                (equilateralChart_symm_apply hconn hface j.toChartIdx hcx_mem).symm
+          _ = x.val := c.left_inv hxc
       obtain ⟨g, hev_g⟩ := flatChartAt_eventuallyEq_smul_embed hconn hface j x
-        ⟨c x.1, hcx_mem⟩ hcx_embed
-      have hshift_tendsto : Filter.Tendsto (fun w : ℂ ↦ w + y₀.1) (𝓝 (e x.1)) (𝓝 (c x.1)) := by
-        have : e x.1 + y₀.1 = c x.1 := by simp [e, e0, shift, shiftHomeo]
+        ⟨c x.val, hcx_mem⟩ hcx_embed
+      have hshift_tendsto : Filter.Tendsto (fun w : ℂ ↦ w +
+          y₀.val) (𝓝 (e x.val)) (𝓝 (c x.val)) := by
+        have : e x.val + y₀.val = c x.val := by simp [e, e0, shift, shiftHomeo]
         rw [← this]
         exact (continuousAt_id.add continuousAt_const).tendsto
       have hev_pb : pullbackChart (equilateralConeSet hconn) e
-          (@chartAt ℂ _ _ _ (equilateralFlatChartedSpace hconn hface) x) =ᶠ[𝓝 (e x.1)]
-          fun w ↦ (g.rot : ℂ) * w + ((g.rot : ℂ) * y₀.1 + g.trans) := by
+          (@chartAt ℂ _ _ _ (equilateralFlatChartedSpace hconn hface) x) =ᶠ[𝓝 (e x.val)]
+          fun w ↦ (g.rot : ℂ) * w + ((g.rot : ℂ) * y₀.val + g.trans) := by
         filter_upwards [hshift_tendsto.eventually hev_g] with w ⟨hw_j, hch⟩
-        have hsymm_w : e.symm w = equilateralChartEmbed hconn hface j.toChartIdx ⟨w + y₀.1, hw_j⟩ :=
+        have hsymm_w : e.symm w =
+            equilateralChartEmbed hconn hface j.toChartIdx ⟨w + y₀.val, hw_j⟩ :=
           by
-          change c.symm (w + y₀.1) = _
+          change c.symm (w + y₀.val) = _
           exact equilateralChart_symm_apply hconn hface j.toChartIdx hw_j
         have hnot_cone : e.symm w ∉ equilateralConeSet hconn := by
-          rw [hsymm_w]; exact equilateralChartEmbed_not_mem_coneSet hconn hface j ⟨w + y₀.1, hw_j⟩
+          rw [hsymm_w]; exact equilateralChartEmbed_not_mem_coneSet hconn hface j ⟨w + y₀.val, hw_j⟩
         rw [pullbackChart_apply_of_not_mem hnot_cone]
         have hsub : (⟨e.symm w, hnot_cone⟩ :
             {q : EquilateralSurface M hconn // q ∉ equilateralConeSet hconn}) =
-            equilateralFlatChartEmbed hconn hface j ⟨w + y₀.1, hw_j⟩ := Subtype.ext hsymm_w
+            equilateralFlatChartEmbed hconn hface j ⟨w + y₀.val, hw_j⟩ := Subtype.ext hsymm_w
         rw [hsub, hch, EuclideanMotion2D.smul_def]; ring
-      have htrans_ev : ∀ᶠ w in 𝓝 (e x.1),
+      have htrans_ev : ∀ᶠ w in 𝓝 (e x.val),
           HasDerivAt (pullbackChart (equilateralConeSet hconn) e
             (@chartAt ℂ _ _ _ (equilateralFlatChartedSpace hconn hface) x)) (g.rot : ℂ) w := by
         obtain ⟨W, hW_eq, hW_open, hexW⟩ := _root_.eventually_nhds_iff.mp hev_pb
         filter_upwards [hW_open.mem_nhds hexW] with w hw
-        have h1 : HasDerivAt (fun z : ℂ ↦ (g.rot : ℂ) * z + ((g.rot : ℂ) * y₀.1 + g.trans))
+        have h1 : HasDerivAt (fun z : ℂ ↦ (g.rot : ℂ) * z + ((g.rot : ℂ) * y₀.val + g.trans))
             (g.rot : ℂ) w := by
           have h0 := ((hasDerivAt_id w).const_mul (g.rot : ℂ)).add_const
-            ((g.rot : ℂ) * y₀.1 + g.trans)
+            ((g.rot : ℂ) * y₀.val + g.trans)
           rwa [mul_one] at h0
         exact h1.congr_of_eventuallyEq (Filter.eventuallyEq_of_mem (hW_open.mem_nhds hw) hW_eq)
       have hω_p : equilateralConeAngle hconn p = 2 * Real.pi := by
@@ -868,9 +872,9 @@ def equilateralConeSurface :
           exact hp_cone ((mem_equilateralConeSet_iff hconn).mpr ⟨v, rfl, hne⟩)
         · push Not at hv; exact equilateralConeAngle_of_ne_vertexPoint hconn hv
       refine ⟨fun hne ↦ ?_, fun heq ↦ ?_⟩
-      · obtain ⟨logBranch, hlog⟩ := exists_local_logBranch_of_ne_zero (z₀ := e x.1) fun h0 ↦
+      · obtain ⟨logBranch, hlog⟩ := exists_local_logBranch_of_ne_zero (z₀ := e x.val) fun h0 ↦
           hne <| by
-            calc x.1 = e.symm (e x.1) := (e.left_inv hx_src).symm
+            calc x.val = e.symm (e x.val) := (e.left_inv hx_src).symm
               _ = e.symm (e p) := by rw [h0, hep]
               _ = p := e.left_inv hp_src
         refine ⟨(g.rot : ℂ), logBranch, Circle.coe_ne_zero _, ?_⟩

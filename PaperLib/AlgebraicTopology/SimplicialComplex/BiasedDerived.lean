@@ -45,6 +45,11 @@ vertices.
   preservation of combinatorial `n`-sphere vertex links across stellar, biased derived, and
   barycentric subdivisions.
 - Concrete positive and negative witnesses on `Fin 3` and `Fin 4`.
+
+## References
+
+* Karim Adiprasito, Zuzana Patáková, *A higher-dimensional version of Fáry's theorem*,
+  arXiv:2404.12265 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -355,7 +360,7 @@ all of whose elements belong to `Γ`. -/
 def derivedSubcomplex (Γ Δ : PreAbstractSimplicialComplex ι) :
     PreAbstractSimplicialComplex (TauCeti.SetLike.Face Δ) where
   faces := {ρ | ρ ∈ TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision Δ ∧
-    ∀ σ ∈ ρ, σ.1 ∈ Γ}
+    ∀ σ ∈ ρ, σ.val ∈ Γ}
   isRelLowerSet_faces := by
     rintro ρ ⟨hρΔ, hρΓ⟩
     have h := (TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision Δ).isRelLowerSet_faces
@@ -367,7 +372,7 @@ def derivedSubcomplex (Γ Δ : PreAbstractSimplicialComplex ι) :
 theorem mem_derivedSubcomplex_iff {Γ Δ : PreAbstractSimplicialComplex ι}
     {ρ : Finset (TauCeti.SetLike.Face Δ)} :
     ρ ∈ derivedSubcomplex Γ Δ ↔
-      ρ ∈ TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision Δ ∧ ∀ σ ∈ ρ, σ.1 ∈ Γ :=
+      ρ ∈ TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision Δ ∧ ∀ σ ∈ ρ, σ.val ∈ Γ :=
   Iff.rfl
 
 /-- `derivedSubcomplex Γ Δ` is a subcomplex of `barycentricSubdivision Δ`. -/
@@ -395,16 +400,17 @@ def derivedSubcomplexEquiv [DecidableEq ι] {Γ Δ : PreAbstractSimplicialComple
         Γ).toPreAbstractSimplicialComplex
       (derivedSubcomplex Γ Δ).vertexComplex.toPreAbstractSimplicialComplex := by
   let f : TauCeti.SetLike.Face Γ ≃ (derivedSubcomplex Γ Δ).vertices :=
-    { toFun := fun σ ↦ ⟨⟨σ.1, h σ.2⟩, by
-        change ({⟨σ.1, h σ.2⟩} : Finset (TauCeti.SetLike.Face Δ)) ∈ derivedSubcomplex Γ Δ
+    { toFun := fun σ ↦ ⟨⟨σ.val, h σ.property⟩, by
+        change ({⟨σ.val, h σ.property⟩} : Finset (TauCeti.SetLike.Face Δ)) ∈ derivedSubcomplex Γ Δ
         rw [mem_derivedSubcomplex_iff]
         refine ⟨(TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision Δ).singleton_mem _, ?_⟩
         intro τ hτ
         rw [mem_singleton.mp hτ]
-        exact σ.2⟩
-      invFun := fun σ ↦ ⟨σ.1.1, by
-        have hmem : ({σ.1} : Finset (TauCeti.SetLike.Face Δ)) ∈ derivedSubcomplex Γ Δ := σ.2
-        exact (mem_derivedSubcomplex_iff.mp hmem).2 σ.1 (mem_singleton_self σ.1)⟩
+        exact σ.property⟩
+      invFun := fun σ ↦ ⟨σ.val.val, by
+        have hmem : ({σ.val} : Finset (TauCeti.SetLike.Face Δ)) ∈ derivedSubcomplex Γ Δ :=
+            σ.property
+        exact (mem_derivedSubcomplex_iff.mp hmem).2 σ.val (mem_singleton_self σ.val)⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl) }
   refine ⟨f, fun ρ ↦ ?_⟩
@@ -430,7 +436,7 @@ def derivedSubcomplexEquiv [DecidableEq ι] {Γ Δ : PreAbstractSimplicialComple
     · intro σ hσ
       obtain ⟨x, hx, rfl⟩ := mem_image.mp hσ
       obtain ⟨a, _, rfl⟩ := mem_image.mp hx
-      exact a.2
+      exact a.property
 
 end DerivedSubcomplex
 
@@ -1132,7 +1138,7 @@ theorem map_barycentricSubdivision_eq_biasedDerivedSubdivision_bot [DecidableEq 
     (Δ : PreAbstractSimplicialComplex ι) :
     (TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision
         Δ).toPreAbstractSimplicialComplex.map (fun σ : TauCeti.SetLike.Face Δ ↦
-          (Sum.inr σ.1 : ι ⊕ Finset ι)) =
+          (Sum.inr σ.val : ι ⊕ Finset ι)) =
       biasedDerivedSubdivision ⊥ Δ := by
   refine SetLike.ext fun s ↦ ?_
   constructor
@@ -1141,10 +1147,10 @@ theorem map_barycentricSubdivision_eq_biasedDerivedSubdivision_bot [DecidableEq 
     obtain ⟨hρne, hchain⟩ :=
       TauCeti.PreAbstractSimplicialComplex.mem_barycentricSubdivision_iff'.mp hρ
     have hpreL : (ρ.image fun σ : TauCeti.SetLike.Face Δ ↦
-        (Sum.inr σ.1 : ι ⊕ Finset ι)).preimage Sum.inl Sum.inl_injective.injOn = ∅ := by
+        (Sum.inr σ.val : ι ⊕ Finset ι)).preimage Sum.inl Sum.inl_injective.injOn = ∅ := by
       ext v; simp
     have hpreR : (ρ.image fun σ : TauCeti.SetLike.Face Δ ↦
-        (Sum.inr σ.1 : ι ⊕ Finset ι)).preimage Sum.inr Sum.inr_injective.injOn =
+        (Sum.inr σ.val : ι ⊕ Finset ι)).preimage Sum.inr Sum.inr_injective.injOn =
         ρ.image Subtype.val := by
       ext τ; simp
     change _ ∈ biasedDerivedSubdivision ⊥ Δ
@@ -1152,7 +1158,7 @@ theorem map_barycentricSubdivision_eq_biasedDerivedSubdivision_bot [DecidableEq 
     refine ⟨hρne.image _, by simp, ?_, ?_, by simp⟩
     · intro τ hτ
       obtain ⟨σ, _, rfl⟩ := mem_image.mp hτ
-      exact ⟨σ.2, fun hbot ↦ hbot⟩
+      exact ⟨σ.property, fun hbot ↦ hbot⟩
     · intro a ha b hb
       obtain ⟨σa, hσa, rfl⟩ := mem_image.mp ha
       obtain ⟨σb, hσb, rfl⟩ := mem_image.mp hb
@@ -1161,7 +1167,7 @@ theorem map_barycentricSubdivision_eq_biasedDerivedSubdivision_bot [DecidableEq 
     obtain ⟨hsne, hsL, hsR, hchain, -⟩ := mem_biasedDerivedSubdivision_iff.mp hs
     have hLempty : s.preimage Sum.inl Sum.inl_injective.injOn = ∅ := by
       by_contra hne
-      exact hsL (Finset.nonempty_iff_ne_empty.mpr hne)
+      exact hsL (Finset.ne_empty_iff_nonempty.mp hne)
     let sR := s.preimage Sum.inr Sum.inr_injective.injOn
     have hsEq : s = sR.image Sum.inr := by
       ext x
@@ -1179,17 +1185,17 @@ theorem map_barycentricSubdivision_eq_biasedDerivedSubdivision_bot [DecidableEq 
       obtain ⟨τ, hτ, _⟩ := mem_image.mp hx
       exact ⟨τ, hτ⟩
     let ρ : Finset (TauCeti.SetLike.Face Δ) :=
-      sR.attach.image fun τ ↦ ⟨τ.1, (hsR τ.1 τ.2).1⟩
+      sR.attach.image fun τ ↦ ⟨τ.val, (hsR τ.val τ.property).1⟩
     refine mem_map_iff.mpr ⟨ρ, ?_, ?_⟩
     · change ρ ∈ TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision Δ
       rw [TauCeti.PreAbstractSimplicialComplex.mem_barycentricSubdivision_iff']
       refine ⟨hsRne.attach.image _, fun a ha b hb ↦ ?_⟩
       obtain ⟨τa, _, rfl⟩ := mem_image.mp ha
       obtain ⟨τb, _, rfl⟩ := mem_image.mp hb
-      exact hchain τa.1 τa.2 τb.1 τb.2
+      exact hchain τa.val τa.property τb.val τb.property
     · rw [hsEq, Finset.image_image]
-      have hfn : ((fun σ : TauCeti.SetLike.Face Δ ↦ (Sum.inr σ.1 : ι ⊕ Finset ι)) ∘
-          fun τ : {x // x ∈ sR} ↦ ⟨τ.1, (hsR τ.1 τ.2).1⟩) =
+      have hfn : ((fun σ : TauCeti.SetLike.Face Δ ↦ (Sum.inr σ.val : ι ⊕ Finset ι)) ∘
+          fun τ : {x // x ∈ sR} ↦ ⟨τ.val, (hsR τ.val τ.property).1⟩) =
           (Sum.inr ∘ Subtype.val) := rfl
       rw [hfn, ← Finset.image_image, Finset.attach_image_val]
 
@@ -1203,7 +1209,7 @@ theorem plHomeomorphic_barycentricSubdivision {Δ : PreAbstractSimplicialComplex
         Δ).toPreAbstractSimplicialComplex := by
   classical
   let g : TauCeti.SetLike.Face Δ ↪ ι ⊕ Finset ι :=
-    ⟨fun σ ↦ Sum.inr σ.1, fun a b h ↦ Subtype.ext (Sum.inr.inj h)⟩
+    ⟨fun σ ↦ Sum.inr σ.val, fun a b h ↦ Subtype.ext (Sum.inr.inj h)⟩
   have h1 : PLHomeomorphic Δ (biasedDerivedSubdivision ⊥ Δ) :=
     plHomeomorphic_biasedDerivedSubdivision bot_le hfin
   have h2 : PLHomeomorphic
@@ -1231,19 +1237,20 @@ link `link Δ {u}` is a combinatorial `n`-sphere has a combinatorial `n`-sphere 
 `barycentricSubdivision Δ`. -/
 theorem IsCombinatorialSphere.link_barycentricSubdivision [DecidableEq ι]
     {Δ : PreAbstractSimplicialComplex ι} {n : ℕ} (hfin : Δ.faces.Finite)
-    (σ : TauCeti.SetLike.Face Δ) {u : ι} (huσ : u ∈ σ.1)
+    (σ : TauCeti.SetLike.Face Δ) {u : ι} (huσ : u ∈ σ.val)
     (hs : IsCombinatorialSphere (link Δ {u}) n) :
     IsCombinatorialSphere
       (link (TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision
         Δ).toPreAbstractSimplicialComplex {σ}) n := by
   have hs_biased :=
-    (biasedUpper_ind_diff (bot_le : ⊥ ≤ Δ) hfin).2.2 n σ.1 σ.2 (fun hbot ↦ hbot) ⟨u, huσ, hs⟩
+    (biasedUpper_ind_diff (bot_le : ⊥ ≤
+        Δ) hfin).2.2 n σ.val σ.property (fun hbot ↦ hbot) ⟨u, huσ, hs⟩
   let g : TauCeti.SetLike.Face Δ ↪ ι ⊕ Finset ι :=
-    ⟨fun τ ↦ Sum.inr τ.1, fun a b h ↦ Subtype.ext (Sum.inr.inj h)⟩
+    ⟨fun τ ↦ Sum.inr τ.val, fun a b h ↦ Subtype.ext (Sum.inr.inj h)⟩
   have hmap_link :
       (link (TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision
         Δ).toPreAbstractSimplicialComplex {σ}).map g =
-      link (biasedDerivedSubdivision ⊥ Δ) {Sum.inr σ.1} := by
+      link (biasedDerivedSubdivision ⊥ Δ) {Sum.inr σ.val} := by
     rw [map_link g g.injective, Finset.image_singleton]
     congr 1
     exact map_barycentricSubdivision_eq_biasedDerivedSubdivision_bot Δ

@@ -51,6 +51,12 @@ inner product spaces, under standard Lean axioms.
   `VariationalAnalysis.analyticGradientFlow_nontrivial_active_witness`,
   `VariationalAnalysis.analyticGradientFlow_exp_unbounded_witness`,
   `VariationalAnalysis.analyticGradientFlow_boundary_escape_witness`.
+
+## References
+
+* Ashok Vardhan Makkuva, Marco Bondaschi, Chanakya Ekbote, Adway Girish, Alliot Nagle, et al.,
+  *Local to Global: Learning Dynamics and Effect of Initialization for Transformers*,
+  arXiv:2406.03072 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -94,13 +100,13 @@ section GradientFlowConvergence
 private lemma exists_pos_tubular_subset_of_isCompact {E : Type*} [MetricSpace E]
     {K U : Set E} (hK_comp : IsCompact K) (hK_ne : K.Nonempty) (hU : IsOpen U) (hKU : K ⊆ U) :
     ∃ r₀ > (0 : ℝ), ∀ x, Metric.infDist x K ≤ r₀ → x ∈ U := by
-  have hex : ∀ x : K, ∃ r > (0 : ℝ), Metric.ball x.1 r ⊆ U := fun x ↦
-    Metric.isOpen_iff.1 hU x.1 (hKU x.2)
+  have hex : ∀ x : K, ∃ r > (0 : ℝ), Metric.ball x.val r ⊆ U := fun x ↦
+    Metric.isOpen_iff.1 hU x.val (hKU x.property)
   choose r hr_pos hr_sub using hex
-  have hcover : K ⊆ ⋃ x : K, Metric.ball x.1 (r x / 2) := fun x hx ↦
+  have hcover : K ⊆ ⋃ x : K, Metric.ball x.val (r x / 2) := fun x hx ↦
     Set.mem_iUnion.2 ⟨⟨x, hx⟩, Metric.mem_ball_self (half_pos (hr_pos ⟨x, hx⟩))⟩
   obtain ⟨s, hs⟩ := hK_comp.elim_finite_subcover
-    (fun x : K ↦ Metric.ball x.1 (r x / 2)) (fun _ ↦ Metric.isOpen_ball) hcover
+    (fun x : K ↦ Metric.ball x.val (r x / 2)) (fun _ ↦ Metric.isOpen_ball) hcover
   have hs_ne : s.Nonempty := by
     obtain ⟨w, hw⟩ := hK_ne
     obtain ⟨x, hx, _⟩ := Set.mem_iUnion₂.1 (hs hw)
@@ -113,7 +119,7 @@ private lemma exists_pos_tubular_subset_of_isCompact {E : Type*} [MetricSpace E]
   obtain ⟨x, hxs, hwx⟩ := Set.mem_iUnion₂.1 (hs hwK)
   have hε_le : ε ≤ r x / 2 := Finset.inf'_le (f := fun z ↦ r z / 2) hxs
   rw [Metric.mem_ball] at hwx
-  exact hr_sub x (Metric.mem_ball.2 ((dist_triangle y w x.1).trans_lt (by linarith)))
+  exact hr_sub x (Metric.mem_ball.2 ((dist_triangle y w x.val).trans_lt (by linarith)))
 
 private lemma descendingSlope_congr_of_eventuallyEq {X : Type*} [EMetricSpace X]
     {φ₁ φ₂ : X → EReal} {x : X} (hx : φ₁ x = φ₂ x) (h : φ₁ =ᶠ[𝓝[≠] x] φ₂) :

@@ -10,10 +10,10 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Topology.Algebra.Module.LocallyConvex
 public import TauCeti.Analysis.Convex.Conjugate
 
-import PaperLib.Analysis.Convex.FenchelRockafellar
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.FenchelMoreau
+import TauCeti.Analysis.Convex.FenchelRockafellar
 
 /-!
 # The Concave Conjugate and Concave–Indicator Fenchel Duality
@@ -51,6 +51,11 @@ non-convex.
   `iSup_coe_eq_iInf_sub_erealConcaveConjugate_of_affine`,
   `exists_strict_lt_erealConcaveConjugate_nonconvex_image`: composite convex biconjugate supremum
   identity, concave-indicator duality, and non-convex image sharpness counterexample.
+
+## References
+
+* Dimitris Bertsimas, Xavier Boix, Kimberly Villalobos Carballo, Dick den Hertog, *Robust Upper
+  Bounds for Adversarial Training*, arXiv:2112.09279 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -79,6 +84,13 @@ private lemma ereal_coe_sub_ne_bot_of_ne_top {r : ℝ} {a : EReal} (ha : a ≠ �
   | bot => simp
   | coe s => rw [← EReal.coe_sub]; exact EReal.coe_ne_bot _
   | top => exact (ha rfl).elim
+
+private lemma ereal_iSup_sub_coe {ι : Sort*} (f : ι → EReal) (a : ℝ) :
+    (⨆ i, (f i - (a : EReal))) = (⨆ i, f i) - (a : EReal) :=
+  (GaloisConnection.l_iSup (l := (· - (a : EReal))) (u := (· + (a : EReal))) fun _ _ ↦ by
+    dsimp only
+    rw [sub_eq_add_neg, ← EReal.coe_neg, ← EReal.le_sub_iff_add_le (.inl (EReal.coe_ne_bot _))
+      (.inl (EReal.coe_ne_top _)), sub_eq_add_neg, EReal.coe_neg, neg_neg]).symm
 
 private lemma convex_epigraph_neg_of_convex_hypograph {E : Type*} [AddCommGroup E] [Module ℝ E]
     {g : E → EReal} (hg : Convex ℝ {p : E × ℝ | (p.2 : EReal) ≤ g p.1}) :
@@ -348,9 +360,9 @@ theorem iSup_add_eq_iSup_sub_fenchelConjugate {U : Type*} {f g : G → EReal}
             le_iSup (fun w ↦ (innerₗ G w (z δ) : EReal) - fstar w) u
       have hadd_sub : ∀ a : EReal, a + (c : EReal) = a - ((-c : ℝ) : EReal) := fun a ↦ by
         rw [EReal.coe_neg, sub_eq_add_neg, neg_neg]
-      rw [hfz, hadd_sub, ← EReal.iSup_sub_coe]
+      rw [hfz, hadd_sub, ← ereal_iSup_sub_coe]
       refine le_of_eq (iSup_congr fun u ↦ ?_)
-      rw [← EReal.iSup_sub_coe]; exact iSup_congr fun _ ↦ (hadd_sub _).symm
+      rw [← ereal_iSup_sub_coe]; exact iSup_congr fun _ ↦ (hadd_sub _).symm
   · refine add_le_add ?_ le_rfl; rw [← hfm]
     simpa only [innerₗ_apply_apply, real_inner_comm u (z δ)] using
       TauCeti.sub_le_fenchelConjugate (innerₗ G) fstar u (z δ)
@@ -371,35 +383,66 @@ theorem iSup_coe_eq_iInf_sub_erealConcaveConjugate_of_convex {U : Type*} {g : G 
   rcases eq_or_ne (⨆ δ ∈ S, gE (z δ)) ⊤ with htop | hne_top
   · exact le_antisymm hweak (htop ▸ le_top)
   obtain ⟨δ₀, hδ₀⟩ := hS_ne
-  let f₁ : G → EReal := TauCeti.erealIndicator (z '' S)
+  classical
+  let f₁ : G → EReal := fun x ↦ if x ∈ z '' S then (0 : EReal) else ⊤
   let f₂ : G → EReal := fun x ↦ ((-g x : ℝ) : EReal)
-  have hf₁_conv := TauCeti.convex_epigraph_erealIndicator_iff.mpr hz_conv
-  have hf₂_conv : Convex ℝ {q : G × ℝ | f₂ q.1 ≤ (q.2 : EReal)} := by
-    simpa [f₂] using TauCeti.convexOn_iff_convex_epigraph_ite.mp hg_conc.neg
+  have hf₁_mem : ∀ {x : G}, x ∈ z '' S → f₁ x = 0 := fun hx ↦ ite_eq_left hx
+  have hf₁_notMem : ∀ {x : G}, x ∉ z '' S → f₁ x = ⊤ := fun hx ↦ ite_eq_right hx
+  have hf₁_conv : Convex ℝ {q : G × ℝ | f₁ q.1 ≤ (q.2 : EReal)} := by
+    simpa [f₁] using TauCeti.convexOn_iff_convex_epigraph_ite.mp (convexOn_const 0 hz_conv)
+  have hf₂_conv : Convex ℝ {q : G × ℝ | f₂ q.1 ≤ (q.2 : EReal)} :=
+    hg_conc.neg.convex_epigraph_coe
   have hzδ₀_mem : z δ₀ ∈ z '' S := ⟨δ₀, hδ₀, rfl⟩
-  have hqual : ∃ x₀ : G, f₁ x₀ ≠ ⊤ ∧ f₂ (ContinuousLinearMap.id ℝ G x₀) ≠ ⊤ ∧
-      ∃ M : ℝ, ∀ᶠ w in 𝓝 (ContinuousLinearMap.id ℝ G x₀), f₂ w ≤ (M : EReal) :=
-    ⟨z δ₀, by simp [f₁, hzδ₀_mem], EReal.coe_ne_top _, -g (z δ₀) + 1,
-      (hg_cont.neg.continuousAt.eventually
-        (isOpen_Iio.mem_nhds (lt_add_one (-g (z δ₀))))).mono fun _ hw ↦
-          EReal.coe_le_coe_iff.mpr hw.le⟩
   have hprimal_eq : (⨅ x : G, (f₁ x + f₂ x)) = -(⨆ δ ∈ S, gE (z δ)) := by
     refine le_antisymm ?_ (le_iInf fun x ↦ ?_)
     · rw [EReal.le_neg]; refine iSup₂_le fun δ hδ ↦ EReal.le_neg.mp ?_
       have hmem : z δ ∈ z '' S := ⟨δ, hδ, rfl⟩
-      exact (iInf_le (fun w : G ↦ f₁ w + f₂ w) (z δ)).trans_eq (by simp [f₁, f₂, gE, hmem])
+      exact (iInf_le (fun w : G ↦ f₁ w + f₂ w) (z δ)).trans_eq
+        (by simp [hf₁_mem hmem, f₂, gE])
     · by_cases hx : x ∈ z '' S
       · rcases hx with ⟨δ, hδ, rfl⟩; have hmem : z δ ∈ z '' S := ⟨δ, hδ, rfl⟩
-        rw [show f₁ (z δ) + f₂ (z δ) = -gE (z δ) by simp [f₁, f₂, gE, hmem, EReal.coe_neg]]
+        rw [show f₁ (z δ) + f₂ (z δ) = -gE (z δ) by
+          simp [hf₁_mem hmem, f₂, gE, EReal.coe_neg]]
         exact EReal.neg_le_neg_iff.mpr (le_iSup₂ (f := fun d (_ : d ∈ S) ↦ gE (z d)) δ hδ)
-      · simp [f₁, f₂, hx]
-  have hμ_bot : (⨅ x : G, (f₁ x + f₂ (ContinuousLinearMap.id ℝ G x))) ≠ ⊥ := by
-    simpa only [ContinuousLinearMap.coe_id', id_eq, hprimal_eq, ne_eq,
-      EReal.neg_eq_bot_iff] using hne_top
-  obtain ⟨_, ⟨y, hyf₁, hyf₂, hgap⟩, -⟩ :=
-    TauCeti.fenchel_rockafellar_duality_innerₗ (ContinuousLinearMap.id ℝ G) hf₁_conv hf₂_conv
-      (TauCeti.erealIndicator_ne_bot (z '' S)) (fun w ↦ EReal.coe_ne_bot (-g w)) hqual hμ_bot
-  simp only [ContinuousLinearMap.adjoint_id, ContinuousLinearMap.coe_id', id_eq] at hyf₁ hgap
+      · simp [hf₁_notMem hx, f₂]
+  have hμ_bot : (⨅ x : G, (f₁ x + f₂ x)) ≠ ⊥ := by
+    simpa only [hprimal_eq, ne_eq, EReal.neg_eq_bot_iff] using hne_top
+  obtain ⟨u, hgap⟩ := TauCeti.exists_iInf_add_eq_neg_fenchelConjugate_sub_of_continuousAt
+    hf₁_conv hf₂_conv (ContinuousLinearMap.id ℝ G) (x₀ := z δ₀)
+    (by simp [hf₁_mem hzδ₀_mem]) (EReal.coe_ne_top _)
+    (continuous_coe_real_ereal.comp hg_cont.neg).continuousAt
+  simp only [ContinuousLinearMap.coe_id', id_eq] at hgap
+  let y : G := (InnerProductSpace.toDual ℝ G).symm (-u)
+  have hdual_conj : ∀ (h : G → EReal) (ℓ : StrongDual ℝ G),
+      TauCeti.fenchelConjugate (topDualPairing ℝ G).flip h ℓ =
+        TauCeti.fenchelConjugate (innerₗ G) h ((InnerProductSpace.toDual ℝ G).symm ℓ) := by
+    intro h ℓ
+    rw [TauCeti.fenchelConjugate_apply, TauCeti.fenchelConjugate_apply]
+    refine iSup_congr fun x ↦ ?_
+    have hpair : (topDualPairing ℝ G).flip x ℓ =
+        innerₗ G x ((InnerProductSpace.toDual ℝ G).symm ℓ) := by
+      rw [LinearMap.flip_apply, topDualPairing_apply, innerₗ_apply_apply, real_inner_comm,
+        InnerProductSpace.toDual_symm_apply]
+    rw [hpair]
+  have hconj₁ :
+      TauCeti.fenchelConjugate (topDualPairing ℝ G).flip f₁
+        (-u ∘SL ContinuousLinearMap.id ℝ G) =
+      TauCeti.fenchelConjugate (innerₗ G) f₁ y := by
+    rw [ContinuousLinearMap.comp_id, hdual_conj]
+  have hconj₂ :
+      TauCeti.fenchelConjugate (topDualPairing ℝ G).flip f₂ u =
+      TauCeti.fenchelConjugate (innerₗ G) f₂ (-y) := by
+    rw [hdual_conj]
+    simp [y]
+  rw [hconj₁, hconj₂] at hgap
+  have hyf₂ : TauCeti.fenchelConjugate (innerₗ G) f₂ (-y) ≠ ⊤ := by
+    intro htop; rw [htop, EReal.sub_top] at hgap; exact hμ_bot hgap
+  have hf₂_ne_bot : TauCeti.fenchelConjugate (innerₗ G) f₂ (-y) ≠ ⊥ :=
+    TauCeti.fenchelConjugate_ne_bot (innerₗ G) (x := z δ₀) (EReal.coe_ne_top _) (-y)
+  have hyf₁ : TauCeti.fenchelConjugate (innerₗ G) f₁ y ≠ ⊤ := by
+    intro htop
+    rw [htop, EReal.neg_top, ← EReal.coe_toReal hyf₂ hf₂_ne_bot, EReal.bot_sub] at hgap
+    exact hμ_bot hgap
   have hf₂_eq : f₂ = fun x ↦ -gE x := funext fun x ↦ EReal.coe_neg (g x)
   have hcc_eq : erealConcaveConjugate (innerₗ G) gE y =
       -TauCeti.fenchelConjugate (innerₗ G) f₂ (-y) :=
@@ -413,19 +456,17 @@ theorem iSup_coe_eq_iInf_sub_erealConcaveConjugate_of_convex {U : Type*} {g : G 
     refine le_antisymm (iSup_le fun x ↦ ?_) (iSup₂_le fun δ hδ ↦ ?_)
     · by_cases hx : x ∈ z '' S
       · rcases hx with ⟨δ, hδ, rfl⟩; have hmem : z δ ∈ z '' S := ⟨δ, hδ, rfl⟩
-        rw [show f₁ (z δ) = 0 by simp [f₁, hmem], sub_zero, innerₗ_apply_apply]
+        rw [hf₁_mem hmem, sub_zero, innerₗ_apply_apply]
         exact le_iSup₂ (f := fun d (_ : d ∈ S) ↦ (⟪z d, y⟫_ℝ : EReal)) δ hδ
-      · simp [f₁, hx]
+      · simp [hf₁_notMem hx]
     · have hmem : z δ ∈ z '' S := ⟨δ, hδ, rfl⟩
       refine le_trans ?_ (le_iSup (fun x : G ↦ (innerₗ G x y : EReal) - f₁ x) (z δ))
-      simp [f₁, hmem, innerₗ_apply_apply]
+      simp [hf₁_mem hmem, innerₗ_apply_apply]
   have hyf₁_bot : TauCeti.fenchelConjugate (innerₗ G) f₁ y ≠ ⊥ :=
-    TauCeti.fenchelConjugate_ne_bot (innerₗ G) (x := z δ₀) (by simp [f₁, hzδ₀_mem]) y
+    TauCeti.fenchelConjugate_ne_bot (innerₗ G) (x := z δ₀) (by simp [hf₁_mem hzδ₀_mem]) y
   have hLHS_ne_bot : (⨆ δ ∈ S, gE (z δ)) ≠ ⊥ :=
     ne_bot_of_le_ne_bot (EReal.coe_ne_bot (g (z δ₀)))
       (le_iSup₂ (f := fun d (_ : d ∈ S) ↦ gE (z d)) δ₀ hδ₀)
-  have hf₂_ne_bot : TauCeti.fenchelConjugate (innerₗ G) f₂ (-y) ≠ ⊥ :=
-    TauCeti.fenchelConjugate_ne_bot (innerₗ G) (x := z δ₀) (EReal.coe_ne_top _) (-y)
   set c : ℝ := (erealConcaveConjugate (innerₗ G) gE y).toReal
   have hc_coe : (c : EReal) = erealConcaveConjugate (innerₗ G) gE y :=
     EReal.coe_toReal hy_cc_top hy_cc_bot
@@ -442,7 +483,7 @@ theorem iSup_coe_eq_iInf_sub_erealConcaveConjugate_of_convex {U : Type*} {g : G 
     rw [← EReal.coe_toReal hne_top hLHS_ne_bot, ← EReal.coe_toReal hyf₁ hyf₁_bot]
     norm_cast at hgap ⊢; linarith
   refine le_antisymm hweak ((iInf₂_le y hy_cc_bot).trans ?_)
-  rw [hLHS_eq, hf₁_conj, ← hc_coe, ← EReal.iSup_sub_coe]
+  rw [hLHS_eq, hf₁_conj, ← hc_coe, ← ereal_iSup_sub_coe]
   refine le_of_eq (iSup_congr fun δ ↦ ?_); by_cases hδ : δ ∈ S <;> simp [hδ, EReal.bot_sub]
 
 /-- **Affine-parameterization concave–indicator Fenchel duality** on a complete real inner product

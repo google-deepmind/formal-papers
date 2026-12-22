@@ -76,6 +76,11 @@ block sensitivity:
   `BooleanFunction.exists_pointwiseBlockSensitivity_eq_runBsContrib`,
   `BooleanFunction.blockSensitivity_le_iff_forall_isMaxConstInterval`,
   `BooleanFunction.exists_isMaxConstInterval_runBsContrib_eq_blockSensitivity`.
+
+## References
+
+* Yuan Li, Jing Zhang, *Sensitivity and Block Sensitivity of Elementary Symmetric Boolean
+  Functions of Arbitrary Degree*, arXiv:2609.23781 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -138,11 +143,11 @@ theorem isSymmetric_iff_card_boolSupport_eq {ι α : Type*} [Fintype ι] {f : (�
     · have hs : (Equiv.sumCompl (fun i ↦ i ∈ boolSupport x)).symm i = Sum.inl ⟨i, hi⟩ :=
         (Equiv.sumCompl _).symm_apply_eq.mpr rfl
       rw [hs, Equiv.sumCongr_apply, Sum.map_inl, Equiv.sumCompl_apply_inl,
-        mem_boolSupport_iff.mp (eIn ⟨i, hi⟩).2, mem_boolSupport_iff.mp hi]
+        mem_boolSupport_iff.mp (eIn ⟨i, hi⟩).property, mem_boolSupport_iff.mp hi]
     · have hs : (Equiv.sumCompl (fun i ↦ i ∈ boolSupport x)).symm i = Sum.inr ⟨i, hi⟩ :=
         (Equiv.sumCompl _).symm_apply_eq.mpr rfl
       rw [hs, Equiv.sumCongr_apply, Sum.map_inr, Equiv.sumCompl_apply_inr,
-        Bool.eq_false_iff.mpr (mt mem_boolSupport_iff.mpr (eOut ⟨i, hi⟩).2),
+        Bool.eq_false_iff.mpr (mt mem_boolSupport_iff.mpr (eOut ⟨i, hi⟩).property),
         Bool.eq_false_iff.mpr (mt mem_boolSupport_iff.mpr hi)]
   exact hyσ ▸ hf σ y
 

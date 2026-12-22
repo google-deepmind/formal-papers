@@ -70,6 +70,11 @@ theory for alternating best-response min–max sequences:
   `Optimization.IsAltMinMaxSeq.right_saddle_of_clusterPoint`,
   `Optimization.IsAltMinMaxSeq.isSaddlePointOn_of_clusterPoint_of_asymptotic_regularity`,
   `Optimization.exists_isAltMinMaxSeq_clusterPoint_not_isSaddlePointOn`.
+
+## References
+
+* Mengmeng Li, Tobias Sutter, Daniel Kuhn, *Distributionally Robust Optimization with Markovian
+  Data*, arXiv:2106.06741 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

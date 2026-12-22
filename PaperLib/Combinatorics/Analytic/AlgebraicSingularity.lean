@@ -52,6 +52,12 @@ with a moving simple zero:
   `Combinatorics.Analytic.uniform_algebraic_singularity_ratio_of_analytic`,
   `Combinatorics.Analytic.exists_uniform_algebraic_singularity_ratio_witness`:
   bivariate analyticity, uniform ratio extraction, and active witness.
+
+## References
+
+* Bernhard Gittenberger, Zbigniew Gołębiewski, *On the number of lambda terms with prescribed
+  size of their De Bruijn representation*, arXiv:1509.06139 (2015) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -151,13 +157,13 @@ theorem continuousOn_holomorphicLogOnBall {Q : ℂ → ℂ} {L₀ : ℂ} {R : �
     (z : ℂ) * deriv Q (((proj t : ℝ) : ℂ) * (z : ℂ)) / Q (((proj t : ℝ) : ℂ) * (z : ℂ))
   have hF_mem : ∀ p : Metric.ball (0 : ℂ) R × ℝ,
       (((proj p.2 : ℝ) : ℂ) * (p.1 : ℂ)) ∈ Metric.ball 0 R := fun p ↦
-    norm_ofReal_mul_lt_of_mem_ball p.1.2 (proj p.2).2.1 (proj p.2).2.2
+    norm_ofReal_mul_lt_of_mem_ball p.1.property (proj p.2).property.1 (proj p.2).property.2
   have hF_cont : Continuous F.uncurry := by
     have hmap : Continuous (fun p : Metric.ball (0 : ℂ) R × ℝ ↦
         (((proj p.2 : ℝ) : ℂ) * (p.1 : ℂ))) :=
-      (Complex.continuous_ofReal.comp (continuous_subtype_val.comp
-        (continuous_projIcc.comp continuous_snd))).mul (continuous_subtype_val.comp continuous_fst)
-    exact ((continuous_subtype_val.comp continuous_fst).mul
+      (Complex.continuous_ofReal.comp (continuous_subtypeVal.comp
+        (continuous_projIcc.comp continuous_snd))).mul (continuous_subtypeVal.comp continuous_fst)
+    exact ((continuous_subtypeVal.comp continuous_fst).mul
       (hdQ_cont.comp_continuous hmap hF_mem)).div
       (hQ_diff.continuousOn.comp_continuous hmap hF_mem) fun p ↦ hQ_ne _ (hF_mem p)
   have hint_cont : Continuous (fun z : Metric.ball (0 : ℂ) R ↦
@@ -466,7 +472,7 @@ private theorem exists_norm_multichoose_sub_div_multichoose_le
     rw [show (Finset.Ico (n - m) n).card = m by rw [Nat.card_Ico]; omega] at hprod_le
     have hexp_bound : (1 + δ) ^ m ≤ Real.exp (4 * ‖1 - κ‖) :=
       ((pow_le_pow_left₀ (by linarith) (by linarith [Real.add_one_le_exp δ]) m).trans_eq
-        (Real.exp_nat_mul δ m).symm).trans <| Real.exp_le_exp.mpr <| by
+        (Real.exp_natCast_mul m δ).symm).trans <| Real.exp_le_exp.mpr <| by
         have hm_le : (m : ℝ) / (n : ℝ) ≤ 1 :=
           (div_le_one hn_pos).mpr (by exact_mod_cast hmn.trans (Nat.div_le_self n 2))
         calc (m : ℝ) * δ = 4 * ‖1 - κ‖ * ((m : ℝ) / (n : ℝ)) := by simp only [δ]; ring
@@ -492,7 +498,7 @@ private theorem tendsto_pow_mul_pow_div_two_atTop_nhds_zero (K : ℕ) {q : ℝ}
       linarith
     have hq_le : q ^ (n / 2) ≤ q⁻¹ * Real.exp (-(-Real.log q / 2) * (n : ℝ)) := by
       rw [show q ^ (n / 2) = Real.exp (((n / 2 : ℕ) : ℝ) * Real.log q) by
-          rw [Real.exp_nat_mul, Real.exp_log hq0],
+          rw [Real.exp_natCast_mul, Real.exp_log hq0],
         show q⁻¹ * Real.exp (-(-Real.log q / 2) * (n : ℝ)) =
             Real.exp (((n : ℝ) / 2 - 1) * Real.log q) by
           rw [show q⁻¹ = Real.exp (-Real.log q) by rw [Real.exp_neg, Real.exp_log hq0],
@@ -903,30 +909,32 @@ theorem analyticOnNhd_holomorphicLogOnBall_prod {Q : ℂ → ℂ → ℂ} {L₀ 
     rw [continuousOn_iff_continuous_domRestrict]
     let proj := Set.projIcc (0 : ℝ) 1 zero_le_one
     let F : U → ℝ → ℂ := fun p t ↦
-      p.1.1 * fderiv ℂ (fun q : ℂ × ℂ ↦ Q q.1 q.2) (((proj t : ℝ) : ℂ) * p.1.1, p.1.2) (1, 0) /
-        Q (((proj t : ℝ) : ℂ) * p.1.1) p.1.2
-    have hF_mem : ∀ p : U × ℝ, (((proj p.2 : ℝ) : ℂ) * p.1.1.1, p.1.1.2) ∈ U := fun p ↦
-      ⟨Complex.norm_ofReal_mul_lt_of_mem_ball p.1.2.1 (proj p.2).2.1 (proj p.2).2.2, p.1.2.2⟩
+      p.val.1 * fderiv ℂ (fun q : ℂ × ℂ ↦ Q q.1 q.2) (((proj t : ℝ) : ℂ) * p.val.1, p.val.2)
+          (1, 0) /
+        Q (((proj t : ℝ) : ℂ) * p.val.1) p.val.2
+    have hF_mem : ∀ p : U × ℝ, (((proj p.2 : ℝ) : ℂ) * p.1.val.1, p.1.val.2) ∈ U := fun p ↦
+      ⟨Complex.norm_ofReal_mul_lt_of_mem_ball p.1.property.1 (proj p.2).property.1
+          (proj p.2).property.2, p.1.property.2⟩
     have hF_cont : Continuous F.uncurry := by
-      have hmap : Continuous (fun p : U × ℝ ↦ (((proj p.2 : ℝ) : ℂ) * p.1.1.1, p.1.1.2)) :=
-        ((Complex.continuous_ofReal.comp (continuous_subtype_val.comp
+      have hmap : Continuous (fun p : U × ℝ ↦ (((proj p.2 : ℝ) : ℂ) * p.1.val.1, p.1.val.2)) :=
+        ((Complex.continuous_ofReal.comp (continuous_subtypeVal.comp
           (continuous_projIcc.comp continuous_snd))).mul
-          (continuous_fst.comp (continuous_subtype_val.comp continuous_fst))).prodMk
-          (continuous_snd.comp (continuous_subtype_val.comp continuous_fst))
-      exact ((continuous_fst.comp (continuous_subtype_val.comp continuous_fst)).mul
+          (continuous_fst.comp (continuous_subtypeVal.comp continuous_fst))).prodMk
+          (continuous_snd.comp (continuous_subtypeVal.comp continuous_fst))
+      exact ((continuous_fst.comp (continuous_subtypeVal.comp continuous_fst)).mul
         (hdQ_cont.comp_continuous hmap hF_mem)).div
         (hQ_an.continuousOn.comp_continuous hmap hF_mem) fun p ↦
           hQ_ne _ (hF_mem p).2 _ (hF_mem p).1
-    have hint_cont : Continuous (fun p : U ↦ L₀ p.1.2 + ∫ t in (0 : ℝ)..1, F p t) :=
-      ((hL₀_an.continuousOn.comp_continuous (continuous_snd.comp continuous_subtype_val)
-        fun p ↦ p.2.2)).add
+    have hint_cont : Continuous (fun p : U ↦ L₀ p.val.2 + ∫ t in (0 : ℝ)..1, F p t) :=
+      ((hL₀_an.continuousOn.comp_continuous (continuous_snd.comp continuous_subtypeVal)
+        fun p ↦ p.property.2)).add
         (intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' hF_cont 0 1)
     refine hint_cont.congr fun p ↦ ?_
     dsimp only [Set.domRestrict_apply, L, Complex.holomorphicLogOnBall]; congr 1
     refine intervalIntegral.integral_congr fun t ht ↦ ?_
     rw [Set.uIcc_of_le zero_le_one] at ht
-    have ht_mem : ((t : ℂ) * p.1.1, p.1.2) ∈ U :=
-      ⟨Complex.norm_ofReal_mul_lt_of_mem_ball p.2.1 ht.1 ht.2, p.2.2⟩
+    have ht_mem : ((t : ℂ) * p.val.1, p.val.2) ∈ U :=
+      ⟨Complex.norm_ofReal_mul_lt_of_mem_ball p.property.1 ht.1 ht.2, p.property.2⟩
     simp only [F, proj, Set.projIcc_of_mem zero_le_one ht]
     rw [deriv_fst_eq_fderiv (hQ_an _ ht_mem)]
   rintro ⟨z₀, x₀⟩ ⟨hz₀, hx₀⟩

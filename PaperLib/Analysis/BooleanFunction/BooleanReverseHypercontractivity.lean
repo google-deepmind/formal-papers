@@ -31,6 +31,11 @@ Beckner–Ornstein–Uhlenbeck noise operator `BooleanFunction.noiseOp`:
   `BooleanFunction.prodMarkovOp_bool_eq_noiseOp`,
   `BooleanFunction.reverse_hypercontractivity_noiseOp`,
   `BooleanFunction.exists_cubeExpect_noiseOp_neg_rpow_gt`.
+
+## References
+
+* Qiang Wu, *Approximate Counting for Mixed $p$-Spin Glasses in Weak External Fields via Cluster
+  Expansion*, arXiv:2610.37630 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

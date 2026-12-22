@@ -97,6 +97,11 @@ measures on `ℝ`:
   `PaperLib.ProbabilityTheory.isUCongruentAt_gaussianReal_var`,
   `PaperLib.ProbabilityTheory.isGammaCongruentAt_expMeasure_scale`,
   `PaperLib.ProbabilityTheory.not_isCongruentAt_shiftedExpMeasure_scale`.
+
+## References
+
+* Li Tuobang, *Robust estimations from distribution structures: II. Central Moments*,
+  arXiv:2403.14570 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

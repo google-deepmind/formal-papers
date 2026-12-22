@@ -26,6 +26,11 @@ asymptote co-rays, and the Milka–Burago–Gromov–Perelman isometric splittin
   `Metric.convexOn_busemannRay_comp`, `Metric.concaveOn_busemannRay_comp`,
   `Metric.busemannExcess_eq_zero`, `Metric.exists_isIsometricRay_busemannRay_eq`,
   `TauCeti.cbbZeroSplittingIsometryEquiv`, `TauCeti.exists_cbbZero_splitting`.
+
+## References
+
+* Ashok Kumar, Hemangi Madhusudan Shah, Bankteshwar Tiwari, *Isometric models of the Funk disc
+  and the Busemann function*, arXiv:2306.06453 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -168,15 +173,15 @@ private lemma bddBelow_image_dist_sub (hγ : IsIsometricRay γ) (x : X) :
 
 private lemma tendsto_dist_sub_iInf (hγ : IsIsometricRay γ) (x : X) :
     Tendsto (fun t : ℝ ↦ dist x (γ t) - t) atTop
-      (𝓝 (⨅ u : Ici (0 : ℝ), (dist x (γ u.1) - u.1))) := by
-  have hsub : Tendsto (fun u : Ici (0 : ℝ) ↦ dist x (γ u.1) - u.1) atTop
-      (𝓝 (⨅ u : Ici (0 : ℝ), (dist x (γ u.1) - u.1))) :=
-    tendsto_atTop_ciInf (fun u v huv ↦ antitoneOn_dist_sub hγ x u.2 v.2 huv)
-      ⟨-dist x (γ 0), by rintro _ ⟨u, rfl⟩; exact neg_dist_le_dist_sub hγ x u.2⟩
+      (𝓝 (⨅ u : Ici (0 : ℝ), (dist x (γ u.val) - u.val))) := by
+  have hsub : Tendsto (fun u : Ici (0 : ℝ) ↦ dist x (γ u.val) - u.val) atTop
+      (𝓝 (⨅ u : Ici (0 : ℝ), (dist x (γ u.val) - u.val))) :=
+    tendsto_atTop_ciInf (fun u v huv ↦ antitoneOn_dist_sub hγ x u.property v.property huv)
+      ⟨-dist x (γ 0), by rintro _ ⟨u, rfl⟩; exact neg_dist_le_dist_sub hγ x u.property⟩
   rw [Metric.tendsto_atTop] at hsub ⊢
   intro ε hε
   obtain ⟨N, hN⟩ := hsub ε hε
-  exact ⟨N.1, fun t ht ↦ hN ⟨t, N.2.trans ht⟩ ht⟩
+  exact ⟨N.val, fun t ht ↦ hN ⟨t, N.property.trans ht⟩ ht⟩
 
 /-- Convergence of $d(x, \gamma(t)) - t$ to `busemannRay γ x` as $t \to \infty$. -/
 theorem tendsto_dist_sub_busemannRay (hγ : IsIsometricRay γ) (x : X) :
@@ -186,7 +191,7 @@ theorem tendsto_dist_sub_busemannRay (hγ : IsIsometricRay γ) (x : X) :
 
 /-- Representation of `busemannRay γ x` as an indexed infimum over $t \in [0, \infty)$. -/
 theorem busemannRay_eq_iInf (hγ : IsIsometricRay γ) (x : X) :
-    busemannRay γ x = ⨅ u : Ici (0 : ℝ), (dist x (γ u.1) - u.1) :=
+    busemannRay γ x = ⨅ u : Ici (0 : ℝ), (dist x (γ u.val) - u.val) :=
   (tendsto_dist_sub_iInf hγ x).limUnder_eq
 
 /-- Representation of `busemannRay γ x` as $\inf \{ d(x, \gamma(t)) - t \mid t \ge 0 \}$. -/
@@ -536,8 +541,8 @@ theorem exists_isIsometricRay_busemannRay_eq {X : Type*} [MetricSpace X] [Proper
     split_ifs with hL
     · simp only [dist_self, abs_nonneg]
     · have hL_pos : 0 < L k := lt_of_le_of_ne dist_nonneg (Ne.symm hL)
-      rw [(hσ k).dist_eq _ (projIcc (0 : ℝ) 1 zero_le_one (s / L k)).2
-        _ (projIcc (0 : ℝ) 1 zero_le_one (t / L k)).2]
+      rw [(hσ k).dist_eq _ (projIcc (0 : ℝ) 1 zero_le_one (s / L k)).property
+        _ (projIcc (0 : ℝ) 1 zero_le_one (t / L k)).property]
       calc |(projIcc (0 : ℝ) 1 zero_le_one (s / L k) : ℝ) -
               (projIcc (0 : ℝ) 1 zero_le_one (t / L k) : ℝ)| * L k
           ≤ |s / L k - t / L k| * L k :=
@@ -664,11 +669,11 @@ theorem isGeodesicSpace_busemannPos_eq_zero {Y : Type*} [PseudoMetricSpace Y]
     [IsCBBZeroSpace Y] {γ : ℝ → Y} (hγ : Metric.IsIsometricLine γ) :
     IsGeodesicSpace {y : Y // Metric.busemannPos γ y = 0} where
   exists_isGeodesicSegment y₀ y₁ := by
-    obtain ⟨σ, hσ⟩ := IsGeodesicSpace.exists_isGeodesicSegment y₀.1 y₁.1
+    obtain ⟨σ, hσ⟩ := IsGeodesicSpace.exists_isGeodesicSegment y₀.val y₁.val
     have hmem (t : ℝ) :
         σ (projIcc (0 : ℝ) 1 zero_le_one t) ∈ {y : Y | Metric.busemannPos γ y = 0} :=
       (Metric.isGeodesicallyConvex_iff.1 (isGeodesicallyConvex_busemannPos_eq_zero hγ))
-        hσ y₀.2 y₁.2 _ (projIcc (0 : ℝ) 1 zero_le_one t).2
+        hσ y₀.property y₁.property _ (projIcc (0 : ℝ) 1 zero_le_one t).property
     refine ⟨fun t ↦ ⟨σ (projIcc (0 : ℝ) 1 zero_le_one t), hmem t⟩, ?_, ?_, fun s hs t ht ↦ ?_⟩
     · ext; simp only [projIcc_of_mem zero_le_one (left_mem_Icc.2 zero_le_one), hσ.source]
     · ext; simp only [projIcc_of_mem zero_le_one (right_mem_Icc.2 zero_le_one), hσ.target]
@@ -883,24 +888,24 @@ private lemma dist_cbbLine_sq_of_busemannPos_eq (hγ : Metric.IsIsometricLine γ
 
 private lemma dist_cbbLine_sq_eq (hγ : Metric.IsIsometricLine γ)
     (y y' : {y : X // Metric.busemannPos γ y = 0}) (s t : ℝ) :
-    dist (cbbLine hγ y.1 s) (cbbLine hγ y'.1 t) ^ 2 = dist y y' ^ 2 + (s - t) ^ 2 := by
-  have h1 : dist y'.1 (cbbLine hγ y.1 t) ^ 2 = dist y'.1 y.1 ^ 2 + t ^ 2 :=
-    dist_cbbLine_sq_of_busemannPos_eq hγ (y.2.trans y'.2.symm) t
-  have hlevel_t : Metric.busemannPos γ (cbbLine hγ y'.1 t) =
-      Metric.busemannPos γ (cbbLine hγ y.1 t) := by
-    rw [busemannPos_cbbLine hγ y'.1 t, busemannPos_cbbLine hγ y.1 t, y.2, y'.2]
-  have h2 : dist (cbbLine hγ y.1 t) y'.1 ^ 2 =
-      dist (cbbLine hγ y.1 t) (cbbLine hγ y'.1 t) ^ 2 + t ^ 2 := by
+    dist (cbbLine hγ y.val s) (cbbLine hγ y'.val t) ^ 2 = dist y y' ^ 2 + (s - t) ^ 2 := by
+  have h1 : dist y'.val (cbbLine hγ y.val t) ^ 2 = dist y'.val y.val ^ 2 + t ^ 2 :=
+    dist_cbbLine_sq_of_busemannPos_eq hγ (y.property.trans y'.property.symm) t
+  have hlevel_t : Metric.busemannPos γ (cbbLine hγ y'.val t) =
+      Metric.busemannPos γ (cbbLine hγ y.val t) := by
+    rw [busemannPos_cbbLine hγ y'.val t, busemannPos_cbbLine hγ y.val t, y.property, y'.property]
+  have h2 : dist (cbbLine hγ y.val t) y'.val ^ 2 =
+      dist (cbbLine hγ y.val t) (cbbLine hγ y'.val t) ^ 2 + t ^ 2 := by
     have h := dist_cbbLine_sq_of_busemannPos_eq hγ hlevel_t (-t)
-    rw [cbbLine_add hγ y'.1 t (-t), add_neg_cancel, cbbLine_zero hγ y'.1] at h
+    rw [cbbLine_add hγ y'.val t (-t), add_neg_cancel, cbbLine_zero hγ y'.val] at h
     simpa only [even_two.neg_pow] using h
-  have h3 : dist (cbbLine hγ y'.1 t) (cbbLine hγ y.1 s) ^ 2 =
-      dist (cbbLine hγ y'.1 t) (cbbLine hγ y.1 t) ^ 2 + (s - t) ^ 2 := by
+  have h3 : dist (cbbLine hγ y'.val t) (cbbLine hγ y.val s) ^ 2 =
+      dist (cbbLine hγ y'.val t) (cbbLine hγ y.val t) ^ 2 + (s - t) ^ 2 := by
     have h := dist_cbbLine_sq_of_busemannPos_eq hγ hlevel_t.symm (s - t)
-    rwa [cbbLine_add hγ y.1 t (s - t), add_sub_cancel] at h
-  rw [dist_comm y'.1 (cbbLine hγ y.1 t), dist_comm y'.1 y.1] at h1
-  rw [dist_comm (cbbLine hγ y'.1 t) (cbbLine hγ y.1 s),
-    dist_comm (cbbLine hγ y'.1 t) (cbbLine hγ y.1 t)] at h3
+    rwa [cbbLine_add hγ y.val t (s - t), add_sub_cancel] at h
+  rw [dist_comm y'.val (cbbLine hγ y.val t), dist_comm y'.val y.val] at h1
+  rw [dist_comm (cbbLine hγ y'.val t) (cbbLine hγ y.val s),
+    dist_comm (cbbLine hγ y'.val t) (cbbLine hγ y.val t)] at h3
   rw [Subtype.dist_eq]
   linarith
 
@@ -909,7 +914,7 @@ $Y \times_{\ell^2} \mathbb{R} \simeq_i X$ for a proper $\mathrm{CBB}(0)$ metric 
 containing an isometric line $\gamma$, where $Y = \{ y \in X \mid b_\gamma^+(y) = 0 \}$. -/
 noncomputable def cbbZeroSplittingIsometryEquiv (hγ : Metric.IsIsometricLine γ) :
     WithLp 2 ({y : X // Metric.busemannPos γ y = 0} × ℝ) ≃ᵢ X where
-  toFun p := cbbLine hγ p.fst.1 p.snd
+  toFun p := cbbLine hγ p.fst.val p.snd
   invFun x := WithLp.toLp 2
     (⟨cbbLine hγ x (Metric.busemannPos γ x), by rw [busemannPos_cbbLine hγ x, sub_self]⟩,
       -Metric.busemannPos γ x)
@@ -917,10 +922,10 @@ noncomputable def cbbZeroSplittingIsometryEquiv (hγ : Metric.IsIsometricLine γ
     apply (WithLp.equiv 2 _).injective
     ext
     · simp only [WithLp.equiv_apply, WithLp.ofLp_fst,
-        busemannPos_cbbLine hγ p.fst.1 p.snd, p.fst.2, zero_sub,
-        cbbLine_add hγ p.fst.1 p.snd (-p.snd), add_neg_cancel, cbbLine_zero hγ p.fst.1]
+        busemannPos_cbbLine hγ p.fst.val p.snd, p.fst.property, zero_sub,
+        cbbLine_add hγ p.fst.val p.snd (-p.snd), add_neg_cancel, cbbLine_zero hγ p.fst.val]
     · simp only [WithLp.equiv_apply, WithLp.ofLp_snd,
-        busemannPos_cbbLine hγ p.fst.1 p.snd, p.fst.2, zero_sub, neg_neg]
+        busemannPos_cbbLine hγ p.fst.val p.snd, p.fst.property, zero_sub, neg_neg]
   right_inv x := by
     simp only [WithLp.toLp_fst, WithLp.toLp_snd,
       cbbLine_add hγ x (Metric.busemannPos γ x) (-Metric.busemannPos γ x),
@@ -934,14 +939,14 @@ noncomputable def cbbZeroSplittingIsometryEquiv (hγ : Metric.IsIsometricLine γ
 /-- On the zero section $(y, 0)$, `cbbZeroSplittingIsometryEquiv` embeds $Y$ identically. -/
 @[simp, grind =] theorem cbbZeroSplittingIsometryEquiv_zero (hγ : Metric.IsIsometricLine γ)
     (y : {y : X // Metric.busemannPos γ y = 0}) :
-    cbbZeroSplittingIsometryEquiv hγ (WithLp.toLp 2 (y, 0)) = y.1 := cbbLine_zero hγ y.1
+    cbbZeroSplittingIsometryEquiv hγ (WithLp.toLp 2 (y, 0)) = y.val := cbbLine_zero hγ y.val
 
 /-- Along vertical fibers, `busemannPos γ` evaluates to $-t$. -/
 @[simp, grind =] theorem busemannPos_cbbZeroSplittingIsometryEquiv (hγ : Metric.IsIsometricLine γ)
     (y : {y : X // Metric.busemannPos γ y = 0}) (t : ℝ) :
     Metric.busemannPos γ (cbbZeroSplittingIsometryEquiv hγ (WithLp.toLp 2 (y, t))) = -t := by
-  change Metric.busemannPos γ (cbbLine hγ y.1 t) = -t
-  rw [busemannPos_cbbLine hγ y.1 t, y.2, zero_sub]
+  change Metric.busemannPos γ (cbbLine hγ y.val t) = -t
+  rw [busemannPos_cbbLine hγ y.val t, y.property, zero_sub]
 
 /-- Second coordinate of `(cbbZeroSplittingIsometryEquiv hγ).symm x` equals $-b_\gamma^+(x)$. -/
 @[simp, grind =] theorem cbbZeroSplittingIsometryEquiv_symm_snd (hγ : Metric.IsIsometricLine γ)
@@ -950,10 +955,10 @@ noncomputable def cbbZeroSplittingIsometryEquiv (hγ : Metric.IsIsometricLine γ
 /-- First coordinate of `(cbbZeroSplittingIsometryEquiv hγ).symm` fixes points of $Y$. -/
 @[simp, grind =] theorem cbbZeroSplittingIsometryEquiv_symm_fst (hγ : Metric.IsIsometricLine γ)
     (y : {y : X // Metric.busemannPos γ y = 0}) :
-    ((cbbZeroSplittingIsometryEquiv hγ).symm y.1).fst = y := by
+    ((cbbZeroSplittingIsometryEquiv hγ).symm y.val).fst = y := by
   ext
-  change cbbLine hγ y.1 (Metric.busemannPos γ y.1) = y.1
-  rw [y.2, cbbLine_zero hγ y.1]
+  change cbbLine hγ y.val (Metric.busemannPos γ y.val) = y.val
+  rw [y.property, cbbLine_zero hγ y.val]
 
 /-- Metric Splitting Theorem for Nonnegatively Curved Alexandrov Spaces: for any proper
 $\mathrm{CBB}(0)$ metric space $X$ containing an isometric line $\gamma$, the zero horosphere
@@ -965,7 +970,7 @@ theorem exists_cbbZero_splitting (hγ : Metric.IsIsometricLine γ) :
       ProperSpace {y : X // Metric.busemannPos γ y = 0} ∧
       IsCBBZeroSpace {y : X // Metric.busemannPos γ y = 0} ∧
       ∃ Φ : WithLp 2 ({y : X // Metric.busemannPos γ y = 0} × ℝ) ≃ᵢ X,
-        (∀ y, Φ (WithLp.toLp 2 (y, 0)) = y.1) ∧
+        (∀ y, Φ (WithLp.toLp 2 (y, 0)) = y.val) ∧
         (∀ y t, Metric.busemannPos γ (Φ (WithLp.toLp 2 (y, t))) = -t) :=
   ⟨nonempty_busemannPos_eq_zero hγ, properSpace_busemannPos_eq_zero hγ,
     isCBBZeroSpace_busemannPos_eq_zero hγ, cbbZeroSplittingIsometryEquiv hγ,

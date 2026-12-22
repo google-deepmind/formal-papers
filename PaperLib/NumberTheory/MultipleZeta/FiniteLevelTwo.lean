@@ -53,6 +53,11 @@ All results in this module are proved under standard Lean axioms.
   `MultipleZeta.finiteMultipleZetaLevelTwo_eq_bernoulli`,
   `MultipleZeta.finiteMultipleZetaLevelTwo_two_mul_add_one`: Lehmer's congruence for half-range
   harmonic sums and the Bernoulli evaluation of $\zeta_{\mathcal{A}}^{(2)}(k)$ in $\mathcal{A}$.
+
+## References
+
+* Zhenlu Wang, *Refined sum formulas for finite multiple zeta values of level two*,
+  arXiv:2609.23562 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -80,13 +85,13 @@ lemma finiteMultipleZetaLevelTwoList_def (k : List ℕ) :
 theorem finiteMultipleZetaLevelTwoList_eq_mkKanekoZagier (k : List ℕ) :
     finiteMultipleZetaLevelTwoList k =
       mkKanekoZagier fun p ↦
-        let : Fact p.1.Prime := ⟨p.2⟩
-        truncatedMultipleHarmonicList (ZMod p.1) ((p.1 - 1) / 2) k := by
+        let : Fact p.val.Prime := ⟨p.property⟩
+        truncatedMultipleHarmonicList (ZMod p.val) ((p.val - 1) / 2) k := by
   rw [finiteMultipleZetaLevelTwoList_def, finiteMultipleZetaLevelTwo_def]
   refine congr_arg mkKanekoZagier ?_
   ext p
-  let : Fact p.1.Prime := ⟨p.2⟩
-  exact (truncatedMultipleHarmonicList_def (ZMod p.1) ((p.1 - 1) / 2) k).symm
+  let : Fact p.val.Prime := ⟨p.property⟩
+  exact (truncatedMultipleHarmonicList_def (ZMod p.val) ((p.val - 1) / 2) k).symm
 
 /-- At the empty list `[]`, `finiteMultipleZetaLevelTwoList []` equals $1$. -/
 @[simp, grind =]
@@ -127,9 +132,9 @@ theorem finiteMultipleZetaLevelTwoList_mul (u v : List ℕ+) :
   have hsum_mk (L : List (List ℕ+)) :
       (L.map fun w ↦ finiteMultipleZetaLevelTwoList (w.map PNat.val)).sum =
         mkKanekoZagier fun p ↦
-          let : Fact p.1.Prime := ⟨p.2⟩
+          let : Fact p.val.Prime := ⟨p.property⟩
           (L.map fun w ↦
-            truncatedMultipleHarmonicList (ZMod p.1) ((p.1 - 1) / 2) (w.map PNat.val)).sum := by
+            truncatedMultipleHarmonicList (ZMod p.val) ((p.val - 1) / 2) (w.map PNat.val)).sum := by
     induction L with
     | nil => exact mkKanekoZagier.map_zero.symm
     | cons w rest ih =>
@@ -140,8 +145,8 @@ theorem finiteMultipleZetaLevelTwoList_mul (u v : List ℕ+) :
     finiteMultipleZetaLevelTwoList_eq_mkKanekoZagier, ← map_mul, hsum_mk]
   refine congr_arg mkKanekoZagier ?_
   ext p
-  let : Fact p.1.Prime := ⟨p.2⟩
-  exact truncatedMultipleHarmonicSum_mul (ZMod p.1) ((p.1 - 1) / 2) u v
+  let : Fact p.val.Prime := ⟨p.property⟩
+  exact truncatedMultipleHarmonicSum_mul (ZMod p.val) ((p.val - 1) / 2) u v
 
 /-- Depth-one specialization of the level-two harmonic stuffle product against an arbitrary
 positive index list $v \in \mathrm{List}\,\mathbb{N}_+$. -/
@@ -200,7 +205,7 @@ theorem hoffmanEval_finiteMultipleZetaLevelTwo_stuffle {f g : HoffmanAlgebra}
   have hmap_sum :
       hoffmanEval finiteMultipleZetaLevelTwoList
         (((indexStuffle ku kv).map fun ms ↦
-          MonoidAlgebra.single (hoffmanPosIndexEquiv ms).1 (1 : ℚ)).sum) =
+          MonoidAlgebra.single (hoffmanPosIndexEquiv ms).val (1 : ℚ)).sum) =
       ((indexStuffle ku kv).map fun ms ↦ finiteMultipleZetaLevelTwoList (ms.map PNat.val)).sum := by
     induction indexStuffle ku kv with
     | nil => simp
@@ -284,7 +289,7 @@ theorem finiteMultipleZetaLevelTwo_two_mul {m : ℕ} (hm : 1 ≤ m) :
     finiteMultipleZetaLevelTwo ![2 * m] = 0 := by
   rw [finiteMultipleZetaLevelTwo_def]
   refine mkKanekoZagier_eq_zero_of_forall_gt (2 * m + 1) fun p hp ↦ ?_
-  let : Fact p.1.Prime := ⟨p.2⟩
+  let : Fact p.val.Prime := ⟨p.property⟩
   exact truncatedMultipleHarmonicSum_half_zmod_even_eq_zero hm hp
 
 /-- Even-weight vanishing of level-two finite multiple zeta values in parity-predicate form:
@@ -643,7 +648,7 @@ theorem finiteMultipleZetaLevelTwo_eq_bernoulli {k : ℕ} (hk : 2 ≤ k) :
   rw [finiteMultipleZetaLevelTwo_def, bernoulliKanekoZagier_def, ofNat_kanekoZagierRing 2,
     ← map_pow, ← map_sub, ← map_mul]
   refine mkKanekoZagier_eq_of_forall_gt (k + 1) fun p hp ↦ ?_
-  let : Fact p.1.Prime := ⟨p.2⟩
+  let : Fact p.val.Prime := ⟨p.property⟩
   simp only [Pi.mul_apply, Pi.sub_apply, Pi.pow_apply]
   rw [truncatedMultipleHarmonicSum_half_zmod_eq_bernoulli hk hp]
   ring

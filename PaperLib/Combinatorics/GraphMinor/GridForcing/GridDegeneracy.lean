@@ -62,7 +62,7 @@ private lemma isMinor_completeGraph_succ_of_induce_neighborSet {G : SimpleGraph 
       rintro ⟨y, ⟨⟨y', hy'N⟩, hy'B, rfl⟩⟩
       obtain ⟨w⟩ := hreach ⟨⟨y', hy'N⟩, hy'B⟩
       let f : induce (B j) (induce (G.neighborSet v) G) →g induce (Subtype.val '' B j) G :=
-        ⟨fun z ↦ ⟨z.1.1, ⟨z.1, z.2, rfl⟩⟩, fun hab ↦ hab⟩
+        ⟨fun z ↦ ⟨z.val.val, ⟨z.val, z.property, rfl⟩⟩, fun hab ↦ hab⟩
       exact ⟨w.map f⟩
   · intro i₁ i₂
     refine Fin.lastCases ?_ (fun j₁ ↦ ?_) i₁
@@ -299,10 +299,10 @@ theorem exists_low_degree_in_finset_of_not_isMinor_completeGraph [Finite V]
         have hv' := hall v hv
         have heq : H.degree ⟨v, hv⟩ = #(S.filter fun u ↦ G.Adj v u) := by
           rw [← card_neighborFinset_eq_degree]
-          refine Finset.card_bij (fun w _ ↦ w.1) ?_ ?_ ?_
+          refine Finset.card_bij (fun w _ ↦ w.val) ?_ ?_ ?_
           · intro w hw
             simp only [mem_neighborFinset, Finset.mem_filter] at hw ⊢
-            exact ⟨w.2, hw⟩
+            exact ⟨w.property, hw⟩
           · intro w₁ _ w₂ _ h; exact Subtype.ext h
           · intro u hu
             simp only [Finset.mem_filter] at hu

@@ -49,6 +49,11 @@ the polar body of every full-dimensional zonoid in dimension `n ≥ 2` is an int
   `ConvexBody.isIntersectionBody_closedBall`, `ConvexBody.not_isIntersectionBody_shiftedClosedBall`,
   `ConvexBody.IsZonoid.isIntersectionBody_polarBody`,
   `ConvexBody.isIntersectionBody_euclideanCrossPolytope`.
+
+## References
+
+* Dmitry Ryabogin, Artem Zvavitch, *Zonoids whose polars are zonoids: the Banach--Mazur distance
+  need not tend to one*, arXiv:2609.10852 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -65,38 +70,38 @@ section RadialMetricAndSymmetry
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 private lemma ne_zero_of_sphere_one {V : Type*} [NormedAddCommGroup V] (u : sphere (0 : V) 1) :
-    (u : V) ≠ 0 := fun h0 ↦ by have h1 := mem_sphere_zero_iff_norm.mp u.2; simp [h0] at h1
+    (u : V) ≠ 0 := fun h0 ↦ by have h1 := mem_sphere_zero_iff_norm.mp u.property; simp [h0] at h1
 
 private lemma ext_radialFun {K M : StarBody E} (h : ∀ ξ : sphere (0 : E) 1,
-    Convex.radialFun (K : Set E) ξ.1 = Convex.radialFun (M : Set E) ξ.1) : K = M :=
+    Convex.radialFun (K : Set E) ξ.val = Convex.radialFun (M : Set E) ξ.val) : K = M :=
   SetLike.coe_injective (K.isStarBody.eq_of_radialFun_eq M.isStarBody h)
 
 private lemma bddAbove_range_abs_radialFun_sub (K M : StarBody E) : BddAbove (Set.range
-    fun ξ : sphere (0 : E) 1 ↦ |Convex.radialFun (K : Set E) ξ.1 -
-      Convex.radialFun (M : Set E) ξ.1|) := by
+    fun ξ : sphere (0 : E) 1 ↦ |Convex.radialFun (K : Set E) ξ.val -
+      Convex.radialFun (M : Set E) ξ.val|) := by
   obtain ⟨RK, -, hRK⟩ := K.isStarBody.exists_subset_closedBall
   obtain ⟨RM, -, hRM⟩ := M.isStarBody.exists_subset_closedBall
   refine ⟨RK + RM, ?_⟩; rintro _ ⟨ξ, rfl⟩
   have hle : ∀ {L : StarBody E} {R : ℝ}, (L : Set E) ⊆ Metric.closedBall (0 : E) R →
-      Convex.radialFun (L : Set E) ξ.1 ≤ R := fun {L} {R} hLR ↦ by
+      Convex.radialFun (L : Set E) ξ.val ≤ R := fun {L} {R} hLR ↦ by
     have hm := hLR (Convex.radialFun_smul_mem L.isCompact L.zero_mem (ne_zero_of_sphere_one ξ))
     rwa [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg (Convex.radialFun_nonneg _ _),
-      mem_sphere_zero_iff_norm.mp ξ.2, mul_one] at hm
+      mem_sphere_zero_iff_norm.mp ξ.property, mul_one] at hm
   rw [abs_le]; constructor <;> linarith [hle hRK, hle hRM,
-    Convex.radialFun_nonneg (K : Set E) ξ.1, Convex.radialFun_nonneg (M : Set E) ξ.1]
+    Convex.radialFun_nonneg (K : Set E) ξ.val, Convex.radialFun_nonneg (M : Set E) ξ.val]
 
 /-- The radial distance $d_r(K, M) = \sup_{\xi \in \mathbb{S}(E)} |\rho_K(\xi) - \rho_M(\xi)|$
 between two star bodies `K` and `M` in a real normed space `E`. -/
 noncomputable def radialDist (K M : StarBody E) : ℝ :=
-  ⨆ ξ : sphere (0 : E) 1, |Convex.radialFun (K : Set E) ξ.1 - Convex.radialFun (M : Set E) ξ.1|
+  ⨆ ξ : sphere (0 : E) 1, |Convex.radialFun (K : Set E) ξ.val - Convex.radialFun (M : Set E) ξ.val|
 
 /-- Definitional unfolding of `StarBody.radialDist`. -/
 theorem radialDist_def (K M : StarBody E) : K.radialDist M = ⨆ ξ : sphere (0 : E) 1,
-    |Convex.radialFun (K : Set E) ξ.1 - Convex.radialFun (M : Set E) ξ.1| := (rfl)
+    |Convex.radialFun (K : Set E) ξ.val - Convex.radialFun (M : Set E) ξ.val| := (rfl)
 
 /-- Expression of `StarBody.radialDist` as `sSup` over `Set.univ` on the unit sphere. -/
 theorem radialDist_eq_sSup (K M : StarBody E) : K.radialDist M = sSup ((fun ξ : sphere (0 : E) 1 ↦
-    |Convex.radialFun (K : Set E) ξ.1 - Convex.radialFun (M : Set E) ξ.1|) '' univ) := by
+    |Convex.radialFun (K : Set E) ξ.val - Convex.radialFun (M : Set E) ξ.val|) '' univ) := by
   rw [radialDist_def, image_univ]; rfl
 
 /-- The radial distance `StarBody.radialDist K M` is always nonnegative. -/
@@ -113,22 +118,22 @@ theorem radialDist_comm (K M : StarBody E) : K.radialDist M = M.radialDist K := 
 
 /-- Pointwise radial-function difference bound by `StarBody.radialDist`. -/
 theorem abs_radialFun_sub_le_radialDist (K M : StarBody E) (ξ : sphere (0 : E) 1) :
-    |Convex.radialFun (K : Set E) ξ.1 - Convex.radialFun (M : Set E) ξ.1| ≤ K.radialDist M :=
+    |Convex.radialFun (K : Set E) ξ.val - Convex.radialFun (M : Set E) ξ.val| ≤ K.radialDist M :=
   le_ciSup (bddAbove_range_abs_radialFun_sub K M) ξ
 
 /-- Upper-bound characterization of `StarBody.radialDist` for nonnegative thresholds. -/
 theorem radialDist_le_iff {K M : StarBody E} {c : ℝ} (hc : 0 ≤ c) :
     K.radialDist M ≤ c ↔ ∀ ξ : sphere (0 : E) 1,
-      |Convex.radialFun (K : Set E) ξ.1 - Convex.radialFun (M : Set E) ξ.1| ≤ c :=
+      |Convex.radialFun (K : Set E) ξ.val - Convex.radialFun (M : Set E) ξ.val| ≤ c :=
   ⟨fun h ξ ↦ (abs_radialFun_sub_le_radialDist K M ξ).trans h, fun h ↦ Real.iSup_le h hc⟩
 
 /-- Triangle inequality for the radial distance `StarBody.radialDist`. -/
 theorem radialDist_triangle (K L M : StarBody E) :
     K.radialDist M ≤ K.radialDist L + L.radialDist M :=
   (radialDist_le_iff (add_nonneg (radialDist_nonneg K L) (radialDist_nonneg L M))).mpr fun ξ ↦
-    (by rw [show Convex.radialFun (K : Set E) ξ.1 - Convex.radialFun (M : Set E) ξ.1 =
-        (Convex.radialFun (K : Set E) ξ.1 - Convex.radialFun (L : Set E) ξ.1) +
-        (Convex.radialFun (L : Set E) ξ.1 - Convex.radialFun (M : Set E) ξ.1) by ring]
+    (by rw [show Convex.radialFun (K : Set E) ξ.val - Convex.radialFun (M : Set E) ξ.val =
+        (Convex.radialFun (K : Set E) ξ.val - Convex.radialFun (L : Set E) ξ.val) +
+        (Convex.radialFun (L : Set E) ξ.val - Convex.radialFun (M : Set E) ξ.val) by ring]
         exact (abs_add_le _ _).trans (add_le_add (abs_radialFun_sub_le_radialDist K L ξ)
           (abs_radialFun_sub_le_radialDist L M ξ)))
 
@@ -168,15 +173,15 @@ theorem IsOriginSymmetric.radialFun_neg {L : StarBody E} (hL : L.IsOriginSymmetr
 sphere. -/
 theorem isOriginSymmetric_iff_radialFun_neg {L : StarBody E} :
     L.IsOriginSymmetric ↔ ∀ ξ : sphere (0 : E) 1,
-      Convex.radialFun (L : Set E) (-ξ.1) = Convex.radialFun (L : Set E) ξ.1 := by
-  refine ⟨fun hL ξ ↦ hL.radialFun_neg ξ.1, fun h x hx ↦ ?_⟩
+      Convex.radialFun (L : Set E) (-ξ.val) = Convex.radialFun (L : Set E) ξ.val := by
+  refine ⟨fun hL ξ ↦ hL.radialFun_neg ξ.val, fun h x hx ↦ ?_⟩
   by_cases hx0 : x = 0
   · simpa [hx0] using L.zero_mem
   · rw [Convex.mem_iff_norm_le_radialFun L.isCompact L.starConvex (neg_ne_zero.mpr hx0), norm_neg]
     have hnorm_pos : 0 < ‖x‖ := norm_pos_iff.mpr hx0
     let ξ : sphere (0 : E) 1 := ⟨‖x‖⁻¹ • x, by rw [mem_sphere_zero_iff_norm, norm_smul,
       Real.norm_of_nonneg (inv_nonneg.mpr hnorm_pos.le), inv_mul_cancel₀ hnorm_pos.ne']⟩
-    rw [show ‖x‖⁻¹ • (-x) = -ξ.1 by simp [ξ, smul_neg], h ξ]
+    rw [show ‖x‖⁻¹ • (-x) = -ξ.val by simp [ξ, smul_neg], h ξ]
     exact (Convex.mem_iff_norm_le_radialFun L.isCompact L.starConvex hx0).mp hx
 
 /-- A star body generated by an even positive continuous sphere function is origin-symmetric. -/
@@ -185,8 +190,8 @@ theorem isOriginSymmetric_starSetOfSphereFun [ProperSpace E] {f : sphere (0 : E)
     (⟨Convex.starSetOfSphereFun f, Convex.isStarBody_starSetOfSphereFun hf hpos⟩ :
       StarBody E).IsOriginSymmetric := by
   rw [isOriginSymmetric_iff_radialFun_neg]; intro ξ
-  change Convex.radialFun (Convex.starSetOfSphereFun f) (-ξ).1 =
-    Convex.radialFun (Convex.starSetOfSphereFun f) ξ.1
+  change Convex.radialFun (Convex.starSetOfSphereFun f) (-ξ).val =
+    Convex.radialFun (Convex.starSetOfSphereFun f) ξ.val
   rw [Convex.radialFun_starSetOfSphereFun (fun u ↦ (hpos u).le) (-ξ),
     Convex.radialFun_starSetOfSphereFun (fun u ↦ (hpos u).le) ξ, heven ξ]
 
@@ -221,9 +226,9 @@ theorem IsStarBody.smul_pos {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ 
                             rw [show c • L = g '' L from himg, ← g.image_interior]
                             exact ⟨0, hL.zero_mem_interior, smul_zero c⟩
     continuous_radialFun := by
-      rw [show (fun u : sphere (0 : E) 1 ↦ radialFun (c • L) u.1) =
-          fun u : sphere (0 : E) 1 ↦ c * radialFun L u.1 from
-        funext fun u ↦ radialFun_smul_set_pos L hc u.1]
+      rw [show (fun u : sphere (0 : E) 1 ↦ radialFun (c • L) u.val) =
+          fun u : sphere (0 : E) 1 ↦ c * radialFun L u.val from
+        funext fun u ↦ radialFun_smul_set_pos L hc u.val]
       exact continuous_const.mul hL.continuous_radialFun }
 end Convex
 
@@ -312,18 +317,18 @@ private lemma integral_toSphere_linearIsometryEquiv {E₁ E₂ : Type*}
 private def restrictOrthoEquiv {E₁ E₂ : Type*} [NormedAddCommGroup E₁] [InnerProductSpace ℝ E₁]
     [NormedAddCommGroup E₂] [InnerProductSpace ℝ E₂] (e : E₁ ≃ₗᵢ[ℝ] E₂) (ξ : sphere (0 : E₁) 1) :
     (ℝ ∙ (ξ : E₁))ᗮ ≃ₗᵢ[ℝ] (ℝ ∙ (e.unitSphereEquiv ξ : E₂))ᗮ where
-  toFun x := ⟨e x.1, Submodule.mem_orthogonal_singleton_iff_inner_left.mpr <| by
+  toFun x := ⟨e x.val, Submodule.mem_orthogonal_singleton_iff_inner_left.mpr <| by
     rw [LinearIsometryEquiv.coe_unitSphereEquiv_apply, e.inner_map_map]
-    exact Submodule.mem_orthogonal_singleton_iff_inner_left.mp x.2⟩
-  invFun y := ⟨e.symm y.1, Submodule.mem_orthogonal_singleton_iff_inner_left.mpr <| by
+    exact Submodule.mem_orthogonal_singleton_iff_inner_left.mp x.property⟩
+  invFun y := ⟨e.symm y.val, Submodule.mem_orthogonal_singleton_iff_inner_left.mpr <| by
     rw [← e.inner_map_map, e.apply_symm_apply]
     simpa [LinearIsometryEquiv.coe_unitSphereEquiv_apply] using
-      Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.2⟩
-  map_add' x y := Subtype.ext (map_add e x.1 y.1)
-  map_smul' c x := Subtype.ext (map_smul e c x.1)
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
-  norm_map' x := e.norm_map x.1
+      Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.property⟩
+  map_add' x y := Subtype.ext (map_add e x.val y.val)
+  map_smul' c x := Subtype.ext (map_smul e c x.val)
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
+  norm_map' x := e.norm_map x.val
 
 private lemma funkTransform_comp_linearIsometryEquiv_general {E₁ E₂ : Type*}
     [NormedAddCommGroup E₁] [InnerProductSpace ℝ E₁] [FiniteDimensional ℝ E₁]
@@ -356,7 +361,7 @@ private lemma continuous_funkTransform_general {f : sphere (0 : E) 1 → ℝ} (h
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private lemma radialFun_preimage_subtype {S : Set E} {W : Submodule ℝ E} (u : W) :
-    Convex.radialFun ((Subtype.val : W → E) ⁻¹' S) u = Convex.radialFun S u.1 := (rfl)
+    Convex.radialFun ((Subtype.val : W → E) ⁻¹' S) u = Convex.radialFun S u.val := (rfl)
 
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- For any star body `L : StarBody E` and unit direction `ξ`, the hyperplane section
@@ -366,16 +371,16 @@ theorem isStarBody_preimage_orthogonal (L : StarBody E) (ξ : sphere (0 : E) 1) 
   isCompact := by
     obtain ⟨R, -, hR⟩ := L.isStarBody.exists_subset_closedBall
     exact Metric.isCompact_of_isClosed_isBounded
-      (L.isStarBody.isClosed.preimage continuous_subtype_val) (isBounded_closedBall.subset
+      (L.isStarBody.isClosed.preimage continuous_subtypeVal) (isBounded_closedBall.subset
         fun _ hy ↦ mem_closedBall_zero_iff.mpr (mem_closedBall_zero_iff.mp (hR hy)))
   starConvex := fun _ hy a b ha hb hab ↦ L.starConvex hy ha hb hab
   zero_mem_interior :=
-    preimage_interior_subset_interior_preimage continuous_subtype_val L.zero_mem_interior
+    preimage_interior_subset_interior_preimage continuous_subtypeVal L.zero_mem_interior
   continuous_radialFun := by
     rw [show (fun u : sphere (0 : (ℝ ∙ (ξ : E))ᗮ) 1 ↦
-        Convex.radialFun ((Subtype.val : (ℝ ∙ (ξ : E))ᗮ → E) ⁻¹' (L : Set E)) u.1) =
-        (fun θ : sphere (0 : E) 1 ↦ Convex.radialFun (L : Set E) θ.1) ∘
-          Convex.orthoSphereIncl ξ from funext fun u ↦ radialFun_preimage_subtype u.1]
+        Convex.radialFun ((Subtype.val : (ℝ ∙ (ξ : E))ᗮ → E) ⁻¹' (L : Set E)) u.val) =
+        (fun θ : sphere (0 : E) 1 ↦ Convex.radialFun (L : Set E) θ.val) ∘
+          Convex.orthoSphereIncl ξ from funext fun u ↦ radialFun_preimage_subtype u.val]
     exact L.isStarBody.continuous_radialFun.comp (Convex.continuous_orthoSphereIncl ξ)
 
 /-- The `(finrank ℝ E - 1)`-dimensional volume of
@@ -385,7 +390,7 @@ theorem volume_real_preimage_orthogonal_eq (hdim : 2 ≤ Module.finrank ℝ E)
     (L : StarBody E) (ξ : sphere (0 : E) 1) :
     volume.real ((Subtype.val : (ℝ ∙ (ξ : E))ᗮ → E) ⁻¹' (L : Set E)) =
       ((Module.finrank ℝ E : ℝ) - 1)⁻¹ * Convex.funkTransform (fun θ : sphere (0 : E) 1 ↦
-        Convex.radialFun (L : Set E) θ.1 ^ (Module.finrank ℝ E - 1)) ξ := by
+        Convex.radialFun (L : Set E) θ.val ^ (Module.finrank ℝ E - 1)) ξ := by
   have := nontrivial_orthogonal_sphere hdim ξ
   have hsec := isStarBody_preimage_orthogonal L ξ
   have hvol := Convex.measure_real_starConvex_eq_inv_finrank_mul_integral_radialFun_pow
@@ -400,9 +405,9 @@ theorem volume_real_preimage_orthogonal_eq (hdim : 2 ≤ Module.finrank ℝ E)
 `Convex.hyperplaneSection ξ.1 (L : Set E)`. -/
 theorem volume_real_preimage_orthogonal_eq_hausdorff (L : StarBody E) (ξ : sphere (0 : E) 1) :
     volume.real ((Subtype.val : (ℝ ∙ (ξ : E))ᗮ → E) ⁻¹' (L : Set E)) =
-      μHE[Module.finrank ℝ E - 1].real (PaperLib.Convex.hyperplaneSection ξ.1 (L : Set E)) := by
+      μHE[Module.finrank ℝ E - 1].real (PaperLib.Convex.hyperplaneSection ξ.val (L : Set E)) := by
   rw [← InnerProductSpace.euclideanHausdorffMeasure_eq_volume, finrank_orthogonal_sphere ξ,
-    Measure.real, Measure.real, ← isometry_subtype_coe.euclideanHausdorffMeasure_image]
+    Measure.real, Measure.real, ← isometry_subtypeVal.euclideanHausdorffMeasure_image]
   congr 2; ext x; simp only [mem_image, mem_preimage, SetLike.mem_coe, Subtype.exists,
     exists_and_right, exists_eq_right, PaperLib.Convex.mem_hyperplaneSection_iff, exists_prop]
   exact and_comm
@@ -410,7 +415,7 @@ theorem volume_real_preimage_orthogonal_eq_hausdorff (L : StarBody E) (ξ : sphe
 private lemma pos_lutwakSphereFun (hdim : 2 ≤ Module.finrank ℝ E) (L : StarBody E)
     (ξ : sphere (0 : E) 1) :
     0 < ((Module.finrank ℝ E : ℝ) - 1)⁻¹ * Convex.funkTransform (fun θ : sphere (0 : E) 1 ↦
-      Convex.radialFun (L : Set E) θ.1 ^ (Module.finrank ℝ E - 1)) ξ := by
+      Convex.radialFun (L : Set E) θ.val ^ (Module.finrank ℝ E - 1)) ξ := by
   rw [← volume_real_preimage_orthogonal_eq hdim L ξ]
   have hsec := isStarBody_preimage_orthogonal L ξ
   obtain ⟨r, hr_pos, hr_sub⟩ := hsec.exists_closedBall_subset
@@ -424,7 +429,7 @@ noncomputable def lutwakIntersectionBody (hdim : 2 ≤ Module.finrank ℝ E) (L 
     StarBody E :=
   ⟨Convex.starSetOfSphereFun (fun ξ : sphere (0 : E) 1 ↦
       ((Module.finrank ℝ E : ℝ) - 1)⁻¹ * Convex.funkTransform (fun θ : sphere (0 : E) 1 ↦
-        Convex.radialFun (L : Set E) θ.1 ^ (Module.finrank ℝ E - 1)) ξ),
+        Convex.radialFun (L : Set E) θ.val ^ (Module.finrank ℝ E - 1)) ξ),
     Convex.isStarBody_starSetOfSphereFun (continuous_const.mul
       (continuous_funkTransform_general (L.isStarBody.continuous_radialFun.pow _)))
       (pos_lutwakSphereFun hdim L)⟩
@@ -433,15 +438,15 @@ noncomputable def lutwakIntersectionBody (hdim : 2 ≤ Module.finrank ℝ E) (L 
 theorem lutwakIntersectionBody_def (hdim : 2 ≤ Module.finrank ℝ E) (L : StarBody E) :
     (L.lutwakIntersectionBody hdim : Set E) = Convex.starSetOfSphereFun (fun ξ : sphere (0 : E) 1 ↦
       ((Module.finrank ℝ E : ℝ) - 1)⁻¹ * Convex.funkTransform (fun θ : sphere (0 : E) 1 ↦
-        Convex.radialFun (L : Set E) θ.1 ^ (Module.finrank ℝ E - 1)) ξ) := (rfl)
+        Convex.radialFun (L : Set E) θ.val ^ (Module.finrank ℝ E - 1)) ξ) := (rfl)
 
 /-- The radial function of Lutwak's intersection body `L.lutwakIntersectionBody hdim` on the unit
 sphere equals `((finrank ℝ E : ℝ) - 1)⁻¹ * Convex.funkTransform ... ξ`. -/
 theorem radialFun_lutwakIntersectionBody_eq_inv_mul_funkTransform
     (hdim : 2 ≤ Module.finrank ℝ E) (L : StarBody E) (ξ : sphere (0 : E) 1) :
-    Convex.radialFun (L.lutwakIntersectionBody hdim : Set E) ξ.1 =
+    Convex.radialFun (L.lutwakIntersectionBody hdim : Set E) ξ.val =
       ((Module.finrank ℝ E : ℝ) - 1)⁻¹ * Convex.funkTransform (fun θ : sphere (0 : E) 1 ↦
-        Convex.radialFun (L : Set E) θ.1 ^ (Module.finrank ℝ E - 1)) ξ := by
+        Convex.radialFun (L : Set E) θ.val ^ (Module.finrank ℝ E - 1)) ξ := by
   rw [lutwakIntersectionBody_def,
     Convex.radialFun_starSetOfSphereFun (fun u ↦ (pos_lutwakSphereFun hdim L u).le) ξ]
 
@@ -450,7 +455,7 @@ vector `ξ` equals the `(finrank ℝ E - 1)`-dimensional Euclidean volume of the
 section `(Subtype.val : (ℝ ∙ (ξ : E))ᗮ → E) ⁻¹' (L : Set E)`. -/
 @[simp, grind =] theorem radialFun_lutwakIntersectionBody_sphere
     (hdim : 2 ≤ Module.finrank ℝ E) (L : StarBody E) (ξ : sphere (0 : E) 1) :
-    Convex.radialFun (L.lutwakIntersectionBody hdim : Set E) ξ.1 =
+    Convex.radialFun (L.lutwakIntersectionBody hdim : Set E) ξ.val =
       volume.real ((Subtype.val : (ℝ ∙ (ξ : E))ᗮ → E) ⁻¹' (L : Set E)) := by
   rw [radialFun_lutwakIntersectionBody_eq_inv_mul_funkTransform,
     volume_real_preimage_orthogonal_eq hdim L ξ]
@@ -460,8 +465,8 @@ vector `ξ` equals the `(finrank ℝ E - 1)`-dimensional Euclidean Hausdorff mea
 `Convex.hyperplaneSection ξ.1 (L : Set E)`. -/
 theorem radialFun_lutwakIntersectionBody_eq_hausdorff (hdim : 2 ≤ Module.finrank ℝ E)
     (L : StarBody E) (ξ : sphere (0 : E) 1) :
-    Convex.radialFun (L.lutwakIntersectionBody hdim : Set E) ξ.1 =
-      μHE[Module.finrank ℝ E - 1].real (PaperLib.Convex.hyperplaneSection ξ.1 (L : Set E)) := by
+    Convex.radialFun (L.lutwakIntersectionBody hdim : Set E) ξ.val =
+      μHE[Module.finrank ℝ E - 1].real (PaperLib.Convex.hyperplaneSection ξ.val (L : Set E)) := by
   rw [radialFun_lutwakIntersectionBody_sphere, volume_real_preimage_orthogonal_eq_hausdorff]
 
 /-- Membership criterion for Lutwak's intersection body matching
@@ -475,14 +480,14 @@ theorem mem_lutwakIntersectionBody_iff (hdim : 2 ≤ Module.finrank ℝ E) (L : 
   · have hnorm_pos : 0 < ‖x‖ := norm_pos_iff.mpr hx
     let ξ : sphere (0 : E) 1 := ⟨‖x‖⁻¹ • x, by rw [mem_sphere_zero_iff_norm, norm_smul,
       Real.norm_of_nonneg (inv_nonneg.mpr hnorm_pos.le), inv_mul_cancel₀ hnorm_pos.ne']⟩
-    have hsec : PaperLib.Convex.hyperplaneSection ξ.1 (L : Set E) =
+    have hsec : PaperLib.Convex.hyperplaneSection ξ.val (L : Set E) =
         PaperLib.Convex.hyperplaneSection x (L : Set E) := by
       ext y; simp only [PaperLib.Convex.mem_hyperplaneSection_iff,
         Submodule.mem_orthogonal_singleton_iff_inner_left, ξ, real_inner_smul_right,
         mul_eq_zero, inv_eq_zero, hnorm_pos.ne', false_or]
     rw [← SetLike.mem_coe, Convex.mem_iff_norm_le_radialFun
       (L.lutwakIntersectionBody hdim).isCompact (L.lutwakIntersectionBody hdim).starConvex hx]
-    change ‖x‖ ≤ Convex.radialFun (L.lutwakIntersectionBody hdim : Set E) ξ.1 ↔ _
+    change ‖x‖ ≤ Convex.radialFun (L.lutwakIntersectionBody hdim : Set E) ξ.val ↔ _
     rw [radialFun_lutwakIntersectionBody_eq_hausdorff hdim L ξ, hsec]
     exact ⟨Or.inr, fun h ↦ h.resolve_left hx⟩
 
@@ -490,14 +495,14 @@ theorem mem_lutwakIntersectionBody_iff (hdim : 2 ≤ Module.finrank ℝ E) (L : 
 theorem isOriginSymmetric_lutwakIntersectionBody (hdim : 2 ≤ Module.finrank ℝ E)
     (L : StarBody E) : (L.lutwakIntersectionBody hdim).IsOriginSymmetric := by
   rw [isOriginSymmetric_iff_radialFun_neg]; intro ξ
-  have hneg : ((-ξ : sphere (0 : E) 1) : E) = -ξ.1 := rfl
+  have hneg : ((-ξ : sphere (0 : E) 1) : E) = -ξ.val := rfl
   rw [← hneg, radialFun_lutwakIntersectionBody_eq_inv_mul_funkTransform,
     radialFun_lutwakIntersectionBody_eq_inv_mul_funkTransform, Convex.funkTransform_neg_dir]
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private lemma pos_radialSymmetrizeFun (L : StarBody E) (θ : sphere (0 : E) 1) :
-    0 < ((Convex.radialFun (L : Set E) θ.1 ^ (Module.finrank ℝ E - 1) +
-      Convex.radialFun (L : Set E) (-θ.1) ^ (Module.finrank ℝ E - 1)) / 2) ^
+    0 < ((Convex.radialFun (L : Set E) θ.val ^ (Module.finrank ℝ E - 1) +
+      Convex.radialFun (L : Set E) (-θ.val) ^ (Module.finrank ℝ E - 1)) / 2) ^
         ((Module.finrank ℝ E : ℝ) - 1)⁻¹ :=
   Real.rpow_pos_of_pos (div_pos (add_pos (pow_pos (L.isStarBody.radialFun_pos
     (ne_zero_of_sphere_one θ)) _) (pow_pos (L.isStarBody.radialFun_pos (neg_ne_zero.mpr
@@ -508,8 +513,8 @@ $\bigl((\rho_L(\theta)^{n - 1} + \rho_L(-\theta)^{n - 1}) / 2\bigr)^{1 / (n - 1)
 sphere. -/
 noncomputable def radialSymmetrize (hdim : 2 ≤ Module.finrank ℝ E) (L : StarBody E) :
     StarBody E :=
-  ⟨Convex.starSetOfSphereFun (fun θ : sphere (0 : E) 1 ↦ ((Convex.radialFun (L : Set E) θ.1 ^
-      (Module.finrank ℝ E - 1) + Convex.radialFun (L : Set E) (-θ.1) ^
+  ⟨Convex.starSetOfSphereFun (fun θ : sphere (0 : E) 1 ↦ ((Convex.radialFun (L : Set E) θ.val ^
+      (Module.finrank ℝ E - 1) + Convex.radialFun (L : Set E) (-θ.val) ^
       (Module.finrank ℝ E - 1)) / 2) ^ ((Module.finrank ℝ E : ℝ) - 1)⁻¹),
     Convex.isStarBody_starSetOfSphereFun (by
       have hn1_pos : (0 : ℝ) < (Module.finrank ℝ E : ℝ) - 1 := by
@@ -520,9 +525,9 @@ noncomputable def radialSymmetrize (hdim : 2 ≤ Module.finrank ℝ E) (L : Star
 
 omit [MeasurableSpace E] [BorelSpace E] in
 private lemma radialFun_radialSymmetrize_sphere (L : StarBody E) (hdim : 2 ≤ Module.finrank ℝ E)
-    (θ : sphere (0 : E) 1) : Convex.radialFun (L.radialSymmetrize hdim : Set E) θ.1 =
-      ((Convex.radialFun (L : Set E) θ.1 ^ (Module.finrank ℝ E - 1) +
-        Convex.radialFun (L : Set E) (-θ.1) ^ (Module.finrank ℝ E - 1)) / 2) ^
+    (θ : sphere (0 : E) 1) : Convex.radialFun (L.radialSymmetrize hdim : Set E) θ.val =
+      ((Convex.radialFun (L : Set E) θ.val ^ (Module.finrank ℝ E - 1) +
+        Convex.radialFun (L : Set E) (-θ.val) ^ (Module.finrank ℝ E - 1)) / 2) ^
           ((Module.finrank ℝ E : ℝ) - 1)⁻¹ :=
   Convex.radialFun_starSetOfSphereFun (fun u ↦ (pos_radialSymmetrizeFun L u).le) θ
 
@@ -531,7 +536,7 @@ omit [MeasurableSpace E] [BorelSpace E] in
 theorem isOriginSymmetric_radialSymmetrize (hdim : 2 ≤ Module.finrank ℝ E) (L : StarBody E) :
     (L.radialSymmetrize hdim).IsOriginSymmetric := by
   rw [isOriginSymmetric_iff_radialFun_neg]; intro θ
-  have hneg : ((-θ : sphere (0 : E) 1) : E) = -θ.1 := rfl
+  have hneg : ((-θ : sphere (0 : E) 1) : E) = -θ.val := rfl
   rw [← hneg, radialFun_radialSymmetrize_sphere, radialFun_radialSymmetrize_sphere, hneg, neg_neg,
     add_comm]
 
@@ -544,9 +549,9 @@ theorem lutwakIntersectionBody_symmetrize (hdim : 2 ≤ Module.finrank ℝ E) (L
     radialFun_lutwakIntersectionBody_eq_inv_mul_funkTransform]; congr 1
   have hn1_pos : (0 : ℝ) < (Module.finrank ℝ E : ℝ) - 1 := by
     have : (2 : ℝ) ≤ Module.finrank ℝ E := Nat.ofNat_le_cast.mpr hdim; linarith
-  simp_rw [show ∀ θ : sphere (0 : E) 1, Convex.radialFun (L.radialSymmetrize hdim : Set E) θ.1 ^
-      (Module.finrank ℝ E - 1) = (1 / 2 : ℝ) * (Convex.radialFun (L : Set E) θ.1 ^
-      (Module.finrank ℝ E - 1) + Convex.radialFun (L : Set E) (-θ.1) ^
+  simp_rw [show ∀ θ : sphere (0 : E) 1, Convex.radialFun (L.radialSymmetrize hdim : Set E) θ.val ^
+      (Module.finrank ℝ E - 1) = (1 / 2 : ℝ) * (Convex.radialFun (L : Set E) θ.val ^
+      (Module.finrank ℝ E - 1) + Convex.radialFun (L : Set E) (-θ.val) ^
       (Module.finrank ℝ E - 1)) from fun θ ↦ by
     rw [radialFun_radialSymmetrize_sphere, ← Real.rpow_natCast _ (Module.finrank ℝ E - 1),
       ← Real.rpow_mul (div_nonneg (add_nonneg (pow_nonneg (Convex.radialFun_nonneg _ _) _)
@@ -554,12 +559,12 @@ theorem lutwakIntersectionBody_symmetrize (hdim : 2 ≤ Module.finrank ℝ E) (L
       Nat.cast_sub (by omega : 1 ≤ Module.finrank ℝ E), Nat.cast_one,
       inv_mul_cancel₀ hn1_pos.ne', Real.rpow_one]; ring]
   let f : sphere (0 : E) 1 → ℝ :=
-    fun θ ↦ Convex.radialFun (L : Set E) θ.1 ^ (Module.finrank ℝ E - 1)
+    fun θ ↦ Convex.radialFun (L : Set E) θ.val ^ (Module.finrank ℝ E - 1)
   have hf : Continuous f := L.isStarBody.continuous_radialFun.pow _
   let fn : sphere (0 : E) 1 → ℝ := fun θ ↦ f (-θ)
   have hfn : Continuous fn := hf.comp continuous_neg
-  rw [show (fun θ : sphere (0 : E) 1 ↦ 1 / 2 * (Convex.radialFun (L : Set E) θ.1 ^
-        (Module.finrank ℝ E - 1) + Convex.radialFun (L : Set E) (-θ.1) ^
+  rw [show (fun θ : sphere (0 : E) 1 ↦ 1 / 2 * (Convex.radialFun (L : Set E) θ.val ^
+        (Module.finrank ℝ E - 1) + Convex.radialFun (L : Set E) (-θ.val) ^
         (Module.finrank ℝ E - 1))) = fun θ ↦ (1 / 2 : ℝ) * (f θ + fn θ) from rfl,
     Convex.funkTransform_const_mul, Convex.funkTransform_add hf hfn,
     show Convex.funkTransform fn ξ = Convex.funkTransform f ξ from
@@ -577,20 +582,20 @@ theorem lutwakIntersectionBody_image_linearIsometryEquiv (hdim : 2 ≤ Module.fi
   let gIL : StarBody E := ⟨g '' (L.lutwakIntersectionBody hdim : Set E),
     (L.lutwakIntersectionBody hdim).isStarBody.image_linearIsometryEquiv g⟩
   refine ext_radialFun fun ξ ↦ ?_
-  change Convex.radialFun (gL.lutwakIntersectionBody hdim : Set E) ξ.1 =
-    Convex.radialFun (gIL : Set E) ξ.1
+  change Convex.radialFun (gL.lutwakIntersectionBody hdim : Set E) ξ.val =
+    Convex.radialFun (gIL : Set E) ξ.val
   rw [show (gIL : Set E) = g '' (L.lutwakIntersectionBody hdim : Set E) from rfl,
     Convex.radialFun_image_linearIsometryEquiv,
     radialFun_lutwakIntersectionBody_eq_inv_mul_funkTransform,
     ← LinearIsometryEquiv.coe_unitSphereEquiv_apply g.symm ξ,
     radialFun_lutwakIntersectionBody_eq_inv_mul_funkTransform]; congr 1
-  rw [show (fun θ : sphere (0 : E) 1 ↦ Convex.radialFun (gL : Set E) θ.1 ^
+  rw [show (fun θ : sphere (0 : E) 1 ↦ Convex.radialFun (gL : Set E) θ.val ^
       (Module.finrank ℝ E - 1)) = fun θ : sphere (0 : E) 1 ↦ Convex.radialFun (L : Set E)
-      (g.symm.unitSphereEquiv θ).1 ^ (Module.finrank ℝ E - 1) from funext fun θ ↦ by
+      (g.symm.unitSphereEquiv θ).val ^ (Module.finrank ℝ E - 1) from funext fun θ ↦ by
     dsimp only [gL, coe_mk]; rw [Convex.radialFun_image_linearIsometryEquiv,
       LinearIsometryEquiv.coe_unitSphereEquiv_apply]]
   exact funkTransform_comp_linearIsometryEquiv_general g.symm
-    (fun θ : sphere (0 : E) 1 ↦ Convex.radialFun (L : Set E) θ.1 ^ (Module.finrank ℝ E - 1)) ξ
+    (fun θ : sphere (0 : E) 1 ↦ Convex.radialFun (L : Set E) θ.val ^ (Module.finrank ℝ E - 1)) ξ
 
 /-- Positive dilation homogeneity of Lutwak's intersection body: for $c > 0$,
 $I(c L) = c^{n - 1} (I L)$. -/
@@ -603,14 +608,14 @@ theorem lutwakIntersectionBody_smul_pos (hdim : 2 ≤ Module.finrank ℝ E) (L :
   let dIL : StarBody E := ⟨(c ^ (Module.finrank ℝ E - 1)) • (L.lutwakIntersectionBody hdim : Set E),
     (L.lutwakIntersectionBody hdim).isStarBody.smul_pos (pow_pos hc _)⟩
   refine ext_radialFun fun ξ ↦ ?_
-  change Convex.radialFun (cL.lutwakIntersectionBody hdim : Set E) ξ.1 =
-    Convex.radialFun (dIL : Set E) ξ.1
+  change Convex.radialFun (cL.lutwakIntersectionBody hdim : Set E) ξ.val =
+    Convex.radialFun (dIL : Set E) ξ.val
   rw [show (dIL : Set E) = (c ^ (Module.finrank ℝ E - 1)) • (L.lutwakIntersectionBody hdim : Set E)
-      from rfl, Convex.radialFun_smul_set_pos _ (pow_pos hc _) ξ.1,
+      from rfl, Convex.radialFun_smul_set_pos _ (pow_pos hc _) ξ.val,
     radialFun_lutwakIntersectionBody_eq_inv_mul_funkTransform,
     radialFun_lutwakIntersectionBody_eq_inv_mul_funkTransform]
-  simp_rw [show ∀ θ : sphere (0 : E) 1, Convex.radialFun (cL : Set E) θ.1 =
-      c * Convex.radialFun (L : Set E) θ.1 from fun θ ↦ Convex.radialFun_smul_set_pos _ hc θ.1,
+  simp_rw [show ∀ θ : sphere (0 : E) 1, Convex.radialFun (cL : Set E) θ.val =
+      c * Convex.radialFun (L : Set E) θ.val from fun θ ↦ Convex.radialFun_smul_set_pos _ hc θ.val,
     mul_pow, Convex.funkTransform_const_mul]; ring
 
 private lemma closedBall_one_volume_real_pos {k : ℕ} (hk : 1 ≤ k) :
@@ -656,7 +661,7 @@ theorem lutwakIntersectionBody_closedBall (hdim : 2 ≤ Module.finrank ℝ E) {R
   refine ext_radialFun fun ξ ↦ ?_
   rw [radialFun_lutwakIntersectionBody_sphere]; simp_rw [StarBody.coe_closedBall]
   rw [Convex.radialFun_closedBall (mul_pos hκ_pos (pow_pos hR _)).le
-      (mem_sphere_zero_iff_norm.mp ξ.2),
+      (mem_sphere_zero_iff_norm.mp ξ.property),
     show (Subtype.val : (ℝ ∙ (ξ : E))ᗮ → E) ⁻¹' Metric.closedBall (0 : E) R =
       Metric.closedBall (0 : (ℝ ∙ (ξ : E))ᗮ) R by ext y; simp,
     volume_real_closedBall_orthogonal hdim ξ hR]
@@ -742,13 +747,15 @@ theorem IsIntersectionBody.of_tendsto_radialDist {hdim : 2 ≤ Module.finrank �
     filter_upwards [hK] with i hi
     have h1 := abs_radialFun_sub_le_radialDist K₀ (K i) (-ξ)
     have h2 := abs_radialFun_sub_le_radialDist K₀ (K i) ξ
-    rw [show ((-ξ : sphere (0 : E) 1) : E) = -ξ.1 from rfl,
-      hi.isOriginSymmetric.radialFun_neg ξ.1] at h1
-    calc |Convex.radialFun (K₀ : Set E) (-ξ.1) - Convex.radialFun (K₀ : Set E) ξ.1|
-        = |(Convex.radialFun (K₀ : Set E) (-ξ.1) - Convex.radialFun (K i : Set E) ξ.1) -
-            (Convex.radialFun (K₀ : Set E) ξ.1 - Convex.radialFun (K i : Set E) ξ.1)| := by ring_nf
-      _ ≤ |Convex.radialFun (K₀ : Set E) (-ξ.1) - Convex.radialFun (K i : Set E) ξ.1| +
-            |Convex.radialFun (K₀ : Set E) ξ.1 - Convex.radialFun (K i : Set E) ξ.1| := abs_sub _ _
+    rw [show ((-ξ : sphere (0 : E) 1) : E) = -ξ.val from rfl,
+      hi.isOriginSymmetric.radialFun_neg ξ.val] at h1
+    calc |Convex.radialFun (K₀ : Set E) (-ξ.val) - Convex.radialFun (K₀ : Set E) ξ.val|
+        = |(Convex.radialFun (K₀ : Set E) (-ξ.val) - Convex.radialFun (K i : Set E) ξ.val) -
+            (Convex.radialFun (K₀ : Set E) ξ.val - Convex.radialFun (K i : Set E) ξ.val)| := by
+                ring_nf
+      _ ≤ |Convex.radialFun (K₀ : Set E) (-ξ.val) - Convex.radialFun (K i : Set E) ξ.val| +
+            |Convex.radialFun (K₀ : Set E) ξ.val - Convex.radialFun (K i : Set E) ξ.val| :=
+                abs_sub _ _
       _ ≤ 2 * K₀.radialDist (K i) := by linarith
   refine ⟨hK₀_sym, fun ε hε ↦ ?_⟩
   obtain ⟨j, hj_int, hj_dist⟩ := (hK.and (hlim.eventually (gt_mem_nhds (half_pos hε)))).exists
@@ -930,7 +937,7 @@ private lemma norm_dampedSectionIntegrand_le {N : ℕ} (v : Fin N → E)
   rw [abs_of_nonneg (mul_nonneg (pow_nonneg hr.le _)
     (mul_pos (Real.exp_pos _) (smoothedCauchyGaussian_pos v hε _)).le), Real.rpow_natCast]
   have hnorm : ‖r • (θ : E)‖ = r := by
-    rw [norm_smul, Real.norm_of_nonneg hr.le, mem_sphere_zero_iff_norm.mp θ.2, mul_one]
+    rw [norm_smul, Real.norm_of_nonneg hr.le, mem_sphere_zero_iff_norm.mp θ.property, mul_one]
   calc r ^ (Module.finrank ℝ E - 2) *
           (Real.exp (-δ * ‖r • (θ : E)‖ ^ 2) * smoothedCauchyGaussian v ε (r • (θ : E)))
       = r ^ (Module.finrank ℝ E - 2) *
@@ -970,9 +977,9 @@ private lemma norm_sub_sq_orthogonal_add_inner_sq (ξ : sphere (0 : E) 1) (z : (
   have horth := (ℝ ∙ (ξ : E))ᗮ.sub_starProjection_mem_orthogonal w
   rw [Submodule.orthogonal_orthogonal] at horth
   obtain ⟨t, ht⟩ := Submodule.mem_span_singleton.mp horth
-  have hξ_norm : ‖(ξ : E)‖ = 1 := mem_sphere_zero_iff_norm.mp ξ.2
+  have hξ_norm : ‖(ξ : E)‖ = 1 := mem_sphere_zero_iff_norm.mp ξ.property
   have hp_inner : ⟪(p : E), (ξ : E)⟫_ℝ = 0 :=
-    Submodule.mem_orthogonal_singleton_iff_inner_left.mp p.2
+    Submodule.mem_orthogonal_singleton_iff_inner_left.mp p.property
   have ht_eq : t = ⟪w, (ξ : E)⟫_ℝ := by
     have hi := congrArg (fun x : E ↦ ⟪x, (ξ : E)⟫_ℝ) ht
     rwa [real_inner_smul_left, real_inner_self_eq_norm_sq, hξ_norm, one_pow, mul_one,
@@ -981,12 +988,12 @@ private lemma norm_sub_sq_orthogonal_add_inner_sq (ξ : sphere (0 : E) 1) (z : (
       rw [← ht_eq, ht]; abel, @norm_sub_sq_real,
     show ⟪(z : E) - (p : E), ⟪w, (ξ : E)⟫_ℝ • (ξ : E)⟫_ℝ = 0 by
       rw [real_inner_smul_right, ← Submodule.coe_sub,
-        Submodule.mem_orthogonal_singleton_iff_inner_left.mp (z - p).2, mul_zero],
+        Submodule.mem_orthogonal_singleton_iff_inner_left.mp (z - p).property, mul_zero],
     mul_zero, sub_zero, norm_smul, Real.norm_eq_abs, hξ_norm, mul_one, sq_abs]; rfl
 
 private noncomputable def phiFun {N : ℕ} (v : Fin N → E) (ε : ℝ) (ξ : sphere (0 : E) 1) : ℝ :=
   ∫ τ in Ioi (0 : ℝ),
-    Real.exp (-(ε ^ 2 / 2) * τ ^ 2 - τ * (symmZonotope Finset.univ v).innerSupportFun ξ.1)
+    Real.exp (-(ε ^ 2 / 2) * τ ^ 2 - τ * (symmZonotope Finset.univ v).innerSupportFun ξ.val)
 
 private lemma integral_cauchyPi_gaussian_eq_phiFun {N : ℕ} (v : Fin N → E) {ε : ℝ} (hε : 0 < ε)
     (ξ : sphere (0 : E) 1) :
@@ -1031,7 +1038,7 @@ private lemma integral_cauchyPi_gaussian_eq_phiFun {N : ℕ} (v : Fin N → E) {
     simpa [Function.uncurry, RCLike.re_to_complex] using integral_re hG_int.integral_prod_left,
     integral_integral_swap hG_int]
   simp_rw [show ∀ τ : ℝ, ∫ s : Fin N → ℝ, G s τ ∂ν = Complex.exp (-((ε ^ 2 / 2 : ℝ) : ℂ) *
-      (τ : ℂ) ^ 2) * (Real.exp (-|τ| * (symmZonotope Finset.univ v).innerSupportFun ξ.1) : ℂ) from
+      (τ : ℂ) ^ 2) * (Real.exp (-|τ| * (symmZonotope Finset.univ v).innerSupportFun ξ.val) : ℂ) from
     fun τ ↦ by
       rw [show (fun s : Fin N → ℝ ↦ G s τ) = fun s : Fin N → ℝ ↦ Complex.exp
           (-((ε ^ 2 / 2 : ℝ) : ℂ) * (τ : ℂ) ^ 2) * ∏ j : Fin N, Complex.exp
@@ -1048,14 +1055,14 @@ private lemma integral_cauchyPi_gaussian_eq_phiFun {N : ℕ} (v : Fin N → E) {
         one_mul]; rw [← Complex.exp_sum, innerSupportFun_symmZonotope, Complex.ofReal_exp]
       congr 1; simp [abs_mul, Finset.mul_sum, Finset.sum_neg_distrib]]
   let φ : ℝ → ℝ := fun τ ↦ Real.exp (-(ε ^ 2 / 2) * τ ^ 2 -
-    |τ| * (symmZonotope Finset.univ v).innerSupportFun ξ.1)
+    |τ| * (symmZonotope Finset.univ v).innerSupportFun ξ.val)
   have hφ_int : Integrable φ := (integrable_exp_neg_mul_sq (b := ε ^ 2 / 2) (by positivity)).mono'
     (by fun_prop) (ae_of_all _ fun τ ↦ by
       rw [Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_le_exp]
       linarith [mul_nonneg (abs_nonneg τ)
-        ((isZonoid_symmZonotope Finset.univ v).innerSupportFun_nonneg ξ.1)])
+        ((isZonoid_symmZonotope Finset.univ v).innerSupportFun_nonneg ξ.val)])
   rw [show (fun τ : ℝ ↦ Complex.exp (-((ε ^ 2 / 2 : ℝ) : ℂ) * (τ : ℂ) ^ 2) *
-        (Real.exp (-|τ| * (symmZonotope Finset.univ v).innerSupportFun ξ.1) : ℂ)) =
+        (Real.exp (-|τ| * (symmZonotope Finset.univ v).innerSupportFun ξ.val) : ℂ)) =
       fun τ : ℝ ↦ (φ τ : ℂ) from funext fun τ ↦ by
       rw [show -((ε ^ 2 / 2 : ℝ) : ℂ) * (τ : ℂ) ^ 2 = ((-(ε ^ 2 / 2) * τ ^ 2 : ℝ) : ℂ) by
           push_cast; ring, ← Complex.ofReal_exp, ← Complex.ofReal_mul, ← Real.exp_add]
@@ -1072,24 +1079,24 @@ private lemma integral_cauchyPi_gaussian_eq_phiFun {N : ℕ} (v : Fin N → E) {
 
 private lemma abs_inv_innerSupportFun_sub_phiFun_le {N : ℕ} (v : Fin N → E) {ε r₁ : ℝ}
     (hr₁ : 0 < r₁)
-    (hr₁_le : ∀ ξ : sphere (0 : E) 1, r₁ ≤ (symmZonotope Finset.univ v).innerSupportFun ξ.1)
+    (hr₁_le : ∀ ξ : sphere (0 : E) 1, r₁ ≤ (symmZonotope Finset.univ v).innerSupportFun ξ.val)
     (ξ : sphere (0 : E) 1) :
-    |((symmZonotope Finset.univ v).innerSupportFun ξ.1)⁻¹ - phiFun v ε ξ| ≤ ε ^ 2 / r₁ ^ 3 := by
+    |((symmZonotope Finset.univ v).innerSupportFun ξ.val)⁻¹ - phiFun v ε ξ| ≤ ε ^ 2 / r₁ ^ 3 := by
   let P := symmZonotope Finset.univ v
-  have hinv_eq : (P.innerSupportFun ξ.1)⁻¹ =
-      ∫ τ in Ioi (0 : ℝ), Real.exp (-P.innerSupportFun ξ.1 * τ) := by
-    rw [integral_exp_mul_Ioi (a := -P.innerSupportFun ξ.1) (by linarith [hr₁_le ξ]) 0]
+  have hinv_eq : (P.innerSupportFun ξ.val)⁻¹ =
+      ∫ τ in Ioi (0 : ℝ), Real.exp (-P.innerSupportFun ξ.val * τ) := by
+    rw [integral_exp_mul_Ioi (a := -P.innerSupportFun ξ.val) (by linarith [hr₁_le ξ]) 0]
     simp [div_eq_mul_inv]
-  have hint1 : IntegrableOn (fun τ : ℝ ↦ Real.exp (-P.innerSupportFun ξ.1 * τ)) (Ioi 0) :=
+  have hint1 : IntegrableOn (fun τ : ℝ ↦ Real.exp (-P.innerSupportFun ξ.val * τ)) (Ioi 0) :=
     integrableOn_exp_mul_Ioi (by linarith [hr₁_le ξ]) 0
   have hint2 : IntegrableOn (fun τ : ℝ ↦
-      Real.exp (-(ε ^ 2 / 2) * τ ^ 2 - τ * P.innerSupportFun ξ.1)) (Ioi 0) :=
+      Real.exp (-(ε ^ 2 / 2) * τ ^ 2 - τ * P.innerSupportFun ξ.val)) (Ioi 0) :=
     hint1.mono' (by fun_prop : Continuous fun τ : ℝ ↦ Real.exp (-(ε ^ 2 / 2) * τ ^ 2 -
-      τ * P.innerSupportFun ξ.1)).aestronglyMeasurable.restrict (by
+      τ * P.innerSupportFun ξ.val)).aestronglyMeasurable.restrict (by
       filter_upwards [ae_restrict_mem measurableSet_Ioi] with τ (hτ : 0 < τ)
       rw [Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_le_exp]
       nlinarith [sq_nonneg ε, sq_nonneg τ])
-  have hle : phiFun v ε ξ ≤ (P.innerSupportFun ξ.1)⁻¹ := by
+  have hle : phiFun v ε ξ ≤ (P.innerSupportFun ξ.val)⁻¹ := by
     rw [phiFun, hinv_eq]; exact setIntegral_mono_on hint2 hint1 measurableSet_Ioi fun τ _ ↦
       Real.exp_le_exp.mpr (by nlinarith [sq_nonneg ε, sq_nonneg τ])
   rw [abs_of_nonneg (sub_nonneg.mpr hle), hinv_eq, phiFun, ← integral_sub hint1 hint2]
@@ -1097,14 +1104,14 @@ private lemma abs_inv_innerSupportFun_sub_phiFun_le {N : ℕ} (v : Fin N → E) 
     hr₁).const_mul (ε ^ 2 / 2)) measurableSet_Ioi fun τ (hτ : 0 < τ) ↦ ?_).trans_eq (by
     rw [integral_const_mul, TauCeti.integral_pow_mul_exp_neg_mul_Ioi 2 hr₁]
     norm_num [Nat.factorial]; ring)
-  change Real.exp (-P.innerSupportFun ξ.1 * τ) -
-      Real.exp (-(ε ^ 2 / 2) * τ ^ 2 - τ * P.innerSupportFun ξ.1) ≤ _
-  rw [show -(ε ^ 2 / 2) * τ ^ 2 - τ * P.innerSupportFun ξ.1 =
-      -P.innerSupportFun ξ.1 * τ + -((ε ^ 2 / 2) * τ ^ 2) by ring, Real.exp_add,
-    show Real.exp (-P.innerSupportFun ξ.1 * τ) - Real.exp (-P.innerSupportFun ξ.1 * τ) *
-      Real.exp (-((ε ^ 2 / 2) * τ ^ 2)) = Real.exp (-P.innerSupportFun ξ.1 * τ) *
+  change Real.exp (-P.innerSupportFun ξ.val * τ) -
+      Real.exp (-(ε ^ 2 / 2) * τ ^ 2 - τ * P.innerSupportFun ξ.val) ≤ _
+  rw [show -(ε ^ 2 / 2) * τ ^ 2 - τ * P.innerSupportFun ξ.val =
+      -P.innerSupportFun ξ.val * τ + -((ε ^ 2 / 2) * τ ^ 2) by ring, Real.exp_add,
+    show Real.exp (-P.innerSupportFun ξ.val * τ) - Real.exp (-P.innerSupportFun ξ.val * τ) *
+      Real.exp (-((ε ^ 2 / 2) * τ ^ 2)) = Real.exp (-P.innerSupportFun ξ.val * τ) *
       (1 - Real.exp (-((ε ^ 2 / 2) * τ ^ 2))) by ring]
-  calc Real.exp (-P.innerSupportFun ξ.1 * τ) * (1 - Real.exp (-((ε ^ 2 / 2) * τ ^ 2)))
+  calc Real.exp (-P.innerSupportFun ξ.val * τ) * (1 - Real.exp (-((ε ^ 2 / 2) * τ ^ 2)))
       ≤ Real.exp (-(r₁ * τ)) * ((ε ^ 2 / 2) * τ ^ 2) := mul_le_mul
         (Real.exp_le_exp.mpr (by nlinarith [hr₁_le ξ]))
         (by linarith [Real.add_one_le_exp (-((ε ^ 2 / 2) * τ ^ 2))])
@@ -1121,7 +1128,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 private lemma integrable_dampedCauchyGaussian_orthogonal {N : ℕ} (v : Fin N → E) {ε δ : ℝ}
     (hε : 0 < ε) (hδ : 0 < δ) (ξ : sphere (0 : E) 1) :
-    Integrable (fun z : (ℝ ∙ (ξ : E))ᗮ ↦ dampedCauchyGaussian v ε δ z.1) := by
+    Integrable (fun z : (ℝ ∙ (ξ : E))ᗮ ↦ dampedCauchyGaussian v ε δ z.val) := by
   have hexp : Integrable (fun z : (ℝ ∙ (ξ : E))ᗮ ↦ Real.exp (-δ * ‖(z : E)‖ ^ 2)) :=
     ((GaussianFourier.integrable_cexp_neg_mul_sq_norm_add (V := (ℝ ∙ (ξ : E))ᗮ) (b := (δ : ℂ))
       (by simpa using hδ) 0 0).re).congr (ae_of_all _ fun z ↦ by
@@ -1130,11 +1137,11 @@ private lemma integrable_dampedCauchyGaussian_orthogonal {N : ℕ} (v : Fin N �
         Complex.exp_ofReal_re, neg_mul])
   refine (hexp.const_mul ((2 * Real.pi * ε ^ 2) ^ (-(Module.finrank ℝ E : ℝ) / 2))).mono'
     (((Real.continuous_exp.comp (continuous_const.mul (continuous_norm.pow 2))).mul
-      (continuous_smoothedCauchyGaussian v ε)).comp continuous_subtype_val).aestronglyMeasurable
+      (continuous_smoothedCauchyGaussian v ε)).comp continuous_subtypeVal).aestronglyMeasurable
     (ae_of_all _ fun z ↦ by
       dsimp only [dampedCauchyGaussian, Real.norm_eq_abs]; rw [abs_of_nonneg
-        (mul_pos (Real.exp_pos _) (smoothedCauchyGaussian_pos v hε z.1)).le, mul_comm]
-      exact mul_le_mul_of_nonneg_right (smoothedCauchyGaussian_le v ε z.1) (Real.exp_pos _).le)
+        (mul_pos (Real.exp_pos _) (smoothedCauchyGaussian_pos v hε z.val)).le, mul_comm]
+      exact mul_le_mul_of_nonneg_right (smoothedCauchyGaussian_le v ε z.val) (Real.exp_pos _).le)
 
 private noncomputable def dampedStarBody (hdim : 2 ≤ Module.finrank ℝ E) {N : ℕ} (v : Fin N → E)
     {ε δ : ℝ} (hε : 0 < ε) (hδ : 0 < δ) : StarBody E :=
@@ -1153,7 +1160,7 @@ private noncomputable def dampedStarBody (hdim : 2 ≤ Module.finrank ℝ E) {N 
       (fun θ ↦ ae_restrict_of_forall_mem measurableSet_Ioi fun r hr ↦
         norm_dampedSectionIntegrand_le v hε δ θ hr) ((integrableOn_rpow_mul_exp_neg_mul_sq hδ
         hgt).const_mul _) (ae_restrict_of_ae (ae_of_all _ fun r ↦ continuous_const.mul
-        (hcont_dc.comp (continuous_const.smul continuous_subtype_val)))))
+        (hcont_dc.comp (continuous_const.smul continuous_subtypeVal)))))
   ⟨Convex.starSetOfSphereFun (fun θ ↦ (n1 * dampedSectionFun v ε δ θ) ^ n1⁻¹),
     Convex.isStarBody_starSetOfSphereFun ((continuous_const.mul hcont_sec).rpow_const
       (fun _ ↦ Or.inr (inv_nonneg.mpr hn1_pos.le)))
@@ -1166,7 +1173,7 @@ private lemma isOriginSymmetric_dampedStarBody (hdim : 2 ≤ Module.finrank ℝ 
   rw [StarBody.isOriginSymmetric_iff_radialFun_neg]; intro θ
   have hn1_pos : (0 : ℝ) < (Module.finrank ℝ E : ℝ) - 1 := by
     have : (2 : ℝ) ≤ Module.finrank ℝ E := Nat.ofNat_le_cast.mpr hdim; linarith
-  have hneg : ((-θ : sphere (0 : E) 1) : E) = -θ.1 := rfl
+  have hneg : ((-θ : sphere (0 : E) 1) : E) = -θ.val := rfl
   have hpos : ∀ u : sphere (0 : E) 1, 0 ≤ (((Module.finrank ℝ E : ℝ) - 1) *
       dampedSectionFun v ε δ u) ^ ((Module.finrank ℝ E : ℝ) - 1)⁻¹ :=
     fun u ↦ (Real.rpow_pos_of_pos (mul_pos hn1_pos (dampedSectionFun_pos v hε hδ u)) _).le
@@ -1175,15 +1182,15 @@ private lemma isOriginSymmetric_dampedStarBody (hdim : 2 ≤ Module.finrank ℝ 
     change r ^ (Module.finrank ℝ E - 2) *
       dampedCauchyGaussian v ε δ (r • ((-θ : sphere (0 : E) 1) : E)) = _
     simp [hneg, dampedCauchyGaussian, norm_neg, smoothedCauchyGaussian_neg]
-  rw [← hneg]; change Convex.radialFun (Convex.starSetOfSphereFun _) (-θ).1 =
-    Convex.radialFun (Convex.starSetOfSphereFun _) θ.1
+  rw [← hneg]; change Convex.radialFun (Convex.starSetOfSphereFun _) (-θ).val =
+    Convex.radialFun (Convex.starSetOfSphereFun _) θ.val
   rw [Convex.radialFun_starSetOfSphereFun hpos (-θ),
     Convex.radialFun_starSetOfSphereFun hpos θ, hsec_neg]
 
 private lemma radialFun_lutwakIntersectionBody_dampedStarBody (hdim : 2 ≤ Module.finrank ℝ E)
     {N : ℕ} (v : Fin N → E) {ε δ : ℝ} (hε : 0 < ε) (hδ : 0 < δ) (ξ : sphere (0 : E) 1) :
-    Convex.radialFun ((dampedStarBody hdim v hε hδ).lutwakIntersectionBody hdim : Set E) ξ.1 =
-      Real.pi * ∫ z : (ℝ ∙ (ξ : E))ᗮ, dampedCauchyGaussian v ε δ z.1 := by
+    Convex.radialFun ((dampedStarBody hdim v hε hδ).lutwakIntersectionBody hdim : Set E) ξ.val =
+      Real.pi * ∫ z : (ℝ ∙ (ξ : E))ᗮ, dampedCauchyGaussian v ε δ z.val := by
   have hnt : Nontrivial (ℝ ∙ (ξ : E))ᗮ := by
     apply Module.nontrivial_of_finrank_pos (R := ℝ)
     have hW := Submodule.finrank_add_finrank_orthogonal (ℝ ∙ (ξ : E))
@@ -1193,10 +1200,10 @@ private lemma radialFun_lutwakIntersectionBody_dampedStarBody (hdim : 2 ≤ Modu
   have hpos : ∀ u : sphere (0 : E) 1, 0 ≤ (((Module.finrank ℝ E : ℝ) - 1) *
       dampedSectionFun v ε δ u) ^ ((Module.finrank ℝ E : ℝ) - 1)⁻¹ :=
     fun u ↦ (Real.rpow_pos_of_pos (mul_pos hn1_pos (dampedSectionFun_pos v hε hδ u)) _).le
-  have hpow : ∀ θ : sphere (0 : E) 1, Convex.radialFun (dampedStarBody hdim v hε hδ : Set E) θ.1 ^
+  have hpow : ∀ θ : sphere (0 : E) 1, Convex.radialFun (dampedStarBody hdim v hε hδ : Set E) θ.val ^
       (Module.finrank ℝ E - 1) = ((Module.finrank ℝ E : ℝ) - 1) * dampedSectionFun v ε δ θ := by
     intro θ
-    change Convex.radialFun (Convex.starSetOfSphereFun _) θ.1 ^ (Module.finrank ℝ E - 1) = _
+    change Convex.radialFun (Convex.starSetOfSphereFun _) θ.val ^ (Module.finrank ℝ E - 1) = _
     rw [Convex.radialFun_starSetOfSphereFun hpos θ, ← Real.rpow_natCast _ (Module.finrank ℝ E - 1),
       ← Real.rpow_mul (mul_pos hn1_pos (dampedSectionFun_pos v hε hδ θ)).le,
       Nat.cast_sub (by omega : 1 ≤ Module.finrank ℝ E), Nat.cast_one,
@@ -1204,7 +1211,7 @@ private lemma radialFun_lutwakIntersectionBody_dampedStarBody (hdim : 2 ≤ Modu
   rw [StarBody.radialFun_lutwakIntersectionBody_eq_inv_mul_funkTransform, Convex.funkTransform_def]
   simp_rw [hpow, integral_const_mul, ← mul_assoc, inv_mul_cancel₀ hn1_pos.ne', one_mul]
   rw [TauCeti.integral_eq_integral_toSphere_integral_Ioi (μ := (volume : Measure (ℝ ∙ (ξ : E))ᗮ))
-    (fun z : (ℝ ∙ (ξ : E))ᗮ ↦ dampedCauchyGaussian v ε δ z.1)
+    (fun z : (ℝ ∙ (ξ : E))ᗮ ↦ dampedCauchyGaussian v ε δ z.val)
     (integrable_dampedCauchyGaussian_orthogonal v hε hδ ξ),
     mul_comm Real.pi _, ← integral_mul_const]
   refine integral_congr_ae (ae_of_all _ fun u ↦ ?_)
@@ -1269,7 +1276,7 @@ private lemma integrable_exp_smoothedCauchyGaussian_prod {N : ℕ} (v : Fin N �
 
 private lemma integral_orthogonal_smoothedCauchyGaussian (hdim : 2 ≤ Module.finrank ℝ E)
     {N : ℕ} (v : Fin N → E) {ε : ℝ} (hε : 0 < ε) (ξ : sphere (0 : E) 1) :
-    Real.pi * ∫ z : (ℝ ∙ (ξ : E))ᗮ, smoothedCauchyGaussian v ε z.1 = phiFun v ε ξ := by
+    Real.pi * ∫ z : (ℝ ∙ (ξ : E))ᗮ, smoothedCauchyGaussian v ε z.val = phiFun v ε ξ := by
   have hdimW : Module.finrank ℝ (ℝ ∙ (ξ : E))ᗮ = Module.finrank ℝ E - 1 := by
     have hW := Submodule.finrank_add_finrank_orthogonal (ℝ ∙ (ξ : E))
     rw [finrank_span_singleton (StarBody.ne_zero_of_sphere_one ξ)] at hW; omega
@@ -1296,15 +1303,15 @@ private lemma integral_orthogonal_smoothedCauchyGaussian (hdim : 2 ≤ Module.fi
 
 private lemma tendstoUniformly_damped_to_phi (hdim : 2 ≤ Module.finrank ℝ E) {N : ℕ}
     (v : Fin N → E) {ε r₁ : ℝ} (hε : 0 < ε) (hr₁ : 0 < r₁)
-    (hr₁_le : ∀ ξ : sphere (0 : E) 1, r₁ ≤ (symmZonotope Finset.univ v).innerSupportFun ξ.1) :
+    (hr₁_le : ∀ ξ : sphere (0 : E) 1, r₁ ≤ (symmZonotope Finset.univ v).innerSupportFun ξ.val) :
     TendstoUniformly (fun m : ℕ ↦ fun ξ : sphere (0 : E) 1 ↦ Convex.radialFun
       ((dampedStarBody hdim v hε (show 0 < (1 : ℝ) / ((m : ℝ) + 1) by
-        positivity)).lutwakIntersectionBody hdim : Set E) ξ.1) (phiFun v ε) atTop := by
+        positivity)).lutwakIntersectionBody hdim : Set E) ξ.val) (phiFun v ε) atTop := by
   have := isCompact_iff_compactSpace.mp (isCompact_sphere (0 : E) 1)
   have hcont_phi : Continuous (phiFun v ε) := by
     refine continuous_of_dominated (bound := fun τ : ℝ ↦ Real.exp (-r₁ * τ))
       (fun ξ ↦ ((by fun_prop : Continuous fun τ : ℝ ↦ Real.exp (-(ε ^ 2 / 2) * τ ^ 2 -
-        τ * (symmZonotope Finset.univ v).innerSupportFun ξ.1)).aestronglyMeasurable).restrict)
+        τ * (symmZonotope Finset.univ v).innerSupportFun ξ.val)).aestronglyMeasurable).restrict)
       (fun ξ ↦ ?_) (integrableOn_exp_mul_Ioi (a := -r₁) (by linarith) 0)
       (ae_restrict_of_ae (ae_of_all _ fun _ ↦ by simp_rw [innerSupportFun_symmZonotope]; fun_prop))
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with τ (hτ : 0 < τ)
@@ -1319,34 +1326,34 @@ private lemma tendstoUniformly_damped_to_phi (hdim : 2 ≤ Module.finrank ℝ E)
       (integrable_dampedCauchyGaussian_orthogonal v hε (by positivity) ξ)
       (integrable_dampedCauchyGaussian_orthogonal v hε (by positivity) ξ) fun z ↦
         mul_le_mul_of_nonneg_right (Real.exp_le_exp.mpr ?_)
-          (smoothedCauchyGaussian_pos v hε z.1).le) Real.pi_pos.le
+          (smoothedCauchyGaussian_pos v hε z.val).le) Real.pi_pos.le
     nlinarith [one_div_le_one_div_of_le (by positivity : (0 : ℝ) < (m : ℝ) + 1)
-      (by gcongr : (m : ℝ) + 1 ≤ (k : ℝ) + 1), sq_nonneg ‖z.1‖]
+      (by gcongr : (m : ℝ) + 1 ≤ (k : ℝ) + 1), sq_nonneg ‖z.val‖]
   · rw [← integral_orthogonal_smoothedCauchyGaussian hdim v hε ξ]
     simp_rw [radialFun_lutwakIntersectionBody_dampedStarBody]
     refine tendsto_const_nhds.mul (tendsto_integral_of_dominated_convergence
-      (fun z : (ℝ ∙ (ξ : E))ᗮ ↦ smoothedCauchyGaussian v ε z.1)
+      (fun z : (ℝ ∙ (ξ : E))ᗮ ↦ smoothedCauchyGaussian v ε z.val)
       (fun m ↦ (((Real.continuous_exp.comp (continuous_const.mul (continuous_norm.pow 2))).mul
-        (continuous_smoothedCauchyGaussian v ε)).comp continuous_subtype_val).aestronglyMeasurable)
+        (continuous_smoothedCauchyGaussian v ε)).comp continuous_subtypeVal).aestronglyMeasurable)
       ((integrable_exp_smoothedCauchyGaussian_prod v hε ξ).integral_prod_left.const_mul _)
       (fun m ↦ ae_of_all _ fun z ↦ by
         dsimp only [dampedCauchyGaussian]; rw [Real.norm_of_nonneg
-          (mul_pos (Real.exp_pos _) (smoothedCauchyGaussian_pos v hε z.1)).le]
-        exact mul_le_of_le_one_left (smoothedCauchyGaussian_pos v hε z.1).le
+          (mul_pos (Real.exp_pos _) (smoothedCauchyGaussian_pos v hε z.val)).le]
+        exact mul_le_of_le_one_left (smoothedCauchyGaussian_pos v hε z.val).le
           (Real.exp_le_one_iff.mpr (mul_nonpos_of_nonpos_of_nonneg
             (neg_nonpos.mpr (by positivity)) (sq_nonneg _))))
       (ae_of_all _ fun z ↦ by
-        have htend0 : Tendsto (fun m : ℕ ↦ -((1 : ℝ) / ((m : ℝ) + 1)) * ‖z.1‖ ^ 2) atTop (𝓝 0) :=
-          by simpa using (tendsto_one_div_add_atTop_nhds_zero_nat.neg).mul_const (‖z.1‖ ^ 2)
+        have htend0 : Tendsto (fun m : ℕ ↦ -((1 : ℝ) / ((m : ℝ) + 1)) * ‖z.val‖ ^ 2) atTop (𝓝 0) :=
+          by simpa using (tendsto_one_div_add_atTop_nhds_zero_nat.neg).mul_const (‖z.val‖ ^ 2)
         simpa [dampedCauchyGaussian] using (Real.continuous_exp.continuousAt.tendsto.comp
-          htend0).mul_const (smoothedCauchyGaussian v ε z.1)))
+          htend0).mul_const (smoothedCauchyGaussian v ε z.val)))
 
 omit [MeasurableSpace E] [BorelSpace E] in
 private lemma abs_innerSupportFun_sub_le_dist_sphere (K L : ConvexBody E) (ξ : sphere (0 : E) 1) :
-    |K.innerSupportFun ξ.1 - L.innerSupportFun ξ.1| ≤ dist K L := by
-  have hf_mem : InnerProductSpace.toDual ℝ E ξ.1 ∈ Metric.closedBall (0 : StrongDual ℝ E) 1 := by
+    |K.innerSupportFun ξ.val - L.innerSupportFun ξ.val| ≤ dist K L := by
+  have hf_mem : InnerProductSpace.toDual ℝ E ξ.val ∈ Metric.closedBall (0 : StrongDual ℝ E) 1 := by
     rw [mem_closedBall_zero_iff, LinearIsometryEquiv.norm_map]
-    exact (mem_sphere_zero_iff_norm.mp ξ.2).le
+    exact (mem_sphere_zero_iff_norm.mp ξ.property).le
   rw [K.innerSupportFun_eq_supportFun_toDual, L.innerSupportFun_eq_supportFun_toDual,
     ← radstromEmbedding_apply K ⟨_, hf_mem⟩, ← radstromEmbedding_apply L ⟨_, hf_mem⟩,
     ← Real.dist_eq, ← isometry_radstromEmbedding.dist_eq K L]
@@ -1365,11 +1372,12 @@ private lemma isIntersectionBody_polarBody_of_symmZonotope (hdim : 2 ≤ Module.
   refine ⟨hP_pol_sym.toStarBody _, fun η hη ↦ ?_⟩
   obtain ⟨r₁, hr₁, hr₁_sub⟩ :=
     Metric.nhds_basis_closedBall.mem_iff.mp (mem_interior_iff_mem_nhds.mp hP0)
-  have hr₁_le : ∀ ξ : sphere (0 : E) 1, r₁ ≤ P.innerSupportFun ξ.1 := fun ξ ↦ by
-    have hmem : r₁ • ξ.1 ∈ P := hr₁_sub (by rw [mem_closedBall_zero_iff, norm_smul,
-      Real.norm_of_nonneg hr₁.le, mem_sphere_zero_iff_norm.mp ξ.2, mul_one])
-    simpa [real_inner_smul_left, real_inner_self_eq_norm_sq, mem_sphere_zero_iff_norm.mp ξ.2] using
-      P.inner_le_innerSupportFun ξ.1 hmem
+  have hr₁_le : ∀ ξ : sphere (0 : E) 1, r₁ ≤ P.innerSupportFun ξ.val := fun ξ ↦ by
+    have hmem : r₁ • ξ.val ∈ P := hr₁_sub (by rw [mem_closedBall_zero_iff, norm_smul,
+      Real.norm_of_nonneg hr₁.le, mem_sphere_zero_iff_norm.mp ξ.property, mul_one])
+    simpa [real_inner_smul_left, real_inner_self_eq_norm_sq, mem_sphere_zero_iff_norm.mp
+        ξ.property] using
+      P.inner_le_innerSupportFun ξ.val hmem
   let ε : ℝ := Real.sqrt (η * r₁ ^ 3 / 4); have hε : 0 < ε := Real.sqrt_pos.mpr (by positivity)
   have hε_bound : ε ^ 2 / r₁ ^ 3 ≤ η / 4 := by
     rw [Real.sq_sqrt (by positivity), show η * r₁ ^ 3 / 4 / r₁ ^ 3 = η / 4 by field_simp [hr₁.ne']]
@@ -1379,17 +1387,17 @@ private lemma isIntersectionBody_polarBody_of_symmZonotope (hdim : 2 ≤ Module.
   refine ⟨L, isOriginSymmetric_dampedStarBody hdim v hε (by positivity : 0 < δ),
     lt_of_le_of_lt ((StarBody.radialDist_le_iff (by positivity)).mpr fun ξ ↦ ?_)
       (by linarith : (3 / 4 : ℝ) * η < η)⟩
-  have hm_ξ : |phiFun v ε ξ - Convex.radialFun (L.lutwakIntersectionBody hdim : Set E) ξ.1| <
+  have hm_ξ : |phiFun v ε ξ - Convex.radialFun (L.lutwakIntersectionBody hdim : Set E) ξ.val| <
       η / 4 := by simpa [Real.dist_eq, L, δ] using hm ξ
-  calc |Convex.radialFun (P_pol.toStarBody (P.zero_mem_interior_polarBody hP0) : Set E) ξ.1 -
-          Convex.radialFun (L.lutwakIntersectionBody hdim : Set E) ξ.1|
-      = |((P.innerSupportFun ξ.1)⁻¹ - phiFun v ε ξ) + (phiFun v ε ξ - Convex.radialFun
-          (L.lutwakIntersectionBody hdim : Set E) ξ.1)| := by
+  calc |Convex.radialFun (P_pol.toStarBody (P.zero_mem_interior_polarBody hP0) : Set E) ξ.val -
+          Convex.radialFun (L.lutwakIntersectionBody hdim : Set E) ξ.val|
+      = |((P.innerSupportFun ξ.val)⁻¹ - phiFun v ε ξ) + (phiFun v ε ξ - Convex.radialFun
+          (L.lutwakIntersectionBody hdim : Set E) ξ.val)| := by
         rw [coe_toStarBody,
           PaperLib.ConvexBody.radialFun_polarBody P hP0 (StarBody.ne_zero_of_sphere_one ξ)]
         ring_nf
-    _ ≤ |(P.innerSupportFun ξ.1)⁻¹ - phiFun v ε ξ| +
-          |phiFun v ε ξ - Convex.radialFun (L.lutwakIntersectionBody hdim : Set E) ξ.1| :=
+    _ ≤ |(P.innerSupportFun ξ.val)⁻¹ - phiFun v ε ξ| +
+          |phiFun v ε ξ - Convex.radialFun (L.lutwakIntersectionBody hdim : Set E) ξ.val| :=
         abs_add_le _ _
     _ ≤ ε ^ 2 / r₁ ^ 3 + η / 4 :=
         add_le_add (abs_inv_innerSupportFun_sub_phiFun_le v hr₁ hr₁_le ξ) hm_ξ.le
@@ -1404,12 +1412,13 @@ theorem IsZonoid.isIntersectionBody_polarBody (hdim : 2 ≤ Module.finrank ℝ E
   obtain ⟨r₀, hr₀_pos, hr₀_sub⟩ :=
     Metric.nhds_basis_closedBall.mem_iff.mp (mem_interior_iff_mem_nhds.mp hZ0)
   let r : ℝ := r₀ / 2; have hr_pos : 0 < r := half_pos hr₀_pos
-  have hZ_lower : ∀ ξ : sphere (0 : E) 1, 2 * r ≤ Z.innerSupportFun ξ.1 := fun ξ ↦ by
-    have hmem : (2 * r) • ξ.1 ∈ Z := hr₀_sub (by
+  have hZ_lower : ∀ ξ : sphere (0 : E) 1, 2 * r ≤ Z.innerSupportFun ξ.val := fun ξ ↦ by
+    have hmem : (2 * r) • ξ.val ∈ Z := hr₀_sub (by
       rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg (by positivity),
-        mem_sphere_zero_iff_norm.mp ξ.2, mul_one]; dsimp [r]; linarith)
-    simpa [real_inner_smul_left, real_inner_self_eq_norm_sq, mem_sphere_zero_iff_norm.mp ξ.2] using
-      Z.inner_le_innerSupportFun ξ.1 hmem
+        mem_sphere_zero_iff_norm.mp ξ.property, mul_one]; dsimp [r]; linarith)
+    simpa [real_inner_smul_left, real_inner_self_eq_norm_sq, mem_sphere_zero_iff_norm.mp
+        ξ.property] using
+      Z.inner_le_innerSupportFun ξ.val hmem
   have hP_exists : ∀ k : ℕ, ∃ P : ConvexBody E, (∃ (N : ℕ) (v : Fin N → E),
       P = symmZonotope Finset.univ v) ∧ dist P Z < min r (1 / ((k : ℝ) + 1)) := fun k ↦ by
     rw [isZonoid_iff, Metric.mem_closure_iff] at hZ
@@ -1427,12 +1436,13 @@ theorem IsZonoid.isIntersectionBody_polarBody (hdim : 2 ≤ Module.finrank ℝ E
       let ξ : sphere (0 : E) 1 := ⟨‖u‖⁻¹ • u, by rw [mem_sphere_zero_iff_norm, norm_smul,
         Real.norm_of_nonneg (inv_nonneg.mpr hu_pos.le), inv_mul_cancel₀ hu_pos.ne']⟩
       have hdiff_le := abs_innerSupportFun_sub_le_dist_sphere Z (P k) ξ
-      have hPk_ge : r ≤ (P k).innerSupportFun ξ.1 := by
+      have hPk_ge : r ≤ (P k).innerSupportFun ξ.val := by
         linarith [(abs_le.mp hdiff_le).2, hZ_lower ξ, dist_comm Z (P k),
           (lt_min_iff.mp (hP_dist k)).1]
-      calc r * ‖u‖ ≤ (P k).innerSupportFun ξ.1 * ‖u‖ := mul_le_mul_of_nonneg_right hPk_ge hu_pos.le
-        _ = (P k).innerSupportFun (‖u‖ • ξ.1) := by
-            rw [mul_comm, (P k).innerSupportFun_smul_of_nonneg ξ.1 hu_pos.le]
+      calc r * ‖u‖ ≤ (P k).innerSupportFun ξ.val * ‖u‖ :=
+          mul_le_mul_of_nonneg_right hPk_ge hu_pos.le
+        _ = (P k).innerSupportFun (‖u‖ • ξ.val) := by
+            rw [mul_comm, (P k).innerSupportFun_smul_of_nonneg ξ.val hu_pos.le]
         _ = (P k).innerSupportFun u := by congr 1; simp [ξ, smul_smul, mul_inv_cancel₀ hu_pos.ne']
   let K : ℕ → StarBody E := fun k ↦
     ((P k).polarBody (hP_int k)).toStarBody ((P k).zero_mem_interior_polarBody (hP_int k))
@@ -1449,13 +1459,13 @@ theorem IsZonoid.isIntersectionBody_polarBody (hdim : 2 ≤ Module.finrank ℝ E
     (StarBody.radialDist_le_iff (by positivity)).mpr fun ξ ↦ by
       have hdiff_le := abs_innerSupportFun_sub_le_dist_sphere (P k) Z ξ
       have hdist_lt : dist (P k) Z < r := (hP_dist k).trans_le (min_le_left _ _)
-      have hZ_ge : 2 * r ≤ Z.innerSupportFun ξ.1 := hZ_lower ξ
-      have hPk_ge : r ≤ (P k).innerSupportFun ξ.1 := by linarith [(abs_le.mp hdiff_le).1]
-      have hZ_pos : 0 < Z.innerSupportFun ξ.1 := by linarith
-      have hPk_pos : 0 < (P k).innerSupportFun ξ.1 := by linarith
+      have hZ_ge : 2 * r ≤ Z.innerSupportFun ξ.val := hZ_lower ξ
+      have hPk_ge : r ≤ (P k).innerSupportFun ξ.val := by linarith [(abs_le.mp hdiff_le).1]
+      have hZ_pos : 0 < Z.innerSupportFun ξ.val := by linarith
+      have hPk_pos : 0 < (P k).innerSupportFun ξ.val := by linarith
       have hne := StarBody.ne_zero_of_sphere_one ξ
-      change |Convex.radialFun (Z.polarBody hZ0 : Set E) ξ.1 -
-          Convex.radialFun ((P k).polarBody (hP_int k) : Set E) ξ.1| ≤ _
+      change |Convex.radialFun (Z.polarBody hZ0 : Set E) ξ.val -
+          Convex.radialFun ((P k).polarBody (hP_int k) : Set E) ξ.val| ≤ _
       rw [PaperLib.ConvexBody.radialFun_polarBody Z hZ0 hne,
         PaperLib.ConvexBody.radialFun_polarBody (P k) (hP_int k) hne,
         inv_sub_inv hZ_pos.ne' hPk_pos.ne', abs_div, abs_of_pos (mul_pos hZ_pos hPk_pos)]

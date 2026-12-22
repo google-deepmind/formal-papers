@@ -38,6 +38,12 @@ small-variance uniform convergence, joint continuity on $\mathbb{R}^3$, and infi
   `ProbabilityTheory.tendstoUniformly_gaussianSmoothedMin_nhdsWithin_zero`,
   `ProbabilityTheory.continuous_gaussianSmoothedMin`,
   `ProbabilityTheory.tendstoUniformlyOn_gaussianSmoothedMin_threshold_atTop`.
+
+## References
+
+* Mutaz Melhem, Christiana Chamon, Shahriar Ferdous, Laszlo B. Kish, *AC Loop Current Attacks
+  Against The KLJN Secure Key Exchange Scheme*, arXiv:2005.11002 (2020) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -59,10 +65,7 @@ private lemma integral_Ioi_mul_gaussianPDFReal_zero_one (b : ℝ) :
       (z * gaussianPDFReal 0 1 z) z := fun z _ ↦ by
     convert (hasDerivAt_gaussianPDFReal 0 1 z).neg using 1; simp
   have hpdf : Tendsto (gaussianPDFReal 0 1) atTop (𝓝 0) :=
-    squeeze_zero' (Eventually.of_forall (gaussianPDFReal_nonneg 0 1))
-      ((eventually_ge_atTop (1 : ℝ)).mono fun x hx ↦
-        le_mul_of_one_le_left (gaussianPDFReal_nonneg 0 1 x) hx)
-      (tendsto_mul_gaussianPDFReal_zero_one_cocompact.mono_left atTop_le_cocompact)
+    (tendsto_gaussianPDFReal_cocompact 0 1).mono_left atTop_le_cocompact
   have hlim : Tendsto (fun t ↦ -gaussianPDFReal 0 1 t) atTop (𝓝 0) := by
     simpa using hpdf.neg
   simpa using integral_Ioi_of_hasDerivAt_of_tendsto' hd
@@ -304,10 +307,7 @@ theorem tendsto_gaussianLocScalePDF_atTop (b c : ℝ) :
     Tendsto (fun a ↦ gaussianLocScalePDF a b c) atTop (𝓝 0) := by
   by_cases hc : 0 < c
   · have hpdf : Tendsto (gaussianPDFReal 0 1) atTop (𝓝 0) :=
-      squeeze_zero' (Eventually.of_forall (gaussianPDFReal_nonneg 0 1))
-        ((eventually_ge_atTop (1 : ℝ)).mono fun x hx ↦
-          le_mul_of_one_le_left (gaussianPDFReal_nonneg 0 1 x) hx)
-        (tendsto_mul_gaussianPDFReal_zero_one_cocompact.mono_left atTop_le_cocompact)
+      (tendsto_gaussianPDFReal_cocompact 0 1).mono_left atTop_le_cocompact
     simpa using ((hpdf.comp
       ((tendsto_id.atTop_add tendsto_const_nhds).atTop_mul_const (inv_pos.mpr hc))).const_mul
       (1 / c)).congr fun a ↦ (gaussianLocScalePDF_of_pos hc a b).symm
@@ -405,7 +405,7 @@ theorem abs_mul_gaussianPDFReal_zero_one_le (z : ℝ) :
     exact (mul_le_mul_of_nonneg_right hexp_z (Real.exp_pos _).le).trans_eq
       (by rw [← Real.exp_add]; congr 1; ring)
   have hsqrt_e : √(Real.exp 1) = Real.exp (1 / 2) := by
-    rw [show Real.exp 1 = Real.exp (1 / 2) ^ 2 by rw [← Real.exp_nat_mul]; congr 1; ring,
+    rw [show Real.exp 1 = Real.exp (1 / 2) ^ 2 by rw [← exp_natCast_mul]; congr 1; ring,
       Real.sqrt_sq (Real.exp_pos _).le]
   calc |z| * ((√(2 * Real.pi))⁻¹ * Real.exp (-(z ^ 2 / 2)))
       ≤ (√(2 * Real.pi))⁻¹ * Real.exp (-1 / 2) := by
@@ -521,7 +521,7 @@ lemma lipschitzWith_gaussianLocScaleCDF_mul_mean (a : ℝ) {u : ℝ} (hu : 0 ≤
         (-gaussianLocScalePDF a x √u * u) x :=
       fun x ↦ (hasDerivAt_gaussianLocScaleCDF_mean hc a x).mul_const u
     refine lipschitzWith_of_nnNorm_deriv_le (fun x ↦ (hdiff x).differentiableAt) fun x ↦
-      Subtype.mk_le_mk.mpr ?_
+      NNReal.mk_le_mk.mpr ?_
     rw [Real.norm_eq_abs, (hdiff x).deriv, abs_mul, abs_neg,
       abs_of_nonneg (gaussianLocScalePDF_nonneg a x √u), abs_of_pos hu_pos]
     calc gaussianLocScalePDF a x √u * u
@@ -763,7 +763,7 @@ lemma lipschitzOnWith_gaussianSmoothedMin_var (n x : ℝ) {ε : ℝ} (hε : 0 < 
       (fun u ↦ gaussianSmoothedMin n x u) (Set.Ici ε) := by
   refine (convex_Ici ε).lipschitzOnWith_of_nnNorm_deriv_le
     (fun u hu ↦ (hasDerivAt_gaussianSmoothedMin_var (hε.trans_le hu) n x).differentiableAt)
-    fun u hu ↦ Subtype.mk_le_mk.mpr ?_
+    fun u hu ↦ NNReal.mk_le_mk.mpr ?_
   have hu_pos : 0 < u := hε.trans_le hu
   rw [Real.norm_eq_abs, (hasDerivAt_gaussianSmoothedMin_var hu_pos n x).deriv, abs_mul, abs_neg,
     abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2),

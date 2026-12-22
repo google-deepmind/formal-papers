@@ -44,6 +44,11 @@ $W_{P, \omega}(t)$ for every natural labeling $\omega$.
   `Order.coeff_orderPolytopeHStarPoly_nonneg`: Stanley's $P$-partition decomposition via stable
   sorting, the Ehrhart–Eulerian identity $h^*(\mathcal{O}(P); t) = W_{P, \omega}(t)$, independence
   of natural labeling, rationality of the Ehrhart series, and nonnegativity of $h^*$-coefficients.
+
+## References
+
+* Alexander Lazar, Svante Linusson, *Set-Valued Catalan Combinatorics*, arXiv:2410.04860 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -488,8 +493,8 @@ private def sigmaCompatibleEquivOrderEmbedding {n k : ℕ} (σ : Equiv.Perm (Fin
       (Fin n ↪o Fin (k + n - σ.descentCount)) where
   toFun h :=
     OrderEmbedding.ofStrictMono
-      (fun i ↦ ⟨(h.1 i : ℕ) + ascentPrefixCount σ i, by
-        have h1 : (h.1 i : ℕ) ≤ k := Nat.le_of_lt_succ (h.1 i).isLt
+      (fun i ↦ ⟨(h.val i : ℕ) + ascentPrefixCount σ i, by
+        have h1 : (h.val i : ℕ) ≤ k := Nat.le_of_lt_succ (h.val i).isLt
         have h2 := ascentPrefixCount_add_descentCount_le σ i
         have hi : (i : ℕ) < n := i.isLt
         omega⟩)
@@ -497,10 +502,10 @@ private def sigmaCompatibleEquivOrderEmbedding {n k : ℕ} (σ : Equiv.Perm (Fin
         simp only [Fin.lt_def]
         rw [ascentPrefixCount_succ σ i hi]
         by_cases hdes : σ.IsDescentAt i
-        · have hlt : (h.1 i : ℕ) < (h.1 ⟨(i : ℕ) + 1, hi⟩ : ℕ) := h.2.2 i hi hdes
+        · have hlt : (h.val i : ℕ) < (h.val ⟨(i : ℕ) + 1, hi⟩ : ℕ) := h.property.2 i hi hdes
           simp only [hdes, ↓reduceIte, add_zero]; omega
-        · have hle : (h.1 i : ℕ) ≤ (h.1 ⟨(i : ℕ) + 1, hi⟩ : ℕ) :=
-            h.2.1 (Fin.le_def.mpr (Nat.le_succ (i : ℕ)))
+        · have hle : (h.val i : ℕ) ≤ (h.val ⟨(i : ℕ) + 1, hi⟩ : ℕ) :=
+            h.property.1 (Fin.le_def.mpr (Nat.le_succ (i : ℕ)))
           simp only [hdes, ↓reduceIte]; omega)
   invFun e :=
     ⟨fun i ↦ ⟨(e i : ℕ) - ascentPrefixCount σ i, by
@@ -543,7 +548,7 @@ private def orderEmbeddingFinEquivPowersetCard (n m : ℕ) :
   where
   toFun e :=
     ⟨Finset.univ.map e.toEmbedding, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, by simp⟩⟩
-  invFun s := s.1.orderEmbOfFin (Finset.mem_powersetCard.mp s.2).2
+  invFun s := s.val.orderEmbOfFin (Finset.mem_powersetCard.mp s.property).2
   left_inv e :=
     (Finset.orderEmbOfFin_unique' _ fun i ↦ Finset.mem_map.mpr ⟨i, Finset.mem_univ i, rfl⟩).symm
   right_inv s := by ext x; simp [Finset.map_orderEmbOfFin_univ]
@@ -615,15 +620,15 @@ private lemma isStable_of_isSigmaCompatible {n k : ℕ} {σ : Equiv.Perm (Fin n)
 private def orderHomEquivSigmaCompatible {P : Type*} [PartialOrder P] {n k : ℕ}
     {ω : P ≃ Fin n} (hω : IsNaturalLabeling ω) :
     (P →o Fin (k + 1)) ≃
-      Σ σ : jordanHolderSet P ω, {h : Fin n → Fin (k + 1) // IsSigmaCompatible σ.1 h} where
+      Σ σ : jordanHolderSet P ω, {h : Fin n → Fin (k + 1) // IsSigmaCompatible σ.val h} where
   toFun f :=
     ⟨⟨Tuple.sort (f ∘ ω.symm), sort_mem_jordanHolderSet hω f⟩,
       ⟨(f ∘ ω.symm) ∘ Tuple.sort (f ∘ ω.symm), isSigmaCompatible_comp_sort (f ∘ ω.symm)⟩⟩
   invFun p :=
-    { toFun := fun x ↦ p.2.1 (p.1.1.symm (ω x))
+    { toFun := fun x ↦ p.2.val (p.1.val.symm (ω x))
       monotone' := fun x y hxy ↦
         (eq_or_lt_of_le hxy).elim (fun h ↦ h ▸ le_rfl) fun hlt ↦
-          p.2.2.1 (mem_jordanHolderSet.mp p.1.2 hlt).le }
+          p.2.property.1 (mem_jordanHolderSet.mp p.1.property hlt).le }
   left_inv f := DFunLike.ext _ _ fun x ↦ by simp
   right_inv p := by
     rcases p with ⟨⟨σ, hσ⟩, ⟨h, hcompat⟩⟩
@@ -635,7 +640,7 @@ private def orderHomEquivSigmaCompatible {P : Type*} [PartialOrder P] {n k : ℕ
     have hmk : ∀ (τ : Equiv.Perm (Fin n)) (hτ : τ ∈ jordanHolderSet P ω)
         (f' : Fin n → Fin (k + 1)) (hf' : IsSigmaCompatible τ f'), τ = σ → f' = h →
         (⟨⟨τ, hτ⟩, ⟨f', hf'⟩⟩ :
-          Σ s : jordanHolderSet P ω, {h : Fin n → Fin (k + 1) // IsSigmaCompatible s.1 h}) =
+          Σ s : jordanHolderSet P ω, {h : Fin n → Fin (k + 1) // IsSigmaCompatible s.val h}) =
           ⟨⟨σ, hσ⟩, ⟨h, hcompat⟩⟩ := by
       rintro _ _ _ _ rfl rfl; rfl
     refine hmk _ _ _ _

@@ -597,8 +597,8 @@ theorem rvSimplexMeasure_projAction_image [DecidableEq 𝒜] [Nonempty 𝒜] {A 
         ∂(rvSimplexMeasure 𝒜) := by
   have hdet_ne : A.det ≠ 0 := by
     intro h; rw [h] at hdet; simp at hdet
-  let T : (𝒜 → ℝ) →ₗ[ℝ] (𝒜 → ℝ) := Matrix.toLin' A
-  have hTdet : LinearMap.det T ≠ 0 := by rw [LinearMap.det_toLin']; exact hdet_ne
+  let T : (𝒜 → ℝ) →ₗ[ℝ] (𝒜 → ℝ) := A.mulVecLin
+  have hTdet : LinearMap.det T ≠ 0 := by rw [Matrix.det_mulVecLin]; exact hdet_ne
   let e : (𝒜 → ℝ) ≃L[ℝ] (𝒜 → ℝ) := (T.equivOfDetNeZero hTdet).toContinuousLinearEquiv
   have he_apply : ∀ x, e x = A *ᵥ x := fun _ ↦ rfl
   have hcone_eq : rvConeOver (rvProjAction A '' S) = e '' rvConeOver S := by
@@ -666,7 +666,7 @@ theorem rvSimplexMeasure_projAction_image [DecidableEq 𝒜] [Nonempty 𝒜] {A 
             LinearMap.id := LinearMap.ext fun v ↦ e.apply_symm_apply v
         rw [hc, LinearMap.det_id]
       have h1 : |LinearMap.det (e : (𝒜 → ℝ) →ₗ[ℝ] (𝒜 → ℝ))| = 1 := by
-        have : LinearMap.det (e : (𝒜 → ℝ) →ₗ[ℝ] (𝒜 → ℝ)) = A.det := LinearMap.det_toLin' A
+        have : LinearMap.det (e : (𝒜 → ℝ) →ₗ[ℝ] (𝒜 → ℝ)) = A.det := Matrix.det_mulVecLin A
         rw [this, hdet]
       have h2 := congrArg abs hmul
       rw [abs_mul, h1, one_mul, abs_one] at h2

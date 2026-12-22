@@ -41,6 +41,12 @@ Fourier positivity criterion for even convex decreasing functions on `(0, ∞)`.
 * `MeasureTheory.fourierTransformC_pos_of_even_convex_decreasing`,
   `MeasureTheory.fourierTransformC_pos_exp_neg_abs_witness`: Pólya's Fourier positivity criterion
   for even functions decreasing and strictly convex on `(0, ∞)`, with an exponential witness.
+
+## References
+
+* Chiara Amorino, Denis Belomestny, Vytautė Pilipauskaitė, Mark Podolskij, Shi-Yuan Zhou,
+  *Polynomial rates via deconvolution for nonparametric estimation in McKean-Vlasov SDEs*,
+  arXiv:2401.04667 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -323,7 +329,7 @@ theorem integral_norm_sq_fourierTransformC_horizontalLine {f : ℝ → ℂ} {a :
   have hrhs : ∫ x : ℝ, ‖g x‖ ^ 2 = ∫ x : ℝ, Real.exp (-2 * a * x) * ‖f x‖ ^ 2 := by
     refine integral_congr_ae (.of_forall fun x ↦ ?_)
     dsimp only [g]; rw [norm_smul, mul_pow, Real.norm_of_nonneg (Real.exp_pos _).le,
-      ← Real.exp_nat_mul]; congr 2; ring
+      ← Real.exp_natCast_mul]; congr 2; ring
   rw [hlhs, hf₁.integral_norm_sq_bochnerFourier_eq hf₂, hrhs]
 
 /-- **Shifted-line Parseval identity**: if `x ↦ exp (±a * x) • f x` both belong to `L¹(ℝ) ∩ L²(ℝ)`,
@@ -486,7 +492,7 @@ private lemma norm_cexp_mul_fourierTransformC_le_quadrantI {f : ℝ → ℂ}
                 rw [sub_zero]
                 exact div_lt_div_of_pos_left Real.pi_pos (sub_pos.mpr hδ_lt) (sub_lt_self _ hδ_pos)
         · have hexp_2 : (Real.exp η.re) ^ 2 ≤ Real.exp (2 * |η.re|) := by
-            rw [← Real.exp_nat_mul]; simp only [Nat.cast_ofNat, Real.exp_le_exp]
+            rw [← Real.exp_natCast_mul]; simp only [Nat.cast_ofNat, Real.exp_le_exp]
             exact mul_le_mul_of_nonneg_left (le_abs_self _) zero_le_two
           have hexp_im : (Complex.exp η).im ^ 2 ≤ Real.exp (2 * |η.re|) := by
             have h1 : |(Complex.exp η).im| ≤ Real.exp η.re :=
@@ -722,7 +728,7 @@ theorem hardy_uncertainty_eq {f : ℝ → ℂ} (hf_meas : AEStronglyMeasurable f
     calc ‖h x‖ ^ 2 ≤ ((C + ‖A‖) * Real.exp (-α * x ^ 2)) ^ 2 :=
           pow_le_pow_left₀ (norm_nonneg _) (hh_bd x) 2
       _ = (C + ‖A‖) ^ 2 * Real.exp (-(2 * α) * x ^ 2) := by
-          rw [mul_pow, ← Real.exp_nat_mul]; congr 2; ring
+          rw [mul_pow, ← Real.exp_natCast_mul]; congr 2; ring
   have hboch_zero (ξ : ℝ) : bochnerFourier h ξ = 0 := by
     have hpi_ne : (Real.sqrt (2 * Real.pi) : ℂ) ≠ 0 :=
       Complex.ofReal_ne_zero.mpr (Real.sqrt_ne_zero'.mpr (by positivity))

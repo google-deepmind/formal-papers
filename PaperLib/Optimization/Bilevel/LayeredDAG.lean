@@ -266,7 +266,7 @@ theorem convex_setOf_isUnitFlow (G : LayeredDAG Hom) :
   rintro w₁ hw₁ w₂ hw₂ a b ha hb hab
   rw [Set.mem_ofPred_eq, isUnitFlow_iff] at hw₁ hw₂ ⊢
   refine ⟨fun e ↦ add_nonneg (mul_nonneg ha (hw₁.1 e)) (mul_nonneg hb (hw₂.1 e)), fun u ↦ ?_⟩
-  rw [toAssignment_add, toAssignment_smul, toAssignment_smul, TauCeti.excessAt_add,
+  rw [toAssignment_add, toAssignment_smul, toAssignment_smul, TauCeti.excessAt_add_apply,
     excessAt_smul, excessAt_smul, hw₁.2 u, hw₂.2 u, ← add_mul, hab, one_mul]
 
 /-- The indicator vector of any `root`–`sink` walk is a unit flow. -/
@@ -329,8 +329,8 @@ theorem isUnitFlow_iff_mem_convexHull_walkIndicator [∀ u v, DecidableEq (Hom u
   · intro hw
     obtain ⟨L, hpos, hsum, hdecomp⟩ := G.exists_convex_decomp_of_isUnitFlow hw
     refine mem_convexHull_of_exists_fintype (ι := Fin L.length)
-      (fun i ↦ (L[i.1]).1) (fun i ↦ walkIndicator (L[i.1]).2)
-      (fun i ↦ (hpos _ (List.getElem_mem _)).le) ?_ (fun i ↦ ⟨(L[i.1]).2, rfl⟩) ?_
+      (fun i ↦ (L[i.val]).1) (fun i ↦ walkIndicator (L[i.val]).2)
+      (fun i ↦ (hpos _ (List.getElem_mem _)).le) ?_ (fun i ↦ ⟨(L[i.val]).2, rfl⟩) ?_
     · rw [Fin.sum_univ_fun_getElem L Prod.fst, hsum]
     · ext a; simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
       rw [hdecomp a, Fin.sum_univ_fun_getElem L (fun pw ↦ pw.1 * walkIndicator pw.2 a)]

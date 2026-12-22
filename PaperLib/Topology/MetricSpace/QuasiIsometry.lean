@@ -522,7 +522,7 @@ theorem not_isQuasiIsometric_Icc_zero_one_real :
   have hIcc : BoundedSpace (Icc (0 : ℝ) 1) :=
     boundedSpace_iff.mpr ⟨1, fun a b ↦ by
       rw [Subtype.dist_eq]
-      simpa only [sub_zero] using Real.dist_le_of_mem_Icc a.2 b.2⟩
+      simpa only [sub_zero] using Real.dist_le_of_mem_Icc a.property b.property⟩
   have hR : BoundedSpace ℝ := h.boundedSpace_iff.mp hIcc
   obtain ⟨C, hC⟩ := boundedSpace_iff.mp hR
   have hpos : 0 < |C| + 1 := by positivity

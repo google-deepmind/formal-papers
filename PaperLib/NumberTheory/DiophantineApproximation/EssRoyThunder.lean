@@ -203,22 +203,22 @@ private theorem prod_absSuccessiveInf_le_prod_twistedHeight {E : Type*} [Field E
     (hL : ∀ v, LinearIndependent K (L v)) (hLfin : (Set.range L).Finite)
     {c : Place K → Fin n → ℝ} (hc : HasFiniteSupport c) {Q : ℝ} (hQ : 0 < Q)
     {x : Fin n → Fin n → E} (hx : LinearIndependent E x) :
-    ∏ j : Fin n, absSuccessiveInf L c Q (j.1 + 1) ≤
+    ∏ j : Fin n, absSuccessiveInf L c Q (j.val + 1) ≤
       ∏ j : Fin n, twistedHeight (pullbackForms K E L) (pullbackWeights K E c) Q (x j) := by
   let f : Fin n → ℝ :=
     fun j ↦ twistedHeight (pullbackForms K E L) (pullbackWeights K E c) Q (x j)
   let σ : Equiv.Perm (Fin n) := Tuple.sort f
   have hmono : Monotone (f ∘ σ) := Tuple.monotone_sort f
-  calc ∏ j : Fin n, absSuccessiveInf L c Q (j.1 + 1)
+  calc ∏ j : Fin n, absSuccessiveInf L c Q (j.val + 1)
       ≤ ∏ j : Fin n, f (σ j) := by
         refine Finset.prod_le_prod_of_nonneg_of_le
-          (fun j _ ↦ absSuccessiveInf_nonneg L c Q (j.1 + 1)) fun j _ ↦ ?_
-        let ι : Fin (j.1 + 1) → Fin n := fun i ↦ σ ⟨i.1, by omega⟩
+          (fun j _ ↦ absSuccessiveInf_nonneg L c Q (j.val + 1)) fun j _ ↦ ?_
+        let ι : Fin (j.val + 1) → Fin n := fun i ↦ σ ⟨i.val, by omega⟩
         have hι : Function.Injective ι := fun a b hab ↦
           Fin.ext (by simpa using congrArg Fin.val (σ.injective hab))
-        exact absSuccessiveInf_le_of_linearIndependent hL hLfin hc hQ j.2
+        exact absSuccessiveInf_le_of_linearIndependent hL hLfin hc hQ j.isLt
           (hx.comp ι hι) (twistedHeight_nonneg hQ.le _) fun i ↦
-            hmono (show (⟨i.1, by omega⟩ : Fin n) ≤ j by exact Fin.mk_le_mk.mpr (by omega))
+            hmono (show (⟨i.val, by omega⟩ : Fin n) ≤ j by exact Fin.mk_le_mk.mpr (by omega))
     _ = ∏ j : Fin n, f j := Equiv.prod_comp σ f
 
 /-- Row-elimination determinant identity for eliminating column `0` using pivot row `i₀`. -/
@@ -352,7 +352,7 @@ private theorem normAbs_add_le_archTwoFactor_mul_max {E : Type*} [Field E] [Numb
     set δ : ℝ := (wp.mult : ℝ) / (Module.finrank ℚ E : ℝ)
     have hδ : 0 ≤ δ := by positivity
     have htri : wp (a + b) ≤ 2 * max (wp a) (wp b) := by
-      have h1 : wp (a + b) ≤ wp a + wp b := wp.1.add_le a b
+      have h1 : wp (a + b) ≤ wp a + wp b := wp.val.add_le a b
       linarith [le_max_left (wp a) (wp b), le_max_right (wp a) (wp b)]
     calc (wp (a + b)) ^ δ
         ≤ (2 * max (wp a) (wp b)) ^ δ := Real.rpow_le_rpow (apply_nonneg wp _) htri hδ
@@ -1001,8 +1001,8 @@ private theorem exists_embed_over_intermediateField
   have hfinE' : FiniteDimensional K E' := by
     have _ : FiniteDimensional K EF' := Module.Finite.trans F EF'
     exact LinearEquiv.finiteDimensional
-      ({ toFun := fun x ↦ ⟨x.1, x.2⟩
-         invFun := fun x ↦ ⟨x.1, x.2⟩
+      ({ toFun := fun x ↦ ⟨x.val, x.property⟩
+         invFun := fun x ↦ ⟨x.val, x.property⟩
          map_add' := fun _ _ ↦ rfl
          map_smul' := fun _ _ ↦ rfl } : EF' ≃ₗ[K] E')
   let _ : Algebra F E' := (IntermediateField.inclusion hFE').toRingHom.toAlgebra
@@ -1067,8 +1067,8 @@ private theorem exists_lift_vector_twistedHeight_le {m : ℕ}
     exact le_of_mul_le_mul_left hprod hM1_pos
   -- Realize a 2-basis of `(M, cM, 2)` over `F' / F`, then rescale to `![t', 1]`.
   let B : ℝ := 8 * (1 + ε) ^ 2 * Hy
-  have hltB : ∀ j : Fin 2, absSuccessiveInf M cM 2 (j.1 + 1) < B := fun j ↦ by
-    have hle := (absSuccessiveInf_mono M cM 2 (show j.1 + 1 ≤ 2 by omega) le_rfl).trans hM2_le
+  have hltB : ∀ j : Fin 2, absSuccessiveInf M cM 2 (j.val + 1) < B := fun j ↦ by
+    have hle := (absSuccessiveInf_mono M cM 2 (show j.val + 1 ≤ 2 by omega) le_rfl).trans hM2_le
     exact lt_of_le_of_lt hle (by dsimp only [B]; nlinarith [mul_pos hε hHy_pos])
   obtain ⟨F', hfinF', w, hwli, hwh⟩ := exists_extension_basis_twistedHeight_le hM hMfin hcM
     zero_lt_two hltB
@@ -1126,12 +1126,12 @@ private theorem prod_absSuccessiveInf_step_aligned {K : Type*} [Field K] [Number
     {m : ℕ} {C Q : ℝ} (hQ : 0 < Q)
     (ih : ∀ (L' : Place K → Fin m → Fin m → K), (∀ v, LinearIndependent K (L' v)) →
       (Set.range L').Finite → ∀ (c' : Place K → Fin m → ℝ), HasFiniteSupport c' →
-      ∏ j : Fin m, absSuccessiveInf L' c' Q (j.1 + 1) ≤ C * twistedDelta L' c' Q)
+      ∏ j : Fin m, absSuccessiveInf L' c' Q (j.val + 1) ≤ C * twistedDelta L' c' Q)
     {L : Place K → Fin (m + 1) → Fin (m + 1) → K} (hL : ∀ v, LinearIndependent K (L v))
     (hLfin : (Set.range L).Finite) {c : Place K → Fin (m + 1) → ℝ} (hc : HasFiniteSupport c)
     {ε : ℝ} (hε : 0 < ε)
     (he₀ : twistedHeight L c Q (Pi.single 0 1) ≤ (1 + ε) * absSuccessiveInf L c Q 1) :
-    ∏ j : Fin (m + 1), absSuccessiveInf L c Q (j.1 + 1) ≤
+    ∏ j : Fin (m + 1), absSuccessiveInf L c Q (j.val + 1) ≤
       (1 + ε) ^ (3 * m) * (16 : ℝ) ^ m * C * twistedDelta L c Q := by
   classical
   let e₀ : Fin (m + 1) → K := Pi.single 0 1
@@ -1158,9 +1158,9 @@ private theorem prod_absSuccessiveInf_step_aligned {K : Type*} [Field K] [Number
   have hΔ_eq : twistedDelta L' c' Q * twistedHeight L c Q e₀ = twistedDelta L c Q :=
     twistedDelta_quot_mul_twistedHeight_e0 hL hLfin hc hQ hpiv hpiv0
   have hih := ih L' hL' hL'fin c' hc'
-  have hr : ∀ j : Fin m, absSuccessiveInf L' c' Q (j.1 + 1) <
-      (1 + ε) * absSuccessiveInf L' c' Q (j.1 + 1) := fun j ↦ by
-    have hpos := absSuccessiveInf_pos hL' hL'fin hc' hQ (Nat.succ_pos j.1) j.2
+  have hr : ∀ j : Fin m, absSuccessiveInf L' c' Q (j.val + 1) <
+      (1 + ε) * absSuccessiveInf L' c' Q (j.val + 1) := fun j ↦ by
+    have hpos := absSuccessiveInf_pos hL' hL'fin hc' hQ (Nat.succ_pos j.val) j.isLt
     nlinarith
   obtain ⟨F, hfinF, y, hyli, hyh⟩ :=
     exists_extension_basis_twistedHeight_le hL' hL'fin hc' hQ hr
@@ -1232,15 +1232,15 @@ private theorem prod_absSuccessiveInf_step_aligned {K : Type*} [Field K] [Number
       twistedHeight (pullbackForms K F L') (pullbackWeights K F c') Q (y j) ≤
       (1 + ε) ^ m * C * twistedDelta L' c' Q := by
     calc ∏ j : Fin m, twistedHeight (pullbackForms K F L') (pullbackWeights K F c') Q (y j)
-        ≤ ∏ j : Fin m, ((1 + ε) * absSuccessiveInf L' c' Q (j.1 + 1)) :=
+        ≤ ∏ j : Fin m, ((1 + ε) * absSuccessiveInf L' c' Q (j.val + 1)) :=
           Finset.prod_le_prod_of_nonneg_of_le (fun j _ ↦ twistedHeight_nonneg hQ.le _)
             (fun j _ ↦ hyh j)
-      _ = (1 + ε) ^ m * ∏ j : Fin m, absSuccessiveInf L' c' Q (j.1 + 1) := by
+      _ = (1 + ε) ^ m * ∏ j : Fin m, absSuccessiveInf L' c' Q (j.val + 1) := by
           rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
       _ ≤ (1 + ε) ^ m * (C * twistedDelta L' c' Q) :=
           mul_le_mul_of_nonneg_left hih (by positivity)
       _ = (1 + ε) ^ m * C * twistedDelta L' c' Q := by ring
-  calc ∏ j : Fin (m + 1), absSuccessiveInf L c Q (j.1 + 1)
+  calc ∏ j : Fin (m + 1), absSuccessiveInf L c Q (j.val + 1)
       ≤ ∏ j : Fin (m + 1),
           twistedHeight (pullbackForms K E L) (pullbackWeights K E c) Q (basis j) :=
         prod_absSuccessiveInf_le_prod_twistedHeight hL hLfin hc hQ hbasis_li
@@ -1283,7 +1283,7 @@ theorem prod_absSuccessiveInf_le_sixteen_pow {K : Type*} [Field K] [NumberField 
     {L : Place K → Fin n → Fin n → K} (hL : ∀ v, LinearIndependent K (L v))
     (hLfin : (Set.range L).Finite) {c : Place K → Fin n → ℝ} (hc : HasFiniteSupport c)
     {Q : ℝ} (hQ : 0 < Q) :
-    ∏ j : Fin n, absSuccessiveInf L c Q (j.1 + 1) ≤
+    ∏ j : Fin n, absSuccessiveInf L c Q (j.val + 1) ≤
       (16 : ℝ) ^ (n * (n - 1) / 2) * twistedDelta L c Q := by
   induction n generalizing K with
   | zero =>
@@ -1291,12 +1291,12 @@ theorem prod_absSuccessiveInf_le_sixteen_pow {K : Type*} [Field K] [NumberField 
     simp
   | succ m ih =>
     have hε : ∀ ε : ℝ, 0 < ε →
-        ∏ j : Fin (m + 1), absSuccessiveInf L c Q (j.1 + 1) ≤
+        ∏ j : Fin (m + 1), absSuccessiveInf L c Q (j.val + 1) ≤
           (1 + ε) ^ (3 * m) * (16 : ℝ) ^ ((m + 1) * m / 2) * twistedDelta L c Q := by
       intro ε hε_pos
-      have hr : ∀ j : Fin (m + 1), absSuccessiveInf L c Q (j.1 + 1) <
-          (1 + ε) * absSuccessiveInf L c Q (j.1 + 1) := fun j ↦ by
-        have hpos := absSuccessiveInf_pos hL hLfin hc hQ (Nat.succ_pos j.1) j.2
+      have hr : ∀ j : Fin (m + 1), absSuccessiveInf L c Q (j.val + 1) <
+          (1 + ε) * absSuccessiveInf L c Q (j.val + 1) := fun j ↦ by
+        have hpos := absSuccessiveInf_pos hL hLfin hc hQ (Nat.succ_pos j.val) j.isLt
         nlinarith
       obtain ⟨E₀, hfinE₀, b, hbli, hbh⟩ :=
         exists_extension_basis_twistedHeight_le hL hLfin hc hQ hr
@@ -1327,10 +1327,10 @@ theorem prod_absSuccessiveInf_le_sixteen_pow {K : Type*} [Field K] [NumberField 
       have hstep := prod_absSuccessiveInf_step_aligned (K := E₀)
         (C := (16 : ℝ) ^ (m * (m - 1) / 2)) hQ
         (fun _ hL' hL'fin _ hc' ↦ ih hL' hL'fin hc') hL1 hL1fin hc₀ hε_pos he₀
-      have hprod_eq : ∏ j : Fin (m + 1), absSuccessiveInf L1 c₀ Q (j.1 + 1) =
-          ∏ j : Fin (m + 1), absSuccessiveInf L c Q (j.1 + 1) := by
+      have hprod_eq : ∏ j : Fin (m + 1), absSuccessiveInf L1 c₀ Q (j.val + 1) =
+          ∏ j : Fin (m + 1), absSuccessiveInf L c Q (j.val + 1) := by
         refine Finset.prod_congr rfl fun j _ ↦ ?_
-        rw [absSuccessiveInf_mulMatrix L₀ c₀ Q hP, absSuccessiveInf_pullback hL hLfin hc hQ j.2]
+        rw [absSuccessiveInf_mulMatrix L₀ c₀ Q hP, absSuccessiveInf_pullback hL hLfin hc hQ j.isLt]
       have hΔ_eq : twistedDelta L1 c₀ Q = twistedDelta L c Q := by
         rw [twistedDelta_mulMatrix L₀ c₀ Q hP, twistedDelta_pullback hL hLfin hc Q]
       have hexp : m + m * (m - 1) / 2 = (m + 1) * m / 2 := by
@@ -1361,7 +1361,7 @@ theorem prod_absSuccessiveInf_le {K : Type*} [Field K] [NumberField K] {n : ℕ}
     {L : Place K → Fin n → Fin n → K} (hL : ∀ v, LinearIndependent K (L v))
     (hLfin : (Set.range L).Finite) {c : Place K → Fin n → ℝ} (hc : HasFiniteSupport c)
     {Q : ℝ} (hQ : 0 < Q) :
-    ∏ j : Fin n, absSuccessiveInf L c Q (j.1 + 1) ≤
+    ∏ j : Fin n, absSuccessiveInf L c Q (j.val + 1) ≤
       (32 : ℝ) ^ (n ^ 2) * twistedDelta L c Q := by
   refine (prod_absSuccessiveInf_le_sixteen_pow hL hLfin hc hQ).trans ?_
   refine mul_le_mul_of_nonneg_right ?_ (twistedDelta_pos hL c hQ).le
@@ -1386,22 +1386,22 @@ theorem exists_extension_basis_prod_twistedHeight_le {K : Type*} [Field K] [Numb
         LinearIndependent E x ∧
         (∀ j : Fin n,
           twistedHeight (pullbackForms K E L) (pullbackWeights K E c) Q (x j) ≤
-            (1 + ε) * absSuccessiveInf L c Q (j.1 + 1)) ∧
+            (1 + ε) * absSuccessiveInf L c Q (j.val + 1)) ∧
         ∏ j : Fin n,
           twistedHeight (pullbackForms K E L) (pullbackWeights K E c) Q (x j) ≤
             (1 + ε) ^ n * (32 : ℝ) ^ (n ^ 2) * twistedDelta L c Q := by
-  have hr : ∀ j : Fin n, absSuccessiveInf L c Q (j.1 + 1) <
-      (1 + ε) * absSuccessiveInf L c Q (j.1 + 1) := fun j ↦ by
-    have hpos := absSuccessiveInf_pos hL hLfin hc hQ (Nat.succ_pos j.1) j.2
+  have hr : ∀ j : Fin n, absSuccessiveInf L c Q (j.val + 1) <
+      (1 + ε) * absSuccessiveInf L c Q (j.val + 1) := fun j ↦ by
+    have hpos := absSuccessiveInf_pos hL hLfin hc hQ (Nat.succ_pos j.val) j.isLt
     nlinarith
   obtain ⟨E, hfinE, x, hxli, hxh⟩ := exists_extension_basis_twistedHeight_le hL hLfin hc hQ hr
   let _ : NumberField E := numberField_of_finiteDimensional (K := K) (E := E)
   refine ⟨E, hfinE, x, hxli, hxh, ?_⟩
   calc ∏ j : Fin n, twistedHeight (pullbackForms K E L) (pullbackWeights K E c) Q (x j)
-      ≤ ∏ j : Fin n, ((1 + ε) * absSuccessiveInf L c Q (j.1 + 1)) :=
+      ≤ ∏ j : Fin n, ((1 + ε) * absSuccessiveInf L c Q (j.val + 1)) :=
         Finset.prod_le_prod_of_nonneg_of_le (fun j _ ↦ twistedHeight_nonneg hQ.le _)
           (fun j _ ↦ hxh j)
-    _ = (1 + ε) ^ n * ∏ j : Fin n, absSuccessiveInf L c Q (j.1 + 1) := by
+    _ = (1 + ε) ^ n * ∏ j : Fin n, absSuccessiveInf L c Q (j.val + 1) := by
         rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
     _ ≤ (1 + ε) ^ n * ((32 : ℝ) ^ (n ^ 2) * twistedDelta L c Q) :=
         mul_le_mul_of_nonneg_left (prod_absSuccessiveInf_le hL hLfin hc hQ) (by positivity)

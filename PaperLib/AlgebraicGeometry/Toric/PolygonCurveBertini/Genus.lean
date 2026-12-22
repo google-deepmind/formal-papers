@@ -59,36 +59,37 @@ namespace PaperLib.AlgebraicGeometry
 order `v_P(ω₀) = 0`. -/
 private lemma torus_place_order_zero {S L : Finset (Fin 2 → ℤ)}
     (D : PlanarLatticePolygon S L) {c : L → ℂ} (hc_vert : ∀ i : Fin D.r, c ⟨D.z i, D.hz_mem i⟩ ≠ 0)
-    (hf_irr : Irreducible (∑ m : L, AddMonoidAlgebra.single m.1 (c m)))
+    (hf_irr : Irreducible (∑ m : L, AddMonoidAlgebra.single m.val (c m)))
     (h_torus_nd : ∀ a b : ℂ, a ≠ 0 → b ≠ 0 →
-      (∑ m : L, c m * a ^ m.1 0 * b ^ m.1 1) = 0 →
-      (∑ m : L, c m * (m.1 0 : ℂ) * a ^ m.1 0 * b ^ m.1 1) ≠ 0 ∨
-        (∑ m : L, c m * (m.1 1 : ℂ) * a ^ m.1 0 * b ^ m.1 1) ≠ 0)
+      (∑ m : L, c m * a ^ m.val 0 * b ^ m.val 1) = 0 →
+      (∑ m : L, c m * (m.val 0 : ℂ) * a ^ m.val 0 * b ^ m.val 1) ≠ 0 ∨
+        (∑ m : L, c m * (m.val 1 : ℂ) * a ^ m.val 0 * b ^ m.val 1) ≠ 0)
     {F : Type*} [Field F] [Algebra ℂ F] (hF : IsFunctionField ℂ F)
     (hex : IsIntegrallyClosedIn ℂ F)
-    (eF : let _ : (Ideal.span {∑ m : L, AddMonoidAlgebra.single m.1 (c m)}).IsPrime :=
+    (eF : let _ : (Ideal.span {∑ m : L, AddMonoidAlgebra.single m.val (c m)}).IsPrime :=
         isPrime_span_laurent_of_irreducible hf_irr
       F ≃ₐ[ℂ] FractionRing
         (AddMonoidAlgebra ℂ (Fin 2 → ℤ) ⧸
-          Ideal.span {∑ m : L, AddMonoidAlgebra.single m.1 (c m)}))
+          Ideal.span {∑ m : L, AddMonoidAlgebra.single m.val (c m)}))
     (P : Place ℂ F) :
-    let _ : (Ideal.span {∑ m : L, AddMonoidAlgebra.single m.1 (c m)}).IsPrime :=
+    let _ : (Ideal.span {∑ m : L, AddMonoidAlgebra.single m.val (c m)}).IsPrime :=
       isPrime_span_laurent_of_irreducible hf_irr
     let χ : (Fin 2 → ℤ) → F := fun m ↦ eF.symm (algebraMap _ _
-      (Ideal.Quotient.mk (Ideal.span {∑ m : L, AddMonoidAlgebra.single m.1 (c m)})
+      (Ideal.Quotient.mk (Ideal.span {∑ m : L, AddMonoidAlgebra.single m.val (c m)})
         (AddMonoidAlgebra.single m 1)))
     let hx_tr : Transcendental ℂ (χ ![1, 0]) :=
       char_transcendental_of_ne_zero D hc_vert rfl hf_irr eF (by decide)
     let _ : Algebra.IsSeparable (IntermediateField.adjoin ℂ {χ ![1, 0]}) F :=
       isSeparable_adjoin_complex hF hx_tr
-    let D₁f : F := ∑ m : L, (c m * (m.1 1 : ℂ)) • χ m.1
+    let D₁f : F := ∑ m : L, (c m * (m.val 1 : ℂ)) • χ m.val
     let ω₀ : Ω[F⁄ℂ] := D₁f⁻¹ • ((χ ![1, 0])⁻¹ • KaehlerDifferential.D ℂ F (χ ![1, 0]))
     ∀ (hω_ne : (kaehlerDifferentialEquivWeilDifferentialOfSeparating hF hex hx_tr ω₀ :
         Module.Dual ℂ ↥(repartitionSpace ℂ F)) ≠ 0),
       P.ord (χ ![1, 0]) = 0 → P.ord (χ ![0, 1]) = 0 →
       weilDifferentialOrder hF hex
-        (kaehlerDifferentialEquivWeilDifferentialOfSeparating hF hex hx_tr ω₀).2 hω_ne P = 0 := by
-  let f : AddMonoidAlgebra ℂ (Fin 2 → ℤ) := ∑ m : L, AddMonoidAlgebra.single m.1 (c m)
+        (kaehlerDifferentialEquivWeilDifferentialOfSeparating hF hex hx_tr ω₀).property hω_ne P =
+            0 := by
+  let f : AddMonoidAlgebra ℂ (Fin 2 → ℤ) := ∑ m : L, AddMonoidAlgebra.single m.val (c m)
   intro _ χ hx_tr _ D₁f ω₀ hω_ne hordx hordy
   let toF : AddMonoidAlgebra ℂ (Fin 2 → ℤ) →ₐ[ℂ] F :=
     eF.symm.toAlgHom.comp ((IsScalarTower.toAlgHom ℂ
@@ -123,11 +124,12 @@ private lemma torus_place_order_zero {S L : Finset (Fin 2 → ℤ)}
       push_cast at hpow
       rw [hpow]
       exact eq_inv_of_mul_eq_one_left hmul
-  have hf0 : ∑ m : L, c m • χ m.1 = 0 := by
-    have hsum : toF f = ∑ m : L, c m • χ m.1 := by
+  have hf0 : ∑ m : L, c m • χ m.val = 0 := by
+    have hsum : toF f = ∑ m : L, c m • χ m.val := by
       simp only [f, map_sum]
       refine Finset.sum_congr rfl fun m _ ↦ ?_
-      have h1 : AddMonoidAlgebra.single m.1 (c m) = c m • AddMonoidAlgebra.single m.1 (1 : ℂ) := by
+      have h1 : AddMonoidAlgebra.single m.val (c m) =
+          c m • AddMonoidAlgebra.single m.val (1 : ℂ) := by
         rw [AddMonoidAlgebra.smul_single, smul_eq_mul, mul_one]
       rw [h1, map_smul]; rfl
     rw [← hsum]
@@ -218,10 +220,11 @@ private lemma torus_place_order_zero {S L : Finset (Fin 2 → ℤ)}
       exact hzpow_sub hb0 hvb (m 1)
     exact (P.valuation.map_add _ _).trans_lt (max_lt ht1 ht2)
   have hsum_val (w : L → ℂ) :
-      P.valuation ((∑ m : L, w m • χ m.1) -
-        algebraMap ℂ F (∑ m : L, w m * a ^ m.1 0 * b ^ m.1 1)) < 1 := by
-    have heq : (∑ m : L, w m • χ m.1) - algebraMap ℂ F (∑ m : L, w m * a ^ m.1 0 * b ^ m.1 1) =
-        ∑ m : L, algebraMap ℂ F (w m) * (χ m.1 - algebraMap ℂ F (a ^ m.1 0 * b ^ m.1 1)) := by
+      P.valuation ((∑ m : L, w m • χ m.val) -
+        algebraMap ℂ F (∑ m : L, w m * a ^ m.val 0 * b ^ m.val 1)) < 1 := by
+    have heq : (∑ m : L, w m • χ m.val) -
+        algebraMap ℂ F (∑ m : L, w m * a ^ m.val 0 * b ^ m.val 1) =
+        ∑ m : L, algebraMap ℂ F (w m) * (χ m.val - algebraMap ℂ F (a ^ m.val 0 * b ^ m.val 1)) := by
       rw [map_sum, ← Finset.sum_sub_distrib]
       refine Finset.sum_congr rfl fun m _ ↦ ?_
       simp only [Algebra.smul_def, map_mul]; ring
@@ -232,8 +235,8 @@ private lemma torus_place_order_zero {S L : Finset (Fin 2 → ℤ)}
     · simp [hw]
     · rw [P.valuation_eq_one_of_isAlgebraic (isAlgebraic_algebraMap (w m))
         ((map_ne_zero_iff (algebraMap ℂ F) (algebraMap ℂ F).injective).mpr hw), one_mul]
-      exact hval_m m.1
-  have hfab : (∑ m : L, c m * a ^ m.1 0 * b ^ m.1 1) = 0 := by
+      exact hval_m m.val
+  have hfab : (∑ m : L, c m * a ^ m.val 0 * b ^ m.val 1) = 0 := by
     by_contra hne
     have hlt := hsum_val c
     rw [hf0, zero_sub, P.valuation.map_neg, P.valuation_eq_one_of_isAlgebraic
@@ -246,19 +249,20 @@ private lemma torus_place_order_zero {S L : Finset (Fin 2 → ℤ)}
       (he0_int : χ (E.symm (1, 0)) ∈ P.integers) (he1_int : χ (E.symm (0, 1)) ∈ P.integers)
       (hvu₀ : P.valuation (χ (E.symm (1, 0)) - algebraMap ℂ F u₀) < 1)
       (hvu₁ : P.valuation (χ (E.symm (0, 1)) - algebraMap ℂ F u₁) < 1)
-      (hsum_eq : ∀ m : L, u₀ ^ (E m.1).1 * u₁ ^ (E m.1).2 = a ^ m.1 0 * b ^ m.1 1)
-      (hpd_sum_ne : (∑ m : L, c m * ((E m.1).2 : ℂ) * a ^ m.1 0 * b ^ m.1 1) ≠ 0)
+      (hsum_eq : ∀ m : L, u₀ ^ (E m.val).1 * u₁ ^ (E m.val).2 = a ^ m.val 0 * b ^ m.val 1)
+      (hpd_sum_ne : (∑ m : L, c m * ((E m.val).2 : ℂ) * a ^ m.val 0 * b ^ m.val 1) ≠ 0)
       (hord_det :
-        P.ord (∑ m : L, (c m * ((finTwoDet (E.symm (1, 0)) m.1 : ℤ) : ℂ)) • χ m.1) = 0) :
+        P.ord (∑ m : L, (c m * ((finTwoDet (E.symm (1, 0)) m.val : ℤ) : ℂ)) • χ m.val) = 0) :
       weilDifferentialOrder hF hex
-        (kaehlerDifferentialEquivWeilDifferentialOfSeparating hF hex hx_tr ω₀).2 hω_ne P = 0 := by
+        (kaehlerDifferentialEquivWeilDifferentialOfSeparating hF hex hx_tr ω₀).property hω_ne P =
+            0 := by
     obtain ⟨Q, a₀, b₀, hge, _, _, hQ_def, hψQ, hsupp0, hsupp1⟩ :=
       exists_shifted_bivPoly D hc_vert E
     have hQ_eval : aeval ![u₀, u₁] Q =
-        u₀ ^ (-a₀) * u₁ ^ (-b₀) * (∑ m : L, c m * a ^ m.1 0 * b ^ m.1 1) := by
+        u₀ ^ (-a₀) * u₁ ^ (-b₀) * (∑ m : L, c m * a ^ m.val 0 * b ^ m.val 1) := by
       rw [hQ_def, map_sum, Finset.mul_sum]
       refine Finset.sum_congr rfl fun m _ ↦ ?_
-      have hm := hge m.1 m.2
+      have hm := hge m.val m.property
       simp only [map_mul, map_pow, aeval_C, aeval_X, Matrix.cons_val_zero, Matrix.cons_val_one,
         Matrix.cons_val_fin_one]
       rw [← zpow_natCast u₀, ← zpow_natCast u₁, Int.toNat_of_nonneg (by omega),
@@ -267,43 +271,46 @@ private lemma torus_place_order_zero {S L : Finset (Fin 2 → ℤ)}
       linear_combination (c m * (u₀ ^ a₀)⁻¹ * (u₁ ^ b₀)⁻¹) * this
     have hQ0 : aeval ![u₀, u₁] Q = 0 := by rw [hQ_eval, hfab, mul_zero]
     have hQ_pd1 : u₁ * aeval ![u₀, u₁] (pderiv 1 Q) =
-        u₀ ^ (-a₀) * u₁ ^ (-b₀) * (∑ m : L, c m * ((E m.1).2 : ℂ) * a ^ m.1 0 * b ^ m.1 1) := by
+        u₀ ^ (-a₀) * u₁ ^ (-b₀) * (∑ m : L, c m *
+            ((E m.val).2 : ℂ) * a ^ m.val 0 * b ^ m.val 1) := by
       have hterm : u₁ * aeval ![u₀, u₁] (pderiv 1 Q) =
           u₀ ^ (-a₀) * u₁ ^ (-b₀) *
-            (∑ m : L, c m * (((E m.1).2 - b₀ : ℤ) : ℂ) * a ^ m.1 0 * b ^ m.1 1) := by
+            (∑ m : L, c m * (((E m.val).2 - b₀ : ℤ) : ℂ) * a ^ m.val 0 * b ^ m.val 1) := by
         rw [hQ_def, map_sum, map_sum, Finset.mul_sum, Finset.mul_sum]
         refine Finset.sum_congr rfl fun m _ ↦ ?_
-        have hm := hge m.1 m.2
-        set α := ((E m.1).1 - a₀).toNat
-        set β := ((E m.1).2 - b₀).toNat
+        have hm := hge m.val m.property
+        set α := ((E m.val).1 - a₀).toNat
+        set β := ((E m.val).2 - b₀).toNat
         simp only [Derivation.leibniz, pderiv_C, pderiv_pow, pderiv_X, Pi.single_eq_same,
           Pi.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1), smul_zero, mul_zero, add_zero, mul_one]
-        have hβ_cast : ((E m.1).2 - b₀ : ℤ) = (β : ℤ) := (Int.toNat_of_nonneg (by omega)).symm
+        have hβ_cast : ((E m.val).2 - b₀ : ℤ) = (β : ℤ) := (Int.toNat_of_nonneg (by omega)).symm
         rw [hβ_cast, Int.cast_natCast]
         cases hβ0 : β with
         | zero => simp
         | succ k =>
           simp only [Nat.add_sub_cancel, smul_eq_mul, map_mul, map_pow, aeval_C, aeval_X,
             Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, map_natCast]
-          have hu₀_eq : u₀ ^ α = u₀ ^ (-a₀) * u₀ ^ (E m.1).1 := by
+          have hu₀_eq : u₀ ^ α = u₀ ^ (-a₀) * u₀ ^ (E m.val).1 := by
             rw [← zpow_natCast u₀, Int.toNat_of_nonneg (by omega), ← zpow_add₀ hu₀]; congr 1; ring
-          have hu₁_eq : u₁ * u₁ ^ k = u₁ ^ (-b₀) * u₁ ^ (E m.1).2 := by
+          have hu₁_eq : u₁ * u₁ ^ k = u₁ ^ (-b₀) * u₁ ^ (E m.val).2 := by
             rw [← pow_succ', ← hβ0, ← zpow_natCast u₁, Int.toNat_of_nonneg (by omega),
               ← zpow_add₀ hu₁]
             congr 1; ring
           have hse := hsum_eq m
           calc u₁ * (c m * u₀ ^ α * (((k + 1 : ℕ) : ℂ) * u₁ ^ k))
               = c m * ((k + 1 : ℕ) : ℂ) * u₀ ^ α * (u₁ * u₁ ^ k) := by ring
-            _ = c m * ((k + 1 : ℕ) : ℂ) * (u₀ ^ (-a₀) * u₀ ^ (E m.1).1) *
-                  (u₁ ^ (-b₀) * u₁ ^ (E m.1).2) := by rw [hu₀_eq, hu₁_eq]
-            _ = u₀ ^ (-a₀) * u₁ ^ (-b₀) * (c m * ((k + 1 : ℕ) : ℂ) * (a ^ m.1 0 * b ^ m.1 1)) := by
+            _ = c m * ((k + 1 : ℕ) : ℂ) * (u₀ ^ (-a₀) * u₀ ^ (E m.val).1) *
+                  (u₁ ^ (-b₀) * u₁ ^ (E m.val).2) := by rw [hu₀_eq, hu₁_eq]
+            _ = u₀ ^ (-a₀) * u₁ ^ (-b₀) * (c m * ((k +
+                1 : ℕ) : ℂ) * (a ^ m.val 0 * b ^ m.val 1)) := by
                 rw [← hse]; ring
-            _ = u₀ ^ (-a₀) * u₁ ^ (-b₀) * (c m * ((k + 1 : ℕ) : ℂ) * a ^ m.1 0 * b ^ m.1 1) := by
+            _ = u₀ ^ (-a₀) * u₁ ^ (-b₀) * (c m * ((k +
+                1 : ℕ) : ℂ) * a ^ m.val 0 * b ^ m.val 1) := by
                 ring
       rw [hterm]
-      have hsplit : (∑ m : L, c m * (((E m.1).2 - b₀ : ℤ) : ℂ) * a ^ m.1 0 * b ^ m.1 1) =
-          (∑ m : L, c m * ((E m.1).2 : ℂ) * a ^ m.1 0 * b ^ m.1 1) -
-            (b₀ : ℂ) * (∑ m : L, c m * a ^ m.1 0 * b ^ m.1 1) := by
+      have hsplit : (∑ m : L, c m * (((E m.val).2 - b₀ : ℤ) : ℂ) * a ^ m.val 0 * b ^ m.val 1) =
+          (∑ m : L, c m * ((E m.val).2 : ℂ) * a ^ m.val 0 * b ^ m.val 1) -
+            (b₀ : ℂ) * (∑ m : L, c m * a ^ m.val 0 * b ^ m.val 1) := by
         rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
         refine Finset.sum_congr rfl fun m _ ↦ ?_
         push_cast; ring
@@ -319,12 +326,12 @@ private lemma torus_place_order_zero {S L : Finset (Fin 2 → ℤ)}
     have hord_t : P.ord (χ (E.symm (1, 0)) - algebraMap ℂ F u₀) = 1 := hPeq ▸ hord_u₀
     have hDt : KaehlerDifferential.D ℂ F (χ (E.symm (1, 0)) - algebraMap ℂ F u₀) =
         (χ (E.symm (1, 0)) *
-          ∑ m : L, (c m * ((finTwoDet (E.symm (1, 0)) m.1 : ℤ) : ℂ)) • χ m.1) • ω₀ := by
+          ∑ m : L, (c m * ((finTwoDet (E.symm (1, 0)) m.val : ℤ) : ℂ)) • χ m.val) • ω₀ := by
       rw [map_sub, Derivation.map_algebraMap, sub_zero]
       exact kaehler_D_char_eq_det_smul χ hχ0 hχ_add hf0 hD1_ne (E.symm (1, 0))
     rw [weilDifferentialOrder_of_D_eq hF hex hx_tr hω_ne hord_t hDt]
     have hdet_ne :
-        (∑ m : L, (c m * ((finTwoDet (E.symm (1, 0)) m.1 : ℤ) : ℂ)) • χ m.1) ≠ 0 := by
+        (∑ m : L, (c m * ((finTwoDet (E.symm (1, 0)) m.val : ℤ) : ℂ)) • χ m.val) ≠ 0 := by
       intro h0
       have hDt0 : KaehlerDifferential.D ℂ F (χ (E.symm (1, 0)) - algebraMap ℂ F u₀) = 0 := by
         rw [hDt, h0, mul_zero, zero_smul]
@@ -345,23 +352,25 @@ private lemma torus_place_order_zero {S L : Finset (Fin 2 → ℤ)}
         map_add' := fun _ _ ↦ rfl }
     have hsymm10 : E_swap.symm (1, 0) = ![0, 1] := rfl
     have hord_det :
-        P.ord (∑ m : L, (c m * ((finTwoDet (E_swap.symm (1, 0)) m.1 : ℤ) : ℂ)) • χ m.1) = 0 := by
-      have hdet_eq (m : L) : ((finTwoDet (E_swap.symm (1, 0)) m.1 : ℤ) : ℂ) = -(m.1 0 : ℂ) := by
+        P.ord (∑ m : L, (c m * ((finTwoDet (E_swap.symm (1, 0)) m.val : ℤ) : ℂ)) • χ m.val) =
+            0 := by
+      have hdet_eq (m : L) : ((finTwoDet (E_swap.symm (1, 0)) m.val : ℤ) : ℂ) = -(m.val 0 : ℂ) := by
         simp [hsymm10, finTwoDet_apply]
-      have hlt := hsum_val (fun m : L ↦ c m * ((finTwoDet (E_swap.symm (1, 0)) m.1 : ℤ) : ℂ))
+      have hlt := hsum_val (fun m : L ↦ c m * ((finTwoDet (E_swap.symm (1, 0)) m.val : ℤ) : ℂ))
       have hne :
-          (∑ m : L, c m * ((finTwoDet (E_swap.symm (1, 0)) m.1 : ℤ) : ℂ) *
-            a ^ m.1 0 * b ^ m.1 1) ≠ 0 := by
+          (∑ m : L, c m * ((finTwoDet (E_swap.symm (1, 0)) m.val : ℤ) : ℂ) *
+            a ^ m.val 0 * b ^ m.val 1) ≠ 0 := by
         have hneg :
-            (∑ m : L, c m * ((finTwoDet (E_swap.symm (1, 0)) m.1 : ℤ) : ℂ) *
-              a ^ m.1 0 * b ^ m.1 1) =
-            -(∑ m : L, c m * (m.1 0 : ℂ) * a ^ m.1 0 * b ^ m.1 1) := by
+            (∑ m : L, c m * ((finTwoDet (E_swap.symm (1, 0)) m.val : ℤ) : ℂ) *
+              a ^ m.val 0 * b ^ m.val 1) =
+            -(∑ m : L, c m * (m.val 0 : ℂ) * a ^ m.val 0 * b ^ m.val 1) := by
           rw [← Finset.sum_neg_distrib]
           refine Finset.sum_congr rfl fun m _ ↦ by rw [hdet_eq m]; ring
         rw [hneg]; exact neg_ne_zero.mpr hD0_ne
       exact (valuation_eq_one_of_sub_lt_one P hne hlt).2
     exact hchart_case E_swap b a hb0 ha0 hy_int hx_int hvb hva
-      (fun m ↦ by change b ^ m.1 1 * a ^ m.1 0 = a ^ m.1 0 * b ^ m.1 1; ring) hD0_ne hord_det
+      (fun m ↦ by change b ^ m.val 1 * a ^ m.val 0 =
+          a ^ m.val 0 * b ^ m.val 1; ring) hD0_ne hord_det
   · let E_std : (Fin 2 → ℤ) ≃+ ℤ × ℤ :=
       { toFun := fun m ↦ (m 0, m 1)
         invFun := fun p ↦ ![p.1, p.2]
@@ -370,17 +379,17 @@ private lemma torus_place_order_zero {S L : Finset (Fin 2 → ℤ)}
         map_add' := fun _ _ ↦ rfl }
     have hsymm10 : E_std.symm (1, 0) = ![1, 0] := rfl
     have hord_det :
-        P.ord (∑ m : L, (c m * ((finTwoDet (E_std.symm (1, 0)) m.1 : ℤ) : ℂ)) • χ m.1) = 0 := by
-      have hdet_eq (m : L) : ((finTwoDet (E_std.symm (1, 0)) m.1 : ℤ) : ℂ) = (m.1 1 : ℂ) := by
+        P.ord (∑ m : L, (c m * ((finTwoDet (E_std.symm (1, 0)) m.val : ℤ) : ℂ)) • χ m.val) = 0 := by
+      have hdet_eq (m : L) : ((finTwoDet (E_std.symm (1, 0)) m.val : ℤ) : ℂ) = (m.val 1 : ℂ) := by
         simp [hsymm10, finTwoDet_apply]
-      have hlt := hsum_val (fun m : L ↦ c m * ((finTwoDet (E_std.symm (1, 0)) m.1 : ℤ) : ℂ))
+      have hlt := hsum_val (fun m : L ↦ c m * ((finTwoDet (E_std.symm (1, 0)) m.val : ℤ) : ℂ))
       have hne :
-          (∑ m : L, c m * ((finTwoDet (E_std.symm (1, 0)) m.1 : ℤ) : ℂ) *
-            a ^ m.1 0 * b ^ m.1 1) ≠ 0 := by
+          (∑ m : L, c m * ((finTwoDet (E_std.symm (1, 0)) m.val : ℤ) : ℂ) *
+            a ^ m.val 0 * b ^ m.val 1) ≠ 0 := by
         have heq :
-            (∑ m : L, c m * ((finTwoDet (E_std.symm (1, 0)) m.1 : ℤ) : ℂ) *
-              a ^ m.1 0 * b ^ m.1 1) =
-            ∑ m : L, c m * (m.1 1 : ℂ) * a ^ m.1 0 * b ^ m.1 1 :=
+            (∑ m : L, c m * ((finTwoDet (E_std.symm (1, 0)) m.val : ℤ) : ℂ) *
+              a ^ m.val 0 * b ^ m.val 1) =
+            ∑ m : L, c m * (m.val 1 : ℂ) * a ^ m.val 0 * b ^ m.val 1 :=
           Finset.sum_congr rfl fun m _ ↦ by rw [hdet_eq m]
         rwa [heq]
       exact (valuation_eq_one_of_sub_lt_one P hne hlt).2
@@ -396,23 +405,23 @@ interior lattice points of `P`. -/
 theorem genus_toricCurve_eq_interior_card {S L : Finset (Fin 2 → ℤ)}
     (D : PlanarLatticePolygon S L) {c : L → ℂ}
     (hc_vert : ∀ i : Fin D.r, c ⟨D.z i, D.hz_mem i⟩ ≠ 0)
-    (hf_irr : Irreducible (∑ m : L, AddMonoidAlgebra.single m.1 (c m)))
+    (hf_irr : Irreducible (∑ m : L, AddMonoidAlgebra.single m.val (c m)))
     (h_torus_nd : ∀ a b : ℂ, a ≠ 0 → b ≠ 0 →
-      (∑ m : L, c m * a ^ m.1 0 * b ^ m.1 1) = 0 →
-      (∑ m : L, c m * (m.1 0 : ℂ) * a ^ m.1 0 * b ^ m.1 1) ≠ 0 ∨
-        (∑ m : L, c m * (m.1 1 : ℂ) * a ^ m.1 0 * b ^ m.1 1) ≠ 0)
+      (∑ m : L, c m * a ^ m.val 0 * b ^ m.val 1) = 0 →
+      (∑ m : L, c m * (m.val 0 : ℂ) * a ^ m.val 0 * b ^ m.val 1) ≠ 0 ∨
+        (∑ m : L, c m * (m.val 1 : ℂ) * a ^ m.val 0 * b ^ m.val 1) ≠ 0)
     (h_edge_nd : ∀ (i : Fin D.r) (b : ℂ), b ≠ 0 →
       aeval ![0, b] (rayChartPoly D c i) = 0 →
       aeval ![0, b] (pderiv 1 (rayChartPoly D c i)) ≠ 0)
     {F : Type*} [Field F] [Algebra ℂ F] (hF : IsFunctionField ℂ F)
-    (eF : let _ : (Ideal.span {∑ m : L, AddMonoidAlgebra.single m.1 (c m)}).IsPrime :=
+    (eF : let _ : (Ideal.span {∑ m : L, AddMonoidAlgebra.single m.val (c m)}).IsPrime :=
         isPrime_span_laurent_of_irreducible hf_irr
       F ≃ₐ[ℂ] FractionRing
         (AddMonoidAlgebra ℂ (Fin 2 → ℤ) ⧸
-          Ideal.span {∑ m : L, AddMonoidAlgebra.single m.1 (c m)})) :
+          Ideal.span {∑ m : L, AddMonoidAlgebra.single m.val (c m)})) :
     genus ℂ F = {m : Fin 2 → ℤ | intCastVec m ∈ interior (newtonPolygonHull S)}.ncard := by
   classical
-  let f : AddMonoidAlgebra ℂ (Fin 2 → ℤ) := ∑ m : L, AddMonoidAlgebra.single m.1 (c m)
+  let f : AddMonoidAlgebra ℂ (Fin 2 → ℤ) := ∑ m : L, AddMonoidAlgebra.single m.val (c m)
   let _ : (Ideal.span {f}).IsPrime := isPrime_span_laurent_of_irreducible hf_irr
   let toF : AddMonoidAlgebra ℂ (Fin 2 → ℤ) →ₐ[ℂ] F :=
     eF.symm.toAlgHom.comp ((IsScalarTower.toAlgHom ℂ
@@ -449,11 +458,12 @@ theorem genus_toricCurve_eq_interior_card {S L : Finset (Fin 2 → ℤ)}
       push_cast at hpow
       rw [hpow]
       exact eq_inv_of_mul_eq_one_left hmul
-  have hf0 : ∑ m : L, c m • χ m.1 = 0 := by
-    have hsum : toF f = ∑ m : L, c m • χ m.1 := by
+  have hf0 : ∑ m : L, c m • χ m.val = 0 := by
+    have hsum : toF f = ∑ m : L, c m • χ m.val := by
       simp only [f, map_sum]
       refine Finset.sum_congr rfl fun m _ ↦ ?_
-      have h1 : AddMonoidAlgebra.single m.1 (c m) = c m • AddMonoidAlgebra.single m.1 (1 : ℂ) := by
+      have h1 : AddMonoidAlgebra.single m.val (c m) =
+          c m • AddMonoidAlgebra.single m.val (1 : ℂ) := by
         rw [AddMonoidAlgebra.smul_single, smul_eq_mul, mul_one]
       rw [h1, map_smul]; rfl
     rw [← hsum]
@@ -464,7 +474,7 @@ theorem genus_toricCurve_eq_interior_card {S L : Finset (Fin 2 → ℤ)}
     char_transcendental_of_ne_zero D hc_vert rfl hf_irr eF (by decide)
   let _ : Algebra.IsSeparable (IntermediateField.adjoin ℂ {χ ![1, 0]}) F :=
     isSeparable_adjoin_complex hF hx_tr
-  let D₁f : F := ∑ m : L, (c m * (m.1 1 : ℂ)) • χ m.1
+  let D₁f : F := ∑ m : L, (c m * (m.val 1 : ℂ)) • χ m.val
   have hD1_ne : D₁f ≠ 0 := eulerDeriv_ne_zero D hc_vert rfl hf_irr eF 1
   let ω₀ : Ω[F⁄ℂ] := D₁f⁻¹ • ((χ ![1, 0])⁻¹ • KaehlerDifferential.D ℂ F (χ ![1, 0]))
   let Φx := kaehlerDifferentialEquivWeilDifferentialOfSeparating hF hex hx_tr
@@ -485,7 +495,7 @@ theorem genus_toricCurve_eq_interior_card {S L : Finset (Fin 2 → ℤ)}
       ∃ P₀ : Place ℂ F,
         (∀ m : Fin 2 → ℤ, P₀.ord (χ m) = planarDot m (D.n i)) ∧
         P₀.valuation (χ (D.w i) - algebraMap ℂ F b) < 1 ∧
-        weilDifferentialOrder hF hex (Φx ω₀).2 hω_ne P₀ = -D.hmin i - 1 ∧
+        weilDifferentialOrder hF hex (Φx ω₀).property hω_ne P₀ = -D.hmin i - 1 ∧
         ∀ Q : Place ℂ F,
           χ (D.rayBasisVec i) ∈ Q.integers → χ (D.w i) ∈ Q.integers →
           Q.valuation (χ (D.rayBasisVec i)) < 1 →
@@ -509,34 +519,34 @@ theorem genus_toricCurve_eq_interior_card {S L : Finset (Fin 2 → ℤ)}
             aeval ![(0 : Polynomial ℂ), Polynomial.X] (rayChartPoly D c i) := by
         rw [hQ_def, rayChartPoly_def, map_sum, map_sum, Finset.sum_mul, Finset.mul_sum]
         refine Finset.sum_congr rfl fun m _ ↦ ?_
-        have hdot_eq : planarDot (m.1 - D.z i) (D.n i) = planarDot m.1 (D.n i) - a₀ := by
+        have hdot_eq : planarDot (m.val - D.z i) (D.n i) = planarDot m.val (D.n i) - a₀ := by
           rw [planarDot_sub_left, ← D.hmin_def i, ha₀_eq]
-        have hdet_eq : finTwoDet (m.1 - D.z i) (D.rayBasisVec i) =
-            finTwoDet m.1 (D.rayBasisVec i) - finTwoDet (D.z i) (D.rayBasisVec i) := by
+        have hdet_eq : finTwoDet (m.val - D.z i) (D.rayBasisVec i) =
+            finTwoDet m.val (D.rayBasisVec i) - finTwoDet (D.z i) (D.rayBasisVec i) := by
           simp [finTwoDet_apply]; ring
-        have h1 := (hge m.1 m.2).2
+        have h1 := (hge m.val m.property).2
         have h2 := (hge (D.z i) (D.hz_mem i)).2
-        have h3 := rayChartShift_add_nonneg D i m.2
+        have h3 := rayChartShift_add_nonneg D i m.property
         simp only [D.rayCoordEquiv_apply] at h1 h2 ⊢
-        have hexp : (finTwoDet m.1 (D.rayBasisVec i) - b₀).toNat + rayChartShift D i =
+        have hexp : (finTwoDet m.val (D.rayBasisVec i) - b₀).toNat + rayChartShift D i =
             (finTwoDet (D.z i) (D.rayBasisVec i) - b₀).toNat +
-              (finTwoDet (m.1 - D.z i) (D.rayBasisVec i) + (rayChartShift D i : ℤ)).toNat := by
+              (finTwoDet (m.val - D.z i) (D.rayBasisVec i) + (rayChartShift D i : ℤ)).toNat := by
           omega
         simp only [map_mul, map_pow, aeval_C, aeval_X, Matrix.cons_val_zero, Matrix.cons_val_one,
           Matrix.cons_val_fin_one, hdot_eq]
-        calc Polynomial.C (c m) * 0 ^ (planarDot m.1 (D.n i) - a₀).toNat *
-              Polynomial.X ^ (finTwoDet m.1 (D.rayBasisVec i) - b₀).toNat *
+        calc Polynomial.C (c m) * 0 ^ (planarDot m.val (D.n i) - a₀).toNat *
+              Polynomial.X ^ (finTwoDet m.val (D.rayBasisVec i) - b₀).toNat *
               Polynomial.X ^ rayChartShift D i
-            = Polynomial.C (c m) * 0 ^ (planarDot m.1 (D.n i) - a₀).toNat *
-                Polynomial.X ^ ((finTwoDet m.1 (D.rayBasisVec i) - b₀).toNat +
+            = Polynomial.C (c m) * 0 ^ (planarDot m.val (D.n i) - a₀).toNat *
+                Polynomial.X ^ ((finTwoDet m.val (D.rayBasisVec i) - b₀).toNat +
                   rayChartShift D i) := by rw [pow_add]; ring
-          _ = Polynomial.C (c m) * 0 ^ (planarDot m.1 (D.n i) - a₀).toNat *
+          _ = Polynomial.C (c m) * 0 ^ (planarDot m.val (D.n i) - a₀).toNat *
                 Polynomial.X ^ ((finTwoDet (D.z i) (D.rayBasisVec i) - b₀).toNat +
-                  (finTwoDet (m.1 - D.z i) (D.rayBasisVec i) +
+                  (finTwoDet (m.val - D.z i) (D.rayBasisVec i) +
                     (rayChartShift D i : ℤ)).toNat) := by rw [hexp]
           _ = Polynomial.X ^ (finTwoDet (D.z i) (D.rayBasisVec i) - b₀).toNat *
-                (Polynomial.C (c m) * 0 ^ (planarDot m.1 (D.n i) - a₀).toNat *
-                  Polynomial.X ^ (finTwoDet (m.1 - D.z i) (D.rayBasisVec i) +
+                (Polynomial.C (c m) * 0 ^ (planarDot m.val (D.n i) - a₀).toNat *
+                  Polynomial.X ^ (finTwoDet (m.val - D.z i) (D.rayBasisVec i) +
                     (rayChartShift D i : ℤ)).toNat) := by rw [pow_add]; ring
       rw [aeval_zero_X_rayChartPoly] at hmul
       have hmul' : aeval ![(0 : Polynomial ℂ), Polynomial.X] Q * Polynomial.X ^ rayChartShift D i =
@@ -606,7 +616,7 @@ theorem genus_toricCurve_eq_interior_card {S L : Finset (Fin 2 → ℤ)}
         (isAlgebraic_algebraMap _)
         ((map_ne_zero_iff (algebraMap ℂ F) (algebraMap ℂ F).injective).mpr hpd1)] at hlt
       exact lt_irrefl 1 hlt
-    have hord_ω : weilDifferentialOrder hF hex (Φx ω₀).2 hω_ne P₀ = -D.hmin i - 1 := by
+    have hord_ω : weilDifferentialOrder hF hex (Φx ω₀).property hω_ne P₀ = -D.hmin i - 1 := by
       rw [weilDifferentialOrder_of_D_eq hF hex hx_tr hω_ne hrb_ord
         (kaehler_D_rayBasisVec D χ hχ0 hχ_add hf0 hD1_ne i)]
       rw [P₀.ord_neg, P₀.ord_mul (mul_ne_zero (mul_ne_zero (hχ_ne _) (hχ_ne _))
@@ -698,34 +708,34 @@ theorem genus_toricCurve_eq_interior_card {S L : Finset (Fin 2 → ℤ)}
       by_contra hno
       push Not at hno
       let m₀ : L := ⟨D.z k₀, D.hz_mem k₀⟩
-      have hstrict : ∀ m : L, m ≠ m₀ → planarDot (D.z k₀) v < planarDot m.1 v := by
+      have hstrict : ∀ m : L, m ≠ m₀ → planarDot (D.z k₀) v < planarDot m.val v := by
         intro m hm
-        have hle := hmin_all m.1 m.2
-        have hne : planarDot (D.z k₀) v ≠ planarDot m.1 v := fun heq ↦ by
-          obtain ⟨m', hm', hlt⟩ := hno m.1 m.2 (fun h ↦ hm (Subtype.ext h.symm))
+        have hle := hmin_all m.val m.property
+        have hne : planarDot (D.z k₀) v ≠ planarDot m.val v := fun heq ↦ by
+          obtain ⟨m', hm', hlt⟩ := hno m.val m.property (fun h ↦ hm (Subtype.ext h.symm))
           linarith [hmin_all m' hm']
         omega
-      have hterm_eq : -(c m₀ • χ m₀.1) = ∑ m ∈ Finset.univ.erase m₀, c m • χ m.1 := by
+      have hterm_eq : -(c m₀ • χ m₀.val) = ∑ m ∈ Finset.univ.erase m₀, c m • χ m.val := by
         have hsplit := Finset.add_sum_erase (s := (Finset.univ : Finset L))
-          (f := fun m : L ↦ c m • χ m.1) (Finset.mem_univ m₀)
+          (f := fun m : L ↦ c m • χ m.val) (Finset.mem_univ m₀)
         rw [hf0] at hsplit
         exact (eq_neg_of_add_eq_zero_right hsplit).symm
-      have hm₀_ne : c m₀ • χ m₀.1 ≠ 0 := by
+      have hm₀_ne : c m₀ • χ m₀.val ≠ 0 := by
         rw [Algebra.smul_def]
-        exact mul_ne_zero (by simpa using hc_vert k₀) (hχ_ne m₀.1)
-      have hm₀_ord : P.ord (c m₀ • χ m₀.1) = planarDot (D.z k₀) v := by
+        exact mul_ne_zero (by simpa using hc_vert k₀) (hχ_ne m₀.val)
+      have hm₀_ord : P.ord (c m₀ • χ m₀.val) = planarDot (D.z k₀) v := by
         rw [Algebra.smul_def, P.ord_mul (by simpa using hc_vert k₀) (hχ_ne _),
           P.ord_algebraMap, zero_add, hP_ord]
-      have hpos_r : 0 < P.valuation (c m₀ • χ m₀.1) :=
-        zero_lt_iff.mpr (P.valuation.ne_zero_iff.mpr hm₀_ne)
-      have hlt_sum : P.valuation (∑ m ∈ Finset.univ.erase m₀, c m • χ m.1) <
-          P.valuation (c m₀ • χ m₀.1) := by
+      have hpos_r : 0 < P.valuation (c m₀ • χ m₀.val) :=
+        pos_iff_ne_zero.mpr (P.valuation.ne_zero_iff.mpr hm₀_ne)
+      have hlt_sum : P.valuation (∑ m ∈ Finset.univ.erase m₀, c m • χ m.val) <
+          P.valuation (c m₀ • χ m₀.val) := by
         refine valuation_sum_lt P _ _ hpos_r fun m hm ↦ ?_
         by_cases hcm : c m = 0
         · simpa [hcm] using hpos_r
-        · have hterm_ne : c m • χ m.1 ≠ 0 := by
+        · have hterm_ne : c m • χ m.val ≠ 0 := by
             rw [Algebra.smul_def]; exact mul_ne_zero (by simpa using hcm) (hχ_ne _)
-          have hord_gt : P.ord (c m₀ • χ m₀.1) < P.ord (c m • χ m.1) := by
+          have hord_gt : P.ord (c m₀ • χ m₀.val) < P.ord (c m • χ m.val) := by
             rw [hm₀_ord, Algebra.smul_def, P.ord_mul (by simpa using hcm) (hχ_ne _),
               P.ord_algebraMap, zero_add, hP_ord]
             exact hstrict m (Finset.ne_of_mem_erase hm)
@@ -753,32 +763,32 @@ theorem genus_toricCurve_eq_interior_card {S L : Finset (Fin 2 → ℤ)}
     have hP_eval0 : aeval ![χ (D.rayBasisVec i), χ (D.w i)] (rayChartPoly D c i) = 0 := by
       rw [rayChartPoly_def, map_sum]
       have hmul : ∑ m : L, aeval ![χ (D.rayBasisVec i), χ (D.w i)]
-            (C (c m) * X 0 ^ (planarDot (m.1 - D.z i) (D.n i)).toNat *
-              X 1 ^ (finTwoDet (m.1 - D.z i) (D.rayBasisVec i) + (rayChartShift D i : ℤ)).toNat) =
-          χ (-D.z i + (rayChartShift D i : ℤ) • D.w i) * ∑ m : L, c m • χ m.1 := by
+            (C (c m) * X 0 ^ (planarDot (m.val - D.z i) (D.n i)).toNat *
+              X 1 ^ (finTwoDet (m.val - D.z i) (D.rayBasisVec i) + (rayChartShift D i : ℤ)).toNat) =
+          χ (-D.z i + (rayChartShift D i : ℤ) • D.w i) * ∑ m : L, c m • χ m.val := by
         rw [Finset.mul_sum]
         refine Finset.sum_congr rfl fun m _ ↦ ?_
-        have hnn0 : 0 ≤ planarDot (m.1 - D.z i) (D.n i) := by
-          rw [planarDot_sub_left, ← D.hmin_def i]; linarith [D.h_le_dot i m.1 m.2]
-        have hnn1 : 0 ≤ finTwoDet (m.1 - D.z i) (D.rayBasisVec i) + (rayChartShift D i : ℤ) :=
-          rayChartShift_add_nonneg D i m.2
+        have hnn0 : 0 ≤ planarDot (m.val - D.z i) (D.n i) := by
+          rw [planarDot_sub_left, ← D.hmin_def i]; linarith [D.h_le_dot i m.val m.property]
+        have hnn1 : 0 ≤ finTwoDet (m.val - D.z i) (D.rayBasisVec i) + (rayChartShift D i : ℤ) :=
+          rayChartShift_add_nonneg D i m.property
         simp only [map_mul, map_pow, aeval_C, aeval_X, Matrix.cons_val_zero, Matrix.cons_val_one,
           Matrix.cons_val_fin_one, Algebra.smul_def]
         rw [← zpow_natCast (χ (D.rayBasisVec i)), ← zpow_natCast (χ (D.w i)),
           Int.toNat_of_nonneg hnn0, Int.toNat_of_nonneg hnn1, ← hχ_zsmul, ← hχ_zsmul]
-        have hsum_v : planarDot (m.1 - D.z i) (D.n i) • D.rayBasisVec i +
-            (finTwoDet (m.1 - D.z i) (D.rayBasisVec i) + (rayChartShift D i : ℤ)) • D.w i =
-            (-D.z i + (rayChartShift D i : ℤ) • D.w i) + m.1 := by
-          rw [add_smul, ← add_assoc, ← rayBasis_decomp D i (m.1 - D.z i)]; abel
-        calc algebraMap ℂ F (c m) * χ (planarDot (m.1 - D.z i) (D.n i) • D.rayBasisVec i) *
-              χ ((finTwoDet (m.1 - D.z i) (D.rayBasisVec i) + (rayChartShift D i : ℤ)) • D.w i)
+        have hsum_v : planarDot (m.val - D.z i) (D.n i) • D.rayBasisVec i +
+            (finTwoDet (m.val - D.z i) (D.rayBasisVec i) + (rayChartShift D i : ℤ)) • D.w i =
+            (-D.z i + (rayChartShift D i : ℤ) • D.w i) + m.val := by
+          rw [add_smul, ← add_assoc, ← rayBasis_decomp D i (m.val - D.z i)]; abel
+        calc algebraMap ℂ F (c m) * χ (planarDot (m.val - D.z i) (D.n i) • D.rayBasisVec i) *
+              χ ((finTwoDet (m.val - D.z i) (D.rayBasisVec i) + (rayChartShift D i : ℤ)) • D.w i)
             = algebraMap ℂ F (c m) *
-                (χ (planarDot (m.1 - D.z i) (D.n i) • D.rayBasisVec i) *
-                  χ ((finTwoDet (m.1 - D.z i) (D.rayBasisVec i) +
+                (χ (planarDot (m.val - D.z i) (D.n i) • D.rayBasisVec i) *
+                  χ ((finTwoDet (m.val - D.z i) (D.rayBasisVec i) +
                     (rayChartShift D i : ℤ)) • D.w i)) := by ring
-          _ = algebraMap ℂ F (c m) * χ ((-D.z i + (rayChartShift D i : ℤ) • D.w i) + m.1) := by
+          _ = algebraMap ℂ F (c m) * χ ((-D.z i + (rayChartShift D i : ℤ) • D.w i) + m.val) := by
               rw [← hχ_add, hsum_v]
-          _ = χ (-D.z i + (rayChartShift D i : ℤ) • D.w i) * (algebraMap ℂ F (c m) * χ m.1) := by
+          _ = χ (-D.z i + (rayChartShift D i : ℤ) • D.w i) * (algebraMap ℂ F (c m) * χ m.val) := by
               rw [hχ_add]; ring
       rw [hmul, hf0, mul_zero]
     have hP0b : aeval ![0, b] (rayChartPoly D c i) = 0 := by
@@ -809,16 +819,16 @@ theorem genus_toricCurve_eq_interior_card {S L : Finset (Fin 2 → ℤ)}
     have hb_mem : b ∈ (edgePoly D c i).roots.toFinset :=
       Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hE_ne).mpr hb_root)
     exact ⟨i, b, hb_mem, hray_uniq i b hb_mem P hrb_int hw_int hrb_lt hvb⟩
-  let K : Divisor ℂ F := weilDifferentialDivisor hF hex (Φx ω₀).2 hω_ne
+  let K : Divisor ℂ F := weilDifferentialDivisor hF hex (Φx ω₀).property hω_ne
   let rayFinset (i : Fin D.r) : Finset (Place ℂ F) :=
-    (edgePoly D c i).roots.toFinset.attach.image fun b ↦ rayPlace i b.1 b.2
+    (edgePoly D c i).roots.toFinset.attach.image fun b ↦ rayPlace i b.val b.property
   let S_ray : Finset (Place ℂ F) := Finset.univ.biUnion rayFinset
   have hK_sub : K.support ⊆ S_ray := by
     intro P hP
-    have hord_ne : weilDifferentialOrder hF hex (Φx ω₀).2 hω_ne P ≠ 0 := by
+    have hord_ne : weilDifferentialOrder hF hex (Φx ω₀).property hω_ne P ≠ 0 := by
       have hcoeff : K.coeff P ≠ 0 := Finsupp.mem_support_iff.mp hP
-      rwa [show K.coeff P = weilDifferentialOrder hF hex (Φx ω₀).2 hω_ne P from
-        coeff_weilDifferentialDivisor hF hex (Φx ω₀).2 hω_ne P] at hcoeff
+      rwa [show K.coeff P = weilDifferentialOrder hF hex (Φx ω₀).property hω_ne P from
+        coeff_weilDifferentialDivisor hF hex (Φx ω₀).property hω_ne P] at hcoeff
     have hnt : P.ord (χ ![1, 0]) ≠ 0 ∨ P.ord (χ ![0, 1]) ≠ 0 := by
       by_contra h
       push Not at h
@@ -842,17 +852,18 @@ theorem genus_toricCurve_eq_interior_card {S L : Finset (Fin 2 → ℤ)}
     rw [hdeg1_sum, Finset.sum_subset hK_sub (fun P _ hnot ↦ Finsupp.notMem_support_iff.mp hnot),
       Finset.sum_biUnion hdisj]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [Finset.sum_image (fun b₁ _ b₂ _ h ↦ Subtype.ext (hray_inj i i b₁.1 b₁.2 b₂.1 b₂.2 h).2)]
-    have hterm : ∑ b ∈ (edgePoly D c i).roots.toFinset.attach, K (rayPlace i b.1 b.2) =
+    rw [Finset.sum_image (fun b₁ _ b₂ _ h ↦ Subtype.ext
+        (hray_inj i i b₁.val b₁.property b₂.val b₂.property h).2)]
+    have hterm : ∑ b ∈ (edgePoly D c i).roots.toFinset.attach, K (rayPlace i b.val b.property) =
         ∑ _b ∈ (edgePoly D c i).roots.toFinset.attach, (-D.hmin i - 1) :=
       Finset.sum_congr rfl fun b _ ↦ by
-        change K.coeff (rayPlace i b.1 b.2) = -D.hmin i - 1
-        rw [show K.coeff (rayPlace i b.1 b.2) =
-          weilDifferentialOrder hF hex (Φx ω₀).2 hω_ne (rayPlace i b.1 b.2) from
-          coeff_weilDifferentialDivisor hF hex (Φx ω₀).2 hω_ne _]
-        exact hray_ω i b.1 b.2
+        change K.coeff (rayPlace i b.val b.property) = -D.hmin i - 1
+        rw [show K.coeff (rayPlace i b.val b.property) =
+          weilDifferentialOrder hF hex (Φx ω₀).property hω_ne (rayPlace i b.val b.property) from
+          coeff_weilDifferentialDivisor hF hex (Φx ω₀).property hω_ne _]
+        exact hray_ω i b.val b.property
     rw [hterm, Finset.sum_const, Finset.card_attach, (hedge_info i).1, nsmul_eq_mul, mul_comm]
-  have hcanon := degree_weilDifferentialDivisor hF hex (Φx ω₀).2 hω_ne
+  have hcanon := degree_weilDifferentialDivisor hF hex (Φx ω₀).property hω_ne
   change Divisor.degree K = 2 * (genus ℂ F : ℤ) - 2 at hcanon
   rw [hdeg_eq, D.h_pick] at hcanon
   omega

@@ -48,6 +48,11 @@ exact identification `L² ∩ \dot{H}^s = H^s` with Mathlib's `BesselPotentialSp
   `MeasureTheory.Lp.not_memHomSobolev_neg_one_gaussian_finTwo`: positive annulus-supported
   Schwartz witness in `\dot{H}^s` for all `s : ℝ` and 2D Gaussian witness in
   `\dot{H}^1 \ \dot{H}^{-1}`.
+
+## References
+
+* Gaspard Ohlmann, *Scattering of Rational Solutions to the Half-Wave Maps Equation*,
+  arXiv:2502.08604 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -61,7 +66,7 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
   [CompleteSpace F]
 
-/-! ### 1. Homogeneous `L²` Sobolev Membership and Norm (`\label{def:fs-hom-sobolev}`) -/
+/-! ### 1. Homogeneous `L²` Sobolev Membership and Norm -/
 
 namespace MeasureTheory.Lp
 
@@ -289,7 +294,7 @@ theorem homSobolevNorm_eq_zero_iff (hdim : 0 < Module.finrank ℝ E) {s : ℝ}
     exact (smul_eq_zero.1 hξ).resolve_left hc
   exact (Lp.fourierTransformₗᵢ E F).injective (hF0.trans (map_zero _).symm)
 
-/-! ### 2. Homogeneous Sobolev Interpolation Inequality (`\label{prop:fs-hom-sobolev-interp}`) -/
+/-! ### 2. Homogeneous Sobolev Interpolation Inequality -/
 
 /-- **Homogeneous Sobolev interpolation inequality.** On any positive-dimensional inner product
 space `E`, every `f ∈ L²(E, F) ∩ \dot{H}^{-s}(E, F) ∩ \dot{H}^s(E, F)` satisfies
@@ -353,7 +358,7 @@ theorem norm_sq_le_homSobolevNorm_neg_one_mul_one (hdim : 0 < Module.finrank ℝ
   norm_sq_le_homSobolevNorm_neg_mul hdim hf_neg hf_pos
 
 /-! ### 3. Equivalence with `BesselPotentialSpace` for `s ≥ 0`
-(`\label{prop:fs-hom-sobolev-bessel}`) -/
+-/
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private lemma besselWeight_le_two_rpow_mul_one_add {s : ℝ} (hs : 0 ≤ s) (ξ : E) :
@@ -595,7 +600,7 @@ theorem norm_toBesselPotentialSpace_two_sided {s : ℝ} (hs : 0 ≤ s)
 
 end MeasureTheory.Lp
 
-/-! ### 4. Derivative Characterization of `\dot{H}^1` (`\label{prop:fs-hom-sobolev-deriv}`) -/
+/-! ### 4. Derivative Characterization of `\dot{H}^1` -/
 
 namespace SchwartzMap
 
@@ -617,12 +622,12 @@ theorem homSobolevNorm_one_sq_eq_sum_norm_lineDerivOp_sq {ι : Type*} [Fintype �
       ← Real.rpow_mul (integral_nonneg fun _ ↦ by positivity)]
     norm_num
   have hint (g : 𝓢(E, F)) : Integrable (fun ξ ↦ ‖𝓕 g ξ‖ ^ 2) :=
-    ((𝓕 g).memLp 2).integrable_norm_pow two_ne_zero
+    ((𝓕 g).memLp 2 two_ne_zero).integrable_norm_pow two_ne_zero
   rw [Lp.homSobolevNorm_sq_eq_integral (memHomSobolev_of_nonneg zero_le_one u)]
   simp_rw [hF]
   rw [← integral_finsetSum Finset.univ fun i _ ↦ hint (∂_{b i} u)]
   refine integral_congr_ae ?_
-  filter_upwards [(𝓕 u).coeFn_toLp 2] with ξ hξ
+  filter_upwards [(𝓕 u).coeFn_toLp (p := 2) two_ne_zero] with ξ hξ
   rw [SchwartzMap.toLp_fourier_eq, hξ]
   have hsum : ∑ i : ι, ‖𝓕 (∂_{b i} u) ξ‖ ^ 2 =
       (2 * Real.pi * ‖ξ‖) ^ 2 * ‖𝓕 u ξ‖ ^ 2 := by
@@ -639,7 +644,7 @@ theorem homSobolevNorm_one_sq_eq_sum_norm_lineDerivOp_sq {ι : Type*} [Fintype �
 end SchwartzMap
 
 /-! ### 5. Critical Besov Embedding `H^{n/2} ↪ B^0_{∞,2}` and 2D `H^1 ↪ B^0_{∞,2}`
-(`\label{thm:fs-critical-besov-zero-infty-two}`) -/
+-/
 
 namespace TemperedDistribution
 
@@ -792,18 +797,18 @@ theorem exists_norm_besovZeroInftyTwoOfMemHomSobolevOne_le (hdim : Module.finran
   ⟨‖BesselPotentialSpace.toBesovZeroInftyTwoOfFinrankTwoCLM F hdim φ‖ * √2, by positivity,
     fun f hf ↦ norm_besovZeroInftyTwoOfMemHomSobolevOne_le hdim φ f hf⟩
 
-/-! ### 6. Non-Vacuity Positive and Negative Witnesses (`\label{rem:fs-hom-sobolev-witnesses}`) -/
+/-! ### 6. Non-Vacuity Positive and Negative Witnesses -/
 
 private lemma memHomSobolev_fourierInv_of_support_annulus {h : 𝓢(E, ℂ)}
     (hsupp : ∀ ξ : E, h ξ ≠ 0 → 1 ≤ ‖ξ‖ ∧ ‖ξ‖ ≤ 3) (s : ℝ) :
     MemHomSobolev s ((𝓕⁻ h).toLp 2) := by
   rw [memHomSobolev_def]
   let M : ℝ := max ((2 * Real.pi * 1) ^ s) ((2 * Real.pi * 3) ^ s)
-  refine ((h.memLp 2).norm.const_mul M).mono'
+  refine ((h.memLp 2 two_ne_zero).norm.const_mul M).mono'
     (aestronglyMeasurable_homSobolevWeighted s ((𝓕⁻ h).toLp 2)) ?_
   have hFae : (𝓕 ((𝓕⁻ h).toLp 2) : Lp ℂ 2 (volume : Measure E)) =ᵐ[volume] h := by
     rw [SchwartzMap.toLp_fourier_eq, FourierTransform.fourier_fourierInv_eq]
-    exact h.coeFn_toLp 2
+    exact h.coeFn_toLp two_ne_zero
   filter_upwards [hFae] with ξ hξ
   rw [homSobolevWeighted, hξ, norm_smul, Complex.norm_real,
     Real.norm_of_nonneg (Real.rpow_nonneg (by positivity) s)]
@@ -815,6 +820,15 @@ private lemma memHomSobolev_fourierInv_of_support_annulus {h : 𝓢(E, ℂ)}
     · exact (Real.rpow_le_rpow (by positivity) (by gcongr) hs).trans (le_max_right _ _)
     · exact (Real.rpow_le_rpow_of_nonpos (by positivity) (by gcongr) hs.le).trans
         (le_max_left _ _)
+
+private lemma toLp_two_ne_zero_of_ne_zero {h : 𝓢(E, ℂ)} {x : E} (hx : h x ≠ 0) :
+    h.toLp 2 ≠ 0 := by
+  intro h0
+  have hzero : (0 : 𝓢(E, ℂ)).toLp 2 = 0 := by
+    rw [← SchwartzMap.toLpCLM_apply (𝕜 := ℝ), map_zero]
+  have hh0 : h = 0 :=
+    SchwartzMap.injective_toLp (E := E) (F := ℂ) two_ne_zero volume (h0.trans hzero.symm)
+  exact hx (by simp [hh0])
 
 /-- **Positive non-vacuity witness.** On every positive-dimensional real inner product space `E`,
 there exists a nonzero Schwartz function `g : 𝓢(E, ℂ)` (whose Fourier transform is compactly
@@ -850,14 +864,10 @@ theorem exists_schwartz_memHomSobolev_all_and_pos (hdim : 0 < Module.finrank ℝ
     have hF0 : h.toLp 2 = 0 := by
       have hinv : 𝓕 (𝓕⁻ h) = h := FourierTransform.fourier_fourierInv_eq h
       rw [← hinv, ← SchwartzMap.toLp_fourier_eq, h0, FourierTransform.fourier_zero]
-    have hae := (h.coeFn_toLp 2).symm.trans (hF0 ▸ Lp.coeFn_zero ℂ 2 (volume : Measure E))
-    have heq := congrFun ((h.continuous.ae_eq_iff_eq (volume : Measure E) continuous_zero).1 hae)
-      ((2 : ℝ) • e)
     have h1 : h ((2 : ℝ) • e) = 1 := by
       change ((χ ((2 : ℝ) • e) : ℝ) : ℂ) = 1
       rw [χ.one_of_mem_closedBall (mem_closedBall_self (by norm_num)), Complex.ofReal_one]
-    rw [h1, Pi.zero_apply] at heq
-    exact one_ne_zero heq
+    exact toLp_two_ne_zero_of_ne_zero (h1 ▸ one_ne_zero) hF0
   have hpos_all : ∀ s : ℝ, 0 < homSobolevNorm s ((𝓕⁻ h).toLp 2) := fun s ↦
     lt_of_le_of_ne (homSobolevNorm_nonneg s _)
       (Ne.symm (mt (homSobolevNorm_eq_zero_iff hdim (hmem s)).1 hg_ne))
@@ -971,13 +981,13 @@ private lemma fourier_gaussian_pi (g : 𝓢(E, ℂ))
 
 private lemma norm_toLp_pos_of_gaussian (g : 𝓢(E, ℂ))
     (hg : ∀ x, g x = Complex.exp (-(Real.pi : ℂ) * (‖x‖ ^ 2 : ℝ))) :
-    0 < ‖g.toLp 2‖ := by
-  refine norm_pos_iff.2 fun h0 ↦ ?_
-  have hae := (g.coeFn_toLp 2).symm.trans (h0 ▸ Lp.coeFn_zero ℂ 2 (volume : Measure E))
-  have heq := congrFun ((g.continuous.ae_eq_iff_eq (volume : Measure E) continuous_zero).1 hae) 0
-  have h1 : g 0 = 1 := by simp [hg 0]
-  rw [h1, Pi.zero_apply] at heq
-  exact one_ne_zero heq
+    0 < ‖g.toLp 2‖ :=
+  norm_pos_iff.2 (toLp_two_ne_zero_of_ne_zero (x := 0) (by simp [hg 0]))
+
+private lemma fourier_toLp_two_ae_eq (g : 𝓢(E, F)) :
+    (𝓕 (g.toLp 2) : Lp F 2 (volume : Measure E)) =ᵐ[volume] ⇑(𝓕 g : 𝓢(E, F)) := by
+  rw [SchwartzMap.toLp_fourier_eq]
+  exact (𝓕 g : 𝓢(E, F)).coeFn_toLp (p := 2) two_ne_zero
 
 private lemma not_memHomSobolev_neg_one_of_gaussian_of_finrank_two
     (hdim : Module.finrank ℝ E = 2) (g : 𝓢(E, ℂ))
@@ -995,9 +1005,8 @@ private lemma not_memHomSobolev_neg_one_of_gaussian_of_finrank_two
       0 ≤ (2 * Real.pi * ‖ξ‖) ^ (2 * (-1 : ℝ)) *
         ‖(𝓕 (g.toLp 2) : Lp ℂ 2 (volume : Measure E)) ξ‖ ^ 2 :=
     mul_nonneg (Real.rpow_nonneg (mul_nonneg h2pi_pos.le (norm_nonneg ξ)) _) (sq_nonneg _)
-  have hFae : (𝓕 (g.toLp 2) : Lp ℂ 2 (volume : Measure E)) =ᵐ[volume] (𝓕 g : 𝓢(E, ℂ)) := by
-    rw [SchwartzMap.toLp_fourier_eq]
-    exact (𝓕 g).coeFn_toLp 2
+  have hFae : (𝓕 (g.toLp 2) : Lp ℂ 2 (volume : Measure E)) =ᵐ[volume] ⇑(𝓕 g : 𝓢(E, ℂ)) :=
+    fourier_toLp_two_ae_eq g
   have hbound : ∀ᵐ ξ ∂(volume : Measure E), ξ ≠ 0 → ‖ξ‖ ≤ 1 →
       ((2 * Real.pi) ^ (-2 : ℝ) * Real.exp (-2 * Real.pi)) * ‖ξ‖ ^ (-2 : ℝ) ≤
         (2 * Real.pi * ‖ξ‖) ^ (2 * (-1 : ℝ)) *
@@ -1008,7 +1017,7 @@ private lemma not_memHomSobolev_neg_one_of_gaussian_of_finrank_two
       simpa only [one_pow] using pow_le_pow_left₀ hξ_pos.le hle1 2
     have hexp : Real.exp (-2 * Real.pi) ≤
         ‖(𝓕 (g.toLp 2) : Lp ℂ 2 (volume : Measure E)) ξ‖ ^ 2 := by
-      rw [hξ, fourier_gaussian_pi g hg ξ, Complex.norm_exp, ← Real.exp_nat_mul]
+      rw [hξ, fourier_gaussian_pi g hg ξ, Complex.norm_exp, ← Real.exp_natCast_mul]
       refine Real.exp_le_exp.2 ?_
       have hre : (-(Real.pi : ℂ) * (‖ξ‖ ^ 2 : ℝ)).re = -Real.pi * ‖ξ‖ ^ 2 := by
         rw [← Complex.ofReal_neg, ← Complex.ofReal_mul, Complex.ofReal_re]

@@ -37,6 +37,11 @@ and through `TauCeti.Lie.Ad` / `TauCeti.Lie.adjointContinuousLinearMap`.
   `LieAlgebra.SpecialEuclidean.seAd`,
   `Matrix.specialEuclideanLieEquiv_Ad`,
   `Matrix.specialEuclideanSubgroupLieAlgebraLieEquiv_adjointContinuousLinearMap`.
+
+## References
+
+* A. Sanand Amita Dilip, Chirayu D. Athalye, *Structural Controllability of Bilinear Systems on
+  $\mathbb{SE(n)}$*, arXiv:2310.00589 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -116,7 +121,7 @@ theorem specialEuclidean_conj_affineLieMatrix (g : specialEuclideanSubgroup n)
           ((seRot g : Matrix (Fin n) (Fin n) ℝ) * A *
             (seRot g : Matrix (Fin n) (Fin n) ℝ)ᵀ) *ᵥ seTrans g) := by
   rw [coe_specialEuclideanSubgroup_eq, coe_specialEuclideanSubgroup_inv]
-  exact affineHomogeneousMatrix_mul_affineLieMatrix_mul_inv (seRot g).1 (seTrans g) A w
+  exact affineHomogeneousMatrix_mul_affineLieMatrix_mul_inv (seRot g).val (seTrans g) A w
 
 end AdjointMatrix
 
@@ -135,20 +140,20 @@ variable {n : ℕ}
 @[expose]
 def seAd (g : Matrix.specialEuclideanSubgroup n) : se n ≃ₗ⁅ℝ⁆ se n where
   toFun X :=
-    ⟨((g : GL (Fin (n + 1)) ℝ) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) * X.1 *
+    ⟨((g : GL (Fin (n + 1)) ℝ) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) * X.val *
         (((g⁻¹ : Matrix.specialEuclideanSubgroup n) : GL (Fin (n + 1)) ℝ) :
           Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ), by
-      obtain ⟨A, hA, w, hX⟩ := (mem_se_iff_exists X.1).mp X.2
+      obtain ⟨A, hA, w, hX⟩ := (mem_se_iff_exists X.val).mp X.property
       rw [hX, Matrix.specialEuclidean_conj_affineLieMatrix]
       refine affineLieMatrix_mem_se ?_ _
-      have hQ := (Matrix.seRot g).2.1
+      have hQ := (Matrix.seRot g).property.1
       rw [LieAlgebra.Orthogonal.mem_so] at hA ⊢
       simp [Matrix.mul_assoc, hA]⟩
   invFun X :=
     ⟨(((g⁻¹ : Matrix.specialEuclideanSubgroup n) : GL (Fin (n + 1)) ℝ) :
-          Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) * X.1 *
+          Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) * X.val *
         ((g : GL (Fin (n + 1)) ℝ) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ), by
-      obtain ⟨A, hA, w, hX⟩ := (mem_se_iff_exists X.1).mp X.2
+      obtain ⟨A, hA, w, hX⟩ := (mem_se_iff_exists X.val).mp X.property
       have hconj := Matrix.specialEuclidean_conj_affineLieMatrix g⁻¹ A w
       rw [inv_inv] at hconj
       rw [hX, hconj]
@@ -171,10 +176,10 @@ def seAd (g : Matrix.specialEuclideanSubgroup n) : se n ≃ₗ⁅ℝ⁆ se n whe
       simp
     change (((g⁻¹ : Matrix.specialEuclideanSubgroup n) : GL (Fin (n + 1)) ℝ) :
         Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) *
-        (((g : GL (Fin (n + 1)) ℝ) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) * X.1 *
+        (((g : GL (Fin (n + 1)) ℝ) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) * X.val *
           (((g⁻¹ : Matrix.specialEuclideanSubgroup n) : GL (Fin (n + 1)) ℝ) :
             Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)) *
-        ((g : GL (Fin (n + 1)) ℝ) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) = X.1
+        ((g : GL (Fin (n + 1)) ℝ) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) = X.val
     simp only [Matrix.mul_assoc, hmul, Matrix.mul_one]
     rw [← Matrix.mul_assoc, hmul, Matrix.one_mul]
   right_inv X := by
@@ -187,26 +192,26 @@ def seAd (g : Matrix.specialEuclideanSubgroup n) : se n ≃ₗ⁅ℝ⁆ se n whe
       simp
     change ((g : GL (Fin (n + 1)) ℝ) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) *
         ((((g⁻¹ : Matrix.specialEuclideanSubgroup n) : GL (Fin (n + 1)) ℝ) :
-          Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) * X.1 *
+          Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) * X.val *
           ((g : GL (Fin (n + 1)) ℝ) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)) *
         (((g⁻¹ : Matrix.specialEuclideanSubgroup n) : GL (Fin (n + 1)) ℝ) :
-          Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) = X.1
+          Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) = X.val
     simp only [Matrix.mul_assoc, hmul', Matrix.mul_one]
     rw [← Matrix.mul_assoc, hmul', Matrix.one_mul]
   map_add' X Y := by
     apply Subtype.ext
-    change _ * (X.1 + Y.1) * _ =
-      ((g : GL (Fin (n + 1)) ℝ) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) * X.1 *
+    change _ * (X.val + Y.val) * _ =
+      ((g : GL (Fin (n + 1)) ℝ) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) * X.val *
         (((g⁻¹ : Matrix.specialEuclideanSubgroup n) : GL (Fin (n + 1)) ℝ) :
           Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) +
-      ((g : GL (Fin (n + 1)) ℝ) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) * Y.1 *
+      ((g : GL (Fin (n + 1)) ℝ) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) * Y.val *
         (((g⁻¹ : Matrix.specialEuclideanSubgroup n) : GL (Fin (n + 1)) ℝ) :
           Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)
     rw [Matrix.mul_add, Matrix.add_mul]
   map_smul' c X := by
     apply Subtype.ext
-    change _ * (c • X.1) * _ =
-      c • (((g : GL (Fin (n + 1)) ℝ) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) * X.1 *
+    change _ * (c • X.val) * _ =
+      c • (((g : GL (Fin (n + 1)) ℝ) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) * X.val *
         (((g⁻¹ : Matrix.specialEuclideanSubgroup n) : GL (Fin (n + 1)) ℝ) :
           Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ))
     rw [Matrix.mul_smul, Matrix.smul_mul]
@@ -221,8 +226,8 @@ def seAd (g : Matrix.specialEuclideanSubgroup n) : se n ≃ₗ⁅ℝ⁆ se n whe
     let G : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ := (g : GL (Fin (n + 1)) ℝ)
     let Ginv : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ :=
       ((g⁻¹ : Matrix.specialEuclideanSubgroup n) : GL (Fin (n + 1)) ℝ)
-    change G * (X.1 * Y.1 - Y.1 * X.1) * Ginv =
-      (G * X.1 * Ginv) * (G * Y.1 * Ginv) - (G * Y.1 * Ginv) * (G * X.1 * Ginv)
+    change G * (X.val * Y.val - Y.val * X.val) * Ginv =
+      (G * X.val * Ginv) * (G * Y.val * Ginv) - (G * Y.val * Ginv) * (G * X.val * Ginv)
     simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_assoc]
     congr 1
     · rw [← Matrix.mul_assoc Ginv G, hmul, Matrix.one_mul]
@@ -231,7 +236,7 @@ def seAd (g : Matrix.specialEuclideanSubgroup n) : se n ≃ₗ⁅ℝ⁆ se n whe
 @[simp]
 theorem coe_seAd_apply (g : Matrix.specialEuclideanSubgroup n) (X : se n) :
     (seAd g X : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) =
-      ((g : GL (Fin (n + 1)) ℝ) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) * X.1 *
+      ((g : GL (Fin (n + 1)) ℝ) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) * X.val *
         (((g⁻¹ : Matrix.specialEuclideanSubgroup n) : GL (Fin (n + 1)) ℝ) :
           Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) :=
   rfl
@@ -243,7 +248,7 @@ theorem coe_seAd_seMk_affineLieMatrix (Q : Matrix.specialOrthogonalGroup (Fin n)
     (w : Fin n → ℝ) :
     (seAd (seMk Q v) ⟨affineLieMatrix A w, affineLieMatrix_mem_se hA w⟩ :
         Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) =
-      affineLieMatrix (Q.1 * A * Q.1ᵀ) (Q.1 *ᵥ w - (Q.1 * A * Q.1ᵀ) *ᵥ v) := by
+      affineLieMatrix (Q.val * A * Q.valᵀ) (Q.val *ᵥ w - (Q.val * A * Q.valᵀ) *ᵥ v) := by
   rw [coe_seAd_apply, Matrix.specialEuclidean_conj_affineLieMatrix]
   simp
 
@@ -690,20 +695,20 @@ def lieSubalgebraOfSpecialEuclideanLieEquiv :
         (specialEuclideanSubgroup n) ≃ₗ⁅ℝ⁆
       LieAlgebra.SpecialEuclidean.se n where
   toFun X :=
-    ⟨unitsLieAlgebraLieEquiv (R := Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) X.1, by
+    ⟨unitsLieAlgebraLieEquiv (R := Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) X.val, by
       rw [← unitsLieAlgebraLieEquiv_symm_mem_specialEuclidean_iff, LieEquiv.symm_apply_apply]
-      exact X.2⟩
+      exact X.property⟩
   invFun X :=
-    ⟨(unitsLieAlgebraLieEquiv (R := Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)).symm X.1,
-      (unitsLieAlgebraLieEquiv_symm_mem_specialEuclidean_iff X.1).mpr X.2⟩
+    ⟨(unitsLieAlgebraLieEquiv (R := Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)).symm X.val,
+      (unitsLieAlgebraLieEquiv_symm_mem_specialEuclidean_iff X.val).mpr X.property⟩
   left_inv X := Subtype.ext
-    ((unitsLieAlgebraLieEquiv (R := Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)).symm_apply_apply X.1)
+    ((unitsLieAlgebraLieEquiv (R := Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)).symm_apply_apply X.val)
   right_inv X := Subtype.ext
-    ((unitsLieAlgebraLieEquiv (R := Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)).apply_symm_apply X.1)
+    ((unitsLieAlgebraLieEquiv (R := Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)).apply_symm_apply X.val)
   map_add' _ _ := Subtype.ext (map_add _ _ _)
   map_smul' _ _ := Subtype.ext (map_smul _ _ _)
   map_lie' {x y} := Subtype.ext
-    ((unitsLieAlgebraLieEquiv (R := Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)).map_lie x.1 y.1)
+    ((unitsLieAlgebraLieEquiv (R := Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)).map_lie x.val y.val)
 
 @[simp]
 theorem coe_lieSubalgebraOfSpecialEuclideanLieEquiv_apply
@@ -711,7 +716,7 @@ theorem coe_lieSubalgebraOfSpecialEuclideanLieEquiv_apply
       (specialEuclideanSubgroup n)) :
     (lieSubalgebraOfSpecialEuclideanLieEquiv n X :
         Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) =
-      unitsLieAlgebraLieEquiv (R := Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) X.1 :=
+      unitsLieAlgebraLieEquiv (R := Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) X.val :=
   rfl
 
 @[simp]
@@ -720,7 +725,7 @@ theorem coe_lieSubalgebraOfSpecialEuclideanLieEquiv_symm_apply
     ((lieSubalgebraOfSpecialEuclideanLieEquiv n).symm X :
         LeftInvariantDerivation 𝓘(ℝ, Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)
           (GL (Fin (n + 1)) ℝ)) =
-      (unitsLieAlgebraLieEquiv (R := Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)).symm X.1 :=
+      (unitsLieAlgebraLieEquiv (R := Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)).symm X.val :=
   rfl
 
 private def lieSubalgebraModelEquiv (n : ℕ) :

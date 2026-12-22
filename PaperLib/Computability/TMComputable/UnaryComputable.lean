@@ -198,8 +198,8 @@ def finitaryAddConstTM (c : ℕ) : FinitaryTM c where
   trans i b :=
     if b then
       (.work i, true, .right)
-    else if h : i.1 + 1 < c then
-      (.work ⟨i.1 + 1, h⟩, true, .right)
+    else if h : i.val + 1 < c then
+      (.work ⟨i.val + 1, h⟩, true, .right)
     else
       (.halt, true, .right)
 
@@ -210,8 +210,8 @@ lemma finitaryAddConstTM_def (c : ℕ) :
         trans := fun i b ↦
           if b then
             (.work i, true, .right)
-          else if h : i.1 + 1 < c then
-            (.work ⟨i.1 + 1, h⟩, true, .right)
+          else if h : i.val + 1 < c then
+            (.work ⟨i.val + 1, h⟩, true, .right)
           else
             (.halt, true, .right) } :=
   rfl
@@ -234,7 +234,7 @@ state $i + 1$ when $i + 1 < c$ or to `FinitaryTMState.halt` otherwise. -/
 @[simp, grind =]
 lemma finitaryAddConstTM_trans_false {c : ℕ} (i : Fin c) :
     (finitaryAddConstTM c).trans i false =
-      if h : i.1 + 1 < c then (.work ⟨i.1 + 1, h⟩, true, .right) else (.halt, true, .right) :=
+      if h : i.val + 1 < c then (.work ⟨i.val + 1, h⟩, true, .right) else (.halt, true, .right) :=
   rfl
 
 /-- At $c = 0$, `finitaryAddConstTM 0` coincides with the $0$-work-state halting machine
@@ -341,8 +341,8 @@ until halting on the first `false` cell at index $\max(x, c)$. -/
 def finitaryConstTM (c : ℕ) : FinitaryTM (c + 1) where
   initState := .work ⟨0, Nat.succ_pos c⟩
   trans i b :=
-    if h : i.1 < c then
-      (.work ⟨i.1 + 1, Nat.succ_lt_succ h⟩, true, .right)
+    if h : i.val < c then
+      (.work ⟨i.val + 1, Nat.succ_lt_succ h⟩, true, .right)
     else if b then
       (.work ⟨c, Nat.lt_succ_self c⟩, false, .right)
     else
@@ -353,8 +353,8 @@ lemma finitaryConstTM_def (c : ℕ) :
     finitaryConstTM c =
       { initState := .work ⟨0, Nat.succ_pos c⟩
         trans := fun i b ↦
-          if h : i.1 < c then
-            (.work ⟨i.1 + 1, Nat.succ_lt_succ h⟩, true, .right)
+          if h : i.val < c then
+            (.work ⟨i.val + 1, Nat.succ_lt_succ h⟩, true, .right)
           else if b then
             (.work ⟨c, Nat.lt_succ_self c⟩, false, .right)
           else
@@ -370,14 +370,14 @@ lemma finitaryConstTM_initState (c : ℕ) :
 /-- For working states $i < c$, `finitaryConstTM c` writes `true`, moves right, and advances to
 working state $i + 1$ regardless of the scanned bit. -/
 @[simp, grind =]
-lemma finitaryConstTM_trans_of_lt {c : ℕ} (i : Fin (c + 1)) (hi : i.1 < c) (b : Bool) :
-    (finitaryConstTM c).trans i b = (.work ⟨i.1 + 1, Nat.succ_lt_succ hi⟩, true, .right) :=
+lemma finitaryConstTM_trans_of_lt {c : ℕ} (i : Fin (c + 1)) (hi : i.val < c) (b : Bool) :
+    (finitaryConstTM c).trans i b = (.work ⟨i.val + 1, Nat.succ_lt_succ hi⟩, true, .right) :=
   dite_eq_left hi
 
 /-- For working state $i \ge c$ (i.e., $i = c$), `finitaryConstTM c` erases `true` and moves right,
 or halts in place upon scanning `false`. -/
 @[simp, grind =]
-lemma finitaryConstTM_trans_of_le {c : ℕ} (i : Fin (c + 1)) (hi : c ≤ i.1) (b : Bool) :
+lemma finitaryConstTM_trans_of_le {c : ℕ} (i : Fin (c + 1)) (hi : c ≤ i.val) (b : Bool) :
     (finitaryConstTM c).trans i b =
       if b then (.work ⟨c, Nat.lt_succ_self c⟩, false, .right) else (.halt, false, .stay) :=
   dite_eq_right (Nat.not_lt.mpr hi)
@@ -487,13 +487,13 @@ def prependUnaryInputTM {m : ℕ} (M : FinitaryTM m) (x : ℕ) : FinitaryTM (2 *
   initState :=
     if hx : 0 < x then .work ⟨0, by omega⟩ else FinitaryTMState.addLeft (2 * x) M.initState
   trans s b :=
-    if hs₁ : s.1 < x then
-      (.work ⟨s.1 + 1, by omega⟩, true, .right)
-    else if hs₂ : s.1 < 2 * x then
-      (if hnext : s.1 + 1 < 2 * x then .work ⟨s.1 + 1, by omega⟩
+    if hs₁ : s.val < x then
+      (.work ⟨s.val + 1, by omega⟩, true, .right)
+    else if hs₂ : s.val < 2 * x then
+      (if hnext : s.val + 1 < 2 * x then .work ⟨s.val + 1, by omega⟩
         else FinitaryTMState.addLeft (2 * x) M.initState, b, .left)
     else
-      let res := M.trans ⟨s.1 - 2 * x, by omega⟩ b
+      let res := M.trans ⟨s.val - 2 * x, by omega⟩ b
       (FinitaryTMState.addLeft (2 * x) res.1, res.2.1, res.2.2)
 
 /-- Definitional equality for `prependUnaryInputTM`. -/
@@ -503,13 +503,13 @@ lemma prependUnaryInputTM_def {m : ℕ} (M : FinitaryTM m) (x : ℕ) :
           if hx : 0 < x then .work ⟨0, by omega⟩
           else FinitaryTMState.addLeft (2 * x) M.initState
         trans := fun s b ↦
-          if hs₁ : s.1 < x then
-            (.work ⟨s.1 + 1, by omega⟩, true, .right)
-          else if hs₂ : s.1 < 2 * x then
-            (if hnext : s.1 + 1 < 2 * x then .work ⟨s.1 + 1, by omega⟩
+          if hs₁ : s.val < x then
+            (.work ⟨s.val + 1, by omega⟩, true, .right)
+          else if hs₂ : s.val < 2 * x then
+            (if hnext : s.val + 1 < 2 * x then .work ⟨s.val + 1, by omega⟩
               else FinitaryTMState.addLeft (2 * x) M.initState, b, .left)
           else
-            let res := M.trans ⟨s.1 - 2 * x, by omega⟩ b
+            let res := M.trans ⟨s.val - 2 * x, by omega⟩ b
             (FinitaryTMState.addLeft (2 * x) res.1, res.2.1, res.2.2) } :=
   rfl
 
@@ -526,8 +526,8 @@ lemma prependUnaryInputTM_initState {m : ℕ} (M : FinitaryTM m) (x : ℕ) :
 advances to working state $s + 1$. -/
 @[simp, grind =]
 lemma prependUnaryInputTM_trans_of_lt {m : ℕ} (M : FinitaryTM m) {x : ℕ}
-    (s : Fin (2 * x + m)) (hs : s.1 < x) (b : Bool) :
-    (prependUnaryInputTM M x).trans s b = (.work ⟨s.1 + 1, by omega⟩, true, .right) :=
+    (s : Fin (2 * x + m)) (hs : s.val < x) (b : Bool) :
+    (prependUnaryInputTM M x).trans s b = (.work ⟨s.val + 1, by omega⟩, true, .right) :=
   dite_eq_left hs
 
 /-- In the rewind block $x \le s < 2x$, `prependUnaryInputTM M x` preserves the scanned bit `b`,
@@ -535,9 +535,9 @@ moves left, and enters working state $s + 1$ (or the shifted initial state of $M
 $s + 1 = 2x$). -/
 @[simp, grind =]
 lemma prependUnaryInputTM_trans_of_ge_of_lt {m : ℕ} (M : FinitaryTM m) {x : ℕ}
-    (s : Fin (2 * x + m)) (hs₁ : x ≤ s.1) (hs₂ : s.1 < 2 * x) (b : Bool) :
+    (s : Fin (2 * x + m)) (hs₁ : x ≤ s.val) (hs₂ : s.val < 2 * x) (b : Bool) :
     (prependUnaryInputTM M x).trans s b =
-      (if hnext : s.1 + 1 < 2 * x then .work ⟨s.1 + 1, by omega⟩
+      (if hnext : s.val + 1 < 2 * x then .work ⟨s.val + 1, by omega⟩
         else FinitaryTMState.addLeft (2 * x) M.initState, b, .left) := by
   dsimp [prependUnaryInputTM]
   rw [dite_eq_right (Nat.not_lt.mpr hs₁), dite_eq_left hs₂]
@@ -549,10 +549,10 @@ lemma prependUnaryInputTM_trans_natAdd {m : ℕ} (M : FinitaryTM m) (x : ℕ) (i
     (prependUnaryInputTM M x).trans (Fin.natAdd (2 * x) i) b =
       (FinitaryTMState.addLeft (2 * x) (M.trans i b).1, (M.trans i b).2.1, (M.trans i b).2.2) := by
   dsimp [prependUnaryInputTM]
-  have h₁ : ¬ 2 * x + i.1 < x := by omega
-  have h₂ : ¬ 2 * x + i.1 < 2 * x := by omega
+  have h₁ : ¬ 2 * x + i.val < x := by omega
+  have h₂ : ¬ 2 * x + i.val < 2 * x := by omega
   rw [dite_eq_right h₁, dite_eq_right h₂]
-  have hi : (⟨2 * x + i.1 - 2 * x, by omega⟩ : Fin m) = i := by
+  have hi : (⟨2 * x + i.val - 2 * x, by omega⟩ : Fin m) = i := by
     ext
     dsimp
     omega

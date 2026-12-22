@@ -70,6 +70,9 @@ and `PaperLib.Filter.dyadicOscillationSeq`), all under standard Lean axioms.
   no. 1–2, 77–84, `doi:10.1524/anly.1993.13.12.77`.
 * J. A. Fridy and C. Orhan, *Lacunary statistical convergence*, Pacific J. Math. **160**
   (1993), no. 1, 43–51, `doi:10.2140/pjm.1993.160.43`.
+* Erdal Bayram, Mehmet Küçükaslan, Mikail Et, Abdullah Aydın, *Introducing Statistical
+  Operators: Boundedness, Continuity, and Compactness*, arXiv:2406.08560 (2024) (source licensed
+  under CC0 1.0).
 -/
 
 public section

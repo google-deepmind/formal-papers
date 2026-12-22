@@ -39,6 +39,12 @@ product Wiener space `MultiWienerSpace κ`.
   `ProbabilityTheory.isMultiSDESolution_sdePicardSolMultiWiener`,
   `ProbabilityTheory.indist_sdePicardSolMultiWiener`: canonical `MultiWienerSpace κ`
   specializations.
+
+## References
+
+* Shingyu Leung, *A Moment-Based Eulerian Method for Variance-Based Finite-Time Lyapunov
+  Exponent Computation in Stochastic Flows*, arXiv:2606.19681 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -668,7 +674,8 @@ theorem sdePicardSol_L2_and_tendsto (T : ℝ≥0) :
           ENNReal.one_rpow, mul_one, ← ofReal_norm]
       exact htri.trans ((add_le_add hx0_le h0).trans_eq
         (ENNReal.ofReal_add (norm_nonneg _) (tsum_nonneg fun _ ↦ by positivity)).symm)
-    have hmem : MemLp (sdePicardSol hW x₀ b σ t) 2 P := heLp_le.trans_lt ENNReal.ofReal_lt_top
+    have hmem : MemLp (sdePicardSol hW x₀ b σ t) 2 P :=
+      (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).mpr (heLp_le.trans_lt ENNReal.ofReal_lt_top)
     refine ⟨hmem, ?_⟩
     have hsqrt_le : Real.sqrt (∫ ω, ‖sdePicardSol hW x₀ b σ t ω‖ ^ 2 ∂P) ≤ S_bnd := by
       rw [← eLpNorm_two_toReal_sq_general hmem, Real.sqrt_sq ENNReal.toReal_nonneg,

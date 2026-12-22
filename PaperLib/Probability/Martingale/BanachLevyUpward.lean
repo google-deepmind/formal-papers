@@ -53,6 +53,9 @@ theorem under standard Lean axioms.
 
 * G. Pisier, *Martingales in Banach Spaces*, Cambridge Studies in Advanced Mathematics 155,
   Cambridge University Press, 2016 (Section 1.4, Theorem 1.30).
+* Jack M. Buckingham, Ivo Couckuyt, Juergen Branke, *Bayesian Optimization for Non-Convex
+  Two-Stage Stochastic Optimization Problems*, arXiv:2408.17387 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

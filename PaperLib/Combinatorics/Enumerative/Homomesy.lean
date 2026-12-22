@@ -56,6 +56,12 @@ standard Lean axioms.
   `Combinatorics.not_isPermHomomesic_fin_three`,
   `Combinatorics.exists_isPolynomialHomomesic_fin_three`,
   `Combinatorics.not_isPolynomialHomomesic_fin_three`.
+
+## References
+
+* Yuhan Jiang, *The doubly asymmetric simple exclusion process, the colored Boolean process, and
+  the restricted random growth model*, arXiv:2312.09427 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -434,7 +440,7 @@ theorem mem_orbit_zpowers_iff_nat {S : Type*} [Finite S] (τ : Equiv.Perm S) {x 
     y ∈ MulAction.orbit (Subgroup.zpowers τ) x ↔ ∃ k : ℕ, (τ ^ k) x = y := by
   rw [MulAction.mem_orbit_iff]
   refine ⟨fun ⟨g, hg⟩ ↦ ?_, fun ⟨k, hk⟩ ↦ ⟨⟨τ ^ k, Subgroup.npow_mem_zpowers τ k⟩, hk⟩⟩
-  obtain ⟨k, hk⟩ := _root_.mem_powers_iff_mem_zpowers.mpr g.2
+  obtain ⟨k, hk⟩ := _root_.mem_powers_iff_mem_zpowers.mpr g.property
   dsimp only at hk
   exact ⟨k, by rw [← hg, Subgroup.smul_def, Equiv.Perm.smul_def, hk]⟩
 

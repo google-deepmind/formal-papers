@@ -22,6 +22,11 @@ Rees matrix semigroup $\mathcal{M}[G; I, \Lambda; P]$ (`Semigroup.ReesMatrix G I
 group $G$ and linked equivalence triples $(N, S, T)$.
 
 All declarations are proved under standard Lean axioms.
+
+## References
+
+* Callum Barber, Nik Ruškuc, *Comparing Numbers of Diagonal Subsemigroups and Congruences for
+  Semigroups*, arXiv:2602.17286 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -53,9 +58,9 @@ multiplicatively isomorphic to $G$ via $g \mapsto (i, g p_{\lambda i}^{-1}, \lam
 def hClassMulEquiv [Group G] (P : Λ → I → G) (i : I) (l : Λ) :
     G ≃* hClassSubsemigroup P i l where
   toFun g := ⟨⟨i, g * (P l i)⁻¹, l⟩, rfl, rfl⟩
-  invFun x := x.1.val * P l i
+  invFun x := x.val.val * P l i
   left_inv g := by simp
-  right_inv x := by ext <;> simp [x.2.1.symm, x.2.2.symm]
+  right_inv x := by ext <;> simp [x.property.1.symm, x.property.2.symm]
   map_mul' g h := by ext <;> simp [mul_assoc]
 
 @[simp]
@@ -66,7 +71,7 @@ theorem hClassMulEquiv_apply [Group G] (P : Λ → I → G) (i : I) (l : Λ) (g 
 @[simp]
 theorem hClassMulEquiv_symm_apply [Group G] (P : Λ → I → G) (i : I) (l : Λ)
     (x : hClassSubsemigroup P i l) :
-    (hClassMulEquiv P i l).symm x = x.1.val * P l i := by rfl
+    (hClassMulEquiv P i l).symm x = x.val.val * P l i := by rfl
 
 end HClass
 

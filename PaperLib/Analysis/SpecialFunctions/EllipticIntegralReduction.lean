@@ -60,6 +60,11 @@ real roots:
   `Real.intervalIntegral_inv_sq_sub_mul_sqrt_cubic`,
   `Real.intervalIntegral_sq_div_linear_mul_sqrt_cubic`: incomplete cubic elliptic integral
   identities.
+
+## References
+
+* Yekun Yang, Xiao Zhang, *Geodesics on metrics of Eguchi-Hanson type*, arXiv:2305.18621 (2023)
+  (source licensed under CC0 1.0).
 -/
 
 public section

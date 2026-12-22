@@ -52,6 +52,11 @@ triangulations, internal edges, and outerplanar internal triangles.
   `PaperLib.SimpleGraph.not_hasOuterplanarInternalTriangle_completeGraph_fin_three`,
   `PaperLib.SimpleGraph.isVertexConnected_two_cycleGraph_of_three_le`,
   `PaperLib.SimpleGraph.not_isOuterplanarTriangulation_cycleGraph_four`
+
+## References
+
+* Petros A. Petrosyan, *On interval edge-colorings of outerplanar graphs*, arXiv:1303.1039
+  (2013) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -135,8 +140,9 @@ private lemma connected_join_compl_of_connected_induce {G : SimpleGraph V} {S : 
     (hmem : ∀ z : Unit ⊕ V, z ∈ S ↔ ∃ v ∈ T, z = Sum.inr v) :
     (((⊤ : SimpleGraph Unit).join G).induce S).Connected := by
   let φ : G.induce T →g ((⊤ : SimpleGraph Unit).join G).induce S :=
-    ⟨fun x ↦ ⟨Sum.inr x.1, (hmem _).mpr ⟨x.1, x.2, rfl⟩⟩, fun {a b} (h : G.Adj a.1 b.1) ↦
-      show ((⊤ : SimpleGraph Unit).join G).Adj (Sum.inr a.1) (Sum.inr b.1) from
+    ⟨fun x ↦ ⟨Sum.inr x.val, (hmem _).mpr ⟨x.val, x.property, rfl⟩⟩, fun {a b}
+        (h : G.Adj a.val b.val) ↦
+      show ((⊤ : SimpleGraph Unit).join G).Adj (Sum.inr a.val) (Sum.inr b.val) from
         (join_adj_inr (G := (⊤ : SimpleGraph Unit)) (H := G)).mpr h⟩
   obtain ⟨x₀⟩ := hconn.nonempty
   rw [connected_iff]
@@ -157,7 +163,7 @@ private lemma isVertexConnected_three_join_unit [Finite V] {G : SimpleGraph V}
       have hc := h2.connected (by decide)
       let ψ : G →g G.induce (Set.univ : Set V) := ⟨fun x ↦ ⟨x, trivial⟩, fun h ↦ h⟩
       exact (connected_iff _).mpr
-        ⟨fun x y ↦ ⟨((hc.preconnected x.1 y.1).some).map ψ⟩, ⟨⟨v₀, trivial⟩⟩⟩
+        ⟨fun x y ↦ ⟨((hc.preconnected x.val y.val).some).map ψ⟩, ⟨⟨v₀, trivial⟩⟩⟩
     refine connected_join_compl_of_connected_induce hG_conn fun z ↦ ?_
     rcases z with ⟨⟩ | vz <;> simp
   · refine connected_join_compl_of_connected_induce (hdel1 vb) fun z ↦ ?_
@@ -210,7 +216,7 @@ theorem IsOuterplanar.exists_planarMap_isOuterplanarFace [Finite V] {G : SimpleG
         ⟨ev, rfl, by rw [dartInclCompl_dartLiftCompl]; exact MJ.sameFace_symm ⟨1, by simp⟩⟩, ?_⟩
       apply Subtype.ext; change (MJ.facePerm ev).fst = Sum.inr v; rw [MJ.facePerm_fst]
   let isoJG : J.induce ({star}ᶜ : Set (Unit ⊕ V)) ≃g G :=
-    { toFun := fun x ↦ match hx : x.1 with | Sum.inl () => (x.2 hx).elim | Sum.inr v => v
+    { toFun := fun x ↦ match hx : x.val with | Sum.inl () => (x.property hx).elim | Sum.inr v => v
       invFun := fun v ↦ ⟨Sum.inr v, Sum.inr_ne_inl⟩
       left_inv := fun ⟨x, hx⟩ ↦ by
         rcases x with ⟨⟩ | v
@@ -243,7 +249,7 @@ theorem PlanarMap.not_sameFace_symm [Finite V] {G : SimpleGraph V}
   obtain ⟨m, hm3, _, _, hc_inj, _, hsame⟩ := M.exists_faceCycle_enum h2 d
   obtain ⟨j, hj⟩ := (hsame d.symm).mp hsf
   have hj1 : j = ⟨1, by omega⟩ := hc_inj <| by
-    change ((M.facePerm ^ j.1) d).fst = (M.facePerm d).fst; rw [hj, M.facePerm_fst]; rfl
+    change ((M.facePerm ^ j.val) d).fst = (M.facePerm d).fst; rw [hj, M.facePerm_fst]; rfl
   have hfp1 : M.facePerm d = d.symm := by rw [hj1] at hj; simpa using hj
   have h20 : (⟨2, by omega⟩ : Fin m) = ⟨0, by omega⟩ := hc_inj <| by
     change ((M.facePerm ^ 2) d).fst = d.fst; rw [pow_two, Perm.mul_apply, hfp1, M.facePerm_fst]; rfl
@@ -276,14 +282,14 @@ theorem PlanarMap.IsOuterplanarFace.exists_hamiltonian_enum [Finite V] {G : Simp
       3 ≤ Nat.card V ∧
       Function.minimalPeriod M.facePerm d_out = Nat.card V ∧
       (M.facePerm ^ Nat.card V) d_out = d_out ∧
-      (∀ i : Fin (Nat.card V), e i = ((M.facePerm ^ i.1) d_out).fst) ∧
+      (∀ i : Fin (Nat.card V), e i = ((M.facePerm ^ i.val) d_out).fst) ∧
       (∀ i : Fin (Nat.card V),
-        G.Adj (e i) (e ⟨(i.1 + 1) % Nat.card V, Nat.mod_lt _ (Nat.zero_lt_of_lt i.2)⟩)) ∧
+        G.Adj (e i) (e ⟨(i.val + 1) % Nat.card V, Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩)) ∧
       (∀ d : G.Dart, M.SameFace d_out d ↔
-        ∃ i : Fin (Nat.card V), (M.facePerm ^ i.1) d_out = d) := by
+        ∃ i : Fin (Nat.card V), (M.facePerm ^ i.val) d_out = d) := by
   have hfinD : Finite G.Dart := M.finite_dart
   obtain ⟨m, hm3, hper, hinj_dart, hc_inj, hc_adj, hsame⟩ := M.exists_faceCycle_enum h2 d_out
-  have hc_surj : Surjective (fun i : Fin m ↦ ((M.facePerm ^ i.1) d_out).fst) := fun v ↦ by
+  have hc_surj : Surjective (fun i : Fin m ↦ ((M.facePerm ^ i.val) d_out).fst) := fun v ↦ by
     obtain ⟨d, hd_sf, rfl⟩ :=
       (onOuter_iff M d_out v).mp ((PlanarMap.isOuterplanarFace_iff.mp hout) v)
     obtain ⟨i, rfl⟩ := (hsame d).mp hd_sf; exact ⟨i, rfl⟩
@@ -297,31 +303,31 @@ theorem PlanarMap.IsOuterplanarFace.exists_hamiltonian_enum [Finite V] {G : Simp
 private lemma enum_dart_snd_eq {G : SimpleGraph V} {M : PlanarMap G} {d_out : G.Dart}
     {e : Fin (Nat.card V) ≃ V} (hcard3 : 3 ≤ Nat.card V)
     (hper : (M.facePerm ^ Nat.card V) d_out = d_out)
-    (he : ∀ i : Fin (Nat.card V), e i = ((M.facePerm ^ i.1) d_out).fst)
+    (he : ∀ i : Fin (Nat.card V), e i = ((M.facePerm ^ i.val) d_out).fst)
     (k : Fin (Nat.card V)) :
-    ((M.facePerm ^ k.1) d_out).snd =
-      e ⟨(k.1 + 1) % Nat.card V, Nat.mod_lt _ (by omega)⟩ := by
-  rw [he, ← M.facePerm_fst ((M.facePerm ^ k.1) d_out), ← Perm.mul_apply, ← pow_succ']
+    ((M.facePerm ^ k.val) d_out).snd =
+      e ⟨(k.val + 1) % Nat.card V, Nat.mod_lt _ (by omega)⟩ := by
+  rw [he, ← M.facePerm_fst ((M.facePerm ^ k.val) d_out), ← Perm.mul_apply, ← pow_succ']
   dsimp only
-  by_cases hlt : k.1 + 1 < Nat.card V
+  by_cases hlt : k.val + 1 < Nat.card V
   · rw [Nat.mod_eq_of_lt hlt]
-  · have hk_eq : k.1 + 1 = Nat.card V := by omega
+  · have hk_eq : k.val + 1 = Nat.card V := by omega
     rw [hk_eq, Nat.mod_self, pow_zero, Perm.one_apply, hper]
 
 private lemma sameFace_dart_enum_iff {G : SimpleGraph V} {M : PlanarMap G}
     {d_out : G.Dart} {e : Fin (Nat.card V) ≃ V} (hcard3 : 3 ≤ Nat.card V)
     (hper : (M.facePerm ^ Nat.card V) d_out = d_out)
-    (he : ∀ i : Fin (Nat.card V), e i = ((M.facePerm ^ i.1) d_out).fst)
+    (he : ∀ i : Fin (Nat.card V), e i = ((M.facePerm ^ i.val) d_out).fst)
     (hsame : ∀ d : G.Dart, M.SameFace d_out d ↔
-      ∃ i : Fin (Nat.card V), (M.facePerm ^ i.1) d_out = d)
+      ∃ i : Fin (Nat.card V), (M.facePerm ^ i.val) d_out = d)
     {i j : Fin (Nat.card V)} (hadj : G.Adj (e i) (e j)) :
-    M.SameFace d_out ⟨(e i, e j), hadj⟩ ↔ j.1 = (i.1 + 1) % Nat.card V := by
+    M.SameFace d_out ⟨(e i, e j), hadj⟩ ↔ j.val = (i.val + 1) % Nat.card V := by
   rw [hsame]
   constructor
   · rintro ⟨k, hk⟩
     have hki : k = i := e.injective ((he k).trans (congrArg (fun d : G.Dart ↦ d.fst) hk))
     subst hki
-    have hsnd : e ⟨(k.1 + 1) % Nat.card V, Nat.mod_lt _ (by omega)⟩ = e j :=
+    have hsnd : e ⟨(k.val + 1) % Nat.card V, Nat.mod_lt _ (by omega)⟩ = e j :=
       (enum_dart_snd_eq hcard3 hper he k).symm.trans (congrArg (fun d : G.Dart ↦ d.snd) hk)
     exact (congrArg Fin.val (e.injective hsnd)).symm
   · intro hj_eq
@@ -338,26 +344,26 @@ theorem PlanarMap.IsOuterplanarFace.not_adj_of_chord_between [Finite V] {G : Sim
     {M : PlanarMap G} {d_out : G.Dart}
     (hout : PlanarMap.IsOuterplanarFace M d_out) (h2 : G.IsVertexConnected 2)
     {e : Fin (Nat.card V) ≃ V}
-    (he : ∀ i : Fin (Nat.card V), e i = ((M.facePerm ^ i.1) d_out).fst)
-    {i j k l : Fin (Nat.card V)} (hij_gap : i.1 + 1 < j.1)
-    (hnot_wrap : ¬ (i.1 = 0 ∧ j.1 + 1 = Nat.card V)) (hchord : G.Adj (e i) (e j))
-    (hk_in : i.1 < k.1 ∧ k.1 < j.1) (hl_out : l.1 < i.1 ∨ j.1 < l.1) :
+    (he : ∀ i : Fin (Nat.card V), e i = ((M.facePerm ^ i.val) d_out).fst)
+    {i j k l : Fin (Nat.card V)} (hij_gap : i.val + 1 < j.val)
+    (hnot_wrap : ¬ (i.val = 0 ∧ j.val + 1 = Nat.card V)) (hchord : G.Adj (e i) (e j))
+    (hk_in : i.val < k.val ∧ k.val < j.val) (hl_out : l.val < i.val ∨ j.val < l.val) :
     ¬ G.Adj (e k) (e l) := by
   obtain ⟨e₀, hcard3, _, hper, he₀, hadj_cyc, hsame⟩ := hout.exists_hamiltonian_enum h2
   obtain rfl : e = e₀ := Equiv.ext fun t ↦ (he t).trans (he₀ t).symm
-  let b_u : G.Dart := (M.facePerm ^ i.1) d_out
-  let b_w : G.Dart := (M.facePerm ^ j.1) d_out
+  let b_u : G.Dart := (M.facePerm ^ i.val) d_out
+  let b_w : G.Dart := (M.facePerm ^ j.val) d_out
   let d_ch : G.Dart := ⟨(e i, e j), hchord⟩
   have hbu_sf : M.SameFace d_out b_u := (hsame b_u).mpr ⟨i, rfl⟩
   have hbw_sf : M.SameFace d_out b_w := (hsame b_w).mpr ⟨j, rfl⟩
   have hnot_e : ¬ M.SameFace b_u d_ch := fun h ↦ by
     have h' := (sameFace_dart_enum_iff hcard3 hper he₀ hsame hchord).mp (hbu_sf.trans h)
-    rw [Nat.mod_eq_of_lt (by omega : i.1 + 1 < Nat.card V)] at h'; omega
+    rw [Nat.mod_eq_of_lt (by omega : i.val + 1 < Nat.card V)] at h'; omega
   have hnot_es : ¬ M.SameFace b_u d_ch.symm := fun h ↦ by
     have h' := (sameFace_dart_enum_iff hcard3 hper he₀ hsame hchord.symm).mp (hbu_sf.trans h)
-    by_cases hlt : j.1 + 1 < Nat.card V
+    by_cases hlt : j.val + 1 < Nat.card V
     · rw [Nat.mod_eq_of_lt hlt] at h'; omega
-    · have hj_last : j.1 + 1 = Nat.card V := by omega
+    · have hj_last : j.val + 1 = Nat.card V := by omega
       rw [hj_last, Nat.mod_self] at h'; exact hnot_wrap ⟨h', hj_last⟩
   obtain ⟨cs⟩ := M.splitAlongChord h2 (hbu_sf.symm.trans hbw_sf) (he₀ i).symm (he₀ j).symm
     hnot_e hnot_es
@@ -373,7 +379,7 @@ theorem PlanarMap.IsOuterplanarFace.not_adj_of_chord_between [Finite V] {G : Sim
   have harc_run : ∀ {A B : Set V} (hint : A ∩ B = {e i, e j})
       (hsub : ∀ ⦃x y : V⦄, G.Adj x y → (x ∈ A ∧ y ∈ A) ∨ (x ∈ B ∧ y ∈ B))
       (r s : ℕ) (hrs : r + s < Nat.card V), e ⟨r, by omega⟩ ∈ A ∧ e ⟨r, by omega⟩ ∉ B →
-      (∀ u : ℕ, r < u → u ≤ r + s → u ≠ i.1 ∧ u ≠ j.1) →
+      (∀ u : ℕ, r < u → u ≤ r + s → u ≠ i.val ∧ u ≠ j.val) →
       e ⟨r + s, hrs⟩ ∈ A ∧ e ⟨r + s, hrs⟩ ∉ B := by
     intro A B hint hsub r s; induction s with
     | zero => intro hrs h0 _; simpa using h0
@@ -392,43 +398,43 @@ theorem PlanarMap.IsOuterplanarFace.not_adj_of_chord_between [Finite V] {G : Sim
     fun _ _ h ↦ (cs.adj_subset h).symm
   have hint₂ : cs.V₂ ∩ cs.V₁ = {e i, e j} := Set.inter_comm cs.V₂ cs.V₁ ▸ cs.inter_eq
   have hk_mem : e k ∈ cs.V₁ ∧ e k ∉ cs.V₂ := by
-    have hbu_snd : b_u.snd = e ⟨i.1 + 1, by omega⟩ := by
+    have hbu_snd : b_u.snd = e ⟨i.val + 1, by omega⟩ := by
       dsimp [b_u]; rw [enum_dart_snd_eq hcard3 hper he₀ i]
       exact congrArg e (Fin.ext (by dsimp only; exact Nat.mod_eq_of_lt (by omega)))
-    have hr := harc_run cs.inter_eq cs.adj_subset (i.1 + 1) (k.1 - (i.1 + 1)) (by omega)
+    have hr := harc_run cs.inter_eq cs.adj_subset (i.val + 1) (k.val - (i.val + 1)) (by omega)
       (by simpa [hbu_snd] using cs.bu_snd_mem) (fun u _ _ ↦ ⟨by omega, by omega⟩)
-    rwa [show (⟨i.1 + 1 + (k.1 - (i.1 + 1)), by omega⟩ : Fin (Nat.card V)) = k from
+    rwa [show (⟨i.val + 1 + (k.val - (i.val + 1)), by omega⟩ : Fin (Nat.card V)) = k from
       Fin.ext (by dsimp only; omega)] at hr
-  have hl_after : ∀ (t : ℕ), j.1 < t → (htn : t < Nat.card V) →
+  have hl_after : ∀ (t : ℕ), j.val < t → (htn : t < Nat.card V) →
       e ⟨t, htn⟩ ∈ cs.V₂ ∧ e ⟨t, htn⟩ ∉ cs.V₁ := fun t htj htn ↦ by
-    have hbw_snd : b_w.snd = e ⟨j.1 + 1, by omega⟩ := by
+    have hbw_snd : b_w.snd = e ⟨j.val + 1, by omega⟩ := by
       dsimp [b_w]; rw [enum_dart_snd_eq hcard3 hper he₀ j]
       exact congrArg e (Fin.ext (by dsimp only; exact Nat.mod_eq_of_lt (by omega)))
-    have hr := harc_run hint₂ hsub₂ (j.1 + 1) (t - (j.1 + 1)) (by omega)
+    have hr := harc_run hint₂ hsub₂ (j.val + 1) (t - (j.val + 1)) (by omega)
       (by simpa [hbw_snd] using cs.bw_snd_mem) (fun u _ _ ↦ ⟨by omega, by omega⟩)
-    rwa [show (⟨j.1 + 1 + (t - (j.1 + 1)), by omega⟩ : Fin (Nat.card V)) = ⟨t, htn⟩ from
+    rwa [show (⟨j.val + 1 + (t - (j.val + 1)), by omega⟩ : Fin (Nat.card V)) = ⟨t, htn⟩ from
       Fin.ext (by dsimp only; omega)] at hr
   have hl_mem : e l ∈ cs.V₂ ∧ e l ∉ cs.V₁ := by
     rcases hl_out with hlt | hgt
     · have h0_mem : e ⟨0, by omega⟩ ∈ cs.V₂ ∧ e ⟨0, by omega⟩ ∉ cs.V₁ := by
-        by_cases hj_lt : j.1 + 1 < Nat.card V
+        by_cases hj_lt : j.val + 1 < Nat.card V
         · have hlast := hl_after (Nat.card V - 1) (by omega) (by omega)
           have hadj_wrap : G.Adj (e ⟨Nat.card V - 1, by omega⟩) (e ⟨0, by omega⟩) := by
             have hc := hadj_cyc ⟨Nat.card V - 1, by omega⟩; dsimp only at hc
             rw [show Nat.card V - 1 + 1 = Nat.card V by omega] at hc
             simpa [Nat.mod_self] using hc
           exact hwalk_side hint₂ hsub₂ hadj_wrap hlast
-            (fun h ↦ by have hv : 0 = i.1 := congrArg Fin.val h; omega)
-            (fun h ↦ by have hv : 0 = j.1 := congrArg Fin.val h; omega)
-        · have hj_last : j.1 + 1 = Nat.card V := by omega
+            (fun h ↦ by have hv : 0 = i.val := congrArg Fin.val h; omega)
+            (fun h ↦ by have hv : 0 = j.val := congrArg Fin.val h; omega)
+        · have hj_last : j.val + 1 = Nat.card V := by omega
           have hbw_snd : b_w.snd = e ⟨0, by omega⟩ := by
             dsimp [b_w]; rw [enum_dart_snd_eq hcard3 hper he₀ j]
             exact congrArg e (Fin.ext (by dsimp only; rw [hj_last, Nat.mod_self]))
           simpa [hbw_snd] using cs.bw_snd_mem
-      have hr := harc_run hint₂ hsub₂ 0 l.1 (by omega) h0_mem (fun u _ _ ↦ ⟨by omega, by omega⟩)
-      rwa [show (⟨0 + l.1, by omega⟩ : Fin (Nat.card V)) = l from
+      have hr := harc_run hint₂ hsub₂ 0 l.val (by omega) h0_mem (fun u _ _ ↦ ⟨by omega, by omega⟩)
+      rwa [show (⟨0 + l.val, by omega⟩ : Fin (Nat.card V)) = l from
         Fin.ext (by dsimp only; omega)] at hr
-    · exact hl_after l.1 hgt l.2
+    · exact hl_after l.val hgt l.isLt
   exact fun hkl ↦ (cs.adj_subset hkl).elim (fun ⟨_, hl1⟩ ↦ hl_mem.2 hl1)
     (fun ⟨hk2, _⟩ ↦ hk_mem.2 hk2)
 
@@ -439,11 +445,11 @@ theorem PlanarMap.IsOuterplanarFace.not_adj_crossing [Finite V] {G : SimpleGraph
     {M : PlanarMap G} {d_out : G.Dart}
     (hout : PlanarMap.IsOuterplanarFace M d_out) (h2 : G.IsVertexConnected 2)
     {e : Fin (Nat.card V) ≃ V}
-    (he : ∀ i : Fin (Nat.card V), e i = ((M.facePerm ^ i.1) d_out).fst)
-    {a b p q : Fin (Nat.card V)} (hab : a.1 < b.1) (hbp : b.1 < p.1) (hpq : p.1 < q.1) :
+    (he : ∀ i : Fin (Nat.card V), e i = ((M.facePerm ^ i.val) d_out).fst)
+    {a b p q : Fin (Nat.card V)} (hab : a.val < b.val) (hbp : b.val < p.val) (hpq : p.val < q.val) :
     ¬ (G.Adj (e a) (e p) ∧ G.Adj (e b) (e q)) := fun ⟨hap, hbq⟩ ↦
   hout.not_adj_of_chord_between h2 he
-    (by omega : a.1 + 1 < p.1) (by have hqn := q.2; omega) hap ⟨hab, hbp⟩ (Or.inr hpq) hbq
+    (by omega : a.val + 1 < p.val) (by have hqn := q.isLt; omega) hap ⟨hab, hbp⟩ (Or.inr hpq) hbq
 
 /-- Every finite $2$-vertex-connected simple graph admitting an outerplanar face contains a
 spanning cycle `cycleGraph (Nat.card V) ⊑ G`. -/
@@ -457,9 +463,9 @@ theorem PlanarMap.IsOuterplanarFace.cycleGraph_natCard_isContained [Finite V] {G
       G.Adj (e (finCongr hk.symm i)) (e (finCongr hk.symm (i + 1))) := fun i ↦ by
     have hc := hadj_cyc (finCongr hk.symm i)
     have hmod : (finCongr hk.symm (i + 1)) =
-        ⟨((finCongr hk.symm i).1 + 1) % Nat.card V, Nat.mod_lt _ (by omega)⟩ := by
-      apply Fin.ext; change ((i + 1 : Fin (k + 3)) : ℕ) = (i.1 + 1) % Nat.card V; rw [hk]
-      by_cases hlt : i.1 + 1 < k + 3
+        ⟨((finCongr hk.symm i).val + 1) % Nat.card V, Nat.mod_lt _ (by omega)⟩ := by
+      apply Fin.ext; change ((i + 1 : Fin (k + 3)) : ℕ) = (i.val + 1) % Nat.card V; rw [hk]
+      by_cases hlt : i.val + 1 < k + 3
       · rw [Fin.val_add_one_of_lt (Fin.lt_def.mpr (by simpa using hlt)), Nat.mod_eq_of_lt hlt]
       · have hi_eq : i = Fin.last (k + 2) := Fin.ext (by simp; omega)
         rw [hi_eq, Fin.last_add_one]; simp only [Fin.val_zero, Fin.val_last]
@@ -547,13 +553,13 @@ theorem IsOuterplanar.exists_adj_degree_two_or_triangle_of_maxDegree_eq_three [F
       simpa [T, not_or] using hy.2
     let idx := e0.symm y
     have hy_eq : e0 idx = y := e0.apply_symm_apply y
-    have hne0 : idx.1 ≠ 0 := fun h0 ↦
+    have hne0 : idx.val ≠ 0 := fun h0 ↦
       hy.1.ne (by rw [← he0_zero, ← hy_eq]; exact congrArg e0 (Fin.ext (by dsimp only; omega)))
-    have hne1 : idx.1 ≠ 1 := fun h1 ↦
+    have hne1 : idx.val ≠ 1 := fun h1 ↦
       hyT.1 (by rw [← hy_eq]; exact congrArg e0 (Fin.ext (by dsimp only; omega)))
-    have hne_last : idx.1 ≠ Nat.card V - 1 := fun hl ↦
+    have hne_last : idx.val ≠ Nat.card V - 1 := fun hl ↦
       hyT.2 (by rw [← hy_eq]; exact congrArg e0 (Fin.ext (by dsimp only; omega)))
-    refine ⟨idx.1, by omega, by have hlt := idx.2; omega, d_x, hdx_sf, ?_⟩
+    refine ⟨idx.val, by omega, by have hlt := idx.isLt; omega, d_x, hdx_sf, ?_⟩
     rw [hdx_fst, ← he0 idx, hy_eq]; exact hy.1
   let L₀ := Nat.find hex_span
   obtain ⟨hL2, hLn, d₀, hd₀_sf, hadj_L₀⟩ := Nat.find_spec hex_span
@@ -585,19 +591,19 @@ theorem IsOuterplanar.exists_adj_degree_two_or_triangle_of_maxDegree_eq_three [F
       · intro hkz
         let m := e.symm z; have hm_eq : e m = z := e.apply_symm_apply z
         rw [← hm_eq] at hkz ⊢
-        have hm_le : m.1 ≤ L₀ := by
+        have hm_le : m.val ≤ L₀ := by
           by_contra hgt
           exact hM₀.not_adj_of_chord_between h2 he (i := ⟨0, by omega⟩) (j := ⟨L₀, by omega⟩)
             (k := ⟨k, by omega⟩) (l := m) (by dsimp only; omega) (by dsimp only; omega) hadj_0L
             ⟨by dsimp only; omega, by dsimp only; omega⟩ (Or.inr (by dsimp only; omega)) hkz
-        have hmk : m.1 ≠ k := fun h ↦ hkz.ne (congrArg e (Fin.ext (by dsimp only; omega)))
-        by_cases hlt : m.1 < k
-        · by_cases hm1 : m.1 = k - 1
+        have hmk : m.val ≠ k := fun h ↦ hkz.ne (congrArg e (Fin.ext (by dsimp only; omega)))
+        by_cases hlt : m.val < k
+        · by_cases hm1 : m.val = k - 1
           · left; exact congrArg e (Fin.ext (by dsimp only; omega))
-          · exact (hno_short m.1 k hlt (by omega) (by omega) (by omega) hkz.symm).elim
-        · by_cases hm1 : m.1 = k + 1
+          · exact (hno_short m.val k hlt (by omega) (by omega) (by omega) hkz.symm).elim
+        · by_cases hm1 : m.val = k + 1
           · right; exact congrArg e (Fin.ext (by dsimp only; omega))
-          · exact (hno_short k m.1 (by omega) hm_le (by omega) (by omega) hkz).elim
+          · exact (hno_short k m.val (by omega) hm_le (by omega) (by omega) hkz).elim
       · rintro (rfl | rfl)
         · have hc := hadj_consec (k - 1) (by omega)
           have hfin : (⟨k - 1 + 1, by omega⟩ : Fin (Nat.card V)) = ⟨k, by omega⟩ :=
@@ -888,17 +894,17 @@ theorem IsOuterplanar.isVertexConnected_two_of_ncard_edgeSet [Finite V] {G : Sim
     exact ⟨fun ⟨h1, h2⟩ ↦ h1.elim id fun hex ↦ h2.elim id fun hnot ↦ (hnot hex).elim,
       fun hu ↦ ⟨Or.inl hu, Or.inl hu⟩⟩
   have hA2 : 2 ≤ A.ncard := by
-    have hsub : ({v, x₀.1} : Set V) ⊆ A := fun z hz ↦ by
+    have hsub : ({v, x₀.val} : Set V) ⊆ A := fun z hz ↦ by
       rcases hz with rfl | rfl
       · exact Or.inl rfl
-      · exact Or.inr ⟨x₀.2, .refl x₀⟩
-    exact Set.ncard_pair (Ne.symm x₀.2) ▸ Set.ncard_le_ncard hsub A.toFinite
+      · exact Or.inr ⟨x₀.property, .refl x₀⟩
+    exact Set.ncard_pair (Ne.symm x₀.property) ▸ Set.ncard_le_ncard hsub A.toFinite
   have hB2 : 2 ≤ B.ncard := by
-    have hsub : ({v, y₀.1} : Set V) ⊆ B := fun z hz ↦ by
+    have hsub : ({v, y₀.val} : Set V) ⊆ B := fun z hz ↦ by
       rcases hz with rfl | rfl
       · exact Or.inl rfl
       · exact Or.inr fun ⟨_, hr⟩ ↦ hy₀ hr
-    exact Set.ncard_pair (Ne.symm y₀.2) ▸ Set.ncard_le_ncard hsub B.toFinite
+    exact Set.ncard_pair (Ne.symm y₀.property) ▸ Set.ncard_le_ncard hsub B.toFinite
   have hAB_sum : A.ncard + B.ncard = Nat.card V + 1 := by
     have hu := Set.ncard_union_add_ncard_inter A B
     rw [hunion, hinter, Set.ncard_univ, Set.ncard_singleton] at hu; omega
@@ -1061,11 +1067,11 @@ private lemma distinct_face_tips_of_internal_chord [Finite V] {G : SimpleGraph V
   have hz1_V₁ : (M.facePerm d).snd ∈ cs.V₁ := by
     have hsnd : ((dartIncl G cs.V₁) (cs.M₁.facePerm e₁)).snd = (M.facePerm d).snd :=
       congrArg (fun a : G.Dart ↦ a.snd) h1
-    rw [← hsnd]; exact (cs.M₁.facePerm e₁).snd.2
+    rw [← hsnd]; exact (cs.M₁.facePerm e₁).snd.property
   have hz2_V₂ : (M.facePerm d.symm).snd ∈ cs.V₂ := by
     have hsnd : ((dartIncl G cs.V₂) (cs.M₂.facePerm e₂.symm)).snd = (M.facePerm d.symm).snd :=
       congrArg (fun a : G.Dart ↦ a.snd) h2_eq
-    rw [← hsnd]; exact (cs.M₂.facePerm e₂.symm).snd.2
+    rw [← hsnd]; exact (cs.M₂.facePerm e₂.symm).snd.property
   refine ⟨hz1, hz2, fun heq ↦ ?_⟩
   rcases (cs.inter_eq ▸ ⟨hz1_V₁, heq ▸ hz2_V₂⟩ : (M.facePerm d).snd ∈ ({x, y} : Set V)) with hx | hy
   · exact hz1.1.ne hx.symm
@@ -1103,14 +1109,14 @@ theorem PlanarMap.IsBoundedTriangleMap.isInternalEdge_iff_ncard_commonNeighbors 
     obtain ⟨e, hcard3, _, _, he, _, _⟩ := hM₀.exists_hamiltonian_enum h2
     have he0 : e ⟨0, by omega⟩ = d₀.fst := by rw [he]; simp
     have he1 : e ⟨1, by omega⟩ = d₀.snd := by rw [he, pow_one, M.facePerm_fst]
-    have hge2 : ∀ z ∈ G.commonNeighbors d₀.fst d₀.snd, 2 ≤ (e.symm z).1 := fun z hz ↦ by
-      have hne0 : (e.symm z).1 ≠ 0 := fun h0 ↦
+    have hge2 : ∀ z ∈ G.commonNeighbors d₀.fst d₀.snd, 2 ≤ (e.symm z).val := fun z hz ↦ by
+      have hne0 : (e.symm z).val ≠ 0 := fun h0 ↦
         hz.1.ne (by rw [← he0, ← e.apply_symm_apply z]; exact congrArg e (Fin.ext h0.symm))
-      have hne1 : (e.symm z).1 ≠ 1 := fun h1 ↦
+      have hne1 : (e.symm z).val ≠ 1 := fun h1 ↦
         hz.2.ne (by rw [← he1, ← e.apply_symm_apply z]; exact congrArg e (Fin.ext h1.symm))
       omega
     have hi₁ := hge2 z₁ hz₁; have hi₂ := hge2 z₂ hz₂
-    rcases lt_or_gt_of_ne (fun h : (e.symm z₁).1 = (e.symm z₂).1 ↦
+    rcases lt_or_gt_of_ne (fun h : (e.symm z₁).val = (e.symm z₂).val ↦
       hz_ne (e.symm.injective (Fin.ext h))) with hlt | hgt
     · exact hM₀.not_adj_crossing h2 he
         (a := ⟨0, by omega⟩) (b := ⟨1, by omega⟩) (p := e.symm z₁) (q := e.symm z₂)
@@ -1351,9 +1357,9 @@ theorem isVertexConnected_two_cycleGraph_of_three_le {n : ℕ} (hn : 3 ≤ n) :
   have hreach_all : ∀ z : ({v}ᶜ : Set (Fin (m + 3))),
       ((cycleGraph (m + 3)).induce ({v}ᶜ : Set (Fin (m + 3)))).Reachable base z := by
     rintro ⟨u, huv⟩
-    have hd_ne0 : (u - v).1 ≠ 0 := fun h0 ↦ huv (sub_eq_zero.mp (Fin.ext h0))
-    obtain ⟨k, hk_eq⟩ : ∃ k : ℕ, (u - v).1 = k + 1 := ⟨(u - v).1 - 1, by omega⟩
-    have hk_lt : k + 1 < m + 3 := hk_eq ▸ (u - v).2
+    have hd_ne0 : (u - v).val ≠ 0 := fun h0 ↦ huv (sub_eq_zero.mp (Fin.ext h0))
+    obtain ⟨k, hk_eq⟩ : ∃ k : ℕ, (u - v).val = k + 1 := ⟨(u - v).val - 1, by omega⟩
+    have hk_lt : k + 1 < m + 3 := hk_eq ▸ (u - v).isLt
     have hu_eq : (⟨v + ⟨k + 1, hk_lt⟩, hadd_ne (k + 1) hk_lt (by omega)⟩ :
         ({v}ᶜ : Set (Fin (m + 3)))) = ⟨u, huv⟩ := by
       apply Subtype.ext; dsimp only

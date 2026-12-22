@@ -40,6 +40,11 @@ arbitrary `RCLike 𝕜`.
 * `LinearIsometry.completionTensor`, `LinearIsometry.toContinuousLinearMap_completionTensor`,
   `LinearIsometry.completionTensor_coe_tmul`: completed Hilbert tensor products of linear
   isometries.
+
+## References
+
+* Palle E. T. Jorgensen, James Tian, *From Classical to Quantum: Polymorphisms in
+  Non-Commutative Probability*, arXiv:2407.11846 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

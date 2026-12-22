@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.GroupTheory.Amenable.BiInvariant
 public import PaperLib.GroupTheory.Amenable.DiscreteMean
 
 /-!
@@ -7,7 +8,10 @@ public import PaperLib.GroupTheory.Amenable.DiscreteMean
 
 This module develops multiplicative and additive left Arens convolution
 (`lp.DiscreteMean.mulConv`, `lp.DiscreteMean.addConv`) on discrete means `lp.DiscreteMean`,
-establishes the induced semigroup and monoid structures, proves that every additively idempotent
+establishes the induced semigroup and monoid structures, proves that on discrete groups
+`lp.DiscreteMean.tauCetiMeanEquiv` upgrades to a canonical monoid isomorphism
+`TauCeti.Mean G ≃* lp.DiscreteMean G` (`lp.DiscreteMean.tauCetiMeanMulEquiv`) identifying
+`TauCeti.Mean.conv` with `lp.DiscreteMean.mulConv`, proves that every additively idempotent
 discrete mean on `ℕ+` is diffuse and constructs shift-invariant additively idempotent diffuse
 means on `ℕ+` and `ℕ`, and proves the Day–Mazur Hahn–Banach `ℓ¹` approximation theorem for
 finitely many co-invariant pushforwards. All results are proved unconditionally under standard
@@ -21,6 +25,12 @@ Lean axioms.
   `lp.DiscreteMean.instMonoid`:
   right-orbit introversion, multiplicative left Arens convolution, and the induced semigroup and
   monoid structures on `lp.DiscreteMean`.
+* `lp.DiscreteMean.ofTauCetiMean_conv`, `lp.DiscreteMean.toTauCetiMean_mulConv`,
+  `lp.DiscreteMean.ofTauCetiMean_one`, `lp.DiscreteMean.toTauCetiMean_one`,
+  `lp.DiscreteMean.ofTauCetiMean_midpoint`, `lp.DiscreteMean.toTauCetiMean_midpoint`,
+  `lp.DiscreteMean.tauCetiMeanMulEquiv`:
+  canonical monoid and midpoint isomorphism uniting `(TauCeti.Mean G, conv, eval G 1)` and
+  `(lp.DiscreteMean G, mulConv, eval 1)` on any discrete group `G`.
 * `lp.DiscreteMean.addIntrovert`, `lp.DiscreteMean.addConv`, `lp.DiscreteMean.addConv_assoc`,
   `lp.DiscreteMean.eval_addConv_eval`, `lp.DiscreteMean.eval_zero_addConv`,
   `lp.DiscreteMean.addConv_eval_zero`, `lp.DiscreteMean.IsAddIdempotent`,
@@ -35,6 +45,12 @@ Lean axioms.
 * `lp.DiscreteMean.exists_finsupp_map_sub_l1_lt`, `lp.DiscreteMean.exists_finsupp_map_l1_lt`:
   Day–Mazur Hahn–Banach `ℓ¹` approximation for co-invariant pushforwards and invariant discrete
   means.
+
+## References
+
+* Tom Hutchcroft, Nicolas Monod, Omer Tamuz, *A fixed-point theorem for face maps, or
+  deletion-tolerant random finite sets*, arXiv:2505.21484 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -306,7 +322,7 @@ theorem IsAddIdempotent.isDiffuse_pnat {ν : DiscreteMean ℕ+} (hν : ν.IsAddI
       rw [hidem, setMeasure_def, addConv_apply]
       have hzero : addIntrovert ν (indicatorInfty ({m} : Set ℕ+)) = 0 := by
         ext x
-        rw [addIntrovert_apply, lp.coeFn_zero, Pi.zero_apply, ← map_apply, ← setMeasure_def,
+        rw [addIntrovert_apply, FunLike.coe_zero, Pi.zero_apply, ← map_apply, ← setMeasure_def,
           setMeasure_map]
         by_cases hx : m ≤ x
         · have hemp : ((x + ·) ⁻¹' ({m} : Set ℕ+)) = ∅ := by
@@ -461,7 +477,7 @@ variable {ι : Type*} {Y : Type u} {Z : Type v}
 
 private def pushSubSingle [DecidableEq Z] (I : Finset ι) (g : ι → Y → Z) (h : Y → Z) (y : Y) :
     I → lp (fun _ : Z ↦ ℝ) 1 :=
-  fun i ↦ lp.single 1 (g i.1 y) (1 : ℝ) - lp.single 1 (h y) (1 : ℝ)
+  fun i ↦ lp.single 1 (g i.val y) (1 : ℝ) - lp.single 1 (h y) (1 : ℝ)
 
 /-- **Day–Mazur Hahn–Banach `ℓ¹` approximation theorem**: if `m : lp.DiscreteMean Y` satisfies
 `m.map (g i) = m.map h` for all `i ∈ I` (`I : Finset ι`), then for every `ε > 0` there exists a
@@ -482,25 +498,27 @@ theorem exists_finsupp_map_sub_l1_lt (m : DiscreteMean Y) (I : Finset ι) (g : �
     let f : I → Z → ℝ := fun i z ↦ Λ (Pi.single i (lp.single 1 z (1 : ℝ)))
     have hf (i : I) (z : Z) : ‖f i z‖ ≤ ‖Λ‖ := by
       simpa [f, Pi.norm_single] using Λ.le_opNorm (Pi.single i (lp.single 1 z (1 : ℝ)))
-    have hv (y : Y) : Λ (pushSubSingle I g h y) = ∑ i : I, (f i (g i.1 y) - f i (h y)) := by
+    have hv (y : Y) : Λ (pushSubSingle I g h y) = ∑ i : I, (f i (g i.val y) - f i (h y)) := by
       conv_lhs => rw [← Finset.univ_sum_single (pushSubSingle I g h y)]
       simp only [pushSubSingle, map_sum, Pi.single_sub, map_sub, Finset.sum_sub_distrib, f]
     let F (i : I) : ℓ^∞(Z, ℝ) := lp.ofForallNormLe (f i) ‖Λ‖ (hf i)
-    have h0 : m (∑ i : I, (lp.compRightInfty (g i.1) (F i) - lp.compRightInfty h (F i))) = 0 := by
+    have h0 :
+        m (∑ i : I, (lp.compRightInfty (g i.val) (F i) - lp.compRightInfty h (F i))) = 0 := by
       have hinv (i : I) :
-          m (lp.compRightInfty (g i.1) (F i)) = m (lp.compRightInfty h (F i)) := by
-        simpa only [map_apply] using DFunLike.congr_fun (hm i.1 i.2) (F i)
+          m (lp.compRightInfty (g i.val) (F i)) = m (lp.compRightInfty h (F i)) := by
+        simpa only [map_apply] using DFunLike.congr_fun (hm i.val i.property) (F i)
       simp only [map_sum, map_sub, hinv, sub_self, Finset.sum_const_zero]
     have hpt : u • (1 : ℓ^∞(Y, ℝ)) ≤
-        ∑ i : I, (lp.compRightInfty (g i.1) (F i) - lp.compRightInfty h (F i)) :=
+        ∑ i : I, (lp.compRightInfty (g i.val) (F i) - lp.compRightInfty h (F i)) :=
       lp.le_def.2 fun y ↦ by
         have hy : u ≤ Λ (pushSubSingle I g h y) :=
           (hΛ _ (subset_closure (subset_convexHull ℝ _ ⟨y, rfl⟩))).le
         rw [hv] at hy
-        simpa only [lp.coeFn_smul, lp.infty_coeFn_one, Pi.smul_apply, Pi.one_apply, smul_eq_mul,
-          mul_one, lp.coeFn_sum, Finset.sum_apply, lp.coeFn_sub, Pi.sub_apply,
+        simpa only [FunLike.coe_smul, FunLike.coe_one, Pi.smul_apply, Pi.one_apply, smul_eq_mul,
+          mul_one, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_sub, Pi.sub_apply,
           lp.compRightInfty_apply, lp.ofForallNormLe_apply, F] using hy
-    have hu : u ≤ m (∑ i : I, (lp.compRightInfty (g i.1) (F i) - lp.compRightInfty h (F i))) := by
+    have hu :
+        u ≤ m (∑ i : I, (lp.compRightInfty (g i.val) (F i) - lp.compRightInfty h (F i))) := by
       have hm_le := OrderHomClass.mono m hpt
       rwa [map_const] at hm_le
     linarith
@@ -511,7 +529,7 @@ theorem exists_finsupp_map_sub_l1_lt (m : DiscreteMean Y) (I : Finset ι) (g : �
   rw [affineCombination_eq_linear_combination _ _ _ hw1] at hcε
   let p : Y →₀ ℝ := ∑ y ∈ s, Finsupp.single y (w y)
   have hp0 : 0 ≤ p := fun y ↦ by
-    change 0 ≤ (Finsupp.lapply y : (Y →₀ ℝ) →ₗ[ℝ] ℝ) p
+    change 0 ≤ FunLike.evalLinearMap ℝ (Y →₀ ℝ) y p
     rw [map_sum]
     refine Finset.sum_nonneg fun x hx ↦ ?_
     by_cases hxy : x = y
@@ -533,11 +551,11 @@ theorem exists_finsupp_map_sub_l1_lt (m : DiscreteMean Y) (I : Finset ι) (g : �
       simp only [q, p, Finsupp.mapDomain_finsetSum, Finsupp.mapDomain_single, map_sub, map_sum,
         Finset.sum_sub_distrib]
       rfl
-    rw [hqz, Finset.sum_apply, lp.coeFn_sum, Finset.sum_apply]
+    rw [hqz, Finset.sum_apply, FunLike.coe_sum, Finset.sum_apply]
     refine Finset.sum_congr rfl fun y _ ↦ ?_
-    simp only [pushSubSingle, Pi.smul_apply, lp.coeFn_smul, lp.coeFn_sub, lp.coeFn_single,
+    simp only [pushSubSingle, Pi.smul_apply, FunLike.coe_smul, FunLike.coe_sub, lp.coeFn_single,
       Pi.sub_apply, Pi.single_apply, Finsupp.single_apply, smul_eq_mul, mul_sub, mul_ite, mul_one,
-      mul_zero, eq_comm]
+      mul_zero]
   have hsum_eq : ∑ z ∈ q.support, |q z| =
       ‖(∑ y ∈ s, w y • pushSubSingle I g h y) ⟨i, hi⟩‖ := by
     rw [lp.norm_eq_tsum_rpow (by simp)]
@@ -560,6 +578,92 @@ theorem exists_finsupp_map_l1_lt (m : DiscreteMean Y) (I : Finset ι) (g : ι �
   simpa only [Finsupp.mapDomain_id] using hp i hi
 
 end DayMazur
+
+/-! ### 4. Unification of discrete Arens convolution monoids -/
+
+section DiscreteGroupConv
+
+variable {G : Type u} [Group G] [TopologicalSpace G] [DiscreteTopology G]
+
+/-- Converting `TauCeti.Mean.conv m n` via `ofTauCetiMean` recovers `lp.DiscreteMean.mulConv`. -/
+@[simp, grind =]
+theorem ofTauCetiMean_conv (m n : TauCeti.Mean G) :
+    ofTauCetiMean (m.conv n) = (ofTauCetiMean m).mulConv (ofTauCetiMean n) := by
+  ext f
+  rw [ofTauCetiMean_apply, TauCeti.Mean.conv_apply, mulConv_apply, ofTauCetiMean_apply]
+  congr 1
+  ext x
+  rw [TauCeti.UCB.coe_discreteAlgEquiv_symm,
+    BoundedContinuousFunction.coe_ofNormedAddCommGroupDiscrete,
+    TauCeti.UCB.orbitMean_apply, mulIntrovert_apply, ofTauCetiMean_apply]
+  congr 1
+  ext y
+  simp only [TauCeti.UCB.leftTranslation_apply, inv_inv, TauCeti.UCB.coe_discreteAlgEquiv_symm,
+    BoundedContinuousFunction.coe_ofNormedAddCommGroupDiscrete, lp.compRightInfty_apply]
+
+/-- Converting `lp.DiscreteMean.mulConv μ ν` via `toTauCetiMean` recovers `TauCeti.Mean.conv`. -/
+@[simp, grind =]
+theorem toTauCetiMean_mulConv (μ ν : DiscreteMean G) :
+    toTauCetiMean (μ.mulConv ν) = (toTauCetiMean μ).conv (toTauCetiMean ν) := by
+  apply (tauCetiMeanEquiv G).injective
+  simp only [tauCetiMeanEquiv_apply]
+  rw [ofTauCetiMean_conv]
+  simp only [← tauCetiMeanEquiv_apply, ← tauCetiMeanEquiv_symm_apply, Equiv.apply_symm_apply]
+
+/-- `ofTauCetiMean` preserves the Arens convolution monoid identity `1 = eval G 1`. -/
+@[simp, grind =]
+theorem ofTauCetiMean_one : ofTauCetiMean (1 : TauCeti.Mean G) = (1 : DiscreteMean G) :=
+  ofTauCetiMean_eval 1
+
+/-- `toTauCetiMean` preserves the Arens convolution monoid identity `1 = eval 1`. -/
+@[simp, grind =]
+theorem toTauCetiMean_one : toTauCetiMean (1 : DiscreteMean G) = (1 : TauCeti.Mean G) :=
+  toTauCetiMean_eval 1
+
+/-- `ofTauCetiMean` preserves midpoint means. -/
+@[simp, grind =]
+theorem ofTauCetiMean_midpoint (m n : TauCeti.Mean G) :
+    ofTauCetiMean (m.midpoint n) = (ofTauCetiMean m).midpoint (ofTauCetiMean n) := by
+  ext f
+  simp only [ofTauCetiMean_apply, TauCeti.Mean.midpoint_apply, midpoint_apply]
+  ring
+
+/-- `toTauCetiMean` preserves midpoint means. -/
+@[simp, grind =]
+theorem toTauCetiMean_midpoint (μ ν : DiscreteMean G) :
+    toTauCetiMean (μ.midpoint ν) = (toTauCetiMean μ).midpoint (toTauCetiMean ν) := by
+  apply (tauCetiMeanEquiv G).injective
+  simp only [tauCetiMeanEquiv_apply]
+  rw [ofTauCetiMean_midpoint]
+  simp only [← tauCetiMeanEquiv_apply, ← tauCetiMeanEquiv_symm_apply, Equiv.apply_symm_apply]
+
+variable (G) in
+/-- Canonical monoid isomorphism `(TauCeti.Mean G, conv, eval G 1) ≃* (lp.DiscreteMean G,
+mulConv, eval 1)` on any discrete group `G`, uniting the discrete Arens convolution monoids. -/
+def tauCetiMeanMulEquiv : TauCeti.Mean G ≃* DiscreteMean G :=
+  { tauCetiMeanEquiv G with
+    map_mul' := fun m n ↦ by
+      simp only [Equiv.toFun_as_coe, tauCetiMeanEquiv_apply, TauCeti.Mean.mul_def, mul_def]
+      exact ofTauCetiMean_conv m n }
+
+/-- Underlying equivalence of `lp.DiscreteMean.tauCetiMeanMulEquiv`. -/
+@[simp]
+theorem toEquiv_tauCetiMeanMulEquiv :
+    (tauCetiMeanMulEquiv G : TauCeti.Mean G ≃ DiscreteMean G) = tauCetiMeanEquiv G := (rfl)
+
+/-- Forward evaluation of `lp.DiscreteMean.tauCetiMeanMulEquiv`. -/
+@[simp, grind =]
+theorem tauCetiMeanMulEquiv_apply (m : TauCeti.Mean G) :
+    tauCetiMeanMulEquiv G m = ofTauCetiMean m :=
+  tauCetiMeanEquiv_apply m
+
+/-- Backward evaluation of `lp.DiscreteMean.tauCetiMeanMulEquiv`. -/
+@[simp, grind =]
+theorem tauCetiMeanMulEquiv_symm_apply (μ : DiscreteMean G) :
+    (tauCetiMeanMulEquiv G).symm μ = toTauCetiMean μ :=
+  tauCetiMeanEquiv_symm_apply μ
+
+end DiscreteGroupConv
 
 end DiscreteMean
 

@@ -28,17 +28,17 @@ open Set Topology PaperLib.GraphMinor.Surface
 variable {a b c : ℕ}
 
 private theorem exists_move_to_last (m : ℕ) :
-    ∀ (d : ℕ) (k : Fin (m + 1)), m - k.1 = d →
+    ∀ (d : ℕ) (k : Fin (m + 1)), m - k.val = d →
       ∃ l : List (Fin m), l.length = d ∧
         (l.map fun i : Fin m ↦ Equiv.swap i.castSucc i.succ).prod (Fin.last m) = k
   | 0, k, hk => by
     have hk' : k = Fin.last m := Fin.ext (by simp [Fin.last]; omega)
     exact ⟨[], rfl, by simp [hk']⟩
   | d + 1, k, hk => by
-    have hkm : k.1 < m := by omega
-    let k' : Fin (m + 1) := ⟨k.1 + 1, by omega⟩
+    have hkm : k.val < m := by omega
+    let k' : Fin (m + 1) := ⟨k.val + 1, by omega⟩
     obtain ⟨l', hl', hprod⟩ := exists_move_to_last m d k' (by simp [k']; omega)
-    let i : Fin m := ⟨k.1, hkm⟩
+    let i : Fin m := ⟨k.val, hkm⟩
     have hi₀ : i.castSucc = k := Fin.ext rfl
     have hi₁ : i.succ = k' := Fin.ext rfl
     refine ⟨i :: l', by simp [hl'], ?_⟩
@@ -93,7 +93,7 @@ private theorem exists_adj_swap_list : ∀ (m : ℕ) (σ : Equiv.Perm (Fin (m + 
     refine ⟨[], Nat.zero_le _, ?_⟩
     exact Equiv.ext fun x ↦ Fin.ext (by omega)
   | m + 1, σ => by
-    obtain ⟨lq, hlq, hq⟩ := exists_move_to_last (m + 1) (m + 1 - (σ.symm (Fin.last (m + 1))).1)
+    obtain ⟨lq, hlq, hq⟩ := exists_move_to_last (m + 1) (m + 1 - (σ.symm (Fin.last (m + 1))).val)
       (σ.symm (Fin.last (m + 1))) rfl
     set q : Equiv.Perm (Fin (m + 2)) :=
       (lq.map fun i : Fin (m + 1) ↦ Equiv.swap i.castSucc i.succ).prod
@@ -103,36 +103,36 @@ private theorem exists_adj_swap_list : ∀ (m : ℕ) (σ : Equiv.Perm (Fin (m + 
     have hτsymlast : τ.symm (Fin.last (m + 1)) = Fin.last (m + 1) :=
       τ.symm_apply_eq.mpr hτlast.symm
     let τ' : Equiv.Perm (Fin (m + 1)) :=
-      { toFun := fun x ↦ ⟨(τ x.castSucc).1, by
-          have h1 := (τ x.castSucc).2
+      { toFun := fun x ↦ ⟨(τ x.castSucc).val, by
+          have h1 := (τ x.castSucc).isLt
           have h2 : τ x.castSucc ≠ Fin.last (m + 1) := fun h ↦
             Fin.castSucc_ne_last x (τ.injective (h.trans hτlast.symm))
-          have h3 : (τ x.castSucc).1 ≠ m + 1 := fun h ↦ h2 (Fin.ext h)
+          have h3 : (τ x.castSucc).val ≠ m + 1 := fun h ↦ h2 (Fin.ext h)
           omega⟩
-        invFun := fun x ↦ ⟨(τ.symm x.castSucc).1, by
-          have h1 := (τ.symm x.castSucc).2
+        invFun := fun x ↦ ⟨(τ.symm x.castSucc).val, by
+          have h1 := (τ.symm x.castSucc).isLt
           have h2 : τ.symm x.castSucc ≠ Fin.last (m + 1) := fun h ↦
             Fin.castSucc_ne_last x (τ.symm.injective (h.trans hτsymlast.symm))
-          have h3 : (τ.symm x.castSucc).1 ≠ m + 1 := fun h ↦ h2 (Fin.ext h)
+          have h3 : (τ.symm x.castSucc).val ≠ m + 1 := fun h ↦ h2 (Fin.ext h)
           omega⟩
         left_inv := fun x ↦ Fin.ext (by
-          have hcast : (⟨(τ x.castSucc).1, by
-            have h1 := (τ x.castSucc).2
+          have hcast : (⟨(τ x.castSucc).val, by
+            have h1 := (τ x.castSucc).isLt
             have h2 : τ x.castSucc ≠ Fin.last (m + 1) := fun h ↦
               Fin.castSucc_ne_last x (τ.injective (h.trans hτlast.symm))
-            have h3 : (τ x.castSucc).1 ≠ m + 1 := fun h ↦ h2 (Fin.ext h)
+            have h3 : (τ x.castSucc).val ≠ m + 1 := fun h ↦ h2 (Fin.ext h)
             omega⟩ : Fin (m + 1)).castSucc = τ x.castSucc := Fin.ext rfl
-          change (τ.symm (⟨(τ x.castSucc).1, _⟩ : Fin (m + 1)).castSucc).1 = x.1
+          change (τ.symm (⟨(τ x.castSucc).val, _⟩ : Fin (m + 1)).castSucc).val = x.val
           rw [hcast, τ.symm_apply_apply]
           rfl)
         right_inv := fun x ↦ Fin.ext (by
-          have hcast : (⟨(τ.symm x.castSucc).1, by
-            have h1 := (τ.symm x.castSucc).2
+          have hcast : (⟨(τ.symm x.castSucc).val, by
+            have h1 := (τ.symm x.castSucc).isLt
             have h2 : τ.symm x.castSucc ≠ Fin.last (m + 1) := fun h ↦
               Fin.castSucc_ne_last x (τ.symm.injective (h.trans hτsymlast.symm))
-            have h3 : (τ.symm x.castSucc).1 ≠ m + 1 := fun h ↦ h2 (Fin.ext h)
+            have h3 : (τ.symm x.castSucc).val ≠ m + 1 := fun h ↦ h2 (Fin.ext h)
             omega⟩ : Fin (m + 1)).castSucc = τ.symm x.castSucc := Fin.ext rfl
-          change (τ (⟨(τ.symm x.castSucc).1, _⟩ : Fin (m + 1)).castSucc).1 = x.1
+          change (τ (⟨(τ.symm x.castSucc).val, _⟩ : Fin (m + 1)).castSucc).val = x.val
           rw [hcast, τ.apply_symm_apply]
           rfl) }
     obtain ⟨l', hl', hτ'⟩ := exists_adj_swap_list m τ'
@@ -149,7 +149,7 @@ private theorem exists_adj_swap_list : ∀ (m : ℕ) (σ : Equiv.Perm (Fin (m + 
       have hmul : m * (m + 1) + 2 * (m + 1) = (m + 1) * (m + 2) := by ring
       have htri : m * (m + 1) / 2 + (m + 1) = (m + 1) * (m + 2) / 2 := by
         rw [← hmul, Nat.add_mul_div_left _ _ (by decide : 0 < 2)]
-      have hsub : m + 1 - (σ.symm (Fin.last (m + 1))).1 ≤ m + 1 := Nat.sub_le _ _
+      have hsub : m + 1 - (σ.symm (Fin.last (m + 1))).val ≤ m + 1 := Nat.sub_le _ _
       exact (Nat.add_le_add hl' hsub).trans htri.le
     · have hσ : σ = τ * q⁻¹ := by simp [τ]
       rw [hσ, hτeq, adjSwap_list_inv lq, List.map_append, List.prod_append]
@@ -322,22 +322,23 @@ theorem isLine_sg [T2Space (SurfaceModel a b c)] (m : ℤ) {z z' : ℝ × ℝ}
     exact clear_of_gap m (by linarith) (by linarith)
   refine ⟨?_, hcl⟩
   let pt : ℝ → ℝ × ℝ := fun s ↦ ((1 - s) * z.1 + s * z'.1, (1 - s) * z.2 + s * z'.2)
-  have hpt : ∀ t : unitInterval, pt t.1 ∈ sg z z' := fun t ↦ ⟨t.1, ⟨t.2.1, t.2.2⟩, rfl⟩
-  have hc : Continuous fun t : unitInterval ↦ pt t.1 := by
+  have hpt : ∀ t : unitInterval, pt t.val ∈ sg z z' :=
+      fun t ↦ ⟨t.val, ⟨t.property.1, t.property.2⟩, rfl⟩
+  have hc : Continuous fun t : unitInterval ↦ pt t.val := by
     simp only [pt]
     fun_prop
   let g : C(unitInterval, SurfaceModel a b c) :=
-    ⟨fun t ↦ qq a b c (pt t.1), continuousOn_qq.comp_continuous hc fun t ↦ (hcl _ (hpt t)).ok⟩
+    ⟨fun t ↦ qq a b c (pt t.val), continuousOn_qq.comp_continuous hc fun t ↦ (hcl _ (hpt t)).ok⟩
   have hinj : Function.Injective g := by
     intro s t hst
-    have h₅ : pt s.1 = pt t.1 := eq_of_qq_eq (hcl _ (hpt s)) (hcl _ (hpt t)).ok hst
+    have h₅ : pt s.val = pt t.val := eq_of_qq_eq (hcl _ (hpt s)) (hcl _ (hpt t)).ok hst
     apply Subtype.ext
     obtain ⟨h₆, h₇⟩ := Prod.ext_iff.mp h₅
     simp only [pt] at h₆ h₇
-    have h₈ : (s.1 - t.1) * (z'.1 - z.1) = 0 := by linarith
-    have h₉ : (s.1 - t.1) * (z'.2 - z.2) = 0 := by linarith
+    have h₈ : (s.val - t.val) * (z'.1 - z.1) = 0 := by linarith
+    have h₉ : (s.val - t.val) * (z'.2 - z.2) = 0 := by linarith
     by_contra hst'
-    have h₁₀ : s.1 - t.1 ≠ 0 := sub_ne_zero.mpr hst'
+    have h₁₀ : s.val - t.val ≠ 0 := sub_ne_zero.mpr hst'
     have h₁₁ := (mul_eq_zero.mp h₈).resolve_left h₁₀
     have h₁₂ := (mul_eq_zero.mp h₉).resolve_left h₁₀
     exact hne (Prod.ext (by linarith) (by linarith))
@@ -364,30 +365,30 @@ theorem isOArc_of_lines {S : Type*} [TopologicalSpace S] [T2Space S] {L L' : Set
     IsOArc (L ∪ L') := by
   obtain ⟨f, rfl, rfl⟩ := h
   obtain ⟨f', hf₀, hf₁⟩ := h'
-  have hinj : ∀ {x y : unitInterval}, (f x).1 = (f y).1 → x = y := fun h ↦
+  have hinj : ∀ {x y : unitInterval}, (f x).val = (f y).val → x = y := fun h ↦
     f.injective (Subtype.ext h)
-  have hinj' : ∀ {x y : unitInterval}, (f' x).1 = (f' y).1 → x = y := fun h ↦
+  have hinj' : ∀ {x y : unitInterval}, (f' x).val = (f' y).val → x = y := fun h ↦
     f'.injective (Subtype.ext h)
-  have hra : range (fun t ↦ (f t).1) = L := by
+  have hra : range (fun t ↦ (f t).val) = L := by
     ext w
     constructor
     · rintro ⟨t, rfl⟩
-      exact (f t).2
+      exact (f t).property
     · intro hw
       exact ⟨f.symm ⟨w, hw⟩, by simp⟩
-  have hrb : range (fun t ↦ (f' t).1) = L' := by
+  have hrb : range (fun t ↦ (f' t).val) = L' := by
     ext w
     constructor
     · rintro ⟨t, rfl⟩
-      exact (f' t).2
+      exact (f' t).property
     · intro hw
       exact ⟨f'.symm ⟨w, hw⟩, by simp⟩
-  have := PaperLib.GraphMinor.Surface.oArc_of_two_arcs (a := fun t ↦ (f t).1)
-      (b := fun t ↦ (f' t).1)
-    ⟨continuous_subtype_val.comp f.continuous, fun _ _ h ↦ hinj h⟩
-    ⟨continuous_subtype_val.comp f'.continuous, fun _ _ h ↦ hinj' h⟩ hf₀.symm hf₁.symm
+  have := PaperLib.GraphMinor.Surface.oArc_of_two_arcs (a := fun t ↦ (f t).val)
+      (b := fun t ↦ (f' t).val)
+    ⟨continuous_subtypeVal.comp f.continuous, fun _ _ h ↦ hinj h⟩
+    ⟨continuous_subtypeVal.comp f'.continuous, fun _ _ h ↦ hinj' h⟩ hf₀.symm hf₁.symm
     (fun s t hst ↦ by
-      have hm : (f s).1 ∈ L ∩ L' := ⟨(f s).2, hst ▸ (f' t).2⟩
+      have hm : (f s).val ∈ L ∩ L' := ⟨(f s).property, hst ▸ (f' t).property⟩
       rcases huv hm with h | h
       · left
         have hs : s = 0 := hinj h

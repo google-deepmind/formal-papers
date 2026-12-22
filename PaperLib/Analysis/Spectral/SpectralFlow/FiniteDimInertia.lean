@@ -25,6 +25,11 @@ bilinear forms and their Hilbert space Riesz representations.
   `n_-(Q) - n_-(Q|_W) = n_-(Q|_{W^{\perp_Q}}) + dim(W ∩ W^{\perp_Q}) - dim(W ∩ ker Q)`.
 * `ContinuousLinearMap.negInertia_sub_restrictBilin_eq`: Hilbert-space Riesz-operator counterpart
   using `ContinuousLinearMap.negInertia`.
+
+## References
+
+* Henrique Vitório, *The Spectral Flow of a Restriction to a Subspace and the Maslov Indices in
+  a Symplectic Reduction*, arXiv:2410.06930 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -67,10 +72,10 @@ private lemma negInertiaIndex_restrict_top (Q : BilinForm ℝ V) (U : Submodule 
         fun _ ⟨u, hu, hux⟩ hne ↦ hux ▸ hNeg u hu fun h ↦ hne (hux ▸ congrArg U.subtype h),
         hdim ▸ Submodule.finrank_map_subtype_eq U W'⟩,
       fun ⟨W, hWU, _, hNeg, hdim⟩ ↦ ⟨W.comap U.subtype, Module.Finite.of_injective
-        ({ toFun := fun u ↦ ⟨u.1.1, u.2⟩, map_add' := fun _ _ ↦ rfl,
+        ({ toFun := fun u ↦ ⟨u.val.val, u.property⟩, map_add' := fun _ _ ↦ rfl,
            map_smul' := fun _ _ ↦ rfl } : W.comap U.subtype →ₗ[ℝ] W)
         (fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (fun w : W ↦ (w : V)) h))),
-        fun u hu hne ↦ hNeg u.1 hu fun h ↦ hne (Subtype.ext h),
+        fun u hu hne ↦ hNeg u.val hu fun h ↦ hne (Subtype.ext h),
         hdim ▸ finrank_comap_subtype_of_le hWU⟩⟩
   rw [negInertiaIndex_def, negInertiaIndex_def, hsets]
 
@@ -100,10 +105,10 @@ private lemma negInertiaIndex_restrict_map_subtype {V₁ : Type*} [AddCommGroup 
     ((Q.restrict U).restrict W).negInertiaIndex ⊤ =
       (Q.restrict (W.map U.subtype)).negInertiaIndex ⊤ :=
   negInertiaIndex_top_congr _ _
-    { toFun := fun w ↦ ⟨w.1.1, ⟨w.1, w.2, rfl⟩⟩
-      invFun := fun x ↦ ⟨⟨x.1, by obtain ⟨u, _, hux⟩ := x.2; exact hux ▸ u.2⟩, by
-        obtain ⟨u, hu, hux⟩ := x.2
-        rwa [show (⟨x.1, hux ▸ u.2⟩ : U) = u from Subtype.ext hux.symm]⟩
+    { toFun := fun w ↦ ⟨w.val.val, ⟨w.val, w.property, rfl⟩⟩
+      invFun := fun x ↦ ⟨⟨x.val, by obtain ⟨u, _, hux⟩ := x.property; exact hux ▸ u.property⟩, by
+        obtain ⟨u, hu, hux⟩ := x.property
+        rwa [show (⟨x.val, hux ▸ u.property⟩ : U) = u from Subtype.ext hux.symm]⟩
       left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl), right_inv := fun _ ↦ Subtype.ext rfl
       map_add' := fun _ _ ↦ Subtype.ext rfl, map_smul' := fun _ _ ↦ Subtype.ext rfl }
     fun _ _ ↦ rfl
@@ -125,9 +130,10 @@ private lemma negInertiaIndex_eq_of_isCompl_of_forall_self_eq_zero
     (hZ0 : ∀ z ∈ Z, Q z z = 0) : Q.negInertiaIndex U = Q.negInertiaIndex Y := by
   let Y' : Submodule ℝ U := Y.comap U.subtype; let Z' : Submodule ℝ U := Z.comap U.subtype
   have hComp' : IsCompl Y' Z' := ⟨disjoint_of_mem_eq_zero fun u hu1 hu2 ↦
-        Subtype.ext (Submodule.disjoint_def.mp hDisj u.1 hu1 hu2),
+        Subtype.ext (Submodule.disjoint_def.mp hDisj u.val hu1 hu2),
      codisjoint_iff.mpr (eq_top_iff.mpr fun u _ ↦ by
-       obtain ⟨y, hy, z, hz, hyz⟩ := Submodule.mem_sup.mp (hSup.symm ▸ u.2 : (u : V) ∈ Y ⊔ Z)
+       obtain ⟨y, hy, z, hz, hyz⟩ :=
+         Submodule.mem_sup.mp (hSup.symm ▸ u.property : (u : V) ∈ Y ⊔ Z)
        rw [show u = ⟨y, hYU hy⟩ + ⟨z, hZU hz⟩ from Subtype.ext hyz.symm]
        exact Submodule.add_mem_sup hy hz)⟩
   obtain ⟨U', hCompU'⟩ := Submodule.exists_isCompl U
@@ -137,7 +143,7 @@ private lemma negInertiaIndex_eq_of_isCompl_of_forall_self_eq_zero
     dsimp only [P]; rw [LinearMap.comp_apply, Submodule.projectionOnto_apply_left hCompU' ⟨w, hw⟩]
     rfl
   refine Q.negInertiaIndex_eq_of_orthogonal_proj
-    (fun w hw ↦ by rw [hP_app hw]; exact (Y'.projectionOnto Z' hComp' ⟨w, hw⟩).2)
+    (fun w hw ↦ by rw [hP_app hw]; exact (Y'.projectionOnto Z' hComp' ⟨w, hw⟩).property)
     (fun w hw ↦ ?_) hOrtho hYU fun z hz ↦ le_of_eq (hZ0 z hz).symm
   have hsub : (⟨w, hw⟩ : U) - Y'.subtype (Y'.projectionOnto Z' hComp' ⟨w, hw⟩) =
       Z'.subtype (Z'.projectionOnto Y' hComp'.symm ⟨w, hw⟩) := by
@@ -145,7 +151,7 @@ private lemma negInertiaIndex_eq_of_isCompl_of_forall_self_eq_zero
     exact (Submodule.projection_add_projection_eq_self hComp' _).symm
   rw [hP_app hw, show w - (Y'.projectionOnto Z' hComp' ⟨w, hw⟩ : V) =
       (Z'.projectionOnto Y' hComp'.symm ⟨w, hw⟩ : V) from congrArg Subtype.val hsub]
-  exact (Z'.projectionOnto Y' hComp'.symm ⟨w, hw⟩).2
+  exact (Z'.projectionOnto Y' hComp'.symm ⟨w, hw⟩).property
 
 private lemma isNegDefOn_span_singleton {Q : BilinForm ℝ V} {w : V} (hw : Q w w < 0) :
     Q.IsNegDefOn (ℝ ∙ w) := fun u hu hune ↦ by
@@ -356,8 +362,8 @@ private lemma negInertiaIndex_top_eq_of_le_orthogonal [FiniteDimensional ℝ V]
   let R₂U : Submodule ℝ U := R₂.comap U.subtype; have hR₂_le_U : R₂ ≤ U := le_sup_left
   have hOrth_R₂U_map : (Q₂.orthogonal R₂U).map U.subtype = Q.orthogonal R₂ ⊓ U := by
     ext x; simp only [Submodule.mem_map, Submodule.mem_inf, mem_orthogonal_iff]
-    exact ⟨fun ⟨u, hu, hux⟩ ↦ hux ▸ ⟨fun r hr ↦ hu ⟨r, hR₂_le_U hr⟩ hr, u.2⟩,
-      fun ⟨hxO, hxU⟩ ↦ ⟨⟨x, hxU⟩, fun ru hru ↦ hxO ru.1 hru, rfl⟩⟩
+    exact ⟨fun ⟨u, hu, hux⟩ ↦ hux ▸ ⟨fun r hr ↦ hu ⟨r, hR₂_le_U hr⟩ hr, u.property⟩,
+      fun ⟨hxO, hxU⟩ ↦ ⟨⟨x, hxU⟩, fun ru hru ↦ hxO ru.val hru, rfl⟩⟩
   have hR₂U_iso : R₂U ≤ Q₂.orthogonal R₂U := fun _ hru _ hru' ↦ hR (hR₂_le hru) _ (hR₂_le hru')
   obtain ⟨Z', hZ'_le, hRZ_sup, hRZ_disj⟩ := exists_compl_map_subtype R₂U hR₂U_iso
   have hZ'_nd : Disjoint Z' (Q₂.orthogonal Z') := disjoint_of_mem_eq_zero fun z hzZ hzOZ ↦ by
@@ -452,24 +458,26 @@ theorem negInertiaIndex_sub_restrict_eq [FiniteDimensional ℝ V] {Q : BilinForm
   have hR_le_V₁ : R ≤ V₁ := inf_le_right.trans (Q.orthogonal_le hW₀_le)
   let R₁ : Submodule ℝ V₁ := R.comap V₁.subtype
   have hR₁_iso : R₁ ≤ Q₁.orthogonal R₁ := fun r hr r' hr' ↦ by
-    simp only [Q₁, restrict_apply, LinearMap.domRestrict_apply]; rw [hQ.eq]; exact hr'.2 r.1 hr.1
+    simp only [Q₁, restrict_apply, LinearMap.domRestrict_apply]; rw [hQ.eq]; exact hr'.2 r.val hr.1
   have hOrth_R₁_map : (Q₁.orthogonal R₁).map V₁.subtype = Q.orthogonal W := by
     ext x; simp only [Submodule.mem_map, mem_orthogonal_iff]; refine ⟨?_, ?_⟩
     · rintro ⟨v₁, hv₁, rfl⟩; rw [← hRW₀_sup]; intro w hw
       obtain ⟨r, hr, w₀, hw₀, rfl⟩ := Submodule.mem_sup.mp hw
-      change Q (r + w₀) v₁.1 = 0; rw [map_add, LinearMap.add_apply, v₁.2 w₀ hw₀, add_zero]
+      change Q (r + w₀) v₁.val = 0
+      rw [map_add, LinearMap.add_apply, v₁.property w₀ hw₀, add_zero]
       exact hv₁ ⟨r, hR_le_V₁ hr⟩ hr
-    · intro hxOW; exact ⟨⟨x, Q.orthogonal_le hW₀_le hxOW⟩, fun r₁ hr₁ ↦ hxOW r₁.1 hr₁.1, rfl⟩
+    · intro hxOW; exact ⟨⟨x, Q.orthogonal_le hW₀_le hxOW⟩, fun r₁ hr₁ ↦ hxOW r₁.val hr₁.1, rfl⟩
   have hKer_R₁_map : (R₁ ⊓ LinearMap.ker Q₁).map V₁.subtype = W ⊓ LinearMap.ker Q := by
     ext x; simp only [Submodule.mem_map, Submodule.mem_inf, LinearMap.mem_ker, LinearMap.ext_iff,
       LinearMap.zero_apply]; refine ⟨?_, ?_⟩
     · rintro ⟨v₁, ⟨hv₁R, hv₁K⟩, rfl⟩; refine ⟨hv₁R.1, fun y ↦ ?_⟩
       obtain ⟨w₀, hw₀, u₁, hu₁, rfl⟩ := exists_add_of_isCompl hComplV₁ y
-      change Q v₁.1 (w₀ + u₁) = 0; rw [map_add, hQ.eq v₁.1 w₀, v₁.2 w₀ hw₀, zero_add]
+      change Q v₁.val (w₀ + u₁) = 0
+      rw [map_add, hQ.eq v₁.val w₀, v₁.property w₀ hw₀, zero_add]
       exact hv₁K ⟨u₁, hu₁⟩
     · rintro ⟨hxW, hxK⟩
       have hxR : x ∈ R := ⟨hxW, fun w _ ↦ by rw [hQ.eq w x]; exact hxK w⟩
-      exact ⟨⟨x, hR_le_V₁ hxR⟩, ⟨hxR, fun u₁ ↦ hxK u₁.1⟩, rfl⟩
+      exact ⟨⟨x, hR_le_V₁ hxR⟩, ⟨hxR, fun u₁ ↦ hxK u₁.val⟩, rfl⟩
   have hQ₁_iso := negInertiaIndex_top_eq_of_le_orthogonal hQ₁ hR₁_iso
   rw [negInertiaIndex_restrict_top] at hQ₁_iso; have hQ₁_orth :
       Q₁.negInertiaIndex (Q₁.orthogonal R₁) = (Q.restrict (Q.orthogonal W)).negInertiaIndex ⊤ := by
@@ -523,7 +531,7 @@ theorem negInertia_sub_restrictBilin_eq {Q : H →L[ℝ] H →L[ℝ] ℝ}
   have h2 (U : Submodule ℝ H) :
       (Q.restrictBilin U).rieszOp.innerBilinForm = Q.toBilinForm.restrict U := by
     ext u v; rw [innerBilinForm_apply, real_inner_comm, inner_rieszOp_left, restrictBilin_apply]
-    exact hQ.eq v.1 u.1
+    exact hQ.eq v.val u.val
   rw [negInertia_toNat_eq_innerBilinForm_negInertiaIndex, h1,
     negInertia_toNat_eq_innerBilinForm_negInertiaIndex, h2,
     negInertia_toNat_eq_innerBilinForm_negInertiaIndex, h2]

@@ -268,12 +268,12 @@ theorem robberFirstCaptures_iff_exists_in {G : SimpleGraph V} [G.LocallyFinite]
       rcases hr' with rfl | hadj
       · exact Finset.mem_insert_self r _
       · exact Finset.mem_insert_of_mem ((G.mem_neighborFinset r r').mpr hadj)
-    have hstep_of_mem : ∀ x : N, G.IsStepOrStay r x.1 := by
+    have hstep_of_mem : ∀ x : N, G.IsStepOrStay r x.val := by
       intro ⟨x, hx⟩
       rcases Finset.mem_insert.mp hx with rfl | hne
       · exact G.isStepOrStay_refl x
       · exact .inr ((G.mem_neighborFinset r x).mp hne)
-    choose kf hcap using fun x : N ↦ ih x.1 (hstep_of_mem x)
+    choose kf hcap using fun x : N ↦ ih x.val (hstep_of_mem x)
     let K : ℕ := Finset.univ.sup kf
     refine ⟨K + 1, .inr fun r' hr' ↦ ?_⟩
     let x : N := ⟨r', hmem r' hr'⟩
@@ -480,16 +480,16 @@ theorem IsWinningCopSet.mono {G : SimpleGraph V} {S T : Set V} (hsub : S ⊆ T)
 theorem Iso.isWinningCopSet_iff {G : SimpleGraph V} {H : SimpleGraph W} (φ : G ≃g H)
     {S : Set V} : H.IsWinningCopSet (φ '' S) ↔ G.IsWinningCopSet S := by
   let e : S ≃ (φ '' S : Set W) :=
-    { toFun := fun x ↦ ⟨φ x.1, x.1, x.2, rfl⟩
-      invFun := fun y ↦ ⟨φ.symm y.1, by
-        obtain ⟨x, hx, hxy⟩ := y.2
+    { toFun := fun x ↦ ⟨φ x.val, x.val, x.property, rfl⟩
+      invFun := fun y ↦ ⟨φ.symm y.val, by
+        obtain ⟨x, hx, hxy⟩ := y.property
         simpa [← hxy] using hx⟩
-      left_inv := fun x ↦ Subtype.ext (φ.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (φ.apply_symm_apply y.1) }
+      left_inv := fun x ↦ Subtype.ext (φ.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (φ.apply_symm_apply y.val) }
   have hcomp_fwd : (Subtype.val : (φ '' S : Set W) → W) ∘ e = φ ∘ (Subtype.val : S → V) := by
     ext x; rfl
   have hcomp_bwd : (φ ∘ (Subtype.val : S → V)) ∘ e.symm = (Subtype.val : (φ '' S : Set W) → W) := by
-    ext y; exact φ.apply_symm_apply y.1
+    ext y; exact φ.apply_symm_apply y.val
   constructor
   · intro h
     have h' : H.IsWinningCopConfig ((φ ∘ (Subtype.val : S → V)) ∘ e.symm) := by
@@ -561,20 +561,20 @@ theorem CopStrategy.Wins.isWinningCopConfig {G : SimpleGraph V} {c₀ : ι → V
       { h : Fin (k + 2) → V //
         ¬ G.RobberFirstCaptures (σ.play (k + 1) h) (h (Fin.last (k + 1))) } :=
     fun k p ↦
-      let hex := hstep_evade k p.1 p.2
-      ⟨Fin.snoc p.1 hex.choose, by
+      let hex := hstep_evade k p.val p.property
+      ⟨Fin.snoc p.val hex.choose, by
         simpa only [Fin.snoc_last] using hex.choose_spec.2⟩
   let hist : (k : ℕ) →
       { h : Fin (k + 1) → V // ¬ G.RobberFirstCaptures (σ.play k h) (h (Fin.last k)) } :=
     Nat.rec
       ⟨fun _ ↦ r₀, by simpa only [σ.init r₀] using hnot⟩
       (fun k ih ↦ next k ih)
-  have hhist_cast : ∀ k : ℕ, (hist (k + 1)).1 ∘ Fin.castSucc = (hist k).1 := by
+  have hhist_cast : ∀ k : ℕ, (hist (k + 1)).val ∘ Fin.castSucc = (hist k).val := by
     intro k
     ext j
-    exact Fin.snoc_castSucc (α := fun _ ↦ V) _ (hist k).1 j
+    exact Fin.snoc_castSucc (α := fun _ ↦ V) _ (hist k).val j
   have hhist_prefix : ∀ (k : ℕ) (j : Fin (k + 1)),
-      (hist k).1 j = (hist j.val).1 (Fin.last j.val) := by
+      (hist k).val j = (hist j.val).val (Fin.last j.val) := by
     intro k
     induction k with
     | zero =>
@@ -586,24 +586,24 @@ theorem CopStrategy.Wins.isWinningCopConfig {G : SimpleGraph V} {c₀ : ι → V
       refine Fin.lastCases ?_ ?_ j
       · rfl
       · intro i
-        have h1 : (hist (m + 1)).1 (Fin.castSucc i) = (hist m).1 i :=
+        have h1 : (hist (m + 1)).val (Fin.castSucc i) = (hist m).val i :=
           congrFun (hhist_cast m) i
         rw [h1, ih i]
         rfl
-  let r : ℕ → V := fun t ↦ (hist t).1 (Fin.last t)
+  let r : ℕ → V := fun t ↦ (hist t).val (Fin.last t)
   have hwalk : G.IsRobberWalk r := by
     intro t
-    have hstep := (hstep_evade t (hist t).1 (hist t).2).choose_spec.1
-    have hlast : r (t + 1) = (hstep_evade t (hist t).1 (hist t).2).choose :=
-      Fin.snoc_last (α := fun _ ↦ V) _ (hist t).1
+    have hstep := (hstep_evade t (hist t).val (hist t).property).choose_spec.1
+    have hlast : r (t + 1) = (hstep_evade t (hist t).val (hist t).property).choose :=
+      Fin.snoc_last (α := fun _ ↦ V) _ (hist t).val
     rw [hlast]
     exact hstep
   obtain ⟨t, ht⟩ := hwin r hwalk
-  have hfun : (fun j : Fin (t + 1) ↦ r j.val) = (hist t).1 := by
+  have hfun : (fun j : Fin (t + 1) ↦ r j.val) = (hist t).val := by
     ext j
     exact (hhist_prefix t j).symm
   rw [hfun] at ht
-  exact (hist t).2 (.caught ht)
+  exact (hist t).property (.caught ht)
 
 private lemma exists_horizon_step {V ι : Type*} {G : SimpleGraph V} {c : ι → V} {r r' : V}
     [DecidablePred fun m ↦ G.RobberFirstCapturesIn m c r]

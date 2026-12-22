@@ -61,6 +61,8 @@ change of multivariate polynomial algebraic independence over field extensions.
   doi:10.1007/978-0-85729-428-9, ISBN 1-85233-587-4.
 * T. Miyata, *Invariants of Certain Groups I*, Nagoya Math. J. **41** (1971), 69–73,
   doi:10.1017/s0027763000014069.
+* A. N. Panov, *Fields of $U$-invariants of matrix tuples*, arXiv:2404.04944 (2024) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -300,13 +302,13 @@ private lemma algebraicIndependent_finset_of_isTriangularTransform [WellFoundedL
         rw [Polynomial.aeval_def, Polynomial.eval₂_map]
         exact hP_eval
       -- Step 3: Adjoin `η a` to `η '' S'` and transport along `insert a S' = s`.
-      have hins : AlgebraicIndependent K (fun x : ↥(insert a S') ↦ η x.1) :=
+      have hins : AlgebraicIndependent K (fun x : ↥(insert a S') ↦ η x.val) :=
         hs'_ind.insert htrans_η
       let e : (s : Set ι) ≃ ↥(insert a S') :=
-        ⟨fun x ↦ ⟨x.1, hs_eq.symm ▸ x.2⟩, fun x ↦ ⟨x.1, hs_eq ▸ x.2⟩,
+        ⟨fun x ↦ ⟨x.val, hs_eq.symm ▸ x.property⟩, fun x ↦ ⟨x.val, hs_eq ▸ x.property⟩,
           fun _ ↦ rfl, fun _ ↦ rfl⟩
       exact (algebraicIndependent_equiv'
-        (f := fun x : ↥(insert a S') ↦ η x.1) (g := fun x : s ↦ η x.1) e rfl).mpr hins
+        (f := fun x : ↥(insert a S') ↦ η x.val) (g := fun x : s ↦ η x.val) e rfl).mpr hins
 
 /-- Along a well-founded linear order, a triangular transformation preserves algebraic independence
 over `K`. -/
@@ -394,14 +396,14 @@ private lemma coeff_coeffProj {K : Type u} {E : Type v} {ι : Type*}
   · rw [Finset.sum_eq_single m]
     · simp
     · intro x _ hxm
-      simp [hxm]
+      simp [hxm.symm]
     · intro hm'
       exact absurd hm hm'
   · rw [Finset.sum_eq_zero]
     · rw [MvPolynomial.notMem_support_iff.mp hm, hf]
     · intro x hx
       have hxm : x ≠ m := fun h ↦ hm (h ▸ hx)
-      simp [hxm]
+      simp [hxm.symm]
 
 /-- Base change of algebraic independence for multivariate polynomials into the fraction field
 over an extension field `E / K`. -/

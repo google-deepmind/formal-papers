@@ -52,6 +52,11 @@ involution `H` (`H(0) = 0`, `H'(0) = -1`, `H(H(x)) = x`) via
 * **Concrete examples**: `ODE.isOriginInvolution_neg`,
   `ODE.gorniZampieriPotential_neg`, `ODE.isOriginInvolution_rational`,
   `ODE.gorniZampieriPotential_rational`.
+
+## References
+
+* Olga Rozanova, *On globally smooth oscillating solutions of non-strictly hyperbolic systems*,
+  arXiv:2412.20823 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

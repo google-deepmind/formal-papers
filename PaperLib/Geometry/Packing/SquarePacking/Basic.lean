@@ -296,28 +296,28 @@ theorem hasAxisParallelSquarePacking_zero {L : ℝ} (hL : 0 ≤ L) :
 
 /-- Transferring an axis-parallel square packing across a bijection between positive supports. -/
 theorem HasAxisParallelSquarePacking.of_pos_support_equiv {s : ι → ℝ} {t : κ → ℝ} {L : ℝ}
-    (e : {i : ι // 0 < s i} ≃ {j : κ // 0 < t j}) (he : ∀ i, t (e i).1 = s i.1)
+    (e : {i : ι // 0 < s i} ≃ {j : κ // 0 < t j}) (he : ∀ i, t (e i).val = s i.val)
     (ht : HasAxisParallelSquarePacking t L) :
     HasAxisParallelSquarePacking s L := by
   classical
   obtain ⟨x, y, hxy⟩ := ht
-  refine ⟨fun i ↦ if hi : 0 < s i then x (e ⟨i, hi⟩).1 else 0,
-    fun i ↦ if hi : 0 < s i then y (e ⟨i, hi⟩).1 else 0, hxy.1, ?_, ?_⟩
+  refine ⟨fun i ↦ if hi : 0 < s i then x (e ⟨i, hi⟩).val else 0,
+    fun i ↦ if hi : 0 < s i then y (e ⟨i, hi⟩).val else 0, hxy.1, ?_, ?_⟩
   · intro i hi
     simp only [dite_eq_left hi]
     rw [← he ⟨i, hi⟩]
-    exact hxy.2.1 (e ⟨i, hi⟩).1 (e ⟨i, hi⟩).2
+    exact hxy.2.1 (e ⟨i, hi⟩).val (e ⟨i, hi⟩).property
   · intro i j hij hi hj
     simp only [dite_eq_left hi, dite_eq_left hj]
-    have hne : (e ⟨i, hi⟩).1 ≠ (e ⟨j, hj⟩).1 := fun hval ↦
+    have hne : (e ⟨i, hi⟩).val ≠ (e ⟨j, hj⟩).val := fun hval ↦
       hij (congrArg Subtype.val (e.injective (Subtype.ext hval)))
     rw [← he ⟨i, hi⟩, ← he ⟨j, hj⟩]
-    exact hxy.2.2 (e ⟨i, hi⟩).1 (e ⟨j, hj⟩).1 hne (e ⟨i, hi⟩).2 (e ⟨j, hj⟩).2
+    exact hxy.2.2 (e ⟨i, hi⟩).val (e ⟨j, hj⟩).val hne (e ⟨i, hi⟩).property (e ⟨j, hj⟩).property
 
 /-- Two side-length families whose positive supports correspond by a value-preserving bijection
 admit axis-parallel packings in `[0, L]^2` for the exact same container sides `L`. -/
 theorem hasAxisParallelSquarePacking_iff_of_pos_support_equiv {s : ι → ℝ} {t : κ → ℝ} {L : ℝ}
-    (e : {i : ι // 0 < s i} ≃ {j : κ // 0 < t j}) (he : ∀ i, t (e i).1 = s i.1) :
+    (e : {i : ι // 0 < s i} ≃ {j : κ // 0 < t j}) (he : ∀ i, t (e i).val = s i.val) :
     HasAxisParallelSquarePacking s L ↔ HasAxisParallelSquarePacking t L :=
   ⟨fun hs ↦ hs.of_pos_support_equiv e.symm (fun j ↦ by simpa using (he (e.symm j)).symm),
     fun ht ↦ ht.of_pos_support_equiv e he⟩
@@ -329,16 +329,16 @@ theorem HasAxisParallelSquarePacking.of_zero_outside {s : ι → ℝ} {L : ℝ}
     (h : HasAxisParallelSquarePacking (s ∘ f) L) :
     HasAxisParallelSquarePacking s L := by
   classical
-  have hmem : ∀ i : {i : ι // 0 < s i}, i.1 ∈ Set.range f := fun i ↦ by
-    by_contra hnot; exact not_lt_of_ge (hzero i.1 hnot) i.2
+  have hmem : ∀ i : {i : ι // 0 < s i}, i.val ∈ Set.range f := fun i ↦ by
+    by_contra hnot; exact not_lt_of_ge (hzero i.val hnot) i.property
   let e : {i : ι // 0 < s i} ≃ {k : κ // 0 < (s ∘ f) k} :=
     { toFun := fun i ↦ ⟨(hmem i).choose, by
-        change 0 < s (f (hmem i).choose); rw [(hmem i).choose_spec]; exact i.2⟩
-      invFun := fun k ↦ ⟨f k.1, k.2⟩
+        change 0 < s (f (hmem i).choose); rw [(hmem i).choose_spec]; exact i.property⟩
+      invFun := fun k ↦ ⟨f k.val, k.property⟩
       left_inv := fun i ↦ Subtype.ext (hmem i).choose_spec
-      right_inv := fun k ↦ Subtype.ext (hf (hmem ⟨f k.1, k.2⟩).choose_spec) }
+      right_inv := fun k ↦ Subtype.ext (hf (hmem ⟨f k.val, k.property⟩).choose_spec) }
   refine h.of_pos_support_equiv e fun i ↦ ?_
-  change s (f (hmem i).choose) = s i.1
+  change s (f (hmem i).choose) = s i.val
   rw [(hmem i).choose_spec]
 
 /-- Finite area lower bound: the sum of squared side lengths over any finite subfamily of
@@ -622,7 +622,7 @@ private lemma decreasingSeq_len_le {ι : Type*} (s : ι → ℝ)
 private lemma exists_decreasing_enum {ι : Type*} {s : ι → ℝ}
     (hsum : Summable (fun i ↦ (s i) ^ 2)) :
     ∃ (t : ℕ → ℝ) (e : {n : ℕ // 0 < t n} ≃ {i : ι // 0 < s i}),
-      Antitone t ∧ (∀ n, 0 ≤ t n) ∧ (∀ n, s (e n).1 = t n.1) := by
+      Antitone t ∧ (∀ n, 0 ≤ t n) ∧ (∀ n, s (e n).val = t n.val) := by
   classical
   let L : ℕ → List ι := decreasingSeq s hsum
   have hL_succ : ∀ n, L (n + 1) = decreasingStep s hsum (L n) := fun _ ↦ rfl
@@ -750,21 +750,23 @@ private lemma exists_decreasing_enum {ι : Type*} {s : ι → ℝ}
     | some i => simp [t, hgn, hg_pos n i hgn]
   let e : {n : ℕ // 0 < t n} ≃ {i : ι // 0 < s i} :=
     { toFun := fun n ↦
-        ⟨((ht_pos_iff n.1).mp n.2).choose, hg_pos n.1 _ ((ht_pos_iff n.1).mp n.2).choose_spec⟩
+        ⟨((ht_pos_iff n.val).mp n.property).choose,
+          hg_pos n.val _ ((ht_pos_iff n.val).mp n.property).choose_spec⟩
       invFun := fun i ↦
-        ⟨(hsurj i.1 i.2).choose, (ht_pos_iff _).mpr ⟨i.1, (hsurj i.1 i.2).choose_spec⟩⟩
+        ⟨(hsurj i.val i.property).choose, (ht_pos_iff _).mpr ⟨i.val,
+          (hsurj i.val i.property).choose_spec⟩⟩
       left_inv := fun n ↦ Subtype.ext <| by
-        set i := ((ht_pos_iff n.1).mp n.2).choose
-        have hgn := ((ht_pos_iff n.1).mp n.2).choose_spec
+        set i := ((ht_pos_iff n.val).mp n.property).choose
+        have hgn := ((ht_pos_iff n.val).mp n.property).choose_spec
         by_contra hne
-        exact hinj _ _ i i hne (hsurj i (hg_pos n.1 i hgn)).choose_spec hgn rfl
+        exact hinj _ _ i i hne (hsurj i (hg_pos n.val i hgn)).choose_spec hgn rfl
       right_inv := fun i ↦ Subtype.ext <| by
-        set n := (hsurj i.1 i.2).choose
-        have hgn := (hsurj i.1 i.2).choose_spec
+        set n := (hsurj i.val i.property).choose
+        have hgn := (hsurj i.val i.property).choose_spec
         exact Option.some.inj
-          (((ht_pos_iff n).mp ((ht_pos_iff n).mpr ⟨i.1, hgn⟩)).choose_spec.symm.trans hgn) }
+          (((ht_pos_iff n).mp ((ht_pos_iff n).mpr ⟨i.val, hgn⟩)).choose_spec.symm.trans hgn) }
   refine ⟨t, e, hanti, htnn, fun n ↦ ?_⟩
-  have hgn : g n.1 = some (e n).1 := ((ht_pos_iff n.1).mp n.2).choose_spec
+  have hgn : g n.val = some (e n).val := ((ht_pos_iff n.val).mp n.property).choose_spec
   simp [t, hgn]
 
 /-- Moon–Moser shelf-packing theorem for any family of nonnegative squares with finite total area:
@@ -774,15 +776,15 @@ theorem exists_isAxisParallelSquarePacking_moonMoser {ι : Type*} {s : ι → �
     HasAxisParallelSquarePacking s (Real.sqrt (2 * ∑' i, (s i) ^ 2)) := by
   classical
   obtain ⟨t, e, hanti, htnn, he_val⟩ := exists_decreasing_enum hsum
-  have htsum_sub_s : ∑' i : {i : ι // 0 < s i}, (s i.1) ^ 2 = ∑' i : ι, (s i) ^ 2 := by
+  have htsum_sub_s : ∑' i : {i : ι // 0 < s i}, (s i.val) ^ 2 = ∑' i : ι, (s i) ^ 2 := by
     refine tsum_subtype_eq_of_support_subset (s := {i : ι | 0 < s i}) (f := fun i ↦ (s i) ^ 2) ?_
     intro i hi
     rcases (hs_nonneg i).eq_or_lt with h0 | hlt
     · simp [Function.mem_support, ← h0] at hi
     · exact hlt
-  have hsum_sub_t : Summable (fun n : {n : ℕ // 0 < t n} ↦ (t n.1) ^ 2) := by
-    have hcomp : (fun n : {n : ℕ // 0 < t n} ↦ (t n.1) ^ 2) =
-        (fun i : {i : ι // 0 < s i} ↦ (s i.1) ^ 2) ∘ e := by ext n; simp [he_val n]
+  have hsum_sub_t : Summable (fun n : {n : ℕ // 0 < t n} ↦ (t n.val) ^ 2) := by
+    have hcomp : (fun n : {n : ℕ // 0 < t n} ↦ (t n.val) ^ 2) =
+        (fun i : {i : ι // 0 < s i} ↦ (s i.val) ^ 2) ∘ e := by ext n; simp [he_val n]
     rw [hcomp]; exact (hsum.subtype _).comp_injective e.injective
   have hsum_t : Summable (fun n : ℕ ↦ (t n) ^ 2) := by
     have hind : Summable (Set.indicator {n : ℕ | 0 < t n} fun n ↦ (t n) ^ 2) :=
@@ -794,7 +796,7 @@ theorem exists_isAxisParallelSquarePacking_moonMoser {ι : Type*} {s : ι → �
     · have h0 : t n = 0 := le_antisymm (not_lt.mp hn) (htnn n)
       rw [Set.indicator_of_notMem (show n ∉ {k : ℕ | 0 < t k} from hn), h0]; norm_num
   have htsum_eq : ∑' n : ℕ, (t n) ^ 2 = ∑' i : ι, (s i) ^ 2 := by
-    have htsum_sub_t : ∑' n : {n : ℕ // 0 < t n}, (t n.1) ^ 2 = ∑' n : ℕ, (t n) ^ 2 := by
+    have htsum_sub_t : ∑' n : {n : ℕ // 0 < t n}, (t n.val) ^ 2 = ∑' n : ℕ, (t n) ^ 2 := by
       refine tsum_subtype_eq_of_support_subset (s := {n : ℕ | 0 < t n}) (f := fun n ↦ (t n) ^ 2) ?_
       intro n hn
       rcases (htnn n).eq_or_lt with h0 | hlt
@@ -802,10 +804,10 @@ theorem exists_isAxisParallelSquarePacking_moonMoser {ι : Type*} {s : ι → �
       · exact hlt
     rw [← htsum_sub_t, ← htsum_sub_s]
     calc
-      ∑' n : {n : ℕ // 0 < t n}, (t n.1) ^ 2
-          = ∑' n : {n : ℕ // 0 < t n}, (s (e n).1) ^ 2 := by congr 1; ext n; rw [he_val n]
-      _ = ∑' i : {i : ι // 0 < s i}, (s i.1) ^ 2 :=
-            e.tsum_eq (fun i : {i : ι // 0 < s i} ↦ (s i.1) ^ 2)
+      ∑' n : {n : ℕ // 0 < t n}, (t n.val) ^ 2
+          = ∑' n : {n : ℕ // 0 < t n}, (s (e n).val) ^ 2 := by congr 1; ext n; rw [he_val n]
+      _ = ∑' i : {i : ι // 0 < s i}, (s i.val) ^ 2 :=
+            e.tsum_eq (fun i : {i : ι // 0 < s i} ↦ (s i.val) ^ 2)
   have hpack_t := exists_isAxisParallelSquarePacking_moonMoser_antitone hanti htnn hsum_t
   rw [htsum_eq] at hpack_t
   exact (hasAxisParallelSquarePacking_iff_of_pos_support_equiv e he_val).mp hpack_t

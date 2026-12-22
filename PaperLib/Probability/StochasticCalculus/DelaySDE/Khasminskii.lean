@@ -29,6 +29,11 @@ Borel–Cantelli non-explosion, and Fatou's lemma.
 
 * `ProbabilityTheory.isMultiBrownianDelaySDESolution_memLp_and_integral_sq_le_of_khasminskii`
 * `ProbabilityTheory.exists_isMultiBrownianDelaySDESolution_of_khasminskii`
+
+## References
+
+* Guangqiang Lan, Qi Liu, *Mean square exponential stability of numerical methods for stochastic
+  differential delay equations*, arXiv:2306.12116 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -67,7 +72,7 @@ theorem isMultiBrownianDelaySDESolution_memLp_and_integral_sq_le_of_khasminskii
           Real.exp (2 * K * (T : ℝ)) := by
   have := hB.isProbabilityMeasure
   let 𝒢 := ℱ.ambientNullAugmentation P
-  have hle : ℱ ≤ 𝒢 := ℱ.le_ambientNullAugmentation P
+  have hle : ℱ ≤ 𝒢 := ClosureOperator.le_closure (Filtration.ambientNullAugmentation P) ℱ
   have hξ_meas' : StronglyMeasurable[𝒢 0] ξ := hξ_meas.mono (hle 0)
   obtain ⟨X', hX'_ad, hX'_cont, hX'_ind⟩ :=
     exists_continuous_adapted_ambientNullAugmentation hX.adapted hX.ae_continuous
@@ -168,7 +173,7 @@ theorem exists_isMultiBrownianDelaySDESolution_of_khasminskii
   classical
   have := hB.isProbabilityMeasure
   let 𝒢 := ℱ.ambientNullAugmentation P
-  have hle : ℱ ≤ 𝒢 := ℱ.le_ambientNullAugmentation P
+  have hle : ℱ ≤ 𝒢 := ClosureOperator.le_closure (Filtration.ambientNullAugmentation P) ℱ
   let hB' : IsFilteredIndepPreBrownian 𝒢 B P := hB.ambientNullAugmentation
   have hξ_meas' : StronglyMeasurable[𝒢 0] ξ := hξ_meas.mono (hle 0)
   let r (n : ℕ) : ℝ := (n : ℝ) + 1

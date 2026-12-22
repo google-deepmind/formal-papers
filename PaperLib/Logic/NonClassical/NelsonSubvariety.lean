@@ -74,6 +74,10 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
 * N. Galatos, P. Jipsen, T. Kowalski, and H. Ono, *Residuated Lattices: An Algebraic Glimpse at
   Substructural Logics*, Studies in Logic and the Foundations of Mathematics, Elsevier, 2007,
   ISBN `978-0-444-52141-5`, `doi:10.1016/s0049-237x(07)x8002-9`.
+* S. P. Odintsov (2004), On representation of N4-lattices, Studia Logica 76(3):385-405 —
+  Odintsov's subalgebra theorem in NelsonTwist.lean lacks a bibliographic citation.
+* Paula Menchón, Ricardo O. Rodriguez, *Twist-structures isomorphic to modal Nelson lattices*,
+  arXiv:2504.08109 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

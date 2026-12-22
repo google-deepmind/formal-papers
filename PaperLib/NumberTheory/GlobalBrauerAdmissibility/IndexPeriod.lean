@@ -102,7 +102,7 @@ private noncomputable def scalarExtendCrossedProduct
       rfl
     rw [hval]
   let ψ : CrossedProduct c →ₐ[L] CrossedProduct d :=
-    CrossedProduct.lift fE (fun γ ↦ CrossedProduct.basis d (π.symm γ)) hf1 hf2 hf3
+    CrossedProduct.lift ⟨(fE, fun γ ↦ CrossedProduct.basis d (π.symm γ)), hf1, hf2, hf3⟩
   let Φ : F ⊗[L] CrossedProduct c →ₐ[F] CrossedProduct d :=
     Algebra.TensorProduct.lift (Algebra.ofId F (CrossedProduct d)) ψ
       (fun r a ↦ Algebra.commutes r (ψ a))
@@ -199,7 +199,7 @@ private lemma exists_tower_for_baseChange
     rw [hM]
     exact subset_adjoin F _
   let ιE : E →ₐ[K] M :=
-    { toFun := fun a ↦ ⟨τ a, hsub ⟨a, a.2, rfl⟩⟩
+    { toFun := fun a ↦ ⟨τ a, hsub ⟨a, a.property, rfl⟩⟩
       map_one' := Subtype.ext (map_one _)
       map_mul' := fun a b ↦ Subtype.ext (map_mul _ _ _)
       map_zero' := Subtype.ext (map_zero _)
@@ -255,7 +255,7 @@ private lemma exists_tower_for_baseChange
     have hfixM : ∀ σ : M ≃ₐ[F] M, σ (ιE x) = ιE x := by
       intro σ
       rw [← hπ σ x]
-      exact congrArg ιE (x.2 ⟨π σ, ⟨σ, rfl⟩⟩)
+      exact congrArg ιE (x.property ⟨π σ, ⟨σ, rfl⟩⟩)
     obtain ⟨y, hy⟩ := (InfiniteGalois.mem_range_algebraMap_iff_fixed (ιE x)).mpr hfixM
     exact ⟨y, (congrArg (M.val : M → SeparableClosure F) hy).symm⟩
   choose gLF hgLF using hL_in_F
@@ -280,7 +280,7 @@ private lemma exists_tower_for_baseChange
     refine L.fixingSubgroupEquiv.bijective.comp <|
       (MulEquiv.subgroupCongr hfixH.symm).bijective.comp ?_
     exact ⟨fun σ₁ σ₂ h ↦ hπ_inj (congrArg Subtype.val h),
-      fun y ↦ ⟨y.2.choose, Subtype.ext y.2.choose_spec⟩⟩
+      fun y ↦ ⟨y.property.choose, Subtype.ext y.property.choose_spec⟩⟩
   let πL : (M ≃ₐ[F] M) ≃* (E ≃ₐ[L] E) := MulEquiv.ofBijective πL_hom hπL_bij
   exact ⟨L, fLF, ιE, πL, fun _ ↦ rfl, fun x ↦ hgLF x, hπ⟩
 

@@ -45,12 +45,13 @@ instance instOne : One (ClassFunction k G) := ⟨⟨1, mem_iff.mpr fun _ _ ↦ r
 
 /-- Pointwise multiplication `(f₁ * f₂)(g) = f₁(g) f₂(g)` of class functions on `G`. -/
 instance instMul : Mul (ClassFunction k G) where
-  mul f₁ f₂ := ⟨f₁.1 * f₂.1, mem_iff.mpr fun g x ↦ by
-    rw [Pi.mul_apply, Pi.mul_apply, mem_iff.mp f₁.2 g x, mem_iff.mp f₂.2 g x]⟩
+  mul f₁ f₂ := ⟨f₁.val * f₂.val, mem_iff.mpr fun g x ↦ by
+    rw [Pi.mul_apply, Pi.mul_apply, mem_iff.mp f₁.property g x, mem_iff.mp f₂.property g x]⟩
 
 /-- Pointwise natural-number powers of class functions on `G`. -/
 instance instNatPow : Pow (ClassFunction k G) ℕ where
-  pow f m := ⟨f.1 ^ m, mem_iff.mpr fun g x ↦ by rw [Pi.pow_apply, Pi.pow_apply, mem_iff.mp f.2 g x]⟩
+  pow f m := ⟨f.val ^ m, mem_iff.mpr fun g x ↦ by rw [Pi.pow_apply, Pi.pow_apply, mem_iff.mp
+      f.property g x]⟩
 
 /-- Natural-number constant class functions on `G`. -/
 instance instNatCast : NatCast (ClassFunction k G) := ⟨fun m ↦ ⟨m, mem_iff.mpr fun _ _ ↦ rfl⟩⟩
@@ -69,8 +70,8 @@ instance instCommRing : CommRing (ClassFunction k G) :=
 
 /-- Pointwise `k`-algebra structure on `ClassFunction k G`. -/
 instance instAlgebra : Algebra k (ClassFunction k G) :=
-  Algebra.ofModule (fun r x y ↦ Subtype.ext <| funext fun g ↦ smul_mul_assoc r (x.1 g) (y.1 g))
-    (fun r x y ↦ Subtype.ext <| funext fun g ↦ mul_smul_comm r (x.1 g) (y.1 g))
+  Algebra.ofModule (fun r x y ↦ Subtype.ext <| funext fun g ↦ smul_mul_assoc r (x.val g) (y.val g))
+    (fun r x y ↦ Subtype.ext <| funext fun g ↦ mul_smul_comm r (x.val g) (y.val g))
 end CommRing
 end ClassFunction
 
@@ -484,16 +485,16 @@ Kronecker coefficients. -/
 @[simp, grind =] theorem internalKroneckerMul_schurPolyBasis (h : n ≤ Fintype.card σ)
     (lam μ : {ν : n.Partition // ν.parts.card ≤ Fintype.card σ}) :
     internalKroneckerMul σ R n h (schurPolyBasis σ R n lam) (schurPolyBasis σ R n μ) =
-      ∑ ν : n.Partition, (spechtKroneckerCoeff lam.1 μ.1 ν : R) •
+      ∑ ν : n.Partition, (spechtKroneckerCoeff lam.val μ.val ν : R) •
         schurPolyBasis σ R n (partitionEquivSchurIndex σ n h ν) := by
   let b := (schurPolyBasis σ R n).reindex (partitionEquivSchurIndex σ n h).symm
   have hb (ξ : {ν : n.Partition // ν.parts.card ≤ Fintype.card σ}) :
-      schurPolyBasis σ R n ξ = b ξ.1 := by
+      schurPolyBasis σ R n ξ = b ξ.val := by
     simp only [b, Module.Basis.reindex_apply, Equiv.symm_symm]
-    exact congrArg _ (Subtype.ext (partitionEquivSchurIndex_apply σ n h ξ.1).symm)
+    exact congrArg _ (Subtype.ext (partitionEquivSchurIndex_apply σ n h ξ.val).symm)
   rw [hb lam, hb μ, internalKroneckerMul_def]
   change (b.constr R fun l ↦ b.constr R fun m ↦
-      ∑ ν : n.Partition, (spechtKroneckerCoeff l m ν : R) • b ν) (b lam.1) (b μ.1) = _
+      ∑ ν : n.Partition, (spechtKroneckerCoeff l m ν : R) • b ν) (b lam.val) (b μ.val) = _
   rw [Module.Basis.constr_basis, Module.Basis.constr_basis]
   exact Finset.sum_congr rfl fun ν _ ↦ by simp only [b, Module.Basis.reindex_apply, Equiv.symm_symm]
 
@@ -601,7 +602,7 @@ theorem internalKroneckerMul_assoc (h : n ≤ Fintype.card σ)
       refine Finset.sum_congr rfl fun η _ ↦ ?_
       rw [← Finset.sum_smul, ← Finset.sum_smul]; congr 1
       have hassoc := congrArg (Nat.cast : ℕ → R)
-        (sum_spechtKroneckerCoeff_mul_spechtKroneckerCoeff lam.1 μ.1 ν.1 η)
+        (sum_spechtKroneckerCoeff_mul_spechtKroneckerCoeff lam.val μ.val ν.val η)
       push_cast at hassoc; rw [hassoc]
       exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
   have h₂ (lam) : (mul.flip p).comp (mul (b lam)) = (mul (b lam)).comp (mul.flip p) :=
@@ -622,7 +623,7 @@ theorem internalKroneckerMul_assoc (h : n ≤ Fintype.card σ)
       LinearMap.id :=
     (schurPolyBasis σ R n).ext fun μ ↦ by
       rw [show schurPolyBasis σ R n μ =
-          ⟨schurPoly σ R μ.1, schurPoly_mem_symmetricHomogeneousSubmodule μ.1⟩ from
+          ⟨schurPoly σ R μ.val, schurPoly_mem_symmetricHomogeneousSubmodule μ.val⟩ from
         Subtype.ext (coe_schurPolyBasis μ), internalKroneckerMul_schurPoly, LinearMap.id_apply]
       simp only [spechtKroneckerCoeff_indiscrete_left, Nat.cast_ite, Nat.cast_one, Nat.cast_zero,
         ite_smul, one_smul, zero_smul, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
@@ -661,7 +662,7 @@ theorem hallInner_internalKroneckerMul_left (h : n ≤ Fintype.card σ)
   let inn := hallInner σ R n
   let b := schurPolyBasis σ R n
   have hS (ξ : {ν : n.Partition // ν.parts.card ≤ Fintype.card σ}) :
-      b ξ = ⟨schurPoly σ R ξ.1, schurPoly_mem_symmetricHomogeneousSubmodule ξ.1⟩ :=
+      b ξ = ⟨schurPoly σ R ξ.val, schurPoly_mem_symmetricHomogeneousSubmodule ξ.val⟩ :=
     Subtype.ext (coe_schurPolyBasis ξ)
   have h₁ (lam μ) : inn (mul (b lam) (b μ)) = (inn (b lam)).comp (mul (b μ)) :=
     b.ext fun ν ↦ by
@@ -705,7 +706,7 @@ theorem frobeniusCharacteristic_mul (h : n ≤ Fintype.card σ)
         rw [spechtCharacterBasis_apply]
         exact Subtype.ext (frobeniusCharacteristic_spechtCharacter σ h κ)
       simp only [lhsMap, rhsMap, LinearMap.compr₂_apply, LinearMap.mul_apply',
-        LinearMap.compl₁₂_apply, ch, LinearEquiv.coe_coe]
+        LinearMap.compl₁₂_apply, ch, LinearEquiv.coe_toLinearMap]
       rw [spechtCharacterBasis_mul, map_sum, hch lam, hch μ, internalKroneckerMul_schurPoly]
       exact Finset.sum_congr rfl fun ν _ ↦ by rw [map_smul, hch ν]
   exact congr($heq f₁ f₂)

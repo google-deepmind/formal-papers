@@ -80,6 +80,9 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
 
 * A. Collin, G. Sangalli, and T. Takacs, *Analysis-suitable $G^1$ multi-patch parametrizations
   for $C^1$ isogeometric spaces*, Comput. Aided Geom. Design 47 (2016), 93–113.
+* Mathias Reichle, Jeremias Arf, Bernd Simeon, Sven Klinkel, *Smooth multi-patch scaled boundary
+  isogeometric analysis for Kirchhoff-Love shells*, arXiv:2304.05857 (2023) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 

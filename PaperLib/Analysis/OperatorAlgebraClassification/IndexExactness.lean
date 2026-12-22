@@ -93,55 +93,75 @@ theorem NonUnitalK1.indexMap_ker_eq_range {j : I →⋆ₙₐ[ℂ] E} {q : E →
       Matrix.finBlockDiag (Matrix.finBlockDiag (blockProj n E) 1) 0
     let PI_ext : Matrix (Fin (K + K)) (Fin (K + K)) (Unitization ℂ I) :=
       Matrix.finBlockDiag (Matrix.finBlockDiag PI 1) 0
-    let V0 := VI.map (unitizationFst I)
+    let V0 := VI.map (Unitization.fstStarAlgHom ℂ I)
     have hV0_1 : V0ᴴ * V0 = 1 := by
       rw [← matrix_map_conjTranspose, ← matrix_map_mul, hVI1, matrix_map_one]
     have hV0_2 : V0 * V0ᴴ = 1 := by
       rw [← matrix_map_conjTranspose, ← matrix_map_mul, hVI2, matrix_map_one]
-    have hPI_ext_fst : PI_ext.map (unitizationFst I) = QI.map (unitizationFst I) := by
+    have hPI_ext_fst :
+        PI_ext.map (Unitization.fstStarAlgHom ℂ I) =
+          QI.map (Unitization.fstStarAlgHom ℂ I) := by
       dsimp only [PI_ext, QI]
       rw [Matrix.map_finBlockDiag, Matrix.map_finBlockDiag, Matrix.map_finBlockDiag,
         Matrix.map_finBlockDiag, hPI_fst]
-    have hQI_inl : (QI.map (unitizationFst I)).map (unitizationInl I) = QI := by
+    have hQI_inl :
+        (QI.map (Unitization.fstStarAlgHom ℂ I)).map (StarAlgHom.ofId ℂ (Unitization ℂ I)) =
+          QI := by
       dsimp only [QI]
-      have hbp : ((blockProj n I).map (unitizationFst I)).map (unitizationInl I) = blockProj n I :=
-        Matrix.ext fun i j ↦ (blockProj_apply_eq_inl_fst n I i j).symm
+      have hbp : ((blockProj n I).map (Unitization.fstStarAlgHom ℂ I)).map
+          (StarAlgHom.ofId ℂ (Unitization ℂ I)) = blockProj n I :=
+        Matrix.ext fun i j ↦ by
+          simp [Unitization.fstStarAlgHom_apply, StarAlgHom.ofId_apply,
+            Unitization.algebraMap_eq_inl, (blockProj_apply_eq_inl_fst n I i j).symm]
       rw [Matrix.map_finBlockDiag, Matrix.map_finBlockDiag, Matrix.map_finBlockDiag,
         Matrix.map_finBlockDiag, matrix_map_zero _ (map_zero _), matrix_map_zero _ (map_zero _),
         matrix_map_one, matrix_map_one, hbp]
-    have hV0_comm : V0 * (QI.map (unitizationFst I)) * V0ᴴ = QI.map (unitizationFst I) := by
-      have h := congrArg (Matrix.map · (unitizationFst I)) hVIconj
+    have hV0_comm :
+        V0 * (QI.map (Unitization.fstStarAlgHom ℂ I)) * V0ᴴ =
+          QI.map (Unitization.fstStarAlgHom ℂ I) := by
+      have h := congrArg (Matrix.map · (Unitization.fstStarAlgHom ℂ I)) hVIconj
       rwa [matrix_map_mul, matrix_map_mul, matrix_map_conjTranspose, hPI_ext_fst] at h
-    let VI' := (V0ᴴ).map (unitizationInl I) * VI
+    let VI' := (V0ᴴ).map (StarAlgHom.ofId ℂ (Unitization ℂ I)) * VI
     have hVI'_1 : VI'ᴴ * VI' = 1 := by
       calc VI'ᴴ * VI'
-          = VIᴴ * ((V0.map (unitizationInl I)) * (V0ᴴ.map (unitizationInl I))) * VI := by
+          = VIᴴ * ((V0.map (StarAlgHom.ofId ℂ (Unitization ℂ I))) *
+              (V0ᴴ.map (StarAlgHom.ofId ℂ (Unitization ℂ I)))) * VI := by
             simp [VI', Matrix.conjTranspose_mul, matrix_map_conjTranspose, Matrix.mul_assoc]
         _ = 1 := by rw [← matrix_map_mul, hV0_2, matrix_map_one, Matrix.mul_one, hVI1]
     have hVI'_2 : VI' * VI'ᴴ = 1 := by
       calc VI' * VI'ᴴ
-          = (V0ᴴ.map (unitizationInl I)) * (VI * VIᴴ) * (V0.map (unitizationInl I)) := by
+          = (V0ᴴ.map (StarAlgHom.ofId ℂ (Unitization ℂ I))) * (VI * VIᴴ) *
+              (V0.map (StarAlgHom.ofId ℂ (Unitization ℂ I))) := by
             simp [VI', Matrix.conjTranspose_mul, matrix_map_conjTranspose, Matrix.mul_assoc]
         _ = 1 := by rw [hVI2, Matrix.mul_one, ← matrix_map_mul, hV0_1, matrix_map_one]
     have hVI'_conj : VI' * PI_ext * VI'ᴴ = QI := by
       calc VI' * PI_ext * VI'ᴴ
-          = (V0ᴴ.map (unitizationInl I)) * (VI * PI_ext * VIᴴ) * (V0.map (unitizationInl I)) := by
+          = (V0ᴴ.map (StarAlgHom.ofId ℂ (Unitization ℂ I))) * (VI * PI_ext * VIᴴ) *
+              (V0.map (StarAlgHom.ofId ℂ (Unitization ℂ I))) := by
             simp [VI', Matrix.conjTranspose_mul, matrix_map_conjTranspose, Matrix.mul_assoc]
-        _ = (V0ᴴ.map (unitizationInl I)) * QI * (V0.map (unitizationInl I)) := by rw [hVIconj]
-        _ = (V0ᴴ * (QI.map (unitizationFst I)) * V0).map (unitizationInl I) := by
+        _ = (V0ᴴ.map (StarAlgHom.ofId ℂ (Unitization ℂ I))) * QI *
+              (V0.map (StarAlgHom.ofId ℂ (Unitization ℂ I))) := by rw [hVIconj]
+        _ = (V0ᴴ * (QI.map (Unitization.fstStarAlgHom ℂ I)) * V0).map
+              (StarAlgHom.ofId ℂ (Unitization ℂ I)) := by
             rw [matrix_map_mul, matrix_map_mul, hQI_inl]
-        _ = (QI.map (unitizationFst I)).map (unitizationInl I) := by
+        _ = (QI.map (Unitization.fstStarAlgHom ℂ I)).map
+              (StarAlgHom.ofId ℂ (Unitization ℂ I)) := by
             congr 1
-            calc V0ᴴ * (QI.map (unitizationFst I)) * V0
-                = V0ᴴ * (V0 * (QI.map (unitizationFst I)) * V0ᴴ) * V0 := by rw [hV0_comm]
-              _ = (V0ᴴ * V0) * (QI.map (unitizationFst I)) * (V0ᴴ * V0) := by
+            calc V0ᴴ * (QI.map (Unitization.fstStarAlgHom ℂ I)) * V0
+                = V0ᴴ * (V0 * (QI.map (Unitization.fstStarAlgHom ℂ I)) * V0ᴴ) * V0 := by
+                    rw [hV0_comm]
+              _ = (V0ᴴ * V0) * (QI.map (Unitization.fstStarAlgHom ℂ I)) * (V0ᴴ * V0) := by
                     simp only [Matrix.mul_assoc]
-              _ = QI.map (unitizationFst I) := by rw [hV0_1, Matrix.one_mul, Matrix.mul_one]
+              _ = QI.map (Unitization.fstStarAlgHom ℂ I) := by
+                    rw [hV0_1, Matrix.one_mul, Matrix.mul_one]
         _ = QI := hQI_inl
-    have hVI'_fst : VI'.map (unitizationFst I) = 1 := by
-      rw [show VI' = (V0ᴴ).map (unitizationInl I) * VI from rfl, matrix_map_mul]
-      have h1 : ((V0ᴴ).map (unitizationInl I)).map (unitizationFst I) = V0ᴴ :=
-        Matrix.ext fun a b ↦ by simp
+    have hVI'_fst : VI'.map (Unitization.fstStarAlgHom ℂ I) = 1 := by
+      rw [show VI' = (V0ᴴ).map (StarAlgHom.ofId ℂ (Unitization ℂ I)) * VI from rfl,
+        matrix_map_mul]
+      have h1 :
+          ((V0ᴴ).map (StarAlgHom.ofId ℂ (Unitization ℂ I))).map
+            (Unitization.fstStarAlgHom ℂ I) = V0ᴴ :=
+        Matrix.ext fun a b ↦ by simp [Unitization.algebraMap_eq_inl]
       rw [h1, hV0_1]
     let VE := VI'.map (Unitization.starMap j)
     have hVE1 : VEᴴ * VE = 1 := by
@@ -150,13 +170,15 @@ theorem NonUnitalK1.indexMap_ker_eq_range {j : I →⋆ₙₐ[ℂ] E} {q : E →
       rw [← matrix_map_conjTranspose, ← matrix_map_mul, hVI'_2, matrix_map_one]
     have hVE_q : VE.map (Unitization.starMap q) = 1 := by
       have hqj : (Unitization.starMap q).comp (Unitization.starMap j) =
-          (unitizationInl Q).comp (unitizationFst I) := by
+          (StarAlgHom.ofId ℂ (Unitization ℂ Q)).comp (Unitization.fstStarAlgHom ℂ I) := by
         refine Unitization.starAlgHom_ext (NonUnitalStarAlgHom.ext fun a ↦ ?_)
         change Unitization.starMap q (Unitization.starMap j (Unitization.inr a)) =
-          unitizationInl Q (unitizationFst I (Unitization.inr a))
+          StarAlgHom.ofId ℂ (Unitization ℂ Q)
+            (Unitization.fstStarAlgHom ℂ I (Unitization.inr a))
         simp [(hexact (j a)).mpr ⟨a, rfl⟩]
       have hcomp : VE.map (Unitization.starMap q) =
-          (VI'.map (unitizationFst I)).map (unitizationInl Q) :=
+          (VI'.map (Unitization.fstStarAlgHom ℂ I)).map
+            (StarAlgHom.ofId ℂ (Unitization ℂ Q)) :=
         Matrix.ext fun a b ↦ DFunLike.congr_fun hqj (VI' a b)
       rw [hcomp, hVI'_fst, matrix_map_one]
     let W_ext : Matrix (Fin (K + K)) (Fin (K + K)) (Unitization ℂ E) :=
@@ -239,17 +261,17 @@ theorem NonUnitalK1.indexMap_ker_eq_range {j : I →⋆ₙₐ[ℂ] E} {q : E →
           (fun j ↦ Fin.castAdd K (Fin.natAdd (n + n) j)) (Fin.natAdd n j) from rfl,
           Fin.addCases_right]
       have hmem_iff (x : Fin (K + K)) : x ∈ Set.range ι ↔
-          x.1 < n ∨ (n + n ≤ x.1 ∧ x.1 < K) := by
+          x.val < n ∨ (n + n ≤ x.val ∧ x.val < K) := by
         constructor
         · rintro ⟨y, rfl⟩
           refine Fin.addCases (fun i ↦ Or.inl ?_) (fun j ↦ Or.inr ⟨?_, ?_⟩) y
-          · rw [hι_left]; simp [i.2]
+          · rw [hι_left]; simp [i.isLt]
           · rw [hι_right]; simp
-          · rw [hι_right]; simp [K, j.2]
+          · rw [hι_right]; simp [K, j.isLt]
         · intro hx
           rcases hx with h1 | ⟨h1, h2⟩
-          · exact ⟨Fin.castAdd m ⟨x.1, h1⟩, by rw [hι_left]; exact Fin.ext (by simp)⟩
-          · exact ⟨Fin.natAdd n ⟨x.1 - (n + n), by omega⟩, by
+          · exact ⟨Fin.castAdd m ⟨x.val, h1⟩, by rw [hι_left]; exact Fin.ext (by simp)⟩
+          · exact ⟨Fin.natAdd n ⟨x.val - (n + n), by omega⟩, by
               rw [hι_right]; exact Fin.ext (by simp; omega)⟩
       refine Fin.addCases (fun a₁ ↦ Fin.addCases (fun b₁ ↦ ?_) (fun b₂ ↦ ?_) b)
         (fun a₂ ↦ Fin.addCases (fun b₁ ↦ ?_) (fun b₂ ↦ ?_) b) a
@@ -470,93 +492,93 @@ private def indexPerm (N r m : ℕ) (hrN : r ≤ N) :
     Fin (((N + m) + (N + m)) + ((N - r) + (N - r))) ≃
       Fin (((N + m) + (N - r)) + ((N + m) + (N - r))) where
   toFun a :=
-    if h1 : a.1 < r then ⟨a.1, by omega⟩
-    else if h2 : a.1 < N then ⟨((N + m) + (N - r)) + (a.1 - r), by omega⟩
-    else if h3 : a.1 < N + m then ⟨r + (a.1 - N), by omega⟩
-    else if h4 : a.1 < (N + m) + (N + m) then
-      ⟨((N + m) + (N - r)) + (N - r) + (a.1 - (N + m)), by omega⟩
-    else ⟨(r + m) + (a.1 - ((N + m) + (N + m))), by omega⟩
+    if h1 : a.val < r then ⟨a.val, by omega⟩
+    else if h2 : a.val < N then ⟨((N + m) + (N - r)) + (a.val - r), by omega⟩
+    else if h3 : a.val < N + m then ⟨r + (a.val - N), by omega⟩
+    else if h4 : a.val < (N + m) + (N + m) then
+      ⟨((N + m) + (N - r)) + (N - r) + (a.val - (N + m)), by omega⟩
+    else ⟨(r + m) + (a.val - ((N + m) + (N + m))), by omega⟩
   invFun b :=
-    if h1 : b.1 < r then ⟨b.1, by omega⟩
-    else if h2 : b.1 < r + m then ⟨N + (b.1 - r), by omega⟩
-    else if h3 : b.1 < (N + m) + (N - r) then ⟨((N + m) + (N + m)) + (b.1 - (r + m)), by omega⟩
-    else if h4 : b.1 < ((N + m) + (N - r)) + (N - r) then
-      ⟨r + (b.1 - ((N + m) + (N - r))), by omega⟩
-    else ⟨(N + m) + (b.1 - (((N + m) + (N - r)) + (N - r))), by omega⟩
+    if h1 : b.val < r then ⟨b.val, by omega⟩
+    else if h2 : b.val < r + m then ⟨N + (b.val - r), by omega⟩
+    else if h3 : b.val < (N + m) + (N - r) then ⟨((N + m) + (N + m)) + (b.val - (r + m)), by omega⟩
+    else if h4 : b.val < ((N + m) + (N - r)) + (N - r) then
+      ⟨r + (b.val - ((N + m) + (N - r))), by omega⟩
+    else ⟨(N + m) + (b.val - (((N + m) + (N - r)) + (N - r))), by omega⟩
   left_inv a := by
     apply Fin.ext
-    by_cases h1 : a.1 < r
+    by_cases h1 : a.val < r
     · simp [h1]
-    · by_cases h2 : a.1 < N
+    · by_cases h2 : a.val < N
       · simp only [h1, h2, ↓reduceDIte]
-        have c1 : ¬ ((N + m) + (N - r)) + (a.1 - r) < r := by omega
-        have c2 : ¬ ((N + m) + (N - r)) + (a.1 - r) < r + m := by omega
-        have c3 : ¬ ((N + m) + (N - r)) + (a.1 - r) < (N + m) + (N - r) := by omega
-        have c4 : ((N + m) + (N - r)) + (a.1 - r) < ((N + m) + (N - r)) + (N - r) := by omega
+        have c1 : ¬ ((N + m) + (N - r)) + (a.val - r) < r := by omega
+        have c2 : ¬ ((N + m) + (N - r)) + (a.val - r) < r + m := by omega
+        have c3 : ¬ ((N + m) + (N - r)) + (a.val - r) < (N + m) + (N - r) := by omega
+        have c4 : ((N + m) + (N - r)) + (a.val - r) < ((N + m) + (N - r)) + (N - r) := by omega
         simp only [c1, c2, c3, c4, ↓reduceDIte]; omega
-      · by_cases h3 : a.1 < N + m
+      · by_cases h3 : a.val < N + m
         · simp only [h1, h2, h3, ↓reduceDIte]
-          have c1 : ¬ r + (a.1 - N) < r := by omega
-          have c2 : r + (a.1 - N) < r + m := by omega
+          have c1 : ¬ r + (a.val - N) < r := by omega
+          have c2 : r + (a.val - N) < r + m := by omega
           simp only [c1, c2, ↓reduceDIte]; omega
-        · by_cases h4 : a.1 < (N + m) + (N + m)
+        · by_cases h4 : a.val < (N + m) + (N + m)
           · simp only [h1, h2, h3, h4, ↓reduceDIte]
-            have c1 : ¬ ((N + m) + (N - r)) + (N - r) + (a.1 - (N + m)) < r := by omega
-            have c2 : ¬ ((N + m) + (N - r)) + (N - r) + (a.1 - (N + m)) < r + m := by omega
-            have c3 : ¬ ((N + m) + (N - r)) + (N - r) + (a.1 - (N + m)) < (N + m) + (N - r) := by
+            have c1 : ¬ ((N + m) + (N - r)) + (N - r) + (a.val - (N + m)) < r := by omega
+            have c2 : ¬ ((N + m) + (N - r)) + (N - r) + (a.val - (N + m)) < r + m := by omega
+            have c3 : ¬ ((N + m) + (N - r)) + (N - r) + (a.val - (N + m)) < (N + m) + (N - r) := by
               omega
-            have c4 : ¬ ((N + m) + (N - r)) + (N - r) + (a.1 - (N + m)) <
+            have c4 : ¬ ((N + m) + (N - r)) + (N - r) + (a.val - (N + m)) <
                 ((N + m) + (N - r)) + (N - r) := by omega
             simp only [c1, c2, c3, c4, ↓reduceDIte]; omega
           · simp only [h1, h2, h3, h4, ↓reduceDIte]
-            have c1 : ¬ (r + m) + (a.1 - ((N + m) + (N + m))) < r := by omega
-            have c2 : ¬ (r + m) + (a.1 - ((N + m) + (N + m))) < r + m := by omega
-            have c3 : (r + m) + (a.1 - ((N + m) + (N + m))) < (N + m) + (N - r) := by omega
+            have c1 : ¬ (r + m) + (a.val - ((N + m) + (N + m))) < r := by omega
+            have c2 : ¬ (r + m) + (a.val - ((N + m) + (N + m))) < r + m := by omega
+            have c3 : (r + m) + (a.val - ((N + m) + (N + m))) < (N + m) + (N - r) := by omega
             simp only [c1, c2, c3, ↓reduceDIte]; omega
   right_inv b := by
     apply Fin.ext
-    by_cases h1 : b.1 < r
+    by_cases h1 : b.val < r
     · simp [h1]
-    · by_cases h2 : b.1 < r + m
+    · by_cases h2 : b.val < r + m
       · simp only [h1, h2, ↓reduceDIte]
-        have c1 : ¬ N + (b.1 - r) < r := by omega
-        have c2 : ¬ N + (b.1 - r) < N := by omega
-        have c3 : N + (b.1 - r) < N + m := by omega
+        have c1 : ¬ N + (b.val - r) < r := by omega
+        have c2 : ¬ N + (b.val - r) < N := by omega
+        have c3 : N + (b.val - r) < N + m := by omega
         simp only [c1, c2, c3, ↓reduceDIte]; omega
-      · by_cases h3 : b.1 < (N + m) + (N - r)
+      · by_cases h3 : b.val < (N + m) + (N - r)
         · simp only [h1, h2, h3, ↓reduceDIte]
-          have c1 : ¬ ((N + m) + (N + m)) + (b.1 - (r + m)) < r := by omega
-          have c2 : ¬ ((N + m) + (N + m)) + (b.1 - (r + m)) < N := by omega
-          have c3 : ¬ ((N + m) + (N + m)) + (b.1 - (r + m)) < N + m := by omega
-          have c4 : ¬ ((N + m) + (N + m)) + (b.1 - (r + m)) < (N + m) + (N + m) := by omega
+          have c1 : ¬ ((N + m) + (N + m)) + (b.val - (r + m)) < r := by omega
+          have c2 : ¬ ((N + m) + (N + m)) + (b.val - (r + m)) < N := by omega
+          have c3 : ¬ ((N + m) + (N + m)) + (b.val - (r + m)) < N + m := by omega
+          have c4 : ¬ ((N + m) + (N + m)) + (b.val - (r + m)) < (N + m) + (N + m) := by omega
           simp only [c1, c2, c3, c4, ↓reduceDIte]; omega
-        · by_cases h4 : b.1 < ((N + m) + (N - r)) + (N - r)
+        · by_cases h4 : b.val < ((N + m) + (N - r)) + (N - r)
           · simp only [h1, h2, h3, h4, ↓reduceDIte]
-            have c1 : ¬ r + (b.1 - ((N + m) + (N - r))) < r := by omega
-            have c2 : r + (b.1 - ((N + m) + (N - r))) < N := by omega
+            have c1 : ¬ r + (b.val - ((N + m) + (N - r))) < r := by omega
+            have c2 : r + (b.val - ((N + m) + (N - r))) < N := by omega
             simp only [c1, c2, ↓reduceDIte]; omega
           · simp only [h1, h2, h3, h4, ↓reduceDIte]
-            have c1 : ¬ (N + m) + (b.1 - (((N + m) + (N - r)) + (N - r))) < r := by omega
-            have c2 : ¬ (N + m) + (b.1 - (((N + m) + (N - r)) + (N - r))) < N := by omega
-            have c3 : ¬ (N + m) + (b.1 - (((N + m) + (N - r)) + (N - r))) < N + m := by omega
-            have c4 : (N + m) + (b.1 - (((N + m) + (N - r)) + (N - r))) < (N + m) + (N + m) := by
+            have c1 : ¬ (N + m) + (b.val - (((N + m) + (N - r)) + (N - r))) < r := by omega
+            have c2 : ¬ (N + m) + (b.val - (((N + m) + (N - r)) + (N - r))) < N := by omega
+            have c3 : ¬ (N + m) + (b.val - (((N + m) + (N - r)) + (N - r))) < N + m := by omega
+            have c4 : (N + m) + (b.val - (((N + m) + (N - r)) + (N - r))) < (N + m) + (N + m) := by
               omega
             simp only [c1, c2, c3, c4, ↓reduceDIte]; omega
 
 private lemma indexPerm_lt_iff {N r m : ℕ} (hrN : r ≤ N)
     (a : Fin (((N + m) + (N + m)) + ((N - r) + (N - r)))) :
-    (indexPerm N r m hrN a).1 < (N + m) + (N - r) ↔
-      a.1 < r ∨ (N ≤ a.1 ∧ a.1 < N + m) ∨ (N + m) + (N + m) ≤ a.1 := by
+    (indexPerm N r m hrN a).val < (N + m) + (N - r) ↔
+      a.val < r ∨ (N ≤ a.val ∧ a.val < N + m) ∨ (N + m) + (N + m) ≤ a.val := by
   dsimp only [indexPerm, Equiv.coe_fn_mk]
-  by_cases h1 : a.1 < r
+  by_cases h1 : a.val < r
   · simp only [h1, ↓reduceDIte]; exact iff_of_true (by omega) (Or.inl trivial)
-  · by_cases h2 : a.1 < N
+  · by_cases h2 : a.val < N
     · simp only [h1, h2, ↓reduceDIte]
       exact iff_of_false (by omega) (by rintro (h | ⟨h, _⟩ | h) <;> omega)
-    · by_cases h3 : a.1 < N + m
+    · by_cases h3 : a.val < N + m
       · simp only [h1, h2, h3, ↓reduceDIte]
         exact iff_of_true (by omega) (Or.inr (Or.inl ⟨by omega, trivial⟩))
-      · by_cases h4 : a.1 < (N + m) + (N + m)
+      · by_cases h4 : a.val < (N + m) + (N + m)
         · simp only [h1, h2, h3, h4, ↓reduceDIte]
           exact iff_of_false (by omega) (by rintro (h | ⟨h, _⟩ | h) <;> omega)
         · simp only [h1, h2, h3, h4, ↓reduceDIte]
@@ -566,11 +588,11 @@ private lemma scalarProjBlock_apply {A : Type*} [NonUnitalCStarAlgebra A]
     {N r m : ℕ} (hrN : r ≤ N)
     (a b : Fin (((N + m) + (N + m)) + ((N - r) + (N - r)))) :
     Matrix.finBlockDiag (Matrix.finBlockDiag
-      (Matrix.finBlockDiag ((scalarProjComplex N r).map (unitizationInl A))
+      (Matrix.finBlockDiag ((scalarProjComplex N r).map (StarAlgHom.ofId ℂ (Unitization ℂ A)))
         (1 : Matrix (Fin m) (Fin m) (Unitization ℂ A)))
       (0 : Matrix (Fin (N + m)) (Fin (N + m)) (Unitization ℂ A)))
       (1 : Matrix (Fin ((N - r) + (N - r))) (Fin ((N - r) + (N - r))) (Unitization ℂ A)) a b =
-    if a = b ∧ (indexPerm N r m hrN a).1 < (N + m) + (N - r) then 1 else 0 := by
+    if a = b ∧ (indexPerm N r m hrN a).val < (N + m) + (N - r) then 1 else 0 := by
   simp only [indexPerm_lt_iff hrN]
   refine Fin.addCases (fun a₁ ↦ Fin.addCases (fun b₁ ↦ ?_) (fun b₂ ↦ ?_) b)
     (fun a₂ ↦ Fin.addCases (fun b₁ ↦ ?_) (fun b₂ ↦ ?_) b) a
@@ -580,21 +602,21 @@ private lemma scalarProjBlock_apply {A : Type*} [NonUnitalCStarAlgebra A]
         (fun i₂ ↦ Fin.addCases (fun j₁ ↦ ?_) (fun j₂ ↦ ?_) d₁) c₁
       · rw [Matrix.finBlockDiag_castAdd_castAdd, Matrix.finBlockDiag_castAdd_castAdd,
           Matrix.finBlockDiag_castAdd_castAdd, Matrix.map_apply]
-        change unitizationInl A ((Matrix.diagonal fun i : Fin N ↦
-            if i.1 < r then (1 : ℂ) else 0) i₁ j₁) = _
+        change StarAlgHom.ofId ℂ (Unitization ℂ A) ((Matrix.diagonal fun i : Fin N ↦
+            if i.val < r then (1 : ℂ) else 0) i₁ j₁) = _
         rw [Matrix.diagonal_apply]
         have hcond : ((Fin.castAdd ((N - r) + (N - r))
-              (Fin.castAdd (N + m) (Fin.castAdd m i₁))).1 < r ∨
+              (Fin.castAdd (N + m) (Fin.castAdd m i₁))).val < r ∨
             (N ≤ (Fin.castAdd ((N - r) + (N - r))
-              (Fin.castAdd (N + m) (Fin.castAdd m i₁))).1 ∧
+              (Fin.castAdd (N + m) (Fin.castAdd m i₁))).val ∧
               (Fin.castAdd ((N - r) + (N - r))
-                (Fin.castAdd (N + m) (Fin.castAdd m i₁))).1 < N + m) ∨
+                (Fin.castAdd (N + m) (Fin.castAdd m i₁))).val < N + m) ∨
             (N + m) + (N + m) ≤ (Fin.castAdd ((N - r) + (N - r))
-              (Fin.castAdd (N + m) (Fin.castAdd m i₁))).1) ↔ i₁.1 < r := by simp; omega
+              (Fin.castAdd (N + m) (Fin.castAdd m i₁))).val) ↔ i₁.val < r := by simp; omega
         by_cases hij : i₁ = j₁
         · subst hij
           simp only [↓reduceIte, hcond, true_and]
-          split_ifs <;> simp
+          split_ifs <;> simp [Unitization.algebraMap_eq_inl]
         · have hne : Fin.castAdd ((N - r) + (N - r)) (Fin.castAdd (N + m) (Fin.castAdd m i₁)) ≠
               Fin.castAdd ((N - r) + (N - r)) (Fin.castAdd (N + m) (Fin.castAdd m j₁)) :=
             fun h ↦ hij (Fin.castAdd_injective _ _ (Fin.castAdd_injective _ _
@@ -633,10 +655,10 @@ private lemma scalarProjBlock_apply {A : Type*} [NonUnitalCStarAlgebra A]
       simp only [hne, false_and, ↓reduceIte]
     · rw [Matrix.finBlockDiag_castAdd_castAdd, Matrix.finBlockDiag_natAdd_natAdd,
         Matrix.zero_apply]
-      have hno : ¬ ((Fin.castAdd ((N - r) + (N - r)) (Fin.natAdd (N + m) c₂)).1 < r ∨
-          (N ≤ (Fin.castAdd ((N - r) + (N - r)) (Fin.natAdd (N + m) c₂)).1 ∧
-            (Fin.castAdd ((N - r) + (N - r)) (Fin.natAdd (N + m) c₂)).1 < N + m) ∨
-          (N + m) + (N + m) ≤ (Fin.castAdd ((N - r) + (N - r)) (Fin.natAdd (N + m) c₂)).1) := by
+      have hno : ¬ ((Fin.castAdd ((N - r) + (N - r)) (Fin.natAdd (N + m) c₂)).val < r ∨
+          (N ≤ (Fin.castAdd ((N - r) + (N - r)) (Fin.natAdd (N + m) c₂)).val ∧
+            (Fin.castAdd ((N - r) + (N - r)) (Fin.natAdd (N + m) c₂)).val < N + m) ∨
+          (N + m) + (N + m) ≤ (Fin.castAdd ((N - r) + (N - r)) (Fin.natAdd (N + m) c₂)).val) := by
         simp; omega
       simp only [hno, and_false, ↓reduceIte]
   · rw [Matrix.finBlockDiag_castAdd_natAdd]
@@ -654,7 +676,7 @@ private lemma reindex_scalarProj_block (A : Type*) [NonUnitalCStarAlgebra A]
     {N r m : ℕ} (hrN : r ≤ N) :
     Matrix.reindex (indexPerm N r m hrN) (indexPerm N r m hrN)
       (Matrix.finBlockDiag (Matrix.finBlockDiag
-        (Matrix.finBlockDiag ((scalarProjComplex N r).map (unitizationInl A))
+        (Matrix.finBlockDiag ((scalarProjComplex N r).map (StarAlgHom.ofId ℂ (Unitization ℂ A)))
           (1 : Matrix (Fin m) (Fin m) (Unitization ℂ A)))
         (0 : Matrix (Fin (N + m)) (Fin (N + m)) (Unitization ℂ A)))
         (1 : Matrix (Fin ((N - r) + (N - r))) (Fin ((N - r) + (N - r))) (Unitization ℂ A))) =
@@ -666,7 +688,7 @@ private lemma reindex_scalarProj_block (A : Type*) [NonUnitalCStarAlgebra A]
   refine Fin.addCases (fun i₁ ↦ Fin.addCases (fun j₁ ↦ ?_) (fun j₂ ↦ ?_) b)
     (fun i₂ ↦ Fin.addCases (fun j₁ ↦ ?_) (fun j₂ ↦ ?_) b) a
   · simp only [blockProj_def, Matrix.finBlockDiag_castAdd_castAdd, Matrix.one_apply,
-      Fin.val_castAdd, i₁.2, and_true]
+      Fin.val_castAdd, i₁.isLt, and_true]
     by_cases hij : i₁ = j₁
     · subst hij; simp
     · have hne : Fin.castAdd (N + m + (N - r)) i₁ ≠ Fin.castAdd (N + m + (N - r)) j₁ :=
@@ -677,7 +699,7 @@ private lemma reindex_scalarProj_block (A : Type*) [NonUnitalCStarAlgebra A]
   · simp only [blockProj_def, Matrix.finBlockDiag_natAdd_castAdd]
     simp only [(fin_castAdd_ne_natAdd j₁ i₂).symm, false_and, ↓reduceIte]
   · simp only [blockProj_def, Matrix.finBlockDiag_natAdd_natAdd, Matrix.zero_apply,
-      Fin.val_natAdd, show ¬ (N + m + (N - r) + i₂.1 < N + m + (N - r)) by omega,
+      Fin.val_natAdd, show ¬ (N + m + (N - r) + i₂.val < N + m + (N - r)) by omega,
       and_false, ↓reduceIte]
 
 private def indexSwapFour (k : ℕ) :
@@ -739,17 +761,18 @@ theorem NonUnitalK0.ker_map_eq_range_indexMap {j : I →⋆ₙₐ[ℂ] E} {q : E
   · intro hjx
     obtain ⟨N, r, hrN, P, hP, hPfst, hx⟩ := NonUnitalK0.exists_standard_rep x
     let srI : Matrix (Fin N) (Fin N) (Unitization ℂ I) :=
-      (scalarProjComplex N r).map (unitizationInl I)
+      (scalarProjComplex N r).map (StarAlgHom.ofId ℂ (Unitization ℂ I))
     let srE : Matrix (Fin N) (Fin N) (Unitization ℂ E) :=
-      (scalarProjComplex N r).map (unitizationInl E)
+      (scalarProjComplex N r).map (StarAlgHom.ofId ℂ (Unitization ℂ E))
     have hsrI : IsStarProjection srI :=
-      StarProjection.MatrixProjection.isStarProjection_map_matrix (unitizationInl I)
-        (isStarProjection_scalarProjComplex N r)
+      StarProjection.MatrixProjection.isStarProjection_map_matrix
+        (StarAlgHom.ofId ℂ (Unitization ℂ I)) (isStarProjection_scalarProjComplex N r)
     have hsrE : IsStarProjection srE :=
-      StarProjection.MatrixProjection.isStarProjection_map_matrix (unitizationInl E)
-        (isStarProjection_scalarProjComplex N r)
+      StarProjection.MatrixProjection.isStarProjection_map_matrix
+        (StarAlgHom.ofId ℂ (Unitization ℂ E)) (isStarProjection_scalarProjComplex N r)
     have hsr_j : srI.map (Unitization.starMap j) = srE :=
-      Matrix.ext fun _ _ ↦ by simp [srI, srE, unitizationInl_apply, Unitization.algebraMap_eq_inl]
+      Matrix.ext fun _ _ ↦ by
+        simp [srI, srE, StarAlgHom.ofId_apply, Unitization.algebraMap_eq_inl]
     have hj_eq : StarProjection.k0OfProj (P.map (Unitization.starMap j))
           (StarProjection.MatrixProjection.isStarProjection_map_matrix _ hP) =
         StarProjection.k0OfProj srE hsrE := by
@@ -825,11 +848,15 @@ theorem NonUnitalK0.ker_map_eq_range_indexMap {j : I →⋆ₙₐ[ℂ] E} {q : E
       dsimp only [W₁, Sbig_E]
       rw [finBlockDiag_conjTranspose, Matrix.conjTranspose_one, finBlockDiag_mul, finBlockDiag_mul,
         Matrix.mul_one, Matrix.mul_one, hW₀conj]
-    have hP'_fst : P'.map (unitizationFst I) = (blockProj k I).map (unitizationFst I) := by
+    have hP'_fst :
+        P'.map (Unitization.fstStarAlgHom ℂ I) =
+          (blockProj k I).map (Unitization.fstStarAlgHom ℂ I) := by
       have hSI : Matrix.reindex σ σ Sbig_I = blockProj k I := reindex_scalarProj_block I hrN
-      have hsrI_fst : srI.map (unitizationFst I) = scalarProjComplex N r :=
-        Matrix.ext fun _ _ ↦ by simp [srI]
-      have hPbig_fst : Pbig_I.map (unitizationFst I) = Sbig_I.map (unitizationFst I) := by
+      have hsrI_fst : srI.map (Unitization.fstStarAlgHom ℂ I) = scalarProjComplex N r :=
+        Matrix.ext fun _ _ ↦ by simp [srI, Unitization.algebraMap_eq_inl]
+      have hPbig_fst :
+          Pbig_I.map (Unitization.fstStarAlgHom ℂ I) =
+            Sbig_I.map (Unitization.fstStarAlgHom ℂ I) := by
         dsimp only [Pbig_I, Sbig_I]
         rw [Matrix.map_finBlockDiag, Matrix.map_finBlockDiag, Matrix.map_finBlockDiag,
           Matrix.map_finBlockDiag, Matrix.map_finBlockDiag, Matrix.map_finBlockDiag,
@@ -843,16 +870,19 @@ theorem NonUnitalK0.ker_map_eq_range_indexMap {j : I →⋆ₙₐ[ℂ] E} {q : E
       have hP'_qj : (P'.map (Unitization.starMap j)).map (Unitization.starMap q) =
           blockProj k Q := by
         have hqj : (Unitization.starMap q).comp (Unitization.starMap j) =
-            (unitizationInl Q).comp (unitizationFst I) := by
+            (StarAlgHom.ofId ℂ (Unitization ℂ Q)).comp (Unitization.fstStarAlgHom ℂ I) := by
           refine Unitization.starAlgHom_ext (NonUnitalStarAlgHom.ext fun a ↦ ?_)
           change Unitization.starMap q (Unitization.starMap j (Unitization.inr a)) =
-            unitizationInl Q (unitizationFst I (Unitization.inr a))
+            StarAlgHom.ofId ℂ (Unitization ℂ Q)
+              (Unitization.fstStarAlgHom ℂ I (Unitization.inr a))
           simp [(hexact (j a)).mpr ⟨a, rfl⟩]
         refine Matrix.ext fun a b ↦ ?_
         have h1 : Unitization.starMap q (Unitization.starMap j (P' a b)) =
-            Unitization.inl (P' a b).fst := DFunLike.congr_fun hqj (P' a b)
+            Unitization.inl (P' a b).fst := by
+          simpa [Unitization.fstStarAlgHom_apply, Unitization.algebraMap_eq_inl] using
+            DFunLike.congr_fun hqj (P' a b)
         have h2 := congrFun (congrFun hP'_fst a) b
-        simp only [Matrix.map_apply, unitizationFst_apply] at h2 ⊢
+        simp only [Matrix.map_apply, Unitization.fstStarAlgHom_apply] at h2 ⊢
         rw [h1, h2]
         have h3 := blockProj_apply_eq_inl_fst k Q a b
         have h4 : (blockProj k I a b).fst = (blockProj k Q a b).fst := by
@@ -1059,12 +1089,16 @@ theorem NonUnitalK0.ker_map_eq_range_indexMap {j : I →⋆ₙₐ[ℂ] E} {q : E
       congr 1
       rw [finBlockDiag_conjTranspose, Matrix.conjTranspose_one, finBlockDiag_mul,
         finBlockDiag_mul, Matrix.one_mul, Matrix.mul_one]
-    have hPtot_fst : Ptot.map (unitizationFst I) =
-        (blockProj (k + k) I).map (unitizationFst I) := by
+    have hPtot_fst :
+        Ptot.map (Unitization.fstStarAlgHom ℂ I) =
+          (blockProj (k + k) I).map (Unitization.fstStarAlgHom ℂ I) := by
       rw [← reindex_blockProj_diag I k]
       refine Matrix.ext fun a b ↦ ?_
-      change (Matrix.finBlockDiag P' (blockProj k I) (e14.symm a) (e14.symm b)).fst =
-        (Matrix.finBlockDiag (blockProj k I) (blockProj k I) (e14.symm a) (e14.symm b)).fst
+      simp only [Matrix.map_apply]
+      change Unitization.fstStarAlgHom ℂ I
+          (Matrix.finBlockDiag P' (blockProj k I) (e14.symm a) (e14.symm b)) =
+        Unitization.fstStarAlgHom ℂ I
+          (Matrix.finBlockDiag (blockProj k I) (blockProj k I) (e14.symm a) (e14.symm b))
       refine Fin.addCases (fun i₁ ↦ Fin.addCases (fun j₁ ↦ ?_) (fun j₂ ↦ ?_) (e14.symm b))
         (fun i₂ ↦ Fin.addCases (fun j₁ ↦ ?_) (fun j₂ ↦ ?_) (e14.symm b)) (e14.symm a)
       · rw [Matrix.finBlockDiag_castAdd_castAdd, Matrix.finBlockDiag_castAdd_castAdd]

@@ -151,7 +151,7 @@ theorem univariateLebesgueConstant_eq_lagrange (p : ℕ → ℝ) (n : ℕ) :
       Lagrange.lebesgueConstant (-1) 1 (fun j : Fin (n + 1) ↦ p j) := by
   have hval : ∀ t : Set.Icc (-1 : ℝ) 1,
       Lagrange.lebesgueFunction (-1) 1 (fun j : Fin (n + 1) ↦ p j) t =
-        univariateLebesgueFunction p (n + 1) t.1 := fun _ ↦ by
+        univariateLebesgueFunction p (n + 1) t.val := fun _ ↦ by
     simp [Lagrange.lebesgueFunction_apply, univariateLebesgueFunction_def,
       univariateLagrangeBasis_def]
   refine le_antisymm ?_ ?_
@@ -165,8 +165,8 @@ theorem univariateLebesgueConstant_eq_lagrange (p : ℕ → ℝ) (n : ℕ) :
               (Lagrange.lebesgueFunction (-1) 1 (fun j : Fin (n + 1) ↦ p j)) ⟨x, hx⟩
   · rw [Lagrange.lebesgueConstant_def]
     refine (ContinuousMap.norm_le _ (univariateLebesgueConstant_nonneg p (n + 1))).mpr fun t ↦ ?_
-    rw [Real.norm_eq_abs, hval, abs_of_nonneg (univariateLebesgueFunction_nonneg p (n + 1) t.1)]
-    exact le_univariateLebesgueConstant p (n + 1) t.2
+    rw [Real.norm_eq_abs, hval, abs_of_nonneg (univariateLebesgueFunction_nonneg p (n + 1) t.val)]
+    exact le_univariateLebesgueConstant p (n + 1) t.property
 
 /-- For `a ≥ 1` and an injective node sequence `p`, the univariate Lebesgue constant is at least
 `1`. -/
@@ -216,9 +216,8 @@ private theorem boxInterpOp_eq_evalOnCube {d : ℕ} (p : Fin d → ℕ → ℝ)
       evalOnCube (boxInterpPoly p a (fun x ↦ f (clampToCube x))) := by
   ext x
   simp only [boxInterpOp_def, FunLike.coe_sum, Finset.sum_apply,
-    ContinuousLinearMap.smulRight_apply, ContinuousMap.evalCLM_apply, ContinuousMap.coe_sum,
-    ContinuousMap.smul_apply, smul_eq_mul, evalOnCube_apply, eval_boxInterpPoly,
-    eval_tensorLagrangeBasis]
+    ContinuousLinearMap.smulRight_apply, ContinuousMap.evalCLM_apply, smul_apply, smul_eq_mul,
+    evalOnCube_apply, eval_boxInterpPoly, eval_tensorLagrangeBasis]
   exact Finset.sum_congr rfl fun k _ ↦ by rw [clampToCube_of_mem (fun i ↦ hp_mem i (k i))]
 
 @[simp, grind =]
@@ -257,8 +256,8 @@ private theorem lowerInterpOp_eq_evalOnCube {d : ℕ} (p : Fin d → ℕ → ℝ
     lowerInterpOp p hp_mem A f =
       evalOnCube (lowerInterpPoly p A (fun x ↦ f (clampToCube x))) := by
   ext x
-  simp only [lowerInterpOp_def, FunLike.coe_sum, Finset.sum_apply, ContinuousMap.coe_sum,
-    evalOnCube_apply, lowerInterpPoly_def, deltaInterpPoly_def, map_sum]
+  simp only [lowerInterpOp_def, FunLike.coe_sum, Finset.sum_apply, evalOnCube_apply,
+    lowerInterpPoly_def, deltaInterpPoly_def, map_sum]
   refine Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ ?_
   split_ifs <;> simp [boxInterpOp_eq_evalOnCube]
 
@@ -301,8 +300,7 @@ theorem lowerInterpOp_eq_combSum {d : ℕ} (p : Fin d → ℕ → ℝ)
       ∑ ν ∈ A, (combCoeff A ν : ℝ) • boxInterpOp p hp_mem (fun i ↦ ν i + 1) := by
   ext f x
   simp only [lowerInterpOp_eq_evalOnCube, evalOnCube_apply, lowerInterpPoly_eq_combSum p hA,
-    map_sum, FunLike.coe_sum, Finset.sum_apply, smul_apply,
-    ContinuousMap.coe_sum, ContinuousMap.smul_apply, smul_eq_mul]
+    map_sum, FunLike.coe_sum, Finset.sum_apply, smul_apply, smul_eq_mul]
   refine Finset.sum_congr rfl fun ν _ ↦ ?_
   rw [boxInterpOp_eq_evalOnCube, evalOnCube_apply, MvPolynomial.smul_eq_C_mul, map_mul,
     MvPolynomial.eval_C]
@@ -315,15 +313,15 @@ theorem lowerInterpOp_eq_staircaseSum {d : ℕ} (p : Fin d → ℕ → ℝ)
     {A : Finset (Fin d → ℕ)} (hA : IsLowerFinset A) :
     lowerInterpOp p hp_mem A =
       ∑ F ∈ (maximalElements A).powerset.attach,
-        if hF : F.1.Nonempty then
-          ((-1 : ℝ) ^ (F.1.card + 1)) •
-            boxInterpOp p hp_mem (fun i ↦ F.1.inf' hF (fun μ ↦ μ i) + 1)
+        if hF : F.val.Nonempty then
+          ((-1 : ℝ) ^ (F.val.card + 1)) •
+            boxInterpOp p hp_mem (fun i ↦ F.val.inf' hF (fun μ ↦ μ i) + 1)
         else 0 := by
   ext f x
   simp only [lowerInterpOp_eq_evalOnCube, evalOnCube_apply, lowerInterpPoly_eq_staircaseSum p hA,
-    map_sum, FunLike.coe_sum, Finset.sum_apply, ContinuousMap.coe_sum]
+    map_sum, FunLike.coe_sum, Finset.sum_apply]
   refine Finset.sum_congr rfl fun F _ ↦ ?_
-  by_cases hF : F.1.Nonempty
+  by_cases hF : F.val.Nonempty
   · simp [hF, boxInterpOp_eq_evalOnCube, MvPolynomial.smul_eq_C_mul]
   · simp [hF]
 
@@ -408,7 +406,7 @@ theorem lebesgueConstant_boxFinset {d : ℕ} {p : Fin d → ℕ → ℝ}
               | empty => simp
               | @insert i s hi ih =>
                 rw [Finset.prod_insert hi, Finset.prod_insert hi]
-                exact mul_le_mul (le_univariateLebesgueConstant (p i) (a i) (x i).2) ih
+                exact mul_le_mul (le_univariateLebesgueConstant (p i) (a i) (x i).property) ih
                   (Finset.prod_nonneg fun j _ ↦
                     univariateLebesgueFunction_nonneg (p j) (a j) (x j : ℝ))
                   (univariateLebesgueConstant_nonneg (p i) (a i))
@@ -499,12 +497,12 @@ theorem lebesgueConstant_le_combSum {d : ℕ} {p : Fin d → ℕ → ℝ}
 `f : C(Fin d → Set.Icc (-1 : ℝ) 1, ℝ)` in the polynomial space `polySpace A`. -/
 noncomputable def bestApproxError {d : ℕ} (A : Finset (Fin d → ℕ))
     (f : C(Fin d → Set.Icc (-1 : ℝ) 1, ℝ)) : ℝ :=
-  sInf (Set.range fun q : polySpace A ↦ ‖f - evalOnCube q.1‖)
+  sInf (Set.range fun q : polySpace A ↦ ‖f - evalOnCube q.val‖)
 
 /-- Definitional unfolding of `LowerGrid.bestApproxError`. -/
 theorem bestApproxError_def {d : ℕ} (A : Finset (Fin d → ℕ))
     (f : C(Fin d → Set.Icc (-1 : ℝ) 1, ℝ)) :
-    bestApproxError A f = sInf (Set.range fun q : polySpace A ↦ ‖f - evalOnCube q.1‖) := by rfl
+    bestApproxError A f = sInf (Set.range fun q : polySpace A ↦ ‖f - evalOnCube q.val‖) := by rfl
 
 /-- The best uniform approximation error is nonnegative. -/
 theorem bestApproxError_nonneg {d : ℕ} (A : Finset (Fin d → ℕ))
@@ -533,22 +531,24 @@ theorem exists_bestApprox {d : ℕ} (A : Finset (Fin d → ℕ))
   have : Module.Finite ℝ (polySpace A) := Module.Finite.iff_fg.mpr (polySpace_fg A)
   have : Module.Finite ℝ V := Module.Finite.map (polySpace A) φ
   let K : Set V := Metric.closedBall 0 (2 * ‖f‖)
-  have hcont : ContinuousOn (fun v : V ↦ ‖f - v.1‖) K := by fun_prop
+  have hcont : ContinuousOn (fun v : V ↦ ‖f - v.val‖) K := by fun_prop
   obtain ⟨v₀, -, hv₀_min⟩ := (isCompact_closedBall (0 : V) (2 * ‖f‖)).exists_isMinOn
     ⟨0, Metric.mem_closedBall_self (by positivity)⟩ hcont
-  have hv₀_le_norm : ‖f - v₀.1‖ ≤ ‖f‖ := by
+  have hv₀_le_norm : ‖f - v₀.val‖ ≤ ‖f‖ := by
     simpa using hv₀_min (Metric.mem_closedBall_self (by positivity) : (0 : V) ∈ K)
-  have hv₀_all : ∀ v : V, ‖f - v₀.1‖ ≤ ‖f - v.1‖ := fun v ↦ by
+  have hv₀_all : ∀ v : V, ‖f - v₀.val‖ ≤ ‖f - v.val‖ := fun v ↦ by
     by_cases hv : v ∈ K
     · exact hv₀_min hv
-    · have hv_gt : 2 * ‖f‖ < ‖v.1‖ := by simpa [K, Metric.mem_closedBall, dist_zero_right] using hv
-      have htri : ‖v.1‖ - ‖f‖ ≤ ‖f - v.1‖ := by rw [norm_sub_rev]; exact norm_sub_norm_le v.1 f
+    · have hv_gt : 2 * ‖f‖ < ‖v.val‖ := by
+        simpa [K, Metric.mem_closedBall, dist_zero_right] using hv
+      have htri : ‖v.val‖ - ‖f‖ ≤ ‖f - v.val‖ := by
+        rw [norm_sub_rev]; exact norm_sub_norm_le v.val f
       linarith
-  obtain ⟨q, hq, hqv⟩ := Submodule.mem_map.mp v₀.2
+  obtain ⟨q, hq, hqv⟩ := Submodule.mem_map.mp v₀.property
   refine ⟨q, hq, le_antisymm ?_ (bestApproxError_le_of_mem_polySpace f hq)⟩
   refine le_csInf (Set.range_nonempty _) ?_
   rintro _ ⟨r, rfl⟩
-  simpa [φ, ← hqv] using hv₀_all ⟨φ r.1, Submodule.mem_map_of_mem r.2⟩
+  simpa [φ, ← hqv] using hv₀_all ⟨φ r.val, Submodule.mem_map_of_mem r.property⟩
 
 /-- **Lebesgue quasi-optimality**: for pairwise distinct coordinate nodes in `[-1, 1]` and every
 finite lower set `A`,

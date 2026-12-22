@@ -68,6 +68,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   **114** (2007), no. 10, 895–908, doi:10.1080/00029890.2007.11920482.
 * M. Arnold and S. Tabachnikov, *Remarks on Joachimsthal integral and Poritsky property*,
   Arnold Math. J. **7** (2021), no. 3, 483–491, doi:10.1007/s40598-021-00180-0.
+* Gil Bor, Mark Spivakovsky, Serge Tabachnikov, *Cusps of caustics by reflection in ellipses*,
+  arXiv:2406.11074 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

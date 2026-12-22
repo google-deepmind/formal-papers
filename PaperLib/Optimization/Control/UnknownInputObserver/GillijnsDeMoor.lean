@@ -5,7 +5,12 @@ public import PaperLib.Optimization.Control.DiscreteLyapunov.Stein
 public import PaperLib.Probability.Filtering.KalmanRecursion
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 
-import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
+import TauCeti.LinearAlgebra.Matrix.MulVec.Chain
+import TauCeti.LinearAlgebra.Matrix.MulVec.EigenvectorRowNorm
+import TauCeti.LinearAlgebra.Matrix.MulVec.IntegralRecovery
+import TauCeti.LinearAlgebra.Matrix.MulVec.LinearCombination
+import TauCeti.LinearAlgebra.Matrix.MulVec.Solution
 
 /-!
 # Gillijns–De Moor Unbiased Unknown-Input Filter, Error Dynamics, and Innovation Autocovariance
@@ -52,6 +57,9 @@ standard Lean axioms.
   DOI `10.1016/j.automatica.2006.11.016`.
 - M. L. J. Hautus, *Strong detectability and observers*, Linear Algebra and its Applications
   50:353–368 (1983), DOI `10.1016/0024-3795(83)90061-7`.
+* He Kong, Salah Sukkarieh, Travis J. Arnold, Tianshi Chen, Wei Xing Zheng, *The Noise
+  Covariances of Linear Gaussian Systems with Unknown Inputs Are Not Uniquely Identifiable Using
+  Autocovariance Least-squares*, arXiv:2202.04963 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -748,18 +756,12 @@ theorem IsSchurStable.isUnit_one_sub_kronecker {A : Matrix n n ℝ} (hA : A.IsSc
     IsUnit (1 - A ⊗ₖ A) := by
   rw [← mulVec_injective_iff_isUnit]
   intro u v huv
-  have h1 : (vecLinearEquiv ℝ n n).symm u = (vecLinearEquiv ℝ n n).symm v := by
+  have h1 : (vecLinearEquiv ℝ).symm u = (vecLinearEquiv ℝ).symm v := by
     apply (IsSchurStable.forwardSteinEquiv hA).injective
     rw [IsSchurStable.forwardSteinEquiv_apply, IsSchurStable.forwardSteinEquiv_apply, ← vec_inj,
-      vec_forwardSteinMap, vec_forwardSteinMap]
-    have hu : ((vecLinearEquiv ℝ n n).symm u).vec = u :=
-      (congr_fun (coe_vecLinearEquiv (R := ℝ) (m := n) (n := n)) _).symm.trans
-        ((vecLinearEquiv ℝ n n).apply_symm_apply u)
-    have hv : ((vecLinearEquiv ℝ n n).symm v).vec = v :=
-      (congr_fun (coe_vecLinearEquiv (R := ℝ) (m := n) (n := n)) _).symm.trans
-        ((vecLinearEquiv ℝ n n).apply_symm_apply v)
-    rw [hu, hv]; exact huv
-  exact (vecLinearEquiv ℝ n n).symm.injective h1
+      vec_forwardSteinMap, vec_forwardSteinMap, vec_vecLinearEquiv_symm, vec_vecLinearEquiv_symm]
+    exact huv
+  exact (vecLinearEquiv ℝ).symm.injective h1
 /-- For Schur-stable `A`, `(1 - A ⊗ₖ A)⁻¹ *ᵥ S.vec = (forwardSteinSeries A S).vec`. -/
 theorem IsSchurStable.one_sub_kronecker_inv_mulVec_vec {A : Matrix n n ℝ}
     (hA : A.IsSchurStable) (S : Matrix n n ℝ) :

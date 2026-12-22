@@ -37,6 +37,11 @@ All results are proved under standard Lean axioms.
   continuation, downward shift induction on `∑ i, u i ≤ 0`, and `u ↦ -u` symmetry.
 * `Complex.exists_wilsonBox_params`:
   concrete non-vacuity witness for the generic box and zero-sum integer parameter hypotheses.
+
+## References
+
+* Erdal Catak, Mustafa Mullahasanoglu, *More solutions to the decoration transformation*,
+  arXiv:2509.11842 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

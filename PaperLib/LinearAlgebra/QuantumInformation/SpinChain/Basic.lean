@@ -45,6 +45,8 @@ predicate `IsSupportedOn`, and the discrete Weyl–Heisenberg unitary family `we
   Comm. Math. Phys. **28** (1972), 251–257. DOI: `10.1007/bf01645779`.
 - B. Nachtergaele and R. Sims, *Lieb–Robinson bounds and the exponential clustering theorem*,
   Comm. Math. Phys. **265** (2006), 119–130. DOI: `10.1007/s00220-006-1556-1`.
+* Christopher L. Baldwin, *Sub-ballistic operator growth in spin chains with heavy-tailed random
+  fields*, arXiv:2409.17242 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -212,7 +214,7 @@ lemma spliceCfg_spliceCfg_left {N d : ℕ} (S : Finset (Fin N)) (u v w : Fin N �
 /-- Equivalence splitting `Fin N → Fin d` into coordinates on `S` and coordinates on `Sᶜ`. -/
 private def splitCfgEquiv {N d : ℕ} (S : Finset (Fin N)) :
     (Fin N → Fin d) ≃ (S → Fin d) × ({i : Fin N // i ∉ S} → Fin d) where
-  toFun x := (fun i ↦ x i.1, fun i ↦ x i.1)
+  toFun x := (fun i ↦ x i.val, fun i ↦ x i.val)
   invFun p i := if h : i ∈ S then p.1 ⟨i, h⟩ else p.2 ⟨i, h⟩
   left_inv x := by
     ext i
@@ -228,7 +230,7 @@ noncomputable def embedSubsetOp {N d : ℕ} (S : Finset (Fin N))
   mkBoundedOp
     (fun ψ ↦ WithLp.toLp 2 fun x ↦
       ∑ y : S → Fin d,
-        ⟪EuclideanSpace.single (fun i : S ↦ x i.1) (1 : ℂ),
+        ⟪EuclideanSpace.single (fun i : S ↦ x i.val) (1 : ℂ),
           K (EuclideanSpace.single y (1 : ℂ))⟫_ℂ *
           ψ.ofLp (fun i ↦ if h : i ∈ S then y ⟨i, h⟩ else x i))
     (fun ψ φ ↦ by
@@ -246,15 +248,15 @@ lemma matrixElem_embedSubsetOp {N d : ℕ} (S : Finset (Fin N))
     (x z : Fin N → Fin d) :
     ⟪chainKet x, embedSubsetOp S K (chainKet z)⟫_ℂ =
       if ∀ i ∉ S, x i = z i then
-        ⟪EuclideanSpace.single (fun i : S ↦ x i.1) (1 : ℂ),
-          K (EuclideanSpace.single (fun i : S ↦ z i.1) (1 : ℂ))⟫_ℂ
+        ⟪EuclideanSpace.single (fun i : S ↦ x i.val) (1 : ℂ),
+          K (EuclideanSpace.single (fun i : S ↦ z i.val) (1 : ℂ))⟫_ℂ
       else 0 := by
   classical
   rw [inner_chainKet_left]
   simp only [embedSubsetOp, mkBoundedOp_apply, chainKet_apply, mul_ite, mul_one, mul_zero]
   by_cases hout : ∀ i ∉ S, x i = z i
-  · rw [ite_eq_left hout, Finset.sum_eq_single (fun i : S ↦ z i.1)]
-    · have heq : (fun i : Fin N ↦ if h : i ∈ S then (fun k : S ↦ z k.1) ⟨i, h⟩ else x i) = z := by
+  · rw [ite_eq_left hout, Finset.sum_eq_single (fun i : S ↦ z i.val)]
+    · have heq : (fun i : Fin N ↦ if h : i ∈ S then (fun k : S ↦ z k.val) ⟨i, h⟩ else x i) = z := by
         funext i
         by_cases hi : i ∈ S
         · simp [hi]
@@ -308,7 +310,7 @@ lemma embedSubsetOp_one {N d : ℕ} (S : Finset (Fin N)) :
   simp only [one_apply_eq_self, inner_chainKet_chainKet, inner_single_one_single_one]
   by_cases hout : ∀ i ∉ S, x i = z i
   · rw [ite_eq_left hout]
-    by_cases hS : (fun i : S ↦ x i.1) = (fun i : S ↦ z i.1)
+    by_cases hS : (fun i : S ↦ x i.val) = (fun i : S ↦ z i.val)
     · have hxz : x = z := funext fun i ↦
         if hi : i ∈ S then congr_fun hS ⟨i, hi⟩ else hout i hi
       simp [hxz]
@@ -358,13 +360,14 @@ lemma embedSubsetOp_mul {N d : ℕ} (S : Finset (Fin N))
     (fun w ↦ by simp)]
   rw [Fintype.sum_prod_type]
   by_cases hout : ∀ i ∉ S, x i = z i
-  · rw [ite_eq_left hout, ← sum_single_inner_single K₁ K₂ (fun i : S ↦ x i.1) (fun i : S ↦ z i.1)]
+  · rw [ite_eq_left hout,
+    ← sum_single_inner_single K₁ K₂ (fun i : S ↦ x i.val) (fun i : S ↦ z i.val)]
     refine Finset.sum_congr rfl fun y _ ↦ ?_
-    rw [Finset.sum_eq_single (fun i : {i : Fin N // i ∉ S} ↦ x i.1)]
+    rw [Finset.sum_eq_single (fun i : {i : Fin N // i ∉ S} ↦ x i.val)]
     · rw [matrixElem_embedSubsetOp, matrixElem_embedSubsetOp]
-      have h1 : ∀ i ∉ S, x i = (splitCfgEquiv S).symm (y, fun i ↦ x i.1) i := fun i hi ↦ by
+      have h1 : ∀ i ∉ S, x i = (splitCfgEquiv S).symm (y, fun i ↦ x i.val) i := fun i hi ↦ by
         simp [splitCfgEquiv, hi]
-      have h2 : ∀ i ∉ S, (splitCfgEquiv S).symm (y, fun i ↦ x i.1) i = z i := fun i hi ↦ by
+      have h2 : ∀ i ∉ S, (splitCfgEquiv S).symm (y, fun i ↦ x i.val) i = z i := fun i hi ↦ by
         simp [splitCfgEquiv, hi, hout i hi]
       rw [ite_eq_left h1, ite_eq_left h2]
       simp [splitCfgEquiv]
@@ -419,7 +422,7 @@ lemma norm_embedSubsetOp {N d : ℕ} [NeZero d] (S : Finset (Fin N))
         (K (slice u)).ofLp y := by
       intro y u
       simp only [embedSubsetOp, mkBoundedOp_apply]
-      have harg : (fun i : S ↦ ((splitCfgEquiv S).symm (y, u)) i.1) = y := by
+      have harg : (fun i : S ↦ ((splitCfgEquiv S).symm (y, u)) i.val) = y := by
         funext ⟨i, hi⟩; simp [splitCfgEquiv, hi]
       have hcfg : ∀ y' : S → Fin d,
           (fun i : Fin N ↦ if h : i ∈ S then y' ⟨i, h⟩ else ((splitCfgEquiv S).symm (y, u)) i) =
@@ -462,8 +465,8 @@ lemma norm_embedSubsetOp {N d : ℕ} [NeZero d] (S : Finset (Fin N))
     refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun φ ↦ ?_
     let u₀ : {i : Fin N // i ∉ S} → Fin d := fun _ ↦ 0
     let lift : SpinChainSpace N d := WithLp.toLp 2 fun x ↦
-      if (fun i : {i : Fin N // i ∉ S} ↦ x i.1) = u₀ then
-        φ.ofLp (fun i : S ↦ x i.1)
+      if (fun i : {i : Fin N // i ∉ S} ↦ x i.val) = u₀ then
+        φ.ofLp (fun i : S ↦ x i.val)
       else 0
     have hlift_norm : ‖lift‖ = ‖φ‖ := by
       refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
@@ -476,18 +479,18 @@ lemma norm_embedSubsetOp {N d : ℕ} [NeZero d] (S : Finset (Fin N))
       refine Finset.sum_congr rfl fun y _ ↦ ?_
       rw [Finset.sum_eq_single u₀]
       · have h1 : (fun i : {i : Fin N // i ∉ S} ↦
-            ((splitCfgEquiv S).symm (y, u₀)) i.1) = u₀ := by
-          funext i; simp [splitCfgEquiv, i.2]
-        have h2 : (fun i : S ↦ ((splitCfgEquiv S).symm (y, u₀)) i.1) = y := by
-          funext i; simp [splitCfgEquiv, i.2]
+            ((splitCfgEquiv S).symm (y, u₀)) i.val) = u₀ := by
+          funext i; simp [splitCfgEquiv, i.property]
+        have h2 : (fun i : S ↦ ((splitCfgEquiv S).symm (y, u₀)) i.val) = y := by
+          funext i; simp [splitCfgEquiv, i.property]
         simp [lift, h1, h2]
       · intro u _ hu
         have h1 : (fun i : {i : Fin N // i ∉ S} ↦
-            ((splitCfgEquiv S).symm (y, u)) i.1) ≠ u₀ := by
+            ((splitCfgEquiv S).symm (y, u)) i.val) ≠ u₀ := by
           intro heq
           apply hu
           funext i
-          simpa [splitCfgEquiv, i.2] using congr_fun heq i
+          simpa [splitCfgEquiv, i.property] using congr_fun heq i
         simp [lift, h1]
       · intro hmem; exact (hmem (Finset.mem_univ _)).elim
     have himg_norm : ‖K φ‖ ≤ ‖embedSubsetOp S K lift‖ := by
@@ -503,16 +506,16 @@ lemma norm_embedSubsetOp {N d : ℕ} [NeZero d] (S : Finset (Fin N))
       have happly_u₀ : (embedSubsetOp S K lift).ofLp ((splitCfgEquiv S).symm (y, u₀)) =
           (K φ).ofLp y := by
         simp only [embedSubsetOp, mkBoundedOp_apply]
-        have harg : (fun i : S ↦ ((splitCfgEquiv S).symm (y, u₀)) i.1) = y := by
-          funext i; simp [splitCfgEquiv, i.2]
+        have harg : (fun i : S ↦ ((splitCfgEquiv S).symm (y, u₀)) i.val) = y := by
+          funext i; simp [splitCfgEquiv, i.property]
         have hlift_val : ∀ y' : S → Fin d,
             lift.ofLp (fun i : Fin N ↦ if h : i ∈ S then y' ⟨i, h⟩
               else ((splitCfgEquiv S).symm (y, u₀)) i) = φ.ofLp y' := by
           intro y'
           have h1 : (fun i : {i : Fin N // i ∉ S} ↦
-              (if h : i.1 ∈ S then y' ⟨i.1, h⟩
-                else ((splitCfgEquiv S).symm (y, u₀)) i.1)) = u₀ := by
-            funext i; simp [splitCfgEquiv, i.2]
+              (if h : i.val ∈ S then y' ⟨i.val, h⟩
+                else ((splitCfgEquiv S).symm (y, u₀)) i.val)) = u₀ := by
+            funext i; simp [splitCfgEquiv, i.property]
           simp [lift, h1]
         simp_rw [harg, hlift_val]
         have hrhs : (K φ).ofLp y = ⟪EuclideanSpace.single y (1 : ℂ), K φ⟫_ℂ := by
@@ -619,7 +622,7 @@ lemma embedSiteOp_smul {N d : ℕ} (j : Fin N) (c : ℂ) (T : LocalOp d) :
 /-- Equivalence splitting `Fin N → Fin d` into coordinate `j` and remaining coordinates. -/
 private def splitSiteEquiv {N d : ℕ} (j : Fin N) :
     (Fin N → Fin d) ≃ Fin d × ({i : Fin N // i ≠ j} → Fin d) where
-  toFun x := (x j, fun i ↦ x i.1)
+  toFun x := (x j, fun i ↦ x i.val)
   invFun p i := if h : i = j then p.1 else p.2 ⟨i, h⟩
   left_inv x := by
     ext i
@@ -628,7 +631,7 @@ private def splitSiteEquiv {N d : ℕ} (j : Fin N) :
     ext
     · simp
     · rename_i i
-      simp [i.2]
+      simp [i.property]
 
 /-- Single-site embedding preserves operator multiplication at the same site $j$. -/
 @[simp]
@@ -646,11 +649,11 @@ lemma embedSiteOp_mul {N d : ℕ} (j : Fin N) (T₁ T₂ : LocalOp d) :
   by_cases hout : ∀ i ≠ j, x i = z i
   · rw [ite_eq_left hout, ← sum_single_inner_single T₁ T₂ (x j) (z j)]
     refine Finset.sum_congr rfl fun b _ ↦ ?_
-    rw [Finset.sum_eq_single (fun i : {i : Fin N // i ≠ j} ↦ x i.1)]
+    rw [Finset.sum_eq_single (fun i : {i : Fin N // i ≠ j} ↦ x i.val)]
     · rw [matrixElem_embedSiteOp, matrixElem_embedSiteOp]
-      have h1 : ∀ i ≠ j, x i = (splitSiteEquiv j).symm (b, fun i ↦ x i.1) i := fun i hi ↦ by
+      have h1 : ∀ i ≠ j, x i = (splitSiteEquiv j).symm (b, fun i ↦ x i.val) i := fun i hi ↦ by
         simp [splitSiteEquiv, hi]
-      have h2 : ∀ i ≠ j, (splitSiteEquiv j).symm (b, fun i ↦ x i.1) i = z i := fun i hi ↦ by
+      have h2 : ∀ i ≠ j, (splitSiteEquiv j).symm (b, fun i ↦ x i.val) i = z i := fun i hi ↦ by
         simp [splitSiteEquiv, hi, hout i hi]
       rw [ite_eq_left h1, ite_eq_left h2]
       simp [splitSiteEquiv]
@@ -660,7 +663,7 @@ lemma embedSiteOp_mul {N d : ℕ} (j : Fin N) (T₁ T₂ : LocalOp d) :
         intro hall
         apply hu
         funext i
-        simpa [splitSiteEquiv, i.2] using (hall i.1 i.2).symm
+        simpa [splitSiteEquiv, i.property] using (hall i.val i.property).symm
       rw [ite_eq_right hne, zero_mul]
     · intro hmem
       exact (hmem (Finset.mem_univ _)).elim
@@ -749,7 +752,7 @@ lemma norm_embedSiteOp {N d : ℕ} [NeZero d] (j : Fin N) (T : LocalOp d) :
     refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun φ ↦ ?_
     let u₀ : {i : Fin N // i ≠ j} → Fin d := fun _ ↦ 0
     let lift : SpinChainSpace N d := WithLp.toLp 2 fun x ↦
-      if (fun i : {i : Fin N // i ≠ j} ↦ x i.1) = u₀ then φ.ofLp (x j) else 0
+      if (fun i : {i : Fin N // i ≠ j} ↦ x i.val) = u₀ then φ.ofLp (x j) else 0
     have hlift_norm : ‖lift‖ = ‖φ‖ := by
       refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
       rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq,
@@ -761,17 +764,17 @@ lemma norm_embedSiteOp {N d : ℕ} [NeZero d] (j : Fin N) (T : LocalOp d) :
       refine Finset.sum_congr rfl fun b _ ↦ ?_
       rw [Finset.sum_eq_single u₀]
       · have h1 : (fun i : {i : Fin N // i ≠ j} ↦
-            ((splitSiteEquiv j).symm (b, u₀)) i.1) = u₀ := by
-          funext i; simp [splitSiteEquiv, i.2]
+            ((splitSiteEquiv j).symm (b, u₀)) i.val) = u₀ := by
+          funext i; simp [splitSiteEquiv, i.property]
         have h2 : ((splitSiteEquiv j).symm (b, u₀)) j = b := by simp [splitSiteEquiv]
         simp [lift, h1, h2]
       · intro u _ hu
         have h1 : (fun i : {i : Fin N // i ≠ j} ↦
-            ((splitSiteEquiv j).symm (b, u)) i.1) ≠ u₀ := by
+            ((splitSiteEquiv j).symm (b, u)) i.val) ≠ u₀ := by
           intro heq
           apply hu
           funext i
-          simpa [splitSiteEquiv, i.2] using congr_fun heq i
+          simpa [splitSiteEquiv, i.property] using congr_fun heq i
         simp [lift, h1]
       · intro hmem; exact (hmem (Finset.mem_univ _)).elim
     have himg_norm : ‖T φ‖ ≤ ‖embedSiteOp j T lift‖ := by
@@ -792,8 +795,8 @@ lemma norm_embedSiteOp {N d : ℕ} [NeZero d] (j : Fin N) (T : LocalOp d) :
             lift.ofLp (Function.update ((splitSiteEquiv j).symm (b, u₀)) j b') = φ.ofLp b' := by
           intro b'
           have h1 : (fun i : {i : Fin N // i ≠ j} ↦
-              Function.update ((splitSiteEquiv j).symm (b, u₀)) j b' i.1) = u₀ := by
-            funext i; simp [splitSiteEquiv, i.2]
+              Function.update ((splitSiteEquiv j).symm (b, u₀)) j b' i.val) = u₀ := by
+            funext i; simp [splitSiteEquiv, i.property]
           simp [lift, h1]
         simp_rw [harg, hlift_val]
         have hrhs : (T φ).ofLp b = ⟪EuclideanSpace.single b (1 : ℂ), T φ⟫_ℂ := by
@@ -881,8 +884,8 @@ lemma isSupportedOn_embedSubsetOp {N d : ℕ} (S : Finset (Fin N))
   · rw [matrixElem_embedSubsetOp, ite_eq_right]
     exact h
   · rw [matrixElem_embedSubsetOp, matrixElem_embedSubsetOp, ite_eq_left hx'z', ite_eq_left hxz]
-    have hxS : (fun i : S ↦ x' i.1) = (fun i : S ↦ x i.1) := funext fun ⟨i, hi⟩ ↦ hx i hi
-    have hzS : (fun i : S ↦ z' i.1) = (fun i : S ↦ z i.1) := funext fun ⟨i, hi⟩ ↦ hz i hi
+    have hxS : (fun i : S ↦ x' i.val) = (fun i : S ↦ x i.val) := funext fun ⟨i, hi⟩ ↦ hx i hi
+    have hzS : (fun i : S ↦ z' i.val) = (fun i : S ↦ z i.val) := funext fun ⟨i, hi⟩ ↦ hz i hi
     rw [hxS, hzS]
 
 /-- Every single-site embedded operator `embedSiteOp j T` is supported on `{j}`. -/
@@ -985,8 +988,8 @@ lemma IsSupportedOn.mul {N d : ℕ} {S : Finset (Fin N)} {A B : SpinChainOp N d}
         (fun w ↦ by simp)]
       rw [Fintype.sum_prod_type]
       refine Finset.sum_congr rfl fun y _ ↦ ?_
-      rw [Finset.sum_eq_single (fun i : {i : Fin N // i ∉ S} ↦ u i.1)]
-      · have hcfg_eq : (splitCfgEquiv S).symm (y, fun i : {i : Fin N // i ∉ S} ↦ u i.1) =
+      rw [Finset.sum_eq_single (fun i : {i : Fin N // i ∉ S} ↦ u i.val)]
+      · have hcfg_eq : (splitCfgEquiv S).symm (y, fun i : {i : Fin N // i ∉ S} ↦ u i.val) =
             spliceCfg S (fun i ↦ if h : i ∈ S then y ⟨i, h⟩ else u i) u := by
           funext i
           by_cases hi : i ∈ S <;> simp [splitCfgEquiv, hi]
@@ -996,7 +999,7 @@ lemma IsSupportedOn.mul {N d : ℕ} {S : Finset (Fin N)} {A B : SpinChainOp N d}
           intro hall
           apply hr
           funext i
-          simpa [splitCfgEquiv, i.2] using (hall i.1 i.2).symm
+          simpa [splitCfgEquiv, i.property] using (hall i.val i.property).symm
         rw [hA.1 u _ hne, zero_mul]
       · intro hmem; exact (hmem (Finset.mem_univ _)).elim
     rw [hbij x z, hbij x' z']
@@ -1028,24 +1031,24 @@ lemma isClosed_isSupportedOn {N d : ℕ} (S : Finset (Fin N)) :
     IsClosed {A : SpinChainOp N d | IsSupportedOn S A} := by
   have heq : {A : SpinChainOp N d | IsSupportedOn S A} =
       (⋂ p : {p : (Fin N → Fin d) × (Fin N → Fin d) // ¬ ∀ i ∉ S, p.1 i = p.2 i},
-        {A : SpinChainOp N d | ⟪chainKet p.1.1, A (chainKet p.1.2)⟫_ℂ = 0}) ∩
+        {A : SpinChainOp N d | ⟪chainKet p.val.1, A (chainKet p.val.2)⟫_ℂ = 0}) ∩
       (⋂ q : {q : ((Fin N → Fin d) × (Fin N → Fin d)) × ((Fin N → Fin d) × (Fin N → Fin d)) //
           (∀ i ∈ S, q.2.1 i = q.1.1 i) ∧ (∀ i ∈ S, q.2.2 i = q.1.2 i) ∧
           (∀ i ∉ S, q.1.1 i = q.1.2 i) ∧ (∀ i ∉ S, q.2.1 i = q.2.2 i)},
         {A : SpinChainOp N d |
-          ⟪chainKet q.1.2.1, A (chainKet q.1.2.2)⟫_ℂ =
-            ⟪chainKet q.1.1.1, A (chainKet q.1.1.2)⟫_ℂ}) := by
+          ⟪chainKet q.val.2.1, A (chainKet q.val.2.2)⟫_ℂ =
+            ⟪chainKet q.val.1.1, A (chainKet q.val.1.2)⟫_ℂ}) := by
     ext A
     simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_iInter, Subtype.forall, Prod.forall,
       and_imp, isSupportedOn_iff]
   rw [heq]
   refine IsClosed.inter (isClosed_iInter fun p ↦ ?_) (isClosed_iInter fun q ↦ ?_)
   · exact isClosed_eq
-      (continuous_const.inner ((ContinuousLinearMap.apply ℂ _ (chainKet p.1.2)).continuous))
+      (continuous_const.inner ((ContinuousLinearMap.apply ℂ _ (chainKet p.val.2)).continuous))
       continuous_const
   · exact isClosed_eq
-      (continuous_const.inner ((ContinuousLinearMap.apply ℂ _ (chainKet q.1.2.2)).continuous))
-      (continuous_const.inner ((ContinuousLinearMap.apply ℂ _ (chainKet q.1.1.2)).continuous))
+      (continuous_const.inner ((ContinuousLinearMap.apply ℂ _ (chainKet q.val.2.2)).continuous))
+      (continuous_const.inner ((ContinuousLinearMap.apply ℂ _ (chainKet q.val.1.2)).continuous))
 
 /-- Operators supported on disjoint subsets $S$ and $T$ commute: $A * B = B * A$. -/
 theorem IsSupportedOn.commute_of_disjoint {N d : ℕ} {S T : Finset (Fin N)}
@@ -1182,20 +1185,20 @@ Weyl–Heisenberg unitary on $\omega$. -/
 @[expose] noncomputable def weylPhase {N d : ℕ} (ω : Finset (Fin N)) (v : ω → ZMod d)
     (x : Fin N → Fin d) : ℂ :=
   Complex.exp (2 * Real.pi * Complex.I *
-    (((∑ i : ω, (v i).val * (x i.1).val : ℕ) : ℝ) / (d : ℝ)))
+    (((∑ i : ω, (v i).val * (x i.val).val : ℕ) : ℝ) / (d : ℝ)))
 
 /-- Definitional expansion of `weylPhase`. -/
 lemma weylPhase_def {N d : ℕ} (ω : Finset (Fin N)) (v : ω → ZMod d) (x : Fin N → Fin d) :
     weylPhase ω v x = Complex.exp (2 * Real.pi * Complex.I *
-      (((∑ i : ω, (v i).val * (x i.1).val : ℕ) : ℝ) / (d : ℝ))) :=
+      (((∑ i : ω, (v i).val * (x i.val).val : ℕ) : ℝ) / (d : ℝ))) :=
   rfl
 
 lemma norm_weylPhase {N d : ℕ} (ω : Finset (Fin N)) (v : ω → ZMod d) (x : Fin N → Fin d) :
     ‖weylPhase ω v x‖ = 1 := by
   rw [weylPhase]
   have h : (2 : ℂ) * Real.pi * Complex.I *
-      (((∑ i : ω, (v i).val * (x i.1).val : ℕ) : ℝ) / (d : ℝ)) =
-      ((2 * Real.pi * (((∑ i : ω, (v i).val * (x i.1).val : ℕ) : ℝ) / (d : ℝ)) : ℝ) : ℂ) *
+      (((∑ i : ω, (v i).val * (x i.val).val : ℕ) : ℝ) / (d : ℝ)) =
+      ((2 * Real.pi * (((∑ i : ω, (v i).val * (x i.val).val : ℕ) : ℝ) / (d : ℝ)) : ℝ) : ℂ) *
         Complex.I := by
     push_cast; ring
   rw [h, Complex.norm_exp_ofReal_mul_I]
@@ -1203,7 +1206,7 @@ lemma norm_weylPhase {N d : ℕ} (ω : Finset (Fin N)) (v : ω → ZMod d) (x : 
 lemma star_weylPhase {N d : ℕ} (ω : Finset (Fin N)) (v : ω → ZMod d) (x : Fin N → Fin d) :
     starRingEnd ℂ (weylPhase ω v x) =
       Complex.exp (- (2 * Real.pi * Complex.I *
-        (((∑ i : ω, (v i).val * (x i.1).val : ℕ) : ℝ) / (d : ℝ)))) := by
+        (((∑ i : ω, (v i).val * (x i.val).val : ℕ) : ℝ) / (d : ℝ)))) := by
   rw [weylPhase, ← Complex.exp_conj]
   congr 1
   simp [Complex.conj_ofReal, map_ofNat]
@@ -1313,9 +1316,9 @@ lemma isSupportedOn_weylUnitary {N d : ℕ} [NeZero d] (ω : Finset (Fin N)) (u 
   · rw [matrixElem_weylUnitary, matrixElem_weylUnitary]
     have hphase : weylPhase ω v x' = weylPhase ω v x := by
       simp only [weylPhase]
-      have hsum : (∑ i : ω, (v i).val * (x' i.1).val) = ∑ i : ω, (v i).val * (x i.1).val := by
+      have hsum : (∑ i : ω, (v i).val * (x' i.val).val) = ∑ i : ω, (v i).val * (x i.val).val := by
         refine Finset.sum_congr rfl fun i _ ↦ ?_
-        rw [hx i.1 i.2]
+        rw [hx i.val i.property]
       rw [hsum]
     have hshift : weylShift ω u x' = z' ↔ weylShift ω u x = z := by
       constructor <;> intro heq <;> funext i

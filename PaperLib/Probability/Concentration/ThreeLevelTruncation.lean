@@ -42,6 +42,11 @@ iterated logarithm:
   domination, and asymptotic variance convergence for `smallCentered`.
 - `ProbabilityTheory.ae_tendsto_sum_sub_smallCentered_div_atTop`: almost-sure
   `o(√(n * log (log n)))` approximation of partial sums by `smallCentered`.
+
+## References
+
+* Ashwin Ram, Aaditya Ramdas, *An Asymptotic Law of the Iterated Logarithm for
+  $\mathrm{KL}_{\inf}$*, arXiv:2602.05259 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -87,7 +92,7 @@ end iIndepFun
 
 /-- Numerical bound `Real.exp 3 < 21` ensuring `3 < log u` and `1 < log (log u)` for `u ≥ 21`. -/
 lemma exp_three_lt_twenty_one : Real.exp 3 < (21 : ℝ) := by
-  calc Real.exp 3 = (Real.exp 1) ^ 3 := by rw [← Real.exp_nat_mul]; norm_num
+  calc Real.exp 3 = (Real.exp 1) ^ 3 := by rw [← Real.exp_natCast_mul]; norm_num
     _ < (27183 / 10000 : ℝ) ^ 3 :=
       pow_lt_pow_left₀ (lt_trans Real.exp_one_lt_d9 (by norm_num)) (Real.exp_pos _).le (by norm_num)
     _ < 21 := by norm_num

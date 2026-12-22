@@ -35,6 +35,12 @@ and symmetric quadratic sums, proved under standard Lean axioms.
 * `AnalyticOnNhd.eq_zero_of_quadratic_sum_eq_zero`: vanishing of entire real-analytic functions
   `f₁, f₂, f₃ : ℝ → ℝ` with `f₁ 0 = 0`, `f₃ 0 = 0`, and
   `f₁ (u₁ ^ 2) + f₂ ((u₁ ^ 2 + u₂ ^ 2) ^ 2) + f₃ (u₂ ^ 2) = 0`.
+
+## References
+
+* Renato Vizuete, Julien M. Hendrickx, *Path-Based Conditions for the Identifiability of
+  Non-additive Nonlinear Networks with Full Measurements*, arXiv:2510.20537 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -149,7 +155,7 @@ private lemma exp_series_imag_axis_zero {q : ℝ} (a : ℕ × ℕ → ℝ)
         _ ≤ Real.exp (C * (m + n : ℝ)) := Real.exp_le_exp.mpr
             (by have := mul_le_mul_of_nonneg_right hlam (by positivity : 0 ≤ R + 1)
                 dsimp [C]; linarith)
-        _ = r ^ (m + n) := by dsimp [r]; rw [← Real.exp_nat_mul]; push_cast; ring_nf
+        _ = r ^ (m + n) := by dsimp [r]; rw [← exp_natCast_mul]; push_cast; ring_nf
       exact mul_le_mul_of_nonneg_left h1 (abs_nonneg _)
     exact (hasDerivAt_tsum_of_isPreconnected (hsum_abs r (Real.exp_pos C)) Metric.isOpen_ball
       (Convex.isPreconnected (convex_ball 0 R)) hg hg'
@@ -361,7 +367,7 @@ private lemma multilinear_pair_diag_expansion :
       dsimp [extC]; split_ifs with hj
       · exact (hc' ⟨j, hj⟩).trans (mul_le_mul_of_nonneg_left hQ' (Nat.cast_nonneg _))
       · rw [abs_zero]; positivity
-    refine ⟨fun m ↦ (if m.1 = 0 then 0 else extC c₁ (m.1 - 1)) + extC c₂ m.1,
+    refine ⟨fun m ↦ (if m.val = 0 then 0 else extC c₁ (m.val - 1)) + extC c₂ m.val,
       fun x y ↦ ?_, fun m ↦ ?_⟩
     · have hdecomp : Q (fun _ ↦ (x, y)) =
           x * Q₁ (fun _ ↦ (x, y)) + y * Q₂ (fun _ ↦ (x, y)) := by
@@ -384,7 +390,7 @@ private lemma multilinear_pair_diag_expansion :
           (fun j : ℕ ↦ extC c₁ j * x ^ (j + 1) * y ^ (k + 1 - (j + 1))) (k + 1), Finset.mul_sum]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
         simp only [extC, j.isLt, ↓reduceDIte]
-        rw [show k + 1 - (j.1 + 1) = k - j.1 by omega]; ring
+        rw [show k + 1 - (j.val + 1) = k - j.val by omega]; ring
       have hsum2 : ∑ m ∈ Finset.range (k + 2), extC c₂ m * x ^ m * y ^ (k + 1 - m) =
           y * ∑ j : Fin (k + 1), c₂ j * x ^ (j : ℕ) * y ^ (k - (j : ℕ)) := by
         rw [Finset.sum_range_succ]
@@ -393,7 +399,7 @@ private lemma multilinear_pair_diag_expansion :
           Finset.mul_sum]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
         simp only [extC, j.isLt, ↓reduceDIte]
-        rw [show k + 1 - j.1 = (k - j.1) + 1 by omega, pow_succ]; ring
+        rw [show k + 1 - j.val = (k - j.val) + 1 by omega, pow_succ]; ring
       rw [hsum1, hsum2]
     · rcases m with ⟨_ | j, hm⟩
       · simpa using hext_bound c₂ Q₂ hc₂_norm hQ₂_norm 0
@@ -406,7 +412,7 @@ private lemma multilinear_pair_diag_expansion :
             rw [Nat.choose_succ_succ, Nat.cast_add, add_mul]
 
 private def sigmaFinEquivProd : (Σ k : ℕ, Fin (k + 1)) ≃ ℕ × ℕ where
-  toFun x := (x.2.1, x.1 - x.2.1)
+  toFun x := (x.2.val, x.1 - x.2.val)
   invFun p := ⟨p.1 + p.2, ⟨p.1, Nat.lt_succ_of_le (Nat.le_add_right p.1 p.2)⟩⟩
   left_inv x := by
     rcases x with ⟨k, ⟨j, hj⟩⟩
@@ -475,7 +481,7 @@ private lemma power_series_pair_expansion {f : ℝ × ℝ → ℝ} (hf : Analyti
           dsimp [R] at hxy; linarith)
       _ < r := hr₀_lt
   have hg_sum : Summable (fun z : (Σ k : ℕ, Fin (k + 1)) ↦
-      c z.1 z.2 * x ^ z.2.1 * y ^ (z.1 - z.2.1)) := by
+      c z.1 z.2 * x ^ z.2.val * y ^ (z.1 - z.2.val)) := by
     refine Summable.of_norm_bounded hsigma_sum ?_
     rintro ⟨k, ⟨j, hj⟩⟩
     have hj_le : j ≤ k := Nat.lt_succ_iff.mp hj
@@ -525,7 +531,7 @@ theorem eq_zero_of_exp_pair_eq_zero {q : ℝ} (hq : Irrational q) (hq_pos : 0 < 
   have hb_sum : Summable (fun p : ℕ × ℕ ↦ |b p|) := by
     refine Summable.of_nonneg_of_le (fun _ ↦ abs_nonneg _) (fun p ↦ ?_) ha_sum
     have hexp : Real.exp (lam p * u₀) = (Real.exp (q * u₀)) ^ p.1 * (Real.exp u₀) ^ p.2 := by
-      dsimp [lam]; rw [add_mul, Real.exp_add, ← Real.exp_nat_mul, ← Real.exp_nat_mul]; ring_nf
+      dsimp [lam]; rw [add_mul, Real.exp_add, ← exp_natCast_mul, ← exp_natCast_mul]; ring_nf
     rw [abs_mul, abs_of_pos (Real.exp_pos _), hexp, pow_add]
     exact mul_le_mul_of_nonneg_left
       (mul_le_mul (pow_le_pow_left₀ (Real.exp_nonneg _) hqu₀_exp.le _)
@@ -546,7 +552,7 @@ theorem eq_zero_of_exp_pair_eq_zero {q : ℝ} (hq : Irrational q) (hq_pos : 0 < 
         ∑' p : ℕ × ℕ, a p * (Real.exp (q * (u₀ - t))) ^ p.1 * (Real.exp (u₀ - t)) ^ p.2 := by
       refine tsum_congr fun p ↦ ?_
       dsimp [b, lam]
-      rw [← Real.exp_nat_mul, ← Real.exp_nat_mul, mul_assoc (a p), ← Real.exp_add,
+      rw [← exp_natCast_mul, ← exp_natCast_mul, mul_assoc (a p), ← Real.exp_add,
         mul_assoc (a p), ← Real.exp_add]
       congr 2; ring
     rw [hsum_eq, ← hfx]

@@ -459,7 +459,7 @@ private lemma bucket_card_le_of_large_sieve
         (B_diag * (R.card : ℝ) + C_err * (R.card : ℝ) ^ 2 * M ^ (-D_err)) := by
     have hsq_exp : ((R.card : ℝ) * Real.exp (-C_det * lam)) ^ 2 =
         (R.card : ℝ) ^ 2 * Real.exp (-2 * C_det * lam) := by
-      rw [mul_pow, ← Real.exp_nat_mul]; congr 2; push_cast; ring
+      rw [mul_pow, ← Real.exp_natCast_mul]; congr 2; push_cast; ring
     rw [← hsq_exp]
     refine hlhs.trans (hsieve.trans ?_)
     have hbr_le : ((A₂ + 1) + 8 / (A₁ * lam ^ 2)) * (R.card : ℝ) +

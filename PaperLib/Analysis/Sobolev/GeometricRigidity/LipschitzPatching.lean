@@ -304,7 +304,7 @@ private theorem ChartParams.norm_yCenter_le {n : ℕ} (P : ChartParams n) (k : �
   have habs : ∀ a : Fin (n - 1), |P.yCenter k α a| ≤ P.H₀ / 2 := fun a ↦ by
     change |-P.H₀ / 2 + ((α a : ℝ) + 1 / 2) * P.d k| ≤ P.H₀ / 2
     have hd := P.d_pos k; have hα0 : (0 : ℝ) ≤ (α a : ℝ) := Nat.cast_nonneg _
-    have hα1 : (α a : ℝ) + 1 ≤ (P.m₀ : ℝ) * (2 : ℝ) ^ k := by exact_mod_cast (α a).2
+    have hα1 : (α a : ℝ) + 1 ≤ (P.m₀ : ℝ) * (2 : ℝ) ^ k := by exact_mod_cast (α a).isLt
     have hmul : ((P.m₀ : ℝ) * (2 : ℝ) ^ k) * P.d k = P.H₀ := by
       unfold ChartParams.d; have hm := P.m₀_cast_pos.ne'
       have h2 : (2 : ℝ) ^ k ≠ 0 := by positivity
@@ -317,7 +317,7 @@ private theorem ChartParams.tCenter_bounds {n : ℕ} (P : ChartParams n) (k : �
     P.H₀ * (2⁻¹ : ℝ) ^ (k + 1) < P.tCenter k j ∧ P.tCenter k j < P.H₀ * (2⁻¹ : ℝ) ^ k := by
   unfold ChartParams.tCenter
   have hd := P.d_pos k; have hj0 : (0 : ℝ) ≤ (j : ℝ) := Nat.cast_nonneg _
-  have hj1 : (j : ℝ) + 1 ≤ (P.m₀ : ℝ) := by exact_mod_cast j.2
+  have hj1 : (j : ℝ) + 1 ≤ (P.m₀ : ℝ) := by exact_mod_cast j.isLt
   have hmd : (P.m₀ : ℝ) * (P.d k / 2) = P.H₀ * (2⁻¹ : ℝ) ^ (k + 1) := by
     unfold ChartParams.d; have hm := P.m₀_cast_pos.ne'; rw [pow_succ]; field_simp [hm]
   have hhalf : P.H₀ * (2⁻¹ : ℝ) ^ (k + 1) + P.H₀ * (2⁻¹ : ℝ) ^ (k + 1) =
@@ -633,7 +633,7 @@ private theorem ChartParams.outer_overlap_bound {n : ℕ} (P : ChartParams n)
             have : ((α₂ a : ℕ) : ℝ) < ((α₀ a : ℕ) + Mα : ℕ) := by push_cast; linarith
             have : (α₂ a : ℕ) < (α₀ a : ℕ) + Mα := by exact_mod_cast this
             omega
-          have hval := congrArg (fun f ↦ (f a).1) hφ
+          have hval := congrArg (fun f ↦ (f a).val) hφ
           simp only [φ, dite_eq_left hlt₁, dite_eq_left hlt₂] at hval; ext; omega
         exact (Finset.card_le_card_of_injOn φ (fun _ _ ↦ Finset.mem_univ _) hinj).trans_eq
           (by simp)
@@ -707,23 +707,23 @@ private theorem ChartParams.sum_integral_Bout_le {n : ℕ} (P : ChartParams n)
 
 private theorem ChartParams.dist_vert_le {n : ℕ} (P : ChartParams n) (k : ℕ)
     (α : Fin (n - 1) → Fin (P.m₀ * 2 ^ k)) (j : Fin (P.m₀ - 1)) :
-    dist (P.cCenter k α ⟨j.1, by have := P.m₀_pos; omega⟩)
-      (P.cCenter k α ⟨j.1 + 1, by have := P.m₀_pos; omega⟩) ≤ P.rin k / 2 := by
+    dist (P.cCenter k α ⟨j.val, by have := P.m₀_pos; omega⟩)
+      (P.cCenter k α ⟨j.val + 1, by have := P.m₀_pos; omega⟩) ≤ P.rin k / 2 := by
   unfold ChartParams.cCenter; rw [P.e.symm.isometry.dist_eq, dist_eq_norm]
-  have h1 : ‖P.zCenter k α ⟨j.1, by have := P.m₀_pos; omega⟩ -
-      P.zCenter k α ⟨j.1 + 1, by have := P.m₀_pos; omega⟩‖ ≤ P.d k / 2 := by
+  have h1 : ‖P.zCenter k α ⟨j.val, by have := P.m₀_pos; omega⟩ -
+      P.zCenter k α ⟨j.val + 1, by have := P.m₀_pos; omega⟩‖ ≤ P.d k / 2 := by
     refine (norm_withLpProd_le _).trans ?_
-    have hsnd : (P.zCenter k α ⟨j.1, by have := P.m₀_pos; omega⟩ -
-        P.zCenter k α ⟨j.1 + 1, by have := P.m₀_pos; omega⟩).snd = 0 := sub_self _
-    have hfst : |(P.zCenter k α ⟨j.1, by have := P.m₀_pos; omega⟩ -
-        P.zCenter k α ⟨j.1 + 1, by have := P.m₀_pos; omega⟩).fst| = P.d k / 2 := by
-      change |(P.γ (P.yCenter k α) + P.tCenter k ⟨j.1, _⟩) -
-        (P.γ (P.yCenter k α) + P.tCenter k ⟨j.1 + 1, _⟩)| = P.d k / 2
+    have hsnd : (P.zCenter k α ⟨j.val, by have := P.m₀_pos; omega⟩ -
+        P.zCenter k α ⟨j.val + 1, by have := P.m₀_pos; omega⟩).snd = 0 := sub_self _
+    have hfst : |(P.zCenter k α ⟨j.val, by have := P.m₀_pos; omega⟩ -
+        P.zCenter k α ⟨j.val + 1, by have := P.m₀_pos; omega⟩).fst| = P.d k / 2 := by
+      change |(P.γ (P.yCenter k α) + P.tCenter k ⟨j.val, _⟩) -
+        (P.γ (P.yCenter k α) + P.tCenter k ⟨j.val + 1, _⟩)| = P.d k / 2
       unfold ChartParams.tCenter; push_cast
       rw [show P.γ (P.yCenter k α) +
-          (P.H₀ * (2⁻¹ : ℝ) ^ (k + 1) + ((j.1 : ℝ) + 1 / 2) * (P.d k / 2)) -
+          (P.H₀ * (2⁻¹ : ℝ) ^ (k + 1) + ((j.val : ℝ) + 1 / 2) * (P.d k / 2)) -
         (P.γ (P.yCenter k α) +
-          (P.H₀ * (2⁻¹ : ℝ) ^ (k + 1) + ((j.1 : ℝ) + 1 + 1 / 2) * (P.d k / 2))) =
+          (P.H₀ * (2⁻¹ : ℝ) ^ (k + 1) + ((j.val : ℝ) + 1 + 1 / 2) * (P.d k / 2))) =
         -(P.d k / 2) by ring, abs_neg, abs_of_pos (half_pos (P.d_pos k))]
     rw [hsnd, norm_zero, add_zero, hfst]
   have hLS : (2 : ℝ) ≤ (P.L + 1) * √(n : ℝ) := by nlinarith [P.one_le_L, P.sqrt_n_ge_one]
@@ -864,7 +864,7 @@ private theorem ChartParams.band_zero_root_bound {n : ℕ} (P : ChartParams n)
         have : wt β = 0 := Finset.sum_eq_zero fun a _ ↦ Nat.eq_zero_of_le_zero (hall a); omega
       rcases hex with ⟨a₀, ha₀⟩
       let β' : Fin (n - 1) → Fin (P.m₀ * 2 ^ 0) :=
-        Function.update β a₀ ⟨(β a₀ : ℕ) - 1, lt_trans (Nat.sub_lt ha₀ zero_lt_one) (β a₀).2⟩
+        Function.update β a₀ ⟨(β a₀ : ℕ) - 1, lt_trans (Nat.sub_lt ha₀ zero_lt_one) (β a₀).isLt⟩
       have hother : ∀ a ≠ a₀, β a = β' a := fun a hne ↦ (Function.update_of_ne hne _ β).symm
       have hst : (β a₀ : ℕ) = (β' a₀ : ℕ) + 1 := by simp only [β', Function.update_self]; omega
       have hwt' : wt β' = s := by
@@ -881,7 +881,7 @@ private theorem ChartParams.band_zero_root_bound {n : ℕ} (P : ChartParams n)
   have hwt_le : (wt α : ℝ) ≤ ((n - 1 : ℕ) * P.m₀ : ℝ) := by
     have h1 : wt α ≤ (n - 1) * P.m₀ :=
       (Finset.sum_le_sum fun a _ ↦ by
-        have := (α a).2; simp only [pow_zero, mul_one] at this; exact this.le).trans_eq (by simp)
+        have := (α a).isLt; simp only [pow_zero, mul_one] at this; exact this.le).trans_eq (by simp)
     exact_mod_cast h1
   exact (hind (wt α) α rfl).trans (mul_le_mul_of_nonneg_right hwt_le hc0)
 
@@ -1247,10 +1247,10 @@ theorem exists_hasGeometricRigidityBound_of_interior_ball_rigidity
   let e_b : Fin t_b.card ≃ {x // x ∈ t_b} := (Fintype.equivFinOfCardEq (Fintype.card_coe t_b)).symm
   let e_i : Fin t_i.card ≃ {y // y ∈ t_i} := (Fintype.equivFinOfCardEq (Fintype.card_coe t_i)).symm
   let V : Fin (t_b.card + t_i.card) → Set (EuclideanSpace ℝ (Fin n)) :=
-    Fin.addCases (fun idx ↦ W (e_b idx).1 (htb_sub _ (e_b idx).2))
-      (fun idx ↦ Metric.ball (e_i idx).1 (θ * ρ_int (e_i idx).1 (hti_sub _ (e_i idx).2)))
+    Fin.addCases (fun idx ↦ W (e_b idx).val (htb_sub _ (e_b idx).property))
+      (fun idx ↦ Metric.ball (e_i idx).val (θ * ρ_int (e_i idx).val (hti_sub _ (e_i idx).property)))
   let C_loc : Fin (t_b.card + t_i.card) → ℝ :=
-    Fin.addCases (fun idx ↦ C_b (e_b idx).1 (htb_sub _ (e_b idx).2)) (fun _ ↦ C₀)
+    Fin.addCases (fun idx ↦ C_b (e_b idx).val (htb_sub _ (e_b idx).property)) (fun _ ↦ C₀)
   refine exists_hasGeometricRigidityBound_of_finite_open_cover hconn hbdd (V := V) (C_loc := C_loc)
     (fun i ↦ Fin.addCases (motive := fun i ↦ IsOpen (V i))
       (fun idx ↦ by simp only [V, Fin.addCases_left]; exact hWopen _ _)
@@ -1278,9 +1278,10 @@ theorem exists_hasGeometricRigidityBound_of_interior_ball_rigidity
       (fun idx ↦ by simp only [V, C_loc, Fin.addCases_left]; exact hCb _ _ v Dv hv)
       (fun idx ↦ by
         simp only [V, C_loc, Fin.addCases_right]
-        have hsub : ballOpens (e_i idx).1 (ρ_int (e_i idx).1 (hti_sub _ (e_i idx).2)) ≤ U :=
+        have hsub : ballOpens (e_i idx).val (ρ_int (e_i idx).val (hti_sub _
+            (e_i idx).property)) ≤ U :=
           fun _ hx ↦ hρ_sub _ _ (mem_ballOpens.mp hx)
-        rcases hball (e_i idx).1 (hρ_pos _ _) v Dv (MemVectorW12.mono hv hsub) with ⟨R, hR, hbd⟩
+        rcases hball (e_i idx).val (hρ_pos _ _) v Dv (MemVectorW12.mono hv hsub) with ⟨R, hR, hbd⟩
         exact ⟨R, hR, hbd.trans (mul_le_mul_of_nonneg_left
           (setIntegral_mono_subset (hv.integrableOn_distSpecialOrthogonal_sq hbdd)
             (fun _ ↦ sq_nonneg _) (hρ_sub _ _)) hC₀.le)⟩) i)

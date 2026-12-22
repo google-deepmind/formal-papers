@@ -280,7 +280,7 @@ abbrev compactSupportedSections (F : X.Sheaf AddCommGrpCat.{u}) :
 /-- A global section `s` belongs to `Γ_c(X, F)` iff its global germ support is compact. -/
 theorem mem_compactSupportedSections_iff {F : X.Sheaf AddCommGrpCat.{u}}
     {s : F.obj.obj (op ⊤)} :
-    s ∈ compactSupportedSections F ↔ IsCompact (F.presheaf.sectionSupport ⊤ s) := by
+    s ∈ compactSupportedSections F ↔ IsCompact (F.presheaf.sectionSupport s) := by
   rw [mem_familySupportedSections_iff, FamilyOfSupports.mem_compact_iff]; rfl
 
 /-- Monotonicity of `Γ_Φ(X, F)` in the family of supports `Φ`. -/
@@ -325,7 +325,7 @@ noncomputable def familySupportedSectionsFunctor (Φ : FamilyOfSupports X) :
   obj F := AddCommGrpCat.of (familySupportedSections Φ F)
   map {F G} f := AddCommGrpCat.ofHom <|
     ((f.hom.app (op ⊤)).hom.comp (familySupportedSections Φ F).subtype).codRestrict
-      (familySupportedSections Φ G) fun s ↦ map_mem_familySupportedSections f s.2
+      (familySupportedSections Φ G) fun s ↦ map_mem_familySupportedSections f s.property
   map_id _ := by ext; rfl
   map_comp _ _ := by ext; rfl
 
@@ -341,7 +341,7 @@ noncomputable def familySupportedSectionsFunctor (Φ : FamilyOfSupports X) :
 theorem coe_familySupportedSectionsFunctor_map_apply (Φ : FamilyOfSupports X)
     {F G : X.Sheaf AddCommGrpCat.{u}} (f : F ⟶ G) (s : familySupportedSections Φ F) :
     dsimp% (Subtype.val (p := (· ∈ familySupportedSections Φ G))
-      ((familySupportedSectionsFunctor Φ).map f s) = f.hom.app (op ⊤) s.1) := rfl
+      ((familySupportedSectionsFunctor Φ).map f s) = f.hom.app (op ⊤) s.val) := rfl
 
 /-- `familySupportedSectionsFunctor Φ` is an additive functor. -/
 instance additive_familySupportedSectionsFunctor (Φ : FamilyOfSupports X) :
@@ -368,18 +368,18 @@ theorem exact_map_familySupportedSectionsFunctor (Φ : FamilyOfSupports X)
   rw [ShortComplex.ab_exact_iff]
   intro s₂ hs₂
   obtain ⟨s₁, hs₁⟩ :=
-    TopCat.Sheaf.sections_exact_of_left_exact hT ‹_› s₂.1 (congrArg Subtype.val hs₂)
+    TopCat.Sheaf.sections_exact_of_left_exact hT ‹_› s₂.val (congrArg Subtype.val hs₂)
   have hstalk : ∀ x : X,
       Function.Injective ((stalkFunctor AddCommGrpCat.{u} x).map T.f.hom) := fun x ↦ by
     rw [← AddCommGrpCat.mono_iff_injective]
     exact TopCat.Presheaf.stalk_mono_of_mono T.f x
   have hsupp : T.X₁.presheaf.globalSectionSupport s₁ =
-      T.X₂.presheaf.globalSectionSupport s₂.1 := by
+      T.X₂.presheaf.globalSectionSupport s₂.val := by
     rw [← hs₁]
     exact (globalSectionSupport_app_eq_of_stalkFunctor_map_injective T.f.hom hstalk s₁).symm
   refine ⟨⟨s₁, ?_⟩, Subtype.ext hs₁⟩
   rw [mem_familySupportedSections_iff, hsupp]
-  exact mem_familySupportedSections_iff.mp s₂.2
+  exact mem_familySupportedSections_iff.mp s₂.property
 
 /-- For `Φ = ⊤` (all closed subsets of `X`), `Γ_⊤(X, F) = ⊤`. -/
 @[simp] theorem familySupportedSections_top (F : X.Sheaf AddCommGrpCat.{u}) :
@@ -479,7 +479,7 @@ noncomputable def familySupportedSubmoduleFunctor (Φ : FamilyOfSupports X) :
   obj F := ModuleCat.of R (familySupportedSubmodule R Φ F)
   map {F G} f := ModuleCat.ofHom <|
     ((f.hom.app (op ⊤)).hom.comp (familySupportedSubmodule R Φ F).subtype).codRestrict
-      (familySupportedSubmodule R Φ G) fun s ↦ map_mem_familySupportedSubmodule f s.2
+      (familySupportedSubmodule R Φ G) fun s ↦ map_mem_familySupportedSubmodule f s.property
   map_id _ := by ext; rfl
   map_comp _ _ := by ext; rfl
 
@@ -495,7 +495,7 @@ noncomputable def familySupportedSubmoduleFunctor (Φ : FamilyOfSupports X) :
 theorem coe_familySupportedSubmoduleFunctor_map_apply (Φ : FamilyOfSupports X)
     {F G : X.Sheaf (ModuleCat.{u} R)} (f : F ⟶ G) (s : familySupportedSubmodule R Φ F) :
     dsimp% (Subtype.val (p := (· ∈ familySupportedSubmodule R Φ G))
-      ((familySupportedSubmoduleFunctor R Φ).map f s) = f.hom.app (op ⊤) s.1) := rfl
+      ((familySupportedSubmoduleFunctor R Φ).map f s) = f.hom.app (op ⊤) s.val) := rfl
 
 /-- `familySupportedSubmoduleFunctor R Φ` is an additive functor. -/
 instance additive_familySupportedSubmoduleFunctor (Φ : FamilyOfSupports X) :
@@ -526,20 +526,20 @@ theorem exact_map_familySupportedSubmoduleFunctor (Φ : FamilyOfSupports X)
   have hV : (T'.map V).Exact := hT.map_of_mono_of_preservesKernel V inferInstance inferInstance
   have hfV : Mono (T'.map V).f := inferInstanceAs (Mono (V.map T'.f))
   obtain ⟨s₁, hs₁⟩ :=
-    TopCat.Sheaf.sections_exact_of_left_exact hV hfV s₂.1 (congrArg Subtype.val hs₂)
+    TopCat.Sheaf.sections_exact_of_left_exact hV hfV s₂.val (congrArg Subtype.val hs₂)
   let s₁' : T.X₁.obj.obj (op ⊤) := s₁
-  have hs₁' : T.f.hom.app (op ⊤) s₁' = s₂.1 := hs₁
+  have hs₁' : T.f.hom.app (op ⊤) s₁' = s₂.val := hs₁
   have hstalk : ∀ x : X,
       Function.Injective ((stalkFunctor (ModuleCat.{u} R) x).map T.f.hom) := fun x ↦ by
     rw [← ModuleCat.mono_iff_injective]
     exact TopCat.Presheaf.stalk_mono_of_mono T.f x
   have hsupp : T.X₁.presheaf.globalSectionSupport s₁' =
-      T.X₂.presheaf.globalSectionSupport s₂.1 := by
+      T.X₂.presheaf.globalSectionSupport s₂.val := by
     rw [← hs₁']
     exact (globalSectionSupport_app_eq_of_stalkFunctor_map_injective T.f.hom hstalk s₁').symm
   refine ⟨⟨s₁', ?_⟩, Subtype.ext hs₁'⟩
   rw [mem_familySupportedSubmodule_iff, hsupp]
-  exact mem_familySupportedSubmodule_iff.mp s₂.2
+  exact mem_familySupportedSubmodule_iff.mp s₂.property
 
 /-- For `Φ = ⊤` (all closed subsets), `Γ_⊤(X, F) = ⊤` for module sheaves. -/
 @[simp] theorem familySupportedSubmodule_top (F : X.Sheaf (ModuleCat.{u} R)) :

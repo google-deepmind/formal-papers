@@ -56,6 +56,11 @@ counterexamples:
   `MeasureTheory.not_exp_tail_wassersteinEDist_two_expOneMeasure`,
   `MeasureTheory.exists_heavyTail_probabilityMeasure_not_hasLightTail`,
   `MeasureTheory.exists_gaussianReal_empiricalWassersteinConcentration_witness`
+
+## References
+
+* Irina Wang, Cole Becker, Bart Van Parys, Bartolomeo Stellato, *Mean Robust Optimization*,
+  arXiv:2207.10820 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -527,7 +532,7 @@ private lemma exists_cutoff_tail_sum_stretched_exp {E : Type*} [NormedAddCommGro
       (integrable_const (Real.exp (θ * L) ^ N)).mono' hF_meas.aestronglyMeasurable
         (ae_of_all μN fun d ↦ by
           rw [Real.norm_of_nonneg (hF_nn d)]; dsimp only [F]
-          rw [← Real.exp_sum, ← Real.exp_nat_mul]
+          rw [← Real.exp_sum, ← Real.exp_natCast_mul]
           refine Real.exp_le_exp.2 ?_
           calc ∑ k : Fin N, θ * W (d k) ≤ ∑ _k : Fin N, θ * L :=
                 Finset.sum_le_sum fun k _ ↦ mul_le_mul_of_nonneg_left (hW_le_L (d k)) hθ_pos.le
@@ -539,7 +544,7 @@ private lemma exists_cutoff_tail_sum_stretched_exp {E : Type*} [NormedAddCommGro
       calc ∫ d, F d ∂μN = (∫ u, Real.exp (θ * W u) ∂P) ^ N := hprod
         _ ≤ (Real.exp (θ * δ / 4)) ^ N :=
             pow_le_pow_left₀ (integral_nonneg fun _ ↦ (Real.exp_pos _).le) hmgf_le N
-        _ = Real.exp ((N : ℝ) * (θ * δ / 4)) := (Real.exp_nat_mul _ N).symm
+        _ = Real.exp ((N : ℝ) * (θ * δ / 4)) := (Real.exp_natCast_mul N _).symm
     have hF_ge : ∀ d ∈ E₂, Real.exp (θ * ((N : ℝ) * δ)) ≤ F d := fun d hd ↦ by
       dsimp only [F]; rw [← Real.exp_sum, ← Finset.mul_sum]
       exact Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left hd hθ_pos.le)

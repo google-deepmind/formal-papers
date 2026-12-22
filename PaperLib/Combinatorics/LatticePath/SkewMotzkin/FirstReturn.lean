@@ -25,6 +25,12 @@ restricted first-return characterizations for `IsSkewDyck`, `IsMotzkin`, and `Is
 - `Combinatorics.SkewMotzkinPath.isSkewDyck_iff_firstReturn`,
   `Combinatorics.SkewMotzkinPath.isMotzkin_iff_firstReturn`,
   `Combinatorics.SkewMotzkinPath.isDyck_iff_firstReturn`: first-return subclass characterizations.
+
+## References
+
+* Jean-Luc Baril, Sergey Kirgizov, *Lattice paths with a first return decomposition constrained
+  by the maximal height of a pattern*, arXiv:2110.02831 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -581,8 +587,8 @@ def firstReturnSplit (P : SkewMotzkinPath) : FirstReturnSum :=
   | Sum.inl () => 0
   | Sum.inr (Sum.inl γ) => flatCons γ
   | Sum.inr (Sum.inr (Sum.inl (α, β))) => archUD α β
-  | Sum.inr (Sum.inr (Sum.inr (Sum.inl α))) => archUL α.1 α.2
-  | Sum.inr (Sum.inr (Sum.inr (Sum.inr (α, γ)))) => archULF α.1 α.2 γ
+  | Sum.inr (Sum.inr (Sum.inr (Sum.inl α))) => archUL α.val α.property
+  | Sum.inr (Sum.inr (Sum.inr (Sum.inr (α, γ)))) => archULF α.val α.property γ
 
 private lemma firstReturnSplit_arch_down {tail : List SkewMotzkinStep}
     (hw : IsSkewMotzkinWord (.up :: tail)) {k : ℕ}
@@ -751,12 +757,13 @@ Motzkin path is uniquely `0`, `flatCons γ`, `archUD α β`, `archUL α hα`, or
     firstReturnEquiv.symm (Sum.inr (Sum.inr (Sum.inl (α, β)))) = archUD α β := rfl
 
 @[simp, grind =] theorem firstReturnEquiv_symm_archUL (α : {α : SkewMotzkinPath // α ≠ 0}) :
-    firstReturnEquiv.symm (Sum.inr (Sum.inr (Sum.inr (Sum.inl α)))) = archUL α.1 α.2 := rfl
+    firstReturnEquiv.symm (Sum.inr (Sum.inr (Sum.inr (Sum.inl α)))) =
+      archUL α.val α.property := rfl
 
 @[simp, grind =] theorem firstReturnEquiv_symm_archULF
     (α : {α : SkewMotzkinPath // α ≠ 0}) (γ : SkewMotzkinPath) :
     firstReturnEquiv.symm (Sum.inr (Sum.inr (Sum.inr (Sum.inr (α, γ))))) =
-      archULF α.1 α.2 γ := rfl
+      archULF α.val α.property γ := rfl
 
 @[simp, grind =] theorem firstReturnEquiv_zero :
     firstReturnEquiv 0 = Sum.inl () := (firstReturnEquiv.eq_symm_apply).mp rfl
@@ -791,8 +798,8 @@ Motzkin path is uniquely `0`, `flatCons γ`, `archUD α β`, `archUL α hα`, or
     | Sum.inl () => zero
     | Sum.inr (Sum.inl γ) => flat γ
     | Sum.inr (Sum.inr (Sum.inl (α, β))) => ud α β
-    | Sum.inr (Sum.inr (Sum.inr (Sum.inl α))) => ul α.1 α.2
-    | Sum.inr (Sum.inr (Sum.inr (Sum.inr (α, γ)))) => ulf α.1 α.2 γ
+    | Sum.inr (Sum.inr (Sum.inr (Sum.inl α))) => ul α.val α.property
+    | Sum.inr (Sum.inr (Sum.inr (Sum.inr (α, γ)))) => ulf α.val α.property γ
 
 /-- Structural induction on `SkewMotzkinPath` along the five-way first-return decomposition. -/
 @[expose] def firstReturnInduction {motive : SkewMotzkinPath → Sort*}
@@ -818,14 +825,14 @@ Motzkin path is uniquely `0`, `flatCons γ`, `archUD α β`, `archUL α hα`, or
     hP ▸ ud α β (firstReturnInduction zero flat ud ul ulf α)
       (firstReturnInduction zero flat ud ul ulf β)
   | Sum.inr (Sum.inr (Sum.inr (Sum.inl α))) =>
-    have hP : P = archUL α.1 α.2 := by rw [← hEq, hx, firstReturnEquiv_symm_archUL]
-    have hlt : α.1.length < P.length := by rw [hP, length_archUL]; omega
-    hP ▸ ul α.1 α.2 (firstReturnInduction zero flat ud ul ulf α.1)
+    have hP : P = archUL α.val α.property := by rw [← hEq, hx, firstReturnEquiv_symm_archUL]
+    have hlt : α.val.length < P.length := by rw [hP, length_archUL]; omega
+    hP ▸ ul α.val α.property (firstReturnInduction zero flat ud ul ulf α.val)
   | Sum.inr (Sum.inr (Sum.inr (Sum.inr (α, γ)))) =>
-    have hP : P = archULF α.1 α.2 γ := by rw [← hEq, hx, firstReturnEquiv_symm_archULF]
-    have hlt₁ : α.1.length < P.length := by rw [hP, length_archULF]; omega
+    have hP : P = archULF α.val α.property γ := by rw [← hEq, hx, firstReturnEquiv_symm_archULF]
+    have hlt₁ : α.val.length < P.length := by rw [hP, length_archULF]; omega
     have hlt₂ : γ.length < P.length := by rw [hP, length_archULF]; omega
-    hP ▸ ulf α.1 α.2 γ (firstReturnInduction zero flat ud ul ulf α.1)
+    hP ▸ ulf α.val α.property γ (firstReturnInduction zero flat ud ul ulf α.val)
       (firstReturnInduction zero flat ud ul ulf γ)
 termination_by P.length
 

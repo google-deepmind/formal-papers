@@ -1,6 +1,6 @@
 module
 
-public import PaperLib.Combinatorics.PermutationPattern.SmallPatterns
+public import PaperLib.Combinatorics.PermutationPattern.StackSort
 
 /-!
 # Right-Greedy Pattern-Avoiding Stack-Sorting and Knuth's Theorem
@@ -11,6 +11,7 @@ stack-sorting operator (`List.stackSortWithFuel`, `List.stackSortWithAux`, `List
 stack reachability and LIFO ordering invariants, reduction under `123`-avoidance when `321` is
 forbidden, the lift to `Equiv.Perm (Fin n)` (`Equiv.Perm.stackSortWith`, `Equiv.Perm.stackSortBy`,
 `Equiv.Perm.westStackSort`, `Equiv.Perm.pairMachineSort`, `Equiv.Perm.pairMachineSortable`),
+coincidence of the `{21}`-avoiding machine with West's recursive stack-sorting map (`StackSort`),
 Knuth's characterization of West-stack-sortable permutations via `231`-avoidance, and the
 canonical open conjecture of Baril, Cerbai, Khalil, and Vajnovszki on two-stack sorting.
 
@@ -24,19 +25,26 @@ canonical open conjecture of Baril, Cerbai, Khalil, and Vajnovszki on two-stack 
   `List.listAvoidsPattern_perm21_iff`.
 - **Right-greedy pattern-avoiding stack-sorting on `List ℕ`**: `List.stackSortWithFuel`,
   `List.stackSortWithAux`, `List.stackSortWith`, `List.stackSortWithAux_perm`,
-  `List.stackSortWith_perm`, `List.length_stackSortWith`, `List.Nodup.stackSortWith`.
+  `List.stackSortWith_perm`, `List.length_stackSortWith`, `List.Nodup.stackSortWith`,
+  `List.stackSortWith_perm21_eq_stackSort`.
 - **Stack invariants and reduction**: `List.StackSortReachable`,
   `List.stackSortWithAux_stack_avoids`, `List.idxOf_lt_of_above_in_stack`,
   `List.idxOf_lt_of_pop_step`, `List.stackSortWithAux_congr`, `List.stackSortWith_congr`,
   `List.stackSortWith_erase_perm321_of_avoids_perm123`.
 - **Permutation operators, Knuth's theorem, and open conjecture**: `Equiv.Perm.stackSortWith`,
-  `Equiv.Perm.stackSortBy`, `Equiv.Perm.westStackSort`, `Equiv.Perm.pairMachineSort`,
-  `Equiv.Perm.pairMachineSortable`, `Equiv.Perm.westStackSort_eq_one_iff_avoidsPattern_perm231`,
+  `Equiv.Perm.stackSortBy`, `Equiv.Perm.westStackSort`, `Equiv.Perm.westStackSort_eq_stackSort`,
+  `Equiv.Perm.pairMachineSort`, `Equiv.Perm.pairMachineSortable`,
+  `Equiv.Perm.westStackSort_eq_one_iff_avoidsPattern_perm231`,
   `Equiv.Perm.mem_pairMachineSortable_iff`, `Equiv.Perm.BarilCerbaiKhalilVajnovszkiConjecture`,
   `Equiv.Perm.barilCerbaiKhalilVajnovszkiConjecture_def`.
+
+## References
+
+* Christopher Bao, Giulio Cerbai, Yunseo Choi, Katelyn Gan, Owen Zhang, *On a conjecture on
+  pattern-avoiding machines*, arXiv:2308.09344 (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace List
 
@@ -45,13 +53,13 @@ section ListPattern
 /-- A list `l : List ℕ` contains the permutation pattern `π : PatternPerm` when there exists a
 strictly increasing index map `f : Fin π.size → Fin l.length` whose selected entries `l[(f i).val]`
 are order-isomorphic to `π.perm`. -/
-def ListContainsPattern (π : PatternPerm) (l : List ℕ) : Prop :=
+@[expose] def ListContainsPattern (π : PatternPerm) (l : List ℕ) : Prop :=
   ∃ f : Fin π.size → Fin l.length,
     StrictMono f ∧ IsOrderIsomorphic (fun i ↦ l[(f i).val]) π.perm
 
 /-- A list `l : List ℕ` avoids the permutation pattern `π : PatternPerm` when it does not contain
 `π`. -/
-def ListAvoidsPattern (π : PatternPerm) (l : List ℕ) : Prop :=
+@[expose] def ListAvoidsPattern (π : PatternPerm) (l : List ℕ) : Prop :=
   ¬ ListContainsPattern π l
 
 theorem listContainsPattern_def (π : PatternPerm) (l : List ℕ) :
@@ -264,28 +272,13 @@ theorem listAvoidsPattern_perm21_iff (l : List ℕ) :
   · rintro h ⟨i, j, hij, hlt⟩
     exact Nat.not_lt_of_ge (h i.val j.val i.isLt j.isLt hij) hlt
 
-private theorem listContainsPattern_perm231_triple {a b c : ℕ} (hab : a < b) (hbc : b < c) :
-    ListContainsPattern PatternPerm.perm231 [b, c, a] := by
-  let f : Fin PatternPerm.perm231.size → Fin 3 := fun i ↦ ⟨i.val, i.isLt⟩
-  refine ⟨f, fun _ _ hij ↦ hij, fun i j ↦ ?_⟩
-  fin_cases i <;> fin_cases j <;> dsimp only [f]
-  · exact ⟨fun h ↦ absurd h (lt_irrefl _), fun h ↦ absurd h (lt_irrefl _)⟩
-  · exact ⟨fun _ ↦ by decide, fun _ ↦ hbc⟩
-  · exact ⟨fun h ↦ absurd h (lt_asymm hab), fun h ↦ absurd h (by decide)⟩
-  · exact ⟨fun h ↦ absurd h (lt_asymm hbc), fun h ↦ absurd h (by decide)⟩
-  · exact ⟨fun h ↦ absurd h (lt_irrefl _), fun h ↦ absurd h (lt_irrefl _)⟩
-  · exact ⟨fun h ↦ absurd h (lt_asymm (hab.trans hbc)), fun h ↦ absurd h (by decide)⟩
-  · exact ⟨fun _ ↦ by decide, fun _ ↦ hab⟩
-  · exact ⟨fun _ ↦ by decide, fun _ ↦ hab.trans hbc⟩
-  · exact ⟨fun h ↦ absurd h (lt_irrefl _), fun h ↦ absurd h (lt_irrefl _)⟩
-
 end ListPattern
 
 section StackSort
 
 /-- Fuel-bounded structural recursion implementing right-greedy `T`-avoiding stack-sorting
 transitions so kernel reduction (`rfl` and `decide`) computes directly. -/
-def stackSortWithFuel (T : Finset PatternPerm) : ℕ → List ℕ → List ℕ → List ℕ
+@[expose] def stackSortWithFuel (T : Finset PatternPerm) : ℕ → List ℕ → List ℕ → List ℕ
   | 0, _, stk => stk
   | _ + 1, [], stk => stk
   | fuel + 1, x :: rem', stk =>
@@ -327,11 +320,11 @@ private theorem stackSortWithFuel_congr {T : Finset PatternPerm} :
 /-- Right-greedy `T`-avoiding stack-sorting auxiliary transition on `(rem, stk)`, pushing the next
 input item `x` whenever `stk = []` or `x :: stk` avoids every pattern in `T`, and otherwise
 popping the top element `y` of `stk` to the output. -/
-def stackSortWithAux (T : Finset PatternPerm) (rem stk : List ℕ) : List ℕ :=
+@[expose] def stackSortWithAux (T : Finset PatternPerm) (rem stk : List ℕ) : List ℕ :=
   stackSortWithFuel T (2 * rem.length + stk.length) rem stk
 
 /-- Right-greedy `T`-avoiding stack-sorting on `List ℕ`, starting with an empty stack. -/
-def stackSortWith (T : Finset PatternPerm) (l : List ℕ) : List ℕ :=
+@[expose] def stackSortWith (T : Finset PatternPerm) (l : List ℕ) : List ℕ :=
   stackSortWithAux T l []
 
 theorem stackSortWith_def (T : Finset PatternPerm) (l : List ℕ) :
@@ -717,268 +710,231 @@ private theorem avoids_singleton_perm21_iff (l : List ℕ) :
       l.Pairwise (· ≤ ·) := by
   simp only [Finset.mem_singleton, forall_eq, listAvoidsPattern_perm21_iff]
 
-private theorem not_pairwise_stackSortWithAux_perm21_imp {rem stk : List ℕ}
-    (hnodup : (stk.reverse ++ rem).Nodup)
-    (hstk : stk.Pairwise (· ≤ ·))
-    (hnot : ¬ (stackSortWithAux {PatternPerm.perm21} rem stk).Pairwise (· ≤ ·)) :
-    ListContainsPattern PatternPerm.perm231 (stk.reverse ++ rem) := by
+private def splitRun21 : List ℕ → List ℕ → List ℕ × List ℕ
+  | [], stk => ([], stk)
+  | x :: rem', [] => splitRun21 rem' [x]
+  | x :: rem', y :: stk' =>
+    if x ≤ y then splitRun21 rem' (x :: y :: stk')
+    else
+      let res := splitRun21 (x :: rem') stk'
+      (y :: res.1, res.2)
+termination_by rem stk => 2 * rem.length + stk.length
+
+private theorem stackSortWithAux_perm21_eq_splitRun21 {rem stk : List ℕ}
+    (hstk : stk.Pairwise (· ≤ ·)) :
+    stackSortWithAux {PatternPerm.perm21} rem stk =
+      (splitRun21 rem stk).1 ++ (splitRun21 rem stk).2 := by
   induction rem, stk using stackSortWithAux_rec (T := {PatternPerm.perm21}) with
   | nil stk =>
-    rw [stackSortWithAux_nil] at hnot
-    exact absurd hstk hnot
+    rw [stackSortWithAux_nil, splitRun21]
+    simp
   | push x rem' stk h ih =>
-    rw [stackSortWithAux_cons_of_push {PatternPerm.perm21} x rem' stk h] at hnot
-    have hstk' : (x :: stk).Pairwise (· ≤ ·) := by
-      rcases h with rfl | hall
-      · exact List.pairwise_singleton _ x
-      · exact (avoids_singleton_perm21_iff (x :: stk)).mp hall
-    have hnodup' : ((x :: stk).reverse ++ rem').Nodup := by
-      simpa [List.reverse_cons, List.append_assoc] using hnodup
-    simpa [List.reverse_cons, List.append_assoc] using ih hnodup' hstk' hnot
+    rw [stackSortWithAux_cons_of_push {PatternPerm.perm21} x rem' stk h]
+    cases stk with
+    | nil =>
+      rw [splitRun21]
+      exact ih (List.pairwise_singleton _ x)
+    | cons y stk' =>
+      have hpw : (x :: y :: stk').Pairwise (· ≤ ·) := by
+        rcases h with hnil | hall
+        · cases hnil
+        · exact (avoids_singleton_perm21_iff (x :: y :: stk')).mp hall
+      have hxy : x ≤ y := (List.pairwise_cons.mp hpw).1 y List.mem_cons_self
+      simp only [splitRun21, hxy, ↓reduceIte]
+      exact ih hpw
   | pop x y rem' stk' h ih =>
-    rw [stackSortWithAux_cons_of_pop {PatternPerm.perm21} x y rem' stk' h] at hnot
-    have hyx : y < x := by
-      by_contra hxy
-      have hle : x ≤ y := Nat.le_of_not_gt hxy
+    rw [stackSortWithAux_cons_of_pop {PatternPerm.perm21} x y rem' stk' h]
+    have hstk'_pw : stk'.Pairwise (· ≤ ·) := (List.pairwise_cons.mp hstk).2
+    have hnot_le : ¬ x ≤ y := fun hxy ↦ by
       have hcons : (x :: y :: stk').Pairwise (· ≤ ·) :=
         List.pairwise_cons.mpr ⟨fun z hz ↦ by
           rcases List.mem_cons.mp hz with rfl | hz'
-          · exact hle
-          · exact hle.trans ((List.pairwise_cons.mp hstk).1 z hz'), hstk⟩
+          · exact hxy
+          · exact hxy.trans ((List.pairwise_cons.mp hstk).1 z hz'), hstk⟩
       exact h ((avoids_singleton_perm21_iff (x :: y :: stk')).mpr hcons)
-    have hstk'_pw : stk'.Pairwise (· ≤ ·) := (List.pairwise_cons.mp hstk).2
-    have hsub : stk'.reverse ++ (x :: rem') <+ (y :: stk').reverse ++ (x :: rem') := by
-      simp only [List.reverse_cons, List.append_assoc, List.singleton_append]
-      exact (List.Sublist.refl stk'.reverse).append (List.sublist_cons_self y (x :: rem'))
-    by_cases hout : (stackSortWithAux {PatternPerm.perm21} (x :: rem') stk').Pairwise (· ≤ ·)
-    · rw [List.pairwise_cons] at hnot
-      have hnot_all : ¬ ∀ a ∈ stackSortWithAux {PatternPerm.perm21} (x :: rem') stk', y ≤ a :=
-        fun hall ↦ hnot ⟨hall, hout⟩
-      push Not at hnot_all
-      rcases hnot_all with ⟨a, ha_out, hay⟩
-      have ha_mem : a ∈ stk'.reverse ++ (x :: rem') := mem_stackSortWithAux.mp ha_out
-      have ha_not_stk' : a ∉ stk' := fun ha_stk' ↦
-        Nat.not_lt_of_ge ((List.pairwise_cons.mp hstk).1 a ha_stk') hay
-      have ha_ne_x : a ≠ x := fun hax ↦ by omega
-      have ha_rem' : a ∈ rem' := by
-        simp only [List.mem_append, List.mem_reverse, List.mem_cons] at ha_mem
-        rcases ha_mem with ha | rfl | ha
-        · exact absurd ha ha_not_stk'
-        · exact absurd rfl ha_ne_x
-        · exact ha
-      rcases List.append_of_mem ha_rem' with ⟨r₁, r₂, rfl⟩
-      have htriple_sub : [y, x, a] <+ (y :: stk').reverse ++ (x :: (r₁ ++ a :: r₂)) := by
-        simp only [List.reverse_cons, List.append_assoc, List.singleton_append]
-        exact (List.nil_sublist stk'.reverse).append
-          (List.Sublist.cons_cons y
-            (List.Sublist.cons_cons x
-              (List.sublist_append_of_sublist_right
-                (List.Sublist.cons_cons a (List.nil_sublist r₂)))))
-      exact (listContainsPattern_perm231_triple hay hyx).of_sublist htriple_sub
-    · exact (ih (hnodup.sublist hsub) hstk'_pw hout).of_sublist hsub
+    simp only [splitRun21, hnot_le, ↓reduceIte]
+    simpa using congrArg (y :: ·) (ih hstk'_pw)
 
-private theorem idxOf_lt_of_in_stack_before_larger {rem stk r₁ r₂ r₃ : List ℕ} {b c a : ℕ}
-    (hnodup : (stk.reverse ++ rem).Nodup)
-    (hstk : stk.Pairwise (· ≤ ·))
-    (hb : b ∈ stk)
-    (hbc : b < c)
-    (hrem : rem = r₁ ++ c :: r₂ ++ a :: r₃) :
-    (stackSortWithAux {PatternPerm.perm21} rem stk).idxOf b <
-      (stackSortWithAux {PatternPerm.perm21} rem stk).idxOf a := by
-  induction rem, stk using stackSortWithAux_rec (T := {PatternPerm.perm21}) generalizing r₁ with
-  | nil stk =>
-    simp at hrem
-  | push x rem' stk h ih =>
-    rw [stackSortWithAux_cons_of_push {PatternPerm.perm21} x rem' stk h]
-    have hstk' : (x :: stk).Pairwise (· ≤ ·) := by
-      rcases h with rfl | hall
-      · cases hb
-      · exact (avoids_singleton_perm21_iff (x :: stk)).mp hall
-    have hxb : x ≤ b := (List.pairwise_cons.mp hstk').1 b hb
-    have hxc : x ≠ c := by omega
-    cases r₁ with
-    | nil =>
-      simp only [List.nil_append] at hrem
-      rcases List.cons.inj hrem with ⟨rfl, _⟩
-      exact absurd rfl hxc
-    | cons z r₁' =>
-      simp only [List.cons_append] at hrem
-      rcases List.cons.inj hrem with ⟨rfl, hrem'⟩
-      have hnodup' : ((x :: stk).reverse ++ rem').Nodup := by
-        simpa [List.reverse_cons, List.append_assoc] using hnodup
-      exact ih hnodup' hstk' (List.mem_cons_of_mem x hb) (r₁ := r₁') hrem'
-  | pop x y rem' stk' h ih =>
-    rw [stackSortWithAux_cons_of_pop {PatternPerm.perm21} x y rem' stk' h]
-    have hmid := List.nodup_middle.mp
-      (by simpa [List.reverse_cons, List.append_assoc] using hnodup :
-        (stk'.reverse ++ y :: (x :: rem')).Nodup)
-    have ⟨hy_not_mem, hnodup'⟩ := List.nodup_cons.mp hmid
-    rcases List.mem_cons.mp hb with rfl | hb'
-    · have hba : b ≠ a := by
-        intro hba; subst hba
-        apply hy_not_mem
-        simp [hrem]
-      rw [List.idxOf_cons_self,
-        List.idxOf_cons_ne (l := stackSortWithAux {PatternPerm.perm21} (x :: rem') stk') hba]
-      exact Nat.zero_lt_succ _
-    · have hstk'_pw : stk'.Pairwise (· ≤ ·) := (List.pairwise_cons.mp hstk).2
-      have hyb : y ≠ b := by
-        intro hyb; subst hyb
-        apply hy_not_mem
-        simp [hb']
-      have hya : y ≠ a := by
-        intro hya; subst hya
-        apply hy_not_mem
-        simp [hrem]
-      rw [List.idxOf_cons_ne (l := stackSortWithAux {PatternPerm.perm21} (x :: rem') stk') hyb,
-        List.idxOf_cons_ne (l := stackSortWithAux {PatternPerm.perm21} (x :: rem') stk') hya]
-      exact Nat.succ_lt_succ (ih hnodup' hstk'_pw hb' (r₁ := r₁) hrem)
+private theorem splitRun21_append (L R stk : List ℕ) :
+    splitRun21 (L ++ R) stk =
+      ((splitRun21 L stk).1 ++ (splitRun21 R (splitRun21 L stk).2).1,
+        (splitRun21 R (splitRun21 L stk).2).2) := by
+  match L, stk with
+  | [], stk => simp [splitRun21]
+  | x :: xs, [] =>
+    rw [List.cons_append, splitRun21, splitRun21]
+    exact splitRun21_append xs R [x]
+  | x :: xs, y :: stk' =>
+    rw [List.cons_append, splitRun21, splitRun21]
+    split_ifs with hxy
+    · exact splitRun21_append xs R (x :: y :: stk')
+    · have ih := splitRun21_append (x :: xs) R stk'
+      rw [List.cons_append] at ih
+      simp [ih]
+termination_by 2 * L.length + stk.length
 
-private theorem idxOf_lt_of_perm231_split {rem stk p₀ p₁ p₂ p₃ : List ℕ} {b c a : ℕ}
-    (hnodup : (stk.reverse ++ rem).Nodup)
-    (hstk : stk.Pairwise (· ≤ ·))
-    (hbc : b < c)
-    (hrem : rem = p₀ ++ b :: p₁ ++ c :: p₂ ++ a :: p₃) :
-    (stackSortWithAux {PatternPerm.perm21} rem stk).idxOf b <
-      (stackSortWithAux {PatternPerm.perm21} rem stk).idxOf a := by
-  induction rem, stk using stackSortWithAux_rec (T := {PatternPerm.perm21}) generalizing p₀ with
-  | nil stk =>
-    simp at hrem
-  | push x rem' stk h ih =>
-    rw [stackSortWithAux_cons_of_push {PatternPerm.perm21} x rem' stk h]
-    have hstk' : (x :: stk).Pairwise (· ≤ ·) := by
-      rcases h with rfl | hall
-      · exact List.pairwise_singleton _ x
-      · exact (avoids_singleton_perm21_iff (x :: stk)).mp hall
-    have hnodup' : ((x :: stk).reverse ++ rem').Nodup := by
-      simpa [List.reverse_cons, List.append_assoc] using hnodup
-    cases p₀ with
-    | nil =>
-      simp only [List.nil_append] at hrem
-      rcases List.cons.inj hrem with ⟨rfl, rfl⟩
-      exact idxOf_lt_of_in_stack_before_larger hnodup' hstk'
-        List.mem_cons_self hbc rfl
-    | cons z p₀' =>
-      simp only [List.cons_append] at hrem
-      rcases List.cons.inj hrem with ⟨rfl, hrem'⟩
-      exact ih hnodup' hstk' (p₀ := p₀') hrem'
-  | pop x y rem' stk' h ih =>
-    rw [stackSortWithAux_cons_of_pop {PatternPerm.perm21} x y rem' stk' h]
-    have hstk'_pw : stk'.Pairwise (· ≤ ·) := (List.pairwise_cons.mp hstk).2
-    have hmid := List.nodup_middle.mp
-      (by simpa [List.reverse_cons, List.append_assoc] using hnodup :
-        (stk'.reverse ++ y :: (x :: rem')).Nodup)
-    have ⟨hy_not_mem, hnodup'⟩ := List.nodup_cons.mp hmid
-    have hyb : y ≠ b := by
-      intro hyb; subst hyb
-      apply hy_not_mem
-      simp [hrem]
-    have hya : y ≠ a := by
-      intro hya; subst hya
-      apply hy_not_mem
-      simp [hrem]
-    rw [List.idxOf_cons_ne (l := stackSortWithAux {PatternPerm.perm21} (x :: rem') stk') hyb,
-      List.idxOf_cons_ne (l := stackSortWithAux {PatternPerm.perm21} (x :: rem') stk') hya]
-    exact Nat.succ_lt_succ (ih hnodup' hstk'_pw (p₀ := p₀) hrem)
+private theorem splitRun21_barrier {L s₀ stack : List ℕ}
+    (hL : ∀ x ∈ L, ∀ s ∈ stack, x ≤ s) (hs₀ : ∀ x ∈ s₀, ∀ s ∈ stack, x ≤ s) :
+    splitRun21 L (s₀ ++ stack) =
+      ((splitRun21 L s₀).1, (splitRun21 L s₀).2 ++ stack) := by
+  match L, s₀ with
+  | [], s₀ => simp [splitRun21]
+  | x :: xs, [] =>
+    have hxs : ∀ y ∈ xs, ∀ s ∈ stack, y ≤ s := fun y hy ↦ hL y (List.mem_cons_of_mem x hy)
+    have hx : ∀ s ∈ stack, x ≤ s := hL x List.mem_cons_self
+    cases stack with
+    | nil => simp
+    | cons a s =>
+      have hxa : x ≤ a := hx a List.mem_cons_self
+      simp only [List.nil_append, splitRun21, hxa, ↓reduceIte]
+      exact splitRun21_barrier (s₀ := [x]) (stack := a :: s) hxs fun y hy ↦ by
+        rcases List.mem_singleton.mp hy with rfl; exact hx
+  | x :: xs, a :: s₀' =>
+    rw [List.cons_append, splitRun21, splitRun21]
+    split_ifs with hxa
+    · have hxs : ∀ y ∈ xs, ∀ s ∈ stack, y ≤ s := fun y hy ↦ hL y (List.mem_cons_of_mem x hy)
+      have hx : ∀ s ∈ stack, x ≤ s := hL x List.mem_cons_self
+      exact splitRun21_barrier hxs fun y hy ↦ by
+        rcases List.mem_cons.mp hy with rfl | hy'
+        · exact hx
+        · exact hs₀ y hy'
+    · have hrec := splitRun21_barrier hL (fun y hy ↦ hs₀ y (List.mem_cons_of_mem a hy))
+      exact Prod.ext (by simp [hrec]) (by simp [hrec])
+termination_by 2 * L.length + s₀.length
 
-private theorem split_of_one_index {l : List ℕ} {i : ℕ} (hi : i < l.length) :
-    ∃ p₀ p₁ : List ℕ, l = p₀ ++ l[i] :: p₁ := by
-  induction l generalizing i with
-  | nil => simp at hi
-  | cons x l' ih =>
-    cases i with
-    | zero => exact ⟨[], l', rfl⟩
-    | succ i' =>
-      rcases ih (Nat.lt_of_succ_lt_succ hi) with ⟨p₀, p₁, h⟩
-      exact ⟨x :: p₀, p₁, congrArg (x :: ·) h⟩
+private theorem splitRun21_pop_stack_push {m : ℕ} {R sL stack : List ℕ}
+    (hsL : ∀ x ∈ sL, x < m) (hstack : ∀ s ∈ stack, m ≤ s) :
+    splitRun21 (m :: R) (sL ++ stack) =
+      (sL ++ (splitRun21 R (m :: stack)).1, (splitRun21 R (m :: stack)).2) := by
+  induction sL with
+  | nil =>
+    cases stack with
+    | nil => simp [splitRun21]
+    | cons a s =>
+      have hma : m ≤ a := hstack a List.mem_cons_self
+      simp [splitRun21, hma]
+  | cons a s ih =>
+    have ham : ¬ m ≤ a := Nat.not_le_of_gt (hsL a List.mem_cons_self)
+    have hs : ∀ x ∈ s, x < m := fun x hx ↦ hsL x (List.mem_cons_of_mem a hx)
+    simp only [List.cons_append, splitRun21, ham, ↓reduceIte, ih hs]
 
-private theorem split_of_two_indices {l : List ℕ} {i j : ℕ}
-    (hij : i < j) (hj : j < l.length) :
-    ∃ p₀ p₁ p₂ : List ℕ, l = p₀ ++ l[i] :: p₁ ++ l[j] :: p₂ := by
-  induction l generalizing i j with
-  | nil => simp at hj
-  | cons x l' ih =>
-    cases i with
-    | zero =>
-      cases j with
-      | zero => omega
-      | succ j' =>
-        rcases split_of_one_index (Nat.lt_of_succ_lt_succ hj) with ⟨p₁, p₂, h⟩
-        exact ⟨[], p₁, p₂, congrArg (x :: ·) h⟩
-    | succ i' =>
-      cases j with
-      | zero => omega
-      | succ j' =>
-        rcases ih (Nat.lt_of_succ_lt_succ hij) (Nat.lt_of_succ_lt_succ hj) with ⟨p₀, p₁, p₂, h⟩
-        exact ⟨x :: p₀, p₁, p₂, congrArg (x :: ·) h⟩
+private theorem mem_splitRun21_snd {L s₀ : List ℕ} {y : ℕ}
+    (hy : y ∈ (splitRun21 L s₀).2) : y ∈ L ∨ y ∈ s₀ := by
+  match L, s₀ with
+  | [], s₀ => simp only [splitRun21] at hy; exact Or.inr hy
+  | x :: xs, [] =>
+    rw [splitRun21] at hy
+    rcases mem_splitRun21_snd hy with h1 | h2
+    · exact Or.inl (List.mem_cons_of_mem x h1)
+    · simp only [List.mem_singleton] at h2; subst h2; exact Or.inl List.mem_cons_self
+  | x :: xs, a :: s =>
+    rw [splitRun21] at hy
+    split_ifs at hy
+    · rcases mem_splitRun21_snd hy with h1 | h2
+      · exact Or.inl (List.mem_cons_of_mem x h1)
+      · rcases List.mem_cons.mp h2 with rfl | h2'
+        · exact Or.inl List.mem_cons_self
+        · exact Or.inr h2'
+    · rcases mem_splitRun21_snd hy with h1 | h2
+      · exact Or.inl h1
+      · exact Or.inr (List.mem_cons_of_mem a h2)
+termination_by 2 * L.length + s₀.length
 
-private theorem split_of_three_indices {l : List ℕ} {i j k : ℕ}
-    (hij : i < j) (hjk : j < k) (hk : k < l.length) :
-    ∃ p₀ p₁ p₂ p₃ : List ℕ, l = p₀ ++ l[i] :: p₁ ++ l[j] :: p₂ ++ l[k] :: p₃ := by
-  induction l generalizing i j k with
-  | nil => simp at hk
-  | cons x l' ih =>
-    cases i with
-    | zero =>
-      cases j with
-      | zero => omega
-      | succ j' =>
-        cases k with
-        | zero => omega
-        | succ k' =>
-          rcases split_of_two_indices (Nat.lt_of_succ_lt_succ hjk) (Nat.lt_of_succ_lt_succ hk) with
-            ⟨p₁, p₂, p₃, h⟩
-          exact ⟨[], p₁, p₂, p₃, congrArg (x :: ·) h⟩
-    | succ i' =>
-      cases j with
-      | zero => omega
-      | succ j' =>
-        cases k with
-        | zero => omega
-        | succ k' =>
-          rcases ih (Nat.lt_of_succ_lt_succ hij) (Nat.lt_of_succ_lt_succ hjk)
-            (Nat.lt_of_succ_lt_succ hk) with ⟨p₀, p₁, p₂, p₃, h⟩
-          exact ⟨x :: p₀, p₁, p₂, p₃, congrArg (x :: ·) h⟩
+private theorem splitRun21_eq_stackSort_aux :
+    ∀ (n : ℕ) (l : List ℕ), l.length ≤ n →
+      (splitRun21 l []).1 ++ (splitRun21 l []).2 = l.stackSort
+  | 0, l, hlen => by
+    have hl : l = [] := List.eq_nil_of_length_eq_zero (Nat.eq_zero_of_le_zero hlen)
+    subst hl; simp [splitRun21]
+  | n + 1, l, hlen => by
+    match hsp : l.splitMax with
+    | (_, none, _) =>
+      have hl : l = [] := (splitMax_eq_none_iff l).mp (by rw [hsp])
+      subst hl; simp [splitRun21]
+    | (L, some m, R) =>
+      have hLlen : L.length ≤ n := Nat.lt_succ_iff.mp ((splitMax_left_length_lt hsp).trans_le hlen)
+      have hRlen : R.length ≤ n :=
+        Nat.lt_succ_iff.mp ((splitMax_right_length_lt hsp).trans_le hlen)
+      have hcat : L ++ m :: R = l := splitMax_append_eq hsp
+      have hLlt : ∀ x ∈ L, x < m := fun _ hx ↦ splitMax_left_lt hsp hx
+      have hRle : ∀ x ∈ R, x ≤ m := fun _ hx ↦ splitMax_right_le hsp hx
+      have hsL_lt : ∀ x ∈ (splitRun21 L []).2, x < m := fun x hx ↦ by
+        rcases mem_splitRun21_snd hx with hxL | hx0
+        · exact hLlt x hxL
+        · cases hx0
+      have hpop := splitRun21_pop_stack_push (R := R) (stack := []) hsL_lt
+        (fun _ hs ↦ False.elim (List.not_mem_nil hs))
+      have hbar := splitRun21_barrier (L := R) (s₀ := []) (stack := [m])
+        (fun x hx _ hs ↦ by simp only [List.mem_singleton] at hs; subst hs; exact hRle x hx)
+        (fun _ hs ↦ False.elim (List.not_mem_nil hs))
+      simp only [List.append_nil, List.nil_append] at hpop hbar
+      have ihL := splitRun21_eq_stackSort_aux n L hLlen
+      have ihR := splitRun21_eq_stackSort_aux n R hRlen
+      rw [← hcat, splitRun21_append, hpop, hbar]
+      dsimp only
+      rw [stackSort_append_max_append L R m hLlt hRle, ← ihL, ← ihR]
+      simp only [List.append_assoc]
 
-private theorem le_of_pairwise_of_idxOf_lt {s : List ℕ} (hpw : s.Pairwise (· ≤ ·))
-    {a b : ℕ} (ha : a ∈ s) (hb : b ∈ s) (hlt : s.idxOf b < s.idxOf a) : b ≤ a := by
-  have hia : s.idxOf a < s.length := List.idxOf_lt_length_iff.mpr ha
-  have hib : s.idxOf b < s.length := List.idxOf_lt_length_iff.mpr hb
-  have hle := List.pairwise_iff_getElem.mp hpw (s.idxOf b) (s.idxOf a) hib hia hlt
-  rwa [List.getElem_idxOf hib, List.getElem_idxOf hia] at hle
+/-- At the singleton pattern `21`, `List.stackSortWith {PatternPerm.perm21}` coincides with
+West's recursive stack-sorting map `List.stackSort`. -/
+theorem stackSortWith_perm21_eq_stackSort (l : List ℕ) :
+    stackSortWith {PatternPerm.perm21} l = l.stackSort := by
+  rw [stackSortWith_def, stackSortWithAux_perm21_eq_splitRun21 List.Pairwise.nil]
+  exact splitRun21_eq_stackSort_aux l.length l le_rfl
+
+private theorem listContainsPattern_perm231_iff (l : List ℕ) :
+    ListContainsPattern PatternPerm.perm231 l ↔
+      ∃ (i j k : ℕ) (hij : i < j) (hjk : j < k) (hk : k < l.length),
+        l[k] < l[i] ∧ l[i] < l[j] := by
+  let p₀ : Fin PatternPerm.perm231.size := ⟨0, by decide⟩
+  let p₁ : Fin PatternPerm.perm231.size := ⟨1, by decide⟩
+  let p₂ : Fin PatternPerm.perm231.size := ⟨2, by decide⟩
+  constructor
+  · rintro ⟨f, hf, hiso⟩
+    exact ⟨(f p₀).val, (f p₁).val, (f p₂).val,
+      hf (by decide : p₀ < p₁), hf (by decide : p₁ < p₂), (f p₂).isLt,
+      (hiso p₂ p₀).mpr (by decide), (hiso p₀ p₁).mpr (by decide)⟩
+  · rintro ⟨i, j, k, hij, hjk, hk, hki, hij_val⟩
+    let fi : Fin l.length := ⟨i, hij.trans (hjk.trans hk)⟩
+    let fj : Fin l.length := ⟨j, hjk.trans hk⟩
+    let fk : Fin l.length := ⟨k, hk⟩
+    let f : Fin PatternPerm.perm231.size → Fin l.length := ![fi, fj, fk]
+    refine ⟨f, fun a b hab ↦ ?_, fun a b ↦ ?_⟩
+    · fin_cases a <;> fin_cases b <;> simp_all [f, fi, fj, fk, hij.trans hjk]
+    · fin_cases a <;> fin_cases b <;>
+        dsimp only [f, fi, fj, fk, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+      · exact ⟨fun h ↦ absurd h (lt_irrefl _), fun h ↦ absurd h (lt_irrefl _)⟩
+      · exact ⟨fun _ ↦ by decide, fun _ ↦ hij_val⟩
+      · exact ⟨fun h ↦ absurd h (lt_asymm hki), fun h ↦ absurd h (by decide)⟩
+      · exact ⟨fun h ↦ absurd h (lt_asymm hij_val), fun h ↦ absurd h (by decide)⟩
+      · exact ⟨fun h ↦ absurd h (lt_irrefl _), fun h ↦ absurd h (lt_irrefl _)⟩
+      · exact ⟨fun h ↦ absurd h (lt_asymm (hki.trans hij_val)), fun h ↦ absurd h (by decide)⟩
+      · exact ⟨fun _ ↦ by decide, fun _ ↦ hki⟩
+      · exact ⟨fun _ ↦ by decide, fun _ ↦ hki.trans hij_val⟩
+      · exact ⟨fun h ↦ absurd h (lt_irrefl _), fun h ↦ absurd h (lt_irrefl _)⟩
+
+private theorem pairwise_le_iff_pairwise_lt_of_nodup {s : List ℕ} (hs : s.Nodup) :
+    s.Pairwise (· ≤ ·) ↔ s.Pairwise (· < ·) := by
+  induction s with
+  | nil => simp
+  | cons a t ih =>
+    have hcons := List.nodup_cons.mp hs
+    rw [List.pairwise_cons, List.pairwise_cons, ih hcons.2]
+    refine ⟨fun ⟨hle, hpw⟩ ↦ ⟨fun b hb ↦ lt_of_le_of_ne (hle b hb) ?_, hpw⟩,
+      fun ⟨hlt, hpw⟩ ↦ ⟨fun b hb ↦ (hlt b hb).le, hpw⟩⟩
+    rintro rfl
+    exact hcons.1 hb
 
 /-- Knuth's characterization on duplicate-free lists: West's stack-sorting operator
 `stackSortWith {perm21} l` produces a non-decreasing list iff `l` avoids `231`. -/
 theorem pairwise_stackSortWith_perm21_iff_listAvoidsPattern_perm231 {l : List ℕ} (hl : l.Nodup) :
     (stackSortWith {PatternPerm.perm21} l).Pairwise (· ≤ ·) ↔
       ListAvoidsPattern PatternPerm.perm231 l := by
-  rw [listAvoidsPattern_iff]
-  constructor
-  · intro hpw h231
-    rcases h231 with ⟨f, hf, hiso⟩
-    let i₀ : Fin PatternPerm.perm231.size := ⟨0, by decide⟩
-    let i₁ : Fin PatternPerm.perm231.size := ⟨1, by decide⟩
-    let i₂ : Fin PatternPerm.perm231.size := ⟨2, by decide⟩
-    have hij : (f i₀).val < (f i₁).val := hf (by decide : i₀ < i₁)
-    have hjk : (f i₁).val < (f i₂).val := hf (by decide : i₁ < i₂)
-    have hki : l[(f i₂).val] < l[(f i₀).val] := (hiso i₂ i₀).mpr (by decide)
-    have hij_val : l[(f i₀).val] < l[(f i₁).val] := (hiso i₀ i₁).mpr (by decide)
-    rcases split_of_three_indices hij hjk (f i₂).isLt with ⟨p₀, p₁, p₂, p₃, heq⟩
-    have hidx : (stackSortWith {PatternPerm.perm21} l).idxOf l[(f i₀).val] <
-        (stackSortWith {PatternPerm.perm21} l).idxOf l[(f i₂).val] := by
-      simpa [stackSortWith] using
-        idxOf_lt_of_perm231_split (rem := l) (stk := []) (by simpa using hl)
-          List.Pairwise.nil hij_val heq
-    have hb_mem : l[(f i₀).val] ∈ stackSortWith {PatternPerm.perm21} l :=
-      mem_stackSortWith.mpr (List.getElem_mem _)
-    have ha_mem : l[(f i₂).val] ∈ stackSortWith {PatternPerm.perm21} l :=
-      mem_stackSortWith.mpr (List.getElem_mem _)
-    exact Nat.not_lt_of_ge (le_of_pairwise_of_idxOf_lt hpw ha_mem hb_mem hidx) hki
-  · intro havoids
-    by_contra hnot
-    have h231 := not_pairwise_stackSortWithAux_perm21_imp (rem := l) (stk := [])
-      (by simpa using hl) List.Pairwise.nil hnot
-    exact havoids (by simpa using h231)
+  rw [stackSortWith_perm21_eq_stackSort,
+    pairwise_le_iff_pairwise_lt_of_nodup (List.nodup_stackSort hl),
+    List.pairwise_lt_stackSort_iff hl, listAvoidsPattern_iff, listContainsPattern_perm231_iff]
+  push Not
+  rfl
 
 private theorem eq_of_perm_of_pairwise {s t : List ℕ} (hperm : s.Perm t)
     (hs : s.Pairwise (· ≤ ·)) (ht : t.Pairwise (· ≤ ·)) : s = t := by
@@ -1021,6 +977,30 @@ theorem stackSortWith_perm21_eq_range_iff_listAvoidsPattern_perm231 {n : ℕ} {l
   refine ⟨fun heq ↦ heq ▸ pairwise_range n, fun hpw ↦ ?_⟩
   exact eq_of_perm_of_pairwise ((stackSortWith_perm _ l).trans hperm) hpw (pairwise_range n)
 
+private theorem stackSort_map_of_strictMono {α β : Type*} [LinearOrder α] [LinearOrder β]
+    {f : α → β} (hf : StrictMono f) (l : List α) :
+    (l.map f).stackSort = l.stackSort.map f := by
+  match h : l.splitMax with
+  | (_, none, _) =>
+    have hl : l = [] := (splitMax_eq_none_iff l).mp (by rw [h])
+    subst hl; simp
+  | (L, some m, R) =>
+    have hLlen : L.length < l.length := splitMax_left_length_lt h
+    have hRlen : R.length < l.length := splitMax_right_length_lt h
+    have hcat : L ++ m :: R = l := splitMax_append_eq h
+    have hLlt : ∀ x ∈ L, x < m := fun _ hx ↦ splitMax_left_lt h hx
+    have hRle : ∀ x ∈ R, x ≤ m := fun _ hx ↦ splitMax_right_le h hx
+    have hLf : ∀ y ∈ L.map f, y < f m := by
+      rintro y hy; obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hy; exact hf (hLlt x hx)
+    have hRf : ∀ y ∈ R.map f, y ≤ f m := by
+      rintro y hy; obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hy; exact hf.monotone (hRle x hx)
+    rw [← hcat, List.map_append, List.map_cons,
+      List.stackSort_append_max_append (L.map f) (R.map f) (f m) hLf hRf,
+      List.stackSort_append_max_append L R m hLlt hRle,
+      stackSort_map_of_strictMono hf L, stackSort_map_of_strictMono hf R]
+    simp
+termination_by l.length
+
 end WestStackSortList
 
 end List
@@ -1031,7 +1011,7 @@ section StackSorting
 
 /-- Right-greedy `T`-avoiding stack-sorting operator on `Equiv.Perm (Fin n)`, computed via the
 one-line value list `[ω(0), ..., ω(n - 1)]`. -/
-def stackSortWith (T : Finset PatternPerm) {n : ℕ} (ω : Perm (Fin n)) : Perm (Fin n) :=
+@[expose] def stackSortWith (T : Finset PatternPerm) {n : ℕ} (ω : Perm (Fin n)) : Perm (Fin n) :=
   let l := List.ofFn fun j : Fin n ↦ (ω j).val
   let s := List.stackSortWith T l
   have hs_len : s.length = n := (List.length_stackSortWith T l).trans List.length_ofFn
@@ -1068,7 +1048,7 @@ def stackSortWith (T : Finset PatternPerm) {n : ℕ} (ω : Perm (Fin n)) : Perm 
   rfl
 
 /-- Right-greedy `σ`-avoiding stack-sorting operator `stackSortWith {σ}` on `Equiv.Perm (Fin n)`. -/
-def stackSortBy (σ : PatternPerm) {n : ℕ} (ω : Perm (Fin n)) : Perm (Fin n) :=
+@[expose] def stackSortBy (σ : PatternPerm) {n : ℕ} (ω : Perm (Fin n)) : Perm (Fin n) :=
   stackSortWith {σ} ω
 
 theorem stackSortBy_def (σ : PatternPerm) {n : ℕ} (ω : Perm (Fin n)) :
@@ -1076,15 +1056,32 @@ theorem stackSortBy_def (σ : PatternPerm) {n : ℕ} (ω : Perm (Fin n)) :
 
 /-- West's classical stack-sorting operator (`21`-avoiding right-greedy stack) on
 `Equiv.Perm (Fin n)`. -/
-def westStackSort {n : ℕ} (ω : Perm (Fin n)) : Perm (Fin n) :=
+@[expose] def westStackSort {n : ℕ} (ω : Perm (Fin n)) : Perm (Fin n) :=
   stackSortBy PatternPerm.perm21 ω
 
 theorem westStackSort_def {n : ℕ} (ω : Perm (Fin n)) :
     westStackSort ω = stackSortBy PatternPerm.perm21 ω := rfl
 
+/-- West's `{perm21}`-avoiding right-greedy stack-sorting operator coincides with
+`Equiv.Perm.stackSort`. -/
+theorem westStackSort_eq_stackSort {n : ℕ} (ω : Perm (Fin n)) :
+    westStackSort ω = ω.stackSort := by
+  ext i
+  have hofFn : (List.ofFn fun j : Fin n ↦ (ω j).val) =
+      ((List.finRange n).map ω).map Fin.val :=
+    List.ext_getElem (by simp) (fun j hj _ ↦ by simp)
+  have hlist : List.stackSortWith {PatternPerm.perm21}
+      (List.ofFn fun j : Fin n ↦ (ω j).val) =
+      ((List.finRange n).map ω.stackSort).map Fin.val := by
+    rw [List.stackSortWith_perm21_eq_stackSort, hofFn,
+      List.stackSort_map_of_strictMono Fin.val_strictMono, ← map_finRange_stackSort]
+  have hget := congrArg (fun l : List ℕ ↦ l[i.val]?) hlist
+  change ((stackSortWith {PatternPerm.perm21} ω) i).val = (ω.stackSort i).val
+  simpa [val_stackSortWith, List.getElem?_eq_getElem] using hget
+
 /-- Two-stack sorting machine `S_{σ,τ}` composing a `{σ, τ}`-avoiding stack with West's
 `21`-avoiding stack. -/
-def pairMachineSort (σ τ : PatternPerm) {n : ℕ} (ω : Perm (Fin n)) : Perm (Fin n) :=
+@[expose] def pairMachineSort (σ τ : PatternPerm) {n : ℕ} (ω : Perm (Fin n)) : Perm (Fin n) :=
   westStackSort (stackSortWith {σ, τ} ω)
 
 theorem pairMachineSort_def (σ τ : PatternPerm) {n : ℕ} (ω : Perm (Fin n)) :
@@ -1092,7 +1089,7 @@ theorem pairMachineSort_def (σ τ : PatternPerm) {n : ℕ} (ω : Perm (Fin n)) 
 
 /-- The finset of permutations in `Perm (Fin n)` sortable by the two-stack machine
 `pairMachineSort σ τ`. -/
-def pairMachineSortable (n : ℕ) (σ τ : PatternPerm) : Finset (Perm (Fin n)) :=
+@[expose] def pairMachineSortable (n : ℕ) (σ τ : PatternPerm) : Finset (Perm (Fin n)) :=
   Finset.univ.filter fun ω ↦ pairMachineSort σ τ ω = 1
 
 @[simp, grind =] theorem mem_pairMachineSortable {n : ℕ} {σ τ : PatternPerm}
@@ -1100,43 +1097,11 @@ def pairMachineSortable (n : ℕ) (σ τ : PatternPerm) : Finset (Perm (Fin n)) 
     ω ∈ pairMachineSortable n σ τ ↔ pairMachineSort σ τ ω = 1 := by
   simp [pairMachineSortable]
 
-private theorem ofFn_perm_perm_range {n : ℕ} (ω : Perm (Fin n)) :
-    (List.ofFn fun j : Fin n ↦ (ω j).val).Perm (List.range n) := by
-  have hnodup₁ : (List.ofFn fun j : Fin n ↦ (ω j).val).Nodup :=
-    List.nodup_ofFn.mpr (Fin.val_injective.comp ω.injective)
-  have hnodup₂ : (List.range n).Nodup := List.nodup_range
-  refine (List.perm_ext_iff_of_nodup hnodup₁ hnodup₂).mpr fun x ↦ ?_
-  simp only [List.mem_ofFn, List.mem_range]
-  refine ⟨fun ⟨j, hj⟩ ↦ hj ▸ (ω j).isLt, fun hx ↦ ?_⟩
-  refine ⟨ω.symm ⟨x, hx⟩, ?_⟩
-  simp
-
 /-- **Knuth's Theorem**: a permutation `ω : Equiv.Perm (Fin n)` is sorted to the identity by
 West's stack-sorting operator `westStackSort` iff `ω` avoids the pattern `231`. -/
 theorem westStackSort_eq_one_iff_avoidsPattern_perm231 {n : ℕ} (ω : Perm (Fin n)) :
     westStackSort ω = 1 ↔ ω.AvoidsPattern PatternPerm.perm231 := by
-  rw [westStackSort_def, stackSortBy_def, ← List.listAvoidsPattern_ofFn_iff,
-    ← List.stackSortWith_perm21_eq_range_iff_listAvoidsPattern_perm231 (ofFn_perm_perm_range ω)]
-  rw [Equiv.Perm.ext_iff]
-  constructor
-  · intro h
-    refine List.ext_getElem ?_ fun i hi₁ hi₂ ↦ ?_
-    · rw [List.length_stackSortWith, List.length_ofFn, List.length_range]
-    · have hi : i < n := by rwa [List.length_range] at hi₂
-      have hval := congrArg Fin.val (h ⟨i, hi⟩)
-      simpa [List.getElem_range] using hval
-  · intro h i
-    ext
-    have hi : i.val < (List.stackSortWith {PatternPerm.perm21}
-        (List.ofFn fun j : Fin n ↦ (ω j).val)).length := by
-      rw [List.length_stackSortWith, List.length_ofFn]; exact i.isLt
-    calc
-      (stackSortWith {PatternPerm.perm21} ω i).val =
-          (List.stackSortWith {PatternPerm.perm21}
-            (List.ofFn fun j : Fin n ↦ (ω j).val))[i.val]'hi := rfl
-      _ = (List.range n)[i.val]'(by rw [List.length_range]; exact i.isLt) := by
-          simp [h]
-      _ = i.val := List.getElem_range (by rw [List.length_range]; exact i.isLt)
+  rw [westStackSort_eq_stackSort, stackSort_eq_one_iff_avoidsPattern_perm231]
 
 /-- Characterization of permutations sortable by the two-stack machine `pairMachineSort σ τ`:
 `ω` is sortable iff `stackSortWith {σ, τ} ω` avoids `231`. -/

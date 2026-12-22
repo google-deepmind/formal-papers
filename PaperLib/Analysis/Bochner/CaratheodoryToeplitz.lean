@@ -1,13 +1,14 @@
 module
 
 public import TauCeti.Analysis.Bochner.Herglotz
-public import TauCeti.Analysis.Complex.Herglotz
+public import TauCeti.Analysis.Complex.Herglotz.Basic
+public import TauCeti.Analysis.Complex.Herglotz.WeakConvergence
 
+import Mathlib.Analysis.Analytic.Uniqueness
 import TauCeti.Analysis.Complex.Poisson.Series
-import TauCeti.Analysis.Fourier.Pontryagin.Uniqueness
 
 /-!
-# Uniqueness of Circle Moment Measures, Toeplitz Positivity, and the Carathéodory–Toeplitz Theorem
+# Canonical Herglotz Measures, Toeplitz Positivity, and the Carathéodory–Toeplitz Theorem
 
 This module develops the operational and matrix-analytic theory of positive-definite sequences on
 `ℤ` and holomorphic functions with nonnegative real part on the open unit disk `Metric.ball 0 1`,
@@ -18,16 +19,16 @@ representation theorem (`TauCeti.Analysis.Complex.Herglotz`):
    `TauCeti.principalToeplitz φ N` is the `N × N` matrix with entries `φ (j - k)`;
    `TauCeti.caratheodoryExtension c : ℤ → ℂ` sends `0` to `2 * (c 0).re`, `-n` to `c n`, and `n`
    to `conj (c n)` for `n ≥ 1`.
-2. **Uniqueness of circle moment measures and canonical Herglotz measures**:
-   finite Borel measures on `Circle` are uniquely determined by their integer moments
-   (`MeasureTheory.Measure.ext_of_forall_integral_zpow_eq`), upgrading Herglotz's theorem to `∃!`
-   and yielding `TauCeti.herglotzMeasure φ` with its full operational calculus.
+2. **Canonical Herglotz measures and operational calculus**:
+   upgrading Herglotz's theorem to `∃!` via
+   `MeasureTheory.Measure.ext_of_forall_integral_circle_zpow_eq` and yielding
+   `TauCeti.herglotzMeasure φ` with its full operational calculus.
 3. **Finite principal Toeplitz characterization of positive definiteness on `ℤ`**:
    `TauCeti.IsPositiveDefiniteSub φ` holds iff every `principalToeplitz φ N` is positive
    semidefinite.
-4. **Schwarz–Herglotz power series, Poisson real-part formula, and Herglotz measure uniqueness**:
+4. **Schwarz–Herglotz power series, Poisson real-part formula, and imaginary-shift uniqueness**:
    power-series `HasSum` for `((z : ℂ) + w) / ((z : ℂ) - w)` and `μ.herglotzTransform`, Poisson
-   real-part formula, and uniqueness of both the imaginary shift and representing measure.
+   real-part formula, and joint uniqueness of imaginary shift and representing measure.
 5. **The four-way Carathéodory–Toeplitz theorem**:
    `List.TFAE` and pairwise `iff`s connecting Toeplitz positivity, positive definiteness of
    `caratheodoryExtension c`, circle measure representation (with uniqueness formula
@@ -42,14 +43,13 @@ representation theorem (`TauCeti.Analysis.Complex.Herglotz`):
 * `TauCeti.principalToeplitz`, `TauCeti.caratheodoryExtension`, `TauCeti.herglotzMeasure`:
   finite `N × N` principal Toeplitz matrices, Carathéodory Hermitian extensions, and canonical
   Herglotz representing measures on `Circle`.
-* `MeasureTheory.Measure.ext_of_forall_integral_zpow_eq`, `TauCeti.herglotz_existsUnique`,
-  `TauCeti.herglotz_probabilityMeasure`: moment uniqueness and `∃!` Herglotz theorems.
+* `TauCeti.herglotz_existsUnique`, `TauCeti.herglotz_probabilityMeasure`: `∃!` Herglotz theorems.
 * `TauCeti.isPositiveDefiniteSub_iff_forall_posSemidef_principalToeplitz`,
   `TauCeti.isPositiveDefiniteSub_iff_forall_toeplitz_sum_nonneg`: finite Toeplitz positivity.
 * `TauCeti.hasSum_schwarzHerglotzKernel`, `MeasureTheory.Measure.hasSum_herglotzTransform`,
   `MeasureTheory.Measure.re_herglotzTransform_eq_integral_poisson`,
-  `MeasureTheory.Measure.eq_zero_and_eq_of_herglotzTransform_eq`,
-  `MeasureTheory.Measure.ext_of_herglotzTransform_eq`: Schwarz–Herglotz series and uniqueness.
+  `MeasureTheory.Measure.eq_zero_and_eq_of_herglotzTransform_eq`: Schwarz–Herglotz series and
+  imaginary-shift uniqueness.
 * `TauCeti.caratheodory_toeplitz_tfae`,
   `TauCeti.forall_posSemidef_caratheodoryExtension_iff_summable_re_nonneg`,
   `TauCeti.isPositiveDefiniteSub_caratheodoryExtension_iff_exists_measure`,
@@ -62,48 +62,17 @@ representation theorem (`TauCeti.Analysis.Complex.Herglotz`):
   `TauCeti.not_posSemidef_principalToeplitz_two_pow_natAbs`,
   `TauCeti.not_isPositiveDefiniteSub_two_pow_natAbs`,
   `TauCeti.exists_hermitian_pos_at_zero_not_isPositiveDefiniteSub_int`: witnesses on `ℤ`.
+
+## References
+
+* Giorgio Picci, Bin Zhu, *Approximation of stationary processes and Toeplitz Spectra*,
+  arXiv:2009.05758 (2020) (source licensed under CC0 1.0).
 -/
 
 public section
 
 open Complex ComplexConjugate Filter Finset MeasureTheory Metric Set
 open scoped ComplexOrder ENNReal Matrix NNReal Topology
-
-/-! ### Uniqueness of Circle Moment Measures -/
-
-namespace MeasureTheory.Measure
-
-/-- Two finite Borel measures on `Circle` with identical integer moments
-`∫ z : Circle, (z : ℂ) ^ n ∂μ` for all `n : ℤ` are equal. -/
-theorem ext_of_forall_integral_zpow_eq {μ ν : Measure Circle} [IsFiniteMeasure μ]
-    [IsFiniteMeasure ν]
-    (h : ∀ n : ℤ, ∫ z : Circle, (z : ℂ) ^ n ∂μ = ∫ z : Circle, (z : ℂ) ^ n ∂ν) :
-    μ = ν := by
-  borelize (PontryaginDual (Multiplicative ℤ))
-  let μf : FiniteMeasure Circle := ⟨μ, inferInstance⟩
-  let νf : FiniteMeasure Circle := ⟨ν, inferInstance⟩
-  have hmap : μf.map TauCeti.circleEquivPontryaginDualInt =
-      νf.map TauCeti.circleEquivPontryaginDualInt := by
-    apply FiniteMeasure.ext_of_forall_pontryaginMeasureTransform_eq
-    intro n
-    rw [FiniteMeasure.pontryaginMeasureTransform_map_circleEquivPontryaginDualInt,
-      FiniteMeasure.pontryaginMeasureTransform_map_circleEquivPontryaginDualInt]
-    exact h n
-  have hmeas : μ.map TauCeti.circleEquivPontryaginDualInt =
-      ν.map TauCeti.circleEquivPontryaginDualInt := by
-    have h0 := congrArg FiniteMeasure.toMeasure hmap
-    rwa [FiniteMeasure.toMeasure_map, FiniteMeasure.toMeasure_map] at h0
-  have hinv := congrArg (Measure.map TauCeti.circleEquivPontryaginDualInt.symm) hmeas
-  rwa [Measure.map_map (map_continuous TauCeti.circleEquivPontryaginDualInt.symm).measurable
-      (map_continuous TauCeti.circleEquivPontryaginDualInt).measurable,
-    Measure.map_map (map_continuous TauCeti.circleEquivPontryaginDualInt.symm).measurable
-      (map_continuous TauCeti.circleEquivPontryaginDualInt).measurable,
-    show (TauCeti.circleEquivPontryaginDualInt.symm : _ → Circle) ∘
-        TauCeti.circleEquivPontryaginDualInt = id
-      from funext TauCeti.circleEquivPontryaginDualInt.left_inv,
-    Measure.map_id, Measure.map_id] at hinv
-
-end MeasureTheory.Measure
 
 namespace TauCeti
 
@@ -226,7 +195,7 @@ end Defs
 section HerglotzMeasure
 
 private lemma continuous_circle_zpow (n : ℤ) : Continuous fun z : Circle ↦ (z : ℂ) ^ n :=
-  (continuous_subtype_val.comp (continuous_zpow (G := Circle) n)).congr
+  (continuous_subtypeVal.comp (continuous_zpow (G := Circle) n)).congr
     fun z ↦ Circle.coe_zpow z n
 
 /-- **Herglotz's theorem with uniqueness.** A sequence `φ : ℤ → ℂ` is positive definite on `ℤ`
@@ -239,7 +208,8 @@ theorem herglotz_existsUnique (φ : ℤ → ℂ) :
     (isPositiveDefiniteSub_iff_exists_isFiniteMeasure_integral_zpow_eq φ).mpr ⟨μ, hμ, hrep⟩⟩
   obtain ⟨μ, hμ, hrep⟩ := exists_isFiniteMeasure_integral_zpow_eq φ hφ
   refine ⟨μ, ⟨hμ, hrep⟩, fun ν ⟨hν, hνrep⟩ ↦ ?_⟩
-  exact @Measure.ext_of_forall_integral_zpow_eq ν μ hν hμ fun n ↦ (hνrep n).symm.trans (hrep n)
+  exact @Measure.ext_of_forall_integral_circle_zpow_eq ν μ hν hμ fun n ↦
+    (hνrep n).symm.trans (hrep n)
 
 /-- **Normalized Herglotz theorem with uniqueness.** A sequence `φ : ℤ → ℂ` is positive definite
 with `φ 0 = 1` if and only if there exists a unique Borel probability measure `μ` on `Circle`
@@ -315,7 +285,7 @@ theorem eq_herglotzMeasure {φ : ℤ → ℂ} {μ : Measure Circle} [IsFiniteMea
   have hφ : IsPositiveDefiniteSub φ :=
     (isPositiveDefiniteSub_iff_exists_isFiniteMeasure_integral_zpow_eq φ).mpr
       ⟨μ, inferInstance, hrep⟩
-  apply Measure.ext_of_forall_integral_zpow_eq
+  apply Measure.ext_of_forall_integral_circle_zpow_eq
   intro n
   rw [← hrep n, integral_zpow_herglotzMeasure hφ n]
 
@@ -609,8 +579,8 @@ theorem _root_.MeasureTheory.Measure.re_herglotzTransform_eq_integral_poisson
   have hsub : ∀ z : Circle, (z : ℂ) - w ≠ 0 := fun z hz ↦
     (mem_ball_zero_iff.mp hw).ne' (by rw [← sub_eq_zero.mp hz, Circle.norm_coe])
   have hcont : Continuous fun z : Circle ↦ ((z : ℂ) + w) / ((z : ℂ) - w) :=
-    (continuous_subtype_val.add continuous_const).div
-      (continuous_subtype_val.sub continuous_const) hsub
+    (continuous_subtypeVal.add continuous_const).div
+      (continuous_subtypeVal.sub continuous_const) hsub
   have hint : Integrable (fun z : Circle ↦ ((z : ℂ) + w) / ((z : ℂ) - w)) μ :=
     hcont.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   rw [μ.herglotzTransform_def, ← reCLM_apply, ← reCLM.integral_comp_comm hint]
@@ -631,42 +601,8 @@ theorem _root_.MeasureTheory.Measure.eq_zero_and_eq_of_herglotzTransform_eq
   have h0 := h 0 (mem_ball_self zero_lt_one)
   rw [μ.herglotzTransform_zero, ν.herglotzTransform_zero] at h0
   have hβ : β = 0 := by simpa using (congrArg Complex.im h0).symm
-  refine ⟨hβ, ?_⟩
-  have hF : ∀ w ∈ Metric.ball (0 : ℂ) 1, μ.herglotzTransform w = ν.herglotzTransform w :=
-    fun w hw ↦ by simpa [hβ] using h w hw
-  have hcoeff := eq_of_forall_ball_hasSum (F := μ.herglotzTransform)
-    (fun w hw ↦ μ.hasSum_herglotzTransform hw)
-    (fun w hw ↦ hF w hw ▸ ν.hasSum_herglotzTransform hw)
-  apply Measure.ext_of_forall_integral_zpow_eq
-  intro k
-  have hneg (n : ℕ) (hn : n ≠ 0) :
-      ∫ z : Circle, (z : ℂ) ^ (-(n : ℤ)) ∂μ = ∫ z : Circle, (z : ℂ) ^ (-(n : ℤ)) ∂ν := by
-    have hn_eq := congrFun hcoeff n
-    simp only [hn, ↓reduceIte] at hn_eq
-    exact mul_left_cancel₀ two_ne_zero hn_eq
-  rcases lt_trichotomy k 0 with hk | rfl | hk
-  · obtain ⟨n, rfl⟩ : ∃ n : ℕ, k = -(n : ℤ) := ⟨k.natAbs, by omega⟩
-    exact hneg n (by omega)
-  · have h0_eq := congrFun hcoeff 0
-    simp only [↓reduceIte, ofReal_inj] at h0_eq
-    simp [h0_eq]
-  · obtain ⟨n, rfl⟩ : ∃ n : ℕ, k = (n : ℤ) := ⟨k.natAbs, by omega⟩
-    have hconj_eq := congrArg conj (hneg n (by omega))
-    have hconj_int (ρ : Measure Circle) [IsFiniteMeasure ρ] :
-        conj (∫ z : Circle, (z : ℂ) ^ (-(n : ℤ)) ∂ρ) = ∫ z : Circle, (z : ℂ) ^ (n : ℤ) ∂ρ := by
-      rw [← integral_conj]
-      exact integral_congr_ae (Eventually.of_forall fun z : Circle ↦ by
-        dsimp only
-        rw [← Circle.coe_zpow, ← Circle.coe_inv_eq_conj, ← zpow_neg, neg_neg, Circle.coe_zpow])
-    rwa [hconj_int μ, hconj_int ν] at hconj_eq
-
-/-- Two finite Borel measures on `Circle` with equal Herglotz transforms on `Metric.ball 0 1` are
-equal. -/
-theorem _root_.MeasureTheory.Measure.ext_of_herglotzTransform_eq
-    {μ ν : Measure Circle} [IsFiniteMeasure μ] [IsFiniteMeasure ν]
-    (h : ∀ w ∈ Metric.ball (0 : ℂ) 1, μ.herglotzTransform w = ν.herglotzTransform w) :
-    μ = ν :=
-  (Measure.eq_zero_and_eq_of_herglotzTransform_eq (β := 0) (by simpa using h)).2
+  refine ⟨hβ, Measure.ext_of_re_herglotzTransform_eq fun w hw ↦ ?_⟩
+  simpa [hβ] using congrArg Complex.re (h w hw)
 
 end HerglotzSeries
 

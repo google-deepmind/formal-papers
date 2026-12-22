@@ -50,6 +50,11 @@ in dense graphs on canonical `Mathlib` `SimpleGraph` carriers:
   `SimpleGraph.IsDeltaDense.mono_adj`, `SimpleGraph.IsDeltaDense.mono_delta`,
   `SimpleGraph.isDeltaDense_turanGraph`, `SimpleGraph.card_copy_extend_of_isDeltaDense`,
   `SimpleGraph.mul_pow_le_labelledCopyCount_of_isDeltaDense`.
+
+## References
+
+* Natasha Morrison, JD Nir, Sergey Norin, Paweł Rzążewski, Alexandra Wesolek, *Every graph is
+  eventually Turán-good*, arXiv:2208.08499 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -152,7 +157,7 @@ private lemma labelledCopyCount_turanGraph_two_starFour_le (n : ℕ) :
   let K14 := completeBipartiteGraph (Fin 1) (Fin 4)
   let T := turanGraph n 2
   rw [← card_injective_hom_eq_labelledCopyCount]
-  let π : {φ : K14 →g T // Function.Injective φ} → Fin n := fun φ ↦ φ.1 (.inl 0)
+  let π : {φ : K14 →g T // Function.Injective φ} → Fin n := fun φ ↦ φ.val (.inl 0)
   have hfib : Nat.card {φ : K14 →g T // Function.Injective φ} =
       ∑ v : Fin n, Nat.card {φ : {φ : K14 →g T // Function.Injective φ} // π φ = v} := by
     rw [← Nat.card_congr (Equiv.sigmaFiberEquiv π), Nat.card_sigma]
@@ -162,16 +167,17 @@ private lemma labelledCopyCount_turanGraph_two_starFour_le (n : ℕ) :
         ((n + 1) / 2) ^ 4 := fun v ↦ by
     let toF : {φ : {φ : K14 →g T // Function.Injective φ} // π φ = v} →
         (Fin 4 → T.neighborSet v) := fun φ j ↦
-      ⟨φ.1.1 (.inr j), by
+      ⟨φ.val.val (.inr j), by
         rw [mem_neighborSet]
-        have hadj : T.Adj (φ.1.1 (.inl 0)) (φ.1.1 (.inr j)) := φ.1.1.map_adj (by simp [K14])
-        exact (congrArg (fun w ↦ T.Adj w (φ.1.1 (.inr j))) φ.2).mp hadj⟩
+        have hadj : T.Adj (φ.val.val (.inl 0)) (φ.val.val (.inr j)) :=
+            φ.val.val.map_adj (by simp [K14])
+        exact (congrArg (fun w ↦ T.Adj w (φ.val.val (.inr j))) φ.property).mp hadj⟩
     have htoF_inj : Function.Injective toF := fun φ₁ φ₂ hEq ↦ by
-      have h0 : φ₁.1.1 (.inl 0) = φ₂.1.1 (.inl 0) := φ₁.2.trans φ₂.2.symm
+      have h0 : φ₁.val.val (.inl 0) = φ₂.val.val (.inl 0) := φ₁.property.trans φ₂.property.symm
       apply Subtype.ext; apply Subtype.ext; ext x
       rcases x with i | j
       · fin_cases i; exact congrArg Fin.val h0
-      · exact congrArg (fun g ↦ (g j).1.val) hEq
+      · exact congrArg (fun g ↦ (g j).val.val) hEq
     calc Nat.card {φ : {φ : K14 →g T // Function.Injective φ} // π φ = v}
         ≤ Nat.card (Fin 4 → T.neighborSet v) := Nat.card_le_card_of_injective toF htoF_inj
       _ = (T.degree v) ^ 4 := by
@@ -204,11 +210,11 @@ private lemma mul_descFactorial_le_labelledCopyCount_starFour (a b : ℕ) :
        · exact absurd h (by simp)
        · exact congrArg Sum.inr (e.injective (Sum.inr.inj h))⟩
   have hmk_inj : Function.Injective mkHom := fun ⟨x₁, e₁⟩ ⟨x₂, e₂⟩ hEq ↦ by
-    have hx : x₁ = x₂ := Sum.inl.inj (congrArg (fun φ ↦ φ.1 (.inl 0)) hEq)
+    have hx : x₁ = x₂ := Sum.inl.inj (congrArg (fun φ ↦ φ.val (.inl 0)) hEq)
     have he : e₁ = e₂ := by
       ext j
-      have hj : (mkHom (x₁, e₁)).1 (.inr j) = (mkHom (x₂, e₂)).1 (.inr j) :=
-        congrArg (fun φ ↦ φ.1 (.inr j)) hEq
+      have hj : (mkHom (x₁, e₁)).val (.inr j) = (mkHom (x₂, e₂)).val (.inr j) :=
+        congrArg (fun φ ↦ φ.val (.inr j)) hEq
       exact congrArg Fin.val (Sum.inr.inj hj)
     exact Prod.ext hx he
   calc a * b.descFactorial 4
@@ -531,22 +537,22 @@ theorem isDeltaDense_turanGraph {n r : ℕ} (hr : 1 ≤ r) (hn : r + 1 ≤ n) :
     rw [← card_neighborFinset_eq_degree, ← Finset.card_union_of_disjoint hdisj, hunion,
       Finset.card_univ, Fintype.card_fin]
   have hsame_le : samePart.card ≤ n / r + 1 := by
-    have hinj : Function.Injective (fun w : samePart ↦ (⟨w.1.val / r, by
-        have hlt : w.1.val < n := w.1.isLt
-        have : w.1.val / r < n / r + 1 := by
+    have hinj : Function.Injective (fun w : samePart ↦ (⟨w.val.val / r, by
+        have hlt : w.val.val < n := w.val.isLt
+        have : w.val.val / r < n / r + 1 := by
           rw [Nat.div_lt_iff_lt_mul (by omega)]
           have h1 := Nat.div_add_mod n r
           have h2 := Nat.mod_lt n hr
           have h3 : (n / r + 1) * r = r * (n / r) + r := by ring
           omega
         exact this⟩ : Fin (n / r + 1))) := fun w₁ w₂ h ↦ by
-      have hw₁ := (Finset.mem_filter.mp w₁.2).2
-      have hw₂ := (Finset.mem_filter.mp w₂.2).2
-      have hdiv : w₁.1.val / r = w₂.1.val / r := congrArg Fin.val h
-      have hval : w₁.1.val = w₂.1.val := calc
-        w₁.1.val = r * (w₁.1.val / r) + w₁.1.val % r := (Nat.div_add_mod _ _).symm
-        _ = r * (w₂.1.val / r) + w₂.1.val % r := by rw [hdiv, hw₁, hw₂]
-        _ = w₂.1.val := Nat.div_add_mod _ _
+      have hw₁ := (Finset.mem_filter.mp w₁.property).2
+      have hw₂ := (Finset.mem_filter.mp w₂.property).2
+      have hdiv : w₁.val.val / r = w₂.val.val / r := congrArg Fin.val h
+      have hval : w₁.val.val = w₂.val.val := calc
+        w₁.val.val = r * (w₁.val.val / r) + w₁.val.val % r := (Nat.div_add_mod _ _).symm
+        _ = r * (w₂.val.val / r) + w₂.val.val % r := by rw [hdiv, hw₁, hw₂]
+        _ = w₂.val.val := Nat.div_add_mod _ _
       exact Subtype.ext (Fin.ext hval)
     simpa only [Fintype.card_coe, Fintype.card_fin] using Fintype.card_le_of_injective _ hinj
   have hdeg_ge : (n : ℝ) - ((n : ℝ) / (r : ℝ) + 1) ≤ ((turanGraph n r).degree v : ℝ) := by
@@ -621,35 +627,35 @@ private def extendCopyByVertex {W V : Type*} [DecidableEq W] {H : SimpleGraph W}
     (v : {v : V // ∀ x : X, G.Adj (φ' x) v}) :
     (H.induce ((insert u X : Finset W) : Set W)).Copy G :=
   let f (y : ↥(insert u X : Finset W)) : V :=
-    if hy : y.1 = u then v.1 else φ' ⟨y.1, (Finset.mem_insert.mp y.2).resolve_left hy⟩
+    if hy : y.val = u then v.val else φ' ⟨y.val, (Finset.mem_insert.mp y.property).resolve_left hy⟩
   { toHom :=
       { toFun := f
         map_rel' := by
           intro a b hab
-          by_cases ha : a.1 = u <;> by_cases hb : b.1 = u
+          by_cases ha : a.val = u <;> by_cases hb : b.val = u
           · exfalso; exact H.ne_of_adj hab (ha.trans hb.symm)
           · simp only [f, ha, hb, ↓reduceDIte]
-            exact (v.2 ⟨b.1, (Finset.mem_insert.mp b.2).resolve_left hb⟩).symm
+            exact (v.property ⟨b.val, (Finset.mem_insert.mp b.property).resolve_left hb⟩).symm
           · simp only [f, ha, hb, ↓reduceDIte]
-            exact v.2 ⟨a.1, (Finset.mem_insert.mp a.2).resolve_left ha⟩
+            exact v.property ⟨a.val, (Finset.mem_insert.mp a.property).resolve_left ha⟩
           · simp only [f, ha, hb, ↓reduceDIte]
             exact φ'.toHom.map_adj hab }
     injective' := fun a b hEq ↦ by
       have hEq' : f a = f b := hEq
-      by_cases ha : a.1 = u <;> by_cases hb : b.1 = u
+      by_cases ha : a.val = u <;> by_cases hb : b.val = u
       · exact Subtype.ext (ha.trans hb.symm)
       · exfalso
         simp only [f, ha, hb, ↓reduceDIte] at hEq'
-        have hadj := v.2 ⟨b.1, (Finset.mem_insert.mp b.2).resolve_left hb⟩
+        have hadj := v.property ⟨b.val, (Finset.mem_insert.mp b.property).resolve_left hb⟩
         rw [← hEq'] at hadj
         exact G.loopless.irrefl _ hadj
       · exfalso
         simp only [f, ha, hb, ↓reduceDIte] at hEq'
-        have hadj := v.2 ⟨a.1, (Finset.mem_insert.mp a.2).resolve_left ha⟩
+        have hadj := v.property ⟨a.val, (Finset.mem_insert.mp a.property).resolve_left ha⟩
         rw [hEq'] at hadj
         exact G.loopless.irrefl _ hadj
       · simp only [f, ha, hb, ↓reduceDIte] at hEq'
-        exact Subtype.ext (congrArg (fun x : X ↦ x.1) (φ'.injective hEq')) }
+        exact Subtype.ext (congrArg (fun x : X ↦ x.val) (φ'.injective hEq')) }
 
 private lemma card_copy_extend_succ {W V : Type*} [Fintype W] [Fintype V] [DecidableEq W]
     {H : SimpleGraph W} {G : SimpleGraph V} [DecidableRel G.Adj] {δ : ℝ} (hδ : 0 ≤ δ)
@@ -659,53 +665,53 @@ private lemma card_copy_extend_succ {W V : Type*} [Fintype W] [Fintype V] [Decid
     (hih : ∀ v : {v : V // ∀ x : X, G.Adj (φ' x) v},
       (1 - δ * (m : ℝ) * (Fintype.card W : ℝ)) * (Fintype.card V : ℝ) ^ m ≤
         (Nat.card {φ : H.Copy G //
-          ∀ x : (insert u X : Finset W), φ x.1 = extendCopyByVertex φ' v x} : ℝ)) :
+          ∀ x : (insert u X : Finset W), φ x.val = extendCopyByVertex φ' v x} : ℝ)) :
     (1 - δ * ((m + 1 : ℕ) : ℝ) * (Fintype.card W : ℝ)) * (Fintype.card V : ℝ) ^ (m + 1) ≤
-      (Nat.card {φ : H.Copy G // ∀ x : X, φ x.1 = φ' x} : ℝ) := by
+      (Nat.card {φ : H.Copy G // ∀ x : X, φ x.val = φ' x} : ℝ) := by
   classical
   push Not at hnonpos
   let GoodV : Finset V := Finset.univ.filter fun v : V ↦ ∀ x : X, G.Adj (φ' x) v
   let toGood (v : GoodV) : {v : V // ∀ x : X, G.Adj (φ' x) v} :=
-    ⟨v.1, (Finset.mem_filter.mp v.2).2⟩
+    ⟨v.val, (Finset.mem_filter.mp v.property).2⟩
   let extMap (v : GoodV) := extendCopyByVertex (u := u) φ' (toGood v)
   let injSigma :
-      (Σ v : GoodV, {φ : H.Copy G // ∀ x : (insert u X : Finset W), φ x.1 = extMap v x}) →
-      {φ : H.Copy G // ∀ x : X, φ x.1 = φ' x} := fun ⟨v, ⟨φ, hφ⟩⟩ ↦
+      (Σ v : GoodV, {φ : H.Copy G // ∀ x : (insert u X : Finset W), φ x.val = extMap v x}) →
+      {φ : H.Copy G // ∀ x : X, φ x.val = φ' x} := fun ⟨v, ⟨φ, hφ⟩⟩ ↦
     ⟨φ, fun x ↦ by
-      have hux : x.1 ≠ u := fun h ↦ huX (h ▸ x.2)
-      simpa [extMap, extendCopyByVertex, hux] using hφ ⟨x.1, Finset.mem_insert_of_mem x.2⟩⟩
+      have hux : x.val ≠ u := fun h ↦ huX (h ▸ x.property)
+      simpa [extMap, extendCopyByVertex, hux] using hφ ⟨x.val, Finset.mem_insert_of_mem x.property⟩⟩
   have hinjSigma : Function.Injective injSigma := by
     rintro ⟨v₁, ⟨φ₁, hφ₁⟩⟩ ⟨v₂, ⟨φ₂, hφ₂⟩⟩ hEq
     have hφ_eq : φ₁ = φ₂ := congrArg Subtype.val hEq
     have hv_eq : v₁ = v₂ := by
-      have hu1 : φ₁ u = v₁.1 := by
+      have hu1 : φ₁ u = v₁.val := by
         simpa [extMap, extendCopyByVertex] using hφ₁ ⟨u, Finset.mem_insert_self u X⟩
-      have hu2 : φ₂ u = v₂.1 := by
+      have hu2 : φ₂ u = v₂.val := by
         simpa [extMap, extendCopyByVertex] using hφ₂ ⟨u, Finset.mem_insert_self u X⟩
       exact Subtype.ext (hu1.symm.trans ((congrArg (fun g : H.Copy G ↦ g u) hφ_eq).trans hu2))
     subst hv_eq
     congr 1; exact Subtype.ext hφ_eq
   have hcard_sum :
       ∑ v : GoodV,
-        (Nat.card {φ : H.Copy G // ∀ x : (insert u X : Finset W), φ x.1 = extMap v x} : ℝ) ≤
-      (Nat.card {φ : H.Copy G // ∀ x : X, φ x.1 = φ' x} : ℝ) := by
+        (Nat.card {φ : H.Copy G // ∀ x : (insert u X : Finset W), φ x.val = extMap v x} : ℝ) ≤
+      (Nat.card {φ : H.Copy G // ∀ x : X, φ x.val = φ' x} : ℝ) := by
     have hnat :
         (∑ v : GoodV,
-          Nat.card {φ : H.Copy G // ∀ x : (insert u X : Finset W), φ x.1 = extMap v x}) ≤
-        Nat.card {φ : H.Copy G // ∀ x : X, φ x.1 = φ' x} := by
+          Nat.card {φ : H.Copy G // ∀ x : (insert u X : Finset W), φ x.val = extMap v x}) ≤
+        Nat.card {φ : H.Copy G // ∀ x : X, φ x.val = φ' x} := by
       rw [← Nat.card_sigma]; exact Nat.card_le_card_of_injective injSigma hinjSigma
     exact_mod_cast hnat
   have hsum_lb : (GoodV.card : ℝ) *
       ((1 - δ * (m : ℝ) * (Fintype.card W : ℝ)) * (Fintype.card V : ℝ) ^ m) ≤
-      (Nat.card {φ : H.Copy G // ∀ x : X, φ x.1 = φ' x} : ℝ) := by
+      (Nat.card {φ : H.Copy G // ∀ x : X, φ x.val = φ' x} : ℝ) := by
     calc (GoodV.card : ℝ) * ((1 - δ * (m : ℝ) * (Fintype.card W : ℝ)) * (Fintype.card V : ℝ) ^ m)
         = ∑ _v : GoodV, (1 - δ * (m : ℝ) * (Fintype.card W : ℝ)) * (Fintype.card V : ℝ) ^ m := by
           rw [Finset.sum_const, Finset.card_univ, Fintype.card_coe, nsmul_eq_mul]
       _ ≤ ∑ v : GoodV,
             (Nat.card {φ : H.Copy G //
-              ∀ x : (insert u X : Finset W), φ x.1 = extMap v x} : ℝ) :=
+              ∀ x : (insert u X : Finset W), φ x.val = extMap v x} : ℝ) :=
           Finset.sum_le_sum fun v _ ↦ hih (toGood v)
-      _ ≤ (Nat.card {φ : H.Copy G // ∀ x : X, φ x.1 = φ' x} : ℝ) := hcard_sum
+      _ ≤ (Nat.card {φ : H.Copy G // ∀ x : X, φ x.val = φ' x} : ℝ) := hcard_sum
   have hpos2 : 0 ≤ 1 - δ * (m : ℝ) * (Fintype.card W : ℝ) := by
     have hm_le : (m : ℝ) ≤ ((m + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.le_succ m
     have ha_nonneg : 0 ≤ δ * (Fintype.card W : ℝ) := mul_nonneg hδ (Nat.cast_nonneg _)
@@ -741,7 +747,7 @@ private lemma card_copy_extend_aux {W V : Type*} [Fintype W] [Fintype V] [Decida
     ∀ (k : ℕ) (X : Finset W), (Finset.univ \ X).card = k →
       ∀ (φ' : (H.induce (X : Set W)).Copy G),
         (1 - δ * (k : ℝ) * (Fintype.card W : ℝ)) * (Fintype.card V : ℝ) ^ k ≤
-          (Nat.card {φ : H.Copy G // ∀ x : X, φ x.1 = φ' x} : ℝ) := by
+          (Nat.card {φ : H.Copy G // ∀ x : X, φ x.val = φ' x} : ℝ) := by
   classical
   intro k
   induction k with
@@ -757,10 +763,10 @@ private lemma card_copy_extend_aux {W V : Type*} [Fintype W] [Fintype V] [Decida
           { toFun := fun w ↦ φ' ⟨w, hX_eq ▸ Finset.mem_univ w⟩
             map_rel' := fun {a b} hab ↦ φ'.toHom.map_adj hab }
         injective' := fun a b h ↦ congrArg Subtype.val (φ'.injective h) }
-    have hpos : 0 < Nat.card {φ : H.Copy G // ∀ x : X, φ x.1 = φ' x} := by
+    have hpos : 0 < Nat.card {φ : H.Copy G // ∀ x : X, φ x.val = φ' x} := by
       rw [Nat.card_pos_iff]
       exact ⟨⟨φ₀, fun x ↦ congrArg φ' (Subtype.ext rfl)⟩, Finite.of_fintype _⟩
-    have h1 : (1 : ℝ) ≤ (Nat.card {φ : H.Copy G // ∀ x : X, φ x.1 = φ' x} : ℝ) := by
+    have h1 : (1 : ℝ) ≤ (Nat.card {φ : H.Copy G // ∀ x : X, φ x.val = φ' x} : ℝ) := by
       exact_mod_cast hpos
     simpa only [Nat.cast_zero, mul_zero, zero_mul, sub_zero, pow_zero, mul_one] using h1
   | succ m ih =>
@@ -786,7 +792,7 @@ theorem card_copy_extend_of_isDeltaDense {W V : Type*} [Fintype W] [Fintype V]
     (φ' : (H.induce (X : Set W)).Copy G) :
     (1 - δ * ((Fintype.card W - X.card : ℕ) : ℝ) * (Fintype.card W : ℝ)) *
         (Fintype.card V : ℝ) ^ (Fintype.card W - X.card) ≤
-      (Nat.card {φ : H.Copy G // ∀ x : X, φ x.1 = φ' x} : ℝ) := by
+      (Nat.card {φ : H.Copy G // ∀ x : X, φ x.val = φ' x} : ℝ) := by
   classical
   have hsdiff : (Finset.univ \ X).card = Fintype.card W - X.card := by
     rw [Finset.card_sdiff_of_subset (Finset.subset_univ X), Finset.card_univ]
@@ -802,20 +808,21 @@ theorem mul_pow_le_labelledCopyCount_of_isDeltaDense {W V : Type*} [Fintype W] [
   classical
   let φ₀ : (H.induce ((∅ : Finset W) : Set W)).Copy G :=
     { toHom :=
-        { toFun := fun x ↦ absurd x.2 (Finset.notMem_empty x.1)
-          map_rel' := fun {x} ↦ absurd x.2 (Finset.notMem_empty x.1) }
-      injective' := fun x ↦ absurd x.2 (Finset.notMem_empty x.1) }
+        { toFun := fun x ↦ absurd x.property (Finset.notMem_empty x.val)
+          map_rel' := fun {x} ↦ absurd x.property (Finset.notMem_empty x.val) }
+      injective' := fun x ↦ absurd x.property (Finset.notMem_empty x.val) }
   have hext := card_copy_extend_of_isDeltaDense hδ hG (∅ : Finset W) φ₀
   simp only [Finset.card_empty, Nat.sub_zero] at hext
-  have hcard_eq : Nat.card {φ : H.Copy G // ∀ x : (∅ : Finset W), φ x.1 = φ₀ x} =
+  have hcard_eq : Nat.card {φ : H.Copy G // ∀ x : (∅ : Finset W), φ x.val = φ₀ x} =
       G.labelledCopyCount H := by
     rw [← card_injective_hom_eq_labelledCopyCount H G]
     exact Nat.card_congr
       { toFun := fun ⟨φ, _⟩ ↦ ⟨φ.toHom, φ.injective'⟩
-        invFun := fun φ ↦ ⟨⟨φ.1, φ.2⟩, fun x ↦ absurd x.2 (Finset.notMem_empty x.1)⟩
+        invFun := fun φ ↦ ⟨⟨φ.val, φ.property⟩, fun x ↦ absurd x.property
+            (Finset.notMem_empty x.val)⟩
         left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
         right_inv := fun ⟨_, _⟩ ↦ rfl }
-  have hcard_r : (Nat.card {φ : H.Copy G // ∀ x : (∅ : Finset W), φ x.1 = φ₀ x} : ℝ) =
+  have hcard_r : (Nat.card {φ : H.Copy G // ∀ x : (∅ : Finset W), φ x.val = φ₀ x} : ℝ) =
       (G.labelledCopyCount H : ℝ) := by exact_mod_cast hcard_eq
   have hsq : δ * (Fintype.card W : ℝ) ^ 2 = δ * (Fintype.card W : ℝ) * (Fintype.card W : ℝ) := by
     ring

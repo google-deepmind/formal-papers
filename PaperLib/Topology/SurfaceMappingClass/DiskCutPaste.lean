@@ -94,21 +94,22 @@ def diskPolyQuotientCancel {m : ℕ} [NeZero m] (p : Equiv.Perm (Fin (m + 2)))
   have hc1 : (2 : ℝ) / ((m + 2 : ℕ) : ℝ) < 1 :=
     (div_lt_one hnR).mpr (by exact_mod_cast (by omega : 2 < m + 2))
   let sqDisk : Metric.closedBall (0 : ℂ) 1 → Metric.closedBall (0 : ℂ) 1 := fun z ↦
-    ⟨z.1 ^ 2, by
-      have hz : ‖z.1‖ ≤ 1 := by simpa only [Metric.mem_closedBall, dist_zero_right] using z.2
-      rw [Metric.mem_closedBall, dist_zero_right, norm_pow]; nlinarith [norm_nonneg z.1]⟩
-  have hsq_cont : Continuous sqDisk := Continuous.subtype_mk (continuous_subtype_val.pow 2) _
+    ⟨z.val ^ 2, by
+      have hz : ‖z.val‖ ≤ 1 := by
+          simpa only [Metric.mem_closedBall, dist_zero_right] using z.property
+      rw [Metric.mem_closedBall, dist_zero_right, norm_pow]; nlinarith [norm_nonneg z.val]⟩
+  have hsq_cont : Continuous sqDisk := Continuous.subtype_mk (continuous_subtypeVal.pow 2) _
   let q : Metric.closedBall (0 : ℂ) 1 → Metric.closedBall (0 : ℂ) 1 :=
     fun z ↦ sqDisk (diskToLowerHalf (diskAngularHomeo (2 / ((m + 2 : ℕ) : ℝ)) hc0 hc1 z))
   have hq_cont : Continuous q :=
     hsq_cont.comp (continuous_diskToLowerHalf.comp (Homeomorph.continuous _))
   have hq_surj : Function.Surjective q := fun y ↦ by
     obtain ⟨⟨r, v⟩, rfl⟩ := diskPolarMap_surjective y
-    let v' : I := ⟨1 / 2 + (v : ℝ) / 2, by linarith [v.2.1], by linarith [v.2.2]⟩
-    let r' : I := ⟨Real.sqrt (r : ℝ), Real.sqrt_nonneg _, (Real.sqrt_le_one).mpr r.2.2⟩
+    let v' : I := ⟨1 / 2 + (v : ℝ) / 2, by linarith [v.property.1], by linarith [v.property.2]⟩
+    let r' : I := ⟨Real.sqrt (r : ℝ), Real.sqrt_nonneg _, (Real.sqrt_le_one).mpr r.property.2⟩
     let w : Metric.closedBall (0 : ℂ) 1 := diskPolarMap (r', v')
-    have hw_im : w.1.im ≤ 0 := by
-      rw [show w.1 = (r' : ℝ) • Complex.exp (2 * Real.pi * Complex.I * (v' : ℝ)) from
+    have hw_im : w.val.im ≤ 0 := by
+      rw [show w.val = (r' : ℝ) • Complex.exp (2 * Real.pi * Complex.I * (v' : ℝ)) from
         diskPolarMap_val (r', v')]
       simp only [Complex.real_smul, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
         zero_mul, add_zero]
@@ -121,16 +122,16 @@ def diskPolyQuotientCancel {m : ℕ} [NeZero m] (p : Equiv.Perm (Fin (m + 2)))
           rw [Real.sin_two_pi_sub, neg_neg]]
         have hnn := Real.sin_nonneg_of_mem_Icc
           (show 2 * Real.pi - 2 * Real.pi * (v' : ℝ) ∈ Set.Icc 0 Real.pi by
-            dsimp only [v']; constructor <;> nlinarith [Real.pi_pos, v.2.1, v.2.2])
+            dsimp only [v']; constructor <;> nlinarith [Real.pi_pos, v.property.1, v.property.2])
         linarith
-      exact mul_nonpos_of_nonneg_of_nonpos r'.2.1 hsin
+      exact mul_nonpos_of_nonneg_of_nonpos r'.property.1 hsin
     obtain ⟨u, hu⟩ := diskToLowerHalf_surj_of_nonpos hw_im
     refine ⟨(diskAngularHomeo _ hc0 hc1).symm u, Subtype.ext ?_⟩
     change (diskToLowerHalf (diskAngularHomeo _ hc0 hc1
-      ((diskAngularHomeo _ hc0 hc1).symm u))).1 ^ 2 = (diskPolarMap (r, v)).1
+      ((diskAngularHomeo _ hc0 hc1).symm u))).val ^ 2 = (diskPolarMap (r, v)).val
     rw [Homeomorph.apply_symm_apply, hu, diskPolarMap_val, diskPolarMap_val]
-    simp only [Complex.real_smul, mul_pow, ← Complex.exp_nat_mul]
-    have hr2 : ((r' : ℝ) : ℂ) ^ 2 = ((r : ℝ) : ℂ) := by exact_mod_cast Real.sq_sqrt r.2.1
+    simp only [Complex.real_smul, mul_pow, ← Complex.exp_natCast_mul]
+    have hr2 : ((r' : ℝ) : ℂ) ^ 2 = ((r : ℝ) : ℂ) := by exact_mod_cast Real.sq_sqrt r.property.1
     rw [hr2]; congr 1
     have harg : (2 : ℕ) * (2 * ↑Real.pi * Complex.I * ((v' : ℝ) : ℂ)) =
         2 * ↑Real.pi * Complex.I * ((v : ℝ) : ℂ) + 2 * ↑Real.pi * Complex.I := by
@@ -142,63 +143,63 @@ def diskPolyQuotientCancel {m : ℕ} [NeZero m] (p : Equiv.Perm (Fin (m + 2)))
     exact Topology.IsQuotientMap.of_surjective_continuous hq_surj hq_cont
   have hq_arc0 : ∀ t : I,
       (diskAngularHomeo (2 / ((m + 2 : ℕ) : ℝ)) hc0 hc1
-        ⟨diskArc (m + 2) 0 t, diskArc_mem_closedBall (m + 2) 0 t⟩).1 =
+        ⟨diskArc (m + 2) 0 t, diskArc_mem_closedBall (m + 2) 0 t⟩).val =
         Complex.exp (Real.pi * Complex.I * ((t : ℝ) / 2)) := fun t ↦ by
     have h1n : (1 : ℝ) ≤ ((m + 2 : ℕ) : ℝ) := by exact_mod_cast (by omega : 1 ≤ m + 2)
-    let u : I := ⟨(t : ℝ) / ((m + 2 : ℕ) : ℝ), div_nonneg t.2.1 hnR.le,
-      (div_le_one hnR).mpr (by linarith [t.2.2])⟩
+    let u : I := ⟨(t : ℝ) / ((m + 2 : ℕ) : ℝ), div_nonneg t.property.1 hnR.le,
+      (div_le_one hnR).mpr (by linarith [t.property.2])⟩
     have hpol : (⟨diskArc (m + 2) 0 t, diskArc_mem_closedBall (m + 2) 0 t⟩ :
         Metric.closedBall (0 : ℂ) 1) = diskPolarMap (1, u) := Subtype.ext <| by
-      change diskArc (m + 2) 0 t = (diskPolarMap (1, u)).1
+      change diskArc (m + 2) 0 t = (diskPolarMap (1, u)).val
       rw [diskPolarMap_val, diskArc_def]
       simp only [Set.Icc.coe_one, one_smul, u, Fin.val_zero, Nat.cast_zero]
       congr 1; push_cast; ring
     rw [hpol, diskAngularHomeo_polar]; simp only [Set.Icc.coe_one, one_smul]
     have hle : (u : ℝ) ≤ 2 / ((m + 2 : ℕ) : ℝ) :=
-      div_le_div_of_nonneg_right (by linarith [t.2.2]) hnR.le
+      div_le_div_of_nonneg_right (by linarith [t.property.2]) hnR.le
     have hpl : plSplitFun (2 / ((m + 2 : ℕ) : ℝ)) (u : ℝ) = (t : ℝ) / 4 := by
       rw [plSplitFun_def, ite_eq_left hle]; dsimp only [u]; field_simp [hnR.ne']; ring
     rw [hpl]; congr 1; push_cast; ring
   have hq_arc1 : ∀ t : I,
       (diskAngularHomeo (2 / ((m + 2 : ℕ) : ℝ)) hc0 hc1
-        ⟨diskArc (m + 2) 1 t, diskArc_mem_closedBall (m + 2) 1 t⟩).1 =
+        ⟨diskArc (m + 2) 1 t, diskArc_mem_closedBall (m + 2) 1 t⟩).val =
         Complex.exp (Real.pi * Complex.I * ((1 + (t : ℝ)) / 2)) := fun t ↦ by
     have h2n : (2 : ℝ) ≤ ((m + 2 : ℕ) : ℝ) := by exact_mod_cast (by omega : 2 ≤ m + 2)
-    let u : I := ⟨(1 + (t : ℝ)) / ((m + 2 : ℕ) : ℝ), div_nonneg (by linarith [t.2.1]) hnR.le,
-      (div_le_one hnR).mpr (by linarith [t.2.2])⟩
+    let u : I := ⟨(1 + (t : ℝ)) / ((m + 2 : ℕ) : ℝ), div_nonneg (by linarith [t.property.1]) hnR.le,
+      (div_le_one hnR).mpr (by linarith [t.property.2])⟩
     have hv1 : (1 : Fin (m + 2)).val = 1 := val_one_fin_add_two m
     have hpol : (⟨diskArc (m + 2) 1 t, diskArc_mem_closedBall (m + 2) 1 t⟩ :
         Metric.closedBall (0 : ℂ) 1) = diskPolarMap (1, u) := Subtype.ext <| by
-      change diskArc (m + 2) 1 t = (diskPolarMap (1, u)).1
+      change diskArc (m + 2) 1 t = (diskPolarMap (1, u)).val
       rw [diskPolarMap_val, diskArc_def]
       simp only [Set.Icc.coe_one, one_smul, u, hv1, Nat.cast_one]
       congr 1; push_cast; ring
     rw [hpol, diskAngularHomeo_polar]; simp only [Set.Icc.coe_one, one_smul]
     have hle : (u : ℝ) ≤ 2 / ((m + 2 : ℕ) : ℝ) :=
-      div_le_div_of_nonneg_right (by linarith [t.2.2]) hnR.le
+      div_le_div_of_nonneg_right (by linarith [t.property.2]) hnR.le
     have hpl : plSplitFun (2 / ((m + 2 : ℕ) : ℝ)) (u : ℝ) = (1 + (t : ℝ)) / 4 := by
       rw [plSplitFun_def, ite_eq_left hle]; dsimp only [u]; field_simp [hnR.ne']; ring
     rw [hpl]; congr 1; push_cast; ring
   have hq_arc_rest : ∀ (j : Fin m) (t : I),
-      (q ⟨diskArc (m + 2) ⟨j.val + 2, by omega⟩ t, diskArc_mem_closedBall (m + 2) _ t⟩).1 =
+      (q ⟨diskArc (m + 2) ⟨j.val + 2, by omega⟩ t, diskArc_mem_closedBall (m + 2) _ t⟩).val =
         diskArc m j t := fun j t ↦ by
     have hj3 : ((j.val + 2 : ℕ) : ℝ) + 1 ≤ ((m + 2 : ℕ) : ℝ) := by
       exact_mod_cast (by omega : j.val + 3 ≤ m + 2)
     let u : I := ⟨(((j.val + 2 : ℕ) : ℝ) + (t : ℝ)) / ((m + 2 : ℕ) : ℝ),
-      div_nonneg (add_nonneg (Nat.cast_nonneg _) t.2.1) hnR.le,
-      (div_le_one hnR).mpr (by linarith [t.2.2])⟩
+      div_nonneg (add_nonneg (Nat.cast_nonneg _) t.property.1) hnR.le,
+      (div_le_one hnR).mpr (by linarith [t.property.2])⟩
     have hpol : (⟨diskArc (m + 2) ⟨j.val + 2, by omega⟩ t, diskArc_mem_closedBall (m + 2) _ t⟩ :
         Metric.closedBall (0 : ℂ) 1) = diskPolarMap (1, u) := Subtype.ext <| by
-      change diskArc (m + 2) ⟨j.val + 2, by omega⟩ t = (diskPolarMap (1, u)).1
+      change diskArc (m + 2) ⟨j.val + 2, by omega⟩ t = (diskPolarMap (1, u)).val
       rw [diskPolarMap_val, diskArc_def]
       simp only [Set.Icc.coe_one, one_smul, u]; congr 1; push_cast; ring
     let v : I := ⟨1 / 2 + ((j.val : ℝ) + (t : ℝ)) / (2 * (m : ℝ)),
       by have : 0 ≤ ((j.val : ℝ) + (t : ℝ)) / (2 * (m : ℝ)) :=
-           div_nonneg (add_nonneg (Nat.cast_nonneg _) t.2.1) (by positivity)
+           div_nonneg (add_nonneg (Nat.cast_nonneg _) t.property.1) (by positivity)
          linarith,
-      by have hj : (j.val : ℝ) + 1 ≤ (m : ℝ) := by exact_mod_cast j.2
+      by have hj : (j.val : ℝ) + 1 ≤ (m : ℝ) := by exact_mod_cast j.isLt
          have hle : ((j.val : ℝ) + (t : ℝ)) / (2 * (m : ℝ)) ≤ 1 / 2 :=
-           (div_le_iff₀ (by positivity)).mpr (by linarith [t.2.2])
+           (div_le_iff₀ (by positivity)).mpr (by linarith [t.property.2])
          linarith⟩
     have h_ang : diskAngularHomeo (2 / ((m + 2 : ℕ) : ℝ)) hc0 hc1 (diskPolarMap (1, u)) =
         diskPolarMap (1, v) := by
@@ -208,7 +209,7 @@ def diskPolyQuotientCancel {m : ℕ} [NeZero m] (p : Equiv.Perm (Fin (m + 2)))
         rw [plSplitFun_def]; split_ifs with hle
         · have hjt0 : (j.val : ℝ) + (t : ℝ) = 0 := by
             have := (div_le_div_iff_of_pos_right hnR).mp hle
-            push_cast at this; linarith [Nat.cast_nonneg (α := ℝ) j.val, t.2.1]
+            push_cast at this; linarith [Nat.cast_nonneg (α := ℝ) j.val, t.property.1]
           have hu_eq : (u : ℝ) = 2 / ((m + 2 : ℕ) : ℝ) := by
             dsimp only [u]; push_cast; rw [show (j.val : ℝ) + 2 + (t : ℝ) = 2 by linarith]
           dsimp only [v]; rw [hu_eq, hjt0, zero_div, add_zero]; field_simp [hnR.ne']
@@ -228,15 +229,15 @@ def diskPolyQuotientCancel {m : ℕ} [NeZero m] (p : Equiv.Perm (Fin (m + 2)))
           rw [Real.sin_two_pi_sub, neg_neg]]
         have hv_ge : 1 / 2 ≤ (v : ℝ) := by
           dsimp only [v]; have : 0 ≤ ((j.val : ℝ) + (t : ℝ)) / (2 * (m : ℝ)) :=
-            div_nonneg (add_nonneg (Nat.cast_nonneg _) t.2.1) (by positivity)
+            div_nonneg (add_nonneg (Nat.cast_nonneg _) t.property.1) (by positivity)
           linarith
         have hnn := Real.sin_nonneg_of_mem_Icc
           (show 2 * Real.pi - 2 * Real.pi * (v : ℝ) ∈ Set.Icc 0 Real.pi by
-            constructor <;> nlinarith [Real.pi_pos, v.2.2])
+            constructor <;> nlinarith [Real.pi_pos, v.property.2])
         linarith
-    change (diskToLowerHalf (diskAngularHomeo _ hc0 hc1 _)).1 ^ 2 = diskArc m j t
+    change (diskToLowerHalf (diskAngularHomeo _ hc0 hc1 _)).val ^ 2 = diskArc m j t
     rw [hpol, h_ang, hlo, diskPolarMap_val, diskArc_def]
-    simp only [Set.Icc.coe_one, one_smul, ← Complex.exp_nat_mul]
+    simp only [Set.Icc.coe_one, one_smul, ← Complex.exp_natCast_mul]
     have harg : (2 : ℕ) * (2 * ↑Real.pi * Complex.I * ((v : ℝ) : ℂ)) =
         2 * ↑Real.pi * Complex.I * ((j.val : ℝ) + (t : ℝ)) / (m : ℂ) +
           2 * ↑Real.pi * Complex.I := by
@@ -244,8 +245,8 @@ def diskPolyQuotientCancel {m : ℕ} [NeZero m] (p : Equiv.Perm (Fin (m + 2)))
     rw [harg, Complex.exp_add, Complex.exp_two_pi_mul_I, mul_one]
   refine quotientHomeomorphOfQuotientMap hq ?_ ?_ ?_
   · intro x₁ x₂ hqeq
-    have hsq : (diskToLowerHalf (diskAngularHomeo _ hc0 hc1 x₁)).1 ^ 2 =
-        (diskToLowerHalf (diskAngularHomeo _ hc0 hc1 x₂)).1 ^ 2 := congrArg Subtype.val hqeq
+    have hsq : (diskToLowerHalf (diskAngularHomeo _ hc0 hc1 x₁)).val ^ 2 =
+        (diskToLowerHalf (diskAngularHomeo _ hc0 hc1 x₂)).val ^ 2 := congrArg Subtype.val hqeq
     rcases sq_eq_sq_iff_eq_or_eq_neg.mp hsq with heq | hneg
     · have h1 := (diskAngularHomeo _ hc0 hc1).injective
         (diskToLowerHalf_injective (Subtype.ext heq))
@@ -254,30 +255,30 @@ def diskPolyQuotientCancel {m : ℕ} [NeZero m] (p : Equiv.Perm (Fin (m + 2)))
       set a₂ := diskAngularHomeo _ hc0 hc1 x₂
       have him1_le := diskToLowerHalf_im_nonpos a₁
       have him2_le := diskToLowerHalf_im_nonpos a₂
-      have him_neg : (diskToLowerHalf a₁).1.im = -(diskToLowerHalf a₂).1.im :=
+      have him_neg : (diskToLowerHalf a₁).val.im = -(diskToLowerHalf a₂).val.im :=
         congrArg Complex.im hneg
-      have him1_0 : (diskToLowerHalf a₁).1.im = 0 := by linarith
-      have him2_0 : (diskToLowerHalf a₂).1.im = 0 := by linarith
-      have ha1_im : a₁.1.im = Real.sqrt (1 - a₁.1.re ^ 2) := by
+      have him1_0 : (diskToLowerHalf a₁).val.im = 0 := by linarith
+      have him2_0 : (diskToLowerHalf a₂).val.im = 0 := by linarith
+      have ha1_im : a₁.val.im = Real.sqrt (1 - a₁.val.re ^ 2) := by
         rw [diskToLowerHalf_im] at him1_0; linarith
-      have ha2_im : a₂.1.im = Real.sqrt (1 - a₂.1.re ^ 2) := by
+      have ha2_im : a₂.val.im = Real.sqrt (1 - a₂.val.re ^ 2) := by
         rw [diskToLowerHalf_im] at him2_0; linarith
-      have hre_neg : a₁.1.re = -a₂.1.re := by
+      have hre_neg : a₁.val.re = -a₂.val.re := by
         have := congrArg Complex.re hneg
         rwa [Complex.neg_re, diskToLowerHalf_re, diskToLowerHalf_re] at this
-      have ⟨hx1, _⟩ := abs_re_le_one_of_mem_closedBall a₁.2
-      have hx1_abs : a₁.1.re ∈ Set.Icc (-1 : ℝ) 1 :=
+      have ⟨hx1, _⟩ := abs_re_le_one_of_mem_closedBall a₁.property
+      have hx1_abs : a₁.val.re ∈ Set.Icc (-1 : ℝ) 1 :=
         abs_le.mp (by rw [← sq_le_one_iff_abs_le_one]; exact hx1)
-      have hx2_abs : a₂.1.re ∈ Set.Icc (-1 : ℝ) 1 :=
+      have hx2_abs : a₂.val.re ∈ Set.Icc (-1 : ℝ) 1 :=
         ⟨by linarith [hx1_abs.2], by linarith [hx1_abs.1]⟩
-      by_cases hre_nonneg : 0 ≤ a₁.1.re
-      · let t : I := ⟨2 * Real.arccos a₁.1.re / Real.pi,
+      by_cases hre_nonneg : 0 ≤ a₁.val.re
+      · let t : I := ⟨2 * Real.arccos a₁.val.re / Real.pi,
           div_nonneg (mul_nonneg two_pos.le (Real.arccos_nonneg _)) Real.pi_pos.le,
           (div_le_one Real.pi_pos).mpr (by
             have := Real.arccos_le_pi_div_two.mpr hre_nonneg; linarith)⟩
-        have ha1_eq : a₁.1 = Complex.exp (Real.pi * Complex.I * ((t : ℝ) / 2)) := by
+        have ha1_eq : a₁.val = Complex.exp (Real.pi * Complex.I * ((t : ℝ) / 2)) := by
           have harg : Real.pi * Complex.I * (((t : ℝ) : ℂ) / 2) =
-              (Real.arccos a₁.1.re : ℂ) * Complex.I := by
+              (Real.arccos a₁.val.re : ℂ) * Complex.I := by
             dsimp only [t]; push_cast
             have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
             field_simp [hpi]
@@ -285,10 +286,10 @@ def diskPolyQuotientCancel {m : ℕ} [NeZero m] (p : Equiv.Perm (Fin (m + 2)))
           apply Complex.ext
           · rw [Complex.exp_ofReal_mul_I_re]; exact (Real.cos_arccos hx1_abs.1 hx1_abs.2).symm
           · rw [Complex.exp_ofReal_mul_I_im]; simp [Real.sin_arccos, ha1_im]
-        have ha2_eq : a₂.1 =
+        have ha2_eq : a₂.val =
             Complex.exp (Real.pi * Complex.I * ((1 + (unitInterval.symm t : ℝ)) / 2)) := by
           have harg : Real.pi * Complex.I * ((1 + ((unitInterval.symm t : ℝ) : ℂ)) / 2) =
-              ((Real.pi - Real.arccos a₁.1.re : ℝ) : ℂ) * Complex.I := by
+              ((Real.pi - Real.arccos a₁.val.re : ℝ) : ℂ) * Complex.I := by
             dsimp only [t]; rw [unitInterval.coe_symm_eq]; push_cast
             have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
             field_simp [hpi]; ring
@@ -306,14 +307,14 @@ def diskPolyQuotientCancel {m : ℕ} [NeZero m] (p : Equiv.Perm (Fin (m + 2)))
         exact Relation.EqvGen.rel _ _ ((diskPolyRel_iff _ _ _ _).mpr
           ⟨0, t, congrArg Subtype.val hx1_eq, h01 ▸ congrArg Subtype.val hx2_eq⟩)
       · push Not at hre_nonneg
-        have hre2_nonneg : 0 ≤ a₂.1.re := by linarith
-        let t : I := ⟨2 * Real.arccos a₂.1.re / Real.pi,
+        have hre2_nonneg : 0 ≤ a₂.val.re := by linarith
+        let t : I := ⟨2 * Real.arccos a₂.val.re / Real.pi,
           div_nonneg (mul_nonneg two_pos.le (Real.arccos_nonneg _)) Real.pi_pos.le,
           (div_le_one Real.pi_pos).mpr (by
             have := Real.arccos_le_pi_div_two.mpr hre2_nonneg; linarith)⟩
-        have ha2_eq : a₂.1 = Complex.exp (Real.pi * Complex.I * ((t : ℝ) / 2)) := by
+        have ha2_eq : a₂.val = Complex.exp (Real.pi * Complex.I * ((t : ℝ) / 2)) := by
           have harg : Real.pi * Complex.I * (((t : ℝ) : ℂ) / 2) =
-              (Real.arccos a₂.1.re : ℂ) * Complex.I := by
+              (Real.arccos a₂.val.re : ℂ) * Complex.I := by
             dsimp only [t]; push_cast
             have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
             field_simp [hpi]
@@ -321,10 +322,10 @@ def diskPolyQuotientCancel {m : ℕ} [NeZero m] (p : Equiv.Perm (Fin (m + 2)))
           apply Complex.ext
           · rw [Complex.exp_ofReal_mul_I_re]; exact (Real.cos_arccos hx2_abs.1 hx2_abs.2).symm
           · rw [Complex.exp_ofReal_mul_I_im]; simp [Real.sin_arccos, ha2_im]
-        have ha1_eq : a₁.1 =
+        have ha1_eq : a₁.val =
             Complex.exp (Real.pi * Complex.I * ((1 + (unitInterval.symm t : ℝ)) / 2)) := by
           have harg : Real.pi * Complex.I * ((1 + ((unitInterval.symm t : ℝ) : ℂ)) / 2) =
-              ((Real.pi - Real.arccos a₂.1.re : ℝ) : ℂ) * Complex.I := by
+              ((Real.pi - Real.arccos a₂.val.re : ℝ) : ℂ) * Complex.I := by
             dsimp only [t]; rw [unitInterval.coe_symm_eq]; push_cast
             have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
             field_simp [hpi]; ring
@@ -347,8 +348,8 @@ def diskPolyQuotientCancel {m : ℕ} [NeZero m] (p : Equiv.Perm (Fin (m + 2)))
         q ⟨diskArc (m + 2) 0 s, diskArc_mem_closedBall _ _ _⟩ =
           q ⟨diskArc (m + 2) 1 (unitInterval.symm s), diskArc_mem_closedBall _ _ _⟩ := fun s ↦ by
       apply Subtype.ext
-      change (diskToLowerHalf (diskAngularHomeo _ hc0 hc1 _)).1 ^ 2 =
-        (diskToLowerHalf (diskAngularHomeo _ hc0 hc1 _)).1 ^ 2
+      change (diskToLowerHalf (diskAngularHomeo _ hc0 hc1 _)).val ^ 2 =
+        (diskToLowerHalf (diskAngularHomeo _ hc0 hc1 _)).val ^ 2
       have ha0 := hq_arc0 s
       have ha1 := hq_arc1 (unitInterval.symm s)
       have harg0 : Real.pi * Complex.I * ((s : ℝ) / 2) =
@@ -357,7 +358,8 @@ def diskPolyQuotientCancel {m : ℕ} [NeZero m] (p : Equiv.Perm (Fin (m + 2)))
           ((Real.pi - Real.pi * (s : ℝ) / 2 : ℝ) : ℂ) * Complex.I := by
         rw [unitInterval.coe_symm_eq]; push_cast; ring
       have hsin0 : 0 ≤ Real.sin (Real.pi * (s : ℝ) / 2) :=
-        Real.sin_nonneg_of_mem_Icc ⟨by positivity [s.2.1], by nlinarith [Real.pi_pos, s.2.2]⟩
+        Real.sin_nonneg_of_mem_Icc ⟨by positivity [s.property.1], by nlinarith [Real.pi_pos,
+            s.property.2]⟩
       have hl0 := diskToLowerHalf_eq_re_of_upper
         (by rw [ha0, harg0, Complex.norm_exp_ofReal_mul_I])
         (by rw [ha0, harg0, Complex.exp_ofReal_mul_I_im]; exact hsin0)
@@ -604,7 +606,7 @@ def diskPolyQuotientCutReglue {n : ℕ} [NeZero n] (k : ℕ) (hk : 2 ≤ k) (hkn
   have hdiskArc_cast : ∀ (idx : Fin (n₁ + n₂ - 2)) (t : I),
       diskArc (n₁ + n₂ - 2) idx t = diskArc n ⟨idx.val, by omega⟩ t := fun idx t ↦ by
     rw [diskArc_def, diskArc_def]; congr 1; simp [hN]
-  have hq₁_emb : ∀ (i : Fin n) (t : I), (q₁ (emb i t)).1 = diskArc n i t := fun i t ↦ by
+  have hq₁_emb : ∀ (i : Fin n) (t : I), (q₁ (emb i t)).val = diskArc n i t := fun i t ↦ by
     dsimp only [emb, q₁]; split_ifs with hi
     · have h := diskGlueMap_inr_arc n₁ n₂ hn₁ hn₂ ⟨i.val, by omega⟩ t
       exact h.trans (hdiskArc_cast ⟨i.val, by omega⟩ t)
@@ -672,7 +674,7 @@ def diskPolyQuotientCutReglue {n : ℕ} [NeZero n] (k : ℕ) (hk : 2 ≤ k) (hkn
     if j = c₂Idx then Sum.inr ⟨diskArc n₂ 0 t, diskArc_mem_closedBall n₂ 0 t⟩
     else if j = c₁Idx then Sum.inl ⟨diskArc n₁ 0 t, diskArc_mem_closedBall n₁ 0 t⟩
     else emb (τ j) t
-  have hq₂_lift : ∀ (j : Fin n) (t : I), (q₂ (liftSide j t)).1 = diskArc n j t := fun j t ↦ by
+  have hq₂_lift : ∀ (j : Fin n) (t : I), (q₂ (liftSide j t)).val = diskArc n j t := fun j t ↦ by
     dsimp only [q₂, q₁, Function.comp_apply, liftSide]
     by_cases hjc2 : j = c₂Idx
     · rw [ite_eq_left hjc2, hrot_inr]; subst hjc2

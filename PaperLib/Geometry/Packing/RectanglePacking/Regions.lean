@@ -50,6 +50,8 @@ and rotatable axis-parallel rectangles.
   doi:10.1007/978-1-4613-0039-7.
 - Károly Böröczky, *Finite Packing and Covering*, Cambridge University Press, 2004,
   doi:10.1017/cbo9780511546587.
+* Mingliang Zhu, Antal Joós, *Packing 1.35·10^{11} rectangles into a unit square*,
+  arXiv:2211.10356 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

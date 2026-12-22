@@ -37,6 +37,12 @@ standard cyclic counter degeneralization to a single Büchi acceptance set:
 - `LTL.Formula.language_toNBA`: exact language equivalence
   `(φ.toNBA val).language = LTL.Formula.language val φ`.
 - `LTL.Formula.card_tableauState_le`: finite state-space bound on `TableauState φ`.
+
+## References
+
+* Angelo Ferrando and Rafael C. Cardoso (2021), Towards Partial Monitoring: It is Always too
+  Soon to Give Up, arXiv:2110.12585 (originating CC-BY-4.0 paper introducing four-valued partial
+  monitors with give-up verdict χ and standard-to-partial monitor transformation)
 -/
 
 @[expose] public section
@@ -307,8 +313,8 @@ we wrap back to `0`. -/
 noncomputable def nextCounter (φ : Formula AP) (H : Finset (Formula AP))
     (c : Fin ((untilSubformulas φ).length + 1)) : Fin ((untilSubformulas φ).length + 1) := by
   classical
-  exact if hc : c.1 < (untilSubformulas φ).length then
-    if fulfillsObligation φ H ⟨c.1, hc⟩ then ⟨c.1 + 1, Nat.succ_lt_succ hc⟩ else c
+  exact if hc : c.val < (untilSubformulas φ).length then
+    if fulfillsObligation φ H ⟨c.val, hc⟩ then ⟨c.val + 1, Nat.succ_lt_succ hc⟩ else c
   else
     ⟨0, Nat.zero_lt_succ _⟩
 
@@ -316,55 +322,55 @@ noncomputable def nextCounter (φ : Formula AP) (H : Finset (Formula AP))
 noncomputable def toNBA (val : α → AP → Prop) (φ : Formula AP) :
     NBA α (TableauState φ) where
   step s a :=
-    {s' | HintikkaStep val φ s.1.1 a s'.1.1 ∧ s'.2 = nextCounter φ s.1.1 s.2}
-  start := {s | IsHintikka φ s.1.1 ∧ φ ∈ s.1.1 ∧ s.2.1 = 0}
-  accept := {s | s.2.1 = (untilSubformulas φ).length}
+    {s' | HintikkaStep val φ s.1.val a s'.1.val ∧ s'.2 = nextCounter φ s.1.val s.2}
+  start := {s | IsHintikka φ s.1.val ∧ φ ∈ s.1.val ∧ s.2.val = 0}
+  accept := {s | s.2.val = (untilSubformulas φ).length}
 
 /-- Along any accepting run of `φ.toNBA val`, every `untilOp` obligation index `k` is fulfilled
 infinitely often. -/
 private lemma fulfillsObligation_of_accepting_run (val : α → AP → Prop) (φ : Formula AP)
     {r : ℕ → TableauState φ}
-    (hcounter : ∀ t, (r (t + 1)).2 = nextCounter φ (r t).1.1 (r t).2)
+    (hcounter : ∀ t, (r (t + 1)).2 = nextCounter φ (r t).1.val (r t).2)
     (hacc : (φ.toNBA val).IsAcceptingRun r)
     (k : Fin (untilSubformulas φ).length) (t : ℕ) :
-    ∃ s ≥ t, fulfillsObligation φ (r s).1.1 k := by
+    ∃ s ≥ t, fulfillsObligation φ (r s).1.val k := by
   obtain ⟨t₁, ht₁_ge, ht₁_acc⟩ := hacc t
-  have ht₁_wrap : (r (t₁ + 1)).2.1 = 0 := by
+  have ht₁_wrap : (r (t₁ + 1)).2.val = 0 := by
     rw [hcounter t₁]
-    have hlen : (r t₁).2.1 = (untilSubformulas φ).length := ht₁_acc
-    have hnotlt : ¬ (r t₁).2.1 < (untilSubformulas φ).length := by omega
+    have hlen : (r t₁).2.val = (untilSubformulas φ).length := ht₁_acc
+    have hnotlt : ¬ (r t₁).2.val < (untilSubformulas φ).length := by omega
     simp [nextCounter, hnotlt]
   obtain ⟨t₂, ht₂_ge, ht₂_acc⟩ := hacc (t₁ + 1)
-  have hex : ∃ d : ℕ, k.1 < (r (t₁ + 1 + d)).2.1 := by
+  have hex : ∃ d : ℕ, k.val < (r (t₁ + 1 + d)).2.val := by
     refine ⟨t₂ - (t₁ + 1), ?_⟩
     have hsum : t₁ + 1 + (t₂ - (t₁ + 1)) = t₂ := Nat.add_sub_cancel' ht₂_ge
     rw [hsum]
-    have hlen : (r t₂).2.1 = (untilSubformulas φ).length := ht₂_acc
+    have hlen : (r t₂).2.val = (untilSubformulas φ).length := ht₂_acc
     rw [hlen]
-    exact k.2
+    exact k.isLt
   classical
   let d := Nat.find hex
-  have hd_gt : k.1 < (r (t₁ + 1 + d)).2.1 := Nat.find_spec hex
+  have hd_gt : k.val < (r (t₁ + 1 + d)).2.val := Nat.find_spec hex
   have hd_pos : 0 < d := by
     by_contra h0
     have hd0 : d = 0 := Nat.eq_zero_of_not_pos h0
-    have hgt0 : k.1 < (r (t₁ + 1)).2.1 := by simpa [hd0] using hd_gt
+    have hgt0 : k.val < (r (t₁ + 1)).2.val := by simpa [hd0] using hd_gt
     omega
   let s := t₁ + 1 + (d - 1)
   have hs_succ : s + 1 = t₁ + 1 + d := by omega
-  have hs_le : (r s).2.1 ≤ k.1 := by
+  have hs_le : (r s).2.val ≤ k.val := by
     by_contra hlt
     exact Nat.find_min hex (by omega : d - 1 < d) (Nat.lt_of_not_ge hlt)
-  have hs_lt_len : (r s).2.1 < (untilSubformulas φ).length := lt_of_le_of_lt hs_le k.2
+  have hs_lt_len : (r s).2.val < (untilSubformulas φ).length := lt_of_le_of_lt hs_le k.isLt
   have hs_step := hcounter s
   rw [hs_succ] at hs_step
   have hs_step_val := congrArg Fin.val hs_step
   simp only [nextCounter, hs_lt_len, ↓reduceDIte] at hs_step_val
-  by_cases hf : fulfillsObligation φ (r s).1.1 ⟨(r s).2.1, hs_lt_len⟩
+  by_cases hf : fulfillsObligation φ (r s).1.val ⟨(r s).2.val, hs_lt_len⟩
   · simp only [hf, ↓reduceIte] at hs_step_val
-    have hseq : (r s).2.1 = k.1 := by omega
+    have hseq : (r s).2.val = k.val := by omega
     refine ⟨s, by omega, ?_⟩
-    have hfineq : (⟨(r s).2.1, hs_lt_len⟩ : Fin (untilSubformulas φ).length) = k :=
+    have hfineq : (⟨(r s).2.val, hs_lt_len⟩ : Fin (untilSubformulas φ).length) = k :=
       Fin.ext hseq
     rwa [hfineq] at hf
   · simp only [hf, ↓reduceIte] at hs_step_val
@@ -376,14 +382,14 @@ private lemma satisfies_iff_mem_of_accepting_run (val : α → AP → Prop) (φ 
     {w : ℕ → α} {r : ℕ → TableauState φ}
     (hstep : ∀ t, r (t + 1) ∈ (φ.toNBA val).step (r t) (w t))
     (hacc : (φ.toNBA val).IsAcceptingRun r) :
-    ∀ ψ ∈ φ.closure, ∀ t : ℕ, Satisfies val (suffix w t) ψ ↔ ψ ∈ (r t).1.1 := by
-  have hHstep : ∀ t, HintikkaStep val φ (r t).1.1 (w t) (r (t + 1)).1.1 :=
+    ∀ ψ ∈ φ.closure, ∀ t : ℕ, Satisfies val (suffix w t) ψ ↔ ψ ∈ (r t).1.val := by
+  have hHstep : ∀ t, HintikkaStep val φ (r t).1.val (w t) (r (t + 1)).1.val :=
     fun t => (hstep t).1
-  have hcounter : ∀ t, (r (t + 1)).2 = nextCounter φ (r t).1.1 (r t).2 :=
+  have hcounter : ∀ t, (r (t + 1)).2 = nextCounter φ (r t).1.val (r t).2 :=
     fun t => (hstep t).2
-  have hHint : ∀ t, IsHintikka φ (r t).1.1 := fun t => (hHstep t).1
+  have hHint : ∀ t, IsHintikka φ (r t).1.val := fun t => (hHstep t).1
   have hfulfill : ∀ (k : Fin (untilSubformulas φ).length) (t : ℕ),
-      ∃ s ≥ t, fulfillsObligation φ (r s).1.1 k :=
+      ∃ s ≥ t, fulfillsObligation φ (r s).1.val k :=
     fulfillsObligation_of_accepting_run val φ hcounter hacc
   intro ψ
   induction ψ with
@@ -421,14 +427,14 @@ private lemma satisfies_iff_mem_of_accepting_run (val : α → AP → Prop) (φ 
       induction i generalizing t with
       | zero =>
         rw [suffix_zero] at hψ₂
-        have hmem₂ : ψ₂ ∈ (r t).1.1 := (ih₂ h2 t).mp hψ₂
+        have hmem₂ : ψ₂ ∈ (r t).1.val := (ih₂ h2 t).mp hψ₂
         exact ((hHstep t).2.2.2.2 ψ₁ ψ₂ h).mpr (Or.inl hmem₂)
       | succ k ihk =>
-        have hmem₁ : ψ₁ ∈ (r t).1.1 := by
+        have hmem₁ : ψ₁ ∈ (r t).1.val := by
           have := hψ₁ 0 (Nat.zero_lt_succ k)
           rw [suffix_zero] at this
           exact (ih₁ h1 t).mp this
-        have hmemU : (.untilOp ψ₁ ψ₂) ∈ (r (t + 1)).1.1 := by
+        have hmemU : (.untilOp ψ₁ ψ₂) ∈ (r (t + 1)).1.val := by
           apply ihk (t + 1)
           · rw [suffix_add] at hψ₂ ⊢
             have hidx : t + (k + 1) = (t + 1) + k := by omega
@@ -442,10 +448,10 @@ private lemma satisfies_iff_mem_of_accepting_run (val : α → AP → Prop) (φ 
     · intro hmem
       have hpair : (ψ₁, ψ₂) ∈ untilSubformulas φ := (mem_untilSubformulas_iff φ (ψ₁, ψ₂)).mpr h
       obtain ⟨k, hk⟩ := List.mem_iff_get.mp hpair
-      have hex_ψ₂ : ∃ d : ℕ, ψ₂ ∈ (r (t + d)).1.1 := by
+      have hex_ψ₂ : ∃ d : ℕ, ψ₂ ∈ (r (t + d)).1.val := by
         by_contra hno
         push Not at hno
-        have hall : ∀ d : ℕ, (.untilOp ψ₁ ψ₂) ∈ (r (t + d)).1.1 := by
+        have hall : ∀ d : ℕ, (.untilOp ψ₁ ψ₂) ∈ (r (t + d)).1.val := by
           intro d
           induction d with
           | zero => simpa using hmem
@@ -455,7 +461,7 @@ private lemma satisfies_iff_mem_of_accepting_run (val : α → AP → Prop) (φ 
             · exact False.elim (hno d h2d)
             · simpa [Nat.add_assoc] using hnext
         obtain ⟨s, hst, hsful⟩ := hfulfill k t
-        have hUs : (.untilOp ψ₁ ψ₂) ∈ (r s).1.1 := by
+        have hUs : (.untilOp ψ₁ ψ₂) ∈ (r s).1.val := by
           have := hall (s - t)
           rwa [Nat.add_sub_cancel' hst] at this
         simp only [fulfillsObligation] at hsful
@@ -466,9 +472,9 @@ private lemma satisfies_iff_mem_of_accepting_run (val : α → AP → Prop) (φ 
         · exact hno (s - t) (by rwa [Nat.add_sub_cancel' hst])
       classical
       let d := Nat.find hex_ψ₂
-      have hd₂ : ψ₂ ∈ (r (t + d)).1.1 := Nat.find_spec hex_ψ₂
-      have hd_min : ∀ j < d, ψ₂ ∉ (r (t + j)).1.1 := fun j hj => Nat.find_min hex_ψ₂ hj
-      have hd_inv : ∀ j ≤ d, (.untilOp ψ₁ ψ₂) ∈ (r (t + j)).1.1 := by
+      have hd₂ : ψ₂ ∈ (r (t + d)).1.val := Nat.find_spec hex_ψ₂
+      have hd_min : ∀ j < d, ψ₂ ∉ (r (t + j)).1.val := fun j hj => Nat.find_min hex_ψ₂ hj
+      have hd_inv : ∀ j ≤ d, (.untilOp ψ₁ ψ₂) ∈ (r (t + j)).1.val := by
         intro j
         induction j with
         | zero =>
@@ -509,7 +515,7 @@ theorem language_toNBA (val : α → AP → Prop) (φ : Formula AP) :
       ⟨traceHintikka val φ (suffix w t),
         Finset.mem_powerset.mpr (isHintikka_traceHintikka val φ (suffix w t)).1⟩
     let c : ℕ → Fin ((untilSubformulas φ).length + 1) :=
-      Nat.rec ⟨0, Nat.zero_lt_succ _⟩ (fun t prev => nextCounter φ (H t).1 prev)
+      Nat.rec ⟨0, Nat.zero_lt_succ _⟩ (fun t prev => nextCounter φ (H t).val prev)
     let r : ℕ → TableauState φ := fun t => (H t, c t)
     refine ⟨r 0, ?_, r, ⟨rfl, ?_⟩, ?_⟩
     · refine ⟨isHintikka_traceHintikka val φ (suffix w 0), ?_, rfl⟩
@@ -519,18 +525,18 @@ theorem language_toNBA (val : α → AP → Prop) (φ : Formula AP) :
       refine ⟨?_, rfl⟩
       have hst := hintikkaStep_traceHintikka val φ (suffix w t)
       simpa [r, H, suffix_apply, suffix_add] using hst
-    · have hadvance : ∀ (t : ℕ) (hlt : (c t).1 < (untilSubformulas φ).length),
-          ∃ s > t, (c s).1 = (c t).1 + 1 := by
+    · have hadvance : ∀ (t : ℕ) (hlt : (c t).val < (untilSubformulas φ).length),
+          ∃ s > t, (c s).val = (c t).val + 1 := by
         intro t hlt
-        set k : Fin (untilSubformulas φ).length := ⟨(c t).1, hlt⟩
+        set k : Fin (untilSubformulas φ).length := ⟨(c t).val, hlt⟩
         set p := (untilSubformulas φ)[k]
         have hp_mem : (.untilOp p.1 p.2) ∈ φ.closure :=
           (mem_untilSubformulas_iff φ p).mp (List.get_mem _ k)
-        have hful_eventually : ∃ s ≥ t, fulfillsObligation φ (H s).1 k := by
+        have hful_eventually : ∃ s ≥ t, fulfillsObligation φ (H s).val k := by
           by_cases hU : Satisfies val (suffix w t) (.untilOp p.1 p.2)
           · obtain ⟨d, hψ₂, _⟩ := hU
             refine ⟨t + d, Nat.le_add_right t d, Or.inr ?_⟩
-            rw [show (H (t + d)).1 = traceHintikka val φ (suffix w (t + d)) from rfl,
+            rw [show (H (t + d)).val = traceHintikka val φ (suffix w (t + d)) from rfl,
               mem_traceHintikka_iff]
             have h2 := (sub_until_mem_closure hp_mem).2
             rw [suffix_add] at hψ₂
@@ -538,12 +544,12 @@ theorem language_toNBA (val : α → AP → Prop) (φ : Formula AP) :
           · refine ⟨t, le_refl t, Or.inl ?_⟩
             intro hmem
             exact hU ((mem_traceHintikka_iff val φ (suffix w t) _).mp hmem).2
-        have hex : ∃ d : ℕ, fulfillsObligation φ (H (t + d)).1 k := by
+        have hex : ∃ d : ℕ, fulfillsObligation φ (H (t + d)).val k := by
           obtain ⟨s, hst, hs⟩ := hful_eventually
           exact ⟨s - t, by rwa [Nat.add_sub_cancel' hst]⟩
         classical
         let d := Nat.find hex
-        have hd : fulfillsObligation φ (H (t + d)).1 k := Nat.find_spec hex
+        have hd : fulfillsObligation φ (H (t + d)).val k := Nat.find_spec hex
         have hstay : ∀ j ≤ d, c (t + j) = c t := by
           intro j
           induction j with
@@ -552,34 +558,34 @@ theorem language_toNBA (val : α → AP → Prop) (φ : Formula AP) :
             intro hj
             have hjlt : j < d := Nat.lt_of_succ_le hj
             have hprev : c (t + j) = c t := ihj (le_of_lt hjlt)
-            have hnotf : ¬ fulfillsObligation φ (H (t + j)).1 k := Nat.find_min hex hjlt
-            change nextCounter φ (H (t + j)).1 (c (t + j)) = c t
+            have hnotf : ¬ fulfillsObligation φ (H (t + j)).val k := Nat.find_min hex hjlt
+            change nextCounter φ (H (t + j)).val (c (t + j)) = c t
             rw [hprev]
             simp only [nextCounter, hlt, ↓reduceDIte]
-            have hnotf' : ¬ fulfillsObligation φ (H (t + j)).1 ⟨(c t).1, hlt⟩ := hnotf
+            have hnotf' : ¬ fulfillsObligation φ (H (t + j)).val ⟨(c t).val, hlt⟩ := hnotf
             simp [hnotf']
         refine ⟨t + d + 1, by omega, ?_⟩
-        change (nextCounter φ (H (t + d)).1 (c (t + d))).1 = (c t).1 + 1
+        change (nextCounter φ (H (t + d)).val (c (t + d))).val = (c t).val + 1
         rw [hstay d (le_refl d)]
         simp only [nextCounter, hlt, ↓reduceDIte]
-        have hd' : fulfillsObligation φ (H (t + d)).1 ⟨(c t).1, hlt⟩ := hd
+        have hd' : fulfillsObligation φ (H (t + d)).val ⟨(c t).val, hlt⟩ := hd
         simp [hd']
-      have hreach : ∀ gap t, (untilSubformulas φ).length - (c t).1 = gap →
-          ∃ s ≥ t, (c s).1 = (untilSubformulas φ).length := by
+      have hreach : ∀ gap t, (untilSubformulas φ).length - (c t).val = gap →
+          ∃ s ≥ t, (c s).val = (untilSubformulas φ).length := by
         intro gap
         induction gap with
         | zero =>
           intro t hgap
-          have hle : (c t).1 ≤ (untilSubformulas φ).length := Nat.le_of_lt_succ (c t).2
+          have hle : (c t).val ≤ (untilSubformulas φ).length := Nat.le_of_lt_succ (c t).isLt
           exact ⟨t, le_refl t, by omega⟩
         | succ g ihg =>
           intro t hgap
-          have hlt : (c t).1 < (untilSubformulas φ).length := by omega
+          have hlt : (c t).val < (untilSubformulas φ).length := by omega
           obtain ⟨t', ht'_gt, ht'_eq⟩ := hadvance t hlt
           obtain ⟨s, hs_ge, hs_eq⟩ := ihg t' (by omega)
           exact ⟨s, le_trans (le_of_lt ht'_gt) hs_ge, hs_eq⟩
       intro i
-      obtain ⟨s, hsi, hs⟩ := hreach ((untilSubformulas φ).length - (c i).1) i rfl
+      obtain ⟨s, hsi, hs⟩ := hreach ((untilSubformulas φ).length - (c i).val) i rfl
       exact ⟨s, hsi, hs⟩
 
 /-- Explicit finite cardinality bound on the Vardi–Wolper Büchi automaton state space. -/

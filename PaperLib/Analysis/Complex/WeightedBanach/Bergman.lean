@@ -38,6 +38,11 @@ normalized weighted Bergman spaces `Complex.NormalizedWeightedBergmanSpace p α`
 * `Complex.NormalizedWeightedBergmanSpace.lintegral_diskKernelMoebiusPow_le_one`,
   `Complex.NormalizedWeightedBergmanSpace.kernelMoebiusPow`,
   `Complex.NormalizedWeightedBergmanSpace.norm_kernelMoebiusPow_le`.
+
+## References
+
+* Aakriti Sharma, Ajay K. Sharma, *Compact and order bounded sum of weighted differentiation
+  composition operators*, arXiv:2211.08845 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

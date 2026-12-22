@@ -28,6 +28,11 @@ and Ramseyness for line segments (`EuclideanGeometry.lineSegment`,
   congruence identification with `(lineSegment a).euclidProd (lineSegment b)`, coordinate-pair
   characterization, cardinality `4`, and Ramseyness (via the EGMRSS product theorem
   `Set.IsEuclideanRamsey.euclidProd`).
+
+## References
+
+* Gennian Ge, Yang Shu, Zixiang Xu, *All rectangles exhibit canonical Ramsey property*,
+  arXiv:2508.02465 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -115,8 +120,8 @@ theorem isRegularSimplex_def {E : Type*} [PseudoMetricSpace E]
 `x` in `ℝ^{n - 1}`. -/
 noncomputable def regularSimplexPoint (n : ℕ) (x : ℝ) (i : Fin n) :
     EuclideanSpace ℝ (Fin (n - 1)) :=
-  if h : i.1 < n - 1 then
-    (x / Real.sqrt 2) • EuclideanSpace.single ⟨i.1, h⟩ 1
+  if h : i.val < n - 1 then
+    (x / Real.sqrt 2) • EuclideanSpace.single ⟨i.val, h⟩ 1
   else
     (x / Real.sqrt 2) • (((1 + Real.sqrt n) / ((n - 1 : ℕ) : ℝ)) •
       ∑ k : Fin (n - 1), EuclideanSpace.single k 1)
@@ -124,8 +129,8 @@ noncomputable def regularSimplexPoint (n : ℕ) (x : ℝ) (i : Fin n) :
 /-- Definitional unfolding of `EuclideanGeometry.regularSimplexPoint`. -/
 theorem regularSimplexPoint_def (n : ℕ) (x : ℝ) (i : Fin n) :
     regularSimplexPoint n x i =
-      if h : i.1 < n - 1 then
-        (x / Real.sqrt 2) • EuclideanSpace.single ⟨i.1, h⟩ 1
+      if h : i.val < n - 1 then
+        (x / Real.sqrt 2) • EuclideanSpace.single ⟨i.val, h⟩ 1
       else
         (x / Real.sqrt 2) • (((1 + Real.sqrt n) / ((n - 1 : ℕ) : ℝ)) •
           ∑ k : Fin (n - 1), EuclideanSpace.single k 1) := by rfl
@@ -174,7 +179,7 @@ private lemma dist_regularSimplexPoint_of_ne {n : ℕ} {x : ℝ} (hx : 0 < x)
   | 1 => exact absurd (Subsingleton.elim i j) hij
   | m + 2 =>
     let u : Fin (m + 2) → EuclideanSpace ℝ (Fin (m + 1)) := fun k ↦
-      if hk : k.1 < m + 1 then EuclideanSpace.single ⟨k.1, hk⟩ 1
+      if hk : k.val < m + 1 then EuclideanSpace.single ⟨k.val, hk⟩ 1
       else (((1 + Real.sqrt (m + 2 : ℕ)) / ((m + 1 : ℕ) : ℝ)) •
         ∑ l : Fin (m + 1), EuclideanSpace.single l 1)
     have hpt : ∀ k : Fin (m + 2),
@@ -243,7 +248,7 @@ theorem IsRegularSimplex.areCongruent {E₁ E₂ : Type*}
   let e₂ := Equiv.ofInjective p₂ hp₂_inj
   refine ⟨e₁.symm.trans e₂, congruent_iff_dist_eq.mpr fun u v ↦ ?_⟩
   obtain ⟨i, rfl⟩ := e₁.surjective u; obtain ⟨j, rfl⟩ := e₁.surjective v
-  change dist (e₁ i).1 (e₁ j).1 = dist (e₂ (e₁.symm (e₁ i))).1 (e₂ (e₁.symm (e₁ j))).1
+  change dist (e₁ i).val (e₁ j).val = dist (e₂ (e₁.symm (e₁ i))).val (e₂ (e₁.symm (e₁ j))).val
   rw [e₁.symm_apply_apply, e₁.symm_apply_apply]
   by_cases hij : i = j
   · subst hij; simp
@@ -254,12 +259,12 @@ private lemma isRegularSimplex_of_areCongruent {E₁ E₂ : Type*}
     {S₁ : Set E₁} {S₂ : Set E₂} (hS : S₁.AreCongruent S₂)
     (h₁ : IsRegularSimplex n x S₁) : IsRegularSimplex n x S₂ := by
   rcases hS with ⟨e, he⟩; rcases h₁ with ⟨hx, p, hp_inj, rfl, hp_dist⟩
-  let q : Fin n → E₂ := fun i ↦ (e ⟨p i, ⟨i, rfl⟩⟩).1
+  let q : Fin n → E₂ := fun i ↦ (e ⟨p i, ⟨i, rfl⟩⟩).val
   have hq_inj : Function.Injective q :=
     fun i j hij ↦ hp_inj (Subtype.mk.inj (e.injective (Subtype.ext hij)))
   have hq_range : Set.range q = S₂ := by
-    ext z; refine ⟨by rintro ⟨i, rfl⟩; exact (e ⟨p i, ⟨i, rfl⟩⟩).2, fun hz ↦ ?_⟩
-    obtain ⟨i, hi⟩ := (e.symm ⟨z, hz⟩).2
+    ext z; refine ⟨by rintro ⟨i, rfl⟩; exact (e ⟨p i, ⟨i, rfl⟩⟩).property, fun hz ↦ ?_⟩
+    obtain ⟨i, hi⟩ := (e.symm ⟨z, hz⟩).property
     exact ⟨i, by simp [q, (Subtype.ext hi : (⟨p i, ⟨i, rfl⟩⟩ : Set.range p) = e.symm ⟨z, hz⟩)]⟩
   exact ⟨hx, q, hq_inj, hq_range, fun i j hij ↦
     (he.dist_eq ⟨p i, ⟨i, rfl⟩⟩ ⟨p j, ⟨j, rfl⟩⟩).symm.trans (hp_dist i j hij)⟩
@@ -572,10 +577,11 @@ theorem isRectangleOfSides_iff_exists_four {E : Type*}
     let p₂R : rectangle a b := ⟨EuclideanSpace.single 1 b, Or.inr (Or.inr (Or.inl rfl))⟩
     let p₃R : rectangle a b :=
       ⟨EuclideanSpace.single 0 a + EuclideanSpace.single 1 b, Or.inr (Or.inr (Or.inr rfl))⟩
-    let x₀ : E := (e p₀R).1; let u : E := (e p₁R).1 - x₀
-    let v : E := (e p₂R).1 - x₀; let w : E := (e p₃R).1 - x₀
+    let x₀ : E := (e p₀R).val; let u : E := (e p₁R).val - x₀
+    let v : E := (e p₂R).val - x₀; let w : E := (e p₃R).val - x₀
     have hdist_sq : ∀ p q : rectangle a b,
-        ‖(e p).1 - (e q).1‖ ^ 2 = (p.1 0 - q.1 0) ^ 2 + (p.1 1 - q.1 1) ^ 2 := fun p q ↦ by
+        ‖(e p).val - (e q).val‖ ^ 2 = (p.val 0 - q.val 0) ^ 2 + (p.val 1 - q.val 1) ^ 2 :=
+            fun p q ↦ by
       rw [← dist_eq_norm, ← he.dist_eq p q, dist_eq_norm, EuclideanSpace.real_norm_sq_eq,
         Fin.sum_univ_two]
       simp [PiLp.sub_apply]
@@ -585,16 +591,16 @@ theorem isRectangleOfSides_iff_exists_four {E : Type*}
       (sq_eq_sq₀ (norm_nonneg v) hb.le).mp (by simpa [v, x₀, p₀R, p₂R] using hdist_sq p₂R p₀R)
     have h12_sq : ‖u - v‖ ^ 2 = a ^ 2 + b ^ 2 := by
       have h := hdist_sq p₁R p₂R
-      rw [show (e p₁R).1 - (e p₂R).1 = u - v by simp [u, v, x₀]] at h; simpa [p₁R, p₂R] using h
+      rw [show (e p₁R).val - (e p₂R).val = u - v by simp [u, v, x₀]] at h; simpa [p₁R, p₂R] using h
     have horth : ⟪u, v⟫ = 0 := by
       have hsq := norm_sub_sq_real u v; rw [h12_sq, hnorm_u, hnorm_v] at hsq; linarith
     have hw_sq : ‖w‖ ^ 2 = a ^ 2 + b ^ 2 := by simpa [w, x₀, p₀R, p₃R] using hdist_sq p₃R p₀R
     have hwu : ‖w - u‖ ^ 2 = b ^ 2 := by
       have h := hdist_sq p₃R p₁R
-      rw [show (e p₃R).1 - (e p₁R).1 = w - u by simp [w, u, x₀]] at h; simpa [p₁R, p₃R] using h
+      rw [show (e p₃R).val - (e p₁R).val = w - u by simp [w, u, x₀]] at h; simpa [p₁R, p₃R] using h
     have hwv : ‖w - v‖ ^ 2 = a ^ 2 := by
       have h := hdist_sq p₃R p₂R
-      rw [show (e p₃R).1 - (e p₂R).1 = w - v by simp [w, v, x₀]] at h; simpa [p₂R, p₃R] using h
+      rw [show (e p₃R).val - (e p₂R).val = w - v by simp [w, v, x₀]] at h; simpa [p₂R, p₃R] using h
     have hinner_u : ⟪w, u⟫ = a ^ 2 := by
       have hsq := norm_sub_sq_real w u; rw [hwu, hw_sq, hnorm_u] at hsq; linarith
     have hinner_v : ⟪w, v⟫ = b ^ 2 := by
@@ -603,25 +609,25 @@ theorem isRectangleOfSides_iff_exists_four {E : Type*}
       rw [norm_sub_sq_real, norm_add_sq_real, inner_add_right, horth, hinner_u, hinner_v,
         hw_sq, hnorm_u, hnorm_v]
       ring
-    have hx₃_eq : (e p₃R).1 = x₀ + u + v := by
+    have hx₃_eq : (e p₃R).val = x₀ + u + v := by
       have hweq : w = u + v := sub_eq_zero.mp (norm_eq_zero.mp (sq_eq_zero_iff.mp hdiff_sq))
-      calc (e p₃R).1 = x₀ + w := by simp [w, x₀]
+      calc (e p₃R).val = x₀ + w := by simp [w, x₀]
         _ = x₀ + u + v := by rw [hweq]; abel
     have hT_eq : T = {x₀, x₀ + u, x₀ + v, x₀ + u + v} := by
-      rw [← hx₃_eq, show x₀ + u = (e p₁R).1 by simp [u, x₀],
-        show x₀ + v = (e p₂R).1 by simp [v, x₀]]
+      rw [← hx₃_eq, show x₀ + u = (e p₁R).val by simp [u, x₀],
+        show x₀ + v = (e p₂R).val by simp [v, x₀]]
       ext z; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
       refine ⟨fun hz ↦ ?_, ?_⟩
       · obtain ⟨⟨y, hy⟩, hyz⟩ := e.surjective ⟨z, hz⟩
-        have hze : z = (e ⟨y, hy⟩).1 := (congrArg Subtype.val hyz).symm
+        have hze : z = (e ⟨y, hy⟩).val := (congrArg Subtype.val hyz).symm
         rw [rectangle_def] at hy; simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hy
         rcases hy with hy | hy | hy | hy
-        exacts [Or.inl (hze.trans (congrArg (fun t ↦ (e t).1) (Subtype.ext hy))),
-          Or.inr (Or.inl (hze.trans (congrArg (fun t ↦ (e t).1) (Subtype.ext hy)))),
-          Or.inr (Or.inr (Or.inl (hze.trans (congrArg (fun t ↦ (e t).1) (Subtype.ext hy))))),
-          Or.inr (Or.inr (Or.inr (hze.trans (congrArg (fun t ↦ (e t).1) (Subtype.ext hy)))))]
+        exacts [Or.inl (hze.trans (congrArg (fun t ↦ (e t).val) (Subtype.ext hy))),
+          Or.inr (Or.inl (hze.trans (congrArg (fun t ↦ (e t).val) (Subtype.ext hy)))),
+          Or.inr (Or.inr (Or.inl (hze.trans (congrArg (fun t ↦ (e t).val) (Subtype.ext hy))))),
+          Or.inr (Or.inr (Or.inr (hze.trans (congrArg (fun t ↦ (e t).val) (Subtype.ext hy)))))]
       · rintro (rfl | rfl | rfl | rfl)
-        exacts [(e p₀R).2, (e p₁R).2, (e p₂R).2, (e p₃R).2]
+        exacts [(e p₀R).property, (e p₁R).property, (e p₂R).property, (e p₃R).property]
     exact ⟨ha, hb, x₀, u, v, horth, hnorm_u, hnorm_v, hT_eq⟩
   · rintro ⟨ha, hb, p₀, u, v, horth, hnorm_u, hnorm_v, rfl⟩
     refine ⟨ha, hb, ?_⟩

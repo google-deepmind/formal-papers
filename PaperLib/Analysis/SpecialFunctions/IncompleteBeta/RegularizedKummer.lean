@@ -3,7 +3,23 @@ module
 public import PaperLib.Analysis.SpecialFunctions.Hypergeometric.KummerAsymptotics
 
 import Mathlib.Analysis.Normed.Group.Tannery
-import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Transformation
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Balance
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.CircleOfConvergence
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Contiguous
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.CubeArgument
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Derivative
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Elementary
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.LargeParameter
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.ProductZeroOne
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Saalschutz
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Shift
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.SquareArgument
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Terminating
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.UnitArgumentThreeTerm
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.WellPoisedSums
 
 /-!
 # Regularized Real Kummer Confluent Hypergeometric Function and Pochhammer Generating Series
@@ -52,6 +68,12 @@ parameters and argument across the nonpositive integer poles of Euler's Gamma fu
   `Real.neg_one_pow_mul_gamma_mul_regularizedKummerM_eq_kummerM`.
 * `Real.tendsto_kummerM_sub_natCast`.
 * `Real.regularizedKummerM_one_zero`, `Real.regularizedKummerM_one_zero_one_pos`.
+
+## References
+
+* Carl A. Wesolowski, Jane Alcorn, Geoffrey T. Tucker, *A series acceleration algorithm for the
+  gamma-Pareto (type I) convolution and related functions of interest for pharmacokinetics*,
+  arXiv:2109.04038 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -158,7 +180,7 @@ theorem continuous_regularizedKummerM (a b : ℝ) : Continuous (regularizedKumme
 `Real.regularizedKummerM a b x = Real.exp x * Real.regularizedKummerM (b - a) b (-x)`. -/
 theorem regularizedKummerM_kummer_transform (a b x : ℝ) :
     regularizedKummerM a b x = exp x * regularizedKummerM (b - a) b (-x) := by
-  have h := Complex.regularizedHGFun_singleton_kummer_transform (a : ℂ) (b : ℂ) (x : ℂ)
+  have h := Complex.regularizedHGFun_singleton_eq_exp_mul (a : ℂ) (b : ℂ) (x : ℂ)
   rw [complex_regularizedHGFun_singleton_ofReal, ← Complex.ofReal_sub, ← Complex.ofReal_neg,
     complex_regularizedHGFun_singleton_ofReal, ← Complex.ofReal_exp, ← Complex.ofReal_mul] at h
   exact Complex.ofReal_injective h

@@ -49,6 +49,11 @@ Kotnyek, 2004) and minimal $\Delta$-regularity:
 - `Matrix.lcmNonzeroNatAbs`, `Matrix.lcmNonzeroNatAbs_le_of_isDeltaRegular`,
   `Matrix.isDeltaRegular_of_submatrix_det_dvd`, `Matrix.hadamardDeltaBound`,
   `Matrix.isDeltaRegular_hadamardDeltaBound`: lower and upper bounds on minimal $\Delta$-regularity.
+
+## References
+
+* Katrin Halbig, Timm Oertel, Dieter Weninger, *Exact Decomposition Branching exploiting Lattice
+  Structures*, arXiv:2410.22147 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -933,7 +938,7 @@ theorem IsDeltaRegular.extremePoints_nonnegHalfspace_subset_scaledIntPoints
   let rhs_ℝ : m ⊕ n → ℝ := fun k ↦ (rhs k : ℝ)
   obtain ⟨-, hker⟩ := mem_extremePoints_halfspacePolyhedron_iff.mp hx
   let I := {k : m ⊕ n // (M_ℝ *ᵥ x) k = rhs_ℝ k}
-  let v : I → (n → ℝ) := fun k ↦ M_ℝ k.1
+  let v : I → (n → ℝ) := fun k ↦ M_ℝ k.val
   have hspan_v : Submodule.span ℝ (Set.range v) = ⊤ := by
     by_contra hlt
     obtain ⟨φ, hφ_ne, hφ_bot⟩ :=
@@ -959,8 +964,8 @@ theorem IsDeltaRegular.extremePoints_nonnegHalfspace_subset_scaledIntPoints
     rw [← Module.finrank_eq_card_basis (Pi.basisFun ℝ n), Module.finrank_eq_card_basis b_κ]
   let e : n ≃ κ := Fintype.equivOfCardEq hcard
   let b_n : Module.Basis n ℝ (n → ℝ) := b_κ.reindex e.symm
-  let f : n → m ⊕ n := fun k ↦ (a (e k)).1
-  have hf_act (k : n) : (M_ℝ *ᵥ x) (f k) = (rhs (f k) : ℝ) := (a (e k)).2
+  let f : n → m ⊕ n := fun k ↦ (a (e k)).val
+  have hf_act (k : n) : (M_ℝ *ᵥ x) (f k) = (rhs (f k) : ℝ) := (a (e k)).property
   have hb_n_apply (k : n) : b_n k = M_ℝ (f k) := by
     simp [b_n, b_κ, v, f]
   let B : Matrix n n ℤ := M.submatrix f id

@@ -54,6 +54,11 @@ step-difference root-counting API used in rational-approximation spacing argumen
   `Polynomial.not_X_pow_four_dvd_huxleyNair_two_two`,
   `Polynomial.not_X_pow_three_dvd_huxleyNair_one_two`: concrete positive and sharpness witnesses
   at $(r, l) = (2, 2)$ and $(r, l) = (1, 2)$.
+
+## References
+
+* Joshua Stucky, *Certain floor function sums over powers*, arXiv:2208.05589 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

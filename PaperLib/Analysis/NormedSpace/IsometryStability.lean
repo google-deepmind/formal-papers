@@ -52,6 +52,12 @@ spaces, establishing the **Omladič–Šemrl (1995) theorem** with sharp constan
   the Mazur–Ulam theorem.
 * `NormedSpace.not_exists_affineMap_bounded_sub_sqrt_abs`: `1`-isometry witness
   `t ↦ !₂[t, Real.sqrt |t|]` demonstrating necessity of surjectivity.
+
+## References
+
+* S. A. Bogatyi, E. A. Reznichenko, A. A. Tuzhilin, *Surjective Mappings in the Hyers--Ulam
+  Theorem and the Gromov--Hausdorff Distance*, arXiv:2512.22776 (2025) (source licensed under
+  CC0 1.0).
 -/
 
 @[expose] public section
@@ -117,7 +123,7 @@ private lemma exists_ker_gen_of_finrank_le_two {V : Type*} [NormedAddCommGroup V
   rw [hrange, finrank_top, Module.finrank_self] at hrk
   have hker_dim : Module.finrank ℝ (LinearMap.ker φ.toLinearMap) ≤ 1 := by omega
   obtain ⟨w, hw⟩ := finrank_le_one_iff.mp hker_dim
-  refine ⟨(w : V), w.2, fun x ↦ ?_⟩
+  refine ⟨(w : V), w.property, fun x ↦ ?_⟩
   have hx_ker : x - φ x • u₀ ∈ LinearMap.ker φ.toLinearMap := by
     rw [LinearMap.mem_ker]
     change φ (x - φ x • u₀) = 0

@@ -30,6 +30,11 @@ identity `e.val` and multiplicative identity `1 + e.val`, and `P` decomposes as 
 - `PreMeadowHom`, `PreMeadow.ZeroMul.map`, `PreMeadow.Fiber.map`
 - `PreMeadowEquiv`, `PreMeadow.ZeroMul.orderIso`, `PreMeadow.Fiber.ringEquiv`
 - `SubPreMeadow`, `SubPreMeadow.subtypeHom`, `SubPreMeadow.preMeadowWithA`
+
+## References
+
+* João Dias, Bruno Dinis, *Flasque Meadows*, arXiv:2407.08375 (2024) (source licensed under CC0
+  1.0).
 -/
 
 @[expose] public section
@@ -220,7 +225,7 @@ theorem isPreMeadowWithA_iff_subsingleton (P : Type u) [PreMeadow P] :
   constructor
   · rintro ⟨a, ha₀, ha_eq, ha_uniq, ha_add⟩
     have ha_sub : Subsingleton {x : P // 0 * x = a} :=
-      ⟨fun x y ↦ Subtype.ext ((ha_eq x.1 x.2).trans (ha_eq y.1 y.2).symm)⟩
+      ⟨fun x y ↦ Subtype.ext ((ha_eq x.val x.property).trans (ha_eq y.val y.property).symm)⟩
     have h_eq_a : ∀ z ∈ Set.range ((0 : P) * ·), Subsingleton {x : P // 0 * x = z} → z = a :=
       fun z hz hsub ↦ ha_uniq z hz fun x y hx hy ↦
         congrArg Subtype.val (@Subsingleton.elim _ hsub ⟨x, hx⟩ ⟨y, hy⟩)
@@ -229,7 +234,8 @@ theorem isPreMeadowWithA_iff_subsingleton (P : Type u) [PreMeadow P] :
   · rintro ⟨⟨a, ⟨ha_mem, ha_sub⟩, ha_uniq⟩, h_add⟩
     have ha₀ : 0 * a = a := mem_range_zero_mul_iff.mp ha_mem
     exact ⟨a, ha₀, fun x hx ↦ congrArg Subtype.val (@Subsingleton.elim _ ha_sub ⟨x, hx⟩ ⟨a, ha₀⟩),
-      fun z hz hxy ↦ ha_uniq z ⟨hz, ⟨fun x y ↦ Subtype.ext (hxy x.1 y.1 x.2 y.2)⟩⟩,
+      fun z hz hxy ↦ ha_uniq z ⟨hz,
+        ⟨fun x y ↦ Subtype.ext (hxy x.val y.val x.property y.property)⟩⟩,
       h_add a ha_mem ha_sub⟩
 
 /-- Characterization of `IsPreMeadowWithA P` matching `|P_z| = 1` via `Set.ncard`. -/
@@ -241,7 +247,7 @@ theorem isPreMeadowWithA_iff_ncard (P : Type u) [PreMeadow P] :
       ({x : P | 0 * x = z}).ncard = 1 ↔ Subsingleton {x : P // 0 * x = z} := fun z hz ↦ by
     have hz₀ : 0 * z = z := mem_range_zero_mul_iff.mp hz
     rw [fiber_ncard_eq_one_iff hz₀]
-    exact ⟨fun h ↦ ⟨fun x y ↦ Subtype.ext ((h x.1 x.2).trans (h y.1 y.2).symm)⟩,
+    exact ⟨fun h ↦ ⟨fun x y ↦ Subtype.ext ((h x.val x.property).trans (h y.val y.property).symm)⟩,
       fun h x hx ↦ congrArg Subtype.val (@Subsingleton.elim _ h ⟨x, hx⟩ ⟨z, hz₀⟩)⟩
   rw [isPreMeadowWithA_iff_subsingleton]
   exact and_congr (existsUnique_congr fun z ↦ and_congr_right fun hz ↦ (h_sub z hz).symm)
@@ -1297,15 +1303,15 @@ instance instZeroSubtype (S : SubPreMeadow P) : Zero S := ⟨⟨0, S.zero_mem⟩
 instance instOneSubtype (S : SubPreMeadow P) : One S := ⟨⟨1, S.one_mem⟩⟩
 /-- Addition on `S : SubPreMeadow P`. -/
 instance instAddSubtype (S : SubPreMeadow P) : Add S :=
-  ⟨fun x y ↦ ⟨x.1 + y.1, S.add_mem x.2 y.2⟩⟩
+  ⟨fun x y ↦ ⟨x.val + y.val, S.add_mem x.property y.property⟩⟩
 /-- Negation on `S : SubPreMeadow P`. -/
-instance instNegSubtype (S : SubPreMeadow P) : Neg S := ⟨fun x ↦ ⟨-x.1, S.neg_mem x.2⟩⟩
+instance instNegSubtype (S : SubPreMeadow P) : Neg S := ⟨fun x ↦ ⟨-x.val, S.neg_mem x.property⟩⟩
 /-- Subtraction on `S : SubPreMeadow P`. -/
 instance instSubSubtype (S : SubPreMeadow P) : Sub S :=
-  ⟨fun x y ↦ ⟨x.1 - y.1, S.sub_mem x.2 y.2⟩⟩
+  ⟨fun x y ↦ ⟨x.val - y.val, S.sub_mem x.property y.property⟩⟩
 /-- Multiplication on `S : SubPreMeadow P`. -/
 instance instMulSubtype (S : SubPreMeadow P) : Mul S :=
-  ⟨fun x y ↦ ⟨x.1 * y.1, S.mul_mem x.2 y.2⟩⟩
+  ⟨fun x y ↦ ⟨x.val * y.val, S.mul_mem x.property y.property⟩⟩
 
 @[simp, norm_cast] theorem coe_zero (S : SubPreMeadow P) : ((0 : S) : P) = 0 := rfl
 @[simp, norm_cast] theorem coe_one (S : SubPreMeadow P) : ((1 : S) : P) = 1 := rfl
@@ -1316,32 +1322,33 @@ instance instMulSubtype (S : SubPreMeadow P) : Mul S :=
 
 /-- Inherited `PreMeadow` structure on the subtype `S` of a `SubPreMeadow P`. -/
 instance instPreMeadow (S : SubPreMeadow P) : PreMeadow S where
-  add_assoc x y z := Subtype.ext (add_assoc x.1 y.1 z.1)
-  zero_add x := Subtype.ext (zero_add x.1)
-  add_zero x := Subtype.ext (add_zero x.1)
+  add_assoc x y z := Subtype.ext (add_assoc x.val y.val z.val)
+  zero_add x := Subtype.ext (zero_add x.val)
+  add_zero x := Subtype.ext (add_zero x.val)
   nsmul := nsmulRec
-  add_comm x y := Subtype.ext (add_comm x.1 y.1)
-  mul_assoc x y z := Subtype.ext (mul_assoc x.1 y.1 z.1)
-  one_mul x := Subtype.ext (one_mul x.1)
-  mul_one x := Subtype.ext (mul_one x.1)
+  add_comm x y := Subtype.ext (add_comm x.val y.val)
+  mul_assoc x y z := Subtype.ext (mul_assoc x.val y.val z.val)
+  one_mul x := Subtype.ext (one_mul x.val)
+  mul_one x := Subtype.ext (mul_one x.val)
   npow := npowRec
-  mul_comm x y := Subtype.ext (mul_comm x.1 y.1)
-  neg_neg x := Subtype.ext (neg_neg x.1)
-  left_distrib x y z := Subtype.ext (left_distrib x.1 y.1 z.1)
-  right_distrib x y z := Subtype.ext (right_distrib x.1 y.1 z.1)
-  sub_eq_add_neg x y := Subtype.ext (PreMeadow.sub_eq_add_neg x.1 y.1)
-  add_neg_eq_zero_mul x := Subtype.ext (PreMeadow.add_neg_eq_zero_mul x.1)
-  zero_mul_add x y := Subtype.ext (PreMeadow.zero_mul_add x.1 y.1)
+  mul_comm x y := Subtype.ext (mul_comm x.val y.val)
+  neg_neg x := Subtype.ext (neg_neg x.val)
+  left_distrib x y z := Subtype.ext (left_distrib x.val y.val z.val)
+  right_distrib x y z := Subtype.ext (right_distrib x.val y.val z.val)
+  sub_eq_add_neg x y := Subtype.ext (PreMeadow.sub_eq_add_neg x.val y.val)
+  add_neg_eq_zero_mul x := Subtype.ext (PreMeadow.add_neg_eq_zero_mul x.val)
+  zero_mul_add x y := Subtype.ext (PreMeadow.zero_mul_add x.val y.val)
 
 /-- Canonical inclusion `PreMeadowHom S P` of a sub-pre-meadow `S` into `P`. -/
 def subtypeHom (S : SubPreMeadow P) : PreMeadowHom S P where
-  toFun x := x.1
+  toFun x := x.val
   map_zero' := rfl
   map_one' := rfl
   map_add' _ _ := rfl
   map_mul' _ _ := rfl
 
-@[simp, grind =] theorem subtypeHom_apply (S : SubPreMeadow P) (x : S) : S.subtypeHom x = x.1 := rfl
+@[simp, grind =] theorem subtypeHom_apply (S : SubPreMeadow P) (x : S) : S.subtypeHom x = x.val :=
+  rfl
 
 /-- `subtypeHom S` is injective. -/
 theorem subtypeHom_injective (S : SubPreMeadow P) : Function.Injective S.subtypeHom :=
@@ -1450,7 +1457,7 @@ def preMeadowWithA (S : SubPreMeadow P) (habf : abf ∈ S) : PreMeadowWithA S wh
     have heq : (1 : S) + z = z := hxy (1 + z) z h1z hz
     exact Subtype.ext (PreMeadow.eq_abf_of_one_add_eq (congrArg Subtype.val hz)
       (congrArg Subtype.val heq))
-  add_abf x := Subtype.ext (PreMeadowWithA.add_abf x.1)
+  add_abf x := Subtype.ext (PreMeadowWithA.add_abf x.val)
 
 @[simp, norm_cast]
 theorem coe_abf_preMeadowWithA (S : SubPreMeadow P) (habf : abf ∈ S) :

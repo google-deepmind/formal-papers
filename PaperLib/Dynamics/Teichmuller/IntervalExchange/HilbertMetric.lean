@@ -22,6 +22,11 @@ Rauzy–Veech induction steps, and strict projective ratios.
   and Birkhoff strict contraction.
 * `Dynamics.exists_fin_two_isIrreduciblePermPair_and_not`,
   `Dynamics.exists_fin_two_rauzyVeech_and_hilbert_witness`: nontrivial `Fin 2` witnesses.
+
+## References
+
+* Przemysław Berk, Frank Trujillo, *Rigidity for piece-wise smooth circle maps and certain
+  GIETs*, arXiv:2210.14886 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -46,6 +46,11 @@ for the binomial Erdős–Rényi random graph `G(V, p)` (`SimpleGraph.binomialRa
   `SimpleGraph.binomialRandom_real_connected_fin_three`,
   `SimpleGraph.exists_nontrivial_binomialRandom_connectivity_witness`,
   `SimpleGraph.exists_nontrivial_binomialRandom_log_connectivity_witness`.
+
+## References
+
+* Ghurumuruhan Ganesan, *Strong Identification Codes for Graphs*, arXiv:2108.06733 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -82,29 +87,29 @@ private lemma not_isDiag_of_mem_cherryFinset {V : Type*} [DecidableEq V] {u v w 
 
 private lemma disjoint_cherryFinset {V : Type*} [DecidableEq V] {u v : V}
     {w₁ w₂ : {w : V // w ≠ u ∧ w ≠ v}} (hne : w₁ ≠ w₂) :
-    Disjoint (cherryFinset u v w₁.1) (cherryFinset u v w₂.1) := by
+    Disjoint (cherryFinset u v w₁.val) (cherryFinset u v w₂.val) := by
   rw [Finset.disjoint_left]
   intro e he₁ he₂
-  have hw₁_ne : w₁.1 ≠ w₂.1 := fun h ↦ hne (Subtype.ext h)
+  have hw₁_ne : w₁.val ≠ w₂.val := fun h ↦ hne (Subtype.ext h)
   rcases Finset.mem_insert.mp he₁ with rfl | he₁' <;>
     rcases Finset.mem_insert.mp he₂ with h | he₂'
   · rcases Sym2.eq_iff.mp h with ⟨_, hw⟩ | ⟨hu, _⟩
     · exact hw₁_ne hw
-    · exact w₂.2.1 hu.symm
+    · exact w₂.property.1 hu.symm
   · rw [Finset.mem_singleton] at he₂'
     rcases Sym2.eq_iff.mp he₂' with ⟨_, hw⟩ | ⟨_, hw⟩
     · exact hw₁_ne hw
-    · exact w₁.2.2 hw
+    · exact w₁.property.2 hw
   · rw [Finset.mem_singleton] at he₁'
     rw [he₁'] at h
     rcases Sym2.eq_iff.mp h with ⟨_, hw⟩ | ⟨_, hw⟩
     · exact hw₁_ne hw
-    · exact w₁.2.1 hw
+    · exact w₁.property.1 hw
   · rw [Finset.mem_singleton] at he₁' he₂'
     rw [he₁'] at he₂'
     rcases Sym2.eq_iff.mp he₂' with ⟨_, hw⟩ | ⟨hv, _⟩
     · exact hw₁_ne hw
-    · exact w₂.2.2 hv.symm
+    · exact w₂.property.2 hv.symm
 
 private lemma measurableSet_mem_inter_neighborSet {V : Type*} (u v w : V) :
     MeasurableSet {G : SimpleGraph V | w ∈ G.neighborSet u ∩ G.neighborSet v} := by
@@ -117,26 +122,26 @@ private lemma measurableSet_mem_inter_neighborSet {V : Type*} (u v w : V) :
 
 private lemma binomialRandom_biInter_mem_inter_neighborSet {V : Type*} [Countable V]
     {u v : V} (huv : u ≠ v) (p : unitInterval) (F : Finset {w : V // w ≠ u ∧ w ≠ v}) :
-    G(V, p) (⋂ w ∈ F, {G : SimpleGraph V | w.1 ∈ G.neighborSet u ∩ G.neighborSet v}) =
+    G(V, p) (⋂ w ∈ F, {G : SimpleGraph V | w.val ∈ G.neighborSet u ∩ G.neighborSet v}) =
       (unitInterval.toNNReal p : ℝ≥0∞) ^ (2 * #F) := by
   classical
-  let E : Finset (Sym2 V) := F.biUnion fun w ↦ cherryFinset u v w.1
+  let E : Finset (Sym2 V) := F.biUnion fun w ↦ cherryFinset u v w.val
   let H : SimpleGraph V := fromEdgeSet (E : Set (Sym2 V))
   have hdisj_diag : Disjoint (E : Set (Sym2 V)) Sym2.diagSet := by
     rw [Set.disjoint_left]
     intro e he
     obtain ⟨w, _, hw⟩ := Finset.mem_biUnion.mp (Finset.mem_coe.mp he)
-    exact not_isDiag_of_mem_cherryFinset w.2.1 w.2.2 hw
+    exact not_isDiag_of_mem_cherryFinset w.property.1 w.property.2 hw
   have hedge : H.edgeSet = (E : Set (Sym2 V)) := by
     rw [edgeSet_fromEdgeSet, hdisj_diag.sdiff_eq_left]
   have hcardE : #E = 2 * #F := by
     rw [Finset.card_biUnion (fun _ _ _ _ hne ↦ disjoint_cherryFinset hne)]
-    have hsum : ∑ w ∈ F, #(cherryFinset u v w.1) = ∑ _ ∈ F, 2 :=
-      Finset.sum_congr rfl fun w _ ↦ card_cherryFinset huv w.2.1
+    have hsum : ∑ w ∈ F, #(cherryFinset u v w.val) = ∑ _ ∈ F, 2 :=
+      Finset.sum_congr rfl fun w _ ↦ card_cherryFinset huv w.property.1
     rw [hsum, Finset.sum_const, smul_eq_mul, mul_comm]
   have hncard : H.edgeSet.ncard = 2 * #F := by
     rw [hedge, Set.ncard_coe_finset, hcardE]
-  have heq : (⋂ w ∈ F, {G : SimpleGraph V | w.1 ∈ G.neighborSet u ∩ G.neighborSet v}) =
+  have heq : (⋂ w ∈ F, {G : SimpleGraph V | w.val ∈ G.neighborSet u ∩ G.neighborSet v}) =
       {G : SimpleGraph V | H ≤ G} := by
     ext G
     rw [Set.mem_iInter₂]
@@ -150,9 +155,9 @@ private lemma binomialRandom_biInter_mem_inter_neighborSet {V : Type*} [Countabl
       · rw [Finset.mem_singleton.mp hew', mem_edgeSet]
         exact (hG w hwF).2
     · intro hG w hwF
-      have h1 : s(u, w.1) ∈ G.edgeSet := hG s(u, w.1) ⟨w, hwF, Finset.mem_insert_self _ _⟩
-      have h2 : s(v, w.1) ∈ G.edgeSet :=
-        hG s(v, w.1) ⟨w, hwF, Finset.mem_insert_of_mem (Finset.mem_singleton_self _)⟩
+      have h1 : s(u, w.val) ∈ G.edgeSet := hG s(u, w.val) ⟨w, hwF, Finset.mem_insert_self _ _⟩
+      have h2 : s(v, w.val) ∈ G.edgeSet :=
+        hG s(v, w.val) ⟨w, hwF, Finset.mem_insert_of_mem (Finset.mem_singleton_self _)⟩
       rw [mem_edgeSet] at h1 h2
       exact ⟨h1, h2⟩
   rw [heq, binomialRandom_le p (hedge ▸ E.finite_toSet), hncard]
@@ -165,14 +170,14 @@ theorem iIndepSet_mem_inter_neighborSet_binomialRandom {V : Type*} [Countable V]
     {u v : V} (huv : u ≠ v) (p : unitInterval) :
     iIndepSet
       (fun w : {w : V // w ≠ u ∧ w ≠ v} ↦
-        {G : SimpleGraph V | w.1 ∈ G.neighborSet u ∩ G.neighborSet v})
+        {G : SimpleGraph V | w.val ∈ G.neighborSet u ∩ G.neighborSet v})
       G(V, p) := by
   refine (iIndepSet_iff_meas_biInter
-    (fun w : {w : V // w ≠ u ∧ w ≠ v} ↦ measurableSet_mem_inter_neighborSet u v w.1)).mpr
+    (fun w : {w : V // w ≠ u ∧ w ≠ v} ↦ measurableSet_mem_inter_neighborSet u v w.val)).mpr
     fun F ↦ ?_
   rw [binomialRandom_biInter_mem_inter_neighborSet huv p F]
   have hsingle : ∀ w : {w : V // w ≠ u ∧ w ≠ v},
-      G(V, p) {G : SimpleGraph V | w.1 ∈ G.neighborSet u ∩ G.neighborSet v} =
+      G(V, p) {G : SimpleGraph V | w.val ∈ G.neighborSet u ∩ G.neighborSet v} =
         (unitInterval.toNNReal p : ℝ≥0∞) ^ 2 := fun w ↦ by
     simpa using binomialRandom_biInter_mem_inter_neighborSet huv p {w}
   simp_rw [hsingle, Finset.prod_const, pow_mul]
@@ -184,7 +189,7 @@ theorem iIndepFun_indicator_mem_inter_neighborSet_binomialRandom {V : Type*} [Co
     {u v : V} (huv : u ≠ v) (p : unitInterval) :
     iIndepFun
       (fun w : {w : V // w ≠ u ∧ w ≠ v} ↦
-        ({G : SimpleGraph V | w.1 ∈ G.neighborSet u ∩ G.neighborSet v}).indicator
+        ({G : SimpleGraph V | w.val ∈ G.neighborSet u ∩ G.neighborSet v}).indicator
           (fun _ ↦ (1 : ℕ)))
       G(V, p) :=
   (iIndepSet_mem_inter_neighborSet_binomialRandom huv p).iIndepFun_indicator
@@ -196,11 +201,11 @@ theorem iIndepFun_indicator_mem_inter_neighborSet_binomialRandom {V : Type*} [Co
 theorem hasLaw_indicator_mem_inter_neighborSet_binomialRandom {V : Type*} [Countable V]
     {u v : V} (huv : u ≠ v) (p : unitInterval) (w : {w : V // w ≠ u ∧ w ≠ v}) :
     HasLaw
-      (({G : SimpleGraph V | w.1 ∈ G.neighborSet u ∩ G.neighborSet v}).indicator
+      (({G : SimpleGraph V | w.val ∈ G.neighborSet u ∩ G.neighborSet v}).indicator
         (fun _ ↦ (1 : ℕ)))
       Ber((1 : ℕ), 0, p ^ 2) G(V, p) := by
-  let A : Set (SimpleGraph V) := {G | w.1 ∈ G.neighborSet u ∩ G.neighborSet v}
-  have hmA : MeasurableSet A := measurableSet_mem_inter_neighborSet u v w.1
+  let A : Set (SimpleGraph V) := {G | w.val ∈ G.neighborSet u ∩ G.neighborSet v}
+  have hmA : MeasurableSet A := measurableSet_mem_inter_neighborSet u v w.val
   have hm : Measurable (A.indicator fun _ : SimpleGraph V ↦ (1 : ℕ)) :=
     measurable_const.indicator hmA
   have hrealA : (G(V, p)).real A = ((p ^ 2 : unitInterval) : ℝ) := by
@@ -245,10 +250,10 @@ theorem hasLaw_ncard_inter_neighborSet_binomialRandom {V : Type*} [Fintype V] {u
       rw [Finset.card_erase_of_mem hvU, Finset.card_erase_of_mem (Finset.mem_univ u),
         Finset.card_univ, Nat.sub_sub]
     have hequiv : W ≃ U :=
-      { toFun := fun w ↦ ⟨w.1, Finset.mem_erase.mpr
-          ⟨w.2.2, Finset.mem_erase.mpr ⟨w.2.1, Finset.mem_univ w.1⟩⟩⟩
-        invFun := fun w ↦ ⟨w.1, (Finset.mem_erase.mp (Finset.mem_erase.mp w.2).2).1,
-          (Finset.mem_erase.mp w.2).1⟩
+      { toFun := fun w ↦ ⟨w.val, Finset.mem_erase.mpr
+          ⟨w.property.2, Finset.mem_erase.mpr ⟨w.property.1, Finset.mem_univ w.val⟩⟩⟩
+        invFun := fun w ↦ ⟨w.val, (Finset.mem_erase.mp (Finset.mem_erase.mp w.property).2).1,
+          (Finset.mem_erase.mp w.property).1⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     rw [Fintype.card_congr hequiv, Fintype.card_coe, hU]
@@ -257,7 +262,7 @@ theorem hasLaw_ncard_inter_neighborSet_binomialRandom {V : Type*} [Fintype V] {u
     (hasLaw_indicator_mem_inter_neighborSet_binomialRandom huv p)
   rw [hcardW] at hsum_law
   have hfun : (fun G : SimpleGraph V ↦
-      ∑ w : W, ({G' : SimpleGraph V | w.1 ∈ G'.neighborSet u ∩ G'.neighborSet v}).indicator
+      ∑ w : W, ({G' : SimpleGraph V | w.val ∈ G'.neighborSet u ∩ G'.neighborSet v}).indicator
         (fun _ ↦ (1 : ℕ)) G) =
       fun G : SimpleGraph V ↦ (G.neighborSet u ∩ G.neighborSet v).ncard := by
     ext G
@@ -266,22 +271,22 @@ theorem hasLaw_ncard_inter_neighborSet_binomialRandom {V : Type*} [Fintype V] {u
       Set.ncard_eq_toFinset_card' _
     rw [hncard]
     have hsum_eq : (∑ w : W,
-        ({G' : SimpleGraph V | w.1 ∈ G'.neighborSet u ∩ G'.neighborSet v}).indicator
+        ({G' : SimpleGraph V | w.val ∈ G'.neighborSet u ∩ G'.neighborSet v}).indicator
           (fun _ ↦ (1 : ℕ)) G) =
-        #(Finset.univ.filter fun w : W ↦ w.1 ∈ S) := by
+        #(Finset.univ.filter fun w : W ↦ w.val ∈ S) := by
       rw [Finset.card_filter]
       refine Finset.sum_congr rfl fun w _ ↦ ?_
-      by_cases hw : w.1 ∈ G.neighborSet u ∩ G.neighborSet v
-      · have hwG : G ∈ {G' : SimpleGraph V | w.1 ∈ G'.neighborSet u ∩ G'.neighborSet v} := hw
-        have hwS : w.1 ∈ S := Set.mem_toFinset.mpr hw
+      by_cases hw : w.val ∈ G.neighborSet u ∩ G.neighborSet v
+      · have hwG : G ∈ {G' : SimpleGraph V | w.val ∈ G'.neighborSet u ∩ G'.neighborSet v} := hw
+        have hwS : w.val ∈ S := Set.mem_toFinset.mpr hw
         rw [Set.indicator_of_mem hwG]
         simp only [hwS, ↓reduceIte]
-      · have hwG : G ∉ {G' : SimpleGraph V | w.1 ∈ G'.neighborSet u ∩ G'.neighborSet v} := hw
-        have hwS : w.1 ∉ S := mt Set.mem_toFinset.mp hw
+      · have hwG : G ∉ {G' : SimpleGraph V | w.val ∈ G'.neighborSet u ∩ G'.neighborSet v} := hw
+        have hwS : w.val ∉ S := mt Set.mem_toFinset.mp hw
         rw [Set.indicator_of_notMem hwG]
         simp only [hwS, ↓reduceIte]
     rw [hsum_eq]
-    refine Finset.card_bij (fun (w : W) _ ↦ w.1)
+    refine Finset.card_bij (fun (w : W) _ ↦ w.val)
       (fun _ hw ↦ (Finset.mem_filter.mp hw).2)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun x hx ↦ ?_)
@@ -579,8 +584,9 @@ private lemma one_sub_pow_le_exp_neg_mul (p : unitInterval) (m : ℕ) :
     (1 - (p : ℝ)) ^ m ≤ Real.exp (-(m : ℝ) * (p : ℝ)) := by
   calc (1 - (p : ℝ)) ^ m
       ≤ Real.exp (-(p : ℝ)) ^ m :=
-        pow_le_pow_left₀ (sub_nonneg.mpr p.2.2) (by linarith [Real.add_one_le_exp (-(p : ℝ))]) m
-    _ = Real.exp (-(m : ℝ) * (p : ℝ)) := by rw [← Real.exp_nat_mul]; congr 1; ring
+        pow_le_pow_left₀ (sub_nonneg.mpr p.property.2)
+          (by linarith [Real.add_one_le_exp (-(p : ℝ))]) m
+    _ = Real.exp (-(m : ℝ) * (p : ℝ)) := by rw [← Real.exp_natCast_mul]; congr 1; ring
 
 /-- **Polynomial decay of disconnection above the logarithmic threshold**: following Bollobás
 (*Random Graphs*, 2001, pp. 164–165), on any finite vertex type `V` with `n = |V| ≥ 2`, whenever
@@ -641,7 +647,7 @@ theorem binomialRandom_real_not_connected_le_rpow {V : Type*} [Fintype V]
         ((k * (n - k) : ℕ) : ℝ) * (p : ℝ) := by
       have h1 : c / 2 * Real.log (n : ℝ) ≤ ((n - k : ℕ) : ℝ) * (p : ℝ) := by
         have hp_half : c / 2 * Real.log (n : ℝ) ≤ (((n - 1 : ℕ) : ℝ) / 2) * (p : ℝ) := by linarith
-        exact hp_half.trans (mul_le_mul_of_nonneg_right hnk_ge p.2.1)
+        exact hp_half.trans (mul_le_mul_of_nonneg_right hnk_ge p.property.1)
       have h2 := mul_le_mul_of_nonneg_left h1 (by positivity : (0 : ℝ) ≤ (k : ℝ))
       simpa [Nat.cast_mul, mul_assoc] using h2
     have hexp_k : (1 - (p : ℝ)) ^ (k * (n - k)) ≤
@@ -652,7 +658,7 @@ theorem binomialRandom_real_not_connected_le_rpow {V : Type*} [Fintype V]
       refine (choose_le_pow_div_two hk2).trans_eq ?_
       have hpow : (n : ℝ) ^ k = Real.exp ((k : ℝ) * Real.log (n : ℝ)) := by
         calc (n : ℝ) ^ k = (Real.exp (Real.log (n : ℝ))) ^ k := by rw [Real.exp_log hn_pos]
-          _ = Real.exp ((k : ℝ) * Real.log (n : ℝ)) := (Real.exp_nat_mul _ _).symm
+          _ = Real.exp ((k : ℝ) * Real.log (n : ℝ)) := (Real.exp_natCast_mul _ _).symm
       rw [hpow]; ring
     have hexp_le : (k : ℝ) * Real.log (n : ℝ) + (-(k : ℝ) * (c / 2) * Real.log (n : ℝ)) ≤
         (2 - c) * Real.log (n : ℝ) := by
@@ -662,7 +668,8 @@ theorem binomialRandom_real_not_connected_le_rpow {V : Type*} [Fintype V]
     calc term k
         ≤ ((1 / 2 : ℝ) * Real.exp ((k : ℝ) * Real.log (n : ℝ))) *
             Real.exp (-(k : ℝ) * (c / 2) * Real.log (n : ℝ)) := by
-          refine mul_le_mul hchoose_k hexp_k (pow_nonneg (sub_nonneg.mpr p.2.2) _) (by positivity)
+          refine mul_le_mul hchoose_k hexp_k
+            (pow_nonneg (sub_nonneg.mpr p.property.2) _) (by positivity)
       _ = (1 / 2 : ℝ) *
             Real.exp ((k : ℝ) * Real.log (n : ℝ) + (-(k : ℝ) * (c / 2) * Real.log (n : ℝ))) := by
           rw [mul_assoc, ← Real.exp_add]
@@ -851,7 +858,7 @@ theorem exists_nontrivial_binomialRandom_log_connectivity_witness :
       have he : (271 / 100 : ℝ) < Real.exp 1 := lt_trans (by norm_num) Real.exp_one_gt_d9
       have hpow : (271 / 100 : ℝ) ^ 3 < (Real.exp 1) ^ 3 :=
         pow_lt_pow_left₀ he (by norm_num) (by norm_num)
-      rw [← Real.exp_nat_mul] at hpow
+      rw [← Real.exp_natCast_mul] at hpow
       norm_num at hpow ⊢
       linarith
     have h := Real.log_lt_log (by norm_num) hgt

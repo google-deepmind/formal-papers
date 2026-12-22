@@ -59,6 +59,11 @@ Priestley structure of the Lawson topology on complete, continuous, and algebrai
   `Topology.WithLawson.totallySeparatedSpace_set_nat`: coincidence of the Lawson and order
   topologies on complete linear orders and `[Nontrivial]` witnesses contrasting
   `Set.Icc (0 : ℝ) 1` and `Set ℕ`.
+
+## References
+
+* Tom de Jong, *Apartness, sharp elements, and the Scott topology of domains*, arXiv:2106.05064
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -403,12 +408,12 @@ theorem exists_subset_of_directed_isCompact_isUpperSet {P : Type*} [PartialOrder
       by_contra hdisj
       rw [not_nonempty_iff_eq_empty, ← disjoint_iff_inter_eq_empty] at hdisj
       have hdir𝒞 : Directed (· ⊇ ·) (fun F : 𝒞 ↦ (F : Set P)) := fun F₁ F₂ ↦ by
-        rcases h𝒞chain.total F₁.2 F₂.2 with h | h
+        rcases h𝒞chain.total F₁.property F₂.property with h | h
         · exact ⟨F₁, Subset.rfl, h⟩
         · exact ⟨F₂, h, Subset.rfl⟩
       obtain ⟨F, hFdisj⟩ := (hℱcomp K hK).elim_directed_family_closed
-        (fun F : 𝒞 ↦ (F : Set P)) (fun F ↦ (h𝒞𝒮 F.2).1) hdisj hdir𝒞
-      exact not_disjoint_iff_nonempty_inter.mpr ((h𝒞𝒮 F.2).2.2 K hK) hFdisj
+        (fun F : 𝒞 ↦ (F : Set P)) (fun F ↦ (h𝒞𝒮 F.property).1) hdisj hdir𝒞
+      exact not_disjoint_iff_nonempty_inter.mpr ((h𝒞𝒮 F.property).2.2 K hK) hFdisj
   obtain ⟨M, hMUc, hMmin⟩ := hzorn
   have hMmem : M ∈ 𝒮 := hMmin.prop
   obtain ⟨K₀, hK₀⟩ := hℱne

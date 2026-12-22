@@ -20,6 +20,11 @@ first-order languages over `FirstOrder.Language.ComputableLanguage` and
 - `FirstOrder.Language.isOpenFormulaCode`: decidable/computable predicate characterizing Gödel
   codes of open formulas `L.BoundedFormula β 0` with free variables accepted by a `Primrec₂`
   predicate `pEven a`.
+
+## References
+
+* Fedor Pakhomov, Juvenal Murwanashyaka, Albert Visser, *There are no minimal essentially
+  undecidable Theories*, arXiv:2207.08174 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

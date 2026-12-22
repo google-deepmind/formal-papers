@@ -65,6 +65,11 @@ $q$-exponential functions $e_q(z)$ and $E_q(z)$, built on `QAnalogue.qInt`,
   `QCalculus.tendsto_bigQExp_nhdsLT_one`, `QCalculus.tendsto_qAddPow_nhdsLT_one`.
 * `QCalculus.not_summable_littleQExp_term_of_one_le_norm`,
   `QCalculus.littleQExp_one_half_one_gt_one`.
+
+## References
+
+* Nazim I. Mahmudov, *A new class of generalized Genocchi polynomials*, arXiv:1202.0219 (2012)
+  (source licensed under CC BY 3.0).
 -/
 
 namespace QCalculus
@@ -172,7 +177,7 @@ theorem qAddPow_self_neg (q x : R) {n : ℕ} (hn : 1 ≤ n) :
   have hscale : qAddPow q (x * 1) (x * (-1)) (1 + m) = x ^ (1 + m) * qAddPow q 1 (-1) (1 + m) :=
     qAddPow_mul_scale q x 1 (-1) (1 + m)
   rw [mul_one, mul_neg_one] at hscale
-  rw [hscale, qAddPow_one_neg_eq_qPochhammer, add_comm 1 m, TauCeti.qPochhammer_one_left_succ,
+  rw [hscale, qAddPow_one_neg_eq_qPochhammer, add_comm 1 m, TauCeti.qPochhammer_one_left,
     mul_zero]
 
 end QAddPowCommRing

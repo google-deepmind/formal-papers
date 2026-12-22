@@ -10,7 +10,12 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Sum
 import Mathlib.NumberTheory.AbelSummation
 import Mathlib.NumberTheory.Chebyshev
-import TauCeti.Analysis.SpecialFunctions.LogIntegral
+import TauCeti.Analysis.SpecialFunctions.LogIntegral.Basic
+import TauCeti.Analysis.SpecialFunctions.LogIntegral.Bounds
+import TauCeti.Analysis.SpecialFunctions.LogIntegral.PrincipalValue
+import TauCeti.Analysis.SpecialFunctions.LogIntegral.Rpow
+import TauCeti.Analysis.SpecialFunctions.LogIntegral.Squaring
+import TauCeti.Analysis.SpecialFunctions.LogIntegral.Unoffset
 
 /-!
 # Mertens's Theorem for Primes in Arithmetic Progressions
@@ -53,6 +58,11 @@ J. Number Theory 6 (1974), 353–359):
   `EulerProduct.tendsto_mertensAPProd_mul_rpow_log`,
   `EulerProduct.isEquivalent_mertensAPProd`,
   `EulerProduct.tendsto_prod_primes_Ioc_modEq_one_sub_inv`
+
+## References
+
+* Karin Halupczok, Marvin Ohst, *Density properties of fractions with Euler's totient function*,
+  arXiv:2411.11065 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -279,9 +289,9 @@ private lemma two_mul_sqrt_mul_log_le {t : ℝ} (ht : 2 ≤ t) :
     linarith [Real.add_one_le_exp (Real.log t / 6)]
   have hcube : (Real.log t / 6) ^ 3 ≤ Real.sqrt t := by
     refine (pow_le_pow_left₀ (by positivity) hu 3).trans_eq ?_
-    rw [← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul]
     have hsq : (Real.exp ((3 : ℕ) * (Real.log t / 6))) ^ 2 = t := by
-      rw [← Real.exp_nat_mul, show (2 : ℕ) * ((3 : ℕ) * (Real.log t / 6)) = Real.log t by
+      rw [← Real.exp_natCast_mul, show (2 : ℕ) * ((3 : ℕ) * (Real.log t / 6)) = Real.log t by
         push_cast; ring, Real.exp_log ht0]
     exact ((Real.sqrt_eq_iff_eq_sq ht0.le (Real.exp_pos _).le).mpr hsq.symm).symm
   have hdiv : (Real.log t / 6) ^ 3 = Real.log t ^ 3 / 216 := by ring

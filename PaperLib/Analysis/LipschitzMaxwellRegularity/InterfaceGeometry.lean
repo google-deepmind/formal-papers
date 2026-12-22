@@ -954,26 +954,27 @@ theorem exists_not_ae_zero_isLocalMatrixTransmissionSolution (P_loc : LocalInter
   have hP_eps : ∀ x, (⟨1, 1, κ, κ, 1⟩ : PiecewiseMaterialParams).epsProfile G₀ x = κ := fun x ↦ by
     by_cases hx : x ∈ G₀.innerSubdomain <;> simp [hx]
   let Ψ : multiIndicesLe 3 1 → Euclid3 → ℂ := fun α x ↦
-    if α.1 = 0 then φ x else if 0 < α.1 0 then Dφ x 0 else if 0 < α.1 1 then Dφ x 1 else Dφ x 2
+    if α.val = 0 then φ x else if 0 < α.val 0 then Dφ x 0 else if 0 < α.val 1 then Dφ x 1 else Dφ
+        x 2
   have hjet : HasComplexSobolevJetScalarOn P_loc.ambientDomain 1 φ Ψ := by
     refine ⟨fun α ↦ ?_, EventuallyEq.of_eq (funext fun x ↦ by simp [Ψ])⟩
-    by_cases hα0 : α.1 = 0
+    by_cases hα0 : α.val = 0
     · have hΨ0 : Ψ α = φ := funext fun x ↦ by simp [Ψ, hα0]
       rw [hΨ0, hasComplexMultiIndexWeakDeriv_iff, hα0]
       exact ⟨⟨hasMultiIndexWeakDeriv_zero_index (hDφ_wd 0).1.1,
         hasMultiIndexWeakDeriv_zero_index (hDφ_wd 0).2.1⟩, hφ_lp⟩
-    · have hsum_le : multiIndexAbs α.1 ≤ 1 := mem_multiIndicesLe.mp α.2
-      obtain ⟨k₀, hk₀⟩ : ∃ k₀ : Fin 3, α.1 = unitMultiIndex k₀ := by
-        obtain ⟨k₀, hk₀_pos⟩ : ∃ k₀ : Fin 3, 0 < α.1 k₀ := by
+    · have hsum_le : multiIndexAbs α.val ≤ 1 := mem_multiIndicesLe.mp α.property
+      obtain ⟨k₀, hk₀⟩ : ∃ k₀ : Fin 3, α.val = unitMultiIndex k₀ := by
+        obtain ⟨k₀, hk₀_pos⟩ : ∃ k₀ : Fin 3, 0 < α.val k₀ := by
           by_contra hall; push Not at hall
           exact hα0 (funext fun k ↦ Nat.le_zero.mp (hall k))
         refine ⟨k₀, funext fun k ↦ ?_⟩
         by_cases hk : k = k₀
         · subst hk
-          have hle1 : α.1 k ≤ 1 := (Finset.single_le_sum (f := α.1) (fun _ _ ↦ Nat.zero_le _)
+          have hle1 : α.val k ≤ 1 := (Finset.single_le_sum (f := α.val) (fun _ _ ↦ Nat.zero_le _)
             (Finset.mem_univ k)).trans hsum_le
           rw [unitMultiIndex_self]; omega
-        · have h2 : α.1 k₀ + α.1 k ≤ multiIndexAbs α.1 := by
+        · have h2 : α.val k₀ + α.val k ≤ multiIndexAbs α.val := by
             rw [multiIndexAbs_apply]
             exact Finset.add_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ k₀)
               (Finset.mem_univ k) (Ne.symm hk)
@@ -1153,10 +1154,10 @@ noncomputable def complexFractionalJetSeminormSqOn (Ω : Set Euclid3) (m : ℕ) 
   if σ = 0 then 0
   else ∑ α : multiIndicesEq 3 m,
     ((gagliardoSeminorm 3 σ 2 Ω volume
-        (fun x ↦ (U ⟨α.1, mem_multiIndicesLe.mpr (mem_multiIndicesEq.mp α.2).le⟩ x).re)
+        (fun x ↦ (U ⟨α.val, mem_multiIndicesLe.mpr (mem_multiIndicesEq.mp α.property).le⟩ x).re)
         ).toReal ^ 2 +
      (gagliardoSeminorm 3 σ 2 Ω volume
-        (fun x ↦ (U ⟨α.1, mem_multiIndicesLe.mpr (mem_multiIndicesEq.mp α.2).le⟩ x).im)
+        (fun x ↦ (U ⟨α.val, mem_multiIndicesLe.mpr (mem_multiIndicesEq.mp α.property).le⟩ x).im)
         ).toReal ^ 2)
 
 /-- Explicit branch formula for `complexFractionalJetSeminormSqOn`. -/
@@ -1166,10 +1167,10 @@ lemma complexFractionalJetSeminormSqOn_def (Ω : Set Euclid3) (m : ℕ) (σ : �
       if σ = 0 then 0
       else ∑ α : multiIndicesEq 3 m,
         ((gagliardoSeminorm 3 σ 2 Ω volume
-            (fun x ↦ (U ⟨α.1, mem_multiIndicesLe.mpr (mem_multiIndicesEq.mp α.2).le⟩ x).re)
+            (fun x ↦ (U ⟨α.val, mem_multiIndicesLe.mpr (mem_multiIndicesEq.mp α.property).le⟩ x).re)
             ).toReal ^ 2 +
          (gagliardoSeminorm 3 σ 2 Ω volume
-            (fun x ↦ (U ⟨α.1, mem_multiIndicesLe.mpr (mem_multiIndicesEq.mp α.2).le⟩ x).im)
+            (fun x ↦ (U ⟨α.val, mem_multiIndicesLe.mpr (mem_multiIndicesEq.mp α.property).le⟩ x).im)
             ).toReal ^ 2) := rfl
 
 /-- Vanishing of `complexFractionalJetSeminormSqOn` at $\sigma = 0$. -/
@@ -1183,10 +1184,10 @@ lemma complexFractionalJetSeminormSqOn_def (Ω : Set Euclid3) (m : ℕ) (σ : �
     complexFractionalJetSeminormSqOn Ω m σ U =
       ∑ α : multiIndicesEq 3 m,
         ((gagliardoSeminorm 3 σ 2 Ω volume
-            (fun x ↦ (U ⟨α.1, mem_multiIndicesLe.mpr (mem_multiIndicesEq.mp α.2).le⟩ x).re)
+            (fun x ↦ (U ⟨α.val, mem_multiIndicesLe.mpr (mem_multiIndicesEq.mp α.property).le⟩ x).re)
             ).toReal ^ 2 +
          (gagliardoSeminorm 3 σ 2 Ω volume
-            (fun x ↦ (U ⟨α.1, mem_multiIndicesLe.mpr (mem_multiIndicesEq.mp α.2).le⟩ x).im)
+            (fun x ↦ (U ⟨α.val, mem_multiIndicesLe.mpr (mem_multiIndicesEq.mp α.property).le⟩ x).im)
             ).toReal ^ 2) := by simp [complexFractionalJetSeminormSqOn, hσ]
 
 /-- Combined fractional Sobolev--Slobodeckij norm $\|U\|_{H^s(\Omega)}$ for $s \in \mathbb{R}$. -/
@@ -1220,9 +1221,9 @@ def HasComplexFractionalSobolevJetOn (Ω : Set Euclid3) (s : ℝ) (u : Euclid3 �
   HasComplexSobolevJetScalarOn Ω ⌊s⌋₊ u U ∧
   (0 < s - ⌊s⌋₊ → ∀ α : multiIndicesEq 3 ⌊s⌋₊,
     MemSlobodeckij 3 (s - ⌊s⌋₊) 2 Ω volume
-      (fun x ↦ (U ⟨α.1, mem_multiIndicesLe.mpr (mem_multiIndicesEq.mp α.2).le⟩ x).re) ∧
+      (fun x ↦ (U ⟨α.val, mem_multiIndicesLe.mpr (mem_multiIndicesEq.mp α.property).le⟩ x).re) ∧
     MemSlobodeckij 3 (s - ⌊s⌋₊) 2 Ω volume
-      (fun x ↦ (U ⟨α.1, mem_multiIndicesLe.mpr (mem_multiIndicesEq.mp α.2).le⟩ x).im))
+      (fun x ↦ (U ⟨α.val, mem_multiIndicesLe.mpr (mem_multiIndicesEq.mp α.property).le⟩ x).im))
 
 /-- Unfolding characterization of `HasComplexFractionalSobolevJetOn`. -/
 @[simp, grind =] lemma hasComplexFractionalSobolevJetOn_iff {Ω : Set Euclid3} {s : ℝ}
@@ -1231,9 +1232,10 @@ def HasComplexFractionalSobolevJetOn (Ω : Set Euclid3) (s : ℝ) (u : Euclid3 �
       HasComplexSobolevJetScalarOn Ω ⌊s⌋₊ u U ∧
       (0 < s - ⌊s⌋₊ → ∀ α : multiIndicesEq 3 ⌊s⌋₊,
         MemSlobodeckij 3 (s - ⌊s⌋₊) 2 Ω volume
-          (fun x ↦ (U ⟨α.1, mem_multiIndicesLe.mpr (mem_multiIndicesEq.mp α.2).le⟩ x).re) ∧
+          (fun x ↦ (U ⟨α.val, mem_multiIndicesLe.mpr (mem_multiIndicesEq.mp α.property).le⟩ x).re) ∧
         MemSlobodeckij 3 (s - ⌊s⌋₊) 2 Ω volume
-          (fun x ↦ (U ⟨α.1, mem_multiIndicesLe.mpr (mem_multiIndicesEq.mp α.2).le⟩ x).im)) :=
+          (fun x ↦ (U ⟨α.val, mem_multiIndicesLe.mpr
+              (mem_multiIndicesEq.mp α.property).le⟩ x).im)) :=
   Iff.rfl
 
 /-- Positive non-degenerate witness for `HasComplexFractionalSobolevJetOn` on $B(0, 1)$. -/
@@ -1244,14 +1246,14 @@ theorem exists_not_ae_zero_hasComplexFractionalSobolevJetOn_ball (s : ℝ) :
   have : IsFiniteMeasure (volume.restrict (ball (0 : Euclid3) 1)) :=
     ⟨by rw [Measure.restrict_apply_univ]; exact measure_ball_lt_top⟩
   let u : Euclid3 → ℂ := fun _ ↦ 1
-  let U : multiIndicesLe 3 ⌊s⌋₊ → Euclid3 → ℂ := fun α _ ↦ if α.1 = 0 then 1 else 0
+  let U : multiIndicesLe 3 ⌊s⌋₊ → Euclid3 → ℂ := fun α _ ↦ if α.val = 0 then 1 else 0
   have hu_ne : ¬ (u =ᵐ[volume.restrict (ball (0 : Euclid3) 1)] 0) := fun hae ↦
     one_ne_zero (Measure.eqOn_open_of_ae_eq hae isOpen_ball continuousOn_const
       continuousOn_const (mem_ball_self zero_lt_one))
   have hjet : HasComplexSobolevJetScalarOn (ball 0 1) ⌊s⌋₊ u U := by
-    refine ⟨fun α ↦ ⟨?_, by by_cases hα : α.1 = 0 <;> simp [U, hα, memLp_const]⟩,
+    refine ⟨fun α ↦ ⟨?_, by by_cases hα : α.val = 0 <;> simp [U, hα, memLp_const]⟩,
       EventuallyEq.of_eq (funext fun _ ↦ by simp [U, u])⟩
-    by_cases hα : α.1 = 0
+    by_cases hα : α.val = 0
     · simp only [U, hα, ↓reduceIte, hasComplexMultiIndexWeakDeriv_iff]
       exact ⟨hasMultiIndexWeakDeriv_zero_index (locallyIntegrableOn_const _),
         hasMultiIndexWeakDeriv_zero_index (locallyIntegrableOn_const _)⟩
@@ -1265,7 +1267,7 @@ theorem exists_not_ae_zero_hasComplexFractionalSobolevJetOn_ball (s : ℝ) :
       MemSlobodeckij 3 (s - ⌊s⌋₊) 2 (ball (0 : Euclid3) 1) volume (fun _ ↦ c) := by
     rw [memSlobodeckij_iff, gagliardoSeminorm_const 3 _ zero_lt_two]
     exact ⟨memLp_const c, ENNReal.zero_lt_top⟩
-  by_cases hα : α.1 = 0
+  by_cases hα : α.val = 0
   · exact ⟨by simpa [U, hα] using hconst_slob 1, by simp [U, hα]⟩
   · exact ⟨by simp [U, hα], by simp [U, hα]⟩
 

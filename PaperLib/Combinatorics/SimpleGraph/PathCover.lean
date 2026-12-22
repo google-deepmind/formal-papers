@@ -6,7 +6,10 @@ public import Mathlib.Combinatorics.SimpleGraph.Hasse
 
 import Mathlib.Combinatorics.Hall.Finite
 import TauCeti.Combinatorics.SimpleGraph.Acyclic
-import TauCeti.Combinatorics.SimpleGraph.PathGraph
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 
 /-!
 # Vertex-Disjoint Path Covers and Lovász's Nontrivial Path Cover Criterion
@@ -58,6 +61,11 @@ axioms.
   `SimpleGraph.hasNontrivialPathCover_top_fin3`, `SimpleGraph.not_hasNontrivialPathCover_bot_fin2`,
   `SimpleGraph.hasNontrivialPathCover_completeBipartiteGraph_two_four`,
   `SimpleGraph.not_hasNontrivialPathCover_completeBipartiteGraph_two_five`.
+
+## References
+
+* Pakanun Dokyeesun, *Maker-Breaker domination game on Cartesian products of graphs*,
+  arXiv:2310.04103 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -403,7 +411,7 @@ theorem HasNontrivialPathCover.of_induce_compl {G : SimpleGraph V} {S : Set V}
       · exact hSc
       · exact hS
   let e : (Σ b : Bool, W b) ≃ V :=
-    { toFun := fun x ↦ match x with | ⟨true, v⟩ => v.1 | ⟨false, v⟩ => v.1
+    { toFun := fun x ↦ match x with | ⟨true, v⟩ => v.val | ⟨false, v⟩ => v.val
       invFun := fun v ↦ if hv : v ∈ S then ⟨true, ⟨v, hv⟩⟩ else ⟨false, ⟨v, hv⟩⟩
       left_inv := by
         rintro ⟨_ | _, ⟨v, hv⟩⟩
@@ -512,7 +520,7 @@ theorem hasNontrivialPathCover_iff_exists_isTwoThreePathCover (G : SimpleGraph V
   have hsplit : ∀ P : 𝒞, ∃ 𝒮 : Set G.Subgraph,
       (∀ Q ∈ 𝒮, IsPathSubgraph G Q ∧ (Q.verts.ncard = 2 ∨ Q.verts.ncard = 3)) ∧
         𝒮.Pairwise (fun Q₁ Q₂ ↦ Disjoint Q₁.verts Q₂.verts) ∧
-        ⋃ Q ∈ 𝒮, Q.verts = P.1.verts := fun ⟨P, hP⟩ ↦ by
+        ⋃ Q ∈ 𝒮, Q.verts = P.val.verts := fun ⟨P, hP⟩ ↦ by
     obtain ⟨_, _, p, hp, hlen, rfl⟩ := h𝒞_len P hP
     exact exists_two_three_subpaths_of_isPath p hp hlen
   choose 𝒮 h𝒮_prop h𝒮_disj h𝒮_union using hsplit
@@ -525,7 +533,7 @@ theorem hasNontrivialPathCover_iff_exists_isTwoThreePathCover (G : SimpleGraph V
     · subst hP; exact h𝒮_disj P₁ hQ₁P hQ₂P hne
     · exact Disjoint.mono (h𝒮_union P₁ ▸ Set.subset_biUnion_of_mem hQ₁P)
         (h𝒮_union P₂ ▸ Set.subset_biUnion_of_mem hQ₂P)
-        (h𝒞_cov.pairwise_disjoint P₁.2 P₂.2 (Subtype.coe_ne_coe.mpr hP))
+        (h𝒞_cov.pairwise_disjoint P₁.property P₂.property (Subtype.coe_ne_coe.mpr hP))
   · have hv : v ∈ ⋃ P ∈ 𝒞, P.verts := by rw [h𝒞_cov.iUnion_verts]; trivial
     obtain ⟨P, hP, hvP⟩ := Set.mem_iUnion₂.mp hv
     rw [← h𝒮_union ⟨P, hP⟩] at hvP
@@ -536,18 +544,19 @@ theorem hasNontrivialPathCover_iff_exists_isTwoThreePathCover (G : SimpleGraph V
 private lemma finite_of_isDisjointPathCover [Finite V] {G : SimpleGraph V} {𝒞 : Set G.Subgraph}
     (h𝒞 : G.IsDisjointPathCover 𝒞) : Finite 𝒞 := by
   let pick : 𝒞 → V :=
-    fun P ↦ (SimpleGraph.IsPathSubgraph.verts_nonempty (h𝒞.isPathSubgraph P.2)).some
-  have hpick : ∀ P : 𝒞, pick P ∈ P.1.verts :=
-    fun P ↦ (SimpleGraph.IsPathSubgraph.verts_nonempty (h𝒞.isPathSubgraph P.2)).some_mem
+    fun P ↦ (SimpleGraph.IsPathSubgraph.verts_nonempty (h𝒞.isPathSubgraph P.property)).some
+  have hpick : ∀ P : 𝒞, pick P ∈ P.val.verts :=
+    fun P ↦ (SimpleGraph.IsPathSubgraph.verts_nonempty (h𝒞.isPathSubgraph P.property)).some_mem
   refine Finite.of_injective pick fun P₁ P₂ heq ↦ ?_
   by_contra hne
-  exact Set.disjoint_left.mp (h𝒞.pairwise_disjoint P₁.2 P₂.2 (Subtype.coe_ne_coe.mpr hne))
+  exact Set.disjoint_left.mp (h𝒞.pairwise_disjoint P₁.property P₂.property
+      (Subtype.coe_ne_coe.mpr hne))
     (hpick P₁) (by rw [heq]; exact hpick P₂)
 
 private lemma exists_le_iso_sigmaGraph_of_isDisjointPathCover [Finite V] {G : SimpleGraph V}
     {𝒞 : Set G.Subgraph} (h𝒞 : G.IsDisjointPathCover 𝒞) :
     ∃ (G' : SimpleGraph V) (k : ℕ) (e𝒞 : Fin k ≃ 𝒞),
-      G' ≤ G ∧ Nonempty (G' ≃g sigmaGraph fun i : Fin k ↦ pathGraph (e𝒞 i).1.verts.ncard) := by
+      G' ≤ G ∧ Nonempty (G' ≃g sigmaGraph fun i : Fin k ↦ pathGraph (e𝒞 i).val.verts.ncard) := by
   classical
   have := finite_of_isDisjointPathCover h𝒞
   let _ : Fintype 𝒞 := Fintype.ofFinite 𝒞
@@ -555,38 +564,39 @@ private lemma exists_le_iso_sigmaGraph_of_isDisjointPathCover [Finite V] {G : Si
   have hG'_le : G' ≤ G := iSup₂_le fun P _ ↦ P.spanningCoe_le
   have hG'_adj : ∀ x y : V, G'.Adj x y ↔ ∃ P ∈ 𝒞, P.Adj x y := fun x y ↦ by
     simp [G', SimpleGraph.iSup_adj]
-  have hexists : ∀ v : V, ∃ P : 𝒞, v ∈ P.1.verts := fun v ↦ by
+  have hexists : ∀ v : V, ∃ P : 𝒞, v ∈ P.val.verts := fun v ↦ by
     have hv : v ∈ ⋃ P ∈ 𝒞, P.verts := by rw [h𝒞.iUnion_verts]; trivial
     obtain ⟨P, hP, hvP⟩ := Set.mem_iUnion₂.mp hv; exact ⟨⟨P, hP⟩, hvP⟩
-  have hP_uniq : ∀ {P₁ P₂ : 𝒞} {v : V}, v ∈ P₁.1.verts → v ∈ P₂.1.verts → P₁ = P₂ := by
+  have hP_uniq : ∀ {P₁ P₂ : 𝒞} {v : V}, v ∈ P₁.val.verts → v ∈ P₂.val.verts → P₁ = P₂ := by
     intro P₁ P₂ v hv₁ hv₂; by_contra hne
     exact Set.disjoint_left.mp
-      (h𝒞.pairwise_disjoint P₁.2 P₂.2 (Subtype.coe_ne_coe.mpr hne)) hv₁ hv₂
-  let equivSigma : (Σ P : 𝒞, P.1.verts) ≃ V :=
-    { toFun := fun x ↦ x.2.1
+      (h𝒞.pairwise_disjoint P₁.property P₂.property (Subtype.coe_ne_coe.mpr hne)) hv₁ hv₂
+  let equivSigma : (Σ P : 𝒞, P.val.verts) ≃ V :=
+    { toFun := fun x ↦ x.2.val
       invFun := fun v ↦ ⟨(hexists v).choose, ⟨v, (hexists v).choose_spec⟩⟩
       left_inv := fun ⟨P, ⟨v, hv⟩⟩ ↦ by
         cases hP_uniq (hexists v).choose_spec hv; rfl
       right_inv := fun _ ↦ rfl }
-  let iso₁ : (sigmaGraph fun P : 𝒞 ↦ P.1.coe) ≃g G' :=
+  let iso₁ : (sigmaGraph fun P : 𝒞 ↦ P.val.coe) ≃g G' :=
     { toEquiv := equivSigma
       map_rel_iff' := by
         rintro ⟨P₁, ⟨x, hx⟩⟩ ⟨P₂, ⟨y, hy⟩⟩
-        change G'.Adj x y ↔ (sigmaGraph fun P : 𝒞 ↦ P.1.coe).Adj ⟨P₁, ⟨x, hx⟩⟩ ⟨P₂, ⟨y, hy⟩⟩
+        change G'.Adj x y ↔ (sigmaGraph fun P : 𝒞 ↦ P.val.coe).Adj ⟨P₁, ⟨x, hx⟩⟩ ⟨P₂, ⟨y, hy⟩⟩
         rw [hG'_adj]
-        refine ⟨fun ⟨Q, hQ, hxy⟩ ↦ ?_, fun ⟨hP, hxy⟩ ↦ by cases hP; exact ⟨P₁.1, P₁.2, hxy⟩⟩
+        refine ⟨fun ⟨Q, hQ, hxy⟩ ↦ ?_, fun ⟨hP, hxy⟩ ↦ by cases hP; exact ⟨P₁.val, P₁.property,
+            hxy⟩⟩
         have hQ₁ : (⟨Q, hQ⟩ : 𝒞) = P₁ := hP_uniq (Q.edge_vert hxy) hx
         have hQ₂ : (⟨Q, hQ⟩ : 𝒞) = P₂ := hP_uniq (Q.edge_vert hxy.symm) hy
         cases hQ₁; cases hQ₂; exact ⟨rfl, hxy⟩ }
   let k := Fintype.card 𝒞
   let e𝒞 : Fin k ≃ 𝒞 := (Fintype.equivFin 𝒞).symm
-  let fIso : ∀ i : Fin k, (e𝒞 i).1.coe ≃g pathGraph (e𝒞 i).1.verts.ncard :=
+  let fIso : ∀ i : Fin k, (e𝒞 i).val.coe ≃g pathGraph (e𝒞 i).val.verts.ncard :=
     fun i ↦
-      (SimpleGraph.IsPathSubgraph.nonempty_iso_pathGraph (h𝒞.isPathSubgraph (e𝒞 i).2)).some
-  let iso₂ : (sigmaGraph fun i : Fin k ↦ (e𝒞 i).1.coe) ≃g sigmaGraph (fun P : 𝒞 ↦ P.1.coe) :=
+      (SimpleGraph.IsPathSubgraph.nonempty_iso_pathGraph (h𝒞.isPathSubgraph (e𝒞 i).property)).some
+  let iso₂ : (sigmaGraph fun i : Fin k ↦ (e𝒞 i).val.coe) ≃g sigmaGraph (fun P : 𝒞 ↦ P.val.coe) :=
     sigmaGraphCongrIso e𝒞 fun _ ↦ Iso.refl
-  let iso₃ : (sigmaGraph fun i : Fin k ↦ (e𝒞 i).1.coe) ≃g
-      sigmaGraph (fun i : Fin k ↦ pathGraph (e𝒞 i).1.verts.ncard) :=
+  let iso₃ : (sigmaGraph fun i : Fin k ↦ (e𝒞 i).val.coe) ≃g
+      sigmaGraph (fun i : Fin k ↦ pathGraph (e𝒞 i).val.verts.ncard) :=
     sigmaGraphCongrIso (Equiv.refl (Fin k)) fIso
   exact ⟨G', k, e𝒞, hG'_le, ⟨iso₁.symm.trans (iso₂.symm.trans iso₃)⟩⟩
 
@@ -603,7 +613,8 @@ theorem hasNontrivialPathCover_iff_exists_le_iso_sigmaGraph_pathGraph [Finite V]
   · rintro ⟨𝒞, h𝒞⟩
     rw [isNontrivialPathCover_iff_two_le_ncard] at h𝒞
     obtain ⟨G', k, e𝒞, hle, ⟨eIso⟩⟩ := exists_le_iso_sigmaGraph_of_isDisjointPathCover h𝒞.1
-    exact ⟨G', k, fun i ↦ (e𝒞 i).1.verts.ncard, hle, fun i ↦ h𝒞.2 (e𝒞 i).1 (e𝒞 i).2, ⟨eIso⟩⟩
+    exact ⟨G', k, fun i ↦ (e𝒞 i).val.verts.ncard, hle, fun i ↦ h𝒞.2 (e𝒞 i).val
+        (e𝒞 i).property, ⟨eIso⟩⟩
   · rintro ⟨G', k, len, hle, hlen, ⟨eIso⟩⟩
     exact ((eIso.hasNontrivialPathCover_iff).mpr
       (hasNontrivialPathCover_sigmaGraph_pathGraph hlen)).mono hle
@@ -621,7 +632,8 @@ theorem hasNontrivialPathCover_iff_exists_le_iso_sigmaGraph_pathGraph_two_or_thr
   · intro hG
     obtain ⟨𝒞, h𝒞⟩ := (hasNontrivialPathCover_iff_exists_isTwoThreePathCover G).mp hG
     obtain ⟨G', k, e𝒞, hle, ⟨eIso⟩⟩ := exists_le_iso_sigmaGraph_of_isDisjointPathCover h𝒞.1
-    exact ⟨G', k, fun i ↦ (e𝒞 i).1.verts.ncard, hle, fun i ↦ h𝒞.2 (e𝒞 i).1 (e𝒞 i).2, ⟨eIso⟩⟩
+    exact ⟨G', k, fun i ↦ (e𝒞 i).val.verts.ncard, hle, fun i ↦ h𝒞.2 (e𝒞 i).val
+        (e𝒞 i).property, ⟨eIso⟩⟩
   · rintro ⟨G', k, len, hle, hlen, ⟨eIso⟩⟩
     refine (hasNontrivialPathCover_iff_exists_le_iso_sigmaGraph_pathGraph G).mpr
       ⟨G', k, len, hle, fun i ↦ ?_, ⟨eIso⟩⟩
@@ -637,23 +649,25 @@ theorem hasNontrivialPathCover_of_isAcyclic_degree [Fintype V] {F G : SimpleGrap
     intro c
     have hconn : c.toSimpleGraph.Connected := c.connected_toSimpleGraph
     let hemb : c.toSimpleGraph ↪g F :=
-      ⟨⟨Subtype.val, Subtype.val_injective⟩, fun {x y} ↦ (c.toSimpleGraph_adj x.2 y.2).symm⟩
+      ⟨⟨Subtype.val, Subtype.val_injective⟩, fun {x y} ↦
+          (c.toSimpleGraph_adj x.property y.property).symm⟩
     have htree : c.toSimpleGraph.IsTree := ⟨hconn, hacyc.comap hemb.toHom hemb.injective⟩
-    have hdeg_eq : ∀ x : c, c.toSimpleGraph.degree x = F.degree x.1 := by
+    have hdeg_eq : ∀ x : c, c.toSimpleGraph.degree x = F.degree x.val := by
       intro x
       rw [← c.toSimpleGraph.ncard_neighborSet, ← F.ncard_neighborSet]
-      have himg : Subtype.val '' c.toSimpleGraph.neighborSet x = F.neighborSet x.1 := by
+      have himg : Subtype.val '' c.toSimpleGraph.neighborSet x = F.neighborSet x.val := by
         ext w; simp only [Set.mem_image, mem_neighborSet]
-        refine ⟨fun ⟨y, hxy, hwy⟩ ↦ hwy ▸ (c.toSimpleGraph_adj x.2 y.2).mp hxy, fun hxw ↦ ?_⟩
+        refine ⟨fun ⟨y, hxy, hwy⟩ ↦ hwy ▸
+            (c.toSimpleGraph_adj x.property y.property).mp hxy, fun hxw ↦ ?_⟩
         have hwc : w ∈ c := (ConnectedComponent.mem_supp_iff _ _).mpr
-          ((ConnectedComponent.connectedComponentMk_eq_of_adj hxw).symm.trans x.2)
-        exact ⟨⟨w, hwc⟩, (c.toSimpleGraph_adj x.2 hwc).mpr hxw, rfl⟩
+          ((ConnectedComponent.connectedComponentMk_eq_of_adj hxw).symm.trans x.property)
+        exact ⟨⟨w, hwc⟩, (c.toSimpleGraph_adj x.property hwc).mpr hxw, rfl⟩
       rw [← himg, Set.ncard_image_of_injective _ Subtype.val_injective]
     obtain ⟨eIso⟩ := htree.nonempty_iso_pathGraph_of_degree_le_two
-      fun x ↦ (hdeg_eq x).trans_le (hdeg x.1).2
+      fun x ↦ (hdeg_eq x).trans_le (hdeg x.val).2
     obtain ⟨x₀⟩ := hconn.nonempty
     have hpos : 0 < c.toSimpleGraph.degree x₀ := by
-      have := (hdeg x₀.1).1; rw [← hdeg_eq x₀] at this; omega
+      have := (hdeg x₀.val).1; rw [← hdeg_eq x₀] at this; omega
     obtain ⟨y₀, hy₀⟩ := (c.toSimpleGraph.degree_pos_iff_exists_adj x₀).mp hpos
     exact (eIso.hasNontrivialPathCover_iff).mpr (hasNontrivialPathCover_pathGraph_of_two_le
       (Fintype.one_lt_card_iff.mpr ⟨x₀, y₀, c.toSimpleGraph.ne_of_adj hy₀⟩))
@@ -793,8 +807,8 @@ theorem HasNontrivialPathCover.deletedIsolatedCard_le [Finite V] {G : SimpleGrap
   let I : Set V := {v : V | v ∉ S ∧ G.neighborSet v ⊆ S}
   rw [deletedIsolatedCard_eq_ncard]
   change I.ncard ≤ 2 * S.ncard
-  have hpart : ∀ T : Set V, T.ncard = ∑ P : 𝒞, (T ∩ P.1.verts).ncard := fun T ↦ by
-    let f : 𝒞 → Finset V := fun P ↦ (T ∩ P.1.verts).toFinset
+  have hpart : ∀ T : Set V, T.ncard = ∑ P : 𝒞, (T ∩ P.val.verts).ncard := fun T ↦ by
+    let f : 𝒞 → Finset V := fun P ↦ (T ∩ P.val.verts).toFinset
     have hunion : Finset.univ.biUnion f = T.toFinset := by
       ext v
       simp only [f, Finset.mem_biUnion, Finset.mem_univ, true_and, Set.mem_toFinset,
@@ -809,30 +823,30 @@ theorem HasNontrivialPathCover.deletedIsolatedCard_le [Finite V] {G : SimpleGrap
       rw [Finset.disjoint_left]
       intro v hv₁ hv₂; rw [Set.mem_toFinset] at hv₁ hv₂
       exact Set.disjoint_left.mp
-        (h𝒞.1.pairwise_disjoint P₁.2 P₂.2 (Subtype.coe_ne_coe.mpr hne)) hv₁.2 hv₂.2
+        (h𝒞.1.pairwise_disjoint P₁.property P₂.property (Subtype.coe_ne_coe.mpr hne)) hv₁.2 hv₂.2
     have hcardT : T.ncard = T.toFinset.card := by
       simpa using Set.ncard_coe_finset T.toFinset
-    have hcardP : ∀ P : 𝒞, (T ∩ P.1.verts).ncard = (f P).card := fun P ↦ by
+    have hcardP : ∀ P : 𝒞, (T ∩ P.val.verts).ncard = (f P).card := fun P ↦ by
       simpa [f] using Set.ncard_coe_finset (f P)
     rw [hcardT, ← hunion, Finset.card_biUnion hdisj]
     exact Finset.sum_congr rfl fun P _ ↦ (hcardP P).symm
-  have hpiece : ∀ P : 𝒞, (I ∩ P.1.verts).ncard ≤ 2 * (S ∩ P.1.verts).ncard := fun P ↦ by
-    have hP_card : P.1.verts.ncard ≤ 3 := by rcases h𝒞.2 P.1 P.2 with h2 | h3 <;> omega
-    by_cases hSP : (S ∩ P.1.verts).Nonempty
-    · have hs_pos : 1 ≤ (S ∩ P.1.verts).ncard := (Set.ncard_pos (Set.toFinite _)).mpr hSP
-      have hdisj_IS : Disjoint (I ∩ P.1.verts) (S ∩ P.1.verts) :=
+  have hpiece : ∀ P : 𝒞, (I ∩ P.val.verts).ncard ≤ 2 * (S ∩ P.val.verts).ncard := fun P ↦ by
+    have hP_card : P.val.verts.ncard ≤ 3 := by rcases h𝒞.2 P.val P.property with h2 | h3 <;> omega
+    by_cases hSP : (S ∩ P.val.verts).Nonempty
+    · have hs_pos : 1 ≤ (S ∩ P.val.verts).ncard := (Set.ncard_pos (Set.toFinite _)).mpr hSP
+      have hdisj_IS : Disjoint (I ∩ P.val.verts) (S ∩ P.val.verts) :=
         Set.disjoint_left.mpr fun _ hvI hvS ↦ hvI.1.1 hvS.1
-      have hsum : (I ∩ P.1.verts).ncard + (S ∩ P.1.verts).ncard ≤ P.1.verts.ncard := by
+      have hsum : (I ∩ P.val.verts).ncard + (S ∩ P.val.verts).ncard ≤ P.val.verts.ncard := by
         rw [← Set.ncard_union_eq hdisj_IS]
         exact Set.ncard_le_ncard
           (Set.union_subset Set.inter_subset_right Set.inter_subset_right) (Set.toFinite _)
       omega
     · rw [Set.not_nonempty_iff_eq_empty] at hSP
-      have hIP : I ∩ P.1.verts = ∅ := by
+      have hIP : I ∩ P.val.verts = ∅ := by
         rw [Set.eq_empty_iff_forall_notMem]
         rintro v ⟨hvI, hvP⟩
         obtain ⟨_, _, p, _, hlen, hPeq⟩ :=
-          (isNontrivialPathCover_iff.mp h𝒞.isNontrivialPathCover).2 P.1 P.2
+          (isNontrivialPathCover_iff.mp h𝒞.isNontrivialPathCover).2 P.val P.property
         have hv_supp : v ∈ p.support := (Walk.mem_verts_toSubgraph p).mp (hPeq ▸ hvP)
         obtain ⟨e, he, hve⟩ :=
           (Walk.mem_support_iff_exists_mem_edges_of_not_nil
@@ -846,9 +860,9 @@ theorem HasNontrivialPathCover.deletedIsolatedCard_le [Finite V] {G : SimpleGrap
             (hSP ▸ ⟨hvI.2 hxy_sub.adj_sub.symm, hPeq ▸ p.toSubgraph.edge_vert hxy_sub⟩)
       simp [hIP, hSP]
   calc
-    I.ncard = ∑ P : 𝒞, (I ∩ P.1.verts).ncard := hpart I
-    _ ≤ ∑ P : 𝒞, 2 * (S ∩ P.1.verts).ncard := Finset.sum_le_sum fun P _ ↦ hpiece P
-    _ = 2 * ∑ P : 𝒞, (S ∩ P.1.verts).ncard := (Finset.mul_sum _ _ _).symm
+    I.ncard = ∑ P : 𝒞, (I ∩ P.val.verts).ncard := hpart I
+    _ ≤ ∑ P : 𝒞, 2 * (S ∩ P.val.verts).ncard := Finset.sum_le_sum fun P _ ↦ hpiece P
+    _ = 2 * ∑ P : 𝒞, (S ∩ P.val.verts).ncard := (Finset.mul_sum _ _ _).symm
     _ = 2 * S.ncard := by rw [← hpart S]
 
 private lemma exists_adj_map_indegree_le_two [Fintype V] [DecidableEq V] {G : SimpleGraph V}
@@ -970,7 +984,7 @@ private lemma hasNontrivialPathCover_of_functional_base [Fintype V] [DecidableEq
     rintro s hs (_ | k)
     · exact hs
     · rw [Function.iterate_succ_apply']; exact hg_mem_S _
-  let gS : S → S := fun s ↦ ⟨g s.1, hg_mem_S s.1⟩
+  let gS : S → S := fun s ↦ ⟨g s.val, hg_mem_S s.val⟩
   have hgS_bij : Function.Bijective gS :=
     Finite.surjective_iff_bijective.mp fun ⟨u, hu⟩ ↦
       let ⟨x, hx, hgx⟩ := hsurj_im u hu; ⟨⟨x, hx⟩, Subtype.ext hgx⟩
@@ -990,11 +1004,12 @@ private lemma hasNontrivialPathCover_of_functional_base [Fintype V] [DecidableEq
   have hperiodic : ∀ s ∈ S, ∃ m : ℕ, 1 ≤ m ∧ m ≤ Fintype.card V ∧ g^[m] s = s := by
     intro s hs
     obtain ⟨i₁, i₂, hne, heq⟩ :=
-      Fintype.exists_ne_map_eq_of_card_lt (fun i : Fin (Fintype.card V + 1) ↦ g^[i.1] s) (by simp)
+      Fintype.exists_ne_map_eq_of_card_lt (fun i : Fin (Fintype.card V + 1) ↦ g^[i.val] s) (by simp)
     wlog hlt : i₁ < i₂ generalizing i₁ i₂
     · exact this i₂ i₁ hne.symm heq.symm (lt_of_le_of_ne (not_lt.mp hlt) hne.symm)
-    refine ⟨i₂.1 - i₁.1, by omega, by omega, hgS_iter_inj i₁.1 (hg_iter_S hs _) hs ?_⟩
-    rw [← Function.iterate_add_apply, show i₁.1 + (i₂.1 - i₁.1) = i₂.1 by omega]; exact heq.symm
+    refine ⟨i₂.val - i₁.val, by omega, by omega, hgS_iter_inj i₁.val (hg_iter_S hs _) hs ?_⟩
+    rw [← Function.iterate_add_apply, show i₁.val + (i₂.val - i₁.val) =
+        i₂.val by omega]; exact heq.symm
   let B : Set V := {s : V | s ∈ S ∧ ∃ x, x ∉ S ∧ g x = s}
   let enc : V ≃ Fin (Fintype.card V) := Fintype.equivFin V
   let orb : V → Set V := fun s ↦ {t : V | ∃ k : ℕ, g^[k] s = t}
@@ -1148,32 +1163,32 @@ private lemma hasNontrivialPathCover_of_forall_adj_indegree_le_two :
       have hK_cov : (H.induce K).HasNontrivialPathCover := by
         classical
         let FK : SimpleGraph K :=
-          { Adj := fun x y ↦ (x.1 = u ∧ y.1 ∈ inU) ∨ (y.1 = u ∧ x.1 ∈ inU)
+          { Adj := fun x y ↦ (x.val = u ∧ y.val ∈ inU) ∨ (y.val = u ∧ x.val ∈ inU)
             symm := ⟨fun _ _ h ↦ h.symm⟩
             loopless := ⟨fun x hx ↦ by
               rcases hx with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ <;> exact hu_not_inU (h₁ ▸ h₂)⟩ }
         have hFK_le : FK ≤ H.induce K := by
           rintro x y (⟨hx, hy⟩ | ⟨hy, hx⟩)
-          · change H.Adj x.1 y.1; rw [hx, ← (Finset.mem_filter.mp hy).2]; exact (hg y.1).symm
-          · change H.Adj x.1 y.1; rw [hy, ← (Finset.mem_filter.mp hx).2]; exact hg x.1
+          · change H.Adj x.val y.val; rw [hx, ← (Finset.mem_filter.mp hy).2]; exact (hg y.val).symm
+          · change H.Adj x.val y.val; rw [hy, ← (Finset.mem_filter.mp hx).2]; exact hg x.val
         have hFK_acyc : FK.IsAcyclic := by
-          refine isAcyclic_of_forall_adj_le_eq (fun x : K ↦ if x.1 = u then (0 : ℕ) else 1) ?_
+          refine isAcyclic_of_forall_adj_le_eq (fun x : K ↦ if x.val = u then (0 : ℕ) else 1) ?_
           intro v a b hva hvb ha hb
-          have hau : a.1 = u := by
+          have hau : a.val = u := by
             rcases hva with ⟨hv_u, ha_in⟩ | ⟨ha_u, _⟩
             · exfalso
-              have hne : a.1 ≠ u := fun h ↦ hu_not_inU (h ▸ ha_in)
+              have hne : a.val ≠ u := fun h ↦ hu_not_inU (h ▸ ha_in)
               simp [hv_u, hne] at ha
             · exact ha_u
-          have hbu : b.1 = u := by
+          have hbu : b.val = u := by
             rcases hvb with ⟨hv_u, hb_in⟩ | ⟨hb_u, _⟩
             · exfalso
-              have hne : b.1 ≠ u := fun h ↦ hu_not_inU (h ▸ hb_in)
+              have hne : b.val ≠ u := fun h ↦ hu_not_inU (h ▸ hb_in)
               simp [hv_u, hne] at hb
             · exact hb_u
           exact Subtype.ext (hau.trans hbu.symm)
         have hFK_deg : ∀ x : K, 1 ≤ (FK.neighborSet x).ncard ∧ (FK.neighborSet x).ncard ≤ 2 := by
-          intro x; by_cases hxu : x.1 = u
+          intro x; by_cases hxu : x.val = u
           · have himg : Subtype.val '' FK.neighborSet x = (inU : Set W) := by
               ext w; simp only [Set.mem_image, mem_neighborSet, FK, Finset.mem_coe]
               refine ⟨?_, fun hw ↦ ⟨⟨w, Or.inr hw⟩, Or.inl ⟨hxu, hw⟩, rfl⟩⟩
@@ -1182,18 +1197,18 @@ private lemma hasNontrivialPathCover_of_forall_adj_indegree_le_two :
               · exact (hu_not_inU (hxu ▸ hx)).elim
             rw [← Set.ncard_image_of_injective _ Subtype.val_injective, himg, Set.ncard_coe_finset]
             exact ⟨hinU_pos, hindeg u⟩
-          · have hx_inU : x.1 ∈ inU := x.2.resolve_left hxu
+          · have hx_inU : x.val ∈ inU := x.property.resolve_left hxu
             have heq : FK.neighborSet x = {⟨u, Or.inl rfl⟩} := Set.ext fun y ↦
               ⟨fun h ↦ Subtype.ext (h.resolve_left fun ⟨hx', _⟩ ↦ hxu hx').1,
                fun hy ↦ Or.inr ⟨congrArg Subtype.val (Set.mem_singleton_iff.mp hy), hx_inU⟩⟩
             rw [heq, Set.ncard_singleton]; omega
         exact (hasNontrivialPathCover_iff_exists_isAcyclic_degree (H.induce K)).mpr
           ⟨FK, hFK_le, hFK_acyc, hFK_deg⟩
-      have hg_Kc : ∀ w : (Kᶜ : Set W), g w.1 ∈ (Kᶜ : Set W) := by
+      have hg_Kc : ∀ w : (Kᶜ : Set W), g w.val ∈ (Kᶜ : Set W) := by
         rintro ⟨w, hw⟩ (hgu | hgin)
         · exact hw (Or.inr (Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ w, hgu⟩)))
         · exact hleaf (g w) (Finset.mem_filter.mp hgin).2 w rfl
-      let g' : (Kᶜ : Set W) → (Kᶜ : Set W) := fun w ↦ ⟨g w.1, hg_Kc w⟩
+      let g' : (Kᶜ : Set W) → (Kᶜ : Set W) := fun w ↦ ⟨g w.val, hg_Kc w⟩
       have hcard_lt : Fintype.card (Kᶜ : Set W) < n := by
         classical
         rw [← hcard, (Set.toFinset_card (Kᶜ : Set W)).symm]
@@ -1202,15 +1217,15 @@ private lemma hasNontrivialPathCover_of_forall_adj_indegree_le_two :
       have hKc_cov : (H.induce Kᶜ).HasNontrivialPathCover := by
         classical
         refine ih (Fintype.card (Kᶜ : Set W)) hcard_lt rfl (H.induce Kᶜ) g'
-          (fun w ↦ hg w.1) fun y ↦ ?_
+          (fun w ↦ hg w.val) fun y ↦ ?_
         have hinj : Finset.image Subtype.val
             (Finset.univ.filter fun w : (Kᶜ : Set W) ↦ g' w = y) ⊆
-              Finset.univ.filter (fun x : W ↦ g x = y.1) := fun x hx ↦ by
+              Finset.univ.filter (fun x : W ↦ g x = y.val) := fun x hx ↦ by
           obtain ⟨w, hw, rfl⟩ := Finset.mem_image.mp hx
           exact Finset.mem_filter.mpr
             ⟨Finset.mem_univ _, congrArg Subtype.val (Finset.mem_filter.mp hw).2⟩
         rw [← Finset.card_image_of_injective _ Subtype.val_injective]
-        exact (Finset.card_le_card hinj).trans (hindeg y.1)
+        exact (Finset.card_le_card hinj).trans (hindeg y.val)
       exact HasNontrivialPathCover.of_induce_compl hK_cov hKc_cov
     · refine hasNontrivialPathCover_of_functional_base hg hindeg fun u hu ↦ ?_
       obtain ⟨x₀, -, rfl⟩ := Finset.mem_image.mp hu

@@ -41,6 +41,12 @@ degree under state feedback `A ↦ A + B * Kf`.
   `Matrix.hasRegularRelativeDegreeWith_add_mul_left_iff`,
   `Matrix.hasRegularRelativeDegree_add_mul_left_iff`: invariance of relative degrees and regular
   relative degree under state feedback `A ↦ A + B * Kf`.
+
+## References
+
+* Shida Cao, Bin Zhou, Guang-Ren Duan, *Determination of the output injection of invertible
+  linear systems for guaranteeing a regular relative degree*, arXiv:2609.20018 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -130,57 +136,58 @@ private lemma invertibilityMatrix_mulVec_eq_traj {n m : ℕ} {K : Type*} [CommRi
     (A : Matrix (Fin n) (Fin n) K) (B : Matrix (Fin n) (Fin m) K)
     (C : Matrix (Fin m) (Fin n) K) (k : ℕ) (v : Fin (k + 1) × Fin m → K) (p : Fin (k + 1)) :
     (fun a ↦ (invertibilityMatrix A B C (k + 1) *ᵥ v) (p, a)) =
-      (C * A ^ p.1 * B) *ᵥ (fun j ↦ v (Fin.last k, j)) +
-        ∑ r ∈ Finset.range p.1,
-          (C * A ^ (p.1 - 1 - r) * B) *ᵥ (fun j ↦ v (⟨k - 1 - r, by omega⟩, j)) := by
+      (C * A ^ p.val * B) *ᵥ (fun j ↦ v (Fin.last k, j)) +
+        ∑ r ∈ Finset.range p.val,
+          (C * A ^ (p.val - 1 - r) * B) *ᵥ (fun j ↦ v (⟨k - 1 - r, by omega⟩, j)) := by
   ext a
   rw [Matrix.mulVec, dotProduct, Fintype.sum_prod_type, Fin.sum_univ_castSucc]
   have hlast :
       (∑ c : Fin m,
           invertibilityMatrix A B C (k + 1) (p, a) (Fin.last k, c) * v (Fin.last k, c)) =
-        ((C * A ^ p.1 * B) *ᵥ (fun j ↦ v (Fin.last k, j))) a := by
+        ((C * A ^ p.val * B) *ᵥ (fun j ↦ v (Fin.last k, j))) a := by
     rw [Matrix.mulVec, dotProduct]
     refine Finset.sum_congr rfl fun c _ ↦ ?_
-    have hnotlt : ¬ p.1 + (Fin.last k).1 < k + 1 - 1 := by simp
-    have hexp : p.1 + (Fin.last k).1 + 1 - (k + 1) = p.1 := by simp
+    have hnotlt : ¬ p.val + (Fin.last k).val < k + 1 - 1 := by simp
+    have hexp : p.val + (Fin.last k).val + 1 - (k + 1) = p.val := by simp
     simp [invertibilityMatrix_apply]
   have hcast :
       (∑ q : Fin k, ∑ c : Fin m,
         invertibilityMatrix A B C (k + 1) (p, a) (q.castSucc, c) * v (q.castSucc, c)) =
-      (∑ r ∈ Finset.range p.1,
-        (C * A ^ (p.1 - 1 - r) * B) *ᵥ (fun j ↦ v (⟨k - 1 - r, by omega⟩, j))) a := by
+      (∑ r ∈ Finset.range p.val,
+        (C * A ^ (p.val - 1 - r) * B) *ᵥ (fun j ↦ v (⟨k - 1 - r, by omega⟩, j))) a := by
     have hfilt :
         (∑ q : Fin k, ∑ c : Fin m,
           invertibilityMatrix A B C (k + 1) (p, a) (q.castSucc, c) * v (q.castSucc, c)) =
-        ∑ q ∈ Finset.univ.filter (fun q : Fin k ↦ k ≤ p.1 + q.1),
-          ((C * A ^ (p.1 + q.1 - k) * B) *ᵥ (fun j ↦ v (q.castSucc, j))) a := by
+        ∑ q ∈ Finset.univ.filter (fun q : Fin k ↦ k ≤ p.val + q.val),
+          ((C * A ^ (p.val + q.val - k) * B) *ᵥ (fun j ↦ v (q.castSucc, j))) a := by
       rw [Finset.sum_filter]
       refine Finset.sum_congr rfl fun q _ ↦ ?_
-      by_cases hle : k ≤ p.1 + q.1
-      · have hnotlt : ¬ p.1 + q.1 < k + 1 - 1 := by omega
-        have hexp : p.1 + q.1 + 1 - (k + 1) = p.1 + q.1 - k := by omega
+      by_cases hle : k ≤ p.val + q.val
+      · have hnotlt : ¬ p.val + q.val < k + 1 - 1 := by omega
+        have hexp : p.val + q.val + 1 - (k + 1) = p.val + q.val - k := by omega
         simp only [hle, ↓reduceIte, Matrix.mulVec, dotProduct]
         refine Finset.sum_congr rfl fun c _ ↦ ?_
         simp only [invertibilityMatrix_apply, Fin.val_castSucc, hnotlt, ↓reduceIte, hexp]
       · simp only [hle, ↓reduceIte]
         exact Finset.sum_eq_zero fun c _ ↦ by
-          have hlt : p.1 + q.1 < k + 1 - 1 := by omega
+          have hlt : p.val + q.val < k + 1 - 1 := by omega
           simp only [invertibilityMatrix_apply, Fin.val_castSucc, hlt, ↓reduceIte, zero_mul]
     rw [hfilt, Finset.sum_apply]
-    refine Finset.sum_bij (fun q _ ↦ k - 1 - q.1)
+    refine Finset.sum_bij (fun q _ ↦ k - 1 - q.val)
       (fun q hq ↦ by
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hq
-        exact Finset.mem_range.mpr (by have := q.2; omega))
-      (fun q₁ _ q₂ _ h ↦ Fin.ext (by have := q₁.2; have := q₂.2; omega))
+        exact Finset.mem_range.mpr (by have := q.isLt; omega))
+      (fun q₁ _ q₂ _ h ↦ Fin.ext (by have := q₁.isLt; have := q₂.isLt; omega))
       (fun r hr ↦ ?_) (fun q _ ↦ ?_)
     · rw [Finset.mem_range] at hr
-      have hq_lt : k - 1 - r < k := by have := p.2; omega
+      have hq_lt : k - 1 - r < k := by have := p.isLt; omega
       refine ⟨⟨k - 1 - r, hq_lt⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-        dsimp; have := p.2; omega⟩, ?_⟩
-      dsimp; have := p.2; omega
-    · have hexp : p.1 - 1 - (k - 1 - q.1) = p.1 + q.1 - k := by have := q.2; omega
-      have hidx : (⟨k - 1 - (k - 1 - q.1), by have := q.2; omega⟩ : Fin (k + 1)) = q.castSucc :=
-        Fin.ext (by dsimp; have := q.2; omega)
+        dsimp; have := p.isLt; omega⟩, ?_⟩
+      dsimp; have := p.isLt; omega
+    · have hexp : p.val - 1 - (k - 1 - q.val) = p.val + q.val - k := by have := q.isLt; omega
+      have hidx :
+          (⟨k - 1 - (k - 1 - q.val), by have := q.isLt; omega⟩ : Fin (k + 1)) = q.castSucc :=
+        Fin.ext (by dsimp; have := q.isLt; omega)
       congr 2
       · rw [hexp]
       · ext j; exact congrArg (fun idx : Fin (k + 1) ↦ v (idx, j)) hidx.symm
@@ -206,7 +213,7 @@ private lemma matrix_rank_add_finrank_ker {r c : ℕ} {K : Type*} [Field K]
       · simp
       · intro b _ hb; simp [hb]
       · intro hmem; exact absurd (Finset.mem_univ j) hmem
-  rw [hrange, ← Matrix.rank_eq_finrank_span_cols M, Module.finrank_fintype_fun_eq_card,
+  rw [hrange, finrank_span_range_col M, Module.finrank_fintype_fun_eq_card,
     Fintype.card_fin] at h1
   exact h1
 
@@ -249,7 +256,7 @@ theorem finrank_comap_weaklyUnobservableStep {n m : ℕ} {K : Type*} [Field K]
   have hr1 := hker_eq (k + 1) e1 D1
   have hr0 := hker_eq k e0 D0
   let π : LinearMap.ker D1.mulVecLin →ₗ[K] (Fin m → K) :=
-    { toFun := fun v j ↦ v.1 (Fin.last k, j)
+    { toFun := fun v j ↦ v.val (Fin.last k, j)
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   have hrange : LinearMap.range π =
@@ -291,7 +298,7 @@ theorem finrank_comap_weaklyUnobservableStep {n m : ℕ} {K : Type*} [Field K]
           show s - r = s - 1 - r + 1 by omega]
     · rintro ⟨u, y, hy0, hCy, hystep⟩
       let v : Fin (k + 1) × Fin m → K := fun (q, j) ↦
-        if hq : q.1 < k then u (k - 1 - q.1) j else v₀ j
+        if hq : q.val < k then u (k - 1 - q.val) j else v₀ j
       have hv_last : (fun j ↦ v (Fin.last k, j)) = v₀ := by
         ext j; simp [v]
       have hv : v ∈ LinearMap.ker D1.mulVecLin := by
@@ -299,18 +306,18 @@ theorem finrank_comap_weaklyUnobservableStep {n m : ℕ} {K : Type*} [Field K]
         ext ⟨p, a⟩
         have hstep_full : ∀ r < k, y (r + 1) = A *ᵥ y r + B *ᵥ u r :=
           fun r hr ↦ hystep r (by omega)
-        have htr := traj_eval_eq_sum A B hy0 hstep_full (s := p.1) (Nat.le_of_lt_succ p.2)
-        have hp_zero : C *ᵥ y p.1 = 0 := hCy p.1 p.2
+        have htr := traj_eval_eq_sum A B hy0 hstep_full (s := p.val) (Nat.le_of_lt_succ p.isLt)
+        have hp_zero : C *ᵥ y p.val = 0 := hCy p.val p.isLt
         have htraj := invertibilityMatrix_mulVec_eq_traj A B C k v p
-        have hcomp : (fun a ↦ (D1 *ᵥ v) (p, a)) = C *ᵥ y p.1 := by
+        have hcomp : (fun a ↦ (D1 *ᵥ v) (p, a)) = C *ᵥ y p.val := by
           rw [htraj, htr, hv_last, Matrix.mulVec_add, Matrix.mulVec_sum, Matrix.mulVec_mulVec,
             ← Matrix.mul_assoc]
           congr 1
           refine Finset.sum_congr rfl fun r hr ↦ ?_
           rw [Finset.mem_range] at hr
-          have hrk : r < k := lt_of_lt_of_le hr (Nat.le_of_lt_succ p.2)
+          have hrk : r < k := lt_of_lt_of_le hr (Nat.le_of_lt_succ p.isLt)
           have hsub : k - 1 - (k - 1 - r) = r := by omega
-          have hcond : (⟨k - 1 - r, by omega⟩ : Fin (k + 1)).1 < k := by dsimp; omega
+          have hcond : (⟨k - 1 - r, by omega⟩ : Fin (k + 1)).val < k := by dsimp; omega
           simp only [v, hcond, ↓reduceDIte, hsub, Matrix.mulVec_mulVec, ← Matrix.mul_assoc]
         exact congr_fun (hcomp.trans hp_zero) a
       exact ⟨⟨v, hv⟩, hv_last⟩
@@ -330,13 +337,13 @@ theorem finrank_comap_weaklyUnobservableStep {n m : ℕ} {K : Type*} [Field K]
             skewLowerBlockHankel_succ_succ_castSucc, Matrix.mulVec, dotProduct,
             Fintype.sum_prod_type, Pi.zero_apply] using hpa⟩
       invFun := fun ⟨w, hw⟩ ↦
-        ⟨⟨fun (q, c) ↦ if hq : q.1 < k then w (⟨q.1, hq⟩, c) else 0, by
+        ⟨⟨fun (q, c) ↦ if hq : q.val < k then w (⟨q.val, hq⟩, c) else 0, by
           rw [LinearMap.mem_ker, Matrix.mulVecLin_apply] at hw ⊢
           ext ⟨p, a⟩
           rw [Matrix.mulVec, dotProduct, Fintype.sum_prod_type, Fin.sum_univ_castSucc]
           have hlast_sum :
               (∑ c : Fin m, D1 (p, a) (Fin.last k, c) *
-                (if hq : (Fin.last k).1 < k then w (⟨(Fin.last k).1, hq⟩, c) else 0)) = 0 :=
+                (if hq : (Fin.last k).val < k then w (⟨(Fin.last k).val, hq⟩, c) else 0)) = 0 :=
             Finset.sum_eq_zero fun c _ ↦ by simp
           rw [hlast_sum, add_zero]
           refine Fin.cases ?_ (fun p' ↦ ?_) p
@@ -608,16 +615,16 @@ private lemma exists_poly_kernel_of_det_eq_zero {m : ℕ} {K : Type*} [Field K]
   let R := FractionRing K[X]
   let toR : K[X] →+* R := algebraMap K[X] R
   have hdetR : (N.map toR).det = 0 := by rw [map_det_eq, hdet, map_zero]
-  have hnotinj : ¬ Function.Injective (Matrix.toLin' (N.map toR)) := by
+  have hnotinj : ¬ Function.Injective (N.map toR).mulVecLin := by
     intro hinj
-    have hsurj : Function.Surjective (Matrix.toLin' (N.map toR)) :=
+    have hsurj : Function.Surjective (N.map toR).mulVecLin :=
       LinearMap.injective_iff_surjective.mp hinj
     choose B_col hB using fun j : Fin m ↦ hsurj (Pi.single j (1 : R))
     let B_mat : Matrix (Fin m) (Fin m) R := Matrix.of fun i j ↦ B_col j i
     have hmul : (N.map toR) * B_mat = 1 := by
       ext i j
       have hij := congr_fun (hB j) i
-      simpa [B_mat, Matrix.toLin'_apply, Matrix.mulVec, dotProduct, Matrix.mul_apply,
+      simpa [B_mat, Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, Matrix.mul_apply,
         Matrix.one_apply, Pi.single_apply, eq_comm] using hij
     have hdet1 := congr_arg Matrix.det hmul
     rw [Matrix.det_mul, hdetR, zero_mul, Matrix.det_one] at hdet1
@@ -631,7 +638,7 @@ private lemma exists_poly_kernel_of_det_eq_zero {m : ℕ} {K : Type*} [Field K]
     have hsub : w₁ - w₂ ≠ 0 := sub_ne_zero.mpr hne
     have hmul0 : (N.map toR) *ᵥ (w₁ - w₂) = 0 := by
       rw [Matrix.mulVec_sub]
-      change Matrix.toLin' (N.map toR) w₁ - Matrix.toLin' (N.map toR) w₂ = 0
+      change (N.map toR).mulVecLin w₁ - (N.map toR).mulVecLin w₂ = 0
       rw [heq, sub_self]
     exact hnone (w₁ - w₂) hsub hmul0
   rcases hne0 with ⟨hw_ne0, hw_mul⟩
@@ -641,7 +648,7 @@ private lemma exists_poly_kernel_of_det_eq_zero {m : ℕ} {K : Type*} [Field K]
   let den : Fin m → nonZeroDivisors K[X] := fun i ↦ (pair i).2
   let D : K[X] := ∏ i : Fin m, (den i : K[X])
   have hD_ne0 : D ≠ 0 :=
-    Finset.prod_ne_zero_iff.mpr fun i _ ↦ mem_nonZeroDivisors_iff_ne_zero.mp (den i).2
+    Finset.prod_ne_zero_iff.mpr fun i _ ↦ mem_nonZeroDivisors_iff_ne_zero.mp (den i).property
   let v : Fin m → K[X] := fun i ↦ num i * ∏ j ∈ Finset.univ.erase i, (den j : K[X])
   have hv_rel : ∀ i : Fin m, toR (v i) = toR D * w i := by
     intro i
@@ -650,7 +657,7 @@ private lemma exists_poly_kernel_of_det_eq_zero {m : ℕ} {K : Type*} [Field K]
     rw [IsFractionRing.mk'_eq_div]
     have hden_i : toR (den i : K[X]) ≠ 0 := by
       intro h0
-      exact (mem_nonZeroDivisors_iff_ne_zero.mp (den i).2)
+      exact (mem_nonZeroDivisors_iff_ne_zero.mp (den i).property)
         (IsFractionRing.injective K[X] R (h0.trans (map_zero toR).symm))
     have hD_split : D = (den i : K[X]) * ∏ j ∈ Finset.univ.erase i, (den j : K[X]) :=
       (Finset.mul_prod_erase Finset.univ (fun j ↦ (den j : K[X])) (Finset.mem_univ i)).symm
@@ -1112,7 +1119,7 @@ private lemma linearIndependent_row_of_isUnit_det {m : ℕ} {K : Type*} [Field K
   linearIndependent_iff_card_eq_finrank_span.mpr
     (by
       change Fintype.card (Fin m) = Module.finrank K (Submodule.span K (Set.range M.row))
-      rw [Fintype.card_fin, ← Matrix.rank_eq_finrank_span_row,
+      rw [Fintype.card_fin, Matrix.finrank_span_range_row,
         Matrix.rank_of_isUnit M ((Matrix.isUnit_iff_isUnit_det (A := M)).mpr hM),
         Fintype.card_fin])
 
@@ -1134,7 +1141,7 @@ theorem invertibilityIndex_eq_of_hasRegularRelativeDegree {n m : ℕ} {K : Type*
     let D0 := invertibilityMatrix A B C k
     let V := Submodule.span K (Set.range D1.row)
     let π : V →ₗ[K] (Fin k × Fin m → K) :=
-      { toFun := fun w (q, c) ↦ w.1 (q.castSucc, c)
+      { toFun := fun w (q, c) ↦ w.val (q.castSucc, c)
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl }
     have hrange : LinearMap.range π = Submodule.span K (Set.range D0.row) := by
@@ -1183,8 +1190,8 @@ theorem invertibilityIndex_eq_of_hasRegularRelativeDegree {n m : ℕ} {K : Type*
       simp only [D1, invertibilityMatrix_apply, rowIdx, Fin.val_castSucc, Nat.add_sub_cancel]
       split_ifs with hlt
       · rfl
-      · have hexp : r i - 1 + q.1 + 1 - (k + 1) < r i - 1 := by
-          have hq := q.2; omega
+      · have hexp : r i - 1 + q.val + 1 - (k + 1) < r i - 1 := by
+          have hq := q.isLt; omega
         exact congr_fun (hi.2.2.1 _ hexp) c
     have hli : LinearIndependent K kerVec := by
       rw [Fintype.linearIndependent_iff]
@@ -1201,9 +1208,9 @@ theorem invertibilityIndex_eq_of_hasRegularRelativeDegree {n m : ℕ} {K : Type*
         rw [Matrix.row_apply, mimoCouplingMatrix_apply]
         dsimp only [kerVec, rowIdx, D1]
         rw [Matrix.row_apply, invertibilityMatrix_apply]
-        have hnotlt : ¬ (r i - 1) + (Fin.last k).1 < k + 1 - 1 := by
+        have hnotlt : ¬ (r i - 1) + (Fin.last k).val < k + 1 - 1 := by
           simp only [Fin.val_last, Nat.add_sub_cancel]; omega
-        have hexp : r i - 1 + (Fin.last k).1 + 1 - (k + 1) = r i - 1 := by
+        have hexp : r i - 1 + (Fin.last k).val + 1 - (k + 1) = r i - 1 := by
           simp only [Fin.val_last]; omega
         rw [ite_eq_right_iff.mpr fun h ↦ absurd h hnotlt, hexp]
       have hli_coupl : LinearIndependent K (mimoCouplingMatrix A B C r).row :=
@@ -1214,7 +1221,7 @@ theorem invertibilityIndex_eq_of_hasRegularRelativeDegree {n m : ℕ} {K : Type*
         (LinearIndependent.of_comp (LinearMap.ker π).subtype hli)
       simpa [Fintype.card_fin] using hli'.fintype_card_le_finrank
     have hfn := LinearMap.finrank_range_add_finrank_ker π
-    rw [hrange, ← Matrix.rank_eq_finrank_span_row, ← Matrix.rank_eq_finrank_span_row] at hfn
+    rw [hrange, Matrix.finrank_span_range_row, Matrix.finrank_span_range_row] at hfn
     have hle_idx : invertibilityIndex A B C (k + 1) ≤ m := by
       rw [finrank_comap_weaklyUnobservableStep]
       exact Nat.sub_le _ _

@@ -48,6 +48,11 @@ operation under standard Lean axioms (Rockafellar, *Convex Analysis*, §§5, 12,
   `Optimization.convexLowerMeet_self`, `Optimization.convexLowerMeet_mono`.
 - `Optimization.NonnegConvexFun`, `Optimization.convexLowerMeet_eq_affine_on_Icc_of_touch`,
   `Optimization.not_convexOn_min_and_convexLowerMeet_eq`.
+
+## References
+
+* Léo Baty, Axel Parmentier, *Managing delay in tail assignment: from minimum turn time to
+  stochastic routing at Air France*, arXiv:2602.10866 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

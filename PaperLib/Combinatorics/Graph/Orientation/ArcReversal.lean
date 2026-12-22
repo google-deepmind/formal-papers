@@ -40,6 +40,11 @@ multigraph orientations `o : G.Orientation` under standard Lean axioms.
   directed path between distinct endpoints `u ≠ v`, shifting `outdegree` by `-1` at `u` and `+1`
   at `v` (and dually shifting `indegree` by `+1` at `u` and `-1` at `v`) while preserving all
   other vertex degrees.
+
+## References
+
+* Owen Henderschedt, Jessica McDonald, *On orientations with forbidden out-degrees*,
+  arXiv:2406.05095 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -60,40 +65,40 @@ section Reachability
 /-- The finset of vertices reachable from `v` via an orientation-following walk in `o`. -/
 noncomputable def reachableFrom [Fintype V(G)] (o : G.Orientation) (v : V(G)) : Finset V(G) := by
   classical
-  exact Finset.univ.filter fun u ↦ ∃ p : G.Walk v.1 u.1, p.FollowsOrientation o
+  exact Finset.univ.filter fun u ↦ ∃ p : G.Walk v.val u.val, p.FollowsOrientation o
 
 /-- Explicit filter formula for `Graph.Orientation.reachableFrom`. -/
 theorem reachableFrom_def [Fintype V(G)] (o : G.Orientation) (v : V(G))
-    [DecidablePred fun u : V(G) ↦ ∃ p : G.Walk v.1 u.1, p.FollowsOrientation o] :
+    [DecidablePred fun u : V(G) ↦ ∃ p : G.Walk v.val u.val, p.FollowsOrientation o] :
     o.reachableFrom v =
-      Finset.univ.filter fun u ↦ ∃ p : G.Walk v.1 u.1, p.FollowsOrientation o := by
+      Finset.univ.filter fun u ↦ ∃ p : G.Walk v.val u.val, p.FollowsOrientation o := by
   simp only [reachableFrom]
   congr
 
 /-- The finset of vertices that can reach `v` via an orientation-following walk in `o`. -/
 noncomputable def reaches [Fintype V(G)] (o : G.Orientation) (v : V(G)) : Finset V(G) := by
   classical
-  exact Finset.univ.filter fun u ↦ ∃ p : G.Walk u.1 v.1, p.FollowsOrientation o
+  exact Finset.univ.filter fun u ↦ ∃ p : G.Walk u.val v.val, p.FollowsOrientation o
 
 /-- Explicit filter formula for `Graph.Orientation.reaches`. -/
 theorem reaches_def [Fintype V(G)] (o : G.Orientation) (v : V(G))
-    [DecidablePred fun u : V(G) ↦ ∃ p : G.Walk u.1 v.1, p.FollowsOrientation o] :
+    [DecidablePred fun u : V(G) ↦ ∃ p : G.Walk u.val v.val, p.FollowsOrientation o] :
     o.reaches v =
-      Finset.univ.filter fun u ↦ ∃ p : G.Walk u.1 v.1, p.FollowsOrientation o := by
+      Finset.univ.filter fun u ↦ ∃ p : G.Walk u.val v.val, p.FollowsOrientation o := by
   simp only [reaches]
   congr
 
 /-- Membership in `o.reachableFrom v` is witnessed by a walk from `v` following `o`. -/
 @[simp, grind =]
 theorem mem_reachableFrom [Fintype V(G)] (o : G.Orientation) (v u : V(G)) :
-    u ∈ o.reachableFrom v ↔ ∃ p : G.Walk v.1 u.1, p.FollowsOrientation o := by
+    u ∈ o.reachableFrom v ↔ ∃ p : G.Walk v.val u.val, p.FollowsOrientation o := by
   classical
   simp [reachableFrom]
 
 /-- Membership in `o.reaches v` is witnessed by a walk to `v` following `o`. -/
 @[simp, grind =]
 theorem mem_reaches [Fintype V(G)] (o : G.Orientation) (v u : V(G)) :
-    u ∈ o.reaches v ↔ ∃ p : G.Walk u.1 v.1, p.FollowsOrientation o := by
+    u ∈ o.reaches v ↔ ∃ p : G.Walk u.val v.val, p.FollowsOrientation o := by
   classical
   simp [reaches]
 
@@ -131,17 +136,17 @@ theorem mem_reaches_trans [Fintype V(G)] (o : G.Orientation) {v u w : V(G)}
 /-- Every vertex in `o.reachableFrom v` is reachable from `v` via a simple directed path. -/
 theorem exists_isPath_followsOrientation_of_mem_reachableFrom [Fintype V(G)]
     (o : G.Orientation) {v u : V(G)} (hu : u ∈ o.reachableFrom v) :
-    ∃ p : G.Walk v.1 u.1, p.FollowsOrientation o ∧ p.IsPath := by
+    ∃ p : G.Walk v.val u.val, p.FollowsOrientation o ∧ p.IsPath := by
   obtain ⟨p, hp⟩ := (o.mem_reachableFrom v u).mp hu
-  obtain ⟨q, hq, -⟩ := TauCeti.ArrowWalk.exists_isPath_arrows_subset (p.toOriented hp v.2)
+  obtain ⟨q, hq, -⟩ := TauCeti.ArrowWalk.exists_isPath_arrows_subset (p.toOriented hp v.property)
   exact ⟨o.forgetWalk q, o.followsOrientation_forgetWalk q, (o.isPath_forgetWalk_iff q).mpr hq⟩
 
 /-- Every vertex in `o.reaches v` can reach `v` via a simple directed path. -/
 theorem exists_isPath_followsOrientation_of_mem_reaches [Fintype V(G)]
     (o : G.Orientation) {v u : V(G)} (hu : u ∈ o.reaches v) :
-    ∃ p : G.Walk u.1 v.1, p.FollowsOrientation o ∧ p.IsPath := by
+    ∃ p : G.Walk u.val v.val, p.FollowsOrientation o ∧ p.IsPath := by
   obtain ⟨p, hp⟩ := (o.mem_reaches v u).mp hu
-  obtain ⟨q, hq, -⟩ := TauCeti.ArrowWalk.exists_isPath_arrows_subset (p.toOriented hp u.2)
+  obtain ⟨q, hq, -⟩ := TauCeti.ArrowWalk.exists_isPath_arrows_subset (p.toOriented hp u.property)
   exact ⟨o.forgetWalk q, o.followsOrientation_forgetWalk q, (o.isPath_forgetWalk_iff q).mpr hq⟩
 
 /-- Reversing the orientation swaps `reaches` with `reachableFrom`. -/
@@ -240,7 +245,7 @@ theorem exists_arrow_to_of_not_isSource {o : G.Orientation} {u : V(G)} (hu : ¬ 
 theorem reachableFrom_eq_singleton_of_isSink [Fintype V(G)] {o : G.Orientation} {v : V(G)}
     (hv : o.IsSink v) : o.reachableFrom v = {v} := by
   classical
-  have haux : ∀ {x y : α} (p : G.Walk x y), p.FollowsOrientation o → x = v.1 → y = v.1 := by
+  have haux : ∀ {x y : α} (p : G.Walk x y), p.FollowsOrientation o → x = v.val → y = v.val := by
     intro x y p hp hx
     cases p with
     | nil => exact hx
@@ -273,10 +278,10 @@ outside `S` unchanged. -/
 noncomputable def flipEdges (o : G.Orientation) (S : Set β) : G.Orientation where
   tail e := by
     classical
-    exact if e.1 ∈ S then o.head e else o.tail e
+    exact if e.val ∈ S then o.head e else o.tail e
   head e := by
     classical
-    exact if e.1 ∈ S then o.tail e else o.head e
+    exact if e.val ∈ S then o.tail e else o.head e
   isLink e := by
     classical
     split_ifs
@@ -286,14 +291,14 @@ noncomputable def flipEdges (o : G.Orientation) (S : Set β) : G.Orientation whe
 /-- Tail of an edge after flipping all edges in `S`. -/
 @[simp]
 theorem flipEdges_tail (o : G.Orientation) (S : Set β) [DecidablePred (· ∈ S)] (e : E(G)) :
-    (o.flipEdges S).tail e = if e.1 ∈ S then o.head e else o.tail e := by
+    (o.flipEdges S).tail e = if e.val ∈ S then o.head e else o.tail e := by
   simp only [flipEdges]
   congr
 
 /-- Head of an edge after flipping all edges in `S`. -/
 @[simp]
 theorem flipEdges_head (o : G.Orientation) (S : Set β) [DecidablePred (· ∈ S)] (e : E(G)) :
-    (o.flipEdges S).head e = if e.1 ∈ S then o.tail e else o.head e := by
+    (o.flipEdges S).head e = if e.val ∈ S then o.tail e else o.head e := by
   simp only [flipEdges]
   congr
 
@@ -330,35 +335,35 @@ theorem flipEdges_self (o : G.Orientation) (S : Set β) :
 theorem outdegree_flipEdges_add [Fintype E(G)] [DecidableEq V(G)] (o : G.Orientation) (S : Set β)
     [DecidablePred (· ∈ S)] (v : V(G)) :
     (o.flipEdges S).outdegree v +
-        (Finset.univ.filter fun e : E(G) ↦ e.1 ∈ S ∧ o.tail e = v).card =
+        (Finset.univ.filter fun e : E(G) ↦ e.val ∈ S ∧ o.tail e = v).card =
       o.outdegree v +
-        (Finset.univ.filter fun e : E(G) ↦ e.1 ∈ S ∧ o.head e = v).card := by
+        (Finset.univ.filter fun e : E(G) ↦ e.val ∈ S ∧ o.head e = v).card := by
   classical
   simp only [outdegree_def, o.flipEdges_tail S]
   have hL :
-      (Finset.univ.filter fun e : E(G) ↦ (if e.1 ∈ S then o.head e else o.tail e) = v) =
-        (Finset.univ.filter fun e : E(G) ↦ e.1 ∉ S ∧ o.tail e = v) ∪
-          (Finset.univ.filter fun e : E(G) ↦ e.1 ∈ S ∧ o.head e = v) := by
+      (Finset.univ.filter fun e : E(G) ↦ (if e.val ∈ S then o.head e else o.tail e) = v) =
+        (Finset.univ.filter fun e : E(G) ↦ e.val ∉ S ∧ o.tail e = v) ∪
+          (Finset.univ.filter fun e : E(G) ↦ e.val ∈ S ∧ o.head e = v) := by
     ext e
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union]
-    by_cases he : e.1 ∈ S <;> simp [he]
+    by_cases he : e.val ∈ S <;> simp [he]
   have hR :
       (Finset.univ.filter fun e : E(G) ↦ o.tail e = v) =
-        (Finset.univ.filter fun e : E(G) ↦ e.1 ∉ S ∧ o.tail e = v) ∪
-          (Finset.univ.filter fun e : E(G) ↦ e.1 ∈ S ∧ o.tail e = v) := by
+        (Finset.univ.filter fun e : E(G) ↦ e.val ∉ S ∧ o.tail e = v) ∪
+          (Finset.univ.filter fun e : E(G) ↦ e.val ∈ S ∧ o.tail e = v) := by
     ext e
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union]
-    by_cases he : e.1 ∈ S <;> simp [he]
+    by_cases he : e.val ∈ S <;> simp [he]
   have hdisjL : Disjoint
-      (Finset.univ.filter fun e : E(G) ↦ e.1 ∉ S ∧ o.tail e = v)
-      (Finset.univ.filter fun e : E(G) ↦ e.1 ∈ S ∧ o.head e = v) := by
+      (Finset.univ.filter fun e : E(G) ↦ e.val ∉ S ∧ o.tail e = v)
+      (Finset.univ.filter fun e : E(G) ↦ e.val ∈ S ∧ o.head e = v) := by
     rw [Finset.disjoint_left]
     intro e h1 h2
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at h1 h2
     exact h1.1 h2.1
   have hdisjR : Disjoint
-      (Finset.univ.filter fun e : E(G) ↦ e.1 ∉ S ∧ o.tail e = v)
-      (Finset.univ.filter fun e : E(G) ↦ e.1 ∈ S ∧ o.tail e = v) := by
+      (Finset.univ.filter fun e : E(G) ↦ e.val ∉ S ∧ o.tail e = v)
+      (Finset.univ.filter fun e : E(G) ↦ e.val ∈ S ∧ o.tail e = v) := by
     rw [Finset.disjoint_left]
     intro e h1 h2
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at h1 h2
@@ -370,9 +375,9 @@ theorem outdegree_flipEdges_add [Fintype E(G)] [DecidableEq V(G)] (o : G.Orienta
 theorem indegree_flipEdges_add [Fintype E(G)] [DecidableEq V(G)] (o : G.Orientation) (S : Set β)
     [DecidablePred (· ∈ S)] (v : V(G)) :
     (o.flipEdges S).indegree v +
-        (Finset.univ.filter fun e : E(G) ↦ e.1 ∈ S ∧ o.head e = v).card =
+        (Finset.univ.filter fun e : E(G) ↦ e.val ∈ S ∧ o.head e = v).card =
       o.indegree v +
-        (Finset.univ.filter fun e : E(G) ↦ e.1 ∈ S ∧ o.tail e = v).card := by
+        (Finset.univ.filter fun e : E(G) ↦ e.val ∈ S ∧ o.tail e = v).card := by
   rw [← (o.flipEdges S).outdegree_reverse v, reverse_flipEdges]
   simpa [outdegree_reverse, reverse_tail, reverse_head] using o.reverse.outdegree_flipEdges_add S v
 
@@ -383,15 +388,15 @@ theorem outdegree_flipEdges_path [Fintype E(G)] [DecidableEq α]
     (o : G.Orientation) {u v : α} (p : G.Walk u v) (hpF : p.FollowsOrientation o)
     (hpP : p.IsPath) (huv : u ≠ v) (w : V(G)) :
     (o.flipEdges {e | e ∈ p.edges}).outdegree w =
-      if w.1 = u then o.outdegree w - 1
-      else if w.1 = v then o.outdegree w + 1
+      if w.val = u then o.outdegree w - 1
+      else if w.val = v then o.outdegree w + 1
       else o.outdegree w := by
   classical
   have hbase := o.outdegree_flipEdges_add {e | e ∈ p.edges} w
   have hstep : ∀ {a b : α} (q : G.Walk a b), q.FollowsOrientation o → q.IsPath →
-      ((Finset.univ.filter fun e : E(G) ↦ e.1 ∈ q.edges ∧ o.tail e = w).card : ℤ) -
-        ((Finset.univ.filter fun e : E(G) ↦ e.1 ∈ q.edges ∧ o.head e = w).card : ℤ) =
-      (if w.1 = a then 1 else 0) - (if w.1 = b then 1 else 0) := by
+      ((Finset.univ.filter fun e : E(G) ↦ e.val ∈ q.edges ∧ o.tail e = w).card : ℤ) -
+        ((Finset.univ.filter fun e : E(G) ↦ e.val ∈ q.edges ∧ o.head e = w).card : ℤ) =
+      (if w.val = a then 1 else 0) - (if w.val = b then 1 else 0) := by
     intro a b q hqF hqP
     induction q with
     | nil => simp
@@ -402,34 +407,34 @@ theorem outdegree_flipEdges_path [Fintype E(G)] [DecidableEq α]
       have htail : o.tail ⟨e, hxy.edge_mem⟩ = ⟨x, hxy.left_mem⟩ := Subtype.ext hqF'.1
       have hhead : o.head ⟨e, hxy.edge_mem⟩ = ⟨y, hxy.right_mem⟩ := Subtype.ext hqF'.2.1
       have hsplitT :
-          (Finset.univ.filter fun f : E(G) ↦ (f.1 = e ∨ f.1 ∈ q'.edges) ∧ o.tail f = w) =
+          (Finset.univ.filter fun f : E(G) ↦ (f.val = e ∨ f.val ∈ q'.edges) ∧ o.tail f = w) =
             (if o.tail ⟨e, hxy.edge_mem⟩ = w then {⟨e, hxy.edge_mem⟩} else ∅) ∪
-              (Finset.univ.filter fun f : E(G) ↦ f.1 ∈ q'.edges ∧ o.tail f = w) := by
+              (Finset.univ.filter fun f : E(G) ↦ f.val ∈ q'.edges ∧ o.tail f = w) := by
         ext f
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union]
         by_cases hf : f = ⟨e, hxy.edge_mem⟩
         · subst hf
           simp only [true_or, true_and]
           split_ifs with ht <;> simp [ht, he_notMem]
-        · have hf1 : f.1 ≠ e := fun h ↦ hf (Subtype.ext h)
+        · have hf1 : f.val ≠ e := fun h ↦ hf (Subtype.ext h)
           simp only [hf1, false_or]
           split_ifs <;> simp [hf]
       have hsplitH :
-          (Finset.univ.filter fun f : E(G) ↦ (f.1 = e ∨ f.1 ∈ q'.edges) ∧ o.head f = w) =
+          (Finset.univ.filter fun f : E(G) ↦ (f.val = e ∨ f.val ∈ q'.edges) ∧ o.head f = w) =
             (if o.head ⟨e, hxy.edge_mem⟩ = w then {⟨e, hxy.edge_mem⟩} else ∅) ∪
-              (Finset.univ.filter fun f : E(G) ↦ f.1 ∈ q'.edges ∧ o.head f = w) := by
+              (Finset.univ.filter fun f : E(G) ↦ f.val ∈ q'.edges ∧ o.head f = w) := by
         ext f
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union]
         by_cases hf : f = ⟨e, hxy.edge_mem⟩
         · subst hf
           simp only [true_or, true_and]
           split_ifs with hh <;> simp [hh, he_notMem]
-        · have hf1 : f.1 ≠ e := fun h ↦ hf (Subtype.ext h)
+        · have hf1 : f.val ≠ e := fun h ↦ hf (Subtype.ext h)
           simp only [hf1, false_or]
           split_ifs <;> simp [hf]
       have hdisjT : Disjoint
           (if o.tail ⟨e, hxy.edge_mem⟩ = w then ({⟨e, hxy.edge_mem⟩} : Finset E(G)) else ∅)
-          (Finset.univ.filter fun f : E(G) ↦ f.1 ∈ q'.edges ∧ o.tail f = w) := by
+          (Finset.univ.filter fun f : E(G) ↦ f.val ∈ q'.edges ∧ o.tail f = w) := by
         rw [Finset.disjoint_left]
         intro f hf1 hf2
         split_ifs at hf1 with ht
@@ -438,7 +443,7 @@ theorem outdegree_flipEdges_path [Fintype E(G)] [DecidableEq α]
         · simp at hf1
       have hdisjH : Disjoint
           (if o.head ⟨e, hxy.edge_mem⟩ = w then ({⟨e, hxy.edge_mem⟩} : Finset E(G)) else ∅)
-          (Finset.univ.filter fun f : E(G) ↦ f.1 ∈ q'.edges ∧ o.head f = w) := by
+          (Finset.univ.filter fun f : E(G) ↦ f.val ∈ q'.edges ∧ o.head f = w) := by
         rw [Finset.disjoint_left]
         intro f hf1 hf2
         split_ifs at hf1 with hh
@@ -450,7 +455,7 @@ theorem outdegree_flipEdges_path [Fintype E(G)] [DecidableEq α]
       rw [hsplitT, Finset.card_union_of_disjoint hdisjT,
         hsplitH, Finset.card_union_of_disjoint hdisjH]
       let sT : Finset E(G) := if o.tail ⟨e, hxy.edge_mem⟩ = w then {⟨e, hxy.edge_mem⟩} else ∅
-      have hct : (sT.card : ℤ) = if w.1 = x then 1 else 0 := by
+      have hct : (sT.card : ℤ) = if w.val = x then 1 else 0 := by
         dsimp only [sT]
         rw [htail]
         split_ifs with h1 h2 h2
@@ -459,7 +464,7 @@ theorem outdegree_flipEdges_path [Fintype E(G)] [DecidableEq α]
         · exact absurd (Subtype.ext h2.symm) h1
         · simp
       let sH : Finset E(G) := if o.head ⟨e, hxy.edge_mem⟩ = w then {⟨e, hxy.edge_mem⟩} else ∅
-      have hch : (sH.card : ℤ) = if w.1 = y then 1 else 0 := by
+      have hch : (sH.card : ℤ) = if w.val = y then 1 else 0 := by
         dsimp only [sH]
         rw [hhead]
         split_ifs with h1 h2 h2
@@ -468,20 +473,20 @@ theorem outdegree_flipEdges_path [Fintype E(G)] [DecidableEq α]
         · exact absurd (Subtype.ext h2.symm) h1
         · simp
       change ((sT.card +
-          (Finset.univ.filter fun f : E(G) ↦ f.1 ∈ q'.edges ∧ o.tail f = w).card : ℕ) : ℤ) -
+          (Finset.univ.filter fun f : E(G) ↦ f.val ∈ q'.edges ∧ o.tail f = w).card : ℕ) : ℤ) -
         ((sH.card +
-          (Finset.univ.filter fun f : E(G) ↦ f.1 ∈ q'.edges ∧ o.head f = w).card : ℕ) : ℤ) =
-        (if w.1 = x then 1 else 0) - (if w.1 = z then 1 else 0)
+          (Finset.univ.filter fun f : E(G) ↦ f.val ∈ q'.edges ∧ o.head f = w).card : ℕ) : ℤ) =
+        (if w.val = x then 1 else 0) - (if w.val = z then 1 else 0)
       push_cast
       omega
-  let fT := Finset.univ.filter fun e : E(G) ↦ e.1 ∈ p.edges ∧ o.tail e = w
-  let fH := Finset.univ.filter fun e : E(G) ↦ e.1 ∈ p.edges ∧ o.head e = w
+  let fT := Finset.univ.filter fun e : E(G) ↦ e.val ∈ p.edges ∧ o.tail e = w
+  let fH := Finset.univ.filter fun e : E(G) ↦ e.val ∈ p.edges ∧ o.head e = w
   have hbase' : (o.flipEdges {e | e ∈ p.edges}).outdegree w + fT.card =
       o.outdegree w + fH.card := by
     convert hbase using 2
   clear hbase
   have h1 : (fT.card : ℤ) - (fH.card : ℤ) =
-      (if w.1 = u then 1 else 0) - (if w.1 = v then 1 else 0) := by
+      (if w.val = u then 1 else 0) - (if w.val = v then 1 else 0) := by
     convert hstep p hpF hpP using 3
   split_ifs at h1 ⊢ with hwu hwv hwv
   · exact absurd (hwu.symm.trans hwv) huv
@@ -504,8 +509,8 @@ theorem indegree_flipEdges_path [Fintype E(G)] [DecidableEq α]
     (o : G.Orientation) {u v : α} (p : G.Walk u v) (hpF : p.FollowsOrientation o)
     (hpP : p.IsPath) (huv : u ≠ v) (w : V(G)) :
     (o.flipEdges {e | e ∈ p.edges}).indegree w =
-      if w.1 = v then o.indegree w - 1
-      else if w.1 = u then o.indegree w + 1
+      if w.val = v then o.indegree w - 1
+      else if w.val = u then o.indegree w + 1
       else o.indegree w := by
   have hpF_rev : p.reverse.FollowsOrientation o.reverse :=
     (Walk.followsOrientation_reverse (o := o) p).mpr hpF

@@ -36,6 +36,11 @@ squarefree remainders, bipartite vanishing, and the Herzog–Hibi dominating-tri
   `SimpleGraph.HasDominatingTriangle`,
   `SimpleGraph.exists_isZeroCriticalExponent_edgeIdeal_pow_of_hasDominatingTriangle`,
   `SimpleGraph.exists_isZeroCriticalExponent_edgeIdeal_sq_iff_hasDominatingTriangle`.
+
+## References
+
+* Lizhong Chu, Dancheng Lu, *The $a_0$-invariants of powers of a two-dimensional squarefree
+  monomial ideal*, arXiv:2112.04844 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -266,7 +271,7 @@ theorem monomial_mem_oneDimStanleyReisnerIdeal_pow_of_deg_ge (G : SimpleGraph V)
     let e : V →₀ ℕ := T.sum fun x ↦ Finsupp.single x 1
     have he_apply : ∀ x : V, e x = if x ∈ T then 1 else 0 := fun x ↦ by
       rw [show e x = ∑ y ∈ T, (Finsupp.single y 1 : V →₀ ℕ) x from
-        map_sum (Finsupp.lapply x : (V →₀ ℕ) →ₗ[ℕ] ℕ) _ T]
+        map_sum (FunLike.evalLinearMap ℕ (V →₀ ℕ) x) _ T]
       split_ifs with hx
       · rw [Finset.sum_eq_single x (fun _ _ h ↦ Finsupp.single_eq_of_ne h.symm)
           (fun h ↦ absurd hx h), Finsupp.single_eq_same]
@@ -367,7 +372,8 @@ private lemma minimalMonomialExponent_le_one_of_isSquarefree [Nontrivial R]
   classical
   dsimp only
   rw [show (S.sum fun i ↦ (Finsupp.single i 1 : V →₀ ℕ)) v =
-    ∑ i ∈ S, (Finsupp.single i 1 : V →₀ ℕ) v from map_sum (Finsupp.lapply v : (V →₀ ℕ) →ₗ[ℕ] ℕ) _ S]
+      ∑ i ∈ S, (Finsupp.single i 1 : V →₀ ℕ) v from
+    map_sum (FunLike.evalLinearMap ℕ (V →₀ ℕ) v) _ S]
   by_cases hv : v ∈ S
   · rw [Finset.sum_eq_single v (fun _ _ hne ↦ Finsupp.single_eq_of_ne hne.symm)
       (fun h ↦ absurd hv h), Finsupp.single_eq_same]
@@ -386,7 +392,7 @@ theorem minimalMonomialExponent_pow_le_of_isSquarefreeMonomialIdeal [Nontrivial 
   induction l with
   | nil => simp
   | cons x xs ih =>
-    rw [List.sum_cons, Finsupp.add_apply, List.length_cons]
+    rw [List.sum_cons, add_apply, List.length_cons]
     have := minimalMonomialExponent_le_one_of_isSquarefree hI (hlmin x List.mem_cons_self) v
     have := ih fun y hy ↦ hlmin y (List.mem_cons_of_mem _ hy)
     omega
@@ -461,7 +467,7 @@ private lemma exists_minimalMonomialExponent_lt_of_isZeroCriticalExponent [IsRed
   refine ⟨m, hm, by_contra fun hle ↦ hna (monomial_one_mem_of_le (fun w ↦ ?_) hm.prop)⟩
   by_cases hwv : w = v
   · subst hwv; omega
-  · have h := hmle w; simp only [Finsupp.add_apply, Finsupp.single_eq_of_ne hwv, add_zero] at h
+  · have h := hmle w; simp only [add_apply, Finsupp.single_eq_of_ne hwv, add_zero] at h
     exact h
 /-- **Exponent upper bound**: `IsZeroCriticalExponent I a` implies `a v < maxGeneratorDeg I v`. -/
 theorem lt_maxGeneratorDeg_of_isZeroCriticalExponent [Finite V] [IsReduced K] [Nontrivial K]
@@ -481,7 +487,7 @@ theorem finite_isZeroCriticalExponent [Finite V] [IsReduced K] [Nontrivial K]
     {I : Ideal (MvPolynomial V K)} (hI : IsMonomialIdeal I) :
     {a : V →₀ ℕ | IsZeroCriticalExponent I a}.Finite := by
   let f : {a : V →₀ ℕ | IsZeroCriticalExponent I a} → ∀ v : V, Fin (maxGeneratorDeg I v) :=
-    fun a v ↦ ⟨a.1 v, lt_maxGeneratorDeg_of_isZeroCriticalExponent hI a.2 v⟩
+    fun a v ↦ ⟨a.val v, lt_maxGeneratorDeg_of_isZeroCriticalExponent hI a.property v⟩
   exact Set.finite_coe_iff.mp (Finite.of_injective f fun _ _ hab ↦
     Subtype.ext (Finsupp.ext fun v ↦ congrArg Fin.val (congrFun hab v)))
 
@@ -520,18 +526,20 @@ theorem monomial_mem_pow_iff_mem_restrictMonomialIdeal_pow [Nontrivial R]
 /-- Pulling back a monomial ideal along `rename (Subtype.val : W → V)` yields a monomial ideal. -/
 theorem isMonomialIdeal_comap_rename_subtype {I : Ideal (MvPolynomial V R)}
     (hI : IsMonomialIdeal I) (W : Set V) :
-    IsMonomialIdeal (Ideal.comap (rename (Subtype.val : W → V)) I) := by
+    IsMonomialIdeal
+      (Ideal.comap (R := MvPolynomial W R) (rename (R := R) (Subtype.val : W → V)) I) := by
   rw [isMonomialIdeal_iff]; intro f hf m hm
-  rw [Ideal.mem_comap, rename_monomial]
-  exact (isMonomialIdeal_iff.mp hI) (Ideal.mem_comap.mp hf) _ (by
-    rw [mem_support_iff, coeff_rename_mapDomain _ Subtype.val_injective]
-    exact mem_support_iff.mp hm)
+  rw [Ideal.mem_comap, RingHom.coe_coe, rename_monomial]
+  exact (isMonomialIdeal_iff.mp hI)
+    (by simpa only [Ideal.mem_comap, RingHom.coe_coe] using hf) _ (by
+      rw [mem_support_iff, coeff_rename_mapDomain _ Subtype.val_injective]
+      exact mem_support_iff.mp hm)
 private lemma mapDomain_comapDomain_subtype_eq {W : Set V} {a : V →₀ ℕ}
     (haW : (a.support : Set V) ⊆ W) :
     (a.comapDomain (Subtype.val : W → V) Subtype.val_injective.injOn).mapDomain
       Subtype.val = a := Finsupp.ext fun v ↦ by
   by_cases hv : v ∈ W
-  · rw [show v = (⟨v, hv⟩ : W).1 from rfl,
+  · rw [show v = (⟨v, hv⟩ : W).val from rfl,
       Finsupp.mapDomain_apply_of_injective Subtype.val_injective, Finsupp.comapDomain_apply]
   · rw [Finsupp.notMem_support_iff.mp (fun h ↦ hv (haW h))]
     exact Finsupp.mapDomain_of_notMem_range _ _ (by simpa using hv)
@@ -539,12 +547,12 @@ private lemma mapDomain_comapDomain_subtype_eq {W : Set V} {a : V →₀ ℕ}
 monomial ideals. -/
 theorem comap_rename_subtype_pow [Nontrivial R] {I : Ideal (MvPolynomial V R)}
     (hI : IsMonomialIdeal I) (W : Set V) (n : ℕ) :
-    Ideal.comap (rename (Subtype.val : W → V)) (I ^ n) =
-      (Ideal.comap (rename (Subtype.val : W → V)) I) ^ n := by
+    Ideal.comap (R := MvPolynomial W R) (rename (R := R) (Subtype.val : W → V)) (I ^ n) =
+      (Ideal.comap (R := MvPolynomial W R) (rename (R := R) (Subtype.val : W → V)) I) ^ n := by
   classical
   have h1 := isMonomialIdeal_comap_rename_subtype (hI.pow n) W
   refine (h1.ext_iff ((isMonomialIdeal_comap_rename_subtype hI W).pow n)).mpr fun b ↦ ?_
-  rw [Ideal.mem_comap, rename_monomial]
+  rw [Ideal.mem_comap, RingHom.coe_coe, rename_monomial]
   constructor
   · intro hb
     obtain ⟨l, hlen, hlmin, hlsum⟩ := exists_sum_minimal_le_of_mem_pow hI hb
@@ -552,23 +560,25 @@ theorem comap_rename_subtype_pow [Nontrivial R] {I : Ideal (MvPolynomial V R)}
       have hv_in : v ∈ (b.mapDomain (Subtype.val : W → V)).support :=
         Finsupp.mem_support_iff.mpr (ne_of_gt (lt_of_lt_of_le
           (Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hv)) (((list_le_sum hm).trans hlsum) v)))
-      obtain ⟨w, _, rfl⟩ := Finset.mem_image.mp (Finsupp.mapDomain_support hv_in); exact w.2
+      obtain ⟨w, _, rfl⟩ := Finset.mem_image.mp (Finsupp.mapDomain_support hv_in); exact w.property
     let lW : List (W →₀ ℕ) := l.map (fun m ↦ m.comapDomain Subtype.val Subtype.val_injective.injOn)
     have hlW_le : lW.sum ≤ b := fun w ↦ by
       have hsum_apply : ∀ (xs : List (V →₀ ℕ)),
           (xs.map (fun m ↦ m.comapDomain Subtype.val Subtype.val_injective.injOn)).sum w =
-            xs.sum w.1 := fun xs ↦ by induction xs with | nil => simp | cons _ _ ih => simp [ih]
+            xs.sum w.val := fun xs ↦ by induction xs with | nil => simp | cons _ _ ih => simp [ih]
       rw [hsum_apply]
-      have h := hlsum w.1
+      have h := hlsum w.val
       rwa [Finsupp.mapDomain_apply_of_injective Subtype.val_injective] at h
     refine monomial_one_mem_of_le hlW_le ((show lW.length = n by simp [lW, hlen]) ▸
       monomial_list_sum_mem_pow lW fun y hy ↦ ?_)
     obtain ⟨m, hm, rfl⟩ := List.mem_map.mp hy
-    rw [Ideal.mem_comap, rename_monomial, mapDomain_comapDomain_subtype_eq (hmap_supp m hm)]
+    rw [Ideal.mem_comap, RingHom.coe_coe, rename_monomial,
+      mapDomain_comapDomain_subtype_eq (hmap_supp m hm)]
     exact (hlmin m hm).prop
   · intro hb
-    have hle : (Ideal.comap (rename (Subtype.val : W → V)) I) ^ n ≤
-        Ideal.comap (rename (Subtype.val : W → V)) (I ^ n) := by
+    have hle :
+        (Ideal.comap (R := MvPolynomial W R) (rename (R := R) (Subtype.val : W → V)) I) ^ n ≤
+          Ideal.comap (R := MvPolynomial W R) (rename (R := R) (Subtype.val : W → V)) (I ^ n) := by
       clear h1 hb
       induction n with
       | zero => simp [Ideal.one_eq_top]
@@ -576,21 +586,23 @@ theorem comap_rename_subtype_pow [Nontrivial R] {I : Ideal (MvPolynomial V R)}
         rw [pow_succ, pow_succ]
         refine Ideal.mul_le.mpr fun _ hx _ hy ↦ ?_
         rw [Ideal.mem_comap, map_mul]; exact Ideal.mul_mem_mul (ih hx) (Ideal.mem_comap.mp hy)
-    have hmem := hle hb; rwa [Ideal.mem_comap, rename_monomial] at hmem
+    have hmem := hle hb; rwa [Ideal.mem_comap, RingHom.coe_coe, rename_monomial] at hmem
 /-- Restricting a `0`-th critical exponent `a` of `I` supported in `W` yields a `0`-th critical
 exponent of `Ideal.comap (rename Subtype.val) I`. -/
 theorem isZeroCriticalExponent_comap_rename_subtype {K : Type*} [CommRing K] [IsReduced K]
     [Nontrivial K] {I : Ideal (MvPolynomial V K)} (hI : IsMonomialIdeal I) {W : Set V}
     {a : V →₀ ℕ} (ha : IsZeroCriticalExponent I a) (haW : (a.support : Set V) ⊆ W) :
-    IsZeroCriticalExponent (Ideal.comap (rename (Subtype.val : W → V)) I)
+    IsZeroCriticalExponent
+      (Ideal.comap (R := MvPolynomial W K) (rename (R := K) (Subtype.val : W → V)) I)
       (a.comapDomain Subtype.val Subtype.val_injective.injOn) := by
   rw [isZeroCriticalExponent_iff (isMonomialIdeal_comap_rename_subtype hI W)]
   obtain ⟨hna, hall⟩ := (isZeroCriticalExponent_iff hI).mp ha
   have hmap_a := mapDomain_comapDomain_subtype_eq haW
-  refine ⟨fun hmem ↦ hna (by rwa [Ideal.mem_comap, rename_monomial, hmap_a] at hmem), fun w ↦ ?_⟩
-  obtain ⟨k, hk⟩ := hall w.1
-  exact ⟨k, by rwa [Ideal.mem_comap, rename_monomial, Finsupp.mapDomain_add, hmap_a,
-    Finsupp.mapDomain_single]⟩
+  refine ⟨fun hmem ↦ hna (by
+    rwa [Ideal.mem_comap, RingHom.coe_coe, rename_monomial, hmap_a] at hmem), fun w ↦ ?_⟩
+  obtain ⟨k, hk⟩ := hall w.val
+  exact ⟨k, by rwa [Ideal.mem_comap, RingHom.coe_coe, rename_monomial, Finsupp.mapDomain_add,
+    hmap_a, Finsupp.mapDomain_single]⟩
 
 end Restriction
 
@@ -681,7 +693,7 @@ namespace SimpleGraph
 private lemma single_add_single_le_of_ne {V : Type*} {c : V →₀ ℕ} {u v : V}
     (hne : u ≠ v) (hu : 1 ≤ c u) (hv : 1 ≤ c v) :
     Finsupp.single u 1 + Finsupp.single v 1 ≤ c := fun z ↦ by
-  rw [Finsupp.add_apply]
+  rw [add_apply]
   by_cases hzu : z = u
   · rw [hzu, Finsupp.single_eq_same, Finsupp.single_eq_of_ne hne, add_zero]; exact hu
   · by_cases hzv : z = v
@@ -694,7 +706,7 @@ private lemma single_add_single_le_of_add_single_le {V : Type*} {c : V →₀ �
   by_cases hzv : z = v
   · subst hzv
     have h1 : (Finsupp.single x 1 + Finsupp.single y 1 : V →₀ ℕ) z ≤ 1 := by
-      rw [Finsupp.add_apply]
+      rw [add_apply]
       by_cases hzx : z = x
       · rw [hzx, Finsupp.single_eq_same, Finsupp.single_eq_of_ne hne, add_zero]
       · by_cases hzy : z = y
@@ -702,14 +714,14 @@ private lemma single_add_single_le_of_add_single_le {V : Type*} {c : V →₀ �
         · simp [Finsupp.single_eq_of_ne hzx, Finsupp.single_eq_of_ne hzy]
     exact h1.trans hv
   · have hz := hle z
-    simp only [Finsupp.add_apply, Finsupp.single_eq_of_ne hzv, add_zero] at hz ⊢; exact hz
+    simp only [add_apply, Finsupp.single_eq_of_ne hzv, add_zero] at hz ⊢; exact hz
 private lemma eq_of_single_add_single_le_single {V : Type*} {x y v : V} {k : ℕ}
     (hle : Finsupp.single x 1 + Finsupp.single y 1 ≤ Finsupp.single v k) : x = v ∧ y = v := by
   refine ⟨by_contra fun h ↦ ?_, by_contra fun h ↦ ?_⟩
   · have := hle x
-    simp only [Finsupp.add_apply, Finsupp.single_eq_same, Finsupp.single_eq_of_ne h] at this; omega
+    simp only [add_apply, Finsupp.single_eq_same, Finsupp.single_eq_of_ne h] at this; omega
   · have := hle y
-    simp only [Finsupp.add_apply, Finsupp.single_eq_same, Finsupp.single_eq_of_ne h] at this; omega
+    simp only [add_apply, Finsupp.single_eq_same, Finsupp.single_eq_of_ne h] at this; omega
 section InducedRestriction
 variable {V R : Type*} [CommSemiring R]
 /-- The edge ideal of `G` is a squarefree monomial ideal. -/
@@ -738,7 +750,7 @@ private lemma support_mapDomain_subtype {W : Set V} (b : W →₀ ℕ) :
     rwa [Finsupp.mapDomain_apply_of_injective Subtype.val_injective]⟩
   by_cases hvW : v ∈ W
   · refine ⟨⟨v, hvW⟩, ?_, rfl⟩
-    rwa [show v = (⟨v, hvW⟩ : W).1 from rfl,
+    rwa [show v = (⟨v, hvW⟩ : W).val from rfl,
       Finsupp.mapDomain_apply_of_injective Subtype.val_injective] at hv
   · exact (hv (Finsupp.mapDomain_of_notMem_range _ _ (by simpa using hvW))).elim
 variable (R) in
@@ -746,14 +758,14 @@ variable (R) in
 `rename (Subtype.val : W → V)` yields `(G.induce W).oneDimComplex.stanleyReisnerIdeal R`. -/
 theorem comap_rename_subtype_stanleyReisnerIdeal_oneDimComplex [Nontrivial R]
     (G : SimpleGraph V) (W : Set V) :
-    Ideal.comap (MvPolynomial.rename (Subtype.val : W → V))
+    Ideal.comap (MvPolynomial.rename (R := R) (Subtype.val : W → V))
         (G.oneDimComplex.stanleyReisnerIdeal R) =
       (G.induce W).oneDimComplex.stanleyReisnerIdeal R := by
   have h1 := MvPolynomial.isMonomialIdeal_comap_rename_subtype
     (isMonomialIdeal_stanleyReisnerIdeal_complex (R := R) G.oneDimComplex) W
   refine (h1.ext_iff (isMonomialIdeal_stanleyReisnerIdeal_complex (R := R) _)).mpr fun b ↦ ?_
   classical
-  rw [Ideal.mem_comap, MvPolynomial.rename_monomial,
+  rw [Ideal.mem_comap, RingHom.coe_coe, MvPolynomial.rename_monomial,
     AbstractSimplicialComplex.stanleyReisnerIdeal_def,
     AbstractSimplicialComplex.stanleyReisnerIdeal_def, faceIdeal_oneDimComplex,
     faceIdeal_oneDimComplex, MvPolynomial.mem_stanleyReisnerIdeal_iff,
@@ -770,7 +782,7 @@ variable (R) in
 `rename (Subtype.val : W → V)` yields `((G.induce W).oneDimComplex.stanleyReisnerIdeal R) ^ n`. -/
 theorem comap_rename_subtype_stanleyReisnerIdeal_oneDimComplex_pow [Nontrivial R]
     (G : SimpleGraph V) (W : Set V) (n : ℕ) :
-    Ideal.comap (MvPolynomial.rename (Subtype.val : W → V))
+    Ideal.comap (MvPolynomial.rename (R := R) (Subtype.val : W → V))
         ((G.oneDimComplex.stanleyReisnerIdeal R) ^ n) =
       ((G.induce W).oneDimComplex.stanleyReisnerIdeal R) ^ n := by
   rw [MvPolynomial.comap_rename_subtype_pow
@@ -875,7 +887,7 @@ theorem mem_minimalMonomialExponents_edgeIdeal_pow_iff {R : Type*} [CommSemiring
       have hsum := congrArg (fun f : V →₀ ℕ ↦ f.sum (fun _ k ↦ k)) hd
       rw [edgeMultisetExponent_sum_deg, finsupp_sum_add] at hsum; omega
     have hd0 : d = 0 := Finsupp.ext fun v ↦ by
-      have := finsupp_apply_le_sum d v; simp only [Finsupp.zero_apply]; omega
+      have := finsupp_apply_le_sum d v; simp only [zero_apply]; omega
     rw [hd, hd0, add_zero]
 
 /-! #### Even/odd-indexed edges of walks and odd-walk augmentation -/
@@ -931,7 +943,7 @@ theorem Walk.edgeMultisetExponent_oddEdges_of_odd {G : SimpleGraph V} :
     rw [oddEdges_cons_cons, evenEdges_cons_cons, edgeMultisetExponent_cons,
       edgeMultisetExponent_cons, edgeMultisetExponent_oddEdges_of_odd p ⟨k - 1, by omega⟩,
       edgeSym2Exponent_mk, edgeSym2Exponent_mk]
-    ext z; simp only [Finsupp.add_apply]; omega
+    ext z; simp only [add_apply]; omega
 private lemma Walk.evenEdges_concat {G : SimpleGraph V} :
     ∀ {u v w : V} (p : G.Walk u v) (h : G.Adj v w),
       (Even p.length → (p.concat h).evenEdges = p.evenEdges) ∧
@@ -982,10 +994,10 @@ private lemma exists_mem_of_edgeMultisetExponent_pos {es : Multiset (Sym2 V)} {x
   induction es using Multiset.induction_on with
   | empty => simp at hx
   | cons e es ih =>
-    rw [edgeMultisetExponent_cons, Finsupp.add_apply] at hx
+    rw [edgeMultisetExponent_cons, add_apply] at hx
     by_cases h1 : 0 < edgeSym2Exponent e x
     · refine Sym2.ind (fun u v h1 ↦ ?_) e h1
-      rw [edgeSym2Exponent_mk, Finsupp.add_apply] at h1
+      rw [edgeSym2Exponent_mk, add_apply] at h1
       by_cases hxu : x = u
       · subst hxu; exact ⟨v, Multiset.mem_cons_self _ _⟩
       · by_cases hxv : x = v
@@ -1007,7 +1019,7 @@ private lemma exists_odd_walk_of_edge_multiset_le {G : SimpleGraph V} :
       have hrb : edgeMultisetExponent blue ≤ edgeMultisetExponent red := hnot
       have := finsupp_sum_mono hrb; simp only [edgeMultisetExponent_sum_deg] at this; omega
     obtain ⟨w, hwgt⟩ := hgt
-    have hvw : 1 ≤ v w := by have := hle w; rw [Finsupp.add_apply] at this; omega
+    have hvw : 1 ≤ v w := by have := hle w; rw [add_apply] at this; omega
     obtain ⟨x₁, hx₁_mem⟩ :=
       exists_mem_of_edgeMultisetExponent_pos (by omega : 0 < edgeMultisetExponent blue w)
     have hadj₁ : G.Adj w x₁ := hblue s(w, x₁) hx₁_mem
@@ -1016,9 +1028,9 @@ private lemma exists_odd_walk_of_edge_multiset_le {G : SimpleGraph V} :
         ⟨0, rfl⟩, by simp⟩
     · have hbx₁ : 1 ≤ edgeMultisetExponent blue x₁ := by
         rw [(Multiset.cons_erase hx₁_mem).symm, edgeMultisetExponent_cons, edgeSym2Exponent_mk,
-          Finsupp.add_apply, Finsupp.add_apply, Finsupp.single_eq_same]; omega
+          add_apply, add_apply, Finsupp.single_eq_same]; omega
       obtain ⟨x₂, hx₂_mem⟩ := exists_mem_of_edgeMultisetExponent_pos
-        (by have := hle x₁; rw [Finsupp.add_apply] at this; omega : 0 < edgeMultisetExponent red x₁)
+        (by have := hle x₁; rw [add_apply] at this; omega : 0 < edgeMultisetExponent red x₁)
       have hadj₂ : G.Adj x₁ x₂ := hred s(x₁, x₂) hx₂_mem
       let red' := red.erase s(x₁, x₂); let blue' := blue.erase s(w, x₁)
       have hred_eq : s(x₁, x₂) ::ₘ red' = red := Multiset.cons_erase hx₂_mem
@@ -1041,7 +1053,7 @@ private lemma exists_odd_walk_of_edge_multiset_le {G : SimpleGraph V} :
         have hv_eq := congrArg (fun f : V →₀ ℕ ↦ f z)
           (add_tsub_cancel_of_le (Finsupp.single_le_iff.mpr hvw))
         have hle_z := hle z
-        simp only [v', Finsupp.add_apply] at h1 h2 hv_eq hle_z ⊢; omega
+        simp only [v', add_apply] at h1 h2 hv_eq hle_z ⊢; omega
       obtain ⟨u₁, u₂, q, huq, hqodd, hqeven⟩ := ih red'.card hrcard' red' blue' rfl hlt'
         (fun e he ↦ hred e (Multiset.mem_of_mem_erase he))
         (fun e he ↦ hblue e (Multiset.mem_of_mem_erase he)) v' hle'
@@ -1053,10 +1065,10 @@ private lemma exists_odd_walk_of_edge_multiset_le {G : SimpleGraph V} :
           push Not at hnot; obtain ⟨z, hz⟩ := hnot
           have hzx₂ : z = x₂ := by_contra fun hne ↦ by
             have h1 := huq z
-            simp only [v', Finsupp.add_apply, Finsupp.single_eq_of_ne hne, add_zero] at h1
-            simp only [Finsupp.add_apply] at hz; omega
+            simp only [v', add_apply, Finsupp.single_eq_of_ne hne, add_zero] at h1
+            simp only [add_apply] at hz; omega
           subst hzx₂; by_contra hne; push Not at hne
-          simp only [Finsupp.add_apply, Finsupp.single_eq_of_ne (Ne.symm hne.1),
+          simp only [add_apply, Finsupp.single_eq_of_ne (Ne.symm hne.1),
             Finsupp.single_eq_of_ne (Ne.symm hne.2), add_zero] at hz; omega
         have hprep : ∀ (u : V) (r : G.Walk x₂ u), Odd r.length → r.evenEdges ≤ red' →
             Finsupp.single u 1 ≤ v - Finsupp.single w 1 →
@@ -1069,10 +1081,10 @@ private lemma exists_odd_walk_of_edge_multiset_le {G : SimpleGraph V} :
             by rw [Walk.evenEdges_cons_cons, ← hred_eq]; exact Multiset.cons_le_cons _ hreven⟩
         rcases hx₂_eq with rfl | rfl
         · exact hprep u₂ q hqodd hqeven fun z ↦ by
-            have h1 := huq z; simp only [v', Finsupp.add_apply] at h1 ⊢; omega
+            have h1 := huq z; simp only [v', add_apply] at h1 ⊢; omega
         · exact hprep u₁ q.reverse (by simpa using hqodd)
             (q.reverse_evenEdges_of_odd hqodd ▸ hqeven) fun z ↦ by
-              have h1 := huq z; simp only [v', Finsupp.add_apply] at h1 ⊢; omega
+              have h1 := huq z; simp only [v', add_apply] at h1 ⊢; omega
 /-- **Banerjee / Chu–Herzog–Lu odd-walk augmentation lemma**: membership of
 `monomial (edgeMultisetExponent es + v) 1` in `(G.edgeIdeal R) ^ (es.card + 1)` yields an odd walk
 between two vertices of `v` whose even-indexed edges lie in `es`. -/
@@ -1120,9 +1132,9 @@ theorem isSquarefree_of_isGoodDecomposition_isZeroCriticalExponent [IsReduced K]
       · subst hzv
         have h1 : (Finsupp.single w 1 : V →₀ ℕ) z ≤ 1 := by by_cases h : w = z <;> simp [h]
         have h2 : (Finsupp.single y 1 : V →₀ ℕ) z ≤ 1 := by by_cases h : y = z <;> simp [h]
-        rw [Finsupp.add_apply]; omega
+        rw [add_apply]; omega
       · have hz := hwy z
-        simp only [Finsupp.add_apply, Finsupp.single_eq_of_ne hzv, add_zero] at hz ⊢; exact hz
+        simp only [add_apply, Finsupp.single_eq_of_ne hzv, add_zero] at hz ⊢; exact hz
     have haug := edge_mul_add_mem_edgeIdeal_pow_of_odd_walk (R := K) hes p hodd heven
     rw [hcard, add_assoc] at haug
     exact hnot_succ (MvPolynomial.monomial_one_mem_of_le (add_le_add_right hwy_c _) haug)
@@ -1221,7 +1233,7 @@ theorem exists_isZeroCriticalExponent_edgeIdeal_pow_of_hasDominatingTriangle [Is
       have hexp : edgeMultisetExponent es = a + Finsupp.single x 1 := by
         simp only [es, edgeMultisetExponent_cons, edgeMultisetExponent_replicate,
           edgeSym2Exponent_mk, a]
-        ext z; simp only [Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul, mul_add,
+        ext z; simp only [add_apply, smul_apply, smul_eq_mul, mul_add,
           nsmul_single_one_apply]
         have hadd : ∀ t : V, (Finsupp.single t (n - 2) : V →₀ ℕ) z + (Finsupp.single t 1) z =
             (Finsupp.single t (n - 1)) z := fun t ↦ by
@@ -1241,7 +1253,7 @@ theorem exists_isZeroCriticalExponent_edgeIdeal_pow_of_hasDominatingTriangle [Is
       have hexp : edgeMultisetExponent es = a + Finsupp.single x 1 := by
         simp only [es, edgeMultisetExponent_cons, edgeMultisetExponent_replicate,
           edgeSym2Exponent_mk, a]
-        ext z; simp only [Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul, mul_add,
+        ext z; simp only [add_apply, smul_apply, smul_eq_mul, mul_add,
           nsmul_single_one_apply]; omega
       rw [← hexp, ← hcard]; exact monomial_edgeMultisetExponent_mem_edgeIdeal_pow hes
 private lemma odd_walk_evenEdges_le_singleton {G : SimpleGraph V} {u v x y : V}
@@ -1335,7 +1347,7 @@ theorem exists_isZeroCriticalExponent_edgeIdeal_sq_iff_hasDominatingTriangle [No
     subst hxy_eq
     have hxw : x = w := by_contra fun hne ↦ by
       have h1 := hxy x; have := hcsqf x
-      simp only [Finsupp.add_apply, Finsupp.single_eq_same, Finsupp.single_eq_of_ne hne,
+      simp only [add_apply, Finsupp.single_eq_same, Finsupp.single_eq_of_ne hne,
         add_zero] at h1; omega
     subst hxw
     rcases odd_walk_evenEdges_le_singleton hodd heven with h | ⟨h1, h2⟩ | ⟨h1, h2⟩
@@ -1362,11 +1374,11 @@ theorem exists_isZeroCriticalExponent_edgeIdeal_sq_iff_hasDominatingTriangle [No
       have hle2 : edgeMultisetExponent (s(w, u) ::ₘ {s(z, v)}) ≤
           edgeMultisetExponent {s(u, v)} + c := fun t ↦ by
         simp only [edgeMultisetExponent_cons, edgeMultisetExponent_singleton, edgeSym2Exponent_mk,
-          Finsupp.add_apply]
+          add_apply]
         have h1 := single_add_single_le_of_ne (Ne.symm hzw)
           (Nat.one_le_iff_ne_zero.mpr (Finsupp.mem_support_iff.mp hw))
           (Nat.one_le_iff_ne_zero.mpr hne0) t
-        rw [Finsupp.add_apply] at h1; omega
+        rw [add_apply] at h1; omega
       rw [hm_eq1] at hnot_succ
       exact hnot_succ ((monomial_mem_edgeIdeal_pow_iff (R := K)).mpr ⟨s(w, u) ::ₘ {s(z, v)},
         by simp, fun _ he' ↦ (Multiset.mem_cons.mp he').elim (fun h ↦ h ▸ hwu)
@@ -1386,12 +1398,12 @@ theorem exists_isZeroCriticalExponent_edgeIdeal_sq_iff_hasDominatingTriangle [No
         have hmem_pair : ∀ t : V, (Finsupp.single x 1 + Finsupp.single y 1 : V →₀ ℕ) t ≠ 0 →
             t = w ∨ t = z := fun t ht ↦ by_contra fun hnot ↦ by
           push Not at hnot; have h := hxy t
-          simp only [Finsupp.add_apply, Finsupp.single_eq_of_ne hnot.1,
+          simp only [add_apply, Finsupp.single_eq_of_ne hnot.1,
             Finsupp.single_eq_of_ne hnot.2, add_zero] at h
           exact ht (Nat.le_zero.mp h)
         have hnot_ww : ¬ (x = w ∧ y = w) := fun ⟨hxw, hyw⟩ ↦ by
           have h := hxy w
-          simp only [hxw, hyw, Finsupp.add_apply, Finsupp.single_eq_same,
+          simp only [hxw, hyw, add_apply, Finsupp.single_eq_same,
             Finsupp.single_eq_of_ne (Ne.symm hzw), add_zero] at h; omega
         rcases hmem_pair x (by simp) with rfl | rfl <;>
           rcases hmem_pair y (by simp) with rfl | rfl

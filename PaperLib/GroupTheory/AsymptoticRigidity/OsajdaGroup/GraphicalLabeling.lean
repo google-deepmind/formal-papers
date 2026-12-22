@@ -107,9 +107,9 @@ private lemma walkWord_step_eq {V₁ V₂ S : Type*}
     {q₁ : Fin (L + 1) → V₁} {q₂ : Fin (L + 1) → V₂}
     (hw : walkWord lbl₁ q₁ = walkWord lbl₂ q₂) (j : Fin L) :
     lbl₁ (q₁ j.castSucc) (q₁ j.succ) = lbl₂ (q₂ j.castSucc) (q₂ j.succ) := by
-  have hlen1 : j.1 < (walkWord lbl₁ q₁).length := by simp
-  have hlen2 : j.1 < (walkWord lbl₂ q₂).length := by simp
-  have hget : (walkWord lbl₁ q₁)[j.1]'hlen1 = (walkWord lbl₂ q₂)[j.1]'hlen2 := by simp [hw]
+  have hlen1 : j.val < (walkWord lbl₁ q₁).length := by simp
+  have hlen2 : j.val < (walkWord lbl₂ q₂).length := by simp
+  have hget : (walkWord lbl₁ q₁)[j.val]'hlen1 = (walkWord lbl₂ q₂)[j.val]'hlen2 := by simp [hw]
   simpa [walkWord_def] using hget
 
 /-- Two walks in `Z` with the same `dirLbl`-word that agree at any single index coincide
@@ -123,15 +123,15 @@ theorem walk_eq_of_dirLbl_eq_at {g : ℕ} (Z : LogGirthBipartiteGraph g)
   have hstep : ∀ (j : Fin L),
       dirLbl Z φ (q₁ j.castSucc) (q₁ j.succ) = dirLbl Z φ (q₂ j.castSucc) (q₂ j.succ) :=
     fun j ↦ walkWord_step_eq hw j
-  have hfwd : ∀ d : ℕ, (hd : i₀.1 + d ≤ L) →
-      q₁ ⟨i₀.1 + d, by omega⟩ = q₂ ⟨i₀.1 + d, by omega⟩ := by
+  have hfwd : ∀ d : ℕ, (hd : i₀.val + d ≤ L) →
+      q₁ ⟨i₀.val + d, by omega⟩ = q₂ ⟨i₀.val + d, by omega⟩ := by
     intro d
     induction d with
     | zero => intro _; simpa using hi₀
     | succ d ih =>
       intro hd
       have hprev := ih (by omega)
-      let j : Fin L := ⟨i₀.1 + d, by omega⟩
+      let j : Fin L := ⟨i₀.val + d, by omega⟩
       have hs := hstep j
       have ha1 : Z.adj (q₂ j.castSucc) (q₁ j.succ) := by
         have := h1 j; simpa [j, hprev] using this
@@ -140,16 +140,16 @@ theorem walk_eq_of_dirLbl_eq_at {g : ℕ} (Z : LogGirthBipartiteGraph g)
           dirLbl Z φ (q₂ j.castSucc) (q₂ j.succ) := by
         simpa [j, hprev] using hs
       exact dirLbl_folded Z φ ha1 ha2 hlbl
-  have hbwd : ∀ d : ℕ, (hd : d ≤ i₀.1) →
-      q₁ ⟨i₀.1 - d, by omega⟩ = q₂ ⟨i₀.1 - d, by omega⟩ := by
+  have hbwd : ∀ d : ℕ, (hd : d ≤ i₀.val) →
+      q₁ ⟨i₀.val - d, by omega⟩ = q₂ ⟨i₀.val - d, by omega⟩ := by
     intro d
     induction d with
     | zero => intro _; simpa using hi₀
     | succ d ih =>
       intro hd
       have hprev := ih (by omega)
-      let j : Fin L := ⟨i₀.1 - (d + 1), by omega⟩
-      have hjsucc : j.succ = ⟨i₀.1 - d, by omega⟩ := Fin.ext (by simp [j]; omega)
+      let j : Fin L := ⟨i₀.val - (d + 1), by omega⟩
+      have hjsucc : j.succ = ⟨i₀.val - d, by omega⟩ := Fin.ext (by simp [j]; omega)
       have hs := hstep j
       have hsym1 : dirLbl Z φ (q₁ j.succ) (q₁ j.castSucc) =
           flipLetter (dirLbl Z φ (q₁ j.castSucc) (q₁ j.succ)) := dirLbl_symm Z φ (h1 j)
@@ -158,17 +158,17 @@ theorem walk_eq_of_dirLbl_eq_at {g : ℕ} (Z : LogGirthBipartiteGraph g)
       have hlbl_rev : dirLbl Z φ (q₁ j.succ) (q₁ j.castSucc) =
           dirLbl Z φ (q₂ j.succ) (q₂ j.castSucc) := by rw [hsym1, hsym2, hs]
       rw [hjsucc, hprev] at hlbl_rev
-      have ha1 : Z.adj (q₂ ⟨i₀.1 - d, by omega⟩) (q₁ j.castSucc) := by
+      have ha1 : Z.adj (q₂ ⟨i₀.val - d, by omega⟩) (q₁ j.castSucc) := by
         have := Z.symm _ _ (h1 j); rwa [hjsucc, hprev] at this
-      have ha2 : Z.adj (q₂ ⟨i₀.1 - d, by omega⟩) (q₂ j.castSucc) := by
+      have ha2 : Z.adj (q₂ ⟨i₀.val - d, by omega⟩) (q₂ j.castSucc) := by
         have := Z.symm _ _ (h2 j); rwa [hjsucc] at this
       exact dirLbl_folded Z φ ha1 ha2 hlbl_rev
   funext ⟨k, hk⟩
-  by_cases hge : i₀.1 ≤ k
-  · have h := hfwd (k - i₀.1) (by omega)
+  by_cases hge : i₀.val ≤ k
+  · have h := hfwd (k - i₀.val) (by omega)
     simpa [Nat.add_sub_cancel' hge] using h
-  · have h := hbwd (i₀.1 - k) (by omega)
-    have hsub : i₀.1 - (i₀.1 - k) = k := by omega
+  · have h := hbwd (i₀.val - k) (by omega)
+    have hsub : i₀.val - (i₀.val - k) = k := by omega
     simpa [hsub] using h
 
 /-- If two distinct walks of length `L` in `Z` read the same `dirLbl`-word, then at every step
@@ -219,11 +219,11 @@ theorem reducedWalk_injective_of_le_girth {L : ℕ} (hLg : L ≤ g)
     push Not at hnot
     obtain ⟨a, b, hab, hne⟩ := hnot
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
-    · refine ⟨b.1 - a.1, by omega, a.1, by omega, ?_⟩
-      have heq : (⟨a.1 + (b.1 - a.1), by omega⟩ : Fin (L + 1)) = b := Fin.ext (by simp; omega)
+    · refine ⟨b.val - a.val, by omega, a.val, by omega, ?_⟩
+      have heq : (⟨a.val + (b.val - a.val), by omega⟩ : Fin (L + 1)) = b := Fin.ext (by simp; omega)
       rw [heq]; exact hab
-    · refine ⟨a.1 - b.1, by omega, b.1, by omega, ?_⟩
-      have heq : (⟨b.1 + (a.1 - b.1), by omega⟩ : Fin (L + 1)) = a := Fin.ext (by simp; omega)
+    · refine ⟨a.val - b.val, by omega, b.val, by omega, ?_⟩
+      have heq : (⟨b.val + (a.val - b.val), by omega⟩ : Fin (L + 1)) = a := Fin.ext (by simp; omega)
       rw [heq]; exact hab.symm
   classical
   let d : ℕ := Nat.find hex
@@ -245,28 +245,30 @@ theorem reducedWalk_injective_of_le_girth {L : ℕ} (hLg : L ≤ g)
         Fin.ext (by simp [h2])
       rw [← heq] at hqi
       exact hback hqi
-  let c : Fin d → Z.V := fun t ↦ q ⟨i₀ + t.1, by omega⟩
+  let c : Fin d → Z.V := fun t ↦ q ⟨i₀ + t.val, by omega⟩
   have hcinj : Function.Injective c := by
     intro a b hab
     by_contra hne
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
-    · refine hd_min (b.1 - a.1) (by omega) ⟨by omega, i₀ + a.1, by omega, ?_⟩
-      have heq : (⟨i₀ + a.1 + (b.1 - a.1), by omega⟩ : Fin (L + 1)) = ⟨i₀ + b.1, by omega⟩ :=
+    · refine hd_min (b.val - a.val) (by omega) ⟨by omega, i₀ + a.val, by omega, ?_⟩
+      have heq :
+          (⟨i₀ + a.val + (b.val - a.val), by omega⟩ : Fin (L + 1)) = ⟨i₀ + b.val, by omega⟩ :=
         Fin.ext (by simp; omega)
       rw [heq]; exact hab
-    · refine hd_min (a.1 - b.1) (by omega) ⟨by omega, i₀ + b.1, by omega, ?_⟩
-      have heq : (⟨i₀ + b.1 + (a.1 - b.1), by omega⟩ : Fin (L + 1)) = ⟨i₀ + a.1, by omega⟩ :=
+    · refine hd_min (a.val - b.val) (by omega) ⟨by omega, i₀ + b.val, by omega, ?_⟩
+      have heq :
+          (⟨i₀ + b.val + (a.val - b.val), by omega⟩ : Fin (L + 1)) = ⟨i₀ + a.val, by omega⟩ :=
         Fin.ext (by simp; omega)
       rw [heq]; exact hab.symm
-  have hcadj : ∀ t : Fin d, Z.adj (c t) (c ⟨(t.1 + 1) % d, Nat.mod_lt _ (by omega)⟩) := by
+  have hcadj : ∀ t : Fin d, Z.adj (c t) (c ⟨(t.val + 1) % d, Nat.mod_lt _ (by omega)⟩) := by
     intro t
-    have hstep := hq ⟨i₀ + t.1, by omega⟩
-    by_cases hlast : t.1 + 1 < d
-    · have hmod : (t.1 + 1) % d = t.1 + 1 := Nat.mod_eq_of_lt hlast
+    have hstep := hq ⟨i₀ + t.val, by omega⟩
+    by_cases hlast : t.val + 1 < d
+    · have hmod : (t.val + 1) % d = t.val + 1 := Nat.mod_eq_of_lt hlast
       simpa [c, hmod, Fin.castSucc_mk, Fin.succ_mk, Nat.add_assoc] using hstep
-    · have heq : t.1 + 1 = d := by omega
-      have hmod : (t.1 + 1) % d = 0 := by rw [heq, Nat.mod_self]
-      have h1 : (⟨i₀ + t.1 + 1, by omega⟩ : Fin (L + 1)) = ⟨i₀ + d, by omega⟩ :=
+    · have heq : t.val + 1 = d := by omega
+      have hmod : (t.val + 1) % d = 0 := by rw [heq, Nat.mod_self]
+      have h1 : (⟨i₀ + t.val + 1, by omega⟩ : Fin (L + 1)) = ⟨i₀ + d, by omega⟩ :=
         Fin.ext (by simp; omega)
       have h2 : (⟨i₀ + 0, by omega⟩ : Fin (L + 1)) = ⟨i₀, by omega⟩ := Fin.ext (by simp)
       simp only [c, hmod, h2, hqi]
@@ -290,26 +292,26 @@ theorem reducedWalk_edges_injective {L : ℕ} (hLg : L ≤ g)
 theorem card_redWalk_le (L : ℕ) :
     Fintype.card (RedWalk Z L) ≤ Fintype.card Z.V * 5 ^ L := by
   let encode : RedWalk Z L → Z.V × (Fin L → Fin 5) :=
-    fun q ↦ (q.1 0, fun i ↦ Z.color (q.1 i.castSucc) (q.1 i.succ))
+    fun q ↦ (q.val 0, fun i ↦ Z.color (q.val i.castSucc) (q.val i.succ))
   have hinj : Function.Injective encode := by
     intro q₁ q₂ heq
-    have h0 : q₁.1 0 = q₂.1 0 := congrArg Prod.fst heq
+    have h0 : q₁.val 0 = q₂.val 0 := congrArg Prod.fst heq
     have hcol : ∀ i : Fin L,
-        Z.color (q₁.1 i.castSucc) (q₁.1 i.succ) = Z.color (q₂.1 i.castSucc) (q₂.1 i.succ) :=
+        Z.color (q₁.val i.castSucc) (q₁.val i.succ) = Z.color (q₂.val i.castSucc) (q₂.val i.succ) :=
       fun i ↦ congrFun (congrArg Prod.snd heq) i
     apply Subtype.ext
     funext ⟨k, hk⟩
     induction k with
     | zero => exact h0
     | succ m ih =>
-      have hprev : q₁.1 ⟨m, by omega⟩ = q₂.1 ⟨m, by omega⟩ := ih (by omega)
+      have hprev : q₁.val ⟨m, by omega⟩ = q₂.val ⟨m, by omega⟩ := ih (by omega)
       let j : Fin L := ⟨m, by omega⟩
       have hc := hcol j
-      have ha1 : Z.adj (q₂.1 j.castSucc) (q₁.1 j.succ) := by
-        have := q₁.2.1 j; simpa [j, hprev] using this
-      have ha2 : Z.adj (q₂.1 j.castSucc) (q₂.1 j.succ) := q₂.2.1 j
-      have hc' : Z.color (q₂.1 j.castSucc) (q₁.1 j.succ) =
-          Z.color (q₂.1 j.castSucc) (q₂.1 j.succ) := by simpa [j, hprev] using hc
+      have ha1 : Z.adj (q₂.val j.castSucc) (q₁.val j.succ) := by
+        have := q₁.property.1 j; simpa [j, hprev] using this
+      have ha2 : Z.adj (q₂.val j.castSucc) (q₂.val j.succ) := q₂.property.1 j
+      have hc' : Z.color (q₂.val j.castSucc) (q₁.val j.succ) =
+          Z.color (q₂.val j.castSucc) (q₂.val j.succ) := by simpa [j, hprev] using hc
       exact Z.color_proper _ _ _ ha1 ha2 hc'
   calc Fintype.card (RedWalk Z L)
       ≤ Fintype.card (Z.V × (Fin L → Fin 5)) := Fintype.card_le_of_injective encode hinj
@@ -317,7 +319,7 @@ theorem card_redWalk_le (L : ℕ) :
 
 /-- Set of undirected edges traversed by a walk `q`. -/
 def walkEdges {L : ℕ} (q : RedWalk Z L) : Finset (BipartiteEdge Z) :=
-  Finset.univ.image (fun i : Fin L ↦ Z.edgeOf (q.1 i.castSucc) (q.1 i.succ) (q.2.1 i))
+  Finset.univ.image (fun i : Fin L ↦ Z.edgeOf (q.val i.castSucc) (q.val i.succ) (q.property.1 i))
 
 /-- Number of reduced walks of length `L ≥ 1` traversing a fixed edge `e` is at most
 `L * 2 * 5 ^ L`. -/
@@ -326,80 +328,83 @@ theorem card_redWalk_through_edge_le (L : ℕ) (e : BipartiteEdge Z) :
   classical
   let T := Finset.univ.filter (fun q : RedWalk Z L ↦ e ∈ walkEdges Z q)
   let encode : {q : RedWalk Z L // q ∈ T} → Fin L × Bool × (Fin L → Fin 5) := fun ⟨q, hq⟩ ↦
-    let hex : ∃ i : Fin L, Z.edgeOf (q.1 i.castSucc) (q.1 i.succ) (q.2.1 i) = e :=
+    let hex : ∃ i : Fin L, Z.edgeOf (q.val i.castSucc) (q.val i.succ) (q.property.1 i) = e :=
       Finset.mem_image.mp (Finset.mem_filter.mp hq).2 |>.imp fun i hi ↦ hi.2
     let t := hex.choose
-    (t, Z.side (q.1 t.castSucc), fun i ↦ Z.color (q.1 i.castSucc) (q.1 i.succ))
+    (t, Z.side (q.val t.castSucc), fun i ↦ Z.color (q.val i.castSucc) (q.val i.succ))
   have hinj : Function.Injective encode := by
     intro ⟨q₁, hq₁⟩ ⟨q₂, hq₂⟩ heq
-    have hex1 : ∃ i : Fin L, Z.edgeOf (q₁.1 i.castSucc) (q₁.1 i.succ) (q₁.2.1 i) = e :=
+    have hex1 : ∃ i : Fin L, Z.edgeOf (q₁.val i.castSucc) (q₁.val i.succ) (q₁.property.1 i) = e :=
       Finset.mem_image.mp (Finset.mem_filter.mp hq₁).2 |>.imp fun i hi ↦ hi.2
-    have hex2 : ∃ i : Fin L, Z.edgeOf (q₂.1 i.castSucc) (q₂.1 i.succ) (q₂.2.1 i) = e :=
+    have hex2 : ∃ i : Fin L, Z.edgeOf (q₂.val i.castSucc) (q₂.val i.succ) (q₂.property.1 i) = e :=
       Finset.mem_image.mp (Finset.mem_filter.mp hq₂).2 |>.imp fun i hi ↦ hi.2
     set t₁ := hex1.choose
     set t₂ := hex2.choose
     have ht : t₁ = t₂ := congrArg Prod.fst heq
-    have hside : Z.side (q₁.1 t₁.castSucc) = Z.side (q₂.1 t₂.castSucc) :=
+    have hside : Z.side (q₁.val t₁.castSucc) = Z.side (q₂.val t₂.castSucc) :=
       congrArg (fun x ↦ x.2.1) heq
     have hcol : ∀ i : Fin L,
-        Z.color (q₁.1 i.castSucc) (q₁.1 i.succ) = Z.color (q₂.1 i.castSucc) (q₂.1 i.succ) :=
+        Z.color (q₁.val i.castSucc) (q₁.val i.succ) = Z.color (q₂.val i.castSucc) (q₂.val i.succ) :=
       fun i ↦ congrFun (congrArg (fun x ↦ x.2.2) heq) i
-    have hedge1 : Z.edgeOf (q₁.1 t₁.castSucc) (q₁.1 t₁.succ) (q₁.2.1 t₁) = e := hex1.choose_spec
-    have hedge2 : Z.edgeOf (q₂.1 t₂.castSucc) (q₂.1 t₂.succ) (q₂.2.1 t₂) = e := hex2.choose_spec
-    have hmatch : q₁.1 t₁.castSucc = q₂.1 t₁.castSucc := by
-      have he12 : Z.edgeOf (q₁.1 t₁.castSucc) (q₁.1 t₁.succ) (q₁.2.1 t₁) =
-          Z.edgeOf (q₂.1 t₁.castSucc) (q₂.1 t₁.succ) (q₂.2.1 t₁) := by
+    have hedge1 : Z.edgeOf (q₁.val t₁.castSucc) (q₁.val t₁.succ) (q₁.property.1 t₁) = e :=
+      hex1.choose_spec
+    have hedge2 : Z.edgeOf (q₂.val t₂.castSucc) (q₂.val t₂.succ) (q₂.property.1 t₂) = e :=
+      hex2.choose_spec
+    have hmatch : q₁.val t₁.castSucc = q₂.val t₁.castSucc := by
+      have he12 : Z.edgeOf (q₁.val t₁.castSucc) (q₁.val t₁.succ) (q₁.property.1 t₁) =
+          Z.edgeOf (q₂.val t₁.castSucc) (q₂.val t₁.succ) (q₂.property.1 t₁) := by
         rw [hedge1, ← hedge2, ht]
-      rcases (Z.edgeOf_eq_iff (q₁.2.1 t₁) (q₂.2.1 t₁)).mp he12 with ⟨ha, _⟩ | ⟨hswap, _⟩
+      rcases (Z.edgeOf_eq_iff (q₁.property.1 t₁) (q₂.property.1 t₁)).mp he12 with
+          ⟨ha, _⟩ | ⟨hswap, _⟩
       · exact ha
       · exfalso
-        have hbip := Z.bipartite _ _ (q₂.2.1 t₁)
+        have hbip := Z.bipartite _ _ (q₂.property.1 t₁)
         rw [← hswap] at hbip
         rw [← ht] at hside
         exact hbip hside.symm
-    have hfwd : ∀ d : ℕ, (hd : t₁.1 + d ≤ L) →
-        q₁.1 ⟨t₁.1 + d, by omega⟩ = q₂.1 ⟨t₁.1 + d, by omega⟩ := by
+    have hfwd : ∀ d : ℕ, (hd : t₁.val + d ≤ L) →
+        q₁.val ⟨t₁.val + d, by omega⟩ = q₂.val ⟨t₁.val + d, by omega⟩ := by
       intro d
       induction d with
       | zero => intro _; exact hmatch
       | succ d ih =>
         intro hd
         have hprev := ih (by omega)
-        let j : Fin L := ⟨t₁.1 + d, by omega⟩
+        let j : Fin L := ⟨t₁.val + d, by omega⟩
         have hc := hcol j
-        have ha1 : Z.adj (q₂.1 j.castSucc) (q₁.1 j.succ) := by
-          have := q₁.2.1 j; simpa [j, hprev] using this
-        have ha2 : Z.adj (q₂.1 j.castSucc) (q₂.1 j.succ) := q₂.2.1 j
-        have hc' : Z.color (q₂.1 j.castSucc) (q₁.1 j.succ) =
-            Z.color (q₂.1 j.castSucc) (q₂.1 j.succ) := by simpa [j, hprev] using hc
+        have ha1 : Z.adj (q₂.val j.castSucc) (q₁.val j.succ) := by
+          have := q₁.property.1 j; simpa [j, hprev] using this
+        have ha2 : Z.adj (q₂.val j.castSucc) (q₂.val j.succ) := q₂.property.1 j
+        have hc' : Z.color (q₂.val j.castSucc) (q₁.val j.succ) =
+            Z.color (q₂.val j.castSucc) (q₂.val j.succ) := by simpa [j, hprev] using hc
         exact Z.color_proper _ _ _ ha1 ha2 hc'
-    have hbwd : ∀ d : ℕ, (hd : d ≤ t₁.1) →
-        q₁.1 ⟨t₁.1 - d, by omega⟩ = q₂.1 ⟨t₁.1 - d, by omega⟩ := by
+    have hbwd : ∀ d : ℕ, (hd : d ≤ t₁.val) →
+        q₁.val ⟨t₁.val - d, by omega⟩ = q₂.val ⟨t₁.val - d, by omega⟩ := by
       intro d
       induction d with
       | zero => intro _; exact hmatch
       | succ d ih =>
         intro hd
         have hprev := ih (by omega)
-        let j : Fin L := ⟨t₁.1 - (d + 1), by omega⟩
-        have hjsucc : j.succ = ⟨t₁.1 - d, by omega⟩ := Fin.ext (by simp [j]; omega)
+        let j : Fin L := ⟨t₁.val - (d + 1), by omega⟩
+        have hjsucc : j.succ = ⟨t₁.val - d, by omega⟩ := Fin.ext (by simp [j]; omega)
         have hc := hcol j
-        have hc1 := Z.color_symm _ _ (q₁.2.1 j)
-        have hc2 := Z.color_symm _ _ (q₂.2.1 j)
-        have hc' : Z.color (q₂.1 ⟨t₁.1 - d, by omega⟩) (q₁.1 j.castSucc) =
-            Z.color (q₂.1 ⟨t₁.1 - d, by omega⟩) (q₂.1 j.castSucc) := by
+        have hc1 := Z.color_symm _ _ (q₁.property.1 j)
+        have hc2 := Z.color_symm _ _ (q₂.property.1 j)
+        have hc' : Z.color (q₂.val ⟨t₁.val - d, by omega⟩) (q₁.val j.castSucc) =
+            Z.color (q₂.val ⟨t₁.val - d, by omega⟩) (q₂.val j.castSucc) := by
           rw [← hjsucc, ← hc2, ← hc, hc1, hjsucc, hprev]
-        have ha1 : Z.adj (q₂.1 ⟨t₁.1 - d, by omega⟩) (q₁.1 j.castSucc) := by
-          have := Z.symm _ _ (q₁.2.1 j); rwa [hjsucc, hprev] at this
-        have ha2 : Z.adj (q₂.1 ⟨t₁.1 - d, by omega⟩) (q₂.1 j.castSucc) := by
-          have := Z.symm _ _ (q₂.2.1 j); rwa [hjsucc] at this
+        have ha1 : Z.adj (q₂.val ⟨t₁.val - d, by omega⟩) (q₁.val j.castSucc) := by
+          have := Z.symm _ _ (q₁.property.1 j); rwa [hjsucc, hprev] at this
+        have ha2 : Z.adj (q₂.val ⟨t₁.val - d, by omega⟩) (q₂.val j.castSucc) := by
+          have := Z.symm _ _ (q₂.property.1 j); rwa [hjsucc] at this
         exact Z.color_proper _ _ _ ha1 ha2 hc'
     apply Subtype.ext; apply Subtype.ext
     funext ⟨k, hk⟩
-    by_cases hge : t₁.1 ≤ k
-    · simpa [Nat.add_sub_cancel' hge] using hfwd (k - t₁.1) (by omega)
-    · have hsub : t₁.1 - (t₁.1 - k) = k := by omega
-      simpa [hsub] using hbwd (t₁.1 - k) (by omega)
+    by_cases hge : t₁.val ≤ k
+    · simpa [Nat.add_sub_cancel' hge] using hfwd (k - t₁.val) (by omega)
+    · have hsub : t₁.val - (t₁.val - k) = k := by omega
+      simpa [hsub] using hbwd (t₁.val - k) (by omega)
   calc T.card = Fintype.card {q : RedWalk Z L // q ∈ T} := (Fintype.card_coe T).symm
     _ ≤ Fintype.card (Fin L × Bool × (Fin L → Fin 5)) := Fintype.card_le_of_injective encode hinj
     _ = L * 2 * 5 ^ L := by simp [Fintype.card_prod, Fintype.card_pi, mul_assoc]
@@ -427,14 +432,14 @@ private lemma card_valid_pairs_sub {A : Type*} [Fintype A] [DecidableEq A]
     simp only [Finset.card_empty, Nat.zero_add, Nat.reduceDiv, pow_zero, mul_one,
       Finset.notMem_empty, false_implies, implies_true, and_true]
     let valid := Finset.univ.filter (fun φ : A → Fin M ↦ ∀ a, a ∉ U → φ a = ⟨0, hM⟩)
-    let res : {φ : A → Fin M // φ ∈ valid} → (U → Fin M) := fun φ x ↦ φ.1 x.1
+    let res : {φ : A → Fin M // φ ∈ valid} → (U → Fin M) := fun φ x ↦ φ.val x.val
     have hinj : Function.Injective res := by
       intro φ₁ φ₂ heq
       apply Subtype.ext; funext a
       by_cases ha : a ∈ U
       · exact congrFun heq ⟨a, ha⟩
-      · exact ((Finset.mem_filter.mp φ₁.2).2 a ha).trans
-          ((Finset.mem_filter.mp φ₂.2).2 a ha).symm
+      · exact ((Finset.mem_filter.mp φ₁.property).2 a ha).trans
+          ((Finset.mem_filter.mp φ₂.property).2 a ha).symm
     calc valid.card = Fintype.card {φ : A → Fin M // φ ∈ valid} := (Fintype.card_coe valid).symm
       _ ≤ Fintype.card (U → Fin M) := Fintype.card_le_of_injective res hinj
       _ = M ^ U.card := by simp [Fintype.card_pi]
@@ -443,7 +448,7 @@ private lemma card_valid_pairs_sub {A : Type*} [Fintype A] [DecidableEq A]
     by_cases hS0 : S = ∅
     · subst hS0
       exact ih U ∅ (Nat.zero_le m) (by simp)
-    · obtain ⟨i₀, hi₀⟩ := Finset.nonempty_iff_ne_empty.mpr hS0
+    · obtain ⟨i₀, hi₀⟩ := Finset.ne_empty_iff_nonempty.mp hS0
       let a₀ := e i₀
       have ha₀U : a₀ ∈ U := (hSU i₀ hi₀).1
       let U' := U.erase a₀
@@ -591,14 +596,14 @@ private lemma card_valid_fixed_sub {A : Type*} [Fintype A] [DecidableEq A]
     simp only [Finset.card_empty, pow_zero, mul_one, Finset.notMem_empty, false_implies,
       implies_true, and_true]
     let valid := Finset.univ.filter (fun φ : A → Fin M ↦ ∀ a, a ∉ U → φ a = ⟨0, hM⟩)
-    let res : {φ : A → Fin M // φ ∈ valid} → (U → Fin M) := fun φ x ↦ φ.1 x.1
+    let res : {φ : A → Fin M // φ ∈ valid} → (U → Fin M) := fun φ x ↦ φ.val x.val
     have hinj : Function.Injective res := by
       intro φ₁ φ₂ heq
       apply Subtype.ext; funext a
       by_cases ha : a ∈ U
       · exact congrFun heq ⟨a, ha⟩
-      · exact ((Finset.mem_filter.mp φ₁.2).2 a ha).trans
-          ((Finset.mem_filter.mp φ₂.2).2 a ha).symm
+      · exact ((Finset.mem_filter.mp φ₁.property).2 a ha).trans
+          ((Finset.mem_filter.mp φ₂.property).2 a ha).symm
     calc valid.card = Fintype.card {φ : A → Fin M // φ ∈ valid} := (Fintype.card_coe valid).symm
       _ ≤ Fintype.card (U → Fin M) := Fintype.card_le_of_injective res hinj
       _ = M ^ U.card := by simp [Fintype.card_pi]
@@ -606,7 +611,7 @@ private lemma card_valid_fixed_sub {A : Type*} [Fintype A] [DecidableEq A]
     intro U S hSn hSU
     by_cases hS0 : S = ∅
     · subst hS0; exact ih U ∅ (Nat.zero_le m) (by simp)
-    · obtain ⟨i₀, hi₀⟩ := Finset.nonempty_iff_ne_empty.mpr hS0
+    · obtain ⟨i₀, hi₀⟩ := Finset.ne_empty_iff_nonempty.mp hS0
       let a₀ := e i₀
       have ha₀U : a₀ ∈ U := hSU i₀ hi₀
       let U' := U.erase a₀
@@ -834,16 +839,16 @@ private lemma typeA_deg_bound {L : ℕ} (hL : 2 ≤ L) :
 
 /-- Good prefix of edge-labelings on `osajdaBaseGraph 0, ..., osajdaBaseGraph (n - 1)`. -/
 def GoodPrefix (n : ℕ) : Type :=
-  {φ : ∀ j : Fin n, BipartiteEdge (osajdaBaseGraph j.1) → Fin (100 ^ 70) //
-    (∀ j : Fin n, ∀ q₁ q₂ : RedWalk (osajdaBaseGraph j.1) (osajdaPieceLen j.1),
+  {φ : ∀ j : Fin n, BipartiteEdge (osajdaBaseGraph j.val) → Fin (100 ^ 70) //
+    (∀ j : Fin n, ∀ q₁ q₂ : RedWalk (osajdaBaseGraph j.val) (osajdaPieceLen j.val),
       q₁ ≠ q₂ →
-      walkWord (dirLbl (osajdaBaseGraph j.1) (φ j)) q₁.1 ≠
-        walkWord (dirLbl (osajdaBaseGraph j.1) (φ j)) q₂.1) ∧
-    (∀ j₁ j₂ : Fin n, j₁.1 < j₂.1 →
-      ∀ (q₁ : RedWalk (osajdaBaseGraph j₁.1) (osajdaPieceLen j₁.1))
-        (q₂ : RedWalk (osajdaBaseGraph j₂.1) (osajdaPieceLen j₁.1)),
-      walkWord (dirLbl (osajdaBaseGraph j₂.1) (φ j₂)) q₂.1 ≠
-        walkWord (dirLbl (osajdaBaseGraph j₁.1) (φ j₁)) q₁.1)}
+      walkWord (dirLbl (osajdaBaseGraph j.val) (φ j)) q₁.val ≠
+        walkWord (dirLbl (osajdaBaseGraph j.val) (φ j)) q₂.val) ∧
+    (∀ j₁ j₂ : Fin n, j₁.val < j₂.val →
+      ∀ (q₁ : RedWalk (osajdaBaseGraph j₁.val) (osajdaPieceLen j₁.val))
+        (q₂ : RedWalk (osajdaBaseGraph j₂.val) (osajdaPieceLen j₁.val)),
+      walkWord (dirLbl (osajdaBaseGraph j₂.val) (φ j₂)) q₂.val ≠
+        walkWord (dirLbl (osajdaBaseGraph j₁.val) (φ j₁)) q₁.val)}
 
 /-- Inductive LLL step: given `GoodPrefix k`, construct a valid edge coloring on
 `osajdaBaseGraph k`. -/
@@ -851,13 +856,13 @@ theorem exists_next_coloring (k : ℕ) (prev : GoodPrefix k) :
     ∃ φk : BipartiteEdge (osajdaBaseGraph k) → Fin (100 ^ 70),
       (∀ q₁ q₂ : RedWalk (osajdaBaseGraph k) (osajdaPieceLen k),
         q₁ ≠ q₂ →
-        walkWord (dirLbl (osajdaBaseGraph k) φk) q₁.1 ≠
-          walkWord (dirLbl (osajdaBaseGraph k) φk) q₂.1) ∧
+        walkWord (dirLbl (osajdaBaseGraph k) φk) q₁.val ≠
+          walkWord (dirLbl (osajdaBaseGraph k) φk) q₂.val) ∧
       (∀ j : Fin k,
-        ∀ (q₁ : RedWalk (osajdaBaseGraph j.1) (osajdaPieceLen j.1))
-          (q₂ : RedWalk (osajdaBaseGraph k) (osajdaPieceLen j.1)),
-        walkWord (dirLbl (osajdaBaseGraph k) φk) q₂.1 ≠
-          walkWord (dirLbl (osajdaBaseGraph j.1) (prev.1 j)) q₁.1) := by
+        ∀ (q₁ : RedWalk (osajdaBaseGraph j.val) (osajdaPieceLen j.val))
+          (q₂ : RedWalk (osajdaBaseGraph k) (osajdaPieceLen j.val)),
+        walkWord (dirLbl (osajdaBaseGraph k) φk) q₂.val ≠
+          walkWord (dirLbl (osajdaBaseGraph j.val) (prev.val j)) q₁.val) := by
   classical
   let Zk := osajdaBaseGraph k
   let Lk := osajdaPieceLen k
@@ -865,7 +870,7 @@ theorem exists_next_coloring (k : ℕ) (prev : GoodPrefix k) :
   have hLk_le_gk : Lk ≤ osajdaGirthParam k := by
     dsimp [Lk, osajdaPieceLen, osajdaGirthParam]; omega
   let TypeA := {p : RedWalk Zk Lk × RedWalk Zk Lk // p.1 ≠ p.2}
-  let TypeB := Σ j : Fin k, RedWalk Zk (osajdaPieceLen j.1)
+  let TypeB := Σ j : Fin k, RedWalk Zk (osajdaPieceLen j.val)
   let I := TypeA ⊕ TypeB
   let supp : I → Finset (BipartiteEdge Zk) := fun idx ↦
     match idx with
@@ -874,15 +879,15 @@ theorem exists_next_coloring (k : ℕ) (prev : GoodPrefix k) :
   let bad : I → (BipartiteEdge Zk → Fin (100 ^ 70)) → Prop := fun idx φ ↦
     match idx with
     | Sum.inl ⟨⟨q₁, q₂⟩, _⟩ =>
-        walkWord (dirLbl Zk φ) q₁.1 = walkWord (dirLbl Zk φ) q₂.1
+        walkWord (dirLbl Zk φ) q₁.val = walkWord (dirLbl Zk φ) q₂.val
     | Sum.inr ⟨j, q⟩ =>
-        ∃ q' : RedWalk (osajdaBaseGraph j.1) (osajdaPieceLen j.1),
-          walkWord (dirLbl Zk φ) q.1 =
-            walkWord (dirLbl (osajdaBaseGraph j.1) (prev.1 j)) q'.1
+        ∃ q' : RedWalk (osajdaBaseGraph j.val) (osajdaPieceLen j.val),
+          walkWord (dirLbl Zk φ) q.val =
+            walkWord (dirLbl (osajdaBaseGraph j.val) (prev.val j)) q'.val
   let lenOf : I → ℕ := fun idx ↦
     match idx with
     | Sum.inl _ => Lk
-    | Sum.inr ⟨j, _⟩ => osajdaPieceLen j.1
+    | Sum.inr ⟨j, _⟩ => osajdaPieceLen j.val
   let x : I → ℝ := fun idx ↦ ((100 ^ 30 : ℝ) ^ lenOf idx)⁻¹
   let dep : I → Finset I := fun i ↦
     Finset.univ.filter (fun j : I ↦ ¬ Disjoint (supp i) (supp j))
@@ -890,12 +895,12 @@ theorem exists_next_coloring (k : ℕ) (prev : GoodPrefix k) :
   have hwalk_loc : ∀ {L : ℕ} (q : RedWalk Zk L)
       (φ₁ φ₂ : BipartiteEdge Zk → Fin (100 ^ 70)),
       (∀ e ∈ walkEdges Zk q, φ₁ e = φ₂ e) →
-      walkWord (dirLbl Zk φ₁) q.1 = walkWord (dirLbl Zk φ₂) q.1 := by
+      walkWord (dirLbl Zk φ₁) q.val = walkWord (dirLbl Zk φ₂) q.val := by
     intro L q φ₁ φ₂ hagree
     simp only [walkWord_def]
     refine List.map_congr_left fun i _ ↦ ?_
-    have hadj := q.2.1 i
-    have hmem : Zk.edgeOf (q.1 i.castSucc) (q.1 i.succ) hadj ∈ walkEdges Zk q :=
+    have hadj := q.property.1 i
+    have hmem : Zk.edgeOf (q.val i.castSucc) (q.val i.succ) hadj ∈ walkEdges Zk q :=
       Finset.mem_image.mpr ⟨i, Finset.mem_univ i, rfl⟩
     simp only [dirLbl, hadj, ↓reduceDIte, hagree _ hmem]
   have hloc : ∀ i φ₁ φ₂, (∀ e ∈ supp i, φ₁ e = φ₂ e) → (bad i φ₁ ↔ bad i φ₂) := by
@@ -952,8 +957,8 @@ theorem exists_next_coloring (k : ℕ) (prev : GoodPrefix k) :
       have hWall_le : Fintype.card (RedWalk Zk Lk) ≤ 100 ^ (26 * Lk) :=
         (card_redWalk_le Zk Lk).trans
           ((Nat.mul_le_mul_right _ hcardZk).trans (total_walks_bound hLk2))
-      let S1 := SA.filter (fun p ↦ e ∈ walkEdges Zk p.1.1)
-      let S2 := SA.filter (fun p ↦ e ∈ walkEdges Zk p.1.2)
+      let S1 := SA.filter (fun p ↦ e ∈ walkEdges Zk p.val.1)
+      let S2 := SA.filter (fun p ↦ e ∈ walkEdges Zk p.val.2)
       have hcov : SA ⊆ S1 ∪ S2 := by
         intro p hp
         rcases Finset.mem_union.mp (Finset.mem_filter.mp hp).2 with h1 | h2
@@ -961,13 +966,13 @@ theorem exists_next_coloring (k : ℕ) (prev : GoodPrefix k) :
         · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hp, h2⟩)
       have hS1 : S1.card ≤ W_e.card * Fintype.card (RedWalk Zk Lk) := by
         let f1 : {p : TypeA // p ∈ S1} → {q : RedWalk Zk Lk // q ∈ W_e} × RedWalk Zk Lk :=
-          fun ⟨p, hp⟩ ↦ (⟨p.1.1, Finset.mem_filter.mpr
-            ⟨Finset.mem_univ _, (Finset.mem_filter.mp hp).2⟩⟩, p.1.2)
+          fun ⟨p, hp⟩ ↦ (⟨p.val.1, Finset.mem_filter.mpr
+            ⟨Finset.mem_univ _, (Finset.mem_filter.mp hp).2⟩⟩, p.val.2)
         have hinj1 : Function.Injective f1 := by
           intro ⟨p₁, _⟩ ⟨p₂, _⟩ h
           dsimp only [f1] at h
-          have h1 : p₁.1.1 = p₂.1.1 := congrArg (fun z ↦ z.1.1) h
-          have h2 : p₁.1.2 = p₂.1.2 := congrArg (fun z ↦ z.2) h
+          have h1 : p₁.val.1 = p₂.val.1 := congrArg (fun z ↦ z.1.val) h
+          have h2 : p₁.val.2 = p₂.val.2 := congrArg (fun z ↦ z.2) h
           exact Subtype.ext (Subtype.ext (Prod.ext h1 h2))
         calc S1.card = Fintype.card {p : TypeA // p ∈ S1} := (Fintype.card_coe S1).symm
           _ ≤ Fintype.card ({q : RedWalk Zk Lk // q ∈ W_e} × RedWalk Zk Lk) :=
@@ -976,13 +981,13 @@ theorem exists_next_coloring (k : ℕ) (prev : GoodPrefix k) :
               simp [Fintype.card_prod, Fintype.card_coe]
       have hS2 : S2.card ≤ W_e.card * Fintype.card (RedWalk Zk Lk) := by
         let f2 : {p : TypeA // p ∈ S2} → {q : RedWalk Zk Lk // q ∈ W_e} × RedWalk Zk Lk :=
-          fun ⟨p, hp⟩ ↦ (⟨p.1.2, Finset.mem_filter.mpr
-            ⟨Finset.mem_univ _, (Finset.mem_filter.mp hp).2⟩⟩, p.1.1)
+          fun ⟨p, hp⟩ ↦ (⟨p.val.2, Finset.mem_filter.mpr
+            ⟨Finset.mem_univ _, (Finset.mem_filter.mp hp).2⟩⟩, p.val.1)
         have hinj2 : Function.Injective f2 := by
           intro ⟨p₁, _⟩ ⟨p₂, _⟩ h
           dsimp only [f2] at h
-          have h1 : p₁.1.1 = p₂.1.1 := congrArg (fun z ↦ z.2) h
-          have h2 : p₁.1.2 = p₂.1.2 := congrArg (fun z ↦ z.1.1) h
+          have h1 : p₁.val.1 = p₂.val.1 := congrArg (fun z ↦ z.2) h
+          have h2 : p₁.val.2 = p₂.val.2 := congrArg (fun z ↦ z.1.val) h
           exact Subtype.ext (Subtype.ext (Prod.ext h1 h2))
         calc S2.card = Fintype.card {p : TypeA // p ∈ S2} := (Fintype.card_coe S2).symm
           _ ≤ Fintype.card ({q : RedWalk Zk Lk // q ∈ W_e} × RedWalk Zk Lk) :=
@@ -1018,20 +1023,20 @@ theorem exists_next_coloring (k : ℕ) (prev : GoodPrefix k) :
     have hsumB : ∑ p ∈ SB, x (Sum.inr p) ≤ (1 / 4 : ℝ) := by
       have hfib : ∑ p ∈ SB, x (Sum.inr p) =
           ∑ j : Fin k,
-            ((Finset.univ.filter (fun q : RedWalk Zk (osajdaPieceLen j.1) ↦
-              e ∈ walkEdges Zk q)).card : ℝ) * ((100 ^ 30 : ℝ) ^ osajdaPieceLen j.1)⁻¹ := by
+            ((Finset.univ.filter (fun q : RedWalk Zk (osajdaPieceLen j.val) ↦
+              e ∈ walkEdges Zk q)).card : ℝ) * ((100 ^ 30 : ℝ) ^ osajdaPieceLen j.val)⁻¹ := by
         rw [Finset.sum_filter, Fintype.sum_sigma]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
         rw [← Finset.sum_filter]
         simp [x, lenOf, supp, nsmul_eq_mul]
       rw [hfib]
       have hterm : ∀ j : Fin k,
-          ((Finset.univ.filter (fun q : RedWalk Zk (osajdaPieceLen j.1) ↦
-            e ∈ walkEdges Zk q)).card : ℝ) * ((100 ^ 30 : ℝ) ^ osajdaPieceLen j.1)⁻¹ ≤
-          (1 / 8 : ℝ) * ((1 / 2 : ℝ) ^ j.1) := by
+          ((Finset.univ.filter (fun q : RedWalk Zk (osajdaPieceLen j.val) ↦
+            e ∈ walkEdges Zk q)).card : ℝ) * ((100 ^ 30 : ℝ) ^ osajdaPieceLen j.val)⁻¹ ≤
+          (1 / 8 : ℝ) * ((1 / 2 : ℝ) ^ j.val) := by
         intro j
-        set Lj := osajdaPieceLen j.1
-        have hLj : Lj = j.1 + 2 := rfl
+        set Lj := osajdaPieceLen j.val
+        have hLj : Lj = j.val + 2 := rfl
         have hcnt : (Finset.univ.filter (fun q : RedWalk Zk Lj ↦ e ∈ walkEdges Zk q)).card ≤
             100 ^ Lj :=
           (card_redWalk_through_edge_le Zk Lj e).trans (walk_edge_count_bound Lj)
@@ -1045,31 +1050,31 @@ theorem exists_next_coloring (k : ℕ) (prev : GoodPrefix k) :
               mul_le_mul_of_nonneg_right hcntR (by positivity)
           _ = ((100 ^ 29 : ℝ) ^ Lj)⁻¹ := by
               rw [hmul_eq, mul_inv, ← mul_assoc, mul_inv_cancel₀ (by positivity), one_mul]
-          _ ≤ ((2 : ℝ) ^ (j.1 + 3))⁻¹ := by
+          _ ≤ ((2 : ℝ) ^ (j.val + 3))⁻¹ := by
               refine inv_anti₀ (by positivity) ?_
-              have hbase : (2 : ℝ) ^ (j.1 + 3) ≤ (100 ^ 29 : ℝ) ^ (j.1 + 2) := by
-                have h2 : (2 : ℝ) ^ (j.1 + 3) = 8 * (2 : ℝ) ^ j.1 := by
+              have hbase : (2 : ℝ) ^ (j.val + 3) ≤ (100 ^ 29 : ℝ) ^ (j.val + 2) := by
+                have h2 : (2 : ℝ) ^ (j.val + 3) = 8 * (2 : ℝ) ^ j.val := by
                   rw [pow_add]; norm_num; ring
-                have h100 : (100 ^ 29 : ℝ) ^ (j.1 + 2) =
-                    (100 ^ 29 : ℝ) ^ 2 * (100 ^ 29 : ℝ) ^ j.1 := by
+                have h100 : (100 ^ 29 : ℝ) ^ (j.val + 2) =
+                    (100 ^ 29 : ℝ) ^ 2 * (100 ^ 29 : ℝ) ^ j.val := by
                   rw [pow_add]; ring
                 rw [h2, h100]
                 exact mul_le_mul (by norm_num) (pow_le_pow_left₀ (by positivity) (by norm_num) _)
                   (by positivity) (by positivity)
               simpa [hLj] using hbase
-          _ = (1 / 8 : ℝ) * ((1 / 2 : ℝ) ^ j.1) := by
+          _ = (1 / 8 : ℝ) * ((1 / 2 : ℝ) ^ j.val) := by
               rw [pow_add, mul_inv, ← inv_pow]
               have h2 : (2 : ℝ)⁻¹ = 1 / 2 := by norm_num
               rw [h2]; norm_num; ring
       calc ∑ j : Fin k,
-            ((Finset.univ.filter (fun q : RedWalk Zk (osajdaPieceLen j.1) ↦
-              e ∈ walkEdges Zk q)).card : ℝ) * ((100 ^ 30 : ℝ) ^ osajdaPieceLen j.1)⁻¹
-          ≤ ∑ j : Fin k, (1 / 8 : ℝ) * ((1 / 2 : ℝ) ^ j.1) :=
+            ((Finset.univ.filter (fun q : RedWalk Zk (osajdaPieceLen j.val) ↦
+              e ∈ walkEdges Zk q)).card : ℝ) * ((100 ^ 30 : ℝ) ^ osajdaPieceLen j.val)⁻¹
+          ≤ ∑ j : Fin k, (1 / 8 : ℝ) * ((1 / 2 : ℝ) ^ j.val) :=
             Finset.sum_le_sum fun j _ ↦ hterm j
-        _ = (1 / 8 : ℝ) * ∑ j : Fin k, ((1 / 2 : ℝ) ^ j.1) := (Finset.mul_sum _ _ _).symm
+        _ = (1 / 8 : ℝ) * ∑ j : Fin k, ((1 / 2 : ℝ) ^ j.val) := (Finset.mul_sum _ _ _).symm
         _ ≤ (1 / 8 : ℝ) * 2 := by
             refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-            have hgeom : ∑ j : Fin k, ((1 / 2 : ℝ) ^ j.1) =
+            have hgeom : ∑ j : Fin k, ((1 / 2 : ℝ) ^ j.val) =
                 ∑ j ∈ Finset.range k, ((1 / 2 : ℝ) ^ j) := Fin.sum_univ_eq_sum_range _ k
             have hgeom_val : ∀ n : ℕ,
                 ∑ j ∈ Finset.range n, (1 / 2 : ℝ) ^ j = 2 * (1 - (1 / 2 : ℝ) ^ n) := by
@@ -1105,7 +1110,7 @@ theorem exists_next_coloring (k : ℕ) (prev : GoodPrefix k) :
     | inr p =>
       rcases p with ⟨j, q⟩
       dsimp only [supp, lenOf]
-      have h1 : (walkEdges Zk q).card ≤ osajdaPieceLen j.1 :=
+      have h1 : (walkEdges Zk q).card ≤ osajdaPieceLen j.val :=
         Finset.card_image_le.trans (by rw [Finset.card_fin])
       omega
   -- Product over `dep i` is at least `(4 : ℝ)⁻¹ ^ lenOf i`
@@ -1151,15 +1156,15 @@ theorem exists_next_coloring (k : ℕ) (prev : GoodPrefix k) :
       rcases p with ⟨⟨q₁, q₂⟩, hne⟩
       dsimp only [bad, lenOf]
       let e₁ : Fin Lk → BipartiteEdge Zk :=
-        fun t ↦ Zk.edgeOf (q₁.1 t.castSucc) (q₁.1 t.succ) (q₁.2.1 t)
+        fun t ↦ Zk.edgeOf (q₁.val t.castSucc) (q₁.val t.succ) (q₁.property.1 t)
       let e₂ : Fin Lk → BipartiteEdge Zk :=
-        fun t ↦ Zk.edgeOf (q₂.1 t.castSucc) (q₂.1 t.succ) (q₂.2.1 t)
+        fun t ↦ Zk.edgeOf (q₂.val t.castSucc) (q₂.val t.succ) (q₂.property.1 t)
       by_cases hsame : ∃ t : Fin Lk, e₁ t = e₂ t
       · -- If `e₁ t = e₂ t` at some step, then `bad` is impossible (prob = 0)
-        have hfalse : ∀ φ, ¬ (walkWord (dirLbl Zk φ) q₁.1 = walkWord (dirLbl Zk φ) q₂.1) := by
+        have hfalse : ∀ φ, ¬ (walkWord (dirLbl Zk φ) q₁.val = walkWord (dirLbl Zk φ) q₂.val) := by
           intro φ hw
           obtain ⟨t, ht⟩ := hsame
-          exact edgeOf_ne_of_ne_walk_same_word Zk φ q₁.2.1 q₂.2.1
+          exact edgeOf_ne_of_ne_walk_same_word Zk φ q₁.property.1 q₂.property.1
             (fun h ↦ hne (Subtype.ext h)) hw t ht
         refine (uniformProb_congr' (Q := fun _ ↦ False)
           (fun φ ↦ ⟨hfalse φ, False.elim⟩)).trans_le ?_
@@ -1168,10 +1173,10 @@ theorem exists_next_coloring (k : ℕ) (prev : GoodPrefix k) :
         refine (uniformProb_mono' (Q := fun φ : BipartiteEdge Zk → Fin (100 ^ 70) ↦
             ∀ t : Fin Lk, φ (e₁ t) = φ (e₂ t)) fun φ hw t ↦ ?_).trans
           ((uniformProb_valid_pairs_le (100 ^ 70) e₁ e₂
-            (reducedWalk_edges_injective Zk hLk_le_gk q₁.2.1 q₁.2.2)
-            (reducedWalk_edges_injective Zk hLk_le_gk q₂.2.1 q₂.2.2) hsame).trans ?_)
+            (reducedWalk_edges_injective Zk hLk_le_gk q₁.property.1 q₁.property.2)
+            (reducedWalk_edges_injective Zk hLk_le_gk q₂.property.1 q₂.property.2) hsame).trans ?_)
         · have hstep := walkWord_step_eq hw t
-          simp only [dirLbl, q₁.2.1 t, q₂.2.1 t, ↓reduceDIte] at hstep
+          simp only [dirLbl, q₁.property.1 t, q₂.property.1 t, ↓reduceDIte] at hstep
           exact congrArg (fun z ↦ z.1.2) hstep
         · refine inv_anti₀ (by positivity) ?_
           have hexp : Lk ≤ 2 * ((Lk + 1) / 2) := by omega
@@ -1183,15 +1188,15 @@ theorem exists_next_coloring (k : ℕ) (prev : GoodPrefix k) :
     | inr p =>
       rcases p with ⟨j, q⟩
       dsimp only [bad, lenOf]
-      let Zj := osajdaBaseGraph j.1
-      let Lj := osajdaPieceLen j.1
+      let Zj := osajdaBaseGraph j.val
+      let Lj := osajdaPieceLen j.val
       have hLj2 : 2 ≤ Lj := by dsimp [Lj, osajdaPieceLen]; omega
       have hLj_le_gk : Lj ≤ osajdaGirthParam k := by
-        have hjk : j.1 < k := j.2
+        have hjk : j.val < k := j.isLt
         dsimp [Lj, osajdaPieceLen, osajdaGirthParam]; omega
       have hcardZj : Fintype.card Zj.V ≤ 2 * 100 ^ (24 * Lj + 1) := by
         have hc := Zj.card_le
-        have hmax : max (osajdaGirthParam j.1) 2 = 24 * Lj := by
+        have hmax : max (osajdaGirthParam j.val) 2 = 24 * Lj := by
           dsimp [Lj, osajdaPieceLen, osajdaGirthParam]; omega
         rwa [hmax] at hc
       have hWZj : Fintype.card (RedWalk Zj Lj) ≤ 100 ^ (26 * Lj) :=
@@ -1200,32 +1205,32 @@ theorem exists_next_coloring (k : ℕ) (prev : GoodPrefix k) :
       refine (uniformProb_congr'
         (Q := fun φ : BipartiteEdge Zk → Fin (100 ^ 70) ↦
           ∃ q' ∈ (Finset.univ : Finset (RedWalk Zj Lj)),
-            walkWord (dirLbl Zk φ) q.1 = walkWord (dirLbl Zj (prev.1 j)) q'.1)
+            walkWord (dirLbl Zk φ) q.val = walkWord (dirLbl Zj (prev.val j)) q'.val)
         (fun _ ↦ by simp only [Finset.mem_univ, true_and]; exact Iff.rfl)).trans_le ?_
       have hunion := uniformProb_exists_le_sum (s := (Finset.univ : Finset (RedWalk Zj Lj)))
-        (P := fun q' φ ↦ walkWord (dirLbl Zk φ) q.1 = walkWord (dirLbl Zj (prev.1 j)) q'.1)
+        (P := fun q' φ ↦ walkWord (dirLbl Zk φ) q.val = walkWord (dirLbl Zj (prev.val j)) q'.val)
       let e : Fin Lj → BipartiteEdge Zk :=
-        fun t ↦ Zk.edgeOf (q.1 t.castSucc) (q.1 t.succ) (q.2.1 t)
-      have hinje := reducedWalk_edges_injective Zk hLj_le_gk q.2.1 q.2.2
+        fun t ↦ Zk.edgeOf (q.val t.castSucc) (q.val t.succ) (q.property.1 t)
+      have hinje := reducedWalk_edges_injective Zk hLj_le_gk q.property.1 q.property.2
       have hsingle : ∀ q' : RedWalk Zj Lj,
           Finset.uniformProb (fun φ : BipartiteEdge Zk → Fin (100 ^ 70) ↦
-            walkWord (dirLbl Zk φ) q.1 = walkWord (dirLbl Zj (prev.1 j)) q'.1) ≤
+            walkWord (dirLbl Zk φ) q.val = walkWord (dirLbl Zj (prev.val j)) q'.val) ≤
           (((100 ^ 70 : ℕ) : ℝ) ^ Lj)⁻¹ := by
         intro q'
         let c : Fin Lj → Fin (100 ^ 70) :=
-          fun t ↦ prev.1 j (Zj.edgeOf (q'.1 t.castSucc) (q'.1 t.succ) (q'.2.1 t))
+          fun t ↦ prev.val j (Zj.edgeOf (q'.val t.castSucc) (q'.val t.succ) (q'.property.1 t))
         refine (uniformProb_mono' (Q := fun φ : BipartiteEdge Zk → Fin (100 ^ 70) ↦
             ∀ t : Fin Lj, φ (e t) = c t) fun φ hw t ↦ ?_).trans
           (uniformProb_valid_fixed_le (100 ^ 70) e hinje c)
         have hstep := walkWord_step_eq hw t
-        simp only [dirLbl, q.2.1 t, q'.2.1 t, ↓reduceDIte] at hstep
+        simp only [dirLbl, q.property.1 t, q'.property.1 t, ↓reduceDIte] at hstep
         exact congrArg (fun z ↦ z.1.2) hstep
       calc Finset.uniformProb (fun φ : BipartiteEdge Zk → Fin (100 ^ 70) ↦
               ∃ q' ∈ (Finset.univ : Finset (RedWalk Zj Lj)),
-                walkWord (dirLbl Zk φ) q.1 = walkWord (dirLbl Zj (prev.1 j)) q'.1)
+                walkWord (dirLbl Zk φ) q.val = walkWord (dirLbl Zj (prev.val j)) q'.val)
           ≤ ∑ q' ∈ (Finset.univ : Finset (RedWalk Zj Lj)),
               Finset.uniformProb (fun φ : BipartiteEdge Zk → Fin (100 ^ 70) ↦
-                walkWord (dirLbl Zk φ) q.1 = walkWord (dirLbl Zj (prev.1 j)) q'.1) := hunion
+                walkWord (dirLbl Zk φ) q.val = walkWord (dirLbl Zj (prev.val j)) q'.val) := hunion
         _ ≤ ∑ _q' ∈ (Finset.univ : Finset (RedWalk Zj Lj)),
               (((100 ^ 70 : ℕ) : ℝ) ^ Lj)⁻¹ := Finset.sum_le_sum fun q' _ ↦ hsingle q'
         _ = (Fintype.card (RedWalk Zj Lj) : ℝ) * (((100 ^ 70 : ℕ) : ℝ) ^ Lj)⁻¹ := by
@@ -1273,12 +1278,12 @@ noncomputable def goodPrefixSeq : (n : ℕ) → GoodPrefix n
     let hex := exists_next_coloring n prev
     let φn := hex.choose
     let hspec := hex.choose_spec
-    ⟨fun j ↦ if h : j.1 < n then prev.1 ⟨j.1, h⟩ else
-        castColoring (by omega : n = j.1) φn,
+    ⟨fun j ↦ if h : j.val < n then prev.val ⟨j.val, h⟩ else
+        castColoring (by omega : n = j.val) φn,
       by
         intro j q₁ q₂ hne
-        by_cases h : j.1 < n
-        · simpa [h] using prev.2.1 ⟨j.1, h⟩ q₁ q₂ hne
+        by_cases h : j.val < n
+        · simpa [h] using prev.property.1 ⟨j.val, h⟩ q₁ q₂ hne
         · have hj : j = ⟨n, Nat.lt_succ_self n⟩ := Fin.ext (by simp; omega)
           subst hj
           dsimp only
@@ -1286,30 +1291,30 @@ noncomputable def goodPrefixSeq : (n : ℕ) → GoodPrefix n
           exact hspec.1 q₁ q₂ hne,
       by
         intro j₁ j₂ hlt q₁ q₂
-        have h1 : j₁.1 < n := by omega
-        by_cases h2 : j₂.1 < n
-        · simpa [h1, h2] using prev.2.2 ⟨j₁.1, h1⟩ ⟨j₂.1, h2⟩ hlt q₁ q₂
+        have h1 : j₁.val < n := by omega
+        by_cases h2 : j₂.val < n
+        · simpa [h1, h2] using prev.property.2 ⟨j₁.val, h1⟩ ⟨j₂.val, h2⟩ hlt q₁ q₂
         · have hj₂ : j₂ = ⟨n, Nat.lt_succ_self n⟩ := Fin.ext (by simp; omega)
           subst hj₂
           dsimp only
           rw [dite_eq_left h1, dite_eq_right (Nat.lt_irrefl n), castColoring_rfl]
-          exact hspec.2 ⟨j₁.1, h1⟩ q₁ q₂⟩
+          exact hspec.2 ⟨j₁.val, h1⟩ q₁ q₂⟩
 
 /-- Coherent sequence of LLL edge-labelings on `osajdaBaseGraph k`. -/
 noncomputable def osajdaColoring (k : ℕ) :
     BipartiteEdge (osajdaBaseGraph k) → Fin (100 ^ 70) :=
-  (goodPrefixSeq (k + 1)).1 ⟨k, Nat.lt_succ_self k⟩
+  (goodPrefixSeq (k + 1)).val ⟨k, Nat.lt_succ_self k⟩
 
 /-- Coherence of `goodPrefixSeq` at index `j < n`. -/
 theorem goodPrefixSeq_eq (n : ℕ) (j : Fin n) :
-    (goodPrefixSeq n).1 j = osajdaColoring j.1 := by
+    (goodPrefixSeq n).val j = osajdaColoring j.val := by
   induction n with
   | zero => exact Fin.elim0 j
   | succ m ih =>
-    by_cases h : j.1 < m
-    · have hval : (goodPrefixSeq (m + 1)).1 j = (goodPrefixSeq m).1 ⟨j.1, h⟩ := by
+    by_cases h : j.val < m
+    · have hval : (goodPrefixSeq (m + 1)).val j = (goodPrefixSeq m).val ⟨j.val, h⟩ := by
         simp [goodPrefixSeq, h]
-      exact hval.trans (ih ⟨j.1, h⟩)
+      exact hval.trans (ih ⟨j.val, h⟩)
     · have hj : j = ⟨m, Nat.lt_succ_self m⟩ := Fin.ext (by simp; omega)
       subst hj
       rfl
@@ -1318,9 +1323,9 @@ theorem goodPrefixSeq_eq (n : ℕ) (j : Fin n) :
 read distinct words. -/
 theorem osajdaColoring_typeA (k : ℕ)
     (q₁ q₂ : RedWalk (osajdaBaseGraph k) (osajdaPieceLen k)) (hne : q₁ ≠ q₂) :
-    walkWord (dirLbl (osajdaBaseGraph k) (osajdaColoring k)) q₁.1 ≠
-      walkWord (dirLbl (osajdaBaseGraph k) (osajdaColoring k)) q₂.1 := by
-  have h := (goodPrefixSeq (k + 1)).2.1 ⟨k, Nat.lt_succ_self k⟩ q₁ q₂ hne
+    walkWord (dirLbl (osajdaBaseGraph k) (osajdaColoring k)) q₁.val ≠
+      walkWord (dirLbl (osajdaBaseGraph k) (osajdaColoring k)) q₂.val := by
+  have h := (goodPrefixSeq (k + 1)).property.1 ⟨k, Nat.lt_succ_self k⟩ q₁ q₂ hne
   rwa [goodPrefixSeq_eq (k + 1) ⟨k, Nat.lt_succ_self k⟩] at h
 
 /-- **Type B Property**: for `j < k`, no reduced walk of length `osajdaPieceLen j` in
@@ -1329,9 +1334,9 @@ theorem osajdaColoring_typeA (k : ℕ)
 theorem osajdaColoring_typeB {j k : ℕ} (hjk : j < k)
     (q₁ : RedWalk (osajdaBaseGraph j) (osajdaPieceLen j))
     (q₂ : RedWalk (osajdaBaseGraph k) (osajdaPieceLen j)) :
-    walkWord (dirLbl (osajdaBaseGraph k) (osajdaColoring k)) q₂.1 ≠
-      walkWord (dirLbl (osajdaBaseGraph j) (osajdaColoring j)) q₁.1 := by
-  have h := (goodPrefixSeq (k + 1)).2.2 ⟨j, by omega⟩ ⟨k, Nat.lt_succ_self k⟩ hjk q₁ q₂
+    walkWord (dirLbl (osajdaBaseGraph k) (osajdaColoring k)) q₂.val ≠
+      walkWord (dirLbl (osajdaBaseGraph j) (osajdaColoring j)) q₁.val := by
+  have h := (goodPrefixSeq (k + 1)).property.2 ⟨j, by omega⟩ ⟨k, Nat.lt_succ_self k⟩ hjk q₁ q₂
   rw [goodPrefixSeq_eq (k + 1) ⟨k, Nat.lt_succ_self k⟩,
     goodPrefixSeq_eq (k + 1) ⟨j, by omega⟩] at h
   exact h
@@ -1354,8 +1359,8 @@ theorem coverAdj_unique_of_proj_eq {k : ℕ} {a b c : CoverVert (osajdaBaseGraph
   rcases hac with ⟨h2, hf2⟩
   apply Subtype.ext; apply Prod.ext hproj
   rw [hf1, hf2]
-  have hedge : (osajdaBaseGraph k).edgeOf a.1.1 b.1.1 h1 =
-      (osajdaBaseGraph k).edgeOf a.1.1 c.1.1 h2 := by
+  have hedge : (osajdaBaseGraph k).edgeOf a.val.1 b.val.1 h1 =
+      (osajdaBaseGraph k).edgeOf a.val.1 c.val.1 h2 := by
     rw [(osajdaBaseGraph k).edgeOf_eq_iff]; exact Or.inl ⟨rfl, hproj⟩
   rw [hedge]
 
@@ -1402,14 +1407,14 @@ noncomputable def osajdaPresentation : GraphicalPresentation OsajdaAlpha where
           (hp : IsGraphWalk (coverAdj (osajdaBaseGraph k)) p) (hred : IsReducedWalk p)
           (L₀ : ℕ) (hL₀ : L₀ ≤ L),
           let q : Fin (L₀ + 1) → (osajdaBaseGraph k).V :=
-            fun i ↦ coverProj (osajdaBaseGraph k) (p ⟨i.1, by omega⟩)
+            fun i ↦ coverProj (osajdaBaseGraph k) (p ⟨i.val, by omega⟩)
           IsGraphWalk (osajdaBaseGraph k).adj q ∧ IsReducedWalk q ∧
             walkWord (dirLbl (osajdaBaseGraph k) (osajdaColoring k)) q =
               (walkWord (osajdaCoverLbl k) p).take L₀ := by
         intro k p hp hred L₀ hL₀
         let q : Fin (L₀ + 1) → (osajdaBaseGraph k).V :=
-          fun i ↦ coverProj (osajdaBaseGraph k) (p ⟨i.1, by omega⟩)
-        have hq : IsGraphWalk (osajdaBaseGraph k).adj q := fun i ↦ (hp ⟨i.1, by omega⟩).1
+          fun i ↦ coverProj (osajdaBaseGraph k) (p ⟨i.val, by omega⟩)
+        have hq : IsGraphWalk (osajdaBaseGraph k).adj q := fun i ↦ (hp ⟨i.val, by omega⟩).1
         have hqred : IsReducedWalk q := by
           intro i hi heq
           have h1 : coverAdj (osajdaBaseGraph k) (p ⟨i + 1, by omega⟩) (p ⟨i, by omega⟩) :=
@@ -1434,8 +1439,8 @@ noncomputable def osajdaPresentation : GraphicalPresentation OsajdaAlpha where
         obtain ⟨hq₂, hqr₂, hw₂⟩ := hproj_red k₁ p₂ hp₂ hred₂ L₀ hLge
         let r₁ : RedWalk (osajdaBaseGraph k₁) L₀ := ⟨_, hq₁, hqr₁⟩
         let r₂ : RedWalk (osajdaBaseGraph k₁) L₀ := ⟨_, hq₂, hqr₂⟩
-        have hrw : walkWord (dirLbl (osajdaBaseGraph k₁) (osajdaColoring k₁)) r₁.1 =
-            walkWord (dirLbl (osajdaBaseGraph k₁) (osajdaColoring k₁)) r₂.1 := by
+        have hrw : walkWord (dirLbl (osajdaBaseGraph k₁) (osajdaColoring k₁)) r₁.val =
+            walkWord (dirLbl (osajdaBaseGraph k₁) (osajdaColoring k₁)) r₂.val := by
           rw [hw₁, hw₂, hw]
         have hr_eq : r₁ = r₂ := by
           by_contra hne
@@ -1452,9 +1457,10 @@ noncomputable def osajdaPresentation : GraphicalPresentation OsajdaAlpha where
           obtain ⟨hq₁, hqr₁, hw₁⟩ := hproj_red k₁ p₁ hp₁ hred₁ L₀ hLge
           obtain ⟨hq₂, hqr₂, hw₂⟩ := hproj_red k₂ p₂ hp₂ hred₂ L₀ hLge
           have hrw : walkWord (dirLbl (osajdaBaseGraph k₂) (osajdaColoring k₂))
-                (fun i : Fin (L₀ + 1) ↦ coverProj (osajdaBaseGraph k₂) (p₂ ⟨i.1, by omega⟩)) =
+                (fun i : Fin (L₀ + 1) ↦ coverProj (osajdaBaseGraph k₂) (p₂ ⟨i.val, by omega⟩)) =
               walkWord (dirLbl (osajdaBaseGraph k₁) (osajdaColoring k₁))
-                (fun i : Fin (L₀ + 1) ↦ coverProj (osajdaBaseGraph k₁) (p₁ ⟨i.1, by omega⟩)) := by
+                (fun i : Fin (L₀ + 1) ↦
+                  coverProj (osajdaBaseGraph k₁) (p₁ ⟨i.val, by omega⟩)) := by
             rw [hw₂, hw₁, hw]
           exact osajdaColoring_typeB hlt ⟨_, hq₁, hqr₁⟩ ⟨_, hq₂, hqr₂⟩ hrw
         · set L₀ := osajdaPieceLen k₂
@@ -1462,9 +1468,10 @@ noncomputable def osajdaPresentation : GraphicalPresentation OsajdaAlpha where
           obtain ⟨hq₁, hqr₁, hw₁⟩ := hproj_red k₁ p₁ hp₁ hred₁ L₀ hLge
           obtain ⟨hq₂, hqr₂, hw₂⟩ := hproj_red k₂ p₂ hp₂ hred₂ L₀ hLge
           have hrw : walkWord (dirLbl (osajdaBaseGraph k₁) (osajdaColoring k₁))
-                (fun i : Fin (L₀ + 1) ↦ coverProj (osajdaBaseGraph k₁) (p₁ ⟨i.1, by omega⟩)) =
+                (fun i : Fin (L₀ + 1) ↦ coverProj (osajdaBaseGraph k₁) (p₁ ⟨i.val, by omega⟩)) =
               walkWord (dirLbl (osajdaBaseGraph k₂) (osajdaColoring k₂))
-                (fun i : Fin (L₀ + 1) ↦ coverProj (osajdaBaseGraph k₂) (p₂ ⟨i.1, by omega⟩)) := by
+                (fun i : Fin (L₀ + 1) ↦
+                  coverProj (osajdaBaseGraph k₂) (p₂ ⟨i.val, by omega⟩)) := by
             rw [hw₁, hw₂, hw]
           exact osajdaColoring_typeB hgt ⟨_, hq₂, hqr₂⟩ ⟨_, hq₁, hqr₁⟩ hrw
 

@@ -45,6 +45,12 @@ $V^{-1}$ under Bartlett's identity $\Sigma = V$.
   `ProbabilityTheory.exists_approxZEstimatorAtRate_witnesses`,
   `ProbabilityTheory.exists_huber_sandwich_normality_witness`: `[Nontrivial]` separation and active
   2D Gaussian sandwich witnesses.
+
+## References
+
+* Richard A. Lockhart, Chandanie W. Navaratna, *On comparison of estimators for proportional
+  error nonlinear regression models in the limit of small measurement error*, arXiv:1911.09680
+  (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -824,9 +830,9 @@ theorem tendstoInDistribution_huber_sandwich_multivariateGaussian
       change (-V⁻¹) * S * (-V⁻¹).transpose = V⁻¹ * S * V⁻¹.transpose
       rw [Matrix.transpose_neg, Matrix.neg_mul, Matrix.mul_neg, Matrix.neg_mul, neg_neg]
     rw [hcov]
-  have hpm : (⟨P'.map (fun ω' ↦ -(V.toEuclideanCLE hV_ne).symm (Z ω')), inferInstance⟩ :
-      ProbabilityMeasure (EuclideanSpace ℝ I₀)) = ⟨P''.map W, inferInstance⟩ :=
-    ProbabilityMeasure.toMeasure_injective (hmap.trans hW.map_eq.symm)
+  have hpm : (P'.map (fun ω' ↦ -(V.toEuclideanCLE hV_ne).symm (Z ω'))).toProbabilityMeasure =
+      (P''.map W).toProbabilityMeasure :=
+    (Measure.toProbabilityMeasure_inj _ _).mpr (hmap.trans hW.map_eq.symm)
   exact ⟨hbah.forall_aemeasurable, hW.aemeasurable, hpm ▸ hbah.tendsto⟩
 
 /-- **Bartlett information-equality asymptotic normality**: when `V : Matrix I₀ I₀ ℝ` is symmetric

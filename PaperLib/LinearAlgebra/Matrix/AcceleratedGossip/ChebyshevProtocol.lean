@@ -38,11 +38,17 @@ arbitrary finite index types `ι : Type*`:
    `Matrix.nearBipartiteGossipFin2` demonstrating that non-PSD symmetric balanced matrices can
    amplify (`‖M_1 - J‖ > 1`) under the stationary Liu–Morse protocol while contracting strictly
    under `chebyshevGossipMatrix`.
+5. **Kronecker-lifted vector dynamics on `PiLp 2 (fun _ : ι ↦ E)`**:
+   the two-step vector state recurrence `Matrix.accGossipState` realizes
+   `kronIdMap (liuMorseMatrix W η k) Y` over any real inner product space `E`, transferring
+   consensus-mean invariance and both Liu–Morse (exact and pure geometric) and first-kind
+   Chebyshev operator-norm bounds directly to `L²(ι; E)` disagreement contraction.
 
 ## Main definitions
 
 * `Matrix.liuMorseMatrix`: second-order Liu–Morse accelerated gossip matrix sequence.
 * `Matrix.chebyshevGossipMatrix`: first-kind Chebyshev accelerated gossip matrix sequence.
+* `Matrix.accGossipState`: two-step accelerated gossip state sequence on `PiLp 2 (fun _ : ι ↦ E)`.
 * `Matrix.psdGossipFin2`: `2 × 2` symmetric PSD balanced consensus matrix witness.
 
 ## Main results
@@ -54,6 +60,7 @@ arbitrary finite index types `ι : Type*`:
 * `Matrix.liuMorseMatrix_zero`, `Matrix.liuMorseMatrix_one`, `Matrix.liuMorseMatrix_add_two`,
   `Matrix.liuMorseMatrix_eq_aeval`, `Matrix.IsBalancedConsensus.liuMorseMatrix`,
   `Matrix.isSymm_liuMorseMatrix`, `Matrix.l2OpNorm_liuMorseMatrix_sub_completeConsensus_le`,
+  `Matrix.l2OpNorm_liuMorseMatrix_sub_completeConsensus_le_geometric`,
   `Matrix.l2OpNorm_sq_liuMorseMatrix_sub_completeConsensus_le_half`,
   `Matrix.l2OpNorm_sq_liuMorseMatrix_sub_completeConsensus_le_of_eps`.
 * `Matrix.chebyshevGossipMatrix_eq_aeval`, `Matrix.chebyshevGossipMatrix_zero`,
@@ -62,6 +69,13 @@ arbitrary finite index types `ι : Type*`:
   `Matrix.l2OpNorm_chebyshevGossipMatrix_sub_completeConsensus_le`,
   `Matrix.l2OpNorm_sq_chebyshevGossipMatrix_sub_completeConsensus_le_half`,
   `Matrix.l2OpNorm_sq_chebyshevGossipMatrix_sub_completeConsensus_le_of_eps`.
+* `Matrix.accGossipState_zero`, `Matrix.accGossipState_succ`,
+  `Matrix.accGossipState_snd_eq_kronIdMap_liuMorseMatrix`,
+  `Matrix.kronIdMap_completeConsensus_liuMorseMatrix`,
+  `Matrix.kronIdMap_completeConsensus_chebyshevGossipMatrix`,
+  `Matrix.norm_kronIdMap_liuMorseMatrix_sub_completeConsensus_le`,
+  `Matrix.norm_kronIdMap_liuMorseMatrix_sub_completeConsensus_le_geometric`,
+  `Matrix.norm_kronIdMap_chebyshevGossipMatrix_sub_completeConsensus_le`.
 * `Matrix.psdGossipFin2_def`, `Matrix.psdGossipFin2_apply`, `Matrix.posSemidef_psdGossipFin2`,
   `Matrix.isBalancedConsensus_psdGossipFin2`, `Matrix.l2OpNorm_liuMorseMatrix_psdGossipFin2_one`,
   `Matrix.one_lt_l2OpNorm_liuMorseMatrix_nearBipartiteGossipFin2_one`,
@@ -73,10 +87,13 @@ arbitrary finite index types `ι : Type*`:
   `doi:10.1017/cbo9781139020411`.
 * N. Loizou and P. Richtárik, "Revisiting Randomized Gossip Algorithms: General Framework,
   Convergence Rates and Novel Block and Accelerated Protocols," *IEEE Trans. Inform. Theory*
-  67(12):8300–8324, 2021, `doi:10.1109/tit.2021.3113285`, `arXiv:1905.08645`.
+  67(12):8300–8324, 2021, `doi:10.1109/tit.2021.3113285`.
 * N. Loizou and P. Richtárik, "Accelerated Gossip via Stochastic Heavy Ball Method," *Allerton
   Conference on Communication, Control, and Computing*, 2018,
-  `doi:10.1109/allerton.2018.8636082`, `arXiv:1809.08657`.
+  `doi:10.1109/allerton.2018.8636082`.
+* Yan Huang, Jinming Xu, Jiming Chen, Karl Henrik Johansson, *An Optimistic Gradient Tracking
+  Method for Distributed Minimax Optimization*, arXiv:2508.21431 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -562,6 +579,23 @@ theorem l2OpNorm_liuMorseMatrix_sub_completeConsensus_le {W : Matrix ι ι ℝ}
       exact (le_abs_self _).trans (abs_eigenvalue_le_l2OpNorm hA i)
     exact abs_liuMorsePoly_eval_le hρ_pos hρ_lt t heig0 heig1
 
+/-- Pure geometric operator-norm bound for Liu–Morse gossip on symmetric PSD balanced consensus
+matrices: `‖toEuclideanCLM (M_t - J)‖ ≤ 2 * (1 - (1 / √2) * √(1 - σ)) ^ t` where
+`σ = ‖toEuclideanCLM (W - J)‖`. -/
+theorem l2OpNorm_liuMorseMatrix_sub_completeConsensus_le_geometric {W : Matrix ι ι ℝ}
+    (hW : W.IsBalancedConsensus) (hPSD : W.PosSemidef)
+    (hρ_lt : ‖toEuclideanCLM (n := ι) (𝕜 := ℝ) (W - completeConsensus ι)‖ ^ 2 < 1) (t : ℕ) :
+    let σ := ‖toEuclideanCLM (n := ι) (𝕜 := ℝ) (W - completeConsensus ι)‖
+    ‖toEuclideanCLM (n := ι) (𝕜 := ℝ)
+        (liuMorseMatrix W (chebyshevGossipMomentum (σ ^ 2)) t - completeConsensus ι)‖ ≤
+      2 * (1 - (1 / Real.sqrt 2) * Real.sqrt (1 - σ)) ^ t := by
+  dsimp only
+  set σ := ‖toEuclideanCLM (n := ι) (𝕜 := ℝ) (W - completeConsensus ι)‖
+  have h1 := l2OpNorm_liuMorseMatrix_sub_completeConsensus_le hW hPSD hρ_lt t
+  have h2 := liuMorse_envelope_le_geometric (sq_nonneg σ) hρ_lt t
+  rw [Real.sqrt_sq (norm_nonneg _)] at h2
+  exact h1.trans h2
+
 /-- Squared spectral gap bound `‖toEuclideanCLM (M_T - J)‖^2 ≤ 1 / 2` for Liu–Morse gossip on
 symmetric PSD balanced consensus matrices at `T ≥ 2 / √(1 - √ρ_W)`. -/
 theorem l2OpNorm_sq_liuMorseMatrix_sub_completeConsensus_le_half {W : Matrix ι ι ℝ}
@@ -788,7 +822,125 @@ theorem l2OpNorm_sq_chebyshevGossipMatrix_sub_completeConsensus_le_of_eps {W : M
 
 end MatrixProtocols
 
-/-! ### 3. Non-Degenerate Witnesses and Negative Sharpness -/
+/-! ### 3. Kronecker-Lifted Vector Dynamics on `PiLp 2 (fun _ : ι ↦ E)` -/
+
+section KroneckerProtocols
+
+variable {E ι : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Fintype ι]
+
+/-- Two-step state sequence `k ↦ (x_{k-1}, x_k)` for Chebyshev-accelerated gossip with step
+`(u, v) ↦ (v, (1 + η) • (W ⊗ I_E) v - η • u)` starting from `(Y, Y)`. -/
+@[expose]
+def accGossipState (W : Matrix ι ι ℝ) (η : ℝ) (Y : PiLp 2 fun _ : ι ↦ E) :
+    ℕ → (PiLp 2 fun _ : ι ↦ E) × (PiLp 2 fun _ : ι ↦ E)
+  | 0 => (Y, Y)
+  | k + 1 =>
+    let p := accGossipState W η Y k
+    (p.2, (1 + η) • kronIdMap W p.2 - η • p.1)
+
+/-- Base case `accGossipState W η Y 0 = (Y, Y)`. -/
+@[simp] theorem accGossipState_zero (W : Matrix ι ι ℝ) (η : ℝ) (Y : PiLp 2 fun _ : ι ↦ E) :
+    accGossipState W η Y 0 = (Y, Y) := rfl
+
+/-- Step equation for `Matrix.accGossipState`. -/
+@[simp] theorem accGossipState_succ (W : Matrix ι ι ℝ) (η : ℝ) (Y : PiLp 2 fun _ : ι ↦ E)
+    (k : ℕ) :
+    accGossipState W η Y (k + 1) =
+      ((accGossipState W η Y k).2,
+        (1 + η) • kronIdMap W (accGossipState W η Y k).2 -
+          η • (accGossipState W η Y k).1) := rfl
+
+/-- The second component of `Matrix.accGossipState W η Y k` coincides with the Kronecker lift
+`kronIdMap (liuMorseMatrix W η k) Y`. -/
+theorem accGossipState_snd_eq_kronIdMap_liuMorseMatrix [DecidableEq ι]
+    (W : Matrix ι ι ℝ) (η : ℝ) (Y : PiLp 2 fun _ : ι ↦ E) (k : ℕ) :
+    (accGossipState W η Y k).2 = kronIdMap (liuMorseMatrix W η k) Y := by
+  induction k using Nat.twoStepInduction with
+  | zero => simp [kronIdMap_id]
+  | one =>
+    simp only [accGossipState_succ, accGossipState_zero, liuMorseMatrix_one, kronIdMap_sub,
+      kronIdMap_smul, kronIdMap_id, LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.id_apply]
+  | more k ih0 ih1 =>
+    have h1 : (accGossipState W η Y (k + 1)).1 = (accGossipState W η Y k).2 := rfl
+    rw [accGossipState_succ, h1, ih1, ih0, liuMorseMatrix_add_two, kronIdMap_sub, kronIdMap_smul,
+      kronIdMap_smul, kronIdMap_mul, LinearMap.sub_apply, LinearMap.smul_apply,
+      LinearMap.smul_apply, LinearMap.comp_apply]
+
+/-- The Kronecker lift of `Matrix.liuMorseMatrix W η t` preserves the consensus average
+`kronIdMap (completeConsensus ι) Y` for every balanced consensus matrix `W`. -/
+theorem kronIdMap_completeConsensus_liuMorseMatrix [DecidableEq ι] {W : Matrix ι ι ℝ}
+    (hW : W.IsBalancedConsensus) (η : ℝ) (Y : PiLp 2 fun _ : ι ↦ E) (t : ℕ) :
+    kronIdMap (completeConsensus ι) (kronIdMap (liuMorseMatrix W η t) Y) =
+      kronIdMap (completeConsensus ι) Y :=
+  kronIdMap_completeConsensus_eq_of_isBalancedConsensus (hW.liuMorseMatrix η t) Y
+
+/-- The Kronecker lift of `Matrix.chebyshevGossipMatrix W r t` preserves the consensus average
+`kronIdMap (completeConsensus ι) Y` for every balanced consensus matrix `W` and `0 ≤ r < 1`. -/
+theorem kronIdMap_completeConsensus_chebyshevGossipMatrix [DecidableEq ι] {W : Matrix ι ι ℝ}
+    (hW : W.IsBalancedConsensus) {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1)
+    (Y : PiLp 2 fun _ : ι ↦ E) (t : ℕ) :
+    kronIdMap (completeConsensus ι) (kronIdMap (chebyshevGossipMatrix W r t) Y) =
+      kronIdMap (completeConsensus ι) Y :=
+  kronIdMap_completeConsensus_eq_of_isBalancedConsensus (hW.chebyshevGossipMatrix hr0 hr1 t) Y
+
+/-- Lifted `L²(ι; E)` disagreement contraction bound for the Liu–Morse accelerated gossip protocol
+on symmetric PSD balanced consensus matrices. -/
+theorem norm_kronIdMap_liuMorseMatrix_sub_completeConsensus_le [DecidableEq ι]
+    {W : Matrix ι ι ℝ} (hW : W.IsBalancedConsensus) (hPSD : W.PosSemidef)
+    (hρ_lt : ‖toEuclideanCLM (n := ι) (𝕜 := ℝ) (W - completeConsensus ι)‖ ^ 2 < 1)
+    (Y : PiLp 2 fun _ : ι ↦ E) (t : ℕ) :
+    let ρ := ‖toEuclideanCLM (n := ι) (𝕜 := ℝ) (W - completeConsensus ι)‖ ^ 2
+    let η := chebyshevGossipMomentum ρ
+    ‖kronIdMap (liuMorseMatrix W η t) Y - kronIdMap (completeConsensus ι) Y‖ ≤
+      ((1 - Real.sqrt η) * t + 2) * (Real.sqrt η) ^ t *
+        ‖Y - kronIdMap (completeConsensus ι) Y‖ := by
+  dsimp only
+  set ρ := ‖toEuclideanCLM (n := ι) (𝕜 := ℝ) (W - completeConsensus ι)‖ ^ 2
+  set η := chebyshevGossipMomentum ρ
+  rw [← kronIdMap_sub_completeConsensus_eq (hW.liuMorseMatrix η t) Y]
+  exact (norm_kronIdMap_le_l2OpNorm_mul_norm _ _).trans
+    (mul_le_mul_of_nonneg_right
+      (l2OpNorm_liuMorseMatrix_sub_completeConsensus_le hW hPSD hρ_lt t) (norm_nonneg _))
+
+/-- Pure geometric lifted `L²(ι; E)` disagreement contraction bound for the Liu–Morse accelerated
+gossip protocol on symmetric PSD balanced consensus matrices. -/
+theorem norm_kronIdMap_liuMorseMatrix_sub_completeConsensus_le_geometric [DecidableEq ι]
+    {W : Matrix ι ι ℝ} (hW : W.IsBalancedConsensus) (hPSD : W.PosSemidef)
+    (hρ_lt : ‖toEuclideanCLM (n := ι) (𝕜 := ℝ) (W - completeConsensus ι)‖ ^ 2 < 1)
+    (Y : PiLp 2 fun _ : ι ↦ E) (t : ℕ) :
+    let σ := ‖toEuclideanCLM (n := ι) (𝕜 := ℝ) (W - completeConsensus ι)‖
+    ‖kronIdMap (liuMorseMatrix W (chebyshevGossipMomentum (σ ^ 2)) t) Y -
+        kronIdMap (completeConsensus ι) Y‖ ≤
+      2 * (1 - (1 / Real.sqrt 2) * Real.sqrt (1 - σ)) ^ t *
+        ‖Y - kronIdMap (completeConsensus ι) Y‖ := by
+  dsimp only
+  set σ := ‖toEuclideanCLM (n := ι) (𝕜 := ℝ) (W - completeConsensus ι)‖
+  rw [← kronIdMap_sub_completeConsensus_eq
+    (hW.liuMorseMatrix (chebyshevGossipMomentum (σ ^ 2)) t) Y]
+  exact (norm_kronIdMap_le_l2OpNorm_mul_norm _ _).trans
+    (mul_le_mul_of_nonneg_right
+      (l2OpNorm_liuMorseMatrix_sub_completeConsensus_le_geometric hW hPSD hρ_lt t) (norm_nonneg _))
+
+/-- Lifted `L²(ι; E)` disagreement contraction bound for the first-kind Chebyshev accelerated
+gossip protocol on any symmetric balanced consensus matrix `W`. -/
+theorem norm_kronIdMap_chebyshevGossipMatrix_sub_completeConsensus_le [DecidableEq ι]
+    {W : Matrix ι ι ℝ} (hW : W.IsBalancedConsensus) (hSym : W.IsSymm)
+    (hρ_lt : ‖toEuclideanCLM (n := ι) (𝕜 := ℝ) (W - completeConsensus ι)‖ ^ 2 < 1)
+    (Y : PiLp 2 fun _ : ι ↦ E) {t : ℕ} (ht : 1 ≤ t) :
+    let r := ‖toEuclideanCLM (n := ι) (𝕜 := ℝ) (W - completeConsensus ι)‖
+    ‖kronIdMap (chebyshevGossipMatrix W r t) Y - kronIdMap (completeConsensus ι) Y‖ ≤
+      2 * (1 - Real.sqrt (1 - r)) ^ t * ‖Y - kronIdMap (completeConsensus ι) Y‖ := by
+  dsimp only
+  set r := ‖toEuclideanCLM (n := ι) (𝕜 := ℝ) (W - completeConsensus ι)‖
+  have hr1 : r < 1 := lt_of_pow_lt_pow_left₀ 2 zero_le_one (by simpa using hρ_lt)
+  rw [← kronIdMap_sub_completeConsensus_eq (hW.chebyshevGossipMatrix (norm_nonneg _) hr1 t) Y]
+  exact (norm_kronIdMap_le_l2OpNorm_mul_norm _ _).trans
+    (mul_le_mul_of_nonneg_right
+      (l2OpNorm_chebyshevGossipMatrix_sub_completeConsensus_le hW hSym hρ_lt ht) (norm_nonneg _))
+
+end KroneckerProtocols
+
+/-! ### 4. Non-Degenerate Witnesses and Negative Sharpness -/
 
 section Witnesses
 

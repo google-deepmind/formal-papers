@@ -13,10 +13,10 @@ maps, componentwise surjectivity/injectivity and inverse criteria, grading trans
 and finite direct-sum product gradings on internally decomposed modules over a semiring (or
 commutative semiring / ring) `R`:
 
-1. **Even linear maps, equivalences, and homogeneous/even multilinear maps**:
+1. **Even linear maps, equivalences, and even multilinear maps**:
    `ColorAlgebra.IsEvenLinear`, `ColorAlgebra.IsEvenLinearEquiv`,
-   `ColorAlgebra.IsHomogeneousMultilinear` (bridging `TauCeti.MultilinearMap.IsHomogeneous`),
-   `ColorAlgebra.IsEvenMultilinear`, and curried specializations `ColorAlgebra.IsEvenBilinear`,
+   `ColorAlgebra.IsEvenMultilinear` (specializing `MultilinearMap.IsHomogeneous` at degree `0`),
+   and curried specializations `ColorAlgebra.IsEvenBilinear`,
    `ColorAlgebra.IsEvenTrilinear`, and `ColorAlgebra.IsEvenBilinearEnd`.
 2. **Projection intertwining, composition, surjectivity/injectivity, automatic evenness of
    inverses, and grading transport**: `ColorAlgebra.isEvenLinear_iff_decompose_apply`,
@@ -26,6 +26,12 @@ commutative semiring / ring) `R`:
 3. **Binary and finite product gradings**: `ColorAlgebra.prodGrading` and `ColorAlgebra.piGrading`
    with `DirectSum.Decomposition` instances and evenness of projections, inclusions, and tuples.
 4. **Concrete witness on `ℤ × ℤ`**: `ColorAlgebra.exists_prodGrading_witness_int`.
+
+## References
+
+* Othmen Ncib, Sergei Silvestrov, *Kupershmidt operators on $3$-BiHom-Poisson color algebras and
+  $3$-BiHom-pre-Poisson color algebras structures*, arXiv:2411.01413 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -149,11 +155,11 @@ variable {R Γ M N : Type*} [Semiring R] [AddMonoid Γ]
   [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
 
 /-- An `R`-linear map is even if and only if it is homogeneous of degree `0` in the sense of
-`TauCeti.LinearMap.IsHomogeneous`. -/
+`LinearMap.IsHomogeneous`. -/
 theorem isEvenLinear_iff_isHomogeneous_zero {ℳ : Γ → Submodule R M} {𝒩 : Γ → Submodule R N}
     {f : M →ₗ[R] N} :
-    IsEvenLinear ℳ 𝒩 f ↔ TauCeti.LinearMap.IsHomogeneous f ℳ 𝒩 0 := by
-  simp only [isEvenLinear_iff, TauCeti.LinearMap.isHomogeneous_def, add_zero]
+    IsEvenLinear ℳ 𝒩 f ↔ LinearMap.IsHomogeneous f ℳ 𝒩 0 := by
+  simp only [isEvenLinear_iff, LinearMap.isHomogeneous_def, add_zero]
 
 end EvenLinearTauCeti
 
@@ -193,76 +199,21 @@ variable {R Γ ι : Type*} {M : ι → Type*} {N : Type*}
   [∀ k, AddCommMonoid (M k)] [∀ k, Module R (M k)]
   [AddCommMonoid N] [Module R N]
 
-/-- A multilinear map `f : MultilinearMap R M N` is homogeneous of degree `d : Γ` if it maps
-any homogeneous tuple `(x_k) ∈ ∏_k ℳ k (γ k)` into `𝒩 (d + ∑ k, γ k)`. -/
-def IsHomogeneousMultilinear (ℳ : ∀ k, Γ → Submodule R (M k))
-    (𝒩 : Γ → Submodule R N) (d : Γ) (f : MultilinearMap (RingHom.id R) M N) : Prop :=
-  TauCeti.MultilinearMap.IsHomogeneous f ℳ 𝒩 d
-
-/-- Definitional unfolding of `ColorAlgebra.IsHomogeneousMultilinear`. -/
-theorem isHomogeneousMultilinear_def (ℳ : ∀ k, Γ → Submodule R (M k))
-    (𝒩 : Γ → Submodule R N) (d : Γ) (f : MultilinearMap (RingHom.id R) M N) :
-    IsHomogeneousMultilinear ℳ 𝒩 d f = TauCeti.MultilinearMap.IsHomogeneous f ℳ 𝒩 d :=
-  rfl
-
-/-- Bridge to `TauCeti.MultilinearMap.IsHomogeneous`. -/
-theorem isHomogeneousMultilinear_iff_tauCeti {ℳ : ∀ k, Γ → Submodule R (M k)}
-    {𝒩 : Γ → Submodule R N} {d : Γ} {f : MultilinearMap (RingHom.id R) M N} :
-    IsHomogeneousMultilinear ℳ 𝒩 d f ↔ TauCeti.MultilinearMap.IsHomogeneous f ℳ 𝒩 d :=
-  Iff.rfl
-
-/-- Quantifier characterization of `ColorAlgebra.IsHomogeneousMultilinear` with degree on the left.
--/
-@[simp, grind =]
-theorem isHomogeneousMultilinear_iff {ℳ : ∀ k, Γ → Submodule R (M k)}
-    {𝒩 : Γ → Submodule R N} {d : Γ} {f : MultilinearMap (RingHom.id R) M N} :
-    IsHomogeneousMultilinear ℳ 𝒩 d f ↔
-      ∀ (γ : ι → Γ) (x : ∀ k, M k),
-        (∀ k, x k ∈ ℳ k (γ k)) → f x ∈ 𝒩 (d + ∑ k, γ k) := by
-  simp only [isHomogeneousMultilinear_iff_tauCeti, TauCeti.MultilinearMap.isHomogeneous_def]
-  constructor
-  · intro h γ x hx
-    rw [add_comm]
-    exact h γ x hx
-  · intro h γ x hx
-    rw [add_comm]
-    exact h γ x hx
-
-/-- Apply a homogeneous multilinear map to homogeneous inputs. -/
-theorem IsHomogeneousMultilinear.map_mem {ℳ : ∀ k, Γ → Submodule R (M k)}
-    {𝒩 : Γ → Submodule R N} {d : Γ} {f : MultilinearMap (RingHom.id R) M N}
-    (hf : IsHomogeneousMultilinear ℳ 𝒩 d f) {γ : ι → Γ} {x : ∀ k, M k}
-    (hx : ∀ k, x k ∈ ℳ k (γ k)) : f x ∈ 𝒩 (d + ∑ k, γ k) :=
-  isHomogeneousMultilinear_iff.mp hf γ x hx
-
-/-- The zero multilinear map is homogeneous of every degree. -/
-theorem isHomogeneousMultilinear_zero (ℳ : ∀ k, Γ → Submodule R (M k))
-    (𝒩 : Γ → Submodule R N) (d : Γ) :
-    IsHomogeneousMultilinear ℳ 𝒩 d (0 : MultilinearMap (RingHom.id R) M N) :=
-  TauCeti.MultilinearMap.isHomogeneous_zero ℳ 𝒩 d
-
-/-- The sum of two degree-`d` homogeneous multilinear maps is homogeneous of degree `d`. -/
-theorem IsHomogeneousMultilinear.add {ℳ : ∀ k, Γ → Submodule R (M k)}
-    {𝒩 : Γ → Submodule R N} {d : Γ} {f g : MultilinearMap (RingHom.id R) M N}
-    (hf : IsHomogeneousMultilinear ℳ 𝒩 d f) (hg : IsHomogeneousMultilinear ℳ 𝒩 d g) :
-    IsHomogeneousMultilinear ℳ 𝒩 d (f + g) :=
-  TauCeti.MultilinearMap.IsHomogeneous.add hf hg
-
 /-- A multilinear map `f : MultilinearMap R M N` is even if it is homogeneous of degree `0`. -/
 def IsEvenMultilinear (ℳ : ∀ k, Γ → Submodule R (M k))
     (𝒩 : Γ → Submodule R N) (f : MultilinearMap (RingHom.id R) M N) : Prop :=
-  IsHomogeneousMultilinear ℳ 𝒩 0 f
+  MultilinearMap.IsHomogeneous f ℳ 𝒩 0
 
 /-- Definitional unfolding of `ColorAlgebra.IsEvenMultilinear`. -/
 theorem isEvenMultilinear_def (ℳ : ∀ k, Γ → Submodule R (M k))
     (𝒩 : Γ → Submodule R N) (f : MultilinearMap (RingHom.id R) M N) :
-    IsEvenMultilinear ℳ 𝒩 f = IsHomogeneousMultilinear ℳ 𝒩 0 f :=
+    IsEvenMultilinear ℳ 𝒩 f = MultilinearMap.IsHomogeneous f ℳ 𝒩 0 :=
   rfl
 
 /-- Bridge identifying even multilinear maps with degree-`0` homogeneity in `TauCeti`. -/
 theorem isEvenMultilinear_iff_isHomogeneous_zero {ℳ : ∀ k, Γ → Submodule R (M k)}
     {𝒩 : Γ → Submodule R N} {f : MultilinearMap (RingHom.id R) M N} :
-    IsEvenMultilinear ℳ 𝒩 f ↔ TauCeti.MultilinearMap.IsHomogeneous f ℳ 𝒩 0 :=
+    IsEvenMultilinear ℳ 𝒩 f ↔ MultilinearMap.IsHomogeneous f ℳ 𝒩 0 :=
   Iff.rfl
 
 /-- Quantifier characterization of `ColorAlgebra.IsEvenMultilinear`. -/
@@ -272,7 +223,7 @@ theorem isEvenMultilinear_iff {ℳ : ∀ k, Γ → Submodule R (M k)}
     IsEvenMultilinear ℳ 𝒩 f ↔
       ∀ (γ : ι → Γ) (x : ∀ k, M k),
         (∀ k, x k ∈ ℳ k (γ k)) → f x ∈ 𝒩 (∑ k, γ k) := by
-  simp only [IsEvenMultilinear, isHomogeneousMultilinear_iff, zero_add]
+  simp only [IsEvenMultilinear, MultilinearMap.isHomogeneous_def, add_zero]
 
 /-- Apply an even multilinear map to homogeneous inputs. -/
 theorem IsEvenMultilinear.map_mem {ℳ : ∀ k, Γ → Submodule R (M k)}
@@ -285,14 +236,14 @@ theorem IsEvenMultilinear.map_mem {ℳ : ∀ k, Γ → Submodule R (M k)}
 theorem isEvenMultilinear_zero (ℳ : ∀ k, Γ → Submodule R (M k))
     (𝒩 : Γ → Submodule R N) :
     IsEvenMultilinear ℳ 𝒩 (0 : MultilinearMap (RingHom.id R) M N) :=
-  isHomogeneousMultilinear_zero ℳ 𝒩 0
+  MultilinearMap.isHomogeneous_zero ℳ 𝒩 0
 
 /-- The sum of two even multilinear maps is even. -/
 theorem IsEvenMultilinear.add {ℳ : ∀ k, Γ → Submodule R (M k)}
     {𝒩 : Γ → Submodule R N} {f g : MultilinearMap (RingHom.id R) M N}
     (hf : IsEvenMultilinear ℳ 𝒩 f) (hg : IsEvenMultilinear ℳ 𝒩 g) :
     IsEvenMultilinear ℳ 𝒩 (f + g) :=
-  IsHomogeneousMultilinear.add hf hg
+  MultilinearMap.IsHomogeneous.add hf hg
 
 end HomogeneousMultilinear
 
@@ -303,18 +254,11 @@ variable {R Γ ι : Type*} {M : ι → Type*} {N : Type*}
   [∀ k, AddCommMonoid (M k)] [∀ k, Module R (M k)]
   [AddCommMonoid N] [Module R N]
 
-/-- A scalar multiple of a homogeneous multilinear map has the same degree. -/
-theorem IsHomogeneousMultilinear.smul {ℳ : ∀ k, Γ → Submodule R (M k)}
-    {𝒩 : Γ → Submodule R N} {d : Γ} {f : MultilinearMap (RingHom.id R) M N}
-    (hf : IsHomogeneousMultilinear ℳ 𝒩 d f) (r : R) :
-    IsHomogeneousMultilinear ℳ 𝒩 d (r • f) :=
-  TauCeti.MultilinearMap.IsHomogeneous.smul hf r
-
 /-- A scalar multiple of an even multilinear map is even. -/
 theorem IsEvenMultilinear.smul {ℳ : ∀ k, Γ → Submodule R (M k)}
     {𝒩 : Γ → Submodule R N} {f : MultilinearMap (RingHom.id R) M N}
     (hf : IsEvenMultilinear ℳ 𝒩 f) (r : R) : IsEvenMultilinear ℳ 𝒩 (r • f) :=
-  IsHomogeneousMultilinear.smul hf r
+  MultilinearMap.IsHomogeneous.smul hf r
 
 end HomogeneousMultilinearSmul
 
@@ -325,32 +269,18 @@ variable {R Γ ι : Type*} {M : ι → Type*} {N : Type*}
   [∀ k, AddCommMonoid (M k)] [∀ k, Module R (M k)]
   [AddCommGroup N] [Module R N]
 
-/-- The negation of a homogeneous multilinear map has the same degree. -/
-theorem IsHomogeneousMultilinear.neg {ℳ : ∀ k, Γ → Submodule R (M k)}
-    {𝒩 : Γ → Submodule R N} {d : Γ} {f : MultilinearMap (RingHom.id R) M N}
-    (hf : IsHomogeneousMultilinear ℳ 𝒩 d f) :
-    IsHomogeneousMultilinear ℳ 𝒩 d (-f) :=
-  TauCeti.MultilinearMap.IsHomogeneous.neg hf
-
-/-- The difference of two degree-`d` homogeneous multilinear maps has degree `d`. -/
-theorem IsHomogeneousMultilinear.sub {ℳ : ∀ k, Γ → Submodule R (M k)}
-    {𝒩 : Γ → Submodule R N} {d : Γ} {f g : MultilinearMap (RingHom.id R) M N}
-    (hf : IsHomogeneousMultilinear ℳ 𝒩 d f) (hg : IsHomogeneousMultilinear ℳ 𝒩 d g) :
-    IsHomogeneousMultilinear ℳ 𝒩 d (f - g) :=
-  TauCeti.MultilinearMap.IsHomogeneous.sub hf hg
-
 /-- The negation of an even multilinear map is even. -/
 theorem IsEvenMultilinear.neg {ℳ : ∀ k, Γ → Submodule R (M k)}
     {𝒩 : Γ → Submodule R N} {f : MultilinearMap (RingHom.id R) M N}
     (hf : IsEvenMultilinear ℳ 𝒩 f) : IsEvenMultilinear ℳ 𝒩 (-f) :=
-  IsHomogeneousMultilinear.neg hf
+  MultilinearMap.IsHomogeneous.neg hf
 
 /-- The difference of two even multilinear maps is even. -/
 theorem IsEvenMultilinear.sub {ℳ : ∀ k, Γ → Submodule R (M k)}
     {𝒩 : Γ → Submodule R N} {f g : MultilinearMap (RingHom.id R) M N}
     (hf : IsEvenMultilinear ℳ 𝒩 f) (hg : IsEvenMultilinear ℳ 𝒩 g) :
     IsEvenMultilinear ℳ 𝒩 (f - g) :=
-  IsHomogeneousMultilinear.sub hf hg
+  MultilinearMap.IsHomogeneous.sub hf hg
 
 end HomogeneousMultilinearNeg
 
@@ -605,7 +535,7 @@ variable {R I M N P : Type*} [Semiring R]
 /-- Restriction of an even linear map `f : M →ₗ[R] N` to the `i`-th homogeneous piece. -/
 def IsEvenLinear.pieceMap {f : M →ₗ[R] N} (hf : IsEvenLinear ℳ 𝒩 f) (i : I) :
     ℳ i →ₗ[R] 𝒩 i :=
-  (f.comp (ℳ i).subtype).codRestrict (𝒩 i) fun x ↦ hf x.2
+  (f.comp (ℳ i).subtype).codRestrict (𝒩 i) fun x ↦ hf x.property
 
 /-- Pointwise coercion of `IsEvenLinear.pieceMap`. -/
 @[simp, grind =]
@@ -645,7 +575,7 @@ theorem isEvenLinear_iff_decompose_apply {f : M →ₗ[R] N} :
   have hi := h i x
   rw [DirectSum.decompose_of_mem_same ℳ hx] at hi
   rw [← hi]
-  exact (DirectSum.decompose 𝒩 (f x) i).2
+  exact (DirectSum.decompose 𝒩 (f x) i).property
 
 /-- Componentwise injectivity characterization for an even linear map. -/
 theorem IsEvenLinear.injective_iff_piece {f : M →ₗ[R] N} (hf : IsEvenLinear ℳ 𝒩 f) :
@@ -664,7 +594,7 @@ theorem IsEvenLinear.surjective_iff_piece {f : M →ₗ[R] N} (hf : IsEvenLinear
   refine ⟨fun hsurj i y ↦ ?_, fun hsurj y ↦ ?_⟩
   · obtain ⟨x₀, hx₀⟩ := hsurj y
     refine ⟨DirectSum.decompose ℳ x₀ i, Subtype.ext ?_⟩
-    rw [pieceMap_apply, ← hf.decompose_apply, hx₀, DirectSum.decompose_of_mem_same 𝒩 y.2]
+    rw [pieceMap_apply, ← hf.decompose_apply, hx₀, DirectSum.decompose_of_mem_same 𝒩 y.property]
   · classical
     choose sec hsec using hsurj
     refine ⟨∑ i ∈ (DirectSum.decompose 𝒩 y).support, (sec i (DirectSum.decompose 𝒩 y i) : M),
@@ -687,9 +617,9 @@ theorem IsEvenLinear.surjective_iff_map_eq {f : M →ₗ[R] N} (hf : IsEvenLinea
   · intro h
     refine le_antisymm (Submodule.map_le_iff_le_comap.mpr fun _ hx ↦ hf hx) fun y hy ↦ ?_
     obtain ⟨x, hx⟩ := h ⟨y, hy⟩
-    exact ⟨x, x.2, congrArg Subtype.val hx⟩
+    exact ⟨x, x.property, congrArg Subtype.val hx⟩
   · intro h y
-    have hy : (y : N) ∈ (ℳ i).map f := by rw [h]; exact y.2
+    have hy : (y : N) ∈ (ℳ i).map f := by rw [h]; exact y.property
     obtain ⟨x, hx, hfx⟩ := Submodule.mem_map.mp hy
     exact ⟨⟨x, hx⟩, Subtype.ext hfx⟩
 
@@ -700,7 +630,7 @@ theorem IsEvenLinear.surjective_on_piece {f : M →ₗ[R] N} (hf : IsEvenLinear 
     ∀ i : I, ∀ y ∈ 𝒩 i, ∃ x ∈ ℳ i, f x = y := by
   intro i y hy
   obtain ⟨x, hx⟩ := (hf.surjective_iff_piece.mp hsurj) i ⟨y, hy⟩
-  exact ⟨x, x.2, congrArg Subtype.val hx⟩
+  exact ⟨x, x.property, congrArg Subtype.val hx⟩
 
 /-- The inverse of an even linear equivalence between internally decomposed modules is even. -/
 theorem IsEvenLinear.symm_of_linearEquiv {e : M ≃ₗ[R] N}
@@ -760,7 +690,7 @@ theorem isEvenLinear_linearEquiv_iff_pieceEquiv {e : M ≃ₗ[R] N} :
     · exact he.surjective_iff_piece.mp e.surjective i
   · intro h i x hx
     obtain ⟨eᵢ, hei⟩ := h i
-    have hmem := (eᵢ ⟨x, hx⟩).2
+    have hmem := (eᵢ ⟨x, hx⟩).property
     change e x ∈ 𝒩 i
     rw [← hei ⟨x, hx⟩]
     exact hmem
@@ -798,7 +728,7 @@ theorem transportGrading_def (ℳ : I → Submodule R M) (e : M ≃ₗ[R] N) (i 
 @[simp, grind =]
 theorem mem_transportGrading_iff (ℳ : I → Submodule R M) (e : M ≃ₗ[R] N) {i : I} {y : N} :
     y ∈ transportGrading ℳ e i ↔ e.symm y ∈ ℳ i := by
-  simp only [transportGrading, Submodule.mem_map, LinearEquiv.coe_coe]
+  simp only [transportGrading, Submodule.mem_map, LinearEquiv.coe_toLinearMap]
   exact ⟨fun ⟨x, hx, hxy⟩ ↦ by rwa [← hxy, e.symm_apply_apply],
     fun hy ↦ ⟨e.symm y, hy, e.apply_symm_apply y⟩⟩
 
@@ -831,7 +761,7 @@ theorem decompose_transportGrading [DecidableEq I]
   have hshift := DirectSum.map_decompose_shift ℳ (transportGrading ℳ e)
     e.toLinearMap.toAddMonoidHom id Function.injective_id
     (fun j x hx ↦ Submodule.mem_map_of_mem hx) i (e.symm y)
-  simpa only [LinearMap.toAddMonoidHom_coe, LinearEquiv.coe_coe,
+  simpa only [LinearMap.toAddMonoidHom_coe, LinearEquiv.coe_toLinearMap,
     LinearEquiv.apply_symm_apply, id_eq] using hshift.symm
 
 end TransportGrading
@@ -846,16 +776,15 @@ variable {R Γ ι : Type*} {M M' : ι → Type*} {N Q : Type*}
 
 /-- Precomposing a degree-`d` homogeneous multilinear map with even linear maps preserves degree
 `d`. -/
-theorem IsHomogeneousMultilinear.compLinearMap {ℳ' : ∀ k, Γ → Submodule R (M' k)}
+theorem isHomogeneous_compLinearMap_of_isEvenLinear {ℳ' : ∀ k, Γ → Submodule R (M' k)}
     {ℳ : ∀ k, Γ → Submodule R (M k)} {𝒩 : Γ → Submodule R N} {d : Γ}
     {f : MultilinearMap (RingHom.id R) M N} {g : ∀ k, M' k →ₗ[R] M k}
-    (hf : IsHomogeneousMultilinear ℳ 𝒩 d f) (hg : ∀ k, IsEvenLinear (ℳ' k) (ℳ k) (g k)) :
-    IsHomogeneousMultilinear ℳ' 𝒩 d (f.compLinearMap g) := by
-  have hg' : ∀ k, TauCeti.LinearMap.IsHomogeneous (g k) (ℳ' k) (ℳ k) 0 :=
+    (hf : MultilinearMap.IsHomogeneous f ℳ 𝒩 d) (hg : ∀ k, IsEvenLinear (ℳ' k) (ℳ k) (g k)) :
+    MultilinearMap.IsHomogeneous (f.compLinearMap g) ℳ' 𝒩 d := by
+  have hg' : ∀ k, LinearMap.IsHomogeneous (g k) (ℳ' k) (ℳ k) 0 :=
     fun k ↦ isEvenLinear_iff_isHomogeneous_zero.mp (hg k)
-  change TauCeti.MultilinearMap.IsHomogeneous (f.compLinearMap g) ℳ' 𝒩 d
   simpa only [Finset.sum_const_zero, zero_add] using
-    TauCeti.MultilinearMap.IsHomogeneous.compLinearMap hf hg'
+    MultilinearMap.IsHomogeneous.compLinearMap hf hg'
 
 /-- Precomposing an even multilinear map with even linear maps yields an even multilinear map. -/
 theorem IsEvenMultilinear.compLinearMap {ℳ' : ∀ k, Γ → Submodule R (M' k)}
@@ -863,19 +792,18 @@ theorem IsEvenMultilinear.compLinearMap {ℳ' : ∀ k, Γ → Submodule R (M' k)
     {f : MultilinearMap (RingHom.id R) M N} {g : ∀ k, M' k →ₗ[R] M k}
     (hf : IsEvenMultilinear ℳ 𝒩 f) (hg : ∀ k, IsEvenLinear (ℳ' k) (ℳ k) (g k)) :
     IsEvenMultilinear ℳ' 𝒩 (f.compLinearMap g) :=
-  IsHomogeneousMultilinear.compLinearMap hf hg
+  isHomogeneous_compLinearMap_of_isEvenLinear hf hg
 
 /-- Postcomposing a degree-`d` homogeneous multilinear map with an even linear map preserves
 degree `d`. -/
-theorem IsHomogeneousMultilinear.comp_evenLinear {ℳ : ∀ k, Γ → Submodule R (M k)}
+theorem isHomogeneous_compMultilinearMap_of_isEvenLinear {ℳ : ∀ k, Γ → Submodule R (M k)}
     {𝒩 : Γ → Submodule R N} {𝒬 : Γ → Submodule R Q} {d : Γ}
     {f : MultilinearMap (RingHom.id R) M N} {h : N →ₗ[R] Q}
-    (hh : IsEvenLinear 𝒩 𝒬 h) (hf : IsHomogeneousMultilinear ℳ 𝒩 d f) :
-    IsHomogeneousMultilinear ℳ 𝒬 d (h.compMultilinearMap f) := by
-  have hh' : TauCeti.LinearMap.IsHomogeneous h 𝒩 𝒬 0 :=
+    (hh : IsEvenLinear 𝒩 𝒬 h) (hf : MultilinearMap.IsHomogeneous f ℳ 𝒩 d) :
+    MultilinearMap.IsHomogeneous (h.compMultilinearMap f) ℳ 𝒬 d := by
+  have hh' : LinearMap.IsHomogeneous h 𝒩 𝒬 0 :=
     isEvenLinear_iff_isHomogeneous_zero.mp hh
-  change TauCeti.MultilinearMap.IsHomogeneous (h.compMultilinearMap f) ℳ 𝒬 d
-  simpa only [add_zero] using TauCeti.LinearMap.IsHomogeneous.compMultilinearMap hh' hf
+  simpa only [add_zero] using LinearMap.IsHomogeneous.compMultilinearMap hh' hf
 
 /-- Postcomposing an even multilinear map with an even linear map yields an even multilinear map.
 -/
@@ -884,7 +812,7 @@ theorem IsEvenLinear.compMultilinearMap {ℳ : ∀ k, Γ → Submodule R (M k)}
     {f : MultilinearMap (RingHom.id R) M N} {h : N →ₗ[R] Q}
     (hh : IsEvenLinear 𝒩 𝒬 h) (hf : IsEvenMultilinear ℳ 𝒩 f) :
     IsEvenMultilinear ℳ 𝒬 (h.compMultilinearMap f) :=
-  IsHomogeneousMultilinear.comp_evenLinear hh hf
+  isHomogeneous_compMultilinearMap_of_isEvenLinear hh hf
 
 end MultilinearComposition
 
@@ -936,7 +864,7 @@ noncomputable instance decompositionProdGrading [DecidableEq I]
       decomp (x, v) = DirectSum.lof R I (fun k ↦ prodGrading 𝒢 𝒱 k) i ⟨(x, v), hx, hv⟩ := by
     intro i x v hx hv
     simp only [decomp, LinearMap.add_apply, LinearMap.comp_apply,
-      LinearMap.fst_apply, LinearMap.snd_apply, LinearEquiv.coe_coe]
+      LinearMap.fst_apply, LinearMap.snd_apply, LinearEquiv.coe_toLinearMap]
     rw [DirectSum.decomposeLinearEquiv_apply_coe 𝒢 i ⟨x, hx⟩,
       DirectSum.decomposeLinearEquiv_apply_coe 𝒱 i ⟨v, hv⟩,
       DirectSum.lmap_lof, DirectSum.lmap_lof, ← map_add]
@@ -1058,7 +986,7 @@ noncomputable instance decompositionPiGrading [DecidableEq I] [Finite ι]
       by_cases hjk : j = k
       · subst hjk
         simpa only [LinearMap.comp_apply, Submodule.coe_subtype, LinearMap.single_apply,
-          Pi.single_eq_same] using x.2
+          Pi.single_eq_same] using x.property
       · simp only [LinearMap.comp_apply, Submodule.coe_subtype, LinearMap.single_apply,
           Pi.single_eq_of_ne hjk]
         exact (ℳ j i).zero_mem
@@ -1070,7 +998,7 @@ noncomputable instance decompositionPiGrading [DecidableEq I] [Finite ι]
     intro i x hx
     have hxk : ∀ k, x k ∈ ℳ k i := mem_piGrading_iff.mp hx
     simp only [decomp, LinearMap.sum_apply, LinearMap.comp_apply, LinearMap.proj_apply,
-      LinearEquiv.coe_coe]
+      LinearEquiv.coe_toLinearMap]
     have hterm : ∀ k : ι,
         DirectSum.lmap (singlePiece k) (DirectSum.decomposeLinearEquiv (ℳ k) (x k)) =
           DirectSum.lof R I (fun j ↦ piGrading ℳ j) i
@@ -1088,13 +1016,13 @@ noncomputable instance decompositionPiGrading [DecidableEq I] [Finite ι]
       rw [mem_piGrading_iff]
       intro j
       by_cases hjk : j = k
-      · subst hjk; simp [y.2]
+      · subst hjk; simp [y.property]
       · simp [Pi.single_eq_of_ne hjk]
     simp only [LinearMap.comp_apply, Submodule.coe_subtype, LinearMap.id_apply]
     rw [hmem i _ hsingle, DirectSum.coeLinearMap_lof]
   · refine DirectSum.linearMap_ext R fun i ↦ LinearMap.ext fun p ↦ ?_
     simp only [LinearMap.comp_apply, DirectSum.coeLinearMap_lof, LinearMap.id_apply]
-    exact hmem i (p : ∀ k, M k) p.2
+    exact hmem i (p : ∀ k, M k) p.property
 
 /-- Coordinate `k` of the degree-`i` homogeneous component of `x : ∀ k, M k` under `piGrading`. -/
 @[simp, grind =]
@@ -1174,7 +1102,7 @@ private noncomputable def decompositionIntAxisGrading :
         LinearMap.add_apply, LinearMap.id_apply]
       by_cases ha0 : a = 0
       · subst ha0
-        have hy2 : (y : ℤ × ℤ).2 = 0 := mem_intAxisGrading_zero.mp y.2
+        have hy2 : (y : ℤ × ℤ).2 = 0 := mem_intAxisGrading_zero.mp y.property
         have h0 : ((LinearMap.inl ℤ ℤ ℤ).comp (LinearMap.fst ℤ ℤ ℤ)).codRestrict
             (intAxisGrading 0) (fun _ ↦ mem_intAxisGrading_zero.mpr rfl) (y : ℤ × ℤ) = y :=
           Subtype.ext (Prod.ext rfl hy2.symm)
@@ -1184,7 +1112,7 @@ private noncomputable def decompositionIntAxisGrading :
         rw [h0, h1, map_zero, add_zero]
       · by_cases ha1 : a = 1
         · subst ha1
-          have hy1 : (y : ℤ × ℤ).1 = 0 := mem_intAxisGrading_one.mp y.2
+          have hy1 : (y : ℤ × ℤ).1 = 0 := mem_intAxisGrading_one.mp y.property
           have h0 : ((LinearMap.inl ℤ ℤ ℤ).comp (LinearMap.fst ℤ ℤ ℤ)).codRestrict
               (intAxisGrading 0) (fun _ ↦ mem_intAxisGrading_zero.mpr rfl) (y : ℤ × ℤ) = 0 :=
             Subtype.ext (Prod.ext hy1 rfl)
@@ -1194,7 +1122,7 @@ private noncomputable def decompositionIntAxisGrading :
           rw [h0, h1, map_zero, zero_add]
         · have hybot : intAxisGrading a = ⊥ := by simp [intAxisGrading, ha0, ha1]
           have hy0 : y = 0 := Subtype.ext (by
-            have hy' : (y : ℤ × ℤ) ∈ intAxisGrading a := y.2
+            have hy' : (y : ℤ × ℤ) ∈ intAxisGrading a := y.property
             change (y : ℤ × ℤ) ∈ (⊥ : Submodule ℤ (ℤ × ℤ)) at *
             rw [← hybot]
             exact hy')

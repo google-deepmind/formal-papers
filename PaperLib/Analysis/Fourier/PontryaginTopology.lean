@@ -94,13 +94,13 @@ Fourier transforms `l1FourierTransform m f` for all `m`-integrable `f : G → �
 @[instance_reducible]
 def weakStarTopology [MeasurableSpace G] (m : Measure G) : TopologicalSpace (PontryaginDual G) :=
   ⨅ f : {f : G → ℂ // Integrable f m},
-    TopologicalSpace.induced (l1FourierTransform m f.1) inferInstance
+    TopologicalSpace.induced (l1FourierTransform m f.val) inferInstance
 
 /-- Definitional unfolding of `weakStarTopology`. -/
 theorem weakStarTopology_def [MeasurableSpace G] (m : Measure G) :
     weakStarTopology m =
       ⨅ f : {f : G → ℂ // Integrable f m},
-        TopologicalSpace.induced (l1FourierTransform m f.1) inferInstance :=
+        TopologicalSpace.induced (l1FourierTransform m f.val) inferInstance :=
   rfl
 
 /-- The uniform-on-`K` open ball of radius `ε` centered at `γ₀` in `PontryaginDual G`. -/
@@ -167,7 +167,7 @@ variable {G : Type*} [Monoid G] [TopologicalSpace G]
 theorem isOpen_compactBall (γ₀ : PontryaginDual G) {K : Set G} (hK : IsCompact K) (ε : ℝ) :
     IsOpen (compactBall γ₀ K ε) := by
   have hU : IsOpen {z : Circle | ‖(z : ℂ) - 1‖ < ε} :=
-    isOpen_lt (continuous_subtype_val.sub continuous_const).norm continuous_const
+    isOpen_lt (continuous_subtypeVal.sub continuous_const).norm continuous_const
   have hS : IsOpen {χ : PontryaginDual G | Set.MapsTo χ K {z : Circle | ‖(z : ℂ) - 1‖ < ε}} :=
     isOpen_induced (ContinuousMap.isOpen_setOfPred_mapsTo hK hU)
   have hpre : compactBall γ₀ K ε =
@@ -283,7 +283,7 @@ theorem integrable_mul_star_char [BorelSpace G] {m : Measure G} {f : G → ℂ} 
     (γ : PontryaginDual G) :
     Integrable (fun x ↦ f x * star (γ x : ℂ)) m := by
   have hcont : Continuous (fun x : G ↦ star (γ x : ℂ)) :=
-    continuous_star.comp (continuous_subtype_val.comp (map_continuous γ))
+    continuous_star.comp (continuous_subtypeVal.comp (map_continuous γ))
   refine hf.norm.mono' (hf.aestronglyMeasurable.mul hcont.aestronglyMeasurable) ?_
   filter_upwards with x
   rw [norm_mul, norm_star, Circle.norm_coe, mul_one]
@@ -461,7 +461,7 @@ private theorem exists_continuous_hasCompactSupport_l1FourierTransform_ne_zero
   let f : G → ℂ := fun x ↦ (g x : ℂ) * (γ₀ x : ℂ)
   have hf_cont : Continuous f :=
     (Complex.continuous_ofReal.comp g.continuous).mul
-      (continuous_subtype_val.comp (map_continuous γ₀))
+      (continuous_subtypeVal.comp (map_continuous γ₀))
   have hf_supp : HasCompactSupport f := by
     refine HasCompactSupport.of_support_subset_isCompact hg_supp ?_
     intro x hx
@@ -593,7 +593,7 @@ theorem compactBall_mem_nhds_weakStarTopology (m : Measure G) [m.IsHaarMeasure]
       eventually_integral_norm_translate_sub_lt m hf_cont hf_supp z hδ
     have h2 : ∀ᶠ y in 𝓝 z, ‖(γ₀ y : ℂ) - (γ₀ z : ℂ)‖ < ε / 4 := by
       have hc0 : Continuous (fun y : G ↦ ‖(γ₀ y : ℂ) - (γ₀ z : ℂ)‖) :=
-        ((continuous_subtype_val.comp (map_continuous γ₀)).sub continuous_const).norm
+        ((continuous_subtypeVal.comp (map_continuous γ₀)).sub continuous_const).norm
       exact hc0.continuousAt.eventually
         (isOpen_Iio.mem_nhds (by simpa using show 0 < ε / 4 by positivity))
     obtain ⟨W, hW_sub, hW_open, hzW⟩ := mem_nhds_iff.mp (h1.and h2)
@@ -611,7 +611,7 @@ theorem compactBall_mem_nhds_weakStarTopology (m : Measure G) [m.IsHaarMeasure]
       rw [weakStarTopology_def]
       exact (@continuous_iff_le_induced _ _ _ _ _).mpr
         (iInf_le (fun h : {h : G → ℂ // Integrable h m} ↦
-          TopologicalSpace.induced (l1FourierTransform m h.1) inferInstance) ⟨g, hg⟩)
+          TopologicalSpace.induced (l1FourierTransform m h.val) inferInstance) ⟨g, hg⟩)
     have hball : IsOpen (Metric.ball (l1FourierTransform m g γ₀) r) := Metric.isOpen_ball
     have heq : {γ : PontryaginDual G | ‖l1FourierTransform m g γ - l1FourierTransform m g γ₀‖ < r} =
         l1FourierTransform m g ⁻¹' Metric.ball (l1FourierTransform m g γ₀) r := by
@@ -712,7 +712,7 @@ theorem weakStarTopology_eq_compactOpen (m : Measure G) [m.IsHaarMeasure] [m.Reg
     exact Filter.mem_of_superset (compactBall_mem_nhds_weakStarTopology m γ₀ hK hε) hball
   · rw [weakStarTopology_def]
     refine le_iInf fun f ↦ ?_
-    exact continuous_iff_le_induced.mp (continuous_l1FourierTransform f.2)
+    exact continuous_iff_le_induced.mp (continuous_l1FourierTransform f.property)
 
 /-- The family `compactBallBasis G` of uniform-on-compacts balls is a topological basis for
 `weakStarTopology m` on a locally compact Hausdorff abelian group with regular Haar measure. -/

@@ -39,6 +39,11 @@ the untruncated function.
   with i.i.d. Rademacher coordinates and `f x = max (x 0) (x 1)`.
 * `ProbabilityTheory.subgaussian_convex_lipschitz_tail_decay`: asymptotic decay of the
   concentration tail upper bound.
+
+## References
+
+* Wei-Kuo Chen, Arnab Sen, Qiang Wu, *Joint parameter estimations for spin glasses*,
+  arXiv:2406.10760 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -263,7 +268,7 @@ private lemma lintegral_exp_trunc_sq_le
 
 private lemma exp_one_third_le_two : Real.exp (1 / 3) ≤ 2 := by
   have hcub : (Real.exp (1 / 3)) ^ 3 ≤ 2 ^ 3 := by
-    rw [← Real.exp_nat_mul]; norm_num; linarith [Real.exp_one_lt_d9]
+    rw [← Real.exp_natCast_mul]; norm_num; linarith [Real.exp_one_lt_d9]
   nlinarith [Real.exp_pos (1 / 3 : ℝ), sq_nonneg (Real.exp (1 / 3) - 2)]
 
 private lemma lintegral_exp_sum_trunc_sq_le
@@ -305,7 +310,7 @@ private lemma lintegral_exp_sum_trunc_sq_le
     _ = ENNReal.ofReal (∏ _i : ι, Real.exp (1 / (3 * d))) :=
         (ENNReal.ofReal_prod_of_nonneg fun _ _ ↦ (Real.exp_pos _).le).symm
     _ = ENNReal.ofReal (Real.exp (1 / 3)) := by
-        rw [Finset.prod_const, Finset.card_univ, ← Real.exp_nat_mul]
+        rw [Finset.prod_const, Finset.card_univ, ← Real.exp_natCast_mul]
         congr 2; simp only [d]; field_simp [hd_pos.ne']
     _ ≤ ENNReal.ofReal 2 := ENNReal.ofReal_le_ofReal exp_one_third_le_two
 
@@ -413,19 +418,19 @@ section ConvexConcentration
 private lemma half_lt_log_two : (1 / 2 : ℝ) < Real.log 2 := by
   rw [Real.lt_log_iff_exp_lt zero_lt_two]
   have hsq : (Real.exp (1 / 2)) ^ 2 < 2 ^ 2 := by
-    rw [← Real.exp_nat_mul]; norm_num; linarith [Real.exp_one_lt_d9]
+    rw [← Real.exp_natCast_mul]; norm_num; linarith [Real.exp_one_lt_d9]
   nlinarith [Real.exp_pos (1 / 2 : ℝ)]
 
 private lemma log_three_lt_two : Real.log 3 < 2 := by
   rw [Real.log_lt_iff_lt_exp (by norm_num : (0 : ℝ) < 3)]
   have h2 : (2 : ℝ) < Real.exp 1 := by linarith [Real.exp_one_gt_d9]
-  have hsq : Real.exp 2 = (Real.exp 1) ^ 2 := by rw [← Real.exp_nat_mul]; norm_num
+  have hsq : Real.exp 2 = (Real.exp 1) ^ 2 := by rw [← Real.exp_natCast_mul]; norm_num
   nlinarith
 
 private lemma six_mul_exp_neg_three_lt_half : 6 * Real.exp (-3) < 1 / 2 := by
   have h1 : (2.7 : ℝ) < Real.exp 1 := by linarith [Real.exp_one_gt_d9]
   have h3 : (12 : ℝ) < Real.exp 3 := by
-    have he3 : Real.exp 3 = (Real.exp 1) ^ 3 := by rw [← Real.exp_nat_mul]; norm_num
+    have he3 : Real.exp 3 = (Real.exp 1) ^ 3 := by rw [← Real.exp_natCast_mul]; norm_num
     rw [he3]; nlinarith [sq_nonneg (Real.exp 1)]
   rw [Real.exp_neg]
   have hpos : 0 < Real.exp 3 := Real.exp_pos 3

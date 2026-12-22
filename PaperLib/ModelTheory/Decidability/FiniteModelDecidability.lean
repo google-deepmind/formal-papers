@@ -45,6 +45,11 @@ and applying Post's theorem), and derives four finite-model obstructions:
   `FirstOrder.Language.Theory.not_interprets_completeTheory_bool_order_theoryR`,
   `FirstOrder.Language.Theory.not_piecewiseInterprets_completeTheory_bool_order_theoryR`:
   concrete nontrivial witnesses on `Bool` with `Language.orderStructure Bool`.
+
+## References
+
+* Fedor Pakhomov, Juvenal Murwanashyaka, Albert Visser, *There are no minimal essentially
+  undecidable Theories*, arXiv:2207.08174 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -262,13 +267,13 @@ private abbrev LFin {L : Language.{0, 0}} (SF : Finset (Σ n, L.Functions n))
 private instance instFiniteLFinFuncs {L : Language.{0, 0}} (SF : Finset (Σ n, L.Functions n))
     (SR : Finset (Σ n, L.Relations n)) : Finite (Σ n, (LFin SF SR).Functions n) := by
   classical
-  refine Finite.of_injective (fun ⟨n, f⟩ ↦ (⟨⟨n, f.1⟩, f.2⟩ : SF)) ?_
+  refine Finite.of_injective (fun ⟨n, f⟩ ↦ (⟨⟨n, f.val⟩, f.property⟩ : SF)) ?_
   rintro ⟨n₁, f₁, h₁⟩ ⟨n₂, f₂, h₂⟩ h; cases h; rfl
 
 private instance instFiniteLFinRels {L : Language.{0, 0}} (SF : Finset (Σ n, L.Functions n))
     (SR : Finset (Σ n, L.Relations n)) : Finite (Σ n, (LFin SF SR).Relations n) := by
   classical
-  refine Finite.of_injective (fun ⟨n, R⟩ ↦ (⟨⟨n, R.1⟩, R.2⟩ : SR)) ?_
+  refine Finite.of_injective (fun ⟨n, R⟩ ↦ (⟨⟨n, R.val⟩, R.property⟩ : SR)) ?_
   rintro ⟨n₁, R₁, h₁⟩ ⟨n₂, R₂, h₂⟩ h; cases h; rfl
 
 private instance instFiniteLPlusFuncs {L : Language.{0, 0}} (SF : Finset (Σ n, L.Functions n))
@@ -348,10 +353,10 @@ private noncomputable def plusStruct {L : Language.{0, 0}} (M : Type*) [L.Struct
     (SF : Finset (Σ n, L.Functions n)) (SR : Finset (Σ n, L.Relations n)) :
     (LPlus SF SR).Structure M where
   funMap {_} f xs := match f with
-    | .inl f₀ => Structure.funMap f₀.1 xs
+    | .inl f₀ => Structure.funMap f₀.val xs
     | .inr _ => Classical.arbitrary M
   RelMap {_} R xs := match R with
-    | .inl R₀ => Structure.RelMap R₀.1 xs
+    | .inl R₀ => Structure.RelMap R₀.val xs
     | .inr r => r.elim
 
 private lemma trimStruct_funMap_pos {L : Language.{0, 0}} (M : Type*) [L.Structure M]
@@ -380,7 +385,7 @@ private lemma trimStruct_relMap {L : Language.{0, 0}} (M : Type*) [L.Structure M
 private lemma plusStruct_funMap_inl {L : Language.{0, 0}} (M : Type*) [L.Structure M]
     [Nonempty M] (SF : Finset (Σ n, L.Functions n)) (SR : Finset (Σ n, L.Relations n))
     {n : ℕ} (f : (LFin SF SR).Functions n) (xs : Fin n → M) :
-    @Structure.funMap _ M (plusStruct M SF SR) n (inlFun f) xs = Structure.funMap f.1 xs :=
+    @Structure.funMap _ M (plusStruct M SF SR) n (inlFun f) xs = Structure.funMap f.val xs :=
   rfl
 
 private lemma plusStruct_funMap_inr {L : Language.{0, 0}} (M : Type*) [L.Structure M]
@@ -392,7 +397,7 @@ private lemma plusStruct_funMap_inr {L : Language.{0, 0}} (M : Type*) [L.Structu
 private lemma plusStruct_relMap_inl {L : Language.{0, 0}} (M : Type*) [L.Structure M]
     [Nonempty M] (SF : Finset (Σ n, L.Functions n)) (SR : Finset (Σ n, L.Relations n))
     {n : ℕ} (R : (LFin SF SR).Relations n) (xs : Fin n → M) :
-    @Structure.RelMap _ M (plusStruct M SF SR) n (inlRel R) xs ↔ Structure.RelMap R.1 xs :=
+    @Structure.RelMap _ M (plusStruct M SF SR) n (inlRel R) xs ↔ Structure.RelMap R.val xs :=
   Iff.rfl
 
 private lemma collapseTerm_realize {L : Language.{0, 0}}

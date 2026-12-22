@@ -640,21 +640,21 @@ theorem exists_rateDistortionCode_seq_of_finite_coupling
     exact (inv_mul_le_iff₀ hL₀_pos).mp hC₀_avg
   let eM (m : ℕ) : (Fin (m / L₀) → Fin M₀) ≃ Fin (M₀ ^ (m / L₀)) :=
     Fintype.equivFinOfCardEq (by simp)
-  have hcoord_lt : ∀ (m : ℕ) (b : Fin (m / L₀)) (i : Fin L₀), b.1 * L₀ + i.1 < m :=
+  have hcoord_lt : ∀ (m : ℕ) (b : Fin (m / L₀)) (i : Fin L₀), b.val * L₀ + i.val < m :=
     fun m b i ↦ by
-      have h1 : b.1 * L₀ + i.1 < (b.1 + 1) * L₀ := by
+      have h1 : b.val * L₀ + i.val < (b.val + 1) * L₀ := by
         rw [add_mul, one_mul]; exact Nat.add_lt_add_left i.isLt _
-      have h2 : (b.1 + 1) * L₀ ≤ (m / L₀) * L₀ := Nat.mul_le_mul_right L₀ b.isLt
+      have h2 : (b.val + 1) * L₀ ≤ (m / L₀) * L₀ := Nat.mul_le_mul_right L₀ b.isLt
       exact lt_of_lt_of_le (lt_of_lt_of_le h1 h2) (Nat.div_mul_le_self m L₀)
   let chunk (m : ℕ) (x : Fin m → A) (b : Fin (m / L₀)) : Fin L₀ → A :=
-    fun i ↦ x ⟨b.1 * L₀ + i.1, hcoord_lt m b i⟩
+    fun i ↦ x ⟨b.val * L₀ + i.val, hcoord_lt m b i⟩
   let M : ℕ → ℕ := fun m ↦ M₀ ^ (m / L₀)
   let C : ∀ m, RateDistortionCode A A m (M m) := fun m ↦
     { encoder := fun x ↦ eM m (fun b ↦ C₀.encode (chunk m x b))
       decoder := fun idx t ↦
-        if ht : t.1 < (m / L₀) * L₀ then
-          C₀.decode ((eM m).symm idx ⟨t.1 / L₀, (Nat.div_lt_iff_lt_mul hL₀).mpr ht⟩)
-            ⟨t.1 % L₀, Nat.mod_lt t.1 hL₀⟩
+        if ht : t.val < (m / L₀) * L₀ then
+          C₀.decode ((eM m).symm idx ⟨t.val / L₀, (Nat.div_lt_iff_lt_mul hL₀).mpr ht⟩)
+            ⟨t.val % L₀, Nat.mod_lt t.val hL₀⟩
         else y₀
       measurable_encoder := by
         have hchunk_meas : ∀ b : Fin (m / L₀), Measurable (fun x : Fin m → A ↦ chunk m x b) :=
@@ -705,31 +705,33 @@ theorem exists_rateDistortionCode_seq_of_finite_coupling
       refine (Measure.pi_eq fun s hs ↦ ?_).symm
       rw [Measure.map_apply hchunk_meas (MeasurableSet.univ_pi hs)]
       let T : Fin m → Set A := fun t ↦
-        if h : b.1 * L₀ ≤ t.1 ∧ t.1 - b.1 * L₀ < L₀ then s ⟨t.1 - b.1 * L₀, h.2⟩ else Set.univ
+        if h : b.val * L₀ ≤ t.val ∧ t.val - b.val * L₀ < L₀ then
+          s ⟨t.val - b.val * L₀, h.2⟩
+        else Set.univ
       have hpre : (fun x : Fin m → A ↦ chunk m x b) ⁻¹' Set.univ.pi s = Set.univ.pi T := by
         ext x
         simp only [Set.mem_preimage, Set.mem_pi, Set.mem_univ, forall_true_left, chunk, T]
         constructor
         · intro hx t
           split_ifs with h
-          · let i : Fin L₀ := ⟨t.1 - b.1 * L₀, h.2⟩
-            have hi_eq : (⟨b.1 * L₀ + i.1, hcoord_lt m b i⟩ : Fin m) = t :=
+          · let i : Fin L₀ := ⟨t.val - b.val * L₀, h.2⟩
+            have hi_eq : (⟨b.val * L₀ + i.val, hcoord_lt m b i⟩ : Fin m) = t :=
               Fin.ext (Nat.add_sub_of_le h.1)
             simpa [hi_eq] using hx i
           · exact Set.mem_univ _
         · intro hx i
-          have h1 : b.1 * L₀ ≤ (⟨b.1 * L₀ + i.1, hcoord_lt m b i⟩ : Fin m).1 :=
+          have h1 : b.val * L₀ ≤ (⟨b.val * L₀ + i.val, hcoord_lt m b i⟩ : Fin m).val :=
             Nat.le_add_right _ _
-          have h2 : (⟨b.1 * L₀ + i.1, hcoord_lt m b i⟩ : Fin m).1 - b.1 * L₀ < L₀ := by
+          have h2 : (⟨b.val * L₀ + i.val, hcoord_lt m b i⟩ : Fin m).val - b.val * L₀ < L₀ := by
             dsimp only; rw [Nat.add_sub_cancel_left]; exact i.isLt
-          have ht := hx ⟨b.1 * L₀ + i.1, hcoord_lt m b i⟩
+          have ht := hx ⟨b.val * L₀ + i.val, hcoord_lt m b i⟩
           split_ifs at ht with h_cond
-          · have hi_ext : (⟨(b.1 * L₀ + i.1) - b.1 * L₀, h_cond.2⟩ : Fin L₀) = i :=
+          · have hi_ext : (⟨(b.val * L₀ + i.val) - b.val * L₀, h_cond.2⟩ : Fin L₀) = i :=
               Fin.ext (Nat.add_sub_cancel_left _ _)
             simpa [hi_ext] using ht
           · exact absurd ⟨h1, h2⟩ h_cond
       rw [hpre, Measure.pi_pi]
-      let p : Fin m → Prop := fun t ↦ b.1 * L₀ ≤ t.1 ∧ t.1 - b.1 * L₀ < L₀
+      let p : Fin m → Prop := fun t ↦ b.val * L₀ ≤ t.val ∧ t.val - b.val * L₀ < L₀
       rw [← Finset.prod_filter_mul_prod_filter_not Finset.univ p fun t ↦ μ (T t)]
       have hother : ∏ t ∈ Finset.univ.filter (fun t ↦ ¬ p t), μ (T t) = 1 := by
         refine Finset.prod_eq_one fun t ht ↦ ?_
@@ -740,59 +742,60 @@ theorem exists_rateDistortionCode_seq_of_finite_coupling
         · exact measure_univ
       rw [hother, mul_one]
       symm
-      refine Finset.prod_bij (fun (i : Fin L₀) _ ↦ (⟨b.1 * L₀ + i.1, hcoord_lt m b i⟩ : Fin m))
+      refine Finset.prod_bij (fun (i : Fin L₀) _ ↦ (⟨b.val * L₀ + i.val, hcoord_lt m b i⟩ : Fin m))
         (fun i _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, Nat.le_add_right _ _, by
           dsimp only; rw [Nat.add_sub_cancel_left]; exact i.isLt⟩)
         (fun i₁ _ i₂ _ h ↦ Fin.ext (Nat.add_left_cancel (congrArg Fin.val h)))
         (fun t ht ↦ by
           have hp : p t := (Finset.mem_filter.mp ht).2
-          refine ⟨⟨t.1 - b.1 * L₀, hp.2⟩, Finset.mem_univ _, Fin.ext (Nat.add_sub_of_le hp.1)⟩)
+          refine ⟨⟨t.val - b.val * L₀, hp.2⟩, Finset.mem_univ _, Fin.ext (Nat.add_sub_of_le hp.1)⟩)
         (fun i _ ↦ ?_)
-      have h1 : b.1 * L₀ ≤ b.1 * L₀ + i.1 := Nat.le_add_right _ _
-      have h2 : (b.1 * L₀ + i.1) - b.1 * L₀ < L₀ := by
+      have h1 : b.val * L₀ ≤ b.val * L₀ + i.val := Nat.le_add_right _ _
+      have h2 : (b.val * L₀ + i.val) - b.val * L₀ < L₀ := by
         rw [Nat.add_sub_cancel_left]; exact i.isLt
       dsimp only [T]
       split_ifs with h_cond
-      · have hi_ext : (⟨(b.1 * L₀ + i.1) - b.1 * L₀, h_cond.2⟩ : Fin L₀) = i :=
+      · have hi_ext : (⟨(b.val * L₀ + i.val) - b.val * L₀, h_cond.2⟩ : Fin L₀) = i :=
           Fin.ext (Nat.add_sub_cancel_left _ _)
         rw [hi_ext]
       · exact absurd ⟨h1, h2⟩ h_cond
     have hdec_tile : ∀ (x : Fin m → A) (b : Fin q) (i : Fin L₀),
-        (C m).decoder ((C m).encoder x) ⟨b.1 * L₀ + i.1, hcoord_lt m b i⟩ =
+        (C m).decoder ((C m).encoder x) ⟨b.val * L₀ + i.val, hcoord_lt m b i⟩ =
           C₀.reconstruct (chunk m x b) i := by
       intro x b i
-      have hlt : b.1 * L₀ + i.1 < q * L₀ := by
-        have h1 : b.1 * L₀ + i.1 < (b.1 + 1) * L₀ := by
+      have hlt : b.val * L₀ + i.val < q * L₀ := by
+        have h1 : b.val * L₀ + i.val < (b.val + 1) * L₀ := by
           rw [add_mul, one_mul]; exact Nat.add_lt_add_left i.isLt _
         exact lt_of_lt_of_le h1 (Nat.mul_le_mul_right L₀ b.isLt)
-      have hdiv : (b.1 * L₀ + i.1) / L₀ = b.1 := by
+      have hdiv : (b.val * L₀ + i.val) / L₀ = b.val := by
         rw [Nat.add_comm, Nat.mul_comm, Nat.add_mul_div_left _ _ hL₀,
           Nat.div_eq_of_lt i.isLt, zero_add]
-      have hmod : (b.1 * L₀ + i.1) % L₀ = i.1 := by
+      have hmod : (b.val * L₀ + i.val) % L₀ = i.val := by
         rw [Nat.add_comm, Nat.mul_comm, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt i.isLt]
       dsimp only [C]
       split_ifs with h_lt
       · rw [Equiv.symm_apply_apply]
-        have hb_eq : (⟨(b.1 * L₀ + i.1) / L₀, (Nat.div_lt_iff_lt_mul hL₀).mpr h_lt⟩ : Fin q) = b :=
+        have hb_eq :
+            (⟨(b.val * L₀ + i.val) / L₀, (Nat.div_lt_iff_lt_mul hL₀).mpr h_lt⟩ : Fin q) = b :=
           Fin.ext hdiv
-        have hi_eq : (⟨(b.1 * L₀ + i.1) % L₀, Nat.mod_lt _ hL₀⟩ : Fin L₀) = i := Fin.ext hmod
+        have hi_eq : (⟨(b.val * L₀ + i.val) % L₀, Nat.mod_lt _ hL₀⟩ : Fin L₀) = i := Fin.ext hmod
         rw [hb_eq, hi_eq, RateDistortion.BlockSourceCode.reconstruct_apply]
       · exact absurd hlt h_lt
-    have htail_card : (Finset.univ.filter (fun t : Fin m ↦ ¬ t.1 < q * L₀)).card ≤ L₀ := by
+    have htail_card : (Finset.univ.filter (fun t : Fin m ↦ ¬ t.val < q * L₀)).card ≤ L₀ := by
       calc
-        (Finset.univ.filter (fun t : Fin m ↦ ¬ t.1 < q * L₀)).card
+        (Finset.univ.filter (fun t : Fin m ↦ ¬ t.val < q * L₀)).card
           ≤ (Finset.range L₀).card := by
-            refine Finset.card_le_card_of_injOn (fun t ↦ t.1 - q * L₀) ?_ ?_
+            refine Finset.card_le_card_of_injOn (fun t ↦ t.val - q * L₀) ?_ ?_
             · intro t ht
-              have hge : q * L₀ ≤ t.1 := not_lt.mp (Finset.mem_filter.mp ht).2
+              have hge : q * L₀ ≤ t.val := not_lt.mp (Finset.mem_filter.mp ht).2
               have hdm : q * L₀ + m % L₀ = m := by
                 rw [Nat.mul_comm]; exact Nat.div_add_mod m L₀
               have hm_lt : m < q * L₀ + L₀ := by linarith [hdm, Nat.mod_lt m hL₀]
               exact Finset.mem_coe.mpr (Finset.mem_range.mpr
                 (Nat.sub_lt_left_of_lt_add hge (lt_trans t.isLt hm_lt)))
             · intro t₁ ht₁ t₂ ht₂ heq
-              have h1 : q * L₀ ≤ t₁.1 := not_lt.mp (Finset.mem_filter.mp ht₁).2
-              have h2 : q * L₀ ≤ t₂.1 := not_lt.mp (Finset.mem_filter.mp ht₂).2
+              have h1 : q * L₀ ≤ t₁.val := not_lt.mp (Finset.mem_filter.mp ht₁).2
+              have h2 : q * L₀ ≤ t₂.val := not_lt.mp (Finset.mem_filter.mp ht₂).2
               exact Fin.ext ((Nat.sub_add_cancel h1).symm.trans
                 ((congrArg (· + q * L₀) heq).trans (Nat.sub_add_cancel h2)))
         _ = L₀ := Finset.card_range L₀
@@ -801,52 +804,52 @@ theorem exists_rateDistortionCode_seq_of_finite_coupling
           (∑ b : Fin q, ∑ i : Fin L₀, d (chunk m x b i) (C₀.reconstruct (chunk m x b) i)) +
             (L₀ : ℝ) * B := by
       intro x
-      rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun t : Fin m ↦ t.1 < q * L₀)]
+      rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun t : Fin m ↦ t.val < q * L₀)]
       refine add_le_add ?_ ?_
       · have hsum_eq :
-            (∑ t ∈ Finset.univ.filter (fun t : Fin m ↦ t.1 < q * L₀),
+            (∑ t ∈ Finset.univ.filter (fun t : Fin m ↦ t.val < q * L₀),
               d (x t) ((C m).decoder ((C m).encoder x) t)) =
               ∑ p : Fin q × Fin L₀,
                 d (chunk m x p.1 p.2) (C₀.reconstruct (chunk m x p.1) p.2) := by
           symm
           refine Finset.sum_bij
-            (fun (p : Fin q × Fin L₀) _ ↦ (⟨p.1.1 * L₀ + p.2.1, hcoord_lt m p.1 p.2⟩ : Fin m))
+            (fun (p : Fin q × Fin L₀) _ ↦ (⟨p.1.val * L₀ + p.2.val, hcoord_lt m p.1 p.2⟩ : Fin m))
             (fun p _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-              have h1 : p.1.1 * L₀ + p.2.1 < (p.1.1 + 1) * L₀ := by
+              have h1 : p.1.val * L₀ + p.2.val < (p.1.val + 1) * L₀ := by
                 rw [add_mul, one_mul]; exact Nat.add_lt_add_left p.2.isLt _
               exact lt_of_lt_of_le h1 (Nat.mul_le_mul_right L₀ p.1.isLt)⟩)
             (fun p₁ _ p₂ _ h ↦ by
-              have hv : p₁.1.1 * L₀ + p₁.2.1 = p₂.1.1 * L₀ + p₂.2.1 := congrArg Fin.val h
-              have hdiv1 : (p₁.1.1 * L₀ + p₁.2.1) / L₀ = p₁.1.1 := by
+              have hv : p₁.1.val * L₀ + p₁.2.val = p₂.1.val * L₀ + p₂.2.val := congrArg Fin.val h
+              have hdiv1 : (p₁.1.val * L₀ + p₁.2.val) / L₀ = p₁.1.val := by
                 rw [Nat.add_comm, Nat.mul_comm, Nat.add_mul_div_left _ _ hL₀,
                   Nat.div_eq_of_lt p₁.2.isLt, zero_add]
-              have hdiv2 : (p₂.1.1 * L₀ + p₂.2.1) / L₀ = p₂.1.1 := by
+              have hdiv2 : (p₂.1.val * L₀ + p₂.2.val) / L₀ = p₂.1.val := by
                 rw [Nat.add_comm, Nat.mul_comm, Nat.add_mul_div_left _ _ hL₀,
                   Nat.div_eq_of_lt p₂.2.isLt, zero_add]
-              have hmod1 : (p₁.1.1 * L₀ + p₁.2.1) % L₀ = p₁.2.1 := by
+              have hmod1 : (p₁.1.val * L₀ + p₁.2.val) % L₀ = p₁.2.val := by
                 rw [Nat.add_comm, Nat.mul_comm, Nat.add_mul_mod_self_left,
                   Nat.mod_eq_of_lt p₁.2.isLt]
-              have hmod2 : (p₂.1.1 * L₀ + p₂.2.1) % L₀ = p₂.2.1 := by
+              have hmod2 : (p₂.1.val * L₀ + p₂.2.val) % L₀ = p₂.2.val := by
                 rw [Nat.add_comm, Nat.mul_comm, Nat.add_mul_mod_self_left,
                   Nat.mod_eq_of_lt p₂.2.isLt]
               exact Prod.ext (Fin.ext (hdiv1.symm.trans (hv ▸ hdiv2)))
                 (Fin.ext (hmod1.symm.trans (hv ▸ hmod2))))
             (fun t ht ↦ by
-              have hlt : t.1 < q * L₀ := (Finset.mem_filter.mp ht).2
-              refine ⟨(⟨t.1 / L₀, (Nat.div_lt_iff_lt_mul hL₀).mpr hlt⟩,
-                ⟨t.1 % L₀, Nat.mod_lt t.1 hL₀⟩), Finset.mem_univ _, Fin.ext ?_⟩
+              have hlt : t.val < q * L₀ := (Finset.mem_filter.mp ht).2
+              refine ⟨(⟨t.val / L₀, (Nat.div_lt_iff_lt_mul hL₀).mpr hlt⟩,
+                ⟨t.val % L₀, Nat.mod_lt t.val hL₀⟩), Finset.mem_univ _, Fin.ext ?_⟩
               dsimp only
               rw [Nat.mul_comm]
-              exact Nat.div_add_mod t.1 L₀)
+              exact Nat.div_add_mod t.val L₀)
             (fun p _ ↦ by
               rw [hdec_tile x p.1 p.2])
         rw [hsum_eq, Fintype.sum_prod_type]
       · calc
-          ∑ t ∈ Finset.univ.filter (fun t : Fin m ↦ ¬ t.1 < q * L₀),
+          ∑ t ∈ Finset.univ.filter (fun t : Fin m ↦ ¬ t.val < q * L₀),
               d (x t) ((C m).decoder ((C m).encoder x) t)
-            ≤ ∑ _ ∈ Finset.univ.filter (fun t : Fin m ↦ ¬ t.1 < q * L₀), B :=
+            ≤ ∑ _ ∈ Finset.univ.filter (fun t : Fin m ↦ ¬ t.val < q * L₀), B :=
               Finset.sum_le_sum fun t _ ↦ hd_le_B _ _
-          _ = ((Finset.univ.filter (fun t : Fin m ↦ ¬ t.1 < q * L₀)).card : ℝ) * B := by
+          _ = ((Finset.univ.filter (fun t : Fin m ↦ ¬ t.val < q * L₀)).card : ℝ) * B := by
               rw [Finset.sum_const, nsmul_eq_mul]
           _ ≤ (L₀ : ℝ) * B := mul_le_mul_of_nonneg_right (by exact_mod_cast htail_card) hB_nn
     have hblock_int : ∀ b : Fin q,
@@ -982,8 +985,8 @@ private lemma exists_finite_cell_quantizer {E : Type*} [NormedAddCommGroup E]
     fun x _ ↦ Set.mem_iUnion.mpr ⟨x, Metric.mem_ball_self hrRad_pos⟩
   let k : ℕ := t.card
   let e : Fin k ≃ t := t.equivFin.symm
-  let Cset : Fin (k + 1) → Set E := Fin.lastCases Set.univ fun j ↦ Metric.ball (e j).1 rRad
-  let rep : Fin (k + 1) → E := Fin.lastCases 0 fun j ↦ (e j).1
+  let Cset : Fin (k + 1) → Set E := Fin.lastCases Set.univ fun j ↦ Metric.ball (e j).val rRad
+  let rep : Fin (k + 1) → E := Fin.lastCases 0 fun j ↦ (e j).val
   let A : Fin (k + 1) → Set E := disjointed Cset
   have hC_meas : ∀ a : Fin (k + 1), MeasurableSet (Cset a) := fun a ↦ by
     induction a using Fin.lastCases with
@@ -1038,8 +1041,8 @@ private lemma exists_finite_cell_quantizer {E : Type*} [NormedAddCommGroup E]
       right
       have hxA : x ∈ A j.castSucc := ha ▸ hq_mem x
       have hxC : x ∈ Cset j.castSucc := disjointed_subset Cset j.castSucc hxA
-      have hxball : dist x (e j).1 < rRad := by simpa [Cset, Fin.lastCases_castSucc] using hxC
-      have hrep_j : rep j.castSucc = (e j).1 := by simp [rep, Fin.lastCases_castSucc]
+      have hxball : dist x (e j).val < rRad := by simpa [Cset, Fin.lastCases_castSucc] using hxC
+      have hrep_j : rep j.castSucc = (e j).val := by simp [rep, Fin.lastCases_castSucc]
       rw [hrep_j, ← dist_eq_norm]
       exact hxball.trans hrRad_lt1
   have hpt : ∀ x : E, ‖x - rep (q x)‖ ^ 2 ≤ rRad ^ 2 + (s B).indicator (fun z ↦ ‖z‖ ^ 2) x := by
@@ -1054,11 +1057,11 @@ private lemma exists_finite_cell_quantizer {E : Type*} [NormedAddCommGroup E]
     | cast j =>
       have hxA : x ∈ A j.castSucc := ha ▸ hq_mem x
       have hxC : x ∈ Cset j.castSucc := disjointed_subset Cset j.castSucc hxA
-      have hxball : ‖x - (e j).1‖ < rRad := by
+      have hxball : ‖x - (e j).val‖ < rRad := by
         simpa [Cset, Fin.lastCases_castSucc, dist_eq_norm] using hxC
-      have hrep_j : rep j.castSucc = (e j).1 := by simp [rep, Fin.lastCases_castSucc]
+      have hrep_j : rep j.castSucc = (e j).val := by simp [rep, Fin.lastCases_castSucc]
       rw [hrep_j]
-      have h1 : ‖x - (e j).1‖ ^ 2 ≤ rRad ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hxball.le 2
+      have h1 : ‖x - (e j).val‖ ^ 2 ≤ rRad ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hxball.le 2
       have h2 : 0 ≤ (s B).indicator (fun z : E ↦ ‖z‖ ^ 2) x := by
         by_cases hxs : x ∈ s B
         · rw [Set.indicator_of_mem hxs]; positivity

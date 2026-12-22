@@ -59,6 +59,8 @@ standard Lean axioms.
   Addison-Wesley (1979), Ch. 9, ISBN 0-201-02988-X.
 * G. Rozenberg and A. Salomaa (eds.), *Handbook of Formal Languages*, Vol. 1, Springer (1997),
   doi:10.1007/978-3-642-59136-5.
+* Bianca Truthe, *Merging two Hierarchies of Internal Contextual Grammars with Subregular
+  Selection*, arXiv:2309.08724 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -166,6 +168,42 @@ theorem isRegularRule_start_nil (start : N) :
     ({ lhs := start, prefixWord := [], rhs := none } : RightLinearRule T N).IsRegularRule
       start := Or.inr ⟨rfl, rfl, rfl⟩
 
+/-- Elementary (single-letter step or epsilon) production rule predicate: every rule is either
+a single-letter nonterminal step `lhs → [a] · B` (`prefixWord.length = 1` and `rhs.isSome`) or an
+epsilon termination `lhs → []` (`prefixWord = []` and `rhs = none`). -/
+def IsStepOrEps (r : RightLinearRule T N) : Prop :=
+  (r.prefixWord.length = 1 ∧ r.rhs.isSome) ∨ (r.prefixWord = [] ∧ r.rhs = none)
+
+/-- Characterization of `RightLinearRule.IsStepOrEps`. -/
+theorem isStepOrEps_iff (r : RightLinearRule T N) :
+    r.IsStepOrEps ↔
+      (r.prefixWord.length = 1 ∧ r.rhs.isSome) ∨ (r.prefixWord = [] ∧ r.rhs = none) :=
+  Iff.rfl
+
+/-- Equivalent existential form of `RightLinearRule.IsStepOrEps`. -/
+theorem isStepOrEps_iff_exists (r : RightLinearRule T N) :
+    r.IsStepOrEps ↔ (∃ a B, r = ⟨r.lhs, [a], some B⟩) ∨ r = ⟨r.lhs, [], none⟩ := by
+  rcases r with ⟨lhs, p, rhs⟩
+  constructor
+  · rintro (⟨hp, hr⟩ | ⟨hp, hr⟩)
+    · rcases List.length_eq_one_iff.mp hp with ⟨a, rfl⟩
+      rcases Option.isSome_iff_exists.mp hr with ⟨B, rfl⟩
+      exact Or.inl ⟨a, B, rfl⟩
+    · subst hp hr; exact Or.inr rfl
+  · rintro (⟨a, B, h⟩ | h)
+    · cases h; exact Or.inl ⟨rfl, rfl⟩
+    · cases h; exact Or.inr ⟨rfl, rfl⟩
+
+/-- Every single-letter step rule `⟨lhs, [a], some rhs⟩` satisfies `IsStepOrEps`. -/
+theorem isStepOrEps_step (lhs : N) (a : T) (rhs : N) :
+    (⟨lhs, [a], some rhs⟩ : RightLinearRule T N).IsStepOrEps :=
+  Or.inl ⟨rfl, rfl⟩
+
+/-- Every epsilon termination rule `⟨lhs, [], none⟩` satisfies `IsStepOrEps`. -/
+theorem isStepOrEps_eps (lhs : N) :
+    (⟨lhs, [], none⟩ : RightLinearRule T N).IsStepOrEps :=
+  Or.inr ⟨rfl, rfl⟩
+
 end RightLinearRule
 
 end Rules
@@ -266,6 +304,18 @@ def language (G : RightLinearGrammar T) : _root_.Language T := { w | G.Generates
 
 @[simp, grind =]
 theorem mem_language_iff (w : List T) : w ∈ G.language ↔ G.Generates G.initial w := Iff.rfl
+
+/-- The formal language of terminal words generated from nonterminal `A : G.NT` in `G`. -/
+@[expose]
+def languageFrom (G : RightLinearGrammar T) (A : G.NT) : _root_.Language T :=
+  { w | G.Generates A w }
+
+@[simp, grind =]
+theorem mem_languageFrom_iff (A : G.NT) (w : List T) :
+    w ∈ G.languageFrom A ↔ G.Generates A w := Iff.rfl
+
+/-- `G.language` coincides with `G.languageFrom G.initial`. -/
+theorem language_eq_languageFrom : G.language = G.languageFrom G.initial := rfl
 
 /-- Maximum length of `r.prefixWord` across all production rules of `G`. -/
 def maxRuleLen (G : RightLinearGrammar T) : ℕ :=
@@ -443,7 +493,7 @@ variable {T : Type u} (G : RightLinearGrammar T)
 `some (Sum.inr ⟨r, i⟩)` represents position `i` along `r.1.prefixWord`. -/
 abbrev NFAState (G : RightLinearGrammar T) : Type u :=
   Option (G.NT ⊕ (Σ r : { r : RightLinearRule T G.NT // r ∈ G.rules },
-    Fin (r.1.prefixWord.length + 1)))
+    Fin (r.val.prefixWord.length + 1)))
 
 /-- Epsilon nondeterministic finite automaton recognizing `G.language`. -/
 def toεNFA : εNFA T G.NFAState where
@@ -451,13 +501,13 @@ def toεNFA : εNFA T G.NFAState where
     match s with
     | none => ∅
     | some (Sum.inl A) =>
-      { t | ∃ r : G.rules, r.1.lhs = A ∧ a = none ∧ t = some (Sum.inr ⟨r, 0⟩) }
+      { t | ∃ r : G.rules, r.val.lhs = A ∧ a = none ∧ t = some (Sum.inr ⟨r, 0⟩) }
     | some (Sum.inr ⟨r, i⟩) =>
-      if h : i.val < r.1.prefixWord.length then
-        { t | a = some (r.1.prefixWord[i.val]'h) ∧
+      if h : i.val < r.val.prefixWord.length then
+        { t | a = some (r.val.prefixWord[i.val]'h) ∧
           t = some (Sum.inr ⟨r, ⟨i.val + 1, Nat.succ_lt_succ h⟩⟩) }
       else
-        { t | a = none ∧ t = r.1.rhs.map Sum.inl }
+        { t | a = none ∧ t = r.val.rhs.map Sum.inl }
   start := {some (Sum.inl G.initial)}
   accept := {none}
 
@@ -472,21 +522,21 @@ theorem toεNFA_accept : G.toεNFA.accept = {none} := by
 private lemma reduceOption_map_some (w : List T) : (w.map some).reduceOption = w := by
   induction w <;> simp [*]
 
-private lemma isPath_rulePos_of_ne {r : G.rules} {i : Fin (r.1.prefixWord.length + 1)}
+private lemma isPath_rulePos_of_ne {r : G.rules} {i : Fin (r.val.prefixWord.length + 1)}
     {s : G.NFAState} (hs : ∀ j, s ≠ some (Sum.inr ⟨r, j⟩)) {x' : List (Option T)}
     (hp : G.toεNFA.IsPath (some (Sum.inr ⟨r, i⟩)) s x') :
-    ∃ y', x' = (r.1.prefixWord.drop i.val).map some ++ none :: y' ∧
-      G.toεNFA.IsPath (r.1.rhs.map Sum.inl) s y' := by
-  have hk : ∀ k (i : Fin (r.1.prefixWord.length + 1)) (x' : List (Option T)),
-      r.1.prefixWord.length - i.val = k →
+    ∃ y', x' = (r.val.prefixWord.drop i.val).map some ++ none :: y' ∧
+      G.toεNFA.IsPath (r.val.rhs.map Sum.inl) s y' := by
+  have hk : ∀ k (i : Fin (r.val.prefixWord.length + 1)) (x' : List (Option T)),
+      r.val.prefixWord.length - i.val = k →
       G.toεNFA.IsPath (some (Sum.inr ⟨r, i⟩)) s x' →
-      ∃ y', x' = (r.1.prefixWord.drop i.val).map some ++ none :: y' ∧
-        G.toεNFA.IsPath (r.1.rhs.map Sum.inl) s y' := by
+      ∃ y', x' = (r.val.prefixWord.drop i.val).map some ++ none :: y' ∧
+        G.toεNFA.IsPath (r.val.rhs.map Sum.inl) s y' := by
     intro k
     induction k with
     | zero =>
       intro i x' hki hp'
-      have hnot : ¬ i.val < r.1.prefixWord.length := by omega
+      have hnot : ¬ i.val < r.val.prefixWord.length := by omega
       cases hp' with
       | nil => exact absurd rfl (hs i)
       | cons t _ _ a x'' hstep hrest =>
@@ -495,43 +545,43 @@ private lemma isPath_rulePos_of_ne {r : G.rules} {i : Fin (r.1.prefixWord.length
         exact ⟨x'', by simp [List.drop_of_length_le (le_of_not_gt hnot)], hrest⟩
     | succ k ih =>
       intro i x' hki hp'
-      have hlt : i.val < r.1.prefixWord.length := by omega
+      have hlt : i.val < r.val.prefixWord.length := by omega
       cases hp' with
       | nil => exact absurd rfl (hs i)
       | cons t _ _ a x'' hstep hrest =>
         simp only [toεNFA, Set.mem_ofPred_eq, hlt, dite_true] at hstep
         rcases hstep with ⟨rfl, rfl⟩
-        have hki' : r.1.prefixWord.length - (⟨i.val + 1, Nat.succ_lt_succ hlt⟩ :
-            Fin (r.1.prefixWord.length + 1)).val = k := by simp; omega
+        have hki' : r.val.prefixWord.length - (⟨i.val + 1, Nat.succ_lt_succ hlt⟩ :
+            Fin (r.val.prefixWord.length + 1)).val = k := by simp; omega
         obtain ⟨y', rfl, hy'⟩ := ih ⟨i.val + 1, Nat.succ_lt_succ hlt⟩ x'' hki' hrest
         refine ⟨y', ?_, hy'⟩
         rw [(List.getElem_cons_drop hlt).symm, List.map_cons, List.cons_append]
-  exact hk (r.1.prefixWord.length - i.val) i x' rfl hp
+  exact hk (r.val.prefixWord.length - i.val) i x' rfl hp
 
-private lemma isPath_rulePos_to_end (r : G.rules) (i : Fin (r.1.prefixWord.length + 1)) :
-    G.toεNFA.IsPath (some (Sum.inr ⟨r, i⟩)) (r.1.rhs.map Sum.inl)
-      ((r.1.prefixWord.drop i.val).map some ++ [none]) := by
-  have hk : ∀ k (i : Fin (r.1.prefixWord.length + 1)),
-      r.1.prefixWord.length - i.val = k →
-      G.toεNFA.IsPath (some (Sum.inr ⟨r, i⟩)) (r.1.rhs.map Sum.inl)
-        ((r.1.prefixWord.drop i.val).map some ++ [none]) := by
+private lemma isPath_rulePos_to_end (r : G.rules) (i : Fin (r.val.prefixWord.length + 1)) :
+    G.toεNFA.IsPath (some (Sum.inr ⟨r, i⟩)) (r.val.rhs.map Sum.inl)
+      ((r.val.prefixWord.drop i.val).map some ++ [none]) := by
+  have hk : ∀ k (i : Fin (r.val.prefixWord.length + 1)),
+      r.val.prefixWord.length - i.val = k →
+      G.toεNFA.IsPath (some (Sum.inr ⟨r, i⟩)) (r.val.rhs.map Sum.inl)
+        ((r.val.prefixWord.drop i.val).map some ++ [none]) := by
     intro k
     induction k with
     | zero =>
       intro i hki
-      have hnot : ¬ i.val < r.1.prefixWord.length := by omega
+      have hnot : ¬ i.val < r.val.prefixWord.length := by omega
       rw [List.drop_of_length_le (le_of_not_gt hnot), List.map_nil, List.nil_append]
-      exact εNFA.IsPath.cons (r.1.rhs.map Sum.inl) _ _ none [] (by simp [toεNFA, hnot])
+      exact εNFA.IsPath.cons (r.val.rhs.map Sum.inl) _ _ none [] (by simp [toεNFA, hnot])
         (εNFA.IsPath.nil _)
     | succ k ih =>
       intro i hki
-      have hlt : i.val < r.1.prefixWord.length := by omega
-      have hki' : r.1.prefixWord.length - (⟨i.val + 1, Nat.succ_lt_succ hlt⟩ :
-          Fin (r.1.prefixWord.length + 1)).val = k := by simp; omega
+      have hlt : i.val < r.val.prefixWord.length := by omega
+      have hki' : r.val.prefixWord.length - (⟨i.val + 1, Nat.succ_lt_succ hlt⟩ :
+          Fin (r.val.prefixWord.length + 1)).val = k := by simp; omega
       rw [(List.getElem_cons_drop hlt).symm, List.map_cons, List.cons_append]
       exact εNFA.IsPath.cons (some (Sum.inr ⟨r, ⟨i.val + 1, Nat.succ_lt_succ hlt⟩⟩)) _ _
-        (some (r.1.prefixWord[i.val]'hlt)) _ (by simp [toεNFA, hlt]) (ih _ hki')
-  exact hk (r.1.prefixWord.length - i.val) i rfl
+        (some (r.val.prefixWord[i.val]'hlt)) _ (by simp [toεNFA, hlt]) (ih _ hki')
+  exact hk (r.val.prefixWord.length - i.val) i rfl
 
 private lemma generates_of_isPath_to_accept :
     ∀ n (x' : List (Option T)) (A : G.NT),
@@ -618,33 +668,32 @@ end RightLinearGrammar
 
 namespace DFA
 
-private noncomputable def toRightLinearRules {T : Type*} [Fintype T] {σ : Type*} [Fintype σ]
-    (M : _root_.DFA T σ) : Finset (RightLinearRule T (Fin (Fintype.card σ))) :=
-  (Finset.univ.map
-    ⟨fun qa : Fin (Fintype.card σ) × T ↦
-      ⟨qa.1, [qa.2], some ((M.reindex (Fintype.equivFin σ)).step qa.1 qa.2)⟩,
-      fun a b h ↦ by
-        have hl := congrArg RightLinearRule.lhs h
-        have hp := congrArg RightLinearRule.prefixWord h
-        simp only [List.cons.injEq, and_true] at hp
-        exact Prod.ext hl hp⟩).disjUnion
-    ((@Finset.filter (Fin (Fintype.card σ))
-      (fun q ↦ q ∈ (M.reindex (Fintype.equivFin σ)).accept)
-      (Classical.decPred _) Finset.univ).map
-      ⟨fun q ↦ ⟨q, [], none⟩, fun a b h ↦ congrArg RightLinearRule.lhs h⟩)
-    (Finset.disjoint_left.mpr fun r hr₁ hr₂ ↦ by
-      simp only [Finset.mem_map, Finset.mem_univ, true_and, Finset.mem_filter] at hr₁ hr₂
-      obtain ⟨_, rfl⟩ := hr₁; obtain ⟨_, _, hbad⟩ := hr₂
-      cases congrArg RightLinearRule.rhs hbad)
-
 /-- Converts a finite-state `DFA T σ` over a finite alphabet `T` into an equivalent
 `RightLinearGrammar T` whose nonterminal type is `Fin (Fintype.card σ)`. -/
+@[expose]
 noncomputable def toRightLinearGrammar {T : Type*} [Fintype T] {σ : Type*} [Fintype σ]
     (M : _root_.DFA T σ) : RightLinearGrammar T where
   NT := Fin (Fintype.card σ)
   fintypeNT := inferInstance
   initial := (M.reindex (Fintype.equivFin σ)).start
-  rules := toRightLinearRules M
+  rules :=
+    (Finset.univ.map
+      ⟨fun qa : (Σ _ : Fin (Fintype.card σ), T) ↦
+        ⟨qa.1, [qa.2], some ((M.reindex (Fintype.equivFin σ)).step qa.1 qa.2)⟩,
+        fun a b h ↦ by
+          have hl := congrArg RightLinearRule.lhs h
+          have hp := congrArg RightLinearRule.prefixWord h
+          simp only [List.cons.injEq, and_true] at hp
+          rcases a with ⟨q₁, a₁⟩; rcases b with ⟨q₂, a₂⟩
+          dsimp only at hl hp; subst hl hp; rfl⟩).disjUnion
+      ((@Finset.filter (Fin (Fintype.card σ))
+        (fun q ↦ q ∈ (M.reindex (Fintype.equivFin σ)).accept)
+        (Classical.decPred _) Finset.univ).map
+        ⟨fun q ↦ ⟨q, [], none⟩, fun a b h ↦ congrArg RightLinearRule.lhs h⟩)
+      (Finset.disjoint_left.mpr fun r hr₁ hr₂ ↦ by
+        simp only [Finset.mem_map, Finset.mem_univ, true_and, Finset.mem_filter] at hr₁ hr₂
+        obtain ⟨_, rfl⟩ := hr₁; obtain ⟨_, _, hbad⟩ := hr₂
+        cases congrArg RightLinearRule.rhs hbad)
 
 @[simp]
 theorem card_toRightLinearGrammar_NT {T : Type*} [Fintype T] {σ : Type*} [Fintype σ]
@@ -652,14 +701,25 @@ theorem card_toRightLinearGrammar_NT {T : Type*} [Fintype T] {σ : Type*} [Finty
   unfold toRightLinearGrammar
   exact Fintype.card_fin (Fintype.card σ)
 
-private lemma mem_toRightLinearRules {T : Type*} [Fintype T] {σ : Type*} [Fintype σ]
+/-- The nonterminal type of `DFA.toRightLinearGrammar M` is `Fin (Fintype.card σ)`. -/
+theorem toRightLinearGrammar_NT {T : Type*} [Fintype T] {σ : Type*} [Fintype σ]
+    (M : _root_.DFA T σ) : (toRightLinearGrammar M).NT = Fin (Fintype.card σ) := rfl
+
+@[simp, grind =]
+theorem toRightLinearGrammar_initial {T : Type*} [Fintype T] {σ : Type*} [Fintype σ]
+    (M : _root_.DFA T σ) :
+    (toRightLinearGrammar M).initial = (M.reindex (Fintype.equivFin σ)).start := rfl
+
+/-- Characterization of rule membership in `(DFA.toRightLinearGrammar M).rules`. -/
+theorem mem_toRightLinearGrammar_rules {T : Type*} [Fintype T] {σ : Type*} [Fintype σ]
     (M : _root_.DFA T σ) (r : RightLinearRule T (Fin (Fintype.card σ))) :
-    r ∈ toRightLinearRules M ↔
+    r ∈ (toRightLinearGrammar M).rules ↔
       (∃ q : Fin (Fintype.card σ), ∃ a,
         r = ⟨q, [a], some ((M.reindex (Fintype.equivFin σ)).step q a)⟩) ∨
       (∃ q ∈ (M.reindex (Fintype.equivFin σ)).accept, r = ⟨q, [], none⟩) := by
-  simp only [toRightLinearRules, Finset.mem_disjUnion, Finset.mem_map, Finset.mem_univ,
-    Finset.mem_filter, true_and, Prod.exists]
+  unfold toRightLinearGrammar
+  simp only [Finset.mem_disjUnion, Finset.mem_map, Finset.mem_univ,
+    Finset.mem_filter, true_and, Sigma.exists]
   constructor
   · rintro (⟨q, a, h⟩ | ⟨q, hq, h⟩) <;>
       [exact Or.inl ⟨q, a, h.symm⟩; exact Or.inr ⟨q, hq, h.symm⟩]
@@ -672,15 +732,14 @@ private lemma mem_toRightLinearRules {T : Type*} [Fintype T] {σ : Type*} [Finty
 theorem language_toRightLinearGrammar {T : Type*} [Fintype T] {σ : Type*} [Fintype σ]
     (M : _root_.DFA T σ) : (toRightLinearGrammar M).language = M.accepts := by
   let M' := M.reindex (Fintype.equivFin σ)
-  let G₀ : RightLinearGrammar T := ⟨Fin (Fintype.card σ), inferInstance, M'.start,
-    toRightLinearRules M⟩
+  let G₀ := toRightLinearGrammar M
   have hreaches_mp : ∀ {q q' : G₀.NT} {w : List T},
       G₀.Reaches q w q' → M'.evalFrom q w = q' := by
     intro q q' w h
     induction h with
     | refl _ => rfl
     | step hr _ ih =>
-      rcases (mem_toRightLinearRules M _).mp hr with ⟨q₁, a, h⟩ | ⟨_, _, h⟩
+      rcases (mem_toRightLinearGrammar_rules M _).mp hr with ⟨q₁, a, h⟩ | ⟨_, _, h⟩
       · cases h; exact ih
       · cases h
   have hreaches_mpr : ∀ (w : List T) (q q' : Fin (Fintype.card σ)),
@@ -694,7 +753,7 @@ theorem language_toRightLinearGrammar {T : Type*} [Fintype T] {σ : Type*} [Fint
       intro q q' h
       change M'.evalFrom (M'.step q a) w = q' at h
       exact RightLinearGrammar.Reaches.step (G := G₀)
-        ((mem_toRightLinearRules M _).mpr (Or.inl ⟨q, a, rfl⟩)) (ih (M'.step q a) q' h)
+        ((mem_toRightLinearGrammar_rules M _).mpr (Or.inl ⟨q, a, rfl⟩)) (ih (M'.step q a) q' h)
   change G₀.language = M.accepts
   rw [← M.accepts_reindex (Fintype.equivFin σ)]
   ext w
@@ -702,7 +761,7 @@ theorem language_toRightLinearGrammar {T : Type*} [Fintype T] {σ : Type*} [Fint
     _root_.DFA.mem_accepts, _root_.DFA.eval]
   constructor
   · rintro ⟨q', p, v, hreach, hr, rfl⟩
-    rcases (mem_toRightLinearRules M _).mp hr with ⟨_, _, h⟩ | ⟨q₁, hq₁, h⟩
+    rcases (mem_toRightLinearGrammar_rules M _).mp hr with ⟨_, _, h⟩ | ⟨q₁, hq₁, h⟩
     · cases h
     · cases h
       have heval : M'.evalFrom M'.start p = q' := hreaches_mp hreach
@@ -710,7 +769,44 @@ theorem language_toRightLinearGrammar {T : Type*} [Fintype T] {σ : Type*} [Fint
   · intro hw
     refine ⟨M'.evalFrom M'.start w, w, [], ?_, ?_, (List.append_nil w).symm⟩
     · exact hreaches_mpr w M'.start _ rfl
-    · exact (mem_toRightLinearRules M _).mpr (Or.inr ⟨_, hw, rfl⟩)
+    · exact (mem_toRightLinearGrammar_rules M _).mpr (Or.inr ⟨_, hw, rfl⟩)
+
+@[simp, grind =]
+theorem step_mem_toRightLinearGrammar_rules_iff {T : Type*} [Fintype T]
+    {σ : Type*} [Fintype σ] (M : _root_.DFA T σ)
+    {q : Fin (Fintype.card σ)} {a : T} {q' : Fin (Fintype.card σ)} :
+    (⟨q, [a], some q'⟩ : RightLinearRule T (Fin (Fintype.card σ))) ∈
+        (toRightLinearGrammar M).rules ↔
+      (M.reindex (Fintype.equivFin σ)).step q a = q' := by
+  rw [mem_toRightLinearGrammar_rules]
+  constructor
+  · rintro (⟨q₁, a₁, h⟩ | ⟨_, _, h⟩)
+    · cases h; rfl
+    · cases h
+  · intro h; subst h; exact Or.inl ⟨q, a, rfl⟩
+
+@[simp, grind =]
+theorem eps_mem_toRightLinearGrammar_rules_iff {T : Type*} [Fintype T]
+    {σ : Type*} [Fintype σ] (M : _root_.DFA T σ) {q : Fin (Fintype.card σ)} :
+    (⟨q, [], none⟩ : RightLinearRule T (Fin (Fintype.card σ))) ∈
+        (toRightLinearGrammar M).rules ↔
+      q ∈ (M.reindex (Fintype.equivFin σ)).accept := by
+  rw [mem_toRightLinearGrammar_rules]
+  constructor
+  · rintro (⟨_, _, h⟩ | ⟨q₁, hq₁, h⟩)
+    · cases h
+    · cases h; exact hq₁
+  · intro h; exact Or.inr ⟨q, h, rfl⟩
+
+/-- Every rule of `DFA.toRightLinearGrammar M` is in elementary (single-letter step or
+epsilon) form. -/
+theorem isStepOrEps_toRightLinearGrammar {T : Type*} [Fintype T]
+    {σ : Type*} [Fintype σ] (M : _root_.DFA T σ) :
+    ∀ r ∈ (toRightLinearGrammar M).rules, r.IsStepOrEps := by
+  intro r hr
+  rcases (mem_toRightLinearGrammar_rules M r).mp hr with ⟨q, a, rfl⟩ | ⟨q, _, rfl⟩
+  · exact RightLinearRule.isStepOrEps_step _ _ _
+  · exact RightLinearRule.isStepOrEps_eps _
 
 /-- Pumping bound on minimal accepted words: if a finite-state `DFA` `M` accepts at least one word,
 it accepts a word of length strictly less than `Fintype.card σ`. -/

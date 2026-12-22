@@ -26,6 +26,11 @@ regularity, and proves the global Lipschitz perturbation and uniform derivative-
   `ContinuousLinearEquiv.isContDiffDiffeomorph_add_lipschitz`,
   `ContinuousLinearEquiv.isContDiffDiffeomorph_of_norm_fderiv_sub_le`: global bi-Lipschitz
   homeomorphisms and $C^n$ diffeomorphisms for $L + g$ and the uniform derivative-ball criterion.
+
+## References
+
+* Benjamin Doyon, Friedrich Hübner, Takato Yoshimura, *Generalised $T\bar{T}$-deformations of
+  classical free particles*, arXiv:2312.14855 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -365,9 +370,8 @@ theorem fderiv_comp_fderiv_symm (e : ContDiffDiffeomorph 𝕜 n E F) (hn : 1 ≤
 /-- When $1 \le n$, the Fréchet derivative of $e$ at $x \in E$ is a continuous linear isomorphism
 $E \simeq_L F$ with inverse $D(e^{-1})(e(x))$. -/
 def fderivEquiv (e : ContDiffDiffeomorph 𝕜 n E F) (hn : 1 ≤ n) (x : E) : E ≃L[𝕜] F :=
-  ContinuousLinearEquiv.equivOfInverse (fderiv 𝕜 e x) (fderiv 𝕜 e.symm (e x))
-    (fun v ↦ DFunLike.congr_fun (e.fderiv_symm_comp_fderiv hn x) v)
-    (fun w ↦ DFunLike.congr_fun (e.fderiv_comp_fderiv_symm hn x) w)
+  ContinuousLinearEquiv.ofContinuousLinearMap (fderiv 𝕜 e x) (fderiv 𝕜 e.symm (e x))
+    (e.fderiv_comp_fderiv_symm hn x) (e.fderiv_symm_comp_fderiv hn x)
 
 /-- Coercing `e.fderivEquiv hn x` to a continuous linear map yields `fderiv 𝕜 e x`. -/
 @[simp, grind =] lemma coe_fderivEquiv (e : ContDiffDiffeomorph 𝕜 n E F) (hn : 1 ≤ n) (x : E) :

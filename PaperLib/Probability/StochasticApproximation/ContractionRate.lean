@@ -35,6 +35,12 @@ attainment and sharpness witnesses.
   `ProbabilityTheory.exists_tendsto_atTop_div_polyStepSize_harmonic_critical`,
   `ProbabilityTheory.exists_not_tendsto_zero_of_summable_mul_without_step_lip`: attainment and
   sharpness witnesses.
+
+## References
+
+* Haoxuan Wang, Yuchen Fang, Sen Na, *TR-SSQP: A Trust-Region Method for Constrained Stochastic
+  Optimization under Heavy-Tailed Noise*, arXiv:2609.30732 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

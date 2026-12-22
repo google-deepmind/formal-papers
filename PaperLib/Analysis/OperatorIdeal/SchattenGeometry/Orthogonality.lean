@@ -40,6 +40,11 @@ This module establishes the geometric properties of complex Schatten ideals
   `TauCeti.SchattenEnd.one`, `TauCeti.SchattenEnd.one_birkhoffOrthogonal_iff_operatorTrace_eq_zero`,
   `TauCeti.SchattenEnd.normParallel_iff_norm_semiInner_eq`,
   `TauCeti.SchattenEnd.normParallel_iff_norm_operatorTrace_eq`
+
+## References
+
+* Tamara Bottazzi, Cristian Conde, *Semi-inner product and angles in Schatten ideals*,
+  arXiv:2512.00227 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -595,7 +600,7 @@ private lemma tsum_rpow_eq_one_of_norm_eq_one {p : ℝ} {hp : 1 ≤ p} (hp1 : 1 
     have h1 := ContinuousLinearMap.tsum_re_inner_eq_re_operatorTrace_of_mem_traceClass hP_tc b
     rw [htr, RCLike.one_re, ← tsum_subtype_eq_of_support_subset hsupp,
       ← e_range.tsum_eq (fun γ : Set.range emb ↦
-        RCLike.re ⟪b γ.1, (X.toContinuousLinearMap ^ p) (b γ.1)⟫_ℂ)] at h1
+        RCLike.re ⟪b γ.val, (X.toContinuousLinearMap ^ p) (b γ.val)⟫_ℂ)] at h1
     exact (tsum_congr fun i ↦ (heval_emb i).symm).trans h1
   exact ⟨hsum_ev, htsum_eq⟩
 
@@ -787,9 +792,9 @@ private lemma modulus_eq_of_unit_semiInner_eq_one {p : ℝ} {hp : 1 ≤ p} (hp1 
     calc ∑' i : ι, ∑' j : κ, c (i, j)
         = ∑' i : ι, RCLike.re ⟪bB (emb i), ((P ^ (p - 1)) ∘L Q) (bB (emb i))⟫_ℂ :=
           tsum_congr hrow_sum_eq
-      _ = ∑' β : Set.range emb, RCLike.re ⟪bB β.1, ((P ^ (p - 1)) ∘L Q) (bB β.1)⟫_ℂ :=
+      _ = ∑' β : Set.range emb, RCLike.re ⟪bB β.val, ((P ^ (p - 1)) ∘L Q) (bB β.val)⟫_ℂ :=
           e_range.tsum_eq
-            (fun β : Set.range emb ↦ RCLike.re ⟪bB β.1, ((P ^ (p - 1)) ∘L Q) (bB β.1)⟫_ℂ)
+            (fun β : Set.range emb ↦ RCLike.re ⟪bB β.val, ((P ^ (p - 1)) ∘L Q) (bB β.val)⟫_ℂ)
       _ = ∑' β : B, RCLike.re ⟪bB β, ((P ^ (p - 1)) ∘L Q) (bB β)⟫_ℂ :=
           tsum_subtype_eq_of_support_subset hsupp
       _ = RCLike.re ((P ^ (p - 1)) ∘L Q).operatorTrace :=
@@ -906,15 +911,15 @@ private lemma modulus_eq_of_unit_semiInner_eq_one {p : ℝ} {hp : 1 ≤ p} (hp1 
       have hsplit := hparsev.summable.tsum_subtype_add_tsum_subtype_compl (Set.range emb)
       let e_range : κ ≃ Set.range emb := Equiv.ofInjective emb hemb_inj
       have hrange_eq1 :
-          (∑' γ : Set.range emb, ‖⟪bB γ.1, u i⟫_ℂ‖ ^ 2) = 1 := by
-        rw [← e_range.tsum_eq (fun γ : Set.range emb ↦ ‖⟪bB γ.1, u i⟫_ℂ‖ ^ 2)]
+          (∑' γ : Set.range emb, ‖⟪bB γ.val, u i⟫_ℂ‖ ^ 2) = 1 := by
+        rw [← e_range.tsum_eq (fun γ : Set.range emb ↦ ‖⟪bB γ.val, u i⟫_ℂ‖ ^ 2)]
         simpa [e_range, hb_emb, w, norm_inner_symm] using hw_row_eq1 i
       rw [hparsev.tsum_eq, hrange_eq1] at hsplit
       have hcompl_eq0 :
-          (∑' γ : ↥((Set.range emb)ᶜ), ‖⟪bB γ.1, u i⟫_ℂ‖ ^ 2) = 0 := by linarith
-      have hcompl_sum : Summable (fun γ : ↥((Set.range emb)ᶜ) ↦ ‖⟪bB γ.1, u i⟫_ℂ‖ ^ 2) :=
+          (∑' γ : ↥((Set.range emb)ᶜ), ‖⟪bB γ.val, u i⟫_ℂ‖ ^ 2) = 0 := by linarith
+      have hcompl_sum : Summable (fun γ : ↥((Set.range emb)ᶜ) ↦ ‖⟪bB γ.val, u i⟫_ℂ‖ ^ 2) :=
         hparsev.summable.subtype _
-      have hβ0 : ‖⟪bB (⟨β, hnot⟩ : ↥((Set.range emb)ᶜ)).1, u i⟫_ℂ‖ ^ 2 = 0 :=
+      have hβ0 : ‖⟪bB (⟨β, hnot⟩ : ↥((Set.range emb)ᶜ)).val, u i⟫_ℂ‖ ^ 2 = 0 :=
         eq_zero_of_summable_of_nonneg_of_tsum_eq_zero hcompl_sum (fun _ ↦ sq_nonneg _)
           hcompl_eq0 ⟨β, hnot⟩
       have hinner0 : ⟪bB β, u i⟫_ℂ = 0 := norm_eq_zero.mp (sq_eq_zero_iff.mp hβ0)
@@ -964,15 +969,15 @@ private lemma modulus_eq_of_unit_semiInner_eq_one {p : ℝ} {hp : 1 ≤ p} (hp1 
       have hsplit := hparsev.summable.tsum_subtype_add_tsum_subtype_compl (Set.range emb)
       let e_range : ι ≃ Set.range emb := Equiv.ofInjective emb hemb_inj
       have hrange_eq1 :
-          (∑' γ : Set.range emb, ‖⟪bB γ.1, v j⟫_ℂ‖ ^ 2) = 1 := by
-        rw [← e_range.tsum_eq (fun γ : Set.range emb ↦ ‖⟪bB γ.1, v j⟫_ℂ‖ ^ 2)]
+          (∑' γ : Set.range emb, ‖⟪bB γ.val, v j⟫_ℂ‖ ^ 2) = 1 := by
+        rw [← e_range.tsum_eq (fun γ : Set.range emb ↦ ‖⟪bB γ.val, v j⟫_ℂ‖ ^ 2)]
         simpa [e_range, hb_emb, w] using hw_col_eq1 j
       rw [hparsev.tsum_eq, hrange_eq1] at hsplit
       have hcompl_eq0 :
-          (∑' γ : ↥((Set.range emb)ᶜ), ‖⟪bB γ.1, v j⟫_ℂ‖ ^ 2) = 0 := by linarith
-      have hcompl_sum : Summable (fun γ : ↥((Set.range emb)ᶜ) ↦ ‖⟪bB γ.1, v j⟫_ℂ‖ ^ 2) :=
+          (∑' γ : ↥((Set.range emb)ᶜ), ‖⟪bB γ.val, v j⟫_ℂ‖ ^ 2) = 0 := by linarith
+      have hcompl_sum : Summable (fun γ : ↥((Set.range emb)ᶜ) ↦ ‖⟪bB γ.val, v j⟫_ℂ‖ ^ 2) :=
         hparsev.summable.subtype _
-      have hβ0 : ‖⟪bB (⟨β, hnot⟩ : ↥((Set.range emb)ᶜ)).1, v j⟫_ℂ‖ ^ 2 = 0 :=
+      have hβ0 : ‖⟪bB (⟨β, hnot⟩ : ↥((Set.range emb)ᶜ)).val, v j⟫_ℂ‖ ^ 2 = 0 :=
         eq_zero_of_summable_of_nonneg_of_tsum_eq_zero hcompl_sum (fun _ ↦ sq_nonneg _)
           hcompl_eq0 ⟨β, hnot⟩
       have hinner0 : ⟪bB β, v j⟫_ℂ = 0 := norm_eq_zero.mp (sq_eq_zero_iff.mp hβ0)
@@ -1095,9 +1100,9 @@ private lemma eq_of_unit_semiInner_eq_one {p : ℝ} {hp : 1 ≤ p} (hp1 : 1 < p)
             (ContinuousLinearMap.hilbertSchmidtInner_conj_symm A₂ A₁).symm
         _ = 1 := by rw [hA_inner, map_one]
     rw [ContinuousLinearMap.operatorTrace_adjoint_comp,
-      ContinuousLinearMap.hilbertSchmidtInner_sub_left hA₁_hs hA₂_hs (hA₁_hs.sub hA₂_hs),
-      ContinuousLinearMap.hilbertSchmidtInner_sub_right hA₁_hs hA₁_hs hA₂_hs,
-      ContinuousLinearMap.hilbertSchmidtInner_sub_right hA₂_hs hA₁_hs hA₂_hs,
+      PaperLib.ContinuousLinearMap.hilbertSchmidtInner_sub_left hA₁_hs hA₂_hs (hA₁_hs.sub hA₂_hs),
+      PaperLib.ContinuousLinearMap.hilbertSchmidtInner_sub_right hA₁_hs hA₁_hs hA₂_hs,
+      PaperLib.ContinuousLinearMap.hilbertSchmidtInner_sub_right hA₂_hs hA₁_hs hA₂_hs,
       h1, h2, hA_inner, hA_inner']
     norm_num
   have hdiff_gram0 : (A₁ - A₂)† ∘L (A₁ - A₂) = 0 :=

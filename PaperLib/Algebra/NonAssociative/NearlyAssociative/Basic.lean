@@ -4,8 +4,9 @@ public import PaperLib.Algebra.NonAssociative.Alternative
 public import Mathlib.Algebra.Module.LinearMap.Defs
 public import Mathlib.Algebra.Ring.Opposite
 public import Mathlib.Data.Rat.Defs
-public import Mathlib.Tactic.FinCases
-public import Mathlib.Tactic.Ring
+
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.Ring
 
 /-!
 # Nearly Associative Magmas, One-Sided Commutative Algebras, and Bicommutative Algebras
@@ -41,6 +42,12 @@ over `ℚ`.
   `NearlyAssociative.isRAlgebra_iff_mulRight_comm`: left and right multiplication operator criteria.
 - `NearlyAssociative.ThreeDimBicommutative`, `NearlyAssociative.SixDimNearlyAssoc`: concrete
   `ℚ`-algebras separating `IsLRAlgebra` and `IsNearlyAssociative`.
+
+## References
+
+* Elisabete Barreiro, Saïd Benayadi, Carla Rizzo, *Bialgebra theory for nearly associative
+  algebras and LR-algebras: Equivalence, characterization, and LR-Yang-Baxter equation*,
+  arXiv:2409.00390 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -80,7 +80,7 @@ private lemma not_isSquare_prime_pow_odd {p k : ℕ} (hp : p.Prime) :
   have hm0 : m ≠ 0 := fun h ↦ by simp [h, hp.ne_zero] at hm
   have hv := congrArg (fun n : ℕ ↦ n.factorization p) hm
   rw [Nat.Prime.factorization_pow hp, Finsupp.single_eq_same,
-    Nat.factorization_mul hm0 hm0, Finsupp.add_apply] at hv
+    Nat.factorization_mul hm0 hm0, add_apply] at hv
   omega
 
 /-- Every ordinary discriminant fiber `curveFiber F t D` with `c² D = 4 |F| - t²` is nonempty. -/
@@ -398,7 +398,7 @@ private lemma nonempty_curveFiber_ss_of_mod_three.{u} {F : Type u} [Field F] [Fi
   -- Show `W(F)[2] ≃+ ZMod 2 × ZMod 2`.
   have hW_nonsing : ∀ x : F, x = 0 ∨ x = 1 ∨ x = -1 → W.toAffine.Nonsingular x 0 := by
     intro x hx
-    rw [← WeierstrassCurve.Affine.equation_iff_nonsingular_of_Δ_ne_zero hW_ell.1.ne_zero,
+    rw [← WeierstrassCurve.Affine.equation_iff_nonsingular_of_Δ_ne_zero hW_ell.isUnit.ne_zero,
       WeierstrassCurve.Affine.equation_iff]
     simp only [W]
     rcases hx with rfl | rfl | rfl <;> ring
@@ -436,7 +436,7 @@ private lemma nonempty_curveFiber_ss_of_mod_three.{u} {F : Type u} [Field F] [Fi
       exact h1ne_neg1 hv.1
     · intro g
       apply Subtype.ext
-      have hg := AddSubgroup.torsionBy.nsmul_iff.mp g.2
+      have hg := AddSubgroup.torsionBy.nsmul_iff.mp g.property
       rwa [two_nsmul] at hg
     · rintro ⟨P, hP⟩
       rcases P with _ | @⟨x, y, hxy⟩
@@ -603,13 +603,13 @@ private lemma filter_frobeniusTrace_eq_biUnion_ordinary {F : Type*} [Field F] [F
   simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_biUnion, Nat.mem_divisors]
   refine ⟨fun htr ↦ ?_, fun ⟨_, _, htr, _⟩ ↦ htr⟩
   obtain ⟨E, rfl⟩ := Quotient.exists_rep c
-  let _ := E.2
-  have hE_tr : E.1.frobeniusTrace = t := by simpa [IsoClass.frobeniusTrace_mk] using htr
-  have hπ := frobenius_notMem_intCast_of_not_dvd_trace (W := E.1) hp (by rwa [hE_tr])
+  let _ := E.property
+  have hE_tr : E.val.frobeniusTrace = t := by simpa [IsoClass.frobeniusTrace_mk] using htr
+  have hπ := frobenius_notMem_intCast_of_not_dvd_trace (W := E.val) hp (by rwa [hE_tr])
   obtain ⟨g, hg_pos, hg_eq⟩ := QuadraticEnd.exists_sq_mul_endDiscr_eq_four_card_sub_sq hπ
-  have hg_eq' : g ^ 2 * QuadraticEnd.endDiscr E.1 hπ = N := by
+  have hg_eq' : g ^ 2 * QuadraticEnd.endDiscr E.val hπ = N := by
     rw [hE_tr, Nat.card_eq_fintype_card] at hg_eq; exact hg_eq
-  have hg_sq : g ^ 2 ∣ N := ⟨QuadraticEnd.endDiscr E.1 hπ, hg_eq'.symm⟩
+  have hg_sq : g ^ 2 ∣ N := ⟨QuadraticEnd.endDiscr E.val hπ, hg_eq'.symm⟩
   have hg_dvd : g ∣ N := dvd_trans (dvd_pow_self g two_ne_zero) hg_sq
   refine ⟨g, ⟨⟨hg_dvd, hN_ne⟩, hg_sq⟩, htr, ?_⟩
   rw [isoClassEndDiscr_mk E hπ, ← hg_eq', Nat.mul_div_cancel_left _ (pow_pos hg_pos 2)]
@@ -631,17 +631,17 @@ private lemma filter_frobeniusTrace_zero_eq_biUnion_ss {F : Type*} [Field F] [Fi
   simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_biUnion, Nat.mem_divisors]
   refine ⟨fun htr ↦ ?_, fun ⟨_, _, htr, _⟩ ↦ htr⟩
   obtain ⟨E, rfl⟩ := Quotient.exists_rep c
-  let _ := E.2
-  have hE_tr : E.1.frobeniusTrace = 0 := by simpa [IsoClass.frobeniusTrace_mk] using htr
-  have hE_ss : E.1.IsSupersingular p :=
-    (WeierstrassCurve.isSupersingular_iff_dvd_frobeniusTrace p E.1).mpr
+  let _ := E.property
+  have hE_tr : E.val.frobeniusTrace = 0 := by simpa [IsoClass.frobeniusTrace_mk] using htr
+  have hE_ss : E.val.IsSupersingular p :=
+    (WeierstrassCurve.isSupersingular_iff_dvd_frobeniusTrace p E.val).mpr
       (by rw [hE_tr]; exact dvd_zero _)
   have hnsq : ¬ IsSquare (Nat.card F) := hq ▸ not_isSquare_prime_pow_odd hp
-  have hπ := frobenius_notMem_intCast_of_not_isSquare (W := E.1) hnsq
+  have hπ := frobenius_notMem_intCast_of_not_isSquare (W := E.val) hnsq
   obtain ⟨g, hg_pos, hg_eq⟩ :=
     QuadraticEnd.exists_sq_mul_endDiscr_eq_four_prime_of_isSupersingular_odd
       hπ hp hp5 ⟨k, rfl⟩ hq hE_ss
-  have hg_sq : g ^ 2 ∣ 4 * p := ⟨QuadraticEnd.endDiscr E.1 hπ, hg_eq.symm⟩
+  have hg_sq : g ^ 2 ∣ 4 * p := ⟨QuadraticEnd.endDiscr E.val hπ, hg_eq.symm⟩
   have hg_dvd : g ∣ 4 * p := dvd_trans (dvd_pow_self g two_ne_zero) hg_sq
   refine ⟨g, ⟨⟨hg_dvd, hN_ne⟩, hg_sq⟩, htr, ?_⟩
   rw [isoClassEndDiscr_mk E hπ, ← hg_eq, Nat.mul_div_cancel_left _ (pow_pos hg_pos 2)]
@@ -859,25 +859,25 @@ private lemma card_curveFiber_squeeze.{u} {F : Type u} [Field F] [Fintype F]
     constructor
     · intro hord
       obtain ⟨E, rfl⟩ := Quotient.exists_rep c
-      let _ := E.2
-      have hndvd : ¬ (p : ℤ) ∣ E.1.frobeniusTrace := by
+      let _ := E.property
+      have hndvd : ¬ (p : ℤ) ∣ E.val.frobeniusTrace := by
         intro hdvd
         exact hord ((IsoClass.isSupersingular_mk p E).mpr
-          ((WeierstrassCurve.isSupersingular_iff_dvd_frobeniusTrace p E.1).mpr hdvd))
-      have hπ := frobenius_notMem_intCast_of_not_dvd_trace (W := E.1) hp hndvd
-      have hlt : E.1.frobeniusTrace ^ 2 < 4 * ((p ^ r : ℕ) : ℤ) := by
+          ((WeierstrassCurve.isSupersingular_iff_dvd_frobeniusTrace p E.val).mpr hdvd))
+      have hπ := frobenius_notMem_intCast_of_not_dvd_trace (W := E.val) hp hndvd
+      have hlt : E.val.frobeniusTrace ^ 2 < 4 * ((p ^ r : ℕ) : ℤ) := by
         have hlt0 := QuadraticEnd.frobeniusTrace_sq_lt_four_mul_card hπ
         rwa [Nat.card_eq_fintype_card, hq] at hlt0
       have hpr_ge1 : (1 : ℤ) ≤ ((p ^ r : ℕ) : ℤ) := by
         exact_mod_cast Nat.one_le_pow r p hp.pos
-      refine ⟨E.1.frobeniusTrace, ⟨⟨?_, ?_⟩, hlt, hndvd⟩, IsoClass.frobeniusTrace_mk E⟩
+      refine ⟨E.val.frobeniusTrace, ⟨⟨?_, ?_⟩, hlt, hndvd⟩, IsoClass.frobeniusTrace_mk E⟩
       · nlinarith
       · nlinarith
     · rintro ⟨t, ⟨-, -, hndvd⟩, htr⟩
       obtain ⟨E, rfl⟩ := Quotient.exists_rep c
-      let _ := E.2
+      let _ := E.property
       intro hss
-      have hdvd := (WeierstrassCurve.isSupersingular_iff_dvd_frobeniusTrace p E.1).mp
+      have hdvd := (WeierstrassCurve.isSupersingular_iff_dvd_frobeniusTrace p E.val).mp
         ((IsoClass.isSupersingular_mk p E).mp hss)
       rw [IsoClass.frobeniusTrace_mk] at htr
       rw [htr] at hdvd
@@ -926,12 +926,12 @@ private lemma card_curveFiber_squeeze.{u} {F : Type u} [Field F] [Fintype F]
           ext c
           simp only [Finset.mem_filter, Finset.mem_univ, true_and]
           obtain ⟨E, rfl⟩ := Quotient.exists_rep c
-          let _ := E.2
+          let _ := E.property
           rw [IsoClass.isSupersingular_mk, IsoClass.frobeniusTrace_mk]
           refine ⟨fun hss ↦
             SupersingularMass.frobeniusTrace_eq_zero_of_isSupersingular_odd
-              hp hp5 (Nat.card_eq_fintype_card.trans hq_odd) E.1 hss,
-            fun htr ↦ (WeierstrassCurve.isSupersingular_iff_dvd_frobeniusTrace p E.1).mpr
+              hp hp5 (Nat.card_eq_fintype_card.trans hq_odd) E.val hss,
+            fun htr ↦ (WeierstrassCurve.isSupersingular_iff_dvd_frobeniusTrace p E.val).mpr
               (by rw [htr]; exact dvd_zero _)⟩
         have hss_le : hurwitzClassNumber (4 * p) ≤
             ∑ c ∈ (Finset.univ : Finset (IsoClass F)).filter (fun c ↦ c.IsSupersingular p),
@@ -984,12 +984,12 @@ private lemma card_curveFiber_squeeze.{u} {F : Type u} [Field F] [Fintype F]
       ext c
       simp only [Finset.mem_filter, Finset.mem_univ, true_and]
       obtain ⟨E, rfl⟩ := Quotient.exists_rep c
-      let _ := E.2
+      let _ := E.property
       rw [IsoClass.isSupersingular_mk, IsoClass.frobeniusTrace_mk]
       refine ⟨fun hss ↦
         SupersingularMass.frobeniusTrace_eq_zero_of_isSupersingular_odd
-          hp hp5 (Nat.card_eq_fintype_card.trans hq_odd) E.1 hss,
-        fun htr ↦ (WeierstrassCurve.isSupersingular_iff_dvd_frobeniusTrace p E.1).mpr
+          hp hp5 (Nat.card_eq_fintype_card.trans hq_odd) E.val hss,
+        fun htr ↦ (WeierstrassCurve.isSupersingular_iff_dvd_frobeniusTrace p E.val).mpr
           (by rw [htr]; exact dvd_zero _)⟩
     have htotal :
         (∑ c ∈ (Finset.univ : Finset (IsoClass F)).filter
@@ -1020,7 +1020,7 @@ public def hasFullNTorsion {F : Type*} [Field F] (n : ℕ) : IsoClass F → Prop
   classical
   exact Quotient.lift (s := isoSetoid F)
     (fun E : EllipticCurveF F ↦
-      Nonempty (AddSubgroup.torsionBy E.1.toAffine.Point (n : ℤ) ≃+ (ZMod n × ZMod n)))
+      Nonempty (AddSubgroup.torsionBy E.val.toAffine.Point (n : ℤ) ≃+ (ZMod n × ZMod n)))
     fun E₁ E₂ ⟨C, hC⟩ ↦ propext <| by
       rcases E₁ with ⟨W₁, hW₁⟩; rcases E₂ with ⟨W₂, hW₂⟩
       dsimp only at hC ⊢; subst hC
@@ -1028,20 +1028,20 @@ public def hasFullNTorsion {F : Type*} [Field F] (n : ℕ) : IsoClass F → Prop
       let etors :
           AddSubgroup.torsionBy (C • W₁).toAffine.Point (n : ℤ) ≃+
             AddSubgroup.torsionBy W₁.toAffine.Point (n : ℤ) :=
-        { toFun := fun P ↦ ⟨e P.1, AddSubgroup.torsionBy.nsmul_iff.mpr <| by
-            rw [← map_nsmul, AddSubgroup.torsionBy.nsmul_iff.mp P.2, map_zero]⟩
-          invFun := fun Q ↦ ⟨e.symm Q.1, AddSubgroup.torsionBy.nsmul_iff.mpr <| by
-            rw [← map_nsmul, AddSubgroup.torsionBy.nsmul_iff.mp Q.2, map_zero]⟩
-          left_inv := fun P ↦ Subtype.ext (e.symm_apply_apply P.1)
-          right_inv := fun Q ↦ Subtype.ext (e.apply_symm_apply Q.1)
-          map_add' := fun P₁ P₂ ↦ Subtype.ext (map_add e P₁.1 P₂.1) }
+        { toFun := fun P ↦ ⟨e P.val, AddSubgroup.torsionBy.nsmul_iff.mpr <| by
+            rw [← map_nsmul, AddSubgroup.torsionBy.nsmul_iff.mp P.property, map_zero]⟩
+          invFun := fun Q ↦ ⟨e.symm Q.val, AddSubgroup.torsionBy.nsmul_iff.mpr <| by
+            rw [← map_nsmul, AddSubgroup.torsionBy.nsmul_iff.mp Q.property, map_zero]⟩
+          left_inv := fun P ↦ Subtype.ext (e.symm_apply_apply P.val)
+          right_inv := fun Q ↦ Subtype.ext (e.apply_symm_apply Q.val)
+          map_add' := fun P₁ P₂ ↦ Subtype.ext (map_add e P₁.val P₂.val) }
       exact ⟨fun ⟨φ⟩ ↦ ⟨etors.trans φ⟩, fun ⟨ψ⟩ ↦ ⟨etors.symm.trans ψ⟩⟩
 
 @[simp]
 public theorem hasFullNTorsion_mk_iff {F : Type*} [Field F] [DecidableEq F]
     (n : ℕ) (E : EllipticCurveF F) :
     hasFullNTorsion n (Quotient.mk (isoSetoid F) E) ↔
-      Nonempty (AddSubgroup.torsionBy E.1.toAffine.Point (n : ℤ) ≃+ (ZMod n × ZMod n)) := by
+      Nonempty (AddSubgroup.torsionBy E.val.toAffine.Point (n : ℤ) ≃+ (ZMod n × ZMod n)) := by
   dsimp only [hasFullNTorsion]
   have hdec : Classical.decEq F = ‹DecidableEq F› := Subsingleton.elim _ _
   cases hdec; rfl
@@ -1172,31 +1172,31 @@ public theorem schoof_torsionIsoClassCount.{u} {F : Type u} [Field F] [Fintype F
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_biUnion, S,
       Nat.mem_divisors]
     obtain ⟨E, rfl⟩ := Quotient.exists_rep c
-    let _ := E.2
+    let _ := E.property
     rw [IsoClass.frobeniusTrace_mk, hasFullNTorsion_mk_iff]
     constructor
     · rintro ⟨hE_tr, htors⟩
-      have hE_ord : ¬ (p : ℤ) ∣ E.1.frobeniusTrace := by rwa [hE_tr]
-      have hπ := frobenius_notMem_intCast_of_not_dvd_trace (W := E.1) hp hE_ord
+      have hE_ord : ¬ (p : ℤ) ∣ E.val.frobeniusTrace := by rwa [hE_tr]
+      have hπ := frobenius_notMem_intCast_of_not_dvd_trace (W := E.val) hp hE_ord
       have hnq' : (n : ℤ) ∣ (Nat.card F : ℤ) - 1 := by rwa [Nat.card_eq_fintype_card]
-      have hnt' : (n : ℤ) ^ 2 ∣ E.1.frobeniusTrace - ((Nat.card F : ℤ) + 1) := by
+      have hnt' : (n : ℤ) ^ 2 ∣ E.val.frobeniusTrace - ((Nat.card F : ℤ) + 1) := by
         rwa [Nat.card_eq_fintype_card, hE_tr]
       obtain ⟨d, hd_pos, hd_eq⟩ :=
-        (hasFullNTorsion_iff_exists_sq_mul_endDiscr E.1 hp hn1 hE_ord hnq' hnt').mp htors
-      have hd_eq' : d ^ 2 * QuadraticEnd.endDiscr E.1 hπ = M := by
+        (hasFullNTorsion_iff_exists_sq_mul_endDiscr E.val hp hn1 hE_ord hnq' hnt').mp htors
+      have hd_eq' : d ^ 2 * QuadraticEnd.endDiscr E.val hπ = M := by
         rw [Nat.card_eq_fintype_card, hE_tr] at hd_eq; exact hd_eq
-      have hd_sq : d ^ 2 ∣ M := ⟨QuadraticEnd.endDiscr E.1 hπ, hd_eq'.symm⟩
+      have hd_sq : d ^ 2 ∣ M := ⟨QuadraticEnd.endDiscr E.val hπ, hd_eq'.symm⟩
       have hd_dvd : d ∣ M := dvd_trans (dvd_pow_self d two_ne_zero) hd_sq
       refine ⟨d, ⟨⟨hd_dvd, hM_ne⟩, hd_sq⟩, hE_tr, ?_⟩
       rw [isoClassEndDiscr_mk E hπ, ← hd_eq', Nat.mul_div_cancel_left _ (pow_pos hd_pos 2)]
     · rintro ⟨d, ⟨⟨hd_dvd, -⟩, hd_sq⟩, hE_tr, hdiscr⟩
       refine ⟨hE_tr, ?_⟩
-      have hE_ord : ¬ (p : ℤ) ∣ E.1.frobeniusTrace := by rwa [hE_tr]
-      have hπ := frobenius_notMem_intCast_of_not_dvd_trace (W := E.1) hp hE_ord
+      have hE_ord : ¬ (p : ℤ) ∣ E.val.frobeniusTrace := by rwa [hE_tr]
+      have hπ := frobenius_notMem_intCast_of_not_dvd_trace (W := E.val) hp hE_ord
       have hnq' : (n : ℤ) ∣ (Nat.card F : ℤ) - 1 := by rwa [Nat.card_eq_fintype_card]
-      have hnt' : (n : ℤ) ^ 2 ∣ E.1.frobeniusTrace - ((Nat.card F : ℤ) + 1) := by
+      have hnt' : (n : ℤ) ^ 2 ∣ E.val.frobeniusTrace - ((Nat.card F : ℤ) + 1) := by
         rwa [Nat.card_eq_fintype_card, hE_tr]
-      refine (hasFullNTorsion_iff_exists_sq_mul_endDiscr E.1 hp hn1 hE_ord hnq' hnt').mpr ?_
+      refine (hasFullNTorsion_iff_exists_sq_mul_endDiscr E.val hp hn1 hE_ord hnq' hnt').mpr ?_
       refine ⟨d, Nat.pos_of_dvd_of_pos hd_dvd hM_pos, ?_⟩
       rw [isoClassEndDiscr_mk E hπ] at hdiscr
       rw [hdiscr, Nat.mul_div_cancel' hd_sq]

@@ -55,6 +55,12 @@ extensions (`mixedPotential`), and mixed $\varepsilon$-Nash equilibria
   `GameTheory.nonempty_setOf_isEpsMixedNashEquilibrium`,
   `GameTheory.upperHemicontinuous_setOf_isEpsMixedNashEquilibrium`: mixed $\varepsilon$-Nash
   equilibria and upper hemicontinuity of the equilibrium correspondence.
+
+## References
+
+* Sarper Aydın, Sina Arefizadeh, Ceyhun Eksin, *Decentralized Fictitious Play in Near-Potential
+  Games with Time-Varying Communication Networks*, arXiv:2103.09845 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

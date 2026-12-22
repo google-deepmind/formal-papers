@@ -57,7 +57,7 @@ variable {α : ℝ≥0} {ι : Type*} [Fintype ι] [DecidableEq ι]
 about `t₀ + t₁` via `timeReverseLIE (t₀ + t₁)` and `euclideanParabolicOperatorL_timeReverseLIE`,
 every backward parabolic operator `P_back u = ∂ₜ u + aⁱʲ ∂ᵢ∂ⱼ u + bⁱ ∂ᵢ u + c u` in the
 `(lam, Lam, M_coeff, T_max)` class satisfies
-`‖u‖ ≤ C_par * (‖P_back u‖ + ‖u.spatialTrace t₁‖)`. -/
+`‖u‖ ≤ C_par * (‖P_back u‖ + ‖spatialTraceL ⟨t₁, _⟩ u‖)`. -/
 theorem exists_norm_le_euclideanBackwardParabolicOperatorL
     (hα : 0 < α) (hα1 : α < 1) {lam : ℝ} (hlam : 0 < lam) (Lam : ℝ)
     {M_coeff T_max : ℝ} (hM : 0 ≤ M_coeff) (hT_max : 0 ≤ T_max) :
@@ -75,7 +75,7 @@ theorem exists_norm_le_euclideanBackwardParabolicOperatorL
         ‖c‖ ≤ M_coeff →
         ∀ u : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ ht,
           ‖u‖ ≤ C_par * (‖euclideanBackwardParabolicOperatorL hα1.le a b c u‖ +
-            ‖u.spatialTrace ⟨t₁, right_mem_Icc.2 ht.le⟩‖) := by
+            ‖spatialTraceL ⟨t₁, right_mem_Icc.2 ht.le⟩ u‖) := by
   obtain ⟨C_par, hC_pos, hC⟩ :=
     exists_norm_le_euclideanParabolicOperatorL_parabolic_estimate (ι := ι) hα hα1 hlam Lam hM hT_max
   refine ⟨C_par, hC_pos, fun {t₀ t₁} ht hT a b c ha_low ha_high ha_norm hb_norm hc_norm u ↦ ?_⟩
@@ -108,10 +108,10 @@ theorem exists_norm_le_euclideanBackwardParabolicOperatorL
   have hv_norm : ‖v‖ = ‖u‖ := by
     dsimp only [v]
     exact LinearIsometryEquiv.norm_map _ u
-  have hv_tr : v.spatialTrace ⟨t₀, left_mem_Icc.2 ht.le⟩ =
-      u.spatialTrace ⟨t₁, right_mem_Icc.2 ht.le⟩ := by
+  have hv_tr : spatialTraceL ⟨t₀, left_mem_Icc.2 ht.le⟩ v =
+      spatialTraceL ⟨t₁, right_mem_Icc.2 ht.le⟩ u := by
     dsimp only [v]
-    exact spatialTrace_timeReverseLIE_left u
+    exact spatialTraceL_timeReverseLIE_left u
   have hv_P : ‖euclideanParabolicOperatorL hα1.le aR bR cR v‖ ≤
       ‖euclideanBackwardParabolicOperatorL hα1.le a b c u‖ := by
     dsimp only [aR, bR, cR, v]
@@ -142,20 +142,20 @@ theorem exists_norm_le_euclideanBackwardParabolicOperatorL_c2
         ∀ u : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ ht,
           ‖u‖ ≤ C_par * (‖euclideanBackwardParabolicOperatorL hα1.le a b c u‖ +
             ‖CkHolderSpace.equivC2HolderSpaceCLE
-              (u.spatialTrace ⟨t₁, right_mem_Icc.2 ht.le⟩)‖) := by
+              (spatialTraceL ⟨t₁, right_mem_Icc.2 ht.le⟩ u)‖) := by
   obtain ⟨C₀, hC₀_pos, hC₀⟩ :=
     exists_norm_le_euclideanBackwardParabolicOperatorL (ι := ι) hα hα1 hlam Lam hM hT_max
   refine ⟨3 * C₀, by positivity,
     fun {t₀ t₁} ht hT a b c ha_low ha_high ha_n hb_n hc_n u ↦ ?_⟩
   have hest := hC₀ ht hT a b c ha_low ha_high ha_n hb_n hc_n u
   have htr := CkHolderSpace.norm_le_three_mul_norm_equivC2HolderSpaceCLE
-    (u.spatialTrace ⟨t₁, right_mem_Icc.2 ht.le⟩)
+    (spatialTraceL ⟨t₁, right_mem_Icc.2 ht.le⟩ u)
   nlinarith [norm_nonneg (euclideanBackwardParabolicOperatorL hα1.le a b c u)]
 
 /-- **Single-operator global backward terminal-value Schauder estimate.** Given fixed Hölder
 coefficients `a, b, c` on `ℝⁿ × [t₀, t₁]` (`t₀ < t₁`) whose principal part satisfies
 `lam * ‖ξ‖ ^ 2 ≤ (a p).toQuadraticForm' ξ` with `0 < lam`, there exists `C_par > 0` such that
-`‖u‖ ≤ C_par * (‖euclideanBackwardParabolicOperatorL hα1.le a b c u‖ + ‖u.spatialTrace t₁‖)`
+`‖u‖ ≤ C_par * (‖euclideanBackwardParabolicOperatorL hα1.le a b c u‖ + ‖spatialTraceL ⟨t₁, _⟩ u‖)`
 for all `u`. -/
 theorem exists_norm_le_of_euclideanBackwardParabolicOperatorL
     {t₀ t₁ : ℝ} (ht : t₀ < t₁) (hα : 0 < α) (hα1 : α < 1)
@@ -168,7 +168,7 @@ theorem exists_norm_le_of_euclideanBackwardParabolicOperatorL
     ∃ C_par : ℝ, 0 < C_par ∧
       ∀ u : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ ht,
         ‖u‖ ≤ C_par * (‖euclideanBackwardParabolicOperatorL hα1.le a b c u‖ +
-          ‖u.spatialTrace ⟨t₁, right_mem_Icc.2 ht.le⟩‖) := by
+          ‖spatialTraceL ⟨t₁, right_mem_Icc.2 ht.le⟩ u‖) := by
   obtain ⟨M_coeff, Lam, hM, ha_high, ha_norm, hb_norm, hc_norm⟩ := coeff_bounds_of_fixed a b c
   obtain ⟨C_par, hC_pos, hC⟩ :=
     exists_norm_le_euclideanBackwardParabolicOperatorL (ι := ι) hα hα1 hlam Lam hM
@@ -212,12 +212,12 @@ private def expNegTime (hα : α ≤ 1) :
   let valBCF : slab (E := E) 0 1 →ᵇ ℝ :=
     BoundedContinuousFunction.ofNormedAddCommGroup
       (fun p ↦ Real.exp (-(p : ParabolicSpaceTime E).time))
-      (Real.continuous_exp.comp (continuous_time.comp continuous_subtype_val).neg)
-      1 (fun p ↦ hM _ (mem_slab.mp p.2))
+      (Real.continuous_exp.comp (continuous_time.comp continuous_subtypeVal).neg)
+      1 (fun p ↦ hM _ (mem_slab.mp p.property))
   have hHol : HolderWith 1 α ((-valBCF : slab (E := E) 0 1 →ᵇ ℝ) : slab (E := E) 0 1 → ℝ) := by
     refine holderOnWith_univ.mp (HolderOnWith.of_dist_le fun p _ q _ ↦ ?_)
-    have hp := mem_slab.mp p.2
-    have hq := mem_slab.mp q.2
+    have hp := mem_slab.mp p.property
+    have hq := mem_slab.mp q.property
     have hd_time : |(p : ParabolicSpaceTime E).time - (q : ParabolicSpaceTime E).time| ≤ 1 :=
       abs_le.2 ⟨by linarith [hp.1, hq.2], by linarith [hp.2, hq.1]⟩
     have hd_sqrt : |(p : ParabolicSpaceTime E).time - (q : ParabolicSpaceTime E).time| ≤
@@ -261,14 +261,14 @@ private def expNegTime (hα : α ≤ 1) :
         rw [HolderSpace.ofBoundedContinuousFunction_apply]
         simp [valBCF]
       rw [hut]
-      refine (hderiv t).hasDerivWithinAt.congr_of_mem (fun s hs ↦ ?_) t.2
+      refine (hderiv t).hasDerivWithinAt.congr_of_mem (fun s hs ↦ ?_) t.property
       simp [timeExtension_def, projIcc_of_mem zero_le_one hs, valBCF])
 
 /-- Active nontrivial witness for the global parabolic Cauchy Schauder theorem on
 `EuclideanSpace ℝ (Fin 1) × [0, 1]`: for `a = 1`, `b = 0`, `c = -1`, the constant function `u = 1`
 in `ParabolicC2HolderSpace` satisfies uniform ellipticity with `lam = Lam = 1`, `0 < ‖u‖`,
 `‖euclideanParabolicOperatorL hα1.le a 0 (-1) u‖ = 1`, and
-`‖u.spatialTrace ⟨0, left_mem_Icc.2 zero_le_one⟩‖ = 1`. -/
+`‖spatialTraceL ⟨0, left_mem_Icc.2 zero_le_one⟩ u‖ = 1`. -/
 theorem norm_const_one_and_euclideanParabolicOperatorL_neg_one (hα1 : α < 1) :
     let E := EuclideanSpace ℝ (Fin 1)
     let a : Fin 1 → Fin 1 → HolderSpace α (slab (E := E) 0 1) ℝ :=
@@ -278,7 +278,7 @@ theorem norm_const_one_and_euclideanParabolicOperatorL_neg_one (hα1 : α < 1) :
       (∀ p (ξ : E), (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ ≤ 1 * ‖ξ‖ ^ 2) ∧
       0 < ‖u‖ ∧
       ‖euclideanParabolicOperatorL hα1.le a 0 (HolderSpace.const (-1)) u‖ = 1 ∧
-      ‖u.spatialTrace ⟨0, left_mem_Icc.2 zero_le_one⟩‖ = 1 := by
+      ‖spatialTraceL ⟨0, left_mem_Icc.2 zero_le_one⟩ u‖ = 1 := by
   intro E a u
   have : Nonempty (slab (E := E) 0 1) := ⟨slabMk 0 ⟨0, left_mem_Icc.2 zero_le_one⟩⟩
   have hmat : ∀ p : slab (E := E) 0 1,
@@ -303,11 +303,11 @@ theorem norm_const_one_and_euclideanParabolicOperatorL_neg_one (hα1 : α < 1) :
     simp [u, euclideanParabolicOperatorL_apply]
   have hPu_norm : ‖euclideanParabolicOperatorL hα1.le a 0 (HolderSpace.const (-1)) u‖ = 1 := by
     rw [hPu, HolderSpace.norm_const, norm_one]
-  have htr_norm : ‖u.spatialTrace ⟨0, left_mem_Icc.2 zero_le_one⟩‖ = 1 := by
-    set g := u.spatialTrace ⟨0, left_mem_Icc.2 zero_le_one⟩
+  have htr_norm : ‖spatialTraceL ⟨0, left_mem_Icc.2 zero_le_one⟩ u‖ = 1 := by
+    set g := spatialTraceL ⟨0, left_mem_Icc.2 zero_le_one⟩ u
     have hg_coe : (g : E → ℝ) = fun _ ↦ 1 := by
       ext x
-      simp [g, u]
+      simp [g, u, spatialTraceL_apply]
     have hle : ‖g‖ ≤ 1 := by
       have hu1 : ‖u‖ = 1 := by
         have hv : ‖valueL u‖ = 1 := by
@@ -318,7 +318,7 @@ theorem norm_const_one_and_euclideanParabolicOperatorL_neg_one (hα1 : α < 1) :
         have htt : ‖timeDerivL u‖ = 0 := by simp [u]
         rw [norm_eq, hv, hx, hxx, htt]
         ring
-      exact (norm_spatialTrace_le u _).trans_eq hu1
+      exact (norm_spatialTraceL_le u _).trans_eq hu1
     have hge : 1 ≤ ‖g‖ := by
       simpa [hg_coe] using g.norm_apply_le 0
     exact le_antisymm hle hge

@@ -471,7 +471,7 @@ theorem aestronglyMeasurable_toReal_of_neg_mem_phiKSubharmonic (hΩ : Measurable
     AEStronglyMeasurable (fun x ↦ (u x).toReal) (volume.restrict Ω) := by
   have hm_neg : AEMeasurable (-u) (volume.restrict Ω) :=
     aemeasurable_restrict_of_measurable_subtype hΩ
-      (upperSemicontinuousOn_iff_restrict.mpr hu.1.2.1).measurable
+      (upperSemicontinuous_restrict_iff.mpr hu.1.2.1).measurable
   have hm_u : AEMeasurable u (volume.restrict Ω) := by
     simpa [Function.comp_def] using continuous_neg.measurable.comp_aemeasurable hm_neg
   exact hm_u.ereal_toReal.aestronglyMeasurable

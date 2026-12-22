@@ -145,7 +145,7 @@ theorem mul_mem_centralRelTrace_of_mem_center_left {Q : Subgroup G} {c z : k[G]}
     have hc_fix : c ∈ MulAction.fixedPointsSubmodule k k[G] (⊤ : Subgroup G) :=
       (fixedPointsSubmodule_top_eq_center (k := k) (G := G)).symm ▸ hc
     refine mem_centralRelTrace_iff_sum_quotient.mpr
-      ⟨⟨c * a.1, fun u ↦ by rw [smul_mul', hc_fix ⟨u, Subgroup.mem_top _⟩, a.2 u]⟩, ?_⟩
+      ⟨⟨c * a.val, fun u ↦ by rw [smul_mul', hc_fix ⟨u, Subgroup.mem_top _⟩, a.property u]⟩, ?_⟩
     rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun x _ ↦ by
       rw [smul_mul', hc_fix ⟨Quotient.out x, Subgroup.mem_top _⟩]
   · rw [centralRelTrace_eq_bot_of_not_finite hfin] at hz ⊢
@@ -201,7 +201,7 @@ theorem centralRelTrace_conj_smul (g : G) (Q : Subgroup G) :
       have hz_top : x • ∑ q : G ⧸ H, (Quotient.out q : G) • (a : k[G]) = _ :=
         (centralRelTrace_le_fixedPointsSubmodule_top H hz) ⟨x, Subgroup.mem_top x⟩
       let a' : MulAction.fixedPointsSubmodule k k[G] (MulAut.conj x • H) :=
-        ⟨x • a.1, MulAction.conj_smul_mem_fixedPointsSubmodule x H a⟩
+        ⟨x • a.val, MulAction.conj_smul_mem_fixedPointsSubmodule x H a⟩
       refine mem_centralRelTrace_iff_sum_quotient.mpr ⟨a', ?_⟩
       rw [← hz_top, Finset.smul_sum, ← eConj.sum_comp]; refine Finset.sum_congr rfl fun q _ ↦ ?_
       have hmk : (QuotientGroup.mk (x * Quotient.out q * x⁻¹) : G ⧸ (MulAut.conj x • H)) =
@@ -223,16 +223,18 @@ theorem mul_mem_iSup_centralRelTrace [Finite G] {P Q : Subgroup G} {x y : k[G]}
     (fun _ _ _ ↦ Submodule.mem_top) ((centralRelTrace_eq_submoduleRelativeTrace (k := k) P) ▸ hx)
   have hx_fix := centralRelTrace_le_fixedPointsSubmodule_top P hx
   let mulB₀ (z : MulAction.fixedPointsSubmodule k k[G] Q) :
-      MulAction.fixedPointsSubmodule k k[G] Q := ⟨z.1 * b₀.1, fun u ↦ by
-    rw [smul_mul', MulAction.mem_fixedPointsSubmodule_iff.mp z.2 u,
-      MulAction.mem_fixedPointsSubmodule_iff.mp b₀.2 u]⟩
+      MulAction.fixedPointsSubmodule k k[G] Q := ⟨z.val * b₀.val, fun u ↦ by
+    rw [smul_mul', MulAction.mem_fixedPointsSubmodule_iff.mp z.property u,
+      MulAction.mem_fixedPointsSubmodule_iff.mp b₀.property u]⟩
   let φ : MulAction.fixedPointsSubmodule k k[G] Q →ₗ[k] k[G] :=
     { toFun := fun z ↦ (MulAction.subgroupRelativeTraceMap k k[G] ⊤ Q (mulB₀ z) : k[G])
       map_add' := fun z₁ z₂ ↦ by
-        rw [show mulB₀ (z₁ + z₂) = mulB₀ z₁ + mulB₀ z₂ from Subtype.ext (add_mul z₁.1 z₂.1 b₀.1),
+        rw [show mulB₀ (z₁ + z₂) =
+            mulB₀ z₁ + mulB₀ z₂ from Subtype.ext (add_mul z₁.val z₂.val b₀.val),
           map_add, AddSubmonoid.coe_add]
       map_smul' := fun r z ↦ by
-        rw [show mulB₀ (r • z) = r • mulB₀ z from Subtype.ext (Algebra.smul_mul_assoc r z.1 b₀.1),
+        rw [show mulB₀ (r • z) =
+            r • mulB₀ z from Subtype.ext (Algebra.smul_mul_assoc r z.val b₀.val),
           map_smul, RingHom.id_apply, SetLike.val_smul] }
   let S := ⨆ g : G, centralRelTrace k G ((MulAut.conj g • P) ⊓ Q)
   have hle : (⨆ g : G,
@@ -244,26 +246,27 @@ theorem mul_mem_iSup_centralRelTrace [Finite G] {P Q : Subgroup G} {x y : k[G]}
     have hwQ := MulAction.submoduleRelativeTrace_le_fixedPointsSubmodule ⊤ L Q hw
     refine Submodule.mem_map.mpr ⟨⟨w, hwQ⟩, Submodule.mem_comap.mpr ?_, rfl⟩
     rcases MulAction.mem_submoduleRelativeTrace_iff.mp hw with ⟨a₀, _, hw_eq⟩
-    have habL : a₀.1 * b₀.1 ∈ MulAction.fixedPointsSubmodule k k[G] L := fun u ↦ by
-      rw [smul_mul', MulAction.mem_fixedPointsSubmodule_iff.mp a₀.2 u,
-        MulAction.mem_fixedPointsSubmodule_iff.mp b₀.2 ⟨u.1, u.2.2⟩]
+    have habL : a₀.val * b₀.val ∈ MulAction.fixedPointsSubmodule k k[G] L := fun u ↦ by
+      rw [smul_mul', MulAction.mem_fixedPointsSubmodule_iff.mp a₀.property u,
+        MulAction.mem_fixedPointsSubmodule_iff.mp b₀.property ⟨u.val, u.property.2⟩]
     have hmul_tr : mulB₀ ⟨w, hwQ⟩ =
-        MulAction.subgroupRelativeTraceMap k k[G] Q L ⟨a₀.1 * b₀.1, habL⟩ := Subtype.ext <| by
-      change w * b₀.1 = (MulAction.subgroupRelativeTraceMap k k[G] Q L ⟨a₀.1 * b₀.1, habL⟩ : k[G])
+        MulAction.subgroupRelativeTraceMap k k[G] Q L ⟨a₀.val * b₀.val, habL⟩ := Subtype.ext <| by
+      change w * b₀.val =
+          (MulAction.subgroupRelativeTraceMap k k[G] Q L ⟨a₀.val * b₀.val, habL⟩ : k[G])
       rw [← hw_eq, MulAction.subgroupRelativeTraceMap_coe_apply,
         MulAction.subgroupRelativeTraceMap_coe_apply, Finset.sum_mul]
       exact Finset.sum_congr rfl fun r _ ↦ by
-        rw [smul_mul', MulAction.mem_fixedPointsSubmodule_iff.mp b₀.2 (Quotient.out r)]
+        rw [smul_mul', MulAction.mem_fixedPointsSubmodule_iff.mp b₀.property (Quotient.out r)]
     change (MulAction.subgroupRelativeTraceMap k k[G] ⊤ Q (mulB₀ ⟨w, hwQ⟩) : k[G]) ∈ S
     rw [hmul_tr, MulAction.subgroupRelativeTraceMap_trans inf_le_right le_top]
-    exact Submodule.mem_iSup_of_mem g (mem_centralRelTrace_iff.mpr ⟨⟨a₀.1 * b₀.1, habL⟩, rfl⟩)
+    exact Submodule.mem_iSup_of_mem g (mem_centralRelTrace_iff.mpr ⟨⟨a₀.val * b₀.val, habL⟩, rfl⟩)
   rcases Submodule.mem_map.mp (hle hx_mackey) with ⟨z, hzS, hzx⟩
   have hφz : φ z = x * ∑ q : G ⧸ Q, (Quotient.out q : G) • (b₀ : k[G]) := by
     change (MulAction.subgroupRelativeTraceMap k k[G] ⊤ Q (mulB₀ z) : k[G]) = _
     rw [MulAction.subgroupRelativeTraceMap_top_coe_eq_sum_quotient Q, Finset.mul_sum]
     refine Finset.sum_congr rfl fun q _ ↦ ?_
-    change (Quotient.out q : G) • (z.1 * (b₀ : k[G])) = x * (Quotient.out q : G) • (b₀ : k[G])
-    rw [show z.1 = x from hzx, smul_mul',
+    change (Quotient.out q : G) • (z.val * (b₀ : k[G])) = x * (Quotient.out q : G) • (b₀ : k[G])
+    rw [show z.val = x from hzx, smul_mul',
       MulAction.mem_fixedPointsSubmodule_iff.mp hx_fix ⟨_, Subgroup.mem_top _⟩]
   exact hφz ▸ Submodule.mem_comap.mp hzS
 
@@ -315,7 +318,7 @@ section BlockDefectGroups
 private def compressCornerRingHom {Z : Type*} [CommRing Z] {e : Z} (he : IsIdempotentElem e) :
     Z →+* he.Corner :=
   { toFun := he.compress, map_zero' := Subtype.ext (by simp)
-    map_one' := Subtype.ext (by simp [he.eq])
+    map_one' := Subtype.ext (by simp)
     map_mul' := fun x y ↦ Subtype.ext <| by
       simp only [IsIdempotentElem.Corner.val_mul, IsIdempotentElem.val_compress]
       calc e * (x * y) * e = (e * e) * (x * y) * (e * e) := by rw [he.eq]
@@ -325,17 +328,17 @@ private def compressCornerRingHom {Z : Type*} [CommRing Z] {e : Z} (he : IsIdemp
 
 @[simp]
 private theorem val_compressCornerRingHom {Z : Type*} [CommRing Z] {e : Z}
-    (he : IsIdempotentElem e) (w : Z) : (compressCornerRingHom he w).1 = e * w * e :=
+    (he : IsIdempotentElem e) (w : Z) : (compressCornerRingHom he w).val = e * w * e :=
   he.val_compress w
 
 private theorem isLocalRing_corner_of_commRing {Z : Type*} [CommRing Z] [IsArtinianRing Z]
     {e : Z} (he : IsIdempotentElem e) (he0 : e ≠ 0)
     (hsplit : ∀ c : Z, IsIdempotentElem c → c * e = c → c = 0 ∨ c = e) : IsLocalRing he.Corner := by
-  have hsurj : Function.Surjective (compressCornerRingHom he) := fun x ↦ ⟨x.1, he.compress_val x⟩
+  have hsurj : Function.Surjective (compressCornerRingHom he) := fun x ↦ ⟨x.val, he.compress_val x⟩
   have : IsArtinianRing he.Corner := hsurj.isArtinianRing
   have : Nontrivial he.Corner := ⟨1, 0, fun h10 ↦ he0 (congrArg Subtype.val h10)⟩
   exact TauCeti.IsArtinianRing.isLocalRing_of_forall_isIdempotentElem fun c hc ↦
-    (hsplit c.1 (congrArg Subtype.val hc.eq) (he.corner_val_mul c)).imp Subtype.ext Subtype.ext
+    (hsplit c.val (congrArg Subtype.val hc.eq) (he.corner_val_mul c)).imp Subtype.ext Subtype.ext
 
 private theorem maximalIdeal_corner_eq_cornerIdeal_jacobson {Z : Type*} [CommRing Z] {e : Z}
     (he : IsIdempotentElem e) [IsLocalRing he.Corner] :
@@ -350,20 +353,20 @@ private theorem exists_mem_of_iSup_corner {Z : Type*} [CommRing Z] [IsArtinianRi
   have : IsLocalRing he.Corner := isLocalRing_corner_of_commRing he he0 hsplit
   let φ := compressCornerRingHom he
   let K (i : ι) : TwoSidedIdeal he.Corner :=
-    TwoSidedIdeal.mk' {x : he.Corner | x.1 ∈ J i} (J i).zero_mem (fun hx hy ↦ (J i).add_mem hx hy)
-      (fun hx ↦ (J i).neg_mem hx) (fun {x _} hy ↦ (J i).mul_mem_left x.1 hy)
-      (fun {_ y} hx ↦ (J i).mul_mem_right y.1 hx)
+    TwoSidedIdeal.mk' {x : he.Corner | x.val ∈ J i} (J i).zero_mem (fun hx hy ↦ (J i).add_mem hx hy)
+      (fun hx ↦ (J i).neg_mem hx) (fun {x _} hy ↦ (J i).mul_mem_left x.val hy)
+      (fun {_ y} hx ↦ (J i).mul_mem_right y.val hx)
   let Ksup := ⨆ i : ι, K i
   have hle : ∀ z ∈ (⨆ i : ι, J i), φ z ∈ Ksup := fun z hz ↦
     Submodule.iSup_induction (p := fun i ↦ (J i : Submodule Z Z)) (motive := fun w ↦ φ w ∈ Ksup) hz
       (fun i w hw ↦ (le_iSup K i : K i ≤ Ksup) <| (TwoSidedIdeal.mem_mk' _ _ _ _ _ _ (φ w)).mpr <|
-        show (compressCornerRingHom he w).1 ∈ J i by
+        show (compressCornerRingHom he w).val ∈ J i by
           rw [val_compressCornerRingHom]; exact (J i).mul_mem_right e ((J i).mul_mem_left e hw))
       (by rw [map_zero]; exact Ksup.zero_mem)
       (fun _ _ ih₁ ih₂ ↦ by rw [map_add]; exact Ksup.add_mem ih₁ ih₂)
   obtain ⟨i, hi⟩ := IsLocalRing.exists_eq_top_of_iSup_twoSidedIdeal_eq_top_of_finite K
     (Ksup.one_mem_iff.mp (he.compress_val (1 : he.Corner) ▸ hle e hmem))
-  have h1mem : (1 : he.Corner).1 ∈ J i :=
+  have h1mem : (1 : he.Corner).val ∈ J i :=
     (TwoSidedIdeal.mem_mk' _ _ _ _ _ _ 1).mp (hi ▸ TwoSidedIdeal.mem_top _)
   rw [IsIdempotentElem.Corner.val_one] at h1mem; exact ⟨i, h1mem⟩
 
@@ -385,47 +388,49 @@ theorem isIdempotentElem_centerElem {b : F[G]} (hb : Ring.IsBlockIdempotent b) :
 private theorem centerElem_eq_zero_or_eq {b : F[G]} (hb : Ring.IsBlockIdempotent b)
     (c : Subalgebra.center F F[G]) (hc : IsIdempotentElem c) (hce : c * hb.centerElem = c) :
     c = 0 ∨ c = hb.centerElem := by
-  have hc_cent : c.1 ∈ TauCeti.centralIdempotents F[G] := TauCeti.mem_centralIdempotents.mpr
-    ⟨congrArg Subtype.val hc.eq, Subring.mem_center_iff.mpr (Subalgebra.mem_center_iff.mp c.2)⟩
-  have hcb : c.1 * b = c.1 := congrArg Subtype.val hce
+  have hc_cent : c.val ∈ TauCeti.centralIdempotents F[G] := TauCeti.mem_centralIdempotents.mpr
+    ⟨congrArg Subtype.val hc.eq, Subring.mem_center_iff.mpr
+        (Subalgebra.mem_center_iff.mp c.property)⟩
+  have hcb : c.val * b = c.val := congrArg Subtype.val hce
   exact (hb.mul_eq_zero_or_eq hc_cent).imp (fun h0 ↦ Subtype.ext (hcb.symm.trans h0))
     (fun h1 ↦ Subtype.ext (hcb.symm.trans h1))
 
 /-- Canonical $F$-algebra isomorphism $b Z(F[G]) \simeq_F Z(b F[G])$. -/
 def centerCornerAlgEquiv {b : F[G]} (hb : Ring.IsBlockIdempotent b) :
     hb.isIdempotentElem_centerElem.Corner ≃ₐ[F] Subalgebra.center F hb.isIdempotentElem.Corner :=
-  { toFun := fun x ↦ ⟨⟨x.1.1, (Subsemigroup.mem_corner_iff hb.isIdempotentElem).mpr
+  { toFun := fun x ↦ ⟨⟨x.val.val, (Subsemigroup.mem_corner_iff hb.isIdempotentElem).mpr
       ⟨congrArg Subtype.val (hb.isIdempotentElem_centerElem.mul_corner_val x),
        congrArg Subtype.val (hb.isIdempotentElem_centerElem.corner_val_mul x)⟩⟩,
-      Subalgebra.mem_center_iff.mpr fun y ↦ Subtype.ext (Subalgebra.mem_center_iff.mp x.1.2 y.1)⟩
-    invFun := fun y ↦ ⟨⟨y.1.1, Subalgebra.mem_center_iff.mpr fun g ↦ by
+      Subalgebra.mem_center_iff.mpr fun y ↦ Subtype.ext
+          (Subalgebra.mem_center_iff.mp x.val.property y.val)⟩
+    invFun := fun y ↦ ⟨⟨y.val.val, Subalgebra.mem_center_iff.mpr fun g ↦ by
       have hy := congrArg Subtype.val
-        (Subalgebra.mem_center_iff.mp y.2 (hb.isIdempotentElem.compress g))
+        (Subalgebra.mem_center_iff.mp y.property (hb.isIdempotentElem.compress g))
       simp only [IsIdempotentElem.Corner.val_mul, IsIdempotentElem.val_compress] at hy
       have hb_comm := Subalgebra.mem_center_iff.mp hb.mem_center_subalgebra g
-      have hb_mul := hb.isIdempotentElem.mul_corner_val y.1
-      have hmul_b := hb.isIdempotentElem.corner_val_mul y.1
-      calc g * y.1.1 = (g * b) * y.1.1 := by rw [mul_assoc, hb_mul]
-        _ = (b * g) * (b * y.1.1) := by rw [hb_comm, hb_mul]
-        _ = (b * g * b) * y.1.1 := by simp only [mul_assoc]
-        _ = y.1.1 * (b * g * b) := hy
-        _ = (y.1.1 * b) * (g * b) := by simp only [mul_assoc]
-        _ = y.1.1 * g := by rw [hmul_b, hb_comm, ← mul_assoc, hmul_b]⟩,
+      have hb_mul := hb.isIdempotentElem.mul_corner_val y.val
+      have hmul_b := hb.isIdempotentElem.corner_val_mul y.val
+      calc g * y.val.val = (g * b) * y.val.val := by rw [mul_assoc, hb_mul]
+        _ = (b * g) * (b * y.val.val) := by rw [hb_comm, hb_mul]
+        _ = (b * g * b) * y.val.val := by simp only [mul_assoc]
+        _ = y.val.val * (b * g * b) := hy
+        _ = (y.val.val * b) * (g * b) := by simp only [mul_assoc]
+        _ = y.val.val * g := by rw [hmul_b, hb_comm, ← mul_assoc, hmul_b]⟩,
       (Subsemigroup.mem_corner_iff hb.isIdempotentElem_centerElem).mpr
-        ⟨Subtype.ext (hb.isIdempotentElem.mul_corner_val y.1),
-         Subtype.ext (hb.isIdempotentElem.corner_val_mul y.1)⟩⟩
+        ⟨Subtype.ext (hb.isIdempotentElem.mul_corner_val y.val),
+         Subtype.ext (hb.isIdempotentElem.corner_val_mul y.val)⟩⟩
     left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl
-    map_mul' := fun _ _ ↦ rfl, map_add' := fun _ _ ↦ rfl, commutes' := fun _ ↦ rfl }
+    map_mul' := fun _ _ ↦ rfl, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
 
 @[simp, grind =]
 theorem val_coe_centerCornerAlgEquiv_apply {b : F[G]} (hb : Ring.IsBlockIdempotent b)
     (x : hb.isIdempotentElem_centerElem.Corner) :
-    (hb.centerCornerAlgEquiv x : hb.isIdempotentElem.Corner).1 = x.1.1 := rfl
+    (hb.centerCornerAlgEquiv x : hb.isIdempotentElem.Corner).val = x.val.val := rfl
 
 @[simp, grind =]
 theorem val_coe_centerCornerAlgEquiv_symm_apply {b : F[G]} (hb : Ring.IsBlockIdempotent b)
     (y : Subalgebra.center F hb.isIdempotentElem.Corner) :
-    ((hb.centerCornerAlgEquiv.symm y).1 : F[G]) = y.1.1 := rfl
+    ((hb.centerCornerAlgEquiv.symm y).val : F[G]) = y.val.val := rfl
 
 /-- **Locality of the central corner of a block idempotent** over a field $F$ and finite $G$. -/
 theorem isLocalRing_centerCorner [Finite G] {b : F[G]} (hb : Ring.IsBlockIdempotent b) :
@@ -464,9 +469,11 @@ theorem mem_centralRelTrace_iff_isSubconjugate [Finite G] {b : F[G]}
   have : IsArtinianRing (Subalgebra.center F F[G]) :=
     IsArtinianRing.of_finite F (Subalgebra.center F F[G])
   let traceIdeal (H : Subgroup G) : Ideal (Subalgebra.center F F[G]) :=
-    { carrier := {z | z.1 ∈ MonoidAlgebra.centralRelTrace F G H}, zero_mem' := Submodule.zero_mem _
+    { carrier := {z | z.val ∈ MonoidAlgebra.centralRelTrace F G H}, zero_mem' :=
+        Submodule.zero_mem _
       add_mem' := fun hx hy ↦ Submodule.add_mem _ hx hy
-      smul_mem' := fun c {_} hx ↦ MonoidAlgebra.mul_mem_centralRelTrace_of_mem_center_left c.2 hx }
+      smul_mem' := fun c {_} hx ↦ MonoidAlgebra.mul_mem_centralRelTrace_of_mem_center_left
+          c.property hx }
   have hbb : b ∈ ⨆ g : G, MonoidAlgebra.centralRelTrace F G ((MulAut.conj g • D) ⊓ Q) := by
     rw [← hb.isIdempotentElem.eq]; exact MonoidAlgebra.mul_mem_iSup_centralRelTrace hD.1 hbQ
   let Jsup := ⨆ g : G, traceIdeal ((MulAut.conj g • D) ⊓ Q)
@@ -532,7 +539,7 @@ theorem one_mem_centralRelTrace_of_isUnit_index (H : Subgroup G) [H.FiniteIndex]
     Fintype.ofEquiv (G ⧸ H) (topQuotientEquiv H).symm
   obtain ⟨u, hu_eq⟩ := hu
   have htop_mem : ((↑u⁻¹ : F) • (1 : F[G])) ∈ MulAction.fixedPointsSubmodule F F[G] ⊤ :=
-    Submodule.smul_mem _ (↑u⁻¹ : F) fun x : (⊤ : Subgroup G) ↦ smul_one x.1
+    Submodule.smul_mem _ (↑u⁻¹ : F) fun x : (⊤ : Subgroup G) ↦ smul_one x.val
   refine mem_centralRelTrace_iff.mpr
     ⟨⟨(↑u⁻¹ : F) • 1, MulAction.fixedPointsSubmodule_antitone (le_top : H ≤ ⊤) htop_mem⟩, ?_⟩
   have htr := MulAction.subgroupRelativeTraceMap_of_mem_fixedPoints (le_top : H ≤ ⊤)
@@ -578,8 +585,8 @@ private theorem mapCoeffLinearMap_mem_centralRelTrace {L : Type*} [Field L] [Alg
   · have : Finite (G ⧸ Q) := Finite.of_equiv _ (topQuotientEquiv Q)
     let instGQ : Fintype (G ⧸ Q) := Fintype.ofFinite _
     rcases mem_centralRelTrace_iff_sum_quotient.mp hw with ⟨A, rfl⟩
-    refine mem_centralRelTrace_iff_sum_quotient.mpr ⟨⟨mapCoeffLinearMap π A.1, fun u ↦ by
-      rw [← hπG_conj, MulAction.mem_fixedPointsSubmodule_iff.mp A.2 u]⟩, ?_⟩
+    refine mem_centralRelTrace_iff_sum_quotient.mpr ⟨⟨mapCoeffLinearMap π A.val, fun u ↦ by
+      rw [← hπG_conj, MulAction.mem_fixedPointsSubmodule_iff.mp A.property u]⟩, ?_⟩
     rw [map_sum]; exact Finset.sum_congr rfl fun x _ ↦ (hπG_conj _ _).symm
   · rw [centralRelTrace_eq_bot_of_not_finite hfin, Submodule.mem_bot] at hw
     rw [centralRelTrace_eq_bot_of_not_finite hfin, Submodule.mem_bot, hw, map_zero]
@@ -603,8 +610,8 @@ theorem mapRingHom_mem_centralRelTrace_iff (L : Type*) [Field L] [Algebra F L] {
     · have : Finite (G ⧸ Q) := Finite.of_equiv _ (topQuotientEquiv Q)
       let instGQ : Fintype (G ⧸ Q) := Fintype.ofFinite _
       rcases mem_centralRelTrace_iff_sum_quotient.mp hbF with ⟨a, rfl⟩
-      refine mem_centralRelTrace_iff_sum_quotient.mpr ⟨⟨ι a.1, fun u ↦ by
-        rw [← hι_conj, MulAction.mem_fixedPointsSubmodule_iff.mp a.2 u]⟩, ?_⟩
+      refine mem_centralRelTrace_iff_sum_quotient.mpr ⟨⟨ι a.val, fun u ↦ by
+        rw [← hι_conj, MulAction.mem_fixedPointsSubmodule_iff.mp a.property u]⟩, ?_⟩
       rw [map_sum]; exact Finset.sum_congr rfl fun x _ ↦ (hι_conj _ _).symm
     · rw [centralRelTrace_eq_bot_of_not_finite hfin, Submodule.mem_bot] at hbF
       rw [centralRelTrace_eq_bot_of_not_finite hfin, Submodule.mem_bot, hbF, map_zero]
@@ -637,7 +644,7 @@ private theorem eq_sum_classSum_of_mem_center {k₁ k₂ : Type*} [CommRing k₁
     [Fintype G] [Fintype (ConjClasses G)] [DecidableEq (ConjClasses G)] (f : k₁ →+* k₂)
     {w : k₂[G]} (hw : w ∈ Subalgebra.center k₂ k₂[G]) :
     w = ∑ s : ConjClasses G, w.coeff (Quotient.out s) • mapRingHom G f (classSum k₁ s) := by
-  ext x; rw [coeff_sum, Finsupp.finsetSum_apply]
+  ext x; rw [coeff_sum, sum_apply]
   have hterm (s : ConjClasses G) :
       (w.coeff (Quotient.out s) • mapRingHom G f (classSum k₁ s)).coeff x =
         if ConjClasses.mk x = s then w.coeff (Quotient.out s) else 0 := by
@@ -669,21 +676,21 @@ theorem _root_.Ring.IsBlockIdempotent.mem_centralRelTrace_iff_of_mul_eq [Finite 
   have : IsLocalRing A₀ := hb.isLocalRing_centerCorner
   have : IsArtinianRing C := IsArtinianRing.of_finite F C
   let IQ : Ideal A₀ :=
-    { carrier := {a : A₀ | a.1.1 ∈ centralRelTrace F G Q}, zero_mem' := Submodule.zero_mem _
+    { carrier := {a : A₀ | a.val.val ∈ centralRelTrace F G Q}, zero_mem' := Submodule.zero_mem _
       add_mem' := fun hx hy ↦ Submodule.add_mem _ hx hy
-      smul_mem' := fun c {_} hx ↦ mul_mem_centralRelTrace_of_mem_center_left c.1.2 hx }
+      smul_mem' := fun c {_} hx ↦ mul_mem_centralRelTrace_of_mem_center_left c.val.property hx }
   have hIQ_le : IQ ≤ IsLocalRing.maximalIdeal A₀ := IsLocalRing.le_maximalIdeal fun htop ↦ hb_not
-    (show (1 : A₀).1.1 ∈ centralRelTrace F G Q from (htop ▸ Submodule.mem_top : (1 : A₀) ∈ IQ))
+    (show (1 : A₀).val.val ∈ centralRelTrace F G Q from (htop ▸ Submodule.mem_top : (1 : A₀) ∈ IQ))
   let aClass (s : ConjClasses G) : A₀ :=
     hb.isIdempotentElem_centerElem.compress ⟨classSum F s, classSum_mem_center F s⟩
-  have haClass_val (s : ConjClasses G) : (aClass s).1.1 = b * classSum F s := by
+  have haClass_val (s : ConjClasses G) : (aClass s).val.val = b * classSum F s := by
     have hv := congrArg Subtype.val
       (hb.isIdempotentElem_centerElem.val_compress ⟨classSum F s, classSum_mem_center F s⟩)
-    change (aClass s).1.1 = b * classSum F s * b at hv; conv_lhs =>
+    change (aClass s).val.val = b * classSum F s * b at hv; conv_lhs =>
       rw [hv, mul_assoc, (Subalgebra.mem_center_iff.mp (classSum_mem_center F s) b).symm,
         ← mul_assoc, hb.isIdempotentElem.eq]
   let cs (s : ConjClasses G) : L := b'.coeff (Quotient.out s)
-  have hb'_class : b' = ∑ s : ConjClasses G, cs s • ι (aClass s).1.1 := by
+  have hb'_class : b' = ∑ s : ConjClasses G, cs s • ι (aClass s).val.val := by
     have hexp := congrArg (ι b * ·)
       (eq_sum_classSum_of_mem_center (algebraMap F L) hb'.mem_center_subalgebra)
     rw [hlie, Finset.mul_sum] at hexp
@@ -700,68 +707,70 @@ theorem _root_.Ring.IsBlockIdempotent.mem_centralRelTrace_iff_of_mul_eq [Finite 
   let z (i : Module.Basis.ofVectorSpaceIndex F W) : A₀ :=
     ∑ s : ConjClasses G, (B.repr (wc s) i) • aClass s
   have hz_val (i : Module.Basis.ofVectorSpaceIndex F W) :
-      (z i).1.1 = ∑ s : ConjClasses G, (B.repr (wc s) i) • (aClass s).1.1 := by
-    have h1 : (z i).1 = ∑ s : ConjClasses G, (B.repr (wc s) i) • (aClass s).1 := by
+      (z i).val.val = ∑ s : ConjClasses G, (B.repr (wc s) i) • (aClass s).val.val := by
+    have h1 : (z i).val = ∑ s : ConjClasses G, (B.repr (wc s) i) • (aClass s).val := by
       dsimp [z]; induction (Finset.univ : Finset (ConjClasses G)) using Finset.induction_on with
       | empty => exact IsIdempotentElem.Corner.val_zero
       | insert s t hst ih => rw [Finset.sum_insert hst, Finset.sum_insert hst,
           IsIdempotentElem.Corner.val_add, IsIdempotentElem.Corner.val_smul, ih]
     exact (congrArg C.val h1).trans (map_sum C.val _ _)
-  have hb'_basis : b' = ∑ i : Module.Basis.ofVectorSpaceIndex F W, (B i : L) • ι (z i).1.1 := by
+  have hb'_basis : b' = ∑ i : Module.Basis.ofVectorSpaceIndex F W, (B i : L) • ι (z i).val.val := by
     have hcs (s : ConjClasses G) : cs s = ∑ i : Module.Basis.ofVectorSpaceIndex F W,
         algebraMap F L (B.repr (wc s) i) * (B i : L) := by
       have hsum := (congrArg W.subtype (B.sum_repr (wc s))).symm; rw [map_sum] at hsum
       simpa only [map_smul, Submodule.coe_subtype, Algebra.smul_def] using hsum
     conv_lhs => rw [hb'_class]
-    have hterm (s : ConjClasses G) : cs s • ι (aClass s).1.1 =
+    have hterm (s : ConjClasses G) : cs s • ι (aClass s).val.val =
         ∑ i : Module.Basis.ofVectorSpaceIndex F W,
-          (B i : L) • ι ((B.repr (wc s) i) • (aClass s).1.1) := by
+          (B i : L) • ι ((B.repr (wc s) i) • (aClass s).val.val) := by
       rw [hcs s, Finset.sum_smul]; refine Finset.sum_congr rfl fun i _ ↦ ?_
-      have hι_smul : ι ((B.repr (wc s) i) • (aClass s).1.1) =
-          algebraMap F L (B.repr (wc s) i) • ι (aClass s).1.1 := by
+      have hι_smul : ι ((B.repr (wc s) i) • (aClass s).val.val) =
+          algebraMap F L (B.repr (wc s) i) • ι (aClass s).val.val := by
         ext g; simp [ι, coeff_mapRingHom, Algebra.smul_def]
       rw [hι_smul, smul_smul, mul_comm]
     simp_rw [hterm]; rw [Finset.sum_comm]
     exact Finset.sum_congr rfl fun i _ ↦ by rw [← Finset.smul_sum, ← map_sum, hz_val i]
-  have hz_nil (i₀ : Module.Basis.ofVectorSpaceIndex F W) : IsNilpotent (ι (z i₀).1.1) := by
+  have hz_nil (i₀ : Module.Basis.ofVectorSpaceIndex F W) : IsNilpotent (ι (z i₀).val.val) := by
     let π : L →ₗ[F] F := (B.coord i₀).comp rW
-    have hπ_eval : mapCoeffLinearMap π b' = (z i₀).1.1 := by
+    have hπ_eval : mapCoeffLinearMap π b' = (z i₀).val.val := by
       conv_lhs => rw [hb'_basis]
       rw [map_sum]
       have hterm (i : Module.Basis.ofVectorSpaceIndex F W) :
-          mapCoeffLinearMap π ((B i : L) • ι (z i).1.1) =
-            (if i = i₀ then (1 : F) else 0) • (z i).1.1 := by
+          mapCoeffLinearMap π ((B i : L) • ι (z i).val.val) =
+            (if i = i₀ then (1 : F) else 0) • (z i).val.val := by
         have hr : rW (W.subtype (B i)) = B i := LinearMap.congr_fun hrW (B i)
         have hcoord : π (B i : L) = if i = i₀ then 1 else 0 := by
           change B.coord i₀ (rW (W.subtype (B i))) = _
           rw [hr, Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply]
-        let u : F[G] := (z i).1.1
+          exact if_congr eq_comm rfl rfl
+        let u : F[G] := (z i).val.val
         change mapCoeffLinearMap π ((B i : L) • ι u) = (if i = i₀ then (1 : F) else 0) • u; ext g
-        rw [coeff_mapCoeffLinearMap, coeff_smul, Finsupp.smul_apply, smul_eq_mul,
+        rw [coeff_mapCoeffLinearMap, coeff_smul_apply, smul_eq_mul,
           coeff_mapRingHom, mul_comm (B i : L), ← Algebra.smul_def, map_smul, hcoord,
-          smul_eq_mul, coeff_smul, Finsupp.smul_apply, smul_eq_mul, mul_comm]
+          smul_eq_mul, coeff_smul_apply, smul_eq_mul, mul_comm]
       simp_rw [hterm, ite_smul, one_smul, zero_smul, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
-    have hz_IQ : z i₀ ∈ IQ := show (z i₀).1.1 ∈ centralRelTrace F G Q from
+    have hz_IQ : z i₀ ∈ IQ := show (z i₀).val.val ∈ centralRelTrace F G Q from
       hπ_eval ▸ mapCoeffLinearMap_mem_centralRelTrace π hb'Q
     have hz_𝔪 : z i₀ ∈ hb.isIdempotentElem_centerElem.cornerIdeal (Ring.jacobson C) :=
       maximalIdeal_corner_eq_cornerIdeal_jacobson hb.isIdempotentElem_centerElem ▸ hIQ_le hz_IQ
     rw [IsIdempotentElem.mem_cornerIdeal] at hz_𝔪
     obtain ⟨m, hm⟩ := IsArtinianRing.isNilpotent_jacobson C; rw [Ideal.zero_eq_bot] at hm
-    have hpow0 : (z i₀).1 ^ m = 0 := Ideal.mem_bot.mp (hm ▸ Ideal.pow_mem_pow hz_𝔪 m)
-    have hpowF : ((z i₀).1.1 : F[G]) ^ m = 0 := by simpa using congrArg C.val hpow0
+    have hpow0 : (z i₀).val ^ m = 0 := Ideal.mem_bot.mp (hm ▸ Ideal.pow_mem_pow hz_𝔪 m)
+    have hpowF : ((z i₀).val.val : F[G]) ^ m = 0 := by simpa using congrArg C.val hpow0
     exact ⟨m, by rw [← map_pow, hpowF, map_zero]⟩
   let CL := Subalgebra.center L L[G]
-  have hι_cent (y : C) : ι y.1 ∈ CL := by
+  have hι_cent (y : C) : ι y.val ∈ CL := by
     rw [← Subalgebra.mem_toSubmodule, ← fixedPointsSubmodule_top_eq_center]; rintro ⟨g, _⟩
-    have hy : y.1 ∈ MulAction.fixedPointsSubmodule F F[G] (⊤ : Subgroup G) :=
-      (fixedPointsSubmodule_top_eq_center (k := F) (G := G)).symm ▸ y.2
-    have hcomm : g • ι y.1 = ι (g • y.1) := by ext x; simp [ι, coeff_mapRingHom, coeff_conj_smul]
+    have hy : y.val ∈ MulAction.fixedPointsSubmodule F F[G] (⊤ : Subgroup G) :=
+      (fixedPointsSubmodule_top_eq_center (k := F) (G := G)).symm ▸ y.property
+    have hcomm : g • ι y.val = ι (g • y.val) := by
+        ext x; simp [ι, coeff_mapRingHom, coeff_conj_smul]
     rw [hcomm, hy ⟨g, Subgroup.mem_top g⟩]
   let termCL (i : Module.Basis.ofVectorSpaceIndex F W) : CL :=
-    ⟨(B i : L) • ι (z i).1.1, CL.smul_mem (hι_cent (z i).1) _⟩
+    ⟨(B i : L) • ι (z i).val.val, CL.smul_mem (hι_cent (z i).val) _⟩
   have hterm_nil (i : Module.Basis.ofVectorSpaceIndex F W) : IsNilpotent (termCL i) := by
     obtain ⟨m, hm⟩ := hz_nil i; refine ⟨m, Subtype.ext ?_⟩
-    change ((B i : L) • ι (z i).1.1) ^ m = 0; rw [smul_pow, hm, smul_zero]
+    change ((B i : L) • ι (z i).val.val) ^ m = 0; rw [smul_pow, hm, smul_zero]
   have hb'_CL_eq : (⟨b', hb'.mem_center_subalgebra⟩ : CL) = ∑ i, termCL i :=
     Subtype.ext (hb'_basis.trans (map_sum CL.val termCL Finset.univ).symm)
   obtain ⟨m, hm⟩ := hb'_CL_eq ▸
@@ -801,22 +810,22 @@ theorem isRelProjective_of_mem_centralRelTrace {Q : Subgroup G} {b : k[G]}
   · have := hfin; let instGQ : Fintype (G ⧸ Q) := Q.fintypeQuotientOfFiniteIndex
     rcases MonoidAlgebra.mem_centralRelTrace_iff_sum_quotient.mp hb with ⟨a, rfl⟩
     let φ : Rep.res Q.subtype M ⟶ Rep.res Q.subtype M := Rep.ofHom
-      { toLinearMap := M.ρ.asAlgebraHom a.1
+      { toLinearMap := M.ρ.asAlgebraHom a.val
         isIntertwining' := fun u ↦ LinearMap.ext fun m ↦ by
           simp only [LinearMap.comp_apply, MonoidHom.comp_apply, Subgroup.coe_subtype]
-          have hu := Representation.conj_asAlgebraHom M.ρ (u : G) a.1 ((M.ρ (u : G)) m)
+          have hu := Representation.conj_asAlgebraHom M.ρ (u : G) a.val ((M.ρ (u : G)) m)
           have hinv : M.ρ (u : G)⁻¹ (M.ρ (u : G) m) = m := by
             rw [← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one, one_apply_eq_self]
-          rw [hinv, MulAction.mem_fixedPointsSubmodule_iff.mp a.2 u] at hu; exact hu.symm }
+          rw [hinv, MulAction.mem_fixedPointsSubmodule_iff.mp a.property u] at hu; exact hu.symm }
     refine Rep.isRelProjective_iff_exists_relTrace_eq_id.mpr
       ⟨φ, Rep.hom_ext (Representation.IntertwiningMap.ext (LinearMap.ext fun m ↦ ?_))⟩
     simp only [Representation.IntertwiningMap.toLinearMap_apply, Rep.relTrace_hom_apply,
       Rep.hom_id, Representation.IntertwiningMap.id_apply]
     have hsum : ∑ x : G ⧸ Q,
-        M.ρ (Quotient.out x) (M.ρ.asAlgebraHom a.1 (M.ρ (Quotient.out x : G)⁻¹ m)) =
-        M.ρ.asAlgebraHom (∑ x : G ⧸ Q, (Quotient.out x : G) • a.1) m := by
+        M.ρ (Quotient.out x) (M.ρ.asAlgebraHom a.val (M.ρ (Quotient.out x : G)⁻¹ m)) =
+        M.ρ.asAlgebraHom (∑ x : G ⧸ Q, (Quotient.out x : G) • a.val) m := by
       rw [map_sum, LinearMap.sum_apply]
-      exact Finset.sum_congr rfl fun x _ ↦ Representation.conj_asAlgebraHom M.ρ _ a.1 m
+      exact Finset.sum_congr rfl fun x _ ↦ Representation.conj_asAlgebraHom M.ρ _ a.val m
     exact hsum.trans (hact m)
   · have hnot_fin : ¬ Finite ((⊤ : Subgroup G) ⧸ Q.subgroupOf ⊤) := fun hf ↦ by
       have : Finite (G ⧸ Q) := Finite.of_equiv _ (MonoidAlgebra.topQuotientEquiv Q)
@@ -926,7 +935,7 @@ theorem isDefectGroup_top_one_of_isPGroup (p : ℕ) [Fact p.Prime] [CharP F p]
     | add x y ihx ihy => rw [smul_add, map_add, map_add, ihx, ihy]
     | smul r x ih =>
       rw [smul_comm g r x]; simp only [Algebra.smul_def, map_mul, AlgHom.commutes, ih]
-  have hε1 : ε (∑ x : P ⧸ Q, (Quotient.out x : P) • a.1) = 1 := by rw [ha, map_one]
+  have hε1 : ε (∑ x : P ⧸ Q, (Quotient.out x : P) • a.val) = 1 := by rw [ha, map_one]
   rw [map_sum] at hε1; simp_rw [hε_conj] at hε1
   rw [Finset.sum_const, Finset.card_univ, ← Nat.cast_smul_eq_nsmul F, smul_eq_mul,
     ← Nat.card_eq_fintype_card, ← Subgroup.index_eq_card] at hε1

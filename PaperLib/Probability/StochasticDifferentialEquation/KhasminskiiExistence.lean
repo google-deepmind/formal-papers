@@ -40,6 +40,8 @@ horizon patching, autonomous globally Lipschitz base case, and quadratic blow-up
   Chichester, 2007, Section 2.3, Theorem 2.3.6, pp. 58–61 (DOI: `10.1533/9780857099402`).
 - R. Khasminskii, *Stochastic Stability of Differential Equations*, 2nd ed., Springer, Berlin,
   2012 (DOI: `10.1007/978-3-642-23280-0`).
+* Tomás Caraballo, Macarena Gómez-Mármol, Ignacio Roldán, *A Stochastic Model of Intracellular
+  Calcium Concentrations*, arXiv:2609.13213 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -127,8 +129,9 @@ theorem IsStrongItoSDESolutionOn.of_ae_forall_le_eq
       filter_upwards [(hV.locallyBrownianIntegrable_diff k i).ae_memLp, hH_ae k i n]
         with ω hω heq_ω
       have hm := hω n
-      rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def] at hm
-      rw [← NNReal.coe_natCast n, NNReal.comap_volume_restrict_Ioc, ← nnvolume_def]
+      rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def] at hm
+      rw [← NNReal.coe_zero, ← NNReal.coe_natCast n,
+        Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def]
       exact hm.ae_eq heq_ω⟩
   · intro i
     filter_upwards [hV.ae_integrableOn_drift i, heq] with ω hω heq_ω
@@ -247,9 +250,10 @@ private lemma isMultiBrownianSDESolution_ambientNullAugmentation
     IsMultiBrownianSDESolution hB.ambientNullAugmentation T b σM ξ X := by
   have := hB.isProbabilityMeasure
   refine isMultiBrownianSDESolution_iff.mpr
-    ⟨hX.isStronglyPredictable.mono (predictable_mono (ℱ.le_ambientNullAugmentation P)),
+    ⟨hX.isStronglyPredictable.mono
+      (predictable_mono ((Filtration.ambientNullAugmentation P).le_closure ℱ)),
     hX.ae_continuous, hX.ae_integrableOn_drift,
-    fun i k ↦ locallyBrownianIntegrable_mono (ℱ.le_ambientNullAugmentation P)
+    fun i k ↦ locallyBrownianIntegrable_mono ((Filtration.ambientNullAugmentation P).le_closure ℱ)
       (hX.locallyBrownianIntegrable_diff i k), fun i ↦ ?_⟩
   have haug (k : Fin m) :=
     (hB.coord_isFilteredPreBrownianReal k).localItoIntegral_ambientNullAugmentation_indist
@@ -295,7 +299,8 @@ private lemma exists_everywhere_continuous_aug_euc
   classical
   obtain ⟨N, hN_sub, hN_meas, hN_null⟩ := exists_measurable_superset_of_null hZ_cont
   let Zc : ℝ≥0 → Ω → EuclideanSpace ℝ (Fin d) := fun t ω ↦ if ω ∈ Nᶜ then Z t ω else 0
-  refine ⟨Zc, fun t ↦ ((hZ_pred.stronglyAdapted t).mono (ℱ.le_ambientNullAugmentation P t)).ite
+  refine ⟨Zc, fun t ↦ ((hZ_pred.stronglyAdapted t).mono
+      ((Filtration.ambientNullAugmentation P).le_closure ℱ t)).ite
       (ℱ.measurableSet_ambientNullAugmentation_of_null P t hN_meas hN_null).compl
       stronglyMeasurable_const, fun ω ↦ ?_, ?_⟩
   · by_cases hω : ω ∈ Nᶜ
@@ -309,7 +314,7 @@ private lemma hitting_norm_ge_props_euc
     {Ω : Type*} {d : ℕ} {mΩ : MeasurableSpace Ω} {𝒢 : Filtration ℝ≥0 mΩ}
     {Zc : ℝ≥0 → Ω → EuclideanSpace ℝ (Fin d)}
     (hZc_sa : StronglyAdapted 𝒢 Zc) (hZc_cont : ∀ ω, Continuous (fun t ↦ Zc t ω)) (R : ℝ) :
-    let τ : Ω → WithTop ℝ≥0 := hittingAfter (fun t ω ↦ ‖Zc t ω‖) (Set.Ici R) 0
+    let τ : Ω → WithTop ℝ≥0 := fun ω ↦ Function.hittingAfter (fun t ↦ ‖Zc t ω‖) (Set.Ici R) 0
     IsStoppingTime 𝒢 τ ∧
     (∀ ω (s : ℝ≥0), (s : WithTop ℝ≥0) < τ ω → ‖Zc s ω‖ < R) ∧
     (∀ ω (u : ℝ≥0), 0 < τ ω → (u : WithTop ℝ≥0) ≤ τ ω → ‖Zc u ω‖ ≤ R) ∧
@@ -321,7 +326,8 @@ private lemma hitting_norm_ge_props_euc
       |>.isStoppingTime_hittingAfter_of_isClosed (fun ω ↦ (hZc_cont ω).norm) isClosed_Ici 0
   have hlt : ∀ ω (s : ℝ≥0), (s : WithTop ℝ≥0) < τ ω → ‖Zc s ω‖ < R := fun ω s hs ↦ by
     by_contra hge
-    exact not_lt_of_ge ((isClosed_Ici.hittingAfter_le_iff (hZc_cont ω).norm).mpr
+    exact not_lt_of_ge ((isClosed_Ici.hittingAfter_le_iff_of_isRightContinuous
+      (X := fun t ω' ↦ ‖Zc t ω'‖) (hZc_cont ω).norm.isRightContinuous).mpr
       ⟨s, ⟨zero_le, le_rfl⟩, not_lt.mp hge⟩) hs
   have hle : ∀ ω (u : ℝ≥0), 0 < τ ω → (u : WithTop ℝ≥0) ≤ τ ω → ‖Zc u ω‖ ≤ R := fun ω u hpos hu ↦
     Continuous.le_of_le_hittingAfter_Ici (X := fun t ω ↦ ‖Zc t ω‖) ((hZc_cont ω).norm)
@@ -329,7 +335,8 @@ private lemma hitting_norm_ge_props_euc
   have hhit : ∀ ω (T : ℝ≥0), τ ω ≤ (T : WithTop ℝ≥0) →
       R ≤ ‖stoppedProcess Zc (fun ω' ↦ min (T : WithTop ℝ≥0) (τ ω')) T ω‖ := by
     intro ω T hτT
-    obtain ⟨v, hv, -, hRv⟩ := isClosed_Ici.exists_hittingAfter_eq (hZc_cont ω).norm
+    obtain ⟨v, hv, -, hRv⟩ := isClosed_Ici.exists_hittingAfter_eq_of_isRightContinuous
+      (X := fun t ω' ↦ ‖Zc t ω'‖) (hZc_cont ω).norm.isRightContinuous
       (ne_top_of_le_ne_top WithTop.coe_ne_top hτT)
     have hvT : (v : WithTop ℝ≥0) ≤ (T : WithTop ℝ≥0) := hv ▸ hτT
     have hstop_eq : stoppedProcess Zc (fun ω' ↦ min (T : WithTop ℝ≥0) (τ ω')) T ω = Zc v ω := by
@@ -527,10 +534,11 @@ private lemma stopped_norm_sq_lyapunov_bound
     exact (hsum Finset.univ).const_mul 2
   let Hρ (k : Fin m) (s : ℝ≥0) (ω : Ω) : ℝ := if (s : WithTop ℝ≥0) ≤ ρ ω then H k s ω else 0
   have hHρ_bi (k : Fin m) : BrownianIntegrable 𝒢 P (Hρ k) := by
-    have hpred := ((locallyBrownianIntegrable_mono (ℱ.le_ambientNullAugmentation P) (hH_loc k))
-      |>.isStronglyPredictable).ite_le hρ_stop
+    have hpred :=
+      ((locallyBrownianIntegrable_mono ((Filtration.ambientNullAugmentation P).le_closure ℱ)
+        (hH_loc k)).isStronglyPredictable).ite_le hρ_stop
     refine ⟨hpred, fun S ↦ ?_⟩
-    rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
+    rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
     refine MemLp.of_bound (hpred.mono 𝒢.predictable_le_prod).aestronglyMeasurable (2 * R * Mσ) ?_
     have hne : ∀ᵐ z : ℝ≥0 × Ω ∂((timeMeasure S).prod P), (z.1 : WithTop ℝ≥0) ≠ ρ z.2 := by
       have hmeas : MeasurableSet {z : ℝ≥0 × Ω | (z.1 : WithTop ℝ≥0) = ρ z.2} :=
@@ -584,7 +592,9 @@ private lemma stopped_norm_sq_lyapunov_bound
         (hcW k) (hH_loc k),
       ae_all_iff.mpr fun k ↦
       (hB'.coord_isFilteredPreBrownianReal k).stoppedProcess_localItoIntegral_eq_itoIntegral_indist
-        (hcW k) (locallyBrownianIntegrable_mono (ℱ.le_ambientNullAugmentation P) (hH_loc k))
+        (hcW k)
+        (locallyBrownianIntegrable_mono ((Filtration.ambientNullAugmentation P).le_closure ℱ)
+          (hH_loc k))
         hρ_stop (hHρ_bi k)] with ω haug hstop t
     simp only [stoppedProcess, multiLocalItoIntegral_apply, indepMultiIto_apply]
     exact Finset.sum_congr rfl fun k _ ↦
@@ -804,8 +814,8 @@ theorem exists_unique_isStrongItoSDESolutionOn_of_monotoneGrowth
   choose Useq hUseq using hex_n
   choose Uc hUc_sa hUc_cont hUc_ind using fun n : ℕ ↦
     exists_everywhere_continuous_aug_euc (hUseq n).isStronglyPredictable (hUseq n).ae_continuous
-  let τ : ℕ → Ω → WithTop ℝ≥0 := fun n ↦
-    hittingAfter (fun t ω ↦ ‖Uc n t ω‖) (Set.Ici ((n + 1 : ℕ) : ℝ)) 0
+  let τ : ℕ → Ω → WithTop ℝ≥0 := fun n ω ↦
+    Function.hittingAfter (fun t ↦ ‖Uc n t ω‖) (Set.Ici ((n + 1 : ℕ) : ℝ)) 0
   have hτ_props (n : ℕ) := hitting_norm_ge_props_euc (hUc_sa n) (hUc_cont n) ((n + 1 : ℕ) : ℝ)
   have hconsist (n k : ℕ) (hnk : n ≤ k) :
       ∀ᵐ ω ∂P, ∀ t ≤ T, (t : WithTop ℝ≥0) ≤ τ n ω → Useq n t ω = Useq k t ω := by
@@ -996,26 +1006,26 @@ theorem exists_unique_isStrongItoSDESolutionOn_of_monotoneGrowth
       _ ≤ ENNReal.ofReal C_lyap :=
           Filter.liminf_le_of_frequently_le' (Filter.Eventually.of_forall hg_le).frequently
   have hU_memLp (t : ℝ≥0) (ht : t ≤ T) : MemLp (U t) 2 P := by
-    rw [MemLp, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (by norm_num) (by norm_num)]
-    · simp only [ENNReal.toReal_ofNat, ENNReal.rpow_two]
-      exact (hU_enorm_bound t ht).trans_lt ENNReal.ofReal_lt_top
-    · exact ((hU_pred.stronglyAdapted t).mono (ℱ.le t)).aestronglyMeasurable
+    rw [memLp_iff_lintegral_rpow_eNorm_lt_top (by norm_num) (by norm_num)
+      ((hU_pred.stronglyAdapted t).mono (ℱ.le t)).aestronglyMeasurable]
+    simp only [ENNReal.toReal_ofNat, ENNReal.rpow_two]
+    exact (hU_enorm_bound t ht).trans_lt ENNReal.ofReal_lt_top
   have hU_memLp_prod : MemLp (Function.uncurry U) 2 ((timeMeasure T).prod P) := by
-    rw [MemLp, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (by norm_num) (by norm_num)]
-    · simp only [ENNReal.toReal_ofNat, ENNReal.rpow_two]
-      have hm : AEMeasurable (fun p : ℝ≥0 × Ω ↦ ‖Function.uncurry U p‖ₑ ^ 2)
-          ((timeMeasure T).prod P) :=
-        (((hU_pred.mono ℱ.predictable_le_prod).eNorm).aemeasurable).pow_const 2
-      rw [lintegral_prod _ hm]
-      have hle : (∫⁻ t, ∫⁻ ω, ‖U t ω‖ₑ ^ 2 ∂P ∂timeMeasure T) ≤
-          ∫⁻ _t, ENNReal.ofReal C_lyap ∂timeMeasure T := by
-        refine lintegral_mono_ae ?_
-        rw [timeMeasure_def, ← nnvolume_def]
-        exact (ae_restrict_mem measurableSet_Ioc).mono fun t ht ↦ hU_enorm_bound t ht.2
-      exact hle.trans_lt (by
-        rw [lintegral_const]
-        exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (measure_lt_top (timeMeasure T) Set.univ))
-    · exact (hU_pred.mono ℱ.predictable_le_prod).aestronglyMeasurable
+    rw [memLp_iff_lintegral_rpow_eNorm_lt_top (by norm_num) (by norm_num)
+      (hU_pred.mono ℱ.predictable_le_prod).aestronglyMeasurable]
+    simp only [ENNReal.toReal_ofNat, ENNReal.rpow_two]
+    have hm : AEMeasurable (fun p : ℝ≥0 × Ω ↦ ‖Function.uncurry U p‖ₑ ^ 2)
+        ((timeMeasure T).prod P) :=
+      (((hU_pred.mono ℱ.predictable_le_prod).eNorm).aemeasurable).pow_const 2
+    rw [lintegral_prod _ hm]
+    have hle : (∫⁻ t, ∫⁻ ω, ‖U t ω‖ₑ ^ 2 ∂P ∂timeMeasure T) ≤
+        ∫⁻ _t, ENNReal.ofReal C_lyap ∂timeMeasure T := by
+      refine lintegral_mono_ae ?_
+      rw [timeMeasure_def, ← nnvolume_def]
+      exact (ae_restrict_mem measurableSet_Ioc).mono fun t ht ↦ hU_enorm_bound t ht.2
+    exact hle.trans_lt (by
+      rw [lintegral_const]
+      exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (measure_lt_top (timeMeasure T) Set.univ))
   have hU_diff_lbi (k : Fin m) (i : Fin d) :
       LocallyBrownianIntegrable ℱ P (fun s ω ↦ if s ≤ T then (σ k s (U s ω)).ofLp i else 0) := by
     have hpred := isStronglyPredictable_ite_le_comp T (g := fun s x ↦ (σ k s x).ofLp i)
@@ -1025,8 +1035,9 @@ theorem exists_unique_isStrongItoSDESolutionOn_of_monotoneGrowth
       (hUseq N).locallyBrownianIntegrable_diff i k |>.ae_memLp] with ω
       ⟨N, _, _, hUV, _, hUnorm⟩ hmem
     have hm := hmem N M
-    rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def] at hm
-    rw [← NNReal.coe_natCast M, NNReal.comap_volume_restrict_Ioc, ← nnvolume_def]
+    rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def] at hm
+    rw [← NNReal.coe_zero, ← NNReal.coe_natCast M,
+      Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def]
     refine hm.ae_eq (.of_forall fun s ↦ ?_)
     by_cases hs : s ≤ T
     · have hUs : U s ω = Useq N s ω := (hUV s).trans (ite_eq_left hs)
@@ -1096,8 +1107,10 @@ theorem exists_unique_isStrongItoSDESolutionOn_of_monotoneGrowth
     exists_everywhere_continuous_aug_euc hU_sol.isStronglyPredictable hU_sol.ae_continuous
   obtain ⟨Uc2, hUc2_sa, hUc2_cont, hUc2_ind⟩ :=
     exists_everywhere_continuous_aug_euc hU'.isStronglyPredictable hU'.ae_continuous
-  let η1 (n : ℕ) := hittingAfter (fun t ω ↦ ‖Uc1 t ω‖) (Set.Ici ((n + 1 : ℕ) : ℝ)) 0
-  let η2 (n : ℕ) := hittingAfter (fun t ω ↦ ‖Uc2 t ω‖) (Set.Ici ((n + 1 : ℕ) : ℝ)) 0
+  let η1 (n : ℕ) (ω : Ω) :=
+    Function.hittingAfter (fun t ↦ ‖Uc1 t ω‖) (Set.Ici ((n + 1 : ℕ) : ℝ)) 0
+  let η2 (n : ℕ) (ω : Ω) :=
+    Function.hittingAfter (fun t ↦ ‖Uc2 t ω‖) (Set.Ici ((n + 1 : ℕ) : ℝ)) 0
   have hη1_props (n : ℕ) := hitting_norm_ge_props_euc hUc1_sa hUc1_cont ((n + 1 : ℕ) : ℝ)
   have hη2_props (n : ℕ) := hitting_norm_ge_props_euc hUc2_sa hUc2_cont ((n + 1 : ℕ) : ℝ)
   have heq_n (n : ℕ) :
@@ -1417,7 +1430,7 @@ theorem not_exists_isStrongItoSDESolutionOn_quadratic_blowup
       have h0 := heqU t ht1 0
       simp only [U₀, f, Matrix.cons_val_zero, multiLocalItoIntegral_apply,
         Finset.univ_eq_empty, Finset.sum_empty, add_zero] at h0
-      have hrt : r.toNNReal = t := Subtype.ext (Real.coe_toNNReal r hr0)
+      have hrt : r.toNNReal = t := NNReal.eq (Real.coe_toNNReal r hr0)
       have hsub : Set.Ioc (0 : ℝ) (t : ℝ) ⊆ Set.Ici 0 := fun _ hx ↦ hx.1.le
       have hmap : ∫ s in (0 : ℝ)..(t : ℝ), (y s) ^ 2 =
           ∫ s in Set.Ioc (0 : ℝ≥0) t, (y (s : ℝ)) ^ 2 ∂nnvolume := by

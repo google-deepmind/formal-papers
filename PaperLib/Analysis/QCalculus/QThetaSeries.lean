@@ -37,6 +37,11 @@ four-term theta identity on top of `TauCeti.qPochhammerInf`, `TauCeti.qTheta`,
   `QCalculus.hasDerivAt_qThetaSeries_neg_one`.
 * Riemann's four-term theta identity: `QCalculus.riemann_theta_identity_mul`,
   `QCalculus.riemann_theta_identity`.
+
+## References
+
+* G. Shibukawa, S. Tsuchimi, *A generalization of Zwegers' multivariable $μ$-function*,
+  arXiv:2503.11955 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -293,12 +298,12 @@ theorem qThetaSeries_neg_cexp_eq_jacobiOddTheta (τ : ℍ) (u : ℂ) :
     exact_mod_cast h2
   have hterm : (-cexp (2 * π * I * u)) ^ m =
       cexp (π * I * (m : ℂ)) * cexp (2 * π * I * u * (m : ℂ)) := by
-    rw [neg_eq_neg_one_mul, mul_zpow, ← Complex.exp_pi_mul_I, ← Complex.exp_int_mul,
-      ← Complex.exp_int_mul]
+    rw [neg_eq_neg_one_mul, mul_zpow, ← Complex.exp_pi_mul_I, ← exp_intCast_mul,
+      ← exp_intCast_mul]
     congr 1 <;> [congr 1; congr 1] <;> ring
   have hqpow : (cexp (2 * π * I * (τ : ℂ))) ^ (m * (m - 1) / 2) =
       cexp (π * I * (m : ℂ) * ((m : ℂ) - 1) * (τ : ℂ)) := by
-    rw [← Complex.exp_int_mul]
+    rw [← exp_intCast_mul]
     congr 1
     calc ((m * (m - 1) / 2 : ℤ) : ℂ) * (2 * π * I * (τ : ℂ))
         = π * I * (((m * (m - 1) / 2 : ℤ) : ℂ) * 2) * (τ : ℂ) := by ring
@@ -498,10 +503,10 @@ private lemma riemann_theta_identity_mul_generic {q a x₀ x₁ y : ℂ} (hq : �
     rw [← hu₀, ← hmn, mul_add, Complex.exp_add]
     have hm1 : cexp (2 * π * I * ((m : ℂ) * (τ : ℂ))) = q ^ m := by
       rw [show 2 * π * I * ((m : ℂ) * (τ : ℂ)) = (m : ℂ) * (2 * π * I * (τ : ℂ)) by ring,
-        Complex.exp_int_mul, hqτ]
+        exp_intCast_mul, hqτ]
     have hn1 : cexp (2 * π * I * ((n : ℂ) * 1)) = 1 := by
       rw [show 2 * π * I * ((n : ℂ) * 1) = (n : ℂ) * (2 * π * I) by ring,
-        Complex.exp_int_mul, Complex.exp_two_pi_mul_I, one_zpow]
+        exp_intCast_mul, Complex.exp_two_pi_mul_I, one_zpow]
     rw [hm1, hn1, mul_one]
   have hu₁_notMem : u₁ ∉ L.lattice := by
     intro hmem
@@ -511,10 +516,10 @@ private lemma riemann_theta_identity_mul_generic {q a x₀ x₁ y : ℂ} (hq : �
     rw [← hu₁, ← hmn, mul_add, Complex.exp_add]
     have hm1 : cexp (2 * π * I * ((m : ℂ) * (τ : ℂ))) = q ^ m := by
       rw [show 2 * π * I * ((m : ℂ) * (τ : ℂ)) = (m : ℂ) * (2 * π * I * (τ : ℂ)) by ring,
-        Complex.exp_int_mul, hqτ]
+        exp_intCast_mul, hqτ]
     have hn1 : cexp (2 * π * I * ((n : ℂ) * 1)) = 1 := by
       rw [show 2 * π * I * ((n : ℂ) * 1) = (n : ℂ) * (2 * π * I) by ring,
-        Complex.exp_int_mul, Complex.exp_two_pi_mul_I, one_zpow]
+        exp_intCast_mul, Complex.exp_two_pi_mul_I, one_zpow]
     rw [hm1, hn1, mul_one]
   have hu₀₁_notMem : u₀ + u₁ ∉ L.lattice := by
     intro hmem
@@ -524,10 +529,10 @@ private lemma riemann_theta_identity_mul_generic {q a x₀ x₁ y : ℂ} (hq : �
     rw [← hu₀, ← hu₁, ← Complex.exp_add, ← mul_add, ← hmn, mul_add, Complex.exp_add]
     have hm1 : cexp (2 * π * I * ((m : ℂ) * (τ : ℂ))) = q ^ m := by
       rw [show 2 * π * I * ((m : ℂ) * (τ : ℂ)) = (m : ℂ) * (2 * π * I * (τ : ℂ)) by ring,
-        Complex.exp_int_mul, hqτ]
+        exp_intCast_mul, hqτ]
     have hn1 : cexp (2 * π * I * ((n : ℂ) * 1)) = 1 := by
       rw [show 2 * π * I * ((n : ℂ) * 1) = (n : ℂ) * (2 * π * I) by ring,
-        Complex.exp_int_mul, Complex.exp_two_pi_mul_I, one_zpow]
+        exp_intCast_mul, Complex.exp_two_pi_mul_I, one_zpow]
     rw [hm1, hn1, mul_one]
   let Y : ℂ → ℂ := fun w ↦ cexp (2 * π * I * w)
   let A : ℂ → ℂ := fun w ↦
@@ -890,10 +895,10 @@ private lemma riemann_theta_identity_mul_generic {q a x₀ x₁ y : ℂ} (hq : �
     rw [← hwy, hw_eq, mul_add, mul_add, Complex.exp_add, Complex.exp_add, hu₀]
     have hm1 : cexp (2 * π * I * ((m : ℂ) * (τ : ℂ))) = q ^ m := by
       rw [show 2 * π * I * ((m : ℂ) * (τ : ℂ)) = (m : ℂ) * (2 * π * I * (τ : ℂ)) by ring,
-        Complex.exp_int_mul, hqτ]
+        exp_intCast_mul, hqτ]
     have hn1 : cexp (2 * π * I * (n : ℂ)) = 1 := by
       rw [show 2 * π * I * (n : ℂ) = (n : ℂ) * (2 * π * I) by ring,
-        Complex.exp_int_mul, Complex.exp_two_pi_mul_I, one_zpow]
+        exp_intCast_mul, Complex.exp_two_pi_mul_I, one_zpow]
     rw [hm1, hn1, mul_one]
   have hw_u₁ : w_y + u₁ ∉ L.lattice := by
     intro hmem
@@ -905,10 +910,10 @@ private lemma riemann_theta_identity_mul_generic {q a x₀ x₁ y : ℂ} (hq : �
       Complex.exp_neg, hu₁]
     have hm1 : cexp (2 * π * I * ((m : ℂ) * (τ : ℂ))) = q ^ m := by
       rw [show 2 * π * I * ((m : ℂ) * (τ : ℂ)) = (m : ℂ) * (2 * π * I * (τ : ℂ)) by ring,
-        Complex.exp_int_mul, hqτ]
+        exp_intCast_mul, hqτ]
     have hn1 : cexp (2 * π * I * (n : ℂ)) = 1 := by
       rw [show 2 * π * I * (n : ℂ) = (n : ℂ) * (2 * π * I) by ring,
-        Complex.exp_int_mul, Complex.exp_two_pi_mul_I, one_zpow]
+        exp_intCast_mul, Complex.exp_two_pi_mul_I, one_zpow]
     rw [hm1, hn1, mul_one]
   have hH_wy : H w_y = 0 := (hH_const w_y).trans hH0
   simp only [H, hw_u₀, ↓reduceIte, hw_u₁] at hH_wy

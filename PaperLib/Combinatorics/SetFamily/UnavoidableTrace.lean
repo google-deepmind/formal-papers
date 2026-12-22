@@ -54,6 +54,11 @@ configuration incomparability of `1`, `Matrix.complOne ℓ`, and `Matrix.lowerTr
   segments whenever `(2 * ℓ) ^ (2 ^ ℓ) ≤ #𝒜`.
 * `Matrix.exists_simple_two_rows_avoiding_two`, `Matrix.canonical_configs_pairwise_distinct`:
   two-row threshold sharpness at `ℓ = 2` and pairwise configuration distinctness for `3 ≤ ℓ`.
+
+## References
+
+* Sean McGuinness, *Skew circuits and circumference in a binary matroid*, arXiv:2406.13861
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -310,10 +315,10 @@ private lemma exists_orderEmbedding_comp_perm {k m : ℕ} (r : Fin k ↪ Fin m) 
   let iso : Fin k ≃o S := S.orderIsoOfFin hS
   let embS : Fin k ≃ S :=
     { toFun := fun i ↦ ⟨r i, Finset.mem_map.2 ⟨i, Finset.mem_univ i, rfl⟩⟩
-      invFun := fun x ↦ (Finset.mem_map.1 x.2).choose
+      invFun := fun x ↦ (Finset.mem_map.1 x.property).choose
       left_inv := fun i ↦ r.injective
         (Finset.mem_map.1 (Finset.mem_map.2 ⟨i, Finset.mem_univ i, rfl⟩)).choose_spec.2
-      right_inv := fun x ↦ Subtype.ext (Finset.mem_map.1 x.2).choose_spec.2 }
+      right_inv := fun x ↦ Subtype.ext (Finset.mem_map.1 x.property).choose_spec.2 }
   refine ⟨S.orderEmbOfFin hS, embS.trans iso.toEquiv.symm, ?_⟩
   funext i
   change ((S.orderEmbOfFin hS) (iso.toEquiv.symm (embS i))) = r i
@@ -997,8 +1002,8 @@ theorem baloghBollobas_unavoidable_fintype {ι κ α : Type*} [Fintype ι]
   classical
   let e₁ : Fin (Fintype.card ι) ≃ ι := (Fintype.equivFin ι).symm
   let pairs : Finset (ι × ι) := Finset.univ.filter fun p ↦ p.1 ≠ p.2
-  have hex_col : ∀ p : pairs, ∃ k : κ, A p.1.1 k ≠ A p.1.2 k := fun p ↦
-    Function.ne_iff.mp fun h ↦ (Finset.mem_filter.1 p.2).2 (hsimple h)
+  have hex_col : ∀ p : pairs, ∃ k : κ, A p.val.1 k ≠ A p.val.2 k := fun p ↦
+    Function.ne_iff.mp fun h ↦ (Finset.mem_filter.1 p.property).2 (hsimple h)
   choose colOf hcolOf using hex_col
   let K : Finset κ := Finset.univ.image colOf
   let e₂ : Fin #K ≃ K := (finCongr (Fintype.card_coe K).symm).trans (Fintype.equivFin K).symm
@@ -1176,14 +1181,14 @@ theorem exists_unavoidable_trace {α : Type*} {𝒜 : Finset (Finset α)} {ℓ :
       by_cases h1 : x ∈ (eR p₁ : Finset α) <;> by_cases h2 : x ∈ (eR p₂ : Finset α) <;>
         simp_all
     · have hnot1 : x ∉ (eR p₁ : Finset α) := fun hm ↦
-        hxU (mem_biUnion.2 ⟨(eR p₁).1, (eR p₁).2, hm⟩)
+        hxU (mem_biUnion.2 ⟨(eR p₁).val, (eR p₁).property, hm⟩)
       have hnot2 : x ∉ (eR p₂ : Finset α) := fun hm ↦
-        hxU (mem_biUnion.2 ⟨(eR p₂).1, (eR p₂).2, hm⟩)
+        hxU (mem_biUnion.2 ⟨(eR p₂).val, (eR p₂).property, hm⟩)
       simp [hnot1, hnot2]
   rcases Matrix.baloghBollobas_unavoidable h01 hsimple hℓ hcard with
     ⟨r, c₀, hI⟩ | ⟨r, c₀, hIc⟩ | ⟨r, c₀, hT⟩
   · refine ⟨c₀.trans (eC.toEmbedding.trans (Function.Embedding.subtype _)), Or.inl fun i ↦ ?_⟩
-    refine ⟨(eR (r i)).1, (eR (r i)).2, fun j ↦ ?_⟩
+    refine ⟨(eR (r i)).val, (eR (r i)).property, fun j ↦ ?_⟩
     have hval : A (r i) (c₀ j) = (1 : Matrix (Fin ℓ) (Fin ℓ) ℕ) i j :=
       congrFun (congrFun hI i) j
     dsimp only [A, Matrix.of_apply, Function.Embedding.trans_apply,
@@ -1191,7 +1196,7 @@ theorem exists_unavoidable_trace {α : Type*} {𝒜 : Finset (Finset α)} {ℓ :
     by_cases hij : i = j <;> simp_all [Matrix.one_apply]
   · refine ⟨c₀.trans (eC.toEmbedding.trans (Function.Embedding.subtype _)),
       Or.inr <| Or.inl fun i ↦ ?_⟩
-    refine ⟨(eR (r i)).1, (eR (r i)).2, fun j ↦ ?_⟩
+    refine ⟨(eR (r i)).val, (eR (r i)).property, fun j ↦ ?_⟩
     have hval : A (r i) (c₀ j) = (Matrix.complOne ℓ : Matrix (Fin ℓ) (Fin ℓ) ℕ) i j :=
       congrFun (congrFun hIc i) j
     dsimp only [A, Matrix.of_apply, Function.Embedding.trans_apply,
@@ -1199,7 +1204,7 @@ theorem exists_unavoidable_trace {α : Type*} {𝒜 : Finset (Finset α)} {ℓ :
     by_cases hij : i = j <;> simp_all [Matrix.complOne_apply]
   · refine ⟨c₀.trans (eC.toEmbedding.trans (Function.Embedding.subtype _)),
       Or.inr <| Or.inr fun i ↦ ?_⟩
-    refine ⟨(eR (r i)).1, (eR (r i)).2, fun j ↦ ?_⟩
+    refine ⟨(eR (r i)).val, (eR (r i)).property, fun j ↦ ?_⟩
     have hval : A (r i) (c₀ j) = (Matrix.lowerTriOne ℓ : Matrix (Fin ℓ) (Fin ℓ) ℕ) i j :=
       congrFun (congrFun hT i) j
     dsimp only [A, Matrix.of_apply, Function.Embedding.trans_apply,

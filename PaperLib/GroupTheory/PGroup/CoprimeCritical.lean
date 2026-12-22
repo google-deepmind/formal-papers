@@ -69,6 +69,11 @@ We develop:
   `Group.isSpecialPGroup_and_irreducible_quaternionOrderThreeAction`,
   `Group.zmodFourInvAut`, `Group.zmodFourInvAction`,
   `Group.not_isSpecialPGroup_two_multiplicative_zmod_four`.
+
+## References
+
+* Simon R. Blackburn, William Cocke, Andrew Misseldine, Geetha Venkataraman, *Exponent-Critical
+  Groups*, arXiv:2401.07834 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -417,7 +422,7 @@ private lemma exists_isCompl_invariant_subspace {K V A : Type*} [Field K] [AddCo
   let _ : Fintype A := Fintype.ofFinite A
   obtain ⟨U, hWU⟩ := Submodule.exists_isCompl W
   let p₀ : V →ₗ[K] V := W.subtype.comp (LinearMap.ofIsCompl hWU LinearMap.id 0)
-  have hp₀_mem : ∀ v : V, p₀ v ∈ W := fun v ↦ (LinearMap.ofIsCompl hWU LinearMap.id 0 v).2
+  have hp₀_mem : ∀ v : V, p₀ v ∈ W := fun v ↦ (LinearMap.ofIsCompl hWU LinearMap.id 0 v).property
   have hp₀_id : ∀ w ∈ W, p₀ w = w := fun w hw ↦ by
     simpa [p₀] using congrArg Subtype.val
       (LinearMap.ofIsCompl_apply_left hWU (φ := LinearMap.id) (ψ := (0 : U →ₗ[K] W)) ⟨w, hw⟩)
@@ -847,7 +852,8 @@ theorem conjNormalHom_eq_one_iff {Q P : Subgroup G} [Q.Normal] :
       MulAut.one_apply] at hfix
     exact (mul_inv_eq_iff_eq_mul.mp hfix).symm
   · simp only [PaperLib.Subgroup.coe_conjNormalHom_apply, MonoidHom.one_apply, MulAut.one_apply]
-    exact mul_inv_eq_iff_eq_mul.mpr ((Subgroup.mem_centralizer_iff.mp (h p.2) x.1 x.2).symm)
+    exact mul_inv_eq_iff_eq_mul.mpr ((Subgroup.mem_centralizer_iff.mp
+        (h p.property) x.val x.property).symm)
 
 end ConjNormalHom
 
@@ -901,11 +907,11 @@ theorem isSpecialPGroup_and_irreducible_of_coprime_normalizer_le_centralizer
       K.IsAutCentralized (PaperLib.Subgroup.conjNormalHom Q P) := by
     intro K hK_lt hK_inv
     let H : Subgroup G := K.map Q.subtype
-    have hH_le : H ≤ Q := by rintro _ ⟨x, -, rfl⟩; exact x.2
+    have hH_le : H ≤ Q := by rintro _ ⟨x, -, rfl⟩; exact x.property
     have hH_lt : H < Q := lt_of_le_of_ne hH_le fun heq ↦ hK_lt.ne <| by
       rw [← Subgroup.comap_map_eq_self_of_injective Q.subtype_injective K,
         show K.map Q.subtype = Q from heq]
-      exact (Subgroup.eq_top_iff' _).mpr fun x ↦ x.2
+      exact (Subgroup.eq_top_iff' _).mpr fun x ↦ x.property
     have hP_norm : P ≤ Subgroup.normalizer (H : Set G) := fun p hp ↦
       Subgroup.mem_normalizer_iff.mpr fun g ↦ ⟨fun hg ↦ by
         rcases hg with ⟨x, hx, rfl⟩
@@ -919,7 +925,7 @@ theorem isSpecialPGroup_and_irreducible_of_coprime_normalizer_le_centralizer
         rw [hy_val]; group⟩
     have hP_cent := hproper H hH_lt hP_norm
     exact fun p x hx ↦ Subtype.ext <| mul_inv_eq_iff_eq_mul.mpr
-      ((Subgroup.mem_centralizer_iff.mp (hP_cent p.2) x.1 ⟨x, hx, rfl⟩).symm)
+      ((Subgroup.mem_centralizer_iff.mp (hP_cent p.property) x.val ⟨x, hx, rfl⟩).symm)
   obtain ⟨hspec, hcomm_frat, hcomm_cent, hirr⟩ :=
     hQ.isSpecialPGroup_and_irreducible_of_coprime_conjNormalHom_centralizes_proper hq hcop hncent
       hproper'
@@ -1098,11 +1104,11 @@ private lemma eq_top_of_a_one_mem_quaternionOrderThreeAction
   have hxa0 : (QuaternionGroup.xa 0 : QuaternionGroup 2) ∈ H :=
     hH_inv.apply_mem (Multiplicative.ofAdd 1) ha1
   have hgen : ∀ y : QuaternionGroup 2,
-      ∃ j : Fin 4, y = (.a 1) ^ j.1 ∨ y = .xa 0 * (.a 1) ^ j.1 := by decide
+      ∃ j : Fin 4, y = (.a 1) ^ j.val ∨ y = .xa 0 * (.a 1) ^ j.val := by decide
   refine (Subgroup.eq_top_iff' H).mpr fun y ↦ ?_
   rcases hgen y with ⟨j, rfl | rfl⟩
-  · exact H.pow_mem ha1 j.1
-  · exact H.mul_mem hxa0 (H.pow_mem ha1 j.1)
+  · exact H.pow_mem ha1 j.val
+  · exact H.mul_mem hxa0 (H.pow_mem ha1 j.val)
 
 /-- Every proper `quaternionOrderThreeAction`-invariant subgroup of `QuaternionGroup 2` lies in
 `{a 0, a 2}` and is centralized by `quaternionOrderThreeAction`. -/
@@ -1202,7 +1208,7 @@ theorem isAutCentralized_of_lt_top_zmodFourInvAction
     {H : Subgroup (Multiplicative (ZMod 4))} (hH_lt : H < ⊤) :
     H.IsAutCentralized zmodFourInvAction := by
   have hgen : ∀ x : Multiplicative (ZMod 4), x ≠ .ofAdd 0 → x ≠ .ofAdd 2 →
-      ∀ y : Multiplicative (ZMod 4), ∃ k : Fin 4, x ^ k.1 = y := by decide
+      ∀ y : Multiplicative (ZMod 4), ∃ k : Fin 4, x ^ k.val = y := by decide
   have hfix : ∀ c : Multiplicative (ZMod 2),
       (zmodFourInvAut ^ (Multiplicative.toAdd c).val) (.ofAdd 0) = .ofAdd 0 ∧
         (zmodFourInvAut ^ (Multiplicative.toAdd c).val) (.ofAdd 2) = .ofAdd 2 := by decide
@@ -1213,7 +1219,7 @@ theorem isAutCentralized_of_lt_top_zmodFourInvAction
     · rw [hx2]; exact (hfix c).2
     · exfalso; refine hH_lt.ne ((Subgroup.eq_top_iff' H).mpr fun y ↦ ?_)
       obtain ⟨k, rfl⟩ := hgen x hx0 hx2 y
-      exact H.pow_mem hxH k.1
+      exact H.pow_mem hxH k.val
 
 /-- Without coprimality, `zmodFourInvAction` acts trivially on the Frattini quotient of
 `Multiplicative (ZMod 4)` despite `zmodFourInvAction ≠ 1`. -/

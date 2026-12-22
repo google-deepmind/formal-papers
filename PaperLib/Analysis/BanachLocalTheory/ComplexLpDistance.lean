@@ -63,6 +63,12 @@ with the canonical complex `ℓ_p`–`ℓ_q` Banach–Mazur open conjecture pred
   `TauCeti.ComplexBanachMazurLpLqConjectureAt.toL1LInf`,
   `TauCeti.complexBanachMazurL1LInfConjectureAt_one`,
   `TauCeti.complexBanachMazurLpLqConjectureAt_one`.
+
+## References
+
+* Tomasz Kobos, Marin Varivoda, *A Complex Analogue of Spencer's Six Standard Deviations Theorem
+  and the Complex Banach-Mazur Distance*, arXiv:2602.12868 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -350,15 +356,9 @@ matrix pair `A * B = 1` and `B * A = 1`. -/
 noncomputable def piLpCLE_of_mul_eq_one [Fintype m] [DecidableEq m] [DecidableEq n]
     (p q : ℝ≥0∞) (A : Matrix m n 𝕜) (B : Matrix n m 𝕜) (hAB : A * B = 1) (hBA : B * A = 1) :
     PiLp p (fun _ : n ↦ 𝕜) ≃L[𝕜] PiLp q (fun _ : m ↦ 𝕜) :=
-  ContinuousLinearEquiv.equivOfInverse (piLpCLM 𝕜 p q A) (piLpCLM 𝕜 q p B)
-    (fun x ↦ by
-      have h : (piLpCLM 𝕜 q p B).comp (piLpCLM 𝕜 p q A) = ContinuousLinearMap.id 𝕜 _ := by
-        rw [piLpCLM_comp, hBA, piLpCLM_one]
-      exact DFunLike.congr_fun h x)
-    (fun y ↦ by
-      have h : (piLpCLM 𝕜 p q A).comp (piLpCLM 𝕜 q p B) = ContinuousLinearMap.id 𝕜 _ := by
-        rw [piLpCLM_comp, hAB, piLpCLM_one]
-      exact DFunLike.congr_fun h y)
+  ContinuousLinearEquiv.ofContinuousLinearMap (piLpCLM 𝕜 p q A) (piLpCLM 𝕜 q p B)
+    (by rw [piLpCLM_comp, hAB, piLpCLM_one])
+    (by rw [piLpCLM_comp, hBA, piLpCLM_one])
 
 /-- Coercing `Matrix.piLpCLE_of_mul_eq_one` to a continuous linear map yields `Matrix.piLpCLM`. -/
 @[simp]
@@ -520,7 +520,7 @@ theorem opNorm_piLpCLM_le_rpow_mul_rpow {m n : Type*} [Fintype m] [Fintype n]
         _ ≤ ENNReal.ofReal ((M : ℝ) * ‖WithLp.toLp r ⇑f‖) :=
             ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right hM (norm_nonneg _))
         _ = ENNReal.ofReal (M : ℝ) * ENNReal.ofReal ‖WithLp.toLp r ⇑f‖ :=
-            ENNReal.ofReal_mul M.2
+            ENNReal.ofReal_mul M.val_nonneg
         _ = (M : ℝ≥0∞) * ENNReal.ofReal ‖WithLp.toLp r ⇑f‖ := by rw [ENNReal.ofReal_coe_nnreal]
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun x ↦ ?_
   let fx : SimpleFunc n ℂ :=
@@ -627,32 +627,33 @@ section DFTHadamard
 `exp (2 * π * I * (j.1 * k.1 : ℂ) / n)`. -/
 noncomputable def dftHadamardMatrix (n : ℕ) : Matrix (Fin n) (Fin n) ℂ :=
   Matrix.of fun j k : Fin n ↦
-    Complex.exp (2 * Real.pi * Complex.I * ((j.1 : ℂ) * (k.1 : ℂ)) / (n : ℂ))
+    Complex.exp (2 * Real.pi * Complex.I * ((j.val : ℂ) * (k.val : ℂ)) / (n : ℂ))
 
 /-- Definitional formula for `Matrix.dftHadamardMatrix`. -/
 theorem dftHadamardMatrix_def (n : ℕ) :
     dftHadamardMatrix n = Matrix.of fun j k : Fin n ↦
-      Complex.exp (2 * Real.pi * Complex.I * ((j.1 : ℂ) * (k.1 : ℂ)) / (n : ℂ)) :=
+      Complex.exp (2 * Real.pi * Complex.I * ((j.val : ℂ) * (k.val : ℂ)) / (n : ℂ)) :=
   rfl
 
 /-- Entrywise evaluation of `Matrix.dftHadamardMatrix`. -/
 @[simp, grind =]
 theorem dftHadamardMatrix_apply (n : ℕ) (j k : Fin n) :
     dftHadamardMatrix n j k =
-      Complex.exp (2 * Real.pi * Complex.I * ((j.1 : ℂ) * (k.1 : ℂ)) / (n : ℂ)) :=
+      Complex.exp (2 * Real.pi * Complex.I * ((j.val : ℂ) * (k.val : ℂ)) / (n : ℂ)) :=
   rfl
 
 /-- The 1-based `n × n` complex DFT Hadamard matrix with `(j, k)`-entry
 `exp (2 * π * I * (((j.1 + 1 : ℕ) : ℂ) * ((k.1 + 1 : ℕ) : ℂ)) / n)`. -/
 noncomputable def dftMatrixOneBased (n : ℕ) : Matrix (Fin n) (Fin n) ℂ :=
   Matrix.of fun j k : Fin n ↦
-    Complex.exp (2 * Real.pi * Complex.I * (((j.1 + 1 : ℕ) : ℂ) * ((k.1 + 1 : ℕ) : ℂ)) / (n : ℂ))
+    Complex.exp (2 * Real.pi * Complex.I * (((j.val + 1 : ℕ) : ℂ) * ((k.val +
+        1 : ℕ) : ℂ)) / (n : ℂ))
 
 /-- Definitional formula for `Matrix.dftMatrixOneBased`. -/
 theorem dftMatrixOneBased_def (n : ℕ) :
     dftMatrixOneBased n = Matrix.of fun j k : Fin n ↦
       Complex.exp
-        (2 * Real.pi * Complex.I * (((j.1 + 1 : ℕ) : ℂ) * ((k.1 + 1 : ℕ) : ℂ)) / (n : ℂ)) :=
+        (2 * Real.pi * Complex.I * (((j.val + 1 : ℕ) : ℂ) * ((k.val + 1 : ℕ) : ℂ)) / (n : ℂ)) :=
   rfl
 
 /-- Entrywise evaluation of `Matrix.dftMatrixOneBased`. -/
@@ -660,7 +661,7 @@ theorem dftMatrixOneBased_def (n : ℕ) :
 theorem dftMatrixOneBased_apply (n : ℕ) (j k : Fin n) :
     dftMatrixOneBased n j k =
       Complex.exp
-        (2 * Real.pi * Complex.I * (((j.1 + 1 : ℕ) : ℂ) * ((k.1 + 1 : ℕ) : ℂ)) / (n : ℂ)) :=
+        (2 * Real.pi * Complex.I * (((j.val + 1 : ℕ) : ℂ) * ((k.val + 1 : ℕ) : ℂ)) / (n : ℂ)) :=
   rfl
 
 private lemma exp_two_pi_I_mul_mem_unitary (θ : ℝ) :
@@ -692,7 +693,7 @@ private lemma sum_exp_fin_eq_ite {n : ℕ} (hn : 1 ≤ n) (k : ℤ) :
   · set z : ℂ := Complex.exp (2 * Real.pi * Complex.I * (k : ℂ) / (n : ℂ))
     have hz_pow (r : ℕ) :
         Complex.exp (2 * Real.pi * Complex.I * (k : ℂ) * (r : ℂ) / (n : ℂ)) = z ^ r := by
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       congr 1
       ring
     have hz_ne_one : z ≠ 1 := fun hz1 ↦ by
@@ -711,7 +712,7 @@ private lemma sum_exp_fin_eq_ite {n : ℕ} (hn : 1 ≤ n) (k : ℤ) :
     rw [show ∑ r : Fin n, Complex.exp (2 * Real.pi * Complex.I * (k : ℂ) * (r : ℂ) / (n : ℂ)) =
         ∑ r ∈ Finset.range n, z ^ r by
       rw [← Fin.sum_univ_eq_sum_range]
-      exact Finset.sum_congr rfl fun r _ ↦ hz_pow r.1, geom_sum_eq hz_ne_one, hzN, sub_self,
+      exact Finset.sum_congr rfl fun r _ ↦ hz_pow r.val, geom_sum_eq hz_ne_one, hzN, sub_self,
       zero_div]
 
 /-- For every `1 ≤ n`, `Matrix.dftHadamardMatrix n` is a complex Hadamard matrix. -/
@@ -727,8 +728,8 @@ theorem isHadamard_dftHadamardMatrix (n : ℕ) (hn : 1 ≤ n) :
             (r : ℂ) / (n : ℂ)) := by
       simp only [Matrix.conjTranspose_apply, dftHadamardMatrix_apply, RCLike.star_def,
         ← Complex.exp_conj]
-      rw [show starRingEnd ℂ (2 * Real.pi * Complex.I * ((j.1 : ℂ) * (r.1 : ℂ)) / (n : ℂ)) =
-          -2 * Real.pi * Complex.I * ((j.1 : ℂ) * (r.1 : ℂ)) / (n : ℂ) by
+      rw [show starRingEnd ℂ (2 * Real.pi * Complex.I * ((j.val : ℂ) * (r.val : ℂ)) / (n : ℂ)) =
+          -2 * Real.pi * Complex.I * ((j.val : ℂ) * (r.val : ℂ)) / (n : ℂ) by
         simp only [map_div₀, map_mul, map_ofNat, Complex.conj_ofReal, Complex.conj_I,
           Complex.conj_natCast]
         ring, ← Complex.exp_add]
@@ -738,7 +739,7 @@ theorem isHadamard_dftHadamardMatrix (n : ℕ) (hn : 1 ≤ n) :
     simp_rw [hterm, sum_exp_fin_eq_ite hn]
     have hdvd : (n : ℤ) ∣ ((i : ℤ) - (j : ℤ)) ↔ i = j :=
       ⟨fun ⟨m, hm⟩ ↦ Fin.ext <| by
-        have hm0 : m = 0 := by nlinarith [Int.ofNat_lt.mpr i.2, Int.ofNat_lt.mpr j.2]
+        have hm0 : m = 0 := by nlinarith [Int.ofNat_lt.mpr i.isLt, Int.ofNat_lt.mpr j.isLt]
         rw [hm0, mul_zero] at hm
         omega, fun h ↦ by subst h; simp⟩
     by_cases hij : i = j <;> simp [hdvd, hij]
@@ -747,8 +748,8 @@ theorem isHadamard_dftHadamardMatrix (n : ℕ) (hn : 1 ≤ n) :
     simp [mul_comm]
   refine ⟨fun j k ↦ ?_, hmul, ?_⟩
   · rw [dftHadamardMatrix_apply,
-      show 2 * Real.pi * Complex.I * ((j.1 : ℂ) * (k.1 : ℂ)) / (n : ℂ) =
-        ((2 * Real.pi * (j.1 : ℝ) * (k.1 : ℝ) / (n : ℝ) : ℝ) : ℂ) * Complex.I by
+      show 2 * Real.pi * Complex.I * ((j.val : ℂ) * (k.val : ℂ)) / (n : ℂ) =
+        ((2 * Real.pi * (j.val : ℝ) * (k.val : ℝ) / (n : ℝ) : ℝ) : ℂ) * Complex.I by
       push_cast
       ring]
     exact exp_two_pi_I_mul_mem_unitary _
@@ -767,7 +768,7 @@ theorem isHadamard_dftMatrixOneBased (n : ℕ) (hn : 1 ≤ n) :
     ext j k
     rw [dftMatrixOneBased_apply, Matrix.submatrix_apply, dftHadamardMatrix_apply]
     obtain ⟨m₀, hm₀⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n ≠ 0)
-    have hrot (x : Fin n) : ((finRotate n x).1 : ℤ) ≡ ((x.1 + 1 : ℕ) : ℤ) [ZMOD n] := by
+    have hrot (x : Fin n) : ((finRotate n x).val : ℤ) ≡ ((x.val + 1 : ℕ) : ℤ) [ZMOD n] := by
       subst hm₀
       rw [coe_finRotate]
       split_ifs with hx
@@ -778,16 +779,17 @@ theorem isHadamard_dftMatrixOneBased (n : ℕ) (hn : 1 ≤ n) :
         exact (Int.modEq_zero_iff_dvd.2 ⟨1, by ring⟩).symm
       · rfl
     have hmul :
-        ((finRotate n j).1 : ℤ) * ((finRotate n k).1 : ℤ) ≡
-          ((j.1 + 1 : ℕ) : ℤ) * ((k.1 + 1 : ℕ) : ℤ) [ZMOD n] :=
+        ((finRotate n j).val : ℤ) * ((finRotate n k).val : ℤ) ≡
+          ((j.val + 1 : ℕ) : ℤ) * ((k.val + 1 : ℕ) : ℤ) [ZMOD n] :=
       (hrot j).mul (hrot k)
     obtain ⟨m, hm⟩ := (Int.modEq_iff_dvd.mp hmul)
-    have hmC : (((j.1 + 1 : ℕ) : ℂ) * ((k.1 + 1 : ℕ) : ℂ)) -
-        ((finRotate n j).1 : ℂ) * ((finRotate n k).1 : ℂ) = (n : ℂ) * (m : ℂ) := by
+    have hmC : (((j.val + 1 : ℕ) : ℂ) * ((k.val + 1 : ℕ) : ℂ)) -
+        ((finRotate n j).val : ℂ) * ((finRotate n k).val : ℂ) = (n : ℂ) * (m : ℂ) := by
       exact_mod_cast hm
     have hsub :
-        2 * Real.pi * Complex.I * (((j.1 + 1 : ℕ) : ℂ) * ((k.1 + 1 : ℕ) : ℂ)) / (n : ℂ) -
-          2 * Real.pi * Complex.I * (((finRotate n j).1 : ℂ) * ((finRotate n k).1 : ℂ)) / (n : ℂ) =
+        2 * Real.pi * Complex.I * (((j.val + 1 : ℕ) : ℂ) * ((k.val + 1 : ℕ) : ℂ)) / (n : ℂ) -
+          2 * Real.pi * Complex.I * (((finRotate n j).val : ℂ) * ((finRotate n k).val : ℂ)) /
+              (n : ℂ) =
             (m : ℂ) * (2 * Real.pi * Complex.I) := by
       rw [div_sub_div_same, ← mul_sub, hmC]
       field_simp [hn_ne]

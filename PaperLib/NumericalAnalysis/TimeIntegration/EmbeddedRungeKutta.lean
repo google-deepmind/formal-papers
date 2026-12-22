@@ -51,6 +51,12 @@ collocation scheme `ButcherTableau.gaussCollocation 3`.
   `exists_gaussCollocation_three_extended_errorEstimate_witness`: stage uniqueness on dissipative
   linear scalar equations for all `(M + 1)`-stage Gauss–Legendre collocation schemes, diagonal
   Padé `(4, 4)` stability of 4-stage Gauss–Legendre, and exact `O(u^5)` embedded error formula.
+
+## References
+
+* Jakob Harzer, Jochem De Schutter, Moritz Diehl, *Integration Error Regularization in Direct
+  Optimal Control using Embedded Runge Kutta Methods*, arXiv:2503.12621 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -329,7 +335,7 @@ theorem extendWithZeroNode_isExplicit_iff (T : ButcherTableau s) (γ₀ : ℝ) (
   rw [isExplicit_iff, isExplicit_iff, Fin.forall_fin_succ]
   simp only [extendWithZeroNode_matrix_zero, implies_true, true_and, Fin.forall_fin_succ]
   refine forall_congr' fun i ↦ ⟨fun h j hij ↦ h.2 j (Fin.succ_le_succ_iff.mpr hij), fun h ↦ ?_⟩
-  refine ⟨fun hle ↦ absurd (Fin.le_def.mp hle) (Nat.not_succ_le_zero i.1), fun j hij ↦ ?_⟩
+  refine ⟨fun hle ↦ absurd (Fin.le_def.mp hle) (Nat.not_succ_le_zero i.val), fun j hij ↦ ?_⟩
   exact h j (Fin.succ_le_succ_iff.mp hij)
 
 /-- Every stage solution `Y` of `T.extendWithZeroNode γ₀ bHat` satisfies `Y 0 = y₀`. -/
@@ -450,18 +456,18 @@ private lemma extended_hasQuadratureOrderUpTo_iff_mulVec (T : ButcherTableau s) 
     (bHat : Fin s → ℝ) :
     (T.extendWithZeroNode γ₀ bHat).embeddedTableau.HasQuadratureOrderUpTo s ↔
       (Matrix.vandermonde T.nodes)ᵀ *ᵥ bHat =
-        fun k : Fin s ↦ if k.1 = 0 then 1 - γ₀ else 1 / ((k.1 : ℝ) + 1) := by
+        fun k : Fin s ↦ if k.val = 0 then 1 - γ₀ else 1 / ((k.val : ℝ) + 1) := by
   rw [hasQuadratureOrderUpTo_iff, funext_iff]
   constructor
   · intro h k
-    have hk := h (k.1 + 1) (by omega) k.2
+    have hk := h (k.val + 1) (by omega) k.isLt
     rw [Fin.sum_univ_succ] at hk
     simp only [EmbeddedButcherTableau.embeddedTableau_weights,
       EmbeddedButcherTableau.embeddedTableau_nodes, extendWithZeroNode_embeddedWeights_zero,
       extendWithZeroNode_nodes_zero, extendWithZeroNode_embeddedWeights_succ,
       extendWithZeroNode_nodes_succ, Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one] at hk
     rw [Matrix.mulVec, dotProduct]
-    simp only [Matrix.transpose_apply, Matrix.vandermonde_apply, mul_comm (T.nodes _ ^ k.1)]
+    simp only [Matrix.transpose_apply, Matrix.vandermonde_apply, mul_comm (T.nodes _ ^ k.val)]
     split_ifs with hk0
     · simp only [hk0, pow_zero, mul_one] at hk ⊢
       linarith
@@ -471,7 +477,7 @@ private lemma extended_hasQuadratureOrderUpTo_iff_mulVec (T : ButcherTableau s) 
     let m : Fin s := ⟨k - 1, by omega⟩
     have hm := h m
     rw [Matrix.mulVec, dotProduct] at hm
-    simp only [Matrix.transpose_apply, Matrix.vandermonde_apply, mul_comm (T.nodes _ ^ m.1),
+    simp only [Matrix.transpose_apply, Matrix.vandermonde_apply, mul_comm (T.nodes _ ^ m.val),
       m] at hm
     rw [Fin.sum_univ_succ]
     simp only [EmbeddedButcherTableau.embeddedTableau_weights,
@@ -495,8 +501,8 @@ theorem existsUnique_embeddedWeights_hasQuadratureOrderUpTo {T : ButcherTableau 
     ∃! bHat : Fin s → ℝ,
       (T.extendWithZeroNode γ₀ bHat).embeddedTableau.HasQuadratureOrderUpTo s := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hs.ne'
-  let rhs : Fin (m + 1) → ℝ := Fin.cases (1 - γ₀) fun k ↦ 1 / ((k.1 : ℝ) + 2)
-  have hrhs : rhs = fun k : Fin (m + 1) ↦ if k.1 = 0 then 1 - γ₀ else 1 / ((k.1 : ℝ) + 1) := by
+  let rhs : Fin (m + 1) → ℝ := Fin.cases (1 - γ₀) fun k ↦ 1 / ((k.val : ℝ) + 2)
+  have hrhs : rhs = fun k : Fin (m + 1) ↦ if k.val = 0 then 1 - γ₀ else 1 / ((k.val : ℝ) + 1) := by
     ext k
     refine Fin.cases (by simp [rhs]) (fun j ↦ ?_) k
     simp [rhs, add_assoc]

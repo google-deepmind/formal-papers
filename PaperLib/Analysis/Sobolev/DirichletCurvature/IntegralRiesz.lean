@@ -32,6 +32,12 @@ boundary-value characterization.
   `DirichletCurvature.DirichletCurvatureSpace.weightedIntegralRiesz_deriv2`,
   `DirichletCurvature.DirichletCurvatureSpace.eq_weightedIntegralRiesz_of_deriv2_ae`,
   `DirichletCurvature.DirichletCurvatureSpace.apply_eq_weightedIntegralRiesz_of_deriv2_ae`.
+
+## References
+
+* Patricia Díaz de Alba, Luisa Fermo, Federica Pes, Giuseppe Rodriguez, *Regularized
+  minimal-norm solution of an overdetermined system of first kind integral equations*,
+  arXiv:2201.12054 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public noncomputable section

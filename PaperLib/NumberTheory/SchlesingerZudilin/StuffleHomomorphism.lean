@@ -32,6 +32,11 @@ stuffle–duality and positive-index spanning conjectures.
   `SchlesingerZudilin.szQuotEquivOfBachmann`, `SchlesingerZudilin.IsPositiveSZWord`,
   `SchlesingerZudilin.BachmannPositiveSpanConjecture`,
   `SchlesingerZudilin.positiveSpan_le_szQMZVSubalgebra`: Bachmann's open conjectures.
+
+## References
+
+* Benjamin Brindle, *Combinatorial interpretation of the Schlesinger-Zudilin stuffle product*,
+  arXiv:2409.16966 (2024) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -47,11 +52,11 @@ section FlatChainEquivalence
 /-- Flat chain summand $\prod_{i=0}^{r-1} \mathrm{qGeomFactor}(\ell_i)^{s_i}$ on `SZWord`. -/
 noncomputable def flatChainTerm (w : SZWord) (ℓ : StrictDecChain w.toList.length) :
     PowerSeries ℚ :=
-  ∏ i : Fin w.toList.length, qGeomFactor (ℓ.1 i) ^ w.toList[i.1]
+  ∏ i : Fin w.toList.length, qGeomFactor (ℓ.val i) ^ w.toList[i.val]
 
 lemma coeff_flatChainTerm_eq_zero_of_lt {w : SZWord} (hw : IsAdmissibleSZWord w) (hne : w ≠ 1)
     (ℓ : StrictDecChain w.toList.length) {N : ℕ}
-    (hN : N < ℓ.1 ⟨0, List.length_pos_iff.mpr
+    (hN : N < ℓ.val ⟨0, List.length_pos_iff.mpr
       fun h0 ↦ hne (FreeMonoid.toListEquiv.injective h0)⟩) :
     PowerSeries.coeff N (flatChainTerm w ℓ) = 0 := by
   have hr : 0 < w.toList.length :=
@@ -62,15 +67,15 @@ lemma coeff_flatChainTerm_eq_zero_of_lt {w : SZWord} (hw : IsAdmissibleSZWord w)
     have h0ne : w.toList[0] ≠ 0 := fun hz ↦ by
       have hadm := (isAdmissibleSZWord_iff w).mp hw; rw [hhead, hz] at hadm; exact hadm rfl
     omega
-  let b : Fin w.toList.length → ℕ := fun i ↦ if i.1 = 0 then w.toList[0] * ℓ.1 ⟨0, hr⟩ else 0
-  have hsum : ℓ.1 ⟨0, hr⟩ ≤ ∑ i : Fin w.toList.length, b i :=
+  let b : Fin w.toList.length → ℕ := fun i ↦ if i.val = 0 then w.toList[0] * ℓ.val ⟨0, hr⟩ else 0
+  have hsum : ℓ.val ⟨0, hr⟩ ≤ ∑ i : Fin w.toList.length, b i :=
     le_trans (Nat.le_mul_of_pos_left _ hs0) (by
       simpa [b] using Finset.single_le_sum (f := b) (fun _ _ ↦ Nat.zero_le _)
         (Finset.mem_univ ⟨0, hr⟩))
   refine coeff_prod_eq_zero_of_lt_sum Finset.univ _ b (fun i _ n hn ↦ ?_) (lt_of_lt_of_le hN hsum)
   dsimp only [b] at hn; split_ifs at hn with hi0
   · obtain rfl : i = ⟨0, hr⟩ := Fin.ext hi0
-    exact coeff_qGeomFactor_pow_eq_zero_of_lt (ℓ.2.1 ⟨0, hr⟩) hs0 hn
+    exact coeff_qGeomFactor_pow_eq_zero_of_lt (ℓ.property.1 ⟨0, hr⟩) hs0 hn
   · exact absurd hn (Nat.not_lt_zero n)
 
 /-- Formal summability of `flatChainTerm w` for every admissible word `w`. -/
@@ -100,32 +105,33 @@ noncomputable def truncChainWord (M : ℕ) (w : SZWord) : PowerSeries ℚ :=
     Finset.sum_singleton]; simp [flatChainTerm]
 
 private lemma chainCons_strictAnti {r top : ℕ} (tail : StrictDecChain r)
-    (htop : ∀ i : Fin r, tail.1 i < top) : StrictAnti (Fin.cons top tail.1) := fun i j hij ↦ by
+    (htop : ∀ i : Fin r, tail.val i < top) : StrictAnti (Fin.cons top tail.val) := fun i j hij ↦ by
   rcases Fin.eq_zero_or_eq_succ i with rfl | ⟨i', rfl⟩ <;>
     rcases Fin.eq_zero_or_eq_succ j with rfl | ⟨j', rfl⟩
   · exact absurd hij (lt_irrefl _)
   · simpa using htop j'
   · exact absurd hij (Nat.not_lt_zero _)
-  · simpa using tail.2.2 (Fin.succ_lt_succ_iff.mp hij)
+  · simpa using tail.property.2 (Fin.succ_lt_succ_iff.mp hij)
 
 private lemma sum_boundedChainFinset_succ {α : Type*} [AddCommMonoid α] (d M : ℕ)
     (F : StrictDecChain (d + 1) → α) :
     ∑ m ∈ boundedChainFinset (d + 1) M, F m =
       ∑ l ∈ Finset.Icc 1 M, ∑ m' ∈ boundedChainFinset d (l - 1),
-        if hl : 1 ≤ l ∧ ∀ i : Fin d, m'.1 i ≤ l - 1 then
-          F ⟨Fin.cons l m'.1, fun j ↦ Fin.cases hl.1 (fun i ↦ m'.2.1 i) j,
+        if hl : 1 ≤ l ∧ ∀ i : Fin d, m'.val i ≤ l - 1 then
+          F ⟨Fin.cons l m'.val, fun j ↦ Fin.cases hl.1 (fun i ↦ m'.property.1 i) j,
             chainCons_strictAnti m' fun i ↦ by have := hl.2 i; omega⟩ else 0 := by
   rw [show (∑ l ∈ Finset.Icc 1 M, ∑ m' ∈ boundedChainFinset d (l - 1), _) =
     ∑ p ∈ (Finset.Icc 1 M).sigma (fun l ↦ boundedChainFinset d (l - 1)),
-      if hl : 1 ≤ p.1 ∧ ∀ i : Fin d, p.2.1 i ≤ p.1 - 1 then
-        F ⟨Fin.cons p.1 p.2.1, fun j ↦ Fin.cases hl.1 (fun i ↦ p.2.2.1 i) j,
+      if hl : 1 ≤ p.1 ∧ ∀ i : Fin d, p.2.val i ≤ p.1 - 1 then
+        F ⟨Fin.cons p.1 p.2.val, fun j ↦ Fin.cases hl.1 (fun i ↦ p.2.property.1 i) j,
           chainCons_strictAnti p.2 fun i ↦ by have := hl.2 i; omega⟩
       else 0 from Finset.sum_sigma' _ _ _]
   refine Finset.sum_bij'
-    (fun m _ ↦ ⟨m.1 0, ⟨fun i ↦ m.1 i.succ, fun i ↦ m.2.1 i.succ,
-      fun _ _ h ↦ m.2.2 (Fin.succ_lt_succ_iff.mpr h)⟩⟩)
-    (fun p hp ↦ ⟨Fin.cons p.1 p.2.1,
-      fun j ↦ Fin.cases (Finset.mem_Icc.mp (Finset.mem_sigma.mp hp).1).1 (fun i ↦ p.2.2.1 i) j,
+    (fun m _ ↦ ⟨m.val 0, ⟨fun i ↦ m.val i.succ, fun i ↦ m.property.1 i.succ,
+      fun _ _ h ↦ m.property.2 (Fin.succ_lt_succ_iff.mpr h)⟩⟩)
+    (fun p hp ↦ ⟨Fin.cons p.1 p.2.val,
+      fun j ↦ Fin.cases (Finset.mem_Icc.mp (Finset.mem_sigma.mp hp).1).1
+        (fun i ↦ p.2.property.1 i) j,
       chainCons_strictAnti p.2 fun i ↦ by
         have := (mem_boundedChainFinset_iff.mp (Finset.mem_sigma.mp hp).2) i
         have := (Finset.mem_Icc.mp (Finset.mem_sigma.mp hp).1).1; omega⟩)
@@ -133,16 +139,16 @@ private lemma sum_boundedChainFinset_succ {α : Type*} [AddCommMonoid α] (d M :
       rcases Fin.eq_zero_or_eq_succ j with rfl | ⟨_, rfl⟩ <;> rfl))
     (fun _ _ ↦ Sigma.ext rfl (heq_of_eq (Subtype.ext (funext fun _ ↦ rfl)))) ?_
   · intro m hm; rw [Finset.mem_sigma, Finset.mem_Icc, mem_boundedChainFinset_iff]
-    refine ⟨⟨m.2.1 0, (mem_boundedChainFinset_iff.mp hm) 0⟩, fun i ↦ ?_⟩
-    dsimp only; have := m.2.2 (Fin.succ_pos i); omega
+    refine ⟨⟨m.property.1 0, (mem_boundedChainFinset_iff.mp hm) 0⟩, fun i ↦ ?_⟩
+    dsimp only; have := m.property.2 (Fin.succ_pos i); omega
   · intro p hp; rcases Finset.mem_sigma.mp hp with ⟨hl, hm'⟩
     rw [Finset.mem_Icc] at hl; rw [mem_boundedChainFinset_iff]; intro j
     rcases Fin.eq_zero_or_eq_succ j with rfl | ⟨i, rfl⟩
     · exact hl.2
-    · change p.2.1 i ≤ M; have := (mem_boundedChainFinset_iff.mp hm') i; omega
+    · change p.2.val i ≤ M; have := (mem_boundedChainFinset_iff.mp hm') i; omega
   · intro m _
-    have hcond : 1 ≤ m.1 0 ∧ ∀ i : Fin d, m.1 i.succ ≤ m.1 0 - 1 :=
-      ⟨m.2.1 0, fun i ↦ by have := m.2.2 (Fin.succ_pos i); omega⟩
+    have hcond : 1 ≤ m.val 0 ∧ ∀ i : Fin d, m.val i.succ ≤ m.val 0 - 1 :=
+      ⟨m.property.1 0, fun i ↦ by have := m.property.2 (Fin.succ_pos i); omega⟩
     dsimp only; rw [dite_eq_left hcond]; congr 1; apply Subtype.ext; ext j
     rcases Fin.eq_zero_or_eq_succ j with rfl | ⟨_, rfl⟩ <;> rfl
 
@@ -154,10 +160,11 @@ theorem truncChainWord_szLetter_mul (M a : ℕ) (v : SZWord) :
   let r := v.toList.length
   have hlen : (szLetter a * v).toList.length = r + 1 := by simp [r]
   let castChain : StrictDecChain (szLetter a * v).toList.length ≃ StrictDecChain (r + 1) :=
-    { toFun ℓ := ⟨fun i ↦ ℓ.1 (i.cast hlen.symm), fun _ ↦ ℓ.2.1 _, fun _ _ h ↦ ℓ.2.2 h⟩
-      invFun ℓ := ⟨fun i ↦ ℓ.1 (i.cast hlen), fun _ ↦ ℓ.2.1 _, fun _ _ h ↦ ℓ.2.2 h⟩
-      left_inv ℓ := Subtype.ext (funext fun _ ↦ congrArg ℓ.1 (Fin.ext rfl))
-      right_inv ℓ := Subtype.ext (funext fun _ ↦ congrArg ℓ.1 (Fin.ext rfl)) }
+    { toFun ℓ :=
+        ⟨fun i ↦ ℓ.val (i.cast hlen.symm), fun _ ↦ ℓ.property.1 _, fun _ _ h ↦ ℓ.property.2 h⟩
+      invFun ℓ := ⟨fun i ↦ ℓ.val (i.cast hlen), fun _ ↦ ℓ.property.1 _, fun _ _ h ↦ ℓ.property.2 h⟩
+      left_inv ℓ := Subtype.ext (funext fun _ ↦ congrArg ℓ.val (Fin.ext rfl))
+      right_inv ℓ := Subtype.ext (funext fun _ ↦ congrArg ℓ.val (Fin.ext rfl)) }
   have hcast_sum : truncChainWord M (szLetter a * v) =
       ∑ ℓ ∈ boundedChainFinset (r + 1) M, flatChainTerm (szLetter a * v) (castChain.symm ℓ) := by
     rw [truncChainWord]
@@ -171,18 +178,18 @@ theorem truncChainWord_szLetter_mul (M a : ℕ) (v : SZWord) :
   rw [truncChainWord, Finset.mul_sum]; refine Finset.sum_congr rfl fun m' hm' ↦ ?_
   rw [dite_eq_left ⟨(Finset.mem_Icc.mp hl).1, mem_boundedChainFinset_iff.mp hm'⟩]
   change (∏ i : Fin (szLetter a * v).toList.length,
-      qGeomFactor ((Fin.cons l m'.1 : Fin (r + 1) → ℕ) (i.cast hlen)) ^
-        (szLetter a * v).toList[i.1]) =
-      qGeomFactor l ^ a * ∏ i : Fin r, qGeomFactor (m'.1 i) ^ v.toList[i.1]
+      qGeomFactor ((Fin.cons l m'.val : Fin (r + 1) → ℕ) (i.cast hlen)) ^
+        (szLetter a * v).toList[i.val]) =
+      qGeomFactor l ^ a * ∏ i : Fin r, qGeomFactor (m'.val i) ^ v.toList[i.val]
   have hprod : (∏ i : Fin (szLetter a * v).toList.length,
-      qGeomFactor ((Fin.cons l m'.1 : Fin (r + 1) → ℕ) (i.cast hlen)) ^
-        (szLetter a * v).toList[i.1]) =
+      qGeomFactor ((Fin.cons l m'.val : Fin (r + 1) → ℕ) (i.cast hlen)) ^
+        (szLetter a * v).toList[i.val]) =
       ∏ i : Fin (r + 1),
-        qGeomFactor ((Fin.cons l m'.1 : Fin (r + 1) → ℕ) i) ^ (szLetter a * v).toList[i.1] :=
+        qGeomFactor ((Fin.cons l m'.val : Fin (r + 1) → ℕ) i) ^ (szLetter a * v).toList[i.val] :=
     Fintype.prod_equiv (Fin.castOrderIso hlen).toEquiv _ _ fun _ ↦ rfl
   rw [hprod, Fin.prod_univ_succ]
   have h0 : (szLetter a * v).toList[0] = a := by simp
-  have hsucc : ∀ i : Fin r, (szLetter a * v).toList[i.1 + 1] = v.toList[i.1] := fun _ ↦ by simp
+  have hsucc : ∀ i : Fin r, (szLetter a * v).toList[i.val + 1] = v.toList[i.val] := fun _ ↦ by simp
   simp only [Fin.val_zero, h0, Fin.cons_zero, Fin.val_succ, hsucc, Fin.cons_succ]
 
 private lemma truncChainWord_zero_pow_mul :
@@ -242,21 +249,23 @@ private lemma truncChainWord_zero_pow_mul :
       rw [hbij, ← Nat.cast_sum, sum_Icc_choose_sub_one]
 
 private lemma szBlockTerm_cons (k : ℕ+) (z l : ℕ) (bs : List (ℕ+ × ℕ))
-    (m' : StrictDecChain bs.length) (hl : 1 ≤ l) (hm' : ∀ i : Fin bs.length, m'.1 i ≤ l - 1) :
+    (m' : StrictDecChain bs.length) (hl : 1 ≤ l) (hm' : ∀ i : Fin bs.length, m'.val i ≤ l - 1) :
     let m : StrictDecChain (bs.length + 1) :=
-      ⟨Fin.cons l m'.1, fun j ↦ Fin.cases hl (fun i ↦ m'.2.1 i) j,
+      ⟨Fin.cons l m'.val, fun j ↦ Fin.cases hl (fun i ↦ m'.property.1 i) j,
         chainCons_strictAnti m' fun i ↦ by have := hm' i; omega⟩
     szBlockTerm ((k, z) :: bs) m =
-      ((Nat.choose (l - (if h : 0 < bs.length then m'.1 ⟨0, h⟩ else 0) - 1) z : PowerSeries ℚ) *
+      ((Nat.choose (l - (if h : 0 < bs.length then m'.val ⟨0, h⟩ else 0) - 1) z : PowerSeries ℚ) *
         qGeomFactor l ^ k.val) * szBlockTerm bs m' := by
   intro m; rw [szBlockTerm_def, szBlockTerm_def]
   rw [show (∏ j : Fin (((k, z) :: bs).length),
-      (Nat.choose (m.1 j - chainNext m j - 1) (((k, z) :: bs)[j.1].2) : PowerSeries ℚ) *
-        qGeomFactor (m.1 j) ^ (((k, z) :: bs)[j.1].1.val)) =
+      (Nat.choose (m.val j - chainNext m j - 1) (((k, z) :: bs)[j.val].2) : PowerSeries ℚ) *
+        qGeomFactor (m.val j) ^ (((k, z) :: bs)[j.val].1.val)) =
       ∏ j : Fin (bs.length + 1),
-        (Nat.choose (m.1 j - chainNext m j - 1) (((k, z) :: bs)[j.1].2) : PowerSeries ℚ) *
-          qGeomFactor (m.1 j) ^ (((k, z) :: bs)[j.1].1.val) from rfl, Fin.prod_univ_succ]; congr 1
-  · have hc0 : chainNext m 0 = if h : 0 < bs.length then m'.1 ⟨0, h⟩ else 0 := by
+        (Nat.choose (m.val j - chainNext m j - 1) (((k, z) :: bs)[j.val].2) : PowerSeries ℚ) *
+          qGeomFactor (m.val j) ^ (((k, z) :: bs)[j.val].1.val) from rfl,
+        Fin.prod_univ_succ]
+  congr 1
+  · have hc0 : chainNext m 0 = if h : 0 < bs.length then m'.val ⟨0, h⟩ else 0 := by
       simp only [chainNext_def, Fin.val_zero, zero_add]
       split_ifs with h1 h2
       · rfl
@@ -277,12 +286,12 @@ private lemma szBlockTerm_cons (k : ℕ+) (z l : ℕ) (bs : List (ℕ+ × ℕ))
 private lemma sum_boundedChain_szBlockTerm_cons (M : ℕ) (k : ℕ+) (z : ℕ) (bs : List (ℕ+ × ℕ)) :
     ∑ m ∈ boundedChainFinset (((k, z) :: bs).length) M, szBlockTerm ((k, z) :: bs) m =
       ∑ l ∈ Finset.Icc 1 M, ∑ m' ∈ boundedChainFinset bs.length (l - 1),
-        ((Nat.choose (l - (if h : 0 < bs.length then m'.1 ⟨0, h⟩ else 0) - 1) z : PowerSeries ℚ) *
+        ((Nat.choose (l - (if h : 0 < bs.length then m'.val ⟨0, h⟩ else 0) - 1) z : PowerSeries ℚ) *
           qGeomFactor l ^ k.val) * szBlockTerm bs m' := by
   change ∑ m ∈ boundedChainFinset (bs.length + 1) M, szBlockTerm ((k, z) :: bs) m = _
   rw [sum_boundedChainFinset_succ]
   refine Finset.sum_congr rfl fun l hl ↦ Finset.sum_congr rfl fun m' hm' ↦ ?_
-  have hcond : 1 ≤ l ∧ ∀ i : Fin bs.length, m'.1 i ≤ l - 1 :=
+  have hcond : 1 ≤ l ∧ ∀ i : Fin bs.length, m'.val i ≤ l - 1 :=
     ⟨(Finset.mem_Icc.mp hl).1, mem_boundedChainFinset_iff.mp hm'⟩
   rw [dite_eq_left hcond]; exact szBlockTerm_cons k z l bs m' hcond.1 hcond.2
 
@@ -322,18 +331,18 @@ theorem truncChainWord_szWordOfBlocks :
           change (FreeMonoid.ofList _).toList = _
           simp [szWordOfBlocks_cons, FreeMonoid.toList_mul]),
       show (∑ m' ∈ boundedChainFinset (((k', z') :: bs').length) (l - 1),
-          ((Nat.choose (l - (if h : 0 < ((k', z') :: bs').length then m'.1 ⟨0, h⟩ else 0) - 1) z :
+          ((Nat.choose (l - (if h : 0 < ((k', z') :: bs').length then m'.val ⟨0, h⟩ else 0) - 1) z :
               PowerSeries ℚ) * qGeomFactor l ^ k.val) *
             szBlockTerm ((k', z') :: bs') m') =
         ∑ r ∈ Finset.Icc 1 (l - 1),
           ((Nat.choose (l - r - 1) z : PowerSeries ℚ) * qGeomFactor l ^ k.val) *
             ∑ m'' ∈ boundedChainFinset bs'.length (r - 1),
-              ((Nat.choose (r - (if h : 0 < bs'.length then m''.1 ⟨0, h⟩ else 0) - 1) z' :
+              ((Nat.choose (r - (if h : 0 < bs'.length then m''.val ⟨0, h⟩ else 0) - 1) z' :
                   PowerSeries ℚ) * qGeomFactor r ^ k'.val) * szBlockTerm bs' m'' by
         change ∑ m' ∈ boundedChainFinset (bs'.length + 1) (l - 1), _ = _
         rw [sum_boundedChainFinset_succ]; refine Finset.sum_congr rfl fun r hr ↦ ?_
         rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun m'' hm'' ↦ ?_
-        have hcond : 1 ≤ r ∧ ∀ i : Fin bs'.length, m''.1 i ≤ r - 1 :=
+        have hcond : 1 ≤ r ∧ ∀ i : Fin bs'.length, m''.val i ≤ r - 1 :=
           ⟨(Finset.mem_Icc.mp hr).1, mem_boundedChainFinset_iff.mp hm''⟩
         rw [dite_eq_left hcond]; simp only [List.length_cons, Nat.succ_pos, dite_true]; congr 1
         exact szBlockTerm_cons k' z' r bs' m'' hcond.1 hcond.2]
@@ -349,7 +358,7 @@ theorem truncChainWord_szWordOfBlocks :
       truncChainWord_szWordOfBlocks ((k', z') :: bs') r,
       truncChainWord_szWordOfBlocks ((k', z') :: bs') (r - 1), ← show
         (∑ m'' ∈ boundedChainFinset bs'.length (r - 1),
-          ((Nat.choose (r - (if h : 0 < bs'.length then m''.1 ⟨0, h⟩ else 0) - 1) z' :
+          ((Nat.choose (r - (if h : 0 < bs'.length then m''.val ⟨0, h⟩ else 0) - 1) z' :
               PowerSeries ℚ) * qGeomFactor r ^ k'.val) * szBlockTerm bs' m'') =
           (∑ m' ∈ boundedChainFinset (((k', z') :: bs').length) r,
             szBlockTerm ((k', z') :: bs') m') -
@@ -362,36 +371,36 @@ theorem truncChainWord_szWordOfBlocks :
 
 /-- **Flat strictly decreasing chain equivalence** for admissible words. -/
 theorem szZetaWord_eq_tsum_flatChain (w : {w : SZWord // IsAdmissibleSZWord w}) :
-    szZetaWord w = ∑' ℓ : StrictDecChain w.1.toList.length, flatChainTerm w.1 ℓ := by
+    szZetaWord w = ∑' ℓ : StrictDecChain w.val.toList.length, flatChainTerm w.val ℓ := by
   ext N
   rw [← ((PowerSeries.WithPiTopology.hasSum_iff_hasSum_coeff _).mp
-    (summable_flatChainTerm w.2).hasSum N).tsum_eq]
-  by_cases hw1 : w.1 = 1
+    (summable_flatChainTerm w.property).hasSum N).tsum_eq]
+  by_cases hw1 : w.val = 1
   · obtain rfl : w = ⟨1, isAdmissibleSZWord_one⟩ := Subtype.ext hw1
     let ℓ0 : StrictDecChain (1 : SZWord).toList.length :=
       ⟨Fin.elim0, fun i ↦ i.elim0, fun i ↦ i.elim0⟩
     rw [szZetaWord_one, tsum_eq_single ℓ0
       (fun ℓ hℓ ↦ absurd (Subtype.ext (funext fun i ↦ i.elim0)) hℓ)]
     simp [flatChainTerm]
-  · have hrhs : (∑' ℓ : StrictDecChain w.1.toList.length,
-        PowerSeries.coeff N (flatChainTerm w.1 ℓ)) =
-        PowerSeries.coeff N (truncChainWord N w.1) := by
+  · have hrhs : (∑' ℓ : StrictDecChain w.val.toList.length,
+        PowerSeries.coeff N (flatChainTerm w.val ℓ)) =
+        PowerSeries.coeff N (truncChainWord N w.val) := by
       rw [truncChainWord, map_sum]; refine tsum_eq_sum fun ℓ hℓ ↦
-        coeff_flatChainTerm_eq_zero_of_lt w.2 hw1 ℓ ?_
+        coeff_flatChainTerm_eq_zero_of_lt w.property hw1 ℓ ?_
       by_contra hle; exact hℓ (mem_boundedChainFinset_of_head_le
         (List.length_pos_iff.mpr fun h0 ↦ hw1 (FreeMonoid.toListEquiv.injective h0)).ne'
         (not_lt.mp hle))
     let bs := szBlockEquiv.symm w
     have hw_eq : w = szBlockEquiv bs := (szBlockEquiv.apply_symm_apply w).symm
     have hbs : bs ≠ [] := fun h0 ↦ hw1 (by rw [hw_eq, h0]; rfl)
-    have hw_val : w.1 = szWordOfBlocks bs := congrArg Subtype.val hw_eq
+    have hw_val : w.val = szWordOfBlocks bs := congrArg Subtype.val hw_eq
     rw [hrhs, hw_val, truncChainWord_szWordOfBlocks, map_sum]
     conv_lhs => rw [hw_eq, szZetaWord_szBlockEquiv, coeff_szSeriesBlocks_eq_sum hbs]
 
 /-- `HasSum` form of the flat strictly decreasing chain representation for admissible words. -/
 theorem hasSum_flatChainTerm (w : {w : SZWord // IsAdmissibleSZWord w}) :
-    HasSum (flatChainTerm w.1) (szZetaWord w) :=
-  szZetaWord_eq_tsum_flatChain w ▸ (summable_flatChainTerm w.2).hasSum
+    HasSum (flatChainTerm w.val) (szZetaWord w) :=
+  szZetaWord_eq_tsum_flatChain w ▸ (summable_flatChainTerm w.property).hasSum
 
 end FlatChainEquivalence
 
@@ -557,14 +566,15 @@ private lemma coeff_truncChainSeries_eq_coeff_szZetaRaw {f : SZWordAlgebra}
 /-- Multiplicativity of `szZetaLinear` under the stuffle product on `AdmissibleSZAlgebra`. -/
 theorem szZetaLinear_mul (x y : AdmissibleSZAlgebra) :
     szZetaLinear (x * y) = szZetaLinear x * szZetaLinear y := by
-  ext N; change PowerSeries.coeff N (szZetaRaw (szStuffle x.1.toRaw y.1.toRaw)) =
-    PowerSeries.coeff N (szZetaRaw x.1.toRaw * szZetaRaw y.1.toRaw)
-  rw [← coeff_truncChainSeries_eq_coeff_szZetaRaw (szStuffle_mem_admissibleSZSubmodule x.2 y.2)
+  ext N; change PowerSeries.coeff N (szZetaRaw (szStuffle x.val.toRaw y.val.toRaw)) =
+    PowerSeries.coeff N (szZetaRaw x.val.toRaw * szZetaRaw y.val.toRaw)
+  rw [← coeff_truncChainSeries_eq_coeff_szZetaRaw
+      (szStuffle_mem_admissibleSZSubmodule x.property y.property)
     (le_refl N), truncChainSeries_szStuffle N, PowerSeries.coeff_mul, PowerSeries.coeff_mul]
   refine Finset.sum_congr rfl fun p hp ↦ ?_
   rw [Finset.mem_antidiagonal] at hp
-  rw [coeff_truncChainSeries_eq_coeff_szZetaRaw x.2 (by omega),
-    coeff_truncChainSeries_eq_coeff_szZetaRaw y.2 (by omega)]
+  rw [coeff_truncChainSeries_eq_coeff_szZetaRaw x.property (by omega),
+    coeff_truncChainSeries_eq_coeff_szZetaRaw y.property (by omega)]
 
 /-- **Hoffman–Ihara stuffle algebra homomorphism** $\zeta_q^{\mathrm{SZ}}$ on
 `AdmissibleSZAlgebra`. -/
@@ -639,7 +649,7 @@ noncomputable def szWeightTwoRel : AdmissibleSZAlgebra :=
 
 /-- $u_2 - u_1 u_0$ is nonzero in `AdmissibleSZAlgebra`. -/
 theorem szWeightTwoRel_ne_zero : szWeightTwoRel ≠ 0 := fun h0 ↦ by
-  have hc := congrArg (fun z : AdmissibleSZAlgebra ↦ z.1.toRaw.coeff (szLetter 2)) h0
+  have hc := congrArg (fun z : AdmissibleSZAlgebra ↦ z.val.toRaw.coeff (szLetter 2)) h0
   change (MonoidAlgebra.single (szLetter 2) (1 : ℚ) -
     MonoidAlgebra.single (szLetter 1 * szLetter 0) 1).coeff (szLetter 2) = 0 at hc
   simp [MonoidAlgebra.coeff_single, show szLetter 1 * szLetter 0 ≠ szLetter 2 from fun h ↦ by

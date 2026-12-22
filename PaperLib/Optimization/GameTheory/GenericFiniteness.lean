@@ -53,6 +53,11 @@ the inverse function theorem:
 - `GameTheory.not_finite_isMixedNashEquilibrium_zero_fin_two`
 - `GameTheory.exists_nontrivial_finite_isMixedNashEquilibrium`
 - `GameTheory.exists_nontrivial_not_finite_isMixedNashEquilibrium`
+
+## References
+
+* Jan Draisma, Linda Hoyer, Irem Portakal, *On the dimensions of correlated equilibrium
+  polytopes of generic games*, arXiv:2608.04924 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -70,48 +75,48 @@ private abbrev SupportProfile {ι : Type*} (A : ι → Type*) :=
 
 private noncomputable def pivotBase {ι : Type*} {A : ι → Type*}
     (T : SupportProfile A) (i : ι) : A i :=
-  (T i).2.choose
+  (T i).property.choose
 
 private lemma pivotBase_mem {ι : Type*} {A : ι → Type*}
-    (T : SupportProfile A) (i : ι) : pivotBase T i ∈ (T i).1 :=
-  (T i).2.choose_spec
+    (T : SupportProfile A) (i : ι) : pivotBase T i ∈ (T i).val :=
+  (T i).property.choose_spec
 
 private abbrev PivotIdx {ι : Type*} {A : ι → Type*} (T : SupportProfile A) :=
-  Σ i : ι, {a : A i // a ∈ (T i).1 ∧ a ≠ pivotBase T i}
+  Σ i : ι, {a : A i // a ∈ (T i).val ∧ a ≠ pivotBase T i}
 
 private noncomputable def simplexWeight {ι : Type*} {A : ι → Type*}
     [∀ i, DecidableEq (A i)] (T : SupportProfile A) (ξ : PivotIdx T → ℝ) (i : ι) (a : A i) :
     ℝ :=
-  if ha : a ∈ (T i).1 then
+  if ha : a ∈ (T i).val then
     if hne : a ≠ pivotBase T i then ξ ⟨i, ⟨a, ha, hne⟩⟩
-    else 1 - ∑ b ∈ ((T i).1.erase (pivotBase T i)).attach,
-      ξ ⟨i, ⟨b.1, (Finset.mem_erase.mp b.2).2, (Finset.mem_erase.mp b.2).1⟩⟩
+    else 1 - ∑ b ∈ ((T i).val.erase (pivotBase T i)).attach,
+      ξ ⟨i, ⟨b.val, (Finset.mem_erase.mp b.property).2, (Finset.mem_erase.mp b.property).1⟩⟩
   else 0
 
 private lemma simplexWeight_of_not_mem {ι : Type*} {A : ι → Type*}
     [∀ i, DecidableEq (A i)] (T : SupportProfile A) (ξ : PivotIdx T → ℝ) {i : ι} {a : A i}
-    (ha : a ∉ (T i).1) :
+    (ha : a ∉ (T i).val) :
     simplexWeight T ξ i a = 0 := by
   simp [simplexWeight, ha]
 
 private lemma simplexWeight_of_mem_ne {ι : Type*} {A : ι → Type*}
     [∀ i, DecidableEq (A i)] (T : SupportProfile A) (ξ : PivotIdx T → ℝ) {i : ι} {a : A i}
-    (ha : a ∈ (T i).1) (hne : a ≠ pivotBase T i) :
+    (ha : a ∈ (T i).val) (hne : a ≠ pivotBase T i) :
     simplexWeight T ξ i a = ξ ⟨i, ⟨a, ha, hne⟩⟩ := by
   simp [simplexWeight, ha, hne]
 
 private lemma simplexWeight_pivotBase {ι : Type*} {A : ι → Type*}
     [∀ i, DecidableEq (A i)] (T : SupportProfile A) (ξ : PivotIdx T → ℝ) (i : ι) :
     simplexWeight T ξ i (pivotBase T i) =
-      1 - ∑ b ∈ ((T i).1.erase (pivotBase T i)).attach,
-        ξ ⟨i, ⟨b.1, (Finset.mem_erase.mp b.2).2, (Finset.mem_erase.mp b.2).1⟩⟩ := by
+      1 - ∑ b ∈ ((T i).val.erase (pivotBase T i)).attach,
+        ξ ⟨i, ⟨b.val, (Finset.mem_erase.mp b.property).2, (Finset.mem_erase.mp b.property).1⟩⟩ := by
   simp [simplexWeight, pivotBase_mem T i]
 
 private lemma contDiff_simplexWeight {ι : Type*} [Fintype ι] {A : ι → Type*}
     [∀ i, Fintype (A i)] [∀ i, DecidableEq (A i)]
     (T : SupportProfile A) (i : ι) (a : A i) (n : WithTop ℕ∞) :
     ContDiff ℝ n (fun ξ : PivotIdx T → ℝ ↦ simplexWeight T ξ i a) := by
-  by_cases ha : a ∈ (T i).1
+  by_cases ha : a ∈ (T i).val
   · by_cases hne : a ≠ pivotBase T i
     · simpa only [show (fun ξ : PivotIdx T → ℝ ↦ simplexWeight T ξ i a) =
           fun ξ ↦ ξ ⟨i, ⟨a, ha, hne⟩⟩ from funext fun ξ ↦ simplexWeight_of_mem_ne T ξ ha hne]
@@ -119,8 +124,9 @@ private lemma contDiff_simplexWeight {ι : Type*} [Fintype ι] {A : ι → Type*
     · push Not at hne
       subst hne
       simpa only [show (fun ξ : PivotIdx T → ℝ ↦ simplexWeight T ξ i (pivotBase T i)) =
-          fun ξ ↦ 1 - ∑ b ∈ ((T i).1.erase (pivotBase T i)).attach,
-            ξ ⟨i, ⟨b.1, (Finset.mem_erase.mp b.2).2, (Finset.mem_erase.mp b.2).1⟩⟩ from
+          fun ξ ↦ 1 - ∑ b ∈ ((T i).val.erase (pivotBase T i)).attach,
+            ξ ⟨i, ⟨b.val, (Finset.mem_erase.mp b.property).2,
+                (Finset.mem_erase.mp b.property).1⟩⟩ from
           funext fun ξ ↦ simplexWeight_pivotBase T ξ i]
         using contDiff_const.sub (ContDiff.sum fun b _ ↦ contDiff_apply ℝ (fun _ ↦ ℝ) _)
   · simpa only [show (fun ξ : PivotIdx T → ℝ ↦ simplexWeight T ξ i a) = fun _ ↦ 0 from
@@ -137,16 +143,18 @@ private lemma continuous_simplexWeight {ι : Type*} [Finite ι] {A : ι → Type
 private lemma sum_simplexWeight {ι : Type*} {A : ι → Type*} [∀ i, Fintype (A i)]
     [∀ i, DecidableEq (A i)] (T : SupportProfile A) (ξ : PivotIdx T → ℝ) (i : ι) :
     ∑ a : A i, simplexWeight T ξ i a = 1 := by
-  rw [← Finset.sum_subset (Finset.subset_univ (T i).1)
+  rw [← Finset.sum_subset (Finset.subset_univ (T i).val)
     fun a _ ha ↦ simplexWeight_of_not_mem T ξ ha]
-  rw [← Finset.add_sum_erase (T i).1 _ (pivotBase_mem T i), simplexWeight_pivotBase]
+  rw [← Finset.add_sum_erase (T i).val _ (pivotBase_mem T i), simplexWeight_pivotBase]
   have hrest :
-      ∑ a ∈ (T i).1.erase (pivotBase T i), simplexWeight T ξ i a =
-        ∑ b ∈ ((T i).1.erase (pivotBase T i)).attach,
-          ξ ⟨i, ⟨b.1, (Finset.mem_erase.mp b.2).2, (Finset.mem_erase.mp b.2).1⟩⟩ := by
-    rw [← Finset.sum_attach ((T i).1.erase (pivotBase T i))]
+      ∑ a ∈ (T i).val.erase (pivotBase T i), simplexWeight T ξ i a =
+        ∑ b ∈ ((T i).val.erase (pivotBase T i)).attach,
+          ξ ⟨i, ⟨b.val, (Finset.mem_erase.mp b.property).2,
+              (Finset.mem_erase.mp b.property).1⟩⟩ := by
+    rw [← Finset.sum_attach ((T i).val.erase (pivotBase T i))]
     exact Finset.sum_congr rfl fun b _ ↦
-      simplexWeight_of_mem_ne T ξ (Finset.mem_erase.mp b.2).2 (Finset.mem_erase.mp b.2).1
+      simplexWeight_of_mem_ne T ξ (Finset.mem_erase.mp b.property).2
+          (Finset.mem_erase.mp b.property).1
   rw [hrest]
   ring
 
@@ -169,17 +177,17 @@ private lemma isCompact_compactPolytope {ι : Type*} [Finite ι] {A : ι → Typ
     intro ξ hξ ⟨i, ⟨a, ha, hne⟩⟩ _
     have hq0 : 0 ≤ ξ ⟨i, ⟨a, ha, hne⟩⟩ := by
       simpa [simplexWeight_of_mem_ne T ξ ha hne] using hξ i a
-    have hbase : 0 ≤ 1 - ∑ b ∈ ((T i).1.erase (pivotBase T i)).attach,
-        ξ ⟨i, ⟨b.1, (Finset.mem_erase.mp b.2).2, (Finset.mem_erase.mp b.2).1⟩⟩ := by
+    have hbase : 0 ≤ 1 - ∑ b ∈ ((T i).val.erase (pivotBase T i)).attach,
+        ξ ⟨i, ⟨b.val, (Finset.mem_erase.mp b.property).2, (Finset.mem_erase.mp b.property).1⟩⟩ := by
       simpa [simplexWeight_pivotBase] using hξ i (pivotBase T i)
     have hsum_ge : ξ ⟨i, ⟨a, ha, hne⟩⟩ ≤
-        ∑ b ∈ ((T i).1.erase (pivotBase T i)).attach,
-          ξ ⟨i, ⟨b.1, (Finset.mem_erase.mp b.2).2, (Finset.mem_erase.mp b.2).1⟩⟩ :=
-      Finset.single_le_sum (f := fun b : ↥((T i).1.erase (pivotBase T i)) ↦
-          ξ ⟨i, ⟨b.1, (Finset.mem_erase.mp b.2).2, (Finset.mem_erase.mp b.2).1⟩⟩)
+        ∑ b ∈ ((T i).val.erase (pivotBase T i)).attach,
+          ξ ⟨i, ⟨b.val, (Finset.mem_erase.mp b.property).2, (Finset.mem_erase.mp b.property).1⟩⟩ :=
+      Finset.single_le_sum (f := fun b : ↥((T i).val.erase (pivotBase T i)) ↦
+          ξ ⟨i, ⟨b.val, (Finset.mem_erase.mp b.property).2, (Finset.mem_erase.mp b.property).1⟩⟩)
         (fun b _ ↦ by
-          simpa [simplexWeight_of_mem_ne T ξ (Finset.mem_erase.mp b.2).2
-            (Finset.mem_erase.mp b.2).1] using hξ i b.1)
+          simpa [simplexWeight_of_mem_ne T ξ (Finset.mem_erase.mp b.property).2
+            (Finset.mem_erase.mp b.property).1] using hξ i b.val)
         (Finset.mem_attach _ ⟨a, Finset.mem_erase.mpr ⟨hne, ha⟩⟩)
     exact ⟨hq0, by linarith⟩
   exact IsCompact.of_isClosed_subset (isCompact_univ_pi fun _ ↦ isCompact_Icc) hclosed hsub
@@ -195,20 +203,20 @@ private noncomputable def supportOf {ι : Type*} {A : ι → Type*} [∀ i, Fint
 
 private def toPivotCoord {ι : Type*} {A : ι → Type*} (T : SupportProfile A)
     (σ : ∀ i, Convexity.StdSimplex ℝ (A i)) : PivotIdx T → ℝ :=
-  fun q ↦ (σ q.1).weights q.2.1
+  fun q ↦ (σ q.1).weights q.2.val
 
 private lemma simplexWeight_toPivotCoord {ι : Type*} {A : ι → Type*} [∀ i, Fintype (A i)]
     [∀ i, DecidableEq (A i)] {T : SupportProfile A} {σ : ∀ i, Convexity.StdSimplex ℝ (A i)}
     (hT : supportOf σ = T) (i : ι) (a : A i) :
     simplexWeight T (toPivotCoord T σ) i a = (σ i).weights a := by
-  have hTi : (T i).1 = Finset.univ.filter (fun b ↦ 0 < (σ i).weights b) :=
+  have hTi : (T i).val = Finset.univ.filter (fun b ↦ 0 < (σ i).weights b) :=
     congrArg Subtype.val (congrFun hT.symm i)
-  have hzero_of_not_mem : ∀ c : A i, c ∉ (T i).1 → (σ i).weights c = 0 := by
+  have hzero_of_not_mem : ∀ c : A i, c ∉ (T i).val → (σ i).weights c = 0 := by
     intro c hc
     rw [hTi] at hc
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_lt] at hc
     exact le_antisymm hc ((σ i).weights_nonneg c)
-  by_cases ha : a ∈ (T i).1
+  by_cases ha : a ∈ (T i).val
   · by_cases hne : a ≠ pivotBase T i
     · rw [simplexWeight_of_mem_ne T (toPivotCoord T σ) ha hne]
       rfl
@@ -222,7 +230,7 @@ private lemma simplexWeight_toPivotCoord {ι : Type*} {A : ι → Type*} [∀ i,
             ∑ c ∈ Finset.univ.erase (pivotBase T i), (σ i).weights c := by
         refine Finset.sum_congr rfl fun c hc ↦ ?_
         have hc_ne : c ≠ pivotBase T i := (Finset.mem_erase.mp hc).1
-        by_cases hcT : c ∈ (T i).1
+        by_cases hcT : c ∈ (T i).val
         · rw [simplexWeight_of_mem_ne T (toPivotCoord T σ) hcT hc_ne]; rfl
         · rw [simplexWeight_of_not_mem T (toPivotCoord T σ) hcT, hzero_of_not_mem c hcT]
       linarith
@@ -232,7 +240,7 @@ private noncomputable def indiffRes {ι : Type*} [Fintype ι] [DecidableEq ι] {
     [∀ i, Fintype (A i)] [∀ i, DecidableEq (A i)]
     (T : SupportProfile A) (u : ι → (∀ j, A j) → ℝ)
     (ξ : PivotIdx T → ℝ) (q : PivotIdx T) : ℝ :=
-  multilinearPayoff u q.1 (Function.update (simplexWeight T ξ) q.1 (Pi.single q.2.1 1)) -
+  multilinearPayoff u q.1 (Function.update (simplexWeight T ξ) q.1 (Pi.single q.2.val 1)) -
     multilinearPayoff u q.1
       (Function.update (simplexWeight T ξ) q.1 (Pi.single (pivotBase T q.1) 1))
 
@@ -248,7 +256,7 @@ private lemma continuous_indiffRes {ι : Type*} [Fintype ι] [DecidableEq ι] {A
     · subst hji; simp [continuous_const]
     · simp only [Function.update_of_ne hji]
       exact continuous_simplexWeight T j c
-  exact ((continuous_multilinearPayoff u q.1).comp (hupd q.2.1)).sub
+  exact ((continuous_multilinearPayoff u q.1).comp (hupd q.2.val)).sub
     ((continuous_multilinearPayoff u q.1).comp (hupd (pivotBase T q.1)))
 
 private noncomputable def solSet {ι : Type*} [Fintype ι] [DecidableEq ι] {A : ι → Type*}
@@ -275,17 +283,17 @@ private lemma toPivotCoord_mem_solSet {ι : Type*} [Fintype ι] [DecidableEq ι]
     toPivotCoord T σ ∈ solSet T u := by
   refine ⟨fun i a ↦ ?_, fun q ↦ ?_⟩
   · rw [simplexWeight_toPivotCoord hT i a]; exact (σ i).weights_nonneg a
-  · have hmem : ∀ c : A q.1, c ∈ (T q.1).1 ↔ 0 < (σ q.1).weights c := fun c ↦ by
-      have hTi : (T q.1).1 = Finset.univ.filter (fun b ↦ 0 < (σ q.1).weights b) :=
+  · have hmem : ∀ c : A q.1, c ∈ (T q.1).val ↔ 0 < (σ q.1).weights c := fun c ↦ by
+      have hTi : (T q.1).val = Finset.univ.filter (fun b ↦ 0 < (σ q.1).weights b) :=
         congrArg Subtype.val (congrFun hT.symm q.1)
       rw [hTi, Finset.mem_filter]
       exact and_iff_right (Finset.mem_univ c)
-    have hpos_a : 0 < (σ q.1).weights q.2.1 := (hmem q.2.1).mp q.2.2.1
+    have hpos_a : 0 < (σ q.1).weights q.2.val := (hmem q.2.val).mp q.2.property.1
     have hpos_base : 0 < (σ q.1).weights (pivotBase T q.1) :=
       (hmem (pivotBase T q.1)).mp (pivotBase_mem T q.1)
-    have hle1 := isMixedNashEquilibrium_iff_support.mp hσ q.1 q.2.1 (pivotBase T q.1) hpos_a
-    have hle2 := isMixedNashEquilibrium_iff_support.mp hσ q.1 (pivotBase T q.1) q.2.1 hpos_base
-    have heq_mixed : mixedPayoff u q.1 (Function.update σ q.1 (.single q.2.1)) =
+    have hle1 := isMixedNashEquilibrium_iff_support.mp hσ q.1 q.2.val (pivotBase T q.1) hpos_a
+    have hle2 := isMixedNashEquilibrium_iff_support.mp hσ q.1 (pivotBase T q.1) q.2.val hpos_base
+    have heq_mixed : mixedPayoff u q.1 (Function.update σ q.1 (.single q.2.val)) =
         mixedPayoff u q.1 (Function.update σ q.1 (.single (pivotBase T q.1))) :=
       le_antisymm hle2 hle1
     have hweight_upd (b : A q.1) :
@@ -296,10 +304,10 @@ private lemma toPivotCoord_mem_solSet {ι : Type*} [Fintype ι] [DecidableEq ι]
       · subst hj
         simp [Convexity.StdSimplex.weights_single, Finsupp.single_apply, Pi.single_apply, eq_comm]
       · simp [hj, simplexWeight_toPivotCoord hT]
-    have h1 := mixedPayoff_eq_multilinearPayoff u q.1 (Function.update σ q.1 (.single q.2.1))
+    have h1 := mixedPayoff_eq_multilinearPayoff u q.1 (Function.update σ q.1 (.single q.2.val))
     have h2 := mixedPayoff_eq_multilinearPayoff u q.1
       (Function.update σ q.1 (.single (pivotBase T q.1)))
-    rw [hweight_upd q.2.1] at h1
+    rw [hweight_upd q.2.val] at h1
     rw [hweight_upd (pivotBase T q.1)] at h2
     simp only [indiffRes, ← h1, ← h2, heq_mixed, sub_self]
 
@@ -316,18 +324,18 @@ private lemma injOn_toPivotCoord {ι : Type*} {A : ι → Type*} [∀ i, Fintype
     _ = (σ₂ i).weights a := simplexWeight_toPivotCoord h₂ i a
 
 private abbrev OppChoice {ι : Type*} {A : ι → Type*} (T : SupportProfile A) :=
-  ∀ i : ι, (∀ m : {m : ι // m ≠ i}, {a : A m.1 // a ∈ (T m.1).1})
+  ∀ i : ι, (∀ m : {m : ι // m ≠ i}, {a : A m.val // a ∈ (T m.val).val})
 
 private noncomputable def oppWeight {ι : Type*} [Fintype ι] [DecidableEq ι] {A : ι → Type*}
     [∀ i, DecidableEq (A i)] (T : SupportProfile A) (j : OppChoice T)
     (ξ : PivotIdx T → ℝ) (i : ι) : ℝ :=
-  ∏ m : {m : ι // m ≠ i}, simplexWeight T ξ m.1 (j i m).1
+  ∏ m : {m : ι // m ≠ i}, simplexWeight T ξ m.val (j i m).val
 
 private lemma contDiff_oppWeight {ι : Type*} [Fintype ι] [DecidableEq ι] {A : ι → Type*}
     [∀ i, Fintype (A i)] [∀ i, DecidableEq (A i)] (T : SupportProfile A) (j : OppChoice T)
     (i : ι) (n : WithTop ℕ∞) :
     ContDiff ℝ n (fun ξ : PivotIdx T → ℝ ↦ oppWeight T j ξ i) :=
-  contDiff_prod fun m _ ↦ contDiff_simplexWeight T m.1 (j i m).1 n
+  contDiff_prod fun m _ ↦ contDiff_simplexWeight T m.val (j i m).val n
 
 private def openChart {ι : Type*} [Fintype ι] [DecidableEq ι] {A : ι → Type*}
     [∀ i, DecidableEq (A i)] (T : SupportProfile A) (j : OppChoice T) :
@@ -348,22 +356,22 @@ private lemma exists_mem_openChart {ι : Type*} [Fintype ι] [DecidableEq ι] {A
     [∀ i, Finite (A i)] [∀ i, DecidableEq (A i)] (T : SupportProfile A) (ξ : PivotIdx T → ℝ) :
     ∃ j : OppChoice T, ξ ∈ openChart T j := by
   let _ : ∀ i, Fintype (A i) := fun i ↦ Fintype.ofFinite (A i)
-  have hpick : ∀ m : ι, ∃ a : {a : A m // a ∈ (T m).1}, simplexWeight T ξ m a.1 ≠ 0 := by
+  have hpick : ∀ m : ι, ∃ a : {a : A m // a ∈ (T m).val}, simplexWeight T ξ m a.val ≠ 0 := by
     intro m
     by_contra hall
     push Not at hall
-    have hzero : ∑ a ∈ (T m).1, simplexWeight T ξ m a = 0 :=
+    have hzero : ∑ a ∈ (T m).val, simplexWeight T ξ m a = 0 :=
       Finset.sum_eq_zero fun a ha ↦ hall ⟨a, ha⟩
     have hsum1 := sum_simplexWeight T ξ m
-    rw [← Finset.sum_subset (Finset.subset_univ (T m).1)
+    rw [← Finset.sum_subset (Finset.subset_univ (T m).val)
       fun a _ ha ↦ simplexWeight_of_not_mem T ξ ha] at hsum1
     linarith
   choose a_pick ha_ne using hpick
-  refine ⟨fun i m ↦ a_pick m.1, fun i ↦ Finset.prod_ne_zero_iff.mpr fun m _ ↦ ha_ne m.1⟩
+  refine ⟨fun i m ↦ a_pick m.val, fun i ↦ Finset.prod_ne_zero_iff.mpr fun m _ ↦ ha_ne m.val⟩
 
 private def pivotAction {ι : Type*} [DecidableEq ι] {A : ι → Type*}
     (T : SupportProfile A) (j : OppChoice T) (q : PivotIdx T) : ∀ m : ι, A m :=
-  fun m ↦ if h : m = q.1 then h ▸ q.2.1 else (j q.1 ⟨m, h⟩).1
+  fun m ↦ if h : m = q.1 then h ▸ q.2.val else (j q.1 ⟨m, h⟩).val
 
 private def pivotEmbed {ι : Type*} [DecidableEq ι] {A : ι → Type*}
     (T : SupportProfile A) (j : OppChoice T) : PivotIdx T ↪ ι × (∀ m, A m) where
@@ -385,7 +393,7 @@ private noncomputable def splitEquiv {α β : Type*} [Fintype α] [Fintype β] [
     (p : α ↪ β) :
     (β → ℝ) ≃L[ℝ] (α → ℝ) × (RestIdx p → ℝ) :=
   LinearEquiv.toContinuousLinearEquiv
-    { toFun := fun u ↦ (fun q ↦ u (p q), fun r ↦ u r.1)
+    { toFun := fun u ↦ (fun q ↦ u (p q), fun r ↦ u r.val)
       invFun := fun z x ↦
         if hx : x ∈ Finset.univ.image p then
           z.1 (Classical.choose (Finset.mem_image.mp hx))
@@ -405,7 +413,7 @@ private noncomputable def splitEquiv {α β : Type*} [Fintype α] [Fintype β] [
           rw [dite_eq_left hx]
           exact congrArg z.1 (p.injective (Finset.mem_image.mp hx).choose_spec.2)
         · dsimp only
-          rw [dite_eq_right x.2] }
+          rw [dite_eq_right x.property] }
 
 private noncomputable def curryPayoffEquiv {ι : Type*} [Fintype ι] {A : ι → Type*}
     [∀ i, Fintype (A i)] :
@@ -460,14 +468,14 @@ private lemma multilinearPayoff_liftPiv_pivot {ι : Type*} [Fintype ι] [Decidab
     {A : ι → Type*} [∀ i, Fintype (A i)] [∀ i, DecidableEq (A i)]
     (T : SupportProfile A) (j : OppChoice T) (u_piv : PivotIdx T → ℝ)
     (w : ∀ m, A m → ℝ) (q : PivotIdx T) :
-    multilinearPayoff (liftPiv T j u_piv) q.1 (Function.update w q.1 (Pi.single q.2.1 1)) =
-      (∏ m : {m : ι // m ≠ q.1}, w m.1 (j q.1 m).1) * u_piv q := by
+    multilinearPayoff (liftPiv T j u_piv) q.1 (Function.update w q.1 (Pi.single q.2.val 1)) =
+      (∏ m : {m : ι // m ≠ q.1}, w m.val (j q.1 m).val) * u_piv q := by
   rw [multilinearPayoff_apply]
   have hsingle : ∀ b : ∀ m, A m, b ≠ pivotAction T j q →
-      (∏ m, Function.update w q.1 (Pi.single q.2.1 (1 : ℝ)) m (b m)) *
+      (∏ m, Function.update w q.1 (Pi.single q.2.val (1 : ℝ)) m (b m)) *
         liftPiv T j u_piv q.1 b = 0 := by
     intro b hbne
-    by_cases hbi : b q.1 = q.2.1
+    by_cases hbi : b q.1 = q.2.val
     · have hnot : (q.1, b) ∉ Set.range (pivotEmbed T j) := by
         rintro ⟨q', hq'⟩
         rcases q with ⟨i1, ⟨a1, ha1, hne1⟩⟩
@@ -482,7 +490,7 @@ private lemma multilinearPayoff_liftPiv_pivot {ι : Type*} [Fintype ι] [Decidab
         subst ha
         exact hbne hact.symm
       rw [liftPiv_apply_of_not_mem T j u_piv q.1 b hnot, mul_zero]
-    · have hprod0 : ∏ m, Function.update w q.1 (Pi.single q.2.1 (1 : ℝ)) m (b m) = 0 :=
+    · have hprod0 : ∏ m, Function.update w q.1 (Pi.single q.2.val (1 : ℝ)) m (b m) = 0 :=
         Finset.prod_eq_zero (Finset.mem_univ q.1) (by simp [Pi.single_eq_of_ne hbi])
       rw [hprod0, zero_mul]
   rw [Finset.sum_eq_single (pivotAction T j q) (fun b _ hb ↦ hsingle b hb)
@@ -493,12 +501,12 @@ private lemma multilinearPayoff_liftPiv_pivot {ι : Type*} [Fintype ι] [Decidab
   simp only [Function.update_self, pivotAction, ↓reduceDIte, Pi.single_eq_same, one_mul]
   rw [← Finset.prod_attach (Finset.univ.erase q.1)]
   let e : ↥(Finset.univ.erase q.1) ≃ {m : ι // m ≠ q.1} :=
-    { toFun := fun m ↦ ⟨m.1, (Finset.mem_erase.mp m.2).1⟩
-      invFun := fun m ↦ ⟨m.1, Finset.mem_erase.mpr ⟨m.2, Finset.mem_univ _⟩⟩
+    { toFun := fun m ↦ ⟨m.val, (Finset.mem_erase.mp m.property).1⟩
+      invFun := fun m ↦ ⟨m.val, Finset.mem_erase.mpr ⟨m.property, Finset.mem_univ _⟩⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
-  refine Fintype.prod_equiv e _ (fun m ↦ w m.1 (j q.1 m).1) fun m ↦ ?_
-  have hm : m.1 ≠ q.1 := (Finset.mem_erase.mp m.2).1
+  refine Fintype.prod_equiv e _ (fun m ↦ w m.val (j q.1 m).val) fun m ↦ ?_
+  have hm : m.val ≠ q.1 := (Finset.mem_erase.mp m.property).1
   simp only [Function.update_of_ne hm, dite_eq_right hm]
   rfl
 
@@ -602,7 +610,7 @@ private lemma contDiffAt_psiMap {ι : Type*} [Fintype ι] [DecidableEq ι] {A : 
         exact (contDiff_simplexWeight T m (a m) 1).contDiffAt.comp z contDiffAt_fst
     · exact ((contDiff_apply ℝ (fun _ ↦ ℝ) a).comp
         ((contDiff_apply ℝ (fun _ ↦ (∀ m, A m) → ℝ) q.1).comp hlift)).contDiffAt
-  exact ((hml q.2.1).sub (hml (pivotBase T q.1))).neg.div hdenom (hz q.1)
+  exact ((hml q.2.val).sub (hml (pivotBase T q.1))).neg.div hdenom (hz q.1)
 
 private noncomputable def critSet {ι : Type*} [Fintype ι] [DecidableEq ι] {A : ι → Type*}
     [∀ i, Fintype (A i)] [∀ i, DecidableEq (A i)]
@@ -801,14 +809,14 @@ theorem not_finite_isMixedNashEquilibrium_zero {ι : Type*} [Fintype ι] [Decida
           linarith [Nat.cast_nonneg (α := ℝ) n]
         change (0 : ℝ) ≤ ((1 - 1 / ((n : ℝ) + 2)) • Finsupp.single a (1 : ℝ) +
           (1 / ((n : ℝ) + 2)) • Finsupp.single b (1 : ℝ)) c
-        simp only [Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
+        simp only [FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           Finsupp.single_apply]
         split_ifs <;> linarith
       total := by
         rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl)]
-        simp only [Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
+        simp only [FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           Finsupp.single_apply, mul_ite, mul_one, mul_zero, Finset.sum_add_distrib,
-          Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, sub_add_cancel] }
+          Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, sub_add_cancel] }
   let c₀ : ∀ j, A j := fun j ↦ Classical.arbitrary (A j)
   let σ_fam : ℕ → ∀ j, Convexity.StdSimplex ℝ (A j) :=
     fun n ↦ Function.update (fun j ↦ Convexity.StdSimplex.single (c₀ j)) i₀ (s n)

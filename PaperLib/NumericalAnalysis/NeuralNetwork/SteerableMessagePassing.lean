@@ -27,6 +27,12 @@ tensor-product contractions, position-dependent $\mathrm{E}(d)$-equivariant mess
 * `NeuralNetwork.ballNeighbors`, `NeuralNetwork.SteerableMPNNLayer`,
   `NeuralNetwork.steerableMeanPool`, `NeuralNetwork.steerableCopyBack`: Euclidean message-passing
   layers and cluster pooling/copy-back operators with full $\mathrm{E}(d)$-equivariance.
+
+## References
+
+* Julian Suk, Christoph Brune, Jelmer M. Wolterink, *SE(3) symmetry lets graph neural networks
+  learn arterial velocity estimation from small datasets*, arXiv:2302.08780 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

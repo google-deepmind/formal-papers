@@ -5,60 +5,50 @@ public import PaperLib.Analysis.Sobolev.LipschitzGaussGreen.Divergence
 public import PaperLib.Geometry.MeasureTheory.ReducedBoundary.Measurability
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
-public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence
+public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
 
 import PaperLib.Analysis.Approximation.ShallowNetwork.Sobolev
-import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.Analysis.InnerProductSpace.Trace
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Sobolev.Poincare.W1p0
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Linear
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # Sobolev Divergence Spaces $H(\mathrm{div}; \Omega)$ and Lipschitz Gauss--Green Trace Identities
 
-This module develops the Hilbert Sobolev divergence space $H(\mathrm{div}; \Omega)$, its continuous
-embedding from vector-valued $H^1(\Omega; \mathbb{R}^d)$, normal boundary traces, Sobolev Green's
-divergence formula on bounded Lipschitz domains, and universal sharp lower bounds on boundary-trace
-and Poincaré--Friedrichs constants:
+This module develops the Hilbert Sobolev divergence space $H(\mathrm{div}; \Omega)$ over upstream
+distributional weak divergence `TauCeti.HasWeakDivergenceOn`, its continuous embedding from
+vector-valued $H^1(\Omega; \mathbb{R}^d)$, normal boundary traces, Sobolev Green's divergence
+formula on bounded Lipschitz domains, and universal sharp lower bounds on boundary-trace and
+Poincaré--Friedrichs constants:
 
-1. **Distributional weak divergence (`MeasureTheory.HasWeakDivergenceOn`)**: on an open subset `Ω`
-   of a real Hilbert space `E`, `HasWeakDivergenceOn μ Ω u g` expresses local integrability of
-   `u : E → E` and `g : E → ℝ` together with `∫ x, ⟪∇ φ x, u x⟫_ℝ ∂μ = -∫ x, φ x * g x ∂μ` against
-   all `φ ∈ 𝓓(Ω, ℝ)`, closed under vector-space operations, unique `μ.restrict Ω`-a.e. on
-   finite-dimensional Borel spaces, and equal to `x ↦ tr(Du x)` on `C¹` vector fields.
-2. **The Hilbert space `MeasureTheory.HDiv μ Ω`**: defined as the norm-closed graph submodule
+1. **The Hilbert space `MeasureTheory.HDiv μ Ω`**: defined as the norm-closed graph submodule
    `MeasureTheory.hdivSubmodule μ Ω` inside
    `WithLp 2 (Lp E 2 (μ.restrict Ω) × Lp ℝ 2 (μ.restrict Ω))` with continuous linear projections
    `HDiv.valueL` and `HDiv.divergenceL`, orthogonal squared-norm identity
-   `‖w‖² = ‖HDiv.value w‖² + ‖HDiv.divergence w‖²`, `HDiv.ext_value`, and constructor `HDiv.mk`.
-3. **Embedding `H¹(Ω; ℝ^d) → H(div; Ω)` and dimension norm bound**: `HDiv.ofSobolevH1VecL` embeds
+   `‖w‖² = ‖HDiv.value w‖² + ‖HDiv.divergence w‖²`, `HDiv.ext_value`, bridge
+   `HDiv.hasWeakDivergenceOn` to `TauCeti.HasWeakDivergenceOn`, and constructor `HDiv.mk`.
+2. **Embedding `H¹(Ω; ℝ^d) → H(div; Ω)` and dimension norm bound**: `HDiv.ofSobolevH1VecL` embeds
    `TauCeti.PDE.SobolevH1Vec Ω` continuously into `HDiv volume Ω` with weak divergence
    `TauCeti.PDE.sobolevDivL`, Cauchy--Schwarz bound `‖sobolevDivL u‖² ≤ d * ‖sobolevGradL u‖²`, and
    `‖ofSobolevH1VecL u‖² ≤ d * ‖u‖²` (`0 < d`).
-4. **Normal boundary trace & Sobolev Green's divergence identity**: on bounded Lipschitz domains
+3. **Normal boundary trace & Sobolev Green's divergence identity**: on bounded Lipschitz domains
    `Ω ⊆ ℝ^d` (`0 < d`), `HDiv.normalFrontierTraceL` pairs `TauCeti.PDE.vecFrontierTraceEuclidL`
    pointwise with `TauCeti.outerNormalBorel` and satisfies Green's divergence identity
    `∫_Ω (div u) v + ∫_Ω ⟪u, ∇v⟫ = ∫_{∂Ω} (u · ν) (tr v) dσ_Ω` for `u ∈ H¹(Ω; ℝ^d)` and
    `v ∈ W^{1,2}(Ω)`.
-5. **Universal lower bounds on trace & Poincaré--Friedrichs constants**: on nonempty bounded
+4. **Universal lower bounds on trace & Poincaré--Friedrichs constants**: on nonempty bounded
    Lipschitz domains `Ω ⊆ ℝ^d` (`0 < d`), any trace bound `‖tr u‖² ≤ C * ‖u‖²` forces `1 ≤ C`
    (`HDiv.one_le_frontierTrace_sq_const`), and any `‖u‖² ≤ C * (‖tr u‖² + ‖∇u‖²)` forces `1 < C`
    (`HDiv.one_lt_poincare_trace_sq_const`).
-6. **Concrete witnesses on the planar unit disk**: explicit radial dilation and divergence-free
+5. **Concrete witnesses on the planar unit disk**: explicit radial dilation and divergence-free
    rotational fields in `HDiv` on `Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1`.
 
 ## Main declarations
 
-* `MeasureTheory.HasWeakDivergenceOn`, `MeasureTheory.hasWeakDivergenceOn_def`,
-  `MeasureTheory.hasWeakDivergenceOn_iff`, `MeasureTheory.HasWeakDivergenceOn.zero`,
-  `MeasureTheory.HasWeakDivergenceOn.add`, `MeasureTheory.HasWeakDivergenceOn.sub`,
-  `MeasureTheory.HasWeakDivergenceOn.neg`, `MeasureTheory.HasWeakDivergenceOn.smul`,
-  `MeasureTheory.HasWeakDivergenceOn.congr_ae`, `MeasureTheory.HasWeakDivergenceOn.mono`,
-  `MeasureTheory.HasWeakDivergenceOn.ae_eq`, `MeasureTheory.HasWeakDivergenceOn.of_hasWeakFDerivOn`,
-  `MeasureTheory.HasWeakDivergenceOn.of_contDiffOn`,
-  `MeasureTheory.HasWeakDivergenceOn.of_contDiff`.
 * `MeasureTheory.hdivSubmodule`, `MeasureTheory.mem_hdivSubmodule_iff`,
   `MeasureTheory.isClosed_hdivSubmodule`, `MeasureTheory.HDiv`, `MeasureTheory.HDiv.valueL`,
   `MeasureTheory.HDiv.value`, `MeasureTheory.HDiv.divergenceL`, `MeasureTheory.HDiv.divergence`,
@@ -76,6 +66,11 @@ and Poincaré--Friedrichs constants:
   `MeasureTheory.HDiv.one_lt_poincare_trace_sq_const`.
 * `MeasureTheory.HDiv.unitBallDilation`, `MeasureTheory.HDiv.unitBallRotation`,
   `MeasureTheory.HDiv.unitBallDilation_witness`, `MeasureTheory.HDiv.unitBallRotation_witness`.
+
+## References
+
+* Lingfeng Li, Xue-cheng Tai, Jiang Yang, Quanhui Zhu, *Priori Error Estimate of Deep Mixed
+  Residual Method for Elliptic PDEs*, arXiv:2206.07474 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -86,219 +81,7 @@ namespace MeasureTheory
 open Bornology Filter Function Metric Set TopologicalSpace Topology
 open scoped ContDiff Distributions ENNReal Gradient InnerProductSpace NNReal
 
-/-! ### 1. Distributional Weak Divergence (`HasWeakDivergenceOn`) -/
-
-section WeakDivergence
-
-section GeneralInnerProduct
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
-  [MeasurableSpace E]
-
-/-- A vector field `u : E → E` on an open set `Ω` has weak divergence `g : E → ℝ` with respect to
-`μ` if both `u` and `g` are locally integrable on `Ω` and satisfy
-`∫ x, ⟪∇ φ x, u x⟫_ℝ ∂μ = -∫ x, φ x * g x ∂μ` for every `φ : 𝓓(Ω, ℝ)`. -/
-def HasWeakDivergenceOn (μ : Measure E) (Ω : Opens E) (u : E → E) (g : E → ℝ) : Prop :=
-  LocallyIntegrableOn u Ω μ ∧ LocallyIntegrableOn g Ω μ ∧
-    ∀ φ : 𝓓(Ω, ℝ), ∫ x, ⟪∇ (φ : E → ℝ) x, u x⟫_ℝ ∂μ = -∫ x, (φ : E → ℝ) x * g x ∂μ
-
-/-- Definitional equation for `MeasureTheory.HasWeakDivergenceOn`. -/
-theorem hasWeakDivergenceOn_def (μ : Measure E) (Ω : Opens E) (u : E → E) (g : E → ℝ) :
-    HasWeakDivergenceOn μ Ω u g =
-      (LocallyIntegrableOn u Ω μ ∧ LocallyIntegrableOn g Ω μ ∧
-        ∀ φ : 𝓓(Ω, ℝ), ∫ x, ⟪∇ (φ : E → ℝ) x, u x⟫_ℝ ∂μ = -∫ x, (φ : E → ℝ) x * g x ∂μ) := by
-  rfl
-
-@[simp]
-theorem hasWeakDivergenceOn_iff {μ : Measure E} {Ω : Opens E} {u : E → E} {g : E → ℝ} :
-    HasWeakDivergenceOn μ Ω u g ↔
-      LocallyIntegrableOn u Ω μ ∧ LocallyIntegrableOn g Ω μ ∧
-        ∀ φ : 𝓓(Ω, ℝ), ∫ x, ⟪∇ (φ : E → ℝ) x, u x⟫_ℝ ∂μ = -∫ x, (φ : E → ℝ) x * g x ∂μ := by
-  rfl
-
-/-- Local integrability of the vector field `u` from `HasWeakDivergenceOn μ Ω u g`. -/
-theorem HasWeakDivergenceOn.locallyIntegrableOn_value {μ : Measure E} {Ω : Opens E} {u : E → E}
-    {g : E → ℝ} (h : HasWeakDivergenceOn μ Ω u g) : LocallyIntegrableOn u Ω μ := h.1
-
-/-- Local integrability of the weak divergence `g` from `HasWeakDivergenceOn μ Ω u g`. -/
-theorem HasWeakDivergenceOn.locallyIntegrableOn_divergence {μ : Measure E} {Ω : Opens E}
-    {u : E → E} {g : E → ℝ} (h : HasWeakDivergenceOn μ Ω u g) : LocallyIntegrableOn g Ω μ := h.2.1
-
-/-- The distributional integration-by-parts pairing from `HasWeakDivergenceOn μ Ω u g`. -/
-theorem HasWeakDivergenceOn.integral_inner_gradient_eq {μ : Measure E} {Ω : Opens E} {u : E → E}
-    {g : E → ℝ} (h : HasWeakDivergenceOn μ Ω u g) (φ : 𝓓(Ω, ℝ)) :
-    ∫ x, ⟪∇ (φ : E → ℝ) x, u x⟫_ℝ ∂μ = -∫ x, (φ : E → ℝ) x * g x ∂μ := h.2.2 φ
-
-private lemma integrable_inner_gradient_of_locallyIntegrableOn [OpensMeasurableSpace E]
-    {μ : Measure E} {Ω : Opens E} {u : E → E} (hu : LocallyIntegrableOn u Ω μ) (φ : 𝓓(Ω, ℝ)) :
-    Integrable (fun x ↦ ⟪∇ (φ : E → ℝ) x, u x⟫_ℝ) μ := by
-  let K : Set E := tsupport (φ : E → ℝ)
-  have hK : IsCompact K := φ.hasCompactSupport
-  have huK : IntegrableOn u K μ := hu.integrableOn_compact_subset φ.tsupport_subset hK
-  have hg_cont : Continuous fun x ↦ ∇ (φ : E → ℝ) x := TauCeti.continuous_gradient_testFunction φ
-  have hg_aesm : AEStronglyMeasurable (fun x ↦ ∇ (φ : E → ℝ) x) (μ.restrict K) :=
-    (hg_cont.stronglyMeasurable_of_hasCompactSupport φ.hasCompactSupport.gradient)
-      |>.aestronglyMeasurable
-  obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn hg_cont.norm.continuousOn
-  have hsupp : Function.support (fun x ↦ ⟪∇ (φ : E → ℝ) x, u x⟫_ℝ) ⊆ K := fun x hx ↦ by
-    by_contra hxK
-    exact hx (by simp [gradient, fderiv_of_notMem_tsupport ℝ hxK])
-  rw [← integrableOn_iff_integrable_of_support_subset hsupp]
-  refine (huK.norm.const_mul (max M 0)).mono' (hg_aesm.inner huK.aestronglyMeasurable) ?_
-  filter_upwards [ae_restrict_mem hK.isClosed.measurableSet] with x hx
-  exact (norm_inner_le_norm _ _).trans <| mul_le_mul_of_nonneg_right
-    (((norm_norm _).symm.trans_le (hM x hx)).trans (le_max_left M 0)) (norm_nonneg _)
-
-/-- The zero vector field has weak divergence `0` on `Ω`. -/
-theorem HasWeakDivergenceOn.zero (μ : Measure E) (Ω : Opens E) :
-    HasWeakDivergenceOn μ Ω (0 : E → E) (0 : E → ℝ) :=
-  ⟨(integrable_zero E E μ).locallyIntegrable.locallyIntegrableOn Ω,
-    (integrable_zero E ℝ μ).locallyIntegrable.locallyIntegrableOn Ω, fun _ ↦ by simp⟩
-
-/-- Weak divergence is closed under negation. -/
-theorem HasWeakDivergenceOn.neg {μ : Measure E} {Ω : Opens E} {u : E → E} {g : E → ℝ}
-    (h : HasWeakDivergenceOn μ Ω u g) : HasWeakDivergenceOn μ Ω (-u) (-g) := by
-  refine ⟨h.1.neg, h.2.1.neg, fun φ ↦ ?_⟩
-  simp only [Pi.neg_apply, inner_neg_right, integral_neg, mul_neg]
-  rw [h.integral_inner_gradient_eq φ]
-
-/-- Weak divergence is closed under real scalar multiplication. -/
-theorem HasWeakDivergenceOn.smul {μ : Measure E} {Ω : Opens E} {u : E → E} {g : E → ℝ}
-    (h : HasWeakDivergenceOn μ Ω u g) (c : ℝ) : HasWeakDivergenceOn μ Ω (c • u) (c • g) := by
-  refine ⟨h.1.smul c, h.2.1.smul c, fun φ ↦ ?_⟩
-  have h1 : (fun x ↦ ⟪∇ (φ : E → ℝ) x, (c • u) x⟫_ℝ) = fun x ↦ c * ⟪∇ (φ : E → ℝ) x, u x⟫_ℝ :=
-    funext fun x ↦ by simp
-  have h2 : (fun x ↦ (φ : E → ℝ) x * (c • g) x) = fun x ↦ c * ((φ : E → ℝ) x * g x) :=
-    funext fun x ↦ by simp [Pi.smul_apply, smul_eq_mul, mul_left_comm]
-  rw [h1, h2, integral_const_mul, integral_const_mul, h.integral_inner_gradient_eq φ, mul_neg]
-
-/-- Weak divergence is additive under `[OpensMeasurableSpace E]`. -/
-theorem HasWeakDivergenceOn.add [OpensMeasurableSpace E] {μ : Measure E} {Ω : Opens E}
-    {u₁ u₂ : E → E} {g₁ g₂ : E → ℝ} (h₁ : HasWeakDivergenceOn μ Ω u₁ g₁)
-    (h₂ : HasWeakDivergenceOn μ Ω u₂ g₂) :
-    HasWeakDivergenceOn μ Ω (u₁ + u₂) (g₁ + g₂) := by
-  refine ⟨h₁.1.add h₂.1, h₁.2.1.add h₂.2.1, fun φ ↦ ?_⟩
-  have hl : (fun x ↦ ⟪∇ (φ : E → ℝ) x, (u₁ + u₂) x⟫_ℝ) =
-      fun x ↦ ⟪∇ (φ : E → ℝ) x, u₁ x⟫_ℝ + ⟪∇ (φ : E → ℝ) x, u₂ x⟫_ℝ :=
-    funext fun x ↦ inner_add_right _ _ _
-  have hr : (fun x ↦ (φ : E → ℝ) x * (g₁ + g₂) x) =
-      fun x ↦ (φ : E → ℝ) x * g₁ x + (φ : E → ℝ) x * g₂ x :=
-    funext fun x ↦ mul_add _ _ _
-  have hi₁ : Integrable (fun x ↦ (φ : E → ℝ) x * g₁ x) μ := by
-    simpa [smul_eq_mul] using φ.integrable_smul h₁.2.1
-  have hi₂ : Integrable (fun x ↦ (φ : E → ℝ) x * g₂ x) μ := by
-    simpa [smul_eq_mul] using φ.integrable_smul h₂.2.1
-  rw [hl, hr, integral_add (integrable_inner_gradient_of_locallyIntegrableOn h₁.1 φ)
-      (integrable_inner_gradient_of_locallyIntegrableOn h₂.1 φ),
-    integral_add hi₁ hi₂, h₁.integral_inner_gradient_eq φ, h₂.integral_inner_gradient_eq φ,
-    neg_add]
-
-/-- Weak divergence is closed under subtraction under `[OpensMeasurableSpace E]`. -/
-theorem HasWeakDivergenceOn.sub [OpensMeasurableSpace E] {μ : Measure E} {Ω : Opens E}
-    {u₁ u₂ : E → E} {g₁ g₂ : E → ℝ} (h₁ : HasWeakDivergenceOn μ Ω u₁ g₁)
-    (h₂ : HasWeakDivergenceOn μ Ω u₂ g₂) :
-    HasWeakDivergenceOn μ Ω (u₁ - u₂) (g₁ - g₂) := by
-  simpa only [sub_eq_add_neg] using h₁.add h₂.neg
-
-/-- Weak divergence respects `μ.restrict Ω`-almost-everywhere congruence in both arguments. -/
-theorem HasWeakDivergenceOn.congr_ae {μ : Measure E} {Ω : Opens E} {u₁ u₂ : E → E}
-    {g₁ g₂ : E → ℝ} (h : HasWeakDivergenceOn μ Ω u₁ g₁)
-    (hu : u₁ =ᵐ[μ.restrict Ω] u₂) (hg : g₁ =ᵐ[μ.restrict Ω] g₂) :
-    HasWeakDivergenceOn μ Ω u₂ g₂ := by
-  refine ⟨h.1.congr hu, h.2.1.congr hg, fun φ ↦ ?_⟩
-  have hl : ∫ x, ⟪∇ (φ : E → ℝ) x, u₂ x⟫_ℝ ∂μ = ∫ x, ⟪∇ (φ : E → ℝ) x, u₁ x⟫_ℝ ∂μ := by
-    refine integral_congr_ae ?_
-    filter_upwards [ae_imp_of_ae_restrict hu] with x hx
-    by_cases hxΩ : x ∈ (Ω : Set E)
-    · rw [hx hxΩ]
-    · have hf0 : fderiv ℝ (φ : E → ℝ) x = 0 :=
-        fderiv_of_notMem_tsupport ℝ fun hmem ↦ hxΩ (φ.tsupport_subset hmem)
-      simp [gradient, hf0]
-  have hr : ∫ x, (φ : E → ℝ) x * g₂ x ∂μ = ∫ x, (φ : E → ℝ) x * g₁ x ∂μ := by
-    refine integral_congr_ae ?_
-    filter_upwards [ae_imp_of_ae_restrict hg] with x hx
-    by_cases hxΩ : x ∈ (Ω : Set E)
-    · rw [hx hxΩ]
-    · rw [image_eq_zero_of_notMem_tsupport fun hmem ↦ hxΩ (φ.tsupport_subset hmem),
-        zero_mul, zero_mul]
-  rw [hl, hr, h.integral_inner_gradient_eq φ]
-
-/-- Restricting to a smaller open subset `Ω' ≤ Ω` preserves weak divergence. -/
-theorem HasWeakDivergenceOn.mono {μ : Measure E} {Ω Ω' : Opens E} {u : E → E} {g : E → ℝ}
-    (h : HasWeakDivergenceOn μ Ω u g) (hΩ : Ω' ≤ Ω) :
-    HasWeakDivergenceOn μ Ω' u g :=
-  ⟨h.1.mono_set hΩ, h.2.1.mono_set hΩ, fun φ ↦
-    h.integral_inner_gradient_eq ⟨φ, φ.contDiff, φ.hasCompactSupport, φ.tsupport_subset.trans hΩ⟩⟩
-
-end GeneralInnerProduct
-
-section FiniteDimensionalWeakDivergence
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E]
-
-/-- **Almost-everywhere uniqueness of weak divergence**: on a finite-dimensional Borel inner
-product space, any two weak divergences of `u` on `Ω` agree `μ.restrict Ω`-almost everywhere. -/
-theorem HasWeakDivergenceOn.ae_eq [BorelSpace E] {μ : Measure E} {Ω : Opens E}
-    {u : E → E} {g₁ g₂ : E → ℝ} (h₁ : HasWeakDivergenceOn μ Ω u g₁)
-    (h₂ : HasWeakDivergenceOn μ Ω u g₂) :
-    g₁ =ᵐ[μ.restrict Ω] g₂ := by
-  have hzero_int : ∀ φ : E → ℝ, ContDiff ℝ ∞ φ → HasCompactSupport φ → tsupport φ ⊆ (Ω : Set E) →
-      ∫ x, φ x • (g₁ - g₂) x ∂μ = 0 := by
-    intro φ hφ hφc hφs
-    let ψ : 𝓓(Ω, ℝ) := ⟨φ, hφ, hφc, hφs⟩
-    have hi₁ : Integrable (fun x ↦ φ x * g₁ x) μ := by
-      simpa [ψ, smul_eq_mul] using ψ.integrable_smul h₁.2.1
-    have hi₂ : Integrable (fun x ↦ φ x * g₂ x) μ := by
-      simpa [ψ, smul_eq_mul] using ψ.integrable_smul h₂.2.1
-    have hsame : ∫ x, φ x * g₁ x ∂μ = ∫ x, φ x * g₂ x ∂μ :=
-      neg_injective ((h₁.integral_inner_gradient_eq ψ).symm.trans
-        (h₂.integral_inner_gradient_eq ψ))
-    simp only [Pi.sub_apply, smul_eq_mul, mul_sub]
-    rw [integral_sub hi₁ hi₂, hsame, sub_self]
-  have hae := Ω.isOpen.ae_eq_zero_of_integral_contDiff_smul_eq_zero (h₁.2.1.sub h₂.2.1) hzero_int
-  rw [Filter.EventuallyEq, ae_restrict_iff' Ω.isOpen.measurableSet]
-  filter_upwards [hae] with x hx hxΩ
-  exact sub_eq_zero.mp (hx hxΩ)
-
-/-- If `u : E → E` has weak Fréchet derivative `U : E → E →L[ℝ] E` on `Ω`, then `u` has weak
-divergence `x ↦ LinearMap.trace ℝ E (U x)` on `Ω`. -/
-theorem HasWeakDivergenceOn.of_hasWeakFDerivOn [OpensMeasurableSpace E]
-    {μ : Measure E} {Ω : Opens E} {u : E → E} {U : E → E →L[ℝ] E}
-    (h : TauCeti.HasWeakFDerivOn μ Ω u U) :
-    HasWeakDivergenceOn μ Ω u (fun x ↦ LinearMap.trace ℝ E (U x : E →ₗ[ℝ] E)) := by
-  let trCLM : (E →L[ℝ] E) →L[ℝ] ℝ :=
-    ((LinearMap.trace ℝ E).comp (ContinuousLinearMap.coeLM ℝ)).toContinuousLinearMap
-  have htr : LocallyIntegrableOn (fun x ↦ LinearMap.trace ℝ E (U x : E →ₗ[ℝ] E)) Ω μ := by
-    simpa [trCLM, Function.comp_def] using
-      trCLM.locallyIntegrableOn_comp h.locallyIntegrableOn_deriv
-  refine ⟨h.locallyIntegrableOn, htr, fun φ ↦ ?_⟩
-  simpa only [smul_eq_mul] using h.integral_inner_gradient_eq_neg_integral_smul_trace φ
-
-/-- Every `C¹` vector field `u : E → E` on `Ω` has weak divergence
-`x ↦ LinearMap.trace ℝ E (fderiv ℝ u x)` with respect to any additive Haar Borel measure `μ`. -/
-theorem HasWeakDivergenceOn.of_contDiffOn [BorelSpace E]
-    {μ : Measure E} [μ.IsAddHaarMeasure] {Ω : Opens E} {u : E → E}
-    (hu : ContDiffOn ℝ 1 u Ω) :
-    HasWeakDivergenceOn μ Ω u (fun x ↦ LinearMap.trace ℝ E (fderiv ℝ u x : E →ₗ[ℝ] E)) :=
-  HasWeakDivergenceOn.of_hasWeakFDerivOn <|
-    TauCeti.hasWeakFDerivOn_of_differentiableOn
-      ((hu.continuousOn_fderiv_of_isOpen Ω.isOpen le_rfl).locallyIntegrableOn
-        Ω.isOpen.measurableSet)
-      fun _ hx ↦ (hu.differentiableOn one_ne_zero).differentiableAt (Ω.isOpen.mem_nhds hx)
-
-/-- Every globally `C¹` vector field `u : E → E` has weak divergence
-`x ↦ LinearMap.trace ℝ E (fderiv ℝ u x)` on every open set `Ω`. -/
-theorem HasWeakDivergenceOn.of_contDiff [BorelSpace E]
-    (μ : Measure E) [μ.IsAddHaarMeasure] (Ω : Opens E) {u : E → E} (hu : ContDiff ℝ 1 u) :
-    HasWeakDivergenceOn μ Ω u (fun x ↦ LinearMap.trace ℝ E (fderiv ℝ u x : E →ₗ[ℝ] E)) :=
-  HasWeakDivergenceOn.of_contDiffOn hu.contDiffOn
-
-end FiniteDimensionalWeakDivergence
-
-end WeakDivergence
-
-/-! ### 2. The Hilbert Space `HDiv μ Ω` -/
+/-! ### 1. The Hilbert Space `HDiv μ Ω` -/
 
 section HDivSpace
 
@@ -452,13 +235,13 @@ theorem divergence_smul (c : ℝ) (w : HDiv μ Ω) : divergence (c • w) = c �
 
 /-- Orthogonal graph-norm identity `‖w‖² = ‖HDiv.value w‖² + ‖HDiv.divergence w‖²`. -/
 theorem norm_sq_eq (w : HDiv μ Ω) : ‖w‖ ^ 2 = ‖value w‖ ^ 2 + ‖divergence w‖ ^ 2 :=
-  WithLp.prod_norm_sq_eq_of_L2 w.1
+  WithLp.prod_norm_sq_eq_of_L2 w.val
 
 /-- Inner product decomposition on `HDiv μ Ω`:
 `⟪w₁, w₂⟫_ℝ = ⟪HDiv.value w₁, HDiv.value w₂⟫_ℝ + ⟪HDiv.divergence w₁, HDiv.divergence w₂⟫_ℝ`. -/
 theorem inner_eq (w₁ w₂ : HDiv μ Ω) :
     ⟪w₁, w₂⟫_ℝ = ⟪value w₁, value w₂⟫_ℝ + ⟪divergence w₁, divergence w₂⟫_ℝ :=
-  WithLp.prod_inner_apply w₁.1 w₂.1
+  WithLp.prod_inner_apply w₁.val w₂.val
 
 /-- The `L²` norm of `HDiv.value w` is bounded by `‖w‖`. -/
 theorem norm_value_le (w : HDiv μ Ω) : ‖value w‖ ≤ ‖w‖ :=
@@ -487,31 +270,41 @@ private lemma setIntegral_testMul_eq_integral (φ : 𝓓(Ω, ℝ)) (g : E → �
     rw [image_eq_zero_of_notMem_tsupport fun hmem ↦ hx (φ.tsupport_subset hmem), zero_mul]
 
 /-- Every element `w : HDiv μ Ω` satisfies
-`HasWeakDivergenceOn μ Ω (HDiv.value w) (HDiv.divergence w)`. -/
+`TauCeti.HasWeakDivergenceOn μ Ω (HDiv.value w) (HDiv.divergence w)`. -/
 theorem hasWeakDivergenceOn (w : HDiv μ Ω) :
-    HasWeakDivergenceOn μ Ω (value w) (divergence w) :=
-  ⟨Lp.locallyIntegrableOn (value w) one_le_two,
-    Lp.locallyIntegrableOn (divergence w) one_le_two, fun φ ↦
-      (setIntegral_inner_gradient_eq_integral φ (value w)).symm.trans
-        (((mem_hdivSubmodule_iff.mp w.2) φ).trans
-          (congrArg Neg.neg (setIntegral_testMul_eq_integral φ (divergence w))))⟩
+    TauCeti.HasWeakDivergenceOn μ Ω (value w) (divergence w) :=
+  TauCeti.hasWeakDivergenceOn_iff.mpr
+    ⟨Lp.locallyIntegrableOn (value w) one_le_two,
+      Lp.locallyIntegrableOn (divergence w) one_le_two, fun φ ↦ by
+        have hcomm : ∫ x, ⟪value w x, ∇ (φ : E → ℝ) x⟫_ℝ ∂μ =
+            ∫ x, ⟪∇ (φ : E → ℝ) x, value w x⟫_ℝ ∂μ :=
+          integral_congr_ae (.of_forall fun _ ↦ real_inner_comm _ _)
+        exact hcomm.trans <|
+          (setIntegral_inner_gradient_eq_integral φ (value w)).symm.trans
+            (((mem_hdivSubmodule_iff.mp w.property) φ).trans
+              (congrArg Neg.neg (setIntegral_testMul_eq_integral φ (divergence w))))⟩
 
 /-- Construct an element of `HDiv μ Ω` from `u : Lp E 2 (μ.restrict Ω)` and
-`g : Lp ℝ 2 (μ.restrict Ω)` witnessing `HasWeakDivergenceOn μ Ω u g`. -/
-def mk (u : Lp E 2 (μ.restrict Ω)) (g : Lp ℝ 2 (μ.restrict Ω)) (h : HasWeakDivergenceOn μ Ω u g) :
+`g : Lp ℝ 2 (μ.restrict Ω)` witnessing `TauCeti.HasWeakDivergenceOn μ Ω u g`. -/
+def mk (u : Lp E 2 (μ.restrict Ω)) (g : Lp ℝ 2 (μ.restrict Ω))
+    (h : TauCeti.HasWeakDivergenceOn μ Ω u g) :
     HDiv μ Ω :=
-  ⟨WithLp.toLp 2 (u, g), mem_hdivSubmodule_iff.mpr fun φ ↦
-    (setIntegral_inner_gradient_eq_integral φ u).trans
-      ((h.integral_inner_gradient_eq φ).trans
-        (congrArg Neg.neg (setIntegral_testMul_eq_integral φ g).symm))⟩
+  ⟨WithLp.toLp 2 (u, g), mem_hdivSubmodule_iff.mpr fun φ ↦ by
+    have hcomm : ∫ x, ⟪∇ (φ : E → ℝ) x, u x⟫_ℝ ∂μ =
+        ∫ x, ⟪u x, ∇ (φ : E → ℝ) x⟫_ℝ ∂μ :=
+      integral_congr_ae (.of_forall fun _ ↦ real_inner_comm _ _)
+    exact (setIntegral_inner_gradient_eq_integral φ u).trans <|
+      hcomm.trans <|
+        (h.integral_inner_gradient_eq_neg_integral_mul φ).trans
+          (congrArg Neg.neg (setIntegral_testMul_eq_integral φ g).symm)⟩
 
 @[simp]
 theorem value_mk (u : Lp E 2 (μ.restrict Ω)) (g : Lp ℝ 2 (μ.restrict Ω))
-    (h : HasWeakDivergenceOn μ Ω u g) : value (mk u g h) = u := by rfl
+    (h : TauCeti.HasWeakDivergenceOn μ Ω u g) : value (mk u g h) = u := by rfl
 
 @[simp]
 theorem divergence_mk (u : Lp E 2 (μ.restrict Ω)) (g : Lp ℝ 2 (μ.restrict Ω))
-    (h : HasWeakDivergenceOn μ Ω u g) : divergence (mk u g h) = g := by rfl
+    (h : TauCeti.HasWeakDivergenceOn μ Ω u g) : divergence (mk u g h) = g := by rfl
 
 end HDiv
 
@@ -527,7 +320,7 @@ theorem ext_value {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [IsLocallyFiniteMeasure μ] {Ω : Opens E} {w₁ w₂ : HDiv μ Ω} (hv : value w₁ = value w₂) :
     w₁ = w₂ := by
   refine ext hv (Lp.ext ?_)
-  have h₁ : HasWeakDivergenceOn μ Ω (value w₂) (divergence w₁) := by
+  have h₁ : TauCeti.HasWeakDivergenceOn μ Ω (value w₂) (divergence w₁) := by
     rw [← hv]; exact hasWeakDivergenceOn w₁
   exact h₁.ae_eq (hasWeakDivergenceOn w₂)
 
@@ -535,7 +328,7 @@ end HDiv
 
 end HDivSpace
 
-/-! ### 3. Embedding `SobolevH1Vec Ω →L[ℝ] HDiv volume Ω` and Dimension Norm Bound -/
+/-! ### 2. Embedding `SobolevH1Vec Ω →L[ℝ] HDiv volume Ω` and Dimension Norm Bound -/
 
 namespace HDiv
 
@@ -719,7 +512,7 @@ theorem norm_ofSobolevH1VecL_sq_le_of_pos {d : ℕ} (hd : 0 < d)
 
 end SobolevEmbedding
 
-/-! ### 4. Normal Boundary Trace and Sobolev Green's Divergence Formula -/
+/-! ### 3. Normal Boundary Trace and Sobolev Green's Divergence Formula -/
 
 section NormalTraceAndGaussGreen
 
@@ -1114,13 +907,12 @@ theorem integral_sobolevDivL_mul_add_inner_eq_boundary {d : ℕ} (hd : 0 < d)
       (∫ x in (Ω : Set X), TauCeti.PDE.sobolevDivL u' x * TauCeti.W1p.value v' x) +
         (∫ x in (Ω : Set X), ∑ i : Fin d, TauCeti.PDE.sobolevH1VecValueL u' i x *
           TauCeti.PDE.w1pPartialDerivL i v' x) =
-      ⟪TauCeti.W1p.valueL v', TauCeti.PDE.sobolevDivL u'⟫_ℝ +
+      ⟪TauCeti.W1p.value v', TauCeti.PDE.sobolevDivL u'⟫_ℝ +
         ∑ i : Fin d, ⟪TauCeti.PDE.w1pPartialDerivL i v',
           TauCeti.PDE.sobolevH1VecValueL u' i⟫_ℝ := fun u' v' ↦ by
     have h1 : (∫ x in (Ω : Set X), TauCeti.PDE.sobolevDivL u' x * TauCeti.W1p.value v' x) =
-        ⟪TauCeti.W1p.valueL v', TauCeti.PDE.sobolevDivL u'⟫_ℝ := by
-      rw [TauCeti.W1p.valueL_apply]
-      exact hL2_mul (TauCeti.PDE.sobolevDivL u') (TauCeti.W1p.value v')
+        ⟪TauCeti.W1p.value v', TauCeti.PDE.sobolevDivL u'⟫_ℝ :=
+      hL2_mul (TauCeti.PDE.sobolevDivL u') (TauCeti.W1p.value v')
     have hsum_int : ∀ i : Fin d, Integrable (fun x ↦ TauCeti.PDE.sobolevH1VecValueL u' i x *
         TauCeti.PDE.w1pPartialDerivL i v' x) νΩ := fun i ↦
       (L2.integrable_inner (TauCeti.PDE.w1pPartialDerivL i v')
@@ -1137,12 +929,12 @@ theorem integral_sobolevDivL_mul_add_inner_eq_boundary {d : ℕ} (hd : 0 < d)
       ⟪TauCeti.PDE.frontierTraceEuclidL hd hΩ v', normalFrontierTraceL hd hΩ u'⟫_ℝ :=
     fun u' v' ↦ hL2_mul (normalFrontierTraceL hd hΩ u') (TauCeti.PDE.frontierTraceEuclidL hd hΩ v')
   let lhsFn : TauCeti.PDE.SobolevH1Vec Ω × TauCeti.W1p volume Ω 2 → ℝ := fun p ↦
-    ⟪TauCeti.W1p.valueL p.2, TauCeti.PDE.sobolevDivL p.1⟫_ℝ +
+    ⟪TauCeti.W1p.value p.2, TauCeti.PDE.sobolevDivL p.1⟫_ℝ +
       ∑ i : Fin d, ⟪TauCeti.PDE.w1pPartialDerivL i p.2, TauCeti.PDE.sobolevH1VecValueL p.1 i⟫_ℝ
   let rhsFn : TauCeti.PDE.SobolevH1Vec Ω × TauCeti.W1p volume Ω 2 → ℝ := fun p ↦
     ⟪TauCeti.PDE.frontierTraceEuclidL hd hΩ p.2, normalFrontierTraceL hd hΩ p.1⟫_ℝ
   have hlhs_cont : Continuous lhsFn :=
-    ((TauCeti.W1p.valueL.continuous.comp continuous_snd).inner
+    ((TauCeti.W1p.value.continuous.comp continuous_snd).inner
       (TauCeti.PDE.sobolevDivL.continuous.comp continuous_fst)).add <|
       continuous_finsetSum Finset.univ fun i _ ↦
         (((TauCeti.PDE.w1pPartialDerivL i).continuous.comp continuous_snd).inner
@@ -1165,7 +957,7 @@ theorem integral_sobolevDivL_mul_add_inner_eq_boundary {d : ℕ} (hd : 0 < d)
 
 end NormalTraceAndGaussGreen
 
-/-! ### 5. Universal Sharp Lower Bounds on Trace and Poincaré--Friedrichs Constants -/
+/-! ### 4. Universal Sharp Lower Bounds on Trace and Poincaré--Friedrichs Constants -/
 
 section UniversalLowerBounds
 
@@ -1310,7 +1102,7 @@ theorem one_lt_poincare_trace_sq_const {d : ℕ} (hd : 0 < d) {Ω : Opens (Eucli
 
 end UniversalLowerBounds
 
-/-! ### 6. Concrete Non-Vacuity Witnesses on the Planar Unit Ball -/
+/-! ### 5. Concrete Non-Vacuity Witnesses on the Planar Unit Ball -/
 
 section PlanarBallWitnesses
 
@@ -1335,30 +1127,22 @@ def unitBallDilation : HDiv volume ⟨Metric.ball (0 : EuclideanSpace ℝ (Fin 2
   let ν := volume.restrict (unitDisk : Set (EuclideanSpace ℝ (Fin 2)))
   have : IsFiniteMeasure ν := ⟨by rw [Measure.restrict_apply_univ]; exact measure_ball_lt_top⟩
   mk ((memLp_clm_unitDisk (ContinuousLinearMap.id ℝ _)).toLp _) (Lp.const 2 ν (2 : ℝ)) <| by
-    have hcd := HasWeakDivergenceOn.of_contDiff volume unitDisk
-      (ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin 2))).contDiff
-    have htr : (fun x : EuclideanSpace ℝ (Fin 2) ↦
-        LinearMap.trace ℝ (EuclideanSpace ℝ (Fin 2))
-          (fderiv ℝ (ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin 2))) x :
-            EuclideanSpace ℝ (Fin 2) →ₗ[ℝ] EuclideanSpace ℝ (Fin 2))) = fun _ ↦ (2 : ℝ) := by
-      funext x; rw [(ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin 2))).fderiv]
-      change LinearMap.trace ℝ (EuclideanSpace ℝ (Fin 2)) LinearMap.id = 2
-      rw [LinearMap.trace_id, finrank_euclideanSpace_fin]; norm_num
-    rw [htr] at hcd
+    have hcd : TauCeti.HasWeakDivergenceOn volume unitDisk
+        (ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin 2))) (fun _ ↦ (2 : ℝ)) := by
+      have hid := TauCeti.hasWeakDivergenceOn_id (μ := volume) (Ω := unitDisk)
+      rw [finrank_euclideanSpace_fin] at hid
+      simpa using hid
     exact hcd.congr_ae (memLp_clm_unitDisk _).coeFn_toLp.symm (Lp.coeFn_const 2 ν (2 : ℝ)).symm
 
 /-- The rotational divergence-free vector field `x ↦ (x₁, -x₀)` in `H(div; B(0, 1))` on the open
 unit disk in `ℝ²`. -/
 def unitBallRotation : HDiv volume ⟨Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1, isOpen_ball⟩ :=
   mk ((memLp_clm_unitDisk planarRotCLM).toLp _) 0 <| by
-    have hcd := HasWeakDivergenceOn.of_contDiff volume unitDisk planarRotCLM.contDiff
-    have htr : (fun x : EuclideanSpace ℝ (Fin 2) ↦
-        LinearMap.trace ℝ (EuclideanSpace ℝ (Fin 2))
-          (fderiv ℝ planarRotCLM x :
-            EuclideanSpace ℝ (Fin 2) →ₗ[ℝ] EuclideanSpace ℝ (Fin 2))) = 0 := by
-      funext x
-      rw [planarRotCLM.fderiv, LinearMap.trace_eq_sum_inner _ (EuclideanSpace.basisFun (Fin 2) ℝ),
-        Fin.sum_univ_two]
+    have hcd := planarRotCLM.hasWeakDivergenceOn (μ := volume) (Ω := unitDisk)
+    have htr : (fun _ : EuclideanSpace ℝ (Fin 2) ↦
+        LinearMap.trace ℝ (EuclideanSpace ℝ (Fin 2)) (planarRotCLM : _ →ₗ[ℝ] _)) = 0 := by
+      funext _
+      rw [LinearMap.trace_eq_sum_inner _ (EuclideanSpace.basisFun (Fin 2) ℝ), Fin.sum_univ_two]
       suffices -⟪(EuclideanSpace.single 0 1 : EuclideanSpace ℝ (Fin 2)),
             EuclideanSpace.single 1 1⟫_ℝ +
           ⟪(EuclideanSpace.single 1 1 : EuclideanSpace ℝ (Fin 2)),

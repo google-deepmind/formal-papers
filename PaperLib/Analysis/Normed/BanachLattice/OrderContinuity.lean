@@ -63,6 +63,12 @@ Weak compactness of order intervals in order-continuous Banach lattices is devel
 - `isKBSpace_of_surjective_inclusionInDoubleDual`
 - `StrongDual.directedSup`, `StrongDual.directedSup_apply`,
   `StrongDual.directedSup_apply_of_nonneg`, `StrongDual.exists_isLUB_of_directedOn_norm_bdd`
+
+## References
+
+* Etienne Bernard, *Loskot-Rudnicki's inequality and General Relative Entropy inequality for
+  Cauchy problems preserving positivity*, arXiv:2206.12249 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -112,7 +118,7 @@ order-bounded upward-directed subset `S ⊆ {x : E | 0 ≤ x}` converges in norm
 filter `atTop` on `S`. -/
 class HasOrderContinuousNorm (E : Type*) [SeminormedAddCommGroup E] [PartialOrder E] : Prop where
   /-- Every nonempty order-bounded upward-directed subset of `{x : E | 0 ≤ x}` converges in norm.
-  -/
+-/
   exists_tendsto : ∀ ⦃S : Set E⦄, S.Nonempty → (∀ x ∈ S, 0 ≤ x) →
     DirectedOn (· ≤ ·) S → BddAbove S →
       ∃ u : E, Tendsto (Subtype.val : S → E) atTop (𝓝 u)
@@ -136,7 +142,7 @@ section NetAndBasicBridges
 private lemma isDirectedOrder_of_directedOn {α : Type*} [PartialOrder α] {S : Set α}
     (hdir : DirectedOn (· ≤ ·) S) : IsDirectedOrder S where
   directed a b := by
-    obtain ⟨c, hcS, hac, hbc⟩ := hdir a.1 a.2 b.1 b.2
+    obtain ⟨c, hcS, hac, hbc⟩ := hdir a.val a.property b.val b.property
     exact ⟨⟨c, hcS⟩, hac, hbc⟩
 
 /-- Monotone completeness is equivalent to the net formulation: every monotone norm-bounded net
@@ -162,7 +168,7 @@ theorem isMonotonicallyComplete_iff_net.{u} {E : Type u} [SeminormedAddCommGroup
     have : Nonempty S := hne.to_subtype
     have : IsDirectedOrder S := isDirectedOrder_of_directedOn hdir
     have hrange : range (Subtype.val : S → E) = S := Subtype.range_coe
-    obtain ⟨u, hu⟩ := hnet S Subtype.val (fun _ _ h ↦ h) (fun a ↦ hnonneg a.1 a.2)
+    obtain ⟨u, hu⟩ := hnet S Subtype.val (fun _ _ h ↦ h) (fun a ↦ hnonneg a.val a.property)
       (by rwa [hrange])
     exact ⟨u, hrange ▸ hu⟩
 
@@ -256,8 +262,10 @@ private lemma exists_monotone_seq_not_cauchy_of_not_cauchy {E : Type*} [NormedAd
     · exact ⟨y, hyS, hay, by linarith⟩
   choose nxt hnxtS hnxt_le hnxt_norm using hstep
   obtain ⟨x₀, hx₀S⟩ := hne
-  let seq : ℕ → S := Nat.rec ⟨x₀, hx₀S⟩ fun _ prev ↦ ⟨nxt prev.1 prev.2, hnxtS prev.1 prev.2⟩
-  refine ⟨fun n ↦ (seq n).1, fun n ↦ (seq n).2, monotone_nat_of_le_succ fun n ↦ hnxt_le _ _,
+  let seq : ℕ → S :=
+    Nat.rec ⟨x₀, hx₀S⟩ fun _ prev ↦ ⟨nxt prev.val prev.property, hnxtS prev.val prev.property⟩
+  refine ⟨fun n ↦ (seq n).val, fun n ↦ (seq n).property,
+    monotone_nat_of_le_succ fun n ↦ hnxt_le _ _,
     ε / 2, half_pos hε, fun n ↦ hnxt_norm _ _⟩
 
 /-- In a normed ordered group with order-continuous norm, every order-bounded increasing sequence
@@ -742,7 +750,7 @@ private lemma tendsto_of_mapClusterPt_toWeakSpace_directed {S : Set E} (hne : S.
       refine ClusterPt.mono hcl (Filter.le_principal_iff.mpr ?_)
       rw [Filter.mem_map]
       exact Filter.Eventually.of_forall fun (a : S) ↦
-        mem_image_of_mem (toWeakSpace ℝ E) (subset_convexHull ℝ S a.2)
+        mem_image_of_mem (toWeakSpace ℝ E) (subset_convexHull ℝ S a.property)
     rw [← (convex_convexHull ℝ S).toWeakSpace_closure ℝ] at hmem
     exact (toWeakSpace ℝ E).injective.mem_set_image.mp hmem
   rw [Metric.tendsto_nhds]
@@ -802,7 +810,7 @@ theorem isKBSpace_of_surjective_inclusionInDoubleDual
         Filter.principal (toWeakSpace ℝ E '' Metric.closedBall (0 : E) R) := by
       rw [Filter.le_principal_iff, Filter.mem_map]
       exact Filter.Eventually.of_forall fun (a : S) ↦
-        mem_image_of_mem (toWeakSpace ℝ E) (mem_closedBall_zero_iff.mpr (hR a.1 a.2))
+        mem_image_of_mem (toWeakSpace ℝ E) (mem_closedBall_zero_iff.mpr (hR a.val a.property))
     obtain ⟨_, ⟨u, _, rfl⟩, hcl⟩ := hcpt.exists_mapClusterPt hmap
     exact ⟨u, tendsto_of_mapClusterPt_toWeakSpace_directed hne hdir hcl⟩
 

@@ -7,6 +7,7 @@ import PaperLib.Analysis.CStarAlgebra.Stinespring
 import PaperLib.Analysis.OperatorAlgebras.OperatorSpace.ArvesonExtension
 import PaperLib.Analysis.OperatorSpace.KadisonSchwarz
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 import TauCeti.Analysis.InnerProductSpace.WeakOperatorTopology.Compact
 import TauCeti.Analysis.VonNeumannAlgebra.Bicommutant
 
@@ -69,17 +70,6 @@ private def cpComp {A B C : Type*}
     ext i j
     rfl
 
-private lemma tendsto_sum_finset {α ι : Type*} {l : Filter α} (s : Finset ι)
-    {f : ι → α → ℂ} {c : ι → ℂ} (h : ∀ i ∈ s, Tendsto (f i) l (𝓝 (c i))) :
-    Tendsto (fun a ↦ ∑ i ∈ s, f i a) l (𝓝 (∑ i ∈ s, c i)) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using tendsto_const_nhds
-  | @insert j s hj ih =>
-    simp only [Finset.sum_insert hj]
-    exact (h j (Finset.mem_insert_self j s)).add
-      (ih fun i hi ↦ h i (Finset.mem_insert_of_mem hi))
-
 private lemma cstarMatrix_nonneg_of_tendsto_wot {H : Type*}
     [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
     {k : ℕ} {α : Type*} {l : Filter α} [l.NeBot]
@@ -89,15 +79,15 @@ private lemma cstarMatrix_nonneg_of_tendsto_wot {H : Type*}
     (hlim : ∀ i j, Tendsto (fun a ↦ ContinuousLinearMapWOT.ofCLM (F a i j)) l
       (𝓝 (ContinuousLinearMapWOT.ofCLM (M i j)))) :
     0 ≤ M := by
-  rw [PaperLib.CStarMatrix.clm_nonneg_iff]
+  rw [CStarMatrix.nonneg_iff_forall_sum_inner_nonneg]
   intro v
   have htend : Tendsto (fun a ↦ ∑ i : Fin k, ∑ j : Fin k, ⟪v i, F a i j (v j)⟫_ℂ) l
       (𝓝 (∑ i : Fin k, ∑ j : Fin k, ⟪v i, M i j (v j)⟫_ℂ)) :=
-    tendsto_sum_finset Finset.univ fun i _ ↦
-      tendsto_sum_finset Finset.univ fun j _ ↦
+    tendsto_finsetSum Finset.univ fun i _ ↦
+      tendsto_finsetSum Finset.univ fun j _ ↦
         (ContinuousLinearMapWOT.tendsto_iff_forall_inner_apply_tendsto.mp (hlim i j)) (v j) (v i)
   have hmem : ∀ a, (∑ i : Fin k, ∑ j : Fin k, ⟪v i, F a i j (v j)⟫_ℂ) ∈ Set.Ici (0 : ℂ) :=
-    fun a ↦ (PaperLib.CStarMatrix.clm_nonneg_iff.mp (hF a)) v
+    fun a ↦ (CStarMatrix.nonneg_iff_forall_sum_inner_nonneg.mp (hF a)) v
   have hisClosed : IsClosed (Set.Ici (0 : ℂ)) := by
     have heq : Set.Ici (0 : ℂ) = {z : ℂ | 0 ≤ z.re ∧ z.im = 0} := by
       ext z; simp [Complex.nonneg_iff, eq_comm]
@@ -126,8 +116,8 @@ theorem isInjective_of_ucp_projection {M : VonNeumannAlgebra H}
       Φ (star (b : H →L[ℂ] H) * b) = star (Φ b) * Φ b ∧
       Φ ((b : H →L[ℂ] H) * star (b : H →L[ℂ] H)) = Φ b * star (Φ b) := by
     refine ⟨?_, ?_⟩
-    · rw [hfix _ (mul_mem (star_mem b.2) b.2), hfix _ b.2]
-    · rw [hfix _ (mul_mem b.2 (star_mem b.2)), hfix _ b.2]
+    · rw [hfix _ (mul_mem (star_mem b.property) b.property), hfix _ b.property]
+    · rw [hfix _ (mul_mem b.property (star_mem b.property)), hfix _ b.property]
   let φ : (H →L[ℂ] H) →ₗ[ℂ] M.toStarSubalgebra :=
     { toFun := fun T ↦ ⟨Φ T, hmem T⟩
       map_add' := fun T S ↦ Subtype.ext (map_add Φ T S)
@@ -140,10 +130,10 @@ theorem isInjective_of_ucp_projection {M : VonNeumannAlgebra H}
     map_one' := Subtype.ext h1
     map_mul_left' := fun b T ↦ Subtype.ext <| by
       change Φ ((b : H →L[ℂ] H) * T) = (b : H →L[ℂ] H) * Φ T
-      rw [Φ.map_mul_right_of_map_mul_star_self_eq h1 (hmd b).2 T, hfix _ b.2]
+      rw [Φ.map_mul_right_of_map_mul_star_self_eq h1 (hmd b).2 T, hfix _ b.property]
     map_mul_right' := fun T b ↦ Subtype.ext <| by
       change Φ (T * (b : H →L[ℂ] H)) = Φ T * (b : H →L[ℂ] H)
-      rw [Φ.map_mul_of_map_star_mul_self_eq h1 (hmd b).1 T, hfix _ b.2] }⟩
+      rw [Φ.map_mul_of_map_star_mul_self_eq h1 (hmd b).1 T, hfix _ b.property] }⟩
 
 /-- **Representation independence of injectivity:** if `M₁` and `M₂` are `⋆`-isomorphic concrete
 von Neumann algebras and `M₁` is injective, then `M₂` is injective. -/
@@ -153,17 +143,17 @@ theorem IsInjective.of_starAlgEquiv {M₁ : VonNeumannAlgebra H₁} {M₂ : VonN
   let θ : M₂.toStarSubalgebra →⋆ₐ[ℂ] (H₁ →L[ℂ] H₁) :=
     M₁.toStarSubalgebra.subtype.comp e.symm.toStarAlgHom
   let θCP : M₂.toStarSubalgebra →CP (H₁ →L[ℂ] H₁) :=
-    CompletelyPositiveMapClass.toCompletelyPositiveLinearMap θ
+    CompletelyPositiveMap.ofClass θ
   obtain ⟨Ψ, hΨ⟩ :=
     PaperLib.CStarAlgebra.arveson_extension (ι := M₂.toStarSubalgebra.subtype)
       Subtype.val_injective θCP
   let eOutHom : M₁.toStarSubalgebra →⋆ₐ[ℂ] (H₂ →L[ℂ] H₂) :=
     M₂.toStarSubalgebra.subtype.comp e.toStarAlgHom
   let eOut : M₁.toStarSubalgebra →CP (H₂ →L[ℂ] H₂) :=
-    CompletelyPositiveMapClass.toCompletelyPositiveLinearMap eOutHom
+    CompletelyPositiveMap.ofClass eOutHom
   let Φ : (H₂ →L[ℂ] H₂) →CP (H₂ →L[ℂ] H₂) :=
     cpComp eOut (cpComp E₁.toCompletelyPositiveMap Ψ)
-  refine isInjective_of_ucp_projection Φ (fun T ↦ (e (E₁ (Ψ T))).2) (fun b hb ↦ ?_)
+  refine isInjective_of_ucp_projection Φ (fun T ↦ (e (E₁ (Ψ T))).property) (fun b hb ↦ ?_)
   change (e (E₁ (Ψ (M₂.toStarSubalgebra.subtype ⟨b, hb⟩))) : H₂ →L[ℂ] H₂) = b
   rw [hΨ ⟨b, hb⟩]
   change (e (E₁ (M₁.toStarSubalgebra.subtype (e.symm ⟨b, hb⟩))) : H₂ →L[ℂ] H₂) = b
@@ -257,35 +247,35 @@ theorem IsInjective.commutant_of_antiunitary {M : VonNeumannAlgebra H} (hM : M.I
   have hmem_M {S : H →L[ℂ] H} (hS : S ∈ M.commutant) : conjJ S ∈ M :=
     (hJM (conjJ S)).mpr (by change conjJ (conjJ S) ∈ M.commutant; rwa [hconjJ_inv])
   let φ : (H →L[ℂ] H) →ₗ[ℂ] M.commutant.toStarSubalgebra :=
-    { toFun := fun T ↦ ⟨conjJ (E (conjJ T)).1, (hJM _).mp (E (conjJ T)).2⟩
+    { toFun := fun T ↦ ⟨conjJ (E (conjJ T)).val, (hJM _).mp (E (conjJ T)).property⟩
       map_add' := fun T S ↦ Subtype.ext <| by
-        change conjJ (E (conjJ (T + S))).1 = conjJ (E (conjJ T)).1 + conjJ (E (conjJ S)).1
+        change conjJ (E (conjJ (T + S))).val = conjJ (E (conjJ T)).val + conjJ (E (conjJ S)).val
         rw [hconjJ_add, map_add]
-        exact hconjJ_add (E (conjJ T)).1 (E (conjJ S)).1
+        exact hconjJ_add (E (conjJ T)).val (E (conjJ S)).val
       map_smul' := fun c T ↦ Subtype.ext <| by
-        change conjJ (E (conjJ (c • T))).1 = c • conjJ (E (conjJ T)).1
+        change conjJ (E (conjJ (c • T))).val = c • conjJ (E (conjJ T)).val
         rw [hconjJ_smul, map_smul, SetLike.val_smul, hconjJ_smul, Complex.conj_conj] }
   exact ⟨{
     toPositiveLinearMap := PositiveLinearMap.mk₀ φ fun T hT ↦
       Subtype.coe_le_coe.mp (by
-        have hE_nn : (0 : H →L[ℂ] H) ≤ (E (conjJ T)).1 := by
+        have hE_nn : (0 : H →L[ℂ] H) ≤ (E (conjJ T)).val := by
           simpa only [ZeroMemClass.coe_zero] using
             Subtype.coe_le_coe.mpr (map_nonneg E (hconjJ_nonneg hT))
         exact hconjJ_nonneg hE_nn)
     map_one' := Subtype.ext <| by
-      change conjJ (E (conjJ 1)).1 = 1
+      change conjJ (E (conjJ 1)).val = 1
       rw [hconjJ_one, map_one E, OneMemClass.coe_one, hconjJ_one]
     map_mul_left' := fun b T ↦ Subtype.ext <| by
-      change conjJ (E (conjJ (b.1 * T))).1 = b.1 * conjJ (E (conjJ T)).1
+      change conjJ (E (conjJ (b.val * T))).val = b.val * conjJ (E (conjJ T)).val
       rw [hconjJ_mul]
-      have h1 : (E (conjJ b.1 * conjJ T)).1 = conjJ b.1 * (E (conjJ T)).1 :=
-        congrArg Subtype.val (E.map_mul_left ⟨conjJ b.1, hmem_M b.2⟩ (conjJ T))
+      have h1 : (E (conjJ b.val * conjJ T)).val = conjJ b.val * (E (conjJ T)).val :=
+        congrArg Subtype.val (E.map_mul_left ⟨conjJ b.val, hmem_M b.property⟩ (conjJ T))
       rw [h1, hconjJ_mul, hconjJ_inv]
     map_mul_right' := fun T b ↦ Subtype.ext <| by
-      change conjJ (E (conjJ (T * b.1))).1 = conjJ (E (conjJ T)).1 * b.1
+      change conjJ (E (conjJ (T * b.val))).val = conjJ (E (conjJ T)).val * b.val
       rw [hconjJ_mul]
-      have h1 : (E (conjJ T * conjJ b.1)).1 = (E (conjJ T)).1 * conjJ b.1 :=
-        congrArg Subtype.val (E.map_mul_right (conjJ T) ⟨conjJ b.1, hmem_M b.2⟩)
+      have h1 : (E (conjJ T * conjJ b.val)).val = (E (conjJ T)).val * conjJ b.val :=
+        congrArg Subtype.val (E.map_mul_right (conjJ T) ⟨conjJ b.val, hmem_M b.property⟩)
       rw [h1, hconjJ_mul, hconjJ_inv] }⟩
 
 end Permanence

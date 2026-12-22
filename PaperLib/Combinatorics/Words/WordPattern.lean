@@ -68,6 +68,11 @@ This module develops foundational word-pattern combinatorics on finite words (`L
   `List.repeatCount_wordDirectSumPow_of_pos`, `List.repeatCount_wordSkewSumPow_of_pos`,
   `List.get_wordDirectSumPow`, `List.get_wordSkewSumPow`: block sums, iterated powers, and
   block-indexing formulas.
+
+## References
+
+* Kyle Celano, Abigail Ollson, Niraj Velankar, Jun Yan, *An Erdős--Szekeres type result for
+  words with repeats*, arXiv:2510.23573 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

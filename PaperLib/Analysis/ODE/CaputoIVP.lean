@@ -62,6 +62,12 @@ $x(t) = x_0 + (I_{0^+}^\alpha (f \circ x))(t)$.
   extensions and agreement with unclamped solutions.
 - `ODE.solvesCaputoIVP_rpow_div_gamma_add_one`, `ODE.caputoIVPSolution_const_one`,
   `ODE.not_solvesCaputoIVP_const_zero_one`: domain-authentic positive and negative witnesses.
+
+## References
+
+* Sebastian Builes, Jhoana P Romero-Leiton, Leon A. Valencia, *A comparative study of three
+  mathematical approaches applied to the reversal of AMR*, arXiv:2411.05235 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -883,39 +889,39 @@ private lemma iccCurve_of_mem {T : ℝ} (hT : 0 ≤ T) (u : C(Icc 0 T, ℝ)) {t 
 
 private noncomputable def volterraPicardOp {α T : ℝ} (hα : 0 < α) (hT : 0 ≤ T) {f : ℝ → ℝ}
     (hf_cont : Continuous f) (x₀ : ℝ) (u : C(Icc 0 T, ℝ)) : C(Icc 0 T, ℝ) where
-  toFun t := x₀ + riemannLiouvilleIntegral α 0 (f ∘ iccCurve hT u) t.1
+  toFun t := x₀ + riemannLiouvilleIntegral α 0 (f ∘ iccCurve hT u) t.val
   continuous_toFun := by
     have hcomp : ContinuousOn (f ∘ iccCurve hT u) (Icc 0 T) :=
       (hf_cont.comp (continuous_iccCurve hT u)).continuousOn
     exact (continuousOn_const.add
       (continuousOn_riemannLiouvilleIntegral hα hT hcomp)).comp_continuous
-        continuous_subtype_val Subtype.prop
+        continuous_subtypeVal Subtype.prop
 
 @[simp]
 private lemma volterraPicardOp_apply {α T : ℝ} (hα : 0 < α) (hT : 0 ≤ T) {f : ℝ → ℝ}
     (hf_cont : Continuous f) (x₀ : ℝ) (u : C(Icc 0 T, ℝ)) (t : Icc 0 T) :
     volterraPicardOp hα hT hf_cont x₀ u t =
-      x₀ + riemannLiouvilleIntegral α 0 (f ∘ iccCurve hT u) t.1 := rfl
+      x₀ + riemannLiouvilleIntegral α 0 (f ∘ iccCurve hT u) t.val := rfl
 
 private noncomputable def bieleckiScale {T : ℝ} (lam : ℝ) (u : C(Icc 0 T, ℝ)) :
     C(Icc 0 T, ℝ) where
-  toFun t := Real.exp (lam * t.1) * u t
+  toFun t := Real.exp (lam * t.val) * u t
   continuous_toFun :=
-    ((Real.continuous_exp.comp (continuous_const.mul continuous_subtype_val)).mul u.continuous)
+    ((Real.continuous_exp.comp (continuous_const.mul continuous_subtypeVal)).mul u.continuous)
 
 @[simp]
 private lemma bieleckiScale_apply {T : ℝ} (lam : ℝ) (u : C(Icc 0 T, ℝ)) (t : Icc 0 T) :
-    bieleckiScale lam u t = Real.exp (lam * t.1) * u t := rfl
+    bieleckiScale lam u t = Real.exp (lam * t.val) * u t := rfl
 
 private noncomputable def bieleckiUnscale {T : ℝ} (lam : ℝ) (u : C(Icc 0 T, ℝ)) :
     C(Icc 0 T, ℝ) where
-  toFun t := Real.exp (-(lam * t.1)) * u t
+  toFun t := Real.exp (-(lam * t.val)) * u t
   continuous_toFun := ((Real.continuous_exp.comp
-    (continuous_const.mul continuous_subtype_val).neg).mul u.continuous)
+    (continuous_const.mul continuous_subtypeVal).neg).mul u.continuous)
 
 @[simp]
 private lemma bieleckiUnscale_apply {T : ℝ} (lam : ℝ) (u : C(Icc 0 T, ℝ)) (t : Icc 0 T) :
-    bieleckiUnscale lam u t = Real.exp (-(lam * t.1)) * u t := rfl
+    bieleckiUnscale lam u t = Real.exp (-(lam * t.val)) * u t := rfl
 
 private lemma bieleckiScale_unscale {T : ℝ} (lam : ℝ) (u : C(Icc 0 T, ℝ)) :
     bieleckiScale lam (bieleckiUnscale lam u) = u := by
@@ -931,8 +937,8 @@ private noncomputable def bieleckiOp {α T : ℝ} (hα : 0 < α) (hT : 0 ≤ T) 
 private lemma bieleckiOp_apply {α T : ℝ} (hα : 0 < α) (hT : 0 ≤ T) {f : ℝ → ℝ}
     (hf_cont : Continuous f) (x₀ lam : ℝ) (u : C(Icc 0 T, ℝ)) (t : Icc 0 T) :
     bieleckiOp hα hT hf_cont x₀ lam u t =
-      Real.exp (-(lam * t.1)) *
-        (x₀ + riemannLiouvilleIntegral α 0 (f ∘ iccCurve hT (bieleckiScale lam u)) t.1) := rfl
+      Real.exp (-(lam * t.val)) *
+        (x₀ + riemannLiouvilleIntegral α 0 (f ∘ iccCurve hT (bieleckiScale lam u)) t.val) := rfl
 
 private lemma bieleckiScale_iterate_bieleckiOp {α T : ℝ} (hα : 0 < α) (hT : 0 ≤ T)
     {f : ℝ → ℝ} (hf_cont : Continuous f) (x₀ lam : ℝ) (u : C(Icc 0 T, ℝ)) (n : ℕ) :
@@ -966,39 +972,39 @@ private lemma contractingWith_bieleckiOp {α L T : ℝ} (hα : 0 < α) (hT : 0 �
     ContinuousMap.dist_le (mul_nonneg (by norm_num) dist_nonneg)]
   intro t
   have hcomp_cont : ∀ w : C(Icc 0 T, ℝ),
-      ContinuousOn (f ∘ iccCurve hT (bieleckiScale lam w)) (Icc 0 t.1) := fun w ↦
+      ContinuousOn (f ∘ iccCurve hT (bieleckiScale lam w)) (Icc 0 t.val) := fun w ↦
     (hf_cont.comp (continuous_iccCurve hT _)).continuousOn
-  have hrl_u : RiemannLiouvilleIntegrable α 0 (f ∘ iccCurve hT (bieleckiScale lam u)) t.1 :=
+  have hrl_u : RiemannLiouvilleIntegrable α 0 (f ∘ iccCurve hT (bieleckiScale lam u)) t.val :=
     ContinuousOn.riemannLiouvilleIntegrable hα (hcomp_cont u)
-  have hrl_v : RiemannLiouvilleIntegrable α 0 (f ∘ iccCurve hT (bieleckiScale lam v)) t.1 :=
+  have hrl_v : RiemannLiouvilleIntegrable α 0 (f ∘ iccCurve hT (bieleckiScale lam v)) t.val :=
     ContinuousOn.riemannLiouvilleIntegrable hα (hcomp_cont v)
   have hdiff_eq :
       bieleckiOp hα hT hf_cont x₀ lam u t - bieleckiOp hα hT hf_cont x₀ lam v t =
-        Real.exp (-(lam * t.1)) *
+        Real.exp (-(lam * t.val)) *
           riemannLiouvilleIntegral α 0
             (f ∘ iccCurve hT (bieleckiScale lam u) -
-              f ∘ iccCurve hT (bieleckiScale lam v)) t.1 := by
+              f ∘ iccCurve hT (bieleckiScale lam v)) t.val := by
     simp only [bieleckiOp_apply]
     rw [← mul_sub, add_sub_add_left_eq_sub, riemannLiouvilleIntegral_sub hrl_u hrl_v]
-  have hdom_cont : ContinuousOn (fun s ↦ L' * dist u v * Real.exp (lam * s)) (Icc 0 t.1) :=
+  have hdom_cont : ContinuousOn (fun s ↦ L' * dist u v * Real.exp (lam * s)) (Icc 0 t.val) :=
     continuousOn_const.mul
       (Real.continuous_exp.comp (continuous_const.mul continuous_id)).continuousOn
   have hdom_int : IntegrableOn
-      (fun s ↦ ((t.1 - s) ^ (α - 1) / Real.Gamma α) * (L' * dist u v * Real.exp (lam * s)))
-      (Ioo 0 t.1) := by
+      (fun s ↦ ((t.val - s) ^ (α - 1) / Real.Gamma α) * (L' * dist u v * Real.exp (lam * s)))
+      (Ioo 0 t.val) := by
     simpa [smul_eq_mul] using ContinuousOn.riemannLiouvilleIntegrable hα hdom_cont
   have hle_int : |riemannLiouvilleIntegral α 0
         (f ∘ iccCurve hT (bieleckiScale lam u) -
-          f ∘ iccCurve hT (bieleckiScale lam v)) t.1| ≤
-      ∫ s in Ioo 0 t.1,
-        ((t.1 - s) ^ (α - 1) / Real.Gamma α) * (L' * dist u v * Real.exp (lam * s)) := by
+          f ∘ iccCurve hT (bieleckiScale lam v)) t.val| ≤
+      ∫ s in Ioo 0 t.val,
+        ((t.val - s) ^ (α - 1) / Real.Gamma α) * (L' * dist u v * Real.exp (lam * s)) := by
     rw [← Real.norm_eq_abs, riemannLiouvilleIntegral_def]
     refine norm_integral_le_of_norm_le hdom_int ?_
     filter_upwards [ae_restrict_mem measurableSet_Ioo] with s hs
-    have hts : 0 < t.1 - s := sub_pos.mpr hs.2
-    have hk_nn : 0 ≤ (t.1 - s) ^ (α - 1) / Real.Gamma α :=
+    have hts : 0 < t.val - s := sub_pos.mpr hs.2
+    have hk_nn : 0 ≤ (t.val - s) ^ (α - 1) / Real.Gamma α :=
       div_nonneg (Real.rpow_nonneg hts.le _) hG.le
-    have hs_cc : s ∈ Icc 0 T := ⟨hs.1.le, hs.2.le.trans t.2.2⟩
+    have hs_cc : s ∈ Icc 0 T := ⟨hs.1.le, hs.2.le.trans t.property.2⟩
     have hpt_le : |(f ∘ iccCurve hT (bieleckiScale lam u) -
           f ∘ iccCurve hT (bieleckiScale lam v)) s| ≤
         L' * dist u v * Real.exp (lam * s) := by
@@ -1018,30 +1024,31 @@ private lemma contractingWith_bieleckiOp {α L T : ℝ} (hα : 0 < α) (hT : 0 �
         _ = L' * dist u v * Real.exp (lam * s) := by ring
     simp only [smul_eq_mul, Real.norm_eq_abs, abs_mul, abs_of_nonneg hk_nn]
     exact mul_le_mul_of_nonneg_left hpt_le hk_nn
-  have hint_eq : ∫ s in Ioo 0 t.1,
-        ((t.1 - s) ^ (α - 1) / Real.Gamma α) * (L' * dist u v * Real.exp (lam * s)) =
+  have hint_eq : ∫ s in Ioo 0 t.val,
+        ((t.val - s) ^ (α - 1) / Real.Gamma α) * (L' * dist u v * Real.exp (lam * s)) =
       (L' * dist u v) *
-        ((Real.Gamma α)⁻¹ * ∫ s in Ioo 0 t.1, (t.1 - s) ^ (α - 1) * Real.exp (lam * s)) := by
+        ((Real.Gamma α)⁻¹ * ∫ s in Ioo 0 t.val, (t.val - s) ^ (α - 1) * Real.exp (lam * s)) := by
     have hcongr : (fun s : ℝ ↦
-          ((t.1 - s) ^ (α - 1) / Real.Gamma α) * (L' * dist u v * Real.exp (lam * s))) =
+          ((t.val - s) ^ (α - 1) / Real.Gamma α) * (L' * dist u v * Real.exp (lam * s))) =
         fun s : ℝ ↦ (L' * dist u v * (Real.Gamma α)⁻¹) *
-          ((t.1 - s) ^ (α - 1) * Real.exp (lam * s)) := by
+          ((t.val - s) ^ (α - 1) * Real.exp (lam * s)) := by
       ext s; simp only [div_eq_mul_inv]; ring
     rw [hcongr, integral_const_mul]
     ring
-  have hconv_le := inv_gamma_mul_integral_rpow_mul_exp_le hα hlam_pos t.2.1
+  have hconv_le := inv_gamma_mul_integral_rpow_mul_exp_le hα hlam_pos t.property.1
   rw [Real.dist_eq, hdiff_eq, abs_mul, abs_of_pos (Real.exp_pos _)]
-  calc Real.exp (-(lam * t.1)) *
+  calc Real.exp (-(lam * t.val)) *
         |riemannLiouvilleIntegral α 0
           (f ∘ iccCurve hT (bieleckiScale lam u) -
-            f ∘ iccCurve hT (bieleckiScale lam v)) t.1|
-      ≤ Real.exp (-(lam * t.1)) *
-          ((L' * dist u v) * (lam ^ (-α) * Real.exp (lam * t.1))) := by
+            f ∘ iccCurve hT (bieleckiScale lam v)) t.val|
+      ≤ Real.exp (-(lam * t.val)) *
+          ((L' * dist u v) * (lam ^ (-α) * Real.exp (lam * t.val))) := by
         gcongr
         exact hle_int.trans (hint_eq.symm ▸ mul_le_mul_of_nonneg_left hconv_le (by positivity))
     _ = (L' * lam ^ (-α)) * dist u v := by
-        calc Real.exp (-(lam * t.1)) * ((L' * dist u v) * (lam ^ (-α) * Real.exp (lam * t.1)))
-            = (L' * lam ^ (-α)) * dist u v * (Real.exp (-(lam * t.1)) * Real.exp (lam * t.1)) := by
+        calc Real.exp (-(lam * t.val)) * ((L' * dist u v) * (lam ^ (-α) * Real.exp (lam * t.val)))
+            = (L' * lam ^ (-α)) * dist u v * (Real.exp (-(lam * t.val)) * Real.exp
+                (lam * t.val)) := by
               ring
           _ = (L' * lam ^ (-α)) * dist u v := by
               rw [← Real.exp_add, neg_add_cancel, Real.exp_zero, mul_one]
@@ -1082,7 +1089,7 @@ theorem exists_tendsto_picardIterates_Icc {α L T : ℝ} {f : ℝ → ℝ} (hα 
   refine ⟨x, hx_cont, hx0, hx_eq, ?_⟩
   intro P y₀ hy₀ ε hε
   let y₀_map : C(Icc 0 T, ℝ) :=
-    ⟨fun t ↦ y₀ t.1, hy₀.comp_continuous continuous_subtype_val Subtype.prop⟩
+    ⟨fun t ↦ y₀ t.val, hy₀.comp_continuous continuous_subtypeVal Subtype.prop⟩
   have hiter_eq : ∀ n : ℕ, ∀ t (ht : t ∈ Icc 0 T),
       P^[n] y₀ t = (volterraPicardOp hα hT hf_cont x₀)^[n] y₀_map ⟨t, ht⟩ := by
     intro n

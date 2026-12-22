@@ -54,6 +54,11 @@ and the closed-form formula on the open upper half-plane (`Convex.upperHalfPlane
   `Metric.isAsymmetricWeakMetric_funkSubDist_unitDisk`: intersection maximum formula, boundary
   blow-up and reverse boundedness, unboundedness on proper domains, upper half-plane formula, and
   concrete witnesses.
+
+## References
+
+* Athanase Papadopoulos, Marc Troyanov, *Weak Finsler Strutures and the Funk Metric*,
+  arXiv:0804.0705 (2008) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -484,22 +489,22 @@ theorem funkDist_of_not_euclideanRay_subset {Ω : Set E} {x y : E} (hxy : x ≠ 
   classical simp [funkDist_def, hxy, hray]
 
 /-- Subtype-restricted real-valued Funk distance on $\Omega$. -/
-noncomputable def funkSubDist (Ω : Set E) (x y : Ω) : ℝ := funkDist Ω x.1 y.1
+noncomputable def funkSubDist (Ω : Set E) (x y : Ω) : ℝ := funkDist Ω x.val y.val
 
-lemma funkSubDist_def (Ω : Set E) : funkSubDist Ω = fun x y : Ω ↦ funkDist Ω x.1 y.1 := rfl
+lemma funkSubDist_def (Ω : Set E) : funkSubDist Ω = fun x y : Ω ↦ funkDist Ω x.val y.val := rfl
 
 @[simp, grind =]
-lemma funkSubDist_apply (Ω : Set E) (x y : Ω) : funkSubDist Ω x y = funkDist Ω x.1 y.1 := rfl
+lemma funkSubDist_apply (Ω : Set E) (x y : Ω) : funkSubDist Ω x y = funkDist Ω x.val y.val := rfl
 
 /-- Subtype-restricted $\mathbb{R}_{\ge 0}^\infty$-valued Funk distance on $\Omega$. -/
-noncomputable def funkEDist (Ω : Set E) (x y : Ω) : ℝ≥0∞ := ENNReal.ofReal (funkDist Ω x.1 y.1)
+noncomputable def funkEDist (Ω : Set E) (x y : Ω) : ℝ≥0∞ := ENNReal.ofReal (funkDist Ω x.val y.val)
 
 lemma funkEDist_def (Ω : Set E) :
-    funkEDist Ω = fun x y : Ω ↦ ENNReal.ofReal (funkDist Ω x.1 y.1) := rfl
+    funkEDist Ω = fun x y : Ω ↦ ENNReal.ofReal (funkDist Ω x.val y.val) := rfl
 
 @[simp, grind =]
 lemma funkEDist_apply (Ω : Set E) (x y : Ω) :
-    funkEDist Ω x y = ENNReal.ofReal (funkDist Ω x.1 y.1) := rfl
+    funkEDist Ω x y = ENNReal.ofReal (funkDist Ω x.val y.val) := rfl
 
 private lemma funkDist_eq_log_radialExtent_div {Ω : Set E} (hopen : IsOpen Ω)
     (hconv : Convex ℝ Ω) {x y : E} (hx : x ∈ Ω) (hy : y ∈ Ω)
@@ -686,8 +691,9 @@ theorem isQuasiPseudometric_funkSubDist {Ω : Set E} (hopen : IsOpen Ω) (hconv 
     QuasiUniformity.IsQuasiPseudometric (funkSubDist Ω) :=
   QuasiUniformity.isQuasiPseudometric_iff.mpr
     ⟨QuasiUniformity.isPremetric_iff.mpr
-      ⟨fun x y ↦ funkDist_nonneg hopen hconv x.2 y.2, fun x ↦ funkDist_self Ω x.1⟩,
-     fun x y z ↦ funkDist_triangle hopen hconv x.2 y.2 z.2⟩
+      ⟨fun x y ↦ funkDist_nonneg hopen hconv x.property y.property,
+        fun x ↦ funkDist_self Ω x.val⟩,
+     fun x y z ↦ funkDist_triangle hopen hconv x.property y.property z.property⟩
 
 /-- On an open convex set $\Omega$, `funkEDist Ω` is an extended weak metric. -/
 theorem isWeakEMetric_funkEDist {Ω : Set E} (hopen : IsOpen Ω) (hconv : Convex ℝ Ω) :
@@ -701,7 +707,7 @@ theorem isFinite_funkEDist (Ω : Set E) : IsWeakEMetric.IsFinite (funkEDist Ω) 
 /-- On an open convex set $\Omega$, `(funkEDist Ω x y).toReal = funkSubDist Ω x y`. -/
 theorem toReal_funkEDist {Ω : Set E} (hopen : IsOpen Ω) (hconv : Convex ℝ Ω) (x y : Ω) :
     (funkEDist Ω x y).toReal = funkSubDist Ω x y :=
-  ENNReal.toReal_ofReal (funkDist_nonneg hopen hconv x.2 y.2)
+  ENNReal.toReal_ofReal (funkDist_nonneg hopen hconv x.property y.property)
 
 /-! ### 4. Funk Balls and Spheres in $\Omega$ -/
 
@@ -954,9 +960,9 @@ theorem funkDist_bounds_of_ball_subset_of_subset_ball {Ω : Set E} (hopen : IsOp
 
 private lemma exists_ball_and_superset_ball {X : Type*} [PseudoMetricSpace X] {Ω : Set X}
     (hopen : IsOpen Ω) (hbdd : Bornology.IsBounded Ω) (x : Ω) :
-    ∃ r R : ℝ, 0 < r ∧ r ≤ R ∧ Metric.ball x.1 r ⊆ Ω ∧ Ω ⊆ Metric.ball x.1 R := by
-  obtain ⟨r, hr_pos, hball⟩ := Metric.isOpen_iff.mp hopen x.1 x.2
-  obtain ⟨R₀, hR₀⟩ := hbdd.subset_closedBall x.1
+    ∃ r R : ℝ, 0 < r ∧ r ≤ R ∧ Metric.ball x.val r ⊆ Ω ∧ Ω ⊆ Metric.ball x.val R := by
+  obtain ⟨r, hr_pos, hball⟩ := Metric.isOpen_iff.mp hopen x.val x.property
+  obtain ⟨R₀, hR₀⟩ := hbdd.subset_closedBall x.val
   set R := max r (|R₀| + 1)
   refine ⟨r, R, hr_pos, le_max_left _ _, hball, fun z hz ↦ ?_⟩
   exact Metric.mem_ball.mpr ((hR₀ hz).trans_lt
@@ -969,12 +975,13 @@ theorem isWeakMetric_funkSubDist {Ω : Set E} (hopen : IsOpen Ω) (hconv : Conve
   refine ⟨isQuasiPseudometric_funkSubDist hopen hconv, fun x y h0 ↦ ?_⟩
   obtain ⟨r, R, hr_pos, hrR, _, hsub⟩ := exists_ball_and_superset_ball hopen hbdd x
   have hR_pos : 0 < R := hr_pos.trans_le hrR
-  have hlow := neg_log_one_sub_div_le_funkDist hopen hconv hsub x.2 y.2
+  have hlow := neg_log_one_sub_div_le_funkDist hopen hconv hsub x.property y.property
   rw [funkSubDist_apply] at h0; rw [h0] at hlow
   by_contra hne
-  have hyx_pos : 0 < ‖y.1 - x.1‖ :=
+  have hyx_pos : 0 < ‖y.val - x.val‖ :=
     norm_pos_iff.mpr (sub_ne_zero.mpr (Subtype.coe_ne_coe.mpr (Ne.symm hne)))
-  have hyx_lt : ‖y.1 - x.1‖ < R := by simpa [Metric.mem_ball, dist_eq_norm] using hsub y.2
+  have hyx_lt : ‖y.val - x.val‖ < R := by
+    simpa [Metric.mem_ball, dist_eq_norm] using hsub y.property
   linarith [Real.log_neg (sub_pos.mpr ((div_lt_one hR_pos).mpr hyx_lt))
     (sub_lt_self 1 (div_pos hyx_pos hR_pos))]
 
@@ -996,12 +1003,13 @@ theorem weakMetricTopology_funkSubDist_eq {Ω : Set E} (hopen : IsOpen Ω) (hcon
     have hexp_lt : Real.exp (-η) < 1 := Real.exp_lt_one_iff.mpr (by linarith)
     set δ := r * (1 - Real.exp (-η))
     refine ⟨δ, mul_pos hr_pos (sub_pos.mpr hexp_lt), fun y hy ↦ ?_⟩
-    have hdist : ‖y.1 - x.1‖ < δ := by
+    have hdist : ‖y.val - x.val‖ < δ := by
       simpa [QuasiUniformity.mem_forwardOpenBall, Subtype.dist_eq, dist_eq_norm, norm_sub_rev]
         using hy
     have hδ_lt_r : δ < r := mul_lt_of_lt_one_right hr_pos (sub_lt_self 1 (Real.exp_pos (-η)))
-    have hup := funkDist_le_neg_log_one_sub_div hopen hconv hball_r y.2 (hdist.trans hδ_lt_r)
-    have hdiv : ‖y.1 - x.1‖ / r < 1 - Real.exp (-η) :=
+    have hup :=
+      funkDist_le_neg_log_one_sub_div hopen hconv hball_r y.property (hdist.trans hδ_lt_r)
+    have hdiv : ‖y.val - x.val‖ / r < 1 - Real.exp (-η) :=
       (div_lt_iff₀' hr_pos).mpr (by dsimp [δ] at hdist; linarith)
     have hlog := Real.log_lt_log (Real.exp_pos (-η)) (by linarith : Real.exp (-η) < 1 - _)
     rw [Real.log_exp] at hlog
@@ -1015,14 +1023,15 @@ theorem weakMetricTopology_funkSubDist_eq {Ω : Set E} (hopen : IsOpen Ω) (hcon
     have h1_lt : 1 - ε' / R < 1 := sub_lt_self 1 (div_pos hε'_pos hR_pos)
     set η := -Real.log (1 - ε' / R)
     refine ⟨η, by dsimp [η]; linarith [Real.log_neg h1_pos h1_lt], fun y hy ↦ ?_⟩
-    have hlow := neg_log_one_sub_div_le_funkDist hopen hconv hball_R x.2 y.2
-    have hy' : funkDist Ω x.1 y.1 < η := by
+    have hlow := neg_log_one_sub_div_le_funkDist hopen hconv hball_R x.property y.property
+    have hy' : funkDist Ω x.val y.val < η := by
       simpa [QuasiUniformity.mem_forwardOpenBall, funkSubDist_apply] using hy
-    have hyR : ‖y.1 - x.1‖ < R := by simpa [Metric.mem_ball, dist_eq_norm] using hball_R y.2
-    have hsub_lt : 1 - ε' / R < 1 - ‖y.1 - x.1‖ / R :=
+    have hyR : ‖y.val - x.val‖ < R := by
+      simpa [Metric.mem_ball, dist_eq_norm] using hball_R y.property
+    have hsub_lt : 1 - ε' / R < 1 - ‖y.val - x.val‖ / R :=
       (Real.log_lt_log_iff h1_pos (sub_pos.mpr ((div_lt_one hR_pos).mpr hyR))).mp
         (by dsimp [η] at hy'; linarith)
-    have hnorm_lt : ‖y.1 - x.1‖ < ε' := (div_lt_div_iff_of_pos_right hR_pos).mp (by linarith)
+    have hnorm_lt : ‖y.val - x.val‖ < ε' := (div_lt_div_iff_of_pos_right hR_pos).mp (by linarith)
     exact QuasiUniformity.mem_forwardOpenBall.mpr (by
       rw [Subtype.dist_eq, dist_eq_norm, norm_sub_rev]
       exact hnorm_lt.trans_le (min_le_left ε (R / 2)))
@@ -1039,13 +1048,14 @@ theorem weakMetricTopology_dualPremetric_funkSubDist_eq {Ω : Set E} (hopen : Is
   · obtain ⟨r, _, hr_pos, _, hball_r, _⟩ := exists_ball_and_superset_ball hopen hbdd x
     set δ := r * (Real.exp η - 1)
     refine ⟨δ, mul_pos hr_pos (sub_pos.mpr (Real.one_lt_exp_iff.mpr hη)), fun y hy ↦ ?_⟩
-    have hdist : ‖y.1 - x.1‖ < δ := by
+    have hdist : ‖y.val - x.val‖ < δ := by
       simpa [QuasiUniformity.mem_forwardOpenBall, Subtype.dist_eq, dist_eq_norm, norm_sub_rev]
         using hy
-    have hup := funkDist_le_log_one_add_div hopen hconv hr_pos hball_r y.2
-    have hdiv : ‖y.1 - x.1‖ / r < Real.exp η - 1 :=
+    have hup := funkDist_le_log_one_add_div hopen hconv hr_pos hball_r y.property
+    have hdiv : ‖y.val - x.val‖ / r < Real.exp η - 1 :=
       (div_lt_iff₀' hr_pos).mpr (by dsimp [δ] at hdist; linarith)
-    have hlog := Real.log_lt_log (by positivity) (by linarith : 1 + ‖y.1 - x.1‖ / r < Real.exp η)
+    have hlog := Real.log_lt_log (by positivity)
+      (by linarith : 1 + ‖y.val - x.val‖ / r < Real.exp η)
     rw [Real.log_exp] at hlog
     exact QuasiUniformity.mem_forwardOpenBall.mpr (by
       rw [QuasiUniformity.dualPremetric_apply, funkSubDist_apply]; exact hup.trans_lt hlog)
@@ -1053,11 +1063,11 @@ theorem weakMetricTopology_dualPremetric_funkSubDist_eq {Ω : Set E} (hopen : Is
     have hR_pos : 0 < R := hr_pos.trans_le hrR
     set η := Real.log (1 + ε / R)
     refine ⟨η, Real.log_pos (lt_add_of_pos_right 1 (div_pos hε hR_pos)), fun y hy ↦ ?_⟩
-    have hlow := log_one_add_div_le_funkDist hopen hconv hball_R x.2 y.2
-    have hy' : funkDist Ω y.1 x.1 < η := by
+    have hlow := log_one_add_div_le_funkDist hopen hconv hball_R x.property y.property
+    have hy' : funkDist Ω y.val x.val < η := by
       simpa [QuasiUniformity.mem_forwardOpenBall, QuasiUniformity.dualPremetric_apply,
         funkSubDist_apply] using hy
-    have h1_lt : 1 + ‖y.1 - x.1‖ / R < 1 + ε / R :=
+    have h1_lt : 1 + ‖y.val - x.val‖ / R < 1 + ε / R :=
       (Real.log_lt_log_iff (by positivity) (by positivity)).mp (hlow.trans_lt hy')
     exact QuasiUniformity.mem_forwardOpenBall.mpr (by
       rw [Subtype.dist_eq, dist_eq_norm, norm_sub_rev]
@@ -1163,7 +1173,7 @@ theorem funkDist_tendsto_atTop_and_bddAbove_of_tendsto_frontier {Ω : Set E} (ho
 metric on $\Omega \times \Omega$. -/
 theorem not_bddAbove_range_funkDist {Ω : Set E} (hne : Ω.Nonempty) (hopen : IsOpen Ω)
     (hconv : Convex ℝ Ω) (hne_univ : Ω ≠ Set.univ) :
-    ¬ BddAbove (Set.range fun p : Ω × Ω ↦ funkDist Ω p.1.1 p.2.1) := by
+    ¬ BddAbove (Set.range fun p : Ω × Ω ↦ funkDist Ω p.1.val p.2.val) := by
   obtain ⟨x, hx⟩ := hne
   have hex_not : ∃ z : E, z ∉ Ω := by
     by_contra hall; push Not at hall; exact hne_univ (eq_univ_of_forall hall)
@@ -1226,10 +1236,10 @@ theorem not_isSymmetric_funkEDist_upperHalfPlane :
   let p : Convex.upperHalfPlane := ⟨WithLp.toLp 2 ![0, 2], by simp⟩
   let q : Convex.upperHalfPlane := ⟨WithLp.toLp 2 ![0, 1], by simp⟩
   have heq := hsym p q
-  rw [funkEDist_apply, funkEDist_apply, funkDist_upperHalfPlane p.2 q.2,
-    funkDist_upperHalfPlane q.2 p.2] at heq
-  have hp1 : p.1 1 = 2 := rfl
-  have hq1 : q.1 1 = 1 := rfl
+  rw [funkEDist_apply, funkEDist_apply, funkDist_upperHalfPlane p.property q.property,
+    funkDist_upperHalfPlane q.property p.property] at heq
+  have hp1 : p.val 1 = 2 := rfl
+  have hq1 : q.val 1 = 1 := rfl
   rw [hp1, hq1] at heq
   have hlog2 : 0 < Real.log 2 := Real.log_pos one_lt_two
   rw [div_one, max_eq_left hlog2.le,
@@ -1244,13 +1254,13 @@ theorem not_isWeaklySeparating_funkEDist_upperHalfPlane :
   intro hsep
   let p : Convex.upperHalfPlane := ⟨WithLp.toLp 2 ![0, 1], by simp⟩
   let q : Convex.upperHalfPlane := ⟨WithLp.toLp 2 ![1, 1], by simp⟩
-  have hp1 : p.1 1 = 1 := rfl
-  have hq1 : q.1 1 = 1 := rfl
+  have hp1 : p.val 1 = 1 := rfl
+  have hq1 : q.val 1 = 1 := rfl
   have hpq : funkEDist Convex.upperHalfPlane p q = 0 := by
-    rw [funkEDist_apply, funkDist_upperHalfPlane p.2 q.2, hp1, hq1]; simp
+    rw [funkEDist_apply, funkDist_upperHalfPlane p.property q.property, hp1, hq1]; simp
   have hqp : funkEDist Convex.upperHalfPlane q p = 0 := by
-    rw [funkEDist_apply, funkDist_upperHalfPlane q.2 p.2, hq1, hp1]; simp
-  have h0 := congr_arg (fun v : Convex.upperHalfPlane ↦ v.1 0)
+    rw [funkEDist_apply, funkDist_upperHalfPlane q.property p.property, hq1, hp1]; simp
+  have h0 := congr_arg (fun v : Convex.upperHalfPlane ↦ v.val 0)
     (hsep.eq_of_eq_zero_of_eq_zero hpq hqp)
   simp [p, q] at h0
 
@@ -1273,16 +1283,18 @@ theorem isAsymmetricWeakMetric_funkSubDist_unitDisk :
   let p : D := ⟨0, Metric.mem_ball_self zero_lt_one⟩
   let q : D := ⟨v, by rw [Metric.mem_ball, dist_zero_right, hv_norm]; norm_num⟩
   refine ⟨p, q, ?_⟩
-  have hmink_pq : Convex.minkowskiFun D p.1 (q.1 - p.1) = ENNReal.ofReal (1 / 2) := by
+  have hmink_pq : Convex.minkowskiFun D p.val (q.val - p.val) = ENNReal.ofReal (1 / 2) := by
     rw [Convex.minkowskiFun_ball_center 0 zero_lt_one, sub_zero, div_one, hv_norm]
-  have hmink_qp : Convex.minkowskiFun D p.1 (p.1 - q.1) = ENNReal.ofReal (1 / 2) := by
+  have hmink_qp : Convex.minkowskiFun D p.val (p.val - q.val) = ENNReal.ofReal (1 / 2) := by
     rw [Convex.minkowskiFun_ball_center 0 zero_lt_one, zero_sub, norm_neg, div_one, hv_norm]
   have hpq : funkSubDist D p q = Real.log 2 := by
-    rw [funkSubDist_apply, funkDist_eq_neg_log_one_sub Metric.isOpen_ball (convex_ball 0 1) p.2 q.2,
+    rw [funkSubDist_apply,
+      funkDist_eq_neg_log_one_sub Metric.isOpen_ball (convex_ball 0 1) p.property q.property,
       hmink_pq, ENNReal.toReal_ofReal (by norm_num),
       show (1 : ℝ) - 1 / 2 = 2⁻¹ by norm_num, Real.log_inv, neg_neg]
   have hqp : funkSubDist D q p = Real.log (3 / 2) := by
-    rw [funkSubDist_apply, funkDist_eq_log_one_add Metric.isOpen_ball (convex_ball 0 1) p.2 q.2,
+    rw [funkSubDist_apply,
+      funkDist_eq_log_one_add Metric.isOpen_ball (convex_ball 0 1) p.property q.property,
       hmink_qp, ENNReal.toReal_ofReal (by norm_num)]
     norm_num
   rw [hpq, hqp]

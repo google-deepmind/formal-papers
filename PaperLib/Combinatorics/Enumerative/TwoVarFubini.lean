@@ -36,6 +36,11 @@ Jang, Kwon, and Kim (2018), *Proc. Jangjeon Math. Soc.* 21(1), 5--22.
   the $\lambda \to 0$ limit.
 - `Combinatorics.exists_twoVarFubini_witness`: non-vacuity, separation, and real
   generating-function witness.
+
+## References
+
+* Taekyun Kim, Dae San Kim, *Spivey-type recurrence relation for fully degenerate Bell
+  polynomials*, arXiv:2509.05761 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

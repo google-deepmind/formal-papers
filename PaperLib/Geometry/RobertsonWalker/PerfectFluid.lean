@@ -13,7 +13,12 @@ import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Curvature
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Einstein
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Polarization
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Bounds
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Family
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.OperatorTrace
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.RicciBounds
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Trace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Tensor
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.VectorSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Weyl.Basic
@@ -65,6 +70,9 @@ non-Einstein perfect fluid with $R = 12 + 6 e^{-2t}$).
 - B. O'Neill, *Semi-Riemannian Geometry*, Academic Press, 1983, Chapter 7 (Corollary 43) and
   Chapter 12 (Robertson–Walker spacetimes).
 - J. M. Lee, *Introduction to Riemannian Manifolds*, 2nd ed., Springer GTM 176, 2018, Chapter 7.
+* Soumendu Roy, Santu Dey, Arindam Bhattacharyya, *Geometrical structure in a perfect fluid
+  spacetime with conformal Ricci-Yamabe soliton*, arXiv:2105.11142 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -164,7 +172,7 @@ private lemma grwWarpedMetric_apply_unitTimeField
     (gF : ContMDiffRiemannianMetric JF ∞ EF (fun y : F ↦ TangentSpace JF y))
     (p : U × F) (u : TangentSpace (𝓘(ℝ, ℝ).prod JF) p) :
     grwWarpedMetric U f hf hf_pos gF p u (grwUnitTimeField (JF := JF) U F p) =
-      -NormedSpace.fromTangentSpace p.1.1
+      -NormedSpace.fromTangentSpace p.1.val
         (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) p.1 (tangentSpaceProdEquiv p u).1) := by
   rw [grwWarpedMetric_apply, tangentSpaceProdEquiv_grwUnitTimeField,
     fromTangentSpace_openRealUnitField]
@@ -378,30 +386,30 @@ end PerfectFluidCharacterization
 section ExpScale
 
 /-- Exponential scale factor $f(t) = e^t$ on the full open line `(⊤ : Opens ℝ)`. -/
-def expScale (t : (⊤ : Opens ℝ)) : ℝ := Real.exp t.1
+def expScale (t : (⊤ : Opens ℝ)) : ℝ := Real.exp t.val
 
 /-- Propositional unfolding of `expScale`. -/
-theorem expScale_def : expScale = fun t : (⊤ : Opens ℝ) ↦ Real.exp t.1 := by
+theorem expScale_def : expScale = fun t : (⊤ : Opens ℝ) ↦ Real.exp t.val := by
   funext t; rw [expScale]
 
 /-- Pointwise evaluation of `expScale`. -/
 @[simp, grind =]
-theorem expScale_apply (t : (⊤ : Opens ℝ)) : expScale t = Real.exp t.1 := by
+theorem expScale_apply (t : (⊤ : Opens ℝ)) : expScale t = Real.exp t.val := by
   rw [expScale]
 
 /-- Smoothness (`C^∞`) of the exponential scale factor `expScale`. -/
 theorem contMDiff_expScale : ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ) ∞ expScale :=
-  Real.contDiff_exp.contMDiff.comp contMDiff_subtype_val
+  Real.contDiff_exp.contMDiff.comp contMDiff_subtypeVal
 
 /-- Strict positivity of the exponential scale factor `expScale`. -/
-theorem expScale_pos (t : (⊤ : Opens ℝ)) : 0 < expScale t := Real.exp_pos t.1
+theorem expScale_pos (t : (⊤ : Opens ℝ)) : 0 < expScale t := Real.exp_pos t.val
 
 /-- The intrinsic time derivative of `expScale` equals `expScale`. -/
 @[simp, grind =]
 theorem timeDeriv_expScale (t : (⊤ : Opens ℝ)) :
     timeDeriv (⊤ : Opens ℝ) expScale t = expScale t := by
   rw [expScale_def]
-  change timeDeriv (⊤ : Opens ℝ) (Real.exp ∘ Subtype.val) t = Real.exp t.1
+  change timeDeriv (⊤ : Opens ℝ) (Real.exp ∘ Subtype.val) t = Real.exp t.val
   rw [timeDeriv_comp_subtypeVal (⊤ : Opens ℝ) Real.differentiableAt_exp, Real.deriv_exp]
 
 end ExpScale
@@ -619,7 +627,7 @@ theorem divVec_expSphereRWUnitField
   norm_num
 
 private lemma inv_exp_sq_eq (t : ℝ) : (Real.exp t ^ 2)⁻¹ = Real.exp (-2 * t) := by
-  rw [← Real.exp_nat_mul, ← Real.exp_neg]
+  rw [← Real.exp_natCast_mul, ← Real.exp_neg]
   congr 1
   ring
 
@@ -630,8 +638,8 @@ theorem ricciTensor_expSphereRWMetric
     (p : (⊤ : Opens ℝ) × Metric.sphere (0 : EuclideanSpace ℝ (Fin 4)) 1)
     (u v : TangentSpace (𝓘(ℝ, ℝ).prod (𝓡 3)) p) :
     expSphereRWMetric.leviCivitaConnection.ricciTensor p u v =
-      (3 + 2 * Real.exp (-2 * p.1.1)) * expSphereRWMetric p u v +
-        (2 * Real.exp (-2 * p.1.1)) *
+      (3 + 2 * Real.exp (-2 * p.1.val)) * expSphereRWMetric p u v +
+        (2 * Real.exp (-2 * p.1.val)) *
           (expSphereRWMetric p u (expSphereRWUnitField p) *
             expSphereRWMetric p v (expSphereRWUnitField p)) := by
   have hF : ∀ (y : Metric.sphere (0 : EuclideanSpace ℝ (Fin 4)) 1)
@@ -640,21 +648,22 @@ theorem ricciTensor_expSphereRWMetric
         (Metric.sphere (0 : EuclideanSpace ℝ (Fin 4)) 1)).ricciTensor y u₂ v₂ =
         (2 * (1 : ℝ)) * inner ℝ u₂ v₂ := fun y u₂ v₂ ↦ by
     rw [TauCeti.ricciTensor_sphere]
+    congr 1
     norm_num
   have h := grwWarpedMetric_ricciTensor_perfectFluid_of_ricciTensor_fiber
     (JF := 𝓡 3) (F := Metric.sphere (0 : EuclideanSpace ℝ (Fin 4)) 1)
     finrank_euclideanSpace_fin (⊤ : Opens ℝ) expScale contMDiff_expScale expScale_pos 1 hF p u v
   have htd : timeDeriv (⊤ : Opens ℝ) expScale = expScale := funext timeDeriv_expScale
-  have hs0 : Real.exp p.1.1 ≠ 0 := (Real.exp_pos p.1.1).ne'
+  have hs0 : Real.exp p.1.val ≠ 0 := (Real.exp_pos p.1.val).ne'
   have hA : (2 * 1 + expScale p.1 * timeDeriv ⊤ (timeDeriv ⊤ expScale) p.1 +
         2 * timeDeriv ⊤ expScale p.1 ^ 2) / expScale p.1 ^ 2 =
-      3 + 2 * Real.exp (-2 * p.1.1) := by
+      3 + 2 * Real.exp (-2 * p.1.val) := by
     rw [htd, timeDeriv_expScale, expScale_apply, ← inv_exp_sq_eq]
     field_simp [hs0]
     ring
   have hB : (2 * 1 + 2 * timeDeriv ⊤ expScale p.1 ^ 2 -
         2 * expScale p.1 * timeDeriv ⊤ (timeDeriv ⊤ expScale) p.1) / expScale p.1 ^ 2 =
-      2 * Real.exp (-2 * p.1.1) := by
+      2 * Real.exp (-2 * p.1.val) := by
     rw [htd, timeDeriv_expScale, expScale_apply, ← inv_exp_sq_eq]
     field_simp [hs0]
     ring
@@ -665,13 +674,13 @@ $R_{\bar{g}}(t, y) = 12 + 6 e^{-2t}$. -/
 theorem scalarCurvature_expSphereRWMetric
     (p : (⊤ : Opens ℝ) × Metric.sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) :
     expSphereRWMetric.scalarCurvature expSphereRWMetric.leviCivitaConnection p =
-      12 + 6 * Real.exp (-2 * p.1.1) := by
+      12 + 6 * Real.exp (-2 * p.1.val) := by
   rw [expSphereRWMetric_def, scalarCurvature_grwWarpedMetric,
     fiber_scalarCurvature_eq _ (ofIsContMDiffRiemannianBundle_inner_eq (JF := 𝓡 3)) p.2,
     TauCeti.scalarCurvature_sphere, finrank_euclideanSpace_fin,
     show timeDeriv (⊤ : Opens ℝ) expScale = expScale from funext timeDeriv_expScale,
     timeDeriv_expScale, expScale_apply, ← inv_exp_sq_eq]
-  have hexp0 : Real.exp p.1.1 ≠ 0 := (Real.exp_pos p.1.1).ne'
+  have hexp0 : Real.exp p.1.val ≠ 0 := (Real.exp_pos p.1.val).ne'
   field_simp [hexp0]
   ring
 
@@ -707,7 +716,7 @@ theorem not_einstein_expSphereRWMetric :
           TangentSpace (𝓡 3) y)).pos p.2 w₂ hw₂)
   have hw := hθ p w w
   rw [ricciTensor_expSphereRWMetric, hw_orth, hθp] at hw
-  have hzero : 2 * Real.exp (-2 * p.1.1) * expSphereRWMetric p w w = 0 := by linarith
+  have hzero : 2 * Real.exp (-2 * p.1.val) * expSphereRWMetric p w w = 0 := by linarith
   exact (mul_pos (mul_pos two_pos (Real.exp_pos _)) hw_pos).ne' hzero
 
 end ExpSphereModel

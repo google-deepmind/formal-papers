@@ -6,7 +6,7 @@ public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 
 import PaperLib.Analysis.OperatorSpace.KadisonSchwarz
 import Mathlib.Analysis.CStarAlgebra.Hom
-import TauCeti.Analysis.CStarAlgebra.CStarMatrix
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 
 /-!
 # Canonical Operator Space Structure on C⋆-Algebras and Faithful Representations
@@ -39,6 +39,11 @@ on $\mathbb{C}$, on $B(H)$, and on $\ell^\infty$ products of C⋆-algebras.
   `H →L[ℂ] H`, `ℂ`, `A × B`, and finite Pi types `∀ i, A i`.
 - `CStarAlgebra.matrixNorm_fin_two_cstarMatrix_witness`: concrete $2 \times 2$ block separation
   witness on the noncommutative C⋆-algebra `CStarMatrix (Fin 2) (Fin 2) ℂ`.
+
+## References
+
+* Narutaka Ozawa, *Embeddings of matrix algebras into uniform Roe algebras and quasi-local
+  algebras*, arXiv:2310.03677 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -607,7 +612,7 @@ theorem instOperatorSpace_pi_eq {ι : Type*} [Fintype ι] {A : ι → Type*}
               ‖Xk k‖₊ = OperatorSpace.nnMatrixNorm ℂ m n (M.map fun f ↦ f k) := fun k ↦
             NNReal.eq (matrixNorm_apply m n (M.map fun f ↦ f k)).symm
           simp_rw [hXk]
-          refine le_antisymm (Finset.sup_le fun k hk ↦ pow_le_pow_left'
+          refine le_antisymm (Finset.sup_le fun k hk ↦ pow_le_pow_left
             (Finset.le_sup (f := fun j : ι ↦
               OperatorSpace.nnMatrixNorm ℂ m n (M.map fun f ↦ f j)) hk) 2) ?_
           rcases (Finset.univ : Finset ι).eq_empty_or_nonempty with he | hne

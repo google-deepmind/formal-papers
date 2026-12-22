@@ -29,6 +29,11 @@ $w, \partial, \eta$, and establishes equivariance of the puncture-filling homomo
 * `KnotTheory.PuncturedTorusSkein.fillPunctureAlgHom_sl2Act`:
   $\mathrm{SL}(2, \mathbb{Z})$-equivariance of puncture filling $\iota \colon K_A(\Sigma_{1,1}) \to
   K_A(T^2)$.
+
+## References
+
+* Siki Wang, Helen Wong, *Fast Algorithm for Multiplication on the Skein Algebra of One-hole
+  Torus*, arXiv:2405.20159 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -16,7 +16,9 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
-import TauCeti.Analysis.Calculus.Hadamard
+import TauCeti.Analysis.Calculus.Hadamard.Basic
+import TauCeti.Analysis.Calculus.Hadamard.Convex
+import TauCeti.Analysis.Calculus.Hadamard.HalfSpace
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Flat
@@ -64,6 +66,11 @@ flat pullback, and formal-to-smooth Borel reduction tools under standard Lean ax
    `ContDiff.not_contDiffAt_one_signedCubeRoot_zero`): explicit evaluations and failure of $C^1$
    regularity of `signedCubeRoot` at $0$, demonstrating sharpness of the flatness hypothesis in
    `contDiffAt_comp_signedCubeRoot_of_flat`.
+
+## References
+
+* Nozomi Nakatsuyama, Masatomo Takahashi, *Bertrand Legendre curves in the unit tangent bundle
+  over Euclidean plane*, arXiv:2604.07905 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -429,15 +436,15 @@ private lemma exists_openPartialHomeomorph_of_contDiffAt_zero {ψ : ℝ → ℝ}
       ContDiffAt ℝ ∞ φ t₀ ∧ ContDiffAt ℝ ∞ φ.symm 0 ∧ deriv φ t₀ ≠ 0 ∧
       (∀ᶠ u in 𝓝 0, φ (φ.symm u) = u) ∧ ContinuousAt φ.symm 0 ∧ φ.symm 0 = t₀ := by
   let e : ℝ ≃L[ℝ] ℝ :=
-    ContinuousLinearEquiv.equivOfInverse
+    ContinuousLinearEquiv.ofContinuousLinearMap
       (c • ContinuousLinearMap.id ℝ ℝ) (c⁻¹ • ContinuousLinearMap.id ℝ ℝ)
-      (fun x ↦ by
-        simp only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply,
-          smul_eq_mul]
+      (ContinuousLinearMap.ext fun x ↦ by
+        simp only [ContinuousLinearMap.comp_apply, smul_apply,
+          ContinuousLinearMap.id_apply, smul_eq_mul]
         field_simp [hc])
-      (fun x ↦ by
-        simp only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply,
-          smul_eq_mul]
+      (ContinuousLinearMap.ext fun x ↦ by
+        simp only [ContinuousLinearMap.comp_apply, smul_apply,
+          ContinuousLinearMap.id_apply, smul_eq_mul]
         field_simp [hc])
   have hfderiv : HasFDerivAt ψ (e : ℝ →L[ℝ] ℝ) t₀ :=
     hderiv.hasFDerivAt.congr_fderiv (ContinuousLinearMap.ext fun x ↦ by simp [e, mul_comm])
@@ -1006,10 +1013,10 @@ private noncomputable def cubicSemigroupCoeff (j : ℕ) (Y F : ℝ → ℝ) : �
     else
       (iteratedDeriv d F 0 -
         ∑ i ∈ Finset.attach (Finset.range d),
-          cubicSemigroupCoeff j Y F i.1 * iteratedDeriv d (cubicSemigroupBasis j Y i.1) 0) /
+          cubicSemigroupCoeff j Y F i.val * iteratedDeriv d (cubicSemigroupBasis j Y i.val) 0) /
         (d.factorial : ℝ)
 termination_by d => d
-decreasing_by exact Finset.mem_range.mp i.2
+decreasing_by exact Finset.mem_range.mp i.property
 
 private lemma cubicSemigroupCoeff_of_lt {j : ℕ} {Y F : ℝ → ℝ} {d : ℕ} (hd : d < 2 * j - 2) :
     cubicSemigroupCoeff j Y F d = 0 := by

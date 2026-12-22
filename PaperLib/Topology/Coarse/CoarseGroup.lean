@@ -49,6 +49,11 @@ following Protasov–Protasova, Nicas–Rosenthal, and Dikranjan–Zava, in both
 
 All results in this module are proved under standard Lean axioms (`propext`, `Classical.choice`,
 `Quot.sound`).
+
+## References
+
+* Najmeh Khajoei, *Unified dynamical systems on coarse spaces*, arXiv:2105.02729 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

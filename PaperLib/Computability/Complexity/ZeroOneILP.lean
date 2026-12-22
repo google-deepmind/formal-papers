@@ -73,6 +73,12 @@ with concrete separation witnesses.
   `Computability.fractionalGapBenchmarkZeroOneILP_not_mem`,
   `Computability.fractionalGapBenchmarkZeroOneILP_lp_feasible`,
   `Computability.exists_mem_and_not_mem_zeroOneILPLanguage`.
+
+## References
+
+* Ilyas Fatkhullin, Niao He, Guanghui Lan, Florian Wolf, *Global Solutions to Non-Convex
+  Functional Constrained Problems with Hidden Convexity*, arXiv:2511.10626 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -482,66 +488,66 @@ theorem zeroOneILPLanguage_inNP : InNP encodeZeroOneILP zeroOneILPLanguage := by
   refine inNP_iff.mpr ⟨Polynomial.X, _, hV, fun I ↦ ?_⟩
   have hrow_iff (w : List Bool) (i : Fin I.m) :
       ((∑ j ∈ Finset.range I.d,
-          if w.getD j false && !(I.rowSigns.getD (i.1 * (I.d + 1) + j) false) then
-            nthUnaryToken (I.rowMags.flatMap encodeUnaryNat) (i.1 * (I.d + 1) + j)
+          if w.getD j false && !(I.rowSigns.getD (i.val * (I.d + 1) + j) false) then
+            nthUnaryToken (I.rowMags.flatMap encodeUnaryNat) (i.val * (I.d + 1) + j)
           else 0) +
-        (if I.rowSigns.getD (i.1 * (I.d + 1) + I.d) false then
-            nthUnaryToken (I.rowMags.flatMap encodeUnaryNat) (i.1 * (I.d + 1) + I.d)
+        (if I.rowSigns.getD (i.val * (I.d + 1) + I.d) false then
+            nthUnaryToken (I.rowMags.flatMap encodeUnaryNat) (i.val * (I.d + 1) + I.d)
           else 0)) ≤
       ((∑ j ∈ Finset.range I.d,
-          if w.getD j false && I.rowSigns.getD (i.1 * (I.d + 1) + j) false then
-            nthUnaryToken (I.rowMags.flatMap encodeUnaryNat) (i.1 * (I.d + 1) + j)
+          if w.getD j false && I.rowSigns.getD (i.val * (I.d + 1) + j) false then
+            nthUnaryToken (I.rowMags.flatMap encodeUnaryNat) (i.val * (I.d + 1) + j)
           else 0) +
-        (if !(I.rowSigns.getD (i.1 * (I.d + 1) + I.d) false) then
-            nthUnaryToken (I.rowMags.flatMap encodeUnaryNat) (i.1 * (I.d + 1) + I.d)
+        (if !(I.rowSigns.getD (i.val * (I.d + 1) + I.d) false) then
+            nthUnaryToken (I.rowMags.flatMap encodeUnaryNat) (i.val * (I.d + 1) + I.d)
           else 0)) ↔
-      (∑ j : Fin I.d, I.A i j * (if w.getD j.1 false then 1 else 0)) ≤ I.b i := by
+      (∑ j : Fin I.d, I.A i j * (if w.getD j.val false then 1 else 0)) ≤ I.b i := by
     have hidxA (j : Fin I.d) :
-        I.rowSigns.getD (i.1 * (I.d + 1) + j.1) false = decide (I.A i j < 0) ∧
-        nthUnaryToken (I.rowMags.flatMap encodeUnaryNat) (i.1 * (I.d + 1) + j.1) =
+        I.rowSigns.getD (i.val * (I.d + 1) + j.val) false = decide (I.A i j < 0) ∧
+        nthUnaryToken (I.rowMags.flatMap encodeUnaryNat) (i.val * (I.d + 1) + j.val) =
           (I.A i j).natAbs := by
-      have hget := rowEntries_getElem?_A I i.2 j.2
+      have hget := rowEntries_getElem?_A I i.isLt j.isLt
       rw [nthUnaryToken_flatMap_encodeUnaryNat, ZeroOneILPInstance.rowSigns_def,
         ZeroOneILPInstance.rowMags_def, List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD,
         List.getElem?_map, List.getElem?_map, hget]
       exact ⟨rfl, rfl⟩
     have hidxB :
-        I.rowSigns.getD (i.1 * (I.d + 1) + I.d) false = decide (I.b i < 0) ∧
-        nthUnaryToken (I.rowMags.flatMap encodeUnaryNat) (i.1 * (I.d + 1) + I.d) =
+        I.rowSigns.getD (i.val * (I.d + 1) + I.d) false = decide (I.b i < 0) ∧
+        nthUnaryToken (I.rowMags.flatMap encodeUnaryNat) (i.val * (I.d + 1) + I.d) =
           (I.b i).natAbs := by
-      have hget := rowEntries_getElem?_b I i.2
+      have hget := rowEntries_getElem?_b I i.isLt
       rw [nthUnaryToken_flatMap_encodeUnaryNat, ZeroOneILPInstance.rowSigns_def,
         ZeroOneILPInstance.rowMags_def, List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD,
         List.getElem?_map, List.getElem?_map, hget]
       exact ⟨rfl, rfl⟩
     have hfin_pos :
         (∑ j ∈ Finset.range I.d,
-          if w.getD j false && !(I.rowSigns.getD (i.1 * (I.d + 1) + j) false) then
-            nthUnaryToken (I.rowMags.flatMap encodeUnaryNat) (i.1 * (I.d + 1) + j)
+          if w.getD j false && !(I.rowSigns.getD (i.val * (I.d + 1) + j) false) then
+            nthUnaryToken (I.rowMags.flatMap encodeUnaryNat) (i.val * (I.d + 1) + j)
           else 0) =
         ∑ j : Fin I.d,
-          if w.getD j.1 false && !(decide (I.A i j < 0)) then (I.A i j).natAbs else 0 := by
+          if w.getD j.val false && !(decide (I.A i j < 0)) then (I.A i j).natAbs else 0 := by
       rw [← Fin.sum_univ_eq_sum_range]
       exact Finset.sum_congr rfl fun j _ ↦ by rw [(hidxA j).1, (hidxA j).2]
     have hfin_neg :
         (∑ j ∈ Finset.range I.d,
-          if w.getD j false && I.rowSigns.getD (i.1 * (I.d + 1) + j) false then
-            nthUnaryToken (I.rowMags.flatMap encodeUnaryNat) (i.1 * (I.d + 1) + j)
+          if w.getD j false && I.rowSigns.getD (i.val * (I.d + 1) + j) false then
+            nthUnaryToken (I.rowMags.flatMap encodeUnaryNat) (i.val * (I.d + 1) + j)
           else 0) =
         ∑ j : Fin I.d,
-          if w.getD j.1 false && decide (I.A i j < 0) then (I.A i j).natAbs else 0 := by
+          if w.getD j.val false && decide (I.A i j < 0) then (I.A i j).natAbs else 0 := by
       rw [← Fin.sum_univ_eq_sum_range]
       exact Finset.sum_congr rfl fun j _ ↦ by rw [(hidxA j).1, (hidxA j).2]
     rw [hfin_pos, hfin_neg, hidxB.1, hidxB.2]
     have hdiff_A :
-        ((∑ j : Fin I.d, if w.getD j.1 false && !(decide (I.A i j < 0)) then (I.A i j).natAbs
+        ((∑ j : Fin I.d, if w.getD j.val false && !(decide (I.A i j < 0)) then (I.A i j).natAbs
             else 0 : ℕ) : ℤ) -
-        ((∑ j : Fin I.d, if w.getD j.1 false && decide (I.A i j < 0) then (I.A i j).natAbs
+        ((∑ j : Fin I.d, if w.getD j.val false && decide (I.A i j < 0) then (I.A i j).natAbs
             else 0 : ℕ) : ℤ) =
-        ∑ j : Fin I.d, I.A i j * (if w.getD j.1 false then 1 else 0) := by
+        ∑ j : Fin I.d, I.A i j * (if w.getD j.val false then 1 else 0) := by
       rw [Nat.cast_sum, Nat.cast_sum, ← Finset.sum_sub_distrib]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      cases w.getD j.1 false
+      cases w.getD j.val false
       · simp
       · by_cases hz : I.A i j < 0
         · simp [hz, Int.ofNat_natAbs_of_nonpos hz.le]
@@ -558,18 +564,18 @@ theorem zeroOneILPLanguage_inNP : InNP encodeZeroOneILP zeroOneILPLanguage := by
   constructor
   · rintro ⟨y, hbin, hle⟩
     let w : List Bool := (List.finRange I.d).map fun j ↦ decide (y j = 1)
-    have hget (j : Fin I.d) : w.getD j.1 false = decide (y j = 1) := by
+    have hget (j : Fin I.d) : w.getD j.val false = decide (y j = 1) := by
       rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by simp [w])]; simp [w]
     refine ⟨w, by simp [w, length_encodeZeroOneILP]; omega, fun i hi ↦ ?_⟩
     rw [hrow_iff w ⟨i, hi⟩]
-    have heq : (∑ j : Fin I.d, I.A ⟨i, hi⟩ j * (if w.getD j.1 false then 1 else 0)) =
+    have heq : (∑ j : Fin I.d, I.A ⟨i, hi⟩ j * (if w.getD j.val false then 1 else 0)) =
         ∑ j : Fin I.d, I.A ⟨i, hi⟩ j * y j := by
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       rw [hget j]; rcases hbin j with hj | hj <;> simp [hj]
     rw [heq]; exact hle ⟨i, hi⟩
   · rintro ⟨w, _, hall⟩
-    refine ⟨fun j ↦ if w.getD j.1 false then 1 else 0,
-      fun j ↦ by cases w.getD j.1 false <;> simp, fun i ↦ (hrow_iff w i).mp (hall i.1 i.2)⟩
+    refine ⟨fun j ↦ if w.getD j.val false then 1 else 0,
+      fun j ↦ by cases w.getD j.val false <;> simp, fun i ↦ (hrow_iff w i).mp (hall i.val i.isLt)⟩
 
 /-! ### Section 4: Karp Reductions from 3-SAT and `Partition`, and $\mathrm{NP}$-Completeness -/
 
@@ -666,7 +672,7 @@ theorem threeSATToZeroOneILP_mem_iff (Φ : ThreeSATInstance) :
     exact (hclause_iff _ τ).mp hi_le
   · rintro ⟨τ, hτ⟩
     refine ⟨fun j ↦ if τ j then 1 else 0, fun j ↦ by cases τ j <;> simp, fun i ↦ ?_⟩
-    have hi := (hclause_iff _ τ).mpr (hτ _ (List.getElem_mem i.2))
+    have hi := (hclause_iff _ τ).mpr (hτ _ (List.getElem_mem i.isLt))
     exact hi
 
 /-- Positive-count helper for entry `idx` of `threeSATToZeroOneILP Φ`. -/
@@ -748,11 +754,11 @@ theorem computableInPolyTime_threeSATToZeroOneILP :
       dsimp only [r, c]; rw [mul_comm]; exact Nat.div_add_mod idx (Φ.numVars + 1)
     have hlit_diff (lit : ThreeSATLiteral Φ.numVars) (j : Fin Φ.numVars) :
         (if lit.1 = j then (if lit.2 then (-1 : ℤ) else 1) else 0) =
-          ((if decide (lit.1.val = j.1) && !lit.2 then 1 else 0 : ℕ) : ℤ) -
-          ((if decide (lit.1.val = j.1) && lit.2 then 1 else 0 : ℕ) : ℤ) := by
+          ((if decide (lit.1.val = j.val) && !lit.2 then 1 else 0 : ℕ) : ℤ) -
+          ((if decide (lit.1.val = j.val) && lit.2 then 1 else 0 : ℕ) : ℤ) := by
       by_cases hv : lit.1 = j
       · subst hv; cases lit.2 <;> simp
-      · have hv' : lit.1.val ≠ j.1 := fun h ↦ hv (Fin.ext h)
+      · have hv' : lit.1.val ≠ j.val := fun h ↦ hv (Fin.ext h)
         simp [hv, hv']
     have hv1' : clauseLit1Var Φ r = (Φ.clauses[r]'hr).1.1.val := clauseLit1Var_of_lt hr
     have hp1' : clauseLit1Pol Φ r = (Φ.clauses[r]'hr).1.2 := clauseLit1Pol_of_lt hr
@@ -846,8 +852,8 @@ def partitionToZeroOneILP (xs : List ℕ) : ZeroOneILPInstance :=
   else
     { m := 2
       d := xs.length
-      A := Matrix.of fun i j ↦ if i.1 = 0 then (xs[j] : ℤ) else -(xs[j] : ℤ)
-      b := fun i ↦ if i.1 = 0 then ((xs.sum / 2 : ℕ) : ℤ) else -((xs.sum / 2 : ℕ) : ℤ) }
+      A := Matrix.of fun i j ↦ if i.val = 0 then (xs[j] : ℤ) else -(xs[j] : ℤ)
+      b := fun i ↦ if i.val = 0 then ((xs.sum / 2 : ℕ) : ℤ) else -((xs.sum / 2 : ℕ) : ℤ) }
 
 lemma partitionToZeroOneILP_def (xs : List ℕ) :
     partitionToZeroOneILP xs =
@@ -855,8 +861,8 @@ lemma partitionToZeroOneILP_def (xs : List ℕ) :
       else
         { m := 2
           d := xs.length
-          A := Matrix.of fun i j ↦ if i.1 = 0 then (xs[j] : ℤ) else -(xs[j] : ℤ)
-          b := fun i ↦ if i.1 = 0 then ((xs.sum / 2 : ℕ) : ℤ) else -((xs.sum / 2 : ℕ) : ℤ) } :=
+          A := Matrix.of fun i j ↦ if i.val = 0 then (xs[j] : ℤ) else -(xs[j] : ℤ)
+          b := fun i ↦ if i.val = 0 then ((xs.sum / 2 : ℕ) : ℤ) else -((xs.sum / 2 : ℕ) : ℤ) } :=
   rfl
 
 /-- Exact soundness and completeness of `Computability.partitionToZeroOneILP`:
@@ -865,7 +871,7 @@ theorem partitionToZeroOneILP_mem_iff (xs : List ℕ) :
     partitionToZeroOneILP xs ∈ zeroOneILPLanguage ↔ xs ∈ partitionLanguage := by
   rw [partitionToZeroOneILP_def]
   have hmask_fin : ∀ (ys : List ℕ) (mask : List Bool), mask.length = ys.length →
-      maskedSum ys mask true = ∑ j : Fin ys.length, if mask.getD j.1 false then ys[j] else 0 := by
+      maskedSum ys mask true = ∑ j : Fin ys.length, if mask.getD j.val false then ys[j] else 0 := by
     intro ys
     induction ys with
     | nil => intro mask _; simp
@@ -876,7 +882,7 @@ theorem partitionToZeroOneILP_mem_iff (xs : List ℕ) :
       | cons b bs =>
         rw [maskedSum_cons]
         change (if (b == true) = true then x else 0) + maskedSum ys bs true =
-          ∑ j : Fin (ys.length + 1), if (b :: bs).getD j.1 false then (x :: ys)[j.1] else 0
+          ∑ j : Fin (ys.length + 1), if (b :: bs).getD j.val false then (x :: ys)[j.val] else 0
         rw [Fin.sum_univ_succ]
         simp only [Fin.val_zero, List.getD_cons_zero, List.getElem_cons_zero, Fin.val_succ,
           List.getD_cons_succ, List.getElem_cons_succ]
@@ -900,11 +906,11 @@ theorem partitionToZeroOneILP_mem_iff (xs : List ℕ) :
       have hml : mask.length = xs.length := by simp [mask]
       have hT : maskedSum xs mask true = xs.sum / 2 := by
         rw [hmask_fin xs mask hml]
-        have hcast : ((∑ j : Fin xs.length, if mask.getD j.1 false then xs[j] else 0 : ℕ) : ℤ) =
+        have hcast : ((∑ j : Fin xs.length, if mask.getD j.val false then xs[j] else 0 : ℕ) : ℤ) =
             ∑ j : Fin xs.length, (xs[j] : ℤ) * y j := by
           rw [Nat.cast_sum]
           refine Finset.sum_congr rfl fun j _ ↦ ?_
-          have hget : mask.getD j.1 false = decide (y j = 1) := by
+          have hget : mask.getD j.val false = decide (y j = 1) := by
             rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by simp [mask])]; simp [mask]
           rw [hget]; rcases hbin j with hj | hj <;> simp [hj]
         exact_mod_cast hcast.trans heq_int
@@ -913,17 +919,17 @@ theorem partitionToZeroOneILP_mem_iff (xs : List ℕ) :
     · rintro ⟨mask, hml, hmeq⟩
       have htot := maskedSum_true_add_false xs mask hml
       have hT : maskedSum xs mask true = xs.sum / 2 := by omega
-      let y : Fin xs.length → ℤ := fun j ↦ if mask.getD j.1 false then 1 else 0
+      let y : Fin xs.length → ℤ := fun j ↦ if mask.getD j.val false then 1 else 0
       have hsum_y : (∑ j : Fin xs.length, (xs[j] : ℤ) * y j) = ((xs.sum / 2 : ℕ) : ℤ) := by
         have h1 := hmask_fin xs mask hml; rw [hT] at h1
-        have hcast : ((∑ j : Fin xs.length, if mask.getD j.1 false then xs[j] else 0 : ℕ) : ℤ) =
+        have hcast : ((∑ j : Fin xs.length, if mask.getD j.val false then xs[j] else 0 : ℕ) : ℤ) =
             ∑ j : Fin xs.length, (xs[j] : ℤ) * y j := by
           rw [Nat.cast_sum]
           refine Finset.sum_congr rfl fun j _ ↦ ?_
           dsimp only [y]
-          cases hm : mask.getD j.1 false <;> simp
+          cases hm : mask.getD j.val false <;> simp
         exact_mod_cast hcast.symm.trans (by exact_mod_cast h1.symm)
-      refine ⟨y, fun j ↦ by cases mask.getD j.1 false <;> simp [y], fun i ↦ ?_⟩
+      refine ⟨y, fun j ↦ by cases mask.getD j.val false <;> simp [y], fun i ↦ ?_⟩
       fin_cases i
       · simpa [Matrix.of_apply] using hsum_y.le
       · simpa [Matrix.of_apply, neg_mul, Finset.sum_neg_distrib] using neg_le_neg hsum_y.ge
@@ -977,12 +983,12 @@ def withUnitBox (I : ZeroOneILPInstance) : ZeroOneILPInstance where
   m := I.m + 2 * I.d
   d := I.d
   A := Matrix.of fun i j ↦
-    if h : i.1 < I.m then I.A ⟨i.1, h⟩ j
-    else if i.1 < I.m + I.d then (if i.1 - I.m = j.1 then 1 else 0)
-    else (if i.1 - (I.m + I.d) = j.1 then -1 else 0)
+    if h : i.val < I.m then I.A ⟨i.val, h⟩ j
+    else if i.val < I.m + I.d then (if i.val - I.m = j.val then 1 else 0)
+    else (if i.val - (I.m + I.d) = j.val then -1 else 0)
   b := fun i ↦
-    if h : i.1 < I.m then I.b ⟨i.1, h⟩
-    else if i.1 < I.m + I.d then 1
+    if h : i.val < I.m then I.b ⟨i.val, h⟩
+    else if i.val < I.m + I.d then 1
     else 0
 
 lemma withUnitBox_def (I : ZeroOneILPInstance) :
@@ -990,12 +996,12 @@ lemma withUnitBox_def (I : ZeroOneILPInstance) :
       { m := I.m + 2 * I.d
         d := I.d
         A := Matrix.of fun i j ↦
-          if h : i.1 < I.m then I.A ⟨i.1, h⟩ j
-          else if i.1 < I.m + I.d then (if i.1 - I.m = j.1 then 1 else 0)
-          else (if i.1 - (I.m + I.d) = j.1 then -1 else 0)
+          if h : i.val < I.m then I.A ⟨i.val, h⟩ j
+          else if i.val < I.m + I.d then (if i.val - I.m = j.val then 1 else 0)
+          else (if i.val - (I.m + I.d) = j.val then -1 else 0)
         b := fun i ↦
-          if h : i.1 < I.m then I.b ⟨i.1, h⟩
-          else if i.1 < I.m + I.d then 1
+          if h : i.val < I.m then I.b ⟨i.val, h⟩
+          else if i.val < I.m + I.d then 1
           else 0 } := rfl
 
 /-- The half-space polyhedron of `withUnitBox I` equals the intersection of the half-space
@@ -1006,10 +1012,10 @@ theorem mem_halfspacePolyhedron_withUnitBox_iff (I : ZeroOneILPInstance) (y : Fi
       y ∈ (I.A.map (Int.cast : ℤ → ℝ)).halfspacePolyhedron (fun i ↦ (I.b i : ℝ)) ∧
         y ∈ Set.Icc (0 : Fin I.d → ℝ) 1 := by
   have hsingle (j : Fin I.d) (c : ℝ) :
-      (∑ k : Fin I.d, (if j.1 = k.1 then c else (0 : ℝ)) * y k) = c * y j := by
+      (∑ k : Fin I.d, (if j.val = k.val then c else (0 : ℝ)) * y k) = c * y j := by
     rw [Finset.sum_eq_single j]
     · simp
-    · intro k _ hkj; simp [show j.1 ≠ k.1 from fun h ↦ hkj (Fin.ext h).symm]
+    · intro k _ hkj; simp [show j.val ≠ k.val from fun h ↦ hkj (Fin.ext h).symm]
     · intro hj; exact (hj (Finset.mem_univ j)).elim
   have hmem_wb :
       y ∈ ((withUnitBox I).A.map (Int.cast : ℤ → ℝ)).halfspacePolyhedron
@@ -1024,40 +1030,43 @@ theorem mem_halfspacePolyhedron_withUnitBox_iff (I : ZeroOneILPInstance) (y : Fi
   constructor
   · intro h
     refine ⟨fun i ↦ ?_, fun j ↦ ?_, fun j ↦ ?_⟩
-    · simpa [withUnitBox, i.2] using h ⟨i.1, by omega⟩
-    · have hi := h ⟨I.m + I.d + j.1, by omega⟩
+    · simpa [withUnitBox, i.isLt] using h ⟨i.val, by omega⟩
+    · have hi := h ⟨I.m + I.d + j.val, by omega⟩
       have hcast : ∀ k : Fin I.d,
-          ((if j.1 = k.1 then (-1 : ℤ) else 0 : ℤ) : ℝ) = if j.1 = k.1 then (-1 : ℝ) else 0 :=
+          ((if j.val = k.val then (-1 : ℤ) else 0 : ℤ) : ℝ) = if j.val =
+              k.val then (-1 : ℝ) else 0 :=
         fun k ↦ by split_ifs <;> simp
-      simp only [withUnitBox, show ¬ I.m + I.d + j.1 < I.m by omega,
-        show ¬ I.m + I.d + j.1 < I.m + I.d by omega, ↓reduceDIte, ↓reduceIte,
+      simp only [withUnitBox, show ¬ I.m + I.d + j.val < I.m by omega,
+        show ¬ I.m + I.d + j.val < I.m + I.d by omega, ↓reduceDIte, ↓reduceIte,
         Nat.add_sub_cancel_left, Int.cast_zero, Matrix.of_apply, hcast] at hi
       rw [hsingle j (-1)] at hi; linarith
-    · have hi := h ⟨I.m + j.1, by omega⟩
+    · have hi := h ⟨I.m + j.val, by omega⟩
       have hcast : ∀ k : Fin I.d,
-          ((if j.1 = k.1 then (1 : ℤ) else 0 : ℤ) : ℝ) = if j.1 = k.1 then (1 : ℝ) else 0 :=
+          ((if j.val = k.val then (1 : ℤ) else 0 : ℤ) : ℝ) = if j.val = k.val then (1 : ℝ) else 0 :=
         fun k ↦ by split_ifs <;> simp
-      simp only [withUnitBox, show ¬ I.m + j.1 < I.m by omega,
-        show I.m + j.1 < I.m + I.d by omega, ↓reduceDIte, ↓reduceIte,
+      simp only [withUnitBox, show ¬ I.m + j.val < I.m by omega,
+        show I.m + j.val < I.m + I.d by omega, ↓reduceDIte, ↓reduceIte,
         Nat.add_sub_cancel_left, Int.cast_one, Matrix.of_apply, hcast] at hi
       rw [hsingle j 1, one_mul] at hi; exact hi
   · rintro ⟨hA, h0, h1⟩ i
-    by_cases hlt1 : i.1 < I.m
-    · simpa [withUnitBox, hlt1] using hA ⟨i.1, hlt1⟩
-    · by_cases hlt2 : i.1 < I.m + I.d
-      · let j : Fin I.d := ⟨i.1 - I.m, by omega⟩
+    by_cases hlt1 : i.val < I.m
+    · simpa [withUnitBox, hlt1] using hA ⟨i.val, hlt1⟩
+    · by_cases hlt2 : i.val < I.m + I.d
+      · let j : Fin I.d := ⟨i.val - I.m, by omega⟩
         have hcast : ∀ k : Fin I.d,
-            ((if j.1 = k.1 then (1 : ℤ) else 0 : ℤ) : ℝ) = if j.1 = k.1 then (1 : ℝ) else 0 :=
+            ((if j.val = k.val then (1 : ℤ) else 0 : ℤ) : ℝ) = if j.val =
+                k.val then (1 : ℝ) else 0 :=
           fun k ↦ by split_ifs <;> simp
         simp only [withUnitBox, hlt1, hlt2, ↓reduceDIte, ↓reduceIte, Int.cast_one, Matrix.of_apply]
-        change (∑ k : Fin I.d, ((if j.1 = k.1 then (1 : ℤ) else 0 : ℤ) : ℝ) * y k) ≤ 1
+        change (∑ k : Fin I.d, ((if j.val = k.val then (1 : ℤ) else 0 : ℤ) : ℝ) * y k) ≤ 1
         simp_rw [hcast]; rw [hsingle j 1, one_mul]; exact h1 j
-      · let j : Fin I.d := ⟨i.1 - (I.m + I.d), by omega⟩
+      · let j : Fin I.d := ⟨i.val - (I.m + I.d), by omega⟩
         have hcast : ∀ k : Fin I.d,
-            ((if j.1 = k.1 then (-1 : ℤ) else 0 : ℤ) : ℝ) = if j.1 = k.1 then (-1 : ℝ) else 0 :=
+            ((if j.val = k.val then (-1 : ℤ) else 0 : ℤ) : ℝ) = if j.val =
+                k.val then (-1 : ℝ) else 0 :=
           fun k ↦ by split_ifs <;> simp
         simp only [withUnitBox, hlt1, hlt2, ↓reduceDIte, ↓reduceIte, Int.cast_zero, Matrix.of_apply]
-        change (∑ k : Fin I.d, ((if j.1 = k.1 then (-1 : ℤ) else 0 : ℤ) : ℝ) * y k) ≤ 0
+        change (∑ k : Fin I.d, ((if j.val = k.val then (-1 : ℤ) else 0 : ℤ) : ℝ) * y k) ≤ 0
         simp_rw [hcast]; rw [hsingle j (-1)]; linarith [h0 j]
 
 /-- An integer vector `z : Fin I.d → ℤ` satisfies the linear system of `withUnitBox I` if and only
@@ -1373,9 +1382,9 @@ theorem mem_zeroOneILPLanguage_of_d_eq_zero_iff (I : ZeroOneILPInstance) (hd : I
 def feasibleBenchmarkZeroOneILP : ZeroOneILPInstance where
   m := 2
   d := 2
-  A := Matrix.of fun i j ↦ match i.1, j.1 with
+  A := Matrix.of fun i j ↦ match i.val, j.val with
     | 0, 0 => 1 | 0, 1 => 1 | 1, 0 => -1 | _, _ => -2
-  b := fun i ↦ if i.1 = 0 then 1 else -2
+  b := fun i ↦ if i.val = 0 then 1 else -2
 
 /-- Concrete infeasible 0–1 ILP benchmark with a nonempty continuous LP relaxation: `2` variables,
 `2` constraints `2 y₀ + 2 y₁ ≤ 1` and `-2 y₀ - 2 y₁ ≤ -1` (i.e. `y₀ + y₁ = 1/2`), feasible in
@@ -1383,13 +1392,13 @@ def feasibleBenchmarkZeroOneILP : ZeroOneILPInstance where
 def fractionalGapBenchmarkZeroOneILP : ZeroOneILPInstance where
   m := 2
   d := 2
-  A := Matrix.of fun i _ ↦ if i.1 = 0 then 2 else -2
-  b := fun i ↦ if i.1 = 0 then 1 else -1
+  A := Matrix.of fun i _ ↦ if i.val = 0 then 2 else -2
+  b := fun i ↦ if i.val = 0 then 1 else -1
 
 /-- `feasibleBenchmarkZeroOneILP` belongs to `zeroOneILPLanguage` (witnessed by `y = (0, 1)`). -/
 theorem feasibleBenchmarkZeroOneILP_mem : feasibleBenchmarkZeroOneILP ∈ zeroOneILPLanguage := by
-  refine ⟨fun j ↦ if j.1 = 0 then 0 else 1, fun j ↦ by fin_cases j <;> simp, fun i ↦ ?_⟩
-  change (∑ j : Fin 2, feasibleBenchmarkZeroOneILP.A i j * (if j.1 = 0 then (0 : ℤ) else 1)) ≤
+  refine ⟨fun j ↦ if j.val = 0 then 0 else 1, fun j ↦ by fin_cases j <;> simp, fun i ↦ ?_⟩
+  change (∑ j : Fin 2, feasibleBenchmarkZeroOneILP.A i j * (if j.val = 0 then (0 : ℤ) else 1)) ≤
     feasibleBenchmarkZeroOneILP.b i
   rw [Fin.sum_univ_two]
   fin_cases i <;> decide

@@ -49,6 +49,12 @@ and orbital period calculus, and explicit circular Keplerian orbits.
   `Dynamics.visVivaEnergy_circularKeplerOrbit`, `Dynamics.keplerSemiMajorAxis_circularKeplerOrbit`,
   `Dynamics.keplerStatePeriod_circularKeplerOrbit`: explicit global circular Keplerian trajectories
   and their orbital invariants.
+
+## References
+
+* Keziban Saloglu, Ehsan Taheri, *Classification and Feasibility Assessment of Infinitely Many
+  Iso-Impulse Three-Dimensional Trajectories*, arXiv:2501.01583 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

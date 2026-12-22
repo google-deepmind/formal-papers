@@ -26,6 +26,11 @@ slice-projection characterization of elementary `l`-compression bases above `Pol
   `Polymatroid.mem_lCompress_bases_iff_update`, `Polymatroid.lCompress_eq_delete_of_sliceMin`:
   minimum base-slice coordinate and bijective slice-projection characterization of `l`-compression
   bases.
+
+## References
+
+* Xiaxia Guan, Xian'an Jin, *Connectivity for slice-projections of connected polymatroids*,
+  arXiv:2606.22819 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -112,15 +117,16 @@ lemma bases_subset_discreteSet (P : Polymatroid α) : P.bases ⊆ P.discreteSet 
 lemma discreteSet_finite (P : Polymatroid α) : P.discreteSet.Finite := by
   classical
   let f : P.discreteSet → (↥P.finite_ground.toFinset → Fin (P.r + 1)) := fun a x ↦
-    ⟨a.1 x.1, Nat.lt_succ_of_le ((discreteSet_apply_le_rk_singleton a.2 x.1).trans (P.rk_le_r _))⟩
+    ⟨a.val x.val, Nat.lt_succ_of_le ((discreteSet_apply_le_rk_singleton a.property x.val).trans
+        (P.rk_le_r _))⟩
   have hinj : Injective f := by
     intro a b hab
     ext e
     by_cases he : e ∈ P.E
     · have hx := congr_arg Fin.val (congrFun hab ⟨e, P.finite_ground.mem_toFinset.mpr he⟩)
       exact hx
-    · rw [discreteSet_apply_eq_zero_of_notMem a.2 he,
-        discreteSet_apply_eq_zero_of_notMem b.2 he]
+    · rw [discreteSet_apply_eq_zero_of_notMem a.property he,
+        discreteSet_apply_eq_zero_of_notMem b.property he]
   have : Finite P.discreteSet := Finite.of_injective f hinj
   exact Set.finite_coe_iff.mp this
 
@@ -129,7 +135,7 @@ lemma bases_finite (P : Polymatroid α) : P.bases.Finite :=
   (discreteSet_finite P).subset (bases_subset_discreteSet P)
 
 private def greedyPrefix {α : Type*} {n : ℕ} (σ : Fin n → α) (k : ℕ) : Set α :=
-  {x | ∃ i : Fin n, i.1 < k ∧ σ i = x}
+  {x | ∃ i : Fin n, i.val < k ∧ σ i = x}
 
 private lemma greedyPrefix_zero {α : Type*} {n : ℕ} (σ : Fin n → α) :
     greedyPrefix σ 0 = ∅ := by
@@ -154,8 +160,8 @@ private lemma greedyPrefix_succ {α : Type*} {n : ℕ} (σ : Fin n → α) {k : 
 
 private lemma greedy_prefix_sum_le [DecidableEq α] (P : Polymatroid α) {n : ℕ} (σ : Fin n → α)
     (S : Finset α) (k : ℕ) (hk : k ≤ n) :
-    ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 < k ∧ σ i ∈ S),
-        (P.rk (greedyPrefix σ (i.1 + 1)) - P.rk (greedyPrefix σ i.1)) ≤
+    ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val < k ∧ σ i ∈ S),
+        (P.rk (greedyPrefix σ (i.val + 1)) - P.rk (greedyPrefix σ i.val)) ≤
       P.rk ((S : Set α) ∩ greedyPrefix σ k) := by
   induction k with
   | zero => simp
@@ -163,8 +169,8 @@ private lemma greedy_prefix_sum_le [DecidableEq α] (P : Polymatroid α) {n : �
     have hk' : k < n := hk
     have ihk := ih (Nat.le_of_lt hk')
     by_cases hmem : σ ⟨k, hk'⟩ ∈ S
-    · have hfilt : Finset.univ.filter (fun i : Fin n ↦ i.1 < k + 1 ∧ σ i ∈ S) =
-          insert ⟨k, hk'⟩ (Finset.univ.filter (fun i : Fin n ↦ i.1 < k ∧ σ i ∈ S)) := by
+    · have hfilt : Finset.univ.filter (fun i : Fin n ↦ i.val < k + 1 ∧ σ i ∈ S) =
+          insert ⟨k, hk'⟩ (Finset.univ.filter (fun i : Fin n ↦ i.val < k ∧ σ i ∈ S)) := by
         ext i
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
         constructor
@@ -178,7 +184,7 @@ private lemma greedy_prefix_sum_le [DecidableEq α] (P : Polymatroid α) {n : �
             simpa [this] using hmem
           · exact ⟨Nat.lt_succ_of_lt hlt, hiS⟩
       have hnotMem : (⟨k, hk'⟩ : Fin n) ∉
-          Finset.univ.filter (fun i : Fin n ↦ i.1 < k ∧ σ i ∈ S) := by simp
+          Finset.univ.filter (fun i : Fin n ↦ i.val < k ∧ σ i ∈ S) := by simp
       rw [hfilt, Finset.sum_insert hnotMem]
       have hsubmod := P.rk_submod ((S : Set α) ∩ greedyPrefix σ (k + 1)) (greedyPrefix σ k)
       have hinter : ((S : Set α) ∩ greedyPrefix σ (k + 1)) ∩ greedyPrefix σ k =
@@ -197,8 +203,8 @@ private lemma greedy_prefix_sum_le [DecidableEq α] (P : Polymatroid α) {n : �
       have hrk_le := P.rk_mono (greedyPrefix_mono σ k)
       dsimp only
       omega
-    · have hfilt : Finset.univ.filter (fun i : Fin n ↦ i.1 < k + 1 ∧ σ i ∈ S) =
-          Finset.univ.filter (fun i : Fin n ↦ i.1 < k ∧ σ i ∈ S) := by
+    · have hfilt : Finset.univ.filter (fun i : Fin n ↦ i.val < k + 1 ∧ σ i ∈ S) =
+          Finset.univ.filter (fun i : Fin n ↦ i.val < k ∧ σ i ∈ S) := by
         ext i
         simp only [Finset.mem_filter, Finset.mem_univ, true_and]
         exact ⟨fun ⟨hi, hiS⟩ ↦ ⟨(Nat.lt_succ_iff_lt_or_eq.mp hi).resolve_right fun heq ↦
@@ -217,10 +223,10 @@ private lemma exists_base_of_enum (P : Polymatroid α) {n : ℕ} (σ : Fin n →
     (hσ_inj : Injective σ) (hσ_mem : ∀ i, σ i ∈ P.E)
     (hσ_full : greedyPrefix σ n = P.E) :
     ∃ a ∈ P.bases, ∀ k ≤ n,
-      ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 < k), a (σ i) =
+      ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val < k), a (σ i) =
         P.rk (greedyPrefix σ k) := by
   classical
-  let val : Fin n → ℕ := fun i ↦ P.rk (greedyPrefix σ (i.1 + 1)) - P.rk (greedyPrefix σ i.1)
+  let val : Fin n → ℕ := fun i ↦ P.rk (greedyPrefix σ (i.val + 1)) - P.rk (greedyPrefix σ i.val)
   let a : α → ℕ := fun x ↦ if hx : ∃ i : Fin n, σ i = x then val hx.choose else 0
   have ha_sigma : ∀ i : Fin n, a (σ i) = val i := fun i ↦ by
     dsimp only [a]
@@ -240,7 +246,7 @@ private lemma exists_base_of_enum (P : Polymatroid α) {n : ℕ} (σ : Fin n →
       have hz : ∑ x ∈ S.filter (fun x ↦ ¬ x ∈ P.E), a x = 0 :=
         Finset.sum_eq_zero fun x hx ↦ ha_zero x (Finset.mem_filter.mp hx).2
       rw [hz, add_zero]
-    have hbij : ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 < n ∧ σ i ∈ S), val i =
+    have hbij : ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val < n ∧ σ i ∈ S), val i =
         ∑ x ∈ S.filter (· ∈ P.E), a x := by
       refine Finset.sum_bij (fun i _ ↦ σ i)
         (fun i hi ↦ Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hi).2.2, hσ_mem i⟩)
@@ -253,25 +259,25 @@ private lemma exists_base_of_enum (P : Polymatroid α) {n : ℕ} (σ : Fin n →
     rw [hsum1, ← hbij]
     exact hle
   have hsum_pref : ∀ k ≤ n,
-      ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 < k), a (σ i) = P.rk (greedyPrefix σ k) := by
+      ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val < k), a (σ i) = P.rk (greedyPrefix σ k) := by
     intro k hk
     induction k with
     | zero => simp [greedyPrefix_zero]
     | succ k ih =>
       have hk' : k < n := hk
-      have hfilt : Finset.univ.filter (fun i : Fin n ↦ i.1 < k + 1) =
-          insert ⟨k, hk'⟩ (Finset.univ.filter (fun i : Fin n ↦ i.1 < k)) := by
+      have hfilt : Finset.univ.filter (fun i : Fin n ↦ i.val < k + 1) =
+          insert ⟨k, hk'⟩ (Finset.univ.filter (fun i : Fin n ↦ i.val < k)) := by
         ext i
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
         omega
       have hnotMem : (⟨k, hk'⟩ : Fin n) ∉
-          Finset.univ.filter (fun i : Fin n ↦ i.1 < k) := by simp
+          Finset.univ.filter (fun i : Fin n ↦ i.val < k) := by simp
       rw [hfilt, Finset.sum_insert hnotMem, ih (Nat.le_of_lt hk'), ha_sigma ⟨k, hk'⟩]
       have hrk_le := P.rk_mono (greedyPrefix_mono σ k)
       dsimp only [val]
       omega
   have ha_tot : ∑ x ∈ P.finite_ground.toFinset, a x = P.r := by
-    have hbij : ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 < n), a (σ i) =
+    have hbij : ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val < n), a (σ i) =
         ∑ x ∈ P.finite_ground.toFinset, a x := by
       refine Finset.sum_bij (fun i _ ↦ σ i)
         (fun i _ ↦ P.finite_ground.mem_toFinset.mpr (hσ_mem i))
@@ -296,26 +302,27 @@ theorem exists_mem_bases_sum_eq_rk (P : Polymatroid α) {I : Set α} (hI : I ⊆
   let e1 : Fin m ≃ ↥Ifin := (Fintype.equivFinOfCardEq (Fintype.card_coe Ifin)).symm
   let e2 : Fin d ≃ ↥Dfin := (Fintype.equivFinOfCardEq (Fintype.card_coe Dfin)).symm
   let σ : Fin (m + d) → α := fun k ↦
-    if hk : k.1 < m then (e1 ⟨k.1, hk⟩).1 else (e2 ⟨k.1 - m, by omega⟩).1
+    if hk : k.val < m then (e1 ⟨k.val, hk⟩).val else (e2 ⟨k.val - m, by omega⟩).val
   have hσ_mem : ∀ k, σ k ∈ P.E := fun k ↦ by
     dsimp only [σ]
     split_ifs with hk
-    · exact P.finite_ground.mem_toFinset.mp (hIE (e1 ⟨k.1, hk⟩).2)
-    · exact P.finite_ground.mem_toFinset.mp (Finset.mem_sdiff.mp (e2 ⟨k.1 - m, by omega⟩).2).1
+    · exact P.finite_ground.mem_toFinset.mp (hIE (e1 ⟨k.val, hk⟩).property)
+    · exact P.finite_ground.mem_toFinset.mp (Finset.mem_sdiff.mp (e2 ⟨k.val -
+        m, by omega⟩).property).1
   have hσ_inj : Injective σ := by
     intro k₁ k₂ heq
     dsimp only [σ] at heq
-    by_cases h1 : k₁.1 < m <;> by_cases h2 : k₂.1 < m
+    by_cases h1 : k₁.val < m <;> by_cases h2 : k₂.val < m
     · simp only [h1, h2, ↓reduceDIte] at heq
       exact Fin.ext (congr_arg (Fin.val : Fin m → ℕ) (e1.injective (Subtype.ext heq)))
     · simp only [h1, h2, ↓reduceDIte] at heq
-      have hm₁ : (e1 ⟨k₁.1, h1⟩).1 ∈ Ifin := (e1 _).2
+      have hm₁ : (e1 ⟨k₁.val, h1⟩).val ∈ Ifin := (e1 _).property
       rw [heq] at hm₁
-      exact False.elim ((Finset.mem_sdiff.mp (e2 ⟨k₂.1 - m, by omega⟩).2).2 hm₁)
+      exact False.elim ((Finset.mem_sdiff.mp (e2 ⟨k₂.val - m, by omega⟩).property).2 hm₁)
     · simp only [h1, h2, ↓reduceDIte] at heq
-      have hm₁ : (e2 ⟨k₁.1 - m, by omega⟩).1 ∈ Dfin := (e2 _).2
+      have hm₁ : (e2 ⟨k₁.val - m, by omega⟩).val ∈ Dfin := (e2 _).property
       rw [heq] at hm₁
-      exact False.elim ((Finset.mem_sdiff.mp hm₁).2 (e1 ⟨k₂.1, h2⟩).2)
+      exact False.elim ((Finset.mem_sdiff.mp hm₁).2 (e1 ⟨k₂.val, h2⟩).property)
     · simp only [h1, h2, ↓reduceDIte] at heq
       have hval := congr_arg (Fin.val : Fin d → ℕ) (e2.injective (Subtype.ext heq))
       dsimp only at hval
@@ -324,27 +331,27 @@ theorem exists_mem_bases_sum_eq_rk (P : Polymatroid α) {I : Set α} (hI : I ⊆
     ext x
     constructor
     · rintro ⟨i, hi, rfl⟩
-      have hxI : σ i ∈ Ifin := by dsimp only [σ]; simp [hi, (e1 _).2]
+      have hxI : σ i ∈ Ifin := by dsimp only [σ]; simp [hi, (e1 _).property]
       exact (P.finite_ground.subset hI).mem_toFinset.mp hxI
     · intro hxI
       let j := e1.symm ⟨x, (P.finite_ground.subset hI).mem_toFinset.mpr hxI⟩
-      refine ⟨⟨j.1, by omega⟩, j.2, ?_⟩
-      dsimp only [σ]; simp [j.2, j]
+      refine ⟨⟨j.val, by omega⟩, j.isLt, ?_⟩
+      dsimp only [σ]; simp [j.isLt, j]
   have hpref_full : greedyPrefix σ (m + d) = P.E := by
     ext x
     refine ⟨fun ⟨i, _, heq⟩ ↦ heq ▸ hσ_mem i, fun hxE ↦ ?_⟩
     have hxEfin : x ∈ Efin := P.finite_ground.mem_toFinset.mpr hxE
     by_cases hxI : x ∈ Ifin
     · let j := e1.symm ⟨x, hxI⟩
-      refine ⟨⟨j.1, by omega⟩, by omega, ?_⟩
-      dsimp only [σ]; simp [j.2, j]
+      refine ⟨⟨j.val, by omega⟩, by omega, ?_⟩
+      dsimp only [σ]; simp [j.isLt, j]
     · let j := e2.symm ⟨x, Finset.mem_sdiff.mpr ⟨hxEfin, hxI⟩⟩
-      refine ⟨⟨m + j.1, by omega⟩, by omega, ?_⟩
-      dsimp only [σ]; have hnot : ¬ (m + j.1 < m) := by omega
+      refine ⟨⟨m + j.val, by omega⟩, by omega, ?_⟩
+      dsimp only [σ]; have hnot : ¬ (m + j.val < m) := by omega
       simp [hnot, j]
   obtain ⟨a, ha, hsum⟩ := exists_base_of_enum P σ hσ_inj hσ_mem hpref_full
   refine ⟨a, ha, ?_⟩
-  have hbij : ∑ i ∈ Finset.univ.filter (fun i : Fin (m + d) ↦ i.1 < m), a (σ i) =
+  have hbij : ∑ i ∈ Finset.univ.filter (fun i : Fin (m + d) ↦ i.val < m), a (σ i) =
       ∑ x ∈ Ifin, a x := by
     refine Finset.sum_bij (fun i _ ↦ σ i)
       (fun i hi ↦ (P.finite_ground.subset hI).mem_toFinset.mpr

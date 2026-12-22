@@ -98,6 +98,12 @@ internal theory to `Group.CentralProduct` from `PaperLib.GroupTheory.PGroup.Extr
   `Group.CentralProduct.dihedralGroup_four_centralProduct_witness`,
   `Subgroup.dihedralGroup_four_isFactorization_not_internalCentralProduct_witness`,
   `Subgroup.dihedralGroup_four_commuting_not_internalCentralProduct_witness`.
+
+## References
+
+* Fabio Bagarello, Yanga Bavuma, Francesco G. Russo, *On the Pauli group on 2-qubits in
+  dynamical systems with pseudofermions*, arXiv:2308.05185 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -366,7 +372,7 @@ theorem IsInternalCentralProduct.inf_subgroupOf_left_le_center {H K : Subgroup G
   intro x hx
   rw [mem_center_iff]
   intro y
-  exact Subtype.ext (h.commute_of_mem y.2 (mem_subgroupOf.mp hx).2).eq
+  exact Subtype.ext (h.commute_of_mem y.property (mem_subgroupOf.mp hx).2).eq
 
 /-- The overlap `(H ⊓ K).subgroupOf K` lies in `Subgroup.center K` in an internal central
 product `H.IsInternalCentralProduct K`. -/
@@ -596,7 +602,8 @@ private def internalMulHom {H K : Subgroup G} (hHK : H.IsInternalCentralProduct 
     change ((p.1 * q.1 : H) : G) * ((p.2 * q.2 : K) : G) =
       ((p.1 : G) * (p.2 : G)) * ((q.1 : G) * (q.2 : G))
     simp only [coe_mul, mul_assoc]
-    rw [← mul_assoc (q.1 : G) (p.2 : G), (hHK.commute_of_mem q.1.2 p.2.2).eq, mul_assoc (p.2 : G)]
+    rw [← mul_assoc (q.1 : G) (p.2 : G),
+        (hHK.commute_of_mem q.1.property p.2.property).eq, mul_assoc (p.2 : G)]
 
 private lemma internalMulHom_surjective {H K : Subgroup G} (hHK : H.IsInternalCentralProduct K) :
     Function.Surjective (internalMulHom hHK) := fun g ↦ by
@@ -613,9 +620,9 @@ private lemma ker_internalMulHom {H K : Subgroup G} (hHK : H.IsInternalCentralPr
   constructor
   · intro hmul
     have hinv : (h : G) = (k : G)⁻¹ := eq_inv_of_mul_eq_one_left hmul
-    have hkmem : (h : G) ∈ K := hinv ▸ K.inv_mem k.2
-    refine ⟨⟨h, h.2, hkmem⟩, Prod.ext rfl (Subtype.ext ?_)⟩
-    calc ((centralOverlapEquiv H K ⟨h, h.2, hkmem⟩ : K) : G)⁻¹
+    have hkmem : (h : G) ∈ K := hinv ▸ K.inv_mem k.property
+    refine ⟨⟨h, h.property, hkmem⟩, Prod.ext rfl (Subtype.ext ?_)⟩
+    calc ((centralOverlapEquiv H K ⟨h, h.property, hkmem⟩ : K) : G)⁻¹
         = (h : G)⁻¹ := by simp
       _ = (k : G) := by rw [hinv, inv_inv]
   · rintro ⟨z, hz⟩
@@ -703,7 +710,7 @@ theorem IsInternalCentralProduct.mulEquivCentralProduct_map_left {H K : Subgroup
         hHK.inf_subgroupOf_right_le_center (centralOverlapEquiv H K)).range := by
   ext q
   simp only [mem_map, MulEquiv.coe_toMonoidHom, MonoidHom.mem_range]
-  refine ⟨?_, fun ⟨h, hq⟩ ↦ ⟨h.1, h.2, hq ▸ hHK.mulEquivCentralProduct_coe_left h⟩⟩
+  refine ⟨?_, fun ⟨h, hq⟩ ↦ ⟨h.val, h.property, hq ▸ hHK.mulEquivCentralProduct_coe_left h⟩⟩
   rintro ⟨x, hx, rfl⟩
   exact ⟨⟨x, hx⟩, (hHK.mulEquivCentralProduct_coe_left ⟨x, hx⟩).symm⟩
 
@@ -715,7 +722,7 @@ theorem IsInternalCentralProduct.mulEquivCentralProduct_map_right {H K : Subgrou
         hHK.inf_subgroupOf_right_le_center (centralOverlapEquiv H K)).range := by
   ext q
   simp only [mem_map, MulEquiv.coe_toMonoidHom, MonoidHom.mem_range]
-  refine ⟨?_, fun ⟨k, hq⟩ ↦ ⟨k.1, k.2, hq ▸ hHK.mulEquivCentralProduct_coe_right k⟩⟩
+  refine ⟨?_, fun ⟨k, hq⟩ ↦ ⟨k.val, k.property, hq ▸ hHK.mulEquivCentralProduct_coe_right k⟩⟩
   rintro ⟨x, hx, rfl⟩
   exact ⟨⟨x, hx⟩, (hHK.mulEquivCentralProduct_coe_right ⟨x, hx⟩).symm⟩
 

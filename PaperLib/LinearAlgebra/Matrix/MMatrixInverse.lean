@@ -74,6 +74,11 @@ nonsingular M-matrices, extending `PaperLib.LinearAlgebra.Matrix.MMatrix`:
   `Matrix.IsNonsingularMMatrix.pos_of_mulVec_nonneg_ne_zero`.
 * `Matrix.exists_isNonsingularMMatrix_isBlockIrreducible_inv_pos_twoByTwo`,
   `Matrix.exists_isNonsingularMMatrix_not_inv_pos_twoByTwo`.
+
+## References
+
+* Jiayu Shao, Lihua You, *On some properties of three different types of triangular blocked
+  tensors*, arXiv:1604.08442 (2016) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -394,20 +399,20 @@ theorem IsNonsingularMMatrix.isBlockIrreducible_of_inv_pos [Nonempty ι] {A : Ma
   let sc : Finset ι := sᶜ
   let As : Matrix sc sc ℝ := A.submatrix Subtype.val Subtype.val
   have hAs : As.IsNonsingularMMatrix := hA.submatrix_of_injective Subtype.val_injective
-  let v : sc → ℝ := fun x ↦ A⁻¹ x.1 j₀
+  let v : sc → ℝ := fun x ↦ A⁻¹ x.val j₀
   have hv0 : As *ᵥ v = 0 := by
     ext x
-    have hx_not : x.1 ∉ s := Finset.mem_compl.mp x.2
-    have hne : x.1 ≠ j₀ := fun h ↦ hx_not (h ▸ hj₀)
-    have hprod : (A * A⁻¹) x.1 j₀ = 0 := by
+    have hx_not : x.val ∉ s := Finset.mem_compl.mp x.property
+    have hne : x.val ≠ j₀ := fun h ↦ hx_not (h ▸ hj₀)
+    have hprod : (A * A⁻¹) x.val j₀ = 0 := by
       rw [Matrix.mul_nonsing_inv A hdet, Matrix.one_apply_ne hne]
     rw [Matrix.mul_apply, ← Finset.sum_add_sum_compl s] at hprod
-    have hs_zero : ∑ k ∈ s, A x.1 k * A⁻¹ k j₀ = 0 :=
-      Finset.sum_eq_zero fun k hk ↦ by rw [hzero x.1 hx_not k hk, zero_mul]
-    have hsc_zero : ∑ k ∈ sc, A x.1 k * A⁻¹ k j₀ = 0 := by
-      change ∑ k ∈ sᶜ, A x.1 k * A⁻¹ k j₀ = 0
+    have hs_zero : ∑ k ∈ s, A x.val k * A⁻¹ k j₀ = 0 :=
+      Finset.sum_eq_zero fun k hk ↦ by rw [hzero x.val hx_not k hk, zero_mul]
+    have hsc_zero : ∑ k ∈ sc, A x.val k * A⁻¹ k j₀ = 0 := by
+      change ∑ k ∈ sᶜ, A x.val k * A⁻¹ k j₀ = 0
       linarith
-    rw [← Finset.sum_coe_sort sc (fun k ↦ A x.1 k * A⁻¹ k j₀)] at hsc_zero
+    rw [← Finset.sum_coe_sort sc (fun k ↦ A x.val k * A⁻¹ k j₀)] at hsc_zero
     simpa [Matrix.mulVec, dotProduct, As, v] using hsc_zero
   have hv_eq : v = 0 := hAs.isPMatrix.mulVec_injective (hv0.trans (Matrix.mulVec_zero As).symm)
   have hi₀_zero : A⁻¹ i₀ j₀ = 0 := congrFun hv_eq ⟨i₀, Finset.mem_compl.mpr hi₀⟩

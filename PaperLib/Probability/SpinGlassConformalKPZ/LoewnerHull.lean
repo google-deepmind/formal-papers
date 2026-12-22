@@ -315,17 +315,18 @@ theorem isCompactHHull_upperHalfUnitDisk : IsCompactHHull upperHalfUnitDisk := b
     have harg : Continuous (Complex.arg ∘ (Subtype.val : hullComplement upperHalfUnitDisk → ℂ)) :=
       continuous_iff_continuousAt.mpr fun ⟨z, hz⟩ ↦
         (Complex.continuousAt_arg (Or.inr ((hcomp z).mp hz).1.ne')).comp
-          continuous_subtype_val.continuousAt
+          continuous_subtypeVal.continuousAt
     let e : (Ioi (1 : ℝ) × Ioo (0 : ℝ) Real.pi) ≃ₜ hullComplement upperHalfUnitDisk :=
-      { toFun := fun p ↦ ⟨(p.1.1 : ℂ) * Complex.exp ((p.2.1 : ℂ) * I),
-          (hcomp _).mpr (polar_mem_upperHalfPlane_and_norm_gt zero_le_one p.1.2 p.2.2)⟩
-        invFun := fun z ↦ (⟨‖z.1‖, ((hcomp z.1).mp z.2).2⟩,
-          ⟨Complex.arg z.1, arg_mem_Ioo_of_im_pos ((hcomp z.1).mp z.2).1⟩)
+      { toFun := fun p ↦ ⟨(p.1.val : ℂ) * Complex.exp ((p.2.val : ℂ) * I),
+          (hcomp _).mpr (polar_mem_upperHalfPlane_and_norm_gt zero_le_one p.1.property
+              p.2.property)⟩
+        invFun := fun z ↦ (⟨‖z.val‖, ((hcomp z.val).mp z.property).2⟩,
+          ⟨Complex.arg z.val, arg_mem_Ioo_of_im_pos ((hcomp z.val).mp z.property).1⟩)
         left_inv := fun ⟨⟨r, hr⟩, ⟨θ, hθ⟩⟩ ↦ by
           have hr_pos : 0 < r := zero_lt_one.trans hr; ext
           · simp [abs_of_pos hr_pos]
           · change Complex.arg ((r : ℂ) * Complex.exp ((θ : ℂ) * I)) = θ
-            rw [Complex.arg_real_mul _ hr_pos, Complex.arg_exp_mul_I]
+            rw [Complex.arg_ofReal_mul hr_pos, Complex.arg_exp_mul_I]
             exact (toIocMod_eq_self Real.two_pi_pos).mpr
               ⟨by linarith [hθ.1, Real.pi_pos], by linarith [hθ.2]⟩
         right_inv := fun ⟨z, _⟩ ↦ Subtype.ext (Complex.norm_mul_exp_arg_mul_I z)
@@ -490,9 +491,9 @@ theorem HasHydrodynamicNormalization.eq_of_isOpen_hullComplement {K : Set ℂ} (
     have hU_sub : U ⊆ hullComplement K := fun z ⟨hzH, hzR⟩ ↦ ⟨hzH, fun hk ↦ by
       linarith [mem_ball_zero_iff.mp (hRK hk), le_max_left RK R₁,
         le_max_right (max M 1) (max RK R₁)]⟩
-    have hf₁_W : Continuous (fun w : W ↦ f₁ w.1) := (hf₁_d.continuousOn.mono
-      fun _ (hw : _ ∈ W) ↦ hw.1).comp_continuous continuous_subtype_val fun w ↦ w.2
-    have hclopen : IsClopen {w : W | f₁ w.1 ∈ U} := ⟨by
+    have hf₁_W : Continuous (fun w : W ↦ f₁ w.val) := (hf₁_d.continuousOn.mono
+      fun _ (hw : _ ∈ W) ↦ hw.1).comp_continuous continuous_subtypeVal fun w ↦ w.property
+    have hclopen : IsClopen {w : W | f₁ w.val ∈ U} := ⟨by
       rw [← closure_subset_iff_isClosed]; intro ⟨w, hwW⟩ hcl
       have hf₁_cl : f₁ w ∈ closure U := closure_mono (by rintro _ ⟨⟨_, _⟩, hx, rfl⟩; exact hx)
         (image_closure_subset_closure_image hf₁_W ⟨⟨w, hwW⟩, hcl, rfl⟩)
@@ -502,7 +503,7 @@ theorem HasHydrodynamicNormalization.eq_of_isOpen_hullComplement {K : Set ℂ} (
         simpa [show g₁ (f₁ w) = w from hR₁_inv hwW.1] using hgap (f₁ w) (hf₁_m hwW.1) hnge
       exact ⟨(hf₁_m hwW.1).1, by linarith [norm_le_norm_sub_add w (f₁ w), hwW.2]⟩,
       (isOpen_upperHalfPlaneSet.inter (isOpen_lt continuous_const continuous_norm)).preimage hf₁_W⟩
-    have hne_sub : ({w : W | f₁ w.1 ∈ U}).Nonempty := by
+    have hne_sub : ({w : W | f₁ w.val ∈ U}).Nonempty := by
       set z₀ : ℂ := ((R₀ + 4 : ℝ) : ℂ) * I
       have hz₀_n : ‖z₀‖ = R₀ + 4 := norm_ofReal_mul_I (by linarith)
       have hz₀_U : z₀ ∈ U := ⟨ofReal_mul_I_mem_upperHalfPlaneSet (by linarith), by linarith⟩
@@ -515,7 +516,7 @@ theorem HasHydrodynamicNormalization.eq_of_isOpen_hullComplement {K : Set ℂ} (
     have huniv := hclopen.eq_univ hne_sub
     filter_upwards [((eventually_gt_atTop (R₀ + 2)).comap (norm : ℂ → ℝ)).filter_mono inf_le_left,
       eventually_inf_principal.mpr (Eventually.of_forall fun _ h ↦ h)] with w hwn hwH
-    have hmem : (⟨w, ⟨hwH, hwn⟩⟩ : W) ∈ {x : W | f₁ x.1 ∈ U} := by rw [huniv]; trivial
+    have hmem : (⟨w, ⟨hwH, hwn⟩⟩ : W) ∈ {x : W | f₁ x.val ∈ U} := by rw [huniv]; trivial
     exact ((le_max_left M 1).trans (le_max_left _ _)).trans hmem.2.le
   let α := g₂ ∘ f₁; let β := g₁ ∘ f₂
   have hα_sub : Tendsto (fun w : ℂ ↦ α w - w) (cobounded ℂ ⊓ 𝓟 upperHalfPlaneSet) (𝓝 0) := by
@@ -616,11 +617,12 @@ theorem IsCompactHHull.dilate {K : Set ℂ} (hK : IsCompactHHull K) {r : ℝ} (h
       ← mem_ofPred_eq (p := fun w : ℂ ↦ 0 < w.im), ← mem_inter_iff, hK.2.2.1]
   · have _ := hK.2.2.2
     let e : hullComplement K ≃ₜ hullComplement (dilateHull r K) :=
-      { toFun := fun z ↦ ⟨(r : ℂ) * z.1, hullComplement_dilateHull hr K ▸ ⟨z.1, z.2, rfl⟩⟩
-        invFun := fun w ↦ ⟨w.1 / (r : ℂ), by
-          rw [← mem_dilateHull_iff hr.ne', ← hullComplement_dilateHull hr]; exact w.2⟩
-        left_inv := fun z ↦ Subtype.ext (mul_div_cancel_left₀ z.1 hrC)
-        right_inv := fun w ↦ Subtype.ext (mul_div_cancel₀ w.1 hrC)
+      { toFun := fun z ↦ ⟨(r : ℂ) * z.val, hullComplement_dilateHull hr K ▸ ⟨z.val, z.property,
+          rfl⟩⟩
+        invFun := fun w ↦ ⟨w.val / (r : ℂ), by
+          rw [← mem_dilateHull_iff hr.ne', ← hullComplement_dilateHull hr]; exact w.property⟩
+        left_inv := fun z ↦ Subtype.ext (mul_div_cancel_left₀ z.val hrC)
+        right_inv := fun w ↦ Subtype.ext (mul_div_cancel₀ w.val hrC)
         continuous_toFun := by fun_prop, continuous_invFun := by fun_prop }
     exact e.toHomotopyEquiv.symm.simplyConnectedSpace
 
@@ -778,7 +780,7 @@ theorem chordalExplosionTime_at_initial {W : ℝ → ℝ} {g : ℝ → ℂ → �
     (h0 : g 0 (W 0 : ℂ) = (W 0 : ℂ)) : chordalExplosionTime W g (W 0 : ℂ) = 0 := by
   have hempty : {t : ℝ≥0 | 0 < chordalMinGap W g (W 0 : ℂ) t} = ∅ := by
     ext t; simp only [mem_ofPred_eq, mem_empty_iff_false, iff_false, not_lt]
-    simpa [h0] using chordalMinGap_le_of_mem_Icc W g (W 0 : ℂ) t ⟨le_rfl, t.2⟩
+    simpa [h0] using chordalMinGap_le_of_mem_Icc W g (W 0 : ℂ) t ⟨le_rfl, t.val_nonneg⟩
   rw [chordalExplosionTime_def, hempty, image_empty, sSup_empty]; rfl
 
 /-- If $z \ne W_0$, $g_0(z) = z$, and $g(z) - W$ is right-continuous at $0$, then $\tau(z) > 0$. -/
@@ -792,7 +794,7 @@ theorem chordalExplosionTime_pos_of_ne {W : ℝ → ℝ} {g : ℝ → ℂ → �
     Metric.mem_nhdsWithin_iff.mp (hcont (Metric.ball_mem_nhds (g 0 z - (W 0 : ℂ)) hε))
   let t₀ : ℝ≥0 := ⟨δ / 2, (half_pos hδ_pos).le⟩
   refine (show (0 : ℝ≥0∞) < (t₀ : ℝ≥0∞) by exact_mod_cast half_pos hδ_pos).trans_le
-    (le_sSup ⟨t₀, lt_of_lt_of_le hε (le_csInf ((nonempty_Icc.mpr t₀.2).image _) ?_), rfl⟩)
+    (le_sSup ⟨t₀, lt_of_lt_of_le hε (le_csInf ((nonempty_Icc.mpr t₀.val_nonneg).image _) ?_), rfl⟩)
   rintro _ ⟨s, hs, rfl⟩
   have hdist : ‖(g s z - (W s : ℂ)) - (z - (W 0 : ℂ))‖ < ε := by
     have hm := hδ ⟨by rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_of_nonneg hs.1]
@@ -834,12 +836,12 @@ theorem chordalMinGap_scale (W : ℝ → ℝ) (g : ℝ → ℂ → ℂ) {r : ℝ
       (r : ℂ) * (g u (z / (r : ℂ)) - (W u : ℂ)) by push_cast; ring,
       norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hr]
   apply le_antisymm
-  · rw [← div_le_iff₀' hr]; refine le_csInf ((nonempty_Icc.mpr u₀.2).image _) ?_
+  · rw [← div_le_iff₀' hr]; refine le_csInf ((nonempty_Icc.mpr u₀.val_nonneg).image _) ?_
     rintro _ ⟨u, ⟨hu0, hut⟩, rfl⟩; rw [div_le_iff₀' hr]; rw [hcoe] at hut
     refine (chordalMinGap_le_of_mem_Icc _ _ z t
       ⟨mul_nonneg hr2.le hu0, by linarith [(le_div_iff₀ hr2).mp hut]⟩).trans_eq ?_
     dsimp only; rw [mul_div_cancel_left₀ u hr2.ne', hnorm u]
-  · refine le_csInf ((nonempty_Icc.mpr t.2).image _) ?_
+  · refine le_csInf ((nonempty_Icc.mpr t.val_nonneg).image _) ?_
     rintro _ ⟨s, ⟨hs0, hst⟩, rfl⟩
     simpa only [hnorm] using mul_le_mul_of_nonneg_left (chordalMinGap_le_of_mem_Icc W g (z / r) u₀
       (hcoe.symm ▸ ⟨div_nonneg hs0 hr2.le, (div_le_div_iff_of_pos_right hr2).mpr hst⟩)) hr.le
@@ -916,7 +918,7 @@ theorem survivesForwardLoewnerODE_two_I_half :
 /-- Negative witness: the initial driving point $z = W_0$ never survives at any $t \ge 0$. -/
 theorem not_survivesForwardLoewnerODE_initial (W : ℝ → ℝ) (t : ℝ≥0) :
     ¬ SurvivesForwardLoewnerODE W (W 0 : ℂ) t := by
-  rintro ⟨γ, h0, hode, -⟩; exact (hode 0 ⟨le_rfl, t.2⟩).1 h0
+  rintro ⟨γ, h0, hode, -⟩; exact (hode 0 ⟨le_rfl, t.val_nonneg⟩).1 h0
 
 private lemma survivesForwardLoewnerODE_scale_of {W : ℝ → ℝ} {r : ℝ} (hr : 0 < r) {z : ℂ}
     {t : ℝ≥0} (h : SurvivesForwardLoewnerODE W (z / (r : ℂ)) (t / ⟨r, hr.le⟩ ^ 2)) :
@@ -1077,7 +1079,8 @@ theorem IsChordalLoewnerChain.chordalLoewnerHull_eq_intrinsic {W : ℝ → ℝ} 
   ext z; simp only [mem_chordalLoewnerHull_iff, mem_intrinsicChordalHull_iff]
   refine and_congr_right fun hz ↦ ?_
   have heq : {u : ℝ≥0 | 0 < chordalMinGap W g z u} =
-      {u : ℝ≥0 | SurvivesForwardLoewnerODE W z u} := by ext u; exact ((hg.2 z hz).2 u u.2).1
+      {u : ℝ≥0 | SurvivesForwardLoewnerODE W z u} := by
+    ext u; exact ((hg.2 z hz).2 u u.val_nonneg).1
   simp only [chordalExplosionTime_def, intrinsicChordalExplosionTime_def, heq]
 
 end ForwardLoewnerODE

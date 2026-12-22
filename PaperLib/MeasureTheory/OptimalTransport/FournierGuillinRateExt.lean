@@ -60,6 +60,9 @@ estimates, dyadic double-series bounds, and $1$-homogeneous rescaling:
   ISBN 978-3-540-71049-3.
 * R. M. Dudley, *Real Analysis and Probability*, 2nd ed., Cambridge University Press, 2002,
   doi:10.1017/cbo9780511755347.
+* Yichen Zhou, Yanglei Song, Serdar Yüksel, *Robustness to Model Approximation, Model Learning
+  From Data, and Sample Complexity in Wasserstein Regular MDPs*, arXiv:2410.14116 (2026) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -667,8 +670,8 @@ theorem exists_fournierGuillinConst_empiricalMeasure_iid (d : ℕ) {q : ℝ}
   have hW_fin : ProbabilityTheory.iIndepFun (fun i : Fin (n + 1) ↦ W i) P :=
     hW_indep.precomp Fin.val_injective
   have hmap : P.map φ = Measure.pi (fun _ : Fin (n + 1) ↦ μ) := by
-    rw [show P.map φ = Measure.pi fun i : Fin (n + 1) ↦ P.map (W i.1) from
-      hW_fin.map_fun_eq_pi_map fun i ↦ (hW_meas i.1).aemeasurable]
+    rw [show P.map φ = Measure.pi fun i : Fin (n + 1) ↦ P.map (W i.val) from
+      hW_fin.map_fun_eq_pi_map fun i ↦ (hW_meas i.val).aemeasurable]
     simp_rw [hW_law]
   let f : (Fin (n + 1) → EuclideanSpace ℝ (Fin d)) → ℝ := fun x ↦
     (TauCeti.wassersteinEDist 1 μ

@@ -106,13 +106,14 @@ theorem isNontrivialPrincipalIdeal_span_singleton_iff {x : S} :
 /-- Ring isomorphisms between commutative semirings preserve and reflect nontrivial principal
 ideals. -/
 theorem isNontrivialPrincipalIdeal_map_iff {S' : Type*} [CommSemiring S'] (e : S ≃+* S')
-    {I : Ideal S} : (I.map e).IsNontrivialPrincipalIdeal ↔ I.IsNontrivialPrincipalIdeal := by
-  have hsymm : (I.map e).map e.symm = I := by
+    {I : Ideal S} :
+    (I.map (e : S →+* S')).IsNontrivialPrincipalIdeal ↔ I.IsNontrivialPrincipalIdeal := by
+  have hsymm : (I.map (e : S →+* S')).map (e.symm : S' →+* S) = I := by
     rw [Ideal.map_symm, Ideal.comap_map_of_bijective _ e.bijective]
   refine ⟨fun ⟨⟨x, hx⟩, hbot, htop⟩ ↦ ?_, fun ⟨⟨x, hx⟩, hbot, htop⟩ ↦ ?_⟩
-  · exact ⟨⟨e.symm x, by rw [← hsymm, hx, Ideal.map_span, Set.image_singleton]⟩,
+  · exact ⟨⟨e.symm x, by rw [← hsymm, hx, Ideal.map_span, Set.image_singleton, RingHom.coe_coe]⟩,
       fun h ↦ hbot (by rw [h, Ideal.map_bot]), fun h ↦ htop (by rw [h, Ideal.map_top])⟩
-  · exact ⟨⟨e x, by rw [hx, Ideal.map_span, Set.image_singleton]⟩,
+  · exact ⟨⟨e x, by rw [hx, Ideal.map_span, Set.image_singleton, RingHom.coe_coe]⟩,
       fun h ↦ hbot (by rw [← hsymm, h, Ideal.map_bot]),
       fun h ↦ htop (by rw [← hsymm, h, Ideal.map_top])⟩
 
@@ -473,7 +474,7 @@ theorem isNontrivialPrincipalIdeal_prod_asIdeal_iff {ι : Type*} (S : Finset ι)
       S.Nonempty ∧ ∑ i ∈ S, (v i).primeIdealClass = 0 := by
   simp only [Ideal.isNontrivialPrincipalIdeal_iff, isPrincipal_prod_asIdeal_iff, ne_eq,
     prod_asIdeal_eq_top_iff, prod_asIdeal_ne_bot S v, not_false_eq_true, true_and,
-    Finset.nonempty_iff_ne_empty, and_comm]
+    ← Finset.ne_empty_iff_nonempty, and_comm]
 
 /-- An ideal $J$ of a Dedekind domain $R$ divides a finite product
 $\prod_{i \in s} \mathfrak{p}_{v_i}$ of height-one prime ideals if and only if

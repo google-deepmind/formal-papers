@@ -225,7 +225,7 @@ theorem wirtingerDel_comp_holo {ι : Type*} [Fintype ι] (b : Basis ι ℂ E) (�
     congr 1 <;> refine Finset.sum_congr rfl fun r _ ↦ by
       rw [map_smul, Complex.real_smul]
   have hI_repr (r : ι) : b.repr (D (Complex.I • b α)) r = Complex.I * b.repr (D (b α)) r := by
-    rw [map_smul, map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]
+    rw [map_smul, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
   rw [wirtingerDel_def, hcomp]
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars']
   rw [hdecomp (D (b α)), hdecomp (D (Complex.I • b α))]
@@ -568,7 +568,7 @@ theorem wirtingerDel_chartHerm_symm [FiniteDimensional ℂ E] {ι : Type*} (b : 
       wirtingerDel b α (fun w ↦ chartHerm b σ x₀ w γ β) z := by
   have : IsManifold 𝓘(ℝ, E) (∞ + 1) M := by
     simpa using (inferInstance : IsManifold 𝓘(ℝ, E) ∞ M)
-  let η : E → E [⋀^Fin 2]→L[ℝ] ℝ := RoughForm.inChartAt (I := 𝓘(ℝ, E)) σ.1 x₀
+  let η : E → E [⋀^Fin 2]→L[ℝ] ℝ := RoughForm.inChartAt (I := 𝓘(ℝ, E)) σ.val x₀
   have hz_int : z ∈ interior (extChartAt 𝓘(ℝ, E) x₀).target := by
     rwa [(isOpen_extChartAt_target x₀).interior_eq]
   have hη_cd : ContDiffOn ℝ ∞ η (interior (extChartAt 𝓘(ℝ, E) x₀).target) :=
@@ -709,7 +709,7 @@ theorem chartHerm_map_basis {ι : Type*} [Fintype ι] [DecidableEq ι]
       Pᵀ * chartHerm b η x₀ z * P.map star := by
   let A : E ≃ₗ[ℂ] E := basisChangeEquiv b hP
   let b' := b.map A
-  let ω₂ : E [⋀^Fin 2]→L[ℝ] ℝ := RoughForm.inChartAt (I := 𝓘(ℝ, E)) η.1 x₀ z
+  let ω₂ : E [⋀^Fin 2]→L[ℝ] ℝ := RoughForm.inChartAt (I := 𝓘(ℝ, E)) η.val x₀ z
   have hA_mat : LinearMap.toMatrix b b A.toLinearMap = P := by
     change LinearMap.toMatrix b b (Matrix.toLin b b P) = P
     exact LinearMap.toMatrix_toLin b b P

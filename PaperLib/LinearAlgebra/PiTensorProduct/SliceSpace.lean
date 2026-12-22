@@ -42,6 +42,11 @@ identified with slice families `ι₀ → Matrix ι₁ ι₂ R` (Kruskal 1977; B
 * `PiTensorProduct.kruskal_modeOne_bound`, `PiTensorProduct.kruskal_modeOne_matrix_rank_bound`,
   `PiTensorProduct.exists_fin_two_rat_isModeOneNondegenerate_and_rank_two`,
   `PiTensorProduct.exists_fin_two_rat_not_isModeOneNondegenerate_and_rank_one`.
+
+## References
+
+* Daniele Bartoli, Giovanni Zini, Ferdinando Zullo, *Non-minimum tensor rank Gabidulin codes*,
+  arXiv:2201.08242 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -393,7 +398,7 @@ theorem modeOneContraction_def (R : Type v) [CommSemiring R] {ι₀ ι₁ ι₂ 
   simp [modeOneContraction_def]
 
 private lemma rank_finset_sum_smul_vecMulVec_le {K : Type v} [Field K] {ι₁ ι₂ : Type u}
-    [Fintype ι₂] {α : Type*} (s : Finset α) (c : α → K) (v : α → ι₁ → K) (w : α → ι₂ → K) :
+    [Finite ι₂] {α : Type*} (s : Finset α) (c : α → K) (v : α → ι₁ → K) (w : α → ι₂ → K) :
     (∑ a ∈ s, c a • Matrix.vecMulVec (v a) (w a)).rank ≤ s.card := by
   classical
   induction s using Finset.induction_on with
@@ -446,29 +451,16 @@ end ModeOneContraction
 
 section RankOneSpan
 
-private lemma matrix_rank_pos_of_ne_zero {K : Type v} [Field K] {ι₁ ι₂ : Type u}
-    [Fintype ι₂] {A : Matrix ι₁ ι₂ K} (hA : A ≠ 0) : 0 < A.rank := by
-  classical
-  have hex : ∃ i j, A i j ≠ 0 := by by_contra! hall; exact hA (Matrix.ext hall)
-  rcases hex with ⟨i₀, j₀, hij⟩
-  rw [Matrix.rank, Module.finrank_pos_iff_exists_ne_zero]
-  refine ⟨⟨A *ᵥ Pi.single j₀ 1, Pi.single j₀ 1, rfl⟩, fun hzero ↦ ?_⟩
-  have heval := congrFun (congrArg Subtype.val hzero) i₀
-  exact hij (by simpa [Matrix.mulVec, dotProduct, Pi.single_apply] using heval)
-
 private lemma exists_matrix_rank_eq_one (K : Type v) [Field K] (ι₁ ι₂ : Type u)
-    [Fintype ι₂] [Nonempty ι₁] [Nonempty ι₂] : ∃ E : Matrix ι₁ ι₂ K, E.rank = 1 := by
+    [Finite ι₂] [Nonempty ι₁] [Nonempty ι₂] : ∃ E : Matrix ι₁ ι₂ K, E.rank = 1 := by
   classical
   obtain ⟨i₀⟩ := ‹Nonempty ι₁›; obtain ⟨j₀⟩ := ‹Nonempty ι₂›
-  let E : Matrix ι₁ ι₂ K := Matrix.vecMulVec (Pi.single i₀ 1) (Pi.single j₀ 1)
-  have hle : E.rank ≤ 1 := Matrix.rank_vecMulVec_le _ _
-  have hne : E ≠ 0 := fun h0 ↦ by
-    have h1 := congrFun (congrFun h0 i₀) j₀; simp [E, Matrix.vecMulVec_apply] at h1
-  have hpos : 0 < E.rank := matrix_rank_pos_of_ne_zero hne
-  exact ⟨E, by omega⟩
+  exact ⟨Matrix.vecMulVec (Pi.single i₀ 1) (Pi.single j₀ 1),
+    Matrix.rank_vecMulVec_eq_one_of_isUnit (i := i₀) (j := j₀)
+      (by simp [Matrix.vecMulVec_apply])⟩
 
 private lemma exists_vecMulVec_of_rank_eq_one {K : Type v} [Field K] {ι₁ ι₂ : Type u}
-    [Fintype ι₂] {A : Matrix ι₁ ι₂ K} (hA : A.rank = 1) :
+    [Finite ι₂] {A : Matrix ι₁ ι₂ K} (hA : A.rank = 1) :
     ∃ (v : ι₁ → K) (w : ι₂ → K), A = Matrix.vecMulVec v w := by
   obtain ⟨L, R, hmul⟩ := A.exists_eq_mul_fin_rank
   let e : Fin 1 ≃ Fin A.rank := finCongr hA.symm
@@ -497,7 +489,7 @@ theorem sliceTensorRank_le_iff_exists_rank_one_span {K : Type v} [Field K] {ι�
       · simp [A, h0, hE]
       · simp only [A, h0, ↓reduceIte]
         have hle : (B r).rank ≤ 1 := Matrix.rank_vecMulVec_le (v r) (w r)
-        have hpos : 0 < (B r).rank := matrix_rank_pos_of_ne_zero h0
+        have hpos : 0 < (B r).rank := Nat.pos_of_ne_zero (Matrix.rank_eq_zero_iff.not.mpr h0)
         omega
     · rw [firstSliceSpace_def, Submodule.span_le]
       rintro _ ⟨l, rfl⟩; rw [hX l]
@@ -609,7 +601,7 @@ theorem kruskal_modeOne_bound {K : Type v} [Field K] {ι₀ ι₁ ι₂ : Type u
   let B : Module.Basis b K (ι₀ → K) := Module.Basis.mk hb_li hb_top
   have hcard_b : Fintype.card b = Fintype.card ι₀ := by
     simpa [Module.finrank_pi] using (Module.finrank_eq_card_basis B).symm
-  choose idx hidx using fun y : b ↦ hb_sub y.2
+  choose idx hidx using fun y : b ↦ hb_sub y.property
   have hidx_inj : Function.Injective idx := fun y₁ y₂ heq ↦
     Subtype.ext ((hidx y₁).symm.trans (by rw [heq, hidx y₂]))
   have hcard_le : Fintype.card ι₀ ≤ R := by
@@ -698,7 +690,7 @@ theorem exists_fin_two_rat_isModeOneNondegenerate_and_rank_two :
     rintro _ ⟨u, hu, rfl⟩
     have hsum_ne : ∑ l : Fin 2, u l • X l ≠ 0 := fun h0 ↦
       hu (funext (Fintype.linearIndependent_iff.mp hli u h0))
-    exact matrix_rank_pos_of_ne_zero hsum_ne
+    exact Nat.pos_of_ne_zero (Matrix.rank_eq_zero_iff.not.mpr hsum_ne)
   have hge : 2 ≤ sliceTensorRank ℚ X := by
     have hkruskal := kruskal_modeOne_matrix_rank_bound hnondeg
     simp only [Fintype.card_fin] at hkruskal; omega

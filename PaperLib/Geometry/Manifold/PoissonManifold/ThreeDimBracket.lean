@@ -4,6 +4,7 @@ public import PaperLib.Geometry.Manifold.PoissonManifold.Basic
 public import PaperLib.Geometry.Manifold.PoissonManifold.Symplectic
 public import Mathlib.LinearAlgebra.CrossProduct
 public import TauCeti.Geometry.Manifold.ExtChartAt
+public import TauCeti.LinearAlgebra.Matrix.CrossProduct
 
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.LinearAlgebra.Dimension.Finrank
@@ -19,7 +20,7 @@ brackets `V · (∇f × ∇g)`, and general 2D Poisson brackets `φ (∂₀ f �
 1. **Open-subset derivations**: `EuclideanSpace.opensLineDerivation`, local evaluation
    `opensLineDerivation_eq_fderiv`, and commutativity `commute_opensLineDerivation`.
 2. **3D calculus**: `opensPartialDeriv`, `opensGrad`, `opensVecComponent`, and `curlVec`.
-3. **3D cross-product brackets**: `crossBracket`, `crossBracketMatrix`, alternating biderivation
+3. **3D cross-product brackets**: `crossBracket`, alternating biderivation
    `isAlternatingBiderivation_crossBracket`, Schouten–Jacobiator
    `schoutenJacobiator_crossBracket`, Frobenius integrability `isPoissonBracket_crossBracket_iff`,
    Hamiltonian vector fields, Casimirs, and the rank-`0`/rank-`2` characteristic distribution.
@@ -32,8 +33,8 @@ brackets `V · (∇f × ∇g)`, and general 2D Poisson brackets `φ (∂₀ f �
   `EuclideanSpace.opensLineDerivation_eq_fderiv`, `EuclideanSpace.commute_opensLineDerivation`,
   `EuclideanSpace.opensPartialDeriv`, `EuclideanSpace.opensGrad`,
   `EuclideanSpace.opensVecComponent`, `EuclideanSpace.curlVec`.
-- `EuclideanSpace.crossBracketMatrix`, `EuclideanSpace.crossBracket`,
-  `EuclideanSpace.crossBracket_apply`, `EuclideanSpace.crossBracket_skewMat_mulVec`,
+- `EuclideanSpace.crossBracket`, `EuclideanSpace.crossBracket_apply`,
+  `EuclideanSpace.crossBracket_skewMat_mulVec`,
   `EuclideanSpace.isAlternatingBiderivation_crossBracket`,
   `EuclideanSpace.schoutenJacobiator_crossBracket`,
   `EuclideanSpace.isPoissonBracket_crossBracket_iff`,
@@ -44,6 +45,11 @@ brackets `V · (∇f × ∇g)`, and general 2D Poisson brackets `φ (∂₀ f �
 - `EuclideanSpace.twoDimBracket`, `EuclideanSpace.twoDimBracket_apply`,
   `EuclideanSpace.isPoissonBracket_twoDimBracket`,
   `EuclideanSpace.hamiltonianVectorField_twoDimBracket_coord`.
+
+## References
+
+* Philip J. Morrison, Yoshifumi Kimura, *A Hamiltonian description of finite-time singularity in
+  Euler's fluid equations*, arXiv:2011.10864 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -69,7 +75,7 @@ private lemma exists_contDiffOn_opens {U : TopologicalSpace.Opens E}
     rw [U.extChartAt_opens_target x₀] at hmd
     exact contMDiffOn_iff_contDiffOn.mp hmd
   · have hz : (z : E) ∈ (extChartAt 𝓘(ℝ, E) x₀).target := by
-      rw [U.extChartAt_opens_target x₀]; exact z.2
+      rw [U.extChartAt_opens_target x₀]; exact z.property
     have hcoe : ((extChartAt 𝓘(ℝ, E) x₀).symm (z : E) : E) = (z : E) := by
       rw [U.coe_extChartAt_symm_apply x₀ hz, extChartAt_model_space_eq_id]; rfl
     exact congrArg f (Subtype.ext hcoe.symm)
@@ -79,24 +85,24 @@ private lemma mvfderiv_eq_fderiv_opens {U : TopologicalSpace.Opens E} (v : E)
     (hfg : ∀ᶠ y in 𝓝 (x : E), ∃ hy : y ∈ U, f ⟨y, hy⟩ = g y) :
     mvfderiv 𝓘(ℝ, E) f x v = fderiv ℝ g (x : E) v := by
   have hev : (f : U → ℝ) =ᶠ[𝓝 x] g ∘ (Subtype.val : U → E) := by
-    filter_upwards [continuousAt_subtype_val.tendsto.eventually hfg] with y ⟨_, hy⟩; exact hy
+    filter_upwards [continuousAt_subtypeVal.tendsto.eventually hfg] with y ⟨_, hy⟩; exact hy
   let vt : TangentSpace 𝓘(ℝ, E) x := v
   have h1 := mvfderiv_comp_apply_of_differentiableAt hg
-    (contMDiff_subtype_val.mdifferentiableAt one_ne_zero) vt
+    (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero) vt
   rw [hev.mvfderiv_eq, h1, TauCeti.Manifold.mvfderiv_subtype_val_apply x vt]
 
 private lemma contMDiff_mvfderiv_opens {U : TopologicalSpace.Opens E} (v : E)
     (f : C^∞⟮𝓘(ℝ, E), U; ℝ⟯) :
     ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, ℝ) ∞ (fun x : U ↦ mvfderiv 𝓘(ℝ, E) f x v) := by
   intro x₀; obtain ⟨g, hg, hfg⟩ := exists_contDiffOn_opens f x₀
-  have hga : ContDiffAt ℝ ∞ g (x₀ : E) := hg.contDiffAt (U.isOpen.mem_nhds x₀.2)
+  have hga : ContDiffAt ℝ ∞ g (x₀ : E) := hg.contDiffAt (U.isOpen.mem_nhds x₀.property)
   have hdf : ContDiffAt ℝ ∞ (fun w : E ↦ fderiv ℝ g w v) (x₀ : E) :=
     (hga.fderiv_right (m := ∞) (by simp)).clm_apply contDiffAt_const
-  refine (hdf.contMDiffAt.comp x₀ contMDiff_subtype_val.contMDiffAt).congr_of_eventuallyEq ?_
+  refine (hdf.contMDiffAt.comp x₀ contMDiff_subtypeVal.contMDiffAt).congr_of_eventuallyEq ?_
   filter_upwards with z
   refine mvfderiv_eq_fderiv_opens v
-    ((hg.contDiffAt (U.isOpen.mem_nhds z.2)).differentiableAt (by simp)) ?_
-  filter_upwards [U.isOpen.mem_nhds z.2] with y hy; exact ⟨hy, hfg ⟨y, hy⟩⟩
+    ((hg.contDiffAt (U.isOpen.mem_nhds z.property)).differentiableAt (by simp)) ?_
+  filter_upwards [U.isOpen.mem_nhds z.property] with y hy; exact ⟨hy, hfg ⟨y, hy⟩⟩
 
 /-- Directional derivation of smooth functions on an open subset `U ⊆ E` along `v : E`. -/
 noncomputable def opensLineDerivation (U : TopologicalSpace.Opens E) (v : E) :
@@ -139,10 +145,10 @@ theorem commute_opensLineDerivation (U : TopologicalSpace.Opens E) (v w : E) :
       (opensLineDerivation U w) := by
   refine LinearMap.ext fun f ↦ ContMDiffMap.ext fun x₀ ↦ ?_
   obtain ⟨g, hg, hfg⟩ := exists_contDiffOn_opens f x₀
-  have hg_at : ContDiffAt ℝ ∞ g (x₀ : E) := hg.contDiffAt (U.isOpen.mem_nhds x₀.2)
+  have hg_at : ContDiffAt ℝ ∞ g (x₀ : E) := hg.contDiffAt (U.isOpen.mem_nhds x₀.property)
   have hderiv_ev (u : E) : ∀ᶠ y in 𝓝 (x₀ : E),
       ∃ hy : y ∈ U, opensLineDerivation U u f ⟨y, hy⟩ = fderiv ℝ g y u := by
-    filter_upwards [U.isOpen.mem_nhds x₀.2] with y hy
+    filter_upwards [U.isOpen.mem_nhds x₀.property] with y hy
     refine ⟨hy, opensLineDerivation_eq_fderiv u
       ((hg.contDiffAt (U.isOpen.mem_nhds hy)).differentiableAt (by simp)) ?_⟩
     filter_upwards [U.isOpen.mem_nhds hy] with z hz; exact ⟨hz, hfg ⟨z, hz⟩⟩
@@ -181,14 +187,14 @@ private noncomputable def opensSmoothCoord {n : ℕ}
     (U : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin n))) (i : Fin n) :
     C^∞⟮𝓘(ℝ, EuclideanSpace ℝ (Fin n)), U; ℝ⟯ :=
   ((EuclideanSpace.basisFun (Fin n) ℝ).toBasis.smoothCoord i).comp
-    ⟨Subtype.val, contMDiff_subtype_val⟩
+    ⟨Subtype.val, contMDiff_subtypeVal⟩
 
 private lemma opensSmoothCoord_eventuallyEq {n : ℕ}
     (U : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin n))) (i : Fin n) (x : U) :
     ∀ᶠ y in 𝓝 (x : EuclideanSpace ℝ (Fin n)), ∃ hy : y ∈ U, opensSmoothCoord U i ⟨y, hy⟩ =
       LinearMap.toContinuousLinearMap
         ((EuclideanSpace.basisFun (Fin n) ℝ).toBasis.coord i) y := by
-  filter_upwards [U.isOpen.mem_nhds x.2] with y hy
+  filter_upwards [U.isOpen.mem_nhds x.property] with y hy
   refine ⟨hy, ?_⟩
   change (EuclideanSpace.basisFun (Fin n) ℝ).toBasis.smoothCoord i y = _
   rw [Module.Basis.smoothCoord_apply]; rfl
@@ -203,9 +209,6 @@ private lemma opensLineDerivation_opensSmoothCoord {n : ℕ}
     (opensSmoothCoord_eventuallyEq U j x), φ.fderiv]
   change b.coord j (b i) = if j = i then 1 else 0
   rw [b.coord_apply, b.repr_self, Finsupp.single_apply]
-  by_cases hij : j = i
-  · subst hij; simp
-  · simp [hij, Ne.symm hij]
 
 private lemma mvfderiv_opensSmoothCoord_apply {n : ℕ}
     (U : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin n))) (i : Fin n) (x : U)
@@ -334,27 +337,6 @@ end ThreeDimCalculus
 
 section CrossBracket
 
-/-- Skew-symmetric `3 × 3` matrix `J(v)` satisfying `J(v) *ᵥ w = w ⨯₃ v` and
-`u ⬝ᵥ (J(v) *ᵥ w) = v ⬝ᵥ (u ⨯₃ w)`. -/
-def crossBracketMatrix (v : Fin 3 → ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
-  Matrix.of fun i j ↦ match i, j with
-    | 0, 1 => v 2 | 0, 2 => -v 1 | 1, 0 => -v 2 | 1, 2 => v 0 | 2, 0 => v 1 | 2, 1 => -v 0
-    | _, _ => 0
-
-/-- Entry formula for `crossBracketMatrix v`. -/
-theorem crossBracketMatrix_def (v : Fin 3 → ℝ) :
-    crossBracketMatrix v = Matrix.of fun i j ↦ match i, j with
-      | 0, 1 => v 2 | 0, 2 => -v 1 | 1, 0 => -v 2 | 1, 2 => v 0 | 2, 0 => v 1 | 2, 1 => -v 0
-      | _, _ => 0 := by rfl
-
-/-- Left multiplication by `crossBracketMatrix v` computes the cross product `w ⨯₃ v`. -/
-@[simp, grind =] theorem crossBracketMatrix_mulVec (v w : Fin 3 → ℝ) :
-    crossBracketMatrix v *ᵥ w = w ⨯₃ v := by
-  ext i
-  fin_cases i <;>
-    simp [crossBracketMatrix, Matrix.mulVec, dotProduct, Fin.sum_univ_three, cross_apply] <;>
-    ring
-
 /-- Cross-product `ℝ`-bilinear biderivation `{f, g}_V = V · (∇f × ∇g)` on `U ⊆ ℝ³`. -/
 noncomputable def crossBracket (U : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin 3)))
     (V : C^∞⟮𝓘(ℝ, EuclideanSpace ℝ (Fin 3)), U; 𝓘(ℝ, Fin 3 → ℝ), Fin 3 → ℝ⟯) :
@@ -389,14 +371,15 @@ theorem crossBracket_def (U : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin 3)
   rw [h, Matrix.vec3_dotProduct, cross_apply]
   simp only [Matrix.cons_val, opensGrad_apply]
 
-/-- Skew-symmetric matrix form `V x ⬝ᵥ (∇f(x) ⨯₃ ∇g(x)) = ∇f(x) ⬝ᵥ (J(V x) *ᵥ ∇g(x))`. -/
+/-- Skew-symmetric matrix form
+`V x ⬝ᵥ (∇f(x) ⨯₃ ∇g(x)) = -(∇f(x) ⬝ᵥ (crossProductMatrix ℝ (V x) *ᵥ ∇g(x)))`. -/
 theorem crossBracket_skewMat_mulVec
     (U : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin 3)))
     (V : C^∞⟮𝓘(ℝ, EuclideanSpace ℝ (Fin 3)), U; 𝓘(ℝ, Fin 3 → ℝ), Fin 3 → ℝ⟯)
     (f g : C^∞⟮𝓘(ℝ, EuclideanSpace ℝ (Fin 3)), U; ℝ⟯) (x : U) :
     V x ⬝ᵥ (opensGrad U f x ⨯₃ opensGrad U g x) =
-      opensGrad U f x ⬝ᵥ (crossBracketMatrix (V x) *ᵥ opensGrad U g x) := by
-  rw [crossBracketMatrix_mulVec]
+      -(opensGrad U f x ⬝ᵥ (crossProductMatrix ℝ (V x) *ᵥ opensGrad U g x)) := by
+  rw [crossProductMatrix_mulVec, ← dotProduct_neg, cross_anticomm]
   exact triple_product_permutation (V x) (opensGrad U f x) (opensGrad U g x)
 
 private lemma cross_leibniz_poly (v df dg dh : Fin 3 → ℝ) (gx hx : ℝ) :
@@ -526,13 +509,12 @@ theorem hamiltonianVectorField_crossBracket_coord
   fin_cases i <;> simp
 
 /-- Skew-symmetric matrix form of `hamiltonianVectorField_crossBracket_coord`:
-`X_H(x)_i = -(J(V x) *ᵥ ∇H(x))_i`. -/
+`X_H(x)_i = (crossProductMatrix ℝ (V x) *ᵥ ∇H(x))_i`. -/
 theorem hamiltonianVectorField_crossBracket_coord_skewMat
     (H : C^∞⟮𝓘(ℝ, EuclideanSpace ℝ (Fin 3)), U; ℝ⟯) (x : U) (i : Fin 3) :
     EuclideanSpace.equiv (Fin 3) ℝ (hB.hamiltonianVectorField H x) i =
-      -(crossBracketMatrix (V x) *ᵥ opensGrad U H x) i := by
-  rw [hamiltonianVectorField_crossBracket_coord hB H x i, crossBracketMatrix_mulVec,
-    ← cross_anticomm]; rfl
+      (crossProductMatrix ℝ (V x) *ᵥ opensGrad U H x) i := by
+  rw [hamiltonianVectorField_crossBracket_coord hB H x i, crossProductMatrix_mulVec]
 
 /-- Casimir functions of `crossBracket U V` are precisely the smooth functions with
 `V(x) × ∇C(x) = 0` everywhere on `U`. -/
@@ -549,12 +531,11 @@ theorem mem_poissonCenter_crossBracket_iff
       hamiltonianVectorField_crossBracket_coord hB C x i, hC x, Pi.zero_apply]
 
 /-- Skew-matrix form of the Casimir criterion: `C ∈ hB.poissonCenter` iff
-`crossBracketMatrix (V x) *ᵥ opensGrad U C x = 0` for all `x ∈ U`. -/
+`crossProductMatrix ℝ (V x) *ᵥ opensGrad U C x = 0` for all `x ∈ U`. -/
 theorem mem_poissonCenter_crossBracket_skewMat_iff
     (C : C^∞⟮𝓘(ℝ, EuclideanSpace ℝ (Fin 3)), U; ℝ⟯) :
-    C ∈ hB.poissonCenter ↔ ∀ x : U, crossBracketMatrix (V x) *ᵥ opensGrad U C x = 0 := by
-  rw [mem_poissonCenter_crossBracket_iff hB C]
-  exact forall_congr' fun x ↦ by rw [crossBracketMatrix_mulVec, ← cross_anticomm, neg_eq_zero]
+    C ∈ hB.poissonCenter ↔ ∀ x : U, crossProductMatrix ℝ (V x) *ᵥ opensGrad U C x = 0 := by
+  simp [mem_poissonCenter_crossBracket_iff hB C, crossProductMatrix_mulVec]
 
 private lemma mem_characteristicDist_crossBracket_iff (x : U)
     (w : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin 3)) x) :

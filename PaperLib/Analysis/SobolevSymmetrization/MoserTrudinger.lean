@@ -559,20 +559,18 @@ theorem setLIntegral_exp_moserTrudinger_le_of_norm_gradient_le (hn : 2 ≤ n)
   obtain ⟨v_seq, hv_range, hv_lim⟩ := mem_closure_iff_seq_limit.1
     (show (u : W1p volume Ω (n : ℝ≥0∞)) ∈
         closure (range (W1p.ofTestFunctionₗ volume Ω (n : ℝ≥0∞))) by
-      rw [← coe_w1p0Submodule]; exact u.2)
+      rw [← coe_w1p0Submodule]; exact u.property)
   choose φ hφ using hv_range
   have hval_lim : Tendsto (fun k ↦ W1p.value (v_seq k)) atTop
-      (𝓝 (W1p.value (u : W1p volume Ω (n : ℝ≥0∞)))) := by
-    simpa only [Function.comp_def, W1p.valueL_apply] using
-      (W1p.valueL.continuous.tendsto _).comp hv_lim
+      (𝓝 (W1p.value (u : W1p volume Ω (n : ℝ≥0∞)))) :=
+    (W1p.value.continuous.tendsto _).comp hv_lim
   obtain ⟨ψ, hψ_mono, hψ_ae⟩ := (tendstoInMeasure_of_tendsto_Lp hval_lim).exists_seq_tendsto_ae
   let M_seq : ℕ → ℝ := fun k ↦ max M ‖W1p.gradient (v_seq (ψ k))‖
   have hM_pos : ∀ k, 0 < M_seq k := fun k ↦ hM.trans_le (le_max_left _ _)
   have hM_lim : Tendsto M_seq atTop (𝓝 M) := by
     have hgrad_lim : Tendsto (fun k ↦ ‖W1p.gradient (v_seq (ψ k))‖) atTop
-        (𝓝 ‖W1p.gradient (u : W1p volume Ω (n : ℝ≥0∞))‖) := by
-      simpa only [Function.comp_def, W1p.gradientL_apply] using
-        ((W1p.gradientL.continuous.norm.tendsto _).comp hv_lim).comp hψ_mono.tendsto_atTop
+        (𝓝 ‖W1p.gradient (u : W1p volume Ω (n : ℝ≥0∞))‖) :=
+      ((W1p.gradient.continuous.norm.tendsto _).comp hv_lim).comp hψ_mono.tendsto_atTop
     simpa [M_seq, max_eq_left hu] using (tendsto_const_nhds (x := M)).max hgrad_lim
   let F_seq : ℕ → EuclideanSpace ℝ (Fin n) → ℝ≥0∞ := fun k x ↦
     ENNReal.ofReal (Real.exp (β *
@@ -779,12 +777,9 @@ private lemma integrable_of_lintegral_rpow_le {α : Type*} [MeasurableSpace α] 
     Integrable h ν := by
   have hq0 : (0 : ℝ) < q := zero_lt_one.trans hq
   have hmem : MemLp h (ENNReal.ofReal q) ν := by
-    rw [memLp_iff,
-      eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.2 hq0).ne'
-        ENNReal.ofReal_ne_top hh_meas,
-      ENNReal.toReal_ofReal hq0.le]
-    exact ENNReal.rpow_lt_top_of_nonneg (one_div_nonneg.2 hq0.le)
-      (ne_top_of_le_ne_top hB hh_bound)
+    rw [memLp_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.2 hq0).ne'
+      ENNReal.ofReal_ne_top hh_meas, ENNReal.toReal_ofReal hq0.le]
+    exact hh_bound.trans_lt hB.lt_top
   exact hmem.integrable (ENNReal.one_le_ofReal.2 hq.le)
 
 private lemma abs_integral_sub_clamp_le {α : Type*} [MeasurableSpace α] {ν : Measure α}

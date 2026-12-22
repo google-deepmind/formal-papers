@@ -6,7 +6,10 @@ public import PaperLib.Geometry.Manifold.CartanCalculus
 import TauCeti.Geometry.Manifold.ContMDiffMap.ExtChartAt
 import TauCeti.Geometry.Manifold.DifferentialForm.VectorField
 import TauCeti.Geometry.Manifold.MFDeriv.Localized
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
@@ -44,6 +47,12 @@ induces the Koszul calculus on smooth differential forms without assuming the Ja
   `LinearMap.isAlternatingBiderivation_smulBiderivation`,
   `LinearMap.IsAlternatingBiderivation.oneFormKoszulBracket_smulBiderivation`,
   `LinearMap.IsAlternatingBiderivation.schoutenBivector_smulBiderivation`.
+
+## References
+
+* Nasser Saipele nansidi, Bertuel Tangue Ndawa, Luc Emery Diekouam Fotso, Emmanuel Fouotsa,
+  Joseph Dongho, *Factorization of Isomorphisms of $(H,θ)$-twisted Lie algebroids*,
+  arXiv:2608.09306 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -170,12 +179,12 @@ def IsAlternatingBiderivation.oneFormKoszulBracket (hΛ : Λ.IsAlternatingBideri
 /-- Underlying rough-form expansion of `IsAlternatingBiderivation.oneFormKoszulBracket`. -/
 theorem IsAlternatingBiderivation.oneFormKoszulBracket_def
     (hΛ : Λ.IsAlternatingBiderivation) (α β : SmoothForm I M ℝ 1) :
-    (hΛ.oneFormKoszulBracket α β).1 = mlieDerivForm (hΛ.oneFormField α) β.1 -
-      mlieDerivForm (hΛ.oneFormField β) α.1 -
+    (hΛ.oneFormKoszulBracket α β).val = mlieDerivForm (hΛ.oneFormField α) β.val -
+      mlieDerivForm (hΛ.oneFormField β) α.val -
       mextDeriv (RoughForm.ofFunction I (hΛ.oneFormPairing α β)) := by
   change (SmoothForm.lieDeriv (hΛ.oneFormField α) β -
       SmoothForm.lieDeriv (hΛ.oneFormField β) α -
-      mextDerivₗ I 0 (SmoothForm.ofFunctionLinearMap (hΛ.oneFormPairing α β))).1 = _
+      mextDerivₗ I 0 (SmoothForm.ofFunctionLinearMap (hΛ.oneFormPairing α β))).val = _
   rw [Submodule.coe_sub, Submodule.coe_sub, SmoothForm.coe_lieDeriv, SmoothForm.coe_lieDeriv,
     mextDerivₗ_apply, SmoothForm.ofFunctionLinearMap_apply, SmoothForm.coe_ofFunction]
 
@@ -190,9 +199,9 @@ theorem IsAlternatingBiderivation.oneFormKoszulBracket_eq_lieDeriv_sub_interior
     have h0 : Matrix.vecCons (hΛ.oneFormField β x) v = ![hΛ.oneFormField β x] :=
       funext fun i ↦ by fin_cases i; rfl
     rw [SmoothForm.interior_apply, h0, ← SmoothForm.degreeOneEquiv_apply_apply_vec,
-      ← hΛ.oneFormPairing_apply, hΛ.oneFormPairing_skew β α, SmoothForm.neg_toRoughForm,
-      Pi.neg_apply, ContinuousAlternatingMap.neg_apply, SmoothForm.ofFunctionLinearMap_apply,
-      SmoothForm.coe_ofFunction, RoughForm.ofFunction_apply, ContMDiffMap.coe_neg, Pi.neg_apply]
+      ← hΛ.oneFormPairing_apply, hΛ.oneFormPairing_skew β α, ContMDiffMap.coe_neg, Pi.neg_apply,
+      SmoothForm.neg_toRoughForm, Pi.neg_apply, neg_apply, SmoothForm.ofFunctionLinearMap_apply,
+      SmoothForm.coe_ofFunction, RoughForm.ofFunction_apply]
   change SmoothForm.lieDeriv (hΛ.oneFormField α) β -
       SmoothForm.lieDeriv (hΛ.oneFormField β) α -
       mextDerivₗ I 0 (SmoothForm.ofFunctionLinearMap (hΛ.oneFormPairing α β)) = _
@@ -201,8 +210,8 @@ theorem IsAlternatingBiderivation.oneFormKoszulBracket_eq_lieDeriv_sub_interior
 /-- Cartan simplification `[α, β]_K = L_{Λ♯(α)} β - ι_{Λ♯(β)} dα` as rough one-forms. -/
 theorem IsAlternatingBiderivation.oneFormKoszulBracket_eq_mlieDerivForm_sub_interior
     (hΛ : Λ.IsAlternatingBiderivation) (α β : SmoothForm I M ℝ 1) :
-    (hΛ.oneFormKoszulBracket α β).1 = mlieDerivForm (hΛ.oneFormField α) β.1 -
-      (mextDeriv α.1).interior (hΛ.oneFormField β) := by
+    (hΛ.oneFormKoszulBracket α β).val = mlieDerivForm (hΛ.oneFormField α) β.val -
+      (mextDeriv α.val).interior (hΛ.oneFormField β) := by
   simpa only [Submodule.coe_sub, SmoothForm.coe_lieDeriv, SmoothForm.coe_interior,
     mextDerivₗ_apply] using
     congrArg Subtype.val (hΛ.oneFormKoszulBracket_eq_lieDeriv_sub_interior α β)
@@ -210,10 +219,10 @@ theorem IsAlternatingBiderivation.oneFormKoszulBracket_eq_mlieDerivForm_sub_inte
 /-- Pointwise Cartan formula for `[α, β]_K` evaluated on a tangent vector `v`. -/
 theorem IsAlternatingBiderivation.oneFormKoszulBracket_apply
     (hΛ : Λ.IsAlternatingBiderivation) (α β : SmoothForm I M ℝ 1) (x : M) (v : TangentSpace I x) :
-    (hΛ.oneFormKoszulBracket α β).1 x ![v] = mlieDerivForm (hΛ.oneFormField α) β.1 x ![v] -
-      mextDeriv α.1 x ![hΛ.oneFormField β x, v] := by
+    (hΛ.oneFormKoszulBracket α β).val x ![v] = mlieDerivForm (hΛ.oneFormField α) β.val x ![v] -
+      mextDeriv α.val x ![hΛ.oneFormField β x, v] := by
   rw [hΛ.oneFormKoszulBracket_eq_mlieDerivForm_sub_interior, Pi.sub_apply,
-    ContinuousAlternatingMap.sub_apply, RoughForm.interior_apply]
+    sub_apply, RoughForm.interior_apply]
 
 /-- Alternating property `[α, α]_K = 0` of `IsAlternatingBiderivation.oneFormKoszulBracket`. -/
 @[simp] theorem IsAlternatingBiderivation.oneFormKoszulBracket_self
@@ -289,21 +298,21 @@ covector `α`. -/
 
 private lemma contMDiff_apply_oneFormFields (hΛ : Λ.IsAlternatingBiderivation) :
     ∀ (k : ℕ) (ψ : SmoothForm I M ℝ k) (v : Fin k → SmoothForm I M ℝ 1),
-      ContMDiff I 𝓘(ℝ, ℝ) ∞ (fun x ↦ ψ.1 x (fun i ↦ hΛ.oneFormField (v i) x))
+      ContMDiff I 𝓘(ℝ, ℝ) ∞ (fun x ↦ ψ.val x (fun i ↦ hΛ.oneFormField (v i) x))
   | 0, ψ, v₀ => by
-    have hφ : IsSmoothForm I ∞ (RoughForm.ofFunction I fun x ↦ ψ.1 x 0) := by
+    have hφ : IsSmoothForm I ∞ (RoughForm.ofFunction I fun x ↦ ψ.val x 0) := by
       rw [← RoughForm.eq_ofFunction, isSmoothForm_def]
       exact ψ.contMDiff
-    have heq : (fun x ↦ ψ.1 x (fun i : Fin 0 ↦ hΛ.oneFormField (v₀ i) x)) =
-        fun x ↦ ψ.1 x 0 :=
-      funext fun x ↦ congrArg (ψ.1 x) (Subsingleton.elim _ 0)
+    have heq : (fun x ↦ ψ.val x (fun i : Fin 0 ↦ hΛ.oneFormField (v₀ i) x)) =
+        fun x ↦ ψ.val x 0 :=
+      funext fun x ↦ congrArg (ψ.val x) (Subsingleton.elim _ 0)
     rw [heq]
     exact isSmoothForm_ofFunction_iff.mp hφ
   | k + 1, ψ, v => by
     have ih := contMDiff_apply_oneFormFields hΛ k
       (ψ.interior (hΛ.oneFormField (v 0))) (fun i ↦ v i.succ)
-    have heq : (fun x ↦ ψ.1 x (fun i ↦ hΛ.oneFormField (v i) x)) =
-        fun x ↦ (ψ.interior (hΛ.oneFormField (v 0))).1 x
+    have heq : (fun x ↦ ψ.val x (fun i ↦ hΛ.oneFormField (v i) x)) =
+        fun x ↦ (ψ.interior (hΛ.oneFormField (v 0))).val x
           (fun i ↦ hΛ.oneFormField (v i.succ) x) := by
       funext x
       rw [SmoothForm.interior_apply]
@@ -314,12 +323,12 @@ private lemma contMDiff_apply_oneFormFields (hΛ : Λ.IsAlternatingBiderivation)
 private lemma contMDiff_sharpFormEval (hΛ : Λ.IsAlternatingBiderivation) {k : ℕ}
     (ψ : SmoothForm I M ℝ k) (v : Fin k → SmoothForm I M ℝ 1) :
     ContMDiff I 𝓘(ℝ, ℝ) ∞
-      (fun x ↦ (-1 : ℝ) ^ k * ψ.1 x (fun i ↦ hΛ.oneFormField (v i) x)) :=
+      (fun x ↦ (-1 : ℝ) ^ k * ψ.val x (fun i ↦ hΛ.oneFormField (v i) x)) :=
   contMDiff_const.mul (contMDiff_apply_oneFormFields hΛ k ψ v)
 
 private def sharpFormFun (hΛ : Λ.IsAlternatingBiderivation) {k : ℕ}
     (ψ : SmoothForm I M ℝ k) (v : Fin k → SmoothForm I M ℝ 1) : C^∞⟮I, M; ℝ⟯ :=
-  ⟨fun x ↦ (-1 : ℝ) ^ k * ψ.1 x (fun i ↦ hΛ.oneFormField (v i) x),
+  ⟨fun x ↦ (-1 : ℝ) ^ k * ψ.val x (fun i ↦ hΛ.oneFormField (v i) x),
     contMDiff_sharpFormEval hΛ ψ v⟩
 
 /-- Contraction `Λ♯ : Ω^k(M) → 𝔛^k(M)` defined by
@@ -338,9 +347,10 @@ def IsAlternatingBiderivation.sharpForm (hΛ : Λ.IsAlternatingBiderivation) (k 
           ext j; by_cases hj : j = i
           · subst hj; simp [Function.update_self]
           · simp [hj]
-        change (-1 : ℝ) ^ k * ψ.1 x (fun j ↦ hΛ.oneFormField (Function.update v i (α₁ + α₂) j) x) =
-          (-1 : ℝ) ^ k * ψ.1 x (fun j ↦ hΛ.oneFormField (Function.update v i α₁ j) x) +
-          (-1 : ℝ) ^ k * ψ.1 x (fun j ↦ hΛ.oneFormField (Function.update v i α₂ j) x)
+        change (-1 : ℝ) ^ k * ψ.val x (fun j ↦ hΛ.oneFormField (Function.update v i (α₁ +
+            α₂) j) x) =
+          (-1 : ℝ) ^ k * ψ.val x (fun j ↦ hΛ.oneFormField (Function.update v i α₁ j) x) +
+          (-1 : ℝ) ^ k * ψ.val x (fun j ↦ hΛ.oneFormField (Function.update v i α₂ j) x)
         have hu₁ : (fun j ↦ hΛ.oneFormField (Function.update v i α₁ j) x) =
             Function.update (fun j ↦ hΛ.oneFormField (v j) x) i (hΛ.oneFormField α₁ x) := by
           ext j; by_cases hj : j = i
@@ -366,30 +376,30 @@ def IsAlternatingBiderivation.sharpForm (hΛ : Λ.IsAlternatingBiderivation) (k 
           ext j; by_cases hj : j = i
           · subst hj; simp [Function.update_self]
           · simp [hj]
-        change (-1 : ℝ) ^ k * ψ.1 x (fun j ↦ hΛ.oneFormField (Function.update v i (f • α) j) x) =
-          f x * ((-1 : ℝ) ^ k * ψ.1 x (fun j ↦ hΛ.oneFormField (Function.update v i α j) x))
+        change (-1 : ℝ) ^ k * ψ.val x (fun j ↦ hΛ.oneFormField (Function.update v i (f • α) j) x) =
+          f x * ((-1 : ℝ) ^ k * ψ.val x (fun j ↦ hΛ.oneFormField (Function.update v i α j) x))
         rw [hu, hu₀, ContinuousAlternatingMap.map_update_smul, smul_eq_mul]; ring
       map_eq_zero_of_eq' := fun v i j hv hij ↦ by
         ext x
         have hEq : hΛ.oneFormField (v i) x = hΛ.oneFormField (v j) x := by rw [hv]
-        change (-1 : ℝ) ^ k * ψ.1 x (fun l ↦ hΛ.oneFormField (v l) x) = 0
-        rw [(ψ.1 x).map_eq_zero_of_eq _ hEq hij, mul_zero] }
+        change (-1 : ℝ) ^ k * ψ.val x (fun l ↦ hΛ.oneFormField (v l) x) = 0
+        rw [(ψ.val x).map_eq_zero_of_eq _ hEq hij, mul_zero] }
   map_add' ψ₁ ψ₂ := AlternatingMap.ext fun v ↦ ContMDiffMap.ext fun x ↦ by
-    change (-1 : ℝ) ^ k * (ψ₁.1 x _ + ψ₂.1 x _) =
-      ((-1 : ℝ) ^ k * ψ₁.1 x _) + ((-1 : ℝ) ^ k * ψ₂.1 x _)
+    change (-1 : ℝ) ^ k * (ψ₁.val x _ + ψ₂.val x _) =
+      ((-1 : ℝ) ^ k * ψ₁.val x _) + ((-1 : ℝ) ^ k * ψ₂.val x _)
     ring
   map_smul' f ψ := AlternatingMap.ext fun v ↦ ContMDiffMap.ext fun x ↦ by
     change sharpFormFun hΛ (f • ψ) v x = (f * sharpFormFun hΛ ψ v) x
     rw [ContMDiffMap.coe_mul, Pi.mul_apply]
-    change (-1 : ℝ) ^ k * (f • ψ).1 x (fun i ↦ hΛ.oneFormField (v i) x) =
-      f x * ((-1 : ℝ) ^ k * ψ.1 x (fun i ↦ hΛ.oneFormField (v i) x))
+    change (-1 : ℝ) ^ k * (f • ψ).val x (fun i ↦ hΛ.oneFormField (v i) x) =
+      f x * ((-1 : ℝ) ^ k * ψ.val x (fun i ↦ hΛ.oneFormField (v i) x))
     rw [SmoothForm.smul_contMDiffMap_apply, smul_eq_mul]; ring
 
 /-- Pointwise evaluation formula `hΛ.sharpForm k ψ v x = (-1)^k ψ_x(Λ♯(v_0), …, Λ♯(v_{k-1}))`. -/
 @[simp, grind =] theorem IsAlternatingBiderivation.sharpForm_apply
     (hΛ : Λ.IsAlternatingBiderivation) (k : ℕ) (ψ : SmoothForm I M ℝ k)
     (v : Fin k → SmoothForm I M ℝ 1) (x : M) :
-    hΛ.sharpForm k ψ v x = (-1 : ℝ) ^ k * ψ.1 x (fun i ↦ hΛ.oneFormField (v i) x) := by rfl
+    hΛ.sharpForm k ψ v x = (-1 : ℝ) ^ k * ψ.val x (fun i ↦ hΛ.oneFormField (v i) x) := by rfl
 
 /-- Vector-field defect `[Λ♯ α, Λ♯ β] - Λ♯([α, β]_K)` measuring the Schouten–Nijenhuis
 bracket `[Λ, Λ]`. -/
@@ -502,17 +512,17 @@ theorem IsAlternatingBiderivation.evalVectorField_schoutenDefect_mextDeriv_ofFun
 omit [BoundarylessManifold I M] in
 private lemma exists_local_coframe_expansion_at (α : SmoothForm I M ℝ 1) (x₀ : M) :
     ∃ (u c : Fin (Module.finrank ℝ E) → C^∞⟮I, M; ℝ⟯),
-      (α.1 x₀ = 0 → ∀ i, u i x₀ = 0) ∧
-      ∀ᶠ y in 𝓝 x₀, α.1 y =
-        (∑ i, u i • mextDerivₗ I 0 (SmoothForm.ofFunction (c i))).1 y := by
+      (α.val x₀ = 0 → ∀ i, u i x₀ = 0) ∧
+      ∀ᶠ y in 𝓝 x₀, α.val y =
+        (∑ i, u i • mextDerivₗ I 0 (SmoothForm.ofFunction (c i))).val y := by
   obtain ⟨F, hF⟩ := exists_contMDiffMap_eventuallyEq_extChartAt (I := I) x₀
   let b := Module.finBasis ℝ E
   let φ (i : Fin (Module.finrank ℝ E)) : E →L[ℝ] ℝ := (b.coord i).toContinuousLinearMap
   let c (i : Fin (Module.finrank ℝ E)) : C^∞⟮I, M; ℝ⟯ :=
     ⟨fun y ↦ φ i (F y), (φ i).contMDiff.comp F.contMDiff⟩
   let e := trivializationAt E (TangentSpace I) x₀
-  obtain ⟨V, hV_smooth, hV_eq⟩ :=
-    e.exists_contMDiff_eventuallyEq_localFrame (I := I) b (mem_baseSet_trivializationAt _ _ x₀)
+  obtain ⟨V, hV_smooth, hV_eq⟩ := e.exists_contMDiff_eventuallyEq_localFrame (I := I) b le_rfl
+    (mem_baseSet_trivializationAt _ _ x₀)
   let s := SmoothForm.degreeOneEquiv α
   let u (i : Fin (Module.finrank ℝ E)) : C^∞⟮I, M; ℝ⟯ := ⟨fun y ↦ s y (V i y), fun z ↦ by
       have hz := (s.contMDiff z).clm_bundle_apply (E₂ := Bundle.Trivial M ℝ) (hV_smooth i z)
@@ -526,7 +536,7 @@ private lemma exists_local_coframe_expansion_at (α : SmoothForm I M ℝ 1) (x�
   · filter_upwards [hF.eventuallyEq_nhds,
       (chartAt H x₀).open_source.mem_nhds (mem_chart_source H x₀),
       e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt _ _ x₀),
-      Filter.eventually_all.mpr hV_eq] with y hFy hy hye hVy
+      hV_eq] with y hFy hy hye hVy
     have hs_eq : s y = ∑ i, u i y • mvfderiv I (c i) y := by
       ext w; rw [sum_apply]
       have hFd : MDiffAt F y := F.contMDiff.mdifferentiable (by simp) y
@@ -535,13 +545,15 @@ private lemma exists_local_coframe_expansion_at (α : SmoothForm I M ℝ 1) (x�
         have hci' : mvfderiv I (φ i ∘ F) y v = b.coord i (mvfderiv I (extChartAt I x₀) y v) := by
           rw [← hFy.mvfderiv_eq, mvfderiv_comp y (φ i).mdifferentiableAt hFd,
             ContinuousLinearMap.comp_apply, mvfderiv_eq_fderiv, (φ i).fderiv,
-            ContinuousLinearMap.comp_apply, LinearMap.coe_toContinuousLinearMap',
-            mvfderiv_apply_eq_mfderiv_apply, ContinuousLinearEquiv.coe_coe,
-            NormedSpace.fromTangentSpace_apply]
+            ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+            ← _root_.mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+            LinearMap.coe_toContinuousLinearMap']
         have ht := e.continuousLinearMapAt_apply_of_mem (R := ℝ) (b := y) hye v
         have ht' := ht; rw [TangentBundle.continuousLinearMapAt_trivializationAt hy] at ht'
         have htriv : e.continuousLinearMapAt ℝ y v = mvfderiv I (extChartAt I x₀) y v := by
-          rw [mvfderiv_apply_eq_mfderiv_apply]; exact ht.trans ht'.symm
+          rw [_root_.mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+            NormedSpace.fromTangentSpace_apply]
+          exact ht.trans ht'.symm
         rw [show (c i : M → ℝ) = φ i ∘ F from rfl, hci', ← htriv, b.coord_apply]
       conv_lhs => rw [b.eq_sum_repr_continuousLinearMapAt_smul_localFrame hye w, map_sum]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -561,9 +573,9 @@ private lemma exists_local_coframe_expansion_at (α : SmoothForm I M ℝ 1) (x�
 omit [BoundarylessManifold I M] in
 private lemma oneFormLinearMap_apply_eq_zero_of_at_eq_zero
     (F : SmoothForm I M ℝ 1 →ₗ[C^∞⟮I, M; ℝ⟯] C^∞⟮I, M; ℝ⟯)
-    (α : SmoothForm I M ℝ 1) (x₀ : M) (hα : α.1 x₀ = 0) : F α x₀ = 0 := by
+    (α : SmoothForm I M ℝ 1) (x₀ : M) (hα : α.val x₀ = 0) : F α x₀ = 0 := by
   have hzero_nbhd : ∀ (β : SmoothForm I M ℝ 1),
-      (∀ᶠ y in 𝓝 x₀, β.1 y = 0) → F β x₀ = 0 := by
+      (∀ᶠ y in 𝓝 x₀, β.val y = 0) → F β x₀ = 0 := by
     intro β hβ
     obtain ⟨U, hU_mem, hU_open, hxU⟩ := eventually_nhds_iff.mp hβ
     obtain ⟨b, hb_supp⟩ := (SmoothBumpFunction.nhds_basis_support (I := I)
@@ -572,12 +584,12 @@ private lemma oneFormLinearMap_apply_eq_zero_of_at_eq_zero
     have hβ_eq : (1 - χ) • β = β := by
       ext y v
       by_cases hy : y ∈ U
-      · rw [SmoothForm.smul_contMDiffMap_apply, hU_mem y hy, ContinuousAlternatingMap.coe_zero,
+      · rw [SmoothForm.smul_contMDiffMap_apply, hU_mem y hy, FunLike.coe_zero,
           Pi.zero_apply, smul_zero]
       · have hb0 : b y = 0 := Function.notMem_support.mp fun hm ↦ hy (hb_supp.2 hm)
         rw [SmoothForm.smul_contMDiffMap_apply, ContMDiffMap.coe_sub, Pi.sub_apply,
           ContMDiffMap.coe_one, Pi.one_apply]
-        change (1 - b y) • β.1 y v = β.1 y v
+        change (1 - b y) • β.val y v = β.val y v
         rw [hb0, sub_zero, one_smul]
     have hF := congrArg (· x₀) (congrArg F hβ_eq)
     rw [F.map_smul, smul_eq_mul, ContMDiffMap.coe_mul, Pi.mul_apply, ContMDiffMap.coe_sub,
@@ -587,7 +599,7 @@ private lemma oneFormLinearMap_apply_eq_zero_of_at_eq_zero
     exact hF.symm
   obtain ⟨u, c, hu0, huc⟩ := exists_local_coframe_expansion_at α x₀
   let sumForm : SmoothForm I M ℝ 1 := ∑ i, u i • mextDerivₗ I 0 (SmoothForm.ofFunction (c i))
-  have hβ_nhds : ∀ᶠ y in 𝓝 x₀, (α - sumForm).1 y = 0 := by
+  have hβ_nhds : ∀ᶠ y in 𝓝 x₀, (α - sumForm).val y = 0 := by
     filter_upwards [huc] with y hy
     simp only [sumForm, Submodule.coe_sub, Pi.sub_apply, hy, sub_self]
   have hsub := hzero_nbhd (α - sumForm) hβ_nhds
@@ -602,7 +614,7 @@ private lemma oneFormLinearMap_apply_eq_sum_of_at_eq
     (F : SmoothForm I M ℝ 1 →ₗ[C^∞⟮I, M; ℝ⟯] C^∞⟮I, M; ℝ⟯)
     (α : SmoothForm I M ℝ 1) (x₀ : M)
     (u c : Fin (Module.finrank ℝ E) → C^∞⟮I, M; ℝ⟯)
-    (hx : (α - ∑ i, u i • mextDerivₗ I 0 (SmoothForm.ofFunction (c i))).1 x₀ = 0) :
+    (hx : (α - ∑ i, u i • mextDerivₗ I 0 (SmoothForm.ofFunction (c i))).val x₀ = 0) :
     F α x₀ = ∑ i, u i x₀ * F (mextDerivₗ I 0 (SmoothForm.ofFunction (c i))) x₀ := by
   have hF0 := oneFormLinearMap_apply_eq_zero_of_at_eq_zero F _ x₀ hx
   rw [F.map_sub, ContMDiffMap.coe_sub, Pi.sub_apply, sub_eq_zero] at hF0
@@ -628,9 +640,9 @@ private lemma evalVectorField_schoutenDefect_self_right
   ext x₀
   obtain ⟨u, c, -, huc⟩ := exists_local_coframe_expansion_at α x₀
   obtain ⟨v, g, -, hvg⟩ := exists_local_coframe_expansion_at β x₀
-  have hα0 : (α - ∑ i, u i • mextDerivₗ I 0 (SmoothForm.ofFunction (c i))).1 x₀ = 0 := by
+  have hα0 : (α - ∑ i, u i • mextDerivₗ I 0 (SmoothForm.ofFunction (c i))).val x₀ = 0 := by
     simp only [Submodule.coe_sub, Pi.sub_apply, huc.self_of_nhds, sub_self]
-  have hβ0 : (β - ∑ j, v j • mextDerivₗ I 0 (SmoothForm.ofFunction (g j))).1 x₀ = 0 := by
+  have hβ0 : (β - ∑ j, v j • mextDerivₗ I 0 (SmoothForm.ofFunction (g j))).val x₀ = 0 := by
     simp only [Submodule.coe_sub, Pi.sub_apply, hvg.self_of_nhds, sub_self]
   let d (f : C^∞⟮I, M; ℝ⟯) : SmoothForm I M ℝ 1 := mextDerivₗ I 0 (SmoothForm.ofFunction f)
   let F₁ (η γ : SmoothForm I M ℝ 1) :
@@ -957,9 +969,9 @@ theorem IsAlternatingBiderivation.sharpForm_smulBiderivation
   change _ = (f ^ k • (hΛ.sharpForm k ψ v)) x
   rw [smul_eq_mul, ContMDiffMap.coe_mul, Pi.mul_apply, sharpForm_apply]
   simp only [hΛ.oneFormField_smulBiderivation, ContMDiffSection.smul_apply]
-  have hmult : (ψ.1 x) (fun i ↦ f x • hΛ.oneFormField (v i) x) =
-      f x ^ k * (ψ.1 x) (fun i ↦ hΛ.oneFormField (v i) x) := by
-    rw [(ψ.1 x).map_smul_univ (fun _ ↦ f x), Finset.prod_const, Finset.card_univ,
+  have hmult : (ψ.val x) (fun i ↦ f x • hΛ.oneFormField (v i) x) =
+      f x ^ k * (ψ.val x) (fun i ↦ hΛ.oneFormField (v i) x) := by
+    rw [(ψ.val x).map_smul_univ (fun _ ↦ f x), Finset.prod_const, Finset.card_univ,
       Fintype.card_fin, smul_eq_mul]
   rw [hmult, ContMDiffMap.coe_pow, Pi.pow_apply]; ring
 

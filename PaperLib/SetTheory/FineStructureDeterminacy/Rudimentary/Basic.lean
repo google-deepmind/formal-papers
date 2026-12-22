@@ -65,7 +65,7 @@ noncomputable def eval : {n : ℕ} → RudCode n → (Fin n → ZFSet.{u}) → Z
   | _, .sdiff c₁ c₂, xs => eval c₁ xs \ eval c₂ xs
   | _, .upair c₁ c₂, xs => {eval c₁ xs, eval c₂ xs}
   | _, .comp g hs, xs => eval g (fun j ↦ eval (hs j) xs)
-  | _, .biUnion g, xs => ⋃ z : xs 0, eval g (Fin.cons z.1 (xs ∘ Fin.succ))
+  | _, .biUnion g, xs => ⋃ z : xs 0, eval g (Fin.cons z.val (xs ∘ Fin.succ))
 
 @[simp, grind =] theorem eval_empty {n : ℕ} (xs : Fin n → ZFSet.{u}) :
     (RudCode.empty : RudCode n).eval xs = ∅ := rfl
@@ -84,7 +84,7 @@ noncomputable def eval : {n : ℕ} → RudCode n → (Fin n → ZFSet.{u}) → Z
 
 @[simp, grind =] theorem eval_biUnion {m : ℕ} (g : RudCode (m + 1))
     (xs : Fin (m + 1) → ZFSet.{u}) :
-    (RudCode.biUnion g).eval xs = ⋃ z : xs 0, g.eval (Fin.cons z.1 (xs ∘ Fin.succ)) := rfl
+    (RudCode.biUnion g).eval xs = ⋃ z : xs 0, g.eval (Fin.cons z.val (xs ∘ Fin.succ)) := rfl
 
 /-- Reindexes a $k$-ary rudimentary code along a coordinate map `π : Fin k → Fin n`. -/
 def reindex {k n : ℕ} (c : RudCode k) (π : Fin k → Fin n) : RudCode n :=
@@ -99,7 +99,7 @@ theorem reindex_def {k n : ℕ} (c : RudCode k) (π : Fin k → Fin n) :
 
 private def encodeList : {n : ℕ} → RudCode n → List ℕ
   | _, .empty => [0]
-  | _, .proj i => [1, i.1]
+  | _, .proj i => [1, i.val]
   | _, .sdiff c₁ c₂ => 2 :: (encodeList c₁ ++ encodeList c₂)
   | _, .upair c₁ c₂ => 3 :: (encodeList c₁ ++ encodeList c₂)
   | _, @RudCode.comp k _ g hs =>
@@ -228,8 +228,8 @@ theorem eval_rank_le {n : ℕ} (c : RudCode n) {xs : Fin n → ZFSet.{u}} {γ : 
     rw [eval_biUnion, rankBound_biUnion, rank_le_iff]; intro w hw
     obtain ⟨z, hwz⟩ := mem_iUnion.mp hw
     have hcons : ∀ i : Fin (_ + 1),
-        (Fin.cons (α := fun _ ↦ ZFSet.{u}) z.1 (xs ∘ Fin.succ) i).rank ≤ γ :=
-      Fin.cases ((rank_lt_of_mem z.2).le.trans (hxs 0)) fun j ↦ hxs j.succ
+        (Fin.cons (α := fun _ ↦ ZFSet.{u}) z.val (xs ∘ Fin.succ) i).rank ≤ γ :=
+      Fin.cases ((rank_lt_of_mem z.property).le.trans (hxs 0)) fun j ↦ hxs j.succ
     exact (rank_lt_of_mem hwz).trans_le (ihg hcons)
 
 end RudCode
@@ -284,7 +284,7 @@ theorem comp {k n : ℕ} {G : (Fin k → ZFSet.{u}) → ZFSet.{u}}
 /-- Rudimentary functions are closed under bounded indexed union. -/
 theorem biUnion {m : ℕ} {G : (Fin (m + 1) → ZFSet.{u}) → ZFSet.{u}} (hG : IsRudimentary G) :
     IsRudimentary (fun xs : Fin (m + 1) → ZFSet.{u} ↦
-      ⋃ z : xs 0, G (Fin.cons z.1 (xs ∘ Fin.succ))) :=
+      ⋃ z : xs 0, G (Fin.cons z.val (xs ∘ Fin.succ))) :=
   let ⟨cg, hcg⟩ := hG; ⟨.biUnion cg, fun xs ↦ by simp [hcg]⟩
 
 /-- Reindexing arguments of a rudimentary function along `π : Fin k → Fin n` is rudimentary. -/
@@ -346,7 +346,7 @@ theorem IsRudimentary.constOne {n : ℕ} :
 theorem isRudimentary_sUnion : IsRudimentary (fun xs : Fin 1 → ZFSet.{u} ↦ ⋃₀ (xs 0)) := by
   refine (IsRudimentary.biUnion (m := 0) (IsRudimentary.proj 0)).congr fun xs ↦ ?_
   ext w; simp only [Fin.cons_zero, mem_iUnion, mem_sUnion]
-  exact ⟨fun ⟨z, hwz⟩ ↦ ⟨z.1, z.2, hwz⟩, fun ⟨z, hz, hwz⟩ ↦ ⟨⟨z, hz⟩, hwz⟩⟩
+  exact ⟨fun ⟨z, hwz⟩ ↦ ⟨z.val, z.property, hwz⟩, fun ⟨z, hz, hwz⟩ ↦ ⟨⟨z, hz⟩, hwz⟩⟩
 
 /-- Rudimentary functions are closed under pointwise unary union `xs ↦ ⋃₀ (F xs)`. -/
 theorem IsRudimentary.sUnion {n : ℕ} {F : (Fin n → ZFSet.{u}) → ZFSet.{u}} (hF : IsRudimentary F) :
@@ -408,22 +408,22 @@ theorem IsRudimentary.pair {n : ℕ} {F₁ F₂ : (Fin n → ZFSet.{u}) → ZFSe
 theorem IsRudimentary.image {m : ℕ} {G : (Fin (m + 1) → ZFSet.{u}) → ZFSet.{u}}
     (hG : IsRudimentary G) :
     IsRudimentary (fun xs : Fin (m + 1) → ZFSet.{u} ↦
-      ⋃ z : xs 0, ({G (Fin.cons z.1 (xs ∘ Fin.succ))} : ZFSet.{u})) :=
+      ⋃ z : xs 0, ({G (Fin.cons z.val (xs ∘ Fin.succ))} : ZFSet.{u})) :=
   hG.singleton.biUnion
 
 /-- Binary Cartesian product `xs ↦ prod (xs 0) (xs 1)` is rudimentary. -/
 theorem isRudimentary_prod : IsRudimentary (fun xs : Fin 2 → ZFSet.{u} ↦ prod (xs 0) (xs 1)) := by
   have hInner : IsRudimentary (fun ws : Fin 2 → ZFSet.{u} ↦
-      ⋃ b : ws 0, ({pair (ws 1) b.1} : ZFSet.{u})) :=
+      ⋃ b : ws 0, ({pair (ws 1) b.val} : ZFSet.{u})) :=
     ((IsRudimentary.proj (n := 2) 1).pair (IsRudimentary.proj 0)).singleton.biUnion.congr
       fun _ ↦ rfl
   have hOuter : IsRudimentary (fun us : Fin 3 → ZFSet.{u} ↦
-      ⋃ a : us 0, ⋃ b : us 2, ({pair a.1 b.1} : ZFSet.{u})) :=
+      ⋃ a : us 0, ⋃ b : us 2, ({pair a.val b.val} : ZFSet.{u})) :=
     (hInner.reindex ![2, 0]).biUnion.congr fun _ ↦ rfl
   refine (hOuter.reindex ![0, 0, 1]).congr fun xs ↦ ?_
-  change (⋃ a : xs 0, ⋃ b : xs 1, ({pair a.1 b.1} : ZFSet.{u})) = prod (xs 0) (xs 1)
+  change (⋃ a : xs 0, ⋃ b : xs 1, ({pair a.val b.val} : ZFSet.{u})) = prod (xs 0) (xs 1)
   ext z; simp only [mem_iUnion, mem_singleton, mem_prod]
-  exact ⟨fun ⟨a, b, hzb⟩ ↦ ⟨a.1, a.2, b.1, b.2, hzb⟩,
+  exact ⟨fun ⟨a, b, hzb⟩ ↦ ⟨a.val, a.property, b.val, b.property, hzb⟩,
     fun ⟨a, ha, b, hb, hzb⟩ ↦ ⟨⟨a, ha⟩, ⟨b, hb⟩, hzb⟩⟩
 
 /-- Every rudimentarily closed set is closed under singletons `{x}`. -/
@@ -609,19 +609,19 @@ theorem isRudimentary_rudEqInd :
 /-- The membership indicator
 $\chi_{\in}(a, b) = \chi_{\neq \emptyset}(\bigcup_{z \in b} \chi_{=}(a, z))$. -/
 noncomputable def rudMemInd (a b : ZFSet.{u}) : ZFSet.{u} :=
-  rudNonemptyInd (⋃ z : b, rudEqInd a z.1)
+  rudNonemptyInd (⋃ z : b, rudEqInd a z.val)
 
 /-- Definitional unfolding of `ZFSet.rudMemInd`. -/
 theorem rudMemInd_def (a b : ZFSet.{u}) :
-    rudMemInd a b = rudNonemptyInd (⋃ z : b, rudEqInd a z.1) := rfl
+    rudMemInd a b = rudNonemptyInd (⋃ z : b, rudEqInd a z.val) := rfl
 
 @[simp, grind =] theorem rudMemInd_of_mem {a b : ZFSet.{u}} (h : a ∈ b) : rudMemInd a b = {∅} :=
   rudNonemptyInd_of_nonempty ⟨∅, mem_iUnion.mpr ⟨⟨a, h⟩, by simp⟩⟩
 
 @[simp, grind =] theorem rudMemInd_of_notMem {a b : ZFSet.{u}} (h : a ∉ b) : rudMemInd a b = ∅ := by
-  rw [rudMemInd]; have hemp : (⋃ z : b, rudEqInd a z.1) = ∅ := by
+  rw [rudMemInd]; have hemp : (⋃ z : b, rudEqInd a z.val) = ∅ := by
     ext u; simp only [mem_iUnion, notMem_empty, iff_false, not_exists]; intro z hmem
-    have hne : a ≠ z.1 := by rintro rfl; exact h z.2
+    have hne : a ≠ z.val := by rintro rfl; exact h z.property
     rw [rudEqInd_of_ne hne] at hmem; exact notMem_empty _ hmem
   rw [hemp, rudNonemptyInd_empty]
 
@@ -640,7 +640,7 @@ theorem rudMemInd_eq_ite (a b : ZFSet.{u}) [Decidable (a ∈ b)] :
 /-- The membership indicator `rudMemInd` is binary rudimentary. -/
 theorem isRudimentary_rudMemInd :
     IsRudimentary (fun xs : Fin 2 → ZFSet.{u} ↦ rudMemInd (xs 0) (xs 1)) := by
-  have hUnion : IsRudimentary (fun ws : Fin 2 → ZFSet.{u} ↦ ⋃ z : ws 0, rudEqInd (ws 1) z.1) :=
+  have hUnion : IsRudimentary (fun ws : Fin 2 → ZFSet.{u} ↦ ⋃ z : ws 0, rudEqInd (ws 1) z.val) :=
     (isRudimentary_rudEqInd.reindex ![1, 0]).biUnion.congr fun _ ↦ rfl
   exact (isRudimentary_rudNonemptyInd.comp fun _ ↦ hUnion.reindex ![1, 0]).congr fun _ ↦ rfl
 

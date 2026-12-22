@@ -84,6 +84,11 @@ All results are proved under standard Lean axioms.
   `InformationTheory.Coding.necklace_sdsExtend_three_one_eq`,
   `InformationTheory.Coding.card_canonicalSDSNecklaces_three_two`:
   concrete ternary enumeration benchmarks at `(p, n) = (3, 1)` and `(p, n) = (3, 2)`.
+
+## References
+
+* Tuvi Etzion, *Optimal Non-Binary Single-Track Gray Code*, arXiv:2607.13588 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -127,13 +132,13 @@ private lemma wordShiftLeft_mod {α : Type*} (n k : ℕ) (v : Fin n → α) :
 private lemma cyclicShiftPerm_pow_val {n : ℕ} [NeZero n] (k : ℕ) (i : Fin n) :
     (((TauCeti.cyclicShiftPerm n) ^ k) i : ℕ) = ((i : ℕ) + k) % n := by
   induction k with
-  | zero => simp [Nat.mod_eq_of_lt i.2]
+  | zero => simp [Nat.mod_eq_of_lt i.isLt]
   | succ k ih =>
     rw [pow_succ', Equiv.Perm.mul_apply, TauCeti.cyclicShiftPerm_apply_val, ih, Nat.mod_add_mod,
       Nat.add_assoc]
 
 private lemma wordShiftLeft_apply_val {α : Type*} {n : ℕ} (hn : 0 < n) (k : ℕ) (v : Fin n → α)
-    (i : Fin n) : wordShiftLeft n k v i = v ⟨(i.1 + k) % n, Nat.mod_lt _ hn⟩ := by
+    (i : Fin n) : wordShiftLeft n k v i = v ⟨(i.val + k) % n, Nat.mod_lt _ hn⟩ := by
   have : NeZero n := ⟨hn.ne'⟩; exact congrArg v (Fin.ext (cyclicShiftPerm_pow_val k i))
 
 private lemma wordRotate_eq_iff_wordShiftLeft {α : Type*} {n k : ℕ} {u v : Fin n → α} :
@@ -208,32 +213,34 @@ theorem isSelfDualSequence_wordRotate_iff {N m : ℕ} (k : ℕ) (S : Fin N → Z
 /-- The canonical length-`(m * L)` block extension `[X, X + 1, …, X + (m - 1)]` of a word
 `X : Fin L → ZMod m`. -/
 def sdsExtend {L : ℕ} (m : ℕ) (X : Fin L → ZMod m) : Fin (m * L) → ZMod m :=
-  fun j ↦ if hL : 0 < L then X ⟨j.1 % L, Nat.mod_lt _ hL⟩ + ((j.1 / L : ℕ) : ZMod m) else 0
+  fun j ↦ if hL : 0 < L then X ⟨j.val % L, Nat.mod_lt _ hL⟩ + ((j.val / L : ℕ) : ZMod m) else 0
 
 /-- Defining equation for `sdsExtend`. -/
 theorem sdsExtend_def {L : ℕ} (m : ℕ) (X : Fin L → ZMod m) :
     sdsExtend m X = fun j ↦
-      if hL : 0 < L then X ⟨j.1 % L, Nat.mod_lt _ hL⟩ + ((j.1 / L : ℕ) : ZMod m) else 0 := by rfl
+      if hL : 0 < L then X ⟨j.val % L, Nat.mod_lt _ hL⟩ + ((j.val / L : ℕ) : ZMod m) else 0 := by
+          rfl
 
 /-- Coordinate evaluation of `sdsExtend`. -/
 @[simp, grind =]
 theorem sdsExtend_apply {L : ℕ} (m : ℕ) (X : Fin L → ZMod m) (j : Fin (m * L)) :
     sdsExtend m X j =
-      if hL : 0 < L then X ⟨j.1 % L, Nat.mod_lt _ hL⟩ + ((j.1 / L : ℕ) : ZMod m) else 0 := by rfl
+      if hL : 0 < L then X ⟨j.val % L, Nat.mod_lt _ hL⟩ + ((j.val / L : ℕ) : ZMod m) else 0 := by
+          rfl
 
 /-- Coordinate evaluation of `sdsExtend` when `0 < L`. -/
 theorem sdsExtend_apply_of_pos {L : ℕ} (hL : 0 < L) (m : ℕ) (X : Fin L → ZMod m)
     (j : Fin (m * L)) :
-    sdsExtend m X j = X ⟨j.1 % L, Nat.mod_lt _ hL⟩ + ((j.1 / L : ℕ) : ZMod m) := by
+    sdsExtend m X j = X ⟨j.val % L, Nat.mod_lt _ hL⟩ + ((j.val / L : ℕ) : ZMod m) := by
   simp [sdsExtend_apply, hL]
 
 private lemma wordShiftLeft_sdsExtend {L m : ℕ} (hm : 0 < m) (hL : 0 < L) (X : Fin L → ZMod m) :
     wordShiftLeft (m * L) L (sdsExtend m X) = fun j ↦ sdsExtend m X j + 1 := by
   ext j; rw [wordShiftLeft_apply_val (Nat.mul_pos hm hL), sdsExtend_apply_of_pos hL,
     sdsExtend_apply_of_pos hL]
-  obtain ⟨hmod, hdiv⟩ := add_block_mod_div (x := j.1) hm hL
-  have hfin : (⟨((j.1 + L) % (m * L)) % L, Nat.mod_lt _ hL⟩ : Fin L) =
-      ⟨j.1 % L, Nat.mod_lt _ hL⟩ := Fin.ext hmod
+  obtain ⟨hmod, hdiv⟩ := add_block_mod_div (x := j.val) hm hL
+  have hfin : (⟨((j.val + L) % (m * L)) % L, Nat.mod_lt _ hL⟩ : Fin L) =
+      ⟨j.val % L, Nat.mod_lt _ hL⟩ := Fin.ext hmod
   simp only [hfin, hdiv, ZMod.natCast_mod, Nat.cast_add, Nat.cast_one, add_assoc]
 
 private lemma wordShiftLeft_mul_sdsExtend {L m : ℕ} (hm : 0 < m) (hL : 0 < L)
@@ -261,14 +268,14 @@ theorem sdsExtend_injective {L m : ℕ} (hm : 0 < m) :
     Function.Injective (sdsExtend m : (Fin L → ZMod m) → Fin (m * L) → ZMod m) := by
   intro X₁ X₂ h; ext r
   have hL : 0 < L := Nat.pos_of_ne_zero (by rintro rfl; exact Fin.elim0 r)
-  have hj := congr_fun h ⟨r.1, lt_of_lt_of_le r.2 (Nat.le_mul_of_pos_left L hm)⟩
+  have hj := congr_fun h ⟨r.val, lt_of_lt_of_le r.isLt (Nat.le_mul_of_pos_left L hm)⟩
   rw [sdsExtend_apply_of_pos hL, sdsExtend_apply_of_pos hL] at hj
-  simpa [Nat.mod_eq_of_lt r.2, Nat.div_eq_of_lt r.2] using hj
+  simpa [Nat.mod_eq_of_lt r.isLt, Nat.div_eq_of_lt r.isLt] using hj
 
 private lemma eq_sdsExtend_of_wordShiftLeft {L m : ℕ} (hm : 0 < m) (hL : 0 < L)
     {S : Fin (m * L) → ZMod m} (hS : wordShiftLeft (m * L) L S = fun j ↦ S j + 1) :
     S = sdsExtend m (fun r : Fin L ↦
-      S ⟨r.1, lt_of_lt_of_le r.2 (Nat.le_mul_of_pos_left L hm)⟩) := by
+      S ⟨r.val, lt_of_lt_of_le r.isLt (Nat.le_mul_of_pos_left L hm)⟩) := by
   have hmL : 0 < m * L := Nat.mul_pos hm hL
   have hiter : ∀ q : ℕ, wordShiftLeft (m * L) (q * L) S = fun j ↦ S j + (q : ZMod m) := fun q ↦ by
     induction q with
@@ -278,13 +285,13 @@ private lemma eq_sdsExtend_of_wordShiftLeft {L m : ℕ} (hm : 0 < m) (hL : 0 < L
       ext j; change wordShiftLeft (m * L) L S j + (q : ZMod m) = _
       rw [hS]; push_cast; ring
   ext j; rw [sdsExtend_apply_of_pos hL]
-  have hj_eq := congr_fun (hiter (j.1 / L))
-    ⟨j.1 % L, lt_of_lt_of_le (Nat.mod_lt _ hL) (Nat.le_mul_of_pos_left L hm)⟩
+  have hj_eq := congr_fun (hiter (j.val / L))
+    ⟨j.val % L, lt_of_lt_of_le (Nat.mod_lt _ hL) (Nat.le_mul_of_pos_left L hm)⟩
   rw [wordShiftLeft_apply_val hmL] at hj_eq
-  have hsum : j.1 % L + j.1 / L * L = j.1 := by
-    have := Nat.div_add_mod j.1 L; linarith [mul_comm L (j.1 / L)]
-  have hfin : (⟨(j.1 % L + j.1 / L * L) % (m * L), Nat.mod_lt _ hmL⟩ : Fin (m * L)) = j :=
-    Fin.ext (by dsimp only; rw [hsum, Nat.mod_eq_of_lt j.2])
+  have hsum : j.val % L + j.val / L * L = j.val := by
+    have := Nat.div_add_mod j.val L; linarith [mul_comm L (j.val / L)]
+  have hfin : (⟨(j.val % L + j.val / L * L) % (m * L), Nat.mod_lt _ hmL⟩ : Fin (m * L)) = j :=
+    Fin.ext (by dsimp only; rw [hsum, Nat.mod_eq_of_lt j.isLt])
   rwa [hfin] at hj_eq
 
 end BasicDefs
@@ -296,10 +303,10 @@ private lemma wordRotate_of_gcd_dvd {α : Type*} {N d M : ℕ} (hN : 0 < N) {S :
   have : NeZero N := ⟨hN.ne'⟩
   rw [wordRotate_eq_self_iff_mod_gcd] at hrot
   rw [wordRotate_eq_self_iff_wordShiftLeft]; ext k; rw [wordShiftLeft_apply_val hN]
-  have hmod : ((k.1 + M) % N) % Nat.gcd N d = k.1 % Nat.gcd N d := by
+  have hmod : ((k.val + M) % N) % Nat.gcd N d = k.val % Nat.gcd N d := by
     rw [Nat.mod_mod_of_dvd _ (Nat.gcd_dvd_left N d), Nat.add_mod,
       Nat.dvd_iff_mod_eq_zero.mp hdvd, add_zero, Nat.mod_mod]
-  rw [hrot ⟨(k.1 + M) % N, Nat.mod_lt _ hN⟩, hrot k]; exact congrArg S (Fin.ext hmod)
+  rw [hrot ⟨(k.val + M) % N, Nat.mod_lt _ hN⟩, hrot k]; exact congrArg S (Fin.ext hmod)
 
 private lemma hasMinimalPeriod_sdsExtend_of_mul_eq_pow {p L m : ℕ} [Fact p.Prime]
     (hm : 1 ≤ m) (hL : 0 < L) (hpow : p * L = p ^ m) (X : Fin L → ZMod p) :
@@ -361,8 +368,8 @@ theorem hasMinimalPeriod_of_isSelfDualSequence_prime_pow (p : ℕ) [Fact p.Prime
     (∀ d : ℕ, 0 < d → d < p ^ n → wordRotate (p ^ n) d S ≠ S) ∧
       ∃ (c : ZMod p) (X : Fin (p ^ (n - 1)) → ZMod p),
         c ≠ 0 ∧ Necklace.mk S = Necklace.mk (fun j : Fin (p ^ n) ↦
-          X ⟨j.1 % p ^ (n - 1), Nat.mod_lt _ (pow_pos (Fact.out : p.Prime).pos _)⟩ +
-            c * ((j.1 / p ^ (n - 1) : ℕ) : ZMod p)) := by
+          X ⟨j.val % p ^ (n - 1), Nat.mod_lt _ (pow_pos (Fact.out : p.Prime).pos _)⟩ +
+            c * ((j.val / p ^ (n - 1) : ℕ) : ZMod p)) := by
   have hp : p.Prime := Fact.out
   let L := p ^ (n - 1)
   have hL : 0 < L := pow_pos hp.pos _
@@ -430,15 +437,15 @@ theorem hasMinimalPeriod_of_isSelfDualSequence_prime_pow (p : ℕ) [Fact p.Prime
       ext j; change wordShiftLeft (p ^ n) L S j + c * (b : ZMod p) = _
       rw [hshiftL]; push_cast; ring
   have hL_le : L ≤ p ^ n := hpow ▸ Nat.le_mul_of_pos_left L hp.pos
-  refine ⟨c, fun r ↦ S ⟨r.1, lt_of_lt_of_le r.2 hL_le⟩, inv_ne_zero hq_ne_zero, ?_⟩
+  refine ⟨c, fun r ↦ S ⟨r.val, lt_of_lt_of_le r.isLt hL_le⟩, inv_ne_zero hq_ne_zero, ?_⟩
   congr 1; ext j
-  have hj_eq := congr_fun (hshift_mulL (j.1 / L))
-    ⟨j.1 % L, lt_of_lt_of_le (Nat.mod_lt _ hL) hL_le⟩
+  have hj_eq := congr_fun (hshift_mulL (j.val / L))
+    ⟨j.val % L, lt_of_lt_of_le (Nat.mod_lt _ hL) hL_le⟩
   rw [wordShiftLeft_apply_val hN] at hj_eq
-  have hsum : j.1 % L + j.1 / L * L = j.1 := by
-    have := Nat.div_add_mod j.1 L; linarith [mul_comm L (j.1 / L)]
-  have hfin : (⟨(j.1 % L + j.1 / L * L) % p ^ n, Nat.mod_lt _ hN⟩ : Fin (p ^ n)) = j :=
-    Fin.ext (by dsimp only; rw [hsum, Nat.mod_eq_of_lt j.2])
+  have hsum : j.val % L + j.val / L * L = j.val := by
+    have := Nat.div_add_mod j.val L; linarith [mul_comm L (j.val / L)]
+  have hfin : (⟨(j.val % L + j.val / L * L) % p ^ n, Nat.mod_lt _ hN⟩ : Fin (p ^ n)) = j :=
+    Fin.ext (by dsimp only; rw [hsum, Nat.mod_eq_of_lt j.isLt])
   rw [hfin] at hj_eq; dsimp only [L] at hj_eq ⊢; exact hj_eq
 
 /-- Sharpness witness at `(p, n) = (3, 2)`: the periodic word `j ↦ (j : ZMod 3)` of length `9`
@@ -447,7 +454,7 @@ is a self-dual sequence (`IsSelfDualSequence 3 S`), yet is fixed by `3`-step cyc
 omitted for `n ≥ 2`. -/
 theorem exists_isSelfDualSequence_not_minimalPeriod_three_two :
     ∃ S : Fin (3 ^ 2) → ZMod 3, IsSelfDualSequence 3 S ∧ wordRotate (3 ^ 2) 3 S = S := by
-  refine ⟨fun j ↦ (j.1 : ZMod 3), ?_, by ext j; fin_cases j <;> decide⟩
+  refine ⟨fun j ↦ (j.val : ZMod 3), ?_, by ext j; fin_cases j <;> decide⟩
   rw [isSelfDualSequence_iff, eq_comm, necklace_mk_eq_mk_iff_wordShiftLeft]
   exact ⟨1, by ext j; fin_cases j <;> decide⟩
 
@@ -478,33 +485,33 @@ private noncomputable def sdsExtendFiberEquiv {p n : ℕ} [Fact p.Prime] (hn : 1
   have hmL : 0 < p * L := Nat.mul_pos hp.pos hL
   have hL_le : L ≤ p * L := Nat.le_mul_of_pos_left L hp.pos
   let toX : Fin (p * L) → Fin L → ZMod p := fun k r ↦
-    wordShiftLeft (p * L) k.1 (sdsExtend p X₀) ⟨r.1, lt_of_lt_of_le r.2 hL_le⟩
+    wordShiftLeft (p * L) k.val (sdsExtend p X₀) ⟨r.val, lt_of_lt_of_le r.isLt hL_le⟩
   have htoX_ext : ∀ k : Fin (p * L),
-      sdsExtend p (toX k) = wordShiftLeft (p * L) k.1 (sdsExtend p X₀) := fun k ↦ by
+      sdsExtend p (toX k) = wordShiftLeft (p * L) k.val (sdsExtend p X₀) := fun k ↦ by
     symm; apply eq_sdsExtend_of_wordShiftLeft hp.pos hL
     rw [← wordShiftLeft_add, Nat.add_comm, wordShiftLeft_add,
       wordShiftLeft_sdsExtend hp.pos hL X₀]; rfl
   have htoX_mem : ∀ k : Fin (p * L),
       Necklace.mk (sdsExtend p (toX k)) = Necklace.mk (sdsExtend p X₀) := fun k ↦ by
-    rw [htoX_ext k, eq_comm, necklace_mk_eq_mk_iff_wordShiftLeft]; exact ⟨k.1, rfl⟩
+    rw [htoX_ext k, eq_comm, necklace_mk_eq_mk_iff_wordShiftLeft]; exact ⟨k.val, rfl⟩
   refine Equiv.ofBijective (fun k ↦ ⟨toX k, htoX_mem k⟩) ⟨?_, ?_⟩
   · intro k₁ k₂ heq
     have hval : toX k₁ = toX k₂ := Subtype.ext_iff.mp heq
-    have hshift : wordShiftLeft (p * L) k₁.1 (sdsExtend p X₀) =
-        wordShiftLeft (p * L) k₂.1 (sdsExtend p X₀) := by rw [← htoX_ext k₁, ← htoX_ext k₂, hval]
+    have hshift : wordShiftLeft (p * L) k₁.val (sdsExtend p X₀) =
+        wordShiftLeft (p * L) k₂.val (sdsExtend p X₀) := by rw [← htoX_ext k₁, ← htoX_ext k₂, hval]
     by_contra hne
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
     · rw [← Nat.add_sub_of_le hlt.le, wordShiftLeft_add] at hshift
-      have hfix := congrArg (wordRotate (p * L) k₁.1) hshift
+      have hfix := congrArg (wordRotate (p * L) k₁.val) hshift
       rw [wordRotate_wordShiftLeft, wordRotate_wordShiftLeft] at hfix
-      exact hasMinimalPeriod_sdsExtend_prime_pow p hn X₀ (k₂.1 - k₁.1) (Nat.sub_pos_of_lt hlt)
-        (lt_of_le_of_lt (Nat.sub_le _ _) k₂.2)
+      exact hasMinimalPeriod_sdsExtend_prime_pow p hn X₀ (k₂.val - k₁.val) (Nat.sub_pos_of_lt hlt)
+        (lt_of_le_of_lt (Nat.sub_le _ _) k₂.isLt)
         (wordRotate_eq_self_iff_wordShiftLeft.mpr hfix.symm)
     · rw [← Nat.add_sub_of_le hgt.le, wordShiftLeft_add] at hshift
-      have hfix := congrArg (wordRotate (p * L) k₂.1) hshift
+      have hfix := congrArg (wordRotate (p * L) k₂.val) hshift
       rw [wordRotate_wordShiftLeft, wordRotate_wordShiftLeft] at hfix
-      exact hasMinimalPeriod_sdsExtend_prime_pow p hn X₀ (k₁.1 - k₂.1) (Nat.sub_pos_of_lt hgt)
-        (lt_of_le_of_lt (Nat.sub_le _ _) k₁.2) (wordRotate_eq_self_iff_wordShiftLeft.mpr hfix)
+      exact hasMinimalPeriod_sdsExtend_prime_pow p hn X₀ (k₁.val - k₂.val) (Nat.sub_pos_of_lt hgt)
+        (lt_of_le_of_lt (Nat.sub_le _ _) k₁.isLt) (wordRotate_eq_self_iff_wordShiftLeft.mpr hfix)
   · rintro ⟨X, hX⟩
     rcases necklace_mk_eq_mk_iff_wordShiftLeft.mp hX.symm with ⟨m, hm⟩
     let k : Fin (p * L) := ⟨m % (p * L), Nat.mod_lt _ hmL⟩
@@ -549,20 +556,20 @@ into a word of length `p * L` over `ZMod p`, whose `k`-th block (`0 ≤ k < p`) 
 def polyDiffLift (p L : ℕ) (Z : Fin L → ZMod p)
     (Y : Fin (p - 2) → Fin L → ZMod p) (X : Fin L → ZMod p) : Fin (p * L) → ZMod p :=
   fun j ↦ if hL : 0 < L then
-    Z ⟨j.1 % L, Nat.mod_lt _ hL⟩ +
-      (∑ i ∈ Finset.filter (fun i : Fin (p - 2) ↦ i.1 + 1 ≤ j.1 / L) Finset.univ,
-        (Nat.choose (j.1 / L) (i.1 + 1) : ZMod p) * Y i ⟨j.1 % L, Nat.mod_lt _ hL⟩) +
-      if j.1 / L = p - 1 then X ⟨j.1 % L, Nat.mod_lt _ hL⟩ else 0
+    Z ⟨j.val % L, Nat.mod_lt _ hL⟩ +
+      (∑ i ∈ Finset.filter (fun i : Fin (p - 2) ↦ i.val + 1 ≤ j.val / L) Finset.univ,
+        (Nat.choose (j.val / L) (i.val + 1) : ZMod p) * Y i ⟨j.val % L, Nat.mod_lt _ hL⟩) +
+      if j.val / L = p - 1 then X ⟨j.val % L, Nat.mod_lt _ hL⟩ else 0
   else 0
 
 /-- Defining equation for `polyDiffLift`. -/
 theorem polyDiffLift_def (p L : ℕ) (Z : Fin L → ZMod p)
     (Y : Fin (p - 2) → Fin L → ZMod p) (X : Fin L → ZMod p) :
     polyDiffLift p L Z Y X = fun j ↦ if hL : 0 < L then
-      Z ⟨j.1 % L, Nat.mod_lt _ hL⟩ +
-        (∑ i ∈ Finset.filter (fun i : Fin (p - 2) ↦ i.1 + 1 ≤ j.1 / L) Finset.univ,
-          (Nat.choose (j.1 / L) (i.1 + 1) : ZMod p) * Y i ⟨j.1 % L, Nat.mod_lt _ hL⟩) +
-        if j.1 / L = p - 1 then X ⟨j.1 % L, Nat.mod_lt _ hL⟩ else 0
+      Z ⟨j.val % L, Nat.mod_lt _ hL⟩ +
+        (∑ i ∈ Finset.filter (fun i : Fin (p - 2) ↦ i.val + 1 ≤ j.val / L) Finset.univ,
+          (Nat.choose (j.val / L) (i.val + 1) : ZMod p) * Y i ⟨j.val % L, Nat.mod_lt _ hL⟩) +
+        if j.val / L = p - 1 then X ⟨j.val % L, Nat.mod_lt _ hL⟩ else 0
     else 0 := by rfl
 
 /-- Coordinate evaluation of `polyDiffLift`. -/
@@ -570,22 +577,22 @@ theorem polyDiffLift_def (p L : ℕ) (Z : Fin L → ZMod p)
 theorem polyDiffLift_apply (p L : ℕ) (Z : Fin L → ZMod p)
     (Y : Fin (p - 2) → Fin L → ZMod p) (X : Fin L → ZMod p) (j : Fin (p * L)) :
     polyDiffLift p L Z Y X j = if hL : 0 < L then
-      Z ⟨j.1 % L, Nat.mod_lt _ hL⟩ +
-        (∑ i ∈ Finset.filter (fun i : Fin (p - 2) ↦ i.1 + 1 ≤ j.1 / L) Finset.univ,
-          (Nat.choose (j.1 / L) (i.1 + 1) : ZMod p) * Y i ⟨j.1 % L, Nat.mod_lt _ hL⟩) +
-        if j.1 / L = p - 1 then X ⟨j.1 % L, Nat.mod_lt _ hL⟩ else 0
+      Z ⟨j.val % L, Nat.mod_lt _ hL⟩ +
+        (∑ i ∈ Finset.filter (fun i : Fin (p - 2) ↦ i.val + 1 ≤ j.val / L) Finset.univ,
+          (Nat.choose (j.val / L) (i.val + 1) : ZMod p) * Y i ⟨j.val % L, Nat.mod_lt _ hL⟩) +
+        if j.val / L = p - 1 then X ⟨j.val % L, Nat.mod_lt _ hL⟩ else 0
     else 0 := by rfl
 
 private lemma polyDiffLift_apply_unfiltered {p L : ℕ} (hL : 0 < L) (Z : Fin L → ZMod p)
     (Y : Fin (p - 2) → Fin L → ZMod p) (X : Fin L → ZMod p) (j : Fin (p * L)) :
-    polyDiffLift p L Z Y X j = Z ⟨j.1 % L, Nat.mod_lt _ hL⟩ +
-      (∑ i : Fin (p - 2), (Nat.choose (j.1 / L) (i.1 + 1) : ZMod p) *
-        Y i ⟨j.1 % L, Nat.mod_lt _ hL⟩) +
-      if j.1 / L = p - 1 then X ⟨j.1 % L, Nat.mod_lt _ hL⟩ else 0 := by
+    polyDiffLift p L Z Y X j = Z ⟨j.val % L, Nat.mod_lt _ hL⟩ +
+      (∑ i : Fin (p - 2), (Nat.choose (j.val / L) (i.val + 1) : ZMod p) *
+        Y i ⟨j.val % L, Nat.mod_lt _ hL⟩) +
+      if j.val / L = p - 1 then X ⟨j.val % L, Nat.mod_lt _ hL⟩ else 0 := by
   simp only [polyDiffLift_apply, hL, ↓reduceDIte]; congr 2; symm
-  rw [← Finset.sum_filter_add_sum_filter_not univ (fun i : Fin (p - 2) ↦ i.1 + 1 ≤ j.1 / L)]
-  have hzero : ∑ i ∈ univ.filter (fun i : Fin (p - 2) ↦ ¬(i.1 + 1 ≤ j.1 / L)),
-      (Nat.choose (j.1 / L) (i.1 + 1) : ZMod p) * Y i ⟨j.1 % L, Nat.mod_lt _ hL⟩ = 0 :=
+  rw [← Finset.sum_filter_add_sum_filter_not univ (fun i : Fin (p - 2) ↦ i.val + 1 ≤ j.val / L)]
+  have hzero : ∑ i ∈ univ.filter (fun i : Fin (p - 2) ↦ ¬(i.val + 1 ≤ j.val / L)),
+      (Nat.choose (j.val / L) (i.val + 1) : ZMod p) * Y i ⟨j.val % L, Nat.mod_lt _ hL⟩ = 0 :=
     Finset.sum_eq_zero fun i hi ↦ by
       simp [Nat.choose_eq_zero_of_lt (Nat.lt_of_not_ge (Finset.mem_filter.mp hi).2)]
   rw [hzero, add_zero]
@@ -765,7 +772,7 @@ private lemma fwdDiff_iter_pred_prime_zmod {p : ℕ} [Fact p.Prime] (g : ℕ →
 
 private def polyPart {L : ℕ} (p : ℕ) (Z : Fin L → ZMod p)
     (Y : Fin (p - 2) → Fin L → ZMod p) (r : Fin L) (m : ℕ) : ZMod p :=
-  Z r + ∑ i : Fin (p - 2), (Nat.choose m (i.1 + 1) : ZMod p) * Y i r
+  Z r + ∑ i : Fin (p - 2), (Nat.choose m (i.val + 1) : ZMod p) * Y i r
 
 private lemma fwdDiff_iter_polyPart_eq_zero {p L : ℕ} (hp : p.Prime)
     (Z : Fin L → ZMod p) (Y : Fin (p - 2) → Fin L → ZMod p) (r : Fin L) :
@@ -893,8 +900,8 @@ private lemma wordDiffL_iter_periodic_block {p L : ℕ} (hp : p.Prime) (hL : 0 <
     (F : ℕ → Fin L → ZMod p) (hper : ∀ m r, F (m + p * p) r = F m r)
     (d : ℕ) (j : Fin (p * (p * L))) :
     ((wordDiffL (p * (p * L)) L)^[d]
-      (fun i : Fin (p * (p * L)) ↦ F (i.1 / L) ⟨i.1 % L, Nat.mod_lt _ hL⟩)) j =
-      ((fwdDiff^[d]) (fun m ↦ F m ⟨j.1 % L, Nat.mod_lt _ hL⟩)) (j.1 / L) := by
+      (fun i : Fin (p * (p * L)) ↦ F (i.val / L) ⟨i.val % L, Nat.mod_lt _ hL⟩)) j =
+      ((fwdDiff^[d]) (fun m ↦ F m ⟨j.val % L, Nat.mod_lt _ hL⟩)) (j.val / L) := by
   have hpp : 0 < p * p := Nat.mul_pos hp.pos hp.pos
   have hN : 0 < p * (p * L) := Nat.mul_pos hp.pos (Nat.mul_pos hp.pos hL)
   have hper_mod : ∀ G : ℕ → Fin L → ZMod p,
@@ -913,13 +920,13 @@ private lemma wordDiffL_iter_periodic_block {p L : ℕ} (hp : p.Prime) (hL : 0 <
     have hstep_per : ∀ m r, F' (m + p * p) r = F' m r := fun m r ↦ by
       dsimp [F', fwdDiff]; rw [Nat.add_right_comm m (p * p) 1, hper, hper]
     have hstep_fn : wordDiffL (p * (p * L)) L
-        (fun i : Fin (p * (p * L)) ↦ F (i.1 / L) ⟨i.1 % L, Nat.mod_lt _ hL⟩) =
-        fun i : Fin (p * (p * L)) ↦ F' (i.1 / L) ⟨i.1 % L, Nat.mod_lt _ hL⟩ := by
+        (fun i : Fin (p * (p * L)) ↦ F (i.val / L) ⟨i.val % L, Nat.mod_lt _ hL⟩) =
+        fun i : Fin (p * (p * L)) ↦ F' (i.val / L) ⟨i.val % L, Nat.mod_lt _ hL⟩ := by
       ext i; dsimp [F', wordDiffL, fwdDiff]; rw [wordShiftLeft_apply_val hN]
-      obtain ⟨hmod, hdiv⟩ := add_block_mod_div (x := i.1) hpp hL
+      obtain ⟨hmod, hdiv⟩ := add_block_mod_div (x := i.val) hpp hL
       rw [mul_assoc p p L] at hmod hdiv
-      have hfin : (⟨((i.1 + L) % (p * (p * L))) % L, Nat.mod_lt _ hL⟩ : Fin L) =
-          ⟨i.1 % L, Nat.mod_lt _ hL⟩ := Fin.ext hmod
+      have hfin : (⟨((i.val + L) % (p * (p * L))) % L, Nat.mod_lt _ hL⟩ : Fin L) =
+          ⟨i.val % L, Nat.mod_lt _ hL⟩ := Fin.ext hmod
       simp only [hfin, hdiv, hper_mod F hper]
     rw [hstep_fn]; exact ih F' hstep_per j
 
@@ -927,23 +934,23 @@ private lemma sdsPolyDiffLift_eq_fullSeq {p L : ℕ} (hp : p.Prime) (hL : 0 < L)
     (Z : Fin L → ZMod p) (Y : Fin (p - 2) → Fin L → ZMod p) (X : Fin L → ZMod p)
     (j : Fin (p * (p * L))) :
     sdsPolyDiffLift p L Z Y X j =
-      polyPart p Z Y ⟨j.1 % L, Nat.mod_lt _ hL⟩ (j.1 / L) +
-        remPart p X ⟨j.1 % L, Nat.mod_lt _ hL⟩ (j.1 / L) := by
+      polyPart p Z Y ⟨j.val % L, Nat.mod_lt _ hL⟩ (j.val / L) +
+        remPart p X ⟨j.val % L, Nat.mod_lt _ hL⟩ (j.val / L) := by
   rw [sdsPolyDiffLift_apply, sdsExtend_apply_of_pos (Nat.mul_pos hp.pos hL),
     polyDiffLift_apply_unfiltered hL]
-  have hdiv_pL : j.1 / (p * L) = (j.1 / L) / p :=
-    (congrArg (j.1 / ·) (mul_comm p L)).trans (Nat.div_div_eq_div_mul j.1 L p).symm
-  have hfin : (⟨(j.1 % (p * L)) % L, Nat.mod_lt _ hL⟩ : Fin L) = ⟨j.1 % L, Nat.mod_lt _ hL⟩ :=
-    Fin.ext (Nat.mod_mod_of_dvd j.1 (dvd_mul_left L p))
-  simp only [hfin, mod_mul_div_eq_div_mod hp.pos hL j.1, hdiv_pL]
-  have hpoly := polyPart_mod_eq hp Z Y ⟨j.1 % L, Nat.mod_lt _ hL⟩ (j.1 / L)
+  have hdiv_pL : j.val / (p * L) = (j.val / L) / p :=
+    (congrArg (j.val / ·) (mul_comm p L)).trans (Nat.div_div_eq_div_mul j.val L p).symm
+  have hfin : (⟨(j.val % (p * L)) % L, Nat.mod_lt _ hL⟩ : Fin L) = ⟨j.val % L, Nat.mod_lt _ hL⟩ :=
+    Fin.ext (Nat.mod_mod_of_dvd j.val (dvd_mul_left L p))
+  simp only [hfin, mod_mul_div_eq_div_mod hp.pos hL j.val, hdiv_pL]
+  have hpoly := polyPart_mod_eq hp Z Y ⟨j.val % L, Nat.mod_lt _ hL⟩ (j.val / L)
   unfold polyPart at hpoly ⊢; unfold remPart; rw [hpoly]; ring
 
 private lemma wordDiffL_iter_sdsPolyDiffLift {p L : ℕ} [Fact p.Prime] (hL : 0 < L)
     (Z : Fin L → ZMod p) (Y : Fin (p - 2) → Fin L → ZMod p) (X : Fin L → ZMod p)
     (j : Fin (p * (p * L))) :
     ((wordDiffL (p * (p * L)) L)^[p - 1] (sdsPolyDiffLift p L Z Y X)) j =
-      sdsExtend p X ⟨j.1 % (p * L), Nat.mod_lt _ (Nat.mul_pos (Fact.out : p.Prime).pos hL)⟩ := by
+      sdsExtend p X ⟨j.val % (p * L), Nat.mod_lt _ (Nat.mul_pos (Fact.out : p.Prime).pos hL)⟩ := by
   have hp : p.Prime := Fact.out
   let F : ℕ → Fin L → ZMod p := fun m r ↦ polyPart p Z Y r m + remPart p X r m
   have hF_per : ∀ m r, F (m + p * p) r = F m r := fun m r ↦ by
@@ -953,9 +960,9 @@ private lemma wordDiffL_iter_sdsPolyDiffLift {p L : ℕ} [Fact p.Prime] (hL : 0 
     wordDiffL_iter_periodic_block hp hL F hF_per (p - 1) j]
   dsimp only [F]; rw [fwdDiff_iter_add, fwdDiff_iter_polyPart_eq_zero hp]; dsimp only
   rw [zero_add, fwdDiff_iter_remPart, sdsExtend_apply_of_pos hL]
-  have hfin : (⟨(j.1 % (p * L)) % L, Nat.mod_lt _ hL⟩ : Fin L) = ⟨j.1 % L, Nat.mod_lt _ hL⟩ :=
-    Fin.ext (Nat.mod_mod_of_dvd j.1 (dvd_mul_left L p))
-  simp only [hfin, mod_mul_div_eq_div_mod hp.pos hL j.1]
+  have hfin : (⟨(j.val % (p * L)) % L, Nat.mod_lt _ hL⟩ : Fin L) = ⟨j.val % L, Nat.mod_lt _ hL⟩ :=
+    Fin.ext (Nat.mod_mod_of_dvd j.val (dvd_mul_left L p))
+  simp only [hfin, mod_mul_div_eq_div_mod hp.pos hL j.val]
 
 private lemma wordShiftLeft_sdsExtend_of_sdsPolyDiffLift {p L k : ℕ} [Fact p.Prime] (hL : 0 < L)
     {Z₁ Z₂ : Fin L → ZMod p} {Y₁ Y₂ : Fin (p - 2) → Fin L → ZMod p} {X₁ X₂ : Fin L → ZMod p}
@@ -966,15 +973,15 @@ private lemma wordShiftLeft_sdsExtend_of_sdsPolyDiffLift {p L k : ℕ} [Fact p.P
   have hpL : 0 < p * L := Nat.mul_pos hp.pos hL
   have hdiff := congrArg ((wordDiffL (p * (p * L)) L)^[p - 1]) hk
   rw [wordDiffL_iter_wordShiftLeft] at hdiff; ext i
-  have hj := congr_fun hdiff ⟨i.1, lt_of_lt_of_le i.2 (Nat.le_mul_of_pos_left _ hp.pos)⟩
+  have hj := congr_fun hdiff ⟨i.val, lt_of_lt_of_le i.isLt (Nat.le_mul_of_pos_left _ hp.pos)⟩
   rw [wordShiftLeft_apply_val (Nat.mul_pos hp.pos hpL), wordDiffL_iter_sdsPolyDiffLift hL,
     wordDiffL_iter_sdsPolyDiffLift hL] at hj
   rw [wordShiftLeft_apply_val hpL]
-  have hfin1 : (⟨((i.1 + k) % (p * (p * L))) % (p * L), Nat.mod_lt _ hpL⟩ : Fin (p * L)) =
-      ⟨(i.1 + k) % (p * L), Nat.mod_lt _ hpL⟩ :=
+  have hfin1 : (⟨((i.val + k) % (p * (p * L))) % (p * L), Nat.mod_lt _ hpL⟩ : Fin (p * L)) =
+      ⟨(i.val + k) % (p * L), Nat.mod_lt _ hpL⟩ :=
     Fin.ext (Nat.mod_mod_of_dvd _ (dvd_mul_left (p * L) p))
-  have hfin2 : (⟨i.1 % (p * L), Nat.mod_lt _ hpL⟩ : Fin (p * L)) = i :=
-    Fin.ext (Nat.mod_eq_of_lt i.2)
+  have hfin2 : (⟨i.val % (p * L), Nat.mod_lt _ hpL⟩ : Fin (p * L)) = i :=
+    Fin.ext (Nat.mod_eq_of_lt i.isLt)
   simpa only [Fin.val_mk, hfin1, hfin2] using hj
 
 /-- Over a prime field `ZMod p` (`1 ≤ n`), `sdsPolyDiffLift p (p ^ (n - 1)) Z Y X` has minimal
@@ -1011,45 +1018,45 @@ private lemma polyDiffLift_inj_Z_Y {p L : ℕ} (hp : p.Prime)
   · exact ⟨by ext r; exact Fin.elim0 r, by ext i r; exact Fin.elim0 r⟩
   have hZ : Z₁ = Z₂ := by
     ext r
-    have hj := congr_fun h ⟨r.1, lt_of_lt_of_le r.2 (Nat.le_mul_of_pos_left L hp.pos)⟩
+    have hj := congr_fun h ⟨r.val, lt_of_lt_of_le r.isLt (Nat.le_mul_of_pos_left L hp.pos)⟩
     rw [polyDiffLift_apply_unfiltered hL, polyDiffLift_apply_unfiltered hL] at hj
     have hp1_ne : (0 : ℕ) ≠ p - 1 := by have := hp.two_le; omega
     have hsum0 : ∀ Y : Fin (p - 2) → Fin L → ZMod p,
-        ∑ i : Fin (p - 2), (Nat.choose 0 (i.1 + 1) : ZMod p) * Y i r = 0 := fun Y ↦
-      Finset.sum_eq_zero fun i _ ↦ by simp [Nat.choose_eq_zero_of_lt (Nat.succ_pos i.1)]
-    have hfin : (⟨r.1 % L, Nat.mod_lt _ hL⟩ : Fin L) = r := Fin.ext (Nat.mod_eq_of_lt r.2)
-    simpa only [Fin.val_mk, Nat.div_eq_of_lt r.2, hfin, hsum0, hp1_ne, ↓reduceIte,
+        ∑ i : Fin (p - 2), (Nat.choose 0 (i.val + 1) : ZMod p) * Y i r = 0 := fun Y ↦
+      Finset.sum_eq_zero fun i _ ↦ by simp [Nat.choose_eq_zero_of_lt (Nat.succ_pos i.val)]
+    have hfin : (⟨r.val % L, Nat.mod_lt _ hL⟩ : Fin L) = r := Fin.ext (Nat.mod_eq_of_lt r.isLt)
+    simpa only [Fin.val_mk, Nat.div_eq_of_lt r.isLt, hfin, hsum0, hp1_ne, ↓reduceIte,
       add_zero] using hj
   subst hZ; refine ⟨rfl, ?_⟩
   have hY_nat : ∀ s : ℕ, (hs : s < p - 2) → Y₁ ⟨s, hs⟩ = Y₂ ⟨s, hs⟩ := fun s ↦ by
     induction s using Nat.strong_induction_on with
     | ind s ih =>
       intro hs; ext r; let k := s + 1
-      have hj_lt : k * L + r.1 < p * L := by
-        have := Nat.mul_le_mul_right L (show k < p by omega); nlinarith [r.2]
-      have hj := congr_fun h ⟨k * L + r.1, hj_lt⟩
+      have hj_lt : k * L + r.val < p * L := by
+        have := Nat.mul_le_mul_right L (show k < p by omega); nlinarith [r.isLt]
+      have hj := congr_fun h ⟨k * L + r.val, hj_lt⟩
       rw [polyDiffLift_apply_unfiltered hL, polyDiffLift_apply_unfiltered hL] at hj
-      have hdiv : (k * L + r.1) / L = k := by
-        rw [mul_comm k L, Nat.mul_add_div hL, Nat.div_eq_of_lt r.2, add_zero]
-      have hfin : (⟨(k * L + r.1) % L, Nat.mod_lt _ hL⟩ : Fin L) = r :=
+      have hdiv : (k * L + r.val) / L = k := by
+        rw [mul_comm k L, Nat.mul_add_div hL, Nat.div_eq_of_lt r.isLt, add_zero]
+      have hfin : (⟨(k * L + r.val) % L, Nat.mod_lt _ hL⟩ : Fin L) = r :=
         Fin.ext (by
-          dsimp only; rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt r.2])
+          dsimp only; rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt r.isLt])
       simp only [hdiv, hfin, show k ≠ p - 1 by omega, ↓reduceIte, add_zero] at hj
       have hsum_eq := add_left_cancel hj
       let i₀ : Fin (p - 2) := ⟨s, hs⟩
       rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i₀),
         ← Finset.add_sum_erase _ _ (Finset.mem_univ i₀)] at hsum_eq
-      have herase : ∑ i ∈ univ.erase i₀, (Nat.choose k (i.1 + 1) : ZMod p) * Y₁ i r =
-          ∑ i ∈ univ.erase i₀, (Nat.choose k (i.1 + 1) : ZMod p) * Y₂ i r :=
+      have herase : ∑ i ∈ univ.erase i₀, (Nat.choose k (i.val + 1) : ZMod p) * Y₁ i r =
+          ∑ i ∈ univ.erase i₀, (Nat.choose k (i.val + 1) : ZMod p) * Y₂ i r :=
         Finset.sum_congr rfl fun i hi ↦ by
-          rcases lt_or_gt_of_ne (fun he : i.1 = s ↦ (Finset.mem_erase.mp hi).1 (Fin.ext he)) with
+          rcases lt_or_gt_of_ne (fun he : i.val = s ↦ (Finset.mem_erase.mp hi).1 (Fin.ext he)) with
             hlt | hgt
-          · rw [ih i.1 hlt i.2]
-          · simp [Nat.choose_eq_zero_of_lt (show k < i.1 + 1 by dsimp [k]; omega)]
+          · rw [ih i.val hlt i.isLt]
+          · simp [Nat.choose_eq_zero_of_lt (show k < i.val + 1 by dsimp [k]; omega)]
       rw [herase] at hsum_eq
-      simpa [show Nat.choose k (i₀.1 + 1) = 1 from Nat.choose_self k] using
+      simpa [show Nat.choose k (i₀.val + 1) = 1 from Nat.choose_self k] using
         add_right_cancel hsum_eq
-  ext i r; exact congr_fun (hY_nat i.1 i.2) r
+  ext i r; exact congr_fun (hY_nat i.val i.isLt) r
 
 /-- For a fixed seed word `X : Fin (p ^ (n - 1)) → ZMod p` (`1 ≤ n`, `p` prime) and zero-initial
 words `Z₁, Z₂` (`Z₁ 0 = 0`, `Z₂ 0 = 0`), equality of the necklaces
@@ -1088,8 +1095,8 @@ theorem sdsPolyDiffLift_inj_of_eq_rep (p : ℕ) [Fact p.Prime] {n : ℕ} (hn : 1
       Z ⟨0, hL⟩ = 0 → sdsExtend p (polyDiffLift p L Z Y X) ⟨0, hN⟩ = 0 := fun Z Y hZ0 ↦ by
     rw [sdsExtend_apply_of_pos hpL, polyDiffLift_apply_unfiltered hL]
     have hp1_ne : (0 : ℕ) ≠ p - 1 := by have := hp.two_le; omega
-    have hsum0 : ∑ i : Fin (p - 2), (Nat.choose 0 (i.1 + 1) : ZMod p) * Y i ⟨0, hL⟩ = 0 :=
-      Finset.sum_eq_zero fun i _ ↦ by simp [Nat.choose_eq_zero_of_lt (Nat.succ_pos i.1)]
+    have hsum0 : ∑ i : Fin (p - 2), (Nat.choose 0 (i.val + 1) : ZMod p) * Y i ⟨0, hL⟩ = 0 :=
+      Finset.sum_eq_zero fun i _ ↦ by simp [Nat.choose_eq_zero_of_lt (Nat.succ_pos i.val)]
     simp only [Nat.zero_div, Nat.cast_zero, add_zero, Nat.zero_mod, hZ0, hsum0, hp1_ne,
       ↓reduceIte]
   have hq0_cast : (q : ZMod p) = 0 := by
@@ -1109,8 +1116,8 @@ private lemma card_zeroInitWords {p L : ℕ} [Fact p.Prime] (hL : 0 < L) :
   have : NeZero p := ⟨hp.ne_zero⟩
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hL.ne'
   let e : {Z : Fin (m + 1) → ZMod p // Z ⟨0, hL⟩ = 0} ≃ (Fin m → ZMod p) :=
-    { toFun := fun Z i ↦ Z.1 i.succ, invFun := fun W ↦ ⟨Fin.cons 0 W, rfl⟩
-      left_inv := fun Z ↦ Subtype.ext (by ext j; refine Fin.cases Z.2.symm (fun _ ↦ rfl) j)
+    { toFun := fun Z i ↦ Z.val i.succ, invFun := fun W ↦ ⟨Fin.cons 0 W, rfl⟩
+      left_inv := fun Z ↦ Subtype.ext (by ext j; refine Fin.cases Z.property.symm (fun _ ↦ rfl) j)
       right_inv := fun W ↦ by ext i; rfl }
   rw [Fintype.card_congr e, Fintype.card_fun, ZMod.card, Fintype.card_fin]; simp
 
@@ -1123,14 +1130,14 @@ of period `p ^ n` onto all canonical self-dual necklaces of period `p ^ (n + 1)`
 theorem bijective_sdsPolyDiffLift_of_section (p : ℕ) [Fact p.Prime] {n : ℕ} (hn : 1 ≤ n)
     (σ : Set.range (fun X : Fin (p ^ (n - 1)) → ZMod p ↦ Necklace.mk (sdsExtend p X)) →
       (Fin (p ^ (n - 1)) → ZMod p))
-    (hσ : ∀ c, Necklace.mk (sdsExtend p (σ c)) = c.1) :
+    (hσ : ∀ c, Necklace.mk (sdsExtend p (σ c)) = c.val) :
     Function.Bijective
       (fun t : {Z : Fin (p ^ (n - 1)) → ZMod p //
           Z ⟨0, pow_pos (Fact.out : p.Prime).pos _⟩ = 0} ×
           (Fin (p - 2) → Fin (p ^ (n - 1)) → ZMod p) ×
           Set.range (fun X : Fin (p ^ (n - 1)) → ZMod p ↦ Necklace.mk (sdsExtend p X)) ↦
-        (⟨Necklace.mk (sdsPolyDiffLift p (p ^ (n - 1)) t.1.1 t.2.1 (σ t.2.2)),
-          ⟨polyDiffLift p (p ^ (n - 1)) t.1.1 t.2.1 (σ t.2.2),
+        (⟨Necklace.mk (sdsPolyDiffLift p (p ^ (n - 1)) t.1.val t.2.1 (σ t.2.2)),
+          ⟨polyDiffLift p (p ^ (n - 1)) t.1.val t.2.1 (σ t.2.2),
             (congrArg Necklace.mk (sdsPolyDiffLift_def p _ _ _ _)).symm⟩⟩ :
           Set.range (fun W : Fin (p * p ^ (n - 1)) → ZMod p ↦ Necklace.mk (sdsExtend p W)))) := by
   have hp : p.Prime := Fact.out
@@ -1139,14 +1146,14 @@ theorem bijective_sdsPolyDiffLift_of_section (p : ℕ) [Fact p.Prime] {n : ℕ} 
   have hL : 0 < L := pow_pos hp.pos _
   rw [Fintype.bijective_iff_injective_and_card]; refine ⟨?_, ?_⟩
   · intro t₁ t₂ heq
-    have hneck : Necklace.mk (sdsPolyDiffLift p L t₁.1.1 t₁.2.1 (σ t₁.2.2)) =
-        Necklace.mk (sdsPolyDiffLift p L t₂.1.1 t₂.2.1 (σ t₂.2.2)) := congrArg Subtype.val heq
+    have hneck : Necklace.mk (sdsPolyDiffLift p L t₁.1.val t₁.2.1 (σ t₁.2.2)) =
+        Necklace.mk (sdsPolyDiffLift p L t₂.1.val t₂.2.1 (σ t₂.2.2)) := congrArg Subtype.val heq
     have hX := necklace_sdsExtend_eq_of_sdsPolyDiffLift p hL hneck
     rw [hσ t₁.2.2, hσ t₂.2.2] at hX
     have hc : t₁.2.2 = t₂.2.2 := Subtype.ext hX
     rcases t₁ with ⟨Z₁, Y₁, c₁⟩; rcases t₂ with ⟨Z₂, Y₂, c₂⟩
     dsimp only at hc hneck; subst hc
-    obtain ⟨hZ, hY⟩ := sdsPolyDiffLift_inj_of_eq_rep p hn Z₁.2 Z₂.2 hneck
+    obtain ⟨hZ, hY⟩ := sdsPolyDiffLift_inj_of_eq_rep p hn Z₁.property Z₂.property hneck
     exact Prod.ext (Subtype.ext hZ) (Prod.ext hY rfl)
   · rw [Fintype.card_prod, Fintype.card_prod, card_zeroInitWords hL, Fintype.card_fun,
       Fintype.card_fun, ZMod.card, Fintype.card_fin, Fintype.card_fin,
@@ -1202,35 +1209,36 @@ theorem isSelfDualSequence_polyDiffLift (p : ℕ) [Fact p.Prime] {n : ℕ} (hn :
     fun hZ₁ hZ₂ hneck ↦ ⟨necklace_sdsExtend_eq_of_sdsPolyDiffLift p hL hneck,
       fun hX ↦ by subst hX; exact sdsPolyDiffLift_inj_of_eq_rep p hn hZ₁ hZ₂ hneck⟩, fun W ↦ ?_⟩
   let σ : Set.range (fun X : Fin (p ^ (n - 1)) → ZMod p ↦ Necklace.mk (sdsExtend p X)) →
-      (Fin (p ^ (n - 1)) → ZMod p) := fun c ↦ Classical.choose c.2
-  have hσ : ∀ c, Necklace.mk (sdsExtend p (σ c)) = c.1 := fun c ↦ Classical.choose_spec c.2
+      (Fin (p ^ (n - 1)) → ZMod p) := fun c ↦ Classical.choose c.property
+  have hσ : ∀ c, Necklace.mk (sdsExtend p (σ c)) = c.val := fun c ↦ Classical.choose_spec c.property
   obtain ⟨⟨Z, Y, c⟩, ht⟩ := (bijective_sdsPolyDiffLift_of_section p hn σ hσ).surjective
     ⟨Necklace.mk (sdsExtend p W), ⟨W, rfl⟩⟩
-  exact ⟨Z.1, Y, σ c, Z.2, congrArg Subtype.val ht⟩
+  exact ⟨Z.val, Y, σ c, Z.property, congrArg Subtype.val ht⟩
 
 /-- Block evaluation of `polyDiffLift` at `p = 3`: the three length-`L` blocks of
 `polyDiffLift 3 L Z (fun _ ↦ Y) X` are `Z`, `Z + Y`, and `Z + 2 * Y + X`. -/
 theorem polyDiffLift_three_block {L : ℕ} (Z Y X : Fin L → ZMod 3) (r : Fin L) :
-    polyDiffLift 3 L Z (fun _ ↦ Y) X ⟨r.1, by have := r.2; omega⟩ = Z r ∧
-      polyDiffLift 3 L Z (fun _ ↦ Y) X ⟨L + r.1, by have := r.2; omega⟩ = Z r + Y r ∧
-      polyDiffLift 3 L Z (fun _ ↦ Y) X ⟨2 * L + r.1, by have := r.2; omega⟩ =
+    polyDiffLift 3 L Z (fun _ ↦ Y) X ⟨r.val, by have := r.isLt; omega⟩ = Z r ∧
+      polyDiffLift 3 L Z (fun _ ↦ Y) X ⟨L + r.val, by have := r.isLt; omega⟩ = Z r + Y r ∧
+      polyDiffLift 3 L Z (fun _ ↦ Y) X ⟨2 * L + r.val, by have := r.isLt; omega⟩ =
         Z r + 2 * Y r + X r := by
   have hL : 0 < L := Nat.pos_of_ne_zero (by rintro rfl; exact Fin.elim0 r)
-  have hr : (⟨r.1 % L, Nat.mod_lt _ hL⟩ : Fin L) = r := Fin.ext (Nat.mod_eq_of_lt r.2)
+  have hr : (⟨r.val % L, Nat.mod_lt _ hL⟩ : Fin L) = r := Fin.ext (Nat.mod_eq_of_lt r.isLt)
   refine ⟨?_, ?_, ?_⟩
-  · rw [polyDiffLift_apply_unfiltered hL]; simp only [Nat.div_eq_of_lt r.2, hr]; simp
+  · rw [polyDiffLift_apply_unfiltered hL]; simp only [Nat.div_eq_of_lt r.isLt, hr]; simp
   · rw [polyDiffLift_apply_unfiltered hL]
-    have hdiv : (L + r.1) / L = 1 := by
-      rw [show L + r.1 = r.1 + L * 1 by ring, Nat.add_mul_div_left _ _ hL,
-        Nat.div_eq_of_lt r.2, zero_add]
-    have hfin : (⟨(L + r.1) % L, Nat.mod_lt _ hL⟩ : Fin L) = r :=
-      Fin.ext (by dsimp only; rw [Nat.add_comm, Nat.add_mod_right, Nat.mod_eq_of_lt r.2])
+    have hdiv : (L + r.val) / L = 1 := by
+      rw [show L + r.val = r.val + L * 1 by ring, Nat.add_mul_div_left _ _ hL,
+        Nat.div_eq_of_lt r.isLt, zero_add]
+    have hfin : (⟨(L + r.val) % L, Nat.mod_lt _ hL⟩ : Fin L) = r :=
+      Fin.ext (by dsimp only; rw [Nat.add_comm, Nat.add_mod_right, Nat.mod_eq_of_lt r.isLt])
     simp only [hdiv, hfin]; simp
   · rw [polyDiffLift_apply_unfiltered hL]
-    have hdiv : (2 * L + r.1) / L = 2 := by
-      rw [mul_comm 2 L, Nat.mul_add_div hL, Nat.div_eq_of_lt r.2, add_zero]
-    have hfin : (⟨(2 * L + r.1) % L, Nat.mod_lt _ hL⟩ : Fin L) = r :=
-      Fin.ext (by dsimp only; rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt r.2])
+    have hdiv : (2 * L + r.val) / L = 2 := by
+      rw [mul_comm 2 L, Nat.mul_add_div hL, Nat.div_eq_of_lt r.isLt, add_zero]
+    have hfin : (⟨(2 * L + r.val) % L, Nat.mod_lt _ hL⟩ : Fin L) = r :=
+      Fin.ext (by dsimp only; rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt
+          r.isLt])
     simp only [hdiv, hfin]; simp
 
 /-- Ternary (`p = 3`) specialization of `isSelfDualSequence_polyDiffLift` for `[V, V + 1, V + 2]`

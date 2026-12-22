@@ -6,7 +6,11 @@ public import Mathlib.Combinatorics.Enumerative.Catalan.Basic
 import Mathlib.GroupTheory.Perm.Cycle.Basic
 import Mathlib.GroupTheory.Perm.Fin
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
+import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.Combinatorics.Enumerative.Catalan.Basic
+import TauCeti.Combinatorics.Enumerative.PerfectMatching
 import TauCeti.LinearAlgebra.Matrix.Trace.Pow
+import TauCeti.Probability.RandomMatrix.SpectralMoment.Extremes
 
 /-!
 # Macroscopic Operator-Norm Bounds for Generalized Gaussian Profile Matrices
@@ -171,24 +175,24 @@ private lemma cutRestrict_two_cycles {α : Type} [Finite α] [DecidableEq α]
   have hpow_agree (u : α) (m : ℕ) (hm : 0 < m)
       (hclean : ∀ r, 0 < r → r ≤ m → (σ ^ r) u ≠ x₀ ∧ (σ ^ r) u ≠ b)
       (hu1 : σ u ≠ x₀ ∧ σ u ≠ b) :
-      ∀ r, r < m → ((σ₀ ^ r) ⟨σ u, hu1⟩).1 = (σ ^ (r + 1)) u := by
+      ∀ r, r < m → ((σ₀ ^ r) ⟨σ u, hu1⟩).val = (σ ^ (r + 1)) u := by
     intro r; induction r with
     | zero => intro _; simp
     | succ r ih =>
       intro hr
       rw [pow_succ', Equiv.Perm.mul_apply]
-      change cutPerm σ x₀ b ((σ₀ ^ r) ⟨σ u, hu1⟩).1 = _
+      change cutPerm σ x₀ b ((σ₀ ^ r) ⟨σ u, hu1⟩).val = _
       have hr1 := hclean (r + 1) (Nat.succ_pos r) (Nat.le_of_lt hr)
       have hr2 := hclean (r + 2) (Nat.succ_pos (r + 1)) hr
       rw [ih (Nat.lt_of_succ_lt hr), cutPerm_apply_of_interior σ hr1.1 hr1.2
         (by simpa [pow_succ'] using hr2.1) (by simpa [pow_succ'] using hr2.2)]
       simp [pow_succ']
   refine ⟨fun t ↦ ?_, fun h1 h2 hsame ↦ ?_⟩
-  · obtain ⟨m, hm0, hmeq, hclean⟩ := hmem_step t.1 t.2.1
+  · obtain ⟨m, hm0, hmeq, hclean⟩ := hmem_step t.val t.property.1
     rcases hmeq with hmx | hmb
     · have hcl : ∀ r, 0 < r → r ≤ m → (σ ^ r) x₀ ≠ x₀ ∧ (σ ^ r) x₀ ≠ b := fun r hr0 hrm ↦ by
         rcases eq_or_lt_of_le hrm with rfl | hlt
-        · exact hmx ▸ t.2
+        · exact hmx ▸ t.property
         · exact (hclean r hr0 hlt).1 hmx
       have h1 : σ x₀ ≠ x₀ ∧ σ x₀ ≠ b := by simpa using hcl 1 Nat.one_pos hm0
       left; refine ⟨h1, ⟨(m - 1 : ℕ), ?_⟩⟩
@@ -197,7 +201,7 @@ private lemma cutRestrict_two_cycles {α : Type} [Finite α] [DecidableEq α]
         hpow_agree x₀ m hm0 hcl h1 (m - 1) (Nat.sub_lt hm0 Nat.one_pos)
     · have hcl : ∀ r, 0 < r → r ≤ m → (σ ^ r) b ≠ x₀ ∧ (σ ^ r) b ≠ b := fun r hr0 hrm ↦ by
         rcases eq_or_lt_of_le hrm with rfl | hlt
-        · exact hmb ▸ t.2
+        · exact hmb ▸ t.property
         · exact (hclean r hr0 hlt).2 hmb
       have h2 : σ b ≠ x₀ ∧ σ b ≠ b := by simpa using hcl 1 Nat.one_pos hm0
       right; refine ⟨h2, ⟨(m - 1 : ℕ), ?_⟩⟩
@@ -205,24 +209,24 @@ private lemma cutRestrict_two_cycles {α : Type} [Finite α] [DecidableEq α]
       simpa [Nat.sub_add_cancel hm0, hmb] using
         hpow_agree b m hm0 hcl h2 (m - 1) (Nat.sub_lt hm0 Nat.one_pos)
   · let A₁ (y : {t : α // t ≠ x₀ ∧ t ≠ b}) : Prop :=
-      ∃ r : ℕ, 0 < r ∧ (σ ^ r) x₀ = y.1 ∧ ∀ j, 0 < j → j ≤ r → (σ ^ j) x₀ ≠ x₀ ∧ (σ ^ j) x₀ ≠ b
+      ∃ r : ℕ, 0 < r ∧ (σ ^ r) x₀ = y.val ∧ ∀ j, 0 < j → j ≤ r → (σ ^ j) x₀ ≠ x₀ ∧ (σ ^ j) x₀ ≠ b
     have hA₁_start : A₁ ⟨σ x₀, h1⟩ := ⟨1, Nat.one_pos, by simp, fun j hj1 hj2 ↦ by
       have hj : j = 1 := by omega
       subst hj; simpa using h1⟩
     have hA₁_step (y : {t : α // t ≠ x₀ ∧ t ≠ b}) (hy : A₁ y) : A₁ (σ₀ y) := by
       obtain ⟨r, hr0, hry, hcl⟩ := hy
-      by_cases hsb : σ y.1 = b
-      · have hcut : (σ₀ y).1 = σ x₀ := by
-          change cutPerm σ x₀ b y.1 = σ x₀
+      by_cases hsb : σ y.val = b
+      · have hcut : (σ₀ y).val = σ x₀ := by
+          change cutPerm σ x₀ b y.val = σ x₀
           set σ₁ : Equiv.Perm α := Equiv.swap x₀ (σ b) * σ
-          have h1y : σ₁ y.1 = b := by
+          have h1y : σ₁ y.val = b := by
             rw [Equiv.Perm.mul_apply, hsb]; exact Equiv.swap_apply_of_ne_of_ne hb (hσ_ne b).symm
           have h1x : σ₁ x₀ = σ x₀ := by
             rw [Equiv.Perm.mul_apply]
             exact Equiv.swap_apply_of_ne_of_ne h1.1 (fun h ↦ hb.symm (σ.injective h))
           rw [cutPerm, Equiv.Perm.mul_apply, h1y, h1x]; exact Equiv.swap_apply_left _ _
         rw [show σ₀ y = ⟨σ x₀, h1⟩ from Subtype.ext hcut]; exact hA₁_start
-      · have hsx : σ y.1 ≠ x₀ := by
+      · have hsx : σ y.val ≠ x₀ := by
           intro h
           have hper : (σ ^ (r + 1)) x₀ = x₀ := by simpa [pow_succ', hry] using h
           obtain ⟨d, hd⟩ := (hcyc x₀ b).exists_nat_pow_eq
@@ -238,7 +242,8 @@ private lemma cutRestrict_two_cycles {α : Type} [Finite α] [DecidableEq α]
           have hpos : 0 < d % (r + 1) :=
             Nat.pos_of_ne_zero fun hz ↦ hb (by simpa [hz] using hmod.symm)
           exact (hcl (d % (r + 1)) hpos (Nat.le_of_lt_succ (Nat.mod_lt d (by omega)))).2 hmod
-        have hcut : (σ₀ y).1 = σ y.1 := cutPerm_apply_of_interior σ y.2.1 y.2.2 hsx hsb
+        have hcut : (σ₀ y).val = σ y.val :=
+            cutPerm_apply_of_interior σ y.property.1 y.property.2 hsx hsb
         refine ⟨r + 1, by omega, by simpa [pow_succ', hry] using hcut.symm, fun j hj0 hjle ↦ ?_⟩
         rcases eq_or_lt_of_le hjle with rfl | hlt
         · simpa [pow_succ', hry] using And.intro hsx hsb
@@ -297,16 +302,6 @@ private lemma merge_two_cycles {β : Type} [Finite β] [DecidableEq β] (σ₀ :
         simpa [σ', hcomm] using hstep y s (fun h ↦ hnsy h.symm) u (hy.symm.trans h2))
   exact fun u v ↦ (hall u).symm.trans (hall v)
 
-private lemma sum_le_sum_of_injOn {ι κ : Type*} {s : Finset ι} {t : Finset κ}
-    {f : ι → ℝ} {g : κ → ℝ} (φ : ι → κ) (hmaps : ∀ x ∈ s, φ x ∈ t)
-    (hinj : Set.InjOn φ (s : Set ι)) (hle : ∀ x ∈ s, f x ≤ g (φ x))
-    (hnn : ∀ y ∈ t, 0 ≤ g y) : ∑ x ∈ s, f x ≤ ∑ y ∈ t, g y := by
-  classical
-  calc ∑ x ∈ s, f x ≤ ∑ x ∈ s, g (φ x) := Finset.sum_le_sum hle
-    _ = ∑ y ∈ s.image φ, g y := (Finset.sum_image (fun x hx y hy h ↦ hinj hx hy h)).symm
-    _ ≤ ∑ y ∈ t, g y := Finset.sum_le_sum_of_subset_of_nonneg
-        (Finset.image_subset_iff.mpr hmaps) fun y hy _ ↦ hnn y hy
-
 /-- The open arc strictly between `x₀` and `b` along a single-cycle permutation `σ`. -/
 private def arcOf {α : Type} [Fintype α] [DecidableEq α] (σ : Equiv.Perm α) (x₀ b : α) :
     Finset α :=
@@ -336,38 +331,6 @@ private lemma arcOf_subset_erase {α : Type} [Fintype α] [DecidableEq α]
     exact Finset.mem_erase.mpr ⟨ht'.2, Finset.mem_erase.mpr ⟨ht'.1, Finset.mem_univ t⟩⟩
   · unfold arcOf at ht; simp only [hb, ↓reduceDIte] at ht; exact (Finset.notMem_empty _ ht).elim
 
-/-- A fixed-point-free involution on a finite set `A` forces `Even A.card`. -/
-private lemma even_card_of_involution {α : Type} (A : Finset α)
-    (π : Equiv.Perm α) (hinv : ∀ t ∈ A, π t ∈ A ∧ π (π t) = t ∧ π t ≠ t) : Even A.card := by
-  classical
-  let e : Fin A.card ≃ A := (Fintype.equivFinOfCardEq (by simp)).symm
-  let f : Fin A.card → Fin A.card := fun x ↦ e.symm ⟨π (e x).1, (hinv _ (e x).2).1⟩
-  have hf2 (x : Fin A.card) : f (f x) = x := by
-    apply e.injective
-    simpa [f] using Subtype.ext (hinv (e x).1 (e x).2).2.1
-  have hfne (x : Fin A.card) : f x ≠ x := fun h ↦
-    (hinv _ (e x).2).2.2 (congrArg Subtype.val (by simpa [f] using congrArg e h))
-  have hdisj : (Finset.univ : Finset (Fin A.card)) =
-      (Finset.univ.filter fun x ↦ x < f x) ∪ (Finset.univ.filter fun x ↦ f x < x) := by
-    ext x; simp only [Finset.mem_univ, Finset.mem_union, Finset.mem_filter, true_and, true_iff]
-    rcases lt_trichotomy x (f x) with h | h | h
-    · exact Or.inl h
-    · exact (hfne x h.symm).elim
-    · exact Or.inr h
-  have hceq : (Finset.univ.filter fun x ↦ x < f x).card =
-      (Finset.univ.filter fun x ↦ f x < x).card :=
-    Finset.card_bij (fun x _ ↦ f x)
-      (fun x hx ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-        rw [hf2 x]; exact (Finset.mem_filter.mp hx).2⟩)
-      (fun x₁ _ x₂ _ h ↦ by rw [← hf2 x₁, ← hf2 x₂, h])
-      (fun x hx ↦ ⟨f x, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-        rw [hf2 x]; exact (Finset.mem_filter.mp hx).2⟩, hf2 x⟩)
-  have htot := congrArg Finset.card hdisj
-  rw [Finset.card_univ, Fintype.card_fin,
-    Finset.card_union_of_disjoint (Finset.disjoint_filter.mpr fun _ _ h1 h2 ↦ lt_asymm h1 h2),
-    hceq] at htot
-  exact ⟨_, htot⟩
-
 /-- On a single cycle `σ`, `(arcOf σ x₀ b).card` uniquely determines `b ≠ x₀`. -/
 private lemma arcOf_card_injective {α : Type} [Fintype α] [DecidableEq α]
     (σ : Equiv.Perm α) (hcyc : ∀ x y : α, σ.SameCycle x y) (x₀ : α) :
@@ -393,14 +356,14 @@ private lemma arcOf_card_injective {α : Type} [Fintype α] [DecidableEq α]
         constructor
         · rintro ⟨_, ht, hsame⟩
           let σ₀ := cutRestrict σ hb
-          have hcl (n : ℕ) : ∃ j, 1 ≤ j ∧ j < d ∧ ((σ₀ ^ n) ⟨σ x₀, h1⟩).1 = (σ ^ j) x₀ := by
+          have hcl (n : ℕ) : ∃ j, 1 ≤ j ∧ j < d ∧ ((σ₀ ^ n) ⟨σ x₀, h1⟩).val = (σ ^ j) x₀ := by
             induction n with
             | zero => exact ⟨1, le_rfl, by omega, by simp⟩
             | succ n ih =>
               obtain ⟨j, hj1, hjd, hjeq⟩ := ih
-              have hstep : ((σ₀ ^ (n + 1)) ⟨σ x₀, h1⟩).1 = cutPerm σ x₀ b ((σ ^ j) x₀) := by
+              have hstep : ((σ₀ ^ (n + 1)) ⟨σ x₀, h1⟩).val = cutPerm σ x₀ b ((σ ^ j) x₀) := by
                 rw [pow_succ', Equiv.Perm.mul_apply]
-                change cutPerm σ x₀ b ((σ₀ ^ n) ⟨σ x₀, h1⟩).1 = _
+                change cutPerm σ x₀ b ((σ₀ ^ n) ⟨σ x₀, h1⟩).val = _
                 rw [hjeq]
               by_cases htop : j + 1 = d
               · refine ⟨1, le_rfl, by omega, hstep.trans ?_⟩
@@ -429,13 +392,13 @@ private lemma arcOf_card_injective {α : Type} [Fintype α] [DecidableEq α]
           refine ⟨h1, hmin j (by omega) hjd, ⟨(j - 1 : ℕ), ?_⟩⟩
           rw [zpow_natCast]; apply Subtype.ext
           have hpow : ∀ r, r + 1 < d →
-              ((cutRestrict σ hb ^ r) ⟨σ x₀, h1⟩).1 = (σ ^ (r + 1)) x₀ := by
+              ((cutRestrict σ hb ^ r) ⟨σ x₀, h1⟩).val = (σ ^ (r + 1)) x₀ := by
             intro r; induction r with
             | zero => intro _; simp
             | succ r ih =>
               intro hr
               rw [pow_succ', Equiv.Perm.mul_apply]
-              change cutPerm σ x₀ b ((cutRestrict σ hb ^ r) _).1 = _
+              change cutPerm σ x₀ b ((cutRestrict σ hb ^ r) _).val = _
               rw [ih (by omega), cutPerm_apply_of_interior σ
                 (hmin (r + 1) (by omega) (by omega)).1 (hmin (r + 1) (by omega) (by omega)).2
                 (by simpa [pow_succ'] using (hmin (r + 2) (by omega) hr).1)
@@ -478,8 +441,9 @@ private lemma rootedMomentSum_nc_le {N : ℕ} {a : Fin N → Fin N → ℝ} {ρ'
       ∃ r : Fin (k + 1), (arcOf σ x₀ (π x₀)).card = 2 * r.val := by
     have hP := (isPairingPerm_def _ _).mp ((mem_pairingPerms _ _).mp (Finset.mem_filter.mp hπ).1)
     have hnc := (Finset.mem_filter.mp hπ).2
-    have hcard_even := even_card_of_involution (arcOf σ x₀ (π x₀)) π fun t ht ↦
-      ⟨hnc t ht, (hP.1 t (Finset.mem_univ t)).2.1, (hP.1 t (Finset.mem_univ t)).2.2⟩
+    have hcard_even := (TauCeti.isPerfectMatching_iff.mpr
+      ⟨fun t ↦ (hP.1 t (Finset.mem_univ t)).2.1,
+        fun t ↦ (hP.1 t (Finset.mem_univ t)).2.2⟩).even_card_of_mapsTo hnc
     have hbne := (hP.1 x₀ (Finset.mem_univ x₀)).2.2
     have hle : (arcOf σ x₀ (π x₀)).card ≤ 2 * k := by
       have hc := Finset.card_le_card (arcOf_subset_erase σ x₀ (π x₀))
@@ -518,7 +482,7 @@ private lemma rootedMomentSum_nc_le {N : ℕ} {a : Fin N → Fin N → ℝ} {ρ'
   · rw [hQ, Finset.sum_empty]
     exact mul_nonneg (le_trans (Finset.sum_nonneg fun j _ ↦ hnn i j) (hrow i))
       (mul_nonneg (hM0 r.val (by omega)) (hM0 (k - r.val) (by omega)))
-  · obtain ⟨π₀, hπ₀⟩ := Finset.nonempty_iff_ne_empty.mpr hQ
+  · obtain ⟨π₀, hπ₀⟩ := Finset.ne_empty_iff_nonempty.mp hQ
     let b : α := π₀ x₀
     have hb_ne : b ≠ x₀ :=
       (((isPairingPerm_def _ _).mp ((mem_pairingPerms _ _).mp
@@ -549,7 +513,7 @@ private lemma rootedMomentSum_nc_le {N : ℕ} {a : Fin N → Fin N → ℝ} {ρ'
           exact (hstep ▸ (Equiv.Perm.sameCycle_apply_right (f := σ₀)).mpr
             Equiv.Perm.SameCycle.rfl).symm)⟩
       · rintro ⟨h1, ht, hs⟩
-        exact ⟨h1, (σ₀ ⟨t, ht⟩).2, by simpa [σ₀, cutRestrict] using hs.trans ⟨1, rfl⟩⟩
+        exact ⟨h1, (σ₀ ⟨t, ht⟩).property, by simpa [σ₀, cutRestrict] using hs.trans ⟨1, rfl⟩⟩
     have hcut_C₂ (t : α) : cutPerm σ x₀ b t ∈ C₂ ↔ t ∈ C₂ := by
       obtain ⟨hx, hbx⟩ := cutPerm_x₀_b σ hb_ne
       simp only [C₂, Finset.mem_sdiff, Finset.mem_erase, Finset.mem_univ, and_true, hcut_C₁ t]
@@ -563,11 +527,11 @@ private lemma rootedMomentSum_nc_le {N : ℕ} {a : Fin N → Fin N → ℝ} {ρ'
     let τ₂ : Equiv.Perm C₂ := (cutPerm σ x₀ b).subtypePerm hcut_C₂
     have hτ₁_cyc : ∀ x y : C₁, τ₁.SameCycle x y := by
       intro x y
-      obtain ⟨h1, hxt, hsx⟩ := (mem_arcOf_iff σ hb_ne).mp x.2
-      obtain ⟨_, _, hsy⟩ := (mem_arcOf_iff σ hb_ne).mp y.2
+      obtain ⟨h1, hxt, hsx⟩ := (mem_arcOf_iff σ hb_ne).mp x.property
+      obtain ⟨_, _, hsy⟩ := (mem_arcOf_iff σ hb_ne).mp y.property
       obtain ⟨n, hn⟩ := (hsx.symm.trans hsy).exists_nat_pow_eq
       refine ⟨n, ?_⟩; rw [zpow_natCast]; apply Subtype.ext
-      have hp (m : ℕ) : ((τ₁ ^ m) x).1 = ((σ₀ ^ m) ⟨x.1, hxt⟩).1 := by
+      have hp (m : ℕ) : ((τ₁ ^ m) x).val = ((σ₀ ^ m) ⟨x.val, hxt⟩).val := by
         induction m with
         | zero => rfl
         | succ m ih =>
@@ -576,18 +540,19 @@ private lemma rootedMomentSum_nc_le {N : ℕ} {a : Fin N → Fin N → ℝ} {ρ'
     have hτ₂_cyc : ∀ x y : C₂, τ₂.SameCycle x y := by
       obtain ⟨hcov, _⟩ := cutRestrict_two_cycles σ hcyc hb_ne
       intro x y
-      have hmemS (z : C₂) : z.1 ≠ x₀ ∧ z.1 ≠ b := by
-        have := (Finset.mem_sdiff.mp z.2).1
+      have hmemS (z : C₂) : z.val ≠ x₀ ∧ z.val ≠ b := by
+        have := (Finset.mem_sdiff.mp z.property).1
         exact ⟨(Finset.mem_erase.mp (Finset.mem_erase.mp this).2).1, (Finset.mem_erase.mp this).1⟩
       have h2of (z : C₂) :
-          ∃ h2 : σ b ≠ x₀ ∧ σ b ≠ b, σ₀.SameCycle ⟨σ b, h2⟩ ⟨z.1, hmemS z⟩ := by
-        rcases hcov ⟨z.1, hmemS z⟩ with ⟨h1, h⟩ | h
-        · exact ((Finset.mem_sdiff.mp z.2).2 ((mem_arcOf_iff σ hb_ne).mpr ⟨h1, hmemS z, h⟩)).elim
+          ∃ h2 : σ b ≠ x₀ ∧ σ b ≠ b, σ₀.SameCycle ⟨σ b, h2⟩ ⟨z.val, hmemS z⟩ := by
+        rcases hcov ⟨z.val, hmemS z⟩ with ⟨h1, h⟩ | h
+        · exact ((Finset.mem_sdiff.mp z.property).2
+            ((mem_arcOf_iff σ hb_ne).mpr ⟨h1, hmemS z, h⟩)).elim
         · exact h
       obtain ⟨h2, hsx⟩ := h2of x; obtain ⟨_, hsy⟩ := h2of y
       obtain ⟨n, hn⟩ := (hsx.symm.trans hsy).exists_nat_pow_eq
       refine ⟨n, ?_⟩; rw [zpow_natCast]; apply Subtype.ext
-      have hp (m : ℕ) : ((τ₂ ^ m) x).1 = ((σ₀ ^ m) ⟨x.1, hmemS x⟩).1 := by
+      have hp (m : ℕ) : ((τ₂ ^ m) x).val = ((σ₀ ^ m) ⟨x.val, hmemS x⟩).val := by
         induction m with
         | zero => rfl
         | succ m ih =>
@@ -620,7 +585,7 @@ private lemma rootedMomentSum_nc_le {N : ℕ} {a : Fin N → Fin N → ℝ} {ρ'
         obtain ⟨h1, _, hs⟩ := (mem_arcOf_iff σ hb_ne).mp hc
         exact hdisj h1 h2 hs
     have hprod_split (f : α → ℝ) :
-        ∏ t : α, f t = f x₀ * f b * (∏ t : C₁, f t.1) * (∏ t : C₂, f t.1) := by
+        ∏ t : α, f t = f x₀ * f b * (∏ t : C₁, f t.val) * (∏ t : C₂, f t.val) := by
       have hu : (Finset.univ : Finset α) = insert x₀ (insert b (C₁ ∪ C₂)) := by
         ext t; simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_union, C₂,
           Finset.mem_sdiff, Finset.mem_erase, and_true, true_iff]
@@ -643,7 +608,7 @@ private lemma rootedMomentSum_nc_le {N : ℕ} {a : Fin N → Fin N → ℝ} {ρ'
     have hπ_factor (π : Equiv.Perm α) (hπ : π ∈ Q) :
         ∃ π₁ ∈ pairingPerms (Finset.univ : Finset C₁),
         ∃ π₂ ∈ pairingPerms (Finset.univ : Finset C₂),
-          (∀ t : C₁, (π₁ t).1 = π t.1) ∧ (∀ t : C₂, (π₂ t).1 = π t.1) ∧
+          (∀ t : C₁, (π₁ t).val = π t.val) ∧ (∀ t : C₂, (π₂ t).val = π t.val) ∧
           rootedWalkWeight a σ (some (x₀, i)) π ≤
             ∑ j : Fin N, a i j * rootedWalkWeight a τ₁ (pin₁ j) π₁ *
               rootedWalkWeight a τ₂ pin₂ π₂ := by
@@ -669,13 +634,13 @@ private lemma rootedMomentSum_nc_le {N : ℕ} {a : Fin N → Fin N → ℝ} {ρ'
       let π₂ : Equiv.Perm C₂ := π.subtypePerm hC₂_inv
       have hπ₁_m : π₁ ∈ pairingPerms (Finset.univ : Finset C₁) := by
         rw [mem_pairingPerms, isPairingPerm_def]
-        refine ⟨fun t _ ↦ ⟨Finset.mem_univ _, Subtype.ext (hP.1 t.1 (Finset.mem_univ _)).2.1,
-          fun h ↦ (hP.1 t.1 (Finset.mem_univ _)).2.2 (congrArg Subtype.val h)⟩,
+        refine ⟨fun t _ ↦ ⟨Finset.mem_univ _, Subtype.ext (hP.1 t.val (Finset.mem_univ _)).2.1,
+          fun h ↦ (hP.1 t.val (Finset.mem_univ _)).2.2 (congrArg Subtype.val h)⟩,
           fun t ht ↦ (ht (Finset.mem_univ t)).elim⟩
       have hπ₂_m : π₂ ∈ pairingPerms (Finset.univ : Finset C₂) := by
         rw [mem_pairingPerms, isPairingPerm_def]
-        refine ⟨fun t _ ↦ ⟨Finset.mem_univ _, Subtype.ext (hP.1 t.1 (Finset.mem_univ _)).2.1,
-          fun h ↦ (hP.1 t.1 (Finset.mem_univ _)).2.2 (congrArg Subtype.val h)⟩,
+        refine ⟨fun t _ ↦ ⟨Finset.mem_univ _, Subtype.ext (hP.1 t.val (Finset.mem_univ _)).2.1,
+          fun h ↦ (hP.1 t.val (Finset.mem_univ _)).2.2 (congrArg Subtype.val h)⟩,
           fun t ht ↦ (ht (Finset.mem_univ t)).elim⟩
       refine ⟨π₁, hπ₁_m, π₂, hπ₂_m, fun _ ↦ rfl, fun _ ↦ rfl, ?_⟩
       rw [rootedWalkWeight, ← Finset.sum_fiberwise_of_maps_to
@@ -691,8 +656,9 @@ private lemma rootedMomentSum_nc_le {N : ℕ} {a : Fin N → Fin N → ℝ} {ρ'
       rw [hWj, rootedWalkWeight, rootedWalkWeight, Finset.mul_sum]
       simp_rw [Finset.mul_sum, Finset.sum_mul]
       rw [Finset.sum_comm, ← Finset.sum_product']
-      refine sum_le_sum_of_injOn (fun w : α → Fin N ↦ (fun t : C₁ ↦ w t.1, fun t : C₂ ↦ w t.1))
-        (fun _ _ ↦ Finset.mem_univ _) ?_ ?_ ?_
+      refine Finset.sum_le_sum_of_injOn
+        (fun w : α → Fin N ↦ (fun t : C₁ ↦ w t.val, fun t : C₂ ↦ w t.val))
+        ?_ (Finset.subset_univ _) ?_ ?_
       · intro w₁ hw₁ w₂ hw₂ heq
         have h1 := (Finset.mem_filter.mp hw₁).2
         have h1j := (Finset.mem_filter.mp (Finset.mem_filter.mp hw₁).1).2
@@ -712,15 +678,15 @@ private lemma rootedMomentSum_nc_le {N : ℕ} {a : Fin N → Fin N → ℝ} {ρ'
         have hwsb : w (σ b) = i := by rw [← hvw.2, hvw.1 x₀, hπ0]
         have hcut_w (y : α) : w (cutPerm σ x₀ b y) = w (σ y) :=
           cutPerm_walk_eq σ x₀ b (hvw.2.trans hwsb.symm) (hwb.trans hwj.symm) y
-        have hv1 : walkValid τ₁ π₁ (pin₁ j) (fun t : C₁ ↦ w t.1) := by
+        have hv1 : walkValid τ₁ π₁ (pin₁ j) (fun t : C₁ ↦ w t.val) := by
           refine ⟨fun t ↦ ?_, ?_⟩
-          · change w t.1 = w (cutPerm σ x₀ b (π t.1)); rw [hcut_w]; exact hvw.1 t.1
+          · change w t.val = w (cutPerm σ x₀ b (π t.val)); rw [hcut_w]; exact hvw.1 t.val
           · dsimp only [pin₁]; split_ifs
             · exact hwj
             · trivial
-        have hv2 : walkValid τ₂ π₂ pin₂ (fun t : C₂ ↦ w t.1) := by
+        have hv2 : walkValid τ₂ π₂ pin₂ (fun t : C₂ ↦ w t.val) := by
           refine ⟨fun t ↦ ?_, ?_⟩
-          · change w t.1 = w (cutPerm σ x₀ b (π t.1)); rw [hcut_w]; exact hvw.1 t.1
+          · change w t.val = w (cutPerm σ x₀ b (π t.val)); rw [hcut_w]; exact hvw.1 t.val
           · dsimp only [pin₂]; split_ifs
             · exact hwsb
             · trivial
@@ -729,16 +695,16 @@ private lemma rootedMomentSum_nc_le {N : ℕ} {a : Fin N → Fin N → ℝ} {ρ'
         have hfirst : Real.sqrt (a (w x₀) (w (σ x₀))) * Real.sqrt (a (w b) (w (σ b))) = a i j := by
           rw [hvw.2, hwj, hwb, hwsb, hsym j i, Real.mul_self_sqrt (hnn i j)]
         rw [hfirst, mul_assoc]
-        have heq1 : (∏ t : C₁, Real.sqrt (a (w t.1) (w (σ t.1)))) =
-            ∏ t : C₁, Real.sqrt (a (w t.1) (w (τ₁ t).1)) :=
+        have heq1 : (∏ t : C₁, Real.sqrt (a (w t.val) (w (σ t.val)))) =
+            ∏ t : C₁, Real.sqrt (a (w t.val) (w (τ₁ t).val)) :=
           Finset.prod_congr rfl fun t _ ↦ by
-            change _ = Real.sqrt (a (w t.1) (w (cutPerm σ x₀ b t.1))); rw [hcut_w]
-        have heq2 : (∏ t : C₂, Real.sqrt (a (w t.1) (w (σ t.1)))) =
-            ∏ t : C₂, Real.sqrt (a (w t.1) (w (τ₂ t).1)) :=
+            change _ = Real.sqrt (a (w t.val) (w (cutPerm σ x₀ b t.val))); rw [hcut_w]
+        have heq2 : (∏ t : C₂, Real.sqrt (a (w t.val) (w (σ t.val)))) =
+            ∏ t : C₂, Real.sqrt (a (w t.val) (w (τ₂ t).val)) :=
           Finset.prod_congr rfl fun t _ ↦ by
-            change _ = Real.sqrt (a (w t.1) (w (cutPerm σ x₀ b t.1))); rw [hcut_w]
+            change _ = Real.sqrt (a (w t.val) (w (cutPerm σ x₀ b t.val))); rw [hcut_w]
         rw [heq1, heq2]; exact le_of_eq (mul_assoc _ _ _).symm
-      · rintro ⟨w₁, w₂⟩ _
+      · rintro ⟨w₁, w₂⟩ _ _
         refine mul_nonneg (mul_nonneg (hnn i j) (by
             split_ifs
             · exact Finset.prod_nonneg fun _ _ ↦ Real.sqrt_nonneg _
@@ -749,39 +715,43 @@ private lemma rootedMomentSum_nc_le {N : ℕ} {a : Fin N → Fin N → ℝ} {ρ'
     choose f₁ hf₁ f₂ hf₂ heq₁ heq₂ hwt using hπ_factor
     calc ∑ π ∈ Q, rootedWalkWeight a σ (some (x₀, i)) π
         ≤ ∑ π ∈ Q.attach, ∑ j : Fin N, a i j *
-            rootedWalkWeight a τ₁ (pin₁ j) (f₁ π.1 π.2) *
-            rootedWalkWeight a τ₂ pin₂ (f₂ π.1 π.2) := by
-            rw [← Finset.sum_attach Q]; exact Finset.sum_le_sum fun π _ ↦ hwt π.1 π.2
+            rootedWalkWeight a τ₁ (pin₁ j) (f₁ π.val π.property) *
+            rootedWalkWeight a τ₂ pin₂ (f₂ π.val π.property) := by
+            rw [← Finset.sum_attach Q]; exact Finset.sum_le_sum fun π _ ↦ hwt π.val π.property
       _ = ∑ j : Fin N, a i j * ∑ π ∈ Q.attach,
-            rootedWalkWeight a τ₁ (pin₁ j) (f₁ π.1 π.2) *
-            rootedWalkWeight a τ₂ pin₂ (f₂ π.1 π.2) := by
+            rootedWalkWeight a τ₁ (pin₁ j) (f₁ π.val π.property) *
+            rootedWalkWeight a τ₂ pin₂ (f₂ π.val π.property) := by
             rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun j _ ↦ ?_
             rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ ↦ by ring
       _ ≤ ∑ j : Fin N, a i j *
             (rootedMomentSum a τ₁ (pin₁ j) * rootedMomentSum a τ₂ pin₂) := by
             refine Finset.sum_le_sum fun j _ ↦ mul_le_mul_of_nonneg_left ?_ (hnn i j)
             rw [rootedMomentSum, rootedMomentSum, Finset.sum_mul_sum, ← Finset.sum_product']
-            refine sum_le_sum_of_injOn (fun π : {x // x ∈ Q} ↦ (f₁ π.1 π.2, f₂ π.1 π.2))
-              (fun π _ ↦ Finset.mem_product.mpr ⟨hf₁ π.1 π.2, hf₂ π.1 π.2⟩) ?_ (fun _ _ ↦ le_rfl)
-              (fun p _ ↦ mul_nonneg (rootedWalkWeight_nonneg _ _ _ _)
+            refine Finset.sum_le_sum_of_injOn (fun π : {x // x ∈ Q} ↦
+                (f₁ π.val π.property, f₂ π.val π.property)) ?_
+              (Finset.image_subset_iff.mpr fun π _ ↦
+                Finset.mem_product.mpr ⟨hf₁ π.val π.property, hf₂ π.val π.property⟩)
+              (fun _ _ ↦ le_rfl)
+              (fun _ _ _ ↦ mul_nonneg (rootedWalkWeight_nonneg _ _ _ _)
                 (rootedWalkWeight_nonneg _ _ _ _))
             intro π₁ _ π₂ _ heq
-            have h1 : f₁ π₁.1 π₁.2 = f₁ π₂.1 π₂.2 := congrArg Prod.fst heq
-            have h2 : f₂ π₁.1 π₁.2 = f₂ π₂.1 π₂.2 := congrArg Prod.snd heq
+            have h1 : f₁ π₁.val π₁.property = f₁ π₂.val π₂.property := congrArg Prod.fst heq
+            have h2 : f₂ π₁.val π₁.property = f₂ π₂.val π₂.property := congrArg Prod.snd heq
             apply Subtype.ext; apply Equiv.ext; intro t
             have hP1 := (isPairingPerm_def _ _).mp ((mem_pairingPerms _ _).mp
-              (Finset.mem_filter.mp (Finset.mem_filter.mp π₁.2).1).1)
+              (Finset.mem_filter.mp (Finset.mem_filter.mp π₁.property).1).1)
             have hP2 := (isPairingPerm_def _ _).mp ((mem_pairingPerms _ _).mp
-              (Finset.mem_filter.mp (Finset.mem_filter.mp π₂.2).1).1)
-            by_cases ht0 : t = x₀; · rw [ht0, hQ_b _ π₁.2, hQ_b _ π₂.2]
+              (Finset.mem_filter.mp (Finset.mem_filter.mp π₂.property).1).1)
+            by_cases ht0 : t = x₀; · rw [ht0, hQ_b _ π₁.property, hQ_b _ π₂.property]
             by_cases htb : t = b
-            · rw [htb, show π₁.1 b = x₀ by rw [← hQ_b _ π₁.2, (hP1.1 x₀ (Finset.mem_univ _)).2.1],
-                show π₂.1 b = x₀ by rw [← hQ_b _ π₂.2, (hP2.1 x₀ (Finset.mem_univ _)).2.1]]
+            · rw [htb, show π₁.val b =
+                x₀ by rw [← hQ_b _ π₁.property, (hP1.1 x₀ (Finset.mem_univ _)).2.1],
+                show π₂.val b = x₀ by rw [← hQ_b _ π₂.property, (hP2.1 x₀ (Finset.mem_univ _)).2.1]]
             by_cases ht1 : t ∈ C₁
-            · rw [← heq₁ π₁.1 π₁.2 ⟨t, ht1⟩, ← heq₁ π₂.1 π₂.2 ⟨t, ht1⟩, h1]
+            · rw [← heq₁ π₁.val π₁.property ⟨t, ht1⟩, ← heq₁ π₂.val π₂.property ⟨t, ht1⟩, h1]
             · have ht2 : t ∈ C₂ := Finset.mem_sdiff.mpr ⟨Finset.mem_erase.mpr
                 ⟨htb, Finset.mem_erase.mpr ⟨ht0, Finset.mem_univ t⟩⟩, ht1⟩
-              rw [← heq₂ π₁.1 π₁.2 ⟨t, ht2⟩, ← heq₂ π₂.1 π₂.2 ⟨t, ht2⟩, h2]
+              rw [← heq₂ π₁.val π₁.property ⟨t, ht2⟩, ← heq₂ π₂.val π₂.property ⟨t, ht2⟩, h2]
       _ ≤ ∑ j : Fin N, a i j * (M r.val * M (k - r.val)) := by
             refine Finset.sum_le_sum fun j _ ↦ mul_le_mul_of_nonneg_left ?_ (hnn i j)
             exact mul_le_mul
@@ -828,7 +798,7 @@ private lemma rootedMomentSum_cross_le {N : ℕ} {a : Fin N → Fin N → ℝ} {
     by_cases hQ : Q = ∅
     · rw [hQ, Finset.sum_empty]
       exact mul_nonneg (div_nonneg hc₂ (Nat.cast_nonneg N)) (hM0 k le_rfl)
-    · obtain ⟨π₀, hπ₀⟩ := Finset.nonempty_iff_ne_empty.mpr hQ
+    · obtain ⟨π₀, hπ₀⟩ := Finset.ne_empty_iff_nonempty.mp hQ
       have hπ₀_cr : π₀ ∈ Pcr := (Finset.mem_filter.mp hπ₀).1
       have hπ₀_P := (isPairingPerm_def _ _).mp ((mem_pairingPerms _ _).mp
         (Finset.mem_filter.mp hπ₀_cr).1)
@@ -873,7 +843,7 @@ private lemma rootedMomentSum_cross_le {N : ℕ} {a : Fin N → Fin N → ℝ} {
           Finset.card_erase_of_mem (Finset.mem_univ x₀), Finset.card_univ, hcard]; omega
       have hQ_spec (π : Equiv.Perm α) (hπ : π ∈ Q) :
           ∃ π' ∈ pairingPerms (Finset.univ : Finset S'),
-            (∀ t : S', (π' t).1 = π t.1) ∧ π x₀ = b ∧
+            (∀ t : S', (π' t).val = π t.val) ∧ π x₀ = b ∧
             rootedWalkWeight a σ (some (x₀, i)) π ≤
               (c₂ / (N : ℝ)) * rootedWalkWeight a σ' (some (⟨σ b, h2⟩, i)) π' := by
         have hπ_cr := (Finset.mem_filter.mp hπ).1
@@ -894,8 +864,8 @@ private lemma rootedMomentSum_cross_le {N : ℕ} {a : Fin N → Fin N → ℝ} {
         let π' : Equiv.Perm S' := π.subtypePerm hS'_inv
         have hπ'_m : π' ∈ pairingPerms (Finset.univ : Finset S') := by
           rw [mem_pairingPerms, isPairingPerm_def]
-          refine ⟨fun t _ ↦ ⟨Finset.mem_univ _, Subtype.ext (hP.1 t.1 (Finset.mem_univ _)).2.1,
-            fun h ↦ (hP.1 t.1 (Finset.mem_univ _)).2.2 (congrArg Subtype.val h)⟩,
+          refine ⟨fun t _ ↦ ⟨Finset.mem_univ _, Subtype.ext (hP.1 t.val (Finset.mem_univ _)).2.1,
+            fun h ↦ (hP.1 t.val (Finset.mem_univ _)).2.2 (congrArg Subtype.val h)⟩,
             fun t ht ↦ (ht (Finset.mem_univ t)).elim⟩
         refine ⟨π', hπ'_m, fun _ ↦ rfl, hπ0, ?_⟩
         rw [rootedWalkWeight, rootedWalkWeight, Finset.mul_sum]
@@ -905,8 +875,8 @@ private lemma rootedMomentSum_cross_le {N : ℕ} {a : Fin N → Fin N → ℝ} {
             ∑ w ∈ Wv, ∏ t, Real.sqrt (a (w t) (w (σ t))) :=
           (Finset.sum_filter _ _).symm
         rw [hWv]
-        refine sum_le_sum_of_injOn (fun w : α → Fin N ↦ fun t : S' ↦ w t.1)
-          (fun _ _ ↦ Finset.mem_univ _) ?_ ?_ ?_
+        refine Finset.sum_le_sum_of_injOn (fun w : α → Fin N ↦ fun t : S' ↦ w t.val)
+          ?_ (Finset.subset_univ _) ?_ ?_
         · intro w₁ hw₁ w₂ hw₂ heq
           have hv1 := (Finset.mem_filter.mp hw₁).2; have hv2 := (Finset.mem_filter.mp hw₂).2
           funext t
@@ -920,21 +890,21 @@ private lemma rootedMomentSum_cross_le {N : ℕ} {a : Fin N → Fin N → ℝ} {
           have hwb : w b = w (σ x₀) := by rw [hv.1 b, hπb]
           have hcut_w (z : α) : w (cutPerm σ x₀ b z) = w (σ z) :=
             cutPerm_walk_eq σ x₀ b (hv.2.trans hwsb.symm) hwb z
-          have hsw : w s = w y.1 := by
+          have hsw : w s = w y.val := by
             change w s = w (cutPerm σ x₀ b s'); rw [hcut_w, ← hπs]; exact hv.1 s
-          have hσ'_w (t : S') : w (σ' t).1 = w (σ t.1) := by
-            have hswap (z : S') : w (Equiv.swap ⟨s, hs_S⟩ y z).1 = w z.1 := by
+          have hσ'_w (t : S') : w (σ' t).val = w (σ t.val) := by
+            have hswap (z : S') : w (Equiv.swap ⟨s, hs_S⟩ y z).val = w z.val := by
               by_cases hz1 : z = ⟨s, hs_S⟩
               · rw [hz1, Equiv.swap_apply_left]; exact hsw.symm
               · by_cases hz2 : z = y
                 · rw [hz2, Equiv.swap_apply_right]; exact hsw
                 · rw [Equiv.swap_apply_of_ne_of_ne hz1 hz2]
-            exact (hswap (σ₀ t)).trans (hcut_w t.1)
-          have hv' : walkValid σ' π' (some (⟨σ b, h2⟩, i)) (fun t : S' ↦ w t.1) :=
-            ⟨fun t ↦ by change w t.1 = w (σ' (π' t)).1; rw [hσ'_w]; exact hv.1 t.1, hwsb⟩
+            exact (hswap (σ₀ t)).trans (hcut_w t.val)
+          have hv' : walkValid σ' π' (some (⟨σ b, h2⟩, i)) (fun t : S' ↦ w t.val) :=
+            ⟨fun t ↦ by change w t.val = w (σ' (π' t)).val; rw [hσ'_w]; exact hv.1 t.val, hwsb⟩
           simp only [hv', ↓reduceIte]
           have hsplit : (∏ t : α, Real.sqrt (a (w t) (w (σ t)))) =
-              a (w x₀) (w (σ x₀)) * ∏ t : S', Real.sqrt (a (w t.1) (w (σ' t).1)) := by
+              a (w x₀) (w (σ x₀)) * ∏ t : S', Real.sqrt (a (w t.val) (w (σ' t).val)) := by
             have hu : (Finset.univ : Finset α) =
                 insert x₀ (insert b (Finset.univ.filter fun t : α ↦ t ≠ x₀ ∧ t ≠ b)) := by
               ext t; simp; tauto
@@ -946,12 +916,12 @@ private lemma rootedMomentSum_cross_le {N : ℕ} {a : Fin N → Fin N → ℝ} {
             · rw [hwb, hwsb, hv.2, hsym (w (σ x₀)) i, Real.mul_self_sqrt (hnn _ _)]
             · refine Finset.prod_bij (fun (t : α) ht ↦ (⟨t, (Finset.mem_filter.mp ht).2⟩ : S'))
                 (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-                (fun t _ ↦ ⟨t.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, t.2⟩, rfl⟩)
+                (fun t _ ↦ ⟨t.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, t.property⟩, rfl⟩)
                 (fun t ht ↦ by rw [hσ'_w ⟨t, (Finset.mem_filter.mp ht).2⟩])
           rw [hsplit]
           exact mul_le_mul_of_nonneg_right (hmax _ _)
             (Finset.prod_nonneg fun _ _ ↦ Real.sqrt_nonneg _)
-        · intro w' _
+        · intro w' _ _
           refine mul_nonneg (div_nonneg hc₂ (Nat.cast_nonneg N)) (by
             split_ifs
             · exact Finset.prod_nonneg fun _ _ ↦ Real.sqrt_nonneg _
@@ -959,29 +929,32 @@ private lemma rootedMomentSum_cross_le {N : ℕ} {a : Fin N → Fin N → ℝ} {
       choose f' hf' heq' hπ0' hwt using hQ_spec
       calc ∑ π ∈ Q, rootedWalkWeight a σ (some (x₀, i)) π
           ≤ ∑ π ∈ Q.attach, (c₂ / (N : ℝ)) *
-              rootedWalkWeight a σ' (some (⟨σ b, h2⟩, i)) (f' π.1 π.2) := by
-              rw [← Finset.sum_attach Q]; exact Finset.sum_le_sum fun π _ ↦ hwt π.1 π.2
+              rootedWalkWeight a σ' (some (⟨σ b, h2⟩, i)) (f' π.val π.property) := by
+              rw [← Finset.sum_attach Q]; exact Finset.sum_le_sum fun π _ ↦ hwt π.val π.property
         _ = (c₂ / (N : ℝ)) * ∑ π ∈ Q.attach,
-              rootedWalkWeight a σ' (some (⟨σ b, h2⟩, i)) (f' π.1 π.2) :=
+              rootedWalkWeight a σ' (some (⟨σ b, h2⟩, i)) (f' π.val π.property) :=
               (Finset.mul_sum _ _ _).symm
         _ ≤ (c₂ / (N : ℝ)) * rootedMomentSum a σ' (some (⟨σ b, h2⟩, i)) := by
               refine mul_le_mul_of_nonneg_left ?_ (div_nonneg hc₂ (Nat.cast_nonneg N))
               rw [rootedMomentSum]
-              refine sum_le_sum_of_injOn (fun π : {x // x ∈ Q} ↦ f' π.1 π.2)
-                (fun π _ ↦ hf' π.1 π.2) ?_ (fun _ _ ↦ le_rfl)
-                (fun _ _ ↦ rootedWalkWeight_nonneg _ _ _ _)
+              refine Finset.sum_le_sum_of_injOn (fun π : {x // x ∈ Q} ↦ f' π.val π.property) ?_
+                (Finset.image_subset_iff.mpr fun π _ ↦ hf' π.val π.property) (fun _ _ ↦ le_rfl)
+                (fun _ _ _ ↦ rootedWalkWeight_nonneg _ _ _ _)
               intro π₁ _ π₂ _ heq
-              have hfeq : f' π₁.1 π₁.2 = f' π₂.1 π₂.2 := heq
+              have hfeq : f' π₁.val π₁.property = f' π₂.val π₂.property := heq
               apply Subtype.ext; apply Equiv.ext; intro t
               have hP1 := (isPairingPerm_def _ _).mp ((mem_pairingPerms _ _).mp
-                (Finset.mem_filter.mp (Finset.mem_filter.mp π₁.2).1).1)
+                (Finset.mem_filter.mp (Finset.mem_filter.mp π₁.property).1).1)
               have hP2 := (isPairingPerm_def _ _).mp ((mem_pairingPerms _ _).mp
-                (Finset.mem_filter.mp (Finset.mem_filter.mp π₂.2).1).1)
-              by_cases ht0 : t = x₀; · rw [ht0, hπ0' _ π₁.2, hπ0' _ π₂.2]
+                (Finset.mem_filter.mp (Finset.mem_filter.mp π₂.property).1).1)
+              by_cases ht0 : t = x₀; · rw [ht0, hπ0' _ π₁.property, hπ0' _ π₂.property]
               by_cases htb : t = b
-              · rw [htb, show π₁.1 b = x₀ by rw [← hπ0' _ π₁.2, (hP1.1 x₀ (Finset.mem_univ _)).2.1],
-                  show π₂.1 b = x₀ by rw [← hπ0' _ π₂.2, (hP2.1 x₀ (Finset.mem_univ _)).2.1]]
-              · rw [← heq' π₁.1 π₁.2 ⟨t, ht0, htb⟩, ← heq' π₂.1 π₂.2 ⟨t, ht0, htb⟩, hfeq]
+              · rw [htb, show π₁.val b =
+                  x₀ by rw [← hπ0' _ π₁.property, (hP1.1 x₀ (Finset.mem_univ _)).2.1],
+                  show π₂.val b =
+                      x₀ by rw [← hπ0' _ π₂.property, (hP2.1 x₀ (Finset.mem_univ _)).2.1]]
+              · rw [← heq' π₁.val π₁.property ⟨t, ht0, htb⟩, ← heq' π₂.val π₂.property ⟨t, ht0,
+                  htb⟩, hfeq]
         _ ≤ (c₂ / (N : ℝ)) * M k :=
               mul_le_mul_of_nonneg_left (hM k le_rfl S' hS'_card σ' hσ'_cyc
                 (some (⟨σ b, h2⟩, i)) (by simp)) (div_nonneg hc₂ (Nat.cast_nonneg N))
@@ -1071,76 +1044,24 @@ private lemma rootedMomentSum_le_catalan {N : ℕ} {a : Fin N → Fin N → ℝ}
                 (ε * ρ') * ((catalan (m + 1) : ℝ) * ((1 + ε) * ρ') ^ m) := by gcongr
           _ = (catalan (m + 1) : ℝ) * ((1 + ε) * ρ') ^ (m + 1) := by rw [pow_succ]; ring
 
-/-- Spectral trace formula `Re Tr(A ^ (2 * k)) = ∑ i, λ_i ^ (2 * k)` for Hermitian `A`. -/
-theorem re_trace_pow_two_mul_eq_sum_eigenvalues {N : ℕ} {A : Matrix (Fin N) (Fin N) ℂ}
-    (hA : A.IsHermitian) {k : ℕ} (hk : 0 < k) :
-    ((A ^ (2 * k)).trace).re = ∑ i : Fin N, hA.eigenvalues i ^ (2 * k) := by
-  let U : Matrix (Fin N) (Fin N) ℂ := hA.eigenvectorUnitary.1
-  have hUU : star U * U = 1 := by
-    have := Unitary.coe_star_mul_self hA.eigenvectorUnitary; exact this
-  have hpow : A ^ (2 * k) =
-      U * Matrix.diagonal (fun i ↦ (hA.eigenvalues i : ℂ) ^ (2 * k)) * star U := by
-    have hspec : A = U * Matrix.diagonal (fun i ↦ (hA.eigenvalues i : ℂ)) * star U := by
-      have hs := hA.spectral_theorem
-      rw [Unitary.conjStarAlgAut_apply, ← Unitary.coe_star] at hs
-      simpa [U, Function.comp_def, Matrix.mul_assoc] using hs
-    conv_lhs => rw [hspec]
-    have hgen (m : ℕ) (hm : 0 < m) :
-        (U * Matrix.diagonal (fun i ↦ (hA.eigenvalues i : ℂ)) * star U) ^ m =
-          U * Matrix.diagonal (fun i ↦ (hA.eigenvalues i : ℂ) ^ m) * star U := by
-      induction m with
-      | zero => omega
-      | succ m ih =>
-        cases m with
-        | zero => simp
-        | succ m =>
-          rw [pow_succ, ih (Nat.succ_pos m)]
-          have hassoc :
-              (U * Matrix.diagonal (fun i ↦ (hA.eigenvalues i : ℂ) ^ (m + 1)) * star U) *
-                (U * Matrix.diagonal (fun i ↦ (hA.eigenvalues i : ℂ)) * star U) =
-              U * (Matrix.diagonal (fun i ↦ (hA.eigenvalues i : ℂ) ^ (m + 1)) * (star U * U) *
-                Matrix.diagonal (fun i ↦ (hA.eigenvalues i : ℂ))) * star U := by
-            simp only [Matrix.mul_assoc]
-          rw [hassoc, hUU, Matrix.mul_one, Matrix.diagonal_mul_diagonal]
-          exact congrArg (fun D ↦ U * D * star U)
-            (congrArg Matrix.diagonal (funext fun i ↦ (pow_succ _ _).symm))
-    exact hgen (2 * k) (by omega)
-  rw [hpow, Matrix.trace_mul_cycle, hUU, Matrix.one_mul, Matrix.trace_diagonal]
-  simp [Complex.re_sum, ← Complex.ofReal_pow]
-
 /-- For Hermitian `A` and `k ≥ 1`, `‖A‖ ^ (2 * k) ≤ Re Tr(A ^ (2 * k))`. -/
 theorem opNorm_pow_two_mul_le_re_trace {N : ℕ} {A : Matrix (Fin N) (Fin N) ℂ}
     (hA : A.IsHermitian) {k : ℕ} (hk : 0 < k) :
-    ‖A‖ ^ (2 * k) ≤ ((A ^ (2 * k)).trace).re := by
-  rw [re_trace_pow_two_mul_eq_sum_eigenvalues hA hk, hA.l2_opNorm_eq_norm_eigenvalues]
-  by_cases hN : N = 0
-  · subst hN
-    have hzero : ‖hA.eigenvalues‖ = 0 := by simp [Pi.norm_def]
-    rw [hzero, zero_pow (by omega : 2 * k ≠ 0)]; simp
-  · have hne : (Finset.univ : Finset (Fin N)).Nonempty := by
-      rw [Finset.univ_nonempty_iff]; exact Fin.pos_iff_nonempty.mp (Nat.pos_of_ne_zero hN)
-    rw [Pi.norm_def]
-    obtain ⟨i₀, _, hi₀⟩ := Finset.exists_mem_eq_sup Finset.univ hne
-      (fun i : Fin N ↦ ‖hA.eigenvalues i‖₊)
-    rw [hi₀, coe_nnNorm, Real.norm_eq_abs, ← abs_pow,
-      show |hA.eigenvalues i₀ ^ (2 * k)| = hA.eigenvalues i₀ ^ (2 * k) by
-        rw [abs_of_nonneg]; rw [pow_mul]; positivity]
-    exact Finset.single_le_sum (f := fun j : Fin N ↦ hA.eigenvalues j ^ (2 * k))
-      (fun j _ ↦ by rw [pow_mul]; positivity) (Finset.mem_univ i₀)
+    ‖A‖ ^ (2 * k) ≤ ((A ^ (2 * k)).trace).re :=
+  hA.l2_opNorm_pow_two_mul_le_re_trace_pow_two_mul k fun h ↦ absurd h hk.ne'
 
 /-- For Hermitian `A` and `k ≥ 1`, `Re Tr(A ^ (2 * k)) ≤ N * ‖A‖ ^ (2 * k)`. -/
 theorem re_trace_pow_two_mul_le_card_mul_opNorm {N : ℕ} {A : Matrix (Fin N) (Fin N) ℂ}
-    (hA : A.IsHermitian) {k : ℕ} (hk : 0 < k) :
-    ((A ^ (2 * k)).trace).re ≤ (N : ℝ) * ‖A‖ ^ (2 * k) := by
-  rw [re_trace_pow_two_mul_eq_sum_eigenvalues hA hk, hA.l2_opNorm_eq_norm_eigenvalues]
-  calc ∑ i : Fin N, hA.eigenvalues i ^ (2 * k)
-      ≤ ∑ _i : Fin N, ‖hA.eigenvalues‖ ^ (2 * k) := Finset.sum_le_sum fun i _ ↦ by
-        rw [show hA.eigenvalues i ^ (2 * k) = |hA.eigenvalues i| ^ (2 * k) by
-          rw [pow_mul, pow_mul, sq_abs]]
-        exact pow_le_pow_left₀ (abs_nonneg _)
-          (by simpa [Real.norm_eq_abs] using norm_le_pi_norm hA.eigenvalues i) _
-    _ = (N : ℝ) * ‖hA.eigenvalues‖ ^ (2 * k) := by
-        rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+    (_hA : A.IsHermitian) {k : ℕ} (hk : 0 < k) :
+    ((A ^ (2 * k)).trace).re ≤ (N : ℝ) * ‖A‖ ^ (2 * k) :=
+  calc ((A ^ (2 * k)).trace).re
+      ≤ ‖(A ^ (2 * k)).trace‖ := Complex.re_le_norm _
+    _ ≤ (Fintype.card (Fin N) : ℝ) * ‖A ^ (2 * k)‖ :=
+        Matrix.norm_trace_le_card_mul_l2_opNorm _
+    _ ≤ (N : ℝ) * ‖A‖ ^ (2 * k) := by
+        rw [Fintype.card_fin]
+        exact mul_le_mul_of_nonneg_left (norm_pow_le' A (Nat.mul_pos two_pos hk))
+          (Nat.cast_nonneg N)
 
 /-- **Macroscopic even trace moment bound** for generalized Gaussian profile matrices. -/
 theorem integral_re_trace_pow_two_mul_gaussianProfileMatrix_le {N k : ℕ}
@@ -1205,10 +1126,10 @@ theorem integral_re_trace_pow_two_mul_gaussianProfileMatrix_le {N k : ℕ}
   rw [hval]; simp only [Complex.reCLM_apply, Complex.ofReal_re]
   have hrot_cyc : ∀ x y : Fin (2 * k), (finRotate (2 * k)).SameCycle x y := by
     have hc := isCycle_finRotate_of_le (by omega : 2 ≤ 2 * k)
-    have hsup := support_finRotate_of_le (by omega : 2 ≤ 2 * k)
+    have hsup := supportFinset_finRotate_of_le (by omega : 2 ≤ 2 * k)
     exact fun x y ↦ hc.sameCycle
-      (Equiv.Perm.mem_support.mp (by rw [hsup]; exact Finset.mem_univ x))
-      (Equiv.Perm.mem_support.mp (by rw [hsup]; exact Finset.mem_univ y))
+      (Equiv.Perm.mem_supportFinset_iff.mp (by rw [hsup]; exact Finset.mem_univ x))
+      (Equiv.Perm.mem_supportFinset_iff.mp (by rw [hsup]; exact Finset.mem_univ y))
   have hterm (i : Fin N) :
       rootedMomentSum a (finRotate (2 * k)) (some (⟨0, by omega⟩, i)) ≤
         (catalan k : ℝ) * ((1 + ε) * ρ') ^ k :=
@@ -1218,17 +1139,6 @@ theorem integral_re_trace_pow_two_mul_gaussianProfileMatrix_le {N k : ℕ}
       ≤ ∑ _i : Fin N, (catalan k : ℝ) * ((1 + ε) * ρ') ^ k := Finset.sum_le_sum fun i _ ↦ hterm i
     _ = (N : ℝ) * (catalan k : ℝ) * ((1 + ε) * ρ') ^ k := by
         rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]; ring
-
-private lemma catalan_le_four_pow (k : ℕ) : (catalan k : ℝ) ≤ 4 ^ k := by
-  have hnat : catalan k ≤ 4 ^ k := by
-    have hbin : catalan k ≤ Nat.choose (2 * k) k := by
-      have := catalan_eq_centralBinom_div k; rw [this]; exact Nat.div_le_self _ _
-    exact hbin.trans (by
-      calc Nat.choose (2 * k) k ≤ ∑ i ∈ Finset.range (2 * k + 1), Nat.choose (2 * k) i :=
-            Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_range.mpr (by omega))
-        _ = 2 ^ (2 * k) := Nat.sum_range_choose (2 * k)
-        _ = 4 ^ k := by rw [pow_mul]; norm_num)
-  exact_mod_cast hnat
 
 /-- **Superpolynomial macroscopic operator-norm tail bound** for generalized Gaussian profile
 matrices: for any profile sequence `a N` with row sums `≤ ρ + c₃ / N` and entries `≤ c₂ / N`,
@@ -1325,7 +1235,8 @@ theorem measure_opNorm_gt_le_inv_pow_gaussianProfileMatrix
   have hmom2 : ∫ g, ((gaussianProfileMatrix (a N) g ^ (2 * kN)).trace).re
         ∂gaussianMatrixMeasure N ≤ (N : ℝ) * R₀ ^ (2 * kN) := by
     calc _ ≤ (N : ℝ) * (catalan kN : ℝ) * ((1 + ε) * ρ') ^ kN := hmom
-      _ ≤ (N : ℝ) * 4 ^ kN * ((1 + ε) * ρ') ^ kN := by gcongr; exact catalan_le_four_pow kN
+      _ ≤ (N : ℝ) * 4 ^ kN * ((1 + ε) * ρ') ^ kN := by
+          gcongr; exact_mod_cast Nat.catalan_le_four_pow kN
       _ = (N : ℝ) * (4 * ((1 + ε) * ρ')) ^ kN := by rw [mul_assoc, ← mul_pow]
       _ = (N : ℝ) * R₀ ^ (2 * kN) := by rw [hprod_eq, pow_mul]
   have htr_int : Integrable (fun g ↦ ((gaussianProfileMatrix (a N) g ^ (2 * kN)).trace).re)
@@ -1341,35 +1252,20 @@ theorem measure_opNorm_gt_le_inv_pow_gaussianProfileMatrix
       exact integrable_finsetSum Finset.univ fun w _ ↦
         integrable_prod_gaussianProfileMatrix (a N) Finset.univ w (w ∘ finRotate (2 * kN))
     exact Complex.reCLM.integrable_comp hintC
-  have htr_nn : 0 ≤ᵐ[gaussianMatrixMeasure N]
-      fun g ↦ ((gaussianProfileMatrix (a N) g ^ (2 * kN)).trace).re :=
-    ae_of_all _ fun g ↦ (pow_nonneg (norm_nonneg _) _).trans
-      (opNorm_pow_two_mul_le_re_trace (isHermitian_gaussianProfileMatrix (a N) g) hkN_pos)
-  have hsub : {g | R < ‖gaussianProfileMatrix (a N) g‖} ⊆
-      {g | R ^ (2 * kN) ≤ ((gaussianProfileMatrix (a N) g ^ (2 * kN)).trace).re} := by
-    intro g hg
-    have hpow : R ^ (2 * kN) < ‖gaussianProfileMatrix (a N) g‖ ^ (2 * kN) :=
-      pow_lt_pow_left₀ hg (by positivity) (by omega)
-    exact hpow.le.trans
-      (opNorm_pow_two_mul_le_re_trace (isHermitian_gaussianProfileMatrix (a N) g) hkN_pos)
-  have hmarkov := mul_meas_ge_le_integral_of_nonneg htr_nn htr_int (R ^ (2 * kN))
-  have hRpow_pos : 0 < R ^ (2 * kN) := by positivity
+  have hR_pos : 0 < R := hR₀_pos.trans hR_gt
   have hmeas_le : gaussianMatrixMeasure N {g | R < ‖gaussianProfileMatrix (a N) g‖} ≤
       ENNReal.ofReal ((N : ℝ) * (R₀ / R) ^ (2 * kN)) := by
     calc gaussianMatrixMeasure N {g | R < ‖gaussianProfileMatrix (a N) g‖}
-        ≤ gaussianMatrixMeasure N
-            {g | R ^ (2 * kN) ≤ ((gaussianProfileMatrix (a N) g ^ (2 * kN)).trace).re} :=
-          measure_mono hsub
+        ≤ gaussianMatrixMeasure N {g | R ≤ ‖gaussianProfileMatrix (a N) g‖} :=
+          measure_mono fun _ (hg : R < _) ↦ show R ≤ _ from le_of_lt hg
       _ ≤ ENNReal.ofReal
             ((∫ g, ((gaussianProfileMatrix (a N) g ^ (2 * kN)).trace).re
-              ∂gaussianMatrixMeasure N) / R ^ (2 * kN)) := by
-          rw [ENNReal.le_ofReal_iff_toReal_le (measure_ne_top _ _)
-            (div_nonneg (integral_nonneg_of_ae htr_nn) hRpow_pos.le),
-            le_div_iff₀' hRpow_pos]
-          exact hmarkov
+              ∂gaussianMatrixMeasure N) / R ^ (2 * kN)) :=
+          TauCeti.Probability.meas_l2_opNorm_ge_le_integral_re_trace_pow_two_mul_div_pow
+            (ae_of_all _ fun g ↦ isHermitian_gaussianProfileMatrix (a N) g) kN htr_int hR_pos
       _ ≤ ENNReal.ofReal ((N : ℝ) * (R₀ / R) ^ (2 * kN)) := by
           apply ENNReal.ofReal_le_ofReal
-          rw [div_pow, mul_div_assoc', div_le_div_iff_of_pos_right hRpow_pos]
+          rw [div_pow, mul_div_assoc', div_le_div_iff_of_pos_right (pow_pos hR_pos _)]
           exact hmom2
   refine hmeas_le.trans (ENNReal.ofReal_le_ofReal ?_)
   have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast hN1

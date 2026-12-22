@@ -40,6 +40,11 @@ Regular Sturm–Liouville boundary-value problems on `[a, b]` (`a < b`):
   `solutionMap_eq_of_quasiDeriv`.
 * `nonneg_of_weak_nonneg`, `landscape_pos_Ioo`, `eigenfunction_abs_le_mul_landscape`.
 * `constLaplacianOp`, `not_mem_w1p0Submodule_const_one`.
+
+## References
+
+* Mirza Karamehmedović, Faouzi Triki, *Localization and the landscape function for regular
+  Sturm-Liouville operators*, arXiv:2306.16137 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -247,18 +252,20 @@ abbrev WeightedL2 (L : RegularOperator a b) := Lp ℝ 2 L.weightedMeasure
 /-- Canonical continuous linear equivalence `L²(a, b) ≃L[ℝ] L²_w(a, b)`. -/
 def l2Equiv (L : RegularOperator a b) :
     Lp ℝ 2 (volume.restrict (Ioo a b)) ≃L[ℝ] L.WeightedL2 :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (Lp.LpToLpOfMeasureLeSMul ENNReal.ofReal_ne_top L.weightedMeasure_le_smul)
     (Lp.LpToLpOfMeasureLeSMul ENNReal.ofReal_ne_top L.volume_restrict_le_smul_weightedMeasure)
-    (fun f ↦ Lp.ext <| (Lp.coeFn_LpToLpOfMeasureLeSMul ENNReal.ofReal_ne_top
-        L.volume_restrict_le_smul_weightedMeasure _).trans <|
-      (L.ae_weightedMeasure_iff).mp <|
-        Lp.coeFn_LpToLpOfMeasureLeSMul ENNReal.ofReal_ne_top L.weightedMeasure_le_smul f)
-    (fun f ↦ Lp.ext <| (Lp.coeFn_LpToLpOfMeasureLeSMul ENNReal.ofReal_ne_top
+    (ContinuousLinearMap.ext fun f ↦ Lp.ext <|
+      (Lp.coeFn_LpToLpOfMeasureLeSMul ENNReal.ofReal_ne_top
         L.weightedMeasure_le_smul _).trans <|
       (L.ae_weightedMeasure_iff).mpr <|
         Lp.coeFn_LpToLpOfMeasureLeSMul ENNReal.ofReal_ne_top
           L.volume_restrict_le_smul_weightedMeasure f)
+    (ContinuousLinearMap.ext fun f ↦ Lp.ext <|
+      (Lp.coeFn_LpToLpOfMeasureLeSMul ENNReal.ofReal_ne_top
+        L.volume_restrict_le_smul_weightedMeasure _).trans <|
+      (L.ae_weightedMeasure_iff).mp <|
+        Lp.coeFn_LpToLpOfMeasureLeSMul ENNReal.ofReal_ne_top L.weightedMeasure_le_smul f)
 
 /-- Almost everywhere under `L.weightedMeasure`, `L.l2Equiv f` agrees with `f`. -/
 theorem coeFn_l2Equiv_ae (L : RegularOperator a b) (f : Lp ℝ 2 (volume.restrict (Ioo a b))) :
@@ -325,13 +332,13 @@ theorem valueWeightedL_def (L : RegularOperator a b) :
 
 /-- Almost everywhere on `(a, b)`, `L.valueWeightedL u` agrees with `TauCeti.W1p.value u.1`. -/
 theorem coeFn_valueWeightedL_ae (L : RegularOperator a b) (u : IntervalW120 a b) :
-    (L.valueWeightedL u : ℝ → ℝ) =ᵐ[volume.restrict (Ioo a b)] TauCeti.W1p.value u.1 := by
+    (L.valueWeightedL u : ℝ → ℝ) =ᵐ[volume.restrict (Ioo a b)] TauCeti.W1p.value u.val := by
   rw [valueWeightedL_def, ContinuousLinearMap.comp_apply, TauCeti.W1p0.valueL_apply]
-  exact (L.ae_weightedMeasure_iff).mp (L.coeFn_l2Equiv_ae (TauCeti.W1p.value u.1))
+  exact (L.ae_weightedMeasure_iff).mp (L.coeFn_l2Equiv_ae (TauCeti.W1p.value u.val))
 
 private lemma inner_valueWeightedL_eq_integral (L : RegularOperator a b) (u v : IntervalW120 a b) :
     ⟪L.valueWeightedL u, L.valueWeightedL v⟫_ℝ =
-      ∫ x in Ioo a b, TauCeti.W1p.value u.1 x * TauCeti.W1p.value v.1 x * L.w x := by
+      ∫ x in Ioo a b, TauCeti.W1p.value u.val x * TauCeti.W1p.value v.val x * L.w x := by
   rw [L.inner_weightedL2_eq_integral]
   refine integral_congr_ae ?_
   filter_upwards [L.coeFn_valueWeightedL_ae u, L.coeFn_valueWeightedL_ae v] with x hu hv
@@ -379,10 +386,8 @@ theorem not_finiteDimensional_weightedL2 (L : RegularOperator a b) :
   exact TauCeti.W1p.not_finiteDimensional (mu := volume)
     (Omega := ⟨Ioo a b, isOpen_Ioo⟩) (p := 2) (nonempty_Ioo.mpr L.hab)
     (Module.Finite.of_injective
-      (TauCeti.W1p.valueL (mu := volume) (Omega := ⟨Ioo a b, isOpen_Ioo⟩) (p := 2)).toLinearMap
-      fun _ _ h ↦ TauCeti.W1p.ext_value (by
-        change TauCeti.W1p.valueL _ = TauCeti.W1p.valueL _ at h
-        simpa only [TauCeti.W1p.valueL_apply] using h))
+      (TauCeti.W1p.value (mu := volume) (Omega := ⟨Ioo a b, isOpen_Ioo⟩) (p := 2)).toLinearMap
+      TauCeti.W1p.value_injective)
 
 end ValueEmbedding
 
@@ -432,7 +437,7 @@ def energyForm (L : RegularOperator a b) : IntervalW120 a b →L[ℝ] IntervalW1
   let sub :=
     (TauCeti.w1p0Submodule (volume : Measure ℝ) ⟨Ioo a b, isOpen_Ioo⟩ 2).toSubmodule.subtypeL
   let gradL :=
-    (TauCeti.W1p.gradientL (mu := volume) (Omega := ⟨Ioo a b, isOpen_Ioo⟩) (p := 2)).comp sub
+    (TauCeti.W1p.gradient (mu := volume) (Omega := ⟨Ioo a b, isOpen_Ioo⟩) (p := 2)).comp sub
   let valL := TauCeti.W1p0.valueL (mu := volume) (Omega := ⟨Ioo a b, isOpen_Ioo⟩) (p := 2)
   (TauCeti.lpBilinearMap (volume.restrict (Ioo a b)) (smulMulLp L.hab L.hp_cont)).bilinearComp
       gradL gradL +
@@ -443,12 +448,12 @@ def energyForm (L : RegularOperator a b) : IntervalW120 a b →L[ℝ] IntervalW1
 theorem energyForm_apply (L : RegularOperator a b) (u v : IntervalW120 a b) :
     L.energyForm u v =
       ∫ x in Ioo a b,
-        L.p x * (TauCeti.W1p.gradient u.1 x * TauCeti.W1p.gradient v.1 x) +
-          L.q x * (TauCeti.W1p.value u.1 x * TauCeti.W1p.value v.1 x) := by
+        L.p x * (TauCeti.W1p.gradient u.val x * TauCeti.W1p.gradient v.val x) +
+          L.q x * (TauCeti.W1p.value u.val x * TauCeti.W1p.value v.val x) := by
   let sub :=
     (TauCeti.w1p0Submodule (volume : Measure ℝ) ⟨Ioo a b, isOpen_Ioo⟩ 2).toSubmodule.subtypeL
   let gradL :=
-    (TauCeti.W1p.gradientL (mu := volume) (Omega := ⟨Ioo a b, isOpen_Ioo⟩) (p := 2)).comp sub
+    (TauCeti.W1p.gradient (mu := volume) (Omega := ⟨Ioo a b, isOpen_Ioo⟩) (p := 2)).comp sub
   let valL := TauCeti.W1p0.valueL (mu := volume) (Omega := ⟨Ioo a b, isOpen_Ioo⟩) (p := 2)
   have hdef : L.energyForm u v =
       TauCeti.lpBilinearMap (volume.restrict (Ioo a b)) (smulMulLp L.hab L.hp_cont)
@@ -456,32 +461,31 @@ theorem energyForm_apply (L : RegularOperator a b) (u v : IntervalW120 a b) :
       TauCeti.lpBilinearMap (volume.restrict (Ioo a b)) (smulMulLp L.hab L.hq_cont)
         (valL u) (valL v) := rfl
   rw [hdef, TauCeti.lpBilinearMap_apply, TauCeti.lpBilinearMap_apply]
-  have h1 : gradL u = TauCeti.W1p.gradient u.1 := by
-    rw [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, TauCeti.W1p.gradientL_apply]
-  have h2 : gradL v = TauCeti.W1p.gradient v.1 := by
-    rw [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, TauCeti.W1p.gradientL_apply]
-  have h3 : valL u = TauCeti.W1p.value u.1 := TauCeti.W1p0.valueL_apply u
-  have h4 : valL v = TauCeti.W1p.value v.1 := TauCeti.W1p0.valueL_apply v
+  have h1 : gradL u = TauCeti.W1p.gradient u.val := rfl
+  have h2 : gradL v = TauCeti.W1p.gradient v.val := rfl
+  have h3 : valL u = TauCeti.W1p.value u.val := TauCeti.W1p0.valueL_apply u
+  have h4 : valL v = TauCeti.W1p.value v.val := TauCeti.W1p0.valueL_apply v
   rw [h1, h2, h3, h4]
   have hp_ae :
       (fun x ↦ (smulMulLp L.hab L.hp_cont) x
-        (TauCeti.W1p.gradient u.1 x) (TauCeti.W1p.gradient v.1 x)) =ᵐ[volume.restrict (Ioo a b)]
-        fun x ↦ L.p x * (TauCeti.W1p.gradient u.1 x * TauCeti.W1p.gradient v.1 x) := by
+        (TauCeti.W1p.gradient u.val x) (TauCeti.W1p.gradient v.val x))
+        =ᵐ[volume.restrict (Ioo a b)]
+        fun x ↦ L.p x * (TauCeti.W1p.gradient u.val x * TauCeti.W1p.gradient v.val x) := by
     filter_upwards [smulMulLp_ae L.hab L.hp_cont] with x hx
     have hfx : (smulMulLp L.hab L.hp_cont : ℝ → ℝ →L[ℝ] ℝ →L[ℝ] ℝ) x =
         L.p x • ContinuousLinearMap.mul ℝ ℝ := hx
     change ((smulMulLp L.hab L.hp_cont : ℝ → ℝ →L[ℝ] ℝ →L[ℝ] ℝ) x)
-      (TauCeti.W1p.gradient u.1 x) (TauCeti.W1p.gradient v.1 x) = _
+      (TauCeti.W1p.gradient u.val x) (TauCeti.W1p.gradient v.val x) = _
     rw [hfx]; rfl
   have hq_ae :
       (fun x ↦ (smulMulLp L.hab L.hq_cont) x
-        (TauCeti.W1p.value u.1 x) (TauCeti.W1p.value v.1 x)) =ᵐ[volume.restrict (Ioo a b)]
-        fun x ↦ L.q x * (TauCeti.W1p.value u.1 x * TauCeti.W1p.value v.1 x) := by
+        (TauCeti.W1p.value u.val x) (TauCeti.W1p.value v.val x)) =ᵐ[volume.restrict (Ioo a b)]
+        fun x ↦ L.q x * (TauCeti.W1p.value u.val x * TauCeti.W1p.value v.val x) := by
     filter_upwards [smulMulLp_ae L.hab L.hq_cont] with x hx
     have hfx : (smulMulLp L.hab L.hq_cont : ℝ → ℝ →L[ℝ] ℝ →L[ℝ] ℝ) x =
         L.q x • ContinuousLinearMap.mul ℝ ℝ := hx
     change ((smulMulLp L.hab L.hq_cont : ℝ → ℝ →L[ℝ] ℝ →L[ℝ] ℝ) x)
-      (TauCeti.W1p.value u.1 x) (TauCeti.W1p.value v.1 x) = _
+      (TauCeti.W1p.value u.val x) (TauCeti.W1p.value v.val x) = _
     rw [hfx]; rfl
   rw [integral_congr_ae hp_ae, integral_congr_ae hq_ae,
     ← integral_add (integrable_coeff_mul_lp L.hab L.hp_cont _ _)
@@ -503,99 +507,101 @@ attribute [local instance] TauCeti.W1p0.instNormedAddCommGroup TauCeti.W1p0.inst
 
 private lemma intervalRepresentativeL_endpoints_eq_zero {a b : ℝ} (hab : a < b)
     (u : IntervalW120 a b) :
-    TauCeti.W1p.intervalRepresentativeL hab u.1 ⟨a, left_mem_Icc.mpr hab.le⟩ = 0 ∧
-      TauCeti.W1p.intervalRepresentativeL hab u.1 ⟨b, right_mem_Icc.mpr hab.le⟩ = 0 := by
-  have htrace := TauCeti.W1p.intervalTraceL_eq_zero_of_mem_w1p0Submodule hab u.2
+    TauCeti.W1p.intervalRepresentativeL hab u.val ⟨a, left_mem_Icc.mpr hab.le⟩ = 0 ∧
+      TauCeti.W1p.intervalRepresentativeL hab u.val ⟨b, right_mem_Icc.mpr hab.le⟩ = 0 := by
+  have htrace := TauCeti.W1p.intervalTraceL_eq_zero_of_mem_w1p0Submodule hab u.property
   rw [TauCeti.W1p.intervalTraceL_apply] at htrace
   exact ⟨congrArg Prod.fst htrace, congrArg Prod.snd htrace⟩
 
 private lemma abs_intervalRepresentativeL_sq_le_mul_norm_gradient_sq {a b : ℝ} (hab : a < b)
     (u : IntervalW120 a b) (x : Icc a b) :
-    TauCeti.W1p.intervalRepresentativeL hab u.1 x ^ 2 ≤
-      (b - a) * ‖TauCeti.W1p.gradient u.1‖ ^ 2 := by
-  have hftc := TauCeti.W1p.integral_gradient_eq_intervalRepresentativeL_sub hab u.1
+    TauCeti.W1p.intervalRepresentativeL hab u.val x ^ 2 ≤
+      (b - a) * ‖TauCeti.W1p.gradient u.val‖ ^ 2 := by
+  have hftc := TauCeti.W1p.integral_gradient_eq_intervalRepresentativeL_sub hab u.val
     ⟨a, left_mem_Icc.mpr hab.le⟩ x
   rw [(intervalRepresentativeL_endpoints_eq_zero hab u).1, sub_zero] at hftc
-  have hg_sq_int : Integrable (fun t ↦ TauCeti.W1p.gradient u.1 t ^ 2)
+  have hg_sq_int : Integrable (fun t ↦ TauCeti.W1p.gradient u.val t ^ 2)
       (volume.restrict (Ioo a b)) := by
-    change Integrable (fun t ↦ TauCeti.W1p.gradient u.1 t ^ 2)
+    change Integrable (fun t ↦ TauCeti.W1p.gradient u.val t ^ 2)
       (volume.restrict (⟨Ioo a b, isOpen_Ioo⟩ : Opens ℝ))
     simpa only [Real.norm_eq_abs, sq_abs] using
       (memLp_two_iff_integrable_sq_norm
-        (Lp.memLp (TauCeti.W1p.gradient u.1)).aestronglyMeasurable).1
-        (Lp.memLp (TauCeti.W1p.gradient u.1))
-  have hg_ii : IntervalIntegrable (fun t ↦ TauCeti.W1p.gradient u.1 t ^ 2) volume a b :=
+        (Lp.memLp (TauCeti.W1p.gradient u.val)).aestronglyMeasurable).1
+        (Lp.memLp (TauCeti.W1p.gradient u.val))
+  have hg_ii : IntervalIntegrable (fun t ↦ TauCeti.W1p.gradient u.val t ^ 2) volume a b :=
     (intervalIntegrable_iff_integrableOn_Ioo_of_le hab.le).2 hg_sq_int
-  have hg_ax : IntervalIntegrable (fun t ↦ TauCeti.W1p.gradient u.1 t ^ 2) volume a x.1 :=
-    hg_ii.mono_set (uIcc_subset_uIcc left_mem_uIcc (Icc_subset_uIcc x.2))
-  have hcs1 := TauCeti.integral_le_sqrt_mul_sqrt_integral_sq x.2.1 hg_ax
+  have hg_ax : IntervalIntegrable (fun t ↦ TauCeti.W1p.gradient u.val t ^ 2) volume a x.val :=
+    hg_ii.mono_set (uIcc_subset_uIcc left_mem_uIcc (Icc_subset_uIcc x.property))
+  have hcs1 := TauCeti.integral_le_sqrt_mul_sqrt_integral_sq x.property.1 hg_ax
   have hcs2 := TauCeti.integral_le_sqrt_mul_sqrt_integral_sq
-    (g := fun t ↦ -TauCeti.W1p.gradient u.1 t) x.2.1 (by simpa only [neg_sq] using hg_ax)
+    (g := fun t ↦ -TauCeti.W1p.gradient u.val t) x.property.1 (by simpa only [neg_sq] using hg_ax)
   rw [intervalIntegral.integral_neg] at hcs2
   simp only [neg_sq] at hcs2
-  have habs : |TauCeti.W1p.intervalRepresentativeL hab u.1 x| ≤
-      Real.sqrt (x.1 - a) * Real.sqrt (∫ t in a..x.1, TauCeti.W1p.gradient u.1 t ^ 2) := by
+  have habs : |TauCeti.W1p.intervalRepresentativeL hab u.val x| ≤
+      Real.sqrt (x.val - a) * Real.sqrt (∫ t in a..x.val, TauCeti.W1p.gradient u.val t ^ 2) := by
     rw [← hftc]; exact abs_le.mpr ⟨by linarith, hcs1⟩
-  have hsq1 : TauCeti.W1p.intervalRepresentativeL hab u.1 x ^ 2 ≤
-      (x.1 - a) * ∫ t in a..x.1, TauCeti.W1p.gradient u.1 t ^ 2 := by
-    have hnn : 0 ≤ Real.sqrt (x.1 - a) *
-        Real.sqrt (∫ t in a..x.1, TauCeti.W1p.gradient u.1 t ^ 2) := by positivity
-    have h : (TauCeti.W1p.intervalRepresentativeL hab u.1 x) ^ 2 ≤
-        (Real.sqrt (x.1 - a) *
-          Real.sqrt (∫ t in a..x.1, TauCeti.W1p.gradient u.1 t ^ 2)) ^ 2 := by
-      have h1 : |TauCeti.W1p.intervalRepresentativeL hab u.1 x| ≤
-          |Real.sqrt (x.1 - a) * Real.sqrt (∫ t in a..x.1, TauCeti.W1p.gradient u.1 t ^ 2)| := by
+  have hsq1 : TauCeti.W1p.intervalRepresentativeL hab u.val x ^ 2 ≤
+      (x.val - a) * ∫ t in a..x.val, TauCeti.W1p.gradient u.val t ^ 2 := by
+    have hnn : 0 ≤ Real.sqrt (x.val - a) *
+        Real.sqrt (∫ t in a..x.val, TauCeti.W1p.gradient u.val t ^ 2) := by positivity
+    have h : (TauCeti.W1p.intervalRepresentativeL hab u.val x) ^ 2 ≤
+        (Real.sqrt (x.val - a) *
+          Real.sqrt (∫ t in a..x.val, TauCeti.W1p.gradient u.val t ^ 2)) ^ 2 := by
+      have h1 : |TauCeti.W1p.intervalRepresentativeL hab u.val x| ≤
+          |Real.sqrt (x.val -
+              a) * Real.sqrt (∫ t in a..x.val, TauCeti.W1p.gradient u.val t ^ 2)| := by
         rw [abs_of_nonneg hnn]; exact habs
       exact sq_le_sq.mpr h1
-    rwa [mul_pow, Real.sq_sqrt (sub_nonneg.mpr x.2.1),
-      Real.sq_sqrt (intervalIntegral.integral_nonneg x.2.1 fun _ _ ↦ sq_nonneg _)] at h
-  have hmono_int : ∫ t in a..x.1, TauCeti.W1p.gradient u.1 t ^ 2 ≤
-      ∫ t in a..b, TauCeti.W1p.gradient u.1 t ^ 2 := by
-    rw [intervalIntegral.integral_of_le x.2.1, intervalIntegral.integral_of_le hab.le]
+    rwa [mul_pow, Real.sq_sqrt (sub_nonneg.mpr x.property.1),
+      Real.sq_sqrt (intervalIntegral.integral_nonneg x.property.1 fun _ _ ↦ sq_nonneg _)] at h
+  have hmono_int : ∫ t in a..x.val, TauCeti.W1p.gradient u.val t ^ 2 ≤
+      ∫ t in a..b, TauCeti.W1p.gradient u.val t ^ 2 := by
+    rw [intervalIntegral.integral_of_le x.property.1, intervalIntegral.integral_of_le hab.le]
     exact setIntegral_mono_set hg_ii.1 (Eventually.of_forall fun _ ↦ sq_nonneg _)
-      (Ioc_subset_Ioc_right x.2.2).eventuallySubset
-  have hgrad_norm : ∫ t in a..b, TauCeti.W1p.gradient u.1 t ^ 2 =
-      ‖TauCeti.W1p.gradient u.1‖ ^ 2 := by
+      (Ioc_subset_Ioc_right x.property.2).eventuallySubset
+  have hgrad_norm : ∫ t in a..b, TauCeti.W1p.gradient u.val t ^ 2 =
+      ‖TauCeti.W1p.gradient u.val‖ ^ 2 := by
     rw [intervalIntegral.integral_of_le hab.le, integral_Ioc_eq_integral_Ioo,
-      ← TauCeti.W1p.integral_norm_gradient_sq_eq_norm_gradient_sq u.1]
+      ← TauCeti.W1p.integral_norm_gradient_sq_eq_norm_gradient_sq u.val]
     simp only [Real.norm_eq_abs, sq_abs]
     rfl
-  calc TauCeti.W1p.intervalRepresentativeL hab u.1 x ^ 2
-      ≤ (x.1 - a) * ∫ t in a..x.1, TauCeti.W1p.gradient u.1 t ^ 2 := hsq1
-    _ ≤ (b - a) * ∫ t in a..b, TauCeti.W1p.gradient u.1 t ^ 2 :=
-        mul_le_mul (sub_le_sub_right x.2.2 a) hmono_int
-          (intervalIntegral.integral_nonneg x.2.1 fun _ _ ↦ sq_nonneg _) (sub_nonneg.mpr hab.le)
-    _ = (b - a) * ‖TauCeti.W1p.gradient u.1‖ ^ 2 := by rw [hgrad_norm]
+  calc TauCeti.W1p.intervalRepresentativeL hab u.val x ^ 2
+      ≤ (x.val - a) * ∫ t in a..x.val, TauCeti.W1p.gradient u.val t ^ 2 := hsq1
+    _ ≤ (b - a) * ∫ t in a..b, TauCeti.W1p.gradient u.val t ^ 2 :=
+        mul_le_mul (sub_le_sub_right x.property.2 a) hmono_int
+          (intervalIntegral.integral_nonneg x.property.1 fun _ _ ↦ sq_nonneg _)
+              (sub_nonneg.mpr hab.le)
+    _ = (b - a) * ‖TauCeti.W1p.gradient u.val‖ ^ 2 := by rw [hgrad_norm]
 
 /-- **One-dimensional Poincaré inequality** on `IntervalW120 a b`. -/
 theorem norm_value_sq_le_interval_sq_mul_norm_gradient_sq {a b : ℝ} (u : IntervalW120 a b) :
-    ‖TauCeti.W1p.value u.1‖ ^ 2 ≤ (b - a) ^ 2 * ‖TauCeti.W1p.gradient u.1‖ ^ 2 := by
+    ‖TauCeti.W1p.value u.val‖ ^ 2 ≤ (b - a) ^ 2 * ‖TauCeti.W1p.gradient u.val‖ ^ 2 := by
   rcases le_or_gt b a with hba | hab
   · have h0 : volume.restrict (Ioo a b) = 0 := by simp [Ioo_eq_empty_of_le hba]
-    have hv0 : TauCeti.W1p.value u.1 = 0 := Lp.ext (by simp [h0, EventuallyEq])
+    have hv0 : TauCeti.W1p.value u.val = 0 := Lp.ext (by simp [h0, EventuallyEq])
     rw [hv0, norm_zero, zero_pow two_ne_zero]; positivity
-  · rw [← TauCeti.W1p.integral_value_sq_eq_norm_value_sq u.1]
-    have hae := TauCeti.W1p.value_ae_eq_intervalRepresentativeL hab u.1
-    have hval_eq : ∫ x in Ioo a b, TauCeti.W1p.value u.1 x ^ 2 =
+  · rw [← TauCeti.W1p.integral_value_sq_eq_norm_value_sq u.val]
+    have hae := TauCeti.W1p.value_ae_eq_intervalRepresentativeL hab u.val
+    have hval_eq : ∫ x in Ioo a b, TauCeti.W1p.value u.val x ^ 2 =
         ∫ x in Ioo a b,
-          TauCeti.W1p.intervalRepresentativeL hab u.1 (projIcc a b hab.le x) ^ 2 :=
+          TauCeti.W1p.intervalRepresentativeL hab u.val (projIcc a b hab.le x) ^ 2 :=
       integral_congr_ae (hae.mono fun x hx ↦ congrArg (· ^ 2) hx)
-    have hint_rep : Integrable (fun x ↦ TauCeti.W1p.intervalRepresentativeL hab u.1
+    have hint_rep : Integrable (fun x ↦ TauCeti.W1p.intervalRepresentativeL hab u.val
         (projIcc a b hab.le x) ^ 2) (volume.restrict (Ioo a b)) := by
-      have hv_sq : Integrable (fun x ↦ TauCeti.W1p.value u.1 x ^ 2)
+      have hv_sq : Integrable (fun x ↦ TauCeti.W1p.value u.val x ^ 2)
           (volume.restrict (Ioo a b)) := by
-        change Integrable (fun x ↦ TauCeti.W1p.value u.1 x ^ 2)
+        change Integrable (fun x ↦ TauCeti.W1p.value u.val x ^ 2)
           (volume.restrict (⟨Ioo a b, isOpen_Ioo⟩ : Opens ℝ))
         simpa only [Real.norm_eq_abs, sq_abs] using
           (memLp_two_iff_integrable_sq_norm
-            (Lp.memLp (TauCeti.W1p.value u.1)).aestronglyMeasurable).mp
-            (Lp.memLp (TauCeti.W1p.value u.1))
+            (Lp.memLp (TauCeti.W1p.value u.val)).aestronglyMeasurable).mp
+            (Lp.memLp (TauCeti.W1p.value u.val))
       exact hv_sq.congr (hae.mono fun x hx ↦ congrArg (· ^ 2) hx)
-    change ∫ x in Ioo a b, TauCeti.W1p.value u.1 x ^ 2 ≤ _
+    change ∫ x in Ioo a b, TauCeti.W1p.value u.val x ^ 2 ≤ _
     rw [hval_eq]
     have hle : ∫ x in Ioo a b,
-        TauCeti.W1p.intervalRepresentativeL hab u.1 (projIcc a b hab.le x) ^ 2 ≤
-        ∫ _x in Ioo a b, ((b - a) * ‖TauCeti.W1p.gradient u.1‖ ^ 2) := by
+        TauCeti.W1p.intervalRepresentativeL hab u.val (projIcc a b hab.le x) ^ 2 ≤
+        ∫ _x in Ioo a b, ((b - a) * ‖TauCeti.W1p.gradient u.val‖ ^ 2) := by
       refine integral_mono_ae hint_rep (integrableOn_const measure_Ioo_lt_top.ne) ?_
       filter_upwards [ae_restrict_mem measurableSet_Ioo] with x _
       exact abs_intervalRepresentativeL_sq_le_mul_norm_gradient_sq hab u _
@@ -615,25 +621,25 @@ variable {a b : ℝ}
 
 private lemma pMin_mul_norm_gradient_sq_le_energyForm (L : RegularOperator a b)
     (u : IntervalW120 a b) :
-    L.pMin * ‖TauCeti.W1p.gradient u.1‖ ^ 2 ≤ L.energyForm u u := by
-  rw [← TauCeti.W1p.integral_norm_gradient_sq_eq_norm_gradient_sq u.1, L.energyForm_apply,
+    L.pMin * ‖TauCeti.W1p.gradient u.val‖ ^ 2 ≤ L.energyForm u u := by
+  rw [← TauCeti.W1p.integral_norm_gradient_sq_eq_norm_gradient_sq u.val, L.energyForm_apply,
     ← integral_const_mul]
-  change ∫ x in Ioo a b, L.pMin * ‖TauCeti.W1p.gradient u.1 x‖ ^ 2 ≤ _
-  have hg_sq : Integrable (fun x ↦ ‖TauCeti.W1p.gradient u.1 x‖ ^ 2)
+  change ∫ x in Ioo a b, L.pMin * ‖TauCeti.W1p.gradient u.val x‖ ^ 2 ≤ _
+  have hg_sq : Integrable (fun x ↦ ‖TauCeti.W1p.gradient u.val x‖ ^ 2)
       (volume.restrict (Ioo a b)) :=
     (memLp_two_iff_integrable_sq_norm
-      (Lp.memLp (TauCeti.W1p.gradient u.1)).aestronglyMeasurable).1
-      (Lp.memLp (TauCeti.W1p.gradient u.1))
+      (Lp.memLp (TauCeti.W1p.gradient u.val)).aestronglyMeasurable).1
+      (Lp.memLp (TauCeti.W1p.gradient u.val))
   refine integral_mono_ae (hg_sq.const_mul L.pMin)
     ((integrable_coeff_mul_lp L.hab L.hp_cont _ _).add
       (integrable_coeff_mul_lp L.hab L.hq_cont _ _)) ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioo] with x hx
   have hxIcc : x ∈ Icc a b := Ioo_subset_Icc_self hx
   rw [Real.norm_eq_abs, sq_abs, ← sq]
-  have h1 : L.pMin * TauCeti.W1p.gradient u.1 x ^ 2 ≤
-      L.p x * (TauCeti.W1p.gradient u.1 x * TauCeti.W1p.gradient u.1 x) := by
+  have h1 : L.pMin * TauCeti.W1p.gradient u.val x ^ 2 ≤
+      L.p x * (TauCeti.W1p.gradient u.val x * TauCeti.W1p.gradient u.val x) := by
     rw [← sq]; exact mul_le_mul_of_nonneg_right (L.pMin_le hxIcc) (sq_nonneg _)
-  have h2 : 0 ≤ L.q x * (TauCeti.W1p.value u.1 x * TauCeti.W1p.value u.1 x) := by
+  have h2 : 0 ≤ L.q x * (TauCeti.W1p.value u.val x * TauCeti.W1p.value u.val x) := by
     rw [← sq]; exact mul_nonneg (L.hq_nonneg x hxIcc) (sq_nonneg _)
   linarith
 
@@ -643,27 +649,27 @@ theorem isCoercive_energyForm (L : RegularOperator a b) : IsCoercive L.energyFor
   have hpoin := norm_value_sq_le_interval_sq_mul_norm_gradient_sq u
   have hgrad := L.pMin_mul_norm_gradient_sq_le_energyForm u
   have hnorm_sq : ‖u‖ * ‖u‖ =
-      ‖TauCeti.W1p.value u.1‖ ^ 2 + ‖TauCeti.W1p.gradient u.1‖ ^ 2 := by
-    rw [← sq, show ‖u‖ = ‖u.1‖ from rfl,
-      TauCeti.W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq u.1]
+      ‖TauCeti.W1p.value u.val‖ ^ 2 + ‖TauCeti.W1p.gradient u.val‖ ^ 2 := by
+    rw [← sq, show ‖u‖ = ‖u.val‖ from rfl,
+      TauCeti.W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq u.val]
   have hden : 0 < (b - a) ^ 2 + 1 := by positivity
   rw [mul_assoc, hnorm_sq, div_mul_eq_mul_div, div_le_iff₀ hden]
-  calc L.pMin * (‖TauCeti.W1p.value u.1‖ ^ 2 + ‖TauCeti.W1p.gradient u.1‖ ^ 2)
-      ≤ L.pMin * (((b - a) ^ 2 + 1) * ‖TauCeti.W1p.gradient u.1‖ ^ 2) :=
+  calc L.pMin * (‖TauCeti.W1p.value u.val‖ ^ 2 + ‖TauCeti.W1p.gradient u.val‖ ^ 2)
+      ≤ L.pMin * (((b - a) ^ 2 + 1) * ‖TauCeti.W1p.gradient u.val‖ ^ 2) :=
         mul_le_mul_of_nonneg_left (by linarith) L.pMin_pos.le
-    _ = (L.pMin * ‖TauCeti.W1p.gradient u.1‖ ^ 2) * ((b - a) ^ 2 + 1) := by ring
+    _ = (L.pMin * ‖TauCeti.W1p.gradient u.val‖ ^ 2) * ((b - a) ^ 2 + 1) := by ring
     _ ≤ L.energyForm u u * ((b - a) ^ 2 + 1) := mul_le_mul_of_nonneg_right hgrad hden.le
 
 /-- Pointwise squared Sobolev sup bound controlled by the energy form. -/
 theorem abs_intervalRepresentativeL_sq_le_energyForm (L : RegularOperator a b)
     (u : IntervalW120 a b) (x : Icc a b) :
-    TauCeti.W1p.intervalRepresentativeL L.hab u.1 x ^ 2 ≤
+    TauCeti.W1p.intervalRepresentativeL L.hab u.val x ^ 2 ≤
       ((b - a) / L.pMin) * L.energyForm u u := by
   have h1 := abs_intervalRepresentativeL_sq_le_mul_norm_gradient_sq L.hab u x
-  have hgrad : ‖TauCeti.W1p.gradient u.1‖ ^ 2 ≤ L.energyForm u u / L.pMin :=
+  have hgrad : ‖TauCeti.W1p.gradient u.val‖ ^ 2 ≤ L.energyForm u u / L.pMin :=
     (le_div_iff₀' L.pMin_pos).mpr (L.pMin_mul_norm_gradient_sq_le_energyForm u)
-  calc TauCeti.W1p.intervalRepresentativeL L.hab u.1 x ^ 2
-      ≤ (b - a) * ‖TauCeti.W1p.gradient u.1‖ ^ 2 := h1
+  calc TauCeti.W1p.intervalRepresentativeL L.hab u.val x ^ 2
+      ≤ (b - a) * ‖TauCeti.W1p.gradient u.val‖ ^ 2 := h1
     _ ≤ (b - a) * (L.energyForm u u / L.pMin) :=
         mul_le_mul_of_nonneg_left hgrad (sub_nonneg.mpr L.hab.le)
     _ = ((b - a) / L.pMin) * L.energyForm u u := by ring
@@ -671,7 +677,7 @@ theorem abs_intervalRepresentativeL_sq_le_energyForm (L : RegularOperator a b)
 /-- Uniform `C([a, b])` norm bound controlled by the square root of the energy form. -/
 theorem norm_intervalRepresentativeL_le_sqrt_energy (L : RegularOperator a b)
     (u : IntervalW120 a b) :
-    ‖TauCeti.W1p.intervalRepresentativeL L.hab u.1‖ ≤
+    ‖TauCeti.W1p.intervalRepresentativeL L.hab u.val‖ ≤
       Real.sqrt ((b - a) / L.pMin) * Real.sqrt (L.energyForm u u) := by
   refine (ContinuousMap.norm_le _ (by positivity)).mpr fun x ↦ ?_
   rw [Real.norm_eq_abs, ← Real.sqrt_mul (div_nonneg (sub_nonneg.mpr L.hab.le) L.pMin_pos.le)]
@@ -769,7 +775,7 @@ theorem constOneWeightedL2_def (L : RegularOperator a b) :
 private lemma inner_toWeightedL2_valueWeightedL (L : RegularOperator a b) {g : ℝ → ℝ}
     (hg : ContinuousOn g (Icc a b)) (v : IntervalW120 a b) :
     ⟪L.toWeightedL2 g hg, L.valueWeightedL v⟫_ℝ =
-      ∫ x in Ioo a b, L.w x * g x * TauCeti.W1p.value v.1 x := by
+      ∫ x in Ioo a b, L.w x * g x * TauCeti.W1p.value v.val x := by
   rw [L.inner_weightedL2_eq_integral]
   refine integral_congr_ae ?_
   filter_upwards [L.coeFn_toWeightedL2_ae_volume hg, L.coeFn_valueWeightedL_ae v] with x hgx hvx
@@ -790,7 +796,7 @@ the continuous representative `û` vanishes at `a` and `b` and admits a continuo
 theorem exists_quasiDeriv_of_solutionMap (L : RegularOperator a b) {g : ℝ → ℝ}
     (hg : ContinuousOn g (Icc a b)) :
     let u := L.solutionMap (L.toWeightedL2 g hg)
-    let uHat := fun x ↦ TauCeti.W1p.intervalRepresentativeL L.hab u.1 (projIcc a b L.hab.le x)
+    let uHat := fun x ↦ TauCeti.W1p.intervalRepresentativeL L.hab u.val (projIcc a b L.hab.le x)
     uHat a = 0 ∧ uHat b = 0 ∧
       ∃ u₁ : ℝ → ℝ, ContinuousOn u₁ (Icc a b) ∧
         (∀ x ∈ Icc a b, HasDerivWithinAt uHat (u₁ x / L.p x) (Icc a b) x) ∧
@@ -802,7 +808,7 @@ theorem exists_quasiDeriv_of_solutionMap (L : RegularOperator a b) {g : ℝ → 
   have hub : uHat b = 0 := by
     simpa only [uHat, projIcc_of_mem L.hab.le (right_mem_Icc.mpr L.hab.le)] using hend.2
   have huHat_cont : ContinuousOn uHat (Icc a b) :=
-    ((TauCeti.W1p.intervalRepresentativeL L.hab u.1).continuous.comp
+    ((TauCeti.W1p.intervalRepresentativeL L.hab u.val).continuous.comp
       continuous_projIcc).continuousOn
   let F : ℝ → ℝ := fun x ↦ L.q x * uHat x - L.w x * g x
   have hF_cont : ContinuousOn F (Icc a b) := (L.hq_cont.mul huHat_cont).sub (L.hw_cont.mul hg)
@@ -810,15 +816,15 @@ theorem exists_quasiDeriv_of_solutionMap (L : RegularOperator a b) {g : ℝ → 
   have hG_deriv : ∀ x ∈ Icc a b, HasDerivWithinAt G (F x) (Icc a b) x :=
     fun x hx ↦ hasDerivWithinAt_integral_Icc hF_cont hx
   have hG_cont : ContinuousOn G (Icc a b) := fun x hx ↦ (hG_deriv x hx).continuousWithinAt
-  let f : ℝ → ℝ := fun x ↦ L.p x * TauCeti.W1p.gradient u.1 x - G x
+  let f : ℝ → ℝ := fun x ↦ L.p x * TauCeti.W1p.gradient u.val x - G x
   have hf_loc : LocallyIntegrableOn f (Ioo a b) := by
-    have hp_grad : Integrable (fun x ↦ L.p x * TauCeti.W1p.gradient u.1 x)
+    have hp_grad : Integrable (fun x ↦ L.p x * TauCeti.W1p.gradient u.val x)
         (volume.restrict (Ioo a b)) := by
       have h1 : MemLp (fun _ : ℝ ↦ (1 : ℝ)) 2 (volume.restrict (Ioo a b)) := memLp_const 1
-      refine (integrable_coeff_mul_lp L.hab L.hp_cont (TauCeti.W1p.gradient u.1)
+      refine (integrable_coeff_mul_lp L.hab L.hp_cont (TauCeti.W1p.gradient u.val)
         (h1.toLp _)).congr ?_
       filter_upwards [h1.coeFn_toLp] with x hx
-      change L.p x * (TauCeti.W1p.gradient u.1 x * (h1.toLp _) x) = _
+      change L.p x * (TauCeti.W1p.gradient u.val x * (h1.toLp _) x) = _
       rw [hx, mul_one]
     exact locallyIntegrableOn_of_locallyIntegrable_restrict
       (hp_grad.sub (hG_cont.integrableOn_Icc.mono_set Ioo_subset_Icc_self)).locallyIntegrable
@@ -831,35 +837,36 @@ theorem exists_quasiDeriv_of_solutionMap (L : RegularOperator a b) {g : ℝ → 
     let v : IntervalW120 a b :=
       ⟨TauCeti.W1p.ofTestFunctionₗ volume ⟨Ioo a b, isOpen_Ioo⟩ 2 phi,
         TauCeti.W1p.ofTestFunctionₗ_mem_w1p0Submodule phi⟩
-    have hv_val : TauCeti.W1p.value v.1 =ᵐ[volume.restrict (Ioo a b)] ψ :=
+    have hv_val : TauCeti.W1p.value v.val =ᵐ[volume.restrict (Ioo a b)] ψ :=
       TauCeti.W1p.value_ofTestFunctionₗ_ae phi
-    have hv_grad : TauCeti.W1p.gradient v.1 =ᵐ[volume.restrict (Ioo a b)] deriv ψ := by
+    have hv_grad : TauCeti.W1p.gradient v.val =ᵐ[volume.restrict (Ioo a b)] deriv ψ := by
       rw [TauCeti.W1p.gradient_ofTestFunctionₗ]
       filter_upwards [TauCeti.gradientTestFunctionLp_apply_ae (mu := volume)
         (Omega := ⟨Ioo a b, isOpen_Ioo⟩) 2 phi] with x hx
       rw [hx, gradient_eq_deriv']; rfl
     have heq := L.apply_solutionMap (L.toWeightedL2 g hg) v
     rw [L.energyForm_apply, L.inner_toWeightedL2_valueWeightedL] at heq
-    have hL : ∫ x in Ioo a b, L.p x * (TauCeti.W1p.gradient u.1 x * TauCeti.W1p.gradient v.1 x) +
-          L.q x * (TauCeti.W1p.value u.1 x * TauCeti.W1p.value v.1 x) =
-        ∫ x in Ioo a b, L.p x * (TauCeti.W1p.gradient u.1 x * deriv ψ x) +
+    have hL : ∫ x in Ioo a b, L.p x *
+        (TauCeti.W1p.gradient u.val x * TauCeti.W1p.gradient v.val x) +
+          L.q x * (TauCeti.W1p.value u.val x * TauCeti.W1p.value v.val x) =
+        ∫ x in Ioo a b, L.p x * (TauCeti.W1p.gradient u.val x * deriv ψ x) +
           L.q x * (uHat x * ψ x) := by
       refine integral_congr_ae ?_
-      filter_upwards [hv_val, hv_grad, TauCeti.W1p.value_ae_eq_intervalRepresentativeL L.hab u.1]
+      filter_upwards [hv_val, hv_grad, TauCeti.W1p.value_ae_eq_intervalRepresentativeL L.hab u.val]
         with x hvv hvg hu_ae
-      have hp_eq : L.p x * (TauCeti.W1p.gradient u.1 x * TauCeti.W1p.gradient v.1 x) =
-          L.p x * (TauCeti.W1p.gradient u.1 x * deriv ψ x) := by rw [hvg]
-      have hq_eq : L.q x * (TauCeti.W1p.value u.1 x * TauCeti.W1p.value v.1 x) =
+      have hp_eq : L.p x * (TauCeti.W1p.gradient u.val x * TauCeti.W1p.gradient v.val x) =
+          L.p x * (TauCeti.W1p.gradient u.val x * deriv ψ x) := by rw [hvg]
+      have hq_eq : L.q x * (TauCeti.W1p.value u.val x * TauCeti.W1p.value v.val x) =
           L.q x * (uHat x * ψ x) := by rw [hvv, hu_ae]
       rw [hp_eq, hq_eq]
-    have hR : (∫ x in Ioo a b, L.w x * g x * TauCeti.W1p.value v.1 x) =
+    have hR : (∫ x in Ioo a b, L.w x * g x * TauCeti.W1p.value v.val x) =
         ∫ x in Ioo a b, L.w x * g x * ψ x :=
       integral_congr_ae (hv_val.mono fun x hvv ↦ by change L.w x * g x * _ = _; rw [hvv])
-    have hint1 : Integrable (fun x ↦ L.p x * (TauCeti.W1p.gradient u.1 x * deriv ψ x))
+    have hint1 : Integrable (fun x ↦ L.p x * (TauCeti.W1p.gradient u.val x * deriv ψ x))
         (volume.restrict (Ioo a b)) :=
-      (integrable_coeff_mul_lp L.hab L.hp_cont (TauCeti.W1p.gradient u.1)
-        (TauCeti.W1p.gradient v.1)).congr (hv_grad.mono fun x hx ↦ by
-          change L.p x * (TauCeti.W1p.gradient u.1 x * TauCeti.W1p.gradient v.1 x) = _
+      (integrable_coeff_mul_lp L.hab L.hp_cont (TauCeti.W1p.gradient u.val)
+        (TauCeti.W1p.gradient v.val)).congr (hv_grad.mono fun x hx ↦ by
+          change L.p x * (TauCeti.W1p.gradient u.val x * TauCeti.W1p.gradient v.val x) = _
           rw [hx])
     have hint2 : Integrable (fun x ↦ L.q x * (uHat x * ψ x)) (volume.restrict (Ioo a b)) :=
       (L.hq_cont.mul (huHat_cont.mul hψ.continuous.continuousOn)).integrableOn_Icc.mono_set
@@ -893,14 +900,14 @@ theorem exists_quasiDeriv_of_solutionMap (L : RegularOperator a b) {g : ℝ → 
       have hintG : Integrable (fun x ↦ deriv ψ x * G x) (volume.restrict (Ioo a b)) :=
         ((hψ.continuous_deriv (by simp)).continuousOn.mul hG_cont).integrableOn_Icc.mono_set
           Ioo_subset_Icc_self
-      have hintP : Integrable (fun x ↦ deriv ψ x * (L.p x * TauCeti.W1p.gradient u.1 x))
+      have hintP : Integrable (fun x ↦ deriv ψ x * (L.p x * TauCeti.W1p.gradient u.val x))
           (volume.restrict (Ioo a b)) := hint1.congr (Eventually.of_forall fun _ ↦ by ring)
       rw [show (fun x ↦ deriv ψ x * f x) =
-          fun x ↦ deriv ψ x * (L.p x * TauCeti.W1p.gradient u.1 x) - deriv ψ x * G x from
+          fun x ↦ deriv ψ x * (L.p x * TauCeti.W1p.gradient u.val x) - deriv ψ x * G x from
           funext fun _ ↦ by simp only [f]; ring,
         integral_sub hintP hintG,
-        show ∫ x in Ioo a b, deriv ψ x * (L.p x * TauCeti.W1p.gradient u.1 x) =
-          ∫ x in Ioo a b, L.p x * (TauCeti.W1p.gradient u.1 x * deriv ψ x) from
+        show ∫ x in Ioo a b, deriv ψ x * (L.p x * TauCeti.W1p.gradient u.val x) =
+          ∫ x in Ioo a b, L.p x * (TauCeti.W1p.gradient u.val x * deriv ψ x) from
           integral_congr_ae (Eventually.of_forall fun _ ↦ by ring),
         hIoo_G, hIoo_F]
       linarith
@@ -912,7 +919,7 @@ theorem exists_quasiDeriv_of_solutionMap (L : RegularOperator a b) {g : ℝ → 
   obtain ⟨c, hc_ae⟩ := hf_loc.exists_ae_eq_const_Ioo_of_integral_deriv_smul_eq_zero hf_pair
   refine ⟨hua, hub, fun x ↦ G x + c, hG_cont.add continuousOn_const, fun x hx ↦ ?_,
     fun x hx ↦ ?_⟩
-  · have hgrad_ae : TauCeti.W1p.gradient u.1 =ᵐ[volume.restrict (Ioo a b)]
+  · have hgrad_ae : TauCeti.W1p.gradient u.val =ᵐ[volume.restrict (Ioo a b)]
         fun t ↦ (G t + c) / L.p t := by
       filter_upwards [hc_ae, ae_restrict_mem measurableSet_Ioo] with t ht htI
       simp only [f] at ht
@@ -920,17 +927,17 @@ theorem exists_quasiDeriv_of_solutionMap (L : RegularOperator a b) {g : ℝ → 
     have hcont_rhs : ContinuousOn (fun t ↦ (G t + c) / L.p t) (Icc a b) :=
       (hG_cont.add continuousOn_const).div L.hp_cont fun t ht ↦ (L.hp_pos t ht).ne'
     have hrep_eq : ∀ y ∈ Icc a b, uHat y = ∫ t in a..y, (G t + c) / L.p t := fun y hy ↦ by
-      have hftc := TauCeti.W1p.integral_gradient_eq_intervalRepresentativeL_sub L.hab u.1
+      have hftc := TauCeti.W1p.integral_gradient_eq_intervalRepresentativeL_sub L.hab u.val
         ⟨a, left_mem_Icc.mpr L.hab.le⟩ ⟨y, hy⟩
-      have h_int_eq : ∫ t in a..y, TauCeti.W1p.gradient u.1 t =
+      have h_int_eq : ∫ t in a..y, TauCeti.W1p.gradient u.val t =
           ∫ t in a..y, (G t + c) / L.p t := by
         rw [intervalIntegral.integral_of_le hy.1, intervalIntegral.integral_of_le hy.1,
           integral_Ioc_eq_integral_Ioo, integral_Ioc_eq_integral_Ioo]
         exact integral_congr_ae (ae_restrict_of_ae_restrict_of_subset
           (Ioo_subset_Ioo_right hy.2) hgrad_ae)
-      have hy_eq : uHat y = TauCeti.W1p.intervalRepresentativeL L.hab u.1 ⟨y, hy⟩ := by
+      have hy_eq : uHat y = TauCeti.W1p.intervalRepresentativeL L.hab u.val ⟨y, hy⟩ := by
         dsimp only [uHat]; rw [projIcc_of_mem L.hab.le hy]
-      rw [hy_eq, ← sub_zero (TauCeti.W1p.intervalRepresentativeL L.hab u.1 ⟨y, hy⟩),
+      rw [hy_eq, ← sub_zero (TauCeti.W1p.intervalRepresentativeL L.hab u.val ⟨y, hy⟩),
         ← hend.1, ← hftc, h_int_eq]
     exact (hasDerivWithinAt_integral_Icc hcont_rhs hx).congr hrep_eq (hrep_eq x hx)
   · simpa only [F] using (hG_deriv x hx).add_const c
@@ -941,12 +948,12 @@ theorem isSturmLiouvilleSolOn_of_weakEigenpair (L : RegularOperator a b) {u : In
     {lam : ℝ}
     (hu : ∀ v : IntervalW120 a b,
       L.energyForm u v = lam * ⟪L.valueWeightedL u, L.valueWeightedL v⟫_ℝ) :
-    let uHat := fun x ↦ TauCeti.W1p.intervalRepresentativeL L.hab u.1 (projIcc a b L.hab.le x)
+    let uHat := fun x ↦ TauCeti.W1p.intervalRepresentativeL L.hab u.val (projIcc a b L.hab.le x)
     ∃ u₁ : ℝ → ℝ, ContinuousOn u₁ (Icc a b) ∧
       ODE.IsSturmLiouvilleSolOn L.p (fun x ↦ lam * L.w x - L.q x) uHat u₁ (Icc a b) := by
   intro uHat
   have huHat_cont : ContinuousOn uHat (Icc a b) :=
-    ((TauCeti.W1p.intervalRepresentativeL L.hab u.1).continuous.comp
+    ((TauCeti.W1p.intervalRepresentativeL L.hab u.val).continuous.comp
       continuous_projIcc).continuousOn
   let g : ℝ → ℝ := fun x ↦ lam * uHat x
   have hg_cont : ContinuousOn g (Icc a b) := continuousOn_const.mul huHat_cont
@@ -960,7 +967,7 @@ theorem isSturmLiouvilleSolOn_of_weakEigenpair (L : RegularOperator a b) {u : In
         (Lp.coeFn_smul lam (L.valueWeightedL u))] with x hsmul
       exact hsmul
     filter_upwards [hsmul_ae, L.coeFn_valueWeightedL_ae u,
-      TauCeti.W1p.value_ae_eq_intervalRepresentativeL L.hab u.1] with x hsmul hvx hrep
+      TauCeti.W1p.value_ae_eq_intervalRepresentativeL L.hab u.val] with x hsmul hvx hrep
     rw [hsmul, hvx, hrep]
   have hsol : u = L.solutionMap (L.toWeightedL2 g hg_cont) := by
     refine L.isCoercive_energyForm.eq_formSolutionMap L.valueWeightedL fun v ↦ ?_
@@ -979,14 +986,14 @@ theorem isSturmLiouvilleSolOn_of_weakEigenpair (L : RegularOperator a b) {u : In
 theorem contDiffOn_two_of_solutionMap (L : RegularOperator a b)
     (hp1 : ContDiffOn ℝ 1 L.p (Icc a b)) {g : ℝ → ℝ} (hg : ContinuousOn g (Icc a b)) :
     let u := L.solutionMap (L.toWeightedL2 g hg)
-    let uHat := fun x ↦ TauCeti.W1p.intervalRepresentativeL L.hab u.1 (projIcc a b L.hab.le x)
+    let uHat := fun x ↦ TauCeti.W1p.intervalRepresentativeL L.hab u.val (projIcc a b L.hab.le x)
     ContDiffOn ℝ 2 uHat (Icc a b) ∧
       ∀ x ∈ Ioo a b, -(L.p x * deriv (deriv uHat) x + deriv L.p x * deriv uHat x) +
         L.q x * uHat x = L.w x * g x := by
   intro u uHat
   obtain ⟨_, _, u₁, hu₁_cont, huHat_deriv, hu₁_deriv⟩ := L.exists_quasiDeriv_of_solutionMap hg
   have huHat_cont : ContinuousOn uHat (Icc a b) :=
-    ((TauCeti.W1p.intervalRepresentativeL L.hab u.1).continuous.comp
+    ((TauCeti.W1p.intervalRepresentativeL L.hab u.val).continuous.comp
       continuous_projIcc).continuousOn
   have hu₁_c1 : ContDiffOn ℝ 1 u₁ (Icc a b) := by
     rw [contDiffOn_one_iff_derivWithin (uniqueDiffOn_Icc L.hab)]
@@ -1030,9 +1037,9 @@ theorem solutionMap_eq_of_quasiDeriv (L : RegularOperator a b) {g : ℝ → ℝ}
     (hua : u a = 0) (hub : u b = 0) :
     ∃ U : IntervalW120 a b,
       (∀ (x : ℝ) (hx : x ∈ Icc a b),
-        TauCeti.W1p.intervalRepresentativeL L.hab U.1 ⟨x, hx⟩ = u x) ∧
-      (TauCeti.W1p.value U.1 =ᵐ[volume.restrict (Ioo a b)] u) ∧
-      (TauCeti.W1p.gradient U.1 =ᵐ[volume.restrict (Ioo a b)] fun x ↦ u₁ x / L.p x) ∧
+        TauCeti.W1p.intervalRepresentativeL L.hab U.val ⟨x, hx⟩ = u x) ∧
+      (TauCeti.W1p.value U.val =ᵐ[volume.restrict (Ioo a b)] u) ∧
+      (TauCeti.W1p.gradient U.val =ᵐ[volume.restrict (Ioo a b)] fun x ↦ u₁ x / L.p x) ∧
       U = L.solutionMap (L.toWeightedL2 g hg) := by
   have hu_cont : ContinuousOn u (Icc a b) := fun x hx ↦ (hu_deriv x hx).continuousWithinAt
   have hu₁_cont : ContinuousOn u₁ (Icc a b) := fun x hx ↦ (hu₁_deriv x hx).continuousWithinAt
@@ -1056,8 +1063,8 @@ theorem solutionMap_eq_of_quasiDeriv (L : RegularOperator a b) {g : ℝ → ℝ}
     hU₀_grad.trans hdu_ae
   have hrep_eq : ∀ (x : ℝ) (hx : x ∈ Icc a b),
       TauCeti.W1p.intervalRepresentativeL L.hab U₀ ⟨x, hx⟩ = u x := by
-    let w : C(Icc a b, ℝ) := ⟨fun t ↦ u t.1, hu_cont.comp_continuous continuous_subtype_val
-      fun t ↦ t.2⟩
+    let w : C(Icc a b, ℝ) := ⟨fun t ↦ u t.val, hu_cont.comp_continuous continuous_subtypeVal
+      fun t ↦ t.property⟩
     have hw_eq : TauCeti.W1p.intervalRepresentativeL L.hab U₀ = w := by
       refine (TauCeti.W1p.intervalRepresentativeL_eq_iff L.hab U₀ w).mpr ?_
       filter_upwards [hU₀_val, ae_restrict_mem measurableSet_Ioo] with x hx hmem
@@ -1073,7 +1080,8 @@ theorem solutionMap_eq_of_quasiDeriv (L : RegularOperator a b) {g : ℝ → ℝ}
   refine ⟨U, hrep_eq, hU₀_val, hU₀_grad',
     L.isCoercive_energyForm.eq_formSolutionMap L.valueWeightedL fun v ↦ ?_⟩
   rw [L.energyForm_apply, L.inner_toWeightedL2_valueWeightedL]
-  let vHat : ℝ → ℝ := fun x ↦ TauCeti.W1p.intervalRepresentativeL L.hab v.1 (projIcc a b L.hab.le x)
+  let vHat : ℝ → ℝ :=
+      fun x ↦ TauCeti.W1p.intervalRepresentativeL L.hab v.val (projIcc a b L.hab.le x)
   have hu₁_c1 : ContDiffOn ℝ 1 u₁ (Icc a b) := by
     rw [contDiffOn_one_iff_derivWithin (uniqueDiffOn_Icc L.hab)]
     exact ⟨fun x hx ↦ (hu₁_deriv x hx).differentiableWithinAt,
@@ -1088,46 +1096,46 @@ theorem solutionMap_eq_of_quasiDeriv (L : RegularOperator a b) {g : ℝ → ℝ}
     have hxI : x ∈ Ioo a b := ⟨hx.1, lt_of_le_of_ne hx.2 hxb⟩
     exact (hu₁_deriv x (Ioo_subset_Icc_self hxI)).hasDerivAt (Icc_mem_nhds hxI.1 hxI.2)
   have hibp := AbsolutelyContinuousOnInterval.integral_mul_deriv_eq_deriv_mul_of_ae_hasDerivAt
-    hu₁_ac (TauCeti.W1p.absolutelyContinuousOnInterval_intervalRepresentativeL L.hab v.1)
-    hu₁_ae (TauCeti.W1p.ae_hasDerivAt_intervalRepresentativeL L.hab v.1)
+    hu₁_ac (TauCeti.W1p.absolutelyContinuousOnInterval_intervalRepresentativeL L.hab v.val)
+    hu₁_ae (TauCeti.W1p.ae_hasDerivAt_intervalRepresentativeL L.hab v.val)
   have hv_end := intervalRepresentativeL_endpoints_eq_zero L.hab v
   have hva : vHat a = 0 := by
     simpa only [vHat, projIcc_of_mem L.hab.le (left_mem_Icc.mpr L.hab.le)] using hv_end.1
   have hvb : vHat b = 0 := by
     simpa only [vHat, projIcc_of_mem L.hab.le (right_mem_Icc.mpr L.hab.le)] using hv_end.2
-  change ∫ t in a..b, u₁ t * TauCeti.W1p.gradient v.1 t =
+  change ∫ t in a..b, u₁ t * TauCeti.W1p.gradient v.val t =
     u₁ b * vHat b - u₁ a * vHat a - ∫ t in a..b, (L.q t * u t - L.w t * g t) * vHat t at hibp
   rw [hvb, hva, mul_zero, mul_zero, sub_zero, zero_sub] at hibp
-  have hibp_Ioo : ∫ x in Ioo a b, u₁ x * TauCeti.W1p.gradient v.1 x =
+  have hibp_Ioo : ∫ x in Ioo a b, u₁ x * TauCeti.W1p.gradient v.val x =
       ∫ x in Ioo a b, (L.w x * g x - L.q x * u x) * vHat x := by
     rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le L.hab.le, hibp,
       ← intervalIntegral.integral_neg, intervalIntegral.integral_of_le L.hab.le,
       integral_Ioc_eq_integral_Ioo]
     exact integral_congr_ae (Eventually.of_forall fun _ ↦ by ring)
-  have h1 : (∫ x in Ioo a b, L.p x * (TauCeti.W1p.gradient U.1 x * TauCeti.W1p.gradient v.1 x) +
-      L.q x * (TauCeti.W1p.value U.1 x * TauCeti.W1p.value v.1 x)) =
-      ∫ x in Ioo a b, (u₁ x * TauCeti.W1p.gradient v.1 x + L.q x * u x * vHat x) := by
+  have h1 : (∫ x in Ioo a b, L.p x * (TauCeti.W1p.gradient U.val x * TauCeti.W1p.gradient v.val x) +
+      L.q x * (TauCeti.W1p.value U.val x * TauCeti.W1p.value v.val x)) =
+      ∫ x in Ioo a b, (u₁ x * TauCeti.W1p.gradient v.val x + L.q x * u x * vHat x) := by
     refine integral_congr_ae ?_
-    filter_upwards [hU₀_grad', hU₀_val, TauCeti.W1p.value_ae_eq_intervalRepresentativeL L.hab v.1,
+    filter_upwards [hU₀_grad', hU₀_val, TauCeti.W1p.value_ae_eq_intervalRepresentativeL L.hab v.val,
       ae_restrict_mem measurableSet_Ioo] with x hUg hUv hvv hxI
     have hpx : L.p x ≠ 0 := (L.hp_pos x (Ioo_subset_Icc_self hxI)).ne'
-    change L.p x * (TauCeti.W1p.gradient U₀ x * TauCeti.W1p.gradient v.1 x) +
-        L.q x * (TauCeti.W1p.value U₀ x * TauCeti.W1p.value v.1 x) =
-      u₁ x * TauCeti.W1p.gradient v.1 x + L.q x * u x * vHat x
+    change L.p x * (TauCeti.W1p.gradient U₀ x * TauCeti.W1p.gradient v.val x) +
+        L.q x * (TauCeti.W1p.value U₀ x * TauCeti.W1p.value v.val x) =
+      u₁ x * TauCeti.W1p.gradient v.val x + L.q x * u x * vHat x
     rw [hUg, hUv, hvv]
-    have hmul : L.p x * (u₁ x / L.p x * TauCeti.W1p.gradient v.1 x) =
-        u₁ x * TauCeti.W1p.gradient v.1 x := by field_simp [hpx]
+    have hmul : L.p x * (u₁ x / L.p x * TauCeti.W1p.gradient v.val x) =
+        u₁ x * TauCeti.W1p.gradient v.val x := by field_simp [hpx]
     rw [hmul]; ring
-  have hint_u₁v' : Integrable (fun x ↦ u₁ x * TauCeti.W1p.gradient v.1 x)
+  have hint_u₁v' : Integrable (fun x ↦ u₁ x * TauCeti.W1p.gradient v.val x)
       (volume.restrict (Ioo a b)) := by
     have h1 : MemLp (fun _ : ℝ ↦ (1 : ℝ)) 2 (volume.restrict (Ioo a b)) := memLp_const 1
-    refine (integrable_coeff_mul_lp L.hab hu₁_cont (TauCeti.W1p.gradient v.1)
+    refine (integrable_coeff_mul_lp L.hab hu₁_cont (TauCeti.W1p.gradient v.val)
       (h1.toLp _)).congr ?_
     filter_upwards [h1.coeFn_toLp] with x hx
-    change u₁ x * (TauCeti.W1p.gradient v.1 x * (h1.toLp _) x) = _
+    change u₁ x * (TauCeti.W1p.gradient v.val x * (h1.toLp _) x) = _
     rw [hx, mul_one]
   have hvHat_cont : ContinuousOn vHat (Icc a b) :=
-    ((TauCeti.W1p.intervalRepresentativeL L.hab v.1).continuous.comp
+    ((TauCeti.W1p.intervalRepresentativeL L.hab v.val).continuous.comp
       continuous_projIcc).continuousOn
   have hint_quv : Integrable (fun x ↦ L.q x * u x * vHat x) (volume.restrict (Ioo a b)) :=
     ((L.hq_cont.mul hu_cont).mul hvHat_cont).integrableOn_Icc.mono_set Ioo_subset_Icc_self
@@ -1137,10 +1145,10 @@ theorem solutionMap_eq_of_quasiDeriv (L : RegularOperator a b) {g : ℝ → ℝ}
     show (fun x ↦ (L.w x * g x - L.q x * u x) * vHat x) =
       fun x ↦ L.w x * g x * vHat x - L.q x * u x * vHat x from funext fun _ ↦ by ring,
     integral_sub hint_wgv hint_quv, sub_add_cancel]
-  refine integral_congr_ae ((TauCeti.W1p.value_ae_eq_intervalRepresentativeL L.hab v.1).mono
+  refine integral_congr_ae ((TauCeti.W1p.value_ae_eq_intervalRepresentativeL L.hab v.val).mono
     fun x hx ↦ ?_)
-  change L.w x * g x * (TauCeti.W1p.intervalRepresentativeL L.hab v.1 (projIcc a b L.hab.le x)) =
-    L.w x * g x * TauCeti.W1p.value v.1 x
+  change L.w x * g x * (TauCeti.W1p.intervalRepresentativeL L.hab v.val (projIcc a b L.hab.le x)) =
+    L.w x * g x * TauCeti.W1p.value v.val x
   rw [hx]
 
 end Regularity
@@ -1157,43 +1165,45 @@ variable {a b : ℝ}
 continuous representative everywhere on `[a, b]`. -/
 theorem nonneg_of_weak_nonneg (L : RegularOperator a b) {u : IntervalW120 a b}
     (hu : ∀ v : IntervalW120 a b,
-      (∀ᵐ x ∂volume.restrict (Ioo a b), 0 ≤ TauCeti.W1p.value v.1 x) → 0 ≤ L.energyForm u v)
+      (∀ᵐ x ∂volume.restrict (Ioo a b), 0 ≤ TauCeti.W1p.value v.val x) → 0 ≤ L.energyForm u v)
     (x : Icc a b) :
-    0 ≤ TauCeti.W1p.intervalRepresentativeL L.hab u.1 x := by
+    0 ≤ TauCeti.W1p.intervalRepresentativeL L.hab u.val x := by
   let w₀ : TauCeti.W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2 :=
-    TauCeti.W1p.posPart ENNReal.ofNat_ne_top (-u.1)
+    TauCeti.W1p.posPart ENNReal.ofNat_ne_top (-u.val)
   have hw_mem : w₀ ∈ TauCeti.w1p0Submodule volume ⟨Ioo a b, isOpen_Ioo⟩ 2 :=
     TauCeti.W1p.posPart_mem_w1p0Submodule ENNReal.ofNat_ne_top
-      ((TauCeti.w1p0Submodule volume ⟨Ioo a b, isOpen_Ioo⟩ 2).neg_mem u.2)
+      ((TauCeti.w1p0Submodule volume ⟨Ioo a b, isOpen_Ioo⟩ 2).neg_mem u.property)
   let w : IntervalW120 a b := ⟨w₀, hw_mem⟩
-  have hw_val : TauCeti.W1p.value w.1 =ᵐ[volume.restrict (Ioo a b)]
-      fun y ↦ max (-TauCeti.W1p.value u.1 y) 0 := by
-    change TauCeti.W1p.value (TauCeti.W1p.posPart ENNReal.ofNat_ne_top (-u.1)) =ᵐ[
+  have hw_val : TauCeti.W1p.value w.val =ᵐ[volume.restrict (Ioo a b)]
+      fun y ↦ max (-TauCeti.W1p.value u.val y) 0 := by
+    change TauCeti.W1p.value (TauCeti.W1p.posPart ENNReal.ofNat_ne_top (-u.val)) =ᵐ[
       volume.restrict (Ioo a b)] _
     rw [TauCeti.W1p.value_posPart]
-    filter_upwards [Lp.coeFn_posPart (TauCeti.W1p.value (-u.1)),
-      TauCeti.W1p.value_neg_ae u.1] with y h1 h2
+    filter_upwards [Lp.coeFn_posPart (TauCeti.W1p.value (-u.val)),
+      TauCeti.W1p.value_neg_ae u.val] with y h1 h2
     rw [h1, h2, Pi.neg_apply]
-  have hw_nonneg : ∀ᵐ y ∂volume.restrict (Ioo a b), 0 ≤ TauCeti.W1p.value w.1 y :=
+  have hw_nonneg : ∀ᵐ y ∂volume.restrict (Ioo a b), 0 ≤ TauCeti.W1p.value w.val y :=
     hw_val.mono fun _ hy ↦ hy.symm ▸ le_max_right _ _
-  have hw_grad : TauCeti.W1p.gradient w.1 =ᵐ[volume.restrict (Ioo a b)]
-      fun y ↦ if 0 < -TauCeti.W1p.value u.1 y then -TauCeti.W1p.gradient u.1 y else 0 := by
-    change TauCeti.W1p.gradient (TauCeti.W1p.posPart ENNReal.ofNat_ne_top (-u.1)) =ᵐ[
+  have hw_grad : TauCeti.W1p.gradient w.val =ᵐ[volume.restrict (Ioo a b)]
+      fun y ↦ if 0 < -TauCeti.W1p.value u.val y then -TauCeti.W1p.gradient u.val y else 0 := by
+    change TauCeti.W1p.gradient (TauCeti.W1p.posPart ENNReal.ofNat_ne_top (-u.val)) =ᵐ[
       volume.restrict (Ioo a b)] _
-    filter_upwards [TauCeti.W1p.gradient_posPart_ae ENNReal.ofNat_ne_top (-u.1),
-      TauCeti.W1p.value_neg_ae u.1,
-      Lp.coeFn_neg (TauCeti.W1p.gradient u.1)] with y hg hv hgn
-    have hgrad_neg : TauCeti.W1p.gradient (-u.1) y = -TauCeti.W1p.gradient u.1 y := by
-      rw [TauCeti.W1p.gradient_neg]; exact hgn
+    filter_upwards [TauCeti.W1p.gradient_posPart_ae ENNReal.ofNat_ne_top (-u.val),
+      TauCeti.W1p.value_neg_ae u.val,
+      Lp.coeFn_neg (TauCeti.W1p.gradient u.val)] with y hg hv hgn
+    have hgrad_neg : TauCeti.W1p.gradient (-u.val) y = -TauCeti.W1p.gradient u.val y := by
+      rw [map_neg]; exact hgn
     rw [hg]
-    by_cases hy : 0 < -TauCeti.W1p.value u.1 y
-    · have hy' : 0 < TauCeti.W1p.value (-u.1) y := by rwa [hv, Pi.neg_apply]
-      have hind : {x | 0 < TauCeti.W1p.value (-u.1) x}.indicator ⇑(TauCeti.W1p.gradient (-u.1)) y =
-          TauCeti.W1p.gradient (-u.1) y :=
+    by_cases hy : 0 < -TauCeti.W1p.value u.val y
+    · have hy' : 0 < TauCeti.W1p.value (-u.val) y := by rwa [hv, Pi.neg_apply]
+      have hind : {x | 0 < TauCeti.W1p.value (-u.val) x}.indicator ⇑(TauCeti.W1p.gradient
+          (-u.val)) y =
+          TauCeti.W1p.gradient (-u.val) y :=
         Set.indicator_of_mem hy' _
       rw [hind, hgrad_neg, ite_eq_left_iff.mpr (by tauto)]
-    · have hy' : ¬ (0 < TauCeti.W1p.value (-u.1) y) := by rwa [hv, Pi.neg_apply]
-      have hind : {x | 0 < TauCeti.W1p.value (-u.1) x}.indicator ⇑(TauCeti.W1p.gradient (-u.1)) y =
+    · have hy' : ¬ (0 < TauCeti.W1p.value (-u.val) y) := by rwa [hv, Pi.neg_apply]
+      have hind : {x | 0 < TauCeti.W1p.value (-u.val) x}.indicator ⇑(TauCeti.W1p.gradient
+          (-u.val)) y =
           0 :=
         Set.indicator_of_notMem hy' _
       rw [hind, ite_eq_right_iff.mpr (by tauto)]
@@ -1202,44 +1212,45 @@ theorem nonneg_of_weak_nonneg (L : RegularOperator a b) {u : IntervalW120 a b}
     refine integral_congr_ae ?_
     filter_upwards [hw_val, hw_grad] with y hvy hgy
     rw [hvy, hgy]
-    rcases lt_or_ge (TauCeti.W1p.value u.1 y) 0 with hy | hy
-    · have hy_pos : 0 < -TauCeti.W1p.value u.1 y := neg_pos.mpr hy
+    rcases lt_or_ge (TauCeti.W1p.value u.val y) 0 with hy | hy
+    · have hy_pos : 0 < -TauCeti.W1p.value u.val y := neg_pos.mpr hy
       rw [max_eq_left hy_pos.le, ite_eq_left_iff.mpr (by tauto)]; ring
-    · have hy_nonpos : -TauCeti.W1p.value u.1 y ≤ 0 := neg_nonpos.mpr hy
+    · have hy_nonpos : -TauCeti.W1p.value u.val y ≤ 0 := neg_nonpos.mpr hy
       rw [max_eq_right hy_nonpos, ite_eq_right_iff.mpr fun h ↦ absurd h (not_lt.mpr hy_nonpos)]
       ring
   have hge0 : 0 ≤ L.energyForm u w := hu w hw_nonneg
   have hle0 : L.energyForm w w ≤ 0 := by linarith
-  have hw_sq_le : TauCeti.W1p.value w.1 = 0 := by
+  have hw_sq_le : TauCeti.W1p.value w.val = 0 := by
     obtain ⟨c₀, hc₀, hcoerc⟩ := L.isCoercive_energyForm
     have hnorm0 : ‖w‖ = 0 := by
       by_contra hne
       have hpos : 0 < ‖w‖ := (norm_nonneg w).lt_of_ne (Ne.symm hne)
       have hmul : 0 < c₀ * ‖w‖ * ‖w‖ := mul_pos (mul_pos hc₀ hpos) hpos
       linarith [hcoerc w]
-    have hw0 : w.1 = 0 := congrArg Subtype.val (norm_eq_zero.mp hnorm0)
-    rw [hw0, ← TauCeti.W1p.valueL_apply, map_zero]
-  have hu_ae_nonneg : ∀ᵐ y ∂volume.restrict (Ioo a b), 0 ≤ TauCeti.W1p.value u.1 y := by
-    have hz : TauCeti.W1p.value w.1 =ᵐ[volume.restrict (Ioo a b)] fun _ ↦ 0 := by
+    have hw0 : w.val = 0 := congrArg Subtype.val (norm_eq_zero.mp hnorm0)
+    rw [hw0, map_zero]
+  have hu_ae_nonneg : ∀ᵐ y ∂volume.restrict (Ioo a b), 0 ≤ TauCeti.W1p.value u.val y := by
+    have hz : TauCeti.W1p.value w.val =ᵐ[volume.restrict (Ioo a b)] fun _ ↦ 0 := by
       rw [hw_sq_le]; exact Lp.coeFn_zero ℝ 2 (volume.restrict (Ioo a b))
     filter_upwards [hw_val, hz] with y h1 h2
-    linarith [le_max_left (-TauCeti.W1p.value u.1 y) 0, h1.symm.trans h2]
+    linarith [le_max_left (-TauCeti.W1p.value u.val y) 0, h1.symm.trans h2]
   have hae_max :
-      (fun y ↦ max (TauCeti.W1p.intervalRepresentativeL L.hab u.1 (projIcc a b L.hab.le y)) 0) =ᵐ[
+      (fun y ↦ max (TauCeti.W1p.intervalRepresentativeL L.hab u.val (projIcc a b L.hab.le y)) 0) =ᵐ[
         volume.restrict (Icc a b)]
-        fun y ↦ TauCeti.W1p.intervalRepresentativeL L.hab u.1 (projIcc a b L.hab.le y) := by
+        fun y ↦ TauCeti.W1p.intervalRepresentativeL L.hab u.val (projIcc a b L.hab.le y) := by
     rw [← restrict_Ioo_eq_restrict_Icc]
-    filter_upwards [TauCeti.W1p.value_ae_eq_intervalRepresentativeL L.hab u.1,
+    filter_upwards [TauCeti.W1p.value_ae_eq_intervalRepresentativeL L.hab u.val,
       hu_ae_nonneg] with y hy hnn
     rw [← hy, max_eq_left hnn]
   have hcont_rep : ContinuousOn
-      (fun y ↦ TauCeti.W1p.intervalRepresentativeL L.hab u.1 (projIcc a b L.hab.le y)) (Icc a b) :=
-    ((TauCeti.W1p.intervalRepresentativeL L.hab u.1).continuous.comp
+      (fun y ↦ TauCeti.W1p.intervalRepresentativeL L.hab u.val (projIcc a b L.hab.le y))
+          (Icc a b) :=
+    ((TauCeti.W1p.intervalRepresentativeL L.hab u.val).continuous.comp
       continuous_projIcc).continuousOn
   have heq_on := Measure.eqOn_Icc_of_ae_eq volume L.hab.ne hae_max
     ((continuous_id.max continuous_const).comp_continuousOn hcont_rep) hcont_rep
-  have hx_eq := heq_on x.2
-  simp only [projIcc_of_mem L.hab.le x.2] at hx_eq
+  have hx_eq := heq_on x.property
+  simp only [projIcc_of_mem L.hab.le x.property] at hx_eq
   exact (le_max_right _ 0).trans hx_eq.le
 
 /-- **Strict interior positivity of the landscape function**: the torsion solution
@@ -1247,11 +1258,11 @@ theorem nonneg_of_weak_nonneg (L : RegularOperator a b) {u : IntervalW120 a b}
 theorem landscape_pos_Ioo (L : RegularOperator a b) :
     ∀ x (hx : x ∈ Ioo a b),
       0 < TauCeti.W1p.intervalRepresentativeL L.hab
-        (L.solutionMap L.constOneWeightedL2).1 ⟨x, Ioo_subset_Icc_self hx⟩ := by
+        (L.solutionMap L.constOneWeightedL2).val ⟨x, Ioo_subset_Icc_self hx⟩ := by
   let ell := L.solutionMap L.constOneWeightedL2
   let ellHat : ℝ → ℝ :=
-    fun x ↦ TauCeti.W1p.intervalRepresentativeL L.hab ell.1 (projIcc a b L.hab.le x)
-  have hnonneg : ∀ x : Icc a b, 0 ≤ TauCeti.W1p.intervalRepresentativeL L.hab ell.1 x := by
+    fun x ↦ TauCeti.W1p.intervalRepresentativeL L.hab ell.val (projIcc a b L.hab.le x)
+  have hnonneg : ∀ x : Icc a b, 0 ≤ TauCeti.W1p.intervalRepresentativeL L.hab ell.val x := by
     refine L.nonneg_of_weak_nonneg fun v hv ↦ ?_
     rw [L.apply_solutionMap, constOneWeightedL2_def, L.inner_toWeightedL2_valueWeightedL]
     refine integral_nonneg_of_ae ?_
@@ -1300,7 +1311,7 @@ theorem landscape_pos_Ioo (L : RegularOperator a b) :
     rw [Real.dist_eq, hy₀_def, add_sub_cancel_left, abs_of_pos (half_pos hδ)]; linarith
   have hy₀_Ioo : y₀ ∈ Ioo a b := (hball hy₀_mem).2
   have hmvt := exists_hasDerivAt_eq_slope ellHat (fun t ↦ ell₁ t / L.p t) hy₀_gt
-    (((TauCeti.W1p.intervalRepresentativeL L.hab ell.1).continuous.comp
+    (((TauCeti.W1p.intervalRepresentativeL L.hab ell.val).continuous.comp
       continuous_projIcc).continuousOn)
     (fun t ht ↦ (hellHat_deriv t ⟨hx₀.1.le.trans ht.1.le, ht.2.le.trans hy₀_Ioo.2.le⟩).hasDerivAt
       (Icc_mem_nhds (hx₀.1.trans ht.1) (ht.2.trans hy₀_Ioo.2)))
@@ -1334,35 +1345,35 @@ private lemma energyForm_smul_sub_apply (L : RegularOperator a b) (c : ℝ)
     _ = c * L.energyForm u₁ v - L.energyForm u₂ v := rfl
 
 private lemma integrable_w_mul_val (L : RegularOperator a b) (v : IntervalW120 a b) :
-    Integrable (fun y ↦ L.w y * TauCeti.W1p.value v.1 y) (volume.restrict (Ioo a b)) := by
+    Integrable (fun y ↦ L.w y * TauCeti.W1p.value v.val y) (volume.restrict (Ioo a b)) := by
   let oneMem : MemLp (fun _ : ℝ ↦ (1 : ℝ)) 2 (volume.restrict (Ioo a b)) := memLp_const 1
   let oneLp : Lp ℝ 2 (volume.restrict (Ioo a b)) := oneMem.toLp (fun _ ↦ 1)
-  refine (integrable_coeff_mul_lp L.hab L.hw_cont (TauCeti.W1p.value v.1) oneLp).congr ?_
+  refine (integrable_coeff_mul_lp L.hab L.hw_cont (TauCeti.W1p.value v.val) oneLp).congr ?_
   filter_upwards [oneMem.coeFn_toLp] with y hy
   have hy1 : oneLp y = 1 := hy
-  change L.w y * (TauCeti.W1p.value v.1 y * oneLp y) = L.w y * TauCeti.W1p.value v.1 y
+  change L.w y * (TauCeti.W1p.value v.val y * oneLp y) = L.w y * TauCeti.W1p.value v.val y
   rw [hy1, mul_one]
 
 private lemma intervalRep_smul_sub {a b : ℝ} (hab : a < b) (c : ℝ) (u₁ u₂ : IntervalW120 a b)
     (x : Icc a b) :
-    TauCeti.W1p.intervalRepresentativeL hab (c • u₁ - u₂).1 x =
-      c * TauCeti.W1p.intervalRepresentativeL hab u₁.1 x -
-        TauCeti.W1p.intervalRepresentativeL hab u₂.1 x := by
-  have h1 : (c • u₁ - u₂).1 = c • u₁.1 - u₂.1 := rfl
-  rw [h1, map_sub, map_smul, ContinuousMap.sub_apply, ContinuousMap.smul_apply, smul_eq_mul]
+    TauCeti.W1p.intervalRepresentativeL hab (c • u₁ - u₂).val x =
+      c * TauCeti.W1p.intervalRepresentativeL hab u₁.val x -
+        TauCeti.W1p.intervalRepresentativeL hab u₂.val x := by
+  have h1 : (c • u₁ - u₂).val = c • u₁.val - u₂.val := rfl
+  rw [h1, map_sub, map_smul, sub_apply, smul_apply, smul_eq_mul]
 
 private lemma le_mul_landscape_of_weakEigenpair (L : RegularOperator a b) {φ : IntervalW120 a b}
     {lam : ℝ} (hlam : 0 < lam)
     (hφ : ∀ v : IntervalW120 a b,
       L.energyForm φ v = lam * ⟪L.valueWeightedL φ, L.valueWeightedL v⟫_ℝ)
     (x : Icc a b) :
-    TauCeti.W1p.intervalRepresentativeL L.hab φ.1 x ≤
-      lam * ‖TauCeti.W1p.intervalRepresentativeL L.hab φ.1‖ *
-        TauCeti.W1p.intervalRepresentativeL L.hab (L.solutionMap L.constOneWeightedL2).1 x := by
-  let M : ℝ := lam * ‖TauCeti.W1p.intervalRepresentativeL L.hab φ.1‖
+    TauCeti.W1p.intervalRepresentativeL L.hab φ.val x ≤
+      lam * ‖TauCeti.W1p.intervalRepresentativeL L.hab φ.val‖ *
+        TauCeti.W1p.intervalRepresentativeL L.hab (L.solutionMap L.constOneWeightedL2).val x := by
+  let M : ℝ := lam * ‖TauCeti.W1p.intervalRepresentativeL L.hab φ.val‖
   let ell : IntervalW120 a b := L.solutionMap L.constOneWeightedL2
   have hsuper : ∀ v : IntervalW120 a b,
-      (∀ᵐ y ∂volume.restrict (Ioo a b), 0 ≤ TauCeti.W1p.value v.1 y) →
+      (∀ᵐ y ∂volume.restrict (Ioo a b), 0 ≤ TauCeti.W1p.value v.val y) →
       0 ≤ L.energyForm (M • ell - φ) v := by
     intro v hv
     have hlhs : L.energyForm (M • ell - φ) v =
@@ -1370,37 +1381,39 @@ private lemma le_mul_landscape_of_weakEigenpair (L : RegularOperator a b) {φ : 
           lam * ⟪L.valueWeightedL φ, L.valueWeightedL v⟫_ℝ := by
       rw [L.energyForm_smul_sub_apply, L.apply_solutionMap, hφ v]
     have hI1 : M * ⟪L.constOneWeightedL2, L.valueWeightedL v⟫_ℝ =
-        ∫ y in Ioo a b, M * (L.w y * TauCeti.W1p.value v.1 y) := by
+        ∫ y in Ioo a b, M * (L.w y * TauCeti.W1p.value v.val y) := by
       rw [constOneWeightedL2_def, L.inner_toWeightedL2_valueWeightedL, ← integral_const_mul]
       exact integral_congr_ae (Eventually.of_forall fun _ ↦ by ring)
     have hI2 : lam * ⟪L.valueWeightedL φ, L.valueWeightedL v⟫_ℝ =
-        ∫ y in Ioo a b, lam * (L.w y * (TauCeti.W1p.value φ.1 y * TauCeti.W1p.value v.1 y)) := by
+        ∫ y in Ioo a b, lam * (L.w y *
+            (TauCeti.W1p.value φ.val y * TauCeti.W1p.value v.val y)) := by
       rw [L.inner_valueWeightedL_eq_integral, ← integral_const_mul]
       exact integral_congr_ae (Eventually.of_forall fun _ ↦ by ring)
-    have hint1 : Integrable (fun y ↦ M * (L.w y * TauCeti.W1p.value v.1 y))
+    have hint1 : Integrable (fun y ↦ M * (L.w y * TauCeti.W1p.value v.val y))
         (volume.restrict (Ioo a b)) :=
       (L.integrable_w_mul_val v).const_mul M
-    have hint2 : Integrable (fun y ↦ lam * (L.w y * (TauCeti.W1p.value φ.1 y *
-        TauCeti.W1p.value v.1 y))) (volume.restrict (Ioo a b)) :=
-      (integrable_coeff_mul_lp L.hab L.hw_cont (TauCeti.W1p.value φ.1)
-        (TauCeti.W1p.value v.1)).const_mul lam
+    have hint2 : Integrable (fun y ↦ lam * (L.w y * (TauCeti.W1p.value φ.val y *
+        TauCeti.W1p.value v.val y))) (volume.restrict (Ioo a b)) :=
+      (integrable_coeff_mul_lp L.hab L.hw_cont (TauCeti.W1p.value φ.val)
+        (TauCeti.W1p.value v.val)).const_mul lam
     rw [hlhs, hI1, hI2, ← integral_sub hint1 hint2]
     refine integral_nonneg_of_ae ?_
-    filter_upwards [hv, TauCeti.W1p.value_ae_eq_intervalRepresentativeL L.hab φ.1,
+    filter_upwards [hv, TauCeti.W1p.value_ae_eq_intervalRepresentativeL L.hab φ.val,
       ae_restrict_mem measurableSet_Ioo] with y hy hrep hyI
-    have hbound : TauCeti.W1p.value φ.1 y ≤ ‖TauCeti.W1p.intervalRepresentativeL L.hab φ.1‖ := by
+    have hbound : TauCeti.W1p.value φ.val y ≤
+        ‖TauCeti.W1p.intervalRepresentativeL L.hab φ.val‖ := by
       rw [hrep]
       exact (le_abs_self _).trans ((Real.norm_eq_abs _).symm.trans_le
-        ((TauCeti.W1p.intervalRepresentativeL L.hab φ.1).norm_coe_le_norm _))
-    have hdiff : M * (L.w y * TauCeti.W1p.value v.1 y) -
-        lam * (L.w y * (TauCeti.W1p.value φ.1 y * TauCeti.W1p.value v.1 y)) =
-        lam * (‖TauCeti.W1p.intervalRepresentativeL L.hab φ.1‖ - TauCeti.W1p.value φ.1 y) *
-          TauCeti.W1p.value v.1 y * L.w y := by
+        ((TauCeti.W1p.intervalRepresentativeL L.hab φ.val).norm_coe_le_norm _))
+    have hdiff : M * (L.w y * TauCeti.W1p.value v.val y) -
+        lam * (L.w y * (TauCeti.W1p.value φ.val y * TauCeti.W1p.value v.val y)) =
+        lam * (‖TauCeti.W1p.intervalRepresentativeL L.hab φ.val‖ - TauCeti.W1p.value φ.val y) *
+          TauCeti.W1p.value v.val y * L.w y := by
       dsimp only [M]; ring
     rw [hdiff]
     exact mul_nonneg (mul_nonneg (mul_nonneg hlam.le (sub_nonneg.mpr hbound)) hy)
       (L.hw_pos y (Ioo_subset_Icc_self hyI)).le
-  have hnonneg : 0 ≤ TauCeti.W1p.intervalRepresentativeL L.hab (M • ell - φ).1 x :=
+  have hnonneg : 0 ≤ TauCeti.W1p.intervalRepresentativeL L.hab (M • ell - φ).val x :=
     L.nonneg_of_weak_nonneg hsuper x
   rw [intervalRep_smul_sub L.hab M ell φ x] at hnonneg
   exact sub_nonneg.mp hnonneg
@@ -1411,15 +1424,15 @@ theorem eigenfunction_abs_le_mul_landscape (L : RegularOperator a b) {φ : Inter
     (hφ : ∀ v : IntervalW120 a b,
       L.energyForm φ v = lam * ⟪L.valueWeightedL φ, L.valueWeightedL v⟫_ℝ)
     (x : Icc a b) :
-    |TauCeti.W1p.intervalRepresentativeL L.hab φ.1 x| ≤
-      lam * ‖TauCeti.W1p.intervalRepresentativeL L.hab φ.1‖ *
-        TauCeti.W1p.intervalRepresentativeL L.hab (L.solutionMap L.constOneWeightedL2).1 x := by
+    |TauCeti.W1p.intervalRepresentativeL L.hab φ.val x| ≤
+      lam * ‖TauCeti.W1p.intervalRepresentativeL L.hab φ.val‖ *
+        TauCeti.W1p.intervalRepresentativeL L.hab (L.solutionMap L.constOneWeightedL2).val x := by
   have hpos := L.le_mul_landscape_of_weakEigenpair hlam hφ x
   have hneg_eq : ∀ v : IntervalW120 a b,
       L.energyForm (-φ) v = lam * ⟪L.valueWeightedL (-φ), L.valueWeightedL v⟫_ℝ := fun v ↦ by
     rw [map_neg, neg_apply, map_neg, inner_neg_left, mul_neg, hφ v]
   have hneg := L.le_mul_landscape_of_weakEigenpair hlam hneg_eq x
-  rw [Submodule.coe_neg, map_neg, ContinuousMap.neg_apply, norm_neg] at hneg
+  rw [Submodule.coe_neg, map_neg, neg_apply, norm_neg] at hneg
   exact abs_le.mpr ⟨by linarith, hpos⟩
 
 end MaximumPrinciple

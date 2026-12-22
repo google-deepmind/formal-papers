@@ -2,7 +2,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.EichlerIntegral.Basic
 
-import TauCeti.Analysis.Complex.Periodic
+import TauCeti.Analysis.Complex.Periodic.Basic
 
 /-!
 # Iterated Normalized Derivatives and Bol's Identity
@@ -46,6 +46,11 @@ annihilation of Eichler period defects, following.
 - `Derivative.iterate_normalizedDerivOfComplex_eichlerIntegral_periodDefect`: annihilation of
   Eichler period defects $D^{k + 1}((\mathcal{E}_{h, k + 1}(f) \mid_{-k} \sigma) -
   \mathcal{E}_{h', k + 1}(f')) = 0$
+
+## References
+
+* Alex Shvets, *The Domb Apéry-limit and a proof of the Ramanujan Machine conjecture Z2*,
+  arXiv:2604.06239 (2026) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section

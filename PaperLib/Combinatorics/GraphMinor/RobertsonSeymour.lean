@@ -3,7 +3,10 @@ module
 public import PaperLib.Combinatorics.GraphMinor.ObstructionSet
 
 import PaperLib.Combinatorics.GraphMinor.RobertsonSeymour.SimpleGraphMinor
-import TauCeti.Combinatorics.SimpleGraph.PathGraph
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 
 /-!
 # The Robertson–Seymour Graph Minor Well-Quasi-Ordering Theorem
@@ -74,6 +77,8 @@ Graph Minors series in the directory `PaperLib/Combinatorics/GraphMinor/Robertso
   doi:10.1017/S0305004100003844.
 * Béla Bollobás, *Modern Graph Theory*, Graduate Texts in Mathematics **184**, Springer, 1998,
   doi:10.1007/978-1-4612-0619-4.
+* Christophe Paul, Evangelos Protopapas, Dimitrios M. Thilikos, *Graph Parameters, Universal
+  Obstructions, and WQO*, arXiv:2304.03688 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -251,9 +256,9 @@ theorem exists_finset_forbidden_minors_of_isMinorClosed
   let M : Set (Σ n : ℕ, SimpleGraph (Fin n)) :=
     {H | H ∉ ℱ ∧ ∀ K, strictFinMinorRel K H → K ∈ ℱ}
   let Q := {q : FinGraphIso // ∃ H ∈ M, FinGraphIso.mk H = q}
-  let rep : Q → Σ n : ℕ, SimpleGraph (Fin n) := fun q ↦ q.2.choose
-  have hrep_M : ∀ q : Q, rep q ∈ M := fun q ↦ q.2.choose_spec.1
-  have hrep_mk : ∀ q : Q, FinGraphIso.mk (rep q) = q.1 := fun q ↦ q.2.choose_spec.2
+  let rep : Q → Σ n : ℕ, SimpleGraph (Fin n) := fun q ↦ q.property.choose
+  have hrep_M : ∀ q : Q, rep q ∈ M := fun q ↦ q.property.choose_spec.1
+  have hrep_mk : ∀ q : Q, FinGraphIso.mk (rep q) = q.val := fun q ↦ q.property.choose_spec.2
   let S : Set (Σ n : ℕ, SimpleGraph (Fin n)) := Set.range rep
   have hS_anti : IsAntichain finMinorRel S := by
     rintro _ ⟨q₁, rfl⟩ _ ⟨q₂, rfl⟩ hne hle
@@ -323,8 +328,8 @@ theorem exists_eq_of_antitone_isLowerSet_finGraphIso {C : ℕ → Set FinGraphIs
   let Cinf : Set FinGraphIso := ⋂ n : ℕ, C n
   have hbasis := Order.isForbiddenBasis_minimalObstructions (isLowerSet_iInter hlow)
   have hfin := finite_minimalObstructions_finGraphIso Cinf
-  have hex : ∀ c : hfin.toFinset, ∃ m : ℕ, c.1 ∉ C m := fun c ↦ by
-    have hc : c.1 ∉ Cinf := (hfin.mem_toFinset.mp c.2).notMem
+  have hex : ∀ c : hfin.toFinset, ∃ m : ℕ, c.val ∉ C m := fun c ↦ by
+    have hc : c.val ∉ Cinf := (hfin.mem_toFinset.mp c.property).notMem
     simpa only [Cinf, Set.mem_iInter, not_forall] using hc
   let N : ℕ := hfin.toFinset.attach.sup fun c ↦ (hex c).choose
   refine ⟨N, fun n hn ↦ Set.ext fun x ↦ ⟨fun hxn ↦ hanti hn hxn, fun hxN ↦ ?_⟩⟩

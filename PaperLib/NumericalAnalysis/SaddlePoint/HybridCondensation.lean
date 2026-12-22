@@ -67,6 +67,12 @@ and discontinuous Galerkin discretizations:
   `Matrix.eq_of_hybridSaddleMatrix_mulVec_zero_of_unbroken`.
 - Witnesses: `Matrix.exists_hybridMultiplierSchur_posDef_witness`,
   `Matrix.exists_hybridMultiplierSchur_posSemidef_not_posDef_witness`.
+
+## References
+
+* V. Jain, A. Palha, M. Gerritsma, *Use of algebraic dual representations in domain
+  decomposition methods for Darcy flow in 3D domain*, arXiv:2202.10073 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

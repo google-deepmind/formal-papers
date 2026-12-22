@@ -103,7 +103,7 @@ lemma exists_isDiskCarlesonSequence_of_finite {ι : Type*} [Finite ι] {z : ι �
     exact ENNReal.ofReal_le_ofReal (by nlinarith [hh.1])
 
 private noncomputable def quarterCircleSubarc (ε : ℝ) (k : Fin 4) : DiskCarlesonSubarc :=
-  DiskCarlesonSubarc.circular (ε / 2) ((k.1 : ℝ) * Real.pi / 2) (((k.1 : ℝ) + 1) * Real.pi / 2)
+  DiskCarlesonSubarc.circular (ε / 2) ((k.val : ℝ) * Real.pi / 2) (((k.val : ℝ) + 1) * Real.pi / 2)
 
 /-- **Carleson contour base case (coordinate inner function)**: for every $\varepsilon \in (0, 1)$,
 the four quarter-circle subarcs of radius $\varepsilon / 2$ form a Garnett–Cohn Carleson contour
@@ -118,19 +118,19 @@ theorem exists_isGarnettCarlesonContour_id {ε : ℝ} (hε₀ : 0 < ε) (hε₁ 
     refine ⟨hr₀, hr₁, ?_, ?_⟩ <;> nlinarith [Real.pi_pos]
   have hdisj : Pairwise (Disjoint on fun k : Fin 4 ↦ (I k).openArc) := by
     intro j k hjk; rw [Function.onFun, Set.disjoint_left]; rintro z ⟨α, hα, rfl⟩ ⟨β, hβ, hz⟩
-    have hj3 : (j.1 : ℝ) ≤ 3 := by exact_mod_cast Nat.le_of_lt_succ j.2
-    have hk3 : (k.1 : ℝ) ≤ 3 := by exact_mod_cast Nat.le_of_lt_succ k.2
-    have hj0 : (0 : ℝ) ≤ j.1 := Nat.cast_nonneg _
-    have hk0 : (0 : ℝ) ≤ k.1 := Nat.cast_nonneg _
+    have hj3 : (j.val : ℝ) ≤ 3 := by exact_mod_cast Nat.le_of_lt_succ j.isLt
+    have hk3 : (k.val : ℝ) ≤ 3 := by exact_mod_cast Nat.le_of_lt_succ k.isLt
+    have hj0 : (0 : ℝ) ≤ j.val := Nat.cast_nonneg _
+    have hk0 : (0 : ℝ) ≤ k.val := Nat.cast_nonneg _
     have hβα : β = α := eq_of_exp_ofReal_mul_I_eq
       (by nlinarith [Real.pi_pos, hβ.1]) (by nlinarith [Real.pi_pos, hβ.2])
       (by nlinarith [Real.pi_pos, hα.1]) (by nlinarith [Real.pi_pos, hα.2])
       (mul_left_cancel₀ (Complex.ofReal_ne_zero.mpr hr₀.ne') hz)
     rw [hβα] at hβ
-    have hjk_nat : j.1 < k.1 + 1 := by
-      exact_mod_cast (show (j.1 : ℝ) < (k.1 : ℝ) + 1 by nlinarith [Real.pi_pos, hα.1, hβ.2])
-    have hkj_nat : k.1 < j.1 + 1 := by
-      exact_mod_cast (show (k.1 : ℝ) < (j.1 : ℝ) + 1 by nlinarith [Real.pi_pos, hβ.1, hα.2])
+    have hjk_nat : j.val < k.val + 1 := by
+      exact_mod_cast (show (j.val : ℝ) < (k.val : ℝ) + 1 by nlinarith [Real.pi_pos, hα.1, hβ.2])
+    have hkj_nat : k.val < j.val + 1 := by
+      exact_mod_cast (show (k.val : ℝ) < (j.val : ℝ) + 1 by nlinarith [Real.pi_pos, hβ.1, hα.2])
     exact hjk (Fin.ext (by omega))
   refine ⟨I, isGarnettCarlesonContour_iff.mpr ⟨inferInstance, hε₀, hε₁, Metric.isOpen_ball,
     Metric.ball_subset_ball hr₁.le, hIn, hdisj, ?_, ?_, ?_, ?_, ?_⟩⟩
@@ -181,7 +181,7 @@ theorem exists_isGarnettCarlesonContour_id {ε : ℝ} (hε₀ : 0 < ε) (hε₁ 
     let d₀ := diskPseudoDist a₀ b₀
     refine ⟨d₀, d₀, diskPseudoDist_pos_of_ne ha₀_ball hb₀_ball hab_ne, le_rfl,
       diskPseudoDist_lt_one ha₀_ball hb₀_ball, fun k ↦ ?_⟩
-    let u : ℂ := Complex.exp ((((k.1 : ℝ) * Real.pi / 2 : ℝ) : ℂ) * Complex.I)
+    let u : ℂ := Complex.exp ((((k.val : ℝ) * Real.pi / 2 : ℝ) : ℂ) * Complex.I)
     have hleft : (I k).leftEndpoint = u * a₀ := by
       rw [ha₀_eq]; dsimp [I, quarterCircleSubarc, u]; ring
     have hright : (I k).rightEndpoint = u * b₀ := by
@@ -395,7 +395,7 @@ private lemma setIntegral_cos_int_mul_Ioc (m : ℤ) :
 
 private lemma diskRay_pow_eq (r θ : ℝ) (m : ℕ) :
     (ray r θ) ^ m = (r ^ m : ℂ) * Complex.exp (((m : ℝ) * θ : ℝ) * Complex.I) := by
-  rw [ray, mul_pow, ← Complex.ofReal_pow, ← Complex.exp_nat_mul]; congr 2; push_cast; ring
+  rw [ray, mul_pow, ← Complex.ofReal_pow, ← exp_natCast_mul]; congr 2; push_cast; ring
 
 private lemma re_ofReal_mul_exp_ofReal_mul_I (a x : ℝ) :
     ((a : ℂ) * Complex.exp ((x : ℂ) * Complex.I)).re = a * Real.cos x := by

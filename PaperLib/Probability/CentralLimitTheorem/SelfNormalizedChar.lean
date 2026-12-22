@@ -26,6 +26,11 @@ trigonometric product via
 * `ProbabilityTheory.IsMartingaleDiffArray.tendsto_integral_exp_div_sqrt_of_optQuadVar_nested`:
   `Tendsto (fun n ↦ ∫ ω, Complex.exp (Complex.I * t * ((∑ j ∈ Finset.range (k n), ξ n j ω) /
   Real.sqrt (v ω))) ∂P₀) atTop (𝓝 (Complex.exp (-(t : ℂ) ^ 2 / 2)))`.
+
+## References
+
+* Gabriel Saco, *Fixed-Horizon Self-Normalized Inference for Adaptive Experiments via Martingale
+  AIPW/DML with Logged Propensities*, arXiv:2602.15559 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -400,10 +405,11 @@ private lemma norm_integral_exp_div_sqrt_sub_exp_fixed_n
       hsum_sm.measurable measurableSet_Iic
     have hset2 : MeasurableSet[ℱ n j] {ω | ∀ r < j, |ξ_tail r ω| ≤ δ} := by
       rw [show {ω : Ω₀ | ∀ r < j, |ξ_tail r ω| ≤ δ} =
-          ⋂ r : {r : ℕ // r < j}, {ω | |ξ_tail r.1 ω| ≤ δ} by
+          ⋂ r : {r : ℕ // r < j}, {ω | |ξ_tail r.val ω| ≤ δ} by
         ext ω; simp only [Set.mem_ofPred_eq, Set.mem_iInter, Subtype.forall]]
       exact MeasurableSet.iInter fun r ↦
-        (continuous_abs.comp_stronglyMeasurable (hxi_sm r.1 r.2)).measurable measurableSet_Iic
+        (continuous_abs.comp_stronglyMeasurable
+            (hxi_sm r.val r.property)).measurable measurableSet_Iic
     have hHeq : H_tail j =
         ({ω | ∑ r ∈ Finset.range j, ξ_tail r ω ^ 2 ≤ K} ∩
           {ω | ∀ r < j, |ξ_tail r ω| ≤ δ}).indicator (fun _ ↦ 1) := by

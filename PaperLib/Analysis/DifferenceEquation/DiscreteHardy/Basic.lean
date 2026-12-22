@@ -69,6 +69,8 @@ lattice `ℤ^d` (`Fin d → ℤ`), proved under standard Lean axioms:
   Springer, 2015, DOI `10.1007/978-3-319-22870-9`.
 * M. Keller, Y. Pinchover, and F. Pogorzelski, *An improved discrete Hardy inequality*,
   Amer. Math. Monthly **125** (2018), 347–350, DOI `10.1080/00029890.2018.1420995`.
+* Natanael Alpay, *Sharp discrete Hardy constants in low dimensions*, arXiv:2610.05421 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -465,7 +467,7 @@ theorem dirichletEnergy_smul {d : ℕ} (c : ℂ) (u : (Fin d → ℤ) →₀ ℂ
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  simp only [Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, ← mul_sub, norm_mul, mul_pow]
+  simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, ← mul_sub, norm_mul, mul_pow]
 
 /-- Exact Dirichlet energy of a point mass `Finsupp.single x c`. -/
 theorem dirichletEnergy_single {d : ℕ} (x : Fin d → ℤ) (c : ℂ) :
@@ -552,15 +554,15 @@ theorem hardyMass_eq_sum_of_subset {d : ℕ} (u : (Fin d → ℤ) →₀ ℂ) {S
 /-- Infinite-sum representation of `hardyMass u` over punctured lattice points `x ≠ 0`. -/
 theorem hardyMass_eq_tsum {d : ℕ} (u : (Fin d → ℤ) →₀ ℂ) :
     hardyMass u =
-      ∑' x : {x : Fin d → ℤ // x ≠ 0}, ‖u x.1‖ ^ 2 / (latticeNormSq x.1 : ℝ) := by
+      ∑' x : {x : Fin d → ℤ // x ≠ 0}, ‖u x.val‖ ^ 2 / (latticeNormSq x.val : ℝ) := by
   rw [hardyMass_def]
   let S : Finset {x : Fin d → ℤ // x ≠ 0} :=
     (u.support.erase 0).attach.map
-      ⟨fun x : ↥(u.support.erase 0) ↦ ⟨x.1, (Finset.mem_erase.mp x.2).1⟩,
+      ⟨fun x : ↥(u.support.erase 0) ↦ ⟨x.val, (Finset.mem_erase.mp x.property).1⟩,
         fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
   have hsum :
       ∑ x ∈ u.support.erase 0, ‖u x‖ ^ 2 / (latticeNormSq x : ℝ) =
-        ∑ x ∈ S, ‖u x.1‖ ^ 2 / (latticeNormSq x.1 : ℝ) := by
+        ∑ x ∈ S, ‖u x.val‖ ^ 2 / (latticeNormSq x.val : ℝ) := by
     dsimp only [S]
     rw [Finset.sum_map]
     exact (Finset.sum_attach (u.support.erase 0)
@@ -568,9 +570,9 @@ theorem hardyMass_eq_tsum {d : ℕ} (u : (Fin d → ℤ) →₀ ℂ) :
   rw [hsum]
   symm
   refine tsum_eq_sum fun x hx ↦ ?_
-  have hx' : x.1 ∉ u.support.erase 0 := fun hmem ↦
-    hx (Finset.mem_map.mpr ⟨⟨x.1, hmem⟩, Finset.mem_attach _ _, rfl⟩)
-  have hns : x.1 ∉ u.support := fun h ↦ hx' (Finset.mem_erase.mpr ⟨x.2, h⟩)
+  have hx' : x.val ∉ u.support.erase 0 := fun hmem ↦
+    hx (Finset.mem_map.mpr ⟨⟨x.val, hmem⟩, Finset.mem_attach _ _, rfl⟩)
+  have hns : x.val ∉ u.support := fun h ↦ hx' (Finset.mem_erase.mpr ⟨x.property, h⟩)
   rw [Finsupp.notMem_support_iff.mp hns, norm_zero, zero_pow two_ne_zero, zero_div]
 
 /-- Scaling law `hardyMass (c • u) = ‖c‖ ^ 2 * hardyMass u`. -/
@@ -582,7 +584,7 @@ theorem hardyMass_smul {d : ℕ} (c : ℂ) (u : (Fin d → ℤ) →₀ ℂ) :
     hardyMass_eq_sum_of_subset u (Finset.erase_subset_erase 0 Finset.subset_union_left) h0,
     Finset.mul_sum]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
-  simp only [Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, norm_mul, mul_pow, mul_div_assoc]
+  simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, norm_mul, mul_pow, mul_div_assoc]
 
 /-- Exact Hardy mass of a point mass `Finsupp.single x c` away from the origin. -/
 theorem hardyMass_single_of_ne_zero {d : ℕ} {x : Fin d → ℤ} (hx : x ≠ 0) (c : ℂ) :

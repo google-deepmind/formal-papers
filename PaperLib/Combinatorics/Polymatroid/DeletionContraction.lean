@@ -69,6 +69,12 @@ polynomial `Matroid.tuttePoly` along `Matroid.toBasePolymatroid`.
   `Matroid.coeff_aeval_X_one_tuttePoly_eq_coeff_interiorPoly`,
   `Matroid.natDegree_exteriorPoly_toBasePolymatroid_le`,
   `Matroid.natDegree_interiorPoly_toBasePolymatroid_le`.
+
+## References
+
+* Xiaxia Guan, Xian'an Jin, Tamás Kálmán, *A deletion-contraction formula and monotonicity
+  properties for the polymatroid Tutte polynomial*, arXiv:2309.13639 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -544,7 +550,7 @@ theorem tuttePoly_eq_of_minCoord_lt_maxCoord {P : BasePolymatroid α} {t : α}
       MvPolynomial.X 0 * (P.delete {t}).tuttePoly +
         MvPolynomial.X 1 * (P.contract {t}).tuttePoly +
         ∑ j ∈ (Finset.Ioo (P.minCoord t) (P.maxCoord t)).attach,
-          (P.eraseSlice ht (P.mem_coordRange_of_mem_Ioo j.2)).tuttePoly := by
+          (P.eraseSlice ht (P.mem_coordRange_of_mem_Ioo j.property)).tuttePoly := by
   classical
   let l := topAtOrder α t
   have hmin_mem : P.minCoord t ∈ P.coordRange t := P.minCoord_mem_coordRange ht
@@ -632,9 +638,9 @@ theorem tuttePoly_eq_of_minCoord_lt_maxCoord {P : BasePolymatroid α} {t : α}
           Finset.insert_inter_of_notMem ht_notIb, Finset.inter_comm]
       rw [@tutteTermOrd_def α l, @tutteTermOrd_def α l, hoi, hoe, hie, pow_succ]; ring
   · refine Finset.sum_congr rfl fun j _ ↦ ?_
-    have hj_mem : j.1 ∈ P.coordRange t := P.mem_coordRange_of_mem_Ioo j.2
-    obtain ⟨hj_gt, hj_lt⟩ := Finset.mem_Ioo.mp j.2
-    rw [hfib_eq j.1 hj_mem, @tuttePoly_eq_tuttePolyOrd α l (P.eraseSlice ht hj_mem),
+    have hj_mem : j.val ∈ P.coordRange t := P.mem_coordRange_of_mem_Ioo j.property
+    obtain ⟨hj_gt, hj_lt⟩ := Finset.mem_Ioo.mp j.property
+    rw [hfib_eq j.val hj_mem, @tuttePoly_eq_tuttePolyOrd α l (P.eraseSlice ht hj_mem),
       @tuttePolyOrd_def α l]
     refine sum_slice_eq_sum_eraseSlice P ht hj_mem _ _ fun a ha ↦ ?_
     have haS : (P.slice ht hj_mem).IsBase a := mem_basesFinset_iff.mp ha
@@ -675,7 +681,8 @@ theorem interiorPoly_eq_of_minCoord_lt_maxCoord {P : BasePolymatroid α} {t : α
     P.interiorPoly =
       (P.delete {t}).interiorPoly + Polynomial.X * (P.contract {t}).interiorPoly +
         ∑ j ∈ (Finset.Ioo (P.minCoord t) (P.maxCoord t)).attach,
-          Polynomial.X * (P.eraseSlice ht (P.mem_coordRange_of_mem_Ioo j.2)).interiorPoly := by
+          Polynomial.X * (P.eraseSlice ht
+              (P.mem_coordRange_of_mem_Ioo j.property)).interiorPoly := by
   classical
   apply Polynomial.toLaurent_injective
   have hpos := Finset.card_pos.mpr ⟨t, ht⟩
@@ -695,7 +702,7 @@ theorem interiorPoly_eq_of_minCoord_lt_maxCoord {P : BasePolymatroid α} {t : α
         toLaurent_interiorPoly]
   · refine Finset.sum_congr rfl fun j _ ↦ ?_
     have her_c : (P.E.card : ℤ) =
-        ((P.eraseSlice ht (P.mem_coordRange_of_mem_Ioo j.2)).E.card : ℤ) + 1 := by
+        ((P.eraseSlice ht (P.mem_coordRange_of_mem_Ioo j.property)).E.card : ℤ) + 1 := by
       rw [eraseSlice_E, Finset.card_erase_of_mem ht]; omega
     rw [her_c, add_comm ((P.eraseSlice ht _).E.card : ℤ) 1, LaurentPolynomial.T_add, mul_assoc,
       toLaurent_interiorPoly]
@@ -721,7 +728,8 @@ theorem exteriorPoly_eq_of_minCoord_lt_maxCoord {P : BasePolymatroid α} {t : α
     P.exteriorPoly =
       Polynomial.X * (P.delete {t}).exteriorPoly + (P.contract {t}).exteriorPoly +
         ∑ j ∈ (Finset.Ioo (P.minCoord t) (P.maxCoord t)).attach,
-          Polynomial.X * (P.eraseSlice ht (P.mem_coordRange_of_mem_Ioo j.2)).exteriorPoly := by
+          Polynomial.X * (P.eraseSlice ht
+              (P.mem_coordRange_of_mem_Ioo j.property)).exteriorPoly := by
   classical
   apply Polynomial.toLaurent_injective
   have hpos := Finset.card_pos.mpr ⟨t, ht⟩
@@ -741,7 +749,7 @@ theorem exteriorPoly_eq_of_minCoord_lt_maxCoord {P : BasePolymatroid α} {t : α
         toLaurent_exteriorPoly]
   · refine Finset.sum_congr rfl fun j _ ↦ ?_
     have her_c : (P.E.card : ℤ) =
-        ((P.eraseSlice ht (P.mem_coordRange_of_mem_Ioo j.2)).E.card : ℤ) + 1 := by
+        ((P.eraseSlice ht (P.mem_coordRange_of_mem_Ioo j.property)).E.card : ℤ) + 1 := by
       rw [eraseSlice_E, Finset.card_erase_of_mem ht]; omega
     rw [her_c, add_comm ((P.eraseSlice ht _).E.card : ℤ) 1, LaurentPolynomial.T_add, mul_assoc,
       toLaurent_exteriorPoly]
@@ -762,13 +770,13 @@ theorem exteriorPoly_eq_of_maxCoord_sub_minCoord_eq_one {P : BasePolymatroid α}
 private lemma sum_attach_eraseSlice_eq {M : Type*} [AddCommMonoid M] (P : BasePolymatroid α)
     {t : α} (ht : t ∈ P.E) (φ : BasePolymatroid α → M) (s : Finset ℤ)
     (hs : ∀ {j}, j ∈ s → j ∈ P.coordRange t) :
-    ∑ j ∈ s.attach, φ (P.eraseSlice ht (hs j.2)) =
+    ∑ j ∈ s.attach, φ (P.eraseSlice ht (hs j.property)) =
       ∑ j ∈ s, if hj : j ∈ P.coordRange t then φ (P.eraseSlice ht hj) else 0 := by
   rw [← Finset.sum_attach s]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   split_ifs with h
   · rfl
-  · exact (h (hs j.2)).elim
+  · exact (h (hs j.property)).elim
 
 private lemma dite_eraseSlice_eq {M : Type*} [Zero M] (P : BasePolymatroid α)
     {t : α} (ht : t ∈ P.E) (φ : BasePolymatroid α → M) {j : ℤ} (hj : j ∈ P.coordRange t) :
@@ -783,7 +791,7 @@ theorem interiorPoly_eq_delete_add_sum {P : BasePolymatroid α} {t : α} (ht : t
     P.interiorPoly =
       (P.delete {t}).interiorPoly +
         Polynomial.X * ∑ j ∈ (Finset.Ioc (P.minCoord t) (P.maxCoord t)).attach,
-          (P.eraseSlice ht (P.mem_coordRange_of_mem_Ioc j.2)).interiorPoly := by
+          (P.eraseSlice ht (P.mem_coordRange_of_mem_Ioc j.property)).interiorPoly := by
   rw [sum_attach_eraseSlice_eq P ht interiorPoly _ (fun hj ↦ P.mem_coordRange_of_mem_Ioc hj)]
   rcases eq_or_lt_of_le (P.minCoord_le_maxCoord ht) with h_eq | h_lt
   · have hemp : Finset.Ioc (P.minCoord t) (P.maxCoord t) = ∅ := by
@@ -802,7 +810,7 @@ theorem interiorPoly_eq_delete_add_sum {P : BasePolymatroid α} {t : α} (ht : t
     congr 1
     rw [← Finset.sum_attach (Finset.Ioo (P.minCoord t) (P.maxCoord t))]
     exact Finset.sum_congr rfl fun j _ ↦
-      (dite_eraseSlice_eq P ht interiorPoly (P.mem_coordRange_of_mem_Ioo j.2)).symm
+      (dite_eraseSlice_eq P ht interiorPoly (P.mem_coordRange_of_mem_Ioo j.property)).symm
 
 /-- Unconditional slice recurrence for `exteriorPoly`: for every `t ∈ P.E`, `P.exteriorPoly`
 equals `(P.contract {t}).exteriorPoly` plus `X` times the sum of `(P.eraseSlice ht _).exteriorPoly`
@@ -811,7 +819,7 @@ theorem exteriorPoly_eq_contract_add_sum {P : BasePolymatroid α} {t : α} (ht :
     P.exteriorPoly =
       (P.contract {t}).exteriorPoly +
         Polynomial.X * ∑ j ∈ (Finset.Ico (P.minCoord t) (P.maxCoord t)).attach,
-          (P.eraseSlice ht (P.mem_coordRange_of_mem_Ico j.2)).exteriorPoly := by
+          (P.eraseSlice ht (P.mem_coordRange_of_mem_Ico j.property)).exteriorPoly := by
   rw [sum_attach_eraseSlice_eq P ht exteriorPoly _ (fun hj ↦ P.mem_coordRange_of_mem_Ico hj)]
   rcases eq_or_lt_of_le (P.minCoord_le_maxCoord ht) with h_eq | h_lt
   · have hemp : Finset.Ico (P.minCoord t) (P.maxCoord t) = ∅ := by
@@ -832,7 +840,7 @@ theorem exteriorPoly_eq_contract_add_sum {P : BasePolymatroid α} {t : α} (ht :
     congr 1
     rw [← Finset.sum_attach (Finset.Ioo (P.minCoord t) (P.maxCoord t))]
     exact Finset.sum_congr rfl fun j _ ↦
-      (dite_eraseSlice_eq P ht exteriorPoly (P.mem_coordRange_of_mem_Ioo j.2)).symm
+      (dite_eraseSlice_eq P ht exteriorPoly (P.mem_coordRange_of_mem_Ioo j.property)).symm
 
 end SliceDeletionContraction
 
@@ -1270,7 +1278,7 @@ private lemma coeff_toLaurent_natCast (f : Polynomial ℤ) (k : ℕ) :
     (Polynomial.toLaurent f).coeff (k : ℤ) = f.coeff k := by
   induction f using Polynomial.induction_on' with
   | add p q hp hq =>
-    rw [map_add, AddMonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply,
+    rw [map_add, AddMonoidAlgebra.coeff_add, FunLike.coe_add, Pi.add_apply,
       Polynomial.coeff_add, hp, hq]
   | monomial n c =>
     rw [Polynomial.toLaurent_C_mul_T, ← LaurentPolynomial.single_eq_C_mul_T,
@@ -1282,8 +1290,8 @@ private lemma coeff_T_mul_aeval_T_neg_one (f : Polynomial ℤ) (s m : ℤ) :
       (Polynomial.toLaurent f).coeff (s - m) := by
   induction f using Polynomial.induction_on' with
   | add p q hp hq =>
-    rw [map_add, mul_add, AddMonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply,
-      map_add, AddMonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply, hp, hq]
+    rw [map_add, mul_add, AddMonoidAlgebra.coeff_add, FunLike.coe_add, Pi.add_apply,
+      map_add, AddMonoidAlgebra.coeff_add, FunLike.coe_add, Pi.add_apply, hp, hq]
   | monomial n c =>
     rw [Polynomial.aeval_monomial, ← LaurentPolynomial.C_eq_algebraMap, LaurentPolynomial.T_pow,
       Polynomial.toLaurent_C_mul_T, ← mul_assoc, LaurentPolynomial.T_mul s (LaurentPolynomial.C c),
@@ -1292,7 +1300,7 @@ private lemma coeff_T_mul_aeval_T_neg_one (f : Polynomial ℤ) (s m : ℤ) :
     rw [hexp, ← LaurentPolynomial.single_eq_C_mul_T, ← LaurentPolynomial.single_eq_C_mul_T,
       AddMonoidAlgebra.coeff_single, AddMonoidAlgebra.coeff_single,
       Finsupp.single_apply, Finsupp.single_apply]
-    have heq : (s - (n : ℤ) = m) ↔ ((n : ℤ) = s - m) := by omega
+    have heq : (m = s - (n : ℤ)) ↔ (s - m = (n : ℤ)) := by omega
     simp [heq]
 
 /-- Laurent-coefficient extraction of `T_M(1, X)` at `M.E.ncard - M.rank - j` recovers the `j`-th
@@ -1344,7 +1352,7 @@ private lemma coeff_toLaurent_eq_zero_of_neg (f : Polynomial ℤ) {z : ℤ} (hz 
     (Polynomial.toLaurent f).coeff z = 0 := by
   induction f using Polynomial.induction_on' with
   | add p q hp hq =>
-    rw [map_add, AddMonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply, hp, hq, add_zero]
+    rw [map_add, AddMonoidAlgebra.coeff_add, FunLike.coe_add, Pi.add_apply, hp, hq, add_zero]
   | monomial n c =>
     rw [Polynomial.toLaurent_C_mul_T, ← LaurentPolynomial.single_eq_C_mul_T,
       AddMonoidAlgebra.coeff_single, Finsupp.single_apply]

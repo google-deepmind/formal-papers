@@ -114,7 +114,7 @@ theorem isSimpleSpectralPole_iff {A : E →ₗ.[ℂ] E} {s₀ : ℂ} :
     A.IsSimpleSpectralPole s₀ ↔
       A.IsIsolatedSpectralPoint s₀ ∧
         ∀ x : E, (A.pointRieszProjection s₀ x, s₀ • A.pointRieszProjection s₀ x) ∈ A.graph :=
-  ⟨fun h ↦ ⟨h.1, h.2⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩⟩
+  ⟨fun h ↦ ⟨h.isIsolated, h.mem_graph⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩⟩
 
 variable [CompleteSpace E]
 
@@ -189,9 +189,9 @@ theorem isSimpleSpectralPole_iff_spectralPartOnRange_eq_smul {A : E →ₗ.[ℂ]
     ext y
     change (spectralPartOnRange hC y : E) = s₀ • (y : E)
     rw [coe_spectralPartOnRange_apply]
-    obtain ⟨u, hu⟩ := y.2
+    obtain ⟨u, hu⟩ := y.property
     have hu' : A.pointRieszProjection s₀ u = (y : E) := by simpa [hP] using hu
-    have hdom : (⟨(y : E), range_rieszProjection_le_domain hC y.2⟩ : A.domain) =
+    have hdom : (⟨(y : E), range_rieszProjection_le_domain hC y.property⟩ : A.domain) =
         ⟨A.pointRieszProjection s₀ u, pointRieszProjection_mem_domain hiso u⟩ :=
       Subtype.ext hu'.symm
     rw [hdom, hsp.apply_pointRieszProjection u, hu']
@@ -218,7 +218,7 @@ theorem eigenspace_subset_range_pointRieszProjection {A : E →ₗ.[ℂ] E} {s�
     change P ((x : E) - P (x : E)) = 0
     rw [P.map_sub, rieszProjection_apply_idem hC, sub_self]
   have hy_dom : (x : E) - P (x : E) ∈ A.domain :=
-    A.domain.sub_mem x.2 (rieszProjection_mem_domain hC.isIn_resolventSet (x : E))
+    A.domain.sub_mem x.property (rieszProjection_mem_domain hC.isIn_resolventSet (x : E))
   let y : (spectralPartOnKer hC.isIn_resolventSet).domain :=
     ⟨⟨(x : E) - P (x : E), hy_ker⟩, (mem_spectralPartOnKer_domain hC.isIn_resolventSet).2 hy_dom⟩
   have hAy : spectralPartOnKer hC.isIn_resolventSet y = s₀ • (y : N) := by
@@ -229,7 +229,7 @@ theorem eigenspace_subset_range_pointRieszProjection {A : E →ₗ.[ℂ] E} {s�
     change A ⟨((y : N) : E), hy_dom⟩ = s₀ • ((x : E) - P (x : E))
     rw [hsub_dom, map_sub, ← rieszProjection_apply_comm hC.isIn_resolventSet x, hx, P.map_smul,
       smul_sub]
-  have hs₀N : s₀ ∈ (spectralPartOnKer hC.isIn_resolventSet).resolventSet := by
+  have hs₀N : s₀ ∈ (spectralPartOnKer hC.isIn_resolventSet).continuousResolventSet := by
     by_contra hnot
     have hspec : s₀ ∈ (spectralPartOnKer hC.isIn_resolventSet).spectrum :=
       (mem_spectrum_iff _ _).mpr hnot
@@ -298,7 +298,8 @@ theorem exists_analyticOnNhd_resolvent_eq_simplePole {A : E →ₗ.[ℂ] E} {s�
     (ContinuousLinearMap.compL ℂ E N E N.subtypeL).comp
       ((ContinuousLinearMap.compL ℂ E N N).flip Q_N)
   let H : ℂ → E →L[ℂ] E := fun z ↦ Φ ((spectralPartOnKer hC.isIn_resolventSet).resolvent z)
-  have hball_sub : Metric.ball s₀ r ⊆ (spectralPartOnKer hC.isIn_resolventSet).resolventSet := by
+  have hball_sub :
+      Metric.ball s₀ r ⊆ (spectralPartOnKer hC.isIn_resolventSet).continuousResolventSet := by
     intro z hz
     by_contra hnot
     have hzspec : z ∈ (spectralPartOnKer hC.isIn_resolventSet).spectrum :=
@@ -308,7 +309,7 @@ theorem exists_analyticOnNhd_resolvent_eq_simplePole {A : E →ₗ.[ℂ] E} {s�
   refine ⟨H, fun z hz ↦ (Φ.analyticAt _).comp
     ((spectralPartOnKer hC.isIn_resolventSet).analyticOnNhd_resolvent z (hball_sub hz)),
     fun z hz ↦ ?_⟩
-  have hzR : z ∈ A.resolventSet := by
+  have hzR : z ∈ A.continuousResolventSet := by
     by_contra hnot
     have hzA : z ∈ A.spectrum := (mem_spectrum_iff A z).mpr hnot
     exact hz.2 (hiso ▸ ⟨hz.1, hzA⟩)
@@ -537,14 +538,14 @@ theorem rieszIntegral_eq_sum_pointRieszProjection {A : E →ₗ.[ℂ] E} {W : Fi
   exact rieszIntegral_eq_smul_pointRieszProjection hU hφ hs_sc hs_in hs_null (hsp s hs)
 
 /-- **Rectangle-contour simple-pole evaluation.** If `Complex.Rectangle z w ⊆ U` (`z.re < w.re`,
-`z.im < w.im`), the frontier of the rectangle lies in `A.resolventSet`, and the spectral points of
-`A` inside the rectangle form a finite set `W : Finset ℂ` of simple spectral poles, then the
-Dunford–Riesz integral along `(Complex.rectPolygon z w).contourCycle` equals
+`z.im < w.im`), the frontier of the rectangle lies in `A.continuousResolventSet`, and the spectral
+points of `A` inside the rectangle form a finite set `W : Finset ℂ` of simple spectral poles, then
+the Dunford–Riesz integral along `(Complex.rectPolygon z w).contourCycle` equals
 `∑ s ∈ W, φ s • A.pointRieszProjection s`. -/
 theorem rieszIntegral_rectPolygon_eq_sum_pointRieszProjection {A : E →ₗ.[ℂ] E} {W : Finset ℂ}
     {U : Set ℂ} {φ : ℂ → ℂ} {z w : ℂ} (hU : IsOpen U) (hφ : DifferentiableOn ℂ φ U)
     (hre : z.re < w.re) (him : z.im < w.im) (hrectU : Complex.Rectangle z w ⊆ U)
-    (hfr : frontier (Complex.Rectangle z w) ⊆ A.resolventSet)
+    (hfr : frontier (Complex.Rectangle z w) ⊆ A.continuousResolventSet)
     (hW : (W : Set ℂ) = A.spectrum ∩ Complex.Rectangle z w)
     (hsp : ∀ s ∈ W, A.IsSimpleSpectralPole s) :
     A.rieszIntegral φ (Complex.rectPolygon z w).contourCycle =
@@ -638,7 +639,7 @@ theorem spectrum_diagTwoOp (c₀ c₁ : ℂ) :
   · intro hnot
     by_contra hne
     rw [mem_insert_iff, mem_singleton_iff, not_or] at hne
-    exact hnot (isResolventAt_diagTwoOp hne.1 hne.2).mem_resolventSet
+    exact hnot (isResolventAt_diagTwoOp hne.1 hne.2).mem_continuousResolventSet
   · rintro (rfl | rfl) hres
     · let e₀ : EuclideanSpace ℂ (Fin 2) := WithLp.toLp 2 ![1, 0]
       have h0 : (⟨e₀, Submodule.mem_top⟩ : A.domain) = 0 :=
@@ -787,7 +788,7 @@ theorem spectrum_jordanTwoOp :
   constructor
   · intro hnot
     by_contra hz
-    exact hnot (isResolventAt_jordanTwoOp hz).mem_resolventSet
+    exact hnot (isResolventAt_jordanTwoOp hz).mem_continuousResolventSet
   · rintro rfl hres
     let e₀ : EuclideanSpace ℂ (Fin 2) := WithLp.toLp 2 ![1, 0]
     have h0 : (⟨e₀, Submodule.mem_top⟩ : A.domain) = 0 :=

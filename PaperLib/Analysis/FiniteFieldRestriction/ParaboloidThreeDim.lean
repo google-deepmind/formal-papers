@@ -61,6 +61,11 @@ over finite fields $F$ of odd characteristic in which $-1$ is not a square:
 * `FiniteFieldRestriction.paraboloidExt_zmod3_four`,
   `FiniteFieldRestriction.exists_isotropicLine_paraboloidExt_counterexample`: nontrivial `ZMod 3`
   witness and necessity counterexample for `¬ IsSquare (-1)`.
+
+## References
+
+* Doowon Koh, *Restriction estimates for the flat disks over finite fields*, arXiv:2208.07784
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

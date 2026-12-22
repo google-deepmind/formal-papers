@@ -35,6 +35,11 @@ together with the Eiermann–Ernst (2001) nested orthogonal minimal-residual sin
   `Submodule.orthogonal_starProjection_sub_starProjection`,
   `Submodule.norm_sub_starProjection_succ_eq_vecSubspaceSin_mul`,
   `Submodule.norm_sub_starProjection_eq_prod_vecSubspaceSin`.
+
+## References
+
+* Nunzio Dimola, Alessandro Coclite, Paolo Zunino, *Neural Preconditioning via Krylov Subspace
+  Geometry*, arXiv:2507.15452 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -221,7 +226,7 @@ theorem norm_sub_starProjection_succ_eq_vecSubspaceSin_mul (W : ℕ → Submodul
 theorem norm_sub_starProjection_eq_prod_vecSubspaceSin (W : ℕ → Submodule 𝕜 E)
     (hW : Monotone W) (hW0 : W 0 = ⊥) [∀ j, (W j).HasOrthogonalProjection] (r₀ : E) (j : ℕ) :
     ‖r₀ - (W j).starProjection r₀‖ =
-      (∏ i : Fin j, (W (i.1 + 1)).vecSubspaceSin (r₀ - (W i.1).starProjection r₀)) * ‖r₀‖ := by
+      (∏ i : Fin j, (W (i.val + 1)).vecSubspaceSin (r₀ - (W i.val).starProjection r₀)) * ‖r₀‖ := by
   induction j with
   | zero => simp [hW0]
   | succ j ih =>

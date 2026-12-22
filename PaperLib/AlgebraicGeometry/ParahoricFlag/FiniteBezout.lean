@@ -7,16 +7,16 @@ public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 public import TauCeti.RingTheory.Ideal.MinimalPrime.Finite
 
 import Mathlib.Data.Nat.Choose.Sum
+import TauCeti.RingTheory.MvPolynomial.Finrank
 
 /-!
 # Graded Hilbert Functions and Exact Affine Bézout Bound
 
-This module establishes the graded Hilbert-function lower bounds (`finrank_homogeneousSubmodule`,
-`finrank_quotientPiece_prime_ge`, `finrank_quotientPiece_biInf_ge`) and the exact affine Bézout
-bound (`card_minimalPrimes_le_bezout`): using `finrank_quotientPiece_span_singleton_add`,
-transcendence bases, and a pure `ℕ` iterated-sum argument, the number of minimal primes of a
-complete intersection of degrees `δ 0, …, δ (t - 1)` in `Localization.Away u` is bounded by
-`∏ j, δ j`.
+This module establishes the graded Hilbert-function lower bounds (`finrank_quotientPiece_prime_ge`,
+`finrank_quotientPiece_biInf_ge`) and the exact affine Bézout bound
+(`card_minimalPrimes_le_bezout`): using `finrank_quotientPiece_span_singleton_add`, transcendence
+bases, and a pure `ℕ` iterated-sum argument, the number of minimal primes of a complete
+intersection of degrees `δ 0, …, δ (t - 1)` in `Localization.Away u` is bounded by `∏ j, δ j`.
 -/
 
 public section
@@ -35,188 +35,6 @@ universe u
 section Bezout
 
 variable {k : Type u} [Field k]
-
-private theorem finite_homogeneousSubmodule (d n : ℕ) :
-    Module.Finite k (homogeneousSubmodule (Fin d) k n) :=
-  Module.Finite.iff_fg.mpr (MvPolynomial.homogeneousSubmodule_fg (R := k) (σ := Fin d) n)
-
-private theorem finrank_homogeneousSubmodule_zero (d : ℕ) :
-    Module.finrank k (homogeneousSubmodule (Fin d) k 0) = 1 := by
-  let e : k ≃ₗ[k] homogeneousSubmodule (Fin d) k 0 :=
-    { toFun := fun c => ⟨C c, isHomogeneous_C _ c⟩
-      invFun := fun p => p.1.coeff 0
-      map_add' := fun a b => Subtype.ext (map_add C a b)
-      map_smul' := fun r a => Subtype.ext (by simp [Algebra.smul_def])
-      left_inv := fun c => by simp [coeff_C]
-      right_inv := fun ⟨p, hp⟩ => Subtype.ext (by
-        have hp0 : homogeneousComponent 0 p = p := homogeneousComponent_eq_self hp
-        rw [homogeneousComponent_zero] at hp0
-        exact hp0) }
-  rw [← e.finrank_eq, Module.finrank_self]
-
-private theorem isHomogeneous_rename {σ τ : Type*} (f : σ → τ) {p : MvPolynomial σ k} {n : ℕ}
-    (hp : p.IsHomogeneous n) : (rename f p).IsHomogeneous n := by
-  classical
-  intro s hs
-  rw [p.as_sum, map_sum, coeff_sum] at hs
-  obtain ⟨t, ht, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hs
-  rw [rename_monomial, coeff_monomial] at hne
-  split_ifs at hne with heq
-  · subst heq
-    have htd : t.degree = n := by
-      rw [Finsupp.degree_eq_weight_one]
-      exact hp (mem_support_iff.mp ht)
-    change (Finsupp.weight fun _ => 1) (Finsupp.mapDomain f t) = n
-    rw [← Finsupp.degree_eq_weight_one]
-    change (Finsupp.mapDomain f t).sum (fun _ m => m) = n
-    rw [Finsupp.sum_mapDomain_index (fun _ => rfl) (fun _ _ _ => rfl)]
-    exact htd
-  · exact absurd rfl hne
-
-/-- The degree-`n` homogeneous piece of `k[X₀, …, X_m]` has dimension `Nat.choose (n + m) m`. -/
-theorem finrank_homogeneousSubmodule (m n : ℕ) :
-    Module.finrank k (homogeneousSubmodule (Fin (m + 1)) k n) = (n + m).choose m := by
-  induction m generalizing n with
-  | zero =>
-    have hmon : ∀ c : k, C c * (X (0 : Fin 1) : MvPolynomial (Fin 1) k) ^ n =
-        monomial (Finsupp.single 0 n) c := fun c => by
-      rw [monomial_eq]; simp
-    let e : k ≃ₗ[k] homogeneousSubmodule (Fin 1) k n :=
-      { toFun := fun c => ⟨C c * X 0 ^ n, by
-          have := (isHomogeneous_C (Fin 1) c).mul (isHomogeneous_X_pow (0 : Fin 1) n)
-          simpa using this⟩
-        invFun := fun p => p.1.coeff (Finsupp.single 0 n)
-        map_add' := fun a b => Subtype.ext (by
-          change C (a + b) * X 0 ^ n = C a * X 0 ^ n + C b * X 0 ^ n
-          rw [map_add, add_mul])
-        map_smul' := fun r a => Subtype.ext (by simp [Algebra.smul_def, mul_assoc])
-        left_inv := fun c => by
-          change (C c * (X (0 : Fin 1) : MvPolynomial (Fin 1) k) ^ n).coeff (Finsupp.single 0 n) = c
-          simp [hmon, coeff_monomial]
-        right_inv := fun ⟨p, hp⟩ => Subtype.ext (by
-          change C (p.coeff (Finsupp.single 0 n)) * X 0 ^ n = p
-          ext s
-          rw [hmon, coeff_monomial]
-          by_cases hs : s = Finsupp.single 0 n
-          · simp [hs]
-          · rw [ite_eq_right (Ne.symm hs)]
-            refine (hp.coeff_eq_zero ?_).symm
-            intro hdeg
-            apply hs
-            refine Finsupp.ext fun j => ?_
-            fin_cases j
-            simp [← hdeg, Finsupp.degree_eq_sum]) }
-    rw [← e.finrank_eq, Module.finrank_self, add_zero, Nat.choose_zero_right]
-  | succ m ih =>
-    induction n with
-    | zero =>
-      rw [finrank_homogeneousSubmodule_zero, zero_add, Nat.choose_self]
-    | succ n ihn =>
-      have _ : Module.Finite k (homogeneousSubmodule (Fin (m + 2)) k (1 + n)) :=
-        finite_homogeneousSubmodule (m + 2) (1 + n)
-      have hreg : IsLeftRegular (X (0 : Fin (m + 2)) : MvPolynomial (Fin (m + 2)) k) :=
-        mul_right_injective₀ (X_ne_zero 0)
-      have hadd := finrank_quotientPiece_span_singleton_add
-        (homogeneousSubmodule (Fin (m + 2)) k) (isHomogeneous_X k (0 : Fin (m + 2))) hreg n
-      rw [Nat.add_comm 1 n] at hadd
-      let φ : MvPolynomial (Fin (m + 2)) k →ₐ[k] MvPolynomial (Fin (m + 1)) k :=
-        aeval (Fin.cons 0 X)
-      have hφ_surj : Function.Surjective φ := fun p =>
-        ⟨rename Fin.succ p, by
-          simp only [φ, aeval_rename]
-          change aeval X p = p
-          simp⟩
-      have hφ_ker : RingHom.ker φ =
-          Ideal.span {(X (0 : Fin (m + 2)) : MvPolynomial (Fin (m + 2)) k)} := by
-        apply le_antisymm
-        · intro p hp
-          have hsub_mem : ∀ q : MvPolynomial (Fin (m + 2)) k,
-              q - rename Fin.succ (φ q) ∈ Ideal.span {X (0 : Fin (m + 2))} := by
-            intro q
-            induction q using MvPolynomial.induction_on with
-            | C c => simp [φ]
-            | add a b ha hb =>
-              have h := Ideal.add_mem _ ha hb
-              convert h using 1
-              simp only [map_add]
-              ring
-            | mul_X a j ha =>
-              refine Fin.cases ?_ (fun j' => ?_) j
-              · simp only [map_mul, φ, aeval_X, Fin.cons_zero, mul_zero, map_zero, sub_zero]
-                exact Ideal.mul_mem_left _ _ (Ideal.subset_span rfl)
-              · have h := Ideal.mul_mem_right (X j'.succ) _ ha
-                convert h using 1
-                simp only [map_mul, φ, aeval_X, Fin.cons_succ, rename_X]
-                ring
-          have h0 : φ p = 0 := hp
-          simpa [h0] using hsub_mem p
-        · rw [Ideal.span_singleton_le_iff_mem, RingHom.mem_ker]
-          simp [φ]
-      let eQuot : (MvPolynomial (Fin (m + 2)) k ⧸
-            Ideal.span {(X (0 : Fin (m + 2)) : MvPolynomial (Fin (m + 2)) k)}) ≃ₐ[k]
-          MvPolynomial (Fin (m + 1)) k :=
-        (Ideal.quotientEquivAlgOfEq k hφ_ker.symm).trans
-          (Ideal.quotientKerAlgEquivOfSurjective hφ_surj)
-      have hpiece : (quotientPiece (homogeneousSubmodule (Fin (m + 2)) k)
-          (Ideal.span {(X (0 : Fin (m + 2)) : MvPolynomial (Fin (m + 2)) k)}) (n + 1)).map
-            eQuot.toLinearMap =
-          homogeneousSubmodule (Fin (m + 1)) k (n + 1) := by
-        apply le_antisymm
-        · rintro _ ⟨_, hpq, rfl⟩
-          obtain ⟨p, hp, rfl⟩ := (mem_quotientPiece_iff _ _).mp hpq
-          change φ p ∈ homogeneousSubmodule (Fin (m + 1)) k (n + 1)
-          rw [mem_homogeneousSubmodule] at hp ⊢
-          intro s hs
-          rw [p.as_sum, map_sum, coeff_sum] at hs
-          obtain ⟨t, ht_supp, ht_ne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hs
-          have ht_deg : t.degree = n + 1 := by
-            rw [Finsupp.degree_eq_weight_one]
-            exact hp (mem_support_iff.mp ht_supp)
-          have hmon : φ (monomial t (p.coeff t)) =
-              if t 0 = 0 then
-                monomial (Finsupp.equivFunOnFinite.symm (t ∘ Fin.succ)) (p.coeff t)
-              else 0 := by
-            dsimp only [φ]
-            rw [monomial_eq, map_mul, algHom_C, Finsupp.prod_fintype _ _ (by simp), map_prod,
-              Fin.prod_univ_succ]
-            simp only [map_pow, aeval_X, Fin.cons_zero, Fin.cons_succ]
-            by_cases h0 : t 0 = 0
-            · rw [ite_eq_left h0, h0, pow_zero, one_mul, monomial_eq,
-                Finsupp.prod_fintype _ _ (by simp)]
-              simp
-            · rw [ite_eq_right h0, zero_pow h0, zero_mul, mul_zero]
-          rw [hmon] at ht_ne
-          by_cases h0 : t 0 = 0
-          · rw [ite_eq_left h0, coeff_monomial] at ht_ne
-            split_ifs at ht_ne with heq
-            · subst heq
-              change (Finsupp.weight fun _ => 1)
-                (Finsupp.equivFunOnFinite.symm (t ∘ Fin.succ)) = n + 1
-              rw [← Finsupp.degree_eq_weight_one, Finsupp.degree_eq_sum]
-              have hsum := congrArg id ht_deg
-              rw [Finsupp.degree_eq_sum, Fin.sum_univ_succ, h0, zero_add] at hsum
-              simpa using hsum
-            · exact absurd rfl ht_ne
-          · simp [h0] at ht_ne
-        · intro q hq
-          refine ⟨Ideal.Quotient.mk _ (rename Fin.succ q),
-            mk_mem_quotientPiece _ _ (by
-              rw [mem_homogeneousSubmodule] at hq ⊢
-              exact isHomogeneous_rename Fin.succ hq), ?_⟩
-          change φ (rename Fin.succ q) = q
-          simp only [φ, aeval_rename]
-          change aeval X q = q
-          simp
-      have hdim_q : Module.finrank k (quotientPiece (homogeneousSubmodule (Fin (m + 2)) k)
-          (Ideal.span {X (0 : Fin (m + 2))}) (n + 1)) = (n + 1 + m).choose m := by
-        rw [← eQuot.toLinearEquiv.finrank_map_eq, hpiece, ih]
-      rw [hdim_q, ihn] at hadd
-      rw [← hadd, add_comm]
-      have hch := Nat.choose_succ_succ (n + m + 1) m
-      have h1 : n + m + 1 + 1 = n + 1 + (m + 1) := by omega
-      have h2 : n + m + 1 = n + 1 + m := by omega
-      have h3 : n + (m + 1) = n + 1 + m := by omega
-      rw [← h1, hch, h2, h3, add_comm]
 
 /-- A homogeneous prime ideal `P` of `k[X₀, …, X_M]` with
 `ringKrullDim (k[X] ⧸ P) ≥ m + 1` has Hilbert function bounded below by `Nat.choose (n + m) m`. -/
@@ -321,17 +139,17 @@ theorem finrank_quotientPiece_prime_ge {M m : ℕ}
     exact (Nat.cast_inj (R := Cardinal.{u})).mp h2.symm
   let e_t : Fin s ≃ t := (Finite.equivFinOfCardEq hts).symm
   let pick : Fin (m + 1) → Fin (M + 1) := fun j =>
-    (ht_sub (e_t ⟨j.1, by omega⟩).2).choose
+    (ht_sub (e_t ⟨j.val, by omega⟩).property).choose
   have hpick : ∀ j : Fin (m + 1),
-      Ideal.Quotient.mk P.toIdeal (X (pick j)) = (e_t ⟨j.1, by omega⟩ : S) := fun j =>
-    (ht_sub (e_t ⟨j.1, by omega⟩).2).choose_spec
+      Ideal.Quotient.mk P.toIdeal (X (pick j)) = (e_t ⟨j.val, by omega⟩ : S) := fun j =>
+    (ht_sub (e_t ⟨j.val, by omega⟩).property).choose_spec
   have hind : AlgebraicIndependent k (fun j : Fin (m + 1) =>
       Ideal.Quotient.mk P.toIdeal (X (pick j))) := by
     have hfn : (fun j : Fin (m + 1) => Ideal.Quotient.mk P.toIdeal (X (pick j))) =
-        ((↑) : t → S) ∘ (fun j : Fin (m + 1) => e_t ⟨j.1, by omega⟩) :=
+        ((↑) : t → S) ∘ (fun j : Fin (m + 1) => e_t ⟨j.val, by omega⟩) :=
       funext hpick
     rw [hfn]
-    refine AlgebraicIndependent.comp ht_tb.1 (fun j : Fin (m + 1) => e_t ⟨j.1, by omega⟩)
+    refine AlgebraicIndependent.comp ht_tb.1 (fun j : Fin (m + 1) => e_t ⟨j.val, by omega⟩)
       fun j₁ j₂ h => ?_
     have h1 := e_t.injective h
     exact Fin.ext (congrArg (Fin.val (n := s)) h1)
@@ -341,21 +159,24 @@ theorem finrank_quotientPiece_prime_ge {M m : ℕ}
   let φ_n : homogeneousSubmodule (Fin (m + 1)) k n →ₗ[k]
       quotientPiece (homogeneousSubmodule (Fin (M + 1)) k) P.toIdeal n :=
     (φ.toLinearMap.domRestrict (homogeneousSubmodule (Fin (m + 1)) k n)).codRestrict _ fun p => by
-      have hcomm : φ p.1 = Ideal.Quotient.mk P.toIdeal (rename pick p.1) := by
+      have hcomm : φ p.val = Ideal.Quotient.mk P.toIdeal (rename pick p.val) := by
         have h : φ = (Ideal.Quotient.mkₐ k P.toIdeal).comp (rename pick) := by
           ext j; simp [φ]
-        exact AlgHom.congr_fun h p.1
-      change φ p.1 ∈ _
+        exact AlgHom.congr_fun h p.val
+      change φ p.val ∈ _
       rw [hcomm]
       exact mk_mem_quotientPiece _ _
-        (isHomogeneous_rename pick ((mem_homogeneousSubmodule _ _).mp p.2))
+        (((mem_homogeneousSubmodule _ _).mp p.property).rename_isHomogeneous (f := pick))
   have hφn_inj : Function.Injective φ_n := fun a b h =>
     Subtype.ext (hφ_inj (congrArg Subtype.val h))
   have _ : Module.Finite k (homogeneousSubmodule (Fin (M + 1)) k n) :=
-    finite_homogeneousSubmodule (M + 1) n
+    TauCeti.homogeneousSubmodule_moduleFinite n
   have _ : Module.Finite k (homogeneousSubmodule (Fin (m + 1)) k n) :=
-    finite_homogeneousSubmodule (m + 1) n
-  rw [← finrank_homogeneousSubmodule (k := k) m n]
+    TauCeti.homogeneousSubmodule_moduleFinite n
+  have hfin_m : Module.finrank k (homogeneousSubmodule (Fin (m + 1)) k n) = (n + m).choose m := by
+    rw [TauCeti.finrank_homogeneousSubmodule_eq_multichoose, Fintype.card_fin, Nat.multichoose_eq,
+      show m + 1 + n - 1 = n + m by omega, Nat.choose_symm_add]
+  rw [← hfin_m]
   exact LinearMap.finrank_le_finrank_of_injective hφn_inj
 
 /-- For a finite set `S` of pairwise incomparable homogeneous primes of `k[X₀, …, X_M]`, each
@@ -381,7 +202,7 @@ theorem finrank_quotientPiece_biInf_ge {M m : ℕ}
       intro Q hQ
       obtain ⟨hQP, hQS⟩ := Finset.mem_erase.mp hQ
       have hnotle : ¬ Q.toIdeal ≤ P.toIdeal := fun hle => hQP (hincomp Q hQS P hP hle)
-      rw [IsConcreteLE.not_le_iff_exists] at hnotle
+      rw [not_le_iff_exists_mem_notMem] at hnotle
       obtain ⟨f, hfQ, hfP⟩ := hnotle
       have hex : ∃ d, homogeneousComponent d f ∉ P.toIdeal := by
         by_contra hall
@@ -393,29 +214,29 @@ theorem finrank_quotientPiece_biInf_ge {M m : ℕ}
       exact ⟨d, homogeneousComponent d f, homogeneousComponent_isHomogeneous d f,
         homogeneousComponent_mem_of_mem Q.isHomogeneous hfQ d, hdP⟩
     choose dQ vQ hvQ_hom hvQ_Q hvQ_P using heach
-    refine ⟨∑ Q ∈ (S.erase P).attach, dQ Q.1 Q.2,
-      ∏ Q ∈ (S.erase P).attach, vQ Q.1 Q.2, ?_, ?_, ?_⟩
-    · refine IsHomogeneous.prod _ _ _ fun Q _ => hvQ_hom Q.1 Q.2
+    refine ⟨∑ Q ∈ (S.erase P).attach, dQ Q.val Q.property,
+      ∏ Q ∈ (S.erase P).attach, vQ Q.val Q.property, ?_, ?_, ?_⟩
+    · refine IsHomogeneous.prod _ _ _ fun Q _ => hvQ_hom Q.val Q.property
     · intro hmem
       obtain ⟨Q, _, hQmem⟩ := ((hprime P hP).prod_mem_iff).mp hmem
-      exact hvQ_P Q.1 Q.2 hQmem
+      exact hvQ_P Q.val Q.property hQmem
     · intro Q hQS hQP
       have hQmem : ⟨Q, Finset.mem_erase.mpr ⟨hQP, hQS⟩⟩ ∈ (S.erase P).attach :=
         Finset.mem_attach _ _
       rw [← Finset.mul_prod_erase _ _ hQmem]
       exact Ideal.mul_mem_right _ _ (hvQ_Q Q (Finset.mem_erase.mpr ⟨hQP, hQS⟩))
   choose dP uP huP_hom huP_notP huP_Q using hiso
-  let A := S.attach.sup fun P => dP P.1 P.2
+  let A := S.attach.sup fun P => dP P.val P.property
   refine ⟨A, fun n => ?_⟩
   let J := ⨅ P ∈ S, P.toIdeal
-  have hnot_all : ∀ P : {P // P ∈ S}, ∃ i : Fin (M + 1), X i ∉ P.1.toIdeal := fun P => by
+  have hnot_all : ∀ P : {P // P ∈ S}, ∃ i : Fin (M + 1), X i ∉ P.val.toIdeal := fun P => by
     by_contra hall
     push Not at hall
-    have hle_irr : idealOfVars (Fin (M + 1)) k ≤ P.1.toIdeal := by
+    have hle_irr : idealOfVars (Fin (M + 1)) k ≤ P.val.toIdeal := by
       rw [idealOfVars, Ideal.span_le]
       rintro _ ⟨i, rfl⟩
       exact hall i
-    have _ := hprime P.1 P.2
+    have _ := hprime P.val P.property
     have hker_cc : RingHom.ker (constantCoeff (R := k) (σ := Fin (M + 1))) =
         idealOfVars (Fin (M + 1)) k := by
       apply le_antisymm
@@ -440,33 +261,35 @@ theorem finrank_quotientPiece_biInf_ge {M m : ℕ}
     have hmax : (idealOfVars (Fin (M + 1)) k).IsMaximal := by
       rw [← hker_cc]
       exact RingHom.ker_isMaximal_of_surjective _ (fun c => ⟨C c, by simp⟩)
-    have heq : idealOfVars (Fin (M + 1)) k = P.1.toIdeal :=
-      hmax.eq_of_le (hprime P.1 P.2).ne_top hle_irr
-    have _ : P.1.toIdeal.IsMaximal := heq ▸ hmax
-    let _ : Field (MvPolynomial (Fin (M + 1)) k ⧸ P.1.toIdeal) :=
-      Ideal.Quotient.field P.1.toIdeal
-    have h0 := hdim P.1 P.2
+    have heq : idealOfVars (Fin (M + 1)) k = P.val.toIdeal :=
+      hmax.eq_of_le (hprime P.val P.property).ne_top hle_irr
+    have _ : P.val.toIdeal.IsMaximal := heq ▸ hmax
+    let _ : Field (MvPolynomial (Fin (M + 1)) k ⧸ P.val.toIdeal) :=
+      Ideal.Quotient.field P.val.toIdeal
+    have h0 := hdim P.val P.property
     rw [ringKrullDim_eq_zero_of_field] at h0
     have hm0 : m + 1 ≤ 0 := by exact_mod_cast h0
     omega
   choose iP hiP using hnot_all
   let pad : ∀ P : {P // P ∈ S}, MvPolynomial (Fin (M + 1)) k := fun P =>
-    uP P.1 P.2 * X (iP P) ^ (A - dP P.1 P.2)
+    uP P.val P.property * X (iP P) ^ (A - dP P.val P.property)
   have hpad_hom : ∀ P : {P // P ∈ S}, (pad P).IsHomogeneous A := fun P => by
-    have hle : dP P.1 P.2 ≤ A := Finset.le_sup (f := fun Q : {Q // Q ∈ S} => dP Q.1 Q.2)
+    have hle : dP P.val P.property ≤ A := Finset.le_sup (f :=
+        fun Q : {Q // Q ∈ S} => dP Q.val Q.property)
       (Finset.mem_attach _ P)
-    have h := (huP_hom P.1 P.2).mul (isHomogeneous_X_pow (iP P) (A - dP P.1 P.2))
+    have h := (huP_hom P.val P.property).mul (isHomogeneous_X_pow (iP P) (A - dP P.val P.property))
     rwa [Nat.add_sub_of_le hle] at h
-  have hpad_notP : ∀ P : {P // P ∈ S}, pad P ∉ P.1.toIdeal := fun P => by
-    have _ := hprime P.1 P.2
-    exact (hprime P.1 P.2).mul_notMem (huP_notP P.1 P.2)
-      (fun hpow => hiP P ((hprime P.1 P.2).mem_of_pow_mem _ hpow))
-  have hpad_Q : ∀ (P : {P // P ∈ S}) (Q : {Q // Q ∈ S}), Q ≠ P → pad P ∈ Q.1.toIdeal :=
-    fun P Q hQP => Ideal.mul_mem_right _ _ (huP_Q P.1 P.2 Q.1 Q.2 (fun h => hQP (Subtype.ext h)))
+  have hpad_notP : ∀ P : {P // P ∈ S}, pad P ∉ P.val.toIdeal := fun P => by
+    have _ := hprime P.val P.property
+    exact (hprime P.val P.property).mul_notMem (huP_notP P.val P.property)
+      (fun hpow => hiP P ((hprime P.val P.property).mem_of_pow_mem _ hpow))
+  have hpad_Q : ∀ (P : {P // P ∈ S}) (Q : {Q // Q ∈ S}), Q ≠ P → pad P ∈ Q.val.toIdeal :=
+    fun P Q hQP => Ideal.mul_mem_right _ _ (huP_Q P.val P.property Q.val Q.property (fun h => hQP
+        (Subtype.ext h)))
   let μ : ∀ P : {P // P ∈ S},
-      (MvPolynomial (Fin (M + 1)) k ⧸ P.1.toIdeal) →ₗ[k]
+      (MvPolynomial (Fin (M + 1)) k ⧸ P.val.toIdeal) →ₗ[k]
         (MvPolynomial (Fin (M + 1)) k ⧸ J) := fun P =>
-    (Submodule.liftQ P.1.toIdeal
+    (Submodule.liftQ P.val.toIdeal
       ((Submodule.mkQ J).comp (LinearMap.mulLeft (MvPolynomial (Fin (M + 1)) k) (pad P)))
       (fun f hf => by
         rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
@@ -476,22 +299,22 @@ theorem finrank_quotientPiece_biInf_ge {M m : ℕ}
         intro Q
         rw [Ideal.mem_iInf]
         intro hQ
-        by_cases hQP : Q = P.1
+        by_cases hQP : Q = P.val
         · subst hQP; exact Ideal.mul_mem_left _ _ hf
         · exact Ideal.mul_mem_right _ _
             (hpad_Q P ⟨Q, hQ⟩ (fun h => hQP (congrArg Subtype.val h))))).restrictScalars k
   let μ_n : ∀ P : {P // P ∈ S},
-      quotientPiece (homogeneousSubmodule (Fin (M + 1)) k) P.1.toIdeal n →ₗ[k]
+      quotientPiece (homogeneousSubmodule (Fin (M + 1)) k) P.val.toIdeal n →ₗ[k]
         quotientPiece (homogeneousSubmodule (Fin (M + 1)) k) J (n + A) := fun P =>
     ((μ P).domRestrict _).codRestrict _ fun x => by
-      obtain ⟨f, hf, hfx⟩ := (mem_quotientPiece_iff _ _).mp x.2
+      obtain ⟨f, hf, hfx⟩ := (mem_quotientPiece_iff _ _).mp x.property
       dsimp only [LinearMap.domRestrict_apply]
       rw [← hfx]
       change Ideal.Quotient.mk J (pad P * f) ∈ _
       rw [add_comm n A]
       exact mk_mem_quotientPiece _ _ ((hpad_hom P).mul hf)
   let Φ : (∀ P : {P // P ∈ S},
-      quotientPiece (homogeneousSubmodule (Fin (M + 1)) k) P.1.toIdeal n) →ₗ[k]
+      quotientPiece (homogeneousSubmodule (Fin (M + 1)) k) P.val.toIdeal n) →ₗ[k]
       quotientPiece (homogeneousSubmodule (Fin (M + 1)) k) J (n + A) :=
     ∑ P : {P // P ∈ S}, (μ_n P).comp (LinearMap.proj P)
   have hΦ_inj : Function.Injective Φ := by
@@ -499,38 +322,39 @@ theorem finrank_quotientPiece_biInf_ge {M m : ℕ}
     intro v hv
     ext P
     have hvJ :
-        (∑ Q : {Q // Q ∈ S}, (μ Q (v Q).1 : MvPolynomial (Fin (M + 1)) k ⧸ J)) = 0 := by
+        (∑ Q : {Q // Q ∈ S}, (μ Q (v Q).val : MvPolynomial (Fin (M + 1)) k ⧸ J)) = 0 := by
       have := congrArg Subtype.val hv
       simpa [Φ, μ_n] using this
     let projP : (MvPolynomial (Fin (M + 1)) k ⧸ J) →+*
-        (MvPolynomial (Fin (M + 1)) k ⧸ P.1.toIdeal) :=
-      Ideal.Quotient.factor (biInf_le (fun Q : HomogeneousIdeal _ => Q.toIdeal) P.2)
+        (MvPolynomial (Fin (M + 1)) k ⧸ P.val.toIdeal) :=
+      Ideal.Quotient.factor (biInf_le (fun Q : HomogeneousIdeal _ => Q.toIdeal) P.property)
     have hvP := congrArg projP hvJ
     rw [map_sum, map_zero] at hvP
-    have hsingle : ∀ Q : {Q // Q ∈ S}, Q ≠ P → projP (μ Q (v Q).1) = 0 := fun Q hQP => by
-      obtain ⟨f, hf⟩ := Ideal.Quotient.mk_surjective (v Q).1
+    have hsingle : ∀ Q : {Q // Q ∈ S}, Q ≠ P → projP (μ Q (v Q).val) = 0 := fun Q hQP => by
+      obtain ⟨f, hf⟩ := Ideal.Quotient.mk_surjective (v Q).val
       rw [← hf]
-      change Ideal.Quotient.mk P.1.toIdeal (pad Q * f) = 0
+      change Ideal.Quotient.mk P.val.toIdeal (pad Q * f) = 0
       exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mul_mem_right _ _ (hpad_Q Q P hQP.symm))
     rw [Finset.sum_eq_single P (fun Q _ hQP => hsingle Q hQP) (by simp)] at hvP
-    obtain ⟨f, hf⟩ := Ideal.Quotient.mk_surjective (v P).1
+    obtain ⟨f, hf⟩ := Ideal.Quotient.mk_surjective (v P).val
     rw [← hf] at hvP
-    change Ideal.Quotient.mk P.1.toIdeal (pad P * f) = 0 at hvP
+    change Ideal.Quotient.mk P.val.toIdeal (pad P * f) = 0 at hvP
     rw [Ideal.Quotient.eq_zero_iff_mem] at hvP
-    have hfP : f ∈ P.1.toIdeal := ((hprime P.1 P.2).mem_or_mem hvP).resolve_left (hpad_notP P)
+    have hfP : f ∈ P.val.toIdeal :=
+        ((hprime P.val P.property).mem_or_mem hvP).resolve_left (hpad_notP P)
     rw [← hf]
     exact Ideal.Quotient.eq_zero_iff_mem.mpr hfP
   have _ : ∀ d, Module.Finite k (homogeneousSubmodule (Fin (M + 1)) k d) :=
-    fun d => finite_homogeneousSubmodule (M + 1) d
+    fun d => TauCeti.homogeneousSubmodule_moduleFinite d
   have hle := LinearMap.finrank_le_finrank_of_injective hΦ_inj
   rw [Module.finrank_pi_fintype] at hle
   calc S.card * (n + m).choose m
       = ∑ _P : {P // P ∈ S}, (n + m).choose m := by simp
     _ ≤ ∑ P : {P // P ∈ S},
-          Module.finrank k (quotientPiece (homogeneousSubmodule (Fin (M + 1)) k) P.1.toIdeal n) :=
+          Module.finrank k (quotientPiece (homogeneousSubmodule (Fin (M + 1)) k) P.val.toIdeal n) :=
         Finset.sum_le_sum fun P _ => by
-          have _ := hprime P.1 P.2
-          exact finrank_quotientPiece_prime_ge P.1 (hdim P.1 P.2) n
+          have _ := hprime P.val P.property
+          exact finrank_quotientPiece_prime_ge P.val (hdim P.val P.property) n
     _ ≤ Module.finrank k (quotientPiece (homogeneousSubmodule (Fin (M + 1)) k) J (n + A)) := hle
 
 private def partialSum (f : ℕ → ℕ) (N : ℕ) : ℕ :=
@@ -731,8 +555,8 @@ private noncomputable def localizationQuotPresentation {M t : ℕ}
     intro a
     obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective a
     obtain ⟨⟨p, m⟩, hx⟩ := IsLocalization.mk'_surjective (.powers u) x
-    obtain ⟨n, hn⟩ := m.2
-    change u ^ n = m.1 at hn
+    obtain ⟨n, hn⟩ := m.property
+    change u ^ n = m.val at hn
     refine ⟨rename Fin.castSucc p * X (Fin.last M) ^ n, ?_⟩
     rw [map_mul, map_pow, hφ_cast]
     have hXlast : φ (X (Fin.last M)) = Ideal.Quotient.mk I invU := by simp [φ, gen]
@@ -821,9 +645,9 @@ theorem card_minimalPrimes_le_bezout {M t : ℕ} (ht : t ≤ M)
     (u : MvPolynomial (Fin M) k) (g : Fin t → MvPolynomial (Fin M) k)
     (δ : Fin t → ℕ) (hδ_deg : ∀ j, (g j).totalDegree ≤ δ j)
     (hdim : ∀ j : Fin (t + 1),
-      ringKrullDim (Localization.Away u ⧸ Ideal.span (Set.range fun i : Fin j.1 =>
-        algebraMap (MvPolynomial (Fin M) k) (Localization.Away u) (g ⟨i.1, by omega⟩))) ≤
-        ((M - j.1 : ℕ) : WithBot ℕ∞)) :
+      ringKrullDim (Localization.Away u ⧸ Ideal.span (Set.range fun i : Fin j.val =>
+        algebraMap (MvPolynomial (Fin M) k) (Localization.Away u) (g ⟨i.val, by omega⟩))) ≤
+        ((M - j.val : ℕ) : WithBot ℕ∞)) :
     Nat.card (minimalPrimes (Localization.Away u ⧸ Ideal.span (Set.range fun i : Fin t =>
       algebraMap (MvPolynomial (Fin M) k) (Localization.Away u) (g i)))) ≤
       ∏ j : Fin t, δ j := by
@@ -831,7 +655,7 @@ theorem card_minimalPrimes_le_bezout {M t : ℕ} (ht : t ≤ M)
   let R := MvPolynomial (Fin M) k
   let L := Localization.Away u
   let Ij : ∀ j : Fin (t + 1), Ideal L := fun j =>
-    Ideal.span (Set.range fun i : Fin j.1 => algebraMap R L (g ⟨i.1, by omega⟩))
+    Ideal.span (Set.range fun i : Fin j.val => algebraMap R L (g ⟨i.val, by omega⟩))
   let Aj : ∀ j : Fin (t + 1), Type u := fun j => L ⧸ Ij j
   have hAt_eq : (L ⧸ Ideal.span (Set.range fun i : Fin t => algebraMap R L (g i))) ≃+*
       Aj (Fin.last t) :=
@@ -888,7 +712,7 @@ theorem card_minimalPrimes_le_bezout {M t : ℕ} (ht : t ≤ M)
     exact Ideal.Quotient.isNoetherianRing (Ij j)
   let pull : ∀ j : Fin (t + 1), Ideal (Aj j) →
       HomogeneousIdeal (homogeneousSubmodule (Fin (M + 1)) k) := fun j Q =>
-    homogIdeal 0 (Q.comap ((Ideal.Quotient.mk (Ij j)).comp (algebraMap R L)))
+    Ideal.homogenization (Q.comap ((Ideal.Quotient.mk (Ij j)).comp (algebraMap R L))) 0
   have hpull_inj : ∀ j : Fin (t + 1), Set.InjOn (pull j) (minimalPrimes (Aj j)) := by
     intro j Q₁ hQ₁ Q₂ hQ₂ heq
     have h1 := homogIdeal_injective (k := k) 0 (congrArg HomogeneousIdeal.toIdeal heq)
@@ -919,10 +743,10 @@ theorem card_minimalPrimes_le_bezout {M t : ℕ} (ht : t ≤ M)
     intro hP
     exact P.isHomogeneous d (Ideal.mem_iInf.mp (Ideal.mem_iInf.mp hF P) hP)
   have hdim_min : ∀ (j : Fin (t + 1)) (Q : Ideal (Aj j)), Q ∈ minimalPrimes (Aj j) →
-      ringKrullDim (Aj j ⧸ Q) = ((M - j.1 : ℕ) : WithBot ℕ∞) := by
+      ringKrullDim (Aj j ⧸ Q) = ((M - j.val : ℕ) : WithBot ℕ∞) := by
     intro j Q hQ
-    let Pj := localizationQuotPresentation (k := k) u (fun i : Fin j.1 => g ⟨i.1, by omega⟩)
-    have hPj_dim : Pj.dimension = M - j.1 := by
+    let Pj := localizationQuotPresentation (k := k) u (fun i : Fin j.val => g ⟨i.val, by omega⟩)
+    have hPj_dim : Pj.dimension = M - j.val := by
       simp only [Algebra.Presentation.dimension, Nat.card_fin]
       omega
     have h1 := Pj.ringKrullDim_quotient_of_mem_minimalPrimes (hPj_dim.symm ▸ hdim j) hQ
@@ -936,12 +760,13 @@ theorem card_minimalPrimes_le_bezout {M t : ℕ} (ht : t ≤ M)
     intro j P hP hmem
     have hP' := (Set.Finite.mem_toFinset _).mp hP
     obtain ⟨Q, hQ, rfl⟩ := hP'
-    rw [mem_homogIdeal_iff_of_isHomogeneous 0 _ (hGj_hom j), hGj_dehom j, Ideal.mem_comap] at hmem
+    rw [HomogeneousIdeal.mem_iff, Ideal.mem_homogenization_iff_of_isHomogeneous (hGj_hom j),
+      hGj_dehom j, Ideal.mem_comap] at hmem
     let π : Aj j.castSucc →+* Aj j.succ :=
       Ideal.Quotient.factor (Ideal.span_mono (by
         rintro _ ⟨i, rfl⟩
-        have hi : i.1 < j.1 := by simpa only [Fin.val_castSucc] using i.2
-        exact ⟨⟨i.1, by simp only [Fin.val_succ]; omega⟩, rfl⟩))
+        have hi : i.val < j.val := by simpa only [Fin.val_castSucc] using i.isLt
+        exact ⟨⟨i.val, by simp only [Fin.val_succ]; omega⟩, rfl⟩))
     have hkerπ : RingHom.ker π ≤ Q := by
       intro x hx
       obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective x
@@ -950,16 +775,16 @@ theorem card_minimalPrimes_le_bezout {M t : ℕ} (ht : t ≤ M)
       have hsub : Ij j.succ ≤ Q.comap (Ideal.Quotient.mk (Ij j.castSucc)) := by
         rw [Ideal.span_le]
         rintro _ ⟨i, rfl⟩
-        by_cases hi : i.1 < j.1
-        · change Ideal.Quotient.mk (Ij j.castSucc) (algebraMap R L (g ⟨i.1, _⟩)) ∈ Q
-          have hmem_span : algebraMap R L (g ⟨i.1, by omega⟩) ∈ Ij j.castSucc :=
-            Ideal.subset_span ⟨⟨i.1, by simpa using hi⟩, rfl⟩
+        by_cases hi : i.val < j.val
+        · change Ideal.Quotient.mk (Ij j.castSucc) (algebraMap R L (g ⟨i.val, _⟩)) ∈ Q
+          have hmem_span : algebraMap R L (g ⟨i.val, by omega⟩) ∈ Ij j.castSucc :=
+            Ideal.subset_span ⟨⟨i.val, by simpa using hi⟩, rfl⟩
           rw [Ideal.Quotient.eq_zero_iff_mem.mpr hmem_span]
           exact Q.zero_mem
-        · have hi2 : i.1 < j.1 + 1 := by simpa only [Fin.val_succ] using i.2
-          have hij : i.1 = j.1 := by omega
-          have heq : (⟨i.1, by omega⟩ : Fin t) = j := Fin.ext hij
-          change Ideal.Quotient.mk (Ij j.castSucc) (algebraMap R L (g ⟨i.1, _⟩)) ∈ Q
+        · have hi2 : i.val < j.val + 1 := by simpa only [Fin.val_succ] using i.isLt
+          have hij : i.val = j.val := by omega
+          have heq : (⟨i.val, by omega⟩ : Fin t) = j := Fin.ext hij
+          change Ideal.Quotient.mk (Ij j.castSucc) (algebraMap R L (g ⟨i.val, _⟩)) ∈ Q
           rw [heq]
           exact hmem
       exact hsub hx
@@ -978,7 +803,7 @@ theorem card_minimalPrimes_le_bezout {M t : ℕ} (ht : t ≤ M)
       ringKrullDim_le_of_surjective factorQ hfactor_surj
     rw [hdim_min j.castSucc Q hQ] at hdim_le
     have hcontra := hdim_le.trans (hdim j.succ)
-    have hnat : M - j.1 ≤ M - (j.1 + 1) := by exact_mod_cast hcontra
+    have hnat : M - j.val ≤ M - (j.val + 1) := by exact_mod_cast hcontra
     omega
   have hJj_step : ∀ j : Fin t, Jj j.castSucc ⊔ Ideal.span {Gj j} ≤ Jj j.succ := by
     intro j
@@ -988,8 +813,8 @@ theorem card_minimalPrimes_le_bezout {M t : ℕ} (ht : t ≤ M)
       let π : Aj j.castSucc →+* Aj j.succ :=
         Ideal.Quotient.factor (Ideal.span_mono (by
           rintro _ ⟨i, rfl⟩
-          have hi : i.1 < j.1 := by simpa only [Fin.val_castSucc] using i.2
-          exact ⟨⟨i.1, by simp only [Fin.val_succ]; omega⟩, rfl⟩))
+          have hi : i.val < j.val := by simpa only [Fin.val_castSucc] using i.isLt
+          exact ⟨⟨i.val, by simp only [Fin.val_succ]; omega⟩, rfl⟩))
       have hQ1_prime : (Q'.comap π).IsPrime := Ideal.IsPrime.comap π (hK := hQ'.1.1)
       obtain ⟨Q, hQ, hQle⟩ := Ideal.exists_minimalPrimes_le (I := (⊥ : Ideal (Aj j.castSucc)))
         (J := Q'.comap π) (by exact bot_le)
@@ -1001,16 +826,17 @@ theorem card_minimalPrimes_le_bezout {M t : ℕ} (ht : t ≤ M)
     · rw [Ideal.span_singleton_le_iff_mem]
       refine Ideal.mem_iInf.mpr fun P' => Ideal.mem_iInf.mpr fun hP' => ?_
       obtain ⟨Q', hQ', rfl⟩ := (Set.Finite.mem_toFinset _).mp hP'
-      rw [mem_homogIdeal_iff_of_isHomogeneous 0 _ (hGj_hom j), hGj_dehom j, Ideal.mem_comap]
+      rw [HomogeneousIdeal.mem_iff, Ideal.mem_homogenization_iff_of_isHomogeneous (hGj_hom j),
+        hGj_dehom j, Ideal.mem_comap]
       change Ideal.Quotient.mk (Ij j.succ) (algebraMap R L (g j)) ∈ Q'
       have hmemI : algebraMap R L (g j) ∈ Ij j.succ :=
-        Ideal.subset_span ⟨⟨j.1, by simp [Fin.val_succ]⟩, rfl⟩
+        Ideal.subset_span ⟨⟨j.val, by simp [Fin.val_succ]⟩, rfl⟩
       rw [Ideal.Quotient.eq_zero_iff_mem.mpr hmemI]
       exact Q'.zero_mem
   let hj : ∀ j : Fin (t + 1), ℕ → ℕ := fun j n =>
     Module.finrank k (quotientPiece (homogeneousSubmodule (Fin (M + 1)) k) (Jj j) n)
   have _ : ∀ n, Module.Finite k (homogeneousSubmodule (Fin (M + 1)) k n) :=
-    fun n => finite_homogeneousSubmodule (M + 1) n
+    fun n => TauCeti.homogeneousSubmodule_moduleFinite n
   have hstep_ineq : ∀ (j : Fin t) (N : ℕ),
       partialSum (hj j.succ) N ≤ shiftSum (δ j) (hj j.castSucc) N := by
     intro j N
@@ -1077,12 +903,15 @@ theorem card_minimalPrimes_le_bezout {M t : ℕ} (ht : t ≤ M)
       simp only [Submodule.mem_map, mem_quotientPiece_iff]
       rfl
     dsimp only [hj]
-    rw [← hmap0, ← finrank_homogeneousSubmodule (k := k) M n]
+    have hfin_M : Module.finrank k (homogeneousSubmodule (Fin (M + 1)) k n) = (n + M).choose M :=
+      by rw [TauCeti.finrank_homogeneousSubmodule_eq_multichoose, Fintype.card_fin,
+          Nat.multichoose_eq, show M + 1 + n - 1 = n + M by omega, Nat.choose_symm_add]
+    rw [← hmap0, ← hfin_M]
     exact Submodule.finrank_map_le (Ideal.Quotient.mkₐ k (Jj 0)).toLinearMap _
   have hiter : ∀ (j : ℕ) (hj_le : j ≤ t) (N : ℕ),
       partialSum^[j] (hj ⟨j, Nat.lt_succ_of_le hj_le⟩) N ≤
-        (∏ i : Fin j, δ ⟨i.1, by omega⟩) *
-          (N + (∑ i : Fin j, δ ⟨i.1, by omega⟩) + M).choose M := by
+        (∏ i : Fin j, δ ⟨i.val, by omega⟩) *
+          (N + (∑ i : Fin j, δ ⟨i.val, by omega⟩) + M).choose M := by
     intro j
     induction j with
     | zero =>
@@ -1102,19 +931,19 @@ theorem card_minimalPrimes_le_bezout {M t : ℕ} (ht : t ≤ M)
       dsimp only [shiftSum]
       calc ∑ r ∈ Finset.range (δ jf), partialSum^[j] (hj jf.castSucc) (N + r)
           ≤ ∑ r ∈ Finset.range (δ jf),
-              (∏ i : Fin j, δ ⟨i.1, by omega⟩) *
-                (N + r + (∑ i : Fin j, δ ⟨i.1, by omega⟩) + M).choose M :=
+              (∏ i : Fin j, δ ⟨i.val, by omega⟩) *
+                (N + r + (∑ i : Fin j, δ ⟨i.val, by omega⟩) + M).choose M :=
             Finset.sum_le_sum fun r _ => ih (by omega) (N + r)
         _ ≤ ∑ _r ∈ Finset.range (δ jf),
-              (∏ i : Fin j, δ ⟨i.1, by omega⟩) *
-                (N + (∑ i : Fin (j + 1), δ ⟨i.1, by omega⟩) + M).choose M := by
+              (∏ i : Fin j, δ ⟨i.val, by omega⟩) *
+                (N + (∑ i : Fin (j + 1), δ ⟨i.val, by omega⟩) + M).choose M := by
             refine Finset.sum_le_sum fun r hr => Nat.mul_le_mul_left _ (Nat.choose_le_choose M ?_)
             have hr' : r < δ jf := Finset.mem_range.mp hr
             rw [Fin.sum_univ_castSucc]
             simp only [Fin.val_castSucc, Fin.val_last, jf] at hr' ⊢
             omega
-        _ = (∏ i : Fin (j + 1), δ ⟨i.1, by omega⟩) *
-              (N + (∑ i : Fin (j + 1), δ ⟨i.1, by omega⟩) + M).choose M := by
+        _ = (∏ i : Fin (j + 1), δ ⟨i.val, by omega⟩) *
+              (N + (∑ i : Fin (j + 1), δ ⟨i.val, by omega⟩) + M).choose M := by
             rw [Finset.sum_const, Finset.card_range, smul_eq_mul, Fin.prod_univ_castSucc]
             simp only [Fin.val_castSucc, Fin.val_last, jf]
             ring
@@ -1128,14 +957,15 @@ theorem card_minimalPrimes_le_bezout {M t : ℕ} (ht : t ≤ M)
     intro P₁ hP₁ P₂ hP₂ hle
     obtain ⟨Q₁, hQ₁, rfl⟩ := (Set.Finite.mem_toFinset _).mp hP₁
     obtain ⟨Q₂, hQ₂, rfl⟩ := (Set.Finite.mem_toFinset _).mp hP₂
-    have hmap := Ideal.map_mono (f := TauCeti.dehomogenize (R := k) 0) hle
+    have hmap :=
+      Ideal.map_mono (f := RingHomClass.toRingHom (TauCeti.dehomogenize (R := k) 0)) hle
     dsimp only [pull] at hmap
-    simp only [map_dehomogenize_homogIdeal] at hmap
+    simp only [Ideal.map_dehomogenize_homogenization] at hmap
     have hL_le : Q₁.comap (Ideal.Quotient.mk (Ij (Fin.last t))) ≤
         Q₂.comap (Ideal.Quotient.mk (Ij (Fin.last t))) := by
       intro y hy
       obtain ⟨⟨p, m⟩, rfl⟩ := IsLocalization.mk'_surjective (.powers u) y
-      have hmul : algebraMap R L p = algebraMap R L m.1 * IsLocalization.mk' L p m :=
+      have hmul : algebraMap R L p = algebraMap R L m.val * IsLocalization.mk' L p m :=
         (IsLocalization.mk'_spec' L p m).symm
       have hp1 : p ∈ Q₁.comap ((Ideal.Quotient.mk (Ij (Fin.last t))).comp (algebraMap R L)) := by
         change Ideal.Quotient.mk (Ij (Fin.last t)) (algebraMap R L p) ∈ Q₁
@@ -1143,7 +973,7 @@ theorem card_minimalPrimes_le_bezout {M t : ℕ} (ht : t ≤ M)
         exact Q₁.mul_mem_left _ hy
       have hp2 : Ideal.Quotient.mk (Ij (Fin.last t)) (algebraMap R L p) ∈ Q₂ := hmap hp1
       rw [hmul, map_mul] at hp2
-      have hunit : IsUnit (Ideal.Quotient.mk (Ij (Fin.last t)) (algebraMap R L m.1)) :=
+      have hunit : IsUnit (Ideal.Quotient.mk (Ij (Fin.last t)) (algebraMap R L m.val)) :=
         (IsLocalization.map_units L m).map _
       obtain ⟨v, hv⟩ := hunit.exists_left_inv
       have hres := Q₂.mul_mem_left v hp2
@@ -1184,8 +1014,8 @@ theorem card_minimalPrimes_le_bezout {M t : ℕ} (ht : t ≤ M)
             obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective z
             obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective x
             obtain ⟨⟨p, m⟩, hy⟩ := IsLocalization.mk'_surjective (.powers u) y
-            obtain ⟨n, hn⟩ := m.2
-            change u ^ n = m.1 at hn
+            obtain ⟨n, hn⟩ := m.property
+            change u ^ n = m.val at hn
             have hspec : y * algebraMap R L (u ^ n) = algebraMap R L p := by
               rw [← hy, mul_comm, hn]
               exact IsLocalization.mk'_spec' L p m

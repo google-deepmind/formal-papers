@@ -37,6 +37,11 @@ fixed-point-free (FPF) involutions in finite symmetric groups under strong Bruha
   `Equiv.Perm.FPFInvolutionBruhat.equivPerfectMatching`,
   `Equiv.Perm.FPFInvolutionBruhat.card_eq_doubleFactorial`,
   `Equiv.Perm.FPFInvolutionBruhat.ellHatFPF_strictMono`, and `Order.rankGenPoly`.
+
+## References
+
+* Michael Coopman, Zachary Hamaker, *Involutions under Bruhat order and labeled Motzkin paths*,
+  arXiv:2106.06021 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

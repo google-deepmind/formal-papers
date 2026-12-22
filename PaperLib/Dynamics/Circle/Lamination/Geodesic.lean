@@ -34,6 +34,12 @@ over the projective boundary `OnePoint ℝ` (`UpperHalfPlane.idealGeodesicBetwee
   `UpperHalfPlane.idealGeodesic_infty_coe`, `UpperHalfPlane.idealGeodesic_coe_coe`,
   `UpperHalfPlane.instIsIdealGeodesicParametrization`: complete hyperbolic geodesics in
   `UpperHalfPlane` parametrized by `Symm2 (OnePoint ℝ)`.
+
+## References
+
+* John C. Mayer, Michael J. Moorman, Gabriel B. Quijano, Matthew C. Williams, *Counting
+  Rotational Sets for Laminations of the Unit Disk from First Principles*, arXiv:2309.11660
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -298,11 +304,11 @@ theorem idealGeodesicBetween_symm (ξ₁ ξ₂ : OnePoint ℝ) :
 /-- Complete hyperbolic geodesic in `UpperHalfPlane` connecting an unordered pair `p` of distinct
 ideal boundary points on `OnePoint ℝ` ($\widehat{\mathbb{R}} = \mathbb{R} \cup \{\infty\}$). -/
 noncomputable def idealGeodesic (p : Symm2 (OnePoint ℝ)) : Set UpperHalfPlane :=
-  Sym2.lift ⟨idealGeodesicBetween, idealGeodesicBetween_symm⟩ p.1
+  Sym2.lift ⟨idealGeodesicBetween, idealGeodesicBetween_symm⟩ p.val
 
 /-- Definitional equality for `UpperHalfPlane.idealGeodesic`. -/
 lemma idealGeodesic_def (p : Symm2 (OnePoint ℝ)) :
-    idealGeodesic p = Sym2.lift ⟨idealGeodesicBetween, idealGeodesicBetween_symm⟩ p.1 := rfl
+    idealGeodesic p = Sym2.lift ⟨idealGeodesicBetween, idealGeodesicBetween_symm⟩ p.val := rfl
 
 /-- Evaluation of `UpperHalfPlane.idealGeodesic` on an explicit distinct pair `Symm2.mkOfNe h`. -/
 @[simp, grind =] theorem idealGeodesic_mkOfNe {ξ₁ ξ₂ : OnePoint ℝ} (h : ξ₁ ≠ ξ₂) :

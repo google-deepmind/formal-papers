@@ -38,6 +38,8 @@ Operator-kernel and exchange-energy foundations on spin-position $L^2$ spaces:
   **2** (1986), no. 1–2, 119–213.
 * V. Bach, *Error bound for the Hartree–Fock energy of atoms and molecules*, Comm. Math. Phys.
   **147** (1992), no. 3, 527–548.
+* Heinz Siedentop, *On Csanyi's and Arias' Functional for Ground States Energy of Multi-Particle
+  Fermion Systems: Asymptotics*, arXiv:2603.15301 (2026) (source licensed under CC0 1.0).
 -/
 
 public section

@@ -7,6 +7,7 @@ module
 public import PaperLib.Analysis.SpecialFunctions.Polygamma
 public import TauCeti.Probability.Distributions.Gaussian.ChiSquared
 
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -82,6 +83,12 @@ laws occur precisely when `0 < ν`.
   `ProbabilityTheory.neg_div_two_notMem_integrableExpSet_id_logChiSquaredMeasure`, and
   `ProbabilityTheory.neg_one_half_notMem_integrableExpSet_id_logChiSquaredMeasure_one`: positive
   non-vacuity and boundary sharpness witnesses.
+
+## References
+
+* Yuto Miyatake, Kaoru Irie, Takeru Matsuda, *Quantifying uncertainty in the numerical
+  integration of evolution equations based on Bayesian isotonic regression*, arXiv:2411.08338
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -230,7 +237,7 @@ theorem integrable_logChiSquaredMeasure_iff (ν : ℝ) {g : ℝ → E} :
     Integrable g (logChiSquaredMeasure ν) ↔
       Integrable (fun x ↦ logChiSquaredPDFReal ν x • g x) := by
   rw [logChiSquaredMeasure_def, funext (logChiSquaredPDF_def ν)]
-  exact TauCeti.Probability.integrable_withDensity_ofReal_iff
+  exact TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
     (measurable_logChiSquaredPDFReal ν).aemeasurable
     (ae_of_all _ (logChiSquaredPDFReal_nonneg ν))
 
@@ -239,7 +246,7 @@ Lebesgue integral on `ℝ`. -/
 theorem integral_logChiSquaredMeasure_eq (ν : ℝ) (g : ℝ → E) :
     ∫ x, g x ∂logChiSquaredMeasure ν = ∫ x, logChiSquaredPDFReal ν x • g x := by
   rw [logChiSquaredMeasure_def, funext (logChiSquaredPDF_def ν)]
-  exact TauCeti.Probability.integral_withDensity_ofReal
+  exact TauCeti.MeasureTheory.integral_withDensity_ofReal
     (measurable_logChiSquaredPDFReal ν).aemeasurable
     (ae_of_all _ (logChiSquaredPDFReal_nonneg ν)) g
 
@@ -252,15 +259,15 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 /-- Any random variable with law `logChiSquaredMeasure ν` admits a Lebesgue density. -/
 theorem hasPDF_of_hasLaw_logChiSquaredMeasure {ν : ℝ} (hX : HasLaw X (logChiSquaredMeasure ν) P) :
     HasPDF X P :=
-  TauCeti.Probability.hasPDF_of_hasLaw_withDensity (measurable_logChiSquaredPDF ν).aemeasurable
-    (by simpa only [logChiSquaredMeasure_def] using hX)
+  HasLaw.hasPDF (by simpa only [logChiSquaredMeasure_def] using hX)
+    (measurable_logChiSquaredPDF ν).aemeasurable
 
 /-- The Lebesgue density of a random variable with law `logChiSquaredMeasure ν` is
 `logChiSquaredPDF ν` almost everywhere. -/
 theorem pdf_eq_logChiSquaredPDF_of_hasLaw_logChiSquaredMeasure {ν : ℝ}
     (hX : HasLaw X (logChiSquaredMeasure ν) P) : pdf X P =ᵐ[volume] logChiSquaredPDF ν :=
-  TauCeti.Probability.pdf_eq_of_hasLaw_withDensity (measurable_logChiSquaredPDF ν).aemeasurable
-    (by simpa only [logChiSquaredMeasure_def] using hX)
+  HasLaw.pdf_eq (by simpa only [logChiSquaredMeasure_def] using hX)
+    (measurable_logChiSquaredPDF ν).aemeasurable
 
 /-- The Radon–Nikodym derivative of `logChiSquaredMeasure ν` with respect to Lebesgue measure is
 `logChiSquaredPDF ν`. -/
@@ -681,17 +688,6 @@ private lemma hasDerivAt_cgf_logChiSquaredMeasure {ν t : ℝ} (hν : 0 < ν) (h
   filter_upwards [Ioi_mem_nhds ht] with u hu
   exact cgf_id_logChiSquaredMeasure hν hu
 
-private lemma real_digamma_one_half :
-    Real.digamma (1 / 2) = -2 * Real.log 2 - Real.eulerMascheroniConstant := by
-  apply Complex.ofReal_injective
-  have hc := Complex.digamma_one_half
-  have hcast : ((1 / 2 : ℝ) : ℂ) = (1 / 2 : ℂ) := by norm_num
-  have hlog2 : Complex.log 2 = (Real.log 2 : ℂ) := by
-    simp
-  rw [← Complex.digamma_ofReal, hcast, hc, hlog2]
-  push_cast
-  ring
-
 /-- **Mean of `logChiSquaredMeasure ν`.** For `0 < ν`,
 `∫ x, x ∂logChiSquaredMeasure ν = digamma (ν / 2) + log 2`. -/
 theorem integral_id_logChiSquaredMeasure {ν : ℝ} (hν : 0 < ν) :
@@ -705,7 +701,7 @@ theorem integral_id_logChiSquaredMeasure {ν : ℝ} (hν : 0 < ν) :
 `-γ - log 2`, where `γ` is the Euler–Mascheroni constant. -/
 theorem integral_id_logChiSquaredMeasure_one :
     ∫ x, x ∂logChiSquaredMeasure 1 = -Real.eulerMascheroniConstant - Real.log 2 := by
-  rw [integral_id_logChiSquaredMeasure zero_lt_one, real_digamma_one_half]
+  rw [integral_id_logChiSquaredMeasure zero_lt_one, Real.digamma_one_half]
   ring
 
 /-- At two degrees of freedom (`ν = 2`), the mean of `logChiSquaredMeasure 2` equals

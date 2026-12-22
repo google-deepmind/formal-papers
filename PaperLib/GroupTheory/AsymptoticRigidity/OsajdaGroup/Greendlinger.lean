@@ -6,11 +6,12 @@ import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Finset.Max
 import Mathlib.Data.Fintype.Card
+import Mathlib.Data.List.Rotate
 import Mathlib.Data.List.TakeDrop
 import Mathlib.Tactic.Group
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Ring
+import TauCeti.GroupTheory.FreeGroup.Conjugacy.Basic
 
 /-!
 # Graphical Greendlinger Theorem, Vertex Potentials, and Cyclic Diagram Reduction
@@ -40,8 +41,8 @@ from the pure-arc decomposition in `MapCurvature`:
   theorem and length lower bound for null-homotopic cyclically reduced words.
 * `Group.exists_vertex_eval`, `Group.potential_pow_φ`, `Group.card_face_darts_on_geodesic_le`:
   group-valued vertex potential and half-perimeter bound along geodesic boundary segments.
-* `Group.rotList`, `Group.rotateStart`, `Group.exists_reduced_spurFree_of_isConj`: cyclic word
-  rotations and face-count-preserving cyclic reduction of `ThetaDiagram P`.
+* `Group.rotateStart`, `Group.exists_reduced_spurFree_of_isConj`: starting-dart rotation and
+  face-count-preserving cyclic reduction of `ThetaDiagram P`.
 -/
 
 @[expose] public section
@@ -155,9 +156,9 @@ theorem pureArc_ext_cyclic_walk (D : ThetaDiagram P) (hred : D.IsReduced)
         (D.M.φ ^ ((s + k) % D.boundaryWord.length)) D.dStart =
           D.M.α ((D.M.φ ^ (A.len - 1 - k)) A.start)) ∧
       (∀ k : Fin A.len,
-        D.boundaryWord[(s + k.1) % D.boundaryWord.length]'(Nat.mod_lt _
+        D.boundaryWord[(s + k.val) % D.boundaryWord.length]'(Nat.mod_lt _
           (by rw [D.boundaryWord_length]; exact cycleLen_pos D.M.φ D.dStart)) =
-          (walkWord (P.lbl (D.rel f hf)) q)[k.1]'(by simp)) := by
+          (walkWord (P.lbl (D.rel f hf)) q)[k.val]'(by simp)) := by
   have hL : 1 ≤ A.len := A.len_pos
   set N := cycleLen D.M.φ D.dStart
   have hN_pos : 0 < N := cycleLen_pos D.M.φ D.dStart
@@ -199,12 +200,12 @@ theorem pureArc_ext_cyclic_walk (D : ThetaDiagram P) (hred : D.IsReduced)
       hs_eq]
     exact hopp_pow k hk
   refine ⟨s, q, hs_lt, hqw, hqr, hdart, fun k ↦ ?_⟩
-  rw [D.boundaryWord_getElem, hdart k.1 k.2, D.lbl_α]
+  rw [D.boundaryWord_getElem, hdart k.val k.isLt, D.lbl_α]
   have hrev := walkWord_walkRev (P.lbl_symm (D.rel f hf))
     (D.isGraphWalk_faceWalk f hf A.start A.start_mem A.len)
   have hfw := D.walkWord_faceWalk f hf A.start A.start_mem A.len
   have hqw_eq : walkWord (P.lbl (D.rel f hf)) q =
-      invWord ((List.finRange A.len).map fun i ↦ D.lbl ((D.M.φ ^ i.1) A.start)) := by
+      invWord ((List.finRange A.len).map fun i ↦ D.lbl ((D.M.φ ^ i.val) A.start)) := by
     dsimp only [q]; rw [hrev, hfw]
   simp only [hqw_eq, invWord_def, List.getElem_reverse, List.getElem_map, List.getElem_finRange,
     List.length_map, List.length_finRange, Fin.cast_mk]
@@ -325,8 +326,8 @@ theorem greendlinger_theorem (P : GraphicalPresentation S) (hK : 6 ≤ P.smallCa
         (starts t₁ + j₁) % w.length = (starts t₂ + j₂) % w.length →
         t₁ = t₂ ∧ j₁ = j₂) ∧
       (∀ (t : Fin k) (j : Fin (lens t)),
-        w[(starts t + j.1) % w.length]'(Nat.mod_lt _ (List.length_pos_iff.mpr hne)) =
-          (walkWord (P.lbl r) (q t))[j.1]'(by simp)) ∧
+        w[(starts t + j.val) % w.length]'(Nat.mod_lt _ (List.length_pos_iff.mpr hne)) =
+          (walkWord (P.lbl r) (q t))[j.val]'(by simp)) ∧
       (P.smallCancFactor - (5 - k)) * P.girth r ≤ P.smallCancFactor * ∑ t : Fin k, lens t := by
   classical
   obtain ⟨D, hbd, hred, hns⟩ := exists_reduced_thetaDiagram P hne hcr hnull
@@ -334,15 +335,15 @@ theorem greendlinger_theorem (P : GraphicalPresentation S) (hK : 6 ≤ P.smallCa
     greendlinger_exterior_arcs D hred hns hK
   let k := E.card
   let e : Fin k ≃ E := (Fintype.equivFinOfCardEq (Fintype.card_coe E)).symm
-  let lens : Fin k → ℕ := fun t ↦ (arcs (e t).1).len
+  let lens : Fin k → ℕ := fun t ↦ (arcs (e t).val).len
   choose starts q hspec using fun t : Fin k ↦
-    pureArc_ext_cyclic_walk D hred f hf (arcs (e t).1) ((hEmem (e t).1).mp (e t).2)
+    pureArc_ext_cyclic_walk D hred f hf (arcs (e t).val) ((hEmem (e t).val).mp (e t).property)
   have hk_le : k ≤ 5 := le_trans (by
     have h1 : E.card ≤ (Finset.univ : Finset (Fin m)).card := Finset.card_le_univ E
     simpa using h1) hm5
   have hsum_eq : ∑ t : Fin k, lens t = ∑ r ∈ E, (arcs r).len := by
     rw [← Finset.sum_coe_sort E (fun r ↦ (arcs r).len)]
-    exact Equiv.sum_comp e (fun r : E ↦ (arcs r.1).len)
+    exact Equiv.sum_comp e (fun r : E ↦ (arcs r.val).len)
   have hdisj : ∀ (t₁ t₂ : Fin k) (j₁ j₂ : ℕ), j₁ < lens t₁ → j₂ < lens t₂ →
       (starts t₁ + j₁) % w.length = (starts t₂ + j₂) % w.length →
       t₁ = t₂ ∧ j₁ = j₂ := fun t₁ t₂ j₁ j₂ hj₁ hj₂ hmod ↦ by
@@ -350,14 +351,14 @@ theorem greendlinger_theorem (P : GraphicalPresentation S) (hK : 6 ≤ P.smallCa
     have hdart_eq : (D.M.φ ^ ((starts t₁ + j₁) % D.boundaryWord.length)) D.dStart =
         (D.M.φ ^ ((starts t₂ + j₂) % D.boundaryWord.length)) D.dStart := by rw [hmod]
     rw [(hspec t₁).2.2.2.1 j₁ hj₁, (hspec t₂).2.2.2.1 j₂ hj₂] at hdart_eq
-    have h1 : lens t₁ - 1 - j₁ < (arcs (e t₁).1).len := by dsimp only [lens] at hj₁ ⊢; omega
-    have h2 : lens t₂ - 1 - j₂ < (arcs (e t₂).1).len := by dsimp only [lens] at hj₂ ⊢; omega
-    have ⟨heq_r, heq_j⟩ := hinj (e t₁).1 (e t₂).1 (lens t₁ - 1 - j₁)
+    have h1 : lens t₁ - 1 - j₁ < (arcs (e t₁).val).len := by dsimp only [lens] at hj₁ ⊢; omega
+    have h2 : lens t₂ - 1 - j₂ < (arcs (e t₂).val).len := by dsimp only [lens] at hj₂ ⊢; omega
+    have ⟨heq_r, heq_j⟩ := hinj (e t₁).val (e t₂).val (lens t₁ - 1 - j₁)
       (lens t₂ - 1 - j₂) h1 h2 (D.M.α.injective hdart_eq)
     have ht_eq : t₁ = t₂ := e.injective (Subtype.ext heq_r)
     subst ht_eq; exact ⟨rfl, by omega⟩
   refine ⟨D.rel f hf, k, starts, lens, q, hE_pos, hk_le,
-    fun t ↦ ⟨hbd ▸ (hspec t).1, (arcs (e t).1).len_pos⟩,
+    fun t ↦ ⟨hbd ▸ (hspec t).1, (arcs (e t).val).len_pos⟩,
     fun t ↦ ⟨(hspec t).2.1, (hspec t).2.2.1⟩, hdisj, fun t j ↦ ?_, ?_⟩
   · subst hbd; exact (hspec t).2.2.2.2 j
   · have hgirth : P.girth (D.rel f hf) ≤ D.faceLen f := D.girth_le_faceLen hred.1 f hf
@@ -383,7 +384,7 @@ variable {S : Type} {P : GraphicalPresentation S}
 /-- Helper: `M.σ.SameCycle` descends to `(M.deleteEdge d).σ.SameCycle` and reflects back. -/
 private lemma deleteEdge_σ_sameCycle_iff (M : CombMap) (d : M.Dart)
     (x y : (M.deleteEdge d).Dart) :
-    (M.deleteEdge d).σ.SameCycle x y ↔ M.σ.SameCycle x.1.1 y.1.1 := by
+    (M.deleteEdge d).σ.SameCycle x y ↔ M.σ.SameCycle x.val.val y.val.val := by
   let ad : {w : M.Dart // w ≠ d} := ⟨M.α d, M.α_no_fix d⟩
   let e : (M.deleteEdge d).Dart ≃ {z : {w : M.Dart // w ≠ d} // z ≠ ad} :=
     Equiv.subtypeEquivRight fun _ ↦
@@ -406,7 +407,7 @@ private lemma deleteEdge_σ_sameCycle_iff (M : CombMap) (d : M.Dart)
 /-- Helper: face word read along the `φ`-cycle of `d` in `M`. -/
 private noncomputable def mapFaceWord (M : CombMap) (lbl : M.Dart → S × Bool)
     (d : M.Dart) : List (S × Bool) :=
-  (List.finRange (cycleLen M.φ d)).map fun i ↦ lbl ((M.φ ^ i.1) d)
+  (List.finRange (cycleLen M.φ d)).map fun i ↦ lbl ((M.φ ^ i.val) d)
 
 /-- Telescoping a vertex potential along `k` consecutive steps of `M.φ`. -/
 theorem potential_pow_φ (M : CombMap) (lbl : M.Dart → S × Bool)
@@ -414,7 +415,7 @@ theorem potential_pow_φ (M : CombMap) (lbl : M.Dart → S × Bool)
     (hψ : ∀ d : M.Dart, ψ (vertOf M (M.α d)) = ψ (vertOf M d) * P.mkQuot (evalLetter (lbl d)))
     (d : M.Dart) (k : ℕ) :
     ψ (vertOf M ((M.φ ^ k) d)) =
-      ψ (vertOf M d) * P.evalGroup ((List.finRange k).map fun i ↦ lbl ((M.φ ^ i.1) d)) := by
+      ψ (vertOf M d) * P.evalGroup ((List.finRange k).map fun i ↦ lbl ((M.φ ^ i.val) d)) := by
   induction k with
   | zero => simp
   | succ k ih =>
@@ -464,36 +465,36 @@ private lemma mem_pair_of_closed (M : CombMap) (hiso : IsEmpty M.Iso) (hconn : M
 /-- Deleting an edge preserves `φ`-iterations and `cycleLen` on faces disjoint from
 `{faceOf M d, faceOf M (M.α d)}`. -/
 theorem deleteEdge_untouched_face_pow (M : CombMap) (d : M.Dart)
-    (x : (M.deleteEdge d).Dart) (h1 : faceOf M x.1.1 ≠ faceOf M d)
-    (h2 : faceOf M x.1.1 ≠ faceOf M (M.α d)) :
-    (∀ k : ℕ, (((M.deleteEdge d).φ ^ k) x).1.1 = (M.φ ^ k) x.1.1) ∧
-    cycleLen (M.deleteEdge d).φ x = cycleLen M.φ x.1.1 := by
-  have hpow : ∀ k : ℕ, (((M.deleteEdge d).φ ^ k) x).1.1 = (M.φ ^ k) x.1.1 := fun k ↦ by
+    (x : (M.deleteEdge d).Dart) (h1 : faceOf M x.val.val ≠ faceOf M d)
+    (h2 : faceOf M x.val.val ≠ faceOf M (M.α d)) :
+    (∀ k : ℕ, (((M.deleteEdge d).φ ^ k) x).val.val = (M.φ ^ k) x.val.val) ∧
+    cycleLen (M.deleteEdge d).φ x = cycleLen M.φ x.val.val := by
+  have hpow : ∀ k : ℕ, (((M.deleteEdge d).φ ^ k) x).val.val = (M.φ ^ k) x.val.val := fun k ↦ by
     induction k with
     | zero => rfl
     | succ k ih =>
       rw [pow_succ', Equiv.Perm.mul_apply, pow_succ', Equiv.Perm.mul_apply, ← ih]
       exact deleteEdge_φ_eq_of_ne M d _
-        (fun h ↦ h1 (by rw [← faceOf_pow_φ M k x.1.1, ← ih, ← faceOf_φ M, h]))
-        (fun h ↦ h2 (by rw [← faceOf_pow_φ M k x.1.1, ← ih, ← faceOf_φ M, h]))
-  have hcl : cycleLen (M.deleteEdge d).φ x = cycleLen M.φ x.1.1 := by
-    have hle1 : cycleLen (M.deleteEdge d).φ x ≤ cycleLen M.φ x.1.1 := by
+        (fun h ↦ h1 (by rw [← faceOf_pow_φ M k x.val.val, ← ih, ← faceOf_φ M, h]))
+        (fun h ↦ h2 (by rw [← faceOf_pow_φ M k x.val.val, ← ih, ← faceOf_φ M, h]))
+  have hcl : cycleLen (M.deleteEdge d).φ x = cycleLen M.φ x.val.val := by
+    have hle1 : cycleLen (M.deleteEdge d).φ x ≤ cycleLen M.φ x.val.val := by
       by_contra hgt
-      exact cycleLen_minimal (M.deleteEdge d).φ x (cycleLen_pos M.φ x.1.1) (by omega)
-        (Subtype.ext (Subtype.ext ((hpow _).trans (pow_cycleLen M.φ x.1.1))))
-    have hle2 : cycleLen M.φ x.1.1 ≤ cycleLen (M.deleteEdge d).φ x := by
+      exact cycleLen_minimal (M.deleteEdge d).φ x (cycleLen_pos M.φ x.val.val) (by omega)
+        (Subtype.ext (Subtype.ext ((hpow _).trans (pow_cycleLen M.φ x.val.val))))
+    have hle2 : cycleLen M.φ x.val.val ≤ cycleLen (M.deleteEdge d).φ x := by
       by_contra hgt
-      exact cycleLen_minimal M.φ x.1.1 (cycleLen_pos (M.deleteEdge d).φ x) (by omega)
-        ((hpow _).symm.trans (congrArg (fun z : (M.deleteEdge d).Dart ↦ z.1.1)
+      exact cycleLen_minimal M.φ x.val.val (cycleLen_pos (M.deleteEdge d).φ x) (by omega)
+        ((hpow _).symm.trans (congrArg (fun z : (M.deleteEdge d).Dart ↦ z.val.val)
           (pow_cycleLen (M.deleteEdge d).φ x)))
     omega
   exact ⟨hpow, hcl⟩
 
 /-- Helper: deleting an edge preserves `mapFaceWord` on untouched faces. -/
 private lemma deleteEdge_untouched_face_word (M : CombMap) (d : M.Dart) (lbl : M.Dart → S × Bool)
-    (x : (M.deleteEdge d).Dart) (h1 : faceOf M x.1.1 ≠ faceOf M d)
-    (h2 : faceOf M x.1.1 ≠ faceOf M (M.α d)) :
-    mapFaceWord (M.deleteEdge d) (fun z ↦ lbl z.1.1) x = mapFaceWord M lbl x.1.1 := by
+    (x : (M.deleteEdge d).Dart) (h1 : faceOf M x.val.val ≠ faceOf M d)
+    (h2 : faceOf M x.val.val ≠ faceOf M (M.α d)) :
+    mapFaceWord (M.deleteEdge d) (fun z ↦ lbl z.val.val) x = mapFaceWord M lbl x.val.val := by
   obtain ⟨hpow, hcl⟩ := deleteEdge_untouched_face_pow M d x h1 h2
   unfold mapFaceWord; rw [hcl]
   exact List.ext_getElem (by simp) fun i _ _ ↦ by
@@ -587,7 +588,7 @@ private lemma exists_vertex_eval_aux :
           have h1 : Fintype.card M'.Dart = Fintype.card (M.deleteEdge d).Dart := rfl
           have := deleteEdge_card_dart M d; omega
         have hex_ext : ∃ x₀ : M'.Dart,
-            faceOf M x₀.1.1 = faceOf M d ∨ faceOf M x₀.1.1 = fExt := by
+            faceOf M x₀.val.val = faceOf M d ∨ faceOf M x₀.val.val = fExt := by
           by_cases h1 : M.φ d = d
           · have h2 : M.φ (M.α d) ≠ M.α d := fun h ↦
               hloop ⟨by rwa [CombMap.φ_apply] at h1,
@@ -602,9 +603,10 @@ private lemma exists_vertex_eval_aux :
         obtain ⟨xExt, hxExt⟩ := hex_ext
         let fExt' := faceOf M' xExt
         have hfExt'_of_mem : ∀ y : M'.Dart,
-            (faceOf M y.1.1 = faceOf M d ∨ faceOf M y.1.1 = fExt) → faceOf M' y = fExt' := by
-          have hall : ∀ y : M'.Dart, (faceOf M y.1.1 = faceOf M d ∨ faceOf M y.1.1 = fExt) →
-              (M.φ * Equiv.swap d (M.α d)).SameCycle y.1.1 d := fun y hy ↦ by
+            (faceOf M y.val.val = faceOf M d ∨ faceOf M y.val.val = fExt) →
+                faceOf M' y = fExt' := by
+          have hall : ∀ y : M'.Dart, (faceOf M y.val.val = faceOf M d ∨ faceOf M y.val.val = fExt) →
+              (M.φ * Equiv.swap d (M.α d)).SameCycle y.val.val d := fun y hy ↦ by
             let ψ := M.φ * Equiv.swap d (M.α d)
             have hψ_step : ∀ z : M.Dart, z ≠ d → z ≠ M.α d → ψ z = M.φ z := by
               intro z hz1 hz2
@@ -673,24 +675,24 @@ private lemma exists_vertex_eval_aux :
                   rw [pow_succ, Equiv.Perm.mul_apply, hψ_ad, hpow0 j₀ le_rfl, hj₀.2]
                 exact (had_eq ▸ hsc_j).trans hsc_d_ad
             rcases hy with h1 | h2
-            · exact hto_d_or_ad y.1.1 d (Or.inl rfl) ((faceOf_eq_iff M y.1.1 d).mp h1)
-            · exact hto_d_or_ad y.1.1 (M.α d) (Or.inr rfl)
-                ((faceOf_eq_iff M y.1.1 (M.α d)).mp (h2.trans hfad.symm))
+            · exact hto_d_or_ad y.val.val d (Or.inl rfl) ((faceOf_eq_iff M y.val.val d).mp h1)
+            · exact hto_d_or_ad y.val.val (M.α d) (Or.inr rfl)
+                ((faceOf_eq_iff M y.val.val (M.α d)).mp (h2.trans hfad.symm))
           intro y hy
           exact Quotient.sound ((deleteEdge_φ_sameCycle_iff M d y xExt).mpr
             ((hall y hy).trans (hall xExt hxExt).symm))
         have hfaces' : ∀ x : M'.Dart, faceOf M' x ≠ fExt' →
-            P.evalGroup (mapFaceWord M' (fun z ↦ lbl z.1.1) x) = 1 := fun x hx ↦ by
-          have h1 : faceOf M x.1.1 ≠ faceOf M d := fun h ↦ hx (hfExt'_of_mem x (Or.inl h))
-          have h2 : faceOf M x.1.1 ≠ fExt := fun h ↦ hx (hfExt'_of_mem x (Or.inr h))
+            P.evalGroup (mapFaceWord M' (fun z ↦ lbl z.val.val) x) = 1 := fun x hx ↦ by
+          have h1 : faceOf M x.val.val ≠ faceOf M d := fun h ↦ hx (hfExt'_of_mem x (Or.inl h))
+          have h2 : faceOf M x.val.val ≠ fExt := fun h ↦ hx (hfExt'_of_mem x (Or.inr h))
           rw [deleteEdge_untouched_face_word M d lbl x h1 (hfad.symm ▸ h2)]
-          exact hfaces x.1.1 h2
+          exact hfaces x.val.val h2
         obtain ⟨ψ', hψ'⟩ := ih (Fintype.card M'.Dart) hcard_lt M' rfl hiso' hconn' hpl'
-          fExt' (fun z ↦ lbl z.1.1) (fun z ↦ lbl_α z.1.1) hfaces'
+          fExt' (fun z ↦ lbl z.val.val) (fun z ↦ lbl_α z.val.val) hfaces'
         have hex_rep : ∀ v : Quotient (orbitSetoid M.σ),
-            ∃ x : M'.Dart, vertOf M x.1.1 = v := by
+            ∃ x : M'.Dart, vertOf M x.val.val = v := by
           intro v; refine Quotient.inductionOn v fun u ↦ ?_
-          change ∃ x : M'.Dart, vertOf M x.1.1 = vertOf M u
+          change ∃ x : M'.Dart, vertOf M x.val.val = vertOf M u
           by_cases hu : u ≠ d ∧ u ≠ M.α d
           · exact ⟨⟨⟨u, hu.1⟩, hu.2⟩, rfl⟩
           · push Not at hu
@@ -711,17 +713,17 @@ private lemma exists_vertex_eval_aux :
               · exact ⟨⟨⟨M.σ (M.α d), hsad⟩, hσad⟩, vertOf_σ M (M.α d)⟩
         let ψ : Quotient (orbitSetoid M.σ) → P.PGroup :=
           fun v ↦ ψ' (vertOf M' (hex_rep v).choose)
-        have hψ_val : ∀ x : M'.Dart, ψ (vertOf M x.1.1) = ψ' (vertOf M' x) := fun x ↦ by
+        have hψ_val : ∀ x : M'.Dart, ψ (vertOf M x.val.val) = ψ' (vertOf M' x) := fun x ↦ by
           dsimp only [ψ]
-          have hsame : M.σ.SameCycle (hex_rep (vertOf M x.1.1)).choose.1.1 x.1.1 :=
-            Quotient.exact (hex_rep (vertOf M x.1.1)).choose_spec
+          have hsame : M.σ.SameCycle (hex_rep (vertOf M x.val.val)).choose.val.val x.val.val :=
+            Quotient.exact (hex_rep (vertOf M x.val.val)).choose_spec
           exact congrArg ψ' (Quotient.sound ((deleteEdge_σ_sameCycle_iff M d _ x).mpr hsame))
         have hψ_ne : ∀ u : M.Dart, u ≠ d → u ≠ M.α d →
             ψ (vertOf M (M.α u)) = ψ (vertOf M u) * P.mkQuot (evalLetter (lbl u)) := by
           intro u hu1 hu2
           let x : M'.Dart := ⟨⟨u, hu1⟩, hu2⟩
           have h1 := hψ' x
-          have hα : (M'.α x).1.1 = M.α u := rfl
+          have hα : (M'.α x).val.val = M.α u := rfl
           rw [← hψ_val x, ← hψ_val (M'.α x), hα] at h1; exact h1
         have hψ_d : ψ (vertOf M (M.α d)) = ψ (vertOf M d) * P.mkQuot (evalLetter (lbl d)) := by
           set Lf := cycleLen M.φ d
@@ -739,7 +741,7 @@ private lemma exists_vertex_eval_aux :
             rw [hv, h1d, mul_one]
           · have htele : ∀ k ≤ Lf - 1, ψ (vertOf M ((M.φ ^ (k + 1)) d)) =
                 ψ (vertOf M (M.φ d)) * P.evalGroup
-                  ((List.finRange k).map fun i ↦ lbl ((M.φ ^ (i.1 + 1)) d)) := by
+                  ((List.finRange k).map fun i ↦ lbl ((M.φ ^ (i.val + 1)) d)) := by
               intro k; induction k with
               | zero => intro _; simp
               | succ k ihk =>
@@ -758,12 +760,12 @@ private lemma exists_vertex_eval_aux :
             have hLf_eq : Lf - 1 + 1 = Lf := by omega
             rw [hLf_eq, pow_cycleLen M.φ d] at hfull
             have hfw_split : mapFaceWord M lbl d =
-                [lbl d] ++ (List.finRange (Lf - 1)).map fun i ↦ lbl ((M.φ ^ (i.1 + 1)) d) := by
+                [lbl d] ++ (List.finRange (Lf - 1)).map fun i ↦ lbl ((M.φ ^ (i.val + 1)) d) := by
               unfold mapFaceWord
               refine List.ext_getElem (by simp; omega) fun i h1 _ ↦ ?_
               rcases i with _ | i <;> simp
             have hprod1 : P.mkQuot (evalLetter (lbl d)) *
-                P.evalGroup ((List.finRange (Lf - 1)).map fun i ↦ lbl ((M.φ ^ (i.1 + 1)) d)) =
+                P.evalGroup ((List.finRange (Lf - 1)).map fun i ↦ lbl ((M.φ ^ (i.val + 1)) d)) =
                 1 := by
               have h := hfaces d hfd
               rw [hfw_split, P.evalGroup_append] at h
@@ -773,7 +775,7 @@ private lemma exists_vertex_eval_aux :
             rw [hv_φ] at hfull
             have h1 := congrArg (· * P.mkQuot (evalLetter (lbl d))) hfull
             have hinv : P.evalGroup ((List.finRange (Lf - 1)).map fun i ↦
-                lbl ((M.φ ^ (i.1 + 1)) d)) = (P.mkQuot (evalLetter (lbl d)))⁻¹ :=
+                lbl ((M.φ ^ (i.val + 1)) d)) = (P.mkQuot (evalLetter (lbl d)))⁻¹ :=
               eq_inv_of_mul_eq_one_right hprod1
             rw [hinv, mul_assoc, inv_mul_cancel, mul_one] at h1
             exact h1.symm
@@ -862,7 +864,7 @@ private lemma exists_vertex_eval_aux :
           M.α_no_fix e (M.σ.injective (h.trans hσae.symm)).symm
         let repE : M'.Dart := ⟨⟨M.σ e, hσe⟩, hne_ad⟩
         have hfaces' : ∀ x : M'.Dart, faceOf M' x ≠ faceOf M' repE →
-            P.evalGroup (mapFaceWord M' (fun z ↦ lbl z.1.1) x) = 1 := fun x hx ↦ by
+            P.evalGroup (mapFaceWord M' (fun z ↦ lbl z.val.val) x) = 1 := fun x hx ↦ by
           exfalso
           have hF'c : Fintype.card (Quotient (orbitSetoid M'.φ)) = 1 := by
             have h1 : M'.numFaces = Fintype.card (Quotient (orbitSetoid M'.φ)) := by
@@ -873,9 +875,9 @@ private lemma exists_vertex_eval_aux :
           exact hx (Fintype.card_le_one_iff.mp (by omega) _ _)
         obtain ⟨ψ', hψ'⟩ := ih (Fintype.card M'.Dart) hcard_lt M' rfl
           (M.deleteEdge e).dropIso_isEmpty_iso hconn' hpl' (faceOf M' repE)
-          (fun z ↦ lbl z.1.1) (fun z ↦ lbl_α z.1.1) hfaces'
+          (fun z ↦ lbl z.val.val) (fun z ↦ lbl_α z.val.val) hfaces'
         have hex_rep : ∀ v : Quotient (orbitSetoid M.σ),
-            v ≠ vertOf M d → ∃ x : M'.Dart, vertOf M x.1.1 = v := by
+            v ≠ vertOf M d → ∃ x : M'.Dart, vertOf M x.val.val = v := by
           intro v hv; refine Quotient.inductionOn v (fun u hu ↦ ?_) hv
           change vertOf M u ≠ vertOf M d at hu
           have hne_d : u ≠ d := fun h ↦ hu (by rw [h])
@@ -885,23 +887,24 @@ private lemma exists_vertex_eval_aux :
         let ψ : Quotient (orbitSetoid M.σ) → P.PGroup := fun v ↦
           if hv : v = vertOf M d then ψ' (vertOf M' repE) * P.mkQuot (evalLetter (lbl e))
           else ψ' (vertOf M' (hex_rep v hv).choose)
-        have hv_ne_d : ∀ x : M'.Dart, vertOf M x.1.1 ≠ vertOf M d := fun x hx ↦ by
-          rcases (sameCycle_iff_exists_nat_pow M.σ d x.1.1).mp (Quotient.exact hx.symm) with
+        have hv_ne_d : ∀ x : M'.Dart, vertOf M x.val.val ≠ vertOf M d := fun x hx ↦ by
+          rcases (sameCycle_iff_exists_nat_pow M.σ d x.val.val).mp (Quotient.exact hx.symm) with
             ⟨k, hk⟩
           have hpow : ∀ m, (M.σ ^ m) d = d := fun m ↦ by
             induction m with
             | zero => rfl
             | succ m ihm => rw [pow_succ', Equiv.Perm.mul_apply, ihm, hσd]
-          have hxd : x.1.1 = d := hk.symm.trans (hpow k)
-          exact x.2 (by rw [hxd, M.α_involution])
-        have hψ_val : ∀ x : M'.Dart, ψ (vertOf M x.1.1) = ψ' (vertOf M' x) := fun x ↦ by
+          have hxd : x.val.val = d := hk.symm.trans (hpow k)
+          exact x.property (by rw [hxd, M.α_involution])
+        have hψ_val : ∀ x : M'.Dart, ψ (vertOf M x.val.val) = ψ' (vertOf M' x) := fun x ↦ by
           dsimp only [ψ]; simp only [hv_ne_d x, ↓reduceDIte]
-          have hsame : M.σ.SameCycle (hex_rep (vertOf M x.1.1) (hv_ne_d x)).choose.1.1 x.1.1 :=
-            Quotient.exact (hex_rep (vertOf M x.1.1) (hv_ne_d x)).choose_spec
+          have hsame : M.σ.SameCycle (hex_rep (vertOf M x.val.val)
+              (hv_ne_d x)).choose.val.val x.val.val :=
+            Quotient.exact (hex_rep (vertOf M x.val.val) (hv_ne_d x)).choose_spec
           exact congrArg ψ' (Quotient.sound ((deleteEdge_σ_sameCycle_iff M e _ x).mpr hsame))
         have hψ_e : ψ (vertOf M (M.α e)) = ψ (vertOf M e) * P.mkQuot (evalLetter (lbl e)) := by
           have hv1 : vertOf M (M.α e) = vertOf M d := by rw [M.α_involution]
-          have hv2 : vertOf M e = vertOf M repE.1.1 := (vertOf_σ M e).symm
+          have hv2 : vertOf M e = vertOf M repE.val.val := (vertOf_σ M e).symm
           rw [hv1, hv2, hψ_val repE]
           dsimp only [ψ]; simp
         refine ⟨ψ, fun u ↦ ?_⟩
@@ -913,7 +916,7 @@ private lemma exists_vertex_eval_aux :
               mul_inv_cancel, mul_one]
           · let x : M'.Dart := ⟨⟨u, hue⟩, hud⟩
             have h1 := hψ' x
-            have hα : (M'.α x).1.1 = M.α u := rfl
+            have hα : (M'.α x).val.val = M.α u := rfl
             rw [← hψ_val x, ← hψ_val (M'.α x), hα] at h1; exact h1
 
 /-- **Vertex Potential Theorem**: every combinatorial disc diagram `D : ThetaDiagram P` admits a
@@ -1000,7 +1003,7 @@ theorem card_face_darts_on_geodesic_le (D : ThetaDiagram P) (f : Quotient (orbit
         simp only [wSpan, List.getElem_take, List.getElem_drop]; congr 1; omega
       rw [heq]; exact hgeo.subword j₁ span
     have hwSpan_eq : wSpan = (List.finRange span).map fun i ↦
-        D.lbl ((D.M.φ ^ i.1) ((D.M.φ ^ (a + j₁)) D.dStart)) := by
+        D.lbl ((D.M.φ ^ i.val) ((D.M.φ ^ (a + j₁)) D.dStart)) := by
       refine List.ext_getElem (by rw [hwSpan_len]; simp) fun i h1 _ ↦ ?_
       have hi : i < span := by rwa [hwSpan_len] at h1
       simp only [wSpan, List.getElem_take, List.getElem_drop, List.getElem_map,
@@ -1031,27 +1034,27 @@ theorem card_face_darts_on_geodesic_le (D : ThetaDiagram P) (f : Quotient (orbit
     let k := r % Lf
     have hk_lt : k < Lf := Nat.mod_lt r (cycleLen_pos D.M.φ _)
     have hk_eq : (D.M.φ ^ k) (D.M.φ d₁) = d₂ := by dsimp only [k]; rw [pow_mod_cycleLen, hr]
-    let wFwd := (List.finRange k).map fun i ↦ D.lbl ((D.M.φ ^ i.1) (D.M.φ d₁))
+    let wFwd := (List.finRange k).map fun i ↦ D.lbl ((D.M.φ ^ i.val) (D.M.φ d₁))
     have hψ_fwd : ψ (vertOf D.M d₂) = ψ (vertOf D.M (D.M.φ d₁)) * P.evalGroup wFwd := by
       rw [← hk_eq]; exact potential_pow_φ D.M D.lbl ψ hψ (D.M.φ d₁) k
     have hev_fwd : P.evalGroup wFwd = P.evalGroup wSpan :=
       mul_left_cancel (hψ_fwd.symm.trans hψ_bd)
-    let wBwd := invWord ((List.finRange (Lf - k)).map fun i ↦ D.lbl ((D.M.φ ^ i.1) d₂))
+    let wBwd := invWord ((List.finRange (Lf - k)).map fun i ↦ D.lbl ((D.M.φ ^ i.val) d₂))
     have hψ_bwd : ψ (vertOf D.M (D.M.φ d₁)) =
         ψ (vertOf D.M d₂) * P.evalGroup ((List.finRange (Lf - k)).map fun i ↦
-          D.lbl ((D.M.φ ^ i.1) d₂)) := by
+          D.lbl ((D.M.φ ^ i.val) d₂)) := by
       have hback : (D.M.φ ^ (Lf - k)) d₂ = D.M.φ d₁ := by
         rw [← hk_eq, ← Equiv.Perm.mul_apply, ← pow_add, Nat.sub_add_cancel (le_of_lt hk_lt)]
         exact pow_cycleLen D.M.φ (D.M.φ d₁)
       rw [← hback]; exact potential_pow_φ D.M D.lbl ψ hψ d₂ (Lf - k)
     have hev_bwd : P.evalGroup wBwd = P.evalGroup wSpan := by
       have h1 : P.evalGroup wSpan *
-          P.evalGroup ((List.finRange (Lf - k)).map fun i ↦ D.lbl ((D.M.φ ^ i.1) d₂)) = 1 := by
+          P.evalGroup ((List.finRange (Lf - k)).map fun i ↦ D.lbl ((D.M.φ ^ i.val) d₂)) = 1 := by
         apply mul_left_cancel (a := ψ (vertOf D.M (D.M.φ d₁)))
         rw [mul_one, ← mul_assoc, ← hψ_bd, ← hψ_bwd]
       rw [show wBwd = invWord _ from rfl, P.evalGroup_invWord]
       apply mul_right_cancel
-        (b := P.evalGroup ((List.finRange (Lf - k)).map fun i ↦ D.lbl ((D.M.φ ^ i.1) d₂)))
+        (b := P.evalGroup ((List.finRange (Lf - k)).map fun i ↦ D.lbl ((D.M.φ ^ i.val) d₂)))
       rw [inv_mul_cancel, h1]
     have hle1 : span ≤ k := by
       have h := hwSpan_geo wFwd hev_fwd; rw [hwSpan_len] at h; simpa [wFwd] using h
@@ -1068,274 +1071,24 @@ section CyclicReduction
 
 variable {S : Type} {P : GraphicalPresentation S}
 
-/-- Rotate a word `w : List (S × Bool)` cyclically left by `s` positions. -/
-def rotList (w : List (S × Bool)) (s : ℕ) : List (S × Bool) :=
-  w.drop (s % w.length) ++ w.take (s % w.length)
-
-/-- Length of a cyclically rotated word equals the original length. -/
-@[simp] theorem rotList_length (w : List (S × Bool)) (s : ℕ) :
-    (rotList w s).length = w.length := by
-  unfold rotList
-  by_cases h0 : w.length = 0
-  · simp [List.eq_nil_of_length_eq_zero h0]
-  · have hlt : s % w.length < w.length := Nat.mod_lt s (Nat.pos_of_ne_zero h0)
-    simp; omega
-
-/-- Indexing into a cyclically rotated word. -/
-theorem rotList_getElem (w : List (S × Bool)) (s : ℕ) {i : ℕ}
-    (hi : i < (rotList w s).length) :
-    (rotList w s)[i] =
-      w[(s + i) % w.length]'(Nat.mod_lt _ (by rw [rotList_length] at hi; omega)) := by
-  have hi' : i < w.length := by rwa [rotList_length] at hi
-  have hpos : 0 < w.length := by omega
-  set r := s % w.length
-  have hr : r < w.length := Nat.mod_lt s hpos
-  simp only [rotList]
-  rw [List.getElem_append]
-  split_ifs with hlt
-  · simp only [List.length_drop] at hlt
-    rw [List.getElem_drop]; congr 1
-    rw [Nat.add_mod, show s % w.length = r from rfl, Nat.mod_eq_of_lt hi',
-      Nat.mod_eq_of_lt (by omega)]
-  · simp only [List.length_drop] at hlt
-    rw [List.getElem_take]; congr 1
-    rw [List.length_drop, show s % w.length = r from rfl]
-    rw [Nat.add_mod, show s % w.length = r from rfl, Nat.mod_eq_of_lt hi',
-      Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
-    omega
-
-/-- Cyclic rotation preserves `IsCyclicallyReducedWord`. -/
-theorem isCyclicallyReducedWord_rotList {w : List (S × Bool)}
-    (hcr : IsCyclicallyReducedWord w) (s : ℕ) : IsCyclicallyReducedWord (rotList w s) := by
-  have hlen := rotList_length w s
-  by_cases hw : w.length = 0
-  · rw [List.eq_nil_of_length_eq_zero (hlen.trans hw)]
-    exact ⟨by rw [isReducedWord_def]; intro i hi; simp at hi, fun h ↦ by simp at h⟩
-  · have hpos : 0 < w.length := Nat.pos_of_ne_zero hw
-    have hadj : ∀ k : ℕ, w[(k + 1) % w.length]'(Nat.mod_lt _ hpos) ≠
-        flipLetter (w[k % w.length]'(Nat.mod_lt _ hpos)) := fun k ↦ by
-      set r := k % w.length; have hr : r < w.length := Nat.mod_lt k hpos
-      have h1 : (k + 1) % w.length = (r + 1) % w.length := by
-        simp only [r, Nat.add_mod, Nat.mod_mod]
-      by_cases hlast : r + 1 < w.length
-      · simp only [h1.trans (Nat.mod_eq_of_lt hlast)]; exact hcr.1 r hlast
-      · have hr_eq : r = w.length - 1 := by omega
-        have h2 : (k + 1) % w.length = 0 := by rw [h1, hr_eq, Nat.sub_add_cancel hpos, Nat.mod_self]
-        have hkr : k % w.length = w.length - 1 := hr_eq
-        simp only [h2, hkr]; exact hcr.2 hpos
-    constructor
-    · rw [isReducedWord_def]; intro i hi
-      rw [rotList_getElem, rotList_getElem]; simpa [add_assoc] using hadj (s + i)
-    · intro hlen_pos
-      rw [rotList_getElem, rotList_getElem]
-      have h2 : (s + (w.length - 1) + 1) % w.length = (s + 0) % w.length := by
-        rw [add_zero, show s + (w.length - 1) + 1 = s + w.length by omega, Nat.add_mod_right]
-      have h3 := hadj (s + (w.length - 1))
-      simp only [h2] at h3; simpa only [hlen] using h3
-
-/-- Any two cyclically reduced words with conjugate evaluations in `FreeGroup S` are cyclic
-rotations of one another. -/
-theorem exists_rotList_of_isConj {u w : List (S × Bool)}
-    (hu : IsCyclicallyReducedWord u) (hw : IsCyclicallyReducedWord w)
-    (hconj : ∃ g : FreeGroup S, evalWord u = g * evalWord w * g⁻¹) :
-    ∃ s : ℕ, u = rotList w s := by
-  have haux : ∀ (n : ℕ) (t : List (S × Bool)) (s : ℕ), t.length = n →
-      evalWord u = evalWord t * evalWord (rotList w s) * (evalWord t)⁻¹ →
-      ∃ s' : ℕ, u = rotList w s' := by
-    intro n; induction n using Nat.strong_induction_on with
-    | ind n ih =>
-      intro t s ht hev
-      by_cases hwnil : w = []
-      · subst hwnil
-        have hrot0 : rotList ([] : List (S × Bool)) s = [] := by simp [rotList]
-        rw [hrot0, evalWord_nil, mul_one, mul_inv_cancel] at hev
-        exact ⟨0, eq_of_isReducedWord_evalWord_eq hu.1
-          (by rw [isReducedWord_def]; intro _ h; simp at h) hev⟩
-      · have hw_pos : 0 < w.length := List.length_pos_iff.mpr hwnil
-        by_cases htnil : t = []
-        · subst htnil; rw [evalWord_nil, one_mul, inv_one, mul_one] at hev
-          exact ⟨s, eq_of_isReducedWord_evalWord_eq hu.1
-            (isCyclicallyReducedWord_rotList hw s).1 hev⟩
-        · by_cases htred : IsReducedWord t
-          · set w' := rotList w s
-            have hw'_cr : IsCyclicallyReducedWord w' := isCyclicallyReducedWord_rotList hw s
-            have hw'_len : w'.length = w.length := rotList_length w s
-            have hw'_pos : 0 < w'.length := hw'_len ▸ hw_pos
-            have ht_pos : 0 < t.length := List.length_pos_iff.mpr htnil
-            set z := t ++ w' ++ invWord t
-            have hlen_z : z.length = t.length + w'.length + t.length := by
-              rw [show z = t ++ w' ++ invWord t from rfl, List.length_append, List.length_append,
-                invWord_length]
-            have hz_ev : evalWord z = evalWord u := by
-              rw [show z = t ++ w' ++ invWord t from rfl, evalWord_append, evalWord_append,
-                evalWord_invWord, ← hev]
-            have hz_not_red : ¬ IsReducedWord z := fun hzr ↦ by
-              have huz : u = z := eq_of_isReducedWord_evalWord_eq hu.1 hzr hz_ev.symm
-              have hz_pos : 0 < z.length := by omega
-              have hz0 : z[0]'hz_pos = t[0]'ht_pos := by
-                simp only [z, List.append_assoc, List.getElem_append_left ht_pos]
-              have hzlast : z[z.length - 1]'(by omega) = flipLetter (t[0]'ht_pos) := by
-                have hsub : z[z.length - 1]'(by omega) =
-                    (invWord t)[z.length - 1 - (t ++ w').length]'(by
-                      rw [invWord_length, List.length_append, List.length_append, invWord_length]
-                      omega) :=
-                  List.getElem_append_right (by rw [List.length_append, hlen_z]; omega)
-                rw [hsub]; simp only [invWord_def, List.getElem_reverse, List.getElem_map,
-                  List.length_map]
-                congr 1; congr 1; rw [hlen_z, List.length_append]; omega
-              have hcr_z : IsCyclicallyReducedWord z := huz ▸ hu
-              exact hcr_z.2 hz_pos (by rw [hz0, hzlast, flipLetter_flipLetter])
-            rw [isReducedWord_def] at hz_not_red; push Not at hz_not_red
-            rcases hz_not_red with ⟨i, hi_z, hflip_z⟩
-            have hinv_red : IsReducedWord (invWord t) := by
-              rw [isReducedWord_def]; intro j hj
-              have hj' : j + 1 < t.length := by simpa using hj
-              simp only [invWord_def, List.getElem_reverse, List.getElem_map, List.length_map,
-                flipLetter_flipLetter]
-              intro heq
-              have hstep := htred (t.length - 2 - j) (by omega)
-              simp only [show t.length - 2 - j + 1 = t.length - 1 - j by omega] at hstep
-              have hidx : t.length - 1 - (j + 1) = t.length - 2 - j := by omega
-              simp only [hidx] at heq; exact hstep heq.symm
-            let t' := t.take (t.length - 1); let a := t[t.length - 1]'(by omega)
-            have ht_split : t = t' ++ [a] := by
-              refine List.ext_getElem (by simp [t']; omega) fun k hk _ ↦ ?_
-              by_cases hk1 : k < t.length - 1
-              · simp [t', List.getElem_append_left, hk1]
-              · have hk2 : k = t.length - 1 := by omega
-                subst hk2; simp [t', a]
-            by_cases h1 : i + 1 < t.length
-            · exfalso
-              simp only [z, List.append_assoc, List.getElem_append_left h1,
-                List.getElem_append_left (show i < t.length by omega)] at hflip_z
-              exact htred i h1 hflip_z
-            · by_cases h2 : i + 1 = t.length
-              · have hwa : w'[0]'hw'_pos = flipLetter a := by
-                  have hlt_w : i + 1 - t.length < w'.length := by omega
-                  simp only [z, List.append_assoc,
-                    List.getElem_append_left (show i < t.length by omega),
-                    List.getElem_append_right (show t.length ≤ i + 1 by omega),
-                    List.getElem_append_left hlt_w] at hflip_z
-                  convert hflip_z using 1
-                  · congr 1; omega
-                  · congr 1; simp only [a]; congr 1; omega
-                have hrot1 : rotList w (s + 1) = w'.drop 1 ++ [flipLetter a] := by
-                  refine List.ext_getElem (by rw [rotList_length]; simp [hw'_len]; omega)
-                    fun k hk _ ↦ ?_
-                  rw [rotList_getElem]
-                  by_cases hk1 : k < w'.length - 1
-                  · rw [List.getElem_append_left (by simp; omega), List.getElem_drop]
-                    have h1k : 1 + k < (rotList w s).length := by rw [rotList_length]; omega
-                    change w[(s + 1 + k) % w.length]'_ = (rotList w s)[1 + k]'h1k
-                    rw [rotList_getElem]; congr 1; congr 1; omega
-                  · have hk_eq : k = w'.length - 1 := by rw [rotList_length] at hk; omega
-                    rw [List.getElem_append_right (by simp; omega)]
-                    simp only [List.length_drop, show k - (w'.length - 1) = 0 by omega,
-                      List.getElem_singleton, ← hwa]
-                    have h0 : 0 < (rotList w s).length := by rw [rotList_length]; omega
-                    change w[(s + 1 + k) % w.length]'_ = (rotList w s)[0]'h0
-                    rw [rotList_getElem]; congr 1
-                    rw [hk_eq, hw'_len, show s + 1 + (w.length - 1) = s + w.length by omega,
-                      Nat.add_mod_right, add_zero]
-                have hw'_split : w' = [flipLetter a] ++ w'.drop 1 := by
-                  refine List.ext_getElem (by simp; omega) fun k hk _ ↦ ?_
-                  rcases k with _ | k <;> simp [hwa]
-                have hev' : evalWord u =
-                    evalWord t' * evalWord (rotList w (s + 1)) * (evalWord t')⁻¹ := by
-                  conv_lhs => rw [hev, ht_split, hw'_split]
-                  conv_rhs => rw [hrot1]
-                  simp only [evalWord_append, evalWord_singleton, mul_inv_rev,
-                    evalLetter_flipLetter]
-                  group
-                exact ih t'.length (by simp [t']; omega) t' (s + 1) rfl hev'
-              · by_cases h3 : i + 1 < t.length + w'.length
-                · exfalso
-                  have hl1 : z[i]'(by omega) = w'[i - t.length]'(by omega) := by
-                    change (t ++ w' ++ invWord t)[i]'_ = _
-                    rw [List.getElem_append_left (by rw [List.length_append]; omega),
-                      List.getElem_append_right (by omega)]
-                  have hl2 : z[i + 1]'hi_z = w'[i + 1 - t.length]'(by omega) := by
-                    change (t ++ w' ++ invWord t)[i + 1]'_ = _
-                    rw [List.getElem_append_left (by rw [List.length_append]; omega),
-                      List.getElem_append_right (by omega)]
-                  rw [hl1, hl2] at hflip_z
-                  have hstep := hw'_cr.1 (i - t.length) (by omega)
-                  simp only [show i - t.length + 1 = i + 1 - t.length by omega] at hstep
-                  exact hstep hflip_z
-                · by_cases h4 : i + 1 = t.length + w'.length
-                  · have hwa : w'[w'.length - 1]'(by omega) = a := by
-                      have hl1 : z[i]'(by omega) = w'[w'.length - 1]'(by omega) := by
-                        change (t ++ w' ++ invWord t)[i]'_ = _
-                        rw [List.getElem_append_left (by rw [List.length_append]; omega),
-                          List.getElem_append_right (by omega)]
-                        congr 1; omega
-                      have hl2 : z[i + 1]'hi_z = flipLetter a := by
-                        have hsub : z[i + 1]'hi_z = (invWord t)[i + 1 - (t ++ w').length]'(by
-                            rw [invWord_length, List.length_append]; omega) :=
-                          List.getElem_append_right (by rw [List.length_append]; omega)
-                        rw [hsub]; simp only [invWord_def, List.getElem_reverse, List.getElem_map,
-                          List.length_map]
-                        congr 1; simp only [a]; congr 1; simp only [List.length_append]; omega
-                      rw [hl1, hl2] at hflip_z
-                      have h2' := congrArg flipLetter hflip_z
-                      simp only [flipLetter_flipLetter] at h2'; exact h2'.symm
-                    have hrot2 : rotList w (s + (w.length - 1)) =
-                        [a] ++ w'.take (w'.length - 1) := by
-                      refine List.ext_getElem (by rw [rotList_length]; simp [hw'_len]; omega)
-                        fun k hk _ ↦ ?_
-                      rw [rotList_getElem]
-                      rcases k with _ | k
-                      · have h0a : ([a] ++ w'.take (w'.length - 1))[0]'(by simp) = a := rfl
-                        rw [h0a, ← hwa]
-                        have hl : w'.length - 1 < (rotList w s).length := by
-                          rw [rotList_length]; omega
-                        change w[(s + (w.length - 1) + 0) % w.length]'_ =
-                          (rotList w s)[w'.length - 1]'hl
-                        rw [rotList_getElem]; congr 1; congr 1; rw [add_zero, hw'_len]
-                      · simp only [List.getElem_append_right (show ([a] : List _).length ≤ k + 1
-                          by simp), List.length_singleton, Nat.add_sub_cancel, List.getElem_take]
-                        have hk' : k < (rotList w s).length := by rw [rotList_length] at hk ⊢; omega
-                        change w[(s + (w.length - 1) + (k + 1)) % w.length]'_ =
-                          (rotList w s)[k]'hk'
-                        rw [rotList_getElem]; congr 1
-                        rw [show s + (w.length - 1) + (k + 1) = (s + k) + w.length by omega,
-                          Nat.add_mod_right]
-                    have hw'_split : w' = w'.take (w'.length - 1) ++ [a] := by
-                      refine List.ext_getElem (by simp; omega) fun k hk _ ↦ ?_
-                      by_cases hk1 : k < w'.length - 1
-                      · simp [List.getElem_append_left, hk1]
-                      · have hk_eq : k = w'.length - 1 := by omega
-                        subst hk_eq; simp [hwa]
-                    have hev' : evalWord u =
-                        evalWord t' * evalWord (rotList w (s + (w.length - 1))) *
-                          (evalWord t')⁻¹ := by
-                      conv_lhs => rw [hev, ht_split, hw'_split]
-                      conv_rhs => rw [hrot2]
-                      simp only [evalWord_append, evalWord_singleton, mul_inv_rev]
-                      group
-                    exact ih t'.length (by simp [t']; omega) t' (s + (w.length - 1)) rfl hev'
-                  · exfalso
-                    have hl1 : z[i]'(by omega) = (invWord t)[i - (t ++ w').length]'(by
-                        rw [invWord_length, List.length_append]; omega) :=
-                      List.getElem_append_right (by rw [List.length_append]; omega)
-                    have hl2 : z[i + 1]'hi_z = (invWord t)[i + 1 - (t ++ w').length]'(by
-                        rw [invWord_length, List.length_append]; omega) :=
-                      List.getElem_append_right (by rw [List.length_append]; omega)
-                    rw [hl1, hl2] at hflip_z
-                    have hstep := hinv_red (i - (t ++ w').length)
-                      (by rw [invWord_length, List.length_append]; omega)
-                    simp only [show i - (t ++ w').length + 1 = i + 1 - (t ++ w').length by
-                      rw [List.length_append]; omega] at hstep
-                    exact hstep hflip_z
-          · rw [isReducedWord_def] at htred; push Not at htred
-            rcases htred with ⟨j, hj, hbt⟩
-            let t' := t.take j ++ t.drop (j + 2)
-            rw [← evalWord_take_drop_cancel hj hbt] at hev
-            exact ih t'.length (by simp [t']; omega) t' s rfl hev
-  rcases hconj with ⟨g, hg⟩
-  obtain ⟨t, ht⟩ : ∃ t : List (S × Bool), evalWord t = g := by
-    rcases g with ⟨L⟩; exact ⟨L, evalWord_eq_freeGroup_mk L⟩
-  exact haux t.length t 0 rfl (by rw [show rotList w 0 = w by unfold rotList; simp, ht]; exact hg)
+/-- `IsCyclicallyReducedWord w` implies Mathlib's `FreeGroup.IsCyclicallyReduced w`. -/
+private lemma freeGroup_isCyclicallyReduced_of_isCyclicallyReducedWord
+    {w : List (S × Bool)} (h : IsCyclicallyReducedWord w) :
+    FreeGroup.IsCyclicallyReduced w := by
+  rw [FreeGroup.isCyclicallyReduced_iff]
+  refine ⟨freeGroup_isReduced_of_isReducedWord h.1, fun a ha b hb hfst ↦ ?_⟩
+  have hpos : 0 < w.length := by
+    cases w with
+    | nil => simp at hb
+    | cons _ _ => simp
+  rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by omega), Option.mem_some_iff] at ha
+  rw [List.head?_eq_getElem?, List.getElem?_eq_getElem hpos, Option.mem_some_iff] at hb
+  subst ha; subst hb
+  by_contra hne
+  apply h.2 hpos
+  exact Prod.ext hfst.symm (by
+    cases h1 : (w[0]'hpos).2 <;> cases h2 : (w[w.length - 1]'(by omega)).2 <;>
+      simp_all [flipLetter_def])
 
 /-- Rotate the starting dart `D.dStart` of a `ThetaDiagram P` by `s` steps along `D.M.φ`. -/
 def rotateStart (D : ThetaDiagram P) (s : ℕ) : ThetaDiagram P :=
@@ -1343,18 +1096,17 @@ def rotateStart (D : ThetaDiagram P) (s : ℕ) : ThetaDiagram P :=
     dStart := (D.M.φ ^ s) D.dStart
     dStart_mem := (faceOf_pow_φ D.M s D.dStart).trans D.dStart_mem }
 
-/-- Boundary word of `rotateStart D s` equals `rotList D.boundaryWord s`. -/
+/-- Boundary word of `rotateStart D s` equals `D.boundaryWord.rotate s`. -/
 @[simp] theorem rotateStart_boundaryWord (D : ThetaDiagram P) (s : ℕ) :
-    (rotateStart D s).boundaryWord = rotList D.boundaryWord s := by
+    (rotateStart D s).boundaryWord = D.boundaryWord.rotate s := by
   have hcl : cycleLen D.M.φ ((D.M.φ ^ s) D.dStart) = cycleLen D.M.φ D.dStart :=
     (cycleLen_of_sameCycle D.M.φ
       ((sameCycle_iff_exists_nat_pow D.M.φ D.dStart _).mpr ⟨s, rfl⟩)).symm
   refine List.ext_getElem ?_ fun i h1 _ ↦ ?_
-  · rw [ThetaDiagram.boundaryWord_length, rotList_length, D.boundaryWord_length]; exact hcl
-  · rw [ThetaDiagram.boundaryWord_getElem _ h1, rotList_getElem, D.boundaryWord_getElem]
+  · rw [ThetaDiagram.boundaryWord_length, List.length_rotate, D.boundaryWord_length]; exact hcl
+  · rw [ThetaDiagram.boundaryWord_getElem _ h1, List.getElem_rotate, D.boundaryWord_getElem]
     change D.lbl ((D.M.φ ^ i) ((D.M.φ ^ s) D.dStart)) = _
-    rw [← Equiv.Perm.mul_apply, ← pow_add, show i + s = s + i by omega, D.boundaryWord_length,
-      pow_mod_cycleLen]
+    rw [← Equiv.Perm.mul_apply, ← pow_add, D.boundaryWord_length, pow_mod_cycleLen]
 
 /-- Given any diagram `D` whose boundary evaluation is conjugate in `FreeGroup S` to a nonempty
 cyclically reduced word `w`, produces a reduced, spur-free diagram `D'` with exact boundary word
@@ -1396,62 +1148,28 @@ theorem exists_reduced_spurFree_of_isConj (D : ThetaDiagram P) {w : List (S × B
                   have h1 : D.boundaryWord.length = 1 := by omega
                   have h := h0_eq; simp only [h1, Nat.sub_self] at h
                   exact flipLetter_ne _ h.symm
-                have hstep := hr 0 (by rw [rotateStart_boundaryWord, rotList_length]; omega)
+                have hstep := hr 0 (by rw [rotateStart_boundaryWord, List.length_rotate]; omega)
                 have hget0 : Drot.boundaryWord[0]'(by
-                    rw [rotateStart_boundaryWord, rotList_length]; omega) =
+                    rw [rotateStart_boundaryWord, List.length_rotate]; omega) =
                     D.boundaryWord[D.boundaryWord.length - 1]'(by omega) := by
-                  simp only [Drot, rotateStart_boundaryWord]; rw [rotList_getElem]
-                  congr 1; rw [add_zero]; exact Nat.mod_eq_of_lt (by omega)
+                  simp only [Drot, rotateStart_boundaryWord, List.getElem_rotate]
+                  congr 1; rw [zero_add]; exact Nat.mod_eq_of_lt (by omega)
                 have hget1 : Drot.boundaryWord[1]'(by
-                    rw [rotateStart_boundaryWord, rotList_length]; omega) =
+                    rw [rotateStart_boundaryWord, List.length_rotate]; omega) =
                     D.boundaryWord[0]'hpos := by
-                  simp only [Drot, rotateStart_boundaryWord]; rw [rotList_getElem]
-                  congr 1; rw [Nat.sub_add_cancel hpos, Nat.mod_self]
+                  simp only [Drot, rotateStart_boundaryWord, List.getElem_rotate]
+                  congr 1; rw [add_comm, Nat.sub_add_cancel hpos, Nat.mod_self]
                 rw [hget0, hget1] at hstep; exact hstep h0_eq
               have hconj_rot : ∃ g' : FreeGroup S,
                   evalWord Drot.boundaryWord = g' * evalWord w * g'⁻¹ := by
+                have hc1 : IsConj (evalWord D.boundaryWord) (evalWord Drot.boundaryWord) := by
+                  rw [evalWord_eq_freeGroup_mk, evalWord_eq_freeGroup_mk]
+                  exact FreeGroup.isConj_mk_of_isRotated
+                    ⟨D.boundaryWord.length - 1, (rotateStart_boundaryWord D _).symm⟩
                 rcases hconjD with ⟨g, hg⟩
-                let a := D.boundaryWord[D.boundaryWord.length - 1]'(by omega)
-                have hlen_t : (D.boundaryWord.take (D.boundaryWord.length - 1)).length =
-                    D.boundaryWord.length - 1 := by rw [List.length_take]; omega
-                have hsplit : D.boundaryWord =
-                    D.boundaryWord.take (D.boundaryWord.length - 1) ++ [a] := by
-                  refine List.ext_getElem
-                    (by rw [List.length_append, hlen_t, List.length_singleton]; omega)
-                    fun k hk _ ↦ ?_
-                  by_cases hk1 : k < D.boundaryWord.length - 1
-                  · rw [List.getElem_append_left (by rw [hlen_t]; exact hk1), List.getElem_take]
-                  · have hk_eq : k = D.boundaryWord.length - 1 := by omega
-                    rw [List.getElem_append_right (by rw [hlen_t]; omega)]
-                    simp only [hlen_t, List.getElem_singleton, hk_eq, a]
-                have hrot_eq : Drot.boundaryWord =
-                    [a] ++ D.boundaryWord.take (D.boundaryWord.length - 1) := by
-                  rw [rotateStart_boundaryWord]
-                  refine List.ext_getElem
-                    (by rw [rotList_length, List.length_append, hlen_t, List.length_singleton]
-                        omega)
-                    fun k hk _ ↦ ?_
-                  rw [rotList_getElem]
-                  rcases k with _ | k
-                  · have h0a : ([a] ++ D.boundaryWord.take (D.boundaryWord.length - 1))[0]'(by
-                      simp) = a := rfl
-                    rw [h0a]; simp only [add_zero, Nat.mod_eq_of_lt
-                      (show D.boundaryWord.length - 1 < D.boundaryWord.length by omega), a]
-                  · simp only [List.getElem_append_right (show ([a] : List _).length ≤ k + 1
-                      by simp), List.length_singleton, Nat.add_sub_cancel, List.getElem_take]
-                    congr 1
-                    rw [show D.boundaryWord.length - 1 + (k + 1) = k + D.boundaryWord.length
-                      by omega, Nat.add_mod_right,
-                      Nat.mod_eq_of_lt (by rw [rotList_length] at hk; omega)]
-                refine ⟨evalLetter a * g, ?_⟩
-                rw [hrot_eq, evalWord_append, evalWord_singleton]
-                have h1 : evalWord D.boundaryWord =
-                    evalWord (D.boundaryWord.take (D.boundaryWord.length - 1)) * evalLetter a := by
-                  conv_lhs => rw [hsplit]; rw [evalWord_append, evalWord_singleton]
-                have h2 : evalWord (D.boundaryWord.take (D.boundaryWord.length - 1)) =
-                    evalWord D.boundaryWord * (evalLetter a)⁻¹ := by
-                  rw [h1, mul_assoc, mul_inv_cancel, mul_one]
-                rw [h2, hg]; group
+                rcases isConj_iff.mp hc1 with ⟨c, hc⟩
+                refine ⟨c * g, ?_⟩
+                rw [← hc, hg]; group
               obtain ⟨D₂, hlt₂, hF₂, hev₂⟩ :=
                 exists_fold_exterior_backtrack Drot hnot_red (hne_of_conj hconj_rot)
               have hcard₂ : Fintype.card D₂.M.Dart < n := by
@@ -1475,22 +1193,16 @@ theorem exists_reduced_spurFree_of_isConj (D : ThetaDiagram P) {w : List (S × B
         obtain ⟨D', hcr', hred', hF', hconj'⟩ := ih _ (hcard ▸ hlt) D₁ rfl hconj₁
         exact ⟨D', hcr', hred', hF'.trans hF₁, hconj'⟩
   obtain ⟨D₁, hcr₁, hred₁, hF₁, hconj₁⟩ := haux (Fintype.card D.M.Dart) D rfl hconj
-  obtain ⟨s, hs⟩ := exists_rotList_of_isConj hcr₁ hcr hconj₁
-  have hlen_eq : D₁.boundaryWord.length = w.length := by rw [hs, rotList_length]
-  let D' := rotateStart D₁ (w.length - s % w.length)
-  have hbd' : D'.boundaryWord = w := by
-    rw [rotateStart_boundaryWord, hs]
-    have hw_pos : 0 < w.length := List.length_pos_iff.mpr hne
-    refine List.ext_getElem (by rw [rotList_length, rotList_length]) fun i hi _ ↦ ?_
-    rw [rotList_getElem, rotList_getElem]; congr 1
-    have hlt_s : s % w.length < w.length := Nat.mod_lt s hw_pos
-    have hi' : i < w.length := by rwa [rotList_length, rotList_length] at hi
-    rw [rotList_length, Nat.add_mod, Nat.mod_mod_of_dvd _ dvd_rfl, ← Nat.add_mod,
-      show s + (w.length - s % w.length + i) = w.length * (s / w.length + 1) + i by
-        have hdiv := Nat.div_add_mod s w.length
-        have : w.length * (s / w.length + 1) = w.length * (s / w.length) + w.length := by ring
-        omega,
-      Nat.mul_add_mod, Nat.mod_eq_of_lt hi']
+  have hIsConj : IsConj (FreeGroup.mk D₁.boundaryWord) (FreeGroup.mk w) := by
+    rw [← evalWord_eq_freeGroup_mk, ← evalWord_eq_freeGroup_mk]
+    rcases hconj₁ with ⟨g, hg⟩
+    exact (isConj_iff.mpr ⟨g, hg.symm⟩).symm
+  obtain ⟨s, hs⟩ :=
+    (FreeGroup.isConj_mk_iff_isRotated
+      (freeGroup_isCyclicallyReduced_of_isCyclicallyReducedWord hcr₁)
+      (freeGroup_isCyclicallyReduced_of_isCyclicallyReducedWord hcr)).mp hIsConj
+  let D' := rotateStart D₁ s
+  have hbd' : D'.boundaryWord = w := (rotateStart_boundaryWord D₁ s).trans hs
   exact ⟨D', hbd', hred₁, D'.noSpurs_of_isCyclicallyReducedWord (hbd'.symm ▸ hcr), hF₁⟩
 
 end CyclicReduction

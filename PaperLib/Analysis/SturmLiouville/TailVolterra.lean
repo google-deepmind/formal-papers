@@ -63,6 +63,11 @@ $$\psi(x) = 1 + \int_{y \in (x, \infty)} K_{\mathrm{LG}}(x, y)\,\rho(y)\,\psi(y)
   `SturmLiouville.tendsto_lgVolterraSol_exp_neg_one`,
   `SturmLiouville.lgVolterraSol_exp_neg_ode`, `SturmLiouville.exists_lgVolterraSol_exp_neg_ne_one`:
   concrete non-vacuity witness on $[0, \infty)$ with $\Xi(x) = x$ and $\rho(y) = e^{-y}$.
+
+## References
+
+* D. R. Yafaev, *Semiclassical analysis in the limit circle case*, arXiv:2106.04196 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

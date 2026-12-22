@@ -12,16 +12,16 @@ import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.LittlewoodRichardson
 # Skew Schur Polynomials, Symmetry, Coproduct, and Skew Littlewood–Richardson Rule
 
 Theory of `TauCeti.skewSchurPoly` and `TauCeti.stableSkewSchur` over a commutative semiring `R`:
-alphabet splitting (`YoungDiagram.subdiagrams`, `TauCeti.BoundedSSYT.splitEquiv`), symmetry and
-stability (`TauCeti.isSymmetric_skewSchurPoly`, `TauCeti.stableSkewSchur`), Schur coproduct
+subdiagram order ideals (`YoungDiagram.subdiagrams`), evaluation splitting
+(`TauCeti.aeval_sum_elim_diagramSchurPoly`), symmetry and stability
+(`TauCeti.isSymmetric_skewSchurPoly`, `TauCeti.stableSkewSchur`), Schur coproduct
 (`TauCeti.SymmetricFunction.comul_of_stableSchur`), skew Littlewood–Richardson expansions and Hall
 adjointness (`TauCeti.hallInner_skewSchurPoly_left`), and separation witnesses on `(2, 1) / (1)`.
 
 ## Main declarations
 
-* `YoungDiagram.subdiagrams`, `TauCeti.BoundedSSYT.splitShape`, `TauCeti.BoundedSSYT.splitLeft`,
-  `TauCeti.BoundedSSYT.splitRight`, `TauCeti.BoundedSSYT.glue`, `TauCeti.BoundedSSYT.splitEquiv`.
-* `TauCeti.rename_finSumFinEquiv_symm_diagramSchurPoly`, `TauCeti.aeval_sum_elim_diagramSchurPoly`,
+* `YoungDiagram.subdiagrams`, `YoungDiagram.subdiagrams_eq_Icc`.
+* `TauCeti.aeval_sum_elim_diagramSchurPoly`, `TauCeti.eval_sum_elim_diagramSchurPoly`,
   `TauCeti.isSymmetric_skewSchurPoly`, `TauCeti.stableSkewSchur`,
   `TauCeti.SymmetricFunction.specialization_of_stableSkewSchur`,
   `TauCeti.SymmetricFunction.of_stableSkewSchur_self`,
@@ -49,6 +49,11 @@ theorem subdiagrams_def (outer : YoungDiagram) : outer.subdiagrams = outer.finit
 
 @[simp, grind =] theorem mem_subdiagrams {μ outer : YoungDiagram} : μ ∈ outer.subdiagrams ↔ μ ≤
     outer := Set.Finite.mem_toFinset _
+
+/-- `outer.subdiagrams` coincides with the closed order interval `Finset.Icc ⊥ outer`. -/
+theorem subdiagrams_eq_Icc (outer : YoungDiagram) : outer.subdiagrams = Finset.Icc ⊥ outer := by
+  ext μ
+  simp
 
 /-- The empty Young diagram belongs to `outer.subdiagrams`. -/
 theorem bot_mem_subdiagrams (outer : YoungDiagram) : ⊥ ∈ outer.subdiagrams :=
@@ -80,266 +85,13 @@ namespace TauCeti
 open Finset MvPolynomial
 open YoungDiagram (ofPartition card_ofPartition)
 
-namespace BoundedSSYT
-section Split
-variable {m : ℕ} {inner outer : YoungDiagram}
-/-- The inner Young diagram cut out from `T` by keeping all cells with entry `< d`. -/
-def splitShape (d : ℕ) (T : BoundedSSYT m outer) : YoungDiagram where
-  cells := outer.cells.filter fun c ↦ T.1 c.1 c.2 < d
-  isLowerSet := by
-    rintro c₁ c₂ hc hc₂; simp only [Finset.coe_filter, Set.mem_ofPred_eq] at hc₂ ⊢
-    exact ⟨outer.isLowerSet hc hc₂.1,
-      (SemistandardYoungTableau.entry_le_of_le T.1 hc.1 hc.2 hc₂.1).trans_lt hc₂.2⟩
-
-/-- Definitional expansion of `TauCeti.BoundedSSYT.splitShape`. -/
-theorem splitShape_def (d : ℕ) (T : BoundedSSYT m outer) : (splitShape d T).cells =
-    outer.cells.filter fun c ↦ T.1 c.1 c.2 < d := (rfl)
-
-@[simp, grind =] theorem mem_splitShape {d : ℕ} {T : BoundedSSYT m outer} {c : ℕ × ℕ} : c ∈
-    splitShape d T ↔ c ∈ outer ∧ T.1 c.1 c.2 < d := Finset.mem_filter
-
-@[simp] theorem splitShape_le (d : ℕ) (T : BoundedSSYT m outer) : splitShape d T ≤ outer :=
-  fun _ hc ↦ (mem_splitShape.mp hc).1
-
-/-- `splitShape d T` belongs to `outer.subdiagrams`. -/
-theorem splitShape_mem_subdiagrams (d : ℕ) (T : BoundedSSYT m outer) : splitShape d T ∈
-    outer.subdiagrams := YoungDiagram.mem_subdiagrams.mpr (splitShape_le d T)
-
-/-- Restrict `T` to its cells with entries `< d` as a `BoundedSSYT d (splitShape d T)`. -/
-def splitLeft (d : ℕ) (T : BoundedSSYT m outer) : BoundedSSYT d (splitShape d T) :=
-  let S : _root_.SemistandardYoungTableau (splitShape d T) :=
-    { entry := fun i j ↦ if (i, j) ∈ splitShape d T then T.1 i j else 0
-      row_weak' := fun {_ _ _} hj hc₂ ↦ by
-        rw [ite_eq_left ((splitShape d T).up_left_mem le_rfl hj.le hc₂), ite_eq_left hc₂]
-        exact T.1.row_weak hj (mem_splitShape.mp hc₂).1
-      col_strict' := fun {_ _ _} hi hc₂ ↦ by
-        rw [ite_eq_left ((splitShape d T).up_left_mem hi.le le_rfl hc₂), ite_eq_left hc₂]
-        exact T.1.col_strict hi (mem_splitShape.mp hc₂).1
-      zeros' := fun hc ↦ ite_eq_right hc }
-  ⟨S, fun i j hc ↦ by
-    change (if (i, j) ∈ splitShape d T then T.1 i j else 0) < d
-    rw [ite_eq_left hc]; exact (mem_splitShape.mp hc).2⟩
-
-/-- Definitional expansion of `TauCeti.BoundedSSYT.splitLeft`. -/
-theorem splitLeft_def (d : ℕ) (T : BoundedSSYT m outer) (i j : ℕ) : (splitLeft d T).1 i j = if (i,
-    j) ∈ splitShape d T then T.1 i j else 0 := (rfl)
-
-@[simp, grind =] theorem splitLeft_apply (d : ℕ) (T : BoundedSSYT m outer) (i j : ℕ) : (splitLeft d
-    T).1 i j = if (i, j) ∈ outer ∧ T.1 i j < d then T.1 i j else 0 := by
-  simp only [splitLeft_def, mem_splitShape]
-
-private lemma not_lt_of_notMem_splitShape {d : ℕ} {T : BoundedSSYT m outer} {i j : ℕ} (ho : (i, j) ∈
-    outer) (hn : (i, j) ∉ splitShape d T) : ¬ T.1 i j < d :=
-  fun hlt ↦ hn (mem_splitShape.mpr ⟨ho, hlt⟩)
-
-/-- Shift entries `≥ d` of `T` down by `d` as a `BoundedSkewSSYT e (splitShape d T) outer`. -/
-def splitRight (d e : ℕ) (T : BoundedSSYT (d + e) outer) : BoundedSkewSSYT e (splitShape d T) outer
-    :=
-  let S : SkewSemistandardYoungTableau (splitShape d T) outer :=
-    { entry := fun i j ↦ if (i, j) ∈ outer ∧ ¬ T.1 i j < d then T.1 i j - d else 0
-      le := splitShape_le d T
-      row_weak' := fun {_ _ _} hj h₁ h₂ ↦ by
-        have ho₁ := outer.up_left_mem le_rfl hj.le h₂
-        have h₂' := mt ((splitShape d T).up_left_mem le_rfl hj.le) h₁
-        rw [ite_eq_left ⟨ho₁, not_lt_of_notMem_splitShape ho₁ h₁⟩, ite_eq_left ⟨h₂,
-          not_lt_of_notMem_splitShape h₂ h₂'⟩]
-        exact Nat.sub_le_sub_right (T.1.row_weak hj h₂) d
-      col_strict' := fun {_ _ _} hi h₁ h₂ ↦ by
-        have ho₁ := outer.up_left_mem hi.le le_rfl h₂
-        have hn₁ := not_lt_of_notMem_splitShape ho₁ h₁
-        have h₂' := mt ((splitShape d T).up_left_mem hi.le le_rfl) h₁
-        rw [ite_eq_left ⟨ho₁, hn₁⟩, ite_eq_left ⟨h₂, not_lt_of_notMem_splitShape h₂ h₂'⟩]
-        have := T.1.col_strict hi h₂; omega
-      zeros_inner' := fun hc ↦ ite_eq_right fun h ↦ h.2 (mem_splitShape.mp hc).2
-      zeros' := fun hc ↦ ite_eq_right fun h ↦ hc h.1 }
-  ⟨S, fun i j hc ↦ by
-    rw [mem_sdiff, YoungDiagram.mem_cells, YoungDiagram.mem_cells] at hc
-    have hne := not_lt_of_notMem_splitShape hc.1 hc.2
-    change (if (i, j) ∈ outer ∧ ¬ T.1 i j < d then T.1 i j - d else 0) < e
-    rw [ite_eq_left ⟨hc.1, hne⟩]; have := T.entry_lt hc.1; omega⟩
-
-/-- Definitional expansion of `TauCeti.BoundedSSYT.splitRight`. -/
-theorem splitRight_def (d e : ℕ) (T : BoundedSSYT (d + e) outer) (i j : ℕ) : (splitRight d e T).1 i
-    j = if (i, j) ∈ outer ∧ ¬ T.1 i j < d then T.1 i j - d else 0 := (rfl)
-
-@[simp, grind =] theorem splitRight_apply (d e : ℕ) (T : BoundedSSYT (d + e) outer) (i j : ℕ) :
-    (splitRight d e T).1 i j = if (i, j) ∈ outer ∧ d ≤ T.1 i j then T.1 i j - d else 0 := by
-  simp only [splitRight_def, not_lt]
-
-/-- Glue `P : BoundedSSYT d inner` and `Q : BoundedSkewSSYT e inner outer` (`inner ≤ outer`) into
-`BoundedSSYT (d + e) outer` by placing `P` on `inner` and `Q + d` on `outer \ inner`. -/
-def glue {d e : ℕ} (hle : inner ≤ outer) (P : BoundedSSYT d inner) (Q : BoundedSkewSSYT e inner
-    outer) : BoundedSSYT (d + e) outer :=
-  let S : _root_.SemistandardYoungTableau outer :=
-    { entry := fun i j ↦
-        if (i, j) ∈ inner then P.1 i j else if (i, j) ∈ outer then Q.1 i j + d else 0
-      row_weak' := fun {i j₁ j₂} hj h₂ ↦ by
-        have h₁ := outer.up_left_mem le_rfl hj.le h₂
-        by_cases hi₂ : (i, j₂) ∈ inner
-        · rw [ite_eq_left (inner.up_left_mem le_rfl hj.le hi₂), ite_eq_left hi₂]
-          exact P.1.row_weak hj hi₂
-        · rw [ite_eq_right hi₂, ite_eq_left h₂]
-          by_cases hi₁ : (i, j₁) ∈ inner
-          · rw [ite_eq_left hi₁]; have := P.entry_lt hi₁; omega
-          · rw [ite_eq_right hi₁, ite_eq_left h₁]; exact Nat.add_le_add_right (Q.1.row_weak hj h₂) d
-      col_strict' := fun {i₁ i₂ j} hi h₂ ↦ by
-        have h₁ := outer.up_left_mem hi.le le_rfl h₂
-        by_cases hi₂ : (i₂, j) ∈ inner
-        · rw [ite_eq_left (inner.up_left_mem hi.le le_rfl hi₂), ite_eq_left hi₂]
-          exact P.1.col_strict hi hi₂
-        · rw [ite_eq_right hi₂, ite_eq_left h₂]
-          by_cases hi₁ : (i₁, j) ∈ inner
-          · rw [ite_eq_left hi₁]; have := P.entry_lt hi₁; omega
-          · rw [ite_eq_right hi₁, ite_eq_left h₁]
-            exact Nat.add_lt_add_right (Q.1.col_strict hi hi₁ h₂) d
-      zeros' := fun hc ↦ by rw [ite_eq_right fun hi ↦ hc (hle hi), ite_eq_right hc] }
-  ⟨S, fun i j hc ↦ by
-    change (if (i, j) ∈ inner then P.1 i j else if (i, j) ∈ outer then Q.1 i j + d else 0) < d + e
-    by_cases hi : (i, j) ∈ inner
-    · rw [ite_eq_left hi]; exact (P.entry_lt hi).trans_le (Nat.le_add_right d e)
-    · rw [ite_eq_right hi, ite_eq_left hc]
-      have := Q.entry_lt (mem_sdiff.mpr
-        ⟨(YoungDiagram.mem_cells _).mpr hc, mt (YoungDiagram.mem_cells _).mp hi⟩); omega⟩
-
-@[simp, grind =] theorem glue_apply {d e : ℕ} (hle : inner ≤ outer) (P : BoundedSSYT d inner) (Q :
-    BoundedSkewSSYT e inner outer) (i j : ℕ) : (glue hle P Q).1 i j = if (i, j) ∈ inner then P.1 i j
-    else if (i, j) ∈ outer then Q.1 i j + d else 0 := (rfl)
-
-@[simp] theorem splitShape_glue {d e : ℕ} (hle : inner ≤ outer) (P : BoundedSSYT d inner) (Q :
-    BoundedSkewSSYT e inner outer) : splitShape d (glue hle P Q) = inner := by
-  ext ⟨i, j⟩; simp only [YoungDiagram.mem_cells, mem_splitShape, glue_apply]
-  by_cases hi : (i, j) ∈ inner
-  · exact ⟨fun _ ↦ hi, fun _ ↦ ⟨hle hi, by rw [ite_eq_left hi]; exact P.entry_lt hi⟩⟩
-  · rw [ite_eq_right hi]
-    exact ⟨fun ⟨ho, hlt⟩ ↦ by rw [ite_eq_left ho] at hlt; omega, fun h ↦ absurd h hi⟩
-
-/-- Weight of `glue hle P Q` on the first `d` letters equals the weight of `P`. -/
-theorem weight_glue_castAdd {d e : ℕ} (hle : inner ≤ outer) (P : BoundedSSYT d inner) (Q :
-    BoundedSkewSSYT e inner outer) (i : Fin d) : (glue hle P Q).weight (Fin.castAdd e i) = P.weight
-    i := by
-  rw [weight_apply, weight_apply, SemistandardYoungTableau.content_apply,
-    SemistandardYoungTableau.content_apply]
-  refine congrArg Finset.card (Finset.ext fun ⟨r, c⟩ ↦ ?_)
-  simp only [mem_filter, YoungDiagram.mem_cells, glue_apply, Fin.val_castAdd]
-  have hi : (i : ℕ) < d := i.isLt; have hmem : (r, c) ∈ inner → (r, c) ∈ outer := fun h ↦ hle h
-  grind
-
-/-- Weight of `glue hle P Q` on the last `e` letters equals the weight of `Q`. -/
-theorem weight_glue_natAdd {d e : ℕ} (hle : inner ≤ outer) (P : BoundedSSYT d inner) (Q :
-    BoundedSkewSSYT e inner outer) (j : Fin e) : (glue hle P Q).weight (Fin.natAdd d j) = Q.weight j
-    := by
-  rw [weight_apply, BoundedSkewSSYT.weight_apply, SemistandardYoungTableau.content_apply,
-    SkewSemistandardYoungTableau.content_apply]
-  refine congrArg Finset.card (Finset.ext fun ⟨r, c⟩ ↦ ?_)
-  simp only [mem_filter, mem_sdiff, YoungDiagram.mem_cells, glue_apply, Fin.val_natAdd]
-  by_cases hin : (r, c) ∈ inner
-  · have hlt := P.entry_lt hin; simp [hin, hle hin]; omega
-  · by_cases ho : (r, c) ∈ outer
-    · simp [hin, ho]; omega
-    · simp [hin, ho]
-
-private lemma splitSigma_ext {d e : ℕ} {u v : Σ inner : {μ : YoungDiagram // μ ≤ outer}, BoundedSSYT
-    d inner.1 × BoundedSkewSSYT e inner.1 outer} (h₁ : u.1.1 = v.1.1) (h₂ : ∀ i j, u.2.1.1 i j =
-    v.2.1.1 i j) (h₃ : ∀ i j, u.2.2.1 i j = v.2.2.1 i j) : u = v := by
-  obtain ⟨⟨μ₁, hμ₁⟩, P₁, Q₁⟩ := u; obtain ⟨⟨μ₂, hμ₂⟩, P₂, Q₂⟩ := v; dsimp at h₁ h₂ h₃; subst h₁
-  exact Sigma.ext (Subtype.ext rfl) (heq_of_eq (Prod.ext
-    (Subtype.ext (_root_.SemistandardYoungTableau.ext h₂))
-    (Subtype.ext (SkewSemistandardYoungTableau.ext h₃))))
-
-/-- **Alphabet-splitting bijection for bounded semistandard tableaux**. -/
-def splitEquiv (d e : ℕ) (outer : YoungDiagram) : BoundedSSYT (d + e) outer ≃ Σ inner : {μ :
-    YoungDiagram // μ ≤ outer}, BoundedSSYT d inner.1 × BoundedSkewSSYT e inner.1 outer where
-  toFun T := ⟨⟨splitShape d T, splitShape_le d T⟩, (splitLeft d T, splitRight d e T)⟩
-  invFun x := glue x.1.2 x.2.1 x.2.2
-  left_inv T := Subtype.ext (_root_.SemistandardYoungTableau.ext fun i j ↦ by
-    simp only [glue_apply, mem_splitShape, splitLeft_apply, splitRight_apply]
-    by_cases ho : (i, j) ∈ outer
-    · by_cases hlt : T.1 i j < d
-      · simp [ho, hlt]
-      · have hle := not_lt.mp hlt; simp [ho, hlt, hle, Nat.sub_add_cancel hle]
-    · simp [ho, T.1.zeros ho])
-  right_inv := fun ⟨⟨inner, hle⟩, P, Q⟩ ↦ splitSigma_ext (splitShape_glue hle P Q)
-    (fun i j ↦ by
-      dsimp; rw [splitLeft_def, splitShape_glue]
-      by_cases hi : (i, j) ∈ inner <;> simp [hi, P.1.zeros])
-    (fun i j ↦ by
-      dsimp; rw [splitRight_apply, glue_apply]
-      by_cases hi : (i, j) ∈ inner
-      · simp [hi, not_le_of_gt (P.entry_lt hi), Q.1.zeros_of_mem_inner hi]
-      · by_cases ho : (i, j) ∈ outer <;> simp [hi, ho, Q.1.zeros])
-
-@[simp, grind =] theorem splitEquiv_apply (d e : ℕ) (outer : YoungDiagram) (T : BoundedSSYT (d + e)
-    outer) : splitEquiv d e outer T = ⟨⟨splitShape d T, splitShape_le d T⟩, (splitLeft d T,
-    splitRight d e T)⟩ := (rfl)
-
-@[simp, grind =] theorem splitEquiv_symm_apply (d e : ℕ) (outer : YoungDiagram) (x : Σ inner : {μ :
-    YoungDiagram // μ ≤ outer}, BoundedSSYT d inner.1 × BoundedSkewSSYT e inner.1 outer) :
-    (splitEquiv d e outer).symm x = glue x.1.2 x.2.1 x.2.2 := (rfl)
-
-/-- Weight coordinates of `splitLeft d T` agree with the first `d` weight coordinates of `T`. -/
-theorem weight_splitLeft (d e : ℕ) (T : BoundedSSYT (d + e) outer) (i : Fin d) : (splitLeft d
-    T).weight i = T.weight (Fin.castAdd e i) := by
-  conv_rhs => rw [← (splitEquiv d e outer).symm_apply_apply T, splitEquiv_apply,
-    splitEquiv_symm_apply, weight_glue_castAdd]
-
-/-- Weight coordinates of `splitRight d e T` agree with `d`-shifted weight coordinates of `T`. -/
-theorem weight_splitRight (d e : ℕ) (T : BoundedSSYT (d + e) outer) (j : Fin e) : (splitRight d e
-    T).weight j = T.weight (Fin.natAdd d j) := by
-  conv_rhs => rw [← (splitEquiv d e outer).symm_apply_apply T, splitEquiv_apply,
-    splitEquiv_symm_apply, weight_glue_natAdd]
-
-/-- Weight preservation for `BoundedSSYT.glue` across `finSumFinEquiv.symm`. -/
-theorem mapDomain_finSumFinEquiv_symm_weight_glue {d e : ℕ} (hle : inner ≤ outer) (P : BoundedSSYT d
-    inner) (Q : BoundedSkewSSYT e inner outer) : Finsupp.mapDomain finSumFinEquiv.symm (glue hle P
-    Q).weight = Finsupp.mapDomain Sum.inl P.weight + Finsupp.mapDomain Sum.inr Q.weight := by
-  ext (i | j)
-  · have hkey : Sum.inl i = finSumFinEquiv.symm (Fin.castAdd e i) := by
-      rw [Equiv.eq_symm_apply, finSumFinEquiv_apply_left]
-    rw [Finsupp.add_apply, Finsupp.mapDomain_apply_of_injective Sum.inl_injective,
-      Finsupp.mapDomain_of_notMem_range Q.weight (Sum.inl i) (by simp), add_zero,
-      ← weight_glue_castAdd hle P Q i, hkey,
-      Finsupp.mapDomain_apply_of_injective finSumFinEquiv.symm.injective]
-  · have hkey : Sum.inr j = finSumFinEquiv.symm (Fin.natAdd d j) := by
-      rw [Equiv.eq_symm_apply, finSumFinEquiv_apply_right]
-    rw [Finsupp.add_apply, Finsupp.mapDomain_of_notMem_range P.weight (Sum.inr j) (by simp),
-      zero_add, Finsupp.mapDomain_apply_of_injective Sum.inr_injective,
-      ← weight_glue_natAdd hle P Q j, hkey,
-      Finsupp.mapDomain_apply_of_injective finSumFinEquiv.symm.injective]
-
-/-- Under `finSumFinEquiv.symm`, `T.weight` splits into `splitLeft` and `splitRight` weights. -/
-theorem mapDomain_finSumFinEquiv_symm_weight (d e : ℕ) (T : BoundedSSYT (d + e) outer) :
-    Finsupp.mapDomain finSumFinEquiv.symm T.weight = Finsupp.mapDomain Sum.inl (splitLeft d
-    T).weight + Finsupp.mapDomain Sum.inr (splitRight d e T).weight := by
-  conv_lhs => rw [← (splitEquiv d e outer).symm_apply_apply T, splitEquiv_apply,
-    splitEquiv_symm_apply]
-  exact mapDomain_finSumFinEquiv_symm_weight_glue (splitShape_le d T) (splitLeft d T)
-    (splitRight d e T)
-
-end Split
-end BoundedSSYT
-/-- **Alphabet-splitting identity for Schur polynomials**: renaming `s_outer` in `d + e` variables
-into `Fin d ⊕ Fin e` splits it as `∑_{inner ≤ outer} s_inner(x) * s_{outer / inner}(y)`. -/
-theorem rename_finSumFinEquiv_symm_diagramSchurPoly (d e : ℕ) (R : Type*) [CommSemiring R] (outer :
-    YoungDiagram) : rename finSumFinEquiv.symm (diagramSchurPoly (d + e) R outer) = ∑ inner ∈
-    outer.subdiagrams, rename Sum.inl (diagramSchurPoly d R inner) * rename Sum.inr (skewSchurPoly e
-    R inner outer) := by
-  rw [diagramSchurPoly_eq_sum, map_sum, ← Equiv.sum_comp (BoundedSSYT.splitEquiv d e outer).symm,
-    Fintype.sum_sigma]
-  conv_rhs => rw [Finset.sum_subtype outer.subdiagrams (fun _ ↦ YoungDiagram.mem_subdiagrams)]
-  refine Fintype.sum_congr _ _ fun ⟨inner, hle⟩ ↦ ?_
-  rw [Fintype.sum_prod_type, diagramSchurPoly_eq_sum, skewSchurPoly_eq_sum, map_sum, map_sum,
-    Finset.sum_mul]
-  refine Fintype.sum_congr _ _ fun P ↦ ?_
-  rw [Finset.mul_sum]; refine Fintype.sum_congr _ _ fun Q ↦ ?_
-  rw [BoundedSSYT.splitEquiv_symm_apply, rename_monomial, rename_monomial, rename_monomial,
-    BoundedSSYT.mapDomain_finSumFinEquiv_symm_weight_glue, monomial_mul_monomial, one_mul]
-
 /-- **Evaluation form of Schur alphabet splitting** on `Sum.elim x y ∘ finSumFinEquiv.symm`. -/
 theorem aeval_sum_elim_diagramSchurPoly {R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R
     A] (d e : ℕ) (outer : YoungDiagram) (x : Fin d → A) (y : Fin e → A) : aeval (Sum.elim x y ∘
     finSumFinEquiv.symm) (diagramSchurPoly (d + e) R outer) = ∑ inner ∈ outer.subdiagrams, aeval x
     (diagramSchurPoly d R inner) * aeval y (skewSchurPoly e R inner outer) := by
-  rw [← aeval_rename, rename_finSumFinEquiv_symm_diagramSchurPoly, map_sum]
+  rw [← aeval_rename, rename_finSumFinEquiv_symm_diagramSchurPoly,
+    ← YoungDiagram.subdiagrams_eq_Icc, map_sum]
   exact Finset.sum_congr rfl fun _ _ ↦ by
     rw [map_mul, aeval_rename, aeval_rename, Sum.elim_comp_inl, Sum.elim_comp_inr]
 
@@ -405,7 +157,8 @@ private lemma isSymmetric_skewSchurPoly_int (e : ℕ) (inner outer : YoungDiagra
           ⇑finSumFinEquiv.symm ∘ ⇑(finSumFinEquiv.symm.trans (π'.trans finSumFinEquiv)) :=
         funext fun _ ↦ by simp
       rw [rename_rename, hcomp, ← rename_rename, isSymmetric_diagramSchurPoly (d + e) ℤ outer]
-    rw [rename_finSumFinEquiv_symm_diagramSchurPoly, map_sum] at hlhs
+    rw [rename_finSumFinEquiv_symm_diagramSchurPoly, ← YoungDiagram.subdiagrams_eq_Icc,
+      map_sum] at hlhs
     have hinl : (⇑π' ∘ Sum.inl : Fin d → Fin d ⊕ Fin e) = Sum.inl := funext fun _ ↦ rfl
     have hinr : (⇑π' ∘ Sum.inr : Fin e → Fin d ⊕ Fin e) = Sum.inr ∘ ⇑π := funext fun _ ↦ rfl
     refine eq_of_sum_rename_inl_diagramSchurPoly_mul_rename_inr_eq
@@ -534,7 +287,8 @@ theorem comul_of_stableSchur_shapePartition (outer : YoungDiagram) : Coalgebra.c
         (DirectSum.of _ mu.card (stableSchur R (shapePartition mu)) : SymmetricFunction R) ⊗ₜ[R]
           DirectSum.of _ (outer.card - mu.card) (stableSkewSchur R mu outer) :=
   ext_splitSpecialization R fun _ ↦ by
-    simp [splitSpecialization_comul, rename_finSumFinEquiv_symm_diagramSchurPoly]
+    simp [splitSpecialization_comul, rename_finSumFinEquiv_symm_diagramSchurPoly,
+      YoungDiagram.subdiagrams_eq_Icc]
 
 /-- **Coproduct of a partition-indexed Schur function**:
 `Δ(s_lam) = ∑_{mu ⊆ ofPartition lam} s_mu ⊗ s_{ofPartition lam / mu}`. -/
@@ -644,7 +398,7 @@ private lemma rename_finSumFinEquiv_symm_diagramSchurPoly_eq_cauchy_lr {D : ℕ}
   rw [hlhs, hrhs] at hcauchy
   let idx := partitionEquivSchurIndex (Fin D) outer.card (by simpa using hD) (shapePartition outer)
   let uR : symmetricHomogeneousSubmodule (Fin D) (Poly2 D) outer.card :=
-    ∑ ab ∈ (antidiagonal outer.card).attach, ∑ ρ : ab.1.1.Partition, ∑ ν : ab.1.2.Partition,
+    ∑ ab ∈ (antidiagonal outer.card).attach, ∑ ρ : ab.val.1.Partition, ∑ ν : ab.val.2.Partition,
       (rename Sum.inl (schurPoly (Fin D) ℤ ρ) * rename Sum.inr (schurPoly (Fin D) ℤ ν) : Poly2 D) •
         ⟨diagramSchurPoly D (Poly2 D) (ofPartition ρ) *
           diagramSchurPoly D (Poly2 D) (ofPartition ν),
@@ -652,7 +406,7 @@ private lemma rename_finSumFinEquiv_symm_diagramSchurPoly_eq_cauchy_lr {D : ℕ}
             ⟨(isSymmetric_diagramSchurPoly D _ _).mul (isSymmetric_diagramSchurPoly D _ _),
               isHomogeneous_of_eq
                 (isHomogeneous_diagramSchurPoly.mul isHomogeneous_diagramSchurPoly)
-                (by rw [card_ofPartition, card_ofPartition, mem_antidiagonal.mp ab.2])⟩⟩
+                (by rw [card_ofPartition, card_ofPartition, mem_antidiagonal.mp ab.property])⟩⟩
   have hrepr : (schurPolyBasis (Fin D) (Poly2 D) outer.card).coord idx uR =
       rename finSumFinEquiv.symm (diagramSchurPoly (D + D) ℤ outer) := by
     rw [Module.Basis.coord_apply, schurPolyBasis_repr_of_coe_eq_sum (σ := Fin D) (p := uR)
@@ -670,7 +424,7 @@ private lemma rename_finSumFinEquiv_symm_diagramSchurPoly_eq_cauchy_lr {D : ℕ}
   refine Finset.sum_congr rfl fun ab _ ↦
     Finset.sum_congr rfl fun ρ _ ↦ Finset.sum_congr rfl fun ν _ ↦ ?_
   have hcard : (ofPartition ρ).card + (ofPartition ν).card = outer.card := by
-    rw [card_ofPartition, card_ofPartition, mem_antidiagonal.mp ab.2]
+    rw [card_ofPartition, card_ofPartition, mem_antidiagonal.mp ab.property]
   have hr := repr_diagramSchurPoly_mul_diagramSchurPoly (S := Poly2 D) hD hcard
     (shapePartition outer)
   rw [ofPartition_shapePartition] at hr
@@ -696,7 +450,7 @@ private lemma skewSchurPoly_eq_sum_lr_int_of_le {inner outer : YoungDiagram} (h 
   have hsplit : rename finSumFinEquiv.symm (diagramSchurPoly (D + D) ℤ outer) =
       ∑ μ ∈ t, rename Sum.inl (diagramSchurPoly D ℤ μ) *
         rename Sum.inr (skewSchurPoly D ℤ μ outer) := by
-    rw [rename_finSumFinEquiv_symm_diagramSchurPoly]
+    rw [rename_finSumFinEquiv_symm_diagramSchurPoly, ← YoungDiagram.subdiagrams_eq_Icc]
     refine Finset.sum_subset hsub fun μ _ hnot ↦ ?_
     rw [skewSchurPoly_eq_zero_of_not_le (YoungDiagram.mem_subdiagrams.not.mp hnot), map_zero,
       mul_zero]
@@ -788,7 +542,7 @@ theorem diagramSchurPoly_mul_mem_symmetricHomogeneousSubmodule {R : Type*} [Comm
     outer : YoungDiagram} (h : inner ≤ outer) (d : ℕ) (f : symmetricHomogeneousSubmodule (Fin d) R
     (outer.card - inner.card)) : diagramSchurPoly d R inner * (f : MvPolynomial (Fin d) R) ∈
     symmetricHomogeneousSubmodule (Fin d) R outer.card := by
-  obtain ⟨hsym, hhom⟩ := mem_symmetricHomogeneousSubmodule.mp f.2
+  obtain ⟨hsym, hhom⟩ := mem_symmetricHomogeneousSubmodule.mp f.property
   exact mem_symmetricHomogeneousSubmodule.mpr ⟨(isSymmetric_diagramSchurPoly d R inner).mul hsym,
     isHomogeneous_of_eq (isHomogeneous_diagramSchurPoly.mul hhom)
       (Nat.add_sub_of_le (card_le_card (YoungDiagram.cells_subset_iff.mpr h)))⟩
@@ -824,11 +578,11 @@ theorem hallInner_skewSchurPoly_left {R : Type*} [CommRing R] {inner outer : You
           diagramSchurPoly_mem_symmetricHomogeneousSubmodule d R outer⟩ :
           symmetricHomogeneousSubmodule (Fin d) R outer.card) =
             schurPolyBasis (Fin d) R outer.card idx := Subtype.ext (by simp [idx])
-      have hcard : inner.card + (ofPartition ν.1).card = outer.card := by
+      have hcard : inner.card + (ofPartition ν.val).card = outer.card := by
         simpa [card_ofPartition] using
           Nat.add_sub_of_le (card_le_card (YoungDiagram.cells_subset_iff.mpr h))
       have hmul : mulMap (schurPolyBasis (Fin d) R k ν) =
-          ⟨diagramSchurPoly d R inner * diagramSchurPoly d R (ofPartition ν.1),
+          ⟨diagramSchurPoly d R inner * diagramSchurPoly d R (ofPartition ν.val),
             mem_symmetricHomogeneousSubmodule.mpr
               ⟨(isSymmetric_diagramSchurPoly d R _).mul (isSymmetric_diagramSchurPoly d R _),
                 isHomogeneous_of_eq
@@ -880,8 +634,8 @@ private lemma mem_sdiff_hook21_box1 {i j : ℕ} : (i, j) ∈ hook21.cells \ box1
   rw [mem_sdiff, YoungDiagram.mem_cells, YoungDiagram.mem_cells, mem_hook21, mem_box1]; omega
 
 private def disconnectedTwoBoxEquiv (e : ℕ) : BoundedSkewSSYT e box1 hook21 ≃ Fin e × Fin e where
-  toFun T := (⟨T.1 0 1, T.entry_lt (mem_sdiff_hook21_box1.mpr (Or.inl ⟨rfl, rfl⟩))⟩,
-    ⟨T.1 1 0, T.entry_lt (mem_sdiff_hook21_box1.mpr (Or.inr ⟨rfl, rfl⟩))⟩)
+  toFun T := (⟨T.val 0 1, T.entry_lt (mem_sdiff_hook21_box1.mpr (Or.inl ⟨rfl, rfl⟩))⟩,
+    ⟨T.val 1 0, T.entry_lt (mem_sdiff_hook21_box1.mpr (Or.inr ⟨rfl, rfl⟩))⟩)
   invFun ab :=
     let S : SkewSemistandardYoungTableau box1 hook21 :=
       { entry := fun i j ↦ if i = 0 ∧ j = 1 then ab.1 else if i = 1 ∧ j = 0 then ab.2 else 0
@@ -1016,7 +770,7 @@ theorem skewSchurPoly_ones_one_singletonSecondRow_one_ne_diagramSchurPoly {R : T
         Finset.sum_range_one, rowLen_zero_row2]
       exact (YoungDiagram.rowLen_ofPartition_ones_le_one 2 0).trans_lt (by decide)
     have hrow1 : row2.rowLen 1 = 0 :=
-      YoungDiagram.rowLen_eq_zero_of_colLen_le (YoungDiagram.colLen_ofPartition_indiscrete_le_one 2)
+      YoungDiagram.rowLen_eq_zero_iff.mpr (YoungDiagram.colLen_ofPartition_indiscrete_le_one 2)
     have hdeg : w.degree = 2 := by
       simp only [w, Finsupp.degree_eq_sum, rowLenWeight_apply, Fin.sum_univ_two, Fin.val_zero,
         Fin.val_one, rowLen_zero_row2, hrow1]

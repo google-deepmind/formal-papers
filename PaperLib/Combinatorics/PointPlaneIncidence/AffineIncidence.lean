@@ -255,7 +255,7 @@ theorem affineMaxCollinear_eq_card_iff {P : Finset (K × K × K)} :
 /-- The empty point set has affine collinearity multiplicity `0`. -/
 @[simp, grind =]
 theorem affineMaxCollinear_empty : affineMaxCollinear (∅ : Finset (K × K × K)) = 0 := by
-  simpa using le_zero_iff.mp (affineMaxCollinear_le_card (∅ : Finset (K × K × K)))
+  simpa using nonpos_iff_eq_zero.mp (affineMaxCollinear_le_card (∅ : Finset (K × K × K)))
 
 /-- A singleton point set has affine collinearity multiplicity `1`. -/
 @[simp, grind =]
@@ -283,7 +283,7 @@ theorem affineMaxCollinear_eq_zero_iff {P : Finset (K × K × K)} :
     affineMaxCollinear P = 0 ↔ P = ∅ := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ affineMaxCollinear_empty⟩
   by_contra hne
-  have h1 := one_le_affineMaxCollinear (Finset.nonempty_iff_ne_empty.mpr hne); omega
+  have h1 := one_le_affineMaxCollinear (Finset.ne_empty_iff_nonempty.mp hne); omega
 
 /-- `affineMaxCollinear` is monotone under finset inclusion. -/
 @[gcongr]

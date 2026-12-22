@@ -63,12 +63,12 @@ private lemma brokenLine_apply_le_sup'_range {n : ℕ} (hn : 1 ≤ n) (x : ℕ �
   let M : ℝ := (Finset.range (n + 1)).sup' Finset.nonempty_range_add_one
     (fun k ↦ ∑ j ∈ Finset.range k, x j)
   have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr hn
-  rcases eq_or_lt_of_le t.2.2 with ht1 | ht_lt
+  rcases eq_or_lt_of_le t.property.2 with ht1 | ht_lt
   · rw [show t = 1 from Subtype.ext ht1, brokenLine_apply_one]
     exact Finset.le_sup' (fun k ↦ ∑ j ∈ Finset.range k, x j)
       (Finset.mem_range.mpr (Nat.lt_succ_self n))
   · let k : ℕ := ⌊(n : ℝ) * (t : ℝ)⌋₊
-    have hnt_nonneg : 0 ≤ (n : ℝ) * (t : ℝ) := mul_nonneg hn_pos.le t.2.1
+    have hnt_nonneg : 0 ≤ (n : ℝ) * (t : ℝ) := mul_nonneg hn_pos.le t.property.1
     have hk_lt : k < n :=
       (Nat.floor_lt hnt_nonneg).mpr (by simpa using mul_lt_mul_of_pos_left ht_lt hn_pos)
     have ht₁ : (k : ℝ) / n ≤ (t : ℝ) :=
@@ -224,7 +224,7 @@ private lemma fddExtNode_succ (J : Finset unitInterval) (ℓ : Fin J.card) :
 private lemma fddExtNode_nonneg (J : Finset unitInterval) (i : Fin (J.card + 1)) :
     0 ≤ fddExtNode J i := by
   refine Fin.cases (le_refl 0) (fun ℓ ↦ ?_) i
-  exact (J.orderIsoOfFin rfl ℓ : J).1.2.1
+  exact (J.orderIsoOfFin rfl ℓ : J).val.property.1
 
 private lemma monotone_fddExtNode (J : Finset unitInterval) : Monotone (fddExtNode J) := by
   intro i j
@@ -419,16 +419,16 @@ private lemma norm_toLp_evalFinset_donskerWalk_sub_fddDiscreteVec_le {Ω : Type*
       Real.norm_of_nonneg (inv_nonneg.mpr (Real.sqrt_nonneg _))]
     rcases eq_or_lt_of_le (Nat.zero_le n) with rfl | hn
     · simp
-    · rcases eq_or_lt_of_le s.1.2.2 with hs1 | hs_lt
+    · rcases eq_or_lt_of_le s.val.property.2 with hs1 | hs_lt
       · rw [brokenLine_sub_sum_range_eq_zero _ (Or.inl hs1), norm_zero, mul_zero]
         exact maxNormDivSqrt_nonneg X n ω
       · obtain ⟨hk, hrem⟩ := brokenLine_sub_sum_range_of_lt_one hn (fun j ↦ X j ω) hs_lt
         calc (√(n : ℝ))⁻¹ *
-              ‖brokenLine n (fun j ↦ X j ω) s.1 -
-                ∑ j ∈ Finset.range ⌊(n : ℝ) * (s.1 : ℝ)⌋₊, X j ω‖
-            ≤ (√(n : ℝ))⁻¹ * ‖X ⌊(n : ℝ) * (s.1 : ℝ)⌋₊ ω‖ :=
+              ‖brokenLine n (fun j ↦ X j ω) s.val -
+                ∑ j ∈ Finset.range ⌊(n : ℝ) * (s.val : ℝ)⌋₊, X j ω‖
+            ≤ (√(n : ℝ))⁻¹ * ‖X ⌊(n : ℝ) * (s.val : ℝ)⌋₊ ω‖ :=
               mul_le_mul_of_nonneg_left hrem (inv_nonneg.mpr (Real.sqrt_nonneg _))
-          _ = ‖X ⌊(n : ℝ) * (s.1 : ℝ)⌋₊ ω‖ / √(n : ℝ) := (div_eq_inv_mul _ _).symm
+          _ = ‖X ⌊(n : ℝ) * (s.val : ℝ)⌋₊ ω‖ / √(n : ℝ) := (div_eq_inv_mul _ _).symm
           _ ≤ maxNormDivSqrt X n ω := norm_div_sqrt_le_maxNormDivSqrt X hk ω
   rw [PiLp.norm_eq_of_L2]
   have hsum : ∑ s : J,
@@ -728,8 +728,8 @@ theorem tendsto_map_evalFinset_donskerWalk
       (tendstoInMeasure_toLp_evalFinset_donskerWalk_sub_fddDiscreteVec hident hL2 J)
       hYE_meas
   have hpi := (hYE_dist.continuous_comp (PiLp.continuous_ofLp 2 (fun _ : J ↦ ℝ))).tendsto
-  have htarget : (⟨(wienerFDD Var[X 0; P].toNNReal J).map (ofLp ∘ toLp 2), inferInstance⟩ :
-      ProbabilityMeasure (J → ℝ)) = ⟨wienerFDD Var[X 0; P].toNNReal J, inferInstance⟩ :=
+  have htarget : ((wienerFDD Var[X 0; P].toNNReal J).map (ofLp ∘ toLp 2)).toProbabilityMeasure =
+      ⟨wienerFDD Var[X 0; P].toNNReal J, inferInstance⟩ :=
     Subtype.ext Measure.map_id
   rwa [htarget] at hpi
 
@@ -765,8 +765,7 @@ theorem tendstoInDistribution_evalFinset_donskerWalk
   aemeasurable_limit := hY.aemeasurable
   tendsto := by
     have hlim := tendsto_map_evalFinset_donskerWalk_of_variance hindep hident hL2 hmean hv J
-    have hlim_eq : (⟨P'.map Y, inferInstance⟩ : ProbabilityMeasure (J → ℝ)) =
-        ⟨wienerFDD v J, inferInstance⟩ :=
+    have hlim_eq : (P'.map Y).toProbabilityMeasure = ⟨wienerFDD v J, inferInstance⟩ :=
       Subtype.ext hY.map_eq
     rwa [hlim_eq]
 

@@ -35,11 +35,21 @@ base-change action, stabilizer-automorphism group isomorphisms, and orbit-isomor
   `Dialgebra.orbitQuotientEquivIsoQuotient`,
   `HomDialgebra.exists_mem_homDialgebraLocus_nonempty_equiv_of_finrank_eq`: $\mathrm{GL}_n$-action,
   Zariski homeomorphisms, stabilizer equivalence, orbit bijections, and rank-$n$ classification.
-- `HomDialgebra.projLaw`, `HomDialgebra.nonMultNilLaw`, `HomDialgebra.swapLaw`: `[Nontrivial R]`
-  positive and negative witnesses on `LawSpace R 2`.
+- `Dialgebra.isoSetoid_rel_iff_nonempty_dialgebraEquiv`,
+  `Dialgebra.exists_mem_dialgebraLocus_nonempty_dialgebraEquiv_of_linearEquiv`,
+  `Dialgebra.exists_mem_dialgebraLocus_nonempty_dialgebraEquiv_of_finrank_eq`: canonical
+  `(DiassociativeRing, DialgebraModule, DialgebraEquiv)` bridges for `Dialgebra.dialgebraLocus`.
+- `HomDialgebra.projLaw`, `HomDialgebra.projLawCarrierEquiv`, `HomDialgebra.nonMultNilLaw`,
+  `HomDialgebra.swapLaw`: `[Nontrivial R]` positive and negative witnesses on `LawSpace R 2`,
+  identifying `projLaw` with the canonical `DiassocWitness R`.
+
+## References
+
+* Ahmed Zahari, *Classification, $\alpha^k$-Derivations and Centroids of $4$-dimensional Complex
+  Hom-associative Dialgebras*, arXiv:2305.04041 (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Topology
 
@@ -62,11 +72,11 @@ def bilinearOfStructConsts (n : ℕ) (γ : Fin n → Fin n → Fin n → R) :
       refine Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ ?_; ring)
 
 theorem bilinearOfStructConsts_def (n : ℕ) (γ : Fin n → Fin n → Fin n → R) (x y : Fin n → R) :
-    bilinearOfStructConsts n γ x y = fun k ↦ ∑ i, ∑ j, x i * y j * γ i j k := rfl
+    bilinearOfStructConsts n γ x y = fun k ↦ ∑ i, ∑ j, x i * y j * γ i j k := by rfl
 
 @[simp, grind =] theorem bilinearOfStructConsts_apply (n : ℕ)
     (γ : Fin n → Fin n → Fin n → R) (x y : Fin n → R) (k : Fin n) :
-    bilinearOfStructConsts n γ x y k = ∑ i, ∑ j, x i * y j * γ i j k := rfl
+    bilinearOfStructConsts n γ x y k = ∑ i, ∑ j, x i * y j * γ i j k := by rfl
 
 /-- Evaluating `bilinearOfStructConsts n γ` on standard basis vectors recovers `γ i j`. -/
 @[simp, grind =] theorem bilinearOfStructConsts_single_single
@@ -112,10 +122,10 @@ def bilinearEquivStructConsts (n : ℕ) :
 
 @[simp, grind =] theorem bilinearEquivStructConsts_apply
     (B : (Fin n → R) →ₗ[R] (Fin n → R) →ₗ[R] (Fin n → R)) (i j k : Fin n) :
-    bilinearEquivStructConsts R n B i j k = B (Pi.single i 1) (Pi.single j 1) k := rfl
+    bilinearEquivStructConsts R n B i j k = B (Pi.single i 1) (Pi.single j 1) k := by rfl
 
 @[simp, grind =] theorem bilinearEquivStructConsts_symm_apply (γ : Fin n → Fin n → Fin n → R) :
-    (bilinearEquivStructConsts R n).symm γ = bilinearOfStructConsts n γ := rfl
+    (bilinearEquivStructConsts R n).symm γ = bilinearOfStructConsts n γ := by rfl
 
 /-- Parameter space $R^{n^3} \times R^{n^3} \times \mathrm{M}_n(R)$ of rank-$n$ Hom-dialgebra
 structure-constant triples $(\gamma, \delta, a)$ over $R$. -/
@@ -124,7 +134,7 @@ abbrev LawSpace (R : Type*) (n : ℕ) :=
 
 variable (R) in
 /-- The Hom-associative dialgebra locus $\mathcal{H}d_n(R) \subseteq \mathrm{LawSpace}\,R\,n$. -/
-def homDialgebraLocus (n : ℕ) : Set (LawSpace R n) :=
+@[expose] def homDialgebraLocus (n : ℕ) : Set (LawSpace R n) :=
   {c | IsHomDialgebra (bilinearOfStructConsts n c.1) (bilinearOfStructConsts n c.2.1)
     (Matrix.toLin' c.2.2)}
 
@@ -145,7 +155,8 @@ theorem zero_mem_homDialgebraLocus (n : ℕ) : (0 : LawSpace R n) ∈ homDialgeb
   rw [h0, map_zero]; exact isHomDialgebra_zero
 
 /-- Constructs $\mathcal{D}(\gamma, \delta, a)$ on `Fin n → R` from $c \in \mathcal{H}d_n(R)$. -/
-def ofLawSpace (c : LawSpace R n) (hc : c ∈ homDialgebraLocus R n) : HomDialgebra R (Fin n → R) :=
+@[expose] def ofLawSpace (c : LawSpace R n) (hc : c ∈ homDialgebraLocus R n) :
+    HomDialgebra R (Fin n → R) :=
   ⟨bilinearOfStructConsts n c.1, bilinearOfStructConsts n c.2.1, Matrix.toLin' c.2.2,
     hc.1, hc.2.1, hc.2.2.1, hc.2.2.2.1, hc.2.2.2.2⟩
 
@@ -159,7 +170,7 @@ def ofLawSpace (c : LawSpace R n) (hc : c ∈ homDialgebraLocus R n) : HomDialge
     (ofLawSpace c hc).homMap = Matrix.toLin' c.2.2 := rfl
 
 /-- Extracts the structure-constant triple of `H : HomDialgebra R (Fin n → R)`. -/
-def toLawSpace (H : HomDialgebra R (Fin n → R)) : LawSpace R n :=
+@[expose] def toLawSpace (H : HomDialgebra R (Fin n → R)) : LawSpace R n :=
   (bilinearEquivStructConsts R n H.leftMul, bilinearEquivStructConsts R n H.rightMul,
     LinearMap.toMatrix' H.homMap)
 
@@ -181,36 +192,39 @@ theorem toLawSpace_mem_homDialgebraLocus (H : HomDialgebra R (Fin n → R)) :
     H.toLawSpace ∈ homDialgebraLocus R n := by
   rw [mem_homDialgebraLocus_iff, toLawSpace_fst, toLawSpace_snd_fst, toLawSpace_snd_snd,
     ← bilinearEquivStructConsts_symm_apply, LinearEquiv.symm_apply_apply,
-    ← bilinearEquivStructConsts_symm_apply, LinearEquiv.symm_apply_apply, Matrix.toLin'_toMatrix']
+    ← bilinearEquivStructConsts_symm_apply, LinearEquiv.symm_apply_apply]
+  rw [show Matrix.toLin' (LinearMap.toMatrix' H.homMap) = H.homMap from
+    LinearMap.mulVecLin_toMatrix' H.homMap]
   exact H.isHomDialgebra
 
 @[simp, grind =] theorem ofLawSpace_toLawSpace (H : HomDialgebra R (Fin n → R)) :
     ofLawSpace H.toLawSpace H.toLawSpace_mem_homDialgebraLocus = H :=
   HomDialgebra.ext ((bilinearEquivStructConsts R n).symm_apply_apply H.leftMul)
-    ((bilinearEquivStructConsts R n).symm_apply_apply H.rightMul) (Matrix.toLin'_toMatrix' H.homMap)
+    ((bilinearEquivStructConsts R n).symm_apply_apply H.rightMul)
+    (LinearMap.mulVecLin_toMatrix' H.homMap)
 
 @[simp, grind =] theorem toLawSpace_ofLawSpace (c : LawSpace R n)
     (hc : c ∈ homDialgebraLocus R n) : (ofLawSpace c hc).toLawSpace = c :=
   Prod.ext ((bilinearEquivStructConsts R n).apply_symm_apply c.1)
     (Prod.ext ((bilinearEquivStructConsts R n).apply_symm_apply c.2.1)
-      (LinearMap.toMatrix'_toLin' c.2.2))
+      (Matrix.toMatrix'_mulVecLin c.2.2))
 
 variable (R) in
 /-- Canonical bijection between `HomDialgebra R (Fin n → R)` and `homDialgebraLocus R n`. -/
 def equivHomDialgebraLocus (n : ℕ) : HomDialgebra R (Fin n → R) ≃ homDialgebraLocus R n :=
-  ⟨fun H ↦ ⟨H.toLawSpace, H.toLawSpace_mem_homDialgebraLocus⟩, fun c ↦ ofLawSpace c.1 c.2,
-    ofLawSpace_toLawSpace, fun c ↦ Subtype.ext (toLawSpace_ofLawSpace c.1 c.2)⟩
+  ⟨fun H ↦ ⟨H.toLawSpace, H.toLawSpace_mem_homDialgebraLocus⟩, fun c ↦ ofLawSpace c.val c.property,
+    ofLawSpace_toLawSpace, fun c ↦ Subtype.ext (toLawSpace_ofLawSpace c.val c.property)⟩
 
 @[simp, grind =] theorem equivHomDialgebraLocus_apply_coe (H : HomDialgebra R (Fin n → R)) :
-    (equivHomDialgebraLocus R n H : LawSpace R n) = H.toLawSpace := rfl
+    (equivHomDialgebraLocus R n H : LawSpace R n) = H.toLawSpace := by rfl
 
 @[simp, grind =] theorem equivHomDialgebraLocus_symm_apply (c : homDialgebraLocus R n) :
-    (equivHomDialgebraLocus R n).symm c = ofLawSpace c.1 c.2 := rfl
+    (equivHomDialgebraLocus R n).symm c = ofLawSpace c.val c.property := by rfl
 
 variable (R) in
 /-- The multiplicative Hom-associative dialgebra locus
 $\mathcal{MH}d_n(R) \subseteq \mathrm{LawSpace}\,R\,n$. -/
-def multHomDialgebraLocus (n : ℕ) : Set (LawSpace R n) :=
+@[expose] def multHomDialgebraLocus (n : ℕ) : Set (LawSpace R n) :=
   {c | c ∈ homDialgebraLocus R n ∧
     (∀ x y : Fin n → R, Matrix.toLin' c.2.2 (bilinearOfStructConsts n c.1 x y) =
       bilinearOfStructConsts n c.1 (Matrix.toLin' c.2.2 x) (Matrix.toLin' c.2.2 y)) ∧
@@ -255,7 +269,8 @@ variable {R : Type*} [CommRing R] {n : ℕ}
 variable (R) in
 /-- The associative dialgebra locus $\mathcal{D}_n(R) \subseteq R^{n^3} \times R^{n^3}$ of pairs
 $(\gamma, \delta)$ with $(\gamma, \delta, I_n) \in \mathcal{H}d_n(R)$. -/
-def dialgebraLocus (n : ℕ) : Set ((Fin n → Fin n → Fin n → R) × (Fin n → Fin n → Fin n → R)) :=
+@[expose] def dialgebraLocus (n : ℕ) :
+    Set ((Fin n → Fin n → Fin n → R) × (Fin n → Fin n → Fin n → R)) :=
   {p | (p.1, p.2, (1 : Matrix (Fin n) (Fin n) R)) ∈ HomDialgebra.homDialgebraLocus R n}
 
 theorem dialgebraLocus_def (n : ℕ) :
@@ -274,8 +289,8 @@ theorem mem_dialgebraLocus_iff_isDialgebraPair
       (HomDialgebra.bilinearOfStructConsts n p.2) := by
   rw [mem_dialgebraLocus_iff, HomDialgebra.mem_homDialgebraLocus_iff]
   change IsHomDialgebra (HomDialgebra.bilinearOfStructConsts n p.1)
-    (HomDialgebra.bilinearOfStructConsts n p.2) (Matrix.toLin' 1) ↔ _
-  rw [Matrix.toLin'_one, isHomDialgebra_iff, isDialgebraPair_iff]; rfl
+    (HomDialgebra.bilinearOfStructConsts n p.2) (1 : Matrix (Fin n) (Fin n) R).mulVecLin ↔ _
+  rw [Matrix.mulVecLin_one, isHomDialgebra_iff, isDialgebraPair_iff]; rfl
 
 /-- Constructs the associative dialgebra on `Fin n → R` determined by `p ∈ dialgebraLocus R n`. -/
 def ofDialgebraLocus (p : (Fin n → Fin n → Fin n → R) × (Fin n → Fin n → Fin n → R))
@@ -286,16 +301,16 @@ def ofDialgebraLocus (p : (Fin n → Fin n → Fin n → R) × (Fin n → Fin n 
 
 @[simp, grind =] theorem ofDialgebraLocus_leftMul
     (p : (Fin n → Fin n → Fin n → R) × (Fin n → Fin n → Fin n → R)) (hp : p ∈ dialgebraLocus R n) :
-    (ofDialgebraLocus p hp).leftMul = HomDialgebra.bilinearOfStructConsts n p.1 := rfl
+    (ofDialgebraLocus p hp).leftMul = HomDialgebra.bilinearOfStructConsts n p.1 := by rfl
 
 @[simp, grind =] theorem ofDialgebraLocus_rightMul
     (p : (Fin n → Fin n → Fin n → R) × (Fin n → Fin n → Fin n → R)) (hp : p ∈ dialgebraLocus R n) :
-    (ofDialgebraLocus p hp).rightMul = HomDialgebra.bilinearOfStructConsts n p.2 := rfl
+    (ofDialgebraLocus p hp).rightMul = HomDialgebra.bilinearOfStructConsts n p.2 := by rfl
 
 @[simp, grind =] theorem toHomDialgebra_ofDialgebraLocus
     (p : (Fin n → Fin n → Fin n → R) × (Fin n → Fin n → Fin n → R)) (hp : p ∈ dialgebraLocus R n) :
     (ofDialgebraLocus p hp).toHomDialgebra = HomDialgebra.ofLawSpace (p.1, p.2, 1) hp :=
-  HomDialgebra.ext rfl rfl Matrix.toLin'_one.symm
+  HomDialgebra.ext (by rfl) (by rfl) Matrix.mulVecLin_one.symm
 end DialgebraLocus
 end Dialgebra
 
@@ -307,7 +322,7 @@ variable {R : Type*} [CommRing R] {n : ℕ}
 
 private lemma toLin'_single_one (a : Matrix (Fin n) (Fin n) R) (k : Fin n) :
     Matrix.toLin' a (Pi.single k 1) = fun q ↦ a q k := by
-  ext q; simp [Matrix.toLin'_apply, Matrix.mulVec, dotProduct, Pi.single_apply]
+  ext q; simp [Matrix.mulVec, dotProduct, Pi.single_apply]
 
 private lemma homAssoc_structConsts_iff
     (γ₁ γ₂ γ₃ γ₄ : Fin n → Fin n → Fin n → R) (a : Matrix (Fin n) (Fin n) R) :
@@ -349,7 +364,8 @@ private lemma homMult_structConsts_iff (γ : Fin n → Fin n → Fin n → R)
     have hij := congrFun (h (Pi.single i 1) (Pi.single j 1)) r
     rw [bilinearOfStructConsts_single_single, toLin'_single_one, toLin'_single_one,
       bilinearOfStructConsts_apply] at hij
-    simpa only [Matrix.toLin'_apply, Matrix.mulVec, dotProduct] using hij
+    change a.mulVecLin _ r = _ at hij
+    simpa only [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct] using hij
   · intro h x y
     let L := LinearMap.mk₂ R (fun u v ↦ Matrix.toLin' a (bilinearOfStructConsts n γ u v))
       (fun _ _ _ ↦ by simp [map_add]) (fun _ _ _ ↦ by simp [map_smul])
@@ -359,12 +375,12 @@ private lemma homMult_structConsts_iff (γ : Fin n → Fin n → Fin n → R)
       (fun _ _ _ ↦ by simp [map_add]) (fun _ _ _ ↦ by simp [map_smul])
       (fun _ _ _ ↦ by simp [map_add]) (fun _ _ _ ↦ by simp [map_smul])
     have hLM : L = M := bilinear_fin_ext fun i j ↦ funext fun r ↦ by
-      change Matrix.toLin' a (bilinearOfStructConsts n γ (Pi.single i 1) (Pi.single j 1)) r =
+      change a.mulVecLin (bilinearOfStructConsts n γ (Pi.single i 1) (Pi.single j 1)) r =
         bilinearOfStructConsts n γ (Matrix.toLin' a (Pi.single i 1))
           (Matrix.toLin' a (Pi.single j 1)) r
       rw [bilinearOfStructConsts_single_single, toLin'_single_one, toLin'_single_one,
         bilinearOfStructConsts_apply]
-      simpa only [Matrix.toLin'_apply, Matrix.mulVec, dotProduct] using h i j r
+      simpa only [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct] using h i j r
     exact congrFun (congrArg DFunLike.coe (congrFun (congrArg DFunLike.coe hLM) x)) y
 
 /-- A structure-constant triple $(\gamma, \delta, a)$ belongs to `homDialgebraLocus R n` if and
@@ -452,7 +468,7 @@ section CommRing
 variable {R : Type*} [CommRing R] {n : ℕ}
 
 /-- Evaluation ring homomorphism `MvPolynomial (LawVar n) R →+* R` at `c : LawSpace R n`. -/
-noncomputable def evalLaw (c : LawSpace R n) : MvPolynomial (LawVar n) R →+* R :=
+@[expose] noncomputable def evalLaw (c : LawSpace R n) : MvPolynomial (LawVar n) R →+* R :=
   MvPolynomial.eval fun
     | Sum.inl (i, j, k) => c.1 i j k
     | Sum.inr (Sum.inl (i, j, k)) => c.2.1 i j k
@@ -481,7 +497,7 @@ theorem evalLaw_def (c : LawSpace R n) :
 
 variable (R) in
 /-- Homogeneous cubic polynomial encoding the $m$-th Hom-diassociativity identity. -/
-noncomputable def homDialgebraCubicPoly (m : Fin 5) (i j k r : Fin n) :
+@[expose] noncomputable def homDialgebraCubicPoly (m : Fin 5) (i j k r : Fin n) :
     MvPolynomial (LawVar n) R :=
   let Xl a b d : MvPolynomial (LawVar n) R := MvPolynomial.X (Sum.inl (a, b, d))
   let Xr a b d : MvPolynomial (LawVar n) R := MvPolynomial.X (Sum.inr (Sum.inl (a, b, d)))
@@ -497,7 +513,7 @@ noncomputable def homDialgebraCubicPoly (m : Fin 5) (i j k r : Fin n) :
 
 variable (R) in
 /-- Polynomial encoding multiplicativity of $\alpha$ with respect to left or right product. -/
-noncomputable def homMultPoly (b : Bool) (i j r : Fin n) : MvPolynomial (LawVar n) R :=
+@[expose] noncomputable def homMultPoly (b : Bool) (i j r : Fin n) : MvPolynomial (LawVar n) R :=
   let B a d e : MvPolynomial (LawVar n) R :=
     if b then MvPolynomial.X (Sum.inr (Sum.inl (a, d, e))) else MvPolynomial.X (Sum.inl (a, d, e))
   let Za p q : MvPolynomial (LawVar n) R := MvPolynomial.X (Sum.inr (Sum.inr (p, q)))
@@ -505,14 +521,14 @@ noncomputable def homMultPoly (b : Bool) (i j r : Fin n) : MvPolynomial (LawVar 
 
 variable (R) in
 /-- Defining ideal $I_{\mathrm{HD},n}$ generated by the $5n^4$ cubic Hom-dialgebra polynomials. -/
-noncomputable def homDialgebraIdeal (n : ℕ) : Ideal (MvPolynomial (LawVar n) R) :=
+@[expose] noncomputable def homDialgebraIdeal (n : ℕ) : Ideal (MvPolynomial (LawVar n) R) :=
   Ideal.span (Set.range fun t : Fin 5 × Fin n × Fin n × Fin n × Fin n ↦
     homDialgebraCubicPoly R t.1 t.2.1 t.2.2.1 t.2.2.2.1 t.2.2.2.2)
 
 variable (R) in
 /-- Defining ideal $I_{\mathrm{MHD},n}$ generated by `homDialgebraIdeal R n` and the $2n^3$
 multiplicativity polynomials. -/
-noncomputable def multHomDialgebraIdeal (n : ℕ) : Ideal (MvPolynomial (LawVar n) R) :=
+@[expose] noncomputable def multHomDialgebraIdeal (n : ℕ) : Ideal (MvPolynomial (LawVar n) R) :=
   Ideal.span ((Set.range fun t : Fin 5 × Fin n × Fin n × Fin n × Fin n ↦
     homDialgebraCubicPoly R t.1 t.2.1 t.2.2.1 t.2.2.2.1 t.2.2.2.2) ∪
     Set.range fun t : Bool × Fin n × Fin n × Fin n ↦ homMultPoly R t.1 t.2.1 t.2.2.1 t.2.2.2)
@@ -522,7 +538,7 @@ theorem homDialgebraIdeal_le_multHomDialgebraIdeal (n : ℕ) :
     homDialgebraIdeal R n ≤ multHomDialgebraIdeal R n := Ideal.span_mono Set.subset_union_left
 
 /-- Common zero locus $Z(I) \subseteq \mathrm{LawSpace}\,R\,n$ of an ideal `I`. -/
-def lawZeroLocus (I : Ideal (MvPolynomial (LawVar n) R)) : Set (LawSpace R n) :=
+@[expose] def lawZeroLocus (I : Ideal (MvPolynomial (LawVar n) R)) : Set (LawSpace R n) :=
   {c | ∀ f ∈ I, evalLaw c f = 0}
 
 theorem lawZeroLocus_def (I : Ideal (MvPolynomial (LawVar n) R)) :
@@ -582,7 +598,7 @@ theorem multHomDialgebraLocus_eq_zeroLocus (n : ℕ) :
 
 /-- Vanishing ideal $I(S) \subseteq R[X_{i,j}^k, Y_{i,j}^k, Z_{j,i}]$ of a subset
 `S : Set (LawSpace R n)`. -/
-def lawVanishingIdeal (S : Set (LawSpace R n)) : Ideal (MvPolynomial (LawVar n) R) where
+@[expose] def lawVanishingIdeal (S : Set (LawSpace R n)) : Ideal (MvPolynomial (LawVar n) R) where
   carrier := {f | ∀ c ∈ S, evalLaw c f = 0}
   zero_mem' _ _ := map_zero _
   add_mem' hf hg c hc := by rw [map_add, hf c hc, hg c hc, add_zero]
@@ -692,19 +708,19 @@ section BaseChangeAction
 variable {R : Type*} [CommRing R] {n : ℕ}
 
 /-- Base-change action of $g \in \mathrm{GL}_n(R)$ on structure constants `γ`. -/
-def actStructConsts (g : Matrix.GeneralLinearGroup (Fin n) R)
+@[expose] def actStructConsts (g : Matrix.GeneralLinearGroup (Fin n) R)
     (γ : Fin n → Fin n → Fin n → R) : Fin n → Fin n → Fin n → R :=
-  fun i j k ↦ ∑ p, ∑ q, ∑ r, g.1 k r * (g⁻¹).1 p i * (g⁻¹).1 q j * γ p q r
+  fun i j k ↦ ∑ p, ∑ q, ∑ r, g.val k r * (g⁻¹).val p i * (g⁻¹).val q j * γ p q r
 
 theorem actStructConsts_def (g : Matrix.GeneralLinearGroup (Fin n) R)
     (γ : Fin n → Fin n → Fin n → R) :
     actStructConsts g γ =
-      fun i j k ↦ ∑ p, ∑ q, ∑ r, g.1 k r * (g⁻¹).1 p i * (g⁻¹).1 q j * γ p q r := rfl
+      fun i j k ↦ ∑ p, ∑ q, ∑ r, g.val k r * (g⁻¹).val p i * (g⁻¹).val q j * γ p q r := rfl
 
 @[simp, grind =] theorem actStructConsts_apply (g : Matrix.GeneralLinearGroup (Fin n) R)
     (γ : Fin n → Fin n → Fin n → R) (i j k : Fin n) :
     actStructConsts g γ i j k =
-      ∑ p, ∑ q, ∑ r, g.1 k r * (g⁻¹).1 p i * (g⁻¹).1 q j * γ p q r := rfl
+      ∑ p, ∑ q, ∑ r, g.val k r * (g⁻¹).val p i * (g⁻¹).val q j * γ p q r := rfl
 
 @[simp, grind =] theorem actStructConsts_add (g : Matrix.GeneralLinearGroup (Fin n) R)
     (γ₁ γ₂ : Fin n → Fin n → Fin n → R) :
@@ -719,11 +735,11 @@ theorem actStructConsts_def (g : Matrix.GeneralLinearGroup (Fin n) R)
     Finset.sum_congr rfl fun _ _ ↦ ?_; ring
 
 /-- Base-change action of $g \in \mathrm{GL}_n(R)$ on `c : LawSpace R n`. -/
-def actLaw (g : Matrix.GeneralLinearGroup (Fin n) R) (c : LawSpace R n) : LawSpace R n :=
-  (actStructConsts g c.1, actStructConsts g c.2.1, g.1 * c.2.2 * (g⁻¹).1)
+@[expose] def actLaw (g : Matrix.GeneralLinearGroup (Fin n) R) (c : LawSpace R n) : LawSpace R n :=
+  (actStructConsts g c.1, actStructConsts g c.2.1, g.val * c.2.2 * (g⁻¹).val)
 
 theorem actLaw_def (g : Matrix.GeneralLinearGroup (Fin n) R) (c : LawSpace R n) :
-    actLaw g c = (actStructConsts g c.1, actStructConsts g c.2.1, g.1 * c.2.2 * (g⁻¹).1) := rfl
+    actLaw g c = (actStructConsts g c.1, actStructConsts g c.2.1, g.val * c.2.2 * (g⁻¹).val) := rfl
 
 @[simp, grind =] theorem actLaw_fst (g : Matrix.GeneralLinearGroup (Fin n) R) (c : LawSpace R n) :
     (actLaw g c).1 = actStructConsts g c.1 := rfl
@@ -732,21 +748,21 @@ theorem actLaw_def (g : Matrix.GeneralLinearGroup (Fin n) R) (c : LawSpace R n) 
     (c : LawSpace R n) : (actLaw g c).2.1 = actStructConsts g c.2.1 := rfl
 
 @[simp, grind =] theorem actLaw_snd_snd (g : Matrix.GeneralLinearGroup (Fin n) R)
-    (c : LawSpace R n) : (actLaw g c).2.2 = g.1 * c.2.2 * (g⁻¹).1 := rfl
+    (c : LawSpace R n) : (actLaw g c).2.2 = g.val * c.2.2 * (g⁻¹).val := rfl
 
 /-- $R$-linear automorphism of `Fin n → R` induced by $g \in \mathrm{GL}_n(R)$. -/
 def glLinearEquiv (g : Matrix.GeneralLinearGroup (Fin n) R) : (Fin n → R) ≃ₗ[R] (Fin n → R) :=
-  LinearEquiv.ofLinearMap (Matrix.toLin' g.1) (Matrix.toLin' (g⁻¹).1)
-    (by rw [← Matrix.toLin'_mul, ← Matrix.GeneralLinearGroup.coe_mul, mul_inv_cancel,
-      Matrix.GeneralLinearGroup.coe_one, Matrix.toLin'_one])
-    (by rw [← Matrix.toLin'_mul, ← Matrix.GeneralLinearGroup.coe_mul, inv_mul_cancel,
-      Matrix.GeneralLinearGroup.coe_one, Matrix.toLin'_one])
+  LinearEquiv.ofLinearMap g.val.mulVecLin (g⁻¹).val.mulVecLin
+    (by rw [← Matrix.mulVecLin_mul, ← Matrix.GeneralLinearGroup.coe_mul, mul_inv_cancel,
+      Matrix.GeneralLinearGroup.coe_one, Matrix.mulVecLin_one])
+    (by rw [← Matrix.mulVecLin_mul, ← Matrix.GeneralLinearGroup.coe_mul, inv_mul_cancel,
+      Matrix.GeneralLinearGroup.coe_one, Matrix.mulVecLin_one])
 
 @[simp, grind =] theorem glLinearEquiv_apply (g : Matrix.GeneralLinearGroup (Fin n) R)
-    (x : Fin n → R) : glLinearEquiv g x = Matrix.toLin' g.1 x := rfl
+    (x : Fin n → R) : glLinearEquiv g x = Matrix.toLin' g.val x := by rfl
 
 @[simp, grind =] theorem glLinearEquiv_symm_apply (g : Matrix.GeneralLinearGroup (Fin n) R)
-    (x : Fin n → R) : (glLinearEquiv g).symm x = Matrix.toLin' (g⁻¹).1 x := rfl
+    (x : Fin n → R) : (glLinearEquiv g).symm x = Matrix.toLin' (g⁻¹).val x := by rfl
 
 @[simp, grind =] theorem glLinearEquiv_one (n : ℕ) :
     glLinearEquiv (1 : Matrix.GeneralLinearGroup (Fin n) R) = LinearEquiv.refl R (Fin n → R) :=
@@ -764,21 +780,21 @@ def glOfLinearEquiv (e : (Fin n → R) ≃ₗ[R] (Fin n → R)) : Matrix.General
   inv_val := by rw [← LinearMap.toMatrix'_comp, e.symm_comp, LinearMap.toMatrix'_id]
 
 @[simp, grind =] theorem glOfLinearEquiv_val (e : (Fin n → R) ≃ₗ[R] (Fin n → R)) :
-    (glOfLinearEquiv e).1 = LinearMap.toMatrix' e.toLinearMap := rfl
+    (glOfLinearEquiv e).val = LinearMap.toMatrix' e.toLinearMap := by rfl
 
-@[simp, grind =] theorem glOfLinearEquiv_inv_val (e : (Fin n → R) ≃ₗ[R] (Fin n → R)) :
-    ((glOfLinearEquiv e)⁻¹).1 = LinearMap.toMatrix' e.symm.toLinearMap := rfl
+@[grind =] theorem glOfLinearEquiv_inv_val (e : (Fin n → R) ≃ₗ[R] (Fin n → R)) :
+    ((glOfLinearEquiv e)⁻¹).val = LinearMap.toMatrix' e.symm.toLinearMap := by rfl
 
 @[simp, grind =] theorem glLinearEquiv_glOfLinearEquiv (e : (Fin n → R) ≃ₗ[R] (Fin n → R)) :
     glLinearEquiv (glOfLinearEquiv e) = e :=
   LinearEquiv.ext fun x ↦ by
-    change Matrix.toLin' (LinearMap.toMatrix' e.toLinearMap) x = e x
-    rw [Matrix.toLin'_toMatrix']; rfl
+    change (LinearMap.toMatrix' e.toLinearMap).mulVecLin x = e x
+    rw [LinearMap.mulVecLin_toMatrix']; rfl
 
 @[simp, grind =] theorem glOfLinearEquiv_glLinearEquiv (g : Matrix.GeneralLinearGroup (Fin n) R) :
     glOfLinearEquiv (glLinearEquiv g) = g := by
-  ext i j; change LinearMap.toMatrix' (Matrix.toLin' g.1) i j = g.1 i j
-  rw [LinearMap.toMatrix'_toLin']
+  ext i j; change LinearMap.toMatrix' g.val.mulVecLin i j = g.val i j
+  rw [Matrix.toMatrix'_mulVecLin]
 
 /-- Realizing `actStructConsts g γ` coincides with transporting `bilinearOfStructConsts n γ` along
 `glLinearEquiv g`. -/
@@ -795,11 +811,11 @@ theorem bilinearOfStructConsts_actStructConsts (g : Matrix.GeneralLinearGroup (F
     (fun _ _ _ ↦ by simp [map_add]) (fun _ _ _ ↦ by simp [map_smul])
   have hLM : L = M := bilinear_fin_ext fun i j ↦ funext fun k ↦ by
     change bilinearOfStructConsts n (actStructConsts g γ) (Pi.single i 1) (Pi.single j 1) k =
-      Matrix.toLin' g.1 (bilinearOfStructConsts n γ (Matrix.toLin' (g⁻¹).1 (Pi.single i 1))
-        (Matrix.toLin' (g⁻¹).1 (Pi.single j 1))) k
+      g.val.mulVecLin (bilinearOfStructConsts n γ (Matrix.toLin' (g⁻¹).val (Pi.single i 1))
+        (Matrix.toLin' (g⁻¹).val (Pi.single j 1))) k
     rw [bilinearOfStructConsts_single_single_apply, actStructConsts_apply,
       toLin'_single_one, toLin'_single_one]
-    simp only [Matrix.toLin'_apply, Matrix.mulVec, dotProduct, bilinearOfStructConsts_apply,
+    simp only [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, bilinearOfStructConsts_apply,
       Finset.mul_sum]
     conv_rhs => rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun p _ ↦ ?_
@@ -810,7 +826,7 @@ theorem bilinearOfStructConsts_actStructConsts (g : Matrix.GeneralLinearGroup (F
 /-- Matrix conjugation realizes transport of `Matrix.toLin' a` along `glLinearEquiv g`. -/
 theorem toLin'_conj_gl (g : Matrix.GeneralLinearGroup (Fin n) R) (a : Matrix (Fin n) (Fin n) R)
     (x : Fin n → R) :
-    Matrix.toLin' (g.1 * a * (g⁻¹).1) x =
+    Matrix.toLin' (g.val * a * (g⁻¹).val) x =
       glLinearEquiv g (Matrix.toLin' a ((glLinearEquiv g).symm x)) := by simp
 
 @[simp, grind =] theorem actStructConsts_one (γ : Fin n → Fin n → Fin n → R) :
@@ -841,7 +857,7 @@ theorem toLin'_conj_gl (g : Matrix.GeneralLinearGroup (Fin n) R) (a : Matrix (Fi
 
 variable (R) in
 /-- Left `MulAction` of `Matrix.GeneralLinearGroup (Fin n) R` on `LawSpace R n` via `actLaw`. -/
-@[instance_reducible] def mulActionLawSpace (n : ℕ) :
+@[expose, instance_reducible] def mulActionLawSpace (n : ℕ) :
     MulAction (Matrix.GeneralLinearGroup (Fin n) R) (LawSpace R n) :=
   { smul := actLaw, one_smul := actLaw_one, mul_smul := actLaw_mul }
 
@@ -854,17 +870,17 @@ def actLawLinearEquiv (g : Matrix.GeneralLinearGroup (Fin n) R) :
   right_inv c := by rw [← actLaw_mul, mul_inv_cancel, actLaw_one]
   map_add' := fun ⟨γ₁, δ₁, a₁⟩ ⟨γ₂, δ₂, a₂⟩ ↦ Prod.ext (actStructConsts_add g γ₁ γ₂)
     (Prod.ext (actStructConsts_add g δ₁ δ₂)
-      (by change g.1 * (a₁ + a₂) * (g⁻¹).1 = _; rw [mul_add, add_mul]; rfl))
+      (by change g.val * (a₁ + a₂) * (g⁻¹).val = _; rw [mul_add, add_mul]; rfl))
   map_smul' := fun s ⟨γ, δ, a⟩ ↦ Prod.ext (actStructConsts_smul g s γ)
     (Prod.ext (actStructConsts_smul g s δ)
-      (by change g.1 * (s • a) * (g⁻¹).1 = _; rw [Algebra.mul_smul_comm, Algebra.smul_mul_assoc]
+      (by change g.val * (s • a) * (g⁻¹).val = _; rw [Algebra.mul_smul_comm, Algebra.smul_mul_assoc]
           rfl))
 
 @[simp, grind =] theorem actLawLinearEquiv_apply (g : Matrix.GeneralLinearGroup (Fin n) R)
-    (c : LawSpace R n) : actLawLinearEquiv g c = actLaw g c := rfl
+    (c : LawSpace R n) : actLawLinearEquiv g c = actLaw g c := by rfl
 
 @[simp, grind =] theorem actLawLinearEquiv_symm_apply (g : Matrix.GeneralLinearGroup (Fin n) R)
-    (c : LawSpace R n) : (actLawLinearEquiv g).symm c = actLaw g⁻¹ c := rfl
+    (c : LawSpace R n) : (actLawLinearEquiv g).symm c = actLaw g⁻¹ c := by rfl
 
 /-- Transporting `H` along `glLinearEquiv g` transforms its structure constants by `actLaw g`. -/
 theorem toLawSpace_transport_glLinearEquiv (H : HomDialgebra R (Fin n → R))
@@ -881,15 +897,18 @@ theorem toLawSpace_transport_glLinearEquiv (H : HomDialgebra R (Fin n → R))
       rw [bilinearOfStructConsts_actStructConsts, transport_rightMul_apply, toLawSpace_snd_fst,
         ← bilinearEquivStructConsts_symm_apply, LinearEquiv.symm_apply_apply]
   have hα : (H.transport (glLinearEquiv g)).homMap =
-      Matrix.toLin' (g.1 * H.toLawSpace.2.2 * (g⁻¹).1) :=
+      Matrix.toLin' (g.val * H.toLawSpace.2.2 * (g⁻¹).val) :=
     LinearMap.ext fun x ↦ by
-      rw [toLin'_conj_gl, transport_homMap_apply, toLawSpace_snd_snd, Matrix.toLin'_toMatrix']
+      rw [toLin'_conj_gl, transport_homMap_apply, toLawSpace_snd_snd]
+      exact congrArg (glLinearEquiv g)
+        (LinearMap.congr_fun (LinearMap.mulVecLin_toMatrix' H.homMap).symm _)
   refine Prod.ext ?_ (Prod.ext ?_ ?_)
   · rw [toLawSpace_fst, hL, ← bilinearEquivStructConsts_symm_apply,
       LinearEquiv.apply_symm_apply, actLaw_fst]
   · rw [toLawSpace_snd_fst, hR, ← bilinearEquivStructConsts_symm_apply,
       LinearEquiv.apply_symm_apply, actLaw_snd_fst]
-  · rw [toLawSpace_snd_snd, hα, LinearMap.toMatrix'_toLin', actLaw_snd_snd]
+  · rw [toLawSpace_snd_snd, hα, actLaw_snd_snd]
+    exact Matrix.toMatrix'_mulVecLin _
 
 /-- `homDialgebraLocus R n` is invariant under `actLaw g`. -/
 theorem actLaw_mem_homDialgebraLocus (g : Matrix.GeneralLinearGroup (Fin n) R)
@@ -929,36 +948,39 @@ theorem actLaw_mem_multHomDialgebraLocus (g : Matrix.GeneralLinearGroup (Fin n) 
 /-- Restricted `MulAction` of `Matrix.GeneralLinearGroup (Fin n) R` on `homDialgebraLocus R n`. -/
 instance instMulActionHomDialgebraLocus :
     MulAction (Matrix.GeneralLinearGroup (Fin n) R) (homDialgebraLocus R n) where
-  smul g c := ⟨actLaw g c.1, actLaw_mem_homDialgebraLocus g c.2⟩
-  one_smul c := Subtype.ext (actLaw_one c.1)
-  mul_smul g₁ g₂ c := Subtype.ext (actLaw_mul g₁ g₂ c.1)
+  smul g c := ⟨actLaw g c.val, actLaw_mem_homDialgebraLocus g c.property⟩
+  one_smul c := Subtype.ext (actLaw_one c.val)
+  mul_smul g₁ g₂ c := Subtype.ext (actLaw_mul g₁ g₂ c.val)
 
 @[simp, grind =] theorem coe_smul_homDialgebraLocus (g : Matrix.GeneralLinearGroup (Fin n) R)
-    (c : homDialgebraLocus R n) : ((g • c : homDialgebraLocus R n) : LawSpace R n) = actLaw g c.1 :=
-  rfl
+    (c : homDialgebraLocus R n) : ((g • c : homDialgebraLocus R n) : LawSpace R n) =
+      actLaw g c.val :=
+  by rfl
 
 /-- Restricted `MulAction` of `Matrix.GeneralLinearGroup (Fin n) R` on
 `multHomDialgebraLocus R n`. -/
 instance instMulActionMultHomDialgebraLocus :
     MulAction (Matrix.GeneralLinearGroup (Fin n) R) (multHomDialgebraLocus R n) where
-  smul g c := ⟨actLaw g c.1, actLaw_mem_multHomDialgebraLocus g c.2⟩
-  one_smul c := Subtype.ext (actLaw_one c.1)
-  mul_smul g₁ g₂ c := Subtype.ext (actLaw_mul g₁ g₂ c.1)
+  smul g c := ⟨actLaw g c.val, actLaw_mem_multHomDialgebraLocus g c.property⟩
+  one_smul c := Subtype.ext (actLaw_one c.val)
+  mul_smul g₁ g₂ c := Subtype.ext (actLaw_mul g₁ g₂ c.val)
 
 @[simp, grind =] theorem coe_smul_multHomDialgebraLocus (g : Matrix.GeneralLinearGroup (Fin n) R)
     (c : multHomDialgebraLocus R n) :
-    ((g • c : multHomDialgebraLocus R n) : LawSpace R n) = actLaw g c.1 := rfl
+    ((g • c : multHomDialgebraLocus R n) : LawSpace R n) = actLaw g c.val := by rfl
 
 private noncomputable def actLawPoly (g : Matrix.GeneralLinearGroup (Fin n) R) :
     MvPolynomial (LawVar n) R →+* MvPolynomial (LawVar n) R :=
   MvPolynomial.eval₂Hom MvPolynomial.C fun
-    | Sum.inl (i, j, k) => ∑ p, ∑ q, ∑ r, MvPolynomial.C (g.1 k r * (g⁻¹).1 p i * (g⁻¹).1 q j) *
+    | Sum.inl (i, j, k) => ∑ p, ∑ q, ∑ r,
+      MvPolynomial.C (g.val k r * (g⁻¹).val p i * (g⁻¹).val q j) *
         MvPolynomial.X (Sum.inl (p, q, r))
     | Sum.inr (Sum.inl (i, j, k)) =>
-        ∑ p, ∑ q, ∑ r, MvPolynomial.C (g.1 k r * (g⁻¹).1 p i * (g⁻¹).1 q j) *
+        ∑ p, ∑ q, ∑ r, MvPolynomial.C (g.val k r * (g⁻¹).val p i * (g⁻¹).val q j) *
           MvPolynomial.X (Sum.inr (Sum.inl (p, q, r)))
     | Sum.inr (Sum.inr (j, i)) =>
-        ∑ q, ∑ p, MvPolynomial.C (g.1 j p * (g⁻¹).1 q i) * MvPolynomial.X (Sum.inr (Sum.inr (p, q)))
+        ∑ q, ∑ p, MvPolynomial.C (g.val j p * (g⁻¹).val q i) * MvPolynomial.X (Sum.inr (Sum.inr (p,
+          q)))
 
 private lemma evalLaw_actLaw_eq_actLawPoly (g : Matrix.GeneralLinearGroup (Fin n) R)
     (c : LawSpace R n) (f : MvPolynomial (LawVar n) R) :
@@ -1003,27 +1025,27 @@ def actLawHomeomorph (g : Matrix.GeneralLinearGroup (Fin n) K) :
 
 /-- Underlying function evaluation of `actLawHomeomorph`. -/
 theorem actLawHomeomorph_toFun (g : Matrix.GeneralLinearGroup (Fin n) K) (c : LawSpace K n) :
-    (actLawHomeomorph g).toFun c = actLaw g c := rfl
+    (actLawHomeomorph g).toFun c = actLaw g c := by rfl
 
 /-- Restricted Zariski homeomorphism induced by $g \in \mathrm{GL}_n(K)$ on
 `homDialgebraLocus K n`. -/
-def actHomDialgebraLocusHomeomorph (g : Matrix.GeneralLinearGroup (Fin n) K) :
+@[expose] def actHomDialgebraLocusHomeomorph (g : Matrix.GeneralLinearGroup (Fin n) K) :
     @Homeomorph (homDialgebraLocus K n) (homDialgebraLocus K n)
       ((zariskiTopology K n).induced Subtype.val) ((zariskiTopology K n).induced Subtype.val) := by
   let _ : TopologicalSpace (LawSpace K n) := zariskiTopology K n
   exact ⟨⟨fun c ↦ g • c, fun c ↦ g⁻¹ • c, inv_smul_smul g, smul_inv_smul g⟩,
-    (continuous_zariskiTopology_actLaw g).comp continuous_subtype_val |>.subtype_mk _,
-    (continuous_zariskiTopology_actLaw g⁻¹).comp continuous_subtype_val |>.subtype_mk _⟩
+    (continuous_zariskiTopology_actLaw g).comp continuous_subtypeVal |>.subtype_mk _,
+    (continuous_zariskiTopology_actLaw g⁻¹).comp continuous_subtypeVal |>.subtype_mk _⟩
 
 /-- Restricted Zariski homeomorphism induced by $g \in \mathrm{GL}_n(K)$ on
 `multHomDialgebraLocus K n`. -/
-def actMultHomDialgebraLocusHomeomorph (g : Matrix.GeneralLinearGroup (Fin n) K) :
+@[expose] def actMultHomDialgebraLocusHomeomorph (g : Matrix.GeneralLinearGroup (Fin n) K) :
     @Homeomorph (multHomDialgebraLocus K n) (multHomDialgebraLocus K n)
       ((zariskiTopology K n).induced Subtype.val) ((zariskiTopology K n).induced Subtype.val) := by
   let _ : TopologicalSpace (LawSpace K n) := zariskiTopology K n
   exact ⟨⟨fun c ↦ g • c, fun c ↦ g⁻¹ • c, inv_smul_smul g, smul_inv_smul g⟩,
-    (continuous_zariskiTopology_actLaw g).comp continuous_subtype_val |>.subtype_mk _,
-    (continuous_zariskiTopology_actLaw g⁻¹).comp continuous_subtype_val |>.subtype_mk _⟩
+    (continuous_zariskiTopology_actLaw g).comp continuous_subtypeVal |>.subtype_mk _,
+    (continuous_zariskiTopology_actLaw g⁻¹).comp continuous_subtypeVal |>.subtype_mk _⟩
 end ZariskiHomeomorph
 
 section BaseChangeOrbits
@@ -1052,64 +1074,71 @@ automorphism of `ofLawSpace c.1 c.2`. -/
 theorem mem_stabilizer_homDialgebraLocus_iff (c : homDialgebraLocus R n)
     (g : Matrix.GeneralLinearGroup (Fin n) R) :
     g ∈ MulAction.stabilizer (Matrix.GeneralLinearGroup (Fin n) R) c ↔
-      IsHomDialgebraHom (ofLawSpace c.1 c.2) (ofLawSpace c.1 c.2)
+      IsHomDialgebraHom (ofLawSpace c.val c.property) (ofLawSpace c.val c.property)
         (glLinearEquiv g).toLinearMap := by
   rw [MulAction.mem_stabilizer_iff, Subtype.ext_iff, coe_smul_homDialgebraLocus,
-    ← transport_eq_iff_isHomDialgebraHom, ← ofLawSpace_actLaw g c.1 c.2]
+    ← transport_eq_iff_isHomDialgebraHom, ← ofLawSpace_actLaw g c.val c.property]
   exact ⟨fun h ↦ by congr 1, fun h ↦ by
     simpa only [toLawSpace_ofLawSpace] using congrArg HomDialgebra.toLawSpace h⟩
 
 /-- Group isomorphism between the $\mathrm{GL}_n(R)$-stabilizer of `c` and `Aut (ofLawSpace c)`. -/
 def stabilizerMulEquivAut (c : homDialgebraLocus R n) :
-    MulAction.stabilizer (Matrix.GeneralLinearGroup (Fin n) R) c ≃* Aut (ofLawSpace c.1 c.2) where
+    MulAction.stabilizer (Matrix.GeneralLinearGroup (Fin n) R) c ≃* Aut
+      (ofLawSpace c.val c.property) where
   toFun g :=
-    let hg := (mem_stabilizer_homDialgebraLocus_iff c g.1).mp g.2
-    ⟨glLinearEquiv g.1, hg.1, hg.2.1, fun x ↦ LinearMap.congr_fun hg.2.2 x⟩
+    let hg := (mem_stabilizer_homDialgebraLocus_iff c g.val).mp g.property
+    ⟨glLinearEquiv g.val, hg.1, hg.2.1, fun x ↦ LinearMap.congr_fun hg.2.2 x⟩
   invFun φ := ⟨glOfLinearEquiv φ.toLinearEquiv, (mem_stabilizer_homDialgebraLocus_iff c _).mpr <| by
     rw [glLinearEquiv_glOfLinearEquiv]; exact φ.toHomDialgebraHom.isHomDialgebraHom⟩
-  left_inv g := Subtype.ext (glOfLinearEquiv_glLinearEquiv g.1)
+  left_inv g := Subtype.ext (glOfLinearEquiv_glLinearEquiv g.val)
   right_inv φ := HomDialgebraEquiv.ext fun x ↦
     congrFun (congrArg DFunLike.coe (glLinearEquiv_glOfLinearEquiv φ.toLinearEquiv)) x
   map_mul' g₁ g₂ := HomDialgebraEquiv.ext fun x ↦ by
-    change glLinearEquiv (g₁.1 * g₂.1) x = glLinearEquiv g₁.1 (glLinearEquiv g₂.1 x)
+    change glLinearEquiv (g₁.val * g₂.val) x = glLinearEquiv g₁.val (glLinearEquiv g₂.val x)
     rw [glLinearEquiv_mul]; rfl
 
 @[simp, grind =] theorem stabilizerMulEquivAut_apply (c : homDialgebraLocus R n)
     (g : MulAction.stabilizer (Matrix.GeneralLinearGroup (Fin n) R) c) (x : Fin n → R) :
-    stabilizerMulEquivAut c g x = Matrix.toLin' g.1.1 x := rfl
+    stabilizerMulEquivAut c g x = Matrix.toLin' g.val.val x := by rfl
 
 @[simp, grind =] theorem stabilizerMulEquivAut_symm_coe (c : homDialgebraLocus R n)
-    (φ : Aut (ofLawSpace c.1 c.2)) :
+    (φ : Aut (ofLawSpace c.val c.property)) :
     ((stabilizerMulEquivAut c).symm φ : Matrix.GeneralLinearGroup (Fin n) R) =
-      glOfLinearEquiv φ.toLinearEquiv := rfl
+      glOfLinearEquiv φ.toLinearEquiv := by rfl
 
 /-- Orbit-isomorphism theorem: `c₁, c₂ : homDialgebraLocus R n` lie in the same
 $\mathrm{GL}_n(R)$-orbit iff `ofLawSpace c₁.1 c₁.2` and `ofLawSpace c₂.1 c₂.2` are isomorphic. -/
 theorem actLaw_orbit_iff_nonempty_equiv (c₁ c₂ : homDialgebraLocus R n) :
-    (∃ g : Matrix.GeneralLinearGroup (Fin n) R, actLaw g c₁.1 = c₂.1) ↔
-      Nonempty (HomDialgebraEquiv (ofLawSpace c₁.1 c₁.2) (ofLawSpace c₂.1 c₂.2)) := by
+    (∃ g : Matrix.GeneralLinearGroup (Fin n) R, actLaw g c₁.val = c₂.val) ↔
+      Nonempty (HomDialgebraEquiv (ofLawSpace c₁.val c₁.property) (ofLawSpace c₂.val c₂.property))
+        := by
   constructor
   · rintro ⟨g, hg⟩
-    have hEq : (ofLawSpace c₁.1 c₁.2).transport (glLinearEquiv g) = ofLawSpace c₂.1 c₂.2 := by
-      rw [← ofLawSpace_actLaw g c₁.1 c₁.2]; congr 1
-    exact ⟨hEq ▸ (ofLawSpace c₁.1 c₁.2).transportEquiv (glLinearEquiv g)⟩
+    have hEq : (ofLawSpace c₁.val c₁.property).transport (glLinearEquiv g) =
+      ofLawSpace c₂.val c₂.property := by
+      rw [← ofLawSpace_actLaw g c₁.val c₁.property]; congr 1
+    exact ⟨hEq ▸ (ofLawSpace c₁.val c₁.property).transportEquiv (glLinearEquiv g)⟩
   · rintro ⟨φ⟩; refine ⟨glOfLinearEquiv φ.toLinearEquiv, ?_⟩
-    have hTr : (ofLawSpace c₁.1 c₁.2).transport (glLinearEquiv (glOfLinearEquiv φ.toLinearEquiv)) =
-        ofLawSpace c₂.1 c₂.2 := by
+    have hTr : (ofLawSpace c₁.val c₁.property).transport (glLinearEquiv
+      (glOfLinearEquiv φ.toLinearEquiv)) =
+        ofLawSpace c₂.val c₂.property := by
       rw [glLinearEquiv_glOfLinearEquiv, transport_eq_iff_isHomDialgebraHom]
       exact φ.toHomDialgebraHom.isHomDialgebraHom
     simpa only [toLawSpace_ofLawSpace] using congrArg HomDialgebra.toLawSpace
-      ((ofLawSpace_actLaw (glOfLinearEquiv φ.toLinearEquiv) c₁.1 c₁.2).trans hTr)
+      ((ofLawSpace_actLaw (glOfLinearEquiv φ.toLinearEquiv) c₁.val c₁.property).trans hTr)
 
 variable (R) in
 /-- Equivalence relation on `homDialgebraLocus R n` induced by `HomDialgebraEquiv`. -/
-def isoSetoid (n : ℕ) : Setoid (homDialgebraLocus R n) where
-  r c₁ c₂ := Nonempty (HomDialgebraEquiv (ofLawSpace c₁.1 c₁.2) (ofLawSpace c₂.1 c₂.2))
+@[expose] def isoSetoid (n : ℕ) : Setoid (homDialgebraLocus R n) where
+  r c₁ c₂ :=
+    Nonempty (HomDialgebraEquiv (ofLawSpace c₁.val c₁.property) (ofLawSpace c₂.val c₂.property))
   iseqv := ⟨fun _ ↦ ⟨HomDialgebraEquiv.refl _⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩, fun ⟨e₁⟩ ⟨e₂⟩ ↦ ⟨e₁.trans e₂⟩⟩
 
 @[simp, grind =] theorem isoSetoid_rel_iff {c₁ c₂ : homDialgebraLocus R n} :
     (isoSetoid R n).r c₁ c₂ ↔
-      Nonempty (HomDialgebraEquiv (ofLawSpace c₁.1 c₁.2) (ofLawSpace c₂.1 c₂.2)) := Iff.rfl
+      Nonempty (HomDialgebraEquiv (ofLawSpace c₁.val c₁.property)
+        (ofLawSpace c₂.val c₂.property)) :=
+        Iff.rfl
 
 variable (R) in
 /-- Canonical bijection $\mathrm{GL}_n(R) \backslash \mathcal{H}d_n(R) \simeq
@@ -1123,28 +1152,29 @@ def orbitQuotientEquivIsoQuotient (n : ℕ) :
     exact (actLaw_orbit_iff_nonempty_equiv c₂ c₁).trans ⟨fun ⟨e⟩ ↦ ⟨e.symm⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩⟩
 
 @[simp, grind =] theorem orbitQuotientEquivIsoQuotient_mk (c : homDialgebraLocus R n) :
-    orbitQuotientEquivIsoQuotient R n (Quotient.mk'' c) = Quotient.mk (isoSetoid R n) c := rfl
+    orbitQuotientEquivIsoQuotient R n (Quotient.mk'' c) = Quotient.mk (isoSetoid R n) c := by rfl
 
 @[simp, grind =] theorem orbitQuotientEquivIsoQuotient_symm_mk (c : homDialgebraLocus R n) :
     (orbitQuotientEquivIsoQuotient R n).symm (Quotient.mk (isoSetoid R n) c) =
-      Quotient.mk'' c := rfl
+      Quotient.mk'' c := by rfl
 
 variable (R) in
 /-- Equivalence relation on `multHomDialgebraLocus R n` induced by `HomDialgebraEquiv`. -/
-def multIsoSetoid (n : ℕ) : Setoid (multHomDialgebraLocus R n) where
-  r c₁ c₂ := Nonempty (HomDialgebraEquiv (ofLawSpace c₁.1 c₁.2.1) (ofLawSpace c₂.1 c₂.2.1))
+@[expose] def multIsoSetoid (n : ℕ) : Setoid (multHomDialgebraLocus R n) where
+  r c₁ c₂ :=
+    Nonempty (HomDialgebraEquiv (ofLawSpace c₁.val c₁.property.1) (ofLawSpace c₂.val c₂.property.1))
   iseqv := ⟨fun _ ↦ ⟨HomDialgebraEquiv.refl _⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩, fun ⟨e₁⟩ ⟨e₂⟩ ↦ ⟨e₁.trans e₂⟩⟩
 
 variable (R) in
 /-- Canonical bijection $\mathrm{GL}_n(R) \backslash \mathcal{MH}d_n(R) \simeq
 \mathcal{MH}d_n(R) / {\cong}$. -/
-def multOrbitQuotientEquivIsoQuotient (n : ℕ) :
+@[expose] def multOrbitQuotientEquivIsoQuotient (n : ℕ) :
     MulAction.orbitRel.Quotient (Matrix.GeneralLinearGroup (Fin n) R)
         (multHomDialgebraLocus R n) ≃ Quotient (multIsoSetoid R n) :=
   Quotient.congrRight fun c₁ c₂ ↦ by
     rw [MulAction.orbitRel_apply, MulAction.mem_orbit_iff]
     simp only [Subtype.ext_iff, coe_smul_multHomDialgebraLocus]
-    exact (actLaw_orbit_iff_nonempty_equiv ⟨c₂.1, c₂.2.1⟩ ⟨c₁.1, c₁.2.1⟩).trans
+    exact (actLaw_orbit_iff_nonempty_equiv ⟨c₂.val, c₂.property.1⟩ ⟨c₁.val, c₁.property.1⟩).trans
       ⟨fun ⟨e⟩ ↦ ⟨e.symm⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩⟩
 
 /-- Every Hom-dialgebra $H$ on a rank-$n$ free $R$-module (`e : A ≃ₗ[R] (Fin n → R)`) is isomorphic
@@ -1153,8 +1183,8 @@ iff `H.IsMultiplicative`. -/
 theorem exists_mem_homDialgebraLocus_nonempty_equiv_of_linearEquiv
     {A : Type*} [AddCommGroup A] [Module R A] (H : HomDialgebra R A) (e : A ≃ₗ[R] (Fin n → R)) :
     ∃ c : homDialgebraLocus R n,
-      Nonempty (HomDialgebraEquiv H (ofLawSpace c.1 c.2)) ∧
-        (c.1 ∈ multHomDialgebraLocus R n ↔ H.IsMultiplicative) := by
+      Nonempty (HomDialgebraEquiv H (ofLawSpace c.val c.property)) ∧
+        (c.val ∈ multHomDialgebraLocus R n ↔ H.IsMultiplicative) := by
   let H' : HomDialgebra R (Fin n → R) := H.transport e
   refine ⟨⟨H'.toLawSpace, H'.toLawSpace_mem_homDialgebraLocus⟩, ?_, ?_⟩
   · rw [ofLawSpace_toLawSpace]; exact ⟨H.transportEquiv e⟩
@@ -1169,8 +1199,8 @@ theorem exists_mem_homDialgebraLocus_nonempty_equiv_of_finrank_eq
     {K A : Type*} [Field K] [AddCommGroup A] [Module K A] [FiniteDimensional K A] {n : ℕ}
     (H : HomDialgebra K A) (hn : Module.finrank K A = n) :
     ∃ c : homDialgebraLocus K n,
-      Nonempty (HomDialgebraEquiv H (ofLawSpace c.1 c.2)) ∧
-        (c.1 ∈ multHomDialgebraLocus K n ↔ H.IsMultiplicative) :=
+      Nonempty (HomDialgebraEquiv H (ofLawSpace c.val c.property)) ∧
+        (c.val ∈ multHomDialgebraLocus K n ↔ H.IsMultiplicative) :=
   exists_mem_homDialgebraLocus_nonempty_equiv_of_linearEquiv H
     (LinearEquiv.ofFinrankEq A (Fin n → K) (hn.trans (Module.finrank_fin_fun (R := K)).symm))
 end HomDialgebra
@@ -1185,7 +1215,7 @@ theorem actStructConsts_mem_dialgebraLocus (g : Matrix.GeneralLinearGroup (Fin n
     (HomDialgebra.actStructConsts g p.1, HomDialgebra.actStructConsts g p.2) ∈
       dialgebraLocus R n := by
   rw [mem_dialgebraLocus_iff]
-  have h1 : g.1 * (1 : Matrix (Fin n) (Fin n) R) * (g⁻¹).1 = 1 := by
+  have h1 : g.val * (1 : Matrix (Fin n) (Fin n) R) * (g⁻¹).val = 1 := by
     rw [mul_one, ← Matrix.GeneralLinearGroup.coe_mul, mul_inv_cancel,
       Matrix.GeneralLinearGroup.coe_one]
   simpa only [HomDialgebra.actLaw_def, h1] using HomDialgebra.actLaw_mem_homDialgebraLocus g hp
@@ -1193,30 +1223,30 @@ theorem actStructConsts_mem_dialgebraLocus (g : Matrix.GeneralLinearGroup (Fin n
 /-- Left action of `Matrix.GeneralLinearGroup (Fin n) R` on `dialgebraLocus R n`. -/
 instance instMulActionDialgebraLocus :
     MulAction (Matrix.GeneralLinearGroup (Fin n) R) (dialgebraLocus R n) where
-  smul g p := ⟨(HomDialgebra.actStructConsts g p.1.1, HomDialgebra.actStructConsts g p.1.2),
-    actStructConsts_mem_dialgebraLocus g p.2⟩
-  one_smul p := Subtype.ext <| Prod.ext (HomDialgebra.actStructConsts_one p.1.1)
-    (HomDialgebra.actStructConsts_one p.1.2)
-  mul_smul g₁ g₂ p := Subtype.ext <| Prod.ext (HomDialgebra.actStructConsts_mul g₁ g₂ p.1.1)
-    (HomDialgebra.actStructConsts_mul g₁ g₂ p.1.2)
+  smul g p := ⟨(HomDialgebra.actStructConsts g p.val.1, HomDialgebra.actStructConsts g p.val.2),
+    actStructConsts_mem_dialgebraLocus g p.property⟩
+  one_smul p := Subtype.ext <| Prod.ext (HomDialgebra.actStructConsts_one p.val.1)
+    (HomDialgebra.actStructConsts_one p.val.2)
+  mul_smul g₁ g₂ p := Subtype.ext <| Prod.ext (HomDialgebra.actStructConsts_mul g₁ g₂ p.val.1)
+    (HomDialgebra.actStructConsts_mul g₁ g₂ p.val.2)
 
 @[simp, grind =] theorem coe_smul_dialgebraLocus (g : Matrix.GeneralLinearGroup (Fin n) R)
     (p : dialgebraLocus R n) :
     ((g • p : dialgebraLocus R n) :
       (Fin n → Fin n → Fin n → R) × (Fin n → Fin n → Fin n → R)) =
-      (HomDialgebra.actStructConsts g p.1.1, HomDialgebra.actStructConsts g p.1.2) := rfl
+      (HomDialgebra.actStructConsts g p.val.1, HomDialgebra.actStructConsts g p.val.2) := by rfl
 
 variable (R) in
 /-- Equivalence relation on `dialgebraLocus R n` given by $R$-linear dialgebra isomorphism. -/
-def isoSetoid (n : ℕ) : Setoid (dialgebraLocus R n) where
-  r p₁ p₂ := Nonempty (HomDialgebraEquiv (ofDialgebraLocus p₁.1 p₁.2).toHomDialgebra
-    (ofDialgebraLocus p₂.1 p₂.2).toHomDialgebra)
+@[expose] def isoSetoid (n : ℕ) : Setoid (dialgebraLocus R n) where
+  r p₁ p₂ := Nonempty (HomDialgebraEquiv (ofDialgebraLocus p₁.val p₁.property).toHomDialgebra
+    (ofDialgebraLocus p₂.val p₂.property).toHomDialgebra)
   iseqv := ⟨fun _ ↦ ⟨HomDialgebraEquiv.refl _⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩, fun ⟨e₁⟩ ⟨e₂⟩ ↦ ⟨e₁.trans e₂⟩⟩
 
 variable (R) in
 /-- Canonical bijection $\mathrm{GL}_n(R) \backslash \mathcal{D}_n(R) \simeq
 \mathcal{D}_n(R) / {\cong}$. -/
-def orbitQuotientEquivIsoQuotient (n : ℕ) :
+@[expose] def orbitQuotientEquivIsoQuotient (n : ℕ) :
     MulAction.orbitRel.Quotient (Matrix.GeneralLinearGroup (Fin n) R) (dialgebraLocus R n) ≃
       Quotient (isoSetoid R n) :=
   Quotient.congrRight fun p₁ p₂ ↦ by
@@ -1224,19 +1254,71 @@ def orbitQuotientEquivIsoQuotient (n : ℕ) :
     simp only [Subtype.ext_iff, coe_smul_dialgebraLocus]
     have hOrbit :
         (∃ g : Matrix.GeneralLinearGroup (Fin n) R,
-          (HomDialgebra.actStructConsts g p₂.1.1, HomDialgebra.actStructConsts g p₂.1.2) = p₁.1) ↔
+          (HomDialgebra.actStructConsts g p₂.val.1, HomDialgebra.actStructConsts g p₂.val.2) =
+            p₁.val) ↔
         (∃ g : Matrix.GeneralLinearGroup (Fin n) R,
-          HomDialgebra.actLaw g (p₂.1.1, p₂.1.2, 1) = (p₁.1.1, p₁.1.2, 1)) :=
+          HomDialgebra.actLaw g (p₂.val.1, p₂.val.2, 1) = (p₁.val.1, p₁.val.2, 1)) :=
       exists_congr fun g ↦ by
-        have h1 : g.1 * (1 : Matrix (Fin n) (Fin n) R) * (g⁻¹).1 = 1 := by
+        have h1 : g.val * (1 : Matrix (Fin n) (Fin n) R) * (g⁻¹).val = 1 := by
           rw [mul_one, ← Matrix.GeneralLinearGroup.coe_mul, mul_inv_cancel,
             Matrix.GeneralLinearGroup.coe_one]
         rw [HomDialgebra.actLaw_def, h1]; simp [Prod.ext_iff]
-    rw [hOrbit, HomDialgebra.actLaw_orbit_iff_nonempty_equiv ⟨(p₂.1.1, p₂.1.2, 1), p₂.2⟩
-      ⟨(p₁.1.1, p₁.1.2, 1), p₁.2⟩]
+    rw [hOrbit, HomDialgebra.actLaw_orbit_iff_nonempty_equiv ⟨(p₂.val.1, p₂.val.2, 1), p₂.property⟩
+      ⟨(p₁.val.1, p₁.val.2, 1), p₁.property⟩]
     change Nonempty _ ↔ Nonempty _
-    rw [← toHomDialgebra_ofDialgebraLocus p₂.1 p₂.2, ← toHomDialgebra_ofDialgebraLocus p₁.1 p₁.2]
+    rw [← toHomDialgebra_ofDialgebraLocus p₂.val p₂.property,
+      ← toHomDialgebra_ofDialgebraLocus p₁.val p₁.property]
     exact ⟨fun ⟨e⟩ ↦ ⟨e.symm⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩⟩
+
+/-- Two points of `dialgebraLocus R n` are `isoSetoid`-equivalent iff their canonical `Carrier`
+diassociative rings are isomorphic via `DialgebraEquiv`. -/
+theorem isoSetoid_rel_iff_nonempty_dialgebraEquiv {p₁ p₂ : dialgebraLocus R n} :
+    (isoSetoid R n).r p₁ p₂ ↔
+      Nonempty (DialgebraEquiv R (ofDialgebraLocus p₁.val p₁.property).Carrier
+        (ofDialgebraLocus p₂.val p₂.property).Carrier) :=
+  (homDialgebraEquivEquivDialgebraEquiv (ofDialgebraLocus p₁.val p₁.property)
+    (ofDialgebraLocus p₂.val p₂.property)).nonempty_congr
+
+/-- Every canonical associative dialgebra `(A, ⊣, ⊢)` on a rank-$n$ free $R$-module is
+`DialgebraEquiv` to `(ofDialgebraLocus p.1 p.2).Carrier` for some `p : dialgebraLocus R n`. -/
+theorem exists_mem_dialgebraLocus_nonempty_dialgebraEquiv_of_linearEquiv
+    {A : Type*} [DiassociativeRing A] [DialgebraModule R A] (e : A ≃ₗ[R] (Fin n → R)) :
+    ∃ p : dialgebraLocus R n,
+      Nonempty (DialgebraEquiv R A (ofDialgebraLocus p.val p.property).Carrier) := by
+  let D := DiassociativeRing.toDialgebra R A
+  let H : HomDialgebra R (Fin n → R) := D.toHomDialgebra.transport e
+  have hId : H.homMap = LinearMap.id := LinearMap.ext fun x ↦ by
+    simp [H, HomDialgebra.transport_homMap_apply]
+  have hα : H.toLawSpace.2.2 = 1 := by
+    rw [HomDialgebra.toLawSpace_snd_snd, hId, LinearMap.toMatrix'_id]
+  have hp : (H.toLawSpace.1, H.toLawSpace.2.1) ∈ dialgebraLocus R n := by
+    rw [mem_dialgebraLocus_iff, ← hα]; exact H.toLawSpace_mem_homDialgebraLocus
+  refine ⟨⟨(H.toLawSpace.1, H.toLawSpace.2.1), hp⟩, ⟨?_⟩⟩
+  have hEq : (ofDialgebraLocus (H.toLawSpace.1, H.toLawSpace.2.1) hp).toHomDialgebra = H := by
+    refine HomDialgebra.ext ?_ ?_ ?_
+    · rw [Dialgebra.toHomDialgebra_leftMul, ofDialgebraLocus_leftMul,
+        ← HomDialgebra.bilinearEquivStructConsts_symm_apply]
+      exact (HomDialgebra.bilinearEquivStructConsts R n).symm_apply_apply H.leftMul
+    · rw [Dialgebra.toHomDialgebra_rightMul, ofDialgebraLocus_rightMul,
+        ← HomDialgebra.bilinearEquivStructConsts_symm_apply]
+      exact (HomDialgebra.bilinearEquivStructConsts R n).symm_apply_apply H.rightMul
+    · rw [Dialgebra.toHomDialgebra_homMap, hId]
+  have e₁ : HomDialgebraEquiv D.toHomDialgebra
+      (ofDialgebraLocus (H.toLawSpace.1, H.toLawSpace.2.1) hp).toHomDialgebra :=
+    hEq.symm ▸ D.toHomDialgebra.transportEquiv e
+  exact (Carrier.equivSelf R A).trans <|
+    homDialgebraEquivEquivDialgebraEquiv D (ofDialgebraLocus (H.toLawSpace.1, H.toLawSpace.2.1) hp)
+      e₁
+
+/-- Every $n$-dimensional canonical associative dialgebra over a field $K$ is `DialgebraEquiv` to
+`(ofDialgebraLocus p.1 p.2).Carrier` for some `p : dialgebraLocus K n`. -/
+theorem exists_mem_dialgebraLocus_nonempty_dialgebraEquiv_of_finrank_eq
+    {K A : Type*} [Field K] [DiassociativeRing A] [DialgebraModule K A] [FiniteDimensional K A]
+    {n : ℕ} (hn : Module.finrank K A = n) :
+    ∃ p : dialgebraLocus K n,
+      Nonempty (DialgebraEquiv K A (ofDialgebraLocus p.val p.property).Carrier) :=
+  exists_mem_dialgebraLocus_nonempty_dialgebraEquiv_of_linearEquiv
+    (LinearEquiv.ofFinrankEq A (Fin n → K) (hn.trans (Module.finrank_fin_fun (R := K)).symm))
 end DialgebraOrbits
 end Dialgebra
 
@@ -1247,13 +1329,15 @@ section Witnesses
 variable {R : Type*} [CommRing R]
 
 /-- Left structure constants on `Fin 2 → R` of Loday's projection dialgebra. -/
-def projLeftConsts : Fin 2 → Fin 2 → Fin 2 → R := fun i j k ↦ if j = 0 ∧ i = k then 1 else 0
+@[expose] def projLeftConsts : Fin 2 → Fin 2 → Fin 2 → R :=
+  fun i j k ↦ if j = 0 ∧ i = k then 1 else 0
 
 /-- Right structure constants on `Fin 2 → R` of Loday's projection dialgebra. -/
-def projRightConsts : Fin 2 → Fin 2 → Fin 2 → R := fun i j k ↦ if i = 0 ∧ j = k then 1 else 0
+@[expose] def projRightConsts : Fin 2 → Fin 2 → Fin 2 → R :=
+  fun i j k ↦ if i = 0 ∧ j = k then 1 else 0
 
 /-- Canonical non-associative projection dialgebra law on `LawSpace R 2`. -/
-def projLaw : LawSpace R 2 := (projLeftConsts, projRightConsts, 1)
+@[expose] def projLaw : LawSpace R 2 := (projLeftConsts, projRightConsts, 1)
 
 theorem projLaw_def : (projLaw : LawSpace R 2) = (projLeftConsts, projRightConsts, 1) := rfl
 
@@ -1273,6 +1357,35 @@ theorem projLaw_left_ne_right [Nontrivial R] :
     (projLaw : LawSpace R 2).1 ≠ (projLaw : LawSpace R 2).2.1 := by
   intro h; have h101 := congrFun (congrFun (congrFun h 1) 0) 1
   simp [projLaw_def, projLeftConsts, projRightConsts] at h101
+
+/-- Canonical `DialgebraEquiv` identifying the dialgebra realization of `projLaw` with
+`DiassocWitness R`. -/
+def projLawCarrierEquiv :
+    DialgebraEquiv R
+      (Dialgebra.ofDialgebraLocus (R := R) (projLeftConsts, projRightConsts)
+        projLaw_mem_homDialgebraLocus).Carrier
+      (DiassocWitness R) where
+  toFun x := DiassocWitness.of (Dialgebra.Carrier.toInner x)
+  invFun x := Dialgebra.Carrier.of _ (DiassocWitness.toInner x)
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  map_dashv' x y := funext fun k ↦ by
+    change (∑ i : Fin 2, ∑ j : Fin 2, x.toInner i * y.toInner j * projLeftConsts i j k) =
+      x.toInner k * y.toInner 0
+    simp only [Fin.sum_univ_two, projLeftConsts]
+    fin_cases k <;> simp
+  map_vdash' x y := funext fun k ↦ by
+    change (∑ i : Fin 2, ∑ j : Fin 2, x.toInner i * y.toInner j * projRightConsts i j k) =
+      x.toInner 0 * y.toInner k
+    simp only [Fin.sum_univ_two, projRightConsts]
+    fin_cases k <;> simp
+
+@[simp] theorem projLawCarrierEquiv_apply
+    (x : (Dialgebra.ofDialgebraLocus (R := R) (projLeftConsts, projRightConsts)
+      projLaw_mem_homDialgebraLocus).Carrier) :
+    projLawCarrierEquiv x = DiassocWitness.of (Dialgebra.Carrier.toInner x) := by rfl
 
 /-- Coordinate-swapping involution matrix in $\mathrm{GL}_2(R)$ exchanging $e_0$ and $e_1$. -/
 def swapGL2 : Matrix.GeneralLinearGroup (Fin 2) R where
@@ -1295,7 +1408,7 @@ theorem actLaw_swapGL2_projLaw_ne [Nontrivial R] :
 
 /-- Nilpotent Hom-dialgebra law on `LawSpace R 2` satisfying the five Hom-dialgebra axioms without
 being multiplicative. -/
-def nonMultNilLaw : LawSpace R 2 :=
+@[expose] def nonMultNilLaw : LawSpace R 2 :=
   (fun i j k ↦ if i = 0 ∧ j = 0 ∧ k = 1 then 1 else 0, 0,
     Matrix.of fun j i ↦ if j = 0 ∧ i = 0 then 1 else 0)
 
@@ -1321,7 +1434,7 @@ theorem multHomDialgebraLocus_ssubset_homDialgebraLocus [Nontrivial R] :
     nonMultNilLaw_notMem_multHomDialgebraLocus (hEq ▸ nonMultNilLaw_mem_homDialgebraLocus)⟩
 
 /-- Coordinate-swapped non-diassociative triple on `LawSpace R 2`. -/
-def swapLaw : LawSpace R 2 :=
+@[expose] def swapLaw : LawSpace R 2 :=
   (fun i j k ↦ if i = j ∧ i ≠ k then 1 else 0, fun i j k ↦ if i = j ∧ i ≠ k then 1 else 0, 1)
 
 /-- Over any nontrivial commutative ring $R$, `swapLaw` lies outside `homDialgebraLocus R 2`. -/

@@ -53,6 +53,11 @@ simple graphs and the excluded-minor characterization of non-planar line graphs 
 * `SimpleGraph.isFourConnectedChain_completeGraph_fin6_fin5`,
   `SimpleGraph.not_isFourConnectedChain_lineGraph_completeBipartiteGraph_fin3`,
   `SimpleGraph.isCyclicallyFourConnected_and_planar_lineGraph_completeGraph_fin4`.
+
+## References
+
+* Linsong Wei, Yuqi Xu, Weihua Yang, Yunxia Zhang, *A characterization of 4-connected graphs
+  with no $K_{3,3}+v$-minor*, arXiv:2310.12283 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -100,13 +105,13 @@ private def fin6OfSym2Fin4 (e : Sym2 (Fin 4)) : Fin 6 :=
 private def cyclePowerSixIsoLineGraphK4 :
     cyclePowerGraph 6 2 ≃g (completeGraph (Fin 4)).lineGraph where
   toFun := k4EdgeOfFin6
-  invFun e := fin6OfSym2Fin4 e.1
+  invFun e := fin6OfSym2Fin4 e.val
   left_inv i := by fin_cases i <;> decide
   right_inv := by
     rintro ⟨e, he⟩
     change k4EdgeOfFin6 (fin6OfSym2Fin4 e) = ⟨e, he⟩
     apply Subtype.ext
-    change (k4EdgeOfFin6 (fin6OfSym2Fin4 e)).1 = e
+    change (k4EdgeOfFin6 (fin6OfSym2Fin4 e)).val = e
     induction e using Sym2.ind with
     | _ a b =>
       have hab : a ≠ b := (completeGraph (Fin 4)).mem_edgeSet.mp he
@@ -212,10 +217,10 @@ theorem isTopologicallyPlanar_cyclePowerGraph_six_two :
       have hs2 : 2 * Sᶜ.card ≤ ∑ i ∈ Sᶜ, (B i).ncard := by
         simpa [mul_comm] using Finset.sum_le_sum hge2
       omega
-    let pick : S → Fin 6 := fun i ↦ (hB.nonempty i.1).some
-    have hmem_pick : ∀ i : S, pick i ∈ B i.1 := fun i ↦ (hB.nonempty i.1).some_mem
-    have heq_singleton : ∀ i : S, B i.1 = {pick i} := fun i ↦
-      (Set.ncard_eq_one.mp (Finset.mem_filter.mp i.2).2).elim fun z hz ↦ by
+    let pick : S → Fin 6 := fun i ↦ (hB.nonempty i.val).some
+    have hmem_pick : ∀ i : S, pick i ∈ B i.val := fun i ↦ (hB.nonempty i.val).some_mem
+    have heq_singleton : ∀ i : S, B i.val = {pick i} := fun i ↦
+      (Set.ncard_eq_one.mp (Finset.mem_filter.mp i.property).2).elim fun z hz ↦ by
         have hzp : pick i = z := by simpa [hz] using hmem_pick i
         rw [hz, hzp]
     have hcard_dom : Fintype.card (Fin 3) < Fintype.card S := by
@@ -223,7 +228,7 @@ theorem isTopologicallyPlanar_cyclePowerGraph_six_two :
       omega
     obtain ⟨i, j, hij, hmod⟩ := Fintype.exists_ne_map_eq_of_card_lt
       (fun k : S ↦ (⟨(pick k).val % 3, Nat.mod_lt _ (by decide)⟩ : Fin 3)) hcard_dom
-    have hij_val : i.1 ≠ j.1 := fun h ↦ hij (Subtype.ext h)
+    have hij_val : i.val ≠ j.val := fun h ↦ hij (Subtype.ext h)
     obtain ⟨u, hu, v, hv, hadj⟩ := hB.exists_adj (G := cyclePowerGraph 6 2) hij_val
     rw [heq_singleton i, Set.mem_singleton_iff] at hu
     rw [heq_singleton j, Set.mem_singleton_iff] at hv
@@ -630,7 +635,7 @@ private def rookThreeIsoLineGraphK33 :
     rookThree ≃g (completeBipartiteGraph (Fin 3) (Fin 3)).lineGraph where
   toFun p := ⟨s(.inl p.1, .inr p.2), by simp⟩
   invFun e := Sym2.lift ⟨pairOfEndsK33, fun u w ↦ by
-    rcases u with i | j <;> rcases w with i' | j' <;> rfl⟩ e.1
+    rcases u with i | j <;> rcases w with i' | j' <;> rfl⟩ e.val
   left_inv p := rfl
   right_inv := by
     rintro ⟨s, hs⟩

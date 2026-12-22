@@ -412,7 +412,7 @@ private lemma l16 (e : V ≃ Fin (Fintype.card V))
  have ht : 0 < n / t₀ := Nat.div_pos hx h5
  have ha : ∀ i : Fin t₀, v1 i ≠ ∅ := by
   intro i
-  rw [← Finset.nonempty_iff_ne_empty, ← Finset.card_pos, h8]
+  rw [Finset.ne_empty_iff_nonempty, ← Finset.card_pos, h8]
   split_ifs <;> omega
  have h9 : ∀ i j : Fin t₀, i ≠ j → Disjoint (v1 i) (v1 j) := by
   intro i j hij

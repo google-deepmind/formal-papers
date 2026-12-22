@@ -39,6 +39,11 @@ building on `PaperLib.Optimization.Performative.SaddlePoint`:
   `Performative.limsup_integral_norm_le_of_condDistrib`.
 - `Performative.exists_performativeSaddle_contraction_witness`,
   `Performative.exists_performativeSaddle_nonunique_threshold_witness`.
+
+## References
+
+* Andrea Simonetto, *Flexible Optimization for Cyber-Physical and Human Systems*,
+  arXiv:2403.03847 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

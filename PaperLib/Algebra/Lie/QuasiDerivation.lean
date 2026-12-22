@@ -35,6 +35,11 @@ algebra $L$ over an arbitrary commutative ring $R$ (Leger and Luks, *J. Algebra*
    identity endomorphism to be a derivation whenever $[L, L] \neq 0$.
 
 All declarations in this module rely only on standard Lean axioms.
+
+## References
+
+* Ivan Kaygorodov, Abror Khudoyberdiyev, Zarina Shermatova, *Quasi-derivations of Block Lie
+  algebras $\mathcal{B}(q)$*, arXiv:2610.12481 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -101,9 +106,9 @@ variable (R L) in
 @[expose] def derLieSubalgebraEquivLieDerivation :
     derLieSubalgebra R L ≃ₗ⁅R⁆ LieDerivation R L L where
   toFun D :=
-    { toLinearMap := D.1
+    { toLinearMap := D.val
       leibniz' := fun x y ↦ by
-        rw [(mem_derLieSubalgebra_iff.mp D.2) x y, ← lie_skew (D.1 x) y]
+        rw [(mem_derLieSubalgebra_iff.mp D.property) x y, ← lie_skew (D.val x) y]
         abel }
   invFun D := ⟨(D : Module.End R L), mem_derLieSubalgebra_iff.mpr fun x y ↦ by
     change D ⁅x, y⁆ = ⁅D x, y⁆ + ⁅x, D y⁆
@@ -120,7 +125,7 @@ variable (R L) in
 /-- Pointwise evaluation of `derLieSubalgebraEquivLieDerivation`. -/
 @[simp]
 theorem derLieSubalgebraEquivLieDerivation_apply (D : derLieSubalgebra R L) (x : L) :
-    derLieSubalgebraEquivLieDerivation R L D x = D.1 x :=
+    derLieSubalgebraEquivLieDerivation R L D x = D.val x :=
   rfl
 
 /-- Pointwise evaluation of the inverse of `derLieSubalgebraEquivLieDerivation`. -/

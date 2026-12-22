@@ -68,6 +68,11 @@ quadrilaterals, and the Simó–Yoccoz planar four-body conjecture:
   `PaperLib.Dynamics.NBodyGeometry.SimoYoccozConjecture.exists_strictlyConvex_dziobek_and_unique`:
   canonical `Prop` predicates, reductions, and conditional theorems for the Simó–Yoccoz
   conjecture.
+
+## References
+
+* Manuele Santoprete, *On the Uniqueness of Co-circular Four Body Central Configurations*,
+  arXiv:2302.10089 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -178,7 +183,7 @@ theorem isStrictlyConvexConfig_iff_extremePoints {q : Fin N → E} :
   · rintro ⟨hcf, hext⟩
     rw [isStrictlyConvexConfig_iff_convexIndependent]
     let f : Fin N ↪ (convexHull ℝ (Set.range q)).extremePoints ℝ :=
-      ⟨fun i ↦ ⟨q i, hext i⟩, fun i j h ↦ by_contra fun hij ↦ hcf.ne hij (congrArg (·.1) h)⟩
+      ⟨fun i ↦ ⟨q i, hext i⟩, fun i j h ↦ by_contra fun hij ↦ hcf.ne hij (congrArg (·.val) h)⟩
     convert ((convex_convexHull ℝ (Set.range q)).convexIndependent_extremePoints).comp_embedding f
     rfl
 

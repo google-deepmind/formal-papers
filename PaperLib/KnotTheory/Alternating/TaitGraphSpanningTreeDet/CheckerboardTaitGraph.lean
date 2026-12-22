@@ -167,38 +167,40 @@ theorem isNugatoryCrossing_iff_isDiag_crossingFaces (D : PDCode n) (hAlt : D.IsA
 /-- Mirroring maps black faces of `D` bijectively to white faces of `D.mirror`. -/
 noncomputable def mirrorBlackToWhiteEquiv (D : PDCode n) (hAlt : D.IsAlternating) :
     BlackFace D hAlt ≃ WhiteFace D.mirror ((isAlternating_mirror_iff D).mpr hAlt) where
-  toFun u := ⟨mirrorFaceEquiv D u.1, by rw [faceIsOver_mirror D hAlt, u.2]; rfl⟩
-  invFun v := ⟨(mirrorFaceEquiv D).symm v.1, by
-    have hv := faceIsOver_mirror D hAlt ((mirrorFaceEquiv D).symm v.1)
-    rw [(mirrorFaceEquiv D).apply_symm_apply, v.2] at hv
+  toFun u := ⟨mirrorFaceEquiv D u.val, by rw [faceIsOver_mirror D hAlt, u.property]; rfl⟩
+  invFun v := ⟨(mirrorFaceEquiv D).symm v.val, by
+    have hv := faceIsOver_mirror D hAlt ((mirrorFaceEquiv D).symm v.val)
+    rw [(mirrorFaceEquiv D).apply_symm_apply, v.property] at hv
     simpa [Bool.not_eq_false] using hv.symm⟩
-  left_inv u := Subtype.ext ((mirrorFaceEquiv D).symm_apply_apply u.1)
-  right_inv v := Subtype.ext ((mirrorFaceEquiv D).apply_symm_apply v.1)
+  left_inv u := Subtype.ext ((mirrorFaceEquiv D).symm_apply_apply u.val)
+  right_inv v := Subtype.ext ((mirrorFaceEquiv D).apply_symm_apply v.val)
 
 @[simp] theorem mirrorBlackToWhiteEquiv_apply (D : PDCode n) (hAlt : D.IsAlternating)
-    (u : BlackFace D hAlt) : (mirrorBlackToWhiteEquiv D hAlt u).1 = mirrorFaceEquiv D u.1 := by rfl
+    (u : BlackFace D hAlt) : (mirrorBlackToWhiteEquiv D hAlt u).val = mirrorFaceEquiv D u.val :=
+        by rfl
 
 @[simp] theorem mirrorBlackToWhiteEquiv_symm_apply (D : PDCode n) (hAlt : D.IsAlternating)
     (v : WhiteFace D.mirror ((isAlternating_mirror_iff D).mpr hAlt)) :
-    ((mirrorBlackToWhiteEquiv D hAlt).symm v).1 = (mirrorFaceEquiv D).symm v.1 := by rfl
+    ((mirrorBlackToWhiteEquiv D hAlt).symm v).val = (mirrorFaceEquiv D).symm v.val := by rfl
 
 /-- Mirroring maps white faces of `D` bijectively to black faces of `D.mirror`. -/
 noncomputable def mirrorWhiteToBlackEquiv (D : PDCode n) (hAlt : D.IsAlternating) :
     WhiteFace D hAlt ≃ BlackFace D.mirror ((isAlternating_mirror_iff D).mpr hAlt) where
-  toFun u := ⟨mirrorFaceEquiv D u.1, by rw [faceIsOver_mirror D hAlt, u.2]; rfl⟩
-  invFun v := ⟨(mirrorFaceEquiv D).symm v.1, by
-    have hv := faceIsOver_mirror D hAlt ((mirrorFaceEquiv D).symm v.1)
-    rw [(mirrorFaceEquiv D).apply_symm_apply, v.2] at hv
+  toFun u := ⟨mirrorFaceEquiv D u.val, by rw [faceIsOver_mirror D hAlt, u.property]; rfl⟩
+  invFun v := ⟨(mirrorFaceEquiv D).symm v.val, by
+    have hv := faceIsOver_mirror D hAlt ((mirrorFaceEquiv D).symm v.val)
+    rw [(mirrorFaceEquiv D).apply_symm_apply, v.property] at hv
     simpa [Bool.not_eq_true] using hv.symm⟩
-  left_inv u := Subtype.ext ((mirrorFaceEquiv D).symm_apply_apply u.1)
-  right_inv v := Subtype.ext ((mirrorFaceEquiv D).apply_symm_apply v.1)
+  left_inv u := Subtype.ext ((mirrorFaceEquiv D).symm_apply_apply u.val)
+  right_inv v := Subtype.ext ((mirrorFaceEquiv D).apply_symm_apply v.val)
 
 @[simp] theorem mirrorWhiteToBlackEquiv_apply (D : PDCode n) (hAlt : D.IsAlternating)
-    (u : WhiteFace D hAlt) : (mirrorWhiteToBlackEquiv D hAlt u).1 = mirrorFaceEquiv D u.1 := by rfl
+    (u : WhiteFace D hAlt) : (mirrorWhiteToBlackEquiv D hAlt u).val = mirrorFaceEquiv D u.val :=
+        by rfl
 
 @[simp] theorem mirrorWhiteToBlackEquiv_symm_apply (D : PDCode n) (hAlt : D.IsAlternating)
     (v : BlackFace D.mirror ((isAlternating_mirror_iff D).mpr hAlt)) :
-    ((mirrorWhiteToBlackEquiv D hAlt).symm v).1 = (mirrorFaceEquiv D).symm v.1 := by rfl
+    ((mirrorWhiteToBlackEquiv D hAlt).symm v).val = (mirrorFaceEquiv D).symm v.val := by rfl
 
 @[simp] theorem mirrorBlackToWhiteEquiv_blackCrossingFaces (D : PDCode n) (hAlt : D.IsAlternating)
     (i : Fin n) :
@@ -229,44 +231,44 @@ noncomputable def relabelBlackFaceEquiv (D : PDCode n) (hAlt : D.IsAlternating)
     (half : Fin (4 * n) ≃ Fin (4 * m)) (cross : Fin n ≃ Fin m) :
     BlackFace D hAlt ≃
       BlackFace (D.relabel half cross) ((isAlternating_relabel_iff D half cross).mpr hAlt) where
-  toFun u := ⟨D.relabelFaceEquiv half cross u.1, by rw [faceIsOver_relabel D hAlt, u.2]⟩
-  invFun v := ⟨(D.relabelFaceEquiv half cross).symm v.1, by
-    have hv := faceIsOver_relabel D hAlt half cross ((D.relabelFaceEquiv half cross).symm v.1)
-    rw [(D.relabelFaceEquiv half cross).apply_symm_apply, v.2] at hv; exact hv.symm⟩
-  left_inv u := Subtype.ext ((D.relabelFaceEquiv half cross).symm_apply_apply u.1)
-  right_inv v := Subtype.ext ((D.relabelFaceEquiv half cross).apply_symm_apply v.1)
+  toFun u := ⟨D.relabelFaceEquiv half cross u.val, by rw [faceIsOver_relabel D hAlt, u.property]⟩
+  invFun v := ⟨(D.relabelFaceEquiv half cross).symm v.val, by
+    have hv := faceIsOver_relabel D hAlt half cross ((D.relabelFaceEquiv half cross).symm v.val)
+    rw [(D.relabelFaceEquiv half cross).apply_symm_apply, v.property] at hv; exact hv.symm⟩
+  left_inv u := Subtype.ext ((D.relabelFaceEquiv half cross).symm_apply_apply u.val)
+  right_inv v := Subtype.ext ((D.relabelFaceEquiv half cross).apply_symm_apply v.val)
 
 @[simp] theorem relabelBlackFaceEquiv_apply (D : PDCode n) (hAlt : D.IsAlternating)
     (half : Fin (4 * n) ≃ Fin (4 * m)) (cross : Fin n ≃ Fin m) (u : BlackFace D hAlt) :
-    (relabelBlackFaceEquiv D hAlt half cross u).1 = D.relabelFaceEquiv half cross u.1 := by rfl
+    (relabelBlackFaceEquiv D hAlt half cross u).val = D.relabelFaceEquiv half cross u.val := by rfl
 
 @[simp] theorem relabelBlackFaceEquiv_symm_apply (D : PDCode n) (hAlt : D.IsAlternating)
     (half : Fin (4 * n) ≃ Fin (4 * m)) (cross : Fin n ≃ Fin m)
     (v : BlackFace (D.relabel half cross) ((isAlternating_relabel_iff D half cross).mpr hAlt)) :
-    ((relabelBlackFaceEquiv D hAlt half cross).symm v).1 =
-      (D.relabelFaceEquiv half cross).symm v.1 := by rfl
+    ((relabelBlackFaceEquiv D hAlt half cross).symm v).val =
+      (D.relabelFaceEquiv half cross).symm v.val := by rfl
 
 /-- Relabelling bijects white faces of `D` and `D.relabel half cross`. -/
 noncomputable def relabelWhiteFaceEquiv (D : PDCode n) (hAlt : D.IsAlternating)
     (half : Fin (4 * n) ≃ Fin (4 * m)) (cross : Fin n ≃ Fin m) :
     WhiteFace D hAlt ≃
       WhiteFace (D.relabel half cross) ((isAlternating_relabel_iff D half cross).mpr hAlt) where
-  toFun u := ⟨D.relabelFaceEquiv half cross u.1, by rw [faceIsOver_relabel D hAlt, u.2]⟩
-  invFun v := ⟨(D.relabelFaceEquiv half cross).symm v.1, by
-    have hv := faceIsOver_relabel D hAlt half cross ((D.relabelFaceEquiv half cross).symm v.1)
-    rw [(D.relabelFaceEquiv half cross).apply_symm_apply, v.2] at hv; exact hv.symm⟩
-  left_inv u := Subtype.ext ((D.relabelFaceEquiv half cross).symm_apply_apply u.1)
-  right_inv v := Subtype.ext ((D.relabelFaceEquiv half cross).apply_symm_apply v.1)
+  toFun u := ⟨D.relabelFaceEquiv half cross u.val, by rw [faceIsOver_relabel D hAlt, u.property]⟩
+  invFun v := ⟨(D.relabelFaceEquiv half cross).symm v.val, by
+    have hv := faceIsOver_relabel D hAlt half cross ((D.relabelFaceEquiv half cross).symm v.val)
+    rw [(D.relabelFaceEquiv half cross).apply_symm_apply, v.property] at hv; exact hv.symm⟩
+  left_inv u := Subtype.ext ((D.relabelFaceEquiv half cross).symm_apply_apply u.val)
+  right_inv v := Subtype.ext ((D.relabelFaceEquiv half cross).apply_symm_apply v.val)
 
 @[simp] theorem relabelWhiteFaceEquiv_apply (D : PDCode n) (hAlt : D.IsAlternating)
     (half : Fin (4 * n) ≃ Fin (4 * m)) (cross : Fin n ≃ Fin m) (u : WhiteFace D hAlt) :
-    (relabelWhiteFaceEquiv D hAlt half cross u).1 = D.relabelFaceEquiv half cross u.1 := by rfl
+    (relabelWhiteFaceEquiv D hAlt half cross u).val = D.relabelFaceEquiv half cross u.val := by rfl
 
 @[simp] theorem relabelWhiteFaceEquiv_symm_apply (D : PDCode n) (hAlt : D.IsAlternating)
     (half : Fin (4 * n) ≃ Fin (4 * m)) (cross : Fin n ≃ Fin m)
     (v : WhiteFace (D.relabel half cross) ((isAlternating_relabel_iff D half cross).mpr hAlt)) :
-    ((relabelWhiteFaceEquiv D hAlt half cross).symm v).1 =
-      (D.relabelFaceEquiv half cross).symm v.1 := by rfl
+    ((relabelWhiteFaceEquiv D hAlt half cross).symm v).val =
+      (D.relabelFaceEquiv half cross).symm v.val := by rfl
 
 @[simp] theorem relabelBlackFaceEquiv_blackCrossingFaces (D : PDCode n) (hAlt : D.IsAlternating)
     (half : Fin (4 * n) ≃ Fin (4 * m)) (cross : Fin n ≃ Fin m) (i : Fin n) :
@@ -299,44 +301,46 @@ noncomputable def rotateCrossingBlackFaceEquiv (D : PDCode n) (hAlt : D.IsAltern
     (j : Fin n) :
     BlackFace D hAlt ≃
       BlackFace (D.rotateCrossing j) ((isAlternating_rotateCrossing_iff D j).mpr hAlt) where
-  toFun u := ⟨D.rotateCrossingFaceEquiv j u.1, by rw [faceIsOver_rotateCrossing D hAlt, u.2]⟩
-  invFun v := ⟨(D.rotateCrossingFaceEquiv j).symm v.1, by
-    have hv := faceIsOver_rotateCrossing D hAlt j ((D.rotateCrossingFaceEquiv j).symm v.1)
-    rw [(D.rotateCrossingFaceEquiv j).apply_symm_apply, v.2] at hv; exact hv.symm⟩
-  left_inv u := Subtype.ext ((D.rotateCrossingFaceEquiv j).symm_apply_apply u.1)
-  right_inv v := Subtype.ext ((D.rotateCrossingFaceEquiv j).apply_symm_apply v.1)
+  toFun u := ⟨D.rotateCrossingFaceEquiv j u.val, by rw [faceIsOver_rotateCrossing D hAlt,
+      u.property]⟩
+  invFun v := ⟨(D.rotateCrossingFaceEquiv j).symm v.val, by
+    have hv := faceIsOver_rotateCrossing D hAlt j ((D.rotateCrossingFaceEquiv j).symm v.val)
+    rw [(D.rotateCrossingFaceEquiv j).apply_symm_apply, v.property] at hv; exact hv.symm⟩
+  left_inv u := Subtype.ext ((D.rotateCrossingFaceEquiv j).symm_apply_apply u.val)
+  right_inv v := Subtype.ext ((D.rotateCrossingFaceEquiv j).apply_symm_apply v.val)
 
 @[simp] theorem rotateCrossingBlackFaceEquiv_apply (D : PDCode n) (hAlt : D.IsAlternating)
     (j : Fin n) (u : BlackFace D hAlt) :
-    (rotateCrossingBlackFaceEquiv D hAlt j u).1 = D.rotateCrossingFaceEquiv j u.1 := by rfl
+    (rotateCrossingBlackFaceEquiv D hAlt j u).val = D.rotateCrossingFaceEquiv j u.val := by rfl
 
 @[simp] theorem rotateCrossingBlackFaceEquiv_symm_apply (D : PDCode n) (hAlt : D.IsAlternating)
     (j : Fin n) (v : BlackFace (D.rotateCrossing j)
       ((isAlternating_rotateCrossing_iff D j).mpr hAlt)) :
-    ((rotateCrossingBlackFaceEquiv D hAlt j).symm v).1 =
-      (D.rotateCrossingFaceEquiv j).symm v.1 := by rfl
+    ((rotateCrossingBlackFaceEquiv D hAlt j).symm v).val =
+      (D.rotateCrossingFaceEquiv j).symm v.val := by rfl
 
 /-- Rotating crossing `j` bijects white faces of `D` and `D.rotateCrossing j`. -/
 noncomputable def rotateCrossingWhiteFaceEquiv (D : PDCode n) (hAlt : D.IsAlternating)
     (j : Fin n) :
     WhiteFace D hAlt ≃
       WhiteFace (D.rotateCrossing j) ((isAlternating_rotateCrossing_iff D j).mpr hAlt) where
-  toFun u := ⟨D.rotateCrossingFaceEquiv j u.1, by rw [faceIsOver_rotateCrossing D hAlt, u.2]⟩
-  invFun v := ⟨(D.rotateCrossingFaceEquiv j).symm v.1, by
-    have hv := faceIsOver_rotateCrossing D hAlt j ((D.rotateCrossingFaceEquiv j).symm v.1)
-    rw [(D.rotateCrossingFaceEquiv j).apply_symm_apply, v.2] at hv; exact hv.symm⟩
-  left_inv u := Subtype.ext ((D.rotateCrossingFaceEquiv j).symm_apply_apply u.1)
-  right_inv v := Subtype.ext ((D.rotateCrossingFaceEquiv j).apply_symm_apply v.1)
+  toFun u := ⟨D.rotateCrossingFaceEquiv j u.val, by rw [faceIsOver_rotateCrossing D hAlt,
+      u.property]⟩
+  invFun v := ⟨(D.rotateCrossingFaceEquiv j).symm v.val, by
+    have hv := faceIsOver_rotateCrossing D hAlt j ((D.rotateCrossingFaceEquiv j).symm v.val)
+    rw [(D.rotateCrossingFaceEquiv j).apply_symm_apply, v.property] at hv; exact hv.symm⟩
+  left_inv u := Subtype.ext ((D.rotateCrossingFaceEquiv j).symm_apply_apply u.val)
+  right_inv v := Subtype.ext ((D.rotateCrossingFaceEquiv j).apply_symm_apply v.val)
 
 @[simp] theorem rotateCrossingWhiteFaceEquiv_apply (D : PDCode n) (hAlt : D.IsAlternating)
     (j : Fin n) (u : WhiteFace D hAlt) :
-    (rotateCrossingWhiteFaceEquiv D hAlt j u).1 = D.rotateCrossingFaceEquiv j u.1 := by rfl
+    (rotateCrossingWhiteFaceEquiv D hAlt j u).val = D.rotateCrossingFaceEquiv j u.val := by rfl
 
 @[simp] theorem rotateCrossingWhiteFaceEquiv_symm_apply (D : PDCode n) (hAlt : D.IsAlternating)
     (j : Fin n) (v : WhiteFace (D.rotateCrossing j)
       ((isAlternating_rotateCrossing_iff D j).mpr hAlt)) :
-    ((rotateCrossingWhiteFaceEquiv D hAlt j).symm v).1 =
-      (D.rotateCrossingFaceEquiv j).symm v.1 := by rfl
+    ((rotateCrossingWhiteFaceEquiv D hAlt j).symm v).val =
+      (D.rotateCrossingFaceEquiv j).symm v.val := by rfl
 
 @[simp] theorem rotateCrossingBlackFaceEquiv_blackCrossingFaces (D : PDCode n)
     (hAlt : D.IsAlternating) (j i : Fin n) :
@@ -483,13 +487,13 @@ noncomputable def mirrorBlackTaitMultigraphIso {n : ℕ} (D : PDCode n) (hAlt : 
 
 @[simp] theorem mirrorBlackTaitMultigraphIso_vertexEquiv_apply {n : ℕ} (D : PDCode n)
     (hAlt : D.IsAlternating) (x : V(blackTaitMultigraph D hAlt)) :
-    ((mirrorBlackTaitMultigraphIso D hAlt).vertexEquiv x).1 =
-      mirrorBlackToWhiteEquiv D hAlt x.1 :=
+    ((mirrorBlackTaitMultigraphIso D hAlt).vertexEquiv x).val =
+      mirrorBlackToWhiteEquiv D hAlt x.val :=
   mkGraphIsoOfSym2_vertexEquiv_apply _ _ _ x
 
 @[simp] theorem mirrorBlackTaitMultigraphIso_edgeEquiv_apply {n : ℕ} (D : PDCode n)
     (hAlt : D.IsAlternating) (e : E(blackTaitMultigraph D hAlt)) :
-    ((mirrorBlackTaitMultigraphIso D hAlt).edgeEquiv e).1 = e.1 :=
+    ((mirrorBlackTaitMultigraphIso D hAlt).edgeEquiv e).val = e.val :=
   mkGraphIsoOfSym2_edgeEquiv_apply _ _ _ e
 
 /-- Mirror reflection induces `G_W(D) ≃ G_B(D.mirror)`. -/
@@ -501,13 +505,13 @@ noncomputable def mirrorWhiteTaitMultigraphIso {n : ℕ} (D : PDCode n) (hAlt : 
 
 @[simp] theorem mirrorWhiteTaitMultigraphIso_vertexEquiv_apply {n : ℕ} (D : PDCode n)
     (hAlt : D.IsAlternating) (x : V(whiteTaitMultigraph D hAlt)) :
-    ((mirrorWhiteTaitMultigraphIso D hAlt).vertexEquiv x).1 =
-      mirrorWhiteToBlackEquiv D hAlt x.1 :=
+    ((mirrorWhiteTaitMultigraphIso D hAlt).vertexEquiv x).val =
+      mirrorWhiteToBlackEquiv D hAlt x.val :=
   mkGraphIsoOfSym2_vertexEquiv_apply _ _ _ x
 
 @[simp] theorem mirrorWhiteTaitMultigraphIso_edgeEquiv_apply {n : ℕ} (D : PDCode n)
     (hAlt : D.IsAlternating) (e : E(whiteTaitMultigraph D hAlt)) :
-    ((mirrorWhiteTaitMultigraphIso D hAlt).edgeEquiv e).1 = e.1 :=
+    ((mirrorWhiteTaitMultigraphIso D hAlt).edgeEquiv e).val = e.val :=
   mkGraphIsoOfSym2_edgeEquiv_apply _ _ _ e
 
 /-- Relabelling induces a multigraph isomorphism on `G_B`. -/
@@ -522,14 +526,14 @@ noncomputable def relabelBlackTaitMultigraphIso {n m : ℕ} (D : PDCode n) (hAlt
 @[simp] theorem relabelBlackTaitMultigraphIso_vertexEquiv_apply {n m : ℕ} (D : PDCode n)
     (hAlt : D.IsAlternating) (half : Fin (4 * n) ≃ Fin (4 * m)) (cross : Fin n ≃ Fin m)
     (x : V(blackTaitMultigraph D hAlt)) :
-    ((relabelBlackTaitMultigraphIso D hAlt half cross).vertexEquiv x).1 =
-      relabelBlackFaceEquiv D hAlt half cross x.1 :=
+    ((relabelBlackTaitMultigraphIso D hAlt half cross).vertexEquiv x).val =
+      relabelBlackFaceEquiv D hAlt half cross x.val :=
   mkGraphIsoOfSym2_vertexEquiv_apply _ _ _ x
 
 @[simp] theorem relabelBlackTaitMultigraphIso_edgeEquiv_apply {n m : ℕ} (D : PDCode n)
     (hAlt : D.IsAlternating) (half : Fin (4 * n) ≃ Fin (4 * m)) (cross : Fin n ≃ Fin m)
     (e : E(blackTaitMultigraph D hAlt)) :
-    ((relabelBlackTaitMultigraphIso D hAlt half cross).edgeEquiv e).1 = cross e.1 :=
+    ((relabelBlackTaitMultigraphIso D hAlt half cross).edgeEquiv e).val = cross e.val :=
   mkGraphIsoOfSym2_edgeEquiv_apply _ _ _ e
 
 /-- Relabelling induces a multigraph isomorphism on `G_W`. -/
@@ -544,14 +548,14 @@ noncomputable def relabelWhiteTaitMultigraphIso {n m : ℕ} (D : PDCode n) (hAlt
 @[simp] theorem relabelWhiteTaitMultigraphIso_vertexEquiv_apply {n m : ℕ} (D : PDCode n)
     (hAlt : D.IsAlternating) (half : Fin (4 * n) ≃ Fin (4 * m)) (cross : Fin n ≃ Fin m)
     (x : V(whiteTaitMultigraph D hAlt)) :
-    ((relabelWhiteTaitMultigraphIso D hAlt half cross).vertexEquiv x).1 =
-      relabelWhiteFaceEquiv D hAlt half cross x.1 :=
+    ((relabelWhiteTaitMultigraphIso D hAlt half cross).vertexEquiv x).val =
+      relabelWhiteFaceEquiv D hAlt half cross x.val :=
   mkGraphIsoOfSym2_vertexEquiv_apply _ _ _ x
 
 @[simp] theorem relabelWhiteTaitMultigraphIso_edgeEquiv_apply {n m : ℕ} (D : PDCode n)
     (hAlt : D.IsAlternating) (half : Fin (4 * n) ≃ Fin (4 * m)) (cross : Fin n ≃ Fin m)
     (e : E(whiteTaitMultigraph D hAlt)) :
-    ((relabelWhiteTaitMultigraphIso D hAlt half cross).edgeEquiv e).1 = cross e.1 :=
+    ((relabelWhiteTaitMultigraphIso D hAlt half cross).edgeEquiv e).val = cross e.val :=
   mkGraphIsoOfSym2_edgeEquiv_apply _ _ _ e
 
 /-- Crossing rotation induces a multigraph isomorphism on `G_B`. -/
@@ -565,13 +569,13 @@ noncomputable def rotateCrossingBlackTaitMultigraphIso {n : ℕ} (D : PDCode n)
 
 @[simp] theorem rotateCrossingBlackTaitMultigraphIso_vertexEquiv_apply {n : ℕ} (D : PDCode n)
     (hAlt : D.IsAlternating) (j : Fin n) (x : V(blackTaitMultigraph D hAlt)) :
-    ((rotateCrossingBlackTaitMultigraphIso D hAlt j).vertexEquiv x).1 =
-      rotateCrossingBlackFaceEquiv D hAlt j x.1 :=
+    ((rotateCrossingBlackTaitMultigraphIso D hAlt j).vertexEquiv x).val =
+      rotateCrossingBlackFaceEquiv D hAlt j x.val :=
   mkGraphIsoOfSym2_vertexEquiv_apply _ _ _ x
 
 @[simp] theorem rotateCrossingBlackTaitMultigraphIso_edgeEquiv_apply {n : ℕ} (D : PDCode n)
     (hAlt : D.IsAlternating) (j : Fin n) (e : E(blackTaitMultigraph D hAlt)) :
-    ((rotateCrossingBlackTaitMultigraphIso D hAlt j).edgeEquiv e).1 = e.1 :=
+    ((rotateCrossingBlackTaitMultigraphIso D hAlt j).edgeEquiv e).val = e.val :=
   mkGraphIsoOfSym2_edgeEquiv_apply _ _ _ e
 
 /-- Crossing rotation induces a multigraph isomorphism on `G_W`. -/
@@ -585,13 +589,13 @@ noncomputable def rotateCrossingWhiteTaitMultigraphIso {n : ℕ} (D : PDCode n)
 
 @[simp] theorem rotateCrossingWhiteTaitMultigraphIso_vertexEquiv_apply {n : ℕ} (D : PDCode n)
     (hAlt : D.IsAlternating) (j : Fin n) (x : V(whiteTaitMultigraph D hAlt)) :
-    ((rotateCrossingWhiteTaitMultigraphIso D hAlt j).vertexEquiv x).1 =
-      rotateCrossingWhiteFaceEquiv D hAlt j x.1 :=
+    ((rotateCrossingWhiteTaitMultigraphIso D hAlt j).vertexEquiv x).val =
+      rotateCrossingWhiteFaceEquiv D hAlt j x.val :=
   mkGraphIsoOfSym2_vertexEquiv_apply _ _ _ x
 
 @[simp] theorem rotateCrossingWhiteTaitMultigraphIso_edgeEquiv_apply {n : ℕ} (D : PDCode n)
     (hAlt : D.IsAlternating) (j : Fin n) (e : E(whiteTaitMultigraph D hAlt)) :
-    ((rotateCrossingWhiteTaitMultigraphIso D hAlt j).edgeEquiv e).1 = e.1 :=
+    ((rotateCrossingWhiteTaitMultigraphIso D hAlt j).edgeEquiv e).val = e.val :=
   mkGraphIsoOfSym2_edgeEquiv_apply _ _ _ e
 
 /-- Transitivity lift from `D.toPermutationTriple.IsConnected` to graph reachability along any
@@ -609,7 +613,7 @@ theorem monodromy_reachable {n : ℕ} {α β : Type*} (D : PDCode n)
   have hg : (g : Equiv.Perm (Fin (4 * n))) ∈
       Subgroup.closure ({D.toPermutationTriple.σ0, D.toPermutationTriple.σ1} :
         Set (Equiv.Perm (Fin (4 * n)))) :=
-    D.toPermutationTriple.closure_pair_eq_monodromyGroup.symm ▸ g.2
+    D.toPermutationTriple.closure_pair_eq_monodromyGroup.symm ▸ g.property
   refine Subgroup.closure_induction
     (p := fun (σ : Equiv.Perm (Fin (4 * n))) _ ↦ ∀ x : Fin (4 * n), G.Reachable (φ x) (φ (σ x)))
     (fun σ hσ x ↦ by
@@ -722,13 +726,15 @@ theorem connected_blackTaitMultigraph {n : ℕ} (D : PDCode n) (hAlt : D.IsAlter
   rw [Graph.connected_iff_forall_reachable]
   refine ⟨⟨blackFaceOfHalf D hAlt ⟨0, by omega⟩,
     blackTaitMultigraph_vertexSet D hAlt ▸ Set.mem_univ _⟩, fun u v _ _ ↦ ?_⟩
-  obtain ⟨hu, hhu⟩ := D.face_surjective u.1
-  obtain ⟨hv, hhv⟩ := D.face_surjective v.1
+  obtain ⟨hu, hhu⟩ := D.face_surjective u.val
+  obtain ⟨hv, hhv⟩ := D.face_surjective v.val
   have hub : blackFaceOfHalf D hAlt hu = u := by
-    ext; have hov : D.halfEdgeIsOver hu = true := by rw [← faceIsOver_face D hAlt, hhu]; exact u.2
+    ext; have hov : D.halfEdgeIsOver hu = true := by
+        rw [← faceIsOver_face D hAlt, hhu]; exact u.property
     simp [blackFaceOfHalf, hov, hhu]
   have hvb : blackFaceOfHalf D hAlt hv = v := by
-    ext; have hov : D.halfEdgeIsOver hv = true := by rw [← faceIsOver_face D hAlt, hhv]; exact v.2
+    ext; have hov : D.halfEdgeIsOver hv = true := by
+        rw [← faceIsOver_face D hAlt, hhv]; exact v.property
     simp [blackFaceOfHalf, hov, hhv]
   rw [← hub, ← hvb]
   exact monodromy_reachable D hConn (blackTaitMultigraph_vertexSet D hAlt)
@@ -757,46 +763,46 @@ noncomputable def blackTaitIncidence {n : ℕ} (D : PDCode n) (hAlt : D.IsAltern
     Matrix (Fin n) (BlackFace D hAlt) ℤ :=
   Matrix.of fun i b ↦
     if D.overPair i then
-      (if b.1 = D.face (D.crossing i 1) then (1 : ℤ) else 0) -
-        (if b.1 = D.face (D.crossing i 3) then 1 else 0)
+      (if b.val = D.face (D.crossing i 1) then (1 : ℤ) else 0) -
+        (if b.val = D.face (D.crossing i 3) then 1 else 0)
     else
-      (if b.1 = D.face (D.crossing i 0) then (1 : ℤ) else 0) -
-        (if b.1 = D.face (D.crossing i 2) then 1 else 0)
+      (if b.val = D.face (D.crossing i 0) then (1 : ℤ) else 0) -
+        (if b.val = D.face (D.crossing i 2) then 1 else 0)
 
 theorem blackTaitIncidence_def {n : ℕ} (D : PDCode n) (hAlt : D.IsAlternating) :
     blackTaitIncidence D hAlt = Matrix.of fun i b ↦
       if D.overPair i then
-        (if b.1 = D.face (D.crossing i 1) then (1 : ℤ) else 0) -
-          (if b.1 = D.face (D.crossing i 3) then 1 else 0)
+        (if b.val = D.face (D.crossing i 1) then (1 : ℤ) else 0) -
+          (if b.val = D.face (D.crossing i 3) then 1 else 0)
       else
-        (if b.1 = D.face (D.crossing i 0) then (1 : ℤ) else 0) -
-          (if b.1 = D.face (D.crossing i 2) then 1 else 0) := by rfl
+        (if b.val = D.face (D.crossing i 0) then (1 : ℤ) else 0) -
+          (if b.val = D.face (D.crossing i 2) then 1 else 0) := by rfl
 
 /-- The signed incidence matrix `B* ∈ ℤ^{Fin n × WhiteFace}` of `whiteTaitMultigraph D hAlt`. -/
 noncomputable def whiteTaitIncidence {n : ℕ} (D : PDCode n) (hAlt : D.IsAlternating) :
     Matrix (Fin n) (WhiteFace D hAlt) ℤ :=
   Matrix.of fun i w ↦
     if D.overPair i then
-      (if w.1 = D.face (D.crossing i 0) then (1 : ℤ) else 0) -
-        (if w.1 = D.face (D.crossing i 2) then 1 else 0)
+      (if w.val = D.face (D.crossing i 0) then (1 : ℤ) else 0) -
+        (if w.val = D.face (D.crossing i 2) then 1 else 0)
     else
-      (if w.1 = D.face (D.crossing i 3) then (1 : ℤ) else 0) -
-        (if w.1 = D.face (D.crossing i 1) then 1 else 0)
+      (if w.val = D.face (D.crossing i 3) then (1 : ℤ) else 0) -
+        (if w.val = D.face (D.crossing i 1) then 1 else 0)
 
 theorem whiteTaitIncidence_def {n : ℕ} (D : PDCode n) (hAlt : D.IsAlternating) :
     whiteTaitIncidence D hAlt = Matrix.of fun i w ↦
       if D.overPair i then
-        (if w.1 = D.face (D.crossing i 0) then (1 : ℤ) else 0) -
-          (if w.1 = D.face (D.crossing i 2) then 1 else 0)
+        (if w.val = D.face (D.crossing i 0) then (1 : ℤ) else 0) -
+          (if w.val = D.face (D.crossing i 2) then 1 else 0)
       else
-        (if w.1 = D.face (D.crossing i 3) then (1 : ℤ) else 0) -
-          (if w.1 = D.face (D.crossing i 1) then 1 else 0) := by rfl
+        (if w.val = D.face (D.crossing i 3) then (1 : ℤ) else 0) -
+          (if w.val = D.face (D.crossing i 1) then 1 else 0) := by rfl
 
 private lemma incidence_transpose_mul_eq_weightedLaplacian {α β : Type*}
     [DecidableEq α] (u v : β → α) (S : Set β) [Fintype S] :
     let G := (mkGraphOfSym2 (fun e : β ↦ s(u e, v e))).restrict S
     let M : Matrix S α ℤ := Matrix.of fun e x ↦
-      (if x = u e.1 then (1 : ℤ) else 0) - (if x = v e.1 then 1 else 0)
+      (if x = u e.val then (1 : ℤ) else 0) - (if x = v e.val then 1 else 0)
     (Mᵀ * M).submatrix Subtype.val Subtype.val = weightedLaplacian G (fun _ ↦ (1 : ℤ)) := by
   classical
   intro G M
@@ -811,8 +817,9 @@ private lemma incidence_transpose_mul_eq_weightedLaplacian {α β : Type*}
       ← Finset.sum_coe_sort (Set.toFinite S).toFinset]
     simp only [Matrix.mul_apply, Matrix.transpose_apply, M, Matrix.of_apply]
     refine Fintype.sum_equiv eFin _ _ fun e ↦ ?_
-    have hnl : G.IsNonloopAt e.1 x.1 ↔ (x.1 = u e.1 ∨ x.1 = v e.1) ∧ u e.1 ≠ v e.1 := by
-      simp only [Graph.IsNonloopAt, G, Graph.restrict_isLink, mkGraphOfSym2_isLink_iff, e.2,
+    have hnl : G.IsNonloopAt e.val x.val ↔
+        (x.val = u e.val ∨ x.val = v e.val) ∧ u e.val ≠ v e.val := by
+      simp only [Graph.IsNonloopAt, G, Graph.restrict_isLink, mkGraphOfSym2_isLink_iff, e.property,
         true_and]
       constructor
       · rintro ⟨z, hxz, hlk⟩
@@ -820,33 +827,34 @@ private lemma incidence_transpose_mul_eq_weightedLaplacian {α β : Type*}
         · exact ⟨Or.inl h1.symm, fun huv ↦ hxz (h1.symm.trans (huv.trans h2)).symm⟩
         · exact ⟨Or.inr h2.symm, fun huv ↦ hxz (h2.symm.trans (huv.symm.trans h1)).symm⟩
       · rintro ⟨h | h, huv⟩
-        · rw [h]; exact ⟨v e.1, huv.symm, rfl⟩
-        · rw [h]; exact ⟨u e.1, huv, Sym2.eq_swap⟩
+        · rw [h]; exact ⟨v e.val, huv.symm, rfl⟩
+        · rw [h]; exact ⟨u e.val, huv, Sym2.eq_swap⟩
     simp only [eFin, Equiv.subtypeEquivRight_apply_coe, hnl]
-    by_cases h1 : x.1 = u e.1 <;> by_cases h2 : x.1 = v e.1
-    · have huv : u e.1 = v e.1 := h1.symm.trans h2; simp [h1, huv]
-    · have huv : u e.1 ≠ v e.1 := fun h ↦ h2 (h1.trans h); simp [h1, huv]
-    · have huv : v e.1 ≠ u e.1 := fun h ↦ h1 (h2.trans h); simp [h2, huv, huv.symm]
+    by_cases h1 : x.val = u e.val <;> by_cases h2 : x.val = v e.val
+    · have huv : u e.val = v e.val := h1.symm.trans h2; simp [h1, huv]
+    · have huv : u e.val ≠ v e.val := fun h ↦ h2 (h1.trans h); simp [h1, huv]
+    · have huv : v e.val ≠ u e.val := fun h ↦ h1 (h2.trans h); simp [h2, huv, huv.symm]
     · simp [h1, h2]
-  · have hne : x.1 ≠ y.1 := fun h ↦ hxy (Subtype.ext h)
+  · have hne : x.val ≠ y.val := fun h ↦ hxy (Subtype.ext h)
     rw [Matrix.submatrix_apply, weightedLaplacian_apply_of_ne _ _ hxy, hE,
       finsum_mem_eq_finite_toFinset_sum _ (Set.toFinite S), ← Finset.sum_neg_distrib,
       ← Finset.sum_coe_sort (Set.toFinite S).toFinset]
     simp only [Matrix.mul_apply, Matrix.transpose_apply, M, Matrix.of_apply]
     refine Fintype.sum_equiv eFin _ _ fun e ↦ ?_
-    have hlk : G.IsLink e.1 x.1 y.1 ↔
-      (x.1 = u e.1 ∧ y.1 = v e.1) ∨ (x.1 = v e.1 ∧ y.1 = u e.1) := by
-      simp only [G, Graph.restrict_isLink, mkGraphOfSym2_isLink_iff, e.2, true_and, Sym2.eq_iff]
+    have hlk : G.IsLink e.val x.val y.val ↔
+      (x.val = u e.val ∧ y.val = v e.val) ∨ (x.val = v e.val ∧ y.val = u e.val) := by
+      simp only [G, Graph.restrict_isLink, mkGraphOfSym2_isLink_iff, e.property, true_and,
+          Sym2.eq_iff]
       tauto
     simp only [eFin, Equiv.subtypeEquivRight_apply_coe, hlk]
-    by_cases huv : u e.1 = v e.1
-    · have hno : ¬ ((x.1 = u e.1 ∧ y.1 = v e.1) ∨ (x.1 = v e.1 ∧ y.1 = u e.1)) := by
+    by_cases huv : u e.val = v e.val
+    · have hno : ¬ ((x.val = u e.val ∧ y.val = v e.val) ∨ (x.val = v e.val ∧ y.val = u e.val)) := by
         rintro (⟨hx, hy⟩ | ⟨hx, hy⟩)
         · exact hne (hx.trans (huv.trans hy.symm))
         · exact hne (hx.trans (huv.symm.trans hy.symm))
       rw [ite_eq_right_iff.mpr fun h ↦ (hno h).elim]; simp [huv]
-    · by_cases h1 : x.1 = u e.1 <;> by_cases h2 : x.1 = v e.1 <;>
-        by_cases h3 : y.1 = u e.1 <;> by_cases h4 : y.1 = v e.1
+    · by_cases h1 : x.val = u e.val <;> by_cases h2 : x.val = v e.val <;>
+        by_cases h3 : y.val = u e.val <;> by_cases h4 : y.val = v e.val
       all_goals
         try exact (huv (h1.symm.trans h2)).elim
         try exact (huv (h3.symm.trans h4)).elim
@@ -860,7 +868,7 @@ noncomputable def blackEnd₀ {n : ℕ} (D : PDCode n) (hAlt : D.IsAlternating) 
   ⟨D.face (D.crossing i (if D.overPair i then 1 else 0)), by cases ho : D.overPair i <;> simp [ho]⟩
 
 @[simp] theorem blackEnd₀_val {n : ℕ} (D : PDCode n) (hAlt : D.IsAlternating) (i : Fin n) :
-    (blackEnd₀ D hAlt i).1 = D.face (D.crossing i (if D.overPair i then 1 else 0)) := by rfl
+    (blackEnd₀ D hAlt i).val = D.face (D.crossing i (if D.overPair i then 1 else 0)) := by rfl
 
 /-- Canonical second black endpoint of crossing `i` in `G_B(D)`. -/
 noncomputable def blackEnd₁ {n : ℕ} (D : PDCode n) (hAlt : D.IsAlternating) (i : Fin n) :
@@ -868,7 +876,7 @@ noncomputable def blackEnd₁ {n : ℕ} (D : PDCode n) (hAlt : D.IsAlternating) 
   ⟨D.face (D.crossing i (if D.overPair i then 3 else 2)), by cases ho : D.overPair i <;> simp [ho]⟩
 
 @[simp] theorem blackEnd₁_val {n : ℕ} (D : PDCode n) (hAlt : D.IsAlternating) (i : Fin n) :
-    (blackEnd₁ D hAlt i).1 = D.face (D.crossing i (if D.overPair i then 3 else 2)) := by rfl
+    (blackEnd₁ D hAlt i).val = D.face (D.crossing i (if D.overPair i then 3 else 2)) := by rfl
 
 /-- Canonical first white endpoint of crossing `i` in `G_W(D)`. -/
 noncomputable def whiteEnd₀ {n : ℕ} (D : PDCode n) (hAlt : D.IsAlternating) (i : Fin n) :
@@ -876,7 +884,7 @@ noncomputable def whiteEnd₀ {n : ℕ} (D : PDCode n) (hAlt : D.IsAlternating) 
   ⟨D.face (D.crossing i (if D.overPair i then 0 else 3)), by cases ho : D.overPair i <;> simp [ho]⟩
 
 @[simp] theorem whiteEnd₀_val {n : ℕ} (D : PDCode n) (hAlt : D.IsAlternating) (i : Fin n) :
-    (whiteEnd₀ D hAlt i).1 = D.face (D.crossing i (if D.overPair i then 0 else 3)) := by rfl
+    (whiteEnd₀ D hAlt i).val = D.face (D.crossing i (if D.overPair i then 0 else 3)) := by rfl
 
 /-- Canonical second white endpoint of crossing `i` in `G_W(D)`. -/
 noncomputable def whiteEnd₁ {n : ℕ} (D : PDCode n) (hAlt : D.IsAlternating) (i : Fin n) :
@@ -884,7 +892,7 @@ noncomputable def whiteEnd₁ {n : ℕ} (D : PDCode n) (hAlt : D.IsAlternating) 
   ⟨D.face (D.crossing i (if D.overPair i then 2 else 1)), by cases ho : D.overPair i <;> simp [ho]⟩
 
 @[simp] theorem whiteEnd₁_val {n : ℕ} (D : PDCode n) (hAlt : D.IsAlternating) (i : Fin n) :
-    (whiteEnd₁ D hAlt i).1 = D.face (D.crossing i (if D.overPair i then 2 else 1)) := by rfl
+    (whiteEnd₁ D hAlt i).val = D.face (D.crossing i (if D.overPair i then 2 else 1)) := by rfl
 
 theorem blackTaitMultigraph_eq_mkEnds {n : ℕ} (D : PDCode n) (hAlt : D.IsAlternating) :
     blackTaitMultigraph D hAlt =
@@ -936,15 +944,15 @@ theorem blackTaitIncidence_transpose_mul_self {n : ℕ} (D : PDCode n) (hAlt : D
     blackTaitIncidence_apply_ends]
   exact (Fintype.sum_equiv (Equiv.Set.univ (Fin n))
     (fun (e : (Set.univ : Set (Fin n))) ↦
-      ((if u.1 = blackEnd₀ D hAlt e.1 then (1 : ℤ) else 0) -
-        (if u.1 = blackEnd₁ D hAlt e.1 then 1 else 0)) *
-      ((if v.1 = blackEnd₀ D hAlt e.1 then (1 : ℤ) else 0) -
-        (if v.1 = blackEnd₁ D hAlt e.1 then 1 else 0)))
+      ((if u.val = blackEnd₀ D hAlt e.val then (1 : ℤ) else 0) -
+        (if u.val = blackEnd₁ D hAlt e.val then 1 else 0)) *
+      ((if v.val = blackEnd₀ D hAlt e.val then (1 : ℤ) else 0) -
+        (if v.val = blackEnd₁ D hAlt e.val then 1 else 0)))
     (fun i ↦
-      ((if u.1 = blackEnd₀ D hAlt i then (1 : ℤ) else 0) -
-        (if u.1 = blackEnd₁ D hAlt i then 1 else 0)) *
-      ((if v.1 = blackEnd₀ D hAlt i then (1 : ℤ) else 0) -
-        (if v.1 = blackEnd₁ D hAlt i then 1 else 0)))
+      ((if u.val = blackEnd₀ D hAlt i then (1 : ℤ) else 0) -
+        (if u.val = blackEnd₁ D hAlt i then 1 else 0)) *
+      ((if v.val = blackEnd₀ D hAlt i then (1 : ℤ) else 0) -
+        (if v.val = blackEnd₁ D hAlt i then 1 else 0)))
     fun _ ↦ rfl).symm
 
 /-- `(B*)ᵀ * B*` equals the unweighted Laplacian of `whiteTaitMultigraph D hAlt`. -/
@@ -960,15 +968,15 @@ theorem whiteTaitIncidence_transpose_mul_self {n : ℕ} (D : PDCode n) (hAlt : D
     whiteTaitIncidence_apply_ends]
   exact (Fintype.sum_equiv (Equiv.Set.univ (Fin n))
     (fun (e : (Set.univ : Set (Fin n))) ↦
-      ((if u.1 = whiteEnd₀ D hAlt e.1 then (1 : ℤ) else 0) -
-        (if u.1 = whiteEnd₁ D hAlt e.1 then 1 else 0)) *
-      ((if v.1 = whiteEnd₀ D hAlt e.1 then (1 : ℤ) else 0) -
-        (if v.1 = whiteEnd₁ D hAlt e.1 then 1 else 0)))
+      ((if u.val = whiteEnd₀ D hAlt e.val then (1 : ℤ) else 0) -
+        (if u.val = whiteEnd₁ D hAlt e.val then 1 else 0)) *
+      ((if v.val = whiteEnd₀ D hAlt e.val then (1 : ℤ) else 0) -
+        (if v.val = whiteEnd₁ D hAlt e.val then 1 else 0)))
     (fun i ↦
-      ((if u.1 = whiteEnd₀ D hAlt i then (1 : ℤ) else 0) -
-        (if u.1 = whiteEnd₁ D hAlt i then 1 else 0)) *
-      ((if v.1 = whiteEnd₀ D hAlt i then (1 : ℤ) else 0) -
-        (if v.1 = whiteEnd₁ D hAlt i then 1 else 0)))
+      ((if u.val = whiteEnd₀ D hAlt i then (1 : ℤ) else 0) -
+        (if u.val = whiteEnd₁ D hAlt i then 1 else 0)) *
+      ((if v.val = whiteEnd₀ D hAlt i then (1 : ℤ) else 0) -
+        (if v.val = whiteEnd₁ D hAlt i then 1 else 0)))
     fun _ ↦ rfl).symm
 
 /-- **Signed incidence orthogonality**: `Bᵀ * B* = 0` for every alternating diagram `D`. -/
@@ -980,15 +988,15 @@ theorem blackTaitIncidence_transpose_mul_whiteTaitIncidence {n : ℕ} (D : PDCod
   have hterm : ∀ i : Fin n,
       blackTaitIncidence D hAlt i b * whiteTaitIncidence D hAlt i w =
         ∑ s : Fin 4,
-          (if b.1 = D.face (D.crossing i s) then (1 : ℤ) else 0) *
-            ((if w.1 = D.face (D.crossingRotation⁻¹ (D.crossing i s)) then (1 : ℤ) else 0) -
-              (if w.1 = D.face (D.crossingRotation (D.crossing i s)) then 1 else 0)) := fun i ↦ by
+          (if b.val = D.face (D.crossing i s) then (1 : ℤ) else 0) *
+            ((if w.val = D.face (D.crossingRotation⁻¹ (D.crossing i s)) then (1 : ℤ) else 0) -
+              (if w.val = D.face (D.crossingRotation (D.crossing i s)) then 1 else 0)) := fun i ↦ by
     have hcr : ∀ s : Fin 4, D.crossingRotation (D.crossing i s) = D.crossing i (s + 1) :=
       fun s ↦ by rw [D.crossing_apply]; exact D.crossingRotation_crossing i s
     have hcri := crossingRotation_inv_crossing D i
-    have hne : ∀ s : Fin 4, D.isOver i s = false → b.1 ≠ D.face (D.crossing i s) :=
+    have hne : ∀ s : Fin 4, D.isOver i s = false → b.val ≠ D.face (D.crossing i s) :=
       fun s hs hEq ↦ by
-      have h1 := b.2; rw [hEq, faceIsOver_crossing D hAlt i s, hs] at h1
+      have h1 := b.property; rw [hEq, faceIsOver_crossing D hAlt i s, hs] at h1
       exact Bool.false_ne_true h1
     rw [blackTaitIncidence_def, whiteTaitIncidence_def]
     simp only [Matrix.of_apply, Fin.sum_univ_four, hcr, hcri, Fin.reduceAdd, Fin.reduceSub]
@@ -1003,21 +1011,21 @@ theorem blackTaitIncidence_transpose_mul_whiteTaitIncidence {n : ℕ} (D : PDCod
   rw [← Fintype.sum_prod_type']
   let eH : Fin n × Fin 4 ≃ Fin (4 * n) := (PDCode.crossingSlotEquiv n).trans D.halfEdge
   have hsum : (∑ x : Fin n × Fin 4,
-      (if b.1 = D.face (D.crossing x.1 x.2) then (1 : ℤ) else 0) *
-        ((if w.1 = D.face (D.crossingRotation⁻¹ (D.crossing x.1 x.2)) then (1 : ℤ) else 0) -
-          (if w.1 = D.face (D.crossingRotation (D.crossing x.1 x.2)) then 1 else 0))) =
+      (if b.val = D.face (D.crossing x.1 x.2) then (1 : ℤ) else 0) *
+        ((if w.val = D.face (D.crossingRotation⁻¹ (D.crossing x.1 x.2)) then (1 : ℤ) else 0) -
+          (if w.val = D.face (D.crossingRotation (D.crossing x.1 x.2)) then 1 else 0))) =
       ∑ h : Fin (4 * n),
-        (if b.1 = D.face h then (1 : ℤ) else 0) *
-          ((if w.1 = D.face (D.crossingRotation⁻¹ h) then (1 : ℤ) else 0) -
-            (if w.1 = D.face (D.crossingRotation h) then 1 else 0)) :=
+        (if b.val = D.face h then (1 : ℤ) else 0) *
+          ((if w.val = D.face (D.crossingRotation⁻¹ h) then (1 : ℤ) else 0) -
+            (if w.val = D.face (D.crossingRotation h) then 1 else 0)) :=
     Fintype.sum_equiv eH _ _ fun ⟨i, s⟩ ↦ by
       simp only [eH, Equiv.trans_apply, D.crossing_apply]
       rfl
   rw [hsum]
   simp_rw [mul_sub, Finset.sum_sub_distrib]
   refine sub_eq_zero.mpr <| (Equiv.sum_comp D.facePerm fun h : Fin (4 * n) ↦
-    (if b.1 = D.face h then (1 : ℤ) else 0) *
-      (if w.1 = D.face (D.crossingRotation⁻¹ h) then (1 : ℤ) else 0)).symm.trans ?_
+    (if b.val = D.face h then (1 : ℤ) else 0) *
+      (if w.val = D.face (D.crossingRotation⁻¹ h) then (1 : ℤ) else 0)).symm.trans ?_
   refine Finset.sum_congr rfl fun h _ ↦ ?_
   have hrot : D.face (D.crossingRotation⁻¹ (D.facePerm h)) = D.face (D.crossingRotation h) := by
     have hfp : D.facePerm (D.crossingRotation⁻¹ (D.facePerm h)) = D.crossingRotation h := by
@@ -1045,7 +1053,7 @@ theorem det_reduced_incidence_restrict {α β : Type*} [Fintype α] [DecidableEq
     (u v : β → α) (v₀ : α) (S : Set β) [Fintype S] :
     let G := (mkGraphOfSym2 (fun e : β ↦ s(u e, v e))).restrict S
     let B : Matrix S {x : α // x ≠ v₀} ℤ := Matrix.of fun e x ↦
-      (if x.1 = u e.1 then (1 : ℤ) else 0) - (if x.1 = v e.1 then 1 else 0)
+      (if x.val = u e.val then (1 : ℤ) else 0) - (if x.val = v e.val then 1 else 0)
     (Bᵀ * B).det = (spanningTreeCount G : ℤ) := by
   classical
   intro G B
@@ -1053,8 +1061,8 @@ theorem det_reduced_incidence_restrict {α β : Type*} [Fintype α] [DecidableEq
   have hVG : V(G) = Set.univ := by rw [Graph.vertexSet_restrict, mkGraphOfSym2_vertexSet]
   let v₀' : V(G) := ⟨v₀, hVG ▸ Set.mem_univ _⟩
   let eV : {x : V(G) // x ≠ v₀'} ≃ {x : α // x ≠ v₀} :=
-    { toFun := fun x ↦ ⟨x.1.1, fun h ↦ x.2 (Subtype.ext h)⟩
-      invFun := fun x ↦ ⟨⟨x.1, hVG ▸ Set.mem_univ _⟩, fun h ↦ x.2 (congrArg Subtype.val h)⟩
+    { toFun := fun x ↦ ⟨x.val.val, fun h ↦ x.property (Subtype.ext h)⟩
+      invFun := fun x ↦ ⟨⟨x.val, hVG ▸ Set.mem_univ _⟩, fun h ↦ x.property (congrArg Subtype.val h)⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   have hsub : reducedLaplacian G (fun _ ↦ (1 : ℤ)) v₀' = (Bᵀ * B).submatrix eV eV := by
@@ -1092,9 +1100,9 @@ theorem orthogonal_dual_spanningTree {α₁ α₂ β : Type*} [Fintype α₁] [F
     (hConn₂ : (mkGraphOfSym2 (fun e ↦ s(u₂ e, v₂ e))).Connected)
     (hOrth :
       let B₁ : Matrix β {x : α₁ // x ≠ a₀} ℤ := Matrix.of fun e x ↦
-        (if x.1 = u₁ e then (1 : ℤ) else 0) - (if x.1 = v₁ e then 1 else 0)
+        (if x.val = u₁ e then (1 : ℤ) else 0) - (if x.val = v₁ e then 1 else 0)
       let B₂ : Matrix β {x : α₂ // x ≠ b₀} ℤ := Matrix.of fun e x ↦
-        (if x.1 = u₂ e then (1 : ℤ) else 0) - (if x.1 = v₂ e then 1 else 0)
+        (if x.val = u₂ e then (1 : ℤ) else 0) - (if x.val = v₂ e then 1 else 0)
       B₁ᵀ * B₂ = 0)
     {S : Set β} (hS : S ∈ spanningTreeSets (mkGraphOfSym2 (fun e ↦ s(u₁ e, v₁ e)))) :
     Sᶜ ∈ spanningTreeSets (mkGraphOfSym2 (fun e ↦ s(u₂ e, v₂ e))) := by
@@ -1102,9 +1110,9 @@ theorem orthogonal_dual_spanningTree {α₁ α₂ β : Type*} [Fintype α₁] [F
   let G₁ := mkGraphOfSym2 (fun e ↦ s(u₁ e, v₁ e))
   let G₂ := mkGraphOfSym2 (fun e ↦ s(u₂ e, v₂ e))
   let B₁ : Matrix β {x : α₁ // x ≠ a₀} ℤ := Matrix.of fun e x ↦
-    (if x.1 = u₁ e then (1 : ℤ) else 0) - (if x.1 = v₁ e then 1 else 0)
+    (if x.val = u₁ e then (1 : ℤ) else 0) - (if x.val = v₁ e then 1 else 0)
   let B₂ : Matrix β {x : α₂ // x ≠ b₀} ℤ := Matrix.of fun e x ↦
-    (if x.1 = u₂ e then (1 : ℤ) else 0) - (if x.1 = v₂ e then 1 else 0)
+    (if x.val = u₂ e then (1 : ℤ) else 0) - (if x.val = v₂ e then 1 else 0)
   obtain ⟨_, _, _, _, hS_card⟩ := mem_spanningTreeSets_iff.mp hS
   have hS_ncard : S.ncard + 1 = Fintype.card α₁ := by
     simpa [G₁, mkGraphOfSym2_vertexSet, Set.ncard_univ, Nat.card_eq_fintype_card] using hS_card
@@ -1122,22 +1130,22 @@ theorem orthogonal_dual_spanningTree {α₁ α₂ β : Type*} [Fintype α₁] [F
     rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq]; omega
   let eS : {x : α₁ // x ≠ a₀} ≃ S := (Fintype.equivOfCardEq hS_fcard).symm
   let eSc : {x : α₂ // x ≠ b₀} ≃ (Sᶜ : Set β) := (Fintype.equivOfCardEq hSc_fcard).symm
-  let M₁ : Matrix {x : α₁ // x ≠ a₀} {x : α₁ // x ≠ a₀} ℤ := B₁.submatrix (fun i ↦ (eS i).1) id
-  let M₂ : Matrix {x : α₂ // x ≠ b₀} {x : α₂ // x ≠ b₀} ℤ := B₂.submatrix (fun i ↦ (eSc i).1) id
+  let M₁ : Matrix {x : α₁ // x ≠ a₀} {x : α₁ // x ≠ a₀} ℤ := B₁.submatrix (fun i ↦ (eS i).val) id
+  let M₂ : Matrix {x : α₂ // x ≠ b₀} {x : α₂ // x ≠ b₀} ℤ := B₂.submatrix (fun i ↦ (eSc i).val) id
   have hM₁_sq : M₁.det ^ 2 = 1 := by
     have h1 := det_reduced_incidence_restrict u₁ v₁ a₀ S
     dsimp only at h1
     rw [spanningTreeCount_restrict_of_mem hS] at h1
     have hsub1 : (B₁.submatrix (Subtype.val : S → β) id) = Matrix.of fun (e : S)
-        (x : {x : α₁ // x ≠ a₀}) ↦ (if x.1 = u₁ e.1 then (1 : ℤ) else 0) -
-          (if x.1 = v₁ e.1 then 1 else 0) := rfl
+        (x : {x : α₁ // x ≠ a₀}) ↦ (if x.val = u₁ e.val then (1 : ℤ) else 0) -
+          (if x.val = v₁ e.val then 1 else 0) := rfl
     have hmul : M₁ᵀ * M₁ = (B₁.submatrix (Subtype.val : S → β) id)ᵀ *
         (B₁.submatrix (Subtype.val : S → β) id) := by
       ext i j; simp only [Matrix.mul_apply, Matrix.transpose_apply, M₁, Matrix.submatrix_apply,
         id_eq]
       exact Fintype.sum_equiv eS
-        (fun (k : {x : α₁ // x ≠ a₀}) ↦ B₁ (eS k).1 i * B₁ (eS k).1 j)
-        (fun (k : S) ↦ B₁ k.1 i * B₁ k.1 j) fun _ ↦ rfl
+        (fun (k : {x : α₁ // x ≠ a₀}) ↦ B₁ (eS k).val i * B₁ (eS k).val j)
+        (fun (k : S) ↦ B₁ k.val i * B₁ k.val j) fun _ ↦ rfl
     calc M₁.det ^ 2 = M₁ᵀ.det * M₁.det := by rw [sq, Matrix.det_transpose]
       _ = (M₁ᵀ * M₁).det := (Matrix.det_mul _ _).symm
       _ = 1 := by rw [hmul, hsub1]; exact_mod_cast h1
@@ -1151,10 +1159,10 @@ theorem orthogonal_dual_spanningTree {α₁ α₂ β : Type*} [Fintype α₁] [F
         (B₂.submatrix (Subtype.val : U → β) id) := by
       ext i j; simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.submatrix_apply, id_eq]
       exact (Fintype.sum_equiv (Equiv.Set.univ β)
-        (fun e : U ↦ B₂ e.1 i * B₂ e.1 j) (fun e : β ↦ B₂ e i * B₂ e j) fun _ ↦ rfl).symm
+        (fun e : U ↦ B₂ e.val i * B₂ e.val j) (fun e : β ↦ B₂ e i * B₂ e j) fun _ ↦ rfl).symm
     rw [hmul, show (B₂.submatrix (Subtype.val : U → β) id) =
       Matrix.of fun (e : U) (x : {x : α₂ // x ≠ b₀}) ↦
-        (if x.1 = u₂ e.1 then (1 : ℤ) else 0) - (if x.1 = v₂ e.1 then 1 else 0) from rfl,
+        (if x.val = u₂ e.val then (1 : ℤ) else 0) - (if x.val = v₂ e.val then 1 else 0) from rfl,
       h2, hres]
     exact_mod_cast spanningTreeCount_pos_of_connected hConn₂
   have hM₂_ne : M₂.det ≠ 0 := by
@@ -1166,7 +1174,7 @@ theorem orthogonal_dual_spanningTree {α₁ α₂ β : Type*} [Fintype α₁] [F
     have hB₂w_compl : ∀ e : β, e ∉ S → ((B₂.map φ) *ᵥ w) e = 0 := fun e he ↦ by
       have hrow := congrFun hM₂w (eSc.symm ⟨e, he⟩)
       simpa [M₂, Matrix.mulVec, dotProduct, Matrix.submatrix_apply, eSc.apply_symm_apply] using hrow
-    have hM₁_mul : (M₁ᵀ.map φ) *ᵥ (fun i ↦ ((B₂.map φ) *ᵥ w) (eS i).1) = 0 := by
+    have hM₁_mul : (M₁ᵀ.map φ) *ᵥ (fun i ↦ ((B₂.map φ) *ᵥ w) (eS i).val) = 0 := by
       ext x
       have horth_x : ((B₁.map φ)ᵀ *ᵥ ((B₂.map φ) *ᵥ w)) x = 0 := by
         have htm : (B₁.map φ)ᵀ * B₂.map φ = (B₁ᵀ * B₂).map φ :=
@@ -1177,25 +1185,25 @@ theorem orthogonal_dual_spanningTree {α₁ α₂ β : Type*} [Fintype α₁] [F
       simp only [Matrix.mulVec, dotProduct, Matrix.map_apply, Matrix.transpose_apply, M₁,
         Matrix.submatrix_apply, id_eq]
       have h_eq1 :
-          (∑ i : {x : α₁ // x ≠ a₀}, φ (B₁ (eS i).1 x) * ∑ j : {x : α₂ // x ≠ b₀},
-            φ (B₂ (eS i).1 j) * w j) =
-          ∑ e : S, φ (B₁ e.1 x) * ∑ j : {x : α₂ // x ≠ b₀}, φ (B₂ e.1 j) * w j :=
+          (∑ i : {x : α₁ // x ≠ a₀}, φ (B₁ (eS i).val x) * ∑ j : {x : α₂ // x ≠ b₀},
+            φ (B₂ (eS i).val j) * w j) =
+          ∑ e : S, φ (B₁ e.val x) * ∑ j : {x : α₂ // x ≠ b₀}, φ (B₂ e.val j) * w j :=
         Fintype.sum_equiv eS
-          (fun i : {x : α₁ // x ≠ a₀} ↦ φ (B₁ (eS i).1 x) *
-            ∑ j : {x : α₂ // x ≠ b₀}, φ (B₂ (eS i).1 j) * w j)
-          (fun e : S ↦ φ (B₁ e.1 x) * ∑ j : {x : α₂ // x ≠ b₀}, φ (B₂ e.1 j) * w j)
+          (fun i : {x : α₁ // x ≠ a₀} ↦ φ (B₁ (eS i).val x) *
+            ∑ j : {x : α₂ // x ≠ b₀}, φ (B₂ (eS i).val j) * w j)
+          (fun e : S ↦ φ (B₁ e.val x) * ∑ j : {x : α₂ // x ≠ b₀}, φ (B₂ e.val j) * w j)
           fun _ ↦ rfl
       rw [h_eq1]
       let eFin : S ≃ (Set.toFinite S).toFinset :=
         Equiv.subtypeEquivRight fun _ ↦ (Set.toFinite S).mem_toFinset.symm
       have h_eq2 :
-          (∑ e : S, φ (B₁ e.1 x) * ∑ j : {x : α₂ // x ≠ b₀}, φ (B₂ e.1 j) * w j) =
+          (∑ e : S, φ (B₁ e.val x) * ∑ j : {x : α₂ // x ≠ b₀}, φ (B₂ e.val j) * w j) =
           ∑ e ∈ (Set.toFinite S).toFinset,
             φ (B₁ e x) * ∑ j : {x : α₂ // x ≠ b₀}, φ (B₂ e j) * w j := by
         rw [Fintype.sum_equiv eFin
-          (fun e : S ↦ φ (B₁ e.1 x) * ∑ j : {x : α₂ // x ≠ b₀}, φ (B₂ e.1 j) * w j)
+          (fun e : S ↦ φ (B₁ e.val x) * ∑ j : {x : α₂ // x ≠ b₀}, φ (B₂ e.val j) * w j)
           (fun e : (Set.toFinite S).toFinset ↦
-            φ (B₁ e.1 x) * ∑ j : {x : α₂ // x ≠ b₀}, φ (B₂ e.1 j) * w j)
+            φ (B₁ e.val x) * ∑ j : {x : α₂ // x ≠ b₀}, φ (B₂ e.val j) * w j)
           fun _ ↦ rfl]
         exact Finset.sum_coe_sort (Set.toFinite S).toFinset
           (fun e : β ↦ φ (B₁ e x) * ∑ j : {x : α₂ // x ≠ b₀}, φ (B₂ e j) * w j)
@@ -1207,7 +1215,7 @@ theorem orthogonal_dual_spanningTree {α₁ α₂ β : Type*} [Fintype α₁] [F
     have hM₁T_det : (M₁ᵀ.map φ).det ≠ 0 := by
       rw [← RingHom.mapMatrix_apply, ← RingHom.map_det, Matrix.det_transpose]
       exact Int.cast_ne_zero.mpr hM₁_ne
-    have hB₂w_S : (fun i ↦ ((B₂.map φ) *ᵥ w) (eS i).1) = 0 := by
+    have hB₂w_S : (fun i ↦ ((B₂.map φ) *ᵥ w) (eS i).val) = 0 := by
       by_contra hne; exact hM₁T_det (Matrix.exists_mulVec_eq_zero_iff.mp ⟨_, hne, hM₁_mul⟩)
     have hB₂w : (B₂.map φ) *ᵥ w = 0 := by
       ext e; by_cases he : e ∈ S
@@ -1226,15 +1234,15 @@ theorem orthogonal_dual_spanningTree {α₁ α₂ β : Type*} [Fintype α₁] [F
     dsimp only at h2
     have hsub2 : (B₂.submatrix (Subtype.val : (Sᶜ : Set β) →
       β) id) = Matrix.of fun (e : (Sᶜ : Set β))
-        (x : {x : α₂ // x ≠ b₀}) ↦ (if x.1 = u₂ e.1 then (1 : ℤ) else 0) -
-          (if x.1 = v₂ e.1 then 1 else 0) := rfl
+        (x : {x : α₂ // x ≠ b₀}) ↦ (if x.val = u₂ e.val then (1 : ℤ) else 0) -
+          (if x.val = v₂ e.val then 1 else 0) := rfl
     have hmul : M₂ᵀ * M₂ = (B₂.submatrix (Subtype.val : (Sᶜ : Set β) → β) id)ᵀ *
         (B₂.submatrix (Subtype.val : (Sᶜ : Set β) → β) id) := by
       ext i j; simp only [Matrix.mul_apply, Matrix.transpose_apply, M₂, Matrix.submatrix_apply,
         id_eq]
       exact Fintype.sum_equiv eSc
-        (fun (k : {x : α₂ // x ≠ b₀}) ↦ B₂ (eSc k).1 i * B₂ (eSc k).1 j)
-        (fun (k : (Sᶜ : Set β)) ↦ B₂ k.1 i * B₂ k.1 j) fun _ ↦ rfl
+        (fun (k : {x : α₂ // x ≠ b₀}) ↦ B₂ (eSc k).val i * B₂ (eSc k).val j)
+        (fun (k : (Sᶜ : Set β)) ↦ B₂ k.val i * B₂ k.val j) fun _ ↦ rfl
     calc M₂.det ^ 2 = M₂ᵀ.det * M₂.det := by rw [sq, Matrix.det_transpose]
       _ = (M₂ᵀ * M₂).det := (Matrix.det_mul _ _).symm
       _ = (spanningTreeCount (G₂.restrict Sᶜ) : ℤ) := by rw [hmul, hsub2]; exact h2
@@ -1265,22 +1273,22 @@ theorem mem_spanningTreeSets_blackTaitMultigraph_iff_compl_white {n : ℕ} (D : 
   have hOrth_full := blackTaitIncidence_transpose_mul_whiteTaitIncidence D hAlt
   have hOrthBW :
       let B₁ : Matrix (Fin n) {x : BlackFace D hAlt // x ≠ b₀} ℤ := Matrix.of fun e x ↦
-        (if x.1 = blackEnd₀ D hAlt e then (1 : ℤ) else 0) -
-          (if x.1 = blackEnd₁ D hAlt e then 1 else 0)
+        (if x.val = blackEnd₀ D hAlt e then (1 : ℤ) else 0) -
+          (if x.val = blackEnd₁ D hAlt e then 1 else 0)
       let B₂ : Matrix (Fin n) {x : WhiteFace D hAlt // x ≠ w₀} ℤ := Matrix.of fun e x ↦
-        (if x.1 = whiteEnd₀ D hAlt e then (1 : ℤ) else 0) -
-          (if x.1 = whiteEnd₁ D hAlt e then 1 else 0)
+        (if x.val = whiteEnd₀ D hAlt e then (1 : ℤ) else 0) -
+          (if x.val = whiteEnd₁ D hAlt e then 1 else 0)
       B₁ᵀ * B₂ = 0 := by
     ext x y
     simpa [Matrix.mul_apply, Matrix.transpose_apply, blackTaitIncidence_apply_ends,
-      whiteTaitIncidence_apply_ends] using congrFun (congrFun hOrth_full x.1) y.1
+      whiteTaitIncidence_apply_ends] using congrFun (congrFun hOrth_full x.val) y.val
   have hOrthWB :
       let B₁ : Matrix (Fin n) {x : WhiteFace D hAlt // x ≠ w₀} ℤ := Matrix.of fun e x ↦
-        (if x.1 = whiteEnd₀ D hAlt e then (1 : ℤ) else 0) -
-          (if x.1 = whiteEnd₁ D hAlt e then 1 else 0)
+        (if x.val = whiteEnd₀ D hAlt e then (1 : ℤ) else 0) -
+          (if x.val = whiteEnd₁ D hAlt e then 1 else 0)
       let B₂ : Matrix (Fin n) {x : BlackFace D hAlt // x ≠ b₀} ℤ := Matrix.of fun e x ↦
-        (if x.1 = blackEnd₀ D hAlt e then (1 : ℤ) else 0) -
-          (if x.1 = blackEnd₁ D hAlt e then 1 else 0)
+        (if x.val = blackEnd₀ D hAlt e then (1 : ℤ) else 0) -
+          (if x.val = blackEnd₁ D hAlt e then 1 else 0)
       B₁ᵀ * B₂ = 0 := by
     rw [← Matrix.transpose_inj, Matrix.transpose_mul, Matrix.transpose_transpose,
       Matrix.transpose_zero]; exact hOrthBW

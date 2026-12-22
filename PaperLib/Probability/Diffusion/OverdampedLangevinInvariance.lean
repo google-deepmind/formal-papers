@@ -41,6 +41,11 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`).
   - `ProbabilityTheory.not_hasLaw_pathwiseFlow_zeroNoise_stdGaussian`: sharpness of the Brownian
     driving noise (for $f(x) = \frac{1}{2}\|x\|^2$ in dimension $d \ge 1$ with zero noise, the
     deterministic flow $Y_t = e^{-t} Y_0$ does not preserve `stdGaussian` for $t > 0$).
+
+## References
+
+* Zhiyan Ding, Qin Li, *Constrained Ensemble Langevin Monte Carlo*, arXiv:2102.04279 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -220,7 +225,7 @@ private lemma solvesOverdampedLangevin_rescaledPath {d : ℕ}
           c⁻¹ • pathwiseFlow (fun x ↦ -gradient f x) (fun s ↦ √2 • w s) y₀ (t * (u : ℝ)),
         ((continuous_pathwiseFlow (fun x ↦ -gradient f x)
           (hw_cont.const_smul √2) y₀).comp
-          (continuous_subtype_val.const_mul t)).const_smul c⁻¹⟩
+          (continuous_subtypeVal.const_mul t)).const_smul c⁻¹⟩
     SolvesOverdampedLangevin (-gradU) (√2) (c⁻¹ • y₀) W_path Z_path := by
   intro c gradU Z_path u
   have hc_pos : 0 < c := Real.sqrt_pos.mpr ht
@@ -320,7 +325,7 @@ theorem hasLaw_pathwiseFlow_gibbsMeasure
       hasGradientAt_rescaledPotential hf_diff c
     have hlipU : LipschitzWith ⟨t * L, by positivity⟩ gradU :=
       (show (⟨c * c * ↑(⟨L, hL⟩ : ℝ≥0), by positivity⟩ : ℝ≥0) = ⟨t * L, by positivity⟩ from
-        Subtype.ext (by simp [hcc])) ▸ lipschitzWith_rescaledGrad hf_lip hc_pos.le
+        NNReal.eq (by simp [hcc])) ▸ lipschitzWith_rescaledGrad hf_lip hc_pos.le
     have hconvU : ∀ x y, U x + ⟪gradU x, y - x⟫_ℝ + ((t * μ) / 2) * ‖y - x‖ ^ 2 ≤ U y := by
       simpa [U, gradU, hcc] using strongConvex_rescaledPotential hf_diff hf_sc c
     let B_scaled : Fin d → ℝ≥0 → Ω → ℝ := fun i u ω ↦ c⁻¹ * B (t * (u : ℝ)) ω i
@@ -328,7 +333,7 @@ theorem hasLaw_pathwiseFlow_gibbsMeasure
       fun i ↦ isPreBrownianReal_rescaledCoord hB ht_pos i
     have hcont : ∀ i : Fin d, ∀ ω, Continuous (fun u : ℝ≥0 ↦ B_scaled i u ω) := fun i ω ↦
       continuous_const.mul ((PiLp.continuous_apply 2 (fun _ : Fin d ↦ ℝ) i).comp
-        ((hB.continuous_path ω).comp (continuous_const.mul continuous_subtype_val)))
+        ((hB.continuous_path ω).comp (continuous_const.mul NNReal.continuous_coe)))
     let W : Ω → (Fin d → C(unitInterval, ℝ)) :=
       fun ω i ↦ unitIntervalRestrict (B_scaled i) (hcont i) ω
     have hW_coord : ∀ i : Fin d,
@@ -607,7 +612,7 @@ theorem not_hasLaw_pathwiseFlow_zeroNoise_stdGaussian
     have heq : (fun ω ↦ ‖Real.exp (-t) • Y₀ ω‖ ^ 2) =
         fun ω ↦ Real.exp (-2 * t) * ‖Y₀ ω‖ ^ 2 := by
       funext ω
-      rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le, mul_pow, ← Real.exp_nat_mul]
+      rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le, mul_pow, ← Real.exp_natCast_mul]
       ring_nf
     rw [heq, integral_const_mul]
   rw [hscaled, h2, hstd] at h1

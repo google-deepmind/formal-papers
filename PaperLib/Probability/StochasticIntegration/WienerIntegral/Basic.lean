@@ -43,6 +43,11 @@ jointly centered Gaussian with independence equivalent to `L²(timeMeasure T)` o
   `ProbabilityTheory.IsPreBrownianReal.hasGaussianLaw_prod_wienerIntegralL2`,
   `ProbabilityTheory.IsPreBrownianReal.indepFun_wienerIntegralL2_iff`: Gaussian laws and
   orthogonality–independence equivalence.
+
+## References
+
+* Christopher W. Curtis, David M. Bortz, *Weak-form Extended Dynamic Mode Decomposition*,
+  arXiv:2607.25950 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -606,11 +611,11 @@ private lemma hasGaussianLaw_stepWiener (hB : IsPreBrownianReal B P) (T : ℝ≥
   have hmem_curr (j : ℕ) (hj : j ∈ Finset.range n) : min (τ j) T ∈ J :=
     Finset.mem_image.mpr ⟨j, Finset.mem_range.mpr (Nat.lt_succ_of_lt (Finset.mem_range.mp hj)), rfl⟩
   let termCLM (j : {k // k ∈ Finset.range n}) : (J → ℝ) →L[ℝ] ℝ :=
-    b j.1 •
+    b j.val •
       (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : J ↦ ℝ)
-          ⟨min (τ (j.1 + 1)) T, hmem_succ j.1 j.2⟩ -
+          ⟨min (τ (j.val + 1)) T, hmem_succ j.val j.property⟩ -
        ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : J ↦ ℝ)
-          ⟨min (τ j.1) T, hmem_curr j.1 j.2⟩)
+          ⟨min (τ j.val) T, hmem_curr j.val j.property⟩)
   let L : (J → ℝ) →L[ℝ] ℝ := ∑ j ∈ (Finset.range n).attach, termCLM j
   have hG : HasGaussianLaw (fun ω ↦ L (J.restrict (B · ω))) P :=
     (hB.isGaussianProcess.hasGaussianLaw J).map_fun L

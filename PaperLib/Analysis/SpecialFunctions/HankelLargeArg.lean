@@ -705,7 +705,7 @@ theorem _root_.Real.besselJ_eq_sqrt_mul_re_hankelAmplitude
           ((Real.exp (-(x * y)) : ℂ) * ((y : ℂ) ^ (α : ℂ)) *
             (1 + I * ((y / 2 : ℝ) : ℂ)) ^ (α : ℂ)) := fun y hy ↦ by
       dsimp only [F]
-      rw [cpow_neg_I_mul_one_add_I_mul hy α, ofReal_mul, mul_cpow_ofReal_nonneg two_pos.le hy.le]
+      rw [cpow_neg_I_mul_one_add_I_mul hy α, ofReal_mul, ofReal_mul_cpow two_pos.le]
       have hnegI : (-I : ℂ) = exp (-(I * ((Real.pi / 2 : ℝ) : ℂ))) := by
         rw [exp_neg, show I * ((Real.pi / 2 : ℝ) : ℂ) = ((Real.pi / 2 : ℂ) * I) by push_cast; ring,
           exp_pi_div_two_mul_I, inv_I]
@@ -731,10 +731,10 @@ theorem _root_.Real.besselJ_eq_sqrt_mul_re_hankelAmplitude
           (Real.exp (-(x * y)) : ℂ) * ((y : ℂ) ^ (α : ℂ)) * (1 + I * ((y / 2 : ℝ) : ℂ)) ^ (α : ℂ) =
             ((x ^ (-α) : ℝ) : ℂ) * ((Real.exp (-(x * y)) : ℂ) *
               (((x * y : ℝ) : ℂ) ^ ((ν : ℂ) - 1 / 2)) *
-                (1 + I * ((x * y : ℝ) : ℂ) / (2 * (x : ℂ))) ^ ((ν : ℂ) - 1 / 2)) := fun y hy ↦ by
+                (1 + I * ((x * y : ℝ) : ℂ) / (2 * (x : ℂ))) ^ ((ν : ℂ) - 1 / 2)) := fun y _ ↦ by
         have hxC : (x : ℂ) ≠ 0 := ofReal_ne_zero.mpr hx.ne'
         rw [show (ν : ℂ) - 1 / 2 = (α : ℂ) by dsimp [α]; push_cast; ring,
-          ofReal_mul, mul_cpow_ofReal_nonneg hx.le hy.le,
+          ofReal_mul, ofReal_mul_cpow hx.le,
           show I * ((x : ℂ) * (y : ℂ)) / (2 * (x : ℂ)) = I * ((y / 2 : ℝ) : ℂ) by
             push_cast; field_simp [hxC],
           ← ofReal_cpow hx.le]

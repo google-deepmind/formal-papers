@@ -60,6 +60,11 @@ analysis of the constant-coefficient scalar Riccati equation
   `ODE.not_exists_riccatiSolOn_blowUpTime_of_gt`,
   `ODE.not_exists_global_riccatiSol_above_threshold`,
   `ODE.not_riccati_comparison_le_without_forcing_le`
+
+## References
+
+* José Da Fonseca, Yajun Shi, Wenjun Zhang, *Risk measures for infinite-server queues driven by
+  a Cox-BESQ process*, arXiv:2610.36473 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

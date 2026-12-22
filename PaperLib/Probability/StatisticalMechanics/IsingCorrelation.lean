@@ -42,6 +42,11 @@ finite-volume ferromagnetic Ising models on `V → Bool`:
   `ProbabilityTheory.lebowitz_inequality_three_spin`.
 - `ProbabilityTheory.exists_nontrivial_griffiths_strict_pos`,
   `ProbabilityTheory.exists_nontrivial_griffiths_neg_of_not_isFerromagnetic`.
+
+## References
+
+* Pavel V. Khrapov, *Disorder solutions for the free energy of the Ising-like models*,
+  arXiv:2103.08425 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -320,7 +325,7 @@ private lemma sum_isingSpinProd_eq {V : Type*} [Fintype V] [DecidableEq V] (S : 
     simp only [isingSpinProd_empty, ↓reduceIte, Finset.sum_const, Finset.card_univ,
       Fintype.card_fun, Fintype.card_bool, nsmul_eq_mul, mul_one, Nat.cast_pow, Nat.cast_ofNat]
   · rw [ite_eq_right hS]
-    obtain ⟨v, hv⟩ := Finset.nonempty_iff_ne_empty.mpr hS
+    obtain ⟨v, hv⟩ := Finset.ne_empty_iff_nonempty.mp hS
     let τ : (V → Bool) → (V → Bool) := fun σ ↦ Function.update σ v (!σ v)
     have hτ_inv : Function.Involutive τ := fun σ ↦ by ext x; by_cases hx : x = v <;> simp [τ, hx]
     have hflip : ∀ σ : V → Bool, isingSpinProd S (τ σ) = -isingSpinProd S σ := fun σ ↦ by

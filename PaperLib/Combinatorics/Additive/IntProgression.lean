@@ -101,6 +101,11 @@ translations, and the Bollobás–Leader–Tiba three-translates stability conje
   `Finset.isIntArithProgWith_two_three_five`, `Finset.not_isIntArithProg_zero_one_three`,
   `Finset.exists_subset_isIntArithProgWith_card_eq_two_mul_sub_one_step_ne`: Bollobás–Leader–Tiba
   three-translates stability conjecture and concrete witnesses.
+
+## References
+
+* Bela Bollobas, Imre Leader, Marius Tiba, *A strengthening of Freiman's 3k-4 theorem*,
+  arXiv:2204.09816 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -832,31 +837,31 @@ theorem intCast_mem_addSubgroup_zmod_iff_dvd {m : ℕ} (hm : 0 < m) (H : AddSubg
     have hq0' : q₀ = 0 := by omega
     rw [hq0', mul_zero] at hmq₀; omega
   let toH : Fin q₀ → H := fun i ↦
-    ⟨((i.1 * d₀ : ℕ) : ZMod m), by
-      have : (((i.1 * d₀ : ℕ) : ℤ) : ZMod m) ∈ H :=
-        (hiff_d₀ (i.1 * d₀ : ℕ)).mpr ⟨i.1, by push_cast; ring⟩
+    ⟨((i.val * d₀ : ℕ) : ZMod m), by
+      have : (((i.val * d₀ : ℕ) : ℤ) : ZMod m) ∈ H :=
+        (hiff_d₀ (i.val * d₀ : ℕ)).mpr ⟨i.val, by push_cast; ring⟩
       simpa using this⟩
   have hbij : Function.Bijective toH := by
     constructor
     · intro i j hij
       apply Fin.ext
-      have hval : ((i.1 * d₀ : ℕ) : ZMod m) = ((j.1 * d₀ : ℕ) : ZMod m) :=
+      have hval : ((i.val * d₀ : ℕ) : ZMod m) = ((j.val * d₀ : ℕ) : ZMod m) :=
         congrArg Subtype.val hij
-      have hmod : (m : ℤ) ∣ ((i.1 * d₀ : ℕ) : ℤ) - ((j.1 * d₀ : ℕ) : ℤ) := by
+      have hmod : (m : ℤ) ∣ ((i.val * d₀ : ℕ) : ℤ) - ((j.val * d₀ : ℕ) : ℤ) := by
         rw [← ZMod.intCast_eq_intCast_iff_dvd_sub]
         simpa using hval.symm
       obtain ⟨c, hc⟩ := hmod
-      have hc' : (d₀ : ℤ) * ((i.1 : ℤ) - (j.1 : ℤ) - (q₀ : ℤ) * c) = 0 := by
+      have hc' : (d₀ : ℤ) * ((i.val : ℤ) - (j.val : ℤ) - (q₀ : ℤ) * c) = 0 := by
         have hmq_int : (m : ℤ) = (d₀ : ℤ) * (q₀ : ℤ) := by exact_mod_cast hmq₀
         rw [hmq_int] at hc
         push_cast at hc
         linear_combination hc
-      have hrel : (i.1 : ℤ) - (j.1 : ℤ) = (q₀ : ℤ) * c := by
+      have hrel : (i.val : ℤ) - (j.val : ℤ) = (q₀ : ℤ) * c := by
         rcases mul_eq_zero.mp hc' with hd0 | hsub
         · omega
         · linear_combination hsub
-      have hi_lt : i.1 < q₀ := i.2
-      have hj_lt : j.1 < q₀ := j.2
+      have hi_lt : i.val < q₀ := i.isLt
+      have hj_lt : j.val < q₀ := j.isLt
       have hc0 : c = 0 := by
         by_contra hc_ne
         rcases lt_or_gt_of_ne hc_ne with hneg | hpos

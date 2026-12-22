@@ -4,7 +4,8 @@ public import PaperLib.Combinatorics.QMatroid.Basic
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 
 import PaperLib.LinearAlgebra.FiniteDimensional.SubspaceCount
-import TauCeti.LinearAlgebra.Matrix.Dual
+import TauCeti.LinearAlgebra.Matrix.Dual.Basic
+import TauCeti.LinearAlgebra.Matrix.Dual.RowRank
 
 /-!
 # Duality of Q-Matroids
@@ -40,6 +41,11 @@ concrete positive and negative witnesses over `ZMod 2`.
   `QMatroid.isHyperplane_iff_dual_isCircuit`, `QMatroid.dual_closure_orthogonal_eq_sInf`,
   `QMatroid.dual_closure_orthogonal_eq_orthogonal_sSup`, `QMatroid.isOpen_iff_dual_isFlat`,
   `QMatroid.dual_isFlat_iff_isOpen`, `QMatroid.isFlat_iff_dual_isOpen`.
+
+## References
+
+* Heide Gluesing-Luerssen, Benjamin Jany, *Decompositions of q-Matroids Using Cyclic Flats*,
+  arXiv:2302.02260 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -246,7 +252,7 @@ noncomputable def dualEquivDual (M : QMatroid F E)
       refine ⟨fun h v hv ↦ ?_, fun h _ ⟨v, hv, hEq⟩ ↦ ?_⟩
       · simpa only [α, LinearEquiv.trans_apply, LinearMap.BilinForm.apply_toDual_symm_apply,
           LinearMap.BilinForm.toDual_def] using h (α v) ⟨v, hv, rfl⟩
-      · subst hEq; simpa only [α, LinearEquiv.coe_coe, LinearEquiv.trans_apply,
+      · subst hEq; simpa only [α, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
           LinearMap.BilinForm.apply_toDual_symm_apply, LinearMap.BilinForm.toDual_def] using h v hv
     have hdim := (Submodule.equivMapOfInjective α.toLinearMap α.injective V).finrank_eq
     rw [dual_rk_apply, dual_rk_apply, horth, hdim]
@@ -294,7 +300,8 @@ noncomputable def Equiv.dual {M₁ : QMatroid F E₁} {M₂ : QMatroid F E₂} (
             e.toLinearEquiv.apply_symm_apply w⟩, fun ⟨u, hu, hEq⟩ _ ⟨v, hv, hEqv⟩ ↦ ?_⟩
           · simpa only [B₁', LinearMap.BilinForm.congr_apply, LinearEquiv.symm_apply_apply] using
               h (e.toLinearEquiv v) ⟨v, hv, rfl⟩
-          · subst hEq hEqv; simpa only [B₁', LinearMap.BilinForm.congr_apply, LinearEquiv.coe_coe,
+          · subst hEq hEqv
+            simpa only [B₁', LinearMap.BilinForm.congr_apply, LinearEquiv.coe_toLinearMap,
               LinearEquiv.symm_apply_apply] using hu v hv
         have hdim := (Submodule.equivMapOfInjective
           e.toLinearEquiv.toLinearMap e.toLinearEquiv.injective V).finrank_eq
@@ -366,7 +373,7 @@ noncomputable def restrictDualEquivDualContract (M : QMatroid F E)
     rw [Subspace.dual_finrank_eq]; omega
   let ψ : (E ⧸ B.orthogonal X) ≃ₗ[F] X :=
     (LinearMap.linearEquivOfInjective α₀ hinj hdim).trans (BX.toDual hBX).symm
-  have hψ (u : E) (v : X) : BX (ψ ((B.orthogonal X).mkQ u)) v = B u v.1 := by
+  have hψ (u : E) (v : X) : BX (ψ ((B.orthogonal X).mkQ u)) v = B u v.val := by
     simp only [ψ, LinearEquiv.trans_apply, LinearMap.BilinForm.apply_toDual_symm_apply]; rfl
   refine { toLinearEquiv := ψ.symm, map_rk' := fun V ↦ ?_ }
   set V' : Submodule F E := (BX.orthogonal V).map X.subtype
@@ -374,13 +381,13 @@ noncomputable def restrictDualEquivDualContract (M : QMatroid F E)
     ext u; rw [Submodule.mem_comap, Submodule.mem_map]
     have hmem : (∃ v ∈ V, ψ.symm.toLinearMap v = (B.orthogonal X).mkQ u) ↔
         ψ ((B.orthogonal X).mkQ u) ∈ V :=
-      ⟨fun ⟨v, hv, hEq⟩ ↦ by rw [← hEq, LinearEquiv.coe_coe, ψ.apply_symm_apply]; exact hv,
+      ⟨fun ⟨v, hv, hEq⟩ ↦ by rw [← hEq, LinearEquiv.coe_toLinearMap, ψ.apply_symm_apply]; exact hv,
         fun h ↦ ⟨ψ ((B.orthogonal X).mkQ u), h, ψ.symm_apply_apply _⟩⟩
     rw [hmem, ← BX.orthogonal_orthogonal hBX hBXsymm.isRefl V,
       LinearMap.BilinForm.mem_orthogonal_iff, LinearMap.BilinForm.mem_orthogonal_iff]
     refine ⟨fun h _ ⟨w, hw, hEq⟩ ↦ ?_, fun h w hw ↦ ?_⟩
     · subst hEq; rw [Submodule.coe_subtype, hBsymm.eq, ← hψ u w, hBXsymm.eq]; exact h w hw
-    · rw [hBXsymm.eq, hψ u w, hBsymm.eq]; exact h w.1 ⟨w, hw, rfl⟩
+    · rw [hBXsymm.eq, hψ u w, hBsymm.eq]; exact h w.val ⟨w, hw, rfl⟩
   have h1 := (M.dual B hB hBsymm).contract_rk_add_rk (B.orthogonal X) (V.map ψ.symm.toLinearMap)
   rw [hcomap] at h1
   have h2 := M.dual_rk_add_rank B hB hBsymm (B.orthogonal V')
@@ -506,7 +513,7 @@ theorem isCircuit_iff_dual_isHyperplane (M : QMatroid F E)
     refine ⟨(M.isDep_iff_rk_lt_finrank C).mpr (by omega), fun D hDC ↦ ?_⟩
     have hnotle : ¬ B.orthogonal D ≤ B.orthogonal C := fun hle ↦
       hDC.ne (le_antisymm hDC.le ((B.orthogonal_le_orthogonal_iff hB hBsymm).mp hle))
-    obtain ⟨x, hxD, hxC⟩ := IsConcreteLE.not_le_iff_exists.mp hnotle
+    obtain ⟨x, hxD, hxC⟩ := not_le_iff_exists_mem_notMem.mp hnotle
     have hsup_le : B.orthogonal C ⊔ F ∙ x ≤ B.orthogonal D :=
       sup_le (B.orthogonal_le hDC.le) (span_le.mpr (Set.singleton_subset_iff.mpr hxD))
     have hxrk := ((M.dual B hB hBsymm).isFlat_iff_rk_sup_span_singleton_eq_add_one

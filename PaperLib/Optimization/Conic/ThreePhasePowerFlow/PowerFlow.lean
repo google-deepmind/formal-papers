@@ -59,6 +59,9 @@ conductance positive-semidefiniteness loss nonnegativity, and operating bounds o
   ISBN `978-0-521-83378-3`.
 - R. A. Horn and C. R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge University Press, 2012,
   ISBN `978-0-521-54823-6`.
+* Tomislav Antić, Andrew Keane, Tomislav Capuder, *Pp OPF -- Pandapower Implementation of
+  Three-phase Optimal Power Flow Model*, arXiv:2211.11032 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section

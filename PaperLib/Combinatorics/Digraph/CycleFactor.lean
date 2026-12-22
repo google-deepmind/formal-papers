@@ -10,7 +10,11 @@ public import TauCeti.GroupTheory.Perm.OrbitCount.Basic
 
 import TauCeti.GroupTheory.Perm.SigmaCongr
 import TauCeti.GroupTheory.Perm.SumCongr
-import TauCeti.Probability.Distributions.Uniform.Finite
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Hoeffding
+import TauCeti.Probability.Distributions.Uniform.Finite.Inclusion
+import TauCeti.Probability.Distributions.Uniform.Finite.Moments
+import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 
 /-!
 # Cycle-Factors, Double-Cover Matchings, Random Cycle Expectations, and Extremal Conjectures
@@ -121,8 +125,8 @@ theorem two_mul_orbitCount_le_card_add_fixedPoints (σ : Equiv.Perm V) :
   classical
   rw [σ.orbitCount_eq_card_parts_partition, σ.card_parts_partition,
     σ.natCard_fixedPoints_eq_fixedPointCount, σ.fixedPointCount_eq_card_sub_card_support]
-  have hsupp : σ.support.card ≤ Fintype.card V := σ.support.card_le_univ
-  have hcyc : 2 * σ.cycleType.card ≤ σ.support.card := by
+  have hsupp : σ.supportFinset.card ≤ Fintype.card V := σ.supportFinset.card_le_univ
+  have hcyc : 2 * σ.cycleType.card ≤ σ.supportFinset.card := by
     rw [← σ.sum_cycleType]
     exact two_mul_card_le_sum_of_two_le fun _ hk ↦ σ.two_le_of_mem_cycleType hk
   omega
@@ -145,10 +149,10 @@ theorem two_mul_orbitCount_eq_card_add_fixedPoints_iff (σ : Equiv.Perm V) :
   classical
   rw [σ.orbitCount_eq_card_parts_partition, σ.card_parts_partition,
     σ.natCard_fixedPoints_eq_fixedPointCount, σ.fixedPointCount_eq_card_sub_card_support]
-  have hsupp : σ.support.card ≤ Fintype.card V := σ.support.card_le_univ
+  have hsupp : σ.supportFinset.card ≤ Fintype.card V := σ.supportFinset.card_le_univ
   have hiff_sum :
-      2 * (σ.cycleType.card + (Fintype.card V - σ.support.card)) =
-        Fintype.card V + (Fintype.card V - σ.support.card) ↔
+      2 * (σ.cycleType.card + (Fintype.card V - σ.supportFinset.card)) =
+        Fintype.card V + (Fintype.card V - σ.supportFinset.card) ↔
         2 * σ.cycleType.card = σ.cycleType.sum := by rw [σ.sum_cycleType]; omega
   rw [hiff_sum, two_mul_card_eq_sum_iff_forall_eq_two fun _ hk ↦ σ.two_le_of_mem_cycleType hk]
   refine ⟨fun hall ↦ ?_, fun hsq k hk ↦ ?_⟩
@@ -446,13 +450,13 @@ lemma cycleFactors_def [Fintype V] [DecidableEq V] (D : Digraph V)
 `E.cycleFactors` via `φ.toEquiv.permCongr`. -/
 noncomputable def Iso.cycleFactorsEquiv [Fintype V] [Fintype W] {D : Digraph V} {E : Digraph W}
     (φ : D.Iso E) : D.cycleFactors ≃ E.cycleFactors where
-  toFun σ := ⟨φ.toEquiv.permCongr σ.1, mem_cycleFactors_iff.mpr fun w ↦ by
-    have hadj := φ.map_rel_iff.mpr ((mem_cycleFactors_iff.mp σ.2) (φ.toEquiv.symm w))
-    change E.Adj (φ.toEquiv (φ.toEquiv.symm w)) (φ.toEquiv (σ.1 (φ.toEquiv.symm w))) at hadj
+  toFun σ := ⟨φ.toEquiv.permCongr σ.val, mem_cycleFactors_iff.mpr fun w ↦ by
+    have hadj := φ.map_rel_iff.mpr ((mem_cycleFactors_iff.mp σ.property) (φ.toEquiv.symm w))
+    change E.Adj (φ.toEquiv (φ.toEquiv.symm w)) (φ.toEquiv (σ.val (φ.toEquiv.symm w))) at hadj
     rwa [φ.toEquiv.apply_symm_apply] at hadj⟩
-  invFun τ := ⟨φ.toEquiv.symm.permCongr τ.1, mem_cycleFactors_iff.mpr fun v ↦ by
-    have hadj := φ.symm.map_rel_iff.mpr ((mem_cycleFactors_iff.mp τ.2) (φ.toEquiv v))
-    change D.Adj (φ.toEquiv.symm (φ.toEquiv v)) (φ.toEquiv.symm (τ.1 (φ.toEquiv v))) at hadj
+  invFun τ := ⟨φ.toEquiv.symm.permCongr τ.val, mem_cycleFactors_iff.mpr fun v ↦ by
+    have hadj := φ.symm.map_rel_iff.mpr ((mem_cycleFactors_iff.mp τ.property) (φ.toEquiv v))
+    change D.Adj (φ.toEquiv.symm (φ.toEquiv v)) (φ.toEquiv.symm (τ.val (φ.toEquiv v))) at hadj
     rwa [φ.toEquiv.symm_apply_apply] at hadj⟩
   left_inv σ := Subtype.ext (Equiv.ext fun v ↦ by
     simp only [Equiv.permCongr_apply, Equiv.symm_symm, φ.toEquiv.symm_apply_apply])
@@ -461,11 +465,11 @@ noncomputable def Iso.cycleFactorsEquiv [Fintype V] [Fintype W] {D : Digraph V} 
 
 @[simp] theorem Iso.coe_cycleFactorsEquiv_apply [Fintype V] [Fintype W] {D : Digraph V}
     {E : Digraph W} (φ : D.Iso E) (σ : D.cycleFactors) :
-    (φ.cycleFactorsEquiv σ : Equiv.Perm W) = φ.toEquiv.permCongr σ.1 := rfl
+    (φ.cycleFactorsEquiv σ : Equiv.Perm W) = φ.toEquiv.permCongr σ.val := rfl
 
 @[simp] theorem Iso.coe_cycleFactorsEquiv_symm_apply [Fintype V] [Fintype W] {D : Digraph V}
     {E : Digraph W} (φ : D.Iso E) (τ : E.cycleFactors) :
-    (φ.cycleFactorsEquiv.symm τ : Equiv.Perm V) = φ.toEquiv.symm.permCongr τ.1 := rfl
+    (φ.cycleFactorsEquiv.symm τ : Equiv.Perm V) = φ.toEquiv.symm.permCongr τ.val := rfl
 
 /-- Digraph isomorphisms preserve the number of cycle-factors. -/
 theorem Iso.card_cycleFactors_eq [Fintype V] [Fintype W] {D : Digraph V} {E : Digraph W}
@@ -486,37 +490,38 @@ noncomputable def cycleFactorsEquivPerfectMatchings [Fintype V] [DecidableEq V] 
     exact D.isBipartiteWith_bipartiteDoubleCover
   let eX : V ≃ X :=
     { toFun := fun u ↦ ⟨.inl u, Finset.mem_map_of_mem _ (Finset.mem_univ u)⟩
-      invFun := fun x ↦ (Finset.mem_map.mp x.2).choose
+      invFun := fun x ↦ (Finset.mem_map.mp x.property).choose
       left_inv := fun u ↦ Sum.inl.inj (Finset.mem_map.mp
         (Finset.mem_map_of_mem Function.Embedding.inl (Finset.mem_univ u))).choose_spec.2
-      right_inv := fun x ↦ Subtype.ext (Finset.mem_map.mp x.2).choose_spec.2 }
+      right_inv := fun x ↦ Subtype.ext (Finset.mem_map.mp x.property).choose_spec.2 }
   let eY : V ≃ Y :=
     { toFun := fun v ↦ ⟨.inr v, Finset.mem_map_of_mem _ (Finset.mem_univ v)⟩
-      invFun := fun y ↦ (Finset.mem_map.mp y.2).choose
+      invFun := fun y ↦ (Finset.mem_map.mp y.property).choose
       left_inv := fun v ↦ Sum.inr.inj (Finset.mem_map.mp
         (Finset.mem_map_of_mem Function.Embedding.inr (Finset.mem_univ v))).choose_spec.2
-      right_inv := fun y ↦ Subtype.ext (Finset.mem_map.mp y.2).choose_spec.2 }
-  have heX : ∀ u : V, (eX u).1 = .inl u := fun _ ↦ rfl
-  have heY : ∀ v : V, (eY v).1 = .inr v := fun _ ↦ rfl
+      right_inv := fun y ↦ Subtype.ext (Finset.mem_map.mp y.property).choose_spec.2 }
+  have heX : ∀ u : V, (eX u).val = .inl u := fun _ ↦ rfl
+  have heY : ∀ v : V, (eY v).val = .inr v := fun _ ↦ rfl
   let ePermInj : {σ : Equiv.Perm V // D.IsOneFactor σ} ≃
-      {f : X → Y // Function.Injective f ∧ ∀ x : X, D.bipartiteDoubleCover.Adj x.1 (f x).1} :=
+      {f : X → Y // Function.Injective f ∧ ∀ x : X, D.bipartiteDoubleCover.Adj x.val (f x).val} :=
     { toFun := fun σ ↦
-        ⟨fun x ↦ eY (σ.1 (eX.symm x)), eY.injective.comp (σ.1.injective.comp eX.symm.injective),
-         fun x ↦ by obtain ⟨u, rfl⟩ := eX.surjective x; simpa [heX, heY] using σ.2 u⟩
+        ⟨fun x ↦ eY (σ.val (eX.symm x)), eY.injective.comp (σ.val.injective.comp eX.symm.injective),
+         fun x ↦ by obtain ⟨u, rfl⟩ := eX.surjective x; simpa [heX, heY] using σ.property u⟩
       invFun := fun f ↦
-        let g : V → V := fun u ↦ eY.symm (f.1 (eX u))
+        let g : V → V := fun u ↦ eY.symm (f.val (eX u))
         have hg := Finite.injective_iff_bijective.mp
-          (eY.symm.injective.comp (f.2.1.comp eX.injective))
+          (eY.symm.injective.comp (f.property.1.comp eX.injective))
         ⟨Equiv.ofBijective g hg, fun u ↦ by
-          have hadj := f.2.2 (eX u)
-          have hfy : (f.1 (eX u)).1 = .inr (g u) :=
-            congrArg Subtype.val (eY.apply_symm_apply (f.1 (eX u))).symm
+          have hadj := f.property.2 (eX u)
+          have hfy : (f.val (eX u)).val = .inr (g u) :=
+            congrArg Subtype.val (eY.apply_symm_apply (f.val (eX u))).symm
           rw [heX, hfy, bipartiteDoubleCover_adj_inl_inr] at hadj; simpa [g] using hadj⟩
       left_inv := fun σ ↦ Subtype.ext (Equiv.ext fun u ↦ by simp)
       right_inv := fun f ↦ Subtype.ext (funext fun x ↦ by simp) }
   let eCard : D.bipartiteDoubleCover.edgeMatchings #X ≃
       D.bipartiteDoubleCover.edgeMatchings (Fintype.card V) :=
-    ⟨fun M ↦ ⟨M.1, hXcard ▸ M.2⟩, fun M ↦ ⟨M.1, hXcard.symm ▸ M.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨fun M ↦ ⟨M.val, hXcard ▸ M.property⟩, fun M ↦ ⟨M.val, hXcard.symm ▸ M.property⟩, fun _ ↦ rfl,
+        fun _ ↦ rfl⟩
   exact ePermInj.trans (hbip.edgeMatchingsEquivInjections.symm.trans eCard)
 
 /-- The number of cycle-factors of `D` equals the perfect matching count of
@@ -683,17 +688,17 @@ theorem Iso.expectedFixedPointCount_eq [Fintype V] [Fintype W] {D : Digraph V} {
   rw [expectedFixedPointCount_def, expectedFixedPointCount_def, φ.card_cycleFactors_eq]; congr 1
   rw [← Finset.sum_coe_sort D.cycleFactors, ← Finset.sum_coe_sort E.cycleFactors]
   refine Fintype.sum_equiv φ.cycleFactorsEquiv _ _ fun σ ↦ ?_
-  have hfix : Nat.card (Function.fixedPoints (φ.toEquiv.permCongr σ.1)) =
-      Nat.card (Function.fixedPoints σ.1) :=
+  have hfix : Nat.card (Function.fixedPoints (φ.toEquiv.permCongr σ.val)) =
+      Nat.card (Function.fixedPoints σ.val) :=
     Nat.card_congr
-      { toFun := fun w ↦ ⟨φ.toEquiv.symm w.1, φ.toEquiv.injective (by
-          have hw : (φ.toEquiv.permCongr σ.1) w.1 = w.1 := w.2
+      { toFun := fun w ↦ ⟨φ.toEquiv.symm w.val, φ.toEquiv.injective (by
+          have hw : (φ.toEquiv.permCongr σ.val) w.val = w.val := w.property
           simpa [Equiv.permCongr_apply] using hw)⟩
-        invFun := fun v ↦ ⟨φ.toEquiv v.1, by
-          change (φ.toEquiv.permCongr σ.1) (φ.toEquiv v.1) = φ.toEquiv v.1
-          rw [Equiv.permCongr_apply, φ.toEquiv.symm_apply_apply, v.2]⟩
-        left_inv := fun w ↦ Subtype.ext (φ.toEquiv.apply_symm_apply w.1)
-        right_inv := fun v ↦ Subtype.ext (φ.toEquiv.symm_apply_apply v.1) }
+        invFun := fun v ↦ ⟨φ.toEquiv v.val, by
+          change (φ.toEquiv.permCongr σ.val) (φ.toEquiv v.val) = φ.toEquiv v.val
+          rw [Equiv.permCongr_apply, φ.toEquiv.symm_apply_apply, v.property]⟩
+        left_inv := fun w ↦ Subtype.ext (φ.toEquiv.apply_symm_apply w.val)
+        right_inv := fun v ↦ Subtype.ext (φ.toEquiv.symm_apply_apply v.val) }
   rw [Iso.coe_cycleFactorsEquiv_apply, hfix]
 
 /-- On the complete looped digraph `⊤`, the expected cycle count equals `harmonic (Fintype.card V)`.
@@ -713,45 +718,52 @@ theorem Iso.expectedFixedPointCount_eq [Fintype V] [Fintype W] {D : Digraph V} {
 binary disjoint union `D₁.sum D₂`, acting via `Equiv.Perm.sumCongr`. -/
 noncomputable def cycleFactorsEquivSum [Fintype V] [Fintype W] (D₁ : Digraph V) (D₂ : Digraph W) :
     D₁.cycleFactors × D₂.cycleFactors ≃ (D₁.sum D₂).cycleFactors where
-  toFun p := ⟨Equiv.Perm.sumCongr p.1.1 p.2.1, mem_cycleFactors_iff.mpr (by
-    rintro (u | w); exacts [mem_cycleFactors_iff.mp p.1.2 u, mem_cycleFactors_iff.mp p.2.2 w])⟩
+  toFun p := ⟨Equiv.Perm.sumCongr p.1.val p.2.val, mem_cycleFactors_iff.mpr (by
+    rintro (u | w); exacts [mem_cycleFactors_iff.mp p.1.property u, mem_cycleFactors_iff.mp
+        p.2.property w])⟩
   invFun σ := by
-    have hσ := mem_cycleFactors_iff.mp σ.2
-    have hL : ∀ u : V, ∃ u', σ.1 (.inl u) = .inl u' := fun u ↦ by
-      rcases h : σ.1 (.inl u) with u' | w'
+    have hσ := mem_cycleFactors_iff.mp σ.property
+    have hL : ∀ u : V, ∃ u', σ.val (.inl u) = .inl u' := fun u ↦ by
+      rcases h : σ.val (.inl u) with u' | w'
       exacts [⟨u', rfl⟩, (not_sum_adj_inl_inr D₁ D₂ u w' (h ▸ hσ (.inl u))).elim]
-    have hR : ∀ w : W, ∃ w', σ.1 (.inr w) = .inr w' := fun w ↦ by
-      rcases h : σ.1 (.inr w) with u' | w'
+    have hR : ∀ w : W, ∃ w', σ.val (.inr w) = .inr w' := fun w ↦ by
+      rcases h : σ.val (.inr w) with u' | w'
       exacts [(not_sum_adj_inr_inl D₁ D₂ w u' (h ▸ hσ (.inr w))).elim, ⟨w', rfl⟩]
-    have hinl : ∀ x : V ⊕ W, (σ.1 x).isLeft = true ↔ x.isLeft = true := by
-      rintro (u | w); · obtain ⟨u', h⟩ := hL u; simp [h]
-      · obtain ⟨w', h⟩ := hR w; simp [h]
-    have hinr : ∀ x : V ⊕ W, (σ.1 x).isRight = true ↔ x.isRight = true := by
-      rintro (u | w); · obtain ⟨u', h⟩ := hL u; simp [h]
-      · obtain ⟨w', h⟩ := hR w; simp [h]
-    let σ₁ : Equiv.Perm V := Equiv.sumIsLeft.permCongr (σ.1.subtypePerm hinl)
-    let σ₂ : Equiv.Perm W := Equiv.sumIsRight.permCongr (σ.1.subtypePerm hinr)
+    have hinl : ∀ x : V ⊕ W, (σ.val x).isLeft = true ↔ x.isLeft = true := by
+      rintro (u | w)
+      · obtain ⟨u', h⟩ := hL u; rw [h]; rfl
+      · obtain ⟨w', h⟩ := hR w; rw [h]; rfl
+    have hinr : ∀ x : V ⊕ W, (σ.val x).isRight = true ↔ x.isRight = true := by
+      rintro (u | w)
+      · obtain ⟨u', h⟩ := hL u; rw [h]; rfl
+      · obtain ⟨w', h⟩ := hR w; rw [h]; rfl
+    let σ₁ : Equiv.Perm V := Equiv.sumIsLeft.permCongr (σ.val.subtypePerm hinl)
+    let σ₂ : Equiv.Perm W := Equiv.sumIsRight.permCongr (σ.val.subtypePerm hinr)
     refine (⟨σ₁, mem_cycleFactors_iff.mpr fun u ↦ ?_⟩, ⟨σ₂, mem_cycleFactors_iff.mpr fun w ↦ ?_⟩)
     · obtain ⟨u', h⟩ := hL u
-      have happ : σ₁ u = u' := by simp [σ₁, Equiv.permCongr_apply, Equiv.sumIsLeft, h]
+      have happ : σ₁ u = u' := by
+        simp only [σ₁, Equiv.permCongr_apply, Equiv.sumIsLeft_apply, Equiv.sumIsLeft_symm_apply_coe,
+          Equiv.Perm.subtypePerm_apply, h, Sum.getLeft_inl]
       rw [happ]; exact (sum_adj_inl D₁ D₂ u u').mp (h ▸ hσ (.inl u))
     · obtain ⟨w', h⟩ := hR w
-      have happ : σ₂ w = w' := by simp [σ₂, Equiv.permCongr_apply, Equiv.sumIsRight, h]
+      have happ : σ₂ w = w' := by
+        simp only [σ₂, Equiv.permCongr_apply, Equiv.sumIsRight_apply,
+          Equiv.sumIsRight_symm_apply_coe, Equiv.Perm.subtypePerm_apply, h, Sum.getRight_inr]
       rw [happ]; exact (sum_adj_inr D₁ D₂ w w').mp (h ▸ hσ (.inr w))
   left_inv p := by ext x <;> simp [Equiv.permCongr_apply, Equiv.sumIsLeft, Equiv.sumIsRight]
   right_inv σ := by
-    apply Subtype.ext; ext x; have hσ := mem_cycleFactors_iff.mp σ.2
+    apply Subtype.ext; ext x; have hσ := mem_cycleFactors_iff.mp σ.property
     rcases x with u | w
-    · rcases h : σ.1 (.inl u) with u' | w'
+    · rcases h : σ.val (.inl u) with u' | w'
       exacts [by simp [Equiv.permCongr_apply, Equiv.sumIsLeft, h],
         (not_sum_adj_inl_inr D₁ D₂ u w' (h ▸ hσ (.inl u))).elim]
-    · rcases h : σ.1 (.inr w) with u' | w'
+    · rcases h : σ.val (.inr w) with u' | w'
       exacts [(not_sum_adj_inr_inl D₁ D₂ w u' (h ▸ hσ (.inr w))).elim,
         by simp [Equiv.permCongr_apply, Equiv.sumIsRight, h]]
 
 @[simp] theorem coe_cycleFactorsEquivSum_apply [Fintype V] [Fintype W] (D₁ : Digraph V)
     (D₂ : Digraph W) (p : D₁.cycleFactors × D₂.cycleFactors) :
-    (cycleFactorsEquivSum D₁ D₂ p : Equiv.Perm (V ⊕ W)) = Equiv.Perm.sumCongr p.1.1 p.2.1 := rfl
+    (cycleFactorsEquivSum D₁ D₂ p : Equiv.Perm (V ⊕ W)) = Equiv.Perm.sumCongr p.1.val p.2.val := rfl
 
 /-- The number of cycle-factors of `D₁.sum D₂` is `#D₁.cycleFactors * #D₂.cycleFactors`. -/
 @[simp] theorem card_cycleFactors_sum [Fintype V] [Fintype W] (D₁ : Digraph V) (D₂ : Digraph W) :
@@ -774,7 +786,7 @@ theorem expectedCycleCount_sum [Fintype V] [Fintype W] {D₁ : Digraph V} {D₂ 
         (#D₁.cycleFactors : ℝ) * (∑ σ₂ ∈ D₂.cycleFactors, (TauCeti.orbitCount σ₂ : ℝ)) := by
     rw [← Finset.sum_coe_sort (D₁.sum D₂).cycleFactors,
       ← Fintype.sum_equiv (cycleFactorsEquivSum D₁ D₂) _
-        (fun σ ↦ (TauCeti.orbitCount σ.1 : ℝ)) (fun _ ↦ rfl)]
+        (fun σ ↦ (TauCeti.orbitCount σ.val : ℝ)) (fun _ ↦ rfl)]
     simp only [coe_cycleFactorsEquivSum_apply, Equiv.Perm.orbitCount_sumCongr, Nat.cast_add,
       Fintype.sum_prod_type, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ,
       Fintype.card_coe, nsmul_eq_mul]
@@ -788,33 +800,33 @@ disjoint union `Digraph.sigma D`, acting via `Equiv.Perm.sigmaCongrRight`. -/
 noncomputable def cycleFactorsEquivSigma {ι : Type*} [Fintype ι] {β : ι → Type*}
     [∀ i, Fintype (β i)] (D : ∀ i, Digraph (β i)) :
     (∀ i, (D i).cycleFactors) ≃ (Digraph.sigma D).cycleFactors where
-  toFun f := ⟨Equiv.Perm.sigmaCongrRight (fun i ↦ (f i).1), mem_cycleFactors_iff.mpr (by
+  toFun f := ⟨Equiv.Perm.sigmaCongrRight (fun i ↦ (f i).val), mem_cycleFactors_iff.mpr (by
     rintro ⟨i, u⟩
-    exact (sigma_adj_mk_mk D i u ((f i).1 u)).mpr (mem_cycleFactors_iff.mp (f i).2 u))⟩
+    exact (sigma_adj_mk_mk D i u ((f i).val u)).mpr (mem_cycleFactors_iff.mp (f i).property u))⟩
   invFun σ := fun i ↦ by
-    have hσ := mem_cycleFactors_iff.mp σ.2
-    have hfst : ∀ x : Σ j, β j, (σ.1 x).1 = x.1 := fun x ↦ (hσ x).1.symm
+    have hσ := mem_cycleFactors_iff.mp σ.property
+    have hfst : ∀ x : Σ j, β j, (σ.val x).1 = x.1 := fun x ↦ (hσ x).1.symm
     let τ : Equiv.Perm (β i) :=
       (Equiv.sigmaSubtype i).permCongr
-        (σ.1.subtypePerm (p := fun x ↦ x.1 = i) fun x ↦ by rw [hfst])
+        (σ.val.subtypePerm (p := fun x ↦ x.1 = i) fun x ↦ by rw [hfst])
     refine ⟨τ, mem_cycleFactors_iff.mpr fun u ↦ ?_⟩
     have haux : ∀ (y : Σ j, β j) (hy : y.1 = i),
         (⟨i, Equiv.sigmaSubtype i ⟨y, hy⟩⟩ : Σ j, β j) = y := by
       rintro ⟨j, v⟩ hy; dsimp only at hy; subst hy; rfl
-    exact (sigma_adj_mk_mk D i u (τ u)).mp ((haux (σ.1 ⟨i, u⟩) (hfst ⟨i, u⟩)).symm ▸ hσ ⟨i, u⟩)
+    exact (sigma_adj_mk_mk D i u (τ u)).mp ((haux (σ.val ⟨i, u⟩) (hfst ⟨i, u⟩)).symm ▸ hσ ⟨i, u⟩)
   left_inv f := by funext i; apply Subtype.ext; ext u; rfl
   right_inv σ := by
     apply Subtype.ext; apply Equiv.ext; rintro ⟨i, u⟩
-    have hσ := mem_cycleFactors_iff.mp σ.2
+    have hσ := mem_cycleFactors_iff.mp σ.property
     have haux : ∀ (y : Σ j, β j) (hy : y.1 = i),
         (⟨i, Equiv.sigmaSubtype i ⟨y, hy⟩⟩ : Σ j, β j) = y := by
       rintro ⟨j, v⟩ hy; dsimp only at hy; subst hy; rfl
-    exact haux (σ.1 ⟨i, u⟩) (hσ ⟨i, u⟩).1.symm
+    exact haux (σ.val ⟨i, u⟩) (hσ ⟨i, u⟩).1.symm
 
 @[simp] theorem coe_cycleFactorsEquivSigma_apply {ι : Type*} [Fintype ι] {β : ι → Type*}
     [∀ i, Fintype (β i)] (D : ∀ i, Digraph (β i)) (f : ∀ i, (D i).cycleFactors) :
     (cycleFactorsEquivSigma D f : Equiv.Perm (Σ i, β i)) =
-      Equiv.Perm.sigmaCongrRight (fun i ↦ (f i).1) := rfl
+      Equiv.Perm.sigmaCongrRight (fun i ↦ (f i).val) := rfl
 
 /-- The number of cycle-factors of `Digraph.sigma D` equals `∏ i, #(D i).cycleFactors`. -/
 @[simp] theorem card_cycleFactors_sigma {ι : Type*} [Fintype ι] {β : ι → Type*}
@@ -835,21 +847,21 @@ theorem expectedCycleCount_sigma {ι : Type*} [Fintype ι] {β : ι → Type*} [
   rw [expectedCycleCount_def, card_cycleFactors_sigma, Nat.cast_prod,
     ← Finset.sum_coe_sort (Digraph.sigma D).cycleFactors,
     ← Fintype.sum_equiv (cycleFactorsEquivSigma D) _
-      (fun σ ↦ (TauCeti.orbitCount σ.1 : ℝ)) (fun _ ↦ rfl)]
+      (fun σ ↦ (TauCeti.orbitCount σ.val : ℝ)) (fun _ ↦ rfl)]
   have horb : ∀ f : ∀ j, (D j).cycleFactors,
-      (TauCeti.orbitCount (cycleFactorsEquivSigma D f).1 : ℝ) =
-        ∑ i, (TauCeti.orbitCount (f i).1 : ℝ) := fun f ↦ by
+      (TauCeti.orbitCount (cycleFactorsEquivSigma D f).val : ℝ) =
+        ∑ i, (TauCeti.orbitCount (f i).val : ℝ) := fun f ↦ by
     rw [coe_cycleFactorsEquivSigma_apply, Equiv.Perm.orbitCount_sigmaCongrRight, Nat.cast_sum]
   simp_rw [horb]; rw [Finset.sum_comm, Finset.sum_div]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have hfib : (∑ f : ∀ j, (D j).cycleFactors, (TauCeti.orbitCount (f i).1 : ℝ)) =
+  have hfib : (∑ f : ∀ j, (D j).cycleFactors, (TauCeti.orbitCount (f i).val : ℝ)) =
       (∏ j ∈ Finset.univ.erase i, (#(D j).cycleFactors : ℝ)) *
         ∑ σ ∈ (D i).cycleFactors, (TauCeti.orbitCount σ : ℝ) := by
     rw [← Fintype.sum_equiv (Equiv.piSplitAt i fun j ↦ (D j).cycleFactors).symm
-      (fun p ↦ (TauCeti.orbitCount p.1.1 : ℝ)) (fun f ↦ (TauCeti.orbitCount (f i).1 : ℝ))
+      (fun p ↦ (TauCeti.orbitCount p.1.val : ℝ)) (fun f ↦ (TauCeti.orbitCount (f i).val : ℝ))
       (fun p ↦ by simp), Fintype.sum_prod_type]
     simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-    have hcard_compl : (Fintype.card (∀ j : {j : ι // j ≠ i}, (D j.1).cycleFactors) : ℝ) =
+    have hcard_compl : (Fintype.card (∀ j : {j : ι // j ≠ i}, (D j.val).cycleFactors) : ℝ) =
         ∏ j ∈ Finset.univ.erase i, (#(D j).cycleFactors : ℝ) := by
       rw [Fintype.card_pi, Nat.cast_prod]; simp only [Fintype.card_coe]
       exact (Finset.prod_subtype (Finset.univ.erase i) (fun j ↦ by simp)

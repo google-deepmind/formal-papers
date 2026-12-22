@@ -22,7 +22,8 @@ $\mathcal{S}(Y; S_\alpha; \phi_{\alpha,\beta})$ over an arbitrary meet-semilatti
 ## Main declarations
 
 - `Semigroup.InfSemigroup`, `Semigroup.InfSemigroup.instCommSemigroup`,
-  `Semigroup.InfSemigroup.instInverseSemigroup`.
+  `Semigroup.InfSemigroup.instInverseSemigroup`,
+  `Semigroup.InfSemigroup.orderIsoEquivMulEquiv`.
 - `Semigroup.SemilatticeDecomp`, `Semigroup.SemilatticeDecomp.fiber`,
   `Semigroup.SemilatticeDecomp.IsFull`, `Semigroup.IsSemilatticePartition`,
   `Semigroup.SemilatticeDecomp.ofPartition`,
@@ -47,7 +48,7 @@ $\mathcal{S}(Y; S_\alpha; \phi_{\alpha,\beta})$ over an arbitrary meet-semilatti
   `Semigroup.IsSemilatticePartition.isMonoidDecomp_ofPartition`.
 -/
 
-@[expose] public section
+public section
 
 namespace Semigroup
 
@@ -111,6 +112,41 @@ theorem mul_eq_right_iff {a b : InfSemigroup Y} : a * b = b ↔ b.val ≤ a.val 
   rw [InfSemigroup.ext_iff, mul_val, inf_eq_right]
 
 end SemilatticeInf
+
+section OrderIsoMulEquiv
+variable {Y₁ Y₂ : Type*} [SemilatticeInf Y₁] [SemilatticeInf Y₂]
+
+/-- Order isomorphisms between meet-semilattices correspond bijectively to multiplicative
+equivalences between their associated inverse semigroups `InfSemigroup`. -/
+@[expose] def orderIsoEquivMulEquiv : (Y₁ ≃o Y₂) ≃ (InfSemigroup Y₁ ≃* InfSemigroup Y₂) where
+  toFun e :=
+    { toFun := fun a ↦ ⟨e a.val⟩
+      invFun := fun b ↦ ⟨e.symm b.val⟩
+      left_inv := fun a ↦ InfSemigroup.ext (e.symm_apply_apply a.val)
+      right_inv := fun b ↦ InfSemigroup.ext (e.apply_symm_apply b.val)
+      map_mul' := fun a b ↦ InfSemigroup.ext (map_inf e a.val b.val) }
+  invFun f :=
+    { toFun := fun x ↦ (f ⟨x⟩).val
+      invFun := fun y ↦ (f.symm ⟨y⟩).val
+      left_inv := fun x ↦ congrArg val (f.symm_apply_apply ⟨x⟩)
+      right_inv := fun y ↦ congrArg val (f.apply_symm_apply ⟨y⟩)
+      map_rel_iff' := by
+        intro a b
+        change (f ⟨a⟩).val ≤ (f ⟨b⟩).val ↔ a ≤ b
+        rw [← inf_eq_left, ← inf_eq_left, ← mul_val, ← map_mul,
+          ← InfSemigroup.ext_iff, f.apply_eq_iff_eq]
+        simp only [InfSemigroup.ext_iff, mul_val] }
+  left_inv _ := by ext; rfl
+  right_inv _ := by ext; rfl
+
+@[simp, grind =] lemma orderIsoEquivMulEquiv_apply (e : Y₁ ≃o Y₂) (a : InfSemigroup Y₁) :
+    orderIsoEquivMulEquiv e a = ⟨e a.val⟩ := rfl
+
+@[simp, grind =] lemma orderIsoEquivMulEquiv_symm_apply
+    (f : InfSemigroup Y₁ ≃* InfSemigroup Y₂) (x : Y₁) :
+    orderIsoEquivMulEquiv.symm f x = (f ⟨x⟩).val := rfl
+
+end OrderIsoMulEquiv
 end InfSemigroup
 
 /-! ### 2. Semilattice Decompositions and Partitions -/
@@ -123,7 +159,7 @@ end InfSemigroup
 
 /-- A family $F_\alpha \le S$ is a *semilattice partition* of $S$ over $Y$ if it is pairwise
 disjoint, covers $S$, and satisfies $F_\alpha F_\beta \subseteq F_{\alpha \sqcap \beta}$. -/
-def IsSemilatticePartition {S Y : Type*} [Semigroup S] [SemilatticeInf Y]
+@[expose] def IsSemilatticePartition {S Y : Type*} [Semigroup S] [SemilatticeInf Y]
     (F : Y → Subsemigroup S) : Prop :=
   (∀ ⦃α β : Y⦄, α ≠ β → Disjoint (F α : Set S) (F β : Set S)) ∧
     (∀ s : S, ∃ α : Y, s ∈ F α) ∧
@@ -171,7 +207,7 @@ namespace SemilatticeDecomp
 variable {S Y : Type*} [Semigroup S] [SemilatticeInf Y]
 
 /-- The fiber subsemigroup $S_\alpha = \{s \in S \mid \mathrm{toInf}(s) = \alpha\}$ of `D`. -/
-def fiber (D : SemilatticeDecomp S Y) (α : Y) : Subsemigroup S where
+@[expose] def fiber (D : SemilatticeDecomp S Y) (α : Y) : Subsemigroup S where
   carrier := {s : S | (D.toInf s).val = α}
   mul_mem' {a b} ha hb := by
     change (D.toInf (a * b)).val = α
@@ -206,7 +242,7 @@ theorem iUnion_fiber (D : SemilatticeDecomp S Y) : (⋃ α : Y, (D.fiber α : Se
   Set.eq_univ_of_forall fun s ↦ Set.mem_iUnion.mpr ⟨(D.toInf s).val, D.mem_fiber_self s⟩
 
 /-- A semilattice decomposition `D` is *full* if `D.toInf` is surjective onto `InfSemigroup Y`. -/
-def IsFull (D : SemilatticeDecomp S Y) : Prop := Function.Surjective D.toInf
+@[expose] def IsFull (D : SemilatticeDecomp S Y) : Prop := Function.Surjective D.toInf
 
 lemma isFull_def (D : SemilatticeDecomp S Y) : D.IsFull = Function.Surjective D.toInf := rfl
 
@@ -226,7 +262,7 @@ theorem isSemilatticePartition_fiber (D : SemilatticeDecomp S Y) :
     fun _ _ _ _ ha hb ↦ D.mul_mem_fiber ha hb⟩
 
 /-- Construct a `SemilatticeDecomp S Y` from a semilattice partition `F : Y → Subsemigroup S`. -/
-noncomputable def ofPartition {F : Y → Subsemigroup S} (hF : IsSemilatticePartition F) :
+@[expose] noncomputable def ofPartition {F : Y → Subsemigroup S} (hF : IsSemilatticePartition F) :
     SemilatticeDecomp S Y where
   toInf :=
     { toFun := fun s ↦ ⟨Classical.choose (hF.exists_mem s)⟩
@@ -276,15 +312,15 @@ attribute [simp, grind =] StrongSemilatticeBundle.map_refl StrongSemilatticeBund
 
 namespace StrongSemilatticeBundle
 /-- Restriction of a `StrongSemilatticeBundle` to a family of invariant fiber subsemigroups. -/
-def restrict {Y : Type*} [SemilatticeInf Y] {S : Y → Type*} [∀ α, Semigroup (S α)]
+@[expose] def restrict {Y : Type*} [SemilatticeInf Y] {S : Y → Type*} [∀ α, Semigroup (S α)]
     (B : StrongSemilatticeBundle Y S) (T : ∀ α : Y, Subsemigroup (S α))
     (hT : ∀ ⦃α β : Y⦄ (h : β ≤ α) ⦃x : S α⦄, x ∈ T α → B.map h x ∈ T β) :
     StrongSemilatticeBundle Y (fun α ↦ T α) where
   map _ _ h :=
-    { toFun := fun x ↦ ⟨B.map h x.1, hT h x.2⟩
-      map_mul' := fun x y ↦ Subtype.ext (map_mul (B.map h) x.1 y.1) }
-  map_refl α x := Subtype.ext (B.map_refl α x.1)
-  map_comp _ _ _ h₁ h₂ x := Subtype.ext (B.map_comp h₁ h₂ x.1)
+    { toFun := fun x ↦ ⟨B.map h x.val, hT h x.property⟩
+      map_mul' := fun x y ↦ Subtype.ext (map_mul (B.map h) x.val y.val) }
+  map_refl α x := Subtype.ext (B.map_refl α x.val)
+  map_comp _ _ _ h₁ h₂ x := Subtype.ext (B.map_comp h₁ h₂ x.val)
 
 @[simp, grind =] lemma restrict_map_val {Y : Type*} [SemilatticeInf Y] {S : Y → Type*}
     [∀ α, Semigroup (S α)] (B : StrongSemilatticeBundle Y S) (T : ∀ α : Y, Subsemigroup (S α))
@@ -292,7 +328,7 @@ def restrict {Y : Type*} [SemilatticeInf Y] {S : Y → Type*} [∀ α, Semigroup
     {α β : Y} (h : β ≤ α) (x : T α) : ((B.restrict T hT).map h x : S β) = B.map h (x : S α) := rfl
 
 /-- Constant strong semilattice bundle over $Y$ with fiber $S$ and identity connecting maps. -/
-def const (Y S : Type*) [SemilatticeInf Y] [Semigroup S] :
+@[expose] def const (Y S : Type*) [SemilatticeInf Y] [Semigroup S] :
     StrongSemilatticeBundle Y (fun _ ↦ S) where
   map _ _ _ := MulHom.id S
   map_refl _ _ := rfl
@@ -369,7 +405,7 @@ theorem mul_of_ge {α β : Y} (h : α ≤ β) (a : S α) (b : S β) :
 
 /-- Canonical semigroup embedding $S_\alpha \hookrightarrow \mathcal{S}(Y; S_\alpha;
 \phi_{\alpha,\beta})$. -/
-def of (B : StrongSemilatticeBundle Y S) (α : Y) : S α →ₙ* StrongSemilattice B where
+@[expose] def of (B : StrongSemilatticeBundle Y S) (α : Y) : S α →ₙ* StrongSemilattice B where
   toFun a := ⟨α, a⟩
   map_mul' a b := (mk_mul_mk a b).symm
 
@@ -392,10 +428,10 @@ theorem of_mul_of_ge {α β : Y} (h : α ≤ β) (a : S α) (b : S β) :
     of B α a * of B β b = of B α (a * B.map h b) := mul_of_ge h a b
 
 /-- Canonical embedding from a restricted strong semilattice into the ambient one. -/
-def restrictHom (B : StrongSemilatticeBundle Y S) (T : ∀ α : Y, Subsemigroup (S α))
+@[expose] def restrictHom (B : StrongSemilatticeBundle Y S) (T : ∀ α : Y, Subsemigroup (S α))
     (hT : ∀ ⦃α β : Y⦄ (h : β ≤ α) ⦃x : S α⦄, x ∈ T α → B.map h x ∈ T β) :
     StrongSemilattice (B.restrict T hT) →ₙ* StrongSemilattice B where
-  toFun x := ⟨x.idx, x.val.1⟩
+  toFun x := ⟨x.idx, x.val.val⟩
   map_mul' _ _ := rfl
 
 /-- The embedding `StrongSemilattice.restrictHom` is injective. -/
@@ -408,7 +444,7 @@ theorem restrictHom_injective (B : StrongSemilatticeBundle Y S) (T : ∀ α : Y,
   exact congrArg (mk α) (Subtype.ext (mk_inj_iff.mp h))
 
 /-- Canonical semilattice decomposition of `StrongSemilattice B` over `Y`. -/
-def semilatticeDecomp (B : StrongSemilatticeBundle Y S) :
+@[expose] def semilatticeDecomp (B : StrongSemilatticeBundle Y S) :
     SemilatticeDecomp (StrongSemilattice B) Y where
   toInf := ⟨fun x ↦ ⟨x.idx⟩, fun _ _ ↦ rfl⟩
 
@@ -427,10 +463,10 @@ theorem isFull_semilatticeDecomp_iff (B : StrongSemilatticeBundle Y S) :
   obtain ⟨⟨β, b⟩, hβ⟩ := h α; cases (mem_fiber_semilatticeDecomp_iff B).mp hβ; exact ⟨b⟩
 
 /-- Canonical isomorphism between `S α` and the $\alpha$-fiber of `semilatticeDecomp B`. -/
-def fiberMulEquiv (B : StrongSemilatticeBundle Y S) (α : Y) :
+@[expose] def fiberMulEquiv (B : StrongSemilatticeBundle Y S) (α : Y) :
     S α ≃* (semilatticeDecomp B).fiber α where
   toFun a := ⟨⟨α, a⟩, rfl⟩
-  invFun x := x.2 ▸ x.1.val
+  invFun x := x.property ▸ x.val.val
   left_inv _ := rfl
   right_inv := by rintro ⟨⟨β, b⟩, h⟩; cases h; rfl
   map_mul' a b := Subtype.ext (mk_mul_mk a b).symm
@@ -555,7 +591,7 @@ section MonoidDecomp
 variable {S Y : Type*} [Semigroup S] [SemilatticeInf Y]
 /-- An element `e : S` is a *fiber identity* for `D.fiber α` if `e ∈ D.fiber α` and `e` acts as a
 two-sided identity on `D.fiber α`. -/
-def IsFiberId (D : SemilatticeDecomp S Y) (α : Y) (e : S) : Prop :=
+@[expose] def IsFiberId (D : SemilatticeDecomp S Y) (α : Y) (e : S) : Prop :=
   e ∈ D.fiber α ∧ ∀ a ∈ D.fiber α, e * a = a ∧ a * e = a
 
 lemma isFiberId_def (D : SemilatticeDecomp S Y) (α : Y) (e : S) :
@@ -566,7 +602,7 @@ lemma isFiberId_def (D : SemilatticeDecomp S Y) (α : Y) (e : S) :
 
 /-- A decomposition `D` is a *monoid semilattice decomposition* if every fiber has a two-sided
 identity and the set of fiber identities is closed under multiplication. -/
-def IsMonoidDecomp (D : SemilatticeDecomp S Y) : Prop :=
+@[expose] def IsMonoidDecomp (D : SemilatticeDecomp S Y) : Prop :=
   (∀ α : Y, ∃ e : S, D.IsFiberId α e) ∧
     (∀ ⦃α β : Y⦄ ⦃e₁ e₂ : S⦄, D.IsFiberId α e₁ → D.IsFiberId β e₂ →
       D.IsFiberId (α ⊓ β) (e₁ * e₂))
@@ -598,7 +634,7 @@ theorem isMonoidDecomp_iff_exists_mul (D : SemilatticeDecomp S Y) :
 namespace IsMonoidDecomp
 variable {D : SemilatticeDecomp S Y}
 /-- The unique two-sided identity $e_\alpha$ of the fiber `D.fiber α`. -/
-noncomputable def id (hM : D.IsMonoidDecomp) (α : Y) : S := Classical.choose (hM.1 α)
+@[expose] noncomputable def id (hM : D.IsMonoidDecomp) (α : Y) : S := Classical.choose (hM.1 α)
 
 /-- Specification of `IsMonoidDecomp.id α` as a fiber identity of `D.fiber α`. -/
 lemma id_spec (hM : D.IsMonoidDecomp) (α : Y) : D.IsFiberId α (hM.id α) :=
@@ -636,7 +672,7 @@ theorem isFull (hM : D.IsMonoidDecomp) : D.IsFull :=
   D.isFull_iff.mpr fun α ↦ ⟨hM.id α, hM.id_mem_fiber α⟩
 
 /-- The subsemigroup $E = \{e_\alpha : \alpha \in Y\} \le S$ of fiber identities. -/
-noncomputable def idSubsemigroup (hM : D.IsMonoidDecomp) : Subsemigroup S where
+@[expose] noncomputable def idSubsemigroup (hM : D.IsMonoidDecomp) : Subsemigroup S where
   carrier := Set.range hM.id
   mul_mem' := by rintro _ _ ⟨α, rfl⟩ ⟨β, rfl⟩; exact ⟨α ⊓ β, (hM.id_mul_id α β).symm⟩
 
@@ -652,18 +688,18 @@ theorem mem_idSubsemigroup_iff_isFiberId (hM : D.IsMonoidDecomp) {s : S} :
   ⟨fun ⟨α, hα⟩ ↦ ⟨α, hα ▸ hM.id_spec α⟩, fun ⟨α, hα⟩ ↦ ⟨α, (hM.id_unique hα).symm⟩⟩
 
 /-- The subsemigroup of fiber identities $E$ is isomorphic to `InfSemigroup Y`. -/
-noncomputable def idMulEquivInfSemigroup (hM : D.IsMonoidDecomp) :
+@[expose] noncomputable def idMulEquivInfSemigroup (hM : D.IsMonoidDecomp) :
     hM.idSubsemigroup ≃* InfSemigroup Y where
-  toFun e := D.toInf e.1
+  toFun e := D.toInf e.val
   invFun y := ⟨hM.id y.val, ⟨y.val, rfl⟩⟩
   left_inv := by
     rintro ⟨_, α, rfl⟩
     exact Subtype.ext (congrArg hM.id (D.mem_fiber_iff.mp (hM.id_mem_fiber α)))
   right_inv y := InfSemigroup.ext (D.mem_fiber_iff.mp (hM.id_mem_fiber y.val))
-  map_mul' e₁ e₂ := map_mul D.toInf e₁.1 e₂.1
+  map_mul' e₁ e₂ := map_mul D.toInf e₁.val e₂.val
 
 @[simp, grind =] lemma idMulEquivInfSemigroup_apply (hM : D.IsMonoidDecomp)
-    (e : hM.idSubsemigroup) : hM.idMulEquivInfSemigroup e = D.toInf e.1 := rfl
+    (e : hM.idSubsemigroup) : hM.idMulEquivInfSemigroup e = D.toInf e.val := rfl
 
 @[simp, grind =] lemma idMulEquivInfSemigroup_symm_apply_val (hM : D.IsMonoidDecomp)
     (y : InfSemigroup Y) : (hM.idMulEquivInfSemigroup.symm y : S) = hM.id y.val := rfl
@@ -694,24 +730,24 @@ theorem mul_id_comm (hM : D.IsMonoidDecomp) (s : S) (γ : Y) : s * hM.id γ = hM
     _ = hM.id γ * s := hM.id_mul_of_mem_fiber hγs
 
 /-- Monoid structure on each fiber `D.fiber α` with identity `hM.id α`. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 noncomputable def fiberMonoid (hM : D.IsMonoidDecomp) (α : Y) : Monoid (D.fiber α) where
   one := ⟨hM.id α, hM.id_mem_fiber α⟩
-  one_mul a := Subtype.ext (hM.id_mul_of_mem_fiber a.2)
-  mul_one a := Subtype.ext (hM.mul_id_of_mem_fiber a.2)
+  one_mul a := Subtype.ext (hM.id_mul_of_mem_fiber a.property)
+  mul_one a := Subtype.ext (hM.mul_id_of_mem_fiber a.property)
 
 /-- Connecting homomorphism $\phi_{\alpha,\beta} : S_\alpha \to_{\mathrm{n}*} S_\beta$
 ($\beta \le \alpha$) sending $a_\alpha \mapsto a_\alpha e_\beta$. -/
-noncomputable def connectingMap (hM : D.IsMonoidDecomp) {α β : Y} (h : β ≤ α) :
+@[expose] noncomputable def connectingMap (hM : D.IsMonoidDecomp) {α β : Y} (h : β ≤ α) :
     D.fiber α →ₙ* D.fiber β where
-  toFun a := ⟨a.1 * hM.id β, by
-    simpa only [inf_eq_right.mpr h] using D.mul_mem_fiber a.2 (hM.id_mem_fiber β)⟩
+  toFun a := ⟨a.val * hM.id β, by
+    simpa only [inf_eq_right.mpr h] using D.mul_mem_fiber a.property (hM.id_mem_fiber β)⟩
   map_mul' a b := Subtype.ext <| by
-    calc (a.1 * b.1) * hM.id β
-        = (a.1 * b.1) * (hM.id β * hM.id β) := by rw [(hM.id_isIdempotentElem β).eq]
-      _ = a.1 * (b.1 * hM.id β) * hM.id β := by simp only [mul_assoc]
-      _ = a.1 * (hM.id β * b.1) * hM.id β := by rw [hM.mul_id_comm b.1 β]
-      _ = (a.1 * hM.id β) * (b.1 * hM.id β) := by simp only [mul_assoc]
+    calc (a.val * b.val) * hM.id β
+        = (a.val * b.val) * (hM.id β * hM.id β) := by rw [(hM.id_isIdempotentElem β).eq]
+      _ = a.val * (b.val * hM.id β) * hM.id β := by simp only [mul_assoc]
+      _ = a.val * (hM.id β * b.val) * hM.id β := by rw [hM.mul_id_comm b.val β]
+      _ = (a.val * hM.id β) * (b.val * hM.id β) := by simp only [mul_assoc]
 
 @[simp, grind =] lemma connectingMap_apply_val (hM : D.IsMonoidDecomp) {α β : Y} (h : β ≤ α)
     (a : D.fiber α) : (hM.connectingMap h a : S) = (a : S) * hM.id β := rfl
@@ -723,7 +759,7 @@ theorem connectingMap_id (hM : D.IsMonoidDecomp) {α β : Y} (h : β ≤ α) :
 
 /-- The connecting map for $\alpha \le \alpha$ is the identity on `D.fiber α`. -/
 theorem connectingMap_refl (hM : D.IsMonoidDecomp) (α : Y) (a : D.fiber α) :
-    hM.connectingMap le_rfl a = a := Subtype.ext (hM.mul_id_of_mem_fiber a.2)
+    hM.connectingMap le_rfl a = a := Subtype.ext (hM.mul_id_of_mem_fiber a.property)
 
 /-- Connecting maps compose functorially along $\gamma \le \beta \le \alpha$. -/
 theorem connectingMap_comp (hM : D.IsMonoidDecomp) {α β γ : Y} (h₁ : β ≤ α) (h₂ : γ ≤ β)
@@ -732,7 +768,7 @@ theorem connectingMap_comp (hM : D.IsMonoidDecomp) {α β γ : Y} (h₁ : β ≤
   Subtype.ext (by simp only [connectingMap_apply_val, mul_assoc, hM.id_mul_id, inf_eq_right.mpr h₂])
 
 /-- The strong semilattice bundle formed by `D.fiber` and `hM.connectingMap`. -/
-noncomputable def strongBundle (hM : D.IsMonoidDecomp) :
+@[expose] noncomputable def strongBundle (hM : D.IsMonoidDecomp) :
     StrongSemilatticeBundle Y (fun α ↦ D.fiber α) where
   map _ _ h := hM.connectingMap h
   map_refl α a := hM.connectingMap_refl α a
@@ -748,10 +784,10 @@ private lemma strongSemilattice_ext_fiber (hM : D.IsMonoidDecomp) {α β : Y}
 
 /-- **Automatic strongness**: a semigroup `S` with a monoid semilattice decomposition `D` over `Y`
 is canonically isomorphic to `StrongSemilattice hM.strongBundle`. -/
-noncomputable def mulEquivStrongSemilattice (hM : D.IsMonoidDecomp) :
+@[expose] noncomputable def mulEquivStrongSemilattice (hM : D.IsMonoidDecomp) :
     S ≃* StrongSemilattice hM.strongBundle where
   toFun s := ⟨(D.toInf s).val, ⟨s, D.mem_fiber_self s⟩⟩
-  invFun x := x.val.1
+  invFun x := x.val.val
   left_inv _ := rfl
   right_inv := by rintro ⟨α, ⟨s, hs⟩⟩; exact strongSemilattice_ext_fiber hM hs rfl
   map_mul' a b := by
@@ -825,7 +861,7 @@ theorem exists_nontrivial_strongSemilattice_monoidDecomp :
 /-- Positive `[Nontrivial]` inverse-semigroup witness on `Bool` with fiber
 `InverseSemigroup.PartialPerm ℕ`: same-fiber `shift01`/`id0` satisfy $\mathcal{R}$ and fail
 $\mathcal{L}$, while cross-fiber copies of `id0` fail $\mathcal{R}$. -/
-theorem strongSemilattice_partialPerm_green_witness :
+private theorem strongSemilattice_partialPerm_green_witness :
     let B := StrongSemilatticeBundle.const Bool (InverseSemigroup.PartialPerm ℕ)
     GreenR (StrongSemilattice.of B true InverseSemigroup.PartialPerm.shift01)
       (StrongSemilattice.of B true InverseSemigroup.PartialPerm.id0) ∧

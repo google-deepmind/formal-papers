@@ -96,6 +96,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   Chapter VI, doi:10.1007/978-1-4757-4721-8, ISBN 978-0-387-98403-2, MR1712872.
 * [E. Riehl, *Category theory in context*][riehl2017] (2017), Dover Publications, Chapter 5,
   Sections 5.2 and 5.6, ISBN 048680903X.
+* Lingyuan Ye, *Syntax and Consequence Relations -- A Categorical Perspective*, arXiv:2109.04291
+  (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -219,14 +221,14 @@ section ImageFactorizationAndTheoryMonad
 
 private lemma imageMonad_mu_mem_aux {T S : Monad (Type u)} (φ : T ⟶ S) (X : Type u)
     (s : ↥(Set.range (φ.app ↥(Set.range (φ.app X))))) :
-    S.μ.app X (S.map (↾Subtype.val : ↥(Set.range (φ.app X)) ⟶ S.obj X) s.1) ∈
+    S.μ.app X (S.map (↾Subtype.val : ↥(Set.range (φ.app X)) ⟶ S.obj X) s.val) ∈
       Set.range (φ.app X) := by
   rcases s with ⟨s, t, ht⟩
   let i : ↥(Set.range (φ.app X)) ⟶ S.obj X := ↾Subtype.val
-  let σ : ↥(Set.range (φ.app X)) ⟶ T.obj X := ↾fun y ↦ y.2.choose
+  let σ : ↥(Set.range (φ.app X)) ⟶ T.obj X := ↾fun y ↦ y.property.choose
   have hσ : σ ≫ φ.app X = i := by
     ext y
-    exact y.2.choose_spec
+    exact y.property.choose_spec
   refine ⟨T.μ.app X (T.map σ t), ?_⟩
   have hμ := types_congr_hom (φ.app_μ X) (T.map σ t)
   have hcomp := types_congr_hom (T.toFunctor.map_comp σ (φ.app X)) t
@@ -247,15 +249,15 @@ private lemma imageMonad_mu_mem_aux {T S : Monad (Type u)} (φ : T ⟶ S) (X : T
   toFunctor :=
     { obj X := ↥(Set.range (φ.app X))
       map {X Y} f := ↾fun s ↦
-        ⟨S.map f s.1, by
+        ⟨S.map f s.val, by
           rcases s with ⟨_, t, rfl⟩
           exact ⟨T.map f t, types_congr_hom (φ.toNatTrans.naturality f) t⟩⟩
       map_id X := by
         ext s
-        exact types_congr_hom (S.toFunctor.map_id X) s.1
+        exact types_congr_hom (S.toFunctor.map_id X) s.val
       map_comp f g := by
         ext s
-        exact types_congr_hom (S.toFunctor.map_comp f g) s.1 }
+        exact types_congr_hom (S.toFunctor.map_comp f g) s.val }
   η :=
     { app X := ↾fun x ↦ ⟨S.η.app X x, T.η.app X x, types_congr_hom (φ.app_η X) x⟩
       naturality _ _ f := by
@@ -263,60 +265,60 @@ private lemma imageMonad_mu_mem_aux {T S : Monad (Type u)} (φ : T ⟶ S) (X : T
         exact types_congr_hom (S.η.naturality f) x }
   μ :=
     { app X := ↾fun s ↦
-        ⟨S.μ.app X (S.map (↾Subtype.val : ↥(Set.range (φ.app X)) ⟶ S.obj X) s.1), by
+        ⟨S.μ.app X (S.map (↾Subtype.val : ↥(Set.range (φ.app X)) ⟶ S.obj X) s.val), by
           exact imageMonad_mu_mem_aux φ X s⟩
       naturality X Y f := by
         ext s
         let iX : ↥(Set.range (φ.app X)) ⟶ S.obj X := ↾Subtype.val
         let iY : ↥(Set.range (φ.app Y)) ⟶ S.obj Y := ↾Subtype.val
         let m : ↥(Set.range (φ.app X)) ⟶ ↥(Set.range (φ.app Y)) :=
-          ↾fun y ↦ ⟨S.map f y.1, by
+          ↾fun y ↦ ⟨S.map f y.val, by
             rcases y with ⟨_, t, rfl⟩
             exact ⟨T.map f t, types_congr_hom (φ.toNatTrans.naturality f) t⟩⟩
         have hsq : m ≫ iY = iX ≫ S.map f := rfl
-        have h1 := types_congr_hom (S.toFunctor.map_comp m iY) s.1
-        have h2 := types_congr_hom (S.toFunctor.map_comp iX (S.map f)) s.1
-        have h3 := types_congr_hom (S.μ.naturality f) (S.map iX s.1)
-        change S.μ.app Y (S.map iY (S.map m s.1)) = S.map f (S.μ.app X (S.map iX s.1))
+        have h1 := types_congr_hom (S.toFunctor.map_comp m iY) s.val
+        have h2 := types_congr_hom (S.toFunctor.map_comp iX (S.map f)) s.val
+        have h3 := types_congr_hom (S.μ.naturality f) (S.map iX s.val)
+        change S.μ.app Y (S.map iY (S.map m s.val)) = S.map f (S.μ.app X (S.map iX s.val))
         calc
-          S.μ.app Y (S.map iY (S.map m s.1))
-              = S.μ.app Y (S.map (m ≫ iY) s.1) := congrArg (S.μ.app Y) h1.symm
-          _ = S.μ.app Y (S.map (iX ≫ S.map f) s.1) := by rw [hsq]
-          _ = S.μ.app Y (S.map (S.map f) (S.map iX s.1)) := congrArg (S.μ.app Y) h2
-          _ = S.map f (S.μ.app X (S.map iX s.1)) := h3 }
+          S.μ.app Y (S.map iY (S.map m s.val))
+              = S.μ.app Y (S.map (m ≫ iY) s.val) := congrArg (S.μ.app Y) h1.symm
+          _ = S.μ.app Y (S.map (iX ≫ S.map f) s.val) := by rw [hsq]
+          _ = S.μ.app Y (S.map (S.map f) (S.map iX s.val)) := congrArg (S.μ.app Y) h2
+          _ = S.map f (S.μ.app X (S.map iX s.val)) := h3 }
   assoc X := by
     ext w
     let i₁ : ↥(Set.range (φ.app X)) ⟶ S.obj X := ↾Subtype.val
     let i₂ : ↥(Set.range (φ.app ↥(Set.range (φ.app X)))) ⟶ S.obj ↥(Set.range (φ.app X)) :=
       ↾Subtype.val
     let μX : ↥(Set.range (φ.app ↥(Set.range (φ.app X)))) ⟶ ↥(Set.range (φ.app X)) :=
-      ↾fun s ↦ ⟨S.μ.app X (S.map i₁ s.1), imageMonad_mu_mem_aux φ X s⟩
+      ↾fun s ↦ ⟨S.μ.app X (S.map i₁ s.val), imageMonad_mu_mem_aux φ X s⟩
     -- Step 1: relate `μX ≫ i₁` to `S.μ.app X` via `i₂` and `S.map i₁`.
     have hμi : μX ≫ i₁ = i₂ ≫ S.map i₁ ≫ S.μ.app X := rfl
-    have h1 := types_congr_hom (S.toFunctor.map_comp μX i₁) w.1
-    have h2 := types_congr_hom (S.toFunctor.map_comp i₂ (S.map i₁ ≫ S.μ.app X)) w.1
-    have h3 := types_congr_hom (S.toFunctor.map_comp (S.map i₁) (S.μ.app X)) (S.map i₂ w.1)
-    have h4 := types_congr_hom (S.assoc X) (S.map (S.map i₁) (S.map i₂ w.1))
-    have h5 := types_congr_hom (S.μ.naturality i₁) (S.map i₂ w.1)
+    have h1 := types_congr_hom (S.toFunctor.map_comp μX i₁) w.val
+    have h2 := types_congr_hom (S.toFunctor.map_comp i₂ (S.map i₁ ≫ S.μ.app X)) w.val
+    have h3 := types_congr_hom (S.toFunctor.map_comp (S.map i₁) (S.μ.app X)) (S.map i₂ w.val)
+    have h4 := types_congr_hom (S.assoc X) (S.map (S.map i₁) (S.map i₂ w.val))
+    have h5 := types_congr_hom (S.μ.naturality i₁) (S.map i₂ w.val)
     -- Step 2: deduce associativity on the subtype from `S.assoc X` and naturality of `S.μ`.
-    change S.μ.app X (S.map i₁ (S.map μX w.1)) =
-      S.μ.app X (S.map i₁ (S.μ.app ↥(Set.range (φ.app X)) (S.map i₂ w.1)))
+    change S.μ.app X (S.map i₁ (S.map μX w.val)) =
+      S.μ.app X (S.map i₁ (S.μ.app ↥(Set.range (φ.app X)) (S.map i₂ w.val)))
     calc
-      S.μ.app X (S.map i₁ (S.map μX w.1))
-          = S.μ.app X (S.map (μX ≫ i₁) w.1) := congrArg (S.μ.app X) h1.symm
-      _ = S.μ.app X (S.map (i₂ ≫ S.map i₁ ≫ S.μ.app X) w.1) := by rw [hμi]
-      _ = S.μ.app X (S.map (S.map i₁ ≫ S.μ.app X) (S.map i₂ w.1)) := congrArg (S.μ.app X) h2
-      _ = S.μ.app X (S.map (S.μ.app X) (S.map (S.map i₁) (S.map i₂ w.1))) :=
+      S.μ.app X (S.map i₁ (S.map μX w.val))
+          = S.μ.app X (S.map (μX ≫ i₁) w.val) := congrArg (S.μ.app X) h1.symm
+      _ = S.μ.app X (S.map (i₂ ≫ S.map i₁ ≫ S.μ.app X) w.val) := by rw [hμi]
+      _ = S.μ.app X (S.map (S.map i₁ ≫ S.μ.app X) (S.map i₂ w.val)) := congrArg (S.μ.app X) h2
+      _ = S.μ.app X (S.map (S.μ.app X) (S.map (S.map i₁) (S.map i₂ w.val))) :=
           congrArg (S.μ.app X) h3
-      _ = S.μ.app X (S.μ.app (S.obj X) (S.map (S.map i₁) (S.map i₂ w.1))) := h4
-      _ = S.μ.app X (S.map i₁ (S.μ.app ↥(Set.range (φ.app X)) (S.map i₂ w.1))) :=
+      _ = S.μ.app X (S.μ.app (S.obj X) (S.map (S.map i₁) (S.map i₂ w.val))) := h4
+      _ = S.μ.app X (S.map i₁ (S.μ.app ↥(Set.range (φ.app X)) (S.map i₂ w.val))) :=
           congrArg (S.μ.app X) h5
   left_unit X := by
     ext s
     let i : ↥(Set.range (φ.app X)) ⟶ S.obj X := ↾Subtype.val
     have hnat := types_congr_hom (S.η.naturality i) s
-    have hlu := types_congr_hom (S.left_unit X) s.1
-    change S.μ.app X (S.map i (S.η.app ↥(Set.range (φ.app X)) s)) = s.1
+    have hlu := types_congr_hom (S.left_unit X) s.val
+    change S.μ.app X (S.map i (S.η.app ↥(Set.range (φ.app X)) s)) = s.val
     exact (congrArg (S.μ.app X) hnat.symm).trans hlu
   right_unit X := by
     ext s
@@ -324,14 +326,14 @@ private lemma imageMonad_mu_mem_aux {T S : Monad (Type u)} (φ : T ⟶ S) (X : T
     let ηX : X ⟶ ↥(Set.range (φ.app X)) :=
       ↾fun x ↦ ⟨S.η.app X x, T.η.app X x, types_congr_hom (φ.app_η X) x⟩
     have hηi : ηX ≫ i = S.η.app X := rfl
-    have hcomp := types_congr_hom (S.toFunctor.map_comp ηX i) s.1
-    have hru := types_congr_hom (S.right_unit X) s.1
-    change S.μ.app X (S.map i (S.map ηX s.1)) = s.1
+    have hcomp := types_congr_hom (S.toFunctor.map_comp ηX i) s.val
+    have hru := types_congr_hom (S.right_unit X) s.val
+    change S.μ.app X (S.map i (S.map ηX s.val)) = s.val
     calc
-      S.μ.app X (S.map i (S.map ηX s.1))
-          = S.μ.app X (S.map (ηX ≫ i) s.1) := congrArg (S.μ.app X) hcomp.symm
-      _ = S.μ.app X (S.map (S.η.app X) s.1) := by rw [hηi]
-      _ = s.1 := hru
+      S.μ.app X (S.map i (S.map ηX s.val))
+          = S.μ.app X (S.map (ηX ≫ i) s.val) := congrArg (S.μ.app X) hcomp.symm
+      _ = S.μ.app X (S.map (S.η.app X) s.val) := by rw [hηi]
+      _ = s.val := hru
 
 /-- Object action of `imageMonad φ` at `X`. -/
 @[simp, grind =] lemma imageMonad_obj {T S : Monad (Type u)} (φ : T ⟶ S) (X : Type u) :
@@ -340,17 +342,17 @@ private lemma imageMonad_mu_mem_aux {T S : Monad (Type u)} (φ : T ⟶ S) (X : T
 /-- Underlying value of `(imageMonad φ).map f s`. -/
 @[simp, grind =] lemma imageMonad_map_apply_val {T S : Monad (Type u)} (φ : T ⟶ S)
     {X Y : Type u} (f : X ⟶ Y) (s : ↥(Set.range (φ.app X))) :
-    (dsimp% (imageMonad φ).map f s).1 = S.map f s.1 := rfl
+    (dsimp% (imageMonad φ).map f s).val = S.map f s.val := rfl
 
 /-- Underlying value of `(imageMonad φ).η.app X x`. -/
 @[simp, grind =] lemma imageMonad_η_app_apply_val {T S : Monad (Type u)} (φ : T ⟶ S)
-    (X : Type u) (x : X) : (dsimp% (imageMonad φ).η.app X x).1 = S.η.app X x := rfl
+    (X : Type u) (x : X) : (dsimp% (imageMonad φ).η.app X x).val = S.η.app X x := rfl
 
 /-- Underlying value of `(imageMonad φ).μ.app X s`. -/
 @[simp, grind =] lemma imageMonad_μ_app_apply_val {T S : Monad (Type u)} (φ : T ⟶ S)
     (X : Type u) (s : ↥(Set.range (φ.app ↥(Set.range (φ.app X))))) :
-    (dsimp% (imageMonad φ).μ.app X s).1 =
-      S.μ.app X (S.map (↾Subtype.val : ↥(Set.range (φ.app X)) ⟶ S.obj X) s.1) := rfl
+    (dsimp% (imageMonad φ).μ.app X s).val =
+      S.μ.app X (S.map (↾Subtype.val : ↥(Set.range (φ.app X)) ⟶ S.obj X) s.val) := rfl
 
 /-- The quotient factor `T ⟶ imageMonad φ` of a monad morphism `φ : T ⟶ S` on `Type u`. -/
 @[expose] def imageMonadFactor {T S : Monad (Type u)} (φ : T ⟶ S) : T ⟶ imageMonad φ where
@@ -385,7 +387,7 @@ private lemma imageMonad_mu_mem_aux {T S : Monad (Type u)} (φ : T ⟶ S) (X : T
 
 /-- Underlying value of `(imageMonadFactor φ).app X t`. -/
 @[simp, grind =] lemma imageMonadFactor_app_apply_val {T S : Monad (Type u)} (φ : T ⟶ S)
-    (X : Type u) (t : T.obj X) : (dsimp% (imageMonadFactor φ).app X t).1 = φ.app X t := rfl
+    (X : Type u) (t : T.obj X) : (dsimp% (imageMonadFactor φ).app X t).val = φ.app X t := rfl
 
 /-- `imageMonadFactor φ : T ⟶ imageMonad φ` is a quotient monad morphism. -/
 theorem isQuotientMonadHom_imageMonadFactor {T S : Monad (Type u)} (φ : T ⟶ S) :
@@ -402,7 +404,7 @@ theorem isQuotientMonadHom_imageMonadFactor {T S : Monad (Type u)} (φ : T ⟶ S
 /-- Componentwise evaluation of `imageMonadIncl φ` at `X` and `s : ↥(Set.range (φ.app X))`. -/
 @[simp, grind =] lemma imageMonadIncl_app_apply {T S : Monad (Type u)} (φ : T ⟶ S)
     (X : Type u) (s : ↥(Set.range (φ.app X))) :
-    (dsimp% (imageMonadIncl φ).app X s) = s.1 := rfl
+    (dsimp% (imageMonadIncl φ).app X s) = s.val := rfl
 
 /-- Every component `(imageMonadIncl φ).app X` is injective. -/
 theorem imageMonadIncl_injective {T S : Monad (Type u)} (φ : T ⟶ S) (X : Type u) :

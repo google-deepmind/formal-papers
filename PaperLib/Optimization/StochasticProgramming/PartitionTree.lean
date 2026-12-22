@@ -39,6 +39,12 @@ optimization:
   `Optimization.PartTree.treeEpiEval_eq_sum_leaves`.
 - `Optimization.exists_nontrivial_partTree_leaf_sum`,
   `Optimization.exists_multiway_partTree_leaf_sum`.
+
+## References
+
+* Samuel Affar, Hugh Medal, *A Successive Refinement Algorithm for Tri-Level Stochastic
+  Defender-Attacker Problems with Decision-Dependent Probability Distributions*,
+  arXiv:2409.08385 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

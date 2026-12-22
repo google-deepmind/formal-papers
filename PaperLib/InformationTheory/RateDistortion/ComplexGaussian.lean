@@ -6,10 +6,10 @@ public import Mathlib.Analysis.Matrix.Spectrum
 public import TauCeti.Analysis.Complex.Euclidean.Space
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Basic
 
+import PaperLib.InformationTheory.RateDistortion.GaussianExt
 import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 import Mathlib.Probability.Distributions.Gaussian.Multivariate
-import TauCeti.InformationTheory.KullbackLeibler.ChainRule
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Affine
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Moments
 
@@ -17,15 +17,26 @@ import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Moments
 # Proper Complex Gaussian Rate-Distortion and Distortion-Rate Theorems
 
 This module establishes the coordinate-splitting factorization of diagonal proper complex Gaussian
-laws and proves the exact closed-form information rate-distortion and distortion-rate theorems for
-arbitrary proper complex Gaussian vectors under squared Euclidean distortion via unitary spectral
-diagonalization and reverse water-filling over the Hermitian covariance eigenvalues.
+laws, the canonical unitary-diagonalized backward Gaussian test-channel coupling achieving the
+reverse water-filling rate-distortion curve, and the exact closed-form information rate-distortion
+and distortion-rate theorems for arbitrary proper complex Gaussian vectors under squared Euclidean
+distortion.
 
 ## Main declarations
 
 - `InformationTheory.properComplexGaussianMeasure_diagonal_eq_pi`: diagonal proper complex
   Gaussian laws split into independent real and imaginary Gaussian coordinates with variance
   `lam i / 2`.
+- `InformationTheory.properComplexGaussianBackwardCoupling`,
+  `InformationTheory.properComplexGaussianBackwardCoupling_def`,
+  `InformationTheory.isProbabilityMeasure_properComplexGaussianBackwardCoupling`,
+  `InformationTheory.fst_properComplexGaussianBackwardCoupling`,
+  `InformationTheory.integrable_sq_sub_properComplexGaussianBackwardCoupling`,
+  `InformationTheory.integral_sq_sub_properComplexGaussianBackwardCoupling`,
+  `InformationTheory.mutualInfo_properComplexGaussianBackwardCoupling_zero_cov`,
+  `InformationTheory.mutualInfo_properComplexGaussianBackwardCoupling`:
+  canonical backward Gaussian test-channel coupling and its exact marginal, expected squared
+  Euclidean distortion, and mutual information.
 - `InformationTheory.infoRateDistortion_properComplexGaussianMeasure`: for any mean `m : ι → ℂ`,
   positive semidefinite Hermitian covariance `C : Matrix ι ι ℂ`, and `Dq > 0`,
   `infoRateDistortion (properComplexGaussianMeasure m C) (fun x y ↦ ∑ i, ‖x i - y i‖ ^ 2) Dq`
@@ -35,6 +46,12 @@ diagonalization and reverse water-filling over the Hermitian covariance eigenval
 - `InformationTheory.infoDistortionRate_properComplexGaussianMeasure`: for any `R ≥ 0` (in nats),
   `infoDistortionRate (properComplexGaussianMeasure m C) (fun x y ↦ ∑ i, ‖x i - y i‖ ^ 2) R`
   equals `gaussianDistortionRate hC.isHermitian.eigenvalues (R / Real.log 2)`.
+
+## References
+
+* Mahdi Barzegar Khalilsarai, Yi Song, Tianyu Yang, Giuseppe Caire, *FDD Massive MIMO Channel
+  Training Optimal Rate Distortion Bounds and the Efficiency of one-shot Schemes*,
+  arXiv:2207.10591 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -114,15 +131,6 @@ theorem properComplexGaussianMeasure_diagonal_eq_pi {ι : Type*} [Fintype ι] [D
     rfl
   rw [hcomp, hpi, hmarg]
 
-private def realPairEquivComplex : (ℝ × ℝ) ≃ᵐ ℂ where
-  toEquiv :=
-    { toFun := fun p ↦ ⟨p.1, p.2⟩
-      invFun := fun z ↦ (z.re, z.im)
-      left_inv := fun _ ↦ rfl
-      right_inv := fun _ ↦ rfl }
-  measurable_toFun := Complex.equivRealProdCLM.symm.continuous.measurable
-  measurable_invFun := Complex.equivRealProdCLM.continuous.measurable
-
 private def piProdEquiv {ι : Type*} (α β : ι → Type*) :
     (∀ i, α i × β i) ≃ ((∀ i, α i) × (∀ i, β i)) where
   toFun f := (fun i ↦ (f i).1, fun i ↦ (f i).2)
@@ -142,17 +150,6 @@ private def piProdMeasurableEquiv {ι : Type*} (α β : ι → Type*)
       ((measurable_pi_apply i).comp measurable_fst).prodMk
         ((measurable_pi_apply i).comp measurable_snd)
 
-private def prodProdProdCommMeasurableEquiv (X₁ X₂ Y₁ Y₂ : Type*)
-    [MeasurableSpace X₁] [MeasurableSpace X₂] [MeasurableSpace Y₁] [MeasurableSpace Y₂] :
-    ((X₁ × Y₁) × (X₂ × Y₂)) ≃ᵐ ((X₁ × X₂) × (Y₁ × Y₂)) where
-  toEquiv := Equiv.prodProdProdComm X₁ Y₁ X₂ Y₂
-  measurable_toFun :=
-    ((measurable_fst.comp measurable_fst).prodMk (measurable_fst.comp measurable_snd)).prodMk
-      ((measurable_snd.comp measurable_fst).prodMk (measurable_snd.comp measurable_snd))
-  measurable_invFun :=
-    ((measurable_fst.comp measurable_fst).prodMk (measurable_fst.comp measurable_snd)).prodMk
-      ((measurable_snd.comp measurable_fst).prodMk (measurable_snd.comp measurable_snd))
-
 private lemma pi_map_eval_fun.{u, v} {ι : Type u} [Fintype ι] {X Y : ι → Type v}
     [∀ i, MeasurableSpace (X i)] [∀ i, MeasurableSpace (Y i)]
     (μ : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (μ i)]
@@ -169,60 +166,6 @@ private lemma pi_map_eval_fun.{u, v} {ι : Type u} [Fintype ι] {X Y : ι → Ty
   rw [hpre, Measure.pi_pi]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
   rw [Measure.map_apply (hg i) (hs i)]
-
-private lemma properComplexGaussianMeasure_diagonal_eq_pi_complex {ι : Type*} [Fintype ι]
-    [DecidableEq ι] {lam : ι → ℝ} (hlam : ∀ i, 0 ≤ lam i) :
-    TauCeti.Probability.properComplexGaussianMeasure (0 : ι → ℂ)
-        (Matrix.diagonal fun i ↦ (lam i : ℂ)) =
-      Measure.pi fun i ↦
-        ((gaussianReal 0 (lam i / 2).toNNReal).prod
-          (gaussianReal 0 (lam i / 2).toNNReal)).map realPairEquivComplex := by
-  let ν : ι → Measure ℂ := fun i ↦
-    ((gaussianReal 0 (lam i / 2).toNNReal).prod
-      (gaussianReal 0 (lam i / 2).toNNReal)).map realPairEquivComplex
-  have hν_prob : ∀ i, IsProbabilityMeasure (ν i) := fun _ ↦ inferInstance
-  let e : (ι → ℂ) ≃ᵐ (ι ⊕ ι → ℝ) := (TauCeti.complexToRealPi ι).toHomeomorph.toMeasurableEquiv
-  have he_coe : (e : (ι → ℂ) → (ι ⊕ ι → ℝ)) = TauCeti.complexToRealPi ι := rfl
-  let ν_ri : ι ⊕ ι → Measure ℝ :=
-    Sum.elim (fun i ↦ gaussianReal 0 (lam i / 2).toNNReal)
-      (fun i ↦ gaussianReal 0 (lam i / 2).toNNReal)
-  have hν_ri : ∀ k, IsProbabilityMeasure (ν_ri k) := by
-    rintro (i | i) <;> dsimp [ν_ri] <;> infer_instance
-  have hmap_ν : (Measure.pi ν).map (TauCeti.complexToRealPi ι) = Measure.pi ν_ri := by
-    refine (Measure.pi_eq fun s hs ↦ ?_).symm
-    rw [Measure.map_apply (TauCeti.complexToRealPi ι).continuous.measurable
-      (MeasurableSet.univ_pi hs)]
-    have hpre : (TauCeti.complexToRealPi ι) ⁻¹' Set.pi Set.univ s =
-        Set.pi Set.univ fun i : ι ↦
-          realPairEquivComplex.symm ⁻¹' (s (Sum.inl i) ×ˢ s (Sum.inr i)) := by
-      ext z
-      simp only [Set.mem_preimage, Set.mem_univ_pi, Set.mem_prod, TauCeti.complexToRealPi_apply]
-      exact ⟨fun h i ↦ ⟨h (Sum.inl i), h (Sum.inr i)⟩, fun h k ↦ by
-        rcases k with i | i
-        · exact (h i).1
-        · exact (h i).2⟩
-    rw [hpre, Measure.pi_pi]
-    have hterm : ∀ i : ι,
-        ν i (realPairEquivComplex.symm ⁻¹' (s (Sum.inl i) ×ˢ s (Sum.inr i))) =
-          gaussianReal 0 (lam i / 2).toNNReal (s (Sum.inl i)) *
-            gaussianReal 0 (lam i / 2).toNNReal (s (Sum.inr i)) := fun i ↦ by
-      dsimp only [ν]
-      rw [Measure.map_apply realPairEquivComplex.measurable
-        ((hs (Sum.inl i)).prod (hs (Sum.inr i)) |>.preimage realPairEquivComplex.symm.measurable),
-        show realPairEquivComplex ⁻¹' (realPairEquivComplex.symm ⁻¹'
-          (s (Sum.inl i) ×ˢ s (Sum.inr i))) = s (Sum.inl i) ×ˢ s (Sum.inr i) by
-          ext p; simp,
-        Measure.prod_prod]
-    simp_rw [hterm]
-    rw [Finset.prod_mul_distrib, Fintype.prod_sum_type]
-    rfl
-  have hmap_eq :
-      (TauCeti.Probability.properComplexGaussianMeasure (0 : ι → ℂ)
-          (Matrix.diagonal fun i ↦ (lam i : ℂ))).map e = (Measure.pi ν).map e := by
-    rw [he_coe, properComplexGaussianMeasure_diagonal_eq_pi hlam, hmap_ν]
-  have h1 := congrArg (Measure.map e.symm) hmap_eq
-  rw [MeasurableEquiv.map_symm_map, MeasurableEquiv.map_symm_map] at h1
-  exact h1
 
 private lemma klDiv_map_measurableEquiv {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
     (μ ν : Measure X) [IsFiniteMeasure μ] [IsFiniteMeasure ν] (e : X ≃ᵐ Y) :
@@ -246,45 +189,6 @@ private lemma mutualInfo_map_measurableEquiv {X₁ X₂ Y₁ Y₂ : Type*}
   rw [mutualInfo_def, mutualInfo_def, hfst, hsnd,
     Measure.map_prod_map _ _ e₁.measurable e₂.measurable]
   exact klDiv_map_measurableEquiv ρ (ρ.fst.prod ρ.snd) (e₁.prodCongr e₂)
-
-private lemma prod_prod_eq_map_prodProdProdComm (X₁ X₂ Y₁ Y₂ : Type*)
-    [MeasurableSpace X₁] [MeasurableSpace X₂] [MeasurableSpace Y₁] [MeasurableSpace Y₂]
-    (P₁ : Measure X₁) (P₂ : Measure X₂) (Q₁ : Measure Y₁) (Q₂ : Measure Y₂)
-    [IsProbabilityMeasure P₂] [IsProbabilityMeasure Q₁] [IsProbabilityMeasure Q₂] :
-    (P₁.prod P₂).prod (Q₁.prod Q₂) =
-      ((P₁.prod Q₁).prod (P₂.prod Q₂)).map (prodProdProdCommMeasurableEquiv X₁ X₂ Y₁ Y₂) := by
-  let σ := prodProdProdCommMeasurableEquiv X₁ X₂ Y₁ Y₂
-  refine Measure.ext_of_lintegral _ fun f hf ↦ ?_
-  have hlhs :
-      ∫⁻ p, f p ∂((P₁.prod P₂).prod (Q₁.prod Q₂)) =
-        ∫⁻ x₁, ∫⁻ x₂, ∫⁻ y₁, ∫⁻ y₂, f ((x₁, x₂), (y₁, y₂)) ∂Q₂ ∂Q₁ ∂P₂ ∂P₁ := by
-    rw [lintegral_prod _ hf.aemeasurable]
-    have hF₁ : Measurable fun x : X₁ × X₂ ↦ ∫⁻ y, f (x, y) ∂(Q₁.prod Q₂) :=
-      hf.lintegral_prod_right'
-    rw [lintegral_prod _ hF₁.aemeasurable]
-    refine lintegral_congr fun x₁ ↦ lintegral_congr fun x₂ ↦ ?_
-    exact lintegral_prod _ (hf.comp (measurable_const.prodMk measurable_id)).aemeasurable
-  have hrhs :
-      ∫⁻ p, f p ∂(((P₁.prod Q₁).prod (P₂.prod Q₂)).map σ) =
-        ∫⁻ x₁, ∫⁻ y₁, ∫⁻ x₂, ∫⁻ y₂, f ((x₁, x₂), (y₁, y₂)) ∂Q₂ ∂P₂ ∂Q₁ ∂P₁ := by
-    rw [lintegral_map hf σ.measurable]
-    have hfσ : Measurable (f ∘ σ) := hf.comp σ.measurable
-    change ∫⁻ a, (f ∘ σ) a ∂((P₁.prod Q₁).prod (P₂.prod Q₂)) = _
-    rw [lintegral_prod _ hfσ.aemeasurable]
-    have hG₁ : Measurable fun a : X₁ × Y₁ ↦ ∫⁻ b : X₂ × Y₂, (f ∘ σ) (a, b) ∂(P₂.prod Q₂) :=
-      hfσ.lintegral_prod_right'
-    rw [lintegral_prod _ hG₁.aemeasurable]
-    refine lintegral_congr fun x₁ ↦ lintegral_congr fun y₁ ↦ ?_
-    exact lintegral_prod _
-      (hfσ.comp (measurable_const.prodMk measurable_id)).aemeasurable
-  rw [hlhs, hrhs]
-  refine lintegral_congr fun x₁ ↦ ?_
-  have hswap : Measurable fun p : X₂ × Y₁ ↦ ∫⁻ y₂, f ((x₁, p.1), (p.2, y₂)) ∂Q₂ := by
-    have hg : Measurable fun p : (X₂ × Y₁) × Y₂ ↦ f ((x₁, p.1.1), (p.1.2, p.2)) :=
-      hf.comp ((measurable_const.prodMk (measurable_fst.comp measurable_fst)).prodMk
-        ((measurable_snd.comp measurable_fst).prodMk measurable_snd))
-    exact hg.lintegral_prod_right'
-  exact lintegral_lintegral_swap hswap.aemeasurable
 
 private lemma coupling_transport_measurableEquiv {X₁ X₂ Y₁ Y₂ : Type*}
     [MeasurableSpace X₁] [MeasurableSpace X₂] [MeasurableSpace Y₁] [MeasurableSpace Y₂]
@@ -525,23 +429,9 @@ private lemma gaussianRateDistortion_eq_sum_pos {ι : Type*} [Fintype ι] [Nonem
   rw [max_mul_of_nonneg (0 : ℝ) _ (Real.log_pos one_lt_two).le, zero_mul, Real.logb,
     div_mul_cancel₀ _ (Real.log_pos one_lt_two).ne']
 
-private lemma exists_coupling_gaussianReal_le {v : ℝ≥0} (hv : v ≠ 0) {d : ℝ} (hd : 0 < d)
-    {η : ℝ} (hη : 0 < η) :
-    ∃ σ : Measure (ℝ × ℝ), IsProbabilityMeasure σ ∧ σ.fst = gaussianReal 0 v ∧
-      Integrable (fun p : ℝ × ℝ ↦ (p.1 - p.2) ^ 2) σ ∧
-      (∫ p : ℝ × ℝ, (p.1 - p.2) ^ 2 ∂σ) ≤ d ∧
-      mutualInfo σ ≤ ENNReal.ofReal (max 0 (2⁻¹ * Real.log ((v : ℝ) / d))) + ENNReal.ofReal η := by
-  have hlt : infoRateDistortion (gaussianReal 0 v) (fun x y : ℝ ↦ (x - y) ^ 2) d <
-      ENNReal.ofReal (max 0 (2⁻¹ * Real.log ((v : ℝ) / d))) + ENNReal.ofReal η := by
-    rw [infoRateDistortion_gaussianReal hv hd]
-    exact ENNReal.lt_add_right ENNReal.ofReal_ne_top (ENNReal.ofReal_pos.mpr hη).ne'
-  rw [infoRateDistortion_def] at hlt
-  obtain ⟨r, ⟨σ, hσ, hfst, hint, hle, rfl⟩, hr_lt⟩ := sInf_lt_iff.mp hlt
-  exact ⟨σ, hσ, hfst, hint, hle, hr_lt.le⟩
-
 private lemma sum_subtype_pos_eq {ι : Type*} [Fintype ι]
     {lam : ι → ℝ} (hlam : ∀ i, 0 ≤ lam i) (f : ℝ → ℝ) (hf0 : f 0 = 0) :
-    (∑ i : { i : ι // 0 < lam i }, f (lam i.1)) = ∑ i : ι, f (lam i) := by
+    (∑ i : { i : ι // 0 < lam i }, f (lam i.val)) = ∑ i : ι, f (lam i) := by
   classical
   rw [← Finset.sum_subtype (Finset.univ.filter fun i ↦ 0 < lam i)
     (fun i ↦ by simp) (fun i ↦ f (lam i)), Finset.sum_filter]
@@ -550,6 +440,495 @@ private lemma sum_subtype_pos_eq {ι : Type*} [Fintype ι]
   · rfl
   · have h0 : lam i = 0 := le_antisymm (not_lt.mp hi) (hlam i)
     rw [h0, hf0]
+
+private def unitaryMulVecEquiv {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (U : Matrix ι ι ℂ) (hU₁ : U * Uᴴ = 1) (hU₂ : Uᴴ * U = 1) : (ι → ℂ) ≃ᵐ (ι → ℂ) where
+  toFun z := U *ᵥ z
+  invFun z := Uᴴ *ᵥ z
+  left_inv z := by dsimp only; rw [Matrix.mulVec_mulVec, hU₂, Matrix.one_mulVec]
+  right_inv z := by dsimp only; rw [Matrix.mulVec_mulVec, hU₁, Matrix.one_mulVec]
+  measurable_toFun := (continuous_pi fun _ ↦ continuous_finsetSum Finset.univ fun j _ ↦
+    continuous_const.mul (continuous_apply j)).measurable
+  measurable_invFun := (continuous_pi fun _ ↦ continuous_finsetSum Finset.univ fun j _ ↦
+    continuous_const.mul (continuous_apply j)).measurable
+
+private lemma continuous_backwardPush {ι : Type*} [Fintype ι] (U : Matrix ι ι ℂ) :
+    Continuous (fun z : (ι ⊕ ι) → ℂ ↦
+      (U *ᵥ (fun i ↦ z (Sum.inl i) + z (Sum.inr i)), U *ᵥ (fun i ↦ z (Sum.inl i)))) := by
+  refine Continuous.prodMk ?_ ?_
+  · exact continuous_pi fun _ ↦ continuous_finsetSum Finset.univ fun j _ ↦
+      continuous_const.mul ((continuous_apply (Sum.inl j)).add (continuous_apply (Sum.inr j)))
+  · exact continuous_pi fun _ ↦ continuous_finsetSum Finset.univ fun j _ ↦
+      continuous_const.mul (continuous_apply (Sum.inl j))
+
+private lemma continuous_diagBackwardPush {ι : Type*} :
+    Continuous (fun z : (ι ⊕ ι) → ℂ ↦
+      (fun i : ι ↦ z (Sum.inl i) + z (Sum.inr i), fun i : ι ↦ z (Sum.inl i))) :=
+  (continuous_pi fun i ↦ (continuous_apply (Sum.inl i)).add (continuous_apply (Sum.inr i))).prodMk
+    (continuous_pi fun i ↦ continuous_apply (Sum.inl i))
+
+private lemma posSemidef_backwardBlockCov {ι : Type*} [DecidableEq ι]
+    (lam : ι → ℝ) (γ : ℝ) :
+    (Matrix.diagonal (Sum.elim
+      (fun i ↦ ((max 0 (lam i - γ) : ℝ) : ℂ))
+      (fun i ↦ ((min (max 0 γ) (max 0 (lam i)) : ℝ) : ℂ)))).PosSemidef := by
+  refine Matrix.PosSemidef.diagonal fun s ↦ ?_
+  rcases s with i | i
+  · exact Complex.zero_le_real.mpr (le_max_left 0 _)
+  · exact Complex.zero_le_real.mpr (le_min (le_max_left 0 _) (le_max_left 0 _))
+
+private def diagonalBackwardCoupling {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (lam : ι → ℝ) (γ : ℝ) : Measure ((ι → ℂ) × (ι → ℂ)) :=
+  (TauCeti.Probability.properComplexGaussianMeasure 0
+    (Matrix.diagonal (Sum.elim
+      (fun i ↦ ((max 0 (lam i - γ) : ℝ) : ℂ))
+      (fun i ↦ ((min (max 0 γ) (max 0 (lam i)) : ℝ) : ℂ))))).map
+    (fun z ↦ (fun i ↦ z (Sum.inl i) + z (Sum.inr i), fun i ↦ z (Sum.inl i)))
+
+private lemma isProbabilityMeasure_diagonalBackwardCoupling {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (lam : ι → ℝ) (γ : ℝ) : IsProbabilityMeasure (diagonalBackwardCoupling lam γ) :=
+  (Measure.isProbabilityMeasure_map_iff continuous_diagBackwardPush.measurable.aemeasurable).mpr
+    inferInstance
+
+private lemma fst_diagonalBackwardCoupling {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {lam : ι → ℝ} (hlam : ∀ i, 0 ≤ lam i) {γ : ℝ} (hγ : 0 ≤ γ) :
+    (diagonalBackwardCoupling lam γ).fst =
+      TauCeti.Probability.properComplexGaussianMeasure 0
+        (Matrix.diagonal fun i ↦ (lam i : ℂ)) := by
+  let C_big : Matrix (ι ⊕ ι) (ι ⊕ ι) ℂ := Matrix.diagonal (Sum.elim
+    (fun i ↦ ((max 0 (lam i - γ) : ℝ) : ℂ))
+    (fun i ↦ ((min (max 0 γ) (max 0 (lam i)) : ℝ) : ℂ)))
+  let L_fst : Matrix ι (ι ⊕ ι) ℂ :=
+    fun i s ↦ Sum.elim ((1 : Matrix ι ι ℂ) i) ((1 : Matrix ι ι ℂ) i) s
+  have hL_fst : ∀ z : (ι ⊕ ι) → ℂ, (fun i ↦ z (Sum.inl i) + z (Sum.inr i)) = L_fst *ᵥ z := by
+    intro z; ext i
+    simp [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, L_fst, Matrix.one_apply]
+  have hcov : L_fst * C_big * L_fstᴴ = Matrix.diagonal fun i ↦ (lam i : ℂ) := by
+    have hsum : ∀ k : ι,
+        ((max 0 (lam k - γ) : ℝ) : ℂ) + ((min (max 0 γ) (max 0 (lam k)) : ℝ) : ℂ) =
+          (lam k : ℂ) := fun k ↦ by
+      rw [← Complex.ofReal_add]; congr 1
+      rw [max_eq_right hγ, max_eq_right (hlam k)]
+      rcases le_or_gt (lam k) γ with hle | hlt
+      · rw [max_eq_left (sub_nonpos.mpr hle), min_eq_right hle, zero_add]
+      · rw [max_eq_right (sub_nonneg.mpr hlt.le), min_eq_left hlt.le]; ring
+    have hLC : ∀ i s, (L_fst * C_big) i s = L_fst i s *
+        Sum.elim (fun k ↦ ((max 0 (lam k - γ) : ℝ) : ℂ))
+          (fun k ↦ ((min (max 0 γ) (max 0 (lam k)) : ℝ) : ℂ)) s := fun i s ↦ by
+      simp [C_big, Matrix.mul_apply, Matrix.diagonal_apply]
+    ext i j
+    rw [Matrix.mul_apply, Fintype.sum_sum_type]
+    simp only [hLC, Matrix.conjTranspose_apply]
+    simp only [L_fst, Matrix.diagonal_apply, Matrix.one_apply, Sum.elim_inl, Sum.elim_inr]
+    by_cases hij : i = j
+    · subst hij; simpa using hsum i
+    · simp [hij]
+  rw [diagonalBackwardCoupling, Measure.fst,
+    Measure.map_map measurable_fst continuous_diagBackwardPush.measurable]
+  change (TauCeti.Probability.properComplexGaussianMeasure 0 C_big).map
+    (fun z ↦ fun i ↦ z (Sum.inl i) + z (Sum.inr i)) = _
+  rw [show (fun z : (ι ⊕ ι) → ℂ ↦ fun i ↦ z (Sum.inl i) + z (Sum.inr i)) =
+      (fun z ↦ L_fst *ᵥ z) from funext hL_fst, ← hcov]
+  have haff := TauCeti.Probability.map_affine_properComplexGaussianMeasure (0 : (ι ⊕ ι) → ℂ)
+    (posSemidef_backwardBlockCov lam γ) L_fst 0
+  simpa only [Matrix.mulVec_zero, add_zero] using haff
+
+private lemma integrable_sq_sub_diagonalBackwardCoupling {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (lam : ι → ℝ) (γ : ℝ) :
+    Integrable (fun p : (ι → ℂ) × (ι → ℂ) ↦ ∑ i : ι, ‖p.1 i - p.2 i‖ ^ 2)
+      (diagonalBackwardCoupling lam γ) := by
+  let C_big : Matrix (ι ⊕ ι) (ι ⊕ ι) ℂ := Matrix.diagonal (Sum.elim
+    (fun i ↦ ((max 0 (lam i - γ) : ℝ) : ℂ))
+    (fun i ↦ ((min (max 0 γ) (max 0 (lam i)) : ℝ) : ℂ)))
+  rw [diagonalBackwardCoupling, integrable_map_measure (by fun_prop)
+    continuous_diagBackwardPush.measurable.aemeasurable]
+  have hpt : (fun z : (ι ⊕ ι) → ℂ ↦
+        ∑ i : ι, ‖(z (Sum.inl i) + z (Sum.inr i)) - z (Sum.inl i)‖ ^ 2) =
+      fun z ↦ ∑ i : ι, ‖z (Sum.inr i) - (0 : (ι ⊕ ι) → ℂ) (Sum.inr i)‖ ^ 2 := by
+    ext z; simp
+  change Integrable (fun z : (ι ⊕ ι) → ℂ ↦
+      ∑ i : ι, ‖(z (Sum.inl i) + z (Sum.inr i)) - z (Sum.inl i)‖ ^ 2) _
+  rw [hpt]
+  exact integrable_finsetSum Finset.univ fun i _ ↦
+    TauCeti.Probability.integrable_norm_sq_sub_eval_properComplexGaussianMeasure 0 C_big (Sum.inr i)
+
+private lemma integral_sq_sub_diagonalBackwardCoupling {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {lam : ι → ℝ} (hlam : ∀ i, 0 ≤ lam i) (γ : ℝ) :
+    ∫ p : (ι → ℂ) × (ι → ℂ), ∑ i : ι, ‖p.1 i - p.2 i‖ ^ 2 ∂diagonalBackwardCoupling lam γ =
+      ∑ i : ι, min (max 0 γ) (lam i) := by
+  let C_big : Matrix (ι ⊕ ι) (ι ⊕ ι) ℂ := Matrix.diagonal (Sum.elim
+    (fun i ↦ ((max 0 (lam i - γ) : ℝ) : ℂ))
+    (fun i ↦ ((min (max 0 γ) (max 0 (lam i)) : ℝ) : ℂ)))
+  have hC_big : C_big.PosSemidef := posSemidef_backwardBlockCov lam γ
+  rw [diagonalBackwardCoupling, integral_map continuous_diagBackwardPush.measurable.aemeasurable
+    (by fun_prop)]
+  have hpt : (fun z : (ι ⊕ ι) → ℂ ↦
+        ∑ i : ι, ‖(z (Sum.inl i) + z (Sum.inr i)) - z (Sum.inl i)‖ ^ 2) =
+      fun z ↦ ∑ i : ι, ‖z (Sum.inr i) - (0 : (ι ⊕ ι) → ℂ) (Sum.inr i)‖ ^ 2 := by
+    ext z; simp
+  change ∫ z : (ι ⊕ ι) → ℂ,
+      ∑ i : ι, ‖(z (Sum.inl i) + z (Sum.inr i)) - z (Sum.inl i)‖ ^ 2 ∂_ = _
+  rw [hpt, integral_finsetSum Finset.univ fun i _ ↦
+    TauCeti.Probability.integrable_norm_sq_sub_eval_properComplexGaussianMeasure 0 C_big
+      (Sum.inr i)]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [TauCeti.Probability.integral_norm_sq_sub_eval_properComplexGaussianMeasure 0 hC_big
+    (Sum.inr i)]
+  simp [C_big, max_eq_right (hlam i)]
+
+private def splitPairEquiv (ι : Type*) : (((ι ⊕ ι) ⊕ (ι ⊕ ι)) → ℝ) ≃ᵐ (ι ⊕ ι → ℝ × ℝ) where
+  toFun u := Sum.elim
+    (fun i ↦ (u (Sum.inl (Sum.inl i)), u (Sum.inl (Sum.inr i))))
+    (fun i ↦ (u (Sum.inr (Sum.inl i)), u (Sum.inr (Sum.inr i))))
+  invFun f := Sum.elim
+    (Sum.elim (fun i ↦ (f (Sum.inl i)).1) (fun i ↦ (f (Sum.inl i)).2))
+    (Sum.elim (fun i ↦ (f (Sum.inr i)).1) (fun i ↦ (f (Sum.inr i)).2))
+  left_inv u := by ext s; rcases s with (i | i) | (i | i) <;> rfl
+  right_inv f := by funext k; rcases k with i | i <;> rfl
+  measurable_toFun := measurable_pi_iff.mpr fun k ↦ by
+    rcases k with i | i <;> exact (measurable_pi_apply _).prodMk (measurable_pi_apply _)
+  measurable_invFun := measurable_pi_iff.mpr fun s ↦ by
+    rcases s with (i | i) | (i | i)
+    · exact measurable_fst.comp (measurable_pi_apply (Sum.inl i))
+    · exact measurable_snd.comp (measurable_pi_apply (Sum.inl i))
+    · exact measurable_fst.comp (measurable_pi_apply (Sum.inr i))
+    · exact measurable_snd.comp (measurable_pi_apply (Sum.inr i))
+
+private lemma mutualInfo_diagonalBackwardCoupling {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {lam : ι → ℝ} (hlam : ∀ i, 0 ≤ lam i) {γ : ℝ} (hγ : 0 < γ) :
+    mutualInfo (diagonalBackwardCoupling lam γ) =
+      ENNReal.ofReal (reverseWaterfillRate lam γ * Real.log 2) := by
+  have _ : IsProbabilityMeasure (diagonalBackwardCoupling lam γ) :=
+    isProbabilityMeasure_diagonalBackwardCoupling lam γ
+  let a : ι → ℝ := fun i ↦ max 0 (lam i - γ)
+  let b : ι → ℝ := fun i ↦ min (max 0 γ) (max 0 (lam i))
+  have ha : ∀ i, 0 ≤ a i := fun i ↦ le_max_left 0 _
+  have hb : ∀ i, 0 ≤ b i := fun i ↦ le_min (le_max_left 0 _) (le_max_left 0 _)
+  let ab : ι ⊕ ι → ℝ := Sum.elim a b
+  have hab : ∀ s, 0 ≤ ab s := by
+    rintro (i | i)
+    · exact ha i
+    · exact hb i
+  let μ₁ : ι ⊕ ι → Measure ℝ := Sum.elim
+    (fun i ↦ gaussianReal 0 (a i / 2).toNNReal) (fun i ↦ gaussianReal 0 (a i / 2).toNNReal)
+  let μ₂ : ι ⊕ ι → Measure ℝ := Sum.elim
+    (fun i ↦ gaussianReal 0 (b i / 2).toNNReal) (fun i ↦ gaussianReal 0 (b i / 2).toNNReal)
+  have hμ₁ : ∀ k, IsProbabilityMeasure (μ₁ k) := by rintro (i | i) <;> dsimp [μ₁] <;> infer_instance
+  have hμ₂ : ∀ k, IsProbabilityMeasure (μ₂ k) := by rintro (i | i) <;> dsimp [μ₂] <;> infer_instance
+  let σ : ι ⊕ ι → Measure (ℝ × ℝ) := fun k ↦
+    ((μ₁ k).prod (μ₂ k)).map fun p : ℝ × ℝ ↦ (p.1 + p.2, p.1)
+  have hadd_meas : Measurable fun p : ℝ × ℝ ↦ (p.1 + p.2, p.1) := by fun_prop
+  have hσ : ∀ k, IsProbabilityMeasure (σ k) := fun k ↦
+    (Measure.isProbabilityMeasure_map_iff hadd_meas.aemeasurable).mpr inferInstance
+  let eC : (ι → ℂ) ≃ᵐ (ι ⊕ ι → ℝ) := (TauCeti.complexToRealPi ι).toHomeomorph.toMeasurableEquiv
+  let eP := piProdMeasurableEquiv (fun _ : ι ⊕ ι ↦ ℝ) (fun _ : ι ⊕ ι ↦ ℝ)
+  let ν_full : (ι ⊕ ι) ⊕ (ι ⊕ ι) → Measure ℝ :=
+    Sum.elim (fun s ↦ gaussianReal 0 (ab s / 2).toNNReal)
+      (fun s ↦ gaussianReal 0 (ab s / 2).toNNReal)
+  have hν_full : ∀ s, IsProbabilityMeasure (ν_full s) := by
+    rintro (s | s) <;> dsimp [ν_full] <;> infer_instance
+  have hmap_pair : (Measure.pi ν_full).map (splitPairEquiv ι) =
+      Measure.pi fun k ↦ (μ₁ k).prod (μ₂ k) := by
+    have hsymm : (Measure.pi fun k ↦ (μ₁ k).prod (μ₂ k)).map (splitPairEquiv ι).symm =
+        Measure.pi ν_full := by
+      refine (Measure.pi_eq fun t ht ↦ ?_).symm
+      rw [Measure.map_apply (splitPairEquiv ι).symm.measurable (MeasurableSet.univ_pi ht)]
+      have hpre : (splitPairEquiv ι).symm ⁻¹' Set.pi Set.univ t =
+          Set.pi Set.univ (Sum.elim
+            (fun i ↦ t (Sum.inl (Sum.inl i)) ×ˢ t (Sum.inl (Sum.inr i)))
+            (fun i ↦ t (Sum.inr (Sum.inl i)) ×ˢ t (Sum.inr (Sum.inr i)))) := by
+        ext f; simp only [Set.mem_preimage, Set.mem_univ_pi]
+        refine ⟨fun h k ↦ ?_, fun h s ↦ ?_⟩
+        · rcases k with i | i
+          · exact ⟨h (Sum.inl (Sum.inl i)), h (Sum.inl (Sum.inr i))⟩
+          · exact ⟨h (Sum.inr (Sum.inl i)), h (Sum.inr (Sum.inr i))⟩
+        · rcases s with (i | i) | (i | i)
+          · exact (h (Sum.inl i)).1
+          · exact (h (Sum.inl i)).2
+          · exact (h (Sum.inr i)).1
+          · exact (h (Sum.inr i)).2
+      rw [hpre, Measure.pi_pi]
+      simp only [Fintype.prod_sum_type, Sum.elim_inl, Sum.elim_inr, Measure.prod_prod,
+        Finset.prod_mul_distrib]
+      rfl
+    rw [← hsymm, Measure.map_map (splitPairEquiv ι).measurable (splitPairEquiv ι).symm.measurable]
+    simp
+  have hsplit_eq : (diagonalBackwardCoupling lam γ).map (eC.prodCongr eC) =
+      (Measure.pi σ).map fun f : ι ⊕ ι → ℝ × ℝ ↦ (fun k ↦ (f k).1, fun k ↦ (f k).2) := by
+    have hpi_eq : (diagonalBackwardCoupling lam γ).map ((eC.prodCongr eC).trans eP.symm) =
+        Measure.pi σ := by
+      rw [diagonalBackwardCoupling, Measure.map_map ((eC.prodCongr eC).trans eP.symm).measurable
+        continuous_diagBackwardPush.measurable]
+      have hcomp :
+          ⇑((eC.prodCongr eC).trans eP.symm) ∘
+              (fun z : (ι ⊕ ι) → ℂ ↦
+                (fun i ↦ z (Sum.inl i) + z (Sum.inr i), fun i ↦ z (Sum.inl i))) =
+            (fun f : ι ⊕ ι → ℝ × ℝ ↦ fun k ↦ ((f k).1 + (f k).2, (f k).1)) ∘
+              ⇑(splitPairEquiv ι) ∘ ⇑(TauCeti.complexToRealPi (ι ⊕ ι)) := by
+        funext z k
+        rcases k with i | i
+        · exact Prod.ext
+            (by
+              change (TauCeti.complexToRealPi ι
+                  (fun i ↦ z (Sum.inl i) + z (Sum.inr i))) (Sum.inl i) =
+                (TauCeti.complexToRealPi (ι ⊕ ι) z) (Sum.inl (Sum.inl i)) +
+                  (TauCeti.complexToRealPi (ι ⊕ ι) z) (Sum.inl (Sum.inr i))
+              simp [TauCeti.complexToRealPi_apply])
+            (by
+              change (TauCeti.complexToRealPi ι (fun i ↦ z (Sum.inl i))) (Sum.inl i) =
+                (TauCeti.complexToRealPi (ι ⊕ ι) z) (Sum.inl (Sum.inl i))
+              simp [TauCeti.complexToRealPi_apply])
+        · exact Prod.ext
+            (by
+              change (TauCeti.complexToRealPi ι
+                  (fun i ↦ z (Sum.inl i) + z (Sum.inr i))) (Sum.inr i) =
+                (TauCeti.complexToRealPi (ι ⊕ ι) z) (Sum.inr (Sum.inl i)) +
+                  (TauCeti.complexToRealPi (ι ⊕ ι) z) (Sum.inr (Sum.inr i))
+              simp [TauCeti.complexToRealPi_apply])
+            (by
+              change (TauCeti.complexToRealPi ι (fun i ↦ z (Sum.inl i))) (Sum.inr i) =
+                (TauCeti.complexToRealPi (ι ⊕ ι) z) (Sum.inr (Sum.inl i))
+              simp [TauCeti.complexToRealPi_apply])
+      have hCbig_eq : (Matrix.diagonal (Sum.elim
+          (fun i ↦ ((max 0 (lam i - γ) : ℝ) : ℂ))
+          (fun i ↦ ((min (max 0 γ) (max 0 (lam i)) : ℝ) : ℂ)))) =
+          Matrix.diagonal fun s : ι ⊕ ι ↦ (ab s : ℂ) := by
+        congr 1; ext s; rcases s with i | i <;> rfl
+      have hadd_pi : Measurable (fun f : ι ⊕ ι → ℝ × ℝ ↦ fun k ↦ ((f k).1 + (f k).2, (f k).1)) :=
+        measurable_pi_iff.mpr fun k ↦ hadd_meas.comp (measurable_pi_apply k)
+      rw [hcomp, hCbig_eq,
+        ← Measure.map_map hadd_pi
+          ((splitPairEquiv ι).measurable.comp
+            (TauCeti.complexToRealPi (ι ⊕ ι)).continuous.measurable),
+        ← Measure.map_map (splitPairEquiv ι).measurable
+          (TauCeti.complexToRealPi (ι ⊕ ι)).continuous.measurable,
+        properComplexGaussianMeasure_diagonal_eq_pi hab, hmap_pair,
+        pi_map_eval_fun (fun k ↦ (μ₁ k).prod (μ₂ k)) (fun _ ↦ hadd_meas)]
+    have h2 := congrArg (Measure.map eP) hpi_eq
+    rw [Measure.map_map eP.measurable ((eC.prodCongr eC).trans eP.symm).measurable] at h2
+    have hcancel : ⇑eP ∘ ⇑((eC.prodCongr eC).trans eP.symm) = ⇑(eC.prodCongr eC) := by
+      funext p; exact eP.apply_symm_apply ((eC.prodCongr eC) p)
+    rw [hcancel] at h2
+    exact h2
+  rw [← mutualInfo_map_measurableEquiv (diagonalBackwardCoupling lam γ) eC eC, hsplit_eq,
+    mutualInfo_pi_couplings σ]
+  have hmi_coord : ∀ i : ι,
+      mutualInfo (σ (Sum.inl i)) = ENNReal.ofReal (2⁻¹ * max 0 (Real.log (lam i / γ))) ∧
+      mutualInfo (σ (Sum.inr i)) = ENNReal.ofReal (2⁻¹ * max 0 (Real.log (lam i / γ))) := by
+    intro i
+    have heq : σ (Sum.inl i) = σ (Sum.inr i) := rfl
+    suffices h : mutualInfo (σ (Sum.inl i)) =
+        ENNReal.ofReal (2⁻¹ * max 0 (Real.log (lam i / γ))) by exact ⟨h, heq ▸ h⟩
+    rcases eq_or_lt_of_le (hlam i) with h0 | hpos
+    · have ha0 : a i = 0 := by simp [a, ← h0, hγ.le]
+      have hb0 : b i = 0 := by simp [b, ← h0, hγ.le]
+      have hσ0 : σ (Sum.inl i) = (Measure.dirac (0 : ℝ)).prod (Measure.dirac (0 : ℝ)) := by
+        simp only [σ, μ₁, μ₂, Sum.elim_inl, ha0, hb0, zero_div, Real.toNNReal_zero,
+          gaussianReal_zero_var, Measure.dirac_prod_dirac, Measure.map_dirac' hadd_meas, add_zero]
+      rw [hσ0, mutualInfo_prod, ← h0, zero_div, Real.log_zero, max_self, mul_zero,
+        ENNReal.ofReal_zero]
+    · have hb_eq : b i = min γ (lam i) := by
+        simp [b, max_eq_right hγ.le, max_eq_right hpos.le]
+      have hb_pos : 0 < b i := hb_eq ▸ lt_min hγ hpos
+      have hd_ne : (b i / 2).toNNReal ≠ 0 := (Real.toNNReal_pos.mpr (half_pos hb_pos)).ne'
+      have hab_sum : a i + b i = lam i := by
+        rw [hb_eq]
+        rcases le_or_gt (lam i) γ with hle | hlt
+        · rw [show a i = 0 from max_eq_left (sub_nonpos.mpr hle), min_eq_right hle, zero_add]
+        · rw [show a i = lam i - γ from max_eq_right (sub_nonneg.mpr hlt.le), min_eq_left hlt.le]
+          ring
+      have hmi_eq := RateDistortion.mutualInfo_gaussianReal_backwardCoupling 0
+        (a i / 2).toNNReal hd_ne
+      change mutualInfo (((gaussianReal 0 (a i / 2).toNNReal).prod
+        (gaussianReal 0 (b i / 2).toNNReal)).map fun p : ℝ × ℝ ↦ (p.1 + p.2, p.1)) = _
+      rw [hmi_eq]
+      congr 1
+      have hnum : ((((a i / 2).toNNReal + (b i / 2).toNNReal : ℝ≥0) : ℝ)) = lam i / 2 := by
+        push_cast
+        rw [Real.coe_toNNReal _ (div_nonneg (ha i) zero_lt_two.le),
+          Real.coe_toNNReal _ (div_nonneg (hb i) zero_lt_two.le), ← add_div, hab_sum]
+      have hden : (((b i / 2).toNNReal : ℝ)) = min γ (lam i) / 2 := by
+        rw [Real.coe_toNNReal _ (div_nonneg (hb i) zero_lt_two.le), hb_eq]
+      rw [hnum, hden, div_div_div_cancel_right₀ (by norm_num : (2 : ℝ) ≠ 0)]
+      congr 1
+      rcases le_or_gt (lam i) γ with hle | hlt
+      · rw [min_eq_right hle, div_self hpos.ne', Real.log_one,
+          max_eq_left (Real.log_nonpos (div_nonneg hpos.le hγ.le) ((div_le_one hγ).mpr hle))]
+      · rw [min_eq_left hlt.le, max_eq_right (Real.log_nonneg ((one_le_div hγ).mpr hlt.le))]
+  rw [Fintype.sum_sum_type, ← Finset.sum_add_distrib]
+  have hlog2 : 0 < Real.log 2 := Real.log_pos one_lt_two
+  rw [reverseWaterfillRate_def, Finset.sum_mul,
+    ENNReal.ofReal_sum_of_nonneg fun i _ ↦ mul_nonneg (le_max_left 0 _) hlog2.le]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [(hmi_coord i).1, (hmi_coord i).2, ← ENNReal.ofReal_add (by positivity) (by positivity)]
+  congr 1
+  rw [max_mul_of_nonneg (0 : ℝ) _ hlog2.le, zero_mul, Real.logb, div_mul_cancel₀ _ hlog2.ne']
+  ring
+
+/-- Canonical backward Gaussian test-channel coupling on `(ι → ℂ) × (ι → ℂ)` at water-filling
+level `γ` for a positive-semidefinite Hermitian covariance matrix `C` (defaulting to
+`Measure.dirac (0, 0)` when `¬ C.PosSemidef`). -/
+@[expose] def properComplexGaussianBackwardCoupling {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (C : Matrix ι ι ℂ) (γ : ℝ) : Measure ((ι → ℂ) × (ι → ℂ)) :=
+  @dite (Measure ((ι → ℂ) × (ι → ℂ))) C.PosSemidef (Classical.propDecidable _)
+    (fun hC ↦
+      (TauCeti.Probability.properComplexGaussianMeasure 0
+        (Matrix.diagonal (Sum.elim
+          (fun i ↦ ((max 0 (hC.isHermitian.eigenvalues i - γ) : ℝ) : ℂ))
+          (fun i ↦ ((min (max 0 γ) (max 0 (hC.isHermitian.eigenvalues i)) : ℝ) : ℂ))))).map
+        (fun z ↦
+          ((hC.isHermitian.eigenvectorUnitary : Matrix ι ι ℂ) *ᵥ
+              (fun i ↦ z (Sum.inl i) + z (Sum.inr i)),
+            (hC.isHermitian.eigenvectorUnitary : Matrix ι ι ℂ) *ᵥ
+              (fun i ↦ z (Sum.inl i)))))
+    (fun _ ↦ Measure.dirac (0, 0))
+
+/-- Definitional unfolding of `properComplexGaussianBackwardCoupling`. -/
+lemma properComplexGaussianBackwardCoupling_def {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (C : Matrix ι ι ℂ) (γ : ℝ) :
+    properComplexGaussianBackwardCoupling C γ =
+      @dite (Measure ((ι → ℂ) × (ι → ℂ))) C.PosSemidef (Classical.propDecidable _)
+        (fun hC ↦
+          (TauCeti.Probability.properComplexGaussianMeasure 0
+            (Matrix.diagonal (Sum.elim
+              (fun i ↦ ((max 0 (hC.isHermitian.eigenvalues i - γ) : ℝ) : ℂ))
+              (fun i ↦ ((min (max 0 γ) (max 0 (hC.isHermitian.eigenvalues i)) : ℝ) : ℂ))))).map
+            (fun z ↦
+              ((hC.isHermitian.eigenvectorUnitary : Matrix ι ι ℂ) *ᵥ
+                  (fun i ↦ z (Sum.inl i) + z (Sum.inr i)),
+                (hC.isHermitian.eigenvectorUnitary : Matrix ι ι ℂ) *ᵥ
+                  (fun i ↦ z (Sum.inl i)))))
+        (fun _ ↦ Measure.dirac (0, 0)) := rfl
+
+/-- `properComplexGaussianBackwardCoupling C γ` is always a probability measure. -/
+instance isProbabilityMeasure_properComplexGaussianBackwardCoupling {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (C : Matrix ι ι ℂ) (γ : ℝ) :
+    IsProbabilityMeasure (properComplexGaussianBackwardCoupling C γ) := by
+  rw [properComplexGaussianBackwardCoupling_def]; split_ifs
+  · exact (Measure.isProbabilityMeasure_map_iff
+      (continuous_backwardPush _).measurable.aemeasurable).mpr inferInstance
+  · infer_instance
+
+private lemma properComplexGaussianBackwardCoupling_eq_map_diagonal {ι : Type*} [Fintype ι]
+    [DecidableEq ι] {C : Matrix ι ι ℂ} (hC : C.PosSemidef) (γ : ℝ) :
+    let U : Matrix ι ι ℂ := hC.isHermitian.eigenvectorUnitary
+    let eU := unitaryMulVecEquiv U (Unitary.coe_mul_star_self hC.isHermitian.eigenvectorUnitary)
+      (Unitary.coe_star_mul_self hC.isHermitian.eigenvectorUnitary)
+    properComplexGaussianBackwardCoupling C γ =
+      (diagonalBackwardCoupling hC.isHermitian.eigenvalues γ).map (eU.prodCongr eU) := by
+  dsimp only
+  rw [properComplexGaussianBackwardCoupling_def, dite_eq_left hC,
+    diagonalBackwardCoupling, Measure.map_map (unitaryMulVecEquiv _ _ _ |>.prodCongr _).measurable
+      continuous_diagBackwardPush.measurable]
+  rfl
+
+/-- First marginal of `properComplexGaussianBackwardCoupling C γ` equals
+`properComplexGaussianMeasure 0 C` whenever `C.PosSemidef` and `0 ≤ γ`. -/
+theorem fst_properComplexGaussianBackwardCoupling {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {C : Matrix ι ι ℂ} (hC : C.PosSemidef) {γ : ℝ} (hγ : 0 ≤ γ) :
+    (properComplexGaussianBackwardCoupling C γ).fst =
+      TauCeti.Probability.properComplexGaussianMeasure 0 C := by
+  let U : Matrix ι ι ℂ := hC.isHermitian.eigenvectorUnitary
+  let eU := unitaryMulVecEquiv U (Unitary.coe_mul_star_self hC.isHermitian.eigenvectorUnitary)
+    (Unitary.coe_star_mul_self hC.isHermitian.eigenvectorUnitary)
+  rw [properComplexGaussianBackwardCoupling_eq_map_diagonal hC γ, Measure.fst,
+    Measure.map_map measurable_fst (eU.prodCongr eU).measurable]
+  change (diagonalBackwardCoupling hC.isHermitian.eigenvalues γ).map (eU ∘ Prod.fst) = _
+  rw [← Measure.map_map eU.measurable measurable_fst, ← Measure.fst,
+    fst_diagonalBackwardCoupling hC.eigenvalues_nonneg hγ]
+  have hD : (Matrix.diagonal fun i : ι ↦ (hC.isHermitian.eigenvalues i : ℂ)).PosSemidef :=
+    Matrix.PosSemidef.diagonal fun i ↦ Complex.zero_le_real.mpr (hC.eigenvalues_nonneg i)
+  have hspec : U * (Matrix.diagonal fun i : ι ↦ (hC.isHermitian.eigenvalues i : ℂ)) * Uᴴ = C := by
+    have hs := hC.isHermitian.spectral_theorem
+    rw [Unitary.conjStarAlgAut_apply] at hs
+    exact hs.symm
+  have haff := TauCeti.Probability.map_affine_properComplexGaussianMeasure (0 : ι → ℂ) hD U 0
+  change (TauCeti.Probability.properComplexGaussianMeasure 0 _).map (fun z ↦ U *ᵥ z) = _
+  simpa only [Matrix.mulVec_zero, add_zero, hspec] using haff
+
+/-- Total squared Euclidean error `∑ i, ‖p.1 i - p.2 i‖ ^ 2` is integrable under
+`properComplexGaussianBackwardCoupling C γ`. -/
+theorem integrable_sq_sub_properComplexGaussianBackwardCoupling {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (C : Matrix ι ι ℂ) (γ : ℝ) :
+    Integrable (fun p : (ι → ℂ) × (ι → ℂ) ↦ ∑ i : ι, ‖p.1 i - p.2 i‖ ^ 2)
+      (properComplexGaussianBackwardCoupling C γ) := by
+  by_cases hC : C.PosSemidef
+  · let U : Matrix ι ι ℂ := hC.isHermitian.eigenvectorUnitary
+    have hU₂ : Uᴴ * U = 1 := Unitary.coe_star_mul_self hC.isHermitian.eigenvectorUnitary
+    let eU := unitaryMulVecEquiv U (Unitary.coe_mul_star_self hC.isHermitian.eigenvectorUnitary) hU₂
+    rw [properComplexGaussianBackwardCoupling_eq_map_diagonal hC γ,
+      integrable_map_measure (by fun_prop) (eU.prodCongr eU).measurable.aemeasurable]
+    refine (integrable_sq_sub_diagonalBackwardCoupling hC.isHermitian.eigenvalues γ).congr
+      (ae_of_all _ fun p ↦ ?_)
+    change ∑ i : ι, ‖p.1 i - p.2 i‖ ^ 2 = ∑ i : ι, ‖(U *ᵥ p.1) i - (U *ᵥ p.2) i‖ ^ 2
+    have hsub : ∀ i, (U *ᵥ p.1) i - (U *ᵥ p.2) i = (U *ᵥ (p.1 - p.2)) i := fun i ↦ by
+      rw [Matrix.mulVec_sub, Pi.sub_apply]
+    simp_rw [hsub, sum_norm_sq_mulVec_unitary hU₂, Pi.sub_apply]
+  · rw [properComplexGaussianBackwardCoupling_def, dite_eq_right hC]
+    exact integrable_dirac (by norm_num)
+
+/-- Expected squared Euclidean distortion under `properComplexGaussianBackwardCoupling C γ` equals
+`∑ i, min (max 0 γ) (hC.isHermitian.eigenvalues i)`. -/
+theorem integral_sq_sub_properComplexGaussianBackwardCoupling {ι : Type*} [Fintype ι]
+    [DecidableEq ι] {C : Matrix ι ι ℂ} (hC : C.PosSemidef) (γ : ℝ) :
+    ∫ p : (ι → ℂ) × (ι → ℂ), ∑ i : ι, ‖p.1 i - p.2 i‖ ^ 2
+        ∂properComplexGaussianBackwardCoupling C γ =
+      ∑ i : ι, min (max 0 γ) (hC.isHermitian.eigenvalues i) := by
+  let U : Matrix ι ι ℂ := hC.isHermitian.eigenvectorUnitary
+  have hU₂ : Uᴴ * U = 1 := Unitary.coe_star_mul_self hC.isHermitian.eigenvectorUnitary
+  let eU := unitaryMulVecEquiv U (Unitary.coe_mul_star_self hC.isHermitian.eigenvectorUnitary) hU₂
+  rw [properComplexGaussianBackwardCoupling_eq_map_diagonal hC γ,
+    integral_map (eU.prodCongr eU).measurable.aemeasurable (by fun_prop)]
+  have hpt : (fun p : (ι → ℂ) × (ι → ℂ) ↦ ∑ i : ι, ‖(U *ᵥ p.1) i - (U *ᵥ p.2) i‖ ^ 2) =
+      fun p ↦ ∑ i : ι, ‖p.1 i - p.2 i‖ ^ 2 := by
+    ext p
+    have hsub : ∀ i, (U *ᵥ p.1) i - (U *ᵥ p.2) i = (U *ᵥ (p.1 - p.2)) i := fun i ↦ by
+      rw [Matrix.mulVec_sub, Pi.sub_apply]
+    simp_rw [hsub, sum_norm_sq_mulVec_unitary hU₂, Pi.sub_apply]
+  change ∫ p : (ι → ℂ) × (ι → ℂ), ∑ i : ι, ‖(U *ᵥ p.1) i - (U *ᵥ p.2) i‖ ^ 2 ∂_ = _
+  rw [hpt]
+  exact integral_sq_sub_diagonalBackwardCoupling hC.eigenvalues_nonneg γ
+
+/-- Mutual information of `properComplexGaussianBackwardCoupling 0 γ` vanishes for `0 ≤ γ`. -/
+theorem mutualInfo_properComplexGaussianBackwardCoupling_zero_cov {ι : Type*} [Fintype ι]
+    [DecidableEq ι] {γ : ℝ} (hγ : 0 ≤ γ) :
+    mutualInfo (properComplexGaussianBackwardCoupling (0 : Matrix ι ι ℂ) γ) = 0 := by
+  have hC : (0 : Matrix ι ι ℂ).PosSemidef := Matrix.PosSemidef.zero
+  have heig : ∀ i : ι, hC.isHermitian.eigenvalues i = 0 := fun i ↦ by
+    simpa using (Matrix.PosSemidef.zero (n := ι) (R := ℂ)).isHermitian.eigenvalues_eq i
+  have hC_big : (Matrix.diagonal (Sum.elim
+      (fun i : ι ↦ ((max 0 (hC.isHermitian.eigenvalues i - γ) : ℝ) : ℂ))
+      (fun i : ι ↦ ((min (max 0 γ) (max 0 (hC.isHermitian.eigenvalues i)) : ℝ) : ℂ)))) = 0 := by
+    ext s t; simp only [Matrix.diagonal_apply, Matrix.zero_apply]
+    split_ifs with hst
+    · rcases s with i | i <;> simp [heig i, hγ]
+    · rfl
+  rw [properComplexGaussianBackwardCoupling_def, dite_eq_left hC, hC_big,
+    TauCeti.Probability.properComplexGaussianMeasure_zero,
+    Measure.map_dirac' (continuous_backwardPush _).measurable]
+  have h0 : ((hC.isHermitian.eigenvectorUnitary : Matrix ι ι ℂ) *ᵥ
+        (fun i ↦ (0 : (ι ⊕ ι) → ℂ) (Sum.inl i) + (0 : (ι ⊕ ι) → ℂ) (Sum.inr i)),
+      (hC.isHermitian.eigenvectorUnitary : Matrix ι ι ℂ) *ᵥ
+        (fun i ↦ (0 : (ι ⊕ ι) → ℂ) (Sum.inl i))) = ((0 : ι → ℂ), (0 : ι → ℂ)) :=
+    Prod.ext (by ext i; simp [Matrix.mulVec]) (by ext i; simp [Matrix.mulVec])
+  rw [h0, ← Measure.dirac_prod_dirac]
+  exact mutualInfo_prod _ _
+
+/-- **Exact mutual information of the canonical level-`γ` backward coupling**: for any
+`C.PosSemidef` and `0 < γ`, `mutualInfo (properComplexGaussianBackwardCoupling C γ)` equals
+`ENNReal.ofReal (reverseWaterfillRate hC.isHermitian.eigenvalues γ * Real.log 2)`. -/
+theorem mutualInfo_properComplexGaussianBackwardCoupling {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {C : Matrix ι ι ℂ} (hC : C.PosSemidef) {γ : ℝ} (hγ : 0 < γ) :
+    mutualInfo (properComplexGaussianBackwardCoupling C γ) =
+      ENNReal.ofReal (reverseWaterfillRate hC.isHermitian.eigenvalues γ * Real.log 2) := by
+  let U : Matrix ι ι ℂ := hC.isHermitian.eigenvectorUnitary
+  let eU := unitaryMulVecEquiv U (Unitary.coe_mul_star_self hC.isHermitian.eigenvectorUnitary)
+    (Unitary.coe_star_mul_self hC.isHermitian.eigenvectorUnitary)
+  have _ : IsProbabilityMeasure (diagonalBackwardCoupling hC.isHermitian.eigenvalues γ) :=
+    isProbabilityMeasure_diagonalBackwardCoupling hC.isHermitian.eigenvalues γ
+  rw [properComplexGaussianBackwardCoupling_eq_map_diagonal hC γ,
+    mutualInfo_map_measurableEquiv _ eU eU]
+  exact mutualInfo_diagonalBackwardCoupling hC.eigenvalues_nonneg hγ
 
 private lemma infoRateDistortion_diagonal_achievability {ι : Type*} [Fintype ι] [DecidableEq ι]
     {lam : ι → ℝ} (hlam : ∀ i, 0 ≤ lam i) {Dq : ℝ} (hDq : 0 < Dq) (hDq_lt : Dq < ∑ i, lam i) :
@@ -566,301 +945,30 @@ private lemma infoRateDistortion_diagonal_achievability {ι : Type*} [Fintype ι
       le_antisymm (not_lt.mp fun hlt ↦ hempty ⟨⟨i, hlt⟩⟩) (hlam i)
     simp [hzero] at hDq_lt
     linarith
-  let lamPos : ιPos → ℝ := fun i ↦ lam i.1
-  have hlamPos : ∀ i : ιPos, 0 < lamPos i := fun i ↦ i.2
-  have hsum_pos : (∑ i : ιPos, lamPos i) = ∑ i : ι, lam i :=
-    sum_subtype_pos_eq hlam id rfl
+  let lamPos : ιPos → ℝ := fun i ↦ lam i.val
+  have hlamPos : ∀ i : ιPos, 0 < lamPos i := fun i ↦ i.property
+  have hsum_pos : (∑ i : ιPos, lamPos i) = ∑ i : ι, lam i := sum_subtype_pos_eq hlam id rfl
   have hDq_pos_lt : Dq < ∑ i : ιPos, lamPos i := hsum_pos ▸ hDq_lt
   have hγ_eq : reverseWaterfillLevel lam Dq = reverseWaterfillLevel lamPos Dq :=
     (reverseWaterfillLevel_subtype_pos hlam Dq).symm
   let γ : ℝ := reverseWaterfillLevel lam Dq
   have hγ_pos : 0 < γ := by
-    dsimp only [γ]
+    change 0 < reverseWaterfillLevel lam Dq
     rw [hγ_eq]
     exact reverseWaterfillLevel_pos hlamPos hDq hDq_pos_lt
-  have hdist_eq : reverseWaterfillDist lam γ = Dq := by
-    dsimp only [γ]
-    rw [← reverseWaterfillDist_subtype_pos hlam hγ_pos.le]
-    change reverseWaterfillDist lamPos (reverseWaterfillLevel lam Dq) = Dq
-    rw [hγ_eq]
+  have hdist_eq : ∑ i : ι, min (max 0 γ) (lam i) = Dq := by
+    simp_rw [max_eq_right hγ_pos.le]
+    rw [← reverseWaterfillDist_def, ← reverseWaterfillDist_subtype_pos hlam hγ_pos.le]
+    change reverseWaterfillDist lamPos γ = Dq
+    rw [show γ = reverseWaterfillLevel lamPos Dq from hγ_eq]
     exact reverseWaterfillDist_reverseWaterfillLevel hlamPos hDq.le hDq_pos_lt
-  have hrate_eq : gaussianRateDistortion lam Dq * Real.log 2 =
-      ∑ i : ι, max 0 (Real.log (lam i / γ)) := by
-    rw [← gaussianRateDistortion_subtype_pos hlam Dq, gaussianRateDistortion_eq_sum_pos hlamPos hDq
-      hDq_pos_lt]
-    dsimp only [γ, lamPos]
-    rw [hγ_eq]
-    exact sum_subtype_pos_eq hlam (fun x ↦ max 0 (Real.log (x / reverseWaterfillLevel lamPos Dq)))
-      (by simp)
-  refine ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
-  let ε' : ℝ≥0∞ := min (ε : ℝ≥0∞) 1
-  have hε'_pos : 0 < ε' := lt_min (ENNReal.coe_pos.mpr hε) zero_lt_one
-  have hε'_top : ε' ≠ ∞ := ne_top_of_le_ne_top ENNReal.one_ne_top (min_le_right _ _)
-  suffices hbound : infoRateDistortion
-      (TauCeti.Probability.properComplexGaussianMeasure (0 : ι → ℂ)
-        (Matrix.diagonal fun i ↦ (lam i : ℂ)))
-      (fun x y : ι → ℂ ↦ ∑ i : ι, ‖x i - y i‖ ^ 2) Dq ≤
-    ENNReal.ofReal (gaussianRateDistortion lam Dq * Real.log 2) + ε' from
-    hbound.trans (add_le_add le_rfl (min_le_left _ _))
-  let δ : ℝ := ε'.toReal
-  have hδ_pos : 0 < δ := ENNReal.toReal_pos hε'_pos.ne' hε'_top
-  have hε'_eq : ENNReal.ofReal δ = ε' := ENNReal.ofReal_toReal hε'_top
-  let N : ℝ := 2 * (Fintype.card ι : ℝ) + 1
-  have hN_pos : 0 < N := by positivity
-  let η : ℝ := δ / N
-  have hη_pos : 0 < η := div_pos hδ_pos hN_pos
-  have hν_eq := properComplexGaussianMeasure_diagonal_eq_pi_complex hlam
-  let ν : ι → Measure ℂ := fun i ↦
-    ((gaussianReal 0 (lam i / 2).toNNReal).prod
-      (gaussianReal 0 (lam i / 2).toNNReal)).map realPairEquivComplex
-  have hν_prob : ∀ i, IsProbabilityMeasure (ν i) := fun _ ↦ inferInstance
-  let ψ := prodProdProdCommMeasurableEquiv ℝ ℝ ℝ ℝ
-  let eℂ : (ℝ × ℝ) × (ℝ × ℝ) ≃ᵐ ℂ × ℂ :=
-    ψ.trans (realPairEquivComplex.prodCongr realPairEquivComplex)
-  have hcoord : ∀ i : ι, ∃ ρ_i : Measure (ℂ × ℂ),
-      IsProbabilityMeasure ρ_i ∧ ρ_i.fst = ν i ∧
-      Integrable (fun p : ℂ × ℂ ↦ ‖p.1 - p.2‖ ^ 2) ρ_i ∧
-      (∫ p : ℂ × ℂ, ‖p.1 - p.2‖ ^ 2 ∂ρ_i) ≤ min γ (lam i) ∧
-      mutualInfo ρ_i ≤ ENNReal.ofReal (max 0 (Real.log (lam i / γ))) + 2 * ENNReal.ofReal η := by
-    intro i
-    by_cases hi : γ < lam i
-    · have hli_pos : 0 < lam i := lt_trans hγ_pos hi
-      let v : ℝ≥0 := (lam i / 2).toNNReal
-      have hv_ne : v ≠ 0 := (Real.toNNReal_pos.mpr (by positivity)).ne'
-      have hv_coe : (v : ℝ) = lam i / 2 := Real.coe_toNNReal _ (by positivity)
-      obtain ⟨σ, hσ, hσ_fst, hσ_int, hσ_dist, hσ_mi⟩ :=
-        exists_coupling_gaussianReal_le hv_ne (div_pos hγ_pos zero_lt_two) hη_pos
-      let ρ_i : Measure (ℂ × ℂ) := (σ.prod σ).map eℂ
-      have hρi_prob : IsProbabilityMeasure ρ_i := inferInstance
-      have hρi_fst : ρ_i.fst = ν i := by
-        rw [Measure.fst, Measure.map_map measurable_fst eℂ.measurable]
-        have hcomp : Prod.fst ∘ ⇑eℂ = ⇑realPairEquivComplex ∘ Prod.map Prod.fst Prod.fst := rfl
-        rw [hcomp, ← Measure.map_map realPairEquivComplex.measurable
-          (measurable_fst.prodMap measurable_fst), ← Measure.map_prod_map σ σ
-          measurable_fst measurable_fst]
-        change ((σ.fst).prod (σ.fst)).map realPairEquivComplex = ν i
-        rw [hσ_fst]
-      have hint_e : (fun p : ℂ × ℂ ↦ ‖p.1 - p.2‖ ^ 2) ∘ ⇑eℂ =
-          fun q : (ℝ × ℝ) × (ℝ × ℝ) ↦ (q.1.1 - q.1.2) ^ 2 + (q.2.1 - q.2.2) ^ 2 := by
-        ext ⟨⟨x₁, y₁⟩, ⟨x₂, y₂⟩⟩
-        rw [Function.comp_apply, ← Complex.normSq_eq_norm_sq, Complex.normSq_apply]
-        change (x₁ - y₁) * (x₁ - y₁) + (x₂ - y₂) * (x₂ - y₂) = _
-        ring
-      have hmeas_norm : Measurable (fun p : ℂ × ℂ ↦ ‖p.1 - p.2‖ ^ 2) :=
-        (measurable_fst.sub measurable_snd).norm.pow_const 2
-      have hint1 : Integrable (fun q : (ℝ × ℝ) × (ℝ × ℝ) ↦ (q.1.1 - q.1.2) ^ 2) (σ.prod σ) := by
-        change Integrable ((fun p : ℝ × ℝ ↦ (p.1 - p.2) ^ 2) ∘ Prod.fst) (σ.prod σ)
-        rw [← integrable_map_measure (by fun_prop) measurable_fst.aemeasurable]
-        simpa using hσ_int
-      have hint2 : Integrable (fun q : (ℝ × ℝ) × (ℝ × ℝ) ↦ (q.2.1 - q.2.2) ^ 2) (σ.prod σ) := by
-        change Integrable ((fun p : ℝ × ℝ ↦ (p.1 - p.2) ^ 2) ∘ Prod.snd) (σ.prod σ)
-        rw [← integrable_map_measure (by fun_prop) measurable_snd.aemeasurable]
-        simpa using hσ_int
-      have hρi_int : Integrable (fun p : ℂ × ℂ ↦ ‖p.1 - p.2‖ ^ 2) ρ_i := by
-        rw [integrable_map_measure hmeas_norm.aestronglyMeasurable eℂ.measurable.aemeasurable,
-          hint_e]
-        exact hint1.add hint2
-      have hρi_dist : (∫ p : ℂ × ℂ, ‖p.1 - p.2‖ ^ 2 ∂ρ_i) ≤ min γ (lam i) := by
-        rw [integral_map eℂ.measurable.aemeasurable hmeas_norm.aestronglyMeasurable]
-        change (∫ q : (ℝ × ℝ) × (ℝ × ℝ), ((fun p : ℂ × ℂ ↦ ‖p.1 - p.2‖ ^ 2) ∘ ⇑eℂ) q
-          ∂(σ.prod σ)) ≤ min γ (lam i)
-        rw [hint_e, integral_add hint1 hint2]
-        have hi1 : ∫ q : (ℝ × ℝ) × (ℝ × ℝ), (q.1.1 - q.1.2) ^ 2 ∂(σ.prod σ) =
-            ∫ p : ℝ × ℝ, (p.1 - p.2) ^ 2 ∂σ := by
-          rw [integral_prod _ hint1]
-          have heq : (fun x : ℝ × ℝ ↦ ∫ y : ℝ × ℝ, (x.1 - x.2) ^ 2 ∂σ) =
-              fun x ↦ (x.1 - x.2) ^ 2 := by
-            ext x; simp [integral_const, probReal_univ]
-          rw [heq]
-        have hi2 : ∫ q : (ℝ × ℝ) × (ℝ × ℝ), (q.2.1 - q.2.2) ^ 2 ∂(σ.prod σ) =
-            ∫ p : ℝ × ℝ, (p.1 - p.2) ^ 2 ∂σ := by
-          rw [integral_prod_symm _ hint2]
-          have heq : (fun y : ℝ × ℝ ↦ ∫ x : ℝ × ℝ, (y.1 - y.2) ^ 2 ∂σ) =
-              fun y ↦ (y.1 - y.2) ^ 2 := by
-            ext y; simp [integral_const, probReal_univ]
-          rw [heq]
-        rw [hi1, hi2, min_eq_left hi.le]
-        linarith
-      have hρi_mi : mutualInfo ρ_i ≤
-          ENNReal.ofReal (max 0 (Real.log (lam i / γ))) + 2 * ENNReal.ofReal η := by
-        let τ : Measure ((ℝ × ℝ) × (ℝ × ℝ)) := (σ.prod σ).map ψ
-        have hτ_fst : τ.fst = σ.fst.prod σ.fst := by
-          rw [Measure.fst, Measure.map_map measurable_fst ψ.measurable,
-            show Prod.fst ∘ ⇑ψ = Prod.map Prod.fst Prod.fst from rfl,
-            ← Measure.map_prod_map σ σ measurable_fst measurable_fst]
-          rfl
-        have hτ_snd : τ.snd = σ.snd.prod σ.snd := by
-          rw [Measure.snd, Measure.map_map measurable_snd ψ.measurable,
-            show Prod.snd ∘ ⇑ψ = Prod.map Prod.snd Prod.snd from rfl,
-            ← Measure.map_prod_map σ σ measurable_snd measurable_snd]
-          rfl
-        have hmi_τ : mutualInfo τ = mutualInfo σ + mutualInfo σ := by
-          rw [mutualInfo_def, hτ_fst, hτ_snd,
-            prod_prod_eq_map_prodProdProdComm ℝ ℝ ℝ ℝ σ.fst σ.fst σ.snd σ.snd,
-            klDiv_map_measurableEquiv _ _ ψ, TauCeti.klDiv_prod_prod, ← mutualInfo_def]
-        have hmi_eq : mutualInfo ρ_i = mutualInfo σ + mutualInfo σ := by
-          have hρ_eq : ρ_i = τ.map (realPairEquivComplex.prodCongr realPairEquivComplex) := by
-            dsimp only [ρ_i, τ, eℂ]
-            rw [Measure.map_map (realPairEquivComplex.prodCongr realPairEquivComplex).measurable
-              ψ.measurable]
-            rfl
-          rw [hρ_eq, mutualInfo_map_measurableEquiv τ realPairEquivComplex realPairEquivComplex,
-            hmi_τ]
-        have hlog_eq : 2⁻¹ * Real.log ((v : ℝ) / (γ / 2)) + 2⁻¹ * Real.log ((v : ℝ) / (γ / 2)) =
-            Real.log (lam i / γ) := by
-          rw [hv_coe, show (lam i / 2) / (γ / 2) = lam i / γ by field_simp [hγ_pos.ne']]
-          ring
-        have hpos_log : 0 ≤ Real.log (lam i / γ) :=
-          Real.log_nonneg ((one_le_div hγ_pos).mpr hi.le)
-        rw [hmi_eq]
-        calc
-          mutualInfo σ + mutualInfo σ
-              ≤ (ENNReal.ofReal (max 0 (2⁻¹ * Real.log ((v : ℝ) / (γ / 2)))) + ENNReal.ofReal η) +
-                (ENNReal.ofReal (max 0 (2⁻¹ * Real.log ((v : ℝ) / (γ / 2)))) + ENNReal.ofReal η) :=
-                  add_le_add hσ_mi hσ_mi
-          _ = (ENNReal.ofReal (max 0 (2⁻¹ * Real.log ((v : ℝ) / (γ / 2)))) +
-                ENNReal.ofReal (max 0 (2⁻¹ * Real.log ((v : ℝ) / (γ / 2))))) +
-                (ENNReal.ofReal η + ENNReal.ofReal η) := by abel
-          _ = ENNReal.ofReal (max 0 (Real.log (lam i / γ))) + 2 * ENNReal.ofReal η := by
-                have h2pos : 0 ≤ 2⁻¹ * Real.log ((v : ℝ) / (γ / 2)) := by
-                  rw [hv_coe, show (lam i / 2) / (γ / 2) = lam i / γ by field_simp]
-                  positivity
-                rw [← ENNReal.ofReal_add (le_max_left _ _) (le_max_left _ _),
-                  max_eq_right h2pos, max_eq_right hpos_log, hlog_eq, two_mul]
-      exact ⟨ρ_i, hρi_prob, hρi_fst, hρi_int, hρi_dist, hρi_mi⟩
-    · push Not at hi
-      let ρ_i : Measure (ℂ × ℂ) := (ν i).prod (Measure.dirac 0)
-      have hρi_fst : ρ_i.fst = ν i := by simp [ρ_i]
-      have hcomp : (fun z : ℂ ↦ ‖z‖ ^ 2) ∘ ⇑realPairEquivComplex =
-          fun p : ℝ × ℝ ↦ p.1 ^ 2 + p.2 ^ 2 := by
-        ext ⟨x, y⟩
-        rw [Function.comp_apply, ← Complex.normSq_eq_norm_sq, Complex.normSq_apply]
-        change x * x + y * y = _
-        ring
-      let μ_re := gaussianReal 0 (lam i / 2).toNNReal
-      have hsq_id : Integrable (fun x : ℝ ↦ x ^ 2) μ_re :=
-        (memLp_id_gaussianReal (μ := 0) (v := (lam i / 2).toNNReal) 2).integrable_sq
-      have ha : Integrable (fun p : ℝ × ℝ ↦ p.1 ^ 2) (μ_re.prod μ_re) := by
-        change Integrable ((fun x : ℝ ↦ x ^ 2) ∘ Prod.fst) (μ_re.prod μ_re)
-        rw [← integrable_map_measure (by fun_prop) measurable_fst.aemeasurable]
-        simpa using hsq_id
-      have hb : Integrable (fun p : ℝ × ℝ ↦ p.2 ^ 2) (μ_re.prod μ_re) := by
-        change Integrable ((fun x : ℝ ↦ x ^ 2) ∘ Prod.snd) (μ_re.prod μ_re)
-        rw [← integrable_map_measure (by fun_prop) measurable_snd.aemeasurable]
-        simpa using hsq_id
-      have hint_ν : Integrable (fun z : ℂ ↦ ‖z‖ ^ 2) (ν i) := by
-        rw [integrable_map_measure (by fun_prop)
-          realPairEquivComplex.measurable.aemeasurable, hcomp]
-        exact ha.add hb
-      have heq_int : (∫ z : ℂ, ‖z‖ ^ 2 ∂ν i) = lam i := by
-        dsimp only [ν]
-        rw [integral_map realPairEquivComplex.measurable.aemeasurable (by fun_prop)]
-        change (∫ p : ℝ × ℝ, ((fun z : ℂ ↦ ‖z‖ ^ 2) ∘ ⇑realPairEquivComplex) p
-          ∂(μ_re.prod μ_re)) = lam i
-        rw [hcomp, integral_add ha hb, integral_prod _ ha, integral_prod_symm _ hb]
-        have hsq_val : (∫ x : ℝ, x ^ 2 ∂μ_re) = lam i / 2 := by
-          simpa [μ_re, Real.coe_toNNReal _ (div_nonneg (hlam i) zero_lt_two.le)] using
-            integral_sub_sq_eq_variance_add_sq (P := μ_re) (memLp_id_gaussianReal 2) 0
-        simp only [integral_const, probReal_univ, one_smul, hsq_val]
-        ring
-      let f_z : ℂ → ℂ × ℂ := fun z ↦ (z, 0)
-      have hf_z : Measurable f_z := measurable_id.prodMk measurable_const
-      have hprod_i : ρ_i = (ν i).map f_z := Measure.prod_dirac (0 : ℂ)
-      have hρi_int : Integrable (fun p : ℂ × ℂ ↦ ‖p.1 - p.2‖ ^ 2) ρ_i := by
-        rw [hprod_i, integrable_map_measure (by fun_prop) hf_z.aemeasurable]
-        simpa [Function.comp_def, f_z] using hint_ν
-      have hρi_dist : (∫ p : ℂ × ℂ, ‖p.1 - p.2‖ ^ 2 ∂ρ_i) ≤ min γ (lam i) := by
-        rw [hprod_i, integral_map hf_z.aemeasurable (by fun_prop)]
-        simp [f_z, heq_int, min_eq_right hi]
-      have hρi_mi : mutualInfo ρ_i ≤
-          ENNReal.ofReal (max 0 (Real.log (lam i / γ))) + 2 * ENNReal.ofReal η := by
-        simp [ρ_i]
-      exact ⟨ρ_i, inferInstance, hρi_fst, hρi_int, hρi_dist, hρi_mi⟩
-  choose ρ_coord hρc_prob hρc_fst hρc_int hρc_dist hρc_mi using hcoord
-  let φ := piProdMeasurableEquiv (fun _ : ι ↦ ℂ) (fun _ : ι ↦ ℂ)
-  let ρ : Measure ((ι → ℂ) × (ι → ℂ)) := (Measure.pi ρ_coord).map φ
-  have hρ_prob : IsProbabilityMeasure ρ := inferInstance
-  have hρ_fst : ρ.fst = TauCeti.Probability.properComplexGaussianMeasure (0 : ι → ℂ)
-      (Matrix.diagonal fun i ↦ (lam i : ℂ)) := by
-    rw [Measure.fst, Measure.map_map measurable_fst φ.measurable]
-    change (Measure.pi ρ_coord).map (fun f i ↦ (f i).1) = _
-    rw [pi_map_eval_fun ρ_coord fun _ ↦ measurable_fst, hν_eq]
-    exact congrArg Measure.pi (funext hρc_fst)
-  have hcoord_int : ∀ i : ι, Integrable (fun q : (ι → ℂ) × (ι → ℂ) ↦ ‖q.1 i - q.2 i‖ ^ 2) ρ := by
-    intro i
-    have hmeas_q : Measurable (fun q : (ι → ℂ) × (ι → ℂ) ↦ ‖q.1 i - q.2 i‖ ^ 2) :=
-      (((measurable_pi_apply i).comp measurable_fst).sub
-        ((measurable_pi_apply i).comp measurable_snd)).norm.pow_const 2
-    rw [integrable_map_measure hmeas_q.aestronglyMeasurable φ.measurable.aemeasurable]
-    have hcomp : (fun q : (ι → ℂ) × (ι → ℂ) ↦ ‖q.1 i - q.2 i‖ ^ 2) ∘ ⇑φ =
-        (fun p : ℂ × ℂ ↦ ‖p.1 - p.2‖ ^ 2) ∘ Function.eval i := rfl
-    rw [hcomp]
-    have hmp := measurePreserving_eval ρ_coord i
-    exact (integrable_map_measure
-      ((measurable_fst.sub measurable_snd).norm.pow_const 2).aestronglyMeasurable
-      hmp.measurable.aemeasurable).mp (hmp.map_eq.symm ▸ hρc_int i)
-  have hρ_int : Integrable (fun q : (ι → ℂ) × (ι → ℂ) ↦ ∑ i : ι, ‖q.1 i - q.2 i‖ ^ 2) ρ := by
-    simpa only [Finset.sum_apply] using integrable_finsetSum Finset.univ fun i _ ↦ hcoord_int i
-  have hρ_dist : (∫ q : (ι → ℂ) × (ι → ℂ), ∑ i : ι, ‖q.1 i - q.2 i‖ ^ 2 ∂ρ) ≤ Dq := by
-    rw [integral_finsetSum _ fun i _ ↦ hcoord_int i]
-    have hterm : ∀ i : ι,
-        (∫ q : (ι → ℂ) × (ι → ℂ), ‖q.1 i - q.2 i‖ ^ 2 ∂ρ) =
-          ∫ p : ℂ × ℂ, ‖p.1 - p.2‖ ^ 2 ∂(ρ_coord i) := fun i ↦ by
-      have hmeas_q : Measurable (fun q : (ι → ℂ) × (ι → ℂ) ↦ ‖q.1 i - q.2 i‖ ^ 2) :=
-        (((measurable_pi_apply i).comp measurable_fst).sub
-          ((measurable_pi_apply i).comp measurable_snd)).norm.pow_const 2
-      rw [integral_map φ.measurable.aemeasurable hmeas_q.aestronglyMeasurable]
-      have hmp := measurePreserving_eval ρ_coord i
-      have heval_eq :
-          (∫ x : ι → ℂ × ℂ, (fun p : ℂ × ℂ ↦ ‖p.1 - p.2‖ ^ 2) (Function.eval i x)
-            ∂Measure.pi ρ_coord) =
-            ∫ p : ℂ × ℂ, ‖p.1 - p.2‖ ^ 2 ∂((Measure.pi ρ_coord).map (Function.eval i)) :=
-        (integral_map (μ := Measure.pi ρ_coord) (f := fun p : ℂ × ℂ ↦ ‖p.1 - p.2‖ ^ 2)
-          (measurable_pi_apply i).aemeasurable (by fun_prop)).symm
-      change (∫ x : ι → ℂ × ℂ,
-        (fun p : ℂ × ℂ ↦ ‖p.1 - p.2‖ ^ 2) (Function.eval i x) ∂Measure.pi ρ_coord) = _
-      rw [heval_eq, hmp.map_eq]
-    simp_rw [hterm]
-    exact (Finset.sum_le_sum fun i _ ↦ hρc_dist i).trans hdist_eq.le
-  have hρ_mi : mutualInfo ρ ≤ ENNReal.ofReal (gaussianRateDistortion lam Dq * Real.log 2) + ε' := by
-    have hmi_eq : mutualInfo ρ = ∑ i : ι, mutualInfo (ρ_coord i) :=
-      mutualInfo_pi_couplings ρ_coord
-    rw [hmi_eq]
-    calc
-      ∑ i : ι, mutualInfo (ρ_coord i)
-          ≤ ∑ i : ι, (ENNReal.ofReal (max 0 (Real.log (lam i / γ))) + 2 * ENNReal.ofReal η) :=
-              Finset.sum_le_sum fun i _ ↦ hρc_mi i
-      _ = (∑ i : ι, ENNReal.ofReal (max 0 (Real.log (lam i / γ)))) +
-            (Fintype.card ι : ℕ) • (2 * ENNReal.ofReal η) := by
-              rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ]
-      _ = ENNReal.ofReal (∑ i : ι, max 0 (Real.log (lam i / γ))) +
-            ENNReal.ofReal (2 * (Fintype.card ι : ℝ) * η) := by
-              rw [ENNReal.ofReal_sum_of_nonneg (fun _ _ ↦ le_max_left _ _), nsmul_eq_mul,
-                ← ENNReal.ofReal_natCast,
-                show (2 : ℝ≥0∞) = ENNReal.ofReal 2 by norm_num,
-                ← ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 2),
-                ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
-              congr 2; ring
-      _ ≤ ENNReal.ofReal (gaussianRateDistortion lam Dq * Real.log 2) + ENNReal.ofReal δ := by
-              rw [hrate_eq]
-              refine add_le_add le_rfl (ENNReal.ofReal_le_ofReal ?_)
-              dsimp only [η, N]
-              have hc : 2 * (Fintype.card ι : ℝ) ≤ 2 * (Fintype.card ι : ℝ) + 1 := by linarith
-              calc
-                2 * (Fintype.card ι : ℝ) * (δ / (2 * (Fintype.card ι : ℝ) + 1))
-                    = (2 * (Fintype.card ι : ℝ) / (2 * (Fintype.card ι : ℝ) + 1)) * δ := by ring
-                _ ≤ 1 * δ := mul_le_mul_of_nonneg_right ((div_le_one hN_pos).mpr hc) hδ_pos.le
-                _ = δ := one_mul δ
-      _ = ENNReal.ofReal (gaussianRateDistortion lam Dq * Real.log 2) + ε' := by rw [hε'_eq]
-  rw [infoRateDistortion_def]
-  have hmem : mutualInfo ρ ∈
-      { r : ℝ≥0∞ | ∃ ρ' : Measure ((ι → ℂ) × (ι → ℂ)), IsProbabilityMeasure ρ' ∧
-        ρ'.fst = TauCeti.Probability.properComplexGaussianMeasure (0 : ι → ℂ)
-          (Matrix.diagonal fun i ↦ (lam i : ℂ)) ∧
-        Integrable (fun z ↦ ∑ i : ι, ‖z.1 i - z.2 i‖ ^ 2) ρ' ∧
-        (∫ z, ∑ i : ι, ‖z.1 i - z.2 i‖ ^ 2 ∂ρ') ≤ Dq ∧ r = mutualInfo ρ' } :=
-    ⟨ρ, hρ_prob, hρ_fst, hρ_int, hρ_dist, rfl⟩
-  exact (sInf_le hmem).trans hρ_mi
+  rw [infoRateDistortion_def, gaussianRateDistortion_def]
+  exact sInf_le ⟨diagonalBackwardCoupling lam γ,
+    isProbabilityMeasure_diagonalBackwardCoupling lam γ,
+    fst_diagonalBackwardCoupling hlam hγ_pos.le,
+    integrable_sq_sub_diagonalBackwardCoupling lam γ,
+    (integral_sq_sub_diagonalBackwardCoupling hlam γ).trans_le hdist_eq.le,
+    (mutualInfo_diagonalBackwardCoupling hlam hγ_pos).symm⟩
 
 private lemma infoRateDistortion_diagonal_converse {ι : Type*} [Fintype ι] [DecidableEq ι]
     {lam : ι → ℝ} (hlam : ∀ i, 0 ≤ lam i) {Dq : ℝ} (hDq : 0 < Dq) (hDq_lt : Dq < ∑ i, lam i) :
@@ -877,8 +985,8 @@ private lemma infoRateDistortion_diagonal_converse {ι : Type*} [Fintype ι] [De
       le_antisymm (not_lt.mp fun hlt ↦ hempty ⟨⟨i, hlt⟩⟩) (hlam i)
     simp [hzero] at hDq_lt
     linarith
-  let lamPos : ιPos → ℝ := fun i ↦ lam i.1
-  have hlamPos : ∀ i : ιPos, 0 < lamPos i := fun i ↦ i.2
+  let lamPos : ιPos → ℝ := fun i ↦ lam i.val
+  have hlamPos : ∀ i : ιPos, 0 < lamPos i := fun i ↦ i.property
   have hsum_pos : (∑ i : ιPos, lamPos i) = ∑ i : ι, lam i :=
     sum_subtype_pos_eq hlam id rfl
   have hDq_pos_lt : Dq < ∑ i : ιPos, lamPos i := hsum_pos ▸ hDq_lt
@@ -896,12 +1004,12 @@ private lemma infoRateDistortion_diagonal_converse {ι : Type*} [Fintype ι] [De
   by_cases hfin : mutualInfo ρ = ∞
   · rw [hfin]; exact le_top
   let f_split : (ι → ℂ) → (ιPos ⊕ ιPos → ℝ) :=
-    fun z k ↦ Sum.elim (fun i ↦ (z i.1).re) (fun i ↦ (z i.1).im) k
+    fun z k ↦ Sum.elim (fun i ↦ (z i.val).re) (fun i ↦ (z i.val).im) k
   have hf_split_meas : Measurable f_split :=
     measurable_pi_iff.mpr fun k ↦ by
       cases k with
-      | inl i => exact Complex.continuous_re.measurable.comp (measurable_pi_apply i.1)
-      | inr i => exact Complex.continuous_im.measurable.comp (measurable_pi_apply i.1)
+      | inl i => exact Complex.continuous_re.measurable.comp (measurable_pi_apply i.val)
+      | inr i => exact Complex.continuous_im.measurable.comp (measurable_pi_apply i.val)
   let ρ_R : Measure ((ιPos ⊕ ιPos → ℝ) × (ιPos ⊕ ιPos → ℝ)) :=
     ρ.map (Prod.map f_split f_split)
   have hρR_prob : IsProbabilityMeasure ρ_R := inferInstance
@@ -927,7 +1035,7 @@ private lemma infoRateDistortion_diagonal_converse {ι : Type*} [Fintype ι] [De
       | inl i => simp [f_split, TauCeti.complexToRealPi_apply]
       | inr i => simp [f_split, TauCeti.complexToRealPi_apply]
     rw [hcomp, ← Measure.map_map (TauCeti.complexToRealPi ιPos).continuous.measurable
-      (measurable_pi_iff.mpr fun i : ιPos ↦ measurable_pi_apply i.1),
+      (measurable_pi_iff.mpr fun i : ιPos ↦ measurable_pi_apply i.val),
       TauCeti.Probability.map_comp_properComplexGaussianMeasure 0 hD Subtype.val]
     have hsub : (Matrix.diagonal fun i : ι ↦ (lam i : ℂ)).submatrix Subtype.val Subtype.val =
         Matrix.diagonal fun i : ιPos ↦ (lamPos i : ℂ) := by
@@ -952,13 +1060,13 @@ private lemma infoRateDistortion_diagonal_converse {ι : Type*} [Fintype ι] [De
     rw [Fintype.sum_sum_type, ← Finset.sum_add_distrib]
     have hterm : ∀ i : ιPos,
         (f_split x (Sum.inl i) - f_split y (Sum.inl i)) ^ 2 +
-          (f_split x (Sum.inr i) - f_split y (Sum.inr i)) ^ 2 = ‖x i.1 - y i.1‖ ^ 2 := by
+          (f_split x (Sum.inr i) - f_split y (Sum.inr i)) ^ 2 = ‖x i.val - y i.val‖ ^ 2 := by
       intro i
       rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]
       simp [f_split]
       ring
     simp_rw [hterm]
-    have hsub_sum : (∑ i : ιPos, ‖x i.1 - y i.1‖ ^ 2) =
+    have hsub_sum : (∑ i : ιPos, ‖x i.val - y i.val‖ ^ 2) =
         ∑ i ∈ Finset.univ.filter (fun i ↦ 0 < lam i), ‖x i - y i‖ ^ 2 :=
       (Finset.sum_subtype (Finset.univ.filter fun i ↦ 0 < lam i)
         (fun i ↦ by simp) (fun i ↦ ‖x i - y i‖ ^ 2)).symm
@@ -1224,8 +1332,8 @@ theorem infoDistortionRate_properComplexGaussianMeasure {ι : Type*} [Fintype ι
     (Matrix.diagonal fun i ↦ (lam i : ℂ))
   let d_eucl : (ι → ℂ) → (ι → ℂ) → ℝ := fun x y ↦ ∑ i : ι, ‖x i - y i‖ ^ 2
   let ιPos := { i : ι // 0 < lam i }
-  let lamPos : ιPos → ℝ := fun i ↦ lam i.1
-  have hlamPos : ∀ i : ιPos, 0 < lamPos i := fun i ↦ i.2
+  let lamPos : ιPos → ℝ := fun i ↦ lam i.val
+  have hlamPos : ∀ i : ιPos, 0 < lamPos i := fun i ↦ i.property
   obtain ⟨hint₀, hdist₀⟩ := diagonal_dirac_zero_dist hlam
   let ρ₀ : Measure ((ι → ℂ) × (ι → ℂ)) := P_diag.prod (Measure.dirac 0)
   have hbdd : BddBelow { D : ℝ | ∃ ρ : Measure ((ι → ℂ) × (ι → ℂ)), IsProbabilityMeasure ρ ∧

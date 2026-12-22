@@ -23,6 +23,11 @@ Banach space `PC([a, b]; X)` with the uniform supremum norm and isometric embedd
 * `TauCeti.Semigroups.PiecewiseContinuousMap`: bundled Banach space `PC([a, b]; X)` equipped with
   the uniform supremum norm, algebraic and module structure, `CompleteSpace` when `X` is complete,
   and isometric embedding `ContinuousMap.toPiecewiseContinuousMap`.
+
+## References
+
+* Anqi Dong, Xin Mao, Can Chen, *Controllability and Observability of Temporal Hypergraphs*,
+  arXiv:2408.12085 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -450,12 +455,12 @@ theorem continuousOn (y : PiecewiseContinuousMap a b J X) :
 private lemma tendsto_subtype_nhdsLT {a b t : ℝ} (ht : t ∈ Set.Ioc a b) :
     Filter.Tendsto (Subtype.val : Set.Icc a b → ℝ)
       (𝓝[<] (⟨t, Set.Ioc_subset_Icc_self ht⟩ : Set.Icc a b)) (𝓝[<] t) :=
-  continuous_subtype_val.continuousAt.tendsto.inf (tendsto_principal_principal.mpr fun _ hs => hs)
+  continuous_subtypeVal.continuousAt.tendsto.inf (tendsto_principal_principal.mpr fun _ hs => hs)
 
 private lemma tendsto_subtype_nhdsGT {a b t : ℝ} (ht : t ∈ Set.Ico a b) :
     Filter.Tendsto (Subtype.val : Set.Icc a b → ℝ)
       (𝓝[>] (⟨t, Set.Ico_subset_Icc_self ht⟩ : Set.Icc a b)) (𝓝[>] t) :=
-  continuous_subtype_val.continuousAt.tendsto.inf (tendsto_principal_principal.mpr fun _ hs => hs)
+  continuous_subtypeVal.continuousAt.tendsto.inf (tendsto_principal_principal.mpr fun _ hs => hs)
 
 private lemma tendsto_projIcc_nhdsGT {a b t : ℝ} (ht : t ∈ Set.Ico a b) :
     Filter.Tendsto (Set.projIcc a b (ht.1.trans ht.2.le)) (𝓝[>] t)
@@ -493,7 +498,7 @@ def ofIsPiecewiseContinuousOn (y : ℝ → X) (hy : IsPiecewiseContinuousOn a b 
     PiecewiseContinuousMap a b J X where
   toFun t := y t
   continuousOn_toFun :=
-    (hy.1.comp continuous_subtype_val.continuousOn fun t ht => ⟨t.property, ht⟩)
+    (hy.1.comp continuous_subtypeVal.continuousOn fun t ht => ⟨t.property, ht⟩)
   tendsto_nhdsLT' t htJ ht := (hy.2.1 t htJ ht).comp (tendsto_subtype_nhdsLT ht)
   tendsto_nhdsGT' t htJ ht := by
     obtain ⟨yR, hyR⟩ := hy.2.2 t htJ ht
@@ -642,7 +647,7 @@ above. -/
 theorem bddAbove_range_norm (y : PiecewiseContinuousMap a b J X) :
     BddAbove (Set.range fun t : Set.Icc a b => ‖y t‖) := by
   obtain ⟨C, _, hC⟩ := y.isPiecewiseContinuousOn_extend.bddAbove_norm_image
-  exact ⟨C, by rintro _ ⟨t, rfl⟩; simpa [t.property] using hC t.1 t.property⟩
+  exact ⟨C, by rintro _ ⟨t, rfl⟩; simpa [t.property] using hC t.val t.property⟩
 
 instance instNorm : Norm (PiecewiseContinuousMap a b J X) :=
   ⟨fun y => sSup (Set.range fun t : Set.Icc a b => ‖y t‖)⟩

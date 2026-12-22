@@ -1,6 +1,9 @@
 module
 
+public import PaperLib.Optimization.Conic.ProperCone
 public import PaperLib.Optimization.Conic.ReflexiveCone
+public import Mathlib.Analysis.InnerProductSpace.Dual
+public import Mathlib.Analysis.Normed.Operator.Bilinear
 public import Mathlib.Geometry.Convex.Cone.Dual
 
 import Mathlib.Analysis.LocallyConvex.Separation
@@ -20,7 +23,7 @@ and then over real normed and reflexive Banach spaces:
    bounds, the duality gap identity, weak duality, and complementary slackness.
 2. **Normed/Banach specialization and reflexive Slater strong duality**: specializing to
    `C : ProperCone ℝ X`, `K : ProperCone ℝ Y`, `A : X →L[ℝ] StrongDual ℝ Y`, and
-   `ProperCone.dualAdjoint A`, we define `ProperCone.HasBanachPrimalSlater` and
+   `A.flip` (`ContinuousLinearMap.flip`), we define `ProperCone.HasBanachPrimalSlater` and
    `ProperCone.HasBanachDualSlater`. When `Y` is reflexive, `C.HasBanachPrimalSlater K A b` and
    dual feasibility yield zero duality gap (`val(D) = val(P) ∈ ℝ`) and a nonempty, convex,
    closed, norm-bounded dual optimal set; symmetrically, when `X` is reflexive,
@@ -36,11 +39,16 @@ and then over real normed and reflexive Banach spaces:
 - `ProperCone.ineq_duality_gap_eq`, `ProperCone.ineq_weak_duality_of_mem`,
   `ProperCone.ineqDualOptVal_le_ineqPrimalOptVal`,
   `ProperCone.isIneqPrimalOptimal_and_isIneqDualOptimal_and_eq_iff`.
-- `ProperCone.dualAdjoint`, `ProperCone.HasBanachPrimalSlater`, `ProperCone.HasBanachDualSlater`.
+- `ProperCone.HasBanachPrimalSlater`, `ProperCone.HasBanachDualSlater`.
 - `ProperCone.HasBanachPrimalSlater.ineqDualOptVal_eq_ineqPrimalOptVal_and_exists_optimal`,
   `ProperCone.HasBanachDualSlater.ineqDualOptVal_eq_ineqPrimalOptVal_and_exists_optimal`.
 - `ProperCone.hasBanachPrimalSlater_and_hasBanachDualSlater_nonnegOrthant`,
   `ProperCone.not_hasBanachPrimalSlater_rankOne_nonnegOrthant`.
+
+## References
+
+* Nikos Dimou, *On the Equivalence of Zero-Sum Games and Conic Programs*, arXiv:2302.03066
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -372,47 +380,6 @@ theorem mem_pointedCone_dual_topDualPairing_flip_iff {K : ProperCone ℝ E}
 
 end BanachBridge
 
-section DualAdjoint
-
-variable {X Y : Type*} [SeminormedAddCommGroup X] [NormedSpace ℝ X]
-  [SeminormedAddCommGroup Y] [NormedSpace ℝ Y]
-
-/-- The continuous dual adjoint `A^* : Y →L[ℝ] StrongDual ℝ X` of a continuous linear operator
-`A : X →L[ℝ] StrongDual ℝ Y`, defined by `(dualAdjoint A y) x = (A x) y`. -/
-noncomputable def dualAdjoint (A : X →L[ℝ] StrongDual ℝ Y) : Y →L[ℝ] StrongDual ℝ X :=
-  LinearMap.mkContinuous
-    { toFun := fun y ↦ (ContinuousLinearMap.apply ℝ ℝ y).comp A
-      map_add' := fun _ _ ↦
-        ContinuousLinearMap.ext fun _ ↦ by simp [ContinuousLinearMap.apply]
-      map_smul' := fun _ _ ↦
-        ContinuousLinearMap.ext fun _ ↦ by simp [ContinuousLinearMap.apply] }
-    ‖A‖
-    (fun y ↦ ContinuousLinearMap.opNorm_le_bound _
-      (mul_nonneg (norm_nonneg A) (norm_nonneg y)) fun x ↦ by
-        change ‖(A x) y‖ ≤ ‖A‖ * ‖y‖ * ‖x‖
-        calc ‖(A x) y‖ ≤ ‖A x‖ * ‖y‖ := (A x).le_opNorm y
-          _ ≤ (‖A‖ * ‖x‖) * ‖y‖ :=
-            mul_le_mul_of_nonneg_right (A.le_opNorm x) (norm_nonneg y)
-          _ = ‖A‖ * ‖y‖ * ‖x‖ := by ring)
-
-lemma dualAdjoint_def (A : X →L[ℝ] StrongDual ℝ Y) (y : Y) :
-    dualAdjoint A y = (ContinuousLinearMap.apply ℝ ℝ y).comp A := rfl
-
-@[simp, grind =] lemma dualAdjoint_apply (A : X →L[ℝ] StrongDual ℝ Y) (y : Y) (x : X) :
-    dualAdjoint A y x = A x y := rfl
-
-/-- Pairing compatibility between `A : X →L[ℝ] StrongDual ℝ Y` and `dualAdjoint A`. -/
-theorem dualAdjoint_pairing (A : X →L[ℝ] StrongDual ℝ Y) (x : X) (y : Y) :
-    topDualPairing ℝ Y (A x) y = (topDualPairing ℝ X).flip x (dualAdjoint A y) := rfl
-
-@[simp] lemma dualAdjoint_neg (A : X →L[ℝ] StrongDual ℝ Y) :
-    dualAdjoint (-A) = -dualAdjoint A := by ext y x; simp
-
-@[simp] lemma dualAdjoint_dualAdjoint (A : X →L[ℝ] StrongDual ℝ Y) :
-    dualAdjoint (dualAdjoint A) = A := by ext x y; rfl
-
-end DualAdjoint
-
 section BanachSlaterDefs
 
 variable {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
@@ -429,9 +396,9 @@ theorem isClosed_ineqPrimalFeasible (C : ProperCone ℝ X) (K : ProperCone ℝ Y
 theorem isClosed_ineqDualFeasible (C : ProperCone ℝ X) (K : ProperCone ℝ Y)
     (A : X →L[ℝ] StrongDual ℝ Y) (c : StrongDual ℝ X) :
     IsClosed (ineqDualFeasible (C : Set X) (K : Set Y)
-      (topDualPairing ℝ X).flip (dualAdjoint A).toLinearMap c) :=
+      (topDualPairing ℝ X).flip A.flip.toLinearMap c) :=
   K.isClosed.inter
-    (C.strongDual.isClosed.preimage (continuous_const.sub (dualAdjoint A).continuous))
+    (C.strongDual.isClosed.preimage (continuous_const.sub A.flip.continuous))
 
 /-- Closedness of the inequality-form primal optimal set in normed spaces. -/
 theorem isClosed_isIneqPrimalOptimal (C : ProperCone ℝ X) (K : ProperCone ℝ Y)
@@ -456,13 +423,13 @@ theorem isClosed_isIneqPrimalOptimal (C : ProperCone ℝ X) (K : ProperCone ℝ 
 theorem isClosed_isIneqDualOptimal (C : ProperCone ℝ X) (K : ProperCone ℝ Y)
     (A : X →L[ℝ] StrongDual ℝ Y) (b : StrongDual ℝ Y) (c : StrongDual ℝ X) :
     IsClosed {y : Y | IsIneqDualOptimal (C : Set X) (K : Set Y)
-      (topDualPairing ℝ X).flip (topDualPairing ℝ Y) (dualAdjoint A).toLinearMap b c y} := by
+      (topDualPairing ℝ X).flip (topDualPairing ℝ Y) A.flip.toLinearMap b c y} := by
   set S := {y : Y | IsIneqDualOptimal (C : Set X) (K : Set Y)
-    (topDualPairing ℝ X).flip (topDualPairing ℝ Y) (dualAdjoint A).toLinearMap b c y}
+    (topDualPairing ℝ X).flip (topDualPairing ℝ Y) A.flip.toLinearMap b c y}
   rcases S.eq_empty_or_nonempty with hS | ⟨y₀, hy₀⟩
   · simp [S, hS]
   · have hEq : S = ineqDualFeasible (C : Set X) (K : Set Y)
-        (topDualPairing ℝ X).flip (dualAdjoint A).toLinearMap c ∩ {y : Y | b y = b y₀} := by
+        (topDualPairing ℝ X).flip A.flip.toLinearMap c ∩ {y : Y | b y = b y₀} := by
       ext y; simp only [S, Set.mem_ofPred_eq, Set.mem_inter_iff,
         isIneqDualOptimal_iff_ineqDualOptVal_eq,
         (isIneqDualOptimal_iff_ineqDualOptVal_eq.mp hy₀).2]
@@ -497,29 +464,29 @@ theorem HasBanachPrimalSlater.ineqPrimalFeasible_nonempty {C : ProperCone ℝ X}
   ⟨x₀, hx₀, mem_pointedCone_dual_topDualPairing_flip_iff.mpr (interior_subset hx₀_int)⟩
 
 /-- The *Banach dual Slater condition* holds for `(C, K, A, c)` if there exists `y₀ ∈ K` such
-that `c - dualAdjoint A y₀` lies in the norm interior of `C.strongDual`. -/
+that `c - A.flip y₀` lies in the norm interior of `C.strongDual`. -/
 def HasBanachDualSlater (C : ProperCone ℝ X) (K : ProperCone ℝ Y)
     (A : X →L[ℝ] StrongDual ℝ Y) (c : StrongDual ℝ X) : Prop :=
-  ∃ y₀ ∈ K, c - dualAdjoint A y₀ ∈ interior (C.strongDual : Set (StrongDual ℝ X))
+  ∃ y₀ ∈ K, c - A.flip y₀ ∈ interior (C.strongDual : Set (StrongDual ℝ X))
 
 lemma hasBanachDualSlater_def (C : ProperCone ℝ X) (K : ProperCone ℝ Y)
     (A : X →L[ℝ] StrongDual ℝ Y) (c : StrongDual ℝ X) :
     C.HasBanachDualSlater K A c =
       (∃ y₀ ∈ K,
-        c - dualAdjoint A y₀ ∈ interior (C.strongDual : Set (StrongDual ℝ X))) := rfl
+        c - A.flip y₀ ∈ interior (C.strongDual : Set (StrongDual ℝ X))) := rfl
 
 @[simp, grind =] lemma hasBanachDualSlater_iff {C : ProperCone ℝ X} {K : ProperCone ℝ Y}
     {A : X →L[ℝ] StrongDual ℝ Y} {c : StrongDual ℝ X} :
     C.HasBanachDualSlater K A c ↔
       ∃ y₀ ∈ K,
-        c - dualAdjoint A y₀ ∈ interior (C.strongDual : Set (StrongDual ℝ X)) := .rfl
+        c - A.flip y₀ ∈ interior (C.strongDual : Set (StrongDual ℝ X)) := .rfl
 
 /-- Banach dual Slater strict feasibility implies nonemptiness of the dual feasible set. -/
 theorem HasBanachDualSlater.ineqDualFeasible_nonempty {C : ProperCone ℝ X}
     {K : ProperCone ℝ Y} {A : X →L[ℝ] StrongDual ℝ Y} {c : StrongDual ℝ X}
     (h : C.HasBanachDualSlater K A c) :
     (ineqDualFeasible (C : Set X) (K : Set Y)
-      (topDualPairing ℝ X).flip (dualAdjoint A).toLinearMap c).Nonempty :=
+      (topDualPairing ℝ X).flip A.flip.toLinearMap c).Nonempty :=
   let ⟨y₀, hy₀, hy₀_int⟩ := h
   ⟨y₀, hy₀, mem_pointedCone_dual_topDualPairing_flip_iff.mpr (interior_subset hy₀_int)⟩
 
@@ -567,7 +534,7 @@ private lemma banachPrimalSlater_sep_dualFeasible {X Y : Type*}
     {v : ℝ} (hv_le : ∀ x ∈ ineqPrimalFeasible (C : Set X) (K : Set Y)
       (topDualPairing ℝ Y) A.toLinearMap b, v ≤ c x) :
     ∃ ystar ∈ ineqDualFeasible (C : Set X) (K : Set Y)
-      (topDualPairing ℝ X).flip (dualAdjoint A).toLinearMap c, v ≤ b ystar := by
+      (topDualPairing ℝ X).flip A.flip.toLinearMap c, v ≤ b ystar := by
   let Ω : Set (StrongDual ℝ Y × ℝ) :=
     {p | ∃ x ∈ C, ∃ k ∈ interior (K.strongDual : Set (StrongDual ℝ Y)),
       ∃ t : ℝ, 0 < t ∧ p = (A x - b - k, c x + t - v)}
@@ -658,8 +625,9 @@ private lemma banachPrimalSlater_sep_dualFeasible {X Y : Type*}
         have hlt := hsep (m • x) (C.smul_mem hxC hm.le) k₀ hx₀_int 1 zero_lt_one
         simp only [map_smul, smul_apply, smul_eq_mul] at hlt; linarith
     have hdiv : 0 ≤ μ⁻¹ * (μ * c x - (A x) y) := mul_nonneg (inv_nonneg.mpr hμ_pos.le) hmul
-    rw [show μ⁻¹ * (μ * c x - (A x) y) = (c - dualAdjoint A (μ⁻¹ • y)) x by
-      rw [sub_apply, dualAdjoint_apply, map_smul, smul_eq_mul]; field_simp [hμ_pos.ne']] at hdiv
+    rw [show μ⁻¹ * (μ * c x - (A x) y) = (c - A.flip (μ⁻¹ • y)) x by
+      rw [sub_apply, ContinuousLinearMap.flip_apply, map_smul, smul_eq_mul]
+      field_simp [hμ_pos.ne']] at hdiv
     exact hdiv
   · have hby : 0 ≤ b y - μ * v :=
       nonneg_of_forall_pos_add_mul_nonneg (B := k₀ y + μ) fun ε hε ↦ by
@@ -685,10 +653,10 @@ theorem HasBanachPrimalSlater.ineqDualOptVal_eq_ineqPrimalOptVal_and_exists_opti
     {b : StrongDual ℝ Y} {c : StrongDual ℝ X}
     (hrefl : Function.Bijective (NormedSpace.inclusionInDoubleDual ℝ Y))
     (hF_D : (ineqDualFeasible (C : Set X) (K : Set Y)
-      (topDualPairing ℝ X).flip (dualAdjoint A).toLinearMap c).Nonempty)
+      (topDualPairing ℝ X).flip A.flip.toLinearMap c).Nonempty)
     (hslater : C.HasBanachPrimalSlater K A b) :
     ineqDualOptVal (C : Set X) (K : Set Y)
-        (topDualPairing ℝ X).flip (topDualPairing ℝ Y) (dualAdjoint A).toLinearMap b c =
+        (topDualPairing ℝ X).flip (topDualPairing ℝ Y) A.flip.toLinearMap b c =
       ineqPrimalOptVal (C : Set X) (K : Set Y)
         (topDualPairing ℝ X).flip (topDualPairing ℝ Y) A.toLinearMap b c ∧
     ⊥ < ineqPrimalOptVal (C : Set X) (K : Set Y)
@@ -697,22 +665,22 @@ theorem HasBanachPrimalSlater.ineqDualOptVal_eq_ineqPrimalOptVal_and_exists_opti
         (topDualPairing ℝ X).flip (topDualPairing ℝ Y) A.toLinearMap b c < ⊤ ∧
     {y : Y | IsIneqDualOptimal (C : Set X) (K : Set Y)
       (topDualPairing ℝ X).flip (topDualPairing ℝ Y)
-      (dualAdjoint A).toLinearMap b c y}.Nonempty ∧
+      A.flip.toLinearMap b c y}.Nonempty ∧
     Convex ℝ {y : Y | IsIneqDualOptimal (C : Set X) (K : Set Y)
       (topDualPairing ℝ X).flip (topDualPairing ℝ Y)
-      (dualAdjoint A).toLinearMap b c y} ∧
+      A.flip.toLinearMap b c y} ∧
     IsClosed {y : Y | IsIneqDualOptimal (C : Set X) (K : Set Y)
       (topDualPairing ℝ X).flip (topDualPairing ℝ Y)
-      (dualAdjoint A).toLinearMap b c y} ∧
+      A.flip.toLinearMap b c y} ∧
     Bornology.IsBounded {y : Y | IsIneqDualOptimal (C : Set X) (K : Set Y)
       (topDualPairing ℝ X).flip (topDualPairing ℝ Y)
-      (dualAdjoint A).toLinearMap b c y} := by
+      A.flip.toLinearMap b c y} := by
   obtain ⟨x₀, hx₀C, hx₀_int⟩ := hslater
   have hF_P : (ineqPrimalFeasible (C : Set X) (K : Set Y)
       (topDualPairing ℝ Y) A.toLinearMap b).Nonempty :=
     ⟨x₀, hx₀C, mem_pointedCone_dual_topDualPairing_flip_iff.mpr (interior_subset hx₀_int)⟩
   have hadj : ∀ x y, topDualPairing ℝ Y (A.toLinearMap x) y =
-      (topDualPairing ℝ X).flip x ((dualAdjoint A).toLinearMap y) := fun _ _ ↦ rfl
+      (topDualPairing ℝ X).flip x (A.flip.toLinearMap y) := fun _ _ ↦ rfl
   have hbot : ⊥ < ineqPrimalOptVal (C : Set X) (K : Set Y)
       (topDualPairing ℝ X).flip (topDualPairing ℝ Y) A.toLinearMap b c :=
     bot_lt_ineqPrimalOptVal_of_ineqDualFeasible_nonempty hadj hF_D
@@ -730,27 +698,27 @@ theorem HasBanachPrimalSlater.ineqDualOptVal_eq_ineqPrimalOptVal_and_exists_opti
   obtain ⟨ystar, hystar_feas, hge_v⟩ :=
     banachPrimalSlater_sep_dualFeasible hrefl hx₀C hx₀_int hv_le
   have hle_v : ∀ y' ∈ ineqDualFeasible (C : Set X) (K : Set Y)
-      (topDualPairing ℝ X).flip (dualAdjoint A).toLinearMap c, b y' ≤ v := fun y' hy' ↦
+      (topDualPairing ℝ X).flip A.flip.toLinearMap c, b y' ≤ v := fun y' hy' ↦
     EReal.coe_le_coe_iff.mp (hv ▸ (le_ineqDualOptVal_of_mem (p₂ := topDualPairing ℝ Y)
       (b := b) hy').trans (ineqDualOptVal_le_ineqPrimalOptVal (C : Set X) (K : Set Y) hadj b c))
   have hb_ystar : b ystar = v := le_antisymm (hle_v ystar hystar_feas) hge_v
   have heq_opt : ineqDualOptVal (C : Set X) (K : Set Y)
-      (topDualPairing ℝ X).flip (topDualPairing ℝ Y) (dualAdjoint A).toLinearMap b c =
+      (topDualPairing ℝ X).flip (topDualPairing ℝ Y) A.flip.toLinearMap b c =
       ineqPrimalOptVal (C : Set X) (K : Set Y)
       (topDualPairing ℝ X).flip (topDualPairing ℝ Y) A.toLinearMap b c :=
     le_antisymm (ineqDualOptVal_le_ineqPrimalOptVal (C : Set X) (K : Set Y) hadj b c)
       (hv ▸ hb_ystar ▸ le_ineqDualOptVal_of_mem (p₂ := topDualPairing ℝ Y) (b := b) hystar_feas)
   have hbdd : Bornology.IsBounded {y : Y | IsIneqDualOptimal (C : Set X) (K : Set Y)
-      (topDualPairing ℝ X).flip (topDualPairing ℝ Y) (dualAdjoint A).toLinearMap b c y} := by
+      (topDualPairing ℝ X).flip (topDualPairing ℝ Y) A.flip.toLinearMap b c y} := by
     obtain ⟨r, hr, hcoerc⟩ := exists_pos_mul_norm_le_of_mem_interior_strongDual hx₀_int
     refine (Metric.isBounded_iff_subset_closedBall (0 : Y)).mpr ⟨(c x₀ - v) / r, fun y' hy' ↦ ?_⟩
     rw [Metric.mem_closedBall, dist_zero_right]
     have hy'_val : b y' = v := EReal.coe_eq_coe_iff.mp
       ((isIneqDualOptimal_iff_ineqDualOptVal_eq.mp hy').2.symm.trans (heq_opt.trans hv))
-    have h2 : (dualAdjoint A y') x₀ ≤ c x₀ :=
+    have h2 : (A.flip y') x₀ ≤ c x₀ :=
       sub_nonneg.mp ((mem_pointedCone_dual_topDualPairing_flip_iff.mp hy'.1.2) hx₀C)
     have h3 : (A x₀ - b) y' ≤ c x₀ - v := by
-      rw [sub_apply, ← dualAdjoint_apply A y' x₀, hy'_val]; linarith
+      rw [sub_apply, ← A.flip_apply x₀ y', hy'_val]; linarith
     exact (le_div_iff₀ hr).mpr (by rw [mul_comm]; exact (hcoerc y' hy'.1.1).trans h3)
   exact ⟨heq_opt, hbot, htop, ⟨ystar, hystar_feas, fun y' hy' ↦ (hle_v y' hy').trans_eq
     hb_ystar.symm⟩, convex_isIneqDualOptimal (C : Set X) K.convex _ _ _ _ _,
@@ -770,7 +738,7 @@ theorem HasBanachDualSlater.ineqDualOptVal_eq_ineqPrimalOptVal_and_exists_optima
       (topDualPairing ℝ Y) A.toLinearMap b).Nonempty)
     (hslater : C.HasBanachDualSlater K A c) :
     ineqDualOptVal (C : Set X) (K : Set Y)
-        (topDualPairing ℝ X).flip (topDualPairing ℝ Y) (dualAdjoint A).toLinearMap b c =
+        (topDualPairing ℝ X).flip (topDualPairing ℝ Y) A.flip.toLinearMap b c =
       ineqPrimalOptVal (C : Set X) (K : Set Y)
         (topDualPairing ℝ X).flip (topDualPairing ℝ Y) A.toLinearMap b c ∧
     ⊥ < ineqPrimalOptVal (C : Set X) (K : Set Y)
@@ -785,22 +753,22 @@ theorem HasBanachDualSlater.ineqDualOptVal_eq_ineqPrimalOptVal_and_exists_optima
       (topDualPairing ℝ X).flip (topDualPairing ℝ Y) A.toLinearMap b c x} ∧
     Bornology.IsBounded {x : X | IsIneqPrimalOptimal (C : Set X) (K : Set Y)
       (topDualPairing ℝ X).flip (topDualPairing ℝ Y) A.toLinearMap b c x} := by
-  let A' : Y →L[ℝ] StrongDual ℝ X := -dualAdjoint A
+  let A' : Y →L[ℝ] StrongDual ℝ X := -A.flip
+  have hA'flip : A'.flip = -A := by ext x y; simp [A']
   have hslater' : K.HasBanachPrimalSlater C A' (-c) :=
     let ⟨y₀, hy₀, hy₀_int⟩ := hslater
     ⟨y₀, hy₀, by simpa [A', sub_neg_eq_add, add_comm, sub_eq_add_neg] using hy₀_int⟩
   have hFP_eq : ineqPrimalFeasible (K : Set Y) (C : Set X) (topDualPairing ℝ X)
       A'.toLinearMap (-c) = ineqDualFeasible (C : Set X) (K : Set Y)
-        (topDualPairing ℝ X).flip (dualAdjoint A).toLinearMap c := by
+        (topDualPairing ℝ X).flip A.flip.toLinearMap c := by
     ext y; simp only [mem_ineqPrimalFeasible, mem_ineqDualFeasible, A']
     exact and_congr_right fun _ ↦ by
-      change (-dualAdjoint A) y - -c ∈ _ ↔ c - dualAdjoint A y ∈ _
+      change (-A.flip) y - -c ∈ _ ↔ c - A.flip y ∈ _
       rw [neg_apply, sub_neg_eq_add, add_comm, sub_eq_add_neg]
   have hFD_eq : ineqDualFeasible (K : Set Y) (C : Set X) (topDualPairing ℝ Y).flip
-      (dualAdjoint A').toLinearMap (-b) = ineqPrimalFeasible (C : Set X) (K : Set Y)
+      A'.flip.toLinearMap (-b) = ineqPrimalFeasible (C : Set X) (K : Set Y)
         (topDualPairing ℝ Y) A.toLinearMap b := by
-    ext x; simp only [mem_ineqDualFeasible, mem_ineqPrimalFeasible, A', dualAdjoint_neg,
-      dualAdjoint_dualAdjoint]
+    ext x; simp only [mem_ineqDualFeasible, mem_ineqPrimalFeasible, hA'flip]
     exact and_congr_right fun _ ↦ by
       change -b - (-A) x ∈ _ ↔ A x - b ∈ _
       rw [neg_apply, sub_neg_eq_add, add_comm, sub_eq_add_neg]
@@ -808,14 +776,14 @@ theorem HasBanachDualSlater.ineqDualOptVal_eq_ineqPrimalOptVal_and_exists_optima
     hslater'.ineqDualOptVal_eq_ineqPrimalOptVal_and_exists_optimal hrefl (by rwa [hFD_eq])
   have hvalP' : ineqPrimalOptVal (K : Set Y) (C : Set X) (topDualPairing ℝ Y).flip
       (topDualPairing ℝ X) A'.toLinearMap (-c) (-b) = -ineqDualOptVal (C : Set X) (K : Set Y)
-        (topDualPairing ℝ X).flip (topDualPairing ℝ Y) (dualAdjoint A).toLinearMap b c := by
+        (topDualPairing ℝ X).flip (topDualPairing ℝ Y) A.flip.toLinearMap b c := by
     rw [ineqPrimalOptVal_def, ineqDualOptVal_def, hFP_eq, ← neg_sInf_image_neg_ereal, neg_neg]
     congr 1; ext z; simp only [Set.mem_image]
     exact ⟨fun ⟨y, hy, hz⟩ ↦ ⟨(b y : EReal), ⟨y, hy, rfl⟩,
         by simpa [topDualPairing_apply] using hz⟩,
       fun ⟨_, ⟨y, hy, rfl⟩, hz⟩ ↦ ⟨y, hy, by simpa [topDualPairing_apply] using hz⟩⟩
   have hvalD' : ineqDualOptVal (K : Set Y) (C : Set X) (topDualPairing ℝ Y).flip
-      (topDualPairing ℝ X) (dualAdjoint A').toLinearMap (-c) (-b) =
+      (topDualPairing ℝ X) A'.flip.toLinearMap (-c) (-b) =
       -ineqPrimalOptVal (C : Set X) (K : Set Y)
         (topDualPairing ℝ X).flip (topDualPairing ℝ Y) A.toLinearMap b c := by
     rw [ineqDualOptVal_def, ineqPrimalOptVal_def, hFD_eq, ← neg_sSup_image_neg_ereal, neg_neg]
@@ -824,11 +792,11 @@ theorem HasBanachDualSlater.ineqDualOptVal_eq_ineqPrimalOptVal_and_exists_optima
         by simpa [topDualPairing_apply] using hz⟩,
       fun ⟨_, ⟨x, hx, rfl⟩, hz⟩ ↦ ⟨x, hx, by simpa [topDualPairing_apply] using hz⟩⟩
   have heq : ineqDualOptVal (C : Set X) (K : Set Y) (topDualPairing ℝ X).flip
-      (topDualPairing ℝ Y) (dualAdjoint A).toLinearMap b c = ineqPrimalOptVal (C : Set X)
+      (topDualPairing ℝ Y) A.flip.toLinearMap b c = ineqPrimalOptVal (C : Set X)
       (K : Set Y) (topDualPairing ℝ X).flip (topDualPairing ℝ Y) A.toLinearMap b c := by
     rw [hvalD', hvalP'] at heq'; exact neg_inj.mp heq'.symm
   have hopt_eq : {x : X | IsIneqDualOptimal (K : Set Y) (C : Set X)
-      (topDualPairing ℝ Y).flip (topDualPairing ℝ X) (dualAdjoint A').toLinearMap (-c) (-b) x} =
+      (topDualPairing ℝ Y).flip (topDualPairing ℝ X) A'.flip.toLinearMap (-c) (-b) x} =
       {x : X | IsIneqPrimalOptimal (C : Set X) (K : Set Y)
       (topDualPairing ℝ X).flip (topDualPairing ℝ Y) A.toLinearMap b c x} := by
     ext x; simp only [Set.mem_ofPred_eq, isIneqDualOptimal_iff, isIneqPrimalOptimal_iff, hFD_eq]
@@ -891,7 +859,7 @@ theorem hasBanachPrimalSlater_and_hasBanachDualSlater_nonnegOrthant :
         (C : Set (EuclideanSpace ℝ (Fin 2)))
         (topDualPairing ℝ (EuclideanSpace ℝ (Fin 2))).flip
         (topDualPairing ℝ (EuclideanSpace ℝ (Fin 2)))
-        (dualAdjoint A).toLinearMap b c !₂[2, 3] ∧
+        A.flip.toLinearMap b c !₂[2, 3] ∧
       ¬ IsIneqPrimalOptimal (C : Set (EuclideanSpace ℝ (Fin 2)))
         (C : Set (EuclideanSpace ℝ (Fin 2)))
         (topDualPairing ℝ (EuclideanSpace ℝ (Fin 2))).flip
@@ -900,7 +868,7 @@ theorem hasBanachPrimalSlater_and_hasBanachDualSlater_nonnegOrthant :
         (C : Set (EuclideanSpace ℝ (Fin 2)))
         (topDualPairing ℝ (EuclideanSpace ℝ (Fin 2))).flip
         (topDualPairing ℝ (EuclideanSpace ℝ (Fin 2)))
-        (dualAdjoint A).toLinearMap b c 0 := by
+        A.flip.toLinearMap b c 0 := by
   intro C A b c
   have hmemC : ∀ u v : ℝ, 0 ≤ u → 0 ≤ v → (!₂[u, v] : EuclideanSpace ℝ (Fin 2)) ∈ C :=
     fun u v hu hv ↦ by
@@ -920,8 +888,8 @@ theorem hasBanachPrimalSlater_and_hasBanachDualSlater_nonnegOrthant :
     rw [PiLp.inner_apply, Fin.sum_univ_two]; simp
     nlinarith [(mem_nonnegOrthant_iff.mp hx) 0, (mem_nonnegOrthant_iff.mp hx) 1]⟩
   have hAb0 : A !₂[1, 1] - b = 0 := sub_self b
-  have hcA0 : c - dualAdjoint A !₂[2, 3] = 0 := by
-    ext x; rw [sub_apply, dualAdjoint_apply, zero_apply]
+  have hcA0 : c - A.flip !₂[2, 3] = 0 := by
+    ext x; rw [sub_apply, ContinuousLinearMap.flip_apply, zero_apply]
     change c x - (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin 2)) x) !₂[2, 3] = 0
     simp [c, PiLp.inner_apply, Fin.sum_univ_two]; ring
   have hx_feas : (!₂[1, 1] : EuclideanSpace ℝ (Fin 2)) ∈
@@ -931,13 +899,13 @@ theorem hasBanachPrimalSlater_and_hasBanachDualSlater_nonnegOrthant :
       (by change A !₂[1, 1] - b ∈ C.strongDual; rw [hAb0]; exact C.strongDual.zero_mem)⟩
   have hy_feas : (!₂[2, 3] : EuclideanSpace ℝ (Fin 2)) ∈
       ineqDualFeasible (C : Set (EuclideanSpace ℝ (Fin 2))) (C : Set (EuclideanSpace ℝ (Fin 2)))
-        (topDualPairing ℝ (EuclideanSpace ℝ (Fin 2))).flip (dualAdjoint A).toLinearMap c :=
+        (topDualPairing ℝ (EuclideanSpace ℝ (Fin 2))).flip A.flip.toLinearMap c :=
     ⟨hmemC 2 3 (by norm_num) (by norm_num), mem_pointedCone_dual_topDualPairing_flip_iff.mpr
-      (by change c - dualAdjoint A !₂[2, 3] ∈ C.strongDual; rw [hcA0]; exact C.strongDual.zero_mem)⟩
+      (by change c - A.flip !₂[2, 3] ∈ C.strongDual; rw [hcA0]; exact C.strongDual.zero_mem)⟩
   obtain ⟨hxOpt, hyOpt, -⟩ :=
     (isIneqPrimalOptimal_and_isIneqDualOptimal_and_eq_iff (fun _ _ ↦ rfl)).mpr ⟨hx_feas, hy_feas,
       by change (A !₂[1, 1] - b) !₂[2, 3] = 0; rw [hAb0, zero_apply],
-      by change (c - dualAdjoint A !₂[2, 3]) !₂[1, 1] = 0; rw [hcA0, zero_apply]⟩
+      by change (c - A.flip !₂[2, 3]) !₂[1, 1] = 0; rw [hcA0, zero_apply]⟩
   refine ⟨hP, hD, hxOpt, hyOpt, fun hopt ↦ ?_, fun hopt ↦ ?_⟩
   · have hle := hopt.2 !₂[1, 1] hx_feas; change c !₂[2, 2] ≤ c !₂[1, 1] at hle
     simp only [c, InnerProductSpace.toDual_apply_apply, PiLp.inner_apply, Fin.sum_univ_two,

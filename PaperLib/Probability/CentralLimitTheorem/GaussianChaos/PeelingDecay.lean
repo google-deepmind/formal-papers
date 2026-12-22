@@ -43,14 +43,14 @@ namespace PaperLib.ProbabilityTheory
 
 private lemma sum_fin_natDist_le_two_mul_sum_range (N : ℕ) (y : Fin N) {g : ℕ → ℝ}
     (hg : ∀ k, 0 ≤ g k) :
-    ∑ x : Fin N, g (Nat.dist x.1 y.1) ≤ 2 * ∑ k ∈ Finset.range N, g k := by
-  have hsplit : ∑ x : Fin N, g (Nat.dist x.1 y.1) =
-      (∑ x ∈ Finset.univ.filter fun x : Fin N ↦ x.1 ≤ y.1, g (Nat.dist x.1 y.1)) +
-      (∑ x ∈ Finset.univ.filter fun x : Fin N ↦ ¬ (x.1 ≤ y.1), g (Nat.dist x.1 y.1)) :=
-    (Finset.sum_filter_add_sum_filter_not Finset.univ (fun x : Fin N ↦ x.1 ≤ y.1) _).symm
-  have hleft : (∑ x ∈ Finset.univ.filter fun x : Fin N ↦ x.1 ≤ y.1, g (Nat.dist x.1 y.1)) ≤
+    ∑ x : Fin N, g (Nat.dist x.val y.val) ≤ 2 * ∑ k ∈ Finset.range N, g k := by
+  have hsplit : ∑ x : Fin N, g (Nat.dist x.val y.val) =
+      (∑ x ∈ Finset.univ.filter fun x : Fin N ↦ x.val ≤ y.val, g (Nat.dist x.val y.val)) +
+      (∑ x ∈ Finset.univ.filter fun x : Fin N ↦ ¬ (x.val ≤ y.val), g (Nat.dist x.val y.val)) :=
+    (Finset.sum_filter_add_sum_filter_not Finset.univ (fun x : Fin N ↦ x.val ≤ y.val) _).symm
+  have hleft : (∑ x ∈ Finset.univ.filter fun x : Fin N ↦ x.val ≤ y.val, g (Nat.dist x.val y.val)) ≤
       ∑ k ∈ Finset.range N, g k := by
-    rw [← Finset.sum_image (f := g) (g := fun x : Fin N ↦ Nat.dist x.1 y.1)]
+    rw [← Finset.sum_image (f := g) (g := fun x : Fin N ↦ Nat.dist x.val y.val)]
     · refine Finset.sum_le_sum_of_subset_of_nonneg ?_ (fun k _ _ ↦ hg k)
       intro k hk
       obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hk
@@ -62,19 +62,20 @@ private lemma sum_fin_natDist_le_two_mul_sum_range (N : ℕ) (y : Fin N) {g : �
       have h2 := (Finset.mem_filter.mp hx₂).2
       rw [Nat.dist_eq_sub_of_le h1, Nat.dist_eq_sub_of_le h2] at heq
       exact Fin.ext (by omega)
-  have hright : (∑ x ∈ Finset.univ.filter fun x : Fin N ↦ ¬ (x.1 ≤ y.1), g (Nat.dist x.1 y.1)) ≤
+  have hright : (∑ x ∈ Finset.univ.filter fun x : Fin N ↦ ¬ (x.val ≤
+    y.val), g (Nat.dist x.val y.val)) ≤
       ∑ k ∈ Finset.range N, g k := by
-    rw [← Finset.sum_image (f := g) (g := fun x : Fin N ↦ Nat.dist x.1 y.1)]
+    rw [← Finset.sum_image (f := g) (g := fun x : Fin N ↦ Nat.dist x.val y.val)]
     · refine Finset.sum_le_sum_of_subset_of_nonneg ?_ (fun k _ _ ↦ hg k)
       intro k hk
       obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hk
-      have hgt : y.1 ≤ x.1 := le_of_not_ge (Finset.mem_filter.mp hx).2
+      have hgt : y.val ≤ x.val := le_of_not_ge (Finset.mem_filter.mp hx).2
       rw [Nat.dist_comm, Nat.dist_eq_sub_of_le hgt]
       exact Finset.mem_range.mpr (by omega)
     · intro x₁ hx₁ x₂ hx₂ heq
       dsimp only at heq
-      have h1 : y.1 ≤ x₁.1 := le_of_not_ge (Finset.mem_filter.mp hx₁).2
-      have h2 : y.1 ≤ x₂.1 := le_of_not_ge (Finset.mem_filter.mp hx₂).2
+      have h1 : y.val ≤ x₁.val := le_of_not_ge (Finset.mem_filter.mp hx₁).2
+      have h2 : y.val ≤ x₂.val := le_of_not_ge (Finset.mem_filter.mp hx₂).2
       rw [Nat.dist_comm, Nat.dist_eq_sub_of_le h1, Nat.dist_comm, Nat.dist_eq_sub_of_le h2] at heq
       exact Fin.ext (by omega)
   linarith
@@ -82,11 +83,11 @@ private lemma sum_fin_natDist_le_two_mul_sum_range (N : ℕ) (y : Fin N) {g : �
 private lemma exists_peeling_order {p : ℕ} (hp : 1 ≤ p) (G : SimpleGraph (Fin p))
     (hconn : G.Connected) :
     ∃ e : Fin p ≃ Fin p,
-      ∀ j : Fin p, j.1 + 1 < p → ∃ k : Fin p, j.1 < k.1 ∧ G.Adj (e j) (e k) := by
+      ∀ j : Fin p, j.val + 1 < p → ∃ k : Fin p, j.val < k.val ∧ G.Adj (e j) (e k) := by
   classical
   have hbuild : ∀ k : ℕ, 1 ≤ k → k ≤ p →
       ∃ w : Fin k ↪ Fin p,
-        ∀ j : Fin k, 0 < j.1 → ∃ i : Fin k, i.1 < j.1 ∧ G.Adj (w i) (w j) := by
+        ∀ j : Fin k, 0 < j.val → ∃ i : Fin k, i.val < j.val ∧ G.Adj (w i) (w j) := by
     intro k hk1 hkp
     induction k with
     | zero => omega
@@ -122,35 +123,36 @@ private lemma exists_peeling_order {p : ℕ} (hp : 1 ≤ p) (G : SimpleGraph (Fi
           exact ⟨i₀, y, hyV, hxy⟩
         obtain ⟨i₀, y, hyV, hadj⟩ := hex_edge
         let w' : Fin (m + 1) → Fin p := fun j ↦
-          if hj : j.1 < m then w ⟨j.1, hj⟩ else y
+          if hj : j.val < m then w ⟨j.val, hj⟩ else y
         have hw'_inj : Function.Injective w' := by
           intro j₁ j₂ heq
-          by_cases h1 : j₁.1 < m <;> by_cases h2 : j₂.1 < m
+          by_cases h1 : j₁.val < m <;> by_cases h2 : j₂.val < m
           · simp only [w', dite_eq_left h1, dite_eq_left h2] at heq
             exact Fin.ext (by simpa using congrArg Fin.val (w.injective heq))
           · simp only [w', dite_eq_left h1, dite_eq_right h2] at heq
-            exact absurd (heq ▸ Finset.mem_image.mpr ⟨⟨j₁.1, h1⟩, Finset.mem_univ _, rfl⟩) hyV
+            exact absurd (heq ▸ Finset.mem_image.mpr ⟨⟨j₁.val, h1⟩, Finset.mem_univ _, rfl⟩) hyV
           · simp only [w', dite_eq_right h1, dite_eq_left h2] at heq
-            exact absurd (heq.symm ▸ Finset.mem_image.mpr ⟨⟨j₂.1, h2⟩, Finset.mem_univ _, rfl⟩) hyV
+            exact absurd (heq.symm ▸ Finset.mem_image.mpr ⟨⟨j₂.val, h2⟩, Finset.mem_univ _,
+              rfl⟩) hyV
           · exact Fin.ext (by omega)
         refine ⟨⟨w', hw'_inj⟩, fun j hj ↦ ?_⟩
-        by_cases hjm : j.1 < m
-        · obtain ⟨i, hij, hwi⟩ := hw ⟨j.1, hjm⟩ hj
-          refine ⟨⟨i.1, by omega⟩, hij, ?_⟩
-          simpa [w', dite_eq_left i.2, dite_eq_left hjm] using hwi
-        · refine ⟨⟨i₀.1, by omega⟩, ?_, ?_⟩
+        by_cases hjm : j.val < m
+        · obtain ⟨i, hij, hwi⟩ := hw ⟨j.val, hjm⟩ hj
+          refine ⟨⟨i.val, by omega⟩, hij, ?_⟩
+          simpa [w', dite_eq_left i.isLt, dite_eq_left hjm] using hwi
+        · refine ⟨⟨i₀.val, by omega⟩, ?_, ?_⟩
           · have hi₀ := i₀.isLt; dsimp; omega
-          · simpa [w', dite_eq_left i₀.2, dite_eq_right hjm] using hadj
+          · simpa [w', dite_eq_left i₀.isLt, dite_eq_right hjm] using hadj
   obtain ⟨w, hw⟩ := hbuild p hp le_rfl
   have hbij : Function.Bijective w := (Fintype.bijective_iff_injective_and_card w).mpr
     ⟨w.injective, rfl⟩
   let e₀ : Fin p ≃ Fin p := Equiv.ofBijective w hbij
   let rev : Fin p ≃ Fin p := Fin.revPerm
   refine ⟨rev.trans e₀, fun j hj ↦ ?_⟩
-  have hrev_pos : 0 < (rev j).1 := by simp [rev, Fin.val_rev]; omega
+  have hrev_pos : 0 < (rev j).val := by simp [rev, Fin.val_rev]; omega
   obtain ⟨i, hi_lt, hadj⟩ := hw (rev j) hrev_pos
   refine ⟨rev i, ?_, ?_⟩
-  · have hi_lt' : i.1 < (rev j).1 := hi_lt
+  · have hi_lt' : i.val < (rev j).val := hi_lt
     simp only [rev, Fin.revPerm_apply, Fin.val_rev] at hi_lt' ⊢
     omega
   · simpa [e₀, Equiv.trans_apply, rev, Fin.rev_rev] using hadj.symm
@@ -225,7 +227,7 @@ theorem tendsto_inv_rpow_sum_prod_corr_zero
     {ρ : ℕ → ℝ} (hρ_nonneg : ∀ k, 0 ≤ ρ k) (hρ_le_one : ∀ k, ρ k ≤ 1)
     (hρ_sq : Summable fun k : ℕ ↦ (ρ k) ^ 2) :
     Tendsto (fun N : ℕ ↦ ((N : ℝ) ^ (-(p : ℝ) / 2)) *
-      ∑ n : Fin p → Fin N, ∏ e : ι, ρ (Nat.dist (n (u e)).1 (n (v e)).1))
+      ∑ n : Fin p → Fin N, ∏ e : ι, ρ (Nat.dist (n (u e)).val (n (v e)).val))
       atTop (𝓝 0) := by
   classical
   let G : SimpleGraph (Fin p) :=
@@ -248,7 +250,8 @@ theorem tendsto_inv_rpow_sum_prod_corr_zero
     · rw [ite_eq_right hu]; exact hu
   have hother_dist : ∀ (N : ℕ) (n : Fin p → Fin N) (e : ι) (x : Fin p),
       (u e = x ∨ v e = x) →
-      Nat.dist (n (u e)).1 (n (v e)).1 = Nat.dist (n x).1 (n (other e x)).1 := fun N n e x hinc ↦ by
+      Nat.dist (n (u e)).val (n (v e)).val = Nat.dist (n x).val (n (other e x)).val :=
+        fun N n e x hinc ↦ by
     dsimp only [other]
     rcases hinc with hu | hv
     · rw [ite_eq_left hu, hu]
@@ -257,40 +260,41 @@ theorem tendsto_inv_rpow_sum_prod_corr_zero
       · rw [ite_eq_right hu, hv, Nat.dist_comm]
   let k₁ : Fin p := perm.symm (other e₁ (perm ⟨0, by omega⟩))
   let k₂ : Fin p := perm.symm (other e₂ (perm ⟨0, by omega⟩))
-  have hk₁_pos : 1 ≤ k₁.1 := by
+  have hk₁_pos : 1 ≤ k₁.val := by
     by_contra h0
     have hk0 : k₁ = ⟨0, by omega⟩ := Fin.ext (by dsimp; omega)
     have : other e₁ (perm ⟨0, by omega⟩) = perm ⟨0, by omega⟩ := by
       simpa [k₁] using congrArg perm hk0
     exact hother_ne e₁ _ hinc₁ this
-  have hk₂_pos : 1 ≤ k₂.1 := by
+  have hk₂_pos : 1 ≤ k₂.val := by
     by_contra h0
     have hk0 : k₂ = ⟨0, by omega⟩ := Fin.ext (by dsimp; omega)
     have : other e₂ (perm ⟨0, by omega⟩) = perm ⟨0, by omega⟩ := by
       simpa [k₂] using congrArg perm hk0
     exact hother_ne e₂ _ hinc₂ this
-  let Mid := { j : Fin p // 1 ≤ j.1 ∧ j.1 + 1 < p }
+  let Mid := { j : Fin p // 1 ≤ j.val ∧ j.val + 1 < p }
   have hex_mid : ∀ j : Mid, ∃ k : Fin p, ∃ e : ι,
-      j.1.1 < k.1 ∧ ((u e = perm j.1 ∧ v e = perm k) ∨ (u e = perm k ∧ v e = perm j.1)) := by
+      j.val.val < k.val ∧ ((u e = perm j.val ∧ v e = perm k) ∨ (u e = perm k ∧
+        v e = perm j.val)) := by
     intro j
-    obtain ⟨k, hjk, _, e, he⟩ := hperm j.1 j.2.2
+    obtain ⟨k, hjk, _, e, he⟩ := hperm j.val j.property.2
     exact ⟨k, e, hjk, he⟩
   let next : Mid → Fin p := fun j ↦ (hex_mid j).choose
   let fe : Mid → ι := fun j ↦ (hex_mid j).choose_spec.choose
-  have hfe_spec : ∀ j : Mid, j.1.1 < (next j).1 ∧
-      ((u (fe j) = perm j.1 ∧ v (fe j) = perm (next j)) ∨
-        (u (fe j) = perm (next j) ∧ v (fe j) = perm j.1)) :=
+  have hfe_spec : ∀ j : Mid, j.val.val < (next j).val ∧
+      ((u (fe j) = perm j.val ∧ v (fe j) = perm (next j)) ∨
+        (u (fe j) = perm (next j) ∧ v (fe j) = perm j.val)) :=
     fun j ↦ (hex_mid j).choose_spec.choose_spec
   have hmin_idx_fe : ∀ j : Mid,
-      min (perm.symm (u (fe j))).1 (perm.symm (v (fe j))).1 = j.1.1 := fun j ↦ by
+      min (perm.symm (u (fe j))).val (perm.symm (v (fe j))).val = j.val.val := fun j ↦ by
     rcases (hfe_spec j).2 with ⟨hu, hv⟩ | ⟨hu, hv⟩
     · rw [hu, hv, Equiv.symm_apply_apply, Equiv.symm_apply_apply, min_eq_left (hfe_spec j).1.le]
     · rw [hu, hv, Equiv.symm_apply_apply, Equiv.symm_apply_apply, min_eq_right (hfe_spec j).1.le]
-  have hmin_idx_e₁ : min (perm.symm (u e₁)).1 (perm.symm (v e₁)).1 = 0 := by
+  have hmin_idx_e₁ : min (perm.symm (u e₁)).val (perm.symm (v e₁)).val = 0 := by
     rcases hinc₁ with hu | hv
     · rw [hu, Equiv.symm_apply_apply]; simp
     · rw [hv, Equiv.symm_apply_apply]; simp
-  have hmin_idx_e₂ : min (perm.symm (u e₂)).1 (perm.symm (v e₂)).1 = 0 := by
+  have hmin_idx_e₂ : min (perm.symm (u e₂)).val (perm.symm (v e₂)).val = 0 := by
     rcases hinc₂ with hu | hv
     · rw [hu, Equiv.symm_apply_apply]; simp
     · rw [hv, Equiv.symm_apply_apply]; simp
@@ -300,20 +304,21 @@ theorem tendsto_inv_rpow_sum_prod_corr_zero
     rw [h] at h1
     exact Subtype.ext (Fin.ext (h1.symm.trans h2))
   have hfe_ne_e₁ : ∀ j : Mid, fe j ≠ e₁ := fun j h ↦ by
-    have h1 := hmin_idx_fe j; rw [h, hmin_idx_e₁] at h1; have := j.2.1; omega
+    have h1 := hmin_idx_fe j; rw [h, hmin_idx_e₁] at h1; have := j.property.1; omega
   have hfe_ne_e₂ : ∀ j : Mid, fe j ≠ e₂ := fun j h ↦ by
-    have h2 := hmin_idx_fe j; rw [h, hmin_idx_e₂] at h2; have := j.2.1; omega
+    have h2 := hmin_idx_fe j; rw [h, hmin_idx_e₂] at h2; have := j.property.1; omega
   let E₀ : Finset ι := insert e₁ (insert e₂ (Finset.univ.image fe))
   have hprod_le_selected : ∀ (N : ℕ) (n : Fin p → Fin N),
-      (∏ e : ι, ρ (Nat.dist (n (u e)).1 (n (v e)).1)) ≤
-        ρ (Nat.dist (n (perm ⟨0, by omega⟩)).1 (n (perm k₁)).1) *
-        ρ (Nat.dist (n (perm ⟨0, by omega⟩)).1 (n (perm k₂)).1) *
-        ∏ j : Mid, ρ (Nat.dist (n (perm j.1)).1 (n (perm (next j))).1) := by
+      (∏ e : ι, ρ (Nat.dist (n (u e)).val (n (v e)).val)) ≤
+        ρ (Nat.dist (n (perm ⟨0, by omega⟩)).val (n (perm k₁)).val) *
+        ρ (Nat.dist (n (perm ⟨0, by omega⟩)).val (n (perm k₂)).val) *
+        ∏ j : Mid, ρ (Nat.dist (n (perm j.val)).val (n (perm (next j))).val) := by
     intro N n
-    have hsub : ∏ e : ι, ρ (Nat.dist (n (u e)).1 (n (v e)).1) ≤
-        ∏ e ∈ E₀, ρ (Nat.dist (n (u e)).1 (n (v e)).1) := by
+    have hsub : ∏ e : ι, ρ (Nat.dist (n (u e)).val (n (v e)).val) ≤
+        ∏ e ∈ E₀, ρ (Nat.dist (n (u e)).val (n (v e)).val) := by
       rw [← Finset.prod_sdiff (Finset.subset_univ E₀)]
-      have hrest : ∀ s : Finset ι, ∏ e ∈ s, ρ (Nat.dist (n (u e)).1 (n (v e)).1) ≤ 1 := fun s ↦ by
+      have hrest : ∀ s : Finset ι, ∏ e ∈ s, ρ (Nat.dist (n (u e)).val (n (v e)).val) ≤ 1 :=
+        fun s ↦ by
         induction s using Finset.induction_on with
         | empty => simp
         | insert a s ha ih =>
@@ -345,42 +350,43 @@ theorem tendsto_inv_rpow_sum_prod_corr_zero
   have hS_nonneg : ∀ N, 0 ≤ S N := fun N ↦
     mul_nonneg (by norm_num) (Finset.sum_nonneg fun k _ ↦ hρ_nonneg k)
   have hpeel_bound : ∀ N : ℕ, 1 ≤ N →
-      (∑ n : Fin p → Fin N, ∏ e : ι, ρ (Nat.dist (n (u e)).1 (n (v e)).1)) ≤
+      (∑ n : Fin p → Fin N, ∏ e : ι, ρ (Nat.dist (n (u e)).val (n (v e)).val)) ≤
         C₂ * (S N) ^ (p - 2) * (N : ℝ) := by
     intro N hN
     have hreidx :
         (∑ n : Fin p → Fin N,
-          ρ (Nat.dist (n (perm ⟨0, by omega⟩)).1 (n (perm k₁)).1) *
-          ρ (Nat.dist (n (perm ⟨0, by omega⟩)).1 (n (perm k₂)).1) *
-          ∏ j : Mid, ρ (Nat.dist (n (perm j.1)).1 (n (perm (next j))).1)) =
+          ρ (Nat.dist (n (perm ⟨0, by omega⟩)).val (n (perm k₁)).val) *
+          ρ (Nat.dist (n (perm ⟨0, by omega⟩)).val (n (perm k₂)).val) *
+          ∏ j : Mid, ρ (Nat.dist (n (perm j.val)).val (n (perm (next j))).val)) =
         ∑ m : Fin p → Fin N,
-          ρ (Nat.dist (m ⟨0, by omega⟩).1 (m k₁).1) *
-          ρ (Nat.dist (m ⟨0, by omega⟩).1 (m k₂).1) *
-          ∏ j : Mid, ρ (Nat.dist (m j.1).1 (m (next j)).1) :=
+          ρ (Nat.dist (m ⟨0, by omega⟩).val (m k₁).val) *
+          ρ (Nat.dist (m ⟨0, by omega⟩).val (m k₂).val) *
+          ∏ j : Mid, ρ (Nat.dist (m j.val).val (m (next j)).val) :=
       Equiv.sum_comp (Equiv.arrowCongr perm.symm (Equiv.refl (Fin N)))
         (fun m : Fin p → Fin N ↦
-          ρ (Nat.dist (m ⟨0, by omega⟩).1 (m k₁).1) *
-          ρ (Nat.dist (m ⟨0, by omega⟩).1 (m k₂).1) *
-          ∏ j : Mid, ρ (Nat.dist (m j.1).1 (m (next j)).1))
+          ρ (Nat.dist (m ⟨0, by omega⟩).val (m k₁).val) *
+          ρ (Nat.dist (m ⟨0, by omega⟩).val (m k₂).val) *
+          ∏ j : Mid, ρ (Nat.dist (m j.val).val (m (next j)).val))
     refine (Finset.sum_le_sum fun n _ ↦ hprod_le_selected N n).trans ?_
     rw [hreidx]
-    let Tail (s : ℕ) := { i : Fin p // s ≤ i.1 } → Fin N
-    let MidGe (s : ℕ) := { j : Mid // s ≤ j.1.1 }
+    let Tail (s : ℕ) := { i : Fin p // s ≤ i.val } → Fin N
+    let MidGe (s : ℕ) := { j : Mid // s ≤ j.val.val }
     let tailSum (s : ℕ) : ℝ :=
       ∑ t : Tail s, ∏ j : MidGe s,
-        ρ (Nat.dist (t ⟨j.1.1, j.2⟩).1 (t ⟨next j.1, le_trans j.2 (hfe_spec j.1).1.le⟩).1)
+        ρ (Nat.dist (t ⟨j.val.val, j.property⟩).val (t ⟨next j.val,
+          le_trans j.property (hfe_spec j.val).1.le⟩).val)
     -- Step 0: Peel vertex `0` via Cauchy–Schwarz.
     have hstep0 :
         (∑ m : Fin p → Fin N,
-          ρ (Nat.dist (m ⟨0, by omega⟩).1 (m k₁).1) *
-          ρ (Nat.dist (m ⟨0, by omega⟩).1 (m k₂).1) *
-          ∏ j : Mid, ρ (Nat.dist (m j.1).1 (m (next j)).1)) ≤ C₂ * tailSum 1 := by
+          ρ (Nat.dist (m ⟨0, by omega⟩).val (m k₁).val) *
+          ρ (Nat.dist (m ⟨0, by omega⟩).val (m k₂).val) *
+          ∏ j : Mid, ρ (Nat.dist (m j.val).val (m (next j)).val)) ≤ C₂ * tailSum 1 := by
       let e0 : (Fin p → Fin N) ≃ (Tail 1 × Fin N) :=
-        { toFun := fun m ↦ (fun i ↦ m i.1, m ⟨0, by omega⟩)
-          invFun := fun ⟨t, x⟩ i ↦ if hi : 1 ≤ i.1 then t ⟨i, hi⟩ else x
+        { toFun := fun m ↦ (fun i ↦ m i.val, m ⟨0, by omega⟩)
+          invFun := fun ⟨t, x⟩ i ↦ if hi : 1 ≤ i.val then t ⟨i, hi⟩ else x
           left_inv := fun m ↦ by
             funext i
-            by_cases hi : 1 ≤ i.1
+            by_cases hi : 1 ≤ i.val
             · simp [hi]
             · have hi0 : i = ⟨0, by omega⟩ := Fin.ext (by dsimp; omega)
               simp [hi0]
@@ -390,41 +396,43 @@ theorem tendsto_inv_rpow_sum_prod_corr_zero
       rw [Finset.mul_sum]
       refine Finset.sum_le_sum fun t _ ↦ ?_
       have hmid_eq : ∀ x : Fin N,
-          (∏ j : Mid, ρ (Nat.dist (e0.symm (t, x) j.1).1 (e0.symm (t, x) (next j)).1)) =
+          (∏ j : Mid, ρ (Nat.dist (e0.symm (t, x) j.val).val (e0.symm (t, x) (next j)).val)) =
           ∏ j : MidGe 1,
-            ρ (Nat.dist (t ⟨j.1.1, j.2⟩).1 (t ⟨next j.1, le_trans j.2 (hfe_spec j.1).1.le⟩).1) := by
+            ρ (Nat.dist (t ⟨j.val.val, j.property⟩).val (t ⟨next j.val,
+              le_trans j.property (hfe_spec j.val).1.le⟩).val) := by
         intro x
-        refine Finset.prod_bij' (fun j _ ↦ ⟨j, j.2.1⟩) (fun j _ ↦ j.1)
+        refine Finset.prod_bij' (fun j _ ↦ ⟨j, j.property.1⟩) (fun j _ ↦ j.val)
           (fun _ _ ↦ Finset.mem_univ _) (fun _ _ ↦ Finset.mem_univ _)
           (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) fun j _ ↦ ?_
-        have hj1 : 1 ≤ j.1.1 := j.2.1
-        have hnj : 1 ≤ (next j).1 := le_trans hj1 (hfe_spec j).1.le
+        have hj1 : 1 ≤ j.val.val := j.property.1
+        have hnj : 1 ≤ (next j).val := le_trans hj1 (hfe_spec j).1.le
         simp [e0, hj1, hnj]
       have hterm : ∀ x : Fin N,
-          ρ (Nat.dist (e0.symm (t, x) ⟨0, by omega⟩).1 (e0.symm (t, x) k₁).1) *
-          ρ (Nat.dist (e0.symm (t, x) ⟨0, by omega⟩).1 (e0.symm (t, x) k₂).1) *
-          ∏ j : Mid, ρ (Nat.dist (e0.symm (t, x) j.1).1 (e0.symm (t, x) (next j)).1) =
-          (ρ (Nat.dist x.1 (t ⟨k₁, hk₁_pos⟩).1) * ρ (Nat.dist x.1 (t ⟨k₂, hk₂_pos⟩).1)) *
+          ρ (Nat.dist (e0.symm (t, x) ⟨0, by omega⟩).val (e0.symm (t, x) k₁).val) *
+          ρ (Nat.dist (e0.symm (t, x) ⟨0, by omega⟩).val (e0.symm (t, x) k₂).val) *
+          ∏ j : Mid, ρ (Nat.dist (e0.symm (t, x) j.val).val (e0.symm (t, x) (next j)).val) =
+          (ρ (Nat.dist x.val (t ⟨k₁, hk₁_pos⟩).val) * ρ (Nat.dist x.val (t ⟨k₂, hk₂_pos⟩).val)) *
           ∏ j : MidGe 1,
-            ρ (Nat.dist (t ⟨j.1.1, j.2⟩).1 (t ⟨next j.1, le_trans j.2 (hfe_spec j.1).1.le⟩).1) := by
+            ρ (Nat.dist (t ⟨j.val.val, j.property⟩).val (t ⟨next j.val,
+              le_trans j.property (hfe_spec j.val).1.le⟩).val) := by
         intro x
         rw [hmid_eq x]
         simp [e0, hk₁_pos, hk₂_pos]
       rw [Finset.sum_congr rfl fun x _ ↦ hterm x, ← Finset.sum_mul]
       refine mul_le_mul_of_nonneg_right ?_ (Finset.prod_nonneg fun _ _ ↦ hρ_nonneg _)
       have hcs := Real.sum_mul_le_sqrt_mul_sqrt (Finset.univ : Finset (Fin N))
-        (fun x ↦ ρ (Nat.dist x.1 (t ⟨k₁, hk₁_pos⟩).1))
-        (fun x ↦ ρ (Nat.dist x.1 (t ⟨k₂, hk₂_pos⟩).1))
-      have hsq_le : ∀ y : Fin N, ∑ x : Fin N, (ρ (Nat.dist x.1 y.1)) ^ 2 ≤ C₂ := fun y ↦ by
-        calc ∑ x : Fin N, (ρ (Nat.dist x.1 y.1)) ^ 2
+        (fun x ↦ ρ (Nat.dist x.val (t ⟨k₁, hk₁_pos⟩).val))
+        (fun x ↦ ρ (Nat.dist x.val (t ⟨k₂, hk₂_pos⟩).val))
+      have hsq_le : ∀ y : Fin N, ∑ x : Fin N, (ρ (Nat.dist x.val y.val)) ^ 2 ≤ C₂ := fun y ↦ by
+        calc ∑ x : Fin N, (ρ (Nat.dist x.val y.val)) ^ 2
             ≤ 2 * ∑ k ∈ Finset.range N, (ρ k) ^ 2 :=
               sum_fin_natDist_le_two_mul_sum_range N y (fun k ↦ sq_nonneg (ρ k))
           _ ≤ 2 * ∑' k : ℕ, (ρ k) ^ 2 :=
               mul_le_mul_of_nonneg_left (hρ_sq.sum_le_tsum _ fun _ _ ↦ sq_nonneg _) (by norm_num)
-      calc ∑ x : Fin N, ρ (Nat.dist x.1 (t ⟨k₁, hk₁_pos⟩).1) *
-              ρ (Nat.dist x.1 (t ⟨k₂, hk₂_pos⟩).1)
-          ≤ Real.sqrt (∑ x : Fin N, (ρ (Nat.dist x.1 (t ⟨k₁, hk₁_pos⟩).1)) ^ 2) *
-            Real.sqrt (∑ x : Fin N, (ρ (Nat.dist x.1 (t ⟨k₂, hk₂_pos⟩).1)) ^ 2) := hcs
+      calc ∑ x : Fin N, ρ (Nat.dist x.val (t ⟨k₁, hk₁_pos⟩).val) *
+              ρ (Nat.dist x.val (t ⟨k₂, hk₂_pos⟩).val)
+          ≤ Real.sqrt (∑ x : Fin N, (ρ (Nat.dist x.val (t ⟨k₁, hk₁_pos⟩).val)) ^ 2) *
+            Real.sqrt (∑ x : Fin N, (ρ (Nat.dist x.val (t ⟨k₂, hk₂_pos⟩).val)) ^ 2) := hcs
         _ ≤ Real.sqrt C₂ * Real.sqrt C₂ :=
             mul_le_mul (Real.sqrt_le_sqrt (hsq_le _)) (Real.sqrt_le_sqrt (hsq_le _))
               (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
@@ -434,16 +442,17 @@ theorem tendsto_inv_rpow_sum_prod_corr_zero
       intro s hs1 hsp
       let js : Mid := ⟨⟨s, by omega⟩, ⟨hs1, hsp⟩⟩
       let j0 : MidGe s := ⟨js, le_rfl⟩
-      have hns : s + 1 ≤ (next js).1 := by
-        have hlt : js.1.1 < (next js).1 := (hfe_spec js).1
-        have hjs : js.1.1 = s := rfl
+      have hns : s + 1 ≤ (next js).val := by
+        have hlt : js.val.val < (next js).val := (hfe_spec js).1
+        have hjs : js.val.val = s := rfl
         omega
       let es : Tail s ≃ (Tail (s + 1) × Fin N) :=
-        { toFun := fun t ↦ (fun i ↦ t ⟨i.1, by have := i.2; omega⟩, t ⟨⟨s, by omega⟩, le_rfl⟩)
-          invFun := fun ⟨t', x⟩ i ↦ if hi : s + 1 ≤ i.1.1 then t' ⟨i.1, hi⟩ else x
+        { toFun := fun t ↦ (fun i ↦ t ⟨i.val, by have := i.property; omega⟩,
+            t ⟨⟨s, by omega⟩, le_rfl⟩)
+          invFun := fun ⟨t', x⟩ i ↦ if hi : s + 1 ≤ i.val.val then t' ⟨i.val, hi⟩ else x
           left_inv := fun t ↦ by
             funext ⟨i, hi⟩
-            by_cases h1 : s + 1 ≤ i.1
+            by_cases h1 : s + 1 ≤ i.val
             · dsimp only; rw [dite_eq_left h1]
             · have his : i = ⟨s, by omega⟩ := Fin.ext (by dsimp; omega)
               dsimp only; rw [dite_eq_right h1]
@@ -455,35 +464,35 @@ theorem tendsto_inv_rpow_sum_prod_corr_zero
       rw [← Equiv.sum_comp es.symm, Fintype.sum_prod_type, Finset.mul_sum]
       refine Finset.sum_le_sum fun t' _ ↦ ?_
       have hprod_split : ∀ x : Fin N,
-          (∏ j : MidGe s, ρ (Nat.dist (es.symm (t', x) ⟨j.1.1, j.2⟩).1
-            (es.symm (t', x) ⟨next j.1, le_trans j.2 (hfe_spec j.1).1.le⟩).1)) =
-          ρ (Nat.dist x.1 (t' ⟨next js, hns⟩).1) *
-          ∏ j : MidGe (s + 1), ρ (Nat.dist (t' ⟨j.1.1, j.2⟩).1
-            (t' ⟨next j.1, le_trans j.2 (hfe_spec j.1).1.le⟩).1) := by
+          (∏ j : MidGe s, ρ (Nat.dist (es.symm (t', x) ⟨j.val.val, j.property⟩).val
+            (es.symm (t', x) ⟨next j.val, le_trans j.property (hfe_spec j.val).1.le⟩).val)) =
+          ρ (Nat.dist x.val (t' ⟨next js, hns⟩).val) *
+          ∏ j : MidGe (s + 1), ρ (Nat.dist (t' ⟨j.val.val, j.property⟩).val
+            (t' ⟨next j.val, le_trans j.property (hfe_spec j.val).1.le⟩).val) := by
         intro x
         rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ j0)]
         congr 1
         · dsimp only [es, j0, js, Equiv.coe_fn_symm_mk]
           rw [dite_eq_right (by omega : ¬ (s + 1 ≤ s)), dite_eq_left hns]
         · refine Finset.prod_bij'
-            (fun j hj ↦ ⟨j.1, by
+            (fun j hj ↦ ⟨j.val, by
               have hne : j ≠ j0 := (Finset.mem_erase.mp hj).1
-              have hval_ne : j.1.1.1 ≠ s := fun hv ↦
+              have hval_ne : j.val.val.val ≠ s := fun hv ↦
                 hne (Subtype.ext (Subtype.ext (Fin.ext hv)))
-              have := j.2; omega⟩)
-            (fun j _ ↦ ⟨j.1, by have := j.2; omega⟩)
+              have := j.property; omega⟩)
+            (fun j _ ↦ ⟨j.val, by have := j.property; omega⟩)
             (fun _ _ ↦ Finset.mem_univ _)
             (fun j _ ↦ Finset.mem_erase.mpr
               ⟨fun h ↦ by
-                have hv := congrArg (fun z : MidGe s ↦ z.1.1.1) h
-                dsimp [j0, js] at hv; have := j.2; omega,
+                have hv := congrArg (fun z : MidGe s ↦ z.val.val.val) h
+                dsimp [j0, js] at hv; have := j.property; omega,
                Finset.mem_univ _⟩)
             (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) fun j hj ↦ ?_
           have hne : j ≠ j0 := (Finset.mem_erase.mp hj).1
-          have hval_ne : j.1.1.1 ≠ s := fun hv ↦
+          have hval_ne : j.val.val.val ≠ s := fun hv ↦
             hne (Subtype.ext (Subtype.ext (Fin.ext hv)))
-          have hj_ge : s + 1 ≤ j.1.1.1 := by have := j.2; omega
-          have hnj_ge : s + 1 ≤ (next j.1).1 := le_trans hj_ge (hfe_spec j.1).1.le
+          have hj_ge : s + 1 ≤ j.val.val.val := by have := j.property; omega
+          have hnj_ge : s + 1 ≤ (next j.val).val := le_trans hj_ge (hfe_spec j.val).1.le
           dsimp only [es, Equiv.coe_fn_symm_mk]
           rw [dite_eq_left hj_ge, dite_eq_left hnj_ge]
       rw [Finset.sum_congr rfl fun x _ ↦ hprod_split x, ← Finset.sum_mul]
@@ -506,11 +515,11 @@ theorem tendsto_inv_rpow_sum_prod_corr_zero
     -- Evaluate `tailSum (p - 1) = N`.
     have hlast : tailSum (p - 1) = (N : ℝ) := by
       have hempty : IsEmpty (MidGe (p - 1)) := ⟨fun j ↦ by
-        have h1 := j.2; have h2 := j.1.2.2; omega⟩
+        have h1 := j.property; have h2 := j.val.property.2; omega⟩
       dsimp only [tailSum]
       have hprod1 : ∀ t : Tail (p - 1),
-          (∏ j : MidGe (p - 1), ρ (Nat.dist (t ⟨j.1.1, j.2⟩).1
-            (t ⟨next j.1, le_trans j.2 (hfe_spec j.1).1.le⟩).1)) = 1 :=
+          (∏ j : MidGe (p - 1), ρ (Nat.dist (t ⟨j.val.val, j.property⟩).val
+            (t ⟨next j.val, le_trans j.property (hfe_spec j.val).1.le⟩).val)) = 1 :=
         fun _ ↦ Finset.prod_eq_one fun j _ ↦ hempty.elim j
       simp_rw [hprod1, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one]
       let elast : Tail (p - 1) ≃ Fin N :=
@@ -518,7 +527,7 @@ theorem tendsto_inv_rpow_sum_prod_corr_zero
           invFun := fun x _ ↦ x
           left_inv := fun t ↦ by
             funext ⟨i, hi⟩
-            have hi_eq : (⟨i, hi⟩ : { i : Fin p // p - 1 ≤ i.1 }) = ⟨⟨p - 1, by omega⟩, le_rfl⟩ :=
+            have hi_eq : (⟨i, hi⟩ : { i : Fin p // p - 1 ≤ i.val }) = ⟨⟨p - 1, by omega⟩, le_rfl⟩ :=
               Subtype.ext (Fin.ext (by dsimp; omega))
             exact congrArg t hi_eq.symm
           right_inv := fun _ ↦ rfl }
@@ -529,9 +538,9 @@ theorem tendsto_inv_rpow_sum_prod_corr_zero
       rw [hp1, hlast] at h
       exact h
     calc (∑ m : Fin p → Fin N,
-            ρ (Nat.dist (m ⟨0, by omega⟩).1 (m k₁).1) *
-            ρ (Nat.dist (m ⟨0, by omega⟩).1 (m k₂).1) *
-            ∏ j : Mid, ρ (Nat.dist (m j.1).1 (m (next j)).1))
+            ρ (Nat.dist (m ⟨0, by omega⟩).val (m k₁).val) *
+            ρ (Nat.dist (m ⟨0, by omega⟩).val (m k₂).val) *
+            ∏ j : Mid, ρ (Nat.dist (m j.val).val (m (next j)).val))
         ≤ C₂ * tailSum 1 := hstep0
       _ ≤ C₂ * ((S N) ^ (p - 2) * (N : ℝ)) := mul_le_mul_of_nonneg_left htail1 hC₂_nonneg
       _ = C₂ * (S N) ^ (p - 2) * (N : ℝ) := by ring

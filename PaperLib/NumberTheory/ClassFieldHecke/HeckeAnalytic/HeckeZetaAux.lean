@@ -6,7 +6,8 @@ module
 
 public import PaperLib.NumberTheory.ClassFieldHecke.HeckeContinuation
 
-import TauCeti.NumberTheory.LSeries.RiemannZeta
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
+import Mathlib.NumberTheory.LSeries.RiemannZeta
 import TauCeti.NumberTheory.NumberField.DedekindZeta
 
 /-!
@@ -48,13 +49,13 @@ theorem dedekindZetaC_eq_of_ringEquiv {K₁ K₂ : Type*} [Field K₁] [NumberFi
   have hdir : NumberField.dedekindZeta K₁ = NumberField.dedekindZeta K₂ := by
     let eO : 𝓞 K₁ ≃+* 𝓞 K₂ := NumberField.RingOfIntegers.mapRingEquiv e
     let mapNZ (I : nonZeroDivisors (Ideal (𝓞 K₁))) : nonZeroDivisors (Ideal (𝓞 K₂)) :=
-      ⟨Ideal.map (eO : 𝓞 K₁ →+* 𝓞 K₂) I.1, by
+      ⟨Ideal.map (eO : 𝓞 K₁ →+* 𝓞 K₂) I.val, by
         rw [← Ideal.absNorm_ne_zero_iff_mem_nonZeroDivisors, absNorm_map_ringEquiv,
-          Ideal.absNorm_ne_zero_iff_mem_nonZeroDivisors]; exact I.2⟩
+          Ideal.absNorm_ne_zero_iff_mem_nonZeroDivisors]; exact I.property⟩
     let invNZ (J : nonZeroDivisors (Ideal (𝓞 K₂))) : nonZeroDivisors (Ideal (𝓞 K₁)) :=
-      ⟨Ideal.map (eO.symm : 𝓞 K₂ →+* 𝓞 K₁) J.1, by
+      ⟨Ideal.map (eO.symm : 𝓞 K₂ →+* 𝓞 K₁) J.val, by
         rw [← Ideal.absNorm_ne_zero_iff_mem_nonZeroDivisors, absNorm_map_ringEquiv,
-          Ideal.absNorm_ne_zero_iff_mem_nonZeroDivisors]; exact J.2⟩
+          Ideal.absNorm_ne_zero_iff_mem_nonZeroDivisors]; exact J.property⟩
     let eNZ : nonZeroDivisors (Ideal (𝓞 K₁)) ≃ nonZeroDivisors (Ideal (𝓞 K₂)) :=
       { toFun := mapNZ, invFun := invNZ
         left_inv := fun ⟨I, _⟩ ↦ Subtype.ext (by
@@ -70,7 +71,7 @@ theorem dedekindZetaC_eq_of_ringEquiv {K₁ K₂ : Type*} [Field K₁] [NumberFi
     rw [TauCeti.normCoeff_apply, TauCeti.normCoeff_apply]
     refine finsum_eq_of_bijective eNZ eNZ.bijective fun I ↦ ?_
     have hnorm : Ideal.absNorm ((eNZ I : Ideal (𝓞 K₂))) = Ideal.absNorm (I : Ideal (𝓞 K₁)) :=
-      absNorm_map_ringEquiv eO I.1
+      absNorm_map_ringEquiv eO I.val
     by_cases hI : Ideal.absNorm (I : Ideal (𝓞 K₁)) = n
     · simp [hnorm, hI]
     · simp [hnorm, hI]

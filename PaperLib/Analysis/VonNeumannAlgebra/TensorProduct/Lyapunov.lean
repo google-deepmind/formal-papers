@@ -24,6 +24,12 @@ case under standard Lean axioms.
 
 - `VonNeumannAlgebra.commutant_tensor_of_isCyclicVector_of_isSeparatingVector`: Tomita's
   commutation theorem when both factors admit cyclic and separating vectors.
+
+## References
+
+* Laurens T. Ligthart, David Gross, *The inflation hierarchy and the polarization hierarchy are
+  complete for the quantum bilocal scenario*, arXiv:2212.11299 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

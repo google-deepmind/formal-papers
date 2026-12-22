@@ -32,6 +32,12 @@ uniform/nonuniform exponential dichotomies on real Banach spaces:
 * `ODE.diagNegOneOne_hasUniformExpDichotomy`, `ODE.not_hasNonuniformExpDichotomy_zero`,
   `ODE.exists_smooth_scalar_bdd_sol_of_dichotomy_exponent_ge`: concrete diagonal dichotomy
   witness, zero-system refutation, and sharpness witness for `ε < α`.
+
+## References
+
+* Weijie Lu, Manuel Pinto, Y-H Xia, *Higher regularity of homeomorphisms in the Hartman-Grobman
+  theorem and a conjecture on its sharpness*, arXiv:2201.12945 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

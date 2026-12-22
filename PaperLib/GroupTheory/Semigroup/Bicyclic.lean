@@ -353,24 +353,24 @@ def rightUnitSubmonoid : Submonoid BicyclicMonoid where
 /-- Canonical monoid isomorphism $R_{(0, 0)} \simeq^* (\mathbb{N}, +)$ sending
 $(0, n) \mapsto n$. -/
 def rightUnitSubmonoidMulEquiv : rightUnitSubmonoid ≃* Multiplicative ℕ where
-  toFun x := Multiplicative.ofAdd x.1.right
+  toFun x := Multiplicative.ofAdd x.val.right
   invFun n := ⟨⟨0, Multiplicative.toAdd n⟩, mem_rightUnitSubmonoid_iff.mpr rfl⟩
-  left_inv x := Subtype.ext (BicyclicMonoid.ext (mem_rightUnitSubmonoid_iff.mp x.2).symm rfl)
+  left_inv x := Subtype.ext (BicyclicMonoid.ext (mem_rightUnitSubmonoid_iff.mp x.property).symm rfl)
   right_inv _ := rfl
   map_mul' x y := by
-    have hy := mem_rightUnitSubmonoid_iff.mp y.2
-    change Multiplicative.ofAdd (x.1 * y.1).right =
-      Multiplicative.ofAdd x.1.right * Multiplicative.ofAdd y.1.right
+    have hy := mem_rightUnitSubmonoid_iff.mp y.property
+    change Multiplicative.ofAdd (x.val * y.val).right =
+      Multiplicative.ofAdd x.val.right * Multiplicative.ofAdd y.val.right
     rw [← ofAdd_add]
     congr 1
     simp only [mul_right, hy]
     omega
 
 @[simp, grind =] lemma rightUnitSubmonoidMulEquiv_apply (x : rightUnitSubmonoid) :
-    rightUnitSubmonoidMulEquiv x = Multiplicative.ofAdd x.1.right := rfl
+    rightUnitSubmonoidMulEquiv x = Multiplicative.ofAdd x.val.right := rfl
 
 @[simp, grind =] lemma rightUnitSubmonoidMulEquiv_symm_apply (n : Multiplicative ℕ) :
-    (rightUnitSubmonoidMulEquiv.symm n).1 = ⟨0, Multiplicative.toAdd n⟩ := rfl
+    (rightUnitSubmonoidMulEquiv.symm n).val = ⟨0, Multiplicative.toAdd n⟩ := rfl
 
 /-- Right-unit factorization of every element of $\mathcal{B}$: $(a, b) = (0, a)^* (0, b)$. -/
 theorem eq_star_rightUnit_mul_rightUnit (x : BicyclicMonoid) :

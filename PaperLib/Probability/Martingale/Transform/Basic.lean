@@ -38,6 +38,12 @@ predictable multipliers:
   `MeasureTheory.Submartingale.martingaleTransform`,
   `MeasureTheory.Supermartingale.martingaleTransform`: adaptedness and preservation of martingales,
   submartingales, and supermartingales under predictable multipliers.
+
+## References
+
+* Jan van den Brand, Inge Li Gørtz, Chirag Pabbaraju, Debmalya Panigrahi, Clifford Stein, et
+  al., *An Optimal Algorithm for Stochastic Vertex Cover*, arXiv:2603.27795 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -511,7 +517,7 @@ theorem Martingale.martingaleTransform {Ω E : Type*} {m0 : MeasurableSpace Ω} 
         ((hX.integrable (k + 1)).sub (hX.integrable k))
     filter_upwards [hpull, condExp_increment_eq_zero hX (Nat.le_succ k)] with ω hp hi
     rw [Pi.zero_apply, hp, Pi.smul_apply', hi, Pi.zero_apply, smul_zero]
-  refine ⟨hadp, fun s t hst ↦ ?_⟩
+  refine ⟨hadp, fun {s t} hst ↦ ?_⟩
   induction t, hst using Nat.le_induction with
   | base => exact (condExp_of_stronglyMeasurable (ℱ.le s) (hadp s) (hint_tf s)).eventuallyEq
   | succ k hsk ih =>

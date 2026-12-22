@@ -47,6 +47,12 @@ explicit non-vacuity and boundary-sharpness witnesses.
 - `ChanceConstrained.alamo_bound_witness_and_sharpness`,
   `ChanceConstrained.orderStatistic_scaling_witness`: explicit sample-bound, positive-discarding,
   boundary-sharpness, and two-point $\{0, \infty\}$ probability-law witnesses.
+
+## References
+
+* Martina Mammarella, Victor Mirasierra, Matthias Lorenzen, Teodoro Alamo, Fabrizio Dabbene,
+  *Chance constrained sets approximation: A probabilistic scaling approach -- EXTENDED VERSION*,
+  arXiv:2101.06052 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -307,7 +313,7 @@ theorem binomialCdf_le_of_alamo_bound {ε δ : ℝ} (hε0 : 0 < ε) (hε1 : ε <
     have h1 : 1 - ε ≤ Real.exp (-ε) := by linarith [Real.add_one_le_exp (-ε)]
     calc
       (1 - ε) ^ N ≤ (Real.exp (-ε)) ^ N := pow_le_pow_left₀ (sub_nonneg.mpr hε1.le) h1 N
-      _ = Real.exp (-(ε * N)) := by rw [← Real.exp_nat_mul]; ring_nf
+      _ = Real.exp (-(ε * N)) := by rw [← exp_natCast_mul]; ring_nf
       _ ≤ Real.exp (-L) := Real.exp_le_exp.mpr (neg_le_neg hm_ge)
       _ = δ := by simp [L, Real.exp_log hδ0]
   have hrposR : (0 : ℝ) < r := Nat.cast_pos.mpr hrpos

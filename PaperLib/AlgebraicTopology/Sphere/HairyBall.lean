@@ -136,8 +136,8 @@ theorem homotopic_sphereAntipodal_id_of_isNowhereVanishingSphereTangentField
     Real.cos (Real.pi * (1 - (z.1 : ℝ))) • (z.2 : E) +
       Real.sin (Real.pi * (1 - (z.1 : ℝ))) • (W z.2 : E)
   have harc_norm (z : I × sphere (0 : E) 1) : ‖arc z‖ = 1 := by
-    have hx : ‖(z.2 : E)‖ = 1 := mem_sphere_zero_iff_norm.mp z.2.2
-    have hW : ‖(W z.2 : E)‖ = 1 := mem_sphere_zero_iff_norm.mp (W z.2).2
+    have hx : ‖(z.2 : E)‖ = 1 := mem_sphere_zero_iff_norm.mp z.2.property
+    have hW : ‖(W z.2 : E)‖ = 1 := mem_sphere_zero_iff_norm.mp (W z.2).property
     have hsq : ‖arc z‖ ^ 2 = 1 := by
       simp only [arc, norm_add_sq_real, norm_smul, Real.norm_eq_abs, sq_abs, hx, hW, mul_one,
         real_inner_smul_left, real_inner_smul_right, hW_orth z.2, mul_zero, add_zero]
@@ -146,11 +146,11 @@ theorem homotopic_sphereAntipodal_id_of_isNowhereVanishingSphereTangentField
   have harc_cont : Continuous arc := by
     refine Continuous.add ?_ ?_
     · exact (Real.continuous_cos.comp
-        (continuous_const.mul (continuous_const.sub (continuous_subtype_val.comp continuous_fst))))
-        |>.smul (continuous_subtype_val.comp continuous_snd)
+        (continuous_const.mul (continuous_const.sub (continuous_subtypeVal.comp continuous_fst))))
+        |>.smul (continuous_subtypeVal.comp continuous_snd)
     · exact (Real.continuous_sin.comp
-        (continuous_const.mul (continuous_const.sub (continuous_subtype_val.comp continuous_fst))))
-        |>.smul (continuous_subtype_val.comp (W.continuous.comp continuous_snd))
+        (continuous_const.mul (continuous_const.sub (continuous_subtypeVal.comp continuous_fst))))
+        |>.smul (continuous_subtypeVal.comp (W.continuous.comp continuous_snd))
   refine ⟨{
     toFun z := ⟨arc z, mem_sphere_zero_iff_norm.mpr (harc_norm z)⟩
     continuous_toFun := harc_cont.subtype_mk _
@@ -217,7 +217,7 @@ theorem exists_isNowhereVanishingSphereTangentField_iff :
     let V : sphere (0 : E) 1 → E := fun x ↦ L.symm (stdSkewMap m (L (x : E)))
     refine ⟨V, ⟨⟨?_, fun x ↦ ?_⟩, fun x hx ↦ ?_⟩⟩
     · exact L.symm.continuous.comp ((stdSkewMap m).continuous.comp
-        (L.continuous.comp continuous_subtype_val))
+        (L.continuous.comp continuous_subtypeVal))
     · calc ⟪(x : E), V x⟫ = ⟪L (x : E), L (L.symm (stdSkewMap m (L (x : E))))⟫ :=
           (L.inner_map_map _ _).symm
         _ = ⟪L (x : E), stdSkewMap m (L (x : E))⟫ := by rw [L.apply_symm_apply]
@@ -282,8 +282,8 @@ theorem isNowhereVanishingSphereTangentField_circleTangentField :
   refine ⟨⟨?_, fun x ↦ ?_⟩, fun x hx ↦ ?_⟩
   · refine (PiLp.continuous_toLp 2 _).comp (continuous_pi fun i ↦ ?_)
     fin_cases i
-    · exact ((PiLp.continuous_apply 2 _ 1).comp continuous_subtype_val).neg
-    · exact (PiLp.continuous_apply 2 _ 0).comp continuous_subtype_val
+    · exact ((PiLp.continuous_apply 2 _ 1).comp continuous_subtypeVal).neg
+    · exact (PiLp.continuous_apply 2 _ 0).comp continuous_subtypeVal
   · rw [PiLp.inner_apply, Fin.sum_univ_two]
     simp only [circleTangentField_apply_zero, circleTangentField_apply_one, RCLike.inner_apply,
       conj_trivial]

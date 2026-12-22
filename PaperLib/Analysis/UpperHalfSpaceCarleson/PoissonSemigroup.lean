@@ -152,7 +152,7 @@ theorem fourier_poissonKernel {t : ℝ} (ht : 0 < t) (ξ : E) :
       ((TauCeti.heatKernel s x * TauCeti.Probability.levyPDFReal 0 (t ^ 2 / 2) s : ℝ) : ℂ)
   have hF_meas : AEStronglyMeasurable (Function.uncurry F) ((volume : Measure E).prod μs) := by
     have hch : Continuous fun p : E × ℝ ↦ (Real.fourierChar (-(⟪p.1, ξ⟫_ℝ)) : ℂ) :=
-      (continuous_subtype_val.comp Real.continuous_fourierChar).comp
+      (continuous_subtypeVal.comp Real.continuous_fourierChar).comp
         (continuous_inner.comp (continuous_fst.prodMk continuous_const)).neg
     have hker : Measurable fun p : E × ℝ ↦ ((TauCeti.heatKernel p.2 p.1 *
         TauCeti.Probability.levyPDFReal 0 (t ^ 2 / 2) p.2 : ℝ) : ℂ) :=

@@ -40,6 +40,8 @@ over an algebraically closed field of characteristic zero.
 
 * Y. Cai, R. Lu, and Y. Wang, *Weight modules for map (super) algebras related to Virasoro
   algebra* (2020), Section 2.
+* Priyanshu Chakraborty, S. Eswara Rao, *Partial classification of irreducible modules for
+  loop-Witt algebras*, arXiv:2105.03722 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -319,19 +321,19 @@ theorem exists_forall_gt_isCoprime_comp_X_sub_C_natCast {K : Type*} [Field K] [C
   let q := f.comp (Polynomial.X - Polynomial.C (l : K))
   have hd_not_unit : ¬ IsUnit (EuclideanDomain.gcd f q) := by
     rintro ⟨u, hu⟩
-    refine hnc ⟨(u⁻¹ : (Polynomial K)ˣ).1 * EuclideanDomain.gcdA f q,
-      (u⁻¹ : (Polynomial K)ˣ).1 * EuclideanDomain.gcdB f q, ?_⟩
+    refine hnc ⟨(u⁻¹ : (Polynomial K)ˣ).val * EuclideanDomain.gcdA f q,
+      (u⁻¹ : (Polynomial K)ˣ).val * EuclideanDomain.gcdB f q, ?_⟩
     have hbez : (EuclideanDomain.gcd f q : Polynomial K) =
         f * EuclideanDomain.gcdA f q + q * EuclideanDomain.gcdB f q :=
       EuclideanDomain.gcd_eq_gcd_ab f q
     dsimp only [q] at hu hbez ⊢
     set p := f.comp (Polynomial.X - Polynomial.C (l : K))
     calc
-      (u⁻¹ : (Polynomial K)ˣ).1 * EuclideanDomain.gcdA f p * f +
-          (u⁻¹ : (Polynomial K)ˣ).1 * EuclideanDomain.gcdB f p * p
-        = (u⁻¹ : (Polynomial K)ˣ).1 *
+      (u⁻¹ : (Polynomial K)ˣ).val * EuclideanDomain.gcdA f p * f +
+          (u⁻¹ : (Polynomial K)ˣ).val * EuclideanDomain.gcdB f p * p
+        = (u⁻¹ : (Polynomial K)ˣ).val *
             (f * EuclideanDomain.gcdA f p + p * EuclideanDomain.gcdB f p) := by ring
-      _ = (u⁻¹ : (Polynomial K)ˣ).1 * (u : Polynomial K) := by rw [← hbez, ← hu]
+      _ = (u⁻¹ : (Polynomial K)ˣ).val * (u : Polynomial K) := by rw [← hbez, ← hu]
       _ = 1 := Units.inv_mul u
   have hd_ne : EuclideanDomain.gcd f q ≠ 0 := by
     intro h0

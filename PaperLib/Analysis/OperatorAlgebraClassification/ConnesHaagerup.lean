@@ -65,14 +65,14 @@ theorem isProjectionCentral_of_isFactor {H : Type*} [NormedAddCommGroup H]
   refine ⟨fun h10 ↦ hv ?_, fun z hz ↦ ?_⟩
   · have hval : (1 : H →L[ℂ] H) = 0 := congrArg Subtype.val h10
     simpa using congrArg (fun T : H →L[ℂ] H ↦ T v) hval
-  · have hz_center : z.1 ∈ M.center :=
-      mem_center_iff.mpr ⟨z.2, mem_commutant_iff.mpr fun x hx ↦
+  · have hz_center : z.val ∈ M.center :=
+      mem_center_iff.mpr ⟨z.property, mem_commutant_iff.mpr fun x hx ↦
         congrArg Subtype.val (hz.mul_comm ⟨x, hx⟩)⟩
     rw [isFactor_iff.mp hM, mem_bot] at hz_center
     obtain ⟨c, hc⟩ := hz_center
     have hz_eq : z = algebraMap ℂ M c := Subtype.ext hc.symm
     have hidem : (c * c) • v = c • v := by
-      have hsq : z.1 * z.1 = z.1 := congrArg Subtype.val hz.isStarProjection.isIdempotentElem
+      have hsq : z.val * z.val = z.val := congrArg Subtype.val hz.isStarProjection.isIdempotentElem
       rw [← hc, ← map_mul, Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one] at hsq
       simpa using congrArg (fun T : H →L[ℂ] H ↦ T v) hsq
     have hmul : c * (c - 1) = 0 := by
@@ -146,7 +146,7 @@ theorem isEmpty_starAlgEquiv_top_euclideanSpace_top_lp_nat (n : ℕ) :
     Module.Finite.equiv e.toAlgEquiv.toLinearEquiv
   let e₀ : lp (fun _ : ℕ ↦ ℂ) 2 := lp.single 2 0 1
   let ev : (⊤ : VonNeumannAlgebra (lp (fun _ : ℕ ↦ ℂ) 2)) →ₗ[ℂ] lp (fun _ : ℕ ↦ ℂ) 2 :=
-    { toFun := fun T ↦ T.1 e₀, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+    { toFun := fun T ↦ T.val e₀, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   let u : ℕ → (⊤ : VonNeumannAlgebra (lp (fun _ : ℕ ↦ ℂ) 2)) :=
     fun k ↦ ⟨InnerProductSpace.rankOne ℂ (lp.single 2 k 1) e₀, mem_top⟩
   have hcomp : ev ∘ u = fun k : ℕ ↦ lp.single (E := fun _ : ℕ ↦ ℂ) 2 k 1 := by
@@ -155,7 +155,7 @@ theorem isEmpty_starAlgEquiv_top_euclideanSpace_top_lp_nat (n : ℕ) :
     rw [InnerProductSpace.rankOne_apply, lp.inner_single_left]; simp [e₀]
   have hli : LinearIndependent ℂ u :=
     LinearIndependent.of_comp ev (hcomp ▸ lp.linearIndependent_single_one)
-  have : Finite ℕ := Cardinal.lt_aleph0_iff_finite.mp hli.lt_aleph0_of_finiteDimensional
+  have : Finite ℕ := Cardinal.mk_lt_aleph0_iff.mp hli.lt_aleph0_of_finiteDimensional
   exact not_finite ℕ
 
 /-- **Under standard Lean axioms, separable base cases:** on the separable Hilbert spaces
@@ -193,7 +193,7 @@ theorem not_isAFD_top_of_not_separableSpace {H : Type*} [NormedAddCommGroup H]
     exact hH inferInstance
   obtain ⟨v₀, hv₀⟩ := exists_ne (0 : H)
   let ev (n : ℕ) : F n →ₗ[ℂ] H :=
-    { toFun := fun T ↦ T.1 v₀, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+    { toFun := fun T ↦ T.val v₀, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   let K₀ : Submodule ℂ H :=
     { carrier := ⋃ n : ℕ, (LinearMap.range (ev n) : Set H)
       zero_mem' := Set.mem_iUnion.mpr ⟨0, ⟨0, by simp [ev]⟩⟩
@@ -201,11 +201,12 @@ theorem not_isAFD_top_of_not_separableSpace {H : Type*} [NormedAddCommGroup H]
         rcases Set.mem_iUnion.mp hx with ⟨m, ⟨T, rfl⟩⟩
         rcases Set.mem_iUnion.mp hy with ⟨k, ⟨S, rfl⟩⟩
         refine Set.mem_iUnion.mpr ⟨max m k,
-          ⟨⟨T.1 + S.1, add_mem (hmono (le_max_left m k) T.2) (hmono (le_max_right m k) S.2)⟩,
+          ⟨⟨T.val + S.val,
+            add_mem (hmono (le_max_left m k) T.property) (hmono (le_max_right m k) S.property)⟩,
             by simp [ev]⟩⟩
       smul_mem' := fun c {x} hx ↦ by
         rcases Set.mem_iUnion.mp hx with ⟨m, ⟨T, rfl⟩⟩
-        exact Set.mem_iUnion.mpr ⟨m, ⟨⟨c • T.1, (F m).smul_mem T.2 c⟩, by simp [ev]⟩⟩ }
+        exact Set.mem_iUnion.mpr ⟨m, ⟨⟨c • T.val, (F m).smul_mem T.property c⟩, by simp [ev]⟩⟩ }
   let K : Submodule ℂ H := K₀.topologicalClosure
   have hK_closed : IsClosed (K : Set H) := K₀.isClosed_topologicalClosure
   have _ : CompleteSpace K := hK_closed.completeSpace_coe
@@ -229,7 +230,7 @@ theorem not_isAFD_top_of_not_separableSpace {H : Type*} [NormedAddCommGroup H]
     rcases Set.mem_iUnion.mp hy with ⟨n, hy_n⟩
     have hyD : (⟨y, hy_n⟩ : LinearMap.range (ev n)) ∈ closure (D n) := by
       rw [(hD_dense n).closure_eq]; trivial
-    have him := image_closure_subset_closure_image continuous_subtype_val
+    have him := image_closure_subset_closure_image continuous_subtypeVal
       (Set.mem_image_of_mem Subtype.val hyD)
     exact closure_mono (Set.subset_iUnion (fun k ↦ Subtype.val '' D k) n) him
   have hw_exists : ∃ w ∈ Kᗮ, w ≠ 0 := by
@@ -247,7 +248,8 @@ theorem not_isAFD_top_of_not_separableSpace {H : Type*} [NormedAddCommGroup H]
       rintro _ ⟨y, hy, rfl⟩
       rcases Set.mem_iUnion.mp hy with ⟨k, ⟨S, rfl⟩⟩
       exact Set.mem_iUnion.mpr ⟨max m k,
-        ⟨⟨T * S.1, mul_mem (hmono (le_max_left m k) hT) (hmono (le_max_right m k) S.2)⟩, rfl⟩⟩
+        ⟨⟨T * S.val,
+          mul_mem (hmono (le_max_left m k) hT) (hmono (le_max_right m k) S.property)⟩, rfl⟩⟩
     exact closure_mono hmap (image_closure_subset_closure_image T.continuous
       (Set.mem_image_of_mem T hx))
   let P : H →L[ℂ] H := K.starProjection

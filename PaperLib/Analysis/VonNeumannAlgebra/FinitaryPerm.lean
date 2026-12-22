@@ -33,6 +33,11 @@ $\tau_{S_\infty}$.
   `VonNeumannAlgebra.isInjective_finitaryPermVNA`,
   `VonNeumannAlgebra.isTypeII1Factor_finitaryPermVNA`: explicit separable injective AFD
   Type $\mathrm{II}_1$ factor $L(S_\infty)$ with faithful tracial state.
+
+## References
+
+* Michiya Mori, *On the shape of correlation matrices for unitaries*, arXiv:2308.03345 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -46,29 +51,29 @@ abbrev FinitaryPerm : Type := finitary ℕ
 
 /-- Every element of `FinitaryPerm` fixes all natural numbers from some threshold `N` onward. -/
 lemma exists_bound_of_mem_finitaryPerm (σ : FinitaryPerm) :
-    ∃ N : ℕ, ∀ n : ℕ, N ≤ n → σ.1 n = n :=
-  TauCeti.eventually_eq_self_of_finite_compl_fixedBy (mem_finitary.mp σ.2)
+    ∃ N : ℕ, ∀ n : ℕ, N ≤ n → σ.val n = n :=
+  TauCeti.eventually_eq_self_of_finite_compl_fixedBy (mem_finitary.mp σ.property)
 
 /-- The finite symmetric subgroup $S_k \le S_\infty$ of permutations fixing all `n ≥ k`. -/
 def finitaryPermLevel (k : ℕ) : Subgroup FinitaryPerm where
-  carrier := {σ : FinitaryPerm | ∀ n : ℕ, k ≤ n → σ.1 n = n}
+  carrier := {σ : FinitaryPerm | ∀ n : ℕ, k ≤ n → σ.val n = n}
   one_mem' _ _ := rfl
   mul_mem' {σ τ} hσ hτ n hn := by
-    change σ.1 (τ.1 n) = n
+    change σ.val (τ.val n) = n
     rw [hτ n hn, hσ n hn]
   inv_mem' {σ} hσ n hn := by
-    change σ.1⁻¹ n = n
-    exact σ.1.symm_apply_eq.mpr (hσ n hn).symm
+    change σ.val⁻¹ n = n
+    exact σ.val.symm_apply_eq.mpr (hσ n hn).symm
 
 /-- Definitional unfolding of `Equiv.Perm.finitaryPermLevel`. -/
 lemma finitaryPermLevel_def (k : ℕ) :
     (finitaryPermLevel k : Set FinitaryPerm) =
-      {σ : FinitaryPerm | ∀ n : ℕ, k ≤ n → σ.1 n = n} := rfl
+      {σ : FinitaryPerm | ∀ n : ℕ, k ≤ n → σ.val n = n} := rfl
 
 /-- Membership characterization for `Equiv.Perm.finitaryPermLevel`. -/
 @[simp, grind =]
 lemma mem_finitaryPermLevel_iff {k : ℕ} {σ : FinitaryPerm} :
-    σ ∈ finitaryPermLevel k ↔ ∀ n : ℕ, k ≤ n → σ.1 n = n := Iff.rfl
+    σ ∈ finitaryPermLevel k ↔ ∀ n : ℕ, k ≤ n → σ.val n = n := Iff.rfl
 
 /-- The level subgroups `finitaryPermLevel k` are monotone in `k`. -/
 lemma monotone_finitaryPermLevel : Monotone finitaryPermLevel := by
@@ -85,18 +90,18 @@ lemma iSup_finitaryPermLevel_eq_top : ⨆ k : ℕ, finitaryPermLevel k = ⊤ := 
 /-- Each level subgroup `finitaryPermLevel k` is finite (bounded by `Fin k → Fin k`). -/
 instance instFiniteFinitaryPermLevel (k : ℕ) : Finite (finitaryPermLevel k) := by
   let emb : finitaryPermLevel k → (Fin k → Fin k) := fun σ i ↦
-    ⟨σ.1.1 i.1, by
+    ⟨σ.val.val i.val, by
       by_contra hlt
-      have hge : k ≤ σ.1.1 i.1 := Nat.le_of_not_lt hlt
-      have hfix : σ.1.1 (σ.1.1 i.1) = σ.1.1 i.1 := σ.2 _ hge
-      have hi : σ.1.1 i.1 = i.1 := σ.1.1.injective hfix
+      have hge : k ≤ σ.val.val i.val := Nat.le_of_not_lt hlt
+      have hfix : σ.val.val (σ.val.val i.val) = σ.val.val i.val := σ.property _ hge
+      have hi : σ.val.val i.val = i.val := σ.val.val.injective hfix
       omega⟩
   refine Finite.of_injective emb fun σ τ h ↦ ?_
   apply Subtype.ext; apply Subtype.ext; ext n
   by_cases hn : n < k
   · exact congrArg Fin.val (congrFun h ⟨n, hn⟩)
   · have hge : k ≤ n := Nat.le_of_not_lt hn
-    exact (σ.2 n hge).trans (τ.2 n hge).symm
+    exact (σ.property n hge).trans (τ.property n hge).symm
 
 /-- The finitary permutation group $S_\infty$ is countable. -/
 theorem countable_finitaryPerm : Countable FinitaryPerm := inferInstance
@@ -114,7 +119,7 @@ private lemma swap_mem_finitary (a b : ℕ) : Equiv.swap a b ∈ finitary ℕ :=
 theorem infinite_finitaryPerm : Infinite FinitaryPerm := by
   let f : ℕ → FinitaryPerm := fun n ↦ ⟨Equiv.swap 0 (n + 1), swap_mem_finitary 0 (n + 1)⟩
   refine Infinite.of_injective f fun m n hmn ↦ ?_
-  have hval := congrArg (fun σ : FinitaryPerm ↦ σ.1 0) hmn
+  have hval := congrArg (fun σ : FinitaryPerm ↦ σ.val 0) hmn
   dsimp [f] at hval
   rw [Equiv.swap_apply_left, Equiv.swap_apply_left] at hval
   omega
@@ -130,22 +135,22 @@ theorem amenable_finitaryPerm {t : TopologicalSpace FinitaryPerm}
 /-- Every nontrivial element of $S_\infty$ has an infinite conjugacy class (ICC). -/
 theorem icc_finitaryPerm (σ : FinitaryPerm) (hσ : σ ≠ 1) :
     Set.Infinite {τ * σ * τ⁻¹ | τ : FinitaryPerm} := by
-  have hne_pt : ∃ a : ℕ, σ.1 a ≠ a := by
+  have hne_pt : ∃ a : ℕ, σ.val a ≠ a := by
     by_contra hall; push Not at hall
     exact hσ (Subtype.ext (Equiv.ext hall))
   obtain ⟨a, ha⟩ := hne_pt
   obtain ⟨N, hN⟩ := exists_bound_of_mem_finitaryPerm σ
-  let M : ℕ := max N (max (a + 1) (σ.1 a + 1))
+  let M : ℕ := max N (max (a + 1) (σ.val a + 1))
   let conj : ℕ → FinitaryPerm := fun k ↦
-    let τ : FinitaryPerm := ⟨Equiv.swap (σ.1 a) (M + k), swap_mem_finitary (σ.1 a) (M + k)⟩
+    let τ : FinitaryPerm := ⟨Equiv.swap (σ.val a) (M + k), swap_mem_finitary (σ.val a) (M + k)⟩
     τ * σ * τ⁻¹
-  have hconj_at : ∀ k : ℕ, (conj k).1 a = M + k := fun k ↦ by
+  have hconj_at : ∀ k : ℕ, (conj k).val a = M + k := fun k ↦ by
     have hM_ne_a : M + k ≠ a := by omega
-    change (Equiv.swap (σ.1 a) (M + k)) (σ.1 ((Equiv.swap (σ.1 a) (M + k)).symm a)) = M + k
+    change (Equiv.swap (σ.val a) (M + k)) (σ.val ((Equiv.swap (σ.val a) (M + k)).symm a)) = M + k
     rw [Equiv.symm_swap, Equiv.swap_apply_of_ne_of_ne ha.symm hM_ne_a.symm,
       Equiv.swap_apply_left]
   have hinj : Function.Injective conj := fun k₁ k₂ hk ↦ by
-    have hval := congrArg (fun g : FinitaryPerm ↦ g.1 a) hk
+    have hval := congrArg (fun g : FinitaryPerm ↦ g.val a) hk
     rw [hconj_at k₁, hconj_at k₂] at hval
     omega
   exact (Set.infinite_range_of_injective hinj).mono (by
@@ -176,7 +181,8 @@ lemma finitaryPermTrace_def :
 
 /-- Evaluation formula $\tau_{S_\infty}(x) = \langle \delta_1, x\delta_1 \rangle$. -/
 lemma finitaryPermTrace_apply (x : finitaryPermVNA) :
-    finitaryPermTrace x = ⟪groupDelta (1 : FinitaryPerm), x.1 (groupDelta (1 : FinitaryPerm))⟫_ℂ :=
+    finitaryPermTrace x =
+        ⟪groupDelta (1 : FinitaryPerm), x.val (groupDelta (1 : FinitaryPerm))⟫_ℂ :=
   rfl
 
 /-- `finitaryPermTrace` is a tracial state on $L(S_\infty)$. -/
@@ -192,7 +198,7 @@ the increasing finite group algebras $\mathbb{C}[S_k]$, proved under standard Le
 theorem isAFD_finitaryPermVNA : finitaryPermVNA.IsAFD := by
   let H := lp (fun _ : FinitaryPerm ↦ ℂ) 2
   let S : ℕ → Set (H →L[ℂ] H) := fun k ↦
-    (fun σ : finitaryPermLevel k ↦ leftRegularCLM FinitaryPerm σ.1) '' Set.univ
+    (fun σ : finitaryPermLevel k ↦ leftRegularCLM FinitaryPerm σ.val) '' Set.univ
   let F : ℕ → StarSubalgebra ℂ (H →L[ℂ] H) := fun k ↦
     { carrier := (Submodule.span ℂ (S k) : Set (H →L[ℂ] H))
       add_mem' := fun ha hb ↦ Submodule.add_mem _ ha hb
@@ -233,7 +239,7 @@ theorem isAFD_finitaryPermVNA : finitaryPermVNA.IsAFD := by
         exact Submodule.subset_span ⟨σ⁻¹, Set.mem_univ _, rfl⟩ }
   refine ⟨F, fun k m hkm ↦ Submodule.span_mono ?_, fun k ↦ ?_, ?_⟩
   · rintro _ ⟨σ, _, rfl⟩
-    exact ⟨⟨σ.1, monotone_finitaryPermLevel hkm σ.2⟩, Set.mem_univ _, rfl⟩
+    exact ⟨⟨σ.val, monotone_finitaryPermLevel hkm σ.property⟩, Set.mem_univ _, rfl⟩
   · have hfinS : (S k).Finite :=
       (Set.finite_univ : (Set.univ : Set (finitaryPermLevel k)).Finite).image _
     exact FiniteDimensional.span_of_finite ℂ hfinS
@@ -244,7 +250,7 @@ theorem isAFD_finitaryPermVNA : finitaryPermVNA.IsAFD := by
       have hSk_le :
           S k ≤ (finitaryPermVNA.toStarSubalgebra.toSubmodule : Submodule ℂ (H →L[ℂ] H)) := by
         rintro _ ⟨σ, _, rfl⟩
-        exact leftRegularCLM_mem_groupVonNeumannAlgebra σ.1
+        exact leftRegularCLM_mem_groupVonNeumannAlgebra σ.val
       exact Submodule.span_le.mpr hSk_le hk
     · rw [finitaryPermVNA_def, groupVonNeumannAlgebra_def, adjoin_le_iff]
       rintro _ ⟨σ, rfl⟩

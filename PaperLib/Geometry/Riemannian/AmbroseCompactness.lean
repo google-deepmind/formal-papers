@@ -39,6 +39,12 @@ positive and sharpness witnesses on the round two-sphere and flat Euclidean plan
   `Riemannian.tendsto_integral_ricciTensor_and_compactSpace_sphere_three`,
   `Riemannian.completeSpace_integral_ricciTensor_zero_not_compactSpace_euclideanSpace`:
   round-two-sphere Wirtinger/Ambrose witnesses and flat-Euclidean-plane sharpness witness.
+
+## References
+
+* Absos Ali Shaikh, Chandan Kumar Mondal, *Some results on $\eta$-Ricci Soliton and gradient
+  $\rho$-Einstein soliton in a complete Riemannian manifold*, arXiv:1808.04789 (2018) (source
+  licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -85,7 +91,8 @@ private theorem sum_inner_curvatureTensor_parallel_eq_ricciTensor
   have hmap_orth : (ℝ ∙ curveVelocityWithin I γ (Icc a b) a)ᗮ.map (et.toLinearEquiv : _ →ₗ[ℝ] _) =
       (ℝ ∙ curveVelocityWithin I γ (Icc a b) t)ᗮ := by
     rw [Submodule.map_orthogonal_equiv, Submodule.map_span]
-    simp only [Set.image_singleton, LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv,
+    simp only [Set.image_singleton, LinearEquiv.coe_toLinearMap,
+        LinearIsometryEquiv.coe_toLinearEquiv,
       het_v₀]
   let bt := bOrth.map ((LinearIsometryEquiv.submoduleMap _ et).trans
     (LinearIsometryEquiv.ofEq _ _ hmap_orth))

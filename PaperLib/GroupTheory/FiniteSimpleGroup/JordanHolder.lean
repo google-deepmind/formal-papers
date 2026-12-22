@@ -2,22 +2,29 @@ module
 
 public import PaperLib.GroupTheory.Finite.Fitting
 public import PaperLib.GroupTheory.QuotientGroup.Butterfly
+public import TauCeti.GroupTheory.CompositionSeries.Basic
+public import TauCeti.GroupTheory.CompositionSeries.JordanHolder
 
 import TauCeti.GroupTheory.DerivedCentralQuotient
 import TauCeti.GroupTheory.Perm.FinThree.Alternating
-import TauCeti.GroupTheory.Solvable
+import TauCeti.GroupTheory.Solvable.Basic
+import TauCeti.GroupTheory.Solvable.Composition.Length
+import TauCeti.GroupTheory.Solvable.Composition.Series
+import TauCeti.GroupTheory.Solvable.DerivedLength
+import TauCeti.GroupTheory.Solvable.Radical
 
 /-!
 # Subnormal Composition Series and Jordan–Hölder Factor Multiplicities
 
-Subnormal composition steps (`Subgroup.IsCompositionStep`) and composition series in `Subgroup G`
-without ambient finiteness: `JordanHolderLattice` on `Subgroup G`, the Jordan–Hölder theorem,
+Subnormal composition steps (`Subgroup.IsCompositionStep`, from
+`TauCeti.GroupTheory.CompositionSeries.Basic`) and composition series in `Subgroup G` without
+ambient finiteness: `JordanHolderLattice` on `Subgroup G`, the Jordan–Hölder theorem,
 normal-extension splicing, factor multiplicities (`Group.compositionMultiplicity`) and short-exact
 additivity, and solvability along a composition series via abelian and prime-order cyclic factors.
 
 ## Main declarations
 
-* `Subgroup.IsCompositionStep`, `Subgroup.isCompositionStep_iff_maximal_normal`,
+* `Subgroup.isCompositionStep_iff`, `Subgroup.isCompositionStep_iff_maximal_normal`,
   `Subgroup.quotientInfMulEquivSupQuotientOfIsNormalStep`,
   `Subgroup.IsCompositionStep.quotientLeftMulEquivInfRight`,
   `Subgroup.IsCompositionStep.quotientRightMulEquivInfLeft`: composition steps and `MulEquiv`s.
@@ -43,43 +50,32 @@ open scoped Pointwise IsMulCommutative
 namespace Subgroup
 section CompositionStep
 variable {G : Type*} [Group G] {H K H₁ H₂ : Subgroup G}
-/-- `(H, K)` is a *composition step* (`H ⊲ K`) if `H ⊴ K` and `K ⧸ H.subgroupOf K` is simple. -/
-@[expose] def IsCompositionStep (H K : Subgroup G) : Prop :=
-  ∃ h : H.IsNormalStep K, have := h.normal_subgroupOf; IsSimpleGroup (K ⧸ H.subgroupOf K)
 
-/-- Definitional equality unfolding `Subgroup.IsCompositionStep`. -/
-theorem isCompositionStep_def (H K : Subgroup G) : H.IsCompositionStep K =
-    (∃ h : H.IsNormalStep K, have := h.normal_subgroupOf; IsSimpleGroup (K ⧸ H.subgroupOf K)) := rfl
-
-/-- Characterization unfolding `Subgroup.IsCompositionStep`. -/
+/-- Characterization of `Subgroup.IsCompositionStep` via `Subgroup.IsNormalStep`. -/
 @[grind =] theorem isCompositionStep_iff : H.IsCompositionStep K ↔
     ∃ h : H.IsNormalStep K, have := h.normal_subgroupOf;
-      IsSimpleGroup (K ⧸ H.subgroupOf K) := Iff.rfl
+      IsSimpleGroup (K ⧸ H.subgroupOf K) :=
+  ⟨fun h ↦ ⟨⟨h.lt.le, h.normal⟩, h.isSimpleGroup_quotient⟩,
+   fun ⟨h, hS⟩ ↦
+    { lt := lt_of_le_of_ne h.le fun hEq ↦ by
+        subst hEq; have := h.normal_subgroupOf
+        exact not_subsingleton _ (H.subgroupOf_self ▸ QuotientGroup.subsingleton_quotient_top)
+      normal := h.normal_subgroupOf
+      isSimpleGroup_quotient := hS }⟩
 
 /-- Underlying normal step `H ⊴ K` of `H.IsCompositionStep K`. -/
-theorem IsCompositionStep.isNormalStep (h : H.IsCompositionStep K) : H.IsNormalStep K := h.1
-
-/-- Relative normality `(H.subgroupOf K).Normal` extracted from `H.IsCompositionStep K`. -/
-theorem IsCompositionStep.normal_subgroupOf (h : H.IsCompositionStep K) :
-    (H.subgroupOf K).Normal := h.1.normal_subgroupOf
-
-/-- Simplicity of `K ⧸ H.subgroupOf K` extracted from `H.IsCompositionStep K`. -/
-theorem IsCompositionStep.isSimpleGroup (h : H.IsCompositionStep K) :
-    have := h.normal_subgroupOf; IsSimpleGroup (K ⧸ H.subgroupOf K) := h.2
+theorem IsCompositionStep.isNormalStep (h : H.IsCompositionStep K) : H.IsNormalStep K :=
+  ⟨h.lt.le, h.normal⟩
 
 /-- Underlying inclusion `H ≤ K` of `H.IsCompositionStep K`. -/
-theorem IsCompositionStep.le (h : H.IsCompositionStep K) : H ≤ K := h.isNormalStep.le
-
-/-- Every composition step `H ⊲ K` is a strict subgroup inclusion `H < K`. -/
-theorem IsCompositionStep.lt (h : H.IsCompositionStep K) : H < K := by
-  refine lt_of_le_of_ne h.le ?_; rintro rfl; have := h.normal_subgroupOf; have := h.isSimpleGroup
-  exact not_subsingleton _ (H.subgroupOf_self ▸ QuotientGroup.subsingleton_quotient_top)
+theorem IsCompositionStep.le (h : H.IsCompositionStep K) : H ≤ K := h.lt.le
 
 /-- Maximal proper normal-step characterization of `Subgroup.IsCompositionStep`. -/
 theorem isCompositionStep_iff_maximal_normal : H.IsCompositionStep K ↔
     H < K ∧ H.IsNormalStep K ∧ ∀ L : Subgroup G, L.IsNormalStep K → H < L → L = K := by
-  refine ⟨fun h ↦ ⟨h.lt, h.isNormalStep, fun L hLK hHL ↦ ?_⟩, fun ⟨hHK_lt, hHK, hmax⟩ ↦ ⟨hHK, ?_⟩⟩
-  · have := h.normal_subgroupOf; have := h.isSimpleGroup
+  refine ⟨fun h ↦ ⟨h.lt, h.isNormalStep, fun L hLK hHL ↦ ?_⟩,
+    fun ⟨hHK_lt, hHK, hmax⟩ ↦ ⟨hHK_lt, hHK.normal_subgroupOf, ?_⟩⟩
+  · have := h.normal; have := h.isSimpleGroup_quotient
     let π := QuotientGroup.mk' (H.subgroupOf K)
     have := hLK.normal_subgroupOf.map π (QuotientGroup.mk'_surjective _)
     have hsup := sup_eq_right.mpr (subgroupOf_mono K hHL.le)
@@ -99,7 +95,8 @@ theorem isCompositionStep_iff_maximal_normal : H.IsCompositionStep K ↔
     have hHM : H.subgroupOf K ≤ M := QuotientGroup.le_comap_mk' (H.subgroupOf K) Q
     have hLsub : L.subgroupOf K = M := Subgroup.ext fun ⟨x, hx⟩ ↦
       ⟨fun ⟨y, hyM, hyx⟩ ↦ K.subtype_injective hyx ▸ hyM, fun hxM ↦ ⟨⟨x, hx⟩, hxM, rfl⟩⟩
-    have hLK : L.IsNormalStep K := ⟨by rintro _ ⟨y, _, rfl⟩; exact y.2, hLsub.symm ▸ hQ.comap π⟩
+    have hLK : L.IsNormalStep K :=
+      ⟨by rintro _ ⟨y, _, rfl⟩; exact y.property, hLsub.symm ▸ hQ.comap π⟩
     have hHL : H ≤ L := fun x hx ↦ mem_map.mpr ⟨⟨x, hHK.le hx⟩, hHM (mem_subgroupOf.mpr hx), rfl⟩
     rw [← map_comap_eq_self_of_surjective hπ Q]; change M.map π = ⊥ ∨ M.map π = ⊤
     rcases eq_or_lt_of_le hHL with hEq | hHL_lt
@@ -145,24 +142,17 @@ theorem isNormalStep_inf_right_of_isNormalStep_sup (h : H.IsNormalStep (H ⊔ K)
   have := (isNormalStep_inf_right_of_isNormalStep_sup h).normal_subgroupOf
   have := h.normal_subgroupOf; exact (MulEquiv.symm_apply_eq _).mpr rfl
 
-/-- Distinct composition steps `H₁ ⊲ K` and `H₂ ⊲ K` join to `K`. -/
-theorem IsCompositionStep.sup_eq (h₁ : H₁.IsCompositionStep K) (h₂ : H₂.IsCompositionStep K)
-    (hne : H₁ ≠ H₂) : H₁ ⊔ H₂ = K := by
-  rcases eq_or_lt_of_le (le_sup_left : H₁ ≤ H₁ ⊔ H₂) with heq | hlt
-  · exact (h₁.lt.ne ((isCompositionStep_iff_maximal_normal.mp h₂).2.2 H₁ h₁.isNormalStep
-      (lt_of_le_of_ne (le_sup_right.trans heq.symm.le) hne.symm))).elim
-  · exact (isCompositionStep_iff_maximal_normal.mp h₁).2.2 _
-      (h₁.isNormalStep.sup h₂.isNormalStep) hlt
-
 /-- Pointwise product `(H₁ : Set G) * H₂ = K` for distinct composition steps into `K`. -/
 theorem IsCompositionStep.coe_mul_eq (h₁ : H₁.IsCompositionStep K) (h₂ : H₂.IsCompositionStep K)
     (hne : H₁ ≠ H₂) : (H₁ : Set G) * H₂ = K := by
-  rw [← coe_sup_of_isNormalStep_left h₁.isNormalStep h₂.le, h₁.sup_eq h₂ hne]
+  rw [← coe_sup_of_isNormalStep_left h₁.isNormalStep h₂.le,
+    sup_eq_of_isCompositionStep_of_ne h₁ h₂ hne]
 
 /-- Relative normality `(H₁ ⊓ H₂) ⊴ H₂` for distinct composition steps into `K`. -/
 theorem IsCompositionStep.isNormalStep_inf_right (h₁ : H₁.IsCompositionStep K)
     (h₂ : H₂.IsCompositionStep K) (hne : H₁ ≠ H₂) : (H₁ ⊓ H₂).IsNormalStep H₂ :=
-  isNormalStep_inf_right_of_isNormalStep_sup ((h₁.sup_eq h₂ hne).symm ▸ h₁.isNormalStep)
+  isNormalStep_inf_right_of_isNormalStep_sup
+    ((sup_eq_of_isCompositionStep_of_ne h₁ h₂ hne).symm ▸ h₁.isNormalStep)
 
 /-- Relative normality `(H₁ ⊓ H₂) ⊴ H₁` for distinct composition steps into `K`. -/
 theorem IsCompositionStep.isNormalStep_inf_left (h₁ : H₁.IsCompositionStep K)
@@ -172,10 +162,11 @@ theorem IsCompositionStep.isNormalStep_inf_left (h₁ : H₁.IsCompositionStep K
 /-- Isomorphism `(K ⧸ H₁.subgroupOf K) ≃* (H₂ ⧸ (H₁ ⊓ H₂).subgroupOf H₂)` for `H₁, H₂ ⊲ K`. -/
 @[expose] noncomputable def IsCompositionStep.quotientLeftMulEquivInfRight
     (h₁ : H₁.IsCompositionStep K) (h₂ : H₂.IsCompositionStep K) (hne : H₁ ≠ H₂) :
-    have := h₁.normal_subgroupOf; have := (h₁.isNormalStep_inf_right h₂ hne).normal_subgroupOf
+    have := h₁.normal; have := (h₁.isNormalStep_inf_right h₂ hne).normal_subgroupOf
     (↥K ⧸ H₁.subgroupOf K) ≃* (↥H₂ ⧸ (H₁ ⊓ H₂).subgroupOf H₂) :=
-  have hsup := h₁.sup_eq h₂ hne; have h₁' : H₁.IsNormalStep (H₁ ⊔ H₂) := hsup.symm ▸ h₁.isNormalStep
-  have := h₁.normal_subgroupOf; have := h₁'.normal_subgroupOf
+  have hsup := sup_eq_of_isCompositionStep_of_ne h₁ h₂ hne
+  have h₁' : H₁.IsNormalStep (H₁ ⊔ H₂) := hsup.symm ▸ h₁.isNormalStep
+  have := h₁.normal; have := h₁'.normal_subgroupOf
   have := (h₁.isNormalStep_inf_right h₂ hne).normal_subgroupOf
   (QuotientGroup.equivQuotientSubgroupOfOfEq rfl hsup.symm).trans
     (quotientInfMulEquivSupQuotientOfIsNormalStep h₁').symm
@@ -183,7 +174,7 @@ theorem IsCompositionStep.isNormalStep_inf_left (h₁ : H₁.IsCompositionStep K
 /-- Inverse evaluation of `quotientLeftMulEquivInfRight` on cosets of `H₂`. -/
 @[simp, grind =] theorem IsCompositionStep.quotientLeftMulEquivInfRight_symm_mk
     (h₁ : H₁.IsCompositionStep K) (h₂ : H₂.IsCompositionStep K) (hne : H₁ ≠ H₂) (x : H₂) :
-    @MulEquiv.symm _ _ (@QuotientGroup.Quotient.group _ _ _ h₁.normal_subgroupOf).toMul
+    @MulEquiv.symm _ _ (@QuotientGroup.Quotient.group _ _ _ h₁.normal).toMul
       (@QuotientGroup.Quotient.group _ _ _
         (h₁.isNormalStep_inf_right h₂ hne).normal_subgroupOf).toMul
       (h₁.quotientLeftMulEquivInfRight h₂ hne) (QuotientGroup.mk x) =
@@ -194,15 +185,15 @@ theorem IsCompositionStep.isNormalStep_inf_left (h₁ : H₁.IsCompositionStep K
     (h₁ : H₁.IsCompositionStep K) (h₂ : H₂.IsCompositionStep K) (hne : H₁ ≠ H₂) (x : H₂) :
     h₁.quotientLeftMulEquivInfRight h₂ hne (QuotientGroup.mk (inclusion h₂.le x)) =
       QuotientGroup.mk x := by
-  have := h₁.normal_subgroupOf; have := (h₁.isNormalStep_inf_right h₂ hne).normal_subgroupOf
+  have := h₁.normal; have := (h₁.isNormalStep_inf_right h₂ hne).normal_subgroupOf
   exact (h₁.quotientLeftMulEquivInfRight h₂ hne).apply_symm_apply (QuotientGroup.mk x)
 
 /-- Isomorphism `(K ⧸ H₂.subgroupOf K) ≃* (H₁ ⧸ (H₁ ⊓ H₂).subgroupOf H₁)` for `H₁, H₂ ⊲ K`. -/
 @[expose] noncomputable def IsCompositionStep.quotientRightMulEquivInfLeft
     (h₁ : H₁.IsCompositionStep K) (h₂ : H₂.IsCompositionStep K) (hne : H₁ ≠ H₂) :
-    have := h₂.normal_subgroupOf; have := (h₁.isNormalStep_inf_left h₂ hne).normal_subgroupOf
+    have := h₂.normal; have := (h₁.isNormalStep_inf_left h₂ hne).normal_subgroupOf
     (↥K ⧸ H₂.subgroupOf K) ≃* (↥H₁ ⧸ (H₁ ⊓ H₂).subgroupOf H₁) :=
-  have := h₂.normal_subgroupOf; have := (h₂.isNormalStep_inf_right h₁ hne.symm).normal_subgroupOf
+  have := h₂.normal; have := (h₂.isNormalStep_inf_right h₁ hne.symm).normal_subgroupOf
   have := (h₁.isNormalStep_inf_left h₂ hne).normal_subgroupOf
   (h₂.quotientLeftMulEquivInfRight h₁ hne.symm).trans
     (QuotientGroup.quotientMulEquivOfEq (congrArg (subgroupOf · H₁) (inf_comm H₂ H₁)))
@@ -210,7 +201,7 @@ theorem IsCompositionStep.isNormalStep_inf_left (h₁ : H₁.IsCompositionStep K
 /-- Inverse evaluation of `quotientRightMulEquivInfLeft` on cosets of `H₁`. -/
 @[simp, grind =] theorem IsCompositionStep.quotientRightMulEquivInfLeft_symm_mk
     (h₁ : H₁.IsCompositionStep K) (h₂ : H₂.IsCompositionStep K) (hne : H₁ ≠ H₂) (x : H₁) :
-    @MulEquiv.symm _ _ (@QuotientGroup.Quotient.group _ _ _ h₂.normal_subgroupOf).toMul
+    @MulEquiv.symm _ _ (@QuotientGroup.Quotient.group _ _ _ h₂.normal).toMul
       (@QuotientGroup.Quotient.group _ _ _
         (h₁.isNormalStep_inf_left h₂ hne).normal_subgroupOf).toMul
       (h₁.quotientRightMulEquivInfLeft h₂ hne) (QuotientGroup.mk x) =
@@ -221,29 +212,12 @@ theorem IsCompositionStep.isNormalStep_inf_left (h₁ : H₁.IsCompositionStep K
     (h₁ : H₁.IsCompositionStep K) (h₂ : H₂.IsCompositionStep K) (hne : H₁ ≠ H₂) (x : H₁) :
     h₁.quotientRightMulEquivInfLeft h₂ hne (QuotientGroup.mk (inclusion h₁.le x)) =
       QuotientGroup.mk x := by
-  have := h₂.normal_subgroupOf; have := (h₁.isNormalStep_inf_left h₂ hne).normal_subgroupOf
+  have := h₂.normal; have := (h₁.isNormalStep_inf_left h₂ hne).normal_subgroupOf
   exact (h₁.quotientRightMulEquivInfLeft h₂ hne).apply_symm_apply (QuotientGroup.mk x)
-
-/-- For distinct composition steps `H₁ ⊲ K` and `H₂ ⊲ K`, `H₁ ⊓ H₂ ⊲ H₂`. -/
-theorem IsCompositionStep.inf_right (h₁ : H₁.IsCompositionStep K) (h₂ : H₂.IsCompositionStep K)
-    (hne : H₁ ≠ H₂) : (H₁ ⊓ H₂).IsCompositionStep H₂ :=
-  ⟨h₁.isNormalStep_inf_right h₂ hne, by
-    have := h₁.normal_subgroupOf; have := h₁.isSimpleGroup
-    have := (h₁.isNormalStep_inf_right h₂ hne).normal_subgroupOf
-    exact (h₁.quotientLeftMulEquivInfRight h₂ hne).symm.isSimpleGroup⟩
-
-/-- For distinct composition steps `H₁ ⊲ K` and `H₂ ⊲ K`, `H₁ ⊓ H₂ ⊲ H₁`. -/
-theorem IsCompositionStep.inf_left (h₁ : H₁.IsCompositionStep K) (h₂ : H₂.IsCompositionStep K)
-    (hne : H₁ ≠ H₂) : (H₁ ⊓ H₂).IsCompositionStep H₁ :=
-  ⟨h₁.isNormalStep_inf_left h₂ hne, by
-    have := h₂.normal_subgroupOf; have := h₂.isSimpleGroup
-    have := (h₁.isNormalStep_inf_left h₂ hne).normal_subgroupOf
-    exact (h₁.quotientRightMulEquivInfLeft h₂ hne).symm.isSimpleGroup⟩
 
 /-- Canonical `JordanHolderLattice` structure on `Subgroup G` (`IsMaximal = IsCompositionStep`). -/
 instance instJordanHolderLattice : JordanHolderLattice (Subgroup G) :=
-  ⟨Subgroup.IsCompositionStep, fun h ↦ h.lt, fun h₁ h₂ hne ↦ h₁.sup_eq h₂ hne,
-    fun {H₁ _} h₁ h₂ ↦ h₁.inf_left h₂ fun h ↦ lt_irrefl H₁ (by simpa [← h, sup_idem] using h₁.lt)⟩
+  Subgroup.isCompositionStepJordanHolderLattice
 end CompositionStep
 end Subgroup
 
@@ -269,7 +243,7 @@ noncomputable def JordanHolderLattice.Iso.subgroupStepMulEquiv {G : Type*} [Grou
           · rcases hBC with rfl | ⟨_, hC, ⟨e₂⟩⟩
             exacts [Or.inr ⟨hA, hB₁, ⟨e₁⟩⟩, Or.inr ⟨hA, hC, ⟨e₁.trans e₂⟩⟩])
       (fun {A B} (hstep : A.IsCompositionStep (A ⊔ B)) ↦
-        have := hstep.normal_subgroupOf
+        have := hstep.normal
         have hinf :=
           (Subgroup.isNormalStep_inf_right_of_isNormalStep_sup hstep.isNormalStep).normal_subgroupOf
         Or.inr ⟨this, hinf,
@@ -287,7 +261,7 @@ theorem isCompositionStep (s : CompositionSeries (Subgroup G)) (i : Fin s.length
 
 /-- Automatic normality of `(s i.castSucc).subgroupOf (s i.succ)` along a composition series. -/
 instance instNormalSubgroupOfStep (s : CompositionSeries (Subgroup G)) (i : Fin s.length) :
-    ((s i.castSucc).subgroupOf (s i.succ)).Normal := (s.isCompositionStep i).normal_subgroupOf
+    ((s i.castSucc).subgroupOf (s i.succ)).Normal := (s.isCompositionStep i).normal
 
 /-- The `i`-th simple step factor group `s (i.succ) / s (i.castSucc)` of `s`. -/
 @[expose] def StepFactor (s : CompositionSeries (Subgroup G)) (i : Fin s.length) : Type _ :=
@@ -304,7 +278,7 @@ instance instGroupStepFactor (s : CompositionSeries (Subgroup G)) (i : Fin s.len
 
 /-- Every step factor `s.StepFactor i` is a simple group. -/
 instance instIsSimpleGroupStepFactor (s : CompositionSeries (Subgroup G)) (i : Fin s.length) :
-    IsSimpleGroup (s.StepFactor i) := (s.isCompositionStep i).isSimpleGroup
+    IsSimpleGroup (s.StepFactor i) := (s.isCompositionStep i).isSimpleGroup_quotient
 
 /-- Subgroup composition series are *Jordan–Hölder equivalent* via isomorphic step factors. -/
 @[expose] def IsJordanHolderEquiv (s₁ s₂ : CompositionSeries (Subgroup G)) : Prop :=
@@ -418,42 +392,15 @@ private noncomputable def mapSubquotientMulEquivOfInjective (f : G →* G')
 /-- An injective group homomorphism preserves composition steps. -/
 theorem Subgroup.IsCompositionStep.map_of_injective (f : G →* G') (hf : Function.Injective f)
     {H K : Subgroup G} (h : H.IsCompositionStep K) : (H.map f).IsCompositionStep (K.map f) :=
-  ⟨h.isNormalStep.map_of_injective f hf, by
-    have := h.normal_subgroupOf; have := h.isSimpleGroup
+  Subgroup.isCompositionStep_iff.mpr ⟨h.isNormalStep.map_of_injective f hf, by
+    have := h.normal; have := h.isSimpleGroup_quotient
     have := (h.isNormalStep.map_of_injective f hf).normal_subgroupOf
     exact (mapSubquotientMulEquivOfInjective f hf h.isNormalStep).symm.isSimpleGroup⟩
-
-private def restrictComapHom (f : G →* Q) (B : Subgroup Q) : ↥(B.comap f) →* ↥B :=
-  ⟨⟨fun x ↦ ⟨f x.1, x.2⟩, Subtype.ext f.map_one⟩, fun x y ↦ Subtype.ext (f.map_mul x.1 y.1)⟩
-
-private theorem restrictComapHom_surjective (f : G →* Q) (hf : Function.Surjective f)
-    (B : Subgroup Q) : Function.Surjective (restrictComapHom f B) := by
-  rintro ⟨y, hy⟩; obtain ⟨g, rfl⟩ := hf y; exact ⟨⟨g, hy⟩, rfl⟩
 
 /-- Pulling back a normal step along any group homomorphism yields a normal step. -/
 theorem Subgroup.IsNormalStep.comap (f : G →* Q) {A B : Subgroup Q} (h : A.IsNormalStep B) :
     (A.comap f).IsNormalStep (B.comap f) :=
-  ⟨Subgroup.comap_mono h.le, Subgroup.Normal.comap h.normal_subgroupOf (restrictComapHom f B)⟩
-
-private noncomputable def comapSubquotientMulEquivOfSurjective (f : G →* Q)
-    (hf : Function.Surjective f) {A B : Subgroup Q} (h : A.IsNormalStep B) :
-    have := (h.comap f).normal_subgroupOf; have := h.normal_subgroupOf
-    (↥(B.comap f) ⧸ (A.comap f).subgroupOf (B.comap f)) ≃* (↥B ⧸ A.subgroupOf B) :=
-  have := (h.comap f).normal_subgroupOf; have := h.normal_subgroupOf
-  let ψ := (QuotientGroup.mk' (A.subgroupOf B)).comp (restrictComapHom f B)
-  have hψ := (QuotientGroup.mk'_surjective _).comp (restrictComapHom_surjective f hf B)
-  have hker : (A.comap f).subgroupOf (B.comap f) = ψ.ker := by
-    change (A.subgroupOf B).comap (restrictComapHom f B) =
-      ((QuotientGroup.mk' (A.subgroupOf B)).ker).comap _; rw [QuotientGroup.ker_mk']
-  (QuotientGroup.quotientMulEquivOfEq hker).trans (QuotientGroup.quotientKerEquivOfSurjective ψ hψ)
-
-/-- Pulling back a composition step along a surjective group homomorphism yields a step. -/
-theorem Subgroup.IsCompositionStep.comap_of_surjective (f : G →* Q) (hf : Function.Surjective f)
-    {A B : Subgroup Q} (h : A.IsCompositionStep B) : (A.comap f).IsCompositionStep (B.comap f) :=
-  ⟨h.isNormalStep.comap f, by
-    have := h.normal_subgroupOf; have := h.isSimpleGroup
-    have := (h.isNormalStep.comap f).normal_subgroupOf
-    exact (comapSubquotientMulEquivOfSurjective f hf h.isNormalStep).isSimpleGroup⟩
+  have := h.normal_subgroupOf; ⟨Subgroup.comap_mono h.le, inferInstance⟩
 
 /-- Transport of a subgroup composition series along `e : G ≃* G'`. -/
 @[expose] def CompositionSeries.mapSubgroupMulEquiv (e : G ≃* G')
@@ -518,16 +465,12 @@ theorem MulEquiv.hasCompositionSeries_congr (e : G ≃* G') :
     Group.HasCompositionSeries G ↔ Group.HasCompositionSeries G' :=
   ⟨fun h ↦ h.of_mulEquiv e, fun h ↦ h.of_mulEquiv e.symm⟩
 
-private def topQuotientBotMulEquiv : (↥(⊤ : Subgroup G) ⧸ (⊥ : Subgroup G).subgroupOf ⊤) ≃* G :=
-  (QuotientGroup.quotientMulEquivOfEq (Subgroup.bot_subgroupOf ⊤)).trans
-    (QuotientGroup.quotientBot.trans Subgroup.topEquiv)
-
 /-- `(⊥ : Subgroup G) ⊲ ⊤` if and only if `G` is a simple group. -/
 theorem Subgroup.isCompositionStep_bot_top_iff : (⊥ : Subgroup G).IsCompositionStep ⊤ ↔
     IsSimpleGroup G := ⟨fun h ↦ by
-      have := h.normal_subgroupOf; have := h.isSimpleGroup
-      exact topQuotientBotMulEquiv.symm.isSimpleGroup,
-    fun _ ↦ ⟨Subgroup.isNormalStep_bot ⊤, topQuotientBotMulEquiv.isSimpleGroup⟩⟩
+      have := h.normal; have := h.isSimpleGroup_quotient
+      exact (Subgroup.subquotientEquivOfEqTopOfEqBot (G := G) rfl rfl).symm.isSimpleGroup,
+    fun _ ↦ Subgroup.isCompositionStep_bot_top⟩
 
 private def botTopCompositionSeries [IsSimpleGroup G] : CompositionSeries (Subgroup G) :=
   ⟨1, ![⊥, ⊤], fun i ↦ by fin_cases i; exact Subgroup.isCompositionStep_bot_top_iff.mpr ‹_›⟩
@@ -572,15 +515,6 @@ theorem Subgroup.exists_isCompositionSeries_length_eq_one_iff :
       IsSimpleGroup G := ⟨fun ⟨_, hs, h1⟩ ↦ hs.length_eq_one_iff.mp h1,
     fun _ ↦ ⟨botTopCompositionSeries, ⟨rfl, rfl⟩, rfl⟩⟩
 
-private theorem subgroup_natCard_lt_of_lt {H : Type*} [Group H] [Finite H] {A B : Subgroup H}
-    (h : A < B) : Nat.card ↥A < Nat.card ↥B := by
-  have : Nontrivial (↥B ⧸ A.subgroupOf B) := QuotientGroup.nontrivial_iff.mpr
-    (by rw [Ne, Subgroup.subgroupOf_eq_top]; exact not_le_of_gt h)
-  have hmul := Subgroup.card_mul_index (A.subgroupOf B)
-  rw [Nat.card_congr (Subgroup.subgroupOfEquivOfLe h.le).toEquiv] at hmul
-  exact (lt_mul_of_one_lt_right Nat.card_pos
-    (Subgroup.index_eq_card (A.subgroupOf B) ▸ Finite.one_lt_card)).trans_eq hmul
-
 /-- Pushforward of `sN : CompositionSeries (Subgroup N)` into `Subgroup G`. -/
 @[expose] def CompositionSeries.mapNormalSubtype (N : Subgroup G)
     (sN : CompositionSeries (Subgroup N)) : CompositionSeries (Subgroup G) :=
@@ -588,38 +522,15 @@ private theorem subgroup_natCard_lt_of_lt {H : Type*} [Group H] [Finite H] {A B 
 
 variable (G) in
 /-- Every finite group `G` admits a composition series from `⊥` to `⊤`. -/
-theorem Group.hasCompositionSeries_of_finite [Finite G] : Group.HasCompositionSeries G := by
-  suffices ∀ n : ℕ, ∀ (H : Type _) [Group H] [Finite H], Nat.card H = n →
-      Group.HasCompositionSeries H from this (Nat.card G) G rfl
-  intro n; induction n using Nat.strong_induction_on with | ind n ih =>
-  intro H _ _ hcard; rcases subsingleton_or_nontrivial H with _ | _
-  · exact Group.hasCompositionSeries_of_subsingleton H
-  · classical
-    let _ : Fintype (Subgroup H) := Fintype.ofFinite (Subgroup H)
-    let S : Finset (Subgroup H) := Finset.univ.filter fun M : Subgroup H ↦ M < ⊤ ∧ M.Normal
-    obtain ⟨M, hMS, hMmax⟩ := S.exists_max_image (fun K : Subgroup H ↦ Nat.card ↥K)
-      ⟨⊥, Finset.mem_filter.mpr ⟨Finset.mem_univ _, bot_lt_top, inferInstance⟩⟩
-    obtain ⟨hM_lt, hM_norm⟩ := (Finset.mem_filter.mp hMS).2
-    have hM_step : M.IsCompositionStep ⊤ := Subgroup.isCompositionStep_iff_maximal_normal.mpr
-      ⟨hM_lt, Subgroup.isNormalStep_top_iff.mpr hM_norm, fun L hL_step hML ↦ by
-        by_contra hL_ne; exact not_lt_of_ge (hMmax L (Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-          lt_of_le_of_ne le_top hL_ne, Subgroup.isNormalStep_top_iff.mp hL_step⟩))
-          (subgroup_natCard_lt_of_lt hML)⟩
-    obtain ⟨sM, hsM⟩ := ih (Nat.card ↥M) ((subgroup_natCard_lt_of_lt hM_lt).trans_eq
-      ((Nat.card_congr Subgroup.topEquiv.toEquiv).trans hcard)) ↥M rfl
-    let sM' : CompositionSeries (Subgroup H) := sM.mapNormalSubtype M
-    have hsM_last : sM'.last = M := by
-      change sM.last.map M.subtype = M
-      rw [hsM.last_eq_top, ← MonoidHom.range_eq_map, Subgroup.range_subtype]
-    refine ⟨sM'.snoc ⊤ (hsM_last ▸ hM_step), ?_, RelSeries.last_snoc _ _ _⟩
-    rw [RelSeries.head_snoc]; change sM.head.map M.subtype = ⊥
-    rw [hsM.head_eq_bot, Subgroup.map_bot]
+theorem Group.hasCompositionSeries_of_finite [Finite G] : Group.HasCompositionSeries G :=
+  let ⟨s⟩ := TauCeti.nonempty_groupCompositionSeries (G := G)
+  ⟨s.toRelSeries.ofLE fun _ h ↦ h, s.head_eq_bot, s.last_eq_top⟩
 
 /-- Pullback of `sQ : CompositionSeries (Subgroup (G ⧸ N))` into `Subgroup G`. -/
 @[expose] def CompositionSeries.comapQuotientMk (N : Subgroup G) [N.Normal]
     (sQ : CompositionSeries (Subgroup (G ⧸ N))) : CompositionSeries (Subgroup G) :=
   sQ.map ⟨fun A ↦ A.comap (QuotientGroup.mk' N),
-    fun h ↦ h.comap_of_surjective (QuotientGroup.mk' N) (QuotientGroup.mk'_surjective N)⟩
+    fun h ↦ h.comap (QuotientGroup.mk' N) (QuotientGroup.mk'_surjective N)⟩
 
 /-- Endpoint compatibility `last = N = head` for splicing normal-subgroup and quotient series. -/
 theorem CompositionSeries.spliceNormal_connect (N : Subgroup G) [N.Normal]
@@ -687,9 +598,9 @@ noncomputable def CompositionSeries.spliceNormalStepFactorNatAdd (N : Subgroup G
   let k : Fin s.length := Fin.cast (spliceNormal_length N sN hsN sQ hsQ).symm (Fin.natAdd _ j)
   have h1 : s k.castSucc = (sQ j.castSucc).comap _ := RelSeries.smash_natAdd hc j
   have h2 : s k.succ = (sQ j.succ).comap (QuotientGroup.mk' N) := RelSeries.smash_succ_natAdd hc j
-  have := ((sQ.isCompositionStep j).isNormalStep.comap (QuotientGroup.mk' N)).normal_subgroupOf
-  (QuotientGroup.equivQuotientSubgroupOfOfEq h1 h2).trans (comapSubquotientMulEquivOfSurjective
-    (QuotientGroup.mk' N) (QuotientGroup.mk'_surjective N) (sQ.isCompositionStep j).isNormalStep)
+  (QuotientGroup.equivQuotientSubgroupOfOfEq h1 h2).trans
+    ((QuotientGroup.mk' N).comapSubquotientEquivOfSurjective
+      (QuotientGroup.mk'_surjective N) (sQ j.castSucc) (sQ j.succ))
 end TransportAndSplicing
 
 /-! ### Jordan–Hölder factor multiplicities and short-exact additivity -/
@@ -900,7 +811,7 @@ private theorem finite_solvable_card_of_prime_stepFactors (hhead : s.head = ⊥)
     (k : ℕ) (hk : k ≤ s.length) :
     Finite ↥(s ⟨k, Nat.lt_succ_of_le hk⟩) ∧ Group.IsSolvable ↥(s ⟨k, Nat.lt_succ_of_le hk⟩) ∧
       Nat.card ↥(s ⟨k, Nat.lt_succ_of_le hk⟩) =
-        ∏ i : Fin k, Nat.card (s.StepFactor ⟨i.1, lt_of_lt_of_le i.2 hk⟩) := by
+        ∏ i : Fin k, Nat.card (s.StepFactor ⟨i.val, lt_of_lt_of_le i.isLt hk⟩) := by
   induction k with
   | zero =>
     have hsub : Subsingleton ↥(s ⟨0, Nat.lt_succ_of_le hk⟩) := by
@@ -997,7 +908,7 @@ private theorem natCard_permFinThree_quotient_alt :
 /-- `⊥ ⊲ alternatingGroup (Fin 3)` is a composition step in `Equiv.Perm (Fin 3)`. -/
 theorem Equiv.Perm.isCompositionStep_bot_alternatingGroup_fin_three :
     (⊥ : Subgroup (Equiv.Perm (Fin 3))).IsCompositionStep (alternatingGroup (Fin 3)) :=
-  ⟨Subgroup.isNormalStep_bot _, by
+  Subgroup.isCompositionStep_iff.mpr ⟨Subgroup.isNormalStep_bot _, by
     have : IsSimpleGroup (Multiplicative (ZMod 3)) :=
       Group.is_simple_iff_prime_card.mpr (by simp [Nat.prime_three])
     exact permFinThreeBotAltMulEquiv.isSimpleGroup⟩
@@ -1006,7 +917,8 @@ theorem Equiv.Perm.isCompositionStep_bot_alternatingGroup_fin_three :
 theorem Equiv.Perm.isCompositionStep_alternatingGroup_top_fin_three :
     (alternatingGroup (Fin 3)).IsCompositionStep ⊤ := by
   have hnorm := Subgroup.isNormalStep_top_iff (H := alternatingGroup (Fin 3)).mpr inferInstance
-  refine ⟨hnorm, ?_⟩; have := hnorm.normal_subgroupOf; let _ : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
+  refine Subgroup.isCompositionStep_iff.mpr ⟨hnorm, ?_⟩
+  have := hnorm.normal_subgroupOf; let _ : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   have := isSimpleGroup_of_prime_card natCard_permFinThree_quotient_alt
   exact permFinThreeAltTopQuotMulEquiv.isSimpleGroup
 

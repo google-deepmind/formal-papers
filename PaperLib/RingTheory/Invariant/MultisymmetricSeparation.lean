@@ -50,6 +50,11 @@ proved under standard Lean axioms.
   `MvPolynomial.isMultisymmSeparating_cheapPolarizedEsymm_zmod_two`,
   `MvPolynomial.isMultisymmSeparating_esymmMonomial_zmod_two`,
   `MvPolynomial.not_isMultisymmSeparating_uncoupled_zmod_two`
+
+## References
+
+* Mátyás Domokos, Botond Miklósi, *Symmetric polynomials over finite fields*, arXiv:2211.08124
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -417,7 +422,7 @@ theorem coeff_polarizedEsymm {σ : Type*} [Fintype σ] {m : ℕ} {R : Type*} [Co
   · by_cases hmem : c ∈ p.support
     · rw [Finset.sum_eq_single c]
       · simp
-      · intro d _ hdc; simp [hdc]
+      · intro d _ hdc; rw [ite_eq_right hdc.symm]
       · intro hnot; exact False.elim (hnot (Finset.mem_filter.mpr ⟨hmem, hc⟩))
     · rw [show p.coeff c = 0 from notMem_support_iff.mp hmem]
       refine Finset.sum_eq_zero fun d _ ↦ ?_
@@ -857,7 +862,7 @@ private noncomputable def evalSeriesHom {m : ℕ} {F : Type*} [CommRing F] (a : 
     have hprod : ∏ j : Fin m, a j ^ β j =
         (∏ j : Fin m, a j ^ p.1 j) * ∏ j : Fin m, a j ^ p.2 j := by
       rw [← Finset.prod_mul_distrib]
-      exact Finset.prod_congr rfl fun j _ ↦ by rw [← pow_add, ← Finsupp.add_apply, hpβ]
+      exact Finset.prod_congr rfl fun j _ ↦ by rw [← pow_add, ← add_apply, hpβ]
     change ↑(f.coeff p.1 * g.coeff p.2) * ∏ j : Fin m, a j ^ β j =
       ((f.coeff p.1 : F) * ∏ j : Fin m, a j ^ p.1 j) *
         ((g.coeff p.2 : F) * ∏ j : Fin m, a j ^ p.2 j)
@@ -1160,10 +1165,13 @@ private lemma aeval_sum_eq_prod_linear_coeff {σ : Type*} [Fintype σ] {m : ℕ}
       simp only [ψ, map_pow, aeval_X, mul_pow, Finset.prod_mul_distrib, MvPowerSeries.X_pow_eq]
       have hsum_single : ∑ p ∈ d.support, Finsupp.single p.2 (d p) =
           Finsupp.equivFunOnFinite.symm β := by
-        ext j; rw [Finsupp.finsetSum_apply]
+        ext j; rw [sum_apply]
         simp only [Finsupp.single_apply, Finsupp.equivFunOnFinite_symm_apply_apply]
         rw [← hmd j, multidegree_def, Finsupp.sum]
-        exact Finset.sum_congr rfl fun p _ ↦ by convert rfl
+        exact Finset.sum_congr rfl fun p _ ↦ by
+          by_cases h : p.2 = j
+          · rw [ite_eq_left h.symm, ite_eq_left h]
+          · rw [ite_eq_right (Ne.symm h), ite_eq_right h]
       rw [MvPowerSeries.prod_monomial, hsum_single, MvPowerSeries.algebraMap_apply,
         Algebra.algebraMap_self, RingHom.id_apply, Finset.prod_const_one]
       simp_rw [← map_pow]

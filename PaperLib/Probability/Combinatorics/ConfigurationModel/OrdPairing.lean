@@ -291,7 +291,7 @@ private theorem awakeMid_eq_insert (v₀ : V) (ord : StubOrder d m) {r : ℕ} (h
 private structure StateInv (ord : StubOrder d m) (r : ℕ) (st : ExplorationState d) : Prop where
   inHand_spec : ∀ a, st.inHand = some a → a ∉ st.living ∧ a.1 ∈ st.awake
   living_imp_inHand : st.living.Nonempty → st.inHand.isSome
-  rank_ge : ∀ s ∈ st.living, r ≤ (ord.symm s).1
+  rank_ge : ∀ s ∈ st.living, r ≤ (ord.symm s).val
   sleeping_living : ∀ v ∉ st.awake, ∀ i : Fin (d v), ⟨v, i⟩ ∈ st.living
   awake_pos : ∀ v ∈ st.awake, 0 < d v
   partner_inv : ∀ s, st.partner (st.partner s) = s
@@ -323,19 +323,19 @@ private theorem initState_inv (ord : StubOrder d m) (v₀ : V) : StateInv ord 0 
         absurd (mem_erase.mpr ⟨fun heq ↦ h2 (congrArg some heq.symm), mem_univ _⟩) h1⟩
   · push Not at h; rw [initState_of_zero d v₀ fun v ↦ Nat.eq_zero_of_le_zero (h v)]
     exact ⟨fun _ ha ↦ (by cases ha), fun hne ↦ absurd hne Finset.not_nonempty_empty,
-      fun _ hs ↦ absurd hs (notMem_empty _), fun v _ i ↦ absurd i.2 (by have := h v; omega),
+      fun _ hs ↦ absurd hs (notMem_empty _), fun v _ i ↦ absurd i.isLt (by have := h v; omega),
       fun _ hv ↦ absurd hv (notMem_empty _), fun _ ↦ rfl,
-      fun s ↦ absurd s.2.2 (by have := h s.1; omega),
-      fun s ↦ absurd s.2.2 (by have := h s.1; omega)⟩
+      fun s ↦ absurd s.2.isLt (by have := h s.1; omega),
+      fun s ↦ absurd s.2.isLt (by have := h s.1; omega)⟩
 
 omit [Fintype V] in
 private theorem stepState_inv (ord : StubOrder d m) {r : ℕ} (hr : r < 2 * m)
     {st : ExplorationState d} (hI : StateInv ord r st) :
     StateInv ord (r + 1) (stepState st (ord ⟨r, hr⟩)) := by
   set s := ord ⟨r, hr⟩
-  have hrank_ne : ∀ x ∈ st.living, x ≠ s → r + 1 ≤ (ord.symm x).1 := fun x hx hne ↦ by
+  have hrank_ne : ∀ x ∈ st.living, x ≠ s → r + 1 ≤ (ord.symm x).val := fun x hx hne ↦ by
     have := hI.rank_ge x hx
-    have : (ord.symm x).1 ≠ r := fun heq ↦
+    have : (ord.symm x).val ≠ r := fun heq ↦
       hne (by simpa [s] using congrArg ord (Fin.ext heq : ord.symm x = ⟨r, hr⟩))
     omega
   by_cases hs : s ∈ st.living
@@ -370,7 +370,7 @@ private theorem stepState_inv (ord : StubOrder d m) {r : ℕ} (hr : r < 2 * m)
     have haw_pos : ∀ v ∈ st'.awake, 0 < d v := fun v hv ↦
       (hposA v hv).elim (fun h ↦ h ▸ Nat.pos_of_ne_zero (Fin.pos s.2).ne')
         fun h ↦ h.elim (hI.awake_pos v) id
-    have hrank' : ∀ x ∈ st'.living, r + 1 ≤ (ord.symm x).1 := fun x hx ↦
+    have hrank' : ∀ x ∈ st'.living, r + 1 ≤ (ord.symm x).val := fun x hx ↦
       hrank_ne x (mem_of_mem_erase (hLsub hx)) (ne_of_mem_erase (hLsub hx))
     by_cases hL : (st.living.erase s).Nonempty
     · obtain ⟨aN, haNL, hLeq, hHeq, haNA⟩ := hneA hL
@@ -477,7 +477,7 @@ theorem runExplore_invariants (hm : degreeSequenceSum d = 2 * m)
     (v₀ : V) (ord : StubOrder d m) {r : ℕ} (hr : r ≤ 2 * m) :
     let st := runExplore d v₀ ord r
     (∀ a, st.inHand = some a → a ∉ st.living ∧ a.1 ∈ st.awake) ∧
-    (st.living.Nonempty → st.inHand.isSome) ∧ (∀ s ∈ st.living, r ≤ (ord.symm s).1) ∧
+    (st.living.Nonempty → st.inHand.isSome) ∧ (∀ s ∈ st.living, r ≤ (ord.symm s).val) ∧
     (∀ v ∉ st.awake, ∀ i : Fin (d v), ⟨v, i⟩ ∈ st.living) ∧ (∀ v ∈ st.awake, 0 < d v) ∧
     Even (nRem st) ∧ nRem st = (∑ v ∉ st.awake, d v) + activeCount st ∧
     (∀ s, st.partner (st.partner s) = s) ∧
@@ -495,7 +495,7 @@ theorem runExplore_end (hm : degreeSequenceSum d = 2 * m) (v₀ : V) (ord : Stub
   have hI := runExplore_stateInv v₀ ord le_rfl; have hev := even_nRem hm v₀ ord (2 * m)
   set st := runExplore d v₀ ord (2 * m)
   have hL : st.living = ∅ := eq_empty_iff_forall_notMem.mpr fun s hs ↦ by
-    have := hI.rank_ge s hs; have := (ord.symm s).2; omega
+    have := hI.rank_ge s hs; have := (ord.symm s).isLt; omega
   have hH : st.inHand = none := by
     cases h : st.inHand with
     | none => rfl
@@ -516,7 +516,7 @@ def configOfOrd (hm : degreeSequenceSum d = 2 * m) (v₀ : V) (ord : StubOrder d
 
 /-- Prefix determinism: `runExplore` at rank `r` depends only on the first `r` entries of `ord`. -/
 theorem runExplore_congr_prefix (v₀ : V) (ord₁ ord₂ : StubOrder d m)
-    {r : ℕ} (h : ∀ i : Fin (2 * m), i.1 < r → ord₁ i = ord₂ i) :
+    {r : ℕ} (h : ∀ i : Fin (2 * m), i.val < r → ord₁ i = ord₂ i) :
     runExplore d v₀ ord₁ r = runExplore d v₀ ord₂ r := by
   induction r with
   | zero => rfl
@@ -555,7 +555,7 @@ private theorem awake_succ_of_not_isCompEnd (v₀ : V) (ord : StubOrder d m) {r 
     obtain ⟨_, ha⟩ := Option.isSome_iff_exists.mp
       ((runExplore_stateInv v₀ ord hr.le).living_imp_inHand ⟨_, hs⟩)
     exact ((stepState_pair _ hs ha).2.2.2.2.2.2.2.2.1
-      (nonempty_iff_ne_empty.mpr fun hE ↦ hnc ⟨hr, hs, hE⟩)).1
+      (ne_empty_iff_nonempty.mp fun hE ↦ hnc ⟨hr, hs, hE⟩)).1
   · simp only [hs, ↓reduceIte, stepState_of_notMem _ hs]
 
 private theorem living_sub_livingMid (v₀ : V) (ord : StubOrder d m) (r : ℕ) :
@@ -870,7 +870,7 @@ theorem comp_of_active_interval (hm : degreeSequenceSum d = 2 * m)
       by_cases hs : ord ⟨t, ht_lt⟩ ∈ (runExplore d v₀ ord t).living
       · obtain ⟨_, ha⟩ := Option.isSome_iff_exists.mp hprev
         exact ((stepState_pair _ hs ha).2.2.2.2.2.2.2.2.1
-          (nonempty_iff_ne_empty.mpr fun hE ↦ hnc_all t ht (Nat.lt_succ_self t) ⟨ht_lt, hs, hE⟩)).2
+          (ne_empty_iff_nonempty.mp fun hE ↦ hnc_all t ht (Nat.lt_succ_self t) ⟨ht_lt, hs, hE⟩)).2
       · rw [stepState_of_notMem _ hs]; exact hprev
   have hexR₂ : ∃ r ∈ Ico r_hi (2 * m), isCompEnd v₀ ord r := by
     by_contra hall; push Not at hall
@@ -915,7 +915,7 @@ theorem comp_of_active_interval (hm : degreeSequenceSum d = 2 * m)
     | nil => rfl
     | cons hadj _ =>
       obtain ⟨_, i, _⟩ := (Configuration.toSimpleGraph_adj _ _ _).mp hadj
-      exact absurd i.2 (by omega)
+      exact absurd i.isLt (by omega)
   · by_cases hwM₂ : w ∈ awakeMid v₀ ord R₂
     · have hwB : w ∈ B := by by_contra h; exact hwK (mem_sdiff.mpr ⟨hwM₂, h⟩)
       have hR₁_pos : 0 < R₁ := Nat.pos_of_ne_zero fun h0 ↦ by simp [B, h0] at hwB
@@ -945,11 +945,11 @@ theorem unpertActive_def (v₀ : V) (ord : StubOrder d m) (r : ℕ) :
 
 /-- Awake vertices all of whose stubs still have rank at least `r`. -/
 def excessAwake (v₀ : V) (ord : StubOrder d m) (r : ℕ) : Finset V :=
-  (runExplore d v₀ ord r).awake.filter fun v ↦ ∀ i : Fin (d v), r ≤ (ord.symm ⟨v, i⟩).1
+  (runExplore d v₀ ord r).awake.filter fun v ↦ ∀ i : Fin (d v), r ≤ (ord.symm ⟨v, i⟩).val
 
 theorem excessAwake_def (v₀ : V) (ord : StubOrder d m) (r : ℕ) :
     excessAwake v₀ ord r =
-      (runExplore d v₀ ord r).awake.filter fun v ↦ ∀ i : Fin (d v), r ≤ (ord.symm ⟨v, i⟩).1 := by
+      (runExplore d v₀ ord r).awake.filter fun v ↦ ∀ i : Fin (d v), r ≤ (ord.symm ⟨v, i⟩).val := by
   rfl
 
 /-- Total stub count of `excessAwake` vertices at rank `r`. -/
@@ -960,11 +960,11 @@ theorem excessStubs_def (v₀ : V) (ord : StubOrder d m) (r : ℕ) :
 
 /-- Mid-step awake vertices all of whose stubs have rank at least `r + 1`. -/
 def excessAwakeMid (v₀ : V) (ord : StubOrder d m) (r : ℕ) : Finset V :=
-  (awakeMid v₀ ord r).filter fun v ↦ ∀ i : Fin (d v), r + 1 ≤ (ord.symm ⟨v, i⟩).1
+  (awakeMid v₀ ord r).filter fun v ↦ ∀ i : Fin (d v), r + 1 ≤ (ord.symm ⟨v, i⟩).val
 
 theorem excessAwakeMid_def (v₀ : V) (ord : StubOrder d m) (r : ℕ) :
     excessAwakeMid v₀ ord r =
-      (awakeMid v₀ ord r).filter fun v ↦ ∀ i : Fin (d v), r + 1 ≤ (ord.symm ⟨v, i⟩).1 := by rfl
+      (awakeMid v₀ ord r).filter fun v ↦ ∀ i : Fin (d v), r + 1 ≤ (ord.symm ⟨v, i⟩).val := by rfl
 
 /-- Total stub count of `excessAwakeMid` vertices at rank `r`. -/
 def excessStubsMid (v₀ : V) (ord : StubOrder d m) (r : ℕ) : ℕ := ∑ v ∈ excessAwakeMid v₀ ord r, d v
@@ -1001,7 +1001,7 @@ theorem excessStubsMid_le (v₀ : V) (ord : StubOrder d m) (r : ℕ) :
   split_ifs at hvM with hr hs
   · exact (mem_insert.mp hvM).resolve_left fun h ↦ by
       subst h; have := hall (ord ⟨r, hr⟩).2
-      have : (ord.symm ⟨(ord ⟨r, hr⟩).1, (ord ⟨r, hr⟩).2⟩).1 = r := by simp
+      have : (ord.symm ⟨(ord ⟨r, hr⟩).1, (ord ⟨r, hr⟩).2⟩).val = r := by simp
       omega
   · exact hvM
   · exact hvM

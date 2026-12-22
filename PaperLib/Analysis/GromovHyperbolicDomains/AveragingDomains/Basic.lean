@@ -7,6 +7,8 @@ public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
+import TauCeti.MeasureTheory.Integral.Average.Oscillation
 import TauCeti.MeasureTheory.Measure.Haar.Average
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
@@ -35,6 +37,11 @@ integrability characterization for Muckenhoupt $A_r(\mu)$ weights ($1 < r$).
   connected open proper $L^s(\nu)$-averaging domains with $\nu = w\,\mathrm{d}\mu$ and
   $w \in A_r(\mu)$ ($1 < r$), proved by testing truncations $u_N = \min(k_\Omega(\cdot, z_0), N)$
   with Gehring's reverse Hölder self-improvement and dyadic annuli on the unit ball.
+
+## References
+
+* Shusen Ding, Dylan Helliwell, Gavin Pandya, Arya Yae, *Further Study on Domains and
+  Quasihyperbolic Distances*, arXiv:2207.08039 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -231,7 +238,7 @@ theorem rpow_setLAverage_sub_setAverage_le {E : Type*} [MeasurableSpace E] (μ :
       ENNReal.zero_rpow_of_pos (by positivity : 0 < s⁻¹)]
   have hp0 : ENNReal.ofReal s ≠ 0 := (ENNReal.ofReal_pos.mpr hs0).ne'
   have hsub := TauCeti.eLpNorm_sub_setAverage_le (f := f) (μ := μ) (s := S) hS_top
-    (ENNReal.one_le_ofReal.mpr hs) ENNReal.ofReal_ne_top c
+    (ENNReal.one_le_ofReal.mpr hs) c
   have hm1 : AEStronglyMeasurable (fun x ↦ f x - ⨍ y in S, f y ∂μ) (μ.restrict S) :=
     hf.sub aestronglyMeasurable_const
   have hm2 : AEStronglyMeasurable (fun x ↦ f x - c) (μ.restrict S) :=
@@ -245,19 +252,6 @@ theorem rpow_setLAverage_sub_setAverage_le {E : Type*} [MeasurableSpace E] (μ :
       ENNReal.inv_rpow, ← ENNReal.rpow_neg]
   rw [hscale, hscale, mul_left_comm]
   exact mul_le_mul_right hsub _
-
-/-- For `a b : ℝ≥0∞` and `0 ≤ s`, `(a + b) ^ s ≤ 2 ^ s * (a ^ s + b ^ s)`. -/
-theorem ennreal_add_rpow_le_two_rpow_mul_of_nonneg {a b : ℝ≥0∞} {s : ℝ} (hs : 0 ≤ s) :
-    (a + b) ^ s ≤ (2 : ℝ≥0∞) ^ s * (a ^ s + b ^ s) := by
-  have hle : a + b ≤ 2 * max a b := by
-    simpa only [two_mul] using add_le_add (le_max_left a b) (le_max_right a b)
-  calc (a + b) ^ s
-    _ ≤ (2 * max a b) ^ s := ENNReal.rpow_le_rpow hle hs
-    _ = (2 : ℝ≥0∞) ^ s * (max a b) ^ s := ENNReal.mul_rpow_of_nonneg _ _ hs
-    _ ≤ (2 : ℝ≥0∞) ^ s * (a ^ s + b ^ s) := mul_le_mul_right (by
-        rcases le_total a b with hab | hba
-        · rw [max_eq_right hab]; exact le_add_self
-        · rw [max_eq_left hba]; exact le_self_add) _
 
 /-- Summability of `(k + 1) ^ α * q ^ k` for `0 ≤ q < 1` and any real exponent `α`. -/
 theorem summable_nat_add_one_rpow_mul_pow {α q : ℝ} (hq0 : 0 ≤ q) (hq1 : q < 1) :
@@ -637,7 +631,7 @@ private lemma truncated_quasihyperbolic_lintegral_le {μ : Measure E} [μ.IsAddH
             _ = ‖(u N z - ⨍ y in Ω, u N y ∂ν) + ⨍ y in Ω, u N y ∂ν‖ₑ := by congr 1; ring
             _ ≤ _ := eNorm_add_le _ _
         exact (ENNReal.rpow_le_rpow htri hs0.le).trans
-          (ennreal_add_rpow_le_two_rpow_mul_of_nonneg hs0.le)
+          (ENNReal.add_rpow_le_two_rpow_mul_rpow_add_rpow _ _ hs0.le)
     _ = (2 : ℝ≥0∞) ^ s * ((∫⁻ z in Ω, ‖u N z - ⨍ y in Ω, u N y ∂ν‖ₑ ^ s ∂ν) +
           ν Ω * ‖⨍ y in Ω, u N y ∂ν‖ₑ ^ s) := by
         rw [lintegral_const_mul' _ _ (ENNReal.rpow_ne_top_of_nonneg hs0.le ENNReal.ofNat_ne_top),

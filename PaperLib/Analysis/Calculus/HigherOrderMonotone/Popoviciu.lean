@@ -107,6 +107,8 @@ splines:
   DOI: 10.1016/s0022-247x(02)00181-6.
 * Dragoslav S. Mitrinović, *Analytic Inequalities*, Springer-Verlag, Berlin, 1970,
   DOI: 10.1007/978-3-642-99970-3.
+* Zsolt Páles, Tomasz Szostok, *Orderings on measures induced by higher-order monotone
+  functions*, arXiv:2503.21678 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

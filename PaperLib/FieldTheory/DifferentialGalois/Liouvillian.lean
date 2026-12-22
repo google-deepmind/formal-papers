@@ -100,13 +100,13 @@ variable {k F E : Type*} [CommSemiring k] [Field F] [Field E]
 def IsDifferentialIntermediateField.restrictDerivation {K : IntermediateField F E}
     {D_E : Derivation k E E} (hK : K.IsDifferentialIntermediateField D_E) :
     Derivation k K K where
-  toFun x := ⟨D_E x.1, hK x.2⟩
-  map_add' x y := Subtype.ext (D_E.map_add x.1 y.1)
+  toFun x := ⟨D_E x.val, hK x.property⟩
+  map_add' x y := Subtype.ext (D_E.map_add x.val y.val)
   map_smul' c x := Subtype.ext <| by
-    change D_E (c • x.1) = c • D_E x.1
-    exact D_E.map_smul c x.1
+    change D_E (c • x.val) = c • D_E x.val
+    exact D_E.map_smul c x.val
   map_one_eq_zero' := Subtype.ext D_E.map_one_eq_zero
-  leibniz' x y := Subtype.ext (D_E.leibniz x.1 y.1)
+  leibniz' x y := Subtype.ext (D_E.leibniz x.val y.val)
 
 /-- Coercion of `hK.restrictDerivation x` to `E` equals `D_E x`. -/
 @[simp, grind =] theorem IsDifferentialIntermediateField.coe_restrictDerivation_apply
@@ -421,13 +421,13 @@ private lemma diffGalToGL_apply_eq_zero_of_inv_mul_map_eq_zero
     {A : Matrix (Fin n) (Fin n) F} {Z : Matrix.GeneralLinearGroup (Fin n) E}
     (hZ : D_E.IsFundamentalMatrix (A.map (algebraMap F E)) Z)
     (σ : diffGal F D_E) {i j : Fin n}
-    (h0 : ((↑Z⁻¹ : Matrix (Fin n) (Fin n) E) * (Z : Matrix (Fin n) (Fin n) E).map σ.1) i j = 0) :
+    (h0 : ((↑Z⁻¹ : Matrix (Fin n) (Fin n) E) * (Z : Matrix (Fin n) (Fin n) E).map σ.val) i j = 0) :
     (diffGalToGL h_ext h_nnc hZ σ : Matrix (Fin n) (Fin n) D_F.constantSubfield) i j = 0 := by
   apply FaithfulSMul.algebraMap_injective D_F.constantSubfield E
   rw [map_zero]
   have hmul : ((diffGalToGL h_ext h_nnc hZ σ :
       Matrix (Fin n) (Fin n) D_F.constantSubfield).map (algebraMap _ E)) =
-      (↑Z⁻¹ : Matrix (Fin n) (Fin n) E) * (Z : Matrix (Fin n) (Fin n) E).map σ.1 := by
+      (↑Z⁻¹ : Matrix (Fin n) (Fin n) E) * (Z : Matrix (Fin n) (Fin n) E).map σ.val := by
     rw [map_fundamentalMatrix_eq_mul_diffGalToGL h_ext h_nnc hZ σ, ← Matrix.mul_assoc,
       Units.inv_mul, Matrix.one_mul]
   exact (congrFun (congrFun hmul i) j).trans h0
@@ -447,8 +447,8 @@ theorem diffGalToGL_mem_upperTriangular {D_F : Derivation k F F} {D_E : Derivati
   intro i j hij
   have hinv_ut : (↑Z⁻¹ : Matrix (Fin n) (Fin n) E).IsUpperTriangular :=
     TauCeti.UpperTriangularGroup.mem_iff.mp ((TauCeti.upperTriangularGroup (Fin n) E).inv_mem hZ_ut)
-  have hmap_ut : ((Z : Matrix (Fin n) (Fin n) E).map σ.1).IsUpperTriangular :=
-    (TauCeti.UpperTriangularGroup.mem_iff.mp hZ_ut).map σ.1.toAlgHom.toRingHom
+  have hmap_ut : ((Z : Matrix (Fin n) (Fin n) E).map σ.val).IsUpperTriangular :=
+    (TauCeti.UpperTriangularGroup.mem_iff.mp hZ_ut).map σ.val.toAlgHom.toRingHom
   exact diffGalToGL_apply_eq_zero_of_inv_mul_map_eq_zero h_ext h_nnc hZ σ
     ((hinv_ut.mul hmap_ut) hij)
 
@@ -485,11 +485,11 @@ theorem diffGalToGL_mem_diagonalTorus {D_F : Derivation k F F} {D_E : Derivation
   intro i j hij
   have hinv_diag : (↑Z⁻¹ : Matrix (Fin n) (Fin n) E).IsDiag :=
     TauCeti.mem_diagonalTorus_iff.mp ((TauCeti.diagonalTorus E n).inv_mem hZ_diag)
-  have hmap_diag : ((Z : Matrix (Fin n) (Fin n) E).map σ.1).IsDiag := fun a b hab ↦ by
-    change σ.1 (Z a b) = 0
+  have hmap_diag : ((Z : Matrix (Fin n) (Fin n) E).map σ.val).IsDiag := fun a b hab ↦ by
+    change σ.val (Z a b) = 0
     rw [(TauCeti.mem_diagonalTorus_iff.mp hZ_diag) hab, map_zero]
   have hprod_diag : ((↑Z⁻¹ : Matrix (Fin n) (Fin n) E) *
-      (Z : Matrix (Fin n) (Fin n) E).map σ.1).IsDiag := by
+      (Z : Matrix (Fin n) (Fin n) E).map σ.val).IsDiag := by
     rw [← hinv_diag.diagonal_diag, ← hmap_diag.diagonal_diag, Matrix.diagonal_mul_diagonal]
     exact Matrix.isDiag_diagonal _
   exact diffGalToGL_apply_eq_zero_of_inv_mul_map_eq_zero h_ext h_nnc hZ σ (hprod_diag hij)
@@ -619,8 +619,8 @@ private lemma hasElementaryChain_adjoin_finset {D_E : Derivation k E E}
           t₀, IntermediateField.subset_adjoin F _ (Or.inr rfl), rfl, Or.inr ht₀⟩⟩
     have hS'_K₁ : ∀ t ∈ S', IsPrimitiveElemOver K₁ D_E t ∨ IsExponentialElemOver K₁ D_E t :=
       fun t ht ↦ (hS t (Finset.mem_insert_of_mem ht)).imp
-        (fun ⟨a, ha⟩ ↦ ⟨⟨a.1, hK_le a.2⟩, ha⟩)
-        (fun ⟨hne, a, ha⟩ ↦ ⟨hne, ⟨a.1, hK_le a.2⟩, ha⟩)
+        (fun ⟨a, ha⟩ ↦ ⟨⟨a.val, hK_le a.property⟩, ha⟩)
+        (fun ⟨hne, a, ha⟩ ↦ ⟨hne, ⟨a.val, hK_le a.property⟩, ha⟩)
     obtain ⟨hchain₂, hdiff₂⟩ := ih hK₁_diff hS'_K₁
     have hunion : IntermediateField.adjoin F ((K₁ : Set E) ∪ (S' : Set E)) =
         IntermediateField.adjoin F ((K : Set E) ∪ ((insert t₀ S' : Finset E) : Set E)) := by
@@ -705,12 +705,12 @@ theorem isLiouvillianExtension_of_upperTriangular {D_F : Derivation k F F} {D_E 
       (Or.inr (Finset.mem_image.mpr ⟨i, Finset.mem_univ i, rfl⟩))
   let Z_ut : TauCeti.upperTriangularGroup (Fin n) E := ⟨Z, hZ_ut⟩
   let d : Fin n → Eˣ := TauCeti.UpperTriangularGroup.diag Z_ut
-  let P : Matrix.GeneralLinearGroup (Fin n) E := TauCeti.diagGL d
+  let P : Matrix.GeneralLinearGroup (Fin n) E := Matrix.GeneralLinearGroup.diagonal d
   let U : Matrix (Fin n) (Fin n) E :=
     ((P⁻¹ * Z : Matrix.GeneralLinearGroup (Fin n) E) : Matrix (Fin n) (Fin n) E)
   let N : Matrix (Fin n) (Fin n) E := D_E.gaugeTransform P (A.map (algebraMap F E))
   have hP_coe : (P : Matrix (Fin n) (Fin n) E) = Matrix.diagonal (fun i ↦ Z i i) := by
-    rw [TauCeti.diagGL_coe]; congr 1; funext i
+    rw [Matrix.GeneralLinearGroup.coe_diagonal_apply]; congr 1; funext i
     exact TauCeti.UpperTriangularGroup.diag_apply_val Z_ut i
   have hP_inv_coe : (↑P⁻¹ : Matrix (Fin n) (Fin n) E) = Matrix.diagonal (fun i ↦ (Z i i)⁻¹) :=
     TauCeti.coe_inv_of_coe_eq_diagonal hP_coe

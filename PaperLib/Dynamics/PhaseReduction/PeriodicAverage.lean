@@ -37,6 +37,11 @@ and the Kuramoto complex mean field and scalar order parameter for finite oscill
   `Dynamics.kuramotoOrderParam_const`, `Dynamics.kuramotoOrderParam_two_zero_pi`,
   `Dynamics.exists_kuramotoOrderParam_eq_one`, `Dynamics.exists_kuramotoOrderParam_eq_zero`:
   bounds, uniform phase-shift invariance, and synchronization/incoherence witnesses.
+
+## References
+
+* J. Borresen, D. Broomhead, *Desynchronizing Networks Using Phase Resetting*, arXiv:1210.6467
+  (2012) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

@@ -33,6 +33,11 @@ standard axioms.
 * `ProbabilityTheory.exists_harmonicControl_brownianFeynmanKacBoundaryOp`: existence of a
   nonnegative Borel function $g$ with harmonic $k = H_D g$ controlling
   $H_D^q \phi \xrightarrow{k} \phi$ on connected bounded regular open sets.
+
+## References
+
+* Lucian Beznea, Alexandra Teodor, *Positive solutions to semilinear Dirichlet problems with
+  general boundary data*, arXiv:2312.00126 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

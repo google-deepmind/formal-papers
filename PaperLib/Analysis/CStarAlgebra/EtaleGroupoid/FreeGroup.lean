@@ -63,6 +63,11 @@ needed in the study of reduced group and étale groupoid $C^*$-algebras:
   `CStarAlgebra.EtaleGroupoid.freeGroupFinTwoCongruence_antitone`,
   `CStarAlgebra.EtaleGroupoid.freeGroupFinTwoCongruence_iInter`,
   `CStarAlgebra.EtaleGroupoid.freeGroupFinTwo_infinite`.
+
+## References
+
+* Adam H. Fuller, Pradyut Karmakar, *Fourier coefficients and rapid decay in reduced groupoid
+  C*-algebras*, arXiv:2412.05410 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -344,8 +349,8 @@ lemma freeGroupFinTwoMarkov_apply (ξ : lp (fun _ : FreeGroup (Fin 2) ↦ ℂ) 2
         (ξ ((FreeGroup.of 0)⁻¹ * g) + ξ (FreeGroup.of 0 * g) +
           ξ ((FreeGroup.of 1)⁻¹ * g) + ξ (FreeGroup.of 1 * g)) := by
   rw [freeGroupFinTwoMarkov_def]
-  simp only [FunLike.coe_smul, FunLike.coe_add, Pi.smul_apply,
-    Pi.add_apply, lp.coeFn_smul, lp.coeFn_add, smul_eq_mul, PaperLib.leftRegularCLM_apply, inv_inv]
+  simp only [FunLike.coe_smul, FunLike.coe_add, Pi.smul_apply, Pi.add_apply, smul_eq_mul,
+    PaperLib.leftRegularCLM_apply, inv_inv]
 
 /-- The simple random-walk Markov operator on $\ell^2(\mathbb{F}_2, \mathbb{C})$ is
 self-adjoint. -/
@@ -707,12 +712,12 @@ lemma leftConvFreeGroup_smul (c : ℂ) (f : FreeGroup (Fin 2) →₀ ℂ) :
   rw [Finset.sum_subset (Finsupp.support_smul (b := c) (g := f)) (fun g _ hnot ↦ by
     rw [Finsupp.notMem_support_iff.mp hnot, zero_smul])]
   exact Finset.sum_congr rfl fun g _ ↦ by
-    rw [Finsupp.smul_apply, smul_eq_mul, mul_smul]
+    rw [smul_apply, smul_eq_mul, mul_smul]
 
 lemma leftConvFreeGroup_apply (f : FreeGroup (Fin 2) →₀ ℂ)
     (ξ : lp (fun _ : FreeGroup (Fin 2) ↦ ℂ) 2) (x : FreeGroup (Fin 2)) :
     leftConvFreeGroup f ξ x = ∑ g ∈ f.support, f g * ξ (g⁻¹ * x) := by
-  rw [leftConvFreeGroup_def, Finsupp.sum, sum_apply, lp.coeFn_sum, Finset.sum_apply]
+  rw [leftConvFreeGroup_def, Finsupp.sum, sum_apply, FunLike.coe_sum, Finset.sum_apply]
   exact Finset.sum_congr rfl fun g _ ↦ by simp [PaperLib.leftRegularCLM_apply]
 
 private lemma exact_cancel_decomp {α : Type*} [DecidableEq α] (g y : FreeGroup α) :
@@ -1026,7 +1031,7 @@ theorem haagerup_ineq_freeGroup_finTwo (f : FreeGroup (Fin 2) →₀ ℂ) :
   let fk : ℕ → FreeGroup (Fin 2) →₀ ℂ := fun k ↦ f.filter (fun g ↦ FreeGroup.wordLength g = k)
   have hf_eq : f = ∑ k ∈ Finset.range (R + 1), fk k := by
     ext g
-    rw [Finset.sum_apply']
+    rw [sum_apply]
     by_cases hg : g ∈ f.support
     · have hlt : FreeGroup.wordLength g ∈ Finset.range (R + 1) :=
         Finset.mem_range.mpr (Nat.lt_succ_of_le (Finset.le_sup (f := FreeGroup.wordLength) hg))

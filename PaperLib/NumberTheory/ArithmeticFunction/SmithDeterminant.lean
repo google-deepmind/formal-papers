@@ -1,7 +1,9 @@
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Block
+public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import PaperLib.NumberTheory.ArithmeticFunction.CompletelyMultiplicative
-public import PaperLib.NumberTheory.ArithmeticFunction.JordanTotient
+public import TauCeti.NumberTheory.ArithmeticFunction.JordanTotient
 
 /-!
 # Factor-Closed Sets, Smith–Mansion–Apostol GCD Determinants, and LCM Determinants
@@ -53,6 +55,11 @@ formulas:
   `Matrix.det_lcmMatrixFinset_of_mul_eq_one`, `Matrix.det_lcmMatrixFinset_of_isUnit`,
   `Matrix.det_lcm_pow_finset`, `Matrix.det_lcm_finset`, `Matrix.det_lcm_Icc_one`: Smith's LCM
   matrix congruence and unconditional power determinant formulas.
+
+## References
+
+* Projesh Nath Choudhury, Krushnachandra Panigrahy, *Positivity of GCD tensors and their
+  determinants*, arXiv:2506.24053 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -338,14 +345,18 @@ theorem det_gcd_pow_finset {S : Finset ℕ} (hS : S.IsFactorClosed) (k : ℕ) :
     ext x y
     have hgcd_ne : x.val.gcd y.val ≠ 0 := Nat.gcd_ne_zero_left (hS.ne_zero_of_mem x.property)
     simp [ArithmeticFunction.pow_apply, hgcd_ne]
-  rw [hmat, det_gcdMatrixFinset _ hS, ← ArithmeticFunction.coe_jordanTotient_eq_pow_mul_moebius]
+  have hj : (ArithmeticFunction.pow k : ArithmeticFunction R) * (μ : ArithmeticFunction R) =
+      (ArithmeticFunction.jordanTotient k : ArithmeticFunction R) := by
+    rw [ArithmeticFunction.jordanTotient_def, ArithmeticFunction.intCoe_mul,
+      ArithmeticFunction.coe_coe, mul_comm]
+  rw [hmat, det_gcdMatrixFinset _ hS, hj]
   rfl
 
 /-- Smith's GCD determinant over a factor-closed finite set `S`:
 `det [gcd(x, y)]_{x, y ∈ S} = ∏ d ∈ S, φ(d)` in `R`. -/
 theorem det_gcd_finset {S : Finset ℕ} (hS : S.IsFactorClosed) :
     (Matrix.of fun x y : S ↦ (x.val.gcd y.val : R)).det = ∏ d ∈ S, (d.totient : R) := by
-  simpa [ArithmeticFunction.jordanTotient_one_left] using det_gcd_pow_finset (R := R) hS 1
+  simpa using det_gcd_pow_finset (R := R) hS 1
 
 /-- Smith's 1875 determinant formula on `{1, ..., n}`:
 `det [gcd(i, j)]_{1 ≤ i, j ≤ n} = ∏ m ∈ Icc 1 n, φ(m)` in `R`. -/
@@ -407,161 +418,59 @@ end PosDef
 
 section SmithLcm
 
-private theorem invPow_mul_moebius_prime_pow {k p r : ℕ} (hk : k ≠ 0) (hp : p.Prime)
-    (hr : r ≠ 0) :
-    (((ζ : ArithmeticFunction ℚ).pdiv (ArithmeticFunction.pow k : ArithmeticFunction ℚ)) *
-      (μ : ArithmeticFunction ℚ)) (p ^ r) =
-      (((p : ℚ) ^ (k * r))⁻¹ * (1 - (p : ℚ) ^ k)) := by
-  let h : ArithmeticFunction ℚ :=
-    (ζ : ArithmeticFunction ℚ).pdiv (ArithmeticFunction.pow k : ArithmeticFunction ℚ)
-  change (h * (μ : ArithmeticFunction ℚ)) (p ^ r) = _
-  rw [mul_comm, ArithmeticFunction.mul_apply,
-    Nat.sum_divisorsAntidiagonal fun a b ↦ (μ : ArithmeticFunction ℚ) a * h b,
-    Nat.sum_divisors_prime_pow hp]
-  have hdiv : ∀ j ∈ Finset.range (r + 1),
-      (μ : ArithmeticFunction ℚ) (p ^ j) * h (p ^ r / p ^ j) =
-        (μ : ArithmeticFunction ℚ) (p ^ j) * h (p ^ (r - j)) := fun j hj ↦ by
-    rw [Finset.mem_range, Nat.lt_succ_iff] at hj
-    rw [Nat.pow_div hj hp.pos]
-  rw [Finset.sum_congr rfl hdiv]
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hr
-  rw [Finset.sum_range_succ']
-  have hp0 : (p : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hp.ne_zero
-  have hh_pow : ∀ t : ℕ, h (p ^ t) = ((p : ℚ) ^ (k * t))⁻¹ := fun t ↦ by
-    have hpt0 : p ^ t ≠ 0 := pow_ne_zero t hp.ne_zero
-    simp only [h, ArithmeticFunction.pdiv_apply, ArithmeticFunction.natCoe_apply,
-      ArithmeticFunction.zeta_apply_ne hpt0, ArithmeticFunction.pow_apply,
-      ite_eq_right (fun hc : k = 0 ∧ p ^ t = 0 ↦ hk hc.1), Nat.cast_one, Nat.cast_pow,
-      one_div, ← pow_mul, mul_comm t k]
-  rcases m with _ | m
-  · rw [Finset.sum_range_one, Nat.sub_self, Nat.sub_zero, hh_pow 0, hh_pow 1,
-      _root_.pow_zero, _root_.pow_one,
-      ArithmeticFunction.intCoe_apply, ArithmeticFunction.intCoe_apply,
-      ArithmeticFunction.moebius_apply_one, ArithmeticFunction.moebius_apply_prime hp,
-      mul_zero, mul_one, _root_.pow_zero, inv_one]
-    push_cast
-    have hpk0 : (p : ℚ) ^ k ≠ 0 := pow_ne_zero k hp0
-    field_simp
-    ring
-  · rw [Finset.sum_range_succ']
-    have htail : ∑ j ∈ Finset.range (m + 1),
-        (μ : ArithmeticFunction ℚ) (p ^ (j + 1 + 1)) *
-          h (p ^ (m + 1 + 1 - (j + 1 + 1))) = 0 := by
-      refine Finset.sum_eq_zero fun j _ ↦ ?_
-      rw [ArithmeticFunction.intCoe_apply,
-        ArithmeticFunction.moebius_apply_prime_pow hp (by omega),
-        ite_eq_right (by omega), Int.cast_zero, zero_mul]
-    have hsub1 : m + 1 + 1 - 1 = m + 1 := rfl
-    rw [htail, zero_add, Nat.sub_zero, hsub1, hh_pow (m + 1), hh_pow (m + 1 + 1),
-      _root_.pow_zero, _root_.pow_one,
-      ArithmeticFunction.intCoe_apply, ArithmeticFunction.intCoe_apply,
-      ArithmeticFunction.moebius_apply_one, ArithmeticFunction.moebius_apply_prime hp]
-    push_cast
-    have heq : k * (m + 1 + 1) = k * (m + 1) + k := by ring
-    rw [heq, _root_.pow_add]
-    have hpk0 : (p : ℚ) ^ k ≠ 0 := pow_ne_zero k hp0
-    have hpkm0 : (p : ℚ) ^ (k * (m + 1)) ≠ 0 := pow_ne_zero _ hp0
-    field_simp
-    ring
-
-private theorem rat_lcm_factor_eq {k d : ℕ} (hk : k ≠ 0) (hd : d ≠ 0) :
+private theorem rat_lcm_factor_eq (k : ℕ) {d : ℕ} (hd : d ≠ 0) :
     ((ArithmeticFunction.pow k : ArithmeticFunction ℚ) d) ^ 2 *
       (((ζ : ArithmeticFunction ℚ).pdiv (ArithmeticFunction.pow k : ArithmeticFunction ℚ)) *
         (μ : ArithmeticFunction ℚ)) d =
       (ArithmeticFunction.jordanTotient k d : ℚ) * ∏ p ∈ d.primeFactors, -((p : ℚ) ^ k) := by
-  let f : ArithmeticFunction ℚ := (ArithmeticFunction.pow k : ArithmeticFunction ℚ)
-  let h : ArithmeticFunction ℚ := (ζ : ArithmeticFunction ℚ).pdiv f
-  have hf_cm : f.IsCompletelyMultiplicative :=
-    (ArithmeticFunction.isCompletelyMultiplicative_pow k).natCast
-  have hh_mult : h.IsMultiplicative :=
-    ((ArithmeticFunction.isCompletelyMultiplicative_zeta.natCast (R := ℚ)).pdiv
-      hf_cm).isMultiplicative
-  have hhm_mult : (h * (μ : ArithmeticFunction ℚ)).IsMultiplicative :=
-    hh_mult.mul ArithmeticFunction.isMultiplicative_moebius.intCast
-  have hdf : f d = ∏ p ∈ d.primeFactors, (p : ℚ) ^ (k * d.factorization p) := by
-    calc
-      f d = f (∏ p ∈ d.primeFactors, p ^ d.factorization p) :=
-        congrArg f (Nat.prod_primeFactors_pow_factorization hd)
-      _ = ∏ p ∈ d.primeFactors, f (p ^ d.factorization p) := hf_cm.map_prod _ _
-      _ = ∏ p ∈ d.primeFactors, (p : ℚ) ^ (k * d.factorization p) := by
-        refine Finset.prod_congr rfl fun p hp ↦ ?_
-        have hp_prime := Nat.prime_of_mem_primeFactors hp
-        rw [hf_cm.map_pow]
-        simp only [f, ArithmeticFunction.natCoe_apply, ArithmeticFunction.pow_apply,
-          ite_eq_right (fun hc : k = 0 ∧ p = 0 ↦ hp_prime.ne_zero hc.2), Nat.cast_pow, ← pow_mul]
-  have hdh : (h * (μ : ArithmeticFunction ℚ)) d =
-      ∏ p ∈ d.primeFactors, (((p : ℚ) ^ (k * d.factorization p))⁻¹ * (1 - (p : ℚ) ^ k)) := by
-    rw [hhm_mult.multiplicative_factorization _ hd, Finsupp.prod, Nat.support_factorization]
+  have hd0 : (d : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hd
+  have hdk0 : (d : ℚ) ^ k ≠ 0 := pow_ne_zero k hd0
+  have hpow : (ArithmeticFunction.pow k : ArithmeticFunction ℚ) d = (d : ℚ) ^ k := by
+    simp [ArithmeticFunction.pow_apply, hd]
+  have hconv :
+      (((ζ : ArithmeticFunction ℚ).pdiv (ArithmeticFunction.pow k : ArithmeticFunction ℚ)) *
+        (μ : ArithmeticFunction ℚ)) d =
+        ((d : ℚ) ^ k)⁻¹ * ∏ p ∈ d.primeFactors, (1 - (p : ℚ) ^ k) := by
+    rw [mul_comm, ArithmeticFunction.mul_apply,
+      Nat.sum_divisorsAntidiagonal fun a b ↦
+        (μ : ArithmeticFunction ℚ) a *
+          ((ζ : ArithmeticFunction ℚ).pdiv (ArithmeticFunction.pow k : ArithmeticFunction ℚ)) b]
+    have hsum : ∑ r ∈ d.divisors, (μ : ArithmeticFunction ℚ) r *
+        ((ζ : ArithmeticFunction ℚ).pdiv (ArithmeticFunction.pow k : ArithmeticFunction ℚ))
+          (d / r) =
+        ((d : ℚ) ^ k)⁻¹ *
+          ∑ r ∈ d.divisors, (μ r : ℚ) * (ArithmeticFunction.pow k : ArithmeticFunction ℚ) r := by
+      rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun r hr ↦ ?_
+      have hr_dvd : r ∣ d := Nat.dvd_of_mem_divisors hr
+      have hr_pos : 0 < r := Nat.pos_of_mem_divisors hr
+      have hdr_ne : d / r ≠ 0 :=
+        (Nat.div_pos (Nat.le_of_dvd (Nat.pos_of_ne_zero hd) hr_dvd) hr_pos).ne'
+      have hr0 : (r : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hr_pos.ne'
+      simp only [ArithmeticFunction.pdiv_apply, ArithmeticFunction.natCoe_apply,
+        ArithmeticFunction.intCoe_apply, ArithmeticFunction.zeta_apply_ne hdr_ne,
+        ArithmeticFunction.pow_apply, hdr_ne, hr_pos.ne', and_false, ↓reduceIte, Nat.cast_one,
+        Nat.cast_pow, Nat.cast_div hr_dvd hr0, div_pow]
+      field_simp
+    rw [hsum, ← (ArithmeticFunction.isMultiplicative_pow.natCast (R := ℚ)).prodPrimeFactors_one_sub
+      _ hd]
+    congr 1
     refine Finset.prod_congr rfl fun p hp ↦ ?_
-    exact invPow_mul_moebius_prime_pow hk (Nat.prime_of_mem_primeFactors hp)
-      (Finsupp.mem_support_iff.mp (Nat.support_factorization d ▸ hp))
-  have hdj : (ArithmeticFunction.jordanTotient k d : ℚ) =
-      ∏ p ∈ d.primeFactors,
-        ((p : ℚ) ^ (k * (d.factorization p - 1)) * ((p : ℚ) ^ k - 1)) := by
-    rw [(ArithmeticFunction.isMultiplicative_jordanTotient k).multiplicative_factorization _ hd,
-      Finsupp.prod, Nat.support_factorization, Nat.cast_prod]
-    refine Finset.prod_congr rfl fun p hp ↦ ?_
-    have hp_prime := Nat.prime_of_mem_primeFactors hp
-    have hv_ne := Finsupp.mem_support_iff.mp (Nat.support_factorization d ▸ hp)
-    rw [ArithmeticFunction.jordanTotient_apply_prime_pow hp_prime hv_ne, Nat.cast_mul,
-      Nat.cast_pow, Nat.cast_sub (Nat.one_le_pow k p hp_prime.pos), Nat.cast_pow, Nat.cast_one]
-  change f d ^ 2 * (h * (μ : ArithmeticFunction ℚ)) d = _
-  rw [hdf, ← Finset.prod_pow, hdh, ← Finset.prod_mul_distrib, hdj, ← Finset.prod_mul_distrib]
+    have hp0 : p ≠ 0 := (Nat.prime_of_mem_primeFactors hp).ne_zero
+    simp [ArithmeticFunction.pow_apply, hp0]
+  rw [hpow, hconv, ArithmeticFunction.jordanTotient_eq_prod (R := ℚ) k hd, mul_assoc,
+    ← Finset.prod_mul_distrib]
+  have hfactor :
+      ((d : ℚ) ^ k) ^ 2 * (((d : ℚ) ^ k)⁻¹ * ∏ p ∈ d.primeFactors, (1 - (p : ℚ) ^ k)) =
+        (d : ℚ) ^ k * ∏ p ∈ d.primeFactors, (1 - (p : ℚ) ^ k) := by
+    field_simp
+  rw [hfactor]
+  congr 1
   refine Finset.prod_congr rfl fun p hp ↦ ?_
-  have hp_prime := Nat.prime_of_mem_primeFactors hp
-  have hv_pos : 1 ≤ d.factorization p :=
-    Nat.one_le_iff_ne_zero.mpr (Finsupp.mem_support_iff.mp (Nat.support_factorization d ▸ hp))
-  have hp0 : (p : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hp_prime.ne_zero
-  have hexp : k * d.factorization p = k * (d.factorization p - 1) + k := by
-    calc
-      k * d.factorization p = k * (d.factorization p - 1 + 1) := by
-        rw [Nat.sub_add_cancel hv_pos]
-    _ = k * (d.factorization p - 1) + k := by ring
-  have hpow_ne : (p : ℚ) ^ (k * d.factorization p) ≠ 0 := pow_ne_zero _ hp0
-  calc
-    ((p : ℚ) ^ (k * d.factorization p)) ^ 2 *
-        (((p : ℚ) ^ (k * d.factorization p))⁻¹ * (1 - (p : ℚ) ^ k))
-      = (p : ℚ) ^ (k * d.factorization p) *
-          ((p : ℚ) ^ (k * d.factorization p) * ((p : ℚ) ^ (k * d.factorization p))⁻¹) *
-          (1 - (p : ℚ) ^ k) := by ring
-    _ = (p : ℚ) ^ (k * d.factorization p) * (1 - (p : ℚ) ^ k) := by
-        rw [mul_inv_cancel₀ hpow_ne, mul_one]
-    _ = (p : ℚ) ^ (k * (d.factorization p - 1)) * (p : ℚ) ^ k * (1 - (p : ℚ) ^ k) := by
-        rw [hexp, _root_.pow_add]
-    _ = (p : ℚ) ^ (k * (d.factorization p - 1)) * ((p : ℚ) ^ k - 1) * -((p : ℚ) ^ k) := by ring
-
-private theorem det_lcm_pow_finset_zero {R : Type*} [CommRing R] {S : Finset ℕ}
-    (hS : S.IsFactorClosed) :
-    (Matrix.of fun x y : S ↦ ((x.val.lcm y.val : R) ^ 0)).det =
-      ∏ d ∈ S, ((ArithmeticFunction.jordanTotient 0 d : R) *
-        ∏ p ∈ d.primeFactors, -((p : R) ^ 0)) := by
-  simp only [_root_.pow_zero, ArithmeticFunction.jordanTotient_zero_left]
-  rcases S.eq_empty_or_nonempty with rfl | hne
-  · simp
-  · by_cases hcard : S.card ≤ 1
-    · obtain ⟨a, ha⟩ := Finset.card_eq_one.mp
-        (le_antisymm hcard (Finset.one_le_card.mpr hne))
-      have ha1 : a = 1 := by
-        have h1 : 1 ∈ S := hS.mem_of_dvd (ha ▸ Finset.mem_singleton_self a) (one_dvd a)
-        exact (Finset.mem_singleton.mp (ha ▸ h1)).symm
-      subst ha1
-      subst ha
-      have huniq : Unique ({1} : Finset ℕ) :=
-        ⟨⟨⟨1, Finset.mem_singleton_self 1⟩⟩, fun x ↦ Subtype.ext (Finset.mem_singleton.mp x.2)⟩
-      rw [det_eq_elem_of_subsingleton _ ⟨1, Finset.mem_singleton_self 1⟩]
-      simp
-    · have hgt : 1 < S.card := not_le.mp hcard
-      obtain ⟨x, hx, y, hy, hxy⟩ := Finset.one_lt_card.mp hgt
-      have hsub : (⟨x, hx⟩ : S) ≠ ⟨y, hy⟩ := fun h ↦ hxy (Subtype.ext_iff.mp h)
-      rw [det_zero_of_row_eq hsub (by ext; rfl)]
-      have hex : ∃ d ∈ S, d ≠ 1 := by
-        by_cases hx1 : x = 1
-        · exact ⟨y, hy, fun hy1 ↦ hxy (hx1.trans hy1.symm)⟩
-        · exact ⟨x, hx, hx1⟩
-      obtain ⟨d, hdS, hd1⟩ := hex
-      symm
-      refine Finset.prod_eq_zero hdS ?_
-      simp [ArithmeticFunction.one_apply_ne hd1]
+  have hp0 : (p : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.prime_of_mem_primeFactors hp).ne_zero
+  have hpk0 : (p : ℚ) ^ k ≠ 0 := pow_ne_zero k hp0
+  field_simp
+  ring
 
 variable {R : Type*} [CommRing R]
 
@@ -618,31 +527,29 @@ private theorem det_lcm_pow_finset_rat {S : Finset ℕ} (hS : S.IsFactorClosed) 
     (Matrix.of fun x y : S ↦ ((x.val.lcm y.val : ℚ) ^ k)).det =
       ∏ d ∈ S, ((ArithmeticFunction.jordanTotient k d : ℚ) *
         ∏ p ∈ d.primeFactors, -((p : ℚ) ^ k)) := by
-  rcases eq_or_ne k 0 with rfl | hk
-  · exact det_lcm_pow_finset_zero hS
-  · let f : ArithmeticFunction ℚ := (ArithmeticFunction.pow k : ArithmeticFunction ℚ)
-    let h : ArithmeticFunction ℚ := (ζ : ArithmeticFunction ℚ).pdiv f
-    have hf_cm : f.IsCompletelyMultiplicative :=
-      (ArithmeticFunction.isCompletelyMultiplicative_pow k).natCast
-    have hfh : ∀ d ∈ S, f d * h d = 1 := fun d hd ↦ by
-      have hd0 : d ≠ 0 := hS.ne_zero_of_mem hd
-      have hdk0 : (d : ℚ) ^ k ≠ 0 := pow_ne_zero k (Nat.cast_ne_zero.mpr hd0)
-      simp only [f, h, ArithmeticFunction.pdiv_apply, ArithmeticFunction.natCoe_apply,
-        ArithmeticFunction.zeta_apply_ne hd0, ArithmeticFunction.pow_apply,
-        ite_eq_right (fun hc : k = 0 ∧ d = 0 ↦ hk hc.1), Nat.cast_one, Nat.cast_pow]
-      exact mul_div_cancel₀ 1 hdk0
-    have hmat : (Matrix.of fun x y : S ↦ ((x.val.lcm y.val : ℚ) ^ k)) =
-        lcmMatrixFinset f S := by
-      ext x y
-      have hlcm0 : x.val.lcm y.val ≠ 0 :=
-        Nat.lcm_ne_zero (hS.ne_zero_of_mem x.property) (hS.ne_zero_of_mem y.property)
-      simp [f, lcmMatrixFinset_apply, ArithmeticFunction.pow_apply, hlcm0]
-    rw [hmat, det_lcmMatrixFinset_of_mul_eq_one hS hf_cm hfh]
-    exact Finset.prod_congr rfl fun d hd ↦ rat_lcm_factor_eq hk (hS.ne_zero_of_mem hd)
+  let f : ArithmeticFunction ℚ := (ArithmeticFunction.pow k : ArithmeticFunction ℚ)
+  let h : ArithmeticFunction ℚ := (ζ : ArithmeticFunction ℚ).pdiv f
+  have hf_cm : f.IsCompletelyMultiplicative :=
+    (ArithmeticFunction.isCompletelyMultiplicative_pow k).natCast
+  have hfh : ∀ d ∈ S, f d * h d = 1 := fun d hd ↦ by
+    have hd0 : d ≠ 0 := hS.ne_zero_of_mem hd
+    have hdk0 : (d : ℚ) ^ k ≠ 0 := pow_ne_zero k (Nat.cast_ne_zero.mpr hd0)
+    simp only [f, h, ArithmeticFunction.pdiv_apply, ArithmeticFunction.natCoe_apply,
+      ArithmeticFunction.zeta_apply_ne hd0, ArithmeticFunction.pow_apply, hd0, and_false,
+      ↓reduceIte, Nat.cast_one, Nat.cast_pow]
+    exact mul_div_cancel₀ 1 hdk0
+  have hmat : (Matrix.of fun x y : S ↦ ((x.val.lcm y.val : ℚ) ^ k)) =
+      lcmMatrixFinset f S := by
+    ext x y
+    have hlcm0 : x.val.lcm y.val ≠ 0 :=
+      Nat.lcm_ne_zero (hS.ne_zero_of_mem x.property) (hS.ne_zero_of_mem y.property)
+    simp [f, lcmMatrixFinset_apply, ArithmeticFunction.pow_apply, hlcm0]
+  rw [hmat, det_lcmMatrixFinset_of_mul_eq_one hS hf_cm hfh]
+  exact Finset.prod_congr rfl fun d hd ↦ rat_lcm_factor_eq k (hS.ne_zero_of_mem hd)
 
 private theorem det_lcm_pow_finset_int {S : Finset ℕ} (hS : S.IsFactorClosed) (k : ℕ) :
     (Matrix.of fun x y : S ↦ ((x.val.lcm y.val : ℤ) ^ k)).det =
-      ∏ d ∈ S, ((ArithmeticFunction.jordanTotient k d : ℤ) *
+      ∏ d ∈ S, (ArithmeticFunction.jordanTotient k d *
         ∏ p ∈ d.primeFactors, -((p : ℤ) ^ k)) := by
   apply Int.cast_injective (α := ℚ)
   have hlhs : (Int.castRingHom ℚ)
@@ -679,7 +586,7 @@ theorem det_lcm_pow_finset {S : Finset ℕ} (hS : S.IsFactorClosed) (k : ℕ) :
 theorem det_lcm_finset {S : Finset ℕ} (hS : S.IsFactorClosed) :
     (Matrix.of fun x y : S ↦ (x.val.lcm y.val : R)).det =
       ∏ d ∈ S, ((d.totient : R) * ∏ p ∈ d.primeFactors, -(p : R)) := by
-  simpa [ArithmeticFunction.jordanTotient_one_left] using det_lcm_pow_finset (R := R) hS 1
+  simpa using det_lcm_pow_finset (R := R) hS 1
 
 /-- Smith's LCM determinant formula on `{1, ..., n}`:
 `det [lcm(i, j)]_{1 ≤ i, j ≤ n} = ∏ m ∈ Icc 1 n, (φ(m) * ∏ p ∈ m.primeFactors, (-p))` in `R`. -/

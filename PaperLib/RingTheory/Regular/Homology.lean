@@ -7,7 +7,8 @@ public import Mathlib.CategoryTheory.Monoidal.Tor
 public import Mathlib.RingTheory.Regular.RegularSequence
 
 import Mathlib.RingTheory.Flat.CategoryTheory
-import TauCeti.Algebra.Category.ModuleCat.Monoidal.Tor
+import TauCeti.Algebra.Category.ModuleCat.Monoidal.Tor.Basic
+import TauCeti.Algebra.Category.ModuleCat.Monoidal.Tor.Coproduct
 import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
@@ -559,8 +560,8 @@ private noncomputable def torsionByLidEquiv (M : ModuleCat.{u} R) (x : R) :
     ((TensorProduct.lid R M).symm.toLinearMap.restrict fun m hm ↦ by
       rw [Submodule.mem_torsionBy_iff] at hm ⊢
       rw [← map_smul, hm, map_zero])
-    (LinearMap.ext fun m ↦ Subtype.ext ((TensorProduct.lid R M).apply_symm_apply m.1))
-    (LinearMap.ext fun z ↦ Subtype.ext ((TensorProduct.lid R M).symm_apply_apply z.1))
+    (LinearMap.ext fun m ↦ Subtype.ext ((TensorProduct.lid R M).apply_symm_apply m.val))
+    (LinearMap.ext fun z ↦ Subtype.ext ((TensorProduct.lid R M).symm_apply_apply z.val))
 
 /-- If `x : R` is `R`-regular, then `Tor_{k+2}^R(R ⧸ Ideal.span {x}, M) = 0` for every `R`-module
 `M` and every `k : ℕ`. -/

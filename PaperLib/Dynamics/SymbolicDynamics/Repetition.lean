@@ -20,6 +20,12 @@ factorization and even-length left-mismatch dichotomy theorems.
 * `SymbolicDynamics.FullShift.exists_prefix_wuvu_of_repetitionExponent_lt_top`,
   `SymbolicDynamics.FullShift.exists_even_wuvu_dichotomy_of_repetitionExponent_lt_top`: `W U V U`
   prefix factorizations and Bugeaud's even-length left-mismatch dichotomy.
+
+## References
+
+* Felipe García-Ramos, Gerardo González Robert, Mumtaz Hussain, *Transcendence and normality of
+  complex numbers via Hurwitz continued fractions*, arXiv:2310.20029 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -255,14 +261,14 @@ theorem exists_hasDisjointRepeatAt_of_finite_range {a : ℕ → A} (ha : (Set.ra
   · exact ⟨0, hasDisjointRepeatAt_zero a 0⟩
   · classical
     let R := ha.toFinset
-    let block : ℕ → (Fin n → R) := fun k j ↦ ⟨a (k * n + j.1), ha.mem_toFinset.mpr ⟨_, rfl⟩⟩
+    let block : ℕ → (Fin n → R) := fun k j ↦ ⟨a (k * n + j.val), ha.mem_toFinset.mpr ⟨_, rfl⟩⟩
     obtain ⟨u, v, huv_ne, huv_eq⟩ := Fintype.exists_ne_map_eq_of_card_lt
-      (fun u : Fin (R.card ^ n + 1) ↦ block u.1) (by simp [Fintype.card_pi, Fintype.card_coe])
-    wlog huv_lt : u.1 < v.1 generalizing u v
+      (fun u : Fin (R.card ^ n + 1) ↦ block u.val) (by simp [Fintype.card_pi, Fintype.card_coe])
+    wlog huv_lt : u.val < v.val generalizing u v
     · exact this v u huv_ne.symm huv_eq.symm (by omega)
-    exact ⟨v.1 * n, hasDisjointRepeatAt_iff_forall_lt.mpr ⟨u.1 * n,
-      (show u.1 * n + n = (u.1 + 1) * n by ring) ▸ Nat.mul_le_mul_right n huv_lt,
-      fun j hj ↦ congrArg (fun f : Fin n → R ↦ (f ⟨j, hj⟩).1) huv_eq⟩⟩
+    exact ⟨v.val * n, hasDisjointRepeatAt_iff_forall_lt.mpr ⟨u.val * n,
+      (show u.val * n + n = (u.val + 1) * n by ring) ▸ Nat.mul_le_mul_right n huv_lt,
+      fun j hj ↦ congrArg (fun f : Fin n → R ↦ (f ⟨j, hj⟩).val) huv_eq⟩⟩
 
 /-- The **first disjoint repeat position** `r₀(n, a) ∈ ℕ∞` of length-`n` factors in `a : ℕ → A`,
 valued in `ℕ∞` so that absence of repeats over infinite alphabets yields `⊤` rather than `0`. -/

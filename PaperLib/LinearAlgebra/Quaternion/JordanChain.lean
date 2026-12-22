@@ -26,6 +26,11 @@ algebraic engine for Wiegmann's quaternionic Jordan normal form in
   subspace $Z \le \mathbb{C}^{n \sqcup n}$.
 * `Matrix.exists_quatJordanDecomp_invariant`: strong-induction construction of a
   `Matrix.QuatJordanDecomp` for any $(f, \Psi)$-invariant complex subspace $Z$.
+
+## References
+
+* Cailing Yao, Bingzhe Hou, Xiaoqi Feng, *Some invariants of $U(1,1;\mathbb{H})$ and
+  diagonalization*, arXiv:2306.12052 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -101,7 +106,7 @@ theorem quatToComplex_comm_quatVecJ (n : ℕ) (A : Matrix (Fin n) (Fin n) ℍ[�
   let x := (Quaternion.vecToComplex (Fin n)).symm w
   have hw : w = Quaternion.vecToComplex (Fin n) x :=
     ((Quaternion.vecToComplex (Fin n)).apply_symm_apply w).symm
-  rw [hw, quatVecJ_apply, Matrix.toLin'_apply, Matrix.toLin'_apply,
+  rw [hw, quatVecJ_apply, Matrix.toLin'_apply', Matrix.mulVecLin_apply, Matrix.mulVecLin_apply,
     ← vecToComplex_mulVec, ← vecToComplex_mulVec, quatVecJ_apply,
     mulVec_mul_right_quat A x ⟨0, 0, 1, 0⟩]
 
@@ -141,7 +146,7 @@ structure QuatJordanDecomp {n : ℕ} (f : Module.End ℂ (Fin n ⊕ Fin n → �
   /-- Upper-triangular Jordan-chain action of `f`. -/
   apply_vec : ∀ b : ι, ∀ p : Fin (len b),
     f (vec b p) = eig b • vec b p +
-      if hp : 0 < p.1 then vec b ⟨p.1 - 1, by omega⟩ else 0
+      if hp : 0 < p.val then vec b ⟨p.val - 1, by omega⟩ else 0
   /-- The `Ψ`-doubled Jordan-chain family is `ℂ`-linearly independent. -/
   linearIndependent :
     LinearIndependent ℂ (fun p : (Σ b : ι, Fin (len b)) ⊕ (Σ b : ι, Fin (len b)) ↦
@@ -170,7 +175,7 @@ private theorem exists_quatJordanDecomp_pair_of_ne {n : ℕ}
     · exact (le_sup_right : Z₂ ≤ Z₁ ⊔ Z₂) (d₂.mem_Z b₂ p)
   have happ : ∀ b : ι₁ ⊕ ι₂, ∀ p : Fin (len b),
       f (vec b p) = eig b • vec b p +
-        if hp : 0 < p.1 then vec b ⟨p.1 - 1, by omega⟩ else 0 := by
+        if hp : 0 < p.val then vec b ⟨p.val - 1, by omega⟩ else 0 := by
     rintro (b₁ | b₂) p
     · exact d₁.apply_vec b₁ p
     · exact d₂.apply_vec b₂ p
@@ -228,10 +233,10 @@ private theorem exists_quatJordanDecomp_of_imag_ne_zero {n : ℕ}
   let vec : ∀ b : ι, Fin (len b) → (Fin n ⊕ Fin n → ℂ) :=
     fun b p ↦ (c.basis ⟨b, Fin.rev p⟩ : Fin n ⊕ Fin n → ℂ)
   have hmem : ∀ b : ι, ∀ p : Fin (len b), vec b p ∈ E₁ ⊔ E₂ :=
-    fun b p ↦ (le_sup_left : E₁ ≤ E₁ ⊔ E₂) (c.basis ⟨b, Fin.rev p⟩).2
+    fun b p ↦ (le_sup_left : E₁ ≤ E₁ ⊔ E₂) (c.basis ⟨b, Fin.rev p⟩).property
   have happ : ∀ b : ι, ∀ p : Fin (len b),
       f (vec b p) = eig b • vec b p +
-        if hp : 0 < p.1 then vec b ⟨p.1 - 1, by omega⟩ else 0 := by
+        if hp : 0 < p.val then vec b ⟨p.val - 1, by omega⟩ else 0 := by
     intro b p
     let x : E₁ := c.basis ⟨b, Fin.rev p⟩
     have hx_sub : (N x : Fin n ⊕ Fin n → ℂ) = f (x : Fin n ⊕ Fin n → ℂ) - μ • x := by
@@ -246,17 +251,17 @@ private theorem exists_quatJordanDecomp_of_imag_ne_zero {n : ℕ}
     change N x = _ at hc
     rw [hc]
     have hlen_eq : len b = c.len b := rfl
-    have hlt_p : p.1 < len b := p.isLt
-    have hrev : (Fin.rev p : ℕ) = c.len b - (p.1 + 1) := Fin.val_rev p
+    have hlt_p : p.val < len b := p.isLt
+    have hrev : (Fin.rev p : ℕ) = c.len b - (p.val + 1) := Fin.val_rev p
     split_ifs with hlt hp
     · change (c.basis ⟨b, ⟨(Fin.rev p : ℕ) + 1, hlt⟩⟩ : Fin n ⊕ Fin n → ℂ) =
-        (c.basis ⟨b, Fin.rev ⟨p.1 - 1, by omega⟩⟩ : Fin n ⊕ Fin n → ℂ)
+        (c.basis ⟨b, Fin.rev ⟨p.val - 1, by omega⟩⟩ : Fin n ⊕ Fin n → ℂ)
       have hidx : (⟨(Fin.rev p : ℕ) + 1, hlt⟩ : Fin (c.len b)) =
-          Fin.rev ⟨p.1 - 1, by omega⟩ := by
+          Fin.rev ⟨p.val - 1, by omega⟩ := by
         apply Fin.ext
-        have hp_rev : ((Fin.rev ⟨p.1 - 1, by omega⟩ : Fin (c.len b)) : ℕ) =
-            c.len b - ((p.1 - 1) + 1) := Fin.val_rev _
-        change (Fin.rev p : ℕ) + 1 = ((Fin.rev ⟨p.1 - 1, by omega⟩ : Fin (c.len b)) : ℕ)
+        have hp_rev : ((Fin.rev ⟨p.val - 1, by omega⟩ : Fin (c.len b)) : ℕ) =
+            c.len b - ((p.val - 1) + 1) := Fin.val_rev _
+        change (Fin.rev p : ℕ) + 1 = ((Fin.rev ⟨p.val - 1, by omega⟩ : Fin (c.len b)) : ℕ)
         rw [hp_rev, hrev]
         omega
       rw [hidx]
@@ -326,10 +331,10 @@ private theorem linearIndependent_quatDual_pow {n m : ℕ}
     (hNJ : ∀ w, N (quatVecJ n w) = quatVecJ n (N w)) :
     LinearIndependent ℂ
       (Sum.elim
-        (fun i : Fin m ↦ Sum.elim (fun j : Fin m ↦ φ ((N ^ j.1) ((N ^ i.1) v)))
-          (fun j : Fin m ↦ star (φ (quatVecJ n ((N ^ j.1) ((N ^ i.1) v))))))
-        (fun i : Fin m ↦ Sum.elim (fun j : Fin m ↦ φ ((N ^ j.1) ((N ^ i.1) (quatVecJ n v))))
-          (fun j : Fin m ↦ star (φ (quatVecJ n ((N ^ j.1) ((N ^ i.1) (quatVecJ n v)))))))) := by
+        (fun i : Fin m ↦ Sum.elim (fun j : Fin m ↦ φ ((N ^ j.val) ((N ^ i.val) v)))
+          (fun j : Fin m ↦ star (φ (quatVecJ n ((N ^ j.val) ((N ^ i.val) v))))))
+        (fun i : Fin m ↦ Sum.elim (fun j : Fin m ↦ φ ((N ^ j.val) ((N ^ i.val) (quatVecJ n v))))
+          (fun j : Fin m ↦ star (φ (quatVecJ n ((N ^ j.val) ((N ^ i.val) (quatVecJ n v)))))))) := by
   have hpowJ : ∀ k w, (N ^ k) (quatVecJ n w) = quatVecJ n ((N ^ k) w) := by
     intro k w; induction k with
     | zero => rfl
@@ -343,60 +348,61 @@ private theorem linearIndependent_quatDual_pow {n m : ℕ}
   have hJ2 : ∀ w, quatVecJ n (quatVecJ n w) = -w := (quatVecJ_isQuaternionicMap n).apply_apply
   rw [Fintype.linearIndependent_iff]
   intro a ha
-  suffices h : ∀ k : ℕ, ∀ i : Fin m, i.1 = k → a (Sum.inl i) = 0 ∧ a (Sum.inr i) = 0 from
+  suffices h : ∀ k : ℕ, ∀ i : Fin m, i.val = k → a (Sum.inl i) = 0 ∧ a (Sum.inr i) = 0 from
     fun x ↦ match x with
-    | Sum.inl i => (h i.1 i rfl).1
-    | Sum.inr i => (h i.1 i rfl).2
+    | Sum.inl i => (h i.val i rfl).1
+    | Sum.inr i => (h i.val i rfl).2
   intro k
   induction k using Nat.strong_induction_on with
   | _ k ih =>
     intro i hi; subst hi
     have hm_pos : 0 < m := lt_of_le_of_lt (Nat.zero_le _) i.isLt
-    let j0 : Fin m := ⟨m - 1 - i.1, by omega⟩
-    have hj0_val : j0.1 = m - 1 - i.1 := rfl
+    let j0 : Fin m := ⟨m - 1 - i.val, by omega⟩
+    have hj0_val : j0.val = m - 1 - i.val := rfl
     have hsum1 := congrFun ha (Sum.inl j0)
     have hsum2 := congrFun ha (Sum.inr j0)
     simp only [Finset.sum_apply, Fintype.sum_sum_type, Pi.smul_apply, smul_eq_mul,
       Pi.zero_apply, Sum.elim_inl, Sum.elim_inr] at hsum1 hsum2
     have hvan1 : ∀ i' : Fin m, i' ≠ i →
-        a (Sum.inl i') * φ ((N ^ j0.1) ((N ^ i'.1) v)) = 0 := by
+        a (Sum.inl i') * φ ((N ^ j0.val) ((N ^ i'.val) v)) = 0 := by
       intro i' hi'
       rcases lt_or_gt_of_ne (Fin.val_injective.ne hi') with hlt | hgt
-      · rw [(ih i'.1 hlt i' rfl).1, zero_mul]
-      · have hle : m ≤ j0.1 + i'.1 := by omega
+      · rw [(ih i'.val hlt i' rfl).1, zero_mul]
+      · have hle : m ≤ j0.val + i'.val := by omega
         rw [← mul_apply_eq_comp, ← pow_add, hpow_ge _ hle, map_zero, mul_zero]
     have hvan2 : ∀ i' : Fin m, i' ≠ i →
-        a (Sum.inr i') * φ ((N ^ j0.1) ((N ^ i'.1) (quatVecJ n v))) = 0 := by
+        a (Sum.inr i') * φ ((N ^ j0.val) ((N ^ i'.val) (quatVecJ n v))) = 0 := by
       intro i' hi'
       rcases lt_or_gt_of_ne (Fin.val_injective.ne hi') with hlt | hgt
-      · rw [(ih i'.1 hlt i' rfl).2, zero_mul]
-      · have hle : m ≤ j0.1 + i'.1 := by omega
+      · rw [(ih i'.val hlt i' rfl).2, zero_mul]
+      · have hle : m ≤ j0.val + i'.val := by omega
         rw [← mul_apply_eq_comp, ← pow_add, hpowJ, hpow_ge _ hle,
           map_zero, map_zero, mul_zero]
     have hvan3 : ∀ i' : Fin m, i' ≠ i →
-        a (Sum.inl i') * star (φ (quatVecJ n ((N ^ j0.1) ((N ^ i'.1) v)))) = 0 := by
+        a (Sum.inl i') * star (φ (quatVecJ n ((N ^ j0.val) ((N ^ i'.val) v)))) = 0 := by
       intro i' hi'
       rcases lt_or_gt_of_ne (Fin.val_injective.ne hi') with hlt | hgt
-      · rw [(ih i'.1 hlt i' rfl).1, zero_mul]
-      · have hle : m ≤ j0.1 + i'.1 := by omega
+      · rw [(ih i'.val hlt i' rfl).1, zero_mul]
+      · have hle : m ≤ j0.val + i'.val := by omega
         rw [← mul_apply_eq_comp, ← pow_add, hpow_ge _ hle,
           map_zero, map_zero, star_zero, mul_zero]
     have hvan4 : ∀ i' : Fin m, i' ≠ i →
-        a (Sum.inr i') * star (φ (quatVecJ n ((N ^ j0.1) ((N ^ i'.1) (quatVecJ n v))))) = 0 := by
+        a (Sum.inr i') * star (φ (quatVecJ n ((N ^ j0.val) ((N ^ i'.val) (quatVecJ n v))))) =
+            0 := by
       intro i' hi'
       rcases lt_or_gt_of_ne (Fin.val_injective.ne hi') with hlt | hgt
-      · rw [(ih i'.1 hlt i' rfl).2, zero_mul]
-      · have hle : m ≤ j0.1 + i'.1 := by omega
+      · rw [(ih i'.val hlt i' rfl).2, zero_mul]
+      · have hle : m ≤ j0.val + i'.val := by omega
         rw [← mul_apply_eq_comp, ← pow_add, hpowJ, hpow_ge _ hle,
           map_zero, map_zero, map_zero, star_zero, mul_zero]
     rw [Finset.sum_eq_single i (fun i' _ hi' ↦ hvan1 i' hi') (by simp),
       Finset.sum_eq_single i (fun i' _ hi' ↦ hvan2 i' hi') (by simp)] at hsum1
     rw [Finset.sum_eq_single i (fun i' _ hi' ↦ hvan3 i' hi') (by simp),
       Finset.sum_eq_single i (fun i' _ hi' ↦ hvan4 i' hi') (by simp)] at hsum2
-    have hexp : j0.1 + i.1 = m - 1 := by simp only [j0]; omega
-    have h1eq : (N ^ j0.1) ((N ^ i.1) v) = (N ^ (m - 1)) v := by
+    have hexp : j0.val + i.val = m - 1 := by simp only [j0]; omega
+    have h1eq : (N ^ j0.val) ((N ^ i.val) v) = (N ^ (m - 1)) v := by
       rw [← mul_apply_eq_comp, ← pow_add, hexp]
-    have h2eq : (N ^ j0.1) ((N ^ i.1) (quatVecJ n v)) = quatVecJ n ((N ^ (m - 1)) v) := by
+    have h2eq : (N ^ j0.val) ((N ^ i.val) (quatVecJ n v)) = quatVecJ n ((N ^ (m - 1)) v) := by
       rw [← mul_apply_eq_comp, ← pow_add, hexp, hpowJ]
     rw [h1eq, h2eq, hφ2, mul_zero, add_zero] at hsum1
     rw [h1eq, h2eq, hJ2, map_neg] at hsum2
@@ -490,9 +496,9 @@ private theorem exists_quatJordanDecomp_nilpotent {n : ℕ}
       have hφ2 : φ (quatVecJ n w₀) = 0 :=
         LinearMap.mem_ker.mp (hφker (Submodule.subset_span (Set.mem_singleton _)))
       let Φ₁ : (Fin n ⊕ Fin n → ℂ) →ₗ[ℂ] (Fin m → ℂ) :=
-        LinearMap.pi fun j : Fin m ↦ φ ∘ₗ (N ^ j.1)
+        LinearMap.pi fun j : Fin m ↦ φ ∘ₗ (N ^ j.val)
       let Φ₂ : (Fin n ⊕ Fin n → ℂ) →ₗ[ℂ] (Fin m → ℂ) :=
-        { toFun := fun x j ↦ star (φ (quatVecJ n ((N ^ j.1) x)))
+        { toFun := fun x j ↦ star (φ (quatVecJ n ((N ^ j.val) x)))
           map_add' := fun x y ↦ funext fun j ↦ by simp
           map_smul' := fun c x ↦ funext fun j ↦ by
             simp only [map_smul, map_smulₛₗ, starRingEnd_apply, smul_eq_mul, star_mul,
@@ -502,17 +508,17 @@ private theorem exists_quatJordanDecomp_nilpotent {n : ℕ}
       let eProd : ((Fin m → ℂ) × (Fin m → ℂ)) ≃ₗ[ℂ] (Fin m ⊕ Fin m → ℂ) :=
         LinearEquiv.sumArrowLequivProdArrow (Fin m) (Fin m) ℂ ℂ |>.symm
       let Ψ : (Fin n ⊕ Fin n → ℂ) →ₗ[ℂ] (Fin m ⊕ Fin m → ℂ) := eProd.toLinearMap ∘ₗ Φ
-      let u1 : Fin m → (Fin n ⊕ Fin n → ℂ) := fun i ↦ (N ^ i.1) v
-      let u2 : Fin m → (Fin n ⊕ Fin n → ℂ) := fun i ↦ (N ^ i.1) (quatVecJ n v)
+      let u1 : Fin m → (Fin n ⊕ Fin n → ℂ) := fun i ↦ (N ^ i.val) v
+      let u2 : Fin m → (Fin n ⊕ Fin n → ℂ) := fun i ↦ (N ^ i.val) (quatVecJ n v)
       have hΨu : LinearIndependent ℂ (Ψ ∘ Sum.elim u1 u2) := by
         have hcomp : Ψ ∘ Sum.elim u1 u2 =
             Sum.elim
-              (fun i : Fin m ↦ Sum.elim (fun j : Fin m ↦ φ ((N ^ j.1) ((N ^ i.1) v)))
-                (fun j : Fin m ↦ star (φ (quatVecJ n ((N ^ j.1) ((N ^ i.1) v))))))
+              (fun i : Fin m ↦ Sum.elim (fun j : Fin m ↦ φ ((N ^ j.val) ((N ^ i.val) v)))
+                (fun j : Fin m ↦ star (φ (quatVecJ n ((N ^ j.val) ((N ^ i.val) v))))))
               (fun i : Fin m ↦ Sum.elim
-                (fun j : Fin m ↦ φ ((N ^ j.1) ((N ^ i.1) (quatVecJ n v))))
+                (fun j : Fin m ↦ φ ((N ^ j.val) ((N ^ i.val) (quatVecJ n v))))
                 (fun j : Fin m ↦
-                  star (φ (quatVecJ n ((N ^ j.1) ((N ^ i.1) (quatVecJ n v))))))) := by
+                  star (φ (quatVecJ n ((N ^ j.val) ((N ^ i.val) (quatVecJ n v))))))) := by
           funext x; rcases x with i | i <;> funext y <;> rcases y with j | j <;> rfl
         rw [hcomp]
         exact linearIndependent_quatDual_pow φ (hm_spec v hvY) hφ1 hφ2 hNJ
@@ -531,8 +537,8 @@ private theorem exists_quatJordanDecomp_nilpotent {n : ℕ}
       have hC_le : C ≤ Y := by
         rw [Submodule.span_le]
         rintro _ ⟨i | i, rfl⟩
-        · exact hNpow_mem i.1 v hvY
-        · exact hNpow_mem i.1 (quatVecJ n v) (hYJ v hvY)
+        · exact hNpow_mem i.val v hvY
+        · exact hNpow_mem i.val (quatVecJ n v) (hYJ v hvY)
       have hC_dim : Module.finrank ℂ C = 2 * m := by
         rw [finrank_span_eq_card hu, Fintype.card_sum, Fintype.card_fin, two_mul]
       have hΨ_range : Module.finrank ℂ (LinearMap.range Ψ) ≤ 2 * m :=
@@ -570,19 +576,19 @@ private theorem exists_quatJordanDecomp_nilpotent {n : ℕ}
           rw [LinearMap.mem_ker]
           ext y
           rcases y with j | j
-          · change φ ((N ^ j.1) (N w)) = 0
+          · change φ ((N ^ j.val) (N w)) = 0
             rw [← mul_apply_eq_comp, ← pow_succ]
-            by_cases hj : j.1 + 1 < m
-            · have hj0 := congrFun hw.2 (Sum.inl ⟨j.1 + 1, hj⟩)
+            by_cases hj : j.val + 1 < m
+            · have hj0 := congrFun hw.2 (Sum.inl ⟨j.val + 1, hj⟩)
               simpa [Ψ, eProd, Φ, Φ₁] using hj0
-            · have hjm : j.1 + 1 = m := by omega
+            · have hjm : j.val + 1 = m := by omega
               rw [hjm, hm_spec w hw.1, map_zero]
-          · change star (φ (quatVecJ n ((N ^ j.1) (N w)))) = 0
+          · change star (φ (quatVecJ n ((N ^ j.val) (N w)))) = 0
             rw [← mul_apply_eq_comp, ← pow_succ]
-            by_cases hj : j.1 + 1 < m
-            · have hj0 := congrFun hw.2 (Sum.inr ⟨j.1 + 1, hj⟩)
+            by_cases hj : j.val + 1 < m
+            · have hj0 := congrFun hw.2 (Sum.inr ⟨j.val + 1, hj⟩)
               simpa [Ψ, eProd, Φ, Φ₂] using hj0
-            · have hjm : j.1 + 1 = m := by omega
+            · have hjm : j.val + 1 = m := by omega
               rw [hjm, hm_spec w hw.1, map_zero, map_zero, star_zero]
         have hfw : f w = N w + (μ : ℂ) • w := by
           simp [N, Module.algebraMap_end_apply]
@@ -594,28 +600,28 @@ private theorem exists_quatJordanDecomp_nilpotent {n : ℕ}
         refine ⟨hYJ w hw.1, ?_⟩
         ext y
         rcases y with j | j
-        · change φ ((N ^ j.1) (quatVecJ n w)) = 0
+        · change φ ((N ^ j.val) (quatVecJ n w)) = 0
           rw [hN_powJ]
           have hj0 := congrFun hw.2 (Sum.inr j)
-          change star (φ (quatVecJ n ((N ^ j.1) w))) = 0 at hj0
+          change star (φ (quatVecJ n ((N ^ j.val) w))) = 0 at hj0
           exact star_eq_zero.mp hj0
-        · change star (φ (quatVecJ n ((N ^ j.1) (quatVecJ n w)))) = 0
+        · change star (φ (quatVecJ n ((N ^ j.val) (quatVecJ n w)))) = 0
           rw [hN_powJ, (quatVecJ_isQuaternionicMap n).apply_apply, map_neg, star_neg, neg_eq_zero]
           have hj0 := congrFun hw.2 (Sum.inl j)
-          change φ ((N ^ j.1) w) = 0 at hj0
+          change φ ((N ^ j.val) w) = 0 at hj0
           rw [hj0, star_zero]
       have hY'_nil : ∃ k, ∀ w ∈ Y', (N ^ k) w = 0 := ⟨m, fun w hw ↦ hm_spec w hw.1⟩
       obtain ⟨ι₂, hι₂_fin, ⟨d₂⟩⟩ := ih _ hY'_dim Y' rfl hY'_f hY'_J hY'_nil
       let len₁ : Unit → ℕ := fun _ ↦ m
       let eig₁ : Unit → ℂ := fun _ ↦ (μ : ℂ)
       let vec₁ : ∀ _ : Unit, Fin m → (Fin n ⊕ Fin n → ℂ) :=
-        fun _ p ↦ (N ^ (m - 1 - p.1)) v
+        fun _ p ↦ (N ^ (m - 1 - p.val)) v
       have hmem₁ : ∀ b : Unit, ∀ p : Fin m, vec₁ b p ∈ C := by
         intro _ p
-        exact Submodule.subset_span ⟨Sum.inl ⟨m - 1 - p.1, by omega⟩, rfl⟩
+        exact Submodule.subset_span ⟨Sum.inl ⟨m - 1 - p.val, by omega⟩, rfl⟩
       have happ₁ : ∀ b : Unit, ∀ p : Fin m,
           f (vec₁ b p) = eig₁ b • vec₁ b p +
-            if hp : 0 < p.1 then vec₁ b ⟨p.1 - 1, by omega⟩ else 0 := by
+            if hp : 0 < p.val then vec₁ b ⟨p.val - 1, by omega⟩ else 0 := by
         intro _ p
         have hfx : f (vec₁ () p) = (μ : ℂ) • vec₁ () p + N (vec₁ () p) := by
           simp [N, Module.algebraMap_end_apply]
@@ -625,7 +631,7 @@ private theorem exists_quatJordanDecomp_nilpotent {n : ℕ}
         rw [← mul_apply_eq_comp, ← pow_succ']
         split_ifs with hp
         · congr 2; omega
-        · have hp0 : p.1 = 0 := by omega
+        · have hp0 : p.val = 0 := by omega
           rw [hp0, Nat.sub_zero, Nat.sub_add_cancel hm_pos, hm_spec v hvY]
       let B₁ := (Σ b : Unit, Fin (len₁ b)) ⊕ (Σ b : Unit, Fin (len₁ b))
       let F₁ : B₁ → (Fin n ⊕ Fin n → ℂ) :=
@@ -638,10 +644,10 @@ private theorem exists_quatJordanDecomp_nilpotent {n : ℕ}
         funext x
         rcases x with ⟨_, p⟩ | ⟨_, p⟩
         · have he : e₁ (Sum.inl ⟨(), p⟩) = Sum.inl p.rev := rfl
-          have hexp : m - 1 - p.1 = m - (p.1 + 1) := by omega
+          have hexp : m - 1 - p.val = m - (p.val + 1) := by omega
           simp [F₁, u1, vec₁, he, hexp]
         · have he : e₁ (Sum.inr ⟨(), p⟩) = Sum.inr p.rev := rfl
-          have hexp : m - 1 - p.1 = m - (p.1 + 1) := by omega
+          have hexp : m - 1 - p.val = m - (p.val + 1) := by omega
           simp [F₁, u2, vec₁, hN_powJ, he, hexp]
       have hli₁ : LinearIndependent ℂ F₁ := by
         rw [hF₁, linearIndependent_equiv]; exact hu
@@ -766,15 +772,15 @@ theorem exists_quatJordanDecomp_invariant {n : ℕ}
           rintro _ ⟨z, hz, rfl⟩
           change z ∈ T.genEigenspace 0 d at hz
           rw [Module.End.genEigenspace_nat, hT_sub0, LinearMap.mem_ker] at hz
-          let zJ : Z := ⟨quatVecJ n z.1, hZJ z.1 z.2⟩
+          let zJ : Z := ⟨quatVecJ n z.val, hZJ z.val z.property⟩
           refine ⟨zJ, ?_, rfl⟩
           change zJ ∈ T.genEigenspace 0 d
           rw [Module.End.genEigenspace_nat, hT_sub0, LinearMap.mem_ker]
           apply Subtype.ext
-          rw [hT_eq, restrict_pow_val _ Z hN_inv d zJ.1 zJ.2]
+          rw [hT_eq, restrict_pow_val _ Z hN_inv d zJ.val zJ.property]
           change ((f - algebraMap ℂ (Module.End ℂ (Fin n ⊕ Fin n → ℂ)) (μ : ℂ)) ^ d)
-            (quatVecJ n z.1) = 0
-          rw [hNpow_J, ← restrict_pow_val _ Z hN_inv d z.1 z.2]
+            (quatVecJ n z.val) = 0
+          rw [hNpow_J, ← restrict_pow_val _ Z hN_inv d z.val z.property]
           have hz' := congrArg Subtype.val hz
           rw [hT_eq] at hz'
           rw [hz', Submodule.coe_zero, map_zero]
@@ -783,16 +789,16 @@ theorem exists_quatJordanDecomp_invariant {n : ℕ}
           change z ∈ T.genEigenrange 0 d at hz
           rw [Module.End.genEigenrange_nat, hT_sub0, LinearMap.mem_range] at hz
           obtain ⟨y, hy⟩ := hz
-          let yJ : Z := ⟨quatVecJ n y.1, hZJ y.1 y.2⟩
-          refine ⟨⟨quatVecJ n z.1, hZJ z.1 z.2⟩, ?_, rfl⟩
-          change (⟨quatVecJ n z.1, hZJ z.1 z.2⟩ : Z) ∈ T.genEigenrange 0 d
+          let yJ : Z := ⟨quatVecJ n y.val, hZJ y.val y.property⟩
+          refine ⟨⟨quatVecJ n z.val, hZJ z.val z.property⟩, ?_, rfl⟩
+          change (⟨quatVecJ n z.val, hZJ z.val z.property⟩ : Z) ∈ T.genEigenrange 0 d
           rw [Module.End.genEigenrange_nat, hT_sub0, LinearMap.mem_range]
           refine ⟨yJ, Subtype.ext ?_⟩
           have hy' := congrArg Subtype.val hy
-          rw [hT_eq, restrict_pow_val _ Z hN_inv d y.1 y.2] at hy'
-          rw [hT_eq, restrict_pow_val _ Z hN_inv d yJ.1 yJ.2]
+          rw [hT_eq, restrict_pow_val _ Z hN_inv d y.val y.property] at hy'
+          rw [hT_eq, restrict_pow_val _ Z hN_inv d yJ.val yJ.property]
           change ((f - algebraMap ℂ (Module.End ℂ (Fin n ⊕ Fin n → ℂ)) (μ : ℂ)) ^ d)
-            (quatVecJ n y.1) = _
+            (quatVecJ n y.val) = _
           rw [hNpow_J, hy']
         have hdisj_ER : Disjoint E R := by
           have hdisj_sub' := hdisj_sub.symm
@@ -813,14 +819,14 @@ theorem exists_quatJordanDecomp_invariant {n : ℕ}
           refine ⟨d, LinearMap.ext fun ⟨w, hw⟩ ↦ Subtype.ext ?_⟩
           obtain ⟨z, hz, rfl⟩ := hw
           have hmem_z : (z : Fin n ⊕ Fin n → ℂ) ∈ E := ⟨z, hz, rfl⟩
-          have hstep := restrict_pow_val _ E hEN_inv d z.1 hmem_z
+          have hstep := restrict_pow_val _ E hEN_inv d z.val hmem_z
           have heq_sub : (⟨(z : Fin n ⊕ Fin n → ℂ), hmem_z⟩ : E) =
               ⟨Z.subtype z, ⟨z, hz, rfl⟩⟩ := rfl
           rw [← heq_sub, hstep]
           change z ∈ T.genEigenspace 0 d at hz
           rw [Module.End.genEigenspace_nat, hT_sub0, LinearMap.mem_ker] at hz
           have hz' := congrArg Subtype.val hz
-          rw [hT_eq, restrict_pow_val _ Z hN_inv d z.1 z.2] at hz'
+          rw [hT_eq, restrict_pow_val _ Z hN_inv d z.val z.property] at hz'
           exact hz'
         have hRdim : Module.finrank ℂ R < d := by
           rw [show R = Rsub.map Z.subtype from rfl, Submodule.finrank_map_subtype_eq]
@@ -850,15 +856,15 @@ theorem exists_quatJordanDecomp_invariant {n : ℕ}
           · rw [Module.End.hasEigenvalue_iff] at hlam0 ⊢
             obtain ⟨z, hz, hz0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hlam0
             rw [Module.End.mem_eigenspace_iff] at hz
-            let zJ : Z := ⟨quatVecJ n z.1, hZJ z.1 z.2⟩
+            let zJ : Z := ⟨quatVecJ n z.val, hZJ z.val z.property⟩
             have hzJ_ne : zJ ≠ 0 := fun h0 ↦
               hz0 (Subtype.ext ((quatVecJ_isQuaternionicMap n).injective
                 (by simpa [zJ] using congrArg Subtype.val h0)))
             have hzJ_mem : zJ ∈ fZ.eigenspace (star lam0) := by
               rw [Module.End.mem_eigenspace_iff]
               apply Subtype.ext
-              change f (quatVecJ n z.1) = star lam0 • quatVecJ n z.1
-              rw [hfJ, show f z.1 = lam0 • z.1 from congrArg Subtype.val hz, map_smulₛₗ,
+              change f (quatVecJ n z.val) = star lam0 • quatVecJ n z.val
+              rw [hfJ, show f z.val = lam0 • z.val from congrArg Subtype.val hz, map_smulₛₗ,
                 starRingEnd_apply]
             intro hbot
             apply hzJ_ne
@@ -1077,28 +1083,29 @@ theorem exists_quatJordanDecomp_invariant {n : ℕ}
         have hE₂_mapJ : E₂ = E₁.map (quatVecJ n) := by
           apply le_antisymm
           · rintro _ ⟨z, hz, rfl⟩
-            refine ⟨-quatVecJ n z.1, ?_, by simp [(quatVecJ_isQuaternionicMap n).apply_apply]⟩
-            have hzJ : -quatVecJ n z.1 ∈ Z := Z.neg_mem (hZJ z.1 z.2)
-            refine ⟨⟨-quatVecJ n z.1, hzJ⟩, ?_, rfl⟩
-            change (⟨-quatVecJ n z.1, hzJ⟩ : Z) ∈ T1.genEigenspace 0 d
+            refine ⟨-quatVecJ n z.val, ?_, by simp [(quatVecJ_isQuaternionicMap n).apply_apply]⟩
+            have hzJ : -quatVecJ n z.val ∈ Z := Z.neg_mem (hZJ z.val z.property)
+            refine ⟨⟨-quatVecJ n z.val, hzJ⟩, ?_, rfl⟩
+            change (⟨-quatVecJ n z.val, hzJ⟩ : Z) ∈ T1.genEigenspace 0 d
             change z ∈ T2.genEigenspace 0 d at hz
             rw [Module.End.genEigenspace_nat, hT2_sub0, LinearMap.mem_ker] at hz
             rw [Module.End.genEigenspace_nat, hT1_sub0, LinearMap.mem_ker]
             apply Subtype.ext
-            rw [hT1_eq, restrict_pow_val _ Z hN1_inv d (-quatVecJ n z.1) hzJ, map_neg, hN2pow_J]
+            rw [hT1_eq, restrict_pow_val _ Z hN1_inv d (-quatVecJ n z.val) hzJ, map_neg, hN2pow_J]
             have hz' := congrArg Subtype.val hz
-            rw [hT2_eq, restrict_pow_val _ Z hN2_inv d z.1 z.2] at hz'
+            rw [hT2_eq, restrict_pow_val _ Z hN2_inv d z.val z.property] at hz'
             rw [hz', Submodule.coe_zero, map_zero, neg_zero]
           · rintro _ ⟨_, ⟨z, hz, rfl⟩, rfl⟩
-            refine ⟨⟨quatVecJ n z.1, hZJ z.1 z.2⟩, ?_, rfl⟩
-            change (⟨quatVecJ n z.1, hZJ z.1 z.2⟩ : Z) ∈ T2.genEigenspace 0 d
+            refine ⟨⟨quatVecJ n z.val, hZJ z.val z.property⟩, ?_, rfl⟩
+            change (⟨quatVecJ n z.val, hZJ z.val z.property⟩ : Z) ∈ T2.genEigenspace 0 d
             change z ∈ T1.genEigenspace 0 d at hz
             rw [Module.End.genEigenspace_nat, hT1_sub0, LinearMap.mem_ker] at hz
             rw [Module.End.genEigenspace_nat, hT2_sub0, LinearMap.mem_ker]
             apply Subtype.ext
-            rw [hT2_eq, restrict_pow_val _ Z hN2_inv d (quatVecJ n z.1) (hZJ z.1 z.2), hN1pow_J]
+            rw [hT2_eq, restrict_pow_val _ Z hN2_inv d (quatVecJ n z.val)
+                (hZJ z.val z.property), hN1pow_J]
             have hz' := congrArg Subtype.val hz
-            rw [hT1_eq, restrict_pow_val _ Z hN1_inv d z.1 z.2] at hz'
+            rw [hT1_eq, restrict_pow_val _ Z hN1_inv d z.val z.property] at hz'
             rw [hz', Submodule.coe_zero, map_zero]
         have hcomm_T1f : Commute T1 fZ := by
           rw [commute_iff_eq]; ext z; simp [T1, fZ, Module.algebraMap_end_apply]
@@ -1118,14 +1125,14 @@ theorem exists_quatJordanDecomp_invariant {n : ℕ}
           refine ⟨d, LinearMap.ext fun ⟨w, hw⟩ ↦ Subtype.ext ?_⟩
           obtain ⟨z, hz, rfl⟩ := hw
           have hmem_z : (z : Fin n ⊕ Fin n → ℂ) ∈ E₁ := ⟨z, hz, rfl⟩
-          have hstep := restrict_pow_val _ E₁ hE₁N_inv d z.1 hmem_z
+          have hstep := restrict_pow_val _ E₁ hE₁N_inv d z.val hmem_z
           have heq_sub : (⟨(z : Fin n ⊕ Fin n → ℂ), hmem_z⟩ : E₁) =
               ⟨Z.subtype z, ⟨z, hz, rfl⟩⟩ := rfl
           rw [← heq_sub, hstep]
           change z ∈ T1.genEigenspace 0 d at hz
           rw [Module.End.genEigenspace_nat, hT1_sub0, LinearMap.mem_ker] at hz
           have hz' := congrArg Subtype.val hz
-          rw [hT1_eq, restrict_pow_val _ Z hN1_inv d z.1 z.2] at hz'
+          rw [hT1_eq, restrict_pow_val _ Z hN1_inv d z.val z.property] at hz'
           exact hz'
         have hdisj_E₁E₂_top : Disjoint E₁ E₂ := by
           rw [Submodule.disjoint_def]
@@ -1156,31 +1163,33 @@ theorem exists_quatJordanDecomp_invariant {n : ℕ}
           exact ⟨fZ z, ⟨h1, h2⟩, rfl⟩
         have hR_J : ∀ w ∈ R, quatVecJ n w ∈ R := by
           rintro _ ⟨z, hz, rfl⟩
-          have h1 : (⟨quatVecJ n z.1, hZJ z.1 z.2⟩ : Z) ∈ R₁sub := by
+          have h1 : (⟨quatVecJ n z.val, hZJ z.val z.property⟩ : Z) ∈ R₁sub := by
             have hz2 : z ∈ R₂sub := hz.2
             change z ∈ T2.genEigenrange 0 d at hz2
-            change (⟨quatVecJ n z.1, hZJ z.1 z.2⟩ : Z) ∈ T1.genEigenrange 0 d
+            change (⟨quatVecJ n z.val, hZJ z.val z.property⟩ : Z) ∈ T1.genEigenrange 0 d
             rw [Module.End.genEigenrange_nat, hT2_sub0, LinearMap.mem_range] at hz2
             rw [Module.End.genEigenrange_nat, hT1_sub0, LinearMap.mem_range]
             obtain ⟨y, hy⟩ := hz2
-            refine ⟨⟨quatVecJ n y.1, hZJ y.1 y.2⟩, Subtype.ext ?_⟩
+            refine ⟨⟨quatVecJ n y.val, hZJ y.val y.property⟩, Subtype.ext ?_⟩
             have hy' := congrArg Subtype.val hy
-            rw [hT2_eq, restrict_pow_val _ Z hN2_inv d y.1 y.2] at hy'
-            rw [hT1_eq, restrict_pow_val _ Z hN1_inv d (quatVecJ n y.1) (hZJ y.1 y.2), hN2pow_J,
+            rw [hT2_eq, restrict_pow_val _ Z hN2_inv d y.val y.property] at hy'
+            rw [hT1_eq, restrict_pow_val _ Z hN1_inv d (quatVecJ n y.val)
+                (hZJ y.val y.property), hN2pow_J,
               hy']
-          have h2 : (⟨quatVecJ n z.1, hZJ z.1 z.2⟩ : Z) ∈ R₂sub := by
+          have h2 : (⟨quatVecJ n z.val, hZJ z.val z.property⟩ : Z) ∈ R₂sub := by
             have hz1 : z ∈ R₁sub := hz.1
             change z ∈ T1.genEigenrange 0 d at hz1
-            change (⟨quatVecJ n z.1, hZJ z.1 z.2⟩ : Z) ∈ T2.genEigenrange 0 d
+            change (⟨quatVecJ n z.val, hZJ z.val z.property⟩ : Z) ∈ T2.genEigenrange 0 d
             rw [Module.End.genEigenrange_nat, hT1_sub0, LinearMap.mem_range] at hz1
             rw [Module.End.genEigenrange_nat, hT2_sub0, LinearMap.mem_range]
             obtain ⟨y, hy⟩ := hz1
-            refine ⟨⟨quatVecJ n y.1, hZJ y.1 y.2⟩, Subtype.ext ?_⟩
+            refine ⟨⟨quatVecJ n y.val, hZJ y.val y.property⟩, Subtype.ext ?_⟩
             have hy' := congrArg Subtype.val hy
-            rw [hT1_eq, restrict_pow_val _ Z hN1_inv d y.1 y.2] at hy'
-            rw [hT2_eq, restrict_pow_val _ Z hN2_inv d (quatVecJ n y.1) (hZJ y.1 y.2), hN1pow_J,
+            rw [hT1_eq, restrict_pow_val _ Z hN1_inv d y.val y.property] at hy'
+            rw [hT2_eq, restrict_pow_val _ Z hN2_inv d (quatVecJ n y.val)
+                (hZJ y.val y.property), hN1pow_J,
               hy']
-          exact ⟨⟨quatVecJ n z.1, hZJ z.1 z.2⟩, ⟨h1, h2⟩, rfl⟩
+          exact ⟨⟨quatVecJ n z.val, hZJ z.val z.property⟩, ⟨h1, h2⟩, rfl⟩
         have hdisj_ER_top : Disjoint (E₁ ⊔ E₂) R := by
           rw [Submodule.disjoint_def]
           rintro w hwE ⟨y, hy, rfl⟩

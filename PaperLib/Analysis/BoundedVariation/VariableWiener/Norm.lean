@@ -38,6 +38,11 @@ on `Set.Icc a b` vanishing at the left endpoint `a` with finite Luxemburg norm.
 - `VariableWiener.WBVSpace.pointIndicator`, `VariableWiener.WBVSpace.not_separableSpace`:
   uncountable `2`-separated family of point indicators and non-separability of `WBVSpace a b p`
   for `a < b`.
+
+## References
+
+* Ani Ozbetelashvili, Shalva Zviadadze, *On the generalized Wiener bounded variation spaces with
+  p-variable*, arXiv:2201.11537 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -445,9 +450,9 @@ theorem normedSpaceCore
     refine ⟨fun h0 ↦ ?_, fun h0 ↦ ?_⟩
     · ext x
       have hz := eq_zero_on_Icc_of_wbvNorm_eq_zero hp.out hp1.out f.mem'
-        (by rw [dite_eq_left (left_mem_Icc.mpr (x.2.1.trans x.2.2)),
-          f.map_left' (x.2.1.trans x.2.2)]) h0 x.1 x.2
-      rwa [dite_eq_left x.2] at hz
+        (by rw [dite_eq_left (left_mem_Icc.mpr (x.property.1.trans x.property.2)),
+          f.map_left' (x.property.1.trans x.property.2)]) h0 x.val x.property
+      rwa [dite_eq_left x.property] at hz
     · rw [h0]; change wbvNorm p (extendIcc a b 0) a b = 0; rw [extendIcc_zero]
       exact wbvNorm_zero hp.out hp1.out
   norm_smul c f := by
@@ -503,15 +508,15 @@ theorem abs_apply_sub_le_norm
     [hp : Fact (Measurable p)] [hp1 : Fact (∀ᵐ t ∂(volume.restrict (Icc a b)), 1 ≤ p t)]
     (f : WBVSpace a b p) (x y : Set.Icc a b) : |f x - f y| ≤ ‖f‖ := by
   rw [norm_def]
-  have h := abs_sub_le_wbvNorm hp.out hp1.out f.mem' y.2 x.2
-  rw [dite_eq_left x.2, dite_eq_left y.2] at h; exact h
+  have h := abs_sub_le_wbvNorm hp.out hp1.out f.mem' y.property x.property
+  rw [dite_eq_left x.property, dite_eq_left y.property] at h; exact h
 
 /-- Pointwise uniform bound `|f x| ≤ ‖f‖` for `f : WBVSpace a b p`. -/
 theorem abs_apply_le_norm
     [Fact (Measurable p)] [Fact (∀ᵐ t ∂(volume.restrict (Icc a b)), 1 ≤ p t)]
     (f : WBVSpace a b p) (x : Set.Icc a b) : |f x| ≤ ‖f‖ := by
-  simpa [map_left f (x.2.1.trans x.2.2)] using
-    abs_apply_sub_le_norm f x ⟨a, left_mem_Icc.mpr (x.2.1.trans x.2.2)⟩
+  simpa [map_left f (x.property.1.trans x.property.2)] using
+    abs_apply_sub_le_norm f x ⟨a, left_mem_Icc.mpr (x.property.1.trans x.property.2)⟩
 
 /-- Pointwise Lipschitz estimate `|f x - g x| ≤ dist f g` on `WBVSpace a b p`. -/
 theorem abs_sub_apply_le_dist
@@ -627,7 +632,7 @@ noncomputable instance instCompleteSpace
 /-- Modular unit-ball bound for the affine ramp `x ↦ x - a` scaled by `b - a`. -/
 theorem eVarWBV_ramp_div_le_one (a b : ℝ) (p : ℝ → ℝ) (hab : a < b)
     (hp : Measurable p) (hp1 : ∀ᵐ t ∂(volume.restrict (Icc a b)), 1 ≤ p t) :
-    eVarWBV p (fun x ↦ (if hx : x ∈ Set.Icc a b then (⟨x, hx⟩ : Set.Icc a b).1 - a else 0) /
+    eVarWBV p (fun x ↦ (if hx : x ∈ Set.Icc a b then (⟨x, hx⟩ : Set.Icc a b).val - a else 0) /
       (b - a)) a b ≤ 1 := by
   have hba : 0 < b - a := sub_pos.mpr hab
   rw [eVarWBV_le_iff]; intro P
@@ -650,10 +655,10 @@ theorem eVarWBV_ramp_div_le_one (a b : ℝ) (p : ℝ → ℝ) (hab : a < b)
   let u : ℕ → ℝ := fun k ↦ if hk : k < P.n + 1 then P.pts ⟨k, hk⟩ else b
   have htel : (∑ k : Fin P.n, (P.right k - P.left k)) = b - a := by
     have hcongr : (∑ k : Fin P.n, (P.right k - P.left k)) =
-        ∑ k : Fin P.n, (u (k.1 + 1) - u k.1) :=
+        ∑ k : Fin P.n, (u (k.val + 1) - u k.val) :=
       Finset.sum_congr rfl fun k _ ↦ by
         dsimp only [u]
-        rw [dite_eq_left (Nat.succ_lt_succ k.2), dite_eq_left (Nat.lt_succ_of_lt k.2)]; rfl
+        rw [dite_eq_left (Nat.succ_lt_succ k.isLt), dite_eq_left (Nat.lt_succ_of_lt k.isLt)]; rfl
     rw [hcongr, Fin.sum_univ_eq_sum_range (fun k ↦ u (k + 1) - u k), Finset.sum_range_sub u P.n]
     dsimp only [u]; rw [dite_eq_left (Nat.lt_succ_self P.n), dite_eq_left (Nat.succ_pos P.n)]
     change P.pts ⟨P.n, Nat.lt_succ_self P.n⟩ - P.pts 0 = b - a
@@ -666,7 +671,7 @@ theorem eVarWBV_ramp_div_le_one (a b : ℝ) (p : ℝ → ℝ) (hab : a < b)
 noncomputable def ramp (a b : ℝ) (p : ℝ → ℝ) (hab : a < b)
     (hp : Measurable p) (hp1 : ∀ᵐ t ∂(volume.restrict (Icc a b)), 1 ≤ p t) :
     WBVSpace a b p :=
-  ⟨fun x ↦ x.1 - a, fun _ ↦ sub_self a,
+  ⟨fun x ↦ x.val - a, fun _ ↦ sub_self a,
     ⟨b - a, sub_pos.mpr hab, eVarWBV_ramp_div_le_one a b p hab hp hp1⟩⟩
 
 /-- Pointwise evaluation of `ramp a b p hab hp hp1` at `x` equals `x.1 - a`. -/
@@ -674,7 +679,7 @@ noncomputable def ramp (a b : ℝ) (p : ℝ → ℝ) (hab : a < b)
 theorem ramp_apply (a b : ℝ) (p : ℝ → ℝ) (hab : a < b)
     (hp : Measurable p) (hp1 : ∀ᵐ t ∂(volume.restrict (Icc a b)), 1 ≤ p t)
     (x : Set.Icc a b) :
-    ramp a b p hab hp hp1 x = x.1 - a := rfl
+    ramp a b p hab hp hp1 x = x.val - a := rfl
 
 /-- Exact norm evaluation `‖ramp a b p hab hp.out hp1.out‖ = b - a`. -/
 theorem norm_ramp (a b : ℝ) (p : ℝ → ℝ) (hab : a < b)
@@ -806,7 +811,7 @@ theorem eVarWBV_pointIndicator_div_le_one (a b : ℝ) (p : ℝ → ℝ)
 noncomputable def pointIndicator (a b : ℝ) (p : ℝ → ℝ)
     (hp : Measurable p) (hp1 : ∀ᵐ t ∂(volume.restrict (Icc a b)), 1 ≤ p t)
     (x : ℝ) (hx : x ∈ Set.Ioc a b) : WBVSpace a b p :=
-  ⟨fun y ↦ if y.1 = x then 1 else 0,
+  ⟨fun y ↦ if y.val = x then 1 else 0,
     fun _ ↦ by rw [ite_eq_right]; exact fun h ↦ absurd h hx.1.ne,
     ⟨2, zero_lt_two, eVarWBV_pointIndicator_div_le_one a b p hp hp1 x⟩⟩
 
@@ -815,7 +820,7 @@ noncomputable def pointIndicator (a b : ℝ) (p : ℝ → ℝ)
 theorem pointIndicator_apply (a b : ℝ) (p : ℝ → ℝ)
     (hp : Measurable p) (hp1 : ∀ᵐ t ∂(volume.restrict (Icc a b)), 1 ≤ p t)
     (x : ℝ) (hx : x ∈ Set.Ioc a b) (y : Set.Icc a b) :
-    pointIndicator a b p hp hp1 x hx y = if y.1 = x then 1 else 0 := rfl
+    pointIndicator a b p hp hp1 x hx y = if y.val = x then 1 else 0 := rfl
 
 /-- Norm upper bound `‖pointIndicator a b p hp.out hp1.out x hx‖ ≤ 2`. -/
 theorem norm_pointIndicator_le (a b : ℝ) (p : ℝ → ℝ)
@@ -843,16 +848,17 @@ theorem not_separableSpace (hab : a < b)
   intro hsep
   obtain ⟨u, hu⟩ := TopologicalSpace.exists_dense_seq (WBVSpace a b p)
   choose φ hφ using fun x : Set.Ioc a b ↦
-    Metric.denseRange_iff.mp hu (pointIndicator a b p hp.out hp1.out x.1 x.2) (1 / 2) (by norm_num)
+    Metric.denseRange_iff.mp hu (pointIndicator a b p hp.out hp1.out x.val x.property) (1 / 2)
+        (by norm_num)
   have hinj : Function.Injective φ := by
     intro x y heq; by_contra hne
-    have hsep2 : 2 ≤ dist (pointIndicator a b p hp.out hp1.out x.1 x.2)
-        (pointIndicator a b p hp.out hp1.out y.1 y.2) := by
+    have hsep2 : 2 ≤ dist (pointIndicator a b p hp.out hp1.out x.val x.property)
+        (pointIndicator a b p hp.out hp1.out y.val y.property) := by
       rw [dist_eq_norm]
-      exact two_le_norm_pointIndicator_sub a b p x.2 y.2 (Subtype.coe_ne_coe.mpr hne)
-    have htri := dist_triangle (pointIndicator a b p hp.out hp1.out x.1 x.2) (u (φ x))
-      (pointIndicator a b p hp.out hp1.out y.1 y.2)
-    have hy' : dist (u (φ x)) (pointIndicator a b p hp.out hp1.out y.1 y.2) < 1 / 2 := by
+      exact two_le_norm_pointIndicator_sub a b p x.property y.property (Subtype.coe_ne_coe.mpr hne)
+    have htri := dist_triangle (pointIndicator a b p hp.out hp1.out x.val x.property) (u (φ x))
+      (pointIndicator a b p hp.out hp1.out y.val y.property)
+    have hy' : dist (u (φ x)) (pointIndicator a b p hp.out hp1.out y.val y.property) < 1 / 2 := by
       rw [heq, dist_comm]; exact hφ y
     linarith [hφ x]
   have hcard : Cardinal.continuum ≤ Cardinal.aleph0 := by

@@ -5,9 +5,12 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
 
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
-import TauCeti.MeasureTheory.Function.L1Space.Dual
+import TauCeti.MeasureTheory.Function.Lp.Dual
 import TauCeti.MeasureTheory.Function.L1Space.WeakCompact
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Weak $L^1$ Convergence, Sequential Dunford--Pettis Compactness, and Weighted Lower Semicontinuity
@@ -247,7 +250,7 @@ theorem tendstoWeaklyL1On_iff_tendsto_toWeakSpace {u : ℕ → ℝ → ℝ} {f :
   rw [TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto]
   constructor
   · intro h φ
-    let gLp : Lp ℝ ∞ μ := (Lp.dualOneEquiv ℝ μ).symm φ
+    let gLp : Lp ℝ ∞ μ := (Lp.dualEquiv ℝ μ ∞ 1 ENNReal.one_ne_top).symm φ
     have hg_meas : AEStronglyMeasurable (gLp : ℝ → ℝ) μ := Lp.aestronglyMeasurable gLp
     have hg_bdd : ∃ C : ℝ, ∀ᵐ x ∂μ, |(gLp : ℝ → ℝ) x| ≤ C := by
       have hne : eLpNormEssSup (gLp : ℝ → ℝ) μ ≠ ∞ := by
@@ -260,7 +263,7 @@ theorem tendstoWeaklyL1On_iff_tendsto_toWeakSpace {u : ℕ → ℝ → ℝ} {f :
       simpa [ENNReal.toReal_ofReal (abs_nonneg _)] using ENNReal.toReal_mono hne hx'
     have heval (v : ℝ → ℝ) (hv : Integrable v μ) :
         φ ((memLp_one_iff_integrable.2 hv).toLp v) = ∫ x, v x * (gLp : ℝ → ℝ) x ∂μ := by
-      rw [← Lp.integral_dualOneEquiv_symm_mul φ]
+      rw [← Lp.integral_dualEquiv_symm_mul (p := ∞) (q := 1) ENNReal.one_ne_top φ]
       refine integral_congr_ae ?_
       filter_upwards [(memLp_one_iff_integrable.2 hv).coeFn_toLp] with x hx
       rw [hx, mul_comm]
@@ -347,19 +350,19 @@ theorem exists_subseq_tendstoWeaklyL1On_of_uniformIntegrable {u : ℕ → ℝ �
     ∃ ψ : ℕ → ℕ, StrictMono ψ ∧ ∃ f : ℝ → ℝ, TendstoWeaklyL1On (u ∘ ψ) f a b := by
   let μ : Measure ℝ := volume.restrict (Icc a b)
   have : IsFiniteMeasure μ := ⟨by simp [μ]⟩
-  let v : ℕ → Lp ℝ 1 μ := fun k ↦ (hu.memLp k).toLp (u k)
+  let v : ℕ → Lp ℝ 1 μ := fun k ↦ (hu.memLp one_ne_zero k).toLp (u k)
   let A : Set (Lp ℝ 1 μ) := range v
   have hA_ui : UniformIntegrable (fun g : A ↦ (g : ℝ → ℝ)) 1 μ := by
     refine ⟨unifIntegrable_iff.2 fun ε hε ↦ ?_, ?_⟩
     · obtain ⟨δ, hδ, hδu⟩ := unifIntegrable_iff.1 hu.unifIntegrable ε hε
       refine ⟨δ, hδ, fun g s hμs ↦ ?_⟩
-      obtain ⟨k, hk⟩ := g.2
-      have hae : (g.1 : ℝ → ℝ) =ᵐ[μ] u k := hk ▸ (hu.memLp k).coeFn_toLp
+      obtain ⟨k, hk⟩ := g.property
+      have hae : (g.val : ℝ → ℝ) =ᵐ[μ] u k := hk ▸ (hu.memLp one_ne_zero k).coeFn_toLp
       rw [eLpNorm_congr_ae hae.restrict]
       exact hδu k s hμs
     · refine (iSup_le fun g ↦ ?_).trans_lt hu.iSup_eLpNorm_lt
-      obtain ⟨k, hk⟩ := g.2
-      have hae : (g.1 : ℝ → ℝ) =ᵐ[μ] u k := hk ▸ (hu.memLp k).coeFn_toLp
+      obtain ⟨k, hk⟩ := g.property
+      have hae : (g.val : ℝ → ℝ) =ᵐ[μ] u k := hk ▸ (hu.memLp one_ne_zero k).coeFn_toLp
       rw [eLpNorm_congr_ae hae]
       exact le_iSup (fun i ↦ eLpNorm (u i) 1 μ) k
   have hcomp : IsCompact (closure (toWeakSpace ℝ (Lp ℝ 1 μ) '' A)) :=
@@ -367,7 +370,7 @@ theorem exists_subseq_tendstoWeaklyL1On_of_uniformIntegrable {u : ℕ → ℝ �
   obtain ⟨fLp, ψ, hψ, hlim⟩ := TauCeti.tendsto_subseq_toWeakSpace_of_isCompact_closure hcomp
     (u := v) (fun k ↦ mem_range_self k)
   have hu_int : ∀ k, IntegrableOn (u (ψ k)) (Icc a b) :=
-    fun k ↦ memLp_one_iff_integrable.1 (hu.memLp (ψ k))
+    fun k ↦ memLp_one_iff_integrable.1 (hu.memLp one_ne_zero (ψ k))
   have hf_int : IntegrableOn (fLp : ℝ → ℝ) (Icc a b) := L1.integrable_coeFn fLp
   have hlim' : Tendsto (fun k ↦ toWeakSpace ℝ (Lp ℝ 1 μ)
       ((memLp_one_iff_integrable.2 (hu_int k)).toLp (u (ψ k)))) atTop
@@ -392,7 +395,7 @@ private lemma uniformIntegrable_comp {u : ℕ → ℝ → ℝ} {p : ℝ≥0∞} 
     (hu : UniformIntegrable u p μ) (φ : ℕ → ℕ) :
     UniformIntegrable (u ∘ φ) p μ :=
   ⟨unifIntegrable_iff.2 fun ε hε ↦
-      let ⟨δ, hδ, h⟩ := unifIntegrable_iff.1 hu.1 ε hε
+      let ⟨δ, hδ, h⟩ := unifIntegrable_iff.1 hu.unifIntegrable ε hε
       ⟨δ, hδ, fun k s hμs ↦ h (φ k) s hμs⟩,
     (iSup_comp_le _ φ).trans_lt hu.iSup_eLpNorm_lt⟩
 
@@ -409,9 +412,9 @@ private noncomputable def diagonalSubseqBuild {u : ℕ → ℝ → ℝ}
   | N + 1 => by
     let prev := diagonalSubseqBuild hu N
     have hN := exists_subseq_tendstoWeaklyL1On_of_uniformIntegrable
-      (uniformIntegrable_comp (hu (((N + 1 : ℕ) : ℝ) + 1) (by positivity)) prev.1.1)
-    exact ⟨(prev.1.1 ∘ Classical.choose hN, Classical.choose (Classical.choose_spec hN).2),
-      prev.2.1.comp (Classical.choose_spec hN).1,
+      (uniformIntegrable_comp (hu (((N + 1 : ℕ) : ℝ) + 1) (by positivity)) prev.val.1)
+    exact ⟨(prev.val.1 ∘ Classical.choose hN, Classical.choose (Classical.choose_spec hN).2),
+      prev.property.1.comp (Classical.choose_spec hN).1,
       Classical.choose_spec (Classical.choose_spec hN).2⟩
 
 /-- **Local sequential Dunford--Pettis compactness on `[0, ∞)`**: a sequence that is uniformly
@@ -420,11 +423,11 @@ integrable on every `[0, T]` (`T > 0`) admits a diagonal subsequence converging 
 theorem exists_subseq_tendstoWeaklyL1LocOn_Ici_zero {u : ℕ → ℝ → ℝ}
     (hu : ∀ T : ℝ, 0 < T → UniformIntegrable u 1 (volume.restrict (Icc 0 T))) :
     ∃ ψ : ℕ → ℕ, StrictMono ψ ∧ ∃ f : ℝ → ℝ, TendstoWeaklyL1LocOn (u ∘ ψ) f (Ici 0) := by
-  let φ : ℕ → ℕ → ℕ := fun N ↦ (diagonalSubseqBuild hu N).1.1
-  let fSeq : ℕ → ℝ → ℝ := fun N ↦ (diagonalSubseqBuild hu N).1.2
-  have hφ_mono : ∀ N, StrictMono (φ N) := fun N ↦ (diagonalSubseqBuild hu N).2.1
+  let φ : ℕ → ℕ → ℕ := fun N ↦ (diagonalSubseqBuild hu N).val.1
+  let fSeq : ℕ → ℝ → ℝ := fun N ↦ (diagonalSubseqBuild hu N).val.2
+  have hφ_mono : ∀ N, StrictMono (φ N) := fun N ↦ (diagonalSubseqBuild hu N).property.1
   have hφ_lim : ∀ N : ℕ, TendstoWeaklyL1On (u ∘ φ N) (fSeq N) 0 ((N : ℝ) + 1) :=
-    fun N ↦ (diagonalSubseqBuild hu N).2.2
+    fun N ↦ (diagonalSubseqBuild hu N).property.2
   have hφ_succ : ∀ N, ∃ σ : ℕ → ℕ, StrictMono σ ∧ φ (N + 1) = φ N ∘ σ := fun N ↦ by
     have hN := exists_subseq_tendstoWeaklyL1On_of_uniformIntegrable
       (uniformIntegrable_comp (hu (((N + 1 : ℕ) : ℝ) + 1) (by positivity)) (φ N))
@@ -455,7 +458,7 @@ theorem exists_subseq_tendstoWeaklyL1LocOn_Ici_zero {u : ℕ → ℝ → ℝ}
         rw [hEq m, Function.comp_apply]
     obtain ⟨τ, hτ, hEq⟩ := htail_eq
     have hu_int : ∀ k, IntegrableOn (u (ψ k)) (Icc 0 ((N : ℝ) + 1)) := fun k ↦
-      memLp_one_iff_integrable.1 ((hu ((N : ℝ) + 1) (by positivity)).memLp (ψ k))
+      memLp_one_iff_integrable.1 ((hu ((N : ℝ) + 1) (by positivity)).memLp one_ne_zero (ψ k))
     refine ⟨hu_int, (hφ_lim N).2.1, fun g hg hgb ↦ ?_⟩
     have hshift : Tendsto (fun m ↦ ∫ x in Icc 0 ((N : ℝ) + 1), u (ψ (m + N)) x * g x) atTop
         (𝓝 (∫ x in Icc 0 ((N : ℝ) + 1), fSeq N x * g x)) := by
@@ -553,7 +556,7 @@ theorem bddAbove_integral_uIoc_abs_of_uniformIntegrable {u : ℕ → ℝ → ℝ
   refine ⟨C, ?_⟩
   rintro _ ⟨k, rfl⟩
   have hsub : Ι s t ⊆ Icc a b := Ioc_subset_Icc_self.trans (uIcc_subset_Icc hs ht)
-  have hint : IntegrableOn (u k) (Icc a b) := memLp_one_iff_integrable.1 (hu.memLp k)
+  have hint : IntegrableOn (u k) (Icc a b) := memLp_one_iff_integrable.1 (hu.memLp one_ne_zero k)
   have hle : ∫ x in Ι s t, |u k x| ≤ ∫ x in Icc a b, |u k x| :=
     setIntegral_mono_set hint.abs (ae_of_all _ fun _ ↦ abs_nonneg _) hsub.eventuallySubset
   have hnorm : ∫ x in Icc a b, |u k x| ≤ C := by
@@ -600,7 +603,7 @@ theorem exists_pos_forall_unifIntegrableModulus_le {u : ℕ → ℝ → ℝ} {a 
   have hbound : ∀ k, ∫ x in Ι s t, |u k x| ≤ ε ^ 2 := fun k ↦ by
     have hk := hδu k (Ι s t) hμ
     have hint : IntegrableOn (u k) (Ι s t) :=
-      IntegrableOn.mono_set (memLp_one_iff_integrable.1 (hu.memLp k)) hsub
+      IntegrableOn.mono_set (memLp_one_iff_integrable.1 (hu.memLp one_ne_zero k)) hsub
     have heq : eLpNorm (u k) 1 ((volume.restrict (Icc a b)).restrict (Ι s t)) =
         ENNReal.ofReal (∫ x in Ι s t, |u k x|) := by
       rw [Measure.restrict_restrict measurableSet_uIoc, inter_eq_self_of_subset_left hsub,

@@ -46,6 +46,11 @@ sharpness witnesses over arbitrary fields under standard Lean axioms:
 - `Submodule.IsSkewBollobasTuple.natCard_le_pow_finrank`
 - `Submodule.exists_isSkewBollobasTuple_sharp_multinomial`
 - `Submodule.exists_isSkewBollobasTuple_sharp_pow_finrank`
+
+## References
+
+* Zhiyi Liu, Lihua Feng, Tingzeng Wu, *Bollobás-type inequalities for subspaces via weight
+  invariance*, arXiv:2603.25007 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -60,13 +65,13 @@ private theorem finrank_iSup_subtype_eq_sum {F V κ : Type*} [DivisionRing F]
     [AddCommGroup V] [Module F V] [FiniteDimensional F V] [Fintype κ]
     {B : κ → Submodule F V} (hB : iSupIndep B) {P : κ → Prop} [DecidablePred P]
     {a : κ → ℕ} (ha : ∀ k, Module.finrank F (B k) = a k) :
-    Module.finrank F ↥(⨆ r : { r : κ // P r }, B r.1) =
+    Module.finrank F ↥(⨆ r : { r : κ // P r }, B r.val) =
       ∑ r ∈ Finset.univ.filter P, a r := by
   classical
-  have hB_sub : iSupIndep (fun r : { r : κ // P r } ↦ B r.1) := hB.comp Subtype.val_injective
+  have hB_sub : iSupIndep (fun r : { r : κ // P r } ↦ B r.val) := hB.comp Subtype.val_injective
   rw [(iSupIndep_iff_finrank_iSup_eq_sum _).mp hB_sub]
-  calc ∑ r : { r : κ // P r }, Module.finrank F (B r.1)
-    _ = ∑ r : { r : κ // P r }, a r.1 := Finset.sum_congr rfl fun r _ ↦ ha r.1
+  calc ∑ r : { r : κ // P r }, Module.finrank F (B r.val)
+    _ = ∑ r : { r : κ // P r }, a r.val := Finset.sum_congr rfl fun r _ ↦ ha r.val
     _ = ∑ r ∈ Finset.univ.filter P, a r := by
         simpa using (Finset.sum_subtype (Finset.univ.filter P) (fun r ↦ by simp) a).symm
 
@@ -92,26 +97,26 @@ private theorem card_le_multinomial_of_infinite_succ
       simp
     simp only [tailSum, strictTailSum, hfil, Finset.sum_insert hnot]
   let S (i : ι) (k : Fin d') : Submodule F V :=
-    ⨆ r : { r : Fin (d' + 1) // k.castSucc ≤ r }, A i r.1
+    ⨆ r : { r : Fin (d' + 1) // k.castSucc ≤ r }, A i r.val
   let T (i : ι) (k : Fin d') : Submodule F V :=
-    ⨆ r : { r : Fin (d' + 1) // k.castSucc < r }, A i r.1
+    ⨆ r : { r : Fin (d' + 1) // k.castSucc < r }, A i r.val
   have hS_fin : ∀ i k, Module.finrank F ↥(S i k) = tailSum k :=
     fun i k ↦ finrank_iSup_subtype_eq_sum (hA.iSupIndep i) (ha i)
   have hT_fin : ∀ i k, Module.finrank F ↥(T i k) = strictTailSum k :=
     fun i k ↦ finrank_iSup_subtype_eq_sum (hA.iSupIndep i) (ha i)
   have hA_le_S : ∀ i k, A i k.castSucc ≤ S i k := fun i k ↦
-    le_iSup (fun r : { r : Fin (d' + 1) // k.castSucc ≤ r } ↦ A i r.1) ⟨k.castSucc, le_rfl⟩
+    le_iSup (fun r : { r : Fin (d' + 1) // k.castSucc ≤ r } ↦ A i r.val) ⟨k.castSucc, le_rfl⟩
   have hT_le_S : ∀ i k, T i k ≤ S i k := fun i k ↦
-    iSup_le fun r ↦ le_iSup (fun s : { s : Fin (d' + 1) // k.castSucc ≤ s } ↦ A i s.1)
-      ⟨r.1, r.2.le⟩
+    iSup_le fun r ↦ le_iSup (fun s : { s : Fin (d' + 1) // k.castSucc ≤ s } ↦ A i s.val)
+      ⟨r.val, r.property.le⟩
   have hsup_eq_S : ∀ i k, A i k.castSucc ⊔ T i k = S i k := by
     intro i k
     refine le_antisymm (sup_le (hA_le_S i k) (hT_le_S i k)) (iSup_le fun r ↦ ?_)
-    rcases eq_or_lt_of_le r.2 with hEq | hlt
+    rcases eq_or_lt_of_le r.property with hEq | hlt
     · rw [← hEq]
       exact le_sup_left
-    · exact le_trans (le_iSup (fun s : { s : Fin (d' + 1) // k.castSucc < s } ↦ A i s.1)
-        ⟨r.1, hlt⟩) le_sup_right
+    · exact le_trans (le_iSup (fun s : { s : Fin (d' + 1) // k.castSucc < s } ↦ A i s.val)
+        ⟨r.val, hlt⟩) le_sup_right
   have hdisj_AT : ∀ i k, Disjoint (A i k.castSucc) (T i k) := by
     intro i k
     have hgrass := Submodule.finrank_sup_add_finrank_inf_eq (A i k.castSucc) (T i k)
@@ -146,7 +151,7 @@ private theorem card_le_multinomial_of_infinite_succ
     intro i k
     have hinj : Function.Injective ((π k).domRestrict (A i k.castSucc)) := by
       intro x y hxy
-      exact Subtype.ext (hπ k i (hA_le_S i k x.2) (hA_le_S i k y.2) hxy)
+      exact Subtype.ext (hπ k i (hA_le_S i k x.property) (hA_le_S i k y.property) hxy)
     calc Module.finrank F ↥(A_slot i k)
       _ = Module.finrank F ↥(LinearMap.range ((π k).domRestrict (A i k.castSucc))) :=
           (LinearEquiv.ofEq _ _
@@ -157,7 +162,7 @@ private theorem card_le_multinomial_of_infinite_succ
     intro i k
     have hinj : Function.Injective ((π k).domRestrict (T i k)) := by
       intro x y hxy
-      exact Subtype.ext (hπ k i (hT_le_S i k x.2) (hT_le_S i k y.2) hxy)
+      exact Subtype.ext (hπ k i (hT_le_S i k x.property) (hT_le_S i k y.property) hxy)
     calc Module.finrank F ↥(T_slot i k)
       _ = Module.finrank F ↥(LinearMap.range ((π k).domRestrict (T i k))) :=
           (LinearEquiv.ofEq _ _
@@ -167,17 +172,17 @@ private theorem card_le_multinomial_of_infinite_succ
   have hnot_disj' : ∀ ⦃i j : ι⦄, i < j → ∃ k : Fin d', ¬ Disjoint (A_slot i k) (T_slot j k) := by
     intro i j hij
     obtain ⟨p, q, hpq, hnd⟩ := hA.exists_lt_not_disjoint hij
-    have hp_lt : p.1 < d' := by
-      have hq_le : q.1 ≤ d' := Nat.lt_succ_iff.mp q.2
+    have hp_lt : p.val < d' := by
+      have hq_le : q.val ≤ d' := Nat.lt_succ_iff.mp q.isLt
       exact Nat.lt_of_lt_of_le hpq hq_le
-    let k : Fin d' := ⟨p.1, hp_lt⟩
+    let k : Fin d' := ⟨p.val, hp_lt⟩
     have hkp : k.castSucc = p := Fin.ext rfl
     have hkq : k.castSucc < q := hkp ▸ hpq
     have hne : A i p ⊓ A j q ≠ ⊥ := disjoint_iff.not.mp hnd
     obtain ⟨v, ⟨hvA, hvB⟩, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne
     have hvS : v ∈ S i k := hA_le_S i k (hkp ▸ hvA)
     have hvT : v ∈ T j k :=
-      le_iSup (fun s : { s : Fin (d' + 1) // k.castSucc < s } ↦ A j s.1) ⟨q, hkq⟩ hvB
+      le_iSup (fun s : { s : Fin (d' + 1) // k.castSucc < s } ↦ A j s.val) ⟨q, hkq⟩ hvB
     have hπv0 : π k v ≠ 0 := fun h0 ↦
       hv0 (hπ k i hvS (S i k).zero_mem (h0.trans (map_zero (π k)).symm))
     refine ⟨k, fun hdisj ↦ hπv0 ?_⟩
@@ -254,7 +259,7 @@ private theorem linearIndependent_map_ringHom
   have hreprF : bF.repr (exteriorPower.ιMulti F m v) ≠ 0 :=
     fun h0 ↦ hneF (bF.repr.injective (by simpa using h0))
   obtain ⟨s, hs⟩ := Finsupp.ne_iff.1 hreprF
-  rw [Finsupp.zero_apply, exteriorPower.basis_repr_apply,
+  rw [zero_apply, exteriorPower.basis_repr_apply,
     exteriorPower.ιMultiDual_apply_ιMulti] at hs
   simp only [Module.Basis.coord_apply, Pi.basisFun_repr] at hs
   have hsK : bK.repr (exteriorPower.ιMulti K m (fun j k ↦ σ (v j k))) s ≠ 0 := by
@@ -413,7 +418,7 @@ theorem IsSkewBollobasTuple.card_le_multinomial
     Fintype.card ι ≤ Nat.multinomial Finset.univ a := by
   let e : Fin (Fintype.card ι) ≃o ↥(Finset.univ : Finset ι) :=
     (Finset.univ : Finset ι).orderIsoOfFin Finset.card_univ
-  let g : Fin (Fintype.card ι) → ι := fun k ↦ (e k).1
+  let g : Fin (Fintype.card ι) → ι := fun k ↦ (e k).val
   have hg : StrictMono g := fun _ _ hlt ↦ Subtype.mk_lt_mk.1 (e.strictMono hlt)
   exact card_le_multinomial_fin (hA.comp_strictMono hg) fun k ℓ ↦ ha (g k) ℓ
 
@@ -517,10 +522,10 @@ private theorem card_le_pow_finrank_fin
     have hfiber_le : ∀ a ∈ anti, (fiber a).card ≤ Nat.multinomial Finset.univ a := by
       intro a _
       let e := (fiber a).orderIsoOfFin rfl
-      let g : Fin (fiber a).card → Fin m := fun k ↦ (e k).1
+      let g : Fin (fiber a).card → Fin m := fun k ↦ (e k).val
       have hg : StrictMono g := fun _ _ hlt ↦ Subtype.mk_lt_mk.1 (e.strictMono hlt)
       refine card_le_multinomial_fin (hA'.comp_strictMono hg) fun k ℓ ↦ ?_
-      have hk_mem : g k ∈ fiber a := (e k).2
+      have hk_mem : g k ∈ fiber a := (e k).property
       exact congrFun (Finset.mem_filter.mp hk_mem).2 ℓ
     calc m = (Finset.univ : Finset (Fin m)).card := (Finset.card_fin m).symm
       _ = ∑ a ∈ anti, (fiber a).card := by
@@ -555,7 +560,7 @@ theorem IsSkewBollobasTuple.finite_of_finiteDimensional
     let M : ℕ := (d' + 1) ^ Module.finrank F V + 1
     obtain ⟨S, hS⟩ := Infinite.exists_subset_card_eq ι M
     let e := S.orderIsoOfFin hS
-    let g : Fin M → ι := fun k ↦ (e k).1
+    let g : Fin M → ι := fun k ↦ (e k).val
     have hg : StrictMono g := fun _ _ hlt ↦ Subtype.mk_lt_mk.1 (e.strictMono hlt)
     have hle := card_le_pow_finrank_fin (Nat.succ_pos d') (hA.comp_strictMono hg)
     rw [Nat.succ_eq_add_one] at hle
@@ -570,7 +575,7 @@ theorem IsSkewBollobasTuple.card_le_pow_finrank
     (hA : IsSkewBollobasTuple A) :
     Fintype.card ι ≤ d ^ Module.finrank F V := by
   let e := (Finset.univ : Finset ι).orderIsoOfFin Finset.card_univ
-  let g : Fin (Fintype.card ι) → ι := fun k ↦ (e k).1
+  let g : Fin (Fintype.card ι) → ι := fun k ↦ (e k).val
   have hg : StrictMono g := fun _ _ hlt ↦ Subtype.mk_lt_mk.1 (e.strictMono hlt)
   exact card_le_pow_finrank_fin hd (hA.comp_strictMono hg)
 

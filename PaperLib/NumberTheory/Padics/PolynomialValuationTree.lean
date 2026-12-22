@@ -39,6 +39,12 @@ in $\mathbb{Z}$ for every $N \in \mathbb{N}$).
   `Polynomial.infinite_totalIntTreeVertices_X_cube_add_one`,
   `Polynomial.finite_totalIntTreeVertices_X_cube_add_two`: concrete examples of infinite and
   finite $2$-adic valuation trees.
+
+## References
+
+* Maila Brucal-Hallare, Eva G. Goedhart, Ryan Max Riley, Vaishavi Sharma, Bianca Thompson,
+  *Solving Quadratic and Cubic Diophantine Equations using 2-adic Valuation Trees*,
+  arXiv:2105.03352 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -280,7 +286,7 @@ is nonempty. -/
 theorem infinite_totalIntTreeVertices_iff_forall_nonempty {f : ℤ → ℤ} {p : ℕ} :
     (totalIntTreeVertices f p).Infinite ↔ ∀ ℓ : ℕ, (intTreeVertices f p ℓ).Nonempty := by
   rw [Set.Infinite, finite_totalIntTreeVertices_iff_exists_eq_empty, not_exists]
-  exact forall_congr' fun ℓ ↦ Set.nonempty_iff_ne_empty.symm
+  exact forall_congr' fun ℓ ↦ Set.ne_empty_iff_nonempty
 
 /-- For $p \ge 1$, the total vertex set `Padic.totalIntTreeVertices` is finite if and only if some
 level $L$ has no nonterminal vertices. -/
@@ -297,7 +303,7 @@ theorem infinite_totalIntTreeVertices_iff_forall_nonterminal_nonempty {f : ℤ �
     (hp : 1 ≤ p) :
     (totalIntTreeVertices f p).Infinite ↔ ∀ ℓ : ℕ, (nonterminalIntVertices f p ℓ).Nonempty := by
   rw [Set.Infinite, finite_totalIntTreeVertices_iff_exists_nonterminal_eq_empty hp, not_exists]
-  exact forall_congr' fun ℓ ↦ Set.nonempty_iff_ne_empty.symm
+  exact forall_congr' fun ℓ ↦ Set.ne_empty_iff_nonempty
 
 end Padic
 

@@ -160,9 +160,9 @@ theorem Measurable.decreasingRearrangement_prod_right [SFinite ν] {f : α × β
 
 private lemma iSup_Ioi_mul_antitone_eq_rat {g : ℝ → ℝ≥0∞} (hg : Antitone g) (c : ℝ) :
     (⨆ s ∈ Ioi (0 : ℝ), ENNReal.ofReal s ^ c * g s) =
-      ⨆ q : {q : ℚ // 0 < q}, ENNReal.ofReal (q.1 : ℝ) ^ c * g (q.1 : ℝ) := by
+      ⨆ q : {q : ℚ // 0 < q}, ENNReal.ofReal (q.val : ℝ) ^ c * g (q.val : ℝ) := by
   refine le_antisymm (iSup₂_le fun s (hs : 0 < s) ↦ le_of_forall_lt fun b hb ↦ ?_)
-    (iSup_le fun q ↦ le_iSup₂_of_le (q.1 : ℝ) (mem_Ioi.2 (by exact_mod_cast q.2)) le_rfl)
+    (iSup_le fun q ↦ le_iSup₂_of_le (q.val : ℝ) (mem_Ioi.2 (by exact_mod_cast q.property)) le_rfl)
   by_cases hgs : g s = 0; · simp [hgs] at hb
   rcases eq_or_ne (g s) ∞ with htop | htop
   · obtain ⟨q, hq0, hqs⟩ := exists_rat_btwn hs
@@ -171,7 +171,7 @@ private lemma iSup_Ioi_mul_antitone_eq_rat {g : ℝ → ℝ≥0∞} (hg : Antito
       rw [hgq,
         ENNReal.mul_top (ENNReal.rpow_pos (ENNReal.ofReal_pos.2 hq0) ENNReal.ofReal_ne_top).ne']
     exact ((hb.trans_le le_top).trans_eq hle.symm).trans_le
-      (le_iSup (fun r : {q : ℚ // 0 < q} ↦ ENNReal.ofReal (r.1 : ℝ) ^ c * g (r.1 : ℝ))
+      (le_iSup (fun r : {q : ℚ // 0 < q} ↦ ENNReal.ofReal (r.val : ℝ) ^ c * g (r.val : ℝ))
         ⟨q, by exact_mod_cast hq0⟩)
   · have hcont : ContinuousAt (fun t : ℝ ↦ ENNReal.ofReal t ^ c * g s) s :=
       ENNReal.Tendsto.mul_const ((ENNReal.continuous_rpow_const (y := c)).continuousAt.comp
@@ -182,7 +182,7 @@ private lemma iSup_Ioi_mul_antitone_eq_rat {g : ℝ → ℝ≥0∞} (hg : Antito
       rw [Real.dist_eq, abs_of_neg (sub_neg.2 hqs), neg_sub]
       linarith [le_max_right (s / 2) (s - δ / 2)]
     exact ((hδ hdist).trans_le (mul_le_mul_right (hg hqs.le) _)).trans_le
-      (le_iSup (fun r : {q : ℚ // 0 < q} ↦ ENNReal.ofReal (r.1 : ℝ) ^ c * g (r.1 : ℝ))
+      (le_iSup (fun r : {q : ℚ // 0 < q} ↦ ENNReal.ofReal (r.val : ℝ) ^ c * g (r.val : ℝ))
         ⟨q, by exact_mod_cast (lt_of_lt_of_le (half_pos hs) (le_max_left _ _)).trans haq⟩)
 
 /-- Measurability of the slice-wise Lorentz functional `a ↦ eLorentzNorm (fun b ↦ f (a, b)) p q ν`
@@ -431,7 +431,7 @@ private lemma lintegral_biUnion_finset_le {γ : Type*} [MeasurableSpace γ] {ρ 
     {ι : Type*} (S : Finset ι) (t : ι → Set γ) (f : γ → ℝ≥0∞) :
     ∫⁻ x in ⋃ i ∈ S, t i, f x ∂ρ ≤ ∑ i ∈ S, ∫⁻ x in t i, f x ∂ρ := by
   rw [← Finset.set_biUnion_coe, biUnion_eq_iUnion]
-  exact (lintegral_iUnion_le (fun i : S ↦ t i.1) f).trans_eq
+  exact (lintegral_iUnion_le (fun i : S ↦ t i.val) f).trans_eq
     (by rw [tsum_fintype]; exact Finset.sum_coe_sort S fun i ↦ ∫⁻ x in t i, f x ∂ρ)
 
 private lemma eLorentzNorm_trunc_rpow_le_sum {u : β → ℝ} (hu_nonneg : ∀ b, 0 ≤ u b)

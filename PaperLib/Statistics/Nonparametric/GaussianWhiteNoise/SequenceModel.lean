@@ -3,6 +3,7 @@ module
 public import PaperLib.Probability.StochasticIntegration.WienerIntegral.Basic
 public import PaperLib.Statistics.Nonparametric.GaussianWhiteNoise.Concentration
 public import Mathlib.Probability.Distributions.Gaussian.Real
+public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Diagonal
 
 import Mathlib.Analysis.InnerProductSpace.Orthonormal
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
@@ -48,8 +49,9 @@ operators under standard Lean axioms:
    `ProbabilityTheory.karhunenLoeve_hasLaw_inner_basis`,
    `ProbabilityTheory.karhunenLoeve_iIndepFun_inner_basis`,
    `ProbabilityTheory.karhunenLoeve_integral_norm_sub_sq`,
-   `ProbabilityTheory.mercerCovOp`, `ProbabilityTheory.inner_mercerCovOp`,
-   `ProbabilityTheory.karhunenLoeve_hasLaw_inner`, and
+   `HilbertBasis.inner_diagonal`,
+   `ProbabilityTheory.karhunenLoeve_hasLaw_inner`,
+   `ProbabilityTheory.karhunenLoeve_covariance_inner_eq_tsum`, and
    `ProbabilityTheory.karhunenLoeve_covariance_inner`.
 
 ## Main declarations
@@ -63,13 +65,19 @@ operators under standard Lean axioms:
   reconstruction between continuous-time Gaussian white noise and countable independent Gaussian
   sequence models.
 - `ProbabilityTheory.karhunenLoevePartial`, `ProbabilityTheory.karhunenLoeve`,
-  `ProbabilityTheory.mercerCovOp`, `ProbabilityTheory.karhunenLoeve_hasLaw_inner_basis`,
+  `HilbertBasis.inner_diagonal`, `ProbabilityTheory.karhunenLoeve_hasLaw_inner_basis`,
   `ProbabilityTheory.karhunenLoeve_iIndepFun_inner_basis`,
   `ProbabilityTheory.karhunenLoeve_integral_norm_sub_sq`,
   `ProbabilityTheory.karhunenLoeve_hasLaw_inner`,
+  `ProbabilityTheory.karhunenLoeve_covariance_inner_eq_tsum`,
   `ProbabilityTheory.karhunenLoeve_covariance_inner`: Karhunen–Loève series construction,
   coordinate independence, Parseval second moment, marginal Gaussian laws, and Mercer covariance
-  calibration.
+  calibration over `HilbertBasis.diagonal`.
+
+## References
+
+* Akira Horiguchi, Li Ma, Botond T. Szabó, *Sampling depth trade-off in function estimation
+  under a two-level design*, arXiv:2310.02968 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -116,7 +124,7 @@ theorem inner_hilbertSeries_right (ψ : HilbertBasis ℕ ℝ H) {c : ℕ → ℝ
   classical
   unfold hilbertSeries
   split_ifs
-  rw [real_inner_comm, ← ψ.repr_apply_apply, ψ.repr.apply_symm_apply]
+  rw [real_inner_comm, ← ψ.repr_apply_apply, ψ.repr.apply_symm_apply, lp.coe_mk]
 
 /-- Evaluates `hilbertSeries` on a square-summable sequence `c` against `ψ k` on the left. -/
 @[simp, grind =]
@@ -308,11 +316,11 @@ theorem IsPreBrownianReal.iIndepFun_wienerIntegralL2_orthonormal (hB : IsPreBrow
     (T : ℝ≥0) {ψ : ℕ → Lp ℝ 2 (timeMeasure T)} (hψ : Orthonormal ℝ ψ) :
     iIndepFun (fun k ω ↦ hB.wienerIntegralL2 T (ψ k) ω) P := by
   have := (hB.hasLaw_eval 0).isProbabilityMeasure
-  have hfin : ∀ s : Finset ℕ, iIndepFun (fun (i : s) ω ↦ hB.wienerIntegralL2 T (ψ i.1) ω) P := by
+  have hfin : ∀ s : Finset ℕ, iIndepFun (fun (i : s) ω ↦ hB.wienerIntegralL2 T (ψ i.val) ω) P := by
     intro s
-    have haemeas : AEMeasurable (fun ω (i : s) ↦ hB.wienerIntegralL2 T (ψ i.1) ω) P :=
+    have haemeas : AEMeasurable (fun ω (i : s) ↦ hB.wienerIntegralL2 T (ψ i.val) ω) P :=
       AEMeasurable.of_eval fun i ↦ (Lp.stronglyMeasurable _).aemeasurable
-    have hjoint : HasGaussianLaw (fun ω (i : s) ↦ hB.wienerIntegralL2 T (ψ i.1) ω) P := by
+    have hjoint : HasGaussianLaw (fun ω (i : s) ↦ hB.wienerIntegralL2 T (ψ i.val) ω) P := by
       refine ⟨haemeas, isGaussian_of_map_eq_gaussianReal fun L ↦ ?_⟩
       let c : s → ℝ := fun i ↦ L (Pi.single i 1)
       have hL_eq (x : s → ℝ) : L x = ∑ i : s, c i * x i := by
@@ -323,22 +331,22 @@ theorem IsPreBrownianReal.iIndepFun_wienerIntegralL2_orthonormal (hB : IsPreBrow
         rw [map_sum]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         rw [map_smul, smul_eq_mul, mul_comm]
-      let h : Lp ℝ 2 (timeMeasure T) := ∑ i : s, c i • ψ i.1
+      let h : Lp ℝ 2 (timeMeasure T) := ∑ i : s, c i • ψ i.val
       refine ⟨0, ‖h‖₊ ^ 2, ?_⟩
       rw [AEMeasurable.map_map_of_aemeasurable L.continuous.measurable.aemeasurable haemeas]
-      have hae : L ∘ (fun ω (i : s) ↦ hB.wienerIntegralL2 T (ψ i.1) ω) =ᵐ[P]
+      have hae : L ∘ (fun ω (i : s) ↦ hB.wienerIntegralL2 T (ψ i.val) ω) =ᵐ[P]
           hB.wienerIntegralL2 T h := by
         have hlin : hB.wienerIntegralL2 T h =
-            ∑ i : s, c i • hB.wienerIntegralL2 T (ψ i.1) := by
+            ∑ i : s, c i • hB.wienerIntegralL2 T (ψ i.val) := by
           simp [h, map_sum, map_smul]
         rw [hlin]
         have hcoe_sum := Lp.coeFn_finsetSum (s := Finset.univ)
-          (fun i : s ↦ c i • hB.wienerIntegralL2 T (ψ i.1))
+          (fun i : s ↦ c i • hB.wienerIntegralL2 T (ψ i.val))
         have hcoe_terms : ∀ᵐ ω ∂P, ∀ i : s,
-            (c i • hB.wienerIntegralL2 T (ψ i.1) : Lp ℝ 2 P) ω =
-              c i * hB.wienerIntegralL2 T (ψ i.1) ω := by
+            (c i • hB.wienerIntegralL2 T (ψ i.val) : Lp ℝ 2 P) ω =
+              c i * hB.wienerIntegralL2 T (ψ i.val) ω := by
           refine ae_all_iff.mpr fun i ↦ ?_
-          filter_upwards [Lp.coeFn_smul (c i) (hB.wienerIntegralL2 T (ψ i.1))] with ω h1
+          filter_upwards [Lp.coeFn_smul (c i) (hB.wienerIntegralL2 T (ψ i.val))] with ω h1
           rw [h1]
           simp [Pi.smul_apply, smul_eq_mul]
         filter_upwards [hcoe_sum, hcoe_terms] with ω h1 h2
@@ -346,14 +354,15 @@ theorem IsPreBrownianReal.iIndepFun_wienerIntegralL2_orthonormal (hB : IsPreBrow
         exact Finset.sum_congr rfl fun i _ ↦ (h2 i).symm
       rw [Measure.map_congr hae, (hB.hasLaw_wienerIntegralL2 T h).map_eq]
     refine hjoint.iIndepFun_of_covariance_eq_zero fun i j hij ↦ ?_
-    rw [hB.covariance_wienerIntegralL2 T (ψ i.1) (ψ j.1)]
-    exact (orthonormal_iff_ite.mp hψ i.1 j.1).trans (ite_eq_right_iff.mpr fun h ↦ absurd
+    rw [hB.covariance_wienerIntegralL2 T (ψ i.val) (ψ j.val)]
+    exact (orthonormal_iff_ite.mp hψ i.val j.val).trans (ite_eq_right_iff.mpr fun h ↦ absurd
       (Subtype.ext h) hij)
   rw [iIndepFun_iff]
   intro s f' hf'
-  let g' : s → Set Ω := fun i ↦ f' i.1
+  let g' : s → Set Ω := fun i ↦ f' i.val
   have hg' : ∀ i : s, MeasurableSet[MeasurableSpace.comap
-      (fun ω ↦ hB.wienerIntegralL2 T (ψ i.1) ω) inferInstance] (g' i) := fun i ↦ hf' i.1 i.2
+      (fun ω ↦ hB.wienerIntegralL2 T (ψ i.val) ω) inferInstance] (g' i) :=
+          fun i ↦ hf' i.val i.property
   have hmeas := (hfin s).meas_iInter hg'
   have hinter : (⋂ i ∈ s, f' i) = ⋂ i : s, g' i := by
     ext ω
@@ -826,85 +835,15 @@ theorem karhunenLoeve_integral_norm_sub_sq [MeasurableSpace Ω] {P : Measure Ω}
   rw [integral_tsum (fun k ↦ (hint_term k).aestronglyMeasurable) hne_top]
   exact tsum_congr hterm_int
 
-private lemma summable_sq_mul_inner_of_summable (ψ : HilbertBasis ℕ ℝ H) {lam : ℕ → ℝ≥0}
-    (hlam : Summable (fun k : ℕ ↦ (lam k : ℝ))) (u : H) :
-    Summable (fun k : ℕ ↦ ((lam k : ℝ) * ⟪u, ψ k⟫_ℝ) ^ 2) := by
-  let M : ℝ := ∑' j : ℕ, (lam j : ℝ)
-  have hu_sq : Summable (fun k : ℕ ↦ ⟪u, ψ k⟫_ℝ ^ 2) := by
-    simpa only [real_inner_comm (ψ _), ← sq] using ψ.summable_inner_mul_inner u u
-  refine Summable.of_nonneg_of_le (fun _ ↦ sq_nonneg _) (fun k ↦ ?_) (hu_sq.mul_left (M ^ 2))
-  have hle : (lam k : ℝ) ≤ M := hlam.le_tsum k fun j _ ↦ (lam j).coe_nonneg
-  rw [mul_pow]
-  exact mul_le_mul_of_nonneg_right
-    (pow_le_pow_left₀ (lam k).coe_nonneg hle 2) (sq_nonneg _)
-
-/-- Trace-class Mercer covariance operator `T_Λ u = ∑' k, λ_k ⟨u, ψ_k⟩ ψ_k` on a real Hilbert
-space `H`. -/
-def mercerCovOp (ψ : HilbertBasis ℕ ℝ H) (lam : ℕ → ℝ≥0)
-    (hlam : Summable (fun k : ℕ ↦ (lam k : ℝ))) : H →L[ℝ] H :=
-  LinearMap.mkContinuous
-    { toFun := fun u ↦ hilbertSeries ψ (fun k ↦ (lam k : ℝ) * ⟪u, ψ k⟫_ℝ)
-      map_add' := fun u v ↦ by
-        have hu := summable_sq_mul_inner_of_summable ψ hlam u
-        have hv := summable_sq_mul_inner_of_summable ψ hlam v
-        have huv := summable_sq_mul_inner_of_summable ψ hlam (u + v)
-        refine ext_hilbertBasis ψ fun k ↦ ?_
-        rw [inner_hilbertSeries_left ψ huv k, inner_add_right,
-          inner_hilbertSeries_left ψ hu k, inner_hilbertSeries_left ψ hv k,
-          inner_add_left, mul_add]
-      map_smul' := fun c u ↦ by
-        have hu := summable_sq_mul_inner_of_summable ψ hlam u
-        have hcu := summable_sq_mul_inner_of_summable ψ hlam (c • u)
-        refine ext_hilbertBasis ψ fun k ↦ ?_
-        rw [RingHom.id_apply, inner_hilbertSeries_left ψ hcu k, real_inner_smul_right,
-          inner_hilbertSeries_left ψ hu k, real_inner_smul_left]
-        ring }
-    (∑' k : ℕ, (lam k : ℝ))
-    (fun u ↦ by
-      let M : ℝ := ∑' j : ℕ, (lam j : ℝ)
-      have hM_nn : 0 ≤ M := tsum_nonneg fun j ↦ (lam j).coe_nonneg
-      have hu := summable_sq_mul_inner_of_summable ψ hlam u
-      have hlam_sq : Summable (fun k : ℕ ↦ (lam k : ℝ) ^ 2) := by
-        refine Summable.of_nonneg_of_le (fun _ ↦ sq_nonneg _) (fun k ↦ ?_) (hlam.mul_left M)
-        have hle : (lam k : ℝ) ≤ M := hlam.le_tsum k fun j _ ↦ (lam j).coe_nonneg
-        nlinarith [(lam k).coe_nonneg]
-      have hle_sq : ‖hilbertSeries ψ (fun k ↦ (lam k : ℝ) * ⟪u, ψ k⟫_ℝ)‖ ^ 2 ≤
-          (M * ‖u‖) ^ 2 := by
-        rw [norm_sq_hilbertSeries ψ hu, mul_pow]
-        have hterm : (∑' k : ℕ, ((lam k : ℝ) * ⟪u, ψ k⟫_ℝ) ^ 2) ≤
-            (∑' k : ℕ, (lam k : ℝ) ^ 2) * ‖u‖ ^ 2 := by
-          have h1 : ∀ k : ℕ, ((lam k : ℝ) * ⟪u, ψ k⟫_ℝ) ^ 2 ≤ (lam k : ℝ) ^ 2 * ‖u‖ ^ 2 := by
-            intro k
-            rw [mul_pow]
-            refine mul_le_mul_of_nonneg_left ?_ (sq_nonneg _)
-            have hcs : |⟪u, ψ k⟫_ℝ| ≤ ‖u‖ := by
-              simpa [ψ.orthonormal.1 k] using abs_real_inner_le_norm u (ψ k)
-            nlinarith [abs_nonneg ⟪u, ψ k⟫_ℝ, norm_nonneg u, sq_abs ⟪u, ψ k⟫_ℝ]
-          exact (hu.tsum_le_tsum h1 (hlam_sq.mul_right _)).trans_eq tsum_mul_right
-        have hlam_sq_le : (∑' k : ℕ, (lam k : ℝ) ^ 2) ≤ M ^ 2 := by
-          have h1 : ∀ k : ℕ, (lam k : ℝ) ^ 2 ≤ M * (lam k : ℝ) := fun k ↦ by
-            have hle : (lam k : ℝ) ≤ M := hlam.le_tsum k fun j _ ↦ (lam j).coe_nonneg
-            nlinarith [(lam k).coe_nonneg]
-          exact (hlam_sq.tsum_le_tsum h1 (hlam.mul_left M)).trans_eq (by rw [tsum_mul_left, sq])
-        exact hterm.trans (mul_le_mul_of_nonneg_right hlam_sq_le (sq_nonneg _))
-      exact (abs_le_of_sq_le_sq' hle_sq (mul_nonneg hM_nn (norm_nonneg u))).2)
-
-/-- Quadratic form of the Mercer covariance operator `mercerCovOp`. -/
+/-- Quadratic form of a diagonal operator `ψ.diagonal d` on a Hilbert space. -/
 @[simp, grind =]
-theorem inner_mercerCovOp (ψ : HilbertBasis ℕ ℝ H) (lam : ℕ → ℝ≥0)
-    (hlam : Summable (fun k : ℕ ↦ (lam k : ℝ))) (u v : H) :
-    ⟪u, mercerCovOp ψ lam hlam v⟫_ℝ = ∑' k : ℕ, (lam k : ℝ) * ⟪u, ψ k⟫_ℝ * ⟪v, ψ k⟫_ℝ := by
-  have hv := summable_sq_mul_inner_of_summable ψ hlam v
-  have hu : Summable (fun k : ℕ ↦ ⟪u, ψ k⟫_ℝ ^ 2) := by
-    simpa only [real_inner_comm (ψ _), ← sq] using ψ.summable_inner_mul_inner u u
-  have hu_eq : hilbertSeries ψ (fun k ↦ ⟪u, ψ k⟫_ℝ) = u := by
-    refine ext_hilbertBasis ψ fun k ↦ ?_
-    rw [inner_hilbertSeries_left ψ hu k, real_inner_comm]
-  conv_lhs => rw [← hu_eq]
-  change ⟪hilbertSeries ψ (fun k ↦ ⟪u, ψ k⟫_ℝ),
-    hilbertSeries ψ (fun k ↦ (lam k : ℝ) * ⟪v, ψ k⟫_ℝ)⟫_ℝ = _
-  rw [inner_hilbertSeries ψ hu hv]
-  exact tsum_congr fun k ↦ by ring
+theorem _root_.HilbertBasis.inner_diagonal {ι 𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] (ψ : HilbertBasis ι 𝕜 E) (d : lp (fun _ : ι ↦ 𝕜) ⊤) (u v : E) :
+    ⟪u, ψ.diagonal d v⟫_𝕜 = ∑' i : ι, d i * ⟪u, ψ i⟫_𝕜 * ⟪ψ i, v⟫_𝕜 := by
+  rw [← ψ.tsum_inner_mul_inner u (ψ.diagonal d v)]
+  refine tsum_congr fun i ↦ ?_
+  rw [← ψ.repr_apply_apply (ψ.diagonal d v) i, ψ.repr_diagonal, ψ.repr_apply_apply]
+  ring
 
 private lemma summable_lam_mul_inner_sq (ψ : HilbertBasis ℕ ℝ H) {lam : ℕ → ℝ≥0}
     (hlam : Summable (fun k : ℕ ↦ (lam k : ℝ))) (u : H) :
@@ -955,7 +894,7 @@ theorem karhunenLoeve_hasLaw_inner [MeasurableSpace Ω] {P : Measure Ω}
     have hexp_split : (fun ω ↦ Complex.exp (↑t * ↑(S N ω) * Complex.I)) =
         fun ω ↦ Complex.exp (↑t * ↑⟪m, u⟫_ℝ * Complex.I) *
           ∏ i : Fin N,
-            Complex.exp (↑(t * √(lam i.1 : ℝ) * ⟪u, ψ i.1⟫_ℝ) * ↑(Z i.1 ω) * Complex.I) := by
+            Complex.exp (↑(t * √(lam i.val : ℝ) * ⟪u, ψ i.val⟫_ℝ) * ↑(Z i.val ω) * Complex.I) := by
       ext ω
       rw [hS_exp ω, Fin.prod_univ_eq_prod_range
         (fun k ↦ Complex.exp (↑(t * √(lam k : ℝ) * ⟪u, ψ k⟫_ℝ) * ↑(Z k ω) * Complex.I)),
@@ -967,24 +906,24 @@ theorem karhunenLoeve_hasLaw_inner [MeasurableSpace Ω] {P : Measure Ω}
       refine Finset.sum_congr rfl fun k _ ↦ ?_
       ring
     rw [hexp_split, integral_const_mul]
-    have hind_fin : iIndepFun (fun i : Fin N ↦ Z i.1) P :=
+    have hind_fin : iIndepFun (fun i : Fin N ↦ Z i.val) P :=
       hind.precomp Fin.val_injective
     have hind_exp : iIndepFun (fun (i : Fin N) ω ↦
-        Complex.exp (↑(t * √(lam i.1 : ℝ) * ⟪u, ψ i.1⟫_ℝ) * ↑(Z i.1 ω) * Complex.I)) P := by
+        Complex.exp (↑(t * √(lam i.val : ℝ) * ⟪u, ψ i.val⟫_ℝ) * ↑(Z i.val ω) * Complex.I)) P := by
       simpa only [Function.comp_def] using hind_fin.comp
         (fun (i : Fin N) (x : ℝ) ↦
-          Complex.exp (↑(t * √(lam i.1 : ℝ) * ⟪u, ψ i.1⟫_ℝ) * ↑x * Complex.I))
+          Complex.exp (↑(t * √(lam i.val : ℝ) * ⟪u, ψ i.val⟫_ℝ) * ↑x * Complex.I))
         fun i ↦ by fun_prop
     have haesm_exp : ∀ i : Fin N, AEStronglyMeasurable (fun ω ↦
-        Complex.exp (↑(t * √(lam i.1 : ℝ) * ⟪u, ψ i.1⟫_ℝ) * ↑(Z i.1 ω) * Complex.I)) P := by
+        Complex.exp (↑(t * √(lam i.val : ℝ) * ⟪u, ψ i.val⟫_ℝ) * ↑(Z i.val ω) * Complex.I)) P := by
       intro i
       have hcont : Continuous (fun x : ℝ ↦
-          Complex.exp (↑(t * √(lam i.1 : ℝ) * ⟪u, ψ i.1⟫_ℝ) * ↑x * Complex.I)) := by fun_prop
-      exact hcont.comp_aestronglyMeasurable (hZ i.1).aemeasurable.aestronglyMeasurable
+          Complex.exp (↑(t * √(lam i.val : ℝ) * ⟪u, ψ i.val⟫_ℝ) * ↑x * Complex.I)) := by fun_prop
+      exact hcont.comp_aestronglyMeasurable (hZ i.val).aemeasurable.aestronglyMeasurable
     have hprod_int : (∫ ω, ∏ i : Fin N,
-          Complex.exp (↑(t * √(lam i.1 : ℝ) * ⟪u, ψ i.1⟫_ℝ) * ↑(Z i.1 ω) * Complex.I) ∂P) =
+          Complex.exp (↑(t * √(lam i.val : ℝ) * ⟪u, ψ i.val⟫_ℝ) * ↑(Z i.val ω) * Complex.I) ∂P) =
         ∏ i : Fin N, ∫ ω,
-          Complex.exp (↑(t * √(lam i.1 : ℝ) * ⟪u, ψ i.1⟫_ℝ) * ↑(Z i.1 ω) * Complex.I) ∂P := by
+          Complex.exp (↑(t * √(lam i.val : ℝ) * ⟪u, ψ i.val⟫_ℝ) * ↑(Z i.val ω) * Complex.I) ∂P := by
       simpa only [Finset.prod_apply] using hind_exp.integral_prod_eq_prod_integral haesm_exp
     rw [hprod_int]
     have hfac : ∀ k : ℕ,
@@ -1060,14 +999,14 @@ theorem karhunenLoeve_hasLaw_inner [MeasurableSpace Ω] {P : Measure Ω}
   exact tendsto_nhds_unique htend_lhs htend_rhs
 
 /-- Covariance of linear functionals `⟪G, u⟫` and `⟪G, v⟫` under a Karhunen–Loève series equals
-`⟪u, mercerCovOp ψ lam hlam v⟫`. -/
-theorem karhunenLoeve_covariance_inner [MeasurableSpace Ω] {P : Measure Ω}
+`∑' k, λ_k ⟪u, ψ_k⟫ ⟪v, ψ_k⟫`. -/
+theorem karhunenLoeve_covariance_inner_eq_tsum [MeasurableSpace Ω] {P : Measure Ω}
     (ψ : HilbertBasis ℕ ℝ H) (m : H) {lam : ℕ → ℝ≥0}
     (hlam : Summable (fun k : ℕ ↦ (lam k : ℝ))) {Z : ℕ → Ω → ℝ}
     (hind : iIndepFun Z P) (hZ : ∀ k, HasLaw (Z k) (gaussianReal 0 1) P) (u v : H) :
     cov[fun ω ↦ ⟪karhunenLoeve ψ m lam Z ω, u⟫_ℝ,
         fun ω ↦ ⟪karhunenLoeve ψ m lam Z ω, v⟫_ℝ; P] =
-      ⟪u, mercerCovOp ψ lam hlam v⟫_ℝ := by
+      ∑' k : ℕ, (lam k : ℝ) * ⟪u, ψ k⟫_ℝ * ⟪v, ψ k⟫_ℝ := by
   have := hind.isProbabilityMeasure
   have hvar_eq : ∀ w : H,
       Var[fun ω ↦ ⟪karhunenLoeve ψ m lam Z ω, w⟫_ℝ; P] =
@@ -1110,8 +1049,21 @@ theorem karhunenLoeve_covariance_inner [MeasurableSpace Ω] {P : Measure Ω}
       ring
     rw [hid, (hsum_u.add (hsum_cov.mul_left 2)).tsum_add hsum_v,
       hsum_u.tsum_add (hsum_cov.mul_left 2), tsum_mul_left]
-  rw [inner_mercerCovOp]
   linarith
+
+/-- Covariance of linear functionals `⟪G, u⟫` and `⟪G, v⟫` under a Karhunen–Loève series equals
+`⟪u, ψ.diagonal d v⟫` for the diagonal covariance operator `HilbertBasis.diagonal` with
+eigenvalues `d k = λ_k`. -/
+theorem karhunenLoeve_covariance_inner [MeasurableSpace Ω] {P : Measure Ω}
+    (ψ : HilbertBasis ℕ ℝ H) (m : H) {lam : ℕ → ℝ≥0}
+    (hlam : Summable (fun k : ℕ ↦ (lam k : ℝ))) {Z : ℕ → Ω → ℝ}
+    (hind : iIndepFun Z P) (hZ : ∀ k, HasLaw (Z k) (gaussianReal 0 1) P)
+    (d : lp (fun _ : ℕ ↦ ℝ) ⊤) (hd : ∀ k : ℕ, d k = (lam k : ℝ)) (u v : H) :
+    cov[fun ω ↦ ⟪karhunenLoeve ψ m lam Z ω, u⟫_ℝ,
+        fun ω ↦ ⟪karhunenLoeve ψ m lam Z ω, v⟫_ℝ; P] =
+      ⟪u, ψ.diagonal d v⟫_ℝ := by
+  rw [karhunenLoeve_covariance_inner_eq_tsum ψ m hlam hind hZ u v, ψ.inner_diagonal]
+  exact tsum_congr fun k ↦ by rw [hd k, real_inner_comm (ψ k) v]
 
 end KarhunenLoeve
 

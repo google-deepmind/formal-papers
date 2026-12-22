@@ -38,6 +38,11 @@ selection, and deterministic greedy hitting sets.
 * `SimpleGraph.exists_bottleneck_radius_nat`, `SimpleGraph.exists_bottleneck_radius`:
   bottleneck double-layer cardinality bound in an annulus of radii.
 * `SimpleGraph.exists_hitting_set_card_le`: deterministic greedy hitting set bound.
+
+## References
+
+* Mingqing Zhai, Huiqiu Lin, Shicai Gong, *Spectral conditions for the existence of specified
+  paths and cycles in graphs*, arXiv:1309.6700 (2013) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -252,7 +257,7 @@ lemma liftInduce_le_of_le_induce {G : SimpleGraph V} {S : Set V} {K : SimpleGrap
 /-- The canonical graph homomorphism embedding `K` into `liftInduce S K`. -/
 def liftInduceHom (S : Set V) (K : SimpleGraph S) : K →g liftInduce S K where
   toFun := Subtype.val
-  map_rel' {x y} hxy := ⟨x.2, y.2, hxy⟩
+  map_rel' {x y} hxy := ⟨x.property, y.property, hxy⟩
 
 /-- Definitional expansion of `SimpleGraph.liftInduceHom` on vertices. -/
 lemma liftInduceHom_def (S : Set V) (K : SimpleGraph S) :
@@ -261,17 +266,17 @@ lemma liftInduceHom_def (S : Set V) (K : SimpleGraph S) :
 /-- Evaluation of `SimpleGraph.liftInduceHom` on a subtype vertex. -/
 @[simp, grind =]
 lemma liftInduceHom_apply (S : Set V) (K : SimpleGraph S) (x : S) :
-    liftInduceHom S K x = x.1 := rfl
+    liftInduceHom S K x = x.val := rfl
 
 /-- Extended distances in `liftInduce S K` are at most those in `K`. -/
 lemma edist_liftInduce_le (S : Set V) (K : SimpleGraph S) (x y : S) :
-    (liftInduce S K).edist x.1 y.1 ≤ K.edist x y :=
+    (liftInduce S K).edist x.val y.val ≤ K.edist x y :=
   (liftInduceHom S K).edist_le x y
 
 /-- Natural-number distances in `liftInduce S K` are at most those in `K` for `K`-reachable
 pairs. -/
 lemma dist_liftInduce_le_of_reachable (S : Set V) (K : SimpleGraph S) {x y : S}
-    (h : K.Reachable x y) : (liftInduce S K).dist x.1 y.1 ≤ K.dist x y :=
+    (h : K.Reachable x y) : (liftInduce S K).dist x.val y.val ≤ K.dist x y :=
   (liftInduceHom S K).dist_le h
 
 /-- Lifting `K : SimpleGraph S` to `V` preserves the number of edges. -/
@@ -283,7 +288,7 @@ theorem card_edgeFinset_liftInduce_eq (S : Set V) (K : SimpleGraph S)
     rw [mem_edgeFinset] at he ⊢
     induction e using Sym2.ind with
     | _ x y =>
-      exact ⟨x.2, y.2, he⟩
+      exact ⟨x.property, y.property, he⟩
   · intro e₁ _ e₂ _ h
     exact Sym2.map.injective Subtype.val_injective h
   · intro e he

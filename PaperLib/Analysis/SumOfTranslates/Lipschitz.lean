@@ -24,6 +24,11 @@ and piecewise-active branch Lipschitz estimates needed for the anti-Lipschitz th
 * `SumOfTranslates.truncField`, `SumOfTranslates.intervalMax_truncField_eq`,
   `SumOfTranslates.intervalMax_truncField_ge_of_gap`, `SumOfTranslates.exists_finite_net_Icc`,
   `SumOfTranslates.truncBranch`, `SumOfTranslates.lipschitzOnWith_truncBranch`.
+
+## References
+
+* Béla Nagy, Szilárd Gy. Révész, *On the weighted trigonometric Bojanov-Chebyshev extremal
+  problem*, arXiv:2309.06083 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public noncomputable section

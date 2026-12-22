@@ -78,6 +78,8 @@ complex affine contracting similarities and scaling conjugacy:
   Springer, 1990, `doi:10.1007/978-1-4757-4134-6`.
 - K. J. Falconer, *Fractal Geometry: Mathematical Foundations and Applications*, 2nd ed.,
   John Wiley & Sons, 2003, `doi:10.1002/0470013850`.
+* Tobey Mathis, Kiko Kawamura, *Revolving sequences and Terdragon*, arXiv:2106.10549 (2021)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -235,13 +237,13 @@ attractor `hw.attractor`. -/
 theorem closure_iUnion_ifsWordFixedPoint_eq_attractor
     {ι X : Type*} [MetricSpace X] [CompleteSpace X] [Nonempty X]
     [Finite ι] [Nonempty ι] {w : ι → X → X} (hw : IsHyperbolicIFS w) :
-    closure (⋃ u : {u : List ι // u ≠ []}, ({ifsWordFixedPoint hw u.2} : Set X)) =
+    closure (⋃ u : {u : List ι // u ≠ []}, ({ifsWordFixedPoint hw u.property} : Set X)) =
       (hw.attractor : Set X) := by
   apply Subset.antisymm
   -- Step 1: Every nonempty-word fixed point lies in the closed attractor.
   · refine closure_minimal (iUnion_subset fun u ↦ ?_) hw.attractor.isCompact.isClosed
     rw [singleton_subset_iff]
-    exact ifsWordFixedPoint_mem_attractor hw u.2
+    exact ifsWordFixedPoint_mem_attractor hw u.property
   -- Step 2: Approximate any attractor point by the fixed point of a long finite word.
   · intro x hx
     rw [Metric.mem_closure_iff]

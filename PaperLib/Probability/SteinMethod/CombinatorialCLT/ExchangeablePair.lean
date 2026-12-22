@@ -28,6 +28,11 @@ $a : \mathrm{Fin}\ n \to \mathrm{Fin}\ n \to \mathbb{R}$ under `Equiv.Perm.unifo
   `ProbabilityTheory.variance_permTruncatedCondVar_le` ($\mathrm{Var}(\eta_\delta) \le
   \frac{9}{2}\delta^2$), `ProbabilityTheory.permLinearStat_concentration_le`
   ($\mathbb{P}(z \le W \le z + t) \le t + \frac{50}{n}\sum_{i,j}|a_{i,j}|^3$).
+
+## References
+
+* Pandelis Dodos, Konstantinos Tyros, *Anticoncentration and Berry–Esseen bounds for random
+  tensors*, arXiv:2205.00708 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

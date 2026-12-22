@@ -378,21 +378,21 @@ noncomputable def genusTwoManifold : ClosedHypManifold 1 where
           upperHalfPlaneToHypSpace1_I.symm, ← upperHalfPlaneToHypSpace1_smul,
           upperHalfPlaneToHypSpace1.dist_eq]
     have hpos_all : ∃ δ : ℝ, 0 < δ ∧ ∀ γ : Γ₂, γ ≠ 1 →
-        δ ≤ dist o (psl2RealToLorentz γ.1 • o) := by
+        δ ≤ dist o (psl2RealToLorentz γ.val • o) := by
       by_cases hT : T.Nonempty
-      · let δ := min 1 (T.inf' hT fun γ ↦ dist UpperHalfPlane.I (γ.1 • UpperHalfPlane.I))
+      · let δ := min 1 (T.inf' hT fun γ ↦ dist UpperHalfPlane.I (γ.val • UpperHalfPlane.I))
         have hδ : 0 < δ := lt_min zero_lt_one ((Finset.lt_inf'_iff hT).mpr fun γ hγ ↦
           dist_pos.mpr (hno_fix γ (Finset.mem_filter.mp hγ).2).symm)
         refine ⟨δ, hδ, fun γ hγ ↦ ?_⟩; rw [hd_eq]
-        by_cases hle1 : dist UpperHalfPlane.I (γ.1 • UpperHalfPlane.I) ≤ 1
-        · have hmemS : γ ∈ S := ⟨γ.1 • UpperHalfPlane.I, ⟨UpperHalfPlane.I, hIK, rfl⟩,
+        by_cases hle1 : dist UpperHalfPlane.I (γ.val • UpperHalfPlane.I) ≤ 1
+        · have hmemS : γ ∈ S := ⟨γ.val • UpperHalfPlane.I, ⟨UpperHalfPlane.I, hIK, rfl⟩,
             by rwa [Metric.mem_closedBall, dist_comm]⟩
           exact (min_le_right _ _).trans
             (Finset.inf'_le _ (Finset.mem_filter.mpr ⟨hSfin.mem_toFinset.mpr hmemS, hγ⟩))
         · push Not at hle1; exact (min_le_left _ _).trans hle1.le
       · refine ⟨1, zero_lt_one, fun γ hγ ↦ ?_⟩; rw [hd_eq]
         by_contra hlt; push Not at hlt
-        have hmemS : γ ∈ S := ⟨γ.1 • UpperHalfPlane.I, ⟨UpperHalfPlane.I, hIK, rfl⟩,
+        have hmemS : γ ∈ S := ⟨γ.val • UpperHalfPlane.I, ⟨UpperHalfPlane.I, hIK, rfl⟩,
           Metric.mem_closedBall.mpr (by rw [dist_comm]; exact hlt.le)⟩
         exact hT ⟨γ, Finset.mem_filter.mpr ⟨hSfin.mem_toFinset.mpr hmemS, hγ⟩⟩
     obtain ⟨δ, hδ, hsep⟩ := hpos_all
@@ -485,7 +485,7 @@ noncomputable def genusTwoManifold : ClosedHypManifold 1 where
     rw [TauCeti.UpperHalfPlane.CompactConvexPolygon.carrier_toConvexPolygon] at hw
     have hwR : dist w UpperHalfPlane.I ≤ max R 0 :=
       (Metric.mem_closedBall.mp (hR hw)).trans (le_max_left R 0)
-    refine ⟨psl2RealToLorentz γ.1, ⟨γ.1, γ.2, rfl⟩, ?_⟩
+    refine ⟨psl2RealToLorentz γ.val, ⟨γ.val, γ.property, rfl⟩, ?_⟩
     rw [← hzx, ← hzw, ← upperHalfPlaneToHypSpace1_I, ← upperHalfPlaneToHypSpace1_smul,
       upperHalfPlaneToHypSpace1.dist_eq]
     simpa only [dist_smul] using hwR

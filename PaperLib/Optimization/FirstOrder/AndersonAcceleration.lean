@@ -49,6 +49,11 @@ witnesses.
   `Optimization.tikhonovAAOperator_fin_two_witness`,
   `Optimization.exists_tikhonovAAOperator_zero_damping_unbounded_fin_two`,
   `Optimization.exists_tikhonovAAOperator_unfiltered_unbounded_fin_two`.
+
+## References
+
+* Yingxin Zhou, Stefano Cipolla, Phan Tu Vuong, *Anderson Accelerated Primal-Dual Hybrid
+  Gradient for solving LP*, arXiv:2508.08062 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

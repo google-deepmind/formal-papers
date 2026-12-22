@@ -81,7 +81,7 @@ private noncomputable def gradingScale {M : Type u} [AddCommGroup M] [Module k M
 private lemma gradingScale_apply {M : Type u} [AddCommGroup M] [Module k M]
     (ℳ : ℤ → Submodule k M) [DirectSum.Decomposition ℳ] {i : ℤ} {x : M} (hx : x ∈ ℳ i)
     (s : kˣ) : gradingScale ℳ s x = (s ^ i : kˣ) • x := by
-  simp only [gradingScale, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [gradingScale, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     DirectSum.decomposeLinearEquiv_apply, DirectSum.decompose_of_mem ℳ hx,
     ← DirectSum.lof_eq_of k ℤ (fun j ↦ ℳ j), DirectSum.toModule_lof]; rfl
 
@@ -110,9 +110,6 @@ noncomputable def gradingAut (s : kˣ) : Λ ≃ₐ[k] Λ :=
     { gradingScale 𝒜 s with
       invFun := gradingScale 𝒜 s⁻¹
       left_inv := hid s⁻¹ s (inv_mul_cancel s), right_inv := hid s s⁻¹ (mul_inv_cancel s) }
-    (by
-      change gradingScale 𝒜 s 1 = 1
-      rw [gradingScale_apply 𝒜 (SetLike.GradedOne.one_mem (A := 𝒜)) s, zpow_zero, one_smul])
     (fun a b ↦ by
       change gradingScale 𝒜 s (a * b) = gradingScale 𝒜 s a * gradingScale 𝒜 s b
       induction a using DirectSum.Decomposition.inductionOn 𝒜 with
@@ -121,8 +118,8 @@ noncomputable def gradingAut (s : kˣ) : Λ ≃ₐ[k] Λ :=
         induction b using DirectSum.Decomposition.inductionOn 𝒜 with
         | zero => simp | add _ _ ih₁ ih₂ => simp [mul_add, ih₁, ih₂]
         | @homogeneous j b =>
-          rw [gradingScale_apply 𝒜 (SetLike.GradedMul.mul_mem a.2 b.2) s,
-            gradingScale_apply 𝒜 a.2 s, gradingScale_apply 𝒜 b.2 s]
+          rw [gradingScale_apply 𝒜 (SetLike.GradedMul.mul_mem a.property b.property) s,
+            gradingScale_apply 𝒜 a.property s, gradingScale_apply 𝒜 b.property s]
           change ((s ^ (i + j) : kˣ) : k) • ((a : Λ) * (b : Λ)) =
             (((s ^ i : kˣ) : k) • (a : Λ)) * (((s ^ j : kˣ) : k) • (b : Λ))
           rw [smul_mul_smul_comm, zpow_add, Units.val_mul])
@@ -364,10 +361,12 @@ noncomputable def twistFunctorToModuleCatIso (s : kˣ) (X : GradedModuleCat.{u} 
       induction x using DirectSum.Decomposition.inductionOn X.grading.piece with
       | zero => simp | add _ _ ih₁ ih₂ => simp [smul_add, ih₁, ih₂]
       | @homogeneous p x =>
-        rw [gradingAut_apply_of_mem 𝒜 a.2 u]
+        rw [gradingAut_apply_of_mem 𝒜 a.property u]
         change σ u⁻¹ ((((u ^ i : kˣ) : k) • (a : Λ)) • (x : X)) = (a : Λ) • σ u⁻¹ x
-        rw [smul_assoc, map_smul, gradingScale_apply _ (SetLike.GradedSMul.smul_mem a.2 x.2),
-          gradingScale_apply _ x.2, Units.smul_def, Units.smul_def, smul_smul, ← Units.val_mul,
+        rw [smul_assoc, map_smul,
+          gradingScale_apply _ (SetLike.GradedSMul.smul_mem a.property x.property),
+          gradingScale_apply _ x.property, Units.smul_def, Units.smul_def, smul_smul,
+            ← Units.val_mul,
           inv_zpow', inv_zpow', ← zpow_add, vadd_eq_add, show i + -(i + p) = -p by omega,
           ← algebraMap_smul Λ ((u ^ (-p) : kˣ) : k), ← algebraMap_smul Λ ((u ^ (-p) : kˣ) : k),
           ← mul_smul, ← mul_smul, Algebra.commutes]
@@ -506,7 +505,7 @@ theorem exists_gradedModule_of_infinite_twist_iso
     have hstep (w : M) : (f - (((s ^ i : kˣ) : k) * μ) • 1) (a • w) =
         ((s ^ i : kˣ) : k) • (a • ((f - μ • 1) w)) := by
       simp only [LinearMap.sub_apply, LinearMap.smul_apply, Module.End.one_eq_id,
-        LinearMap.id_apply, f, LinearEquiv.coe_coe, hg w]
+        LinearMap.id_apply, f, LinearEquiv.coe_toLinearMap, hg w]
       rw [mul_smul, show μ • (a • w) = a • (μ • w) by
         rw [← algebraMap_smul Λ μ (a • w), ← algebraMap_smul Λ μ w, ← mul_smul, ← mul_smul,
           Algebra.commutes], smul_sub, smul_sub]
@@ -596,7 +595,7 @@ theorem exists_gradedModule_of_infinite_twist_iso
       rw [← hrep, ← (hexists y).choose_spec.2, hyx, (hexists x).choose_spec.2, smul_smul,
         ← zpow_add, hrep]
     have hzpow : s ^ (degF y - (i + degF x)) = 1 := by
-      rw [zpow_sub, Units.ext (mul_right_cancel₀ (fun h ↦ h0_not_mem (h ▸ (rep x).2)) hmul),
+      rw [zpow_sub, Units.ext (mul_right_cancel₀ (fun h ↦ h0_not_mem (h ▸ (rep x).property)) hmul),
         mul_inv_cancel]
     have habs : (degF y - (i + degF x)).natAbs ≤ 2 * d * L := calc
       _ ≤ (degF y).natAbs + (i.natAbs + (degF x).natAbs) :=

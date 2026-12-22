@@ -53,6 +53,8 @@ corollary for normalized partial sums.
   DOI: `10.1017/fmp.2019.7`.
 - A. J. Harper, *Almost sure large fluctuations of random multiplicative functions*,
   Int. Math. Res. Not. IMRN **2023**, no. 3, 2095–2138, DOI: `10.1093/imrn/rnab299`.
+* William Verreault, *Almost sure upper bound for sums of random multiplicative functions and
+  critical chaos*, arXiv:2608.21354 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -372,10 +374,10 @@ private lemma isSteinhausRandomMult_mul_cpow_I {Ω : Type*} [MeasurableSpace Ω]
     fun p hp ω ↦ by rw [norm_mul, hf.norm_prime hp ω, hnorm_p hp, one_mul],
     ?_,
     fun ⟨p, hp⟩ ↦ ?_⟩
-  · rw [hf.map_mul, Nat.cast_mul, ← Complex.ofReal_natCast m, ← Complex.ofReal_natCast n,
-      Complex.mul_cpow_ofReal_nonneg (Nat.cast_nonneg m) (Nat.cast_nonneg n) Complex.I]
+  · rw [hf.map_mul, Nat.cast_mul, ← Complex.ofReal_natCast m,
+      Complex.ofReal_mul_cpow (Nat.cast_nonneg m) (n : ℂ) Complex.I]
     ring
-  · exact hf.iIndepFun_prime.comp (fun p z ↦ z * (p.1 : ℂ) ^ Complex.I)
+  · exact hf.iIndepFun_prime.comp (fun p z ↦ z * (p.val : ℂ) ^ Complex.I)
       (fun _ ↦ measurable_id.mul measurable_const)
   · let u : Circle := ⟨(p : ℂ) ^ Complex.I, mem_sphere_zero_iff_norm.mpr (hnorm_p hp)⟩
     have hmul_meas : Measurable (fun z : ℂ ↦ z * (u : ℂ)) := measurable_id.mul measurable_const
@@ -655,7 +657,7 @@ theorem IsSteinhausRandomMult.not_exists_const_first_moment_decay {Ω : Type*} [
     have h2 : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
     have h16 : (16 : ℝ) ≤ Real.exp 4 := by
       have hp := pow_le_pow_left₀ (zero_le_two : (0 : ℝ) ≤ 2) h2 4
-      rw [← Real.exp_nat_mul] at hp
+      rw [← Real.exp_natCast_mul] at hp
       norm_num at hp
       exact hp
     have h4 : (4 : ℝ) ≤ Real.exp 4 := by linarith [Real.add_one_le_exp (4 : ℝ)]
@@ -756,7 +758,7 @@ example {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {f : ℕ → Ω → 
     have h2 : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
     have h16 : (16 : ℝ) ≤ Real.exp 4 := by
       have hp := pow_le_pow_left₀ (zero_le_two : (0 : ℝ) ≤ 2) h2 4
-      rw [← Real.exp_nat_mul] at hp
+      rw [← Real.exp_natCast_mul] at hp
       norm_num at hp
       exact hp
     have h4 : (4 : ℝ) ≤ Real.exp 4 := by linarith [Real.add_one_le_exp (4 : ℝ)]

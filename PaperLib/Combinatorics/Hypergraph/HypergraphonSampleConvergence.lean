@@ -31,6 +31,11 @@ of homomorphism densities `t(F, 𝔾(n, W))` for random `n`-vertex samples from 
 * `UniformHypergraphon.tendsto_integral_homDensity_sample`
 * `UniformHypergraphon.prob_abs_homDensity_sample_sub_ge_le`
 * `UniformHypergraphon.ae_tendsto_homDensity_sample`
+
+## References
+
+* Oleg Pikhurko, *On the Limit of the Positive $\ell$-Degree Turán Problem*, arXiv:2302.08123
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -81,7 +86,7 @@ private lemma homDensity_embedHypergraph {k r n : ℕ} (W : Hypergraphon k)
   let μN := Measure.pi fun _ : BoundedSubIdx (Fin n) (k - 1) ↦ unitIntervalMeasure
   let μR := Measure.pi fun _ : BoundedSubIdx (Set.range φ) (k - 1) ↦ unitIntervalMeasure
   let proj : (BoundedSubIdx (Fin n) (k - 1) → ℝ) → (BoundedSubIdx (Set.range φ) (k - 1) → ℝ) :=
-    fun x S ↦ x ⟨S.1.map ⟨inc, hinc_inj⟩, by simp [S.2.1], by simp [S.2.2]⟩
+    fun x S ↦ x ⟨S.val.map ⟨inc, hinc_inj⟩, by simp [S.property.1], by simp [S.property.2]⟩
   have hproj_meas : Measurable proj := measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply _
   have hproj_mp : MeasurePreserving proj μN μR := by
     refine ⟨hproj_meas, ?_⟩
@@ -90,7 +95,7 @@ private lemma homDensity_embedHypergraph {k r n : ℕ} (W : Hypergraphon k)
     dsimp only [μN]
     rw [Measure.map_apply hproj_meas (MeasurableSet.univ_pi hs)]
     let liftIdx (S : BoundedSubIdx (Set.range φ) (k - 1)) : BoundedSubIdx (Fin n) (k - 1) :=
-      ⟨S.1.map ⟨inc, hinc_inj⟩, by simp [S.2.1], by simp [S.2.2]⟩
+      ⟨S.val.map ⟨inc, hinc_inj⟩, by simp [S.property.1], by simp [S.property.2]⟩
     have hlift_inj : Function.Injective liftIdx := fun S₁ S₂ h ↦
       Subtype.ext (Finset.map_injective ⟨inc, hinc_inj⟩ (congrArg Subtype.val h))
     let sN : BoundedSubIdx (Fin n) (k - 1) → Set ℝ := fun T ↦
@@ -129,12 +134,12 @@ private lemma homDensity_embedHypergraph {k r n : ℕ} (W : Hypergraphon k)
       simp
   let gR : (BoundedSubIdx (Set.range φ) (k - 1) → ℝ) → ℝ := fun y ↦
     ∏ e ∈ (embedRangeHypergraph F φ).edges.attach,
-      W.edgeEval e.1 ((embedRangeHypergraph F φ).edge_card e.1 e.2) y
+      W.edgeEval e.val ((embedRangeHypergraph F φ).edge_card e.val e.property) y
   have hmeas_prod : Measurable gR :=
     Finset.measurable_fun_prod Finset.univ fun e _ ↦
-      W.measurable_edgeEval e.1 ((embedRangeHypergraph F φ).edge_card e.1 e.2)
+      W.measurable_edgeEval e.val ((embedRangeHypergraph F φ).edge_card e.val e.property)
   change (∫ x, ∏ e ∈ (embedHypergraph F φ).edges.attach,
-      W.edgeEval e.1 ((embedHypergraph F φ).edge_card e.1 e.2) x ∂μN) = ∫ y, gR y ∂μR
+      W.edgeEval e.val ((embedHypergraph F φ).edge_card e.val e.property) x ∂μN) = ∫ y, gR y ∂μR
   rw [← hproj_mp.map_eq, integral_map hproj_mp.measurable.aemeasurable
     (hproj_mp.map_eq.symm ▸ hmeas_prod.aestronglyMeasurable)]
   refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
@@ -143,10 +148,10 @@ private lemma homDensity_embedHypergraph {k r n : ℕ} (W : Hypergraphon k)
     ext a
     rfl
   let mapEdge (e : (embedRangeHypergraph F φ).edges) : (embedHypergraph F φ).edges :=
-    ⟨e.1.map ⟨inc, hinc_inj⟩, by
-      rcases Finset.mem_map.mp e.2 with ⟨e₀, he₀, heq⟩
+    ⟨e.val.map ⟨inc, hinc_inj⟩, by
+      rcases Finset.mem_map.mp e.property with ⟨e₀, he₀, heq⟩
       refine Finset.mem_map.mpr ⟨e₀, he₀, ?_⟩
-      change (e₀.map φ) = e.1.map ⟨inc, hinc_inj⟩
+      change (e₀.map φ) = e.val.map ⟨inc, hinc_inj⟩
       rw [← heq]
       change (e₀.map φ) = (e₀.map (Equiv.ofInjective φ φ.injective).toEmbedding).map ⟨inc, hinc_inj⟩
       rw [Finset.map_map, hcomp_emb]⟩
@@ -158,7 +163,7 @@ private lemma homDensity_embedHypergraph {k r n : ℕ} (W : Hypergraphon k)
     (fun _ _ ↦ Finset.mem_attach _ _)
     (fun _ _ _ _ h ↦ Subtype.ext (Finset.map_injective ⟨inc, hinc_inj⟩ (congrArg Subtype.val h)))
     (fun e₂ _ ↦ by
-      rcases Finset.mem_map.mp e₂.2 with ⟨e₀, he₀, heq⟩
+      rcases Finset.mem_map.mp e₂.property with ⟨e₀, he₀, heq⟩
       let e₁ : (embedRangeHypergraph F φ).edges :=
         ⟨e₀.map (Equiv.ofInjective φ φ.injective).toEmbedding,
           Finset.mem_map.mpr ⟨e₀, he₀, rfl⟩⟩
@@ -168,17 +173,18 @@ private lemma homDensity_embedHypergraph {k r n : ℕ} (W : Hypergraphon k)
       change (e₀.map (Equiv.ofInjective φ φ.injective).toEmbedding).map ⟨inc, hinc_inj⟩ = e₀.map φ
       rw [Finset.map_map, hcomp_emb])
     (fun e _ ↦ ?_)
-  let φ₁ : Fin k ≃ e.1 :=
-    (Fintype.equivFinOfCardEq ((Fintype.card_coe e.1).trans
-      ((embedRangeHypergraph F φ).edge_card e.1 e.2))).symm
-  let φ₂ : Fin k ≃ (mapEdge e).1 := φ₁.trans
-    { toFun := fun u ↦ ⟨inc u.1, Finset.mem_map_of_mem _ u.2⟩
-      invFun := fun v ↦ ⟨(Finset.mem_map.mp v.2).choose, (Finset.mem_map.mp v.2).choose_spec.1⟩
+  let φ₁ : Fin k ≃ e.val :=
+    (Fintype.equivFinOfCardEq ((Fintype.card_coe e.val).trans
+      ((embedRangeHypergraph F φ).edge_card e.val e.property))).symm
+  let φ₂ : Fin k ≃ (mapEdge e).val := φ₁.trans
+    { toFun := fun u ↦ ⟨inc u.val, Finset.mem_map_of_mem _ u.property⟩
+      invFun := fun v ↦
+        ⟨(Finset.mem_map.mp v.property).choose, (Finset.mem_map.mp v.property).choose_spec.1⟩
       left_inv := fun u ↦ Subtype.ext (hinc_inj (Finset.mem_map.mp
-        (Finset.mem_map_of_mem ⟨inc, hinc_inj⟩ u.2)).choose_spec.2)
-      right_inv := fun v ↦ Subtype.ext (Finset.mem_map.mp v.2).choose_spec.2 }
-  rw [W.edgeEval_eq_of_equiv (mapEdge e).1
-    ((embedHypergraph F φ).edge_card (mapEdge e).1 (mapEdge e).2) φ₂ x]
+        (Finset.mem_map_of_mem ⟨inc, hinc_inj⟩ u.property)).choose_spec.2)
+      right_inv := fun v ↦ Subtype.ext (Finset.mem_map.mp v.property).choose_spec.2 }
+  rw [W.edgeEval_eq_of_equiv (mapEdge e).val
+    ((embedHypergraph F φ).edge_card (mapEdge e).val (mapEdge e).property) φ₂ x]
   rw [Hypergraphon.edgeEval_def]
   congr 1
   ext S
@@ -394,11 +400,11 @@ private lemma homDensity_sample_bounded_diff {k : ℕ} (W : Hypergraphon k) (hk 
     (hagree : ∀ T, T ≠ S → ω T = ω' T) :
     |((F.homDensity (sampleHypergraph W hk n ω) : ℝ)) -
         ((F.homDensity (sampleHypergraph W hk n ω') : ℝ))| ≤
-      if #S.1 ≤ r then ((r : ℝ) ^ (#S.1)) / ((n : ℝ) ^ (#S.1)) else 0 := by
+      if #S.val ≤ r then ((r : ℝ) ^ (#S.val)) / ((n : ℝ) ^ (#S.val)) else 0 := by
   classical
   let H := sampleHypergraph W hk n ω
   let H' := sampleHypergraph W hk n ω'
-  have hedge_eq : ∀ e : Finset (Fin n), #e = k → ¬ (S.1 ⊆ e) →
+  have hedge_eq : ∀ e : Finset (Fin n), #e = k → ¬ (S.val ⊆ e) →
       (e ∈ H.edges ↔ e ∈ H'.edges) := fun e he hnotSub ↦ by
     rw [mem_edges_sampleHypergraph_iff W hk n ω e he,
       mem_edges_sampleHypergraph_iff W hk n ω' e he]
@@ -408,54 +414,54 @@ private lemma homDensity_sample_bounded_diff {k : ℕ} (W : Hypergraphon k) (hk 
     let φe : Fin k ↪ Fin n :=
       ((Fintype.equivFinOfCardEq ((Fintype.card_coe e).trans he)).symm.toEmbedding).trans
         ⟨Subtype.val, Subtype.val_injective⟩
-    have hB_le : ∀ B : ProperSubIdx k, #(B.1.map φe) ≤ k := fun B ↦ by
+    have hB_le : ∀ B : ProperSubIdx k, #(B.val.map φe) ≤ k := fun B ↦ by
       rw [Finset.card_map]
-      have hle : #B.1 ≤ k := by
-        simpa using Finset.card_le_univ B.1
+      have hle : #B.val ≤ k := by
+        simpa using Finset.card_le_univ B.val
       exact hle
-    have hlow_eq : (fun B : ProperSubIdx k ↦ ω ⟨B.1.map φe, by simp [B.2.1], hB_le B⟩) =
-        fun B : ProperSubIdx k ↦ ω' ⟨B.1.map φe, by simp [B.2.1], hB_le B⟩ := by
+    have hlow_eq : (fun B : ProperSubIdx k ↦ ω ⟨B.val.map φe, by simp [B.property.1], hB_le B⟩) =
+        fun B : ProperSubIdx k ↦ ω' ⟨B.val.map φe, by simp [B.property.1], hB_le B⟩ := by
       funext B
-      refine hagree ⟨B.1.map φe, by simp [B.2.1], hB_le B⟩ fun hEq ↦ ?_
+      refine hagree ⟨B.val.map φe, by simp [B.property.1], hB_le B⟩ fun hEq ↦ ?_
       apply hnotSub
       rw [← congrArg Subtype.val hEq]
       intro v hv
       rcases Finset.mem_map.mp hv with ⟨i, _, rfl⟩
-      exact ((Fintype.equivFinOfCardEq ((Fintype.card_coe e).trans he)).symm i).2
+      exact ((Fintype.equivFinOfCardEq ((Fintype.card_coe e).trans he)).symm i).property
     rw [Hypergraphon.edgeEval_def, Hypergraphon.edgeEval_def, hagree _ htop_ne]
     have hrest_eq :
         restrictEdge e (Fintype.equivFinOfCardEq ((Fintype.card_coe e).trans he)).symm
-          (fun B ↦ ω ⟨B.1, B.2.1, by omega⟩) =
+          (fun B ↦ ω ⟨B.val, B.property.1, by omega⟩) =
         restrictEdge e (Fintype.equivFinOfCardEq ((Fintype.card_coe e).trans he)).symm
-          (fun B ↦ ω' ⟨B.1, B.2.1, by omega⟩) := by
+          (fun B ↦ ω' ⟨B.val, B.property.1, by omega⟩) := by
       ext B
       exact congrFun hlow_eq B
     rw [hrest_eq]
-  have hhom_eq : ∀ g : Fin r → Fin n, ¬ (S.1 ⊆ Finset.univ.image g) →
+  have hhom_eq : ∀ g : Fin r → Fin n, ¬ (S.val ⊆ Finset.univ.image g) →
       (F.IsHom H g ↔ F.IsHom H' g) := fun g hnotImg ↦ by
     simp only [isHom_iff]
     refine ⟨fun h e₀ he₀ ↦ ?_, fun h e₀ he₀ ↦ ?_⟩
     · have heH := h e₀ he₀
       have hcard : #(e₀.image g) = k := H.edge_card _ heH
-      have hnot : ¬ (S.1 ⊆ e₀.image g) := fun hsub ↦
+      have hnot : ¬ (S.val ⊆ e₀.image g) := fun hsub ↦
         hnotImg (hsub.trans (Finset.image_subset_image (Finset.subset_univ e₀)))
       exact (hedge_eq _ hcard hnot).mp heH
     · have heH' := h e₀ he₀
       have hcard : #(e₀.image g) = k := H'.edge_card _ heH'
-      have hnot : ¬ (S.1 ⊆ e₀.image g) := fun hsub ↦
+      have hnot : ¬ (S.val ⊆ e₀.image g) := fun hsub ↦
         hnotImg (hsub.trans (Finset.image_subset_image (Finset.subset_univ e₀)))
       exact (hedge_eq _ hcard hnot).mpr heH'
   let badMaps : Finset (Fin r → Fin n) :=
-    Finset.univ.filter fun g : Fin r → Fin n ↦ S.1 ⊆ Finset.univ.image g
+    Finset.univ.filter fun g : Fin r → Fin n ↦ S.val ⊆ Finset.univ.image g
   have hcount_le : ∀ (A B : UniformHypergraph k (Fin n)),
-      (∀ g : Fin r → Fin n, ¬ (S.1 ⊆ Finset.univ.image g) → (F.IsHom A g ↔ F.IsHom B g)) →
+      (∀ g : Fin r → Fin n, ¬ (S.val ⊆ Finset.univ.image g) → (F.IsHom A g ↔ F.IsHom B g)) →
       F.homCount A ≤ F.homCount B + #badMaps := fun A B hAB ↦ by
     simp only [homCount_def]
     refine le_trans (Finset.card_le_card (t :=
         (Finset.univ.filter (F.IsHom B)) ∪ badMaps) fun g hg ↦ ?_)
       (Finset.card_union_le _ _)
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hg
-    by_cases hbad : S.1 ⊆ Finset.univ.image g
+    by_cases hbad : S.val ⊆ Finset.univ.image g
     · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hbad⟩)
     · exact Finset.mem_union_left _
         (Finset.mem_filter.mpr ⟨Finset.mem_univ _, (hAB g hbad).mp hg⟩)
@@ -471,14 +477,14 @@ private lemma homDensity_sample_bounded_diff {k : ℕ} (W : Hypergraphon k) (hk 
     simp only [homDensity_def, Fintype.card_fin, Rat.cast_div, Rat.cast_natCast, Rat.cast_pow,
       ← sub_div, abs_div, abs_of_pos hpow_pos]
     exact div_le_div_of_nonneg_right hcount_diff hpow_pos.le
-  by_cases hjr : #S.1 ≤ r
+  by_cases hjr : #S.val ≤ r
   · simp only [hjr, ↓reduceIte]
-    set j := #S.1
-    have hj_pos : 1 ≤ j := S.2.1
-    let eS : Fin j ≃ S.1 := (Fintype.equivFinOfCardEq (Fintype.card_coe S.1)).symm
+    set j := #S.val
+    have hj_pos : 1 ≤ j := S.property.1
+    let eS : Fin j ≃ S.val := (Fintype.equivFinOfCardEq (Fintype.card_coe S.val)).symm
     let choosePre : (Fin r → Fin n) → (Fin j → Fin r) := fun g ↦
       if hg : g ∈ badMaps then
-        fun m ↦ (Finset.mem_image.mp ((Finset.mem_filter.mp hg).2 (eS m).2)).choose
+        fun m ↦ (Finset.mem_image.mp ((Finset.mem_filter.mp hg).2 (eS m).property)).choose
       else fun _ ↦ ⟨0, by omega⟩
     have hbad_card : #badMaps ≤ r ^ j * n ^ (r - j) := by
       rw [Finset.card_eq_sum_card_fiberwise (f := choosePre) (t := Finset.univ)
@@ -488,21 +494,22 @@ private lemma homDensity_sample_bounded_diff {k : ℕ} (W : Hypergraphon k) (hk 
         let fib := badMaps.filter fun g ↦ choosePre g = τ
         by_cases hfib_emp : fib = ∅
         · simp [fib, hfib_emp]
-        · obtain ⟨g₀, hg₀⟩ := Finset.nonempty_iff_ne_empty.mpr hfib_emp
+        · obtain ⟨g₀, hg₀⟩ := Finset.ne_empty_iff_nonempty.mp hfib_emp
           have hg₀_bad : g₀ ∈ badMaps := (Finset.mem_filter.mp hg₀).1
           have hτ_eq : choosePre g₀ = τ := (Finset.mem_filter.mp hg₀).2
-          have hg₀_spec : ∀ m : Fin j, g₀ (τ m) = (eS m).1 := fun m ↦ by
+          have hg₀_spec : ∀ m : Fin j, g₀ (τ m) = (eS m).val := fun m ↦ by
             rw [← hτ_eq]
             simp only [choosePre, hg₀_bad, ↓reduceDIte]
-            exact (Finset.mem_image.mp ((Finset.mem_filter.mp hg₀_bad).2 (eS m).2)).choose_spec.2
+            exact (Finset.mem_image.mp
+              ((Finset.mem_filter.mp hg₀_bad).2 (eS m).property)).choose_spec.2
           have hτ_inj : Function.Injective τ := fun m₁ m₂ hEq ↦ by
-            have h1 : (eS m₁).1 = (eS m₂).1 := by
+            have h1 : (eS m₁).val = (eS m₂).val := by
               rw [← hg₀_spec m₁, ← hg₀_spec m₂, hEq]
             exact eS.injective (Subtype.ext h1)
           let restIdx : Finset (Fin r) := Finset.univ \ Finset.univ.image τ
           have hrest_card : #restIdx = r - j := by
             simp [restIdx, Finset.card_sdiff, Finset.card_image_of_injective _ hτ_inj]
-          let restMap : (Fin r → Fin n) → (restIdx → Fin n) := fun g u ↦ g u.1
+          let restMap : (Fin r → Fin n) → (restIdx → Fin n) := fun g u ↦ g u.val
           have hinjOn : Set.InjOn restMap (fib : Set (Fin r → Fin n)) := by
             intro g₁ hg₁ g₂ hg₂ hEq
             have hg₁_bad : g₁ ∈ badMaps := (Finset.mem_filter.mp hg₁).1
@@ -512,16 +519,16 @@ private lemma homDensity_sample_bounded_diff {k : ℕ} (W : Hypergraphon k) (hk 
             funext i
             by_cases hi : i ∈ Finset.univ.image τ
             · rcases Finset.mem_image.mp hi with ⟨m, _, rfl⟩
-              have h1 : g₁ (τ m) = (eS m).1 := by
+              have h1 : g₁ (τ m) = (eS m).val := by
                 rw [← hg₁_tau]
                 simp only [choosePre, hg₁_bad, ↓reduceDIte]
                 exact (Finset.mem_image.mp
-                  ((Finset.mem_filter.mp hg₁_bad).2 (eS m).2)).choose_spec.2
-              have h2 : g₂ (τ m) = (eS m).1 := by
+                  ((Finset.mem_filter.mp hg₁_bad).2 (eS m).property)).choose_spec.2
+              have h2 : g₂ (τ m) = (eS m).val := by
                 rw [← hg₂_tau]
                 simp only [choosePre, hg₂_bad, ↓reduceDIte]
                 exact (Finset.mem_image.mp
-                  ((Finset.mem_filter.mp hg₂_bad).2 (eS m).2)).choose_spec.2
+                  ((Finset.mem_filter.mp hg₂_bad).2 (eS m).property)).choose_spec.2
               rw [h1, h2]
             · have hui : i ∈ restIdx := Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hi⟩
               exact congrFun hEq ⟨i, hui⟩
@@ -548,9 +555,9 @@ private lemma homDensity_sample_bounded_diff {k : ℕ} (W : Hypergraphon k) (hk 
   · simp only [hjr, ↓reduceIte]
     have hemp : badMaps = ∅ := by
       refine Finset.eq_empty_of_forall_notMem fun g hg ↦ ?_
-      have hsub : S.1 ⊆ Finset.univ.image g := (Finset.mem_filter.mp hg).2
-      have hcard : #S.1 ≤ r := by
-        calc #S.1 ≤ #(Finset.univ.image g) := Finset.card_le_card hsub
+      have hsub : S.val ⊆ Finset.univ.image g := (Finset.mem_filter.mp hg).2
+      have hcard : #S.val ≤ r := by
+        calc #S.val ≤ #(Finset.univ.image g) := Finset.card_le_card hsub
           _ ≤ #(Finset.univ : Finset (Fin r)) := Finset.card_image_le
           _ = r := by simp
       exact hjr hcard
@@ -559,26 +566,26 @@ private lemma homDensity_sample_bounded_diff {k : ℕ} (W : Hypergraphon k) (hk 
 
 private lemma sum_sq_bounded_diff_le {k r n : ℕ} (_hk : 1 ≤ k) (hn : 1 ≤ n) :
     (∑ S : BoundedSubIdx (Fin n) k,
-        (if #S.1 ≤ r then ((r : ℝ) ^ (#S.1)) / ((n : ℝ) ^ (#S.1)) else 0) ^ 2) ≤
+        (if #S.val ≤ r then ((r : ℝ) ^ (#S.val)) / ((n : ℝ) ^ (#S.val)) else 0) ^ 2) ≤
       (k : ℝ) * ((r + 1 : ℝ) ^ (2 * k)) / (n : ℝ) := by
   let c : BoundedSubIdx (Fin n) k → ℝ := fun S ↦
-    if #S.1 ≤ r then ((r : ℝ) ^ (#S.1)) / ((n : ℝ) ^ (#S.1)) else 0
+    if #S.val ≤ r then ((r : ℝ) ^ (#S.val)) / ((n : ℝ) ^ (#S.val)) else 0
   have hgroup : (∑ S : BoundedSubIdx (Fin n) k, c S ^ 2) =
-      ∑ j ∈ Finset.Icc 1 k, ∑ S ∈ Finset.univ.filter (fun S : BoundedSubIdx (Fin n) k ↦ #S.1 = j),
+      ∑ j ∈ Finset.Icc 1 k, ∑ S ∈ Finset.univ.filter (fun S : BoundedSubIdx (Fin n) k ↦ #S.val = j),
         c S ^ 2 := by
-    rw [← Finset.sum_fiberwise_of_maps_to (g := fun S : BoundedSubIdx (Fin n) k ↦ #S.1)
-      (t := Finset.Icc 1 k) (fun S _ ↦ Finset.mem_Icc.mpr ⟨S.2.1, S.2.2⟩)]
+    rw [← Finset.sum_fiberwise_of_maps_to (g := fun S : BoundedSubIdx (Fin n) k ↦ #S.val)
+      (t := Finset.Icc 1 k) (fun S _ ↦ Finset.mem_Icc.mpr ⟨S.property.1, S.property.2⟩)]
   rw [hgroup]
   have hlayer_le : ∀ j ∈ Finset.Icc 1 k,
-      (∑ S ∈ Finset.univ.filter (fun S : BoundedSubIdx (Fin n) k ↦ #S.1 = j), c S ^ 2) ≤
+      (∑ S ∈ Finset.univ.filter (fun S : BoundedSubIdx (Fin n) k ↦ #S.val = j), c S ^ 2) ≤
         ((r + 1 : ℝ) ^ (2 * k)) / (n : ℝ) := fun j hj ↦ by
     rcases Finset.mem_Icc.mp hj with ⟨hj1, hjk⟩
-    let fibJ := Finset.univ.filter (fun S : BoundedSubIdx (Fin n) k ↦ #S.1 = j)
+    let fibJ := Finset.univ.filter (fun S : BoundedSubIdx (Fin n) k ↦ #S.val = j)
     have hfib_card : #fibJ ≤ n ^ j := by
       have hle_choose : #fibJ ≤ n.choose j := by
         conv_rhs =>
           rw [← Fintype.card_fin n, ← Finset.card_univ, ← Finset.card_powersetCard]
-        refine Finset.card_le_card_of_injOn (fun S ↦ S.1)
+        refine Finset.card_le_card_of_injOn (fun S ↦ S.val)
           (fun S hS ↦ Finset.mem_powersetCard.mpr
             ⟨Finset.subset_univ _, (Finset.mem_filter.mp hS).2⟩)
           (fun _ _ _ _ h ↦ Subtype.ext h)
@@ -591,7 +598,7 @@ private lemma sum_sq_bounded_diff_le {k r n : ℕ} (_hk : 1 ≤ k) (hn : 1 ≤ n
       exact hle_choose.trans hchoose_pow
     have hterm_le : ∀ S ∈ fibJ, c S ^ 2 ≤ ((r + 1 : ℝ) ^ (2 * j)) / ((n : ℝ) ^ (2 * j)) :=
       fun S hS ↦ by
-        have hSj : #S.1 = j := (Finset.mem_filter.mp hS).2
+        have hSj : #S.val = j := (Finset.mem_filter.mp hS).2
         have hc_nn : 0 ≤ c S := by
           dsimp only [c]; split_ifs <;> positivity
         have hc_le : c S ≤ ((r + 1 : ℝ) ^ j) / ((n : ℝ) ^ j) := by
@@ -626,7 +633,7 @@ private lemma sum_sq_bounded_diff_le {k r n : ℕ} (_hk : 1 ≤ k) (hn : 1 ≤ n
             simpa using pow_le_pow_right₀ (by exact_mod_cast hn : (1 : ℝ) ≤ (n : ℝ)) hj1
           exact div_le_div₀ (by positivity) hnum (by positivity) hden
   calc ∑ j ∈ Finset.Icc 1 k,
-        ∑ S ∈ Finset.univ.filter (fun S : BoundedSubIdx (Fin n) k ↦ #S.1 = j), c S ^ 2
+        ∑ S ∈ Finset.univ.filter (fun S : BoundedSubIdx (Fin n) k ↦ #S.val = j), c S ^ 2
       ≤ ∑ _j ∈ Finset.Icc 1 k, ((r + 1 : ℝ) ^ (2 * k)) / (n : ℝ) :=
         Finset.sum_le_sum hlayer_le
     _ = (k : ℝ) * ((r + 1 : ℝ) ^ (2 * k)) / (n : ℝ) := by
@@ -671,7 +678,7 @@ theorem prob_abs_homDensity_sample_sub_ge_le {k : ℕ} (W : Hypergraphon k) (hk 
   let f : SampleSpace k n → ℝ := fun ω ↦ ((F.homDensity (sampleHypergraph W hk n ω) : ℝ))
   let I : ℝ := ∫ ω, f ω ∂sampleMeasure k n
   let c : BoundedSubIdx (Fin n) k → ℝ := fun S ↦
-    if #S.1 ≤ r then ((r : ℝ) ^ (#S.1)) / ((n : ℝ) ^ (#S.1)) else 0
+    if #S.val ≤ r then ((r : ℝ) ^ (#S.val)) / ((n : ℝ) ^ (#S.val)) else 0
   let v : ℝ≥0 := ∑ S, (c S).toNNReal ^ 2 / 4
   have hc_nn : ∀ S, 0 ≤ c S := fun S ↦ by dsimp only [c]; split_ifs <;> positivity
   have hsubg : HasSubgaussianMGF (fun ω ↦ f ω - I) v (sampleMeasure k n) :=
@@ -798,7 +805,7 @@ theorem ae_tendsto_homDensity_sample {k : ℕ} (W : Hypergraphon k) (hk : 1 ≤ 
             (n : ℝ) * (-α) := by
           dsimp only [α]
           ring
-        rw [hexp_eq, ← Real.exp_nat_mul]
+        rw [hexp_eq, ← Real.exp_natCast_mul]
       · exact le_rfl
     have hsum_ne_top : (∑' n, μ (S n)) ≠ ∞ := by
       have hfin : ∀ n, μ (S n) ≠ ∞ := fun n ↦ measure_ne_top μ (S n)

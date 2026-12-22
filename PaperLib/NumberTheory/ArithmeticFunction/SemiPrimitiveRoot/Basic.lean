@@ -58,6 +58,8 @@ via the cyclicity of the subgroup of squares modulo odd prime factors of `n`.
   **33**(2), 181–186 (2011).
 - K.-S. Lee, M. Kwon, and G. Shin, *Multiplicative groups of integers with semi-primitive roots
   modulo `n`*, Commun. Korean Math. Soc. **28**(1), 71–77 (2013).
+* Bianca Sosnovski, *Semi-primitive roots and the discrete logarithm module $2^k$*,
+  arXiv:2211.09163 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

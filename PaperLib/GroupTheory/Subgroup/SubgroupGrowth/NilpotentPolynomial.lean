@@ -134,7 +134,7 @@ theorem CentralCyclicSeries.sub_mono {G : Type*} [Group G] {r : ℕ}
     have heq : a = b := Fin.ext (by omega)
     rw [heq]
   | succ n ih =>
-    let b' : Fin r := ⟨b.1 - 1, by omega⟩
+    let b' : Fin r := ⟨b.val - 1, by omega⟩
     have hb'_succ : b'.succ = b := Fin.ext (by dsimp [b']; omega)
     have hab' : a ≤ b'.castSucc := by rw [Fin.le_def]; dsimp [b']; omega
     exact (ih hab' (by dsimp [b']; omega)).trans (hb'_succ ▸ C.mono b')
@@ -173,7 +173,7 @@ theorem CentralCyclicSeries.exists_collectedProd {G : Type*} [Group G] {r : ℕ}
     (C : CentralCyclicSeries G r) (x : G) :
     ∃ c : Fin r → ℤ, x = collectedProd C.gen c := by
   suffices h : ∀ (k : ℕ) (hk : k ≤ r) (x : G), x ∈ C.sub ⟨k, Nat.lt_succ_of_le hk⟩ →
-      ∃ c : Fin r → ℤ, (∀ j : Fin r, k ≤ j.1 → c j = 0) ∧ x = collectedProd C.gen c by
+      ∃ c : Fin r → ℤ, (∀ j : Fin r, k ≤ j.val → c j = 0) ∧ x = collectedProd C.gen c by
     have hx : x ∈ C.sub (Fin.last r) := by rw [C.top_eq]; trivial
     obtain ⟨c, _, hc⟩ := h r le_rfl x hx
     exact ⟨c, hc⟩
@@ -195,19 +195,19 @@ theorem CentralCyclicSeries.exists_collectedProd {G : Type*} [Group G] {r : ℕ}
     obtain ⟨c, hc0, hcu⟩ := ih (Nat.le_of_succ_le hk) u hu
     refine ⟨Function.update c j t, fun i hi ↦ ?_, ?_⟩
     · have hne : i ≠ j := by
-        intro heq; have hval : i.1 = j.1 := congrArg Fin.val heq; dsimp [j] at hval; omega
+        intro heq; have hval : i.val = j.val := congrArg Fin.val heq; dsimp [j] at hval; omega
       rw [Function.update_of_ne hne]
       exact hc0 i (Nat.le_of_succ_le hi)
     · rw [hcu]
       simp only [collectedProd]
       have hsplit : ∀ (f : Fin r → G),
           (List.ofFn f).prod =
-            (List.ofFn fun i : Fin k ↦ f ⟨i.1, lt_trans i.2 hk⟩).prod * f j *
-              (List.ofFn fun i : Fin (r - (k + 1)) ↦ f ⟨k + 1 + i.1, by omega⟩).prod := by
+            (List.ofFn fun i : Fin k ↦ f ⟨i.val, lt_trans i.isLt hk⟩).prod * f j *
+              (List.ofFn fun i : Fin (r - (k + 1)) ↦ f ⟨k + 1 + i.val, by omega⟩).prod := by
         intro f
-        let L1 := List.ofFn fun i : Fin k ↦ f ⟨i.1, lt_trans i.2 hk⟩
+        let L1 := List.ofFn fun i : Fin k ↦ f ⟨i.val, lt_trans i.isLt hk⟩
         let L2 := [f j]
-        let L3 := List.ofFn fun i : Fin (r - (k + 1)) ↦ f ⟨k + 1 + i.1, by omega⟩
+        let L3 := List.ofFn fun i : Fin (r - (k + 1)) ↦ f ⟨k + 1 + i.val, by omega⟩
         have heq : List.ofFn f = L1 ++ L2 ++ L3 := by
           refine List.ext_getElem (by simp [L1, L2, L3]; omega) fun n hn1 hn2 ↦ ?_
           simp only [List.getElem_ofFn, List.append_assoc]
@@ -229,26 +229,28 @@ theorem CentralCyclicSeries.exists_collectedProd {G : Type*} [Group G] {r : ℕ}
         simp [L1, L2, L3]
       rw [hsplit (fun i ↦ C.gen i ^ c i), hsplit (fun i ↦ C.gen i ^ Function.update c j t i)]
       have hL1 :
-          (List.ofFn fun i : Fin k ↦ C.gen ⟨i.1, lt_trans i.2 hk⟩ ^ c ⟨i.1, lt_trans i.2 hk⟩) =
           (List.ofFn fun i : Fin k ↦
-            C.gen ⟨i.1, lt_trans i.2 hk⟩ ^ Function.update c j t ⟨i.1, lt_trans i.2 hk⟩) := by
+            C.gen ⟨i.val, lt_trans i.isLt hk⟩ ^ c ⟨i.val, lt_trans i.isLt hk⟩) =
+          (List.ofFn fun i : Fin k ↦
+            C.gen ⟨i.val, lt_trans i.isLt hk⟩ ^
+              Function.update c j t ⟨i.val, lt_trans i.isLt hk⟩) := by
         refine List.ofFn_inj.mpr (funext fun i ↦ ?_)
-        have hne : (⟨i.1, lt_trans i.2 hk⟩ : Fin r) ≠ j := by
+        have hne : (⟨i.val, lt_trans i.isLt hk⟩ : Fin r) ≠ j := by
           intro h; have := congrArg Fin.val h; dsimp [j] at this; omega
         rw [Function.update_of_ne hne]
       have hL3a :
           (List.ofFn fun i : Fin (r - (k + 1)) ↦
-            C.gen ⟨k + 1 + i.1, by omega⟩ ^ c ⟨k + 1 + i.1, by omega⟩).prod = 1 := by
+            C.gen ⟨k + 1 + i.val, by omega⟩ ^ c ⟨k + 1 + i.val, by omega⟩).prod = 1 := by
         refine List.prod_eq_one fun g hg ↦ ?_
         obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hg
         rw [hc0 _ (by dsimp; omega), zpow_zero]
       have hL3b :
           (List.ofFn fun i : Fin (r - (k + 1)) ↦
-            C.gen ⟨k + 1 + i.1, by omega⟩ ^
-              Function.update c j t ⟨k + 1 + i.1, by omega⟩).prod = 1 := by
+            C.gen ⟨k + 1 + i.val, by omega⟩ ^
+              Function.update c j t ⟨k + 1 + i.val, by omega⟩).prod = 1 := by
         refine List.prod_eq_one fun g hg ↦ ?_
         obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hg
-        have hne : (⟨k + 1 + i.1, by omega⟩ : Fin r) ≠ j := by
+        have hne : (⟨k + 1 + i.val, by omega⟩ : Fin r) ≠ j := by
           intro h; have := congrArg Fin.val h; dsimp [j] at this; omega
         rw [Function.update_of_ne hne, hc0 _ (by dsimp; omega), zpow_zero]
       rw [hL1, hL3a, hL3b, hc0 j le_rfl, Function.update_self, zpow_zero, mul_one, mul_one, mul_one]
@@ -321,12 +323,13 @@ private theorem isSeriesCentralAut_restrict {G : Type*} [Group G] {k : ℕ}
       (∀ x, (β x : G) = α x) ∧ IsSeriesCentralAut C.truncate β := by
   let H' := C.sub (Fin.last k).castSucc
   let β : H' ≃* H' :=
-    { toFun := fun x ↦ ⟨α x, (hα.1 (Fin.last k).castSucc x.1 x.2).1⟩
-      invFun := fun x ↦ ⟨α.symm x, (hα.1 (Fin.last k).castSucc x.1 x.2).2⟩
-      left_inv := fun x ↦ Subtype.ext (α.symm_apply_apply x.1)
-      right_inv := fun x ↦ Subtype.ext (α.apply_symm_apply x.1)
-      map_mul' := fun x y ↦ Subtype.ext (map_mul α x.1 y.1) }
-  exact ⟨β, fun _ ↦ rfl, fun j x hx ↦ hα.1 j.castSucc x.1 hx, fun j x hx ↦ hα.2 j.castSucc x.1 hx⟩
+    { toFun := fun x ↦ ⟨α x, (hα.1 (Fin.last k).castSucc x.val x.property).1⟩
+      invFun := fun x ↦ ⟨α.symm x, (hα.1 (Fin.last k).castSucc x.val x.property).2⟩
+      left_inv := fun x ↦ Subtype.ext (α.symm_apply_apply x.val)
+      right_inv := fun x ↦ Subtype.ext (α.apply_symm_apply x.val)
+      map_mul' := fun x y ↦ Subtype.ext (map_mul α x.val y.val) }
+  exact ⟨β, fun _ ↦ rfl, fun j x hx ↦ hα.1 j.castSucc x.val hx, fun j x hx ↦ hα.2 j.castSucc x.val
+      hx⟩
 
 private theorem aut_zpow_restrict {G : Type*} [Group G] {H : Subgroup G}
     (α : G ≃* G) (β : H ≃* H) (hβ : ∀ x : H, (β x : G) = α x) (z : ℤ) (x : H) :
@@ -695,15 +698,15 @@ theorem centralCyclicSeries_peel.{u} {r : ℕ} :
     ∀ {G : Type u} [Group G] (C : CentralCyclicSeries G r) (t : Fin (r + 1)) {d : ℕ} {f : ℤ → G},
       HasPolyNormalForm C.gen d (fun a : Fin 1 → ℤ ↦ f (a 0)) →
       (∀ z : ℤ, f z ∈ C.sub t) →
-      ∃ P : Fin t.1 → ℤ → ℤ,
-        (∀ j : Fin t.1,
-          IsMvRatPolyDeg (centralPeelDeg r t.1 d) (fun a : Fin 1 → ℤ ↦ P j (a 0))) ∧
-        ∀ z : ℤ, f z = (List.ofFn fun j : Fin t.1 ↦
-          C.gen ⟨j.1, lt_of_lt_of_le j.2 (Nat.le_of_lt_succ t.2)⟩ ^ P j z).prod := by
+      ∃ P : Fin t.val → ℤ → ℤ,
+        (∀ j : Fin t.val,
+          IsMvRatPolyDeg (centralPeelDeg r t.val d) (fun a : Fin 1 → ℤ ↦ P j (a 0))) ∧
+        ∀ z : ℤ, f z = (List.ofFn fun j : Fin t.val ↦
+          C.gen ⟨j.val, lt_of_lt_of_le j.isLt (Nat.le_of_lt_succ t.isLt)⟩ ^ P j z).prod := by
   induction r with
   | zero =>
     intro G _ C t d f _ hmem
-    have ht0 : t.1 = 0 := Nat.lt_one_iff.mp t.2
+    have ht0 : t.val = 0 := Nat.lt_one_iff.mp t.isLt
     refine ⟨fun j ↦ Fin.elim0 (ht0 ▸ j), fun j ↦ Fin.elim0 (ht0 ▸ j), fun z ↦ ?_⟩
     have ht : t = 0 := Fin.ext ht0
     have hz : f z ∈ (⊥ : Subgroup G) := C.bot_eq ▸ ht ▸ hmem z
@@ -713,7 +716,7 @@ theorem centralCyclicSeries_peel.{u} {r : ℕ} :
     by_cases ht_last : t = Fin.last (k + 1)
     · subst ht_last
       obtain ⟨P, hP, hPf⟩ := hf
-      have hdeg : centralPeelDeg (k + 1) (Fin.last (k + 1)).1 d = d := by
+      have hdeg : centralPeelDeg (k + 1) (Fin.last (k + 1)).val d = d := by
         simp [centralPeelDeg]
       rw [hdeg]
       refine ⟨fun j z ↦ P j (fun _ ↦ z), fun j ↦ ?_, fun z ↦ ?_⟩
@@ -722,9 +725,9 @@ theorem centralCyclicSeries_peel.{u} {r : ℕ} :
         rw [hfun]
         exact hP j
       · simpa [collectedProd] using hPf (fun _ ↦ z)
-    · have ht_ne : t.1 ≠ k + 1 := fun h ↦ ht_last (Fin.ext h)
-      have ht_lt : t.1 ≤ k := by have := t.2; omega
-      let t' : Fin (k + 1) := ⟨t.1, Nat.lt_succ_of_le ht_lt⟩
+    · have ht_ne : t.val ≠ k + 1 := fun h ↦ ht_last (Fin.ext h)
+      have ht_lt : t.val ≤ k := by have := t.isLt; omega
+      let t' : Fin (k + 1) := ⟨t.val, Nat.lt_succ_of_le ht_lt⟩
       have ht_cast : t'.castSucc = t := Fin.ext rfl
       have hle_H' : C.sub t ≤ C.sub (Fin.last k).castSucc :=
         C.sub_mono (Fin.le_def.mpr (by dsimp; omega))
@@ -742,7 +745,7 @@ theorem centralCyclicSeries_peel.{u} {r : ℕ} :
         have h2 : (u' (fun _ ↦ z) : G)⁻¹ * f z = x ^ P (Fin.last k) (fun _ ↦ z) := by
           rw [h1]; group
         rw [← h2]
-        exact H'.mul_mem (H'.inv_mem (u' (fun _ ↦ z)).2) (hf_H' z)
+        exact H'.mul_mem (H'.inv_mem (u' (fun _ ↦ z)).property) (hf_H' z)
       have : H'.Normal := C.normal (Fin.last k).castSucc
       let qx : G ⧸ H' := QuotientGroup.mk x
       let m : ℕ := orderOf qx
@@ -816,8 +819,8 @@ theorem centralCyclicSeries_peel.{u} {r : ℕ} :
           exact h1.symm
         rwa [hfeq] at hmul
       have hdeg :
-          centralPeelDeg (k + 1) t.1 d =
-            centralPeelDeg k t'.1 (centralMulDeg k d (centralProdDeg k 0 * d)) := by
+          centralPeelDeg (k + 1) t.val d =
+            centralPeelDeg k t'.val (centralMulDeg k d (centralProdDeg k 0 * d)) := by
         simp [centralPeelDeg, ht_ne, t']
       rw [hdeg]
       obtain ⟨P', hP', hf'eq⟩ := ih C.truncate t' hf'_poly (fun z ↦ by
@@ -825,7 +828,7 @@ theorem centralCyclicSeries_peel.{u} {r : ℕ} :
         rw [ht_cast]; exact hmem z)
       refine ⟨P', hP', fun z ↦ ?_⟩
       have h1 := congrArg (Subtype.val : H' → G) (hf'eq z)
-      change f z = H'.subtype (List.ofFn fun j : Fin t'.1 ↦ _).prod at h1
+      change f z = H'.subtype (List.ofFn fun j : Fin t'.val ↦ _).prod at h1
       rw [map_list_prod] at h1
       simpa [CentralCyclicSeries.truncate, List.map_ofFn, Function.comp_def] using h1
 
@@ -941,19 +944,19 @@ theorem centralCyclicSeries_wordProd_delta_eq_one.{u} {H : Type u} [Group H] {r 
       rw [centralWordProdDeg, ← hfeq]
       exact hmul
   obtain ⟨P, hP, hPeq⟩ := centralCyclicSeries_peel.{u} C t (hf_poly y) hmem
-  have hD_le : centralPeelDeg r t.1 (centralWordProdDeg r L) ≤ centralPolyDeltaBound r L := by
+  have hD_le : centralPeelDeg r t.val (centralWordProdDeg r L) ≤ centralPolyDeltaBound r L := by
     refine Finset.le_sup (f := fun s ↦ centralPeelDeg r s (centralWordProdDeg r L)) ?_
     rw [Finset.mem_range]
-    exact t.2
-  have he_mem : ∀ j : Fin t.1,
-      C.gen ⟨j.1, lt_of_lt_of_le j.2 (Nat.le_of_lt_succ t.2)⟩ ∈ C.sub t := fun j ↦
+    exact t.isLt
+  have he_mem : ∀ j : Fin t.val,
+      C.gen ⟨j.val, lt_of_lt_of_le j.isLt (Nat.le_of_lt_succ t.isLt)⟩ ∈ C.sub t := fun j ↦
     C.sub_mono (Fin.le_def.mpr (by dsimp; omega))
-      (C.gen_mem ⟨j.1, lt_of_lt_of_le j.2 (Nat.le_of_lt_succ t.2)⟩)
+      (C.gen_mem ⟨j.val, lt_of_lt_of_le j.isLt (Nat.le_of_lt_succ t.isLt)⟩)
   funext z
   have hfun :
       (fun m : ℤ ↦ (List.ofFn fun i : Fin L ↦ y i ^ m).prod) =
-        fun m : ℤ ↦ (List.ofFn fun j : Fin t.1 ↦
-          C.gen ⟨j.1, lt_of_lt_of_le j.2 (Nat.le_of_lt_succ t.2)⟩ ^ P j m).prod :=
+        fun m : ℤ ↦ (List.ofFn fun j : Fin t.val ↦
+          C.gen ⟨j.val, lt_of_lt_of_le j.isLt (Nat.le_of_lt_succ t.isLt)⟩ ^ P j m).prod :=
     funext hPeq
   rw [hfun, groupDelta_iterate_prod_abelian hcomm _ he_mem]
   refine List.prod_eq_one fun g hg ↦ ?_
@@ -1110,14 +1113,14 @@ theorem centralCyclicSeries_wordProd_delta_eq_one_full.{u} {H : Type u} [Group H
       have hπf : ∀ m : ℤ, π (f m) = π (C.gen ⟨k, hk⟩) ^ P (Fin.last k) m := fun m ↦ by
         rw [hPeq m, List.ofFn_succ', List.prod_concat, map_mul, map_zpow]
         have hpref : (List.ofFn fun j : Fin k ↦
-            C.gen ⟨j.castSucc.1, lt_of_lt_of_le j.castSucc.2 (Nat.le_of_lt_succ t.2)⟩ ^
+            C.gen ⟨j.castSucc.val, lt_of_lt_of_le j.castSucc.isLt (Nat.le_of_lt_succ t.isLt)⟩ ^
               P j.castSucc m).prod ∈ C.sub t₀ := by
           refine (C.sub t₀).list_prod_mem fun g hg ↦ ?_
           obtain ⟨j, rfl⟩ := List.mem_ofFn.mp hg
           refine (C.sub t₀).zpow_mem ?_ _
           exact C.sub_mono (Fin.le_def.mpr (by dsimp [t₀]; omega)) (C.gen_mem _)
         have h1 : π (List.ofFn fun j : Fin k ↦
-            C.gen ⟨j.castSucc.1, lt_of_lt_of_le j.castSucc.2 (Nat.le_of_lt_succ t.2)⟩ ^
+            C.gen ⟨j.castSucc.val, lt_of_lt_of_le j.castSucc.isLt (Nat.le_of_lt_succ t.isLt)⟩ ^
               P j.castSucc m).prod = 1 :=
           (QuotientGroup.eq_one_iff _).mpr hpref
         rw [h1, one_mul]; rfl
@@ -1268,7 +1271,7 @@ theorem PartialCentralCyclicSeries.exists_extendList {G : Type*} [Group G] {r : 
     {M : Subgroup G} (P : PartialCentralCyclicSeries G r M) (L : List G)
     (hL : ∀ g ∈ L, ∀ x : G, ⁅g, x⁆ ∈ M) :
     ∃ P' : PartialCentralCyclicSeries G (r + L.length) (M ⊔ Subgroup.closure {g | g ∈ L}),
-      ∀ i : Fin (r + 1), P'.sub ⟨i.1, by omega⟩ = P.sub i := by
+      ∀ i : Fin (r + 1), P'.sub ⟨i.val, by omega⟩ = P.sub i := by
   induction L generalizing r M with
   | nil =>
     have hbot : M ⊔ Subgroup.closure {g : G | g ∈ ([] : List G)} = M := by simp
@@ -1298,7 +1301,7 @@ theorem PartialCentralCyclicSeries.exists_extendList {G : Type*} [Group G] {r : 
           (hn ▸ hN ▸ R).sub ⟨k, hk₂⟩ = R.sub ⟨k, hk₁⟩ := by
       rintro n₁ _ N₁ _ rfl rfl R k hk₁ hk₂; rfl
     refine ⟨hlen ▸ hsub ▸ P2, fun i ↦ ?_⟩
-    rw [hcast hlen hsub P2 i.1 (by omega) (by omega)]
+    rw [hcast hlen hsub P2 i.val (by omega) (by omega)]
     have h1 := hP2 i.castSucc
     have hsnoc : (P.snoc a ha).sub i.castSucc = P.sub i := by
       simp [PartialCentralCyclicSeries.snoc]
@@ -1334,14 +1337,14 @@ theorem exists_centralCyclicSeries_through {H : Type*} [Group H] [Group.FG H]
       ∀ {r : ℕ} {M : Subgroup H} (P : PartialCentralCyclicSeries H r M) (K : Subgroup H)
         (hK : ∀ g ∈ K, ∀ x : H, ⁅g, x⁆ ∈ M),
         ∃ (r' : ℕ) (hr : r ≤ r') (P' : PartialCentralCyclicSeries H r' (M ⊔ K)),
-          ∀ i : Fin (r + 1), P'.sub ⟨i.1, by omega⟩ = P.sub i := by
+          ∀ i : Fin (r + 1), P'.sub ⟨i.val, by omega⟩ = P.sub i := by
     intro r M P K hK
     obtain ⟨_, s, _, hs⟩ := Group.fg_iff'.mp (hfg_sub K)
     let L : List H := s.toList.map Subtype.val
     have hL : ∀ g ∈ L, ∀ x : H, ⁅g, x⁆ ∈ M := by
       intro g hg x
       obtain ⟨y, _, rfl⟩ := List.mem_map.mp hg
-      exact hK y.1 y.2 x
+      exact hK y.val y.property x
     have hclos : Subgroup.closure {g | g ∈ L} = K := by
       have hset : {g : H | g ∈ L} = Subtype.val '' (s : Set K) := by
         ext x; simp [L]
@@ -1354,7 +1357,7 @@ theorem exists_centralCyclicSeries_through {H : Type*} [Group H] [Group.FG H]
     obtain ⟨P0, hP0⟩ := P.exists_extendList L hL
     have hMeq : M ⊔ Subgroup.closure {g | g ∈ L} = M ⊔ K := congrArg (M ⊔ ·) hclos
     refine ⟨r + L.length, Nat.le_add_right r L.length, hMeq ▸ P0, fun i ↦ ?_⟩
-    exact (hcastN hMeq P0 ⟨i.1, by omega⟩).trans (hP0 i)
+    exact (hcastN hMeq P0 ⟨i.val, by omega⟩).trans (hP0 i)
   have hphase1 :
       ∀ k : ℕ, ∃ (r : ℕ),
         Nonempty (PartialCentralCyclicSeries H r (A ⊓ Subgroup.upperCentralSeries H k)) := by

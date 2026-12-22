@@ -54,6 +54,11 @@ counterexamples, the Molloy–Reed theorem (2000, Theorem 1), and downstream int
   `TauCeti.UniformHypergraph.molloyReed_listChromaticIndex_le_psi`,
   `TauCeti.UniformHypergraph.molloyReed_exists_isEdgeMatching_card_ge`,
   `Hypergraph.molloyReed_listChromaticIndex_le`.
+
+## References
+
+* Anish Gupta, *A rate for the average vacancy of uniformly random matchings in linear
+  hypergraphs*, arXiv:2609.26133 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -637,8 +642,8 @@ theorem molloyReed_listChromaticIndex_le.{u} (k : ℕ) :
       exact hlin.inter_subsingleton ((hmap_mem f₁).mp hf₁) ((hmap_mem f₂).mp hf₂) hmap_ne
     have hnc := (Set.ncard_le_one (Finset.finite_toSet _)).mpr hss
     rwa [Set.ncard_coe_finset, Finset.card_map] at hnc
-  have hdeg_eq : ∀ v : ↥s, G.degree v = H.degree v.1 := fun v ↦ by
-    have himg : H.incEdges v.1 =
+  have hdeg_eq : ∀ v : ↥s, G.degree v = H.degree v.val := fun v ↦ by
+    have himg : H.incEdges v.val =
         (fun f : Finset ↥s ↦ ((f.map valEmb : Finset V) : Set V)) ''
           ((G.incEdges v : Finset (Finset ↥s)) : Set (Finset ↥s)) := by
       ext e
@@ -670,7 +675,7 @@ theorem molloyReed_listChromaticIndex_le.{u} (k : ℕ) :
     refine le_antisymm ?_ ?_
     · refine G.maxDegree_le_of_forall_degree_le fun v ↦ ?_
       rw [hdeg_eq v]
-      exact H.degree_le_maxDegree hV (hV.mem_toFinset.mp v.2)
+      exact H.degree_le_maxDegree hV (hV.mem_toFinset.mp v.property)
     · rw [maxDegree_def, hset]
       refine csSup_le (Finset.coe_nonempty.mpr (Finset.univ_nonempty.image G.degree)) fun d hd ↦ ?_
       rcases Finset.mem_image.mp (Finset.mem_coe.mp hd) with ⟨v, _, rfl⟩
@@ -682,12 +687,12 @@ theorem molloyReed_listChromaticIndex_le.{u} (k : ℕ) :
           ∀ e₁ e₂ : E(G.toHypergraph), G.toHypergraph.lineGraph.Adj e₁ e₂ ↔
             H.lineGraph.Adj (φ e₁) (φ e₂) := by
         let toH : E(G.toHypergraph) → E(H) := fun e ↦
-          let f := (G.edgesEquivToHypergraph.symm e).1
+          let f := (G.edgesEquivToHypergraph.symm e).val
           ⟨((f.map valEmb : Finset V) : Set V), (hmap_mem f).mp
-            (G.edgesEquivToHypergraph.symm e).2⟩
+            (G.edgesEquivToHypergraph.symm e).property⟩
         have htoH_inj : Function.Injective toH := fun e₁ e₂ hEq ↦ by
-          have hfEq : (G.edgesEquivToHypergraph.symm e₁).1 =
-              (G.edgesEquivToHypergraph.symm e₂).1 :=
+          have hfEq : (G.edgesEquivToHypergraph.symm e₁).val =
+              (G.edgesEquivToHypergraph.symm e₂).val :=
             (Finset.mapEmbedding valEmb).injective
               (Finset.coe_injective (congrArg Subtype.val hEq))
           exact G.edgesEquivToHypergraph.symm.injective (Subtype.ext hfEq)
@@ -700,11 +705,11 @@ theorem molloyReed_listChromaticIndex_le.{u} (k : ℕ) :
         rw [lineGraph_adj, lineGraph_adj]
         refine and_congr (φ.injective.ne_iff.symm) ?_
         have hcoe : ∀ e : E(G.toHypergraph), ((φ e : Set V)) =
-            (((G.edgesEquivToHypergraph.symm e).1.map valEmb : Finset V) : Set V) := fun _ ↦ rfl
+            (((G.edgesEquivToHypergraph.symm e).val.map valEmb : Finset V) : Set V) := fun _ ↦ rfl
         rw [hcoe e₁, hcoe e₂]
-        have heq₁ : (e₁ : Set ↥s) = ((G.edgesEquivToHypergraph.symm e₁).1 : Set ↥s) := by
+        have heq₁ : (e₁ : Set ↥s) = ((G.edgesEquivToHypergraph.symm e₁).val : Set ↥s) := by
           simp
-        have heq₂ : (e₂ : Set ↥s) = ((G.edgesEquivToHypergraph.symm e₂).1 : Set ↥s) := by
+        have heq₂ : (e₂ : Set ↥s) = ((G.edgesEquivToHypergraph.symm e₂).val : Set ↥s) := by
           simp
         rw [heq₁, heq₂]
         simp only [Finset.coe_map, valEmb, Function.Embedding.coeFn_mk,

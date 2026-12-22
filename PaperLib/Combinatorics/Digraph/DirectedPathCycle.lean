@@ -163,7 +163,7 @@ theorem IsDirectedPathFromTo.mono {D₁ D₂ : Digraph V} (hle : D₁ ≤ D₂) 
 path from `u.1` to `v.1` in `D`. -/
 theorem IsDirectedPathFromTo.map_subtypeVal {D : Digraph V} {S : Set V} {P : List S} {u v : S}
     (hP : (D.induce S).IsDirectedPathFromTo P u v) :
-    D.IsDirectedPathFromTo (P.map Subtype.val) u.1 v.1 :=
+    D.IsDirectedPathFromTo (P.map Subtype.val) u.val v.val :=
   ⟨hP.1.map_subtypeVal, by rw [List.head?_map, hP.2.1]; rfl,
     by rw [List.getLast?_map, hP.2.2]; rfl⟩
 

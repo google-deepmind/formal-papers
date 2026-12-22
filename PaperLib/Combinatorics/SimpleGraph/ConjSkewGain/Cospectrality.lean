@@ -64,6 +64,11 @@ graphs `(G, φ)`:
   `SimpleGraph.IsConjSkewGain.spectralRadius_hermitianAdjMatrix_eq_abs_iff`:
   real modulus matrix, irreducibility on connected nontrivial graphs, spectral-radius domination,
   and rigidity characterization `IsConjSkewBalanced φ ∨ IsConjSkewBalanced (-φ)`.
+
+## References
+
+* Shahul Hameed K, Ramakrishnan K O, Biju K, *Distance Matrices for Conjugate Skew Gain Graphs*,
+  arXiv:2307.05718 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -100,26 +105,26 @@ theorem hermitianAdjMatrix_pow_apply [Fintype V] [DecidableEq V]
     simp only [finsetWalkLength]
     rw [Finset.sum_biUnion]
     · have hmap : ∀ x : G.neighborSet u,
-          ∑ p ∈ (G.finsetWalkLength m x.1 v).map
-              ⟨fun p ↦ Walk.cons x.2 p, fun _ _ h ↦ (Walk.cons.inj h).2 |> eq_of_heq⟩,
+          ∑ p ∈ (G.finsetWalkLength m x.val v).map
+              ⟨fun p ↦ Walk.cons x.property p, fun _ _ h ↦ (Walk.cons.inj h).2 |> eq_of_heq⟩,
               walkGain φ p =
-            ∑ p ∈ G.finsetWalkLength m x.1 v, φ ⟨(u, x.1), x.2⟩ * walkGain φ p :=
+            ∑ p ∈ G.finsetWalkLength m x.val v, φ ⟨(u, x.val), x.property⟩ * walkGain φ p :=
         fun x ↦ by
           rw [Finset.sum_map]
           rfl
       rw [Finset.sum_congr rfl fun x _ ↦ hmap x]
       have hsub :
           (∑ x : G.neighborSet u,
-              ∑ p ∈ G.finsetWalkLength m x.1 v, φ ⟨(u, x.1), x.2⟩ * walkGain φ p) =
+              ∑ p ∈ G.finsetWalkLength m x.val v, φ ⟨(u, x.val), x.property⟩ * walkGain φ p) =
             ∑ w ∈ Finset.univ.filter (fun w ↦ G.Adj u w),
               G.hermitianAdjMatrix φ u w * ((G.hermitianAdjMatrix φ) ^ m) w v := by
-        refine Finset.sum_nbij (fun x : G.neighborSet u ↦ x.1)
-          (fun x _ ↦ Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2⟩))
+        refine Finset.sum_nbij (fun x : G.neighborSet u ↦ x.val)
+          (fun x _ ↦ Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.property⟩))
           (fun _ _ _ _ h ↦ Subtype.ext h)
           (fun w hw ↦ ⟨⟨w, (Finset.mem_filter.mp (Finset.mem_coe.mp hw)).2⟩,
             Finset.mem_coe.mpr (Finset.mem_univ _), rfl⟩)
           (fun x _ ↦ ?_)
-        rw [G.hermitianAdjMatrix_apply_of_adj φ x.2, ih x.1, Finset.mul_sum]
+        rw [G.hermitianAdjMatrix_apply_of_adj φ x.property, ih x.val, Finset.mul_sum]
       rw [hsub]
       symm
       refine Finset.sum_subset (Finset.filter_subset _ _) fun w _ hnot ↦ ?_
@@ -227,37 +232,37 @@ section Acyclicity
 private theorem isConjSkewDicycle_exists_isCycle {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} {c : Equiv.Perm V} (hc : G.IsConjSkewDicycle c) :
     ∃ (u : V) (w : G.Walk u u), w.IsCycle := by
-  have h3 : 3 ≤ #c.support := hc.three_le_card_support
-  obtain ⟨u, hu⟩ := Finset.card_pos.mp (by omega : 0 < #c.support)
-  let m : ℕ := #c.support - 3
-  have hm : m + 3 = #c.support := by omega
+  have h3 : 3 ≤ #c.supportFinset := hc.three_le_card_support
+  obtain ⟨u, hu⟩ := Finset.card_pos.mp (by omega : 0 < #c.supportFinset)
+  let m : ℕ := #c.supportFinset - 3
+  have hm : m + 3 = #c.supportFinset := by omega
   have hord : orderOf c = m + 3 := hc.isCycle.orderOf.trans hm.symm
   have hpow : c ^ (m + 3) = 1 := hord ▸ pow_orderOf_eq_one c
-  let f : Fin (m + 3) → V := fun i ↦ (c ^ i.1) u
+  let f : Fin (m + 3) → V := fun i ↦ (c ^ i.val) u
   have hf_inj : Function.Injective f := by
     intro i j hij
-    wlog hle : i.1 ≤ j.1 generalizing i j
+    wlog hle : i.val ≤ j.val generalizing i j
     · exact (this hij.symm (le_of_not_ge hle)).symm
-    have hpow_eq : c ^ (i.1 + (j.1 - i.1)) = c ^ j.1 := by rw [Nat.add_sub_of_le hle]
-    have hdiff : (c ^ (j.1 - i.1)) u = u := (c ^ i.1).injective <| by
-      have hij' : (c ^ j.1) u = (c ^ i.1) u := hij.symm
+    have hpow_eq : c ^ (i.val + (j.val - i.val)) = c ^ j.val := by rw [Nat.add_sub_of_le hle]
+    have hdiff : (c ^ (j.val - i.val)) u = u := (c ^ i.val).injective <| by
+      have hij' : (c ^ j.val) u = (c ^ i.val) u := hij.symm
       rw [← hpow_eq, pow_add, Equiv.Perm.mul_apply] at hij'
       exact hij'
-    have hdvd : orderOf c ∣ j.1 - i.1 := orderOf_dvd_of_pow_eq_one
-      ((hc.isCycle.pow_eq_one_iff' (Equiv.Perm.mem_support.mp hu)).mpr hdiff)
-    have hzero : j.1 - i.1 = 0 := Nat.eq_zero_of_dvd_of_lt (hord ▸ hdvd) (by omega)
+    have hdvd : orderOf c ∣ j.val - i.val := orderOf_dvd_of_pow_eq_one
+      ((hc.isCycle.pow_eq_one_iff' (Equiv.Perm.mem_supportFinset_iff.mp hu)).mpr hdiff)
+    have hzero : j.val - i.val = 0 := Nat.eq_zero_of_dvd_of_lt (hord ▸ hdvd) (by omega)
     exact Fin.ext (by omega)
   have hf_succ : ∀ i : Fin (m + 3), G.Adj (f i) (f (i + 1)) := fun i ↦ by
-    have hmem : f i ∈ c.support := Equiv.Perm.pow_apply_mem_support.mpr hu
+    have hmem : f i ∈ c.supportFinset := Equiv.Perm.pow_apply_mem_supportFinset.mpr hu
     have hadj := hc.adj_apply hmem
     have hnext : f (i + 1) = c (f i) := by
       dsimp [f]
-      have hval : (i + 1 : Fin (m + 3)).1 = (i.1 + 1) % (m + 3) := by
+      have hval : (i + 1 : Fin (m + 3)).val = (i.val + 1) % (m + 3) := by
         rw [Fin.val_add, Fin.val_one]
       rw [hval]
-      by_cases hlt : i.1 + 1 < m + 3
+      by_cases hlt : i.val + 1 < m + 3
       · rw [Nat.mod_eq_of_lt hlt, pow_succ', Equiv.Perm.coe_mul, Function.comp_apply]
-      · have hi : i.1 + 1 = m + 3 := by omega
+      · have hi : i.val + 1 = m + 3 := by omega
         rw [hi, Nat.mod_self, pow_zero, Equiv.Perm.coe_one, id_eq]
         conv_rhs =>
           rw [← Function.comp_apply (f := c), ← Equiv.Perm.coe_mul, ← pow_succ', hi, hpow,
@@ -698,7 +703,7 @@ theorem IsConjSkewGain.spectralRadius_hermitianAdjMatrix_le_abs
       fun h ↦ hz (funext fun i ↦ norm_eq_zero.mp (congrFun h i))
     have hle : ‖μ‖ ≤ r := Matrix.le_of_smul_le_mulVec (G.absAdjMatrix_nonneg φ) hv hAv.le
       hy_nonneg hy_ne (norm_smul_le_absAdjMatrix_mulVec_norm G φ hHz)
-    rw [← ENNReal.ofReal_coe_nnreal, coe_nnNorm]
+    rw [← ofReal_norm]
     exact ENNReal.ofReal_le_ofReal hle
 
 /-- On a connected finite graph `G`, equality `ρ(H(G, φ)) = ρ(H(G, conjSkewAbs φ))` holds if and
@@ -733,13 +738,13 @@ theorem IsConjSkewGain.spectralRadius_hermitianAdjMatrix_eq_abs_iff
         refine le_antisymm (iSup₂_le fun μ hμ ↦ ?_) ?_
         · rw [hH.spectrum_eq_image_range] at hμ
           obtain ⟨_, ⟨j, rfl⟩, rfl⟩ := hμ
-          rw [← ENNReal.ofReal_coe_nnreal, coe_nnNorm, RCLike.norm_ofReal]
+          rw [← ofReal_norm, RCLike.norm_ofReal]
           exact ENNReal.ofReal_le_ofReal (hi₀ j (Finset.mem_univ j))
         · have hmem : (μ₀ : ℂ) ∈ spectrum ℂ (G.hermitianAdjMatrix φ) := by
             rw [hH.spectrum_eq_image_range]
             exact ⟨μ₀, ⟨i₀, rfl⟩, rfl⟩
           refine le_iSup₂_of_le (μ₀ : ℂ) hmem ?_
-          rw [← ENNReal.ofReal_coe_nnreal, coe_nnNorm, Complex.norm_real, Real.norm_eq_abs]
+          rw [← ofReal_norm, Complex.norm_real, Real.norm_eq_abs]
       have habs_eq : |μ₀| = r := by
         have hof : ENNReal.ofReal |μ₀| = ENNReal.ofReal r := hρ_max.symm.trans hρ_H
         exact (ENNReal.ofReal_eq_ofReal_iff (abs_nonneg μ₀) hr.le).mp hof

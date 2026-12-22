@@ -11,7 +11,7 @@ graphs `D` satisfying `D.indepNum ≤ 2` and positive minimum outdegree `1 ≤ d
 
 1. **Structural decomposition under `4 ≤ D.egirth`**:
    for a vertex `v` minimizing outdegree (`D.outDegree v = D.minOutDegree`), the non-adjacent
-   complement `C := (insert v (D.outNeighborSet v ∪ D.inNeighborSet v))ᶜ` is nonempty, induces an
+   complement `C:= (insert v (D.outNeighborSet v ∪ D.inNeighborSet v))ᶜ` is nonempty, induces an
    acyclic transitive tournament, and its sink `v₁` sends all its out-neighbors into
    `D.inNeighborSet v`.
 2. **Lichiardopol's `3d` and `4d` digirth bounds**:
@@ -31,7 +31,7 @@ graphs `D` satisfying `D.indepNum ≤ 2` and positive minimum outdegree `1 ≤ d
    of `Fintype.card V ≤ 3 * d`), the directed `5`-cycle on `Fin 5` (sharpness of `Fintype.card V ≤
    4 * d`), and a non-oriented loopless witness on `Fin 3` (`egirth = 2`).
 
-### Boundary regimes (`\label{rem:digraph_lichiardopol_boundary}`)
+### Boundary regimes
 Whenever `D` is not oriented—whether due to a self-loop (`egirth = 1`) or a symmetric pair of
 arcs (`egirth ≤ 2`)—its extended digirth already satisfies `D.egirth ≤ 2 ≤ 3 ≤ 4`, so
 Lichiardopol's bounds extend unconditionally to all finite digraphs without assuming looplessness.
@@ -52,6 +52,11 @@ On empty vertex types `D.minOutDegree = 0`, so requiring `1 ≤ d ≤ D.minOutDe
 - `Digraph.exists_fin_four_isOriented_indepNum_two_minOutDegree_one_egirth_four`,
   `Digraph.exists_fin_five_isOriented_indepNum_two_minOutDegree_one_egirth_five`,
   `Digraph.exists_fin_three_not_isOriented_egirth_two`
+
+## References
+
+* Patrick Hompe, *Proof of the Caccetta–Häggkvist conjecture for digraphs with small
+  independence number*, arXiv:1908.02902 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -163,7 +168,7 @@ private lemma baseLayer_structure [Fintype V] {D : Digraph V}
       rw [hCe, Set.union_empty] at hsub
       exact ⟨hsub, fun heq ↦ by subst heq; exact hor.isLoopless _ hax⟩
     have ha0 : A.Nonempty := by
-      rw [Set.nonempty_iff_ne_empty]
+      rw [← Set.ne_empty_iff_nonempty]
       intro hAe
       rw [hAe, Set.ncard_empty] at hA_card
       omega
@@ -261,7 +266,7 @@ private lemma baseLayer_inter_inNeighbor_nonempty [Fintype V] {D : Digraph V}
     rw [hA₁e] at hxA₁
     exact hxA₁
   have hA_ne : A.Nonempty := by
-    rw [Set.nonempty_iff_ne_empty]
+    rw [← Set.ne_empty_iff_nonempty]
     intro hAe
     have hA_card' : A.ncard = D.minOutDegree := hA_card
     rw [hAe, Set.ncard_empty] at hA_card'
@@ -293,20 +298,20 @@ private lemma baseLayer_inter_inNeighbor_nonempty [Fintype V] {D : Digraph V}
 private lemma exists_large_index_outNeighbor_of_chain [Fintype V] {D : Digraph V} {C : Set V}
     (l : List C) (hl_mem : ∀ x : C, x ∈ l) {d₀ : ℕ} (hd₀ : 1 ≤ d₀) {u_d : V}
     (hu_deg : d₀ ≤ D.outDegree u_d) (hu_out : D.outNeighborSet u_d ⊆ C) :
-    ∃ k : Fin l.length, d₀ ≤ k.val + 1 ∧ D.Adj u_d (l[k.val]).1 := by
+    ∃ k : Fin l.length, d₀ ≤ k.val + 1 ∧ D.Adj u_d (l[k.val]).val := by
   classical
   by_contra hno
   push Not at hno
   let I : Finset (Fin l.length) := Finset.univ.filter fun i ↦ i.val + 1 < d₀
   have hI_card : #I ≤ d₀ - 1 := by
     let f : I ↪ Fin (d₀ - 1) :=
-      ⟨fun i ↦ ⟨i.1.val, by have := (Finset.mem_filter.mp i.2).2; omega⟩,
+      ⟨fun i ↦ ⟨i.val.val, by have := (Finset.mem_filter.mp i.property).2; omega⟩,
         fun a b hab ↦ by
           have hval := congrArg Fin.val hab
           dsimp only at hval
           exact Subtype.ext (Fin.ext hval)⟩
     simpa using Fintype.card_le_of_injective f f.injective
-  have hsub : D.outNeighborSet u_d ⊆ ((I.image fun i ↦ (l[i.val]).1 : Finset V) : Set V) := by
+  have hsub : D.outNeighborSet u_d ⊆ ((I.image fun i ↦ (l[i.val]).val : Finset V) : Set V) := by
     intro w hw
     obtain ⟨k_nat, hk_lt, hk_eq⟩ := List.getElem_of_mem (hl_mem ⟨w, hu_out hw⟩)
     have hk_lt_d₀ : k_nat + 1 < d₀ :=
@@ -314,12 +319,12 @@ private lemma exists_large_index_outNeighbor_of_chain [Fintype V] {D : Digraph V
     exact Finset.mem_coe.mpr (Finset.mem_image.mpr
       ⟨⟨k_nat, hk_lt⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hk_lt_d₀⟩,
         congrArg Subtype.val hk_eq⟩)
-  have hle : d₀ ≤ ((I.image fun i ↦ (l[i.val]).1 : Finset V) : Set V).ncard := by
+  have hle : d₀ ≤ ((I.image fun i ↦ (l[i.val]).val : Finset V) : Set V).ncard := by
     calc
       d₀ ≤ D.outDegree u_d := hu_deg
       _ = (D.outNeighborSet u_d).ncard := D.outDegree_eq_ncard u_d
       _ ≤ _ := Set.ncard_le_ncard hsub (Set.toFinite _)
-  have hcard_img : ((I.image fun i ↦ (l[i.val]).1 : Finset V) : Set V).ncard ≤ d₀ - 1 := by
+  have hcard_img : ((I.image fun i ↦ (l[i.val]).val : Finset V) : Set V).ncard ≤ d₀ - 1 := by
     rw [Set.ncard_coe_finset]
     exact Finset.card_image_le.trans hI_card
   omega
@@ -327,36 +332,36 @@ private lemma exists_large_index_outNeighbor_of_chain [Fintype V] {D : Digraph V
 private lemma exists_outNeighbor_notMem_of_chain [Fintype V] {D : Digraph V} (hor : D.IsOriented)
     {C : Set V} (l : List C) (hl_mem : ∀ x : C, x ∈ l)
     (hl_get_adj : ∀ {i j : ℕ} (hi : i < l.length) (hj : j < l.length),
-      i < j → D.Adj (l[i]).1 (l[j]).1)
+      i < j → D.Adj (l[i]).val (l[j]).val)
     {d₀ : ℕ} (hl_le : l.length ≤ 2 * d₀ - 1) (k : Fin l.length) (hk_ge : d₀ ≤ k.val + 1)
-    (hw_deg : d₀ ≤ D.outDegree (l[k.val]).1) :
-    ∃ z : V, D.Adj (l[k.val]).1 z ∧ z ∉ C := by
+    (hw_deg : d₀ ≤ D.outDegree (l[k.val]).val) :
+    ∃ z : V, D.Adj (l[k.val]).val z ∧ z ∉ C := by
   classical
-  let w_k := (l[k.val]).1
+  let w_k := (l[k.val]).val
   let J : Finset (Fin l.length) := Finset.univ.filter fun j ↦ k.val < j.val
   have hJ_card : #J ≤ d₀ - 1 := by
     let f : J ↪ Fin (d₀ - 1) :=
-      ⟨fun j ↦ ⟨j.1.val - (k.val + 1), by
-          have hj : k.val < j.1.val := (Finset.mem_filter.mp j.2).2
-          have hjlt : j.1.val < l.length := j.1.isLt
+      ⟨fun j ↦ ⟨j.val.val - (k.val + 1), by
+          have hj : k.val < j.val.val := (Finset.mem_filter.mp j.property).2
+          have hjlt : j.val.val < l.length := j.val.isLt
           omega⟩,
         fun a b hab ↦ by
-          have ha : k.val < a.1.val := (Finset.mem_filter.mp a.2).2
-          have hb : k.val < b.1.val := (Finset.mem_filter.mp b.2).2
+          have ha : k.val < a.val.val := (Finset.mem_filter.mp a.property).2
+          have hb : k.val < b.val.val := (Finset.mem_filter.mp b.property).2
           have hval := congrArg Fin.val hab
           dsimp only at hval
           exact Subtype.ext (Fin.ext (by omega))⟩
     simpa using Fintype.card_le_of_injective f f.injective
   have hsub : D.outNeighborSet w_k ∩ C ⊆
-      ((J.image fun j ↦ (l[j.val]).1 : Finset V) : Set V) := by
+      ((J.image fun j ↦ (l[j.val]).val : Finset V) : Set V) := by
     intro z ⟨hz_out, hzC⟩
     obtain ⟨j_nat, hj_lt, hj_eq⟩ := List.getElem_of_mem (hl_mem ⟨z, hzC⟩)
-    have hz_adj : D.Adj (l[k.val]).1 (l[j_nat]).1 := (congrArg Subtype.val hj_eq).symm ▸ hz_out
+    have hz_adj : D.Adj (l[k.val]).val (l[j_nat]).val := (congrArg Subtype.val hj_eq).symm ▸ hz_out
     have hkj : k.val < j_nat := by
       rcases lt_trichotomy k.val j_nat with hlt | heq | hgt
       · exact hlt
-      · have hz_eq : (l[j_nat]).1 = (l[k.val]).1 := by congr 2; exact heq.symm
-        exact (hor.isLoopless (l[k.val]).1 (hz_eq ▸ hz_adj)).elim
+      · have hz_eq : (l[j_nat]).val = (l[k.val]).val := by congr 2; exact heq.symm
+        exact (hor.isLoopless (l[k.val]).val (hz_eq ▸ hz_adj)).elim
       · exact (hor.not_adj_symm (hl_get_adj hj_lt k.isLt hgt) hz_adj).elim
     exact Finset.mem_coe.mpr (Finset.mem_image.mpr
       ⟨⟨j_nat, hj_lt⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hkj⟩,
@@ -364,7 +369,7 @@ private lemma exists_outNeighbor_notMem_of_chain [Fintype V] {D : Digraph V} (ho
   have hw_k_out_C : (D.outNeighborSet w_k ∩ C).ncard < d₀ := by
     calc
       (D.outNeighborSet w_k ∩ C).ncard ≤
-          ((J.image fun j ↦ (l[j.val]).1 : Finset V) : Set V).ncard :=
+          ((J.image fun j ↦ (l[j.val]).val : Finset V) : Set V).ncard :=
         Set.ncard_le_ncard hsub (Set.toFinite _)
       _ ≤ #J := by rw [Set.ncard_coe_finset]; exact Finset.card_image_le
       _ ≤ d₀ - 1 := hJ_card
@@ -412,7 +417,7 @@ theorem IsOriented.egirth_le_three_of_indepNum_le_two [Fintype V] {D : Digraph V
   have hB₁_card : d₀ ≤ B₁.ncard := by
     rw [← D.outDegree_eq_ncard v₁]; exact D.minOutDegree_le v₁
   have hB₁_ne : B₁.Nonempty := by
-    rw [Set.nonempty_iff_ne_empty]
+    rw [← Set.ne_empty_iff_nonempty]
     intro hB₁e
     rw [hB₁e, Set.ncard_empty] at hB₁_card
     omega
@@ -559,7 +564,7 @@ theorem IsOriented.egirth_le_four_of_indepNum_le_two [Fintype V] {D : Digraph V}
       refine ⟨fun hva ↦ Set.disjoint_left.mp hdisj_AB ha (hv₁_out hva), fun hav ↦ ?_⟩
       exact absurd (hg5.trans (egirth_le_four_of_cycle4 ha hav hb₀ (hv₁_out hb₀))) (by decide)
   have hA_ne : A.Nonempty := by
-    rw [Set.nonempty_iff_ne_empty]
+    rw [← Set.ne_empty_iff_nonempty]
     intro hAe
     rw [hAe, Set.ncard_empty] at hA_card
     omega
@@ -571,7 +576,7 @@ theorem IsOriented.egirth_le_four_of_indepNum_le_two [Fintype V] {D : Digraph V}
     isTrans_of_isTournament_of_four_le_egirth hTC (hg4.trans (D.egirth_le_egirth_induce C))
   obtain ⟨l, -, hl_mem, hl_len, hl_chain⟩ := hTC.exists_hamiltonian_chain
   have hl_get_adj : ∀ {i j : ℕ} (hi : i < l.length) (hj : j < l.length),
-      i < j → D.Adj (l[i]).1 (l[j]).1 := fun {i j} hi hj hij ↦
+      i < j → D.Adj (l[i]).val (l[j]).val := fun {i j} hi hj hij ↦
     induce_adj.mp ((List.pairwise_iff_getElem.mp hl_chain.pairwise) i j hi hj hij)
   have hl_len_le : l.length ≤ 2 * d₀ - 1 := by
     have hl_len_eq : l.length = C.ncard := by
@@ -580,7 +585,7 @@ theorem IsOriented.egirth_le_four_of_indepNum_le_two [Fintype V] {D : Digraph V}
   obtain ⟨k, hk_ge, h_ud_wk⟩ :=
     exists_large_index_outNeighbor_of_chain l hl_mem hd_pos (D.minOutDegree_le u_d) hu_d_out
   obtain ⟨z, hwz, hzC⟩ := exists_outNeighbor_notMem_of_chain hor l hl_mem hl_get_adj hl_len_le
-    k hk_ge (D.minOutDegree_le (l[k.val]).1)
+    k hk_ge (D.minOutDegree_le (l[k.val]).val)
   have hz_ins : z ∈ insert v (A ∪ B) := by
     by_contra hnc; exact hzC hnc
   rcases Set.mem_insert_iff.mp hz_ins with rfl | hzAB

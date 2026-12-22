@@ -40,6 +40,12 @@ tail-limit formulas for the Hausdorff measure of noncompactness in `lp` ($1 \le 
   `GenHahnSpace.hausdorffNoncompactness_eq_iInf`,
   `GenHahnSpace.hausdorffNoncompactness_eq_limUnder`,
   `GenHahnSpace.tendsto_iSup_tail_continuousMap`.
+
+## References
+
+* Khurshida Parvin, Bipan Hazarika, Awad A. Bakery, *Solvability of Infinite Systems of
+  Nonlinear Caputo Fractional Differential equations in generalized Hahn Sequence Space*,
+  arXiv:2509.06959 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -430,10 +436,11 @@ noncomputable def toLpEquiv (d : ℕ → 𝕜) (hd : ∃ c : ℝ, 0 < c ∧ ∀ 
           show (∑' k, y (n + (k + 1)) / d (n + (k + 1))) = ∑' k, y (n + 1 + k) / d (n + 1 + k)
             from tsum_congr fun k ↦ by rw [add_assoc, add_comm k 1, ← add_assoc],
           add_sub_cancel_right, mul_div_cancel₀ _ (norm_pos_iff.1 (hc0.trans_le (hc n)))]
-      map_add' x y := by ext n; simp only [lp.coeFn_add, Pi.add_apply,
+      map_add' x y := by ext n; simp only [FunLike.coe_add, Pi.add_apply, lp.coe_mk,
         show (⇑(x + y) : ℕ → 𝕜) = ⇑x + ⇑y from rfl, forwardDiff_add, mul_add]
-      map_smul' c x := by ext n; simp only [RingHom.id_apply, lp.coeFn_smul, Pi.smul_apply,
-        smul_eq_mul, show (⇑(c • x) : ℕ → 𝕜) = c • (⇑x : ℕ → 𝕜) from rfl, forwardDiff_smul]; ring
+      map_smul' c x := by ext n; simp only [RingHom.id_apply, FunLike.coe_smul, Pi.smul_apply,
+        lp.coe_mk, smul_eq_mul, show (⇑(c • x) : ℕ → 𝕜) = c • (⇑x : ℕ → 𝕜) from rfl,
+        forwardDiff_smul]; ring
       norm_map' x := by
         rw [lp.norm_eq_tsum_rpow (by norm_num), norm_def]
         simp only [ENNReal.toReal_one, Real.rpow_one, div_one]
@@ -810,7 +817,7 @@ private lemma id_sub_unconditionalBasis_proj_apply (hp : p ≠ ⊤) (k : ℕ)
       (unconditionalBasis (ι := ℕ) (𝕜 := 𝕜) hp).toSchauderBasis.proj k) x) n =
       if k ≤ n then x n else 0 := by
   rw [sub_apply, ContinuousLinearMap.id_apply, UnconditionalSchauderBasis.toSchauderBasis_proj]
-  simp only [lp.coeFn_sub, Pi.sub_apply, unconditionalBasis_proj_apply, Finset.mem_range]
+  simp only [FunLike.coe_sub, Pi.sub_apply, unconditionalBasis_proj_apply, Finset.mem_range]
   by_cases hkn : k ≤ n
   · rw [ite_eq_left hkn, ite_eq_right (not_lt.2 hkn), sub_zero]
   · rw [ite_eq_right hkn, ite_eq_left (Nat.lt_of_not_le hkn), sub_self]

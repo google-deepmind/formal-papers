@@ -33,6 +33,11 @@ on every irreducible strongly aperiodic Markov chain (`ProbabilityTheory.Kernel.
   `exists_nontrivial_stronglyAperiodic_ratioLimit_witness`,
   `not_isStronglyAperiodic_cycleKernel_two`, `div_pow_cycleKernel_two_eq_zero`,
   `spectralRadius_cycleKernel_two`, `not_tendsto_div_pow_cycleKernel_two`.
+
+## References
+
+* Wolfgang Woess, *Some old and basic facts about random walks on groups*, arXiv:2209.00319
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -120,7 +125,7 @@ theorem IsStronglyAperiodic.nonempty {κ : Kernel S S} (hκ : κ.IsStronglyAperi
   by_cases hempty : κ.strongReturnTimes = ∅
   · rw [isStronglyAperiodic_iff, hempty, Nat.setGcd_eq_zero_iff.mpr fun _ h ↦ False.elim h] at hκ
     omega
-  · obtain ⟨n, hn⟩ := Set.nonempty_iff_ne_empty.mpr hempty
+  · obtain ⟨n, hn⟩ := Set.ne_empty_iff_nonempty.mp hempty
     exact nonempty_of_mem_strongReturnTimes hn
 
 /-- Every strongly aperiodic kernel is aperiodic. -/
@@ -455,7 +460,7 @@ private lemma binom_tail_le_mul_mgf {a : ℝ} (ha0 : 0 ≤ a) (ha1 : a ≤ 1) (t
           mul_nonneg (binomWeight_nonneg ha0 ha1 n k) (Real.exp_pos _).le) hB_nonneg
     _ = B * (a * Real.exp t + (1 - a)) ^ n := by
         rw [add_pow]; congr 1; refine Finset.sum_congr rfl fun k _ ↦ ?_
-        dsimp only [binomWeight]; rw [mul_pow, ← Real.exp_nat_mul]; ring_nf
+        dsimp only [binomWeight]; rw [mul_pow, ← Real.exp_natCast_mul]; ring_nf
 
 private lemma binomWeight_upper_tail_bound {a : ℝ} (ha0 : 0 < a) (ha1 : a < 1)
     {ε : ℝ} (hε : 0 < ε) :
@@ -479,10 +484,10 @@ private lemma binomWeight_upper_tail_bound {a : ℝ} (ha0 : 0 < a) (ha1 : a < 1)
   refine hB.trans_eq ?_
   calc Real.exp t * Real.exp (-((1 + ε) * a) * t * (n : ℝ)) * (a * Real.exp t + (1 - a)) ^ n
       = Real.exp t * ((Real.exp (-((1 + ε) * a) * t)) ^ n * (a * Real.exp t + (1 - a)) ^ n) := by
-        rw [mul_assoc, ← Real.exp_nat_mul]; congr 2; ring_nf
+        rw [mul_assoc, ← Real.exp_natCast_mul]; congr 2; ring_nf
     _ = Real.exp t * Real.exp (-δ * n) := by
         rw [← mul_pow, show Real.exp (-((1 + ε) * a) * t) * (a * Real.exp t + (1 - a)) =
-            Real.exp (-δ) by simpa only [one_mul] using hmgf, ← Real.exp_nat_mul]; congr 2; ring
+            Real.exp (-δ) by simpa only [one_mul] using hmgf, ← Real.exp_natCast_mul]; congr 2; ring
 
 private lemma binomWeight_lower_tail_bound {a : ℝ} (ha0 : 0 < a) (ha1 : a < 1)
     {ε : ℝ} (hε : 0 < ε) :
@@ -506,9 +511,9 @@ private lemma binomWeight_lower_tail_bound {a : ℝ} (ha0 : 0 < a) (ha1 : a < 1)
       = Real.exp (-δ * ((n + 1 : ℕ) : ℝ)) := by
         rw [show Real.exp (a / (1 + ε) * t * ((n : ℝ) + 1)) =
             (Real.exp (a / (1 + ε) * t)) ^ (n + 1) by
-              rw [← Real.exp_nat_mul]; congr 1; push_cast; ring,
+              rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring,
           ← mul_pow, show Real.exp (a / (1 + ε) * t) * (a * Real.exp (-t) + (1 - a)) =
-            Real.exp (-δ) by simpa only [neg_one_mul] using hmgf, ← Real.exp_nat_mul]
+            Real.exp (-δ) by simpa only [neg_one_mul] using hmgf, ← Real.exp_natCast_mul]
         congr 1; ring
     _ ≤ Real.exp (-δ * n) := Real.exp_le_exp.mpr
         (by nlinarith [(by exact_mod_cast Nat.le_succ n : (n : ℝ) ≤ (n + 1 : ℕ))])
@@ -612,7 +617,7 @@ private lemma tendsto_exp_neg_div_matPow_hProcess {S : Type*} [MeasurableSpace S
     filter_upwards [hev_root, eventually_ge_atTop 1] with n hn_root _
     have hpow := Real.rpow_le_rpow (Real.exp_pos _).le hn_root (Nat.cast_nonneg (m * n + r))
     rw [← Real.rpow_mul (hmat_nn _), inv_mul_cancel₀ (Nat.cast_pos.mpr (by nlinarith)).ne',
-      Real.rpow_one, Real.rpow_natCast, ← Real.exp_nat_mul] at hpow
+      Real.rpow_one, Real.rpow_natCast, ← Real.exp_natCast_mul] at hpow
     simpa only [neg_div, mul_comm ((m * n + r : ℕ) : ℝ) (-(η / 2)), neg_mul] using hpow
   have hupper : ∀ᶠ n : ℕ in atTop, Real.exp (-δ * n) / matPow ph (m * n + r) x y ≤
       Real.exp (-(η / 2) * ((m * n + r : ℕ) : ℝ)) := by

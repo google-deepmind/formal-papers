@@ -42,6 +42,12 @@ even `n > 0`.
   factorization, and bundled spectral theorem.
 - `Matrix.det_calogeroPerelomovMat_even`: determinant formula for even `n > 0`.
 - `Matrix.calogero_perelomov_fin2_witness`: concrete non-vacuity witness for `n = 2`.
+
+## References
+
+* Xuejun Guo, Xin Li, Zhengyu Tao, Tao Wei, *The eigenvectors-eigenvalues identity and Sun's
+  conjectures on determinants and permanents*, arXiv:2206.02592 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -158,12 +164,12 @@ private lemma stdRoot_zpow_modEq {n : ℕ} (hn : 0 < n) {a b : ℤ} (hab : a ≡
   rw [show b = a + (n : ℤ) * q by omega, zpow_add₀ (stdRoot_ne_zero n), _root_.zpow_mul,
     zpow_natCast, (stdRoot_isPrimitiveRoot hn).pow_eq_one, _root_.one_zpow, mul_one]
 
-private lemma real_sin_sub_mul_pi_div_pos {n : ℕ} (hn : 0 < n) {a b : Fin n} (hab : b.1 < a.1) :
+private lemma real_sin_sub_mul_pi_div_pos {n : ℕ} (hn : 0 < n) {a b : Fin n} (hab : b.val < a.val) :
     0 < Real.sin (((a : ℝ) - (b : ℝ)) * Real.pi / n) := by
   have hnR : (0 : ℝ) < n := Nat.cast_pos.mpr hn
   have hdiff_pos : (0 : ℝ) < (a : ℝ) - (b : ℝ) := sub_pos.mpr (Nat.cast_lt.mpr hab)
   have hdiff_lt : (a : ℝ) - (b : ℝ) < n := sub_lt_iff_lt_add.mpr
-    (lt_of_lt_of_le (Nat.cast_lt.mpr a.isLt) (le_add_of_nonneg_right b.1.cast_nonneg))
+    (lt_of_lt_of_le (Nat.cast_lt.mpr a.isLt) (le_add_of_nonneg_right b.val.cast_nonneg))
   refine Real.sin_pos_of_pos_of_lt_pi
     (div_pos (mul_pos hdiff_pos Real.pi_pos) hnR) ((div_lt_iff₀ hnR).mpr ?_)
   simpa [mul_comm] using mul_lt_mul_of_pos_right hdiff_lt Real.pi_pos
@@ -176,7 +182,7 @@ theorem sin_sub_mul_pi_div_ne_zero {n : ℕ} (hn : 0 < n) {j k : Fin n} (hjk : j
   rw [show (((j : ℤ) - (k : ℤ)) * Real.pi / n : ℂ) =
       ((((j : ℝ) - (k : ℝ)) * Real.pi / n : ℝ) : ℂ) by push_cast; ring,
     ← Complex.ofReal_sin, Complex.ofReal_ne_zero]
-  rcases lt_trichotomy j.1 k.1 with hlt | heq | hgt
+  rcases lt_trichotomy j.val k.val with hlt | heq | hgt
   · rw [show ((j : ℝ) - (k : ℝ)) * Real.pi / n = -(((k : ℝ) - (j : ℝ)) * Real.pi / n) by ring,
       Real.sin_neg, neg_ne_zero]
     exact (real_sin_sub_mul_pi_div_pos hn hlt).ne'
@@ -194,7 +200,7 @@ theorem calogeroPerelomovMat_apply_ne_eq_two_div {n : ℕ} (hn : 0 < n) {j k : F
       stdRoot n ^ ((j : ℤ) - (k : ℤ)) := by
     rw [show (2 * Real.pi * Complex.I * (((j : ℤ) - (k : ℤ)) / (n : ℂ))) =
         ((((j : ℤ) - (k : ℤ)) : ℤ) : ℂ) * (2 * Real.pi * Complex.I / (n : ℂ)) by push_cast; ring,
-      Complex.exp_int_mul (2 * Real.pi * Complex.I / (n : ℂ)) ((j : ℤ) - (k : ℤ))]
+      Complex.exp_intCast_mul ((j : ℤ) - (k : ℤ)) (2 * Real.pi * Complex.I / (n : ℂ))]
     rfl
   rw [calogeroPerelomovMat_apply_ne n hjk,
     show (((j : ℤ) - (k : ℤ)) * Real.pi / n : ℂ) = Real.pi * (((j : ℤ) - (k : ℤ)) / n) by ring,
@@ -278,7 +284,7 @@ theorem orthonormal_calogeroPerelomovEigvec {n : ℕ} (hn : 0 < n) :
           ← zpow_one_add₀ (zpow_ne_zero _ (stdRoot_ne_zero n)), ← _root_.zpow_mul,
           show stdRoot n ^ (((i : ℤ) - (i' : ℤ)) * (1 + (j : ℕ) : ℤ)) =
             Complex.exp (((((i : ℤ) - (i' : ℤ)) * (1 + (j : ℕ) : ℤ) : ℤ) : ℂ) *
-              (2 * Real.pi * Complex.I / n)) from by rw [Complex.exp_int_mul]; rfl]
+              (2 * Real.pi * Complex.I / n)) from by rw [Complex.exp_intCast_mul]; rfl]
         congr 1; push_cast; ring
       rw [hexp_ξ]; ring
     refine (Finset.sum_congr rfl fun j _ ↦ hterm j).trans ?_
@@ -406,7 +412,7 @@ theorem calogeroPerelomovMat_mulVec_eigvec {n : ℕ} (hn : 0 < n) (i : Fin n) :
       rw [calogeroPerelomovEigvec_apply, calogeroPerelomovEigvec_apply]
       have hpow_z : stdRoot n ^ (((i : ℤ) + 1) * ((j : ℤ) - (k : ℤ))) =
           Complex.exp (((((i : ℤ) + 1) * ((j : ℤ) - (k : ℤ)) : ℤ) : ℂ) *
-            (2 * Real.pi * Complex.I / n)) := by rw [Complex.exp_int_mul]; rfl
+            (2 * Real.pi * Complex.I / n)) := by rw [Complex.exp_intCast_mul]; rfl
       rw [div_mul_eq_mul_div, hpow_z, ← Complex.exp_add]; congr 2; push_cast; ring
     change (2 / (1 - stdRoot n ^ ((j : ℤ) - (k : ℤ)))) * ⇑(calogeroPerelomovEigvec n i) k = _
     rw [hvec]; ring
@@ -415,40 +421,40 @@ theorem calogeroPerelomovMat_mulVec_eigvec {n : ℕ} (hn : 0 < n) (i : Fin n) :
       ∑ k ∈ Finset.univ.erase j,
           stdRoot n ^ (((i : ℤ) + 1) * ((j : ℤ) - (k : ℤ))) /
             (1 - stdRoot n ^ ((j : ℤ) - (k : ℤ))) =
-        ∑ m ∈ Finset.Ico 1 n, stdRoot n ^ ((i.1 + 1) * m) / (1 - stdRoot n ^ m) := by
-    let f : Fin n → ℕ := fun k ↦ if k.1 ≤ j.1 then j.1 - k.1 else n + j.1 - k.1
+        ∑ m ∈ Finset.Ico 1 n, stdRoot n ^ ((i.val + 1) * m) / (1 - stdRoot n ^ m) := by
+    let f : Fin n → ℕ := fun k ↦ if k.val ≤ j.val then j.val - k.val else n + j.val - k.val
     let g : ℕ → Fin n := fun m ↦
-      ⟨(if m ≤ j.1 then j.1 - m else n + j.1 - m) % n, Nat.mod_lt _ hn⟩
+      ⟨(if m ≤ j.val then j.val - m else n + j.val - m) % n, Nat.mod_lt _ hn⟩
     refine Finset.sum_nbij' f g ?_ ?_ ?_ ?_ ?_
     · intro k hk
-      have hne : k.1 ≠ j.1 := fun h ↦ (Finset.mem_erase.mp hk).1 (Fin.ext h)
+      have hne : k.val ≠ j.val := fun h ↦ (Finset.mem_erase.mp hk).1 (Fin.ext h)
       rw [Finset.mem_Ico]; dsimp [f]; split_ifs <;> omega
     · intro m hm
       rw [Finset.mem_Ico] at hm
       refine Finset.mem_erase.mpr ⟨fun hEq ↦ ?_, Finset.mem_univ _⟩
-      have hlt : (if m ≤ j.1 then j.1 - m else n + j.1 - m) < n := by split_ifs <;> omega
-      have hval : (g m).1 = j.1 := congrArg Fin.val hEq
+      have hlt : (if m ≤ j.val then j.val - m else n + j.val - m) < n := by split_ifs <;> omega
+      have hval : (g m).val = j.val := congrArg Fin.val hEq
       dsimp [g] at hval; rw [Nat.mod_eq_of_lt hlt] at hval; split_ifs at hval <;> omega
     · intro k _; apply Fin.ext
-      rw [show (g (f k)).1 = if f k ≤ j.1 then j.1 - f k else n + j.1 - f k from
+      rw [show (g (f k)).val = if f k ≤ j.val then j.val - f k else n + j.val - f k from
         Nat.mod_eq_of_lt (by dsimp [f]; split_ifs <;> omega)]
       dsimp [f]; split_ifs <;> omega
     · intro m hm; rw [Finset.mem_Ico] at hm
-      dsimp [f]; rw [show (g m).1 = if m ≤ j.1 then j.1 - m else n + j.1 - m from
+      dsimp [f]; rw [show (g m).val = if m ≤ j.val then j.val - m else n + j.val - m from
         Nat.mod_eq_of_lt (by split_ifs <;> omega)]
       split_ifs <;> omega
     · intro k _
       have hmod : ((f k : ℕ) : ℤ) ≡ (j : ℤ) - (k : ℤ) [ZMOD n] := by
         dsimp [f]; split_ifs with hle
-        · rw [show ((j.1 - k.1 : ℕ) : ℤ) = (j : ℤ) - (k : ℤ) by omega]
-        · rw [show ((n + j.1 - k.1 : ℕ) : ℤ) = (n : ℤ) + ((j : ℤ) - (k : ℤ)) by omega]
+        · rw [show ((j.val - k.val : ℕ) : ℤ) = (j : ℤ) - (k : ℤ) by omega]
+        · rw [show ((n + j.val - k.val : ℕ) : ℤ) = (n : ℤ) + ((j : ℤ) - (k : ℤ)) by omega]
           exact Int.modEq_iff_dvd.mpr ⟨-1, by ring⟩
-      rw [← zpow_natCast (stdRoot n) (f k), ← zpow_natCast (stdRoot n) ((i.1 + 1) * f k),
+      rw [← zpow_natCast (stdRoot n) (f k), ← zpow_natCast (stdRoot n) ((i.val + 1) * f k),
         ← stdRoot_zpow_modEq hn hmod,
-        show (((i.1 + 1) * f k : ℕ) : ℤ) = ((i : ℤ) + 1) * (f k : ℕ) by push_cast; ring,
+        show (((i.val + 1) * f k : ℕ) : ℤ) = ((i : ℤ) + 1) * (f k : ℕ) by push_cast; ring,
         ← stdRoot_zpow_modEq hn (hmod.mul_left ((i : ℤ) + 1))]
   rw [hreindex, mul_assoc, mul_comm (⇑(calogeroPerelomovEigvec n i) j), ← mul_assoc,
-    calogeroPerelomov_cot_sum hn (i.1 + 1) (Nat.succ_pos _) i.isLt]
+    calogeroPerelomov_cot_sum hn (i.val + 1) (Nat.succ_pos _) i.isLt]
   push_cast; ring
 
 private lemma calogeroPerelomovMat_eq_unitary_mul_diagonal {n : ℕ} (hn : 0 < n) :
@@ -492,26 +498,26 @@ theorem det_calogeroPerelomovMat_even {n : ℕ} (hn : 0 < n) (heven : Even n) :
   subst hm_eq
   let q := n / 2
   have hq : 0 < q := by omega
-  let f : Fin (q + q) → ℂ := fun i ↦ (calogeroPerelomovEigval n ⟨i.1, by omega⟩ : ℂ)
+  let f : Fin (q + q) → ℂ := fun i ↦ (calogeroPerelomovEigval n ⟨i.val, by omega⟩ : ℂ)
   rw [Fintype.prod_equiv (finCongr (by omega : n = q + q)) _ f (fun i ↦ by simp [f]),
     Fin.prod_univ_add]
   have hn2 : (n : ℂ) = 2 * (q : ℂ) := by exact_mod_cast (by omega : n = 2 * q)
-  have hright : ∏ i : Fin q, f (Fin.natAdd q i) = ∏ i : Fin q, ((2 * i.1 + 1 : ℕ) : ℂ) := by
+  have hright : ∏ i : Fin q, f (Fin.natAdd q i) = ∏ i : Fin q, ((2 * i.val + 1 : ℕ) : ℂ) := by
     refine Finset.prod_congr rfl fun i _ ↦ ?_
     simp only [f, Fin.val_natAdd, calogeroPerelomovEigval_apply]; push_cast; rw [hn2]; ring
   have hleft : ∏ i : Fin q, f (Fin.castAdd q i) =
-      (-1 : ℂ) ^ q * ∏ i : Fin q, ((2 * i.1 + 1 : ℕ) : ℂ) := by
+      (-1 : ℂ) ^ q * ∏ i : Fin q, ((2 * i.val + 1 : ℕ) : ℂ) := by
     have hneg : ∏ i : Fin q, f (Fin.castAdd q i) =
-        ∏ i : Fin q, (-((2 * (q - (i.1 + 1)) + 1 : ℕ) : ℂ)) := by
+        ∏ i : Fin q, (-((2 * (q - (i.val + 1)) + 1 : ℕ) : ℂ)) := by
       refine Finset.prod_congr rfl fun i _ ↦ ?_
       simp only [f, Fin.val_castAdd, calogeroPerelomovEigval_apply]; push_cast
-      have hqsub : (2 : ℂ) * ((q - (i.1 + 1) : ℕ) : ℂ) + 2 * (i.1 : ℂ) + 2 = 2 * (q : ℂ) := by
-        exact_mod_cast (by omega : 2 * (q - (i.1 + 1)) + 2 * i.1 + 2 = 2 * q)
+      have hqsub : (2 : ℂ) * ((q - (i.val + 1) : ℕ) : ℂ) + 2 * (i.val : ℂ) + 2 = 2 * (q : ℂ) := by
+        exact_mod_cast (by omega : 2 * (q - (i.val + 1)) + 2 * i.val + 2 = 2 * q)
       rw [hn2]; linear_combination hqsub
     rw [hneg, Finset.prod_neg, Finset.card_univ, Fintype.card_fin]
     exact congrArg _ (Fintype.prod_equiv Fin.revPerm _ _ fun i ↦ by simp [Fin.val_rev])
-  have hodd_df : ∏ i : Fin q, ((2 * i.1 + 1 : ℕ) : ℂ) = (((n - 1)‼ : ℕ) : ℂ) := by
-    exact_mod_cast (show ∏ i : Fin q, (2 * i.1 + 1) = (n - 1)‼ by
+  have hodd_df : ∏ i : Fin q, ((2 * i.val + 1 : ℕ) : ℂ) = (((n - 1)‼ : ℕ) : ℂ) := by
+    exact_mod_cast (show ∏ i : Fin q, (2 * i.val + 1) = (n - 1)‼ by
       rw [Fin.prod_univ_eq_prod_range (fun k ↦ 2 * k + 1), show q = (q - 1) + 1 by omega,
         Finset.prod_range_succ']
       simp only [Nat.mul_zero, Nat.zero_add, mul_one]

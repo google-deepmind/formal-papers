@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Statistics.Asymptotic.StochasticOrder
 public import Mathlib.MeasureTheory.Measure.MeasureSpaceDef
 public import Mathlib.MeasureTheory.Measure.Real
 public import Mathlib.MeasureTheory.Measure.Dirac.Def
@@ -14,19 +15,24 @@ import Mathlib.Tactic.Linarith
 
 Probabilistic big-$O$ and big-$\Omega$ order relations for sequences of real-valued and
 extended nonnegative real-valued (`ℝ≥0∞`) random variables on varying measurable spaces
-$(\Omega_n, \mathcal{F}_n, \mu_n)$, formulated in multiplication form to avoid
-division-by-zero and `ENNReal.toReal ⊤ = 0` totalization artifacts, together with their
+$(\Omega_n, \mathcal{F}_n, \mu_n)$, factored onto `ProbabilityTheory.IsBigOInProbabilityAt`
+from `PaperLib.Statistics.Asymptotic.StochasticOrder` and formulated in multiplication form to
+avoid division-by-zero and `ENNReal.toReal ⊤ = 0` totalization artifacts, together with their
 algebraic and probabilistic calculus under standard Lean axioms.
 
-1. **Real-valued definitions and characterizations**:
+1. **Real-valued definitions, characterizations, and canonical bridges**:
    - `ProbabilityTheory.IsBigOProb` (`a = O_P(b)`): for every `δ ∈ (0, 1)`, there exist
      `N : ℕ` and `C > 0` such that `(μ n).real {ω | C * |b n ω| < |a n ω|} < δ` for all
-     `n > N`.
+     `n > N`, implemented via `ProbabilityTheory.IsBigOInProbabilityAt atTop`.
    - `ProbabilityTheory.IsBigOmegaProb` (`a = Ω_P(b)`): defined as `IsBigOProb μ b a`, with
      equivalent lower-bound formulation `ProbabilityTheory.isBigOmegaProb_iff` via `c = C⁻¹`.
    - `ProbabilityTheory.isBigOProb_iff_div`: equivalence with the ratio tail
      `(μ n).real {ω | C < |a n ω / b n ω|} < δ` under the pointwise nonvanishing guard
      `∀ n ω, b n ω ≠ 0`.
+   - `ProbabilityTheory.isBigOProb_const_right_iff` and
+     `ProbabilityTheory.isBigOmegaProb_const_right_iff`: direct bridges to
+     `ProbabilityTheory.IsBigOInProbabilityAt` and `ProbabilityTheory.IsBigOmegaInProbabilityAt`
+     for deterministic rate sequences.
 2. **Algebraic and probabilistic calculus**:
    - Preorder properties (`IsBigOProb.refl`, `IsBigOProb.trans`, `IsBigOProb.mono_left`,
      `IsBigOProb.mono_right`), algebraic closure (`IsBigOProb.zero_left`,
@@ -53,7 +59,9 @@ algebraic and probabilistic calculus under standard Lean axioms.
 
 - `ProbabilityTheory.IsBigOProb`, `ProbabilityTheory.IsBigOmegaProb`.
 - `ProbabilityTheory.isBigOProb_def`, `ProbabilityTheory.isBigOmegaProb_def`,
-  `ProbabilityTheory.isBigOmegaProb_iff`, `ProbabilityTheory.isBigOProb_iff_div`.
+  `ProbabilityTheory.isBigOmegaProb_iff`, `ProbabilityTheory.isBigOProb_iff_div`,
+  `ProbabilityTheory.isBigOProb_const_right_iff`,
+  `ProbabilityTheory.isBigOmegaProb_const_right_iff`.
 - `ProbabilityTheory.IsBigOProb.refl`, `ProbabilityTheory.IsBigOProb.zero_left`,
   `ProbabilityTheory.IsBigOProb.mono_left`, `ProbabilityTheory.IsBigOProb.mono_right`,
   `ProbabilityTheory.IsBigOProb.trans`, `ProbabilityTheory.IsBigOProb.const_mul_left`,
@@ -88,6 +96,12 @@ algebraic and probabilistic calculus under standard Lean axioms.
   `ProbabilityTheory.isBigOmegaProb_self_dirac`,
   `ProbabilityTheory.isBigOmegaProbENNReal_top_dirac`,
   `ProbabilityTheory.not_isBigOProbENNReal_top_dirac`.
+
+## References
+
+* Ezequiel Smucler, Ludovico Lanni, David Masip, *A note on the properties of the confidence set
+  for the local average treatment effect obtained by inverting the score test*, arXiv:2506.10449
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -97,21 +111,72 @@ open scoped ENNReal
 
 namespace ProbabilityTheory
 
+/-! ### Private canonical bridge helpers -/
+
+private lemma isBigOInProbabilityAt_one_iff_prob {Ω : ℕ → Type*}
+    [∀ n, MeasurableSpace (Ω n)]
+    {μ : ∀ n, Measure (Ω n)} {X : ∀ n, Ω n → ℝ} {E : ∀ n, ℝ → Set (Ω n)}
+    (hE : ∀ C : ℝ, 0 < C → ∀ n : ℕ, C < (n : ℝ) + 1 →
+      {ω | C * |(1 : ℝ)| < |X n ω|} = E n C) :
+    IsBigOInProbabilityAt atTop μ X (fun _ ↦ 1) ↔
+      ∀ δ : ℝ, 0 < δ → δ < 1 →
+        ∃ (N : ℕ) (C : ℝ), 0 < C ∧ ∀ n, N < n → (μ n).real (E n C) < δ := by
+  rw [isBigOInProbabilityAt_iff]
+  constructor
+  · intro h δ hδ0 hδ1
+    obtain ⟨M, hM, htail⟩ := h (δ / 2) (half_pos hδ0)
+    obtain ⟨N₀, hN₀⟩ := eventually_atTop.mp htail
+    refine ⟨max N₀ ⌈M⌉₊, M, hM, fun n hn ↦ ?_⟩
+    have hnN₀ : N₀ ≤ n := (le_max_left N₀ ⌈M⌉₊).trans hn.le
+    have hMn : M < (n : ℝ) + 1 :=
+      (Nat.le_ceil M).trans_lt (by
+        exact_mod_cast ((le_max_right N₀ ⌈M⌉₊).trans_lt hn).trans (Nat.lt_succ_self n))
+    rw [← hE M hM n hMn]
+    exact (hN₀ n hnN₀).trans_lt (half_lt_self hδ0)
+  · intro h ε hε
+    let δ : ℝ := min ε (1 / 2)
+    have hδ0 : 0 < δ := lt_min hε (by norm_num)
+    have hδ1 : δ < 1 := (min_le_right ε (1 / 2)).trans_lt (by norm_num)
+    obtain ⟨N, C, hC, hN⟩ := h δ hδ0 hδ1
+    refine ⟨C, hC, eventually_atTop.mpr ⟨max (N + 1) ⌈C⌉₊, fun n hn ↦ ?_⟩⟩
+    have hnN : N < n := Nat.lt_of_succ_le ((le_max_left (N + 1) ⌈C⌉₊).trans hn)
+    have hCn : C < (n : ℝ) + 1 :=
+      (Nat.le_ceil C).trans_lt (by
+        exact_mod_cast ((le_max_right (N + 1) ⌈C⌉₊).trans hn).trans_lt (Nat.lt_succ_self n))
+    rw [hE C hC n hCn]
+    exact (hN n hnN).le.trans (min_le_left ε (1 / 2))
+
+private noncomputable def stochasticProbRatio {Ω : ℕ → Type*} (a b : ∀ n, Ω n → ℝ)
+    (n : ℕ) (ω : Ω n) : ℝ :=
+  if b n ω = 0 then (if a n ω = 0 then 0 else (n : ℝ) + 1) else a n ω / b n ω
+
+private lemma set_stochasticProbRatio_eq {Ω : ℕ → Type*} (a b : ∀ n, Ω n → ℝ)
+    {C : ℝ} (hC : 0 < C) {n : ℕ} (hCn : C < (n : ℝ) + 1) :
+    {ω : Ω n | C * |(1 : ℝ)| < |stochasticProbRatio a b n ω|} =
+      {ω : Ω n | C * |b n ω| < |a n ω|} := by
+  ext ω
+  simp only [mem_ofPred_eq, abs_one, mul_one, stochasticProbRatio]
+  by_cases hb : b n ω = 0
+  · by_cases ha : a n ω = 0
+    · simp [hb, ha, not_lt.mpr hC.le]
+    · simp [hb, ha, abs_of_pos (by positivity : (0 : ℝ) < (n : ℝ) + 1), hCn, abs_pos.mpr ha]
+  · simp [hb, abs_div, lt_div_iff₀ (abs_pos.mpr hb)]
+
 /-! ### Definitions and characterizations -/
 
 section Defs
 
 variable {Ω : ℕ → Type*} [∀ n, MeasurableSpace (Ω n)]
 
-/-- Probabilistic big-$O$ notation (`a = O_P(b)`): for every `δ ∈ (0, 1)`, there exist a
+/-- Probabilistic big-$O$ notation (`a = O_P(b)`), factored onto
+`ProbabilityTheory.IsBigOInProbabilityAt atTop`: for every `δ ∈ (0, 1)`, there exist a
 threshold `N : ℕ` and a positive constant `C : ℝ` such that the tail event
 `{ω | C * |b n ω| < |a n ω|}` has `μ n`-measure strictly less than `δ` for all `n > N`.
 
 The multiplicative form `C * |b n ω| < |a n ω|` avoids division-by-zero artifacts when `b n ω`
 vanishes. -/
 def IsBigOProb (μ : ∀ n, Measure (Ω n)) (a b : ∀ n, Ω n → ℝ) : Prop :=
-  ∀ δ : ℝ, 0 < δ → δ < 1 →
-    ∃ (N : ℕ) (C : ℝ), 0 < C ∧ ∀ n, N < n → (μ n).real {ω | C * |b n ω| < |a n ω|} < δ
+  IsBigOInProbabilityAt atTop μ (stochasticProbRatio a b) (fun _ ↦ 1)
 
 /-- Probabilistic big-$\Omega$ notation (`a = Ω_P(b)`), defined dually as `IsBigOProb μ b a`. -/
 def IsBigOmegaProb (μ : ∀ n, Measure (Ω n)) (a b : ∀ n, Ω n → ℝ) : Prop :=
@@ -123,12 +188,32 @@ theorem isBigOProb_def (μ : ∀ n, Measure (Ω n)) (a b : ∀ n, Ω n → ℝ) 
       ∀ δ : ℝ, 0 < δ → δ < 1 →
         ∃ (N : ℕ) (C : ℝ), 0 < C ∧ ∀ n, N < n →
           (μ n).real {ω | C * |b n ω| < |a n ω|} < δ :=
-  Iff.rfl
+  isBigOInProbabilityAt_one_iff_prob fun _ hC _ hCn ↦ set_stochasticProbRatio_eq a b hC hCn
 
 /-- Definitional unfolding lemma for `IsBigOmegaProb`. -/
 theorem isBigOmegaProb_def (μ : ∀ n, Measure (Ω n)) (a b : ∀ n, Ω n → ℝ) :
     IsBigOmegaProb μ a b ↔ IsBigOProb μ b a :=
   Iff.rfl
+
+/-- Bridge to canonical filter-indexed stochastic boundedness: for a deterministic rate sequence
+`r : ℕ → ℝ`, `IsBigOProb μ a (fun n _ ↦ r n)` coincides unconditionally with
+`IsBigOInProbabilityAt atTop μ a r`. -/
+theorem isBigOProb_const_right_iff (μ : ∀ n, Measure (Ω n)) (a : ∀ n, Ω n → ℝ)
+    (r : ℕ → ℝ) :
+    IsBigOProb μ a (fun n _ ↦ r n) ↔ IsBigOInProbabilityAt atTop μ a r := by
+  rw [isBigOProb_def, isBigOInProbabilityAt_iff]
+  constructor
+  · intro h ε hε
+    let δ : ℝ := min ε (1 / 2)
+    have hδ0 : 0 < δ := lt_min hε (by norm_num)
+    have hδ1 : δ < 1 := (min_le_right ε (1 / 2)).trans_lt (by norm_num)
+    obtain ⟨N, C, hC, hN⟩ := h δ hδ0 hδ1
+    refine ⟨C, hC, eventually_atTop.mpr ⟨N + 1, fun n hn ↦ ?_⟩⟩
+    exact (hN n (Nat.lt_of_succ_le hn)).le.trans (min_le_left ε (1 / 2))
+  · intro h δ hδ0 _
+    obtain ⟨M, hM, htail⟩ := h (δ / 2) (half_pos hδ0)
+    obtain ⟨N, hN⟩ := eventually_atTop.mp htail
+    exact ⟨N, M, hM, fun n hn ↦ (hN n hn.le).trans_lt (half_lt_self hδ0)⟩
 
 /-- Equivalent lower-tail characterization of `IsBigOmegaProb μ a b`: for every `δ ∈ (0, 1)`,
 there exist `N : ℕ` and `c > 0` such that `(μ n).real {ω | |a n ω| < c * |b n ω|} < δ` for all
@@ -156,6 +241,34 @@ theorem isBigOmegaProb_iff (μ : ∀ n, Measure (Ω n)) (a b : ∀ n, Ω n → �
       simp only [mem_ofPred_eq, inv_mul_lt_iff₀ hc]
     rw [hset]
     exact hN n hn
+
+/-- Bridge to canonical filter-indexed stochastic lower boundedness: for finite measures and an
+eventually nonzero deterministic rate sequence `r : ℕ → ℝ`, `IsBigOmegaProb μ a (fun n _ ↦ r n)`
+coincides with `IsBigOmegaInProbabilityAt atTop μ a r`. -/
+theorem isBigOmegaProb_const_right_iff {μ : ∀ n, Measure (Ω n)}
+    [∀ n, IsFiniteMeasure (μ n)] {a : ∀ n, Ω n → ℝ} {r : ℕ → ℝ}
+    (hr : ∀ᶠ n in atTop, r n ≠ 0) :
+    IsBigOmegaProb μ a (fun n _ ↦ r n) ↔ IsBigOmegaInProbabilityAt atTop μ a r := by
+  rw [isBigOmegaProb_iff, isBigOmegaInProbabilityAt_iff]
+  constructor
+  · intro h ε hε
+    let δ : ℝ := min ε (1 / 2)
+    have hδ0 : 0 < δ := lt_min hε (by norm_num)
+    have hδ1 : δ < 1 := (min_le_right ε (1 / 2)).trans_lt (by norm_num)
+    obtain ⟨N, c, hc, hN⟩ := h δ hδ0 hδ1
+    refine ⟨c / 2, half_pos hc,
+      ((eventually_gt_atTop N).and hr).mono fun n ⟨hn, hrn⟩ ↦ ?_⟩
+    have hrpos : 0 < |r n| := abs_pos.mpr hrn
+    have hsub : {ω | |a n ω| ≤ (c / 2) * |r n|} ⊆ {ω | |a n ω| < c * |r n|} :=
+      fun ω hω ↦ by simp only [mem_ofPred_eq] at hω ⊢; nlinarith
+    exact (measureReal_mono hsub).trans ((hN n hn).le.trans (min_le_left ε (1 / 2)))
+  · intro h δ hδ0 _
+    obtain ⟨c, hc, htail⟩ := h (δ / 2) (half_pos hδ0)
+    obtain ⟨N, hN⟩ := eventually_atTop.mp htail
+    refine ⟨N, c, hc, fun n hn ↦ ?_⟩
+    have hsub : {ω | |a n ω| < c * |r n|} ⊆ {ω | |a n ω| ≤ c * |r n|} := fun ω hω ↦
+      le_of_lt (show |a n ω| < c * |r n| from hω)
+    exact (measureReal_mono (μ := μ n) hsub).trans_lt ((hN n hn.le).trans_lt (half_lt_self hδ0))
 
 /-- Ratio characterization of `IsBigOProb μ a b` when the denominator `b` is everywhere
 nonzero. -/
@@ -193,26 +306,18 @@ variable {Ω : ℕ → Type*} [∀ n, MeasurableSpace (Ω n)] {μ : ∀ n, Measu
 /-- Reflexivity of `IsBigOProb`: every sequence is $O_{\mathbb{P}}$ of itself. -/
 theorem IsBigOProb.refl (μ : ∀ n, Measure (Ω n)) (a : ∀ n, Ω n → ℝ) :
     IsBigOProb μ a a := by
-  rw [isBigOProb_def]
-  intro δ hδ0 _
-  refine ⟨0, 1, one_pos, fun n _ ↦ ?_⟩
-  have hset : {ω | (1 : ℝ) * |a n ω| < |a n ω|} = ∅ := by
-    ext ω
-    simp
-  rw [hset, measureReal_empty]
-  exact hδ0
+  refine isBigOInProbabilityAt_of_eventually_le (C := 1)
+    (Eventually.of_forall fun n ↦ Eventually.of_forall fun ω ↦ ?_)
+  by_cases ha : a n ω = 0
+  · simp [stochasticProbRatio, ha]
+  · simp [stochasticProbRatio, ha]
 
 /-- The identically zero sequence is $O_{\mathbb{P}}(b)$ for every sequence `b`. -/
 theorem IsBigOProb.zero_left (μ : ∀ n, Measure (Ω n)) (b : ∀ n, Ω n → ℝ) :
     IsBigOProb μ (fun _ _ ↦ 0) b := by
-  rw [isBigOProb_def]
-  intro δ hδ0 _
-  refine ⟨0, 1, one_pos, fun n _ ↦ ?_⟩
-  have hset : {ω | (1 : ℝ) * |b n ω| < |(0 : ℝ)|} = ∅ := by
-    ext ω
-    simp [not_lt.mpr (abs_nonneg (b n ω))]
-  rw [hset, measureReal_empty]
-  exact hδ0
+  refine isBigOInProbabilityAt_of_eventually_le (C := 0)
+    (Eventually.of_forall fun n ↦ Eventually.of_forall fun ω ↦ ?_)
+  simp [stochasticProbRatio]
 
 /-- Left monotonicity of `IsBigOProb` under pointwise domination in absolute value. -/
 theorem IsBigOProb.mono_left [∀ n, IsFiniteMeasure (μ n)] {a a' b : ∀ n, Ω n → ℝ}
@@ -508,25 +613,74 @@ section ENNRealOrder
 
 variable {Ω : ℕ → Type*} [∀ n, MeasurableSpace (Ω n)] {μ : ∀ n, Measure (Ω n)}
 
-/-- Probabilistic big-$O$ notation for `ℝ≥0∞`-valued sequences (`a = O_P(b)`): for every
-`δ ∈ (0, 1)`, there exist `N : ℕ` and `C > 0` such that the tail event
-`{ω | ENNReal.ofReal (C * |b n ω|) < a n ω}` has `μ n`-measure strictly less than `δ` for all
-`n > N`. In particular, `a n ω = ⊤` always lies in the tail event and fails `O_P`. -/
+private noncomputable def stochasticENNRealUpperRatio {Ω : ℕ → Type*}
+    (a : ∀ n, Ω n → ℝ≥0∞) (b : ∀ n, Ω n → ℝ) (n : ℕ) (ω : Ω n) : ℝ :=
+  if a n ω = ⊤ then (n : ℝ) + 1
+  else if b n ω = 0 then (if a n ω = 0 then 0 else (n : ℝ) + 1)
+  else (a n ω).toReal / |b n ω|
+
+private lemma set_stochasticENNRealUpperRatio_eq {Ω : ℕ → Type*}
+    (a : ∀ n, Ω n → ℝ≥0∞) (b : ∀ n, Ω n → ℝ)
+    {C : ℝ} (hC : 0 < C) {n : ℕ} (hCn : C < (n : ℝ) + 1) :
+    {ω : Ω n | C * |(1 : ℝ)| < |stochasticENNRealUpperRatio a b n ω|} =
+      {ω : Ω n | ENNReal.ofReal (C * |b n ω|) < a n ω} := by
+  ext ω
+  simp only [mem_ofPred_eq, abs_one, mul_one, stochasticENNRealUpperRatio]
+  by_cases hat : a n ω = ⊤
+  · simp [hat, abs_of_pos (by positivity : (0 : ℝ) < (n : ℝ) + 1), hCn, ENNReal.ofReal_lt_top]
+  · by_cases hb : b n ω = 0
+    · by_cases ha0 : a n ω = 0
+      · simp [hb, ha0, not_lt.mpr hC.le]
+      · have hpos : 0 < a n ω := pos_iff_ne_zero.mpr ha0
+        simp [hat, hb, ha0, abs_of_pos (by positivity : (0 : ℝ) < (n : ℝ) + 1), hCn, hpos]
+    · have hbpos : 0 < |b n ω| := abs_pos.mpr hb
+      have hdivnn : 0 ≤ (a n ω).toReal / |b n ω| := div_nonneg ENNReal.toReal_nonneg hbpos.le
+      simp only [hat, ↓reduceIte, hb, abs_of_nonneg hdivnn, lt_div_iff₀ hbpos]
+      exact (ENNReal.ofReal_lt_iff_lt_toReal (mul_nonneg hC.le hbpos.le) hat).symm
+
+private noncomputable def stochasticENNRealLowerRatio {Ω : ℕ → Type*}
+    (a : ∀ n, Ω n → ℝ≥0∞) (b : ∀ n, Ω n → ℝ) (n : ℕ) (ω : Ω n) : ℝ :=
+  if a n ω = ⊤ then 0
+  else if a n ω = 0 then (if b n ω = 0 then 0 else (n : ℝ) + 1)
+  else |b n ω| / (a n ω).toReal
+
+private lemma set_stochasticENNRealLowerRatio_eq {Ω : ℕ → Type*}
+    (a : ∀ n, Ω n → ℝ≥0∞) (b : ∀ n, Ω n → ℝ)
+    {C : ℝ} (hC : 0 < C) {n : ℕ} (hCn : C < (n : ℝ) + 1) :
+    {ω : Ω n | C * |(1 : ℝ)| < |stochasticENNRealLowerRatio a b n ω|} =
+      {ω : Ω n | a n ω < ENNReal.ofReal (C⁻¹ * |b n ω|)} := by
+  ext ω
+  simp only [mem_ofPred_eq, abs_one, mul_one, stochasticENNRealLowerRatio]
+  by_cases hat : a n ω = ⊤
+  · simp [hat, not_lt.mpr hC.le]
+  · by_cases ha0 : a n ω = 0
+    · by_cases hb : b n ω = 0
+      · simp [ha0, hb, not_lt.mpr hC.le]
+      · have hpos : 0 < C⁻¹ * |b n ω| := mul_pos (inv_pos.mpr hC) (abs_pos.mpr hb)
+        simp [ha0, hb, abs_of_pos (by positivity : (0 : ℝ) < (n : ℝ) + 1), hCn, hpos]
+    · have hapos : 0 < (a n ω).toReal := ENNReal.toReal_pos ha0 hat
+      have hdivnn : 0 ≤ |b n ω| / (a n ω).toReal := div_nonneg (abs_nonneg _) hapos.le
+      simp only [hat, ↓reduceIte, ha0, abs_of_nonneg hdivnn, lt_div_iff₀ hapos]
+      rw [← lt_inv_mul_iff₀ hC]
+      exact (ENNReal.lt_ofReal_iff_toReal_lt hat).symm
+
+/-- Probabilistic big-$O$ notation for `ℝ≥0∞`-valued sequences (`a = O_P(b)`), factored onto
+`ProbabilityTheory.IsBigOInProbabilityAt atTop`: for every `δ ∈ (0, 1)`, there exist `N : ℕ`
+and `C > 0` such that the tail event `{ω | ENNReal.ofReal (C * |b n ω|) < a n ω}` has
+`μ n`-measure strictly less than `δ` for all `n > N`. In particular, `a n ω = ⊤` always lies in
+the tail event and fails `O_P`. -/
 def IsBigOProbENNReal (μ : ∀ n, Measure (Ω n)) (a : ∀ n, Ω n → ℝ≥0∞)
     (b : ∀ n, Ω n → ℝ) : Prop :=
-  ∀ δ : ℝ, 0 < δ → δ < 1 →
-    ∃ (N : ℕ) (C : ℝ), 0 < C ∧ ∀ n, N < n →
-      (μ n).real {ω | ENNReal.ofReal (C * |b n ω|) < a n ω} < δ
+  IsBigOInProbabilityAt atTop μ (stochasticENNRealUpperRatio a b) (fun _ ↦ 1)
 
-/-- Probabilistic big-$\Omega$ notation for `ℝ≥0∞`-valued sequences (`a = Ω_P(b)`): for every
-`δ ∈ (0, 1)`, there exist `N : ℕ` and `c > 0` such that the lower-tail event
-`{ω | a n ω < ENNReal.ofReal (c * |b n ω|)}` has `μ n`-measure strictly less than `δ` for all
-`n > N`. In particular, `a n ω = ⊤` never lies in the bad event and satisfies `Ω_P`. -/
+/-- Probabilistic big-$\Omega$ notation for `ℝ≥0∞`-valued sequences (`a = Ω_P(b)`), factored
+onto `ProbabilityTheory.IsBigOInProbabilityAt atTop`: for every `δ ∈ (0, 1)`, there exist
+`N : ℕ` and `c > 0` such that the lower-tail event `{ω | a n ω < ENNReal.ofReal (c * |b n ω|)}`
+has `μ n`-measure strictly less than `δ` for all `n > N`. In particular, `a n ω = ⊤` never lies
+in the bad event and satisfies `Ω_P`. -/
 def IsBigOmegaProbENNReal (μ : ∀ n, Measure (Ω n)) (a : ∀ n, Ω n → ℝ≥0∞)
     (b : ∀ n, Ω n → ℝ) : Prop :=
-  ∀ δ : ℝ, 0 < δ → δ < 1 →
-    ∃ (N : ℕ) (c : ℝ), 0 < c ∧ ∀ n, N < n →
-      (μ n).real {ω | a n ω < ENNReal.ofReal (c * |b n ω|)} < δ
+  IsBigOInProbabilityAt atTop μ (stochasticENNRealLowerRatio a b) (fun _ ↦ 1)
 
 /-- Definitional unfolding lemma for `IsBigOProbENNReal`. -/
 theorem isBigOProbENNReal_def (μ : ∀ n, Measure (Ω n)) (a : ∀ n, Ω n → ℝ≥0∞)
@@ -535,7 +689,8 @@ theorem isBigOProbENNReal_def (μ : ∀ n, Measure (Ω n)) (a : ∀ n, Ω n → 
       ∀ δ : ℝ, 0 < δ → δ < 1 →
         ∃ (N : ℕ) (C : ℝ), 0 < C ∧ ∀ n, N < n →
           (μ n).real {ω | ENNReal.ofReal (C * |b n ω|) < a n ω} < δ :=
-  Iff.rfl
+  isBigOInProbabilityAt_one_iff_prob
+    fun _ hC _ hCn ↦ set_stochasticENNRealUpperRatio_eq a b hC hCn
 
 /-- Definitional unfolding lemma for `IsBigOmegaProbENNReal`. -/
 theorem isBigOmegaProbENNReal_def (μ : ∀ n, Measure (Ω n)) (a : ∀ n, Ω n → ℝ≥0∞)
@@ -543,8 +698,18 @@ theorem isBigOmegaProbENNReal_def (μ : ∀ n, Measure (Ω n)) (a : ∀ n, Ω n 
     IsBigOmegaProbENNReal μ a b ↔
       ∀ δ : ℝ, 0 < δ → δ < 1 →
         ∃ (N : ℕ) (c : ℝ), 0 < c ∧ ∀ n, N < n →
-          (μ n).real {ω | a n ω < ENNReal.ofReal (c * |b n ω|)} < δ :=
-  Iff.rfl
+          (μ n).real {ω | a n ω < ENNReal.ofReal (c * |b n ω|)} < δ := by
+  rw [IsBigOmegaProbENNReal,
+    isBigOInProbabilityAt_one_iff_prob
+      fun _ hC _ hCn ↦ set_stochasticENNRealLowerRatio_eq a b hC hCn]
+  constructor
+  · intro h δ hδ0 hδ1
+    obtain ⟨N, C, hC, hN⟩ := h δ hδ0 hδ1
+    exact ⟨N, C⁻¹, inv_pos.mpr hC, hN⟩
+  · intro h δ hδ0 hδ1
+    obtain ⟨N, c, hc, hN⟩ := h δ hδ0 hδ1
+    refine ⟨N, c⁻¹, inv_pos.mpr hc, fun n hn ↦ ?_⟩
+    simpa only [inv_inv] using hN n hn
 
 private lemma ofReal_lt_ofReal_iff_of_nonneg {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
     ENNReal.ofReal x < ENNReal.ofReal y ↔ x < y := by
@@ -588,14 +753,9 @@ theorem isBigOmegaProbENNReal_ofReal_abs_iff (μ : ∀ n, Measure (Ω n)) (a b :
 @[simp]
 theorem IsBigOProbENNReal.zero_left (μ : ∀ n, Measure (Ω n)) (b : ∀ n, Ω n → ℝ) :
     IsBigOProbENNReal μ (fun _ _ ↦ 0) b := by
-  rw [isBigOProbENNReal_def]
-  intro δ hδ0 _
-  refine ⟨0, 1, one_pos, fun n _ ↦ ?_⟩
-  have hset : {ω | ENNReal.ofReal ((1 : ℝ) * |b n ω|) < (0 : ℝ≥0∞)} = ∅ := by
-    ext ω
-    simp
-  rw [hset, measureReal_empty]
-  exact hδ0
+  refine isBigOInProbabilityAt_of_eventually_le (C := 0)
+    (Eventually.of_forall fun n ↦ Eventually.of_forall fun ω ↦ ?_)
+  simp [stochasticENNRealUpperRatio]
 
 /-- Left monotonicity of `IsBigOProbENNReal`: shrinking `a` preserves `O_P(b)`. -/
 theorem IsBigOProbENNReal.mono_left [∀ n, IsFiniteMeasure (μ n)]
@@ -678,14 +838,9 @@ every `b`. -/
 @[simp]
 theorem IsBigOmegaProbENNReal.top_left (μ : ∀ n, Measure (Ω n)) (b : ∀ n, Ω n → ℝ) :
     IsBigOmegaProbENNReal μ (fun _ _ ↦ ⊤) b := by
-  rw [isBigOmegaProbENNReal_def]
-  intro δ hδ0 _
-  refine ⟨0, 1, one_pos, fun n _ ↦ ?_⟩
-  have hset : {ω | (⊤ : ℝ≥0∞) < ENNReal.ofReal ((1 : ℝ) * |b n ω|)} = ∅ := by
-    ext ω
-    simp
-  rw [hset, measureReal_empty]
-  exact hδ0
+  refine isBigOInProbabilityAt_of_eventually_le (C := 0)
+    (Eventually.of_forall fun n ↦ Eventually.of_forall fun ω ↦ ?_)
+  simp [stochasticENNRealLowerRatio]
 
 /-- Left monotonicity of `IsBigOmegaProbENNReal`: enlarging `a` preserves `Ω_P(b)`. -/
 theorem IsBigOmegaProbENNReal.mono_left [∀ n, IsFiniteMeasure (μ n)]

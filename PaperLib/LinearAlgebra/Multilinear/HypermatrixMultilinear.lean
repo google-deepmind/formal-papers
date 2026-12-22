@@ -64,6 +64,11 @@ hypermatrices (`Hypermatrix k V R`):
   `MultilinearMap.exists_not_isSymmetric_diag_eq_ne`,
   `Hypermatrix.exists_not_isSymmetric_eval_eq_toMultilinearMap_ne`,
   `Hypermatrix.congruenceTransform_allOnesTensor_fin_two`: positive and sharpness witnesses.
+
+## References
+
+* Joshua Cooper, Zhibin Du, *Determinants of Steiner Distance Hypermatrices*, arXiv:2505.10501
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -269,7 +274,7 @@ theorem restrictSubmodule_eq_of_eval_eq {k : ℕ} {V R : Type*} [Fintype V]
   refine MultilinearMap.eq_of_diag_eq (hA.restrictSubmodule W) (hB.restrictSubmodule W)
     fun x ↦ ?_
   rw [restrictSubmodule_diag, restrictSubmodule_diag]
-  exact heq x.1 x.2
+  exact heq x.val x.property
 
 /-- If two symmetric hypermatrices `A` and `B` over an additively torsion-free commutative ring `R`
 have equal homogeneous forms `A.eval x = B.eval x` for all `x ∈ W`, then `A.toMultilinearMap` and

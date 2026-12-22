@@ -57,6 +57,11 @@ disconnected finite graphs (Amorim--Manoel):
   `Matrix.combinatorialSignedLaplacian_inertia_bounds`,
   `Matrix.signedGraphLaplacian_completeGraph_fin_two_witness`,
   `Matrix.signedGraphLaplacian_mixed_fin_four_witness`.
+
+## References
+
+* Tiago Amorim, Miriam Manoel, *Synchrony patterns in Laplacian networks*, arXiv:2308.09097
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -330,7 +335,8 @@ theorem zeroEigenvalueCount_neg (hA : A.IsHermitian) :
 theorem zeroEigenvalueCount_eq_finrank_ker (hA : A.IsHermitian) :
     hA.zeroEigenvalueCount = Module.finrank ℝ (LinearMap.ker A.mulVecLin) := by
   have hrn := LinearMap.finrank_range_add_finrank_ker A.mulVecLin
-  have hrank_def : A.rank = Module.finrank ℝ (LinearMap.range A.mulVecLin) := rfl
+  have hrank_def : A.rank = Module.finrank ℝ (LinearMap.range A.mulVecLin) :=
+    A.finrank_range_mulVecLin.symm
   rw [← hrank_def, hA.rank_eq_card_non_zero_eigs, Module.finrank_pi, Fintype.card_subtype] at hrn
   have hpart := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset V))
     (p := fun i ↦ hA.eigenvalues i = 0)
@@ -446,8 +452,9 @@ theorem finrank_locallyConstantSubmodule [Finite V] (G : SimpleGraph V) :
   classical
   let _ : Fintype V := Fintype.ofFinite V
   let e : G.locallyConstantSubmodule ≃ₗ[ℝ] (G.ConnectedComponent → ℝ) :=
-    { toFun := fun x ↦ Quot.lift (fun v ↦ x.1 v)
-        (fun u v huv ↦ (G.mem_locallyConstantSubmodule_iff_forall_reachable x.1).mp x.2 u v huv)
+    { toFun := fun x ↦ Quot.lift (fun v ↦ x.val v)
+        (fun u v huv ↦
+          (G.mem_locallyConstantSubmodule_iff_forall_reachable x.val).mp x.property u v huv)
       invFun := fun f ↦ ⟨WithLp.toLp 2 (fun v ↦ f (G.connectedComponentMk v)),
         fun i j hij ↦ by simp [ConnectedComponent.connectedComponentMk_eq_of_adj hij]⟩
       map_add' := fun _ _ ↦ by ext c; induction c using ConnectedComponent.ind with | h _ => rfl

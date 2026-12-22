@@ -296,7 +296,7 @@ private lemma exists_top_subset_finset {J : Type*} [DecidableEq J] (s : ℕ) (v 
       by_cases hR : R = ∅
       · exact ⟨∅, by simp [hR], by simp [hR], fun _ h ↦ (Finset.notMem_empty _ h).elim⟩
       obtain ⟨i₀, hi₀, hmax⟩ :=
-        Finset.exists_max_image R (fun i ↦ |v i|) (Finset.nonempty_iff_ne_empty.mpr hR)
+        Finset.exists_max_image R (fun i ↦ |v i|) (Finset.ne_empty_iff_nonempty.mp hR)
       obtain ⟨B', hB'_sub, hB'_card, hB'_dom⟩ := ih (R.erase i₀)
       have hi₀_not : i₀ ∉ B' := fun hm ↦ (Finset.mem_erase.mp (hB'_sub hm)).1 rfl
       refine ⟨insert i₀ B', Finset.insert_subset hi₀ (hB'_sub.trans (Finset.erase_subset i₀ R)),

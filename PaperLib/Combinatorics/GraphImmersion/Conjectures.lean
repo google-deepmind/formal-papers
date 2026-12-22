@@ -1,6 +1,6 @@
 module
 
-public import CslibFrontier.Foundations.Combinatorics.SimpleGraph.Pentagon
+public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 public import PaperLib.Combinatorics.GraphImmersion.Clique
 public import PaperLib.GroupTheory.GeometricGroupTheory.GraphMinor
 
@@ -58,10 +58,17 @@ witnesses on $C_5$:
   `SimpleGraph.StrongVergaraChiConjecture.strongVergaraNConjecture`: proved in Lean with standard
   axioms, conditional
   implications.
-* `SimpleGraph.hasStrongTotallyOddCliqueImmersion_cycleGraph_five`,
+* `SimpleGraph.indepNum_cycleGraph_five`,
+  `SimpleGraph.hasStrongTotallyOddCliqueImmersion_cycleGraph_five`,
   `SimpleGraph.hasCliqueMinor_cycleGraph_five`,
   `SimpleGraph.not_hasCliqueImmersion_cycleGraph_five_four`: unconditional $C_5$ tightness and
-  sharpness witnesses (alongside `SimpleGraph.indepNum_cycleGraph_five` from `CslibFrontier`).
+  sharpness witnesses.
+
+## References
+
+* Fábio Botler, Cristina G. Fernandes, Carla N. Lintzmayer, Rui A. Lopes, Suchismita Mishra, et
+  al., *Immersions of large cliques in graphs with independence number 2 and bounded maximum
+  degree*, arXiv:2506.09768 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -464,6 +471,46 @@ theorem StrongVergaraChiConjecture.hasStrongCliqueImmersion_of_indepNum_le_two.{
 end ConditionalImplications
 
 section CycleFiveWitnesses
+
+/-- Exact independence number of the $5$-cycle: $\alpha(C_5) = 2$. -/
+theorem indepNum_cycleGraph_five : (cycleGraph 5).indepNum = 2 := by
+  refine le_antisymm ?_ ?_
+  · obtain ⟨s, hs⟩ := (cycleGraph 5).exists_isNIndepSet_indepNum
+    rw [← hs.card_eq]
+    have hle : ∀ a b : Fin 5, (cycleGraph 5).Adj a b →
+        (if a ∈ s then 1 else 0) + (if b ∈ s then 1 else 0) ≤ 1 := by
+      intro a b hab
+      split_ifs with ha hb
+      · exact (hs.isIndepSet ha hb hab.ne hab).elim
+      · omega
+      · omega
+      · omega
+    have h01 := hle 0 1 (by rw [cycleGraph_adj]; decide)
+    have h12 := hle 1 2 (by rw [cycleGraph_adj]; decide)
+    have h23 := hle 2 3 (by rw [cycleGraph_adj]; decide)
+    have h34 := hle 3 4 (by rw [cycleGraph_adj]; decide)
+    have h40 := hle 4 0 (by rw [cycleGraph_adj]; decide)
+    have hcard : s.card =
+        (if (0 : Fin 5) ∈ s then 1 else 0) + (if (1 : Fin 5) ∈ s then 1 else 0) +
+        (if (2 : Fin 5) ∈ s then 1 else 0) + (if (3 : Fin 5) ∈ s then 1 else 0) +
+        (if (4 : Fin 5) ∈ s then 1 else 0) := by
+      have huniv : (Finset.univ : Finset (Fin 5)) = {0, 1, 2, 3, 4} := by decide
+      have hsum : s.card = ∑ i ∈ (Finset.univ : Finset (Fin 5)), if i ∈ s then 1 else 0 := by
+        simp [Finset.sum_ite_mem]
+      rw [hsum, huniv, Finset.sum_insert (by decide), Finset.sum_insert (by decide),
+        Finset.sum_insert (by decide), Finset.sum_insert (by decide), Finset.sum_singleton]
+      omega
+    omega
+  · have hind : (cycleGraph 5).IsIndepSet (({0, 2} : Finset (Fin 5)) : Set (Fin 5)) := by
+      intro x hx y hy hxy
+      simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
+        Set.mem_singleton_iff] at hx hy
+      rcases hx with rfl | rfl <;> rcases hy with rfl | rfl
+      · exact (hxy rfl).elim
+      · rw [cycleGraph_adj]; decide
+      · rw [cycleGraph_adj]; decide
+      · exact (hxy rfl).elim
+    simpa using hind.card_le_indepNum
 
 /-- Positive unconditional witness on $C_5$: the $5$-cycle contains a strong totally odd
 $K_3$-immersion on branch vertices $\{0, 1, 2\}$, realizing the missing edge $\{0, 2\}$ via the

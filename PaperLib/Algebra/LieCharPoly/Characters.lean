@@ -40,6 +40,12 @@ of the base field.
   `LieModule.charPoly_cartan_tensorProduct`:
   Cartan restriction, representation isomorphism rigidity, and tensor-product compatibility with
   the resolution product `MvPolynomial.resolutionMul`.
+
+## References
+
+* Amin Geng, Shoumin Liu, Xumin Wang, *Characteristic polynomials and finitely dimensional
+  representations of simple Lie Algebras*, arXiv:2211.00979 (2022) (source licensed under CC0
+  1.0).
 -/
 
 public section
@@ -198,7 +204,7 @@ private theorem hasFiniteSupport_isotypicMultiplicity_smul
     [LieRingModule L M] [LieModule K L M] [FiniteDimensional K M]
     (f : {l : Dual K H // IsDominantIntegral b l} → AddMonoidAlgebra ℤ (Dual K H)) :
     Function.HasFiniteSupport fun lam ↦
-      (LieModule.isotypicMultiplicity K L M (irreducibleQuotient b lam.1) : ℤ) • f lam := by
+      (LieModule.isotypicMultiplicity K L M (irreducibleQuotient b lam.val) : ℤ) • f lam := by
   refine ((formalCharacter K H M).coeff.support : Set (Dual K H)).toFinite.preimage
     Subtype.val_injective.injOn |>.subset fun lam hlam ↦ ?_
   rw [Set.mem_preimage, Finset.mem_coe, Finsupp.mem_support_iff, Ne,
@@ -214,19 +220,19 @@ theorem formalCharacter_mul_weylDenominator_eq_finsum_weylNumerator_of_isTriangu
     [FiniteDimensional K M] :
     formalCharacter K H M * weylDenominator (IsKilling.rootSystem H) b =
       ∑ᶠ lam : {l : Dual K H // IsDominantIntegral b l},
-        (LieModule.isotypicMultiplicity K L M (irreducibleQuotient b lam.1) : ℤ) •
-          weylNumerator (IsKilling.rootSystem H) b lam.1 := by
+        (LieModule.isotypicMultiplicity K L M (irreducibleQuotient b lam.val) : ℤ) •
+          weylNumerator (IsKilling.rootSystem H) b lam.val := by
   classical
   have hsupp := hasFiniteSupport_isotypicMultiplicity_smul b (M := M)
     (fun lam ↦ splitIrreducibleFormalCharacter b lam)
   rw [formalCharacter_eq_finsum_isotypicMultiplicity_smul_of_isTriangularizable b,
     mul_comm _ (weylDenominator (IsKilling.rootSystem H) b), finsum_mul_left_eq _ _ hsupp]
   refine finsum_congr fun lam ↦ ?_
-  have _ := finiteDimensional_irreducibleQuotient_of_isDominantIntegral lam.2
+  have _ := finiteDimensional_irreducibleQuotient_of_isDominantIntegral lam.property
   rw [mul_comm, smul_mul_assoc, splitIrreducibleFormalCharacter_def,
     formalCharacter_mul_weylDenominator_eq_weylNumerator_of_isTriangularizable
-      (isHighestWeightVector_irreducibleQuotientGenerator b lam.1)
-      (lieSpan_irreducibleQuotientGenerator_eq_top b lam.1)]
+      (isHighestWeightVector_irreducibleQuotientGenerator b lam.val)
+      (lieSpan_irreducibleQuotientGenerator_eq_top b lam.val)]
 
 /-- **Symmetric Weyl character expansion**: `A_ρ * ch(M) = ∑ᶠ λ ∈ P⁺, c_λ(M) • A_{λ + ρ}`. -/
 theorem weylAlternatingSum_weylVector_mul_formalCharacter (b : (IsKilling.rootSystem H).Base)
@@ -235,12 +241,12 @@ theorem weylAlternatingSum_weylVector_mul_formalCharacter (b : (IsKilling.rootSy
     weylAlternatingSum (IsKilling.rootSystem H) b (weylVector (IsKilling.rootSystem H) b) *
         formalCharacter K H M =
       ∑ᶠ lam : {l : Dual K H // IsDominantIntegral b l},
-        (LieModule.isotypicMultiplicity K L M (irreducibleQuotient b lam.1) : ℤ) •
+        (LieModule.isotypicMultiplicity K L M (irreducibleQuotient b lam.val) : ℤ) •
           weylAlternatingSum (IsKilling.rootSystem H) b
-            (lam.1 + weylVector (IsKilling.rootSystem H) b) := by
+            (lam.val + weylVector (IsKilling.rootSystem H) b) := by
   classical
   have hsupp := hasFiniteSupport_isotypicMultiplicity_smul b (M := M)
-    (fun lam ↦ weylNumerator (IsKilling.rootSystem H) b lam.1)
+    (fun lam ↦ weylNumerator (IsKilling.rootSystem H) b lam.val)
   rw [weylAlternatingSum_weylVector_eq, mul_assoc,
     mul_comm (weylDenominator (IsKilling.rootSystem H) b) (formalCharacter K H M),
     formalCharacter_mul_weylDenominator_eq_finsum_weylNumerator_of_isTriangularizable b,
@@ -266,13 +272,13 @@ theorem coeff_weylDenominator_mul_formalCharacter_eq_isotypicMultiplicity_of_isT
   have hsupp := hasFiniteSupport_isotypicMultiplicity_smul b (M := M)
     (fun lam ↦ splitIrreducibleFormalCharacter b lam)
   have hφ_smul (c : ℤ) (lam : {l : Dual K H // IsDominantIntegral b l}) :
-      φ (c • splitIrreducibleFormalCharacter b lam) = c * (if lam.1 = nu then 1 else 0) := by
-    have _ := finiteDimensional_irreducibleQuotient_of_isDominantIntegral lam.2
+      φ (c • splitIrreducibleFormalCharacter b lam) = c * (if lam.val = nu then 1 else 0) := by
+    have _ := finiteDimensional_irreducibleQuotient_of_isDominantIntegral lam.property
     rw [map_zsmul, hφ, splitIrreducibleFormalCharacter_def,
       formalCharacter_mul_weylDenominator_eq_weylNumerator_of_isTriangularizable
-        (isHighestWeightVector_irreducibleQuotientGenerator b lam.1)
-        (lieSpan_irreducibleQuotientGenerator_eq_top b lam.1)]
-    have hlam' := isDominantIntegral_iff_forall_coroot'.mp lam.2
+        (isHighestWeightVector_irreducibleQuotientGenerator b lam.val)
+        (lieSpan_irreducibleQuotientGenerator_eq_top b lam.val)]
+    have hlam' := isDominantIntegral_iff_forall_coroot'.mp lam.property
     have hnu' := isDominantIntegral_iff_forall_coroot'.mp hnu
     split_ifs with h
     · subst h; rw [coeff_weylNumerator_self_of_dominantIntegral hlam', zsmul_eq_mul, Int.cast_id,
@@ -313,20 +319,20 @@ theorem nonempty_lieModuleEquiv_iff_formalCharacter_eq {V : Type w₁} [AddCommG
   obtain ⟨eW⟩ :=
     nonempty_lieModuleEquiv_directSum_irreducibleQuotient_of_isTriangularizable (M := W) b
   have hmult : ∀ lam : {l : Dual K H // IsDominantIntegral b l},
-      LieModule.isotypicMultiplicity K L V (irreducibleQuotient b lam.1) =
-        LieModule.isotypicMultiplicity K L W (irreducibleQuotient b lam.1) := fun lam ↦ by
+      LieModule.isotypicMultiplicity K L V (irreducibleQuotient b lam.val) =
+        LieModule.isotypicMultiplicity K L W (irreducibleQuotient b lam.val) := fun lam ↦ by
     have hV :=
       coeff_weylDenominator_mul_formalCharacter_eq_isotypicMultiplicity_of_isTriangularizable
-        (M := V) b lam.2
+        (M := V) b lam.property
     have hW :=
       coeff_weylDenominator_mul_formalCharacter_eq_isotypicMultiplicity_of_isTriangularizable
-        (M := W) b lam.2
+        (M := W) b lam.property
     rw [hch] at hV; exact_mod_cast hV.symm.trans hW
   let eIdx :
       (Σ lam : {l : Dual K H // IsDominantIntegral b l},
-        Fin (LieModule.isotypicMultiplicity K L V (irreducibleQuotient b lam.1))) ≃
+        Fin (LieModule.isotypicMultiplicity K L V (irreducibleQuotient b lam.val))) ≃
       (Σ lam : {l : Dual K H // IsDominantIntegral b l},
-        Fin (LieModule.isotypicMultiplicity K L W (irreducibleQuotient b lam.1))) :=
+        Fin (LieModule.isotypicMultiplicity K L W (irreducibleQuotient b lam.val))) :=
     Equiv.sigmaCongrRight fun lam ↦
       ⟨Fin.cast (hmult lam), Fin.cast (hmult lam).symm, fun _ ↦ Fin.ext rfl, fun _ ↦ Fin.ext rfl⟩
   exact ⟨(eV.trans (DirectSum.lieModuleEquivCongrLeft K L eIdx)).trans eW.symm⟩
@@ -410,7 +416,7 @@ theorem intCast_coeff_cartanWeightMult (V : Type w) [AddCommGroup V] [Module K V
       (formalCharacter K H V).coeff χ := by
   classical
   rw [cartanWeightMult_def, formalCharacter_coeff, genWeightSpace_eq_weightSpace]
-  simp only [AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply, AddMonoidAlgebra.coeff_single,
+  simp only [AddMonoidAlgebra.coeff_sum, sum_apply, AddMonoidAlgebra.coeff_single,
     Nat.cast_sum]
   by_cases hχ : genWeightSpace V (χ : H → K) = ⊥
   · have hnone : ∀ w : Weight K H V, cartanDualEquivFun BH (w : Dual K H) ≠
@@ -459,9 +465,9 @@ theorem cartanWeightMult_prod {V : Type w₁} [AddCommGroup V] [Module K V] [Lie
     cartanWeightMult K H (V × W) BH = cartanWeightMult K H V BH + cartanWeightMult K H W BH := by
   refine AddMonoidAlgebra.ext (Finsupp.ext fun u ↦ ?_)
   obtain ⟨χ, rfl⟩ := (cartanDualEquivFun BH).surjective u; apply Nat.cast_injective (R := ℤ)
-  rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, Nat.cast_add, intCast_coeff_cartanWeightMult,
+  rw [AddMonoidAlgebra.coeff_add, add_apply, Nat.cast_add, intCast_coeff_cartanWeightMult,
     intCast_coeff_cartanWeightMult, intCast_coeff_cartanWeightMult, formalCharacter_prod,
-    AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
+    AddMonoidAlgebra.coeff_add, add_apply]
 
 /-- `cartanWeightMult` is multiplicative on tensor products. -/
 @[simp]
@@ -528,10 +534,9 @@ private theorem charPoly_weightSpace_eq {V : Type w} [AddCommGroup V] [Module K 
     have hact : ∀ i : ιH, LinearMap.toMatrix c c (toEnd K H W_w (BH i)) j k =
         if j = k then w (BH i) else 0 := fun i ↦ by
       have hm : toEnd K H W_w (BH i) (c k) = (w : H → K) (BH i) • c k := by
-        ext; exact (mem_weightSpace (w : H → K) (c k : V)).mp (c k).2 (BH i)
-      rw [LinearMap.toMatrix_apply, hm, map_smul, Finsupp.smul_apply, Module.Basis.repr_self,
+        ext; exact (mem_weightSpace (w : H → K) (c k : V)).mp (c k).property (BH i)
+      rw [LinearMap.toMatrix_apply, hm, map_smul, smul_apply, Module.Basis.repr_self,
         Finsupp.single_apply, smul_eq_mul, mul_boole]
-      by_cases hjk : j = k <;> simp [hjk, eq_comm]
     simp only [genericCharMatrix_apply, hact, Matrix.diagonal_apply, monicLinearPoly_def]
     split_ifs with hjk
     · simp only [cartanDualEquivFun_apply, Weight.toLinear_apply]

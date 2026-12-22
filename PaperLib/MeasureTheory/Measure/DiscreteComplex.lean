@@ -7,7 +7,8 @@ import Mathlib.Analysis.Calculus.BumpFunction.Convolution
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.Algebra.Module.ZLattice.Summable
-import TauCeti.Analysis.Fourier.PoissonSummation
+import TauCeti.Analysis.Fourier.Poisson.Lattice
+import Mathlib.Analysis.Fourier.PoissonSummation
 
 /-!
 # Locally Finite Discrete Complex Measures and Almost-Periodic Convolutions
@@ -97,6 +98,11 @@ mass function $a : E \to \mathbb{C}$ with locally finite support $\mathrm{supp}(
   `MeasureTheory.fourier_discreteToTemperedDistribution_intLatticeMass`,
   `MeasureTheory.isBohrAlmostPeriodic_discreteConv_intLatticeMass_of_hasCompactSupport`,
   `MeasureTheory.not_hasDiscreteSupport_const_one`.
+
+## References
+
+* A. Dudko, S. Favorov, *A new description of uniformly spread discrete sets*, arXiv:2510.11061
+  (2025) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -334,7 +340,7 @@ theorem discreteVariationMeasure_singleton {E : Type*} [MeasurableSpace E]
       exact Set.indicator_of_notMem (by simpa using hne) _
   · rw [Function.notMem_support.mp hx, norm_zero, ENNReal.ofReal_zero]
     convert tsum_zero with y
-    have hne : (y : E) ≠ x := fun h ↦ hx (h ▸ y.2)
+    have hne : (y : E) ≠ x := fun h ↦ hx (h ▸ y.property)
     exact Set.indicator_of_notMem (by simpa using hne) _
 
 /-- The total variation measure of the zero mass function is the zero measure. -/
@@ -442,7 +448,7 @@ theorem hasTemperateGrowth_discreteVariationMeasure_iff {E : Type*} [NormedAddCo
         (fun x : Function.support a ↦ ‖a x‖ * (1 + ‖(x : E)‖) ^ (-(n : ℝ))) = Set.univ := by
       ext x
       simp only [Function.mem_support, mem_univ, iff_true]
-      exact (mul_pos (norm_pos_iff.mpr x.2) (by positivity)).ne'
+      exact (mul_pos (norm_pos_iff.mpr x.property) (by positivity)).ne'
     have hcount : Countable (Function.support a) := by
       have hc := hn.countable_support
       rw [hsupp] at hc
@@ -464,7 +470,7 @@ theorem countable_support_of_hasTemperateGrowth {E : Type*} [NormedAddCommGroup 
       (fun x : Function.support a ↦ ‖a x‖ * (1 + ‖(x : E)‖) ^ (-(n : ℝ))) = Set.univ := by
     ext x
     simp only [Function.mem_support, mem_univ, iff_true]
-    exact (mul_pos (norm_pos_iff.mpr x.2) (by positivity)).ne'
+    exact (mul_pos (norm_pos_iff.mpr x.property) (by positivity)).ne'
   have hc := hn.countable_support
   rw [hsupp] at hc
   exact Set.countable_coe_iff.mp (Set.countable_univ_iff.mp hc)
@@ -804,7 +810,7 @@ theorem summable_discreteConv_of_hasCompactSupport {E : Type*} [AddCommGroup E]
     Subtype.val (Set.injOn_of_injective Subtype.val_injective)) fun y hy ↦ ?_
   rw [Finset.mem_preimage, (ha.finite_inter_preimage_tsupport hφ x).mem_toFinset, mem_inter_iff,
     mem_preimage, not_and] at hy
-  have hnot : x - (y : E) ∉ Function.support φ := fun h ↦ hy y.2 (subset_tsupport φ h)
+  have hnot : x - (y : E) ∉ Function.support φ := fun h ↦ hy y.property (subset_tsupport φ h)
   rw [Function.notMem_support.mp hnot, mul_zero]
 
 private lemma norm_discreteConv_le_of_support_subset_ball {E : Type*} [SeminormedAddCommGroup E]
@@ -1196,7 +1202,7 @@ instance instHasTemperateGrowthDiscreteVariationMeasureIntLatticeMass (d : ℕ) 
   have hx : intLatticeMass d x = 1 := by
     have hmem : (x : EuclideanSpace ℝ (Fin d)) ∈
         Set.range (fun z : Fin d → ℤ ↦ WithLp.toLp 2 (fun j ↦ (z j : ℝ))) := by
-      simpa only [support_intLatticeMass] using x.2
+      simpa only [support_intLatticeMass] using x.property
     simp only [intLatticeMass_def, Set.indicator_of_mem hmem]
   change ((1 + ‖((e x : L) : EuclideanSpace ℝ (Fin d))‖) ^ (d + 1))⁻¹ =
     ‖intLatticeMass d x‖ * (1 + ‖(x : EuclideanSpace ℝ (Fin d))‖) ^ (-((d + 1 : ℕ) : ℝ))
@@ -1221,7 +1227,7 @@ theorem fourier_discreteToTemperedDistribution_intLatticeMass (d : ℕ) :
     congr 1 with x
     have hmem : (x : EuclideanSpace ℝ (Fin d)) ∈
         Set.range (fun z : Fin d → ℤ ↦ WithLp.toLp 2 (fun j ↦ (z j : ℝ))) := by
-      simpa only [support_intLatticeMass] using x.2
+      simpa only [support_intLatticeMass] using x.property
     have hx : intLatticeMass d x = 1 := by simp only [intLatticeMass_def, Set.indicator_of_mem hmem]
     have hcoe : ((e x : L) : EuclideanSpace ℝ (Fin d)) = (x : EuclideanSpace ℝ (Fin d)) := rfl
     rw [hcoe, hx, one_mul]

@@ -3,7 +3,11 @@ module
 public import PaperLib.Analysis.WholeSpaceSchrodinger.H2Graph
 public import PaperLib.MeasureTheory.Function.MaximalRearrangement
 public import PaperLib.Probability.ParabolicSPDE.BesselCalculus
-public import TauCeti.MeasureTheory.Function.Lp.Convolution
+public import TauCeti.MeasureTheory.Function.Lp.Convolution.Basic
+public import TauCeti.MeasureTheory.Function.Lp.Convolution.Complexification
+public import TauCeti.MeasureTheory.Function.Lp.Convolution.Decay
+public import TauCeti.MeasureTheory.Function.Lp.Convolution.DilationAverage
+public import TauCeti.MeasureTheory.Function.Lp.Convolution.SelfAdjoint
 
 import PaperLib.Analysis.NonlinearParabolicRegularity.HeatResolventKernel
 import PaperLib.Analysis.Sobolev.Rellich
@@ -40,6 +44,11 @@ exponential integrability estimate for convolution with the logarithmic kernel
 * `Real.lintegral_exp_adams_kernel_le`, `Real.lintegral_exp_adams_kernel_zero`,
   `Real.lintegral_exp_adams_kernel_indicator_Ioo_pos`: uniform exponential integrability bound
   for `L²(0, ∞)` densities together with zero and strictly positive witnesses.
+
+## References
+
+* Yunyan Yang, *Adams type inequalities and related elliptic partial differential equations in
+  dimension four*, arXiv:1105.1528 (2011) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -570,7 +579,7 @@ private lemma integral_adamsExpKernel_sq_Ioi {B : ℝ} (_hB : 0 ≤ B) (t : ℝ)
   have heq : EqOn (fun s : ℝ ↦ adamsExpKernel B (t - s) ^ 2)
       (fun s : ℝ ↦ B ^ 2 * Real.exp (t - s)) (Ioi t) := by
     intro s hs; have hs' : t < s := hs; dsimp only
-    rw [adamsExpKernel_of_neg B (sub_neg.2 hs'), mul_pow, ← Real.exp_nat_mul]; congr 2; ring
+    rw [adamsExpKernel_of_neg B (sub_neg.2 hs'), mul_pow, ← exp_natCast_mul]; congr 2; ring
   have hderiv : ∀ s ∈ Ioi t, HasDerivAt (fun u : ℝ ↦ -Real.exp (t - u)) (Real.exp (t - s)) s := by
     intro s _; convert (by simpa using (hasDerivAt_id s).const_sub t :
       HasDerivAt (fun u : ℝ ↦ t - u) (-1) s).exp.neg using 1; ring
@@ -999,7 +1008,7 @@ private lemma summable_two_pow_mul_exp_neg_two_pow :
     (fun k ↦ by positivity) (fun k ↦ ?_)
   have hk_le : (k : ℝ) ≤ (2 : ℝ) ^ k := by exact_mod_cast Nat.le_of_lt Nat.lt_two_pow_self
   have hexp_le : Real.exp (-(2 : ℝ) ^ k) ≤ (Real.exp (-1)) ^ k := by
-    rw [← Real.exp_nat_mul]; exact Real.exp_le_exp.2 (by nlinarith)
+    rw [← exp_natCast_mul]; exact Real.exp_le_exp.2 (by nlinarith)
   calc (2 : ℝ) ^ k * Real.exp (-(2 : ℝ) ^ k)
       ≤ (2 : ℝ) ^ k * (Real.exp (-1)) ^ k := by gcongr
     _ = ((2 : ℝ) * Real.exp (-1)) ^ k := (mul_pow _ _ k).symm

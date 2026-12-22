@@ -1078,7 +1078,7 @@ theorem exists_isWeakIndep_card_ge {r : ℕ} {V : Type*} [Fintype V] (H : Unifor
   let pick : (e : Finset V) → e ∈ (H.induce Q₀).edges → V := fun e he ↦ (hne_edge e he).choose
   have hpick_mem : ∀ e (he : e ∈ (H.induce Q₀).edges), pick e he ∈ e :=
     fun e he ↦ (hne_edge e he).choose_spec
-  let D : Finset V := (H.induce Q₀).edges.attach.image fun x ↦ pick x.1 x.2
+  let D : Finset V := (H.induce Q₀).edges.attach.image fun x ↦ pick x.val x.property
   have hDQ₀ : D ⊆ Q₀ := fun v hv ↦ by
     rcases mem_image.mp hv with ⟨⟨e, he⟩, _, rfl⟩
     exact (mem_induce_edges_iff.mp he).2 (hpick_mem e he)

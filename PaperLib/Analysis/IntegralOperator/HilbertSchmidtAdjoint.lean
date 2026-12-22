@@ -35,6 +35,12 @@ All declarations in this module are proved under standard Lean axioms.
 - `MeasureTheory.exists_hilleTamarkinTwoCLM_adjoint_ne_and_norm_eq_one`: concrete asymmetric
   indicator kernel on `(ℝ, volume)` whose Hilbert–Schmidt operator is nonzero, non-self-adjoint,
   and has exact operator norm `1`.
+
+## References
+
+* Rafid Umayer Murshed, Shahab Hamidi-Rad, Elahe Soltanaghai, Akshay Malhotra, *GCNO: Gramian
+  Chebyshev Neural Operator for Physics-Based Compression of Wireless Channels*,
+  arXiv:2608.18522 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -55,8 +61,8 @@ local instance instFactOneLeOfRealTwo_HilbertSchmidtAdjoint : Fact (1 ≤ ENNRea
 def lpTwoEquivOfReal (𝕜 : Type*) [RCLike 𝕜] {Ω : Type*} [MeasurableSpace Ω]
     (μ : Measure Ω) : Lp 𝕜 2 μ ≃ₗᵢ[𝕜] Lp 𝕜 (ENNReal.ofReal 2) μ :=
   have h2 : (2 : ℝ≥0∞) = ENNReal.ofReal 2 := by norm_num
-  { toFun := fun u ↦ ⟨u.1, h2 ▸ u.2⟩
-    invFun := fun v ↦ ⟨v.1, h2.symm ▸ v.2⟩
+  { toFun := fun u ↦ ⟨u.val, h2 ▸ u.property⟩
+    invFun := fun v ↦ ⟨v.val, h2.symm ▸ v.property⟩
     left_inv := fun _ ↦ rfl
     right_inv := fun _ ↦ rfl
     map_add' := fun _ _ ↦ rfl
@@ -227,11 +233,8 @@ theorem norm_hilleTamarkinTwoCLM_sq_le {μ₁ : Measure Ω₁} {μ₂ : Measure 
 product measure `μ₂.prod μ₁`. -/
 theorem memLp_conj_swap {μ₁ : Measure Ω₁} {μ₂ : Measure Ω₂} [SFinite μ₁] [SFinite μ₂]
     {K : Ω₁ → Ω₂ → 𝕜} (hK : MemLp (uncurry K) 2 (μ₁.prod μ₂)) :
-    MemLp (uncurry fun y x ↦ star (K x y)) 2 (μ₂.prod μ₁) := by
-  have hsw := hK.comp_measurePreserving Measure.measurePreserving_swap
-  exact (eLpNorm_mono_eNorm
-    (RCLike.conjCLE.continuous.comp_aestronglyMeasurable hsw.aestronglyMeasurable)
-    fun z ↦ by simp [uncurry, eNorm_eq_nnNorm]).trans_lt hsw.eLpNorm_lt_top
+    MemLp (uncurry fun y x ↦ star (K x y)) 2 (μ₂.prod μ₁) :=
+  (hK.comp_measurePreserving Measure.measurePreserving_swap).star
 
 /-- The Hilbert-space adjoint of `hilleTamarkinTwoCLM K hK` is the Hilbert–Schmidt integral
 operator with conjugate-transposed kernel `(y, x) ↦ star (K x y)`. -/
@@ -257,10 +260,7 @@ theorem adjoint_hilleTamarkinTwoCLM {μ₁ : Measure Ω₁} {μ₂ : Measure Ω�
     refine integral_congr_ae ((coeFn_hilleTamarkinTwoCLM K hK u).mono fun x hx ↦ ?_)
     dsimp only
     rw [RCLike.inner_apply', hx, RCLike.star_def]
-  have hv_star : MemLp (fun x ↦ star (v x)) 2 μ₁ :=
-    (eLpNorm_mono_eNorm
-      (RCLike.conjCLE.continuous.comp_aestronglyMeasurable (Lp.aestronglyMeasurable v))
-      fun x ↦ by simp [eNorm_eq_nnNorm]).trans_lt (Lp.memLp v).eLpNorm_lt_top
+  have hv_star : MemLp (fun x ↦ star (v x)) 2 μ₁ := (Lp.memLp v).star
   have hF_int : Integrable (uncurry fun y x ↦ (K x y * star (v x)) * u y) (μ₂.prod μ₁) := by
     have h1 := integrable_prod_mul_of_memLp
       (F := fun y x ↦ K x y) (hK.comp_measurePreserving Measure.measurePreserving_swap)

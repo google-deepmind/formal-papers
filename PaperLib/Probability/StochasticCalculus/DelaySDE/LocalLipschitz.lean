@@ -48,6 +48,11 @@ This module develops locally Lipschitz multidimensional stochastic differential 
   `ProbabilityTheory.eventually_lt_gatedBallExitTime`
 * `ProbabilityTheory.IsMultiBrownianDelaySDESolution.ambientNullAugmentation`,
   `ProbabilityTheory.isMultiBrownianDelaySDESolution_indist_of_locallyLipschitz`
+
+## References
+
+* Guangqiang Lan, Qi Liu, *Mean square exponential stability of numerical methods for stochastic
+  differential delay equations*, arXiv:2306.12116 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -373,7 +378,7 @@ theorem isMultiLipschitzBoundDelaySDECoeff_radialBallProj {d κ : Type*} [Fintyp
 private lemma norm_le_of_le_hittingAfter_ball_loc {E Ω : Type*} [NormedAddCommGroup E]
     {X : ℝ≥0 → Ω → E} {ω : Ω} (hc : Continuous (fun t ↦ X t ω)) {r : ℝ}
     (h0 : ‖X 0 ω‖ ≤ r) {s : ℝ≥0}
-    (hs : (s : WithTop ℝ≥0) ≤ hittingAfter X (Metric.ball 0 r)ᶜ 0 ω) :
+    (hs : (s : WithTop ℝ≥0) ≤ Function.hittingAfter (X · ω) (Metric.ball 0 r)ᶜ 0) :
     ‖X s ω‖ ≤ r := by
   rcases eq_or_lt_of_le (zero_le : (0 : ℝ≥0) ≤ s) with rfl | hs0
   · exact h0
@@ -383,10 +388,10 @@ private lemma norm_le_of_le_hittingAfter_ball_loc {E Ω : Type*} [NormedAddCommG
         rw [div_lt_one (by positivity)]; exact lt_add_one (n : ℝ≥0)
       simpa only [u, one_mul] using mul_lt_mul_of_pos_right hf hs0
     have hmem (n : ℕ) : ‖X (u n) ω‖ < r := by
-      have hlt : (u n : WithTop ℝ≥0) < hittingAfter X (Metric.ball 0 r)ᶜ 0 ω :=
+      have hlt : (u n : WithTop ℝ≥0) < Function.hittingAfter (X · ω) (Metric.ball 0 r)ᶜ 0 :=
         (WithTop.coe_lt_coe.mpr (hu_lt n)).trans_le hs
       have hnot : X (u n) ω ∉ (Metric.ball 0 r)ᶜ := fun hm ↦
-        not_le_of_gt hlt (hittingAfter_le_of_mem zero_le hm)
+        not_le_of_gt hlt (Function.hittingAfter_le_of_mem zero_le hm)
       simpa only [Set.mem_compl_iff, not_not, Metric.mem_ball, dist_zero_right] using hnot
     have hu_tend : Tendsto u atTop (𝓝 s) := by
       have h1 : Tendsto (fun n : ℕ ↦ (n : ℝ) / ((n : ℝ) + 1)) atTop (𝓝 1) := by
@@ -405,7 +410,7 @@ def gatedBallExitTime {d Ω : Type*} [Fintype d] {τ : ℝ≥0}
     (X' : ℝ≥0 → Ω → EuclideanSpace ℝ d) (r : ℝ) (ω : Ω) : WithTop ℝ≥0 := by
   classical
   exact if ‖ξ ω‖ < r ∧ X' 0 ω = ξ ω (clampDelayTime τ 0) then
-    hittingAfter X' (Metric.ball 0 r)ᶜ 0 ω
+    Function.hittingAfter (X' · ω) (Metric.ball 0 r)ᶜ 0
   else 0
 
 /-- `gatedBallExitTime ξ X' r` is a stopping time for `𝒢` whenever `ξ` is `𝒢 0`-strongly
@@ -431,22 +436,22 @@ theorem isStoppingTime_gatedBallExitTime {d Ω : Type*} [Fintype d]
           (fun ω ↦ X' 0 ω - ξ ω (clampDelayTime τ 0)) ⁻¹' {0} by ext ω; simp [sub_eq_zero]]
       exact ((hX'_ad 0).stronglyMeasurable.sub hξ0_sm).measurable (measurableSet_singleton 0)
     exact hm1.inter hm2
-  have hhit : IsStoppingTime 𝒢 (hittingAfter X' (Metric.ball 0 r)ᶜ 0) :=
+  have hhit : IsStoppingTime 𝒢 (fun ω ↦ Function.hittingAfter (X' · ω) (Metric.ball 0 r)ᶜ 0) :=
     hX'_ad.isStoppingTime_hittingAfter_compl_of_isOpen hX'_cont Metric.isOpen_ball 0
   intro t
   have heq : {ω | gatedBallExitTime ξ X' r ω ≤ t} =
-      (A ∩ {ω | hittingAfter X' (Metric.ball 0 r)ᶜ 0 ω ≤ t}) ∪ Aᶜ := by
+      (A ∩ {ω | Function.hittingAfter (X' · ω) (Metric.ball 0 r)ᶜ 0 ≤ t}) ∪ Aᶜ := by
     ext ω
     dsimp only [gatedBallExitTime]
     by_cases hω : ω ∈ A
     · have hτ_eq : (if ‖ξ ω‖ < r ∧ X' 0 ω = ξ ω (clampDelayTime τ 0) then
-          hittingAfter X' (Metric.ball 0 r)ᶜ 0 ω else 0) =
-          hittingAfter X' (Metric.ball 0 r)ᶜ 0 ω := ite_eq_left hω
+          Function.hittingAfter (X' · ω) (Metric.ball 0 r)ᶜ 0 else 0) =
+          Function.hittingAfter (X' · ω) (Metric.ball 0 r)ᶜ 0 := ite_eq_left hω
       simp only [Set.mem_ofPred_eq, Set.mem_union, Set.mem_inter_iff, Set.mem_compl_iff]
       exact ⟨fun h ↦ Or.inl ⟨hω, hτ_eq ▸ h⟩,
         fun h ↦ h.elim (fun h1 ↦ hτ_eq.symm ▸ h1.2) (fun h2 ↦ absurd hω h2)⟩
     · have hτ_eq : (if ‖ξ ω‖ < r ∧ X' 0 ω = ξ ω (clampDelayTime τ 0) then
-          hittingAfter X' (Metric.ball 0 r)ᶜ 0 ω else 0) = 0 := ite_eq_right hω
+          Function.hittingAfter (X' · ω) (Metric.ball 0 r)ᶜ 0 else 0) = 0 := ite_eq_right hω
       simp only [Set.mem_ofPred_eq, Set.mem_union, Set.mem_inter_iff, Set.mem_compl_iff, hτ_eq]
       exact iff_of_true (WithTop.coe_le_coe.mpr zero_le) (Or.inr hω)
   rw [heq]
@@ -475,7 +480,7 @@ theorem norm_le_of_le_gatedBallExitTime {d Ω : Type*} [Fintype d] {τ : ℝ≥0
     ‖X' s ω‖ ≤ r := by
   classical
   have hprops := gatedBallExitTime_pos_props (hs_pos.trans_le hs_le)
-  have hs_hit : (s : WithTop ℝ≥0) ≤ hittingAfter X' (Metric.ball 0 r)ᶜ 0 ω := by
+  have hs_hit : (s : WithTop ℝ≥0) ≤ Function.hittingAfter (X' · ω) (Metric.ball 0 r)ᶜ 0 := by
     dsimp only [gatedBallExitTime] at hs_le; rwa [ite_eq_left hprops] at hs_le
   exact norm_le_of_le_hittingAfter_ball_loc (hX'_cont ω)
     (by rw [hprops.2]; exact ((ξ ω).norm_coe_le_norm _).trans hprops.1.le) hs_hit
@@ -522,11 +527,11 @@ theorem norm_stoppedProcess_gatedBallExitTime_ge {d Ω : Type*} [Fintype d] {τ 
     r ≤ ‖MeasureTheory.stoppedProcess X' (gatedBallExitTime ξ X' r) T ω‖ := by
   classical
   have hprops := gatedBallExitTime_pos_props hpos
-  have hhit_le : hittingAfter X' (Metric.ball 0 r)ᶜ 0 ω ≤ (T : WithTop ℝ≥0) := by
+  have hhit_le : Function.hittingAfter (X' · ω) (Metric.ball 0 r)ᶜ 0 ≤ (T : WithTop ℝ≥0) := by
     dsimp only [gatedBallExitTime] at hle; rwa [ite_eq_left hprops] at hle
   obtain ⟨u, hu_eq, _, hu_mem⟩ := (Metric.isOpen_ball (x := (0 : EuclideanSpace ℝ d))
-    (ε := r)).isClosed_compl.exists_hittingAfter_eq (hX'_cont ω)
-    (ne_top_of_le_ne_top WithTop.coe_ne_top hhit_le)
+    (ε := r)).isClosed_compl.exists_hittingAfter_eq_of_isRightContinuous
+    (hX'_cont ω).isRightContinuous (ne_top_of_le_ne_top WithTop.coe_ne_top hhit_le)
   have htau_eq : gatedBallExitTime ξ X' r ω = u := by
     dsimp only [gatedBallExitTime]; rw [ite_eq_left hprops, hu_eq]
   rw [stoppedProcess_eq_of_ge hle, htau_eq,
@@ -574,10 +579,11 @@ theorem le_norm_of_gatedBallExitTime_eq_zero {d Ω : Type*} [Fintype d] {τ : �
   have hτ_eq0 := hzero
   dsimp only [gatedBallExitTime] at hτ_eq0
   rw [ite_eq_left hp] at hτ_eq0
-  have hhit_le : hittingAfter X' (Metric.ball 0 r)ᶜ 0 ω ≤ (0 : WithTop ℝ≥0) := hτ_eq0.le
+  have hhit_le : Function.hittingAfter (X' · ω) (Metric.ball 0 r)ᶜ 0 ≤ (0 : WithTop ℝ≥0) :=
+    hτ_eq0.le
   obtain ⟨u, hu_eq, hu_le, hu_mem⟩ :=
     (Metric.isOpen_ball (x := (0 : EuclideanSpace ℝ d))
-      (ε := r)).isClosed_compl.exists_hittingAfter_eq hc
+      (ε := r)).isClosed_compl.exists_hittingAfter_eq_of_isRightContinuous hc.isRightContinuous
       (ne_top_of_le_ne_top WithTop.coe_ne_top hhit_le)
   have hu0 : u = 0 := le_antisymm (WithTop.coe_le_coe.mp (hu_eq ▸ hhit_le)) hu_le
   have hx0 : X' 0 ω ∈ (Metric.ball (0 : EuclideanSpace ℝ d) r)ᶜ := hu0 ▸ hu_mem
@@ -611,7 +617,7 @@ theorem IsMultiBrownianDelaySDESolution.ambientNullAugmentation {d κ Ω : Type*
   have := hB.isProbabilityMeasure
   have : Fintype d := Fintype.ofFinite d
   let 𝒢 := ℱ.ambientNullAugmentation P
-  have hle : ℱ ≤ 𝒢 := ℱ.le_ambientNullAugmentation P
+  have hle : ℱ ≤ 𝒢 := (Filtration.ambientNullAugmentation P).le_closure ℱ
   let hB' : IsFilteredIndepPreBrownian 𝒢 B P := hB.ambientNullAugmentation
   have hξ_meas' : StronglyMeasurable[𝒢 0] ξ := hξ_meas.mono (hle 0)
   obtain ⟨X', hX'_ad, hX'_cont, hX'_ind⟩ :=
@@ -701,7 +707,7 @@ theorem isMultiBrownianDelaySDESolution_indist_of_locallyLipschitz
   classical
   have := hB.isProbabilityMeasure
   let 𝒢 := ℱ.ambientNullAugmentation P
-  have hle : ℱ ≤ 𝒢 := ℱ.le_ambientNullAugmentation P
+  have hle : ℱ ≤ 𝒢 := (Filtration.ambientNullAugmentation P).le_closure ℱ
   let hB' : IsFilteredIndepPreBrownian 𝒢 B P := hB.ambientNullAugmentation
   have hξ_meas' : StronglyMeasurable[𝒢 0] ξ := hξ_meas.mono (hle 0)
   obtain ⟨X', hX'_ad, hX'_cont, hX'_ind, hX'_sol⟩ := hX.ambientNullAugmentation hcB hτf_meas

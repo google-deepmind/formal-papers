@@ -7,6 +7,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 import Mathlib.Analysis.CStarAlgebra.Matrix
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.SingularValues
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Canonical Angles Between Subspaces and the Davis–Kahan `sin Θ` Theorem
@@ -40,6 +41,12 @@ Davis–Kahan theorem for statisticians*, Biometrika 102 (2015), 315–323).
   Sylvester interval core and full Davis–Kahan `sin Θ` bounds for arbitrary eigenvalue slices.
 * `Matrix.davisKahan_fin_two_sharp_witness`: concrete `2 × 2` symmetric attainment witness where
   equality holds in `Matrix.davisKahan_sinTheta_le` with `sin θ = 3 / 5`.
+
+## References
+
+* Habib Ammari, Silvio Barandun, Bryn Davies, Erik Orvehed Hiltunen, Thea Kosche, et al.,
+  *Exponentially localised interface eigenmodes in finite chains of resonators*,
+  arXiv:2312.09667 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -177,16 +184,16 @@ theorem monotone_sin_canonicalAngle {m r : Type*} [Fintype m] [Fintype r] [Decid
 /-- Diagonal matrix `Θ(E, F) = diag(θ_0(E, F), …, θ_{k-1}(E, F))` of canonical angles. -/
 noncomputable def canonicalAngleDiag {m : Type*} [Fintype m] {k : ℕ}
     (E F : Matrix m (Fin k) ℝ) : Matrix (Fin k) (Fin k) ℝ :=
-  Matrix.diagonal fun i ↦ E.canonicalAngle F i.1
+  Matrix.diagonal fun i ↦ E.canonicalAngle F i.val
 
 /-- Definitional expansion of `Matrix.canonicalAngleDiag`. -/
 theorem canonicalAngleDiag_def {m : Type*} [Fintype m] {k : ℕ} (E F : Matrix m (Fin k) ℝ) :
-    canonicalAngleDiag E F = Matrix.diagonal fun i ↦ E.canonicalAngle F i.1 := by rfl
+    canonicalAngleDiag E F = Matrix.diagonal fun i ↦ E.canonicalAngle F i.val := by rfl
 
 /-- Entrywise evaluation of `Matrix.canonicalAngleDiag`. -/
 @[simp] theorem canonicalAngleDiag_apply {m : Type*} [Fintype m] {k : ℕ}
     (E F : Matrix m (Fin k) ℝ) (i j : Fin k) :
-    canonicalAngleDiag E F i j = if i = j then E.canonicalAngle F i.1 else 0 := by
+    canonicalAngleDiag E F i j = if i = j then E.canonicalAngle F i.val else 0 := by
   rw [canonicalAngleDiag_def, diagonal_apply]
 
 /-- Symmetry of `Matrix.canonicalAngleDiag`. -/
@@ -197,17 +204,17 @@ theorem canonicalAngleDiag_comm {m : Type*} [Fintype m] {k : ℕ} (E F : Matrix 
 /-- Diagonal matrix `sin Θ(E, F) = diag(sin θ_0(E, F), …, sin θ_{k-1}(E, F))`. -/
 noncomputable def sinCanonicalAngleDiag {m : Type*} [Fintype m] {k : ℕ}
     (E F : Matrix m (Fin k) ℝ) : Matrix (Fin k) (Fin k) ℝ :=
-  Matrix.diagonal fun i ↦ Real.sin (E.canonicalAngle F i.1)
+  Matrix.diagonal fun i ↦ Real.sin (E.canonicalAngle F i.val)
 
 /-- Definitional expansion of `Matrix.sinCanonicalAngleDiag`. -/
 theorem sinCanonicalAngleDiag_def {m : Type*} [Fintype m] {k : ℕ} (E F : Matrix m (Fin k) ℝ) :
     sinCanonicalAngleDiag E F =
-      Matrix.diagonal fun i ↦ Real.sin (E.canonicalAngle F i.1) := by rfl
+      Matrix.diagonal fun i ↦ Real.sin (E.canonicalAngle F i.val) := by rfl
 
 /-- Entrywise evaluation of `Matrix.sinCanonicalAngleDiag`. -/
 @[simp] theorem sinCanonicalAngleDiag_apply {m : Type*} [Fintype m] {k : ℕ}
     (E F : Matrix m (Fin k) ℝ) (i j : Fin k) :
-    sinCanonicalAngleDiag E F i j = if i = j then Real.sin (E.canonicalAngle F i.1) else 0 := by
+    sinCanonicalAngleDiag E F i j = if i = j then Real.sin (E.canonicalAngle F i.val) else 0 := by
   rw [sinCanonicalAngleDiag_def, diagonal_apply]
 
 /-- Symmetry of `Matrix.sinCanonicalAngleDiag`. -/
@@ -220,8 +227,8 @@ theorem spectralNorm_sinCanonicalAngleDiag_le_one {m : Type*} [Fintype m] {k : �
     (E F : Matrix m (Fin k) ℝ) : spectralNorm (sinCanonicalAngleDiag E F) ≤ 1 := by
   rw [sinCanonicalAngleDiag_def]
   exact spectralNorm_diagonal_le zero_le_one fun i ↦ by
-    rw [abs_of_nonneg (sin_canonicalAngle_mem_Icc E F i.1).1]
-    exact (sin_canonicalAngle_mem_Icc E F i.1).2
+    rw [abs_of_nonneg (sin_canonicalAngle_mem_Icc E F i.val).1]
+    exact (sin_canonicalAngle_mem_Icc E F i.val).2
 
 /-- For `1 ≤ k`, `spectralNorm (sinCanonicalAngleDiag E F) = sin (E.canonicalAngle F (k - 1))`. -/
 theorem spectralNorm_sinCanonicalAngleDiag_eq_sin_last {m : Type*} [Fintype m] {k : ℕ}
@@ -230,10 +237,10 @@ theorem spectralNorm_sinCanonicalAngleDiag_eq_sin_last {m : Type*} [Fintype m] {
   rw [sinCanonicalAngleDiag_def]
   have hnn : 0 ≤ Real.sin (E.canonicalAngle F (k - 1)) := (sin_canonicalAngle_mem_Icc E F _).1
   refine le_antisymm (spectralNorm_diagonal_le hnn fun i ↦ ?_) ?_
-  · rw [abs_of_nonneg (sin_canonicalAngle_mem_Icc E F i.1).1]
+  · rw [abs_of_nonneg (sin_canonicalAngle_mem_Icc E F i.val).1]
     exact monotone_sin_canonicalAngle E F (by omega)
   · simpa [abs_of_nonneg hnn] using le_spectralNorm_diagonal
-      (fun i : Fin k ↦ Real.sin (E.canonicalAngle F i.1)) ⟨k - 1, by omega⟩
+      (fun i : Fin k ↦ Real.sin (E.canonicalAngle F i.val)) ⟨k - 1, by omega⟩
 
 /-- **Cosine–sine Gram identity**: for orthonormal-column frames `E, F : Matrix m (Fin k) ℝ`,
 `spectralNorm (sinCanonicalAngleDiag E F) = spectralNorm ((1 - F * Fᵀ) * E)`. -/
@@ -243,11 +250,11 @@ theorem spectralNorm_sinCanonicalAngleDiag_eq_one_sub_proj_mul
     spectralNorm (sinCanonicalAngleDiag E F) = spectralNorm ((1 - F * Fᵀ) * E) := by
   set M : Matrix (Fin k) (Fin k) ℝ := Eᵀ * F
   obtain ⟨U, V, hM_raw⟩ := exists_unitary_mul_diagonal_mul_unitary M
-  set σ : Fin k → ℝ := fun i ↦ M.singularValue i.1
+  set σ : Fin k → ℝ := fun i ↦ M.singularValue i.val
   have hM : M = (U : Matrix (Fin k) (Fin k) ℝ) * diagonal σ * (V : Matrix (Fin k) (Fin k) ℝ) :=
     hM_raw
   have hσ_le : ∀ i : Fin k, 0 ≤ 1 - σ i ^ 2 := fun i ↦ by
-    nlinarith [M.singularValue_nonneg i.1, hE.singularValue_transpose_mul_le_one hF i.1]
+    nlinarith [M.singularValue_nonneg i.val, hE.singularValue_transpose_mul_le_one hF i.val]
   have hMMT : M * Mᵀ =
       (U : Matrix (Fin k) (Fin k) ℝ) * diagonal (fun i ↦ σ i ^ 2) *
         star (U : Matrix (Fin k) (Fin k) ℝ) := by
@@ -570,21 +577,21 @@ private theorem sum_eigenvectorBasis₀_outer_eq_one {m : Type*} [Fintype m] [De
 /-- The `m × (s + 1 - r)` matrix of sorted orthonormal eigenvectors `r .. s` of `S`. -/
 noncomputable def IsHermitian.eigenvectorInterval {m : Type*} [Fintype m] [DecidableEq m]
     {S : Matrix m m ℝ} (hS : S.IsHermitian) (r s : Fin (Fintype.card m)) :
-    Matrix m (Fin (s.1 + 1 - r.1)) ℝ :=
-  Matrix.of fun i j ↦ (hS.eigenvectorBasis₀ ⟨r.1 + j.1, by omega⟩).ofLp i
+    Matrix m (Fin (s.val + 1 - r.val)) ℝ :=
+  Matrix.of fun i j ↦ (hS.eigenvectorBasis₀ ⟨r.val + j.val, by omega⟩).ofLp i
 
 /-- Definitional expansion of `Matrix.IsHermitian.eigenvectorInterval`. -/
 theorem IsHermitian.eigenvectorInterval_def {m : Type*} [Fintype m] [DecidableEq m]
     {S : Matrix m m ℝ} (hS : S.IsHermitian) (r s : Fin (Fintype.card m)) :
     hS.eigenvectorInterval r s =
-      Matrix.of fun i j ↦ (hS.eigenvectorBasis₀ ⟨r.1 + j.1, by omega⟩).ofLp i := by rfl
+      Matrix.of fun i j ↦ (hS.eigenvectorBasis₀ ⟨r.val + j.val, by omega⟩).ofLp i := by rfl
 
 /-- Entrywise evaluation of `Matrix.IsHermitian.eigenvectorInterval`. -/
 @[simp] theorem IsHermitian.eigenvectorInterval_apply {m : Type*} [Fintype m] [DecidableEq m]
     {S : Matrix m m ℝ} (hS : S.IsHermitian) (r s : Fin (Fintype.card m))
-    (i : m) (j : Fin (s.1 + 1 - r.1)) :
+    (i : m) (j : Fin (s.val + 1 - r.val)) :
     hS.eigenvectorInterval r s i j =
-      (hS.eigenvectorBasis₀ ⟨r.1 + j.1, by omega⟩).ofLp i := by rfl
+      (hS.eigenvectorBasis₀ ⟨r.val + j.val, by omega⟩).ofLp i := by rfl
 
 /-- `hS.eigenvectorInterval r s` has orthonormal columns. -/
 theorem IsHermitian.isOrthonormalCols_eigenvectorInterval {m : Type*} [Fintype m] [DecidableEq m]
@@ -598,9 +605,9 @@ theorem IsHermitian.mul_eigenvectorInterval {m : Type*} [Fintype m] [DecidableEq
     {S : Matrix m m ℝ} (hS : S.IsHermitian) (r s : Fin (Fintype.card m)) :
     S * hS.eigenvectorInterval r s =
       hS.eigenvectorInterval r s *
-        diagonal (fun j : Fin (s.1 + 1 - r.1) ↦ hS.eigenvalues₀ ⟨r.1 + j.1, by omega⟩) := by
+        diagonal (fun j : Fin (s.val + 1 - r.val) ↦ hS.eigenvalues₀ ⟨r.val + j.val, by omega⟩) := by
   ext i j
-  have hcol := congrFun (hS.mulVec_eigenvectorBasis₀ ⟨r.1 + j.1, by omega⟩) i
+  have hcol := congrFun (hS.mulVec_eigenvectorBasis₀ ⟨r.val + j.val, by omega⟩) i
   simp only [Matrix.mulVec, dotProduct, Pi.smul_apply, smul_eq_mul] at hcol
   rw [Matrix.mul_diagonal, eigenvectorInterval_apply]
   simp only [Matrix.mul_apply, eigenvectorInterval_apply]
@@ -620,12 +627,13 @@ private theorem eigenvectorInterval_add_compl_mul_transpose {m : Type*} [Fintype
   have h1 : (hS.eigenvectorInterval r s * (hS.eigenvectorInterval r s)ᵀ) i₁ i₂ =
       ∑ k ∈ Finset.univ.filter (fun k : Fin (Fintype.card m) ↦ ¬ (k < r ∨ s < k)), g k := by
     simp only [Matrix.mul_apply, transpose_apply, IsHermitian.eigenvectorInterval_apply]
-    refine Finset.sum_bij (fun (j : Fin (s.1 + 1 - r.1)) _ ↦ (⟨r.1 + j.1, by omega⟩ : Fin _))
+    refine Finset.sum_bij (fun (j : Fin (s.val + 1 - r.val)) _ ↦ (⟨r.val +
+        j.val, by omega⟩ : Fin _))
       (fun j _ ↦ by simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.lt_def]; omega)
       (fun _ _ _ _ h ↦ by have hv := congrArg Fin.val h; exact Fin.ext (by dsimp at hv; omega))
       (fun k hk ↦ by
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.lt_def] at hk
-        exact ⟨⟨k.1 - r.1, by omega⟩, Finset.mem_univ _, Fin.ext (by dsimp; omega)⟩)
+        exact ⟨⟨k.val - r.val, by omega⟩, Finset.mem_univ _, Fin.ext (by dsimp; omega)⟩)
       (fun _ _ ↦ rfl)
   have h2 : (basisCols hS.eigenvectorBasis₀
       (Subtype.val : {j : Fin (Fintype.card m) // j < r ∨ s < j} → Fin (Fintype.card m)) *
@@ -660,9 +668,9 @@ theorem davisKahan_sinTheta_le {m : Type*} [Fintype m] [DecidableEq m]
     (eigenvectorInterval_add_compl_mul_transpose hSt r s)
     (hS.mul_eigenvectorInterval r s) (mul_basisCols_eigenvectorBasis₀ hSt Subtype.val)
     hδ (a := hS.eigenvalues₀ s) (b := hS.eigenvalues₀ r)
-    (fun j ↦ ⟨hS.eigenvalues₀_antitone (by have := j.2; simp only [Fin.le_def]; omega),
-      hS.eigenvalues₀_antitone (by have := j.2; simp only [Fin.le_def]; omega)⟩)
-    fun j ↦ hsep j.1 j.2
+    (fun j ↦ ⟨hS.eigenvalues₀_antitone (by have := j.isLt; simp only [Fin.le_def]; omega),
+      hS.eigenvalues₀_antitone (by have := j.isLt; simp only [Fin.le_def]; omega)⟩)
+    fun j ↦ hsep j.val j.property
 
 open scoped Matrix.Norms.L2Operator in
 /-- `Matrix.Norms.L2Operator` form of `Matrix.davisKahan_sinTheta_le`. -/
@@ -760,8 +768,8 @@ theorem davisKahan_eigenvectorBasis₀_norm_sub_le {m : Type*} [Fintype m] [Deci
       hsum (mul_basisCols_eigenvectorBasis₀ hS (fun _ ↦ i))
       (mul_basisCols_eigenvectorBasis₀ hSt Subtype.val)
       hδ (a := hS.eigenvalues₀ i) (b := hS.eigenvalues₀ i) (fun _ ↦ ⟨le_rfl, le_rfl⟩) fun j ↦ ?_
-    have habs := hsep j.1 j.2
-    rcases le_or_gt (hS.eigenvalues₀ i - hSt.eigenvalues₀ j.1) 0 with hle | hgt
+    have habs := hsep j.val j.property
+    rcases le_or_gt (hS.eigenvalues₀ i - hSt.eigenvalues₀ j.val) 0 with hle | hgt
     · rw [abs_of_nonpos hle] at habs; exact Or.inr (Set.mem_Ici.mpr (by linarith))
     · rw [abs_of_pos hgt] at habs; exact Or.inl (Set.mem_Iic.mpr (by linarith))
   have hV_eq : V = Matrix.of fun r (_ : Fin 1) ↦ v r := rfl
@@ -850,13 +858,13 @@ private theorem top_proj_fin_two_of_eigenvalues₀ {A : Matrix (Fin 2) (Fin 2) �
     have hrhs : (((25 : ℝ) •
           (hA.eigenvectorInterval 0 0 * (hA.eigenvectorInterval 0 0)ᵀ)) i₁ i₂) =
         25 * ((hA.eigenvectorBasis₀ 0).ofLp i₁ * (hA.eigenvectorBasis₀ 0).ofLp i₂) := by
-      let z0 : Fin ((0 : Fin (Fintype.card (Fin 2))).1 + 1 -
-          (0 : Fin (Fintype.card (Fin 2))).1) := ⟨0, by simp⟩
-      have huniv : (Finset.univ : Finset (Fin ((0 : Fin (Fintype.card (Fin 2))).1 + 1 -
-          (0 : Fin (Fintype.card (Fin 2))).1))) = {z0} := by
+      let z0 : Fin ((0 : Fin (Fintype.card (Fin 2))).val + 1 -
+          (0 : Fin (Fintype.card (Fin 2))).val) := ⟨0, by simp⟩
+      have huniv : (Finset.univ : Finset (Fin ((0 : Fin (Fintype.card (Fin 2))).val + 1 -
+          (0 : Fin (Fintype.card (Fin 2))).val))) = {z0} := by
         ext j
         refine iff_of_true (Finset.mem_univ _) (Finset.mem_singleton.mpr (Fin.ext ?_))
-        have hj := j.2; dsimp [z0] at hj ⊢; omega
+        have hj := j.isLt; dsimp [z0] at hj ⊢; omega
       rw [Matrix.smul_apply, smul_eq_mul, Matrix.mul_apply, huniv, Finset.sum_singleton,
         transpose_apply, IsHermitian.eigenvectorInterval_apply,
         IsHermitian.eigenvectorInterval_apply]

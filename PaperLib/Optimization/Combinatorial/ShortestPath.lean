@@ -11,7 +11,7 @@ public import Mathlib.Data.List.TFAE
 import Mathlib.Algebra.Order.Group.Int
 import Mathlib.Tactic.Abel
 import TauCeti.Combinatorics.Quiver.BoundedPaths
-import TauCeti.Combinatorics.Quiver.PathWeight
+import TauCeti.Combinatorics.Quiver.Path.Weight
 
 /-!
 # Potentials, Conservative Weights, Bellman–Ford Relaxation, and Shortest-Path LP Duality
@@ -33,6 +33,11 @@ shortest-path strong LP duality and complementary slackness on `Quiver V`.
   `Quiver.IsFeasiblePotential.complementary_slackness_pair_tfae`,
   `Quiver.IsConservativeWeight.shortest_path_strong_duality`,
   `Quiver.IsConservativeWeight.complementary_slackness_tfae`.
+
+## References
+
+* Vinícius L. de Lima, Manuel Iori, Flávio K. Miyazawa, *Exact solution of network flow models
+  with strong relaxations*, arXiv:2105.14961 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -200,8 +205,8 @@ private lemma exists_cycle_split_of_not_nodup {u v : V} (p : Path u v) (hnd : ¬
       ∃ (i j : ℕ) (_ : i < p.vertices.length) (_ : j < p.vertices.length),
         i < j ∧ p.vertices[i] = p.vertices[j] :=
     (Nat.lt_or_gt_of_ne (Fin.val_ne_of_ne hij_ne)).elim
-      (fun h ↦ ⟨i₀.1, j₀.1, i₀.2, j₀.2, h, hij_eq⟩)
-      (fun h ↦ ⟨j₀.1, i₀.1, j₀.2, i₀.2, h, hij_eq.symm⟩)
+      (fun h ↦ ⟨i₀.val, j₀.val, i₀.isLt, j₀.isLt, h, hij_eq⟩)
+      (fun h ↦ ⟨j₀.val, i₀.val, j₀.isLt, i₀.isLt, h, hij_eq.symm⟩)
   obtain ⟨w, p_j, p₂, hp_split, hp_j_len, hw⟩ := p.exists_eq_comp_and_length_eq_of_lt_length j hj
   have hi_pj : i < p_j.vertices.length := by rw [Path.vertices_length, hp_j_len]; omega
   obtain ⟨w', p₁, q, hpj_split, hp₁_len, hw'⟩ :=
@@ -289,14 +294,14 @@ theorem exists_isFeasiblePotential_iff_isConservativeWeight {c : ∀ {u v : V}, 
     fun v ↦ @Fintype.ofFinite _ (hfin v)
   have hne : ∀ v : V, (@Finset.univ _ (ft v)).Nonempty :=
     fun v ↦ ⟨⟨v, ⟨Path.nil, Nat.zero_le _⟩⟩, @Finset.mem_univ _ (ft v) _⟩
-  let π : V → K := fun v ↦ (@Finset.univ _ (ft v)).inf' (hne v) fun x ↦ x.2.1.addWeight c
+  let π : V → K := fun v ↦ (@Finset.univ _ (ft v)).inf' (hne v) fun x ↦ x.2.val.addWeight c
   refine ⟨π, fun u v e ↦ ?_⟩
   obtain ⟨x, -, hx_eq⟩ := Finset.exists_mem_eq_inf' (hne u)
-    (fun y : Σ w : V, Path.BoundedPaths w u (Fintype.card V) ↦ y.2.1.addWeight c)
-  obtain ⟨q, hq_lt, hq_wt⟩ := hc.exists_length_lt_card_addWeight_le (x.2.1.cons e)
+    (fun y : Σ w : V, Path.BoundedPaths w u (Fintype.card V) ↦ y.2.val.addWeight c)
+  obtain ⟨q, hq_lt, hq_wt⟩ := hc.exists_length_lt_card_addWeight_le (x.2.val.cons e)
   have hπv : π v ≤ q.addWeight c :=
     Finset.inf'_le (s := @Finset.univ _ (ft v))
-      (fun y : Σ w : V, Path.BoundedPaths w v (Fintype.card V) ↦ y.2.1.addWeight c)
+      (fun y : Σ w : V, Path.BoundedPaths w v (Fintype.card V) ↦ y.2.val.addWeight c)
       (@Finset.mem_univ _ (ft v) ⟨x.1, ⟨q, hq_lt.le⟩⟩)
   exact sub_le_iff_le_add'.mpr ((hπv.trans hq_wt).trans_eq (by rw [Path.addWeight_cons, ← hx_eq]))
 end GallaiDuality
@@ -875,24 +880,24 @@ section CycleWitnesses
 attribute [local instance] finTwoCycleQuiver
 
 /-- Conservative `ℤ`-weight on `Fin 2` assigning `-3` to `0 ⟶ 1` and `5` to `1 ⟶ 0`. -/
-def finTwoConservativeCost {u v : Fin 2} (_ : u ⟶ v) : ℤ := if u.1 = 0 then -3 else 5
+def finTwoConservativeCost {u v : Fin 2} (_ : u ⟶ v) : ℤ := if u.val = 0 then -3 else 5
 
 /-- Pointwise evaluation of `Quiver.finTwoConservativeCost`. -/
 @[simp, grind =] lemma finTwoConservativeCost_apply {u v : Fin 2} (e : u ⟶ v) :
-    finTwoConservativeCost e = if u.1 = 0 then -3 else 5 := rfl
+    finTwoConservativeCost e = if u.val = 0 then -3 else 5 := rfl
 
 /-- Non-conservative `ℤ`-weight on `Fin 2` assigning `-3` to `0 ⟶ 1` and `1` to `1 ⟶ 0`. -/
-def finTwoNegCycleCost {u v : Fin 2} (_ : u ⟶ v) : ℤ := if u.1 = 0 then -3 else 1
+def finTwoNegCycleCost {u v : Fin 2} (_ : u ⟶ v) : ℤ := if u.val = 0 then -3 else 1
 
 /-- Pointwise evaluation of `Quiver.finTwoNegCycleCost`. -/
 @[simp, grind =] lemma finTwoNegCycleCost_apply {u v : Fin 2} (e : u ⟶ v) :
-    finTwoNegCycleCost e = if u.1 = 0 then -3 else 1 := rfl
+    finTwoNegCycleCost e = if u.val = 0 then -3 else 1 := rfl
 
 /-- Positive witness on `Fin 2`: `finTwoConservativeCost` admits potential `0 ↦ 0, 1 ↦ -3`. -/
 theorem isFeasiblePotential_finTwoConservativeCost :
-    IsFeasiblePotential finTwoConservativeCost (fun v : Fin 2 ↦ if v.1 = 0 then 0 else -3) := by
-  intro u v e; have hne : u.1 ≠ v.1 := fun h ↦ e.down (Fin.ext h)
-  have hu := u.2; have hv := v.2; dsimp [finTwoConservativeCost]; omega
+    IsFeasiblePotential finTwoConservativeCost (fun v : Fin 2 ↦ if v.val = 0 then 0 else -3) := by
+  intro u v e; have hne : u.val ≠ v.val := fun h ↦ e.down (Fin.ext h)
+  have hu := u.isLt; have hv := v.isLt; dsimp [finTwoConservativeCost]; omega
 
 /-- Positive witness on `Fin 2`: `finTwoConservativeCost` is conservative despite a negative arc. -/
 theorem isConservativeWeight_finTwoConservativeCost :
@@ -942,8 +947,8 @@ theorem shortestPathDist_finTwoArc_unreachable :
       shortestPathDist (fun {_ _ : Fin 2} (_ : _ ⟶ _) ↦ (-4 : ℤ)) 1 0 = ⊤ := by
   constructor
   · have hπ : IsFeasiblePotential (fun {_ _ : Fin 2} (_ : _ ⟶ _) ↦ (-4 : ℤ))
-        (fun v : Fin 2 ↦ if v.1 = 0 then 0 else -4) := fun u v e ↦ by
-      have huv : u.1 < v.1 := e.down; have hu := u.2; have hv := v.2; dsimp; omega
+        (fun v : Fin 2 ↦ if v.val = 0 then 0 else -4) := fun u v e ↦ by
+      have huv : u.val < v.val := e.down; have hu := u.isLt; have hv := v.isLt; dsimp; omega
     let e01 : (0 : Fin 2) ⟶ 1 := ⟨by decide⟩
     refine shortestPathDist_eq_of_isGLB (IsLeast.isGLB ⟨⟨e01.toPath, by simp⟩, ?_⟩)
     rintro _ ⟨p, rfl⟩; exact WithTop.coe_le_coe.mpr (by simpa using hπ.sub_le_addWeight p)

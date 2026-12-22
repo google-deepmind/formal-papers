@@ -16,12 +16,12 @@ import TauCeti.Analysis.Normed.Lp.Basic
 /-!
 # Gowrisankaran's Theorem: Joint Measurability of Carathéodory Maps on Suslin Spaces
 
-This module develops the $\mu$-completion $\sigma$-algebra `MeasureTheory.nullMeasurableSpace` on a
-measurable space, proves $\sigma$-finiteness of locally finite measures on Suslin (and general
-Lindelöf) spaces, constructs $\mu$-null-measurable right inverses to continuous surjections from
-Polish and Baire spaces onto Suslin spaces via Sainte-Beuve–Aumann measurable selection, and proves
-**Gowrisankaran's Theorem 2** on joint measurability of Carathéodory functions on products with a
-Suslin factor.
+This module develops completion $\sigma$-algebra lemmas for Mathlib's
+`eventuallyMeasurableSpace mY (ae μ)` on a measurable space, proves $\sigma$-finiteness of locally
+finite measures on Suslin (and general Lindelöf) spaces, constructs $\mu$-null-measurable right
+inverses to continuous surjections from Polish and Baire spaces onto Suslin spaces via
+Sainte-Beuve–Aumann measurable selection, and proves **Gowrisankaran's Theorem 2** on joint
+measurability of Carathéodory functions on products with a Suslin factor.
 
 Specifically, if $(X, \Sigma_X)$ is an arbitrary measurable space, $Y$ is a Suslin space equipped
 with a $\sigma$-algebra containing all open sets and an $s$-finite (in particular, locally finite)
@@ -29,8 +29,8 @@ measure $\lambda$, and $A$ is a pseudometrizable Borel space, then any Carathéo
 $f : X \times Y \to A$ (measurable in $x$ for each $y \in Y$ and continuous in $y$ for each
 $x \in X$) is measurable with respect to the product $\sigma$-algebra
 $\Sigma_X \otimes \Sigma_Y^{\lambda}$, where
-$\Sigma_Y^{\lambda} = \mathrm{nullMeasurableSpace}\,\lambda$ is the $\sigma$-algebra of
-$\lambda$-null measurable subsets of $Y$. When $\lambda$ is complete,
+$\Sigma_Y^{\lambda} = \mathrm{eventuallyMeasurableSpace}\,\Sigma_Y\,(\mathrm{ae}\,\lambda)$ is
+the $\sigma$-algebra of $\lambda$-null measurable subsets of $Y$. When $\lambda$ is complete,
 $\Sigma_Y^{\lambda} = \Sigma_Y$, yielding genuine $(\Sigma_X \otimes \Sigma_Y)$-measurability; for
 second-countable metrizable $Y$, the measure-free Borel-product theorem is already provided by
 `MeasureTheory.measurable_uncurry_of_continuous_of_measurable` and
@@ -38,13 +38,13 @@ second-countable metrizable $Y$, the measure-free Borel-product theorem is alrea
 
 ## Main declarations
 
-- `MeasureTheory.nullMeasurableSpace`, `MeasureTheory.nullMeasurableSpace_def`,
-  `MeasureTheory.measurableSet_nullMeasurableSpace_iff`, `MeasureTheory.le_nullMeasurableSpace`,
-  `MeasureTheory.measurable_nullMeasurableSpace_iff_nullMeasurable`,
-  `MeasureTheory.nullMeasurableSpace_eq_eventuallyMeasurableSpace`,
-  `MeasureTheory.nullMeasurableSpace_eq_of_isComplete`,
-  `MeasureTheory.nullMeasurableSpace_le_of_ac`, `MeasureTheory.nullMeasurableSpace_mono`:
-  the $\sigma$-algebra of $\mu$-null measurable subsets on the original carrier type and its API.
+- `MeasureTheory.measurableSet_eventuallyMeasurableSpace_ae_iff`,
+  `MeasureTheory.measurable_eventuallyMeasurableSpace_ae_iff_nullMeasurable`,
+  `MeasureTheory.eventuallyMeasurableSpace_ae_eq_of_isComplete`,
+  `MeasureTheory.eventuallyMeasurableSpace_ae_le_of_ac`,
+  `MeasureTheory.eventuallyMeasurableSpace_ae_mono`:
+  API relating Mathlib's `eventuallyMeasurableSpace mY (ae μ)` to `NullMeasurableSet`,
+  `NullMeasurable`, completeness, and absolute continuity.
 - `MeasureTheory.sigmaFinite_of_isLocallyFiniteMeasure_of_lindelofSpace`,
   `MeasureTheory.IsSuslinSpace.sigmaFinite_of_isLocallyFiniteMeasure`: every locally finite measure
   on a Lindelöf or Suslin space is $\sigma$-finite.
@@ -60,16 +60,21 @@ second-countable metrizable $Y$, the measure-free Borel-product theorem is alrea
   `MeasureTheory.measurable_suslin_of_continuous_of_measurable_of_isComplete`,
   `MeasureTheory.measurable_uncurry_suslin_of_continuous_of_measurable_of_isComplete`:
   Gowrisankaran's Theorem 2 for $s$-finite, locally finite, and complete measures on Suslin spaces.
-- `MeasureTheory.measurable_piecewise_real_prod_nullMeasurableSpace_volume`,
+- `MeasureTheory.measurable_piecewise_real_prod_eventuallyMeasurableSpace_volume`,
   `MeasureTheory.isSuslinSpace_weakDual_lp_two`,
   `MeasureTheory.not_firstCountableTopology_weakDual_lp_two`,
   `MeasureTheory.measurable_piecewise_weakDual_lp_two_witness`,
   `MeasureTheory.exists_not_nullMeasurableSet_volume`,
-  `MeasureTheory.exists_separatelyMeasurable_not_measurable_prod_nullMeasurableSpace_volume`:
+  `MeasureTheory.exists_separatelyMeasurable_not_measurable_prod_eventuallyMeasurableSpace_volume`:
   nontrivial witnesses on $\mathbb{R} \times \mathbb{R}$ with Lebesgue measure, on the
   non-first-countable non-metrizable Suslin space $\mathrm{WeakDual}\,\mathbb{R}\,\ell^2$, and a
   separately Borel-measurable Vitali counterexample when continuity in the second argument is
   dropped.
+
+## References
+
+* Paul Dommel, Alois Pichler, *Foundations of Multistage Stochastic Programming*,
+  arXiv:2102.07464 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -79,80 +84,46 @@ namespace MeasureTheory
 open Set Function Filter Topology TopologicalSpace
 open scoped ENNReal
 
-section NullMeasurableSpace
+section EventuallyMeasurableSpaceAE
 
-/-- Given a measurable space $(Y, \Sigma_Y)$ and a measure $\mu$ on $Y$,
-`MeasureTheory.nullMeasurableSpace μ` is the completed $\sigma$-algebra on $Y$ consisting of all
-$\mu$-null measurable subsets `NullMeasurableSet s μ`. -/
-@[instance_reducible]
-def nullMeasurableSpace {Y : Type*} [MeasurableSpace Y] (μ : Measure Y) :
-    MeasurableSpace Y where
-  MeasurableSet' s := NullMeasurableSet s μ
-  measurableSet_empty := nullMeasurableSet_empty
-  measurableSet_compl _ h := h.compl
-  measurableSet_iUnion _ h := NullMeasurableSet.iUnion h
-
-/-- Definitional formula for `MeasureTheory.nullMeasurableSpace`. -/
-lemma nullMeasurableSpace_def {Y : Type*} [MeasurableSpace Y] (μ : Measure Y) :
-    nullMeasurableSpace μ =
-      { MeasurableSet' := fun s ↦ NullMeasurableSet s μ
-        measurableSet_empty := nullMeasurableSet_empty
-        measurableSet_compl := fun _ h ↦ h.compl
-        measurableSet_iUnion := fun _ h ↦ NullMeasurableSet.iUnion h } :=
-  rfl
-
-/-- A subset $s \subseteq Y$ is measurable for `MeasureTheory.nullMeasurableSpace μ` if and only if
+/-- A subset $s \subseteq Y$ is measurable for `eventuallyMeasurableSpace mY (ae μ)` if and only if
 it is $\mu$-null measurable. -/
 @[simp]
-theorem measurableSet_nullMeasurableSpace_iff {Y : Type*} [MeasurableSpace Y] (μ : Measure Y)
-    {s : Set Y} :
-    @MeasurableSet Y (nullMeasurableSpace μ) s ↔ NullMeasurableSet s μ :=
+theorem measurableSet_eventuallyMeasurableSpace_ae_iff {Y : Type*} [mY : MeasurableSpace Y]
+    (μ : Measure Y) {s : Set Y} :
+    @MeasurableSet Y (eventuallyMeasurableSpace mY (ae μ)) s ↔ NullMeasurableSet s μ :=
   Iff.rfl
-
-/-- Every $\Sigma_Y$-measurable set is $\mu$-null measurable, so the ambient $\sigma$-algebra is
-coarser than `MeasureTheory.nullMeasurableSpace μ`. -/
-theorem le_nullMeasurableSpace {Y : Type*} [mY : MeasurableSpace Y] (μ : Measure Y) :
-    mY ≤ nullMeasurableSpace μ :=
-  fun _ hs ↦ hs.nullMeasurableSet
 
 /-- A function $g : Y \to Z$ into any measurable space $(Z, m_Z)$ is measurable with respect to
-`MeasureTheory.nullMeasurableSpace μ` if and only if it is `NullMeasurable g μ`. -/
+`eventuallyMeasurableSpace mY (ae μ)` if and only if it is `NullMeasurable g μ`. -/
 @[simp]
-theorem measurable_nullMeasurableSpace_iff_nullMeasurable {Y Z : Type*} [MeasurableSpace Y]
-    [mZ : MeasurableSpace Z] (μ : Measure Y) {g : Y → Z} :
-    @Measurable Y Z (nullMeasurableSpace μ) mZ g ↔ NullMeasurable g μ :=
+theorem measurable_eventuallyMeasurableSpace_ae_iff_nullMeasurable {Y Z : Type*}
+    [mY : MeasurableSpace Y] [mZ : MeasurableSpace Z] (μ : Measure Y) {g : Y → Z} :
+    @Measurable Y Z (eventuallyMeasurableSpace mY (ae μ)) mZ g ↔ NullMeasurable g μ :=
   Iff.rfl
 
-/-- `MeasureTheory.nullMeasurableSpace μ` coincides with Mathlib's
-`eventuallyMeasurableSpace mY (ae μ)`. -/
-theorem nullMeasurableSpace_eq_eventuallyMeasurableSpace {Y : Type*} [mY : MeasurableSpace Y]
-    (μ : Measure Y) :
-    nullMeasurableSpace μ = eventuallyMeasurableSpace mY (ae μ) := by
-  ext s
-  rfl
-
-/-- When $\mu$ is complete, `MeasureTheory.nullMeasurableSpace μ` coincides with the ambient
+/-- When $\mu$ is complete, `eventuallyMeasurableSpace mY (ae μ)` coincides with the ambient
 $\sigma$-algebra on $Y$. -/
-theorem nullMeasurableSpace_eq_of_isComplete {Y : Type*} [mY : MeasurableSpace Y] (μ : Measure Y)
-    [μ.IsComplete] :
-    nullMeasurableSpace μ = mY := by
-  refine le_antisymm (fun _ hs ↦ ?_) (le_nullMeasurableSpace μ)
-  exact (measurableSet_nullMeasurableSpace_iff μ).mp hs |>.measurable_of_complete
+theorem eventuallyMeasurableSpace_ae_eq_of_isComplete {Y : Type*} [mY : MeasurableSpace Y]
+    (μ : Measure Y) [μ.IsComplete] :
+    eventuallyMeasurableSpace mY (ae μ) = mY := by
+  refine le_antisymm (fun _ hs ↦ ?_) le_eventuallyMeasurableSpace
+  exact (measurableSet_eventuallyMeasurableSpace_ae_iff μ).mp hs |>.measurable_of_complete
 
 /-- If $\nu \ll \mu$, then every $\mu$-null measurable set is $\nu$-null measurable, so
-`nullMeasurableSpace μ ≤ nullMeasurableSpace ν`. -/
-theorem nullMeasurableSpace_le_of_ac {Y : Type*} [MeasurableSpace Y] {μ ν : Measure Y}
-    (h : ν ≪ μ) :
-    nullMeasurableSpace μ ≤ nullMeasurableSpace ν :=
-  fun _ hs ↦ ((measurableSet_nullMeasurableSpace_iff μ).mp hs).mono_ac h
+`eventuallyMeasurableSpace mY (ae μ) ≤ eventuallyMeasurableSpace mY (ae ν)`. -/
+theorem eventuallyMeasurableSpace_ae_le_of_ac {Y : Type*} [mY : MeasurableSpace Y]
+    {μ ν : Measure Y} (h : ν ≪ μ) :
+    eventuallyMeasurableSpace mY (ae μ) ≤ eventuallyMeasurableSpace mY (ae ν) :=
+  fun _ hs ↦ ((measurableSet_eventuallyMeasurableSpace_ae_iff μ).mp hs).mono_ac h
 
-/-- `MeasureTheory.nullMeasurableSpace` is antitone in the measure. -/
-theorem nullMeasurableSpace_mono {Y : Type*} [MeasurableSpace Y] {μ ν : Measure Y}
-    (h : ν ≤ μ) :
-    nullMeasurableSpace μ ≤ nullMeasurableSpace ν :=
-  nullMeasurableSpace_le_of_ac (Measure.absolutelyContinuous_of_le h)
+/-- `eventuallyMeasurableSpace mY (ae ·)` is antitone in the measure. -/
+theorem eventuallyMeasurableSpace_ae_mono {Y : Type*} [mY : MeasurableSpace Y]
+    {μ ν : Measure Y} (h : ν ≤ μ) :
+    eventuallyMeasurableSpace mY (ae μ) ≤ eventuallyMeasurableSpace mY (ae ν) :=
+  eventuallyMeasurableSpace_ae_le_of_ac (Measure.absolutelyContinuous_of_le h)
 
-end NullMeasurableSpace
+end EventuallyMeasurableSpaceAE
 
 section SigmaFiniteLocallyFinite
 
@@ -215,7 +186,8 @@ theorem IsSuslinSpace.exists_nullMeasurable_rightInverse_of_continuous_surjectiv
 $\sigma$-algebra containing all open sets and an $s$-finite (in particular, locally finite) measure
 $\mu$, there exist a continuous surjection $\pi : \mathbb{N}^{\mathbb{N}} \to Y$ and an everywhere
 right inverse $s : Y \to \mathbb{N}^{\mathbb{N}}$ ($\forall y,\; \pi(s(y)) = y$) such that
-`NullMeasurable s μ` (equivalently, `Measurable[nullMeasurableSpace μ, inferInstance] s`). -/
+`NullMeasurable s μ` (equivalently,
+`Measurable[eventuallyMeasurableSpace mY (ae μ), inferInstance] s`). -/
 theorem IsSuslinSpace.exists_nullMeasurable_rightInverse_baire {Y : Type*}
     [TopologicalSpace Y] [IsSuslinSpace Y] [Nonempty Y] [MeasurableSpace Y]
     [OpensMeasurableSpace Y] (μ : Measure Y) [SFinite μ] :
@@ -234,19 +206,20 @@ section Gowrisankaran
 let $Y$ be a Suslin space equipped with a $\sigma$-algebra containing all open sets and an
 $s$-finite measure $\mu$, and let $A$ be a pseudometrizable Borel space. Any Carathéodory map
 $f : X \times Y \to A$ (continuous in $y$ for each $x \in X$ and measurable in $x$ for each
-$y \in Y$) is measurable with respect to $m_X \otimes \mathrm{nullMeasurableSpace}\,\mu$. -/
+$y \in Y$) is measurable with respect to $m_X \otimes \mathrm{eventuallyMeasurableSpace}\,m_Y\,
+(\mathrm{ae}\,\mu)$. -/
 theorem measurable_suslin_of_continuous_of_measurable_of_sFinite {X Y A : Type*}
-    [mX : MeasurableSpace X] [TopologicalSpace Y] [IsSuslinSpace Y] [MeasurableSpace Y]
+    [mX : MeasurableSpace X] [TopologicalSpace Y] [IsSuslinSpace Y] [mY : MeasurableSpace Y]
     [OpensMeasurableSpace Y] (μ : Measure Y) [SFinite μ] [TopologicalSpace A]
     [PseudoMetrizableSpace A] [mA : MeasurableSpace A] [BorelSpace A] {f : X × Y → A}
     (hf_cont : ∀ x : X, Continuous (fun y ↦ f (x, y)))
     (hf_meas : ∀ y : Y, Measurable (fun x ↦ f (x, y))) :
-    Measurable[mX.prod (nullMeasurableSpace μ), mA] f := by
+    Measurable[mX.prod (eventuallyMeasurableSpace mY (ae μ)), mA] f := by
   rcases isEmpty_or_nonempty Y with hY | hY
   · intro s _
     have hpre : f ⁻¹' s = ∅ := eq_empty_of_isEmpty (f ⁻¹' s)
     rw [hpre]
-    exact @MeasurableSet.empty (X × Y) (mX.prod (nullMeasurableSpace μ))
+    exact @MeasurableSet.empty (X × Y) (mX.prod (eventuallyMeasurableSpace mY (ae μ)))
   · obtain ⟨π, s, hπ_cont, -, hs_inv, hs_nm⟩ :=
       IsSuslinSpace.exists_nullMeasurable_rightInverse_baire μ
     let g : (ℕ → ℕ) → X → A := fun α x ↦ f (x, π α)
@@ -256,12 +229,12 @@ theorem measurable_suslin_of_continuous_of_measurable_of_sFinite {X Y A : Type*}
     have hcomp : (fun p : X × (ℕ → ℕ) ↦ f (p.1, π p.2)) = Function.uncurry g ∘ Prod.swap := rfl
     have hf_lift : Measurable (fun p : X × (ℕ → ℕ) ↦ f (p.1, π p.2)) :=
       hcomp ▸ hg_meas.comp measurable_swap
-    have hs_meas : @Measurable Y (ℕ → ℕ) (nullMeasurableSpace μ) inferInstance s :=
-      (measurable_nullMeasurableSpace_iff_nullMeasurable μ).mpr hs_nm
-    have hmap : @Measurable (X × Y) (X × (ℕ → ℕ)) (mX.prod (nullMeasurableSpace μ)) inferInstance
-        (Prod.map id s) :=
-      (@measurable_fst X Y mX (nullMeasurableSpace μ)).prodMk
-        (hs_meas.comp (@measurable_snd X Y mX (nullMeasurableSpace μ)))
+    have hs_meas : @Measurable Y (ℕ → ℕ) (eventuallyMeasurableSpace mY (ae μ)) inferInstance s :=
+      (measurable_eventuallyMeasurableSpace_ae_iff_nullMeasurable μ).mpr hs_nm
+    have hmap : @Measurable (X × Y) (X × (ℕ → ℕ))
+        (mX.prod (eventuallyMeasurableSpace mY (ae μ))) inferInstance (Prod.map id s) :=
+      (@measurable_fst X Y mX (eventuallyMeasurableSpace mY (ae μ))).prodMk
+        (hs_meas.comp (@measurable_snd X Y mX (eventuallyMeasurableSpace mY (ae μ))))
     have hfeq : f = (fun p : X × (ℕ → ℕ) ↦ f (p.1, π p.2)) ∘ Prod.map id s := by
       ext ⟨x, y⟩
       simp [hs_inv y]
@@ -270,37 +243,37 @@ theorem measurable_suslin_of_continuous_of_measurable_of_sFinite {X Y A : Type*}
 
 /-- Curried form of `MeasureTheory.measurable_suslin_of_continuous_of_measurable_of_sFinite`. -/
 theorem measurable_uncurry_suslin_of_continuous_of_measurable_of_sFinite {X Y A : Type*}
-    [mX : MeasurableSpace X] [TopologicalSpace Y] [IsSuslinSpace Y] [MeasurableSpace Y]
+    [mX : MeasurableSpace X] [TopologicalSpace Y] [IsSuslinSpace Y] [mY : MeasurableSpace Y]
     [OpensMeasurableSpace Y] (μ : Measure Y) [SFinite μ] [TopologicalSpace A]
     [PseudoMetrizableSpace A] [mA : MeasurableSpace A] [BorelSpace A] {f : X → Y → A}
     (hf_cont : ∀ x : X, Continuous (f x))
     (hf_meas : ∀ y : Y, Measurable (fun x ↦ f x y)) :
-    Measurable[mX.prod (nullMeasurableSpace μ), mA] (Function.uncurry f) :=
+    Measurable[mX.prod (eventuallyMeasurableSpace mY (ae μ)), mA] (Function.uncurry f) :=
   measurable_suslin_of_continuous_of_measurable_of_sFinite μ hf_cont hf_meas
 
 /-- **Gowrisankaran's Theorem 2**: let $(X, m_X)$ be a measurable space, let $Y$ be a Suslin space
 equipped with a $\sigma$-algebra containing all open sets and a locally finite measure $\mu$, and
 let $A$ be a pseudometrizable Borel space. If $f : X \times Y \to A$ is continuous in $y$ for each
 $x \in X$ and measurable in $x$ for each $y \in Y$, then $f$ is measurable with respect to
-$m_X \otimes \mathrm{nullMeasurableSpace}\,\mu$. -/
+$m_X \otimes \mathrm{eventuallyMeasurableSpace}\,m_Y\,(\mathrm{ae}\,\mu)$. -/
 theorem measurable_suslin_of_continuous_of_measurable {X Y A : Type*} [mX : MeasurableSpace X]
-    [TopologicalSpace Y] [IsSuslinSpace Y] [MeasurableSpace Y] [OpensMeasurableSpace Y]
+    [TopologicalSpace Y] [IsSuslinSpace Y] [mY : MeasurableSpace Y] [OpensMeasurableSpace Y]
     (μ : Measure Y) [IsLocallyFiniteMeasure μ] [TopologicalSpace A] [PseudoMetrizableSpace A]
     [mA : MeasurableSpace A] [BorelSpace A] {f : X × Y → A}
     (hf_cont : ∀ x : X, Continuous (fun y ↦ f (x, y)))
     (hf_meas : ∀ y : Y, Measurable (fun x ↦ f (x, y))) :
-    Measurable[mX.prod (nullMeasurableSpace μ), mA] f :=
+    Measurable[mX.prod (eventuallyMeasurableSpace mY (ae μ)), mA] f :=
   measurable_suslin_of_continuous_of_measurable_of_sFinite μ hf_cont hf_meas
 
 /-- Curried form of **Gowrisankaran's Theorem 2**
 (`MeasureTheory.measurable_suslin_of_continuous_of_measurable`). -/
 theorem measurable_uncurry_suslin_of_continuous_of_measurable {X Y A : Type*}
-    [mX : MeasurableSpace X] [TopologicalSpace Y] [IsSuslinSpace Y] [MeasurableSpace Y]
+    [mX : MeasurableSpace X] [TopologicalSpace Y] [IsSuslinSpace Y] [mY : MeasurableSpace Y]
     [OpensMeasurableSpace Y] (μ : Measure Y) [IsLocallyFiniteMeasure μ] [TopologicalSpace A]
     [PseudoMetrizableSpace A] [mA : MeasurableSpace A] [BorelSpace A] {f : X → Y → A}
     (hf_cont : ∀ x : X, Continuous (f x))
     (hf_meas : ∀ y : Y, Measurable (fun x ↦ f x y)) :
-    Measurable[mX.prod (nullMeasurableSpace μ), mA] (Function.uncurry f) :=
+    Measurable[mX.prod (eventuallyMeasurableSpace mY (ae μ)), mA] (Function.uncurry f) :=
   measurable_suslin_of_continuous_of_measurable μ hf_cont hf_meas
 
 /-- Complete-measure specialization of Gowrisankaran's Theorem 2: when the Suslin space $Y$ carries
@@ -315,7 +288,7 @@ theorem measurable_suslin_of_continuous_of_measurable_of_isComplete {X Y A : Typ
     (hf_meas : ∀ y : Y, Measurable (fun x ↦ f (x, y))) :
     Measurable f := by
   have h := measurable_suslin_of_continuous_of_measurable_of_sFinite μ hf_cont hf_meas
-  rwa [nullMeasurableSpace_eq_of_isComplete μ] at h
+  rwa [eventuallyMeasurableSpace_ae_eq_of_isComplete μ] at h
 
 /-- Curried form of `MeasureTheory.measurable_suslin_of_continuous_of_measurable_of_isComplete`. -/
 theorem measurable_uncurry_suslin_of_continuous_of_measurable_of_isComplete {X Y A : Type*}
@@ -334,14 +307,16 @@ section Witnesses
 /-- **Concrete Carathéodory witness on $\mathbb{R} \times \mathbb{R}$ with Lebesgue measure**:
 the piecewise map $(x, y) \mapsto \begin{cases} y & x \in [0, 1], \\ -y & x \notin [0, 1]
 \end{cases}$ is discontinuous in $x$, continuous in $y$, and measurable with respect to
-$\mathcal{B}(\mathbb{R}) \otimes \mathrm{nullMeasurableSpace}\,\mathrm{Leb}$. -/
-theorem measurable_piecewise_real_prod_nullMeasurableSpace_volume :
+$\mathcal{B}(\mathbb{R}) \otimes \mathrm{eventuallyMeasurableSpace}\,\mathcal{B}(\mathbb{R})\,
+(\mathrm{ae}\,\mathrm{Leb})$. -/
+theorem measurable_piecewise_real_prod_eventuallyMeasurableSpace_volume :
     let f : ℝ × ℝ → ℝ := fun p ↦ if p.1 ∈ Set.Icc (0 : ℝ) 1 then p.2 else -p.2
     Nontrivial ℝ ∧
       (∀ x : ℝ, Continuous (fun y ↦ f (x, y))) ∧
       (∀ y : ℝ, Measurable (fun x ↦ f (x, y))) ∧
       @Measurable (ℝ × ℝ) ℝ
-        ((inferInstance : MeasurableSpace ℝ).prod (nullMeasurableSpace (volume : Measure ℝ)))
+        ((inferInstance : MeasurableSpace ℝ).prod
+          (eventuallyMeasurableSpace inferInstance (ae (volume : Measure ℝ))))
         inferInstance f := by
   classical
   let f : ℝ × ℝ → ℝ := fun p ↦ if p.1 ∈ Set.Icc (0 : ℝ) 1 then p.2 else -p.2
@@ -375,7 +350,7 @@ private lemma interior_proper_closed_submodule_eq_empty {E : Type*} [NormedAddCo
     [NormedSpace ℝ E] {S : Submodule ℝ E} (hS : S ≠ ⊤) :
     interior (S : Set E) = ∅ := by
   by_contra hne
-  obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.mpr hne
+  obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.mp hne
   obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp isOpen_interior x hx
   have hxS : x ∈ S := interior_subset hx
   refine hS (Submodule.eq_top_iff'.mpr fun y ↦ ?_)
@@ -448,8 +423,8 @@ theorem not_firstCountableTopology_weakDual_lp_two :
     exact (mem_iInter.mp hx₀ n) (hsub hx)
   let W : Set (WeakDual ℝ E) := {φ : WeakDual ℝ E | |φ x₀| < 1}
   have hW_nhds : W ∈ 𝓝 (0 : WeakDual ℝ E) := by
-    have hW_open : IsOpen W := isOpen_lt (continuous_abs.comp (WeakDual.eval_continuous x₀))
-      continuous_const
+    have hW_open : IsOpen W := isOpen_lt
+      (continuous_abs.comp (WeakDual.continuous_eval continuous_id x₀)) continuous_const
     refine hW_open.mem_nhds ?_
     change |(0 : WeakDual ℝ E) x₀| < 1
     rw [show (0 : WeakDual ℝ E) x₀ = 0 from rfl]
@@ -487,7 +462,8 @@ $Y = \mathrm{WeakDual}\,\mathbb{R}\,\ell^2(\mathbb{N}, \mathbb{R})$ equipped wit
 $\sigma$-algebra and the Dirac measure $\delta_0$, $Y$ is a nontrivial Suslin space that is
 neither first-countable, second-countable, nor metrizable, and the piecewise Carathéodory functional
 $(x, \varphi) \mapsto \mathbf{1}_{[0, 1]}(x)\,\varphi(e_0)$ is measurable with respect to
-$\mathcal{B}(\mathbb{R}) \otimes \mathrm{nullMeasurableSpace}\,\delta_0$. -/
+$\mathcal{B}(\mathbb{R}) \otimes \mathrm{eventuallyMeasurableSpace}\,\mathcal{B}(Y)\,
+(\mathrm{ae}\,\delta_0)$. -/
 theorem measurable_piecewise_weakDual_lp_two_witness :
     let Y := WeakDual ℝ (lp (fun _ : ℕ ↦ ℝ) 2)
     let mY : MeasurableSpace Y := borel Y
@@ -497,7 +473,7 @@ theorem measurable_piecewise_weakDual_lp_two_witness :
       ¬ SecondCountableTopology Y ∧ ¬ MetrizableSpace Y ∧
       @Measurable (ℝ × Y) ℝ
         ((inferInstance : MeasurableSpace ℝ).prod
-          (@nullMeasurableSpace Y mY (@Measure.dirac Y mY 0)))
+          (eventuallyMeasurableSpace mY (ae (@Measure.dirac Y mY 0))))
         inferInstance f := by
   classical
   let E := lp (fun _ : ℕ ↦ ℝ) 2
@@ -518,7 +494,7 @@ theorem measurable_piecewise_weakDual_lp_two_witness :
   have hf_cont : ∀ x : ℝ, Continuous (fun y : Y ↦ f (x, y)) := fun x ↦ by
     dsimp only [f]
     by_cases hx : x ∈ Set.Icc (0 : ℝ) 1
-    · simpa [hx] using WeakDual.eval_continuous e₀
+    · simpa [hx] using WeakDual.continuous_eval continuous_id e₀
     · simpa [hx] using (continuous_const : Continuous (fun _ : Y ↦ (0 : ℝ)))
   have hf_meas : ∀ y : Y, Measurable (fun x : ℝ ↦ f (x, y)) := fun y ↦ by
     dsimp only [f]
@@ -562,7 +538,7 @@ theorem exists_not_nullMeasurableSet_volume :
     hV.preimage (measurePreserving_add_left (volume : Measure ℝ) (-q : ℝ)).quasiMeasurePreserving
   have hshift_vol : ∀ q : ℚ, volume (shift q) = volume V := fun q ↦
     measure_preimage_add (volume : Measure ℝ) (-q : ℝ) V
-  have hdisj : Pairwise (Disjoint on fun q : Q ↦ shift q.1) := by
+  have hdisj : Pairwise (Disjoint on fun q : Q ↦ shift q.val) := by
     rintro ⟨q₁, hq₁⟩ ⟨q₂, hq₂⟩ hne
     rw [Function.onFun, disjoint_left]
     intro x hx₁ hx₂
@@ -576,18 +552,19 @@ theorem exists_not_nullMeasurableSet_volume :
       exact Quotient.sound ⟨q₂ - q₁, hdiff⟩
     have hq_eq : (q₁ : ℝ) = q₂ := by linarith [congrArg rep hc_eq]
     exact hne (Subtype.ext (Rat.cast_injective hq_eq))
-  have hsub : (⋃ q : Q, shift q.1) ⊆ Set.Ico (-1 : ℝ) 2 := by
+  have hsub : (⋃ q : Q, shift q.val) ⊆ Set.Ico (-1 : ℝ) 2 := by
     refine iUnion_subset fun ⟨q, hq_gt, hq_lt⟩ x hx ↦ ?_
     rw [hshift_eq] at hx
     obtain ⟨y, ⟨c, rfl⟩, rfl⟩ := hx
     obtain ⟨hy0, hy1⟩ := hrep_mem c
     exact ⟨by linarith, by linarith⟩
-  have hunion_le : volume (⋃ q : Q, shift q.1) ≤ 3 := by
+  have hunion_le : volume (⋃ q : Q, shift q.val) ≤ 3 := by
     have hvol : volume (Set.Ico (-1 : ℝ) 2) = 3 := by
       rw [Real.volume_Ico]
       norm_num
     exact (measure_mono hsub).trans_eq hvol
-  rw [measure_iUnion₀ (hdisj.mono fun _ _ h ↦ h.aedisjoint) (fun q ↦ hshift_meas q.1)] at hunion_le
+  rw [measure_iUnion₀ (hdisj.mono fun _ _ h ↦ h.aedisjoint)
+      (fun q ↦ hshift_meas q.val)] at hunion_le
   simp_rw [hshift_vol] at hunion_le
   have hzero : volume V = 0 := by
     by_contra hne
@@ -612,7 +589,7 @@ theorem exists_not_nullMeasurableSet_volume :
     have htop : (∑' _ : Q, volume V) = ⊤ := ENNReal.tsum_const_eq_top_of_ne_zero hne
     rw [htop] at hunion_le
     exact ENNReal.not_top_le_coe hunion_le
-  have hcov : Set.Ico (0 : ℝ) 1 ⊆ ⋃ q : Q, shift q.1 := fun x ⟨hx0, hx1⟩ ↦ by
+  have hcov : Set.Ico (0 : ℝ) 1 ⊆ ⋃ q : Q, shift q.val := fun x ⟨hx0, hx1⟩ ↦ by
     let c := Quotient.mk R x
     obtain ⟨q, hq⟩ := Quotient.exact (hrep_mk c).symm
     have hq_mem : q ∈ Q := by
@@ -625,9 +602,9 @@ theorem exists_not_nullMeasurableSet_volume :
     linarith
   have h1_le : (1 : ℝ≥0∞) ≤ 0 := by
     calc (1 : ℝ≥0∞) = volume (Set.Ico (0 : ℝ) 1) := by simp [Real.volume_Ico]
-      _ ≤ volume (⋃ q : Q, shift q.1) := measure_mono hcov
-      _ = ∑' q : Q, volume (shift q.1) :=
-          measure_iUnion₀ (hdisj.mono fun _ _ h ↦ h.aedisjoint) (fun q ↦ hshift_meas q.1)
+      _ ≤ volume (⋃ q : Q, shift q.val) := measure_mono hcov
+      _ = ∑' q : Q, volume (shift q.val) :=
+          measure_iUnion₀ (hdisj.mono fun _ _ h ↦ h.aedisjoint) (fun q ↦ hshift_meas q.val)
       _ = ∑' _ : Q, (0 : ℝ≥0∞) := tsum_congr fun q ↦ by rw [hshift_vol, hzero]
       _ = 0 := by simp
   exact one_ne_zero (le_antisymm h1_le bot_le)
@@ -635,13 +612,15 @@ theorem exists_not_nullMeasurableSet_volume :
 /-- **Continuity-sharpness counterexample on $\mathbb{R} \times \mathbb{R}$**: when continuity in
 the second variable is dropped—even if the function $f : \mathbb{R} \times \mathbb{R} \to
 \mathbb{R}$ remains separately Borel measurable in both coordinates—$f$ can fail to be measurable
-with respect to $\mathcal{B}(\mathbb{R}) \otimes \mathrm{nullMeasurableSpace}\,\mathrm{Leb}$. -/
-theorem exists_separatelyMeasurable_not_measurable_prod_nullMeasurableSpace_volume :
+with respect to $\mathcal{B}(\mathbb{R}) \otimes \mathrm{eventuallyMeasurableSpace}\,
+\mathcal{B}(\mathbb{R})\,(\mathrm{ae}\,\mathrm{Leb})$. -/
+theorem exists_separatelyMeasurable_not_measurable_prod_eventuallyMeasurableSpace_volume :
     ∃ f : ℝ × ℝ → ℝ,
       (∀ y : ℝ, Measurable (fun x ↦ f (x, y))) ∧
       (∀ x : ℝ, Measurable (fun y ↦ f (x, y))) ∧
       ¬ @Measurable (ℝ × ℝ) ℝ
-        ((inferInstance : MeasurableSpace ℝ).prod (nullMeasurableSpace (volume : Measure ℝ)))
+        ((inferInstance : MeasurableSpace ℝ).prod
+          (eventuallyMeasurableSpace inferInstance (ae (volume : Measure ℝ))))
         inferInstance f := by
   classical
   obtain ⟨V, hV⟩ := exists_not_nullMeasurableSet_volume
@@ -675,17 +654,20 @@ theorem exists_separatelyMeasurable_not_measurable_prod_nullMeasurableSpace_volu
       rw [heq]
       exact measurable_const
   · let d : ℝ → ℝ × ℝ := fun y ↦ (y, y)
-    have hd_meas : @Measurable ℝ (ℝ × ℝ) (nullMeasurableSpace (volume : Measure ℝ))
-        ((inferInstance : MeasurableSpace ℝ).prod (nullMeasurableSpace (volume : Measure ℝ)))
+    have hd_meas : @Measurable ℝ (ℝ × ℝ)
+        (eventuallyMeasurableSpace inferInstance (ae (volume : Measure ℝ)))
+        ((inferInstance : MeasurableSpace ℝ).prod
+          (eventuallyMeasurableSpace inferInstance (ae (volume : Measure ℝ))))
         d :=
-      (measurable_id.mono (le_nullMeasurableSpace (volume : Measure ℝ)) le_rfl).prodMk
-        (@measurable_id ℝ (nullMeasurableSpace (volume : Measure ℝ)))
-    have hcomp_meas : @Measurable ℝ ℝ (nullMeasurableSpace (volume : Measure ℝ))
+      (measurable_id.mono le_eventuallyMeasurableSpace le_rfl).prodMk
+        (@measurable_id ℝ (eventuallyMeasurableSpace inferInstance (ae (volume : Measure ℝ))))
+    have hcomp_meas : @Measurable ℝ ℝ
+        (eventuallyMeasurableSpace inferInstance (ae (volume : Measure ℝ)))
         inferInstance (f ∘ d) := hf_meas.comp hd_meas
     have hpre : (f ∘ d) ⁻¹' {1} = V := by
       ext y
       simp [f, d]
-    rw [← measurableSet_nullMeasurableSpace_iff (volume : Measure ℝ), ← hpre]
+    rw [← measurableSet_eventuallyMeasurableSpace_ae_iff (volume : Measure ℝ), ← hpre]
     exact hcomp_meas (measurableSet_singleton 1)
 
 end Witnesses

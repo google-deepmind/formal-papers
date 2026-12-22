@@ -41,8 +41,7 @@ abstraction lemmas, global validity (`IntKripkeCarrier.ValidInKripke`), soundnes
   `FirstOrder.Language.IntKripkeCarrier.forces_substIdx`,
   `FirstOrder.Language.IntKripkeCarrier.forces_substLast`,
   `FirstOrder.Language.IntKripkeCarrier.forces_openVar`,
-  `FirstOrder.Language.IntKripkeCarrier.forces_abstractVar`,
-  `IntFormula.forces_toFirstOrder_ici`,
+  `FirstOrder.Language.IntKripkeCarrier.forces_abstractVar`, `IntFormula.forces_toFirstOrder_ici`,
   `IntFormula.forces_toFirstOrder`: persistent Kripke forcing, heredity, de Bruijn / free-variable
   substitution, abstraction, and propositional embedding bridge.
 - `FirstOrder.Language.IntKripkeCarrier.ValidInKripke`,
@@ -59,15 +58,21 @@ abstraction lemmas, global validity (`IntKripkeCarrier.ValidInKripke`), soundnes
   for intuitionistic, prelinear, Gödel–Dummett, and classical predicate logics.
 - `FirstOrder.Language.cdCounterLang`, `FirstOrder.Language.cdCounterCarrier`,
   `FirstOrder.Language.not_linFOProvable_cdFormula`,
-  `FirstOrder.Language.not_intFOProvable_cdFormula`,
-  `FirstOrder.Language.gdFOProvable_cdFormula`,
-  `FirstOrder.Language.forkCounterCarrier`,
-  `FirstOrder.Language.not_provable_cdSchemas_dummett`,
+  `FirstOrder.Language.not_intFOProvable_cdFormula`, `FirstOrder.Language.gdFOProvable_cdFormula`,
+  `FirstOrder.Language.forkCounterCarrier`, `FirstOrder.Language.not_provable_cdSchemas_dummett`,
   `FirstOrder.Language.not_intFOProvable_dummett`,
   `FirstOrder.Language.linFOProvable_dummett`,
   `FirstOrder.Language.dneCounterCarrier`,
   `FirstOrder.Language.not_gdFOProvable_dne`,
   `FirstOrder.Language.clFOProvable_dne`: concrete countermodel separations.
+
+## References
+
+* A. Avron (1991), *Hypersequents, logical consequence and intermediate logics for
+  concurrency*, Ann. Math. Artif. Intell. 4, 225–248.
+* M. Dummett (1959), *A propositional calculus with denumerable matrix*, JSL 24(2), 97–106.
+* Takuma Imamura, Shuya Matsumoto, Shin Quawai, *Hypersequent Calculi for Intermediate Predicate
+  Logics*, arXiv:2109.09591 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -833,22 +838,23 @@ pushed-forward assignments `M.trans u.2 ∘ v` and `M.trans u.2 ∘ σ`. -/
 def forcingUpperSetIci (M : IntKripkeCarrier L W) [IsIntKripke M] {α : Type u'} {n : ℕ}
     (w : W) (v : α → M.domain w) (σ : Fin n → M.domain w)
     (φ : L.IntBoundedFormula α n) : UpperSet (Set.Ici w) where
-  carrier := {u : Set.Ici w | M.Forces u.1 (M.trans (u.2 : w ≤ u.1) ∘ v)
-    (M.trans (u.2 : w ≤ u.1) ∘ σ) φ}
+  carrier := {u : Set.Ici w | M.Forces u.val (M.trans (u.property : w ≤ u.val) ∘ v)
+    (M.trans (u.property : w ≤ u.val) ∘ σ) φ}
   upper' u₁ u₂ hu h := by
-    have hu' : u₁.1 ≤ u₂.1 := hu
-    have h' : M.Forces u₁.1 (M.trans (u₁.2 : w ≤ u₁.1) ∘ v)
-        (M.trans (u₁.2 : w ≤ u₁.1) ∘ σ) φ := h
+    have hu' : u₁.val ≤ u₂.val := hu
+    have h' : M.Forces u₁.val (M.trans (u₁.property : w ≤ u₁.val) ∘ v)
+        (M.trans (u₁.property : w ≤ u₁.val) ∘ σ) φ := h
     have hm := Forces.mono (M := M) hu' h'
-    rw [trans_comp_trans (u₁.2 : w ≤ u₁.1) hu', trans_comp_trans (u₁.2 : w ≤ u₁.1) hu'] at hm
+    rw [trans_comp_trans (u₁.property : w ≤ u₁.val) hu', trans_comp_trans (u₁.property : w ≤
+        u₁.val) hu'] at hm
     exact hm
 
 /-- Definitional unfolding of `IntKripkeCarrier.forcingUpperSetIci`. -/
 lemma forcingUpperSetIci_def (M : IntKripkeCarrier L W) [IsIntKripke M] {α : Type u'} {n : ℕ}
     (w : W) (v : α → M.domain w) (σ : Fin n → M.domain w) (φ : L.IntBoundedFormula α n) :
     M.forcingUpperSetIci w v σ φ =
-      ⟨{u : Set.Ici w | M.Forces u.1 (M.trans (u.2 : w ≤ u.1) ∘ v)
-          (M.trans (u.2 : w ≤ u.1) ∘ σ) φ},
+      ⟨{u : Set.Ici w | M.Forces u.val (M.trans (u.property : w ≤ u.val) ∘ v)
+          (M.trans (u.property : w ≤ u.val) ∘ σ) φ},
         (M.forcingUpperSetIci w v σ φ).upper⟩ := rfl
 
 /-- Membership in `M.forcingUpperSetIci w v σ φ` is forcing at `u.1` under `M.trans u.2`. -/
@@ -856,7 +862,8 @@ lemma forcingUpperSetIci_def (M : IntKripkeCarrier L W) [IsIntKripke M] {α : Ty
     {α : Type u'} {n : ℕ} {w : W} {v : α → M.domain w} {σ : Fin n → M.domain w}
     {φ : L.IntBoundedFormula α n} {u : Set.Ici w} :
     u ∈ M.forcingUpperSetIci w v σ φ ↔
-      M.Forces u.1 (M.trans (u.2 : w ≤ u.1) ∘ v) (M.trans (u.2 : w ≤ u.1) ∘ σ) φ := Iff.rfl
+      M.Forces u.val (M.trans (u.property : w ≤ u.val) ∘ v) (M.trans (u.property : w ≤
+          u.val) ∘ σ) φ := Iff.rfl
 
 end Forcing
 
@@ -912,7 +919,7 @@ variable {L : Language.{u, v}} {W : Type w} [Preorder W]
 theorem forces_toFirstOrder_ici {M : IntKripkeCarrier L W} [IsIntKripke M] {α : Type u'}
     {P : Type*} {n : ℕ} (v₀ : P → L.IntBoundedFormula α n) (w : W) (v : α → M.domain w)
     (σ : Fin n → M.domain w) (u : Set.Ici w) (χ : IntFormula P) :
-    M.Forces u.1 (M.trans (u.2 : w ≤ u.1) ∘ v) (M.trans (u.2 : w ≤ u.1) ∘ σ)
+    M.Forces u.val (M.trans (u.property : w ≤ u.val) ∘ v) (M.trans (u.property : w ≤ u.val) ∘ σ)
         (χ.toFirstOrder v₀) ↔
       IntFormula.Forces (fun p ↦ M.forcingUpperSetIci w v σ (v₀ p)) u χ := by
   induction χ generalizing u with
@@ -921,40 +928,13 @@ theorem forces_toFirstOrder_ici {M : IntKripkeCarrier L W} [IsIntKripke M] {α :
   | and _ _ ih₁ ih₂ => simp [ih₁, ih₂]
   | or _ _ ih₁ ih₂ => simp [ih₁, ih₂]
   | imp χ₁ χ₂ ih₁ ih₂ =>
-    simp only [toFirstOrder_imp, IntKripkeCarrier.forces_imp, IntFormula.forces_imp]
-    refine ⟨fun h z huz hz₁ ↦ ?_, fun h z hwz hz₁ ↦ ?_⟩
-    · have h₁ : M.Forces z.1 (M.trans (huz : u.1 ≤ z.1) ∘ (M.trans (u.2 : w ≤ u.1) ∘ v))
-          (M.trans (huz : u.1 ≤ z.1) ∘ (M.trans (u.2 : w ≤ u.1) ∘ σ))
-          (χ₁.toFirstOrder v₀) := by
-        have hv : M.trans (huz : u.1 ≤ z.1) ∘ (M.trans (u.2 : w ≤ u.1) ∘ v) =
-            M.trans ((u.2 : w ≤ u.1).trans huz) ∘ v :=
-          funext fun a ↦ IntKripkeCarrier.trans_trans _ _ _ (v a)
-        have hσ : M.trans (huz : u.1 ≤ z.1) ∘ (M.trans (u.2 : w ≤ u.1) ∘ σ) =
-            M.trans ((u.2 : w ≤ u.1).trans huz) ∘ σ :=
-          funext fun i ↦ IntKripkeCarrier.trans_trans _ _ _ (σ i)
-        rw [hv, hσ]
-        exact (ih₁ z).mpr hz₁
-      have h₂ := h (huz : u.1 ≤ z.1) h₁
-      have hv : M.trans (huz : u.1 ≤ z.1) ∘ (M.trans (u.2 : w ≤ u.1) ∘ v) =
-          M.trans ((u.2 : w ≤ u.1).trans huz) ∘ v :=
-        funext fun a ↦ IntKripkeCarrier.trans_trans _ _ _ (v a)
-      have hσ : M.trans (huz : u.1 ≤ z.1) ∘ (M.trans (u.2 : w ≤ u.1) ∘ σ) =
-          M.trans ((u.2 : w ≤ u.1).trans huz) ∘ σ :=
-        funext fun i ↦ IntKripkeCarrier.trans_trans _ _ _ (σ i)
-      rw [hv, hσ] at h₂
-      exact (ih₂ z).mp h₂
-    · have hzu : u ≤ ⟨z, (u.2 : w ≤ u.1).trans hwz⟩ := hwz
-      have hv : M.trans hwz ∘ (M.trans (u.2 : w ≤ u.1) ∘ v) =
-          M.trans ((u.2 : w ≤ u.1).trans hwz) ∘ v :=
-        funext fun a ↦ IntKripkeCarrier.trans_trans _ _ _ (v a)
-      have hσ : M.trans hwz ∘ (M.trans (u.2 : w ≤ u.1) ∘ σ) =
-          M.trans ((u.2 : w ≤ u.1).trans hwz) ∘ σ :=
-        funext fun i ↦ IntKripkeCarrier.trans_trans _ _ _ (σ i)
-      have hz₁' : M.Forces z (M.trans ((u.2 : w ≤ u.1).trans hwz) ∘ v)
-          (M.trans ((u.2 : w ≤ u.1).trans hwz) ∘ σ) (χ₁.toFirstOrder v₀) := by
-        rwa [← hv, ← hσ]
-      have h₂ := (ih₂ ⟨z, (u.2 : w ≤ u.1).trans hwz⟩).mpr (h hzu ((ih₁ _).mp hz₁'))
-      rwa [hv, hσ]
+    simp only [toFirstOrder_imp, IntKripkeCarrier.forces_imp, IntFormula.forces_imp,
+      FirstOrder.Language.IntKripkeCarrier.trans_comp_trans]
+    refine ⟨fun h z huz hz₁ ↦ (ih₂ z).mp (h (huz : u.val ≤ z.val) ((ih₁ z).mpr hz₁)),
+      fun h z hwz hz₁ ↦ ?_⟩
+    exact (ih₂ ⟨z, (u.property : w ≤ u.val).trans hwz⟩).mpr
+      (h (hwz : u ≤ ⟨z, (u.property : w ≤ u.val).trans hwz⟩)
+        ((ih₁ ⟨z, (u.property : w ≤ u.val).trans hwz⟩).mp hz₁))
 
 /-- Propositional-embedding bridge at `w`: `M.Forces w v σ (χ.toFirstOrder v₀)` holds iff
 `⟨w, le_rfl⟩` forces `χ` in the induced propositional Kripke model on `Set.Ici w`. -/
@@ -964,13 +944,8 @@ theorem forces_toFirstOrder {M : IntKripkeCarrier L W} [IsIntKripke M] {α : Typ
     M.Forces w v σ (χ.toFirstOrder v₀) ↔
       IntFormula.Forces (fun p ↦ M.forcingUpperSetIci w v σ (v₀ p)) ⟨w, le_rfl⟩ χ := by
   have h := forces_toFirstOrder_ici v₀ w v σ ⟨w, le_rfl⟩ χ
-  have hv : M.trans (le_rfl : w ≤ w) ∘ v = v :=
-    funext fun a ↦ IntKripkeCarrier.trans_self le_rfl (v a)
-  have hσ : M.trans (le_rfl : w ≤ w) ∘ σ = σ :=
-    funext fun i ↦ IntKripkeCarrier.trans_self le_rfl (σ i)
-  change M.Forces w (M.trans (le_rfl : w ≤ w) ∘ v) (M.trans (le_rfl : w ≤ w) ∘ σ)
-      (χ.toFirstOrder v₀) ↔ _ at h
-  rwa [hv, hσ] at h
+  rwa [FirstOrder.Language.IntKripkeCarrier.trans_comp_id,
+    FirstOrder.Language.IntKripkeCarrier.trans_comp_id] at h
 
 end IntFormula
 

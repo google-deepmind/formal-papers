@@ -30,6 +30,12 @@ on convex domains, pairwise-superadditive convex covering lower bounds, and conc
   `Optimization.card_le_of_pairwise_superadditive_sublevel_convex_cover`.
 - `Optimization.piecewiseLinear_components_witness`,
   `Optimization.superadditive_min_convex_sharp_witness`.
+
+## References
+
+* Hyunglip Bae, Jang Ho Kim, Woo Chang Kim, *Universal Approximation of Parametric Optimization
+  via Neural Networks with Piecewise Linear Policy Approximation*, arXiv:2308.10534 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

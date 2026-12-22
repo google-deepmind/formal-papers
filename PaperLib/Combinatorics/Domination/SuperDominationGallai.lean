@@ -45,6 +45,11 @@ graph, $P_6$, and $K_1$.
   `SimpleGraph.dominationNumber_add_upperSuperDominationNumber_eq_card_of_universal`.
 - **Nontrivial witnesses**: `SimpleGraph.bullGraph_strict_inequalities`,
   `SimpleGraph.pathSix_equality_criteria_separation`, `SimpleGraph.k1_universal_boundary_witness`.
+
+## References
+
+* Diana Avella-Alaminos, Magdalena Lemańska, Rita Zuazua, *Minimal super dominating sets of
+  maximum cardinality*, arXiv:2611.23464 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -118,7 +123,7 @@ lemma coe_isolatedFinset [Fintype V] (G : SimpleGraph V) :
 lemma isolatedFinset_eq_empty_iff [Fintype V] (G : SimpleGraph V) :
     G.isolatedFinset = ∅ ↔ G.IsIsolateFree := by
   simp only [Finset.eq_empty_iff_forall_notMem, mem_isolatedFinset,
-    ← Set.nonempty_iff_ne_empty, isIsolateFree_def]
+    Set.ne_empty_iff_nonempty, isIsolateFree_def]
 
 lemma isolatedFinset_card_eq_zero_iff [Fintype V] (G : SimpleGraph V) :
     G.isolatedFinset.card = 0 ↔ G.IsIsolateFree := by
@@ -143,11 +148,11 @@ noncomputable def isolatedSplitIso [Fintype V] (G : SimpleGraph V) :
   refine
     { toFun := fun v ↦
         if hv : v ∈ G.isolatedFinset then .inl ⟨v, hv⟩
-        else .inr ⟨v, Set.nonempty_iff_ne_empty.mpr fun h ↦
+        else .inr ⟨v, Set.ne_empty_iff_nonempty.mp fun h ↦
           hv ((G.mem_isolatedFinset v).mpr h)⟩
       invFun := fun
-        | .inl x => x.1
-        | .inr y => y.1
+        | .inl x => x.val
+        | .inr y => y.val
       left_inv := fun v ↦ by by_cases hv : v ∈ G.isolatedFinset <;> simp [hv]
       right_inv := ?_
       map_rel_iff' := ?_ }
@@ -156,7 +161,7 @@ noncomputable def isolatedSplitIso [Fintype V] (G : SimpleGraph V) :
       · simp [h]
       · exact absurd hx h
     · by_cases h : y ∈ G.isolatedFinset
-      · exact absurd ((G.mem_isolatedFinset y).mp h) (Set.nonempty_iff_ne_empty.mp hy)
+      · exact absurd ((G.mem_isolatedFinset y).mp h) hy.ne_empty
       · simp [h]
   · intro u v
     by_cases hu : u ∈ G.isolatedFinset <;> by_cases hv : v ∈ G.isolatedFinset
@@ -599,7 +604,8 @@ theorem upperSuperDominationNumber_eq_card_sub_one_of_universal [Fintype V] [Non
     by_contra hlt
     have h0 : S.card = 0 := by omega
     rw [Finset.card_eq_zero.mp h0, Finset.coe_empty] at hSmax
-    exact Set.singleton_ne_empty u (hSmax.2 {u} (by simpa using hOI) (Set.empty_subset _))
+    exact (Set.singleton_nonempty u).ne_empty
+      (hSmax.2 {u} (by simpa using hOI) (Set.empty_subset _))
   have hsum := G.upperSuperDominationNumber_add_openIrredundanceNumber
   omega
 
@@ -729,7 +735,8 @@ theorem bullGraph_strict_inequalities :
     by_contra hlt
     have h0 : S.card = 0 := by omega
     rw [Finset.card_eq_zero.mp h0, Finset.coe_empty] at hSmax
-    exact Set.singleton_ne_empty 0 (hSmax.2 {0} (by simpa using hOI0) (Set.empty_subset _))
+    exact (Set.singleton_nonempty 0).ne_empty
+      (hSmax.2 {0} (by simpa using hOI0) (Set.empty_subset _))
   have hΓsp : upperSuperDominationNumber bull = 4 := by
     have hsum := bull.upperSuperDominationNumber_add_openIrredundanceNumber
     simp only [Fintype.card_fin] at hsum; omega
@@ -825,7 +832,7 @@ theorem pathSix_equality_criteria_separation :
         intro u hu
         subst hu
         exact ⟨1, by simp, by simp [P6], fun w hw _ ↦ by simpa using hw⟩
-      exact Set.singleton_ne_empty 0 (hSmax.2 {0} h0_oi (Set.empty_subset _))
+      exact (Set.singleton_nonempty 0).ne_empty (hSmax.2 {0} h0_oi (Set.empty_subset _))
     · obtain ⟨a, ha⟩ := Finset.card_eq_one.mp h1
       subst ha
       have not_ext : ∀ b : Fin 6, b ≠ a →

@@ -41,6 +41,11 @@ $\mathrm{Sp}(n, 1)$-orbit of the canonical $\mathbb{R}$-circle $C_0$.
   `QuaternionicHyperbolic.isRCircle_iff_exists_sp_smul`,
   `QuaternionicHyperbolic.IsRCircle.smul`: $\mathbb{R}$-circles in
   $\partial\mathbf{H}_{\mathbb{H}}^n$ and their $\mathrm{Sp}(n, 1)$-orbit characterization.
+
+## References
+
+* Wensheng Cao, *Congruence classes of points in quaternionic hyperbolic spaces*,
+  arXiv:1505.01240 (2015) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -87,11 +92,11 @@ private lemma cases_zlm {n : ℕ} {P : Fin (n + 1) → Prop}
   · subst hi0; exact h0
   · by_cases hil : i = Fin.last n
     · subst hil; exact hl
-    · have hp : 0 < i.1 := Nat.pos_of_ne_zero fun h ↦ hi0 (Fin.ext h)
-      have ht : i.1 < n := lt_of_le_of_ne (Nat.lt_succ_iff.mp i.2) fun h ↦ hil (Fin.ext h)
-      have hx : midIdx ⟨i.1 - 1, by omega⟩ = i :=
+    · have hp : 0 < i.val := Nat.pos_of_ne_zero fun h ↦ hi0 (Fin.ext h)
+      have ht : i.val < n := lt_of_le_of_ne (Nat.lt_succ_iff.mp i.isLt) fun h ↦ hil (Fin.ext h)
+      have hx : midIdx ⟨i.val - 1, by omega⟩ = i :=
         Fin.ext ((val_midIdx _).trans (Nat.sub_add_cancel hp))
-      exact hx ▸ hm ⟨i.1 - 1, by omega⟩
+      exact hx ▸ hm ⟨i.val - 1, by omega⟩
 
 private lemma diagSp_mulVec_o {n : ℕ} (hn : 1 ≤ n) (μ : ℍ[ℝ]) (hμ : μ ≠ 0)
     (A : unitary (Matrix (Fin (n - 1)) (Fin (n - 1)) ℍ[ℝ])) :
@@ -637,7 +642,7 @@ theorem isTotallyReal21Subspace_canonicalRealSubspace {n : ℕ} (hn : 2 ≤ n) :
         show ((∑ i ∈ midFinset n, (vy i).re * (vx i).re : ℝ) : ℍ[ℝ]) =
           ∑ i ∈ midFinset n, (((vy i).re * (vx i).re : ℝ) : ℍ[ℝ]) from
           map_sum (algebraMap ℝ ℍ[ℝ]) _ _]
-      simp [Quaternion.star_coe, ← Quaternion.coe_mul]
+      simp
     rw [hform, Quaternion.re_coe]
   · let s : ℝ := (Real.sqrt 2)⁻¹
     have hs_pos : 0 < s := inv_pos.mpr (Real.sqrt_pos.mpr zero_lt_two)
@@ -777,7 +782,7 @@ theorem IsTotallyReal21Subspace.map_sp {n : ℕ} {W : Submodule ℝ (Fin (n + 1)
   obtain ⟨hreal, b, hq0, hq1, hq2, hf01, hf02, hf12⟩ := hW
   refine ⟨?_, b.map (g.mulVecLinearEquiv.submoduleMap W), ?_⟩
   · rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩
-    simp only [LinearEquiv.coe_coe, Sp.mulVecLinearEquiv_apply, hermForm_mulVec]
+    simp only [LinearEquiv.coe_toLinearMap, Sp.mulVecLinearEquiv_apply, hermForm_mulVec]
     exact hreal x hx y hy
   · have hcoe : ∀ j : Fin 3,
         ((b.map (g.mulVecLinearEquiv.submoduleMap W) j :
@@ -801,7 +806,7 @@ private lemma boundaryTrace_map_sp {n : ℕ} (g : Sp n)
     (V : Submodule ℝ (Fin (n + 1) → ℍ[ℝ])) :
     {p : Boundary n | ∃ z ∈ V.map g.mulVecLinearEquiv.toLinearMap, IsLift (coeBoundary p) z} =
       (g • ·) '' {p : Boundary n | ∃ z ∈ V, IsLift (coeBoundary p) z} := by
-  ext p; simp only [Set.mem_ofPred, Submodule.mem_map, LinearEquiv.coe_coe,
+  ext p; simp only [Set.mem_ofPred, Submodule.mem_map, LinearEquiv.coe_toLinearMap,
     Sp.mulVecLinearEquiv_apply, Set.mem_image]
   constructor
   · rintro ⟨_, ⟨z₀, hz₀, rfl⟩, hlift⟩
@@ -935,11 +940,11 @@ theorem isRCircle_iff_exists_sp_smul {n : ℕ} (hn : 2 ≤ n) {C : Set (Boundary
   let idx0 : Fin (n - 1) := ⟨0, by omega⟩
   obtain ⟨U₀, hU₀⟩ := TauCeti.exists_quaternionUnitaryIsometry_apply_single_eq idx0 hwMid_norm
   let A : unitary (Matrix (Fin (n - 1)) (Fin (n - 1)) ℍ[ℝ]) := U₀⁻¹
-  have hAw : A.1 *ᵥ wMid = Pi.single idx0 1 := by
-    have h1 := congrArg (fun x ↦ A.1 *ᵥ WithLp.ofLp x) hU₀
+  have hAw : A.val *ᵥ wMid = Pi.single idx0 1 := by
+    have h1 := congrArg (fun x ↦ A.val *ᵥ WithLp.ofLp x) hU₀
     rw [TauCeti.quaternionUnitaryIsometry_apply, WithLp.ofLp_toLp, WithLp.ofLp_toLp,
       Matrix.mulVec_mulVec] at h1
-    have hAA : A.1 * U₀.1 = 1 := congrArg Subtype.val (inv_mul_cancel U₀)
+    have hAA : A.val * U₀.val = 1 := congrArg Subtype.val (inv_mul_cancel U₀)
     rw [hAA, Matrix.one_mulVec] at h1; exact h1.symm
   let rSp : Sp n := rotationSp hn1 1 norm_one A
   let h₃ : Sp n := rSp * h₂
@@ -956,7 +961,7 @@ theorem isRCircle_iff_exists_sp_smul {n : ℕ} (hn : 2 ≤ n) {C : Set (Boundary
       (by simp [rSp, rotationSp_def, hm₂0, (midIdx_ne_zero idx0).symm])
       (by simp [rSp, rotationSp_def, hm₂l, (midIdx_ne_last idx0).symm]) fun k ↦ ?_)
     rw [show rSp = _ from rotationSp_def hn1 1 norm_one A, diagSp_mulVec_midIdx]
-    change (A.1 *ᵥ wMid) k = (Pi.single (midIdx idx0) (1 : ℍ[ℝ]) : Fin (n + 1) → ℍ[ℝ]) (midIdx k)
+    change (A.val *ᵥ wMid) k = (Pi.single (midIdx idx0) (1 : ℍ[ℝ]) : Fin (n + 1) → ℍ[ℝ]) (midIdx k)
     rw [hAw, Pi.single_apply, Pi.single_apply]
     simp only [(midIdx_injective n).eq_iff]
   have hW_span : W = Submodule.span ℝ {u, v, m} := by
@@ -990,9 +995,9 @@ theorem isRCircle_iff_exists_sp_smul {n : ℕ} (hn : 2 ≤ n) {C : Set (Boundary
         (Submodule.smul_mem _ _ (add_mem (Submodule.smul_mem _ s hu_mem)
           (Submodule.smul_mem _ s hv_mem)))
     · rintro z (rfl | rfl | rfl)
-      · exact Submodule.smul_mem W s (add_mem (b 0).2 (b 2).2)
-      · exact Submodule.smul_mem W s (sub_mem (b 2).2 (b 0).2)
-      · exact (b 1).2
+      · exact Submodule.smul_mem W s (add_mem (b 0).property (b 2).property)
+      · exact Submodule.smul_mem W s (sub_mem (b 2).property (b 0).property)
+      · exact (b 1).property
   have hmap_eq : W.map h₃.mulVecLinearEquiv.toLinearMap = canonicalRealSubspace hn := by
     rw [hW_span, Submodule.map_span, canonicalRealSubspace_def]
     have himg : (h₃.mulVecLinearEquiv.toLinearMap : (Fin (n + 1) → ℍ[ℝ]) → _) '' {u, v, m} =
@@ -1016,7 +1021,7 @@ theorem isRCircle_iff_exists_sp_smul {n : ℕ} (hn : 2 ≤ n) {C : Set (Boundary
   have hW_inv : W = (canonicalRealSubspace hn).map (h₃⁻¹).mulVecLinearEquiv.toLinearMap := by
     ext x
     rw [← hmap_eq]
-    simp only [Submodule.mem_map, LinearEquiv.coe_coe, Sp.mulVecLinearEquiv_apply]
+    simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap, Sp.mulVecLinearEquiv_apply]
     refine ⟨fun hx ↦ ⟨h₃.val *ᵥ x, ⟨x, hx, rfl⟩,
       by rw [Matrix.mulVec_mulVec, Sp.val_inv, Sp.inv_val_mul_val, Matrix.one_mulVec]⟩, ?_⟩
     rintro ⟨_, ⟨x₀, hx₀, rfl⟩, rfl⟩

@@ -36,6 +36,11 @@ anticommutative algebras over arbitrary commutative rings:
   `TauCeti.Octonion.exists_malcevJacobian_ne_zero_rat`
 - `NonMalcevWitness`, `NonMalcevWitness.lie_self`, `NonMalcevWitness.malcevJacobian_basisVec_ne`,
   `NonMalcevWitness.not_malcev_jacobi`, `NonMalcevWitness.not_satisfiesSagle`
+
+## References
+
+* Nassim Athmouni, *Explicit Baker--Campbell--Hausdorff Radii in Special Banach--Malcev Algebras
+  of Shifts*, arXiv:2511.06357 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

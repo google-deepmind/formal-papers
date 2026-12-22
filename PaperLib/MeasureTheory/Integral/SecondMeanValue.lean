@@ -45,6 +45,11 @@ Bonnet theorems, strict open-interval Bonnet and Du Bois–Reymond theorems on `
   `intervalIntegral.not_exists_Ioo_integral_mul_eq_of_discontinuous_right`,
   `intervalIntegral.not_exists_Ioo_integral_mul_eq_of_neg_endpoint`:
   positive witness and hypothesis-sharpness counterexamples on `[0, 1]`.
+
+## References
+
+* Ismail Huseynov, Arzu Ahmadova, Agamirza E. Bashirov, *Partially Exact Controllability of
+  Semilinear Heat Exchanger Systems*, arXiv:2601.09486 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

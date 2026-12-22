@@ -36,6 +36,12 @@ bounds over independent blocks, and the symmetric `4 p (d + 1) ≤ 1` Lovász Lo
   `D₀` of `2 * D₀` independent coordinate blocks fail.
 - `Metric.NaorNeiman.exists_forall_not_of_weightedPiProb_localLemma`: symmetric Lovász Local Lemma
   under `4 * p * (d + 1) ≤ 1`.
+
+## References
+
+* Haitz Sáez de Ocáriz Borde, Anastasis Kratsios, Marc T. Law, Xiaowen Dong, Michael Bronstein,
+  *Neural Spacetimes for DAG Representation Learning*, arXiv:2408.13885 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -211,8 +217,8 @@ end BasicProb
 section SplittingAndConditioning
 
 private def splitDepPiEquiv {α : Type*} [DecidableEq α] {β : α → Type*} (A : Finset α) :
-    (∀ a : α, β a) ≃ (∀ a : {a : α // a ∈ A}, β a.1) × (∀ a : {a : α // a ∉ A}, β a.1) where
-  toFun f := (fun a ↦ f a.1, fun a ↦ f a.1)
+    (∀ a : α, β a) ≃ (∀ a : {a : α // a ∈ A}, β a.val) × (∀ a : {a : α // a ∉ A}, β a.val) where
+  toFun f := (fun a ↦ f a.val, fun a ↦ f a.val)
   invFun p a := if ha : a ∈ A then p.1 ⟨a, ha⟩ else p.2 ⟨a, ha⟩
   left_inv f := by
     funext a
@@ -223,20 +229,20 @@ private def splitDepPiEquiv {α : Type*} [DecidableEq α] {β : α → Type*} (A
 
 private lemma configWeight_splitDepPiEquiv_symm {α : Type*} [Fintype α] [DecidableEq α]
     {β : α → Type*} (w : ∀ a : α, β a → ℝ) (A : Finset α)
-    (p₁ : ∀ a : {a : α // a ∈ A}, β a.1) (p₂ : ∀ a : {a : α // a ∉ A}, β a.1) :
+    (p₁ : ∀ a : {a : α // a ∈ A}, β a.val) (p₂ : ∀ a : {a : α // a ∉ A}, β a.val) :
     configWeight w ((splitDepPiEquiv A).symm (p₁, p₂)) =
-      (∏ a : {a : α // a ∈ A}, w a.1 (p₁ a)) *
-        (∏ a : {a : α // a ∉ A}, w a.1 (p₂ a)) := by
+      (∏ a : {a : α // a ∈ A}, w a.val (p₁ a)) *
+        (∏ a : {a : α // a ∉ A}, w a.val (p₂ a)) := by
   unfold configWeight
   rw [← Finset.prod_sdiff (Finset.subset_univ A), mul_comm]
   congr 1
   · rw [← Finset.prod_coe_sort A]
     refine Finset.prod_congr rfl fun a _ ↦ ?_
-    simp [splitDepPiEquiv, a.2]
+    simp [splitDepPiEquiv, a.property]
   · rw [Finset.prod_subtype (Finset.univ \ A) (p := fun a ↦ a ∉ A) (fun _ ↦ by simp)
       (fun a ↦ w a ((splitDepPiEquiv A).symm (p₁, p₂) a))]
     refine Finset.prod_congr rfl fun a _ ↦ ?_
-    simp [splitDepPiEquiv, a.2]
+    simp [splitDepPiEquiv, a.property]
 
 variable {α : Type*} [Fintype α] {β : α → Type*} [∀ a, Fintype (β a)]
 
@@ -250,23 +256,23 @@ theorem weightedPiProb_and_eq_mul_of_disjoint_support
     weightedPiProb w (fun f ↦ P f ∧ Q f) = weightedPiProb w P * weightedPiProb w Q := by
   classical
   let e := splitDepPiEquiv (β := β) A
-  let w₁ : ∀ a : {a : α // a ∈ A}, β a.1 → ℝ := fun a b ↦ w a.1 b
-  let w₂ : ∀ a : {a : α // a ∉ A}, β a.1 → ℝ := fun a b ↦ w a.1 b
-  have hw₁_sum : ∑ p₁ : (∀ a : {a : α // a ∈ A}, β a.1), ∏ a, w₁ a (p₁ a) = 1 := by
+  let w₁ : ∀ a : {a : α // a ∈ A}, β a.val → ℝ := fun a b ↦ w a.val b
+  let w₂ : ∀ a : {a : α // a ∉ A}, β a.val → ℝ := fun a b ↦ w a.val b
+  have hw₁_sum : ∑ p₁ : (∀ a : {a : α // a ∈ A}, β a.val), ∏ a, w₁ a (p₁ a) = 1 := by
     rw [← Fintype.prod_sum]
-    exact Finset.prod_eq_one fun a _ ↦ hw.2 a.1
-  have hw₂_sum : ∑ p₂ : (∀ a : {a : α // a ∉ A}, β a.1), ∏ a, w₂ a (p₂ a) = 1 := by
+    exact Finset.prod_eq_one fun a _ ↦ hw.2 a.val
+  have hw₂_sum : ∑ p₂ : (∀ a : {a : α // a ∉ A}, β a.val), ∏ a, w₂ a (p₂ a) = 1 := by
     rw [← Fintype.prod_sum]
-    exact Finset.prod_eq_one fun a _ ↦ hw.2 a.1
-  let P₁ : (∀ a : {a : α // a ∈ A}, β a.1) → Prop :=
-    fun p₁ ↦ ∃ f : ∀ a, β a, (∀ a : {a // a ∈ A}, f a.1 = p₁ a) ∧ P f
-  let Q₂ : (∀ a : {a : α // a ∉ A}, β a.1) → Prop :=
-    fun p₂ ↦ ∃ f : ∀ a, β a, (∀ a : {a // a ∉ A}, f a.1 = p₂ a) ∧ Q f
+    exact Finset.prod_eq_one fun a _ ↦ hw.2 a.val
+  let P₁ : (∀ a : {a : α // a ∈ A}, β a.val) → Prop :=
+    fun p₁ ↦ ∃ f : ∀ a, β a, (∀ a : {a // a ∈ A}, f a.val = p₁ a) ∧ P f
+  let Q₂ : (∀ a : {a : α // a ∉ A}, β a.val) → Prop :=
+    fun p₂ ↦ ∃ f : ∀ a, β a, (∀ a : {a // a ∉ A}, f a.val = p₂ a) ∧ Q f
   have hP_iff : ∀ p₁ p₂, P (e.symm (p₁, p₂)) ↔ P₁ p₁ := by
     intro p₁ p₂
     constructor
     · intro h
-      exact ⟨e.symm (p₁, p₂), fun a ↦ by simp [e, splitDepPiEquiv, a.2], h⟩
+      exact ⟨e.symm (p₁, p₂), fun a ↦ by simp [e, splitDepPiEquiv, a.property], h⟩
     · rintro ⟨g, hg, hPg⟩
       refine (hP g _ fun a ha ↦ ?_).mp hPg
       simpa [e, splitDepPiEquiv, ha] using hg ⟨a, ha⟩
@@ -274,7 +280,7 @@ theorem weightedPiProb_and_eq_mul_of_disjoint_support
     intro p₁ p₂
     constructor
     · intro h
-      exact ⟨e.symm (p₁, p₂), fun a ↦ by simp [e, splitDepPiEquiv, a.2], h⟩
+      exact ⟨e.symm (p₁, p₂), fun a ↦ by simp [e, splitDepPiEquiv, a.property], h⟩
     · rintro ⟨g, hg, hQg⟩
       refine (hQ g _ fun a ha ↦ ?_).mp hQg
       simpa [e, splitDepPiEquiv, ha] using hg ⟨a, ha⟩
@@ -294,10 +300,10 @@ theorem weightedPiProb_and_eq_mul_of_disjoint_support
     rw [Fintype.sum_equiv e _ (fun p ↦ if P (e.symm p) then
       configWeight w (e.symm p) else 0) (fun _ ↦ by simp), Fintype.sum_prod_type]
     refine Finset.sum_congr rfl fun p₁ _ ↦ ?_
-    have hinner : (∑ p₂ : (∀ a : {a : α // a ∉ A}, β a.1),
+    have hinner : (∑ p₂ : (∀ a : {a : α // a ∉ A}, β a.val),
         if P (e.symm (p₁, p₂)) then configWeight w (e.symm (p₁, p₂)) else 0) =
         (if P₁ p₁ then ∏ a, w₁ a (p₁ a) else 0) *
-          ∑ p₂ : (∀ a : {a : α // a ∉ A}, β a.1), ∏ a, w₂ a (p₂ a) := by
+          ∑ p₂ : (∀ a : {a : α // a ∉ A}, β a.val), ∏ a, w₂ a (p₂ a) := by
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun p₂ _ ↦ ?_
       rw [hP_iff, configWeight_splitDepPiEquiv_symm]
@@ -308,9 +314,9 @@ theorem weightedPiProb_and_eq_mul_of_disjoint_support
     rw [Fintype.sum_equiv e _ (fun p ↦ if Q (e.symm p) then
       configWeight w (e.symm p) else 0) (fun _ ↦ by simp), Fintype.sum_prod_type, Finset.sum_comm]
     refine Finset.sum_congr rfl fun p₂ _ ↦ ?_
-    have hinner : (∑ p₁ : (∀ a : {a : α // a ∈ A}, β a.1),
+    have hinner : (∑ p₁ : (∀ a : {a : α // a ∈ A}, β a.val),
         if Q (e.symm (p₁, p₂)) then configWeight w (e.symm (p₁, p₂)) else 0) =
-        (∑ p₁ : (∀ a : {a : α // a ∈ A}, β a.1), ∏ a, w₁ a (p₁ a)) *
+        (∑ p₁ : (∀ a : {a : α // a ∈ A}, β a.val), ∏ a, w₁ a (p₁ a)) *
           (if Q₂ p₂ then ∏ a, w₂ a (p₂ a) else 0) := by
       rw [Finset.sum_mul]
       refine Finset.sum_congr rfl fun p₁ _ ↦ ?_
@@ -326,38 +332,39 @@ theorem weightedPiProb_coord {w : ∀ a : α, β a → ℝ} (hw : IsProbWeight w
     weightedPiProb w (fun f ↦ p (f a₀)) = ∑ b : β a₀, if p b then w a₀ b else 0 := by
   classical
   let e := splitDepPiEquiv (β := β) ({a₀} : Finset α)
-  let w₂ : ∀ a : {a : α // a ∉ ({a₀} : Finset α)}, β a.1 → ℝ := fun a b ↦ w a.1 b
-  have hw₂_sum : ∑ p₂ : (∀ a : {a : α // a ∉ ({a₀} : Finset α)}, β a.1), ∏ a, w₂ a (p₂ a) = 1 := by
+  let w₂ : ∀ a : {a : α // a ∉ ({a₀} : Finset α)}, β a.val → ℝ := fun a b ↦ w a.val b
+  have hw₂_sum : ∑ p₂ : (∀ a : {a : α // a ∉ ({a₀} : Finset α)}, β a.val), ∏ a, w₂ a (p₂ a) =
+    1 := by
     rw [← Fintype.prod_sum]
-    exact Finset.prod_eq_one fun a _ ↦ hw.2 a.1
+    exact Finset.prod_eq_one fun a _ ↦ hw.2 a.val
   rw [weightedPiProb_eq]
   rw [Fintype.sum_equiv e _ (fun q ↦ if p (e.symm q a₀) then
     configWeight w (e.symm q) else 0) (fun _ ↦ by simp), Fintype.sum_prod_type]
-  have heq1 : ∀ p₁ : (∀ a : {a : α // a ∈ ({a₀} : Finset α)}, β a.1),
+  have heq1 : ∀ p₁ : (∀ a : {a : α // a ∈ ({a₀} : Finset α)}, β a.val),
       (∑ p₂, if p (e.symm (p₁, p₂) a₀) then configWeight w (e.symm (p₁, p₂)) else 0) =
         if p (p₁ ⟨a₀, Finset.mem_singleton_self a₀⟩) then
           w a₀ (p₁ ⟨a₀, Finset.mem_singleton_self a₀⟩) else 0 := by
     intro p₁
-    have hprod1 : (∏ a : {a : α // a ∈ ({a₀} : Finset α)}, w a.1 (p₁ a)) =
+    have hprod1 : (∏ a : {a : α // a ∈ ({a₀} : Finset α)}, w a.val (p₁ a)) =
         w a₀ (p₁ ⟨a₀, Finset.mem_singleton_self a₀⟩) := by
       rw [Fintype.prod_unique]
       rfl
     have happly : ∀ p₂, e.symm (p₁, p₂) a₀ = p₁ ⟨a₀, Finset.mem_singleton_self a₀⟩ := fun p₂ ↦ by
       simp [e, splitDepPiEquiv]
-    have hsum : (∑ p₂ : (∀ a : {a : α // a ∉ ({a₀} : Finset α)}, β a.1),
+    have hsum : (∑ p₂ : (∀ a : {a : α // a ∉ ({a₀} : Finset α)}, β a.val),
         if p (e.symm (p₁, p₂) a₀) then configWeight w (e.symm (p₁, p₂)) else 0) =
         (if p (p₁ ⟨a₀, Finset.mem_singleton_self a₀⟩) then
           w a₀ (p₁ ⟨a₀, Finset.mem_singleton_self a₀⟩) else 0) *
-          ∑ p₂ : (∀ a : {a : α // a ∉ ({a₀} : Finset α)}, β a.1), ∏ a, w₂ a (p₂ a) := by
+          ∑ p₂ : (∀ a : {a : α // a ∉ ({a₀} : Finset α)}, β a.val), ∏ a, w₂ a (p₂ a) := by
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun p₂ _ ↦ ?_
       rw [happly, configWeight_splitDepPiEquiv_symm, hprod1]
       by_cases hp : p (p₁ ⟨a₀, Finset.mem_singleton_self a₀⟩) <;> simp [hp, w₂]
     rw [hsum, hw₂_sum, mul_one]
   simp_rw [heq1]
-  let e₁ : (∀ a : {a : α // a ∈ ({a₀} : Finset α)}, β a.1) ≃ β a₀ :=
+  let e₁ : (∀ a : {a : α // a ∈ ({a₀} : Finset α)}, β a.val) ≃ β a₀ :=
     { toFun := fun p₁ ↦ p₁ ⟨a₀, Finset.mem_singleton_self a₀⟩
-      invFun := fun b a ↦ (Finset.mem_singleton.mp a.2).symm ▸ b
+      invFun := fun b a ↦ (Finset.mem_singleton.mp a.property).symm ▸ b
       left_inv := fun p₁ ↦ by
         funext ⟨a, ha⟩
         rcases Finset.mem_singleton.mp ha with rfl
@@ -376,8 +383,8 @@ theorem weightedPiProb_and_le_mul_of_update_bound [DecidableEq α]
     weightedPiProb w (fun f ↦ P f ∧ Q f) ≤ c * weightedPiProb w Q := by
   classical
   let e := splitDepPiEquiv (β := β) ({a₀} : Finset α)
-  let e₁ : β a₀ ≃ (∀ a : {a : α // a ∈ ({a₀} : Finset α)}, β a.1) :=
-    { toFun := fun b a ↦ (Finset.mem_singleton.mp a.2).symm ▸ b
+  let e₁ : β a₀ ≃ (∀ a : {a : α // a ∈ ({a₀} : Finset α)}, β a.val) :=
+    { toFun := fun b a ↦ (Finset.mem_singleton.mp a.property).symm ▸ b
       invFun := fun p₁ ↦ p₁ ⟨a₀, Finset.mem_singleton_self a₀⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun p₁ ↦ by
@@ -385,11 +392,11 @@ theorem weightedPiProb_and_le_mul_of_update_bound [DecidableEq α]
         rcases Finset.mem_singleton.mp ha with rfl
         rfl }
   have hprod1 : ∀ b : β a₀,
-      (∏ a : {a : α // a ∈ ({a₀} : Finset α)}, w a.1 (e₁ b a)) = w a₀ b := fun b ↦ by
+      (∏ a : {a : α // a ∈ ({a₀} : Finset α)}, w a.val (e₁ b a)) = w a₀ b := fun b ↦ by
     rw [Fintype.prod_unique]
     change w a₀ (e₁ b ⟨a₀, Finset.mem_singleton_self a₀⟩) = w a₀ b
     rfl
-  have hupd : ∀ (b₀ b : β a₀) (p₂ : ∀ a : {a : α // a ∉ ({a₀} : Finset α)}, β a.1),
+  have hupd : ∀ (b₀ b : β a₀) (p₂ : ∀ a : {a : α // a ∉ ({a₀} : Finset α)}, β a.val),
       Function.update (e.symm (e₁ b₀, p₂)) a₀ b = e.symm (e₁ b, p₂) := by
     intro b₀ b p₂
     funext a
@@ -400,10 +407,10 @@ theorem weightedPiProb_and_le_mul_of_update_bound [DecidableEq α]
   by_cases hne : Nonempty (β a₀)
   · obtain ⟨b₀⟩ := hne
     have hLHS : weightedPiProb w (fun f ↦ P f ∧ Q f) =
-        ∑ p₂ : (∀ a : {a : α // a ∉ ({a₀} : Finset α)}, β a.1),
+        ∑ p₂ : (∀ a : {a : α // a ∉ ({a₀} : Finset α)}, β a.val),
           (if Q (e.symm (e₁ b₀, p₂)) then
             ∑ b : β a₀, if P (Function.update (e.symm (e₁ b₀, p₂)) a₀ b) then w a₀ b else 0
-          else 0) * ∏ a, w a.1 (p₂ a) := by
+          else 0) * ∏ a, w a.val (p₂ a) := by
       rw [weightedPiProb_eq]
       rw [Fintype.sum_equiv e _ (fun q ↦ if P (e.symm q) ∧ Q (e.symm q) then
         configWeight w (e.symm q) else 0) (fun _ ↦ by simp), Fintype.sum_prod_type, Finset.sum_comm]
@@ -425,8 +432,8 @@ theorem weightedPiProb_and_le_mul_of_update_bound [DecidableEq α]
         have hQb : ¬ Q (e.symm (e₁ b, p₂)) := fun h ↦ hQp ((hQ_eq b).mp h)
         simp [hQb]
     have hRHS : weightedPiProb w Q =
-        ∑ p₂ : (∀ a : {a : α // a ∉ ({a₀} : Finset α)}, β a.1),
-          if Q (e.symm (e₁ b₀, p₂)) then ∏ a, w a.1 (p₂ a) else 0 := by
+        ∑ p₂ : (∀ a : {a : α // a ∉ ({a₀} : Finset α)}, β a.val),
+          if Q (e.symm (e₁ b₀, p₂)) then ∏ a, w a.val (p₂ a) else 0 := by
       rw [weightedPiProb_eq]
       rw [Fintype.sum_equiv e _ (fun q ↦ if Q (e.symm q) then
         configWeight w (e.symm q) else 0) (fun _ ↦ by simp), Fintype.sum_prod_type, Finset.sum_comm]
@@ -439,7 +446,7 @@ theorem weightedPiProb_and_le_mul_of_update_bound [DecidableEq α]
       · simp only [hQp, ↓reduceIte]
         have hsum_w : (∑ b : β a₀, if Q (e.symm (e₁ b, p₂)) then
             configWeight w (e.symm (e₁ b, p₂)) else 0) =
-            (∑ b : β a₀, w a₀ b) * ∏ a, w a.1 (p₂ a) := by
+            (∑ b : β a₀, w a₀ b) * ∏ a, w a.val (p₂ a) := by
           rw [Finset.sum_mul]
           refine Finset.sum_congr rfl fun b _ ↦ ?_
           have hQb : Q (e.symm (e₁ b, p₂)) := (hQ_eq b).mpr hQp
@@ -452,8 +459,8 @@ theorem weightedPiProb_and_le_mul_of_update_bound [DecidableEq α]
         simp [hQb]
     rw [hLHS, hRHS, Finset.mul_sum]
     refine Finset.sum_le_sum fun p₂ _ ↦ ?_
-    have hw2_nonneg : 0 ≤ ∏ a : {a : α // a ∉ ({a₀} : Finset α)}, w a.1 (p₂ a) :=
-      Finset.prod_nonneg fun a _ ↦ hw.1 a.1 (p₂ a)
+    have hw2_nonneg : 0 ≤ ∏ a : {a : α // a ∉ ({a₀} : Finset α)}, w a.val (p₂ a) :=
+      Finset.prod_nonneg fun a _ ↦ hw.1 a.val (p₂ a)
     by_cases hQp : Q (e.symm (e₁ b₀, p₂))
     · simp only [hQp, ↓reduceIte]
       exact mul_le_mul_of_nonneg_right (hc _ hQp) hw2_nonneg
@@ -644,7 +651,7 @@ theorem exists_forall_not_of_weightedPiProb_localLemma {α I : Type*}
           · subst hTeq
             simp
           · have hdiff_ne : (S \ T).Nonempty :=
-              Finset.nonempty_iff_ne_empty.mpr (Finset.sdiff_eq_empty_iff_subset.not.mpr fun h ↦
+              Finset.ne_empty_iff_nonempty.mp (Finset.sdiff_eq_empty_iff_subset.not.mpr fun h ↦
                 hTeq (Finset.Subset.antisymm hTS h))
             obtain ⟨b, hb⟩ := hdiff_ne
             have hbS : b ∈ S := (Finset.mem_sdiff.mp hb).1

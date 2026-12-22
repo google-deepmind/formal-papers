@@ -82,49 +82,49 @@ theorem two_mul_card_jetIdx (N : ℕ) :
 
 /-- Order-`< N` Taylor jet truncation map on two-variable polynomials. -/
 noncomputable def jetTrunc (N : ℕ) : Poly2 →ₗ[ℂ] (jetIdx N → ℂ) where
-  toFun q ab := q.coeff (Finsupp.single 0 ab.1.1 + Finsupp.single 1 ab.1.2)
+  toFun q ab := q.coeff (Finsupp.single 0 ab.val.1 + Finsupp.single 1 ab.val.2)
   map_add' p q := funext fun _ ↦ by
-    rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply]; rfl
-  map_smul' c q := funext fun _ ↦ MvPolynomial.coeff_smul _ _ _
+    rw [AddMonoidAlgebra.coeff_add, add_apply]; rfl
+  map_smul' c q := funext fun _ ↦ AddMonoidAlgebra.coeff_smul_apply _ _ _
 
 /-- Order-`< N` Taylor jet truncation restricted to `x`-degree `< c`. -/
 noncomputable def lineJetTrunc (c N : ℕ) : Poly2 →ₗ[ℂ] (lineJetIdx c N → ℂ) where
-  toFun q ab := q.coeff (Finsupp.single 0 ab.1.1 + Finsupp.single 1 ab.1.2)
+  toFun q ab := q.coeff (Finsupp.single 0 ab.val.1 + Finsupp.single 1 ab.val.2)
   map_add' p q := funext fun _ ↦ by
-    rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply]; rfl
-  map_smul' c q := funext fun _ ↦ MvPolynomial.coeff_smul _ _ _
+    rw [AddMonoidAlgebra.coeff_add, add_apply]; rfl
+  map_smul' c q := funext fun _ ↦ AddMonoidAlgebra.coeff_smul_apply _ _ _
 
 theorem lineJetTrunc_surjective (c N : ℕ) : Function.Surjective (lineJetTrunc c N) := by
   classical
   intro v
   refine ⟨∑ ab : lineJetIdx c N,
-      MvPolynomial.monomial (Finsupp.single (0 : Fin 2) ab.1.1 + Finsupp.single 1 ab.1.2)
+      MvPolynomial.monomial (Finsupp.single (0 : Fin 2) ab.val.1 + Finsupp.single 1 ab.val.2)
         (v ab), ?_⟩
   funext ab0
   change (∑ ab : lineJetIdx c N,
-      MvPolynomial.monomial (Finsupp.single (0 : Fin 2) ab.1.1 + Finsupp.single 1 ab.1.2)
+      MvPolynomial.monomial (Finsupp.single (0 : Fin 2) ab.val.1 + Finsupp.single 1 ab.val.2)
         (v ab)).coeff
-      (Finsupp.single (0 : Fin 2) ab0.1.1 + Finsupp.single 1 ab0.1.2) = v ab0
+      (Finsupp.single (0 : Fin 2) ab0.val.1 + Finsupp.single 1 ab0.val.2) = v ab0
   rw [MvPolynomial.coeff_sum]
   have hterm : ∀ ab : lineJetIdx c N,
-      (MvPolynomial.monomial (Finsupp.single (0 : Fin 2) ab.1.1 + Finsupp.single 1 ab.1.2)
+      (MvPolynomial.monomial (Finsupp.single (0 : Fin 2) ab.val.1 + Finsupp.single 1 ab.val.2)
           (v ab)).coeff
-        (Finsupp.single (0 : Fin 2) ab0.1.1 + Finsupp.single 1 ab0.1.2) =
+        (Finsupp.single (0 : Fin 2) ab0.val.1 + Finsupp.single 1 ab0.val.2) =
       if ab = ab0 then v ab0 else 0 := by
     intro ab
     rw [MvPolynomial.coeff_monomial]
     by_cases h : ab = ab0
     · subst h; simp
-    · have hne : ¬ (Finsupp.single (0 : Fin 2) ab.1.1 + Finsupp.single 1 ab.1.2 =
-          Finsupp.single (0 : Fin 2) ab0.1.1 + Finsupp.single 1 ab0.1.2) := by
+    · have hne : ¬ (Finsupp.single (0 : Fin 2) ab.val.1 + Finsupp.single 1 ab.val.2 =
+          Finsupp.single (0 : Fin 2) ab0.val.1 + Finsupp.single 1 ab0.val.2) := by
         intro heq; apply h; apply Subtype.ext; apply Prod.ext
         · simpa using congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) heq
         · simpa using congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) heq
-      simp only [hne, ↓reduceIte, h]
+      simp only [Ne.symm hne, ↓reduceIte, h]
   calc ∑ ab : lineJetIdx c N,
-        (MvPolynomial.monomial (Finsupp.single (0 : Fin 2) ab.1.1 + Finsupp.single 1 ab.1.2)
+        (MvPolynomial.monomial (Finsupp.single (0 : Fin 2) ab.val.1 + Finsupp.single 1 ab.val.2)
             (v ab)).coeff
-          (Finsupp.single (0 : Fin 2) ab0.1.1 + Finsupp.single 1 ab0.1.2)
+          (Finsupp.single (0 : Fin 2) ab0.val.1 + Finsupp.single 1 ab0.val.2)
       = ∑ ab : lineJetIdx c N, if ab = ab0 then v ab0 else 0 :=
         Finset.sum_congr rfl fun ab _ ↦ hterm ab
     _ = v ab0 := by simp
@@ -141,8 +141,8 @@ theorem vanishOrder_iff_jetTrunc (N : ℕ) (q : Poly2) :
     VanishOrder N q ↔ jetTrunc N q = 0 := by
   constructor
   · intro h; funext ab
-    have hab : ab.1.1 + ab.1.2 < N := (Finset.mem_filter.mp ab.2).2
-    let m : Fin 2 →₀ ℕ := Finsupp.single 0 ab.1.1 + Finsupp.single 1 ab.1.2
+    have hab : ab.val.1 + ab.val.2 < N := (Finset.mem_filter.mp ab.property).2
+    let m : Fin 2 →₀ ℕ := Finsupp.single 0 ab.val.1 + Finsupp.single 1 ab.val.2
     have hdeg : m 0 + m 1 < N := by simpa [m] using hab
     exact h m hdeg
   · intro h e he
@@ -155,13 +155,13 @@ theorem vanishOrder_iff_jetTrunc (N : ℕ) (q : Poly2) :
 
 private lemma vanishOrder_add {N : ℕ} {p q : Poly2} (hp : VanishOrder N p) (hq : VanishOrder N q) :
     VanishOrder N (p + q) := fun e he ↦ by
-  rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
+  rw [AddMonoidAlgebra.coeff_add, add_apply]
   change p.coeff e + q.coeff e = 0
   rw [hp e he, hq e he, add_zero]
 
 theorem vanishOrder_smul {N : ℕ} (c : ℂ) {q : Poly2} (hq : VanishOrder N q) :
     VanishOrder N (c • q) := fun e he ↦ by
-  rw [MvPolynomial.coeff_smul, hq e he, smul_zero]
+  rw [AddMonoidAlgebra.coeff_smul_apply, hq e he, smul_zero]
 
 theorem vanishOrder_sum {N : ℕ} {α : Type*} (s : Finset α) (f : α → Poly2)
     (hf : ∀ x ∈ s, VanishOrder N (f x)) : VanishOrder N (∑ x ∈ s, f x) := fun e he ↦ by
@@ -171,21 +171,22 @@ theorem vanishOrder_sum {N : ℕ} {α : Type*} (s : Finset α) (f : α → Poly2
 theorem lineJetTrunc_eq_zero_of_vanishOrder (c N : ℕ) {q : Poly2} (hq : VanishOrder N q) :
     lineJetTrunc c N q = 0 := by
   funext ab
-  have hab : ab.1.1 + ab.1.2 < N := (Finset.mem_filter.mp ab.2).2
-  let m : Fin 2 →₀ ℕ := Finsupp.single 0 ab.1.1 + Finsupp.single 1 ab.1.2
+  have hab : ab.val.1 + ab.val.2 < N := (Finset.mem_filter.mp ab.property).2
+  let m : Fin 2 →₀ ℕ := Finsupp.single 0 ab.val.1 + Finsupp.single 1 ab.val.2
   exact hq m (by simpa [m] using hab)
 
 theorem lineJetTrunc_eq_zero_of_X0_pow_dvd (c N : ℕ) {q : Poly2}
     (hdvd : MvPolynomial.X 0 ^ c ∣ q) : lineJetTrunc c N q = 0 := by
   rcases hdvd with ⟨r, rfl⟩
   funext ab
-  have ha : ab.1.1 < c := (Finset.mem_range.mp (Finset.mem_product.mp
-    (Finset.mem_filter.mp ab.2).1).1)
-  change (MvPolynomial.X 0 ^ c * r).coeff (Finsupp.single 0 ab.1.1 + Finsupp.single 1 ab.1.2) = 0
+  have ha : ab.val.1 < c := (Finset.mem_range.mp (Finset.mem_product.mp
+    (Finset.mem_filter.mp ab.property).1).1)
+  change (MvPolynomial.X 0 ^ c * r).coeff (Finsupp.single 0 ab.val.1 +
+      Finsupp.single 1 ab.val.2) = 0
   rw [MvPolynomial.coeff_mul]
   refine Finset.sum_eq_zero fun x hx ↦ ?_
   have hadd := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) (Finset.mem_antidiagonal.mp hx)
-  simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_same,
+  simp only [FunLike.coe_add, Pi.add_apply, Finsupp.single_eq_same,
     Finsupp.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1), add_zero] at hadd
   have hmon : (MvPolynomial.X (0 : Fin 2) : Poly2) ^ c =
       MvPolynomial.monomial (Finsupp.single 0 c) 1 := by
@@ -193,7 +194,7 @@ theorem lineJetTrunc_eq_zero_of_X0_pow_dvd (c N : ℕ) {q : Poly2}
       Finsupp.prod_single_index (h := fun n e ↦ (MvPolynomial.X n : Poly2) ^ e) (pow_zero _),
       map_one, one_mul]
   rw [hmon, MvPolynomial.coeff_monomial]
-  have hne : Finsupp.single (0 : Fin 2) c ≠ x.1 := by
+  have hne : x.1 ≠ Finsupp.single (0 : Fin 2) c := by
     intro heq
     have h0 := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) heq
     simp only [Finsupp.single_eq_same] at h0; omega
@@ -206,14 +207,14 @@ theorem vanishOrder_of_X1_pow_dvd (N : ℕ) {q : Poly2} (hdvd : MvPolynomial.X 1
   rw [MvPolynomial.coeff_mul]
   refine Finset.sum_eq_zero fun x hx ↦ ?_
   have hadd := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) (Finset.mem_antidiagonal.mp hx)
-  simp only [Finsupp.coe_add, Pi.add_apply] at hadd
+  simp only [FunLike.coe_add, Pi.add_apply] at hadd
   have hmon : (MvPolynomial.X (1 : Fin 2) : Poly2) ^ N =
       MvPolynomial.monomial (Finsupp.single 1 N) 1 := by
     rw [MvPolynomial.monomial_eq,
       Finsupp.prod_single_index (h := fun n e ↦ (MvPolynomial.X n : Poly2) ^ e) (pow_zero _),
       map_one, one_mul]
   rw [hmon, MvPolynomial.coeff_monomial]
-  have hne : Finsupp.single (1 : Fin 2) N ≠ x.1 := by
+  have hne : x.1 ≠ Finsupp.single (1 : Fin 2) N := by
     intro heq
     have h1 := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) heq
     simp only [Finsupp.single_eq_same] at h1; omega
@@ -586,23 +587,23 @@ private lemma coeff_evalX2Zero (Q : SymPoly) (a b : ℕ) :
       rw [h1, he]; simp
     · have h1 : ¬ (Finsupp.single (0 : Fin 2) (d 0) + Finsupp.single 1 (d 1) =
           Finsupp.single 0 a + Finsupp.single 1 b) := fun h ↦ he (hiff.mp h)
-      simp only [h1, he, ↓reduceIte]
-  · rw [zero_pow hd2, mul_zero, mul_zero, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply,
+      simp only [Ne.symm h1, Ne.symm he, ↓reduceIte]
+  · rw [zero_pow hd2, mul_zero, mul_zero, AddMonoidAlgebra.coeff_zero, zero_apply,
       MvPolynomial.coeff_monomial]
     have hne : ¬ (d = Finsupp.single (0 : Fin 3) a + Finsupp.single 1 b) := by
       intro h
       have h2 := congr_arg (fun f : Fin 3 →₀ ℕ ↦ f 2) h
-      simp only [Finsupp.coe_add, Pi.add_apply,
+      simp only [FunLike.coe_add, Pi.add_apply,
         Finsupp.single_eq_of_ne (by decide : (2 : Fin 3) ≠ 0),
         Finsupp.single_eq_of_ne (by decide : (2 : Fin 3) ≠ 1), add_zero] at h2
       exact hd2 h2
-    simp only [hne, ↓reduceIte]
+    simp only [Ne.symm hne, ↓reduceIte]
 
 private noncomputable def polyB (B : Matrix (Fin 3) (Fin 3) ℂ) (n : ℕ)
     (v : Fin (2 * n + 1)) : Poly2 :=
-  (MvPolynomial.C (B 0 0) * MvPolynomial.X 0 + MvPolynomial.C (B 0 1) * MvPolynomial.X 1) ^ v.1 *
+  (MvPolynomial.C (B 0 0) * MvPolynomial.X 0 + MvPolynomial.C (B 0 1) * MvPolynomial.X 1) ^ v.val *
     (MvPolynomial.C (B 1 0) * MvPolynomial.X 0 +
-      MvPolynomial.C (B 1 1) * MvPolynomial.X 1) ^ (2 * n - v.1)
+      MvPolynomial.C (B 1 1) * MvPolynomial.X 1) ^ (2 * n - v.val)
 
 theorem frameLocMap_linear_comb_std {a : Fin 3 → ℂ} (F : LinearFrame a)
     (hB20 : F.B 2 0 = 0) (hB21 : F.B 2 1 = 0) (n : ℕ) :
@@ -611,28 +612,28 @@ theorem frameLocMap_linear_comb_std {a : Fin 3 → ℂ} (F : LinearFrame a)
         frameLocMap F n x u = ∑ v : Fin (2 * n + 1), C u v • frameLocMap stdFrame n x v := by
   classical
   let C : Fin (2 * n + 1) → Fin (2 * n + 1) → ℂ := fun u v ↦
-    ((triMultinom (2 * n) (mkTri (2 * n) u.1 (2 * n - u.1) (by omega)) : ℂ)⁻¹ *
-      (triMultinom (2 * n) (mkTri (2 * n) v.1 (2 * n - v.1) (by omega)) : ℂ)) *
-      (polyB F.B n v).coeff (Finsupp.single 0 u.1 + Finsupp.single 1 (2 * n - u.1))
+    ((triMultinom (2 * n) (mkTri (2 * n) u.val (2 * n - u.val) (by omega)) : ℂ)⁻¹ *
+      (triMultinom (2 * n) (mkTri (2 * n) v.val (2 * n - v.val) (by omega)) : ℂ)) *
+      (polyB F.B n v).coeff (Finsupp.single 0 u.val + Finsupp.single 1 (2 * n - u.val))
   refine ⟨C, fun x u ↦ ?_⟩
   induction x using Quotient.ind with | _ p =>
-  change dehomog2 (frameCoeff F p.2 (mkTri (2 * n) u.1 (2 * n - u.1) (by omega))) =
+  change dehomog2 (frameCoeff F p.2 (mkTri (2 * n) u.val (2 * n - u.val) (by omega))) =
     ∑ v : Fin (2 * n + 1),
-      C u v • dehomog2 (frameCoeff stdFrame p.2 (mkTri (2 * n) v.1 (2 * n - v.1) (by omega)))
-  have hfc : frameCoeff F p.2 (mkTri (2 * n) u.1 (2 * n - u.1) (by omega)) =
+      C u v • dehomog2 (frameCoeff stdFrame p.2 (mkTri (2 * n) v.val (2 * n - v.val) (by omega)))
+  have hfc : frameCoeff F p.2 (mkTri (2 * n) u.val (2 * n - u.val) (by omega)) =
       ∑ v : Fin (2 * n + 1),
-        C u v • frameCoeff stdFrame p.2 (mkTri (2 * n) v.1 (2 * n - v.1) (by omega)) := by
-    let P := toSymPoly p.2.1
-    have hP_hom : P.IsHomogeneous (2 * n) := toSymPoly_isHomogeneous p.2.1
-    have htri_u : triExp (2 * n) (mkTri (2 * n) u.1 (2 * n - u.1) (by omega)) =
-        Finsupp.single 0 u.1 + Finsupp.single 1 (2 * n - u.1) := by
+        C u v • frameCoeff stdFrame p.2 (mkTri (2 * n) v.val (2 * n - v.val) (by omega)) := by
+    let P := toSymPoly p.2.val
+    have hP_hom : P.IsHomogeneous (2 * n) := toSymPoly_isHomogeneous p.2.val
+    have htri_u : triExp (2 * n) (mkTri (2 * n) u.val (2 * n - u.val) (by omega)) =
+        Finsupp.single 0 u.val + Finsupp.single 1 (2 * n - u.val) := by
       ext j; fin_cases j
-      · simpa using (triExp_zero (2 * n) (mkTri (2 * n) u.1 (2 * n - u.1) (by omega))).trans
-          (triA_mkTri (2 * n) u.1 (2 * n - u.1) (by omega))
-      · simpa using (triExp_one (2 * n) (mkTri (2 * n) u.1 (2 * n - u.1) (by omega))).trans
-          (triB_mkTri (2 * n) u.1 (2 * n - u.1) (by omega))
-      · have h2 := (triExp_two (2 * n) (mkTri (2 * n) u.1 (2 * n - u.1) (by omega))).trans
-          (triC_mkTri (2 * n) u.1 (2 * n - u.1) (by omega))
+      · simpa using (triExp_zero (2 * n) (mkTri (2 * n) u.val (2 * n - u.val) (by omega))).trans
+          (triA_mkTri (2 * n) u.val (2 * n - u.val) (by omega))
+      · simpa using (triExp_one (2 * n) (mkTri (2 * n) u.val (2 * n - u.val) (by omega))).trans
+          (triB_mkTri (2 * n) u.val (2 * n - u.val) (by omega))
+      · have h2 := (triExp_two (2 * n) (mkTri (2 * n) u.val (2 * n - u.val) (by omega))).trans
+          (triC_mkTri (2 * n) u.val (2 * n - u.val) (by omega))
         simp [h2]
     rw [frameCoeff_def, symCoeff_def, htri_u, ← coeff_evalX2Zero]
     have hev : ∀ j : Fin 3, evalX2Zero (symSubst F.B (MvPolynomial.X j)) =
@@ -654,10 +655,10 @@ theorem frameLocMap_linear_comb_std {a : Fin 3 → ℂ} (F : LinearFrame a)
         mul_zero, add_zero]
       fin_cases j <;> simp [hB20, hB21]
     have hQ : (evalX2Zero (symSubst F.B P)).coeff
-        (Finsupp.single 0 u.1 + Finsupp.single 1 (2 * n - u.1)) =
+        (Finsupp.single 0 u.val + Finsupp.single 1 (2 * n - u.val)) =
         ∑ v : Fin (2 * n + 1),
-          (polyB F.B n v).coeff (Finsupp.single 0 u.1 + Finsupp.single 1 (2 * n - u.1)) •
-            P.coeff (triExp (2 * n) (mkTri (2 * n) v.1 (2 * n - v.1) (by omega))) := by
+          (polyB F.B n v).coeff (Finsupp.single 0 u.val + Finsupp.single 1 (2 * n - u.val)) •
+            P.coeff (triExp (2 * n) (mkTri (2 * n) v.val (2 * n - v.val) (by omega))) := by
       conv_lhs => rw [P.as_sum, map_sum, map_sum, MvPolynomial.coeff_sum]
       have hdeg_of_mem : ∀ {d : Fin 3 →₀ ℕ}, d ∈ P.support → d 0 + d 1 + d 2 = 2 * n := by
         intro d hd
@@ -670,10 +671,10 @@ theorem frameLocMap_linear_comb_std {a : Fin 3 → ℂ} (F : LinearFrame a)
         fun d ↦ ⟨min (d 0) (2 * n), Nat.lt_succ_of_le (min_le_right _ _)⟩
       have hterm : ∀ d ∈ P.support,
           (evalX2Zero (symSubst F.B (MvPolynomial.monomial d (P.coeff d)))).coeff
-            (Finsupp.single 0 u.1 + Finsupp.single 1 (2 * n - u.1)) =
+            (Finsupp.single 0 u.val + Finsupp.single 1 (2 * n - u.val)) =
           if d 2 = 0 then
             (polyB F.B n (cap d)).coeff
-              (Finsupp.single 0 u.1 + Finsupp.single 1 (2 * n - u.1)) • P.coeff d
+              (Finsupp.single 0 u.val + Finsupp.single 1 (2 * n - u.val)) • P.coeff d
           else 0 := by
         intro d hd
         have hdeg := hdeg_of_mem hd
@@ -686,7 +687,7 @@ theorem frameLocMap_linear_comb_std {a : Fin 3 → ℂ} (F : LinearFrame a)
           (by decide : (2 : Fin 3) ≠ 1)]
         split_ifs with hd2
         · have hd1 : d 1 = 2 * n - d 0 := by omega
-          have hcap : (cap d).1 = d 0 := Nat.min_eq_left (by omega)
+          have hcap : (cap d).val = d 0 := Nat.min_eq_left (by omega)
           rw [hd2, pow_zero, mul_one, hd1]
           have hmap : ((MvPolynomial.C (MvPolynomial.C (F.B 0 0)) * MvPolynomial.X 0 +
               MvPolynomial.C (MvPolynomial.C (F.B 0 1)) * MvPolynomial.X 1) ^ d 0 *
@@ -697,20 +698,20 @@ theorem frameLocMap_linear_comb_std {a : Fin 3 → ℂ} (F : LinearFrame a)
             simp only [polyB, hcap, map_mul, map_pow, map_add, MvPolynomial.map_C,
               MvPolynomial.map_X]
           rw [hmap, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_map, mul_comm, MvPolynomial.C_mul']
-        · rw [zero_pow hd2, mul_zero, mul_zero, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+        · rw [zero_pow hd2, mul_zero, mul_zero, AddMonoidAlgebra.coeff_zero, zero_apply]
       rw [Finset.sum_congr rfl hterm]
       let emb : Fin (2 * n + 1) → (Fin 3 →₀ ℕ) :=
-        fun v ↦ triExp (2 * n) (mkTri (2 * n) v.1 (2 * n - v.1) (by omega))
-      have hemb0 : ∀ v : Fin (2 * n + 1), emb v 0 = v.1 := fun v ↦
-        (triExp_zero (2 * n) (mkTri (2 * n) v.1 (2 * n - v.1) (by omega))).trans
-          (triA_mkTri (2 * n) v.1 (2 * n - v.1) (by omega))
-      have hemb1 : ∀ v : Fin (2 * n + 1), emb v 1 = 2 * n - v.1 := fun v ↦
-        (triExp_one (2 * n) (mkTri (2 * n) v.1 (2 * n - v.1) (by omega))).trans
-          (triB_mkTri (2 * n) v.1 (2 * n - v.1) (by omega))
+        fun v ↦ triExp (2 * n) (mkTri (2 * n) v.val (2 * n - v.val) (by omega))
+      have hemb0 : ∀ v : Fin (2 * n + 1), emb v 0 = v.val := fun v ↦
+        (triExp_zero (2 * n) (mkTri (2 * n) v.val (2 * n - v.val) (by omega))).trans
+          (triA_mkTri (2 * n) v.val (2 * n - v.val) (by omega))
+      have hemb1 : ∀ v : Fin (2 * n + 1), emb v 1 = 2 * n - v.val := fun v ↦
+        (triExp_one (2 * n) (mkTri (2 * n) v.val (2 * n - v.val) (by omega))).trans
+          (triB_mkTri (2 * n) v.val (2 * n - v.val) (by omega))
       have hemb2 : ∀ v : Fin (2 * n + 1), emb v 2 = 0 := fun v ↦ by
-        change triExp (2 * n) (mkTri (2 * n) v.1 (2 * n - v.1) (by omega)) 2 = 0
+        change triExp (2 * n) (mkTri (2 * n) v.val (2 * n - v.val) (by omega)) 2 = 0
         rw [triExp_two]
-        change 2 * n - v.1 - (2 * n - v.1) = 0
+        change 2 * n - v.val - (2 * n - v.val) = 0
         omega
       have hemb_inj : Function.Injective emb := fun v₁ v₂ h ↦ by
         apply Fin.ext
@@ -718,10 +719,10 @@ theorem frameLocMap_linear_comb_std {a : Fin 3 → ℂ} (F : LinearFrame a)
         rwa [hemb0, hemb0] at h0
       symm
       calc ∑ v : Fin (2 * n + 1),
-            (polyB F.B n v).coeff (Finsupp.single 0 u.1 + Finsupp.single 1 (2 * n - u.1)) •
+            (polyB F.B n v).coeff (Finsupp.single 0 u.val + Finsupp.single 1 (2 * n - u.val)) •
               P.coeff (emb v)
           = ∑ v ∈ (Finset.univ.filter fun v : Fin (2 * n + 1) ↦ emb v ∈ P.support),
-              (polyB F.B n v).coeff (Finsupp.single 0 u.1 + Finsupp.single 1 (2 * n - u.1)) •
+              (polyB F.B n v).coeff (Finsupp.single 0 u.val + Finsupp.single 1 (2 * n - u.val)) •
                 P.coeff (emb v) := by
             symm; refine Finset.sum_subset (Finset.filter_subset _ _) fun v _ hv ↦ ?_
             rw [Finset.mem_filter] at hv
@@ -731,7 +732,7 @@ theorem frameLocMap_linear_comb_std {a : Fin 3 → ℂ} (F : LinearFrame a)
             rw [h0, smul_zero]
         _ = ∑ d ∈ (P.support.filter fun d ↦ d 2 = 0),
               (polyB F.B n (cap d)).coeff
-                (Finsupp.single 0 u.1 + Finsupp.single 1 (2 * n - u.1)) • P.coeff d := by
+                (Finsupp.single 0 u.val + Finsupp.single 1 (2 * n - u.val)) • P.coeff d := by
             refine Finset.sum_bij (fun v _ ↦ emb v) ?_ ?_ ?_ ?_
             · intro v hv
               rw [Finset.mem_filter] at hv ⊢
@@ -750,10 +751,10 @@ theorem frameLocMap_linear_comb_std {a : Fin 3 → ℂ} (F : LinearFrame a)
               exact ⟨⟨d 0, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hd_eq.symm ▸ hd.1⟩,
                 hd_eq⟩
             · intro v _
-              have hv0 : emb v 0 = v.1 := hemb0 v
+              have hv0 : emb v 0 = v.val := hemb0 v
               have hfin : cap (emb v) = v := Fin.ext (by
-                change min (emb v 0) (2 * n) = v.1
-                rw [hv0]; exact Nat.min_eq_left (Nat.lt_succ_iff.mp v.2))
+                change min (emb v 0) (2 * n) = v.val
+                rw [hv0]; exact Nat.min_eq_left (Nat.lt_succ_iff.mp v.isLt))
               rw [hfin]
         _ = _ := by
             rw [Finset.sum_filter]
@@ -761,16 +762,16 @@ theorem frameLocMap_linear_comb_std {a : Fin 3 → ℂ} (F : LinearFrame a)
     refine Finset.sum_congr rfl fun v _ ↦ ?_
     rw [frameCoeff_def, show stdFrame.B = 1 from rfl, symSubst_one, symCoeff_def]
     dsimp only [C, P]
-    have hmul_ne : (triMultinom (2 * n) (mkTri (2 * n) v.1 (2 * n - v.1) (by omega)) : ℂ) ≠ 0 :=
+    have hmul_ne : (triMultinom (2 * n) (mkTri (2 * n) v.val (2 * n - v.val) (by omega)) : ℂ) ≠ 0 :=
       Nat.cast_ne_zero.mpr (triMultinom_pos (2 * n) _).ne'
     rw [smul_smul, smul_smul]
     congr 1
-    calc ((triMultinom (2 * n) (mkTri (2 * n) u.1 (2 * n - u.1) (by omega)) : ℂ)⁻¹ *
-            (polyB F.B n v).coeff (Finsupp.single 0 u.1 + Finsupp.single 1 (2 * n - u.1)))
-        = (triMultinom (2 * n) (mkTri (2 * n) u.1 (2 * n - u.1) (by omega)) : ℂ)⁻¹ *
-            ((triMultinom (2 * n) (mkTri (2 * n) v.1 (2 * n - v.1) (by omega)) : ℂ) *
-              (triMultinom (2 * n) (mkTri (2 * n) v.1 (2 * n - v.1) (by omega)) : ℂ)⁻¹) *
-            (polyB F.B n v).coeff (Finsupp.single 0 u.1 + Finsupp.single 1 (2 * n - u.1)) := by
+    calc ((triMultinom (2 * n) (mkTri (2 * n) u.val (2 * n - u.val) (by omega)) : ℂ)⁻¹ *
+            (polyB F.B n v).coeff (Finsupp.single 0 u.val + Finsupp.single 1 (2 * n - u.val)))
+        = (triMultinom (2 * n) (mkTri (2 * n) u.val (2 * n - u.val) (by omega)) : ℂ)⁻¹ *
+            ((triMultinom (2 * n) (mkTri (2 * n) v.val (2 * n - v.val) (by omega)) : ℂ) *
+              (triMultinom (2 * n) (mkTri (2 * n) v.val (2 * n - v.val) (by omega)) : ℂ)⁻¹) *
+            (polyB F.B n v).coeff (Finsupp.single 0 u.val + Finsupp.single 1 (2 * n - u.val)) := by
           rw [mul_inv_cancel₀ hmul_ne, mul_one]
       _ = _ := by ring
   rw [hfc, map_sum]

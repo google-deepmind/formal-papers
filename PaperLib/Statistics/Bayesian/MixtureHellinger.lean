@@ -56,6 +56,9 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   `doi:10.1017/cbo9780511802256`, ISBN `978-0-521-78450-4`.
 * O. Kallenberg, *Foundations of Modern Probability*, 3rd ed., Springer Nature Switzerland, 2021,
   `doi:10.1007/978-3-030-61871-1`, ISBN `978-3-030-61871-1`.
+* Rafael Flock, Yiqiu Dong, Felipe Uribe, Olivier Zahm, *Continuous Gaussian mixture solution
+  for linear Bayesian inversion with application to Laplace priors*, arXiv:2408.16594 (2024)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -497,10 +500,10 @@ theorem hellingerAffinity_le_hellingerAffinity_bind
       have hξ_bind : ξ.bind K = μ₁ + μ₂ := by
         ext s hs; simp [ξ, μ₁, μ₂, Measure.bind_apply hs hK.aemeasurable]
       have hIφ_meas : AEStronglyMeasurable (fun w ↦ ∫ x, φ x ∂K w) ξ :=
-        (Measure.integrable_integral_bind hK
+        (Measure.integrable_integral_bind hK.aemeasurable
           (hξ_bind ▸ (hφ_int μ₁).add_measure (hφ_int μ₂))).aestronglyMeasurable
       have hIψ_meas : AEStronglyMeasurable (fun w ↦ ∫ x, ψ x ∂K w) ξ :=
-        (Measure.integrable_integral_bind hK
+        (Measure.integrable_integral_bind hK.aemeasurable
           (hξ_bind ▸ (hψ_int μ₁).add_measure (hψ_int μ₂))).aestronglyMeasurable
       have hI_bdd : ∀ {f : X → ℝ}, (∀ x, 0 < f x) → (∀ x, f x ≤ √((1 + ε) / ε)) →
           (∀ (γ : Measure X) [IsFiniteMeasure γ], Integrable f γ) →

@@ -28,6 +28,12 @@ and concrete circular, rational elliptic-apsis, and rectilinear zero-angular-mom
 - `Dynamics.circularOrbit_witness`, `Dynamics.ellipticApsis_witness`,
   `Dynamics.rectilinearOrbit_witness`, `Dynamics.rectilinearOrbit_witness_special`:
   concrete circular, rational elliptic-apsis, and rectilinear zero-angular-momentum witnesses.
+
+## References
+
+* Andrea Carlo Morelli, Carmine Giordano, Riccardo Bonalli, Francesco Topputo, *Characterization
+  of Singular Arcs in Spacecraft Trajectory Optimization*, arXiv:2311.04123 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

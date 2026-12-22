@@ -49,6 +49,11 @@ This module develops foundational algebraic infrastructure for `(m, n)`-ary hype
   `NaryHyper.CommKrasnerMnHyperring.nmul_neg_at`, `NaryHyper.CommKrasnerMnHyperring.nmulBin`,
   `NaryHyper.CommKrasnerMnHyperring.nmul_eq_list_foldr`,
   `NaryHyper.CommKrasnerMnHyperring.iterNmul`, `NaryHyper.CommKrasnerMnHyperring.nmulPow`
+
+## References
+
+* Mahdi Anbarloei, *Merging N-hyperideals and J-hyperideals in one frame*, arXiv:2405.01294
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

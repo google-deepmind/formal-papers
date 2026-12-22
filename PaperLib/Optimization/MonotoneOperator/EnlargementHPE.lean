@@ -62,6 +62,12 @@ real inner product spaces:
   `MonotoneOperator.largeStepRelaxedHPE_ergodic_infDist`.
 - Witnesses: `MonotoneOperator.exists_nontrivial_mem_enlargement_not_mem`,
   `MonotoneOperator.exists_nontrivial_largeStepRelaxedHPE`.
+
+## References
+
+* M. Marques Alves, João M. Pereira, Benar F. Svaiter, *A search-free $O(1/k^{3/2})$ homotopy
+  inexact proximal-Newton extragradient algorithm for monotone variational inequalities*,
+  arXiv:2308.05887 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

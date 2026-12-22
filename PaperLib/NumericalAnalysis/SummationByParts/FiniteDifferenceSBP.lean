@@ -14,28 +14,28 @@ discrete Dirac boundary lifting, and Simultaneous Approximation Term (SAT) initi
 regularization on canonical Mathlib carriers (`Matrix (Fin N) (Fin N) ℝ`, `Fin N → ℝ`,
 `Submodule ℝ (ℝ → ℝ)`):
 
-1. **Equidistant closed grids** (`\label{def:fd-sbp-uniform-grid}`,
-   `\label{lem:fd-sbp-uniform-grid}`): `uniformStep`, `uniformGrid`, endpoint identities,
+1. **Equidistant closed grids** (
+ ): `uniformStep`, `uniformGrid`, endpoint identities,
    `strictMono_uniformGrid`, `isClosedGrid_uniformGrid`, and `gridSpacing_uniformGrid`.
-2. **Discrete Dirac delta and boundary lifting** (`\label{def:fd-sbp-discrete-dirac}`,
-   `\label{lem:fd-sbp-discrete-dirac}`): Nordström's lifting vector `discreteDirac`, diagonal and
+2. **Discrete Dirac delta and boundary lifting** (
+ ): Nordström's lifting vector `discreteDirac`, diagonal and
    inverse-diagonal matrix-vector identities, exact quadrature point reproduction in
    `weightedInner`, and endpoint transpose formulas `transpose_mulVec_single_zero_eq` and
    `transpose_mulVec_single_last_eq`.
 3. **Nordström's SAT initial-value operator and saddle-point invertibility**
-   (`\label{def:fd-sbp-sat-initial}`, `\label{thm:fd-sbp-sat-invertible}`): `satInitialMatrix`,
+: `satInitialMatrix`,
    `satInitialDiff`, `hasFDerivAt_satInitialDiff`, adjoint SBP identity
    `transpose_satInitialMatrix_mul_diagonal`, universal energy-based invertibility
    (`mulVec_satInitialMatrix_eq_zero_iff`, `bijective_satInitialMatrix_mulVec`,
    `isUnit_det_satInitialMatrix`), and first-row non-degeneracy
    (`exists_ne_zero_row_zero_of_isFSBPOperator`,
    `eq_zero_of_smul_single_zero_add_transpose_mulVec_single_zero`).
-4. **Classical second-order operator `SBP21` ($N \ge 2$)** (`\label{def:fd-sbp-21}`,
-   `\label{thm:fd-sbp-21}`): `sbp21Weights`, `sbp21Stiffness`, `sbp21Diff`,
+4. **Classical second-order operator `SBP21` ($N \ge 2$)** (
+ ): `sbp21Weights`, `sbp21Stiffness`, `sbp21Diff`,
    `isFSBPOperator_sbp21`, interior quadratic exactness `sbp21Diff_mulVec_sq_interior`, and exact
    constant kernel `sbp21Diff_mulVec_eq_zero_iff`.
-5. **Strand's fourth-order diagonal-norm operator `SBP42` ($N \ge 8$)** (`\label{def:fd-sbp-42}`,
-   `\label{thm:fd-sbp-42}`): `sbp42UnitWeight`, `sbp42Weights`, `sbp42Upper`, `sbp42Stiffness`,
+5. **Strand's fourth-order diagonal-norm operator `SBP42` ($N \ge 8$)** (
+ ): `sbp42UnitWeight`, `sbp42Weights`, `sbp42Upper`, `sbp42Stiffness`,
    `sbp42Diff`, `isFSBPOperator_sbp42`, interior exactness on $t^3$ and $t^4$, exact constant
    kernel `sbp42Diff_mulVec_eq_zero_iff`, and boundary-accuracy sharpness witnesses on $N = 8$.
 
@@ -62,6 +62,12 @@ regularization on canonical Mathlib carriers (`Matrix (Fin N) (Fin N) ℝ`, `Fin
   `sbp42Stiffness_add_transpose`, `isFSBPOperator_sbp42`, `sbp42Diff_mulVec_cube_interior`,
   `sbp42Diff_mulVec_pow_four_interior`, `sbp42Diff_mulVec_eq_zero_iff`,
   `sbp21Diff_eight_mulVec_sq_zero_ne_zero`, `sbp42Diff_eight_mulVec_sq_zero`.
+
+## References
+
+* Alexander Rothkopf, Jan Nordström, *The crucial role of Lagrange multipliers in a space-time
+  symmetry preserving discretization scheme for IVPs*, arXiv:2312.09772 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -82,14 +88,14 @@ theorem uniformStep_def (N : ℕ) (a b : ℝ) : uniformStep N a b = (b - a) / ((
 
 /-- Equidistant $N$-node grid $x_i = a + i\,\Delta x$ on $[a, b]$. -/
 noncomputable def uniformGrid (N : ℕ) (a b : ℝ) : Fin N → ℝ :=
-  fun i ↦ a + (i.1 : ℝ) * uniformStep N a b
+  fun i ↦ a + (i.val : ℝ) * uniformStep N a b
 
 theorem uniformGrid_def (N : ℕ) (a b : ℝ) :
-    uniformGrid N a b = fun i ↦ a + (i.1 : ℝ) * uniformStep N a b := rfl
+    uniformGrid N a b = fun i ↦ a + (i.val : ℝ) * uniformStep N a b := rfl
 
 @[simp, grind =]
 theorem uniformGrid_apply (N : ℕ) (a b : ℝ) (i : Fin N) :
-    uniformGrid N a b i = a + (i.1 : ℝ) * uniformStep N a b := rfl
+    uniformGrid N a b i = a + (i.val : ℝ) * uniformStep N a b := rfl
 
 /-- For $N \ge 2$ and $a < b$, the uniform mesh step is strictly positive. -/
 theorem uniformStep_pos {N : ℕ} {a b : ℝ} (hN : 2 ≤ N) (hab : a < b) :
@@ -110,7 +116,7 @@ theorem uniformGrid_last {N : ℕ} (hN : 2 ≤ N) (a b : ℝ) :
 
 /-- Consecutive nodes of `uniformGrid N a b` are separated by `uniformStep N a b`. -/
 theorem uniformGrid_succ_sub {N : ℕ} (a b : ℝ) (i : Fin (N - 1)) :
-    uniformGrid N a b ⟨i.1 + 1, by omega⟩ - uniformGrid N a b ⟨i.1, by omega⟩ =
+    uniformGrid N a b ⟨i.val + 1, by omega⟩ - uniformGrid N a b ⟨i.val, by omega⟩ =
       uniformStep N a b := by
   simp only [uniformGrid_apply, Nat.cast_add, Nat.cast_one]; ring
 
@@ -136,7 +142,7 @@ theorem gridSpacing_uniformGrid {N : ℕ} {a b : ℝ} (hN : 2 ≤ N) (hab : a < 
   · rw [gridSpacing_def, ← NNReal.coe_mk (uniformStep N a b) hpos.le, NNReal.coe_le_coe]
     refine Finset.sup_le fun i _ ↦ ?_
     rw [← NNReal.coe_le_coe]
-    change |uniformGrid N a b ⟨i.1 + 1, _⟩ - uniformGrid N a b ⟨i.1, _⟩| ≤ uniformStep N a b
+    change |uniformGrid N a b ⟨i.val + 1, _⟩ - uniformGrid N a b ⟨i.val, _⟩| ≤ uniformStep N a b
     rw [uniformGrid_succ_sub, abs_of_pos hpos]
   · have hle := abs_sub_succ_le_gridSpacing (uniformGrid N a b) ⟨0, by omega⟩
     rwa [uniformGrid_succ_sub, abs_of_pos hpos] at hle
@@ -268,45 +274,46 @@ section SATInitial
 entry $(0, 0)$. -/
 noncomputable def satInitialMatrix {N : ℕ} (p : Fin N → ℝ) (D : Matrix (Fin N) (Fin N) ℝ) :
     Matrix (Fin N) (Fin N) ℝ :=
-  D + Matrix.of fun i j ↦ if i.1 = 0 ∧ j.1 = 0 then (p i)⁻¹ else 0
+  D + Matrix.of fun i j ↦ if i.val = 0 ∧ j.val = 0 then (p i)⁻¹ else 0
 
 theorem satInitialMatrix_def {N : ℕ} (p : Fin N → ℝ) (D : Matrix (Fin N) (Fin N) ℝ) :
-    satInitialMatrix p D = D + Matrix.of fun i j ↦ if i.1 = 0 ∧ j.1 = 0 then (p i)⁻¹ else 0 := rfl
+    satInitialMatrix p D = D + Matrix.of fun i j ↦ if i.val = 0 ∧
+        j.val = 0 then (p i)⁻¹ else 0 := rfl
 
 @[simp, grind =]
 theorem satInitialMatrix_apply {N : ℕ} (p : Fin N → ℝ) (D : Matrix (Fin N) (Fin N) ℝ)
     (i j : Fin N) :
-    satInitialMatrix p D i j = D i j + if i.1 = 0 ∧ j.1 = 0 then (p i)⁻¹ else 0 := rfl
+    satInitialMatrix p D i j = D i j + if i.val = 0 ∧ j.val = 0 then (p i)⁻¹ else 0 := rfl
 
 /-- Affine SAT initial-value derivative $\bar{\mathcal{D}}(u) = D u +
 p_0^{-1}(u_0 - u_{\mathrm{init}}) e_0$ weakly enforcing $u_0 = u_{\mathrm{init}}$. -/
 noncomputable def satInitialDiff {N : ℕ} (p : Fin N → ℝ) (D : Matrix (Fin N) (Fin N) ℝ)
     (uInit : ℝ) (u : Fin N → ℝ) : Fin N → ℝ :=
-  D *ᵥ u + fun i ↦ if i.1 = 0 then (p i)⁻¹ * (u i - uInit) else 0
+  D *ᵥ u + fun i ↦ if i.val = 0 then (p i)⁻¹ * (u i - uInit) else 0
 
 theorem satInitialDiff_def {N : ℕ} (p : Fin N → ℝ) (D : Matrix (Fin N) (Fin N) ℝ)
     (uInit : ℝ) (u : Fin N → ℝ) :
     satInitialDiff p D uInit u =
-      D *ᵥ u + fun i ↦ if i.1 = 0 then (p i)⁻¹ * (u i - uInit) else 0 := rfl
+      D *ᵥ u + fun i ↦ if i.val = 0 then (p i)⁻¹ * (u i - uInit) else 0 := rfl
 
 @[simp, grind =]
 theorem satInitialDiff_apply {N : ℕ} (p : Fin N → ℝ) (D : Matrix (Fin N) (Fin N) ℝ)
     (uInit : ℝ) (u : Fin N → ℝ) (i : Fin N) :
     satInitialDiff p D uInit u i =
-      (D *ᵥ u) i + if i.1 = 0 then (p i)⁻¹ * (u i - uInit) else 0 := rfl
+      (D *ᵥ u) i + if i.val = 0 then (p i)⁻¹ * (u i - uInit) else 0 := rfl
 
 private theorem satInitialMatrix_mulVec_apply {N : ℕ} (p : Fin N → ℝ)
     (D : Matrix (Fin N) (Fin N) ℝ) (v : Fin N → ℝ) (i : Fin N) :
-    (satInitialMatrix p D *ᵥ v) i = (D *ᵥ v) i + if i.1 = 0 then (p i)⁻¹ * v i else 0 := by
+    (satInitialMatrix p D *ᵥ v) i = (D *ᵥ v) i + if i.val = 0 then (p i)⁻¹ * v i else 0 := by
   rw [satInitialMatrix_def, Matrix.add_mulVec, Pi.add_apply]
   congr 1
   simp only [Matrix.mulVec, dotProduct, Matrix.of_apply]
-  by_cases hi : i.1 = 0
+  by_cases hi : i.val = 0
   · simp only [hi, ↓reduceIte, true_and]
     rw [Finset.sum_eq_single i]
     · simp [hi]
     · intro j _ hji
-      have hj0 : j.1 ≠ 0 := fun hj ↦ hji (Fin.ext (hj.trans hi.symm))
+      have hj0 : j.val ≠ 0 := fun hj ↦ hji (Fin.ext (hj.trans hi.symm))
       simp [hj0]
     · exact fun h ↦ absurd (Finset.mem_univ i) h
   · simp [hi]
@@ -317,7 +324,7 @@ theorem satInitialDiff_eq_add_discreteDirac {N : ℕ} (hN : 0 < N) (p : Fin N �
     satInitialDiff p D uInit u = D *ᵥ u + (u ⟨0, hN⟩ - uInit) • discreteDirac p ⟨0, hN⟩ := by
   ext i
   rw [satInitialDiff_apply, Pi.add_apply, Pi.smul_apply, discreteDirac_apply, smul_eq_mul]
-  by_cases hi : i.1 = 0
+  by_cases hi : i.val = 0
   · have hi0 : i = ⟨0, hN⟩ := Fin.ext hi
     subst hi0; simp [mul_comm]
   · simp [hi, show i ≠ ⟨0, hN⟩ from fun h ↦ hi (congr_arg Fin.val h)]
@@ -346,7 +353,7 @@ theorem satInitialMatrix_mulVec_one {N : ℕ} {F : Submodule ℝ (ℝ → ℝ)} 
   ext i
   rw [satInitialMatrix_mulVec_apply, hF.mulVec_one_eq_zero h1, Pi.zero_apply, zero_add,
     discreteDirac_apply]
-  by_cases hi : i.1 = 0
+  by_cases hi : i.val = 0
   · have hi0 : i = ⟨0, hN⟩ := Fin.ext hi
     subst hi0; simp
   · simp [hi, show i ≠ ⟨0, hN⟩ from fun h ↦ hi (congr_arg Fin.val h)]
@@ -358,7 +365,7 @@ theorem hasFDerivAt_satInitialDiff {N : ℕ} (p : Fin N → ℝ) (D : Matrix (Fi
     HasFDerivAt (satInitialDiff p D uInit)
       (Matrix.toLin' (satInitialMatrix p D)).toContinuousLinearMap u := by
   let L := (Matrix.toLin' (satInitialMatrix p D)).toContinuousLinearMap
-  let c : Fin N → ℝ := fun i ↦ if i.1 = 0 then (p i)⁻¹ * uInit else 0
+  let c : Fin N → ℝ := fun i ↦ if i.val = 0 then (p i)⁻¹ * uInit else 0
   have heq : satInitialDiff p D uInit = fun v ↦ L v - c := by
     ext v i
     change satInitialDiff p D uInit v i = (satInitialMatrix p D *ᵥ v) i - c i
@@ -373,7 +380,7 @@ theorem transpose_satInitialMatrix_mul_diagonal {N : ℕ} {F : Submodule ℝ (�
     {x p : Fin N → ℝ} {D : Matrix (Fin N) (Fin N) ℝ} (hF : IsFSBPOperator F x p D)
     (hN : 2 ≤ N) :
     (satInitialMatrix p D)ᵀ * Matrix.diagonal p =
-      Matrix.of (fun i j ↦ if i.1 = N - 1 ∧ j.1 = N - 1 then 1 else 0) -
+      Matrix.of (fun i j ↦ if i.val = N - 1 ∧ j.val = N - 1 then 1 else 0) -
         Matrix.diagonal p * D := by
   have h0N : 0 ≠ N - 1 := by omega
   have hN0 : N - 1 ≠ 0 := by omega
@@ -385,16 +392,16 @@ theorem transpose_satInitialMatrix_mul_diagonal {N : ℕ} {F : Submodule ℝ (�
     Matrix.of_apply, Matrix.diagonal_mul]
   by_cases heq : i = j
   · subst heq
-    by_cases hi0 : i.1 = 0
+    by_cases hi0 : i.val = 0
     · have hp_cancel : (p i)⁻¹ * p i = 1 := inv_mul_cancel₀ (hF.weight_pos i).ne'
       simp only [↓reduceIte, hi0, h0N, and_self] at hij ⊢
       rw [add_mul, hp_cancel]; linarith
-    · by_cases hiN : i.1 = N - 1
+    · by_cases hiN : i.val = N - 1
       · simp only [↓reduceIte, hiN, hN0, and_self] at hij ⊢; linarith
       · simp only [↓reduceIte, hi0, hiN, and_self] at hij ⊢; linarith
-  · have hval : i.1 ≠ j.1 := fun h ↦ heq (Fin.ext h)
-    have hnot0 : ¬(j.1 = 0 ∧ i.1 = 0) := by omega
-    have hnotN : ¬(i.1 = N - 1 ∧ j.1 = N - 1) := by omega
+  · have hval : i.val ≠ j.val := fun h ↦ heq (Fin.ext h)
+    have hnot0 : ¬(j.val = 0 ∧ i.val = 0) := by omega
+    have hnotN : ¬(i.val = N - 1 ∧ j.val = N - 1) := by omega
     simp only [heq, ↓reduceIte, hnot0, hnotN] at hij ⊢; linarith
 
 /-- Vector form of the adjoint SBP identity when $N \ge 2$:
@@ -414,9 +421,9 @@ theorem transpose_satInitialMatrix_mulVec_diagonal {N : ℕ} {F : Submodule ℝ 
   · subst hi
     rw [Finset.sum_eq_single kN]
     · simp [kN]
-    · intro j _ hj; simp [kN, show j.1 ≠ N - 1 from fun h ↦ hj (Fin.ext h)]
+    · intro j _ hj; simp [kN, show j.val ≠ N - 1 from fun h ↦ hj (Fin.ext h)]
     · exact fun h ↦ absurd (Finset.mem_univ kN) h
-  · have hiN : i.1 ≠ N - 1 := fun h ↦ hi (Fin.ext h)
+  · have hiN : i.val ≠ N - 1 := fun h ↦ hi (Fin.ext h)
     simp [kN, hi, hiN]
 
 /-- Universal energy-based kernel triviality of Nordström's SAT initial matrix: for any FSBP
@@ -446,7 +453,7 @@ theorem mulVec_satInitialMatrix_eq_zero_iff {N : ℕ} {F : Submodule ℝ (ℝ �
       congr 1
       by_cases hi : i = k0
       · subst hi; simp [k0, mul_inv_cancel_left₀ (hF.weight_pos k0).ne']
-      · simp [hi, show i.1 ≠ 0 from fun h ↦ hi (Fin.ext h)]
+      · simp [hi, show i.val ≠ 0 from fun h ↦ hi (Fin.ext h)]
     rw [hsum, Finset.sum_add_distrib, Finset.sum_ite_eq' Finset.univ k0]; simp
   rw [hv, Matrix.mulVec_zero, dotProduct_zero] at henergy
   change _ = v kN * v kN - v k0 * v k0 at hibp
@@ -456,7 +463,7 @@ theorem mulVec_satInitialMatrix_eq_zero_iff {N : ℕ} {F : Submodule ℝ (ℝ �
     ext i
     have hi := congr_fun hv i
     rw [satInitialMatrix_mulVec_apply, Pi.zero_apply] at hi
-    by_cases hi0 : i.1 = 0
+    by_cases hi0 : i.val = 0
     · have hik0 : i = k0 := Fin.ext hi0
       subst hik0; simpa [k0, hv0] using hi
     · simpa [hi0] using hi
@@ -586,35 +593,35 @@ section SBP21
 /-- Composite trapezoidal quadrature weights $p^{(2, 1)}_i = \Delta x \cdot (1/2, 1, \dots, 1, 1/2)$
 for the classical second-order SBP operator on $[a, b]$. -/
 noncomputable def sbp21Weights (N : ℕ) (a b : ℝ) : Fin N → ℝ :=
-  fun i ↦ uniformStep N a b * if i.1 = 0 ∨ i.1 = N - 1 then 2⁻¹ else 1
+  fun i ↦ uniformStep N a b * if i.val = 0 ∨ i.val = N - 1 then 2⁻¹ else 1
 
 theorem sbp21Weights_def (N : ℕ) (a b : ℝ) :
     sbp21Weights N a b =
-      fun i ↦ uniformStep N a b * if i.1 = 0 ∨ i.1 = N - 1 then 2⁻¹ else 1 := rfl
+      fun i ↦ uniformStep N a b * if i.val = 0 ∨ i.val = N - 1 then 2⁻¹ else 1 := rfl
 
 @[simp, grind =]
 theorem sbp21Weights_apply (N : ℕ) (a b : ℝ) (i : Fin N) :
-    sbp21Weights N a b i = uniformStep N a b * if i.1 = 0 ∨ i.1 = N - 1 then 2⁻¹ else 1 := rfl
+    sbp21Weights N a b i = uniformStep N a b * if i.val = 0 ∨ i.val = N - 1 then 2⁻¹ else 1 := rfl
 
 /-- Stiffness matrix $Q^{(2, 1)}_N$ of the classical second-order SBP operator. -/
 noncomputable def sbp21Stiffness (N : ℕ) : Matrix (Fin N) (Fin N) ℝ :=
   Matrix.of fun i j ↦
-    (if i.1 + 1 = j.1 then (2⁻¹ : ℝ) else 0) -
-      (if j.1 + 1 = i.1 then (2⁻¹ : ℝ) else 0) +
-      if i = j then (if i.1 = 0 then -2⁻¹ else if i.1 = N - 1 then 2⁻¹ else 0) else 0
+    (if i.val + 1 = j.val then (2⁻¹ : ℝ) else 0) -
+      (if j.val + 1 = i.val then (2⁻¹ : ℝ) else 0) +
+      if i = j then (if i.val = 0 then -2⁻¹ else if i.val = N - 1 then 2⁻¹ else 0) else 0
 
 theorem sbp21Stiffness_def (N : ℕ) :
     sbp21Stiffness N = Matrix.of fun i j ↦
-      (if i.1 + 1 = j.1 then (2⁻¹ : ℝ) else 0) -
-        (if j.1 + 1 = i.1 then (2⁻¹ : ℝ) else 0) +
-        if i = j then (if i.1 = 0 then -2⁻¹ else if i.1 = N - 1 then 2⁻¹ else 0) else 0 := rfl
+      (if i.val + 1 = j.val then (2⁻¹ : ℝ) else 0) -
+        (if j.val + 1 = i.val then (2⁻¹ : ℝ) else 0) +
+        if i = j then (if i.val = 0 then -2⁻¹ else if i.val = N - 1 then 2⁻¹ else 0) else 0 := rfl
 
 @[simp, grind =]
 theorem sbp21Stiffness_apply (N : ℕ) (i j : Fin N) :
     sbp21Stiffness N i j =
-      (if i.1 + 1 = j.1 then (2⁻¹ : ℝ) else 0) -
-        (if j.1 + 1 = i.1 then (2⁻¹ : ℝ) else 0) +
-        if i = j then (if i.1 = 0 then -2⁻¹ else if i.1 = N - 1 then 2⁻¹ else 0) else 0 := rfl
+      (if i.val + 1 = j.val then (2⁻¹ : ℝ) else 0) -
+        (if j.val + 1 = i.val then (2⁻¹ : ℝ) else 0) +
+        if i = j then (if i.val = 0 then -2⁻¹ else if i.val = N - 1 then 2⁻¹ else 0) else 0 := rfl
 
 /-- Differentiation matrix $D^{(2, 1)}_{N, a, b} = P^{-1} Q^{(2, 1)}_N$ of the classical
 second-order SBP operator on $[a, b]$. -/
@@ -663,10 +670,10 @@ private theorem sbp21Stiffness_mulVec_zero {N : ℕ} (hN : 2 ≤ N) (v : Fin N �
     split_ifs <;> first | contradiction | omega | norm_num
 
 private theorem sbp21Stiffness_mulVec_interior {N : ℕ} (v : Fin N → ℝ) {i : Fin N}
-    (hi0 : 0 < i.1) (hiN : i.1 < N - 1) :
-    (sbp21Stiffness N *ᵥ v) i = 2⁻¹ * (v ⟨i.1 + 1, by omega⟩ - v ⟨i.1 - 1, by omega⟩) := by
-  let im : Fin N := ⟨i.1 - 1, by omega⟩
-  let ip : Fin N := ⟨i.1 + 1, by omega⟩
+    (hi0 : 0 < i.val) (hiN : i.val < N - 1) :
+    (sbp21Stiffness N *ᵥ v) i = 2⁻¹ * (v ⟨i.val + 1, by omega⟩ - v ⟨i.val - 1, by omega⟩) := by
+  let im : Fin N := ⟨i.val - 1, by omega⟩
+  let ip : Fin N := ⟨i.val + 1, by omega⟩
   have hmp : im ≠ ip := by intro h; simp only [im, ip, Fin.ext_iff] at h; omega
   rw [mulVec_apply_eq_sum (sbp21Stiffness N) v i {im, ip}, Finset.sum_pair hmp]
   · have e1 : sbp21Stiffness N i im = -2⁻¹ := by
@@ -720,35 +727,35 @@ theorem isFSBPOperator_sbp21 {N : ℕ} {a b : ℝ} (hN : 2 ≤ N) (hab : a < b) 
   · refine ⟨differentiable_const (1 : ℝ), ?_⟩
     ext i; refine sbp21Diff_mulVec_apply_of_stiffness hN hab ?_
     rw [nodalDeriv_const, Pi.zero_apply, mul_zero]
-    by_cases hi0 : i.1 = 0
+    by_cases hi0 : i.val = 0
     · rw [show i = ⟨0, h0_pos⟩ from Fin.ext hi0, sbp21Stiffness_mulVec_zero hN]; simp
-    · by_cases hiN : i.1 = N - 1
+    · by_cases hiN : i.val = N - 1
       · rw [show i = ⟨N - 1, hN1_lt⟩ from Fin.ext hiN, sbp21Stiffness_mulVec_last hN]; simp
       · rw [sbp21Stiffness_mulVec_interior _ (by omega) (by omega)]; simp
   · rcases Set.mem_singleton_iff.mp hg' with rfl
     refine ⟨differentiable_id, ?_⟩
     ext i; refine sbp21Diff_mulVec_apply_of_stiffness hN hab ?_
     rw [nodalDeriv_id, mul_one]
-    by_cases hi0 : i.1 = 0
+    by_cases hi0 : i.val = 0
     · rw [show i = ⟨0, h0_pos⟩ from Fin.ext hi0, sbp21Stiffness_mulVec_zero hN,
         sbp21Weights_apply]; simp; ring
-    · by_cases hiN : i.1 = N - 1
+    · by_cases hiN : i.val = N - 1
       · rw [show i = ⟨N - 1, hN1_lt⟩ from Fin.ext hiN]
         have hsub : ((N - 2 : ℕ) : ℝ) = ((N - 1 : ℕ) : ℝ) - 1 := by
           rw [show N - 2 = (N - 1) - 1 by omega, nat_cast_sub_of_le (by omega)]; simp
         rw [sbp21Stiffness_mulVec_last hN, sbp21Weights_apply]; simp [hsub]; ring
       · rw [sbp21Stiffness_mulVec_interior _ (by omega) (by omega), sbp21Weights_apply]
-        simp [hi0, hiN, nat_cast_sub_of_le (show 1 ≤ i.1 by omega)]; ring
+        simp [hi0, hiN, nat_cast_sub_of_le (show 1 ≤ i.val by omega)]; ring
 
 /-- Interior quadratic exactness of `sbp21Diff`: at $0 < i < N - 1$, `sbp21Diff` differentiates
 $t \mapsto t^2$ to $2 x_i$. -/
 theorem sbp21Diff_mulVec_sq_interior {N : ℕ} {a b : ℝ} (hN : 2 ≤ N) (hab : a < b) {i : Fin N}
-    (hi0 : 0 < i.1) (hiN : i.1 < N - 1) :
+    (hi0 : 0 < i.val) (hiN : i.val < N - 1) :
     (sbp21Diff N a b *ᵥ nodalEval (uniformGrid N a b) (fun t ↦ t ^ 2)) i =
       2 * uniformGrid N a b i := by
   refine sbp21Diff_mulVec_apply_of_stiffness (w := fun k ↦ 2 * uniformGrid N a b k) hN hab ?_
   rw [sbp21Stiffness_mulVec_interior _ hi0 hiN, sbp21Weights_apply]
-  simp [hi0.ne', hiN.ne, nat_cast_sub_of_le (show 1 ≤ i.1 by omega)]; ring
+  simp [hi0.ne', hiN.ne, nat_cast_sub_of_le (show 1 ≤ i.val by omega)]; ring
 
 /-- Exact one-dimensional constant kernel of `sbp21Diff` for $N \ge 2$ and $a < b$. -/
 theorem sbp21Diff_mulVec_eq_zero_iff {N : ℕ} {a b : ℝ} (hN : 2 ≤ N) (hab : a < b)
@@ -771,11 +778,11 @@ theorem sbp21Diff_mulVec_eq_zero_iff {N : ℕ} {a b : ℝ} (hN : 2 ≤ N) (hab :
           rw [sbp21Stiffness_mulVec_zero hN, Pi.zero_apply] at h0; linarith
         · have hm := congr_fun hQu ⟨m + 1, by omega⟩
           rw [sbp21Stiffness_mulVec_interior u (by dsimp; omega) (by dsimp; omega),
-            Pi.zero_apply, show (⟨(⟨m + 1, _⟩ : Fin N).1 - 1, _⟩ : Fin N) = ⟨m, by omega⟩ from
+            Pi.zero_apply, show (⟨(⟨m + 1, _⟩ : Fin N).val - 1, _⟩ : Fin N) = ⟨m, by omega⟩ from
               Fin.ext (Nat.add_sub_cancel m 1)] at hm
           have heq : u ⟨m + 1 + 1, hk⟩ = u ⟨m, by omega⟩ := by linarith
           rw [heq, ih m (by omega) (by omega)]
-    ext i; exact hall i.1 i.2
+    ext i; exact hall i.val i.isLt
   · rintro ⟨c, rfl⟩
     have h1 : (fun _ : ℝ ↦ (1 : ℝ)) ∈
         Submodule.span ℝ {fun _ : ℝ ↦ (1 : ℝ), fun t : ℝ ↦ t} :=
@@ -792,18 +799,18 @@ section SBP42
 /-- Strand's dimensionless quadrature weight $w^{(4, 2)}_{N, i}$ for the fourth-order diagonal-norm
 SBP operator: boundary weights $17/48$, $59/48$, $43/48$, $49/48$ and interior weight $1$. -/
 noncomputable def sbp42UnitWeight (N : ℕ) (i : Fin N) : ℝ :=
-  if i.1 = 0 ∨ i.1 = N - 1 then 17 / 48
-  else if i.1 = 1 ∨ i.1 = N - 2 then 59 / 48
-  else if i.1 = 2 ∨ i.1 = N - 3 then 43 / 48
-  else if i.1 = 3 ∨ i.1 = N - 4 then 49 / 48
+  if i.val = 0 ∨ i.val = N - 1 then 17 / 48
+  else if i.val = 1 ∨ i.val = N - 2 then 59 / 48
+  else if i.val = 2 ∨ i.val = N - 3 then 43 / 48
+  else if i.val = 3 ∨ i.val = N - 4 then 49 / 48
   else 1
 
 theorem sbp42UnitWeight_def (N : ℕ) (i : Fin N) :
     sbp42UnitWeight N i =
-      if i.1 = 0 ∨ i.1 = N - 1 then 17 / 48
-      else if i.1 = 1 ∨ i.1 = N - 2 then 59 / 48
-      else if i.1 = 2 ∨ i.1 = N - 3 then 43 / 48
-      else if i.1 = 3 ∨ i.1 = N - 4 then 49 / 48
+      if i.val = 0 ∨ i.val = N - 1 then 17 / 48
+      else if i.val = 1 ∨ i.val = N - 2 then 59 / 48
+      else if i.val = 2 ∨ i.val = N - 3 then 43 / 48
+      else if i.val = 3 ∨ i.val = N - 4 then 49 / 48
       else 1 := rfl
 
 /-- Scaled quadrature weights $p^{(4, 2)}_i = \Delta x\,w^{(4, 2)}_{N, i}$ for Strand's fourth-order
@@ -821,40 +828,40 @@ theorem sbp42Weights_apply (N : ℕ) (a b : ℝ) (i : Fin N) :
 /-- Strictly upper-triangular stencil entries $U^{(4, 2)}_{N, i, j}$ of Strand's fourth-order
 stiffness matrix. -/
 noncomputable def sbp42Upper (N : ℕ) (i j : Fin N) : ℝ :=
-  if i.1 + 1 = j.1 then
-    (if i.1 ≤ 2 ∨ N - 4 ≤ i.1 then 59 / 96 else 2 / 3)
-  else if i.1 + 2 = j.1 then
-    (if i.1 = 1 ∨ i.1 = N - 4 then 0 else -(1 / 12))
-  else if i.1 + 3 = j.1 then
-    (if i.1 = 0 ∨ i.1 = N - 4 then -(1 / 32) else 0)
+  if i.val + 1 = j.val then
+    (if i.val ≤ 2 ∨ N - 4 ≤ i.val then 59 / 96 else 2 / 3)
+  else if i.val + 2 = j.val then
+    (if i.val = 1 ∨ i.val = N - 4 then 0 else -(1 / 12))
+  else if i.val + 3 = j.val then
+    (if i.val = 0 ∨ i.val = N - 4 then -(1 / 32) else 0)
   else 0
 
 theorem sbp42Upper_def (N : ℕ) (i j : Fin N) :
     sbp42Upper N i j =
-      if i.1 + 1 = j.1 then
-        (if i.1 ≤ 2 ∨ N - 4 ≤ i.1 then 59 / 96 else 2 / 3)
-      else if i.1 + 2 = j.1 then
-        (if i.1 = 1 ∨ i.1 = N - 4 then 0 else -(1 / 12))
-      else if i.1 + 3 = j.1 then
-        (if i.1 = 0 ∨ i.1 = N - 4 then -(1 / 32) else 0)
+      if i.val + 1 = j.val then
+        (if i.val ≤ 2 ∨ N - 4 ≤ i.val then 59 / 96 else 2 / 3)
+      else if i.val + 2 = j.val then
+        (if i.val = 1 ∨ i.val = N - 4 then 0 else -(1 / 12))
+      else if i.val + 3 = j.val then
+        (if i.val = 0 ∨ i.val = N - 4 then -(1 / 32) else 0)
       else 0 := rfl
 
 /-- Strand's fourth-order SBP stiffness matrix $Q^{(4, 2)}_N$. -/
 noncomputable def sbp42Stiffness (N : ℕ) : Matrix (Fin N) (Fin N) ℝ :=
   Matrix.of fun i j ↦
     sbp42Upper N i j - sbp42Upper N j i +
-      if i = j then (if i.1 = 0 then -2⁻¹ else if i.1 = N - 1 then 2⁻¹ else 0) else 0
+      if i = j then (if i.val = 0 then -2⁻¹ else if i.val = N - 1 then 2⁻¹ else 0) else 0
 
 theorem sbp42Stiffness_def (N : ℕ) :
     sbp42Stiffness N = Matrix.of fun i j ↦
       sbp42Upper N i j - sbp42Upper N j i +
-        if i = j then (if i.1 = 0 then -2⁻¹ else if i.1 = N - 1 then 2⁻¹ else 0) else 0 := rfl
+        if i = j then (if i.val = 0 then -2⁻¹ else if i.val = N - 1 then 2⁻¹ else 0) else 0 := rfl
 
 @[simp, grind =]
 theorem sbp42Stiffness_apply (N : ℕ) (i j : Fin N) :
     sbp42Stiffness N i j =
       sbp42Upper N i j - sbp42Upper N j i +
-        if i = j then (if i.1 = 0 then -2⁻¹ else if i.1 = N - 1 then 2⁻¹ else 0) else 0 := rfl
+        if i = j then (if i.val = 0 then -2⁻¹ else if i.val = N - 1 then 2⁻¹ else 0) else 0 := rfl
 
 /-- Strand's fourth-order diagonal-norm differentiation matrix
 $D^{(4, 2)}_{N, a, b} = P^{-1} Q^{(4, 2)}_N$ on $[a, b]$. -/
@@ -897,19 +904,19 @@ theorem sbp42Stiffness_add_transpose {N : ℕ} (hN : 8 ≤ N) :
 
 private theorem sbp42Weights_rev {N : ℕ} (hN : 8 ≤ N) (a b : ℝ) (i : Fin N) :
     sbp42Weights N a b i.rev = sbp42Weights N a b i := by
-  have := i.2
+  have := i.isLt
   rw [sbp42Weights_apply, sbp42Weights_apply, sbp42UnitWeight_def, sbp42UnitWeight_def]
   congr 1; simp only [Fin.val_rev]; split_ifs <;> first | rfl | omega
 
 private theorem sbp42Upper_rev {N : ℕ} (hN : 8 ≤ N) (i j : Fin N) :
     sbp42Upper N i.rev j.rev = sbp42Upper N j i := by
-  have := i.2; have := j.2
+  have := i.isLt; have := j.isLt
   rw [sbp42Upper_def, sbp42Upper_def]; simp only [Fin.val_rev]
   split_ifs <;> first | rfl | omega
 
 private theorem sbp42Stiffness_rev {N : ℕ} (hN : 8 ≤ N) (i j : Fin N) :
     sbp42Stiffness N i.rev j.rev = -sbp42Stiffness N i j := by
-  have := i.2
+  have := i.isLt
   rw [sbp42Stiffness_apply, sbp42Stiffness_apply, sbp42Upper_rev hN, sbp42Upper_rev hN]
   by_cases hij : i = j
   · subst hij; simp only [↓reduceIte, Fin.val_rev]; split_ifs <;> first | omega | linarith
@@ -930,18 +937,18 @@ private theorem sbp42Diff_mulVec_rev {N : ℕ} {a b : ℝ} (hN : 8 ≤ N) (v : F
     Matrix.mulVec_diagonal, sbp42Weights_rev hN, sbp42Stiffness_mulVec_rev hN]; ring
 
 private def emb6 {N : ℕ} (hN : 8 ≤ N) : Fin 6 ↪ Fin N :=
-  ⟨fun r ↦ ⟨r.1, by omega⟩, fun _ _ h ↦ Fin.ext (by simpa using h)⟩
+  ⟨fun r ↦ ⟨r.val, by omega⟩, fun _ _ h ↦ Fin.ext (by simpa using h)⟩
 
 private theorem sbp42Stiffness_mulVec_left_boundary {N : ℕ} (hN : 8 ≤ N) (v : Fin N → ℝ)
-    {i : Fin N} (hi : i.1 ≤ 3) :
+    {i : Fin N} (hi : i.val ≤ 3) :
     (sbp42Stiffness N *ᵥ v) i =
-      ∑ r : Fin 6, sbp42Stiffness N i ⟨r.1, by omega⟩ * v ⟨r.1, by omega⟩ := by
+      ∑ r : Fin 6, sbp42Stiffness N i ⟨r.val, by omega⟩ * v ⟨r.val, by omega⟩ := by
   rw [mulVec_apply_eq_sum (sbp42Stiffness N) v i (Finset.univ.map (emb6 hN)), Finset.sum_map]
   · rfl
   · intro j hj
-    have hj6 : 6 ≤ j.1 := by
+    have hj6 : 6 ≤ j.val := by
       by_contra hlt
-      exact hj (Finset.mem_map.mpr ⟨⟨j.1, by omega⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+      exact hj (Finset.mem_map.mpr ⟨⟨j.val, by omega⟩, Finset.mem_univ _, Fin.ext rfl⟩)
     have hUij : sbp42Upper N i j = 0 := by
       rw [sbp42Upper_def]; split_ifs <;> first | omega | rfl
     have hUji : sbp42Upper N j i = 0 := by
@@ -997,71 +1004,72 @@ private theorem sbp42Stiffness_mulVec_row3 {N : ℕ} (hN : 8 ≤ N) (v : Fin N �
   have hN4_3 : 3 ≠ N - 4 := by omega
   simp only [hN1, hN4_0, hN4_le2, hN4_le, hN4_3]; norm_num; ring
 
-private def embInt {N : ℕ} {i : Fin N} (hi1 : 4 ≤ i.1) (hi2 : i.1 + 5 ≤ N) : Fin 5 ↪ Fin N :=
-  ⟨fun r ↦ ⟨i.1 - 2 + r.1, by omega⟩, fun _ _ h ↦ Fin.ext (by simp only [Fin.mk.injEq] at h; omega)⟩
+private def embInt {N : ℕ} {i : Fin N} (hi1 : 4 ≤ i.val) (hi2 : i.val + 5 ≤ N) : Fin 5 ↪ Fin N :=
+  ⟨fun r ↦ ⟨i.val - 2 +
+      r.val, by omega⟩, fun _ _ h ↦ Fin.ext (by simp only [Fin.mk.injEq] at h; omega)⟩
 
 private theorem sbp42Stiffness_mulVec_interior {N : ℕ} (v : Fin N → ℝ) {i : Fin N}
-    (hi1 : 4 ≤ i.1) (hi2 : i.1 + 5 ≤ N) :
+    (hi1 : 4 ≤ i.val) (hi2 : i.val + 5 ≤ N) :
     (sbp42Stiffness N *ᵥ v) i =
-      (1 / 12 : ℝ) * v ⟨i.1 - 2, by omega⟩ - (2 / 3 : ℝ) * v ⟨i.1 - 1, by omega⟩ +
-        (2 / 3 : ℝ) * v ⟨i.1 + 1, by omega⟩ - (1 / 12 : ℝ) * v ⟨i.1 + 2, by omega⟩ := by
+      (1 / 12 : ℝ) * v ⟨i.val - 2, by omega⟩ - (2 / 3 : ℝ) * v ⟨i.val - 1, by omega⟩ +
+        (2 / 3 : ℝ) * v ⟨i.val + 1, by omega⟩ - (1 / 12 : ℝ) * v ⟨i.val + 2, by omega⟩ := by
   rw [mulVec_apply_eq_sum (sbp42Stiffness N) v i (Finset.univ.map (embInt hi1 hi2)),
     Finset.sum_map, Fin.sum_univ_five]
   · dsimp only [embInt]
-    have idx0 : (⟨i.1 - 2 + 0, by omega⟩ : Fin N) = ⟨i.1 - 2, by omega⟩ := rfl
-    have idx1 : (⟨i.1 - 2 + 1, by omega⟩ : Fin N) = ⟨i.1 - 1, by omega⟩ := by ext; dsimp; omega
-    have idx2 : (⟨i.1 - 2 + 2, by omega⟩ : Fin N) = i := by ext; dsimp; omega
-    have idx3 : (⟨i.1 - 2 + 3, by omega⟩ : Fin N) = ⟨i.1 + 1, by omega⟩ := by ext; dsimp; omega
-    have idx4 : (⟨i.1 - 2 + 4, by omega⟩ : Fin N) = ⟨i.1 + 2, by omega⟩ := by ext; dsimp; omega
-    change sbp42Stiffness N i ⟨i.1 - 2 + 0, _⟩ * v ⟨i.1 - 2 + 0, _⟩ +
-        sbp42Stiffness N i ⟨i.1 - 2 + 1, _⟩ * v ⟨i.1 - 2 + 1, _⟩ +
-        sbp42Stiffness N i ⟨i.1 - 2 + 2, _⟩ * v ⟨i.1 - 2 + 2, _⟩ +
-        sbp42Stiffness N i ⟨i.1 - 2 + 3, _⟩ * v ⟨i.1 - 2 + 3, _⟩ +
-        sbp42Stiffness N i ⟨i.1 - 2 + 4, _⟩ * v ⟨i.1 - 2 + 4, _⟩ = _
+    have idx0 : (⟨i.val - 2 + 0, by omega⟩ : Fin N) = ⟨i.val - 2, by omega⟩ := rfl
+    have idx1 : (⟨i.val - 2 + 1, by omega⟩ : Fin N) = ⟨i.val - 1, by omega⟩ := by ext; dsimp; omega
+    have idx2 : (⟨i.val - 2 + 2, by omega⟩ : Fin N) = i := by ext; dsimp; omega
+    have idx3 : (⟨i.val - 2 + 3, by omega⟩ : Fin N) = ⟨i.val + 1, by omega⟩ := by ext; dsimp; omega
+    have idx4 : (⟨i.val - 2 + 4, by omega⟩ : Fin N) = ⟨i.val + 2, by omega⟩ := by ext; dsimp; omega
+    change sbp42Stiffness N i ⟨i.val - 2 + 0, _⟩ * v ⟨i.val - 2 + 0, _⟩ +
+        sbp42Stiffness N i ⟨i.val - 2 + 1, _⟩ * v ⟨i.val - 2 + 1, _⟩ +
+        sbp42Stiffness N i ⟨i.val - 2 + 2, _⟩ * v ⟨i.val - 2 + 2, _⟩ +
+        sbp42Stiffness N i ⟨i.val - 2 + 3, _⟩ * v ⟨i.val - 2 + 3, _⟩ +
+        sbp42Stiffness N i ⟨i.val - 2 + 4, _⟩ * v ⟨i.val - 2 + 4, _⟩ = _
     rw [idx0, idx1, idx2, idx3, idx4]
-    have e0 : sbp42Stiffness N i ⟨i.1 - 2, by omega⟩ = 1 / 12 := by
-      have u1 : sbp42Upper N i ⟨i.1 - 2, by omega⟩ = 0 := by
+    have e0 : sbp42Stiffness N i ⟨i.val - 2, by omega⟩ = 1 / 12 := by
+      have u1 : sbp42Upper N i ⟨i.val - 2, by omega⟩ = 0 := by
         rw [sbp42Upper_def]; dsimp; split_ifs <;> first | omega | rfl
-      have u2 : sbp42Upper N ⟨i.1 - 2, by omega⟩ i = -(1 / 12) := by
+      have u2 : sbp42Upper N ⟨i.val - 2, by omega⟩ i = -(1 / 12) := by
         rw [sbp42Upper_def]; dsimp; split_ifs <;> first | omega | rfl
-      have hne : i ≠ ⟨i.1 - 2, by omega⟩ :=
+      have hne : i ≠ ⟨i.val - 2, by omega⟩ :=
         fun h ↦ by have := congr_arg Fin.val h; dsimp at this; omega
       simp only [sbp42Stiffness_apply, u1, u2, hne, ↓reduceIte]; norm_num
-    have e1 : sbp42Stiffness N i ⟨i.1 - 1, by omega⟩ = -(2 / 3) := by
-      have u1 : sbp42Upper N i ⟨i.1 - 1, by omega⟩ = 0 := by
+    have e1 : sbp42Stiffness N i ⟨i.val - 1, by omega⟩ = -(2 / 3) := by
+      have u1 : sbp42Upper N i ⟨i.val - 1, by omega⟩ = 0 := by
         rw [sbp42Upper_def]; dsimp; split_ifs <;> first | omega | rfl
-      have u2 : sbp42Upper N ⟨i.1 - 1, by omega⟩ i = 2 / 3 := by
+      have u2 : sbp42Upper N ⟨i.val - 1, by omega⟩ i = 2 / 3 := by
         rw [sbp42Upper_def]; dsimp; split_ifs <;> first | omega | rfl
-      have hne : i ≠ ⟨i.1 - 1, by omega⟩ :=
+      have hne : i ≠ ⟨i.val - 1, by omega⟩ :=
         fun h ↦ by have := congr_arg Fin.val h; dsimp at this; omega
       simp only [sbp42Stiffness_apply, u1, u2, hne, ↓reduceIte]; norm_num
     have e2 : sbp42Stiffness N i i = 0 := by
       rw [sbp42Stiffness_apply]
-      have h0 : i.1 ≠ 0 := by omega
-      have hN1 : i.1 ≠ N - 1 := by omega
+      have h0 : i.val ≠ 0 := by omega
+      have hN1 : i.val ≠ N - 1 := by omega
       simp [h0, hN1]
-    have e3 : sbp42Stiffness N i ⟨i.1 + 1, by omega⟩ = 2 / 3 := by
-      have u1 : sbp42Upper N i ⟨i.1 + 1, by omega⟩ = 2 / 3 := by
+    have e3 : sbp42Stiffness N i ⟨i.val + 1, by omega⟩ = 2 / 3 := by
+      have u1 : sbp42Upper N i ⟨i.val + 1, by omega⟩ = 2 / 3 := by
         rw [sbp42Upper_def]; dsimp; split_ifs <;> first | omega | rfl
-      have u2 : sbp42Upper N ⟨i.1 + 1, by omega⟩ i = 0 := by
+      have u2 : sbp42Upper N ⟨i.val + 1, by omega⟩ i = 0 := by
         rw [sbp42Upper_def]; dsimp; split_ifs <;> first | omega | rfl
-      have hne : i ≠ ⟨i.1 + 1, by omega⟩ :=
+      have hne : i ≠ ⟨i.val + 1, by omega⟩ :=
         fun h ↦ by have := congr_arg Fin.val h; dsimp at this; omega
       simp only [sbp42Stiffness_apply, u1, u2, hne, ↓reduceIte]; norm_num
-    have e4 : sbp42Stiffness N i ⟨i.1 + 2, by omega⟩ = -(1 / 12) := by
-      have u1 : sbp42Upper N i ⟨i.1 + 2, by omega⟩ = -(1 / 12) := by
+    have e4 : sbp42Stiffness N i ⟨i.val + 2, by omega⟩ = -(1 / 12) := by
+      have u1 : sbp42Upper N i ⟨i.val + 2, by omega⟩ = -(1 / 12) := by
         rw [sbp42Upper_def]; dsimp; split_ifs <;> first | omega | rfl
-      have u2 : sbp42Upper N ⟨i.1 + 2, by omega⟩ i = 0 := by
+      have u2 : sbp42Upper N ⟨i.val + 2, by omega⟩ i = 0 := by
         rw [sbp42Upper_def]; dsimp; split_ifs <;> first | omega | rfl
-      have hne : i ≠ ⟨i.1 + 2, by omega⟩ :=
+      have hne : i ≠ ⟨i.val + 2, by omega⟩ :=
         fun h ↦ by have := congr_arg Fin.val h; dsimp at this; omega
       simp only [sbp42Stiffness_apply, u1, u2, hne, ↓reduceIte]; norm_num
     rw [e0, e1, e2, e3, e4]; ring
   · intro j hj
-    have hout : j.1 + 3 ≤ i.1 ∨ i.1 + 3 ≤ j.1 := by
+    have hout : j.val + 3 ≤ i.val ∨ i.val + 3 ≤ j.val := by
       by_contra hmid; push Not at hmid
-      refine hj (Finset.mem_map.mpr ⟨⟨j.1 - (i.1 - 2), by omega⟩, Finset.mem_univ _, ?_⟩)
-      ext; change i.1 - 2 + (j.1 - (i.1 - 2)) = j.1; omega
+      refine hj (Finset.mem_map.mpr ⟨⟨j.val - (i.val - 2), by omega⟩, Finset.mem_univ _, ?_⟩)
+      ext; change i.val - 2 + (j.val - (i.val - 2)) = j.val; omega
     have u1 : sbp42Upper N i j = 0 := by
       rw [sbp42Upper_def]; split_ifs <;> first | omega | rfl
     have u2 : sbp42Upper N j i = 0 := by
@@ -1071,15 +1079,15 @@ private theorem sbp42Stiffness_mulVec_interior {N : ℕ} (v : Fin N → ℝ) {i 
 
 private theorem uniformGrid_rev {N : ℕ} (hN : 2 ≤ N) (a b : ℝ) (j : Fin N) :
     uniformGrid N a b j.rev = a + b - uniformGrid N a b j := by
-  have := j.2
+  have := j.isLt
   have hne : ((N - 1 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-  have hsub : ((N - (j.1 + 1) : ℕ) : ℝ) = ((N - 1 : ℕ) : ℝ) - (j.1 : ℝ) := by
-    rw [show N - (j.1 + 1) = (N - 1) - j.1 by omega, nat_cast_sub_of_le (by omega)]
+  have hsub : ((N - (j.val + 1) : ℕ) : ℝ) = ((N - 1 : ℕ) : ℝ) - (j.val : ℝ) := by
+    rw [show N - (j.val + 1) = (N - 1) - j.val by omega, nat_cast_sub_of_le (by omega)]
   rw [uniformGrid_apply, uniformGrid_apply, Fin.val_rev, hsub, sub_mul, uniformStep_def,
     mul_div_cancel₀ _ hne]; ring
 
 private theorem sbp42Diff_mulVec_pow_interior {N : ℕ} {a b : ℝ} (hN : 8 ≤ N) (hab : a < b)
-    {m : ℕ} (hm : m ≤ 4) {i : Fin N} (hi1 : 4 ≤ i.1) (hi2 : i.1 + 5 ≤ N) :
+    {m : ℕ} (hm : m ≤ 4) {i : Fin N} (hi1 : 4 ≤ i.val) (hi2 : i.val + 5 ≤ N) :
     (sbp42Diff N a b *ᵥ nodalEval (uniformGrid N a b) (fun t ↦ t ^ m)) i =
       nodalDeriv (uniformGrid N a b) (fun t ↦ t ^ m) i := by
   have hunit : sbp42UnitWeight N i = 1 := by
@@ -1088,21 +1096,21 @@ private theorem sbp42Diff_mulVec_pow_interior {N : ℕ} {a b : ℝ} (hN : 8 ≤ 
       sbp42Weights N a b i * ((m : ℝ) * (uniformGrid N a b i) ^ (m - 1)) := by
     rw [sbp42Stiffness_mulVec_interior _ hi1 hi2, sbp42Weights_apply, hunit, mul_one]
     simp only [nodalEval_apply, uniformGrid_apply, Nat.cast_add, Nat.cast_one, Nat.cast_ofNat,
-      nat_cast_sub_of_le (show 1 ≤ i.1 by omega), nat_cast_sub_of_le (show 2 ≤ i.1 by omega)]
+      nat_cast_sub_of_le (show 1 ≤ i.val by omega), nat_cast_sub_of_le (show 2 ≤ i.val by omega)]
     interval_cases m <;> norm_num <;> ring
   rw [sbp42Diff_def, ← Matrix.mulVec_mulVec, Matrix.mulVec_diagonal, hQ,
     inv_mul_cancel_left₀ (sbp42Weights_pos hN hab i).ne', nodalDeriv_apply, deriv_pow_apply]
 
 private theorem sbp42_exact_left_and_interior {N : ℕ} {a b : ℝ} (hN : 8 ≤ N) (hab : a < b)
-    {m : ℕ} (hm : m ≤ 2) {i : Fin N} (hi : i.1 + 5 ≤ N ∨ i.1 ≤ 3) :
+    {m : ℕ} (hm : m ≤ 2) {i : Fin N} (hi : i.val + 5 ≤ N ∨ i.val ≤ 3) :
     (sbp42Diff N a b *ᵥ nodalEval (uniformGrid N a b) (fun t ↦ t ^ m)) i =
       nodalDeriv (uniformGrid N a b) (fun t ↦ t ^ m) i := by
-  by_cases hi3 : i.1 ≤ 3
+  by_cases hi3 : i.val ≤ 3
   · suffices (sbp42Stiffness N *ᵥ nodalEval (uniformGrid N a b) (fun t ↦ t ^ m)) i =
         sbp42Weights N a b i * ((m : ℝ) * (uniformGrid N a b i) ^ (m - 1)) by
       rw [sbp42Diff_def, ← Matrix.mulVec_mulVec, Matrix.mulVec_diagonal, this,
         inv_mul_cancel_left₀ (sbp42Weights_pos hN hab i).ne', nodalDeriv_apply, deriv_pow_apply]
-    interval_cases i_val : i.1
+    interval_cases i_val : i.val
     · rw [show i = ⟨0, by omega⟩ from Fin.ext i_val, sbp42Stiffness_mulVec_row0 hN,
         sbp42Weights_apply, sbp42UnitWeight_def]
       simp only [nodalEval_apply, uniformGrid_apply, true_or, ↓reduceIte]
@@ -1138,9 +1146,9 @@ theorem isFSBPOperator_sbp42 {N : ℕ} {a b : ℝ} (hN : 8 ≤ N) (hab : a < b) 
       sbp42Diff N a b *ᵥ nodalEval (uniformGrid N a b) (fun t ↦ t ^ m) =
         nodalDeriv (uniformGrid N a b) (fun t ↦ t ^ m) := by
     intro m hm; ext i
-    by_cases hi : i.1 + 5 ≤ N
+    by_cases hi : i.val + 5 ≤ N
     · exact sbp42_exact_left_and_interior hN hab hm (Or.inl hi)
-    · have hirev : i.rev.1 ≤ 3 := by simp only [Fin.val_rev]; omega
+    · have hirev : i.rev.val ≤ 3 := by simp only [Fin.val_rev]; omega
       have h0 := sbp42_exact_left_and_interior hN hab (m := 0) (by omega) (Or.inr hirev)
       have h1 := sbp42_exact_left_and_interior hN hab (m := 1) (by omega) (Or.inr hirev)
       have h2 := sbp42_exact_left_and_interior hN hab (m := 2) (by omega) (Or.inr hirev)
@@ -1183,7 +1191,7 @@ theorem isFSBPOperator_sbp42 {N : ℕ} {a b : ℝ} (hN : 8 ≤ N) (hab : a < b) 
 /-- Interior fourth-order cubic exactness of `sbp42Diff`: at $4 \le i \le N - 5$, `sbp42Diff`
 differentiates $t \mapsto t^3$ to $3 x_i^2$. -/
 theorem sbp42Diff_mulVec_cube_interior {N : ℕ} {a b : ℝ} (hN : 8 ≤ N) (hab : a < b) {i : Fin N}
-    (hi1 : 4 ≤ i.1) (hi2 : i.1 + 5 ≤ N) :
+    (hi1 : 4 ≤ i.val) (hi2 : i.val + 5 ≤ N) :
     (sbp42Diff N a b *ᵥ nodalEval (uniformGrid N a b) (fun t ↦ t ^ 3)) i =
       3 * uniformGrid N a b i ^ 2 := by
   simpa [nodalDeriv_apply, deriv_pow_apply] using
@@ -1192,7 +1200,7 @@ theorem sbp42Diff_mulVec_cube_interior {N : ℕ} {a b : ℝ} (hN : 8 ≤ N) (hab
 /-- Interior fourth-order quartic exactness of `sbp42Diff`: at $4 \le i \le N - 5$, `sbp42Diff`
 differentiates $t \mapsto t^4$ to $4 x_i^3$. -/
 theorem sbp42Diff_mulVec_pow_four_interior {N : ℕ} {a b : ℝ} (hN : 8 ≤ N) (hab : a < b)
-    {i : Fin N} (hi1 : 4 ≤ i.1) (hi2 : i.1 + 5 ≤ N) :
+    {i : Fin N} (hi1 : 4 ≤ i.val) (hi2 : i.val + 5 ≤ N) :
     (sbp42Diff N a b *ᵥ nodalEval (uniformGrid N a b) (fun t ↦ t ^ 4)) i =
       4 * uniformGrid N a b i ^ 3 := by
   simpa [nodalDeriv_apply, deriv_pow_apply] using
@@ -1249,10 +1257,13 @@ private theorem sbp42Stiffness_eq_zero_of_mulVec_eq_zero {N : ℕ} (hN : 8 ≤ N
             · exact (ih (k - 4) (by omega) (by omega) (by omega)).1.le
           have hr := congr_fun hQs ⟨k - 2, by omega⟩
           rw [sbp42Stiffness_mulVec_interior s (by dsimp; omega) (by dsimp; omega), Pi.zero_apply,
-            show (⟨(⟨k - 2, _⟩ : Fin N).1 - 2, _⟩ : Fin N) = ⟨k - 4, by omega⟩ by ext; dsimp; omega,
-            show (⟨(⟨k - 2, _⟩ : Fin N).1 - 1, _⟩ : Fin N) = ⟨k - 3, by omega⟩ by ext; dsimp; omega,
-            show (⟨(⟨k - 2, _⟩ : Fin N).1 + 1, _⟩ : Fin N) = ⟨k - 1, by omega⟩ by ext; dsimp; omega,
-            show (⟨(⟨k - 2, _⟩ : Fin N).1 + 2, _⟩ : Fin N) = ⟨k, by omega⟩ by ext; dsimp; omega]
+            show (⟨(⟨k - 2, _⟩ : Fin N).val - 2, _⟩ : Fin N) =
+                ⟨k - 4, by omega⟩ by ext; dsimp; omega,
+            show (⟨(⟨k - 2, _⟩ : Fin N).val - 1, _⟩ : Fin N) =
+                ⟨k - 3, by omega⟩ by ext; dsimp; omega,
+            show (⟨(⟨k - 2, _⟩ : Fin N).val + 1, _⟩ : Fin N) =
+                ⟨k - 1, by omega⟩ by ext; dsimp; omega,
+            show (⟨(⟨k - 2, _⟩ : Fin N).val + 2, _⟩ : Fin N) = ⟨k, by omega⟩ by ext; dsimp; omega]
             at hr
           have ih2' : 7 * s ⟨k - 3, by omega⟩ ≤ s ⟨k - 2, by omega⟩ := by
             simpa [show k - 2 - 1 = k - 3 by omega] using ih2.2
@@ -1279,10 +1290,10 @@ private theorem sbp42Stiffness_eq_zero_of_mulVec_eq_zero {N : ℕ} (hN : 8 ≤ N
             Pi.zero_apply] at hr; linarith
       · have hr := congr_fun hQv ⟨k - 2, by omega⟩
         rw [sbp42Stiffness_mulVec_interior v (by dsimp; omega) (by dsimp; omega), Pi.zero_apply,
-          show (⟨(⟨k - 2, _⟩ : Fin N).1 - 2, _⟩ : Fin N) = ⟨k - 4, by omega⟩ by ext; dsimp; omega,
-          show (⟨(⟨k - 2, _⟩ : Fin N).1 - 1, _⟩ : Fin N) = ⟨k - 3, by omega⟩ by ext; dsimp; omega,
-          show (⟨(⟨k - 2, _⟩ : Fin N).1 + 1, _⟩ : Fin N) = ⟨k - 1, by omega⟩ by ext; dsimp; omega,
-          show (⟨(⟨k - 2, _⟩ : Fin N).1 + 2, _⟩ : Fin N) = ⟨k, by omega⟩ by ext; dsimp; omega,
+          show (⟨(⟨k - 2, _⟩ : Fin N).val - 2, _⟩ : Fin N) = ⟨k - 4, by omega⟩ by ext; dsimp; omega,
+          show (⟨(⟨k - 2, _⟩ : Fin N).val - 1, _⟩ : Fin N) = ⟨k - 3, by omega⟩ by ext; dsimp; omega,
+          show (⟨(⟨k - 2, _⟩ : Fin N).val + 1, _⟩ : Fin N) = ⟨k - 1, by omega⟩ by ext; dsimp; omega,
+          show (⟨(⟨k - 2, _⟩ : Fin N).val + 2, _⟩ : Fin N) = ⟨k, by omega⟩ by ext; dsimp; omega,
           ih (k - 4) (by omega) (by omega), ih (k - 3) (by omega) (by omega),
           ih (k - 1) (by omega) (by omega)] at hr
         linarith
@@ -1294,12 +1305,12 @@ private theorem sbp42Stiffness_eq_zero_of_mulVec_eq_zero {N : ℕ} (hN : 8 ≤ N
       show N - 1 - 3 = N - 4 by omega, hvN1, hvN3, hv_le (N - 4) (by omega)] at hr
     linarith
   ext i
-  have hi_lt := i.2
-  by_cases hi1 : i.1 ≤ N - 3
-  · exact hv_le i.1 hi1
-  · by_cases hi2 : i.1 = N - 2
+  have hi_lt := i.isLt
+  by_cases hi1 : i.val ≤ N - 3
+  · exact hv_le i.val hi1
+  · by_cases hi2 : i.val = N - 2
     · rw [show i = ⟨N - 2, by omega⟩ from Fin.ext hi2, hvN2]; rfl
-    · have hi3 : i.1 = N - 1 := by omega
+    · have hi3 : i.val = N - 1 := by omega
       rw [show i = ⟨N - 1, by omega⟩ from Fin.ext hi3, hvN1]; rfl
 
 /-- Exact one-dimensional constant kernel of Strand's fourth-order operator `sbp42Diff` for

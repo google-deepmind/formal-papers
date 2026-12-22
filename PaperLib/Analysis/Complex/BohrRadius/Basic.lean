@@ -45,6 +45,9 @@ Bohr radius of the open unit disc `Metric.ball (0 : ℂ) 1` equals $1/3$.
 - J. B. Garnett, *Bounded Analytic Functions*, Springer, 2007, DOI `10.1007/0-387-49763-3`.
 - A. Defant, D. García, M. Maestre, and P. Sevilla-Peris, *Dirichlet Series and Holomorphic
   Functions in High Dimensions*, Cambridge University Press, 2019, DOI `10.1017/9781108691611`.
+* Vasudevarao Allu, Nirupam Ghosh, *Bohr type inequality for {C}es\'{a}ro and {B}ernardi
+  integral operator on simply connected domain*, arXiv:2106.10735 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -436,7 +439,7 @@ private lemma sum_pow_rootOfUnity_eq {n : ℕ} (hn : 1 ≤ n) (m : ℕ) :
   have hn0_real : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn0_nat
   have hωn : ω ^ n = 1 := by
     dsimp only [ω]
-    rw [← Complex.exp_nat_mul]
+    rw [← exp_natCast_mul]
     have hexp : (n : ℂ) * (((2 * Real.pi / (n : ℝ) : ℝ) : ℂ) * Complex.I) =
         2 * Real.pi * Complex.I := by
       push_cast
@@ -449,7 +452,7 @@ private lemma sum_pow_rootOfUnity_eq {n : ℕ} (hn : 1 ≤ n) (m : ℕ) :
   · have hne : ω ^ m ≠ 1 := by
       intro h1
       dsimp only [ω] at h1
-      rw [← Complex.exp_nat_mul, Complex.exp_eq_one_iff] at h1
+      rw [← exp_natCast_mul, Complex.exp_eq_one_iff] at h1
       obtain ⟨q, hq⟩ := h1
       have h2piI : (2 : ℂ) * Real.pi * Complex.I ≠ 0 :=
         mul_ne_zero (mul_ne_zero two_ne_zero (ofReal_ne_zero.mpr Real.pi_ne_zero)) Complex.I_ne_zero

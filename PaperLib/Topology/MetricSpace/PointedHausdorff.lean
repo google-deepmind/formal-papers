@@ -38,6 +38,11 @@ disjoint unions.
   `Metric.basepointQuotDist_universal`, `Metric.exists_metricSpace_quot_same_basepoint`,
   `Metric.exists_metricSpace_same_basepoint_add_dist`: basepoint-shifting metrics and basepoint
   identification quotients on disjoint unions.
+
+## References
+
+* David Bate, *Characterising rectifiable metric spaces using tangent spaces*, arXiv:2109.12371
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -476,7 +481,7 @@ theorem tendsto_pointedHausdorffDist_limsup_of_cauchy {Z₀ : Type*} [MetricSpac
           (u : {w : Z₀ // w ∈ S (φ (n + l)) ∧ dist w x ≤ 2 * B n * (1 - (1 / 2 : ℝ) ^ l)}),
           ∃ u' : {w : Z₀ // w ∈ S (φ (n + (l + 1))) ∧
               dist w x ≤ 2 * B n * (1 - (1 / 2 : ℝ) ^ (l + 1))},
-            dist u.1 u'.1 ≤ (2 * B n) / 2 / 2 ^ l := fun l ⟨u, huS, hux⟩ ↦ by
+            dist u.val u'.val ≤ (2 * B n) / 2 / 2 ^ l := fun l ⟨u, huS, hux⟩ ↦ by
         have hux' : dist u x ≤ 2 * B n := by
           have : 0 ≤ (1 / 2 : ℝ) ^ l := by positivity
           nlinarith [hBpos n]
@@ -497,12 +502,12 @@ theorem tendsto_pointedHausdorffDist_limsup_of_cauchy {Z₀ : Type*} [MetricSpac
       let seq : ∀ l : ℕ,
           {w : Z₀ // w ∈ S (φ (n + l)) ∧ dist w x ≤ 2 * B n * (1 - (1 / 2 : ℝ) ^ l)} :=
         fun l ↦ Nat.recOn l ⟨x, hx.1, by simp⟩ fun k cur ↦ (hstep k cur).choose
-      have hseq_dist : ∀ l : ℕ, dist (seq l).1 (seq (l + 1)).1 ≤ (2 * B n) / 2 / 2 ^ l :=
+      have hseq_dist : ∀ l : ℕ, dist (seq l).val (seq (l + 1)).val ≤ (2 * B n) / 2 / 2 ^ l :=
         fun l ↦ (hstep l (seq l)).choose_spec
       obtain ⟨y, hylim⟩ := cauchySeq_tendsto_of_complete (cauchySeq_of_le_geometric_two hseq_dist)
       refine ⟨y, mem_iInter.2 fun N ↦ mem_closure_of_tendsto hylim <| eventually_atTop.2
         ⟨N, fun l hl ↦ mem_iUnion.2 ⟨φ (n + l), mem_iUnion.2
-          ⟨hl.trans ((Nat.le_add_left l n).trans (hφ_mono.id_le _)), (seq l).2.1⟩⟩⟩, ?_⟩
+          ⟨hl.trans ((Nat.le_add_left l n).trans (hφ_mono.id_le _)), (seq l).property.1⟩⟩⟩, ?_⟩
       simpa [seq] using dist_le_of_le_geometric_two_of_tendsto₀ hseq_dist hylim
     · obtain ⟨w, hwU, hxw⟩ := Metric.mem_closure_iff.1 (mem_iInter.1 hx.1 (φ n)) (B n) (hBpos n)
       simp only [mem_iUnion, exists_prop] at hwU; obtain ⟨m, hm, hwS⟩ := hwU
@@ -766,23 +771,23 @@ theorem exists_metricSpace_glue_three {X₁ : Type u} {X₂ : Type v} {X₃ : Ty
 gluing cannot be chosen independently without chain compatibility. -/
 theorem not_exists_metricSpace_glue_monodromy :
     let S : Set ℝ := ({0, 5, 10} : Set ℝ)
-    let g₀₂ : S → ℝ := fun w ↦ 10 - w.1
+    let g₀₂ : S → ℝ := fun w ↦ 10 - w.val
     Isometry (Subtype.val : S → ℝ) ∧ Isometry g₀₂ ∧
       ¬ ∃ (Z : Type) (_ : MetricSpace Z) (φ₀ φ₁ φ₂ : S → Z),
         Isometry φ₀ ∧ Isometry φ₁ ∧ Isometry φ₂ ∧
-        (∀ u v : S, dist (φ₀ u) (φ₁ v) ≤ dist u.1 v.1) ∧
-        (∀ u v : S, dist (φ₁ u) (φ₂ v) ≤ dist u.1 v.1) ∧
-        (∀ u v : S, dist (φ₀ u) (φ₂ v) ≤ dist u.1 (g₀₂ v)) := by
+        (∀ u v : S, dist (φ₀ u) (φ₁ v) ≤ dist u.val v.val) ∧
+        (∀ u v : S, dist (φ₁ u) (φ₂ v) ≤ dist u.val v.val) ∧
+        (∀ u v : S, dist (φ₀ u) (φ₂ v) ≤ dist u.val (g₀₂ v)) := by
   intro S g₀₂
-  refine ⟨isometry_subtype_coe, Isometry.of_dist_eq fun u v ↦ by
+  refine ⟨isometry_subtypeVal, Isometry.of_dist_eq fun u v ↦ by
     simp only [g₀₂, Real.dist_eq]
-    rw [show (10 - u.1) - (10 - v.1) = -(u.1 - v.1) by ring, abs_neg]; rfl, ?_⟩
+    rw [show (10 - u.val) - (10 - v.val) = -(u.val - v.val) by ring, abs_neg]; rfl, ?_⟩
   rintro ⟨Z, _, φ₀, φ₁, φ₂, hφ₀, -, -, h01, h12, h02⟩
   let p0 : S := ⟨0, by simp [S]⟩; let p10 : S := ⟨10, by simp [S]⟩
   have hd01 : dist (φ₀ p0) (φ₁ p0) ≤ 0 := by simpa [p0] using h01 p0 p0
   have hd12 : dist (φ₁ p0) (φ₂ p0) ≤ 0 := by simpa [p0] using h12 p0 p0
   have hd02 : dist (φ₀ p10) (φ₂ p0) ≤ 0 := by
-    simpa [show dist p10.1 (g₀₂ p0) = 0 by norm_num [g₀₂, p0, p10, Real.dist_eq]] using h02 p10 p0
+    simpa [show dist p10.val (g₀₂ p0) = 0 by norm_num [g₀₂, p0, p10, Real.dist_eq]] using h02 p10 p0
   have h10 : dist (φ₀ p0) (φ₀ p10) = 10 := by
     rw [hφ₀.dist_eq]; norm_num [p0, p10, Subtype.dist_eq, Real.dist_eq]
   have htri := dist_triangle4 (φ₀ p0) (φ₁ p0) (φ₂ p0) (φ₀ p10)

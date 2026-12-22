@@ -12,6 +12,7 @@ import PaperLib.Analysis.EllipticBoundarySystems.KornClampedProof
 import PaperLib.Analysis.EllipticBoundarySystems.KornInequalityProof
 import PaperLib.Analysis.EllipticBoundarySystems.MixedLame
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.W1p.Zero
 import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -671,7 +672,7 @@ theorem not_isWeakMixedLameSolution_zero_const_pureNeumann {d : ℕ} (hd : 0 < d
     have hi : sobolevH1VecValueL (u : SobolevH1Vec Ω) i = 0 :=
       (congrArg (fun x : PiLp 2 _ ↦ x i) hval0).trans (PiLp.zero_apply _ i)
     rw [sobolevH1VecValueL_apply] at hi
-    rw [hi, PiLp.zero_apply, ← W1p.valueL_apply, map_zero]
+    rw [hi, PiLp.zero_apply, map_zero]
   exact hu_ne (Subtype.ext hu0)
 
 /-- Helper: weak partial derivative of a coordinate linear function in `W^{1,2}(Ω)` equals the
@@ -703,20 +704,10 @@ theorem skew_rotation_zero_strain_counterexample {d : ℕ} (hd : 2 ≤ d) {R : �
   let i1 : Fin d := ⟨1, by omega⟩
   have h01 : i0 ≠ i1 := by
     intro h; have := congrArg Fin.val h; simp [i0, i1] at this
-  have hdual (k : Fin d) :
-      (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin d))).symm
-        (EuclideanSpace.proj (𝕜 := ℝ) k) = EuclideanSpace.single k (1 : ℝ) := by
-    refine (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin d))).injective ?_
-    ext v
-    simp [InnerProductSpace.toDual_apply_apply, EuclideanSpace.inner_single_left]
   obtain ⟨x0, _, hx0g⟩ :=
-    W1p.exists_value_gradient_ae_eq_continuousLinearMap (mu := volume) (Omega := Ω) (p := 2)
-      isBounded_ball (EuclideanSpace.proj (𝕜 := ℝ) i0)
+    W1p.exists_value_gradient_ae_eq_apply (mu := volume) (Omega := Ω) (p := 2) isBounded_ball i0
   obtain ⟨x1, _, hx1g⟩ :=
-    W1p.exists_value_gradient_ae_eq_continuousLinearMap (mu := volume) (Omega := Ω) (p := 2)
-      isBounded_ball (EuclideanSpace.proj (𝕜 := ℝ) i1)
-  rw [hdual i0] at hx0g
-  rw [hdual i1] at hx1g
+    W1p.exists_value_gradient_ae_eq_apply (mu := volume) (Omega := Ω) (p := 2) isBounded_ball i1
   let u : SobolevH1Vec Ω :=
     WithLp.toLp 2 (fun k : Fin d ↦ if k = i0 then -x1 else if k = i1 then x0 else 0)
   have hpartial (i j : Fin d) :

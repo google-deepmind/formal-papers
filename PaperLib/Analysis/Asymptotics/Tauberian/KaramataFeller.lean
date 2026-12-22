@@ -39,6 +39,11 @@ monotone functions on $(0, \infty)$ together with power-law and oscillatory shar
   `Asymptotics.karamata_feller_nhdsGT_zero_iff_atTop`
 - `Asymptotics.isEquivalent_laplace_rpow_div_gamma_atTop_and_nhdsGT_zero`,
   `Asymptotics.exists_nonneg_laplace_isEquivalent_not_isEquivalent_atTop`
+
+## References
+
+* Francisco Alegría, Juan C. Pozo, *Non-local in time telegraph equations and very slowly
+  growing variances*, arXiv:2101.07323 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -846,7 +851,7 @@ private lemma laplace_poly_expand_atTop {f : ℝ → ℝ} (P : ℝ[X]) (s t : �
         P.coeff j * (Real.exp (-(((j + 1 : ℕ) : ℝ) * s) * t) * f t) := by
   rw [P.eval_eq_sum_range, Finset.mul_sum, Finset.sum_mul]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [← Real.exp_nat_mul,
+  rw [← Real.exp_natCast_mul,
     show Real.exp (-s * t) * (P.coeff j * Real.exp (j * (-s * t))) * f t =
       P.coeff j * ((Real.exp (-s * t) * Real.exp (j * (-s * t))) * f t) by ring,
     ← Real.exp_add]

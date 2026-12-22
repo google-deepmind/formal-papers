@@ -35,6 +35,11 @@ and recursive two-dimensional coordinate-pair domination for the dyadic strong m
   `MeasureTheory.measurable_dyadicCoordPairMaximal`.
 * `MeasureTheory.iteratedPairDyadicMaximal`,
   `MeasureTheory.dyadicStrongMaximal_le_iteratedPairDyadicMaximal`.
+
+## References
+
+* Sheldy Ombrosi, Guillermo Rey, *Improved weighted bounds for the strong maximal function*,
+  arXiv:2609.17246 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

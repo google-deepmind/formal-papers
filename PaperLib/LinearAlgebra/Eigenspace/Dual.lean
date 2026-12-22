@@ -1,5 +1,7 @@
 module
 
+
+public import TauCeti.LinearAlgebra.Charpoly.Dual
 public import PaperLib.LinearAlgebra.Eigenspace.BaseChange
 public import PaperLib.LinearAlgebra.Eigenspace.Fitting
 public import Mathlib.RingTheory.Artinian.Module
@@ -280,7 +282,7 @@ theorem coe_genEigenspaceDualMapEquiv_symm_apply {f : End R M} {μ : R} {k : ℕ
   rw [map_add, ← Submodule.coe_projectionOnto_apply]
   have hzero : (φ : Module.Dual R M)
       ((f.genEigenrange μ k).projection (f.genEigenspace μ k) hc.symm m) = 0 :=
-    mem_genEigenspace_nat_dualMap_iff.mp φ.2 _ (Submodule.projection_apply_mem hc.symm m)
+    mem_genEigenspace_nat_dualMap_iff.mp φ.property _ (Submodule.projection_apply_mem hc.symm m)
   rw [hzero, add_zero, ← genEigenspaceDualMapEquiv_apply hc φ,
     LinearEquiv.apply_symm_apply]
 
@@ -338,7 +340,7 @@ theorem coe_maxGenEigenspaceDualMapEquiv_symm_apply
   rw [map_add, ← Submodule.coe_projectionOnto_apply]
   have hmem : (φ : Module.Dual R M) ∈ (f.genEigenrange μ ⊤).dualAnnihilator := by
     rw [← maxGenEigenspace_dualMap_eq_dualAnnihilator_genEigenrange_top]
-    exact φ.2
+    exact φ.property
   have hzero : (φ : Module.Dual R M)
       ((f.genEigenrange μ ⊤).projection (f.maxGenEigenspace μ) hc.symm m) = 0 :=
     (Submodule.mem_dualAnnihilator _).mp hmem _ (Submodule.projection_apply_mem hc.symm m)
@@ -405,12 +407,6 @@ theorem genEigenspace_dualMap_eq_bot_iff (f : End K V) (μ : K) (k : ℕ∞) :
 theorem hasUnifEigenvalue_dualMap_iff (f : End K V) (μ : K) (k : ℕ∞) :
     HasUnifEigenvalue f.dualMap μ k ↔ f.HasUnifEigenvalue μ k := by
   rw [HasUnifEigenvalue, HasUnifEigenvalue, ne_eq, ne_eq, genEigenspace_dualMap_eq_bot_iff]
-
-/-- Over a finite-dimensional vector space `V`, `f.dualMap` and `f` have the exact same
-eigenvalues. -/
-theorem hasEigenvalue_dualMap_iff (f : End K V) (μ : K) :
-    HasEigenvalue f.dualMap μ ↔ f.HasEigenvalue μ :=
-  hasUnifEigenvalue_dualMap_iff f μ 1
 
 /-- Over a finite-dimensional vector space `V`, `f.dualMap` and `f` have the exact same order-`k`
 generalized eigenvalues. -/
@@ -566,10 +562,10 @@ theorem genEigenspaceDualRestrict_nilpotentShiftRatPlane_zero_one :
   ext φ x
   have hx : (x : ℚ × ℚ) ∈ nilpotentShiftRatPlane.genEigenrange 0 (1 : ℕ) := by
     rw [genEigenrange_nilpotentShiftRatPlane_zero_one, ← eigenspace_nilpotentShiftRatPlane_zero]
-    exact x.2
+    exact x.property
   have hφ : (φ : Module.Dual ℚ (ℚ × ℚ)) ∈
-      genEigenspace nilpotentShiftRatPlane.dualMap 0 (1 : ℕ) := φ.2
-  exact mem_genEigenspace_nat_dualMap_iff.mp hφ x.1 hx
+      genEigenspace nilpotentShiftRatPlane.dualMap 0 (1 : ℕ) := φ.property
+  exact mem_genEigenspace_nat_dualMap_iff.mp hφ x.val hx
 
 /-- Consequently, `genEigenspaceDualRestrict nilpotentShiftRatPlane 0 1` is not injective. -/
 theorem not_injective_genEigenspaceDualRestrict_nilpotentShiftRatPlane :

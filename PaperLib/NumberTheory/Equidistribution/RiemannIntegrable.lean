@@ -82,6 +82,8 @@ standard Lean axioms:
 * L. Kuipers and H. Niederreiter, *Uniform Distribution of Sequences* (1974), Pure and Applied
   Mathematics, John Wiley & Sons, New York, Ch. 1, Theorem 1.1, OpenAlex:W1607458528.
 * H. Weyl, *Über die Gleichverteilung von Zahlen mod. Eins*, Math. Ann. **77** (1916), 313–352.
+* Joel L. Schiff, *The Arithmetic Fourier Transform*, arXiv:2012.06963 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -433,7 +435,7 @@ private lemma exists_darboux_box_step_sandwich {f : ℝ → ℝ}
   obtain ⟨Y, hY⟩ := hf zero_lt_one
   obtain ⟨r, hr_cond, hr⟩ := BoxIntegral.hasIntegral_iff.mp hY (ε / 4) (by linarith)
   set δ : ℝ := (r 0 0 : ℝ)
-  have hδ : 0 < δ := (r 0 0).2
+  have hδ : 0 < δ := (r 0 0).property
   have hr₀_eq (x : Fin 1 → ℝ) : (r 0 x : ℝ) = δ := congr_arg Subtype.val (hr_cond 0 rfl x)
   obtain ⟨π₀, hπ₀_base, hπ₀p⟩ :=
     BoxIntegral.IntegrationParams.Riemann.exists_memBaseSet_isPartition I (le_refl I.distortion)

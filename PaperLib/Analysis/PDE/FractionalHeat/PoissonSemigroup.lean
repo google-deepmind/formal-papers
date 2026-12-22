@@ -41,6 +41,11 @@ weighted Cauchy tail class `MemCauchyTail1D`:
 * `PaperLib.PDE.isGlobalStrongFracHeatSolution1D_cauchyPoissonSemigroup1D`
 * `PaperLib.PDE.isSmoothFracHeatSolution1D_cauchyPoissonSemigroup1D_zero`
 * `PaperLib.PDE.cauchyPoissonSemigroup1D_pos`
+
+## References
+
+* Mateusz Dembny, Mikołaj Sierżęga, *A sharp Harnack bound for a nonlocal heat equation*,
+  arXiv:2303.08186 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

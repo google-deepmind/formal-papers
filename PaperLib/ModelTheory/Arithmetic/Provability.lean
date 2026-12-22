@@ -801,7 +801,7 @@ private lemma definable₁_of_boundedFormula {M : Type*} [Language.arithmetic.St
     BoundedFormula.realize_castLE_of_eq (Nat.zero_add (k + 1)), BoundedFormula.realize_relabel]
   refine iff_of_eq (congr_arg₂ (BoundedFormula.Realize φ) (Subsingleton.elim _ _) ?_)
   ext i; simp only [Function.comp_apply]
-  rw [show Fin.cast (Nat.zero_add (k + 1)) (Fin.natAdd 0 i) = i from Fin.ext (Nat.zero_add i.1)]
+  rw [show Fin.cast (Nat.zero_add (k + 1)) (Fin.natAdd 0 i) = i from Fin.ext (Nat.zero_add i.val)]
   refine Fin.lastCases ?_ (fun j ↦ ?_) i <;> simp [g]
 
 /-- First-order `peanoTheory` induction principle on `BoundedFormula Empty (k + 1)`. -/
@@ -1056,16 +1056,19 @@ theorem realize_provFormula_iff (P : ArithTheoryPresentation) (σ : Language.ari
             exact congrArg encodeBoundedFormula (eq_of_heq hφi)
         exact Or.inl ⟨h0, (P.realize_axiomFormula_iff _).mpr ⟨τ, hτ, hτe.symm⟩⟩
       · exact Or.inr (Or.inl ⟨seq[i].2, hlog, rfl⟩)
-      · refine Or.inr (Or.inr (Or.inr (Or.inl ⟨j₁.1, j₁.2, j₂.1, j₂.2, encodeBoundedFormula α,
+      · refine Or.inr (Or.inr (Or.inr
+          (Or.inl ⟨j₁.val, j₁.isLt, j₂.val, j₂.isLt, encodeBoundedFormula α,
           ?_, ?_⟩)))
-        · rw [hβ j₁.1 (j₁.2.trans hlt), h1, h3]; rfl
-        · rw [hβ j₂.1 (j₂.2.trans hlt), h2, h3]
-      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨j.1, j.2, encodeBoundedFormula α, ?_, ?_⟩))))
-        · rw [hβ j.1 (j.2.trans hlt), h1, h2]
+        · rw [hβ j₁.val (j₁.isLt.trans hlt), h1, h3]; rfl
+        · rw [hβ j₂.val (j₂.isLt.trans hlt), h2, h3]
+      · refine Or.inr (Or.inr (Or.inr (Or.inr
+          (Or.inl ⟨j.val, j.isLt, encodeBoundedFormula α, ?_, ?_⟩))))
+        · rw [hβ j.val (j.isLt.trans hlt), h1, h2]
         · rw [h2]; rfl
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          ⟨j.1, j.2, k, encodeBoundedFormula α, ?_, ?_, impShiftFormula_of_shiftFormulaCode ?_⟩))))
-        · rw [hβ j.1 (j.2.trans hlt), h1]
+          ⟨j.val, j.isLt, k, encodeBoundedFormula α, ?_, ?_, impShiftFormula_of_shiftFormulaCode
+              ?_⟩))))
+        · rw [hβ j.val (j.isLt.trans hlt), h1]
         · rw [h2]
         · rw [h2, realize_shiftFormulaCodeFormula_iff]
           exact shiftFormulaCode_encodeBoundedFormula_weakenLast α

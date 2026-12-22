@@ -67,6 +67,11 @@ All theorems in this module are proved purely under standard Lean axioms.
   `StarAlgebra.swapComplexProd_id_spectralRadius_and_not_isSymmetric`,
   `StarAlgebra.fstProd_not_isUnit_imp_and_not_spectralRadius_le`: positive and sharpness
   witnesses.
+
+## References
+
+* Lukas Köhldorfer, Peter Balazs, *Wiener pairs of Banach algebras of operator-valued matrices*,
+  arXiv:2407.16416 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -183,8 +188,8 @@ private lemma isUnit_star_mul_self_of_isUnit_map_of_spectralRadius_le
   have : Nontrivial A := not_subsingleton_iff_nontrivial.mp hA
   by_cases hB : Subsingleton B
   · have h1 := hspec 1 (.one A)
-    simp only [map_one, spectrum.spectralRadius_one,
-      spectrum.SpectralRadius.of_subsingleton] at h1
+    simp only [map_one, spectralRadius_one,
+      spectralRadius_of_subsingleton] at h1
     exact absurd h1 (by simp)
   have : Nontrivial B := not_subsingleton_iff_nontrivial.mp hB
   set h : A := star a * a
@@ -201,9 +206,9 @@ private lemma isUnit_star_mul_self_of_isUnit_map_of_spectralRadius_le
     refine ⟨him, lt_of_le_of_ne hre fun h0 ↦ h0_notMem ?_⟩
     have hz0 : z = 0 := Complex.ext h0.symm (by simpa using him)
     exact hz0 ▸ hz
-  obtain ⟨z₀, hz₀, hmin⟩ := (spectrum.isCompact (φ h)).exists_isMinOn
+  obtain ⟨z₀, hz₀, hmin⟩ := (spectrum.isCompact ℂ (φ h)).exists_isMinOn
     (spectrum.nonempty (φ h)) Complex.continuous_re.continuousOn
-  obtain ⟨z₁, hz₁, hmax⟩ := (spectrum.isCompact (φ h)).exists_isMaxOn
+  obtain ⟨z₁, hz₁, hmax⟩ := (spectrum.isCompact ℂ (φ h)).exists_isMaxOn
     (spectrum.nonempty (φ h)) Complex.continuous_re.continuousOn
   set ε : ℝ := z₀.re
   set M : ℝ := z₁.re
@@ -230,14 +235,14 @@ private lemma isUnit_star_mul_self_of_isUnit_map_of_spectralRadius_le
     have hnorm_le : ‖(M : ℂ) - z‖ ≤ M - ε := by
       rw [hw_eq, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.mpr hzM)]
       linarith
-    rw [← ENNReal.ofReal_coe_nnreal, coe_nnNorm]
+    rw [eNorm_eq_nnNorm, ← ENNReal.ofReal_coe_nnreal, coe_nnNorm]
     exact ENNReal.ofReal_le_ofReal hnorm_le
-  have hrad_y_lt : spectralRadius ℂ y < ‖(M : ℂ)‖₊ := by
+  have hrad_y_lt : spectralRadius ℂ y < ‖(M : ℂ)‖ₑ := by
     have h1 : ENNReal.ofReal (M - ε) < ENNReal.ofReal M :=
       (ENNReal.ofReal_lt_ofReal_iff hM_pos).mpr (by linarith)
-    have h2 : (‖(M : ℂ)‖₊ : ℝ≥0∞) = ENNReal.ofReal M := by
-      rw [← ENNReal.ofReal_coe_nnreal, coe_nnNorm, Complex.norm_real, Real.norm_eq_abs,
-        abs_of_pos hM_pos]
+    have h2 : ‖(M : ℂ)‖ₑ = ENNReal.ofReal M := by
+      rw [eNorm_eq_nnNorm, ← ENNReal.ofReal_coe_nnreal, coe_nnNorm, Complex.norm_real,
+        Real.norm_eq_abs, abs_of_pos hM_pos]
     exact (hspec y hy_sa).trans_lt (hrad_φy.trans_lt (h2 ▸ h1))
   have hres := spectrum.mem_resolventSet_of_spectralRadius_lt hrad_y_lt
   rw [spectrum.mem_resolventSet_iff, Algebra.algebraMap_eq_smul_one] at hres
@@ -480,7 +485,7 @@ private lemma mem_spectrum_matrix_of_mem_spectrum_diag (a : diagMatrixSubalgebra
   have hza_diag :
       algebraMap ℂ (Matrix (Fin 2) (Fin 2) ℂ) z - (a : Matrix (Fin 2) (Fin 2) ℂ) =
         Matrix.diagonal (fun i : Fin 2 ↦ z - (a : Matrix (Fin 2) (Fin 2) ℂ) i i) := by
-    have ha_off := (mem_diagMatrixSubalgebra_iff).mp a.2
+    have ha_off := (mem_diagMatrixSubalgebra_iff).mp a.property
     rw [Algebra.algebraMap_eq_smul_one]
     ext i j
     fin_cases i <;> fin_cases j <;> simp [ha_off.1, ha_off.2]

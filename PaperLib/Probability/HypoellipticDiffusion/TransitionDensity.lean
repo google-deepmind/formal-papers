@@ -47,7 +47,7 @@ lemma aestronglyMeasurable_comp_of_continuousOn
     AEStronglyMeasurable (fun a ↦ g (h a)) μ := by
   classical
   obtain ⟨q₀, hq₀⟩ := hU_ne
-  let gSub : U → E := fun q ↦ g q.1
+  let gSub : U → E := fun q ↦ g q.val
   have hgSub : Continuous gSub := hg.domRestrict
   let hSub : α → U := fun a ↦
     ⟨if h a ∈ U then h a else q₀, by split_ifs with ha <;> assumption⟩

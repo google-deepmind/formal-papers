@@ -81,6 +81,11 @@ functions:
   `Equiv.Perm.periodic_fixedPointEncard_iff_isCycleBounded`,
   `Equiv.Perm.exists_not_isCycleBounded_periodic_fixedPointEncard`: periodicity of fixed-point
   counts, equivalence with `IsCycleBounded` under `HasFiniteMultiplicity`, and sharpness witness.
+
+## References
+
+* Melvyn B. Nathanson, *Arithmetic functions and fixed points of powers of permutations*,
+  arXiv:2206.04021 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -107,15 +112,15 @@ private lemma mem_fixedPointSet_of_orbitLength_dvd {σ : Perm α} {k ℓ : ℕ+}
   simpa [Function.IsPeriodicPt, Function.IsFixedPt, ← coe_pow] using hper
 
 private noncomputable def pnatOfDivisor {k : ℕ+} (d : (k : ℕ).divisors) : ℕ+ :=
-  ⟨d.1, Nat.pos_of_mem_divisors d.2⟩
+  ⟨d.val, Nat.pos_of_mem_divisors d.property⟩
 
 private noncomputable def fixedPointSetEquivSigmaDivisors (σ : Perm α) (k : ℕ+) :
     σ.fixedPointSet k ≃
       Σ (d : (k : ℕ).divisors) (o : σ.orbitClassSet (some (pnatOfDivisor d))),
-        σ.orbitSet (Quotient.out o.1) where
+        σ.orbitSet (Quotient.out o.val) where
   toFun p :=
-    let x := p.1
-    let hx := p.2
+    let x := p.val
+    let hx := p.property
     let hdvd : Function.minimalPeriod σ x ∣ (k : ℕ) := minimalPeriod_dvd_of_mem_fixedPointSet hx
     let hdmem : Function.minimalPeriod σ x ∈ (k : ℕ).divisors :=
       Nat.mem_divisors.mpr ⟨hdvd, k.ne_zero⟩
@@ -131,17 +136,17 @@ private noncomputable def fixedPointSetEquivSigmaDivisors (σ : Perm α) (k : �
   invFun q :=
     let d := q.1
     let o := q.2.1
-    let x := q.2.2.1
-    let hxOrb := q.2.2.2
-    let hsc : σ.SameCycle (Quotient.out o.1) x := mem_orbitSet_iff.mp hxOrb
-    let hout : mkOrbitQuotient σ (Quotient.out o.1) = o.1 := Quotient.out_eq o.1
-    let hmk : mkOrbitQuotient σ x = o.1 := by
+    let x := q.2.2.val
+    let hxOrb := q.2.2.property
+    let hsc : σ.SameCycle (Quotient.out o.val) x := mem_orbitSet_iff.mp hxOrb
+    let hout : mkOrbitQuotient σ (Quotient.out o.val) = o.val := Quotient.out_eq o.val
+    let hmk : mkOrbitQuotient σ x = o.val := by
       rw [← hout, mkOrbitQuotient_eq_iff]
       exact sameCycle_comm.mp hsc
     let hlen : orbitLength σ (mkOrbitQuotient σ x) = some (pnatOfDivisor d) := by
       rw [hmk]
-      exact o.2
-    let hdvd : d.1 ∣ (k : ℕ) := (Nat.mem_divisors.mp d.2).1
+      exact o.property
+    let hdvd : d.val ∣ (k : ℕ) := (Nat.mem_divisors.mp d.property).1
     ⟨x, mem_fixedPointSet_of_orbitLength_dvd hlen hdvd⟩
   left_inv := fun ⟨_, _⟩ ↦ rfl
   right_inv := fun ⟨d, ⟨⟨o, ho⟩, ⟨x, hxOrb⟩⟩⟩ ↦ by
@@ -153,7 +158,7 @@ private noncomputable def fixedPointSetEquivSigmaDivisors (σ : Perm α) (k : �
     have hlen : orbitLength σ (mkOrbitQuotient σ x) = some (pnatOfDivisor d) := by
       rw [hmk]
       exact ho
-    have hper : Function.minimalPeriod σ x = d.1 :=
+    have hper : Function.minimalPeriod σ x = d.val :=
       orbitLength_mkOrbitQuotient_eq_some_iff.mp hlen
     dsimp only
     rcases d with ⟨dval, hdmem⟩
@@ -173,24 +178,25 @@ theorem fixedPointEncard_eq_sum_divisors (σ : Perm α) (k : ℕ+) :
     ENat.card_congr (fixedPointSetEquivSigmaDivisors σ k), ENat.card_sigma, tsum_fintype,
     ← Finset.sum_attach (k : ℕ).divisors]
   refine Finset.sum_congr rfl fun d _ ↦ ?_
-  have hd : 0 < d.1 := Nat.pos_of_mem_divisors d.2
+  have hd : 0 < d.val := Nat.pos_of_mem_divisors d.property
   rw [dite_eq_left hd, ENat.card_sigma]
   have hfiber : ∀ o : σ.orbitClassSet (some (pnatOfDivisor d)),
-      ENat.card (σ.orbitSet (Quotient.out o.1)) = (d.1 : ℕ∞) := by
+      ENat.card (σ.orbitSet (Quotient.out o.val)) = (d.val : ℕ∞) := by
     intro o
-    have hout : mkOrbitQuotient σ (Quotient.out o.1) = o.1 := Quotient.out_eq o.1
-    have hlen : orbitLength σ (mkOrbitQuotient σ (Quotient.out o.1)) = some (pnatOfDivisor d) := by
+    have hout : mkOrbitQuotient σ (Quotient.out o.val) = o.val := Quotient.out_eq o.val
+    have hlen : orbitLength σ (mkOrbitQuotient σ (Quotient.out o.val)) =
+        some (pnatOfDivisor d) := by
       rw [hout]
-      exact o.2
-    have henc := encard_orbitSet_eq σ (Quotient.out o.1)
+      exact o.property
+    have henc := encard_orbitSet_eq σ (Quotient.out o.val)
     rw [hlen, Option.elim_some] at henc
     exact henc
   have hsum : (∑' o : σ.orbitClassSet (some (pnatOfDivisor d)),
-      ENat.card (σ.orbitSet (Quotient.out o.1))) =
-      ∑' _ : σ.orbitClassSet (some (pnatOfDivisor d)), (d.1 : ℕ∞) :=
+      ENat.card (σ.orbitSet (Quotient.out o.val))) =
+      ∑' _ : σ.orbitClassSet (some (pnatOfDivisor d)), (d.val : ℕ∞) :=
     tsum_congr hfiber
-  have hmul : (∑' _ : σ.orbitClassSet (some (pnatOfDivisor d)), (d.1 : ℕ∞)) =
-      (d.1 : ℕ∞) * ∑' _ : σ.orbitClassSet (some (pnatOfDivisor d)), (1 : ℕ∞) := by
+  have hmul : (∑' _ : σ.orbitClassSet (some (pnatOfDivisor d)), (d.val : ℕ∞)) =
+      (d.val : ℕ∞) * ∑' _ : σ.orbitClassSet (some (pnatOfDivisor d)), (1 : ℕ∞) := by
     rw [ENat.mul_tsum]
     exact tsum_congr fun _ ↦ (mul_one _).symm
   rw [hsum, hmul, ← ENat.card_eq_tsum_one]
@@ -757,10 +763,10 @@ theorem union_minimalPeriodEqSet_omitCycleLengthSet (σ : Perm α) (ℓ : ℕ+) 
 
 private noncomputable def minimalPeriodEqSetEquivSigmaOrbit (σ : Perm α) (ℓ : ℕ+) :
     σ.minimalPeriodEqSet ℓ ≃
-      Σ o : σ.orbitClassSet (some ℓ), σ.orbitSet (Quotient.out o.1) where
+      Σ o : σ.orbitClassSet (some ℓ), σ.orbitSet (Quotient.out o.val) where
   toFun p :=
-    let x := p.1
-    let hx : Function.minimalPeriod σ x = (ℓ : ℕ) := p.2
+    let x := p.val
+    let hx : Function.minimalPeriod σ x = (ℓ : ℕ) := p.property
     let o := mkOrbitQuotient σ x
     let ho : o ∈ σ.orbitClassSet (some ℓ) := by
       rw [mem_orbitClassSet_iff, orbitLength_mkOrbitQuotient_eq_some_iff]
@@ -771,16 +777,16 @@ private noncomputable def minimalPeriodEqSetEquivSigmaOrbit (σ : Perm α) (ℓ 
     ⟨⟨o, ho⟩, ⟨x, hxOrb⟩⟩
   invFun q :=
     let o := q.1
-    let x := q.2.1
-    let hxOrb := q.2.2
-    let hsc : σ.SameCycle (Quotient.out o.1) x := mem_orbitSet_iff.mp hxOrb
-    let hout : mkOrbitQuotient σ (Quotient.out o.1) = o.1 := Quotient.out_eq o.1
-    let hmk : mkOrbitQuotient σ x = o.1 := by
+    let x := q.2.val
+    let hxOrb := q.2.property
+    let hsc : σ.SameCycle (Quotient.out o.val) x := mem_orbitSet_iff.mp hxOrb
+    let hout : mkOrbitQuotient σ (Quotient.out o.val) = o.val := Quotient.out_eq o.val
+    let hmk : mkOrbitQuotient σ x = o.val := by
       rw [← hout, mkOrbitQuotient_eq_iff]
       exact sameCycle_comm.mp hsc
     let hx : Function.minimalPeriod σ x = (ℓ : ℕ) := by
       rw [← orbitLength_mkOrbitQuotient_eq_some_iff, hmk]
-      exact o.2
+      exact o.property
     ⟨x, hx⟩
   left_inv := fun ⟨_, _⟩ ↦ rfl
   right_inv := fun ⟨⟨o, ho⟩, ⟨x, hxOrb⟩⟩ ↦ by
@@ -799,12 +805,12 @@ theorem encard_minimalPeriodEqSet (σ : Perm α) (ℓ : ℕ+) :
     (σ.minimalPeriodEqSet ℓ).encard = (ℓ : ℕ∞) * σ.cycleEncard (some ℓ) := by
   rw [_root_.Set.encard, ENat.card_congr (minimalPeriodEqSetEquivSigmaOrbit σ ℓ), ENat.card_sigma]
   have hfiber (o : σ.orbitClassSet (some ℓ)) :
-      ENat.card (σ.orbitSet (Quotient.out o.1)) = (ℓ : ℕ∞) := by
-    have hout : mkOrbitQuotient σ (Quotient.out o.1) = o.1 := Quotient.out_eq o.1
-    have hlen : orbitLength σ (mkOrbitQuotient σ (Quotient.out o.1)) = some ℓ := by
+      ENat.card (σ.orbitSet (Quotient.out o.val)) = (ℓ : ℕ∞) := by
+    have hout : mkOrbitQuotient σ (Quotient.out o.val) = o.val := Quotient.out_eq o.val
+    have hlen : orbitLength σ (mkOrbitQuotient σ (Quotient.out o.val)) = some ℓ := by
       rw [hout]
-      exact o.2
-    have henc := encard_orbitSet_eq σ (Quotient.out o.1)
+      exact o.property
+    have henc := encard_orbitSet_eq σ (Quotient.out o.val)
     rwa [hlen, Option.elim_some] at henc
   rw [tsum_congr hfiber, show (∑' _ : σ.orbitClassSet (some ℓ), (ℓ : ℕ∞)) =
       (ℓ : ℕ∞) * ∑' _ : σ.orbitClassSet (some ℓ), (1 : ℕ∞) from by
@@ -819,19 +825,19 @@ def omitCycleLength (σ : Perm α) (ℓ : ℕ+) : Perm (σ.omitCycleLengthSet �
 
 @[simp]
 lemma coe_omitCycleLength_apply (σ : Perm α) (ℓ : ℕ+) (x : σ.omitCycleLengthSet ℓ) :
-    (σ.omitCycleLength ℓ x : α) = σ x.1 :=
+    (σ.omitCycleLength ℓ x : α) = σ x.val :=
   rfl
 
 @[simp]
 lemma coe_omitCycleLength_pow_apply (σ : Perm α) (ℓ : ℕ+) (n : ℕ)
     (x : σ.omitCycleLengthSet ℓ) :
-    (((σ.omitCycleLength ℓ) ^ n) x : α) = (σ ^ n) x.1 := by
+    (((σ.omitCycleLength ℓ) ^ n) x : α) = (σ ^ n) x.val := by
   simp [omitCycleLength, subtypePerm_pow]
 
 /-- Restricting `σ` to `σ.omitCycleLengthSet ℓ` preserves the `σ`-minimal period of every
 remaining point. -/
 theorem minimalPeriod_omitCycleLength (σ : Perm α) (ℓ : ℕ+) (x : σ.omitCycleLengthSet ℓ) :
-    Function.minimalPeriod (σ.omitCycleLength ℓ) x = Function.minimalPeriod σ x.1 := by
+    Function.minimalPeriod (σ.omitCycleLength ℓ) x = Function.minimalPeriod σ x.val := by
   refine Function.minimalPeriod_eq_minimalPeriod_iff.mpr fun n ↦ ?_
   simp [Function.IsPeriodicPt, Function.IsFixedPt, ← coe_pow, ← Subtype.coe_inj]
 
@@ -850,18 +856,18 @@ private def minimalPeriodEqPerm (σ : Perm α) (ℓ : ℕ+) : Perm (σ.minimalPe
 
 private lemma coe_minimalPeriodEqPerm_pow_apply (σ : Perm α) (ℓ : ℕ+) (n : ℕ)
     (x : σ.minimalPeriodEqSet ℓ) :
-    (((minimalPeriodEqPerm σ ℓ) ^ n) x : α) = (σ ^ n) x.1 := by
+    (((minimalPeriodEqPerm σ ℓ) ^ n) x : α) = (σ ^ n) x.val := by
   simp [minimalPeriodEqPerm, subtypePerm_pow]
 
 private lemma minimalPeriod_minimalPeriodEqPerm (σ : Perm α) (ℓ : ℕ+)
     (x : σ.minimalPeriodEqSet ℓ) :
     Function.minimalPeriod (minimalPeriodEqPerm σ ℓ) x = (ℓ : ℕ) := by
   have hper :
-      Function.minimalPeriod (minimalPeriodEqPerm σ ℓ) x = Function.minimalPeriod σ x.1 := by
+      Function.minimalPeriod (minimalPeriodEqPerm σ ℓ) x = Function.minimalPeriod σ x.val := by
     refine Function.minimalPeriod_eq_minimalPeriod_iff.mpr fun n ↦ ?_
     simp [Function.IsPeriodicPt, Function.IsFixedPt, ← coe_pow, ← Subtype.coe_inj,
       coe_minimalPeriodEqPerm_pow_apply]
-  exact hper.trans x.2
+  exact hper.trans x.property
 
 private noncomputable def equivSumMinimalPeriodSplit (σ : Perm α) (ℓ : ℕ+) :
     α ≃ σ.minimalPeriodEqSet ℓ ⊕ σ.omitCycleLengthSet ℓ where

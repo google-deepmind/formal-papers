@@ -15,6 +15,11 @@ Dirichlet polynomials twisted by Dirichlet characters of a fixed modulus `l`, de
 Gaussian Halász–Montgomery duality inequality
 (`PaperLib.DirichletCharacter.halasz_duality_dirGaussKernel`)
 and the hybrid fourth moment of Dirichlet $L$-functions on the critical line.
+
+## References
+
+* Carl Pomerance, *A note on Carmichael numbers in residue classes*, arXiv:2101.09906 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

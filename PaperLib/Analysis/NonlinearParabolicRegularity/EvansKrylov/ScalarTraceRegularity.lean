@@ -43,6 +43,11 @@ without any Hessian concavity or convexity hypothesis on `Φ`:
   all-order `iteratedFDeriv` bounds.
 * `TauCeti.PDE.scalarTrace_nonlinear_interior_regularity_core`: combined positive-time interior and
   initial-interior regularity in unfolded form.
+
+## References
+
+* Wolfgang Maurer, *$H^\alpha$-flow of mean convex, complete graphical hypersurfaces*,
+  arXiv:2104.00047 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -90,13 +95,15 @@ private lemma exists_phi_thickening
     exact (hfd.hasFDerivAt.comp_hasDerivAt w.2.2.2.2 hline).deriv
   by_cases hne : K_Φ.Nonempty
   · choose r hr_pos hr_sub using fun w (hw : w ∈ K_Φ) ↦ Metric.isOpen_iff.mp hΩ_Φ w (hK_sub hw)
-    obtain ⟨S, hS_cov⟩ := hK_Φ.elim_finite_subcover (fun w : K_Φ ↦ ball w.1 (r w.1 w.2 / 4))
+    obtain ⟨S, hS_cov⟩ :=
+        hK_Φ.elim_finite_subcover (fun w : K_Φ ↦ ball w.val (r w.val w.property / 4))
       (fun _ ↦ isOpen_ball) fun w hw ↦
         mem_iUnion.mpr ⟨⟨w, hw⟩, mem_ball_self (by linarith [hr_pos w hw])⟩
     have hS_ne : S.Nonempty := by
       rcases hne with ⟨w₀, hw₀⟩; rcases mem_iUnion₂.mp (hS_cov hw₀) with ⟨w, hwS, -⟩; exact ⟨w, hwS⟩
-    let ρ_Φ : ℝ := S.inf' hS_ne fun w ↦ r w.1 w.2 / 4
-    have hρ_pos : 0 < ρ_Φ := (Finset.lt_inf'_iff hS_ne).mpr fun w _ ↦ by linarith [hr_pos w.1 w.2]
+    let ρ_Φ : ℝ := S.inf' hS_ne fun w ↦ r w.val w.property / 4
+    have hρ_pos : 0 < ρ_Φ :=
+        (Finset.lt_inf'_iff hS_ne).mpr fun w _ ↦ by linarith [hr_pos w.val w.property]
     let K_th : Set (Euc n × ℝ × ℝ × Euc n × ℝ) := {w' | ∃ w ∈ K_Φ, dist w' w ≤ ρ_Φ}
     have hKth_cpt : IsCompact K_th := by
       have heq : K_th = (fun p : (Euc n × ℝ × ℝ × Euc n × ℝ) × (Euc n × ℝ × ℝ × Euc n × ℝ) ↦
@@ -111,9 +118,10 @@ private lemma exists_phi_thickening
     have hKth_sub : K_th ⊆ Ω_Φ := by
       rintro w' ⟨w, hw, hww'⟩
       rcases mem_iUnion₂.mp (hS_cov hw) with ⟨c, hcS, hwc⟩
-      have hρ_le : ρ_Φ ≤ r c.1 c.2 / 4 := Finset.inf'_le (fun p : K_Φ ↦ r p.1 p.2 / 4) hcS
-      refine hr_sub c.1 c.2 ?_
-      rw [mem_ball] at hwc ⊢; linarith [dist_triangle w' w c.1]
+      have hρ_le : ρ_Φ ≤ r c.val c.property / 4 :=
+          Finset.inf'_le (fun p : K_Φ ↦ r p.val p.property / 4) hcS
+      refine hr_sub c.val c.property ?_
+      rw [mem_ball] at hwc ⊢; linarith [dist_triangle w' w c.val]
     have hΦ_cd : ∀ w ∈ K_th, ContDiffAt ℝ (1 : ℕ) Φ_flat w := fun w hw ↦
       ((hΦ_sm w (hKth_sub hw)).contDiffAt (hΩ_Φ.mem_nhds (hKth_sub hw))).of_le
         (natCast_le_infty_str 1)
@@ -787,17 +795,17 @@ section PositiveTimeRegularity
 private lemma exists_open_between_compact_str {U K : Set (Euc n)}
     (hU : IsOpen U) (hK : IsCompact K) (hKU : K ⊆ U) :
     ∃ V : Set (Euc n), IsOpen V ∧ K ⊆ V ∧ IsCompact (closure V) ∧ closure V ⊆ U := by
-  have hrad : ∀ x : K, ∃ r : ℝ, 0 < r ∧ closedBall x.1 r ⊆ U := fun x ↦ by
-    obtain ⟨R, hR_pos, hR_sub⟩ := Metric.isOpen_iff.mp hU x.1 (hKU x.2)
+  have hrad : ∀ x : K, ∃ r : ℝ, 0 < r ∧ closedBall x.val r ⊆ U := fun x ↦ by
+    obtain ⟨R, hR_pos, hR_sub⟩ := Metric.isOpen_iff.mp hU x.val (hKU x.property)
     refine ⟨R / 2, half_pos hR_pos, fun w hw ↦ hR_sub ?_⟩
     rw [mem_ball]; exact lt_of_le_of_lt (mem_closedBall.mp hw) (by linarith)
   choose r hr_pos hr_sub using hrad
-  obtain ⟨S, hS_cov⟩ := hK.elim_finite_subcover (fun x : K ↦ ball x.1 (r x))
+  obtain ⟨S, hS_cov⟩ := hK.elim_finite_subcover (fun x : K ↦ ball x.val (r x))
     (fun _ ↦ isOpen_ball) fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, mem_ball_self (hr_pos ⟨x, hx⟩)⟩
-  let V : Set (Euc n) := ⋃ x ∈ S, ball x.1 (r x)
-  have hU_cpt : IsCompact (⋃ x ∈ S, closedBall x.1 (r x)) :=
+  let V : Set (Euc n) := ⋃ x ∈ S, ball x.val (r x)
+  have hU_cpt : IsCompact (⋃ x ∈ S, closedBall x.val (r x)) :=
     S.isCompact_biUnion fun _ _ ↦ isCompact_closedBall _ _
-  have hcl_sub : closure V ⊆ ⋃ x ∈ S, closedBall x.1 (r x) :=
+  have hcl_sub : closure V ⊆ ⋃ x ∈ S, closedBall x.val (r x) :=
     closure_minimal (iUnion₂_mono fun _ _ ↦ ball_subset_closedBall) hU_cpt.isClosed
   exact ⟨V, isOpen_biUnion fun _ _ ↦ isOpen_ball, hS_cov,
     hU_cpt.of_isClosed_subset isClosed_closure hcl_sub,
@@ -808,18 +816,19 @@ private lemma exists_closedBall_margin_str {V K : Set (Euc n)}
     ∃ r_KV : ℝ, 0 < r_KV ∧ ∀ x ∈ K, closedBall x r_KV ⊆ closure V := by
   by_cases hKne : K.Nonempty
   · choose ρ hρ0 hρV using fun x (hx : x ∈ K) ↦ Metric.isOpen_iff.mp hV x (hKV hx)
-    obtain ⟨t, ht⟩ := hK.elim_finite_subcover (fun x : K ↦ ball x.1 (ρ x.1 x.2 / 2))
+    obtain ⟨t, ht⟩ := hK.elim_finite_subcover (fun x : K ↦ ball x.val (ρ x.val x.property / 2))
       (fun _ ↦ isOpen_ball) fun x hx ↦
         mem_iUnion.mpr ⟨⟨x, hx⟩, mem_ball_self (half_pos (hρ0 x hx))⟩
     have htne : t.Nonempty := by
       rcases hKne with ⟨x₀, hx₀⟩; rcases mem_iUnion₂.mp (ht hx₀) with ⟨x, hxt, -⟩; exact ⟨x, hxt⟩
-    refine ⟨t.inf' htne fun x ↦ ρ x.1 x.2 / 2,
-      (Finset.lt_inf'_iff htne).mpr fun x _ ↦ half_pos (hρ0 x.1 x.2),
+    refine ⟨t.inf' htne fun x ↦ ρ x.val x.property / 2,
+      (Finset.lt_inf'_iff htne).mpr fun x _ ↦ half_pos (hρ0 x.val x.property),
       fun x hx y hy ↦ subset_closure ?_⟩
     rcases mem_iUnion₂.mp (ht hx) with ⟨c, hct, hxc⟩
-    have hle : (t.inf' htne fun p : K ↦ ρ p.1 p.2 / 2) ≤ ρ c.1 c.2 / 2 := Finset.inf'_le _ hct
-    refine hρV c.1 c.2 ?_
-    rw [mem_ball] at hxc ⊢; rw [mem_closedBall] at hy; linarith [dist_triangle y x c.1]
+    have hle : (t.inf' htne fun p : K ↦ ρ p.val p.property / 2) ≤ ρ c.val c.property / 2 :=
+        Finset.inf'_le _ hct
+    refine hρV c.val c.property ?_
+    rw [mem_ball] at hxc ⊢; rw [mem_closedBall] at hy; linarith [dist_triangle y x c.val]
   · rw [not_nonempty_iff_eq_empty] at hKne; subst hKne
     exact ⟨1, one_pos, fun _ hx ↦ hx.elim⟩
 
@@ -848,33 +857,6 @@ private lemma abs_hessian_entry_le_of_sum {u : Euc n → ℝ → ℝ} {x : Euc n
         (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ abs_nonneg _) (Finset.mem_univ i))
   linarith [abs_nonneg (u x t), norm_nonneg (gradient (fun y ↦ u y t) x),
     abs_nonneg (deriv (u x) t)]
-
-private lemma exists_qualitative_holder_iteratedFDeriv_two
-    {f : Euc n → ℝ} {x₀ : Euc n} {ρ : ℝ} {α : ℝ≥0} (hα : α ≤ 1)
-    (hf : ∀ x ∈ closedBall x₀ ρ, ContDiffAt ℝ ∞ f x) :
-    ∃ V : ℝ≥0, HolderOnWith V α (iteratedFDeriv ℝ 2 f) (closedBall x₀ ρ) := by
-  by_cases hρ : 0 ≤ ρ
-  · have hloc : LocallyLipschitzOn (closedBall x₀ ρ) (iteratedFDeriv ℝ 2 f) := fun x hx ↦ by
-      have hcd : ContDiffAt ℝ 1 (iteratedFDeriv ℝ 2 f) x :=
-        ((hf x hx).of_le (natCast_le_infty_str 3)).iteratedFDeriv_right (m := 1) (i := 2)
-          (by norm_num)
-      obtain ⟨L₀, t, ht, hlip⟩ := hcd.exists_lipschitzOnWith
-      exact ⟨L₀, t, nhdsWithin_le_nhds ht, hlip⟩
-    obtain ⟨L, hL⟩ := hloc.exists_lipschitzOnWith_of_compact (isCompact_closedBall x₀ ρ)
-    obtain ⟨M₀, hM₀⟩ := (isCompact_closedBall x₀ ρ).exists_bound_of_continuousOn hL.continuousOn
-    let D : ℝ≥0 := ⟨2 * max M₀ 0, by positivity⟩
-    have hD : ∀ x ∈ closedBall x₀ ρ, ∀ y ∈ closedBall x₀ ρ,
-        dist (iteratedFDeriv ℝ 2 f x) (iteratedFDeriv ℝ 2 f y) ≤ D := fun x hx y hy ↦ by
-      refine (dist_le_norm_add_norm _ _).trans ?_
-      have h1 := (hM₀ x hx).trans (le_max_left M₀ 0)
-      have h2 := (hM₀ y hy).trans (le_max_left M₀ 0)
-      change _ ≤ 2 * max M₀ 0; linarith
-    refine ⟨L * (1 : ℝ≥0) ^ ((1 : ℝ) - α) + D * (1 : ℝ≥0) ^ (-(α : ℝ)),
-      HolderOnWith.of_le_of_dist_le (β := 1) (δ := 1)
-        (fun x hx y hy _ ↦ by simpa using hL.holderOnWith.dist_le hx hy) hD hα one_pos⟩
-  · push Not at hρ
-    rw [closedBall_eq_empty.mpr hρ]
-    exact ⟨0, holderOnWith_empty 0 α _⟩
 
 /-- **Uniform positive-time Tian–Wang `C^{2,β}` interior estimate**: for `0 < n`, compact `K ⊆ U`
 with `U` open, open `Ω_jet`, compact `K_jet ⊆ Ω_jet`, smooth `F` on `Ω_jet` satisfying
@@ -925,7 +907,7 @@ theorem scalarTrace_positiveTime_holder
   let Ka_nn : ℝ≥0 := ⟨Ka_val, by positivity⟩
   let M_scale : ℝ≥0 := ⟨Ka_val * r_s ^ β₁, by positivity⟩
   obtain ⟨C_sch, hCsch_nn, hsch⟩ :=
-    exists_holderOnWith_iteratedFDeriv_two_closedBall_of_sum_smul_fderiv_fderiv_of_mul_rpow_le
+    exists_holderOnWith_iteratedFDeriv_two_closedBall_of_sum_smul_fderiv_fderiv_add_fderiv_add_mul
       (n := m_dim) hα_pos hα_lt1 lam_a Lam_a M_scale
   let Mu_nn : ℝ≥0 := ⟨M₂, hM₂⟩
   let KS_nn : ℝ≥0 := ⟨H_S, hHS_nn⟩
@@ -1009,11 +991,6 @@ theorem scalarTrace_positiveTime_holder
         Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ abs_nonneg _
       change |u x t| ≤ M₂
       linarith [norm_nonneg (gradient (fun y ↦ u y t) x), abs_nonneg (deriv (u x) t)]
-    have hqual : ∀ ρ < 2 * r_s, ∃ V_h : ℝ≥0,
-        HolderOnWith V_h α_nn (iteratedFDeriv ℝ 2 (fun y ↦ u y t)) (closedBall x₀ ρ) :=
-      fun ρ hρ ↦ exists_qualitative_holder_iteratedFDeriv_two hα_lt1.le fun x hx ↦
-        slice_contDiffAt_space
-          (hu_sm (x, t) ⟨hCB_sub_U (closedBall_subset_closedBall hρ.le hx), ht_Ioc⟩)
     have hLu_hold : HolderOnWith KS_nn α_nn
         (fun x ↦ ∑ i, ∑ j, a_ell x i j • fderiv ℝ (fderiv ℝ (fun y ↦ u y t)) x
           (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)) (ball x₀ (2 * r_s)) := by
@@ -1032,7 +1009,11 @@ theorem scalarTrace_positiveTime_holder
       have hp : parabolicDist (x, t) (y, t) = dist x y := by
         rw [parabolicDist_def, sub_self, abs_zero, Real.sqrt_zero, add_zero, dist_eq_norm]
       rwa [hp] at hs
-    have hres := hsch hrs_pos ha_ue ha_hold hKa_scale hu_cd hu_Mu hqual hLu_hold
+    have hres := hsch (b := 0) (c := 0) (Kb := 0) (Mb := 0) (Kc := 0) (Mc := 0)
+      hrs_pos ha_ue ha_hold hKa_scale
+      (fun _ _ _ _ ↦ by simp) (fun _ _ ↦ by simp) (by simp) (by simp)
+      (fun _ _ _ _ ↦ by simp) (fun _ _ ↦ by simp) (by simp) (by simp)
+      hu_cd hu_Mu (by simpa using hLu_hold)
     have heq_const : (C_sch * (r_s ^ (-(2 + (α_nn : ℝ))) * Mu_nn + KS_nn)).toNNReal =
         ⟨C_sp, hCsp_nn⟩ := by ext; rw [Real.coe_toNNReal _ (by positivity)]; rfl
     rwa [heq_const] at hres

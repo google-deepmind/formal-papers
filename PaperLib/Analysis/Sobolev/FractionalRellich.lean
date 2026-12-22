@@ -46,6 +46,11 @@ $s \in (0, 1)$, this module establishes under standard Lean axioms:
 * `MeasureTheory.exists_subseq_tendsto_eLpNorm_of_bounded_wspNorm`
 * `MeasureTheory.gagliardoEnergy_indicator_ball_eq_top_of_half_le`
 * `MeasureTheory.gagliardoEnergy_indicator_ball_lt_top_of_lt_half`
+
+## References
+
+* Joshua M. Siktar, *Existence of Solutions for Fractional Optimal Control Problems with
+  Superlinear-subcritical Controls*, arXiv:2408.09586 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

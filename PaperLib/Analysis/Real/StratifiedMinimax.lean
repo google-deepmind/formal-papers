@@ -49,6 +49,12 @@ on `Set.Ioo a b`.
 * `Real.minimax_sInf_sSup_of_increasinglyStratified`,
   `Real.minimax_sInf_sSup_of_decreasinglyStratified`: real `sInf`/`sSup` minimax identities under
   explicit `BddAbove` hypotheses on `Set.Ioi 0`.
+
+## References
+
+* Bojan Banjac, Branko Malesevic, Milos Micovic, Bojana Mihailovic, Milica Savatovic, *The best
+  possible constants approach for Wilker-Cusa-Huygens inequalities via stratification*,
+  arXiv:2404.05733 (2024) (source licensed under CC BY 4.0).
 -/
 
 open Filter Set

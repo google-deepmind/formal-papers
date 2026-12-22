@@ -50,6 +50,11 @@ characterizations, modular obstruction lemmas, and concrete separation witnesses
   `PaperLib.Nat.isRFull_two_seventyTwo`, `PaperLib.Nat.not_isRFull_three_seventyTwo`,
   `PaperLib.Nat.not_isRFull_two_twelve`, `PaperLib.Nat.isRFree_three_twelve`: concrete positive and
   negative witnesses
+
+## References
+
+* Yuchen Ding, *On three problems of Y.--G. Chen*, arXiv:2208.05774 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

@@ -46,6 +46,11 @@ and `(G₂, ρ₂)` along a finite family `ι` of pairs of degree-4 faces:
   `SimpleGraph.rotationGenus_faceGluedRotation`,
   `SimpleGraph.rotationFaceDegree_faceGluedRotation_eq_four`,
   `SimpleGraph.graphGenus_faceGluedGraph_le`.
+
+## References
+
+* Christian Millichap, Fabian Salinas, *Embedding Grid Graphs on Surfaces*, arXiv:2104.12270
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -316,7 +321,7 @@ private lemma mem_facePow_iff_rotationFaceOf {V : Type*} [Fintype V] [DecidableE
     rotationFaceOf G ρ x = rotationFaceOf G ρ d ↔
       ∃ k : Fin 4, (rotationFacePerm G ρ ^ k.val) d = x := by
   refine ⟨fun hx ↦ ⟨Fin.cast hdeg ((faceCycleEquiv G ρ d).symm ⟨x, hx⟩), ?_⟩,
-    fun ⟨k, hk⟩ ↦ hk ▸ (faceCycleEquiv G ρ d (Fin.cast hdeg.symm k)).2⟩
+    fun ⟨k, hk⟩ ↦ hk ▸ (faceCycleEquiv G ρ d (Fin.cast hdeg.symm k)).property⟩
   have hv := congrArg Subtype.val ((faceCycleEquiv G ρ d).apply_symm_apply ⟨x, hx⟩)
   rw [faceCycleEquiv_apply] at hv; exact hv
 
@@ -893,8 +898,8 @@ private lemma faceGluedSumFacePerm_sameCycle_iff
   let rep : {f : RotationFace G₁ ρ₁ // f ∉ Set.range (fun t ↦ rotationFaceOf G₁ ρ₁ (a t))} ⊕
       {f : RotationFace G₂ ρ₂ // f ∉ Set.range (fun t ↦ rotationFaceOf G₂ ρ₂ (b t))} ⊕
       (ι × Fin 4) → G₁.Dart ⊕ G₂.Dart ⊕ (ι × Fin 4) ⊕ (ι × Fin 4)
-    | .inl f => Sum.inl (rotationFaceOf_surjective G₁ ρ₁ f.1).choose
-    | .inr (.inl g) => Sum.inr (Sum.inl (rotationFaceOf_surjective G₂ ρ₂ g.1).choose)
+    | .inl f => Sum.inl (rotationFaceOf_surjective G₁ ρ₁ f.val).choose
+    | .inr (.inl g) => Sum.inr (Sum.inl (rotationFaceOf_surjective G₂ ρ₂ g.val).choose)
     | .inr (.inr (t, k)) => Sum.inl ((rotationFacePerm G₁ ρ₁ ^ k.val) (a t))
   have hrep_sc : ∀ s, φS.SameCycle (rep (cls s)) s := fun s ↦ by
     rcases s with x | y | ⟨t, k⟩ | ⟨t, k⟩
@@ -1175,10 +1180,10 @@ theorem rotationFaceDegree_faceGluedRotation_inl [Fintype ι]
     (f₁ : {f : RotationFace G₁ ρ₁ // f ∉ Set.range (fun t ↦ rotationFaceOf G₁ ρ₁ (a t))}) :
     rotationFaceDegree _ (faceGluedRotation ρ₁ ρ₂ a b ha4 hb4 ha_inj hb_inj hbridge_inj)
       ((faceGluedRotationFaceEquiv ρ₁ ρ₂ a b ha4 hb4 ha_inj hb_inj hbridge_inj).symm
-        (.inl f₁)) = rotationFaceDegree G₁ ρ₁ f₁.1 := by
-  obtain ⟨x, hx_eq⟩ := rotationFaceOf_surjective G₁ ρ₁ f₁.1
+        (.inl f₁)) = rotationFaceDegree G₁ ρ₁ f₁.val := by
+  obtain ⟨x, hx_eq⟩ := rotationFaceOf_surjective G₁ ρ₁ f₁.val
   have hx : rotationFaceOf G₁ ρ₁ x ∉ Set.range (fun t ↦ rotationFaceOf G₁ ρ₁ (a t)) :=
-    hx_eq.symm ▸ f₁.2
+    hx_eq.symm ▸ f₁.property
   have hf : (faceGluedRotationFaceEquiv ρ₁ ρ₂ a b ha4 hb4 ha_inj hb_inj hbridge_inj).symm
       (.inl f₁) = rotationFaceOf _ _ (faceGluedDartInl G₁ G₂ _ _ x) :=
     (Equiv.symm_apply_eq _).mpr ((faceGluedRotationFaceEquiv_inl ρ₁ ρ₂ a b ha4 hb4 ha_inj
@@ -1205,10 +1210,10 @@ theorem rotationFaceDegree_faceGluedRotation_inr [Fintype ι]
     (f₂ : {g : RotationFace G₂ ρ₂ // g ∉ Set.range (fun t ↦ rotationFaceOf G₂ ρ₂ (b t))}) :
     rotationFaceDegree _ (faceGluedRotation ρ₁ ρ₂ a b ha4 hb4 ha_inj hb_inj hbridge_inj)
       ((faceGluedRotationFaceEquiv ρ₁ ρ₂ a b ha4 hb4 ha_inj hb_inj hbridge_inj).symm
-        (.inr (.inl f₂))) = rotationFaceDegree G₂ ρ₂ f₂.1 := by
-  obtain ⟨y, hy_eq⟩ := rotationFaceOf_surjective G₂ ρ₂ f₂.1
+        (.inr (.inl f₂))) = rotationFaceDegree G₂ ρ₂ f₂.val := by
+  obtain ⟨y, hy_eq⟩ := rotationFaceOf_surjective G₂ ρ₂ f₂.val
   have hy : rotationFaceOf G₂ ρ₂ y ∉ Set.range (fun t ↦ rotationFaceOf G₂ ρ₂ (b t)) :=
-    hy_eq.symm ▸ f₂.2
+    hy_eq.symm ▸ f₂.property
   have hf : (faceGluedRotationFaceEquiv ρ₁ ρ₂ a b ha4 hb4 ha_inj hb_inj hbridge_inj).symm
       (.inr (.inl f₂)) = rotationFaceOf _ _ (faceGluedDartInr G₁ G₂ _ _ y) :=
     (Equiv.symm_apply_eq _).mpr ((faceGluedRotationFaceEquiv_inr ρ₁ ρ₂ a b ha4 hb4 ha_inj
@@ -1355,9 +1360,9 @@ theorem rotationFaceDegree_faceGluedRotation_eq_four [Fintype ι]
   rw [← eF.symm_apply_apply f]
   rcases eF f with f₁ | f₂ | ⟨t, k⟩
   · exact (rotationFaceDegree_faceGluedRotation_inl ρ₁ ρ₂ a b ha4 hb4 ha_inj hb_inj
-      hbridge_inj f₁).trans (hdeg₁ f₁.1)
+      hbridge_inj f₁).trans (hdeg₁ f₁.val)
   · exact (rotationFaceDegree_faceGluedRotation_inr ρ₁ ρ₂ a b ha4 hb4 ha_inj hb_inj
-      hbridge_inj f₂).trans (hdeg₂ f₂.1)
+      hbridge_inj f₂).trans (hdeg₂ f₂.val)
   · exact rotationFaceDegree_faceGluedRotation_tube ρ₁ ρ₂ a b ha4 hb4 ha_inj hb_inj hbridge_inj t k
 
 end GluingFaceProps

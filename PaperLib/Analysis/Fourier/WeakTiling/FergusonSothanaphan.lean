@@ -43,6 +43,11 @@ counterexample from $d = 4$ to all $d \ge 4$.
 * `ZMod.not_isSquare_two_zmodThree`, `ZMod.fergusonSothanaphanSet_zmodThree_witness`,
   `ZMod.not_isCharSpectrum_fergusonSothanaphanSet_zmodThree_one`: concrete `ZMod 3` witnesses
   with non-square $\beta = 2$ and sharpness failure at the square $\beta = 1$.
+
+## References
+
+* Gergely Kiss, Dávid Matolcsi, Máté Matolcsi, Gábor Somlai, *Tiling and weak tiling in
+  $(\mathbb{Z}_p)^d$*, arXiv:2212.05513 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -507,7 +512,7 @@ theorem isWeakPdTile_fergusonSothanaphanSet {p : ℕ} [Fact p.Prime] (hp : p ≠
     {β : ZMod p} (hβ : ¬ IsSquare β) :
     (fergusonSothanaphanSet β).IsWeakPdTile := by
   have hne : (fergusonSothanaphanSet β).Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro h0
     have hcard := card_fergusonSothanaphanSet β
     rw [h0, Finset.card_empty] at hcard

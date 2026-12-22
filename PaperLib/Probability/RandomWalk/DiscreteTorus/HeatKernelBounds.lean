@@ -44,6 +44,11 @@ All declarations are proved under standard Lean axioms.
   `ProbabilityTheory.not_exists_torusDirichletForm_heatKernelMatrix_le_two`.
 * `ProbabilityTheory.half_mul_exp_le_tvDistVec_heatKernelMatrix`,
   `ProbabilityTheory.exists_finset_heatKernelMatrix_sub_torusUniform_ge`.
+
+## References
+
+* Federico Sau, *Concentration and local smoothness of the averaging process*, arXiv:2311.14176
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -248,7 +253,7 @@ private lemma torusDoubleSrw1D_zero_le_const_div (N : ℕ) [NeZero N] {t : ℝ} 
                 nlinarith [mul_le_mul_of_nonneg_left ht_div (sq_nonneg (j : ℝ))]
               _ = 2 * (8 * (j : ℝ) ^ 2 / (N : ℝ) ^ 2) * t := by ring
               _ ≤ 2 * torusEigenvalue1D N j * t := mul_le_mul_of_nonneg_right (by linarith) ht
-            rw [← Real.exp_nat_mul]; exact Real.exp_le_exp.mpr (by linarith)
+            rw [← Real.exp_natCast_mul]; exact Real.exp_le_exp.mpr (by linarith)
         _ ≤ ∑ j ∈ Finset.range (N / 2 + 1), Real.exp (-4) ^ j :=
             Finset.sum_le_sum_of_subset_of_nonneg hsub fun j _ _ ↦ pow_nonneg hexp4_nn j
         _ ≤ 1 / (1 - Real.exp (-4)) := sum_pow_le_one_div hexp4_nn hexp4_lt _
@@ -269,7 +274,7 @@ private lemma torusDoubleSrw1D_zero_le_const_div (N : ℕ) [NeZero N] {t : ℝ} 
         have hstep := sum_Icc_bucket_le (M := N / 2) hB_ge1 (g := fun k ↦ Real.exp (-4) ^ k)
           (h := fun j ↦ Real.exp (-2 * torusEigenvalue1D N j * t))
           (fun k ↦ pow_nonneg hexp4_nn k) fun j hj ↦ by
-            rw [← Real.exp_nat_mul]
+            rw [← Real.exp_natCast_mul]
             exact Real.exp_le_exp.mpr (by linarith [hB_exp j hj])
         exact hstep.trans (mul_le_mul hB_le (sum_pow_le_one_div hexp4_nn hexp4_lt _)
           (Finset.sum_nonneg fun k _ ↦ pow_nonneg hexp4_nn k) (by positivity))
@@ -534,14 +539,14 @@ private lemma torusDoubleSrw1D_zero_sub_one_le_div_cube {N : ℕ} (hN : 2 ≤ N)
       have hsq_exp : ((k : ℝ) + 1) ^ 2 ≤ Real.exp (2 * (k : ℝ)) := calc
         ((k : ℝ) + 1) ^ 2 ≤ Real.exp (k : ℝ) ^ 2 :=
           pow_le_pow_left₀ (by positivity) (Real.add_one_le_exp (k : ℝ)) 2
-        _ = Real.exp (2 * (k : ℝ)) := by rw [← Real.exp_nat_mul]; push_cast; ring
+        _ = Real.exp (2 * (k : ℝ)) := by rw [← Real.exp_natCast_mul]; push_cast; ring
       have hprod_exp : ((k : ℝ) + 1) ^ 2 * Real.exp (-2 * torusEigenvalue1D N j * t) ≤
           Real.exp (-2) ^ k := calc
         ((k : ℝ) + 1) ^ 2 * Real.exp (-2 * torusEigenvalue1D N j * t)
           ≤ Real.exp (2 * (k : ℝ)) * Real.exp (-4 * (k : ℝ)) :=
             mul_le_mul hsq_exp (Real.exp_le_exp.mpr (by linarith [hB_exp j hj]))
               (Real.exp_nonneg _) (Real.exp_nonneg _)
-        _ = Real.exp (-2) ^ k := by rw [← Real.exp_add, ← Real.exp_nat_mul]; congr 1; ring
+        _ = Real.exp (-2) ^ k := by rw [← Real.exp_add, ← Real.exp_natCast_mul]; congr 1; ring
       calc
         torusEigenvalue1D N j * Real.exp (-2 * torusEigenvalue1D N j * t)
           ≤ ((2 * Real.pi ^ 2 / s ^ 2) * ((k : ℝ) + 1) ^ 2) *

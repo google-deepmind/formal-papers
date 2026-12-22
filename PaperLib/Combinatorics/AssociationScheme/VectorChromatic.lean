@@ -58,6 +58,11 @@ semidefinite conic duality with the Lovász $\vartheta$-function and Schrijver's
   `SimpleGraph.vectorChromaticNumber_le_lovaszTheta_compl`,
   `SimpleGraph.vectorChromaticNumber_eq_max_schrijverTheta_compl`,
   `SimpleGraph.vectorChromaticNumber_eq_schrijverTheta_compl`: Karger–Motwani–Sudan conic duality.
+
+## References
+
+* Felix Huber, *Lovász theta and Shearer lower bounds on Quantum Max Cut*, arXiv:2512.20326
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1119,7 +1124,7 @@ theorem exists_isVectorColoring_max_schrijverTheta_compl (G : SimpleGraph V) :
   let allOnesSymm : Matrix.SymmFrobenius V :=
     Matrix.SymmFrobenius.ofIsSymm allOnesMat (isSymm_allOnes V)
   let Qlin : Matrix.SymmFrobenius V →ₗ[ℝ] EuclideanSpace ℝ EdgeIdx :=
-    { toFun := fun X ↦ WithLp.toLp 2 fun p : EdgeIdx ↦ X.toMatrix p.1.1 p.1.2
+    { toFun := fun X ↦ WithLp.toLp 2 fun p : EdgeIdx ↦ X.toMatrix p.val.1 p.val.2
       map_add' := fun X Y ↦ PiLp.ext fun p ↦ by simp
       map_smul' := fun r X ↦ PiLp.ext fun p ↦ by simp }
   let Q : Matrix.SymmFrobenius V →L[ℝ] EuclideanSpace ℝ EdgeIdx := Qlin.toContinuousLinearMap
@@ -1142,14 +1147,14 @@ theorem exists_isVectorColoring_max_schrijverTheta_compl (G : SimpleGraph V) :
   let c : WithLp 2 (Matrix.SymmFrobenius V × EuclideanSpace ℝ EdgeIdx) :=
     WithLp.toLp 2 (-allOnesSymm, 0)
   let liftEdge : EuclideanSpace ℝ EdgeIdx → Matrix.SymmFrobenius V := fun z ↦
-    ∑ p : EdgeIdx, (z.ofLp p / 2) • Matrix.SymmFrobenius.symmSingle p.1.1 p.1.2
+    ∑ p : EdgeIdx, (z.ofLp p / 2) • Matrix.SymmFrobenius.symmSingle p.val.1 p.val.2
   have hinner_Q : ∀ (z : EuclideanSpace ℝ EdgeIdx) (X : Matrix.SymmFrobenius V),
       inner ℝ z (Q X) = inner ℝ (liftEdge z) X := fun z X ↦ by
     rw [PiLp.inner_apply, sum_inner]
     refine Finset.sum_congr rfl fun p _ ↦ ?_
     rw [RCLike.inner_apply, conj_trivial, real_inner_smul_left,
-      Matrix.SymmFrobenius.inner_symmSingle_left_of_ne (G.ne_of_adj p.2)]
-    change X.toMatrix p.1.1 p.1.2 * z.ofLp p = z.ofLp p / 2 * (2 * X.toMatrix p.1.1 p.1.2)
+      Matrix.SymmFrobenius.inner_symmSingle_left_of_ne (G.ne_of_adj p.property)]
+    change X.toMatrix p.val.1 p.val.2 * z.ofLp p = z.ofLp p / 2 * (2 * X.toMatrix p.val.1 p.val.2)
     ring
   have hadj : ∀ y : WithLp 2 (ℝ × WithLp 2 (Matrix.SymmFrobenius V × EuclideanSpace ℝ EdgeIdx)),
       A.adjoint y = WithLp.toLp 2
@@ -1206,7 +1211,7 @@ theorem exists_isVectorColoring_max_schrijverTheta_compl (G : SimpleGraph V) :
       have hX_mem : X ∈ K.primalFeasible A b := by
         refine ⟨⟨ProperCone.mem_psdCone_iff.mpr (hX₁_mat ▸ hB_psd),
           ProperCone.mem_nonnegOrthant_iff.mpr fun p ↦ ?_⟩, ?_⟩
-        · change 0 ≤ X₁.toMatrix p.1.1 p.1.2; rw [hX₁_mat]; exact hB_nonneg p.1.1 p.1.2
+        · change 0 ≤ X₁.toMatrix p.val.1 p.val.2; rw [hX₁_mat]; exact hB_nonneg p.val.1 p.val.2
         · refine (WithLp.equiv 2 _).injective (Prod.ext ?_
             ((WithLp.equiv 2 _).injective (Prod.ext (Matrix.SymmFrobenius.ext fun u v ↦ ?_)
               (sub_self (Q X₁)))))
@@ -1239,10 +1244,11 @@ theorem exists_isVectorColoring_max_schrijverTheta_compl (G : SimpleGraph V) :
       refine ⟨?_, fun p ↦ ?_⟩
       · change X₁.toMatrix.PosDef; rw [hX₁_mat]
         exact (posDef_one_add_inv_two_card_smul_adjMatrix G).smul (inv_pos.mpr hn_pos)
-      · change 0 < X₁.toMatrix p.1.1 p.1.2; rw [hX₁_mat]
-        have hadj_one : G.adjMatrix ℝ p.1.1 p.1.2 = 1 := by
-          simp [SimpleGraph.adjMatrix_apply, p.2]
-        simp only [B₀, Matrix.smul_apply, Matrix.add_apply, Matrix.one_apply_ne (G.ne_of_adj p.2),
+      · change 0 < X₁.toMatrix p.val.1 p.val.2; rw [hX₁_mat]
+        have hadj_one : G.adjMatrix ℝ p.val.1 p.val.2 = 1 := by
+          simp [SimpleGraph.adjMatrix_apply, p.property]
+        simp only [B₀, Matrix.smul_apply, Matrix.add_apply, Matrix.one_apply_ne
+            (G.ne_of_adj p.property),
           hadj_one, smul_eq_mul, mul_one, zero_add]
         exact mul_pos (inv_pos.mpr hn_pos) (inv_pos.mpr (by positivity))
     · refine (WithLp.equiv 2 _).injective (Prod.ext ?_
@@ -1300,8 +1306,8 @@ theorem exists_isVectorColoring_max_schrijverTheta_compl (G : SimpleGraph V) :
     have hZvv : (liftEdge y.ofLp.2.ofLp.2).toMatrix v v = 0 := by
       simp only [liftEdge, map_sum, map_smul, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul]
       refine Finset.sum_eq_zero fun p _ ↦ ?_
-      have hne_p : p.1.1 ≠ p.1.2 := G.ne_of_adj p.2
-      have h0 : (Matrix.SymmFrobenius.symmSingle p.1.1 p.1.2).toMatrix v v = 0 := by
+      have hne_p : p.val.1 ≠ p.val.2 := G.ne_of_adj p.property
+      have h0 : (Matrix.SymmFrobenius.symmSingle p.val.1 p.val.2).toMatrix v v = 0 := by
         rw [Matrix.SymmFrobenius.toMatrix_symmSingle_apply]
         split_ifs with h
         · rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩

@@ -52,6 +52,11 @@ and Mathlib's `DyckWord`:
   `PaperLib.PlanarMatching.val_zero_eq_two_mul_firstArcEquiv_fst`,
   `PaperLib.PlanarMatching.firstArcEquiv_symm_eq_cast_nest_append`: Catalan first-arc decomposition
   of `PlanarMatching (2 * (n + 1))`.
+
+## References
+
+* Célia Biane, Greg Hampikian, Sergey Kirgizov, Khaydar Nurligareev, *Endhered patterns in
+  matchings and RNA*, arXiv:2404.18802 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -350,37 +355,37 @@ theorem cast_append_assoc {k l m : ℕ} (x : PlanarMatching k) (y : PlanarMatchi
 the first return index `x.toDyckWord.firstReturn` of its Dyck word equals the partner
 `(x.1.val 0 : ℕ)` of the initial boundary point `0`. -/
 theorem firstReturn_toDyckWord {k : ℕ} (x : PlanarMatching (k + 2)) :
-    x.toDyckWord.firstReturn = (x.1.val 0 : ℕ) := by
+    x.toDyckWord.firstReturn = (x.val.val 0 : ℕ) := by
   have hp : x.toDyckWord ≠ 0 := by
     intro h0
     have hlen := congrArg List.length (DyckWord.toList_eq_nil.mpr h0)
     rw [toList_toDyckWord, List.length_ofFn, List.length_nil] at hlen
     omega
-  have ha0 : (0 : Fin (k + 2)) < x.1.val 0 :=
-    (Fin.zero_le _).lt_of_ne (x.1.apply_ne 0).symm
+  have ha0 : (0 : Fin (k + 2)) < x.val.val 0 :=
+    (Fin.zero_le _).lt_of_ne (x.val.apply_ne 0).symm
   refine le_antisymm ?_ ?_
   · by_contra! hlt
     have hstrict := DyckWord.count_D_lt_count_U_of_lt_firstReturn hlt
     rw [toList_toDyckWord, List.count_take_ofFn, List.count_take_ofFn] at hstrict
     refine hstrict.ne ?_
-    refine card_nbij' x.1.val x.1.val (fun a ha ↦ ?_) (fun a ha ↦ ?_)
-      (fun a _ ↦ x.1.apply_apply a) (fun a _ ↦ x.1.apply_apply a)
+    refine card_nbij' x.val.val x.val.val (fun a ha ↦ ?_) (fun a ha ↦ ?_)
+      (fun a _ ↦ x.val.apply_apply a) (fun a _ ↦ x.val.apply_apply a)
     · simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq, dyckStep_eq_D_iff,
-        dyckStep_eq_U_iff, x.1.apply_apply] at ha ⊢
+        dyckStep_eq_U_iff, x.val.apply_apply] at ha ⊢
       exact ⟨lt_trans (Fin.lt_def.mp ha.2) ha.1, ha.2⟩
     · simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq, dyckStep_eq_U_iff,
-        dyckStep_eq_D_iff, x.1.apply_apply] at ha ⊢
+        dyckStep_eq_D_iff, x.val.apply_apply] at ha ⊢
       refine ⟨?_, ha.2⟩
       rcases eq_or_lt_of_le (Fin.zero_le a) with rfl | h0a
       · omega
-      · have hale : a ≤ x.1.val 0 := Fin.le_def.mpr (by omega)
+      · have hale : a ≤ x.val.val 0 := Fin.le_def.mpr (by omega)
         rcases eq_or_lt_of_le hale with hax | hax
         · exfalso
           have hcontra : a < (0 : Fin (k + 2)) := by
-            simpa only [hax, x.1.apply_apply] using ha.2
+            simpa only [hax, x.val.apply_apply] using ha.2
           exact (Fin.not_lt_zero a) hcontra
         · have hmem := x.val_apply_mem_Ioo h0a hax
-          have hupper : (x.1.val a : ℕ) < (x.1.val 0 : ℕ) := Fin.lt_def.mp hmem.2
+          have hupper : (x.val.val a : ℕ) < (x.val.val 0 : ℕ) := Fin.lt_def.mp hmem.2
           omega
   · by_contra! hlt
     set j := x.toDyckWord.firstReturn
@@ -391,21 +396,21 @@ theorem firstReturn_toDyckWord {k : ℕ} (x : PlanarMatching (k + 2)) :
     have h0mem : (0 : Fin (k + 2)) ∈ SU := by
       simp only [SU, mem_filter, mem_univ, true_and, Fin.val_zero, dyckStep_eq_U_iff]
       exact ⟨Nat.succ_pos j, ha0⟩
-    have hsub : SD.image x.1.val ⊆ SU.erase 0 := by
+    have hsub : SD.image x.val.val ⊆ SU.erase 0 := by
       intro b hb
       rcases mem_image.mp hb with ⟨a, ha, rfl⟩
       simp only [SD, mem_filter, mem_univ, true_and, dyckStep_eq_D_iff] at ha
       refine mem_erase.mpr ⟨?_, ?_⟩
       · intro h0
-        have ha_eq : a = x.1.val 0 := by
-          rw [← h0, x.1.apply_apply]
-        have _hlt' : (x.1.val 0 : ℕ) < j + 1 := ha_eq ▸ ha.1
+        have ha_eq : a = x.val.val 0 := by
+          rw [← h0, x.val.apply_apply]
+        have _hlt' : (x.val.val 0 : ℕ) < j + 1 := ha_eq ▸ ha.1
         omega
-      · simp only [SU, mem_filter, mem_univ, true_and, dyckStep_eq_U_iff, x.1.apply_apply]
+      · simp only [SU, mem_filter, mem_univ, true_and, dyckStep_eq_U_iff, x.val.apply_apply]
         exact ⟨lt_trans (Fin.lt_def.mp ha.2) ha.1, ha.2⟩
     have hcard_lt : #SD < #SU := by
       calc
-        #SD = #(SD.image x.1.val) := (card_image_of_injective SD x.1.val.injective).symm
+        #SD = #(SD.image x.val.val) := (card_image_of_injective SD x.val.val.injective).symm
         _ ≤ #(SU.erase 0) := card_le_card hsub
         _ < #SU := card_erase_lt_of_mem h0mem
     exact hcard_lt.ne heq.symm
@@ -413,7 +418,7 @@ theorem firstReturn_toDyckWord {k : ℕ} (x : PlanarMatching (k + 2)) :
 /-- The Dyck word of a planar matching `x` on `k + 2` points is nested (`DyckWord.IsNested`) if
 and only if `0` is matched with the last boundary point `Fin.last (k + 1)`. -/
 theorem isNested_toDyckWord_iff {k : ℕ} (x : PlanarMatching (k + 2)) :
-    x.toDyckWord.IsNested ↔ x.1.val 0 = Fin.last (k + 1) := by
+    x.toDyckWord.IsNested ↔ x.val.val 0 = Fin.last (k + 1) := by
   rw [PaperLib.DyckWord.isNested_iff_firstReturn_add_one_eq_length, firstReturn_toDyckWord,
     toList_toDyckWord, List.length_ofFn, Fin.ext_iff, Fin.val_last]
   omega
@@ -524,7 +529,7 @@ theorem coe_firstArcEquiv_fst (n : ℕ) (x : PlanarMatching (2 * (n + 1))) :
 /-- Under `firstArcEquiv`, the partner of `0` in `x` is `2 * i + 1`, where
 `i = (firstArcEquiv n x).1` is the number of arcs enclosed by `{0, x 0}`. -/
 theorem val_zero_eq_two_mul_firstArcEquiv_fst (n : ℕ) (x : PlanarMatching (2 * (n + 1))) :
-    (x.1.val 0 : ℕ) = 2 * ((firstArcEquiv n x).1 : ℕ) + 1 := by
+    (x.val.val 0 : ℕ) = 2 * ((firstArcEquiv n x).1 : ℕ) + 1 := by
   have hx := toDyckWord_ne_zero_of_succ x
   rw [← firstReturn_toDyckWord x, ← DyckWord.nest_insidePart_add_outsidePart hx,
     DyckWord.firstReturn_add, ite_eq_right DyckWord.nest_ne_zero, DyckWord.firstReturn_nest,

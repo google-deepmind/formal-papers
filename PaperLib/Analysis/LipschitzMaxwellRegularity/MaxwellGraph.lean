@@ -460,16 +460,16 @@ theorem isClosed_curlEpsDivH0Submodule {Ω : Set Euclid3} (hbdd : Bornology.IsBo
   have heq : (curlEpsDivH0Submodule hbdd hε : Set (CurlEpsDivAmbient Ω)) =
       (⋂ Φ : {Φ : Euclid3 → Vec3C // ContDiff ℝ ∞ Φ},
         {T : CurlEpsDivAmbient Ω |
-          ∫ x in Ω, ⟪(T.ofLp.1 0) x, classicalCurlVec3C Φ.1 x⟫_ℂ =
-            ∫ x in Ω, ⟪(T.ofLp.1 1) x, Φ.1 x⟫_ℂ}) ∩
+          ∫ x in Ω, ⟪(T.ofLp.1 0) x, classicalCurlVec3C Φ.val x⟫_ℂ =
+            ∫ x in Ω, ⟪(T.ofLp.1 1) x, Φ.val x⟫_ℂ}) ∩
       (⋂ ψ : {ψ : Euclid3 → ℂ // IsSmoothCompactComplexTestOn Ω ψ},
         {T : CurlEpsDivAmbient Ω |
-          ∫ x in Ω, ⟪(ε x : ℂ) • (T.ofLp.1 0) x, classicalGradScalar3C ψ.1 x⟫_ℂ =
-            -∫ x in Ω, star (T.ofLp.2 x) * ψ.1 x}) := by
+          ∫ x in Ω, ⟪(ε x : ℂ) • (T.ofLp.1 0) x, classicalGradScalar3C ψ.val x⟫_ℂ =
+            -∫ x in Ω, star (T.ofLp.2 x) * ψ.val x}) := by
     ext T
     simp only [SetLike.mem_coe, mem_curlEpsDivH0Submodule_iff, mem_inter_iff, mem_iInter,
       mem_ofPred_eq, memH0CurlOn_iff, hasWeakEpsDivOn_iff]
-    exact ⟨fun ⟨hc, hd⟩ ↦ ⟨fun Φ ↦ hc.2.2 Φ.1 Φ.2, fun ψ ↦ hd.2.2 ψ.1 ψ.2⟩,
+    exact ⟨fun ⟨hc, hd⟩ ↦ ⟨fun Φ ↦ hc.2.2 Φ.val Φ.property, fun ψ ↦ hd.2.2 ψ.val ψ.property⟩,
       fun ⟨hc, hd⟩ ↦ ⟨⟨Lp.memLp _, Lp.memLp _, fun Φ hΦ ↦ hc ⟨Φ, hΦ⟩⟩,
         ⟨locallyIntegrableOn_of_locallyIntegrable_restrict
           ((memLp_eps_smul hε (Lp.memLp (T.ofLp.1 0))).locallyIntegrable one_le_two),
@@ -487,30 +487,30 @@ theorem isClosed_curlEpsDivH0Submodule {Ω : Set Euclid3} (hbdd : Bornology.IsBo
   have hc_w : Continuous (fun T : CurlEpsDivAmbient Ω ↦ T.ofLp.1 1) :=
     (PiLp.continuous_apply 2 _ 1).comp hc_fst
   refine IsClosed.inter (isClosed_iInter fun Φ ↦ ?_) (isClosed_iInter fun ψ ↦ ?_)
-  · obtain ⟨hmΦ, hmc⟩ := memLp_contDiff_on_bounded hbdd Φ.2
+  · obtain ⟨hmΦ, hmc⟩ := memLp_contDiff_on_bounded hbdd Φ.property
     have h1 : (fun T : CurlEpsDivAmbient Ω ↦
-        ∫ x in Ω, ⟪(T.ofLp.1 0) x, classicalCurlVec3C Φ.1 x⟫_ℂ) =
+        ∫ x in Ω, ⟪(T.ofLp.1 0) x, classicalCurlVec3C Φ.val x⟫_ℂ) =
         fun T ↦ ⟪T.ofLp.1 0, hmc.toLp _⟫_ℂ := funext fun T ↦ (l2_inner_toLp (T.ofLp.1 0) hmc).symm
-    have h2 : (fun T : CurlEpsDivAmbient Ω ↦ ∫ x in Ω, ⟪(T.ofLp.1 1) x, Φ.1 x⟫_ℂ) =
+    have h2 : (fun T : CurlEpsDivAmbient Ω ↦ ∫ x in Ω, ⟪(T.ofLp.1 1) x, Φ.val x⟫_ℂ) =
         fun T ↦ ⟪T.ofLp.1 1, hmΦ.toLp _⟫_ℂ := funext fun T ↦ (l2_inner_toLp (T.ofLp.1 1) hmΦ).symm
     change IsClosed {T : CurlEpsDivAmbient Ω |
-      (fun T : CurlEpsDivAmbient Ω ↦ ∫ x in Ω, ⟪(T.ofLp.1 0) x, classicalCurlVec3C Φ.1 x⟫_ℂ) T =
-      (fun T : CurlEpsDivAmbient Ω ↦ ∫ x in Ω, ⟪(T.ofLp.1 1) x, Φ.1 x⟫_ℂ) T}
+      (fun T : CurlEpsDivAmbient Ω ↦ ∫ x in Ω, ⟪(T.ofLp.1 0) x, classicalCurlVec3C Φ.val x⟫_ℂ) T =
+      (fun T : CurlEpsDivAmbient Ω ↦ ∫ x in Ω, ⟪(T.ofLp.1 1) x, Φ.val x⟫_ℂ) T}
     rw [h1, h2]
     exact isClosed_eq (hc_u.inner continuous_const) (hc_w.inner continuous_const)
-  · have hmψ := memLp_of_isSmoothCompactComplexTestOn ψ.2
-    have hmg := memLp_classicalGradScalar3C_of_isSmoothCompactComplexTestOn ψ.2
+  · have hmψ := memLp_of_isSmoothCompactComplexTestOn ψ.property
+    have hmg := memLp_classicalGradScalar3C_of_isSmoothCompactComplexTestOn ψ.property
     have h1 : (fun T : CurlEpsDivAmbient Ω ↦
-        ∫ x in Ω, ⟪(ε x : ℂ) • (T.ofLp.1 0) x, classicalGradScalar3C ψ.1 x⟫_ℂ) =
+        ∫ x in Ω, ⟪(ε x : ℂ) • (T.ofLp.1 0) x, classicalGradScalar3C ψ.val x⟫_ℂ) =
         fun T ↦ ⟪epsMulL2CLM hε (T.ofLp.1 0), hmg.toLp _⟫_ℂ :=
       funext fun T ↦ eq_L2_inner_eps_smul hε (T.ofLp.1 0) hmg
-    have h2 : (fun T : CurlEpsDivAmbient Ω ↦ -∫ x in Ω, star (T.ofLp.2 x) * ψ.1 x) =
-        fun T ↦ -⟪T.ofLp.2, hmψ.toLp ψ.1⟫_ℂ :=
+    have h2 : (fun T : CurlEpsDivAmbient Ω ↦ -∫ x in Ω, star (T.ofLp.2 x) * ψ.val x) =
+        fun T ↦ -⟪T.ofLp.2, hmψ.toLp ψ.val⟫_ℂ :=
       funext fun T ↦ congrArg Neg.neg (integral_conj_mul_eq_L2_inner T.ofLp.2 hmψ)
     change IsClosed {T : CurlEpsDivAmbient Ω |
       (fun T : CurlEpsDivAmbient Ω ↦
-        ∫ x in Ω, ⟪(ε x : ℂ) • (T.ofLp.1 0) x, classicalGradScalar3C ψ.1 x⟫_ℂ) T =
-      (fun T : CurlEpsDivAmbient Ω ↦ -∫ x in Ω, star (T.ofLp.2 x) * ψ.1 x) T}
+        ∫ x in Ω, ⟪(ε x : ℂ) • (T.ofLp.1 0) x, classicalGradScalar3C ψ.val x⟫_ℂ) T =
+      (fun T : CurlEpsDivAmbient Ω ↦ -∫ x in Ω, star (T.ofLp.2 x) * ψ.val x) T}
     rw [h1, h2]
     exact isClosed_eq (((epsMulL2CLM hε).continuous.comp hc_u).inner continuous_const)
       ((hc_snd.inner continuous_const).neg)
@@ -537,13 +537,13 @@ lemma curlEpsDivToL2CLM_def {Ω : Set Euclid3} (hbdd : Bornology.IsBounded Ω)
     {ε : Euclid3 → ℝ} (hε : MemLp (fun x ↦ (ε x : ℂ)) ∞ (volume.restrict Ω)) :
     (curlEpsDivToL2CLM hbdd hε :
         curlEpsDivH0Submodule hbdd hε → Lp Vec3C 2 (volume.restrict Ω)) =
-      fun T ↦ T.1.ofLp.1 0 := rfl
+      fun T ↦ T.val.ofLp.1 0 := rfl
 
 /-- Pointwise evaluation of `curlEpsDivToL2CLM`. -/
 @[simp, grind =] lemma curlEpsDivToL2CLM_apply {Ω : Set Euclid3} (hbdd : Bornology.IsBounded Ω)
     {ε : Euclid3 → ℝ} (hε : MemLp (fun x ↦ (ε x : ℂ)) ∞ (volume.restrict Ω))
     (T : curlEpsDivH0Submodule hbdd hε) :
-    curlEpsDivToL2CLM hbdd hε T = T.1.ofLp.1 0 := rfl
+    curlEpsDivToL2CLM hbdd hε T = T.val.ofLp.1 0 := rfl
 
 /-- Norm-closedness of `curlEpsDivH0CompactSubmodule` in `CurlEpsDivAmbient Ω` on any subset
 $\Omega \subseteq \mathbb{R}^3$. -/
@@ -553,16 +553,17 @@ theorem isClosed_curlEpsDivH0CompactSubmodule {Ω : Set Euclid3} {ε : Euclid3 �
   have heq : (curlEpsDivH0CompactSubmodule hε : Set (CurlEpsDivAmbient Ω)) =
       (⋂ Φ : {Φ : Euclid3 → Vec3C // ContDiff ℝ ∞ Φ ∧ HasCompactSupport Φ},
         {T : CurlEpsDivAmbient Ω |
-          ∫ x in Ω, ⟪(T.ofLp.1 0) x, classicalCurlVec3C Φ.1 x⟫_ℂ =
-            ∫ x in Ω, ⟪(T.ofLp.1 1) x, Φ.1 x⟫_ℂ}) ∩
+          ∫ x in Ω, ⟪(T.ofLp.1 0) x, classicalCurlVec3C Φ.val x⟫_ℂ =
+            ∫ x in Ω, ⟪(T.ofLp.1 1) x, Φ.val x⟫_ℂ}) ∩
       (⋂ ψ : {ψ : Euclid3 → ℂ // IsSmoothCompactComplexTestOn Ω ψ},
         {T : CurlEpsDivAmbient Ω |
-          ∫ x in Ω, ⟪(ε x : ℂ) • (T.ofLp.1 0) x, classicalGradScalar3C ψ.1 x⟫_ℂ =
-            -∫ x in Ω, star (T.ofLp.2 x) * ψ.1 x}) := by
+          ∫ x in Ω, ⟪(ε x : ℂ) • (T.ofLp.1 0) x, classicalGradScalar3C ψ.val x⟫_ℂ =
+            -∫ x in Ω, star (T.ofLp.2 x) * ψ.val x}) := by
     ext T
     simp only [SetLike.mem_coe, mem_curlEpsDivH0CompactSubmodule_iff, mem_inter_iff, mem_iInter,
       mem_ofPred_eq, memH0CurlCompactOn_iff, hasWeakEpsDivOn_iff]
-    exact ⟨fun ⟨hc, hd⟩ ↦ ⟨fun Φ ↦ hc.2.2 Φ.1 Φ.2.1 Φ.2.2, fun ψ ↦ hd.2.2 ψ.1 ψ.2⟩,
+    exact ⟨fun ⟨hc, hd⟩ ↦ ⟨fun Φ ↦ hc.2.2 Φ.val Φ.property.1 Φ.property.2, fun ψ ↦ hd.2.2 ψ.val
+        ψ.property⟩,
       fun ⟨hc, hd⟩ ↦ ⟨⟨Lp.memLp _, Lp.memLp _, fun Φ hΦ hΦ_cs ↦ hc ⟨Φ, hΦ, hΦ_cs⟩⟩,
         ⟨locallyIntegrableOn_of_locallyIntegrable_restrict
           ((memLp_eps_smul hε (Lp.memLp (T.ofLp.1 0))).locallyIntegrable one_le_two),
@@ -580,30 +581,30 @@ theorem isClosed_curlEpsDivH0CompactSubmodule {Ω : Set Euclid3} {ε : Euclid3 �
   have hc_w : Continuous (fun T : CurlEpsDivAmbient Ω ↦ T.ofLp.1 1) :=
     (PiLp.continuous_apply 2 _ 1).comp hc_fst
   refine IsClosed.inter (isClosed_iInter fun Φ ↦ ?_) (isClosed_iInter fun ψ ↦ ?_)
-  · obtain ⟨hmΦ, hmc⟩ := memLp_contDiff_of_hasCompactSupport Φ.2.1 Φ.2.2
+  · obtain ⟨hmΦ, hmc⟩ := memLp_contDiff_of_hasCompactSupport Φ.property.1 Φ.property.2
     have h1 : (fun T : CurlEpsDivAmbient Ω ↦
-        ∫ x in Ω, ⟪(T.ofLp.1 0) x, classicalCurlVec3C Φ.1 x⟫_ℂ) =
+        ∫ x in Ω, ⟪(T.ofLp.1 0) x, classicalCurlVec3C Φ.val x⟫_ℂ) =
         fun T ↦ ⟪T.ofLp.1 0, hmc.toLp _⟫_ℂ := funext fun T ↦ (l2_inner_toLp (T.ofLp.1 0) hmc).symm
-    have h2 : (fun T : CurlEpsDivAmbient Ω ↦ ∫ x in Ω, ⟪(T.ofLp.1 1) x, Φ.1 x⟫_ℂ) =
+    have h2 : (fun T : CurlEpsDivAmbient Ω ↦ ∫ x in Ω, ⟪(T.ofLp.1 1) x, Φ.val x⟫_ℂ) =
         fun T ↦ ⟪T.ofLp.1 1, hmΦ.toLp _⟫_ℂ := funext fun T ↦ (l2_inner_toLp (T.ofLp.1 1) hmΦ).symm
     change IsClosed {T : CurlEpsDivAmbient Ω |
-      (fun T : CurlEpsDivAmbient Ω ↦ ∫ x in Ω, ⟪(T.ofLp.1 0) x, classicalCurlVec3C Φ.1 x⟫_ℂ) T =
-      (fun T : CurlEpsDivAmbient Ω ↦ ∫ x in Ω, ⟪(T.ofLp.1 1) x, Φ.1 x⟫_ℂ) T}
+      (fun T : CurlEpsDivAmbient Ω ↦ ∫ x in Ω, ⟪(T.ofLp.1 0) x, classicalCurlVec3C Φ.val x⟫_ℂ) T =
+      (fun T : CurlEpsDivAmbient Ω ↦ ∫ x in Ω, ⟪(T.ofLp.1 1) x, Φ.val x⟫_ℂ) T}
     rw [h1, h2]
     exact isClosed_eq (hc_u.inner continuous_const) (hc_w.inner continuous_const)
-  · have hmψ := memLp_of_isSmoothCompactComplexTestOn ψ.2
-    have hmg := memLp_classicalGradScalar3C_of_isSmoothCompactComplexTestOn ψ.2
+  · have hmψ := memLp_of_isSmoothCompactComplexTestOn ψ.property
+    have hmg := memLp_classicalGradScalar3C_of_isSmoothCompactComplexTestOn ψ.property
     have h1 : (fun T : CurlEpsDivAmbient Ω ↦
-        ∫ x in Ω, ⟪(ε x : ℂ) • (T.ofLp.1 0) x, classicalGradScalar3C ψ.1 x⟫_ℂ) =
+        ∫ x in Ω, ⟪(ε x : ℂ) • (T.ofLp.1 0) x, classicalGradScalar3C ψ.val x⟫_ℂ) =
         fun T ↦ ⟪epsMulL2CLM hε (T.ofLp.1 0), hmg.toLp _⟫_ℂ :=
       funext fun T ↦ eq_L2_inner_eps_smul hε (T.ofLp.1 0) hmg
-    have h2 : (fun T : CurlEpsDivAmbient Ω ↦ -∫ x in Ω, star (T.ofLp.2 x) * ψ.1 x) =
-        fun T ↦ -⟪T.ofLp.2, hmψ.toLp ψ.1⟫_ℂ :=
+    have h2 : (fun T : CurlEpsDivAmbient Ω ↦ -∫ x in Ω, star (T.ofLp.2 x) * ψ.val x) =
+        fun T ↦ -⟪T.ofLp.2, hmψ.toLp ψ.val⟫_ℂ :=
       funext fun T ↦ congrArg Neg.neg (integral_conj_mul_eq_L2_inner T.ofLp.2 hmψ)
     change IsClosed {T : CurlEpsDivAmbient Ω |
       (fun T : CurlEpsDivAmbient Ω ↦
-        ∫ x in Ω, ⟪(ε x : ℂ) • (T.ofLp.1 0) x, classicalGradScalar3C ψ.1 x⟫_ℂ) T =
-      (fun T : CurlEpsDivAmbient Ω ↦ -∫ x in Ω, star (T.ofLp.2 x) * ψ.1 x) T}
+        ∫ x in Ω, ⟪(ε x : ℂ) • (T.ofLp.1 0) x, classicalGradScalar3C ψ.val x⟫_ℂ) T =
+      (fun T : CurlEpsDivAmbient Ω ↦ -∫ x in Ω, star (T.ofLp.2 x) * ψ.val x) T}
     rw [h1, h2]
     exact isClosed_eq (((epsMulL2CLM hε).continuous.comp hc_u).inner continuous_const)
       ((hc_snd.inner continuous_const).neg)
@@ -631,13 +632,13 @@ lemma curlEpsDivCompactToL2CLM_def {Ω : Set Euclid3} {ε : Euclid3 → ℝ}
     (hε : MemLp (fun x ↦ (ε x : ℂ)) ∞ (volume.restrict Ω)) :
     (curlEpsDivCompactToL2CLM hε :
         curlEpsDivH0CompactSubmodule hε → Lp Vec3C 2 (volume.restrict Ω)) =
-      fun T ↦ T.1.ofLp.1 0 := rfl
+      fun T ↦ T.val.ofLp.1 0 := rfl
 
 /-- Pointwise evaluation of `curlEpsDivCompactToL2CLM`. -/
 @[simp, grind =] lemma curlEpsDivCompactToL2CLM_apply {Ω : Set Euclid3} {ε : Euclid3 → ℝ}
     (hε : MemLp (fun x ↦ (ε x : ℂ)) ∞ (volume.restrict Ω))
     (T : curlEpsDivH0CompactSubmodule hε) :
-    curlEpsDivCompactToL2CLM hε T = T.1.ofLp.1 0 := rfl
+    curlEpsDivCompactToL2CLM hε T = T.val.ofLp.1 0 := rfl
 
 /-- Sequential compactness consequence of `IsCompactOperator (curlEpsDivToL2CLM hbdd hε)`: every
 sequence $(u_n, w_n, g_n)$ with `MemH0CurlOn Ω (u n) (w n)`, `MemLp (g n) 2 (volume.restrict Ω)`,
@@ -686,15 +687,15 @@ theorem exists_subseq_l2_tendsto {Ω : Set Euclid3} (hbdd : Bornology.IsBounded 
           -∫ x in Ω, star (g_lp x) * ψ x
         rw [hl, hr, heq]⟩
   have hnorm_le : ∀ n, ‖seq n‖ ≤ max B 0 := fun n ↦ by
-    have h1 : ‖(seq n).1.ofLp.1 0‖ = lpNorm (u n) 2 (volume.restrict Ω) := by
+    have h1 : ‖(seq n).val.ofLp.1 0‖ = lpNorm (u n) 2 (volume.restrict Ω) := by
       change ‖(hc n).1.toLp (u n)‖ = _; rw [Lp.norm_toLp, toReal_eLpNorm]
-    have h2 : ‖(seq n).1.ofLp.1 1‖ = lpNorm (w n) 2 (volume.restrict Ω) := by
+    have h2 : ‖(seq n).val.ofLp.1 1‖ = lpNorm (w n) 2 (volume.restrict Ω) := by
       change ‖(hc n).2.1.toLp (w n)‖ = _; rw [Lp.norm_toLp, toReal_eLpNorm]
-    have h3 : ‖(seq n).1.ofLp.2‖ = lpNorm (g n) 2 (volume.restrict Ω) := by
+    have h3 : ‖(seq n).val.ofLp.2‖ = lpNorm (g n) 2 (volume.restrict Ω) := by
       change ‖(hg_lp n).toLp (g n)‖ = _; rw [Lp.norm_toLp, toReal_eLpNorm]
-    have hsq_amb : ‖seq n‖ ^ 2 = ‖(seq n).1.ofLp.1 0‖ ^ 2 +
-        ‖(seq n).1.ofLp.1 1‖ ^ 2 + ‖(seq n).1.ofLp.2‖ ^ 2 := by
-      change ‖(seq n).1‖ ^ 2 = _
+    have hsq_amb : ‖seq n‖ ^ 2 = ‖(seq n).val.ofLp.1 0‖ ^ 2 +
+        ‖(seq n).val.ofLp.1 1‖ ^ 2 + ‖(seq n).val.ofLp.2‖ ^ 2 := by
+      change ‖(seq n).val‖ ^ 2 = _
       rw [WithLp.prod_norm_sq_eq_of_L2, PiLp.norm_sq_eq_of_L2, Fin.sum_univ_two]; rfl
     rw [h1, h2, h3] at hsq_amb
     have hnn1 : 0 ≤ lpNorm (u n) 2 (volume.restrict Ω) := lpNorm_nonneg
@@ -1033,13 +1034,13 @@ theorem not_isCompactOperator_curlEpsDivToL2CLM_zero_eps {Ω : Set Euclid3} (hΩ
       inv_mul_cancel₀ hpos.ne']
   have hT_norm : ∀ n, ‖T n‖ = 1 := fun n ↦ by
     have hsq : ‖T n‖ ^ 2 = ‖e n‖ ^ 2 := by
-      change ‖(T n).1‖ ^ 2 = _
+      change ‖(T n).val‖ ^ 2 = _
       rw [WithLp.prod_norm_sq_eq_of_L2, PiLp.norm_sq_eq_of_L2, Fin.sum_univ_two]
-      have h0_0 : (WithLp.fst (T n).1).ofLp 0 = e n := rfl
-      have h0_1 : (WithLp.fst (T n).1).ofLp 1 = 0 := by
+      have h0_0 : (WithLp.fst (T n).val).ofLp 0 = e n := rfl
+      have h0_1 : (WithLp.fst (T n).val).ofLp 1 = 0 := by
         change ((‖u n‖⁻¹ : ℝ) : ℂ) • (0 : Lp Vec3C 2 (volume.restrict Ω)) = 0
         exact smul_zero _
-      have h0_2 : WithLp.snd (T n).1 = 0 := by
+      have h0_2 : WithLp.snd (T n).val = 0 := by
         change ((‖u n‖⁻¹ : ℝ) : ℂ) • (0 : Lp ℂ 2 (volume.restrict Ω)) = 0
         exact smul_zero _
       rw [h0_0, h0_1, h0_2]; simp
@@ -1375,11 +1376,11 @@ theorem not_isCompactOperator_curlEpsDivCompactToL2CLM_upperHalfSpace_const (c :
         exact (hdiv_weak n).2.2 φ hφ⟩
   have hS_norm : ∀ n, ‖S n‖ = ‖S 0‖ := fun n ↦ by
     have hsq_n (k : ℕ) : ‖S k‖ ^ 2 = ‖u k‖ ^ 2 + ‖d k‖ ^ 2 := by
-      change ‖(S k).1‖ ^ 2 = _
+      change ‖(S k).val‖ ^ 2 = _
       rw [WithLp.prod_norm_sq_eq_of_L2, PiLp.norm_sq_eq_of_L2, Fin.sum_univ_two]
-      have h0_0 : (WithLp.fst (S k).1).ofLp 0 = u k := rfl
-      have h0_1 : (WithLp.fst (S k).1).ofLp 1 = 0 := rfl
-      have h0_2 : WithLp.snd (S k).1 = d k := rfl
+      have h0_0 : (WithLp.fst (S k).val).ofLp 0 = u k := rfl
+      have h0_1 : (WithLp.fst (S k).val).ofLp 1 = 0 := rfl
+      have h0_2 : WithLp.snd (S k).val = d k := rfl
       rw [h0_0, h0_1, h0_2]
       simp
     have hsq : ‖S n‖ ^ 2 = ‖S 0‖ ^ 2 := by rw [hsq_n n, hsq_n 0, hu_norm_eq n, hd_norm_eq n]

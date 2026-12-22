@@ -63,6 +63,8 @@ projective-orthoset corollaries, witnesses, and hypothesis-sharpness counterexam
   34.5, DOI `10.1007/978-3-642-46248-1`.
 - M. P. Solèr, *Characterization of Hilbert spaces by orthomodular spaces*, Commun. Algebra **23**
   (1995), 219–243, DOI `10.1080/00927879508825218`.
+* Bert Lindenhovius, Thomas Vetterlein, *A characterisation of orthomodular spaces by Sasaki
+  maps*, arXiv:2207.09148 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -145,9 +147,10 @@ theorem exists_equalLength_seq_iff_infinite_set {K H : Type*} [Ring K] [StarRing
       han.self_ne_zero hx₀0 (by rw [hS_eq x₀ hx₀S y hyS, hy0, h.zero_right])
     have _ : Infinite S := hS_inf.to_subtype
     let f : ℕ ↪ S := Infinite.natEmbedding S
-    refine ⟨fun i ↦ (f i : H), fun i ↦ hne (f i).1 (f i).2,
-      fun {i j} hij ↦ hS_orth (f i).2 (f j).2 (fun hEq ↦ hij (f.injective (Subtype.ext hEq))),
-      fun i ↦ hS_eq (f i).1 (f i).2 (f 0).1 (f 0).2⟩
+    refine ⟨fun i ↦ (f i : H), fun i ↦ hne (f i).val (f i).property,
+      fun {i j} hij ↦ hS_orth (f i).property (f j).property (fun hEq ↦ hij (f.injective
+          (Subtype.ext hEq))),
+      fun i ↦ hS_eq (f i).val (f i).property (f 0).val (f 0).property⟩
 
 /-- An additive isomorphism `e : lp (fun _ : ι ↦ k.Carrier) 2 ≃+ H` intertwining right scalar
 multiplication via `φ : k.Carrier ≃⋆+* K` and matching `h` with `±φ ∘ hilbertForm k ι` induces a
@@ -295,21 +298,21 @@ theorem hilbertForm_fin4_maeda_maeda_witness (k : RealDivKind) :
   let hom := hilbertForm_isOrthomodular k (Fin 4)
   let c : Fin 5 → ClosedSubspace h han := fun m ↦
     ClosedSubspace.closure h han
-      (Set.range fun j : {i : Fin 4 // i.1 < m.1} ↦ lp.single 2 j.1 (1 : k.Carrier))
+      (Set.range fun j : {i : Fin 4 // i.val < m.val} ↦ lp.single 2 j.val (1 : k.Carrier))
   have hc_mono : ∀ {a b : Fin 5}, a ≤ b → c a ≤ c b := fun hab ↦
     ClosedSubspace.closure_le_iff.mpr <| by
       rintro _ ⟨j, rfl⟩
-      exact ClosedSubspace.subset_closure _ ⟨⟨j.1, lt_of_lt_of_le j.2 hab⟩, rfl⟩
+      exact ClosedSubspace.subset_closure _ ⟨⟨j.val, lt_of_lt_of_le j.property hab⟩, rfl⟩
   have hc_lt : ∀ i : Fin 4, c i.castSucc < c i.succ := fun i ↦ by
     refine (hc_mono (Fin.castSucc_le_succ i)).lt_of_ne fun hEq ↦ ?_
     let v : lp (fun _ : Fin 4 ↦ k.Carrier) 2 := lp.single 2 i (1 : k.Carrier)
     have hv_mem : v ∈ c i.succ :=
-      ClosedSubspace.subset_closure _ ⟨⟨i, Nat.lt_succ_self i.1⟩, rfl⟩
+      ClosedSubspace.subset_closure _ ⟨⟨i, Nat.lt_succ_self i.val⟩, rfl⟩
     rw [← hEq] at hv_mem
     have hv_perp : v ∈ perpSubmodule h
-        (Set.range fun j : {r : Fin 4 // r.1 < i.1} ↦ lp.single 2 j.1 (1 : k.Carrier)) := by
+        (Set.range fun j : {r : Fin 4 // r.val < i.val} ↦ lp.single 2 j.val (1 : k.Carrier)) := by
       rintro _ ⟨j, rfl⟩
-      exact (hilbertForm_single_one_pairwise k).1 (Fin.ne_of_val_ne j.2.ne')
+      exact (hilbertForm_single_one_pairwise k).1 (Fin.ne_of_val_ne j.property.ne')
     exact (hilbertForm_isAnisotropic k (Fin 4)).self_ne_zero (single_one_ne_zero k i)
       (hv_mem v hv_perp)
   let p : LTSeries (ClosedSubspace h han) :=
@@ -320,18 +323,6 @@ theorem hilbertForm_fin4_maeda_maeda_witness (k : RealDivKind) :
   exact ⟨hom, ClosedSubspace.isACLattice h han,
     Projective.isProductIrreducible_closedSubspace h han, hht,
     fun _ _ hMN ↦ (IsOrthomodular.toCompleteOrthomodularLattice hom).orthomodular hMN⟩
-
-private lemma isAtom_set_iff {α : Type*} {a : Set α} : IsAtom a ↔ ∃ i : α, a = {i} := by
-  refine ⟨fun ha ↦ ?_, ?_⟩
-  · obtain ⟨i, hia⟩ := Set.nonempty_iff_ne_empty.mpr ha.1
-    exact ⟨i, ((ha.le_iff_eq (Set.singleton_ne_empty i)).mp
-      (Set.singleton_subset_iff.mpr hia)).symm⟩
-  · rintro ⟨i, rfl⟩
-    refine ⟨Set.singleton_ne_empty i, fun b hb ↦ ?_⟩
-    by_contra hne
-    obtain ⟨x, hxb⟩ := Set.nonempty_iff_ne_empty.mpr hne
-    have hxa : x = i := hb.le hxb
-    exact hb.ne (Set.Subset.antisymm hb.le (Set.singleton_subset_iff.mpr (hxa ▸ hxb)))
 
 private local instance instCompleteOrthomodularLatticeSetFin4 :
     CompleteOrthomodularLattice (Set (Fin 4)) where
@@ -364,17 +355,17 @@ theorem set_fin4_not_closedSubspace_sharpness :
         ¬ Nonempty (Set (Fin 4) ≃ₒ⊥ ClosedSubspace h han) := by
   have hac : IsACLattice (Set (Fin 4)) := by
     refine @IsACLattice.mk (Set (Fin 4)) _ _ inferInstance ⟨fun s a ha has ↦ ?_⟩
-    obtain ⟨i, rfl⟩ := isAtom_set_iff.mp ha
+    obtain ⟨i, rfl⟩ := Set.isAtom_iff.mp ha
     have hi : i ∉ s := fun his ↦ has (Set.singleton_subset_iff.mpr his)
     change s ⋖ s ∪ {i}; rw [Set.union_singleton]
     exact Set.covBy_insert hi
   let p : LTSeries (Set (Fin 4)) :=
     { length := 4
-      toFun := fun m ↦ {j : Fin 4 | j.1 < m.1}
+      toFun := fun m ↦ {j : Fin 4 | j.val < m.val}
       step := fun i ↦ Set.ssubset_iff_subset_ne.mpr
         ⟨fun j hj ↦ Nat.lt_succ_of_lt hj, fun hEq ↦ by
-          have hmem : (i : Fin 4) ∈ {j : Fin 4 | j.1 < i.succ.1} := Nat.lt_succ_self i.1
-          rw [← hEq] at hmem; exact Nat.lt_irrefl i.1 hmem⟩ }
+          have hmem : (i : Fin 4) ∈ {j : Fin 4 | j.val < i.succ.val} := Nat.lt_succ_self i.val
+          rw [← hEq] at hmem; exact Nat.lt_irrefl i.val hmem⟩ }
   have hht : (4 : ℕ∞) ≤ Order.height (⊤ : Set (Fin 4)) := by
     simpa [p] using le_trans (Order.length_le_height_last (p := p))
       (Order.height_mono (le_top : p.last ≤ ⊤))
@@ -388,7 +379,7 @@ theorem set_fin4_not_closedSubspace_sharpness :
       have h1 : (⟨1, by decide⟩ : {i : Fin 4 // i ≠ 0}) ∈ (⊤ : L₂) := trivial
       rw [← hEq] at h1; exact h1⟩⟩
     let splitIso : Set (Fin 4) ≃o L₁ × L₂ :=
-      { toFun := fun S ↦ ({i | i.1 ∈ S}, {i | i.1 ∈ S})
+      { toFun := fun S ↦ ({i | i.val ∈ S}, {i | i.val ∈ S})
         invFun := fun q ↦ Subtype.val '' q.1 ∪ Subtype.val '' q.2
         left_inv := fun S ↦ by
           ext i; simp only [Set.mem_union, Set.mem_image, Set.mem_ofPred_eq, Subtype.exists]
@@ -398,17 +389,17 @@ theorem set_fin4_not_closedSubspace_sharpness :
           · exact Or.inr ⟨i, h0, hiS, rfl⟩
         right_inv := fun q ↦ by
           ext i <;> simp only [Set.mem_ofPred_eq, Set.mem_union, Set.mem_image, Subtype.exists]
-          · refine ⟨?_, fun hi1 ↦ Or.inl ⟨i.1, i.2, hi1, rfl⟩⟩
+          · refine ⟨?_, fun hi1 ↦ Or.inl ⟨i.val, i.property, hi1, rfl⟩⟩
             rintro (⟨_, _, h1, hEq⟩ | ⟨_, haNe, _, hEq⟩)
             · exact (show (⟨_, _⟩ : {i : Fin 4 // i = 0}) = i from Subtype.ext hEq) ▸ h1
-            · exact absurd (hEq.trans i.2) haNe
-          · refine ⟨?_, fun hi2 ↦ Or.inr ⟨i.1, i.2, hi2, rfl⟩⟩
+            · exact absurd (hEq.trans i.property) haNe
+          · refine ⟨?_, fun hi2 ↦ Or.inr ⟨i.val, i.property, hi2, rfl⟩⟩
             rintro (⟨_, ha0, _, hEq⟩ | ⟨_, _, h2, hEq⟩)
-            · exact absurd (hEq.symm.trans ha0) i.2
+            · exact absurd (hEq.symm.trans ha0) i.property
             · exact (show (⟨_, _⟩ : {i : Fin 4 // i ≠ 0}) = i from Subtype.ext hEq) ▸ h2
         map_rel_iff' := fun {S T} ↦ by
-          change ({i : {i : Fin 4 // i = 0} | i.1 ∈ S} ⊆ {i | i.1 ∈ T} ∧
-            {i : {i : Fin 4 // i ≠ 0} | i.1 ∈ S} ⊆ {i | i.1 ∈ T}) ↔ S ⊆ T
+          change ({i : {i : Fin 4 // i = 0} | i.val ∈ S} ⊆ {i | i.val ∈ T} ∧
+            {i : {i : Fin 4 // i ≠ 0} | i.val ∈ S} ⊆ {i | i.val ∈ T}) ↔ S ⊆ T
           refine ⟨fun ⟨h1, h2⟩ i hiS ↦ ?_, fun hST ↦ ⟨fun _ hiS ↦ hST hiS, fun _ hiS ↦ hST hiS⟩⟩
           by_cases h0 : i = 0
           · exact @h1 ⟨i, h0⟩ hiS
@@ -422,11 +413,11 @@ theorem set_fin4_not_closedSubspace_sharpness :
   let A : OrthoClosed (Projective h han) := eO {0}
   let B : OrthoClosed (Projective h han) := eO ({0} : Set (Fin 4))ᶜ
   have hBAc : B = Aᶜ := eO.map_compl ({0} : Set (Fin 4))
-  have hA_ne : (A : Set (Projective h han)).Nonempty := Set.nonempty_iff_ne_empty.mpr fun hem ↦ by
+  have hA_ne : (A : Set (Projective h han)).Nonempty := Set.ne_empty_iff_nonempty.mp fun hem ↦ by
     have hbot : eO {0} = ⊥ := SetLike.coe_injective hem
     rw [← eO.map_bot] at hbot
-    exact Set.singleton_ne_empty (0 : Fin 4) (EquivLike.injective eO hbot)
-  have hB_ne : (B : Set (Projective h han)).Nonempty := Set.nonempty_iff_ne_empty.mpr fun hem ↦ by
+    exact (Set.singleton_nonempty (0 : Fin 4)).ne_empty (EquivLike.injective eO hbot)
+  have hB_ne : (B : Set (Projective h han)).Nonempty := Set.ne_empty_iff_nonempty.mp fun hem ↦ by
     have hbot : eO ({0} : Set (Fin 4))ᶜ = ⊥ := SetLike.coe_injective hem
     rw [← eO.map_bot] at hbot
     have h1 : (1 : Fin 4) ∈ ({0} : Set (Fin 4))ᶜ := by decide
@@ -435,7 +426,7 @@ theorem set_fin4_not_closedSubspace_sharpness :
   · ext p; simp only [Set.mem_union, SetLike.mem_coe, Set.mem_univ, iff_true]
     have hatom : IsAtom (eO.symm (singletonClosed hpc p)) :=
       eO.symm.map_isAtom_iff.mpr (isAtom_singletonClosed hpc p)
-    obtain ⟨i, hi⟩ := isAtom_set_iff.mp hatom
+    obtain ⟨i, hi⟩ := Set.isAtom_iff.mp hatom
     by_cases hi0 : i = 0
     · left
       have hle : eO.symm (singletonClosed hpc p) ≤ ({0} : Set (Fin 4)) := by rw [hi, hi0]

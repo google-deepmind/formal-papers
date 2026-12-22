@@ -64,6 +64,11 @@ partition corollary:
   `Finset.exists_isHammingSeparated_fin_three_uniform`,
   `Finset.exists_not_isHammingSeparated_fin_three`,
   `Finset.exists_haussler_threshold_sharpness`: non-vacuity and threshold sharpness witnesses.
+
+## References
+
+* Alexander Kushpel, *Optimal linear approximation and isometric extensions*, arXiv:2402.05475
+  (2024) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -417,9 +422,9 @@ theorem sum_Iic_choose_le {d N : ℕ} (hd : 1 ≤ d) (hdN : d ≤ N) :
       _ = (x + 1) ^ N := by
             rw [add_pow]; exact sum_congr rfl fun _ _ ↦ by rw [one_pow, mul_one, mul_comm]
       _ ≤ (Real.exp x) ^ N := pow_le_pow_left₀ (by positivity) (Real.add_one_le_exp x) N
-      _ = Real.exp ((N : ℝ) * x) := by rw [← Real.exp_nat_mul]
+      _ = Real.exp ((N : ℝ) * x) := by rw [← Real.exp_natCast_mul]
       _ = Real.exp ((d : ℝ) * 1) := by congr 1; simp only [x]; field_simp
-      _ = Real.exp 1 ^ d := by rw [Real.exp_nat_mul]
+      _ = Real.exp 1 ^ d := by rw [Real.exp_natCast_mul]
   refine ((le_div_iff₀' (pow_pos hx_pos d)).mpr h1).trans_eq ?_
   rw [← div_pow]; congr 1; simp only [x]; field_simp
 
@@ -431,7 +436,7 @@ private lemma div_succ_pow_le_exp {d : ℕ} (hd : 1 ≤ d) :
   calc
     (((d : ℝ) + 1) / (d : ℝ)) ^ d = ((d : ℝ)⁻¹ + 1) ^ d := by rw [h1]
     _ ≤ (Real.exp (d : ℝ)⁻¹) ^ d := pow_le_pow_left₀ (by positivity) (Real.add_one_le_exp _) d
-    _ = Real.exp ((d : ℝ) * (d : ℝ)⁻¹) := by rw [← Real.exp_nat_mul]
+    _ = Real.exp ((d : ℝ) * (d : ℝ)⁻¹) := by rw [← Real.exp_natCast_mul]
     _ = Real.exp 1 := by rw [mul_inv_cancel₀ hd_pos.ne']
 
 end BinomialPrefix

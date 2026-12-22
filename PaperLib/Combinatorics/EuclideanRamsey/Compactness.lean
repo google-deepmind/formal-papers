@@ -20,6 +20,11 @@ and finite indexed `L²` Cartesian products (`Set.IsEuclideanRamsey.euclidProd`,
   `A.euclidProd B ⊆ WithLp 2 (E × F)` is Ramsey.
 - `Set.IsEuclideanRamsey.euclidPi`: any finite `L²` Cartesian product `Set.euclidPi S` of Ramsey
   configurations is Ramsey.
+
+## References
+
+* Kenneth Moore, *A pyramid with a Ramsey base is Ramsey*, arXiv:2608.09649 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -47,7 +52,7 @@ theorem EuclideanArrow.exists_finite_subset {E F : Type*}
             χs ⟨⟨x, (by
               rcases Finset.mem_coe.mp (hsub hx) with hmem
               rcases Finset.mem_image.mp hmem with ⟨y, _, rfl⟩
-              exact y.2)⟩, (by
+              exact y.property)⟩, (by
               rcases Finset.mem_coe.mp (hsub hx) with hmem
               rcases Finset.mem_image.mp hmem with ⟨⟨y, hy⟩, hy_mem, rfl⟩
               exact hy_mem)⟩ = c := by
@@ -57,15 +62,15 @@ theorem EuclideanArrow.exists_finite_subset {E F : Type*}
         rintro _ hmem
         rcases Finset.mem_coe.mp hmem with hmem'
         rcases Finset.mem_image.mp hmem' with ⟨y, _, rfl⟩
-        exact y.2
+        exact y.property
       have hnot := hno A hA_sub (Finset.finite_toSet _)
       rw [euclideanArrow_iff] at hnot
       push Not at hnot
       let eA : (s : Set S) ≃ A :=
-        { toFun := fun x ↦ ⟨x.1.1, Finset.mem_coe.mpr (Finset.mem_image_of_mem _ x.2)⟩
-          invFun := fun y ↦ ⟨⟨y.1, hA_sub y.2⟩, by
-            rcases Finset.mem_image.mp (Finset.mem_coe.mp y.2) with ⟨⟨z, hz⟩, hzs, hzx⟩
-            have hEq : (⟨y.1, hA_sub y.2⟩ : S) = ⟨z, hz⟩ := Subtype.ext hzx.symm
+        { toFun := fun x ↦ ⟨x.val.val, Finset.mem_coe.mpr (Finset.mem_image_of_mem _ x.property)⟩
+          invFun := fun y ↦ ⟨⟨y.val, hA_sub y.property⟩, by
+            rcases Finset.mem_image.mp (Finset.mem_coe.mp y.property) with ⟨⟨z, hz⟩, hzs, hzx⟩
+            have hEq : (⟨y.val, hA_sub y.property⟩ : S) = ⟨z, hz⟩ := Subtype.ext hzx.symm
             simpa [hEq] using hzs⟩
           left_inv := fun ⟨⟨x, hx⟩, hxs⟩ ↦ Subtype.ext rfl
           right_inv := fun ⟨y, hy⟩ ↦ Subtype.ext rfl }
@@ -81,7 +86,7 @@ theorem EuclideanArrow.exists_finite_subset {E F : Type*}
       have : Finite T := hT.to_subtype
       have : Finite T' := Finite.of_equiv T e
       exact Set.toFinite T'
-    let K_set : Set S := {x : S | x.1 ∈ T'}
+    let K_set : Set S := {x : S | x.val ∈ T'}
     have hK_fin : K_set.Finite := hT'fin.preimage Subtype.coe_injective.injOn
     let K : Finset S := hK_fin.toFinset
     obtain ⟨M, hKM, hagree⟩ := hχ K
@@ -132,7 +137,7 @@ theorem IsEuclideanRamsey.euclidProd {E F : Type*}
   rw [← hcong_univ.euclideanArrow_left_iff, euclideanArrow_univ_iff]
   intro χ
   let χ₁ : EuclideanSpace ℝ (Fin n₁) → Fin R :=
-    fun x ↦ eCol (fun y : Bstar ↦ χ (WithLp.toLp 2 (x, y.1)))
+    fun x ↦ eCol (fun y : Bstar ↦ χ (WithLp.toLp 2 (x, y.val)))
   obtain ⟨cR, A', hA'cong, hA'mono⟩ := euclideanArrow_univ_iff.mp hn₁ χ₁
   let ψ₀ : Bstar → Fin r := eCol.symm cR
   obtain ⟨c, B', hB'sub, hB'cong, hB'mono⟩ := hBstar_arrow ψ₀
@@ -140,7 +145,7 @@ theorem IsEuclideanRamsey.euclidProd {E F : Type*}
   rw [mem_euclidProd_iff] at hp
   have hx1 : χ₁ p.fst = cR := hA'mono p.fst hp.1
   have hy1 : ψ₀ ⟨p.snd, hB'sub hp.2⟩ = c := hB'mono p.snd hp.2
-  have hψ : (fun y : Bstar ↦ χ (WithLp.toLp 2 (p.fst, y.1))) = ψ₀ := by
+  have hψ : (fun y : Bstar ↦ χ (WithLp.toLp 2 (p.fst, y.val))) = ψ₀ := by
     apply eCol.injective
     simpa [ψ₀] using hx1
   have hp_eq : WithLp.toLp 2 (p.fst, p.snd) = p :=

@@ -60,6 +60,12 @@ inner product spaces:
   `TauCeti.exists_norm_sq_eq_two_mul_of_isSemiConcaveOn_univ`,
   `TauCeti.norm_eq_div_of_affine_ball_center`, `TauCeti.exists_norm_eq_div_of_concaveOn_ball`:
   sharpness and non-vacuity witnesses on `[Nontrivial E]`.
+
+## References
+
+* Arunima Bhattacharya, Connor Mooney, Ravi Shankar, *Gradient estimates for the Lagrangian mean
+  curvature equation with critical and supercritical phase*, arXiv:2205.13096 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

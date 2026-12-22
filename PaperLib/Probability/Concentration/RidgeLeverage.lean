@@ -45,6 +45,11 @@ witnesses, and a coupon-collector counterexample refuting additive sample comple
   `Matrix.probReal_ridgeGram_sketch_loewner_of_ge_log`,
   `Matrix.probReal_ridgeGram_sketch_loewner_of_statDim_ge_one`
 - `Matrix.ridgeLeverage_witness_fin_two`, `Matrix.not_ridgeLeverage_additive_sample_complexity`
+
+## References
+
+* Rodrigo Mendoza-Smith, *Geometric Data Valuation via Leverage Scores*, arXiv:2511.02100 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -241,7 +246,7 @@ theorem one_sub_ridgeLeverageScore_eq_det_div [DecidableEq n] (X : Matrix n d �
   have hadd : A₀ + vecMulVec x x = ridgeGram X lam := ridgeGramExcept_add_vecMulVec X lam i
   have hdet : (ridgeGram X lam).det = A₀.det * (1 + x ⬝ᵥ (A₀⁻¹ *ᵥ x)) := by
     rw [← hadd]
-    exact det_add_vecMulVec hA₀.isUnit x x
+    exact det_add_vecMulVec_eq_mul hA₀.isUnit x x
   set s : ℝ := x ⬝ᵥ (A₀⁻¹ *ᵥ x)
   have hs0 : 0 ≤ s := dotProduct_mulVec_nonneg_of_posSemidef hA₀.inv.posSemidef x
   have hs1 : 0 < 1 + s := by linarith
@@ -344,7 +349,7 @@ theorem log_det_add_vecMulVec_sub {A : Matrix d d ℝ} (hA : A.PosDef) (x : d �
       Real.log (1 + x ⬝ᵥ (A⁻¹ *ᵥ x)) := by
   have hs : 0 ≤ x ⬝ᵥ (A⁻¹ *ᵥ x) := dotProduct_mulVec_nonneg_of_posSemidef hA.inv.posSemidef x
   have h1s : 0 < 1 + x ⬝ᵥ (A⁻¹ *ᵥ x) := by linarith
-  rw [det_add_vecMulVec hA.isUnit x x, Real.log_mul hA.det_pos.ne' h1s.ne',
+  rw [det_add_vecMulVec_eq_mul hA.isUnit x x, Real.log_mul hA.det_pos.ne' h1s.ne',
     add_sub_cancel_left]
 
 /-- Adding a symmetric rank-one outer product `vecMulVec x x` to a positive-definite matrix `A`
@@ -1133,8 +1138,8 @@ private lemma card_filter_avoid_one {d m : ℕ} (j : Fin d) :
     (Finset.univ.filter fun ω : Fin m → Fin d ↦ ∀ t : Fin m, ω t ≠ j).card = (d - 1) ^ m := by
   rw [← Fintype.card_subtype]
   let e : {ω : Fin m → Fin d // ∀ t : Fin m, ω t ≠ j} ≃ (Fin m → {x : Fin d // x ≠ j}) :=
-    { toFun := fun ω t ↦ ⟨ω.1 t, ω.2 t⟩
-      invFun := fun f ↦ ⟨fun t ↦ (f t).1, fun t ↦ (f t).2⟩
+    { toFun := fun ω t ↦ ⟨ω.val t, ω.property t⟩
+      invFun := fun f ↦ ⟨fun t ↦ (f t).val, fun t ↦ (f t).property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   rw [Fintype.card_congr e, Fintype.card_fun, Fintype.card_fin, Fintype.card_subtype_compl,
@@ -1146,16 +1151,17 @@ private lemma card_filter_avoid_two {d m : ℕ} {j k : Fin d} (hjk : j ≠ k) :
   rw [← Fintype.card_subtype]
   let e : {ω : Fin m → Fin d // ∀ t : Fin m, ω t ≠ j ∧ ω t ≠ k} ≃
       (Fin m → {x : Fin d // x ≠ j ∧ x ≠ k}) :=
-    { toFun := fun ω t ↦ ⟨ω.1 t, ω.2 t⟩
-      invFun := fun f ↦ ⟨fun t ↦ (f t).1, fun t ↦ (f t).2⟩
+    { toFun := fun ω t ↦ ⟨ω.val t, ω.property t⟩
+      invFun := fun f ↦ ⟨fun t ↦ (f t).val, fun t ↦ (f t).property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   rw [Fintype.card_congr e, Fintype.card_fun, Fintype.card_fin]
   congr 1
   have hsub : {x : Fin d // x ≠ j ∧ x ≠ k} ≃ ↥(Finset.univ \ ({j, k} : Finset (Fin d))) :=
-    { toFun := fun x ↦ ⟨x.1, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, by simp [x.2.1, x.2.2]⟩⟩
-      invFun := fun x ↦ ⟨x.1, by
-        have hx := (Finset.mem_sdiff.mp x.2).2
+    { toFun := fun x ↦ ⟨x.val, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, by simp [x.property.1,
+        x.property.2]⟩⟩
+      invFun := fun x ↦ ⟨x.val, by
+        have hx := (Finset.mem_sdiff.mp x.property).2
         simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hx
         exact hx⟩
       left_inv := fun _ ↦ rfl
@@ -1390,7 +1396,7 @@ theorem not_ridgeLeverage_additive_sample_complexity {C : ℝ} (hC : 0 < C) :
       have hexp_m : Real.exp (-((m : ℝ) / ((d : ℝ) - 1))) ≤ (1 - 1 / (d : ℝ)) ^ m := by
         calc Real.exp (-((m : ℝ) / ((d : ℝ) - 1)))
             = Real.exp ((m : ℝ) * -(1 / ((d : ℝ) - 1))) := by ring_nf
-          _ = (Real.exp (-(1 / ((d : ℝ) - 1)))) ^ m := Real.exp_nat_mul _ m
+          _ = (Real.exp (-(1 / ((d : ℝ) - 1)))) ^ m := Real.exp_natCast_mul m _
           _ ≤ (1 - 1 / (d : ℝ)) ^ m := pow_le_pow_left₀ (Real.exp_pos _).le hbase m
       have hrate : -(2 * K) ≤ -((m : ℝ) / ((d : ℝ) - 1)) := by
         rw [neg_le_neg_iff, div_le_iff₀ (by linarith)]

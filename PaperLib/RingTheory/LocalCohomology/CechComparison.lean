@@ -39,6 +39,11 @@ arithmetic witnesses over `ℤ`.
   Grothendieck–Čech comparison isomorphism and `R`-linear equivalences.
 - `localCohomology.nontrivial_cechCohomology_one_two_int`,
   `localCohomology.isZero_cechCohomology_two_two_int`: arithmetic witnesses on `ℤ` at `![2]`.
+
+## References
+
+* Majid Eghbali, *A note on the Annihilator of local cohomology modules in characteristic zero*,
+  arXiv:1501.00718 (2015) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -187,8 +192,8 @@ noncomputable def cechEmbedCochain {J₁ J₂ : Type} [LinearOrder J₁] [Linear
     (f : J₂ → R) (e : J₁ ↪o J₂) (M : Type u) [AddCommGroup M] [Module R M] (p : ℕ) :
     CechCochain f M p →ₗ[R] CechCochain (f ∘ e) M p where
   toFun c T :=
-    LocalizedModule.awayMapOfDvd (dvd_of_eq (cechProd_map_orderEmbedding f e T.1)) M
-      (c ⟨T.1.map e.toEmbedding, (Finset.card_map _).trans T.2⟩)
+    LocalizedModule.awayMapOfDvd (dvd_of_eq (cechProd_map_orderEmbedding f e T.val)) M
+      (c ⟨T.val.map e.toEmbedding, (Finset.card_map _).trans T.property⟩)
   map_add' _ _ := funext fun _ ↦ map_add _ _ _
   map_smul' r _ := funext fun _ ↦ map_smul _ r _
 
@@ -198,15 +203,15 @@ theorem cechEmbedCochain_apply {J₁ J₂ : Type} [LinearOrder J₁] [LinearOrde
     (f : J₂ → R) (e : J₁ ↪o J₂) (M : Type u) [AddCommGroup M] [Module R M] (p : ℕ)
     (c : CechCochain f M p) (T : {T : Finset J₁ // T.card = p}) :
     cechEmbedCochain f e M p c T =
-      LocalizedModule.awayMapOfDvd (dvd_of_eq (cechProd_map_orderEmbedding f e T.1)) M
-        (c ⟨T.1.map e.toEmbedding, (Finset.card_map _).trans T.2⟩) := by rfl
+      LocalizedModule.awayMapOfDvd (dvd_of_eq (cechProd_map_orderEmbedding f e T.val)) M
+        (c ⟨T.val.map e.toEmbedding, (Finset.card_map _).trans T.property⟩) := by rfl
 
 private lemma cechEmbedCochain_apply_eq {J₁ J₂ : Type} [LinearOrder J₁] [LinearOrder J₂]
     (f : J₂ → R) (e : J₁ ↪o J₂) (M : Type u) [AddCommGroup M] [Module R M] (p : ℕ)
     (c : CechCochain f M p) (T : {T : Finset J₁ // T.card = p}) :
     cechEmbedCochain f e M p c T =
-      cechMapOfEq (cechProd_map_orderEmbedding f e T.1) M
-        (c ⟨T.1.map e.toEmbedding, (Finset.card_map _).trans T.2⟩) := rfl
+      cechMapOfEq (cechProd_map_orderEmbedding f e T.val) M
+        (c ⟨T.val.map e.toEmbedding, (Finset.card_map _).trans T.property⟩) := rfl
 
 private lemma cechEmbedCochain_comp_cechDiff {J₁ J₂ : Type} [LinearOrder J₁] [LinearOrder J₂]
     (f : J₂ → R) (e : J₁ ↪o J₂) (M : Type u) [AddCommGroup M] [Module R M] (p : ℕ) :
@@ -214,38 +219,39 @@ private lemma cechEmbedCochain_comp_cechDiff {J₁ J₂ : Type} [LinearOrder J�
       (cechDiff (f ∘ e) M p).comp (cechEmbedCochain f e M p) := by
   refine LinearMap.ext fun c ↦ funext fun T ↦ ?_
   simp only [LinearMap.comp_apply, cechEmbedCochain_apply_eq, cechDiff_apply, map_sum, map_smul]
-  let embAtt : {j // j ∈ T.1} ↪ {x // x ∈ T.1.map e.toEmbedding} :=
-    ⟨fun j ↦ ⟨e j.1, Finset.mem_map_of_mem e.toEmbedding j.2⟩,
+  let embAtt : {j // j ∈ T.val} ↪ {x // x ∈ T.val.map e.toEmbedding} :=
+    ⟨fun j ↦ ⟨e j.val, Finset.mem_map_of_mem e.toEmbedding j.property⟩,
       fun _ _ h ↦ Subtype.ext (e.injective (congrArg Subtype.val h))⟩
-  have hatt : (T.1.map e.toEmbedding).attach = T.1.attach.map embAtt := by
+  have hatt : (T.val.map e.toEmbedding).attach = T.val.attach.map embAtt := by
     ext ⟨x, hx⟩
     simp only [Finset.mem_attach, Finset.mem_map, embAtt, true_iff]
     obtain ⟨j, hjT, rfl⟩ := Finset.mem_map.mp hx
     exact ⟨⟨j, hjT⟩, trivial, rfl⟩
   rw [hatt, Finset.sum_map]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  change ((-1 : R) ^ cechSignExp (T.1.map e.toEmbedding) (e j.1)) •
-      cechMapOfEq (cechProd_map_orderEmbedding f e T.1) M
-        (cechTransition f (Finset.erase_subset (e j.1) (T.1.map e.toEmbedding)) M
-          (c ⟨(T.1.map e.toEmbedding).erase (e j.1), _⟩)) =
-    ((-1 : R) ^ cechSignExp T.1 j.1) •
-      cechTransition (f ∘ e) (Finset.erase_subset j.1 T.1) M
-        (cechMapOfEq (cechProd_map_orderEmbedding f e (T.1.erase j.1)) M
-          (c ⟨(T.1.erase j.1).map e.toEmbedding, _⟩))
-  rw [cechSignExp_map_orderEmbedding e T.1 j.1]
+  change ((-1 : R) ^ cechSignExp (T.val.map e.toEmbedding) (e j.val)) •
+      cechMapOfEq (cechProd_map_orderEmbedding f e T.val) M
+        (cechTransition f (Finset.erase_subset (e j.val) (T.val.map e.toEmbedding)) M
+          (c ⟨(T.val.map e.toEmbedding).erase (e j.val), _⟩)) =
+    ((-1 : R) ^ cechSignExp T.val j.val) •
+      cechTransition (f ∘ e) (Finset.erase_subset j.val T.val) M
+        (cechMapOfEq (cechProd_map_orderEmbedding f e (T.val.erase j.val)) M
+          (c ⟨(T.val.erase j.val).map e.toEmbedding, _⟩))
+  rw [cechSignExp_map_orderEmbedding e T.val j.val]
   congr 1
-  have her : (T.1.map e.toEmbedding).erase (e j.1) = (T.1.erase j.1).map e.toEmbedding :=
-    map_orderEmbedding_erase e T.1 j.1
-  have hprod_er : cechProd f ((T.1.map e.toEmbedding).erase (e j.1)) =
-      cechProd (f ∘ e) (T.1.erase j.1) := by
-    rw [her]; exact cechProd_map_orderEmbedding f e (T.1.erase j.1)
-  rw [cechMapOfEq_cechTransition _ (Finset.erase_subset j.1 T.1) hprod_er
-    (cechProd_map_orderEmbedding f e T.1) M]
+  have her : (T.val.map e.toEmbedding).erase (e j.val) = (T.val.erase j.val).map e.toEmbedding :=
+    map_orderEmbedding_erase e T.val j.val
+  have hprod_er : cechProd f ((T.val.map e.toEmbedding).erase (e j.val)) =
+      cechProd (f ∘ e) (T.val.erase j.val) := by
+    rw [her]; exact cechProd_map_orderEmbedding f e (T.val.erase j.val)
+  rw [cechMapOfEq_cechTransition _ (Finset.erase_subset j.val T.val) hprod_er
+    (cechProd_map_orderEmbedding f e T.val) M]
   congr 1
   exact cechMapOfEq_cech_congr her hprod_er _ M _ _ c
 
 /-- Natural transformation of Čech cochain complex functors `cechComplex f ⟶ cechComplex (f ∘ e)`
 induced by an order embedding `e : J₁ ↪o J₂`. -/
+@[expose]
 noncomputable def cechEmbedMap {J₁ J₂ : Type} [LinearOrder J₁] [LinearOrder J₂] (f : J₂ → R)
     (e : J₁ ↪o J₂) :
     cechComplex (R := R) f ⟶ cechComplex (R := R) (f ∘ e) where
@@ -285,9 +291,10 @@ noncomputable def cechEmbedMap {J₁ J₂ : Type} [LinearOrder J₁] [LinearOrde
     change cechEmbedCochain f e N p (cechCochainMap f φ.hom p c') T =
       cechCochainMap (f ∘ e) φ.hom p (cechEmbedCochain f e M p c') T
     simp only [cechEmbedCochain_apply_eq, cechCochainMap_apply]
-    exact (map_cechMapOfEq (cechProd_map_orderEmbedding f e T.1) φ.hom _).symm
+    exact (map_cechMapOfEq (cechProd_map_orderEmbedding f e T.val) φ.hom _).symm
 
 /-- Natural transformation on Čech cohomology induced by `e : J₁ ↪o J₂`. -/
+@[expose]
 noncomputable def cechEmbedCohomology {J₁ J₂ : Type} [LinearOrder J₁] [LinearOrder J₂]
     (f : J₂ → R) (e : J₁ ↪o J₂) (p : ℕ) :
     cechCohomology (R := R) f p ⟶ cechCohomology (R := R) (f ∘ e) p :=
@@ -323,7 +330,7 @@ theorem cechEmbedMap_refl {J : Type} [LinearOrder J] (f : J → R) :
   let c' : CechCochain f M p := cechComplexXEquiv f M p c
   change cechEmbedCochain f (OrderEmbedding.id J) M p c' T = c' T
   rw [cechEmbedCochain_apply_eq]
-  have hmap : T.1.map (OrderEmbedding.id J).toEmbedding = T.1 := by simp
+  have hmap : T.val.map (OrderEmbedding.id J).toEmbedding = T.val := by simp
   exact cechMapOfEq_cech_eq f hmap _ M _ _ c'
 
 /-- Functoriality of restriction along composite order embeddings. -/
@@ -339,12 +346,13 @@ theorem cechEmbedMap_comp {J₁ J₂ J₃ : Type} [LinearOrder J₁] [LinearOrde
   change cechEmbedCochain (f ∘ e₂) e₁ M p (cechEmbedCochain f e₂ M p c') T =
     cechEmbedCochain f (e₁.comp e₂) M p c' T
   simp only [cechEmbedCochain_apply_eq, cechMapOfEq_cechMapOfEq]
-  have hmap : (T.1.map e₁.toEmbedding).map e₂.toEmbedding =
-      T.1.map (e₁.comp e₂).toEmbedding := Finset.map_map _ _ _
+  have hmap : (T.val.map e₁.toEmbedding).map e₂.toEmbedding =
+      T.val.map (e₁.comp e₂).toEmbedding := Finset.map_map _ _ _
   exact cechMapOfEq_cech_congr hmap _ _ M _ _ c'
 
 /-- Order isomorphism invariance of `cechComplex`: `cechComplex f ≅ cechComplex (f ∘ e)` for
 `e : J₁ ≃o J₂`. -/
+@[expose]
 noncomputable def cechComplexOrderIso {J₁ J₂ : Type} [LinearOrder J₁] [LinearOrder J₂]
     (f : J₂ → R) (e : J₁ ≃o J₂) :
     cechComplex (R := R) f ≅ cechComplex (R := R) (f ∘ e) where
@@ -396,6 +404,7 @@ noncomputable def cechComplexOrderIso {J₁ J₂ : Type} [LinearOrder J₁] [Lin
 
 /-- Order isomorphism invariance of `cechCohomology`:
 `cechCohomology f p ≅ cechCohomology (f ∘ e) p` for `e : J₁ ≃o J₂`. -/
+@[expose]
 noncomputable def cechCohomologyOrderIso {J₁ J₂ : Type} [LinearOrder J₁] [LinearOrder J₂]
     (f : J₂ → R) (e : J₁ ≃o J₂) (p : ℕ) :
     cechCohomology (R := R) f p ≅ cechCohomology (R := R) (f ∘ e) p :=
@@ -444,18 +453,18 @@ private noncomputable def cechSuccShiftKerEquiv (K : CochainComplex (ModuleCat.{
       LinearMap.ker ((K.sc' 0 0 1).g.hom) :=
   LinearEquiv.ofBijective
     { toFun := fun z : LinearMap.ker (((cechSuccShift K).sc' 0 1 2).g.hom) ↦
-        (⟨(show K.X 0 from z.1), by
-          let x : K.X 0 := z.1
-          have hz : ((cechSuccShift K).d 1 2).hom x = 0 := z.2
+        (⟨(show K.X 0 from z.val), by
+          let x : K.X 0 := z.val
+          have hz : ((cechSuccShift K).d 1 2).hom x = 0 := z.property
           rw [cechSuccShift_d_succ] at hz
           exact hz⟩ : LinearMap.ker ((K.sc' 0 0 1).g.hom))
       map_add' := fun _ _ ↦ Subtype.ext rfl
       map_smul' := fun _ _ ↦ Subtype.ext rfl }
     ⟨fun _ _ h ↦ Subtype.ext (congrArg Subtype.val h),
       fun z : LinearMap.ker ((K.sc' 0 0 1).g.hom) ↦
-        ⟨⟨(show (cechSuccShift K).X 1 from z.1), by
-          change ((cechSuccShift K).d 1 2).hom (show (cechSuccShift K).X 1 from z.1) = 0
-          rw [cechSuccShift_d_succ]; exact z.2⟩, Subtype.ext rfl⟩⟩
+        ⟨⟨(show (cechSuccShift K).X 1 from z.val), by
+          change ((cechSuccShift K).d 1 2).hom (show (cechSuccShift K).X 1 from z.val) = 0
+          rw [cechSuccShift_d_succ]; exact z.property⟩, Subtype.ext rfl⟩⟩
 
 private noncomputable def cechSuccShiftCyclesOneEquiv (K : CochainComplex (ModuleCat.{u} R) ℕ) :
     (cechSuccShift K).cycles 1 ≃ₗ[R] K.cycles 0 :=
@@ -547,10 +556,10 @@ private lemma cechSuccShiftHomologyIso_zero_inv_homologyπ (K : CochainComplex (
         (K.cyclesIsoSc'_inv_iCycles 0 0 1 (by simp) (by simp))) (i4 (i3 (i2 (i1 u))))
       have hb := LinearMap.congr_fun (ModuleCat.hom_ext_iff.mp
         (L.cyclesIsoSc'_hom_iCycles 0 1 2 (by simp) (by simp))) u
-      have hc1 : ((K.sc' 0 0 1).iCycles) (i4 (i3 (i2 (i1 u)))) = (i3 (i2 (i1 u))).1 :=
+      have hc1 : ((K.sc' 0 0 1).iCycles) (i4 (i3 (i2 (i1 u)))) = (i3 (i2 (i1 u))).val :=
         ShortComplex.moduleCatCyclesIso_inv_iCycles_apply (K.sc' 0 0 1) (i3 (i2 (i1 u)))
-      have hc2 : ((i3 (i2 (i1 u))).1 : K.X 0) = (show K.X 0 from (i2 (i1 u)).1) := rfl
-      have hc3 : (i2 (i1 u)).1 = ((L.sc' 0 1 2).iCycles) (i1 u) :=
+      have hc2 : ((i3 (i2 (i1 u))).val : K.X 0) = (show K.X 0 from (i2 (i1 u)).val) := rfl
+      have hc3 : (i2 (i1 u)).val = ((L.sc' 0 1 2).iCycles) (i1 u) :=
         ShortComplex.moduleCatCyclesIso_hom_i_apply (L.sc' 0 1 2) (i1 u)
       exact ha.trans
         (hc1.trans (hc2.trans ((congrArg (fun x : L.X 1 ↦ (show K.X 0 from x)) hc3).trans hb)))
@@ -680,7 +689,8 @@ private lemma lastLocEquiv_symm_cechTransition {r : ℕ} (f : Fin (r + 1) → R)
     refine IsLocalizedModule.ext (cechSubmonoid f S₁)
       (LocalizedModule.mkLinearMap (cechSubmonoid f S₁) M)
       (fun u ↦ ?_) ?_
-    · obtain ⟨n, hn⟩ := (cechSubmonoid_def f S₁ ▸ u.2 : u.1 ∈ Submonoid.powers (cechProd f S₁))
+    · obtain ⟨n, hn⟩ :=
+        (cechSubmonoid_def f S₁ ▸ u.property : u.val ∈ Submonoid.powers (cechProd f S₁))
       rw [← hn, map_pow]
       let uS₂ : cechSubmonoid f S₂ :=
         ⟨cechProd f S₂, by rw [cechSubmonoid_def]; exact Submonoid.mem_powers _⟩
@@ -703,7 +713,7 @@ private lemma lastLocEquiv_symm_cechTransition {r : ℕ} (f : Fin (r + 1) → R)
             hcomm_end (algebraMap R EndM c) (cechProd f S₁), ← map_mul, ← hu₂,
             Units.mul_inv]⟩).pow n
     · refine LinearMap.ext fun m ↦ ?_
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, cechTransition_mkLinearMap,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, cechTransition_mkLinearMap,
         lastLocEquiv_mkLinearMap]
   apply (lastLocEquiv f h₂ M).injective
   rw [LinearEquiv.apply_symm_apply]
@@ -718,15 +728,15 @@ private noncomputable def cechLastInlStep {r : ℕ} (f : Fin (r + 1) → R) (M :
     CechCochain (f ∘ Fin.castSucc) (LocalizedModule (Submonoid.powers (f (Fin.last r))) M) p →ₗ[R]
       CechCochain f M (p + 1) where
   toFun c' S :=
-    if hlast : Fin.last r ∈ S.1 then
-      (lastLocEquiv f hlast M).symm (c' ⟨eraseLastFin S.1, card_eraseLastFin S.2 hlast⟩)
+    if hlast : Fin.last r ∈ S.val then
+      (lastLocEquiv f hlast M).symm (c' ⟨eraseLastFin S.val, card_eraseLastFin S.property hlast⟩)
     else 0
   map_add' _ _ := funext fun S ↦ by
-    by_cases hlast : Fin.last r ∈ S.1
+    by_cases hlast : Fin.last r ∈ S.val
     · simp [hlast, map_add]
     · simp [hlast]
   map_smul' _ _ := funext fun S ↦ by
-    by_cases hlast : Fin.last r ∈ S.1
+    by_cases hlast : Fin.last r ∈ S.val
     · simp [hlast, map_smul]
     · simp [hlast]
 
@@ -738,64 +748,65 @@ private lemma cechLastInlStep_comm_cechDiff {r : ℕ} (f : Fin (r + 1) → R) (M
           (LocalizedModule (Submonoid.powers (f (Fin.last r))) M) p) := by
   refine LinearMap.ext fun c' ↦ funext fun U ↦ ?_
   simp only [LinearMap.comp_apply]
-  by_cases hlast : Fin.last r ∈ U.1
+  by_cases hlast : Fin.last r ∈ U.val
   · simp only [cechLastInlStep, LinearMap.coe_mk, AddHom.coe_mk, dite_eq_left hlast,
       cechDiff_apply]
     rw [map_sum]
-    let TU := eraseLastFin U.1
-    have hU_eq : U.1 = insert (Fin.last r) (TU.map Fin.castSuccOrderEmb.toEmbedding) :=
+    let TU := eraseLastFin U.val
+    have hU_eq : U.val = insert (Fin.last r) (TU.map Fin.castSuccOrderEmb.toEmbedding) :=
       (insert_last_map_eraseLastFin hlast).symm
-    let embJ : {j // j ∈ TU} ↪ {x // x ∈ U.1} :=
-      ⟨fun j ↦ ⟨Fin.castSucc j.1, (Finset.mem_filter.mp j.2).2⟩,
+    let embJ : {j // j ∈ TU} ↪ {x // x ∈ U.val} :=
+      ⟨fun j ↦ ⟨Fin.castSucc j.val, (Finset.mem_filter.mp j.property).2⟩,
         fun _ _ h ↦ Subtype.ext (Fin.castSucc_injective r (congrArg Subtype.val h))⟩
-    have hatt : U.1.attach = insert ⟨Fin.last r, hlast⟩ (TU.attach.map embJ) := by
+    have hatt : U.val.attach = insert ⟨Fin.last r, hlast⟩ (TU.attach.map embJ) := by
       ext ⟨x, hx⟩
       simp only [Finset.mem_attach, Finset.mem_insert, Finset.mem_map, embJ, true_iff]
       by_cases hxl : x = Fin.last r
       · exact Or.inl (Subtype.ext hxl)
       · exact Or.inr ⟨⟨x.castPred hxl, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
           by rwa [Fin.castSucc_castPred]⟩⟩, trivial, Subtype.ext (Fin.castSucc_castPred x hxl)⟩
-    have hnot_att : (⟨Fin.last r, hlast⟩ : {x // x ∈ U.1}) ∉ TU.attach.map embJ := by
+    have hnot_att : (⟨Fin.last r, hlast⟩ : {x // x ∈ U.val}) ∉ TU.attach.map embJ := by
       simp only [Finset.mem_map, embJ, not_exists, not_and]
-      intro j _ h; exact Fin.castSucc_ne_last j.1 (congrArg Subtype.val h)
+      intro j _ h; exact Fin.castSucc_ne_last j.val (congrArg Subtype.val h)
     rw [hatt, Finset.sum_insert hnot_att, Finset.sum_map]
-    have hlast_zero : ((-1 : R) ^ cechSignExp U.1 (Fin.last r)) •
-        cechTransition f (Finset.erase_subset (Fin.last r) U.1) M
-          (if hl : Fin.last r ∈ U.1.erase (Fin.last r) then
+    have hlast_zero : ((-1 : R) ^ cechSignExp U.val (Fin.last r)) •
+        cechTransition f (Finset.erase_subset (Fin.last r) U.val) M
+          (if hl : Fin.last r ∈ U.val.erase (Fin.last r) then
             (lastLocEquiv f hl M).symm
-              (c' ⟨eraseLastFin (U.1.erase (Fin.last r)),
-                card_eraseLastFin (card_erase_eq U.2 hlast) hl⟩)
+              (c' ⟨eraseLastFin (U.val.erase (Fin.last r)),
+                card_eraseLastFin (card_erase_eq U.property hlast) hl⟩)
           else 0) = 0 := by
       rw [dite_eq_right (Finset.notMem_erase _ _), map_zero, smul_zero]
     rw [hlast_zero, zero_add]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    have hlast_er : Fin.last r ∈ U.1.erase (Fin.castSucc j.1) :=
-      Finset.mem_erase.mpr ⟨(Fin.castSucc_ne_last j.1).symm, hlast⟩
-    change ((-1 : R) ^ cechSignExp U.1 (Fin.castSucc j.1)) •
-        cechTransition f (Finset.erase_subset (Fin.castSucc j.1) U.1) M
-          (if hl : Fin.last r ∈ U.1.erase (Fin.castSucc j.1) then
+    have hlast_er : Fin.last r ∈ U.val.erase (Fin.castSucc j.val) :=
+      Finset.mem_erase.mpr ⟨(Fin.castSucc_ne_last j.val).symm, hlast⟩
+    change ((-1 : R) ^ cechSignExp U.val (Fin.castSucc j.val)) •
+        cechTransition f (Finset.erase_subset (Fin.castSucc j.val) U.val) M
+          (if hl : Fin.last r ∈ U.val.erase (Fin.castSucc j.val) then
             (lastLocEquiv f hl M).symm
-              (c' ⟨eraseLastFin (U.1.erase (Fin.castSucc j.1)),
-                card_eraseLastFin (card_erase_eq U.2 (Finset.mem_filter.mp j.2).2) hl⟩)
+              (c' ⟨eraseLastFin (U.val.erase (Fin.castSucc j.val)),
+                card_eraseLastFin (card_erase_eq U.property
+                    (Finset.mem_filter.mp j.property).2) hl⟩)
           else 0) =
       (lastLocEquiv f hlast M).symm
-        (((-1 : R) ^ cechSignExp TU j.1) •
-          cechTransition (f ∘ Fin.castSucc) (Finset.erase_subset j.1 TU) _
-            (c' ⟨TU.erase j.1, _⟩))
+        (((-1 : R) ^ cechSignExp TU j.val) •
+          cechTransition (f ∘ Fin.castSucc) (Finset.erase_subset j.val TU) _
+            (c' ⟨TU.erase j.val, _⟩))
     rw [dite_eq_left hlast_er, map_smul]
-    have hsign : cechSignExp U.1 (Fin.castSucc j.1) = cechSignExp TU j.1 := by
-      rw [hU_eq, ← cechSignExp_erase_of_lt (Fin.castSucc_lt_last j.1),
+    have hsign : cechSignExp U.val (Fin.castSucc j.val) = cechSignExp TU j.val := by
+      rw [hU_eq, ← cechSignExp_erase_of_lt (Fin.castSucc_lt_last j.val),
         Finset.erase_insert (by
           rw [map_castSucc_eraseLastFin]; exact Finset.notMem_erase _ _)]
-      change cechSignExp (TU.map Fin.castSuccOrderEmb.toEmbedding) (Fin.castSuccOrderEmb j.1) =
-        cechSignExp TU j.1
-      exact cechSignExp_map_orderEmbedding Fin.castSuccOrderEmb TU j.1
+      change cechSignExp (TU.map Fin.castSuccOrderEmb.toEmbedding) (Fin.castSuccOrderEmb j.val) =
+        cechSignExp TU j.val
+      exact cechSignExp_map_orderEmbedding Fin.castSuccOrderEmb TU j.val
     rw [hsign]
     congr 1
     rw [lastLocEquiv_symm_cechTransition f hlast_er hlast
-      (Finset.erase_subset (Fin.castSucc j.1) U.1) M]
+      (Finset.erase_subset (Fin.castSucc j.val) U.val) M]
     congr 1
-    have her_eq : eraseLastFin (U.1.erase (Fin.castSucc j.1)) = TU.erase j.1 := by
+    have her_eq : eraseLastFin (U.val.erase (Fin.castSucc j.val)) = TU.erase j.val := by
       ext k
       simp only [eraseLastFin, TU, Finset.mem_filter, Finset.mem_univ, true_and,
         Finset.mem_erase]
@@ -805,8 +816,8 @@ private lemma cechLastInlStep_comm_cechDiff {r : ℕ} (f : Fin (r + 1) → R) (M
   · simp only [cechLastInlStep, LinearMap.coe_mk, AddHom.coe_mk, dite_eq_right hlast,
       cechDiff_apply]
     refine Finset.sum_eq_zero fun x _ ↦ ?_
-    have hx_not : Fin.last r ∉ U.1.erase x.1 :=
-      fun h ↦ hlast (Finset.erase_subset x.1 U.1 h)
+    have hx_not : Fin.last r ∉ U.val.erase x.val :=
+      fun h ↦ hlast (Finset.erase_subset x.val U.val h)
     rw [dite_eq_right hx_not, map_zero, smul_zero]
 
 /-- Inductive kernel inclusion
@@ -883,7 +894,7 @@ theorem cechLastInl_comp_cechLastProj {r : ℕ} (f : Fin (r + 1) → R) (M : Mod
     change cechEmbedCochain f Fin.castSuccOrderEmb M (p + 1)
       (cechLastInlStep f M p (cechComplexXEquiv (f ∘ Fin.castSucc) Mg p c')) T = 0
     rw [cechEmbedCochain_apply_eq]
-    have hnot : Fin.last r ∉ T.1.map Fin.castSuccOrderEmb.toEmbedding := by
+    have hnot : Fin.last r ∉ T.val.map Fin.castSuccOrderEmb.toEmbedding := by
       simp only [Finset.mem_map, RelEmbedding.coe_toEmbedding, Fin.castSuccOrderEmb_apply,
         not_exists, not_and]
       intro j _; exact Fin.castSucc_ne_last j
@@ -895,42 +906,42 @@ private lemma cechLastInlStep_injective {r : ℕ} (f : Fin (r + 1) → R) (M : T
     Function.Injective (cechLastInlStep f M p) := by
   intro c₁ c₂ hcc
   funext T
-  have hnot : Fin.last r ∉ T.1.map Fin.castSuccOrderEmb.toEmbedding := by
+  have hnot : Fin.last r ∉ T.val.map Fin.castSuccOrderEmb.toEmbedding := by
     simp only [Finset.mem_map, RelEmbedding.coe_toEmbedding, Fin.castSuccOrderEmb_apply,
       not_exists, not_and]
     intro j _; exact Fin.castSucc_ne_last j
-  have hmem : Fin.last r ∈ insert (Fin.last r) (T.1.map Fin.castSuccOrderEmb.toEmbedding) :=
+  have hmem : Fin.last r ∈ insert (Fin.last r) (T.val.map Fin.castSuccOrderEmb.toEmbedding) :=
     Finset.mem_insert_self _ _
   let ST : {U : Finset (Fin (r + 1)) // U.card = p + 1} :=
-    ⟨insert (Fin.last r) (T.1.map Fin.castSuccOrderEmb.toEmbedding), by
-      rw [Finset.card_insert_of_notMem hnot, Finset.card_map, T.2]⟩
+    ⟨insert (Fin.last r) (T.val.map Fin.castSuccOrderEmb.toEmbedding), by
+      rw [Finset.card_insert_of_notMem hnot, Finset.card_map, T.property]⟩
   have hST := congr_fun hcc ST
   change cechLastInlStep f M p c₁ ST = cechLastInlStep f M p c₂ ST at hST
   dsimp only [cechLastInlStep, LinearMap.coe_mk, AddHom.coe_mk] at hST
   rw [dite_eq_left hmem, dite_eq_left hmem] at hST
   have hST' := (lastLocEquiv f hmem M).symm.injective hST
-  have her : eraseLastFin ST.1 = T.1 := by
+  have her : eraseLastFin ST.val = T.val := by
     ext j
     simp only [eraseLastFin, ST, Finset.mem_filter, Finset.mem_univ, true_and,
       Finset.mem_insert, Fin.castSucc_ne_last, false_or, Finset.mem_map,
       RelEmbedding.coe_toEmbedding, Fin.castSuccOrderEmb_apply, Fin.castSucc_inj, exists_eq_right]
-  exact cechCochain_eq_of_eq her (card_eraseLastFin ST.2 hmem) T.2 hST'
+  exact cechCochain_eq_of_eq her (card_eraseLastFin ST.property hmem) T.property hST'
 
 private lemma cechEmbedCochain_castSucc_surjective {r : ℕ} (f : Fin (r + 1) → R) (M : Type u)
     [AddCommGroup M] [Module R M] (p : ℕ) :
     Function.Surjective (cechEmbedCochain f Fin.castSuccOrderEmb M p) := by
   intro c'
-  refine ⟨fun S ↦ if hlast : Fin.last r ∈ S.1 then 0 else
-      have hmap : (eraseLastFin S.1).map Fin.castSuccOrderEmb.toEmbedding = S.1 := by
+  refine ⟨fun S ↦ if hlast : Fin.last r ∈ S.val then 0 else
+      have hmap : (eraseLastFin S.val).map Fin.castSuccOrderEmb.toEmbedding = S.val := by
         rw [map_castSucc_eraseLastFin, Finset.erase_eq_of_notMem hlast]
-      have hcard : (eraseLastFin S.1).card = p := by
-        rw [← Finset.card_map Fin.castSuccOrderEmb.toEmbedding, hmap, S.2]
-      have hprod : cechProd (f ∘ Fin.castSuccOrderEmb) (eraseLastFin S.1) = cechProd f S.1 :=
-        (cechProd_map_orderEmbedding f Fin.castSuccOrderEmb (eraseLastFin S.1)).symm.trans
+      have hcard : (eraseLastFin S.val).card = p := by
+        rw [← Finset.card_map Fin.castSuccOrderEmb.toEmbedding, hmap, S.property]
+      have hprod : cechProd (f ∘ Fin.castSuccOrderEmb) (eraseLastFin S.val) = cechProd f S.val :=
+        (cechProd_map_orderEmbedding f Fin.castSuccOrderEmb (eraseLastFin S.val)).symm.trans
           (congrArg (cechProd f) hmap)
-      cechMapOfEq hprod M (c' ⟨eraseLastFin S.1, hcard⟩), funext fun T ↦ ?_⟩
+      cechMapOfEq hprod M (c' ⟨eraseLastFin S.val, hcard⟩), funext fun T ↦ ?_⟩
   rw [cechEmbedCochain_apply_eq]
-  have hnot : Fin.last r ∉ T.1.map Fin.castSuccOrderEmb.toEmbedding := by
+  have hnot : Fin.last r ∉ T.val.map Fin.castSuccOrderEmb.toEmbedding := by
     simp only [Finset.mem_map, RelEmbedding.coe_toEmbedding, Fin.castSuccOrderEmb_apply,
       not_exists, not_and]
     intro j _; exact Fin.castSucc_ne_last j
@@ -949,16 +960,16 @@ private noncomputable def cechLastPreimage {r : ℕ} (f : Fin (r + 1) → R) (M 
     [AddCommGroup M] [Module R M] (p : ℕ) (c : CechCochain f M (p + 1)) :
     CechCochain (f ∘ Fin.castSucc)
       (LocalizedModule (Submonoid.powers (f (Fin.last r))) M) p := fun T ↦
-  have hnot : Fin.last r ∉ T.1.map Fin.castSuccOrderEmb.toEmbedding := by
+  have hnot : Fin.last r ∉ T.val.map Fin.castSuccOrderEmb.toEmbedding := by
     simp only [Finset.mem_map, RelEmbedding.coe_toEmbedding, Fin.castSuccOrderEmb_apply,
       not_exists, not_and]
     intro j _; exact Fin.castSucc_ne_last j
-  have hmem : Fin.last r ∈ insert (Fin.last r) (T.1.map Fin.castSuccOrderEmb.toEmbedding) :=
+  have hmem : Fin.last r ∈ insert (Fin.last r) (T.val.map Fin.castSuccOrderEmb.toEmbedding) :=
     Finset.mem_insert_self _ _
-  have hcard : (insert (Fin.last r) (T.1.map Fin.castSuccOrderEmb.toEmbedding)).card = p + 1 := by
-    rw [Finset.card_insert_of_notMem hnot, Finset.card_map, T.2]
-  have her : eraseLastFin (insert (Fin.last r) (T.1.map Fin.castSuccOrderEmb.toEmbedding)) =
-      T.1 := by
+  have hcard : (insert (Fin.last r) (T.val.map Fin.castSuccOrderEmb.toEmbedding)).card = p + 1 := by
+    rw [Finset.card_insert_of_notMem hnot, Finset.card_map, T.property]
+  have her : eraseLastFin (insert (Fin.last r) (T.val.map Fin.castSuccOrderEmb.toEmbedding)) =
+      T.val := by
     ext j
     simp only [eraseLastFin, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
       Fin.castSucc_ne_last, false_or, Finset.mem_map, RelEmbedding.coe_toEmbedding,
@@ -973,36 +984,36 @@ private lemma cechLast_exact_succ {r : ℕ} (f : Fin (r + 1) → R) (M : Type u)
   intro c
   refine ⟨fun hc ↦ ⟨cechLastPreimage f M p c, funext fun S ↦ ?_⟩, ?_⟩
   · dsimp only [cechLastInlStep, LinearMap.coe_mk, AddHom.coe_mk]
-    by_cases hlast : Fin.last r ∈ S.1
+    by_cases hlast : Fin.last r ∈ S.val
     · rw [dite_eq_left hlast]
       have hins : insert (Fin.last r)
-          ((eraseLastFin S.1).map Fin.castSuccOrderEmb.toEmbedding) = S.1 :=
+          ((eraseLastFin S.val).map Fin.castSuccOrderEmb.toEmbedding) = S.val :=
         insert_last_map_eraseLastFin hlast
       have her : eraseLastFin (insert (Fin.last r)
-          ((eraseLastFin S.1).map Fin.castSuccOrderEmb.toEmbedding)) = eraseLastFin S.1 :=
+          ((eraseLastFin S.val).map Fin.castSuccOrderEmb.toEmbedding)) = eraseLastFin S.val :=
         congrArg eraseLastFin hins
       exact lastLocEquiv_symm_cechMapOfEq f hins her
-        (Finset.mem_insert_self (Fin.last r) _) hlast M _ S.2 c
+        (Finset.mem_insert_self (Fin.last r) _) hlast M _ S.property c
     · rw [dite_eq_right hlast]
-      have hmap : (eraseLastFin S.1).map Fin.castSuccOrderEmb.toEmbedding = S.1 := by
+      have hmap : (eraseLastFin S.val).map Fin.castSuccOrderEmb.toEmbedding = S.val := by
         rw [map_castSucc_eraseLastFin, Finset.erase_eq_of_notMem hlast]
       let T : {T : Finset (Fin r) // T.card = p + 1} :=
-        ⟨eraseLastFin S.1, by
-          rw [← Finset.card_map Fin.castSuccOrderEmb.toEmbedding, hmap, S.2]⟩
-      have hp₁ : cechProd f ((eraseLastFin S.1).map Fin.castSuccOrderEmb.toEmbedding) =
-          cechProd (f ∘ Fin.castSucc) (eraseLastFin S.1) :=
-        cechProd_map_orderEmbedding f Fin.castSuccOrderEmb (eraseLastFin S.1)
-      have hp₂ : cechProd (f ∘ Fin.castSucc) (eraseLastFin S.1) = cechProd f S.1 :=
+        ⟨eraseLastFin S.val, by
+          rw [← Finset.card_map Fin.castSuccOrderEmb.toEmbedding, hmap, S.property]⟩
+      have hp₁ : cechProd f ((eraseLastFin S.val).map Fin.castSuccOrderEmb.toEmbedding) =
+          cechProd (f ∘ Fin.castSucc) (eraseLastFin S.val) :=
+        cechProd_map_orderEmbedding f Fin.castSuccOrderEmb (eraseLastFin S.val)
+      have hp₂ : cechProd (f ∘ Fin.castSucc) (eraseLastFin S.val) = cechProd f S.val :=
         hp₁.symm.trans (congrArg (cechProd f) hmap)
       have h0 : cechMapOfEq hp₁ M
-          (c ⟨(eraseLastFin S.1).map Fin.castSuccOrderEmb.toEmbedding,
-            (Finset.card_map _).trans T.2⟩) = 0 := congr_fun hc T
-      exact (((cechMapOfEq_cech_target hmap hp₁ hp₂ M _ S.2 c).symm.trans
+          (c ⟨(eraseLastFin S.val).map Fin.castSuccOrderEmb.toEmbedding,
+            (Finset.card_map _).trans T.property⟩) = 0 := congr_fun hc T
+      exact (((cechMapOfEq_cech_target hmap hp₁ hp₂ M _ S.property c).symm.trans
         (congrArg (cechMapOfEq hp₂ M) h0)).trans (map_zero _)).symm
   · rintro ⟨c', rfl⟩
     funext T
     rw [cechEmbedCochain_apply_eq, Pi.zero_apply]
-    have hnot : Fin.last r ∉ T.1.map Fin.castSuccOrderEmb.toEmbedding := by
+    have hnot : Fin.last r ∉ T.val.map Fin.castSuccOrderEmb.toEmbedding := by
       simp only [Finset.mem_map, RelEmbedding.coe_toEmbedding, Fin.castSuccOrderEmb_apply,
         not_exists, not_and]
       intro j _; exact Fin.castSucc_ne_last j
@@ -1244,7 +1255,7 @@ theorem Module.Injective.localizedModule_powers {R : Type u} [CommRing R] [IsNoe
     (ModuleCat.mono_iff_injective _).mpr K.injective_subtype
   let r_cat : ModuleCat.of R E ⟶ ModuleCat.of R K :=
     CategoryTheory.Injective.factorThru (𝟙 (ModuleCat.of R K)) (ModuleCat.ofHom K.subtype)
-  have hr : ∀ x : K, r_cat.hom x.1 = x := fun x ↦ LinearMap.congr_fun (ModuleCat.hom_ext_iff.mp
+  have hr : ∀ x : K, r_cat.hom x.val = x := fun x ↦ LinearMap.congr_fun (ModuleCat.hom_ext_iff.mp
     (CategoryTheory.Injective.comp_factorThru (𝟙 (ModuleCat.of R K)) (ModuleCat.ofHom K.subtype))) x
   let p : E →ₗ[R] E := LinearMap.id - K.subtype.comp r_cat.hom
   have hp_ker : K ≤ LinearMap.ker p := fun x hx ↦ by
@@ -1255,10 +1266,10 @@ theorem Module.Injective.localizedModule_powers {R : Type u} [CommRing R] [IsNoe
     (K.liftQ p hp_ker).comp (loc.quotKerEquivOfSurjective hsurj).symm.toLinearMap
   have hret : loc.comp sec = LinearMap.id := by
     ext y; obtain ⟨x, rfl⟩ := hsurj y
-    simp only [LinearMap.comp_apply, LinearMap.id_apply, sec, LinearEquiv.coe_coe]
+    simp only [LinearMap.comp_apply, LinearMap.id_apply, sec, LinearEquiv.coe_toLinearMap]
     rw [loc.quotKerEquivOfSurjective_symm_apply hsurj x, Submodule.liftQ_apply]
     dsimp only [p]; rw [LinearMap.sub_apply, LinearMap.id_apply, LinearMap.comp_apply, map_sub]
-    have hk : loc (r_cat.hom x).1 = 0 := (r_cat.hom x).2
+    have hk : loc (r_cat.hom x).val = 0 := (r_cat.hom x).property
     rw [Submodule.coe_subtype, hk, sub_zero]
   have : CategoryTheory.Injective (ModuleCat.of R E) :=
     Module.injective_object_of_injective_module R E
@@ -1353,6 +1364,7 @@ theorem isZero_cechCohomology_succ_of_injective [IsNoetherianRing R] {J : Type} 
     ((cechCohomologyOrderIso f (Fintype.orderIsoFinOfCardEq J rfl) (p + 1)).app E)
 
 /-- Computation of `cechCohomology f i` from an injective resolution over `[IsNoetherianRing R]`. -/
+@[expose]
 noncomputable def cechIsoHomologyInjectiveResolution [IsNoetherianRing R] {J : Type} [Finite J]
     [LinearOrder J] (f : J → R) {M : ModuleCat.{u} R} (E : InjectiveResolution M) (i : ℕ) :
     (cechCohomology f i).obj M ≅
@@ -1367,6 +1379,7 @@ noncomputable def cechIsoHomologyInjectiveResolution [IsNoetherianRing R] {J : T
 
 /-- **Grothendieck–Čech natural isomorphism**
 `localCohomology (Ideal.span (Set.range f)) i ≅ cechCohomology f i` over `[IsNoetherianRing R]`. -/
+@[expose]
 noncomputable def isoCech [IsNoetherianRing R] {J : Type} [Finite J] [LinearOrder J]
     (f : J → R) (i : ℕ) :
     localCohomology (Ideal.span (Set.range f)) i ≅ cechCohomology f i :=
@@ -1410,24 +1423,28 @@ noncomputable def isoCech [IsNoetherianRing R] {J : Type} [Finite J] [LinearOrde
 
 /-- Grothendieck–Čech natural isomorphism up to radical
 `localCohomology I i ≅ cechCohomology f i` when `I.radical = (Ideal.span (Set.range f)).radical`. -/
+@[expose]
 noncomputable def isoCechOfSameRadical [IsNoetherianRing R] {I : Ideal R} {J : Type} [Finite J]
     [LinearOrder J] (f : J → R) (hI : I.radical = (Ideal.span (Set.range f)).radical) (i : ℕ) :
     localCohomology I i ≅ cechCohomology f i :=
   isoOfSameRadical hI i ≪≫ isoCech f i
 
 /-- Specialization of `isoCechOfSameRadical` when `Ideal.span (Set.range f) = I`. -/
+@[expose]
 noncomputable def isoCechOfSpanEq [IsNoetherianRing R] {I : Ideal R} {J : Type} [Finite J]
     [LinearOrder J] (f : J → R) (hI : Ideal.span (Set.range f) = I) (i : ℕ) :
     localCohomology I i ≅ cechCohomology f i :=
   isoCechOfSameRadical f (congrArg Ideal.radical hI.symm) i
 
 /-- Objectwise `R`-linear Grothendieck–Čech equivalence for `Ideal.span (Set.range f)`. -/
+@[expose]
 noncomputable def cechLinearEquiv [IsNoetherianRing R] {J : Type} [Finite J] [LinearOrder J]
     (f : J → R) (i : ℕ) (M : ModuleCat.{u} R) :
     ((localCohomology (Ideal.span (Set.range f)) i).obj M) ≃ₗ[R] ((cechCohomology f i).obj M) :=
   ((isoCech f i).app M).toLinearEquiv
 
 /-- Objectwise `R`-linear Grothendieck–Čech equivalence up to radical. -/
+@[expose]
 noncomputable def localCohomologyObjEquivCech [IsNoetherianRing R] {I : Ideal R} {J : Type}
     [Finite J] [LinearOrder J] (f : J → R)
     (hI : I.radical = (Ideal.span (Set.range f)).radical) (i : ℕ) (M : ModuleCat.{u} R) :

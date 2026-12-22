@@ -78,6 +78,9 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
 * D. Bakry, I. Gentil, and M. Ledoux, *Analysis and Geometry of Markov Diffusion Operators* (2014),
   Grundlehren der mathematischen Wissenschaften 348, Section 2.7 and Chapter 5 (Sections 5.1--5.2),
   doi:10.1007/978-3-319-00227-9, ISBN 978-3-319-00226-2.
+* Fayez Abu-Ajamieh, Xiaoyan Huo, *An exact computer-assisted lower bound for Fisher-information
+  convexity along the two-dimensional heat flow*, arXiv:2610.20653 (2026) (source licensed under
+  CC BY 4.0).
 
 ## Tags
 

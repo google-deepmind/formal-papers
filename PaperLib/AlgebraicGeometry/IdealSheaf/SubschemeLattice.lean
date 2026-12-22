@@ -240,7 +240,7 @@ theorem isOpenImmersion_subschemeι_of_isCompl_left {A B : X.IdealSheafData}
     A.subschemeι.isEmbedding.injective fun U ↦ ?_
   let V : X.affineOpens := U
   change IsOpenImmersion (A.subschemeCover.f V ≫ A.subschemeι)
-  rw [A.subschemeCover_map_subschemeι V, A.glueDataObjι_ι V, ← V.2.isoSpec_inv_ι]
+  rw [A.subschemeCover_map_subschemeι V, A.glueDataObjι_ι V, ← V.property.isoSpec_inv_ι]
   have hbot : A.ideal V ⊓ B.ideal V = ⊥ :=
     congrArg (fun K : X.IdealSheafData ↦ K.ideal V) h.inf_eq_bot
   have htop : (1 : Γ(X, V)) ∈ A.ideal V ⊔ B.ideal V :=
@@ -267,8 +267,8 @@ theorem isOpenImmersion_subschemeι_of_isCompl_left {A B : X.IdealSheafData}
     (isOpenImmersion_SpecMap_iff_of_surjective φ Ideal.Quotient.mk_surjective).mpr
       ⟨e, he_idem, by simp [φ, hspan]⟩
   rw [← Category.assoc]
-  exact @IsOpenImmersion.comp _ _ _ _ V.1.ι
-    (@IsOpenImmersion.comp _ _ _ (Spec.map φ) V.2.isoSpec.inv hSpec inferInstance)
+  exact @IsOpenImmersion.comp _ _ _ _ V.val.ι
+    (@IsOpenImmersion.comp _ _ _ (Spec.map φ) V.property.isoSpec.inv hSpec inferInstance)
     inferInstance
 
 /-- If `A` and `B` are lattice-complementary ideal sheaves on `X`, then

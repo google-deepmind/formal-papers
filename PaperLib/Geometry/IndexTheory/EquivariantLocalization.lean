@@ -6,7 +6,6 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Geometry.IndexTheory.CartanLocalization
-public import PaperLib.Meta
 public import Mathlib.Geometry.Manifold.Algebra.SmoothFunctions
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Geometry.Lie.Exponential.Circle
@@ -59,7 +58,7 @@ hypothesis-sharpness witnesses.
   `TauCeti.berlineVergne_sharpness_not_equivariantly_closed_sphere_two`.
 -/
 
-@[expose] public section
+public section
 open Filter Manifold MeasureTheory Module Set Topology
 open scoped ContDiff Manifold
 
@@ -72,49 +71,50 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   (I : ModelWithCorners ℝ E H) [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
 /-- An even smooth differential form $\eta = \sum_{k=0}^m \eta_{2k}$ on `M` is
 **equivariantly closed** for `V` when $d \eta_{2k} = \iota_V \eta_{2k+2}$ for all $0 \le k < m$. -/
+@[expose]
 def IsEquivariantlyClosedEvenForm (V : ∀ x : M, TangentSpace I x) {m : ℕ}
-    (η : (k : Fin (m + 1)) → SmoothForm I M ℝ (2 * k.1)) : Prop :=
-  ∀ k : Fin m, mextDeriv (η k.castSucc).1 = RoughForm.interior V (η k.succ).1
+    (η : (k : Fin (m + 1)) → SmoothForm I M ℝ (2 * k.val)) : Prop :=
+  ∀ k : Fin m, mextDeriv (η k.castSucc).val = RoughForm.interior V (η k.succ).val
 
 /-- Definitional unfolding of `TauCeti.IsEquivariantlyClosedEvenForm`. -/
 theorem isEquivariantlyClosedEvenForm_def (V : ∀ x : M, TangentSpace I x) {m : ℕ}
-    (η : (k : Fin (m + 1)) → SmoothForm I M ℝ (2 * k.1)) :
+    (η : (k : Fin (m + 1)) → SmoothForm I M ℝ (2 * k.val)) :
     IsEquivariantlyClosedEvenForm I V η =
-      ∀ k : Fin m, mextDeriv (η k.castSucc).1 = RoughForm.interior V (η k.succ).1 := rfl
+      ∀ k : Fin m, mextDeriv (η k.castSucc).val = RoughForm.interior V (η k.succ).val := rfl
 
 @[grind =] theorem isEquivariantlyClosedEvenForm_iff (V : ∀ x : M, TangentSpace I x) {m : ℕ}
-    (η : (k : Fin (m + 1)) → SmoothForm I M ℝ (2 * k.1)) :
+    (η : (k : Fin (m + 1)) → SmoothForm I M ℝ (2 * k.val)) :
     IsEquivariantlyClosedEvenForm I V η ↔
-      ∀ k : Fin m, mextDeriv (η k.castSucc).1 = RoughForm.interior V (η k.succ).1 := Iff.rfl
+      ∀ k : Fin m, mextDeriv (η k.castSucc).val = RoughForm.interior V (η k.succ).val := Iff.rfl
 
 /-- The zero even form is equivariantly closed for every vector field. -/
 theorem isEquivariantlyClosedEvenForm_zero (V : ∀ x : M, TangentSpace I x) (m : ℕ) :
-    IsEquivariantlyClosedEvenForm I V (0 : (k : Fin (m + 1)) → SmoothForm I M ℝ (2 * k.1)) :=
+    IsEquivariantlyClosedEvenForm I V (0 : (k : Fin (m + 1)) → SmoothForm I M ℝ (2 * k.val)) :=
   fun _ ↦ by simp [mextDeriv_zero]
 
 section Closure
 variable {I}
 /-- Scalar multiples of an equivariantly closed even form remain equivariantly closed. -/
 theorem IsEquivariantlyClosedEvenForm.smul {V : ∀ x : M, TangentSpace I x} {m : ℕ}
-    {η : (k : Fin (m + 1)) → SmoothForm I M ℝ (2 * k.1)}
+    {η : (k : Fin (m + 1)) → SmoothForm I M ℝ (2 * k.val)}
     (hη : IsEquivariantlyClosedEvenForm I V η) (c : ℝ) :
     IsEquivariantlyClosedEvenForm I V (c • η) := fun k ↦ by
-  change mextDeriv (c • (η k.castSucc).1) = RoughForm.interior V (c • (η k.succ).1)
+  change mextDeriv (c • (η k.castSucc).val) = RoughForm.interior V (c • (η k.succ).val)
   rw [mextDeriv_smul, RoughForm.interior_smul, hη k]
 
 /-- Negation preserves equivariantly closed even forms. -/
 theorem IsEquivariantlyClosedEvenForm.neg {V : ∀ x : M, TangentSpace I x} {m : ℕ}
-    {η : (k : Fin (m + 1)) → SmoothForm I M ℝ (2 * k.1)}
+    {η : (k : Fin (m + 1)) → SmoothForm I M ℝ (2 * k.val)}
     (hη : IsEquivariantlyClosedEvenForm I V η) : IsEquivariantlyClosedEvenForm I V (-η) := by
   simpa only [neg_one_smul] using hη.smul (-1 : ℝ)
 
 /-- The sum of two equivariantly closed even forms is equivariantly closed. -/
 theorem IsEquivariantlyClosedEvenForm.add {V : ∀ x : M, TangentSpace I x} {m : ℕ}
-    {η₁ η₂ : (k : Fin (m + 1)) → SmoothForm I M ℝ (2 * k.1)}
+    {η₁ η₂ : (k : Fin (m + 1)) → SmoothForm I M ℝ (2 * k.val)}
     (h₁ : IsEquivariantlyClosedEvenForm I V η₁) (h₂ : IsEquivariantlyClosedEvenForm I V η₂) :
     IsEquivariantlyClosedEvenForm I V (η₁ + η₂) := fun k ↦ funext fun x ↦ by
-  change mextDeriv ((η₁ k.castSucc).1 + (η₂ k.castSucc).1) x =
-    RoughForm.interior V ((η₁ k.succ).1 + (η₂ k.succ).1) x
+  change mextDeriv ((η₁ k.castSucc).val + (η₂ k.castSucc).val) x =
+    RoughForm.interior V ((η₁ k.succ).val + (η₂ k.succ).val) x
   rw [mextDeriv_add
       (RoughForm.differentiableWithinAt_range_inChartAt_of_mdifferentiableAt _
         ((η₁ k.castSucc).mdifferentiableAt x))
@@ -124,7 +124,7 @@ theorem IsEquivariantlyClosedEvenForm.add {V : ∀ x : M, TangentSpace I x} {m :
 
 /-- Finite sums of equivariantly closed even forms are equivariantly closed. -/
 theorem IsEquivariantlyClosedEvenForm.sum {ι : Type*} {V : ∀ x : M, TangentSpace I x} {m : ℕ}
-    (s : Finset ι) (η : ι → (k : Fin (m + 1)) → SmoothForm I M ℝ (2 * k.1))
+    (s : Finset ι) (η : ι → (k : Fin (m + 1)) → SmoothForm I M ℝ (2 * k.val))
     (hη : ∀ i ∈ s, IsEquivariantlyClosedEvenForm I V (η i)) :
     IsEquivariantlyClosedEvenForm I V (∑ i ∈ s, η i) := by
   classical
@@ -142,8 +142,9 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
   [IsManifold I 1 M]
 /-- The **constant $0$-form equivariant extension** of `c`: degree $0$ is `c`, higher degrees
 vanish. -/
+@[expose]
 noncomputable def constEvenForm (m : ℕ) (c : ℝ) :
-    (k : Fin (m + 1)) → SmoothForm I M ℝ (2 * k.1) :=
+    (k : Fin (m + 1)) → SmoothForm I M ℝ (2 * k.val) :=
   Fin.cases (SmoothForm.ofFunction (⟨fun _ ↦ c, contMDiff_const⟩ : C^∞⟮I, M; 𝓘(ℝ, ℝ), ℝ⟯))
     (fun _ ↦ 0)
 
@@ -160,8 +161,8 @@ theorem constEvenForm_def (m : ℕ) (c : ℝ) :
     constEvenForm I M m c k.succ = 0 := rfl
 variable {M}
 theorem constEvenForm_zero_apply (m : ℕ) (c : ℝ) (x : M)
-    (v : Fin (2 * (0 : Fin (m + 1)).1) → TangentSpace I x) :
-    (constEvenForm I M m c 0).1 x v = c := by
+    (v : Fin (2 * (0 : Fin (m + 1)).val) → TangentSpace I x) :
+    (constEvenForm I M m c 0).val x v = c := by
   let f : C^∞⟮I, M; 𝓘(ℝ, ℝ), ℝ⟯ := ⟨fun _ ↦ c, contMDiff_const⟩
   change (SmoothForm.ofFunction f : RoughForm I M ℝ 0) x v = c
   rw [SmoothForm.coe_ofFunction f]
@@ -186,27 +187,28 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
 /-- The **symplectic divided-power equivariant form** for `σ`, `h`, `m`, and total weight `N`:
 component $2k$ is $\frac{1}{(N-k)! k!} h^{N-k} \sigma^{\wedge k}$ for $k \le N$, else $0$. -/
+@[expose]
 noncomputable def symplecticEquivPowForm (σ : SmoothTwoForm I M) (h : C^∞⟮I, M; ℝ⟯)
-    (m N : ℕ) : (k : Fin (m + 1)) → SmoothForm I M ℝ (2 * k.1) := fun k ↦
-  if k.1 ≤ N then (((N - k.1).factorial * k.1.factorial : ℝ)⁻¹) •
-    SmoothForm.funSMulₗ (h ^ (N - k.1)) (SmoothForm.wedgePow σ k.1)
+    (m N : ℕ) : (k : Fin (m + 1)) → SmoothForm I M ℝ (2 * k.val) := fun k ↦
+  if k.val ≤ N then (((N - k.val).factorial * k.val.factorial : ℝ)⁻¹) •
+    SmoothForm.funSMulₗ (h ^ (N - k.val)) (SmoothForm.wedgePow σ k.val)
   else 0
 
 /-- Definitional unfolding of `TauCeti.symplecticEquivPowForm`. -/
 theorem symplecticEquivPowForm_def (σ : SmoothTwoForm I M) (h : C^∞⟮I, M; ℝ⟯) (m N : ℕ)
     (k : Fin (m + 1)) :
     symplecticEquivPowForm σ h m N k =
-      if k.1 ≤ N then (((N - k.1).factorial * k.1.factorial : ℝ)⁻¹) •
-        SmoothForm.funSMulₗ (h ^ (N - k.1)) (SmoothForm.wedgePow σ k.1)
+      if k.val ≤ N then (((N - k.val).factorial * k.val.factorial : ℝ)⁻¹) •
+        SmoothForm.funSMulₗ (h ^ (N - k.val)) (SmoothForm.wedgePow σ k.val)
       else 0 := rfl
 
 theorem symplecticEquivPowForm_zero_apply (σ : SmoothTwoForm I M)
     (h : C^∞⟮I, M; ℝ⟯) (m N : ℕ) (p : M) :
-    (symplecticEquivPowForm σ h m N 0).1 p 0 = (h p) ^ N / (N.factorial : ℝ) := by
+    (symplecticEquivPowForm σ h m N 0).val p 0 = (h p) ^ N / (N.factorial : ℝ) := by
   let f : SmoothForm I M ℝ 0 := (((N - 0).factorial * (0 : ℕ).factorial : ℝ)⁻¹) •
     SmoothForm.funSMulₗ (h ^ (N - 0)) (SmoothForm.wedgePow σ 0)
-  have hf : (symplecticEquivPowForm σ h m N 0).1 p 0 = f.1 p 0 :=
-    congrArg (fun (η : SmoothForm I M ℝ 0) ↦ η.1 p 0) (ite_eq_left (Nat.zero_le N))
+  have hf : (symplecticEquivPowForm σ h m N 0).val p 0 = f.val p 0 :=
+    congrArg (fun (η : SmoothForm I M ℝ 0) ↦ η.val p 0) (ite_eq_left (Nat.zero_le N))
   rw [hf]; simp [f, SmoothForm.coe_funSMulₗ, SmoothForm.wedgePow_apply, div_eq_inv_mul]
 
 @[simp, grind =] theorem symplecticEquivPowForm_last_of_lt (σ : SmoothTwoForm I M)
@@ -219,15 +221,15 @@ theorem symplecticEquivPowForm_zero_apply (σ : SmoothTwoForm I M)
     symplecticEquivPowForm σ h m (m + q) (Fin.last m) =
       ((q.factorial : ℝ)⁻¹) • SmoothForm.funSMulₗ (h ^ q) (σ.volumeForm m) := by
   apply Subtype.ext; funext x; ext v
-  rw [symplecticEquivPowForm_def, ite_eq_left (by simp : (Fin.last m).1 ≤ m + q)]
+  rw [symplecticEquivPowForm_def, ite_eq_left (by simp : (Fin.last m).val ≤ m + q)]
   simp only [Submodule.coe_smul, Pi.smul_apply, SmoothForm.coe_funSMulₗ,
-    ContinuousAlternatingMap.smul_apply, SmoothTwoForm.volumeForm_apply, SmoothForm.wedgePow_apply,
+    smul_apply, SmoothTwoForm.volumeForm_apply, SmoothForm.wedgePow_apply,
     Fin.val_last, Nat.add_sub_cancel_left, smul_eq_mul, mul_inv_rev]; ring
 
 private lemma mextDeriv_wedgePow_eq_zero {σ : SmoothTwoForm I M} (hσ : σ.IsClosed) :
-    ∀ k : ℕ, mextDeriv (SmoothForm.wedgePow σ k).1 = 0
+    ∀ k : ℕ, mextDeriv (SmoothForm.wedgePow σ k).val = 0
   | 0 => by
-    rw [show (SmoothForm.wedgePow σ 0).1 = RoughForm.ofFunction I (fun _ : M ↦ (1 : ℝ)) from
+    rw [show (SmoothForm.wedgePow σ 0).val = RoughForm.ofFunction I (fun _ : M ↦ (1 : ℝ)) from
       funext fun x ↦ by ext v; simp [SmoothForm.wedgePow_apply, RoughForm.ofFunction_apply]]
     funext x; ext v; simp [mextDeriv_ofFunction, mvfderiv_const]
   | k + 1 => by
@@ -246,44 +248,44 @@ theorem isEquivariantlyClosedEvenForm_symplecticEquivPowForm {σ : SmoothTwoForm
     IsEquivariantlyClosedEvenForm I V (symplecticEquivPowForm σ h m N) := by
   intro k
   have hintσ := SmoothTwoForm.isHamiltonianVectorField_iff_interior_eq.mp hV
-  by_cases hk : k.1 + 1 ≤ N
-  · have hk0 : k.1 ≤ N := Nat.le_of_succ_le hk
-    set d := N - (k.1 + 1) with hd_def; have hNk : N - k.1 = d + 1 := by omega
+  by_cases hk : k.val + 1 ≤ N
+  · have hk0 : k.val ≤ N := Nat.le_of_succ_le hk
+    set d := N - (k.val + 1) with hd_def; have hNk : N - k.val = d + 1 := by omega
     funext x; ext v
     simp only [symplecticEquivPowForm_def, Fin.val_castSucc, Fin.val_succ, hk0, hk, ↓reduceIte,
       Submodule.coe_smul, SmoothForm.coe_funSMulₗ, mextDeriv_smul, RoughForm.interior_smul,
-      Pi.smul_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul]
-    rw [mextDeriv_fun_smul ((h ^ (N - k.1)).contMDiff.mdifferentiableAt (by simp))
-      ((SmoothForm.wedgePow σ k.1).mdifferentiableAt x), mextDeriv_wedgePow_eq_zero hσ k.1,
-      Pi.zero_apply, ContinuousAlternatingMap.coe_zero, Pi.zero_apply, mul_zero, add_zero]
-    have hpow : mextDeriv (RoughForm.ofFunction I (fun y : M ↦ (h ^ (N - k.1)) y)) x =
+      Pi.smul_apply, smul_apply, smul_eq_mul]
+    rw [mextDeriv_fun_smul ((h ^ (N - k.val)).contMDiff.mdifferentiableAt (by simp))
+      ((SmoothForm.wedgePow σ k.val).mdifferentiableAt x), mextDeriv_wedgePow_eq_zero hσ k.val,
+      Pi.zero_apply, FunLike.coe_zero, Pi.zero_apply, mul_zero, add_zero]
+    have hpow : mextDeriv (RoughForm.ofFunction I (fun y : M ↦ (h ^ (N - k.val)) y)) x =
         ((d + 1 : ℕ) * (h x) ^ d) • mextDeriv (RoughForm.ofFunction I h) x := by
-      rw [show (fun y : M ↦ (h ^ (N - k.1)) y) = fun y : M ↦ (h y) ^ (d + 1) from
+      rw [show (fun y : M ↦ (h ^ (N - k.val)) y) = fun y : M ↦ (h y) ^ (d + 1) from
         funext fun y ↦ by simp [hNk]]
       simpa only [Nat.add_sub_cancel] using mextDeriv_ofFunction_comp_of_hasDerivAt (I := I)
         (f := h) (g := fun t : ℝ ↦ t ^ (d + 1)) (h.contMDiff.mdifferentiableAt (by simp))
         (hasDerivAt_pow (d + 1) (h x))
     rw [RoughForm.wedge_def, RoughForm.wedgeWith_apply', hpow,
-      ContinuousAlternatingMap.pairedWedge_smul_left, ContinuousAlternatingMap.smul_apply,
+      ContinuousAlternatingMap.pairedWedge_smul_left, smul_apply,
       smul_eq_mul, RoughForm.interior_smul_pointwise]
-    dsimp only; rw [ContinuousAlternatingMap.smul_apply, RoughForm.interior_apply]
+    dsimp only; rw [smul_apply, RoughForm.interior_apply]
     simp only [SmoothForm.wedgePow_apply]; rw [ContinuousAlternatingMap.wedgePow_succ_apply_vecCons]
-    rw [show ContinuousAlternatingMap.curryLeftTopological (n := 1) (σ.1 x) (V x) =
+    rw [show ContinuousAlternatingMap.curryLeftTopological (n := 1) (σ.val x) (V x) =
         mextDeriv (RoughForm.ofFunction I h) x from by
       ext w; rw [← hintσ, RoughForm.interior_apply,
         ContinuousAlternatingMap.curryLeftTopological_apply_apply]]
     simp only [ContMDiffMap.coe_pow, Pi.pow_apply, smul_eq_mul, ← hd_def, hNk,
       Nat.factorial_succ, Nat.cast_mul]
-    field_simp [Nat.cast_add_one_ne_zero d, Nat.cast_add_one_ne_zero k.1]; push_cast; ring
+    field_simp [Nat.cast_add_one_ne_zero d, Nat.cast_add_one_ne_zero k.val]; push_cast; ring
   · conv_rhs => rw [symplecticEquivPowForm_def, ite_eq_right (by simpa [Fin.val_succ] using hk)]
     rw [Submodule.coe_zero, RoughForm.interior_zero]
-    by_cases hk0 : (k.castSucc : Fin (m + 1)).1 ≤ N
-    · have heqN : N - (k.castSucc : Fin (m + 1)).1 = 0 := by
+    by_cases hk0 : (k.castSucc : Fin (m + 1)).val ≤ N
+    · have heqN : N - (k.castSucc : Fin (m + 1)).val = 0 := by
         simp only [Fin.val_castSucc] at hk0 ⊢; omega
       rw [symplecticEquivPowForm_def, ite_eq_left hk0, heqN, pow_zero, Submodule.coe_smul,
         SmoothForm.coe_funSMulₗ, mextDeriv_smul,
-        show (fun x : M ↦ (1 : C^∞⟮I, M; ℝ⟯) x • (SmoothForm.wedgePow σ k.castSucc.1).1 x) =
-          (SmoothForm.wedgePow σ k.castSucc.1).1 from funext fun x ↦ by simp,
+        show (fun x : M ↦ (1 : C^∞⟮I, M; ℝ⟯) x • (SmoothForm.wedgePow σ k.castSucc.val).val x) =
+          (SmoothForm.wedgePow σ k.castSucc.val).val from funext fun x ↦ by simp,
         mextDeriv_wedgePow_eq_zero hσ _, smul_zero]
     · rw [symplecticEquivPowForm_def, ite_eq_right hk0, Submodule.coe_zero, mextDeriv_zero]
 end SymplecticEquivPow
@@ -297,6 +299,7 @@ variable {EG HG G : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [Complet
   (I : ModelWithCorners ℝ E H) [TopologicalSpace M] [ChartedSpace H M] [MulAction G M]
 /-- The **infinitesimal isotropy endomorphism** $L_p(X) = \left.\frac{d}{dt}\right|_{t=0}
 d(\exp(t X)\cdot)_p \in \mathrm{End}(T_p M)$ of $X \in \mathfrak{g}$ at $p \in M$. -/
+@[expose]
 noncomputable def isotropyInfinitesimalEndo (X : GroupLieAlgebra IG G) (p : M) :
     TangentSpace I p →L[ℝ] TangentSpace I p :=
   deriv (fun t : ℝ ↦
@@ -337,6 +340,7 @@ variable [FiniteDimensional ℝ E] [IsManifold I 1 M]
 /-- A zero $p \in M$ of $X_M$ **has oriented rotation weights** `w : Fin m → ℝ` for `o` when
 $-L_p(X)$ has matrix `TauCeti.rotationSkewMatrix w` in an `o`-positively oriented basis of
 $T_p M$. -/
+@[expose]
 def HasOrientedRotationWeights {m : ℕ} (o : Manifold.Orientation I M (Fin (2 * m)))
     (X : GroupLieAlgebra IG G) (p : M) (w : Fin m → ℝ) : Prop :=
   fundamentalVectorField I X p = 0 ∧
@@ -406,10 +410,10 @@ theorem berlineVergne_equivariant_localization
     (hnd : ∀ p : M, fundamentalVectorField I X p = 0 → ∀ j : Fin m, w p j ≠ 0) :
     Set.Finite {p : M | fundamentalVectorField I X p = 0} ∧
       ∀ (s : Finset M), (∀ p, p ∈ s ↔ fundamentalVectorField I X p = 0) →
-        ∀ (η : (k : Fin (m + 1)) → SmoothForm I M ℝ (2 * k.1)),
+        ∀ (η : (k : Fin (m + 1)) → SmoothForm I M ℝ (2 * k.val)),
           IsEquivariantlyClosedEvenForm I (fundamentalVectorField I X) η →
-          integralTopForm o (η (Fin.last m)).1 =
-            ∑ p ∈ s, (2 * Real.pi) ^ m * ((η 0).1 p 0) / ∏ j : Fin m, w p j := by
+          integralTopForm o (η (Fin.last m)).val =
+            ∑ p ∈ s, (2 * Real.pi) ^ m * ((η 0).val p 0) / ∏ j : Fin m, w p j := by
   cases m with
   | zero =>
     have hzero : ∀ (o0 : Manifold.Orientation I M (Fin 0))
@@ -417,10 +421,10 @@ theorem berlineVergne_equivariant_localization
           ∃ b : Module.Basis (Fin 0) ℝ E, b.orientation = o0.orientationAt p),
         Set.Finite {p : M | fundamentalVectorField I X p = 0} ∧
           ∀ (s : Finset M), (∀ p, p ∈ s ↔ fundamentalVectorField I X p = 0) →
-            ∀ (η : (k : Fin 1) → SmoothForm I M ℝ (2 * k.1)),
+            ∀ (η : (k : Fin 1) → SmoothForm I M ℝ (2 * k.val)),
               IsEquivariantlyClosedEvenForm I (fundamentalVectorField I X) η →
-              integralTopForm o0 (η (Fin.last 0)).1 =
-                ∑ p ∈ s, (2 * Real.pi) ^ 0 * ((η 0).1 p 0) / ∏ j : Fin 0, w p j := by
+              integralTopForm o0 (η (Fin.last 0)).val =
+                ∑ p ∈ s, (2 * Real.pi) ^ 0 * ((η 0).val p 0) / ∏ j : Fin 0, w p j := by
       intro o0 hw0
       have hfr0 : Module.finrank ℝ E = 0 := by simpa using o0.card_eq.symm
       have : Subsingleton E := Module.finrank_zero_iff.mp hfr0
@@ -440,7 +444,7 @@ theorem berlineVergne_equivariant_localization
       let : MeasurableSpace E := borel E
       have : BorelSpace E := ⟨rfl⟩
       let δ : M → RoughForm I M ℝ 0 := fun p ↦
-        RoughForm.ofFunction I (fun y ↦ if y = p then (η 0).1 p 0 else 0)
+        RoughForm.ofFunction I (fun y ↦ if y = p then (η 0).val p 0 else 0)
       have hδ_supp : ∀ p : M, (_root_.tsupport (α := E [⋀^Fin 0]→L[ℝ] ℝ) (δ p)) ⊆ {p} := by
         intro p
         refine closure_minimal (fun y hy ↦ ?_) isClosed_singleton
@@ -456,13 +460,14 @@ theorem berlineVergne_equivariant_localization
       have hδ_int : ∀ p ∈ s, IntegrableTopForm (δ p) := fun p hp ↦ by
         obtain ⟨b, _⟩ := hw0 p ((hs p).mp hp)
         exact (hδ_sm p).integrableTopForm (hδ_cpt p) b
-      have hsum_eq : (η (Fin.last 0)).1 = ∑ p ∈ s, δ p := by
+      have hsum_eq : (η (Fin.last 0)).val = ∑ p ∈ s, δ p := by
         ext y v
         have hv : v = 0 := by funext i; exact Fin.elim0 (Fin.cast (by simp) i)
         subst hv
-        simp only [Finset.sum_apply, ContinuousAlternatingMap.sum_apply, δ,
-          RoughForm.ofFunction_apply, Finset.sum_ite_eq, hmem_s y, ↓reduceIte]
-        rfl
+        rw [Finset.sum_apply, sum_apply]
+        have hrhs : ∑ i ∈ s, (δ i y) (0 : Fin 0 → TangentSpace I y) = (η 0).val y 0 := by
+          simp [δ, RoughForm.ofFunction_apply, Finset.sum_ite_eq, hmem_s y]
+        exact hrhs.symm
       rw [hsum_eq, integralTopForm_sum o0 δ s hδ_int]
       refine Finset.sum_congr rfl fun p hp ↦ ?_
       obtain ⟨b, hb_or⟩ := hw0 p ((hs p).mp hp)
@@ -474,7 +479,7 @@ theorem berlineVergne_equivariant_localization
         have h := (extChartAt I p).map_target (htgt y)
         rwa [hsrc p, mem_singleton_iff] at h
       have hcoef : ∀ y : E, (δ p).signedInChartAt b p (fun z ↦ l.signAt p z) y =
-          (l.signAt p p : ℝ) * (η 0).1 p 0 := fun y ↦ by
+          (l.signAt p p : ℝ) * (η 0).val p 0 := fun y ↦ by
         rw [RoughForm.signedInChartAt_apply, dite_eq_left (htgt y), RoughForm.inChartAt_ofFunction]
         simp only [hsym, ite_true, ContinuousAlternatingMap.constOfIsEmpty_apply]
       have hsign : ((_root_.Orientation.signBasis l.modelOrientation b : ℤ) : ℝ) *
@@ -547,13 +552,13 @@ private lemma integralTopForm_funSMul_add_smul {E H M : Type*} [NormedAddCommGro
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
     [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [CompactSpace M] {m : ℕ}
     (o : Manifold.Orientation I M (Fin m)) (η : SmoothForm I M ℝ m) (f g : C^∞⟮I, M; ℝ⟯) (c : ℝ) :
-    integralTopForm o (SmoothForm.funSMulₗ (f + c • g) η).1 =
-      integralTopForm o (SmoothForm.funSMulₗ f η).1 +
-        c * integralTopForm o (SmoothForm.funSMulₗ g η).1 := by
-  rw [show (SmoothForm.funSMulₗ (f + c • g) η).1 =
-      (SmoothForm.funSMulₗ f η).1 + c • (SmoothForm.funSMulₗ g η).1 from funext fun x ↦ by
-      ext v; simp only [SmoothForm.coe_funSMulₗ, ContinuousAlternatingMap.smul_apply, Pi.add_apply,
-        ContinuousAlternatingMap.add_apply, Pi.smul_apply]
+    integralTopForm o (SmoothForm.funSMulₗ (f + c • g) η).val =
+      integralTopForm o (SmoothForm.funSMulₗ f η).val +
+        c * integralTopForm o (SmoothForm.funSMulₗ g η).val := by
+  rw [show (SmoothForm.funSMulₗ (f + c • g) η).val =
+      (SmoothForm.funSMulₗ f η).val + c • (SmoothForm.funSMulₗ g η).val from funext fun x ↦ by
+      ext v; simp only [SmoothForm.coe_funSMulₗ, smul_apply, Pi.add_apply,
+        add_apply, Pi.smul_apply]
       change (f x + c * g x) * _ = f x * _ + c * (g x * _); ring,
     integralTopForm_add_of_compactSpace o ((SmoothForm.funSMulₗ f η).isSmoothForm.of_le bot_le)
       ((SmoothForm.funSMulₗ g η).isSmoothForm.of_le bot_le |>.smul c), integralTopForm_smul]
@@ -563,16 +568,16 @@ private lemma abs_integralTopForm_funSMul_volumeForm_le {E H M : Type*} [NormedA
     [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [CompactSpace M] {m : ℕ}
     [NeZero (2 * m)] (hdim : Module.finrank ℝ E = 2 * m) {σ : SmoothTwoForm I M}
     (hσ : σ.IsNondegenerate) (f : C^∞⟮I, M; ℝ⟯) {ε : ℝ} (hf : ∀ x : M, |f x| ≤ ε) :
-    |integralTopForm (hσ.volumeOrientation hdim) (SmoothForm.funSMulₗ f (σ.volumeForm m)).1| ≤
-      ε * integralTopForm (hσ.volumeOrientation hdim) (σ.volumeForm m).1 := by
+    |integralTopForm (hσ.volumeOrientation hdim) (SmoothForm.funSMulₗ f (σ.volumeForm m)).val| ≤
+      ε * integralTopForm (hσ.volumeOrientation hdim) (σ.volumeForm m).val := by
   let o := hσ.volumeOrientation hdim
   let cε : C^∞⟮I, M; ℝ⟯ := ⟨fun _ ↦ ε, contMDiff_const⟩
-  have hcε : (SmoothForm.funSMulₗ cε (σ.volumeForm m)).1 = ε • (σ.volumeForm m).1 :=
+  have hcε : (SmoothForm.funSMulₗ cε (σ.volumeForm m)).val = ε • (σ.volumeForm m).val :=
     funext fun x ↦ by rw [SmoothForm.coe_funSMulₗ]; rfl
   have hpos (g : C^∞⟮I, M; ℝ⟯) (hg : ∀ x : M, 0 ≤ g x) :
-      0 ≤ integralTopForm o (SmoothForm.funSMulₗ g (σ.volumeForm m)).1 :=
+      0 ≤ integralTopForm o (SmoothForm.funSMulₗ g (σ.volumeForm m)).val :=
     integralTopForm_nonneg o fun x c hc ↦ by
-      rw [SmoothForm.coe_funSMulₗ, ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+      rw [SmoothForm.coe_funSMulₗ, smul_apply, smul_eq_mul]
       exact mul_nonneg (hg x)
         ((hσ.orientation_eq_orientationAt_volumeOrientation_iff hdim c).mp hc).le
   have h1 := hpos (cε + (-1 : ℝ) • f) fun x ↦ by
@@ -601,10 +606,10 @@ variable {m : ℕ} (o : Manifold.Orientation I M (Fin (2 * m))) (X : GroupLieAlg
 include IG hw hnd hs in
 /-- **Pfaffian form of Berline–Vergne localization**: expresses the denominator weight product as
 the Pfaffian of `rotationSkewMatrix`. -/
-theorem berlineVergne_pfaffian_localization (η : (k : Fin (m + 1)) → SmoothForm I M ℝ (2 * k.1))
+theorem berlineVergne_pfaffian_localization (η : (k : Fin (m + 1)) → SmoothForm I M ℝ (2 * k.val))
     (hη : IsEquivariantlyClosedEvenForm I (fundamentalVectorField I X) η) :
-    integralTopForm o (η (Fin.last m)).1 = ∑ p ∈ s,
-      (2 * Real.pi) ^ m * ((η 0).1 p 0) / (isAlternating_rotationSkewMatrix (w p)).pfaffian := by
+    integralTopForm o (η (Fin.last m)).val = ∑ p ∈ s,
+      (2 * Real.pi) ^ m * ((η 0).val p 0) / (isAlternating_rotationSkewMatrix (w p)).pfaffian := by
   rw [(berlineVergne_equivariant_localization IG I o X w hw hnd).2 s hs η hη]
   exact Finset.sum_congr rfl fun p _ ↦ by rw [pfaffian_rotationSkewMatrix]
 
@@ -618,7 +623,7 @@ theorem berlineVergne_sum_inv_weights_eq_zero (hm : 1 ≤ m) :
   obtain ⟨m', rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.one_le_iff_ne_zero.mp hm)
   have hlast : constEvenForm I M (m' + 1) 1 (Fin.last (m' + 1)) = 0 := rfl
   rw [hlast, Submodule.coe_zero, integralTopForm_zero,
-    show (∑ p ∈ s, (2 * Real.pi) ^ (m' + 1) * ((constEvenForm I M (m' + 1) 1 0).1 p 0) /
+    show (∑ p ∈ s, (2 * Real.pi) ^ (m' + 1) * ((constEvenForm I M (m' + 1) 1 0).val p 0) /
         ∏ j : Fin (m' + 1), w p j) = (2 * Real.pi) ^ (m' + 1) * ∑ p ∈ s,
         (∏ j : Fin (m' + 1), w p j)⁻¹ from by
       rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun p _ ↦ by
@@ -631,9 +636,9 @@ oriented `2m`-manifold has nonzero top integral, then $X_M$ has a zero (no nonde
 weights needed). -/
 theorem berlineVergne_exists_zero_of_integralTopForm_ne_zero {m : ℕ}
     (o : Manifold.Orientation I M (Fin (2 * m))) (X : GroupLieAlgebra IG G)
-    (η : (k : Fin (m + 1)) → SmoothForm I M ℝ (2 * k.1))
+    (η : (k : Fin (m + 1)) → SmoothForm I M ℝ (2 * k.val))
     (hη : IsEquivariantlyClosedEvenForm I (fundamentalVectorField I X) η)
-    (hne : integralTopForm o (η (Fin.last m)).1 ≠ 0) :
+    (hne : integralTopForm o (η (Fin.last m)).val ≠ 0) :
     ∃ p : M, fundamentalVectorField I X p = 0 := by
   by_contra hno; push Not at hno
   have h0 := (berlineVergne_equivariant_localization IG I o X (fun _ _ ↦ 1)
@@ -659,7 +664,7 @@ theorem duistermaatHeckman_subtop_eq_zero {N : ℕ} (hN : N < m) :
     (hσ.isNondegenerate.volumeOrientation hdim) X w hw hnd).2 s hs (symplecticEquivPowForm σ h m N)
     (isEquivariantlyClosedEvenForm_symplecticEquivPowForm hσ.isClosed hh m N)
   rw [symplecticEquivPowForm_last_of_lt σ h hN, Submodule.coe_zero, integralTopForm_zero,
-    show (∑ p ∈ s, (2 * Real.pi) ^ m * ((symplecticEquivPowForm σ h m N 0).1 p 0) /
+    show (∑ p ∈ s, (2 * Real.pi) ^ m * ((symplecticEquivPowForm σ h m N 0).val p 0) /
         ∏ j : Fin m, w p j) = ((2 * Real.pi) ^ m / (N.factorial : ℝ)) *
         ∑ p ∈ s, (h p) ^ N / ∏ j : Fin m, w p j from by
       rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun p _ ↦ by
@@ -672,7 +677,7 @@ $\int_M h^q \, \sigma^{\wedge m}/m! = q! \sum_{p \in s} (2\pi)^m h(p)^{m+q} /
 ((m+q)! \prod_j w_j(p))$. -/
 theorem duistermaatHeckman_moment_localization (q : ℕ) :
     integralTopForm (hσ.isNondegenerate.volumeOrientation hdim)
-        (SmoothForm.funSMulₗ (h ^ q) (σ.volumeForm m)).1 =
+        (SmoothForm.funSMulₗ (h ^ q) (σ.volumeForm m)).val =
       (q.factorial : ℝ) * ∑ p ∈ s, (2 * Real.pi) ^ m * (h p) ^ (m + q) /
         (((m + q).factorial : ℝ) * ∏ j : Fin m, w p j) := by
   have hloc := (berlineVergne_equivariant_localization IG I
@@ -680,7 +685,7 @@ theorem duistermaatHeckman_moment_localization (q : ℕ) :
     (symplecticEquivPowForm σ h m (m + q))
     (isEquivariantlyClosedEvenForm_symplecticEquivPowForm hσ.isClosed hh m (m + q))
   rw [symplecticEquivPowForm_last_add, Submodule.coe_smul, integralTopForm_smul,
-    show (∑ p ∈ s, (2 * Real.pi) ^ m * ((symplecticEquivPowForm σ h m (m + q) 0).1 p 0) /
+    show (∑ p ∈ s, (2 * Real.pi) ^ m * ((symplecticEquivPowForm σ h m (m + q) 0).val p 0) /
         ∏ j : Fin m, w p j) = ∑ p ∈ s, (2 * Real.pi) ^ m * (h p) ^ (m + q) /
         (((m + q).factorial : ℝ) * ∏ j : Fin m, w p j) from
       Finset.sum_congr rfl fun p _ ↦ by rw [symplecticEquivPowForm_zero_apply]; ring] at hloc
@@ -690,9 +695,9 @@ include IG X hh hw hnd hs in
 /-- **Duistermaat–Heckman symplectic volume localization** ($q = 0$):
 $\int_M \sigma^{\wedge m}/m! = \sum_{p \in s} (2\pi)^m h(p)^m / (m! \prod_j w_j(p))$. -/
 theorem duistermaatHeckman_symplecticVolume_localization :
-    integralTopForm (hσ.isNondegenerate.volumeOrientation hdim) (σ.volumeForm m).1 =
+    integralTopForm (hσ.isNondegenerate.volumeOrientation hdim) (σ.volumeForm m).val =
       ∑ p ∈ s, (2 * Real.pi) ^ m * (h p) ^ m / ((m.factorial : ℝ) * ∏ j : Fin m, w p j) := by
-  have hone : (SmoothForm.funSMulₗ (h ^ 0) (σ.volumeForm m)).1 = (σ.volumeForm m).1 :=
+  have hone : (SmoothForm.funSMulₗ (h ^ 0) (σ.volumeForm m)).val = (σ.volumeForm m).val :=
     funext fun x ↦ by simp
   simpa only [hone, Nat.factorial_zero, Nat.cast_one, one_mul, Nat.add_zero] using
     duistermaatHeckman_moment_localization IG I hdim hσ X h hh w hw hnd s hs 0
@@ -706,36 +711,36 @@ theorem duistermaatHeckman_stationary_phase :
     integralTopForm (hσ.isNondegenerate.volumeOrientation hdim)
         (SmoothForm.funSMulₗ
           (⟨fun x ↦ Real.exp (h x), Real.contDiff_exp.contMDiff.comp h.contMDiff⟩ : C^∞⟮I, M; ℝ⟯)
-          (σ.volumeForm m)).1 =
+          (σ.volumeForm m)).val =
       ∑ p ∈ s, (2 * Real.pi) ^ m * Real.exp (h p) / ∏ j : Fin m, w p j := by
   let o := hσ.isNondegenerate.volumeOrientation hdim
   let expH : C^∞⟮I, M; ℝ⟯ := ⟨fun x ↦ Real.exp (h x), Real.contDiff_exp.contMDiff.comp h.contMDiff⟩
   cases m with
   | zero =>
-    let η : (k : Fin 1) → SmoothForm I M ℝ (2 * k.1) :=
+    let η : (k : Fin 1) → SmoothForm I M ℝ (2 * k.val) :=
       Fin.cases (SmoothForm.funSMulₗ expH (σ.volumeForm 0)) (fun i ↦ Fin.elim0 i)
     exact ((berlineVergne_equivariant_localization IG I o X w hw hnd).2 s hs η
       (fun k ↦ Fin.elim0 k)).trans <| Finset.sum_congr rfl fun p _ ↦ by
-        change (2 * Real.pi) ^ 0 * ((SmoothForm.funSMulₗ expH (σ.volumeForm 0)).1 p 0) / _ = _
-        rw [SmoothForm.coe_funSMulₗ, ContinuousAlternatingMap.smul_apply,
-          SmoothTwoForm.volumeForm_apply, ContinuousAlternatingMap.smul_apply,
+        change (2 * Real.pi) ^ 0 * ((SmoothForm.funSMulₗ expH (σ.volumeForm 0)).val p 0) / _ = _
+        rw [SmoothForm.coe_funSMulₗ, smul_apply,
+          SmoothTwoForm.volumeForm_apply, smul_apply,
           ContinuousAlternatingMap.wedgePow_zero_apply]; simp [expH]
   | succ m' =>
     let m := m' + 1; have : NeZero (2 * m) := ⟨by positivity⟩
     let P : ℕ → C^∞⟮I, M; ℝ⟯ := fun R ↦ ∑ q ∈ Finset.range R, ((q.factorial : ℝ)⁻¹) • (h ^ q)
     have hP_eval (R : ℕ) (x : M) : P R x = ∑ q ∈ Finset.range R, (h x) ^ q / (q.factorial : ℝ) := by
       rw [contMDiffMap_sum_apply]; exact Finset.sum_congr rfl fun q _ ↦ by simp [div_eq_inv_mul]
-    have hP_int (R : ℕ) : integralTopForm o (SmoothForm.funSMulₗ (P R) (σ.volumeForm m)).1 =
+    have hP_int (R : ℕ) : integralTopForm o (SmoothForm.funSMulₗ (P R) (σ.volumeForm m)).val =
         ∑ p ∈ s, (2 * Real.pi) ^ m *
           (∑ N ∈ Finset.range (m + R), (h p) ^ N / (N.factorial : ℝ)) / ∏ j : Fin m, w p j := by
       let b := Module.finBasisOfFinrankEq ℝ E hdim
-      rw [show (SmoothForm.funSMulₗ (P R) (σ.volumeForm m)).1 = ∑ q ∈ Finset.range R,
-            ((q.factorial : ℝ)⁻¹) • (SmoothForm.funSMulₗ (h ^ q) (σ.volumeForm m)).1 from
+      rw [show (SmoothForm.funSMulₗ (P R) (σ.volumeForm m)).val = ∑ q ∈ Finset.range R,
+            ((q.factorial : ℝ)⁻¹) • (SmoothForm.funSMulₗ (h ^ q) (σ.volumeForm m)).val from
           funext fun x ↦ by
-            ext v; rw [SmoothForm.coe_funSMulₗ, ContinuousAlternatingMap.smul_apply,
+            ext v; rw [SmoothForm.coe_funSMulₗ, smul_apply,
               contMDiffMap_sum_apply, Finset.sum_smul]
-            simp only [Finset.sum_apply, ContinuousAlternatingMap.sum_apply, Pi.smul_apply,
-              ContinuousAlternatingMap.smul_apply, SmoothForm.coe_funSMulₗ]
+            simp only [Finset.sum_apply, sum_apply, Pi.smul_apply,
+              smul_apply, SmoothForm.coe_funSMulₗ]
             exact Finset.sum_congr rfl fun q _ ↦ by
               change ((q.factorial : ℝ)⁻¹ * (h ^ q) x) * _ = (q.factorial : ℝ)⁻¹ * ((h ^ q) x * _)
               ring,
@@ -743,7 +748,7 @@ theorem duistermaatHeckman_stationary_phase :
           ((SmoothForm.funSMulₗ (h ^ q) (σ.volumeForm m)).isSmoothForm.of_le bot_le
             |>.integrableTopForm (isClosed_tsupport _).isCompact b).smul _,
         show (∑ q ∈ Finset.range R, integralTopForm o
-            (((q.factorial : ℝ)⁻¹) • (SmoothForm.funSMulₗ (h ^ q) (σ.volumeForm m)).1)) =
+            (((q.factorial : ℝ)⁻¹) • (SmoothForm.funSMulₗ (h ^ q) (σ.volumeForm m)).val)) =
           ∑ q ∈ Finset.range R, ∑ p ∈ s, (2 * Real.pi) ^ m *
             ((h p) ^ (m + q) / ((m + q).factorial : ℝ)) / ∏ j : Fin m, w p j from
           Finset.sum_congr rfl fun q _ ↦ by
@@ -769,12 +774,12 @@ theorem duistermaatHeckman_stationary_phase :
         (((hasSum_exp_div (h p)).tendsto_sum_nat.comp (tendsto_add_atTop_nat m)).const_mul _)
           |>.div_const _
     have hLHS_lim : Tendsto (fun R : ℕ ↦ integralTopForm o (SmoothForm.funSMulₗ (P R)
-          (σ.volumeForm m)).1) atTop
-        (𝓝 (integralTopForm o (SmoothForm.funSMulₗ expH (σ.volumeForm m)).1)) := by
+          (σ.volumeForm m)).val) atTop
+        (𝓝 (integralTopForm o (SmoothForm.funSMulₗ expH (σ.volumeForm m)).val)) := by
       obtain ⟨C, hC⟩ :=
         isCompact_univ.exists_bound_of_continuousOn h.contMDiff.continuous.continuousOn
       let ε : ℕ → ℝ := fun R ↦ Real.exp C - ∑ q ∈ Finset.range R, C ^ q / (q.factorial : ℝ)
-      let V : ℝ := integralTopForm o (σ.volumeForm m).1
+      let V : ℝ := integralTopForm o (σ.volumeForm m).val
       have hε_lim : Tendsto (fun R : ℕ ↦ ε R * V) atTop (𝓝 0) := by
         simpa only [ε, sub_self, zero_mul] using ((tendsto_const_nhds (x := Real.exp C)).sub
           (hasSum_exp_div C).tendsto_sum_nat).mul_const V
@@ -787,9 +792,9 @@ theorem duistermaatHeckman_stationary_phase :
           rw [neg_one_mul, ← sub_eq_add_neg, abs_sub_comm, hP_eval]
           exact abs_exp_sub_sum_range_le
             (by simpa only [Real.norm_eq_abs] using hC x (mem_univ x)) R
-      rw [Real.dist_eq, show integralTopForm o (SmoothForm.funSMulₗ (P R) (σ.volumeForm m)).1 -
-        integralTopForm o (SmoothForm.funSMulₗ expH (σ.volumeForm m)).1 =
-        integralTopForm o (SmoothForm.funSMulₗ (P R + (-1 : ℝ) • expH) (σ.volumeForm m)).1 by
+      rw [Real.dist_eq, show integralTopForm o (SmoothForm.funSMulₗ (P R) (σ.volumeForm m)).val -
+        integralTopForm o (SmoothForm.funSMulₗ expH (σ.volumeForm m)).val =
+        integralTopForm o (SmoothForm.funSMulₗ (P R + (-1 : ℝ) • expH) (σ.volumeForm m)).val by
         linarith]
       exact hle.trans_lt ((le_abs_self _).trans_lt (by simpa [Real.dist_eq] using hR₀ R hR))
     exact tendsto_nhds_unique (by simpa only [hP_int] using hLHS_lim) hRHS_lim
@@ -807,7 +812,7 @@ theorem duistermaatHeckman_momentMap_stationary_phase {m : ℕ}
     (s : Finset M) (hs : ∀ p, p ∈ s ↔ fundamentalVectorField I X p = 0) :
     integralTopForm (hσ.isNondegenerate.volumeOrientation hdim) (SmoothForm.funSMulₗ
         (⟨fun x ↦ Real.exp (μ x X), Real.contDiff_exp.contMDiff.comp (hμ.contMDiff X)⟩ :
-          C^∞⟮I, M; ℝ⟯) (σ.volumeForm m)).1 =
+          C^∞⟮I, M; ℝ⟯) (σ.volumeForm m)).val =
       ∑ p ∈ s, (2 * Real.pi) ^ m * Real.exp (μ p X) / ∏ j : Fin m, w p j :=
   duistermaatHeckman_stationary_phase IG I hdim hσ X ⟨fun x ↦ μ x X, hμ.contMDiff X⟩
     (show σ.IsHamiltonianVectorField (⟨fun x ↦ μ x X, hμ.contMDiff X⟩ : C^∞⟮I, M; ℝ⟯) _ by
@@ -870,6 +875,7 @@ theorem isEquivariantlyClosedEvenForm_sphere_two_height (N : ℕ) :
 section CircleComplexWitness
 attribute [local instance] finrank_real_complex_fact'
 /-- Standard orientation of `ℂ` as a smooth real $2$-manifold, induced by `Complex.basisOneI`. -/
+@[expose]
 noncomputable def complexStdOrientation : Manifold.Orientation 𝓘(ℝ, ℂ) ℂ (Fin (2 * 1)) :=
   Manifold.Orientation.model (Complex.basisOneI : Module.Basis (Fin (2 * 1)) ℝ ℂ).orientation
     (by rw [Fintype.card_fin, finrank_real_complex_fact'.out])
@@ -880,6 +886,7 @@ theorem complexStdOrientation_def : complexStdOrientation = Manifold.Orientation
     (by rw [Fintype.card_fin, finrank_real_complex_fact'.out]) := rfl
 
 /-- The canonical tangent-space generator of `Circle.exp` in `GroupLieAlgebra (𝓡 1) Circle`. -/
+@[expose]
 noncomputable def circleUnitGenerator : GroupLieAlgebra (𝓡 1) Circle :=
   leftInvariantDerivationEquivGroupLieAlgebra (I := 𝓡 1) (G := Circle)
     BoundarylessManifold.isInteriorPoint circleExpGenerator
@@ -960,7 +967,7 @@ theorem hasOrientedRotationWeights_circle_complex_zero :
     fin_cases i <;> fin_cases j <;>
       simp [rotationSkewMatrix_def, rotationSkewBlock_apply, Matrix.blockDiagEven_apply]
   ext i j
-  simp only [LinearMap.toMatrix_apply, LinearMap.neg_apply, map_neg, Finsupp.coe_neg, Pi.neg_apply]
+  simp only [LinearMap.toMatrix_apply, LinearMap.neg_apply, map_neg, FunLike.coe_neg, Pi.neg_apply]
   exact hmat i j
 
 /-- **Under standard Lean axioms, hypothesis sharpness (non-compactness)**: on non-compact `ℂ`
@@ -976,8 +983,8 @@ theorem berlineVergne_sharpness_noncompact_complex :
       IsEquivariantlyClosedEvenForm 𝓘(ℝ, ℂ)
         (fundamentalVectorField (I := 𝓡 1) 𝓘(ℝ, ℂ) circleUnitGenerator)
         (constEvenForm 𝓘(ℝ, ℂ) ℂ 1 1) ∧
-      integralTopForm complexStdOrientation (constEvenForm 𝓘(ℝ, ℂ) ℂ 1 1 (Fin.last 1)).1 ≠
-        ∑ p ∈ ({0} : Finset ℂ), (2 * Real.pi) ^ 1 * ((constEvenForm 𝓘(ℝ, ℂ) ℂ 1 1 0).1 p 0) /
+      integralTopForm complexStdOrientation (constEvenForm 𝓘(ℝ, ℂ) ℂ 1 1 (Fin.last 1)).val ≠
+        ∑ p ∈ ({0} : Finset ℂ), (2 * Real.pi) ^ 1 * ((constEvenForm 𝓘(ℝ, ℂ) ℂ 1 1 0).val p 0) /
           ∏ j : Fin 1, (![1] : Fin 1 → ℝ) j := by
   have hzero (p : ℂ) :
       fundamentalVectorField (I := 𝓡 1) 𝓘(ℝ, ℂ) circleUnitGenerator p = 0 ↔ p = 0 := by
@@ -1016,25 +1023,25 @@ theorem berlineVergne_sharpness_not_equivariantly_closed_sphere_two :
     let S2 := Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1
     let o := isSymplectic_sphereAreaForm.isNondegenerate.volumeOrientation (n := 1) (by simp)
     let V := sphereRotationAction (soThreeEquiv ℝ ![0, 0, 1])
-    let η : (k : Fin 2) → SmoothForm (𝓡 2) S2 ℝ (2 * k.1) :=
+    let η : (k : Fin 2) → SmoothForm (𝓡 2) S2 ℝ (2 * k.val) :=
       fun k ↦ match k with | ⟨0, _⟩ => 0 | ⟨1, _⟩ => sphereAreaForm
-    ¬ IsEquivariantlyClosedEvenForm (𝓡 2) V η ∧ 0 < integralTopForm o (η (Fin.last 1)).1 ∧
-      ∀ (s : Finset S2) (w : S2 → Fin 1 → ℝ), integralTopForm o (η (Fin.last 1)).1 ≠
-        ∑ p ∈ s, (2 * Real.pi) ^ 1 * ((η 0).1 p 0) / ∏ j : Fin 1, w p j := by
+    ¬ IsEquivariantlyClosedEvenForm (𝓡 2) V η ∧ 0 < integralTopForm o (η (Fin.last 1)).val ∧
+      ∀ (s : Finset S2) (w : S2 → Fin 1 → ℝ), integralTopForm o (η (Fin.last 1)).val ≠
+        ∑ p ∈ s, (2 * Real.pi) ^ 1 * ((η 0).val p 0) / ∏ j : Fin 1, w p j := by
   intro S2 o V η
   have hdim2 : Module.finrank ℝ (EuclideanSpace ℝ (Fin 2)) = 2 * 1 := by simp
   let x₀ : S2 := ⟨WithLp.toLp 2 ![1, 0, 0], by
     rw [Metric.mem_sphere, dist_zero_right, EuclideanSpace.norm_eq]; simp [Fin.sum_univ_three]⟩
   have hnot_closed : ¬ IsEquivariantlyClosedEvenForm (𝓡 2) V η := fun hclosed ↦ by
     have h0 := hclosed 0
-    change mextDeriv (0 : RoughForm (𝓡 2) S2 ℝ 0) = RoughForm.interior V sphereAreaForm.1 at h0
+    change mextDeriv (0 : RoughForm (𝓡 2) S2 ℝ 0) = RoughForm.interior V sphereAreaForm.val at h0
     rw [mextDeriv_zero] at h0
     let v : TangentSpace (𝓡 2) x₀ := sphereRotationAction (soThreeEquiv ℝ ![0, -1, 0]) x₀
     have hv : mvfderiv (𝓡 2) ((↑) : S2 → EuclideanSpace ℝ (Fin 3)) x₀ v =
         WithLp.toLp 2 ![0, 0, 1] := by
       rw [mvfderiv_sphereRotationAction_apply, coe_soThreeEquiv, crossProductMatrix_mulVec]
       apply WithLp.ofLp_injective; ext i; fin_cases i <;> simp [x₀, crossProduct]
-    have hzero_eval : RoughForm.interior V sphereAreaForm.1 x₀ ![v] = 0 := by rw [← h0]; rfl
+    have hzero_eval : RoughForm.interior V sphereAreaForm.val x₀ ![v] = 0 := by rw [← h0]; rfl
     have hham := SmoothTwoForm.isHamiltonianVectorField_iff_interior_eq.mp
       (isMomentMap_sphereRotationAction.isHamiltonianVectorField (soThreeEquiv ℝ ![0, 0, 1]))
     rw [hham, mextDeriv_ofFunction, ContinuousAlternatingMap.ofSubsingleton_apply_apply,
@@ -1049,9 +1056,9 @@ theorem berlineVergne_sharpness_not_equivariantly_closed_sphere_two :
     rw [hheight, ContinuousLinearMap.mvfderiv_comp_apply _
       ((contMDiff_coe_sphere (n := 2) x₀).mdifferentiableAt one_ne_zero), hv] at hzero_eval
     simp at hzero_eval
-  have hpos : 0 < integralTopForm o (η (Fin.last 1)).1 := by
-    have hlast : (η (Fin.last 1)).1 = (sphereAreaForm.volumeForm 1).1 := by
-      funext x; ext v; change sphereAreaForm.1 x v = _
+  have hpos : 0 < integralTopForm o (η (Fin.last 1)).val := by
+    have hlast : (η (Fin.last 1)).val = (sphereAreaForm.volumeForm 1).val := by
+      funext x; ext v; change sphereAreaForm.val x v = _
       rw [SmoothTwoForm.volumeForm_apply]; simp only [Nat.factorial_one, Nat.cast_one, inv_one,
         one_smul]
       rw [ContinuousAlternatingMap.wedgePow_succ,
@@ -1071,6 +1078,6 @@ theorem berlineVergne_sharpness_not_equivariantly_closed_sphere_two :
           (B.orientation_adjustToOrientation _)⟩
   refine ⟨hnot_closed, hpos, fun s w ↦ ?_⟩
   rw [Finset.sum_eq_zero fun p _ ↦ by
-    change (2 * Real.pi) ^ 1 * ((0 : SmoothForm (𝓡 2) S2 ℝ 0).1 p 0) / _ = 0; simp]
+    change (2 * Real.pi) ^ 1 * ((0 : SmoothForm (𝓡 2) S2 ℝ 0).val p 0) / _ = 0; simp]
   exact hpos.ne'
 end TauCeti

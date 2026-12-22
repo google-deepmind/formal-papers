@@ -33,6 +33,12 @@ closed normal subgroup of smooth codimension `1` under standard Lean axioms.
   `TopologicalGroup.isConnSolvableClosedNormal_lieRadical`,
   `TopologicalGroup.lieRadical_quotient_lieRadical_eq_bot`,
   `TopologicalGroup.exists_closed_normal_connected_codim_one_of_isSolvable`.
+
+## References
+
+* Takashi Satomi, *Inequality on the optimal constant of Young's convolution inequality for
+  locally compact groups and their closed subgroups*, arXiv:2302.01084 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -205,28 +211,28 @@ namespace TopologicalGroup
 private def subgroupMapContinuousMulEquiv {G H : Type*} [Group G] [TopologicalSpace G]
     [Group H] [TopologicalSpace H] (K : Subgroup G) (e : G ≃ₜ* H) :
     K ≃ₜ* K.map e.toMulEquiv.toMonoidHom where
-  toFun x := ⟨e x.val, x.val, x.2, rfl⟩
+  toFun x := ⟨e x.val, x.val, x.property, rfl⟩
   invFun y := ⟨e.symm y.val, by
-    rcases y.2 with ⟨x, hx, hxy⟩; rw [← hxy]; exact (e.symm_apply_apply x).symm ▸ hx⟩
+    rcases y.property with ⟨x, hx, hxy⟩; rw [← hxy]; exact (e.symm_apply_apply x).symm ▸ hx⟩
   left_inv _ := Subtype.ext (e.symm_apply_apply _)
   right_inv _ := Subtype.ext (e.apply_symm_apply _)
   map_mul' x₁ x₂ := Subtype.ext (map_mul e x₁.val x₂.val)
-  continuous_toFun := (e.continuous.comp continuous_subtype_val).subtype_mk _
-  continuous_invFun := (e.symm.continuous.comp continuous_subtype_val).subtype_mk _
+  continuous_toFun := (e.continuous.comp continuous_subtypeVal).subtype_mk _
+  continuous_invFun := (e.symm.continuous.comp continuous_subtypeVal).subtype_mk _
 
 private def topContinuousMulEquiv (G : Type*) [Group G] [TopologicalSpace G] :
     (⊤ : Subgroup G) ≃ₜ* G :=
   { toFun := Subtype.val, invFun := fun x ↦ ⟨x, trivial⟩, left_inv := fun _ ↦ Subtype.ext rfl,
     right_inv := fun _ ↦ rfl, map_mul' := fun _ _ ↦ rfl,
-    continuous_toFun := continuous_subtype_val, continuous_invFun := continuous_id.subtype_mk _ }
+    continuous_toFun := continuous_subtypeVal, continuous_invFun := continuous_id.subtype_mk _ }
 
 private def subgroupOfContinuousMulEquivOfLe {G : Type*} [Group G] [TopologicalSpace G]
     {A B : Subgroup G} (h : A ≤ B) : (A.subgroupOf B) ≃ₜ* A :=
-  { toFun := fun x ↦ ⟨x.val.val, x.2⟩, invFun := fun a ↦ ⟨⟨a.val, h a.2⟩, a.2⟩,
+  { toFun := fun x ↦ ⟨x.val.val, x.property⟩, invFun := fun a ↦ ⟨⟨a.val, h a.property⟩, a.property⟩,
     left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl), right_inv := fun _ ↦ Subtype.ext rfl,
     map_mul' := fun _ _ ↦ Subtype.ext rfl,
-    continuous_toFun := (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _,
-    continuous_invFun := (continuous_subtype_val.subtype_mk _).subtype_mk _ }
+    continuous_toFun := (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _,
+    continuous_invFun := (continuous_subtypeVal.subtype_mk _).subtype_mk _ }
 
 private def quotientKerContinuousMulEquivOfSection {A B : Type*} [Group A] [TopologicalSpace A]
     [IsTopologicalGroup A] [Group B] [TopologicalSpace B] (f : A →* B) (hf : Continuous f)
@@ -383,7 +389,7 @@ instance instDiscreteTopologyIntSubgroupReal : DiscreteTopology intSubgroupReal 
       simp [hn, hn0]
     · have : (n : ℝ) = 0 := by simpa [hx1] using hn.symm
       simp [this]
-  exact heq ▸ (Metric.isOpen_ball.preimage continuous_toAdd).preimage continuous_subtype_val
+  exact heq ▸ (Metric.isOpen_ball.preimage continuous_toAdd).preimage continuous_subtypeVal
 
 /-- `intSubgroupReal` is isomorphic as a topological group to `Multiplicative ℤ`. -/
 theorem nonempty_intSubgroupReal_continuousMulEquiv_int :
@@ -496,7 +502,7 @@ theorem isConnSolvableClosedNormal_lieRadical {G : Type*} [Group G] [Topological
     have _ : ConnectedSpace M := hM.connectedSpace
     have hR₀M_le : R₀ ≤ M := le_sup_left.trans (Subgroup.le_topologicalClosure (R₀ ⊔ N))
     have hR₀M_closed : IsClosed ((R₀.subgroupOf M) : Set M) :=
-      (Subgroup.isConnSolvableClosedNormal_iff.mp hR₀).2.1.preimage continuous_subtype_val
+      (Subgroup.isConnSolvableClosedNormal_iff.mp hR₀).2.1.preimage continuous_subtypeVal
     have htop : R₀.subgroupOf M = ⊤ := eq_top_of_isClosed_connected_lieDim_eq hM_lie hR₀M_closed
       (le_antisymm (lieDim_subgroup_le hM_lie hR₀M_closed)
         ((hd_max ▸ le_csSup hbdd ⟨M, hM, rfl⟩).trans
@@ -568,9 +574,9 @@ private theorem connectedSpace_comap_quotient {G : Type*} [Group G] [Topological
   have _ : PreconnectedSpace (D.subgroupOf N) :=
     ((subgroupOfContinuousMulEquivOfLe hDN).symm.surjective.connectedSpace
       (subgroupOfContinuousMulEquivOfLe hDN).symm.continuous).toPreconnectedSpace
-  let φ : N → A := fun x ↦ ⟨π x.val, x.2⟩
+  let φ : N → A := fun x ↦ ⟨π x.val, x.property⟩
   have hφ_cont : Continuous φ :=
-    (continuous_quotient_mk'.comp continuous_subtype_val).subtype_mk _
+    (continuous_quotient_mk'.comp continuous_subtypeVal).subtype_mk _
   have hφ_surj : Function.Surjective φ := fun ⟨y, hy⟩ ↦ by
     obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective y; exact ⟨⟨g, hy⟩, rfl⟩
   have hφ_open : IsOpenMap φ := fun W hW ↦ by
@@ -579,7 +585,7 @@ private theorem connectedSpace_comap_quotient {G : Type*} [Group G] [Topological
       ext ⟨y, hy⟩; refine ⟨fun ⟨⟨g, _⟩, hgV, hgy⟩ ↦ ⟨g, hgV, congrArg Subtype.val hgy⟩,
         fun ⟨g, hgV, hgy⟩ ↦ ⟨⟨g, by change π g ∈ A; rw [hgy]; exact hy⟩, hgV, Subtype.ext hgy⟩⟩
     rw [himg]
-    exact (QuotientGroup.isOpenQuotientMap_mk.isOpenMap V hV).preimage continuous_subtype_val
+    exact (QuotientGroup.isOpenQuotientMap_mk.isOpenMap V hV).preimage continuous_subtypeVal
   let q : N → N ⧸ D.subgroupOf N := QuotientGroup.mk
   have hker : ∀ x₁ x₂ : N, φ x₁ = φ x₂ → q x₁ = q x₂ := fun x₁ x₂ h ↦ by
     refine QuotientGroup.eq.mpr ?_; change x₁.val⁻¹ * x₂.val ∈ D
@@ -611,7 +617,7 @@ theorem lieRadical_quotient_lieRadical_eq_bot {G : Type*} [Group G] [Topological
     change π x ∈ R'; rw [MonoidHom.mem_ker.mp (by rwa [QuotientGroup.ker_mk'])]; exact R'.one_mem
   have hN_conn : ConnectedSpace N := connectedSpace_comap_quotient (D := R) (A := R')
   let φ : N →* R' :=
-    { toFun := fun x ↦ ⟨π x.val, x.2⟩, map_one' := Subtype.ext (map_one π),
+    { toFun := fun x ↦ ⟨π x.val, x.property⟩, map_one' := Subtype.ext (map_one π),
       map_mul' := fun a b ↦ Subtype.ext (map_mul π a.val b.val) }
   let eRN := (subgroupOfContinuousMulEquivOfLe hRN).symm
   have _ : Group.IsSolvable (R.subgroupOf N) :=
@@ -650,7 +656,7 @@ private theorem isPreconnected_commutator {G : Type*} [Group G] [TopologicalSpac
   have huniv : (univ : Set (commutator G)) = connectedComponent (1 : commutator G) :=
     (eq_univ_of_forall fun k : commutator G ↦ by
       have hk_cl : (k : G) ∈ Subgroup.closure (commutatorSet G) := by
-        rw [← commutator_eq_closure G]; exact k.2
+        rw [← commutator_eq_closure G]; exact k.property
       rcases hle hk_cl with ⟨c, hc, hck⟩
       have hceqk : c = k := Subtype.ext hck
       exact hceqk ▸ Subgroup.mem_connectedComponentOfOne_iff.mp hc).symm

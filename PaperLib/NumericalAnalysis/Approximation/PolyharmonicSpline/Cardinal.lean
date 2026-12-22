@@ -5,7 +5,7 @@ public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.MvPolynomial.Laplacian
 
 /-!
@@ -23,10 +23,12 @@ RBF-FD approximations built over `PaperLib.NumericalAnalysis.Approximation.Polyh
    Schur invertibility of $P^T A^{-1} P$, and Bayona's explicit cardinal identity
    $\boldsymbol{\psi}(z) = (I - W P^T)\hat{\boldsymbol{\psi}}(z) + W \mathbf{p}(z)$.
 3. **Global $C^2$ regularity and exact Euclidean Laplacian of radial cubics (`RadialBasis`)**:
-   global $C^2$ regularity of $z \mapsto \|z - y\|^3$ (including at $z = y$), exact closed-form
-   Laplacian $\Delta(\|\cdot - y\|^3)(x) = 3(d + 1)\|x - y\|$ everywhere on $\mathbb{R}^d$, global
-   $C^2$ regularity of cubic PHS interpolants and cardinal functions, and vanishing of the
-   Laplacian at the center for centered monomials of degree $\ne 2$.
+   global $C^2$ regularity of $z \mapsto \|z - y\|^3$ (including at $z = y$) via
+   `TauCeti.contDiff_norm_rpow_of_lt`, exact closed-form Laplacian
+   $\Delta(\|\cdot - y\|^3)(x) = 3(d + 1)\|x - y\|$ everywhere on $\mathbb{R}^d$ via
+   `TauCeti.laplacian_norm_rpow_of_two_lt`, global $C^2$ regularity of cubic PHS interpolants and
+   cardinal functions, and vanishing of the Laplacian at the center for centered monomials of
+   degree $\ne 2$.
 
 ## Main declarations
 
@@ -41,12 +43,17 @@ RBF-FD approximations built over `PaperLib.NumericalAnalysis.Approximation.Polyh
   `RadialBasis.rbfFunctionalWeights_eq_apply_phsCardinalBasis`.
 * `RadialBasis.rbfPureCardinal`, `RadialBasis.bayonaGramMatrix`, `RadialBasis.bayonaWeightMatrix`,
   `RadialBasis.isUnit_bayonaGramMatrix`, `RadialBasis.phsCardinalBasis_eq_bayona_formula`.
-* `RadialBasis.contDiff_norm_cube`, `RadialBasis.contDiff_polyharmonicKernel_three`,
+* `RadialBasis.contDiff_polyharmonicKernel_three`,
   `RadialBasis.laplacian_polyharmonicKernel_three`,
   `RadialBasis.contDiff_polyharmonicInterpolant_three`,
   `RadialBasis.contDiff_phsCardinalBasis_three`, `RadialBasis.centeredMonomial`,
   `RadialBasis.centeredMonomial_mem_euclideanPolySubspace`,
   `RadialBasis.laplacian_euclideanMonomial_zero`, `RadialBasis.laplacian_centeredMonomial_self`.
+
+## References
+
+* Andrej Kolar-Požun, Mitja Jančič, Gregor Kosec, *A superconvergence result in the RBF-FD
+  method*, arXiv:2404.03393 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -79,14 +86,14 @@ invertible. -/
 noncomputable def phsCardinalBasis (d ℓ deg : ℕ) {ι : Type*} [Fintype ι] [DecidableEq ι]
     (x : ι → EuclideanSpace ℝ (Fin d)) (i : ι) (z : EuclideanSpace ℝ (Fin d)) : ℝ :=
   ∑ j, phsCardinalCoeffs d ℓ deg x i (Sum.inl j) * polyharmonicKernel ℓ z (x j) +
-    ∑ α, phsCardinalCoeffs d ℓ deg x i (Sum.inr α) * euclideanMonomial d α.1 z
+    ∑ α, phsCardinalCoeffs d ℓ deg x i (Sum.inr α) * euclideanMonomial d α.val z
 
 /-- Definitional formula for `RadialBasis.phsCardinalBasis`. -/
 theorem phsCardinalBasis_def (d ℓ deg : ℕ) {ι : Type*} [Fintype ι] [DecidableEq ι]
     (x : ι → EuclideanSpace ℝ (Fin d)) (i : ι) (z : EuclideanSpace ℝ (Fin d)) :
     phsCardinalBasis d ℓ deg x i z =
       ∑ j, phsCardinalCoeffs d ℓ deg x i (Sum.inl j) * polyharmonicKernel ℓ z (x j) +
-        ∑ α, phsCardinalCoeffs d ℓ deg x i (Sum.inr α) * euclideanMonomial d α.1 z := rfl
+        ∑ α, phsCardinalCoeffs d ℓ deg x i (Sum.inr α) * euclideanMonomial d α.val z := rfl
 
 /-- When `phsSaddleMatrix d ℓ deg x` is invertible, `phsCardinalCoeffs d ℓ deg x i` solves the
 cardinal saddle-point equation. -/
@@ -116,7 +123,7 @@ theorem sum_phsCardinalCoeffs_mul_monomial_eq_zero {d ℓ deg : ℕ} {ι : Type*
     [DecidableEq ι] {x : ι → EuclideanSpace ℝ (Fin d)}
     (hunit : IsUnit (phsSaddleMatrix d ℓ deg x)) (i : ι)
     (α : MvPolynomial.PrincipalLattice d deg) :
-    ∑ j, phsCardinalCoeffs d ℓ deg x i (Sum.inl j) * euclideanMonomial d α.1 (x j) = 0 := by
+    ∑ j, phsCardinalCoeffs d ℓ deg x i (Sum.inl j) * euclideanMonomial d α.val (x j) = 0 := by
   have hsol := phsSaddleMatrix_mulVec_phsCardinalCoeffs hunit i
   have helim : phsCardinalCoeffs d ℓ deg x i =
       Sum.elim (fun k ↦ phsCardinalCoeffs d ℓ deg x i (Sum.inl k))
@@ -191,11 +198,11 @@ theorem continuous_phsCardinalBasis {d ℓ deg : ℕ} (hℓ : 0 < ℓ) {ι : Typ
     Continuous (phsCardinalBasis d ℓ deg x i) := by
   rw [show phsCardinalBasis d ℓ deg x i = fun z ↦
       ∑ j, phsCardinalCoeffs d ℓ deg x i (Sum.inl j) * polyharmonicKernel ℓ z (x j) +
-        ∑ α, phsCardinalCoeffs d ℓ deg x i (Sum.inr α) * euclideanMonomial d α.1 z from
+        ∑ α, phsCardinalCoeffs d ℓ deg x i (Sum.inr α) * euclideanMonomial d α.val z from
     funext (phsCardinalBasis_def d ℓ deg x i)]
   refine (continuous_finsetSum Finset.univ fun j _ ↦ continuous_const.mul ?_).add
     (continuous_finsetSum Finset.univ fun α _ ↦
-      continuous_const.mul (contDiff_euclideanMonomial d α.1 0).continuous)
+      continuous_const.mul (contDiff_euclideanMonomial d α.val 0).continuous)
   exact (continuous_polyharmonicKernel hℓ).comp (continuous_id.prodMk continuous_const)
 
 /-- Off-node $C^n$ smoothness of `phsCardinalBasis d ℓ deg x i` at every `z ∉ Set.range x`. -/
@@ -205,11 +212,11 @@ theorem contDiffAt_phsCardinalBasis {d ℓ deg : ℕ} (n : WithTop ℕ∞) {ι :
     ContDiffAt ℝ n (phsCardinalBasis d ℓ deg x i) z := by
   rw [show phsCardinalBasis d ℓ deg x i = fun w ↦
       ∑ j, phsCardinalCoeffs d ℓ deg x i (Sum.inl j) * polyharmonicKernel ℓ w (x j) +
-        ∑ α, phsCardinalCoeffs d ℓ deg x i (Sum.inr α) * euclideanMonomial d α.1 w from
+        ∑ α, phsCardinalCoeffs d ℓ deg x i (Sum.inr α) * euclideanMonomial d α.val w from
     funext (phsCardinalBasis_def d ℓ deg x i)]
   refine (ContDiffAt.sum fun j _ ↦ contDiffAt_const.mul ?_).add
     (ContDiffAt.sum fun α _ ↦
-      contDiffAt_const.mul (contDiff_euclideanMonomial d α.1 n).contDiffAt)
+      contDiffAt_const.mul (contDiff_euclideanMonomial d α.val n).contDiffAt)
   exact contDiffAt_polyharmonicKernel ℓ n (fun h ↦ hz ⟨j, h.symm⟩)
 
 /-- **Exact functional-weight duality on cardinal basis**: for every linear functional `L`,
@@ -220,11 +227,11 @@ theorem rbfFunctionalWeights_eq_apply_phsCardinalBasis {d ℓ deg : ℕ} {ι : T
     (L : (EuclideanSpace ℝ (Fin d) → ℝ) →ₗ[ℝ] ℝ) (i : ι) :
     rbfFunctionalWeights d ℓ deg x
         (fun j ↦ L fun z ↦ polyharmonicKernel ℓ z (x j))
-        (fun α ↦ L (euclideanMonomial d α.1)) i =
+        (fun α ↦ L (euclideanMonomial d α.val)) i =
       L (phsCardinalBasis d ℓ deg x i) := by
   let M := phsSaddleMatrix d ℓ deg x
   let mΦ : ι → ℝ := fun j ↦ L fun z ↦ polyharmonicKernel ℓ z (x j)
-  let mP : MvPolynomial.PrincipalLattice d deg → ℝ := fun α ↦ L (euclideanMonomial d α.1)
+  let mP : MvPolynomial.PrincipalLattice d deg → ℝ := fun α ↦ L (euclideanMonomial d α.val)
   let u : ι ⊕ MvPolynomial.PrincipalLattice d deg → ℝ := M⁻¹ *ᵥ Sum.elim mΦ mP
   let v : ι ⊕ MvPolynomial.PrincipalLattice d deg → ℝ := phsCardinalCoeffs d ℓ deg x i
   have hMu : M *ᵥ u = Sum.elim mΦ mP := by
@@ -244,7 +251,7 @@ theorem rbfFunctionalWeights_eq_apply_phsCardinalBasis {d ℓ deg : ℕ} {ι : T
     simpa [dotProduct, Fintype.sum_sum_type, Pi.single_apply] using hdual
   have hfun : phsCardinalBasis d ℓ deg x i =
       (∑ j, v (Sum.inl j) • fun z ↦ polyharmonicKernel ℓ z (x j)) +
-        ∑ α, v (Sum.inr α) • euclideanMonomial d α.1 := by
+        ∑ α, v (Sum.inr α) • euclideanMonomial d α.val := by
     ext z; simp [phsCardinalBasis_def, v, Finset.sum_apply]
   rw [rbfFunctionalWeights_def, hfun, map_add, map_sum, map_sum]
   simpa [u, mΦ, mP, map_smul, smul_eq_mul] using hdot
@@ -334,13 +341,13 @@ theorem phsCardinalBasis_eq_bayona_formula {d ℓ deg : ℕ} {ι : Type*} [Finty
     (fun i ↦ phsCardinalBasis d ℓ deg x i z) =
       ((1 : Matrix ι ι ℝ) - bayonaWeightMatrix d ℓ deg x * (polyEvalMatrix d deg x)ᵀ) *ᵥ
           rbfPureCardinal ℓ x z +
-        bayonaWeightMatrix d ℓ deg x *ᵥ fun α ↦ euclideanMonomial d α.1 z := by
+        bayonaWeightMatrix d ℓ deg x *ᵥ fun α ↦ euclideanMonomial d α.val z := by
   let A := phsKernelMatrix ℓ x
   let P := polyEvalMatrix d deg x
   let G := bayonaGramMatrix d ℓ deg x
   let W := bayonaWeightMatrix d ℓ deg x
   let φ : ι → ℝ := fun j ↦ polyharmonicKernel ℓ z (x j)
-  let pvec : MvPolynomial.PrincipalLattice d deg → ℝ := fun α ↦ euclideanMonomial d α.1 z
+  let pvec : MvPolynomial.PrincipalLattice d deg → ℝ := fun α ↦ euclideanMonomial d α.val z
   have hG : IsUnit G := isUnit_bayonaGramMatrix hA hM
   have hAAinv : A * A⁻¹ = 1 :=
     Matrix.mul_nonsing_inv A ((Matrix.isUnit_iff_isUnit_det A).mp hA)
@@ -401,180 +408,17 @@ end CardinalBasis
 
 section CubicLaplacian
 
-private lemma hasFDerivAt_norm_real {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    {x : E} (hx : x ≠ 0) :
-    HasFDerivAt (fun z : E ↦ ‖z‖) ((‖x‖⁻¹) • innerSL ℝ x) x := by
-  have hsq : HasFDerivAt (fun z : E ↦ ‖z‖ ^ 2) ((2 : ℕ) • innerSL ℝ x) x :=
-    (hasStrictFDerivAt_norm_sq x).hasFDerivAt
-  have hsqrt := (Real.hasDerivAt_sqrt (pow_pos (norm_pos_iff.mpr hx) 2).ne').hasFDerivAt.comp x hsq
-  have hfun : (fun x : ℝ ↦ Real.sqrt x) ∘ (fun z : E ↦ ‖z‖ ^ 2) = fun z : E ↦ ‖z‖ :=
-    funext fun z ↦ Real.sqrt_sq (norm_nonneg z)
-  rw [hfun] at hsqrt
-  convert hsqrt using 1
-  ext v
-  have hx0 : ‖x‖ ≠ 0 := norm_ne_zero_iff.mpr hx
-  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.toSpanSingleton_apply,
-    smul_apply, smul_eq_mul, nsmul_eq_mul, Nat.cast_ofNat, innerSL_apply_apply,
-    Real.sqrt_sq (norm_nonneg x)]
-  field_simp [hx0]
-
-private lemma hasFDerivAt_norm_cube {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    (x : E) :
-    HasFDerivAt (fun z : E ↦ ‖z‖ ^ 3) ((3 * ‖x‖) • innerSL ℝ x) x := by
-  by_cases hx : x = 0
-  · subst hx
-    rw [hasFDerivAt_iff_isLittleO_nhds_zero]
-    simp only [norm_zero, zero_pow (by norm_num : 3 ≠ 0), sub_zero, mul_zero, zero_smul,
-      zero_apply, zero_add]
-    refine Asymptotics.isLittleO_iff.mpr fun c hc ↦ ?_
-    filter_upwards [Metric.ball_mem_nhds (0 : E) (Real.sqrt_pos.mpr hc)] with h hh
-    rw [Metric.mem_ball, dist_zero_right] at hh
-    have hsq : ‖h‖ ^ 2 ≤ c := by
-      have hlt : ‖h‖ ^ 2 < Real.sqrt c ^ 2 :=
-        pow_lt_pow_left₀ hh (norm_nonneg h) (by norm_num)
-      rw [Real.sq_sqrt hc.le] at hlt
-      exact hlt.le
-    calc
-      ‖‖h‖ ^ 3‖ = ‖h‖ ^ 2 * ‖h‖ := by rw [Real.norm_of_nonneg (by positivity)]; ring
-      _ ≤ c * ‖h‖ := mul_le_mul_of_nonneg_right hsq (norm_nonneg h)
-  · have hpow := (hasDerivAt_pow 3 ‖x‖).hasFDerivAt.comp x (hasFDerivAt_norm_real hx)
-    have heq : (ContinuousLinearMap.toSpanSingleton ℝ ((3 : ℕ) * ‖x‖ ^ (3 - 1))).comp
-        ((‖x‖⁻¹) • innerSL ℝ x) = (3 * ‖x‖) • innerSL ℝ x := by
-      ext v
-      have hx0 : ‖x‖ ≠ 0 := norm_ne_zero_iff.mpr hx
-      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.toSpanSingleton_apply,
-        smul_apply, smul_eq_mul, Nat.cast_ofNat]
-      field_simp [hx0]
-      norm_num
-      ring
-    exact heq ▸ hpow
-
-private noncomputable def realInnerCLM (E : Type*) [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] : E →L[ℝ] E →L[ℝ] ℝ :=
-  innerSL ℝ
-
-private lemma hasFDerivAt_norm_smul_innerSL_zero {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] :
-    HasFDerivAt (fun z : E ↦ (3 * ‖z‖) • innerSL ℝ z) (0 : E →L[ℝ] E →L[ℝ] ℝ) 0 := by
-  rw [hasFDerivAt_iff_isLittleO_nhds_zero]
-  simp only [norm_zero, mul_zero, zero_smul, sub_zero, zero_apply, zero_add]
-  refine Asymptotics.isLittleO_iff.mpr fun c hc ↦ ?_
-  filter_upwards [Metric.ball_mem_nhds (0 : E) (div_pos hc (by norm_num : (0 : ℝ) < 3))] with h hh
-  rw [Metric.mem_ball, dist_zero_right] at hh
-  have hle : ‖(3 * ‖h‖) • innerSL ℝ h‖ ≤ 3 * ‖h‖ * ‖h‖ := by
-    rw [norm_smul, Real.norm_of_nonneg (by positivity)]
-    exact mul_le_mul_of_nonneg_left (ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg h) fun v ↦
-      by simpa [innerSL_apply_apply] using abs_real_inner_le_norm h v) (by positivity)
-  calc
-    ‖(3 * ‖h‖) • innerSL ℝ h‖ ≤ (3 * ‖h‖) * ‖h‖ := hle
-    _ ≤ c * ‖h‖ := mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg h)
-
-private lemma hasFDerivAt_norm_smul_innerSL_ne_zero {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] {x : E} (hx : x ≠ 0) :
-    HasFDerivAt (fun z : E ↦ (3 * ‖z‖) • innerSL ℝ z)
-      (ContinuousLinearMap.smulRight ((3 * ‖x‖⁻¹) • innerSL ℝ x) (innerSL ℝ x) +
-        (3 * ‖x‖) • realInnerCLM E) x := by
-  have hnorm : HasFDerivAt (fun z : E ↦ 3 * ‖z‖) ((3 * ‖x‖⁻¹) • innerSL ℝ x) x := by
-    have h1 := (hasFDerivAt_norm_real hx).const_mul (3 : ℝ)
-    convert h1 using 1
-    rw [smul_smul]
-  have hlin : HasFDerivAt (fun z : E ↦ innerSL ℝ z) (realInnerCLM E) x :=
-    (realInnerCLM E).hasFDerivAt
-  have hsmul := hnorm.smul hlin
-  convert hsmul using 1
-  ext u v
-  simp [realInnerCLM, innerSL_apply_apply]
-  ring
-
-/-- Global $C^2$ regularity of $z \mapsto \|z\|^3$ on any real inner product space, including at
-the origin $z = 0$. -/
-theorem contDiff_norm_cube {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] :
-    ContDiff ℝ 2 (fun z : E ↦ ‖z‖ ^ 3) := by
-  have hf1 : fderiv ℝ (fun z : E ↦ ‖z‖ ^ 3) = fun z ↦ (3 * ‖z‖) • innerSL ℝ z :=
-    funext fun z ↦ (hasFDerivAt_norm_cube z).fderiv
-  have hdiff1 : Differentiable ℝ (fun z : E ↦ ‖z‖ ^ 3) :=
-    fun z ↦ (hasFDerivAt_norm_cube z).differentiableAt
-  have hdiff2 : Differentiable ℝ (fun z : E ↦ (3 * ‖z‖) • innerSL ℝ z) := fun z ↦ by
-    by_cases hz : z = 0
-    · subst hz; exact hasFDerivAt_norm_smul_innerSL_zero.differentiableAt
-    · exact (hasFDerivAt_norm_smul_innerSL_ne_zero hz).differentiableAt
-  have hcont2 : Continuous (fderiv ℝ (fun z : E ↦ (3 * ‖z‖) • innerSL ℝ z)) := by
-    rw [continuous_iff_continuousAt]
-    intro x
-    by_cases hx : x = 0
-    · subst hx
-      rw [Metric.continuousAt_iff]
-      intro ε hε
-      refine ⟨ε / 6, div_pos hε (by norm_num), fun z hz ↦ ?_⟩
-      rw [dist_zero_right] at hz
-      have hf0 : fderiv ℝ (fun w : E ↦ (3 * ‖w‖) • innerSL ℝ w) 0 = 0 :=
-        hasFDerivAt_norm_smul_innerSL_zero.fderiv
-      rw [hf0, dist_zero_right]
-      by_cases hz0 : z = 0
-      · subst hz0; simp [hf0, hε]
-      · rw [(hasFDerivAt_norm_smul_innerSL_ne_zero hz0).fderiv]
-        have h1 : ‖ContinuousLinearMap.smulRight ((3 * ‖z‖⁻¹) • innerSL ℝ z) (innerSL ℝ z)‖ ≤
-            3 * ‖z‖ := by
-          refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun u ↦ ?_
-          refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
-          simp only [ContinuousLinearMap.smulRight_apply, smul_apply, innerSL_apply_apply,
-            smul_eq_mul, Real.norm_eq_abs, abs_mul]
-          have hzu : |⟪z, u⟫_ℝ| ≤ ‖z‖ * ‖u‖ := abs_real_inner_le_norm z u
-          have hzv : |⟪z, v⟫_ℝ| ≤ ‖z‖ * ‖v‖ := abs_real_inner_le_norm z v
-          have hnz : 0 < ‖z‖ := norm_pos_iff.mpr hz0
-          rw [abs_of_pos (by norm_num : (0 : ℝ) < 3), abs_of_pos (inv_pos.mpr hnz)]
-          calc
-            3 * ‖z‖⁻¹ * |⟪z, u⟫_ℝ| * |⟪z, v⟫_ℝ|
-                ≤ 3 * ‖z‖⁻¹ * (‖z‖ * ‖u‖) * (‖z‖ * ‖v‖) := by gcongr
-            _ = 3 * ‖z‖ * ‖u‖ * ‖v‖ := by field_simp [hnz.ne']
-        have h2 : ‖(3 * ‖z‖) • realInnerCLM E‖ ≤ 3 * ‖z‖ := by
-          refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun u ↦ ?_
-          refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
-          simp only [smul_apply, realInnerCLM, smul_eq_mul, Real.norm_eq_abs, abs_mul,
-            abs_of_pos (by norm_num : (0 : ℝ) < 3), abs_norm]
-          calc
-            3 * ‖z‖ * |((innerSL ℝ) u) v| ≤ 3 * ‖z‖ * (‖u‖ * ‖v‖) :=
-              mul_le_mul_of_nonneg_left
-                (by simpa [innerSL_apply_apply] using abs_real_inner_le_norm u v) (by positivity)
-            _ = 3 * ‖z‖ * ‖u‖ * ‖v‖ := by ring
-        calc
-          ‖ContinuousLinearMap.smulRight ((3 * ‖z‖⁻¹) • innerSL ℝ z) (innerSL ℝ z) +
-              (3 * ‖z‖) • realInnerCLM E‖
-              ≤ 3 * ‖z‖ + 3 * ‖z‖ := (norm_add_le _ _).trans (add_le_add h1 h2)
-          _ = 6 * ‖z‖ := by ring
-          _ < ε := by linarith
-    · have hnhd : fderiv ℝ (fun z : E ↦ (3 * ‖z‖) • innerSL ℝ z) =ᶠ[𝓝 x]
-          fun z ↦ ContinuousLinearMap.smulRight ((3 * ‖z‖⁻¹) • innerSL ℝ z) (innerSL ℝ z) +
-            (3 * ‖z‖) • realInnerCLM E := by
-        filter_upwards [isOpen_ne.mem_nhds hx] with z hz
-        exact (hasFDerivAt_norm_smul_innerSL_ne_zero hz).fderiv
-      refine ContinuousAt.congr ?_ hnhd.symm
-      have h1 : ContinuousAt (fun z : E ↦ (3 * ‖z‖⁻¹) • innerSL ℝ z) x :=
-        (continuousAt_const.mul (continuousAt_id.norm.inv₀ (norm_ne_zero_iff.mpr hx))).smul
-          (realInnerCLM E).continuous.continuousAt
-      have h2 : ContinuousAt (fun z : E ↦ innerSL ℝ z) x :=
-        (realInnerCLM E).continuous.continuousAt
-      have hsmulRight : ContinuousAt
-          (fun z : E ↦ ContinuousLinearMap.smulRight ((3 * ‖z‖⁻¹) • innerSL ℝ z) (innerSL ℝ z))
-          x :=
-        (ContinuousLinearMap.smulRightL ℝ E (E →L[ℝ] ℝ)).continuous₂.continuousAt.comp
-          (h1.prodMk h2)
-      exact hsmulRight.add
-        ((continuousAt_const.mul continuousAt_id.norm).smul
-          (continuousAt_const (y := realInnerCLM E)))
-  rw [show (2 : WithTop ℕ∞) = (1 : ℕ) + 1 from rfl, contDiff_succ_iff_fderiv]
-  refine ⟨hdiff1, by simp, ?_⟩
-  rw [hf1]
-  exact contDiff_one_iff_fderiv.mpr ⟨hdiff2, hcont2⟩
-
 /-- Global $C^2$ regularity of the cubic polyharmonic kernel `z ↦ polyharmonicKernel 3 z y`. -/
 theorem contDiff_polyharmonicKernel_three {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] (y : E) :
     ContDiff ℝ 2 (fun z : E ↦ polyharmonicKernel 3 z y) := by
-  have hfun : (fun z : E ↦ polyharmonicKernel 3 z y) = fun z ↦ ‖z - y‖ ^ 3 :=
-    funext fun z ↦ by rw [polyharmonicKernel_def, polyharmonicProfile_of_odd (by decide)]
+  have hfun : (fun z : E ↦ polyharmonicKernel 3 z y) = fun z ↦ ‖z - y‖ ^ (3 : ℝ) :=
+    funext fun z ↦ by
+      rw [polyharmonicKernel_def, polyharmonicProfile_of_odd (by decide),
+        show (3 : ℝ) = ((3 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
   rw [hfun]
-  exact contDiff_norm_cube.comp (contDiff_id.sub contDiff_const)
+  exact (TauCeti.contDiff_norm_rpow_of_lt (k := 2) (p := 3) (by norm_num)).comp
+    (contDiff_id.sub contDiff_const)
 
 /-- **Exact closed-form Euclidean Laplacian of the radial cubic kernel**: for every
 `x y : EuclideanSpace ℝ (Fin d)` (including $x = y$),
@@ -583,52 +427,19 @@ theorem laplacian_polyharmonicKernel_three {d : ℕ} (x y : EuclideanSpace ℝ (
     Δ (fun z : EuclideanSpace ℝ (Fin d) ↦ polyharmonicKernel 3 z y) x =
       3 * ((d : ℝ) + 1) * ‖x - y‖ := by
   have hfun : (fun z : EuclideanSpace ℝ (Fin d) ↦ polyharmonicKernel 3 z y) =
-      fun z ↦ ‖z - y‖ ^ 3 :=
-    funext fun z ↦ by rw [polyharmonicKernel_def, polyharmonicProfile_of_odd (by decide)]
+      fun z ↦ ‖z - y‖ ^ (3 : ℝ) :=
+    funext fun z ↦ by
+      rw [polyharmonicKernel_def, polyharmonicProfile_of_odd (by decide),
+        show (3 : ℝ) = ((3 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
   rw [hfun]
-  have htrans : Δ (fun z : EuclideanSpace ℝ (Fin d) ↦ ‖z - y‖ ^ 3) x =
-      Δ (fun z : EuclideanSpace ℝ (Fin d) ↦ ‖z‖ ^ 3) (x - y) := by
+  have htrans : Δ (fun z : EuclideanSpace ℝ (Fin d) ↦ ‖z - y‖ ^ (3 : ℝ)) x =
+      Δ (fun z : EuclideanSpace ℝ (Fin d) ↦ ‖z‖ ^ (3 : ℝ)) (x - y) := by
     have h := congrFun
-      (TauCeti.laplacian_comp_add_right (fun z : EuclideanSpace ℝ (Fin d) ↦ ‖z‖ ^ 3) (-y)) x
+      (TauCeti.laplacian_comp_add_right (fun z : EuclideanSpace ℝ (Fin d) ↦ ‖z‖ ^ (3 : ℝ)) (-y)) x
     simpa [sub_eq_add_neg] using h
-  rw [htrans]
-  generalize x - y = u
-  have hf1 : fderiv ℝ (fun z : EuclideanSpace ℝ (Fin d) ↦ ‖z‖ ^ 3) =
-      fun z ↦ (3 * ‖z‖) • innerSL ℝ z :=
-    funext fun z ↦ (hasFDerivAt_norm_cube z).fderiv
-  rw [TauCeti.laplacian_eq_traceL, TauCeti.traceL_apply, hf1]
-  set b := stdOrthonormalBasis ℝ (EuclideanSpace ℝ (Fin d))
-  by_cases hu : u = 0
-  · subst hu
-    rw [hasFDerivAt_norm_smul_innerSL_zero.fderiv]
-    simp
-  · rw [(hasFDerivAt_norm_smul_innerSL_ne_zero hu).fderiv]
-    have hsq : ∑ i, ⟪u, b i⟫_ℝ ^ 2 = ‖u‖ ^ 2 := by
-      simpa [real_inner_comm] using b.sum_sq_inner_right u
-    have hcard : (Finset.univ : Finset (Fin (Module.finrank ℝ (EuclideanSpace ℝ (Fin d))))).card =
-        d := by simp
-    have hsum : ∑ i,
-        (3 * ‖u‖⁻¹ * ⟪u, b i⟫_ℝ * ⟪u, b i⟫_ℝ + 3 * ‖u‖ * ⟪b i, b i⟫_ℝ) =
-        3 * ‖u‖⁻¹ * ‖u‖ ^ 2 + 3 * ‖u‖ * (d : ℝ) := by
-      rw [Finset.sum_add_distrib]
-      congr 1
-      · calc
-          ∑ i, 3 * ‖u‖⁻¹ * ⟪u, b i⟫_ℝ * ⟪u, b i⟫_ℝ
-              = 3 * ‖u‖⁻¹ * ∑ i, ⟪u, b i⟫_ℝ ^ 2 := by
-                rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ ↦ by ring
-          _ = 3 * ‖u‖⁻¹ * ‖u‖ ^ 2 := by rw [hsq]
-      · simp [b.orthonormal.1, hcard, mul_comm]
-    have hnu : ‖u‖ ≠ 0 := norm_ne_zero_iff.mpr hu
-    calc
-      ∑ i,
-          (ContinuousLinearMap.smulRight ((3 * ‖u‖⁻¹) • innerSL ℝ u) (innerSL ℝ u) +
-            (3 * ‖u‖) • realInnerCLM (EuclideanSpace ℝ (Fin d))) (b i) (b i)
-          = ∑ i, (3 * ‖u‖⁻¹ * ⟪u, b i⟫_ℝ * ⟪u, b i⟫_ℝ + 3 * ‖u‖ * ⟪b i, b i⟫_ℝ) := by
-            refine Finset.sum_congr rfl fun i _ ↦ ?_
-            change (3 * ‖u‖⁻¹ * ⟪u, b i⟫_ℝ) * ⟪u, b i⟫_ℝ + 3 * ‖u‖ * ⟪b i, b i⟫_ℝ = _
-            ring
-      _ = 3 * ‖u‖⁻¹ * ‖u‖ ^ 2 + 3 * ‖u‖ * (d : ℝ) := hsum
-      _ = 3 * ((d : ℝ) + 1) * ‖u‖ := by field_simp [hnu]; ring
+  rw [htrans, TauCeti.laplacian_norm_rpow_of_two_lt (p := 3) (by norm_num),
+    finrank_euclideanSpace_fin, show (3 : ℝ) - 2 = 1 by norm_num, Real.rpow_one]
+  ring
 
 /-- Global $C^2$ regularity of the cubic PHS interpolant `polyharmonicInterpolant d 3`. -/
 theorem contDiff_polyharmonicInterpolant_three {d deg : ℕ} {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -636,10 +447,10 @@ theorem contDiff_polyharmonicInterpolant_three {d deg : ℕ} {ι : Type*} [Finty
     ContDiff ℝ 2 (polyharmonicInterpolant d 3 deg x f) := by
   rw [show polyharmonicInterpolant d 3 deg x f = fun z ↦
       ∑ i, phsCoeffs d 3 deg x f (Sum.inl i) * polyharmonicKernel 3 z (x i) +
-        ∑ α, phsCoeffs d 3 deg x f (Sum.inr α) * euclideanMonomial d α.1 z from
+        ∑ α, phsCoeffs d 3 deg x f (Sum.inr α) * euclideanMonomial d α.val z from
     funext (polyharmonicInterpolant_def d 3 deg x f)]
   refine (ContDiff.sum fun i _ ↦ contDiff_const.mul (contDiff_polyharmonicKernel_three (x i))).add
-    (ContDiff.sum fun α _ ↦ contDiff_const.mul (contDiff_euclideanMonomial d α.1 2))
+    (ContDiff.sum fun α _ ↦ contDiff_const.mul (contDiff_euclideanMonomial d α.val 2))
 
 /-- Global $C^2$ regularity of each cubic PHS cardinal basis function `phsCardinalBasis d 3`. -/
 theorem contDiff_phsCardinalBasis_three {d deg : ℕ} {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -647,10 +458,10 @@ theorem contDiff_phsCardinalBasis_three {d deg : ℕ} {ι : Type*} [Fintype ι] 
     ContDiff ℝ 2 (phsCardinalBasis d 3 deg x i) := by
   rw [show phsCardinalBasis d 3 deg x i = fun z ↦
       ∑ j, phsCardinalCoeffs d 3 deg x i (Sum.inl j) * polyharmonicKernel 3 z (x j) +
-        ∑ α, phsCardinalCoeffs d 3 deg x i (Sum.inr α) * euclideanMonomial d α.1 z from
+        ∑ α, phsCardinalCoeffs d 3 deg x i (Sum.inr α) * euclideanMonomial d α.val z from
     funext (phsCardinalBasis_def d 3 deg x i)]
   refine (ContDiff.sum fun j _ ↦ contDiff_const.mul (contDiff_polyharmonicKernel_three (x j))).add
-    (ContDiff.sum fun α _ ↦ contDiff_const.mul (contDiff_euclideanMonomial d α.1 2))
+    (ContDiff.sum fun α _ ↦ contDiff_const.mul (contDiff_euclideanMonomial d α.val 2))
 
 /-- **Vanishing of the Laplacian at the origin for monomials of degree $\ne 2$**: if
 $\sum_j \alpha_j \ne 2$, then $\Delta (z \mapsto z^\alpha)(0) = 0$. -/

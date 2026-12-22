@@ -32,6 +32,11 @@ out-neighborhood sizes.
   `Digraph.IsCLSubset.isExtendableSet_image`, `Digraph.IsCLSubset.isExtendableVert_val`,
   `Digraph.IsCLSubset.ncard_closedOutImage_induce_le`,
   `Digraph.IsCLSubset.ncard_closedOutImage_of_isExtendableSet`
+
+## References
+
+* Daniel Rutschmann, *Small and Large Quasi-Kernels in General Digraphs*, arXiv:2610.29659
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -200,7 +205,7 @@ theorem image_closedOutImage_induce_subset_clUnstepSet (D : Digraph V) (S : Set 
   refine Set.Subset.trans ?_ (D.closedOutImage_image_subset_clUnstepSet S Q')
   rintro _ ⟨x, hx | ⟨y, hy, hyx⟩, rfl⟩
   · exact .inl ⟨x, hx, rfl⟩
-  · exact .inr ⟨y.1, ⟨y, hy, rfl⟩, induce_adj.mp hyx⟩
+  · exact .inr ⟨y.val, ⟨y, hy, rfl⟩, induce_adj.mp hyx⟩
 
 /-- Cardinality upper bound `(D.clUnstepSet S Q').ncard ≤ Q'.ncard + S.ncard` on finite types. -/
 theorem ncard_clUnstepSet_le [Finite V] (D : Digraph V) (S : Set V)
@@ -242,8 +247,8 @@ theorem isStepKernel_two_clUnstepSet {D : Digraph V} {S : Set V} (hS : D.IsStabl
   · rcases ha with ⟨x, hx, rfl⟩ | ⟨haS, haNot⟩ <;>
       rcases hb with ⟨y, hy, rfl⟩ | ⟨hbS, hbNot⟩
     · exact hst₀ ⟨x, hx, rfl⟩ ⟨y, hy, rfl⟩ hab
-    · exact hbNot (.inr ⟨x.1, ⟨x, hx, rfl⟩, hab⟩)
-    · exact y.2 (.inr ⟨a, haS, hab⟩)
+    · exact hbNot (.inr ⟨x.val, ⟨x, hx, rfl⟩, hab⟩)
+    · exact y.property (.inr ⟨a, haS, hab⟩)
     · exact hS haS hbS hab
   · by_cases hv : v ∈ D.clStepSet S
     · have hv_cov : v ∈ D.closedOutImage (D.closedOutImage ((↑) '' Q')) := by
@@ -446,10 +451,10 @@ theorem IsCLSubset.trans_induce {D : Digraph V} {U : Set V} (hU : D.IsCLSubset U
   induction hW with
   | refl => simpa only [Subtype.coe_image_univ] using hU
   | @step W' u hu _ ih =>
-    have hstep : D.IsCLSubset (((↑) '' W') \ D.closedOutNeighborhood u.1) :=
+    have hstep : D.IsCLSubset (((↑) '' W') \ D.closedOutNeighborhood u.val) :=
       ih.step ⟨u, hu, rfl⟩
     have heq : ((↑) '' (W' \ (D.induce U).closedOutNeighborhood u)) =
-        ((↑) '' W') \ D.closedOutNeighborhood u.1 := by
+        ((↑) '' W') \ D.closedOutNeighborhood u.val := by
       ext v
       simp only [Set.mem_image, Set.mem_sdiff, mem_closedOutNeighborhood_iff,
         Subtype.ext_iff, induce_adj]
@@ -478,12 +483,12 @@ theorem IsCLSubset.exists_isStepKernel_superset {D : Digraph V} (hD : D.IsLoople
     let u₀ : U₀ := ⟨u, hu⟩
     let S₀ : Set U₀ := (D.induce U₀).clStepSet {u₀}
     let φ : (D.induce (U₀ \ D.closedOutNeighborhood u)).Iso ((D.induce U₀).induce S₀) :=
-      { toFun := fun x ↦ ⟨⟨x.1, x.2.1⟩, by
+      { toFun := fun x ↦ ⟨⟨x.val, x.property.1⟩, by
           rw [mem_clStepSet_iff, closedOutImage_singleton,
             mem_closedOutNeighborhood_iff, Subtype.ext_iff, induce_adj]
-          exact x.2.2⟩
-        invFun := fun y ↦ ⟨y.1.1, y.1.2, by
-          have hy := y.2
+          exact x.property.2⟩
+        invFun := fun y ↦ ⟨y.val.val, y.val.property, by
+          have hy := y.property
           rw [mem_clStepSet_iff, closedOutImage_singleton,
             mem_closedOutNeighborhood_iff, Subtype.ext_iff, induce_adj] at hy
           exact hy⟩
@@ -501,15 +506,16 @@ theorem IsCLSubset.exists_isStepKernel_superset {D : Digraph V} (hD : D.IsLoople
     obtain ⟨Q, hQ, hQ₀_sub, hcov_sub⟩ := ih hQ₀
     refine ⟨Q, hQ, ?_, ?_⟩
     · rintro _ ⟨x, hx, rfl⟩
-      exact hQ₀_sub ⟨⟨x.1, x.2.1⟩, image_subset_clUnstepSet _ _ _ ⟨φ x, ⟨x, hx, rfl⟩, rfl⟩, rfl⟩
+      exact hQ₀_sub ⟨⟨x.val, x.property.1⟩, image_subset_clUnstepSet _ _ _ ⟨φ x, ⟨x, hx, rfl⟩,
+          rfl⟩, rfl⟩
     · rintro _ ⟨x, hx, rfl⟩
       have hx_iso : φ x ∈ ((D.induce U₀).induce S₀).closedOutImage (φ '' Q') := by
         rw [← Iso.image_closedOutImage φ]
         exact ⟨x, hx, rfl⟩
-      have hx_Q₀ : (φ x).1 ∈ (D.induce U₀).closedOutImage Q₀ :=
+      have hx_Q₀ : (φ x).val ∈ (D.induce U₀).closedOutImage Q₀ :=
         image_closedOutImage_induce_subset_clUnstepSet (D.induce U₀) {u₀} (φ '' Q')
           ⟨φ x, hx_iso, rfl⟩
-      exact hcov_sub ⟨(φ x).1, hx_Q₀, rfl⟩
+      exact hcov_sub ⟨(φ x).val, hx_Q₀, rfl⟩
 
 /-- Any extendable set `S` in a CL subgraph `D.induce U` of a loopless digraph `D` pushes forward
 to an extendable set `(↑) '' S` in `D`. -/
@@ -524,7 +530,7 @@ theorem IsCLSubset.isExtendableSet_image {D : Digraph V} (hD : D.IsLoopless)
 extendable vertex in `D`. -/
 theorem IsCLSubset.isExtendableVert_val {D : Digraph V} (hD : D.IsLoopless)
     {U : Set V} (hU : D.IsCLSubset U) {u : U}
-    (hu : (D.induce U).IsExtendableVert u) : D.IsExtendableVert u.1 := by
+    (hu : (D.induce U).IsExtendableVert u) : D.IsExtendableVert u.val := by
   rw [isExtendableVert_def, ← Set.image_singleton]
   exact hU.isExtendableSet_image hD hu
 

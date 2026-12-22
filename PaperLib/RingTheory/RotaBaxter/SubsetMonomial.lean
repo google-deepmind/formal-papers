@@ -37,6 +37,11 @@ inner contraction identities along `Fin.contractNth`, and concrete non-vacuity w
   inner contraction identities.
 - `RotaBaxter.prod_subsetMonomial_two_injective`, `RotaBaxter.prod_subsetMonomial_two_ne_zero`:
   concrete non-vacuity separation on `Prod.comTriAlgebra ℤ`.
+
+## References
+
+* Hassan Alhussein, *A New Approach to Defining Cochain Complexes for Tri-dendriform algebra*,
+  arXiv:2512.19322 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -269,41 +274,41 @@ nonempty subset $I \subseteq \mathrm{Fin}(n)$, evaluates $a : \mathrm{Fin}(n) \t
 $\bigl(\prod^\bullet_{i \in I} a_i\bigr) \ast \bigl(\prod^\ast_{j \notin I} a_j\bigr)$. -/
 def subsetMonomial (C : ComTriAlgebra R A) {n : ℕ} (I : {S : Finset (Fin n) // S.Nonempty}) :
     MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) A where
-  toFun a := C.evalHeadTail (I.1.val.map a) ((Finset.univ \ I.1).val.map a)
+  toFun a := C.evalHeadTail (I.val.val.map a) ((Finset.univ \ I.val).val.map a)
   map_update_add' := by
     intro inst a k x y; obtain rfl : inst = instDecidableEqFin n := Subsingleton.elim _ _
-    by_cases hk : k ∈ I.1
-    · have hkJ : k ∉ Finset.univ \ I.1 := fun h ↦ (Finset.mem_sdiff.mp h).2 hk
+    by_cases hk : k ∈ I.val
+    · have hkJ : k ∉ Finset.univ \ I.val := fun h ↦ (Finset.mem_sdiff.mp h).2 hk
       simp only [evalHeadTail_eq, finset_val_map_update_of_mem hk,
         finset_val_map_update_of_notMem hkJ]
-      rcases eq_or_ne ((I.1.erase k).val.map a) 0 with hrest | hrest
+      rcases eq_or_ne ((I.val.erase k).val.map a) 0 with hrest | hrest
       · simp only [hrest, Multiset.cons_zero, bulletMultiset_singleton, starTail_add_left]
       · rw [bulletMultiset_cons_of_ne_zero C (x + y) hrest,
           bulletMultiset_cons_of_ne_zero C x hrest, bulletMultiset_cons_of_ne_zero C y hrest,
           map_add, LinearMap.add_apply, starTail_add_left]
-    · have hkJ : k ∈ Finset.univ \ I.1 := Finset.mem_sdiff.mpr ⟨Finset.mem_univ k, hk⟩
+    · have hkJ : k ∈ Finset.univ \ I.val := Finset.mem_sdiff.mpr ⟨Finset.mem_univ k, hk⟩
       simp only [evalHeadTail_eq, finset_val_map_update_of_notMem hk,
         finset_val_map_update_of_mem hkJ, starTail_cons_eq_star, map_add]
   map_update_smul' := by
     intro inst a k c x; obtain rfl : inst = instDecidableEqFin n := Subsingleton.elim _ _
-    by_cases hk : k ∈ I.1
-    · have hkJ : k ∉ Finset.univ \ I.1 := fun h ↦ (Finset.mem_sdiff.mp h).2 hk
+    by_cases hk : k ∈ I.val
+    · have hkJ : k ∉ Finset.univ \ I.val := fun h ↦ (Finset.mem_sdiff.mp h).2 hk
       simp only [evalHeadTail_eq, finset_val_map_update_of_mem hk,
         finset_val_map_update_of_notMem hkJ]
-      rcases eq_or_ne ((I.1.erase k).val.map a) 0 with hrest | hrest
+      rcases eq_or_ne ((I.val.erase k).val.map a) 0 with hrest | hrest
       · simp only [hrest, Multiset.cons_zero, bulletMultiset_singleton, starTail_smul_left,
           RingHom.id_apply]
       · rw [bulletMultiset_cons_of_ne_zero C (c • x) hrest,
           bulletMultiset_cons_of_ne_zero C x hrest,
           map_smul, LinearMap.smul_apply, starTail_smul_left, RingHom.id_apply]
-    · have hkJ : k ∈ Finset.univ \ I.1 := Finset.mem_sdiff.mpr ⟨Finset.mem_univ k, hk⟩
+    · have hkJ : k ∈ Finset.univ \ I.val := Finset.mem_sdiff.mpr ⟨Finset.mem_univ k, hk⟩
       simp only [evalHeadTail_eq, finset_val_map_update_of_notMem hk,
         finset_val_map_update_of_mem hkJ, starTail_cons_eq_star, map_smul, RingHom.id_apply]
 
 /-- Pointwise formula expressing `ComTriAlgebra.subsetMonomial` via `evalHeadTail`. -/
 theorem subsetMonomial_apply_evalHeadTail (C : ComTriAlgebra R A) {n : ℕ}
     (I : {S : Finset (Fin n) // S.Nonempty}) (a : Fin n → A) :
-    C.subsetMonomial I a = C.evalHeadTail (I.1.val.map a) ((Finset.univ \ I.1).val.map a) := by
+    C.subsetMonomial I a = C.evalHeadTail (I.val.val.map a) ((Finset.univ \ I.val).val.map a) := by
   rfl
 
 /-! #### 2.1. Low-degree formulas ($n = 1, 2, 3$) -/
@@ -311,9 +316,9 @@ theorem subsetMonomial_apply_evalHeadTail (C : ComTriAlgebra R A) {n : ℕ}
 /-- For $n = 1$, every nonempty subset $I \subseteq \mathrm{Fin}(1)$ evaluates to $a_0$. -/
 @[simp, grind =] theorem subsetMonomial_one (C : ComTriAlgebra R A)
     (I : {S : Finset (Fin 1) // S.Nonempty}) (a : Fin 1 → A) : C.subsetMonomial I a = a 0 := by
-  have hI : I.1 = {0} := by
-    ext x; fin_cases x; rcases I.2 with ⟨y, hy⟩; fin_cases y; simpa using hy
-  rw [subsetMonomial_apply_evalHeadTail, show Finset.univ \ I.1 = ∅ by rw [hI]; decide, hI]
+  have hI : I.val = {0} := by
+    ext x; fin_cases x; rcases I.property with ⟨y, hy⟩; fin_cases y; simpa using hy
+  rw [subsetMonomial_apply_evalHeadTail, show Finset.univ \ I.val = ∅ by rw [hI]; decide, hI]
   exact evalHeadTail_singleton_zero C (a 0)
 
 private lemma pair_val {α : Type*} [DecidableEq α] {i j : α} (hij : i ≠ j) :
@@ -434,16 +439,17 @@ private lemma boundary_star_left (C : ComTriAlgebra R A) {n : ℕ}
       C.subsetMonomial ⟨{p}, Finset.singleton_nonempty p⟩ a := by
   rw [subsetMonomial_apply_evalHeadTail, subsetMonomial_apply_evalHeadTail]
   conv_lhs => rw [← evalHeadTail_singleton_zero C (a p)]
-  rw [star_evalHeadTail C (finset_map_val_ne_zero_of_nonempty I'.2 (a ∘ e))]; congr 1
-  rw [zero_add, ← Multiset.map_add, finset_val_add_sdiff_univ I'.1, hs, Finset.map_val,
+  rw [star_evalHeadTail C (finset_map_val_ne_zero_of_nonempty I'.property (a ∘ e))]; congr 1
+  rw [zero_add, ← Multiset.map_add, finset_val_add_sdiff_univ I'.val, hs, Finset.map_val,
     Multiset.map_map]
 
 private lemma boundary_star_right (C : ComTriAlgebra R A) {n : ℕ}
     (I' : {S : Finset (Fin n) // S.Nonempty}) (a : Fin (n + 1) → A)
-    (p : Fin (n + 1)) (e : Fin n ↪ Fin (n + 1)) (hp : p ∉ (Finset.univ \ I'.1).map e)
-    (hsdiff : (Finset.univ : Finset (Fin (n + 1))) \ (I'.1.map e) =
-      insert p ((Finset.univ \ I'.1).map e)) :
-    C.star (C.subsetMonomial I' (a ∘ e)) (a p) = C.subsetMonomial ⟨I'.1.map e, I'.2.map⟩ a := by
+    (p : Fin (n + 1)) (e : Fin n ↪ Fin (n + 1)) (hp : p ∉ (Finset.univ \ I'.val).map e)
+    (hsdiff : (Finset.univ : Finset (Fin (n + 1))) \ (I'.val.map e) =
+      insert p ((Finset.univ \ I'.val).map e)) :
+    C.star (C.subsetMonomial I' (a ∘ e)) (a p) =
+        C.subsetMonomial ⟨I'.val.map e, I'.property.map⟩ a := by
   rw [subsetMonomial_apply_evalHeadTail, subsetMonomial_apply_evalHeadTail]
   conv_lhs => rw [← evalHeadTail_singleton_zero C (a p)]
   rw [star_evalHeadTail C (Multiset.singleton_ne_zero (a p))]; congr 1
@@ -453,15 +459,15 @@ private lemma boundary_star_right (C : ComTriAlgebra R A) {n : ℕ}
 
 private lemma boundary_bullet_left (C : ComTriAlgebra R A) {n : ℕ}
     (I' : {S : Finset (Fin n) // S.Nonempty}) (a : Fin (n + 1) → A)
-    (p : Fin (n + 1)) (e : Fin n ↪ Fin (n + 1)) (hp : p ∉ I'.1.map e)
-    (hsdiff : (Finset.univ : Finset (Fin (n + 1))) \ insert p (I'.1.map e) =
-      (Finset.univ \ I'.1).map e) :
+    (p : Fin (n + 1)) (e : Fin n ↪ Fin (n + 1)) (hp : p ∉ I'.val.map e)
+    (hsdiff : (Finset.univ : Finset (Fin (n + 1))) \ insert p (I'.val.map e) =
+      (Finset.univ \ I'.val).map e) :
     C.bullet (a p) (C.subsetMonomial I' (a ∘ e)) =
-      C.subsetMonomial ⟨insert p (I'.1.map e), Finset.insert_nonempty _ _⟩ a := by
+      C.subsetMonomial ⟨insert p (I'.val.map e), Finset.insert_nonempty _ _⟩ a := by
   rw [subsetMonomial_apply_evalHeadTail, subsetMonomial_apply_evalHeadTail]
   conv_lhs => rw [← evalHeadTail_singleton_zero C (a p)]
   rw [bullet_evalHeadTail C (Multiset.singleton_ne_zero (a p))
-    (finset_map_val_ne_zero_of_nonempty I'.2 (a ∘ e))]; congr 1
+    (finset_map_val_ne_zero_of_nonempty I'.property (a ∘ e))]; congr 1
   · rw [insert_val_of_notMem hp, Finset.map_val, Multiset.map_cons, Multiset.map_map,
       Multiset.singleton_add]
   · rw [zero_add, hsdiff, Finset.map_val, Multiset.map_map]
@@ -478,7 +484,7 @@ theorem star_zero_subsetMonomial_tail (C : ComTriAlgebra R A) {n : ℕ}
 theorem subsetMonomial_tail_star_zero (C : ComTriAlgebra R A) {n : ℕ}
     (I' : {S : Finset (Fin n) // S.Nonempty}) (a : Fin (n + 1) → A) :
     C.star (C.subsetMonomial I' (Fin.tail a)) (a 0) =
-      C.subsetMonomial ⟨I'.1.map (Fin.succEmb n), I'.2.map⟩ a :=
+      C.subsetMonomial ⟨I'.val.map (Fin.succEmb n), I'.property.map⟩ a :=
   boundary_star_right C I' a 0 (Fin.succEmb n) (by simp)
     (by ext x; refine Fin.cases ?_ (fun i ↦ ?_) x <;> simp)
 
@@ -487,7 +493,7 @@ $a_0 \bullet P_C(I')(\mathrm{tail}(a)) = P_C(\{0\} \cup \sigma_0(I'))(a)$. -/
 theorem bullet_zero_subsetMonomial_tail (C : ComTriAlgebra R A) {n : ℕ}
     (I' : {S : Finset (Fin n) // S.Nonempty}) (a : Fin (n + 1) → A) :
     C.bullet (a 0) (C.subsetMonomial I' (Fin.tail a)) =
-      C.subsetMonomial ⟨insert 0 (I'.1.map (Fin.succEmb n)), Finset.insert_nonempty _ _⟩ a :=
+      C.subsetMonomial ⟨insert 0 (I'.val.map (Fin.succEmb n)), Finset.insert_nonempty _ _⟩ a :=
   boundary_bullet_left C I' a 0 (Fin.succEmb n) (by simp)
     (by ext x; refine Fin.cases ?_ (fun i ↦ ?_) x <;> simp)
 
@@ -495,7 +501,7 @@ theorem bullet_zero_subsetMonomial_tail (C : ComTriAlgebra R A) {n : ℕ}
 theorem subsetMonomial_init_star_last (C : ComTriAlgebra R A) {n : ℕ}
     (I' : {S : Finset (Fin n) // S.Nonempty}) (a : Fin (n + 1) → A) :
     C.star (C.subsetMonomial I' (Fin.init a)) (a (Fin.last n)) =
-      C.subsetMonomial ⟨I'.1.map Fin.castSuccEmb, I'.2.map⟩ a :=
+      C.subsetMonomial ⟨I'.val.map Fin.castSuccEmb, I'.property.map⟩ a :=
   boundary_star_right C I' a (Fin.last n) Fin.castSuccEmb (by simp)
     (by ext x; refine Fin.lastCases ?_ (fun i ↦ ?_) x <;> simp)
 
@@ -513,7 +519,7 @@ theorem bullet_subsetMonomial_init_last (C : ComTriAlgebra R A) {n : ℕ}
     (I' : {S : Finset (Fin n) // S.Nonempty}) (a : Fin (n + 1) → A) :
     C.bullet (C.subsetMonomial I' (Fin.init a)) (a (Fin.last n)) =
       C.subsetMonomial
-        ⟨insert (Fin.last n) (I'.1.map Fin.castSuccEmb), Finset.insert_nonempty _ _⟩ a := by
+        ⟨insert (Fin.last n) (I'.val.map Fin.castSuccEmb), Finset.insert_nonempty _ _⟩ a := by
   rw [C.bullet_comm]
   exact boundary_bullet_left C I' a (Fin.last n) Fin.castSuccEmb (by simp)
     (by ext x; refine Fin.lastCases ?_ (fun i ↦ ?_) x <;> simp)
@@ -591,13 +597,13 @@ private lemma tail_val_sdiff_map_succAboveEmb_of_notMem {α : Type*} {n : ℕ}
     insert_val_of_notMem (succ_notMem_map_succAboveEmb _ j), Multiset.map_cons, Multiset.map_cons]
 
 private lemma subsetMonomial_contractNth_of_notMem_helper (C : ComTriAlgebra R A) {n : ℕ}
-    (I' : {S : Finset (Fin n) // S.Nonempty}) (j : Fin n) (hj : j ∉ I'.1)
+    (I' : {S : Finset (Fin n) // S.Nonempty}) (j : Fin n) (hj : j ∉ I'.val)
     (op : A → A → A) (a : Fin (n + 1) → A)
     (hop : ∀ u : A, C.star u (op (a j.castSucc) (a j.succ)) =
       C.star (C.star u (a j.castSucc)) (a j.succ)) :
     C.subsetMonomial I' (Fin.contractNth j.castSucc op a) =
-      C.subsetMonomial ⟨I'.1.map j.succ.succAboveEmb, I'.2.map⟩ a := by
-  have hjJ : j ∈ Finset.univ \ I'.1 := Finset.mem_sdiff.mpr ⟨Finset.mem_univ j, hj⟩
+      C.subsetMonomial ⟨I'.val.map j.succ.succAboveEmb, I'.property.map⟩ a := by
+  have hjJ : j ∈ Finset.univ \ I'.val := Finset.mem_sdiff.mpr ⟨Finset.mem_univ j, hj⟩
   rw [subsetMonomial_apply_evalHeadTail, subsetMonomial_apply_evalHeadTail,
     finset_map_contractNth_of_notMem hj, finset_map_contractNth_of_mem hjJ]; dsimp only
   rw [tail_val_sdiff_map_succAboveEmb_of_notMem hj a, evalHeadTail_eq, evalHeadTail_eq,
@@ -605,24 +611,24 @@ private lemma subsetMonomial_contractNth_of_notMem_helper (C : ComTriAlgebra R A
 
 /-- Inner contraction at $j \notin I'$ with `op = C.star`. -/
 theorem subsetMonomial_contractNth_star_of_notMem (C : ComTriAlgebra R A) {n : ℕ}
-    (I' : {S : Finset (Fin n) // S.Nonempty}) (j : Fin n) (hj : j ∉ I'.1) (a : Fin (n + 1) → A) :
+    (I' : {S : Finset (Fin n) // S.Nonempty}) (j : Fin n) (hj : j ∉ I'.val) (a : Fin (n + 1) → A) :
     C.subsetMonomial I' (Fin.contractNth j.castSucc (fun x y ↦ C.star x y) a) =
-      C.subsetMonomial ⟨I'.1.map j.succ.succAboveEmb, I'.2.map⟩ a :=
+      C.subsetMonomial ⟨I'.val.map j.succ.succAboveEmb, I'.property.map⟩ a :=
   subsetMonomial_contractNth_of_notMem_helper C I' j hj _ a fun u ↦ (C.star_star u _ _).symm
 
 /-- Inner contraction at $j \notin I'$ with `op = fun x y ↦ C.star y x`. -/
 theorem subsetMonomial_contractNth_star_flip_of_notMem (C : ComTriAlgebra R A) {n : ℕ}
-    (I' : {S : Finset (Fin n) // S.Nonempty}) (j : Fin n) (hj : j ∉ I'.1) (a : Fin (n + 1) → A) :
+    (I' : {S : Finset (Fin n) // S.Nonempty}) (j : Fin n) (hj : j ∉ I'.val) (a : Fin (n + 1) → A) :
     C.subsetMonomial I' (Fin.contractNth j.castSucc (fun x y ↦ C.star y x) a) =
-      C.subsetMonomial ⟨I'.1.map j.succ.succAboveEmb, I'.2.map⟩ a :=
+      C.subsetMonomial ⟨I'.val.map j.succ.succAboveEmb, I'.property.map⟩ a :=
   subsetMonomial_contractNth_of_notMem_helper C I' j hj _ a fun u ↦
     (C.star_right_comm u _ _).trans (C.star_star u _ _).symm
 
 /-- Inner contraction at $j \notin I'$ with `op = C.bullet`. -/
 theorem subsetMonomial_contractNth_bullet_of_notMem (C : ComTriAlgebra R A) {n : ℕ}
-    (I' : {S : Finset (Fin n) // S.Nonempty}) (j : Fin n) (hj : j ∉ I'.1) (a : Fin (n + 1) → A) :
+    (I' : {S : Finset (Fin n) // S.Nonempty}) (j : Fin n) (hj : j ∉ I'.val) (a : Fin (n + 1) → A) :
     C.subsetMonomial I' (Fin.contractNth j.castSucc (fun x y ↦ C.bullet x y) a) =
-      C.subsetMonomial ⟨I'.1.map j.succ.succAboveEmb, I'.2.map⟩ a :=
+      C.subsetMonomial ⟨I'.val.map j.succ.succAboveEmb, I'.property.map⟩ a :=
   subsetMonomial_contractNth_of_notMem_helper C I' j hj _ a fun u ↦
     (C.star_bullet u _ _).trans (C.star_star u _ _).symm
 
@@ -645,19 +651,19 @@ private lemma evalHeadTail_star_head_cons (C : ComTriAlgebra R A) (x y : A) (r t
       C.bullet_star_left, starTail_cons]
 
 private lemma contractNth_star_mem_helper (C : ComTriAlgebra R A) {n : ℕ}
-    (I' : {S : Finset (Fin n) // S.Nonempty}) (j : Fin n) (hj : j ∈ I'.1)
+    (I' : {S : Finset (Fin n) // S.Nonempty}) (j : Fin n) (hj : j ∈ I'.val)
     (op : A → A → A) (a : Fin (n + 1) → A) (p q : Fin (n + 1)) (hpq : p ≠ q)
     (hop : op (a j.castSucc) (a j.succ) = C.star (a p) (a q))
-    (hp_rest : p ∉ (I'.1.erase j).map j.succ.succAboveEmb)
-    (hp_tail : p ∉ (Finset.univ \ I'.1).map j.succ.succAboveEmb)
-    (hq_tail : q ∉ (Finset.univ \ I'.1).map j.succ.succAboveEmb)
+    (hp_rest : p ∉ (I'.val.erase j).map j.succ.succAboveEmb)
+    (hp_tail : p ∉ (Finset.univ \ I'.val).map j.succ.succAboveEmb)
+    (hq_tail : q ∉ (Finset.univ \ I'.val).map j.succ.succAboveEmb)
     (hpair : ({p, q} : Finset (Fin (n + 1))) = {j.castSucc, j.succ}) :
     C.subsetMonomial I' (Fin.contractNth j.castSucc op a) =
       C.subsetMonomial
-        ⟨insert p ((I'.1.erase j).map j.succ.succAboveEmb), Finset.insert_nonempty _ _⟩ a := by
-  let rest := (I'.1.erase j).map j.succ.succAboveEmb
-  let tailJ := (Finset.univ \ I'.1).map j.succ.succAboveEmb
-  have hjJ : j ∉ Finset.univ \ I'.1 := fun h ↦ (Finset.mem_sdiff.mp h).2 hj
+        ⟨insert p ((I'.val.erase j).map j.succ.succAboveEmb), Finset.insert_nonempty _ _⟩ a := by
+  let rest := (I'.val.erase j).map j.succ.succAboveEmb
+  let tailJ := (Finset.univ \ I'.val).map j.succ.succAboveEmb
+  have hjJ : j ∉ Finset.univ \ I'.val := fun h ↦ (Finset.mem_sdiff.mp h).2 hj
   have hsdiff : (Finset.univ : Finset (Fin (n + 1))) \ insert p rest = insert q tailJ := by
     ext x; have hx := Finset.ext_iff.mp (sdiff_univ_erase_of_mem hj) x
     have hpair_x := Finset.ext_iff.mp hpair x
@@ -682,40 +688,40 @@ private lemma contractNth_star_mem_helper (C : ComTriAlgebra R A) {n : ℕ}
 
 /-- Inner contraction at $j \in I'$ with `op = C.star`. -/
 theorem subsetMonomial_contractNth_star_of_mem (C : ComTriAlgebra R A) {n : ℕ}
-    (I' : {S : Finset (Fin n) // S.Nonempty}) (j : Fin n) (hj : j ∈ I'.1) (a : Fin (n + 1) → A) :
+    (I' : {S : Finset (Fin n) // S.Nonempty}) (j : Fin n) (hj : j ∈ I'.val) (a : Fin (n + 1) → A) :
     C.subsetMonomial I' (Fin.contractNth j.castSucc (fun x y ↦ C.star x y) a) =
       C.subsetMonomial
-        ⟨insert j.castSucc ((I'.1.erase j).map j.succ.succAboveEmb), Finset.insert_nonempty _ _⟩
+        ⟨insert j.castSucc ((I'.val.erase j).map j.succ.succAboveEmb), Finset.insert_nonempty _ _⟩
         a :=
   contractNth_star_mem_helper C I' j hj _ a j.castSucc j.succ (castSucc_ne_succ j) rfl
-    (castSucc_notMem_map_succAboveEmb (Finset.notMem_erase j I'.1))
+    (castSucc_notMem_map_succAboveEmb (Finset.notMem_erase j I'.val))
     (castSucc_notMem_map_succAboveEmb fun h ↦ (Finset.mem_sdiff.mp h).2 hj)
     (succ_notMem_map_succAboveEmb _ j) rfl
 
 /-- Inner contraction at $j \in I'$ with `op = fun x y ↦ C.star y x`. -/
 theorem subsetMonomial_contractNth_star_flip_of_mem (C : ComTriAlgebra R A) {n : ℕ}
-    (I' : {S : Finset (Fin n) // S.Nonempty}) (j : Fin n) (hj : j ∈ I'.1) (a : Fin (n + 1) → A) :
+    (I' : {S : Finset (Fin n) // S.Nonempty}) (j : Fin n) (hj : j ∈ I'.val) (a : Fin (n + 1) → A) :
     C.subsetMonomial I' (Fin.contractNth j.castSucc (fun x y ↦ C.star y x) a) =
       C.subsetMonomial
-        ⟨insert j.succ ((I'.1.erase j).map j.succ.succAboveEmb), Finset.insert_nonempty _ _⟩ a :=
+        ⟨insert j.succ ((I'.val.erase j).map j.succ.succAboveEmb), Finset.insert_nonempty _ _⟩ a :=
   contractNth_star_mem_helper C I' j hj _ a j.succ j.castSucc (castSucc_ne_succ j).symm rfl
     (succ_notMem_map_succAboveEmb _ j) (succ_notMem_map_succAboveEmb _ j)
     (castSucc_notMem_map_succAboveEmb fun h ↦ (Finset.mem_sdiff.mp h).2 hj) (Finset.pair_comm _ _)
 
 /-- Inner contraction at $j \in I'$ with `op = C.bullet`. -/
 theorem subsetMonomial_contractNth_bullet_of_mem (C : ComTriAlgebra R A) {n : ℕ}
-    (I' : {S : Finset (Fin n) // S.Nonempty}) (j : Fin n) (hj : j ∈ I'.1) (a : Fin (n + 1) → A) :
+    (I' : {S : Finset (Fin n) // S.Nonempty}) (j : Fin n) (hj : j ∈ I'.val) (a : Fin (n + 1) → A) :
     C.subsetMonomial I' (Fin.contractNth j.castSucc (fun x y ↦ C.bullet x y) a) =
       C.subsetMonomial
-        ⟨insert j.castSucc (insert j.succ ((I'.1.erase j).map j.succ.succAboveEmb)),
+        ⟨insert j.castSucc (insert j.succ ((I'.val.erase j).map j.succ.succAboveEmb)),
           Finset.insert_nonempty _ _⟩ a := by
-  let rest := (I'.1.erase j).map j.succ.succAboveEmb
-  let tailJ := (Finset.univ \ I'.1).map j.succ.succAboveEmb
-  have hjJ : j ∉ Finset.univ \ I'.1 := fun h ↦ (Finset.mem_sdiff.mp h).2 hj
+  let rest := (I'.val.erase j).map j.succ.succAboveEmb
+  let tailJ := (Finset.univ \ I'.val).map j.succ.succAboveEmb
+  have hjJ : j ∉ Finset.univ \ I'.val := fun h ↦ (Finset.mem_sdiff.mp h).2 hj
   have hsu_not : j.succ ∉ rest := succ_notMem_map_succAboveEmb _ j
   have hcs_not : j.castSucc ∉ insert j.succ rest := fun hm ↦
     (Finset.mem_insert.mp hm).elim (castSucc_ne_succ j)
-      (castSucc_notMem_map_succAboveEmb (Finset.notMem_erase j I'.1))
+      (castSucc_notMem_map_succAboveEmb (Finset.notMem_erase j I'.val))
   have hsdiff : (Finset.univ : Finset (Fin (n + 1))) \
       insert j.castSucc (insert j.succ rest) = tailJ := by
     ext x; have hx := Finset.ext_iff.mp (sdiff_univ_erase_of_mem hj) x
@@ -749,7 +755,7 @@ end ComTriAlgebra
     φ (C₁.subsetMonomial I a) = C₂.subsetMonomial I (φ ∘ a) := by
   rw [ComTriAlgebra.subsetMonomial_apply_evalHeadTail,
     ComTriAlgebra.subsetMonomial_apply_evalHeadTail,
-    ComTriHom.map_evalHeadTail φ (finset_map_val_ne_zero_of_nonempty I.2 a),
+    ComTriHom.map_evalHeadTail φ (finset_map_val_ne_zero_of_nonempty I.property a),
     Multiset.map_map, Multiset.map_map]
 
 end SubsetMonomial

@@ -3,12 +3,15 @@ module
 public import PaperLib.Analysis.ODE.CompactExit
 public import PaperLib.Analysis.Real.DiniDeriv
 
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import TauCeti.Analysis.ODE.Gronwall
+
 /-!
 # Comparison Functions, Lyapunov Stability, and Vector Control Barrier Functions
 
 Reusable control-theoretic comparison, Lyapunov stability, and vector control barrier function
 (VCBF) theory for autonomous ODEs $\dot{x} = v(x)$ on real normed spaces, built on
-`ODE.IsGlobalForwardODESol`, `ODE.le_mul_exp_of_hasDerivWithinAt_le_neg_mul`,
+`ODE.IsGlobalForwardODESol`, `TauCeti.le_mul_exp_of_hasDerivWithinAt_le_neg_mul`,
 `ODE.le_affine_exp_of_hasDerivWithinAt_le_nonneg`, `ODE.quadraticLyapunov_exp_decay`, and
 `Real.lowerRightDini` / `Real.antitoneOn_of_lowerRightDini_nonpos_off_countable`:
 
@@ -28,9 +31,15 @@ Reusable control-theoretic comparison, Lyapunov stability, and vector control ba
 4. **Concrete `EuclideanSpace ℝ (Fin 2)` active and sharpness witnesses**:
    actuated planar VCBF invariance/stability/ISSf witness, sharpness of `0 < α` for attraction,
    and sharpness of `D / α ≤ ε` for ISSf thickening invariance.
+
+## References
+
+* Dominic Liao-McPherson, Terrence Skibik, Torbjørn Cunis, Ilya Kolmanovsky, Marco M. Nicotra,
+  *A Feasibility Governor for Enlarging the Region of Attraction of Linear Model Predictive
+  Controllers*, arXiv:2011.01924 (2020) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Metric Set Topology
 
@@ -48,7 +57,8 @@ section ComparisonFunctions
 
 /-- Class $\mathcal{K}$: continuous on `[0, ∞)`, vanishing at `0`, strictly increasing on
 `[0, ∞)`. -/
-def IsClassK (γ : ℝ → ℝ) : Prop := ContinuousOn γ (Ici 0) ∧ γ 0 = 0 ∧ StrictMonoOn γ (Ici 0)
+@[expose] def IsClassK (γ : ℝ → ℝ) : Prop :=
+  ContinuousOn γ (Ici 0) ∧ γ 0 = 0 ∧ StrictMonoOn γ (Ici 0)
 
 theorem isClassK_def (γ : ℝ → ℝ) :
     IsClassK γ = (ContinuousOn γ (Ici 0) ∧ γ 0 = 0 ∧ StrictMonoOn γ (Ici 0)) := rfl
@@ -57,7 +67,7 @@ theorem isClassK_def (γ : ℝ → ℝ) :
     IsClassK γ ↔ ContinuousOn γ (Ici 0) ∧ γ 0 = 0 ∧ StrictMonoOn γ (Ici 0) := Iff.rfl
 
 /-- Class $\mathcal{K}_\infty$: class $\mathcal{K}$ and diverging to `+∞`. -/
-def IsClassKInf (γ : ℝ → ℝ) : Prop := IsClassK γ ∧ Tendsto γ atTop atTop
+@[expose] def IsClassKInf (γ : ℝ → ℝ) : Prop := IsClassK γ ∧ Tendsto γ atTop atTop
 
 theorem isClassKInf_def (γ : ℝ → ℝ) : IsClassKInf γ = (IsClassK γ ∧ Tendsto γ atTop atTop) := rfl
 
@@ -67,7 +77,7 @@ theorem isClassKInf_def (γ : ℝ → ℝ) : IsClassKInf γ = (IsClassK γ ∧ T
 
 /-- Class $\mathcal{KL}$: class $\mathcal{K}$ in `r` for each `0 ≤ t`, and antitone tending to `0`
 as `t → +∞` for each `0 ≤ r`. -/
-def IsClassKL (β : ℝ → ℝ → ℝ) : Prop :=
+@[expose] def IsClassKL (β : ℝ → ℝ → ℝ) : Prop :=
   (∀ t, 0 ≤ t → IsClassK (fun r ↦ β r t)) ∧
     (∀ r, 0 ≤ r → AntitoneOn (fun t ↦ β r t) (Ici 0) ∧ Tendsto (fun t ↦ β r t) atTop (𝓝 0))
 
@@ -233,42 +243,42 @@ section InvarianceAndStability
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- Domain-relative forward invariance of `S` for $\dot{x} = v(x)$ on `X`. -/
-def IsForwardInvariantOn (v : E → E) (X S : Set E) : Prop :=
+@[expose] def IsForwardInvariantOn (v : E → E) (X S : Set E) : Prop :=
   ∀ x₀ ∈ S, ∀ x : ℝ → E, IsGlobalForwardODESol v X x₀ x → ∀ t, 0 ≤ t → x t ∈ S
 
 /-- Global forward invariance of `S` for $\dot{x} = v(x)$ on `Set.univ`. -/
-def IsForwardInvariant (v : E → E) (S : Set E) : Prop := IsForwardInvariantOn v univ S
+@[expose] def IsForwardInvariant (v : E → E) (S : Set E) : Prop := IsForwardInvariantOn v univ S
 
 /-- Point Lyapunov stability on `X` at `xStar`. -/
-def IsLyapunovStableOn (v : E → E) (X : Set E) (xStar : E) : Prop :=
+@[expose] def IsLyapunovStableOn (v : E → E) (X : Set E) (xStar : E) : Prop :=
   ∀ ε, 0 < ε → ∃ δ > (0 : ℝ), ∀ x₀ ∈ X, dist x₀ xStar < δ →
     ∀ x : ℝ → E, IsGlobalForwardODESol v X x₀ x → ∀ t, 0 ≤ t → dist (x t) xStar < ε
 
 /-- Point asymptotic stability on `X` at `xStar`. -/
-def IsAsympStableOn (v : E → E) (X : Set E) (xStar : E) : Prop :=
+@[expose] def IsAsympStableOn (v : E → E) (X : Set E) (xStar : E) : Prop :=
   IsLyapunovStableOn v X xStar ∧
     ∃ δ₀ > (0 : ℝ), ∀ x₀ ∈ X, dist x₀ xStar < δ₀ →
       ∀ x : ℝ → E, IsGlobalForwardODESol v X x₀ x → Tendsto x atTop (𝓝 xStar)
 
 /-- Point exponential stability on `X` at `xStar`. -/
-def IsExpStableOn (v : E → E) (X : Set E) (xStar : E) : Prop :=
+@[expose] def IsExpStableOn (v : E → E) (X : Set E) (xStar : E) : Prop :=
   ∃ δ₀ > (0 : ℝ), ∃ C > (0 : ℝ), ∃ c > (0 : ℝ), ∀ x₀ ∈ X, dist x₀ xStar < δ₀ →
     ∀ x : ℝ → E, IsGlobalForwardODESol v X x₀ x →
       ∀ t, 0 ≤ t → dist (x t) xStar ≤ C * dist x₀ xStar * Real.exp (-c * t)
 
 /-- Set Lyapunov stability on `X` of `S` via `Metric.infDist`. -/
-def IsSetLyapunovStableOn (v : E → E) (X S : Set E) : Prop :=
+@[expose] def IsSetLyapunovStableOn (v : E → E) (X S : Set E) : Prop :=
   ∀ ε, 0 < ε → ∃ δ > (0 : ℝ), ∀ x₀ ∈ X, infDist x₀ S < δ →
     ∀ x : ℝ → E, IsGlobalForwardODESol v X x₀ x → ∀ t, 0 ≤ t → infDist (x t) S < ε
 
 /-- Set asymptotic stability on `X` of `S` via `Metric.infDist`. -/
-def IsSetAsympStableOn (v : E → E) (X S : Set E) : Prop :=
+@[expose] def IsSetAsympStableOn (v : E → E) (X S : Set E) : Prop :=
   IsSetLyapunovStableOn v X S ∧
     ∃ δ₀ > (0 : ℝ), ∀ x₀ ∈ X, infDist x₀ S < δ₀ →
       ∀ x : ℝ → E, IsGlobalForwardODESol v X x₀ x → Tendsto (fun t ↦ infDist (x t) S) atTop (𝓝 0)
 
 /-- Set exponential stability on `X` of `S` via `Metric.infDist`. -/
-def IsSetExpStableOn (v : E → E) (X S : Set E) : Prop :=
+@[expose] def IsSetExpStableOn (v : E → E) (X S : Set E) : Prop :=
   ∃ δ₀ > (0 : ℝ), ∃ C > (0 : ℝ), ∃ c > (0 : ℝ), ∀ x₀ ∈ X, infDist x₀ S < δ₀ →
     ∀ x : ℝ → E, IsGlobalForwardODESol v X x₀ x →
       ∀ t, 0 ≤ t → infDist (x t) S ≤ C * infDist x₀ S * Real.exp (-c * t)
@@ -590,7 +600,8 @@ theorem isSetExpStableOn_of_quadratic_lyapunov {V : E → ℝ} {r₀ c₁ c₂ c
     c₃ / (2 * c₂), by positivity, fun x₀ hx₀ hdist x hx t ht ↦ ?_⟩
   classical
   have hstay : ∀ s, 0 ≤ s → infDist (x s) S < r₀ := htrap x₀ hx₀ hdist x hx
-  choose V' hV' using fun s : Ici (0 : ℝ) ↦ hdec x₀ hx₀ x hx s.1 s.2 (hstay s.1 s.2)
+  choose V' hV' using fun s : Ici (0 : ℝ) ↦ hdec x₀ hx₀ x hx s.val s.property
+      (hstay s.val s.property)
   let V'ext : ℝ → ℝ := fun s ↦ if hs : s ∈ Ici (0 : ℝ) then V' ⟨s, hs⟩ else 0
   have hq := (quadraticLyapunov_exp_decay (p := fun s ↦ infDist (x s) S) (V := fun s ↦ V (x s))
     (V' := V'ext) hc₁ hc₂ hc₃.le (hV.comp hx.continuousOn fun _ hs ↦ hx.mem_domain hs)
@@ -628,15 +639,15 @@ section BarrierSets
 variable {E ιIneq ιEq : Type*}
 
 /-- Barrier safe set `{x | (∀ i, g i x ≤ 0) ∧ (∀ j, h j x = 0)}`. -/
-def barrierSafeSet (g : ιIneq → E → ℝ) (h : ιEq → E → ℝ) : Set E :=
+@[expose] def barrierSafeSet (g : ιIneq → E → ℝ) (h : ιEq → E → ℝ) : Set E :=
   {x | (∀ i, g i x ≤ 0) ∧ (∀ j, h j x = 0)}
 
 /-- `ε`-thickened barrier set `{x | (∀ i, g i x ≤ ε) ∧ (∀ j, |h j x| ≤ ε)}`. -/
-def barrierThickening (g : ιIneq → E → ℝ) (h : ιEq → E → ℝ) (ε : ℝ) : Set E :=
+@[expose] def barrierThickening (g : ιIneq → E → ℝ) (h : ιEq → E → ℝ) (ε : ℝ) : Set E :=
   {x | (∀ i, g i x ≤ ε) ∧ (∀ j, |h j x| ≤ ε)}
 
 /-- Total constraint violation `∑ i, max (g i x) 0 + ∑ j, |h j x|`. -/
-def barrierViolation [Fintype ιIneq] [Fintype ιEq] (g : ιIneq → E → ℝ) (h : ιEq → E → ℝ)
+@[expose] def barrierViolation [Fintype ιIneq] [Fintype ιEq] (g : ιIneq → E → ℝ) (h : ιEq → E → ℝ)
     (x : E) : ℝ := ∑ i, max (g i x) 0 + ∑ j, |h j x|
 
 theorem barrierSafeSet_def (g : ιIneq → E → ℝ) (h : ιEq → E → ℝ) :
@@ -704,19 +715,19 @@ section ControlBarrierDefs
 variable {E ιCtrl ιIneq ιEq : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Fintype ιCtrl]
 
 /-- Control-affine vector field `F₀ x + ∑ ℓ, u ℓ • B ℓ x`. -/
-def controlAffineField (F₀ : E → E) (B : ιCtrl → E → E) (u : ιCtrl → ℝ) (x : E) : E :=
+@[expose] def controlAffineField (F₀ : E → E) (B : ιCtrl → E → E) (u : ιCtrl → ℝ) (x : E) : E :=
   F₀ x + ∑ ℓ, u ℓ • B ℓ x
 
 /-- Admissible CBF input set at `x` for `F₀ + ∑ u_ℓ B_ℓ`, barriers `(g, h)`, rate `α`, and input
 constraint set `U`. -/
-noncomputable def cbfInputSet (F₀ : E → E) (B : ιCtrl → E → E) (g : ιIneq → E → ℝ)
+@[expose] noncomputable def cbfInputSet (F₀ : E → E) (B : ιCtrl → E → E) (g : ιIneq → E → ℝ)
     (h : ιEq → E → ℝ) (α : ℝ) (U : Set (ιCtrl → ℝ)) (x : E) : Set (ιCtrl → ℝ) :=
   {u ∈ U | (∀ i, fderiv ℝ (g i) x (controlAffineField F₀ B u x) ≤ -α * g i x) ∧
     (∀ j, fderiv ℝ (h j) x (controlAffineField F₀ B u x) = -α * h j x)}
 
 /-- **Vector Control Barrier Function (VCBF)** predicate on `X` with rate `α > 0` and input set
 `U`: differentiability of all `g i`, `h j` on `X` plus nonemptiness of `ODE.cbfInputSet`. -/
-def IsVectorControlBarrier (F₀ : E → E) (B : ιCtrl → E → E) (g : ιIneq → E → ℝ)
+@[expose] def IsVectorControlBarrier (F₀ : E → E) (B : ιCtrl → E → E) (g : ιIneq → E → ℝ)
     (h : ιEq → E → ℝ) (α : ℝ) (U : Set (ιCtrl → ℝ)) (X : Set E) : Prop :=
   0 < α ∧ (∀ x ∈ X, (∀ i, DifferentiableAt ℝ (g i) x) ∧ (∀ j, DifferentiableAt ℝ (h j) x)) ∧
     ∀ x ∈ X, (cbfInputSet F₀ B g h α U x).Nonempty
@@ -806,8 +817,8 @@ theorem barrier_le_mul_exp_of_hasDerivWithinAt {g : E → ℝ} {x : ℝ → E} {
     g (x t) ≤ g (x 0) * Real.exp (-α * t) ∧
       max (g (x t)) 0 ≤ max (g (x 0)) 0 * Real.exp (-α * t) := by
   have h1 : g (x t) ≤ g (x 0) * Real.exp (-α * t) := by
-    simpa only [Function.comp_def, sub_zero] using
-      le_mul_exp_of_hasDerivWithinAt_le_neg_mul hg_cont (fun s hs ↦ hg_deriv s hs)
+    simpa only [Function.comp_def, sub_zero, neg_mul] using
+      TauCeti.le_mul_exp_of_hasDerivWithinAt_le_neg_mul hg_cont (fun s hs ↦ hg_deriv s hs)
         (fun s hs ↦ hg_le s hs) ht
   exact ⟨h1, max_le (h1.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.exp_pos _).le))
     (mul_nonneg (le_max_right _ _) (Real.exp_pos _).le)⟩
@@ -819,12 +830,12 @@ theorem eqBarrier_eq_mul_exp_of_hasDerivWithinAt {h : E → ℝ} {x : ℝ → E}
     {t : ℝ} (ht : 0 ≤ t) :
     h (x t) = h (x 0) * Real.exp (-α * t) ∧ |h (x t)| = |h (x 0)| * Real.exp (-α * t) := by
   have hup : h (x t) ≤ h (x 0) * Real.exp (-α * t) := by
-    simpa only [Function.comp_def, sub_zero] using
-      le_mul_exp_of_hasDerivWithinAt_le_neg_mul hh_cont (fun s hs ↦ hh_deriv s hs)
+    simpa only [Function.comp_def, sub_zero, neg_mul] using
+      TauCeti.le_mul_exp_of_hasDerivWithinAt_le_neg_mul hh_cont (fun s hs ↦ hh_deriv s hs)
         (fun _ _ ↦ le_rfl) ht
   have hlow : -h (x t) ≤ -h (x 0) * Real.exp (-α * t) := by
-    simpa only [sub_zero] using le_mul_exp_of_hasDerivWithinAt_le_neg_mul (V := fun u ↦ -h (x u))
-      (V' := fun s ↦ -(-α * h (x s))) (lam := α) hh_cont.neg
+    simpa only [sub_zero, neg_mul] using TauCeti.le_mul_exp_of_hasDerivWithinAt_le_neg_mul
+      (g := fun u ↦ -h (x u)) (g' := fun s ↦ -(-α * h (x s))) (lam := α) hh_cont.neg
       (fun s hs ↦ (hh_deriv s hs).neg) (fun s _ ↦ by linarith) ht
   have heq : h (x t) = h (x 0) * Real.exp (-α * t) := by linarith
   exact ⟨heq, by rw [heq, abs_mul, abs_of_pos (Real.exp_pos _)]⟩
@@ -1213,7 +1224,7 @@ private lemma hasDerivWithinAt_stepScalar {α D : ℝ} (hα : 0 < α) (s : ℝ) 
     (by field_simp [hα.ne']; ring)
 
 /-- **Active `EuclideanSpace ℝ (Fin 2)` VCBF, exponential set-stability, and ISSf witness**. -/
-theorem exists_vcbf_invariance_and_issf_witness_fin_two :
+private theorem exists_vcbf_invariance_and_issf_witness_fin_two :
     ∃ (F₀ : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2))
       (B : Fin 2 → EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2))
       (g : Unit → EuclideanSpace ℝ (Fin 2) → ℝ) (h : Unit → EuclideanSpace ℝ (Fin 2) → ℝ)

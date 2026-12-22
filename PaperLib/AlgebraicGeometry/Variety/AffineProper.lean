@@ -4,10 +4,19 @@ public import PaperLib.AlgebraicGeometry.Variety.GeometricallyIntegral
 public import TauCeti.AlgebraicGeometry.Geometrically.GlobalSections
 public import TauCeti.AlgebraicGeometry.PuncturedAffineSpace
 
-import TauCeti.AlgebraicGeometry.AffineScheme
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.AffineScheme.ComparableCover
+import TauCeti.AlgebraicGeometry.AffineScheme.Factorial
+import TauCeti.AlgebraicGeometry.AffineScheme.Factorization
+import TauCeti.AlgebraicGeometry.AffineScheme.PrimesOver
+import TauCeti.AlgebraicGeometry.AffineScheme.PullbackOpen
+import TauCeti.AlgebraicGeometry.AffineScheme.RelativeHom
 import TauCeti.AlgebraicGeometry.Modules.Tilde.Hartogs
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
-import TauCeti.AlgebraicGeometry.Morphisms.FiniteType
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Affine
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.DominantPart
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.RingTheory.MvPolynomial.RegularSequence
@@ -766,7 +775,7 @@ instance nontrivial_left (n : ℕ) [NeZero n] :
     simp at hX0
   refine ⟨⟨⟨pBot, hpBot⟩, ⟨pOne, hpOne⟩, fun heq ↦ ?_⟩⟩
   have hId : pBot.asIdeal = pOne.asIdeal :=
-    congrArg (fun u : (TauCeti.puncturedAffineSpace K (Fin n)).left ↦ u.1.asIdeal) heq
+    congrArg (fun u : (TauCeti.puncturedAffineSpace K (Fin n)).left ↦ u.val.asIdeal) heq
   have hmem : MvPolynomial.X (0 : Fin n) - 1 ∈ pBot.asIdeal := by
     rw [hId]; change (MvPolynomial.aeval (R := K) (fun _ : Fin n ↦ (1 : K))) _ = 0; simp
   have hval := congrArg (MvPolynomial.aeval (R := K) (0 : Fin n → K)) (Ideal.mem_bot.mp hmem)
@@ -903,7 +912,7 @@ theorem not_isAffine_left_of_two_le {n : ℕ} (hn : 2 ≤ n) :
   obtain ⟨u, hu⟩ := U.ι.surjective
     (⟨RingHom.ker (MvPolynomial.aeval (R := K) (0 : Fin n → K)).toRingHom,
       RingHom.ker_isPrime _⟩ : S)
-  exact originPrime_notMem_puncturedAffineSpaceOpens K n (hu ▸ u.2)
+  exact originPrime_notMem_puncturedAffineSpaceOpens K n (hu ▸ u.property)
 
 /-- For `n ≥ 1` (`[NeZero n]`), punctured affine `n`-space has algebraic dimension `n` over `K`. -/
 @[simp]

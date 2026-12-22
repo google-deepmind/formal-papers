@@ -40,8 +40,8 @@ theorem spectral_center_interval_partition {z : M} (hz : 0 ≤ z) (hz_cent : IsC
       (∀ j, StarProjection.IsCentralStarProjection (q j)) ∧
       (∀ i j, i ≠ j → q i * q j = 0) ∧
       (∑ j : Fin K, q j = 1) ∧
-      (∀ j : Fin K, (((j.1 : ℝ) / K : ℝ) : ℂ) • q j ≤ q j * z) ∧
-      (∀ j : Fin K, q j * z ≤ ((((j.1 + 1 : ℕ) : ℝ) / K : ℝ) : ℂ) • q j) := by
+      (∀ j : Fin K, (((j.val : ℝ) / K : ℝ) : ℂ) • q j ≤ q j * z) ∧
+      (∀ j : Fin K, q j * z ≤ ((((j.val + 1 : ℕ) : ℝ) / K : ℝ) : ℂ) • q j) := by
   have hK_real : (0 : ℝ) < K := Nat.cast_pos.mpr hK
   let P : ℕ → M := fun k ↦ if k = 0 then 1 else spectralProjGt z hz ((k : ℝ) * 1 / K)
   have hPc : ∀ k, StarProjection.IsCentralStarProjection (P k) := fun k ↦ by
@@ -68,26 +68,26 @@ theorem spectral_center_interval_partition {z : M} (hz : 0 ≤ z) (hz_cent : IsC
     have hK1 : (K : ℝ) * 1 / K = 1 := by simp [hK_real.ne']
     simp only [P, hK_ne, ↓reduceIte, hK1]
     exact spectralProjGt_eq_zero_of_le hz (by simpa using hz1)
-  let q : Fin K → M := fun j ↦ P j.1 - P (j.1 + 1)
+  let q : Fin K → M := fun j ↦ P j.val - P (j.val + 1)
   have hqc : ∀ j, StarProjection.IsCentralStarProjection (q j) := fun j ↦ by
-    have hsp := projLe_isStarProjection_sub (hPp j.1) (hPp (j.1 + 1)) (hP_anti j.1)
+    have hsp := projLe_isStarProjection_sub (hPp j.val) (hPp (j.val + 1)) (hP_anti j.val)
     exact isCentralStarProjection_iff.mpr ⟨hsp, isCentral_sub
-      (isCentralStarProjection_iff.mp (hPc j.1)).2
-      (isCentralStarProjection_iff.mp (hPc (j.1 + 1))).2⟩
+      (isCentralStarProjection_iff.mp (hPc j.val)).2
+      (isCentralStarProjection_iff.mp (hPc (j.val + 1))).2⟩
   have hqp : ∀ j, IsStarProjection (q j) := fun j ↦ (hqc j).isStarProjection
   have hqo : ∀ i j : Fin K, i ≠ j → q i * q j = 0 := by
-    have hlt : ∀ i j : Fin K, i.1 < j.1 → q i * q j = 0 := fun i j hij ↦ by
-      have h1 : StarProjection.ProjLe (P j.1) (P (i.1 + 1)) := hP_le hij
-      have h2 : StarProjection.ProjLe (P (j.1 + 1)) (P (i.1 + 1)) :=
+    have hlt : ∀ i j : Fin K, i.val < j.val → q i * q j = 0 := fun i j hij ↦ by
+      have h1 : StarProjection.ProjLe (P j.val) (P (i.val + 1)) := hP_le hij
+      have h2 : StarProjection.ProjLe (P (j.val + 1)) (P (i.val + 1)) :=
         hP_le (Nat.le_succ_of_le hij)
-      have h1' : StarProjection.ProjLe (P j.1) (P i.1) := hP_le hij.le
-      have h2' : StarProjection.ProjLe (P (j.1 + 1)) (P i.1) := hP_le (Nat.le_succ_of_le hij.le)
+      have h1' : StarProjection.ProjLe (P j.val) (P i.val) := hP_le hij.le
+      have h2' : StarProjection.ProjLe (P (j.val + 1)) (P i.val) := hP_le (Nat.le_succ_of_le hij.le)
       dsimp only [q]
       rw [sub_mul, mul_sub, mul_sub,
-        h1'.mul_eq_right (hPp j.1) (hPp i.1),
-        h2'.mul_eq_right (hPp (j.1 + 1)) (hPp i.1),
-        h1.mul_eq_right (hPp j.1) (hPp (i.1 + 1)),
-        h2.mul_eq_right (hPp (j.1 + 1)) (hPp (i.1 + 1))]
+        h1'.mul_eq_right (hPp j.val) (hPp i.val),
+        h2'.mul_eq_right (hPp (j.val + 1)) (hPp i.val),
+        h1.mul_eq_right (hPp j.val) (hPp (i.val + 1)),
+        h2.mul_eq_right (hPp (j.val + 1)) (hPp (i.val + 1))]
       abel
     intro i j hij
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hij) with h | h
@@ -101,7 +101,7 @@ theorem spectral_center_interval_partition {z : M} (hz : 0 ≤ z) (hz_cent : IsC
       | zero => simp
       | succ n ih => rw [Finset.sum_range_succ, ih]; abel
     rw [htel K, hPK, sub_zero]; simp [P]
-  let s : M := ∑ j : Fin K, (((j.1 : ℝ) / K : ℝ) : ℂ) • q j
+  let s : M := ∑ j : Fin K, (((j.val : ℝ) / K : ℝ) : ℂ) • q j
   have hs_abel : s = (((1 / K : ℝ) : ℂ) •
       ∑ k ∈ Finset.Ico 1 K, spectralProjGt z hz ((k : ℝ) * 1 / K)) := by
     have hcoeff : ∀ k : ℕ, (((k : ℝ) / K : ℝ) : ℂ) = (((1 / K : ℝ) : ℂ) * (k : ℂ)) :=
@@ -145,7 +145,7 @@ theorem spectral_center_interval_partition {z : M} (hz : 0 ≤ z) (hz_cent : IsC
       smul_le_smul_of_le (by positivity)
         (isStarProjection_le_one (isStarProjection_spectralProjGt z hz _))
     exact sub_le_iff_le_add.mpr (hhi.trans (add_le_add_left hp0_le s))
-  have hqs : ∀ j : Fin K, q j * s = (((j.1 : ℝ) / K : ℝ) : ℂ) • q j := fun j ↦ by
+  have hqs : ∀ j : Fin K, q j * s = (((j.val : ℝ) / K : ℝ) : ℂ) • q j := fun j ↦ by
     dsimp only [s]
     rw [Finset.mul_sum, Finset.sum_eq_single j]
     · rw [mul_smul_comm, (hqp j).isIdempotentElem.eq]
@@ -153,7 +153,7 @@ theorem spectral_center_interval_partition {z : M} (hz : 0 ≤ z) (hz_cent : IsC
     · intro hj; exact absurd (Finset.mem_univ j) hj
   have hconj : ∀ j : Fin K, ∀ x : M, star (q j) * x * q j = q j * x * q j := fun j x ↦ by
     rw [(hqp j).isSelfAdjoint.star_eq]
-  have hqsq : ∀ j : Fin K, q j * s * q j = (((j.1 : ℝ) / K : ℝ) : ℂ) • q j := fun j ↦ by
+  have hqsq : ∀ j : Fin K, q j * s * q j = (((j.val : ℝ) / K : ℝ) : ℂ) • q j := fun j ↦ by
     rw [hqs j, smul_mul_assoc, (hqp j).isIdempotentElem.eq]
   have hqzq : ∀ j : Fin K, q j * z * q j = q j * z := fun j ↦ by
     rw [mul_assoc, (hqc j).mul_comm z, ← mul_assoc, (hqp j).isIdempotentElem.eq]
@@ -170,11 +170,11 @@ theorem spectral_center_interval_partition {z : M} (hz : 0 ≤ z) (hz_cent : IsC
     have h3 : q j * (((1 / K : ℝ) : ℂ) • (1 : M)) * q j = ((1 / K : ℝ) : ℂ) • q j := by
       rw [mul_smul_comm, mul_one, smul_mul_assoc, (hqp j).isIdempotentElem.eq]
     rw [h2, h3, hqsq j, hqzq j] at h1
-    have hcoeff : (((j.1 : ℝ) / K : ℝ) : ℂ) + ((1 / K : ℝ) : ℂ) =
-        ((((j.1 + 1 : ℕ) : ℝ) / K : ℝ) : ℂ) := by
+    have hcoeff : (((j.val : ℝ) / K : ℝ) : ℂ) + ((1 / K : ℝ) : ℂ) =
+        ((((j.val + 1 : ℕ) : ℝ) / K : ℝ) : ℂ) := by
       push_cast; ring
-    have hsum : (((j.1 : ℝ) / K : ℝ) : ℂ) • q j + ((1 / K : ℝ) : ℂ) • q j =
-        ((((j.1 + 1 : ℕ) : ℝ) / K : ℝ) : ℂ) • q j := by
+    have hsum : (((j.val : ℝ) / K : ℝ) : ℂ) • q j + ((1 / K : ℝ) : ℂ) • q j =
+        ((((j.val + 1 : ℕ) : ℝ) / K : ℝ) : ℂ) • q j := by
       rw [← add_smul, hcoeff]
     rw [add_comm (((1 / K : ℝ) : ℂ) • q j), hsum] at h1
     exact sub_nonneg.mp h1
@@ -1039,7 +1039,7 @@ lemma blockUnit_sum (D : MatrixBundle M) :
         D.e fl.2 ⟨0, D.hk fl.2⟩ r
     have hg0 : ∀ fl : D.ι × Fin D.L, D.rem fl.1 fl.2 = 0 → g fl = 0 := fun fl h0 ↦ by
       simp [g, h0]
-    have hsub : ∑ x : { fl : D.ι × Fin D.L // D.rem fl.1 fl.2 ≠ 0 }, g x.1 =
+    have hsub : ∑ x : { fl : D.ι × Fin D.L // D.rem fl.1 fl.2 ≠ 0 }, g x.val =
         ∑ fl : D.ι × Fin D.L, g fl := by
       rw [← Finset.sum_subtype (Finset.univ.filter fun fl : D.ι × Fin D.L ↦ D.rem fl.1 fl.2 ≠ 0)
         (by simp) g, Finset.sum_filter]
@@ -1049,7 +1049,7 @@ lemma blockUnit_sum (D : MatrixBundle M) :
       · rw [not_not] at h; exact (hg0 fl h).symm
     calc ∑ x : { fl : D.ι × Fin D.L // D.rem fl.1 fl.2 ≠ 0 },
             ∑ r : Fin (D.blockSize (Sum.inr x)), D.blockUnit (Sum.inr x) r r
-        = ∑ x : { fl : D.ι × Fin D.L // D.rem fl.1 fl.2 ≠ 0 }, g x.1 := by
+        = ∑ x : { fl : D.ι × Fin D.L // D.rem fl.1 fl.2 ≠ 0 }, g x.val := by
             refine Finset.sum_congr rfl fun x _ ↦ ?_
             rcases x with ⟨⟨f, l⟩, hx⟩
             change ∑ r : Fin (D.k l), D.blockUnitInr f l r r = g (f, l)

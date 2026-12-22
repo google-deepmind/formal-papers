@@ -37,6 +37,12 @@ The unified proof strategy is:
 * `TauCeti.Real.exists_linearDependent_jacobiProducts_at_one`: sharpness witness at `k = 1`
   (`cnExt 1 * snExt 1 - snExt 1 * dnExt 1 = 0`), showing that the hypothesis `k ^ 2 ≠ 1` in
   `linearIndependent_jacobiProducts_of_sq_ne_one` cannot be dropped.
+
+## References
+
+* Toshiaki Fujiwara, Ernesto Pérez-Chavela, Shuqiang Zhu, *Equivalence of Rigid Motions and
+  Relative Equilibria in the N-Body Problem on the Two-Sphere*, arXiv:2409.16545 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

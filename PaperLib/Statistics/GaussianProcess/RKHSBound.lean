@@ -62,6 +62,11 @@ bounds; Bull's uniform expected improvement inequalities; and a nontrivial `Fin 
   `ProbabilityTheory.unitExpectedImprovement_neg_mul_le_simpleKriging`,
   `ProbabilityTheory.exists_nontrivial_rkhs_bull_witness`: Bull's uniform EI inequalities and
   nontrivial `Fin 2` witness.
+
+## References
+
+* Wei Xie, Yuan Yi, Hua Zheng, *Global-Local Metamodel Assisted Two-Stage Optimization via
+  Simulation*, arXiv:1910.05863 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -69,6 +69,11 @@ import Mathlib.MeasureTheory.Integral.IntegralEqImproper
   `Dynamics.coordFunctional_complementarity_of_neg_f_u`,
   `Dynamics.lam_zero_pos_of_integral_identity`, `Dynamics.lam_zero_pos_of_tendsto_zero`:
   Tsur–Zemel steady-state characterization and integrating-factor complementarity.
+
+## References
+
+* L. Bayon, P. Fortuny Ayuso, P. J. Garcia-Nieto, J. M. Grau, M. M. Ruiz, *Optimal control of
+  counter-terrorism tactics*, arXiv:2501.08706 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

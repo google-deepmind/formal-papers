@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Analysis.Matrix.PosDef
 public import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 
+import TauCeti.Analysis.Matrix.Spectrum
+
 /-!
 # Hermitian Quadratic Majorization and Spectral Majorants
 
@@ -88,6 +90,12 @@ MM sphere updates, and concrete `Fin 2` complex positive and non-PSD sharpness w
   `PaperLib.Matrix.IsHermitian.isMinOn_sphereMajorant_sphereMMUpdate`,
   `PaperLib.Matrix.IsHermitian.eq_sphereMMUpdate_of_isMinOn`,
   `PaperLib.Matrix.IsHermitian.hermQuadForm_sphereMMUpdate_le`.
+
+## References
+
+* Chengcheng Xu, Bruno Clerckx, Jianyun Zhang, *Multi-Antenna Joint Radar and Communications:
+  Precoder Optimization and Weighted Sum-Rate vs Probing Power Tradeoff*, arXiv:2101.11957
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

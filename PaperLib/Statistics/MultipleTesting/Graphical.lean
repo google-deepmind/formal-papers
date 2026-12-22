@@ -68,6 +68,8 @@ on a hypothesis index type `ι`. All results are proved unconditionally under st
   doi:10.1002/sim.3495.
 * E. L. Lehmann and J. P. Romano, *Testing Statistical Hypotheses*, 3rd ed., Springer Texts in
   Statistics, Springer, New York, 2005, doi:10.1007/0-387-27605-x.
+* Beibei Li, Wenge Guo, *Weighted Holm Procedures: Theory, Properties, and Recommendations*,
+  arXiv:2604.20016 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

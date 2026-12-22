@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Probability.Moments.Cumulant
 
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 
 /-!
@@ -58,6 +59,12 @@ the symmetric Rademacher law.
   `ProbabilityTheory.not_summable_cumulant_rademacherMeasure_of_pi_div_two_lt_norm`: Gaussian and
   Rademacher benchmarks contrasting entire quadratic behavior with the imaginary zero at `i π / 2`
   and exact convergence radius `π / 2`.
+
+## References
+
+* Carles Domingo-Enrich, Aram-Alexandre Pooladian, *An Explicit Expansion of the
+  Kullback-Leibler Divergence along its Fisher-Rao Gradient Flow*, arXiv:2302.12229 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -797,7 +804,7 @@ theorem radius_cumulant_rademacherMeasure :
       ⟨p.sum, hLdiff, hLeq⟩
   · refine ENNReal.le_of_forall_nnreal_lt fun r hr_lt ↦ ?_
     let x : ℝ := r
-    have hx_nonneg : 0 ≤ x := r.2
+    have hx_nonneg : 0 ≤ x := r.val_nonneg
     have hr_real : x < Real.pi / 2 := by
       exact (ENNReal.ofReal_lt_ofReal_iff (half_pos Real.pi_pos)).mp
         (by simpa [x, ENNReal.ofReal_coe_nnreal] using hr_lt)

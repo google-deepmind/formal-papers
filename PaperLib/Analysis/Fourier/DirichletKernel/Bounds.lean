@@ -63,6 +63,12 @@ This module develops the normalized Fejér–Dirichlet gain
   `Fourier.phaseGainLoss_two_two_pi`, `Fourier.normalizedPhaseGain_three_two_pi_div_three`,
   `Fourier.phaseGainLoss_three_two_pi_div_three`, `Fourier.phaseGainLoss_three_half_mem_Icc`,
   `Fourier.phaseGainLoss_sixtyFour_witness`: concrete evaluations and sharpness witnesses.
+
+## References
+
+* Juha Park, Ian P. Roberts, Wonjae Shin, *Beyond Beam Sweeping: One-Shot Satellite Acquisition
+  with Doppler-Aware Rainbow Beamforming*, arXiv:2512.22828 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

@@ -508,10 +508,11 @@ theorem isLeftAmple_monoid_tfae (M : Type u) [Monoid M] :
     ⟨Q, inferInstance, U, hU, he⟩
   tfae_have 5 → 1 := fun ⟨_, _, U, hU, ⟨e⟩⟩ ↦ by
     let e' : M ≃* U.toSubsemigroup :=
-      { toFun := fun m ↦ ⟨(e m : _), (e m).2⟩
-        invFun := fun u ↦ e.symm ⟨u.1, u.2⟩
+      { toFun := fun m ↦ ⟨(e m : _), (e m).property⟩
+        invFun := fun u ↦ e.symm ⟨u.val, u.property⟩
         left_inv := fun m ↦ e.symm_apply_apply m
-        right_inv := fun u ↦ Subtype.ext (congrArg Subtype.val (e.apply_symm_apply ⟨u.1, u.2⟩))
+        right_inv := fun u ↦ Subtype.ext (congrArg Subtype.val
+            (e.apply_symm_apply ⟨u.val, u.property⟩))
         map_mul' := fun a b ↦ Subtype.ext (congrArg Subtype.val (map_mul e a b)) }
     exact e'.isLeftAmple_iff.mpr
       (InverseSemigroup.isLeftAmple_subsemigroup_of_mul_star_mem U.toSubsemigroup hU)
@@ -579,7 +580,7 @@ theorem inverseHull_induction (hS : IsLeftAmple S) {p : InverseHull hS → Prop}
       (fun _ _ _ _ ⟨hf, hpf⟩ ⟨hg, hpg⟩ ↦
         ⟨(inverseHullSubsemigroup hS).mul_mem hf hg, hmul ⟨_, hf⟩ ⟨_, hg⟩ hpf hpg⟩)
       (fun _ _ ⟨hf, hpf⟩ ↦ ⟨(inverseHullSubsemigroup hS).star_mem hf, hstar ⟨_, hf⟩ hpf⟩)
-      x.2
+      x.property
   exact hq.2
 
 /-- The inverse hull $\Sigma(S)$ is generated as an inverse subsemigroup by

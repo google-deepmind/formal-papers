@@ -40,6 +40,11 @@ theorem for integers of the form $P = k 2^n + 1$ with $k$ odd and $k < 2^n$:
   `PaperLib.Nat.dvd_sub_one_of_dvd_genFermatNumber`.
 - `PaperLib.Nat.proth_primality`, `PaperLib.Nat.proth_primality_iff`,
   `PaperLib.Nat.not_prime_91_proth_sharpness`.
+
+## References
+
+* Tejas R. Rao, *Effective Primality Test for $p2^n+1$, $p$ prime, $n>1$*, arXiv:1811.06070
+  (2018) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -1,43 +1,34 @@
 module
 
-/- Source paper attribution (adapted work):
-   Adapted (AI-generated Lean 4 formalization) from: Albert Gevorgyan, "Towards the standard
-   Majorana representations of 3-transposition groups", arXiv:2203.10801,
-   https://arxiv.org/abs/2203.10801. Original paper copyright (c) 2022 the author(s), licensed
-   under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), provided without warranties
-   (see https://creativecommons.org/licenses/by/4.0/legalcode). Modifications: mathematical
-   statements and proofs translated and formalized in Lean 4; no endorsement by the original
-   authors is implied.
--/
-
 public import Mathlib.FieldTheory.Perfect
-public import Mathlib.LinearAlgebra.QuadraticForm.Prod
+public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
-import PaperLib.LinearAlgebra.QuadraticForm.DicksonInvariant
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
-import TauCeti.LinearAlgebra.BilinearForm.Prod
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
+import TauCeti.LinearAlgebra.QuadraticForm.CharTwo
+import TauCeti.LinearAlgebra.QuadraticForm.Isometry
 import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.HyperbolicPair
+import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Reflection
 import TauCeti.LinearAlgebra.QuadraticForm.Prod
 import TauCeti.LinearAlgebra.QuadraticForm.Transvection.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.Witt.Nonsingular
 
 /-!
-# Characteristic-Two Witt Transitivity, Witt Cancellation, and Witt Extension
+# Characteristic-Two Witt Transitivity and Witt Extension
 
 Over a field `K` of characteristic `2`, the polar bilinear form `Q.polarBilin` of a quadratic form
 `Q : QuadraticForm K V` is alternating, so Mathlib and TauCeti's characteristic-`≠ 2` Witt
-extension and Witt cancellation theorems (which assume `[NeZero (2 : K)]` or `[Invertible (2 : K)]`)
-do not apply. We establish the characteristic-`2` counterparts for quadratic spaces `(V, Q)` whose
-polar bilinear form `Q.polarBilin` is nondegenerate:
+extension and reflection-transport theorems (which assume `[NeZero (2 : K)]` or
+`[Invertible (2 : K)]`) do not apply. Using TauCeti's characteristic-free Witt cancellation
+(`TauCeti.equivalent_of_equivalent_prod_of_nondegenerate_polarBilin`), we establish the
+characteristic-`2` transitivity and extension theorems for quadratic spaces `(V, Q)` whose polar
+bilinear form `Q.polarBilin` is nondegenerate:
 
 1. **Unconditional single-vector and symplectic-pair Witt transitivity** over any field `K` with
    `[CharP K 2]` (no finite-dimensionality or perfection hypothesis):
    `QuadraticForm.exists_orthogonalGroup_apply_eq_of_charTwo` and
    `QuadraticForm.exists_orthogonalGroup_apply_pair_eq_of_charTwo`.
-2. **Characteristic-two Witt cancellation** over any field `K` with `[CharP K 2]`:
-   `QuadraticForm.equivalent_of_equivalent_prod_of_charTwo` and
-   `QuadraticForm.equivalent_of_equivalent_prod_right_of_charTwo`.
-3. **Characteristic-two Witt extension** over any perfect field `K` with `[CharP K 2]` and
+2. **Characteristic-two Witt extension** over any perfect field `K` with `[CharP K 2]` and
    `[PerfectField K]`: `QuadraticForm.exists_isometryEquiv_extend_of_charTwo`,
    `QuadraticForm.exists_orthogonalGroup_extend_of_charTwo`, and
    `QuadraticMap.IsometryEquiv.exists_extension_of_charTwo`.
@@ -50,13 +41,15 @@ polar bilinear form `Q.polarBilin` is nondegenerate:
   vectors of equal quadratic value when `Q.polarBilin.Nondegenerate`.
 - `QuadraticForm.exists_orthogonalGroup_apply_pair_eq_of_charTwo`: `O(Q)` acts transitively on
   symplectic pairs `(x, y)` (`Q.polarBilin x y = 1`) with matching quadratic values.
-- `QuadraticForm.equivalent_of_equivalent_prod_of_charTwo`,
-  `QuadraticForm.equivalent_of_equivalent_prod_right_of_charTwo`: characteristic-`2` Witt
-  cancellation for finite-dimensional polar-nondegenerate summands.
 - `QuadraticForm.exists_isometryEquiv_extend_of_charTwo`,
   `QuadraticForm.exists_orthogonalGroup_extend_of_charTwo`,
   `QuadraticMap.IsometryEquiv.exists_extension_of_charTwo`: characteristic-`2` Witt extension over
   perfect fields.
+
+## References
+
+* Albert Gevorgyan, *Towards the standard Majorana representations of 3-transposition groups*,
+  arXiv:2203.10801 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -87,30 +80,6 @@ private lemma map_add_polarBilin {R M : Type*} [CommRing R] [AddCommGroup M] [Mo
     (Q : QuadraticForm R M) (x y : M) : Q (x + y) = Q x + Q y + Q.polarBilin x y :=
   QuadraticMap.map_add Q x y
 
-private lemma polarBilin_prod {R M₁ M₂ : Type*} [CommRing R] [AddCommGroup M₁] [Module R M₁]
-    [AddCommGroup M₂] [Module R M₂] (Q₁ : QuadraticForm R M₁) (Q₂ : QuadraticForm R M₂) :
-    (Q₁.prod Q₂).polarBilin = LinearMap.BilinForm.prod Q₁.polarBilin Q₂.polarBilin :=
-  LinearMap.BilinForm.ext fun x y ↦ by simp [QuadraticMap.polar]
-
-private lemma polarBilin_prod_nondegenerate {R M₁ M₂ : Type*} [CommRing R] [AddCommGroup M₁]
-    [Module R M₁] [AddCommGroup M₂] [Module R M₂] {Q₁ : QuadraticForm R M₁}
-    {Q₂ : QuadraticForm R M₂} (h₁ : Q₁.polarBilin.Nondegenerate)
-    (h₂ : Q₂.polarBilin.Nondegenerate) : (Q₁.prod Q₂).polarBilin.Nondegenerate := by
-  rw [polarBilin_prod]; exact LinearMap.BilinForm.nondegenerate_prod_iff.mpr ⟨h₁, h₂⟩
-
-private lemma polarBilin_nondegenerate_of_isometryEquiv {R M₁ M₂ : Type*} [CommRing R]
-    [AddCommGroup M₁] [Module R M₁] [AddCommGroup M₂] [Module R M₂]
-    {Q₁ : QuadraticForm R M₁} {Q₂ : QuadraticForm R M₂} (e : Q₁.IsometryEquiv Q₂)
-    (h₁ : Q₁.polarBilin.Nondegenerate) : Q₂.polarBilin.Nondegenerate := by
-  refine ⟨fun x hx ↦ e.symm.map_eq_zero_iff.mp (h₁.1 (e.symm x) fun z ↦ ?_),
-    fun y hy ↦ e.symm.map_eq_zero_iff.mp (h₁.2 (e.symm y) fun z ↦ ?_)⟩
-  · have hp := e.polar_apply (e.symm x) z
-    rw [e.apply_symm_apply] at hp
-    exact hp.symm.trans (hx (e z))
-  · have hp := e.polar_apply z (e.symm y)
-    rw [e.apply_symm_apply] at hp
-    exact hp.symm.trans (hy (e z))
-
 private lemma restrict_polarBilin_nondegenerate_of_disjoint {K V : Type*} [Field K] [CharP K 2]
     [AddCommGroup V] [Module K V] {Q : QuadraticForm K V} {W : Submodule K V}
     (hW : Disjoint W (LinearMap.BilinForm.orthogonal Q.polarBilin W)) :
@@ -127,8 +96,8 @@ private lemma restrict_orthogonal_polarBilin_nondegenerate {K V : Type*} [Field 
   rw [show (Q.restrict (LinearMap.BilinForm.orthogonal Q.polarBilin W)).polarBilin =
     LinearMap.BilinForm.restrict Q.polarBilin (LinearMap.BilinForm.orthogonal Q.polarBilin W) from
       LinearMap.BilinForm.ext fun _ _ ↦ rfl]
-  exact LinearMap.BilinForm.nondegenerate_restrict_orthogonal_of_isCompl
-    (isAlt_polarBilin Q).isRefl hQ hW
+  exact LinearMap.BilinForm.nondegenerate_restrict_orthogonal_of_sup_eq_top
+    (isAlt_polarBilin Q).isRefl hQ.2 hW.sup_eq_top
 
 /-- Over a finite-dimensional quadratic space `(V, Q)` in characteristic `2` with nondegenerate
 polar form, any `[Nontrivial V]` admits a symplectic plane `span {x₀, y₀}` with
@@ -152,24 +121,10 @@ theorem exists_symplectic_plane_splitting_of_charTwo {K V : Type*} [Field K] [Ch
   have hByx : Q.polarBilin y₀ x₀ = 1 := polarBilin_symm Q y₀ x₀ ▸ hBxy
   have hB := isAlt_polarBilin Q
   let P := Submodule.span K {x₀, y₀}
-  have hcompl : IsCompl P (LinearMap.BilinForm.orthogonal Q.polarBilin P) := by
-    refine (LinearMap.BilinForm.restrict_nondegenerate_iff_isCompl_orthogonal hB.isRefl).mp <|
-      (LinearMap.IsRefl.nondegenerate_iff_separatingLeft (hB.isRefl.domRestrict P)).mpr
-        fun z hz ↦ ?_
-    obtain ⟨a, b, hab⟩ := Submodule.mem_span_pair.mp z.2
-    have ha : a = 0 := by
-      have hy : Q.polarBilin z y₀ = 0 := hz ⟨y₀, Submodule.mem_span_pair.mpr ⟨0, 1, by simp⟩⟩
-      rw [← hab, map_add, LinearMap.add_apply, LinearMap.map_smul₂, LinearMap.map_smul₂,
-        smul_eq_mul, smul_eq_mul, hBxy, hB y₀, mul_one, mul_zero, add_zero] at hy
-      exact hy
-    have hb : b = 0 := by
-      have hx : Q.polarBilin z x₀ = 0 := hz ⟨x₀, Submodule.mem_span_pair.mpr ⟨1, 0, by simp⟩⟩
-      rw [← hab, map_add, LinearMap.add_apply, LinearMap.map_smul₂, LinearMap.map_smul₂,
-        smul_eq_mul, smul_eq_mul, hB x₀, hByx, mul_zero, mul_one, zero_add] at hx
-      exact hx
-    exact Subtype.ext (by simp [← hab, ha, hb])
+  have hcompl : IsCompl P (LinearMap.BilinForm.orthogonal Q.polarBilin P) :=
+    LinearMap.BilinForm.IsAlt.isCompl_span_pair_orthogonal hB hByx
   refine ⟨x₀, y₀, hBxy, hcompl, restrict_polarBilin_nondegenerate_of_disjoint hcompl.disjoint, ?_,
-    LinearMap.BilinForm.IsAlt.finrank_orthogonal_span_pair_add_two hB hByx⟩
+    LinearMap.BilinForm.IsAlt.finrank_orthogonal_span_pair_add_two hB (hBxy.symm ▸ one_ne_zero)⟩
   rw [show (Q.restrict (LinearMap.BilinForm.orthogonal Q.polarBilin P)).polarBilin =
     LinearMap.BilinForm.restrict Q.polarBilin (LinearMap.BilinForm.orthogonal Q.polarBilin P) from
       LinearMap.BilinForm.ext fun _ _ ↦ rfl]
@@ -205,13 +160,8 @@ private lemma exists_polarBilin_apply_eq_of_linearIndependent {K V : Type*} [Fie
 private lemma reflection_transports_charTwo {K V : Type*} [Field K] [CharP K 2]
     [AddCommGroup V] [Module K V] {Q : QuadraticForm K V} {x y : V}
     (hQeq : Q x = Q y) [Invertible (Q (x + y))] : reflection Q (x + y) x = y := by
-  have hB : polar Q (x + y) x = Q (x + y) := by
-    have hadd := map_add_polarBilin Q x y
-    rw [hQeq, CharTwo.add_self_eq_zero, zero_add] at hadd
-    change Q.polarBilin (x + y) x = Q (x + y)
-    rw [map_add, LinearMap.add_apply, isAlt_polarBilin Q x, zero_add, polarBilin_symm, hadd]
-  rw [reflection_apply, sub_vec_eq_add K, hB, invOf_mul_self, one_smul,
-    ← add_assoc, add_self_vec_eq_zero K, zero_add]
+  rw [reflection_add_apply_eq_neg_of_map_eq Q x y hQeq, ← neg_one_smul K y, CharTwo.neg_eq,
+    one_smul]
 
 private lemma linearIndependent_pair_of_ne_smul {K V : Type*} [Field K] [AddCommGroup V]
     [Module K V] {a b : V} (ha : a ≠ 0) (hb : ∀ c : K, b ≠ c • a) :
@@ -227,7 +177,7 @@ private lemma linearIndependent_pair_of_ne_smul {K V : Type*} [Field K] [AddComm
 
 end CharTwoHelpers
 
-section CharTwoTransitivityAndCancellation
+section CharTwoTransitivity
 
 variable {K V : Type*} [Field K] [CharP K 2] [AddCommGroup V] [Module K V]
 
@@ -311,9 +261,9 @@ theorem exists_orthogonalGroup_apply_pair_eq_of_charTwo {Q : QuadraticForm K V}
   obtain ⟨g₁, hg₁⟩ := exists_orthogonalGroup_apply_eq_of_charTwo hQ
     (fun h ↦ by simp [h] at hB') (fun h ↦ by simp [h] at hB) hx
   let y'' : V := (g₁ : V ≃ₗ[K] V) y'
-  have hy''Q : Q y'' = Q y := (map_app_of_mem_orthogonalGroup g₁.2 y').trans hy
+  have hy''Q : Q y'' = Q y := (map_app_of_mem_orthogonalGroup g₁.property y').trans hy
   have hBxy'' : Q.polarBilin x y'' = 1 := by
-    rw [← hg₁, polarBilin_apply_apply, polar_apply_of_mem_orthogonalGroup g₁.2]; exact hB'
+    rw [← hg₁, polarBilin_apply_apply, polar_apply_of_mem_orthogonalGroup g₁.property]; exact hB'
   let z : V := y'' + y
   by_cases hz0 : z = 0
   · exact ⟨g₁, hg₁, eq_of_add_eq_zero_vec K hz0⟩
@@ -363,119 +313,7 @@ theorem exists_orthogonalGroup_apply_pair_eq_of_charTwo {Q : QuadraticForm K V}
       zero_smul, mul_zero, zero_smul, add_zero, sub_zero, one_smul, sub_vec_eq_add K,
       show y'' + z = y by simp [z, ← add_assoc, add_self_vec_eq_zero K]]
 
-private def prodCancelIsometryEquivCharTwo {V₀ V₁ V₂ : Type*} [AddCommGroup V₀] [Module K V₀]
-    [AddCommGroup V₁] [Module K V₁] [AddCommGroup V₂] [Module K V₂]
-    {Q₀ : QuadraticForm K V₀} {Q₁ : QuadraticForm K V₁} {Q₂ : QuadraticForm K V₂}
-    (hQ₀ : Q₀.polarBilin.Nondegenerate) (e : (Q₀.prod Q₁).IsometryEquiv (Q₀.prod Q₂))
-    (he : ∀ u : V₀, e (u, 0) = (u, 0)) : Q₁.IsometryEquiv Q₂ := by
-  have polar_prod_right₁ (p : V₀ × V₁) (u : V₀) : polar (Q₀.prod Q₁) p (u, 0) = polar Q₀ p.1 u := by
-    simp only [QuadraticMap.polar, QuadraticMap.prod_apply, Prod.fst_add, Prod.snd_add, add_zero,
-      map_zero]; abel
-  have polar_prod_right₂ (p : V₀ × V₂) (u : V₀) : polar (Q₀.prod Q₂) p (u, 0) = polar Q₀ p.1 u := by
-    simp only [QuadraticMap.polar, QuadraticMap.prod_apply, Prod.fst_add, Prod.snd_add, add_zero,
-      map_zero]; abel
-  have he_fst (v : V₁) : (e (0, v)).1 = 0 := hQ₀.1 _ fun u ↦ by
-    have hp := e.polar_apply (0, v) (u, 0)
-    rw [he, polar_prod_right₂, polar_prod_right₁] at hp
-    simpa [QuadraticMap.polar] using hp
-  have hes_fst (w : V₂) : (e.symm (0, w)).1 = 0 := hQ₀.1 _ fun u ↦ by
-    have hp := e.symm.polar_apply (0, w) (u, 0)
-    have hsu : e.symm (u, 0) = (u, 0) := by rw [← he u, e.symm_apply_apply]
-    rw [hsu, polar_prod_right₁, polar_prod_right₂] at hp
-    simpa [QuadraticMap.polar] using hp
-  let f := LinearMap.snd K V₀ V₂ ∘ₗ (e : (V₀ × V₁) ≃ₗ[K] V₀ × V₂).toLinearMap ∘ₗ
-    LinearMap.inr K V₀ V₁
-  let g := LinearMap.snd K V₀ V₁ ∘ₗ (e.symm : (V₀ × V₂) ≃ₗ[K] V₀ × V₁).toLinearMap ∘ₗ
-    LinearMap.inr K V₀ V₂
-  refine
-    { toLinearEquiv :=
-        LinearEquiv.ofLinearMap f g (LinearMap.ext fun w ↦ ?_) (LinearMap.ext fun v ↦ ?_)
-      map_app' := fun v ↦ ?_ }
-  · have h : ((0 : V₀), (e.symm (0, w)).2) = e.symm (0, w) := Prod.ext (hes_fst w).symm rfl
-    change (e (0, (e.symm (0, w)).2)).2 = w; rw [h, e.apply_symm_apply]
-  · have h : ((0 : V₀), (e (0, v)).2) = e (0, v) := Prod.ext (he_fst v).symm rfl
-    change (e.symm (0, (e (0, v)).2)).2 = v; rw [h, e.symm_apply_apply]
-  · have h := e.map_app (0, v)
-    rw [QuadraticMap.prod_apply, QuadraticMap.prod_apply, he_fst v] at h; simpa [f] using h
-
-private lemma equivalent_of_equivalent_prod_charTwo_aux (n : ℕ) :
-    ∀ {V₀ : Type*} [AddCommGroup V₀] [Module K V₀] [FiniteDimensional K V₀]
-      {V₁ V₂ : Type*} [AddCommGroup V₁] [Module K V₁] [AddCommGroup V₂] [Module K V₂]
-      {Q₀ : QuadraticForm K V₀} {Q₁ : QuadraticForm K V₁} {Q₂ : QuadraticForm K V₂},
-      Module.finrank K V₀ = n → Q₀.polarBilin.Nondegenerate → Q₁.polarBilin.Nondegenerate →
-        (Q₀.prod Q₁).Equivalent (Q₀.prod Q₂) → Q₁.Equivalent Q₂ := by
-  induction n using Nat.strong_induction_on with
-  | ind n ih =>
-    intro V₀ _ _ _ V₁ V₂ _ _ _ _ Q₀ Q₁ Q₂ hn hQ₀ hQ₁ ⟨e⟩
-    by_cases hn0 : n = 0
-    · have : Subsingleton V₀ := Module.finrank_zero_iff.mp (hn.trans hn0)
-      have : Unique V₀ := uniqueOfSubsingleton 0
-      exact ⟨(IsometryEquiv.uniqueProd Q₀ Q₁).symm.trans (e.trans (IsometryEquiv.uniqueProd Q₀ Q₂))⟩
-    have : Nontrivial V₀ := Module.nontrivial_of_finrank_pos (hn ▸ Nat.pos_of_ne_zero hn0)
-    obtain ⟨x₀, y₀, hBxy, hPU_compl, hP_nd, hU_nd, hU_dim⟩ :=
-      exists_symplectic_plane_splitting_of_charTwo hQ₀
-    let P := Submodule.span K {x₀, y₀}; let U := LinearMap.BilinForm.orthogonal Q₀.polarBilin P
-    have hpolar_inl (x y : V₀) : polar (Q₀.prod Q₁) (x, 0) (y, 0) = Q₀.polarBilin x y := by
-      simp [QuadraticMap.polar]
-    obtain ⟨g, hgx, hgy⟩ := exists_orthogonalGroup_apply_pair_eq_of_charTwo
-      (polarBilin_nondegenerate_of_isometryEquiv e (polarBilin_prod_nondegenerate hQ₀ hQ₁))
-      (x := (x₀, 0)) (y := (y₀, 0)) (x' := e (x₀, 0)) (y' := e (y₀, 0))
-      (by simp) (by simp) (by simp [hBxy])
-      (by
-        change polar (Q₀.prod Q₂) (e (x₀, 0)) (e (y₀, 0)) = 1
-        rw [e.polar_apply, hpolar_inl, hBxy])
-    let e' := e.trans (orthogonalGroupEquivIsometryEquiv (Q₀.prod Q₂) g)
-    have he'_P : ∀ p : P, e' (p.1, 0) = (p.1, 0) := fun ⟨p, hp⟩ ↦ by
-      obtain ⟨a, b, rfl⟩ := Submodule.mem_span_pair.mp hp
-      have h1 : (a • x₀ + b • y₀, (0 : V₁)) = a • (x₀, (0 : V₁)) + b • (y₀, (0 : V₁)) := by
-        ext <;> simp
-      have h2 : (a • x₀ + b • y₀, (0 : V₂)) = a • (x₀, (0 : V₂)) + b • (y₀, (0 : V₂)) := by
-        ext <;> simp
-      rw [h1, map_add, map_smul, map_smul, h2]
-      simp [e', hgx, hgy]
-    let d := IsometryEquiv.prodRestrictOrthogonal Q₀ P hPU_compl
-    let E₁ := IsometryEquiv.prodAssoc (Q₀.restrict P) (Q₀.restrict U) Q₁
-    let E₂ := IsometryEquiv.prodAssoc (Q₀.restrict P) (Q₀.restrict U) Q₂
-    let e'' := E₁.symm.trans ((d.prod (IsometryEquiv.refl Q₁)).trans
-      (e'.trans ((d.symm.prod (IsometryEquiv.refl Q₂)).trans E₂)))
-    have he''_fix : ∀ p : P, e'' (p, 0) = (p, 0) := fun p ↦ by
-      have hd1 : d (p, 0) = p.1 := by simp [d]
-      have hd2 : d.symm p.1 = (p, 0) := d.symm_apply_eq.mpr hd1.symm
-      have hE1 : E₁.symm (p, (0 : ↥U × V₁)) = ((p, 0), 0) :=
-        E₁.symm_apply_eq.mpr (by rw [IsometryEquiv.prodAssoc_apply]; rfl)
-      have h2 : (d.prod (IsometryEquiv.refl Q₁)) ((p, 0), 0) = (p.1, 0) := Prod.ext hd1 rfl
-      have h3 : (d.symm.prod (IsometryEquiv.refl Q₂)) (p.1, 0) = ((p, 0), 0) := Prod.ext hd2 rfl
-      change E₂ ((d.symm.prod (IsometryEquiv.refl Q₂))
-        (e' ((d.prod (IsometryEquiv.refl Q₁)) (E₁.symm (p, 0))))) = (p, 0)
-      rw [hE1, h2, he'_P p, h3, IsometryEquiv.prodAssoc_apply]; rfl
-    have hlt : Module.finrank K ↥U < n := by
-      have hsum : Module.finrank K ↥U + 2 = n := hU_dim.trans hn
-      omega
-    exact ih (Module.finrank K ↥U) hlt rfl hU_nd hQ₁
-      ⟨prodCancelIsometryEquivCharTwo hP_nd e'' he''_fix⟩
-
-/-- **Characteristic-two Witt cancellation**: over any field `K` of characteristic `2`, a
-finite-dimensional summand `Q₀` with nondegenerate polar form cancels on the left from an
-orthogonal sum with a polar-nondegenerate form `Q₁`. -/
-theorem equivalent_of_equivalent_prod_of_charTwo {V₀ : Type*} [AddCommGroup V₀] [Module K V₀]
-    [FiniteDimensional K V₀] {V₁ V₂ : Type*} [AddCommGroup V₁] [Module K V₁]
-    [AddCommGroup V₂] [Module K V₂] {Q₀ : QuadraticForm K V₀} {Q₁ : QuadraticForm K V₁}
-    {Q₂ : QuadraticForm K V₂} (hQ₀ : Q₀.polarBilin.Nondegenerate)
-    (hQ₁ : Q₁.polarBilin.Nondegenerate) (h : (Q₀.prod Q₁).Equivalent (Q₀.prod Q₂)) :
-    Q₁.Equivalent Q₂ :=
-  equivalent_of_equivalent_prod_charTwo_aux (Module.finrank K V₀) rfl hQ₀ hQ₁ h
-
-/-- **Characteristic-two Witt cancellation (right summand)**. -/
-theorem equivalent_of_equivalent_prod_right_of_charTwo {V₀ : Type*} [AddCommGroup V₀] [Module K V₀]
-    [FiniteDimensional K V₀] {V₁ V₂ : Type*} [AddCommGroup V₁] [Module K V₁]
-    [AddCommGroup V₂] [Module K V₂] {Q₀ : QuadraticForm K V₀} {Q₁ : QuadraticForm K V₁}
-    {Q₂ : QuadraticForm K V₂} (hQ₀ : Q₀.polarBilin.Nondegenerate)
-    (hQ₁ : Q₁.polarBilin.Nondegenerate) (h : (Q₁.prod Q₀).Equivalent (Q₂.prod Q₀)) :
-    Q₁.Equivalent Q₂ :=
-  equivalent_of_equivalent_prod_of_charTwo hQ₀ hQ₁
-    (Equivalent.trans ⟨IsometryEquiv.prodComm Q₀ Q₁⟩ (h.trans ⟨IsometryEquiv.prodComm Q₂ Q₀⟩))
-
-end CharTwoTransitivityAndCancellation
+end CharTwoTransitivity
 
 section CharTwoWittExtension
 
@@ -493,21 +331,22 @@ private lemma exists_span_singleton_extend_linearMap {K V : Type*} [Field K] [Ad
     [Module K V] {S : Submodule K V} (f : S →ₗ[K] V)
     (hf_inj : Function.Injective f) {v v' : V} (hv : v ∉ S) (hv' : v' ∉ LinearMap.range f) :
     ∃ F : ↥(S ⊔ (K ∙ v)) →ₗ[K] V, Function.Injective F ∧
-      (∀ x : S, F ⟨x.1, Submodule.mem_sup_left x.2⟩ = f x) ∧
-      (∀ x : ↥(S ⊔ (K ∙ v)), ∃ (s : S) (c : K), x.1 = s.1 + c • v ∧ F x = f s + c • v') := by
+      (∀ x : S, F ⟨x.val, Submodule.mem_sup_left x.property⟩ = f x) ∧
+      (∀ x : ↥(S ⊔ (K ∙ v)), ∃ (s : S) (c : K), x.val = s.val + c • v ∧ F x = f s + c • v') := by
   let S₁ : Submodule K V := S ⊔ (K ∙ v)
   let φ : (S × K) →ₗ[K] S₁ :=
-    { toFun := fun p ↦ ⟨p.1.1 + p.2 • v, Submodule.add_mem _ (Submodule.mem_sup_left p.1.2)
+    { toFun := fun p ↦ ⟨p.1.val + p.2 • v, Submodule.add_mem _ (Submodule.mem_sup_left p.1.property)
         (Submodule.mem_sup_right (Submodule.smul_mem _ p.2 (Submodule.mem_span_singleton_self v)))⟩
       map_add' := fun p q ↦ Subtype.ext (by simp [add_smul]; abel)
       map_smul' := fun r p ↦ Subtype.ext (by simp [smul_add, smul_smul]) }
   have hφ_bij : Function.Bijective φ := by
     refine ⟨fun p q hpq ↦ ?_, fun ⟨x, hx⟩ ↦ ?_⟩
-    · have hdiff : (p.1.1 - q.1.1) + (p.2 - q.2) • v = 0 := by
+    · have hdiff : (p.1.val - q.1.val) + (p.2 - q.2) • v = 0 := by
         have h0 := sub_eq_zero.mpr (congrArg Subtype.val hpq)
         simp only [φ, LinearMap.coe_mk, AddHom.coe_mk] at h0
         rw [sub_smul]; abel_nf at h0 ⊢; exact h0
-      obtain ⟨h1, h2⟩ := eq_zero_of_add_smul_eq_zero_of_not_mem hv (S.sub_mem p.1.2 q.1.2) hdiff
+      obtain ⟨h1, h2⟩ :=
+          eq_zero_of_add_smul_eq_zero_of_not_mem hv (S.sub_mem p.1.property q.1.property) hdiff
       exact Prod.ext (Subtype.ext (sub_eq_zero.mp h1)) (sub_eq_zero.mp h2)
     · obtain ⟨s, hs, w, hw, rfl⟩ := Submodule.mem_sup.mp hx
       obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hw; exact ⟨(⟨s, hs⟩, c), rfl⟩
@@ -525,7 +364,7 @@ private lemma exists_span_singleton_extend_linearMap {K V : Type*} [Field K] [Ad
         ((LinearMap.range f).sub_mem ⟨p.1, rfl⟩ ⟨q.1, rfl⟩) hdiff
       exact Prod.ext (hf_inj (sub_eq_zero.mp h1)) (sub_eq_zero.mp h2)
     exact hFp_inj.comp eqv₁.symm.injective
-  · rw [show (⟨x.1, Submodule.mem_sup_left x.2⟩ : S₁) = eqv₁ (x, 0) from
+  · rw [show (⟨x.val, Submodule.mem_sup_left x.property⟩ : S₁) = eqv₁ (x, 0) from
       Subtype.ext (by simp [eqv₁, φ])]
     simp [F, F_prod]
   · obtain ⟨⟨s, c⟩, rfl⟩ := eqv₁.surjective x; exact ⟨s, c, rfl, by simp [F, F_prod]⟩
@@ -575,7 +414,6 @@ private lemma exists_hyperbolic_partner_for_rad_vec {K V : Type*} [Field K] [Cha
 
 private lemma witt_extension_charTwo_base {K V : Type*} [Field K] [CharP K 2]
     [AddCommGroup V] [Module K V] [FiniteDimensional K V] {Q : QuadraticForm K V}
-    (hQ : Q.polarBilin.Nondegenerate)
     {S : Submodule K V} (hR : S ⊓ LinearMap.BilinForm.orthogonal Q.polarBilin S = ⊥)
     (f : S →ₗ[K] V) (hf_inj : Function.Injective f) (hf_Q : ∀ x : S, Q (f x) = Q x) :
     ∃ Φ : Q.IsometryEquiv Q, ∀ x : S, Φ (x : V) = f x := by
@@ -590,11 +428,10 @@ private lemma witt_extension_charTwo_base {K V : Type*} [Field K] [CharP K 2]
     (LinearMap.BilinForm.restrict_nondegenerate_iff_isCompl_orthogonal hB_alt.isRefl).mp
       (by rw [← show (Q.restrict S').polarBilin = LinearMap.BilinForm.restrict Q.polarBilin S' from
             LinearMap.BilinForm.ext fun _ _ ↦ rfl]
-          exact polarBilin_nondegenerate_of_isometryEquiv f_iso hS_nd)
+          exact f_iso.nondegenerate_polarBilin_iff.mp hS_nd)
   let d := IsometryEquiv.prodRestrictOrthogonal Q S hS_compl
   let d' := IsometryEquiv.prodRestrictOrthogonal Q S' hS'_compl
-  obtain ⟨g⟩ := equivalent_of_equivalent_prod_of_charTwo hS_nd
-    (restrict_orthogonal_polarBilin_nondegenerate hQ hS_compl)
+  obtain ⟨g⟩ := TauCeti.equivalent_of_equivalent_prod_of_nondegenerate_polarBilin hS_nd
     ⟨d.trans (d'.symm.trans (f_iso.symm.prod (IsometryEquiv.refl _)))⟩
   refine ⟨d.symm.trans ((f_iso.prod g).trans d'), fun x ↦ ?_⟩
   have hd : d.symm (x : V) = (x, 0) := d.symm_apply_eq.mpr (by simp [d])
@@ -623,7 +460,7 @@ private lemma witt_extension_charTwo_aux {Q : QuadraticForm K V} (hQ : Q.polarBi
         hf_Q x, hf_Q y] at h1
       exact add_left_cancel h1
     by_cases hr0 : r = 0
-    · exact witt_extension_charTwo_base hQ (Submodule.eq_bot_iff _ |>.mpr fun x hx ↦
+    · exact witt_extension_charTwo_base (Submodule.eq_bot_iff _ |>.mpr fun x hx ↦
         congrArg Subtype.val ((Module.finrank_zero_iff.mp (hr.trans hr0)).elim ⟨x, hx⟩ 0))
         f hf_inj hf_Q
     by_cases h_iso : ∃ u ∈ R, u ≠ 0 ∧ Q u = 0
@@ -643,7 +480,7 @@ private lemma witt_extension_charTwo_aux {Q : QuadraticForm K V} (hQ : Q.polarBi
       have hu'_orth : u' ∈ LinearMap.BilinForm.orthogonal Q.polarBilin (LinearMap.range f) := by
         rintro _ ⟨y, rfl⟩
         rw [show Q.polarBilin (f y) u' = Q.polarBilin y u_S from hf_B y u_S]
-        exact polarBilin_symm Q y u ▸ huR.2 y y.2
+        exact polarBilin_symm Q y u ▸ huR.2 y y.property
       have hu'_not_S₀' : u' ∉ T₀.map f := fun ⟨t, ht, htu⟩ ↦ hu0 <| by
         have htu' : u_S = t := hf_inj htu.symm
         exact congrArg Subtype.val (hLT_bot u_S (Submodule.mem_span_singleton_self u_S) (htu' ▸ ht))
@@ -662,20 +499,21 @@ private lemma witt_extension_charTwo_aux {Q : QuadraticForm K V} (hQ : Q.polarBi
         obtain ⟨l, hl, s₀, hs₀, hls⟩ :=
           Submodule.mem_sup.mp (hT₀.sup_eq_top ▸ Submodule.mem_top : s ∈ L ⊔ T₀)
         obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp hl
-        have hs_eq : (s : V) = s₀.1 + a • u := by
+        have hs_eq : (s : V) = s₀.val + a • u := by
           simpa [← ha, add_comm] using (congrArg Subtype.val hls).symm
         have hfs_eq : f s = f s₀ + a • u' := by rw [← hls, map_add, ← ha, map_smul, add_comm]
-        have hs₀_v : Q.polarBilin s₀.1 v = 0 :=
-          polarBilin_symm Q s₀.1 v ▸ hv_orth s₀.1 ⟨s₀, hs₀, rfl⟩
+        have hs₀_v : Q.polarBilin s₀.val v = 0 :=
+          polarBilin_symm Q s₀.val v ▸ hv_orth s₀.val ⟨s₀, hs₀, rfl⟩
         have hfs₀_v' : Q.polarBilin (f s₀) v' = 0 :=
           polarBilin_symm Q (f s₀) v' ▸ hv'_orth (f s₀)
             (Submodule.mem_map_of_mem (f := f) hs₀)
-        have hs₀_u : Q.polarBilin s₀.1 u = 0 := polarBilin_symm Q s₀.1 u ▸ huR.2 s₀.1 s₀.2
+        have hs₀_u : Q.polarBilin s₀.val u = 0 :=
+            polarBilin_symm Q s₀.val u ▸ huR.2 s₀.val s₀.property
         have hfs₀_u' : Q.polarBilin (f s₀) u' = 0 := (hf_B s₀ u_S).trans hs₀_u
         change Q (F x) = Q (x : V)
         rw [hFx_eq, hfs_eq, hx_eq, hs_eq, add_assoc, add_assoc,
           map_add_polarBilin Q (f s₀) (a • u' + c • v'),
-          map_add_polarBilin Q s₀.1 (a • u + c • v),
+          map_add_polarBilin Q s₀.val (a • u + c • v),
           map_add_polarBilin Q (a • u') (c • v'),
           map_add_polarBilin Q (a • u) (c • v)]
         simp only [QuadraticMap.map_smul, smul_eq_mul, huQ, hvQ, hu'Q, hv'Q, mul_zero, zero_add,
@@ -686,11 +524,12 @@ private lemma witt_extension_charTwo_aux {Q : QuadraticForm K V} (hQ : Q.polarBi
         let R₁ := S₁ ⊓ LinearMap.BilinForm.orthogonal Q.polarBilin S₁
         have hR₁_le : R₁ ≤ R := fun x ⟨hxS₁, hx_orth⟩ ↦ by
           obtain ⟨s, c, hx_eq, _⟩ := hF_decomp ⟨x, hxS₁⟩
-          have hx_eq' : x = s.1 + c • v := hx_eq
+          have hx_eq' : x = s.val + c • v := hx_eq
           have hux := hx_orth u (Submodule.mem_sup_left huS)
-          rw [hx_eq', map_add, map_smul, smul_eq_mul, polarBilin_symm Q u s.1, huR.2 s.1 s.2,
+          rw [hx_eq', map_add, map_smul, smul_eq_mul, polarBilin_symm Q u s.val, huR.2 s.val
+              s.property,
             huv, zero_add, mul_one] at hux
-          exact ⟨by rw [hx_eq', hux, zero_smul, add_zero]; exact s.2,
+          exact ⟨by rw [hx_eq', hux, zero_smul, add_zero]; exact s.property,
             LinearMap.BilinForm.orthogonal_le le_sup_left hx_orth⟩
         have hu_not_R₁ : u ∉ R₁ := fun huR₁ ↦ one_ne_zero <| by
           have := huR₁.2 v (Submodule.mem_sup_right (Submodule.mem_span_singleton_self v))
@@ -699,7 +538,7 @@ private lemma witt_extension_charTwo_aux {Q : QuadraticForm K V} (hQ : Q.polarBi
         exact Submodule.finrank_lt_finrank_of_lt
           (lt_of_le_of_ne hR₁_le fun h ↦ hu_not_R₁ (SetLike.ext_iff.mp h u |>.mpr huR))
       obtain ⟨Φ, hΦ⟩ := ih _ hR₁_lt S₁ F rfl hF_inj hF_Q
-      exact ⟨Φ, fun x ↦ by rw [hΦ ⟨x.1, Submodule.mem_sup_left x.2⟩, hF_S]⟩
+      exact ⟨Φ, fun x ↦ by rw [hΦ ⟨x.val, Submodule.mem_sup_left x.property⟩, hF_S]⟩
     · have hR_ne_bot : R ≠ ⊥ := fun h ↦ hr0 (by
         have h0 : Module.finrank K ↥R = 0 := by rw [h, finrank_bot]
         exact hr.symm.trans h0)
@@ -724,10 +563,10 @@ private lemma witt_extension_charTwo_aux {Q : QuadraticForm K V} (hQ : Q.polarBi
         have hx_orth : x ∈ LinearMap.BilinForm.orthogonal Q.polarBilin S := fun y hy ↦ by
           obtain ⟨ry, hry, sy, hsy, hrys⟩ := Submodule.mem_sup.mp
             (hT₀.sup_eq_top ▸ Submodule.mem_top : (⟨y, hy⟩ : ↥S) ∈ R_S ⊔ T₀)
-          have hy_eq : y = ry.1 + sy.1 := (congrArg Subtype.val hrys).symm
+          have hy_eq : y = ry.val + sy.val := (congrArg Subtype.val hrys).symm
           have hry' : (ry : V) ∈ R := hry
-          rw [hy_eq, map_add, LinearMap.add_apply, polarBilin_symm Q ry.1 x, hry'.2 x hxS,
-            hx_orth₀ sy.1 ⟨sy, hsy, rfl⟩, add_zero]
+          rw [hy_eq, map_add, LinearMap.add_apply, polarBilin_symm Q ry.val x, hry'.2 x hxS,
+            hx_orth₀ sy.val ⟨sy, hsy, rfl⟩, add_zero]
         obtain ⟨t, ht, htx⟩ := hxS₀
         have htx' : (⟨x, hxS⟩ : ↥S) = t := Subtype.ext htx.symm
         have hmem : (⟨x, hxS⟩ : ↥S) ∈ R_S ⊓ T₀ := ⟨⟨hxS, hx_orth⟩, htx' ▸ ht⟩
@@ -742,9 +581,9 @@ private lemma witt_extension_charTwo_aux {Q : QuadraticForm K V} (hQ : Q.polarBi
         rw [map_add, Submodule.coe_add, map_add_polarBilin, map_add_polarBilin,
           hf₁_Q x, hf₁_Q y] at h1
         exact add_left_cancel h1
-      have hf₁_S₀ (s : ↥S₀) : f₁ ⟨s.1, hS₀_le s.2⟩ = s.1 := by
-        change Φ₀.symm ((f ∘ₗ Submodule.inclusion hS₀_le) s) = s.1
-        rw [← hΦ₀ s]; exact Φ₀.symm_apply_apply s.1
+      have hf₁_S₀ (s : ↥S₀) : f₁ ⟨s.val, hS₀_le s.property⟩ = s.val := by
+        change Φ₀.symm ((f ∘ₗ Submodule.inclusion hS₀_le) s) = s.val
+        rw [← hΦ₀ s]; exact Φ₀.symm_apply_apply s.val
       let P₀ := LinearMap.BilinForm.orthogonal Q.polarBilin S₀
       have hS₀_compl : IsCompl S₀ P₀ :=
         (LinearMap.BilinForm.isCompl_orthogonal_iff_disjoint (isAlt_polarBilin Q).isRefl).mpr
@@ -769,19 +608,19 @@ private lemma witt_extension_charTwo_aux {Q : QuadraticForm K V} (hQ : Q.polarBi
       refine ⟨Ψ.trans Φ₀, fun x ↦ ?_⟩
       obtain ⟨rx, hrx, sx, hsx, hxs⟩ := Submodule.mem_sup.mp
         (hT₀.sup_eq_top ▸ Submodule.mem_top : x ∈ R_S ⊔ T₀)
-      have hrx_u : rx.1 ∈ K ∙ u := hR_eq_span ▸ Submodule.mem_comap.mp hrx
+      have hrx_u : rx.val ∈ K ∙ u := hR_eq_span ▸ Submodule.mem_comap.mp hrx
       obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp hrx_u
-      have hx_eq : (x : V) = sx.1 + c • u := by
+      have hx_eq : (x : V) = sx.val + c • u := by
         simpa [← hc, add_comm] using (congrArg Subtype.val hxs).symm
-      have hsx_S₀ : sx.1 ∈ S₀ := ⟨sx, hsx, rfl⟩
-      let sx₀ : ↥S₀ := ⟨sx.1, hsx_S₀⟩
+      have hsx_S₀ : sx.val ∈ S₀ := ⟨sx, hsx, rfl⟩
+      let sx₀ : ↥S₀ := ⟨sx.val, hsx_S₀⟩
       let u_P₀ : ↥P₀ := ⟨u, hu_P₀⟩
       let u₁_P₀ : ↥P₀ := ⟨u₁, hu₁_P₀⟩
-      have hΨ_sx : Ψ sx.1 = sx.1 := by
-        have hd1 : d.symm sx.1 = (sx₀, 0) := d.symm_apply_eq.mpr (by simp [d, sx₀])
+      have hΨ_sx : Ψ sx.val = sx.val := by
+        have hd1 : d.symm sx.val = (sx₀, 0) := d.symm_apply_eq.mpr (by simp [d, sx₀])
         have hp0 : ((IsometryEquiv.refl (Q.restrict S₀)).prod ψ_iso) (sx₀, 0) = (sx₀, 0) :=
           Prod.ext rfl (map_zero ψ_iso)
-        change d (((IsometryEquiv.refl (Q.restrict S₀)).prod ψ_iso) (d.symm sx.1)) = sx.1
+        change d (((IsometryEquiv.refl (Q.restrict S₀)).prod ψ_iso) (d.symm sx.val)) = sx.val
         rw [hd1, hp0]; simp [d, sx₀]
       have hΨ_u : Ψ u = u₁ := by
         have hd1 : d.symm u = (0, u_P₀) := d.symm_apply_eq.mpr (by simp [d, u_P₀])
@@ -790,8 +629,8 @@ private lemma witt_extension_charTwo_aux {Q : QuadraticForm K V} (hQ : Q.polarBi
           Prod.ext rfl hψ_iso
         change d (((IsometryEquiv.refl (Q.restrict S₀)).prod ψ_iso) (d.symm u)) = u₁
         rw [hd1, hpu]; simp [d, u₁_P₀]
-      have hx_sub : x = ⟨sx.1, hS₀_le hsx_S₀⟩ + c • ⟨u, huS⟩ := Subtype.ext hx_eq
-      have hΦ₀_sx : Φ₀ sx.1 = f ⟨sx.1, hS₀_le hsx_S₀⟩ := hΦ₀ sx₀
+      have hx_sub : x = ⟨sx.val, hS₀_le hsx_S₀⟩ + c • ⟨u, huS⟩ := Subtype.ext hx_eq
+      have hΦ₀_sx : Φ₀ sx.val = f ⟨sx.val, hS₀_le hsx_S₀⟩ := hΦ₀ sx₀
       rw [IsometryEquiv.trans_apply, hx_eq, map_add, map_smul, hΨ_sx, hΨ_u, map_add, map_smul,
         hΦ₀_sx, show Φ₀ u₁ = f ⟨u, huS⟩ from Φ₀.apply_symm_apply _,
         ← map_smul, ← map_add, ← hx_sub]

@@ -52,6 +52,12 @@ Given $0 < r < 2$, the proof combines:
 * `MeasureTheory.not_summable_linearWidth_rpow_lpTwoNat`: unconditional proof under standard Lean
   axioms on `lp (fun _ : ℕ ↦ ℝ) 2` over `(ℕ, Measure.count)` that `linearSamplingWidth = 1` for all
   `m` while `linearWidth k ^ r` fails to be summable.
+
+## References
+
+* David Krieg, Paweł Siedlecki, Mario Ullrich, Henryk Woźniakowski, *Exponential tractability of
+  $L_2$-approximation with function values*, arXiv:2205.04141 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -67,8 +73,8 @@ section DKUProofHelpers
 
 private lemma sum_finset_reindexed {α β : Type*} [AddCommMonoid β] (J : Finset α)
     (eJ : Fin J.card ≃ {i : α // i ∈ J}) (g : α → β) :
-    (∑ s : Fin J.card, g (eJ s).1) = ∑ i ∈ J, g i := by
-  rw [eJ.sum_comp (fun x : {i : α // i ∈ J} ↦ g x.1), Finset.sum_coe_sort J g]
+    (∑ s : Fin J.card, g (eJ s).val) = ∑ i ∈ J, g i := by
+  rw [eJ.sum_comp (fun x : {i : α // i ∈ J} ↦ g x.val), Finset.sum_coe_sort J g]
 
 private lemma sum_norm_sq_cons_zero {𝕜 : Type*} [RCLike 𝕜] {d₂ : ℕ} (c : Fin d₂ → 𝕜) :
     (∑ b : Fin (d₂ + 1), ‖(Fin.cons (0 : 𝕜) c : Fin (d₂ + 1) → 𝕜) b‖ ^ 2) =
@@ -128,10 +134,10 @@ private lemma linearSamplingWidth_le_of_subsampled_quadForm
   set E_bound : ℝ := C_decomp * B_err ^ 2
   have hE_pos : 0 < E_bound := by positivity
   let eJ : Fin J.card ≃ {i : Fin N // i ∈ J} := J.equivFin.symm
-  let x_sub : Fin J.card → D := fun s ↦ y (eJ s).1
-  let lam_sub : Fin J.card → ℝ := fun s ↦ (2 ^ K : ℝ) * ((N : ℝ) * ρ (y (eJ s).1))⁻¹
+  let x_sub : Fin J.card → D := fun s ↦ y (eJ s).val
+  let lam_sub : Fin J.card → ℝ := fun s ↦ (2 ^ K : ℝ) * ((N : ℝ) * ρ (y (eJ s).val))⁻¹
   have hlam_nn : ∀ s : Fin J.card, 0 ≤ lam_sub s := fun s ↦ by
-    have hρ_pos : 0 < ρ (y (eJ s).1) := (hy_reg (eJ s).1).2
+    have hρ_pos : 0 < ρ (y (eJ s).val) := (hy_reg (eJ s).val).2
     have hN_r : (0 : ℝ) < (N : ℝ) := by exact_mod_cast hN_pos
     exact mul_nonneg (by positivity) (inv_nonneg.mpr (mul_pos hN_r hρ_pos).le)
   have hframe_sub : ∀ z : Fin r₁ → 𝕜,
@@ -140,9 +146,9 @@ private lemma linearSamplingWidth_le_of_subsampled_quadForm
     intro z
     have hterm : ∀ s : Fin J.card,
         lam_sub s * ‖∑ a : Fin r₁, z a * φ_fn a (x_sub s)‖ ^ 2 =
-          (2 ^ K : ℝ) * ‖star (u (eJ s).1) ⬝ᵥ z‖ ^ 2 := fun s ↦ by
+          (2 ^ K : ℝ) * ‖star (u (eJ s).val) ⬝ᵥ z‖ ^ 2 := fun s ↦ by
       dsimp [lam_sub, x_sub]
-      rw [hu_quad (eJ s).1 z, mul_assoc]
+      rw [hu_quad (eJ s).val z, mul_assoc]
     simp_rw [hterm, ← Finset.mul_sum]
     rw [sum_finset_reindexed J eJ (fun i ↦ ‖star (u i) ⬝ᵥ z‖ ^ 2)]
     exact hJ_lo z
@@ -164,20 +170,20 @@ private lemma linearSamplingWidth_le_of_subsampled_quadForm
           ∑ a : Fin r₁,
             ⟪φ a, FunctionSpaceL2.toLpCLM (𝕜 := 𝕜) (D := D) (μ := μ) f⟫_𝕜 *
               φ_fn a (x_sub s)‖ ^ 2 ≤
-        4 * ((2 ^ K : ℝ) * ‖star (w (eJ s).1) ⬝ᵥ v_tail‖ ^ 2) +
-          (4 * E_bound) * ((2 ^ K : ℝ) * ‖star (w (eJ s).1) ⬝ᵥ v_zero‖ ^ 2) := by
+        4 * ((2 ^ K : ℝ) * ‖star (w (eJ s).val) ⬝ᵥ v_tail‖ ^ 2) +
+          (4 * E_bound) * ((2 ^ K : ℝ) * ‖star (w (eJ s).val) ⬝ᵥ v_zero‖ ^ 2) := by
     intro s
-    have hx_not_bad : x_sub s ∉ E_bad := (hy_reg (eJ s).1).1
+    have hx_not_bad : x_sub s ∉ E_bad := (hy_reg (eJ s).val).1
     have h1 := mul_le_mul_of_nonneg_left (hf_pt (x_sub s) hx_not_bad) (hlam_nn s)
     have heq1 : lam_sub s * (2 * ‖∑ j : Fin d₂, coeff f j * (γ j • ψ_fn j (x_sub s))‖ ^ 2) =
-        4 * ((2 ^ K : ℝ) * ‖star (w (eJ s).1) ⬝ᵥ v_tail‖ ^ 2) := by
+        4 * ((2 ^ K : ℝ) * ‖star (w (eJ s).val) ⬝ᵥ v_tail‖ ^ 2) := by
       dsimp [lam_sub, x_sub, v_tail]
-      rw [hw_tail (eJ s).1 (coeff f)]
+      rw [hw_tail (eJ s).val (coeff f)]
       ring
     have heq2 : lam_sub s * (2 * η (x_sub s)) =
-        (4 * E_bound) * ((2 ^ K : ℝ) * ‖star (w (eJ s).1) ⬝ᵥ v_zero‖ ^ 2) := by
+        (4 * E_bound) * ((2 ^ K : ℝ) * ‖star (w (eJ s).val) ⬝ᵥ v_zero‖ ^ 2) := by
       dsimp [lam_sub, x_sub, v_zero]
-      rw [hw_zero (eJ s).1]
+      rw [hw_zero (eJ s).val]
       field_simp [hE_pos.ne']
       ring
     linarith

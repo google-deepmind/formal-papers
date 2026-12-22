@@ -54,6 +54,12 @@ with respect to arbitrary mode-permutation transpositions, built on
   the directed 3-uniform cycle on `Fin 3`, illustrating strong connectivity, transpose strong
   connectivity, H-eigenvector centrality, spectral radius `1`, and its unique unit-sphere HEC
   vector.
+
+## References
+
+* Gonzalo Contreras-Aso, Regino Criado, Miguel Romance, *Beyond directed hypergraphs:
+  heterogeneous hypergraphs and spectral centralities*, arXiv:2403.11825 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -120,7 +126,7 @@ theorem toOrderedHypergraph_isUniform (H : OrderedUniformHypergraph m V) :
 ordered hypergraphs on `V`. -/
 def equivUniform : OrderedUniformHypergraph m V ≃ { H : OrderedHypergraph V // H.IsUniform m } where
   toFun H := ⟨H.toOrderedHypergraph, H.toOrderedHypergraph_isUniform⟩
-  invFun H := ⟨{ t : Fin m → V | List.ofFn t ∈ H.1.edges }⟩
+  invFun H := ⟨{ t : Fin m → V | List.ofFn t ∈ H.val.edges }⟩
   left_inv H := by
     ext t
     simp [List.ofFn_inj]
@@ -131,11 +137,11 @@ def equivUniform : OrderedUniformHypergraph m V ≃ { H : OrderedHypergraph V //
     · rintro ⟨t, ht, rfl⟩
       exact ht
     · intro he
-      have hlen : e.length = m := H.2 e he
+      have hlen : e.length = m := H.property e he
       have hof : List.ofFn (fun i : Fin m ↦ e[i.val]'(by omega)) = e :=
         List.ext_getElem (by simp [hlen]) fun i hi _ ↦ by simp
       refine ⟨fun i ↦ e[i.val]'(by omega), ?_, hof⟩
-      change List.ofFn (fun i : Fin m ↦ e[i.val]'(by omega)) ∈ H.1.edges
+      change List.ofFn (fun i : Fin m ↦ e[i.val]'(by omega)) ∈ H.val.edges
       rwa [hof]
 
 theorem equivUniform_def :
@@ -144,11 +150,11 @@ theorem equivUniform_def :
       fun H ↦ ⟨H.toOrderedHypergraph, H.toOrderedHypergraph_isUniform⟩ := by rfl
 
 @[simp, grind =] theorem equivUniform_apply (H : OrderedUniformHypergraph m V) :
-    (equivUniform H).1 = H.toOrderedHypergraph := by rfl
+    (equivUniform H).val = H.toOrderedHypergraph := by rfl
 
 @[simp, grind =] theorem equivUniform_symm_apply
     (H : { H : OrderedHypergraph V // H.IsUniform m }) :
-    (equivUniform.symm H).edges = { t : Fin m → V | List.ofFn t ∈ H.1.edges } := by rfl
+    (equivUniform.symm H).edges = { t : Fin m → V | List.ofFn t ∈ H.val.edges } := by rfl
 
 end OrderedUniformHypergraph
 

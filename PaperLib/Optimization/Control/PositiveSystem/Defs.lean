@@ -64,6 +64,11 @@ readout operators on bounded bi-infinite inputs, external positivity, and intern
 - `PositiveSystem.posWitnessFin2`, `PositiveSystem.nonposRealizationWitnessFin2`,
   `PositiveSystem.negImpulseWitnessFin2`,
   `PositiveSystem.exists_fin2_positive_and_nonpositive_witnesses`.
+
+## References
+
+* Mohammad Khosravi, Roy S. Smith, *Regularized Identification with Internal Positivity
+  Side-Information*, arXiv:2111.00407 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -280,17 +285,18 @@ noncomputable def causalReadout (u : ℤ → ℝ) (hu : IsBoundedInput u) (t : �
   LinearMap.mkContinuous
     { toFun := fun g ↦ causalReadoutSeq u t g
       map_add' := fun g₁ g₂ ↦ by
-        simp only [causalReadoutSeq_def, lp.coeFn_add, Pi.add_apply, add_mul]
-        exact (summable_causalReadout hu t g₁.2).tsum_add (summable_causalReadout hu t g₂.2)
+        simp only [causalReadoutSeq_def, FunLike.coe_add, Pi.add_apply, add_mul]
+        exact (summable_causalReadout hu t g₁.memℓp).tsum_add
+            (summable_causalReadout hu t g₂.memℓp)
       map_smul' := fun c g ↦ by
-        simp only [causalReadoutSeq_def, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
+        simp only [causalReadoutSeq_def, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
           RingHom.id_apply, mul_assoc]
-        exact (summable_causalReadout hu t g.2).tsum_const_smul c }
+        exact (summable_causalReadout hu t g.memℓp).tsum_const_smul c }
     (⨆ k : ℤ, |u k|)
     fun g ↦ by
       have hg_sum : Summable fun s : ℕ ↦ |g s| := by
         simpa [Real.norm_eq_abs] using
-          (memℓp_gen_iff (by norm_num : (0 : ℝ) < (1 : ℝ≥0∞).toReal)).mp g.2
+          (memℓp_gen_iff (by norm_num : (0 : ℝ) < (1 : ℝ≥0∞).toReal)).mp g.memℓp
       have hterm : ∀ s : ℕ, ‖g s * u (t - s)‖ ≤ (⨆ k : ℤ, |u k|) * |g s| := fun s ↦ by
         rw [Real.norm_eq_abs, abs_mul, mul_comm (⨆ k : ℤ, |u k|)]
         exact mul_le_mul_of_nonneg_left (hu.abs_le (t - s)) (abs_nonneg (g s))
@@ -298,9 +304,9 @@ noncomputable def causalReadout (u : ℤ → ℝ) (hu : IsBoundedInput u) (t : �
         ‖causalReadoutSeq u t g‖
           = ‖∑' s : ℕ, g s * u (t - s)‖ := rfl
         _ ≤ ∑' s : ℕ, ‖g s * u (t - s)‖ :=
-            norm_tsum_le_tsum_norm (summable_causalReadout hu t g.2).abs
+            norm_tsum_le_tsum_norm (summable_causalReadout hu t g.memℓp).abs
         _ ≤ ∑' s : ℕ, (⨆ k : ℤ, |u k|) * |g s| :=
-            Summable.tsum_le_tsum hterm (summable_causalReadout hu t g.2).abs
+            Summable.tsum_le_tsum hterm (summable_causalReadout hu t g.memℓp).abs
               (hg_sum.mul_left _)
         _ = (⨆ k : ℤ, |u k|) * ∑' s : ℕ, |g s| := tsum_mul_left
         _ = (⨆ k : ℤ, |u k|) * ‖g‖ := by rw [norm_lp_one_eq_tsum_abs]

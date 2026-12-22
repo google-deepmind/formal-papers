@@ -63,6 +63,8 @@ the odd primes. All results are proved unconditionally under standard Lean axiom
 - Jorge Picado and Aleš Pultr, *Frames and Locales: Topology Without Points*, Frontiers in
   Mathematics, Birkhäuser, Basel, 2011. `doi:10.1007/978-3-0348-0154-6`,
   `ISBN 978-3-0348-0153-9`.
+* Jean F. Du Plessis, Zurab Janelidze, Bernardus A. Wessels, *What is Connectivity?*,
+  arXiv:2501.19226 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

@@ -32,6 +32,11 @@ Diaconis--Ylvisaker affine expectations, variances, total expectation, and batch
   `ProbabilityTheory.condDistrib_apply_eq_betaMeasure_of_le`,
   `ProbabilityTheory.map_swap_compProd_gammaMeasure_clampedPoissonKernel`,
   `ProbabilityTheory.condDistrib_apply_eq_gammaMeasure`.
+
+## References
+
+* Michael Evans, Miaoshiqi Liu, Michael Moon, Sabrina Sixta, Siyi Wei, et al., *On Some Problems
+  of Confidence Region Construction*, arXiv:2109.05332 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -122,8 +127,8 @@ instance instIsMarkovKernelCountableBayesPosteriorKernel (π : Measure Θ) [IsFi
     · rw [countableBayesPosteriorKernel_apply_of_eq_zero π₀ hk]; infer_instance
     · rw [countableBayesPosteriorKernel_apply_of_ne_zero π₀ hk]
       have htot := lintegral_likelihood_singleton_eq_bind_apply π κ k
-      exact Measure.isProbabilityMeasure_weighted
-        (htot ▸ pos_iff_ne_zero.mpr hk) (htot ▸ measure_ne_top (π.bind κ) {k})
+      exact Measure.isProbabilityMeasure_weighted_iff.mpr
+        ⟨htot ▸ pos_iff_ne_zero.mpr hk, htot ▸ measure_ne_top (π.bind κ) {k}⟩
 end CountableBayesDefs
 /-! ### Canonical conjugate likelihood and posterior kernels -/
 

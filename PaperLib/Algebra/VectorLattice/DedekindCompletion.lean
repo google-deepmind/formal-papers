@@ -34,9 +34,23 @@ together with the canonical linear vector-lattice embedding `VectorLattice.Dedek
   `VectorLattice.DedekindCompletion.of_isGLB_iff`,
   `VectorLattice.DedekindCompletion.tendstoDown_of_iff`: preservation and reflection of arbitrary
   suprema, infima, and downward infimum convergence.
+- `VectorLattice.DedekindCompletion.realOrderIso`,
+  `VectorLattice.DedekindCompletion.realLinearEquiv`: canonical order and `ℝ`-linear isomorphisms
+  `DedekindCompletion ℝ ≃o ℝ` and `DedekindCompletion ℝ ≃ₗ[ℝ] ℝ`.
+
+## References
+
+- H. M. MacNeille, *Partially Ordered Sets*, Trans. Amer. Math. Soc. **42** (1937), 416–460,
+  `doi:10.1090/s0002-9947-1937-1501929-x`.
+- F. Papangelou, *Order convergence and topological completion of commutative lattice-groups*,
+  Math. Ann. **155** (1964), 81–107, `doi:10.1007/bf01344076`.
+- C. D. Aliprantis and O. Burkinshaw, *Locally Solid Riesz Spaces with Applications to Economics*,
+  2nd ed., Math. Surveys Monogr. **105**, Amer. Math. Soc., 2003, `doi:10.1090/surv/105`.
+* Abdullah Aydın, *Statistically unbounded p-convergence in lattice-normed Riesz spaces*,
+  arXiv:2204.12321 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Set
 
@@ -74,7 +88,7 @@ lemma le_iff_cut_le {A B : DedekindCompletion E} : A ≤ B ↔ A.cut ≤ B.cut :
 lemma lt_iff_cut_lt {A B : DedekindCompletion E} : A < B ↔ A.cut < B.cut := Iff.rfl
 
 /-- Canonical principal-cut embedding of `E` into `DedekindCompletion E`. -/
-def principalCut (x : E) : DedekindCompletion E where
+@[expose] def principalCut (x : E) : DedekindCompletion E where
   cut := DedekindCut.principal x
   left_nonempty := ⟨x, le_rfl⟩
   right_nonempty := ⟨x, le_rfl⟩
@@ -136,11 +150,11 @@ section Lattice
 variable {E : Type u} [Lattice E]
 
 /-- Raw Dedekind-MacNeille supremum of cuts in `DedekindCompletion E`. -/
-noncomputable def rawSup (S : Set (DedekindCompletion E)) : DedekindCut E :=
+@[expose] noncomputable def rawSup (S : Set (DedekindCompletion E)) : DedekindCut E :=
   ⨆ A ∈ S, A.cut
 
 /-- Raw Dedekind-MacNeille infimum of cuts in `DedekindCompletion E`. -/
-noncomputable def rawInf (S : Set (DedekindCompletion E)) : DedekindCut E :=
+@[expose] noncomputable def rawInf (S : Set (DedekindCompletion E)) : DedekindCut E :=
   ⨅ A ∈ S, A.cut
 
 /-- Nonemptiness of the lower cut of `rawSup S` for nonempty `S`. -/
@@ -216,38 +230,58 @@ noncomputable instance instConditionallyCompleteLattice :
   le_inf _ _ _ hCA hCB := le_inf (α := DedekindCut E) hCA hCB
   sSup S := by
     classical
-    exact if h : S.Nonempty ∧ BddAbove S then
+    exact if h : (rawSup S).left.Nonempty ∧ (rawSup S).right.Nonempty then
       { cut := rawSup S
-        left_nonempty := rawSup_left_nonempty h.1
-        right_nonempty := rawSup_right_nonempty h.2 }
+        left_nonempty := h.1
+        right_nonempty := h.2 }
     else principalCut (Classical.arbitrary E)
   sInf S := by
     classical
-    exact if h : S.Nonempty ∧ BddBelow S then
+    exact if h : (rawInf S).left.Nonempty ∧ (rawInf S).right.Nonempty then
       { cut := rawInf S
-        left_nonempty := rawInf_left_nonempty h.2
-        right_nonempty := rawInf_right_nonempty h.1 }
+        left_nonempty := h.1
+        right_nonempty := h.2 }
     else principalCut (Classical.arbitrary E)
-  isLUB_csSup S hne hbdd := by
-    classical
-    have h : S.Nonempty ∧ BddAbove S := ⟨hne, hbdd⟩
-    refine ⟨fun A hAS ↦ ?_, fun U hSU ↦ ?_⟩
-    · change A.cut ≤ DedekindCompletion.cut (if h : S.Nonempty ∧ BddAbove S then _ else _)
-      rw [dite_eq_left h]
-      exact le_iSup₂_of_le A hAS le_rfl
-    · change DedekindCompletion.cut (if h : S.Nonempty ∧ BddAbove S then _ else _) ≤ U.cut
-      rw [dite_eq_left h]
-      exact iSup₂_le fun A hA ↦ hSU hA
-  isGLB_csInf S hne hbdd := by
-    classical
-    have h : S.Nonempty ∧ BddBelow S := ⟨hne, hbdd⟩
-    refine ⟨fun A hAS ↦ ?_, fun L hSL ↦ ?_⟩
-    · change DedekindCompletion.cut (if h : S.Nonempty ∧ BddBelow S then _ else _) ≤ A.cut
-      rw [dite_eq_left h]
-      exact iInf₂_le_of_le A hAS le_rfl
-    · change L.cut ≤ DedekindCompletion.cut (if h : S.Nonempty ∧ BddBelow S then _ else _)
-      rw [dite_eq_left h]
-      exact le_iInf₂ fun A hA ↦ hSL hA
+  isLUB_sSup_of_isLUB S a ha := by
+    have hcut : rawSup S = a.cut := by
+      refine le_antisymm (iSup₂_le fun A hA ↦ ha.1 hA) ?_
+      rw [← DedekindCut.right_subset_right_iff]
+      intro x hx
+      rw [← DedekindCut.le_principal_iff] at hx ⊢
+      have hle : a ≤ principalCut x :=
+        ha.2 fun A hA ↦ le_iff_cut_le.mpr ((le_iSup₂_of_le A hA le_rfl).trans hx)
+      exact hle
+    have h : (rawSup S).left.Nonempty ∧ (rawSup S).right.Nonempty :=
+      ⟨hcut ▸ a.left_nonempty, hcut ▸ a.right_nonempty⟩
+    convert ha using 1
+    rw [dite_eq_left h]
+    exact DedekindCompletion.ext hcut
+  isGLB_sInf_of_isGLB S a ha := by
+    have hcut : rawInf S = a.cut := by
+      refine le_antisymm ?_ (le_iInf₂ fun A hA ↦ ha.1 hA)
+      rw [← DedekindCut.left_subset_left_iff]
+      intro x hx
+      rw [← DedekindCut.principal_le_iff] at hx ⊢
+      have hle : principalCut x ≤ a :=
+        ha.2 fun A hA ↦ le_iff_cut_le.mpr (hx.trans (iInf₂_le_of_le A hA le_rfl))
+      exact hle
+    have h : (rawInf S).left.Nonempty ∧ (rawInf S).right.Nonempty :=
+      ⟨hcut ▸ a.left_nonempty, hcut ▸ a.right_nonempty⟩
+    convert ha using 1
+    rw [dite_eq_left h]
+    exact DedekindCompletion.ext hcut
+  exists_isLUB_of_nonempty_bddAbove S hne hbdd :=
+    ⟨{ cut := rawSup S
+       left_nonempty := rawSup_left_nonempty hne
+       right_nonempty := rawSup_right_nonempty hbdd },
+      fun A hAS ↦ le_iff_cut_le.mpr (le_iSup₂_of_le A hAS le_rfl),
+      fun _ hSU ↦ le_iff_cut_le.mpr (iSup₂_le fun A hA ↦ hSU hA)⟩
+  exists_isGLB_of_nonempty_bddBelow S hne hbdd :=
+    ⟨{ cut := rawInf S
+       left_nonempty := rawInf_left_nonempty hbdd
+       right_nonempty := rawInf_right_nonempty hne },
+      fun A hAS ↦ le_iff_cut_le.mpr (iInf₂_le_of_le A hAS le_rfl),
+      fun _ hSL ↦ le_iff_cut_le.mpr (le_iInf₂ fun A hA ↦ hSL hA)⟩
 
 section NonemptyLattice
 
@@ -323,7 +357,7 @@ theorem isGLB_sub_right_left (A : DedekindCompletion E) :
     exact (le_posPart w).trans_eq hwp0
 
 /-- Cut negation `-A = (-A^+, -A^-)` on `DedekindCompletion E`. -/
-def negCut (A : DedekindCompletion E) : DedekindCompletion E where
+@[expose] def negCut (A : DedekindCompletion E) : DedekindCompletion E where
   cut :=
     { extent := Neg.neg '' A.cut.right
       intent := Neg.neg '' A.cut.left
@@ -359,7 +393,7 @@ def negCut (A : DedekindCompletion E) : DedekindCompletion E where
   right_nonempty := A.left_nonempty.image _
 
 /-- Cut addition `A + B = cl(A^- + B^-)` on `DedekindCompletion E`. -/
-def addCut (A B : DedekindCompletion E) : DedekindCompletion E :=
+@[expose] def addCut (A B : DedekindCompletion E) : DedekindCompletion E :=
   let L : Set E := Set.image2 (· + ·) A.cut.left B.cut.left
   { cut := (DedekindCut.normalCutOrderIso E).symm
       ⟨Order.dmClosure E L, Order.isNormalCut_dmClosure L⟩
@@ -506,7 +540,8 @@ instance instIsOrderedAddMonoid : IsOrderedAddMonoid (DedekindCompletion E) wher
     exact Order.dmClosure_mono (Set.image2_subset_right hAB)
 
 /-- Positive real scalar multiplication `r • A = (r A^-, r A^+)` on `DedekindCompletion E`. -/
-def posSMul (r : ℝ) (hr : 0 < r) (A : DedekindCompletion E) : DedekindCompletion E where
+@[expose] def posSMul (r : ℝ) (hr : 0 < r) (A : DedekindCompletion E) :
+    DedekindCompletion E where
   cut :=
     { extent := (r • ·) '' A.cut.left
       intent := (r • ·) '' A.cut.right
@@ -627,7 +662,8 @@ private lemma posSMul_add_smul {r s : ℝ} (hr : 0 < r) (hs : 0 < s) (A : Dedeki
       (Set.mem_image_of_mem (s • ·) ha))
 
 /-- Real scalar multiplication on `DedekindCompletion E`. -/
-noncomputable def smulCut (r : ℝ) (A : DedekindCompletion E) : DedekindCompletion E := by
+@[expose] noncomputable def smulCut (r : ℝ) (A : DedekindCompletion E) :
+    DedekindCompletion E := by
   classical
   exact if hr : 0 < r then posSMul r hr A
     else if hr' : r < 0 then -(posSMul (-r) (neg_pos.mpr hr') A)
@@ -779,7 +815,7 @@ instance instPosSMulMonoReal : PosSMulMono ℝ (DedekindCompletion E) where
       exact posSMul_mono_left hr' hAB
 
 /-- Canonical linear vector-lattice embedding of `E` into `DedekindCompletion E`. -/
-noncomputable def of : E →ₗ[ℝ] DedekindCompletion E where
+@[expose] noncomputable def of : E →ₗ[ℝ] DedekindCompletion E where
   toFun := principalCut
   map_add' x y := by
     apply DedekindCompletion.ext
@@ -958,6 +994,77 @@ theorem isDedekindComplete_rat :
   instIsDedekindComplete
 
 end ArchimedeanVectorLattice
+
+section RealWitness
+
+private lemma eq_of_sSup_real (A : DedekindCompletion ℝ) : A = of (sSup A.cut.left) := by
+  obtain ⟨a, ha⟩ := A.left_nonempty
+  obtain ⟨b, hb⟩ := A.right_nonempty
+  have hbdd : BddAbove A.cut.left := ⟨b, fun x hx ↦ (A.cut.upperBounds_left ▸ hb) hx⟩
+  have hlub : IsLUB A.cut.left (sSup A.cut.left) := isLUB_csSup ⟨a, ha⟩ hbdd
+  apply DedekindCompletion.ext
+  apply DedekindCut.ext
+  ext x
+  rw [of_apply, cut_principalCut, DedekindCut.left_principal, Set.mem_Iic]
+  refine ⟨fun hx ↦ hlub.1 hx, fun hx ↦ ?_⟩
+  rw [← A.cut.lowerBounds_right]
+  intro y hy
+  exact hx.trans (hlub.2 fun z hz ↦ (A.cut.upperBounds_left ▸ hy) hz)
+
+/-- Canonical order isomorphism `DedekindCompletion ℝ ≃o ℝ`. -/
+@[expose] noncomputable def realOrderIso : DedekindCompletion ℝ ≃o ℝ where
+  toFun A := sSup A.cut.left
+  invFun x := of x
+  left_inv A := by exact (eq_of_sSup_real A).symm
+  right_inv x := by
+    change sSup (of x).cut.left = x
+    rw [of_apply, cut_principalCut, DedekindCut.left_principal]
+    exact csSup_Iic
+  map_rel_iff' {A B} := by
+    change sSup A.cut.left ≤ sSup B.cut.left ↔ A ≤ B
+    refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+    · rw [eq_of_sSup_real A, eq_of_sSup_real B, of_le_iff]
+      exact h
+    · obtain ⟨b, hb⟩ := B.right_nonempty
+      exact csSup_le A.left_nonempty fun x hx ↦
+        le_csSup ⟨b, fun z hz ↦ (B.cut.upperBounds_left ▸ hb) hz⟩
+          ((DedekindCut.left_subset_left_iff.mpr h) hx)
+
+/-- Evaluation formula for `DedekindCompletion.realOrderIso`. -/
+@[simp, grind =]
+lemma realOrderIso_apply (A : DedekindCompletion ℝ) : realOrderIso A = sSup A.cut.left := rfl
+
+/-- Evaluation formula for `DedekindCompletion.realOrderIso.symm`. -/
+@[simp, grind =]
+lemma realOrderIso_symm_apply (x : ℝ) : realOrderIso.symm x = of x := rfl
+
+/-- Canonical `ℝ`-linear equivalence `DedekindCompletion ℝ ≃ₗ[ℝ] ℝ`. -/
+@[expose] noncomputable def realLinearEquiv : DedekindCompletion ℝ ≃ₗ[ℝ] ℝ where
+  toFun := realOrderIso
+  invFun := of
+  left_inv A := by
+    change of (realOrderIso A) = A
+    exact (eq_of_sSup_real A).symm
+  right_inv x := realOrderIso.apply_symm_apply x
+  map_add' A B := by
+    have hA : A = of (realOrderIso A) := eq_of_sSup_real A
+    have hB : B = of (realOrderIso B) := eq_of_sSup_real B
+    conv_lhs => rw [hA, hB, ← map_add]
+    exact realOrderIso.apply_symm_apply (realOrderIso A + realOrderIso B)
+  map_smul' r A := by
+    have hA : A = of (realOrderIso A) := eq_of_sSup_real A
+    conv_lhs => rw [hA, ← map_smul]
+    exact realOrderIso.apply_symm_apply (r • realOrderIso A)
+
+/-- Evaluation formula for `DedekindCompletion.realLinearEquiv`. -/
+@[simp, grind =]
+lemma realLinearEquiv_apply (A : DedekindCompletion ℝ) : realLinearEquiv A = sSup A.cut.left := rfl
+
+/-- Evaluation formula for `DedekindCompletion.realLinearEquiv.symm`. -/
+@[simp, grind =]
+lemma realLinearEquiv_symm_apply (x : ℝ) : realLinearEquiv.symm x = of x := rfl
+
+end RealWitness
 
 end DedekindCompletion
 

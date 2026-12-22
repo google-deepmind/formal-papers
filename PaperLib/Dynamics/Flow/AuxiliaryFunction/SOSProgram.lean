@@ -94,6 +94,9 @@ differential equations:
 - I. Tobasco, D. Goluskin, and C. R. Doering, "Optimal bounds and extremal trajectories for time
   averages in nonlinear dynamical systems", *Phys. Lett. A* (2018),
   DOI `10.1016/j.physleta.2017.12.023`.
+* Andrew McMillan, Yin Lu Young, Mary Robinson, *Stability of a Parametrically Driven, Coupled
+  Oscillator System: An Auxillary Function Method Approach*, arXiv:2110.12021 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

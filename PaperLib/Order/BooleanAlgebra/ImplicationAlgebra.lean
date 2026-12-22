@@ -53,6 +53,11 @@ require `[Nonempty A]`.
   `Empty.not_exists_implicationAlgebra_topElem`,
   `ImplicationAlgebra.exists_nontrivial_implicationAlgebra`,
   `ImplicationAlgebra.exists_nontrivial_not_contraction_binop`.
+
+## References
+
+* Ivan Chajda, Helmut Länger, *Join-semilattices whose principal filters are pseudocomplemented
+  lattices*, arXiv:2105.07276 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -568,31 +573,31 @@ meet `impInf z`, complement `impCompl z`, bottom `z`, top `imp z z`, difference
 @[instance_reducible]
 def iciBooleanAlgebra (z : A) : BooleanAlgebra (@Set.Ici A toPartialOrder.toPreorder z) where
   __ := @Subtype.partialOrder A toPartialOrder (· ∈ @Set.Ici A toPartialOrder.toPreorder z)
-  sup x y := ⟨impSup x.1 y.1, impLe_trans x.2 (impLe_impSup_left x.1 y.1)⟩
-  le_sup_left x y := impLe_impSup_left x.1 y.1
-  le_sup_right x y := impLe_impSup_right x.1 y.1
+  sup x y := ⟨impSup x.val y.val, impLe_trans x.property (impLe_impSup_left x.val y.val)⟩
+  le_sup_left x y := impLe_impSup_left x.val y.val
+  le_sup_right x y := impLe_impSup_right x.val y.val
   sup_le _ _ _ := impSup_impLe
-  inf x y := ⟨impInf z x.1 y.1, impLe_impInf_self z x.1 y.1⟩
-  inf_le_left x y := impInf_le_left x.2 y.1
-  inf_le_right x y := impInf_le_right x.1 y.2
+  inf x y := ⟨impInf z x.val y.val, impLe_impInf_self z x.val y.val⟩
+  inf_le_left x y := impInf_le_left x.property y.val
+  inf_le_right x y := impInf_le_right x.val y.property
   le_inf _ _ _ := le_impInf
-  le_sup_inf x y w := le_impSup_impInf z x.1 y.1 w.1
-  compl x := ⟨impCompl z x.1, impLe_impCompl_self z x.1⟩
+  le_sup_inf x y w := le_impSup_impInf z x.val y.val w.val
+  compl x := ⟨impCompl z x.val, impLe_impCompl_self z x.val⟩
   bot := ⟨z, impLe_refl z⟩
-  bot_le x := x.2
+  bot_le x := x.property
   top := ⟨imp z z, impLe_imp_self z z⟩
-  le_top x := impLe_imp_self x.1 z
-  sdiff x y := ⟨impInf z x.1 (impCompl z y.1), impLe_impInf_self z x.1 (impCompl z y.1)⟩
-  himp x y := ⟨imp x.1 y.1, impLe_trans y.2 (impLe_imp x.1 y.1)⟩
+  le_top x := impLe_imp_self x.val z
+  sdiff x y := ⟨impInf z x.val (impCompl z y.val), impLe_impInf_self z x.val (impCompl z y.val)⟩
+  himp x y := ⟨imp x.val y.val, impLe_trans y.property (impLe_imp x.val y.val)⟩
   inf_compl_le_bot x := by
-    change impLe (impInf z x.1 (impCompl z x.1)) z; rw [impInf_impCompl]; exact impLe_refl z
+    change impLe (impInf z x.val (impCompl z x.val)) z; rw [impInf_impCompl]; exact impLe_refl z
   top_le_sup_compl x := by
-    change impLe (imp z z) (impSup x.1 (impCompl z x.1))
+    change impLe (imp z z) (impSup x.val (impCompl z x.val))
     rw [impSup_impCompl]; exact impLe_refl (imp z z)
   sdiff_eq _ _ := rfl
   himp_eq x y := Subtype.ext <| by
-    change imp x.1 y.1 = impSup y.1 (impCompl z x.1)
-    rw [imp_eq_impSup_impCompl y.2 x.1, impSup_comm]
+    change imp x.val y.val = impSup y.val (impCompl z x.val)
+    rw [imp_eq_impSup_impCompl y.property x.val, impSup_comm]
 
 /-- `iciBooleanAlgebra z` agrees definitionally with `Subtype.partialOrder`. -/
 theorem iciBooleanAlgebra_toPartialOrder (z : A) :
@@ -602,45 +607,46 @@ theorem iciBooleanAlgebra_toPartialOrder (z : A) :
 /-- Order characterization on `iciBooleanAlgebra z`: `x ≤ y` iff `x.1 · y.1 = y.1 · y.1`. -/
 @[simp, grind =] theorem iciBooleanAlgebra_le_iff {z : A}
     (x y : @Set.Ici A toPartialOrder.toPreorder z) :
-    @LE.le _ (iciBooleanAlgebra z).toLE x y ↔ imp x.1 y.1 = imp y.1 y.1 := Iff.rfl
+    @LE.le _ (iciBooleanAlgebra z).toLE x y ↔ imp x.val y.val = imp y.val y.val := Iff.rfl
 
 /-- Order characterization on `iciBooleanAlgebra z` in terms of `impLe`. -/
 theorem iciBooleanAlgebra_le_iff_impLe {z : A}
     (x y : @Set.Ici A toPartialOrder.toPreorder z) :
-    @LE.le _ (iciBooleanAlgebra z).toLE x y ↔ impLe x.1 y.1 := Iff.rfl
+    @LE.le _ (iciBooleanAlgebra z).toLE x y ↔ impLe x.val y.val := Iff.rfl
 
 /-- Underlying element of binary join in `iciBooleanAlgebra z`. -/
 @[simp, grind =] theorem iciBooleanAlgebra_coe_sup {z : A}
     (x y : @Set.Ici A toPartialOrder.toPreorder z) :
-    (@Max.max _ (iciBooleanAlgebra z).toMax x y).1 = impSup x.1 y.1 := rfl
+    (@Max.max _ (iciBooleanAlgebra z).toMax x y).val = impSup x.val y.val := rfl
 
 /-- Underlying element of binary meet in `iciBooleanAlgebra z`. -/
 @[simp, grind =] theorem iciBooleanAlgebra_coe_inf {z : A}
     (x y : @Set.Ici A toPartialOrder.toPreorder z) :
-    (@Min.min _ (iciBooleanAlgebra z).toMin x y).1 = impInf z x.1 y.1 := rfl
+    (@Min.min _ (iciBooleanAlgebra z).toMin x y).val = impInf z x.val y.val := rfl
 
 /-- Underlying element of relative complement in `iciBooleanAlgebra z`. -/
 @[simp, grind =] theorem iciBooleanAlgebra_coe_compl {z : A}
     (x : @Set.Ici A toPartialOrder.toPreorder z) :
-    (@Compl.compl _ (iciBooleanAlgebra z).toCompl x).1 = impCompl z x.1 := rfl
+    (@Compl.compl _ (iciBooleanAlgebra z).toCompl x).val = impCompl z x.val := rfl
 
 /-- Underlying element of bottom in `iciBooleanAlgebra z`. -/
 @[simp] theorem iciBooleanAlgebra_coe_bot (z : A) :
-    (@Bot.bot _ (iciBooleanAlgebra z).toBot).1 = z := rfl
+    (@Bot.bot _ (iciBooleanAlgebra z).toBot).val = z := rfl
 
 /-- Underlying element of top in `iciBooleanAlgebra z`. -/
 @[simp] theorem iciBooleanAlgebra_coe_top (z : A) :
-    (@Top.top _ (iciBooleanAlgebra z).toTop).1 = imp z z := rfl
+    (@Top.top _ (iciBooleanAlgebra z).toTop).val = imp z z := rfl
 
 /-- Underlying element of relative difference in `iciBooleanAlgebra z`. -/
 @[simp, grind =] theorem iciBooleanAlgebra_coe_sdiff {z : A}
     (x y : @Set.Ici A toPartialOrder.toPreorder z) :
-    (@SDiff.sdiff _ (iciBooleanAlgebra z).toSDiff x y).1 = impInf z x.1 (impCompl z y.1) := rfl
+    (@SDiff.sdiff _ (iciBooleanAlgebra z).toSDiff x y).val = impInf z x.val (impCompl z y.val) :=
+      rfl
 
 /-- Underlying element of Heyting implication in `iciBooleanAlgebra z`. -/
 @[simp, grind =] theorem iciBooleanAlgebra_coe_himp {z : A}
     (x y : @Set.Ici A toPartialOrder.toPreorder z) :
-    (@HImp.himp _ (iciBooleanAlgebra z).toHImp x y).1 = imp x.1 y.1 := rfl
+    (@HImp.himp _ (iciBooleanAlgebra z).toHImp x y).val = imp x.val y.val := rfl
 
 end ConstantFree
 

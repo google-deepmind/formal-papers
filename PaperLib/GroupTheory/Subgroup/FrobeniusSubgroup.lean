@@ -35,6 +35,11 @@ finite group is a **Frobenius kernel** (`Subgroup.IsFrobeniusKernel N`) if it ar
   Frobenius subgroup trichotomy theorem and complement-order divisibility.
 - `Group.not_isFrobeniusGroup_multiplicative_zmod_six`, `Group.isFrobeniusGroup_perm_fin_three`:
   order-$6$ separation between $\mathbb{Z}/6\mathbb{Z}$ and $S_3$.
+
+## References
+
+* Marius T arn auceanu, *On CLT and non-CLT groups*, arXiv:2403.05774 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -222,9 +227,9 @@ theorem isFrobeniusComplement_and_frobeniusKernelSubgroup_eq_iff [Finite G] {N H
       apply Subtype.ext
       have hconj : (h : G) * (n : G) * (h : G)⁻¹ = (n : G) :=
         (MulAut.conjNormal_apply (h : G) n).symm.trans (congrArg Subtype.val hn)
-      exact hfpf (h : G) h.2 (fun h1 ↦ hh1 (Subtype.ext h1)) (n : G) n.2 hconj
-    refine ⟨TauCeti.isFrobeniusComplement_of_isComplement'_of_fixedPointFree hNH hbot htop hfpf_aut,
-      ?_⟩
+      exact hfpf (h : G) h.property (fun h1 ↦ hh1 (Subtype.ext h1)) (n : G) n.property hconj
+    refine ⟨TauCeti.isFrobeniusComplement_of_sup_eq_top_of_fixedPointFree hNH.sup_eq_top
+      hbot htop hfpf_aut, ?_⟩
     exact TauCeti.frobeniusKernelSubgroup_eq_of_isComplement' _ hNH
 
 /-- Centralizer-disjointness form of the semidirect Frobenius characterization: $H$ is a Frobenius
@@ -263,9 +268,10 @@ theorem isFrobeniusComplement_kernel_eq_iff_fixedPointFree [Finite G]
     refine ⟨hNH, hbot, htop, fun x hx1 n hn ↦ Subtype.ext ?_⟩
     have hconj : (x : G) * (n : G) * (x : G)⁻¹ = (n : G) :=
       (MulAut.conjNormal_apply (x : G) n).symm.trans (congrArg Subtype.val hn)
-    exact hfpf (x : G) x.2 (fun h1 ↦ hx1 (Subtype.ext h1)) (n : G) n.2 hconj
+    exact hfpf (x : G) x.property (fun h1 ↦ hx1 (Subtype.ext h1)) (n : G) n.property hconj
   · rintro ⟨hNH, hbot, htop, hfpf⟩
-    have hH := TauCeti.isFrobeniusComplement_of_isComplement'_of_fixedPointFree hNH hbot htop hfpf
+    have hH := TauCeti.isFrobeniusComplement_of_sup_eq_top_of_fixedPointFree hNH.sup_eq_top
+      hbot htop hfpf
     exact ⟨hH, TauCeti.frobeniusKernelSubgroup_eq_of_isComplement' hH.isTISubgroup hNH⟩
 
 end Subgroup
@@ -298,8 +304,8 @@ private lemma fixedPointFree_conjNormal_range_inr
       MonoidHom.FixedPointFree
         (MulAut.conjNormal (k : N ⋊[φ] H) : MulAut (inl : N →* N ⋊[φ] H).range) := by
   intro _ k hk1 x hx
-  rcases k.2 with ⟨h, hh⟩
-  rcases x.2 with ⟨n, hn⟩
+  rcases k.property with ⟨h, hh⟩
+  rcases x.property with ⟨n, hn⟩
   have hh1 : h ≠ 1 := fun h1 ↦ hk1 (Subtype.ext (by simpa [h1] using hh.symm))
   have hfix_inl : (inl (φ h n) : N ⋊[φ] H) = inl n := by
     have hconj : (k : N ⋊[φ] H) * (x : N ⋊[φ] H) * (k : N ⋊[φ] H)⁻¹ = x :=
@@ -316,8 +322,8 @@ theorem isTISubgroup_range_inr
     (hfpf : ∀ h : H, h ≠ 1 → MonoidHom.FixedPointFree (φ h)) :
     TauCeti.IsTISubgroup (inr : H →* N ⋊[φ] H).range := by
   let _ : (inl : N →* N ⋊[φ] H).range.Normal := normal_range_inl
-  exact TauCeti.isTISubgroup_of_isComplement'_of_fixedPointFree
-    isComplement'_range_inl_range_inr (fixedPointFree_conjNormal_range_inr hfpf)
+  exact TauCeti.isTISubgroup_of_sup_eq_top_of_fixedPointFree
+    isComplement'_range_inl_range_inr.sup_eq_top (fixedPointFree_conjNormal_range_inr hfpf)
 
 /-- If $N$ and $H$ are nontrivial and every nonidentity element of $H$ acts fixed-point-freely on
 $N$ via $\varphi$, then `(SemidirectProduct.inr : H →* N ⋊[φ] H).range` is a Frobenius complement
@@ -326,8 +332,8 @@ theorem isFrobeniusComplement_range_inr [Nontrivial N] [Nontrivial H]
     (hfpf : ∀ h : H, h ≠ 1 → MonoidHom.FixedPointFree (φ h)) :
     TauCeti.IsFrobeniusComplement (inr : H →* N ⋊[φ] H).range := by
   let _ : (inl : N →* N ⋊[φ] H).range.Normal := normal_range_inl
-  refine TauCeti.isFrobeniusComplement_of_isComplement'_of_fixedPointFree
-    isComplement'_range_inl_range_inr ?_ ?_ (fixedPointFree_conjNormal_range_inr hfpf)
+  refine TauCeti.isFrobeniusComplement_of_sup_eq_top_of_fixedPointFree
+    isComplement'_range_inl_range_inr.sup_eq_top ?_ ?_ (fixedPointFree_conjNormal_range_inr hfpf)
   · intro hbot
     obtain ⟨h, hh⟩ := exists_ne (1 : H)
     have hmem : inr h ∈ (inr : H →* N ⋊[φ] H).range := ⟨h, rfl⟩
@@ -461,7 +467,7 @@ theorem subgroup_trichotomy [Finite G] {M : Subgroup G}
     intro h hh1 n hn
     by_contra hn1
     have hnG : ((n : K) : G) ∈ TauCeti.frobeniusKernel M :=
-      TauCeti.coe_frobeniusKernelSubgroup hM.isTISubgroup ▸ n.2
+      TauCeti.coe_frobeniusKernelSubgroup hM.isTISubgroup ▸ n.property
     have hnG1 : ((n : K) : G) ≠ 1 := fun h1 ↦ hn1 (Subtype.ext (Subtype.ext h1))
     have hconj : ((h : K) : G) * ((n : K) : G) * ((h : K) : G)⁻¹ = ((n : K) : G) := by
       have hk := (MulAut.conjNormal_apply (h : K) n).symm.trans (congrArg Subtype.val hn)
@@ -472,9 +478,9 @@ theorem subgroup_trichotomy [Finite G] {M : Subgroup G}
       change ((h : K) : G) ∈ N
       rw [← SetLike.mem_coe, TauCeti.coe_frobeniusKernelSubgroup hM.isTISubgroup]
       exact hhK
-    have hh_one : (h : K) = 1 := Subgroup.disjoint_def.mp hNH.disjoint hhNK h.2
+    have hh_one : (h : K) = 1 := Subgroup.disjoint_def.mp hNH.disjoint hhNK h.property
     exact hh1 (Subtype.ext hh_one)
-  have hH := TauCeti.isFrobeniusComplement_of_isComplement'_of_fixedPointFree hNH
+  have hH := TauCeti.isFrobeniusComplement_of_sup_eq_top_of_fixedPointFree hNH.sup_eq_top
     hH_ne_bot hH_ne_top hfpf
   exact ⟨H, hH, TauCeti.frobeniusKernelSubgroup_eq_of_isComplement' hH.isTISubgroup hNH⟩
 

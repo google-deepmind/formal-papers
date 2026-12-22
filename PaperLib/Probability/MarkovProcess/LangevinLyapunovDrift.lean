@@ -111,7 +111,7 @@ private lemma tendsto_one_plus_div_pow_exp_of_pos {c : ℝ} (hc : 0 < c) :
     refine h1.congr' (eventually_atTop.mpr ⟨1, fun n hn ↦ ?_⟩)
     dsimp only [Function.comp]; field_simp [hc.ne', (Nat.cast_pos.mpr hn).ne']
   refine ((Real.continuous_exp.tendsto c).comp hmul).congr' (eventually_atTop.mpr ⟨1, fun n _ ↦ ?_⟩)
-  dsimp only [Function.comp]; rw [Real.exp_nat_mul, Real.exp_log (by positivity)]
+  dsimp only [Function.comp]; rw [Real.exp_natCast_mul, Real.exp_log (by positivity)]
 
 private lemma integral_gronwall_exp_bound {u : ℝ → ℝ} {δ b₀ : ℝ} (hδ : 0 < δ) (hb₀ : 0 ≤ b₀)
     (hu_nn : ∀ s ≥ 0, 0 ≤ u s) (hu_ub : ∀ s ≥ 0, u s ≤ u 0 + b₀ * s)

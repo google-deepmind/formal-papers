@@ -94,10 +94,11 @@ theorem exists_admissible_riemann_boxes {ρ : ℝ × ℝ → ℝ} (hρ : IsCb1Po
       x 0 = 0 ∧ x m = 1 ∧ y 0 = 0 ∧ y m = 1 ∧
       (∀ i < m, x i ≤ x (i + 1) ∧ y i ≤ y (i + 1)) ∧
       (∀ k : Fin m, 0 ≤ c k) ∧
-      (∀ k : Fin m, ∀ p ∈ Ico (x k.1) (x (k.1 + 1)) ×ˢ Ico (y k.1) (y (k.1 + 1)),
+      (∀ k : Fin m, ∀ p ∈ Ico (x k.val) (x (k.val + 1)) ×ˢ Ico (y k.val) (y (k.val + 1)),
         c k ≤ ρ p) ∧
       variationalSquareLISConst ρ - η <
-        ∑ k : Fin m, 2 * Real.sqrt (c k * (x (k.1 + 1) - x k.1) * (y (k.1 + 1) - y k.1)) := by
+        ∑ k : Fin m, 2 * Real.sqrt (c k * (x (k.val + 1) - x k.val) * (y (k.val +
+            1) - y k.val)) := by
   obtain ⟨M_ρ, hMρ0, hMρ_abs⟩ := hρ.exists_abs_le
   have hMρ : ∀ p ∈ closedUnitSquare, ρ p ≤ M_ρ := fun p hp ↦ (le_abs_self _).trans (hMρ_abs p hp)
   obtain ⟨L_ρ, hLip⟩ := hρ.exists_lipschitzOnWith
@@ -166,7 +167,7 @@ theorem exists_admissible_riemann_boxes {ρ : ℝ × ℝ → ℝ} (hρ : IsCb1Po
   let x : ℕ → ℝ := fun i ↦ (φ (tpt i)).1
   let y : ℕ → ℝ := fun i ↦ (φ (tpt i)).2
   let c : Fin m → ℝ := fun k ↦
-    max (ρ (φ (tpt k.1)) - (L_ρ : ℝ) * dist (φ (tpt (k.1 + 1))) (φ (tpt k.1))) 0
+    max (ρ (φ (tpt k.val)) - (L_ρ : ℝ) * dist (φ (tpt (k.val + 1))) (φ (tpt k.val))) 0
   have htpt_mem : ∀ i ≤ m, tpt i ∈ Icc (0 : ℝ) 1 := fun i hi ↦
     ⟨div_nonneg (Nat.cast_nonneg _) hm_pos.le,
       (div_le_one hm_pos).mpr (Nat.cast_le.mpr hi)⟩
@@ -185,45 +186,47 @@ theorem exists_admissible_riemann_boxes {ρ : ℝ × ℝ → ℝ} (hρ : IsCb1Po
         (htpt_mem i hi.le) (htpt_mem (i + 1) hi) htle⟩
   have hc_nonneg : ∀ k : Fin m, 0 ≤ c k := fun k ↦ le_max_right _ _
   have hc_le : ∀ k : Fin m,
-      ∀ p ∈ Ico (x k.1) (x (k.1 + 1)) ×ˢ Ico (y k.1) (y (k.1 + 1)), c k ≤ ρ p := by
+      ∀ p ∈ Ico (x k.val) (x (k.val + 1)) ×ˢ Ico (y k.val) (y (k.val + 1)), c k ≤ ρ p := by
     intro k p hp
     simp only [mem_prod, mem_Ico] at hp
-    have hpk_sq : φ (tpt k.1) ∈ closedUnitSquare :=
-      hφ.mem_closedUnitSquare (htpt_mem k.1 k.isLt.le)
-    have hpk1_sq : φ (tpt (k.1 + 1)) ∈ closedUnitSquare :=
-      hφ.mem_closedUnitSquare (htpt_mem (k.1 + 1) k.isLt)
+    have hpk_sq : φ (tpt k.val) ∈ closedUnitSquare :=
+      hφ.mem_closedUnitSquare (htpt_mem k.val k.isLt.le)
+    have hpk1_sq : φ (tpt (k.val + 1)) ∈ closedUnitSquare :=
+      hφ.mem_closedUnitSquare (htpt_mem (k.val + 1) k.isLt)
     rw [mem_closedUnitSquare] at hpk_sq hpk1_sq
     have hp_sq : p ∈ closedUnitSquare := mem_closedUnitSquare.mpr
       ⟨⟨hpk_sq.1.1.trans hp.1.1, hp.1.2.le.trans hpk1_sq.1.2⟩,
        ⟨hpk_sq.2.1.trans hp.2.1, hp.2.2.le.trans hpk1_sq.2.2⟩⟩
-    have hdist_le : dist p (φ (tpt k.1)) ≤ dist (φ (tpt (k.1 + 1))) (φ (tpt k.1)) := by
+    have hdist_le : dist p (φ (tpt k.val)) ≤ dist (φ (tpt (k.val + 1))) (φ (tpt k.val)) := by
       rw [Prod.dist_eq, Prod.dist_eq, Real.dist_eq, Real.dist_eq, Real.dist_eq, Real.dist_eq]
-      change max |p.1 - x k.1| |p.2 - y k.1| ≤ max |x (k.1 + 1) - x k.1| |y (k.1 + 1) - y k.1|
+      change max |p.1 - x k.val| |p.2 - y k.val| ≤
+          max |x (k.val + 1) - x k.val| |y (k.val + 1) - y k.val|
       refine max_le ?_ ?_
       · refine le_max_of_le_left ?_
         rw [abs_of_nonneg (sub_nonneg.mpr hp.1.1),
-          abs_of_nonneg (sub_nonneg.mpr (hxy_mono k.1 k.isLt).1)]
+          abs_of_nonneg (sub_nonneg.mpr (hxy_mono k.val k.isLt).1)]
         linarith [hp.1.2]
       · refine le_max_of_le_right ?_
         rw [abs_of_nonneg (sub_nonneg.mpr hp.2.1),
-          abs_of_nonneg (sub_nonneg.mpr (hxy_mono k.1 k.isLt).2)]
+          abs_of_nonneg (sub_nonneg.mpr (hxy_mono k.val k.isLt).2)]
         linarith [hp.2.2]
-    have hlip := hLip.dist_le_mul p hp_sq (φ (tpt k.1))
+    have hlip := hLip.dist_le_mul p hp_sq (φ (tpt k.val))
       (hφ.mem_closedUnitSquare (htpt_mem _ k.isLt.le))
-    have hsub_le : ρ (φ (tpt k.1)) - (L_ρ : ℝ) * dist (φ (tpt (k.1 + 1))) (φ (tpt k.1)) ≤ ρ p := by
+    have hsub_le : ρ (φ (tpt k.val)) - (L_ρ : ℝ) * dist (φ (tpt (k.val + 1))) (φ (tpt k.val)) ≤
+        ρ p := by
       have h1 := (abs_sub_le_iff.mp hlip).2
-      have h2 : (L_ρ : ℝ) * dist p (φ (tpt k.1)) ≤
-          (L_ρ : ℝ) * dist (φ (tpt (k.1 + 1))) (φ (tpt k.1)) :=
+      have h2 : (L_ρ : ℝ) * dist p (φ (tpt k.val)) ≤
+          (L_ρ : ℝ) * dist (φ (tpt (k.val + 1))) (φ (tpt k.val)) :=
         mul_le_mul_of_nonneg_left hdist_le L_ρ.coe_nonneg
       linarith only [h1, h2]
     exact max_le hsub_le (hρ.nonneg_on hp_sq)
-  have hmvt : ∀ k : Fin m, ∃ ξ ∈ Ioo (tpt k.1) (tpt (k.1 + 1)),
-      ∃ ζ ∈ Ioo (tpt k.1) (tpt (k.1 + 1)),
-        x (k.1 + 1) - x k.1 = (m : ℝ)⁻¹ * deriv φ₁ ξ ∧
-        y (k.1 + 1) - y k.1 = (m : ℝ)⁻¹ * deriv φ₂ ζ := fun k ↦ by
-    have hlt : tpt k.1 < tpt (k.1 + 1) :=
-      div_lt_div_of_pos_right (by exact_mod_cast Nat.lt_succ_self k.1) hm_pos
-    have hwidth : tpt (k.1 + 1) - tpt k.1 = (m : ℝ)⁻¹ := by
+  have hmvt : ∀ k : Fin m, ∃ ξ ∈ Ioo (tpt k.val) (tpt (k.val + 1)),
+      ∃ ζ ∈ Ioo (tpt k.val) (tpt (k.val + 1)),
+        x (k.val + 1) - x k.val = (m : ℝ)⁻¹ * deriv φ₁ ξ ∧
+        y (k.val + 1) - y k.val = (m : ℝ)⁻¹ * deriv φ₂ ζ := fun k ↦ by
+    have hlt : tpt k.val < tpt (k.val + 1) :=
+      div_lt_div_of_pos_right (by exact_mod_cast Nat.lt_succ_self k.val) hm_pos
+    have hwidth : tpt (k.val + 1) - tpt k.val = (m : ℝ)⁻¹ := by
       dsimp [tpt]; push_cast; field_simp [hm_pos.ne']; ring
     obtain ⟨ξ, hξ_mem, hξ_eq⟩ := exists_hasDerivAt_eq_slope φ₁ (deriv φ₁) hlt
       hc₁.continuous.continuousOn fun t _ ↦ ((hc₁.differentiable one_ne_zero) t).hasDerivAt
@@ -231,15 +234,15 @@ theorem exists_admissible_riemann_boxes {ρ : ℝ × ℝ → ℝ} (hρ : IsCb1Po
       hc₂.continuous.continuousOn fun t _ ↦ ((hc₂.differentiable one_ne_zero) t).hasDerivAt
     refine ⟨ξ, hξ_mem, ζ, hζ_mem, ?_, ?_⟩
     · rw [hwidth, div_eq_inv_mul] at hξ_eq
-      change deriv φ₁ ξ = (m : ℝ)⁻¹⁻¹ * (x (k.1 + 1) - x k.1) at hξ_eq
+      change deriv φ₁ ξ = (m : ℝ)⁻¹⁻¹ * (x (k.val + 1) - x k.val) at hξ_eq
       rw [inv_inv] at hξ_eq
-      calc x (k.1 + 1) - x k.1 = (m : ℝ)⁻¹ * ((m : ℝ) * (x (k.1 + 1) - x k.1)) := by
+      calc x (k.val + 1) - x k.val = (m : ℝ)⁻¹ * ((m : ℝ) * (x (k.val + 1) - x k.val)) := by
             field_simp [hm_pos.ne']
         _ = (m : ℝ)⁻¹ * deriv φ₁ ξ := by rw [← hξ_eq]
     · rw [hwidth, div_eq_inv_mul] at hζ_eq
-      change deriv φ₂ ζ = (m : ℝ)⁻¹⁻¹ * (y (k.1 + 1) - y k.1) at hζ_eq
+      change deriv φ₂ ζ = (m : ℝ)⁻¹⁻¹ * (y (k.val + 1) - y k.val) at hζ_eq
       rw [inv_inv] at hζ_eq
-      calc y (k.1 + 1) - y k.1 = (m : ℝ)⁻¹ * ((m : ℝ) * (y (k.1 + 1) - y k.1)) := by
+      calc y (k.val + 1) - y k.val = (m : ℝ)⁻¹ * ((m : ℝ) * (y (k.val + 1) - y k.val)) := by
             field_simp [hm_pos.ne']
         _ = (m : ℝ)⁻¹ * deriv φ₂ ζ := by rw [← hζ_eq]
   let F : ℝ → ℝ := fun t ↦ Real.sqrt (ρ (φ t) * deriv φ₁ t * deriv φ₂ t)
@@ -247,51 +250,51 @@ theorem exists_admissible_riemann_boxes {ρ : ℝ × ℝ → ℝ} (hρ : IsCb1Po
     (((hρ.continuousOn.comp hc_path.continuous.continuousOn fun _ ht ↦
       hφ.mem_closedUnitSquare ht).mul hd₁_cont.continuousOn).mul hd₂_cont.continuousOn)
   have hk_err : ∀ k : Fin m,
-      (∫ t in (tpt k.1)..(tpt (k.1 + 1)), F t) -
-        Real.sqrt (c k * (x (k.1 + 1) - x k.1) * (y (k.1 + 1) - y k.1)) ≤
+      (∫ t in (tpt k.val)..(tpt (k.val + 1)), F t) -
+        Real.sqrt (c k * (x (k.val + 1) - x k.val) * (y (k.val + 1) - y k.val)) ≤
       (m : ℝ)⁻¹ * (η / 8) := fun k ↦ by
     obtain ⟨ξ, hξ_mem, ζ, hζ_mem, hdx, hdy⟩ := hmvt k
-    have hsub_icc : Icc (tpt k.1) (tpt (k.1 + 1)) ⊆ Icc 0 1 :=
-      Icc_subset_Icc (htpt_mem k.1 k.isLt.le).1 (htpt_mem (k.1 + 1) k.isLt).2
+    have hsub_icc : Icc (tpt k.val) (tpt (k.val + 1)) ⊆ Icc 0 1 :=
+      Icc_subset_Icc (htpt_mem k.val k.isLt.le).1 (htpt_mem (k.val + 1) k.isLt).2
     have hξ_icc : ξ ∈ Icc (0 : ℝ) 1 := hsub_icc (Ioo_subset_Icc_self hξ_mem)
     have hζ_icc : ζ ∈ Icc (0 : ℝ) 1 := hsub_icc (Ioo_subset_Icc_self hζ_mem)
-    have hak_icc : tpt k.1 ∈ Icc (0 : ℝ) 1 := htpt_mem k.1 k.isLt.le
-    have hbk_icc : tpt (k.1 + 1) ∈ Icc (0 : ℝ) 1 := htpt_mem (k.1 + 1) k.isLt
-    have hwidth : tpt (k.1 + 1) - tpt k.1 = (m : ℝ)⁻¹ := by
+    have hak_icc : tpt k.val ∈ Icc (0 : ℝ) 1 := htpt_mem k.val k.isLt.le
+    have hbk_icc : tpt (k.val + 1) ∈ Icc (0 : ℝ) 1 := htpt_mem (k.val + 1) k.isLt
+    have hwidth : tpt (k.val + 1) - tpt k.val = (m : ℝ)⁻¹ := by
       dsimp [tpt]; push_cast; field_simp [hm_pos.ne']; ring
-    have hdist_ab : dist (tpt (k.1 + 1)) (tpt k.1) < δ_m := by
+    have hdist_ab : dist (tpt (k.val + 1)) (tpt k.val) < δ_m := by
       rw [Real.dist_eq, hwidth, abs_of_pos (inv_pos.mpr hm_pos)]
       exact hm_inv_lt
-    have hck_mem : c k ≤ ρ (φ (tpt k.1)) := by
-      have hdist_nonneg : 0 ≤ (L_ρ : ℝ) * dist (φ (tpt (k.1 + 1))) (φ (tpt k.1)) :=
+    have hck_mem : c k ≤ ρ (φ (tpt k.val)) := by
+      have hdist_nonneg : 0 ≤ (L_ρ : ℝ) * dist (φ (tpt (k.val + 1))) (φ (tpt k.val)) :=
         mul_nonneg L_ρ.coe_nonneg dist_nonneg
       exact max_le (by linarith) (hρ.nonneg_on (hφ.mem_closedUnitSquare hak_icc))
     have hck_M : c k ≤ M_ρ := hck_mem.trans (hMρ _ (hφ.mem_closedUnitSquare hak_icc))
-    have hval_k : Real.sqrt (c k * (x (k.1 + 1) - x k.1) * (y (k.1 + 1) - y k.1)) =
+    have hval_k : Real.sqrt (c k * (x (k.val + 1) - x k.val) * (y (k.val + 1) - y k.val)) =
         (m : ℝ)⁻¹ * Real.sqrt (c k * deriv φ₁ ξ * deriv φ₂ ζ) := by
       rw [hdx, hdy, show c k * ((m : ℝ)⁻¹ * deriv φ₁ ξ) * ((m : ℝ)⁻¹ * deriv φ₂ ζ) =
           (m : ℝ)⁻¹ ^ 2 * (c k * deriv φ₁ ξ * deriv φ₂ ζ) by ring,
         Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (by positivity)]
-    have hpt_err : ∀ t ∈ Icc (tpt k.1) (tpt (k.1 + 1)),
+    have hpt_err : ∀ t ∈ Icc (tpt k.val) (tpt (k.val + 1)),
         F t ≤ Real.sqrt (c k * deriv φ₁ ξ * deriv φ₂ ζ) + η / 8 := fun t ht ↦ by
       have ht_icc : t ∈ Icc (0 : ℝ) 1 := hsub_icc ht
-      have hdist_ta : dist t (tpt k.1) < δ_m := by
+      have hdist_ta : dist t (tpt k.val) < δ_m := by
         rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr ht.1)]
         exact (sub_le_sub_right ht.2 _).trans_lt (hwidth ▸ hm_inv_lt)
       have hdist_tξ : dist t ξ < δ_m := by
         rw [Real.dist_eq]
-        have habs : |t - ξ| ≤ tpt (k.1 + 1) - tpt k.1 := by
+        have habs : |t - ξ| ≤ tpt (k.val + 1) - tpt k.val := by
           rw [abs_le]; constructor <;> linarith [ht.1, ht.2, hξ_mem.1, hξ_mem.2]
         exact habs.trans_lt (hwidth ▸ hm_inv_lt)
       have hdist_tζ : dist t ζ < δ_m := by
         rw [Real.dist_eq]
-        have habs : |t - ζ| ≤ tpt (k.1 + 1) - tpt k.1 := by
+        have habs : |t - ζ| ≤ tpt (k.val + 1) - tpt k.val := by
           rw [abs_le]; constructor <;> linarith [ht.1, ht.2, hζ_mem.1, hζ_mem.2]
         exact habs.trans_lt (hwidth ▸ hm_inv_lt)
-      have hφ_ta : dist (φ t) (φ (tpt k.1)) < δ_p / (2 * ((L_ρ : ℝ) + 1)) :=
-        hφ_close t ht_icc (tpt k.1) hak_icc (hdist_ta.trans_le (min_le_left _ _))
-      have hφ_ba : dist (φ (tpt (k.1 + 1))) (φ (tpt k.1)) < δ_p / (2 * ((L_ρ : ℝ) + 1)) :=
-        hφ_close (tpt (k.1 + 1)) hbk_icc (tpt k.1) hak_icc (hdist_ab.trans_le (min_le_left _ _))
+      have hφ_ta : dist (φ t) (φ (tpt k.val)) < δ_p / (2 * ((L_ρ : ℝ) + 1)) :=
+        hφ_close t ht_icc (tpt k.val) hak_icc (hdist_ta.trans_le (min_le_left _ _))
+      have hφ_ba : dist (φ (tpt (k.val + 1))) (φ (tpt k.val)) < δ_p / (2 * ((L_ρ : ℝ) + 1)) :=
+        hφ_close (tpt (k.val + 1)) hbk_icc (tpt k.val) hak_icc (hdist_ab.trans_le (min_le_left _ _))
       have hd₁_tξ : |deriv φ₁ t - deriv φ₁ ξ| < δ_p := by
         simpa [Real.dist_eq] using hd₁_close t ht_icc ξ hξ_icc
           (hdist_tξ.trans_le ((min_le_right _ _).trans (min_le_left _ _)))
@@ -300,31 +303,32 @@ theorem exists_admissible_riemann_boxes {ρ : ℝ × ℝ → ℝ} (hρ : IsCb1Po
           (hdist_tζ.trans_le ((min_le_right _ _).trans (min_le_right _ _)))
       have hρ_t_nonneg : 0 ≤ ρ (φ t) := hρ.nonneg_on (hφ.mem_closedUnitSquare ht_icc)
       have hρ_close : |ρ (φ t) - c k| < δ_p := by
-        have h1 : |ρ (φ t) - (ρ (φ (tpt k.1)) -
-            (L_ρ : ℝ) * dist (φ (tpt (k.1 + 1))) (φ (tpt k.1)))| ≤
-            |ρ (φ t) - ρ (φ (tpt k.1))| + (L_ρ : ℝ) * dist (φ (tpt (k.1 + 1))) (φ (tpt k.1)) := by
-          rw [show ρ (φ t) - (ρ (φ (tpt k.1)) -
-              (L_ρ : ℝ) * dist (φ (tpt (k.1 + 1))) (φ (tpt k.1))) =
-              (ρ (φ t) - ρ (φ (tpt k.1))) +
-                (L_ρ : ℝ) * dist (φ (tpt (k.1 + 1))) (φ (tpt k.1)) by ring]
+        have h1 : |ρ (φ t) - (ρ (φ (tpt k.val)) -
+            (L_ρ : ℝ) * dist (φ (tpt (k.val + 1))) (φ (tpt k.val)))| ≤
+            |ρ (φ t) - ρ (φ (tpt k.val))| + (L_ρ : ℝ) * dist (φ (tpt (k.val +
+                1))) (φ (tpt k.val)) := by
+          rw [show ρ (φ t) - (ρ (φ (tpt k.val)) -
+              (L_ρ : ℝ) * dist (φ (tpt (k.val + 1))) (φ (tpt k.val))) =
+              (ρ (φ t) - ρ (φ (tpt k.val))) +
+                (L_ρ : ℝ) * dist (φ (tpt (k.val + 1))) (φ (tpt k.val)) by ring]
           exact (abs_add_le _ _).trans (by
             rw [abs_of_nonneg (mul_nonneg L_ρ.coe_nonneg dist_nonneg)])
         have h2 := hLip.dist_le_mul (φ t) (hφ.mem_closedUnitSquare ht_icc)
-          (φ (tpt k.1)) (hφ.mem_closedUnitSquare hak_icc)
+          (φ (tpt k.val)) (hφ.mem_closedUnitSquare hak_icc)
         rw [Real.dist_eq] at h2
-        have h4 : |c k - ρ (φ t)| ≤ |(ρ (φ (tpt k.1)) -
-            (L_ρ : ℝ) * dist (φ (tpt (k.1 + 1))) (φ (tpt k.1))) - ρ (φ t)| :=
+        have h4 : |c k - ρ (φ t)| ≤ |(ρ (φ (tpt k.val)) -
+            (L_ρ : ℝ) * dist (φ (tpt (k.val + 1))) (φ (tpt k.val))) - ρ (φ t)| :=
           max_sub_nonneg_abs_le hρ_t_nonneg
         rw [abs_sub_comm (ρ (φ t)) (c k)]
-        rw [abs_sub_comm (ρ (φ (tpt k.1)) - _) (ρ (φ t))] at h4
-        have h5 : (L_ρ : ℝ) * dist (φ t) (φ (tpt k.1)) +
-            (L_ρ : ℝ) * dist (φ (tpt (k.1 + 1))) (φ (tpt k.1)) < δ_p := by
-          calc (L_ρ : ℝ) * dist (φ t) (φ (tpt k.1)) +
-                (L_ρ : ℝ) * dist (φ (tpt (k.1 + 1))) (φ (tpt k.1))
-              ≤ ((L_ρ : ℝ) + 1) * (dist (φ t) (φ (tpt k.1)) +
-                  dist (φ (tpt (k.1 + 1))) (φ (tpt k.1))) := by
-                nlinarith [dist_nonneg (x := φ t) (y := φ (tpt k.1)),
-                  dist_nonneg (x := φ (tpt (k.1 + 1))) (y := φ (tpt k.1))]
+        rw [abs_sub_comm (ρ (φ (tpt k.val)) - _) (ρ (φ t))] at h4
+        have h5 : (L_ρ : ℝ) * dist (φ t) (φ (tpt k.val)) +
+            (L_ρ : ℝ) * dist (φ (tpt (k.val + 1))) (φ (tpt k.val)) < δ_p := by
+          calc (L_ρ : ℝ) * dist (φ t) (φ (tpt k.val)) +
+                (L_ρ : ℝ) * dist (φ (tpt (k.val + 1))) (φ (tpt k.val))
+              ≤ ((L_ρ : ℝ) + 1) * (dist (φ t) (φ (tpt k.val)) +
+                  dist (φ (tpt (k.val + 1))) (φ (tpt k.val))) := by
+                nlinarith [dist_nonneg (x := φ t) (y := φ (tpt k.val)),
+                  dist_nonneg (x := φ (tpt (k.val + 1))) (y := φ (tpt k.val))]
             _ < ((L_ρ : ℝ) + 1) * (δ_p / (2 * ((L_ρ : ℝ) + 1)) +
                   δ_p / (2 * ((L_ρ : ℝ) + 1))) := by
                 exact mul_lt_mul_of_pos_left (add_lt_add hφ_ta hφ_ba) (by positivity)
@@ -373,18 +377,19 @@ theorem exists_admissible_riemann_boxes {ρ : ℝ × ℝ → ℝ} (hρ : IsCb1Po
       have hsq_close := hsqrt_close _ hu_mem _ hv_mem (by simpa [Real.dist_eq] using hprod_close)
       rw [Real.dist_eq] at hsq_close
       linarith [(abs_lt.mp hsq_close).2]
-    have hle_ab : tpt k.1 ≤ tpt (k.1 + 1) :=
-      div_le_div_of_nonneg_right (by exact_mod_cast Nat.le_succ k.1) hm_pos.le
-    have hF_int : IntervalIntegrable F volume (tpt k.1) (tpt (k.1 + 1)) :=
+    have hle_ab : tpt k.val ≤ tpt (k.val + 1) :=
+      div_le_div_of_nonneg_right (by exact_mod_cast Nat.le_succ k.val) hm_pos.le
+    have hF_int : IntervalIntegrable F volume (tpt k.val) (tpt (k.val + 1)) :=
       (hF_cont.mono hsub_icc).intervalIntegrable_of_Icc hle_ab
-    have hint_le : ∫ t in (tpt k.1)..(tpt (k.1 + 1)), F t ≤
-        ∫ _ in (tpt k.1)..(tpt (k.1 + 1)),
+    have hint_le : ∫ t in (tpt k.val)..(tpt (k.val + 1)), F t ≤
+        ∫ _ in (tpt k.val)..(tpt (k.val + 1)),
           (Real.sqrt (c k * deriv φ₁ ξ * deriv φ₂ ζ) + η / 8) :=
       intervalIntegral.integral_mono_on hle_ab hF_int intervalIntegrable_const hpt_err
     rw [intervalIntegral.integral_const, hwidth, smul_eq_mul, mul_add] at hint_le
     rw [hval_k]
     linarith
-  have hsum_int : ∑ k : Fin m, ∫ t in (tpt k.1)..(tpt (k.1 + 1)), F t = ∫ t in (0 : ℝ)..1, F t := by
+  have hsum_int : ∑ k : Fin m, ∫ t in (tpt k.val)..(tpt (k.val + 1)), F t =
+      ∫ t in (0 : ℝ)..1, F t := by
     rw [Fin.sum_univ_eq_sum_range (fun k ↦ ∫ t in (tpt k)..(tpt (k + 1)), F t)]
     have hsum := intervalIntegral.sum_integral_adjacent_intervals (a := tpt) (n := m)
       (f := F) (μ := volume) fun k hk ↦ by
@@ -395,7 +400,8 @@ theorem exists_admissible_riemann_boxes {ρ : ℝ × ℝ → ℝ} (hρ : IsCb1Po
         exact (hF_cont.mono hsub).intervalIntegrable_of_Icc hle_ab
     simpa [tpt, div_self hm_pos.ne'] using hsum
   have hsum_le : (∫ t in (0 : ℝ)..1, F t) -
-      ∑ k : Fin m, Real.sqrt (c k * (x (k.1 + 1) - x k.1) * (y (k.1 + 1) - y k.1)) ≤ η / 8 := by
+      ∑ k : Fin m, Real.sqrt (c k * (x (k.val + 1) - x k.val) * (y (k.val + 1) - y k.val)) ≤
+          η / 8 := by
     have hs := Finset.sum_le_sum (s := (Finset.univ : Finset (Fin m))) fun k _ ↦ hk_err k
     rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
       nsmul_eq_mul, hsum_int] at hs
@@ -404,7 +410,7 @@ theorem exists_admissible_riemann_boxes {ρ : ℝ × ℝ → ℝ} (hρ : IsCb1Po
   refine ⟨m, x, y, c, hm1, hx0, hx1, hy0, hy1, hxy_mono, hc_nonneg, hc_le, ?_⟩
   rw [← Finset.mul_sum]
   change variationalSquareLISConst ρ - η <
-    2 * ∑ k : Fin m, Real.sqrt (c k * (x (k.1 + 1) - x k.1) * (y (k.1 + 1) - y k.1))
+    2 * ∑ k : Fin m, Real.sqrt (c k * (x (k.val + 1) - x k.val) * (y (k.val + 1) - y k.val))
   have h2int : variationalSquareLISConst ρ - η / 2 < 2 * ∫ t in (0 : ℝ)..1, F t := hφ_gt
   linarith
 

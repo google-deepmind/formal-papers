@@ -50,6 +50,12 @@ $[-R, R] \times [-\pi/2, \pi/2]$ with Lerch's Laplace uniqueness theorem.
   $t^{\alpha - 1} |E_{\alpha, \alpha}(-t^\alpha)|$ for each $0 < \alpha \le 2$.
 - `Real.exists_bound_rpow_mul_abs_mittagLeffler_self`: bound uniform in $t \ge 0$ on
   $t^{\alpha - 1} |E_{\alpha, \alpha}(-t^\alpha)|$ for each $1 \le \alpha \le 2$.
+
+## References
+
+* Uyen Le, Dmitry E. Pelinovsky, *Green's function for the fractional KdV equation on the
+  periodic domain via Mittag-Leffler's function*, arXiv:2101.02269 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

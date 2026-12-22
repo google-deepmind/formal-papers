@@ -2,8 +2,6 @@ module
 
 public import PaperLib.InformationTheory.ChannelCapacity.CausalStateFactorization
 
-import CslibFrontier.Tactic.ENNRealToReal
-import CslibFrontier.Tactic.PMFSwap
 import Mathlib.Data.Fintype.EquivFin
 import TauCeti.Probability.ProbabilityMassFunction.Finite
 
@@ -192,10 +190,10 @@ private lemma causal_slot_cond_eq {Ω S U X Y : Type*} [Fintype S] [Fintype U] [
     condEntropyRVBits_eq_of_map h3, ← condMutualInfoRVBits_def]
 
 private def prefixFin {α : Type*} {n : ℕ} (r : ℕ) (hr : r ≤ n) (x : Fin n → α) : Fin r → α :=
-  fun j ↦ x ⟨j.1, j.2.trans_le hr⟩
+  fun j ↦ x ⟨j.val, j.isLt.trans_le hr⟩
 
 private lemma snoc_prefixFin_eq_statePrefix {S : Type*} {n : ℕ} (t : Fin n) (s : Fin n → S) :
-    Fin.snoc (prefixFin t.1 t.2.le s) (s t) = statePrefix t s := by
+    Fin.snoc (prefixFin t.val t.isLt.le s) (s t) = statePrefix t s := by
   ext j
   refine Fin.lastCases ?_ (fun i ↦ ?_) j <;>
     simp [Fin.snoc_last, Fin.snoc_castSucc, statePrefix_def, prefixFin]
@@ -218,25 +216,25 @@ private lemma map_pi_eval {n : ℕ} {α : Fin n → Type*} (P : ∀ j, PMF (α j
     · rfl
 
 private lemma map_pi_prefix_eval {n : ℕ} {α : Type*} (P : Fin n → PMF α) (t : Fin n) :
-    (PMF.pi P).map (fun y ↦ (prefixFin t.1 t.2.le y, y t)) =
-      (PMF.pi (fun j : Fin t.1 ↦ P ⟨j.1, j.2.trans t.2⟩)).bind fun yp ↦
+    (PMF.pi P).map (fun y ↦ (prefixFin t.val t.isLt.le y, y t)) =
+      (PMF.pi (fun j : Fin t.val ↦ P ⟨j.val, j.isLt.trans t.isLt⟩)).bind fun yp ↦
         (P t).map fun yt ↦ (yp, yt) := by
   classical
-  let e : Fin t.1 ⊕ Unit → Fin n := Sum.elim (fun j ↦ ⟨j.1, j.2.trans t.2⟩) (fun _ ↦ t)
+  let e : Fin t.val ⊕ Unit → Fin n := Sum.elim (fun j ↦ ⟨j.val, j.isLt.trans t.isLt⟩) (fun _ ↦ t)
   have he : Function.Injective e := by
     intro a b hab
     rcases a with j₁ | ⟨⟨⟩⟩ <;> rcases b with j₂ | ⟨⟨⟩⟩
     · exact congrArg Sum.inl (Fin.ext (congrArg (Fin.val : Fin n → ℕ) hab))
-    · exact absurd (congrArg (Fin.val : Fin n → ℕ) hab) (Nat.ne_of_lt j₁.2)
-    · exact absurd (congrArg (Fin.val : Fin n → ℕ) hab).symm (Nat.ne_of_lt j₂.2)
+    · exact absurd (congrArg (Fin.val : Fin n → ℕ) hab) (Nat.ne_of_lt j₁.isLt)
+    · exact absurd (congrArg (Fin.val : Fin n → ℕ) hab).symm (Nat.ne_of_lt j₂.isLt)
     · rfl
-  let eqv : (Fin t.1 ⊕ Unit → α) ≃ (Fin t.1 → α) × α :=
+  let eqv : (Fin t.val ⊕ Unit → α) ≃ (Fin t.val → α) × α :=
     { toFun := fun w ↦ (fun j ↦ w (Sum.inl j), w (Sum.inr ())),
       invFun := fun p ↦ Sum.elim p.1 (fun _ ↦ p.2),
       left_inv := fun w ↦ funext fun x ↦ by rcases x with j | ⟨⟨⟩⟩ <;> rfl,
       right_inv := fun ⟨_, _⟩ ↦ rfl }
-  rw [show (fun y : Fin n → α ↦ (prefixFin t.1 t.2.le y, y t)) =
-      eqv ∘ (fun y (i : Fin t.1 ⊕ Unit) ↦ y (e i)) from rfl,
+  rw [show (fun y : Fin n → α ↦ (prefixFin t.val t.isLt.le y, y t)) =
+      eqv ∘ (fun y (i : Fin t.val ⊕ Unit) ↦ y (e i)) from rfl,
     ← PMF.map_comp, PMF.map_pi_comp_injective P he]
   ext ⟨yp, yt⟩
   rw [PMF.map_apply, tsum_eq_single (eqv.symm (yp, yt))]
@@ -266,24 +264,24 @@ private def prefixSY {S Y : Type*} {n M K : ℕ} (r : ℕ) (hr : r ≤ n)
 private lemma map_blockFullPMF_step_eq {S X Y : Type*} {n M K : ℕ}
     (pS : PMF S) (pY : X → S → PMF Y) (hM : 0 < M)
     (C : CausalStateBlockCode S X Y n M K) (t : Fin n) :
-    (C.blockFullPMF pS pY hM).map (fun z ↦ (prefixSY t.1 t.2.le z, z.2.2.1 t, z.2.2.2 t)) =
-      ((C.blockFullPMF pS pY hM).map (prefixSY t.1 t.2.le)).bind fun q ↦
+    (C.blockFullPMF pS pY hM).map (fun z ↦ (prefixSY t.val t.isLt.le z, z.2.2.1 t, z.2.2.2 t)) =
+      ((C.blockFullPMF pS pY hM).map (prefixSY t.val t.isLt.le)).bind fun q ↦
         pS.bind fun st ↦ (pY (C.encoder t q.1 q.2.1 (Fin.snoc q.2.2.1 st)) st).map fun yt ↦
           (q, st, yt) := by
   have _ : Nonempty (Fin M) := Fin.pos_iff_nonempty.mp hM
   let P := C.blockFullPMF pS pY hM
-  let prefixLaw : PMF (Fin M × Fin K × (Fin t.1 → S) × (Fin t.1 → Y)) :=
+  let prefixLaw : PMF (Fin M × Fin K × (Fin t.val → S) × (Fin t.val → Y)) :=
     (PMF.uniformFintype (Fin M)).bind fun m ↦ C.pK.bind fun k ↦
-      (PMF.pi fun _ : Fin t.1 ↦ pS).bind fun sp ↦
-        (PMF.pi fun j : Fin t.1 ↦ pY (C.encoder ⟨j.1, j.2.trans t.2⟩ m k
-          (fun l : Fin (j.1 + 1) ↦ sp ⟨l.1, Nat.lt_of_lt_of_le l.2 j.2⟩)) (sp j)).map
+      (PMF.pi fun _ : Fin t.val ↦ pS).bind fun sp ↦
+        (PMF.pi fun j : Fin t.val ↦ pY (C.encoder ⟨j.val, j.isLt.trans t.isLt⟩ m k
+          (fun l : Fin (j.val + 1) ↦ sp ⟨l.val, Nat.lt_of_lt_of_le l.isLt j.isLt⟩)) (sp j)).map
             fun yp ↦ (m, k, sp, yp)
-  have hstep : P.map (fun z ↦ (prefixSY t.1 t.2.le z, z.2.2.1 t, z.2.2.2 t)) =
+  have hstep : P.map (fun z ↦ (prefixSY t.val t.isLt.le z, z.2.2.1 t, z.2.2.2 t)) =
       prefixLaw.bind fun q ↦ pS.bind fun st ↦
         (pY (C.encoder t q.1 q.2.1 (Fin.snoc q.2.2.1 st)) st).map fun yt ↦ (q, st, yt) := by
     simp only [P, prefixLaw, CausalStateBlockCode.blockFullPMF_def, PMF.map_bind, PMF.bind_bind,
       PMF.bind_map, Function.comp_def]
-    pmf_swap with m k
+    congr 1; funext m; congr 1; funext k
     have hs : (fun s : Fin n → S ↦
         ((PMF.pi fun j : Fin n ↦ pY (C.encoder j m k (statePrefix j s)) (s j)).map
           fun y ↦ (m, k, s, y)).map
@@ -314,12 +312,12 @@ private lemma map_blockFullPMF_step_eq {S X Y : Type*} {n M K : ℕ}
       rw [hpref]; congr 1; funext yp; rw [PMF.map_comp]; rfl
     rw [hs, ← PMF.bind_map, map_pi_prefix_eval]
     simp only [PMF.bind_bind, PMF.bind_map, Function.comp_def]
-    pmf_swap
-  have hpref : P.map (prefixSY t.1 t.2.le) = prefixLaw := by
-    rw [show prefixSY t.1 t.2.le =
-        Prod.fst ∘ (fun z ↦ (prefixSY t.1 t.2.le z, z.2.2.1 t, z.2.2.2 t)) from rfl,
+    congr 1; funext sp; exact PMF.bind_comm _ _ _
+  have hpref : P.map (prefixSY t.val t.isLt.le) = prefixLaw := by
+    rw [show prefixSY t.val t.isLt.le =
+        Prod.fst ∘ (fun z ↦ (prefixSY t.val t.isLt.le z, z.2.2.1 t, z.2.2.2 t)) from rfl,
       ← PMF.map_comp, hstep, PMF.map_bind]
-    have hq : (fun q : Fin M × Fin K × (Fin t.1 → S) × (Fin t.1 → Y) ↦
+    have hq : (fun q : Fin M × Fin K × (Fin t.val → S) × (Fin t.val → Y) ↦
         (pS.bind fun st ↦ (pY (C.encoder t q.1 q.2.1 (Fin.snoc q.2.2.1 st)) st).map fun yt ↦
           (q, st, yt)).map Prod.fst) = PMF.pure := funext fun q ↦ by
       rw [PMF.map_bind]
@@ -354,8 +352,12 @@ private lemma condEntropyRVBits_comp_eq_of_channel {Ω α β γ : Type*}
   congr 1
   have hmap : ∀ c : γ, ((P.map (g ∘ B)) c).toReal =
       ∑ b : β, if c = g b then ((P.map B) b).toReal else 0 := fun c ↦ by
-    rw [← PMF.map_comp, PMF.map_apply, tsum_fintype_uncond]
-    ennreal_to_real
+    rw [← PMF.map_comp, PMF.map_apply, tsum_fintype_uncond,
+      ENNReal.toReal_sum (fun b _ ↦ by
+        split_ifs
+        · exact PMF.apply_ne_top _ _
+        · exact ENNReal.zero_ne_top)]
+    refine Finset.sum_congr rfl fun b _ ↦ by split_ifs <;> simp
   simp_rw [hmap, Finset.sum_mul]; rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun b _ ↦ ?_
   rw [Finset.sum_eq_single (g b)]
@@ -377,7 +379,7 @@ private lemma blockCode_msg_rate_le_sum_slots
     (hcond : ∀ t : Fin n,
       condEntropyRVBits (C.blockFullPMF pS pY hM) (fun z ↦ z.2.2.2 t) (proj t) ≤
         condEntropyRVBits (C.blockFullPMF pS pY hM) (fun z ↦ z.2.2.2 t)
-          (fun z ↦ (z.1, fun j : Fin t.1 ↦ z.2.2.2 ⟨j.1, j.2.trans t.2⟩))) :
+          (fun z ↦ (z.1, fun j : Fin t.val ↦ z.2.2.2 ⟨j.val, j.isLt.trans t.isLt⟩))) :
     (1 - C.blockAvgError pS pY hM) * Real.logb 2 M / (n : ℝ) ≤
       causalMessageMutualInfoBits pS (qT.bind fun t ↦ (pU_t t).map (Sigma.mk t))
           (fun u s ↦ pX_t u.1 u.2 s) pY +
@@ -392,7 +394,7 @@ private lemma blockCode_msg_rate_le_sum_slots
       ← Finset.sum_sub_distrib]
     refine Finset.sum_le_sum fun t _ ↦ ?_
     have h1 := condEntropyRVBits_le_entropyRVBits P (fun z ↦ z.2.2.2 t)
-      (fun ω (j : Fin t.1) ↦ ω.2.2.2 ⟨j.1, j.2.trans t.2⟩)
+      (fun ω (j : Fin t.val) ↦ ω.2.2.2 ⟨j.val, j.isLt.trans t.isLt⟩)
     linarith [hslot t, hcond t]
   have hfano := C.one_sub_blockAvgError_mul_logb_le pS pY hM
   have hts := sum_mul_causalMessageMutualInfoBits_le_sigma pS qT pU_t pX_t pY
@@ -408,16 +410,16 @@ private lemma causalAmp_slot_joint {S X Y : Type*}
     {n M K : ℕ} (hM : 0 < M) (pS : PMF S) (pY : X → S → PMF Y)
     (C : CausalStateBlockCode S X Y n M K) (t : Fin n) :
     (C.blockFullPMF pS pY hM).map (fun z ↦
-        (z.2.2.1 t, (z.1, z.2.1, prefixFin t.1 t.2.le z.2.2.1),
+        (z.2.2.1 t, (z.1, z.2.1, prefixFin t.val t.isLt.le z.2.2.1),
           C.encoder t z.1 z.2.1 (statePrefix t z.2.2.1), z.2.2.2 t)) =
       causalStateJointPMF pS
         ((@PMF.uniformFintype (Fin M) _ (Fin.pos_iff_nonempty.mp hM)).bind fun m ↦
-          C.pK.bind fun k ↦ (PMF.pi fun _ : Fin t.1 ↦ pS).map fun sp ↦ (m, k, sp))
+          C.pK.bind fun k ↦ (PMF.pi fun _ : Fin t.val ↦ pS).map fun sp ↦ (m, k, sp))
         (fun u s ↦ PMF.pure (C.encoder t u.1 u.2.1 (Fin.snoc u.2.2 s))) pY := by
   have _ : Nonempty (Fin M) := Fin.pos_iff_nonempty.mp hM
   simp only [CausalStateBlockCode.blockFullPMF_def, causalStateJointPMF_def, PMF.map_bind,
     PMF.bind_bind, PMF.bind_map, PMF.pure_bind, Function.comp_def]
-  pmf_swap with m k
+  rw [PMF.bind_comm pS]; congr 1; funext m; rw [PMF.bind_comm pS]; congr 1; funext k
   have hs : (fun s : Fin n → S ↦
       ((PMF.pi fun j : Fin n ↦ pY (C.encoder j m k (statePrefix j s)) (s j)).map
         fun y ↦ (m, k, s, y)).map
@@ -437,7 +439,7 @@ private lemma causalAmp_slot_joint {S X Y : Type*}
       ← PMF.map_comp, map_pi_eval, ← snoc_prefixFin_eq_statePrefix t s]; rfl
   rw [hs, ← PMF.bind_map, map_pi_prefix_eval]
   simp only [PMF.bind_bind, PMF.bind_map, Function.comp_def]
-  pmf_swap
+  rw [PMF.bind_comm]
 
 /-- Single-letterization converse for **causal-state amplification** (Kim--Sutivong--Cover, 2008):
 every operational `(n, M, K)` causal-state block code (`0 < n`, `0 < M`) satisfying a slotwise
@@ -451,7 +453,7 @@ theorem exists_timeShared_causalAmp_of_blockCode
     {n M K : ℕ} (hn : 0 < n) (hM : 0 < M)
     (pS : PMF S) (pY : X → S → PMF Y) (C : CausalStateBlockCode S X Y n M K)
     (P_in : S → X → Prop)
-    (hP : ∀ t m k h, P_in (h ⟨t.1, Nat.lt_succ_self _⟩) (C.encoder t m k h)) :
+    (hP : ∀ t m k h, P_in (h ⟨t.val, Nat.lt_succ_self _⟩) (C.encoder t m k h)) :
     ∃ (U : Type _) (_ : Fintype U) (pU : PMF U) (pX : U → S → PMF X),
       (C.IsDeterministic → IsDetCausalEncoder pX) ∧
       (∀ u s x, pX u s x ≠ 0 → P_in s x) ∧
@@ -465,10 +467,10 @@ theorem exists_timeShared_causalAmp_of_blockCode
   have _ : Nonempty (Fin n) := Fin.pos_iff_nonempty.mp hn
   have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr hn
   let P := C.blockFullPMF pS pY hM
-  let U_t : Fin n → Type _ := fun t ↦ Fin M × Fin K × (Fin t.1 → S)
+  let U_t : Fin n → Type _ := fun t ↦ Fin M × Fin K × (Fin t.val → S)
   let pU_t : ∀ t, PMF (U_t t) := fun t ↦
     (PMF.uniformFintype (Fin M)).bind fun m ↦
-      C.pK.bind fun k ↦ (PMF.pi fun _ : Fin t.1 ↦ pS).map fun sp ↦ (m, k, sp)
+      C.pK.bind fun k ↦ (PMF.pi fun _ : Fin t.val ↦ pS).map fun sp ↦ (m, k, sp)
   let pX_t : ∀ t, U_t t → S → PMF X := fun t u s ↦
     PMF.pure (C.encoder t u.1 u.2.1 (Fin.snoc u.2.2 s))
   let U₀ := Σ t : Fin n, U_t t
@@ -489,20 +491,21 @@ theorem exists_timeShared_causalAmp_of_blockCode
     subst hx
     have hP' := hP (eFin.symm u).1 (eFin.symm u).2.1 (eFin.symm u).2.2.1
       (Fin.snoc (eFin.symm u).2.2.2 s)
-    rwa [show (⟨(eFin.symm u).1.1, Nat.lt_succ_self _⟩ : Fin ((eFin.symm u).1.1 + 1)) =
+    rwa [show (⟨(eFin.symm u).1.val, Nat.lt_succ_self _⟩ : Fin ((eFin.symm u).1.val + 1)) =
       Fin.last _ from rfl, Fin.snoc_last] at hP'
   have hslot_joint := fun t ↦ causalAmp_slot_joint hM pS pY C t
   let projAmp : ∀ t : Fin n, Fin M × Fin K × (Fin n → S) × (Fin n → Y) → U_t t :=
-    fun t z ↦ (z.1, z.2.1, prefixFin t.1 t.2.le z.2.2.1)
+    fun t z ↦ (z.1, z.2.1, prefixFin t.val t.isLt.le z.2.2.1)
   have hAmp_B : ∀ t : Fin n,
-      P.map (fun z ↦ (z.2.2.2 t, (projAmp t z, prefixFin t.1 t.2.le z.2.2.2))) =
-        (P.map fun z ↦ (projAmp t z, prefixFin t.1 t.2.le z.2.2.2)).bind fun q ↦
+      P.map (fun z ↦ (z.2.2.2 t, (projAmp t z, prefixFin t.val t.isLt.le z.2.2.2))) =
+        (P.map fun z ↦ (projAmp t z, prefixFin t.val t.isLt.le z.2.2.2)).bind fun q ↦
           (causalStateEffChannel pS (pX_t t) pY q.1).map fun yt ↦ (yt, q) := fun t ↦ by
-    have hstep := congrArg (PMF.map fun w : (Fin M × Fin K × (Fin t.1 → S) × (Fin t.1 → Y)) ×
+    have hstep := congrArg (PMF.map fun w : (Fin M × Fin K × (Fin t.val → S) × (Fin t.val → Y)) ×
         S × Y ↦ (w.2.2, ((w.1.1, w.1.2.1, w.1.2.2.1), w.1.2.2.2)))
       (map_blockFullPMF_step_eq pS pY hM C t)
     rw [PMF.map_comp] at hstep
-    change P.map (fun z ↦ (z.2.2.2 t, (projAmp t z, prefixFin t.1 t.2.le z.2.2.2))) = _ at hstep
+    change P.map (fun z ↦ (z.2.2.2 t, (projAmp t z, prefixFin t.val t.isLt.le z.2.2.2))) =
+      _ at hstep
     rw [hstep, show (fun z ↦ (projAmp t z, prefixFin t.val t.isLt.le z.snd.snd.snd)) =
         (fun q : Fin M × Fin K × (Fin t.val → S) × (Fin t.val → Y) ↦
           ((q.fst, q.snd.fst, q.snd.snd.fst), q.snd.snd.snd)) ∘
@@ -518,14 +521,14 @@ theorem exists_timeShared_causalAmp_of_blockCode
   have hmsg_cond : ∀ t : Fin n,
       condEntropyRVBits P (fun z ↦ z.2.2.2 t) (projAmp t) ≤
         condEntropyRVBits P (fun z ↦ z.2.2.2 t)
-          (fun z ↦ (z.1, fun j : Fin t.1 ↦ z.2.2.2 ⟨j.1, j.2.trans t.2⟩)) := fun t ↦ by
+          (fun z ↦ (z.1, fun j : Fin t.val ↦ z.2.2.2 ⟨j.val, j.isLt.trans t.isLt⟩)) := fun t ↦ by
     have hcomp := condEntropyRVBits_comp_eq_of_channel P (fun z ↦ z.2.2.2 t)
-      (fun z ↦ (projAmp t z, prefixFin t.1 t.2.le z.2.2.2)) Prod.fst
+      (fun z ↦ (projAmp t z, prefixFin t.val t.isLt.le z.2.2.2)) Prod.fst
       (causalStateEffChannel pS (pX_t t) pY) (hAmp_B t)
     change condEntropyRVBits P (fun z ↦ z.2.2.2 t) (projAmp t) = _ at hcomp
     rw [hcomp]
     exact condEntropyRVBits_le_comp_right P (fun z ↦ z.2.2.2 t)
-      (fun z ↦ (projAmp t z, prefixFin t.1 t.2.le z.2.2.2)) (fun w ↦ (w.1.1, w.2))
+      (fun z ↦ (projAmp t z, prefixFin t.val t.isLt.le z.2.2.2)) (fun w ↦ (w.1.1, w.2))
   have hind_MS : condEntropyRVBits P Prod.fst (fun z ↦ z.2.2.1) = entropyRVBits P Prod.fst := by
     rw [condEntropyRVBits_eq_entropyRVBits_iff]; intro m s
     have hms : P.map (fun z ↦ (z.1, z.2.2.1)) =
@@ -577,36 +580,37 @@ theorem exists_timeShared_causalAmp_of_blockCode
           (fun z ↦ (C.encoder t z.1 z.2.1 (statePrefix t z.2.2.1), z.2.2.1 t)) =
         condEntropyRVBits P (fun z ↦ z.2.2.2 t)
           (fun z ↦ ((z.1, z.2.1, z.2.2.1),
-            fun j : Fin t.1 ↦ z.2.2.2 ⟨j.1, j.2.trans t.2⟩)) := fun t ↦ by
+            fun j : Fin t.val ↦ z.2.2.2 ⟨j.val, j.isLt.trans t.isLt⟩)) := fun t ↦ by
     let Zf : Fin M × Fin K × (Fin n → S) × (Fin n → Y) →
-        (Fin M × Fin K × (Fin n → S)) × (Fin t.1 → Y) :=
-      fun z ↦ ((z.1, z.2.1, z.2.2.1), prefixFin t.1 t.2.le z.2.2.2)
-    let g : (Fin M × Fin K × (Fin n → S)) × (Fin t.1 → Y) → X × S :=
+        (Fin M × Fin K × (Fin n → S)) × (Fin t.val → Y) :=
+      fun z ↦ ((z.1, z.2.1, z.2.2.1), prefixFin t.val t.isLt.le z.2.2.2)
+    let g : (Fin M × Fin K × (Fin n → S)) × (Fin t.val → Y) → X × S :=
       fun w ↦ (C.encoder t w.1.1 w.1.2.1 (statePrefix t w.1.2.2), w.1.2.2 t)
     have hB : P.map (fun z ↦ (z.2.2.2 t, Zf z)) =
         (P.map Zf).bind fun w ↦ (pY (g w).1 (g w).2).map fun yt ↦ (yt, w) := by
       simp only [P, CausalStateBlockCode.blockFullPMF_def, PMF.map_bind, PMF.bind_bind]
-      pmf_swap with m k s
+      congr 1; funext m; congr 1; funext k; congr 1; funext s
       rw [PMF.map_comp, PMF.map_comp]
       have hLHS : (PMF.pi fun j : Fin n ↦ pY (C.encoder j m k (statePrefix j s)) (s j)).map
             ((fun z ↦ (z.2.2.2 t, Zf z)) ∘ (fun y ↦ (m, k, s, y))) =
           ((PMF.pi fun j : Fin n ↦ pY (C.encoder j m k (statePrefix j s)) (s j)).map
-            (fun y ↦ (prefixFin t.1 t.2.le y, y t))).map fun p ↦ (p.2, ((m, k, s), p.1)) := by
+            (fun y ↦ (prefixFin t.val t.isLt.le y, y t))).map fun p ↦ (p.2, ((m, k, s), p.1)) := by
         rw [PMF.map_comp]; rfl
       have hRHS : ((PMF.pi fun j : Fin n ↦ pY (C.encoder j m k (statePrefix j s)) (s j)).map
             (Zf ∘ (fun y ↦ (m, k, s, y)))).bind
             (fun w ↦ (pY (g w).1 (g w).2).map fun yt ↦ (yt, w)) =
-          ((PMF.pi fun j : Fin t.1 ↦ pY (C.encoder ⟨j.1, j.2.trans t.2⟩ m k
-              (statePrefix ⟨j.1, j.2.trans t.2⟩ s)) (s ⟨j.1, j.2.trans t.2⟩)).bind fun yp ↦
+          ((PMF.pi fun j : Fin t.val ↦ pY (C.encoder ⟨j.val, j.isLt.trans t.isLt⟩ m k
+              (statePrefix ⟨j.val, j.isLt.trans t.isLt⟩ s)) (s ⟨j.val,
+                j.isLt.trans t.isLt⟩)).bind fun yp ↦
             (pY (C.encoder t m k (statePrefix t s)) (s t)).map fun yt ↦ (yp, yt)).map
               fun p ↦ (p.2, ((m, k, s), p.1)) := by
         rw [show Zf ∘ (fun y ↦ (m, k, s, y)) =
-            (fun yp ↦ ((m, k, s), yp)) ∘ (fun y ↦ prefixFin t.1 t.2.le y) from rfl,
+            (fun yp ↦ ((m, k, s), yp)) ∘ (fun y ↦ prefixFin t.val t.isLt.le y) from rfl,
           ← PMF.map_comp, PMF.bind_map,
-          show (fun y : Fin n → Y ↦ prefixFin t.1 t.2.le y) =
-            Prod.fst ∘ (fun y ↦ (prefixFin t.1 t.2.le y, y t)) from rfl,
+          show (fun y : Fin n → Y ↦ prefixFin t.val t.isLt.le y) =
+            Prod.fst ∘ (fun y ↦ (prefixFin t.val t.isLt.le y, y t)) from rfl,
           ← PMF.map_comp, map_pi_prefix_eval, PMF.map_bind]
-        have hconst : (fun yp : Fin t.1 → Y ↦
+        have hconst : (fun yp : Fin t.val → Y ↦
             ((pY (C.encoder t m k (statePrefix t s)) (s t)).map fun yt ↦ (yp, yt)).map
               Prod.fst) = fun yp ↦ PMF.pure yp := funext fun yp ↦ by
           rw [PMF.map_comp,
@@ -626,7 +630,7 @@ theorem exists_timeShared_causalAmp_of_blockCode
         (fun z ↦ (z.1, z.2.1, z.2.2.1)), ← Finset.sum_sub_distrib]
     refine Finset.sum_le_sum fun t _ ↦ ?_
     have h1 := condEntropyRVBits_le_entropyRVBits P (fun z ↦ z.2.2.2 t)
-      (fun z (j : Fin t.1) ↦ z.2.2.2 ⟨j.1, j.2.trans t.2⟩)
+      (fun z (j : Fin t.val) ↦ z.2.2.2 ⟨j.val, j.isLt.trans t.isLt⟩)
     have ha : (causalStateJointPMF pS (pU_t t) (pX_t t) pY).map (fun w ↦ w.2.2.2) =
         P.map (fun z ↦ z.2.2.2 t) := by rw [← hslot_joint t, PMF.map_comp]; rfl
     have hb : (causalStateJointPMF pS (pU_t t) (pX_t t) pY).map
@@ -678,7 +682,7 @@ theorem exists_timeShared_causalMask_of_blockCode
     {n M K : ℕ} (hn : 0 < n) (hM : 0 < M)
     (pS : PMF S) (pY : X → S → PMF Y) (C : CausalStateBlockCode S X Y n M K)
     (P_in : S → X → Prop)
-    (hP : ∀ t m k h, P_in (h ⟨t.1, Nat.lt_succ_self _⟩) (C.encoder t m k h)) :
+    (hP : ∀ t m k h, P_in (h ⟨t.val, Nat.lt_succ_self _⟩) (C.encoder t m k h)) :
     ∃ (U : Type _) (_ : Fintype U) (pU : PMF U) (pX : U → S → PMF X),
       (C.IsDeterministic → IsDetCausalEncoder pX) ∧
       (∀ u s x, pX u s x ≠ 0 → P_in s x) ∧
@@ -693,9 +697,9 @@ theorem exists_timeShared_causalMask_of_blockCode
   obtain ⟨k₀, _⟩ := C.pK.support_nonempty
   have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr hn
   let P := C.blockFullPMF pS pY hM
-  let U_t : Fin n → Type _ := fun t ↦ Fin M × (Fin t.1 → S) × (Fin t.1 → Y)
+  let U_t : Fin n → Type _ := fun t ↦ Fin M × (Fin t.val → S) × (Fin t.val → Y)
   let projMask : ∀ t : Fin n, Fin M × Fin K × (Fin n → S) × (Fin n → Y) → U_t t :=
-    fun t z ↦ (z.1, prefixFin t.1 t.2.le z.2.2.1, prefixFin t.1 t.2.le z.2.2.2)
+    fun t z ↦ (z.1, prefixFin t.val t.isLt.le z.2.2.1, prefixFin t.val t.isLt.le z.2.2.2)
   let pU_t : ∀ t, PMF (U_t t) := fun t ↦ P.map (projMask t)
   let condK : ∀ t, U_t t → PMF (Fin K) := fun t u ↦
     if hu : pU_t t u ≠ 0 then (P.fiberCond (projMask t) u hu).map (fun z ↦ z.2.1)
@@ -727,11 +731,11 @@ theorem exists_timeShared_causalMask_of_blockCode
       ((PMF.mem_support_iff _ _).mpr hx)
     rw [← hkx]
     have hP' := hP (eFin.symm u).1 (eFin.symm u).2.1 k (Fin.snoc (eFin.symm u).2.2.1 s)
-    rwa [show (⟨(eFin.symm u).1.1, Nat.lt_succ_self _⟩ : Fin ((eFin.symm u).1.1 + 1)) =
+    rwa [show (⟨(eFin.symm u).1.val, Nat.lt_succ_self _⟩ : Fin ((eFin.symm u).1.val + 1)) =
       Fin.last _ from rfl, Fin.snoc_last] at hP'
   have hQ_eq : ∀ t : Fin n,
       (pU_t t).bind (fun u ↦ (condK t u).map fun k ↦ (u.1, k, u.2.1, u.2.2)) =
-        P.map (prefixSY t.1 t.2.le) := fun t ↦ by
+        P.map (prefixSY t.val t.isLt.le) := fun t ↦ by
     ext ⟨m, k, sp, yp⟩
     rw [PMF.bind_apply, tsum_eq_single (m, sp, yp)]
     · have hmap : ((condK t (m, sp, yp)).map fun k' ↦ (m, k', sp, yp)) (m, k, sp, yp) =
@@ -739,13 +743,13 @@ theorem exists_timeShared_causalMask_of_blockCode
         rw [PMF.map_apply, tsum_eq_single k]
         · simp
         · intro k' hk'; split_ifs with h
-          · exact absurd (congrArg (fun q : Fin M × Fin K × (Fin t.1 → S) × (Fin t.1 → Y) ↦
+          · exact absurd (congrArg (fun q : Fin M × Fin K × (Fin t.val → S) × (Fin t.val → Y) ↦
               q.2.1) h).symm hk'
           · rfl
       rw [hmap]
       by_cases hu : pU_t t (m, sp, yp) = 0
       · rw [hu, zero_mul]
-        have hle : (P.map (prefixSY t.1 t.2.le)) (m, k, sp, yp) ≤ pU_t t (m, sp, yp) := by
+        have hle : (P.map (prefixSY t.val t.isLt.le)) (m, k, sp, yp) ≤ pU_t t (m, sp, yp) := by
           dsimp only [pU_t]
           rw [PMF.map_apply, PMF.map_apply, tsum_fintype_uncond, tsum_fintype_uncond]
           refine Finset.sum_le_sum fun z _ ↦ ?_
@@ -762,13 +766,13 @@ theorem exists_timeShared_causalMask_of_blockCode
           · rfl
           · exact absurd hu h
         rw [hcond, PMF.map_apply _ (P.fiberCond (projMask t) (m, sp, yp) hu),
-          tsum_fintype_uncond, Finset.mul_sum, PMF.map_apply (prefixSY t.1 t.2.le),
+          tsum_fintype_uncond, Finset.mul_sum, PMF.map_apply (prefixSY t.val t.isLt.le),
           tsum_fintype_uncond]
         refine Finset.sum_congr rfl fun z _ ↦ ?_
         by_cases hk : k = z.2.1
         · subst hk
           by_cases hzu : projMask t z = (m, sp, yp)
-          · have hz_eq : (m, z.2.1, sp, yp) = prefixSY t.1 t.2.le z :=
+          · have hz_eq : (m, z.2.1, sp, yp) = prefixSY t.val t.isLt.le z :=
               Prod.ext (congrArg Prod.fst hzu).symm
                 (Prod.ext rfl (Prod.ext (congrArg (fun u : U_t t ↦ u.2.1) hzu).symm
                   (congrArg (fun u : U_t t ↦ u.2.2) hzu).symm))
@@ -778,13 +782,13 @@ theorem exists_timeShared_causalMask_of_blockCode
             simp only [hz_eq, ↓reduceIte]
             rw [PMF.fiberCond_apply, Set.indicator_of_mem hmem, ← mul_assoc,
               mul_comm ((pU_t t) _) _, mul_assoc, hcanc, mul_one]
-          · have hz_ne : (m, z.2.1, sp, yp) ≠ prefixSY t.1 t.2.le z := by
+          · have hz_ne : (m, z.2.1, sp, yp) ≠ prefixSY t.val t.isLt.le z := by
               intro h; apply hzu; simp only [prefixSY, Prod.mk.injEq] at h
               exact Prod.ext h.1.symm (Prod.ext h.2.2.1.symm h.2.2.2.symm)
             have hnmem : z ∉ projMask t ⁻¹' {(m, sp, yp)} := hzu
             simp only [hz_ne, ↓reduceIte]
             rw [PMF.fiberCond_apply, Set.indicator_of_notMem hnmem, zero_mul, mul_zero]
-        · have hz_ne : (m, k, sp, yp) ≠ prefixSY t.1 t.2.le z := by
+        · have hz_ne : (m, k, sp, yp) ≠ prefixSY t.val t.isLt.le z := by
             intro h; apply hk; simp only [prefixSY, Prod.mk.injEq] at h; exact h.2.1
           simp only [hk, hz_ne, ↓reduceIte, mul_zero]
     · intro u' hu'
@@ -799,7 +803,7 @@ theorem exists_timeShared_causalMask_of_blockCode
       P.map (fun z ↦ (z.2.2.1 t, projMask t z, z.2.2.2 t)) =
         (causalStateJointPMF pS (pU_t t) (pX_t t) pY).map (fun w ↦ (w.1, w.2.1, w.2.2.2)) := by
     intro t
-    have hstep := congrArg (PMF.map fun r : (Fin M × Fin K × (Fin t.1 → S) × (Fin t.1 → Y)) ×
+    have hstep := congrArg (PMF.map fun r : (Fin M × Fin K × (Fin t.val → S) × (Fin t.val → Y)) ×
         S × Y ↦ (r.2.1, (r.1.1, r.1.2.2.1, r.1.2.2.2), r.2.2))
       (map_blockFullPMF_step_eq pS pY hM C t)
     rw [PMF.map_comp, ← hQ_eq t, PMF.bind_bind, PMF.map_bind] at hstep
@@ -807,7 +811,7 @@ theorem exists_timeShared_causalMask_of_blockCode
     rw [hstep]
     simp only [causalStateJointPMF_def, pX_t, PMF.map_bind, PMF.bind_map, PMF.map_comp,
       Function.comp_def]
-    pmf_swap
+    rw [PMF.bind_comm pS]; congr 1; funext u; exact PMF.bind_comm _ _ _
   have hslot_msg : ∀ t : Fin n,
       causalMessageMutualInfoBits pS (pU_t t) (pX_t t) pY =
         entropyRVBits P (fun z ↦ z.2.2.2 t) -
@@ -823,7 +827,7 @@ theorem exists_timeShared_causalMask_of_blockCode
   have hmsg_cond : ∀ t : Fin n,
       condEntropyRVBits P (fun z ↦ z.2.2.2 t) (projMask t) ≤
         condEntropyRVBits P (fun z ↦ z.2.2.2 t)
-          (fun z ↦ (z.1, fun j : Fin t.1 ↦ z.2.2.2 ⟨j.1, j.2.trans t.2⟩)) := fun t ↦
+          (fun z ↦ (z.1, fun j : Fin t.val ↦ z.2.2.2 ⟨j.val, j.isLt.trans t.isLt⟩)) := fun t ↦
     condEntropyRVBits_le_comp_right P (fun z ↦ z.2.2.2 t) (projMask t) (fun u ↦ (u.1, u.2.2))
   have hmask_sum : ∑ t : Fin n, causalCondStateMutualInfoBits pS (pU_t t) (pX_t t) pY ≤
       condMutualInfoRVBits (C.blockStateOutputPMF pS pY hM) Prod.fst Prod.snd (fun _ ↦ ()) +
@@ -832,7 +836,8 @@ theorem exists_timeShared_causalMask_of_blockCode
         causalCondStateMutualInfoBits pS (pU_t t) (pX_t t) pY ≤
           entropyRVBits P (fun z ↦ z.2.2.1 t) -
             condEntropyRVBits P (fun z ↦ z.2.2.1 t)
-              (fun z ↦ ((z.1, z.2.2.2), fun j : Fin t.1 ↦ z.2.2.1 ⟨j.1, j.2.trans t.2⟩)) := by
+              (fun z ↦ ((z.1, z.2.2.2), fun j : Fin t.val ↦ z.2.2.1 ⟨j.val,
+                j.isLt.trans t.isLt⟩)) := by
       intro t
       have hind_t : condEntropyRVBits P (fun z ↦ z.2.2.1 t) (projMask t) =
           entropyRVBits P (fun z ↦ z.2.2.1 t) := by
@@ -849,8 +854,8 @@ theorem exists_timeShared_causalMask_of_blockCode
             ← PMF.map_comp, C.map_state_blockFullPMF pS pY hM, map_pi_eval]
         rw [h1, h2, causalStateJointPMF_map_s_u, pmf_bind_map_fst_apply]
       have hcoarse_t := condEntropyRVBits_le_comp_right P (fun z ↦ z.2.2.1 t)
-        (fun z ↦ ((z.1, z.2.2.2), fun j : Fin t.1 ↦ z.2.2.1 ⟨j.1, j.2.trans t.2⟩))
-        (fun w ↦ (w.1.2 t, (w.1.1, w.2, prefixFin t.1 t.2.le w.1.2)))
+        (fun z ↦ ((z.1, z.2.2.2), fun j : Fin t.val ↦ z.2.2.1 ⟨j.val, j.isLt.trans t.isLt⟩))
+        (fun w ↦ (w.1.2 t, (w.1.1, w.2, prefixFin t.val t.isLt.le w.1.2)))
       change _ ≤ condEntropyRVBits P (fun z ↦ z.2.2.1 t) (fun z ↦ (z.2.2.2 t, projMask t z))
         at hcoarse_t
       rw [hslot_cond t, condMutualInfoRVBits_eq_cond_sub, hind_t]
@@ -883,7 +888,8 @@ theorem exists_timeShared_causalMask_of_blockCode
     calc ∑ t : Fin n, causalCondStateMutualInfoBits pS (pU_t t) (pX_t t) pY
         ≤ ∑ t : Fin n, (entropyRVBits P (fun z ↦ z.2.2.1 t) -
             condEntropyRVBits P (fun z ↦ z.2.2.1 t)
-              (fun z ↦ ((z.1, z.2.2.2), fun j : Fin t.1 ↦ z.2.2.1 ⟨j.1, j.2.trans t.2⟩))) :=
+              (fun z ↦ ((z.1, z.2.2.2), fun j : Fin t.val ↦ z.2.2.1 ⟨j.val,
+                j.isLt.trans t.isLt⟩))) :=
           Finset.sum_le_sum fun t _ ↦ hslot_le t
       _ = entropyRVBits P (fun z ↦ z.2.2.1) -
             condEntropyRVBits P (fun z ↦ z.2.2.1) (fun z ↦ (z.1, z.2.2.2)) := by

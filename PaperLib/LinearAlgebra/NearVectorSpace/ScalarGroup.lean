@@ -59,6 +59,11 @@ distributive division subrings:
   `ScalarGroup.instWithZeroMultiplicativeInt`,
   `ScalarGroup.not_exists_signElem_withZero_zmodTwo_prod`,
   `ScalarGroup.not_exists_scalarGroup_withZero_zmodTwo_prod`
+
+## References
+
+* Leandro Boonzaaier, Sophie Marques, Daniella Moore, *Distributive decomposition of near-vector
+  spaces*, arXiv:2407.17134 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -610,7 +615,7 @@ theorem coe_injective : Function.Injective ((↑) : DistributiveSubring F → F)
 
 /-- Every element of `DistributiveSubring F` is distributive in `F`. -/
 theorem coe_prop (x : DistributiveSubring F) : IsDistributiveElem F (x : F) :=
-  x.2
+  x.property
 
 /-- Additive zero element of `DistributiveSubring F`. -/
 @[reducible] instance : Zero (DistributiveSubring F) :=
@@ -622,43 +627,43 @@ theorem coe_prop (x : DistributiveSubring F) : IsDistributiveElem F (x : F) :=
 
 /-- Addition on `DistributiveSubring F` inherited from `F`. -/
 @[reducible] instance : Add (DistributiveSubring F) :=
-  ⟨fun x y ↦ ⟨(x : F) + y, x.2.add y.2⟩⟩
+  ⟨fun x y ↦ ⟨(x : F) + y, x.property.add y.property⟩⟩
 
 /-- Additive negation on `DistributiveSubring F` inherited from `F`. -/
 @[reducible] instance : Neg (DistributiveSubring F) :=
-  ⟨fun x ↦ ⟨-(x : F), x.2.neg⟩⟩
+  ⟨fun x ↦ ⟨-(x : F), x.property.neg⟩⟩
 
 /-- Subtraction on `DistributiveSubring F` inherited from `F`. -/
 @[reducible] instance : Sub (DistributiveSubring F) :=
-  ⟨fun x y ↦ ⟨(x : F) - y, x.2.sub y.2⟩⟩
+  ⟨fun x y ↦ ⟨(x : F) - y, x.property.sub y.property⟩⟩
 
 /-- Multiplication on `DistributiveSubring F` inherited from `F`. -/
 @[reducible] instance : Mul (DistributiveSubring F) :=
-  ⟨fun x y ↦ ⟨(x : F) * y, x.2.mul y.2⟩⟩
+  ⟨fun x y ↦ ⟨(x : F) * y, x.property.mul y.property⟩⟩
 
 /-- Multiplicative inverse on `DistributiveSubring F` inherited from `F`. -/
 @[reducible] instance : Inv (DistributiveSubring F) :=
-  ⟨fun x ↦ ⟨(x : F)⁻¹, x.2.inv⟩⟩
+  ⟨fun x ↦ ⟨(x : F)⁻¹, x.property.inv⟩⟩
 
 /-- Division on `DistributiveSubring F` inherited from `F`. -/
 @[reducible] instance : Div (DistributiveSubring F) :=
-  ⟨fun x y ↦ ⟨(x : F) / y, x.2.div y.2⟩⟩
+  ⟨fun x y ↦ ⟨(x : F) / y, x.property.div y.property⟩⟩
 
 /-- Natural-number scalar action on `DistributiveSubring F` inherited from `F`. -/
 @[reducible] instance : SMul ℕ (DistributiveSubring F) :=
-  ⟨fun n x ↦ ⟨n • (x : F), x.2.nsmul n⟩⟩
+  ⟨fun n x ↦ ⟨n • (x : F), x.property.nsmul n⟩⟩
 
 /-- Integer scalar action on `DistributiveSubring F` inherited from `F`. -/
 @[reducible] instance : SMul ℤ (DistributiveSubring F) :=
-  ⟨fun k x ↦ ⟨k • (x : F), x.2.zsmul k⟩⟩
+  ⟨fun k x ↦ ⟨k • (x : F), x.property.zsmul k⟩⟩
 
 /-- Natural-number power operation on `DistributiveSubring F` inherited from `F`. -/
 @[reducible] instance : Pow (DistributiveSubring F) ℕ :=
-  ⟨fun x n ↦ ⟨(x : F) ^ n, x.2.pow n⟩⟩
+  ⟨fun x n ↦ ⟨(x : F) ^ n, x.property.pow n⟩⟩
 
 /-- Integer power operation on `DistributiveSubring F` inherited from `F`. -/
 @[reducible] instance : Pow (DistributiveSubring F) ℤ :=
-  ⟨fun x k ↦ ⟨(x : F) ^ k, x.2.zpow k⟩⟩
+  ⟨fun x k ↦ ⟨(x : F) ^ k, x.property.zpow k⟩⟩
 
 /-- Canonical natural-number cast into `DistributiveSubring F` given by `n • (1 : F)`. -/
 @[reducible] instance : NatCast (DistributiveSubring F) :=
@@ -690,7 +695,7 @@ instance instDivisionRing : DivisionRing (DistributiveSubring F) where
   add_comm a b := ext (add_comm (a : F) b)
   mul := (· * ·)
   left_distrib a b c := ext (left_distrib (a : F) b c)
-  right_distrib a b c := ext (c.2 (a : F) b)
+  right_distrib a b c := ext (c.property (a : F) b)
   zero_mul a := ext (zero_mul (a : F))
   mul_zero a := ext (mul_zero (a : F))
   mul_assoc a b c := ext (mul_assoc (a : F) b c)
@@ -831,10 +836,11 @@ def distributiveUnitsMulEquiv (F : Type*) [LeftNearField F] :
           congrArg ((↑) : DistributiveSubring F → F) u.val_inv,
         show ((↑u⁻¹ : DistributiveSubring F) : F) * ((u : DistributiveSubring F) : F) = 1 from
           congrArg ((↑) : DistributiveSubring F → F) u.inv_val⟩,
-      (u : DistributiveSubring F).2⟩
+      (u : DistributiveSubring F).property⟩
   invFun v :=
-    ⟨⟨(v.1 : F), v.2⟩, ⟨((v.1⁻¹ : Fˣ) : F), by rw [Units.val_inv_eq_inv_val]; exact v.2.inv⟩,
-      DistributiveSubring.ext v.1.val_inv, DistributiveSubring.ext v.1.inv_val⟩
+    ⟨⟨(v.val : F), v.property⟩, ⟨((v.val⁻¹ : Fˣ) : F),
+      by rw [Units.val_inv_eq_inv_val]; exact v.property.inv⟩,
+      DistributiveSubring.ext v.val.val_inv, DistributiveSubring.ext v.val.inv_val⟩
   left_inv u := Units.ext (DistributiveSubring.ext rfl)
   right_inv v := Subtype.ext (Units.ext rfl)
   map_mul' _ _ := Subtype.ext (Units.ext rfl)
@@ -848,12 +854,12 @@ theorem coe_distributiveUnitsMulEquiv_apply {F : Type*} [LeftNearField F]
 @[simp]
 theorem coe_distributiveUnitsMulEquiv_symm_apply {F : Type*} [LeftNearField F]
     (v : distributiveUnitsSubgroup F) :
-    (((distributiveUnitsMulEquiv F).symm v : DistributiveSubring F) : F) = (v.1 : F) :=
+    (((distributiveUnitsMulEquiv F).symm v : DistributiveSubring F) : F) = (v.val : F) :=
   rfl
 
 theorem distributiveUnitsMulEquiv_symm_apply_coe {F : Type*} [LeftNearField F]
     (v : distributiveUnitsSubgroup F) :
-    ((distributiveUnitsMulEquiv F).symm v : DistributiveSubring F) = ⟨(v.1 : F), v.2⟩ :=
+    ((distributiveUnitsMulEquiv F).symm v : DistributiveSubring F) = ⟨(v.val : F), v.property⟩ :=
   rfl
 
 /-- Every element of a division ring `D` is distributive. -/
@@ -897,7 +903,7 @@ instance instRightModuleDistributiveSubring {F : Type*} [LeftNearField F] :
       (α * (↑(MulOpposite.unop d₂) : F)) * (↑(MulOpposite.unop d₁) : F)
     rw [mul_assoc]
   smul_zero d := zero_mul (↑(MulOpposite.unop d) : F)
-  smul_add d α β := (MulOpposite.unop d).2 α β
+  smul_add d α β := (MulOpposite.unop d).property α β
   add_smul d₁ d₂ α := left_distrib α (↑(MulOpposite.unop d₁) : F) (↑(MulOpposite.unop d₂) : F)
   zero_smul α := mul_zero α
 

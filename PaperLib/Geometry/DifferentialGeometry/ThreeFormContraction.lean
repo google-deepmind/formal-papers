@@ -1,7 +1,15 @@
 module
 
 public import TauCeti.Analysis.InnerProductSpace.AlternatingForm
-public import TauCeti.Geometry.Manifold.Riemannian.Codifferential
+public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.AlmostKahler
+public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Complex
+public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Euclidean
+public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Green
+public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.LeviCivita
+public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Naturality
+public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Symbol
+public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Weitzenbock
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Frame.Basic
 import PaperLib.Analysis.Calculus.DifferentialForm.AltAlgebra
 import TauCeti.Analysis.InnerProductSpace.HodgeStar.Contraction
@@ -42,6 +50,11 @@ for closed $3$-forms.
 
 - Following Garcia-Fernandez and Streets
   (*Generalized Ricci Flow*, AMS University Lecture Series 76, 2021, Chapter 4).
+
+## References
+
+* Miguel Pino Carmona, *Cylindrical generalized Ricci solitons in three dimensions*,
+  arXiv:2606.03983 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -77,8 +90,8 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   {ι : Type*} [Fintype ι] [LinearOrder ι]
 
 private noncomputable def ofLtPair : {p : ι × ι // p.1 < p.2} ≃ Set.powersetCard ι 2 :=
-  ({ toFun := fun p ↦ OrderEmbedding.ofStrictMono ![p.1.1, p.1.2]
-       (Fin.strictMono_iff_lt_succ.2 fun m ↦ by fin_cases m; exact p.2)
+  ({ toFun := fun p ↦ OrderEmbedding.ofStrictMono ![p.val.1, p.val.2]
+       (Fin.strictMono_iff_lt_succ.2 fun m ↦ by fin_cases m; exact p.property)
      invFun := fun e ↦ ⟨(e 0, e 1), e.strictMono (by decide)⟩
      left_inv := fun _ ↦ rfl
      right_inv := fun e ↦ (by ext m; fin_cases m <;> rfl) } :
@@ -95,7 +108,7 @@ theorem alternatingFormInner_two_eq_sum (b : OrthonormalBasis ι ℝ V)
   have h1 : TauCeti.alternatingFormInner V 2 α β = ∑ p : ι × ι with p.1 < p.2, f p := by
     rw [TauCeti.alternatingFormInner_eq_sum b α β, ← Fintype.sum_equiv ofLtPair _ _ fun p ↦ by
         have hcomp : (b ∘ Set.powersetCard.ofFinEmbEquiv.symm (ofLtPair p)) =
-            ![b p.1.1, b p.1.2] := by
+            ![b p.val.1, b p.val.2] := by
           simp only [ofLtPair, Equiv.trans_apply, Equiv.symm_apply_apply]
           ext m; fin_cases m <;> rfl
         rw [hcomp],
@@ -132,8 +145,8 @@ theorem alternatingFormInner_two_eq_sum (b : OrthonormalBasis ι ℝ V)
 
 private noncomputable def ofLtTripleLocal :
     {t : ι × ι × ι // t.1 < t.2.1 ∧ t.2.1 < t.2.2} ≃ Set.powersetCard ι 3 :=
-  ({ toFun := fun t ↦ OrderEmbedding.ofStrictMono ![t.1.1, t.1.2.1, t.1.2.2]
-       (Fin.strictMono_iff_lt_succ.2 fun m ↦ by fin_cases m; exacts [t.2.1, t.2.2])
+  ({ toFun := fun t ↦ OrderEmbedding.ofStrictMono ![t.val.1, t.val.2.1, t.val.2.2]
+       (Fin.strictMono_iff_lt_succ.2 fun m ↦ by fin_cases m; exacts [t.property.1, t.property.2])
      invFun := fun e ↦ ⟨(e 0, e 1, e 2), e.strictMono (by decide), e.strictMono (by decide)⟩
      left_inv := fun _ ↦ rfl
      right_inv := fun e ↦ (by ext m; fin_cases m <;> rfl) } :
@@ -142,21 +155,21 @@ private noncomputable def ofLtTripleLocal :
 
 private def triplePerm (t : {t : ι × ι × ι // t.1 < t.2.1 ∧ t.2.1 < t.2.2}) :
     Fin 6 → ι × ι × ι
-  | 0 => (t.1.1, t.1.2.1, t.1.2.2) | 1 => (t.1.1, t.1.2.2, t.1.2.1)
-  | 2 => (t.1.2.1, t.1.1, t.1.2.2) | 3 => (t.1.2.1, t.1.2.2, t.1.1)
-  | 4 => (t.1.2.2, t.1.1, t.1.2.1) | 5 => (t.1.2.2, t.1.2.1, t.1.1)
+  | 0 => (t.val.1, t.val.2.1, t.val.2.2) | 1 => (t.val.1, t.val.2.2, t.val.2.1)
+  | 2 => (t.val.2.1, t.val.1, t.val.2.2) | 3 => (t.val.2.1, t.val.2.2, t.val.1)
+  | 4 => (t.val.2.2, t.val.1, t.val.2.1) | 5 => (t.val.2.2, t.val.2.1, t.val.1)
 
 omit [Fintype ι] in
 private theorem triplePerm_injective :
     Function.Injective (fun p : {t : ι × ι × ι // t.1 < t.2.1 ∧ t.2.1 < t.2.2} × Fin 6 ↦
       triplePerm p.1 p.2) := by
   rintro ⟨t₁, r₁⟩ ⟨t₂, r₂⟩ h
-  have h12 := ne_of_lt t₁.2.1; have h23 := ne_of_lt t₁.2.2
-  have h13 := ne_of_lt (t₁.2.1.trans t₁.2.2)
+  have h12 := ne_of_lt t₁.property.1; have h23 := ne_of_lt t₁.property.2
+  have h13 := ne_of_lt (t₁.property.1.trans t₁.property.2)
   have ht : t₁ = t₂ := by
     have hset (t : {t : ι × ι × ι // t.1 < t.2.1 ∧ t.2.1 < t.2.2}) (r : Fin 6) :
         ({(triplePerm t r).1, (triplePerm t r).2.1, (triplePerm t r).2.2} : Finset ι) =
-          {t.1.1, t.1.2.1, t.1.2.2} := by fin_cases r <;> simp only [triplePerm] <;> grind
+          {t.val.1, t.val.2.1, t.val.2.2} := by fin_cases r <;> simp only [triplePerm] <;> grind
     have hset' := (hset t₁ r₁).symm.trans
       ((congrArg (fun q : ι × ι × ι ↦ ({q.1, q.2.1, q.2.2} : Finset ι)) h).trans (hset t₂ r₂))
     apply Set.powersetCard.ofLtTriple.injective; ext x
@@ -172,17 +185,17 @@ theorem alternatingFormInner_three_self_eq_sum (b : OrthonormalBasis ι ℝ V)
   classical
   have h1 : TauCeti.alternatingFormInner V 3 η η =
       ∑ t : {t : ι × ι × ι // t.1 < t.2.1 ∧ t.2.1 < t.2.2},
-        η ![b t.1.1, b t.1.2.1, b t.1.2.2] ^ 2 := by
+        η ![b t.val.1, b t.val.2.1, b t.val.2.2] ^ 2 := by
     rw [TauCeti.alternatingFormInner_eq_sum b η η]
     refine (Fintype.sum_equiv ofLtTripleLocal _ _ fun t ↦ ?_).symm
     have hcomp : (b ∘ Set.powersetCard.ofFinEmbEquiv.symm (ofLtTripleLocal t)) =
-        ![b t.1.1, b t.1.2.1, b t.1.2.2] := by
+        ![b t.val.1, b t.val.2.1, b t.val.2.2] := by
       simp only [ofLtTripleLocal, Equiv.trans_apply, Equiv.symm_apply_apply]
       ext m; fin_cases m <;> rfl
     rw [hcomp, sq]
   have hsq (t : {t : ι × ι × ι // t.1 < t.2.1 ∧ t.2.1 < t.2.2}) (r : Fin 6) :
       η ![b (triplePerm t r).1, b (triplePerm t r).2.1, b (triplePerm t r).2.2] ^ 2 =
-        η ![b t.1.1, b t.1.2.1, b t.1.2.2] ^ 2 := by
+        η ![b t.val.1, b t.val.2.1, b t.val.2.2] ^ 2 := by
     fin_cases r <;> simp only [triplePerm]
     · rw [altMap3_swap12, neg_sq]
     · rw [altMap3_swap01, neg_sq]
@@ -237,18 +250,19 @@ basis $(e_j)$ of $T_x M$, $H^2(u, v) = \frac{1}{2}\sum_{j,k} H_x(u, e_j, e_k)\,H
 -/
 def threeFormCircProd (H : SmoothForm I M ℝ 3) (x : M) (u v : TangentSpace I x) : ℝ :=
   TauCeti.alternatingFormInner (TangentSpace I x) 2
-    (ContinuousAlternatingMap.curryLeft (H.1 x) u) (ContinuousAlternatingMap.curryLeft (H.1 x) v)
+    (ContinuousAlternatingMap.curryLeft (H.val x) u)
+    (ContinuousAlternatingMap.curryLeft (H.val x) v)
 
 /-- The **pointwise squared norm** $|H|_x^2 = \langle H_x, H_x \rangle$ of a smooth $3$-form
 $H \in \Omega^3(M)$. -/
 def threeFormNormSq (H : SmoothForm I M ℝ 3) (x : M) : ℝ :=
-  TauCeti.alternatingFormInner (TangentSpace I x) 3 (H.1 x) (H.1 x)
+  TauCeti.alternatingFormInner (TangentSpace I x) 3 (H.val x) (H.val x)
 
 /-- Definitional unfolding of `Manifold.threeFormCircProd`. -/
 theorem threeFormCircProd_def (H : SmoothForm I M ℝ 3) (x : M) (u v : TangentSpace I x) :
     threeFormCircProd I H x u v = TauCeti.alternatingFormInner (TangentSpace I x) 2
-      (ContinuousAlternatingMap.curryLeft (H.1 x) u)
-      (ContinuousAlternatingMap.curryLeft (H.1 x) v) := threeFormCircProd.eq_def ..
+      (ContinuousAlternatingMap.curryLeft (H.val x) u)
+      (ContinuousAlternatingMap.curryLeft (H.val x) v) := threeFormCircProd.eq_def ..
 
 /-- Characterization of `Manifold.threeFormCircProd` via `RoughForm.interior` along any two
 tangent vector fields `X, Y`. -/
@@ -262,7 +276,7 @@ theorem threeFormCircProd_eq_interior (H : SmoothForm I M ℝ 3)
 
 /-- Definitional unfolding of `Manifold.threeFormNormSq`. -/
 theorem threeFormNormSq_def (H : SmoothForm I M ℝ 3) (x : M) :
-    threeFormNormSq I H x = TauCeti.alternatingFormInner (TangentSpace I x) 3 (H.1 x) (H.1 x) :=
+    threeFormNormSq I H x = TauCeti.alternatingFormInner (TangentSpace I x) 3 (H.val x) (H.val x) :=
   threeFormNormSq.eq_def ..
 
 /-- The circular contraction $H^2(u, v)$ is symmetric in $u$ and $v$. -/
@@ -273,7 +287,7 @@ theorem threeFormCircProd_comm (H : SmoothForm I M ℝ 3) (x : M) (u v : Tangent
 /-- The circular contraction of the zero $3$-form vanishes identically. -/
 @[simp, grind =] theorem threeFormCircProd_zero (x : M) (u v : TangentSpace I x) :
     threeFormCircProd I 0 x u v = 0 := by
-  have h0 : ContinuousAlternatingMap.curryLeft ((0 : SmoothForm I M ℝ 3).1 x) u = 0 := by
+  have h0 : ContinuousAlternatingMap.curryLeft ((0 : SmoothForm I M ℝ 3).val x) u = 0 := by
     ext η; simp
   rw [threeFormCircProd_def, h0, map_zero, LinearMap.zero_apply]
 
@@ -303,7 +317,7 @@ theorem threeFormNormSq_nonneg (H : SmoothForm I M ℝ 3) (x : M) :
 
 /-- The pointwise squared norm $|H|_x^2$ vanishes if and only if $H_x = 0$. -/
 @[simp] theorem threeFormNormSq_eq_zero_iff (H : SmoothForm I M ℝ 3) (x : M) :
-    threeFormNormSq I H x = 0 ↔ H.1 x = 0 := by
+    threeFormNormSq I H x = 0 ↔ H.val x = 0 := by
   rw [threeFormNormSq_def, TauCeti.alternatingFormInner_self_eq_zero]
 
 /-- **Orthonormal-basis expansion of $H^2$**: in any orthonormal basis $(b_j)$ of $T_x M$,
@@ -311,14 +325,14 @@ $H^2(u, v) = \frac{1}{2}\sum_{j, k} H_x(u, b_j, b_k)\,H_x(v, b_j, b_k)$. -/
 theorem threeFormCircProd_eq_sum (H : SmoothForm I M ℝ 3) (x : M)
     {ι : Type*} [Fintype ι] [LinearOrder ι] (b : OrthonormalBasis ι ℝ (TangentSpace I x))
     (u v : TangentSpace I x) : threeFormCircProd I H x u v =
-      (1 / 2 : ℝ) * ∑ j, ∑ k, H.1 x ![u, b j, b k] * H.1 x ![v, b j, b k] := by
+      (1 / 2 : ℝ) * ∑ j, ∑ k, H.val x ![u, b j, b k] * H.val x ![v, b j, b k] := by
   rw [threeFormCircProd_def, alternatingFormInner_two_eq_sum b]; congr 1
 
 /-- **Orthonormal-basis triple-sum expansion of $|H|^2$**: in any orthonormal basis $(b_i)$ of
 $T_x M$, $|H|_x^2 = \frac{1}{6}\sum_{i, j, k} H_x(b_i, b_j, b_k)^2$. -/
 theorem threeFormNormSq_eq_sum (H : SmoothForm I M ℝ 3) (x : M)
     {ι : Type*} [Fintype ι] [LinearOrder ι] (b : OrthonormalBasis ι ℝ (TangentSpace I x)) :
-    threeFormNormSq I H x = (1 / 6 : ℝ) * ∑ i, ∑ j, ∑ k, H.1 x ![b i, b j, b k] ^ 2 := by
+    threeFormNormSq I H x = (1 / 6 : ℝ) * ∑ i, ∑ j, ∑ k, H.val x ![b i, b j, b k] ^ 2 := by
   rw [threeFormNormSq_def, alternatingFormInner_three_self_eq_sum b]
 
 /-- **Trace relation between $|H|^2$ and $H^2$**: in any orthonormal basis $(b_i)$ of $T_x M$,
@@ -382,7 +396,8 @@ private theorem alternatingFormEquiv_wedgeLeft
   suffices h : L₁ = L₂ from LinearMap.congr_fun h y
   refine exteriorPower.linearMap_ext (R := ℝ) (M := V) (n := l) (AlternatingMap.ext fun v ↦ ?_)
   change L₁ (exteriorPower.ιMulti ℝ l v) = L₂ (exteriorPower.ιMulti ℝ l v)
-  dsimp only [L₁, L₂, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.coe_mk, AddHom.coe_mk]
+  dsimp only [L₁, L₂, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.coe_mk,
+    AddHom.coe_mk]
   have hsub : exteriorPower.wedge ℝ V 1 l (exteriorPower.ιMulti ℝ 1 ![u])
       (exteriorPower.ιMulti ℝ l v) = exteriorPower.ιMulti ℝ (1 + l) (Fin.append ![u] v) :=
     Subtype.ext (by simp only [exteriorPower.coe_wedge, exteriorPower.ιMulti_apply_coe,
@@ -434,18 +449,18 @@ omit [FiniteDimensional ℝ E] [RiemannianBundle fun x : M ↦ TangentSpace I x]
 private theorem mdifferentiableAt_threeForm_apply (H : SmoothForm I M ℝ 3) {p : M}
     {v₀ v₁ v₂ : Π q : M, TangentSpace I q}
     (h₀ : MDiffAt (T% v₀) p) (h₁ : MDiffAt (T% v₁) p) (h₂ : MDiffAt (T% v₂) p) :
-    MDifferentiableAt I 𝓘(ℝ) (fun q ↦ H.1 q ![v₀ q, v₁ q, v₂ q]) p := by
+    MDifferentiableAt I 𝓘(ℝ) (fun q ↦ H.val q ![v₀ q, v₁ q, v₂ q]) p := by
   have hv (r : Fin 3) : MDiffAt (T% (fun q ↦ (![v₀ q, v₁ q, v₂ q] : Fin 3 → _) r)) p := by
     fin_cases r <;> assumption
-  exact ((mdifferentiableAt_totalSpace I
-    (fun q ↦ TotalSpace.mk' ℝ q (H.1 q fun r ↦ ![v₀ q, v₁ q, v₂ q] r))).mp
+  exact ((mdifferentiableAt_totalSpace_iff I
+    (fun q ↦ TotalSpace.mk' ℝ q (H.val q fun r ↦ ![v₀ q, v₁ q, v₂ q] r))).mp
     ((H.mdifferentiableAt p).continuousAlternatingMap_bundle_apply
       (v := fun r q ↦ ![v₀ q, v₁ q, v₂ q] r) hv)).2
 
 private theorem mdifferentiableAt_threeForm_normalFrame [T2Space M] [I.Boundaryless]
     (H : SmoothForm I M ℝ 3) {p : M} {U : Set (TangentSpace I p)} (hU : IsNormalDomain I M p U)
     (a j k : Fin (Module.finrank ℝ (TangentSpace I p))) :
-    MDifferentiableAt I 𝓘(ℝ) (fun q ↦ H.1 q ![normalFrame (I := I) U a q,
+    MDifferentiableAt I 𝓘(ℝ) (fun q ↦ H.val q ![normalFrame (I := I) U a q,
       normalFrame (I := I) U j q, normalFrame (I := I) U k q]) p :=
   mdifferentiableAt_threeForm_apply H (mdifferentiableAt_normalFrame (I := I) hU a)
     (mdifferentiableAt_normalFrame (I := I) hU j) (mdifferentiableAt_normalFrame (I := I) hU k)
@@ -470,7 +485,7 @@ private theorem normalFrameOrthonormalBasis_apply {p : M} {U : Set (TangentSpace
 private theorem threeFormNormSq_eventuallyEq_normalFrame [T2Space M] [I.Boundaryless]
     (H : SmoothForm I M ℝ 3) {p : M} {U : Set (TangentSpace I p)} (hU : IsNormalDomain I M p U) :
     threeFormNormSq I H =ᶠ[𝓝 p] fun q ↦
-      (1 / 6 : ℝ) * ∑ i, ∑ j, ∑ k, H.1 q ![normalFrame (I := I) U i q,
+      (1 / 6 : ℝ) * ∑ i, ∑ j, ∑ k, H.val q ![normalFrame (I := I) U i q,
         normalFrame (I := I) U j q, normalFrame (I := I) U k q] ^ 2 := by
   by_cases hdim : 0 < Module.finrank ℝ (TangentSpace I p)
   · have : Nonempty (Fin (Module.finrank ℝ (TangentSpace I p))) := ⟨⟨0, hdim⟩⟩
@@ -530,13 +545,13 @@ private theorem normalFrame_deriv_identities [T2Space M] [I.Boundaryless]
     (H : SmoothForm I M ℝ 3) {p : M} {U : Set (TangentSpace I p)} (hU : IsNormalDomain I M p U) :
     let b := stdOrthonormalBasis ℝ (TangentSpace I p); let e := normalFrame (I := I) U
     let dH (w : TangentSpace I p) (a j k) : ℝ :=
-      mvfderiv I (fun q ↦ H.1 q ![e a q, e j q, e k q]) p w
+      mvfderiv I (fun q ↦ H.val q ![e a q, e j q, e k q]) p w
     (∀ i j, VectorField.mlieBracket I (e i) (e j) p = 0) ∧
     (∀ w a j k, dH w j a k = -dH w a j k) ∧ (∀ w a j k, dH w a k j = -dH w a j k) ∧
     (∀ w a j k, dH w k j a = -dH w a j k) ∧
-    (∀ a j k, H.1 p ![b j, b a, b k] = -H.1 p ![b a, b j, b k]) ∧
-    (∀ a j k, H.1 p ![b a, b k, b j] = -H.1 p ![b a, b j, b k]) ∧
-    (∀ a j k, H.1 p ![b k, b a, b j] = H.1 p ![b a, b j, b k]) ∧
+    (∀ a j k, H.val p ![b j, b a, b k] = -H.val p ![b a, b j, b k]) ∧
+    (∀ a j k, H.val p ![b a, b k, b j] = -H.val p ![b a, b j, b k]) ∧
+    (∀ a j k, H.val p ![b k, b a, b j] = H.val p ![b a, b j, b k]) ∧
     (TauCeti.mextDerivₗ I 3 H = 0 →
       ∀ r a j k, dH (b r) a j k - dH (b a) r j k + dH (b j) r a k - dH (b k) r a j = 0) := by
   let _ : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
@@ -544,7 +559,7 @@ private theorem normalFrame_deriv_identities [T2Space M] [I.Boundaryless]
   have ht : cov.torsion = 0 := CovariantDerivative.torsion_leviCivitaConnection_eq_zero I
   let b := stdOrthonormalBasis ℝ (TangentSpace I p); let e := normalFrame (I := I) U
   let dH (w : TangentSpace I p) (a j k) : ℝ :=
-    mvfderiv I (fun q ↦ H.1 q ![e a q, e j q, e k q]) p w
+    mvfderiv I (fun q ↦ H.val q ![e a q, e j q, e k q]) p w
   have he_self (i) : e i p = b i := hU.normalOrthonormalFrame_self b i
   have he_cov (i) : cov (e i) p = 0 := hU.leviCivitaConnection_normalOrthonormalFrame_self b i
   have hlie_ee (i j) : VectorField.mlieBracket I (e i) (e j) p = 0 := by
@@ -553,27 +568,27 @@ private theorem normalFrame_deriv_identities [T2Space M] [I.Boundaryless]
       (mdifferentiableAt_normalFrame (I := I) hU i) (mdifferentiableAt_normalFrame (I := I) hU j)
     rw [← htf, he_cov, he_cov, zero_apply, zero_apply, sub_zero]
   have hdH01 (w a j k) : dH w j a k = -dH w a j k := by
-    dsimp only [dH]; rw [show (fun q ↦ H.1 q ![e j q, e a q, e k q]) =
-      -fun q ↦ H.1 q ![e a q, e j q, e k q] from funext fun q ↦ altMap3_swap01 (H.1 q) _ _ _,
+    dsimp only [dH]; rw [show (fun q ↦ H.val q ![e j q, e a q, e k q]) =
+      -fun q ↦ H.val q ![e a q, e j q, e k q] from funext fun q ↦ altMap3_swap01 (H.val q) _ _ _,
       mvfderiv_neg, neg_apply]
   have hdH12 (w a j k) : dH w a k j = -dH w a j k := by
-    dsimp only [dH]; rw [show (fun q ↦ H.1 q ![e a q, e k q, e j q]) =
-      -fun q ↦ H.1 q ![e a q, e j q, e k q] from funext fun q ↦ altMap3_swap12 (H.1 q) _ _ _,
+    dsimp only [dH]; rw [show (fun q ↦ H.val q ![e a q, e k q, e j q]) =
+      -fun q ↦ H.val q ![e a q, e j q, e k q] from funext fun q ↦ altMap3_swap12 (H.val q) _ _ _,
       mvfderiv_neg, neg_apply]
   refine ⟨hlie_ee, hdH01, hdH12, fun w a j k ↦ by
       have h1 := hdH01 w j k a; have h2 := hdH12 w j a k; have h3 := hdH01 w a j k; linarith,
-    fun a j k ↦ altMap3_swap01 (H.1 p) _ _ _, fun a j k ↦ altMap3_swap12 (H.1 p) _ _ _,
+    fun a j k ↦ altMap3_swap01 (H.val p) _ _ _, fun a j k ↦ altMap3_swap12 (H.val p) _ _ _,
     fun a j k ↦ by
-      rw [altMap3_swap01 (H.1 p) (b a) (b k) (b j), altMap3_swap12 (H.1 p) (b a) (b j) (b k)]
+      rw [altMap3_swap01 (H.val p) (b a) (b k) (b j), altMap3_swap12 (H.val p) (b a) (b j) (b k)]
       ring,
     fun hclosed r a j k ↦ ?_⟩
-  have h0 : TauCeti.mextDeriv H.1 p (![e r, e a, e j, e k] · p) = 0 := by
+  have h0 : TauCeti.mextDeriv H.val p (![e r, e a, e j, e k] · p) = 0 := by
     rw [← TauCeti.mextDerivₗ_apply I 3 H, hclosed]; rfl
   rw [TauCeti.mextDeriv_apply_vectorField_of_mlieBracket_eq_zero (H.mdifferentiableAt p)
     (fun s ↦ by fin_cases s <;> exact mdifferentiableAt_normalFrame (I := I) hU _)
     (fun s t ↦ by fin_cases s <;> fin_cases t <;> exact hlie_ee _ _), Fin.sum_univ_four] at h0
-  have hrem (s : Fin 4) : (fun q ↦ H.1 q (s.removeNth (![e r, e a, e j, e k] · q))) =
-      fun q ↦ H.1 q ![e (s.removeNth ![r, a, j, k] 0) q,
+  have hrem (s : Fin 4) : (fun q ↦ H.val q (s.removeNth (![e r, e a, e j, e k] · q))) =
+      fun q ↦ H.val q ![e (s.removeNth ![r, a, j, k] 0) q,
         e (s.removeNth ![r, a, j, k] 1) q, e (s.removeNth ![r, a, j, k] 2) q] := by
     funext q; congr 1; ext t; fin_cases s <;> fin_cases t <;> rfl
   simp only [Fin.val_zero, pow_zero, one_smul, Fin.val_one, pow_one, neg_smul,
@@ -606,8 +621,8 @@ private theorem codifferential_normalFrame_apply [T2Space M] [I.Boundaryless] {m
     (j k : Fin (Module.finrank ℝ (TangentSpace I p))) :
     let b := stdOrthonormalBasis ℝ (TangentSpace I p)
     let e := normalFrame (I := I) U
-    (SmoothForm.codifferential o hm H).1 p ![b j, b k] =
-      -∑ i, mvfderiv I (fun q ↦ H.1 q ![e i q, e j q, e k q]) p (b i) := by
+    (SmoothForm.codifferential o hm H).val p ![b j, b k] =
+      -∑ i, mvfderiv I (fun q ↦ H.val q ![e i q, e j q, e k q]) p (b i) := by
   intro b e; let _ : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
   let _ := o.fact_finrank_tangentSpace p
   have hdim_eq : Module.finrank ℝ (TangentSpace I p) = m := (o.fact_finrank_tangentSpace p).out
@@ -623,7 +638,7 @@ private theorem codifferential_normalFrame_apply [T2Space M] [I.Boundaryless] {m
   have hbq_apply {q : M} (hq : q ∈ riemannianExp I M p '' U) (i) : bq hq i = e i q :=
     normalFrameOrthonormalBasis_apply (I := I) hU hq i
   let dH (w : TangentSpace I p) (a c d) : ℝ :=
-    mvfderiv I (fun q ↦ H.1 q ![e a q, e c q, e d q]) p w
+    mvfderiv I (fun q ↦ H.val q ![e a q, e c q, e d q]) p w
   have hlk : l + 1 + 2 = m := by omega
   let D3 (w : TangentSpace I p) : TangentSpace I p [⋀^Fin 3]→L[ℝ] ℝ :=
     TauCeti.alternatingFormEquiv (TangentSpace I p) 3
@@ -649,7 +664,7 @@ private theorem codifferential_normalFrame_apply [T2Space M] [I.Boundaryless] {m
     simp_rw [real_inner_smul_left, (b.exteriorPower 3).inner_eq_ite, mul_ite, mul_one, mul_zero,
       Finset.sum_ite_eq', Finset.mem_univ, ite_true, hs0]; rfl
   have hstar_deriv (i : Fin _) (g : Fin l → Fin _) :
-      mvfderiv I (fun q ↦ (SmoothForm.hodgeStar o hm H).1 q (fun c ↦ e (g c) q)) p (b i) =
+      mvfderiv I (fun q ↦ (SmoothForm.hodgeStar o hm H).val q (fun c ↦ e (g c) q)) p (b i) =
         (o.orientationAt p).formHodgeStar (hm.trans hdim_eq.symm)
           (D3 (b i)) (fun c ↦ b (g c)) := by
     have hconn : IsConnected (riemannianExp I M p '' U) :=
@@ -664,9 +679,9 @@ private theorem codifferential_normalFrame_apply [T2Space M] [I.Boundaryless] {m
         Fin.append (fun a ↦ Set.powersetCard.ofFinEmbEquiv.symm s a) g (Fin.cast hcast c) =
           idx s c := rfl
     have hexp {q : M} (hq : q ∈ riemannianExp I M p '' U) :
-        (SmoothForm.hodgeStar o hm H).1 q (fun c ↦ e (g c) q) =
+        (SmoothForm.hodgeStar o hm H).val q (fun c ↦ e (g c) q) =
           ∑ s : Set.powersetCard (Fin (Module.finrank ℝ (TangentSpace I p))) 3,
-            H.1 q ![e (Set.powersetCard.ofFinEmbEquiv.symm s 0) q,
+            H.val q ![e (Set.powersetCard.ofFinEmbEquiv.symm s 0) q,
               e (Set.powersetCard.ofFinEmbEquiv.symm s 1) q,
               e (Set.powersetCard.ofFinEmbEquiv.symm s 2) q] *
             riemannianVolumeForm o q (fun c ↦ e (idx s c) q) := by
@@ -714,11 +729,11 @@ private theorem codifferential_normalFrame_apply [T2Space M] [I.Boundaryless] {m
         rw [(riemannianVolumeForm o q).map_eq_zero_of_eq _ (by simp [heq]) hne,
           (riemannianVolumeForm o p).map_eq_zero_of_eq _ (by simp [heq]) hne]
     let fs (s : Set.powersetCard (Fin (Module.finrank ℝ (TangentSpace I p))) 3) (q : M) : ℝ :=
-      H.1 q ![e (Set.powersetCard.ofFinEmbEquiv.symm s 0) q,
+      H.val q ![e (Set.powersetCard.ofFinEmbEquiv.symm s 0) q,
         e (Set.powersetCard.ofFinEmbEquiv.symm s 1) q,
         e (Set.powersetCard.ofFinEmbEquiv.symm s 2) q] *
       riemannianVolumeForm o p (fun c ↦ b (idx s c))
-    have hev : (fun q ↦ (SmoothForm.hodgeStar o hm H).1 q (fun c ↦ e (g c) q)) =ᶠ[𝓝 p]
+    have hev : (fun q ↦ (SmoothForm.hodgeStar o hm H).val q (fun c ↦ e (g c) q)) =ᶠ[𝓝 p]
         ∑ s, fs s := by
       filter_upwards [hU.isOpen_image.mem_nhds hU.self_mem_image,
         Filter.eventually_all.mpr hvol_const] with q hq hvc
@@ -742,15 +757,15 @@ private theorem codifferential_normalFrame_apply [T2Space M] [I.Boundaryless] {m
       ((TauCeti.alternatingFormEquiv (TangentSpace I p) 1
           (exteriorPower.ιMulti ℝ 1 ![b i])).wedge
         ((o.orientationAt p).formHodgeStar (hm.trans hdim_eq.symm) (D3 (b i))))
-  have hd_star : TauCeti.mextDeriv (SmoothForm.hodgeStar o hm H).1 p = rhs := by
+  have hd_star : TauCeti.mextDeriv (SmoothForm.hodgeStar o hm H).val p = rhs := by
     ext w; refine DFunLike.congr_fun (b.toBasis.ext_alternating
-      (f := (TauCeti.mextDeriv (SmoothForm.hodgeStar o hm H).1 p).toAlternatingMap)
+      (f := (TauCeti.mextDeriv (SmoothForm.hodgeStar o hm H).val p).toAlternatingMap)
       (g := rhs.toAlternatingMap) fun g _ ↦ ?_) w
-    change TauCeti.mextDeriv (SmoothForm.hodgeStar o hm H).1 p (fun c ↦ b (g c)) =
+    change TauCeti.mextDeriv (SmoothForm.hodgeStar o hm H).val p (fun c ↦ b (g c)) =
       rhs (fun c ↦ b (g c))
-    have hlhs : TauCeti.mextDeriv (SmoothForm.hodgeStar o hm H).1 p (fun c ↦ b (g c)) =
+    have hlhs : TauCeti.mextDeriv (SmoothForm.hodgeStar o hm H).val p (fun c ↦ b (g c)) =
         ∑ c : Fin (l + 1), (-1 : ℝ) ^ (c : ℕ) * mvfderiv I (fun y ↦
-          (SmoothForm.hodgeStar o hm H).1 y (c.removeNth (fun a ↦ e (g a) y))) p (b (g c)) := by
+          (SmoothForm.hodgeStar o hm H).val y (c.removeNth (fun a ↦ e (g a) y))) p (b (g c)) := by
       rw [show (fun c ↦ b (g c)) = ((fun c ↦ e (g c)) · p) from
           funext fun c ↦ (he_self (g c)).symm,
         TauCeti.mextDeriv_apply_vectorField_of_mlieBracket_eq_zero
@@ -759,9 +774,9 @@ private theorem codifferential_normalFrame_apply [T2Space M] [I.Boundaryless] {m
       refine Finset.sum_congr rfl fun c _ ↦ ?_
       rw [zsmul_eq_mul, Int.cast_pow, Int.cast_neg, Int.cast_one]
       exact congrArg (fun u : TangentSpace I p ↦ (-1 : ℝ) ^ (c : ℕ) *
-        mvfderiv I (fun y ↦ (SmoothForm.hodgeStar o hm H).1 y
+        mvfderiv I (fun y ↦ (SmoothForm.hodgeStar o hm H).val y
           (c.removeNth (fun a ↦ e (g a) y))) p u) (he_self (g c))
-    rw [hlhs]; simp only [rhs, ContinuousAlternatingMap.sum_apply,
+    rw [hlhs]; simp only [rhs, sum_apply,
       ContinuousAlternatingMap.domDomCongr_apply]
     have hwedge_eval (i) :
         ((TauCeti.alternatingFormEquiv (TangentSpace I p) 1
@@ -840,7 +855,7 @@ private theorem codifferential_normalFrame_apply [T2Space M] [I.Boundaryless] {m
   rw [SmoothForm.codifferential_apply o hm hlk H, Submodule.coe_smul, Pi.smul_apply,
     SmoothForm.coe_hodgeStar, TauCeti.mextDerivₗ_apply, TauCeti.RoughForm.hodgeStar_apply,
     hd_star, map_sum, Finset.smul_sum]
-  simp only [ContinuousAlternatingMap.sum_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+  simp only [sum_apply, smul_apply, smul_eq_mul]
   have hterm (i) : (-1 : ℝ) ^ (m * (2 + 2) + 1) * ((o.orientationAt p).formHodgeStar
       (hlk.trans hdim_eq.symm) (ContinuousAlternatingMap.domDomCongr
         (finCongr (by omega : 1 + l = l + 1)) ((TauCeti.alternatingFormEquiv (TangentSpace I p) 1
@@ -875,28 +890,28 @@ theorem mvfderiv_threeFormNormSq_eq_two_mul_inner_codifferential_of_isNormalDoma
       mvfderiv I (fun q ↦ threeFormCircProd I H q (e r q) (e i q)) p (b i) -
       (1 / 2 : ℝ) * mvfderiv I (threeFormNormSq I H) p v =
       -TauCeti.alternatingFormInner (TangentSpace I p) 2
-        ((SmoothForm.codifferential o hm H).1 p)
-        (ContinuousAlternatingMap.curryLeft (H.1 p) v) := by
+        ((SmoothForm.codifferential o hm H).val p)
+        (ContinuousAlternatingMap.curryLeft (H.val p) v) := by
   intro b e
   have : Nonempty (Fin (Module.finrank ℝ (TangentSpace I p))) :=
     ⟨⟨0, by have := (o.fact_finrank_tangentSpace p).out; omega⟩⟩
   have hdH_diff (a j k) :
-      MDifferentiableAt I 𝓘(ℝ) (fun q ↦ H.1 q ![e a q, e j q, e k q]) p :=
+      MDifferentiableAt I 𝓘(ℝ) (fun q ↦ H.val q ![e a q, e j q, e k q]) p :=
     mdifferentiableAt_threeForm_normalFrame (I := I) H hU a j k
   have hev_normSq := threeFormNormSq_eventuallyEq_normalFrame (I := I) H hU
   obtain ⟨_, _, _, _, hH_swap01, _, hH_cycle, hdH_closed⟩ :=
     normalFrame_deriv_identities (I := I) H hU
   have he_self (i) : e i p = b i := hU.normalOrthonormalFrame_self b i
   let dH (w : TangentSpace I p) (a j k) : ℝ :=
-    mvfderiv I (fun q ↦ H.1 q ![e a q, e j q, e k q]) p w
+    mvfderiv I (fun q ↦ H.val q ![e a q, e j q, e k q]) p w
   have hv_exp : v = ∑ r, inner ℝ (b r) v • b r := (b.sum_repr' v).symm
   have hlin_sum (L : TangentSpace I p →L[ℝ] ℝ) : ∑ r, inner ℝ (b r) v * L (b r) = L v := by
     conv_rhs => rw [hv_exp, map_sum]
     exact Finset.sum_congr rfl fun r _ ↦ by rw [map_smul, smul_eq_mul]
   have hd_normSq : mvfderiv I (threeFormNormSq I H) p v =
-      ∑ r, inner ℝ (b r) v * ∑ i, ∑ j, ∑ k, H.1 p ![b i, b j, b k] * dH (b i) r j k := by
+      ∑ r, inner ℝ (b r) v * ∑ i, ∑ j, ∑ k, H.val p ![b i, b j, b k] * dH (b i) r j k := by
     let ι := Fin (Module.finrank ℝ (TangentSpace I p))
-    let ft (t : ι × ι × ι) (q : M) : ℝ := H.1 q ![e t.1 q, e t.2.1 q, e t.2.2 q] ^ 2
+    let ft (t : ι × ι × ι) (q : M) : ℝ := H.val q ![e t.1 q, e t.2.1 q, e t.2.2 q] ^ 2
     have hterm_diff (t : ι × ι × ι) : MDifferentiableAt I 𝓘(ℝ) (ft t) p :=
       (hdH_diff t.1 t.2.1 t.2.2).pow 2
     have hev' : threeFormNormSq I H =ᶠ[𝓝 p] fun q ↦ (∑ t, ft t) q * (1 / 6 : ℝ) := by
@@ -906,39 +921,39 @@ theorem mvfderiv_threeFormNormSq_eq_two_mul_inner_codifferential_of_isNormalDoma
     rw [hev'.mvfderiv_eq, mvfderiv_mul_const_right (MDifferentiableAt.sum fun t _ ↦ hterm_diff t),
       mvfderiv_finset_sum Finset.univ ft p fun t _ ↦ hterm_diff t, sum_apply]
     have hterm_d (t : ι × ι × ι) : mvfderiv I (ft t) p v =
-        2 * (H.1 p ![b t.1, b t.2.1, b t.2.2] * dH v t.1 t.2.1 t.2.2) := by
-      rw [show ft t = (fun q ↦ H.1 q ![e t.1 q, e t.2.1 q, e t.2.2 q]) *
-          fun q ↦ H.1 q ![e t.1 q, e t.2.1 q, e t.2.2 q] by ext q; simp [ft, sq],
+        2 * (H.val p ![b t.1, b t.2.1, b t.2.2] * dH v t.1 t.2.1 t.2.2) := by
+      rw [show ft t = (fun q ↦ H.val q ![e t.1 q, e t.2.1 q, e t.2.2 q]) *
+          fun q ↦ H.val q ![e t.1 q, e t.2.1 q, e t.2.2 q] by ext q; simp [ft, sq],
         mvfderiv_mul (hdH_diff t.1 t.2.1 t.2.2) (hdH_diff t.1 t.2.1 t.2.2)]
       simp only [add_apply, smul_apply, smul_eq_mul, he_self, dH]; ring
     simp_rw [hterm_d, ← Finset.mul_sum, Fintype.sum_prod_type]
     have hdH_lin (i j k) : dH v i j k = ∑ r, inner ℝ (b r) v * dH (b r) i j k :=
-      (hlin_sum (mvfderiv I (fun q ↦ H.1 q ![e i q, e j q, e k q]) p)).symm
-    have h0 : ∑ i, ∑ j, ∑ k, H.1 p ![b i, b j, b k] * dH v i j k =
-        ∑ r, inner ℝ (b r) v * ∑ i, ∑ j, ∑ k, H.1 p ![b i, b j, b k] * dH (b r) i j k := by
-      have hsub (i j k) : H.1 p ![b i, b j, b k] * dH v i j k =
-          ∑ r, inner ℝ (b r) v * (H.1 p ![b i, b j, b k] * dH (b r) i j k) := by
+      (hlin_sum (mvfderiv I (fun q ↦ H.val q ![e i q, e j q, e k q]) p)).symm
+    have h0 : ∑ i, ∑ j, ∑ k, H.val p ![b i, b j, b k] * dH v i j k =
+        ∑ r, inner ℝ (b r) v * ∑ i, ∑ j, ∑ k, H.val p ![b i, b j, b k] * dH (b r) i j k := by
+      have hsub (i j k) : H.val p ![b i, b j, b k] * dH v i j k =
+          ∑ r, inner ℝ (b r) v * (H.val p ![b i, b j, b k] * dH (b r) i j k) := by
         rw [hdH_lin, Finset.mul_sum]; exact Finset.sum_congr rfl fun r _ ↦ by ring
       simp_rw [hsub]
       rw [Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ Finset.sum_comm,
         Finset.sum_congr rfl fun i _ ↦ Finset.sum_comm, Finset.sum_comm]
       exact Finset.sum_congr rfl fun r _ ↦ by simp_rw [← Finset.mul_sum]
-    have hcyc : ∑ i, ∑ j, ∑ k, H.1 p ![b i, b j, b k] * dH v i j k =
-        3 * ∑ r, inner ℝ (b r) v * ∑ i, ∑ j, ∑ k, H.1 p ![b i, b j, b k] * dH (b i) r j k := by
-      have hpt (r i j k) : H.1 p ![b i, b j, b k] * dH (b r) i j k =
-          H.1 p ![b i, b j, b k] * dH (b i) r j k - H.1 p ![b i, b j, b k] * dH (b j) r i k +
-            H.1 p ![b i, b j, b k] * dH (b k) r i j := by
+    have hcyc : ∑ i, ∑ j, ∑ k, H.val p ![b i, b j, b k] * dH v i j k =
+        3 * ∑ r, inner ℝ (b r) v * ∑ i, ∑ j, ∑ k, H.val p ![b i, b j, b k] * dH (b i) r j k := by
+      have hpt (r i j k) : H.val p ![b i, b j, b k] * dH (b r) i j k =
+          H.val p ![b i, b j, b k] * dH (b i) r j k - H.val p ![b i, b j, b k] * dH (b j) r i k +
+            H.val p ![b i, b j, b k] * dH (b k) r i j := by
         have h1 : dH (b r) i j k - dH (b i) r j k + dH (b j) r i k - dH (b k) r i j = 0 :=
           hdH_closed hclosed r i j k
-        linear_combination H.1 p ![b i, b j, b k] * h1
-      have hterm1 (r) : ∑ i, ∑ j, ∑ k, H.1 p ![b i, b j, b k] * dH (b j) r i k =
-          -∑ i, ∑ j, ∑ k, H.1 p ![b i, b j, b k] * dH (b i) r j k := by
+        linear_combination H.val p ![b i, b j, b k] * h1
+      have hterm1 (r) : ∑ i, ∑ j, ∑ k, H.val p ![b i, b j, b k] * dH (b j) r i k =
+          -∑ i, ∑ j, ∑ k, H.val p ![b i, b j, b k] * dH (b i) r j k := by
         rw [Finset.sum_comm, ← Finset.sum_neg_distrib]
         refine Finset.sum_congr rfl fun j _ ↦ ?_; rw [← Finset.sum_neg_distrib]
         refine Finset.sum_congr rfl fun i _ ↦ ?_; rw [← Finset.sum_neg_distrib]
         exact Finset.sum_congr rfl fun k _ ↦ by rw [hH_swap01 j i k]; ring
-      have hterm2 (r) : ∑ i, ∑ j, ∑ k, H.1 p ![b i, b j, b k] * dH (b k) r i j =
-          ∑ i, ∑ j, ∑ k, H.1 p ![b i, b j, b k] * dH (b i) r j k := by
+      have hterm2 (r) : ∑ i, ∑ j, ∑ k, H.val p ![b i, b j, b k] * dH (b k) r i j =
+          ∑ i, ∑ j, ∑ k, H.val p ![b i, b j, b k] * dH (b i) r j k := by
         rw [Finset.sum_congr rfl fun i _ ↦ Finset.sum_comm, Finset.sum_comm]
         exact Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun i _ ↦
           Finset.sum_congr rfl fun j _ ↦ by rw [← hH_cycle i j k]
@@ -948,8 +963,9 @@ theorem mvfderiv_threeFormNormSq_eq_two_mul_inner_codifferential_of_isNormalDoma
     rw [hcyc]; ring
   have hd_circ (r i) : mvfderiv I (fun q ↦ threeFormCircProd I H q (e r q) (e i q)) p (b i) =
       (1 / 2 : ℝ) * ∑ j, ∑ k,
-        (dH (b i) r j k * H.1 p ![b i, b j, b k] + H.1 p ![b r, b j, b k] * dH (b i) i j k) := by
-    let f (j k : _) (q : M) : ℝ := H.1 q ![e r q, e j q, e k q] * H.1 q ![e i q, e j q, e k q]
+        (dH (b i) r j k * H.val p ![b i, b j, b k] +
+          H.val p ![b r, b j, b k] * dH (b i) i j k) := by
+    let f (j k : _) (q : M) : ℝ := H.val q ![e r q, e j q, e k q] * H.val q ![e i q, e j q, e k q]
     have hdf (j k) : MDifferentiableAt I 𝓘(ℝ) (f j k) p := (hdH_diff r j k).mul (hdH_diff i j k)
     have hcirc_ev : (fun q ↦ threeFormCircProd I H q (e r q) (e i q)) =ᶠ[𝓝 p]
         fun q ↦ (∑ j, ∑ k, f j k) q * (1 / 2 : ℝ) := by
@@ -964,36 +980,37 @@ theorem mvfderiv_threeFormNormSq_eq_two_mul_inner_codifferential_of_isNormalDoma
     congr 1; refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [mvfderiv_finset_sum Finset.univ (f j) p fun k _ ↦ hdf j k, sum_apply]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [show f j k = (fun q ↦ H.1 q ![e r q, e j q, e k q]) *
-        fun q ↦ H.1 q ![e i q, e j q, e k q] from rfl,
+    rw [show f j k = (fun q ↦ H.val q ![e r q, e j q, e k q]) *
+        fun q ↦ H.val q ![e i q, e j q, e k q] from rfl,
       mvfderiv_mul (hdH_diff r j k) (hdH_diff i j k)]
     simp only [add_apply, smul_apply, smul_eq_mul, he_self, dH]; ring
   have hcodiff_inner : TauCeti.alternatingFormInner (TangentSpace I p) 2
-        ((SmoothForm.codifferential o hm H).1 p)
-        (ContinuousAlternatingMap.curryLeft (H.1 p) v) = -(1 / 2 : ℝ) * ∑ r, inner ℝ (b r) v *
-        ∑ i, ∑ j, ∑ k, H.1 p ![b r, b j, b k] * dH (b i) i j k := by
+        ((SmoothForm.codifferential o hm H).val p)
+        (ContinuousAlternatingMap.curryLeft (H.val p) v) = -(1 / 2 : ℝ) * ∑ r, inner ℝ (b r) v *
+        ∑ i, ∑ j, ∑ k, H.val p ![b r, b j, b k] * dH (b i) i j k := by
     rw [alternatingFormInner_two_eq_sum b]
-    have hcodiff_apply (j k) : (SmoothForm.codifferential o hm H).1 p ![b j, b k] =
+    have hcodiff_apply (j k) : (SmoothForm.codifferential o hm H).val p ![b j, b k] =
         -∑ i, dH (b i) i j k := codifferential_normalFrame_apply o hm H hU j k
-    have hval (j k) : ContinuousAlternatingMap.curryLeft (H.1 p) v ![b j, b k] =
-        ∑ r, inner ℝ (b r) v * H.1 p ![b r, b j, b k] := by
-      have hlin (u : TangentSpace I p) : H.1 p ![u, b j, b k] = (H.1 p).curryLeft u ![b j, b k] :=
+    have hval (j k) : ContinuousAlternatingMap.curryLeft (H.val p) v ![b j, b k] =
+        ∑ r, inner ℝ (b r) v * H.val p ![b r, b j, b k] := by
+      have hlin (u : TangentSpace I p) :
+          H.val p ![u, b j, b k] = (H.val p).curryLeft u ![b j, b k] :=
         (ContinuousAlternatingMap.curryLeft_apply_apply ..).symm
       conv_lhs => rw [ContinuousAlternatingMap.curryLeft_apply_apply,
         show Matrix.vecCons v ![b j, b k] = ![v, b j, b k] by ext m; fin_cases m <;> rfl, hv_exp]
-      simp_rw [hlin, map_sum, map_smul, ContinuousAlternatingMap.sum_apply,
-        ContinuousAlternatingMap.smul_apply, smul_eq_mul]
-    have hsum : ∑ j, ∑ k, (SmoothForm.codifferential o hm H).1 p ![b j, b k] *
-          ContinuousAlternatingMap.curryLeft (H.1 p) v ![b j, b k] =
-        -∑ r, inner ℝ (b r) v * ∑ i, ∑ j, ∑ k, H.1 p ![b r, b j, b k] * dH (b i) i j k := by
-      have h1 (j k) : (SmoothForm.codifferential o hm H).1 p ![b j, b k] *
-            ContinuousAlternatingMap.curryLeft (H.1 p) v ![b j, b k] =
-          -∑ i, ∑ r, inner ℝ (b r) v * (H.1 p ![b r, b j, b k] * dH (b i) i j k) := by
+      simp_rw [hlin, map_sum, map_smul, sum_apply,
+        smul_apply, smul_eq_mul]
+    have hsum : ∑ j, ∑ k, (SmoothForm.codifferential o hm H).val p ![b j, b k] *
+          ContinuousAlternatingMap.curryLeft (H.val p) v ![b j, b k] =
+        -∑ r, inner ℝ (b r) v * ∑ i, ∑ j, ∑ k, H.val p ![b r, b j, b k] * dH (b i) i j k := by
+      have h1 (j k) : (SmoothForm.codifferential o hm H).val p ![b j, b k] *
+            ContinuousAlternatingMap.curryLeft (H.val p) v ![b j, b k] =
+          -∑ i, ∑ r, inner ℝ (b r) v * (H.val p ![b r, b j, b k] * dH (b i) i j k) := by
         rw [hcodiff_apply, hval, neg_mul, Finset.sum_mul]; congr 1
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun r _ ↦ by ring
-      have h2 (j) : ∑ k, ∑ i, ∑ r, inner ℝ (b r) v * (H.1 p ![b r, b j, b k] * dH (b i) i j k) =
-          ∑ r, ∑ i, ∑ k, inner ℝ (b r) v * (H.1 p ![b r, b j, b k] * dH (b i) i j k) := by
+      have h2 (j) : ∑ k, ∑ i, ∑ r, inner ℝ (b r) v * (H.val p ![b r, b j, b k] * dH (b i) i j k) =
+          ∑ r, ∑ i, ∑ k, inner ℝ (b r) v * (H.val p ![b r, b j, b k] * dH (b i) i j k) := by
         rw [Finset.sum_congr rfl fun k _ ↦ Finset.sum_comm, Finset.sum_comm]
         exact Finset.sum_congr rfl fun r _ ↦ Finset.sum_comm
       simp_rw [h1, Finset.sum_neg_distrib]; congr 1
@@ -1005,14 +1022,14 @@ theorem mvfderiv_threeFormNormSq_eq_two_mul_inner_codifferential_of_isNormalDoma
   have hsum_split : ∑ r, inner ℝ (b r) v * ∑ i,
       mvfderiv I (fun q ↦ threeFormCircProd I H q (e r q) (e i q)) p (b i) =
       (1 / 2 : ℝ) * (∑ r, inner ℝ (b r) v *
-        ∑ i, ∑ j, ∑ k, H.1 p ![b i, b j, b k] * dH (b i) r j k) +
+        ∑ i, ∑ j, ∑ k, H.val p ![b i, b j, b k] * dH (b i) r j k) +
       (1 / 2 : ℝ) * (∑ r, inner ℝ (b r) v *
-        ∑ i, ∑ j, ∑ k, H.1 p ![b r, b j, b k] * dH (b i) i j k) := by
+        ∑ i, ∑ j, ∑ k, H.val p ![b r, b j, b k] * dH (b i) i j k) := by
     simp_rw [fun r ↦ show inner ℝ (b r) v * ∑ i,
         mvfderiv I (fun q ↦ threeFormCircProd I H q (e r q) (e i q)) p (b i) =
-        (1 / 2 : ℝ) * (inner ℝ (b r) v * ∑ i, ∑ j, ∑ k, H.1 p ![b i, b j, b k] * dH (b i) r j k) +
+        (1 / 2 : ℝ) * (inner ℝ (b r) v * ∑ i, ∑ j, ∑ k, H.val p ![b i, b j, b k] * dH (b i) r j k) +
         (1 / 2 : ℝ) * (inner ℝ (b r) v *
-          ∑ i, ∑ j, ∑ k, H.1 p ![b r, b j, b k] * dH (b i) i j k) by
+          ∑ i, ∑ j, ∑ k, H.val p ![b r, b j, b k] * dH (b i) i j k) by
       simp_rw [hd_circ, ← Finset.mul_sum, Finset.sum_add_distrib, mul_comm (dH _ _ _ _)]; ring,
       Finset.sum_add_distrib, ← Finset.mul_sum]
   rw [hsum_split, hd_normSq, hcodiff_inner]; ring
@@ -1035,8 +1052,8 @@ theorem mvfderiv_threeFormNormSq_eq_two_mul_inner_codifferential [T2Space M] [I.
       mvfderiv I (fun q ↦ threeFormCircProd I H q (e r q) (e i q)) p (b i) -
       (1 / 2 : ℝ) * mvfderiv I (threeFormNormSq I H) p v =
       -TauCeti.alternatingFormInner (TangentSpace I p) 2
-        ((SmoothForm.codifferential o hm H).1 p)
-        (ContinuousAlternatingMap.curryLeft (H.1 p) v) :=
+        ((SmoothForm.codifferential o hm H).val p)
+        (ContinuousAlternatingMap.curryLeft (H.val p) v) :=
   mvfderiv_threeFormNormSq_eq_two_mul_inner_codifferential_of_isNormalDomain
     o hm H hclosed (exists_isNormalDomain_ball (I := I) (M := M) p).choose_spec.2 v
 
@@ -1054,7 +1071,7 @@ theorem mdifferentiableAt_threeFormCircProd [T2Space M] [I.Boundaryless]
   by_cases hdim : 0 < Module.finrank ℝ (TangentSpace I p)
   · have : Nonempty (Fin (Module.finrank ℝ (TangentSpace I p))) := ⟨⟨0, hdim⟩⟩
     have hev : (fun q ↦ threeFormCircProd I H q (σ q) (τ q)) =ᶠ[𝓝 p] fun q ↦ (1 / 2 : ℝ) *
-        ∑ j, ∑ k, H.1 q ![σ q, e j q, e k q] * H.1 q ![τ q, e j q, e k q] := by
+        ∑ j, ∑ k, H.val q ![σ q, e j q, e k q] * H.val q ![τ q, e j q, e k q] := by
       filter_upwards [hU.isOpen_image.mem_nhds hU.self_mem_image] with q hq
       rw [threeFormCircProd_eq_sum I H q (normalFrameOrthonormalBasis (I := I) hU hq)]
       simp only [e, normalFrameOrthonormalBasis_apply (I := I) hU hq]

@@ -67,6 +67,11 @@ Kantorovich–Rubinstein duality on Polish pseudometric spaces.
   `MeasureTheory.sq_support_dirac_zero_one_witness`,
   `MeasureTheory.exp_neg_Icc_zero_one_lipOnNorm_witness`:
   non-vacuity and sharpness witnesses on $\mathbb{R}$.
+
+## References
+
+* Nada Cvetković, Han Cheng Lie, *Upper and lower bounds for local Lipschitz stability of
+  Bayesian posteriors*, arXiv:2505.23541 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -237,21 +242,21 @@ theorem exists_lipschitzWith_one_integral_sub_eq_wassersteinEDist_one
   have hfeasR : ∀ x ∈ A, ∀ y ∈ B, φ x + ψ y ≤ dist x y := fun x hx y hy ↦ by
     have hxy := hfeas x hx y hy
     rwa [edist_dist, ENNReal.ofReal_le_ofReal_iff dist_nonneg] at hxy
-  let f : X → ℝ := fun x ↦ ⨅ y : B, (dist x y.1 - ψ y.1)
-  have hbdd : ∀ x : X, BddBelow (range fun y : B ↦ dist x y.1 - ψ y.1) := fun x ↦ by
+  let f : X → ℝ := fun x ↦ ⨅ y : B, (dist x y.val - ψ y.val)
+  have hbdd : ∀ x : X, BddBelow (range fun y : B ↦ dist x y.val - ψ y.val) := fun x ↦ by
     refine ⟨φ x₁ - dist x x₁, forall_mem_range.2 fun y ↦ ?_⟩
-    have h1 := hfeasR x₁ hx₁ y.1 y.2
-    have h2 := dist_triangle x₁ x y.1
+    have h1 := hfeasR x₁ hx₁ y.val y.property
+    have h2 := dist_triangle x₁ x y.val
     rw [dist_comm x₁ x] at h2
     linarith
   have hf : LipschitzWith 1 f := LipschitzWith.of_le_add fun x x' ↦ by
     rw [← sub_le_iff_le_add]
     refine le_ciInf fun y ↦ ?_
-    have h1 : f x ≤ dist x y.1 - ψ y.1 := ciInf_le (hbdd x) y
-    have h2 := dist_triangle x x' y.1
+    have h1 : f x ≤ dist x y.val - ψ y.val := ciInf_le (hbdd x) y
+    have h2 := dist_triangle x x' y.val
     linarith
   have hφf : ∀ x ∈ A, φ x ≤ f x := fun x hx ↦ le_ciInf fun y ↦ by
-    linarith [hfeasR x hx y.1 y.2]
+    linarith [hfeasR x hx y.val y.property]
   have hψf : ∀ y ∈ B, ψ y ≤ -f y := fun y hy ↦ by
     have h1 : f y ≤ dist y y - ψ y := ciInf_le (hbdd y) ⟨y, hy⟩
     rw [dist_self] at h1

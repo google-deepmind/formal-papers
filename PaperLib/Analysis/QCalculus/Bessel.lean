@@ -50,6 +50,11 @@ $\mathbb{R}$, built on `PaperLib.Analysis.QCalculus.Basic`, `TauCeti.qPochhammer
   `QCalculus.isQDiffSolutionII_jacksonQBessel2Norm`,
   `QCalculus.isQIntegratingFactorII_jacksonQBessel2NormWeight`,
   `QCalculus.mul_qDeriv_jacksonQBessel2Norm_eq`, `QCalculus.jacksonQBessel2Norm_ne_zero`.
+
+## References
+
+* G. E. Heragy, Z. S. I. Mansour, K. M. Oraby, *Indefinite $q$-integrals from a method using
+  $q$-Ricatti equations*, arXiv:2203.01739 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

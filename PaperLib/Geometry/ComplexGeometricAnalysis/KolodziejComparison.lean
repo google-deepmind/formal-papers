@@ -10,7 +10,11 @@ public import PaperLib.Geometry.ComplexGeometricAnalysis.KolodziejPotential
 
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.InnerProductSpace.Spectrum
-import TauCeti.Analysis.Complex.LeviForm
+import TauCeti.Analysis.Complex.LeviForm.Basic
+import TauCeti.Analysis.Complex.LeviForm.Laplacian
+import TauCeti.Analysis.Complex.LeviForm.MaximumPrinciple
+import TauCeti.Analysis.Complex.LeviForm.MeanValue
+import TauCeti.Analysis.Complex.LeviForm.RealTrace
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.Geometry.Manifold.Riemannian.VolumeForm
 
@@ -62,13 +66,13 @@ omit [FiniteDimensional ℂ E] in
 chart at `x₀` equals `2 * (leviForm (φ ∘ e⁻¹) (e x₀) v v).re`. -/
 private theorem realIDelDelBar_eval_J_eq_re_leviForm
     (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (x₀ : M) (v : TangentSpace 𝓘(ℝ, E) x₀) :
-    (realIDelDelBar E φ).1 x₀ ![v, SmoothAlmostComplexStructure.ofComplexManifold E M x₀ v] =
+    (realIDelDelBar E φ).val x₀ ![v, SmoothAlmostComplexStructure.ofComplexManifold E M x₀ v] =
       2 * (leviForm (φ ∘ (extChartAt 𝓘(ℂ, E) x₀).symm)
         (extChartAt 𝓘(ℂ, E) x₀ x₀) (v : E) (v : E)).re := by
   let vE : E := v
-  have hself : RoughForm.inChartAt (realIDelDelBar E φ).1 x₀ (extChartAt 𝓘(ℝ, E) x₀ x₀) =
-      (realIDelDelBar E φ).1 x₀ :=
-    RoughForm.inChartAt_extChartAt_self (realIDelDelBar E φ).1 x₀
+  have hself : RoughForm.inChartAt (realIDelDelBar E φ).val x₀ (extChartAt 𝓘(ℝ, E) x₀ x₀) =
+      (realIDelDelBar E φ).val x₀ :=
+    RoughForm.inChartAt_extChartAt_self (realIDelDelBar E φ).val x₀
   have hJv : (SmoothAlmostComplexStructure.ofComplexManifold E M x₀ v : E) =
       Complex.I • vE :=
     SmoothAlmostComplexStructure.ofComplexManifold_apply (E := E) x₀ v
@@ -135,7 +139,7 @@ maximum at `x₀`, then `(realIDelDelBar E φ).1 x₀ ![v, J x₀ v] ≤ 0` for 
 private theorem realIDelDelBar_nonpos_of_isMax
     (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) {x₀ : M} (hmax : ∀ y : M, φ y ≤ φ x₀)
     (v : TangentSpace 𝓘(ℝ, E) x₀) :
-    (realIDelDelBar E φ).1 x₀
+    (realIDelDelBar E φ).val x₀
       ![v, SmoothAlmostComplexStructure.ofComplexManifold E M x₀ v] ≤ 0 := by
   let vE : E := v
   rw [realIDelDelBar_eval_J_eq_re_leviForm φ x₀ v]
@@ -206,8 +210,8 @@ private theorem maRatio_le_of_pointwise_le (hσ : σ.IsKahlerForm E)
     {τ₁ τ₂ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ₁ : τ₁.IsKahlerForm E) (hτ₂ : τ₂.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n) (x : M)
     (hle : ∀ v : TangentSpace 𝓘(ℝ, E) x,
-      τ₁.1 x ![v, SmoothAlmostComplexStructure.ofComplexManifold E M x v] ≤
-        τ₂.1 x ![v, SmoothAlmostComplexStructure.ofComplexManifold E M x v]) :
+      τ₁.val x ![v, SmoothAlmostComplexStructure.ofComplexManifold E M x v] ≤
+        τ₂.val x ![v, SmoothAlmostComplexStructure.ofComplexManifold E M x v]) :
     maRatio hσ τ₁ hn x ≤ maRatio hσ τ₂ hn x := by
   have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
   have hnR : Module.finrank ℝ (TangentSpace 𝓘(ℝ, E) x) = 2 * n :=
@@ -283,15 +287,15 @@ private theorem maRatio_le_of_pointwise_le (hσ : σ.IsKahlerForm E)
       rw [ite_eq_left rfl, real_inner_self_eq_norm_sq, b.orthonormal.1 i]
       simp [lam]
     · rw [ite_eq_right hij, b.orthonormal.2 hij]; ring
-  have hvol1 : |(τ₁.volumeForm n).1 x b| = 1 := by
+  have hvol1 : |(τ₁.volumeForm n).val x b| = 1 := by
     have h1 := congrFun (hτ₁.volumeForm_eq_riemannianVolumeForm hn) x
-    change (τ₁.volumeForm n).1 x = riemannianVolumeForm o x at h1
+    change (τ₁.volumeForm n).val x = riemannianVolumeForm o x at h1
     rw [h1]
     exact abs_riemannianVolumeForm_apply_orthonormal o x b
   -- Build a `g₂`-orthonormal basis `b' i = (√(lam i))⁻¹ • b i`.
   let c : Fin (2 * n) → ℝ := fun i ↦ (Real.sqrt (lam i))⁻¹
   have hc_pos (i : Fin (2 * n)) : 0 < c i := inv_pos.mpr (Real.sqrt_pos.mpr (hlam_pos i))
-  have hvol2_scaled : |(τ₂.volumeForm n).1 x (fun i ↦ c i • b i)| = 1 := by
+  have hvol2_scaled : |(τ₂.volumeForm n).val x (fun i ↦ c i • b i)| = 1 := by
     let _ : RiemannianBundle (fun y : M ↦ TangentSpace 𝓘(ℝ, E) y) := ⟨g₂⟩
     have horth2 : Orthonormal ℝ (fun i : Fin (2 * n) ↦ c i • b i) := by
       rw [orthonormal_iff_ite]
@@ -323,13 +327,13 @@ private theorem maRatio_le_of_pointwise_le (hσ : σ.IsKahlerForm E)
     have hb₂_coe : (b₂ : Fin (2 * n) → TangentSpace 𝓘(ℝ, E) x) = fun i ↦ c i • b i := by
       funext i; simp [b₂, b₂_basis]
     have h2 := congrFun (hτ₂.volumeForm_eq_riemannianVolumeForm hn) x
-    change (τ₂.volumeForm n).1 x = riemannianVolumeForm o x at h2
+    change (τ₂.volumeForm n).val x = riemannianVolumeForm o x at h2
     rw [← hb₂_coe, h2]
     exact abs_riemannianVolumeForm_apply_orthonormal o x b₂
   -- Scale factor identity `(τ₂.volumeForm n).1 x (fun i ↦ c i • b i) = (∏ i, c i) * ...`.
-  have hscale : (τ₂.volumeForm n).1 x (fun i ↦ c i • b i) =
-      (∏ i : Fin (2 * n), c i) * (τ₂.volumeForm n).1 x b := by
-    simpa [smul_eq_mul] using ((τ₂.volumeForm n).1 x).toAlternatingMap.map_smul_univ c b
+  have hscale : (τ₂.volumeForm n).val x (fun i ↦ c i • b i) =
+      (∏ i : Fin (2 * n), c i) * (τ₂.volumeForm n).val x b := by
+    simpa [smul_eq_mul] using ((τ₂.volumeForm n).val x).toAlternatingMap.map_smul_univ c b
   have hprod_le : ∏ i : Fin (2 * n), c i ≤ 1 := by
     suffices ∀ s : Finset (Fin (2 * n)), ∏ i ∈ s, c i ≤ 1 from this Finset.univ
     intro s
@@ -342,19 +346,19 @@ private theorem maRatio_le_of_pointwise_le (hσ : σ.IsKahlerForm E)
       have hs_nn : 0 ≤ ∏ i ∈ s, c i := Finset.prod_nonneg fun i _ ↦ (hc_pos i).le
       nlinarith
   have hprod_pos : 0 < ∏ i : Fin (2 * n), c i := Finset.prod_pos fun i _ ↦ hc_pos i
-  have hvol2_ge : 1 ≤ |(τ₂.volumeForm n).1 x b| := by
+  have hvol2_ge : 1 ≤ |(τ₂.volumeForm n).val x b| := by
     rw [hscale, abs_mul, abs_of_pos hprod_pos] at hvol2_scaled
-    have hnn : 0 ≤ |(τ₂.volumeForm n).1 x b| := abs_nonneg _
+    have hnn : 0 ≤ |(τ₂.volumeForm n).val x b| := abs_nonneg _
     nlinarith
   have hv1 := congrArg (fun f : TangentSpace 𝓘(ℝ, E) x [⋀^Fin (2 * n)]→L[ℝ] ℝ ↦ |f b|)
     (volumeForm_eq_maRatio_smul hσ τ₁ hn x)
   have hv2 := congrArg (fun f : TangentSpace 𝓘(ℝ, E) x [⋀^Fin (2 * n)]→L[ℝ] ℝ ↦ |f b|)
     (volumeForm_eq_maRatio_smul hσ τ₂ hn x)
-  simp only [ContinuousAlternatingMap.smul_apply, smul_eq_mul, abs_mul,
+  simp only [smul_apply, smul_eq_mul, abs_mul,
     abs_of_pos (maRatio_pos hσ hτ₁ hn x), abs_of_pos (maRatio_pos hσ hτ₂ hn x)] at hv1 hv2
-  have hσb_pos : 0 < |(σ.volumeForm n).1 x b| := by
+  have hσb_pos : 0 < |(σ.volumeForm n).val x b| := by
     by_contra h0
-    have h0' : |(σ.volumeForm n).1 x b| = 0 := le_antisymm (not_lt.mp h0) (abs_nonneg _)
+    have h0' : |(σ.volumeForm n).val x b| = 0 := le_antisymm (not_lt.mp h0) (abs_nonneg _)
     rw [h0', mul_zero] at hv1
     linarith [hvol1]
   nlinarith [hvol1, hvol2_ge, hv1, hv2]
@@ -417,24 +421,6 @@ theorem tauEps_le_max_add {ε : ℝ} (hε : 0 < ε) (t : ℝ) :
     · rw [abs_of_nonpos ht, max_eq_right ht]; ring
     · rw [abs_of_nonneg ht, max_eq_left ht]; ring
   linarith
-
-/-- Subadditivity of concave powers: `(a + b) ^ α ≤ a ^ α + b ^ α` for `a, b ≥ 0` and
-`0 < α ≤ 1`. -/
-theorem rpow_add_le_add_rpow {a b α : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
-    (hα0 : 0 < α) (hα1 : α ≤ 1) : (a + b) ^ α ≤ a ^ α + b ^ α := by
-  rcases eq_or_lt_of_le (add_nonneg ha hb) with h0 | hpos
-  · have ha0 : a = 0 := by linarith
-    have hb0 : b = 0 := by linarith
-    simp [ha0, hb0, Real.zero_rpow hα0.ne']
-  · have ha' : a / (a + b) ≤ (a / (a + b)) ^ α :=
-      Real.self_le_rpow_of_le_one (div_nonneg ha hpos.le) ((div_le_one hpos).mpr (by linarith)) hα1
-    have hb' : b / (a + b) ≤ (b / (a + b)) ^ α :=
-      Real.self_le_rpow_of_le_one (div_nonneg hb hpos.le) ((div_le_one hpos).mpr (by linarith)) hα1
-    have hsum : 1 ≤ (a / (a + b)) ^ α + (b / (a + b)) ^ α := by
-      have h1 : a / (a + b) + b / (a + b) = 1 := by field_simp [hpos.ne']
-      linarith
-    rw [Real.div_rpow ha hpos.le, Real.div_rpow hb hpos.le, ← add_div] at hsum
-    exact (one_le_div (Real.rpow_pos_of_pos hpos α)).mp hsum
 
 /-- Smooth Yau existence property for `(M, σ)` in complex dimension `n`. -/
 abbrev SmoothYauHyp (hσ : σ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n) : Prop :=
@@ -614,8 +600,8 @@ theorem gpt_pointwise_comparison [Nonempty M]
   -- Apply second derivative test at `x₀` to get `c₀ • (σ + i∂∂̄ ψ) ≤ σ + i∂∂̄ φ₁` at `x₀`.
   let J := SmoothAlmostComplexStructure.ofComplexManifold E M
   have hcomp_le (v : TangentSpace 𝓘(ℝ, E) x₀) :
-      c₀ * (realIDelDelBar E ψ).1 x₀ ![v, J x₀ v] ≤
-        (realIDelDelBar E hψS).1 x₀ ![v, J x₀ v] := by
+      c₀ * (realIDelDelBar E ψ).val x₀ ![v, J x₀ v] ≤
+        (realIDelDelBar E hψS).val x₀ ![v, J x₀ v] := by
     rw [realIDelDelBar_eval_J_eq_re_leviForm ψ x₀ v, realIDelDelBar_eval_J_eq_re_leviForm hψS x₀ v]
     set e := extChartAt 𝓘(ℂ, E) x₀
     set z₀ := e x₀
@@ -643,23 +629,23 @@ theorem gpt_pointwise_comparison [Nonempty M]
     dsimp only [Φ, wS]
     rw [map_add, map_sub, map_sub, map_smul, hc, sub_zero]
   have hform_le (v : TangentSpace 𝓘(ℝ, E) x₀) :
-      (c₀ • σ.perturbedForm ψ).1 x₀ ![v, J x₀ v] ≤ (σ.perturbedForm φ₁).1 x₀ ![v, J x₀ v] := by
-    have hmax_dd : (realIDelDelBar E Φ).1 x₀ ![v, J x₀ v] ≤ 0 :=
+      (c₀ • σ.perturbedForm ψ).val x₀ ![v, J x₀ v] ≤ (σ.perturbedForm φ₁).val x₀ ![v, J x₀ v] := by
+    have hmax_dd : (realIDelDelBar E Φ).val x₀ ![v, J x₀ v] ≤ 0 :=
       realIDelDelBar_nonpos_of_isMax Φ hΦ_max v
     rw [hdd_Φ] at hmax_dd
-    have hσ_nn : 0 ≤ σ.1 x₀ ![v, J x₀ v] := by
+    have hσ_nn : 0 ≤ σ.val x₀ ![v, J x₀ v] := by
       by_cases hv : v = 0
       · subst hv
-        have h0 : σ.1 x₀ ![0, J x₀ 0] = 0 := by
-          simpa using (σ.1 x₀).map_coord_zero (0 : Fin 2) (m := ![0, J x₀ 0]) rfl
+        have h0 : σ.val x₀ ![0, J x₀ 0] = 0 := by
+          simpa using (σ.val x₀).map_coord_zero (0 : Fin 2) (m := ![0, J x₀ 0]) rfl
         rw [h0]
       · rw [← SmoothBundleForm.eval₂_apply]
         exact ((SmoothTwoForm.tames_iff.mp hσ.tames) x₀ v hv).le
-    have hω₂_nn : 0 ≤ (σ.perturbedForm φ₂).1 x₀ ![v, J x₀ v] := by
+    have hω₂_nn : 0 ≤ (σ.perturbedForm φ₂).val x₀ ![v, J x₀ v] := by
       by_cases hv : v = 0
       · subst hv
-        have h0 : (σ.perturbedForm φ₂).1 x₀ ![0, J x₀ 0] = 0 := by
-          simpa using ((σ.perturbedForm φ₂).1 x₀).map_coord_zero (0 : Fin 2)
+        have h0 : (σ.perturbedForm φ₂).val x₀ ![0, J x₀ 0] = 0 := by
+          simpa using ((σ.perturbedForm φ₂).val x₀).map_coord_zero (0 : Fin 2)
             (m := ![0, J x₀ 0]) rfl
         rw [h0]
       · rw [← SmoothBundleForm.eval₂_apply]
@@ -667,8 +653,7 @@ theorem gpt_pointwise_comparison [Nonempty M]
     have hcomp := hcomp_le v
     simp only [SmoothForm.smul_toRoughForm, Submodule.coe_add, Submodule.coe_sub,
       SmoothTwoForm.perturbedForm_def, Pi.add_apply, Pi.sub_apply, Pi.smul_apply,
-      ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.sub_apply,
-      ContinuousAlternatingMap.smul_apply, smul_eq_mul] at hmax_dd hω₂_nn ⊢
+      add_apply, sub_apply, smul_apply, smul_eq_mul] at hmax_dd hω₂_nn ⊢
     nlinarith [mul_nonneg hθ0 hω₂_nn, mul_nonneg (sub_nonneg.mpr hc₀_le_η) hσ_nn]
   -- Take Monge–Ampère determinants at `x₀` via `maRatio_le_of_pointwise_le`.
   have hma_le := maRatio_le_of_pointwise_le hσ (hωψ.smul_of_pos hc₀_pos) hω₁ hn x₀ hform_le

@@ -49,6 +49,11 @@ the unit is `1`. Matrix transposition yields the companion right-sided factoriza
   `Matrix.GeneralLinearGroup.unimodularOrthUnit_int_finThree_mem_elementarySubgroup`,
   `Matrix.GeneralLinearGroup.unimodularOrthUnit_int_finThree_ne_one`,
   `Matrix.GeneralLinearGroup.unimodularOrthUnit_int_finThree_mem_relElementarySubgroup`.
+
+## References
+
+* Ruddarraju Amrutha, Pratyusha Chattopadhyay, *Equality of elementary symplectic group and
+  symplectic group*, arXiv:2412.10696 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

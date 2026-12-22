@@ -129,9 +129,9 @@ private lemma primrec_termBoundedStep :
     fun q ↦ by rcases h : q.1.2.unpair.1 with _ | _ | _ <;> simp [termBoundedStep, h]
 
 private def termBoundedCode (k c : ℕ) : Bool :=
-  termBoundedStep k c ((List.range c).attach.map fun y ↦ termBoundedCode k y.1)
+  termBoundedStep k c ((List.range c).attach.map fun y ↦ termBoundedCode k y.val)
 termination_by c
-decreasing_by exact List.mem_range.mp y.2
+decreasing_by exact List.mem_range.mp y.property
 
 private lemma termBoundedCode_eq (k c : ℕ) :
     termBoundedCode k c = termBoundedStep k c ((List.range c).map (termBoundedCode k)) := by
@@ -285,9 +285,15 @@ private lemma extractBdAllBody_encodeBoundedFormula {L : Language.{0, 0}} [Compu
       · simp only [BoundedFormula.imp.injEq] at hψ
         exact (isBdAtomCode_encodeBoundedFormula R₀ φ₁).2 ⟨t, hψ.1⟩
 
-private irreducible_def bdExParts (c : ℕ) : ℕ × ℕ :=
+@[irreducible] private def bdExParts (c : ℕ) : ℕ × ℕ :=
   let core := c.unpair.2.unpair.1.unpair.2.unpair.2.unpair.1.unpair.2.unpair.1.unpair.2
   (core.unpair.1, core.unpair.2.unpair.2.unpair.1)
+
+private lemma bdExParts_def (c : ℕ) :
+    bdExParts c =
+      let core := c.unpair.2.unpair.1.unpair.2.unpair.2.unpair.1.unpair.2.unpair.1.unpair.2
+      (core.unpair.1, core.unpair.2.unpair.2.unpair.1) := by
+  unfold bdExParts; rfl
 
 private lemma primrec_bdExParts : Primrec bdExParts := by
   have hcore := primrec_unpair2.comp (primrec_unpair1.comp (primrec_unpair2.comp
@@ -461,9 +467,9 @@ private def collapseTable (relTag : ℕ) (hasBdEx : Bool) (k₀M : ℕ × ℕ) (
     List (Bool × ℕ × ℕ) :=
   (List.range (k₀M.2 + 1)).map fun j ↦
     collapseStep relTag hasBdEx k₀M.1 j c
-      ((List.range c).attach.map fun x ↦ collapseTable relTag hasBdEx k₀M x.1)
+      ((List.range c).attach.map fun x ↦ collapseTable relTag hasBdEx k₀M x.val)
 termination_by c
-decreasing_by exact List.mem_range.mp x.2
+decreasing_by exact List.mem_range.mp x.property
 
 private lemma collapseTable_eq (relTag : ℕ) (hasBdEx : Bool) (k₀ M c : ℕ) :
     collapseTable relTag hasBdEx (k₀, M) c = (List.range (M + 1)).map fun j ↦

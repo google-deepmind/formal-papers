@@ -42,6 +42,11 @@ affine translate `x₀ + cameronMartinSpace Γ`. All results are proved under st
   `cameronMartinTikhonovShift_isMin`, `eq_cameronMartinTikhonovShift_of_isMin`,
   `existsUnique_cameronMartin_tikhonov_minimizer`,
   `exists_cameronMartin_tikhonov_witness_finTwo`.
+
+## References
+
+* Martin Hanke, Otmar Scherzer, *Addendum on data driven regularization by projection*,
+  arXiv:2508.07709 (2025) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -118,22 +123,22 @@ theorem cameronMartinSpace_eq_range_of_isClosed_range {Γ : X →L[ℝ] X} (hΓ 
 
 private def sqrtKerOrthToCameronMartinLin (Γ : X →L[ℝ] X) :
     sqrtKerOrth Γ →ₗ[ℝ] cameronMartinSpace Γ where
-  toFun w := ⟨CFC.sqrt Γ w.1, ⟨w.1, rfl⟩⟩
-  map_add' w₁ w₂ := Subtype.ext ((CFC.sqrt Γ).map_add w₁.1 w₂.1)
-  map_smul' c w := Subtype.ext ((CFC.sqrt Γ).map_smul c w.1)
+  toFun w := ⟨CFC.sqrt Γ w.val, ⟨w.val, rfl⟩⟩
+  map_add' w₁ w₂ := Subtype.ext ((CFC.sqrt Γ).map_add w₁.val w₂.val)
+  map_smul' c w := Subtype.ext ((CFC.sqrt Γ).map_smul c w.val)
 
 private lemma injective_sqrtKerOrthToCameronMartinLin {Γ : X →L[ℝ] X} (hΓ : Γ.IsPositive) :
     Function.Injective (sqrtKerOrthToCameronMartinLin Γ) := by
   rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
   intro w hw
   rw [LinearMap.mem_ker] at hw
-  have hker : w.1 ∈ Γ.ker := by
+  have hker : w.val ∈ Γ.ker := by
     rw [← ker_cfcSqrt_eq_ker hΓ, LinearMap.mem_ker, coe_coe]
     exact congrArg Subtype.val hw
-  have hw_orth : w.1 ∈ Γ.kerᗮ := by
-    simpa only [sqrtKerOrth_def, ker_cfcSqrt_eq_ker hΓ] using w.2
+  have hw_orth : w.val ∈ Γ.kerᗮ := by
+    simpa only [sqrtKerOrth_def, ker_cfcSqrt_eq_ker hΓ] using w.property
   exact Subtype.ext
-    (inner_self_eq_zero.mp ((Submodule.mem_orthogonal' Γ.ker w.1).mp hw_orth w.1 hker))
+    (inner_self_eq_zero.mp ((Submodule.mem_orthogonal' Γ.ker w.val).mp hw_orth w.val hker))
 
 private lemma surjective_sqrtKerOrthToCameronMartinLin (Γ : X →L[ℝ] X) :
     Function.Surjective (sqrtKerOrthToCameronMartinLin Γ) := by
@@ -144,8 +149,8 @@ private lemma surjective_sqrtKerOrthToCameronMartinLin (Γ : X →L[ℝ] X) :
   rintro ⟨_, ⟨x, rfl⟩⟩
   let w : sqrtKerOrth Γ := (sqrtKerOrth Γ).orthogonalProjectionOnto x
   refine ⟨w, Subtype.ext ?_⟩
-  have hsub : x - w.1 ∈ LinearMap.ker ((CFC.sqrt Γ : X →L[ℝ] X) : X →ₗ[ℝ] X) := by
-    have hproj : x - w.1 =
+  have hsub : x - w.val ∈ LinearMap.ker ((CFC.sqrt Γ : X →L[ℝ] X) : X →ₗ[ℝ] X) := by
+    have hproj : x - w.val =
         (LinearMap.ker ((CFC.sqrt Γ : X →L[ℝ] X) : X →ₗ[ℝ] X)).starProjection x := by
       simp only [w, sqrtKerOrth_def, Submodule.coe_orthogonalProjectionOnto_apply,
         Submodule.starProjection_orthogonal_val]
@@ -165,34 +170,34 @@ def sqrtKerOrthEquivCameronMartin (Γ : X →L[ℝ] X) (hΓ : Γ.IsPositive) :
 @[simp]
 theorem sqrtKerOrthEquivCameronMartin_apply_coe (Γ : X →L[ℝ] X) (hΓ : Γ.IsPositive)
     (w : sqrtKerOrth Γ) :
-    (sqrtKerOrthEquivCameronMartin Γ hΓ w : X) = CFC.sqrt Γ w.1 := by rfl
+    (sqrtKerOrthEquivCameronMartin Γ hΓ w : X) = CFC.sqrt Γ w.val := by rfl
 
 @[simp]
 theorem sqrt_sqrtKerOrthEquivCameronMartin_symm (Γ : X →L[ℝ] X) (hΓ : Γ.IsPositive)
     (u : cameronMartinSpace Γ) :
-    CFC.sqrt Γ ((sqrtKerOrthEquivCameronMartin Γ hΓ).symm u).1 = u.1 :=
+    CFC.sqrt Γ ((sqrtKerOrthEquivCameronMartin Γ hΓ).symm u).val = u.val :=
   congrArg Subtype.val ((sqrtKerOrthEquivCameronMartin Γ hΓ).apply_symm_apply u)
 
 @[simp]
 theorem sqrtKerOrthEquivCameronMartin_symm_sqrt (Γ : X →L[ℝ] X) (hΓ : Γ.IsPositive)
     (w : sqrtKerOrth Γ) :
     (sqrtKerOrthEquivCameronMartin Γ hΓ).symm
-      ⟨CFC.sqrt Γ w.1, (mem_cameronMartinSpace_iff Γ (CFC.sqrt Γ w.1)).mpr ⟨w.1, rfl⟩⟩ = w :=
+      ⟨CFC.sqrt Γ w.val, (mem_cameronMartinSpace_iff Γ (CFC.sqrt Γ w.val)).mpr ⟨w.val, rfl⟩⟩ = w :=
   (sqrtKerOrthEquivCameronMartin Γ hΓ).symm_apply_apply w
 
 /-- The **Cameron–Martin inner product** on `cameronMartinSpace Γ`, defined by pulling back
 the ambient inner product on `(ker (CFC.sqrt Γ))ᗮ` along `sqrtKerOrthEquivCameronMartin`. -/
 def cameronMartinInner (Γ : X →L[ℝ] X) (hΓ : Γ.IsPositive)
     (u v : cameronMartinSpace Γ) : ℝ :=
-  ⟪((sqrtKerOrthEquivCameronMartin Γ hΓ).symm u).1,
-    ((sqrtKerOrthEquivCameronMartin Γ hΓ).symm v).1⟫_ℝ
+  ⟪((sqrtKerOrthEquivCameronMartin Γ hΓ).symm u).val,
+    ((sqrtKerOrthEquivCameronMartin Γ hΓ).symm v).val⟫_ℝ
 
 /-- Definitional equation for `ContinuousLinearMap.cameronMartinInner`. -/
 theorem cameronMartinInner_def (Γ : X →L[ℝ] X) (hΓ : Γ.IsPositive)
     (u v : cameronMartinSpace Γ) :
     cameronMartinInner Γ hΓ u v =
-      ⟪((sqrtKerOrthEquivCameronMartin Γ hΓ).symm u).1,
-        ((sqrtKerOrthEquivCameronMartin Γ hΓ).symm v).1⟫_ℝ := by rfl
+      ⟪((sqrtKerOrthEquivCameronMartin Γ hΓ).symm u).val,
+        ((sqrtKerOrthEquivCameronMartin Γ hΓ).symm v).val⟫_ℝ := by rfl
 
 /-- Symmetry of the Cameron–Martin inner product. -/
 theorem cameronMartinInner_symm (Γ : X →L[ℝ] X) (hΓ : Γ.IsPositive)
@@ -256,38 +261,38 @@ theorem cameronMartinNormSq_eq_zero_iff (Γ : X →L[ℝ] X) (hΓ : Γ.IsPositiv
 in `sqrtKerOrth Γ`. -/
 theorem cameronMartinNormSq_eq_norm_sq_symm (Γ : X →L[ℝ] X) (hΓ : Γ.IsPositive)
     (u : cameronMartinSpace Γ) :
-    cameronMartinNormSq Γ hΓ u = ‖((sqrtKerOrthEquivCameronMartin Γ hΓ).symm u).1‖ ^ 2 := by
+    cameronMartinNormSq Γ hΓ u = ‖((sqrtKerOrthEquivCameronMartin Γ hΓ).symm u).val‖ ^ 2 := by
   rw [cameronMartinNormSq_def, cameronMartinInner_def, real_inner_self_eq_norm_sq]
 
 /-- Range-operator inner-product identity: if `v = Γ w` for some `w : X`, then
 `cameronMartinInner Γ hΓ u v = ⟪u.1, w⟫_ℝ`. -/
 theorem cameronMartinInner_eq_inner_of_eq_apply (Γ : X →L[ℝ] X) (hΓ : Γ.IsPositive)
-    (u v : cameronMartinSpace Γ) {w : X} (hv : v.1 = Γ w) :
-    cameronMartinInner Γ hΓ u v = ⟪u.1, w⟫_ℝ := by
+    (u v : cameronMartinSpace Γ) {w : X} (hv : v.val = Γ w) :
+    cameronMartinInner Γ hΓ u v = ⟪u.val, w⟫_ℝ := by
   have hΓ0 : 0 ≤ Γ := nonneg_iff_isPositive.mpr hΓ
   set u₀ := (sqrtKerOrthEquivCameronMartin Γ hΓ).symm u
   set v₀ := (sqrtKerOrthEquivCameronMartin Γ hΓ).symm v
-  have hker : v₀.1 - CFC.sqrt Γ w ∈ LinearMap.ker ((CFC.sqrt Γ : X →L[ℝ] X) : X →ₗ[ℝ] X) := by
+  have hker : v₀.val - CFC.sqrt Γ w ∈ LinearMap.ker ((CFC.sqrt Γ : X →L[ℝ] X) : X →ₗ[ℝ] X) := by
     rw [LinearMap.mem_ker, coe_coe, map_sub, sqrt_sqrtKerOrthEquivCameronMartin_symm, hv]
     have hcomp := DFunLike.congr_fun (cfcSqrt_comp_cfcSqrt hΓ0) w
     rw [comp_apply] at hcomp
     rw [hcomp, sub_self]
-  have horth : ⟪u₀.1, v₀.1 - CFC.sqrt Γ w⟫_ℝ = 0 :=
-    (Submodule.mem_orthogonal' _ _).mp u₀.2 _ hker
-  have huv : ⟪u₀.1, v₀.1⟫_ℝ = ⟪u₀.1, CFC.sqrt Γ w⟫_ℝ :=
+  have horth : ⟪u₀.val, v₀.val - CFC.sqrt Γ w⟫_ℝ = 0 :=
+    (Submodule.mem_orthogonal' _ _).mp u₀.property _ hker
+  have huv : ⟪u₀.val, v₀.val⟫_ℝ = ⟪u₀.val, CFC.sqrt Γ w⟫_ℝ :=
     sub_eq_zero.mp (by rw [← inner_sub_right]; exact horth)
   rw [cameronMartinInner_def]
-  change ⟪u₀.1, v₀.1⟫_ℝ = ⟪u.1, w⟫_ℝ
+  change ⟪u₀.val, v₀.val⟫_ℝ = ⟪u.val, w⟫_ℝ
   rw [huv, ← adjoint_inner_left, adjoint_cfcSqrt, sqrt_sqrtKerOrthEquivCameronMartin_symm]
 
 /-- Closed-range Moore–Penrose inner-product identity: when `Γ.range` is closed,
 `cameronMartinInner Γ hΓ u v = ⟪u.1, Γ.moorePenrose hClosed v.1⟫_ℝ`. -/
 theorem cameronMartinInner_eq_inner_moorePenrose (Γ : X →L[ℝ] X) (hΓ : Γ.IsPositive)
     (hClosed : IsClosed (Γ.range : Set X)) (u v : cameronMartinSpace Γ) :
-    cameronMartinInner Γ hΓ u v = ⟪u.1, Γ.moorePenrose hClosed v.1⟫_ℝ := by
-  have hv_mem : v.1 ∈ Γ.range := by
+    cameronMartinInner Γ hΓ u v = ⟪u.val, Γ.moorePenrose hClosed v.val⟫_ℝ := by
+  have hv_mem : v.val ∈ Γ.range := by
     rw [← cameronMartinSpace_eq_range_of_isClosed_range hΓ hClosed]
-    exact v.2
+    exact v.property
   exact cameronMartinInner_eq_inner_of_eq_apply Γ hΓ u v
     (Γ.apply_moorePenrose_of_mem_range hClosed hv_mem).symm
 
@@ -341,9 +346,9 @@ private lemma cameronMartin_tikhonov_objective_eq
 theorem cameronMartinTikhonovShift_isMin
     (K : X →L[ℝ] Y) (Γ : X →L[ℝ] X) (hΓ : Γ.IsPositive)
     (x₀ : X) (y : Y) {α : ℝ} (hα : 0 < α) (v : cameronMartinSpace Γ) :
-    ‖K (x₀ + (cameronMartinTikhonovShift K Γ hΓ x₀ y hα).1) - y‖ ^ 2 +
+    ‖K (x₀ + (cameronMartinTikhonovShift K Γ hΓ x₀ y hα).val) - y‖ ^ 2 +
         α * cameronMartinNormSq Γ hΓ (cameronMartinTikhonovShift K Γ hΓ x₀ y hα) ≤
-      ‖K (x₀ + v.1) - y‖ ^ 2 + α * cameronMartinNormSq Γ hΓ v := by
+      ‖K (x₀ + v.val) - y‖ ^ 2 + α * cameronMartinNormSq Γ hΓ v := by
   have : CompleteSpace (sqrtKerOrth Γ) := (Submodule.isClosed_orthogonal _).completeSpace_coe
   let e := sqrtKerOrthEquivCameronMartin Γ hΓ
   let T : sqrtKerOrth Γ →L[ℝ] Y := K.comp ((CFC.sqrt Γ).comp (sqrtKerOrth Γ).subtypeL)
@@ -361,8 +366,8 @@ theorem eq_cameronMartinTikhonovShift_of_isMin
     (K : X →L[ℝ] Y) (Γ : X →L[ℝ] X) (hΓ : Γ.IsPositive)
     (x₀ : X) (y : Y) {α : ℝ} (hα : 0 < α) {u : cameronMartinSpace Γ}
     (hu : ∀ v : cameronMartinSpace Γ,
-      ‖K (x₀ + u.1) - y‖ ^ 2 + α * cameronMartinNormSq Γ hΓ u ≤
-        ‖K (x₀ + v.1) - y‖ ^ 2 + α * cameronMartinNormSq Γ hΓ v) :
+      ‖K (x₀ + u.val) - y‖ ^ 2 + α * cameronMartinNormSq Γ hΓ u ≤
+        ‖K (x₀ + v.val) - y‖ ^ 2 + α * cameronMartinNormSq Γ hΓ v) :
     u = cameronMartinTikhonovShift K Γ hΓ x₀ y hα := by
   have : CompleteSpace (sqrtKerOrth Γ) := (Submodule.isClosed_orthogonal _).completeSpace_coe
   let e := sqrtKerOrthEquivCameronMartin Γ hΓ
@@ -391,8 +396,8 @@ theorem existsUnique_cameronMartin_tikhonov_minimizer
     (x₀ : X) (y : Y) {α : ℝ} (hα : 0 < α) :
     ∃! u : cameronMartinSpace Γ,
       ∀ v : cameronMartinSpace Γ,
-        ‖K (x₀ + u.1) - y‖ ^ 2 + α * cameronMartinNormSq Γ hΓ u ≤
-          ‖K (x₀ + v.1) - y‖ ^ 2 + α * cameronMartinNormSq Γ hΓ v :=
+        ‖K (x₀ + u.val) - y‖ ^ 2 + α * cameronMartinNormSq Γ hΓ u ≤
+          ‖K (x₀ + v.val) - y‖ ^ 2 + α * cameronMartinNormSq Γ hΓ v :=
   ⟨cameronMartinTikhonovShift K Γ hΓ x₀ y hα,
     cameronMartinTikhonovShift_isMin K Γ hΓ x₀ y hα,
     fun _ hu ↦ eq_cameronMartinTikhonovShift_of_isMin K Γ hΓ x₀ y hα hu⟩
@@ -416,9 +421,9 @@ theorem exists_cameronMartin_tikhonov_witness_finTwo :
       x₀ ∉ cameronMartinSpace Γ ∧
       u ≠ 0 ∧
       (∀ v : cameronMartinSpace Γ,
-        ‖(ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin 2))) (x₀ + u.1) - y‖ ^ 2 +
+        ‖(ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin 2))) (x₀ + u.val) - y‖ ^ 2 +
             1 * cameronMartinNormSq Γ hΓ u ≤
-          ‖(ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin 2))) (x₀ + v.1) - y‖ ^ 2 +
+          ‖(ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin 2))) (x₀ + v.val) - y‖ ^ 2 +
             1 * cameronMartinNormSq Γ hΓ v) := by
   let Γ := diagFinTwo 1 0
   have hΓ_props := witness_positive_not_strictlyPositive_finTwo
@@ -450,7 +455,7 @@ theorem exists_cameronMartin_tikhonov_witness_finTwo :
     have hcoord := congrArg (fun z : EuclideanSpace ℝ (Fin 2) ↦ z 0) hval
     simp [e₀] at hcoord
   have hu₀_inner : cameronMartinInner Γ hΓ u₀ u₀ = 1 := by
-    have he₀_eq : u₀.1 = Γ e₀ := by
+    have he₀_eq : u₀.val = Γ e₀ := by
       change e₀ = diagFinTwo 1 0 e₀
       ext i
       fin_cases i <;> simp [e₀, diagFinTwo_apply]
@@ -472,9 +477,9 @@ theorem exists_cameronMartin_tikhonov_witness_finTwo :
       cameronMartinInner_smul_right, hu₀_inner]
     ring
   have hu₀_normSq : cameronMartinNormSq Γ hΓ u₀ = 1 := hu₀_inner
-  change ‖(ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin 2))) (e₁ + u₀.1) - y‖ ^ 2 +
+  change ‖(ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin 2))) (e₁ + u₀.val) - y‖ ^ 2 +
       1 * cameronMartinNormSq Γ hΓ u₀ ≤
-    ‖(ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin 2))) (e₁ + u_w.1) - y‖ ^ 2 +
+    ‖(ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin 2))) (e₁ + u_w.val) - y‖ ^ 2 +
       1 * cameronMartinNormSq Γ hΓ u_w
   rw [hv_normSq, hu₀_normSq]
   simp only [ContinuousLinearMap.id_apply, u₀, u_w]

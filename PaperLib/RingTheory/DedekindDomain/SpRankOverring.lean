@@ -61,6 +61,8 @@ almost Dedekind property, and SP-rank. All proofs rely only on standard Lean axi
   SP-rank*, Pacific J. Math. **337** (2025), 273–295, `doi:10.2140/pjm.2025.337.273`.
 - N. H. Vaughan and R. W. Yeagy, *Factoring ideals into semiprime ideals*, Canad. J. Math. **30**
   (1978), 1313–1318, `doi:10.4153/cjm-1978-108-5`.
+* Gaurav Digambar Patil, *Unique decomposition of orders*, arXiv:2606.10521 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -250,7 +252,7 @@ theorem Ideal.interOverring_maxSpectrum_eq_range :
     obtain ⟨M, hM_max, hIM⟩ := exists_le_maximal I hI_ne
     obtain ⟨a₀, b₀, hb₀⟩ := IsLocalization.exists_mk'_eq (nonZeroDivisors D) x
     have hb₀_mem : (b₀ : D) ∈ I := ⟨a₀, by rw [← hb₀, IsLocalization.mk'_spec]⟩
-    have hb₀_ne : (b₀ : D) ≠ 0 := nonZeroDivisors.ne_zero b₀.2
+    have hb₀_ne : (b₀ : D) ≠ 0 := nonZeroDivisors.ne_zero b₀.property
     have hM_ne_bot : M ≠ ⊥ := fun hbot ↦ hb₀_ne (mem_bot.mp (hbot ▸ hIM hb₀_mem))
     have : M.IsPrime := hM_max.isPrime
     have hxM : x ∈ localOverring D M := (mem_interOverring_iff D).mp hx M ⟨hM_max, hM_ne_bot⟩
@@ -315,7 +317,7 @@ $\mathcal{F}$ along ordinals $\alpha$. -/
     Set (Ideal D) :=
   Ordinal.limitRecOn α (maxSpectrum D)
     (fun _ S ↦ {P : Ideal D | P ∈ S ∧ map (toInterOverring D S) P ∈ F ↥(interOverring D S)})
-    (fun o _ ih ↦ ⋂ β : Set.Iio o, ih β.1 β.2)
+    (fun o _ ih ↦ ⋂ β : Set.Iio o, ih β.val β.property)
 
 /-- Definitional characterization of the transfinite derived spectrum sequence
 $\mathcal{F}^\alpha(D)$. -/
@@ -323,7 +325,7 @@ lemma Ideal.transfiniteFilterIter_def
     (F : ∀ (R : Type u) [CommRing R] [IsDomain R], Set (Ideal R)) (α : Ordinal.{u}) :
     transfiniteFilterIter D F α = Ordinal.limitRecOn α (maxSpectrum D)
       (fun _ S ↦ {P : Ideal D | P ∈ S ∧ map (toInterOverring D S) P ∈ F ↥(interOverring D S)})
-      (fun o _ ih ↦ ⋂ β : Set.Iio o, ih β.1 β.2) := rfl
+      (fun o _ ih ↦ ⋂ β : Set.Iio o, ih β.val β.property) := rfl
 
 /-- The transfinite intersection overring sequence $T_\alpha^{\mathcal{F}}(D)$ associated to a
 spectrum selector $\mathcal{F}$. -/
@@ -351,7 +353,7 @@ noncomputable abbrev Ideal.transfiniteOverring
 theorem Ideal.transfiniteFilterIter_of_isSuccLimit
     (F : ∀ (R : Type u) [CommRing R] [IsDomain R], Set (Ideal R)) {α : Ordinal.{u}}
     (hα : Order.IsSuccLimit α) :
-    transfiniteFilterIter D F α = ⋂ β : Set.Iio α, transfiniteFilterIter D F β.1 := by
+    transfiniteFilterIter D F α = ⋂ β : Set.Iio α, transfiniteFilterIter D F β.val := by
   rw [transfiniteFilterIter, Ordinal.limitRecOn_limit _ _ _ _ hα]; rfl
 
 /-- The transfinite derived sequence $\mathcal{F}^\alpha(D)$ is antitone in $\alpha$. -/
@@ -369,7 +371,7 @@ theorem Ideal.transfiniteFilterIter_antitone
     rcases eq_or_lt_of_le hle with rfl | hlt
     · exact Set.Subset.rfl
     · rw [transfiniteFilterIter_of_isSuccLimit D F ho]
-      exact Set.iInter_subset (fun γ : Set.Iio o ↦ transfiniteFilterIter D F γ.1) ⟨β, hlt⟩
+      exact Set.iInter_subset (fun γ : Set.Iio o ↦ transfiniteFilterIter D F γ.val) ⟨β, hlt⟩
 
 /-- The transfinite overring sequence $T_\alpha^{\mathcal{F}}(D)$ is monotone in $\alpha$. -/
 theorem Ideal.transfiniteOverring_mono
@@ -418,7 +420,7 @@ ${}^n\mathrm{Crit}^{\beta+1}(D)$. -/
 /-- At a limit ordinal $\alpha$, ${}^n\mathrm{Crit}^\alpha(D) = \bigcap_{\beta < \alpha}
 {}^n\mathrm{Crit}^\beta(D)$. -/
 theorem Ideal.nCritIter_of_isSuccLimit (n : ℕ) {α : Ordinal.{u}} (hα : Order.IsSuccLimit α) :
-    nCritIter D n α = ⋂ β : Set.Iio α, nCritIter D n β.1 :=
+    nCritIter D n α = ⋂ β : Set.Iio α, nCritIter D n β.val :=
   transfiniteFilterIter_of_isSuccLimit D _ hα
 
 /-- The transfinite $n$-critical derived sequence ${}^n\mathrm{Crit}^\alpha(D)$ is antitone in
@@ -482,7 +484,7 @@ ${}^\omega\mathrm{Crit}^{\beta+1}(D)$. -/
 /-- At a limit ordinal $\alpha$, ${}^\omega\mathrm{Crit}^\alpha(D) = \bigcap_{\beta < \alpha}
 {}^\omega\mathrm{Crit}^\beta(D)$. -/
 theorem Ideal.omegaCritIter_of_isSuccLimit {α : Ordinal.{u}} (hα : Order.IsSuccLimit α) :
-    omegaCritIter D α = ⋂ β : Set.Iio α, omegaCritIter D β.1 :=
+    omegaCritIter D α = ⋂ β : Set.Iio α, omegaCritIter D β.val :=
   transfiniteFilterIter_of_isSuccLimit D _ hα
 
 /-- The transfinite $\omega$-critical derived sequence ${}^\omega\mathrm{Crit}^\alpha(D)$ is
@@ -546,7 +548,7 @@ $\mathrm{Crit}^{\beta+1}(D)$. -/
 /-- At a limit ordinal $\alpha$, $\mathrm{Crit}^\alpha(D) = \bigcap_{\beta < \alpha}
 \mathrm{Crit}^\beta(D)$. -/
 theorem Ideal.critIter_of_isSuccLimit {α : Ordinal.{u}} (hα : Order.IsSuccLimit α) :
-    critIter D α = ⋂ β : Set.Iio α, critIter D β.1 :=
+    critIter D α = ⋂ β : Set.Iio α, critIter D β.val :=
   transfiniteFilterIter_of_isSuccLimit D _ hα
 
 /-- The transfinite critical derived sequence $\mathrm{Crit}^\alpha(D)$ is antitone in $\alpha$. -/
@@ -629,7 +631,7 @@ theorem hasSPRank_iff_spOverring (α : Ordinal.{u}) :
     HasSPRank D α ↔ spOverring D α = ⊤ ∧ ∀ β < α, spOverring D β ≠ ⊤ := by
   rw [HasSPRank, critIter_eq_empty_iff_spOverring_eq_top]
   refine and_congr_right' (forall₂_congr fun β _ ↦ ?_)
-  rw [Set.nonempty_iff_ne_empty, not_iff_not, critIter_eq_empty_iff_spOverring_eq_top]
+  rw [← Set.ne_empty_iff_nonempty, not_iff_not, critIter_eq_empty_iff_spOverring_eq_top]
 
 /-- An integral domain $D$ has SP-rank $0$ if and only if $D$ is a field. -/
 theorem hasSPRank_zero_iff_isField : HasSPRank D 0 ↔ IsField D := by
@@ -654,7 +656,8 @@ theorem hasSPRank_one_of_isPrincipalIdealRing [IsPrincipalIdealRing D] (hF : ¬ 
 private lemma Ideal.exists_mul_toInterOverring_eq {S : Set (Ideal D)} {M : Ideal D} (hMS : M ∈ S)
     [M.IsPrime] (z : ↥(interOverring D S)) :
     ∃ a s : D, s ∉ M ∧ z * toInterOverring D S s = toInterOverring D S a := by
-  have hzM : (z : FractionRing D) ∈ localOverring D M := (mem_interOverring_iff D).mp z.2 M hMS
+  have hzM : (z : FractionRing D) ∈ localOverring D M :=
+    (mem_interOverring_iff D).mp z.property M hMS
   rcases (mem_localOverring_iff_of_isPrime D).mp hzM with ⟨a, s, hsM, hzs⟩
   have hmap_s0 : algebraMap D (FractionRing D) s ≠ 0 :=
     (map_ne_zero_iff _ (IsFractionRing.injective D _)).mpr fun h ↦ hsM (h ▸ M.zero_mem)
@@ -688,7 +691,8 @@ private lemma Ideal.exists_frac_of_mem_map_toInterOverring {S : Set (Ideal D)} {
           algebraMap D (FractionRing D) a₂ * algebraMap D (FractionRing D) s₁) * h12
   | smul c y _ ih =>
     rcases ih with ⟨a, s, ha, hs, hy⟩
-    have hcM : (c : FractionRing D) ∈ localOverring D M := (mem_interOverring_iff D).mp c.2 M hMS
+    have hcM : (c : FractionRing D) ∈ localOverring D M :=
+      (mem_interOverring_iff D).mp c.property M hMS
     rcases (mem_localOverring_iff_of_isPrime D).mp hcM with ⟨b, t, ht, hc⟩
     refine ⟨b * a, t * s, M.mul_mem_left b ha,
       fun hmul ↦ (IsPrime.mem_or_mem ‹_› hmul).elim ht hs, ?_⟩
@@ -808,23 +812,25 @@ contraction when $S \subseteq \mathrm{Max}(D)$. -/
     (h_ext : ∀ M ∈ S, map (toInterOverring D S) M ∈ maxSpectrum ↥(interOverring D S))
     (h_con : ∀ Q ∈ maxSpectrum ↥(interOverring D S), comap (toInterOverring D S) Q ∈ S) :
     S ≃ maxSpectrum ↥(interOverring D S) where
-  toFun M := ⟨map (toInterOverring D S) M.1, h_ext M.1 M.2⟩
-  invFun Q := ⟨comap (toInterOverring D S) Q.1, h_con Q.1 Q.2⟩
+  toFun M := ⟨map (toInterOverring D S) M.val, h_ext M.val M.property⟩
+  invFun Q := ⟨comap (toInterOverring D S) Q.val, h_con Q.val Q.property⟩
   left_inv M := by
-    have := (hS M.2).1.isPrime; exact Subtype.ext (comap_toInterOverring_map_eq_self D M.2)
-  right_inv Q := Subtype.ext (map_comap_toInterOverring_eq_self D h_ext h_con Q.2)
+    have := (hS M.property).1.isPrime
+    exact Subtype.ext (comap_toInterOverring_map_eq_self D M.property)
+  right_inv Q := Subtype.ext (map_comap_toInterOverring_eq_self D h_ext h_con Q.property)
 
 /-- Definitional characterization of `Ideal.equivMaxSpectrumInterOverring`. -/
 lemma Ideal.equivMaxSpectrumInterOverring_def {S : Set (Ideal D)} (hS : S ⊆ maxSpectrum D)
     (h_ext : ∀ M ∈ S, map (toInterOverring D S) M ∈ maxSpectrum ↥(interOverring D S))
     (h_con : ∀ Q ∈ maxSpectrum ↥(interOverring D S), comap (toInterOverring D S) Q ∈ S) :
     equivMaxSpectrumInterOverring D hS h_ext h_con =
-      { toFun := fun M ↦ ⟨map (toInterOverring D S) M.1, h_ext M.1 M.2⟩
-        invFun := fun Q ↦ ⟨comap (toInterOverring D S) Q.1, h_con Q.1 Q.2⟩
+      { toFun := fun M ↦ ⟨map (toInterOverring D S) M.val, h_ext M.val M.property⟩
+        invFun := fun Q ↦ ⟨comap (toInterOverring D S) Q.val, h_con Q.val Q.property⟩
         left_inv := fun M ↦ by
-          have := (hS M.2).1.isPrime; exact Subtype.ext (comap_toInterOverring_map_eq_self D M.2)
+          have := (hS M.property).1.isPrime
+          exact Subtype.ext (comap_toInterOverring_map_eq_self D M.property)
         right_inv := fun Q ↦
-          Subtype.ext (map_comap_toInterOverring_eq_self D h_ext h_con Q.2) } := rfl
+          Subtype.ext (map_comap_toInterOverring_eq_self D h_ext h_con Q.property) } := rfl
 
 /-- Evaluating `Ideal.equivMaxSpectrumInterOverring` at $M \in S$ extends $M$ to $M T_S$. -/
 @[simp, grind =] lemma Ideal.coe_equivMaxSpectrumInterOverring_apply {S : Set (Ideal D)}
@@ -832,7 +838,7 @@ lemma Ideal.equivMaxSpectrumInterOverring_def {S : Set (Ideal D)} (hS : S ⊆ ma
     (h_ext : ∀ M ∈ S, map (toInterOverring D S) M ∈ maxSpectrum ↥(interOverring D S))
     (h_con : ∀ Q ∈ maxSpectrum ↥(interOverring D S), comap (toInterOverring D S) Q ∈ S) (M : S) :
     (equivMaxSpectrumInterOverring D hS h_ext h_con M : Ideal ↥(interOverring D S)) =
-      map (toInterOverring D S) M.1 := rfl
+      map (toInterOverring D S) M.val := rfl
 
 /-- Evaluating the inverse of `Ideal.equivMaxSpectrumInterOverring` at $Q \in \mathrm{Max}(T_S)$
 contracts $Q$ to $D$. -/
@@ -842,7 +848,7 @@ contracts $Q$ to $D$. -/
     (h_con : ∀ Q ∈ maxSpectrum ↥(interOverring D S), comap (toInterOverring D S) Q ∈ S)
     (Q : maxSpectrum ↥(interOverring D S)) :
     ((equivMaxSpectrumInterOverring D hS h_ext h_con).symm Q : Ideal D) =
-      comap (toInterOverring D S) Q.1 := rfl
+      comap (toInterOverring D S) Q.val := rfl
 
 /-- Under extension and contraction hypotheses on $\mathrm{Crit}^\alpha(D)$, the maximal spectrum
 $\mathrm{Max}(T_\alpha(D))$ is the image of $\mathrm{Crit}^\alpha(D)$ under ideal extension. -/
@@ -879,7 +885,7 @@ $M$ to $M T_\alpha(D)$. -/
     (h_con : ∀ Q ∈ maxSpectrum ↥(spOverring D α),
       comap (toInterOverring D (critIter D α)) Q ∈ critIter D α) (M : critIter D α) :
     (equivMaxSpectrumSpOverring D α h_ext h_con M : Ideal ↥(spOverring D α)) =
-      map (toInterOverring D (critIter D α)) M.1 := rfl
+      map (toInterOverring D (critIter D α)) M.val := rfl
 
 /-- Evaluating the inverse of `Ideal.equivMaxSpectrumSpOverring` at
 $Q \in \mathrm{Max}(T_\alpha(D))$ contracts $Q$ to $D$. -/
@@ -890,7 +896,7 @@ $Q \in \mathrm{Max}(T_\alpha(D))$ contracts $Q$ to $D$. -/
       comap (toInterOverring D (critIter D α)) Q ∈ critIter D α)
     (Q : maxSpectrum ↥(spOverring D α)) :
     ((equivMaxSpectrumSpOverring D α h_ext h_con).symm Q : Ideal D) =
-      comap (toInterOverring D (critIter D α)) Q.1 := rfl
+      comap (toInterOverring D (critIter D α)) Q.val := rfl
 
 /-- Every transfinite derived sequence $\mathcal{F}^\alpha(D)$ stabilizes at some successor step
 $\alpha + 1$. -/
@@ -960,7 +966,7 @@ theorem hasSPRank_spRank_of_exists (h : ∃ α : Ordinal.{u}, critIter D α = �
     HasSPRank D (spRank D) :=
   let ⟨α, hα⟩ := h
   ⟨csInf_mem (s := {α : Ordinal.{u} | critIter D α = ∅}) ⟨α, hα⟩, fun _ hβ ↦
-    Set.nonempty_iff_ne_empty.mpr
+    Set.ne_empty_iff_nonempty.mp
       (notMem_of_lt_csInf (s := {α : Ordinal.{u} | critIter D α = ∅}) hβ (OrderBot.bddBelow _))⟩
 end OverringAndSPRank
 

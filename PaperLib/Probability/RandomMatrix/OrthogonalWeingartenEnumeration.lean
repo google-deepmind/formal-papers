@@ -59,6 +59,8 @@ Constructive enumeration (under standard Lean axioms) of perfect matchings
   doi:10.1007/978-1-4939-6942-5.
 * A. Nica and R. Speicher, *Lectures on the Combinatorics of Free Probability*, Cambridge
   University Press (2006), doi:10.1017/cbo9780511735127.
+* François Bavaud, *Exact first moments of the RV coefficient by invariant orthogonal
+  integration*, arXiv:2210.00639 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -346,16 +348,17 @@ theorem isPerfectMatching_pairListToPerm (q : ℕ) {L : List (ℕ × ℕ)}
 `TauCeti.PerfectMatching`. -/
 @[expose] def pairListToPairing (q : ℕ) (L : {L // L ∈ allPairingLists q}) :
     TauCeti.PerfectMatching (Fin (2 * q)) :=
-  ⟨pairListToPerm q L.1, isPerfectMatching_pairListToPerm q L.2⟩
+  ⟨pairListToPerm q L.val, isPerfectMatching_pairListToPerm q L.property⟩
 
 /-- Unfolding lemma for `PaperLib.Matrix.pairListToPairing`. -/
 theorem pairListToPairing_def (q : ℕ) (L : {L // L ∈ allPairingLists q}) :
-    pairListToPairing q L = ⟨pairListToPerm q L.1, isPerfectMatching_pairListToPerm q L.2⟩ := rfl
+    pairListToPairing q L =
+        ⟨pairListToPerm q L.val, isPerfectMatching_pairListToPerm q L.property⟩ := rfl
 
 /-- Underlying permutation of `PaperLib.Matrix.pairListToPairing q L`. -/
 @[simp, grind =]
 theorem pairListToPairing_coe (q : ℕ) (L : {L // L ∈ allPairingLists q}) :
-    (pairListToPairing q L).val = pairListToPerm q L.1 := rfl
+    (pairListToPairing q L).val = pairListToPerm q L.val := rfl
 
 private lemma pairListToPerm_injOn_allPairingLists (q : ℕ) :
     ∀ {L₁ L₂ : List (ℕ × ℕ)}, L₁ ∈ allPairingLists q → L₂ ∈ allPairingLists q →
@@ -385,7 +388,8 @@ private lemma pairListToPerm_injOn_allPairingLists (q : ℕ) :
 /-- `PaperLib.Matrix.pairListToPairing q` is injective. -/
 theorem pairListToPairing_injective (q : ℕ) : Function.Injective (pairListToPairing q) :=
   fun L₁ L₂ h ↦
-    Subtype.ext (pairListToPerm_injOn_allPairingLists q L₁.2 L₂.2 (congrArg Subtype.val h))
+    Subtype.ext (pairListToPerm_injOn_allPairingLists q L₁.property L₂.property
+        (congrArg Subtype.val h))
 
 /-- `PaperLib.Matrix.pairListToPairing q` is a bijection from `{L // L ∈ allPairingLists q}` onto
 `TauCeti.PerfectMatching (Fin (2 * q))`. -/

@@ -7,7 +7,11 @@ public import Mathlib.Probability.UniformOn
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Data.Finset.Max
 import Mathlib.Data.Fintype.Powerset
-import TauCeti.Probability.Distributions.Uniform.Finite
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Hoeffding
+import TauCeti.Probability.Distributions.Uniform.Finite.Inclusion
+import TauCeti.Probability.Distributions.Uniform.Finite.Moments
+import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 
 /-!
 # Sumsets and Quotient Sets in Dihedral and Finite Groups
@@ -68,6 +72,12 @@ All results are proved under standard Lean axioms.
   `Group.tendsto_uniform_mul_div_eq_univ`, `Group.tendsto_uniform_isMulDivBalanced_eq_one`:
   Miller--Vissuet theorem that almost all subsets of a large finite group cover the group under both
   products and quotients and are balanced.
+
+## References
+
+* Ruben Ascoli, Justin Cheigh, Guilherme Zeus Dantas e Moura, Ryan Jeong, Andrew Keisling, et
+  al., *Sum and Difference Sets in Generalized Dihedral Groups*, arXiv:2210.00669 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -841,33 +851,33 @@ private lemma card_avoid_inj_pair_le {α : Type*} [Fintype α] [DecidableEq α]
   let Pair := {p : Bool × Bool // ¬ (p.1 = true ∧ p.2 = true)}
   let Target := (T → Pair) × (R → Bool)
   let Φ : Valid → Target := fun A ↦
-    (fun t ↦ ⟨(decide (t.1 ∈ A.1), decide (f t.1 ∈ A.1)), by simpa using A.2 t.1⟩,
-     fun r ↦ decide (r.1 ∈ A.1))
+    (fun t ↦ ⟨(decide (t.val ∈ A.val), decide (f t.val ∈ A.val)), by simpa using A.property t.val⟩,
+     fun r ↦ decide (r.val ∈ A.val))
   have hΦ_inj : Function.Injective Φ := by
     intro A₁ A₂ hΦ
     ext x
     by_cases hxS : x ∈ S
     · have hfx : f x = x := (Finset.mem_filter.mp hxS).2
-      have h1 : x ∉ A₁.1 := fun hx ↦ A₁.2 x ⟨hx, by simpa [hfx] using hx⟩
-      have h2 : x ∉ A₂.1 := fun hx ↦ A₂.2 x ⟨hx, by simpa [hfx] using hx⟩
+      have h1 : x ∉ A₁.val := fun hx ↦ A₁.property x ⟨hx, by simpa [hfx] using hx⟩
+      have h2 : x ∉ A₂.val := fun hx ↦ A₂.property x ⟨hx, by simpa [hfx] using hx⟩
       exact ⟨fun hx ↦ absurd hx h1, fun hx ↦ absurd hx h2⟩
     · have hxU : x ∈ U := by
         have hx := hSU_union ▸ Finset.mem_univ x
         exact (Finset.mem_union.mp hx).resolve_left hxS
       by_cases hxT : x ∈ T
       · have hfst := congrFun (congrArg Prod.fst hΦ) ⟨x, hxT⟩
-        have h1 : decide (x ∈ A₁.1) = decide (x ∈ A₂.1) :=
-          congrArg (fun p : Pair ↦ p.1.1) hfst
+        have h1 : decide (x ∈ A₁.val) = decide (x ∈ A₂.val) :=
+          congrArg (fun p : Pair ↦ p.val.1) hfst
         exact decide_eq_decide.mp h1
       · by_cases hxFT : x ∈ T.image f
         · obtain ⟨t, htT, rfl⟩ := Finset.mem_image.mp hxFT
           have hfst := congrFun (congrArg Prod.fst hΦ) ⟨t, htT⟩
-          have h2 : decide (f t ∈ A₁.1) = decide (f t ∈ A₂.1) :=
-            congrArg (fun p : Pair ↦ p.1.2) hfst
+          have h2 : decide (f t ∈ A₁.val) = decide (f t ∈ A₂.val) :=
+            congrArg (fun p : Pair ↦ p.val.2) hfst
           exact decide_eq_decide.mp h2
         · have hxR : x ∈ R := Finset.mem_sdiff.mpr
             ⟨hxU, fun hxM ↦ (Finset.mem_union.mp hxM).elim hxT hxFT⟩
-          have hsnd : decide (x ∈ A₁.1) = decide (x ∈ A₂.1) :=
+          have hsnd : decide (x ∈ A₁.val) = decide (x ∈ A₂.val) :=
             congrFun (congrArg Prod.snd hΦ) ⟨x, hxR⟩
           exact decide_eq_decide.mp hsnd
   have hPair_card : Fintype.card Pair = 3 := by decide
@@ -883,8 +893,8 @@ private lemma card_avoid_inj_pair_le {α : Type*} [Fintype α] [DecidableEq α]
           Fintype.card Valid := by
       rw [← Fintype.card_coe]
       refine Fintype.card_congr
-        { toFun := fun A ↦ ⟨A.1, (Finset.mem_filter.mp A.2).2⟩
-          invFun := fun A ↦ ⟨A.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, A.2⟩⟩
+        { toFun := fun A ↦ ⟨A.val, (Finset.mem_filter.mp A.property).2⟩
+          invFun := fun A ↦ ⟨A.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, A.property⟩⟩
           left_inv := fun ⟨_, _⟩ ↦ rfl
           right_inv := fun ⟨_, _⟩ ↦ rfl }
     rw [hfilt]

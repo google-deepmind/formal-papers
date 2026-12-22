@@ -7,6 +7,7 @@ import Mathlib.Analysis.SpecialFunctions.FrullaniIntegral
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
 import Mathlib.NumberTheory.ZetaValues
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 import TauCeti.MeasureTheory.Integral.RpowLaplace
 
 /-!
@@ -49,6 +50,11 @@ Stirling series, and Robbins's double-sided bounds for `n!`.
   `Real.robbinsRem_lt_one_div_twelve_mul`, `Real.stirling_robbins_lt_factorial`,
   `Real.factorial_lt_stirling_robbins`: Robbins's logarithmic and multiplicative double bounds
   for `n!` (`1 ≤ n`).
+
+## References
+
+* Gerhard Ramharter, Luca Q. Zamboni, *Continuants with equal values, a combinatorial approach*,
+  arXiv:2105.09000 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -629,16 +635,14 @@ theorem binetMu_sub_add_one {w : ℝ} (hw : 0 < w) :
 
 private theorem abs_log_Gamma_sub_stirling_le_two_div {u : ℝ} (hu : 0 < u) :
     |log (Gamma u) - ((u - 1 / 2) * log u - u + log (2 * Real.pi) / 2)| ≤ 2 / u := by
-  have harg : |((u : ℂ)).arg| ≤ Real.pi - Real.pi / 2 := by
-    rw [Complex.arg_ofReal_of_nonneg hu.le, abs_zero]
-    linarith [pi_pos]
-  have hne : (u : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hu.ne'
-  have hst := TauCeti.abs_log_norm_Gamma_sub_stirling_le (s := (u : ℂ)) (δ := Real.pi / 2)
-    pi_div_two_pos (by linarith [pi_pos]) harg hne
-  rw [cos_pi_div_two, sub_zero, one_pow, one_mul, Complex.Gamma_ofReal, Complex.norm_real,
-    Complex.norm_real, Real.norm_of_nonneg (Gamma_pos_of_pos hu).le,
-    Real.norm_of_nonneg hu.le] at hst
-  simpa only [Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero] using hst
+  have hst := TauCeti.norm_stirlingRemainder_lt (Complex.ofReal_mem_slitPlane.mpr hu)
+  rw [TauCeti.stirlingRemainder_ofReal hu, Complex.norm_real, Real.norm_eq_abs,
+    Complex.arg_ofReal_of_nonneg hu.le, zero_div, cos_zero, one_pow, mul_one,
+    Complex.norm_real, Real.norm_of_nonneg hu.le] at hst
+  have hle : 1 / (12 * u) ≤ 2 / u := by
+    rw [div_le_div_iff₀ (by positivity) hu]
+    linarith
+  exact hst.le.trans hle
 
 /-- **Binet's first integral formula** for `Real.log (Real.Gamma w)` (`0 < w`):
 `log (Gamma w) = (w - 1 / 2) * log w - w + log (2 * π) / 2 + binetMu w`. -/
@@ -870,6 +874,7 @@ theorem one_div_twelve_mul_add_one_lt_robbinsRem {n : ℕ} (hn : 1 ≤ n) :
   have h2 := neg_one_pow_mul_binetMu_sub_sum_pos hn_pos 2
   have hb4 : bernoulli 4 = -1 / 30 := by
     rw [bernoulli_eq_bernoulli'_of_ne_one (by decide), bernoulli'_four]
+    norm_num
   simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, zero_add,
     mul_zero, mul_one, Nat.reduceAdd, Nat.reduceMul, pow_one, bernoulli_two, hb4] at h2
   norm_num at h2
@@ -900,12 +905,12 @@ private theorem exp_stirling_main_eq {n : ℕ} (hn : 1 ≤ n) :
   have hn_pos : (0 : ℝ) < n := by exact_mod_cast hn
   have h1 : exp (log (2 * Real.pi * n) / 2) = sqrt (2 * Real.pi * n) := by
     have hsq : exp (log (2 * Real.pi * n) / 2) ^ 2 = sqrt (2 * Real.pi * n) ^ 2 := by
-      rw [← exp_nat_mul,
+      rw [← exp_natCast_mul,
         show (2 : ℕ) * (log (2 * Real.pi * n) / 2) = log (2 * Real.pi * n) by push_cast; ring,
         exp_log (by positivity), sq_sqrt (by positivity)]
     exact (sq_eq_sq₀ (exp_nonneg _) (sqrt_nonneg _)).mp hsq
   have h2 : exp ((n : ℝ) * log n - n) = ((n : ℝ) / exp 1) ^ n := by
-    rw [show (n : ℝ) * log n - n = (n : ℕ) * (log n - 1) by ring, exp_nat_mul, exp_sub,
+    rw [show (n : ℝ) * log n - n = (n : ℕ) * (log n - 1) by ring, exp_natCast_mul, exp_sub,
       exp_log hn_pos]
   rw [exp_add, h1, h2, mul_comm]
 

@@ -63,6 +63,11 @@ This module proves, unconditionally under standard Lean axioms (`propext`, `Clas
   `SimpleGraph.RightAngledArtinGroup.not_countable_pureSymmetricOuterSubgroup_infiniteP5Join`, and
   `isEmpty_pureSymmetricOuterSubgroup_infiniteP5Join_equiv_dayWade`: finiteness-sharpness
   counterexample.
+
+## References
+
+* Manuel Wiedmer, *Right-angled Artin groups as finite-index subgroups of their outer
+  automorphism groups*, arXiv:2209.02033 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -210,7 +215,7 @@ noncomputable def pureSymmetricOuterSubgroupTopEquivDayWade (V : Type*) :
     have hx : (x : MulAut.OutAut (⊤ : SimpleGraph V).RightAngledArtinGroup) ∈
         (⊥ : Subgroup (MulAut.OutAut (⊤ : SimpleGraph V).RightAngledArtinGroup)) := by
       rw [← pureSymmetricOuterSubgroup_top_eq_bot V]
-      exact x.2
+      exact x.property
     exact (Subgroup.mem_bot.mp hx).symm
   right_inv y := by
     have _ : IsEmpty (DayWadeVertex (⊤ : SimpleGraph V)) := isEmpty_dayWadeVertex_top V
@@ -236,7 +241,7 @@ theorem pureSymmetricOuterSubgroupTopEquivDayWade_symm_apply (V : Type*)
       MulAut.OutAut (⊤ : SimpleGraph V).RightAngledArtinGroup) ∈
       (⊥ : Subgroup (MulAut.OutAut (⊤ : SimpleGraph V).RightAngledArtinGroup)) := by
     rw [← pureSymmetricOuterSubgroup_top_eq_bot V]
-    exact ((pureSymmetricOuterSubgroupTopEquivDayWade V).symm y).2
+    exact ((pureSymmetricOuterSubgroupTopEquivDayWade V).symm y).property
   exact Subgroup.mem_bot.mp hy
 
 end CompleteGraphBaseCase
@@ -249,7 +254,7 @@ section InfiniteP5JoinSharpness
 in distinct `ℕ`-fibers are adjacent, and vertices in the same fiber are adjacent iff their `Fin 5`
 coordinates differ by `1`. -/
 def infiniteP5Join : SimpleGraph (ℕ × Fin 5) where
-  Adj u v := u.1 ≠ v.1 ∨ (u.1 = v.1 ∧ (u.2.1 + 1 = v.2.1 ∨ v.2.1 + 1 = u.2.1))
+  Adj u v := u.1 ≠ v.1 ∨ (u.1 = v.1 ∧ (u.2.val + 1 = v.2.val ∨ v.2.val + 1 = u.2.val))
   symm := ⟨by
     intro u v h
     rcases h with hne | ⟨heq, h1 | h2⟩
@@ -266,19 +271,19 @@ def infiniteP5Join : SimpleGraph (ℕ × Fin 5) where
 /-- Definitional characterization of adjacency in `infiniteP5Join`. -/
 theorem infiniteP5Join_def (u v : ℕ × Fin 5) :
     infiniteP5Join.Adj u v ↔
-      u.1 ≠ v.1 ∨ (u.1 = v.1 ∧ (u.2.1 + 1 = v.2.1 ∨ v.2.1 + 1 = u.2.1)) :=
+      u.1 ≠ v.1 ∨ (u.1 = v.1 ∧ (u.2.val + 1 = v.2.val ∨ v.2.val + 1 = u.2.val)) :=
   Iff.rfl
 
 /-- Simp adjacency characterization for `infiniteP5Join`. -/
 @[simp, grind =]
 theorem infiniteP5Join_adj {u v : ℕ × Fin 5} :
     infiniteP5Join.Adj u v ↔
-      u.1 ≠ v.1 ∨ (u.1 = v.1 ∧ (u.2.1 + 1 = v.2.1 ∨ v.2.1 + 1 = u.2.1)) :=
+      u.1 ≠ v.1 ∨ (u.1 = v.1 ∧ (u.2.val + 1 = v.2.val ∨ v.2.val + 1 = u.2.val)) :=
   Iff.rfl
 
 private lemma notMem_closedStar_infiniteP5Join_iff (m n : ℕ) (i j : Fin 5) :
     (n, j) ∉ closedStar infiniteP5Join (m, i) ↔
-      n = m ∧ j ≠ i ∧ i.1 + 1 ≠ j.1 ∧ j.1 + 1 ≠ i.1 := by
+      n = m ∧ j ≠ i ∧ i.val + 1 ≠ j.val ∧ j.val + 1 ≠ i.val := by
   simp only [mem_closedStar_iff, infiniteP5Join_adj, Prod.mk.injEq, not_or, not_and]
   constructor
   · rintro ⟨hne, hnm, hstep⟩
@@ -419,7 +424,7 @@ private lemma compTwoZero_ne_compTwoFour (m : ℕ) : compTwoZero m ≠ compTwoFo
   intro h
   have hsub := (deletedStarComponent_two_inj m).mp h
   have hval : (0 : Fin 5) = 4 :=
-    congrArg (fun x : ((closedStar infiniteP5Join (m, 2))ᶜ : Set (ℕ × Fin 5)) ↦ x.1.2) hsub
+    congrArg (fun x : ((closedStar infiniteP5Join (m, 2))ᶜ : Set (ℕ × Fin 5)) ↦ x.val.2) hsub
   exact absurd hval (by decide)
 
 private lemma deletedStarComponent_two_eq_or (m : ℕ)
@@ -584,15 +589,15 @@ noncomputable def dayWadeGraphInfiniteP5JoinEquivTopNat :
     · exact (isEmpty_supportGraph_edgeSet_infiniteP5Join v).elim e
     · by_cases hi : i = 2
       · subst hi
-        have hk : k.1 = 0 := by
-          have hlt : k.1 < supportGraphComponentCount infiniteP5Join (m, 2) - 1 := k.2
+        have hk : k.val = 0 := by
+          have hlt : k.val < supportGraphComponentCount infiniteP5Join (m, 2) - 1 := k.isLt
           have hc := supportGraphComponentCount_infiniteP5Join_two m
           omega
         change DayWadeVertex.typeII (m, 2) _ = DayWadeVertex.typeII (m, 2) k
         congr 1
         exact Fin.ext hk.symm
       · exfalso
-        have hlt : k.1 < supportGraphComponentCount infiniteP5Join (m, i) - 1 := k.2
+        have hlt : k.val < supportGraphComponentCount infiniteP5Join (m, i) - 1 := k.isLt
         have hc := supportGraphComponentCount_infiniteP5Join_ne_two m hi
         omega
   right_inv _ := rfl
@@ -609,21 +614,21 @@ noncomputable def dayWadeGraphInfiniteP5JoinEquivTopNat :
           subst hm12
           have hi₁ : i₁ = 2 := by
             by_contra hne
-            have hlt : k₁.1 < supportGraphComponentCount infiniteP5Join (m₁, i₁) - 1 := k₁.2
+            have hlt : k₁.val < supportGraphComponentCount infiniteP5Join (m₁, i₁) - 1 := k₁.isLt
             have hc := supportGraphComponentCount_infiniteP5Join_ne_two m₁ hne
             omega
           have hi₂ : i₂ = 2 := by
             by_contra hne
-            have hlt : k₂.1 < supportGraphComponentCount infiniteP5Join (m₁, i₂) - 1 := k₂.2
+            have hlt : k₂.val < supportGraphComponentCount infiniteP5Join (m₁, i₂) - 1 := k₂.isLt
             have hc := supportGraphComponentCount_infiniteP5Join_ne_two m₁ hne
             omega
           subst hi₁; subst hi₂
-          have hk₁ : k₁.1 = 0 := by
-            have hlt : k₁.1 < supportGraphComponentCount infiniteP5Join (m₁, 2) - 1 := k₁.2
+          have hk₁ : k₁.val = 0 := by
+            have hlt : k₁.val < supportGraphComponentCount infiniteP5Join (m₁, 2) - 1 := k₁.isLt
             have hc := supportGraphComponentCount_infiniteP5Join_two m₁
             omega
-          have hk₂ : k₂.1 = 0 := by
-            have hlt : k₂.1 < supportGraphComponentCount infiniteP5Join (m₁, 2) - 1 := k₂.2
+          have hk₂ : k₂.val = 0 := by
+            have hlt : k₂.val < supportGraphComponentCount infiniteP5Join (m₁, 2) - 1 := k₂.isLt
             have hc := supportGraphComponentCount_infiniteP5Join_two m₁
             omega
           congr 1
@@ -662,7 +667,7 @@ private lemma commute_infiniteP5JoinGenMap_zero_ne (f : ℕ → ℤ) {u v : ℕ 
     rcases hadj with hne | ⟨heq, h1 | h2⟩
     · exact Or.inl hne
     · rw [hu] at h1
-      exact Or.inr ⟨heq, Or.inr (by change v.2.1 + 1 = 2; omega)⟩
+      exact Or.inr ⟨heq, Or.inr (by change v.2.val + 1 = 2; omega)⟩
     · rw [hu] at h2
       omega
   have hc1 : Commute (infiniteP5Join.raagGen (u.1, 2) ^ f u.1) (infiniteP5Join.raagGen v) :=
@@ -805,7 +810,7 @@ private lemma coordProj_eq_one_of_commute {w u : ℕ × Fin 5}
   have hcomp : (coordProj w).comp (induceHom infiniteP5Join
       (insert u (infiniteP5Join.neighborSet u))) = 1 := by
     refine (infiniteP5Join.induce (insert u (infiniteP5Join.neighborSet u))).raag_hom_ext fun z ↦ ?_
-    have hne : z.1 ≠ w := fun h ↦ hw (h ▸ z.2)
+    have hne : z.val ≠ w := fun h ↦ hw (h ▸ z.property)
     simp [induceHom_raagGen, coordProj_raagGen_of_ne hne]
   exact congrArg (fun φ : _ →* Multiplicative ℤ ↦ φ y) hcomp
 

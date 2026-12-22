@@ -127,8 +127,8 @@ theorem IsLogConcaveMeasure.conv {μ ν : Measure E}
   have hK_meas : Measurable K :=
     (hf_meas.comp measurable_snd).mul (hg_meas.comp (measurable_fst.sub measurable_snd))
   have hK_lc : TauCeti.LogConcave K :=
-    (hf_lc.comp_linearMap (LinearMap.snd ℝ E E)).mul
-      (hg_lc.comp_linearMap (LinearMap.fst ℝ E E - LinearMap.snd ℝ E E))
+    (hf_lc.comp_affineMap (LinearMap.snd ℝ E E).toAffineMap).mul
+      (hg_lc.comp_affineMap (LinearMap.fst ℝ E E - LinearMap.snd ℝ E E).toAffineMap)
   refine ⟨inferInstance, fun z ↦ ∫⁻ y : E, K (z, y), hK_meas.lintegral_prod_right',
     hK_lc.lintegral_prod_right (fun _ h0 h1 ↦ TauCeti.hasPrekopaLeindler_volume E h0 h1) hK_meas,
     ?_⟩

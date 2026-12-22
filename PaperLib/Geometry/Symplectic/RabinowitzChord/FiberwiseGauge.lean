@@ -955,10 +955,11 @@ private lemma reebChord_of_rescaled_ode
       0 < η ∧ _root_.RabinowitzFloer.IsCotangentReebChord H 0 q₀ q₁ v η := by
   let aExt : ℝ → ℝ := fun t ↦ a (Set.projIcc 0 1 zero_le_one t)
   have haE_c : Continuous aExt := ha_cont.comp_continuous
-    (continuous_subtype_val.comp continuous_projIcc) fun t ↦ (Set.projIcc 0 1 zero_le_one t).2
+    (continuous_subtypeVal.comp continuous_projIcc) fun t ↦
+      (Set.projIcc 0 1 zero_le_one t).property
   obtain ⟨tmin, htm, htmin⟩ := isCompact_Icc.exists_isMinOn ⟨0, by simp⟩ ha_cont
   let aMin := a tmin; have haM_p : 0 < aMin := ha_pos tmin htm
-  have haE_ge : ∀ t : ℝ, aMin ≤ aExt t := fun t ↦ htmin (Set.projIcc 0 1 zero_le_one t).2
+  have haE_ge : ∀ t : ℝ, aMin ≤ aExt t := fun t ↦ htmin (Set.projIcc 0 1 zero_le_one t).property
   have hI (u v : ℝ) := haE_c.intervalIntegrable (μ := volume) u v
   let η : ℝ := ∫ t in (0 : ℝ)..1, aExt t
   have hη_p : 0 < η := lt_of_lt_of_le haM_p (by
@@ -1004,8 +1005,8 @@ private lemma reebChord_of_rescaled_ode
     field_simp [hη_p.ne', hne]
   let vRaw : ℝ → E × StrongDual ℝ E := fun s ↦ v₁ (σ (Set.projIcc 0 1 zero_le_one s))
   have hvR_c : Continuous vRaw := hv₁_cont.comp_continuous
-    (hσ_c.comp (continuous_subtype_val.comp continuous_projIcc)) fun t ↦
-      hσ_m (Set.projIcc 0 1 _ t).2
+    (hσ_c.comp (continuous_subtypeVal.comp continuous_projIcc)) fun t ↦
+      hσ_m (Set.projIcc 0 1 _ t).property
   let v' : ℝ → E × StrongDual ℝ E :=
     fun s ↦ η • _root_.RabinowitzFloer.cotangentHamVecField H (vRaw s)
   have hv'_c : Continuous v' :=
@@ -1037,15 +1038,15 @@ private lemma reebChord_of_rescaled_ode
       (Eventually.of_forall fun _ ↦ by simp)
   obtain ⟨Cv, hCv⟩ := isCompact_Icc.exists_bound_of_continuousOn hv'_c.continuousOn
   let v : _root_.RabinowitzFloer.CotangentW12Path E :=
-    { toContinuousMap := ⟨fun s ↦ vRaw s.1, hvR_c.comp continuous_subtype_val⟩
+    { toContinuousMap := ⟨fun s ↦ vRaw s.val, hvR_c.comp continuous_subtypeVal⟩
       hasWeakDeriv := ⟨v', hwk.congr_ae (Eventually.of_forall fun t ↦ by
         dsimp [vRaw, ContinuousMap.coe_mk]
-        rw [Set.projIcc_of_mem zero_le_one (Set.projIcc 0 1 _ t).2]),
+        rw [Set.projIcc_of_mem zero_le_one (Set.projIcc 0 1 _ t).property]),
         MemLp.of_bound hv'_c.aestronglyMeasurable Cv (ae_restrict_of_forall_mem measurableSet_Ioo
           fun t ht ↦ hCv t (Set.Ioo_subset_Icc_self ht))⟩ }
   have hv_ap : ∀ t : ℝ, v t = vRaw t := fun t ↦ by
     rw [_root_.RabinowitzFloer.CotangentW12Path.apply_def]; dsimp [v, vRaw, ContinuousMap.coe_mk]
-    rw [Set.projIcc_of_mem zero_le_one (Set.projIcc 0 1 zero_le_one t).2]
+    rw [Set.projIcc_of_mem zero_le_one (Set.projIcc 0 1 zero_le_one t).property]
   refine ⟨v, η, hη_p, ?_⟩; rw [_root_.RabinowitzFloer.isCotangentReebChord_iff]
   refine ⟨?_, ?_, fun t ht ↦ ?_, (hwk.congr_ae (Eventually.of_forall fun t ↦
     (hv_ap t).symm)).congr_ae_deriv (Eventually.of_forall fun t ↦ by

@@ -69,6 +69,11 @@ nonreflexive) together with dual symmetry between `X` and `StrongDual 𝕜 X`.
   `NormedSpace.weakNoncompactness_closedBall_eq_zero_or_one`,
   `NormedSpace.weakClusterNoncompactness_closedBall_strongDual_eq`,
   `NormedSpace.weakNoncompactness_closedBall_strongDual_eq`.
+
+## References
+
+* Dongyang Chen, Tomasz Kania, Yingbin Ruan, *Quantifying shrinking and boundedly complete
+  bases*, arXiv:2104.06497 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -507,7 +512,7 @@ private lemma eval_eq_of_mapClusterPt_bidual {u : ℕ → X} {Ψ : StrongDual �
     (hΨ : Ψ ∈ weakStarClusterPtsBidual 𝕜 u) {f : StrongDual 𝕜 X} {z : 𝕜}
     (hlim : Tendsto (fun n ↦ f (u n)) atTop (𝓝 z)) : Ψ f = z := by
   have hcl : MapClusterPt (Ψ f) atTop (fun n ↦ f (u n)) :=
-    hΨ.continuousAt_comp (WeakDual.eval_continuous f).continuousAt
+    hΨ.continuousAt_comp (WeakDual.continuous_eval continuous_id f).continuousAt
   exact eq_of_nhds_neBot (ClusterPt.mono hcl hlim)
 
 private lemma infDist_subspace_le_norm_sub_of_annihilate (S : Submodule 𝕜 X)
@@ -580,7 +585,8 @@ private lemma le_two_mul_one_add_mul_weakClusterNoncompactness {A : Set X}
     let U : Set (WeakDual 𝕜 (StrongDual 𝕜 X)) :=
       ⋂ f ∈ p.2 ∪ t p.1, { ψ | ‖ψ f - φ f‖ < 1 / ((n : ℝ) + 1) }
     have hU : IsOpen U := isOpen_biInter_finset fun f _ ↦
-      isOpen_lt ((WeakDual.eval_continuous f).sub continuous_const).norm continuous_const
+      isOpen_lt ((WeakDual.continuous_eval continuous_id f).sub continuous_const).norm
+        continuous_const
     have hφU : φ ∈ U := by
       simp only [U, mem_iInter, mem_ofPred_eq, sub_self, norm_zero]
       intro _ _
@@ -814,7 +820,8 @@ private lemma weakStarClosureBidual_image_subtype {Y : Submodule 𝕜 X} {A : Se
       subtypeBidualMap Y '' weakStarClosureBidual 𝕜 A := by
   set ιw : WeakDual 𝕜 (StrongDual 𝕜 Y) → WeakDual 𝕜 (StrongDual 𝕜 X) :=
     fun φ ↦ StrongDual.toWeakDual (subtypeBidualMap Y (WeakDual.toStrongDual φ))
-  have hcont : Continuous ιw := ContinuousLinearMap.continuous_toWeakDual_precomp_precomp Y.subtypeL
+  have hcont : Continuous ιw :=
+    WeakDual.continuous_precomp (ContinuousLinearMap.precomp 𝕜 Y.subtypeL)
   set SY : Set (WeakDual 𝕜 (StrongDual 𝕜 Y)) :=
     (fun y ↦ StrongDual.toWeakDual (inclusionInDoubleDual 𝕜 Y y)) '' A
   set SX : Set (WeakDual 𝕜 (StrongDual 𝕜 X)) :=
@@ -900,7 +907,7 @@ private lemma infDist_le_two_mul_infDist_subtypeBidualMap (Y : Submodule 𝕜 X)
       2 * Metric.infDist (subtypeBidualMap Y ψ) (Set.range (inclusionInDoubleDual 𝕜 X)) := by
   have hann : ∀ g : StrongDual 𝕜 X, (∀ y ∈ Y, g y = 0) → ‖g‖ ≤ 1 →
       subtypeBidualMap Y ψ g = 0 := fun g hgY _ ↦ by
-    have hzero : g.comp Y.subtypeL = 0 := ContinuousLinearMap.ext fun y ↦ hgY y y.2
+    have hzero : g.comp Y.subtypeL = 0 := ContinuousLinearMap.ext fun y ↦ hgY y y.property
     rw [subtypeBidualMap_apply, hzero, map_zero]
   have hY_bound : ∀ y₀ ∈ Y, Metric.infDist ψ (Set.range (inclusionInDoubleDual 𝕜 Y)) ≤
       1 * ‖subtypeBidualMap Y ψ - inclusionInDoubleDual 𝕜 X y₀‖ := fun y₀ hy₀ ↦ by
@@ -1177,7 +1184,7 @@ private lemma tailConvSup_pos_of_not_reflexive [CompleteSpace X]
       rintro _ ⟨j, hij, rfl⟩
       exact hdiag i j hij
     exact mem_of_mem_weakStarClosureBidual
-      (isClosed_eq (WeakDual.eval_continuous (f i)) continuous_const)
+      (isClosed_eq (WeakDual.continuous_eval continuous_id (f i)) continuous_const)
       (fun w hw ↦ hconv_eq hw) (mem_iInter.mp hΨ i)
   have hΨ_ann : ∀ Ψ ∈ tailConvClosure 𝕜 x, ∀ g : StrongDual 𝕜 X,
       (∀ s ∈ S, g s = 0) → ‖g‖ ≤ 1 → Ψ g = 0 := fun Ψ hΨ g hgS _ ↦ by
@@ -1187,7 +1194,7 @@ private lemma tailConvSup_pos_of_not_reflexive [CompleteSpace X]
       rintro _ ⟨j, -, rfl⟩
       exact hgS (x j) (hxS j)
     exact mem_of_mem_weakStarClosureBidual
-      (isClosed_eq (WeakDual.eval_continuous g) continuous_const)
+      (isClosed_eq (WeakDual.continuous_eval continuous_id g) continuous_const)
       (fun w hw ↦ hconv_zero hw) (mem_iInter.mp hΨ 0)
   have hbound : ∀ Ψ ∈ tailConvClosure 𝕜 x, ∀ z : X, θ / 2 ≤ dist Ψ (J z) := fun Ψ hΨ z ↦ by
     have hs_bound : ∀ s ∈ S, θ ≤ 1 * ‖Ψ - J s‖ := fun s hs ↦ by
@@ -1252,7 +1259,7 @@ private lemma tailConvSup_amp_ineq {ε : ℝ} (hε : 0 < ε) (hε_lt : ε < tail
       exact closure_minimal (fun a ha ↦ (hg_ball a ha).le)
         (isClosed_le (RCLike.continuous_re.comp g.continuous) continuous_const)
     have hg_norm_le : RCLike.re (g x₀) + c * ‖g‖ ≤ u :=
-      StrongDual.re_apply_add_mul_norm_le hc_pos.le hg_cball
+      (StrongDual.re_apply_add_mul_norm_le_iff hc_pos.le).mpr hg_cball
     have hg_ne : g ≠ 0 := by
       intro hg0
       have h₁ := hg_ball x₀ (Metric.mem_ball_self hc_pos)
@@ -1261,7 +1268,8 @@ private lemma tailConvSup_amp_ineq {ε : ℝ} (hε : 0 < ε) (hε_lt : ε < tail
       linarith
     have hΨ₀_re : u ≤ RCLike.re (Ψ₀ g) :=
       mem_of_mem_weakStarClosureBidual
-        (isClosed_le continuous_const (RCLike.continuous_re.comp (WeakDual.eval_continuous g)))
+        (isClosed_le continuous_const
+          (RCLike.continuous_re.comp (WeakDual.continuous_eval continuous_id g)))
         (fun b hb ↦ hg_conv b hb) (mem_iInter.mp hΨ₀ m)
     have hdiff : RCLike.re (Ψ₀ g) - RCLike.re (g x₀) ≤ ‖Ψ₀ - J x₀‖ * ‖g‖ := by
       have heq : RCLike.re (Ψ₀ g) - RCLike.re (g x₀) = RCLike.re ((Ψ₀ - J x₀) g) := by
@@ -1303,7 +1311,7 @@ private lemma tailConvSup_amp_ineq {ε : ℝ} (hε : 0 < ε) (hε_lt : ε < tail
       let τ : WeakDual 𝕜 (StrongDual 𝕜 X) → WeakDual 𝕜 (StrongDual 𝕜 X) :=
         fun φ ↦ (c : 𝕜) • φ + StrongDual.toWeakDual (J x₀)
       have hτ_cont : Continuous τ := WeakDual.continuous_of_continuous_eval fun f ↦
-        (continuous_const.mul (WeakDual.eval_continuous f)).add continuous_const
+        (continuous_const.mul (WeakDual.continuous_eval continuous_id f)).add continuous_const
       let Cy : Set (WeakDual 𝕜 (StrongDual 𝕜 X)) :=
         closure (inclusionInDoubleDualWeak 𝕜 X '' (toWeakSpace 𝕜 X '' convexHull ℝ (y '' Ici p)))
       have hpre := mem_of_mem_weakStarClosureBidual (isClosed_closure.preimage hτ_cont)

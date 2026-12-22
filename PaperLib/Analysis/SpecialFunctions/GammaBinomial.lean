@@ -3,9 +3,12 @@ module
 public import Mathlib.Combinatorics.Enumerative.Catalan.Basic
 public import Mathlib.Probability.Distributions.Beta
 
-import PaperLib.Combinatorics.Enumerative.CentralBinomial
+import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
-import TauCeti.Combinatorics.Enumerative.Catalan
+import TauCeti.Combinatorics.Enumerative.Catalan.Basic
+import TauCeti.Combinatorics.Enumerative.Catalan.Determinant
+import TauCeti.Combinatorics.Enumerative.Catalan.Hankel
+import TauCeti.Combinatorics.Enumerative.Catalan.Triangulation
 
 /-!
 # Generalized Real Gamma-Binomial Coefficients, Scaled Beta Integrals, and Catalan Limits
@@ -20,9 +23,9 @@ $$\binom{a}{b}_{\Gamma} := \frac{\Gamma(a + 1)}{\Gamma(b + 1)\,\Gamma(a - b + 1)
 so `gammaChoose (n : ℝ) (k : ℝ) = (n.choose k : ℝ)` holds unconditionally for all
 $n, k \in \mathbb{N}$ (including $n < k$, where both sides vanish). Scaled Beta integrals reuse
 `TauCeti.integral_rpow_mul_one_sub_rpow` and `TauCeti.integrableOn_rpow_mul_one_sub_rpow_iff`;
-central binomial $n$-th root limits reuse the two-sided Wallis bounds in
-`PaperLib.Combinatorics.Enumerative.CentralBinomial`; Catalan identities reuse
-`Nat.add_two_mul_catalan_succ` from `TauCeti.Combinatorics.Enumerative.Catalan`.
+central binomial $n$-th root limits use `Nat.four_pow_le_two_mul_add_one_mul_centralBinom` and
+`Nat.centralBinom_le_four_pow`; Catalan identities reuse `Nat.add_two_mul_catalan_succ` and
+`Nat.catalan_pos` from `TauCeti.Combinatorics.Enumerative.Catalan.Basic`.
 
 ## Main declarations
 
@@ -56,7 +59,7 @@ central binomial $n$-th root limits reuse the two-sided Wallis bounds in
 * `Real.tendsto_centralBinom_rpow_inv`, `Real.tendsto_choose_two_mul_rpow_inv`,
   `Real.tendsto_centralBinom_rpow_div`, `Real.tendsto_centralBinom_rpow_two_div`,
   `Real.tendsto_choose_two_mul_rpow_two_div`.
-* `Nat.catalan_pos`, `Nat.choose_two_mul_add_two_eq`, `Nat.add_two_mul_choose_two_mul_add_two`,
+* `Nat.choose_two_mul_add_two_eq`, `Nat.add_two_mul_choose_two_mul_add_two`,
   `Nat.catalan_succ_cast_eq`, `Nat.catalan_sub_one_div_catalan`,
   `Nat.catalan_sub_one_sq_div_catalan_sq`, `Nat.choose_two_mul_add_two_div_choose_two_mul`,
   `Real.tendsto_choose_two_mul_add_two_div_choose_two_mul`,
@@ -66,6 +69,11 @@ central binomial $n$-th root limits reuse the two-sided Wallis bounds in
   `Real.integral_Ioo_rpow_mul_one_sub_div_rpow_example`,
   `Real.not_integrableOn_Ioo_rpow_mul_one_sub_div_rpow_neg_one`,
   `Real.not_integrableOn_Ioi_max_zero_one_sub_div_rpow_zero`.
+
+## References
+
+* Sameer M. Ikhdair, *Approximated l-states of the Manning-Rosen potential by Nikiforov-Uvarov
+  method*, arXiv:1110.3153 (2011) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -501,55 +509,41 @@ end ScaledBeta
 
 /-! ### Central binomial $n$-th root limits -/
 
-private theorem tendsto_affine_rpow_one_div_two_mul {c : ℝ} (hc : 0 < c) (d : ℝ) :
-    Tendsto (fun n : ℕ ↦ (c * (n : ℝ) + d) ^ (1 / (2 * (n : ℝ)))) atTop (𝓝 1) := by
-  have haff : Tendsto (fun n : ℕ ↦ c * (n : ℝ) + d) atTop atTop :=
-    tendsto_atTop_add_const_right _ d (tendsto_natCast_atTop_atTop.const_mul_atTop hc)
-  have hbase :=
-    (tendsto_rpow_div_mul_add 1 (2 / c) (-(2 * d / c)) (div_pos two_pos hc).ne).comp haff
-  refine hbase.congr' ?_
-  filter_upwards [eventually_ge_atTop 1] with n _
-  simp only [Function.comp_apply]
-  congr 1
-  field_simp [hc.ne']
-  ring
-
-private lemma four_pow_div_sqrt_rpow_inv {n : ℕ} (hn : 1 ≤ n) {x : ℝ} (hx : 0 ≤ x) :
-    ((4 : ℝ) ^ n / sqrt x) ^ (1 / (n : ℝ)) = 4 / x ^ (1 / (2 * (n : ℝ))) := by
-  have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (by omega)
-  rw [div_rpow (by positivity) (sqrt_nonneg x), ← rpow_natCast,
-    ← rpow_mul (by norm_num : (0 : ℝ) ≤ 4), mul_one_div_cancel hn_pos.ne', rpow_one,
-    sqrt_eq_rpow, ← rpow_mul hx]
-  congr 2
-  ring
-
 /-- The $n$-th root of the central binomial coefficient tends to $4$:
 $\lim_{n \to \infty} \binom{2n}{n}^{1 / n} = 4$. -/
 theorem tendsto_centralBinom_rpow_inv :
     Tendsto (fun n : ℕ ↦ (Nat.centralBinom n : ℝ) ^ (1 / (n : ℝ))) atTop (𝓝 4) := by
-  have hlo :
-      Tendsto (fun n : ℕ ↦ (4 : ℝ) / (Real.pi * (n : ℝ) + Real.pi / 2) ^ (1 / (2 * (n : ℝ))))
-        atTop (𝓝 4) := by
-    simpa only [div_one, Pi.div_def] using
-      tendsto_const_nhds.div (tendsto_affine_rpow_one_div_two_mul pi_pos (Real.pi / 2)) one_ne_zero
-  have hhi :
-      Tendsto (fun n : ℕ ↦ (4 : ℝ) / (Real.pi * (n : ℝ) + 0) ^ (1 / (2 * (n : ℝ))))
-        atTop (𝓝 4) := by
-    simpa only [div_one, Pi.div_def] using
-      tendsto_const_nhds.div (tendsto_affine_rpow_one_div_two_mul pi_pos 0) one_ne_zero
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlo hhi ?_ ?_
+  have hden : Tendsto (fun n : ℕ ↦ (2 * (n : ℝ) + 1) ^ (1 / (n : ℝ))) atTop (𝓝 1) := by
+    have haff : Tendsto (fun n : ℕ ↦ 2 * (n : ℝ) + 1) atTop atTop :=
+      tendsto_atTop_add_const_right _ 1 (tendsto_natCast_atTop_atTop.const_mul_atTop two_pos)
+    have hbase :=
+      (tendsto_rpow_div_mul_add 1 (1 / 2) (-(1 / 2)) (by norm_num)).comp haff
+    refine hbase.congr' ?_
+    filter_upwards [eventually_ge_atTop 1] with n _
+    simp only [Function.comp_apply]
+    congr 1
+    ring
+  have hlo : Tendsto (fun n : ℕ ↦ (4 : ℝ) / (2 * (n : ℝ) + 1) ^ (1 / (n : ℝ))) atTop (𝓝 4) := by
+    simpa only [div_one, Pi.div_def] using tendsto_const_nhds.div hden one_ne_zero
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlo tendsto_const_nhds ?_ ?_
   · filter_upwards [eventually_ge_atTop 1] with n hn
-    have harg : 0 ≤ Real.pi * ((n : ℝ) + 1 / 2) := by positivity [pi_pos]
-    have h := rpow_le_rpow (by positivity) (Nat.four_pow_div_sqrt_pi_mul_lt_centralBinom n).le
-      (by positivity : 0 ≤ 1 / (n : ℝ))
-    rw [four_pow_div_sqrt_rpow_inv hn harg,
-      show Real.pi * ((n : ℝ) + 1 / 2) = Real.pi * (n : ℝ) + Real.pi / 2 by ring] at h
+    have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (by omega)
+    have hle : (4 : ℝ) ^ n / (2 * (n : ℝ) + 1) ≤ (Nat.centralBinom n : ℝ) := by
+      rw [div_le_iff₀ (by positivity)]
+      have hnat : (4 : ℝ) ^ n ≤ (2 * (n : ℝ) + 1) * (Nat.centralBinom n : ℝ) := by
+        exact_mod_cast Nat.four_pow_le_two_mul_add_one_mul_centralBinom n
+      linarith
+    have h := rpow_le_rpow (by positivity) hle (by positivity : 0 ≤ 1 / (n : ℝ))
+    rw [div_rpow (by positivity) (by positivity), ← rpow_natCast,
+      ← rpow_mul (by norm_num : (0 : ℝ) ≤ 4), mul_one_div_cancel hn_pos.ne', rpow_one] at h
     exact h
   · filter_upwards [eventually_ge_atTop 1] with n hn
-    have harg : 0 ≤ Real.pi * (n : ℝ) := by positivity [pi_pos]
-    have h := rpow_le_rpow (Nat.cast_nonneg _)
-      (Nat.centralBinom_lt_four_pow_div_sqrt_pi_mul hn).le (by positivity : 0 ≤ 1 / (n : ℝ))
-    rw [four_pow_div_sqrt_rpow_inv hn harg, ← add_zero (Real.pi * (n : ℝ))] at h
+    have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (by omega)
+    have hle : (Nat.centralBinom n : ℝ) ≤ (4 : ℝ) ^ n := by
+      exact_mod_cast Nat.centralBinom_le_four_pow n
+    have h := rpow_le_rpow (Nat.cast_nonneg _) hle (by positivity : 0 ≤ 1 / (n : ℝ))
+    rw [← rpow_natCast, ← rpow_mul (by norm_num : (0 : ℝ) ≤ 4),
+      mul_one_div_cancel hn_pos.ne', rpow_one] at h
     exact h
 
 /-- The $n$-th root of `(2 * n).choose n` tends to $4$. -/
@@ -580,13 +574,6 @@ end Real
 namespace Nat
 
 /-! ### Catalan and adjacent central binomial identities -/
-
-/-- Every Catalan number is strictly positive: $C_n > 0$ for all $n \in \mathbb{N}$. -/
-theorem catalan_pos (n : ℕ) : 0 < catalan n := by
-  have h : 0 < (n + 1) * catalan n := by
-    rw [succ_mul_catalan_eq_centralBinom]
-    exact centralBinom_pos n
-  exact Nat.pos_of_mul_pos_left h
 
 /-- Adjacent central binomial identity: $\binom{2n + 2}{n} = (n + 1) C_{n + 1}$. -/
 theorem choose_two_mul_add_two_eq (n : ℕ) :

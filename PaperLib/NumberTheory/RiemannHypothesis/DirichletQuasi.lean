@@ -237,7 +237,8 @@ theorem ModQuasiRiemannHypothesis.LFunction_primitiveCharacter_ne_zero {q : ℕ}
     {χ : DirichletCharacter ℂ q} (hχ : χ ≠ 1) {s : ℂ} (hs : σ₀ < s.re) :
     @LFunction _ ⟨χ.conductor_ne_zero⟩ χ.primitiveCharacter s ≠ 0 := by
   have hs_pos : 0 < s.re := hσ₀.trans_lt hs
-  rw [ne_eq, ← LFunction_primitiveCharacter_eq_zero_iff χ hs_pos (.inl hχ)]
+  rw [ne_eq, LFunction_primitiveCharacter_eq_zero_iff χ hs_pos
+    (.inl ((primitiveCharacter_eq_one_iff χ).not.mpr hχ))]
   exact h.LFunction_ne_zero hχ hs
 
 end DirichletCharacter
@@ -343,7 +344,8 @@ theorem ModQuasiRiemannHypothesis.re_mem_Icc_of_primitiveCharacter_LFunction_eq_
     (hL : @LFunction _ ⟨χ.conductor_ne_zero⟩ χ.primitiveCharacter s = 0) :
     s.re ∈ Icc (1 - σ₀) σ₀ := by
   have hL' : χ.LFunction s = 0 :=
-    (LFunction_primitiveCharacter_eq_zero_iff χ hs₀ (.inl hχ)).mpr hL
+    (LFunction_primitiveCharacter_eq_zero_iff χ hs₀
+      (.inl ((primitiveCharacter_eq_one_iff χ).not.mpr hχ))).mp hL
   exact h.re_mem_Icc_of_LFunction_eq_zero hχ hs₀ hs₁ hL'
 
 /-! ### 4. Equivalence at $\sigma_0 = 1/2$, GRH implications, and functorial invariance -/
@@ -391,11 +393,11 @@ theorem quasiRiemannHypothesis_changeLevel_iff {M N : ℕ} [NeZero M] [NeZero N]
   · have hs_pos : 0 < s.re := hσ₀.trans_lt hs
     have hχs' : changeLevel hMN χ ≠ 1 ∨ s ≠ 1 :=
       hχs.imp_left fun hχ h1 ↦ hχ ((changeLevel_eq_one_iff hMN).mp h1)
-    exact h s hs hχs' ((LFunction_changeLevel_eq_zero_iff χ hMN hs_pos hχs).mpr hL)
+    exact h s hs hχs' ((LFunction_changeLevel_eq_zero_iff χ hMN hs_pos.ne' hχs).mpr hL)
   · have hs_pos : 0 < s.re := hσ₀.trans_lt hs
     have hχs' : χ ≠ 1 ∨ s ≠ 1 :=
       hχs.imp_left fun hχ h1 ↦ hχ ((changeLevel_eq_one_iff hMN).mpr h1)
-    exact h s hs hχs' ((LFunction_changeLevel_eq_zero_iff χ hMN hs_pos hχs').mp hL)
+    exact h s hs hχs' ((LFunction_changeLevel_eq_zero_iff χ hMN hs_pos.ne' hχs').mp hL)
 
 /-- For $\sigma_0 \ge 0$, a Dirichlet character satisfies `QuasiRiemannHypothesis` at $\sigma_0$ if
 and only if its associated primitive character does. -/

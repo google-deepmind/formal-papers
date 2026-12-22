@@ -3,12 +3,14 @@ module
 public import PaperLib.Analysis.SpecialFunctions.ComplexSinc
 public import PaperLib.Analysis.SpecialFunctions.SineIntegral
 
-import PaperLib.Analysis.SpecialFunctions.Sinc
 import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 
 /-!
 # Complex Sine Integral, Sinc Cardinal Basis, and Indefinite Integration Basis
@@ -34,10 +36,9 @@ quadrature, and Sinc indefinite integration on real lines and complex horizontal
 
 ## Main declarations
 
-* `Complex.sinc_eq_integral_cos`, `Complex.sinh_abs_im_le_norm_sin`,
-  `Complex.norm_sinc_ofReal_le_one`, `Complex.norm_sinc_le_sinh_abs_im_div_abs_im`: cosine-integral
-  formula for `PaperLib.Complex.sinc`, lower sine bound $\sinh|\mathrm{Im}\, z| \le \|\sin z\|$,
-  and real and strip upper bounds for `PaperLib.Complex.sinc`.
+* `Complex.sinc_eq_integral_cos`, `Complex.norm_sinc_ofReal_le_one`,
+  `Complex.norm_sinc_le_sinh_abs_im_div_abs_im`: cosine-integral formula and real and strip upper
+  bounds for `PaperLib.Complex.sinc`.
 * `Complex.sineIntegral`, `Complex.sineIntegral_def`, `Complex.sineIntegral_zero`,
   `Complex.sineIntegral_neg`, `Complex.sineIntegral_ofReal`, `Complex.hasDerivAt_sineIntegral`,
   `Complex.differentiable_sineIntegral`, `Complex.continuous_sineIntegral`,
@@ -62,6 +63,12 @@ quadrature, and Sinc indefinite integration on real lines and complex horizontal
   `Sinc.tendsto_norm_complexBasis_nhdsGT_zero_atTop`,
   `Sinc.tendsto_norm_complexBasis_zero_nhdsGT_zero_atTop`: overshoot and small-step off-axis
   divergence sharpness witnesses.
+
+## References
+
+* Tomoaki Okayama, *Improvement of Sinc-collocation methods for Volterra-Fredholm integral
+  equations of the second kind and their theoretical analysis*, arXiv:2503.11569 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -93,28 +100,6 @@ theorem sinc_eq_integral_cos (z : ℂ) :
     rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hint]
     simp [F]
 
-/-- Lower bound $\sinh|\mathrm{Im}\, z| \le \|\sin z\|$ valid for every $z \in \mathbb{C}$,
-complementing `PaperLib.Complex.norm_sin_le_cosh_im`. -/
-theorem sinh_abs_im_le_norm_sin (z : ℂ) : Real.sinh |z.im| ≤ ‖sin z‖ := by
-  have hsq : Real.sinh |z.im| ^ 2 ≤ ‖sin z‖ ^ 2 := by
-    rw [Complex.sq_norm, Complex.sin_eq, Complex.normSq_apply]
-    have hre : (sin (z.re : ℂ) * cosh (z.im : ℂ) +
-        cos (z.re : ℂ) * sinh (z.im : ℂ) * I).re = Real.sin z.re * Real.cosh z.im := by
-      simp [← Complex.ofReal_sin, ← Complex.ofReal_cos, ← Complex.ofReal_cosh,
-        ← Complex.ofReal_sinh]
-    have him : (sin (z.re : ℂ) * cosh (z.im : ℂ) +
-        cos (z.re : ℂ) * sinh (z.im : ℂ) * I).im = Real.cos z.re * Real.sinh z.im := by
-      simp [← Complex.ofReal_sin, ← Complex.ofReal_cos, ← Complex.ofReal_cosh,
-        ← Complex.ofReal_sinh]
-    have habs_sq : Real.sinh |z.im| ^ 2 = Real.sinh z.im ^ 2 := by
-      rcases le_total 0 z.im with h | h
-      · rw [abs_of_nonneg h]
-      · rw [abs_of_nonpos h, Real.sinh_neg, neg_sq]
-    rw [hre, him, habs_sq]
-    nlinarith [Real.sin_sq_add_cos_sq z.re, Real.cosh_sq_sub_sinh_sq z.im,
-      sq_nonneg (Real.sin z.re)]
-  exact le_of_sq_le_sq hsq (norm_nonneg _)
-
 /-- On the real axis, $\|\mathrm{sinc}(x)\| \le 1$. -/
 theorem norm_sinc_ofReal_le_one (x : ℝ) : ‖PaperLib.Complex.sinc (x : ℂ)‖ ≤ 1 := by
   rw [PaperLib.Complex.sinc_ofReal, Complex.norm_real, Real.norm_eq_abs]
@@ -144,13 +129,6 @@ private lemma norm_sinc_le_sinh_div_of_abs_im_le {z : ℂ} {v : ℝ} (hv : 0 < v
   exact h1.trans (Real.cosh_le_cosh.mpr <| by
     rw [abs_mul, abs_of_nonneg ht.1, abs_of_nonneg (mul_nonneg hv.le ht.1)]
     exact mul_le_mul_of_nonneg_right him ht.1)
-
-private lemma one_le_sinh_div {v : ℝ} (hv : 0 < v) : 1 ≤ Real.sinh v / v := by
-  rw [← integral_cosh_mul_zero_one hv.ne']
-  exact (show (1 : ℝ) = ∫ _ in (0 : ℝ)..1, (1 : ℝ) by simp).trans_le <|
-    intervalIntegral.integral_mono_on zero_le_one intervalIntegrable_const
-      ((by fun_prop : Continuous fun t : ℝ ↦ Real.cosh (v * t)).intervalIntegrable 0 1)
-      fun t _ ↦ Real.one_le_cosh (v * t)
 
 /-- Horizontal strip bound $\|\mathrm{sinc}(z)\| \le \sinh|\mathrm{Im}\, z| / |\mathrm{Im}\, z|$
 for every $z \in \mathbb{C}$ with $\mathrm{Im}\, z \neq 0$. -/
@@ -469,10 +447,10 @@ theorem abs_sineIntegral_le_three_pi_div_five (x : ℝ) :
   · have hnn : 0 ≤ sineIntegral x := by
       rw [sineIntegral_def]
       exact intervalIntegral.integral_nonneg hx0 fun t ht ↦
-        sinc_nonneg_of_abs_le_pi (by rw [abs_of_nonneg ht.1]; exact ht.2.trans hx1)
+        sinc_nonneg (by rw [abs_of_nonneg ht.1]; exact ht.2.trans hx1)
     have hle : sineIntegral x ≤ sineIntegral π := by
       have := intervalIntegral.integral_nonneg (μ := volume) hx1 fun t ht ↦
-        sinc_nonneg_of_abs_le_pi (by rw [abs_of_nonneg (hx0.trans ht.1)]; exact ht.2)
+        sinc_nonneg (by rw [abs_of_nonneg (hx0.trans ht.1)]; exact ht.2)
       linarith [sineIntegral_sub_sineIntegral x π]
     rw [abs_of_nonneg hnn]
     exact hle.trans sineIntegral_pi_le_three_pi_div_five
@@ -544,7 +522,7 @@ private lemma integral_norm_sinc_line_le {x v : ℝ} (hv : 0 < v) (σ : ℝ) (h�
     have hint_le : ∫ u in (0 : ℝ)..w, g u ≤ w * (Real.sinh w / w) :=
       (intervalIntegral.integral_mono_on hw0.le (hg_cont.intervalIntegrable 0 w)
         intervalIntegrable_const hg_le).trans_eq (by simp [mul_div_assoc])
-    have h1 : 1 ≤ Real.sinh w / w := one_le_sinh_div hw0
+    have h1 : 1 ≤ Real.sinh w / w := Real.one_le_sinh_div_self hw0.ne'
     have hcoeff : (11 / 10 : ℝ) + w / Real.pi ≤ 5 / Real.pi := by
       have hpi_hi : Real.pi < 3.1416 := Real.pi_lt_d4
       rw [← mul_le_mul_iff_left₀ Real.pi_pos]
@@ -779,7 +757,7 @@ theorem continuous_basis (j : ℤ) (h : ℝ) : Continuous (basis j h) := by
 /-- `Sinc.basis j h` is $C^\infty$-smooth on `ℝ`. -/
 @[fun_prop]
 theorem contDiff_basis (j : ℤ) (h : ℝ) : ContDiff ℝ ⊤ (basis j h) := by
-  rw [funext (basis_def j h)]; exact PaperLib.Real.contDiff_sinc.comp (by fun_prop)
+  rw [funext (basis_def j h)]; exact Real.contDiff_sinc.comp (by fun_prop)
 
 /-- `Sinc.complexBasis j h` is entire (complex differentiable on all of `ℂ`). -/
 @[fun_prop]
@@ -1323,8 +1301,9 @@ theorem tendsto_norm_complexBasis_nhdsGT_zero_atTop {y : ℝ} (hy : y ≠ 0) (j 
     have hexp_neg : Real.exp (-u) ≤ 1 := Real.exp_le_one_iff.mpr (by linarith)
     rw [Real.sinh_eq]; linarith
   rw [complexBasis_def, PaperLib.Complex.sinc_of_ne_zero hw_ne, norm_div]
-  have hsin_lo : Real.sinh (Real.pi * |y| / h) ≤ ‖Complex.sin w‖ :=
-    hw_im ▸ Complex.sinh_abs_im_le_norm_sin w
+  have hsin_lo : Real.sinh (Real.pi * |y| / h) ≤ ‖Complex.sin w‖ := by
+    rw [← hw_im, ← Real.abs_sinh]
+    exact Complex.abs_sinh_im_le_norm_sin w
   calc (Real.pi * |y| / (4 * M)) * h⁻¹
       = ((Real.pi * |y| / h) ^ 2 / 4) / (M * (Real.pi * |y| / h)) := by
           field_simp [hh0.ne', hy_pos.ne', hM_pos.ne', Real.pi_ne_zero]

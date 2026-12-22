@@ -5,6 +5,7 @@ public import PaperLib.Combinatorics.BooleanFunction.Sensitivity
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Data.Nat.Dist
 public import Mathlib.LinearAlgebra.Lagrange
+public import Mathlib.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Hamming-Slice Symmetrization, Divided Differences, and Nisan–Szegedy Degree Bounds

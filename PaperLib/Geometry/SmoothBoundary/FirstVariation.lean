@@ -49,6 +49,11 @@ smooth-boundary Euclidean domains `Ω ⊆ ℝⁿ` (`IsCompactSmoothDomain`) in `
 * `TauCeti.PDE.hasDerivAt_volume_real_deformation_eq_boundary_integral`
 * `TauCeti.PDE.hasDerivAt_perimeter_toReal_deformation`
 * `TauCeti.PDE.hasDerivAt_perimeter_toReal_deformation_eq_meanCurvature`
+
+## References
+
+* Otis Chodosh, Ian Ruohoniemi, *On minimizers in the liquid drop model*, arXiv:2401.04822
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -511,8 +516,9 @@ private theorem exists_cutoff_diffeomorph_family {k : ℕ∞ω} (hk : 1 ≤ k) (
   refine ⟨Y, R, δ, hR_pos, by positivity, hR₀.trans (ball_subset_ball (le_max_left _ _)), hY_cd,
     χ.hasCompactSupport.smul_right, fun x hx ↦ by
       simp [Y, χ.one_of_mem_closedBall (ball_subset_closedBall hx)],
-    fun t ht ↦ ⟨ContDiff.exists_diffeomorph_apply_eq_add_of_lipschitzWith
-      (hY_cd.const_smul t) hk (hlip t) (hlt_one t ht), fun x ↦ ?_⟩⟩
+    fun t ht ↦ ⟨⟨(hlip t).idAddDiffeomorph (hlt_one t ht) (hY_cd.const_smul t) hk,
+      congrFun ((hlip t).coe_idAddDiffeomorph (hlt_one t ht) (hY_cd.const_smul t) hk)⟩,
+      fun x ↦ ?_⟩⟩
   have hY_diff : DifferentiableAt ℝ Y x := (hY_cd.of_le hk).differentiable one_ne_zero x
   rw [det_fderiv_eq_det_jacTranspose, jacTranspose_id_add_smul hY_diff t]
   let g : ℝ → ℝ := fun s ↦ (1 + s • jacTranspose Y x).det
@@ -860,7 +866,7 @@ private theorem exists_testFunction_approx_unit_on_isCompact
     rcases hχ_Icc y with ⟨hχ0, hχ1⟩
     have hsum_norm : ‖∑ i ∈ s, b i y • u i‖ ≤ ∑ i ∈ s, b i y :=
       (norm_sum_le _ _).trans_eq <| Finset.sum_congr rfl fun i _ ↦ by
-        rw [norm_smul, Real.norm_of_nonneg (hb_nn i y), hu_unit i i.2, mul_one]
+        rw [norm_smul, Real.norm_of_nonneg (hb_nn i y), hu_unit i i.property, mul_one]
     rw [norm_smul, Real.norm_eq_abs, abs_div, abs_of_nonneg hχ0, abs_of_pos (hS_pos y),
       div_mul_eq_mul_div, div_le_one (hS_pos y)]
     have hle1 : χ y * ‖∑ i ∈ s, b i y • u i‖ ≤ 1 * ∑ i ∈ s, b i y :=

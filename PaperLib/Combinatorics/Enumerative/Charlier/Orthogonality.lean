@@ -75,6 +75,8 @@ sharpness witness:
   Stud. Appl. Math. **80** (1989), 25–36, `doi:10.1002/sapm198980125`.
 - H. Tarnanen, *Upper Bounds on Permutation Codes via Linear Programming*, European J. Combin.
   **20** (1999), 101–114, `doi:10.1006/eujc.1998.0272`.
+* Minjia Shi, XiaoXiao Li, Patrick Solé, *Designs, permutations, and transitive groups*,
+  arXiv:2105.07979 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

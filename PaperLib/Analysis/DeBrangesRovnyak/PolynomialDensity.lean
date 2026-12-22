@@ -45,6 +45,11 @@ coefficient norm/inner-product formulas for non-extreme de Branges–Rovnyak spa
   and inner-product formulas when $\phi = b/a \in H^2$.
 * `DeBrangesRovnyak.exists_nonExtreme_pythagoreanRatio_eq`: converse symbol construction from
   any $\phi \in H^2$.
+
+## References
+
+* Thomas Ransford, *A pathological de Branges-Rovnyak space*, arXiv:2606.09807 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -166,7 +171,8 @@ private lemma hardyBasis_repr_symbolHardy_eq_iteratedDeriv (c : HInf) (k : ℕ) 
 private lemma coe_analyticToeplitz_apply_ae (a : HInf) (g : HardySpace) :
     ((analyticToeplitz a g : HardySpace) : L2T) =ᵐ[μT] fun t ↦ rbv a t * (g : L2T) t := by
   rw [analyticToeplitz_def,
-    TauCeti.coe_toeplitz_apply_of_mem_hardyMultiplierAlgebra (Complex.hInftyBoundaryEquiv a).2]
+    TauCeti.coe_toeplitz_apply_of_mem_hardyMultiplierAlgebra
+        (Complex.hInftyBoundaryEquiv a).property]
   filter_upwards [Lp.multiplicationOperator_ae (Complex.hInftyBoundaryEquiv a : LinfT) (g : L2T),
     Complex.ae_hInftyBoundaryEquiv a] with t ht hbd; rw [ht, smul_eq_mul, hbd]
 private abbrev evalD (a : HInf) := Complex.evalHInftyDisc a
@@ -174,8 +180,9 @@ private lemma coe_symbolHardy_ae (b : HInf) :
     ((symbolHardy b : HardySpace) : L2T) =ᵐ[μT] rbv b := by
   rw [symbolHardy_def]
   filter_upwards [coe_analyticToeplitz_apply_ae b (hardyBasis 0),
-    coeFn_fourierLp (T := 1) 2 0] with t ht h0
-  rw [ht, TauCeti.coe_hardyBasis, coe_fourierBasis, Nat.cast_zero, h0, fourier_zero, mul_one]
+    AddCircle.coeFn_fourierLp (T := 1) 2 0] with t ht h0
+  rw [ht, TauCeti.coe_hardyBasis, AddCircle.coe_fourierBasis, Nat.cast_zero, h0,
+      AddCircle.fourier_zero, mul_one]
 private lemma norm_sq_eq_tsum_hardyBasis_repr (f : HardySpace) :
     ‖f‖ ^ 2 = ∑' k : ℕ, ‖hardyBasis.repr f k‖ ^ 2 := by
   simpa only [ENNReal.toReal_ofNat, Real.rpow_two, LinearIsometryEquiv.norm_map] using
@@ -202,22 +209,22 @@ private lemma hasSum_conj_hardyBasis_repr_mul (φ f : HardySpace) (k : ℕ) :
 private lemma hardyBasis_repr_sum_range_smul (c : ℕ → ℂ) (n k : ℕ) :
     hardyBasis.repr (∑ j ∈ Finset.range (n + 1), c j • hardyBasis j) k =
       if k ≤ n then c k else 0 := by
-  rw [map_sum, lp.coeFn_sum, Finset.sum_apply]; split_ifs with hk
+  rw [map_sum, FunLike.coe_sum, Finset.sum_apply]; split_ifs with hk
   · rw [Finset.sum_eq_single k (fun j _ hjk ↦ by
-        rw [map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, HilbertBasis.repr_self,
+        rw [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, HilbertBasis.repr_self,
           lp.single_apply, Pi.single_eq_of_ne (Ne.symm hjk), mul_zero])
         (fun hnk ↦ (hnk (Finset.mem_range.mpr (Nat.lt_succ_of_le hk))).elim),
-      map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, HilbertBasis.repr_self,
+      map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, HilbertBasis.repr_self,
       lp.single_apply, Pi.single_eq_same, mul_one]
   · refine Finset.sum_eq_zero fun j hj ↦ ?_
     have hjn : j ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
-    rw [map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, HilbertBasis.repr_self,
+    rw [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, HilbertBasis.repr_self,
       lp.single_apply, Pi.single_eq_of_ne (by omega : k ≠ j), mul_zero]
 private lemma integral_norm_sq_tsum_pow_eq_tsum {c : ℕ → ℂ} (hc : Summable fun n : ℕ ↦ ‖c n‖) :
     ∫ t : UnitAddCircle, ‖∑' n : ℕ, c n * (toC t) ^ n‖ ^ 2 ∂μT = ∑' n : ℕ, ‖c n‖ ^ 2 := by
-  let gC : ℕ → C(UnitAddCircle, ℂ) := fun n ↦ c n • fourier (n : ℤ)
+  let gC : ℕ → C(UnitAddCircle, ℂ) := fun n ↦ c n • AddCircle.fourier (n : ℤ)
   have hgC : Summable gC := Summable.of_norm_bounded hc fun n ↦ by
-    rw [norm_smul, fourier_norm, mul_one]
+    rw [norm_smul, AddCircle.fourier_norm, mul_one]
   have hgH : Summable fun n : ℕ ↦ c n • hardyBasis n :=
     Summable.of_norm_bounded hc fun n ↦ by rw [norm_smul, hardyBasis.orthonormal.1 n, mul_one]
   let gH : HardySpace := ∑' n : ℕ, c n • hardyBasis n
@@ -225,10 +232,10 @@ private lemma integral_norm_sq_tsum_pow_eq_tsum {c : ℕ → ℂ} (hc : Summable
     rw [show (gH : L2T) = ContinuousMap.toLp 2 μT ℂ (∑' n, gC n) by
       rw [← hardySubmodule.subtypeL_apply, ContinuousLinearMap.map_tsum _ hgH,
         ContinuousLinearMap.map_tsum _ hgC]
-      congr 1; funext n; simp [gC, TauCeti.coe_hardyBasis, coe_fourierBasis]]
+      congr 1; funext n; simp [gC, TauCeti.coe_hardyBasis, AddCircle.coe_fourierBasis]]
     filter_upwards [ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℂ) μT (∑' n, gC n)] with t ht
-    rw [ht]; refine (ContinuousMap.tsum_apply hgC t).symm.trans ?_; congr 1; funext n
-    simp only [gC, ContinuousMap.smul_apply, smul_eq_mul, fourier_apply, natCast_zsmul,
+    rw [ht]; refine (tsum_apply hgC t).trans ?_; congr 1; funext n
+    simp only [gC, smul_apply, smul_eq_mul, AddCircle.fourier_apply, natCast_zsmul,
       AddCircle.toCircle_nsmul, Circle.coe_pow]
   calc ∫ t : UnitAddCircle, ‖∑' n : ℕ, c n * (toC t) ^ n‖ ^ 2 ∂μT
       = ∫ t : UnitAddCircle, ‖(gH : L2T) t‖ ^ 2 ∂μT :=
@@ -271,8 +278,8 @@ private lemma isOuterElement_smul_circle {c : ℂ} (hc : ‖c‖ = 1) {v : HInf}
     (hae.and hv_bd_nz).mono fun t ⟨hn, hne⟩ ↦
       norm_ne_zero_iff.mp (hn.trans_ne (norm_ne_zero_iff.mpr hne)),
     hv_int.congr (hae.mono fun _ ht ↦ (congrArg Real.log ht).symm), ?_⟩
-  rw [show ‖(c • v).1 ⟨0, mem_ball_self zero_lt_one⟩‖ = ‖v.1 ⟨0, mem_ball_self zero_lt_one⟩‖ by
-    change ‖c * v.1 _‖ = _; rw [norm_mul, hc, one_mul], hv_log]
+  rw [show ‖(c • v).val ⟨0, mem_ball_self zero_lt_one⟩‖ = ‖v.val ⟨0, mem_ball_self zero_lt_one⟩‖ by
+    change ‖c * v.val _‖ = _; rw [norm_mul, hc, one_mul], hv_log]
   exact integral_congr_ae (hae.mono fun _ ht ↦ (congrArg Real.log ht).symm)
 private lemma norm_diskFunction_le_of_ae_norm_le {g : HardySpace} {M : ℝ}
     (hae : ∀ᵐ s ∂μT, ‖(g : L2T) s‖ ≤ M) {w : ℂ} (hw : w ∈ ball (0 : ℂ) 1) :
@@ -280,7 +287,7 @@ private lemma norm_diskFunction_le_of_ae_norm_le {g : HardySpace} {M : ℝ}
   have hpk_c : Continuous fun s : UnitAddCircle ↦ poissonKernel 0 w (toC s) :=
     (TauCeti.continuousOn_poissonKernel (c := 0) (w := w) (s := sphere 0 1) fun h ↦
       (mem_ball_zero_iff.mp hw).ne (mem_sphere_zero_iff_norm.mp h)).comp_continuous
-      (continuous_subtype_val.comp AddCircle.continuous_toCircle) fun _ ↦ by
+      (continuous_subtypeVal.comp AddCircle.continuous_toCircle) fun _ ↦ by
         rw [mem_sphere_zero_iff_norm, Circle.norm_coe]
   have hpk_1 : ∫ s : UnitAddCircle, poissonKernel 0 w (toC s) ∂μT = 1 := by
     have h := AddCircle.integral_haarAddCircle_comp_toCircle (T := 1) (poissonKernel 0 w) 0 1
@@ -329,7 +336,7 @@ private lemma summable_dilate_hardyShift_pow (a : HInf) (φ : HardySpace) (n : �
     | zero => simp [pow_zero]
     | succ m ih => rw [pow_succ', mul_apply_eq_comp, norm_hardyShift_apply, ih]
   rw [norm_smul, norm_mul, norm_pow, Complex.norm_of_nonneg hr0.le, hiso, hardyBasis_repr]
-  calc ‖fourierCoeff (symbolHardy a : L2T) k‖ * radialSeq n ^ k * ‖φ‖
+  calc ‖AddCircle.fourierCoeff (symbolHardy a : L2T) k‖ * radialSeq n ^ k * ‖φ‖
       ≤ ‖symbolHardy a‖ * radialSeq n ^ k * ‖φ‖ := mul_le_mul_of_nonneg_right
         (mul_le_mul_of_nonneg_right ((symbolHardy a).norm_fourierCoeff_le k) (pow_nonneg hr0.le k))
         (norm_nonneg φ)
@@ -445,9 +452,9 @@ theorem containsPolynomials_iff_not_mem_extremePoints {b : HInftyBanachAlg (ball
     (by simp only [h0, norm_zero, zero_lt_one]) hext
   have hsym_ne : symbolHardy b ≠ 0 := fun h0 ↦ hb_ne <|
     Subtype.ext <| BoundedContinuousFunction.ext fun z ↦ by
-      have hz := diskFunction_symbolHardy b (mem_ball_zero_iff.mp z.2)
+      have hz := diskFunction_symbolHardy b (mem_ball_zero_iff.mp z.property)
       rw [h0, HardySpace.diskFunction_zero, Complex.evalHInftyDisc_def,
-        Complex.bcfZeroExtend_of_mem b.1 z.2] at hz; exact hz.symm
+        Complex.bcfZeroExtend_of_mem b.val z.property] at hz; exact hz.symm
   have hex : ∃ k : ℕ, hardyBasis.repr (symbolHardy b) k ≠ 0 := by
     by_contra hall; push Not at hall
     exact hsym_ne (hardyBasis.repr.injective <| by ext k; simpa using hall k)
@@ -457,7 +464,7 @@ theorem containsPolynomials_iff_not_mem_extremePoints {b : HInftyBanachAlg (ball
       starRingEnd ℂ (hardyBasis.repr (symbolHardy b) n) • hardyBasis 0 := by
     apply hardyBasis.repr.injective; ext m
     rw [hardyBasis_repr_adjoint_analyticToeplitz_hardyBasis, map_smul, HilbertBasis.repr_self,
-      lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, lp.single_apply]
+      FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, lp.single_apply]
     rcases eq_or_ne m 0 with rfl | hm
     · simp
     · simp only [Pi.single_eq_of_ne hm, mul_zero]; split_ifs with hle
@@ -569,23 +576,23 @@ is $-\sum_{j=0}^n \overline{\hat{\phi}(n - j)}\,e_j$. -/
 theorem snd_sarasonPairEquiv_symm_monomial {a b : HInftyBanachAlg (ball (0 : ℂ) 1)}
     (hab : Complex.IsPythagoreanPair a b) (hb : b ∈ closedBall 0 1)
     (hnon : b ∉ extremePoints ℝ (closedBall 0 1)) (n : ℕ) :
-    ((sarasonPairEquiv hab).symm (monomial b hb hnon n)).1.snd =
+    ((sarasonPairEquiv hab).symm (monomial b hb hnon n)).val.snd =
       - ∑ j ∈ Finset.range (n + 1),
         starRingEnd ℂ (pythagoreanRatioCoeff b (n - j)) • hardyBasis j := by
   let mSnd : HardySpace :=
     - ∑ j ∈ Finset.range (n + 1), starRingEnd ℂ (pythagoreanRatioCoeff b (n - j)) • hardyBasis j
   have hmem : WithLp.toLp 2 (hardyBasis n, mSnd) ∈ sarasonPairSubmodule a b := by
     rw [mem_sarasonPairSubmodule_iff]; apply hardyBasis.repr.injective; ext m
-    simp only [map_add, lp.coeFn_add, Pi.add_apply, map_zero, lp.coeFn_zero, Pi.zero_apply]
+    simp only [map_add, FunLike.coe_add, Pi.add_apply, map_zero, FunLike.coe_zero, Pi.zero_apply]
     change hardyBasis.repr (((analyticToeplitz b)†) (hardyBasis n)) m +
       hardyBasis.repr (((analyticToeplitz a)†) mSnd) m = 0
     rw [hardyBasis_repr_adjoint_analyticToeplitz_hardyBasis]
     have hmsnd : hardyBasis.repr (((analyticToeplitz a)†) mSnd) m =
         - ∑ j ∈ Finset.range (n + 1), starRingEnd ℂ (pythagoreanRatioCoeff b (n - j)) *
           (if m ≤ j then starRingEnd ℂ (hardyBasis.repr (symbolHardy a) (j - m)) else 0) := by
-      dsimp only [mSnd]; rw [map_neg, map_sum, map_neg, lp.coeFn_neg, Pi.neg_apply, map_sum,
-        lp.coeFn_sum, Finset.sum_apply]; congr 1; refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [map_smul, map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
+      dsimp only [mSnd]; rw [map_neg, map_sum, map_neg, FunLike.coe_neg, Pi.neg_apply, map_sum,
+        FunLike.coe_sum, Finset.sum_apply]; congr 1; refine Finset.sum_congr rfl fun j _ ↦ ?_
+      rw [map_smul, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
         hardyBasis_repr_adjoint_analyticToeplitz_hardyBasis]
     rw [hmsnd]; by_cases hmn : m ≤ n
     · rw [ite_eq_left hmn]; set k : ℕ := n - m
@@ -616,12 +623,12 @@ theorem norm_monomial_sq (b : HInftyBanachAlg (ball (0 : ℂ) 1)) (hb : b ∈ cl
       1 + ∑ k ∈ Finset.range (n + 1), ‖pythagoreanRatioCoeff b k‖ ^ 2 := by
   let hab := Complex.isPythagoreanPair_pythagoreanMate hb hnon
   let p := (sarasonPairEquiv hab).symm (monomial b hb hnon n)
-  have hnorm_p : ‖monomial b hb hnon n‖ ^ 2 = ‖p.1.fst‖ ^ 2 + ‖p.1.snd‖ ^ 2 := by
+  have hnorm_p : ‖monomial b hb hnon n‖ ^ 2 = ‖p.val.fst‖ ^ 2 + ‖p.val.snd‖ ^ 2 := by
     rw [← LinearIsometryEquiv.norm_map (sarasonPairEquiv hab).symm, SarasonPairSpace.norm_sq_eq p]
-  have hfst : ‖p.1.fst‖ ^ 2 = 1 := by
+  have hfst : ‖p.val.fst‖ ^ 2 = 1 := by
     rw [← SarasonPairSpace.fstCLM_apply, fstCLM_sarasonPairEquiv_symm, toHardy_monomial,
       hardyBasis.orthonormal.1 n, one_pow]
-  have hsnd : ‖p.1.snd‖ ^ 2 = ∑ k ∈ Finset.range (n + 1), ‖pythagoreanRatioCoeff b k‖ ^ 2 := by
+  have hsnd : ‖p.val.snd‖ ^ 2 = ∑ k ∈ Finset.range (n + 1), ‖pythagoreanRatioCoeff b k‖ ^ 2 := by
     rw [snd_sarasonPairEquiv_symm_monomial hab hb hnon n, norm_neg,
       norm_sq_eq_tsum_hardyBasis_repr]
     simp_rw [hardyBasis_repr_sum_range_smul]
@@ -664,7 +671,7 @@ theorem topologicalClosure_polynomialSubmodule (b : HInftyBanachAlg (ball (0 : �
       (polynomialSubmodule b hb hnon).topologicalClosure := by
     rw [span_le]; rintro _ ⟨w, rfl⟩
     let r : ℝ := (1 + ‖(w : ℂ)‖) / 2
-    have hw_lt : ‖(w : ℂ)‖ < 1 := mem_ball_zero_iff.mp w.2
+    have hw_lt : ‖(w : ℂ)‖ < 1 := mem_ball_zero_iff.mp w.property
     have hr0 : 0 < r := by dsimp only [r]; linarith [norm_nonneg (w : ℂ)]
     have hr1 : r < 1 := by dsimp only [r]; linarith
     have hwr : ‖(w : ℂ)‖ < r := by dsimp only [r]; linarith
@@ -745,7 +752,7 @@ private lemma summable_pythagoreanRatioCoeff_iff_exists_hardySpace {b : HInf}
     let φ : HardySpace := hardyBasis.repr.symm
       ⟨pythagoreanRatioCoeff b, memℓp_gen (by simpa [Real.rpow_two] using hsum)⟩
     refine ⟨φ, fun z hz ↦ ?_⟩; rw [HardySpace.diskFunction_def]
-    have hcoeff (k : ℕ) : fourierCoeff (φ : L2T) k =
+    have hcoeff (k : ℕ) : AddCircle.fourierCoeff (φ : L2T) k =
         (k.factorial : ℂ)⁻¹ * iteratedDeriv k (pythagoreanRatio b) 0 := by
       rw [← hardyBasis_repr, LinearIsometryEquiv.apply_symm_apply]
       change pythagoreanRatioCoeff b k = _; rw [pythagoreanRatioCoeff_def, div_eq_inv_mul]
@@ -905,8 +912,9 @@ private lemma integral_norm_sq_pythagoreanRatio_radial_le {b : HInf} (hb : b ∈
     have h1' := congrArg Norm.norm h1; rw [norm_mul, norm_one] at h1'
     rw [eq_inv_of_mul_eq_one_right h1', ← div_eq_mul_inv, div_le_one hvn_pos, hvbd]
     exact le_max_left _ _
-  have hlim_log : Tendsto (fun n : ℕ ↦ Real.log ‖(v n).1 z0‖) atTop (𝓝 (Real.log ‖a.1 z0‖)) := by
-    have hv_log (n : ℕ) : Real.log ‖(v n).1 z0‖ =
+  have hlim_log : Tendsto (fun n : ℕ ↦ Real.log ‖(v n).val z0‖) atTop (𝓝
+      (Real.log ‖a.val z0‖)) := by
+    have hv_log (n : ℕ) : Real.log ‖(v n).val z0‖ =
         ∫ t : UnitAddCircle, Real.log (max ‖rbv a t‖ (ε n)) := by
       rw [(Complex.isOuterElement_iff.mp (hspec n).1).2.2.2.2]
       exact integral_congr_ae ((hspec n).2.2.2.mono fun _ ht ↦ congrArg Real.log ht)
@@ -926,26 +934,26 @@ private lemma integral_norm_sq_pythagoreanRatio_radial_le {b : HInf} (hb : b ∈
         by simpa only [max_eq_left (norm_nonneg (rbv a t))] using
           (tendsto_const_nhds (x := ‖rbv a t‖)).max tendsto_one_div_add_two)
   have hlim_q0 : Tendsto (fun n : ℕ ↦ ‖evalD (q n) 0‖) atTop (𝓝 1) := by
-    have ha0_pos : 0 < ‖a.1 z0‖ := norm_pos_iff.mpr (ha_nz z0)
-    have hvn0 : Tendsto (fun n : ℕ ↦ ‖(v n).1 z0‖) atTop (𝓝 ‖a.1 z0‖) := by
+    have ha0_pos : 0 < ‖a.val z0‖ := norm_pos_iff.mpr (ha_nz z0)
+    have hvn0 : Tendsto (fun n : ℕ ↦ ‖(v n).val z0‖) atTop (𝓝 ‖a.val z0‖) := by
       have hexp := Real.continuous_exp.continuousAt.tendsto.comp hlim_log
       rw [Real.exp_log ha0_pos] at hexp
       exact hexp.congr fun n ↦
         Real.exp_log (norm_pos_iff.mpr ((Complex.isOuterElement_iff.mp (hspec n).1).1 z0))
-    have hq0_eq (n : ℕ) : ‖evalD (q n) 0‖ = ‖a.1 z0‖ / ‖(v n).1 z0‖ := by
+    have hq0_eq (n : ℕ) : ‖evalD (q n) 0‖ = ‖a.val z0‖ / ‖(v n).val z0‖ := by
       have hmul : evalD (q n) 0 * evalD (v n) 0 = evalD a 0 := by
-        rw [← Complex.evalHInftyDisc_mul_of_mem _ _ z0.2]
+        rw [← Complex.evalHInftyDisc_mul_of_mem _ _ z0.property]
         dsimp only [q]; rw [mul_assoc, (hspec n).2.2.1, mul_one]
       have hnm := congrArg Norm.norm hmul
       dsimp only [evalD] at hnm
-      rw [norm_mul, Complex.evalHInftyDisc_def a, Complex.bcfZeroExtend_of_mem a.1 z0.2,
-        Complex.evalHInftyDisc_def (v n), Complex.bcfZeroExtend_of_mem (v n).1 z0.2] at hnm
+      rw [norm_mul, Complex.evalHInftyDisc_def a, Complex.bcfZeroExtend_of_mem a.val z0.property,
+        Complex.evalHInftyDisc_def (v n), Complex.bcfZeroExtend_of_mem (v n).val z0.property] at hnm
       exact eq_div_of_mul_eq
         (norm_ne_zero_iff.mpr ((Complex.isOuterElement_iff.mp (hspec n).1).1 z0)) hnm
     simp_rw [hq0_eq]
     exact (by simpa only [div_self ha0_pos.ne'] using
-      (tendsto_const_nhds (x := ‖a.1 z0‖)).div hvn0 ha0_pos.ne' :
-      Tendsto ((fun _ : ℕ ↦ ‖a.1 z0‖) / fun n ↦ ‖(v n).1 z0‖) atTop (𝓝 1)).congr fun _ ↦ rfl
+      (tendsto_const_nhds (x := ‖a.val z0‖)).div hvn0 ha0_pos.ne' :
+      Tendsto ((fun _ : ℕ ↦ ‖a.val z0‖) / fun n ↦ ‖(v n).val z0‖) atTop (𝓝 1)).congr fun _ ↦ rfl
   have hH_norm_sq (n : ℕ) : ‖H n‖ ^ 2 ≤ M := by
     rw [show ‖H n‖ ^ 2 = ∫ t : UnitAddCircle, ‖((H n : HardySpace) : L2T) t‖ ^ 2 ∂μT by
       rw [← Submodule.norm_coe, ← Lp.integral_norm_sq_eq_norm_sq], ← haar_vol]
@@ -972,12 +980,12 @@ private lemma integral_norm_sq_pythagoreanRatio_radial_le {b : HInf} (hb : b ∈
     have hanz := hab.evalHInftyDisc_ne_zero z hz; dsimp only [a]; field_simp [hanz]
   have hcont_φ : Continuous fun t : UnitAddCircle ↦ ‖pythagoreanRatio b ((r : ℂ) * toC t)‖ ^ 2 :=
     ((((differentiableOn_pythagoreanRatio hb hnon).continuousOn.comp_continuous
-      (continuous_const.mul (continuous_subtype_val.comp AddCircle.continuous_toCircle))
+      (continuous_const.mul (continuous_subtypeVal.comp AddCircle.continuous_toCircle))
       (mul_toC_mem_ball hr0 hr1))).norm).pow 2
   have hcont_H (n : ℕ) : Continuous fun t : UnitAddCircle ↦
       ‖(H n).diskFunction ((r : ℂ) * toC t)‖ ^ 2 :=
     ((((H n).analyticOnNhd_diskFunction.continuousOn.comp_continuous
-      (continuous_const.mul (continuous_subtype_val.comp AddCircle.continuous_toCircle))
+      (continuous_const.mul (continuous_subtypeVal.comp AddCircle.continuous_toCircle))
       (mul_toC_mem_ball hr0 hr1))).norm).pow 2
   have hlint : ∫⁻ t : UnitAddCircle,
       ENNReal.ofReal (‖pythagoreanRatio b ((r : ℂ) * toC t)‖ ^ 2) ∂μT ≤ ENNReal.ofReal M := by
@@ -1109,7 +1117,7 @@ private lemma hardyBasis_repr_snd_sarasonPairEquiv_symm {b : HInf} (hb : b ∈ c
     (hφ : ∀ z ∈ ball (0 : ℂ) 1, φ.diskFunction z = pythagoreanRatio b z)
     (u : DeBrangesRovnyakSpace b) (k : ℕ) :
     hardyBasis.repr
-      (((sarasonPairEquiv (Complex.isPythagoreanPair_pythagoreanMate hb hnon)).symm u).1.snd) k =
+      (((sarasonPairEquiv (Complex.isPythagoreanPair_pythagoreanMate hb hnon)).symm u).val.snd) k =
       - ⟪(hardyShift ^ k) φ, toHardy b u⟫_ℂ := by
   let hab := Complex.isPythagoreanPair_pythagoreanMate hb hnon
   let L₁ : DeBrangesRovnyakSpace b →L[ℂ] ℂ :=
@@ -1118,7 +1126,7 @@ private lemma hardyBasis_repr_snd_sarasonPairEquiv_symm {b : HInf} (hb : b ∈ c
         SarasonPairSpace (Complex.pythagoreanMate b) b)
   let L₂ : DeBrangesRovnyakSpace b →L[ℂ] ℂ := -(innerSL ℂ ((hardyShift ^ k) φ) ∘L toHardy b)
   have hL1 (x : DeBrangesRovnyakSpace b) :
-      L₁ x = hardyBasis.repr (((sarasonPairEquiv hab).symm x).1.snd) k := by
+      L₁ x = hardyBasis.repr (((sarasonPairEquiv hab).symm x).val.snd) k := by
     simp only [L₁, comp_apply, innerSL_apply_apply, SarasonPairSpace.sndCLM_apply,
       HilbertBasis.repr_apply_apply]; rfl
   have hφ_coeff (j : ℕ) : hardyBasis.repr φ j = pythagoreanRatioCoeff b j := by
@@ -1129,7 +1137,7 @@ private lemma hardyBasis_repr_snd_sarasonPairEquiv_symm {b : HInf} (hb : b ∈ c
     rw [hL1, show L₂ (monomial b hb hnon n) = - ⟪(hardyShift ^ k) φ,
         toHardy b (monomial b hb hnon n)⟫_ℂ from rfl,
       snd_sarasonPairEquiv_symm_monomial hab hb hnon n, toHardy_monomial,
-      ← tsum_conj_pythagoreanRatio_mul, map_neg, lp.coeFn_neg, Pi.neg_apply,
+      ← tsum_conj_pythagoreanRatio_mul, map_neg, FunLike.coe_neg, Pi.neg_apply,
       hardyBasis_repr_sum_range_smul]
     congr 1; by_cases hkn : k ≤ n
     · rw [ite_eq_left hkn, tsum_eq_single (n - k) fun j hj ↦ by
@@ -1218,7 +1226,7 @@ private lemma tendsto_inner_analyticToeplitz_dilate {a b : HInf} (ha_le1 : ‖a�
       starRingEnd ℂ (evalD a ((radialSeq n : ℂ) * toC t) * (φ : L2T) t) * (g : L2T) t) μT :=
     (Complex.continuous_conj.comp_aestronglyMeasurable
       ((((Complex.differentiableOn_evalHInftyDisc a).continuousOn.comp_continuous
-        (continuous_const.mul (continuous_subtype_val.comp AddCircle.continuous_toCircle))
+        (continuous_const.mul (continuous_subtypeVal.comp AddCircle.continuous_toCircle))
         (mul_toC_mem_ball (radialSeq_pos n) (radialSeq_lt_one n))).aestronglyMeasurable).mul
         (Lp.aestronglyMeasurable (φ : L2T)))).mul (Lp.aestronglyMeasurable (g : L2T))
   have hdom (n : ℕ) : ∀ᵐ t ∂μT,
@@ -1292,7 +1300,7 @@ theorem mem_range_toHardy_iff_coeffFormula {b : HInftyBanachAlg (ball (0 : ℂ) 
   let hab := Complex.isPythagoreanPair_pythagoreanMate hb hnon
   constructor
   · rintro ⟨u, rfl⟩
-    refine (summable_norm_sq_hardyBasis_repr (((sarasonPairEquiv hab).symm u).1.snd)).congr
+    refine (summable_norm_sq_hardyBasis_repr (((sarasonPairEquiv hab).symm u).val.snd)).congr
       fun k ↦ ?_
     rw [hardyBasis_repr_snd_sarasonPairEquiv_symm hb hnon hφ u k, norm_neg,
       tsum_conj_pythagoreanRatio_mul]; rfl
@@ -1303,7 +1311,7 @@ theorem mem_range_toHardy_iff_coeffFormula {b : HInftyBanachAlg (ball (0 : ℂ) 
     let fPlus : HardySpace := hardyBasis.repr.symm cSeq
     have hpair : WithLp.toLp 2 (f, fPlus) ∈ sarasonPairSubmodule (Complex.pythagoreanMate b) b := by
       rw [mem_sarasonPairSubmodule_iff]; apply hardyBasis.repr.injective; ext m
-      simp only [map_add, lp.coeFn_add, Pi.add_apply, map_zero, lp.coeFn_zero, Pi.zero_apply]
+      simp only [map_add, FunLike.coe_add, Pi.add_apply, map_zero, FunLike.coe_zero, Pi.zero_apply]
       change hardyBasis.repr (((analyticToeplitz b)†) f) m +
         hardyBasis.repr (((analyticToeplitz (Complex.pythagoreanMate b))†) fPlus) m = 0
       rw [hardyBasis_repr_adjoint_analyticToeplitz, hardyBasis_repr_adjoint_analyticToeplitz,
@@ -1312,7 +1320,7 @@ theorem mem_range_toHardy_iff_coeffFormula {b : HInftyBanachAlg (ball (0 : ℂ) 
       refine inner_symbolHardy_add_eq_zero_of_repr hb hnon hφ fun k ↦ ?_
       rw [hardyBasis_repr_hardyBackwardShift_pow,
         show hardyBasis.repr fPlus (k + m) = - ⟪(hardyShift ^ (k + m)) φ, f⟫_ℂ by
-          rw [show hardyBasis.repr fPlus = cSeq from hardyBasis.repr.apply_symm_apply cSeq]]
+          rw [show hardyBasis.repr fPlus = cSeq from hardyBasis.repr.apply_symm_apply cSeq]; rfl]
       congr 1; rw [show k + m = m + k by omega, pow_add, mul_apply_eq_comp,
         ← ContinuousLinearMap.adjoint_inner_right (hardyShift ^ m), adjoint_hardyShift_pow]
     refine ⟨sarasonPairEquiv hab ⟨WithLp.toLp 2 (f, fPlus), hpair⟩, ?_⟩
@@ -1332,12 +1340,12 @@ theorem norm_sq_eq_coeffFormula {b : HInftyBanachAlg (ball (0 : ℂ) 1)}
         hardyBasis.repr (toHardy b f) (j + k)‖ ^ 2 := by
   let hab := Complex.isPythagoreanPair_pythagoreanMate hb hnon
   let p := (sarasonPairEquiv hab).symm f
-  have h1 : ‖f‖ ^ 2 = ‖p.1.fst‖ ^ 2 + ‖p.1.snd‖ ^ 2 := by
+  have h1 : ‖f‖ ^ 2 = ‖p.val.fst‖ ^ 2 + ‖p.val.snd‖ ^ 2 := by
     rw [← LinearIsometryEquiv.norm_map (sarasonPairEquiv hab).symm, SarasonPairSpace.norm_sq_eq p]
-  have hfst : p.1.fst = toHardy b f := by
+  have hfst : p.val.fst = toHardy b f := by
     rw [← SarasonPairSpace.fstCLM_apply, fstCLM_sarasonPairEquiv_symm]
   rw [h1, hfst, norm_sq_eq_tsum_hardyBasis_repr (toHardy b f),
-    norm_sq_eq_tsum_hardyBasis_repr p.1.snd]
+    norm_sq_eq_tsum_hardyBasis_repr p.val.snd]
   congr 1; congr 1; funext k
   rw [hardyBasis_repr_snd_sarasonPairEquiv_symm hb hnon hφ f k, norm_neg,
     tsum_conj_pythagoreanRatio_mul]
@@ -1360,7 +1368,7 @@ theorem inner_eq_coeffFormula {b : HInftyBanachAlg (ball (0 : ℂ) 1)}
           hardyBasis.repr (toHardy b g) (j + k)) := by
   let hab := Complex.isPythagoreanPair_pythagoreanMate hb hnon
   let p := (sarasonPairEquiv hab).symm f; let q := (sarasonPairEquiv hab).symm g
-  have h1 : ⟪f, g⟫_ℂ = ⟪p.1.fst, q.1.fst⟫_ℂ + ⟪p.1.snd, q.1.snd⟫_ℂ := by
+  have h1 : ⟪f, g⟫_ℂ = ⟪p.val.fst, q.val.fst⟫_ℂ + ⟪p.val.snd, q.val.snd⟫_ℂ := by
     rw [← SarasonPairSpace.inner_eq p q, inner_eq_sum_norm_sq_div_four,
       inner_eq_sum_norm_sq_div_four]
     simp only [p, q, ← map_add, ← map_sub, ← map_smul, LinearIsometryEquiv.norm_map]
@@ -1368,11 +1376,11 @@ theorem inner_eq_coeffFormula {b : HInftyBanachAlg (ball (0 : ℂ) 1)}
       ⟪x, y⟫_ℂ = ∑' k : ℕ, starRingEnd ℂ (hardyBasis.repr x k) * hardyBasis.repr y k := by
     simpa only [pow_zero, one_apply_eq_self, add_zero] using
       (tsum_conj_pythagoreanRatio_mul x y 0).symm
-  have hpf : p.1.fst = toHardy b f := by
+  have hpf : p.val.fst = toHardy b f := by
     rw [← SarasonPairSpace.fstCLM_apply, fstCLM_sarasonPairEquiv_symm]
-  have hqg : q.1.fst = toHardy b g := by
+  have hqg : q.val.fst = toHardy b g := by
     rw [← SarasonPairSpace.fstCLM_apply, fstCLM_sarasonPairEquiv_symm]
-  rw [h1, hpf, hqg, hinner_eq (toHardy b f) (toHardy b g), hinner_eq p.1.snd q.1.snd]
+  rw [h1, hpf, hqg, hinner_eq (toHardy b f) (toHardy b g), hinner_eq p.val.snd q.val.snd]
   congr 1; congr 1; funext k
   rw [hardyBasis_repr_snd_sarasonPairEquiv_symm hb hnon hφ f k,
     hardyBasis_repr_snd_sarasonPairEquiv_symm hb hnon hφ g k,
@@ -1405,7 +1413,7 @@ theorem exists_nonExtreme_pythagoreanRatio_eq (φ : HardySpace) :
   obtain ⟨v, hv_norm, hv_bd, hv_out⟩ := Complex.exists_outer_norm_le_and_ae_radialBoundaryValue_eq
     hu_int (M := 0) (Eventually.of_forall hu_le0)
   rw [Real.exp_zero] at hv_norm
-  let z0 : ball (0 : ℂ) 1 := ⟨0, mem_ball_self zero_lt_one⟩; let v0 : ℂ := v.1 z0
+  let z0 : ball (0 : ℂ) 1 := ⟨0, mem_ball_self zero_lt_one⟩; let v0 : ℂ := v.val z0
   have hv0_pos : 0 < ‖v0‖ := norm_pos_iff.mpr (hv_out.apply_ne_zero z0)
   let c : ℂ := starRingEnd ℂ v0 / (‖v0‖ : ℂ)
   have hc_norm : ‖c‖ = 1 := by
@@ -1416,7 +1424,7 @@ theorem exists_nonExtreme_pythagoreanRatio_eq (φ : HardySpace) :
   have ha_out : Complex.IsOuterElement a := isOuterElement_smul_circle hc_norm hv_out
   have ha0 : Complex.evalHInftyDisc a 0 = (‖v0‖ : ℂ) := by
     dsimp only [a]; rw [Complex.evalHInftyDisc_smul, Complex.evalHInftyDisc_def,
-      Complex.bcfZeroExtend_of_mem v.1 z0.2]
+      Complex.bcfZeroExtend_of_mem v.val z0.property]
     change (starRingEnd ℂ v0 / (‖v0‖ : ℂ)) * v0 = (‖v0‖ : ℂ)
     rw [div_mul_eq_mul_div, Complex.conj_mul', sq,
       mul_div_cancel_right₀ _ (Complex.ofReal_ne_zero.mpr hv0_pos.ne')]
@@ -1424,7 +1432,7 @@ theorem exists_nonExtreme_pythagoreanRatio_eq (φ : HardySpace) :
     filter_upwards [(Complex.isOuterElement_iff.mp hv_out).2.1, hv_bd] with t ⟨Lv, hLv⟩ hvt
     have hpos : 0 < 1 + ‖(φ : L2T) t‖ ^ 2 := by positivity
     dsimp only [a, rbv]; rw [(hLv.smul c).radialBoundaryValue_eq, norm_mul, hc_norm, one_mul,
-      ← hLv.radialBoundaryValue_eq, hvt, ← Real.exp_nat_mul,
+      ← hLv.radialBoundaryValue_eq, hvt, ← Real.exp_natCast_mul,
       show ((2 : ℕ) : ℝ) * u t = -Real.log (1 + ‖(φ : L2T) t‖ ^ 2) by
         dsimp only [u]; push_cast; ring, Real.exp_neg, Real.exp_log hpos]
   let bH : HardySpace := analyticToeplitz a φ
@@ -1440,10 +1448,10 @@ theorem exists_nonExtreme_pythagoreanRatio_eq (φ : HardySpace) :
     ⟨bH.differentiableOn_diskFunction, 1, zero_le_one, hbH_disk_le1⟩)
   have hb_eval (z : ℂ) (hz : z ∈ ball (0 : ℂ) 1) :
       Complex.evalHInftyDisc b z = bH.diskFunction z := by
-    rw [Complex.evalHInftyDisc_def, Complex.bcfZeroExtend_of_mem b.1 hz,
+    rw [Complex.evalHInftyDisc_def, Complex.bcfZeroExtend_of_mem b.val hz,
       Complex.coe_toHInftyBanachAlg_apply]
   have hb_norm : ‖b‖ ≤ 1 :=
-    (BoundedContinuousFunction.norm_le zero_le_one).mpr fun z ↦ hbH_disk_le1 z.1 z.2
+    (BoundedContinuousFunction.norm_le zero_le_one).mpr fun z ↦ hbH_disk_le1 z.val z.property
   have hb : b ∈ closedBall 0 1 := mem_closedBall_zero_iff.mpr hb_norm
   have hsym_b : symbolHardy b = bH := sub_eq_zero.mp <|
     (HardySpace.eqOn_diskFunction_zero_iff _).mp fun z hz ↦ by

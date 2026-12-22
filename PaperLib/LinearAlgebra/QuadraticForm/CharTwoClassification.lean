@@ -3,9 +3,13 @@ module
 public import PaperLib.LinearAlgebra.QuadraticForm.DicksonInvariant
 public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.LinearAlgebra.QuadraticForm.Dual
+public import TauCeti.LinearAlgebra.QuadraticForm.Binary.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.Prod
 
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.QuadraticForm.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.CharTwo
+import TauCeti.LinearAlgebra.QuadraticForm.Hyperbolic
 import TauCeti.LinearAlgebra.QuadraticForm.Representation
 
 /-!
@@ -33,7 +37,6 @@ and is isometric to `QuadraticForm.hyperbolicSpace K (Module.finrank K V / 2)`.
   `QuadraticForm.hyperbolicSpace_add_equiv`.
 * `QuadraticForm.hyperbolicPlaneFormIsometryEquivSpanPair`,
   `QuadraticForm.equivalent_restrict_span_pair_hyperbolicPlaneForm`,
-  `QuadraticForm.isCompl_span_pair_orthogonal_polarBilin`,
   `QuadraticForm.equivalent_hyperbolicPlaneForm_prod_restrict_orthogonal`,
   `QuadraticForm.nondegenerate_polarBilin_restrict_orthogonal_span_pair`,
   `QuadraticForm.exists_hyperbolicPair_of_polarBilin_nondegenerate`.
@@ -49,10 +52,14 @@ and is isometric to `QuadraticForm.hyperbolicSpace K (Module.finrank K V / 2)`.
   `QuadraticForm.equivalent_iff_finrank_eq_of_charTwo_of_isSepClosed`,
   `QuadraticForm.equivalent_hyperbolicSpace_of_charTwo_of_isAlgClosed`,
   `QuadraticForm.equivalent_iff_finrank_eq_of_charTwo_of_isAlgClosed`.
-* `QuadraticForm.arfOneFormOver`, `QuadraticForm.arfOneForm`,
-  `QuadraticForm.nondegenerate_polarBilin_arfOneForm`, `QuadraticForm.anisotropic_arfOneForm`,
-  `QuadraticForm.not_equivalent_arfOneForm_hyperbolicSpace_one`,
-  `QuadraticForm.arfOneFormOver_algebraicClosure_zmod_two_witness`.
+* `QuadraticForm.not_equivalent_binaryQuadraticForm_one_hyperbolicSpace_one`,
+  `QuadraticForm.binaryQuadraticForm_one_algebraicClosure_zmod_two_witness`.
+
+## References
+
+* Iz Chen, Arun S. Kannan, Krishna Pothapragada, *Classification of Non-Degenerate Symmetric
+  Bilinear and Quadratic Forms in the Verlinde Category $\mathrm{Ver}_4^+$*, arXiv:2406.06712
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -312,31 +319,6 @@ theorem equivalent_restrict_span_pair_hyperbolicPlaneForm (Q : QuadraticForm R M
     (Q.restrict (Submodule.span R {e, f})).Equivalent (hyperbolicPlaneForm R) :=
   ⟨(hyperbolicPlaneFormIsometryEquivSpanPair Q he hf hef).symm⟩
 
-/-- Over any commutative ring `R`, the span of a hyperbolic pair `e, f` is complementary to its
-polar orthogonal complement. -/
-theorem isCompl_span_pair_orthogonal_polarBilin (Q : QuadraticForm R M) {e f : M}
-    (he : Q e = 0) (hf : Q f = 0) (hef : Q.polarBilin e f = 1) :
-    IsCompl (Submodule.span R {e, f})
-      (LinearMap.BilinForm.orthogonal Q.polarBilin (Submodule.span R {e, f})) := by
-  have hee : Q.polarBilin e e = 0 := by simp [he]
-  have hff : Q.polarBilin f f = 0 := by simp [hf]
-  have hfe : Q.polarBilin f e = 1 := by simpa [polar_comm] using hef
-  refine ⟨Submodule.disjoint_def.mpr fun v hv hvo ↦ ?_, codisjoint_iff.mpr (eq_top_iff.mpr fun v _ ↦
-    Submodule.mem_sup.mpr ?_)⟩
-  · obtain ⟨a, b, rfl⟩ := Submodule.mem_span_pair.mp hv
-    have h1 := LinearMap.BilinForm.mem_orthogonal_iff.mp hvo e (Submodule.subset_span (by simp))
-    have h2 := LinearMap.BilinForm.mem_orthogonal_iff.mp hvo f (Submodule.subset_span (by simp))
-    simp only [map_add, map_smul, smul_eq_mul, hee, hff, hef, hfe, mul_zero, zero_add, add_zero,
-      mul_one] at h1 h2; simp [h1, h2]
-  · set w : M := v - (Q.polarBilin v f • e + Q.polarBilin v e • f)
-    refine ⟨Q.polarBilin v f • e + Q.polarBilin v e • f, Submodule.mem_span_pair.mpr ⟨_, _, rfl⟩, w,
-      LinearMap.BilinForm.mem_orthogonal_iff.mpr fun p hp ↦ ?_, add_sub_cancel _ _⟩
-    let φ : M →ₗ[R] R := Q.polarBilin.flip w
-    exact Submodule.span_induction (p := fun q _ ↦ φ q = 0)
-      (fun q hq ↦ by rcases hq with rfl | rfl <;> simp [φ, w, hee, hff, hef, hfe, polar_comm])
-      (map_zero φ) (fun _ _ _ _ hx hy ↦ by simp [map_add, hx, hy])
-      (fun _ _ _ hx ↦ by simp [map_smul, hx]) hp
-
 /-- Over any commutative ring `R`, a hyperbolic pair `e, f` splits `Q` orthogonally as
 `(hyperbolicPlaneForm R).prod
   (Q.restrict (LinearMap.BilinForm.orthogonal Q.polarBilin (Submodule.span R {e, f})))`. -/
@@ -346,7 +328,7 @@ theorem equivalent_hyperbolicPlaneForm_prod_restrict_orthogonal (Q : QuadraticFo
       (Q.restrict (LinearMap.BilinForm.orthogonal Q.polarBilin (Submodule.span R {e, f})))) :=
   QuadraticMap.Equivalent.trans
     ⟨(QuadraticMap.IsometryEquiv.prodRestrictOrthogonal Q _
-      (isCompl_span_pair_orthogonal_polarBilin Q he hf hef)).symm⟩
+      (QuadraticForm.isCompl_span_pair_orthogonal_of_polar_eq_one he hf hef)).symm⟩
     (QuadraticMap.Equivalent.prod (equivalent_restrict_span_pair_hyperbolicPlaneForm Q he hf hef)
       (QuadraticMap.Equivalent.refl _))
 
@@ -362,8 +344,9 @@ theorem nondegenerate_polarBilin_restrict_orthogonal_span_pair {Q : QuadraticFor
     LinearMap.BilinForm.restrict Q.polarBilin
       (LinearMap.BilinForm.orthogonal Q.polarBilin (Submodule.span R {e, f})) from
       LinearMap.BilinForm.ext fun _ _ ↦ rfl]
-  exact LinearMap.BilinForm.nondegenerate_restrict_orthogonal_of_isCompl
-    (isSymm_polarBilin Q).isRefl hQ (isCompl_span_pair_orthogonal_polarBilin Q he hf hef)
+  exact LinearMap.BilinForm.nondegenerate_restrict_orthogonal_of_sup_eq_top
+    (isSymm_polarBilin Q).isRefl hQ.2
+    (QuadraticForm.isCompl_span_pair_orthogonal_of_polar_eq_one he hf hef).sup_eq_top
 end HyperbolicPairSplitting
 
 section HyperbolicPairField
@@ -384,24 +367,14 @@ end QuadraticForm
 /-! ### 3. Artin–Schreier isotropy and characteristic-two classification -/
 
 namespace Field
-open Polynomial
 
 /-- Over any separably closed field `K` of characteristic `2`, the Artin–Schreier equation
 `x ^ 2 + x = c` has a solution in `K` for every `c : K`. -/
 theorem exists_sq_add_self_eq_of_isSepClosed {K : Type*} [Field K] [CharP K 2] [IsSepClosed K]
     (c : K) : ∃ x : K, x ^ 2 + x = c := by
-  let p : K[X] := X ^ 2 + X + C c
-  have hsep : p.Separable := by
-    rw [Separable, show derivative p = 1 by simp [p, CharTwo.add_self_eq_zero]]
-    exact isCoprime_one_right
-  have hdeg : p.degree ≠ 0 := by
-    have hlt : (X + C c : K[X]).degree < (X ^ 2 : K[X]).degree := by
-      rw [degree_X_pow]; exact (degree_add_le X (C c)).trans_lt
-        (max_lt (by simp [degree_X]) (degree_C_le.trans_lt (by norm_num)))
-    rw [show p = X ^ 2 + (X + C c) by simp [p, add_assoc],
-      degree_add_eq_left_of_degree_lt hlt, degree_X_pow]; simp
-  obtain ⟨x, hx⟩ := IsSepClosed.exists_root p hdeg hsep
-  exact ⟨x, CharTwo.add_eq_zero.mp (by simpa [p, IsRoot.def] using hx)⟩
+  obtain ⟨x, hx⟩ := IsSepClosed.exists_root_C_mul_X_pow_add_C_mul_X_add_C'
+    2 2 (1 : K) 1 c dvd_rfl le_rfl one_ne_zero
+  exact ⟨x, CharTwo.add_eq_zero.mp (by simpa using hx)⟩
 end Field
 
 namespace QuadraticForm
@@ -424,8 +397,8 @@ theorem exists_ne_zero_apply_eq_zero_of_polarBilin_nondegenerate [Nontrivial V]
   obtain ⟨x, hx⟩ := hAS (Q e * Q f)
   refine ⟨x • e + Q e • f, fun hv0 ↦ hQe ?_, ?_⟩
   · have hv := congrArg (Q.polarBilin e) hv0
-    rwa [map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul, isAlt_polarBilin Q e, hef,
-      mul_zero, zero_add, mul_one, map_zero] at hv
+    rwa [map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul, QuadraticMap.isAlt_polarBilin Q e,
+      hef, mul_zero, zero_add, mul_one, map_zero] at hv
   · have hsum : x ^ 2 + x + Q e * Q f = 0 := by rw [hx, CharTwo.add_self_eq_zero]
     rw [QuadraticMap.map_add Q, Q.map_smul, Q.map_smul, polar_smul_left, polar_smul_right,
       show polar Q e f = Q.polarBilin e f from rfl, hef, smul_eq_mul, smul_eq_mul, smul_eq_mul,
@@ -579,82 +552,47 @@ end SepAndAlgClosed
 
 section Witnesses
 
-/-- The Arf-invariant-one binary quadratic form `(x, y) ↦ x * x + x * y + y * y` over `R`. -/
-def arfOneFormOver (R : Type*) [CommRing R] : QuadraticForm R (R × R) :=
-  linMulLin (LinearMap.fst R R R) (LinearMap.fst R R R) +
-    linMulLin (LinearMap.fst R R R) (LinearMap.snd R R R) +
-    linMulLin (LinearMap.snd R R R) (LinearMap.snd R R R)
-
-/-- Definitional formula for `QuadraticForm.arfOneFormOver`. -/
-theorem arfOneFormOver_def (R : Type*) [CommRing R] : arfOneFormOver R =
-    linMulLin (LinearMap.fst R R R) (LinearMap.fst R R R) +
-      linMulLin (LinearMap.fst R R R) (LinearMap.snd R R R) +
-      linMulLin (LinearMap.snd R R R) (LinearMap.snd R R R) := rfl
-
-@[simp, grind =] theorem arfOneFormOver_apply {R : Type*} [CommRing R] (x : R × R) :
-    arfOneFormOver R x = x.1 * x.1 + x.1 * x.2 + x.2 * x.2 := rfl
-
-@[simp, grind =] theorem polar_arfOneFormOver_of_charTwo {R : Type*} [CommRing R] [CharP R 2]
-    (x y : R × R) : polar (arfOneFormOver R) x y = x.1 * y.2 + x.2 * y.1 := by
-  simp only [polar, arfOneFormOver_apply, Prod.fst_add, Prod.snd_add]
-  have h2 : (2 : R) = 0 := CharTwo.two_eq_zero
-  linear_combination (x.1 * y.1 + x.2 * y.2) * h2
-
-/-- Over any commutative ring `R` of characteristic `2`, the polar bilinear form of
-`QuadraticForm.arfOneFormOver R` is nondegenerate. -/
-theorem nondegenerate_polarBilin_arfOneFormOver_of_charTwo (R : Type*) [CommRing R] [CharP R 2] :
-    (arfOneFormOver R).polarBilin.Nondegenerate := by
-  refine (LinearMap.IsRefl.nondegenerate_iff_separatingLeft
-    (isSymm_polarBilin (arfOneFormOver R)).isRefl).mpr fun x hx ↦ Prod.ext ?_ ?_
-  · simpa using hx (0, 1)
-  · simpa using hx (1, 0)
-
-/-- The Arf-invariant-one anisotropic form `(x, y) ↦ x * x + x * y + y * y` on
-`ZMod 2 × ZMod 2`. -/
-def arfOneForm : QuadraticForm (ZMod 2) (ZMod 2 × ZMod 2) := arfOneFormOver (ZMod 2)
-
-/-- Definitional formula for `QuadraticForm.arfOneForm`. -/
-theorem arfOneForm_def : arfOneForm = arfOneFormOver (ZMod 2) := rfl
-
-@[simp, grind =] theorem arfOneForm_apply (x : ZMod 2 × ZMod 2) :
-    arfOneForm x = x.1 * x.1 + x.1 * x.2 + x.2 * x.2 := rfl
-
-/-- The polar bilinear form of `QuadraticForm.arfOneForm` is nondegenerate. -/
-theorem nondegenerate_polarBilin_arfOneForm : arfOneForm.polarBilin.Nondegenerate :=
-  nondegenerate_polarBilin_arfOneFormOver_of_charTwo (ZMod 2)
-
-/-- `QuadraticForm.arfOneForm` on `ZMod 2 × ZMod 2` is anisotropic. -/
-theorem anisotropic_arfOneForm : arfOneForm.Anisotropic := by
-  rintro ⟨a, b⟩ h; fin_cases a <;> fin_cases b <;> revert h <;> decide
-
 /-- Sharpness witness: dropping Artin–Schreier closure breaks the characteristic-`2` hyperbolic
-classification, since `arfOneForm` has nondegenerate polar bilinear form on `ZMod 2 × ZMod 2` yet
-is not equivalent to `hyperbolicSpace (ZMod 2) 1`. -/
-theorem not_equivalent_arfOneForm_hyperbolicSpace_one :
-    ¬ arfOneForm.Equivalent (hyperbolicSpace (ZMod 2) 1) := by
+classification, since `TauCeti.binaryQuadraticForm (ZMod 2) 1 1` has nondegenerate polar bilinear
+form on `Fin 2 → ZMod 2` yet is not equivalent to `hyperbolicSpace (ZMod 2) 1`. -/
+theorem not_equivalent_binaryQuadraticForm_one_hyperbolicSpace_one :
+    ¬ (TauCeti.binaryQuadraticForm (ZMod 2) 1 1).Equivalent (hyperbolicSpace (ZMod 2) 1) := by
   intro heq
-  have hhyp : (hyperbolicSpace (ZMod 2) 1).Anisotropic :=
-    heq.anisotropic_iff.mp anisotropic_arfOneForm
+  have haniso : (TauCeti.binaryQuadraticForm (ZMod 2) 1 1).Anisotropic := by
+    intro x hx
+    have hx' : x 0 ^ 2 + x 0 * x 1 + x 1 ^ 2 = 0 := by
+      simpa [TauCeti.binaryQuadraticForm_apply] using hx
+    have h2 (a : ZMod 2) : a = 0 ∨ a = 1 := by
+      rw [← ZMod.natCast_zmod_val a]
+      have := ZMod.val_lt a
+      interval_cases a.val <;> simp
+    rcases h2 (x 0) with h0 | h0 <;> rcases h2 (x 1) with h1 | h1
+    · ext i; fin_cases i <;> simp [h0, h1]
+    · simp [h0, h1] at hx'
+    · simp [h0, h1] at hx'
+    · simp [h0, h1, CharTwo.add_self_eq_zero] at hx'
+  have hhyp : (hyperbolicSpace (ZMod 2) 1).Anisotropic := heq.anisotropic_iff.mp haniso
   have hzero : (![1], ![0]) = (0 : (Fin 1 → ZMod 2) × (Fin 1 → ZMod 2)) :=
     hhyp (![1], ![0]) (by simp)
   exact one_ne_zero (congrFun (Prod.ext_iff.mp hzero).1 0)
 
 /-- Non-vacuity witness over `K := AlgebraicClosure (ZMod 2)`: `K` is a characteristic-`2`
-separably closed field on which `arfOneFormOver K` has nondegenerate polar bilinear form, is
-isotropic, and is equivalent to `hyperbolicSpace K 1` by the classification theorem. -/
-theorem arfOneFormOver_algebraicClosure_zmod_two_witness :
+separably closed field on which `TauCeti.binaryQuadraticForm K 1 1` has nondegenerate polar
+bilinear form, is isotropic, and is equivalent to `hyperbolicSpace K 1` by the classification
+theorem. -/
+theorem binaryQuadraticForm_one_algebraicClosure_zmod_two_witness :
     let _ : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
     let K := AlgebraicClosure (ZMod 2)
-    (arfOneFormOver K).polarBilin.Nondegenerate ∧
-      ¬ (arfOneFormOver K).Anisotropic ∧
-      (arfOneFormOver K).Equivalent (hyperbolicSpace K 1) := by
+    (TauCeti.binaryQuadraticForm K 1 1).polarBilin.Nondegenerate ∧
+      ¬ (TauCeti.binaryQuadraticForm K 1 1).Anisotropic ∧
+      (TauCeti.binaryQuadraticForm K 1 1).Equivalent (hyperbolicSpace K 1) := by
   let _ : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   let K := AlgebraicClosure (ZMod 2)
-  have hnd : (arfOneFormOver K).polarBilin.Nondegenerate :=
-    nondegenerate_polarBilin_arfOneFormOver_of_charTwo K
-  have hnot : ¬ (arfOneFormOver K).Anisotropic :=
-    not_anisotropic_of_charTwo_of_isSepClosed (arfOneFormOver K) hnd
-  have hrank : Module.finrank K (K × K) / 2 = 1 := by simp [Module.finrank_prod]
+  have hnd : (TauCeti.binaryQuadraticForm K 1 1).polarBilin.Nondegenerate :=
+    TauCeti.nondegenerate_polarBilin_binaryQuadraticForm 1 1
+  have hnot : ¬ (TauCeti.binaryQuadraticForm K 1 1).Anisotropic :=
+    not_anisotropic_of_charTwo_of_isSepClosed (TauCeti.binaryQuadraticForm K 1 1) hnd
+  have hrank : Module.finrank K (Fin 2 → K) / 2 = 1 := by simp
   exact ⟨hnd, hnot, hrank ▸ equivalent_hyperbolicSpace_of_charTwo_of_isSepClosed _ hnd⟩
 end Witnesses
 

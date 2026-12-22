@@ -32,6 +32,11 @@ a priori estimate on `W^{2m,p}(B) ∩ W_0^{m,p}(B)`:
    arbitrary open ball `Metric.ball x₀ r` (`r > 0`) by affine scaling.
 
 All results are proved unconditionally under standard Lean axioms.
+
+## References
+
+* Jakub Siemianowski, *Brezis--Kato Type Regularity Results for Higher Order Elliptic
+  Operators*, arXiv:2202.11408 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -69,22 +74,22 @@ private def UnitBallChartProp {d m : ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
             (K : Lp ℂ p (volume.restrict (Metric.ball (0 : Euc (d + 1)) 1)) →L[ℂ]
               Lp ℂ p (volume.restrict (Metric.ball (0 : Euc (d + 1)) 1))),
             (∀ f,
-              ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd (Q f).1 +
-                ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp (Q f).1 =
+              ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd (Q f).val +
+                ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp (Q f).val =
                 mulCutoffLpL (unitBallOpen (d + 1)) p hη hη_cpt f + K f) ∧
             ‖K‖ ≤ C_K / μ) ∧
           (∀ u u_η : dirichletDomainSubmodule volume (unitBallOpen (d + 1)) p m,
-            (ComplexWkp.toLp u_η.1 : Euc (d + 1) → ℂ)
+            (ComplexWkp.toLp u_η.val : Euc (d + 1) → ℂ)
               =ᵐ[volume.restrict (Metric.ball (0 : Euc (d + 1)) 1)]
-              (fun x ↦ (η x : ℂ) * ComplexWkp.toLp u.1 x) →
+              (fun x ↦ (η x : ℂ) * ComplexWkp.toLp u.val x) →
             ∑ γ ∈ (multiIndicesLe (d + 1) (2 * m)).attach,
-              μ ^ (2 * m - MultiIndex.degree γ.1) *
-                ‖weakMultiDeriv γ.1 (mem_multiIndicesLe.1 γ.2) u_η.1‖ ≤
-            C₁ * ‖ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd u.1 +
-                ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.1‖ +
+              μ ^ (2 * m - MultiIndex.degree γ.val) *
+                ‖weakMultiDeriv γ.val (mem_multiIndicesLe.1 γ.property) u_η.val‖ ≤
+            C₁ * ‖ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd u.val +
+                ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.val‖ +
             (C₂ / μ) * ∑ γ ∈ (multiIndicesLe (d + 1) (2 * m)).attach,
-              μ ^ (2 * m - MultiIndex.degree γ.1) *
-                ‖weakMultiDeriv γ.1 (mem_multiIndicesLe.1 γ.2) u.1‖)
+              μ ^ (2 * m - MultiIndex.degree γ.val) *
+                ‖weakMultiDeriv γ.val (mem_multiIndicesLe.1 γ.property) u.val‖)
 
 private lemma exists_unitBallChartProp_at_point {d m : ℕ} (hm : 1 ≤ m)
     {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp1 : 1 < p) (hp_top : p ≠ ⊤)
@@ -98,18 +103,18 @@ private lemma exists_unitBallChartProp_at_point {d m : ℕ} (hm : 1 ≤ m)
               (fun α _ ↦ by
                 split_ifs
                 · exact memLp_top_const (c α)
-                · exact memLp_top_const (0 : ℂ)) (R f).1 +
-              ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp (R f).1 = f) ∧
+                · exact memLp_top_const (0 : ℂ)) (R f).val +
+              ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp (R f).val = f) ∧
           (∀ u : dirichletDomainSubmodule volume (halfSpaceOpen d) p m,
             R (ellipticOpLpL (halfSpaceOpen d) p m
                 (fun α _ ↦ if MultiIndex.degree α = 2 * m then c α else 0)
                 (fun α _ ↦ by
                   split_ifs
                   · exact memLp_top_const (c α)
-                  · exact memLp_top_const (0 : ℂ)) u.1 +
-                ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.1) = u) ∧
+                  · exact memLp_top_const (0 : ℂ)) u.val +
+                ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.val) = u) ∧
           (∀ (α : MultiIndex (d + 1)) (hα : MultiIndex.degree α ≤ 2 * m) (f),
-            μ ^ (2 * m - MultiIndex.degree α) * ‖weakMultiDeriv α hα (R f).1‖ ≤ C * ‖f‖))
+            μ ^ (2 * m - MultiIndex.degree α) * ‖weakMultiDeriv α hα (R f).val‖ ≤ C * ‖f‖))
     (a : MultiIndex (d + 1) → Euc (d + 1) → ℂ)
     (ha_bdd : ∀ α : MultiIndex (d + 1), MultiIndex.degree α ≤ 2 * m →
       MemLp (a α) ⊤ (volume.restrict (Metric.ball (0 : Euc (d + 1)) 1)))
@@ -142,18 +147,18 @@ private lemma exists_finite_unitBallChart_cover {d m : ℕ} (hm : 1 ≤ m)
               (fun α _ ↦ by
                 split_ifs
                 · exact memLp_top_const (c α)
-                · exact memLp_top_const (0 : ℂ)) (R f).1 +
-              ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp (R f).1 = f) ∧
+                · exact memLp_top_const (0 : ℂ)) (R f).val +
+              ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp (R f).val = f) ∧
           (∀ u : dirichletDomainSubmodule volume (halfSpaceOpen d) p m,
             R (ellipticOpLpL (halfSpaceOpen d) p m
                 (fun α _ ↦ if MultiIndex.degree α = 2 * m then c α else 0)
                 (fun α _ ↦ by
                   split_ifs
                   · exact memLp_top_const (c α)
-                  · exact memLp_top_const (0 : ℂ)) u.1 +
-                ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.1) = u) ∧
+                  · exact memLp_top_const (0 : ℂ)) u.val +
+                ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.val) = u) ∧
           (∀ (α : MultiIndex (d + 1)) (hα : MultiIndex.degree α ≤ 2 * m) (f),
-            μ ^ (2 * m - MultiIndex.degree α) * ‖weakMultiDeriv α hα (R f).1‖ ≤ C * ‖f‖))
+            μ ^ (2 * m - MultiIndex.degree α) * ‖weakMultiDeriv α hα (R f).val‖ ≤ C * ‖f‖))
     (a : MultiIndex (d + 1) → Euc (d + 1) → ℂ)
     (ha_bdd : ∀ α : MultiIndex (d + 1), MultiIndex.degree α ≤ 2 * m →
       MemLp (a α) ⊤ (volume.restrict (Metric.ball (0 : Euc (d + 1)) 1)))
@@ -164,10 +169,10 @@ private lemma exists_finite_unitBallChart_cover {d m : ℕ} (hm : 1 ≤ m)
       (∀ i, UnitBallChartProp (p := p) a ha_bdd (W i)) ∧
       Metric.closedBall (0 : Euc (d + 1)) 1 ⊆ ⋃ i, W i := by
   let K : Set (Euc (d + 1)) := Metric.closedBall (0 : Euc (d + 1)) 1
-  have hpt : ∀ x : K, ∃ W : Set (Euc (d + 1)), x.1 ∈ W ∧ UnitBallChartProp (p := p) a ha_bdd W :=
-    fun x ↦ exists_unitBallChartProp_at_point hm hp1 hp_top hHS a ha_bdd ha_cont hell x.2
+  have hpt : ∀ x : K, ∃ W : Set (Euc (d + 1)), x.val ∈ W ∧ UnitBallChartProp (p := p) a ha_bdd W :=
+    fun x ↦ exists_unitBallChartProp_at_point hm hp1 hp_top hHS a ha_bdd ha_cont hell x.property
   let Wx : K → Set (Euc (d + 1)) := fun x ↦ Classical.choose (hpt x)
-  have hWx_mem : ∀ x : K, x.1 ∈ Wx x := fun x ↦ (Classical.choose_spec (hpt x)).1
+  have hWx_mem : ∀ x : K, x.val ∈ Wx x := fun x ↦ (Classical.choose_spec (hpt x)).1
   have hWx_prop : ∀ x : K, UnitBallChartProp (p := p) a ha_bdd (Wx x) :=
     fun x ↦ (Classical.choose_spec (hpt x)).2
   have hcov : K ⊆ ⋃ x : K, Wx x := fun x hx ↦ Set.mem_iUnion.2 ⟨⟨x, hx⟩, hWx_mem ⟨x, hx⟩⟩
@@ -176,7 +181,7 @@ private lemma exists_finite_unitBallChart_cover {d m : ℕ} (hm : 1 ≤ m)
   let F : Finset K := Classical.choose hfin
   have hF : K ⊆ ⋃ x ∈ F, Wx x := Classical.choose_spec hfin
   let e : Fin F.card ≃ {x : K // x ∈ F} := F.equivFin.symm
-  refine ⟨F.card, fun i ↦ Wx (e i).1, fun i ↦ hWx_prop (e i).1, fun x hx ↦ ?_⟩
+  refine ⟨F.card, fun i ↦ Wx (e i).val, fun i ↦ hWx_prop (e i).val, fun x hx ↦ ?_⟩
   have hxF := hF hx
   simp only [Set.mem_iUnion, exists_prop] at hxF
   rcases hxF with ⟨y, hyF, hxy⟩
@@ -224,30 +229,30 @@ private lemma exists_dirichlet_partition_ops {N m M : ℕ} {p : ℝ≥0∞} [Fac
     ∃ T : Fin M →
         dirichletDomainSubmodule volume (unitBallOpen N) p m →L[ℂ]
           dirichletDomainSubmodule volume (unitBallOpen N) p m,
-      (∀ i u, (ComplexWkp.toLp (T i u).1 : Euc N → ℂ)
+      (∀ i u, (ComplexWkp.toLp (T i u).val : Euc N → ℂ)
         =ᵐ[volume.restrict (Metric.ball (0 : Euc N) 1)]
-        fun x ↦ (η i x : ℂ) * ComplexWkp.toLp u.1 x) ∧
+        fun x ↦ (η i x : ℂ) * ComplexWkp.toLp u.val x) ∧
       (∀ u, ∑ i : Fin M, T i u = u) := by
   let B := unitBallOpen N
   let ν := volume.restrict (Metric.ball (0 : Euc N) 1)
   have hex : ∀ i : Fin M,
       ∃ Ti : dirichletDomainSubmodule volume B p m →L[ℂ] dirichletDomainSubmodule volume B p m,
-        ∀ u, (ComplexWkp.toLp (Ti u).1 : Euc N → ℂ) =ᵐ[ν]
-          (B : Set (Euc N)).indicator (fun x ↦ (η i x : ℂ) * ComplexWkp.toLp u.1 x) := fun i ↦
+        ∀ u, (ComplexWkp.toLp (Ti u).val : Euc N → ℂ) =ᵐ[ν]
+          (B : Set (Euc N)).indicator (fun x ↦ (η i x : ℂ) * ComplexWkp.toLp u.val x) := fun i ↦
     exists_mulCutoffDirichletL (U := B) (V := B) (p := p) (m := m) (hη i) (hη_cpt i)
       Set.inter_subset_left Set.inter_subset_left
   let T : Fin M → dirichletDomainSubmodule volume B p m →L[ℂ]
       dirichletDomainSubmodule volume B p m := fun i ↦ Classical.choose (hex i)
-  have hT_ae : ∀ i u, (ComplexWkp.toLp (T i u).1 : Euc N → ℂ) =ᵐ[ν]
-      fun x ↦ (η i x : ℂ) * ComplexWkp.toLp u.1 x := fun i u ↦ by
+  have hT_ae : ∀ i u, (ComplexWkp.toLp (T i u).val : Euc N → ℂ) =ᵐ[ν]
+      fun x ↦ (η i x : ℂ) * ComplexWkp.toLp u.val x := fun i u ↦ by
     filter_upwards [Classical.choose_spec (hex i) u,
       ae_restrict_mem Metric.isOpen_ball.measurableSet] with x h1 hxB
     exact h1.trans (Set.indicator_of_mem hxB _)
   refine ⟨T, hT_ae, fun u ↦ ?_⟩
   apply Subtype.ext
   apply ComplexWkp.toLp_injective
-  have hval : (∑ i : Fin M, T i u : dirichletDomainSubmodule volume B p m).1 =
-      ∑ i : Fin M, (T i u).1 := by
+  have hval : (∑ i : Fin M, T i u : dirichletDomainSubmodule volume B p m).val =
+      ∑ i : Fin M, (T i u).val := by
     change ((dirichletDomainSubmodule volume B p m).toSubmodule.subtype
       (∑ i : Fin M, T i u)) = _
     rw [map_sum]
@@ -255,13 +260,13 @@ private lemma exists_dirichlet_partition_ops {N m M : ℕ} {p : ℝ≥0∞} [Fac
   rw [hval, map_sum]
   refine Lp.ext ?_
   have hall : ∀ᵐ x ∂ν, ∀ i : Fin M,
-      (ComplexWkp.toLp (T i u).1 : Euc N → ℂ) x = (η i x : ℂ) * ComplexWkp.toLp u.1 x :=
+      (ComplexWkp.toLp (T i u).val : Euc N → ℂ) x = (η i x : ℂ) * ComplexWkp.toLp u.val x :=
     ae_all_iff.2 fun i ↦ hT_ae i u
-  filter_upwards [coeFn_finset_sum_lp Finset.univ (fun i ↦ ComplexWkp.toLp (T i u).1),
+  filter_upwards [coeFn_finset_sum_lp Finset.univ (fun i ↦ ComplexWkp.toLp (T i u).val),
     hall, ae_restrict_mem Metric.isOpen_ball.measurableSet] with x h1 h2 hxB
   rw [h1]
-  have hrew : ∑ i : Fin M, (ComplexWkp.toLp (T i u).1 : Euc N → ℂ) x =
-      (∑ i : Fin M, (η i x : ℂ)) * ComplexWkp.toLp u.1 x := by
+  have hrew : ∑ i : Fin M, (ComplexWkp.toLp (T i u).val : Euc N → ℂ) x =
+      (∑ i : Fin M, (η i x : ℂ)) * ComplexWkp.toLp u.val x := by
     rw [Finset.sum_mul]
     exact Finset.sum_congr rfl fun i _ ↦ h2 i
   rw [hrew, ← Complex.ofReal_sum, hsum x (Metric.ball_subset_closedBall hxB),
@@ -285,40 +290,40 @@ private lemma global_apriori_of_partition {d m M : ℕ} {p : ℝ≥0∞} [Fact (
     {μ : ℝ} (hμ_pos : 0 < μ) (hμ_abs : 2 * (∑ i : Fin M, C₂ i) ≤ μ)
     (hloc : ∀ (i : Fin M) (u : dirichletDomainSubmodule volume (unitBallOpen (d + 1)) p m),
       ∑ γ ∈ (multiIndicesLe (d + 1) (2 * m)).attach,
-        μ ^ (2 * m - MultiIndex.degree γ.1) *
-          ‖weakMultiDeriv γ.1 (mem_multiIndicesLe.1 γ.2) (T i u).1‖ ≤
-      C₁ i * ‖ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd u.1 +
-          ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.1‖ +
+        μ ^ (2 * m - MultiIndex.degree γ.val) *
+          ‖weakMultiDeriv γ.val (mem_multiIndicesLe.1 γ.property) (T i u).val‖ ≤
+      C₁ i * ‖ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd u.val +
+          ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.val‖ +
       (C₂ i / μ) * ∑ γ ∈ (multiIndicesLe (d + 1) (2 * m)).attach,
-        μ ^ (2 * m - MultiIndex.degree γ.1) *
-          ‖weakMultiDeriv γ.1 (mem_multiIndicesLe.1 γ.2) u.1‖)
+        μ ^ (2 * m - MultiIndex.degree γ.val) *
+          ‖weakMultiDeriv γ.val (mem_multiIndicesLe.1 γ.property) u.val‖)
     (u : dirichletDomainSubmodule volume (unitBallOpen (d + 1)) p m) :
     ∑ γ ∈ (multiIndicesLe (d + 1) (2 * m)).attach,
-      μ ^ (2 * m - MultiIndex.degree γ.1) *
-        ‖weakMultiDeriv γ.1 (mem_multiIndicesLe.1 γ.2) u.1‖ ≤
+      μ ^ (2 * m - MultiIndex.degree γ.val) *
+        ‖weakMultiDeriv γ.val (mem_multiIndicesLe.1 γ.property) u.val‖ ≤
     (2 * ∑ i : Fin M, C₁ i) *
-      ‖ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd u.1 +
-        ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.1‖ := by
+      ‖ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd u.val +
+        ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.val‖ := by
   let _ := hC₁_nn
   let S : ℝ := ∑ γ ∈ (multiIndicesLe (d + 1) (2 * m)).attach,
-    μ ^ (2 * m - MultiIndex.degree γ.1) *
-      ‖weakMultiDeriv γ.1 (mem_multiIndicesLe.1 γ.2) u.1‖
-  let Fnorm : ℝ := ‖ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd u.1 +
-      ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.1‖
+    μ ^ (2 * m - MultiIndex.degree γ.val) *
+      ‖weakMultiDeriv γ.val (mem_multiIndicesLe.1 γ.property) u.val‖
+  let Fnorm : ℝ := ‖ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd u.val +
+      ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.val‖
   have hS_nn : 0 ≤ S := Finset.sum_nonneg fun γ _ ↦ by positivity
-  have hu_sum : u.1 = ∑ i : Fin M, (T i u).1 := by
+  have hu_sum : u.val = ∑ i : Fin M, (T i u).val := by
     have h1 := congrArg Subtype.val (hT_sum u).symm
     have h2 : (∑ i : Fin M, T i u :
-        dirichletDomainSubmodule volume (unitBallOpen (d + 1)) p m).1 =
-        ∑ i : Fin M, (T i u).1 := by
+        dirichletDomainSubmodule volume (unitBallOpen (d + 1)) p m).val =
+        ∑ i : Fin M, (T i u).val := by
       change ((dirichletDomainSubmodule volume (unitBallOpen (d + 1)) p m).toSubmodule.subtype
         (∑ i : Fin M, T i u)) = _
       rw [map_sum]
       rfl
     exact h1.trans h2
   have hS_le_sum : S ≤ ∑ i : Fin M, ∑ γ ∈ (multiIndicesLe (d + 1) (2 * m)).attach,
-      μ ^ (2 * m - MultiIndex.degree γ.1) *
-        ‖weakMultiDeriv γ.1 (mem_multiIndicesLe.1 γ.2) (T i u).1‖ := by
+      μ ^ (2 * m - MultiIndex.degree γ.val) *
+        ‖weakMultiDeriv γ.val (mem_multiIndicesLe.1 γ.property) (T i u).val‖ := by
     rw [Finset.sum_comm]
     refine Finset.sum_le_sum fun γ _ ↦ ?_
     rw [← Finset.mul_sum]
@@ -326,12 +331,12 @@ private lemma global_apriori_of_partition {d m M : ℕ} {p : ℝ≥0∞} [Fact (
     rw [hu_sum, map_sum]
     exact norm_sum_le _ _
   have hsum_le : ∑ i : Fin M, ∑ γ ∈ (multiIndicesLe (d + 1) (2 * m)).attach,
-      μ ^ (2 * m - MultiIndex.degree γ.1) *
-        ‖weakMultiDeriv γ.1 (mem_multiIndicesLe.1 γ.2) (T i u).1‖ ≤
+      μ ^ (2 * m - MultiIndex.degree γ.val) *
+        ‖weakMultiDeriv γ.val (mem_multiIndicesLe.1 γ.property) (T i u).val‖ ≤
       (∑ i : Fin M, C₁ i) * Fnorm + ((∑ i : Fin M, C₂ i) / μ) * S := by
     calc ∑ i : Fin M, ∑ γ ∈ (multiIndicesLe (d + 1) (2 * m)).attach,
-            μ ^ (2 * m - MultiIndex.degree γ.1) *
-              ‖weakMultiDeriv γ.1 (mem_multiIndicesLe.1 γ.2) (T i u).1‖
+            μ ^ (2 * m - MultiIndex.degree γ.val) *
+              ‖weakMultiDeriv γ.val (mem_multiIndicesLe.1 γ.property) (T i u).val‖
         ≤ ∑ i : Fin M, (C₁ i * Fnorm + (C₂ i / μ) * S) :=
           Finset.sum_le_sum fun i _ ↦ hloc i u
       _ = (∑ i : Fin M, C₁ i) * Fnorm + ((∑ i : Fin M, C₂ i) / μ) * S := by
@@ -354,33 +359,33 @@ private lemma eq_zero_of_apriori_shifted_eq_zero {d m : ℕ} {p : ℝ≥0∞} [F
     {C μ : ℝ} (hμ_pos : 0 < μ)
     (u : dirichletDomainSubmodule volume (unitBallOpen (d + 1)) p m)
     (hap : ∑ γ ∈ (multiIndicesLe (d + 1) (2 * m)).attach,
-        μ ^ (2 * m - MultiIndex.degree γ.1) *
-          ‖weakMultiDeriv γ.1 (mem_multiIndicesLe.1 γ.2) u.1‖ ≤
-      C * ‖ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd u.1 +
-          ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.1‖)
-    (hLu : ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd u.1 +
-      ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.1 = 0) :
+        μ ^ (2 * m - MultiIndex.degree γ.val) *
+          ‖weakMultiDeriv γ.val (mem_multiIndicesLe.1 γ.property) u.val‖ ≤
+      C * ‖ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd u.val +
+          ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.val‖)
+    (hLu : ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd u.val +
+      ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.val = 0) :
     u = 0 := by
   have hS0 : ∑ γ ∈ (multiIndicesLe (d + 1) (2 * m)).attach,
-      μ ^ (2 * m - MultiIndex.degree γ.1) *
-        ‖weakMultiDeriv γ.1 (mem_multiIndicesLe.1 γ.2) u.1‖ ≤ 0 := by
+      μ ^ (2 * m - MultiIndex.degree γ.val) *
+        ‖weakMultiDeriv γ.val (mem_multiIndicesLe.1 γ.property) u.val‖ ≤ 0 := by
     simpa [hLu] using hap
   let γ₀ : {γ // γ ∈ multiIndicesLe (d + 1) (2 * m)} :=
     ⟨0, zero_mem_multiIndicesLe (d + 1) (2 * m)⟩
-  have hterm_le : μ ^ (2 * m - MultiIndex.degree γ₀.1) *
-      ‖weakMultiDeriv γ₀.1 (mem_multiIndicesLe.1 γ₀.2) u.1‖ ≤ 0 :=
+  have hterm_le : μ ^ (2 * m - MultiIndex.degree γ₀.val) *
+      ‖weakMultiDeriv γ₀.val (mem_multiIndicesLe.1 γ₀.property) u.val‖ ≤ 0 :=
     (Finset.single_le_sum (f := fun γ : {γ // γ ∈ multiIndicesLe (d + 1) (2 * m)} ↦
-        μ ^ (2 * m - MultiIndex.degree γ.1) *
-          ‖weakMultiDeriv γ.1 (mem_multiIndicesLe.1 γ.2) u.1‖)
+        μ ^ (2 * m - MultiIndex.degree γ.val) *
+          ‖weakMultiDeriv γ.val (mem_multiIndicesLe.1 γ.property) u.val‖)
       (fun _ _ ↦ by positivity) (Finset.mem_attach _ γ₀)).trans hS0
-  have hμpow : 0 < μ ^ (2 * m - MultiIndex.degree γ₀.1) := by positivity
-  have hnorm0 : ‖weakMultiDeriv γ₀.1 (mem_multiIndicesLe.1 γ₀.2) u.1‖ ≤ 0 :=
+  have hμpow : 0 < μ ^ (2 * m - MultiIndex.degree γ₀.val) := by positivity
+  have hnorm0 : ‖weakMultiDeriv γ₀.val (mem_multiIndicesLe.1 γ₀.property) u.val‖ ≤ 0 :=
     nonpos_of_mul_nonpos_right hterm_le hμpow
-  have hweak0 : weakMultiDeriv (0 : MultiIndex (d + 1)) (by simp) u.1 = 0 :=
+  have hweak0 : weakMultiDeriv (0 : MultiIndex (d + 1)) (by simp) u.val = 0 :=
     norm_le_zero_iff.1 hnorm0
-  rw [weakMultiDeriv_zero (2 * m) u.1] at hweak0
+  rw [weakMultiDeriv_zero (2 * m) u.val] at hweak0
   apply Subtype.ext
-  change u.1 = 0
+  change u.val = 0
   exact ComplexWkp.toLp_injective (by rw [hweak0, map_zero])
 
 private lemma shifted_ellipticOpLpL_finset_sum {N m M : ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
@@ -415,29 +420,29 @@ private lemma left_inv_of_right_inv_and_apriori {d m : ℕ} {p : ℝ≥0∞} [Fa
     (R : Lp ℂ p (volume.restrict (Metric.ball (0 : Euc (d + 1)) 1)) →L[ℂ]
       dirichletDomainSubmodule volume (unitBallOpen (d + 1)) p m)
     (hR_right : ∀ f,
-      ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd (R f).1 +
-        ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp (R f).1 = f)
+      ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd (R f).val +
+        ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp (R f).val = f)
     (hap : ∀ u : dirichletDomainSubmodule volume (unitBallOpen (d + 1)) p m,
       ∑ γ ∈ (multiIndicesLe (d + 1) (2 * m)).attach,
-        μ ^ (2 * m - MultiIndex.degree γ.1) *
-          ‖weakMultiDeriv γ.1 (mem_multiIndicesLe.1 γ.2) u.1‖ ≤
-      C * ‖ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd u.1 +
-          ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.1‖)
+        μ ^ (2 * m - MultiIndex.degree γ.val) *
+          ‖weakMultiDeriv γ.val (mem_multiIndicesLe.1 γ.property) u.val‖ ≤
+      C * ‖ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd u.val +
+          ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.val‖)
     (u : dirichletDomainSubmodule volume (unitBallOpen (d + 1)) p m) :
-    R (ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd u.1 +
-      ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.1) = u := by
+    R (ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd u.val +
+      ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.val) = u := by
   let B := unitBallOpen (d + 1)
-  let Lu := ellipticOpLpL B p m a ha_bdd u.1 + ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.1
-  have hsub : (R Lu - u).1 = (R Lu).1 - u.1 :=
+  let Lu := ellipticOpLpL B p m a ha_bdd u.val + ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.val
+  have hsub : (R Lu - u).val = (R Lu).val - u.val :=
     (dirichletDomainSubmodule volume B p m).toSubmodule.coe_sub (R Lu) u
-  have hdiff : ellipticOpLpL B p m a ha_bdd (R Lu - u).1 +
-      ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp (R Lu - u).1 = 0 := by
+  have hdiff : ellipticOpLpL B p m a ha_bdd (R Lu - u).val +
+      ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp (R Lu - u).val = 0 := by
     rw [hsub]
-    calc ellipticOpLpL B p m a ha_bdd ((R Lu).1 - u.1) +
-            ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp ((R Lu).1 - u.1)
-        = (ellipticOpLpL B p m a ha_bdd (R Lu).1 +
-            ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp (R Lu).1) - Lu :=
-          shifted_ellipticOpLpL_sub B a ha_bdd ((μ : ℂ) ^ (2 * m)) (R Lu).1 u.1
+    calc ellipticOpLpL B p m a ha_bdd ((R Lu).val - u.val) +
+            ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp ((R Lu).val - u.val)
+        = (ellipticOpLpL B p m a ha_bdd (R Lu).val +
+            ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp (R Lu).val) - Lu :=
+          shifted_ellipticOpLpL_sub B a ha_bdd ((μ : ℂ) ^ (2 * m)) (R Lu).val u.val
       _ = Lu - Lu := by rw [hR_right Lu]
       _ = 0 := sub_self Lu
   exact sub_eq_zero.1 (eq_zero_of_apriori_shifted_eq_zero a ha_bdd hμ_pos (R Lu - u)
@@ -458,39 +463,39 @@ private lemma sum_parametrix_eq_id_add_sum_rem {d m M : ℕ} {p : ℝ≥0∞} [F
     (K : Fin M → Lp ℂ p (volume.restrict (Metric.ball (0 : Euc (d + 1)) 1)) →L[ℂ]
       Lp ℂ p (volume.restrict (Metric.ball (0 : Euc (d + 1)) 1)))
     (hQK : ∀ i f,
-      ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd (Q i f).1 +
-        ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp (Q i f).1 =
+      ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd (Q i f).val +
+        ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp (Q i f).val =
         mulCutoffLpL (unitBallOpen (d + 1)) p (hη i) (hη_cpt i) f + K i f)
     (hK_norm : ∀ i, ‖K i‖ ≤ C_K i / μ) :
     (∀ f,
-      ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd ((∑ i : Fin M, Q i) f).1 +
-        ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp ((∑ i : Fin M, Q i) f).1 =
+      ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd ((∑ i : Fin M, Q i) f).val +
+        ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp ((∑ i : Fin M, Q i) f).val =
         (ContinuousLinearMap.id ℂ
             (Lp ℂ p (volume.restrict (Metric.ball (0 : Euc (d + 1)) 1))) +
           ∑ i : Fin M, K i) f) ∧
     ‖∑ i : Fin M, K i‖ ≤ 1 / 2 := by
   let B := unitBallOpen (d + 1)
   refine ⟨fun f ↦ ?_, ?_⟩
-  · have hval : ((∑ i : Fin M, Q i) f).1 = ∑ i : Fin M, (Q i f).1 := by
+  · have hval : ((∑ i : Fin M, Q i) f).val = ∑ i : Fin M, (Q i f).val := by
       have h1 : (∑ i : Fin M, Q i) f = ∑ i : Fin M, Q i f := sum_apply Finset.univ Q f
       rw [h1]
       change ((dirichletDomainSubmodule volume B p m).toSubmodule.subtype
         (∑ i : Fin M, Q i f)) = _
       rw [map_sum]
       rfl
-    have hsum1 : ellipticOpLpL B p m a ha_bdd ((∑ i : Fin M, Q i) f).1 +
-        ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp ((∑ i : Fin M, Q i) f).1 =
-        ∑ i : Fin M, (ellipticOpLpL B p m a ha_bdd (Q i f).1 +
-          ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp (Q i f).1) := by
+    have hsum1 : ellipticOpLpL B p m a ha_bdd ((∑ i : Fin M, Q i) f).val +
+        ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp ((∑ i : Fin M, Q i) f).val =
+        ∑ i : Fin M, (ellipticOpLpL B p m a ha_bdd (Q i f).val +
+          ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp (Q i f).val) := by
       rw [hval]
-      exact shifted_ellipticOpLpL_finset_sum B a ha_bdd ((μ : ℂ) ^ (2 * m)) (fun i ↦ (Q i f).1)
+      exact shifted_ellipticOpLpL_finset_sum B a ha_bdd ((μ : ℂ) ^ (2 * m)) (fun i ↦ (Q i f).val)
     have hrew : ∑ i : Fin M,
-        (ellipticOpLpL B p m a ha_bdd (Q i f).1 +
-          ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp (Q i f).1) =
+        (ellipticOpLpL B p m a ha_bdd (Q i f).val +
+          ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp (Q i f).val) =
         ∑ i : Fin M, (mulCutoffLpL B p (hη i) (hη_cpt i) f + K i f) :=
       Finset.sum_congr rfl fun i _ ↦ hQK i f
-    calc ellipticOpLpL B p m a ha_bdd ((∑ i : Fin M, Q i) f).1 +
-            ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp ((∑ i : Fin M, Q i) f).1
+    calc ellipticOpLpL B p m a ha_bdd ((∑ i : Fin M, Q i) f).val +
+            ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp ((∑ i : Fin M, Q i) f).val
         = ∑ i : Fin M, (mulCutoffLpL B p (hη i) (hη_cpt i) f + K i f) := hsum1.trans hrew
       _ = (∑ i : Fin M, mulCutoffLpL B p (hη i) (hη_cpt i) f) + ∑ i : Fin M, K i f :=
           Finset.sum_add_distrib
@@ -519,8 +524,8 @@ private lemma right_inv_of_parametrix_and_neumann {d m : ℕ} {p : ℝ≥0∞} [
     (K_tot S : Lp ℂ p (volume.restrict (Metric.ball (0 : Euc (d + 1)) 1)) →L[ℂ]
       Lp ℂ p (volume.restrict (Metric.ball (0 : Euc (d + 1)) 1)))
     (hQK : ∀ f,
-      ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd (Q_tot f).1 +
-        ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp (Q_tot f).1 =
+      ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd (Q_tot f).val +
+        ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp (Q_tot f).val =
         (ContinuousLinearMap.id ℂ
             (Lp ℂ p (volume.restrict (Metric.ball (0 : Euc (d + 1)) 1))) + K_tot) f)
     (hS_right :
@@ -528,8 +533,8 @@ private lemma right_inv_of_parametrix_and_neumann {d m : ℕ} {p : ℝ≥0∞} [
           (Lp ℂ p (volume.restrict (Metric.ball (0 : Euc (d + 1)) 1))) + K_tot).comp S =
         ContinuousLinearMap.id ℂ (Lp ℂ p (volume.restrict (Metric.ball (0 : Euc (d + 1)) 1))))
     (f : Lp ℂ p (volume.restrict (Metric.ball (0 : Euc (d + 1)) 1))) :
-    ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd ((Q_tot.comp S) f).1 +
-      ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp ((Q_tot.comp S) f).1 = f := by
+    ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd ((Q_tot.comp S) f).val +
+      ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp ((Q_tot.comp S) f).val = f := by
   have hRf : (Q_tot.comp S) f = Q_tot (S f) := ContinuousLinearMap.comp_apply Q_tot S f
   rw [hRf]
   have h2 : (ContinuousLinearMap.id ℂ
@@ -548,29 +553,29 @@ private lemma global_resolvent_of_parametrix_pair {d m : ℕ} {p : ℝ≥0∞} [
     (K_tot : Lp ℂ p (volume.restrict (Metric.ball (0 : Euc (d + 1)) 1)) →L[ℂ]
       Lp ℂ p (volume.restrict (Metric.ball (0 : Euc (d + 1)) 1)))
     (hQK : ∀ f,
-      ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd (Q_tot f).1 +
-        ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp (Q_tot f).1 =
+      ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd (Q_tot f).val +
+        ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp (Q_tot f).val =
         (ContinuousLinearMap.id ℂ
             (Lp ℂ p (volume.restrict (Metric.ball (0 : Euc (d + 1)) 1))) + K_tot) f)
     (hK_le : ‖K_tot‖ ≤ 1 / 2)
     (hap : ∀ u : dirichletDomainSubmodule volume (unitBallOpen (d + 1)) p m,
       ∑ γ ∈ (multiIndicesLe (d + 1) (2 * m)).attach,
-        μ ^ (2 * m - MultiIndex.degree γ.1) *
-          ‖weakMultiDeriv γ.1 (mem_multiIndicesLe.1 γ.2) u.1‖ ≤
-      C * ‖ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd u.1 +
-          ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.1‖) :
+        μ ^ (2 * m - MultiIndex.degree γ.val) *
+          ‖weakMultiDeriv γ.val (mem_multiIndicesLe.1 γ.property) u.val‖ ≤
+      C * ‖ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd u.val +
+          ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.val‖) :
     ∃ R : Lp ℂ p (volume.restrict (Metric.ball (0 : Euc (d + 1)) 1)) →L[ℂ]
         dirichletDomainSubmodule volume (unitBallOpen (d + 1)) p m,
       (∀ f,
-        ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd (R f).1 +
-          ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp (R f).1 = f) ∧
+        ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd (R f).val +
+          ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp (R f).val = f) ∧
       (∀ u : dirichletDomainSubmodule volume (unitBallOpen (d + 1)) p m,
-        R (ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd u.1 +
-          ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.1) = u) ∧
+        R (ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd u.val +
+          ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.val) = u) ∧
       (∀ f,
         ∑ γ ∈ (multiIndicesLe (d + 1) (2 * m)).attach,
-          μ ^ (2 * m - MultiIndex.degree γ.1) *
-            ‖weakMultiDeriv γ.1 (mem_multiIndicesLe.1 γ.2) (R f).1‖ ≤ C * ‖f‖) := by
+          μ ^ (2 * m - MultiIndex.degree γ.val) *
+            ‖weakMultiDeriv γ.val (mem_multiIndicesLe.1 γ.property) (R f).val‖ ≤ C * ‖f‖) := by
   have hinv := exists_twoSidedInv_one_add K_tot hK_le
   have hR_right := right_inv_of_parametrix_and_neumann a ha_bdd Q_tot K_tot
     (Classical.choose hinv) hQK (Classical.choose_spec hinv).1
@@ -595,28 +600,28 @@ private lemma global_resolvent_at_mu_of_charts {d m M : ℕ} {p : ℝ≥0∞} [F
     (K : Fin M → Lp ℂ p (volume.restrict (Metric.ball (0 : Euc (d + 1)) 1)) →L[ℂ]
       Lp ℂ p (volume.restrict (Metric.ball (0 : Euc (d + 1)) 1)))
     (hQK : ∀ i f,
-      ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd (Q i f).1 +
-        ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp (Q i f).1 =
+      ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd (Q i f).val +
+        ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp (Q i f).val =
         mulCutoffLpL (unitBallOpen (d + 1)) p (hη i) (hη_cpt i) f + K i f)
     (hK_norm : ∀ i, ‖K i‖ ≤ C_K i / μ)
     (hap : ∀ u : dirichletDomainSubmodule volume (unitBallOpen (d + 1)) p m,
       ∑ γ ∈ (multiIndicesLe (d + 1) (2 * m)).attach,
-        μ ^ (2 * m - MultiIndex.degree γ.1) *
-          ‖weakMultiDeriv γ.1 (mem_multiIndicesLe.1 γ.2) u.1‖ ≤
-      C * ‖ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd u.1 +
-          ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.1‖) :
+        μ ^ (2 * m - MultiIndex.degree γ.val) *
+          ‖weakMultiDeriv γ.val (mem_multiIndicesLe.1 γ.property) u.val‖ ≤
+      C * ‖ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd u.val +
+          ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.val‖) :
     ∃ R : Lp ℂ p (volume.restrict (Metric.ball (0 : Euc (d + 1)) 1)) →L[ℂ]
         dirichletDomainSubmodule volume (unitBallOpen (d + 1)) p m,
       (∀ f,
-        ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd (R f).1 +
-          ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp (R f).1 = f) ∧
+        ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd (R f).val +
+          ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp (R f).val = f) ∧
       (∀ u : dirichletDomainSubmodule volume (unitBallOpen (d + 1)) p m,
-        R (ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd u.1 +
-          ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.1) = u) ∧
+        R (ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd u.val +
+          ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.val) = u) ∧
       (∀ f,
         ∑ γ ∈ (multiIndicesLe (d + 1) (2 * m)).attach,
-          μ ^ (2 * m - MultiIndex.degree γ.1) *
-            ‖weakMultiDeriv γ.1 (mem_multiIndicesLe.1 γ.2) (R f).1‖ ≤ C * ‖f‖) :=
+          μ ^ (2 * m - MultiIndex.degree γ.val) *
+            ‖weakMultiDeriv γ.val (mem_multiIndicesLe.1 γ.property) (R f).val‖ ≤ C * ‖f‖) :=
   let hsum_rem := sum_parametrix_eq_id_add_sum_rem a ha_bdd hη hη_cpt hsum hμ_pos hμ_K hCK_nn
     Q K hQK hK_norm
   global_resolvent_of_parametrix_pair a ha_bdd hμ_pos (∑ i : Fin M, Q i) (∑ i : Fin M, K i)
@@ -668,18 +673,18 @@ theorem unitBall_dirichlet_resolvent_with_apriori_of_halfSpace {d m : ℕ} (hm :
               (fun α _ ↦ by
                 split_ifs
                 · exact memLp_top_const (c α)
-                · exact memLp_top_const (0 : ℂ)) (R f).1 +
-              ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp (R f).1 = f) ∧
+                · exact memLp_top_const (0 : ℂ)) (R f).val +
+              ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp (R f).val = f) ∧
           (∀ u : dirichletDomainSubmodule volume (halfSpaceOpen d) p m,
             R (ellipticOpLpL (halfSpaceOpen d) p m
                 (fun α _ ↦ if MultiIndex.degree α = 2 * m then c α else 0)
                 (fun α _ ↦ by
                   split_ifs
                   · exact memLp_top_const (c α)
-                  · exact memLp_top_const (0 : ℂ)) u.1 +
-                ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.1) = u) ∧
+                  · exact memLp_top_const (0 : ℂ)) u.val +
+                ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.val) = u) ∧
           (∀ (α : MultiIndex (d + 1)) (hα : MultiIndex.degree α ≤ 2 * m) (f),
-            μ ^ (2 * m - MultiIndex.degree α) * ‖weakMultiDeriv α hα (R f).1‖ ≤ C * ‖f‖))
+            μ ^ (2 * m - MultiIndex.degree α) * ‖weakMultiDeriv α hα (R f).val‖ ≤ C * ‖f‖))
     (a : MultiIndex (d + 1) → EuclideanSpace ℝ (Fin (d + 1)) → ℂ)
     (ha_bdd : ∀ α : MultiIndex (d + 1), MultiIndex.degree α ≤ 2 * m →
       MemLp (a α) ⊤ (volume.restrict (Metric.ball (0 : EuclideanSpace ℝ (Fin (d + 1))) 1)))
@@ -690,27 +695,27 @@ theorem unitBall_dirichlet_resolvent_with_apriori_of_halfSpace {d m : ℕ} (hm :
       (∀ u : dirichletDomainSubmodule volume
           ⟨Metric.ball (0 : EuclideanSpace ℝ (Fin (d + 1))) 1, Metric.isOpen_ball⟩ p m,
         ∑ γ ∈ (multiIndicesLe (d + 1) (2 * m)).attach,
-          μ ^ (2 * m - MultiIndex.degree γ.1) *
-            ‖weakMultiDeriv γ.1 (mem_multiIndicesLe.1 γ.2) u.1‖ ≤
+          μ ^ (2 * m - MultiIndex.degree γ.val) *
+            ‖weakMultiDeriv γ.val (mem_multiIndicesLe.1 γ.property) u.val‖ ≤
         C * ‖ellipticOpLpL
               ⟨Metric.ball (0 : EuclideanSpace ℝ (Fin (d + 1))) 1, Metric.isOpen_ball⟩
-              p m a ha_bdd u.1 + ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.1‖) ∧
+              p m a ha_bdd u.val + ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.val‖) ∧
       ∃ R : Lp ℂ p (volume.restrict (Metric.ball (0 : EuclideanSpace ℝ (Fin (d + 1))) 1)) →L[ℂ]
           dirichletDomainSubmodule volume
             ⟨Metric.ball (0 : EuclideanSpace ℝ (Fin (d + 1))) 1, Metric.isOpen_ball⟩ p m,
         (∀ f,
           ellipticOpLpL
             ⟨Metric.ball (0 : EuclideanSpace ℝ (Fin (d + 1))) 1, Metric.isOpen_ball⟩
-            p m a ha_bdd (R f).1 + ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp (R f).1 = f) ∧
+            p m a ha_bdd (R f).val + ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp (R f).val = f) ∧
         (∀ u : dirichletDomainSubmodule volume
             ⟨Metric.ball (0 : EuclideanSpace ℝ (Fin (d + 1))) 1, Metric.isOpen_ball⟩ p m,
           R (ellipticOpLpL
               ⟨Metric.ball (0 : EuclideanSpace ℝ (Fin (d + 1))) 1, Metric.isOpen_ball⟩
-              p m a ha_bdd u.1 + ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.1) = u) ∧
+              p m a ha_bdd u.val + ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.val) = u) ∧
         (∀ f,
           ∑ γ ∈ (multiIndicesLe (d + 1) (2 * m)).attach,
-            μ ^ (2 * m - MultiIndex.degree γ.1) *
-              ‖weakMultiDeriv γ.1 (mem_multiIndicesLe.1 γ.2) (R f).1‖ ≤ C * ‖f‖) := by
+            μ ^ (2 * m - MultiIndex.degree γ.val) *
+              ‖weakMultiDeriv γ.val (mem_multiIndicesLe.1 γ.property) (R f).val‖ ≤ C * ‖f‖) := by
   have hcov_ex := exists_finite_unitBallChart_cover hm hp1 hp_top hHS a ha_bdd ha_cont hell
   let M : ℕ := Classical.choose hcov_ex
   have hW_ex := Classical.choose_spec hcov_ex
@@ -740,22 +745,22 @@ theorem unitBall_dirichlet_resolvent_with_apriori_of_halfSpace {d m : ℕ} (hm :
             (K : Lp ℂ p (volume.restrict (Metric.ball (0 : Euc (d + 1)) 1)) →L[ℂ]
               Lp ℂ p (volume.restrict (Metric.ball (0 : Euc (d + 1)) 1))),
             (∀ f,
-              ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd (Q f).1 +
-                ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp (Q f).1 =
+              ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd (Q f).val +
+                ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp (Q f).val =
                 mulCutoffLpL (unitBallOpen (d + 1)) p (hη i) (hη_cpt i) f + K f) ∧
             ‖K‖ ≤ C_K / μ) ∧
           (∀ u u_η : dirichletDomainSubmodule volume (unitBallOpen (d + 1)) p m,
-            (ComplexWkp.toLp u_η.1 : Euc (d + 1) → ℂ)
+            (ComplexWkp.toLp u_η.val : Euc (d + 1) → ℂ)
               =ᵐ[volume.restrict (Metric.ball (0 : Euc (d + 1)) 1)]
-              (fun x ↦ (η i x : ℂ) * ComplexWkp.toLp u.1 x) →
+              (fun x ↦ (η i x : ℂ) * ComplexWkp.toLp u.val x) →
             ∑ γ ∈ (multiIndicesLe (d + 1) (2 * m)).attach,
-              μ ^ (2 * m - MultiIndex.degree γ.1) *
-                ‖weakMultiDeriv γ.1 (mem_multiIndicesLe.1 γ.2) u_η.1‖ ≤
-            C₁ * ‖ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd u.1 +
-                ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.1‖ +
+              μ ^ (2 * m - MultiIndex.degree γ.val) *
+                ‖weakMultiDeriv γ.val (mem_multiIndicesLe.1 γ.property) u_η.val‖ ≤
+            C₁ * ‖ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd u.val +
+                ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.val‖ +
             (C₂ / μ) * ∑ γ ∈ (multiIndicesLe (d + 1) (2 * m)).attach,
-              μ ^ (2 * m - MultiIndex.degree γ.1) *
-                ‖weakMultiDeriv γ.1 (mem_multiIndicesLe.1 γ.2) u.1‖) :=
+              μ ^ (2 * m - MultiIndex.degree γ.val) *
+                ‖weakMultiDeriv γ.val (mem_multiIndicesLe.1 γ.property) u.val‖) :=
     fun i ↦ (hW_sp.1 i).2 (hη i) (hη_cpt i) (hχ i) (hχ_cpt i) (hηχ i) (hχW i)
   let μ₁ : Fin M → ℝ := fun i ↦ Classical.choose (hchart i)
   let C_K : Fin M → ℝ := fun i ↦ Classical.choose (Classical.choose_spec (hchart i))
@@ -771,22 +776,22 @@ theorem unitBall_dirichlet_resolvent_with_apriori_of_halfSpace {d m : ℕ} (hm :
           (K : Lp ℂ p (volume.restrict (Metric.ball (0 : Euc (d + 1)) 1)) →L[ℂ]
             Lp ℂ p (volume.restrict (Metric.ball (0 : Euc (d + 1)) 1))),
           (∀ f,
-            ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd (Q f).1 +
-              ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp (Q f).1 =
+            ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd (Q f).val +
+              ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp (Q f).val =
               mulCutoffLpL (unitBallOpen (d + 1)) p (hη i) (hη_cpt i) f + K f) ∧
           ‖K‖ ≤ C_K i / μ) ∧
         (∀ u u_η : dirichletDomainSubmodule volume (unitBallOpen (d + 1)) p m,
-          (ComplexWkp.toLp u_η.1 : Euc (d + 1) → ℂ)
+          (ComplexWkp.toLp u_η.val : Euc (d + 1) → ℂ)
             =ᵐ[volume.restrict (Metric.ball (0 : Euc (d + 1)) 1)]
-            (fun x ↦ (η i x : ℂ) * ComplexWkp.toLp u.1 x) →
+            (fun x ↦ (η i x : ℂ) * ComplexWkp.toLp u.val x) →
           ∑ γ ∈ (multiIndicesLe (d + 1) (2 * m)).attach,
-            μ ^ (2 * m - MultiIndex.degree γ.1) *
-              ‖weakMultiDeriv γ.1 (mem_multiIndicesLe.1 γ.2) u_η.1‖ ≤
-          C₁ i * ‖ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd u.1 +
-              ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.1‖ +
+            μ ^ (2 * m - MultiIndex.degree γ.val) *
+              ‖weakMultiDeriv γ.val (mem_multiIndicesLe.1 γ.property) u_η.val‖ ≤
+          C₁ i * ‖ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd u.val +
+              ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.val‖ +
           (C₂ i / μ) * ∑ γ ∈ (multiIndicesLe (d + 1) (2 * m)).attach,
-            μ ^ (2 * m - MultiIndex.degree γ.1) *
-              ‖weakMultiDeriv γ.1 (mem_multiIndicesLe.1 γ.2) u.1‖) :=
+            μ ^ (2 * m - MultiIndex.degree γ.val) *
+              ‖weakMultiDeriv γ.val (mem_multiIndicesLe.1 γ.property) u.val‖) :=
     fun i ↦ Classical.choose_spec (Classical.choose_spec (Classical.choose_spec
       (Classical.choose_spec (hchart i))))
   let μ_base : ℝ := 1 + ∑ i : Fin M, μ₁ i
@@ -812,10 +817,10 @@ theorem unitBall_dirichlet_resolvent_with_apriori_of_halfSpace {d m : ℕ} (hm :
   have hμ_CK : 2 * ∑ i : Fin M, C_K i ≤ μ := (le_max_right _ _).trans hμ
   have hap : ∀ u : dirichletDomainSubmodule volume (unitBallOpen (d + 1)) p m,
       ∑ γ ∈ (multiIndicesLe (d + 1) (2 * m)).attach,
-        μ ^ (2 * m - MultiIndex.degree γ.1) *
-          ‖weakMultiDeriv γ.1 (mem_multiIndicesLe.1 γ.2) u.1‖ ≤
-      C * ‖ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd u.1 +
-          ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.1‖ := fun u ↦
+        μ ^ (2 * m - MultiIndex.degree γ.val) *
+          ‖weakMultiDeriv γ.val (mem_multiIndicesLe.1 γ.property) u.val‖ ≤
+      C * ‖ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd u.val +
+          ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.val‖ := fun u ↦
     global_apriori_of_partition a ha_bdd T hT_sp.2 C₁ C₂ (fun i ↦ (hsp_i i).2.2.1)
       (fun i ↦ (hsp_i i).2.2.2.1) hμ_pos hμ_C2
       (fun i v ↦ ((hsp_i i).2.2.2.2 (hμ_ge_i i)).2 v (T i v) (hT_sp.1 i v)) u
@@ -825,8 +830,8 @@ theorem unitBall_dirichlet_resolvent_with_apriori_of_halfSpace {d m : ℕ} (hm :
         (Ki : Lp ℂ p (volume.restrict (Metric.ball (0 : Euc (d + 1)) 1)) →L[ℂ]
           Lp ℂ p (volume.restrict (Metric.ball (0 : Euc (d + 1)) 1))),
         (∀ f,
-          ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd (Qi f).1 +
-            ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp (Qi f).1 =
+          ellipticOpLpL (unitBallOpen (d + 1)) p m a ha_bdd (Qi f).val +
+            ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp (Qi f).val =
             mulCutoffLpL (unitBallOpen (d + 1)) p (hη i) (hη_cpt i) f + Ki f) ∧
         ‖Ki‖ ≤ C_K i / μ :=
     fun i ↦ ((hsp_i i).2.2.2.2 (hμ_ge_i i)).1
@@ -858,18 +863,18 @@ theorem unitBall_dirichlet_resolvent_of_halfSpace {d m : ℕ} (hm : 1 ≤ m)
               (fun α _ ↦ by
                 split_ifs
                 · exact memLp_top_const (c α)
-                · exact memLp_top_const (0 : ℂ)) (R f).1 +
-              ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp (R f).1 = f) ∧
+                · exact memLp_top_const (0 : ℂ)) (R f).val +
+              ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp (R f).val = f) ∧
           (∀ u : dirichletDomainSubmodule volume (halfSpaceOpen d) p m,
             R (ellipticOpLpL (halfSpaceOpen d) p m
                 (fun α _ ↦ if MultiIndex.degree α = 2 * m then c α else 0)
                 (fun α _ ↦ by
                   split_ifs
                   · exact memLp_top_const (c α)
-                  · exact memLp_top_const (0 : ℂ)) u.1 +
-                ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.1) = u) ∧
+                  · exact memLp_top_const (0 : ℂ)) u.val +
+                ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.val) = u) ∧
           (∀ (α : MultiIndex (d + 1)) (hα : MultiIndex.degree α ≤ 2 * m) (f),
-            μ ^ (2 * m - MultiIndex.degree α) * ‖weakMultiDeriv α hα (R f).1‖ ≤ C * ‖f‖))
+            μ ^ (2 * m - MultiIndex.degree α) * ‖weakMultiDeriv α hα (R f).val‖ ≤ C * ‖f‖))
     (a : MultiIndex (d + 1) → EuclideanSpace ℝ (Fin (d + 1)) → ℂ)
     (ha_bdd : ∀ α : MultiIndex (d + 1), MultiIndex.degree α ≤ 2 * m →
       MemLp (a α) ⊤ (volume.restrict (Metric.ball (0 : EuclideanSpace ℝ (Fin (d + 1))) 1)))
@@ -882,11 +887,11 @@ theorem unitBall_dirichlet_resolvent_of_halfSpace {d m : ℕ} (hm : 1 ≤ m)
             ⟨Metric.ball (0 : EuclideanSpace ℝ (Fin (d + 1))) 1, Metric.isOpen_ball⟩ p m,
         (∀ f : Lp ℂ p (volume.restrict (Metric.ball (0 : EuclideanSpace ℝ (Fin (d + 1))) 1)),
           ellipticOpLpL ⟨Metric.ball (0 : EuclideanSpace ℝ (Fin (d + 1))) 1, Metric.isOpen_ball⟩
-              p m a ha_bdd (R f).1 + (ζ : ℂ) • ComplexWkp.toLp (R f).1 = f) ∧
+              p m a ha_bdd (R f).val + (ζ : ℂ) • ComplexWkp.toLp (R f).val = f) ∧
         (∀ u : dirichletDomainSubmodule volume
             ⟨Metric.ball (0 : EuclideanSpace ℝ (Fin (d + 1))) 1, Metric.isOpen_ball⟩ p m,
           R (ellipticOpLpL ⟨Metric.ball (0 : EuclideanSpace ℝ (Fin (d + 1))) 1, Metric.isOpen_ball⟩
-              p m a ha_bdd u.1 + (ζ : ℂ) • ComplexWkp.toLp u.1) = u) := by
+              p m a ha_bdd u.val + (ζ : ℂ) • ComplexWkp.toLp u.val) = u) := by
   have hres := unitBall_dirichlet_resolvent_with_apriori_of_halfSpace hm hp1 hp_top hHS a ha_bdd
     ha_cont hell
   let μ₀ : ℝ := Classical.choose hres
@@ -918,18 +923,18 @@ theorem ball_dirichlet_resolvent_of_halfSpace {d m : ℕ} (hm : 1 ≤ m)
               (fun α _ ↦ by
                 split_ifs
                 · exact memLp_top_const (c α)
-                · exact memLp_top_const (0 : ℂ)) (R f).1 +
-              ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp (R f).1 = f) ∧
+                · exact memLp_top_const (0 : ℂ)) (R f).val +
+              ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp (R f).val = f) ∧
           (∀ u : dirichletDomainSubmodule volume (halfSpaceOpen d) p m,
             R (ellipticOpLpL (halfSpaceOpen d) p m
                 (fun α _ ↦ if MultiIndex.degree α = 2 * m then c α else 0)
                 (fun α _ ↦ by
                   split_ifs
                   · exact memLp_top_const (c α)
-                  · exact memLp_top_const (0 : ℂ)) u.1 +
-                ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.1) = u) ∧
+                  · exact memLp_top_const (0 : ℂ)) u.val +
+                ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.val) = u) ∧
           (∀ (α : MultiIndex (d + 1)) (hα : MultiIndex.degree α ≤ 2 * m) (f),
-            μ ^ (2 * m - MultiIndex.degree α) * ‖weakMultiDeriv α hα (R f).1‖ ≤ C * ‖f‖))
+            μ ^ (2 * m - MultiIndex.degree α) * ‖weakMultiDeriv α hα (R f).val‖ ≤ C * ‖f‖))
     (x₀ : EuclideanSpace ℝ (Fin (d + 1))) {r : ℝ} (hr : 0 < r)
     (a : MultiIndex (d + 1) → EuclideanSpace ℝ (Fin (d + 1)) → ℂ)
     (ha_bdd : ∀ α : MultiIndex (d + 1), MultiIndex.degree α ≤ 2 * m →
@@ -941,11 +946,11 @@ theorem ball_dirichlet_resolvent_of_halfSpace {d m : ℕ} (hm : 1 ≤ m)
       ∃ R : Lp ℂ p (volume.restrict (Metric.ball x₀ r)) →L[ℂ]
           dirichletDomainSubmodule volume ⟨Metric.ball x₀ r, Metric.isOpen_ball⟩ p m,
         (∀ f : Lp ℂ p (volume.restrict (Metric.ball x₀ r)),
-          ellipticOpLpL ⟨Metric.ball x₀ r, Metric.isOpen_ball⟩ p m a ha_bdd (R f).1 +
-            (ζ : ℂ) • ComplexWkp.toLp (R f).1 = f) ∧
+          ellipticOpLpL ⟨Metric.ball x₀ r, Metric.isOpen_ball⟩ p m a ha_bdd (R f).val +
+            (ζ : ℂ) • ComplexWkp.toLp (R f).val = f) ∧
         (∀ u : dirichletDomainSubmodule volume ⟨Metric.ball x₀ r, Metric.isOpen_ball⟩ p m,
-          R (ellipticOpLpL ⟨Metric.ball x₀ r, Metric.isOpen_ball⟩ p m a ha_bdd u.1 +
-            (ζ : ℂ) • ComplexWkp.toLp u.1) = u) :=
+          R (ellipticOpLpL ⟨Metric.ball x₀ r, Metric.isOpen_ball⟩ p m a ha_bdd u.val +
+            (ζ : ℂ) • ComplexWkp.toLp u.val) = u) :=
   browder_dirichlet_ball_resolvent_of_unitBall (Nat.succ_pos d) hm hp1 hp_top
     (fun a' ha_bdd' ha_cont' hell' ↦
       unitBall_dirichlet_resolvent_of_halfSpace hm hp1 hp_top hHS a' ha_bdd' ha_cont' hell')

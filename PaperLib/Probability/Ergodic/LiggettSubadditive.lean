@@ -8,7 +8,9 @@ module
 public import PaperLib.Probability.Ergodic.LiggettSubadditiveBase
 public import PaperLib.Probability.Ergodic.SublinearTracking
 
-import TauCeti.Probability.Ergodic.BernoulliShift
+import PaperLib.Probability.ExtendedExpectation.Basic
+import TauCeti.Probability.Ergodic.Bernoulli.Action
+import TauCeti.Probability.Ergodic.Bernoulli.Shift
 
 /-!
 # Liggett's Subadditive Ergodic Theorem: Fekete Limits, $L^1$ Regime, and Witnesses
@@ -73,6 +75,8 @@ standard Lean axioms:
   `doi:10.1515/9783110844641`.
 - O. Kallenberg, *Foundations of Modern Probability*, 3rd ed., Probab. Theory Stoch. Model. **99**,
   Springer, Cham, 2021, `doi:10.1007/978-3-030-61871-1`.
+* Lucas Leproult, Maria Eulália Vares, *Critical oriented percolation enhanced along random
+  supercritical horizontal lines*, arXiv:2610.18312 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -88,96 +92,19 @@ section FeketeAndIntegrableRegime
 
 variable {Ω : Type*} [MeasurableSpace Ω] {X : ℕ → ℕ → Ω → ℝ} {P : Measure Ω}
 
-private lemma liggettExtendedExpectation_eq_bot_of_ae_le {f g : Ω → ℝ}
-    (hle : ∀ᵐ ω ∂P, f ω ≤ g ω)
-    (hg_bot : ∫⁻ ω, ENNReal.ofReal (max (-g ω) 0) ∂P = ⊤) :
-    liggettExtendedExpectation f P = ⊥ := by
-  have hle_neg : ∀ᵐ ω ∂P, ENNReal.ofReal (max (-g ω) 0) ≤ ENNReal.ofReal (max (-f ω) 0) :=
-    hle.mono fun _ h ↦ ENNReal.ofReal_le_ofReal (max_le_max_right 0 (neg_le_neg h))
-  have hf_top : ∫⁻ ω, ENNReal.ofReal (max (-f ω) 0) ∂P = ⊤ :=
-    top_unique (hg_bot ▸ lintegral_mono_ae hle_neg)
-  rw [liggettExtendedExpectation_def, hf_top, EReal.coe_ennreal_top, sub_eq_add_neg,
-    EReal.neg_top, EReal.add_bot]
-
-private lemma liggettExtendedExpectation_eq_bot_of_ae_le_add {f g h : Ω → ℝ}
-    (hg_meas : Measurable g) (hh_meas : Measurable h)
-    (hle : ∀ᵐ ω ∂P, f ω ≤ g ω + h ω)
-    (hg_pos : Integrable (fun ω ↦ max (g ω) 0) P)
-    (hh_bot : ∫⁻ ω, ENNReal.ofReal (max (-h ω) 0) ∂P = ⊤) :
-    liggettExtendedExpectation f P = ⊥ := by
-  let gp : Ω → ℝ := fun ω ↦ max (g ω) 0
-  have hdom : ∀ᵐ ω ∂P, ENNReal.ofReal (max (-h ω) 0) ≤
-      ENNReal.ofReal (max (-(gp ω + h ω)) 0) + ENNReal.ofReal (gp ω) :=
-    Eventually.of_forall fun ω ↦ by
-      have hmax_le : max (-h ω) 0 ≤ max (-(gp ω + h ω)) 0 + gp ω := by
-        have ha := le_max_left (-(gp ω + h ω)) 0
-        have hb := le_max_right (-(gp ω + h ω)) 0
-        have hc : 0 ≤ gp ω := le_max_right (g ω) 0
-        exact max_le (by linarith) (by linarith)
-      exact (ENNReal.ofReal_le_ofReal hmax_le).trans ENNReal.ofReal_add_le
-  have hpos_lt : ∫⁻ ω, ENNReal.ofReal (gp ω) ∂P < ⊤ := by
-    rw [← ofReal_integral_eq_lintegral_ofReal hg_pos
-      (Eventually.of_forall fun _ ↦ le_max_right _ _)]
-    exact ENNReal.ofReal_lt_top
-  have hsum_top : ∫⁻ ω, ENNReal.ofReal (max (-(gp ω + h ω)) 0) ∂P = ⊤ := by
-    by_contra hnt
-    have hsum_meas : Measurable (fun ω ↦ ENNReal.ofReal (max (-(gp ω + h ω)) 0)) :=
-      (((hg_meas.max measurable_const).add hh_meas).neg.max measurable_const).ennreal_ofReal
-    have hfin := lintegral_add_left (μ := P) hsum_meas (fun ω ↦ ENNReal.ofReal (gp ω))
-    have hle_sum : ⊤ ≤ (∫⁻ ω, ENNReal.ofReal (max (-(gp ω + h ω)) 0) ∂P) +
-        ∫⁻ ω, ENNReal.ofReal (gp ω) ∂P := by
-      rw [← hfin, ← hh_bot]
-      exact lintegral_mono_ae hdom
-    exact absurd hle_sum (not_le_of_gt (ENNReal.add_lt_top.mpr ⟨Ne.lt_top hnt, hpos_lt⟩))
-  have hle_gp : ∀ᵐ ω ∂P, f ω ≤ gp ω + h ω :=
-    hle.mono fun ω hω ↦ hω.trans (add_le_add_left (le_max_left _ _) _)
-  exact liggettExtendedExpectation_eq_bot_of_ae_le hle_gp hsum_top
-
 private lemma liggettExtendedExpectation_subadditive
     (hX : IsLiggettSubadditiveArray X P) {m n : ℕ} (hm : 1 ≤ m) (hn : 1 ≤ n) :
     liggettExtendedExpectation (X 0 (m + n)) P ≤
       liggettExtendedExpectation (X 0 m) P + liggettExtendedExpectation (X 0 n) P := by
-  have hsub_ae := hX.ae_subadditive hm (n := m + n) (by omega)
-  by_cases hneg_m : ∫⁻ ω, ENNReal.ofReal (max (-X 0 m ω) 0) ∂P = ⊤
-  · have hbm : liggettExtendedExpectation (X 0 m) P = ⊥ := by
-      rw [liggettExtendedExpectation_def, hneg_m, EReal.coe_ennreal_top, sub_eq_add_neg,
-        EReal.neg_top, EReal.add_bot]
-    have hbot_mn : liggettExtendedExpectation (X 0 (m + n)) P = ⊥ :=
-      liggettExtendedExpectation_eq_bot_of_ae_le_add (hX.measurable (by omega : m < m + n))
-        (hX.measurable (by omega : 0 < m))
-        (hsub_ae.mono fun _ hω ↦ hω.trans_eq (add_comm _ _))
-        (hX.integrable_posPart_entry m hn).1 hneg_m
-    rw [hbot_mn, hbm, EReal.bot_add]
-  by_cases hneg_n : ∫⁻ ω, ENNReal.ofReal (max (-X 0 n ω) 0) ∂P = ⊤
-  · have hbn : liggettExtendedExpectation (X 0 n) P = ⊥ := by
-      rw [liggettExtendedExpectation_def, hneg_n, EReal.coe_ennreal_top, sub_eq_add_neg,
-        EReal.neg_top, EReal.add_bot]
-    have hneg_mn : ∫⁻ ω, ENNReal.ofReal (max (-X m (m + n) ω) 0) ∂P = ⊤ := by
-      let φ : ℝ → ℝ≥0∞ := fun x ↦ ENNReal.ofReal (max (-x) 0)
-      have hφ : Measurable φ := (measurable_id.neg.max measurable_const).ennreal_ofReal
-      change ∫⁻ ω, φ (X m (m + n) ω) ∂P = ⊤
-      rw [← lintegral_map hφ (hX.measurable (by omega)), (hX.identDistrib_entry m hn).map_eq,
-        lintegral_map hφ (hX.measurable (by omega))]
-      exact hneg_n
-    have hbot_mn : liggettExtendedExpectation (X 0 (m + n)) P = ⊥ :=
-      liggettExtendedExpectation_eq_bot_of_ae_le_add (hX.measurable (by omega : 0 < m))
-        (hX.measurable (by omega : m < m + n)) hsub_ae (hX.integrable_posPart_zero hm) hneg_mn
-    rw [hbot_mn, hbn, EReal.add_bot]
-  have hm_int := integrable_of_measurable_posPart_and_lintegral_negPart
-    (hX.measurable (by omega)) (hX.integrable_posPart_zero hm) hneg_m
-  have hn_int := integrable_of_measurable_posPart_and_lintegral_negPart
-    (hX.measurable (by omega)) (hX.integrable_posPart_zero hn) hneg_n
-  have hmn_shift_int : Integrable (X m (m + n)) P :=
-    (hX.identDistrib_entry m hn).integrable_iff.mpr hn_int
-  have hle := liggettExtendedExpectation_le_integral_of_ae_le
-    (hX.measurable (by omega : 0 < m + n)) (hX.integrable_posPart_zero (by omega))
-    (hm_int.add hmn_shift_int) hsub_ae
-  rw [liggettExtendedExpectation_eq_coe_integral hm_int,
-    liggettExtendedExpectation_eq_coe_integral hn_int, ← EReal.coe_add]
-  refine hle.trans_eq ?_
-  congr 1
-  change ∫ ω, (X 0 m ω + X m (m + n) ω) ∂P = (∫ ω, X 0 m ω ∂P) + ∫ ω, X 0 n ω ∂P
-  rw [integral_add hm_int hmn_shift_int, (hX.identDistrib_entry m hn).integral_eq]
+  rw [liggettExtendedExpectation_eq_extendedExpectation (hX.integrable_posPart_zero (by omega)),
+    liggettExtendedExpectation_eq_extendedExpectation (hX.integrable_posPart_zero hm),
+    liggettExtendedExpectation_eq_extendedExpectation (hX.integrable_posPart_zero hn),
+    ← (hX.identDistrib_entry m hn).extendedExpectation_eq]
+  exact extendedExpectation_le_add (hX.measurable (by omega)).aemeasurable
+    (hX.measurable (by omega)).aemeasurable
+    (lintegral_ofReal_lt_top_of_integrable_posPart (hX.integrable_posPart_zero hm))
+    (lintegral_ofReal_lt_top_of_integrable_posPart (hX.integrable_posPart_entry m hn).1)
+    (hX.ae_subadditive hm (by omega))
 
 private lemma liggettExtendedExpectation_mul_le (hX : IsLiggettSubadditiveArray X P)
     {k : ℕ} (hk : 1 ≤ k) {m : ℕ} (hm : 1 ≤ m) {a : ℝ}
@@ -589,16 +516,16 @@ private lemma coinFlipMeasure_shift_iterate_mp (m : ℕ) :
 
 private lemma iIndepFun_blocks_coinFlip (k : ℕ) (hk : 0 < k)
     {φ : (Fin k → Bool) → ℝ} (hφ_meas : Measurable φ) :
-    iIndepFun (fun j (ω : ℕ → Bool) ↦ φ (fun i : Fin k ↦ ω (j * k + i.1))) coinFlipMeasure := by
-  let g : ℕ → (ℕ → Bool) → (Fin k → Bool) := fun j ω i ↦ ω (j * k + i.1)
+    iIndepFun (fun j (ω : ℕ → Bool) ↦ φ (fun i : Fin k ↦ ω (j * k + i.val))) coinFlipMeasure := by
+  let g : ℕ → (ℕ → Bool) → (Fin k → Bool) := fun j ω i ↦ ω (j * k + i.val)
   have hg_meas : ∀ j, Measurable (g j) := fun j ↦
-    Measurable.of_eval fun i ↦ measurable_pi_apply (j * k + i.1)
+    Measurable.of_eval fun i ↦ measurable_pi_apply (j * k + i.val)
   let e : (ℕ × Fin k) ≃ ℕ :=
-    ⟨fun p ↦ p.1 * k + p.2.1, fun n ↦ ⟨n / k, ⟨n % k, Nat.mod_lt n hk⟩⟩,
+    ⟨fun p ↦ p.1 * k + p.2.val, fun n ↦ ⟨n / k, ⟨n % k, Nat.mod_lt n hk⟩⟩,
       fun ⟨j, i⟩ ↦ by
         ext <;> dsimp
-        · rw [add_comm, Nat.add_mul_div_right _ _ hk, Nat.div_eq_of_lt i.2, zero_add]
-        · rw [add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt i.2],
+        · rw [add_comm, Nat.add_mul_div_right _ _ hk, Nat.div_eq_of_lt i.isLt, zero_add]
+        · rw [add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt i.isLt],
       fun n ↦ by dsimp; rw [Nat.div_add_mod']⟩
   let μ : Measure (ℕ → Fin k → Bool) :=
     Measure.infinitePi (fun _ : ℕ ↦ Measure.infinitePi (fun _ : Fin k ↦ uniformBoolMeasure))
@@ -638,7 +565,7 @@ private lemma iIndepFun_blocks_coinFlip (k : ℕ) (hk : 0 < k)
         Measure.infinitePi (fun _ : Fin k ↦ uniformBoolMeasure) := fun j ↦ by
       rw [coinFlipMeasure_def, Measure.map_infinitePi_infinitePi_of_inj]
       intro a b hab
-      have hidx : j * k + a.1 = j * k + b.1 := hab
+      have hidx : j * k + a.val = j * k + b.val := hab
       exact Fin.ext (by omega)
     rw [show (fun j ↦ coinFlipMeasure.map (g j)) =
         fun _ ↦ Measure.infinitePi (fun _ : Fin k ↦ uniformBoolMeasure) from funext hmap_j]
@@ -686,7 +613,7 @@ theorem isLiggettSubadditiveArray_liggettStrictWitnessArray :
           measurable_const measurable_const).add measurable_const
     have hblocks := iIndepFun_blocks_coinFlip k hk hφ
     have heq : (fun j (ω : ℕ → Bool) ↦ liggettStrictWitnessArray (j * k) ((j + 1) * k) ω) =
-        fun j ω ↦ φ (fun i : Fin k ↦ ω (j * k + i.1)) := by
+        fun j ω ↦ φ (fun i : Fin k ↦ ω (j * k + i.val)) := by
       ext j ω
       have hlt : j * k < (j + 1) * k := by rw [Nat.succ_mul]; exact Nat.lt_add_of_pos_right hk
       simp only [liggettStrictWitnessArray_def, hlt, ↓reduceIte, φ]
@@ -699,8 +626,8 @@ theorem isLiggettSubadditiveArray_liggettStrictWitnessArray :
         · intro ⟨hlo, hhi⟩; rw [Nat.succ_mul] at hhi; exact ⟨n - j * k, by omega, by omega⟩
         · rintro ⟨r, hr, rfl⟩; rw [Nat.succ_mul]; omega
       rw [hIco_eq, Finset.sum_image (fun a _ b _ hab ↦ by omega)]
-      refine (Finset.sum_bij (fun (i : Fin k) _ ↦ i.1)
-        (fun i _ ↦ Finset.mem_range.mpr i.2) (fun _ _ _ _ h ↦ Fin.ext h)
+      refine (Finset.sum_bij (fun (i : Fin k) _ ↦ i.val)
+        (fun i _ ↦ Finset.mem_range.mpr i.isLt) (fun _ _ _ _ h ↦ Fin.ext h)
         (fun r hr ↦ ⟨⟨r, Finset.mem_range.mp hr⟩, Finset.mem_univ _, rfl⟩)
         (fun _ _ ↦ rfl)).symm
     rwa [heq]

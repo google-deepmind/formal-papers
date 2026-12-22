@@ -52,6 +52,11 @@ Solymosi's `2n`-vertex bipartite induced-matching bound, and sharpness witnesses
   `SimpleGraph.not_exists_inducedMatching_bound_zero_density`,
   `SimpleGraph.isInducedMatching_partition_four`,
   `SimpleGraph.not_exists_cover_two_isInducedMatching_completeBipartite_fin_two`
+
+## References
+
+* Jozsef Solymosi, *Wickets in 3-uniform Hypergraphs*, arXiv:2305.01193 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -32,6 +32,12 @@ axioms.
 * `QuantumCode.fiveQubitCode`, `QuantumCode.fiveQubitLogicalMatrix`: the `[[5, 1, 3]]`
   five-qubit perfect stabilizer code with verified rank `4`, `1` logical qubit, logical matrix,
   and minimum distance `3`.
+
+## References
+
+* Ching-Feng Kung, Kao-Yueh Kuo, Ching-Yi Lai, *Efficient Approximate Degenerate Ordered
+  Statistics Decoding for Quantum Codes via Reliable Subset Reduction*, arXiv:2412.21118 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -335,10 +341,11 @@ theorem ofCSSCode_rank (Q : TauCeti.CSSCode (ZMod 2) ι ρX ρZ) :
     (ofCSSCode Q).checkMatrix.rank = Q.checkX.rank + Q.checkZ.rank := by
   let e : (ofCSSCode Q).stabilizerSpace ≃ₗ[ZMod 2] (Q.stabX × Q.stabZ) :=
     { toFun := fun v ↦
-        (⟨v.1 ∘ Sum.inl, ((ofCSSCode_mem_stabilizerSpace_iff Q).mp v.2).1⟩,
-         ⟨v.1 ∘ Sum.inr, ((ofCSSCode_mem_stabilizerSpace_iff Q).mp v.2).2⟩)
+        (⟨v.val ∘ Sum.inl, ((ofCSSCode_mem_stabilizerSpace_iff Q).mp v.property).1⟩,
+         ⟨v.val ∘ Sum.inr, ((ofCSSCode_mem_stabilizerSpace_iff Q).mp v.property).2⟩)
       invFun := fun p ↦
-        ⟨Sum.elim p.1.1 p.2.1, (ofCSSCode_mem_stabilizerSpace_iff Q).mpr ⟨p.1.2, p.2.2⟩⟩
+        ⟨Sum.elim p.1.val p.2.val,
+            (ofCSSCode_mem_stabilizerSpace_iff Q).mpr ⟨p.1.property, p.2.property⟩⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       left_inv := fun v ↦ Subtype.ext (by funext x; cases x <;> rfl)
@@ -505,7 +512,7 @@ theorem exists_isLogicalMatrix (Q : StabilizerCode ι ρ) :
     intro v hv
     have hmem : (⟨v, hv⟩ : Q.normalizerSpace) ∈ S' ⊔ W' := by rw [hW'.sup_eq_top]; trivial
     rcases Submodule.mem_sup.mp hmem with ⟨s, hs, w, hw, hsw⟩
-    have hv_eq : s.1 + w.1 = v := congrArg Subtype.val hsw
+    have hv_eq : s.val + w.val = v := congrArg Subtype.val hsw
     rw [← hv_eq]
     exact Submodule.add_mem_sup hs ⟨w, hw, rfl⟩
   have hdimW : Module.finrank (ZMod 2) W = 2 * Q.logicalQubits := by
@@ -634,7 +641,7 @@ variable {n : ℕ}
 noncomputable def codeSpace (S : PauliStabilizerGroup n) :
     Submodule ℂ (QuantumInformation.QubitSpace n) where
   carrier := {ψ | ∀ g ∈ S.subgroup,
-    Matrix.toEuclideanLin (g.1 : Matrix (Fin n → Bool) (Fin n → Bool) ℂ) ψ = ψ}
+    Matrix.toEuclideanLin (g.val : Matrix (Fin n → Bool) (Fin n → Bool) ℂ) ψ = ψ}
   add_mem' {ψ₁ ψ₂} h₁ h₂ g hg := by rw [map_add, h₁ g hg, h₂ g hg]
   zero_mem' g _ := map_zero _
   smul_mem' c {ψ} hψ g hg := by rw [map_smul, hψ g hg]
@@ -644,7 +651,7 @@ noncomputable def codeSpace (S : PauliStabilizerGroup n) :
 theorem mem_codeSpace_iff (S : PauliStabilizerGroup n) {ψ : QuantumInformation.QubitSpace n} :
     ψ ∈ S.codeSpace ↔
       ∀ g ∈ S.subgroup,
-        Matrix.toEuclideanLin (g.1 : Matrix (Fin n → Bool) (Fin n → Bool) ℂ) ψ = ψ :=
+        Matrix.toEuclideanLin (g.val : Matrix (Fin n → Bool) (Fin n → Bool) ℂ) ψ = ψ :=
   Iff.rfl
 
 private lemma odd_phase_not_mem (S : PauliStabilizerGroup n) {k : ZMod 4}
@@ -693,11 +700,11 @@ theorem degenerate_action_eq_on_codeSpace (S : PauliStabilizerGroup n)
     (e : ↥(QuantumInformation.pauliQubitGroup n))
     {g : ↥(QuantumInformation.pauliQubitGroup n)} (hg : g ∈ S.subgroup)
     {ψ : QuantumInformation.QubitSpace n} (hψ : ψ ∈ S.codeSpace) :
-    Matrix.toEuclideanLin ((e * g).1 : Matrix (Fin n → Bool) (Fin n → Bool) ℂ) ψ =
-      Matrix.toEuclideanLin (e.1 : Matrix (Fin n → Bool) (Fin n → Bool) ℂ) ψ := by
-  have hmul : ((e * g).1 : Matrix (Fin n → Bool) (Fin n → Bool) ℂ) =
-      (e.1 : Matrix (Fin n → Bool) (Fin n → Bool) ℂ) *
-        (g.1 : Matrix (Fin n → Bool) (Fin n → Bool) ℂ) := rfl
+    Matrix.toEuclideanLin ((e * g).val : Matrix (Fin n → Bool) (Fin n → Bool) ℂ) ψ =
+      Matrix.toEuclideanLin (e.val : Matrix (Fin n → Bool) (Fin n → Bool) ℂ) ψ := by
+  have hmul : ((e * g).val : Matrix (Fin n → Bool) (Fin n → Bool) ℂ) =
+      (e.val : Matrix (Fin n → Bool) (Fin n → Bool) ℂ) *
+        (g.val : Matrix (Fin n → Bool) (Fin n → Bool) ℂ) := rfl
   rw [hmul, toEuclideanLin_mul_apply, (S.mem_codeSpace_iff.mp hψ) g hg]
 
 /-- The binary symplectic subspace `pauliToBinary '' S.subgroup` associated with `S`. -/
@@ -777,7 +784,7 @@ end PauliStabilizer
 
 section FiveQubitCode
 
-private lemma rank_eq_card_of_vecMul_eq_zero {m : ℕ} {α : Type*} [Fintype α]
+private lemma rank_eq_card_of_vecMul_eq_zero {m : ℕ} {α : Type*} [Finite α]
     (M : Matrix (Fin m) α (ZMod 2)) (h : ∀ a : Fin m → ZMod 2, a ᵥ* M = 0 → a = 0) :
     M.rank = m := by
   have hli : LinearIndependent (ZMod 2) M.row := by

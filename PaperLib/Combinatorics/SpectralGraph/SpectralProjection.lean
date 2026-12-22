@@ -53,6 +53,12 @@ the real matrix of its orthogonal projection `Submodule.starProjection`.
   `SimpleGraph.spectralProj_pathGraph_three_zero`,
   `SimpleGraph.zero_notMem_eigenvalueSupport_pathGraph_three_one`,
   `SimpleGraph.zero_mem_eigenvalueSupport_pathGraph_three_zero`.
+
+## References
+
+* Alessio Franci, Anastasia Bizyaeva, Shinkyu Park, Naomi Ehrich Leonard, *Analysis and control
+  of agreement and disagreement opinion cascades*, arXiv:2103.12223 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

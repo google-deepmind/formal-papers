@@ -461,14 +461,14 @@ private lemma isPrefixFree_concat {A B : Set (List Bool)}
 
 private lemma tsum_concat_two_inv_pow {A B : Set (List Bool)}
     (hA : InformationTheory.IsPrefixFree A) :
-    (∑' w : {w : List Bool | ∃ u ∈ A, ∃ v ∈ B, w = u ++ v}, (2 : ℝ≥0∞)⁻¹ ^ w.1.length) =
-      (∑' u : A, (2 : ℝ≥0∞)⁻¹ ^ u.1.length) * (∑' v : B, (2 : ℝ≥0∞)⁻¹ ^ v.1.length) := by
+    (∑' w : {w : List Bool | ∃ u ∈ A, ∃ v ∈ B, w = u ++ v}, (2 : ℝ≥0∞)⁻¹ ^ w.val.length) =
+      (∑' u : A, (2 : ℝ≥0∞)⁻¹ ^ u.val.length) * (∑' v : B, (2 : ℝ≥0∞)⁻¹ ^ v.val.length) := by
   let C : Set (List Bool) := {w : List Bool | ∃ u ∈ A, ∃ v ∈ B, w = u ++ v}
   let e : A × B ≃ C :=
-    { toFun := fun p ↦ ⟨p.1.1 ++ p.2.1, p.1.1, p.1.2, p.2.1, p.2.2, rfl⟩
+    { toFun := fun p ↦ ⟨p.1.val ++ p.2.val, p.1.val, p.1.property, p.2.val, p.2.property, rfl⟩
       invFun := fun w ↦
-        let hu := Classical.choose w.2
-        let hrest := Classical.choose_spec w.2
+        let hu := Classical.choose w.property
+        let hrest := Classical.choose_spec w.property
         let hv := Classical.choose hrest.2
         ⟨⟨hu, hrest.1⟩, ⟨hv, (Classical.choose_spec hrest.2).1⟩⟩
       left_inv := fun ⟨⟨u, hu⟩, ⟨v, hv⟩⟩ ↦ by
@@ -525,7 +525,7 @@ private lemma isLowForMartinLofRandom_of_exists_ceOpenSet_cover {X : ℕ → Boo
     ext Y
     simp only [Set.mem_iUnion, exists_prop, S, Set.mem_ofPred_eq, D]
     exact ⟨fun ⟨v, ⟨s, hv⟩, hY⟩ ↦ ⟨s, v, hv, hY⟩, fun ⟨s, v, hv, hY⟩ ↦ ⟨v, ⟨s, hv⟩, hY⟩⟩
-  have hSmeas : (∑' v : S, (2 : ℝ≥0∞)⁻¹ ^ v.1.length) = fairCoinMeasure V := by
+  have hSmeas : (∑' v : S, (2 : ℝ≥0∞)⁻¹ ^ v.val.length) = fairCoinMeasure V := by
     rw [← hSV, fairCoinMeasure_biUnion_of_isPrefixFree hSpf]
   let S_pow : ℕ → Set (List Bool) := fun n ↦ {w : List Bool | ∃ s : ℕ, w ∈ concatListPow D n s}
   have hS_pow_zero : S_pow 0 = {[]} := by
@@ -570,7 +570,7 @@ private lemma isLowForMartinLofRandom_of_exists_ceOpenSet_cover {X : ℕ → Boo
     rw [fairCoinMeasure_biUnion_of_isPrefixFree (hS_pow_pf n)]
     induction n with
     | zero =>
-      have hEq : (∑' w : S_pow 0, (2 : ℝ≥0∞)⁻¹ ^ w.1.length) = 1 := by
+      have hEq : (∑' w : S_pow 0, (2 : ℝ≥0∞)⁻¹ ^ w.val.length) = 1 := by
         have hsub : S_pow 0 = {[]} := hS_pow_zero
         let he : Unit ≃ S_pow 0 :=
           { toFun := fun _ ↦ ⟨[], hsub ▸ Set.mem_singleton []⟩
@@ -600,7 +600,7 @@ private lemma isLowForMartinLofRandom_of_exists_ceOpenSet_cover {X : ℕ → Boo
           (Primrec.snd.comp Primrec.fst)
       exact ComputablePred.rePred_exists hpred.computablePred
     · rw [hS_pow_meas (k * m), pow_mul]
-      exact pow_le_pow_left' hk.le m
+      exact pow_le_pow_left hk.le m
   refine isLowForMartinLofRandom_iff_forall_imp.mpr fun R hR ↦ ?_
   by_contra hnot
   have hmem_pow : ∀ n : ℕ, R ∈ ⋃ w ∈ S_pow n, PiNat.wordCylinder w := by
@@ -786,30 +786,32 @@ private lemma exists_ceOpenSet_maximal {V : Set (ℕ → Bool)} (hV : IsCEOpenSe
     have hMEq : M = ⋃ u ∈ Smin, PiNat.wordCylinder u :=
       (biUnion_minimalPrefixes_wordCylinder S).symm
     have hdisj : Pairwise fun u₁ u₂ : Smin ↦
-        Disjoint (V ∩ PiNat.wordCylinder u₁.1) (V ∩ PiNat.wordCylinder u₂.1) := by
+        Disjoint (V ∩ PiNat.wordCylinder u₁.val) (V ∩ PiNat.wordCylinder u₂.val) := by
       intro u₁ u₂ hne
-      have hd : Disjoint (PiNat.wordCylinder u₁.1) (PiNat.wordCylinder u₂.1) :=
+      have hd : Disjoint (PiNat.wordCylinder u₁.val) (PiNat.wordCylinder u₂.val) :=
         PiNat.disjoint_wordCylinder_iff.mpr fun h ↦
           h.elim
             (fun h1 ↦
-              hne (Subtype.ext (isPrefixFree_minimalPrefixes S u₁.1 u₁.2 u₂.1 u₂.2 h1)))
+              hne (Subtype.ext (isPrefixFree_minimalPrefixes S u₁.val u₁.property u₂.val
+                  u₂.property h1)))
             (fun h2 ↦
-              hne (Subtype.ext (isPrefixFree_minimalPrefixes S u₂.1 u₂.2 u₁.1 u₁.2 h2)).symm)
+              hne (Subtype.ext (isPrefixFree_minimalPrefixes S u₂.val u₂.property u₁.val
+                  u₁.property h2)).symm)
       exact hd.mono Set.inter_subset_right Set.inter_subset_right
     have hpmul : (p : ℝ≥0∞) * fairCoinMeasure M ≤ (q : ℝ≥0∞) * fairCoinMeasure V := by
       rw [hMEq, fairCoinMeasure_biUnion_of_isPrefixFree (isPrefixFree_minimalPrefixes S),
         ← ENNReal.tsum_mul_left]
-      calc ∑' u : Smin, (p : ℝ≥0∞) * (2 : ℝ≥0∞)⁻¹ ^ u.1.length
-          ≤ ∑' u : Smin, (q : ℝ≥0∞) * fairCoinMeasure (V ∩ PiNat.wordCylinder u.1) := by
+      calc ∑' u : Smin, (p : ℝ≥0∞) * (2 : ℝ≥0∞)⁻¹ ^ u.val.length
+          ≤ ∑' u : Smin, (q : ℝ≥0∞) * fairCoinMeasure (V ∩ PiNat.wordCylinder u.val) := by
             refine tsum_le_tsum fun u ↦ ?_
             rw [← fairCoinMeasure_wordCylinder]
-            exact le_of_lt (minimalPrefixes_subset S u.2)
-        _ = (q : ℝ≥0∞) * ∑' u : Smin, fairCoinMeasure (V ∩ PiNat.wordCylinder u.1) :=
+            exact le_of_lt (minimalPrefixes_subset S u.property)
+        _ = (q : ℝ≥0∞) * ∑' u : Smin, fairCoinMeasure (V ∩ PiNat.wordCylinder u.val) :=
             ENNReal.tsum_mul_left
-        _ = (q : ℝ≥0∞) * fairCoinMeasure (⋃ u : Smin, V ∩ PiNat.wordCylinder u.1) := by
+        _ = (q : ℝ≥0∞) * fairCoinMeasure (⋃ u : Smin, V ∩ PiNat.wordCylinder u.val) := by
             have : Countable Smin := Smin.to_countable
             rw [MeasureTheory.measure_iUnion hdisj
-              (fun u ↦ hV.measurableSet.inter (PiNat.measurableSet_wordCylinder u.1))]
+              (fun u ↦ hV.measurableSet.inter (PiNat.measurableSet_wordCylinder u.val))]
         _ ≤ (q : ℝ≥0∞) * fairCoinMeasure V := by
             gcongr
             exact Set.iUnion_subset fun _ ↦ Set.inter_subset_left
@@ -942,29 +944,29 @@ private lemma exists_ceOpenSet_cover_of_isLowForMartinLofRandom {X : ℕ → Boo
   let seq : ℕ → State := Nat.rec
     ⟨[], by simpa using hUmeas⟩
     fun n st ↦
-      let h := hstep n st.1 st.2
+      let h := hstep n st.val st.property
       ⟨Classical.choose h, (Classical.choose_spec h).2.2.2⟩
-  have hseq_pref : ∀ n : ℕ, (seq n).1 <+: (seq (n + 1)).1 := fun n ↦
-    (Classical.choose_spec (hstep n (seq n).1 (seq n).2)).1
-  have hseq_len_lt : ∀ n : ℕ, (seq n).1.length < (seq (n + 1)).1.length := fun n ↦
-    (Classical.choose_spec (hstep n (seq n).1 (seq n).2)).2.1
-  have hseq_sub : ∀ n : ℕ, PiNat.wordCylinder (seq (n + 1)).1 ⊆ universalOracleMLTest X (n + 1) :=
-    fun n ↦ (Classical.choose_spec (hstep n (seq n).1 (seq n).2)).2.2.1
-  have hseq_le : ∀ n : ℕ, n ≤ (seq n).1.length := by
+  have hseq_pref : ∀ n : ℕ, (seq n).val <+: (seq (n + 1)).val := fun n ↦
+    (Classical.choose_spec (hstep n (seq n).val (seq n).property)).1
+  have hseq_len_lt : ∀ n : ℕ, (seq n).val.length < (seq (n + 1)).val.length := fun n ↦
+    (Classical.choose_spec (hstep n (seq n).val (seq n).property)).2.1
+  have hseq_sub : ∀ n : ℕ, PiNat.wordCylinder (seq (n + 1)).val ⊆ universalOracleMLTest X (n + 1) :=
+    fun n ↦ (Classical.choose_spec (hstep n (seq n).val (seq n).property)).2.2.1
+  have hseq_le : ∀ n : ℕ, n ≤ (seq n).val.length := by
     intro n
     induction n with
     | zero => exact Nat.zero_le _
     | succ n ih => exact Nat.succ_le_of_lt (ih.trans_lt (hseq_len_lt n))
-  have hseq_pref_le : ∀ {m n : ℕ}, m ≤ n → (seq m).1 <+: (seq n).1 := by
+  have hseq_pref_le : ∀ {m n : ℕ}, m ≤ n → (seq m).val <+: (seq n).val := by
     intro m n hle
     induction hle with
     | refl => exact List.prefix_refl _
     | @step k _ ih => exact ih.trans (hseq_pref k)
-  let R : ℕ → Bool := fun k ↦ (seq (k + 1)).1[k]'(by have := hseq_le (k + 1); omega)
-  have hR_mem : ∀ n : ℕ, R ∈ PiNat.wordCylinder (seq n).1 := by
+  let R : ℕ → Bool := fun k ↦ (seq (k + 1)).val[k]'(by have := hseq_le (k + 1); omega)
+  have hR_mem : ∀ n : ℕ, R ∈ PiNat.wordCylinder (seq n).val := by
     intro n
     refine PiNat.mem_wordCylinder_iff.mpr fun i hi ↦ ?_
-    change (seq (i + 1)).1[i]'_ = (seq n).1[i]'hi
+    change (seq (i + 1)).val[i]'_ = (seq n).val[i]'hi
     by_cases hle : i + 1 ≤ n
     · exact (hseq_pref_le hle).getElem _
     · have hn : n ≤ i + 1 := Nat.le_of_not_ge hle
@@ -972,15 +974,15 @@ private lemma exists_ceOpenSet_cover_of_isLowForMartinLofRandom {X : ℕ → Boo
   have hR_not_U : R ∉ U := by
     intro hRU
     obtain ⟨m, hm⟩ := exists_prefixWord_wordCylinder_subset hUce.isOpen hRU
-    have hpref : prefixWord R m <+: (seq m).1 := by
-      have hEq : prefixWord R (seq m).1.length = (seq m).1 :=
+    have hpref : prefixWord R m <+: (seq m).val := by
+      have hEq : prefixWord R (seq m).val.length = (seq m).val :=
         mem_wordCylinder_iff_prefixWord.mp (hR_mem m)
       rw [← hEq, ← take_prefixWord R (hseq_le m)]
-      exact List.take_prefix m (prefixWord R (seq m).1.length)
-    have hsubU : PiNat.wordCylinder (seq m).1 ⊆ U := hpref.wordCylinder_subset.trans hm
-    have hinter : U ∩ PiNat.wordCylinder (seq m).1 = PiNat.wordCylinder (seq m).1 :=
+      exact List.take_prefix m (prefixWord R (seq m).val.length)
+    have hsubU : PiNat.wordCylinder (seq m).val ⊆ U := hpref.wordCylinder_subset.trans hm
+    have hinter : U ∩ PiNat.wordCylinder (seq m).val = PiNat.wordCylinder (seq m).val :=
       Set.inter_eq_right.mpr hsubU
-    exact lt_irrefl _ (hinter ▸ (seq m).2)
+    exact lt_irrefl _ (hinter ▸ (seq m).property)
   have hR_mlr : IsMartinLofRandom R := by
     rw [isMartinLofRandom_iff_not_mem_universalMLTest]
     exact fun hmem ↦ hR_not_U (Set.mem_iInter.mp hmem 2)
@@ -995,7 +997,7 @@ private lemma exists_ceOpenSet_cover_of_isLowForMartinLofRandom {X : ℕ → Boo
         hRel.preimage ((Primrec.succ.comp Primrec.fst).pair Primrec.snd).computableIn,
         fun m ↦ hEq (m + 1)⟩
     · exact ((isOracleMartinLofTest_universalOracleMLTest X).measure_le (m + 1)).trans
-        (pow_le_pow_right_of_le_one' (by norm_num) (Nat.le_succ m))
+        (pow_le_pow_right_of_le_one (by norm_num) (Nat.le_succ m))
   exact isOracleMartinLofRandom_iff.mp hR_oracle_mlr T hT
     (Set.mem_iInter.mpr fun m ↦ hseq_sub m (hR_mem (m + 1)))
 

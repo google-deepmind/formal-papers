@@ -1,10 +1,9 @@
 module
 
 public import PaperLib.AlgebraicTopology.SingularHomology.WedgeSum
+public import TauCeti.AlgebraicTopology.Cohomology.HomotopyInvariance
 public import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient.Field
 public import TauCeti.AlgebraicTopology.Singular.Sphere
-
-import TauCeti.AlgebraicTopology.Cohomology.HomotopyInvariance
 
 /-!
 # Singular Homology and Cohomology of Bouquets of Spheres and Circle-Bouquet Wedges
@@ -47,7 +46,6 @@ and `ContinuousMap.HomotopyEquiv` cohomology transfer lemmas.
   `TopCat.singularCohomologyDimCircleWedgeSphereBouquetEquiv`,
   `TopCat.singularCohomologyOneCircleWedgeSphereBouquetOneEquiv`.
 - Homotopy-invariance transfer:
-  `ContinuousMap.HomotopyEquiv.singularCohomologyIsoBouquetCohomology`,
   `ContinuousMap.HomotopyEquiv.singularCohomologyLinearEquiv`,
   `ContinuousMap.HomotopyEquiv.finite_singularCohomology_iff`,
   `ContinuousMap.HomotopyEquiv.finrank_singularCohomology_eq`,
@@ -55,6 +53,12 @@ and `ContinuousMap.HomotopyEquiv` cohomology transfer lemmas.
 - Rational witnesses: `TopCat.finrank_singularCohomology_sphereBouquet_two_two_rat`,
   `TopCat.finrank_singularCohomology_circleWedgeSphereBouquet_two_two_rat`,
   `TopCat.finrank_singularCohomology_sphereBouquet_one_zero_rat_ne_one`.
+
+## References
+
+* Dmitry Kerner, Rodrigo Mendes, *Fast vanishing cycles on perturbations of complex
+  weighted-homogeneous complete intersection germs*, arXiv:2311.13423 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -77,46 +81,17 @@ variable {X Y : Type w} [TopologicalSpace X] [TopologicalSpace Y]
   {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C]
   (R : C) (k : Type*) [Ring k] [Linear k C] (M : C)
 
-/-- **Homotopy equivalence isomorphism on singular cohomology.** A homotopy equivalence
-`e : X ≃ₕ Y` induces a canonical isomorphism `H^q(Y; R, M) ≅ H^q(X; R, M)` in `ModuleCat k` in
-every degree `q : ℕ`, with forward map `e^*` and inverse `(e⁻¹)^*`. -/
-def singularCohomologyIsoBouquetCohomology (q : ℕ) :
-    (TopCat.of Y).singularCohomology R k M q ≅ (TopCat.of X).singularCohomology R k M q where
-  hom := TopCat.singularCohomologyMap (R := R) (k := k) (M := M) (TopCat.ofHom e.toFun) q
-  inv := TopCat.singularCohomologyMap (R := R) (k := k) (M := M) (TopCat.ofHom e.invFun) q
-  hom_inv_id := by
-    rw [← TopCat.singularCohomologyMap_comp, ← TopCat.singularCohomologyMap_id]
-    exact TopCat.Homotopy.congr_singularCohomologyMap e.right_inv.some R k M q
-  inv_hom_id := by
-    rw [← TopCat.singularCohomologyMap_comp, ← TopCat.singularCohomologyMap_id]
-    exact TopCat.Homotopy.congr_singularCohomologyMap e.left_inv.some R k M q
-
-/-- The forward morphism of `singularCohomologyIsoBouquetCohomology` is pullback along `e.toFun`. -/
-@[simp, grind =]
-theorem singularCohomologyIso_hom_bouquet_cohomology (q : ℕ) :
-    (e.singularCohomologyIsoBouquetCohomology R k M q).hom =
-      TopCat.singularCohomologyMap (R := R) (k := k) (M := M) (TopCat.ofHom e.toFun) q :=
-  (rfl)
-
-/-- The inverse morphism of `singularCohomologyIsoBouquetCohomology` is pullback along
-`e.invFun`. -/
-@[simp, grind =]
-theorem singularCohomologyIso_inv_bouquet_cohomology (q : ℕ) :
-    (e.singularCohomologyIsoBouquetCohomology R k M q).inv =
-      TopCat.singularCohomologyMap (R := R) (k := k) (M := M) (TopCat.ofHom e.invFun) q :=
-  (rfl)
-
 /-- **Linear equivalence on singular cohomology induced by a homotopy equivalence.** A homotopy
 equivalence `e : X ≃ₕ Y` induces a `k`-linear equivalence `H^q(Y; R, M) ≃ₗ[k] H^q(X; R, M)` in
 every degree `q : ℕ`. -/
 def singularCohomologyLinearEquiv (q : ℕ) :
     (TopCat.of Y).singularCohomology R k M q ≃ₗ[k] (TopCat.of X).singularCohomology R k M q :=
-  (e.singularCohomologyIsoBouquetCohomology R k M q).toLinearEquiv
+  (e.singularCohomologyIso R k M q).toLinearEquiv
 
 /-- Explicit definition of `singularCohomologyLinearEquiv`. -/
 theorem singularCohomologyLinearEquiv_def (q : ℕ) :
     e.singularCohomologyLinearEquiv R k M q =
-      (e.singularCohomologyIsoBouquetCohomology R k M q).toLinearEquiv :=
+      (e.singularCohomologyIso R k M q).toLinearEquiv :=
   (rfl)
 
 /-- Forward evaluation of `singularCohomologyLinearEquiv` is pullback along `e.toFun`. -/
@@ -124,16 +99,16 @@ theorem singularCohomologyLinearEquiv_def (q : ℕ) :
 theorem singularCohomologyLinearEquiv_apply (q : ℕ)
     (α : (TopCat.of Y).singularCohomology R k M q) :
     e.singularCohomologyLinearEquiv R k M q α =
-      TopCat.singularCohomologyMap (R := R) (k := k) (M := M) (TopCat.ofHom e.toFun) q α :=
-  (rfl)
+      TopCat.singularCohomologyMap (R := R) (k := k) (M := M) (TopCat.ofHom e.toFun) q α := by
+  simp [singularCohomologyLinearEquiv]
 
 /-- Inverse evaluation of `singularCohomologyLinearEquiv` is pullback along `e.invFun`. -/
 @[simp, grind =]
 theorem singularCohomologyLinearEquiv_symm_apply (q : ℕ)
     (β : (TopCat.of X).singularCohomology R k M q) :
     (e.singularCohomologyLinearEquiv R k M q).symm β =
-      TopCat.singularCohomologyMap (R := R) (k := k) (M := M) (TopCat.ofHom e.invFun) q β :=
-  (rfl)
+      TopCat.singularCohomologyMap (R := R) (k := k) (M := M) (TopCat.ofHom e.invFun) q β := by
+  simp [singularCohomologyLinearEquiv]
 
 include e in
 /-- Homotopy equivalence preserves `Module.Finite` on singular cohomology in every degree `q`. -/
@@ -154,8 +129,8 @@ include e in
 theorem isZero_singularCohomology_iff (q : ℕ) :
     IsZero ((TopCat.of X).singularCohomology R k M q) ↔
       IsZero ((TopCat.of Y).singularCohomology R k M q) :=
-  ⟨fun h ↦ h.of_iso (e.singularCohomologyIsoBouquetCohomology R k M q),
-    fun h ↦ h.of_iso (e.singularCohomologyIsoBouquetCohomology R k M q).symm⟩
+  ⟨fun h ↦ h.of_iso (e.singularCohomologyIso R k M q),
+    fun h ↦ h.of_iso (e.singularCohomologyIso R k M q).symm⟩
 
 end SingularCohomologyTransfer
 
@@ -240,8 +215,8 @@ private lemma normalize_smul_add_smul_ne_neg {E : Type*} [NormedAddCommGroup E]
   have hscale : ‖v‖ • (-b) = v := by rw [← hvb]; exact NormedSpace.norm_smul_normalize v
   have heq : (‖v‖ + (t : ℝ)) • (-b) = (1 - (t : ℝ)) • x := by
     rw [add_smul, hscale]; simp only [v, smul_neg]; abel
-  have hleft : 0 < ‖v‖ + (t : ℝ) := add_pos_of_pos_of_nonneg hvpos t.2.1
-  have hright : 0 ≤ 1 - (t : ℝ) := sub_nonneg.2 t.2.2
+  have hleft : 0 < ‖v‖ + (t : ℝ) := add_pos_of_pos_of_nonneg hvpos t.property.1
+  have hright : 0 ≤ 1 - (t : ℝ) := sub_nonneg.2 t.property.2
   have hcoeff : ‖v‖ + (t : ℝ) = 1 - (t : ℝ) := by
     simpa [norm_smul, norm_neg, hb, hx, Real.norm_eq_abs, abs_of_pos hleft, abs_of_nonneg hright]
       using congrArg norm heq
@@ -259,27 +234,29 @@ theorem nonempty_homotopyRel_sphereBasepointNbhd (d : ℕ) :
       {⟨sphereBasepoint.{w} d, sphereBasepoint_mem_sphereBasepointNbhd.{w} d⟩}) := by
   let E := EuclideanSpace ℝ (Fin (d + 1))
   let b : Metric.sphere (0 : E) 1 := (sphereBasepoint.{w} d).down
-  have hb : ‖(b : E)‖ = 1 := mem_sphere_zero_iff_norm.1 b.2
-  let inc : sphereBasepointNbhd.{w} d → E := fun y ↦ (y.1.down : E)
+  have hb : ‖(b : E)‖ = 1 := mem_sphere_zero_iff_norm.1 b.property
+  let inc : sphereBasepointNbhd.{w} d → E := fun y ↦ (y.val.down : E)
   have hinc_cont : Continuous inc :=
-    continuous_subtype_val.comp (continuous_uliftDown.comp continuous_subtype_val)
+    continuous_subtypeVal.comp (continuous_uliftDown.comp continuous_subtypeVal)
   have hne_neg : ∀ y : sphereBasepointNbhd.{w} d, inc y ≠ -(b : E) := fun y h ↦
-    y.2 (ULift.ext (Subtype.ext h))
+    y.property (ULift.ext (Subtype.ext h))
   let raw : I × sphereBasepointNbhd.{w} d → E :=
     fun z ↦ (1 - (z.1 : ℝ)) • inc z.2 + (z.1 : ℝ) • (b : E)
   have hseg : ∀ z, raw z ≠ 0 := fun ⟨t, y⟩ ↦
-    smul_add_smul_ne_zero_of_ne_neg (mem_sphere_zero_iff_norm.1 y.1.down.2) hb (hne_neg y) (t : ℝ)
+    smul_add_smul_ne_zero_of_ne_neg (mem_sphere_zero_iff_norm.1 y.val.down.property) hb
+        (hne_neg y) (t : ℝ)
   have hraw_cont : Continuous raw :=
-    ((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).smul
+    ((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).smul
       (hinc_cont.comp continuous_snd)).add
-      ((continuous_subtype_val.comp continuous_fst).smul continuous_const)
+      ((continuous_subtypeVal.comp continuous_fst).smul continuous_const)
   let G := TauCeti.normalizeToSphere raw hraw_cont hseg
   have hG_mem : ∀ z, (ULift.up (G z) : TopCat.sphere.{w} d) ∈ sphereBasepointNbhd.{w} d := by
     rintro ⟨t, y⟩ h
     have hval : (G (t, y) : E) = -(b : E) :=
       congrArg (fun s : TopCat.sphere.{w} d ↦ (s.down : E)) h
     rw [TauCeti.coe_normalizeToSphere_apply] at hval
-    exact normalize_smul_add_smul_ne_neg (mem_sphere_zero_iff_norm.1 y.1.down.2) hb (hne_neg y) t
+    exact normalize_smul_add_smul_ne_neg (mem_sphere_zero_iff_norm.1 y.val.down.property) hb
+        (hne_neg y) t
       hval
   refine ⟨{
     toFun := fun z ↦ ⟨ULift.up (G z), hG_mem z⟩
@@ -288,7 +265,8 @@ theorem nonempty_homotopyRel_sphereBasepointNbhd (d : ℕ) :
       apply Subtype.ext ∘ ULift.ext ∘ Subtype.ext
       simp only [ContinuousMap.id_apply, G, TauCeti.coe_normalizeToSphere_apply, raw,
         Set.Icc.coe_zero, sub_zero, one_smul, zero_smul, add_zero]
-      exact NormedSpace.normalize_eq_self_of_norm_eq_one (mem_sphere_zero_iff_norm.1 y.1.down.2)
+      exact NormedSpace.normalize_eq_self_of_norm_eq_one
+          (mem_sphere_zero_iff_norm.1 y.val.down.property)
     map_one_left := fun y ↦ by
       apply Subtype.ext ∘ ULift.ext ∘ Subtype.ext
       simp only [ContinuousMap.const_apply, G, TauCeti.coe_normalizeToSphere_apply, raw,
@@ -379,17 +357,19 @@ private def directSumSphereHomologyEquivFinsupp {J : Type w} (dim : J → ℕ) (
   let invFunLin := Finsupp.lsum K fun j : {i : J // dim i = q} ↦
     (DirectSum.lof K J
       (fun i ↦ (TauCeti.reducedSingularHomologyFunctor (ModuleCat.of K K) q).obj
-        (TopCat.sphere.{w} (dim i))) j.1).comp (eDim j.1 j.2).symm.toLinearMap
+        (TopCat.sphere.{w} (dim i))) j.val).comp (eDim j.val j.property).symm.toLinearMap
   refine LinearEquiv.ofLinearMap toFunLin invFunLin ?_ ?_
   · apply Finsupp.lhom_ext'; intro j; apply LinearMap.ext; intro c
     simp only [LinearMap.comp_apply, LinearMap.id_apply, toFunLin, invFunLin,
       Finsupp.lsum_apply, Finsupp.sum_single_index, map_zero, DirectSum.toModule_lof,
-      dite_eq_left, j.2, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply, Finsupp.lsingle_apply]
+      dite_eq_left, j.property, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
+          Finsupp.lsingle_apply]
   · apply DirectSum.linearMap_ext; intro i; apply LinearMap.ext; intro x
     by_cases h : dim i = q
     · simp only [LinearMap.comp_apply, LinearMap.id_apply, toFunLin, invFunLin,
         DirectSum.toModule_lof, dite_eq_left, h, Finsupp.lsingle_apply, Finsupp.lsum_apply,
-        Finsupp.sum_single_index, map_zero, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
+        Finsupp.sum_single_index, map_zero, LinearEquiv.coe_toLinearMap,
+            LinearEquiv.symm_apply_apply]
     · have hsub : Subsingleton
           ((TauCeti.reducedSingularHomologyFunctor (ModuleCat.of K K) q).obj
             (TopCat.sphere.{w} (dim i))) :=
@@ -404,7 +384,6 @@ def reducedSingularHomologySphereWedgeLinearEquiv {J : Type w} (dim : J → ℕ)
     (TauCeti.reducedSingularHomologyFunctor (ModuleCat.of K K) q).obj (sphereWedge dim) ≃ₗ[K]
       ({i : J // dim i = q} →₀ K) := by
   classical
-  have hAB4 : AB4OfSize.{w} (ModuleCat.{w} K) := TauCeti.moduleCat_ab4OfSize K
   exact ((reducedSingularHomologySphereWedgeIso (ModuleCat.of K K) dim q ≪≫
     ModuleCat.coprodIsoDirectSum _).toLinearEquiv).trans
     (directSumSphereHomologyEquivFinsupp (K := K) dim q)

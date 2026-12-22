@@ -90,7 +90,7 @@ private lemma ae_extFrontier_bd {n : ℕ} {α : ℝ≥0} {Ω : Set (Rn n)} (μ :
     rw [extFrontierFun_of_mem _ hy]; exact abs_apply_le μ ⟨y, hy⟩⟩
 
 private lemma exists_closest_frontier {n : ℕ} {α : ℝ≥0} {Ω : Set (Rn n)} (hΩ : Ck1 α Ω)
-    (x : Rn n) : ∃ z₀ : frontier Ω, ∀ y ∈ frontier Ω, ‖x - z₀.1‖ ≤ ‖x - y‖ := by
+    (x : Rn n) : ∃ z₀ : frontier Ω, ∀ y ∈ frontier Ω, ‖x - z₀.val‖ ≤ ‖x - y‖ := by
   have hcpt :=
     hΩ.isBounded.isCompact_closure.of_isClosed_subset isClosed_frontier frontier_subset_closure
   have hne : (frontier Ω).Nonempty := by
@@ -163,38 +163,39 @@ private lemma slGradFun_tendsto {U : Set (Rn n)} (hn : 3 ≤ n) (hα₀ : 0 < (�
     (hα₁ : (α : ℝ) < 1) (hΩ : Ck1 α Ω) (cSide : ℝ)
     (hU_side : (U ⊆ Ω ∧ cSide = 1) ∨ (U ⊆ (closure Ω)ᶜ ∧ cSide = 0)) (μ : HS α Ω)
     (z : closure U) :
-    Tendsto (slGradFun hn hα₀ hα₁ hΩ cSide μ) (𝓝[U] z.1)
-      (𝓝 (slGradFun hn hα₀ hα₁ hΩ cSide μ z.1)) := by
+    Tendsto (slGradFun hn hα₀ hα₁ hΩ cSide μ) (𝓝[U] z.val)
+      (𝓝 (slGradFun hn hα₀ hα₁ hΩ cSide μ z.val)) := by
   obtain ⟨hU_fr, hsub_cl⟩ := mem_closure_sdiff_frontier_side hΩ cSide hU_side
-  by_cases hz : z.1 ∈ frontier Ω
+  by_cases hz : z.val ∈ frontier Ω
   · obtain ⟨C₁, _, hstep1⟩ := exists_norm_fderiv_singleLayerPotential_sub_gradLim_le hn hα₀ hα₁ hΩ
     obtain ⟨C₂, _, hstep2⟩ := exists_norm_singleLayerGradLim_sub_le hn hα₀ hα₁ hΩ
     let K_lim := C₁ + (|cSide| + 1) * C₂ * (2 : ℝ) ^ (α : ℝ)
     rw [slGradFun_mem hn hα₀ hα₁ hΩ cSide μ hz, tendsto_iff_norm_sub_tendsto_zero]
-    have hbd : ∀ᶠ x in 𝓝[U] z.1, ‖slGradFun hn hα₀ hα₁ hΩ cSide μ x -
-        singleLayerGradLim hn hα₀ hα₁ hΩ cSide μ ⟨z.1, hz⟩‖ ≤
-          K_lim * ‖μ‖ * ‖x - z.1‖ ^ (α : ℝ) := by
+    have hbd : ∀ᶠ x in 𝓝[U] z.val, ‖slGradFun hn hα₀ hα₁ hΩ cSide μ x -
+        singleLayerGradLim hn hα₀ hα₁ hΩ cSide μ ⟨z.val, hz⟩‖ ≤
+          K_lim * ‖μ‖ * ‖x - z.val‖ ^ (α : ℝ) := by
       filter_upwards [self_mem_nhdsWithin] with x hxU
       have hxfr := hU_fr x hxU; rw [slGradFun_notMem hn hα₀ hα₁ hΩ cSide μ hxfr]
       obtain ⟨z_x, hz_x⟩ := exists_closest_frontier hΩ x
-      have hzz : ‖z_x.1 - z.1‖ ≤ 2 * ‖x - z.1‖ := by
-        have := tri_nrm z_x.1 x z.1; rw [norm_sub_rev z_x.1 x] at this; linarith [hz_x z.1 hz]
-      have hp1 := Real.rpow_le_rpow (norm_nonneg _) (hz_x z.1 hz) α.coe_nonneg
+      have hzz : ‖z_x.val - z.val‖ ≤ 2 * ‖x - z.val‖ := by
+        have := tri_nrm z_x.val x z.val; rw [norm_sub_rev z_x.val x] at this; linarith [hz_x z.val
+            hz]
+      have hp1 := Real.rpow_le_rpow (norm_nonneg _) (hz_x z.val hz) α.coe_nonneg
       have hp2 := (Real.rpow_le_rpow (norm_nonneg _) hzz α.coe_nonneg).trans_eq
         (Real.mul_rpow two_pos.le (norm_nonneg _))
       exact ((tri_nrm _ (singleLayerGradLim hn hα₀ hα₁ hΩ cSide μ z_x) _).trans (add_le_add
         ((hstep1 cSide μ (hsub_cl x ⟨subset_closure hxU, hxfr⟩) z_x hz_x).trans
-          (mul_le_mul_of_nonneg_left hp1 (by positivity))) ((hstep2 cSide μ z_x ⟨z.1, hz⟩).trans
+          (mul_le_mul_of_nonneg_left hp1 (by positivity))) ((hstep2 cSide μ z_x ⟨z.val, hz⟩).trans
             (mul_le_mul_of_nonneg_left hp2 (by positivity))))).trans_eq
         (by dsimp only [K_lim]; ring)
-    have hc : ContinuousAt (fun x : Rn n ↦ K_lim * ‖μ‖ * ‖x - z.1‖ ^ (α : ℝ)) z.1 :=
+    have hc : ContinuousAt (fun x : Rn n ↦ K_lim * ‖μ‖ * ‖x - z.val‖ ^ (α : ℝ)) z.val :=
       continuousAt_const.mul ((continuousAt_id.sub continuousAt_const).norm.rpow_const
         (Or.inr hα₀.le))
     exact squeeze_zero' (Eventually.of_forall fun _ ↦ norm_nonneg _) hbd
       (by simpa [Real.zero_rpow hα₀.ne'] using hc.tendsto.mono_left nhdsWithin_le_nhds)
   · have hcont :=
-      (harmonicOnNhd_singleLayerPotential hn hΩ μ z.1 hz).1.continuousAt_fderiv (by norm_num)
-    have hev : slGradFun hn hα₀ hα₁ hΩ cSide μ =ᶠ[𝓝 z.1]
+      (harmonicOnNhd_singleLayerPotential hn hΩ μ z.val hz).1.continuousAt_fderiv (by norm_num)
+    have hev : slGradFun hn hα₀ hα₁ hΩ cSide μ =ᶠ[𝓝 z.val]
         fderiv ℝ (singleLayerPotential Ω (extFrontierFun Ω fun w ↦ μ w)) :=
       Eventually.mono (isClosed_frontier.isOpen_compl.mem_nhds hz) fun y hy ↦
         slGradFun_notMem hn hα₀ hα₁ hΩ cSide μ hy
@@ -204,9 +205,9 @@ private lemma slGradFun_sup_and_holder {U : Set (Rn n)} (hn : 3 ≤ n) (hα₀ :
     (hα₁ : (α : ℝ) < 1) (hΩ : Ck1 α Ω) (hU_bdd : Bornology.IsBounded U) (cSide : ℝ)
     (hU_side : (U ⊆ Ω ∧ cSide = 1) ∨ (U ⊆ (closure Ω)ᶜ ∧ cSide = 0)) :
     ∃ C_g C_U : ℝ, 0 < C_g ∧ 0 < C_U ∧
-      (∀ μ (z : closure U), ‖slGradFun hn hα₀ hα₁ hΩ cSide μ z.1‖ ≤ C_g * ‖μ‖) ∧
+      (∀ μ (z : closure U), ‖slGradFun hn hα₀ hα₁ hΩ cSide μ z.val‖ ≤ C_g * ‖μ‖) ∧
       (∀ μ (z₁ z₂ : closure U),
-        ‖slGradFun hn hα₀ hα₁ hΩ cSide μ z₁.1 - slGradFun hn hα₀ hα₁ hΩ cSide μ z₂.1‖ ≤
+        ‖slGradFun hn hα₀ hα₁ hΩ cSide μ z₁.val - slGradFun hn hα₀ hα₁ hΩ cSide μ z₂.val‖ ≤
           C_U * ‖μ‖ * dist z₁ z₂ ^ (α : ℝ)) := by
   obtain ⟨R₀, _, hU_ball⟩ := exists_ball_containing_closure hU_bdd
   obtain ⟨R_Ω, _, hΩ_ball⟩ := exists_ball_containing_closure hΩ.isBounded
@@ -216,22 +217,22 @@ private lemma slGradFun_sup_and_holder {U : Set (Rn n)} (hn : 3 ≤ n) (hα₀ :
   obtain ⟨hU_fr, hsub_cl⟩ := mem_closure_sdiff_frontier_side hΩ cSide hU_side
   let C_g := C₁ * (R₀ + R_Ω) ^ (α : ℝ) + (|cSide| + C_lim); let C_U := (|cSide| + 1) * C_fH
   refine ⟨C_g, C_U, by positivity, by positivity, fun μ z ↦ ?_, fun μ z₁ z₂ ↦ ?_⟩
-  · by_cases hz : z.1 ∈ frontier Ω
-    · rw [slGradFun_mem hn hα₀ hα₁ hΩ cSide μ hz]; exact (hgrad_lim_bd cSide μ ⟨z.1, hz⟩).trans
+  · by_cases hz : z.val ∈ frontier Ω
+    · rw [slGradFun_mem hn hα₀ hα₁ hΩ cSide μ hz]; exact (hgrad_lim_bd cSide μ ⟨z.val, hz⟩).trans
         (mul_le_mul_of_nonneg_right (le_add_of_nonneg_left (by positivity)) (norm_nonneg μ))
     · rw [slGradFun_notMem hn hα₀ hα₁ hΩ cSide μ hz]
-      obtain ⟨z₀, hz₀⟩ := exists_closest_frontier hΩ z.1
-      have hsub : ‖z.1 - z₀.1‖ ≤ R₀ + R_Ω := (norm_sub_le _ _).trans (by
-        linarith [mem_ball_zero_iff.mp (hU_ball z.2),
-          mem_ball_zero_iff.mp (hΩ_ball (frontier_subset_closure z₀.2))])
-      have h1 := (hstep1 cSide μ (hsub_cl z.1 ⟨z.2, hz⟩) z₀ hz₀).trans
+      obtain ⟨z₀, hz₀⟩ := exists_closest_frontier hΩ z.val
+      have hsub : ‖z.val - z₀.val‖ ≤ R₀ + R_Ω := (norm_sub_le _ _).trans (by
+        linarith [mem_ball_zero_iff.mp (hU_ball z.property),
+          mem_ball_zero_iff.mp (hΩ_ball (frontier_subset_closure z₀.property))])
+      have h1 := (hstep1 cSide μ (hsub_cl z.val ⟨z.property, hz⟩) z₀ hz₀).trans
         (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (norm_nonneg _) hsub α.coe_nonneg)
           (by positivity))
       exact ((norm_le_norm_sub_add (fderiv ℝ (singleLayerPotential Ω
-        (extFrontierFun Ω fun w ↦ μ w)) z.1) (singleLayerGradLim hn hα₀ hα₁ hΩ cSide μ z₀)).trans
+        (extFrontierFun Ω fun w ↦ μ w)) z.val) (singleLayerGradLim hn hα₀ hα₁ hΩ cSide μ z₀)).trans
         (add_le_add h1 (hgrad_lim_bd cSide μ z₀))).trans_eq (by dsimp only [C_g]; ring)
-  · obtain ⟨s₁, hs₁U, hs₁_lim⟩ := mem_closure_iff_seq_limit.mp z₁.2
-    obtain ⟨s₂, hs₂U, hs₂_lim⟩ := mem_closure_iff_seq_limit.mp z₂.2
+  · obtain ⟨s₁, hs₁U, hs₁_lim⟩ := mem_closure_iff_seq_limit.mp z₁.property
+    obtain ⟨s₂, hs₂U, hs₂_lim⟩ := mem_closure_iff_seq_limit.mp z₂.property
     have h1 := (slGradFun_tendsto hn hα₀ hα₁ hΩ cSide hU_side μ z₁).comp
       (tendsto_nhdsWithin_iff.mpr ⟨hs₁_lim, Eventually.of_forall hs₁U⟩)
     have h2 := (slGradFun_tendsto hn hα₀ hα₁ hΩ cSide hU_side μ z₂).comp
@@ -249,50 +250,52 @@ private lemma exists_sl_harmonicClosureC1Holder (hn : 3 ≤ n) (hα₀ : 0 < (α
     (hΩ : Ck1 α Ω) {U : Set (Rn n)} (hU_open : IsOpen U) (hU_bdd : Bornology.IsBounded U)
     (cSide : ℝ) (hU_side : (U ⊆ Ω ∧ cSide = 1) ∨ (U ⊆ (closure Ω)ᶜ ∧ cSide = 0)) :
     ∃ L : HS α Ω →L[ℝ] HarmonicClosureC1Holder α U,
-      ∀ μ (z : closure U), L μ z = singleLayerPotential Ω (extFrontierFun Ω fun w ↦ μ w) z.1 := by
+      ∀ μ (z : closure U), L μ z = singleLayerPotential Ω (extFrontierFun Ω fun w ↦ μ w) z.val := by
   obtain ⟨R₀, hR₀, hU_ball⟩ := exists_ball_containing_closure hU_bdd
   obtain ⟨C₀, hC₀, hval_bd⟩ := exists_singleLayerPotential_holderOnWith_closedBall hn hα₀ hα₁ hΩ hR₀
   obtain ⟨C_g, C_U, hC_g, hC_U, hgrad_sup, hgrad_hol⟩ :=
     slGradFun_sup_and_holder hn hα₀ hα₁ hΩ hU_bdd cSide hU_side
   let hU_fr := (mem_closure_sdiff_frontier_side hΩ cSide hU_side).1
   have hval_sup (μ : HS α Ω) (z : closure U) :
-      ‖singleLayerPotential Ω (extFrontierFun Ω fun w ↦ μ w) z.1‖ ≤ C₀ * ‖μ‖ := by
-    rw [Real.norm_eq_abs]; exact (hval_bd _ (ae_extFrontier_bd μ).1 (ae_extFrontier_bd μ).2).1 z.1
-      (ball_subset_closedBall (hU_ball z.2))
+      ‖singleLayerPotential Ω (extFrontierFun Ω fun w ↦ μ w) z.val‖ ≤ C₀ * ‖μ‖ := by
+    rw [Real.norm_eq_abs]; exact (hval_bd _ (ae_extFrontier_bd μ).1 (ae_extFrontier_bd μ).2).1 z.val
+      (ball_subset_closedBall (hU_ball z.property))
   have hval_hol (μ : HS α Ω) (z₁ z₂ : closure U) :
-      ‖singleLayerPotential Ω (extFrontierFun Ω fun w ↦ μ w) z₁.1 -
-        singleLayerPotential Ω (extFrontierFun Ω fun w ↦ μ w) z₂.1‖ ≤
+      ‖singleLayerPotential Ω (extFrontierFun Ω fun w ↦ μ w) z₁.val -
+        singleLayerPotential Ω (extFrontierFun Ω fun w ↦ μ w) z₂.val‖ ≤
         C₀ * ‖μ‖ * dist z₁ z₂ ^ (α : ℝ) := by
     rw [Real.norm_eq_abs, Subtype.dist_eq, dist_eq_norm]; exact (hval_bd _ (ae_extFrontier_bd μ).1
-      (ae_extFrontier_bd μ).2).2 z₁.1 (ball_subset_closedBall (hU_ball z₁.2)) z₂.1
-      (ball_subset_closedBall (hU_ball z₂.2))
+      (ae_extFrontier_bd μ).2).2 z₁.val (ball_subset_closedBall (hU_ball z₁.property)) z₂.val
+      (ball_subset_closedBall (hU_ball z₂.property))
   let valP (μ : HS α Ω) := mkHolder hα₀
-    (fun z : closure U ↦ singleLayerPotential Ω (extFrontierFun Ω fun w ↦ μ w) z.1)
+    (fun z : closure U ↦ singleLayerPotential Ω (extFrontierFun Ω fun w ↦ μ w) z.val)
     (mul_nonneg hC₀.le (norm_nonneg μ)) (mul_nonneg hC₀.le (norm_nonneg μ))
     (hval_sup μ) (hval_hol μ)
-  let gradP (μ : HS α Ω) := mkHolder hα₀ (fun z : closure U ↦ slGradFun hn hα₀ hα₁ hΩ cSide μ z.1)
+  let gradP (μ : HS α Ω) := mkHolder hα₀ (fun z : closure U ↦ slGradFun hn hα₀ hα₁ hΩ cSide μ z.val)
     (mul_nonneg hC_g.le (norm_nonneg μ)) (mul_nonneg hC_U.le (norm_nonneg μ)) (hgrad_sup μ)
     (hgrad_hol μ)
   let u₀ (μ : HS α Ω) := ClosureC1Holder.mkOfHolder
-    (singleLayerPotential Ω (extFrontierFun Ω fun w ↦ μ w)) (valP μ).1 (gradP μ).1 (valP μ).2.1
+    (singleLayerPotential Ω (extFrontierFun Ω fun w ↦ μ w)) (valP μ).val (gradP μ).val
+        (valP μ).property.1
     (fun x hx ↦ by
       have hxU : x ∈ U := hU_open.interior_eq ▸ hx
-      rw [(gradP μ).2.1, slGradFun_notMem hn hα₀ hα₁ hΩ cSide μ (hU_fr x hxU)]
+      rw [(gradP μ).property.1, slGradFun_notMem hn hα₀ hα₁ hΩ cSide μ (hU_fr x hxU)]
       exact ((harmonicOnNhd_singleLayerPotential hn hΩ μ x (hU_fr x hxU)).1.differentiableAt
-        (by norm_num)).hasFDerivAt) (fun z hz ↦ False.elim (hz (hU_open.interior_eq.symm ▸ z.2)))
+        (by norm_num)).hasFDerivAt) (fun z hz ↦ False.elim (hz
+            (hU_open.interior_eq.symm ▸ z.property)))
   have hu₀_harm : ∀ μ, HarmonicOnNhd (u₀ μ).extZero (interior U) := fun μ x hx ↦ by
     have hxU : x ∈ U := hU_open.interior_eq ▸ hx
     have hev : (u₀ μ).extZero =ᶠ[𝓝 x] singleLayerPotential Ω (extFrontierFun Ω fun w ↦ μ w) := by
       filter_upwards [hU_open.mem_nhds hxU] with y hy
       rw [(u₀ μ).extZero_of_mem (subset_closure hy), ← ClosureC1Holder.valHolder_apply,
-        ClosureC1Holder.valHolder_mkOfHolder, (valP μ).2.1]
+        ClosureC1Holder.valHolder_mkOfHolder, (valP μ).property.1]
     exact (harmonicAt_congr_nhds hev).mpr
       (harmonicOnNhd_singleLayerPotential hn hΩ μ x (hU_fr x hxU))
   let mkU (μ : HS α Ω) := HarmonicClosureC1Holder.mkOfHarmonic (u₀ μ) (hu₀_harm μ)
   have hmkU_apply : ∀ μ (z : closure U),
-      mkU μ z = singleLayerPotential Ω (extFrontierFun Ω fun w ↦ μ w) z.1 := fun μ z ↦ by
+      mkU μ z = singleLayerPotential Ω (extFrontierFun Ω fun w ↦ μ w) z.val := fun μ z ↦ by
     rw [HarmonicClosureC1Holder.mkOfHarmonic_apply, ← ClosureC1Holder.valHolder_apply,
-      ClosureC1Holder.valHolder_mkOfHolder, (valP μ).2.1]
+      ClosureC1Holder.valHolder_mkOfHolder, (valP μ).property.1]
   refine ⟨LinearMap.mkContinuous
     { toFun := mkU
       map_add' := fun μ₁ μ₂ ↦ HarmonicClosureC1Holder.ext fun z ↦ by
@@ -301,8 +304,8 @@ private lemma exists_sl_harmonicClosureC1Holder (hn : 3 ≤ n) (hα₀ : 0 < (α
           extFrontierFun Ω (fun w ↦ μ₁ w) + extFrontierFun Ω (fun w ↦ μ₂ w) by
             rw [← extFrontierFun_add]; rfl, Pi.add_apply, mul_add]
         exact integral_add (integrable_singleLayerKernel_mul hn hΩ (ae_extFrontier_bd μ₁).1
-          (ae_extFrontier_bd μ₁).2 z.1) (integrable_singleLayerKernel_mul hn hΩ
-          (ae_extFrontier_bd μ₂).1 (ae_extFrontier_bd μ₂).2 z.1)
+          (ae_extFrontier_bd μ₁).2 z.val) (integrable_singleLayerKernel_mul hn hΩ
+          (ae_extFrontier_bd μ₂).1 (ae_extFrontier_bd μ₂).2 z.val)
       map_smul' := fun c μ ↦ HarmonicClosureC1Holder.ext fun z ↦ by
         rw [RingHom.id_apply, HarmonicClosureC1Holder.smul_apply, smul_eq_mul, hmkU_apply,
           hmkU_apply]
@@ -314,8 +317,8 @@ private lemma exists_sl_harmonicClosureC1Holder (hn : 3 ≤ n) (hα₀ : 0 < (α
       rw [HarmonicClosureC1Holder.norm_def, HarmonicClosureC1Holder.toClosureC1Holder_mkOfHarmonic,
         ClosureC1Holder.norm_def, ClosureC1Holder.valHolder_mkOfHolder,
         ClosureC1Holder.gradHolder_mkOfHolder]
-      exact max_le ((valP μ).2.2.trans (by nlinarith [hC_g, hC_U, norm_nonneg μ]))
-        ((gradP μ).2.2.trans (by nlinarith [hC₀, norm_nonneg μ])),
+      exact max_le ((valP μ).property.2.trans (by nlinarith [hC_g, hC_U, norm_nonneg μ]))
+        ((gradP μ).property.2.trans (by nlinarith [hC₀, norm_nonneg μ])),
     fun μ z ↦ by rw [LinearMap.mkContinuous_apply]; exact hmkU_apply μ z⟩
 
 end
@@ -327,7 +330,7 @@ theorem singleLayerPotential_interior_schauder {n : ℕ} {α : ℝ≥0}
     (hΩ : TauCeti.PDE.IsBoundedCkHolderDomain 1 (α : ℝ) Ω) :
     ∃ vPlus : TauCeti.HolderSpace α (frontier Ω) ℝ →L[ℝ] HarmonicClosureC1Holder α Ω,
       (∀ μ (z : closure Ω),
-        vPlus μ z = singleLayerPotential Ω (extFrontierFun Ω fun w ↦ μ w) z.1) ∧
+        vPlus μ z = singleLayerPotential Ω (extFrontierFun Ω fun w ↦ μ w) z.val) ∧
       ∀ μ : TauCeti.HolderSpace α (frontier Ω) ℝ,
         Continuous (singleLayerPotential Ω (extFrontierFun Ω fun w ↦ μ w)) ∧
         HarmonicOnNhd (singleLayerPotential Ω (extFrontierFun Ω fun w ↦ μ w)) (frontier Ω)ᶜ ∧
@@ -347,7 +350,7 @@ theorem singleLayerPotential_exteriorShell_schauder {n : ℕ} {α : ℝ≥0}
     ∃ vMinusShell : TauCeti.HolderSpace α (frontier Ω) ℝ →L[ℝ]
         HarmonicClosureC1Holder α (Metric.ball 0 R \ closure Ω),
       ∀ μ (z : closure (Metric.ball 0 R \ closure Ω)),
-        vMinusShell μ z = singleLayerPotential Ω (extFrontierFun Ω fun w ↦ μ w) z.1 :=
+        vMinusShell μ z = singleLayerPotential Ω (extFrontierFun Ω fun w ↦ μ w) z.val :=
   exists_sl_harmonicClosureC1Holder hn hα₀ hα₁ hΩ
     (isOpen_ball.sdiff isClosed_closure) (isBounded_ball.subset sdiff_subset) 0
     (Or.inr ⟨fun _ h ↦ h.2, rfl⟩)
@@ -362,7 +365,7 @@ theorem gradHolder_of_eq_singleLayerPotential_mem {n : ℕ} {α : ℝ≥0}
     {Ω U : Set (EuclideanSpace ℝ (Fin n))} (hU : IsOpen U)
     (L : TauCeti.HolderSpace α (frontier Ω) ℝ →L[ℝ] HarmonicClosureC1Holder α U)
     (hL : ∀ μ (z : closure U),
-      L μ z = singleLayerPotential Ω (extFrontierFun Ω fun w ↦ μ w) z.1)
+      L μ z = singleLayerPotential Ω (extFrontierFun Ω fun w ↦ μ w) z.val)
     (μ : TauCeti.HolderSpace α (frontier Ω) ℝ) {x : EuclideanSpace ℝ (Fin n)} (hx : x ∈ U) :
     (L μ).gradHolder ⟨x, subset_closure hx⟩ =
       fderiv ℝ (singleLayerPotential Ω (extFrontierFun Ω fun w ↦ μ w)) x := by
@@ -375,22 +378,22 @@ private lemma gradHolder_of_eq_sl_aux {n : ℕ} {α : ℝ≥0} {Ω U : Set (Rn n
     (hα₀ : 0 < (α : ℝ)) (hα₁ : (α : ℝ) < 1) (hΩ : Ck1 α Ω) (hU_open : IsOpen U) (cSide : ℝ)
     (hU_side : (U ⊆ Ω ∧ cSide = 1) ∨ (U ⊆ (closure Ω)ᶜ ∧ cSide = 0))
     (L : HS α Ω →L[ℝ] HarmonicClosureC1Holder α U)
-    (hL : ∀ μ (z : closure U), L μ z = singleLayerPotential Ω (extFrontierFun Ω fun w ↦ μ w) z.1)
-    (μ : HS α Ω) (z : frontier Ω) (hzcl : z.1 ∈ closure U) :
-    (L μ).gradHolder ⟨z.1, hzcl⟩ = singleLayerGradLim hn hα₀ hα₁ hΩ cSide μ z := by
+    (hL : ∀ μ (z : closure U), L μ z = singleLayerPotential Ω (extFrontierFun Ω fun w ↦ μ w) z.val)
+    (μ : HS α Ω) (z : frontier Ω) (hzcl : z.val ∈ closure U) :
+    (L μ).gradHolder ⟨z.val, hzcl⟩ = singleLayerGradLim hn hα₀ hα₁ hΩ cSide μ z := by
   obtain ⟨s, hsU, hs_lim⟩ := mem_closure_iff_seq_limit.mp hzcl
   have hL_lim : Tendsto (fun k ↦ fderiv ℝ (singleLayerPotential Ω (extFrontierFun Ω fun w ↦ μ w))
-      (s k)) atTop (𝓝 ((L μ).gradHolder ⟨z.1, hzcl⟩)) := by
+      (s k)) atTop (𝓝 ((L μ).gradHolder ⟨z.val, hzcl⟩)) := by
     have hs_cl : Tendsto (fun k ↦ (⟨s k, subset_closure (hsU k)⟩ : closure U)) atTop
-        (𝓝 ⟨z.1, hzcl⟩) := tendsto_subtype_rng.mpr hs_lim
-    refine ((L μ).gradHolder.continuous.tendsto ⟨z.1, hzcl⟩).comp hs_cl |>.congr fun k ↦ ?_
+        (𝓝 ⟨z.val, hzcl⟩) := tendsto_subtype_rng.mpr hs_lim
+    refine ((L μ).gradHolder.continuous.tendsto ⟨z.val, hzcl⟩).comp hs_cl |>.congr fun k ↦ ?_
     exact gradHolder_of_eq_singleLayerPotential_mem hU_open L hL μ (hsU k)
   have hU_fr := (mem_closure_sdiff_frontier_side hΩ cSide hU_side).1
   have hG_lim : Tendsto (fun k ↦ fderiv ℝ (singleLayerPotential Ω (extFrontierFun Ω fun w ↦ μ w))
       (s k)) atTop (𝓝 (singleLayerGradLim hn hα₀ hα₁ hΩ cSide μ z)) := by
-    have ht := (slGradFun_tendsto hn hα₀ hα₁ hΩ cSide hU_side μ ⟨z.1, hzcl⟩).comp
+    have ht := (slGradFun_tendsto hn hα₀ hα₁ hΩ cSide hU_side μ ⟨z.val, hzcl⟩).comp
       (tendsto_nhdsWithin_iff.mpr ⟨hs_lim, Eventually.of_forall hsU⟩)
-    rw [slGradFun_mem hn hα₀ hα₁ hΩ cSide μ z.2] at ht
+    rw [slGradFun_mem hn hα₀ hα₁ hΩ cSide μ z.property] at ht
     exact ht.congr fun k ↦ slGradFun_notMem hn hα₀ hα₁ hΩ cSide μ (hU_fr _ (hsU k))
   exact tendsto_nhds_unique hL_lim hG_lim
 
@@ -400,12 +403,12 @@ theorem gradHolder_of_eq_singleLayerPotential_interior {n : ℕ} {α : ℝ≥0}
     (hΩ : IsBoundedCkHolderDomain 1 (α : ℝ) Ω)
     (vPlus : TauCeti.HolderSpace α (frontier Ω) ℝ →L[ℝ] HarmonicClosureC1Holder α Ω)
     (hvPlus : ∀ μ (z : closure Ω),
-      vPlus μ z = singleLayerPotential Ω (extFrontierFun Ω fun w ↦ μ w) z.1)
+      vPlus μ z = singleLayerPotential Ω (extFrontierFun Ω fun w ↦ μ w) z.val)
     (μ : TauCeti.HolderSpace α (frontier Ω) ℝ) (z : frontier Ω) :
-    (vPlus μ).gradHolder ⟨z.1, frontier_subset_closure z.2⟩ =
+    (vPlus μ).gradHolder ⟨z.val, frontier_subset_closure z.property⟩ =
       singleLayerGradLim hn hα₀ hα₁ hΩ 1 μ z :=
   gradHolder_of_eq_sl_aux hn hα₀ hα₁ hΩ hΩ.isOpen 1 (Or.inl ⟨Subset.rfl, rfl⟩)
-    vPlus hvPlus μ z (frontier_subset_closure z.2)
+    vPlus hvPlus μ z (frontier_subset_closure z.property)
 
 /-- **Interior Normal-Derivative Jump Formula for the Single-Layer Potential** on bounded
 `C^{1,α}` domains (`n ≥ 3`, `0 < α < 1`), proved under standard Lean axioms. -/
@@ -414,12 +417,12 @@ theorem singleLayerPotential_normalDeriv_interior_jump {n : ℕ} {α : ℝ≥0}
     (hΩ : TauCeti.PDE.IsBoundedCkHolderDomain 1 (α : ℝ) Ω)
     (vPlus : TauCeti.HolderSpace α (frontier Ω) ℝ →L[ℝ] HarmonicClosureC1Holder α Ω)
     (hvPlus : ∀ μ (z : closure Ω),
-      vPlus μ z = singleLayerPotential Ω (extFrontierFun Ω fun w ↦ μ w) z.1)
+      vPlus μ z = singleLayerPotential Ω (extFrontierFun Ω fun w ↦ μ w) z.val)
     (μ : TauCeti.HolderSpace α (frontier Ω) ℝ) (z : frontier Ω) :
     HarmonicClosureC1Holder.normalDerivCLM hΩ (vPlus μ) z =
       -(2 : ℝ)⁻¹ * μ z +
         doubleLayerAdjointBoundaryOp (Nat.lt_of_lt_of_le (Nat.zero_lt_succ 2) hn) Ω
-          (extFrontierFun Ω fun w ↦ μ w) z.1 := by
+          (extFrontierFun Ω fun w ↦ μ w) z.val := by
   rw [HarmonicClosureC1Holder.normalDerivCLM_apply,
     gradHolder_of_eq_singleLayerPotential_interior hn hα₀ hα₁ hΩ vPlus hvPlus μ z]
   exact singleLayerGradLim_apply_normal_interior hn hα₀ hα₁ hΩ μ z
@@ -432,11 +435,11 @@ theorem gradHolder_of_eq_singleLayerPotential_shell {n : ℕ} {α : ℝ≥0}
     (vMinusShell : TauCeti.HolderSpace α (frontier Ω) ℝ →L[ℝ]
       HarmonicClosureC1Holder α (Metric.ball 0 R \ closure Ω))
     (hvMinus : ∀ μ (z : closure (Metric.ball 0 R \ closure Ω)),
-      vMinusShell μ z = singleLayerPotential Ω (extFrontierFun Ω fun w ↦ μ w) z.1)
+      vMinusShell μ z = singleLayerPotential Ω (extFrontierFun Ω fun w ↦ μ w) z.val)
     (μ : TauCeti.HolderSpace α (frontier Ω) ℝ) (z : frontier Ω) :
-    (vMinusShell μ).gradHolder ⟨z.1, frontier_subset_closure
+    (vMinusShell μ).gradHolder ⟨z.val, frontier_subset_closure
       ((frontier_sdiff_closure_of_isC1Domain (isC1Domain_ball (by omega) 0 hR)
-        (isC1Domain_of_isBoundedCkHolderDomain hΩ) hcl).symm ▸ Set.mem_union_right _ z.2)⟩ =
+        (isC1Domain_of_isBoundedCkHolderDomain hΩ) hcl).symm ▸ Set.mem_union_right _ z.property)⟩ =
       singleLayerGradLim hn hα₀ hα₁ hΩ 0 μ z :=
   gradHolder_of_eq_sl_aux hn hα₀ hα₁ hΩ (isOpen_ball.sdiff isClosed_closure) 0
     (Or.inr ⟨fun _ h ↦ h.2, rfl⟩) vMinusShell hvMinus μ z _
@@ -451,19 +454,19 @@ theorem singleLayerPotential_normalDeriv_shell_jump {n : ℕ} {α : ℝ≥0}
     (vMinusShell : TauCeti.HolderSpace α (frontier Ω) ℝ →L[ℝ]
       HarmonicClosureC1Holder α (Metric.ball 0 R \ closure Ω))
     (hvMinus : ∀ μ (z : closure (Metric.ball 0 R \ closure Ω)),
-      vMinusShell μ z = singleLayerPotential Ω (extFrontierFun Ω fun w ↦ μ w) z.1)
+      vMinusShell μ z = singleLayerPotential Ω (extFrontierFun Ω fun w ↦ μ w) z.val)
     (μ : TauCeti.HolderSpace α (frontier Ω) ℝ) (z : frontier Ω) :
     HarmonicClosureC1Holder.normalDerivCLM hΩsh (vMinusShell μ)
-        ⟨z.1, (frontier_sdiff_closure_of_isC1Domain
+        ⟨z.val, (frontier_sdiff_closure_of_isC1Domain
           (TauCeti.PDE.isC1Domain_ball (Nat.lt_of_lt_of_le (Nat.zero_lt_succ 2) hn) 0 hR)
-          (isC1Domain_of_isBoundedCkHolderDomain hΩ) hcl).symm ▸ Set.mem_union_right _ z.2⟩ =
+          (isC1Domain_of_isBoundedCkHolderDomain hΩ) hcl).symm ▸ Set.mem_union_right _ z.property⟩ =
       -((2 : ℝ)⁻¹ * μ z +
         doubleLayerAdjointBoundaryOp (Nat.lt_of_lt_of_le (Nat.zero_lt_succ 2) hn) Ω
-          (extFrontierFun Ω fun w ↦ μ w) z.1) := by
+          (extFrontierFun Ω fun w ↦ μ w) z.val) := by
   rw [HarmonicClosureC1Holder.normalDerivCLM_apply,
     gradHolder_of_eq_singleLayerPotential_shell hn hα₀ hα₁ hΩ hR hcl vMinusShell hvMinus μ z,
     c1OutwardNormal_sdiff_closure_inner (isC1Domain_ball (by omega) 0 hR)
-      (isC1Domain_of_isBoundedCkHolderDomain hΩ) hcl z.2]
+      (isC1Domain_of_isBoundedCkHolderDomain hΩ) hcl z.property]
   exact singleLayerGradLim_apply_negNormal_exterior hn hα₀ hα₁ hΩ μ z
 
 end BoundaryGradientsAndJumps
@@ -486,7 +489,7 @@ example :
         HarmonicClosureC1Holder α (Metric.ball 0 R \ closure B))
       (μ : HolderSpace α (frontier B) ℝ) (he₀ : e₀ ∈ frontier B)
       (he₀' : e₀ ∈ frontier (Metric.ball 0 R \ closure B)),
-      μ ≠ 0 ∧ vPlus μ ≠ 0 ∧ vMinusShell μ ≠ 0 ∧ (∀ z : frontier B, μ z = z.1 0) ∧
+      μ ≠ 0 ∧ vPlus μ ≠ 0 ∧ vMinusShell μ ≠ 0 ∧ (∀ z : frontier B, μ z = z.val 0) ∧
       HarmonicClosureC1Holder.normalDerivCLM hB (vPlus μ) ⟨e₀, he₀⟩ +
         HarmonicClosureC1Holder.normalDerivCLM hBsh (vMinusShell μ) ⟨e₀, he₀'⟩ = -μ ⟨e₀, he₀⟩ := by
   let B : Set (Rn 3) := ball 0 1; let R : ℝ := 2; let α : ℝ≥0 := 1 / 2
@@ -498,13 +501,13 @@ example :
   have hfr_iff (w : Rn 3) : w ∈ frontier B ↔ ‖w‖ = 1 := by
     simp [B, frontier_ball (0 : Rn 3) one_ne_zero]
   have he₀ : e₀ ∈ frontier B := (hfr_iff e₀).mpr (by simp [e₀, PiLp.norm_single])
-  have hsup₀ : ∀ z : frontier B, ‖z.1 0‖ ≤ (1 : ℝ) := fun z ↦ by
-    simpa [(hfr_iff z.1).mp z.2] using PiLp.norm_apply_le z.1 0
+  have hsup₀ : ∀ z : frontier B, ‖z.val 0‖ ≤ (1 : ℝ) := fun z ↦ by
+    simpa [(hfr_iff z.val).mp z.property] using PiLp.norm_apply_le z.val 0
   have hhol₀ : ∀ z₁ z₂ : frontier B,
-      ‖z₁.1 0 - z₂.1 0‖ ≤ (2 : ℝ) * dist z₁ z₂ ^ (α : ℝ) := fun z₁ z₂ ↦ by
-    have hlin : ‖z₁.1 0 - z₂.1 0‖ ≤ dist z₁ z₂ := by
+      ‖z₁.val 0 - z₂.val 0‖ ≤ (2 : ℝ) * dist z₁ z₂ ^ (α : ℝ) := fun z₁ z₂ ↦ by
+    have hlin : ‖z₁.val 0 - z₂.val 0‖ ≤ dist z₁ z₂ := by
       rw [Subtype.dist_eq, dist_eq_norm, ← PiLp.sub_apply]
-      exact PiLp.norm_apply_le (z₁.1 - z₂.1) 0
+      exact PiLp.norm_apply_le (z₁.val - z₂.val) 0
     rcases le_or_gt (dist z₁ z₂) 1 with hle1 | hgt1
     · rcases eq_or_lt_of_le (dist_nonneg (x := z₁) (y := z₂)) with h0 | hpos
       · rw [← h0, Real.zero_rpow hα₀.ne', mul_zero]; exact hlin.trans (by linarith)
@@ -513,14 +516,14 @@ example :
         linarith [Real.rpow_nonneg (dist_nonneg (x := z₁) (y := z₂)) (α : ℝ)]
     · have hdiam : dist z₁ z₂ ≤ 2 := by
         rw [Subtype.dist_eq, dist_eq_norm]
-        exact (norm_sub_le z₁.1 z₂.1).trans
-          (by rw [(hfr_iff z₁.1).mp z₁.2, (hfr_iff z₂.1).mp z₂.2]; norm_num)
+        exact (norm_sub_le z₁.val z₂.val).trans
+          (by rw [(hfr_iff z₁.val).mp z₁.property, (hfr_iff z₂.val).mp z₂.property]; norm_num)
       have h1 : (1 : ℝ) ≤ dist z₁ z₂ ^ (α : ℝ) := Real.one_le_rpow hgt1.le hα₀.le
       linarith
-  let μP := mkHolder hα₀ (fun z : frontier B ↦ z.1 0) zero_le_one (by norm_num : (0 : ℝ) ≤ 2)
+  let μP := mkHolder hα₀ (fun z : frontier B ↦ z.val 0) zero_le_one (by norm_num : (0 : ℝ) ≤ 2)
     hsup₀ hhol₀
-  let μ : HS α B := μP.1
-  have hμ_apply : ∀ z : frontier B, μ z = z.1 0 := μP.2.1
+  let μ : HS α B := μP.val
+  have hμ_apply : ∀ z : frontier B, μ z = z.val 0 := μP.property.1
   have hfd_eval : fderiv ℝ (singleLayerPotential B (extFrontierFun B fun w ↦ μ w)) 0 e₀ =
       -(1 / 3 : ℝ) := by
     change fderiv ℝ (singleLayerPotential (Metric.ball 0 1)

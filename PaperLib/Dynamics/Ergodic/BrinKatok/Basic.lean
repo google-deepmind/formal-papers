@@ -42,6 +42,11 @@ in base $2$).
   `PaperLib.MeasureTheory.tendsto_brinKatokUpperScale_ae_kolmogorovSinaiEntropy`,
   `PaperLib.MeasureTheory.brinKatok_ae_eq_kolmogorovSinaiEntropy_baseTwo`: Brin–Katok's Local
   Entropy Theorem and corollaries.
+
+## References
+
+* Michael Blank, *Are prime numbers and quadratic residues random?*, arXiv:2403.04490 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -132,11 +137,11 @@ private lemma bowenBall_mono_radius {f : X → X} {n : ℕ} {x : X} {ε₁ ε₂
 -/
 theorem isOpen_bowenBall {f : X → X} (hf : Continuous f) (n : ℕ) (x : X) (ε : ℝ) :
     IsOpen (bowenBall f n x ε) := by
-  have heq : bowenBall f n x ε = ⋂ k : Fin n, (f^[k.1]) ⁻¹' Metric.ball (f^[k.1] x) ε := by
+  have heq : bowenBall f n x ε = ⋂ k : Fin n, (f^[k.val]) ⁻¹' Metric.ball (f^[k.val] x) ε := by
     ext y; simp only [mem_bowenBall_iff, Set.mem_iInter, Set.mem_preimage, Metric.mem_ball]
-    exact ⟨fun hy k ↦ hy k.1 k.2, fun hy k hk ↦ hy ⟨k, hk⟩⟩
+    exact ⟨fun hy k ↦ hy k.val k.isLt, fun hy k hk ↦ hy ⟨k, hk⟩⟩
   rw [heq]
-  exact isOpen_iInter_of_finite fun k ↦ (hf.iterate k.1).isOpen_preimage _ Metric.isOpen_ball
+  exact isOpen_iInter_of_finite fun k ↦ (hf.iterate k.val).isOpen_preimage _ Metric.isOpen_ball
 
 end BrinKatokTopo
 
@@ -286,17 +291,17 @@ theorem isOpen_setOf_lt_measure_bowenBall (μ : Measure X)
       have : (0 : ℝ) < 1 / ((m : ℝ) + 1) := by positivity
       linarith)) fun y hy ↦ ?_
     let M : ℝ := (Finset.univ : Finset (Fin n)).sup' ⟨⟨0, hn⟩, Finset.mem_univ _⟩
-      fun k ↦ dist (f^[k.1] y) (f^[k.1] x₀)
+      fun k ↦ dist (f^[k.val] y) (f^[k.val] x₀)
     obtain ⟨m, hm⟩ := exists_nat_one_div_lt (sub_pos.mpr
-      ((Finset.sup'_lt_iff _).mpr fun k _ ↦ mem_bowenBall_iff.mp hy k.1 k.2 : M < ε))
+      ((Finset.sup'_lt_iff _).mpr fun k _ ↦ mem_bowenBall_iff.mp hy k.val k.isLt : M < ε))
     refine Set.mem_iUnion.mpr ⟨m, fun k hk ↦ ?_⟩
     have hle : dist (f^[k] y) (f^[k] x₀) ≤ M :=
-      Finset.le_sup' (fun j : Fin n ↦ dist (f^[j.1] y) (f^[j.1] x₀)) (Finset.mem_univ ⟨k, hk⟩)
+      Finset.le_sup' (fun j : Fin n ↦ dist (f^[j.val] y) (f^[j.val] x₀)) (Finset.mem_univ ⟨k, hk⟩)
     linarith
   obtain ⟨m, hm⟩ :=
     ((hB_union ▸ tendsto_measure_iUnion_atTop hB_mono).eventually (lt_mem_nhds hx₀)).exists
   obtain ⟨δ, hδ_pos, hδ_sub⟩ := Metric.eventually_nhds_iff.mp (eventually_all.mpr fun k : Fin n ↦
-    (hf.iterate k.1).continuousAt.eventually
+    (hf.iterate k.val).continuousAt.eventually
       (Metric.ball_mem_nhds _ (by positivity : (0 : ℝ) < 1 / ((m : ℝ) + 1))))
   refine ⟨δ, hδ_pos, fun x hx ↦ lt_of_lt_of_le hm (measure_mono fun y hy k hk ↦ ?_)⟩
   have h2 : dist (f^[k] x₀) (f^[k] x) < 1 / ((m : ℝ) + 1) := by
@@ -400,7 +405,7 @@ private lemma exists_finpartition_diam_lt (ε : ℝ) (hε : 0 < ε) :
     Metric.totallyBounded_iff.mp (isCompact_univ (X := X)).totallyBounded (ε / 3) (by positivity)
   let s : Finset X := ht_fin.toFinset
   let e : Fin s.card ≃ s := (Fintype.equivFinOfCardEq (Fintype.card_coe s)).symm
-  let B : Fin s.card → Set X := fun r ↦ Metric.ball (e r).1 (ε / 3)
+  let B : Fin s.card → Set X := fun r ↦ Metric.ball (e r).val (ε / 3)
   let D : Fin s.card → Set X := fun r ↦ B r \ ⋃ (j : Fin s.card) (_ : j < r), B j
   have hD_disj : Pairwise (Disjoint on D) := fun r₁ r₂ hne ↦ by
     rcases lt_or_gt_of_ne hne with hlt | hgt
@@ -410,11 +415,12 @@ private lemma exists_finpartition_diam_lt (ε : ℝ) (hε : 0 < ε) :
     refine Set.eq_univ_of_forall fun x ↦ ?_
     obtain ⟨c, hct, hxc⟩ := Set.mem_iUnion₂.mp (ht_cov (Set.mem_univ x))
     have hex : ∃ n : ℕ, ∃ hn : n < s.card, x ∈ B ⟨n, hn⟩ :=
-      ⟨(e.symm ⟨c, ht_fin.mem_toFinset.mpr hct⟩).1, (e.symm ⟨c, ht_fin.mem_toFinset.mpr hct⟩).2,
+      ⟨(e.symm ⟨c, ht_fin.mem_toFinset.mpr hct⟩).val,
+          (e.symm ⟨c, ht_fin.mem_toFinset.mpr hct⟩).isLt,
         by simpa [B] using hxc⟩
     refine Set.mem_iUnion.mpr ⟨⟨Nat.find hex, (Nat.find_spec hex).1⟩, (Nat.find_spec hex).2, ?_⟩
     simp only [Set.mem_iUnion, not_exists]
-    exact fun j hj hxj ↦ Nat.not_lt.mpr (Nat.find_min' hex ⟨j.2, hxj⟩) hj
+    exact fun j hj hxj ↦ Nat.not_lt.mpr (Nat.find_min' hex ⟨j.isLt, hxj⟩) hj
   refine ⟨Finpartition.ofErase (Finset.univ.image D)
     (Finset.supIndep_iff_pairwiseDisjoint.mpr fun _ hu _ hv huv ↦ by
       obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hu)
@@ -426,8 +432,8 @@ private lemma exists_finpartition_diam_lt (ε : ℝ) (hε : 0 < ε) :
     exact Metric.isOpen_ball.measurableSet.diff
       (MeasurableSet.biUnion (Set.to_countable _) fun _ _ ↦ Metric.isOpen_ball.measurableSet)
   · obtain ⟨r, -, rfl⟩ := Finset.mem_image.mp (Finset.mem_erase.mp hA).2
-    have hyB : dist (e r).1 y < ε / 3 := dist_comm y _ ▸ Metric.mem_ball.mp hy.1
-    linarith [Metric.mem_ball.mp hx.1, dist_triangle x (e r).1 y]
+    have hyB : dist (e r).val y < ε / 3 := dist_comm y _ ▸ Metric.mem_ball.mp hy.1
+    linarith [Metric.mem_ball.mp hx.1, dist_triangle x (e r).val y]
 
 /-- **Brin–Katok fixed-scale upper bound**: for any `ε > 0` and ergodic Borel probability system
 `(f, μ)` on a compact pseudometric space,
@@ -478,8 +484,8 @@ private lemma eq_of_forall_subset_preimage_dynRef {X : Type*} {P : Finpartition 
         simpa [Finpartition.parts_inf, Set.bot_eq_empty] using h1
       obtain ⟨h2ne, C₂, B₂, ⟨hC₂, _, hB₂⟩, rfl⟩ := by
         simpa [Finpartition.parts_inf, Set.bot_eq_empty] using h2
-      obtain ⟨x₁, hx₁C, hx₁D⟩ := Set.nonempty_iff_ne_empty.mpr h1ne
-      obtain ⟨x₂, hx₂C, hx₂D⟩ := Set.nonempty_iff_ne_empty.mpr h2ne
+      obtain ⟨x₁, hx₁C, hx₁D⟩ := h1ne
+      obtain ⟨x₂, hx₂C, hx₂D⟩ := h2ne
       have hC_eq : C₁ = C₂ := by
         obtain ⟨C, hC, h1C, h2C⟩ := hall 0 (Nat.zero_lt_succ n)
         exact (by_contra fun h ↦ Set.disjoint_left.mp (P.disjoint hC₁ hC h) hx₁C
@@ -500,17 +506,16 @@ private lemma condPartitionEntropy_le_bound_of_approx {X : Type*} [MeasurableSpa
     {μ : Measure X} [IsProbabilityMeasure μ]
     {P Q : Finpartition (Set.univ : Set X)} (hP : ∀ A ∈ P.parts, MeasurableSet A)
     (hQ : ∀ B ∈ Q.parts, MeasurableSet B) {Bad : Set X} (hBad_meas : MeasurableSet Bad)
-    (hcov : ∀ B ∈ (Q ⊓ Finpartition.bipartition Bad).parts, (∃ A ∈ P.parts, B ⊆ A) ∨ B ⊆ Bad) :
+    (hcov : ∀ B ∈ (Q ⊓ Finpartition.splitPartition Set.univ Bad).parts,
+      (∃ A ∈ P.parts, B ⊆ A) ∨ B ⊆ Bad) :
     condPartitionEntropy μ P Q ≤
       μ.real Bad * (Real.log P.parts.card + 1) + 2 * Real.sqrt (μ.real Bad) := by
-  let PBad : Finpartition (Set.univ : Set X) := Finpartition.bipartition Bad
-  have hPBad_parts : PBad.parts = ({Bad, Badᶜ} : Finset (Set X)).erase ∅ :=
-    Finpartition.parts_bipartition Bad
-  have hPBad_meas : ∀ E ∈ PBad.parts, MeasurableSet E := fun E hE ↦ by
-    rw [hPBad_parts] at hE
-    rcases Finset.mem_insert.mp (Finset.mem_of_mem_erase hE) with rfl | hE'
-    · exact hBad_meas
-    · rw [Finset.mem_singleton.mp hE']; exact hBad_meas.compl
+  let PBad : Finpartition (Set.univ : Set X) := Finpartition.splitPartition Set.univ Bad
+  have hPBad_parts : PBad.parts = ({Bad, Badᶜ} : Finset (Set X)).erase ∅ := by
+    rw [Finpartition.parts_splitPartition, Set.univ_inter, ← Set.compl_eq_univ_sdiff,
+      Set.bot_eq_empty]
+  have hPBad_meas : ∀ E ∈ PBad.parts, MeasurableSet E := fun _ ↦
+    Finpartition.measurableSet_of_mem_splitPartition MeasurableSet.univ hBad_meas
   have hQPBad_meas : ∀ B ∈ (Q ⊓ PBad).parts, MeasurableSet B := fun _ ↦
     Finpartition.measurableSet_of_mem_inf hQ hPBad_meas
   have hcond_chain : condPartitionEntropy μ P Q ≤
@@ -568,7 +573,7 @@ private lemma exists_pairwise_dist_ge_of_compact {ι : Type*} [Finite ι] (K : �
   classical
   have _ := Fintype.ofFinite ι
   have hsep : ∀ p : {p : ι × ι // p.1 ≠ p.2},
-      ∃ d > (0 : ℝ), ∀ x ∈ K p.1.1, ∀ y ∈ K p.1.2, d ≤ dist x y := by
+      ∃ d > (0 : ℝ), ∀ x ∈ K p.val.1, ∀ y ∈ K p.val.2, d ≤ dist x y := by
     rintro ⟨⟨i, j⟩, hij⟩
     obtain ⟨r, hr, hr_sub⟩ := (hK_comp i).exists_thickening_subset_open
       (hK_comp j).isClosed.isOpen_compl (hK_disj hij).subset_compl_right
@@ -577,7 +582,7 @@ private lemma exists_pairwise_dist_ge_of_compact {ι : Type*} [Finite ι] (K : �
   let pairs := (Finset.univ : Finset (ι × ι)).filter fun p ↦ p.1 ≠ p.2
   by_cases hne : pairs.Nonempty
   · choose d hd_pos hd_le using hsep
-    let d' : pairs → ℝ := fun p ↦ d ⟨p.1, (Finset.mem_filter.mp p.2).2⟩
+    let d' : pairs → ℝ := fun p ↦ d ⟨p.val, (Finset.mem_filter.mp p.property).2⟩
     refine ⟨pairs.attach.inf' (Finset.attach_nonempty_iff.mpr hne) d',
       (Finset.lt_inf'_iff _).mpr fun p _ ↦ hd_pos _, fun i j hij x hx y hy ↦ ?_⟩
     exact (Finset.inf'_le d' (Finset.mem_attach _ ⟨(i, j),
@@ -605,10 +610,11 @@ theorem exists_null_frontier_approx_finpartition [CompactSpace X] [MeasurableSpa
   let δ : ℝ := min (η / (2 * (Real.log (p : ℝ) + 1))) ((η / 4) ^ 2)
   have hδ_pos : 0 < δ := lt_min (by positivity) (by positivity)
   choose K hKA hK_comp hK_diff using fun A : P.parts ↦
-    (hP A.1 A.2).exists_isCompact_sdiff_lt (measure_ne_top μ A.1)
+    (hP A.val A.property).exists_isCompact_sdiff_lt (measure_ne_top μ A.val)
       (ENNReal.ofReal_pos.mpr (div_pos hδ_pos hp_pos)).ne'
   obtain ⟨δ₀, hδ₀_pos, hδ₀_le⟩ := exists_pairwise_dist_ge_of_compact K hK_comp
-    fun A₁ A₂ hne ↦ (P.disjoint A₁.2 A₂.2 (Subtype.coe_ne_coe.mpr hne)).mono (hKA A₁) (hKA A₂)
+    fun A₁ A₂ hne ↦ (P.disjoint A₁.property A₂.property (Subtype.coe_ne_coe.mpr hne)).mono
+        (hKA A₁) (hKA A₂)
   have hr_ex : ∀ A : P.parts,
       ∃ r ∈ Set.Ioo (δ₀ / 4) (δ₀ / 3), μ (frontier (Metric.thickening r (K A))) = 0 :=
     fun A ↦ exists_null_frontier_thickening μ (K A) (by linarith)
@@ -658,24 +664,25 @@ theorem exists_null_frontier_approx_finpartition [CompactSpace X] [MeasurableSpa
   have hQ_fr : ∀ C ∈ Q.parts, μ (frontier C) = 0 := fun C hC ↦ by
     obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp (Finset.mem_of_mem_erase hC)
     rcases i with none | A; exacts [hU₀_fr, hU_fr A]
-  let Bad : Set X := ⋃ A : P.parts, A.1 \ K A
+  let Bad : Set X := ⋃ A : P.parts, A.val \ K A
   have hBad_meas : MeasurableSet Bad :=
-    MeasurableSet.iUnion fun A ↦ (hP A.1 A.2).diff (hK_comp A).isClosed.measurableSet
+    MeasurableSet.iUnion fun A ↦ (hP A.val A.property).diff (hK_comp A).isClosed.measurableSet
   have hBad_le : μ.real Bad ≤ δ := by
-    have hsub_u : Bad = ⋃ A ∈ (Finset.univ : Finset P.parts), A.1 \ K A := by simp [Bad]
-    calc μ.real Bad ≤ ∑ A : P.parts, μ.real (A.1 \ K A) := by
+    have hsub_u : Bad = ⋃ A ∈ (Finset.univ : Finset P.parts), A.val \ K A := by simp [Bad]
+    calc μ.real Bad ≤ ∑ A : P.parts, μ.real (A.val \ K A) := by
           rw [hsub_u]; exact measureReal_biUnion_finset_le _ _
       _ ≤ ∑ _A : P.parts, (δ / p) := Finset.sum_le_sum fun A _ ↦ by
           rw [measureReal_def]; simpa [ENNReal.toReal_ofReal (div_pos hδ_pos hp_pos).le] using
             ENNReal.toReal_mono ENNReal.ofReal_ne_top (hK_diff A).le
       _ = δ := by simp [p, mul_div_cancel₀ _ hp_pos.ne']
-  have hcov : ∀ E ∈ (Q ⊓ Finpartition.bipartition Bad).parts,
+  have hcov : ∀ E ∈ (Q ⊓ Finpartition.splitPartition Set.univ Bad).parts,
       (∃ A ∈ P.parts, E ⊆ A) ∨ E ⊆ Bad := by
     intro E hE
-    obtain ⟨D, hD, hED⟩ := (inf_le_left : Q ⊓ Finpartition.bipartition Bad ≤ Q) hE
-    obtain ⟨B, hB, hEB⟩ := (inf_le_right : Q ⊓ Finpartition.bipartition Bad ≤
-      Finpartition.bipartition Bad) hE
-    rw [Finpartition.parts_bipartition Bad] at hB
+    obtain ⟨D, hD, hED⟩ := (inf_le_left : Q ⊓ Finpartition.splitPartition Set.univ Bad ≤ Q) hE
+    obtain ⟨B, hB, hEB⟩ := (inf_le_right : Q ⊓ Finpartition.splitPartition Set.univ Bad ≤
+      Finpartition.splitPartition Set.univ Bad) hE
+    rw [Finpartition.parts_splitPartition, Set.univ_inter, ← Set.compl_eq_univ_sdiff,
+      Set.bot_eq_empty] at hB
     rcases Finset.mem_insert.mp (Finset.mem_of_mem_erase hB) with rfl | hB'
     · exact Or.inr hEB
     · have hsub_K : E ⊆ ⋃ A : P.parts, K A := fun x hx ↦ by
@@ -685,11 +692,11 @@ theorem exists_null_frontier_approx_finpartition [CompactSpace X] [MeasurableSpa
       obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp (Finset.mem_of_mem_erase hD)
       rcases i with none | A
       · exfalso
-        obtain ⟨x, hxE⟩ :=
-          Set.nonempty_iff_ne_empty.mpr ((Q ⊓ Finpartition.bipartition Bad).ne_bot hE)
+        obtain ⟨x, hxE⟩ := Set.ne_empty_iff_nonempty.mp
+          ((Q ⊓ Finpartition.splitPartition Set.univ Bad).ne_bot hE)
         obtain ⟨A, hxK⟩ := Set.mem_iUnion.mp (hsub_K hxE)
         exact (hED hxE) (Set.mem_iUnion.mpr ⟨A, hKU_sub A hxK⟩)
-      · left; refine ⟨A.1, A.2, fun x hxE ↦ ?_⟩
+      · left; refine ⟨A.val, A.property, fun x hxE ↦ ?_⟩
         obtain ⟨A', hxK'⟩ := Set.mem_iUnion.mp (hsub_K hxE)
         have hAA' : A = A' := by_contra fun hne ↦
           Set.disjoint_left.mp (hU_disj hne) (hED hxE) (hKU_sub A' hxK')
@@ -799,17 +806,17 @@ private lemma exists_maximal_disjoint_bowenBalls [CompactSpace X] {f : X → X} 
       (S : Set X).Pairwise
         (fun x y ↦ Disjoint (bowenBall f n x (r / 2)) (bowenBall f n y (r / 2))) →
       S.card ≤ T.card := fun S _ hS_disj ↦ by
-    have hmap : ∀ x : {x // x ∈ S}, ∃ t : X, t ∈ T ∧ x.1 ∈ bowenBall f n t (r / 4) := fun x ↦ by
-      obtain ⟨t, ht, hxt⟩ := Set.mem_iUnion₂.mp (hT_cov (Set.mem_univ x.1)); exact ⟨t, ht, hxt⟩
+    have hmap : ∀ x : {x // x ∈ S}, ∃ t : X, t ∈ T ∧ x.val ∈ bowenBall f n t (r / 4) := fun x ↦ by
+      obtain ⟨t, ht, hxt⟩ := Set.mem_iUnion₂.mp (hT_cov (Set.mem_univ x.val)); exact ⟨t, ht, hxt⟩
     choose φ hφT hφball using hmap
     have hinj : Set.InjOn φ ((Finset.univ : Finset {x // x ∈ S}) : Set {x // x ∈ S}) := by
       intro x₁ _ x₂ _ heq; by_contra hne
-      have hx₁_in : x₁.1 ∈ bowenBall f n x₂.1 (r / 2) := fun k hk ↦ by
-        have h2 : dist (f^[k] (φ x₁)) (f^[k] x₂.1) < r / 4 := by
+      have hx₁_in : x₁.val ∈ bowenBall f n x₂.val (r / 2) := fun k hk ↦ by
+        have h2 : dist (f^[k] (φ x₁)) (f^[k] x₂.val) < r / 4 := by
           rw [dist_comm]; exact mem_bowenBall_iff.mp (heq ▸ hφball x₂) k hk
         linarith [mem_bowenBall_iff.mp (hφball x₁) k hk,
-          dist_triangle (f^[k] x₁.1) (f^[k] (φ x₁)) (f^[k] x₂.1)]
-      exact Set.disjoint_left.mp (hS_disj x₁.2 x₂.2 (fun h ↦ hne (Subtype.ext h)))
+          dist_triangle (f^[k] x₁.val) (f^[k] (φ x₁)) (f^[k] x₂.val)]
+      exact Set.disjoint_left.mp (hS_disj x₁.property x₂.property (fun h ↦ hne (Subtype.ext h)))
         (fun _ _ ↦ by rw [dist_self]; positivity) hx₁_in
     exact Finset.card_attach.symm.le.trans (Finset.card_le_card_of_injOn φ (fun x _ ↦ hφT x) hinj)
   let C : Set ℕ := Finset.card '' {S : Finset X | (S : Set X) ⊆ R ∧
@@ -862,9 +869,10 @@ private lemma exists_vitali_bowenBalls [CompactSpace X] {f : X → X} (hf : Cont
       (bowenBall f n y (r / 2) ∩ bowenBall f n x (r / 2)).Nonempty := fun n R ↦
     (exists_maximal_disjoint_bowenBalls hf n hr R).choose_spec.2.2
   let S : ℕ → Finset X := Nat.lt_wfRel.wf.fix fun k ih ↦
-    pick (N + k) (K (N + k) \ ⋃ j : {j : ℕ // j < k}, ⋃ x ∈ ih j.1 j.2, bowenBall f (N + j.1) x r)
+    pick (N + k) (K (N +
+        k) \ ⋃ j : {j : ℕ // j < k}, ⋃ x ∈ ih j.val j.property, bowenBall f (N + j.val) x r)
   have hS_eq : ∀ k : ℕ, S k = pick (N + k) (K (N + k) \
-      ⋃ j : {j : ℕ // j < k}, ⋃ x ∈ S j.1, bowenBall f (N + j.1) x r) := fun k ↦
+      ⋃ j : {j : ℕ // j < k}, ⋃ x ∈ S j.val, bowenBall f (N + j.val) x r) := fun k ↦
     WellFounded.fix_eq Nat.lt_wfRel.wf _ k
   have hS_sub : ∀ j : ℕ, (S j : Set X) ⊆ K (N + j) := fun j ↦ by
     rw [hS_eq j]; exact (hpick_sub _ _).trans Set.sdiff_subset
@@ -882,13 +890,14 @@ private lemma exists_vitali_bowenBalls [CompactSpace X] {f : X → X} (hf : Cont
     · exact Set.disjoint_right.mpr fun z hz₂ hz₁ ↦ hS_not_cov hj hx₂ hx₁
         (mem_bowenBall_of_inter_bowenBall_half (by omega) ⟨z, hz₁, hz₂⟩)
   · obtain ⟨j, hjL, hyK⟩ := Set.mem_iUnion₂.mp hy
-    by_cases hprev : y ∈ ⋃ i : {i : ℕ // i < j}, ⋃ x ∈ S i.1, bowenBall f (N + i.1) x r
+    by_cases hprev : y ∈ ⋃ i : {i : ℕ // i < j}, ⋃ x ∈ S i.val, bowenBall f (N + i.val) x r
     · obtain ⟨i, hyi⟩ := Set.mem_iUnion.mp hprev
       obtain ⟨x', hx', hyb⟩ := Set.mem_iUnion₂.mp hyi
-      exact Set.mem_iUnion₂.mpr ⟨⟨i.1, x'⟩,
-        Finset.mem_sigma.mpr ⟨Finset.mem_range.mpr (i.2.trans (Finset.mem_range.mp hjL)), hx'⟩, hyb⟩
+      exact Set.mem_iUnion₂.mpr ⟨⟨i.val, x'⟩,
+        Finset.mem_sigma.mpr ⟨Finset.mem_range.mpr (i.property.trans
+            (Finset.mem_range.mp hjL)), hx'⟩, hyb⟩
     · let Rj : Set X := K (N + j) \
-        ⋃ i : {i : ℕ // i < j}, ⋃ x ∈ S i.1, bowenBall f (N + i.1) x r
+        ⋃ i : {i : ℕ // i < j}, ⋃ x ∈ S i.val, bowenBall f (N + i.val) x r
       obtain ⟨x, hxS, hne⟩ := hpick_cov (N + j) Rj y ⟨hyK, hprev⟩
       rw [← hS_eq j] at hxS
       exact Set.mem_iUnion₂.mpr ⟨⟨j, x⟩, Finset.mem_sigma.mpr ⟨hjL, hxS⟩,
@@ -905,40 +914,44 @@ private lemma card_atoms_inter_bowenBall_le {f : X → X}
     Set.eq_empty_iff_forall_notMem.mp h0 x (Set.mem_univ x)
   have hQ_pos : 0 < (Q.parts.card : ℝ) := Nat.cast_pos.mpr (Q.parts_nonempty huniv_ne).card_pos
   have hQ_ge1 : (1 : ℝ) ≤ Q.parts.card := Nat.one_le_cast.mpr (Q.parts_nonempty huniv_ne).card_pos
-  let J : Finset (Fin n) := Finset.univ.filter fun k : Fin n ↦ f^[k.1] x ∈ boundaryNbhd Q ε
+  let J : Finset (Fin n) := Finset.univ.filter fun k : Fin n ↦ f^[k.val] x ∈ boundaryNbhd Q ε
   have hJ_card : (J.card : ℝ) ≤ γ * (n : ℝ) := by
     have hsum_eq : birkhoffSum f ((boundaryNbhd Q ε).indicator (1 : X → ℝ)) n x = (J.card : ℝ) := by
       rw [birkhoffSum, Finset.sum_range, Finset.card_filter, Nat.cast_sum]
-      exact Finset.sum_congr rfl fun k _ ↦ by by_cases h : f^[k.1] x ∈ boundaryNbhd Q ε <;> simp [h]
+      exact Finset.sum_congr rfl fun k _ ↦ by by_cases h : f^[k.val] x ∈ boundaryNbhd Q ε <;> simp
+          [h]
     have havg : (n : ℝ)⁻¹ * (J.card : ℝ) ≤ γ := by
       simpa [birkhoffAverage, smul_eq_mul, hsum_eq] using hx_birk
     have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr hn
     calc (J.card : ℝ) = (n : ℝ) * ((n : ℝ)⁻¹ * (J.card : ℝ)) := by field_simp
       _ ≤ (n : ℝ) * γ := mul_le_mul_of_nonneg_left havg hn_pos.le
       _ = γ * (n : ℝ) := mul_comm _ _
-  have hitin : ∀ A : {A // A ∈ 𝒜}, ∀ k : Fin n, ∃ C : Q.parts, A.1 ⊆ f^[k.1] ⁻¹' C.1 := fun A k ↦ by
-    obtain ⟨C, hC, hAC⟩ := exists_subset_preimage_of_mem_dynamicalRefinement k.2 (h𝒜 A.1 A.2).1
+  have hitin : ∀ A : {A // A ∈ 𝒜}, ∀ k : Fin n, ∃ C : Q.parts, A.val ⊆ f^[k.val] ⁻¹' C.val :=
+      fun A k ↦ by
+    obtain ⟨C, hC, hAC⟩ :=
+        exists_subset_preimage_of_mem_dynamicalRefinement k.isLt (h𝒜 A.val A.property).1
     exact ⟨⟨C, hC⟩, hAC⟩
   choose itin hitin_sub using hitin
   have houtside : ∀ k : Fin n, k ∉ J →
-      ∃ C₀ : Q.parts, ∀ A' : {A' // A' ∈ 𝒜}, (itin A' k).1 = C₀.1 := fun k hkJ ↦ by
-    have hx_not : f^[k.1] x ∉ boundaryNbhd Q ε := fun hm ↦
+      ∃ C₀ : Q.parts, ∀ A' : {A' // A' ∈ 𝒜}, (itin A' k).val = C₀.val := fun k hkJ ↦ by
+    have hx_not : f^[k.val] x ∉ boundaryNbhd Q ε := fun hm ↦
       hkJ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hm⟩)
-    obtain ⟨C₀, hC₀, hxC₀⟩ := exists_atom_mem_parts Q (f^[k.1] x)
+    obtain ⟨C₀, hC₀, hxC₀⟩ := exists_atom_mem_parts Q (f^[k.val] x)
     refine ⟨⟨C₀, hC₀⟩, fun A' ↦ by_contra fun hne ↦ ?_⟩
-    obtain ⟨y, hyA', hyball⟩ := (h𝒜 A'.1 A'.2).2
-    exact Set.disjoint_left.mp (Q.disjoint (itin A' k).2 hC₀ hne) (hitin_sub A' k hyA')
+    obtain ⟨y, hyA', hyball⟩ := (h𝒜 A'.val A'.property).2
+    exact Set.disjoint_left.mp (Q.disjoint (itin A' k).property hC₀ hne) (hitin_sub A' k hyA')
       (mem_part_of_notMem_boundaryNbhd_of_dist_lt hx_not hC₀ hxC₀
-        (mem_bowenBall_iff.mp hyball k.1 k.2))
-  let φ : {A // A ∈ 𝒜} → (J → Q.parts) := fun A k ↦ itin A k.1
+        (mem_bowenBall_iff.mp hyball k.val k.isLt))
+  let φ : {A // A ∈ 𝒜} → (J → Q.parts) := fun A k ↦ itin A k.val
   have hinj : Function.Injective φ := fun A₁ A₂ heq ↦ Subtype.ext <|
-    eq_of_forall_subset_preimage_dynRef n (h𝒜 A₁.1 A₁.2).1 (h𝒜 A₂.1 A₂.2).1 fun k hk ↦ by
+    eq_of_forall_subset_preimage_dynRef n (h𝒜 A₁.val A₁.property).1
+        (h𝒜 A₂.val A₂.property).1 fun k hk ↦ by
       by_cases hkJ : (⟨k, hk⟩ : Fin n) ∈ J
       · have h12 : itin A₁ ⟨k, hk⟩ = itin A₂ ⟨k, hk⟩ := congrFun heq ⟨⟨k, hk⟩, hkJ⟩
-        exact ⟨(itin A₁ ⟨k, hk⟩).1, (itin A₁ ⟨k, hk⟩).2, hitin_sub A₁ ⟨k, hk⟩,
+        exact ⟨(itin A₁ ⟨k, hk⟩).val, (itin A₁ ⟨k, hk⟩).property, hitin_sub A₁ ⟨k, hk⟩,
           h12 ▸ hitin_sub A₂ ⟨k, hk⟩⟩
       · obtain ⟨C₀, hC₀⟩ := houtside ⟨k, hk⟩ hkJ
-        exact ⟨C₀.1, C₀.2, hC₀ A₁ ▸ hitin_sub A₁ ⟨k, hk⟩, hC₀ A₂ ▸ hitin_sub A₂ ⟨k, hk⟩⟩
+        exact ⟨C₀.val, C₀.property, hC₀ A₁ ▸ hitin_sub A₁ ⟨k, hk⟩, hC₀ A₂ ▸ hitin_sub A₂ ⟨k, hk⟩⟩
   have h𝒜_card : 𝒜.card ≤ Q.parts.card ^ J.card := by
     calc 𝒜.card = (Finset.univ : Finset {A // A ∈ 𝒜}).card := Finset.card_attach.symm
       _ ≤ Fintype.card (J → Q.parts) := Finset.card_le_card_of_injOn φ

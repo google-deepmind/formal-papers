@@ -28,6 +28,11 @@ divergence witness `CircleHilbert.oddSquareWave` (`y ↦ Real.sign (Real.sin y)`
   `CircleHilbert.tendsto_oddSquareWave_cotangent_principalValue_atBot`,
   `CircleHilbert.not_tendsto_oddSquareWave_cotangent_principalValue_nhds`:
   logarithmic divergence witness at a jump discontinuity for `y ↦ Real.sign (Real.sin y)`.
+
+## References
+
+* Yong Zhang, Fei Xu, Fengquan Li, *The singularities for a periodic transport equation*,
+  arXiv:2108.11741 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -70,10 +75,10 @@ private lemma toContinuousMap_two_pi_sub_eq_tsum {s : ℝ} (hs : 1 / 2 < s)
       ∑' n : ℤ, u.coeff n * Complex.exp (Complex.I * n * x) *
         ((Complex.exp (-Complex.I * n * y) - 1) / Real.tan (y / 2)) := by
   have hsum (z : ℝ) :
-      Summable fun n : ℤ ↦ fourier (T := 2 * Real.pi) n (z : AddCircle (2 * Real.pi)) *
+      Summable fun n : ℤ ↦ AddCircle.fourier (T := 2 * Real.pi) n (z : AddCircle (2 * Real.pi)) *
         u.coeff n := by
     refine (summable_norm_coeff hs u).of_norm_bounded fun n ↦ ?_
-    rw [norm_mul, fourier_apply, Circle.norm_coe, one_mul]
+    rw [norm_mul, AddCircle.fourier_apply, Circle.norm_coe, one_mul]
   have h1 := (hsum (x - y)).hasSum
   have h2 := (hsum x).hasSum
   rw [toContinuousMap_apply, toContinuousMap_apply, ← AddCircle.coe_sub]
@@ -81,7 +86,7 @@ private lemma toContinuousMap_two_pi_sub_eq_tsum {s : ℝ} (hs : 1 / 2 < s)
   have hsub := (h1.sub h2).tsum_eq
   rw [← hsub, ← tsum_div_const]
   refine tsum_congr fun n ↦ ?_
-  rw [fourier_coe_apply, fourier_coe_apply]
+  rw [AddCircle.fourier_coe_apply, AddCircle.fourier_coe_apply]
   have h2pi : (2 * Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.two_pi_pos.ne'
   have hexp1 : 2 * ↑Real.pi * Complex.I * (n : ℂ) * ((x - y : ℝ) : ℂ) / ↑(2 * Real.pi) =
       Complex.I * (n : ℂ) * (x : ℂ) + (-Complex.I * (n : ℂ) * (y : ℂ)) := by
@@ -197,7 +202,7 @@ theorem toContinuousMap_hilbertTransform_eq_desingularized_integral {s : ℝ} (h
   have htsum := (integral_tsum_of_summable_integral_norm hψ_int hsum_norm).symm
   have hterm (n : ℤ) :
       (1 / (2 * Real.pi) : ℂ) * (∫ y, ψ n y ∂μ) =
-        fourier (T := 2 * Real.pi) n (x : AddCircle (2 * Real.pi)) •
+        AddCircle.fourier (T := 2 * Real.pi) n (x : AddCircle (2 * Real.pi)) •
           (hilbertTransform u).coeff n := by
     have hint : ∫ y, ψ n y ∂μ = u.coeff n * Complex.exp (Complex.I * n * x) *
         ∫ y in -Real.pi..Real.pi,
@@ -205,8 +210,8 @@ theorem toContinuousMap_hilbertTransform_eq_desingularized_integral {s : ℝ} (h
       rw [intervalIntegral.integral_of_le (by linarith [Real.pi_pos])]
       exact integral_const_mul _ _
     rw [hint, ← mul_assoc, mul_comm (1 / (2 * Real.pi) : ℂ), mul_assoc,
-      CircleHilbert.intervalIntegral_exp_neg_mul_sub_one_div_tan_half n, fourier_coe_apply,
-      coeff_hilbertTransform, smul_eq_mul, smul_eq_mul]
+      CircleHilbert.intervalIntegral_exp_neg_mul_sub_one_div_tan_half n,
+      AddCircle.fourier_coe_apply, coeff_hilbertTransform, smul_eq_mul, smul_eq_mul]
     have h2pi : (2 * Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.two_pi_pos.ne'
     have hexp : 2 * ↑Real.pi * Complex.I * (n : ℂ) * (x : ℂ) / ↑(2 * Real.pi) =
         Complex.I * (n : ℂ) * (x : ℂ) := by

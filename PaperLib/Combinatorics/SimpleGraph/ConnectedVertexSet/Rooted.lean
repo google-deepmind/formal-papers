@@ -3,7 +3,10 @@ module
 public import PaperLib.Combinatorics.SimpleGraph.ConnectedVertexSet.Basic
 
 import PaperLib.Combinatorics.SimpleGraph.SpacingCoarsening
-import TauCeti.Combinatorics.SimpleGraph.PathGraph
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 
 /-!
 # Rooted Connected Vertex Set Averages and Second-Moment Bounds
@@ -46,6 +49,8 @@ and complete graphs `⊤`.
   35 (1983), 207–223, DOI `10.1016/0095-8956(83)90049-7`.
 - J. Haslegrave, *Extremal results on average subtree density of series-reduced trees*, J. Combin.
   Theory Ser. B 107 (2014), 26–41, DOI `10.1016/j.jctb.2014.02.003`.
+* Andrew Vince, *The Average Size of a Connected Vertex Set of a $k$-connected Graph*,
+  arXiv:2105.12565 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -115,17 +120,17 @@ section RootedAverageLowerBound
 private lemma induce_contractInto_connected_iff {V : Type*} {G : SimpleGraph V} {i j : V}
     (hadj : G.Adj i j) {U : Finset V} (hi : i ∈ U) (hj : j ∈ U) :
     (((G.contractInto i j).induce {u : V | u ≠ j}).induce
-      {w : {u : V | u ≠ j} | w.1 ∈ U}).Connected ↔
+      {w : {u : V | u ≠ j} | w.val ∈ U}).Connected ↔
       (G.induce (U : Set V)).Connected := by
   let W : Set V := {u : V | u ≠ j}
   let H : SimpleGraph (U : Set V) := G.induce (U : Set V)
   have hadjU : H.Adj ⟨i, hi⟩ ⟨j, hj⟩ := hadj
-  let e : {w : W // w.1 ∈ U} ≃ {u : (U : Set V) // u ≠ ⟨j, hj⟩} :=
-    { toFun := fun w ↦ ⟨⟨w.1.1, w.2⟩, fun h ↦ w.1.2 (congrArg Subtype.val h)⟩
-      invFun := fun u ↦ ⟨⟨u.1.1, fun h ↦ u.2 (Subtype.ext h)⟩, u.1.2⟩
+  let e : {w : W // w.val ∈ U} ≃ {u : (U : Set V) // u ≠ ⟨j, hj⟩} :=
+    { toFun := fun w ↦ ⟨⟨w.val.val, w.property⟩, fun h ↦ w.val.property (congrArg Subtype.val h)⟩
+      invFun := fun u ↦ ⟨⟨u.val.val, fun h ↦ u.property (Subtype.ext h)⟩, u.val.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
-  let φ : (((G.contractInto i j).induce W).induce {w : W | w.1 ∈ U}) ≃g
+  let φ : (((G.contractInto i j).induce W).induce {w : W | w.val ∈ U}) ≃g
       (H.contractInto ⟨i, hi⟩ ⟨j, hj⟩).induce {u : (U : Set V) | u ≠ ⟨j, hj⟩} :=
     { toEquiv := e
       map_rel_iff' := by
@@ -143,17 +148,17 @@ private noncomputable def rootedConnectedSetsAvoidEquiv {V : Type*} [Fintype V] 
     (rootedConnectedSets (G.induce V₁) ⟨i, hiV₁⟩) ≃
       ((rootedConnectedSets G i).filter (j ∉ ·)) :=
   (rootedConnectedSetsInduceEquiv G V₁ ⟨i, hiV₁⟩).trans
-    { toFun := fun U ↦ ⟨U.1, Finset.mem_filter.mpr ⟨U.2.1, fun hjU ↦ by
-        have hjV₁ : j ∈ V₁ := U.2.2 hjU
+    { toFun := fun U ↦ ⟨U.val, Finset.mem_filter.mpr ⟨U.property.1, fun hjU ↦ by
+        have hjV₁ : j ∈ V₁ := U.property.2 hjU
         rw [hV₁] at hjV₁
         obtain ⟨⟨_, hne⟩, -, heq⟩ := hjV₁
         exact hne heq⟩⟩
-      invFun := fun U ↦ ⟨U.1, (Finset.mem_filter.mp U.2).1, fun x hxU ↦ by
-        obtain ⟨hroot, hjnot⟩ := Finset.mem_filter.mp U.2
+      invFun := fun U ↦ ⟨U.val, (Finset.mem_filter.mp U.property).1, fun x hxU ↦ by
+        obtain ⟨hroot, hjnot⟩ := Finset.mem_filter.mp U.property
         obtain ⟨hUconn, hiU⟩ := mem_rootedConnectedSets.mp hroot
-        have hUW : (U.1 : Set V) ⊆ {u : V | u ≠ j} := fun z hz hzj ↦ hjnot (hzj ▸ hz)
-        let f : G.induce (U.1 : Set V) →g G.induce {u : V | u ≠ j} :=
-          { toFun := fun z ↦ ⟨z.1, hUW z.2⟩, map_rel' := id }
+        have hUW : (U.val : Set V) ⊆ {u : V | u ≠ j} := fun z hz hzj ↦ hjnot (hzj ▸ hz)
+        let f : G.induce (U.val : Set V) →g G.induce {u : V | u ≠ j} :=
+          { toFun := fun z ↦ ⟨z.val, hUW z.property⟩, map_rel' := id }
         have hreach : (G.induce {u : V | u ≠ j}).Reachable ⟨i, hij⟩ ⟨x, hUW hxU⟩ :=
           (hUconn.preconnected ⟨i, hiU⟩ ⟨x, hxU⟩).map f
         rw [hV₁]
@@ -165,30 +170,30 @@ private noncomputable def rootedConnectedSetsContractEquiv {V : Type*} [Fintype 
     {G : SimpleGraph V} {i j : V} [Fintype {u : V | u ≠ j}] (hadj : G.Adj i j) :
     (rootedConnectedSets ((G.contractInto i j).induce {u : V | u ≠ j}) ⟨i, hadj.ne⟩) ≃
       ((rootedConnectedSets G i).filter (j ∈ ·)) where
-  toFun U' := ⟨insert j (U'.1.map (Function.Embedding.subtype _)), by
-    obtain ⟨hU'conn, hiU'⟩ := mem_rootedConnectedSets.mp U'.2
-    have hi_ins : i ∈ insert j (U'.1.map (Function.Embedding.subtype _)) :=
+  toFun U' := ⟨insert j (U'.val.map (Function.Embedding.subtype _)), by
+    obtain ⟨hU'conn, hiU'⟩ := mem_rootedConnectedSets.mp U'.property
+    have hi_ins : i ∈ insert j (U'.val.map (Function.Embedding.subtype _)) :=
       Finset.mem_insert_of_mem (Finset.mem_map.mpr ⟨⟨i, hadj.ne⟩, hiU', rfl⟩)
-    have hj_ins : j ∈ insert j (U'.1.map (Function.Embedding.subtype _)) :=
+    have hj_ins : j ∈ insert j (U'.val.map (Function.Embedding.subtype _)) :=
       Finset.mem_insert_self j _
-    have hset : (U'.1 : Set {u : V | u ≠ j}) =
-        {w : {u : V | u ≠ j} | w.1 ∈ insert j (U'.1.map (Function.Embedding.subtype _))} := by
+    have hset : (U'.val : Set {u : V | u ≠ j}) =
+        {w : {u : V | u ≠ j} | w.val ∈ insert j (U'.val.map (Function.Embedding.subtype _))} := by
       ext w
       simp only [Finset.mem_coe, Set.mem_ofPred_eq, Finset.mem_insert, Finset.mem_map,
         Function.Embedding.coe_subtype]
       exact ⟨fun hw ↦ Or.inr ⟨w, hw, rfl⟩,
-        fun h ↦ h.elim (fun hwj ↦ (w.2 hwj).elim) fun ⟨z, hz, hzw⟩ ↦ Subtype.ext hzw ▸ hz⟩
-    have hconn : (G.induce ((insert j (U'.1.map (Function.Embedding.subtype _)) : Finset V) :
+        fun h ↦ h.elim (fun hwj ↦ (w.property hwj).elim) fun ⟨z, hz, hzw⟩ ↦ Subtype.ext hzw ▸ hz⟩
+    have hconn : (G.induce ((insert j (U'.val.map (Function.Embedding.subtype _)) : Finset V) :
         Set V)).Connected := by
       refine (induce_contractInto_connected_iff hadj hi_ins hj_ins).mp ?_
       rwa [← hset]
     exact Finset.mem_filter.mpr ⟨mem_rootedConnectedSets.mpr ⟨hconn, hi_ins⟩, hj_ins⟩⟩
-  invFun U := ⟨Finset.univ.filter fun w : {u : V | u ≠ j} ↦ w.1 ∈ U.1, by
-    obtain ⟨hroot, hjU⟩ := Finset.mem_filter.mp U.2
+  invFun U := ⟨Finset.univ.filter fun w : {u : V | u ≠ j} ↦ w.val ∈ U.val, by
+    obtain ⟨hroot, hjU⟩ := Finset.mem_filter.mp U.property
     obtain ⟨hUconn, hiU⟩ := mem_rootedConnectedSets.mp hroot
-    have hcoe : ((Finset.univ.filter fun w : {u : V | u ≠ j} ↦ w.1 ∈ U.1 :
+    have hcoe : ((Finset.univ.filter fun w : {u : V | u ≠ j} ↦ w.val ∈ U.val :
         Finset {u : V | u ≠ j}) : Set {u : V | u ≠ j}) =
-        {w : {u : V | u ≠ j} | w.1 ∈ U.1} := by ext w; simp
+        {w : {u : V | u ≠ j} | w.val ∈ U.val} := by ext w; simp
     refine mem_rootedConnectedSets.mpr ⟨?_, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hiU⟩⟩
     rw [hcoe]
     exact (induce_contractInto_connected_iff hadj hiU hjU).mpr hUconn⟩
@@ -196,10 +201,10 @@ private noncomputable def rootedConnectedSetsContractEquiv {V : Type*} [Fintype 
     ext w
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Finset.mem_map,
       Function.Embedding.coe_subtype]
-    exact ⟨fun h ↦ h.elim (fun hwj ↦ (w.2 hwj).elim) fun ⟨z, hz, hzw⟩ ↦ Subtype.ext hzw ▸ hz,
+    exact ⟨fun h ↦ h.elim (fun hwj ↦ (w.property hwj).elim) fun ⟨z, hz, hzw⟩ ↦ Subtype.ext hzw ▸ hz,
       fun hw ↦ Or.inr ⟨w, hw, rfl⟩⟩
   right_inv U := by
-    obtain ⟨_, hjU⟩ := Finset.mem_filter.mp U.2
+    obtain ⟨_, hjU⟩ := Finset.mem_filter.mp U.property
     ext x
     simp only [Finset.mem_insert, Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and,
       Function.Embedding.coe_subtype]
@@ -215,7 +220,7 @@ private lemma connected_induce_compl_component {V : Type*} {G : SimpleGraph V} (
   let W : Set V := {u : V | u ≠ j}
   let C₁ : (G.induce W).ConnectedComponent := (G.induce W).connectedComponentMk ⟨i, hij⟩
   let V₁ : Set V := Subtype.val '' C₁.supp
-  have hjV₂ : j ∈ V₁ᶜ := fun ⟨w, _, hwj⟩ ↦ w.2 hwj
+  have hjV₂ : j ∈ V₁ᶜ := fun ⟨w, _, hwj⟩ ↦ w.property hwj
   have hno_edge : ∀ {a b : V}, a ∈ V₁ → b ∈ V₁ᶜ → b ≠ j → ¬ G.Adj a b := by
     rintro a b ⟨a', ha', rfl⟩ hbV₂ hbj hab
     have hb' : (⟨b, hbj⟩ : W) ∈ C₁.supp := C₁.mem_supp_of_adj_mem_supp ha' hab
@@ -248,12 +253,12 @@ private lemma mul_rootedConnectedSetCount_le_contract {V : Type*} [Fintype V] [D
   let θ : rootedConnectedSets (G.induce V₁) ⟨i, hiV₁⟩ ×
       rootedConnectedSets (G.induce V₁ᶜ) ⟨j, hjV₂⟩ →
       (rootedConnectedSets G i).filter (j ∈ ·) := fun ⟨U₁, U₂⟩ ↦
-    ⟨(e₁ U₁).1 ∪ (e₂ U₂).1, by
-      obtain ⟨h1root, _⟩ := (e₁ U₁).2
-      obtain ⟨h2root, _⟩ := (e₂ U₂).2
+    ⟨(e₁ U₁).val ∪ (e₂ U₂).val, by
+      obtain ⟨h1root, _⟩ := (e₁ U₁).property
+      obtain ⟨h2root, _⟩ := (e₂ U₂).property
       obtain ⟨h1conn, hi1⟩ := mem_rootedConnectedSets.mp h1root
       obtain ⟨h2conn, hj2⟩ := mem_rootedConnectedSets.mp h2root
-      have hconn : (G.induce (((e₁ U₁).1 ∪ (e₂ U₂).1 : Finset V) : Set V)).Connected := by
+      have hconn : (G.induce (((e₁ U₁).val ∪ (e₂ U₂).val : Finset V) : Set V)).Connected := by
         rw [Finset.coe_union]
         exact connected_induce_union h1conn.preconnected h2conn.preconnected hi1 hj2 hadj
       exact Finset.mem_filter.mpr
@@ -261,26 +266,26 @@ private lemma mul_rootedConnectedSetCount_le_contract {V : Type*} [Fintype V] [D
           Finset.mem_union_right _ hj2⟩⟩
   have hθ_inj : Function.Injective θ := by
     rintro ⟨U₁, U₂⟩ ⟨U₁', U₂'⟩ h
-    have hunion : (e₁ U₁).1 ∪ (e₂ U₂).1 = (e₁ U₁').1 ∪ (e₂ U₂').1 := Subtype.ext_iff.mp h
-    have hsub₁ := (e₁ U₁).2.2
-    have hsub₁' := (e₁ U₁').2.2
-    have hsub₂ := (e₂ U₂).2.2
-    have hsub₂' := (e₂ U₂').2.2
-    have heq₁ : (e₁ U₁).1 = (e₁ U₁').1 := by
+    have hunion : (e₁ U₁).val ∪ (e₂ U₂).val = (e₁ U₁').val ∪ (e₂ U₂').val := Subtype.ext_iff.mp h
+    have hsub₁ := (e₁ U₁).property.2
+    have hsub₁' := (e₁ U₁').property.2
+    have hsub₂ := (e₂ U₂).property.2
+    have hsub₂' := (e₂ U₂').property.2
+    have heq₁ : (e₁ U₁).val = (e₁ U₁').val := by
       ext x
-      have hx₁ : x ∈ (e₁ U₁).1 ↔ x ∈ (e₁ U₁).1 ∪ (e₂ U₂).1 ∧ x ∈ V₁ :=
+      have hx₁ : x ∈ (e₁ U₁).val ↔ x ∈ (e₁ U₁).val ∪ (e₂ U₂).val ∧ x ∈ V₁ :=
         ⟨fun hx ↦ ⟨Finset.mem_union_left _ hx, hsub₁ hx⟩, fun ⟨hxu, hxV⟩ ↦
           (Finset.mem_union.mp hxu).elim id fun hx2 ↦ (hsub₂ hx2 hxV).elim⟩
-      have hx₁' : x ∈ (e₁ U₁').1 ↔ x ∈ (e₁ U₁').1 ∪ (e₂ U₂').1 ∧ x ∈ V₁ :=
+      have hx₁' : x ∈ (e₁ U₁').val ↔ x ∈ (e₁ U₁').val ∪ (e₂ U₂').val ∧ x ∈ V₁ :=
         ⟨fun hx ↦ ⟨Finset.mem_union_left _ hx, hsub₁' hx⟩, fun ⟨hxu, hxV⟩ ↦
           (Finset.mem_union.mp hxu).elim id fun hx2 ↦ (hsub₂' hx2 hxV).elim⟩
       rw [hx₁, hunion, ← hx₁']
-    have heq₂ : (e₂ U₂).1 = (e₂ U₂').1 := by
+    have heq₂ : (e₂ U₂).val = (e₂ U₂').val := by
       ext x
-      have hx₂ : x ∈ (e₂ U₂).1 ↔ x ∈ (e₁ U₁).1 ∪ (e₂ U₂).1 ∧ x ∈ V₁ᶜ :=
+      have hx₂ : x ∈ (e₂ U₂).val ↔ x ∈ (e₁ U₁).val ∪ (e₂ U₂).val ∧ x ∈ V₁ᶜ :=
         ⟨fun hx ↦ ⟨Finset.mem_union_right _ hx, hsub₂ hx⟩, fun ⟨hxu, hxV⟩ ↦
           (Finset.mem_union.mp hxu).elim (fun hx1 ↦ (hxV (hsub₁ hx1)).elim) id⟩
-      have hx₂' : x ∈ (e₂ U₂').1 ↔ x ∈ (e₁ U₁').1 ∪ (e₂ U₂').1 ∧ x ∈ V₁ᶜ :=
+      have hx₂' : x ∈ (e₂ U₂').val ↔ x ∈ (e₁ U₁').val ∪ (e₂ U₂').val ∧ x ∈ V₁ᶜ :=
         ⟨fun hx ↦ ⟨Finset.mem_union_right _ hx, hsub₂' hx⟩, fun ⟨hxu, hxV⟩ ↦
           (Finset.mem_union.mp hxu).elim (fun hx1 ↦ (hxV (hsub₁' hx1)).elim) id⟩
       rw [hx₂, hunion, ← hx₂']
@@ -325,7 +330,7 @@ private lemma card_add_one_mul_rootedConnectedSetCount_le_aux :
               (G.induce W).connectedComponentMk ⟨i, hadj.ne⟩
             let V₁ : Set V := Subtype.val '' C₁.supp
             have hiV₁ : i ∈ V₁ := ⟨⟨i, hadj.ne⟩, ConnectedComponent.connectedComponentMk_mem, rfl⟩
-            have hjV₂ : j ∈ V₁ᶜ := fun ⟨z, _, hzj⟩ ↦ z.2 hzj
+            have hjV₂ : j ∈ V₁ᶜ := fun ⟨z, _, hzj⟩ ↦ z.property hzj
             have hG₁_conn : (G.induce V₁).Connected :=
               induce_induce_connected_iff.mp C₁.connected_toSimpleGraph
             have hGc_conn : G_c.Connected :=
@@ -373,7 +378,7 @@ private lemma card_add_one_mul_rootedConnectedSetCount_le_aux :
               rw [rootedConnectedSetSizeSum_def,
                 ← Finset.sum_coe_sort ((rootedConnectedSets G i).filter (j ∉ ·)),
                 ← Finset.sum_coe_sort (rootedConnectedSets (G.induce V₁) ⟨i, hiV₁⟩),
-                ← eAvoid.sum_comp (fun U ↦ U.1.card)]
+                ← eAvoid.sum_comp (fun U ↦ U.val.card)]
               exact Fintype.sum_congr _ _ fun U ↦
                 card_rootedConnectedSetsInduceEquiv G V₁ ⟨i, hiV₁⟩ U
             have hN_plus : ((rootedConnectedSets G i).filter (j ∈ ·)).card =
@@ -386,14 +391,14 @@ private lemma card_add_one_mul_rootedConnectedSetCount_le_aux :
               rw [rootedConnectedSetSizeSum_def, rootedConnectedSetCount_def,
                 ← Finset.sum_coe_sort ((rootedConnectedSets G i).filter (j ∈ ·)),
                 ← Finset.sum_coe_sort (rootedConnectedSets G_c ⟨i, hadj.ne⟩),
-                ← eContract.sum_comp (fun U ↦ U.1.card)]
+                ← eContract.sum_comp (fun U ↦ U.val.card)]
               have hcard_shift : ∀ U' : rootedConnectedSets G_c ⟨i, hadj.ne⟩,
-                  (eContract U').1.card = U'.1.card + 1 := fun U' ↦ by
-                have hjnot : j ∉ U'.1.map (Function.Embedding.subtype _) := by
+                  (eContract U').val.card = U'.val.card + 1 := fun U' ↦ by
+                have hjnot : j ∉ U'.val.map (Function.Embedding.subtype _) := by
                   intro hjmap
                   obtain ⟨z, -, hzj⟩ := Finset.mem_map.mp hjmap
-                  exact z.2 hzj
-                change (insert j (U'.1.map (Function.Embedding.subtype _))).card = U'.1.card + 1
+                  exact z.property hzj
+                change (insert j (U'.val.map (Function.Embedding.subtype _))).card = U'.val.card + 1
                 rw [Finset.card_insert_of_notMem hjnot, Finset.card_map]
               simp_rw [hcard_shift, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ,
                 Fintype.card_coe, smul_eq_mul, mul_one]

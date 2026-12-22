@@ -39,6 +39,11 @@ group-theoretic examples.
   `Group.nonSelfNormalizingClassCount_multiplicative_zmod_prime`,
   `DihedralGroup.two_le_nonSelfNormalizingClassCount_four`, and
   `Group.two_le_nonSelfNormalizingClassCount_perm_fin_three_prod_zmod_two`.
+
+## References
+
+* Maria Loukaki, *Groups with 5 nontrivial conjugacy classes of non self-normalizing subgroups
+  are solvable*, arXiv:2502.14480 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -492,7 +497,7 @@ theorem Group.two_le_nonSelfNormalizingClassCount_perm_fin_three_prod_zmod_two :
     (⊤ : Subgroup (Equiv.Perm (Fin 3))).prod (⊥ : Subgroup (Multiplicative (ZMod 2)))
   have hN_norm : N.Normal := inferInstance
   have hN_equiv : N ≃* Equiv.Perm (Fin 3) :=
-    { toFun := fun x ↦ x.1.1
+    { toFun := fun x ↦ x.val.1
       invFun := fun σ ↦ ⟨(σ, 1), trivial, rfl⟩
       left_inv := fun ⟨⟨_, _⟩, _, hz⟩ ↦
         Subtype.ext (Prod.ext rfl (Subgroup.mem_bot.mp hz).symm)

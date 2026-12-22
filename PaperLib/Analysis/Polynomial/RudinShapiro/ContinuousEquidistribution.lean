@@ -42,6 +42,11 @@ deduces Saffari's $L^q$-mean asymptotics under standard Lean axioms:
   `Polynomial.tendsto_circleLpNorm_rudinShapiroQ_div_sqrt`,
   `Polynomial.isEquivalent_circleLpNorm_rudinShapiroP`,
   `Polynomial.isEquivalent_circleLpNorm_rudinShapiroQ`.
+
+## References
+
+* Tamás Erdélyi, *Improved results on the oscillation of the modulus of the Rudin-Shapiro
+  polynomials on the unit circle*, arXiv:1802.02906 (2018) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -136,7 +141,7 @@ theorem integral_closedBall_pow_mul_conj (a b : ℕ) :
       (measurableSet_Ioc.prod measurableSet_Ioo) fun ⟨r, θ⟩ _ ↦ ?_
     rw [polarCoord_symm_eq_mul_exp, Complex.real_smul, map_mul, Complex.conj_ofReal,
       ← Complex.exp_conj, map_mul, Complex.conj_I, Complex.conj_ofReal, mul_pow, mul_pow,
-      ← Complex.exp_nat_mul, ← Complex.exp_nat_mul]
+      ← Complex.exp_natCast_mul, ← Complex.exp_natCast_mul]
     have hexp : Complex.exp ((a : ℂ) * (Complex.I * (θ : ℂ))) *
         Complex.exp ((b : ℂ) * (-Complex.I * (θ : ℂ))) =
         Complex.exp (Complex.I * (((a : ℤ) - (b : ℤ) : ℤ) : ℂ) * (θ : ℂ)) := by
@@ -283,7 +288,7 @@ private lemma tendsto_circleAverage_comp_of_moments {u : ℕ → ℝ → ℂ}
           rw [hsub]; exact g.continuous))
   have hcirc_sub : ∀ k g₁ g₂, circAvg k (g₁ - g₂) = circAvg k g₁ - circAvg k g₂ :=
     fun k g₁ g₂ ↦ by
-      dsimp only [circAvg]; simp only [ContinuousMap.sub_apply]
+      dsimp only [circAvg]; simp only [sub_apply]
       rw [intervalIntegral.integral_sub (hint_u k g₁) (hint_u k g₂), mul_sub]
   have hdisk_sub : ∀ g₁ g₂, diskAvg (g₁ - g₂) = diskAvg g₁ - diskAvg g₂ := fun g₁ g₂ ↦ by
     have heq : (fun z ↦ extK (g₁ - g₂) z) = fun z ↦ extK g₁ z - extK g₂ z := by
@@ -314,7 +319,7 @@ private lemma tendsto_circleAverage_comp_of_moments {u : ℕ → ℝ → ℂ}
       simp [circAvg, diskAvg, extK]
     | add g₁ g₂ _ _ ih₁ ih₂ =>
       have hc : ∀ k, circAvg k (g₁ + g₂) = circAvg k g₁ + circAvg k g₂ := fun k ↦ by
-        dsimp only [circAvg]; simp only [ContinuousMap.add_apply]
+        dsimp only [circAvg]; simp only [add_apply]
         rw [intervalIntegral.integral_add (hint_u k g₁) (hint_u k g₂), mul_add]
       have hd : diskAvg (g₁ + g₂) = diskAvg g₁ + diskAvg g₂ := by
         have heq : (fun z ↦ extK (g₁ + g₂) z) = fun z ↦ extK g₁ z + extK g₂ z := by
@@ -323,7 +328,7 @@ private lemma tendsto_circleAverage_comp_of_moments {u : ℕ → ℝ → ℂ}
       simpa [hc, hd] using ih₁.add ih₂
     | smul c g₁ _ ih =>
       have hc : ∀ k, circAvg k (c • g₁) = c * circAvg k g₁ := fun k ↦ by
-        dsimp only [circAvg]; simp only [ContinuousMap.smul_apply, smul_eq_mul]
+        dsimp only [circAvg]; simp only [smul_apply, smul_eq_mul]
         rw [intervalIntegral.integral_const_mul, mul_left_comm]
       have hd : diskAvg (c • g₁) = c * diskAvg g₁ := by
         have heq : (fun z ↦ extK (c • g₁) z) = fun z ↦ c • extK g₁ z := by
@@ -335,16 +340,16 @@ private lemma tendsto_circleAverage_comp_of_moments {u : ℕ → ℝ → ℂ}
       have hc : ∀ k : ℕ, circAvg k (zId ^ a * (star zId) ^ b) = (2 * Real.pi : ℂ)⁻¹ *
           ∫ t in (0 : ℝ)..(2 * Real.pi), (u k t) ^ a * (starRingEnd ℂ (u k t)) ^ b := fun k ↦ by
         dsimp only [circAvg]
-        simp only [ContinuousMap.mul_apply, ContinuousMap.pow_apply, ContinuousMap.star_apply,
+        simp only [mul_apply, pow_apply, ContinuousMap.star_apply,
           ContinuousMap.restrict_apply, ContinuousMap.id_apply, Complex.star_def, zId]
       have hd : diskAvg (zId ^ a * (star zId) ^ b) = if a = b then ((a + 1 : ℂ)⁻¹) else 0 := by
         rw [← integral_closedBall_pow_mul_conj a b]; dsimp only [diskAvg]; congr 1
         exact MeasureTheory.setIntegral_congr_fun measurableSet_closedBall fun z hz ↦ by
           dsimp only [extK]; rw [dite_eq_left hz]
-          simp only [ContinuousMap.mul_apply, ContinuousMap.pow_apply, ContinuousMap.star_apply,
+          simp only [mul_apply, pow_apply, ContinuousMap.star_apply,
             ContinuousMap.restrict_apply, ContinuousMap.id_apply, Complex.star_def, zId]
       simpa only [hc, hd] using hu_mom a b
-  let g₀ : C(K, ℂ) := ⟨fun z : K ↦ f z.1, hf.domRestrict⟩
+  let g₀ : C(K, ℂ) := ⟨fun z : K ↦ f z.val, hf.domRestrict⟩
   have hdisk_g₀ : diskAvg g₀ = (Real.pi : ℂ)⁻¹ * ∫ z in K, f z := by
     dsimp only [diskAvg]; congr 1
     exact MeasureTheory.setIntegral_congr_fun measurableSet_closedBall fun z hz ↦ by

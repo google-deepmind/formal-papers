@@ -19,6 +19,11 @@ Categor. Struct. 28 (2020), 853–875): filter-ideal family separation, the spec
 and `Order.SemilatticeSpectrum.betaOrderIso`, evaluation homeomorphism
 `Order.SSpace.evalHomeomorph`, and bijective transport `Order.SSpace.ofBijective` (all under
 standard Lean axioms).
+
+## References
+
+* B. Gimenez, G. Pelaitay, W. Zuluaga, *A Stone-type duality for semilattices with adjunctions*,
+  arXiv:2412.02063 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -110,14 +115,14 @@ variable {A : Type u} [SemilatticeInf A] [OrderTop A]
 @[expose] def mk (P : PFilter A) (hP : InfIrred P) : SemilatticeSpectrum A := ⟨P, hP⟩
 
 /-- Underlying order filter of a point of `Order.SemilatticeSpectrum A`. -/
-@[expose] def toPFilter (P : SemilatticeSpectrum A) : PFilter A := P.1
+@[expose] def toPFilter (P : SemilatticeSpectrum A) : PFilter A := P.val
 
 /-- Proof that `P.toPFilter` is meet-irreducible. -/
-theorem infIrred (P : SemilatticeSpectrum A) : InfIrred P.toPFilter := P.2
+theorem infIrred (P : SemilatticeSpectrum A) : InfIrred P.toPFilter := P.property
 
 /-- `SetLike` instance viewing each point `P : Order.SemilatticeSpectrum A` as a subset of `A`. -/
 instance instSetLike : SetLike (SemilatticeSpectrum A) A where
-  coe P := (P.1 : Set A)
+  coe P := (P.val : Set A)
   coe_injective _ _ h := Subtype.ext (PFilter.ext _ _ h)
 
 @[ext] lemma ext {P Q : SemilatticeSpectrum A} (h : ∀ a, a ∈ P ↔ a ∈ Q) : P = Q := SetLike.ext h
@@ -134,19 +139,19 @@ instance instSetLike : SetLike (SemilatticeSpectrum A) A where
 theorem ext_toPFilter {P Q : SemilatticeSpectrum A} (h : P.toPFilter = Q.toPFilter) : P = Q :=
   ext fun a ↦ by simp only [← mem_toPFilter, h]
 
-@[simp] lemma top_mem (P : SemilatticeSpectrum A) : (⊤ : A) ∈ P := P.1.top_mem
+@[simp] lemma top_mem (P : SemilatticeSpectrum A) : (⊤ : A) ∈ P := P.val.top_mem
 
 @[simp] lemma inf_mem_iff (P : SemilatticeSpectrum A) {a b : A} :
     a ⊓ b ∈ P ↔ a ∈ P ∧ b ∈ P := PFilter.inf_mem_iff
 
 /-- Upward closure of elements in a point of `Order.SemilatticeSpectrum A`. -/
 theorem mem_of_le {P : SemilatticeSpectrum A} {a b : A} (hab : a ≤ b) (ha : a ∈ P) : b ∈ P :=
-  P.1.mem_of_le hab ha
+  P.val.mem_of_le hab ha
 
 /-- Every point of `Order.SemilatticeSpectrum A` omits at least one element of `A`. -/
 theorem exists_notMem (P : SemilatticeSpectrum A) : ∃ a : A, a ∉ P := by
   by_contra h; push Not at h
-  exact P.2.ne_top (PFilter.ext _ _ (Set.eq_univ_iff_forall.mpr h))
+  exact P.property.ne_top (PFilter.ext _ _ (Set.eq_univ_iff_forall.mpr h))
 
 /-- Canonical Stone-type evaluation map `beta a = {P | a ∈ P}` on `SemilatticeSpectrum A`. -/
 @[expose] def beta (a : A) : Set (SemilatticeSpectrum A) := {P | a ∈ P}
@@ -313,7 +318,7 @@ namespace DualSemilattice
 variable {X : Type u} [TopologicalSpace X] {S : SSpace X}
 /-- `SetLike` instance viewing `S.DualSemilattice` as subsets of `X`. -/
 instance instSetLike : SetLike S.DualSemilattice X where
-  coe A := A.1
+  coe A := A.val
   coe_injective _ _ h := Subtype.ext h
 
 /-- Meet-semilattice instance on `S.DualSemilattice` with binary meet given by intersection. -/
@@ -334,7 +339,7 @@ instance instOrderTop : OrderTop S.DualSemilattice :=
     ((A ⊓ B : S.DualSemilattice) : Set X) = (A : Set X) ∩ B := rfl
 
 /-- Underlying set of an element in `S.DualSemilattice` belongs to `subbasicCompls S.subbase`. -/
-theorem coe_mem (A : S.DualSemilattice) : (A : Set X) ∈ subbasicCompls S.subbase := A.2
+theorem coe_mem (A : S.DualSemilattice) : (A : Set X) ∈ subbasicCompls S.subbase := A.property
 
 /-- Order relation on `S.DualSemilattice` reduces to subset inclusion of underlying sets. -/
 theorem mk_le_mk {A B : Set X} (hA : A ∈ subbasicCompls S.subbase)
@@ -488,11 +493,11 @@ variable (A)
 noncomputable def betaOrderIso : A ≃o (dualSSpace A).DualSemilattice where
   toFun a := ⟨beta a, by rw [dualSSpace_subbase]; exact beta_mem_subbasicCompls a⟩
   invFun U := Classical.choose (mem_subbasicCompls_subbasicOpens_iff.mp
-    (dualSSpace_subbase A ▸ U.2))
+    (dualSSpace_subbase A ▸ U.property))
   left_inv a := beta_injective <| Classical.choose_spec
     (mem_subbasicCompls_subbasicOpens_iff.mp (dualSSpace_subbase A ▸ beta_mem_subbasicCompls a))
   right_inv U := Subtype.ext (Classical.choose_spec
-    (mem_subbasicCompls_subbasicOpens_iff.mp (dualSSpace_subbase A ▸ U.2)))
+    (mem_subbasicCompls_subbasicOpens_iff.mp (dualSSpace_subbase A ▸ U.property)))
   map_rel_iff' := beta_subset_beta_iff
 
 @[simp] lemma coe_betaOrderIso_apply (a : A) :
@@ -501,15 +506,16 @@ noncomputable def betaOrderIso : A ≃o (dualSSpace A).DualSemilattice where
 
 @[simp] lemma beta_betaOrderIso_symm (U : (dualSSpace A).DualSemilattice) :
     beta ((betaOrderIso A).symm U) = (U : Set (SemilatticeSpectrum A)) :=
-  Classical.choose_spec (mem_subbasicCompls_subbasicOpens_iff.mp (dualSSpace_subbase A ▸ U.2))
+  Classical.choose_spec (mem_subbasicCompls_subbasicOpens_iff.mp
+      (dualSSpace_subbase A ▸ U.property))
 
 /-- Forward `InfTopHom A (dualSSpace A).DualSemilattice` induced by `betaOrderIso A`. -/
 noncomputable def betaInfTopHom : InfTopHom A (dualSSpace A).DualSemilattice :=
-  (betaOrderIso A : InfTopHom A (dualSSpace A).DualSemilattice)
+  (betaOrderIso A).toInfTopHom
 
 /-- Inverse `InfTopHom (dualSSpace A).DualSemilattice A` induced by `(betaOrderIso A).symm`. -/
 noncomputable def betaInfTopSymmHom : InfTopHom (dualSSpace A).DualSemilattice A :=
-  ((betaOrderIso A).symm : InfTopHom (dualSSpace A).DualSemilattice A)
+  (betaOrderIso A).symm.toInfTopHom
 
 @[simp] lemma coe_betaInfTopHom_apply (a : A) :
     ((betaInfTopHom A a : (dualSSpace A).DualSemilattice) : Set (SemilatticeSpectrum A)) =
@@ -560,7 +566,8 @@ def evalPoint (x : X) : SemilatticeSpectrum S.DualSemilattice :=
       obtain ⟨B, hbF₂, hxB⟩ := Set.not_subset.mp fun
           (h : (F₂ : Set S.DualSemilattice) ⊆ S.evalPFilter x) ↦ hlt₂.not_ge h
       obtain ⟨W, hW, D, hD, hxW, hxD, hsub⟩ :=
-        S.sep_inter (mem_subbasicCompls_iff.mp A.2) (mem_subbasicCompls_iff.mp B.2) ⟨hxA, hxB⟩
+        S.sep_inter (mem_subbasicCompls_iff.mp A.property)
+            (mem_subbasicCompls_iff.mp B.property) ⟨hxA, hxB⟩
       let Wc : S.DualSemilattice := ⟨Wᶜ, compl_mem_subbasicCompls_iff.mpr hW⟩
       let Dc : S.DualSemilattice := ⟨Dᶜ, compl_mem_subbasicCompls_iff.mpr hD⟩
       have hle₁ : A ⊓ Wc ≤ Dc := fun z ⟨hzA, hzW⟩ hzD ↦ (hsub hzD).elim (fun h ↦ h.1 hzA) hzW
@@ -597,30 +604,31 @@ theorem evalPoint_surjective : Function.Surjective S.evalPoint := by
     subst hAs hBs
     obtain ⟨H₁, hH₁P, H₂, hH₂P, C, hCP, hH₁le, hH₂le⟩ :=
       SemilatticeSpectrum.exists_inf_extendPFilterElem_notMem hA hB
-    exact ⟨((H₁ ⊓ H₂ : S.DualSemilattice) : Set X), (H₁ ⊓ H₂).2, (C : Set X), ⟨C, hCP, rfl⟩,
+    exact ⟨((H₁ ⊓ H₂ : S.DualSemilattice) : Set X), (H₁ ⊓ H₂).property, (C : Set X), ⟨C, hCP, rfl⟩,
       Set.sInter_subset_of_mem ⟨H₁ ⊓ H₂, P.inf_mem_iff.mpr ⟨hH₁P, hH₂P⟩, rfl⟩,
       fun _ ⟨hxA, hxH⟩ ↦ hH₁le ⟨hxH.1, hxA⟩, fun _ ⟨hxB, hxH⟩ ↦ hH₂le ⟨hxH.2, hxB⟩⟩⟩
   have hne : ∀ s ∈ J, (⋂₀ 𝒜 ∩ sᶜ).Nonempty := fun _ ⟨B, hB, hBs⟩ ↦ by_contra fun hEmp ↦ by
     subst hBs; rw [Set.not_nonempty_iff_eq_empty] at hEmp
-    let U : {A : S.DualSemilattice // A ∈ P} → Set X := fun A ↦ (A.1 : Set X)ᶜ
+    let U : {A : S.DualSemilattice // A ∈ P} → Set X := fun A ↦ (A.val : Set X)ᶜ
     have hcov : (B : Set X)ᶜ ⊆ ⋃ A, U A := fun x hxB ↦ by_contra fun hnot ↦ by
       simp only [Set.mem_iUnion, not_exists, U] at hnot
       exact Set.eq_empty_iff_forall_notMem.mp hEmp x
         ⟨Set.mem_sInter.mpr fun _ ⟨A, hAP, hAeq⟩ ↦ by_contra fun hn ↦ hnot ⟨A, hAP⟩ (hAeq ▸ hn),
           hxB⟩
-    obtain ⟨t, ht⟩ := (S.isCompact_mem (mem_subbasicCompls_iff.mp B.2)).elim_finite_subcover U
-      (fun A ↦ S.isOpen_of_mem_subbase (mem_subbasicCompls_iff.mp A.1.2)) hcov
-    have hH₀P : (t.inf fun A ↦ A.1) ∈ P := by
+    obtain ⟨t, ht⟩ :=
+        (S.isCompact_mem (mem_subbasicCompls_iff.mp B.property)).elim_finite_subcover U
+      (fun A ↦ S.isOpen_of_mem_subbase (mem_subbasicCompls_iff.mp A.val.property)) hcov
+    have hH₀P : (t.inf fun A ↦ A.val) ∈ P := by
       classical
       clear hcov ht hEmp
       induction t using Finset.induction with
       | empty => simp [P.top_mem]
-      | insert a s _ ih => rw [Finset.inf_insert]; exact P.inf_mem_iff.mpr ⟨a.2, ih⟩
+      | insert a s _ ih => rw [Finset.inf_insert]; exact P.inf_mem_iff.mpr ⟨a.property, ih⟩
     exact hB (P.mem_of_le (fun x hxH₀ ↦ by_contra fun hxB ↦ by
       obtain ⟨A, hAt, hxA⟩ := Set.mem_iUnion₂.mp (ht hxB)
-      exact hxA ((Finset.inf_le hAt : (t.inf fun A ↦ A.1) ≤ A.1) hxH₀)) hH₀P)
+      exact hxA ((Finset.inf_le hAt : (t.inf fun A ↦ A.val) ≤ A.val) hxH₀)) hH₀P)
   obtain ⟨x, hxY, hxJ⟩ := S.compact_yFamily (Y := ⋂₀ 𝒜) (J := J)
-    ⟨𝒜, fun _ ⟨A, _, hA⟩ ↦ hA ▸ A.2, rfl⟩ (fun _ ⟨B, _, hB⟩ ↦ hB ▸ B.2) hYF hne
+    ⟨𝒜, fun _ ⟨A, _, hA⟩ ↦ hA ▸ A.property, rfl⟩ (fun _ ⟨B, _, hB⟩ ↦ hB ▸ B.property) hYF hne
   exact ⟨x, SemilatticeSpectrum.ext fun A ↦ ⟨fun hxA ↦ by_contra fun hAP ↦
     (Set.mem_iInter₂.mp hxJ (A : Set X) ⟨A, hAP, rfl⟩) (S.mem_evalPoint_iff.mp hxA),
     fun hAP ↦ S.mem_evalPoint_iff.mpr (Set.mem_sInter.mp hxY (A : Set X) ⟨A, hAP, rfl⟩)⟩⟩
@@ -634,7 +642,7 @@ noncomputable def evalHomeomorph : X ≃ₜ SemilatticeSpectrum S.DualSemilattic
   let e := Equiv.ofBijective S.evalPoint S.evalPoint_bijective
   { toEquiv := e
     continuous_toFun := continuous_generateFrom_iff.mpr fun _ ⟨A, hA⟩ ↦ by
-      rw [← hA]; convert S.isOpen_of_mem_subbase (mem_subbasicCompls_iff.mp A.2) using 1
+      rw [← hA]; convert S.isOpen_of_mem_subbase (mem_subbasicCompls_iff.mp A.property) using 1
       ext x; exact not_congr S.mem_evalPoint_iff
     continuous_invFun := continuous_def.mpr fun U hU ↦ by
       rw [S.eq_generateFrom] at hU
@@ -677,7 +685,7 @@ theorem image_evalHomeomorph_subbase :
       SemilatticeSpectrum.subbasicOpens S.DualSemilattice := by
   ext U
   refine ⟨fun ⟨V, hV, hVU⟩ ↦ ⟨⟨Vᶜ, compl_mem_subbasicCompls_iff.mpr hV⟩, ?_⟩,
-    fun ⟨A, hA⟩ ↦ ⟨(A : Set X)ᶜ, mem_subbasicCompls_iff.mp A.2, ?_⟩⟩
+    fun ⟨A, hA⟩ ↦ ⟨(A : Set X)ᶜ, mem_subbasicCompls_iff.mp A.property, ?_⟩⟩
   · rw [← hVU]
     simpa using (S.evalHomeomorph_image_compl ⟨Vᶜ, compl_mem_subbasicCompls_iff.mpr hV⟩).symm
   · rw [← hA]; exact S.evalHomeomorph_image_compl A

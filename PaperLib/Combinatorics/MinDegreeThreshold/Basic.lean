@@ -37,6 +37,11 @@ witnesses.
   `IsSpectrumAccumPoint`, `isSpectrumAccumPoint_iff_accPt`), exact `K_2` evaluations, and
   Andrásfai-graph witnesses (`not_isBlowupAdmissible_top_fin_three_one_third`,
   `one_third_le_blowupThreshold_top_fin_three`).
+
+## References
+
+* Maya Sankar, *Homotopy and the Homomorphism Threshold of Odd Cycles*, arXiv:2206.07525 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1073,25 +1078,25 @@ theorem isSpectrumAccumPoint_iff_accPt {S : Set ℝ} {α : ℝ} :
       exact ⟨y, hyS, hyne, by simpa [Real.dist_eq] using hyB⟩
     obtain ⟨y₀, hy₀S, hy₀ne, _⟩ := hex 1 one_pos
     let step : {y : ℝ // y ∈ S ∧ y ≠ α} → ℕ → {y : ℝ // y ∈ S ∧ y ≠ α} := fun prev k ↦
-      have hpos : 0 < min (1 / ((k : ℝ) + 2)) |prev.1 - α| :=
-        lt_min (by positivity) (abs_pos.mpr (sub_ne_zero.mpr prev.2.2))
+      have hpos : 0 < min (1 / ((k : ℝ) + 2)) |prev.val - α| :=
+        lt_min (by positivity) (abs_pos.mpr (sub_ne_zero.mpr prev.property.2))
       ⟨Classical.choose (hex _ hpos), (Classical.choose_spec (hex _ hpos)).1,
         (Classical.choose_spec (hex _ hpos)).2.1⟩
     let seq : ℕ → {y : ℝ // y ∈ S ∧ y ≠ α} := Nat.rec ⟨y₀, hy₀S, hy₀ne⟩ (fun k prev ↦ step prev k)
     have hstep_lt : ∀ k : ℕ,
-        |(seq (k + 1)).1 - α| < min (1 / ((k : ℝ) + 2)) |(seq k).1 - α| := fun k ↦
+        |(seq (k + 1)).val - α| < min (1 / ((k : ℝ) + 2)) |(seq k).val - α| := fun k ↦
       (Classical.choose_spec (hex _ (lt_min (by positivity)
-        (abs_pos.mpr (sub_ne_zero.mpr (seq k).2.2))))).2.2
-    have hanti : StrictAnti (fun k ↦ |(seq k).1 - α|) :=
+        (abs_pos.mpr (sub_ne_zero.mpr (seq k).property.2))))).2.2
+    have hanti : StrictAnti (fun k ↦ |(seq k).val - α|) :=
       strictAnti_nat_of_succ_lt fun k ↦ (hstep_lt k).trans_le (min_le_right _ _)
-    refine ⟨fun k ↦ (seq k).1, fun k ↦ (seq k).2.1, fun i j hij ↦ ?_, ?_⟩
-    · change (seq i).1 = (seq j).1 at hij
+    refine ⟨fun k ↦ (seq k).val, fun k ↦ (seq k).property.1, fun i j hij ↦ ?_, ?_⟩
+    · change (seq i).val = (seq j).val at hij
       by_contra hne
       rcases lt_trichotomy i j with hlt | rfl | hgt
-      · have hd : |(seq j).1 - α| < |(seq i).1 - α| := hanti hlt
+      · have hd : |(seq j).val - α| < |(seq i).val - α| := hanti hlt
         rw [hij] at hd; exact lt_irrefl _ hd
       · exact hne rfl
-      · have hd : |(seq i).1 - α| < |(seq j).1 - α| := hanti hgt
+      · have hd : |(seq i).val - α| < |(seq j).val - α| := hanti hgt
         rw [hij] at hd; exact lt_irrefl _ hd
     · rw [Metric.tendsto_atTop]
       intro ε hε

@@ -65,6 +65,11 @@ Theorems 7 and 9):
   `PaperLib.Matrix.isSimultaneouslyDiagonalizableByCongruence_padZeroBlock_iff`
 - `PaperLib.Matrix.isSimultaneouslyDiagonalizableByCongruence_fin_two_rat`,
   `PaperLib.Matrix.isSimultaneouslyDiagonalizableByCongruence_complex_not_real_fin_two`
+
+## References
+
+* Miguel D. Bustamante, Pauline Mellon, M. Victoria Velasco, *Determining when an algebra is an
+  evolution algebra*, arXiv:2102.04493 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -358,7 +363,7 @@ section MaxPencilRank
 
 private lemma rank_le_fintype_card {n K : Type*} [Fintype n] [Field K] (A : Matrix n n K) :
     A.rank ≤ Fintype.card n :=
-  (Submodule.finrank_le (LinearMap.range A.mulVecLin)).trans_eq (Module.finrank_pi K)
+  Matrix.rank_le_card_width A
 
 private lemma isUnit_det_iff_ker_eq_bot {n K : Type*} [Fintype n] [DecidableEq n] [Field K]
     (A : Matrix n n K) :
@@ -378,17 +383,17 @@ private lemma isUnit_det_iff_ker_eq_bot {n K : Type*} [Fintype n] [DecidableEq n
     let e : (n → K) ≃ₗ[K] (n → K) := LinearEquiv.ofBijective A.mulVecLin ⟨hinj, hsurj⟩
     let B : Matrix n n K := LinearMap.toMatrix' e.symm.toLinearMap
     refine ⟨⟨A, B, ?_, ?_⟩, rfl⟩
-    · apply toLin'.injective
-      rw [toLin'_mul, toLin'_one, Matrix.toLin'_toMatrix']
+    · apply Matrix.mulVecLin_injective
+      rw [mulVecLin_mul, mulVecLin_one, LinearMap.mulVecLin_toMatrix']
       exact LinearMap.ext fun x ↦ e.apply_symm_apply x
-    · apply toLin'.injective
-      rw [toLin'_mul, toLin'_one, Matrix.toLin'_toMatrix']
+    · apply Matrix.mulVecLin_injective
+      rw [mulVecLin_mul, mulVecLin_one, LinearMap.mulVecLin_toMatrix']
       exact LinearMap.ext fun x ↦ e.symm_apply_apply x
 
 private lemma rank_eq_card_iff_isUnit_det {n K : Type*} [Fintype n] [DecidableEq n] [Field K]
     (A : Matrix n n K) :
     A.rank = Fintype.card n ↔ IsUnit A.det := by
-  rw [isUnit_det_iff_ker_eq_bot, Matrix.rank]
+  rw [isUnit_det_iff_ker_eq_bot, ← Matrix.finrank_range_mulVecLin]
   have h := LinearMap.finrank_range_add_finrank_ker A.mulVecLin
   rw [Module.finrank_pi] at h
   exact ⟨fun hr ↦ Submodule.finrank_eq_zero.mp (by omega),
@@ -409,22 +414,15 @@ private lemma rank_congr_unit {n K : Type*} [Fintype n] [DecidableEq n] [Field K
       (PT_lin.toLinearMap ∘ₗ A.mulVecLin) ∘ₗ P_lin.toLinearMap := by
     rw [mulVecLin_mul, mulVecLin_mul]
     rfl
-  rw [Matrix.rank, hcomp, LinearMap.range_comp_of_range_eq_top _ P_lin.range,
-    LinearMap.range_comp, LinearEquiv.finrank_map_eq, Matrix.rank]
+  rw [← Matrix.finrank_range_mulVecLin, hcomp, LinearMap.range_comp_of_range_eq_top _ P_lin.range,
+    LinearMap.range_comp, LinearEquiv.finrank_map_eq, Matrix.finrank_range_mulVecLin]
 
-private lemma rank_submatrix_equiv {m n K : Type*} [Fintype m] [Fintype n] [Field K]
+private lemma rank_submatrix_equiv {m n K : Type*} [Field K]
     (A : Matrix n n K) (e : m ≃ n) :
-    (A.submatrix e e).rank = A.rank := by
-  let φ : (n → K) ≃ₗ[K] (m → K) := LinearEquiv.funCongrLeft K K e
-  have hcomp : (A.submatrix e e).mulVecLin =
-      (φ.toLinearMap ∘ₗ A.mulVecLin) ∘ₗ φ.symm.toLinearMap := by
-    ext x i
-    change (∑ j : m, A (e i) (e j) * x j) = ∑ k : n, A (e i) k * x (e.symm k)
-    exact Fintype.sum_equiv e _ _ (fun j ↦ by simp)
-  rw [Matrix.rank, hcomp, LinearMap.range_comp_of_range_eq_top _ φ.symm.range,
-    LinearMap.range_comp, LinearEquiv.finrank_map_eq, Matrix.rank]
+    (A.submatrix e e).rank = A.rank :=
+  Matrix.rank_submatrix A e e
 
-variable {ι n K : Type*} [Fintype ι] [Fintype n] [Field K]
+variable {ι n K : Type*} [Fintype ι] [Field K]
 
 /-- The maximum rank attained among all linear combinations `linearPencil M v` of a finite family
 `M : ι → Matrix n n K`. -/
@@ -435,17 +433,18 @@ noncomputable def maxPencilRank (M : ι → Matrix n n K) : ℕ :=
 theorem maxPencilRank_def (M : ι → Matrix n n K) :
     maxPencilRank M = sSup (Set.range fun v : ι → K ↦ (linearPencil M v).rank) := by rfl
 
-private lemma bddAbove_range_rank_linearPencil (M : ι → Matrix n n K) :
-    BddAbove (Set.range fun v : ι → K ↦ (linearPencil M v).rank) :=
-  ⟨Fintype.card n, by rintro _ ⟨v, rfl⟩; exact rank_le_fintype_card _⟩
+private lemma bddAbove_range_rank_linearPencil [Finite n] (M : ι → Matrix n n K) :
+    BddAbove (Set.range fun v : ι → K ↦ (linearPencil M v).rank) := by
+  have := Fintype.ofFinite n
+  exact ⟨Fintype.card n, by rintro _ ⟨v, rfl⟩; exact rank_le_fintype_card _⟩
 
 /-- The rank of any linear pencil is bounded above by `maxPencilRank M`. -/
-theorem rank_linearPencil_le_maxPencilRank (M : ι → Matrix n n K) (v : ι → K) :
+theorem rank_linearPencil_le_maxPencilRank [Finite n] (M : ι → Matrix n n K) (v : ι → K) :
     (linearPencil M v).rank ≤ maxPencilRank M :=
   le_csSup (bddAbove_range_rank_linearPencil M) ⟨v, rfl⟩
 
 /-- The maximum pencil rank of a family of `n × n` matrices is at most `Fintype.card n`. -/
-theorem maxPencilRank_le_card (M : ι → Matrix n n K) :
+theorem maxPencilRank_le_card [Fintype n] (M : ι → Matrix n n K) :
     maxPencilRank M ≤ Fintype.card n :=
   csSup_le (Set.range_nonempty _) (by rintro _ ⟨v, rfl⟩; exact rank_le_fintype_card _)
 
@@ -455,12 +454,12 @@ theorem maxPencilRank_le_card_fin {m : ℕ} (M : ι → Matrix (Fin m) (Fin m) K
   simpa using maxPencilRank_le_card M
 
 /-- The maximum pencil rank is attained by some coefficient vector `v : ι → K`. -/
-theorem exists_rank_linearPencil_eq_maxPencilRank (M : ι → Matrix n n K) :
+theorem exists_rank_linearPencil_eq_maxPencilRank [Finite n] (M : ι → Matrix n n K) :
     ∃ v : ι → K, (linearPencil M v).rank = maxPencilRank M :=
   Nat.sSup_mem (Set.range_nonempty _) (bddAbove_range_rank_linearPencil M)
 
 /-- Characterization of `maxPencilRank M` by an upper bound and an attaining vector. -/
-theorem maxPencilRank_eq_of_le_of_exists {M : ι → Matrix n n K} {r : ℕ}
+theorem maxPencilRank_eq_of_le_of_exists [Finite n] {M : ι → Matrix n n K} {r : ℕ}
     (hle : ∀ v, (linearPencil M v).rank ≤ r) (hex : ∃ v, (linearPencil M v).rank = r) :
     maxPencilRank M = r := by
   apply le_antisymm
@@ -469,7 +468,8 @@ theorem maxPencilRank_eq_of_le_of_exists {M : ι → Matrix n n K} {r : ℕ}
     exact rank_linearPencil_le_maxPencilRank M v
 
 /-- Simultaneous congruence by a matrix unit preserves `maxPencilRank`. -/
-theorem maxPencilRank_congr [DecidableEq n] (M : ι → Matrix n n K) (P : (Matrix n n K)ˣ) :
+theorem maxPencilRank_congr [Fintype n] [DecidableEq n] (M : ι → Matrix n n K)
+    (P : (Matrix n n K)ˣ) :
     maxPencilRank (fun j ↦ (P : Matrix n n K)ᵀ * M j * (P : Matrix n n K)) = maxPencilRank M := by
   have hrange : (Set.range fun v : ι → K ↦
       (linearPencil (fun j ↦ (P : Matrix n n K)ᵀ * M j * (P : Matrix n n K)) v).rank) =
@@ -479,7 +479,7 @@ theorem maxPencilRank_congr [DecidableEq n] (M : ι → Matrix n n K) (P : (Matr
   rw [maxPencilRank_def, maxPencilRank_def, hrange]
 
 /-- Simultaneous row-and-column reindexing preserves `maxPencilRank`. -/
-theorem maxPencilRank_submatrix_equiv {m : Type*} [Fintype m]
+theorem maxPencilRank_submatrix_equiv {m : Type*}
     (M : ι → Matrix n n K) (e : m ≃ n) :
     maxPencilRank (fun j ↦ (M j).submatrix e e) = maxPencilRank M := by
   have hsub : ∀ v, linearPencil (fun j ↦ (M j).submatrix e e) v =
@@ -492,9 +492,10 @@ theorem maxPencilRank_submatrix_equiv {m : Type*} [Fintype m]
   rw [maxPencilRank_def, maxPencilRank_def, hrange]
 
 /-- Scaling the coefficient vector by a nonzero scalar preserves the rank of a linear pencil. -/
-theorem rank_linearPencil_smul (M : ι → Matrix n n K) {c : K} (hc : c ≠ 0) (v : ι → K) :
+theorem rank_linearPencil_smul [Finite n] (M : ι → Matrix n n K) {c : K} (hc : c ≠ 0) (v : ι → K) :
     (linearPencil M (c • v)).rank = (linearPencil M v).rank := by
-  rw [linearPencil_smul, Matrix.rank, Matrix.rank]
+  have := Fintype.ofFinite n
+  rw [linearPencil_smul, ← Matrix.finrank_range_mulVecLin, ← Matrix.finrank_range_mulVecLin]
   have hrange : LinearMap.range (c • linearPencil M v).mulVecLin =
       LinearMap.range (linearPencil M v).mulVecLin := by
     ext y
@@ -509,8 +510,8 @@ theorem rank_linearPencil_smul (M : ι → Matrix n n K) {c : K} (hc : c ≠ 0) 
 
 /-- Over `ℝ` or `ℂ` (more generally any `[RCLike 𝕜]`), for a nonempty finite index set `ι`, the
 maximum pencil rank is attained on the unit sphere of `EuclideanSpace 𝕜 ι`. -/
-theorem exists_unit_euclideanSpace_rank_linearPencil_eq_maxPencilRank {𝕜 : Type*} [RCLike 𝕜]
-    [Nonempty ι] (M : ι → Matrix n n 𝕜) :
+theorem exists_unit_euclideanSpace_rank_linearPencil_eq_maxPencilRank [Finite n]
+    {𝕜 : Type*} [RCLike 𝕜] [Nonempty ι] (M : ι → Matrix n n 𝕜) :
     ∃ v : EuclideanSpace 𝕜 ι, ‖v‖ = 1 ∧ (linearPencil M v.ofLp).rank = maxPencilRank M := by
   classical
   obtain ⟨u, hu⟩ := exists_rank_linearPencil_eq_maxPencilRank M
@@ -642,13 +643,13 @@ theorem isSimultaneouslyDiagonalizableByCongruence_iff_sds_of_isUnit_det
       by_cases hc : c₁ = c₂
       · subst hc; simp [e, blockDiagonal'_apply_eq]
       · rw [blockDiagonal'_apply_ne _ _ _ hc]
-        exact hS₀_zero x₁.1 x₂.1 (by rw [x₁.2, x₂.2]; exact hc)
+        exact hS₀_zero x₁.val x₂.val (by rw [x₁.property, x₂.property]; exact hc)
     have hfiber : ∀ c : F,
         ∃ (Rc : (Matrix {a : n // f a = c} {a : n // f a = c} K)ˣ)
           (δc : {a : n // f a = c} → K),
           (Rc : Matrix _ _ K)ᵀ * S₀.submatrix Subtype.val Subtype.val * (Rc : Matrix _ _ K) =
             Matrix.diagonal δc := fun c ↦
-      exists_isUnit_det_transpose_mul_mul_eq_diagonal (by ext x y; exact hS₀_symm.apply x.1 y.1)
+      exists_isUnit_det_transpose_mul_mul_eq_diagonal (by ext x y; exact hS₀_symm.apply x.val y.val)
     choose Rf δf hRf using hfiber
     let Rfn : ∀ c : F, Matrix {a : n // f a = c} {a : n // f a = c} K :=
       fun c ↦ (Rf c : Matrix _ _ K)
@@ -687,12 +688,12 @@ theorem isSimultaneouslyDiagonalizableByCongruence_iff_sds_of_isUnit_det
     have hRcomm : ∀ j, Matrix.diagonal (d j) * (R : Matrix n n K) =
         (R : Matrix n n K) * Matrix.diagonal (d j) := by
       intro j
-      have hd_blk : (blockDiagonal' fun c : F ↦ Matrix.scalar {a : n // f a = c} (c.1 j)) =
-          Matrix.diagonal (fun x : Σ c : F, {a : n // f a = c} ↦ x.1.1 j) := by
-        rw [← blockDiagonal'_diagonal (fun (c : F) (_ : {a : n // f a = c}) ↦ c.1 j)]
+      have hd_blk : (blockDiagonal' fun c : F ↦ Matrix.scalar {a : n // f a = c} (c.val j)) =
+          Matrix.diagonal (fun x : Σ c : F, {a : n // f a = c} ↦ x.1.val j) := by
+        rw [← blockDiagonal'_diagonal (fun (c : F) (_ : {a : n // f a = c}) ↦ c.val j)]
         rfl
       have hd_eq : Matrix.diagonal (d j) =
-          φ (blockDiagonal' fun c : F ↦ Matrix.scalar {a : n // f a = c} (c.1 j)) := by
+          φ (blockDiagonal' fun c : F ↦ Matrix.scalar {a : n // f a = c} (c.val j)) := by
         rw [hd_blk]
         ext a b
         rcases eq_or_ne a b with rfl | hab
@@ -704,8 +705,8 @@ theorem isSimultaneouslyDiagonalizableByCongruence_iff_sds_of_isUnit_det
       change φ _ * φ (Rblk : Matrix _ _ K) = φ (Rblk : Matrix _ _ K) * φ _
       rw [← map_mul, ← map_mul]
       congr 1
-      change blockDiagonal' (fun c : F ↦ Matrix.scalar _ (c.1 j)) * blockDiagonal' Rfn =
-        blockDiagonal' Rfn * blockDiagonal' (fun c : F ↦ Matrix.scalar _ (c.1 j))
+      change blockDiagonal' (fun c : F ↦ Matrix.scalar _ (c.val j)) * blockDiagonal' Rfn =
+        blockDiagonal' Rfn * blockDiagonal' (fun c : F ↦ Matrix.scalar _ (c.val j))
       rw [← blockDiagonal'_mul, ← blockDiagonal'_mul]
       refine congrArg blockDiagonal' (funext fun c ↦ ?_)
       ext x y
@@ -776,16 +777,16 @@ theorem padZeroBlock_def {r n : ℕ} {R : Type*} [Zero R] (h : r ≤ n)
         (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le h)))
         (Matrix.fromBlocks A 0 0 (0 : Matrix (Fin (n - r)) (Fin (n - r)) R)) := by rfl
 
-private lemma padZeroBlock_equiv_symm_of_lt {r n : ℕ} (h : r ≤ n) (i : Fin n) (hi : i.1 < r) :
-    (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le h))).symm i = Sum.inl ⟨i.1, hi⟩ := by
+private lemma padZeroBlock_equiv_symm_of_lt {r n : ℕ} (h : r ≤ n) (i : Fin n) (hi : i.val < r) :
+    (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le h))).symm i = Sum.inl ⟨i.val, hi⟩ := by
   apply (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le h))).injective
   simp only [Equiv.apply_symm_apply, Equiv.trans_apply, finSumFinEquiv_apply_left]
   exact Fin.ext rfl
 
 private lemma padZeroBlock_equiv_symm_of_not_lt {r n : ℕ} (h : r ≤ n) (i : Fin n)
-    (hi : ¬i.1 < r) :
+    (hi : ¬i.val < r) :
     (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le h))).symm i =
-      Sum.inr ⟨i.1 - r, by omega⟩ := by
+      Sum.inr ⟨i.val - r, by omega⟩ := by
   apply (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le h))).injective
   simp only [Equiv.apply_symm_apply, Equiv.trans_apply, finSumFinEquiv_apply_right]
   exact Fin.ext (by simp; omega)
@@ -795,15 +796,15 @@ private lemma padZeroBlock_equiv_symm_of_not_lt {r n : ℕ} (h : r ≤ n) (i : F
 theorem padZeroBlock_apply {r n : ℕ} {R : Type*} [Zero R] (h : r ≤ n)
     (A : Matrix (Fin r) (Fin r) R) (i j : Fin n) :
     padZeroBlock h A i j =
-      if hi : i.1 < r then if hj : j.1 < r then A ⟨i.1, hi⟩ ⟨j.1, hj⟩ else 0 else 0 := by
+      if hi : i.val < r then if hj : j.val < r then A ⟨i.val, hi⟩ ⟨j.val, hj⟩ else 0 else 0 := by
   simp only [padZeroBlock, reindex_apply, submatrix_apply]
-  by_cases hi : i.1 < r
+  by_cases hi : i.val < r
   · simp only [hi, ↓reduceDIte, padZeroBlock_equiv_symm_of_lt h i hi]
-    by_cases hj : j.1 < r
+    by_cases hj : j.val < r
     · simp only [hj, ↓reduceDIte, padZeroBlock_equiv_symm_of_lt h j hj]; rfl
     · simp only [hj, ↓reduceDIte, padZeroBlock_equiv_symm_of_not_lt h j hj]; rfl
   · simp only [hi, ↓reduceDIte, padZeroBlock_equiv_symm_of_not_lt h i hi]
-    by_cases hj : j.1 < r
+    by_cases hj : j.val < r
     · rw [padZeroBlock_equiv_symm_of_lt h j hj]; rfl
     · rw [padZeroBlock_equiv_symm_of_not_lt h j hj]; rfl
 
@@ -815,7 +816,7 @@ theorem padZeroBlock_isDiag_iff {r n : ℕ} {R : Type*} [Zero R] (h : r ≤ n)
   · intro hpad a b hab
     have hne : (Fin.castLE h a : Fin n) ≠ Fin.castLE h b := fun heq ↦
       hab (Fin.ext (by simpa using congrArg Fin.val heq))
-    simpa [padZeroBlock_apply, a.2, b.2] using hpad hne
+    simpa [padZeroBlock_apply, a.isLt, b.isLt] using hpad hne
   · intro hA i j hij
     rw [padZeroBlock_apply]
     split_ifs with hi hj
@@ -852,9 +853,9 @@ theorem rank_padZeroBlock {K : Type*} [Field K] {r n : ℕ} (h : r ≤ n)
       ext (a | b) <;> simp [ιMap, mulVec, dotProduct, Fintype.sum_sum_type]
     · rintro ⟨_, ⟨x, rfl⟩, rfl⟩
       exact ⟨Sum.elim x 0, by ext (a | b) <;> simp [ιMap, mulVec, dotProduct, Fintype.sum_sum_type]⟩
-  rw [Matrix.rank, hrange,
+  rw [← Matrix.finrank_range_mulVecLin, hrange,
     (Submodule.equivMapOfInjective ιMap hι_inj (LinearMap.range A.mulVecLin)).symm.finrank_eq,
-    Matrix.rank]
+    Matrix.finrank_range_mulVecLin]
 
 end PadZeroBlock
 
@@ -890,7 +891,7 @@ private lemma rank_diagonal_eq_card_support {n K : Type*} [Fintype n] [Decidable
     (Matrix.diagonal d).rank = (Finset.univ.filter fun a : n ↦ d a ≠ 0).card := by
   let s : Finset n := Finset.univ.filter fun a : n ↦ d a ≠ 0
   let e : LinearMap.range (Matrix.diagonal d).mulVecLin ≃ₗ[K] (s → K) :=
-    { toFun := fun y a ↦ y.1 a.1
+    { toFun := fun y a ↦ y.val a.val
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       invFun := fun z ↦
@@ -904,8 +905,8 @@ private lemma rank_diagonal_eq_card_support {n K : Type*} [Fintype n] [Decidable
         by_cases ha : a ∈ s
         · simp [ha]
         · simp [ha, mulVec_diagonal, show d a = 0 by simpa [s] using ha]
-      right_inv := fun z ↦ by ext a; simp [a.2] }
-  rw [Matrix.rank, e.finrank_eq, Module.finrank_pi, Fintype.card_coe]
+      right_inv := fun z ↦ by ext a; simp [a.property] }
+  rw [← Matrix.finrank_range_mulVecLin, e.finrank_eq, Module.finrank_pi, Fintype.card_coe]
 
 private lemma finrank_iInf_ker_congr {ι n K : Type*} [Fintype n] [DecidableEq n] [Field K]
     (M : ι → Matrix n n K) (P : (Matrix n n K)ˣ) :
@@ -930,12 +931,12 @@ private lemma finrank_iInf_ker_congr {ι n K : Type*} [Fintype n] [DecidableEq n
       mulVec_zero] at h'
   let e : ↥(⨅ j : ι, LinearMap.ker ((P : Matrix n n K)ᵀ * M j * (P : Matrix n n K)).mulVecLin) ≃ₗ[K]
       ↥(⨅ j : ι, LinearMap.ker (M j).mulVecLin) :=
-    { toFun := fun x ↦ ⟨P_lin x.1, (hmem x.1).mp x.2⟩
+    { toFun := fun x ↦ ⟨P_lin x.val, (hmem x.val).mp x.property⟩
       map_add' := fun _ _ ↦ Subtype.ext (map_add P_lin _ _)
       map_smul' := fun c _ ↦ Subtype.ext (map_smul P_lin c _)
-      invFun := fun y ↦ ⟨P_lin.symm y.1, (hmem _).mpr (by simp [y.2])⟩
-      left_inv := fun x ↦ Subtype.ext (P_lin.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (P_lin.apply_symm_apply y.1) }
+      invFun := fun y ↦ ⟨P_lin.symm y.val, (hmem _).mpr (by simp [y.property])⟩
+      left_inv := fun x ↦ Subtype.ext (P_lin.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (P_lin.apply_symm_apply y.val) }
   exact e.finrank_eq
 
 private lemma finrank_iInf_ker_diagonal {ι n K : Type*} [Fintype n] [DecidableEq n] [Field K]
@@ -944,7 +945,7 @@ private lemma finrank_iInf_ker_diagonal {ι n K : Type*} [Fintype n] [DecidableE
       (Finset.univ.filter fun a : n ↦ ∀ j : ι, d j a = 0).card := by
   let Z : Finset n := Finset.univ.filter fun a : n ↦ ∀ j : ι, d j a = 0
   let e : ↥(⨅ j : ι, LinearMap.ker (Matrix.diagonal (d j)).mulVecLin) ≃ₗ[K] (Z → K) :=
-    { toFun := fun x a ↦ x.1 a.1
+    { toFun := fun x a ↦ x.val a.val
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       invFun := fun z ↦
@@ -960,10 +961,10 @@ private lemma finrank_iInf_ker_diagonal {ι n K : Type*} [Fintype n] [DecidableE
         · simp only [ha, ↓reduceDIte]
           have hex : ∃ j : ι, d j a ≠ 0 := by simpa [Z] using ha
           obtain ⟨j, hj⟩ := hex
-          have hxj := congrFun (LinearMap.mem_ker.mp ((Submodule.mem_iInf _).mp x.2 j)) a
+          have hxj := congrFun (LinearMap.mem_ker.mp ((Submodule.mem_iInf _).mp x.property j)) a
           simp only [mulVecLin_apply, mulVec_diagonal, Pi.zero_apply] at hxj
           exact ((mul_eq_zero.mp hxj).resolve_left hj).symm
-      right_inv := fun z ↦ by ext a; simp [a.2] }
+      right_inv := fun z ↦ by ext a; simp [a.property] }
   rw [e.finrank_eq, Module.finrank_pi, Fintype.card_coe]
 
 private lemma finrank_iInf_ker_padZeroBlock {ι K : Type*} [Field K] {n r : ℕ} (hr : r ≤ n)
@@ -1005,19 +1006,20 @@ private lemma finrank_iInf_ker_padZeroBlock {ι K : Type*} [Field K] {n r : ℕ}
   let φ : ↥(⨅ j : ι, LinearMap.ker (padZeroBlock hr (M j)).mulVecLin) ≃ₗ[K]
       (↥(⨅ j : ι, LinearMap.ker (M j).mulVecLin) × (Fin (n - r) → K)) :=
     { toFun := fun x ↦
-        (⟨fun a ↦ x.1 (eIdx (Sum.inl a)), by
+        (⟨fun a ↦ x.val (eIdx (Sum.inl a)), by
           rw [Submodule.mem_iInf]; intro j
-          exact (hmul j x.1).mp ((Submodule.mem_iInf _).mp x.2 j)⟩,
-        fun b ↦ x.1 (eIdx (Sum.inr b)))
+          exact (hmul j x.val).mp ((Submodule.mem_iInf _).mp x.property j)⟩,
+        fun b ↦ x.val (eIdx (Sum.inr b)))
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       invFun := fun y ↦
-        ⟨fun i ↦ Sum.elim y.1.1 y.2 (eIdx.symm i), by
+        ⟨fun i ↦ Sum.elim y.1.val y.2 (eIdx.symm i), by
           rw [Submodule.mem_iInf]; intro j
           rw [LinearMap.mem_ker, mulVecLin_apply, hmul j]
-          have : (fun a : Fin r ↦ Sum.elim y.1.1 y.2 (eIdx.symm (eIdx (Sum.inl a)))) = y.1.1 := by
+          have : (fun a : Fin r ↦ Sum.elim y.1.val y.2 (eIdx.symm (eIdx (Sum.inl a)))) =
+              y.1.val := by
             ext a; simp
-          rw [this]; exact (Submodule.mem_iInf _).mp y.1.2 j⟩
+          rw [this]; exact (Submodule.mem_iInf _).mp y.1.property j⟩
       left_inv := fun x ↦ by
         apply Subtype.ext; ext i
         obtain ⟨k, rfl⟩ := eIdx.surjective i
@@ -1178,15 +1180,15 @@ theorem isSimultaneouslyDiagonalizableByCongruence_iff_ker_and_padZeroBlock
           · intro h; exact absurd (Finset.mem_univ _) h
     rw [hconj]; ext a b; rw [padZeroBlock_apply]
     rcases eq_or_ne a b with rfl | hab
-    · by_cases ha : a.1 < r
-      · have hidx : eIdx (Sum.inl ⟨a.1, ha⟩) = a := by
+    · by_cases ha : a.val < r
+      · have hidx : eIdx (Sum.inl ⟨a.val, ha⟩) = a := by
           rw [← padZeroBlock_equiv_symm_of_lt hr a ha, Equiv.apply_symm_apply]
         simp [r, ha, hidx]
-      · have ha' : ¬a.1 < maxPencilRank M := ha
+      · have ha' : ¬a.val < maxPencilRank M := ha
         simp only [diagonal_apply_eq, ha', ↓reduceDIte]
         have hnotA : σ a ∉ A := by
           change (Equiv.sumCompl (· ∈ A)) ((Equiv.sumCongr eA eAc) (eIdx.symm a)) ∉ A
-          rw [padZeroBlock_equiv_symm_of_not_lt hr a ha]; exact (eAc ⟨a.1 - r, by omega⟩).2
+          rw [padZeroBlock_equiv_symm_of_not_lt hr a ha]; exact (eAc ⟨a.val - r, by omega⟩).property
         simp only [A, Finset.mem_filter, Finset.mem_univ, true_and, not_exists, not_not] at hnotA
         exact hnotA j
     · rw [diagonal_apply_ne _ hab]
@@ -1267,11 +1269,11 @@ theorem isSimultaneouslyDiagonalizableByCongruence_padZeroBlock_iff {ι K : Type
       refine Finset.sum_congr rfl fun l _ ↦ ?_
       rw [padZeroBlock_def, reindex_apply, submatrix_apply, Equiv.symm_apply_apply,
         Equiv.symm_apply_apply]; simp
-    let R : Matrix (Fin r) (Fin r) K := Matrix.of fun a b ↦ Q a (eA b).1
-    have hRMR : ∀ j, Rᵀ * M j * R = Matrix.diagonal (fun b : Fin r ↦ d j (eA b).1) := fun j ↦ by
+    let R : Matrix (Fin r) (Fin r) K := Matrix.of fun a b ↦ Q a (eA b).val
+    have hRMR : ∀ j, Rᵀ * M j * R = Matrix.diagonal (fun b : Fin r ↦ d j (eA b).val) := fun j ↦ by
       ext a b
       simpa [R, Matrix.mul_apply, transpose_apply, diagonal_apply, eA.injective.eq_iff,
-        Subtype.ext_iff] using congrFun (congrFun (hQMQ j) (eA a).1) (eA b).1
+        Subtype.ext_iff] using congrFun (congrFun (hQMQ j) (eA a).val) (eA b).val
     have hR_det : IsUnit R.det := by
       rw [isUnit_det_iff_ker_eq_bot, Submodule.eq_bot_iff]
       intro x hx
@@ -1289,19 +1291,20 @@ theorem isSimultaneouslyDiagonalizableByCongruence_padZeroBlock_iff {ι K : Type
         refine Finset.sum_bij (fun k hk ↦ eA.symm ⟨k, (Finset.mem_filter.mp hk).2⟩)
           (fun _ _ ↦ Finset.mem_univ _)
           (fun _ _ _ _ h ↦ congrArg Subtype.val (eA.symm.injective h))
-          (fun b _ ↦ ⟨(eA b).1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, (eA b).2⟩, by simp⟩)
+          (fun b _ ↦ ⟨(eA b).val, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+              (eA b).property⟩, by simp⟩)
           (fun k hk ↦ by simp [R, y, (Finset.mem_filter.mp hk).2])
       ext b
-      obtain ⟨j, hj⟩ := (Finset.mem_filter.mp (eA b).2).2
+      obtain ⟨j, hj⟩ := (Finset.mem_filter.mp (eA b).property).2
       have hdiag_y : Matrix.diagonal (d j) *ᵥ y = 0 := by
         rw [← hQMQ j, Matrix.mul_assoc, ← mulVec_mulVec, ← mulVec_mulVec, hQy, mulVec_zero,
           mulVec_zero]
-      have hjb := congrFun hdiag_y (eA b).1
-      simp only [mulVec_diagonal, y, (eA b).2, ↓reduceDIte, Pi.zero_apply] at hjb
+      have hjb := congrFun hdiag_y (eA b).val
+      simp only [mulVec_diagonal, y, (eA b).property, ↓reduceDIte, Pi.zero_apply] at hjb
       have hxb := (mul_eq_zero.mp hjb).resolve_left hj
       simpa using hxb
     exact (isSimultaneouslyDiagonalizableByCongruence_iff_exists_isUnit_det M).mpr
-      ⟨R, fun j b ↦ d j (eA b).1, hR_det, hRMR⟩
+      ⟨R, fun j b ↦ d j (eA b).val, hR_det, hRMR⟩
   · rintro ⟨P, d, hP⟩
     let PblkMat : Matrix (Fin r ⊕ Fin (n - r)) (Fin r ⊕ Fin (n - r)) K :=
       Matrix.fromBlocks (P : Matrix (Fin r) (Fin r) K) 0 0 1
@@ -1311,7 +1314,7 @@ theorem isSimultaneouslyDiagonalizableByCongruence_padZeroBlock_iff {ι K : Type
         by simp [PblkMat, fromBlocks_multiply, fromBlocks_one]⟩
     let φ : Matrix (Fin r ⊕ Fin (n - r)) (Fin r ⊕ Fin (n - r)) K ≃+* Matrix (Fin n) (Fin n) K :=
       (reindexAlgEquiv K K eIdx).toRingEquiv
-    refine ⟨Units.map φ.toMonoidHom Pblk, fun j i ↦ if hi : i.1 < r then d j ⟨i.1, hi⟩ else 0,
+    refine ⟨Units.map φ.toMonoidHom Pblk, fun j i ↦ if hi : i.val < r then d j ⟨i.val, hi⟩ else 0,
       fun j ↦ ?_⟩
     have hmul : (↑(Units.map φ.toMonoidHom Pblk) : Matrix (Fin n) (Fin n) K)ᵀ *
         padZeroBlock hr (M j) * (Units.map φ.toMonoidHom Pblk : Matrix (Fin n) (Fin n) K) =
@@ -1326,7 +1329,7 @@ theorem isSimultaneouslyDiagonalizableByCongruence_padZeroBlock_iff {ι K : Type
     change padZeroBlock hr (Matrix.diagonal (d j)) a b = _
     rw [padZeroBlock_apply]
     rcases eq_or_ne a b with rfl | hab
-    · by_cases ha : a.1 < r <;> simp [ha]
+    · by_cases ha : a.val < r <;> simp [ha]
     · rw [diagonal_apply_ne _ hab]
       split_ifs with ha hb
       · exact diagonal_apply_ne _ (fun h ↦ hab (Fin.ext (by simpa using congrArg Fin.val h)))

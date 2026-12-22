@@ -47,6 +47,12 @@ infrastructure for global unitary Hecke L-functions (including infinite-order Gr
   `HeckeAnalytic.harmonicPoly_traceToEuclidean`, `HeckeAnalytic.archChar_mul_archChar_neg`,
   `HeckeAnalytic.dual_idealLattice_scaling`,
   `HeckeAnalytic.exists_heckeGammaFactor_ratio_strip_bounds`.
+
+## References
+
+* Adrian Barquero-Sanchez, Jack Heimrath, Bernd Sing, Nicolás Sirolli, Caylee Spivey, et al.,
+  *The distribution of $k$-free ideals in ray class groups*, arXiv:2608.13509 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -167,41 +173,41 @@ theorem exists_norm_weightedMellinKernel_sub_const_le_exp_Ioi_one
         C_tail * Real.exp (-(α / 2) * u ^ ninv) := by
     filter_upwards [(tendsto_id.atTop_div_const (pow_pos zero_lt_two _)).eventually hdec,
       eventually_gt_atTop (0 : ℝ)] with u hu_dec hu
-    let θ₀ (x : normOneSurface K) := if harmonicDeg p m = 0 then c 0 * archWeight p m v x.1 else 0
+    let θ₀ (x : normOneSurface K) := if harmonicDeg p m = 0 then c 0 * archWeight p m v x.val else 0
     have hconst_intbl : IntegrableOn θ₀ (Subtype.val ⁻¹' D) (surfaceHaar K) := by
       dsimp only [θ₀]; split_ifs with hdeg
       · exact Integrable.of_bound ((continuous_const.mul (continuous_iff_continuousAt.mpr fun x ↦
-          (continuousAt_archWeight p m v (mem_normOneSurface.mp x.2).1).comp
-            continuous_subtype_val.continuousAt)).aestronglyMeasurable) ‖c 0‖
+          (continuousAt_archWeight p m v (mem_normOneSurface.mp x.property).1).comp
+            continuous_subtypeVal.continuousAt)).aestronglyMeasurable) ‖c 0‖
           (Filter.Eventually.of_forall fun x ↦ by
-            rw [norm_mul, norm_archWeight p m v (mem_normOneSurface.mp x.2).1]
+            rw [norm_mul, norm_archWeight p m v (mem_normOneSurface.mp x.property).1]
             simp [harmonicPlaceDeg_eq_zero_of_harmonicDeg_eq_zero hdeg])
       · exact integrable_zero _ _ _
     have hpt_bound : ∀ᵐ x : normOneSurface K ∂(surfaceHaar K).restrict (Subtype.val ⁻¹' D),
-        ‖weightedLatticeTheta p m v M c (surfaceScale x.1 u) - θ₀ x‖ ≤
+        ‖weightedLatticeTheta p m v M c (surfaceScale x.val u) - θ₀ x‖ ≤
           B * harmonicDomConst p m * C₀ * Real.exp (-(α / 2) * u ^ ninv) := by
-      filter_upwards [ae_restrict_mem (measurable_subtype_coe hDm)] with x hx
+      filter_upwards [ae_restrict_mem (measurable_subtypeVal hDm)] with x hx
       have h1 := norm_weightedLatticeTheta_sub_const_le p m v M hB0 hc
-        (surfaceScale_pos (mem_normOneSurface.mp x.2).1 hu)
-      have hθ₀_eq : weightedLatticeThetaConst p m v M c (surfaceScale x.1 u) = θ₀ x := by
+        (surfaceScale_pos (mem_normOneSurface.mp x.property).1 hu)
+      have hθ₀_eq : weightedLatticeThetaConst p m v M c (surfaceScale x.val u) = θ₀ x := by
         dsimp only [θ₀]; rw [weightedLatticeThetaConst_def]; split_ifs with hdeg
-        · rw [archWeight_surfaceScale_of_deg_zero hdeg hv (mem_normOneSurface.mp x.2).1 hu]
+        · rw [archWeight_surfaceScale_of_deg_zero hdeg hv (mem_normOneSurface.mp x.property).1 hu]
         · rfl
-      rw [hθ₀_eq, show (1 / 2 : ℝ) • surfaceScale x.1 u =
-          surfaceScale x.1 (u / (2 : ℝ) ^ Module.finrank ℚ K) from funext fun w ↦ by
+      rw [hθ₀_eq, show (1 / 2 : ℝ) • surfaceScale x.val u =
+          surfaceScale x.val (u / (2 : ℝ) ^ Module.finrank ℚ K) from funext fun w ↦ by
         simp only [Pi.smul_apply, smul_eq_mul, surfaceScale_apply, one_div]
         rw [Real.div_rpow hu.le (pow_nonneg zero_le_two _), h2pow]; ring] at h1
-      have h2 := hu_dec x.1 hx; dsimp only [id] at h2
+      have h2 := hu_dec x.val hx; dsimp only [id] at h2
       rw [Real.div_rpow hu.le (pow_nonneg zero_le_two _), h2pow,
         show -α * (u ^ ninv / 2) = -(α / 2) * u ^ ninv by ring] at h2
       exact h1.trans ((mul_le_mul_of_nonneg_left h2
         (mul_nonneg hB0 (harmonicDomConst_pos p m).le)).trans_eq (by ring))
-    have hdiff_intbl : IntegrableOn (fun x ↦ weightedLatticeTheta p m v M c (surfaceScale x.1 u) -
+    have hdiff_intbl : IntegrableOn (fun x ↦ weightedLatticeTheta p m v M c (surfaceScale x.val u) -
         θ₀ x) (Subtype.val ⁻¹' D) (surfaceHaar K) :=
       Integrable.of_bound (((continuous_iff_continuousAt.mpr fun x ↦ ContinuousAt.comp
         (g := weightedLatticeTheta p m v M c) (continuousAt_weightedLatticeTheta p m v M hB0 hc
-          (surfaceScale_pos (mem_normOneSurface.mp x.2).1 hu))
-        (continuous_surfaceScale.comp (continuous_subtype_val.prodMk
+          (surfaceScale_pos (mem_normOneSurface.mp x.property).1 hu))
+        (continuous_surfaceScale.comp (continuous_subtypeVal.prodMk
           continuous_const)).continuousAt).aestronglyMeasurable).sub
         hconst_intbl.aestronglyMeasurable) _ hpt_bound
     rw [weightedMellinKernel_def, show weightedMellinConst p m v D M c =
@@ -249,13 +255,13 @@ private theorem norm_cosetDualWeightAux_le (L M : Submodule ℤ (mixedSpace K))
 omit [NumberField K] in
 private theorem periodic_weight_bdd {L M : Submodule ℤ (mixedSpace K)} (hLM : L ≤ M)
     [Fintype (M ⧸ L.comap M.subtype)] {c : M → ℂ}
-    (hc_per : ∀ (x : M) (ℓ : L), c (x + ⟨ℓ.1, hLM ℓ.2⟩) = c x) :
+    (hc_per : ∀ (x : M) (ℓ : L), c (x + ⟨ℓ.val, hLM ℓ.property⟩) = c x) :
     ∀ x : M, ‖c x‖ ≤ ∑ q : M ⧸ L.comap M.subtype, ‖c q.out‖ := fun x ↦ by
   set q : M ⧸ L.comap M.subtype := Submodule.Quotient.mk x
   have hdiff : x - q.out ∈ L.comap M.subtype :=
     (Submodule.Quotient.eq _).mp (Submodule.Quotient.mk_out q).symm
-  rw [show x = q.out + ⟨(x - q.out : M).1, hLM hdiff⟩ from Subtype.ext (by simp),
-    hc_per q.out ⟨(x - q.out : M).1, hdiff⟩]
+  rw [show x = q.out + ⟨(x - q.out : M).val, hLM hdiff⟩ from Subtype.ext (by simp),
+    hc_per q.out ⟨(x - q.out : M).val, hdiff⟩]
   exact Finset.single_le_sum (fun i _ ↦ norm_nonneg (c i.out)) (Finset.mem_univ q)
 
 private def mixedCovolume (L : Submodule ℤ (mixedSpace K)) : ℝ := by
@@ -301,7 +307,7 @@ private theorem heckeWeightedLatticeTheta_inv
     (v : InfinitePlace K → ℝ) {L M : Submodule ℤ (mixedSpace K)}
     [DiscreteTopology L] (hL : Submodule.span ℝ (L : Set (mixedSpace K)) = ⊤) [DiscreteTopology M]
     (hLM : L ≤ M) [Fintype (M ⧸ L.comap M.subtype)]
-    {c : M → ℂ} (hc_per : ∀ (x : M) (ℓ : L), c (x + ⟨ℓ.1, hLM ℓ.2⟩) = c x)
+    {c : M → ℂ} (hc_per : ∀ (x : M) (ℓ : L), c (x + ⟨ℓ.val, hLM ℓ.property⟩) = c x)
     {y : realSpace K} (hy : ∀ w, 0 < y w) :
     weightedLatticeTheta p m v M c y =
       (archNorm y : ℂ) ^ (-(1 / 2 : ℂ)) *
@@ -313,19 +319,19 @@ private theorem heckeWeightedLatticeTheta_inv
   let Q := M ⧸ L.comap M.subtype
   have hB : ∀ x : M, ‖c x‖ ≤ ∑ q : Q, ‖c q.out‖ := periodic_weight_bdd hLM hc_per
   let e : Q × L ≃ M :=
-    { toFun := fun z ↦ z.1.out + ⟨z.2.1, hLM z.2.2⟩
+    { toFun := fun z ↦ z.1.out + ⟨z.2.val, hLM z.2.property⟩
       invFun := fun x ↦
         (Submodule.Quotient.mk x,
-          ⟨(x - (Submodule.Quotient.mk (p := L.comap M.subtype) x).out : M).1, by
+          ⟨(x - (Submodule.Quotient.mk (p := L.comap M.subtype) x).out : M).val, by
             have hmem : x - (Submodule.Quotient.mk (p := L.comap M.subtype) x).out ∈
                 L.comap M.subtype := by
               rw [← Submodule.Quotient.eq]; exact (Submodule.Quotient.mk_out _).symm
             exact hmem⟩)
       left_inv := fun ⟨q, ℓ⟩ ↦ by
         have hmk : Submodule.Quotient.mk (p := L.comap M.subtype)
-            (q.out + ⟨ℓ.1, hLM ℓ.2⟩) = q := by
-          have hℓ0 : Submodule.Quotient.mk (p := L.comap M.subtype) ⟨ℓ.1, hLM ℓ.2⟩ = 0 :=
-            (Submodule.Quotient.mk_eq_zero _).mpr ℓ.2
+            (q.out + ⟨ℓ.val, hLM ℓ.property⟩) = q := by
+          have hℓ0 : Submodule.Quotient.mk (p := L.comap M.subtype) ⟨ℓ.val, hLM ℓ.property⟩ = 0 :=
+            (Submodule.Quotient.mk_eq_zero _).mpr ℓ.property
           rw [Submodule.Quotient.mk_add, Submodule.Quotient.mk_out, hℓ0, add_zero]
         exact Prod.ext hmk (Subtype.ext (by simp [hmk]))
       right_inv := fun x ↦ Subtype.ext (by simp) }
@@ -405,7 +411,7 @@ private theorem heckeDualMellinConst_eq
     weightedDualMellinConst p m v D L M c =
       (mixedCovolume L : ℂ)⁻¹ * (-Complex.I) ^ harmonicDeg p m *
         weightedMellinConst p m (-v) D⁻¹ (mixedDual K L)
-          (fun ξ ↦ cosetDualWeightAux L M c ξ.1) := by
+          (fun ξ ↦ cosetDualWeightAux L M c ξ.val) := by
   classical
   rw [weightedDualMellinConst_def, weightedMellinConst_def, mixedCovolume]
   by_cases hdeg : harmonicDeg p m = 0
@@ -428,7 +434,7 @@ theorem exists_weightedMellinFEPair
     {L M : Submodule ℤ (mixedSpace K)} [DiscreteTopology L]
     (hL : Submodule.span ℝ (L : Set (mixedSpace K)) = ⊤) [DiscreteTopology M]
     (hLM : L ≤ M) [Fintype (M ⧸ L.comap M.subtype)]
-    {c : M → ℂ} (hc_per : ∀ (x : M) (ℓ : L), c (x + ⟨ℓ.1, hLM ℓ.2⟩) = c x) :
+    {c : M → ℂ} (hc_per : ∀ (x : M) (ℓ : L), c (x + ⟨ℓ.val, hLM ℓ.property⟩) = c x) :
     ∃ (P : WeakFEPair ℂ) (κ : ℂ),
       let c_dual : mixedSpace K → ℂ := fun ξ ↦ ∑ q : M ⧸ L.comap M.subtype, c q.out *
         Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (mixedInner K (q.out : mixedSpace K) ξ : ℂ))
@@ -436,8 +442,8 @@ theorem exists_weightedMellinFEPair
       P.f = weightedMellinKernel p m v D M c ∧
       P.f₀ = weightedMellinConst p m v D M c ∧
       P.g = (fun u ↦ κ *
-        weightedMellinKernel p m (-v) D⁻¹ (mixedDual K L) (fun ξ ↦ c_dual ξ.1) u) ∧
-      P.g₀ = κ * weightedMellinConst p m (-v) D⁻¹ (mixedDual K L) (fun ξ ↦ c_dual ξ.1) ∧
+        weightedMellinKernel p m (-v) D⁻¹ (mixedDual K L) (fun ξ ↦ c_dual ξ.val) u) ∧
+      P.g₀ = κ * weightedMellinConst p m (-v) D⁻¹ (mixedDual K L) (fun ξ ↦ c_dual ξ.val) ∧
       TauCeti.OrderLE P.Λ₀ 1 := by
   classical
   have : IsZLattice ℝ L := ⟨hL⟩
@@ -466,7 +472,7 @@ theorem exists_weightedMellinFEPair
         hB0 (periodic_weight_bdd hLM hc_per)).locallyIntegrableOn measurableSet_Ioi
       hg_int := (continuousOn_const.mul (continuousOn_weightedMellinKernel p m (-v)
         hDinv.measurableSet hDinv.isBounded (mixedDual K L) hB0
-        (fun ξ ↦ norm_cosetDualWeightAux_le L M c ξ.1))).locallyIntegrableOn measurableSet_Ioi
+        (fun ξ ↦ norm_cosetDualWeightAux_le L M c ξ.val))).locallyIntegrableOn measurableSet_Ioi
       hf_top := fun r ↦ isBigO_weightedMellinKernel_sub_const p m v hv hD.measurableSet
         hD.isBounded hD.subset M hB0 (periodic_weight_bdd hLM hc_per) r
       hg_top := fun r ↦ by
@@ -481,7 +487,7 @@ theorem exists_weightedMellinFEPair
         rw [hfun]
         exact (isBigO_weightedMellinKernel_sub_const p m (-v) hnegv hDinv.measurableSet
           hDinv.isBounded hDinv.subset (mixedDual K L) hB0
-          (fun ξ ↦ norm_cosetDualWeightAux_le L M c ξ.1) r).const_mul_left _
+          (fun ξ ↦ norm_cosetDualWeightAux_le L M c ξ.val) r).const_mul_left _
       h_feq := fun u hu ↦ by
         rw [one_mul, smul_eq_mul]
         have hpre : surfaceInv K ⁻¹' (Subtype.val ⁻¹' D⁻¹) = Subtype.val ⁻¹' D := by ext x; simp
@@ -490,9 +496,9 @@ theorem exists_weightedMellinFEPair
               ((u ^ (1 / 2 : ℝ) : ℝ) : ℂ) * (K₀ * weightedLatticeTheta p m (-v) (mixedDual K L)
                 (fun ξ ↦ cosetDualWeightAux L M c (ξ : mixedSpace K))
                 (surfaceScale (surfaceInv K x : realSpace K) u)) := by
-          have hpos := surfaceScale_pos (mem_normOneSurface.mp x.2).1 (one_div_pos.mpr hu)
+          have hpos := surfaceScale_pos (mem_normOneSurface.mp x.property).1 (one_div_pos.mpr hu)
           rw [heckeWeightedLatticeTheta_inv p m v hL hLM hc_per hpos,
-            archNorm_surfaceScale_of_mem_normOneSurface x.2 (one_div_pos.mpr hu).le,
+            archNorm_surfaceScale_of_mem_normOneSurface x.property (one_div_pos.mpr hu).le,
             surfaceScale_inv _ (one_div_pos.mpr hu).le, one_div, inv_inv, surfaceInv_apply,
             Complex.ofReal_inv, Complex.inv_cpow_ofReal_nonneg hu.le, ← Complex.cpow_neg,
             neg_neg, Complex.ofReal_cpow hu.le]
@@ -503,21 +509,26 @@ theorem exists_weightedMellinFEPair
           integral_const_mul, ← hpre,
           measurePreserving_surfaceInv.setIntegral_preimage_emb (surfaceInv K).measurableEmbedding
             (fun x : normOneSurface K ↦ weightedLatticeTheta p m (-v) (mixedDual K L)
-              (fun ξ ↦ cosetDualWeightAux L M c (ξ : mixedSpace K)) (surfaceScale x.1 u))] }
+              (fun ξ ↦ cosetDualWeightAux L M c (ξ : mixedSpace K)) (surfaceScale x.val u))] }
   refine ⟨P, K₀, hK₀_ne, rfl, rfl, rfl, rfl, rfl, heckeDualMellinConst_eq p m v D L M c, ?_⟩
-  obtain ⟨c₁, hc₁, C₁, hC₁, hf⟩ := exists_norm_weightedMellinKernel_sub_const_le_exp_Ioi_one
+  obtain ⟨c₁, hc₁, C₁, _, hf⟩ := exists_norm_weightedMellinKernel_sub_const_le_exp_Ioi_one
     p m v hv hD.measurableSet hD.isBounded hD.subset M hB0 (periodic_weight_bdd hLM hc_per)
-  obtain ⟨c₂, hc₂, C₂, hC₂, hg⟩ := exists_norm_weightedMellinKernel_sub_const_le_exp_Ioi_one
+  obtain ⟨c₂, hc₂, C₂, _, hg⟩ := exists_norm_weightedMellinKernel_sub_const_le_exp_Ioi_one
     p m (-v) hnegv hDinv.measurableSet hDinv.isBounded hDinv.subset (mixedDual K L) hB0
-    (fun ξ ↦ norm_cosetDualWeightAux_le L M c ξ.1)
+    (fun ξ ↦ norm_cosetDualWeightAux_le L M c ξ.val)
   have hα : 0 < (Module.finrank ℚ K : ℝ)⁻¹ :=
     inv_pos.mpr (Nat.cast_pos.mpr (Module.finrank_pos (R := ℚ) (M := K)))
-  refine P.orderLE_Λ₀_of_norm_sub_le_exp_neg_mul_rpow hC₁ hc₁ hα
-    (mul_nonneg (norm_nonneg K₀) hC₂) hc₂ hα hf fun u hu ↦ ?_
-  change ‖K₀ * weightedMellinKernel p m (-v) D⁻¹ (mixedDual K L)
-      (fun ξ ↦ cosetDualWeightAux L M c ξ.1) u - weightedDualMellinConst p m v D L M c‖ ≤ _
-  rw [heckeDualMellinConst_eq, ← mul_sub, norm_mul, mul_assoc]
-  exact mul_le_mul_of_nonneg_left (hg u hu) (norm_nonneg K₀)
+  refine P.orderLE_Λ₀ hc₁ hα hc₂ hα
+    (Asymptotics.IsBigO.of_bound C₁ ?_) (Asymptotics.IsBigO.of_bound (‖K₀‖ * C₂) ?_)
+  · filter_upwards [eventually_gt_atTop (1 : ℝ)] with u hu
+    rw [Real.norm_of_nonneg (Real.exp_pos _).le]
+    exact hf u hu
+  · filter_upwards [eventually_gt_atTop (1 : ℝ)] with u hu
+    rw [Real.norm_of_nonneg (Real.exp_pos _).le]
+    change ‖K₀ * weightedMellinKernel p m (-v) D⁻¹ (mixedDual K L)
+        (fun ξ ↦ cosetDualWeightAux L M c ξ.val) u - weightedDualMellinConst p m v D L M c‖ ≤ _
+    rw [heckeDualMellinConst_eq, ← mul_sub, norm_mul, mul_assoc]
+    exact mul_le_mul_of_nonneg_left (hg u hu) (norm_nonneg K₀)
 
 /-! ### 3. Harmonic symmetries, trace-dual scaling, and uniform vertical Stirling bounds -/
 
@@ -536,9 +547,9 @@ theorem harmonicPoly_eq_one_of_harmonicDeg_eq_zero
     (hdeg : harmonicDeg p m = 0) (x : mixedSpace K) : harmonicPoly p m x = 1 := by
   have hd0 := harmonicPlaceDeg_eq_zero_of_harmonicDeg_eq_zero hdeg
   rw [harmonicPoly_def, Finset.prod_eq_one fun w _ ↦ by
-      have h := hd0 w.1; rw [harmonicPlaceDeg_isReal] at h; cases hp : p w <;> simp [hp] at h ⊢,
+      have h := hd0 w.val; rw [harmonicPlaceDeg_isReal] at h; cases hp : p w <;> simp [hp] at h ⊢,
     Finset.prod_eq_one fun w _ ↦ by
-      have h := hd0 w.1; rw [harmonicPlaceDeg_isComplex] at h; simp [h], mul_one]
+      have h := hd0 w.val; rw [harmonicPlaceDeg_isComplex] at h; simp [h], mul_one]
 
 /-- Pulling back the harmonic polynomial `harmonicPoly p m` along the trace-to-Euclidean isomorphism
 negates the complex frequency tuple `m` and introduces the local multiplicity power factor. -/
@@ -550,11 +561,11 @@ theorem harmonicPoly_traceToEuclidean
   classical
   rw [harmonicPoly_def, harmonicPoly_def, InfinitePlace.prod_eq_prod_mul_prod]
   have hr : (∏ w : {w : InfinitePlace K // w.IsReal},
-      (mult w.1 : ℂ) ^ harmonicPlaceDeg p m w.1) = 1 := Finset.prod_eq_one fun _ _ ↦ by simp
+      (mult w.val : ℂ) ^ harmonicPlaceDeg p m w.val) = 1 := Finset.prod_eq_one fun _ _ ↦ by simp
   have hc : (∏ w : {w : InfinitePlace K // w.IsComplex}, if 0 ≤ m w then
         ((traceToEuclidean K x).2 w) ^ (m w).natAbs
         else conj ((traceToEuclidean K x).2 w) ^ (m w).natAbs) =
-      (∏ w : {w : InfinitePlace K // w.IsComplex}, (mult w.1 : ℂ) ^ harmonicPlaceDeg p m w.1) *
+      (∏ w : {w : InfinitePlace K // w.IsComplex}, (mult w.val : ℂ) ^ harmonicPlaceDeg p m w.val) *
         ∏ w : {w : InfinitePlace K // w.IsComplex}, if 0 ≤ (-m) w then (x.2 w) ^ ((-m) w).natAbs
           else conj (x.2 w) ^ ((-m) w).natAbs := by
     rw [← Finset.prod_mul_distrib]; refine Finset.prod_congr rfl fun w _ ↦ ?_
@@ -579,18 +590,18 @@ theorem archChar_mul_archChar_neg (p : {w : InfinitePlace K // w.IsReal} → Boo
   have h1 : (∏ w : {w : InfinitePlace K // w.IsReal}, if p w then (x.1 w : ℂ) else 1) *
       (∏ w : {w : InfinitePlace K // w.IsReal}, if p w then (x.1 w : ℂ) else 1) =
       ∏ w : {w : InfinitePlace K // w.IsReal},
-        (normAtPlace w.1 x : ℂ) ^ (2 * harmonicPlaceDeg p m w.1) := by
+        (normAtPlace w.val x : ℂ) ^ (2 * harmonicPlaceDeg p m w.val) := by
     rw [← Finset.prod_mul_distrib]; refine Finset.prod_congr rfl fun w _ ↦ ?_
-    rw [harmonicPlaceDeg_isReal, normAtPlace_apply_of_isReal w.2, Real.norm_eq_abs]
+    rw [harmonicPlaceDeg_isReal, normAtPlace_apply_of_isReal w.property, Real.norm_eq_abs]
     cases p w <;> simp [← Complex.ofReal_mul, sq]
   have h2 : (∏ w : {w : InfinitePlace K // w.IsComplex},
         if 0 ≤ m w then (x.2 w) ^ (m w).natAbs else conj (x.2 w) ^ (m w).natAbs) *
       (∏ w : {w : InfinitePlace K // w.IsComplex},
         if 0 ≤ (-m) w then (x.2 w) ^ ((-m) w).natAbs else conj (x.2 w) ^ ((-m) w).natAbs) =
       ∏ w : {w : InfinitePlace K // w.IsComplex},
-        (normAtPlace w.1 x : ℂ) ^ (2 * harmonicPlaceDeg p m w.1) := by
+        (normAtPlace w.val x : ℂ) ^ (2 * harmonicPlaceDeg p m w.val) := by
     rw [← Finset.prod_mul_distrib]; refine Finset.prod_congr rfl fun w _ ↦ ?_
-    rw [harmonicPlaceDeg_isComplex, normAtPlace_apply_of_isComplex w.2]
+    rw [harmonicPlaceDeg_isComplex, normAtPlace_apply_of_isComplex w.property]
     simp only [Pi.neg_apply, Int.natAbs_neg]
     have hmc : x.2 w * conj (x.2 w) = (‖x.2 w‖ : ℂ) ^ 2 := by
       rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, Complex.ofReal_pow]
@@ -634,12 +645,13 @@ theorem dual_idealLattice_scaling
       ((∏ w : InfinitePlace K, (mult w : ℂ) ^ harmonicPlaceDeg p m w) *
         harmonicPoly p (-m) a_inv_emb)
     let c_J : idealLattice K (FractionalIdeal.mk0 K J_dual) → ℂ := fun x' ↦
-      c_dual (traceToEuclidean K (a_inv_emb * x'.1))
+      c_dual (traceToEuclidean K (a_inv_emb * x'.val))
     (∀ u > 0, weightedMellinKernel p m (-v) (unitFundamentalDomain K)⁻¹ (mixedDual K L)
-        (fun ξ ↦ c_dual ξ.1) u =
+        (fun ξ ↦ c_dual ξ.val) u =
       C_dual * weightedMellinKernel p (-m) (-v) D_dual
         (idealLattice K (FractionalIdeal.mk0 K J_dual)) c_J (archNorm lamVec * u)) ∧
-    weightedMellinConst p m (-v) (unitFundamentalDomain K)⁻¹ (mixedDual K L) (fun ξ ↦ c_dual ξ.1) =
+    weightedMellinConst p m (-v) (unitFundamentalDomain K)⁻¹ (mixedDual K L)
+        (fun ξ ↦ c_dual ξ.val) =
       C_dual * weightedMellinConst p (-m) (-v) D_dual
         (idealLattice K (FractionalIdeal.mk0 K J_dual)) c_J := by
   intro a_inv_emb lamVec D_dual C_dual c_J
@@ -662,13 +674,13 @@ theorem dual_idealLattice_scaling
       Subtype.val ⁻¹' (unitFundamentalDomain K)⁻¹ := by
     ext x; simp only [Set.mem_preimage, surfaceMul_apply, D_dual]
     exact Function.Injective.mem_set_image fun a b hab ↦ funext fun w ↦
-      mul_left_cancel₀ ((mem_normOneSurface.mp sLam.2).1 w).ne' (congrFun hab w)
+      mul_left_cancel₀ ((mem_normOneSurface.mp sLam.property).1 w).ne' (congrFun hab w)
   let e_dual : idealLattice K (FractionalIdeal.mk0 K J_dual) ≃ mixedDual K L :=
     Equiv.ofBijective
-      (fun x' ↦ ⟨traceToEuclidean K (a_inv_emb * x'.1), by
+      (fun x' ↦ ⟨traceToEuclidean K (a_inv_emb * x'.val), by
         rw [hL_eq, mixedDual_idealLattice hdual_fr, Submodule.mem_map]
-        obtain ⟨b, hb, hbx⟩ := (mem_idealLattice K (FractionalIdeal.mk0 K J_dual)).mp x'.2
-        refine ⟨a_inv_emb * x'.1, (mem_idealLattice K I_dual).mpr ⟨((α⁻¹ : Kˣ) : K) * b, ?_,
+        obtain ⟨b, hb, hbx⟩ := (mem_idealLattice K (FractionalIdeal.mk0 K J_dual)).mp x'.property
+        refine ⟨a_inv_emb * x'.val, (mem_idealLattice K I_dual).mpr ⟨((α⁻¹ : Kˣ) : K) * b, ?_,
           by rw [map_mul, hbx]⟩, rfl⟩
         change ((α⁻¹ : Kˣ) : K) * b ∈ (I_dual : FractionalIdeal (𝓞 K)⁰ K)
         rw [hI_eq, FractionalIdeal.mem_singleton_mul]; exact ⟨b, hb, rfl⟩⟩)
@@ -679,17 +691,17 @@ theorem dual_idealLattice_scaling
             ((traceToEuclidean K).injective (congrArg Subtype.val h)),
        fun ξ ↦ by
           obtain ⟨y, hy, hyξ⟩ := Submodule.mem_map.mp
-            (by rw [← mixedDual_idealLattice hdual_fr, ← hL_eq]; exact ξ.2)
+            (by rw [← mixedDual_idealLattice hdual_fr, ← hL_eq]; exact ξ.property)
           obtain ⟨z, hz, rfl⟩ := (mem_idealLattice K I_dual).mp hy
           change z ∈ (I_dual : FractionalIdeal (𝓞 K)⁰ K) at hz
           rw [hI_eq, FractionalIdeal.mem_singleton_mul] at hz; obtain ⟨b, hb, rfl⟩ := hz
           exact ⟨⟨mixedEmbedding K b, (mem_idealLattice K _).mpr ⟨b, hb, rfl⟩⟩,
             Subtype.ext <| by
-              change traceToEuclidean K (a_inv_emb * mixedEmbedding K b) = ξ.1
+              change traceToEuclidean K (a_inv_emb * mixedEmbedding K b) = ξ.val
               rw [← map_mul]; exact hyξ⟩⟩
   refine ⟨fun u hu ↦ ?_, ?_⟩
   · have htheta (y : realSpace K) (hy : ∀ w, 0 < y w) :
-        weightedLatticeTheta p m (-v) (mixedDual K L) (fun ξ ↦ c_dual ξ.1) y = C_dual *
+        weightedLatticeTheta p m (-v) (mixedDual K L) (fun ξ ↦ c_dual ξ.val) y = C_dual *
           weightedLatticeTheta p (-m) (-v)
             (idealLattice K (FractionalIdeal.mk0 K J_dual)) c_J (lamVec * y) := by
       rw [weightedLatticeTheta_def, weightedLatticeTheta_def, ← e_dual.tsum_eq, harchW_negm y]
@@ -698,43 +710,43 @@ theorem dual_idealLattice_scaling
               archGaussianHarmonic p m y (e_dual x' : mixedSpace K) =
             ((∏ w : InfinitePlace K, (mult w : ℂ) ^ harmonicPlaceDeg p m w) *
               harmonicPoly p (-m) a_inv_emb) *
-              (c_J x' * archGaussianHarmonic p (-m) (lamVec * y) x'.1) := by
+              (c_J x' * archGaussianHarmonic p (-m) (lamVec * y) x'.val) := by
         have hg_eq : archGaussian y (e_dual x' : mixedSpace K) =
-            archGaussian (lamVec * y) x'.1 := by
+            archGaussian (lamVec * y) x'.val := by
           rw [archGaussian_apply, archGaussian_apply]; congr 3
           refine Finset.sum_congr rfl fun w _ ↦ ?_
-          change y w * normAtPlace w (traceToEuclidean K (a_inv_emb * x'.1)) ^ 2 =
-            (lamVec w * y w) * normAtPlace w x'.1 ^ 2
+          change y w * normAtPlace w (traceToEuclidean K (a_inv_emb * x'.val)) ^ 2 =
+            (lamVec w * y w) * normAtPlace w x'.val ^ 2
           rw [normAtPlace_traceToEuclidean, map_mul]; dsimp only [lamVec]; ring
         rw [archGaussianHarmonic_apply, archGaussianHarmonic_apply, hg_eq]
-        change c_dual (traceToEuclidean K (a_inv_emb * x'.1)) *
-            (harmonicPoly p m (traceToEuclidean K (a_inv_emb * x'.1)) * _) = _
+        change c_dual (traceToEuclidean K (a_inv_emb * x'.val)) *
+            (harmonicPoly p m (traceToEuclidean K (a_inv_emb * x'.val)) * _) = _
         rw [harmonicPoly_traceToEuclidean, harmonicPoly_mul]; dsimp only [c_J]; ring
       simp_rw [hterm, tsum_mul_left]; rw [archWeight_mul p (-m) (-v) hlam_pos hy]
       dsimp only [C_dual]; field_simp [harchW_ne]
-    have hlam_scale (x : normOneSurface K) : lamVec * surfaceScale x.1 u =
+    have hlam_scale (x : normOneSurface K) : lamVec * surfaceScale x.val u =
         surfaceScale (surfaceMul sLam x : realSpace K) (archNorm lamVec * u) := by
       ext w
       have hrp : archNorm lamVec ^ (1 / (Module.finrank ℚ K : ℝ)) ≠ 0 :=
         (Real.rpow_pos_of_pos hrLam _).ne'
       simp only [Pi.mul_apply, surfaceScale_apply, surfaceMul_apply, sLam]
-      change lamVec w * (x.1 w * _) = (surfacePart lamVec w * x.1 w) * _
+      change lamVec w * (x.val w * _) = (surfacePart lamVec w * x.val w) * _
       rw [surfacePart_apply _ hrLam.le w, Real.mul_rpow hrLam.le hu.le]; field_simp [hrp]
     rw [weightedMellinKernel_def, weightedMellinKernel_def,
       integral_congr_ae (Filter.Eventually.of_forall fun x ↦ by
-        rw [htheta _ (surfaceScale_pos (mem_normOneSurface.mp x.2).1 hu), hlam_scale x]),
+        rw [htheta _ (surfaceScale_pos (mem_normOneSurface.mp x.property).1 hu), hlam_scale x]),
       integral_const_mul, ← hpre, (measurePreserving_surfaceMul sLam).setIntegral_preimage_emb
         (surfaceMul sLam).measurableEmbedding fun x : normOneSurface K ↦
           weightedLatticeTheta p (-m) (-v)
             (idealLattice K (FractionalIdeal.mk0 K J_dual)) c_J
-            (surfaceScale x.1 (archNorm lamVec * u))]
+            (surfaceScale x.val (archNorm lamVec * u))]
   · have hdeg_neg : harmonicDeg p (-m) = harmonicDeg p m := by
       rw [harmonicDeg_eq_sum_add_sum, harmonicDeg_eq_sum_add_sum]; simp [Int.natAbs_neg]
     rw [weightedMellinConst_def, weightedMellinConst_def, hdeg_neg]
     by_cases hdeg : harmonicDeg p m = 0
     · rw [ite_eq_left hdeg, ite_eq_left hdeg]
-      have hC_simp : C_dual = (archWeight p (-m) (-v) sLam.1)⁻¹ := by
-        have hlam_sc : lamVec = surfaceScale sLam.1 (archNorm lamVec) := funext fun w ↦ by
+      have hC_simp : C_dual = (archWeight p (-m) (-v) sLam.val)⁻¹ := by
+        have hlam_sc : lamVec = surfaceScale sLam.val (archNorm lamVec) := funext fun w ↦ by
           rw [surfaceScale_apply, show (sLam : realSpace K) w = surfacePart lamVec w from rfl,
             surfacePart_apply _ hrLam.le w, one_div]
           exact (div_mul_cancel₀ _ (Real.rpow_pos_of_pos hrLam _).ne').symm
@@ -744,21 +756,21 @@ theorem dual_idealLattice_scaling
           harmonicPoly_eq_one_of_harmonicDeg_eq_zero (hdeg_neg ▸ hdeg), mul_one, mul_one]
         conv_lhs => rw [hlam_sc]
         rw [archWeight_surfaceScale_of_deg_zero (hdeg_neg ▸ hdeg) hnegv
-            (mem_normOneSurface.mp sLam.2).1 hrLam]
-      have hint_dual : ∫ x in Subtype.val ⁻¹' D_dual, archWeight p (-m) (-v) x.1 ∂surfaceHaar K =
-          archWeight p (-m) (-v) sLam.1 *
+            (mem_normOneSurface.mp sLam.property).1 hrLam]
+      have hint_dual : ∫ x in Subtype.val ⁻¹' D_dual, archWeight p (-m) (-v) x.val ∂surfaceHaar K =
+          archWeight p (-m) (-v) sLam.val *
             ∫ x in Subtype.val ⁻¹' (unitFundamentalDomain K)⁻¹,
-              archWeight p m (-v) x.1 ∂surfaceHaar K := by
+              archWeight p m (-v) x.val ∂surfaceHaar K := by
         rw [← (measurePreserving_surfaceMul sLam).setIntegral_preimage_emb
             (surfaceMul sLam).measurableEmbedding
-            (fun x : normOneSurface K ↦ archWeight p (-m) (-v) x.1), hpre, ← integral_const_mul]
-        exact setIntegral_congr_fun (measurable_subtype_coe hD.inv.measurableSet) fun x _ ↦ by
-          rw [surfaceMul_apply, archWeight_mul p (-m) (-v) (mem_normOneSurface.mp sLam.2).1
-            (mem_normOneSurface.mp x.2).1, harchW_negm]
-      have hWs_ne : archWeight p (-m) (-v) sLam.1 ≠ 0 :=
-        (archWeight_def p (-m) (-v) sLam.1).symm ▸ Finset.prod_ne_zero_iff.mpr fun w _ ↦
+            (fun x : normOneSurface K ↦ archWeight p (-m) (-v) x.val), hpre, ← integral_const_mul]
+        exact setIntegral_congr_fun (measurable_subtypeVal hD.inv.measurableSet) fun x _ ↦ by
+          rw [surfaceMul_apply, archWeight_mul p (-m) (-v) (mem_normOneSurface.mp sLam.property).1
+            (mem_normOneSurface.mp x.property).1, harchW_negm]
+      have hWs_ne : archWeight p (-m) (-v) sLam.val ≠ 0 :=
+        (archWeight_def p (-m) (-v) sLam.val).symm ▸ Finset.prod_ne_zero_iff.mpr fun w _ ↦
           Complex.cpow_ne_zero_iff.mpr
-            (.inl (ofReal_ne_zero.mpr ((mem_normOneSurface.mp sLam.2).1 w).ne'))
+            (.inl (ofReal_ne_zero.mpr ((mem_normOneSurface.mp sLam.property).1 w).ne'))
       have hc0 : c_J 0 = c_dual 0 := by simp [c_J]
       rw [hc0, ZeroMemClass.coe_zero, hC_simp, hint_dual]; field_simp [hWs_ne]
     · simp [hdeg]

@@ -32,6 +32,11 @@ Combinatorial matrix-pattern infrastructure for generalized sequence saturation:
   `Combinatorics.SequenceSaturation.exists_u_uPlus_uMinus_pattern_aba`
 * `Combinatorics.SequenceSaturation.seqToZeroOneMatrix`,
   `Combinatorics.SequenceSaturation.containsSeqCopy_iff_matrixContains_uPattern`
+
+## References
+
+* Shihan Kanungo, *Upper Bounds for Sequence Saturation*, arXiv:2512.17683 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -193,16 +198,16 @@ private lemma sum_eq_two_of_eq_two_rows {r : ℕ} {g : Fin r → ℕ} (hg : ∀ 
 /-- Expand `rowOf : Fin k → α` into a length-`(k + 1)` list replacing column `c` with `[r₁, r₂]`. -/
 def expandTwoRowColumn {α : Type*} {k : ℕ} (c : Fin k) (r₁ r₂ : α) (rowOf : Fin k → α) : List α :=
   List.ofFn fun t : Fin (k + 1) ↦
-    if hlt : t.1 < c.1 then rowOf ⟨t.1, hlt.trans c.isLt⟩
-    else if t.1 = c.1 then r₁ else if t.1 = c.1 + 1 then r₂
-    else rowOf ⟨t.1 - 1, by have := t.isLt; omega⟩
+    if hlt : t.val < c.val then rowOf ⟨t.val, hlt.trans c.isLt⟩
+    else if t.val = c.val then r₁ else if t.val = c.val + 1 then r₂
+    else rowOf ⟨t.val - 1, by have := t.isLt; omega⟩
 
 /-- Definitional unfolding of `expandTwoRowColumn`. -/
 theorem expandTwoRowColumn_def {α : Type*} {k : ℕ} (c : Fin k) (r₁ r₂ : α) (rowOf : Fin k → α) :
     expandTwoRowColumn c r₁ r₂ rowOf = List.ofFn fun t : Fin (k + 1) ↦
-      if hlt : t.1 < c.1 then rowOf ⟨t.1, hlt.trans c.isLt⟩
-      else if t.1 = c.1 then r₁ else if t.1 = c.1 + 1 then r₂
-      else rowOf ⟨t.1 - 1, by have := t.isLt; omega⟩ := by rfl
+      if hlt : t.val < c.val then rowOf ⟨t.val, hlt.trans c.isLt⟩
+      else if t.val = c.val then r₁ else if t.val = c.val + 1 then r₂
+      else rowOf ⟨t.val - 1, by have := t.isLt; omega⟩ := by rfl
 
 @[simp, grind =]
 theorem length_expandTwoRowColumn {α : Type*} {k : ℕ} (c : Fin k) (r₁ r₂ : α) (rowOf : Fin k → α) :
@@ -211,7 +216,7 @@ theorem length_expandTwoRowColumn {α : Type*} {k : ℕ} (c : Fin k) (r₁ r₂ 
 
 /-- Indexing `expandTwoRowColumn` strictly before the split column `c`. -/
 theorem getElem_expandTwoRowColumn_lt {α : Type*} {k : ℕ} (c : Fin k) (r₁ r₂ : α)
-    (rowOf : Fin k → α) {t : ℕ} (ht : t < c.1) :
+    (rowOf : Fin k → α) {t : ℕ} (ht : t < c.val) :
     (expandTwoRowColumn c r₁ r₂ rowOf)[t]'(
       (length_expandTwoRowColumn c r₁ r₂ rowOf).symm ▸ ht.trans (Nat.lt_succ_of_lt c.isLt)) =
       rowOf ⟨t, ht.trans c.isLt⟩ := by
@@ -220,27 +225,27 @@ theorem getElem_expandTwoRowColumn_lt {α : Type*} {k : ℕ} (c : Fin k) (r₁ r
 @[simp, grind =]
 theorem getElem_expandTwoRowColumn_eq {α : Type*} {k : ℕ} (c : Fin k) (r₁ r₂ : α)
     (rowOf : Fin k → α) :
-    (expandTwoRowColumn c r₁ r₂ rowOf)[c.1]'(
+    (expandTwoRowColumn c r₁ r₂ rowOf)[c.val]'(
       (length_expandTwoRowColumn c r₁ r₂ rowOf).symm ▸ Nat.lt_succ_of_lt c.isLt) = r₁ := by
   simp only [expandTwoRowColumn, List.getElem_ofFn, lt_irrefl, ↓reduceDIte, ↓reduceIte]
 
 @[simp, grind =]
 theorem getElem_expandTwoRowColumn_succ {α : Type*} {k : ℕ} (c : Fin k) (r₁ r₂ : α)
     (rowOf : Fin k → α) :
-    (expandTwoRowColumn c r₁ r₂ rowOf)[c.1 + 1]'(
+    (expandTwoRowColumn c r₁ r₂ rowOf)[c.val + 1]'(
       (length_expandTwoRowColumn c r₁ r₂ rowOf).symm ▸ Nat.succ_lt_succ c.isLt) = r₂ := by
-  have h1 : ¬ c.1 + 1 < c.1 := by omega
-  have h2 : c.1 + 1 ≠ c.1 := by omega
+  have h1 : ¬ c.val + 1 < c.val := by omega
+  have h2 : c.val + 1 ≠ c.val := by omega
   simp only [expandTwoRowColumn, List.getElem_ofFn, h1, h2, ↓reduceDIte, ↓reduceIte]
 
 /-- Indexing `expandTwoRowColumn` strictly after `c + 1`. -/
 theorem getElem_expandTwoRowColumn_gt {α : Type*} {k : ℕ} (c : Fin k) (r₁ r₂ : α)
-    (rowOf : Fin k → α) {t : ℕ} (ht : t < k + 1) (hgt : c.1 + 1 < t) :
+    (rowOf : Fin k → α) {t : ℕ} (ht : t < k + 1) (hgt : c.val + 1 < t) :
     (expandTwoRowColumn c r₁ r₂ rowOf)[t]'(
       (length_expandTwoRowColumn c r₁ r₂ rowOf).symm ▸ ht) = rowOf ⟨t - 1, by omega⟩ := by
-  have h1 : ¬ t < c.1 := by omega
-  have h2 : t ≠ c.1 := by omega
-  have h3 : t ≠ c.1 + 1 := by omega
+  have h1 : ¬ t < c.val := by omega
+  have h2 : t ≠ c.val := by omega
+  have h3 : t ≠ c.val + 1 := by omega
   simp only [expandTwoRowColumn, List.getElem_ofFn, h1, h2, h3, ↓reduceDIte, ↓reduceIte]
 
 /-- `expandTwoRowColumn` depends on `rowOf` only away from the split column `c`. -/
@@ -249,13 +254,13 @@ theorem expandTwoRowColumn_congr {α : Type*} {k : ℕ} (c : Fin k) (r₁ r₂ :
     expandTwoRowColumn c r₁ r₂ rowOf₁ = expandTwoRowColumn c r₁ r₂ rowOf₂ := by
   refine List.ext_getElem (by simp) fun t ht₁ _ ↦ ?_
   have htk : t < k + 1 := by simpa using ht₁
-  rcases lt_trichotomy t c.1 with hlt | rfl | hgt
+  rcases lt_trichotomy t c.val with hlt | rfl | hgt
   · rw [getElem_expandTwoRowColumn_lt _ _ _ _ hlt, getElem_expandTwoRowColumn_lt _ _ _ _ hlt]
     exact h ⟨t, hlt.trans c.isLt⟩ (Fin.ne_of_lt hlt)
   · simp
-  · rcases eq_or_ne t (c.1 + 1) with rfl | hne
+  · rcases eq_or_ne t (c.val + 1) with rfl | hne
     · simp
-    · have hgt1 : c.1 + 1 < t := by omega
+    · have hgt1 : c.val + 1 < t := by omega
       rw [getElem_expandTwoRowColumn_gt _ _ _ _ htk hgt1,
         getElem_expandTwoRowColumn_gt _ _ _ _ htk hgt1]
       exact h ⟨t - 1, by omega⟩ (fun heq ↦ by have := congrArg Fin.val heq; dsimp at this; omega)
@@ -390,13 +395,13 @@ theorem IsUPlusPattern.two_le_distinctLetterCount {β : Type*} {u : List β}
     {Q : Matrix (Fin (distinctLetterCount u)) (Fin (u.length - 1)) ℕ} (hQ : IsUPlusPattern u Q) :
     2 ≤ distinctLetterCount u := by
   obtain ⟨_, _, _, i_lo, i_hi, hlt, _⟩ := isUPlusPattern_iff.mp hQ
-  have : i_lo.1 < i_hi.1 := hlt; have := i_hi.isLt; omega
+  have : i_lo.val < i_hi.val := hlt; have := i_hi.isLt; omega
 
 theorem IsUMinusPattern.two_le_distinctLetterCount {β : Type*} {u : List β}
     {Q : Matrix (Fin (distinctLetterCount u)) (Fin (u.length - 1)) ℕ} (hQ : IsUMinusPattern u Q) :
     2 ≤ distinctLetterCount u := by
   obtain ⟨_, _, _, i_lo, i_hi, hlt, _⟩ := isUMinusPattern_iff.mp hQ
-  have : i_lo.1 < i_hi.1 := hlt; have := i_hi.isLt; omega
+  have : i_lo.val < i_hi.val := hlt; have := i_hi.isLt; omega
 
 theorem IsUPlusPattern.isZeroOneValued {β : Type*} {u : List β}
     {Q : Matrix (Fin (distinctLetterCount u)) (Fin (u.length - 1)) ℕ} (hQ : IsUPlusPattern u Q) :
@@ -431,21 +436,21 @@ section SeqToMatrix
 /-- Canonical `n × N` `{0, 1}`-matrix representing `s : List (Fin n)`: column `j < s.length`
 contains a single `1` in row `s[j]`, and columns `j ≥ s.length` are zero. -/
 def seqToZeroOneMatrix (n N : ℕ) (s : List (Fin n)) : Matrix (Fin n) (Fin N) ℕ :=
-  Matrix.of fun i j ↦ if h : j.1 < s.length then if s[j.1] = i then 1 else 0 else 0
+  Matrix.of fun i j ↦ if h : j.val < s.length then if s[j.val] = i then 1 else 0 else 0
 
 /-- Definitional unfolding of `seqToZeroOneMatrix`. -/
 theorem seqToZeroOneMatrix_def (n N : ℕ) (s : List (Fin n)) : seqToZeroOneMatrix n N s =
-    Matrix.of fun i j ↦ if h : j.1 < s.length then if s[j.1] = i then 1 else 0 else 0 := by rfl
+    Matrix.of fun i j ↦ if h : j.val < s.length then if s[j.val] = i then 1 else 0 else 0 := by rfl
 
 @[simp, grind =]
 theorem seqToZeroOneMatrix_apply (n N : ℕ) (s : List (Fin n)) (i : Fin n) (j : Fin N) :
     seqToZeroOneMatrix n N s i j =
-      if h : j.1 < s.length then if s[j.1] = i then 1 else 0 else 0 := by rfl
+      if h : j.val < s.length then if s[j.val] = i then 1 else 0 else 0 := by rfl
 
 /-- Entry characterization of `seqToZeroOneMatrix n N s i j = 1`. -/
 theorem seqToZeroOneMatrix_eq_one_iff (n N : ℕ) (s : List (Fin n)) (i : Fin n) (j : Fin N) :
-    seqToZeroOneMatrix n N s i j = 1 ↔ ∃ h : j.1 < s.length, s[j.1] = i := by
-  rw [seqToZeroOneMatrix_apply]; by_cases hj : j.1 < s.length <;> simp [hj]
+    seqToZeroOneMatrix n N s i j = 1 ↔ ∃ h : j.val < s.length, s[j.val] = i := by
+  rw [seqToZeroOneMatrix_apply]; by_cases hj : j.val < s.length <;> simp [hj]
 
 /-- `seqToZeroOneMatrix n N s` is `{0, 1}`-valued. -/
 theorem isZeroOneValued_seqToZeroOneMatrix (n N : ℕ) (s : List (Fin n)) :
@@ -453,17 +458,17 @@ theorem isZeroOneValued_seqToZeroOneMatrix (n N : ℕ) (s : List (Fin n)) :
   rw [seqToZeroOneMatrix_apply]; split_ifs <;> simp
 
 theorem sum_col_seqToZeroOneMatrix_eq_one_of_lt {n N : ℕ} (s : List (Fin n)) {j : Fin N}
-    (hj : j.1 < s.length) : ∑ i : Fin n, seqToZeroOneMatrix n N s i j = 1 := by
+    (hj : j.val < s.length) : ∑ i : Fin n, seqToZeroOneMatrix n N s i j = 1 := by
   simp [seqToZeroOneMatrix_apply, hj]
 
 theorem sum_col_seqToZeroOneMatrix_eq_zero_of_ge {n N : ℕ} (s : List (Fin n)) {j : Fin N}
-    (hj : s.length ≤ j.1) : ∑ i : Fin n, seqToZeroOneMatrix n N s i j = 0 := by
+    (hj : s.length ≤ j.val) : ∑ i : Fin n, seqToZeroOneMatrix n N s i j = 0 := by
   simp [seqToZeroOneMatrix_apply, Nat.not_lt.mpr hj]
 
 /-- Every column of `seqToZeroOneMatrix n N s` has sum at most `1`. -/
 theorem sum_col_seqToZeroOneMatrix_le_one (n N : ℕ) (s : List (Fin n)) (j : Fin N) :
     ∑ i : Fin n, seqToZeroOneMatrix n N s i j ≤ 1 := by
-  by_cases hj : j.1 < s.length
+  by_cases hj : j.val < s.length
   · rw [sum_col_seqToZeroOneMatrix_eq_one_of_lt s hj]
   · rw [sum_col_seqToZeroOneMatrix_eq_zero_of_ge s (Nat.le_of_not_lt hj)]; omega
 
@@ -501,13 +506,13 @@ theorem containsSeqCopy_of_matrixContains_uPattern {β : Type*} {n N : ℕ} {s :
     ContainsSeqCopy s u := by
   obtain ⟨ρ, κ, hmap⟩ := matrixContainsZeroOne_iff.mp hcont
   obtain ⟨_, _, f, hf, hiso⟩ := isUPattern_iff.mp hP
-  have h1 : ∀ j, ∃ h : (κ j).1 < s.length, s[(κ j).1] = ρ (f j) := fun j ↦
+  have h1 : ∀ j, ∃ h : (κ j).val < s.length, s[(κ j).val] = ρ (f j) := fun j ↦
     (seqToZeroOneMatrix_eq_one_iff n N s (ρ (f j)) (κ j)).mp (hmap (f j) j (hf j))
   rw [containsSeqCopy_iff_exists_orderEmbedding]
-  let e₀ : Fin u.length → Fin s.length := fun j ↦ ⟨(κ j).1, (h1 j).1⟩
+  let e₀ : Fin u.length → Fin s.length := fun j ↦ ⟨(κ j).val, (h1 j).1⟩
   let e : Fin u.length ↪o Fin s.length :=
     OrderEmbedding.ofStrictMono e₀ fun _ _ hab ↦ κ.strictMono hab
-  have he_val : ∀ j, (e j).1 = (κ j).1 := fun _ ↦ rfl
+  have he_val : ∀ j, (e j).val = (κ j).val := fun _ ↦ rfl
   refine ⟨e, fun i j ↦ ?_⟩
   have hsi : s[e i] = ρ (f i) := by simp only [Fin.getElem_fin, he_val]; exact (h1 i).2
   have hsj : s[e j] = ρ (f j) := by simp only [Fin.getElem_fin, he_val]; exact (h1 j).2
@@ -579,18 +584,18 @@ theorem exists_u_uPlus_uMinus_pattern_aba :
   have hdlc : distinctLetterCount ([0, 1, 0] : List ℕ) = 2 := by
     rw [distinctLetterCount_eq_toFinset_card]; decide
   let eR : Fin (distinctLetterCount ([0, 1, 0] : List ℕ)) ≃o Fin 2 := Fin.castOrderIso hdlc
-  have heR : ∀ i : Fin 2, (eR.symm i).1 = i.1 := fun i ↦ by simp [eR]
+  have heR : ∀ i : Fin 2, (eR.symm i).val = i.val := fun i ↦ by simp [eR]
   let c₀ : Fin (([0, 1, 0] : List ℕ).length - 1) := ⟨0, by decide⟩
   let mkQ : ℕ → Matrix (Fin (distinctLetterCount ([0, 1, 0] : List ℕ)))
       (Fin (([0, 1, 0] : List ℕ).length - 1)) ℕ := fun b ↦
-    Matrix.of fun i j ↦ if (eR i).1 = b ∨ j.1 = 0 then 1 else 0
+    Matrix.of fun i j ↦ if (eR i).val = b ∨ j.val = 0 then 1 else 0
   have hQ_props : ∀ b (hb : b < 2), (mkQ b).IsZeroOneValued ∧
       (∀ i, mkQ b i c₀ = 1 ↔ i = eR.symm 0 ∨ i = eR.symm 1) ∧
       (∀ j ≠ c₀, ∑ i, mkQ b i j = 1) ∧
       (∀ j ≠ c₀, mkQ b (eR.symm ⟨b, hb⟩) j = 1) := fun b hb ↦ by
     refine ⟨fun i j ↦ by simp only [mkQ, Matrix.of_apply]; split_ifs <;> simp, fun i ↦ ?_,
       fun j hj ↦ ?_, fun j hj ↦ by simp [mkQ, heR]⟩
-    · rcases (show (eR i).1 = 0 ∨ (eR i).1 = 1 by omega) with h0 | h1
+    · rcases (show (eR i).val = 0 ∨ (eR i).val = 1 by omega) with h0 | h1
       · have : i = eR.symm 0 := eR.injective (by ext; simp [h0]); subst this; simp [mkQ, c₀, heR]
       · have : i = eR.symm 1 := eR.injective (by ext; simp [h1]); subst this; simp [mkQ, c₀, heR]
     · rw [← Fintype.sum_equiv eR.symm.toEquiv (fun i ↦ mkQ b (eR.symm i) j) (fun i ↦ mkQ b i j)
@@ -603,10 +608,10 @@ theorem exists_u_uPlus_uMinus_pattern_aba :
         split_ifs <;> omega
   refine ⟨?_, ?_, ?_⟩
   · let P : Matrix (Fin (distinctLetterCount ([0, 1, 0] : List ℕ))) (Fin 3) ℕ :=
-      Matrix.of fun i j ↦ if (eR i).1 = ([0, 1, 0] : List ℕ)[j.1] then 1 else 0
+      Matrix.of fun i j ↦ if (eR i).val = ([0, 1, 0] : List ℕ)[j.val] then 1 else 0
     refine ⟨P, isUPattern_iff.mpr
       ⟨fun i j ↦ by simp only [P, Matrix.of_apply]; split_ifs <;> simp, fun j ↦ ?_,
-       ⟨fun j ↦ eR.symm ⟨([0, 1, 0] : List ℕ)[j.1], by fin_cases j <;> decide⟩,
+       ⟨fun j ↦ eR.symm ⟨([0, 1, 0] : List ℕ)[j.val], by fin_cases j <;> decide⟩,
         fun j ↦ by fin_cases j <;> simp [P, Matrix.of_apply, heR], ⟨by simp, fun i j ↦ ?_⟩⟩⟩⟩
     · rw [← Fintype.sum_equiv eR.symm.toEquiv (fun i ↦ P (eR.symm i) j) (fun i ↦ P i j)
         (fun _ ↦ rfl), Fin.sum_univ_two]; fin_cases j <;> simp [P, Matrix.of_apply, heR]

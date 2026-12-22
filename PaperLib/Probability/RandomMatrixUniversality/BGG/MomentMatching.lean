@@ -43,13 +43,13 @@ namespace ProbabilityTheory
 /-- Upper-triangular Gaussian entry law of `GOE(N)`: variance `2 / N` on the diagonal and `1 / N`
 above the diagonal. -/
 def goeEntryMeasure (N : ℕ) (p : {ij : Fin N × Fin N // ij.1 ≤ ij.2}) : Measure ℝ :=
-  if p.1.1 = p.1.2 then gaussianReal 0 (Real.toNNReal (2 / (N : ℝ)))
+  if p.val.1 = p.val.2 then gaussianReal 0 (Real.toNNReal (2 / (N : ℝ)))
   else gaussianReal 0 (Real.toNNReal (1 / (N : ℝ)))
 
 /-- Definitional expansion of `ProbabilityTheory.goeEntryMeasure`. -/
 theorem goeEntryMeasure_def (N : ℕ) (p : {ij : Fin N × Fin N // ij.1 ≤ ij.2}) :
     goeEntryMeasure N p =
-      if p.1.1 = p.1.2 then gaussianReal 0 (Real.toNNReal (2 / (N : ℝ)))
+      if p.val.1 = p.val.2 then gaussianReal 0 (Real.toNNReal (2 / (N : ℝ)))
       else gaussianReal 0 (Real.toNNReal (1 / (N : ℝ))) := (rfl)
 
 /-- Every marginal of `goeEntryMeasure N` is a probability measure. -/
@@ -85,7 +85,7 @@ theorem hasSubgaussianMGF_goeEntryMeasure (N : ℕ) (p : {ij : Fin N × Fin N //
 
 /-- Second moment of `goeEntryMeasure N p` equals `2 / N` on the diagonal and `1 / N` off it. -/
 theorem integral_sq_goeEntryMeasure (N : ℕ) (p : {ij : Fin N × Fin N // ij.1 ≤ ij.2}) :
-    ∫ x, x ^ 2 ∂(goeEntryMeasure N p) = if p.1.1 = p.1.2 then 2 / (N : ℝ) else 1 / (N : ℝ) := by
+    ∫ x, x ^ 2 ∂(goeEntryMeasure N p) = if p.val.1 = p.val.2 then 2 / (N : ℝ) else 1 / (N : ℝ) := by
   rw [goeEntryMeasure_def]
   split_ifs <;> rw [integral_sq_gaussianReal, Real.coe_toNNReal _ (by positivity)] <;> simp
 
@@ -149,7 +149,7 @@ theorem integral_gaussianEnsemble_one_eq_pi {N : ℕ} (hN : 1 ≤ N)
   have hmeas : Measurable (fun g : Fin N × Fin N → ℝ ↦ realUpperCoord (gaussianEnsemble 1 N g)) :=
     Measurable.of_eval fun p ↦ by
       simpa [realUpperCoord_def, Function.comp_def] using
-        Complex.continuous_re.measurable.comp (hmeas_entry p.1.1 p.1.2)
+        Complex.continuous_re.measurable.comp (hmeas_entry p.val.1 p.val.2)
   have hint := integral_map (μ := gaussianMatrixMeasure N)
     (f := fun x ↦ f (symMatrixOfUpper x)) hmeas.aemeasurable
     (hf.comp_measurable (continuous_symMatrixOfUpper N).measurable).aestronglyMeasurable
@@ -737,14 +737,14 @@ theorem sq_add_sq_div_le_fourth_moment {μ : Measure ℝ} [IsProbabilityMeasure 
 def ouFlowEntryMeasure (N : ℕ) (t : ℝ)
     (p : {ij : Fin N × Fin N // ij.1 ≤ ij.2}) (μ₀ : Measure ℝ) : Measure ℝ :=
   ouConvMeasure (Real.exp (-t / 2))
-    (Real.toNNReal ((if p.1.1 = p.1.2 then 2 else 1) * (1 - Real.exp (-t)) / (N : ℝ))) μ₀
+    (Real.toNNReal ((if p.val.1 = p.val.2 then 2 else 1) * (1 - Real.exp (-t)) / (N : ℝ))) μ₀
 
 /-- Definitional expansion of `ProbabilityTheory.ouFlowEntryMeasure`. -/
 theorem ouFlowEntryMeasure_def (N : ℕ) (t : ℝ)
     (p : {ij : Fin N × Fin N // ij.1 ≤ ij.2}) (μ₀ : Measure ℝ) :
     ouFlowEntryMeasure N t p μ₀ =
       ouConvMeasure (Real.exp (-t / 2))
-        (Real.toNNReal ((if p.1.1 = p.1.2 then 2 else 1) * (1 - Real.exp (-t)) / (N : ℝ)))
+        (Real.toNNReal ((if p.val.1 = p.val.2 then 2 else 1) * (1 - Real.exp (-t)) / (N : ℝ)))
         μ₀ := (rfl)
 
 /-- Every `ouFlowEntryMeasure` is a probability measure whenever `μ₀` is. -/
@@ -1095,7 +1095,7 @@ theorem exists_ou_matched_ensemble {c₁ c₂ c₃ M₄ : ℝ} (hc₁ : 0 < c₁
         ∀ (ν : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → Measure ℝ)
           [∀ p, IsProbabilityMeasure (ν p)],
         (∀ p, ∫ y, y ∂(ν p) = 0) →
-        (∀ p, p.1.1 ≠ p.1.2 → c₁ / (2 * (N : ℝ)) ≤ ∫ y, y ^ 2 ∂(ν p)) →
+        (∀ p, p.val.1 ≠ p.val.2 → c₁ / (2 * (N : ℝ)) ≤ ∫ y, y ^ 2 ∂(ν p)) →
         (∀ p, ∫ y, y ^ 2 ∂(ν p) ≤ 2 * c₂ / (N : ℝ)) →
         (∀ i : Fin N,
           |∑ j : Fin N, (∫ y, y ^ 2 ∂(ν (upperIdx i j))) - 1| ≤ c₃ / (N : ℝ)) →
@@ -1119,12 +1119,12 @@ theorem exists_ou_matched_ensemble {c₁ c₂ c₃ M₄ : ℝ} (hc₁ : 0 < c₁
             (∀ p, ∫ y, |y| ^ 3 ∂(μ_t p) ≤ C_3 / (Real.sqrt N) ^ 3) ∧
             (∀ p, ∫ y, |y| ^ 5 ∂(μ_t p) ≤ C_5 / (Real.sqrt N) ^ 5)) ∧
           (let μ_t₀ := fun p ↦ ouFlowEntryMeasure N t₀ p (μ₀ p);
-            (∀ p, p.1.1 ≠ p.1.2 →
+            (∀ p, p.val.1 ≠ p.val.2 →
               (∫ y, y ∂(μ_t₀ p) = 0) ∧
               (∫ y, y ^ 2 ∂(μ_t₀ p) = ∫ y, y ^ 2 ∂(ν p)) ∧
               (∫ y, y ^ 3 ∂(μ_t₀ p) = ∫ y, y ^ 3 ∂(ν p)) ∧
               |∫ y, y ^ 4 ∂(μ_t₀ p) - ∫ y, y ^ 4 ∂(ν p)| ≤ C_match * t₀ / (N : ℝ) ^ 2) ∧
-            (∀ p, p.1.1 = p.1.2 →
+            (∀ p, p.val.1 = p.val.2 →
               (∫ y, y ∂(μ_t₀ p) = 0) ∧
               |∫ y, y ^ 2 ∂(μ_t₀ p) - ∫ y, y ^ 2 ∂(ν p)| ≤ 2 * t₀ / (N : ℝ))) := by
   have hc₂_pos : 0 < c₂ := lt_of_lt_of_le hc₁ hc₂
@@ -1149,11 +1149,11 @@ theorem exists_ou_matched_ensemble {c₁ c₂ c₃ M₄ : ℝ} (hc₁ : 0 < c₁
   have ht₀_c : t₀ ≤ c₁ / 8 := ht₀_le.trans (min_le_right _ _)
   have hdiag (p : {ij : Fin N × Fin N // ij.1 ≤ ij.2}) :=
     exists_diag_ou_match hc₂_pos hN ht₀_pos ht₀_q (hvar_hi p)
-  have hoff (p : {ij : Fin N × Fin N // ij.1 ≤ ij.2}) (hne : p.1.1 ≠ p.1.2) :=
+  have hoff (p : {ij : Fin N × Fin N // ij.1 ≤ ij.2}) (hne : p.val.1 ≠ p.val.2) :=
     exists_offdiag_ou_match hc₁ hc₂ hM₄ hN ht₀_pos ht₀_le (hmean p) (hvar_lo p hne)
       (hvar_hi p) (h4 p) (hm4 p)
   let μ₀ : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → Measure ℝ := fun p ↦
-    if h : p.1.1 = p.1.2 then Classical.choose (hdiag p)
+    if h : p.val.1 = p.val.2 then Classical.choose (hdiag p)
     else Classical.choose (hoff p h)
   have hμ₀_prob (p : {ij : Fin N × Fin N // ij.1 ≤ ij.2}) : IsProbabilityMeasure (μ₀ p) := by
     dsimp only [μ₀]; split_ifs with h
@@ -1174,12 +1174,12 @@ theorem exists_ou_matched_ensemble {c₁ c₂ c₃ M₄ : ℝ} (hc₁ : 0 < c₁
     dsimp only [μ₀]; split_ifs with h
     · exact (Classical.choose_spec (hdiag p)).2.2.1
     · exact (Classical.choose_spec (hoff p h)).2.2.1
-  have hμ₀_var_off (p : {ij : Fin N × Fin N // ij.1 ≤ ij.2}) (hne : p.1.1 ≠ p.1.2) :
+  have hμ₀_var_off (p : {ij : Fin N × Fin N // ij.1 ≤ ij.2}) (hne : p.val.1 ≠ p.val.2) :
       ∫ z, z ^ 2 ∂(μ₀ p) =
         ((∫ y, y ^ 2 ∂(ν p)) - (1 - Real.exp (-t₀)) / (N : ℝ)) / Real.exp (-t₀) := by
     dsimp only [μ₀]; simp only [hne, ↓reduceDIte]
     exact (Classical.choose_spec (hoff p hne)).2.2.2.1
-  have hμ₀_var_diag (p : {ij : Fin N × Fin N // ij.1 ≤ ij.2}) (heq : p.1.1 = p.1.2) :
+  have hμ₀_var_diag (p : {ij : Fin N × Fin N // ij.1 ≤ ij.2}) (heq : p.val.1 = p.val.2) :
       0 ≤ ∫ z, z ^ 2 ∂(μ₀ p) ∧ ∫ z, z ^ 2 ∂(μ₀ p) ≤ (8 * c₂ / 3) / (N : ℝ) := by
     dsimp only [μ₀]; simp only [heq, ↓reduceDIte]
     exact (Classical.choose_spec (hdiag p)).2.2.2.1
@@ -1202,13 +1202,13 @@ theorem exists_ou_matched_ensemble {c₁ c₂ c₃ M₄ : ℝ} (hc₁ : 0 < c₁
     have hb2_le1 : b2 ≤ 1 := by dsimp only [b2]; linarith [Real.exp_pos (-t)]
     have hb₀2_le : b₀2 ≤ t₀ := by dsimp only [b₀2]; linarith [exp_neg_ge_one_sub (t := t₀)]
     have hvg_nn (p : {ij : Fin N × Fin N // ij.1 ≤ ij.2}) :
-        0 ≤ (if p.1.1 = p.1.2 then (2 : ℝ) else 1) * (1 - Real.exp (-t)) / (N : ℝ) :=
+        0 ≤ (if p.val.1 = p.val.2 then (2 : ℝ) else 1) * (1 - Real.exp (-t)) / (N : ℝ) :=
       div_nonneg (mul_nonneg (by split_ifs <;> norm_num) hb2_nn) hN_pos.le
     have hmom_t (p : {ij : Fin N × Fin N // ij.1 ≤ ij.2}) :
         (∫ y, y ∂ouFlowEntryMeasure N t p (μ₀ p) = 0) ∧
         (∫ y, y ^ 2 ∂ouFlowEntryMeasure N t p (μ₀ p) =
           a2 * (∫ z, z ^ 2 ∂(μ₀ p)) +
-            (if p.1.1 = p.1.2 then 2 else 1) * b2 / (N : ℝ)) := by
+            (if p.val.1 = p.val.2 then 2 else 1) * b2 / (N : ℝ)) := by
       have _ : IsProbabilityMeasure (μ₀ p) := hμ₀_prob p
       rw [ouFlowEntryMeasure_def]
       obtain ⟨h1, h2, _, _⟩ := moments_ouConvMeasure (div_nonneg hB₀_pos.le hsqN_pos.le)
@@ -1222,7 +1222,7 @@ theorem exists_ou_matched_ensemble {c₁ c₂ c₃ M₄ : ℝ} (hc₁ : 0 < c₁
         (div_nonneg hB₀_pos.le hsqN_pos.le) (hμ₀_bd p) (hμ₀_mean p)
       rw [ouFlowEntryMeasure_def]
       have hsg := hasSubgaussianMGF_ouConvMeasure (a := a)
-        (v := Real.toNNReal ((if p.1.1 = p.1.2 then 2 else 1) * (1 - Real.exp (-t)) / (N : ℝ)))
+        (v := Real.toNNReal ((if p.val.1 = p.val.2 then 2 else 1) * (1 - Real.exp (-t)) / (N : ℝ)))
         hsg₀
       refine ⟨hsg.integrable_exp_mul, fun ξ ↦ (hsg.mgf_le ξ).trans (Real.exp_le_exp.mpr ?_)⟩
       refine div_le_div_of_nonneg_right
@@ -1233,7 +1233,7 @@ theorem exists_ou_matched_ensemble {c₁ c₂ c₃ M₄ : ℝ} (hc₁ : 0 < c₁
       rw [ha2_eq, div_pow, hsqN2]
       have h1 : a2 * (B₀ ^ 2 / (N : ℝ)) ≤ B₀ ^ 2 / (N : ℝ) :=
         mul_le_of_le_one_left (by positivity) ha2_le1
-      have h2 : (if p.1.1 = p.1.2 then (2 : ℝ) else 1) * (1 - Real.exp (-t)) / (N : ℝ) ≤
+      have h2 : (if p.val.1 = p.val.2 then (2 : ℝ) else 1) * (1 - Real.exp (-t)) / (N : ℝ) ≤
           2 / (N : ℝ) := by
         refine div_le_div_of_nonneg_right ?_ hN_pos.le
         split_ifs <;> nlinarith [hb2_nn, hb2_le1]
@@ -1242,7 +1242,7 @@ theorem exists_ou_matched_ensemble {c₁ c₂ c₃ M₄ : ℝ} (hc₁ : 0 < c₁
       linarith only [h1, h2]
     · intro i j hij
       dsimp only
-      have hne : (upperIdx i j).1.1 ≠ (upperIdx i j).1.2 := by
+      have hne : (upperIdx i j).val.1 ≠ (upperIdx i j).val.2 := by
         rw [upperIdx_def]; split_ifs <;> [exact hij; exact hij.symm]
       rw [(hmom_t (upperIdx i j)).2, hμ₀_var_off _ hne]
       simp only [hne, ↓reduceIte, one_mul]
@@ -1279,7 +1279,7 @@ theorem exists_ou_matched_ensemble {c₁ c₂ c₃ M₄ : ℝ} (hc₁ : 0 < c₁
       dsimp only
       rw [(hmom_t (upperIdx i j)).2]
       have hvar_u : ∫ z, z ^ 2 ∂(μ₀ (upperIdx i j)) ≤ (8 * c₂ / 3) / (N : ℝ) := by
-        by_cases h : (upperIdx i j).1.1 = (upperIdx i j).1.2
+        by_cases h : (upperIdx i j).val.1 = (upperIdx i j).val.2
         · exact (hμ₀_var_diag _ h).2
         · rw [hμ₀_var_off _ h, div_le_iff₀ ha₀2_pos]
           have h1 : ∫ y, y ^ 2 ∂(ν (upperIdx i j)) ≤ 2 * c₂ / (N : ℝ) := hvar_hi _
@@ -1293,7 +1293,8 @@ theorem exists_ou_matched_ensemble {c₁ c₂ c₃ M₄ : ℝ} (hc₁ : 0 < c₁
           linarith only [h1, h2, h3]
       have h1 : a2 * (∫ z, z ^ 2 ∂(μ₀ (upperIdx i j))) ≤ (8 * c₂ / 3) / (N : ℝ) :=
         (mul_le_of_le_one_left (integral_nonneg fun _ ↦ sq_nonneg _) ha2_le1).trans hvar_u
-      have h2 : (if (upperIdx i j).1.1 = (upperIdx i j).1.2 then (2 : ℝ) else 1) * b2 / (N : ℝ) ≤
+      have h2 : (if (upperIdx i j).val.1 =
+          (upperIdx i j).val.2 then (2 : ℝ) else 1) * b2 / (N : ℝ) ≤
           2 / (N : ℝ) := by
         refine div_le_div_of_nonneg_right ?_ hN_pos.le
         split_ifs <;> nlinarith only [hb2_nn, hb2_le1]
@@ -1308,7 +1309,7 @@ theorem exists_ou_matched_ensemble {c₁ c₂ c₃ M₄ : ℝ} (hc₁ : 0 < c₁
       have hoff_id (j : Fin N) (hji : j ≠ i) :
           ∫ y, y ^ 2 ∂ouFlowEntryMeasure N t (upperIdx i j) (μ₀ (upperIdx i j)) =
             θ * (∫ y, y ^ 2 ∂(ν (upperIdx i j))) + (1 - θ) / (N : ℝ) := by
-        have hne : (upperIdx i j).1.1 ≠ (upperIdx i j).1.2 := by
+        have hne : (upperIdx i j).val.1 ≠ (upperIdx i j).val.2 := by
           rw [upperIdx_def]; split_ifs <;> [exact hji.symm; exact hji]
         rw [(hmom_t (upperIdx i j)).2, hμ₀_var_off _ hne]
         simp only [hne, ↓reduceIte, one_mul]
@@ -1346,7 +1347,7 @@ theorem exists_ou_matched_ensemble {c₁ c₂ c₃ M₄ : ℝ} (hc₁ : 0 < c₁
       have hdiag_hi : ∫ y, y ^ 2 ∂ouFlowEntryMeasure N t (upperIdx i i) (μ₀ (upperIdx i i)) ≤
           (8 * c₂ / 3 + 2) / (N : ℝ) := by
         rw [(hmom_t (upperIdx i i)).2]
-        have heq : (upperIdx i i).1.1 = (upperIdx i i).1.2 := by rw [upperIdx_def]; simp
+        have heq : (upperIdx i i).val.1 = (upperIdx i i).val.2 := by rw [upperIdx_def]; simp
         simp only [heq, ↓reduceIte]
         have hu := (hμ₀_var_diag (upperIdx i i) heq).2
         have h1 : a2 * (∫ z, z ^ 2 ∂(μ₀ (upperIdx i i))) ≤ (8 * c₂ / 3) / (N : ℝ) :=
@@ -1394,7 +1395,7 @@ theorem exists_ou_matched_ensemble {c₁ c₂ c₃ M₄ : ℝ} (hc₁ : 0 < c₁
       have _ : IsProbabilityMeasure (μ₀ p) := hμ₀_prob p
       rw [ouFlowEntryMeasure_def]
       have h := (abs_moments_ouConvMeasure_le (a := a)
-        (v := Real.toNNReal ((if p.1.1 = p.1.2 then 2 else 1) * (1 - Real.exp (-t)) / (N : ℝ)))
+        (v := Real.toNNReal ((if p.val.1 = p.val.2 then 2 else 1) * (1 - Real.exp (-t)) / (N : ℝ)))
         (div_nonneg hB₀_pos.le hsqN_pos.le) (hμ₀_bd p)).1
       rw [Real.coe_toNNReal _ (hvg_nn p)] at h
       refine h.trans ?_
@@ -1404,13 +1405,13 @@ theorem exists_ou_matched_ensemble {c₁ c₂ c₃ M₄ : ℝ} (hc₁ : 0 < c₁
           have : a ^ 3 ≤ 1 ^ 3 := pow_le_pow_left₀ ha_pos.le ha_le1 3
           simpa using this
         exact mul_le_of_le_one_left (by positivity) ha3
-      have hv_le : ((if p.1.1 = p.1.2 then (2 : ℝ) else 1) * (1 - Real.exp (-t)) / (N : ℝ)) ≤
+      have hv_le : ((if p.val.1 = p.val.2 then (2 : ℝ) else 1) * (1 - Real.exp (-t)) / (N : ℝ)) ≤
           4 / (N : ℝ) := by
         refine div_le_div_of_nonneg_right ?_ hN_pos.le
         split_ifs <;> nlinarith only [hb2_nn, hb2_le1]
-      have h2 : (Real.sqrt ((if p.1.1 = p.1.2 then (2 : ℝ) else 1) *
+      have h2 : (Real.sqrt ((if p.val.1 = p.val.2 then (2 : ℝ) else 1) *
           (1 - Real.exp (-t)) / (N : ℝ))) ^ 3 ≤ 8 / (Real.sqrt N) ^ 3 := by
-        have hsq : Real.sqrt ((if p.1.1 = p.1.2 then (2 : ℝ) else 1) *
+        have hsq : Real.sqrt ((if p.val.1 = p.val.2 then (2 : ℝ) else 1) *
             (1 - Real.exp (-t)) / (N : ℝ)) ≤ 2 / Real.sqrt N := by
           calc Real.sqrt _ ≤ Real.sqrt (4 / (N : ℝ)) := Real.sqrt_le_sqrt hv_le
             _ = Real.sqrt 4 / Real.sqrt N := Real.sqrt_div (by norm_num) _
@@ -1421,7 +1422,7 @@ theorem exists_ou_matched_ensemble {c₁ c₂ c₃ M₄ : ℝ} (hc₁ : 0 < c₁
         exact h3
       dsimp only [C_3]
       calc 4 * (|a| ^ 3 * (B₀ / Real.sqrt N) ^ 3 +
-              4 * Real.sqrt ((if p.1.1 = p.1.2 then 2 else 1) * (1 - Real.exp (-t)) / ↑N) ^ 3)
+              4 * Real.sqrt ((if p.val.1 = p.val.2 then 2 else 1) * (1 - Real.exp (-t)) / ↑N) ^ 3)
           ≤ 4 * (B₀ ^ 3 / Real.sqrt N ^ 3 + 4 * (8 / Real.sqrt N ^ 3)) := by
             have := add_le_add h1 (mul_le_mul_of_nonneg_left h2 (by norm_num : (0 : ℝ) ≤ 4))
             exact mul_le_mul_of_nonneg_left this (by norm_num)
@@ -1431,7 +1432,7 @@ theorem exists_ou_matched_ensemble {c₁ c₂ c₃ M₄ : ℝ} (hc₁ : 0 < c₁
       have _ : IsProbabilityMeasure (μ₀ p) := hμ₀_prob p
       rw [ouFlowEntryMeasure_def]
       have h := (abs_moments_ouConvMeasure_le (a := a)
-        (v := Real.toNNReal ((if p.1.1 = p.1.2 then 2 else 1) * (1 - Real.exp (-t)) / (N : ℝ)))
+        (v := Real.toNNReal ((if p.val.1 = p.val.2 then 2 else 1) * (1 - Real.exp (-t)) / (N : ℝ)))
         (div_nonneg hB₀_pos.le hsqN_pos.le) (hμ₀_bd p)).2
       rw [Real.coe_toNNReal _ (hvg_nn p)] at h
       refine h.trans ?_
@@ -1441,13 +1442,13 @@ theorem exists_ou_matched_ensemble {c₁ c₂ c₃ M₄ : ℝ} (hc₁ : 0 < c₁
           have : a ^ 5 ≤ 1 ^ 5 := pow_le_pow_left₀ ha_pos.le ha_le1 5
           simpa using this
         exact mul_le_of_le_one_left (by positivity) ha5
-      have hv_le : ((if p.1.1 = p.1.2 then (2 : ℝ) else 1) * (1 - Real.exp (-t)) / (N : ℝ)) ≤
+      have hv_le : ((if p.val.1 = p.val.2 then (2 : ℝ) else 1) * (1 - Real.exp (-t)) / (N : ℝ)) ≤
           4 / (N : ℝ) := by
         refine div_le_div_of_nonneg_right ?_ hN_pos.le
         split_ifs <;> nlinarith only [hb2_nn, hb2_le1]
-      have h2 : (Real.sqrt ((if p.1.1 = p.1.2 then (2 : ℝ) else 1) *
+      have h2 : (Real.sqrt ((if p.val.1 = p.val.2 then (2 : ℝ) else 1) *
           (1 - Real.exp (-t)) / (N : ℝ))) ^ 5 ≤ 32 / (Real.sqrt N) ^ 5 := by
-        have hsq : Real.sqrt ((if p.1.1 = p.1.2 then (2 : ℝ) else 1) *
+        have hsq : Real.sqrt ((if p.val.1 = p.val.2 then (2 : ℝ) else 1) *
             (1 - Real.exp (-t)) / (N : ℝ)) ≤ 2 / Real.sqrt N := by
           calc Real.sqrt _ ≤ Real.sqrt (4 / (N : ℝ)) := Real.sqrt_le_sqrt hv_le
             _ = Real.sqrt 4 / Real.sqrt N := Real.sqrt_div (by norm_num) _
@@ -1458,7 +1459,7 @@ theorem exists_ou_matched_ensemble {c₁ c₂ c₃ M₄ : ℝ} (hc₁ : 0 < c₁
         exact h5
       dsimp only [C_5]
       calc 16 * (|a| ^ 5 * (B₀ / Real.sqrt N) ^ 5 +
-              480 * Real.sqrt ((if p.1.1 = p.1.2 then 2 else 1) * (1 - Real.exp (-t)) / ↑N) ^ 5)
+              480 * Real.sqrt ((if p.val.1 = p.val.2 then 2 else 1) * (1 - Real.exp (-t)) / ↑N) ^ 5)
           ≤ 16 * (B₀ ^ 5 / Real.sqrt N ^ 5 + 480 * (32 / Real.sqrt N ^ 5)) := by
             have := add_le_add h1 (mul_le_mul_of_nonneg_left h2 (by norm_num : (0 : ℝ) ≤ 480))
             exact mul_le_mul_of_nonneg_left this (by norm_num)

@@ -45,6 +45,11 @@ positive norming functionals on normed Riesz spaces (`HasSolidNorm`):
 * `HasSolidNorm.exists_pos_dual_norm_eq`, `HasSolidNorm.exists_pos_dual_norm_one_eq`
 * `lp.isKBSpace_nat_one`, `lp.hasOrderContinuousNorm_nat_one`,
   `lp.isMonotonicallyComplete_nat_one`
+
+## References
+
+* Stefano Ciaci, *Locally almost square Banach lattices*, arXiv:2210.13306 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -50,6 +50,12 @@ stability, $A$-stability, and $L$-stability.
   `ButcherTableau.lobattoIIICThreeTableau_stabilityFunction`,
   `ButcherTableau.lobattoIIICThreeTableau_isAStable`,
   `ButcherTableau.lobattoIIICThreeTableau_isLStable`.
+
+## References
+
+* Gauthier Wissocq, Rémi Abgrall, *A new local and explicit kinetic method for linear and
+  non-linear convection-diffusion problems with finite kinetic speeds: II. Multi-dimensional
+  case*, arXiv:2312.16323 (2023) (source licensed under CC0 1.0).
 -/
 
 public section

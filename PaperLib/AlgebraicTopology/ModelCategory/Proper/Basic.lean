@@ -36,6 +36,11 @@ properties:
   `HomotopicalAlgebra.ModelCategory.isProper_transport_iff`,
   `HomotopicalAlgebra.isLeftProper_prod_iff`, `HomotopicalAlgebra.isRightProper_prod_iff`,
   `HomotopicalAlgebra.isProper_prod_iff`.
+
+## References
+
+* Reid Barton, *A short proof of the Frobenius property for generic fibrations*,
+  arXiv:2402.04227 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -307,17 +312,17 @@ instance instIsProperOver [IsProper C] : IsProper (Over S) where
 /-- If `C` is left proper, then `Under S` is left proper. -/
 instance instIsLeftProperUnder [IsLeftProper C] : IsLeftProper (Under S) :=
   ⟨fun {_ _ _ _ i w w' _} hi hw sq ↦ by
-    have : Cofibration ((Under.forget S).map i) := (cofibrations_under_iff i).mp hi
-    have : WeakEquivalence ((Under.forget S).map w) := (weakEquivalences_under_iff w).mp hw
-    exact (weakEquivalences_under_iff w').mpr
+    have : Cofibration ((Under.forget S).map i) := (cofibrations_under_iff S i).mp hi
+    have : WeakEquivalence ((Under.forget S).map w) := (weakEquivalences_under_iff S w).mp hw
+    exact (weakEquivalences_under_iff S w').mpr
       (weakEquivalence_of_isPushout (sq.map (Under.forget S)))⟩
 
 /-- If `C` is right proper, then `Under S` is right proper. -/
 instance instIsRightProperUnder [IsRightProper C] : IsRightProper (Under S) :=
   ⟨fun {_ _ _ _ w' _ p w} hp hw sq ↦ by
-    have : Fibration ((Under.forget S).map p) := (fibrations_under_iff p).mp hp
-    have : WeakEquivalence ((Under.forget S).map w) := (weakEquivalences_under_iff w).mp hw
-    exact (weakEquivalences_under_iff w').mpr
+    have : Fibration ((Under.forget S).map p) := (fibrations_under_iff S p).mp hp
+    have : WeakEquivalence ((Under.forget S).map w) := (weakEquivalences_under_iff S w).mp hw
+    exact (weakEquivalences_under_iff S w').mpr
       (weakEquivalence_of_isPullback (sq.map (Under.forget S)))⟩
 
 /-- If `C` is proper, then `Under S` is proper. -/

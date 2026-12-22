@@ -4,8 +4,10 @@ public import PaperLib.NumberTheory.Transcendental.NilssonSector
 
 import PaperLib.NumberTheory.Transcendental.NilssonMultiplicityEstimate
 import Mathlib.Analysis.Analytic.Polynomial
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.Exponential
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
+import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.Analysis.Polynomial.Order
 import TauCeti.FieldTheory.RatFunc.NumDenom
 
@@ -40,10 +42,14 @@ corollary, and polynomial base-case and hypothesis-sharpness theorems.
   `SiegelShidlovsky.bertrand_beukers_fischler_multiplicity`,
   `SiegelShidlovsky.bertrand_beukers_fischler_multiplicity_fintype`.
 - **Base case & sharpness theorems**:
-  `SiegelShidlovsky.sum_rootMultiplicity_le_natDegree`,
   `SiegelShidlovsky.trivial_system_polynomial_multiplicity`,
   `SiegelShidlovsky.sharpness_constant_depends_on_system`,
   `SiegelShidlovsky.sharpness_linearIndependent_required`.
+
+## References
+
+* Stéphane Fischler, *Linear independence of odd zeta values using Siegel's lemma*,
+  arXiv:2109.10136 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -158,26 +164,6 @@ theorem bertrand_beukers_fischler_multiplicity_fintype.{u}
   exact hbound
 
 /-! ### 5. Base Cases and Sharpness Counterexamples Under Standard Lean Axioms -/
-
-/-- For any polynomial `P : Polynomial ℂ` and any finite set `S_fin : Finset ℂ`, the sum of root
-multiplicities of `P` across `S_fin` is at most `P.natDegree`. -/
-theorem sum_rootMultiplicity_le_natDegree (P : Polynomial ℂ) (S_fin : Finset ℂ) :
-    ∑ σ₀ ∈ S_fin, P.rootMultiplicity σ₀ ≤ P.natDegree := by
-  classical
-  have hcount : ∑ σ₀ ∈ S_fin, P.rootMultiplicity σ₀ =
-      ∑ σ₀ ∈ S_fin, Multiset.count σ₀ P.roots :=
-    Finset.sum_congr rfl fun σ₀ _ ↦ (Polynomial.count_roots P).symm
-  have hinter : ∑ σ₀ ∈ S_fin, Multiset.count σ₀ P.roots =
-      ∑ σ₀ ∈ S_fin ∩ P.roots.toFinset, Multiset.count σ₀ P.roots := by
-    symm
-    refine Finset.sum_subset Finset.inter_subset_left fun x hx hnot ↦ ?_
-    rw [Finset.mem_inter, not_and] at hnot
-    exact Multiset.count_eq_zero.mpr (Multiset.mem_toFinset.not.mp (hnot hx))
-  have hsub : ∑ σ₀ ∈ S_fin ∩ P.roots.toFinset, Multiset.count σ₀ P.roots ≤
-      ∑ σ₀ ∈ P.roots.toFinset, Multiset.count σ₀ P.roots :=
-    Finset.sum_le_sum_of_subset Finset.inter_subset_right
-  rw [hcount, hinter]
-  exact hsub.trans ((Multiset.toFinset_sum_count_eq P.roots).trans_le (Polynomial.card_roots' P))
 
 private lemma linearIndependent_singleton_of_ne_zero {U : Set ℂ} {f : ℂ → ℂ}
     {z : ℂ} (hz : z ∈ U) (hfz : f z ≠ 0) :
@@ -309,7 +295,7 @@ theorem trivial_system_polynomial_multiplicity
       ∑ σ₀ ∈ S_fin, (P.rootMultiplicity σ₀ : ℝ) :=
     Finset.sum_congr rfl fun σ₀ hσ₀ ↦ (hfin σ₀ hσ₀).2.2
   have hroots_le : (∑ σ₀ ∈ S_fin, (P.rootMultiplicity σ₀ : ℝ)) ≤ (P.natDegree : ℝ) := by
-    exact_mod_cast sum_rootMultiplicity_le_natDegree P S_fin
+    exact_mod_cast Polynomial.sum_rootMultiplicity_le_natDegree P S_fin
   have hdeg_real : (P.natDegree : ℝ) ≤ (m : ℝ) := by exact_mod_cast hdeg
   have hμ_real : (1 : ℝ) ≤ (μ : ℝ) := by exact_mod_cast hμ
   refine ⟨hsol, hfin, hinf_part, ?_, ?_⟩
@@ -356,7 +342,7 @@ theorem sharpness_constant_depends_on_system {k : ℕ} (hk : 1 ≤ k) :
       algebraMap (Polynomial ℂ) (RatFunc ℂ) Polynomial.X := by
     simp [r_k, RatFunc.algebraMap_X, neg_div]
   obtain ⟨hr_num, hr_denom⟩ :=
-    (RatFunc.num_eq_and_denom_eq_iff_eq_div hcop Polynomial.monic_X).mpr hr_eq
+    (TauCeti.RatFunc.num_eq_and_denom_eq_iff_eq_div hcop Polynomial.monic_X).mpr hr_eq
   have hrem : remFn S Y = fun z ↦ (z ^ k)⁻¹ := by ext z; simp [remFn_apply, S, Y]
   have hderiv_inv_pow : ∀ {z : ℂ}, z ≠ 0 →
       deriv (fun w : ℂ ↦ (w ^ k)⁻¹) z = (-(k : ℂ) / z) * (z ^ k)⁻¹ := by
@@ -389,7 +375,7 @@ theorem sharpness_constant_depends_on_system {k : ℕ} (hk : 1 ≤ k) :
       exact hderiv_inv_pow hz0
   have hexp_inv : ∀ w : ℂ, (Complex.exp (-w) ^ k)⁻¹ = Complex.exp ((k : ℂ) * w) := by
     intro w
-    rw [← Complex.exp_nat_mul, ← Complex.exp_neg]
+    rw [← Complex.exp_natCast_mul, ← Complex.exp_neg]
     congr 1
     ring
   have hNil : IsNilssonSector (none : OnePoint ℂ) 0 (-1) 1 (remFn S Y) := by

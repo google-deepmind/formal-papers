@@ -406,7 +406,7 @@ theorem murrayVonNeumannEquiv_projSupFamily {p q : ℕ → M}
     have h2 : HasSum (fun n ↦ (w n : H →L[ℂ] H) (y x)) (Wfun (y x)) := hW_has (y x)
     have heq_fn : (fun n ↦ y ((w n : H →L[ℂ] H) x)) = (fun n ↦ (w n : H →L[ℂ] H) (y x)) := by
       ext n
-      have hcomm := mem_commutant_iff.mp hy (w n : H →L[ℂ] H) (w n).2
+      have hcomm := mem_commutant_iff.mp hy (w n : H →L[ℂ] H) (w n).property
       exact (congrArg (fun T : H →L[ℂ] H ↦ T x) hcomm).symm
     rw [heq_fn] at h1
     exact h1.unique h2
@@ -575,15 +575,15 @@ theorem dimension_projSupFamily_eq_tsum {D : M → ℝ≥0∞} (hT : StarProject
     { f : Fin n → M // (∀ i, IsStarProjection (f i)) ∧
       (∀ i, StarProjection.ProjLe (f i) q) ∧
       (∀ i j, i ≠ j → f i * f j = 0) ∧
-      (∀ i, StarProjection.MurrayVonNeumannEquiv (p i.1) (f i)) }
+      (∀ i, StarProjection.MurrayVonNeumannEquiv (p i.val) (f i)) }
   let build : ∀ n, P n := Nat.rec
     ⟨Fin.elim0, fun i ↦ i.elim0, fun i ↦ i.elim0, fun i ↦ i.elim0, fun i ↦ i.elim0⟩
     fun n prev ↦
-      let f := prev.1
-      let hfp := prev.2.1
-      let hfq := prev.2.2.1
-      let hfo := prev.2.2.2.1
-      let hfe := prev.2.2.2.2
+      let f := prev.val
+      let hfp := prev.property.1
+      let hfq := prev.property.2.1
+      let hfo := prev.property.2.2.1
+      let hfe := prev.property.2.2.2
       let r := ∑ i : Fin n, f i
       have hr : IsStarProjection r := isStarProjection_finset_sum Finset.univ f
         (fun i _ ↦ hfp i) (fun i _ j _ hij ↦ hfo i j hij)
@@ -594,7 +594,7 @@ theorem dimension_projSupFamily_eq_tsum {D : M → ℝ≥0∞} (hT : StarProject
         rw [dimension_finset_sum hD Finset.univ f (fun i _ ↦ hfp i)
           (fun i _ j _ hij ↦ hfo i j hij), ← Fin.sum_univ_eq_sum_range]
         exact Finset.sum_congr rfl fun i _ ↦
-          (hD.congr_of_murrayVonNeumannEquiv (hp i.1) (hfp i) (hfe i)).symm
+          (hD.congr_of_murrayVonNeumannEquiv (hp i.val) (hfp i) (hfe i)).symm
       let hnex := hstep n r hr hrq hDr
       let qn := Classical.choose hnex
       have hqn := Classical.choose_spec hnex
@@ -624,30 +624,30 @@ theorem dimension_projSupFamily_eq_tsum {D : M → ℝ≥0∞} (hT : StarProject
         ,
         fun i ↦ Fin.lastCases (by simpa using hqn.2.2) (fun j ↦ by simpa using hfe j) i⟩
   have hcons : ∀ (m n : ℕ) (hmn : m < n),
-      (build n).1 ⟨m, hmn⟩ = (build (m + 1)).1 (Fin.last m) := by
+      (build n).val ⟨m, hmn⟩ = (build (m + 1)).val (Fin.last m) := by
     intro m n
     induction n with
     | zero => intro h; exact absurd h (Nat.not_lt_zero m)
     | succ k ih =>
       intro hmk
       rcases Nat.lt_succ_iff_lt_or_eq.mp hmk with hlt' | rfl
-      · change Fin.snoc (α := fun _ ↦ M) (build k).1 _ (⟨m, hlt'⟩ : Fin k).castSucc = _
+      · change Fin.snoc (α := fun _ ↦ M) (build k).val _ (⟨m, hlt'⟩ : Fin k).castSucc = _
         rw [Fin.snoc_castSucc]
         exact ih hlt'
       · rfl
-  let qseq : ℕ → M := fun n ↦ (build (n + 1)).1 (Fin.last n)
-  have hqseq_p : ∀ n, IsStarProjection (qseq n) := fun n ↦ (build (n + 1)).2.1 (Fin.last n)
+  let qseq : ℕ → M := fun n ↦ (build (n + 1)).val (Fin.last n)
+  have hqseq_p : ∀ n, IsStarProjection (qseq n) := fun n ↦ (build (n + 1)).property.1 (Fin.last n)
   have hqseq_le : ∀ n, StarProjection.ProjLe (qseq n) q := fun n ↦
-    (build (n + 1)).2.2.1 (Fin.last n)
+    (build (n + 1)).property.2.1 (Fin.last n)
   have hqseq_eq : ∀ n, StarProjection.MurrayVonNeumannEquiv (p n) (qseq n) := fun n ↦
-    (build (n + 1)).2.2.2.2 (Fin.last n)
+    (build (n + 1)).property.2.2.2 (Fin.last n)
   have hqseq_orth : ∀ i j, i ≠ j → qseq i * qseq j = 0 := fun i j hij ↦ by
     let N := max i j + 1
     have hi : i < N := Nat.lt_succ_of_le (le_max_left i j)
     have hj : j < N := Nat.lt_succ_of_le (le_max_right i j)
     dsimp only [qseq]
     rw [← hcons i N hi, ← hcons j N hj]
-    exact (build N).2.2.2.1 ⟨i, hi⟩ ⟨j, hj⟩ (fun h ↦ hij (congrArg Fin.val h))
+    exact (build N).property.2.2.1 ⟨i, hi⟩ ⟨j, hj⟩ (fun h ↦ hij (congrArg Fin.val h))
   have hP_eq_Q : StarProjection.MurrayVonNeumannEquiv (projSupFamily p) (projSupFamily qseq) :=
     murrayVonNeumannEquiv_projSupFamily hp hqseq_p horth hqseq_orth hqseq_eq
   have hQ_le_q : StarProjection.ProjLe (projSupFamily qseq) q :=
@@ -816,7 +816,7 @@ private lemma borelCalculus_nonneg_of_real_nonneg (a : H →L[ℂ] H) [IsStarNor
   have hfg : f = star g * g := by
     apply BoundedBorelFunction.ext; intro z
     obtain ⟨r, hr, hfz⟩ := hf z
-    rw [BoundedBorelFunction.mul_apply, BoundedBorelFunction.star_apply,
+    rw [mul_apply, BoundedBorelFunction.star_apply,
       BoundedBorelFunction.ofFunction_apply, hfz, Complex.ofReal_re, RCLike.star_def,
       Complex.conj_ofReal, ← Complex.ofReal_mul, Real.mul_self_sqrt hr]
   rw [hfg, map_mul, map_star]
@@ -841,13 +841,13 @@ theorem spectral_sandwich {x : M} (hx : 0 ≤ x) {C : ℝ} (hC : 0 < C)
   have ha : 0 ≤ a := Subtype.coe_le_coe.mpr hx
   let _ : IsStarNormal a := ha.isSelfAdjoint.isStarNormal
   have hsr : SpectrumRestricts a Complex.reCLM := ha.isSelfAdjoint.spectrumRestricts
-  have hreal : ∀ z : spectrum ℂ a, ((z : ℂ).re : ℂ) = (z : ℂ) := fun z ↦ hsr.rightInvOn z.2
+  have hreal : ∀ z : spectrum ℂ a, ((z : ℂ).re : ℂ) = (z : ℂ) := fun z ↦ hsr.rightInvOn z.property
   have hspec_le : ∀ r ∈ spectrum ℝ a, r ≤ C :=
     (le_algebraMap_iff_spectrum_le (a := a) (r := C)).mp
       (by simpa [Algebra.algebraMap_eq_smul_one, Complex.real_smul] using
         (Subtype.coe_le_coe.mpr hle))
   have hz_bounds : ∀ z : spectrum ℂ a, 0 ≤ (z : ℂ).re ∧ (z : ℂ).re ≤ C := fun z ↦ by
-    rcases (hsr.algebraMap_image.symm ▸ z.2 : (z : ℂ) ∈ algebraMap ℝ ℂ '' spectrum ℝ a) with
+    rcases (hsr.algebraMap_image.symm ▸ z.property : (z : ℂ) ∈ algebraMap ℝ ℂ '' spectrum ℝ a) with
       ⟨r, hr, hrz⟩
     have hre : (z : ℂ).re = r := by rw [← hrz]; simp
     exact hre ▸ ⟨spectrum_nonneg_of_nonneg ha hr, hspec_le r hr⟩
@@ -859,7 +859,7 @@ theorem spectral_sandwich {x : M} (hx : 0 ≤ x) {C : ℝ} (hC : 0 < C)
     rw [a.borelCalculus_indicator (measurableSet_spectralSetLe a _).compl,
       a.spectralPVM.proj_compl _ (measurableSet_spectralSetLe a _)]
     rfl
-  let idSym := BoundedBorelFunction.ofContinuousMap ((ContinuousMap.id ℂ).restrict (spectrum ℂ a))
+  let idSym := a.spectrumId
   have hNpos : (0 : ℝ) < N := Nat.cast_pos.mpr hN
   have hstep_pos : 0 < C / N := div_pos hC hNpos
   have hcount : ∀ z : spectrum ℂ a,
@@ -948,12 +948,12 @@ theorem spectral_sandwich {x : M} (hx : 0 ≤ x) {C : ℝ} (hC : 0 < C)
         refine ⟨(z : ℂ).re - (C / N) * ∑ k ∈ Finset.Ico 1 N,
             (if (z : ℂ).re > (k : ℝ) * C / N then (1 : ℝ) else 0),
           sub_nonneg.mpr (hcount z).1, ?_⟩
-        rw [BoundedBorelFunction.sub_apply, BoundedBorelFunction.smul_apply,
-          boundedBorel_sum_apply]
-        simp only [idSym, BoundedBorelFunction.ofContinuousMap_apply, ContinuousMap.restrict_apply,
+        rw [sub_apply, smul_apply, boundedBorel_sum_apply]
+        simp only [idSym, ContinuousLinearMap.spectrumId_eq_ofContinuousMap,
+          BoundedBorelFunction.ofContinuousMap_apply, ContinuousMap.restrict_apply,
           ContinuousMap.id_apply, hind_val]
         rw [← hreal z]; push_cast; rfl
-    rw [map_sub, map_smul, map_sum, a.borelCalculus_restrict_id] at hpos
+    rw [map_sub, map_smul, map_sum, a.borelCalculus_spectrumId] at hpos
     change 0 ≤ a - (((C / N : ℝ) : ℂ) • ∑ k ∈ Finset.Ico 1 N,
       spectralProjGt x hx ((k : ℝ) * C / N) : M)
     rw [hcoe_sum]; simpa only [hbc_gt] using hpos
@@ -963,12 +963,12 @@ theorem spectral_sandwich {x : M} (hx : 0 ≤ x) {C : ℝ} (hC : 0 < C)
         refine ⟨(C / N) * ∑ k ∈ Finset.range N,
             (if (z : ℂ).re > (k : ℝ) * C / N then (1 : ℝ) else 0) - (z : ℂ).re,
           sub_nonneg.mpr (hcount z).2, ?_⟩
-        rw [BoundedBorelFunction.sub_apply, BoundedBorelFunction.smul_apply,
-          boundedBorel_sum_apply]
-        simp only [idSym, BoundedBorelFunction.ofContinuousMap_apply, ContinuousMap.restrict_apply,
+        rw [sub_apply, smul_apply, boundedBorel_sum_apply]
+        simp only [idSym, ContinuousLinearMap.spectrumId_eq_ofContinuousMap,
+          BoundedBorelFunction.ofContinuousMap_apply, ContinuousMap.restrict_apply,
           ContinuousMap.id_apply, hind_val]
         rw [← hreal z]; push_cast; rfl
-    rw [map_sub, map_smul, map_sum, a.borelCalculus_restrict_id] at hpos
+    rw [map_sub, map_smul, map_sum, a.borelCalculus_spectrumId] at hpos
     change 0 ≤ ((((C / N : ℝ) : ℂ) • ∑ k ∈ Finset.range N,
       spectralProjGt x hx ((k : ℝ) * C / N) : M) : H →L[ℂ] H) - a
     rw [hcoe_sum]; simpa only [hbc_gt] using hpos
@@ -980,7 +980,7 @@ theorem murrayVonNeumannEquiv_spectralProjGt_star_mul (y : M) {t : ℝ} (ht : 0 
       (spectralProjGt (star y * y) (star_mul_self_nonneg y) t)
       (spectralProjGt (y * star y) (mul_star_self_nonneg y) t) := by
   let T : H →L[ℂ] H := y
-  let w : M := ⟨T.polarFactor, M.polarFactor_mem y.2⟩
+  let w : M := ⟨T.polarFactor, M.polarFactor_mem y.property⟩
   let A : H →L[ℂ] H := (star y * y : M)
   let B : H →L[ℂ] H := (y * star y : M)
   have hA : 0 ≤ A := Subtype.coe_le_coe.mpr (star_mul_self_nonneg y)
@@ -1038,12 +1038,12 @@ theorem murrayVonNeumannEquiv_spectralProjGt_star_mul (y : M) {t : ℝ} (ht : 0 
       intro X hX _ ξ
       have hsrX : SpectrumRestricts X Complex.reCLM := hX.isSelfAdjoint.spectrumRestricts
       have hXnn : ∀ z : spectrum ℂ X, 0 ≤ (z : ℂ).re := fun z ↦ by
-        rcases (hsrX.algebraMap_image.symm ▸ z.2 :
+        rcases (hsrX.algebraMap_image.symm ▸ z.property :
           (z : ℂ) ∈ algebraMap ℝ ℂ '' spectrum ℝ X) with ⟨r, hr, hrz⟩
         exact (by rw [← hrz]; simp : (z : ℂ).re = r) ▸ spectrum_nonneg_of_nonneg hX hr
       let F : ℕ → BoundedBorelFunction (spectrum ℂ X) := fun n ↦
         BoundedBorelFunction.ofContinuousMap ⟨fun z ↦ ramp n z,
-          (hramp_cont n).comp continuous_subtype_val⟩
+          (hramp_cont n).comp continuous_subtypeVal⟩
       let indGtX : BoundedBorelFunction (spectrum ℂ X) :=
         BoundedBorelFunction.indicator (spectralSetLe X t)ᶜ
           (measurableSet_spectralSetLe X t).compl 1
@@ -1058,7 +1058,7 @@ theorem murrayVonNeumannEquiv_spectralProjGt_star_mul (y : M) {t : ℝ} (ht : 0 
           ContinuousLinearMap.one_def]
       simp_rw [← hF_eq, ← hind_eq]
       refine X.spectralPVM.tendsto_integral_apply_filter_of_dominated_convergence
-        (M := 1) (F := F) (f := indGtX) (l := atTop) ?_ ?_ ξ
+        (M := 1) (F := F) (f := indGtX) (l := atTop) ξ ?_ ?_
       · refine Eventually.of_forall fun n ↦ Eventually.of_forall fun z ↦ ?_
         simp only [F, BoundedBorelFunction.ofContinuousMap_apply, ContinuousMap.coe_mk]
         dsimp only [ramp]

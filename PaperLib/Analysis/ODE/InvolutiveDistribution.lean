@@ -67,6 +67,8 @@ Lean axioms.
 * S. Lang, *Fundamentals of Differential Geometry*, Springer GTM 191 (1999), Chapter VI, §1.
 * J. M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Springer GTM 218 (2013), Chapter 19.
 * A. Isidori, *Nonlinear Control Systems*, Springer (1985), Chapter 1, §1.3.
+* Darshan Gadginmath, Vishaal Krishnan, Fabio Pasqualetti, *Data-Driven Feedback Linearization
+  using the Koopman Generator*, arXiv:2210.05046 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -378,7 +380,7 @@ private lemma exists_isOpen_linearIndependent [Finite ι] {U : Set E}
       | empty => simpa using continuousAt_const
       | @insert i s hi ih =>
         have hi_c : ContinuousAt (fun x ↦ (c i).smulRight (π (X i x))) x₀ :=
-          ((ContinuousLinearMap.smulRightL ℝ E₀ E₀ (c i)).continuous.comp
+          ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ E₀ E₀ (c i)).continuous.comp
             π.continuous).continuousAt.comp ((hX i).continuousAt (hU.mem_nhds hx₀))
         simpa [Finset.sum_insert hi] using hi_c.fun_add ih
     exact hsum_cont Finset.univ
@@ -470,11 +472,11 @@ private lemma exists_graph_isFrobeniusIntegrableAt {E₀ F₀ : Type*}
   let B : E₀ × F₀ → E₀ →L[ℝ] F₀ := fun p ↦ ∑ i : ι, (c i).smulRight (Y i p).2
   have hA_smooth : ContDiffOn ℝ (k + 1) A U' :=
     ContDiffOn.sum fun i _ ↦
-      ((ContinuousLinearMap.smulRightL ℝ E₀ E₀ (c i)).contDiff.comp
+      ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ E₀ E₀ (c i)).contDiff.comp
         (ContinuousLinearMap.fst ℝ E₀ F₀).contDiff).comp_contDiffOn (hY_smooth i)
   have hB_smooth : ContDiffOn ℝ (k + 1) B U' :=
     ContDiffOn.sum fun i _ ↦
-      ((ContinuousLinearMap.smulRightL ℝ E₀ F₀ (c i)).contDiff.comp
+      ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ E₀ F₀ (c i)).contDiff.comp
         (ContinuousLinearMap.snd ℝ E₀ F₀).contDiff).comp_contDiffOn (hY_smooth i)
   have hAp₀ : A p₀ = (ContinuousLinearEquiv.refl ℝ E₀ : E₀ →L[ℝ] E₀) := by
     ext v
@@ -505,8 +507,8 @@ private lemma exists_graph_isFrobeniusIntegrableAt {E₀ F₀ : Type*}
     obtain ⟨eA, heA⟩ := hp.2
     rw [← heA, ContinuousLinearMap.inverse_equiv]
     exact eA.symm_apply_apply v
-  have hcb : ∀ j i, c j (b i) = if i = j then 1 else 0 := fun j i ↦ by
-    change b.repr (b i) j = if i = j then 1 else 0
+  have hcb : ∀ j i, c j (b i) = if j = i then 1 else 0 := fun j i ↦ by
+    change b.repr (b i) j = if j = i then 1 else 0
     simp [Finsupp.single_apply]
   have hAb : ∀ p i, A p (b i) = (Y i p).1 := fun p i ↦ by simp [A, sum_apply, hcb]
   have hBb : ∀ p i, B p (b i) = (Y i p).2 := fun p i ↦ by simp [B, sum_apply, hcb]
@@ -707,8 +709,8 @@ theorem isLocallyIntegrableAt_of_isInvolutiveOn [Fintype ι] {k : ℕ∞} {U : S
   · rw [Fintype.linearIndependent_iff]
     intro g hg a₀
     obtain ⟨v, hv⟩ := (hΨ_prop x hx).1 (bF a₀)
-    have hcbF : ∀ a, coordF a (bF a₀) = if a₀ = a then 1 else 0 := fun a ↦ by
-      change bF.repr (bF a₀) a = if a₀ = a then 1 else 0
+    have hcbF : ∀ a, coordF a (bF a₀) = if a = a₀ then 1 else 0 := fun a ↦ by
+      change bF.repr (bF a₀) a = if a = a₀ then 1 else 0
       simp [Finsupp.single_apply]
     have hgv := DFunLike.congr_fun hg v
     simpa [sum_apply, smul_apply, zero_apply, hh_fderiv x hx, hv, hcbF] using hgv

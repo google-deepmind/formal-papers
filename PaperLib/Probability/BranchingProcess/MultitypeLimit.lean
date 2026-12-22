@@ -44,6 +44,11 @@ processes:
   `ProbabilityTheory.substLimit_comp_eq_canonical`,
   `ProbabilityTheory.sum_isStochasticSubstitutionProcess`,
   `ProbabilityTheory.tsum_pmf_mul_eq_sum`, `ProbabilityTheory.ae_substLimit_pos`
+
+## References
+
+* Nero Ziyu Li, Thomas Britz, *On the scale-freeness of random colored substitution networks*,
+  arXiv:2109.14463 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -651,7 +656,7 @@ theorem map_process_eq_canonicalSubstProcess {Ω ι : Type*} [Fintype ι]
           ⋃ (v : Fin (t₀ + 1) → (ι → ℕ)) (_ : v ⟨t₀, Nat.lt_succ_self t₀⟩ ∈ s),
             cyl t₀ (fun t ↦ if h : t ≤ t₀ then v ⟨t, Nat.lt_succ_of_le h⟩ else 0) by
         ext x; simp only [Set.mem_preimage, Set.mem_iUnion, cyl, Set.mem_ofPred_eq, exists_prop]
-        refine ⟨fun hx ↦ ⟨fun i ↦ x i.1, by simpa using hx, fun t ht ↦ by simp [ht]⟩, ?_⟩
+        refine ⟨fun hx ↦ ⟨fun i ↦ x i.val, by simpa using hx, fun t ht ↦ by simp [ht]⟩, ?_⟩
         rintro ⟨v, hv, hx⟩
         have h0 := hx t₀ le_rfl; simp only [le_refl, ↓reduceDIte] at h0; exact h0.symm ▸ hv]
       exact MeasurableSet.iUnion fun v ↦ MeasurableSet.iUnion fun _ ↦

@@ -40,6 +40,11 @@ $\sum_{n=0}^\infty b_{i, n} / a_{i, n}$ ($i \in \mathrm{Fin}\ d$).
   `NumberTheory.linearIndependent_rat_two_pow_three_pow_pair`: base-case irrationality of the
   Kempner–Fredholm series $\sum_{n=0}^\infty 2^{-2^n}$ and $\sum_{n=1}^\infty 2^{-2^n}$, and a
   $d = 2$ $\mathbb{Q}$-linear independence example.
+
+## References
+
+* Philipp Kunde, *There is no complete numerical invariant for smooth conjugacy of circle
+  diffeomorphisms*, arXiv:2209.02137 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

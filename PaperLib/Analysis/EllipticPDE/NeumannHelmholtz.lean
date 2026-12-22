@@ -178,7 +178,7 @@ private lemma memLp_exp_neg_mul_Ioi {k : ℝ} (hk : 0 < k) :
     MemLp (fun s : ℝ ↦ exp (-k * s)) 2 (volume.restrict (Ioi 0)) := by
   refine (memLp_two_iff_integrable_sq (by fun_prop)).mpr ?_
   rw [show (fun s : ℝ ↦ exp (-k * s) ^ 2) = fun s ↦ exp (-(2 * k) * s) from
-    funext fun s ↦ by rw [← exp_nat_mul]; congr 1; ring]
+    funext fun s ↦ by rw [← exp_natCast_mul]; congr 1; ring]
   exact integrableOn_exp_mul_Ioi (a := -(2 * k)) (by linarith) 0
 
 private lemma integrableOn_exp_neg_mul_mul_of_memLp {k : ℝ} {w : ℝ → ℝ} (hk : 0 < k)
@@ -303,7 +303,7 @@ theorem memLp_neumannHelmholtzKernel {lam : ℝ} (hlam : 0 < lam) (x : ℝ) :
   have hle := neumannHelmholtzKernel_le_exp_neg (x := x) hlam hs.le
   have hnn := neumannHelmholtzKernel_nonneg hlam.le x s
   calc neumannHelmholtzKernel lam x s ^ 2 ≤ (C * exp (-sqrt lam * s)) ^ 2 := by gcongr
-    _ = C ^ 2 * exp (-(2 * sqrt lam) * s) := by rw [mul_pow, ← exp_nat_mul]; congr 2; ring
+    _ = C ^ 2 * exp (-(2 * sqrt lam) * s) := by rw [mul_pow, ← exp_natCast_mul]; congr 2; ring
 
 /-- Exact finite-interval mass of the Green's kernel on `[0, x₁]` for `0 ≤ x ≤ x₁`:
 `∫ s in 0..x₁, K_lam(x, s) = lam⁻¹ * (1 - exp(-√lam * x₁) * cosh(√lam * x))`. -/
@@ -796,14 +796,14 @@ private lemma tendsto_exp_mul_integral_Ioi_exp_neg_mul {k : ℝ} {w : ℝ → �
     ?_ (by simpa only [mul_zero] using (tendsto_integral_Ioi_atTop_zero hw2).const_mul (2 * k)⁻¹)
   filter_upwards [eventually_ge_atTop (0 : ℝ)] with x hx
   have heq : (fun s : ℝ ↦ exp (-k * s) ^ 2) = fun s ↦ exp (-(2 * k) * s) :=
-    funext fun s ↦ by rw [← exp_nat_mul]; congr 1; ring
+    funext fun s ↦ by rw [← exp_natCast_mul]; congr 1; ring
   have hcs := sq_integral_le_mul_integral_sq
     (heq.symm ▸ integrableOn_exp_mul_Ioi (a := -(2 * k)) (by linarith) x)
     (hw2.mono_set (Ioi_subset_Ioi hx))
     ((integrableOn_exp_neg_mul_mul_of_memLp hk hw).mono_set (Ioi_subset_Ioi hx))
   rw [heq, integral_exp_neg_mul_Ioi_eq (by linarith : 0 < 2 * k)] at hcs
   have hexp_c : exp (k * x) ^ 2 * exp (-(2 * k) * x) = 1 := by
-    rw [← exp_nat_mul, ← exp_add, show (2 : ℕ) * (k * x) + -(2 * k) * x = 0 by push_cast; ring,
+    rw [← exp_natCast_mul, ← exp_add, show (2 : ℕ) * (k * x) + -(2 * k) * x = 0 by push_cast; ring,
       exp_zero]
   calc (exp (k * x) * ∫ s in Ioi x, exp (-k * s) * w s) ^ 2
       ≤ exp (k * x) ^ 2 * (exp (-(2 * k) * x) / (2 * k) * ∫ s in Ioi x, w s ^ 2) := by
@@ -845,7 +845,7 @@ private lemma sq_integral_cosh_mul_le {k a b : ℝ} {w : ℝ → ℝ} (hk : 0 < 
           have hc := cosh_le_exp_of_nonneg (mul_nonneg hk.le (ha.trans hs.1.le))
           have hcn := (cosh_pos (k * s)).le
           calc cosh (k * s) ^ 2 ≤ exp (k * s) ^ 2 := by gcongr
-            _ = exp (2 * k * s) := by rw [← exp_nat_mul]; congr 1; ring
+            _ = exp (2 * k * s) := by rw [← exp_natCast_mul]; congr 1; ring
     have heval : ∫ s in Ioc a b, exp (2 * k * s) =
         exp (2 * k * b) / (2 * k) - exp (2 * k * a) / (2 * k) := by
       rw [← intervalIntegral.integral_of_le hab,
@@ -882,9 +882,9 @@ private lemma tendsto_exp_neg_mul_integral_cosh_mul {k : ℝ} {w : ℝ → ℝ} 
         rw [uIcc_of_le hx, uIcc_of_le (by linarith : x / 2 ≤ x)]
         exact Icc_subset_Icc_left (by linarith)))]
   have he1 : exp (-k * x) ^ 2 * exp (2 * k * (x / 2)) = exp (-k * x) := by
-    rw [← exp_nat_mul, ← exp_add]; congr 1; push_cast; ring
+    rw [← exp_natCast_mul, ← exp_add]; congr 1; push_cast; ring
   have he2 : exp (-k * x) ^ 2 * exp (2 * k * x) = 1 := by
-    rw [← exp_nat_mul, ← exp_add, show (2 : ℕ) * (-k * x) + 2 * k * x = 0 by push_cast; ring,
+    rw [← exp_natCast_mul, ← exp_add, show (2 : ℕ) * (-k * x) + 2 * k * x = 0 by push_cast; ring,
       exp_zero]
   have hu : u ^ 2 ≤ exp (-k * x) * (2 * k)⁻¹ * W := by
     have h := mul_le_mul_of_nonneg_left

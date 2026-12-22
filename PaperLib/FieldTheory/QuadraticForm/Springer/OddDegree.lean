@@ -453,7 +453,7 @@ private theorem anisotropic_charFreeBaseChange_of_odd_finrank_same :
         have h1 : Module.finrank K (⊤ : IntermediateField K L) = 1 := by
           rw [← h, IntermediateField.finrank_bot]
         rw [IntermediateField.finrank_top'] at h1; omega
-      obtain ⟨α, -, hα_not_bot⟩ := IsConcreteLE.exists_of_lt hbot_lt
+      obtain ⟨α, -, hα_not_bot⟩ := exists_mem_notMem_of_lt hbot_lt
       let E : IntermediateField K L := IntermediateField.adjoin K {α}
       have hα_int : IsIntegral K α := Algebra.IsIntegral.isIntegral α
       have hmul := Module.finrank_mul_finrank K E L

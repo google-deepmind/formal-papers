@@ -91,6 +91,8 @@ over finite fields, integer Ramanujan sums, and cyclotomic irreducibility criter
   DOI:10.1007/978-1-4757-1779-2.
 - L. C. Washington, *Introduction to Cyclotomic Fields*, 2nd ed., Springer, 1997,
   DOI:10.1007/978-1-4612-1934-7.
+* Tarek Emmrich, Stefan Kunis, *Real and finite field versions of Chebotarev's theorem*,
+  arXiv:2506.02947 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

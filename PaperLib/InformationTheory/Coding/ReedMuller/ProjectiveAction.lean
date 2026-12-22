@@ -7,6 +7,7 @@ public import PaperLib.InformationTheory.Coding.SupportDesign
 public import Mathlib.Data.ZMod.Defs
 public import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
+public import Mathlib.LinearAlgebra.Projectivization.Action
 
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.LinearAlgebra.Projectivization.Cardinality
@@ -24,9 +25,9 @@ support $2$-designs under standard Lean axioms:
    `code_eq_codeWith_rep_of_card_eq_two`, and the degree-$1$ Simplex bridges
    `codeWith_one_eq_simplexCodeWith`, `codeWith_one_rep_eq_simplexCode`,
    `code_one_isMonomialEquivalent_simplexCode`.
-2. **Projective general linear action, $2$-transitivity, and Berger's lemma**: `pglToPermHom`,
-   `pglPermSubgroup`, `pglToPermHom_injective`,
-   `isMultiplyPretransitive_one_pglPermSubgroup`, `isMultiplyPretransitive_two_pglPermSubgroup`,
+2. **Projective general linear action, $2$-transitivity, and Berger's lemma**: `pglPermSubgroup`,
+   `toPermHom_pgl_injective`, `isMultiplyPretransitive_one_pglPermSubgroup`,
+   `isMultiplyPretransitive_two_pglPermSubgroup`,
    `pglPermSubgroup_le_coordPermMonomialAut_codeWith`, `pglPermSubgroup_le_coordPermMonomialAut`,
    `pglPermSubgroup_le_coordPermSemilinearAut_codeWith`, and
    `pglPermSubgroup_le_coordPermSemilinearAut`.
@@ -47,9 +48,8 @@ support $2$-designs under standard Lean axioms:
   `ProjectiveReedMuller.codeWith_one_eq_simplexCodeWith`,
   `ProjectiveReedMuller.codeWith_one_rep_eq_simplexCode`,
   `ProjectiveReedMuller.code_one_isMonomialEquivalent_simplexCode`.
-* `ProjectiveReedMuller.pglToPermHom`, `ProjectiveReedMuller.pglToPermHom_mk_apply_mk`,
-  `ProjectiveReedMuller.pglPermSubgroup`, `ProjectiveReedMuller.pglPermSubgroup_def`,
-  `ProjectiveReedMuller.mem_pglPermSubgroup`, `ProjectiveReedMuller.pglToPermHom_injective`,
+* `ProjectiveReedMuller.pglPermSubgroup`, `ProjectiveReedMuller.pglPermSubgroup_def`,
+  `ProjectiveReedMuller.mem_pglPermSubgroup`, `ProjectiveReedMuller.toPermHom_pgl_injective`,
   `ProjectiveReedMuller.isMultiplyPretransitive_one_pglPermSubgroup`,
   `ProjectiveReedMuller.isMultiplyPretransitive_two_pglPermSubgroup`,
   `ProjectiveReedMuller.pglPermSubgroup_le_coordPermMonomialAut_codeWith`,
@@ -60,6 +60,11 @@ support $2$-designs under standard Lean axioms:
   `ProjectiveReedMuller.supportBlocks_isTDesign_two`,
   `ProjectiveReedMuller.supportBlocks_isTDesign_one`,
   `ProjectiveReedMuller.weightDistribution_one_code_zmod_two_one_two_ne_zero`.
+
+## References
+
+* Cunsheng Ding, Zhonghua Sun, Qianqian Yan, *The Support Designs of Several Families of Lifted
+  Linear Codes*, arXiv:2407.15104 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -88,7 +93,7 @@ noncomputable def evalMapWith (F : Type*) [Field F] (n k : ℕ)
     (rep : Projectivization F (Fin (n + 1) → F) → (Fin (n + 1) → F)) :
     MvPolynomial.homogeneousSubmodule (Fin (n + 1)) F k →ₗ[F]
       (Projectivization F (Fin (n + 1) → F) → F) where
-  toFun f P := MvPolynomial.eval (rep P) f.1
+  toFun f P := MvPolynomial.eval (rep P) f.val
   map_add' f g := by ext P; simp
   map_smul' a f := by ext P; simp
 
@@ -96,7 +101,7 @@ noncomputable def evalMapWith (F : Type*) [Field F] (n k : ℕ)
 theorem evalMapWith_def (F : Type*) [Field F] (n k : ℕ)
     (rep : Projectivization F (Fin (n + 1) → F) → (Fin (n + 1) → F)) :
     evalMapWith F n k rep =
-      { toFun := fun f P ↦ MvPolynomial.eval (rep P) f.1
+      { toFun := fun f P ↦ MvPolynomial.eval (rep P) f.val
         map_add' := fun f g ↦ by ext P; simp
         map_smul' := fun a f ↦ by ext P; simp } := by
   rfl
@@ -106,7 +111,7 @@ theorem evalMapWith_apply (F : Type*) [Field F] (n k : ℕ)
     (rep : Projectivization F (Fin (n + 1) → F) → (Fin (n + 1) → F))
     (f : MvPolynomial.homogeneousSubmodule (Fin (n + 1)) F k)
     (P : Projectivization F (Fin (n + 1) → F)) :
-    evalMapWith F n k rep f P = MvPolynomial.eval (rep P) f.1 := by
+    evalMapWith F n k rep f P = MvPolynomial.eval (rep P) f.val := by
   rfl
 
 /-- Projective Reed–Muller code of order `k` in projective dimension `n` with respect to an
@@ -139,7 +144,7 @@ theorem codeWith_stdRep (F : Type*) [Field F] [DecidableEq F] (n k : ℕ) :
   rw [mem_codeWith, mem_code_iff]
   constructor
   · rintro ⟨f, rfl⟩
-    exact ⟨f.1, f.2, rfl⟩
+    exact ⟨f.val, f.property, rfl⟩
   · rintro ⟨f, hf, rfl⟩
     exact ⟨⟨f, hf⟩, rfl⟩
 
@@ -252,10 +257,10 @@ theorem codeWith_one_eq_simplexCodeWith (F : Type*) [Field F] (n : ℕ)
   rw [mem_codeWith, TauCeti.mem_simplexCodeWith]
   constructor
   · rintro ⟨f, rfl⟩
-    refine ⟨∑ i : Fin (n + 1), f.1.coeff (Finsupp.single i 1) • LinearMap.proj i, ?_⟩
+    refine ⟨∑ i : Fin (n + 1), f.val.coeff (Finsupp.single i 1) • LinearMap.proj i, ?_⟩
     ext P
-    have hf1 : f.1 = ∑ i : Fin (n + 1), f.1.coeff (Finsupp.single i 1) • MvPolynomial.X i := by
-      have hcomp := MvPolynomial.homogeneousComponent_eq_self f.2
+    have hf1 : f.val = ∑ i : Fin (n + 1), f.val.coeff (Finsupp.single i 1) • MvPolynomial.X i := by
+      have hcomp := MvPolynomial.homogeneousComponent_eq_self f.property
       rw [MvPolynomial.homogeneousComponent_one_eq_sum] at hcomp
       exact hcomp.symm
     rw [evalMapWith_apply, hf1]
@@ -296,109 +301,35 @@ end RepresentativeBridge
 
 section PGLAction
 
-private lemma gl_mulVec_injective {m : ℕ} {F : Type*} [Field F]
-    (A : Matrix.GeneralLinearGroup (Fin m) F) :
-    Function.Injective (A : Matrix (Fin m) (Fin m) F).mulVecLin := by
-  intro v₁ v₂ h
-  have h1 : (A : Matrix (Fin m) (Fin m) F) *ᵥ v₁ = (A : Matrix (Fin m) (Fin m) F) *ᵥ v₂ := h
-  have h2 := congrArg (((A⁻¹ : Matrix.GeneralLinearGroup (Fin m) F) :
-    Matrix (Fin m) (Fin m) F) *ᵥ ·) h1
-  simpa [Matrix.mulVec_mulVec] using h2
-
-private lemma gl_mulVec_ne_zero {m : ℕ} {F : Type*} [Field F]
-    (A : Matrix.GeneralLinearGroup (Fin m) F) {v : Fin m → F} (hv : v ≠ 0) :
-    (A : Matrix (Fin m) (Fin m) F) *ᵥ v ≠ 0 := by
-  simpa using (gl_mulVec_injective A).ne hv
-
-private noncomputable def glToPerm (m : ℕ) (F : Type*) [Field F]
-    (A : Matrix.GeneralLinearGroup (Fin m) F) :
-    Equiv.Perm (Projectivization F (Fin m → F)) where
-  toFun := Projectivization.map (Matrix.mulVecLin (A : Matrix (Fin m) (Fin m) F))
-    (gl_mulVec_injective A)
-  invFun := Projectivization.map (Matrix.mulVecLin ((A⁻¹ : Matrix.GeneralLinearGroup (Fin m) F) :
-    Matrix (Fin m) (Fin m) F)) (gl_mulVec_injective A⁻¹)
-  left_inv p := by
-    refine Projectivization.ind (fun v hv ↦ ?_) p
-    rw [Projectivization.map_mk, Projectivization.map_mk, Projectivization.mk_eq_mk_iff]
-    exact ⟨1, by simp [Matrix.mulVec_mulVec]⟩
-  right_inv p := by
-    refine Projectivization.ind (fun v hv ↦ ?_) p
-    rw [Projectivization.map_mk, Projectivization.map_mk, Projectivization.mk_eq_mk_iff]
-    exact ⟨1, by simp [Matrix.mulVec_mulVec]⟩
-
-private noncomputable def glToPermHom (m : ℕ) (F : Type*) [Field F] :
-    Matrix.GeneralLinearGroup (Fin m) F →* Equiv.Perm (Projectivization F (Fin m → F)) where
-  toFun := glToPerm m F
-  map_one' := by
-    ext p
-    refine Projectivization.ind (fun v hv ↦ ?_) p
-    change glToPerm m F 1 (Projectivization.mk F v hv) = Projectivization.mk F v hv
-    rw [glToPerm, Equiv.coe_fn_mk, Projectivization.map_mk, Projectivization.mk_eq_mk_iff]
-    exact ⟨1, by simp⟩
-  map_mul' A B := by
-    ext p
-    refine Projectivization.ind (fun v hv ↦ ?_) p
-    change glToPerm m F (A * B) (Projectivization.mk F v hv) =
-      glToPerm m F A (glToPerm m F B (Projectivization.mk F v hv))
-    have hmul : (glToPerm m F A) ((glToPerm m F B) (Projectivization.mk F v hv)) =
-        Projectivization.mk F ((A : Matrix (Fin m) (Fin m) F) *ᵥ
-          ((B : Matrix (Fin m) (Fin m) F) *ᵥ v))
-          (gl_mulVec_ne_zero A (gl_mulVec_ne_zero B hv)) := rfl
-    have hlhs : glToPerm m F (A * B) (Projectivization.mk F v hv) =
-        Projectivization.mk F (((A * B : Matrix.GeneralLinearGroup (Fin m) F) :
-          Matrix (Fin m) (Fin m) F) *ᵥ v) (gl_mulVec_ne_zero (A * B) hv) := rfl
-    rw [hlhs, hmul, Projectivization.mk_eq_mk_iff]
-    exact ⟨1, by simp [Matrix.mulVec_mulVec]⟩
-
-private theorem glToPermHom_comp_scalar (m : ℕ) (F : Type*) [Field F] :
-    (glToPermHom m F).comp (Matrix.GeneralLinearGroup.scalar (Fin m)) = 1 := by
-  ext u p
-  refine Projectivization.ind (fun v hv ↦ ?_) p
-  change glToPerm m F (Matrix.GeneralLinearGroup.scalar (Fin m) u) (Projectivization.mk F v hv) =
-    Projectivization.mk F v hv
-  rw [glToPerm, Equiv.coe_fn_mk, Projectivization.map_mk, Projectivization.mk_eq_mk_iff]
-  refine ⟨u, ?_⟩
-  ext i
-  simp [Matrix.GeneralLinearGroup.coe_scalar, Matrix.scalar_apply, Units.smul_def]
-
-/-- Canonical group homomorphism from `Matrix.ProjGenLinGroup (Fin m) F` to coordinate permutations
-of `Projectivization F (Fin m → F)`. -/
-noncomputable def pglToPermHom (m : ℕ) (F : Type*) [Field F] :
-    Matrix.ProjGenLinGroup (Fin m) F →* Equiv.Perm (Projectivization F (Fin m → F)) :=
-  Matrix.ProjGenLinGroup.lift (glToPermHom m F) (glToPermHom_comp_scalar m F)
-
-@[simp, grind =]
-theorem pglToPermHom_mk_apply_mk {m : ℕ} {F : Type*} [Field F]
-    (A : Matrix.GeneralLinearGroup (Fin m) F) {v : Fin m → F} (hv : v ≠ 0) :
-    pglToPermHom m F (Matrix.ProjGenLinGroup.mk A) (Projectivization.mk F v hv) =
-      Projectivization.mk F ((A : Matrix (Fin m) (Fin m) F) *ᵥ v)
-        (by simpa using (gl_mulVec_injective A).ne hv) := by
-  rw [pglToPermHom, Matrix.ProjGenLinGroup.lift_mk]
-  change glToPerm m F A (Projectivization.mk F v hv) = _
-  rw [glToPerm, Equiv.coe_fn_mk, Projectivization.map_mk]
-  rfl
-
 /-- The subgroup of `Equiv.Perm (Projectivization F (Fin m → F))` induced by the natural action of
 $\mathrm{PGL}(m, F)$. -/
 noncomputable def pglPermSubgroup (m : ℕ) (F : Type*) [Field F] :
     Subgroup (Equiv.Perm (Projectivization F (Fin m → F))) :=
-  (pglToPermHom m F).range
+  (MulAction.toPermHom (Matrix.ProjGenLinGroup (Fin m) F)
+    (Projectivization F (Fin m → F))).range
 
 /-- Definitional expansion of `ProjectiveReedMuller.pglPermSubgroup`. -/
 theorem pglPermSubgroup_def (m : ℕ) (F : Type*) [Field F] :
-    pglPermSubgroup m F = (pglToPermHom m F).range := by
+    pglPermSubgroup m F =
+      (MulAction.toPermHom (Matrix.ProjGenLinGroup (Fin m) F)
+        (Projectivization F (Fin m → F))).range := by
   rfl
 
 @[simp, grind =]
 theorem mem_pglPermSubgroup {m : ℕ} {F : Type*} [Field F]
     {e : Equiv.Perm (Projectivization F (Fin m → F))} :
-    e ∈ pglPermSubgroup m F ↔ ∃ g : Matrix.ProjGenLinGroup (Fin m) F, pglToPermHom m F g = e := by
+    e ∈ pglPermSubgroup m F ↔
+      ∃ g : Matrix.ProjGenLinGroup (Fin m) F,
+        MulAction.toPermHom (Matrix.ProjGenLinGroup (Fin m) F)
+          (Projectivization F (Fin m → F)) g = e := by
   rfl
 
-/-- The projective permutation representation `pglToPermHom m F` is injective for every `m : ℕ`
-(and hence embeds $\mathrm{PGL}(m, F)$ isomorphically onto `pglPermSubgroup m F`). -/
-theorem pglToPermHom_injective (m : ℕ) (F : Type*) [Field F] :
-    Function.Injective (pglToPermHom m F) := by
+/-- The projective permutation representation of $\mathrm{PGL}(m, F)$ on
+`Projectivization F (Fin m → F)` is injective for every `m : ℕ` (and hence embeds
+$\mathrm{PGL}(m, F)$ isomorphically onto `pglPermSubgroup m F`). -/
+theorem toPermHom_pgl_injective (m : ℕ) (F : Type*) [Field F] :
+    Function.Injective (MulAction.toPermHom (Matrix.ProjGenLinGroup (Fin m) F)
+      (Projectivization F (Fin m → F))) := by
   rw [← MonoidHom.ker_eq_bot_iff, Subgroup.eq_bot_iff_forall]
   intro g hg
   refine Matrix.ProjGenLinGroup.induction_on g (fun A ↦ ?_) hg
@@ -412,7 +343,8 @@ theorem pglToPermHom_injective (m : ℕ) (F : Type*) [Field F] :
     have hline (v : Fin (n + 1) → F) (hv : v ≠ 0) :
         ∃ u : Fˣ, (A : Matrix _ _ F) *ᵥ v = (u : F) • v := by
       have hp := Equiv.congr_fun hA (Projectivization.mk F v hv)
-      rw [pglToPermHom_mk_apply_mk, Equiv.Perm.one_apply, Projectivization.mk_eq_mk_iff] at hp
+      rw [MulAction.toPermHom_apply, MulAction.toPerm_apply, Projectivization.PGL.mk_smul_mk,
+        Equiv.Perm.one_apply, Projectivization.mk_eq_mk_iff] at hp
       obtain ⟨u, hu⟩ := hp
       exact ⟨u, hu.symm⟩
     have he_ne (i : Fin (n + 1)) : (Pi.single i (1 : F) : Fin (n + 1) → F) ≠ 0 := fun h ↦ by
@@ -444,115 +376,46 @@ theorem pglToPermHom_injective (m : ℕ) (F : Type*) [Field F] :
         Pi.single_apply, eq_comm] using hcol
     rw [hAscalar, Matrix.ProjGenLinGroup.mk_scalar]
 
-private theorem exists_linearEquiv_pair {m : ℕ} {F : Type*} [Field F]
-    {v₁ v₂ : Fin 2 → (Fin m → F)} (hv₁ : LinearIndependent F v₁) (hv₂ : LinearIndependent F v₂) :
-    ∃ e : (Fin m → F) ≃ₗ[F] (Fin m → F), ∀ j : Fin 2, e (v₁ j) = v₂ j := by
-  let W₁ := Submodule.span F (Set.range v₁)
-  let W₂ := Submodule.span F (Set.range v₂)
-  let b₁ : Module.Basis (Fin 2) F W₁ := Module.Basis.span hv₁
-  let b₂ : Module.Basis (Fin 2) F W₂ := Module.Basis.span hv₂
-  obtain ⟨U₁, hU₁⟩ := Submodule.exists_isCompl W₁
-  obtain ⟨U₂, hU₂⟩ := Submodule.exists_isCompl W₂
-  have hdim₁ := Submodule.finrank_add_eq_of_isCompl hU₁
-  have hdim₂ := Submodule.finrank_add_eq_of_isCompl hU₂
-  rw [Module.finrank_eq_card_basis b₁, Fintype.card_fin] at hdim₁
-  rw [Module.finrank_eq_card_basis b₂, Fintype.card_fin] at hdim₂
-  let eW : W₁ ≃ₗ[F] W₂ := b₁.equiv b₂ (Equiv.refl (Fin 2))
-  let eU : U₁ ≃ₗ[F] U₂ := LinearEquiv.ofFinrankEq U₁ U₂ (by omega)
-  refine ⟨(Submodule.prodEquivOfIsCompl W₁ U₁ hU₁).symm.trans
-    ((eW.prodCongr eU).trans (Submodule.prodEquivOfIsCompl W₂ U₂ hU₂)), fun j ↦ ?_⟩
-  have hbj₁ : (b₁ j : Fin m → F) = v₁ j := congrArg Subtype.val (Module.Basis.span_apply hv₁ j)
-  have hbj₂ : (b₂ j : Fin m → F) = v₂ j := congrArg Subtype.val (Module.Basis.span_apply hv₂ j)
-  rw [← hbj₁, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
-    Submodule.prodEquivOfIsCompl_symm_apply_left]
-  simp [eW, hbj₂]
-
 /-- The permutation subgroup `pglPermSubgroup m F` acts $2$-transitively on
 `Projectivization F (Fin m → F)` for every `m : ℕ` (vacuously when `m < 2`). -/
 theorem isMultiplyPretransitive_two_pglPermSubgroup (m : ℕ) (F : Type*) [Field F] :
     MulAction.IsMultiplyPretransitive (pglPermSubgroup m F) (Projectivization F (Fin m → F)) 2 := by
   rw [MulAction.isMultiplyPretransitive_iff]
   intro f₁ f₂
-  have hne₁ : f₁ 0 ≠ f₁ 1 := f₁.injective.ne (by decide)
-  have hne₂ : f₂ 0 ≠ f₂ 1 := f₂.injective.ne (by decide)
-  have hli₁ : LinearIndependent F ![(f₁ 0).rep, (f₁ 1).rep] :=
-    Projectivization.linearIndependent_pair_iff_ne.mpr hne₁
-  have hli₂ : LinearIndependent F ![(f₂ 0).rep, (f₂ 1).rep] :=
-    Projectivization.linearIndependent_pair_iff_ne.mpr hne₂
-  obtain ⟨e, he⟩ := exists_linearEquiv_pair hli₁ hli₂
+  obtain ⟨g, hg⟩ :=
+    (MulAction.isMultiplyPretransitive_iff.mp
+      (Projectivization.generalLinearGroup_is_two_pretransitive F (Fin m → F))) f₁ f₂
   let A : Matrix.GeneralLinearGroup (Fin m) F :=
-    (Matrix.GeneralLinearGroup.toLin (R := F) (n := Fin m)).symm
-      (LinearMap.GeneralLinearGroup.ofLinearEquiv e)
-  have hAe (x : Fin m → F) : (A : Matrix (Fin m) (Fin m) F) *ᵥ x = e x := by
-    have hcoe : (A : Matrix (Fin m) (Fin m) F).mulVecLin =
-        (LinearMap.GeneralLinearGroup.ofLinearEquiv e : (Fin m → F) →ₗ[F] (Fin m → F)) := by
+    (Matrix.GeneralLinearGroup.toLin (R := F) (n := Fin m)).symm g
+  have hAg (p : Projectivization F (Fin m → F)) :
+      Matrix.ProjGenLinGroup.mk A • p = g • p := by
+    refine Projectivization.ind (fun v hv ↦ ?_) p
+    rw [Projectivization.PGL.mk_smul_mk, Projectivization.smul_mk]
+    congr 1
+    have hcoe : (A : Matrix (Fin m) (Fin m) F).mulVecLin = (g : (Fin m → F) →ₗ[F] (Fin m → F)) := by
       rw [← Matrix.GeneralLinearGroup.coe_toLin,
         (Matrix.GeneralLinearGroup.toLin (R := F) (n := Fin m)).apply_symm_apply]
-    simpa [Matrix.mulVecLin_apply] using LinearMap.congr_fun hcoe x
-  refine ⟨⟨pglToPermHom m F (Matrix.ProjGenLinGroup.mk A), ⟨Matrix.ProjGenLinGroup.mk A, rfl⟩⟩, ?_⟩
+    exact LinearMap.congr_fun hcoe v
+  refine ⟨⟨MulAction.toPermHom (Matrix.ProjGenLinGroup (Fin m) F)
+    (Projectivization F (Fin m → F)) (Matrix.ProjGenLinGroup.mk A),
+    ⟨Matrix.ProjGenLinGroup.mk A, rfl⟩⟩, ?_⟩
   ext j
-  fin_cases j
-  · have h0 : e (f₁ 0).rep = (f₂ 0).rep := by simpa using he 0
-    change pglToPermHom m F (Matrix.ProjGenLinGroup.mk A) (f₁ 0) = f₂ 0
-    rw [← (f₁ 0).mk_rep, pglToPermHom_mk_apply_mk, ← (f₂ 0).mk_rep, Projectivization.mk_eq_mk_iff]
-    exact ⟨1, by simp [hAe, h0]⟩
-  · have h1 : e (f₁ 1).rep = (f₂ 1).rep := by simpa using he 1
-    change pglToPermHom m F (Matrix.ProjGenLinGroup.mk A) (f₁ 1) = f₂ 1
-    rw [← (f₁ 1).mk_rep, pglToPermHom_mk_apply_mk, ← (f₂ 1).mk_rep, Projectivization.mk_eq_mk_iff]
-    exact ⟨1, by simp [hAe, h1]⟩
+  have hj := congrArg (fun f : Fin 2 ↪ Projectivization F (Fin m → F) ↦ f j) hg
+  exact (hAg (f₁ j)).trans hj
 
 /-- The permutation subgroup `pglPermSubgroup m F` acts $1$-transitively on
 `Projectivization F (Fin m → F)` for every `m : ℕ` (vacuously when `m = 0`). -/
 theorem isMultiplyPretransitive_one_pglPermSubgroup (m : ℕ) (F : Type*) [Field F] :
     MulAction.IsMultiplyPretransitive (pglPermSubgroup m F) (Projectivization F (Fin m → F)) 1 := by
-  rw [MulAction.isMultiplyPretransitive_iff]
-  intro f₁ f₂
-  let b₁ : Module.Basis (Fin 1) F (f₁ 0).submodule :=
-    Module.finBasisOfFinrankEq F (f₁ 0).submodule (f₁ 0).finrank_submodule
-  let b₂ : Module.Basis (Fin 1) F (f₂ 0).submodule :=
-    Module.finBasisOfFinrankEq F (f₂ 0).submodule (f₂ 0).finrank_submodule
-  obtain ⟨U₁, hU₁⟩ := Submodule.exists_isCompl (f₁ 0).submodule
-  obtain ⟨U₂, hU₂⟩ := Submodule.exists_isCompl (f₂ 0).submodule
-  have hdim₁ := Submodule.finrank_add_eq_of_isCompl hU₁
-  have hdim₂ := Submodule.finrank_add_eq_of_isCompl hU₂
-  rw [(f₁ 0).finrank_submodule] at hdim₁
-  rw [(f₂ 0).finrank_submodule] at hdim₂
-  let eW : (f₁ 0).submodule ≃ₗ[F] (f₂ 0).submodule := b₁.equiv b₂ (Equiv.refl (Fin 1))
-  let eU : U₁ ≃ₗ[F] U₂ := LinearEquiv.ofFinrankEq U₁ U₂ (by omega)
-  let e : (Fin m → F) ≃ₗ[F] (Fin m → F) :=
-    (Submodule.prodEquivOfIsCompl _ U₁ hU₁).symm.trans
-      ((eW.prodCongr eU).trans (Submodule.prodEquivOfIsCompl _ U₂ hU₂))
-  let A : Matrix.GeneralLinearGroup (Fin m) F :=
-    (Matrix.GeneralLinearGroup.toLin (R := F) (n := Fin m)).symm
-      (LinearMap.GeneralLinearGroup.ofLinearEquiv e)
-  have hAe (x : Fin m → F) : (A : Matrix (Fin m) (Fin m) F) *ᵥ x = e x := by
-    have hcoe : (A : Matrix (Fin m) (Fin m) F).mulVecLin =
-        (LinearMap.GeneralLinearGroup.ofLinearEquiv e : (Fin m → F) →ₗ[F] (Fin m → F)) := by
-      rw [← Matrix.GeneralLinearGroup.coe_toLin,
-        (Matrix.GeneralLinearGroup.toLin (R := F) (n := Fin m)).apply_symm_apply]
-    simpa [Matrix.mulVecLin_apply] using LinearMap.congr_fun hcoe x
-  refine ⟨⟨pglToPermHom m F (Matrix.ProjGenLinGroup.mk A), ⟨Matrix.ProjGenLinGroup.mk A, rfl⟩⟩, ?_⟩
-  ext j
-  fin_cases j
-  have hmem₁ : (f₁ 0).rep ∈ (f₁ 0).submodule := by
-    rw [Projectivization.submodule_eq]; exact Submodule.mem_span_singleton_self _
-  have he_mem : e (f₁ 0).rep ∈ (f₂ 0).submodule := by
-    have hsplit : (Submodule.prodEquivOfIsCompl (f₁ 0).submodule U₁ hU₁).symm (f₁ 0).rep =
-        (⟨(f₁ 0).rep, hmem₁⟩, 0) :=
-      (Submodule.prodEquivOfIsCompl (f₁ 0).submodule U₁ hU₁).symm_apply_eq.mpr (by simp)
-    have happ : e (f₁ 0).rep = (eW ⟨(f₁ 0).rep, hmem₁⟩ : Fin m → F) := by
-      simp [e, hsplit]
-    rw [happ]
-    exact (eW ⟨(f₁ 0).rep, hmem₁⟩).2
-  rw [Projectivization.submodule_eq, Submodule.mem_span_singleton] at he_mem
-  obtain ⟨c, hc⟩ := he_mem
-  have hc0 : c ≠ 0 := by
-    intro h0
-    rw [h0, zero_smul] at hc
-    exact (f₁ 0).rep_ne_zero (e.injective (hc.symm.trans (map_zero e).symm))
-  change (pglToPermHom m F (Matrix.ProjGenLinGroup.mk A)) (f₁ 0) = f₂ 0
-  rw [← (f₁ 0).mk_rep, pglToPermHom_mk_apply_mk, ← (f₂ 0).mk_rep, Projectivization.mk_eq_mk_iff]
-  exact ⟨Units.mk0 c hc0, by simp [hAe, Units.smul_def, hc]⟩
+  by_cases h : (2 : ℕ) ≤ ENat.card (Projectivization F (Fin m → F))
+  · have := isMultiplyPretransitive_two_pglPermSubgroup m F
+    exact MulAction.isMultiplyPretransitive_of_le' (by omega) h
+  · rw [MulAction.isMultiplyPretransitive_iff]
+    intro f₁ f₂
+    have hsub : Subsingleton (Projectivization F (Fin m → F)) := by
+      rw [← ENat.card_le_one_iff_subsingleton]
+      exact Order.le_of_lt_succ (lt_of_not_ge h)
+    exact ⟨1, by ext j; exact Subsingleton.elim _ _⟩
 
 private noncomputable def substMat {m : ℕ} {F : Type*} [Field F] (B : Matrix (Fin m) (Fin m) F)
     (P : MvPolynomial (Fin m) F) : MvPolynomial (Fin m) F :=
@@ -595,7 +458,7 @@ private theorem substMat_one {m : ℕ} {F : Type*} [Field F] (P : MvPolynomial (
       MvPolynomial.C ((1 : Matrix (Fin m) (Fin m) F) i k) * MvPolynomial.X k) = MvPolynomial.X := by
     ext i : 1
     simp [Matrix.one_apply]
-  simp [substMat, hfun]
+  simp [substMat, hfun, MvPolynomial.aeval_X_left]
 
 /-- **Berger's lemma** (general representative form): for any valid representative family `rep`,
 every permutation in `pglPermSubgroup (n + 1) F` lifts to a monomial automorphism of
@@ -607,17 +470,17 @@ theorem pglPermSubgroup_le_coordPermMonomialAut_codeWith {F : Type*} [Field F] {
     pglPermSubgroup (n + 1) F ≤ (codeWith F n k rep).coordPermMonomialAut := by
   rintro e ⟨g, rfl⟩
   refine Matrix.ProjGenLinGroup.induction_on g fun A ↦ ?_
-  let perm := pglToPermHom (n + 1) F (Matrix.ProjGenLinGroup.mk A)
+  let perm := MulAction.toPermHom (Matrix.ProjGenLinGroup (Fin (n + 1)) F)
+    (Projectivization F (Fin (n + 1) → F)) (Matrix.ProjGenLinGroup.mk A)
   have hscale (P : Projectivization F (Fin (n + 1) → F)) :
       ∃ c : Fˣ, ((A⁻¹ : Matrix.GeneralLinearGroup (Fin (n + 1)) F) :
         Matrix (Fin (n + 1)) (Fin (n + 1)) F) *ᵥ rep (perm P) = (c : F) • rep P := by
     obtain ⟨hrp, hmkp⟩ := hrep P
     obtain ⟨_, hmk_img⟩ := hrep (perm P)
-    have hinv_perm : pglToPermHom (n + 1) F (Matrix.ProjGenLinGroup.mk A⁻¹) (perm P) = P := by
-      change ((pglToPermHom (n + 1) F (Matrix.ProjGenLinGroup.mk A⁻¹)) *
-        (pglToPermHom (n + 1) F (Matrix.ProjGenLinGroup.mk A))) P = P
-      rw [← map_mul, ← map_mul, inv_mul_cancel, map_one, map_one, Equiv.Perm.one_apply]
-    rw [← hmk_img, pglToPermHom_mk_apply_mk] at hinv_perm
+    have hinv_perm : Matrix.ProjGenLinGroup.mk A⁻¹ • perm P = P := by
+      change Matrix.ProjGenLinGroup.mk A⁻¹ • (Matrix.ProjGenLinGroup.mk A • P) = P
+      rw [← mul_smul, ← map_mul, inv_mul_cancel, map_one, one_smul]
+    rw [← hmk_img, Projectivization.PGL.mk_smul_mk] at hinv_perm
     have hmk_eq := hinv_perm.trans hmkp.symm
     obtain ⟨c, hc⟩ := (Projectivization.mk_eq_mk_iff F _ _ _ hrp).mp hmk_eq
     exact ⟨c, hc.symm⟩
@@ -630,21 +493,23 @@ theorem pglPermSubgroup_le_coordPermMonomialAut_codeWith {F : Type*} [Field F] {
       TauCeti.monomialEquiv (fun P ↦ c P ^ k) perm (evalMapWith F n k rep f) =
         evalMapWith F n k rep
           ⟨substMat ((A⁻¹ : Matrix.GeneralLinearGroup (Fin (n + 1)) F) :
-            Matrix (Fin (n + 1)) (Fin (n + 1)) F) f.1, isHomogeneous_substMat _ f.2⟩ := by
+            Matrix (Fin (n + 1)) (Fin (n + 1)) F) f.val, isHomogeneous_substMat _ f.property⟩ := by
     ext q
     have hcq := hc (perm.symm q)
     rw [Equiv.apply_symm_apply] at hcq
-    have hf : f.1.IsHomogeneous k := f.2
+    have hf : f.val.IsHomogeneous k := f.property
     rw [TauCeti.monomialEquiv_apply, evalMapWith_apply, evalMapWith_apply,
       eval_substMat, hcq, hf.eval_smul]
     simp
   apply le_antisymm
   · rintro _ ⟨w, ⟨f, rfl⟩, rfl⟩
     exact ⟨⟨substMat ((A⁻¹ : Matrix.GeneralLinearGroup (Fin (n + 1)) F) :
-      Matrix (Fin (n + 1)) (Fin (n + 1)) F) f.1, isHomogeneous_substMat _ f.2⟩, (himg f).symm⟩
+      Matrix (Fin (n + 1)) (Fin (n + 1)) F) f.val,
+      isHomogeneous_substMat _ f.property⟩, (himg f).symm⟩
   · rintro _ ⟨f, rfl⟩
     let g_inv : MvPolynomial.homogeneousSubmodule (Fin (n + 1)) F k :=
-      ⟨substMat (A : Matrix (Fin (n + 1)) (Fin (n + 1)) F) f.1, isHomogeneous_substMat _ f.2⟩
+      ⟨substMat (A : Matrix (Fin (n + 1)) (Fin (n + 1)) F) f.val,
+        isHomogeneous_substMat _ f.property⟩
     refine ⟨evalMapWith F n k rep g_inv, ⟨g_inv, rfl⟩, ?_⟩
     have himg' := himg g_inv
     change (TauCeti.monomialEquiv (fun P ↦ c P ^ k) perm) (evalMapWith F n k rep g_inv) = _

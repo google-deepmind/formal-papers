@@ -179,7 +179,7 @@ def pureLinearEquiv (c₁ c₂ c₃ : R) : LinearMap.ker (reₗ c₁ c₂ c₃) 
   map_smul' _ _ := by ext i; fin_cases i <;> rfl
   invFun v := ⟨⟨0, v 0, v 1, v 2⟩, rfl⟩
   left_inv u := by
-    have hu : (u : ℍ[R,c₁,c₂,c₃]).re = 0 := u.2
+    have hu : (u : ℍ[R,c₁,c₂,c₃]).re = 0 := u.property
     ext1
     ext <;> simp [hu]
   right_inv _ := by ext i; fin_cases i <;> rfl
@@ -635,9 +635,9 @@ theorem pureCrossProd_pureCrossProd (a b : R)
     (u v w : LinearMap.ker (reₗ a (0 : R) b)) :
     pureCrossProd a b u (pureCrossProd a b v w) =
       ((u : ℍ[R,a,b]) * v).re • w - ((u : ℍ[R,a,b]) * w).re • v := by
-  have hu : (u : ℍ[R,a,b]).im = u := im_eq_self_iff.mpr u.2
-  have hv : (v : ℍ[R,a,b]).im = v := im_eq_self_iff.mpr v.2
-  have hw : (w : ℍ[R,a,b]).im = w := im_eq_self_iff.mpr w.2
+  have hu : (u : ℍ[R,a,b]).im = u := im_eq_self_iff.mpr u.property
+  have hv : (v : ℍ[R,a,b]).im = v := im_eq_self_iff.mpr v.property
+  have hw : (w : ℍ[R,a,b]).im = w := im_eq_self_iff.mpr w.property
   ext1
   simpa only [coe_pureCrossProd, Submodule.coe_sub, SetLike.val_smul, hu, hv, hw] using
     crossProd_crossProd a b (u : ℍ[R,a,b]) (v : ℍ[R,a,b]) (w : ℍ[R,a,b])
@@ -716,7 +716,7 @@ theorem pureNormForm_pureCrossProd_add_sq_re_mul (a b : R)
     pureNormForm a b (pureCrossProd a b u v) + ((u : ℍ[R,a,b]) * v).re ^ 2 =
       pureNormForm a b u * pureNormForm a b v := by
   simpa only [pureNormForm_apply, coe_pureCrossProd] using
-    normForm_crossProd_add_sq_re_mul_of_re_eq_zero u.2 v.2
+    normForm_crossProd_add_sq_re_mul_of_re_eq_zero u.property v.property
 
 /-- Characteristic-free quadratic skew-symmetry of `crossProd a b q` with respect to
 `QuadraticMap.polar (normForm a 0 b)`. -/

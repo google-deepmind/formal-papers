@@ -186,7 +186,7 @@ private theorem injective_realLift {N P : Type*} [AddCommGroup N] [AddCommGroup 
   rcases TensorProduct.eq_repr_basis_left B (e.symm z) with ⟨c, hc⟩
   have hz_eq : z = e (c.sum fun i n ↦ B i ⊗ₜ[ℚ] n) := by rw [hc, LinearEquiv.apply_symm_apply]
   have hc0 : c = 0 := by
-    ext i; rw [Finsupp.coe_zero, Pi.zero_apply]
+    ext i; rw [FunLike.coe_zero, Pi.zero_apply]
     by_cases hi : i ∈ c.support
     · apply injective_ratLift p hp; rw [map_zero]; ext y
       have hy : pR z y = 0 := by simpa using LinearMap.congr_fun hz y
@@ -354,7 +354,7 @@ noncomputable def nefCone (S : Set M) : PointedCone ℝ (ℝ ⊗[ℤ] LeftNumeri
     rw [map_add, LinearMap.add_apply]; exact add_nonneg (hu y hy) (hv y hy)
   smul_mem' c z hz y hy := by
     rw [← Nonneg.coe_smul, map_smul, LinearMap.smul_apply, smul_eq_mul]
-    exact mul_nonneg c.2 (hz y hy)
+    exact mul_nonneg c.val_nonneg (hz y hy)
 
 /-- Definitional unfolding of `nefCone`. -/
 theorem nefCone_def (S : Set M) : (nefCone b S : Set (ℝ ⊗[ℤ] LeftNumericalQuotient b)) =
@@ -629,10 +629,7 @@ namespace TauCeti.AlgebraicGeometry.LineBundleClass
 universe u v
 variable (k : Type u) [Field k] {X : Scheme.{u}} {ι : Type v} {C : ι → Scheme.{u}}
 variable [∀ i, (C i).Over (Spec (.of k))] [∀ i, IsIntegral (C i)]
-variable [∀ i (y : CodimensionOnePoint (C i)),
-  IsDiscreteValuationRing ((C i).presheaf.stalk (y : C i))]
 variable [∀ i, IsProper (C i ↘ Spec (.of k))] [∀ i, RelativeDimensionLE 1 (C i ↘ Spec (.of k))]
-variable [∀ i, FiniteDimensional k (Cohomology (InvertibleSheaf.trivial (C i)).obj 1)]
 variable (f : ∀ i, C i ⟶ X)
 
 /-- Canonical $\mathbb{Z}$-bilinear curve-family intersection pairing between
@@ -671,6 +668,7 @@ $I = \mathcal{O}_X(-D)$ is effective Cartier on $X$ and pulls back to an effecti
 on each curve $C_i$, then $1 \otimes [\mathcal{O}_X(D)]$ lies in `TauCeti.nefCone`. -/
 theorem tmul_inv_mk_toInvertibleSheaf_mem_nefCone
     [∀ i, FiniteDimensional k (Cohomology (InvertibleSheaf.trivial (C i)).obj 0)]
+    [∀ i, FiniteDimensional k (Cohomology (InvertibleSheaf.trivial (C i)).obj 1)]
     {I : X.IdealSheafData} (hI : I.IsEffectiveCartier)
     (hI' : ∀ i : ι, (I.comap (f i)).IsEffectiveCartier) :
     (1 : ℝ) ⊗ₜ[ℤ] TauCeti.leftNumericalQuotientMk (curveFamilyPairing k f)
@@ -1083,7 +1081,7 @@ theorem quadraticMinusFiveSnapper_eq : quadraticMinusFiveSnapper = X 0 ^ 2 - C 5
   rw [quadraticMinusFiveSnapper_def, snapperPoly_eq_sum_snapperHomogPoly]
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, map_add,
     eval_snapperHomogPoly, homogMultiIndices_one, Finset.sum_singleton, Fin.prod_univ_one,
-    Finsupp.single_zero, Finsupp.coe_zero, Pi.zero_apply, pow_zero, mul_one,
+    Finsupp.single_zero, FunLike.coe_zero, Pi.zero_apply, pow_zero, mul_one,
     Finsupp.single_eq_same, h02, h12, h10, ite_true, ite_false, zero_mul, add_zero, map_sub,
     map_pow, eval_X, eval_C]
   ring

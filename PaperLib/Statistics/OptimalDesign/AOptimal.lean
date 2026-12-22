@@ -40,6 +40,11 @@ uniqueness of the optimal Fisher information matrix, and existence on compact de
   `ProbabilityTheory.IsLocallyAOptimal.infoMatrix_eq`,
   `ProbabilityTheory.exists_isLocallyAOptimal_of_compact`,
   `ProbabilityTheory.exists_isLocallyAOptimal_witnesses`.
+
+## References
+
+* Jiangtao Duan, Wei Gao, Yanyuan Ma, Hon Keung Tony Ng, *Efficient computational algorithms for
+  approximate optimal designs*, arXiv:2102.12676 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -392,7 +397,7 @@ theorem exists_isLocallyAOptimal_of_compact [TopologicalSpace X] [CompactSpace X
           Submodule.span ℝ (Set.range ((↑) : s → ι → ℝ)) := hs_top ▸ Submodule.mem_top
       rw [Set.range_eq_empty ((↑) : s → ι → ℝ), Submodule.span_empty, Submodule.mem_bot] at hv_mem
       simpa using congrFun hv_mem i₀
-    choose x_s hx_s using fun u : s ↦ hs_sub u.2
+    choose x_s hx_s using fun u : s ↦ hs_sub u.property
     let e := (Fintype.equivFin s).symm
     let ξ₀ := DiscreteDesign.empiricalFin Fintype.card_pos fun i ↦ x_s (e i)
     have hξ₀_pos : (infoMatrix f ξ₀).PosDef := by

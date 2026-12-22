@@ -51,6 +51,11 @@ triangular and DAG-supported matrices, placed in canonical Mathlib `namespace Ma
   `Matrix.exists_poly_exp_int_pow_apply_range`
 * `Matrix.triNonUnifInt3`, `Matrix.triNonUnifInt3_witness`,
   `Matrix.jordanZeroTailRat3`, `Matrix.jordanZeroTailRat3_witness`
+
+## References
+
+* Toufik Mansour, Reza Rastegar, *Pattern occurrences in $k$-ary words revisited: a few new and
+  old observations*, arXiv:2102.00443 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -545,28 +550,28 @@ private lemma exists_discrete_monomial_sum_poly {K : Type*} [Field K] [CharZero 
       exact (Polynomial.mem_support_iff.mp hr) (hQ_coeff r (not_lt.mp hge))
     choose F hF_deg hF_zero hF_step using fun r (hr : r < d) ↦ ih r hr
     let R_poly : K[X] :=
-      ∑ r ∈ Q.support.attach, C (Q.coeff r.1) * F r.1 (hsupp r.1 r.2)
+      ∑ r ∈ Q.support.attach, C (Q.coeff r.val) * F r.val (hsupp r.val r.property)
     have hR_deg : R_poly.natDegree ≤ d := by
       refine Polynomial.natDegree_sum_le_of_forall_le _ _ fun r _ ↦ ?_
       refine (Polynomial.natDegree_C_mul_le _ _).trans ?_
-      have hle := hF_deg r.1 (hsupp r.1 r.2)
-      have hlt := hsupp r.1 r.2
+      have hle := hF_deg r.val (hsupp r.val r.property)
+      have hlt := hsupp r.val r.property
       omega
     have hR_zero : R_poly.eval 0 = 0 := by
       simp only [R_poly, Polynomial.eval_finsetSum, Polynomial.eval_mul, Polynomial.eval_C]
       refine Finset.sum_eq_zero fun r _ ↦ ?_
-      rw [hF_zero r.1 (hsupp r.1 r.2), mul_zero]
+      rw [hF_zero r.val (hsupp r.val r.property), mul_zero]
     have hR_step : ∀ n : ℕ, R_poly.eval ((n : K) + 1) - R_poly.eval (n : K) = Q.eval (n : K) := by
       intro n
       simp only [R_poly, Polynomial.eval_finsetSum, Polynomial.eval_mul, Polynomial.eval_C,
         ← Finset.sum_sub_distrib, ← mul_sub]
       calc
         ∑ r ∈ Q.support.attach,
-            Q.coeff r.1 * ((F r.1 (hsupp r.1 r.2)).eval ((n : K) + 1) -
-              (F r.1 (hsupp r.1 r.2)).eval (n : K))
-          = ∑ r ∈ Q.support.attach, Q.coeff r.1 * (n : K) ^ r.1 := by
+            Q.coeff r.val * ((F r.val (hsupp r.val r.property)).eval ((n : K) + 1) -
+              (F r.val (hsupp r.val r.property)).eval (n : K))
+          = ∑ r ∈ Q.support.attach, Q.coeff r.val * (n : K) ^ r.val := by
             refine Finset.sum_congr rfl fun r _ ↦ ?_
-            rw [hF_step r.1 (hsupp r.1 r.2) n]
+            rw [hF_step r.val (hsupp r.val r.property) n]
         _ = ∑ r ∈ Q.support, Q.coeff r * (n : K) ^ r :=
             Finset.sum_attach Q.support (fun r ↦ Q.coeff r * (n : K) ^ r)
         _ = Q.eval (n : K) := (Polynomial.eval_eq_sum (p := Q) (x := (n : K))).symm
@@ -1080,9 +1085,9 @@ theorem exists_poly_exp_pow_apply_all {m : ℕ} {K : Type*} [Field K] [CharZero 
         choose pk ck hpk_supp hpk_deg hpk_val using hIoc
         let x : ℕ → K := fun n ↦ ∑ k ∈ Finset.Ioc i j, M i k * (M ^ n) k j
         let px : K → K[X] := fun μ ↦
-          ∑ k ∈ (Finset.Ioc i j).attach, C (M i k.1) * pk k.1 k.2 μ
+          ∑ k ∈ (Finset.Ioc i j).attach, C (M i k.val) * pk k.val k.property μ
         let cx : Fin (d + 1) → K := fun r ↦
-          ∑ k ∈ (Finset.Ioc i j).attach, M i k.1 * ck k.1 k.2 r
+          ∑ k ∈ (Finset.Ioc i j).attach, M i k.val * ck k.val k.property r
         have hx_eq : ∀ n : ℕ,
             x n = (∑ μ ∈ M.diagSet.erase 0, (px μ).eval (n : K) * μ ^ n) +
               if h : n < d + 1 then cx ⟨n, h⟩ else 0 := by
@@ -1090,10 +1095,10 @@ theorem exists_poly_exp_pow_apply_all {m : ℕ} {K : Type*} [Field K] [CharZero 
           dsimp [x, px, cx]
           have hsub_sum :
               ∑ k ∈ Finset.Ioc i j, M i k * (M ^ n) k j =
-                ∑ k ∈ (Finset.Ioc i j).attach, M i k.1 * (M ^ n) k.1 j :=
+                ∑ k ∈ (Finset.Ioc i j).attach, M i k.val * (M ^ n) k.val j :=
             (Finset.sum_attach (Finset.Ioc i j) (fun k ↦ M i k * (M ^ n) k j)).symm
           rw [hsub_sum]
-          simp_rw [fun k : {k // k ∈ Finset.Ioc i j} ↦ hpk_val k.1 k.2 n, mul_add]
+          simp_rw [fun k : {k // k ∈ Finset.Ioc i j} ↦ hpk_val k.val k.property n, mul_add]
           rw [Finset.sum_add_distrib]
           congr 1
           · simp_rw [Polynomial.eval_finsetSum, Polynomial.eval_mul, Polynomial.eval_C,
@@ -1113,9 +1118,9 @@ theorem exists_poly_exp_pow_apply_all {m : ℕ} {K : Type*} [Field K] [CharZero 
           · right
             refine lt_of_le_of_lt
               (Polynomial.natDegree_sum_le_of_forall_le (n := d) (Finset.Ioc i j).attach
-                (fun k ↦ C (M i k.1) * pk k.1 k.2 μ) fun k _ ↦ ?_) (Nat.lt_succ_self d)
+                (fun k ↦ C (M i k.val) * pk k.val k.property μ) fun k _ ↦ ?_) (Nat.lt_succ_self d)
             refine (Polynomial.natDegree_C_mul_le _ _).trans ?_
-            rcases hpk_deg k.1 k.2 μ with h0 | hlt
+            rcases hpk_deg k.val k.property μ with h0 | hlt
             · simp [h0]
             · omega
         have h0_not_mem : (0 : K) ∉ M.diagSet.erase 0 := Finset.notMem_erase 0 M.diagSet
@@ -1208,7 +1213,7 @@ theorem exists_poly_exp_pow_apply_of_linearOrder {ι K : Type*} [Fintype ι] [Li
         (M ^ n) i j = ∑ μ ∈ M.diagSet, (p μ).eval (n : K) * μ ^ n) := by
   let e_iso : Fin (Fintype.card ι) ≃o ι :=
     (Finset.univ.orderIsoOfFin Finset.card_univ).trans
-      { toFun := fun s ↦ s.1
+      { toFun := fun s ↦ s.val
         invFun := fun x ↦ ⟨x, Finset.mem_univ x⟩
         left_inv := fun ⟨_, _⟩ ↦ rfl
         right_inv := fun _ ↦ rfl

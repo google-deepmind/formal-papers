@@ -29,6 +29,11 @@ under standard Lean axioms:
 - `MvPolynomial.exists_lojasiewicz_unpinned_tube`
 - `MvPolynomial.exists_lojasiewicz_two_add_tube`
 - `MvPolynomial.exists_lojasiewicz_origin_pinned_tube`
+
+## References
+
+* Juliusz Banecki, *Homotopy properties of regular mappings into real retract rational
+  varieties*, arXiv:2505.11203 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -105,8 +110,8 @@ private lemma exists_lojasiewicz_tube_one {σ : Type*} [Fintype σ]
     {U : Set (σ ⊕ Fin n → ℝ)} (hU : IsZariskiOpenIn U (zariskiProd Y univ))
     (hU0 : zeroSection Y n ⊆ U) :
     ∃ (c₁ : ℝ) (M₁ : ℕ), 0 < c₁ ∧ ∀ (x : Y) (v : Fin n → ℝ),
-      ‖WithLp.toLp 2 v‖ < c₁ * ((1 + ‖WithLp.toLp 2 x.1‖ ^ 2) ^ M₁)⁻¹ →
-        Sum.elim x.1 v ∈ U := by
+      ‖WithLp.toLp 2 v‖ < c₁ * ((1 + ‖WithLp.toLp 2 x.val‖ ^ 2) ^ M₁)⁻¹ →
+        Sum.elim x.val v ∈ U := by
   obtain ⟨Z_U, hZ_U, hU_eq⟩ := isZariskiOpenIn_iff.mp hU
   let W : Set (σ ⊕ Fin n → ℝ) := zariskiProd Y univ ∩ Z_U
   have hW_alg : IsAlgebraicSet ℝ W := (hY.zariskiProd isAlgebraicSet_univ).inter hZ_U
@@ -255,13 +260,13 @@ private lemma exists_lojasiewicz_tube_one {σ : Type*} [Fintype σ]
   have hc₁_pos : 0 < c₁ := lt_min one_pos hc_sq_pos
   refine ⟨c₁, M₁, hc₁_pos, fun x v hv_lt ↦ ?_⟩
   by_contra hnotU
-  have hmem_W : Sum.elim x.1 v ∈ W := by
-    refine ⟨sumElim_mem_zariskiProd_iff.mpr ⟨x.2, mem_univ v⟩, ?_⟩
+  have hmem_W : Sum.elim x.val v ∈ W := by
+    refine ⟨sumElim_mem_zariskiProd_iff.mpr ⟨x.property, mem_univ v⟩, ?_⟩
     by_contra hnotZ
-    exact hnotU (hU_eq ▸ ⟨sumElim_mem_zariskiProd_iff.mpr ⟨x.2, mem_univ v⟩, hnotZ⟩)
-  let S_x : ℝ := 1 + ∑ i : σ, x.1 i ^ 2
+    exact hnotU (hU_eq ▸ ⟨sumElim_mem_zariskiProd_iff.mpr ⟨x.property, mem_univ v⟩, hnotZ⟩)
+  let S_x : ℝ := 1 + ∑ i : σ, x.val i ^ 2
   have hSx_ge1 : 1 ≤ S_x :=
-    le_add_of_nonneg_right (Finset.sum_nonneg fun i _ ↦ sq_nonneg (x.1 i))
+    le_add_of_nonneg_right (Finset.sum_nonneg fun i _ ↦ sq_nonneg (x.val i))
   have hSx_pos : 0 < S_x := lt_of_lt_of_le one_pos hSx_ge1
   let t₀ : ℝ := (δ / 2) * S_x⁻¹
   have ht₀_pos : 0 < t₀ := mul_pos (half_pos hδ_pos) (inv_pos.mpr hSx_pos)
@@ -277,7 +282,7 @@ private lemma exists_lojasiewicz_tube_one {σ : Type*} [Fintype σ]
       rw [mul_assoc, inv_mul_cancel₀ hSx_pos.ne', mul_one]
     linarith
   have hu_le_v : u t₀ ≤ ∑ k : Fin n, v k ^ 2 := by
-    have hB_mem := ht₀_A.2.2 (Sum.elim x.1 v)
+    have hB_mem := ht₀_A.2.2 (Sum.elim x.val v)
     dsimp only [B, mem_ofPred_eq] at hB_mem
     rcases hB_mem with hnotW | hgt1 | hle
     · exact False.elim (hnotW hmem_W)
@@ -296,9 +301,9 @@ private lemma exists_lojasiewicz_tube_one {σ : Type*} [Fintype σ]
       dsimp only [t₀, c_sq]
       rw [mul_pow, inv_pow, mul_assoc]
     linarith [mul_le_mul_of_nonneg_left hpow_le (half_pos hc_pos).le]
-  have hSx_eq : S_x = 1 + ‖WithLp.toLp 2 x.1‖ ^ 2 := by rw [norm_toLp_two_sq]
+  have hSx_eq : S_x = 1 + ‖WithLp.toLp 2 x.val‖ ^ 2 := by rw [norm_toLp_two_sq]
   rw [hSx_eq] at hv_sq_ge
-  let invP : ℝ := ((1 + ‖WithLp.toLp 2 x.1‖ ^ 2) ^ M₁)⁻¹
+  let invP : ℝ := ((1 + ‖WithLp.toLp 2 x.val‖ ^ 2) ^ M₁)⁻¹
   have hinvP_pos : 0 < invP := inv_pos.mpr (pow_pos (hSx_eq ▸ hSx_pos) M₁)
   have hinvP_le1 : invP ≤ 1 := inv_le_one_of_one_le₀ (one_le_pow₀ (hSx_eq ▸ hSx_ge1))
   have hc₁_le1 : c₁ ≤ 1 := min_le_left _ _
@@ -318,7 +323,7 @@ private lemma exists_lojasiewicz_tube_one {σ : Type*} [Fintype σ]
 private lemma exists_regularFunction_abs_le_pow {σ : Type*} [Fintype σ]
     {Y : Set (σ → ℝ)} (hY : IsAlgebraicSet ℝ Y) {q : Y → ℝ} (hq : IsRegularFunction q) :
     ∃ (C₂ : ℝ) (M₂ : ℕ), 0 < C₂ ∧
-      ∀ x : Y, |q x| ≤ C₂ * (1 + ‖WithLp.toLp 2 x.1‖ ^ 2) ^ M₂ := by
+      ∀ x : Y, |q x| ≤ C₂ * (1 + ‖WithLp.toLp 2 x.val‖ ^ 2) ^ M₂ := by
   obtain ⟨P_q, Q_q, _, hQ_ne, hq_div⟩ := hq.exists_eval_div_isSumSq
   obtain ⟨C_P, M_P, hC_P, hP_le⟩ := mvPolynomial_abs_eval_le_pow P_q
   let U_Q : Set (σ ⊕ Fin 1 → ℝ) :=
@@ -334,36 +339,36 @@ private lemma exists_regularFunction_abs_le_pow {σ : Type*} [Fintype σ]
     exact hQ_ne ⟨z ∘ Sum.inl, (mem_zeroSection_iff.mp hz).1⟩
   obtain ⟨c_Q, M_Q, hc_Q_pos, htube_Q⟩ := exists_lojasiewicz_tube_one hY 1 hU_Q_open hU_Q_zero
   refine ⟨C_P / c_Q, M_P + M_Q, div_pos (lt_of_lt_of_le one_pos hC_P) hc_Q_pos, fun x ↦ ?_⟩
-  let vQ : Fin 1 → ℝ := fun _ ↦ eval x.1 Q_q
-  have hnot_UQ : Sum.elim x.1 vQ ∉ U_Q := by
+  let vQ : Fin 1 → ℝ := fun _ ↦ eval x.val Q_q
+  have hnot_UQ : Sum.elim x.val vQ ∉ U_Q := by
     intro hmem
     refine hmem.2 ?_
     simp [vQ, eval_rename]
-  have hQ_ge : c_Q * ((1 + ‖WithLp.toLp 2 x.1‖ ^ 2) ^ M_Q)⁻¹ ≤ ‖WithLp.toLp 2 vQ‖ := by
+  have hQ_ge : c_Q * ((1 + ‖WithLp.toLp 2 x.val‖ ^ 2) ^ M_Q)⁻¹ ≤ ‖WithLp.toLp 2 vQ‖ := by
     by_contra hlt
     push Not at hlt
     exact hnot_UQ (htube_Q x vQ hlt)
-  have hvQ_norm : ‖WithLp.toLp 2 vQ‖ = |eval x.1 Q_q| := by
-    have hsq : ‖WithLp.toLp 2 vQ‖ ^ 2 = |eval x.1 Q_q| ^ 2 := by
+  have hvQ_norm : ‖WithLp.toLp 2 vQ‖ = |eval x.val Q_q| := by
+    have hsq : ‖WithLp.toLp 2 vQ‖ ^ 2 = |eval x.val Q_q| ^ 2 := by
       rw [norm_toLp_two_sq, sq_abs]
       simp [vQ]
     exact (sq_eq_sq₀ (norm_nonneg _) (abs_nonneg _)).mp hsq
   rw [hvQ_norm] at hQ_ge
-  let S : ℝ := 1 + ‖WithLp.toLp 2 x.1‖ ^ 2
+  let S : ℝ := 1 + ‖WithLp.toLp 2 x.val‖ ^ 2
   have hS_pos : 0 < S := by
-    have : 0 ≤ ‖WithLp.toLp 2 x.1‖ ^ 2 := sq_nonneg _
+    have : 0 ≤ ‖WithLp.toLp 2 x.val‖ ^ 2 := sq_nonneg _
     dsimp only [S]
     linarith
-  have hP_x : |eval x.1 P_q| ≤ C_P * S ^ M_P := by
-    simpa only [S, norm_toLp_two_sq] using hP_le x.1
-  have habs_Q_pos : 0 < |eval x.1 Q_q| := abs_pos.mpr (hQ_ne x)
-  have hinv_Q_le : |eval x.1 Q_q|⁻¹ ≤ c_Q⁻¹ * S ^ M_Q := by
+  have hP_x : |eval x.val P_q| ≤ C_P * S ^ M_P := by
+    simpa only [S, norm_toLp_two_sq] using hP_le x.val
+  have habs_Q_pos : 0 < |eval x.val Q_q| := abs_pos.mpr (hQ_ne x)
+  have hinv_Q_le : |eval x.val Q_q|⁻¹ ≤ c_Q⁻¹ * S ^ M_Q := by
     have hpos_lhs : 0 < c_Q * (S ^ M_Q)⁻¹ := mul_pos hc_Q_pos (inv_pos.mpr (pow_pos hS_pos M_Q))
     have hinv := inv_anti₀ hpos_lhs hQ_ge
     simpa only [mul_inv, inv_inv, mul_comm] using hinv
   rw [hq_div x, abs_div, div_eq_mul_inv]
   calc
-    |eval x.1 P_q| * |eval x.1 Q_q|⁻¹ ≤ (C_P * S ^ M_P) * (c_Q⁻¹ * S ^ M_Q) :=
+    |eval x.val P_q| * |eval x.val Q_q|⁻¹ ≤ (C_P * S ^ M_P) * (c_Q⁻¹ * S ^ M_Q) :=
       mul_le_mul hP_x hinv_Q_le (inv_nonneg.mpr habs_Q_pos.le) (by positivity)
     _ = (C_P / c_Q) * S ^ (M_P + M_Q) := by rw [pow_add, div_eq_mul_inv]; ring
 
@@ -376,13 +381,13 @@ theorem exists_lojasiewicz_unpinned_tube {σ : Type*} [Fintype σ]
     {U : Set (σ ⊕ Fin n → ℝ)} (hU : IsZariskiOpenIn U (zariskiProd Y univ))
     (hU0 : zeroSection Y n ⊆ U) {q : Y → ℝ} (hq : IsRegularFunction q) :
     ∃ (c : ℝ) (N : ℕ), 0 < c ∧ 1 ≤ N ∧ ∀ (x : Y) (v : Fin n → ℝ),
-      ‖WithLp.toLp 2 v‖ < c * ((1 + ‖WithLp.toLp 2 x.1‖ ^ 2) ^ N)⁻¹ * |q x| →
-        Sum.elim x.1 v ∈ U := by
+      ‖WithLp.toLp 2 v‖ < c * ((1 + ‖WithLp.toLp 2 x.val‖ ^ 2) ^ N)⁻¹ * |q x| →
+        Sum.elim x.val v ∈ U := by
   obtain ⟨c₁, M₁, hc₁_pos, htube₁⟩ := exists_lojasiewicz_tube_one hY n hU hU0
   obtain ⟨C₂, M₂, hC₂_pos, hq_le⟩ := exists_regularFunction_abs_le_pow hY hq
   let N : ℕ := max 1 (M₁ + M₂)
   refine ⟨c₁ / C₂, N, div_pos hc₁_pos hC₂_pos, le_max_left 1 _, fun x v hv ↦ htube₁ x v ?_⟩
-  let S : ℝ := 1 + ‖WithLp.toLp 2 x.1‖ ^ 2
+  let S : ℝ := 1 + ‖WithLp.toLp 2 x.val‖ ^ 2
   have hS_ge1 : 1 ≤ S := le_add_of_nonneg_right (sq_nonneg _)
   have hS_pos : 0 < S := lt_of_lt_of_le one_pos hS_ge1
   have hpow_le : (S ^ N)⁻¹ ≤ (S ^ M₁)⁻¹ * (S ^ M₂)⁻¹ := by
@@ -406,8 +411,8 @@ theorem exists_lojasiewicz_two_add_tube {σ : Type*} [Fintype σ]
     {U : Set (σ ⊕ Fin n → ℝ)} (hU : IsZariskiOpenIn U (zariskiProd Y univ))
     (hU0 : zeroSection Y n ⊆ U) {q : Y → ℝ} (hq : IsRegularFunction q) :
     ∃ N : ℕ, 1 ≤ N ∧ ∀ (x : Y) (v : Fin n → ℝ),
-      ‖WithLp.toLp 2 v‖ < ((2 + ‖WithLp.toLp 2 x.1‖ ^ 2) ^ N)⁻¹ * |q x| →
-        Sum.elim x.1 v ∈ U := by
+      ‖WithLp.toLp 2 v‖ < ((2 + ‖WithLp.toLp 2 x.val‖ ^ 2) ^ N)⁻¹ * |q x| →
+        Sum.elim x.val v ∈ U := by
   obtain ⟨c, N₀, hc_pos, hN₀, htube⟩ := exists_lojasiewicz_unpinned_tube hY n hU hU0 hq
   obtain ⟨K, hK⟩ := exists_nat_gt c⁻¹
   have h2K_ge : c⁻¹ ≤ (2 : ℝ) ^ K := by
@@ -416,7 +421,7 @@ theorem exists_lojasiewicz_two_add_tube {σ : Type*} [Fintype σ]
   have hinv_2K : ((2 : ℝ) ^ K)⁻¹ ≤ c := by
     simpa using inv_anti₀ (inv_pos.mpr hc_pos) h2K_ge
   refine ⟨N₀ + K, by omega, fun x v hv ↦ htube x v (lt_of_lt_of_le hv ?_)⟩
-  let a : ℝ := ‖WithLp.toLp 2 x.1‖ ^ 2
+  let a : ℝ := ‖WithLp.toLp 2 x.val‖ ^ 2
   have ha0 : 0 ≤ a := sq_nonneg _
   have hprod_le : (1 + a) ^ N₀ * (2 : ℝ) ^ K ≤ (2 + a) ^ (N₀ + K) := by
     rw [pow_add]
@@ -440,8 +445,8 @@ theorem exists_lojasiewicz_origin_pinned_tube {σ : Type*} [Fintype σ]
     (hU0 : zeroSection Y n ⊆ U) {q : Y → ℝ} (hq : IsRegularFunction q) :
     ∃ N : ℕ, 1 ≤ N ∧ ∀ (x : Y) (v : Fin n → ℝ),
       ‖WithLp.toLp 2 v‖ <
-        ‖WithLp.toLp 2 x.1‖ * ((1 + ‖WithLp.toLp 2 x.1‖ ^ 2) ^ N)⁻¹ * |q x| →
-        Sum.elim x.1 v ∈ U := by
+        ‖WithLp.toLp 2 x.val‖ * ((1 + ‖WithLp.toLp 2 x.val‖ ^ 2) ^ N)⁻¹ * |q x| →
+        Sum.elim x.val v ∈ U := by
   obtain ⟨c, N₀, hc_pos, hN₀, htube⟩ := exists_lojasiewicz_unpinned_tube hY n hU hU0 hq
   let δ : ℝ := min 1 c
   have hδ_pos : 0 < δ := lt_min one_pos hc_pos
@@ -464,7 +469,7 @@ theorem exists_lojasiewicz_origin_pinned_tube {σ : Type*} [Fintype σ]
     simpa using inv_anti₀ (inv_pos.mpr hc_pos) hpow_δ
   let N : ℕ := N₀ + 1 + K
   refine ⟨N, by omega, fun x v hv ↦ htube x v (lt_of_lt_of_le hv ?_)⟩
-  let r : ℝ := ‖WithLp.toLp 2 x.1‖
+  let r : ℝ := ‖WithLp.toLp 2 x.val‖
   have hr0 : 0 ≤ r := norm_nonneg _
   let S : ℝ := 1 + r ^ 2
   have hS_ge1 : 1 ≤ S := le_add_of_nonneg_right (sq_nonneg r)

@@ -37,6 +37,11 @@ specializations.
   `SimpleGraph.charpoly_adjMatrix_join_bot_bot`,
   `SimpleGraph.charpoly_adjMatrix_join_bot_fin_two_bot_fin_one`,
   `SimpleGraph.charpoly_adjMatrix_join_top_fin_two_bot_fin_one`.
+
+## References
+
+* Shivani Goel, *On distance matrices of helm graphs obtained from wheel graphs with an even
+  number of vertices*, arXiv:2012.12705 (2020) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -80,7 +85,7 @@ theorem det_add_vecMulVec_adjugate (M : Matrix n n R) (u v : n → R) :
         ∑ i : n, if s = {i} then u i * (M.updateRow i v).det else 0 := by
     obtain rfl | hs := s.eq_empty_or_nonempty
     · have he0 : e ∅ = M.det := by simp only [e, Finset.piecewise_empty]; rfl
-      simp [he0]
+      simp [he0, fun i : n ↦ (Finset.singleton_nonempty i).ne_empty.symm]
     · obtain ⟨i, rfl⟩ | ⟨i, hi, j, hj, hij⟩ := hs.exists_eq_singleton_or_nontrivial
       · have hei : e {i} = (M.updateRow i v).det := by
           refine congrArg D (funext fun k ↦ ?_)

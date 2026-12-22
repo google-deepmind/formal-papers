@@ -28,6 +28,11 @@ infinite family of `(c + 1)`-vertex-critical sharpness counterexamples at `c = �
 - `PaperLib.SimpleGraph.exists_forall_isVertexCritical_card_le` (`@[megatheorem_corollary]`)
 - `PaperLib.SimpleGraph.exists_forall_subgraph_isVertexCritical_card_le`
   (`@[megatheorem_corollary]`)
+
+## References
+
+* Stijn Cambie, John Haslegrave, Ross J. Kang, *When removing an independent set is optimal for
+  reducing the chromatic number*, arXiv:2203.13833 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,14 +79,14 @@ private lemma coe_maxDegree_le {V : Type*} [Fintype V] {G : SimpleGraph V} [Deci
     (H : G.Subgraph) [Fintype H.verts] [DecidableRel H.coe.Adj] :
     H.coe.maxDegree ≤ G.maxDegree := by
   refine maxDegree_le_of_forall_degree_le _ G.maxDegree fun v ↦ ?_
-  have hle : H.coe.degree v ≤ G.degree v.1 := by
+  have hle : H.coe.degree v ≤ G.degree v.val := by
     rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree]
     exact Finset.card_le_card_of_injOn Subtype.val
       (fun w hw ↦ Finset.mem_coe.mpr
-        ((mem_neighborFinset G v.1 w.1).mpr
+        ((mem_neighborFinset G v.val w.val).mpr
           (H.coe_adj_sub v w ((mem_neighborFinset H.coe v w).mp hw))))
       (fun _ _ _ _ h ↦ Subtype.ext h)
-  exact hle.trans (G.degree_le_maxDegree v.1)
+  exact hle.trans (G.degree_le_maxDegree v.val)
 
 /-- **Polymorphic Molloy–Reed Brooks Stability Theorem**: there exists `Δ₀ : ℕ` such that for all
 `Δ ≥ Δ₀`, every finite simple graph `G` on `V : Type u` with `G.maxDegree ≤ Δ`, and every color

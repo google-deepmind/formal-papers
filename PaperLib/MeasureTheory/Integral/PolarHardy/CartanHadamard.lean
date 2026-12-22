@@ -30,6 +30,12 @@ at an arbitrary base point `p : M`, using the global exponential diffeomorphism
 - `MeasureTheory.cartanHadamardPolarDecomposition_radialWeight_of_hasConstantSectionalCurvature`:
   exact evaluation of the radial weight under constant nonpositive sectional curvature `-b`
   (`b ≥ 0`).
+
+## References
+
+* Michael Ruzhansky, Anjali Shriwastawa, Bankteshwar Tiwari, *Hardy inequalities on metric
+  measure spaces, IV: The case $p=1$*, arXiv:2212.07236 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -216,11 +222,11 @@ noncomputable def cartanHadamardPolarDecomposition (hdim : 1 ≤ Module.finrank 
     (fun _ ↦ ((TauCeti.Manifold.contMDiff_riemannianExp_of_isCartanHadamard p).continuous.comp
       (continuous_const.smul
         ((TauCeti.Manifold.tangentEquivEuclidean (I := I) p).continuous.comp
-          continuous_subtype_val))).measurable)
+          continuous_subtypeVal))).measurable)
     (fun {r} hr θ ↦ by
       rw [dist_comm, TauCeti.Manifold.dist_riemannianExp_eq_norm_of_isCartanHadamard, norm_smul,
         Real.norm_of_nonneg hr.le, (TauCeti.Manifold.tangentEquivEuclidean (I := I) p).norm_map,
-        mem_sphere_zero_iff_norm.mp θ.2, mul_one])
+        mem_sphere_zero_iff_norm.mp θ.property, mul_one])
     (fun _ ↦ ENNReal.continuous_ofReal.measurable.comp
       ((continuous_expJacobianDensity_symm p).measurable.mul_const _))
     (by
@@ -236,7 +242,7 @@ noncomputable def cartanHadamardPolarDecomposition (hdim : 1 ≤ Module.finrank 
         (TauCeti.Manifold.contMDiff_riemannianExp_of_isCartanHadamard p).continuous.comp
           (continuous_fst.smul
             ((TauCeti.Manifold.tangentEquivEuclidean (I := I) p).continuous.comp
-              (continuous_subtype_val.comp continuous_snd)))
+              (continuous_subtypeVal.comp continuous_snd)))
       have hm : Measurable (fun z : ℝ ×
           Metric.sphere (0 : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) 1 ↦
           φ (TauCeti.Manifold.riemannianExp I M p
@@ -283,7 +289,7 @@ noncomputable def cartanHadamardPolarDecomposition (hdim : 1 ≤ Module.finrank 
           rw [dist_comm, TauCeti.Manifold.dist_riemannianExp_eq_norm_of_isCartanHadamard,
             norm_smul, Real.norm_of_nonneg hr.1.le,
             (TauCeti.Manifold.tangentEquivEuclidean (I := I) p).norm_map,
-            mem_sphere_zero_iff_norm.mp θ.2, mul_one]
+            mem_sphere_zero_iff_norm.mp θ.property, mul_one]
         have hmem : TauCeti.Manifold.riemannianExp I M p
             (r • TauCeti.Manifold.tangentEquivEuclidean (I := I) p θ) ∈
             Metric.closedBall p R := by
@@ -309,7 +315,7 @@ theorem cartanHadamardPolarDecomposition_radialWeight (hdim : 1 ≤ Module.finra
       ((TauCeti.Manifold.contMDiff_riemannianExp_of_isCartanHadamard p).continuous.comp
         (continuous_const.smul
           ((TauCeti.Manifold.tangentEquivEuclidean (I := I) p).continuous.comp
-            continuous_subtype_val))).measurable
+            continuous_subtypeVal))).measurable
   · exact fun _ ↦ ENNReal.continuous_ofReal.measurable.comp
       ((continuous_expJacobianDensity_symm p).measurable.mul_const _)
 
@@ -357,7 +363,7 @@ theorem cartanHadamardPolarDecomposition_radialWeight_of_hasConstantSectionalCur
     intro θ
     have hu : ‖TauCeti.Manifold.tangentEquivEuclidean (I := I) p θ‖ = 1 := by
       rw [(TauCeti.Manifold.tangentEquivEuclidean (I := I) p).norm_map,
-        mem_sphere_zero_iff_norm.mp θ.2]
+        mem_sphere_zero_iff_norm.mp θ.property]
     have hrad := TauCeti.Manifold.radialAreaDensity_eq_modelSine_pow_of_hasSectionalCurvatureAt
       hdim hu hr
       (TauCeti.Manifold.expDomain_eq_univ_of_isCartanHadamard (I := I) p ▸ Set.mem_univ _)

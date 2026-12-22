@@ -45,6 +45,11 @@ monotonicity, product-group directional fiber identities, and concrete separatio
   `AddCommGroup.subgroupBoxNorm_range_inl_pow`.
 * `ZMod.exists_subgroupBoxNorm_quadGauss_separation_zmod_three`,
   `ZMod.exists_subgroupBoxNorm_bilinear_separation_zmod_three`.
+
+## References
+
+* Zi Li Lim, *Uniform nonlinear Szemer\'{e}di theorem for corners in finite fields*,
+  arXiv:2501.04887 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -539,8 +544,9 @@ theorem subgroupBoxNorm_translate {d : ℕ} (H : Fin d → AddSubgroup G) (f : G
 private def subgroupPiCongrLeft {d : ℕ} (H : Fin d → AddSubgroup G) (e : Fin d ≃ Fin d) :
     (∀ i : Fin d, H (e i)) ≃ (∀ j : Fin d, H j) where
   toFun h j := ⟨(h (e.symm j) : G),
-    cast (congrArg (fun k ↦ (h (e.symm j) : G) ∈ H k) (e.apply_symm_apply j)) (h (e.symm j)).2⟩
-  invFun h' i := ⟨(h' (e i) : G), (h' (e i)).2⟩
+    cast (congrArg (fun k ↦ (h (e.symm j) : G) ∈ H k) (e.apply_symm_apply j))
+      (h (e.symm j)).property⟩
+  invFun h' i := ⟨(h' (e i) : G), (h' (e i)).property⟩
   left_inv h := funext fun i ↦ Subtype.ext (congrArg (fun k ↦ (h k : G)) (e.symm_apply_apply i))
   right_inv h' := funext fun j ↦ Subtype.ext (congrArg (fun k ↦ (h' k : G)) (e.apply_symm_apply j))
 
@@ -622,7 +628,7 @@ theorem expect_norm_sq_expect_subgroup_le_of_le {K H : AddSubgroup G} [Fintype K
     rw [← Fintype.expect_const (ι := K) (𝔼 h : H, g (x + (h : G)))]
     conv_rhs => rw [expect_comm]
     refine Finset.expect_congr rfl fun k _ ↦ ?_
-    let kH : H := ⟨(k : G), hKH k.2⟩
+    let kH : H := ⟨(k : G), hKH k.property⟩
     refine (Fintype.expect_equiv (Equiv.addRight kH)
       (fun h : H ↦ g (x + (h : G) + (k : G))) (fun h : H ↦ g (x + (h : G))) fun h ↦ ?_).symm
     simp only [Equiv.coe_addRight, AddSubgroup.coe_add, kH, add_assoc]
@@ -662,8 +668,8 @@ private lemma subgroupBoxDiag_re_le_of_last_le {d : ℕ} {K H : Fin (d + 1) → 
         parityConj (cubeWeight ω') (f (y + cubeShift ω' (fun i ↦ (h' i : G)))))
   refine hconv.trans_eq ?_
   let e : (∀ i : Fin d, Fin.init H i) ≃ (∀ i : Fin d, Fin.init K i) :=
-    ⟨fun h' i ↦ ⟨(h' i : G), (congrFun hinit i).symm ▸ (h' i).2⟩,
-     fun h' i ↦ ⟨(h' i : G), congrFun hinit i ▸ (h' i).2⟩,
+    ⟨fun h' i ↦ ⟨(h' i : G), (congrFun hinit i).symm ▸ (h' i).property⟩,
+     fun h' i ↦ ⟨(h' i : G), congrFun hinit i ▸ (h' i).property⟩,
      fun _ ↦ funext fun _ ↦ Subtype.ext rfl,
      fun _ ↦ funext fun _ ↦ Subtype.ext rfl⟩
   refine Fintype.expect_equiv e _ _ fun h' ↦ ?_
@@ -678,7 +684,7 @@ theorem subgroupBoxDiag_re_le_of_le {d : ℕ} (hd : 1 ≤ d) {K H : Fin d → Ad
     (subgroupBoxDiag H f).re ≤ (subgroupBoxDiag K f).re := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hd
   clear hd
-  let Hstep : ℕ → Fin (k + 1) → AddSubgroup G := fun m i ↦ if i.1 < m then K i else H i
+  let Hstep : ℕ → Fin (k + 1) → AddSubgroup G := fun m i ↦ if i.val < m then K i else H i
   have hstep_le (m : ℕ) : (subgroupBoxDiag (Hstep m) f).re ≤
       (subgroupBoxDiag (Hstep (m + 1)) f).re := by
     by_cases hm : m < k + 1
@@ -691,9 +697,9 @@ theorem subgroupBoxDiag_re_le_of_le {d : ℕ} (hd : 1 ≤ d) {K H : Fin d → Ad
           intro hq
           have := e.injective (hq.trans (Equiv.swap_apply_right j (Fin.last k)).symm)
           exact Fin.castSucc_ne_last i this
-        have hne_val : (e i.castSucc).1 ≠ m := fun hv ↦ hne (Fin.ext hv)
+        have hne_val : (e i.castSucc).val ≠ m := fun hv ↦ hne (Fin.ext hv)
         simp only [Fin.init, Function.comp_apply, Hstep]
-        have hlt_iff : (e i.castSucc).1 < m + 1 ↔ (e i.castSucc).1 < m := by omega
+        have hlt_iff : (e i.castSucc).val < m + 1 ↔ (e i.castSucc).val < m := by omega
         simp only [hlt_iff]
       · have he_last : e (Fin.last k) = j := Equiv.swap_apply_right j (Fin.last k)
         have hL : (Hstep (m + 1) ∘ e) (Fin.last k) = K j := by
@@ -706,8 +712,8 @@ theorem subgroupBoxDiag_re_le_of_le {d : ℕ} (hd : 1 ≤ d) {K H : Fin d → Ad
         exact hle j
     · have heq : Hstep m = Hstep (m + 1) := by
         ext i x
-        have hi : i.1 < m := lt_of_lt_of_le i.isLt (Nat.le_of_not_lt hm)
-        have hi1 : i.1 < m + 1 := Nat.lt_succ_of_lt hi
+        have hi : i.val < m := lt_of_lt_of_le i.isLt (Nat.le_of_not_lt hm)
+        have hi1 : i.val < m + 1 := Nat.lt_succ_of_lt hi
         simp [Hstep, hi, hi1]
       rw [heq]
   have hchain (m : ℕ) : (subgroupBoxDiag (Hstep 0) f).re ≤ (subgroupBoxDiag (Hstep m) f).re := by
@@ -761,13 +767,13 @@ private lemma range_inl_eq_prod_top_bot :
     AddMonoidHom.range (AddMonoidHom.inl G₁ G₂) =
       AddSubgroup.prod (⊤ : AddSubgroup G₁) (⊥ : AddSubgroup G₂) := by
   ext ⟨x₁, x₂⟩
-  simp [AddMonoidHom.mem_range, AddSubgroup.mem_prod, eq_comm]
+  simp [AddSubgroup.mem_prod, eq_comm]
 
 private lemma range_inr_eq_prod_bot_top :
     AddMonoidHom.range (AddMonoidHom.inr G₁ G₂) =
       AddSubgroup.prod (⊥ : AddSubgroup G₁) (⊤ : AddSubgroup G₂) := by
   ext ⟨x₁, x₂⟩
-  simp [AddMonoidHom.mem_range, AddSubgroup.mem_prod, eq_comm]
+  simp [AddSubgroup.mem_prod, eq_comm]
 
 private lemma cubeShift_prod_zero_fst {d : ℕ} (ω : Fin d → Bool) (h₂ : Fin d → G₂) :
     cubeShift ω (fun i ↦ ((0 : G₁), h₂ i)) = (0, cubeShift ω h₂) := by
@@ -805,13 +811,13 @@ theorem subgroupBoxDiag_prod_bot_top (d : ℕ) (f : G₁ × G₂ → ℂ) :
       (Fin d → G₂) :=
     { toFun := fun h i ↦ (h i : G₁ × G₂).2
       invFun := fun h₂ i ↦ ⟨(0, h₂ i), ⟨rfl, trivial⟩⟩
-      left_inv := fun h ↦ funext fun i ↦ Subtype.ext (Prod.ext ((h i).2.1).symm rfl)
+      left_inv := fun h ↦ funext fun i ↦ Subtype.ext (Prod.ext ((h i).property.1).symm rfl)
       right_inv := fun _ ↦ rfl }
   refine Fintype.expect_equiv e _ _ fun h ↦ Finset.prod_congr rfl fun ω _ ↦ ?_
   have hcoe : (fun i ↦ ((h i : AddSubgroup.prod (⊥ : AddSubgroup G₁) (⊤ : AddSubgroup G₂)) :
       G₁ × G₂)) = fun i ↦ (0, e h i) := by
     ext i
-    · exact (h i).2.1
+    · exact (h i).property.1
     · rfl
   rw [hcoe, cubeShift_prod_zero_fst, Prod.mk_add_mk, add_zero]
 
@@ -829,14 +835,14 @@ theorem subgroupBoxDiag_prod_top_bot (d : ℕ) (f : G₁ × G₂ → ℂ) :
       (Fin d → G₁) :=
     { toFun := fun h i ↦ (h i : G₁ × G₂).1
       invFun := fun h₁ i ↦ ⟨(h₁ i, 0), ⟨trivial, rfl⟩⟩
-      left_inv := fun h ↦ funext fun i ↦ Subtype.ext (Prod.ext rfl ((h i).2.2).symm)
+      left_inv := fun h ↦ funext fun i ↦ Subtype.ext (Prod.ext rfl ((h i).property.2).symm)
       right_inv := fun _ ↦ rfl }
   refine Fintype.expect_equiv e _ _ fun h ↦ Finset.prod_congr rfl fun ω _ ↦ ?_
   have hcoe : (fun i ↦ ((h i : AddSubgroup.prod (⊤ : AddSubgroup G₁) (⊥ : AddSubgroup G₂)) :
       G₁ × G₂)) = fun i ↦ (e h i, 0) := by
     ext i
     · rfl
-    · exact (h i).2.2
+    · exact (h i).property.2
   rw [hcoe, cubeShift_prod_zero_snd, Prod.mk_add_mk, add_zero]
 
 /-- Product-group vertical fiber identity for `AddCommGroup.subgroupBoxNorm`:
@@ -1039,14 +1045,14 @@ theorem exists_subgroupBoxNorm_bilinear_separation_zmod_three :
       ⟨fun h ↦ (h : ZMod 3 × ZMod 3).1,
        fun a ↦ ⟨(a, 0), AddMonoidHom.mem_range.mpr ⟨a, rfl⟩⟩,
        fun h ↦ Subtype.ext (by
-         obtain ⟨a, ha⟩ := AddMonoidHom.mem_range.mp h.2
+         obtain ⟨a, ha⟩ := AddMonoidHom.mem_range.mp h.property
          ext <;> simp [← ha]),
        fun _ ↦ rfl⟩
     let e₂ : H₂ ≃ ZMod 3 :=
       ⟨fun h ↦ (h : ZMod 3 × ZMod 3).2,
        fun b ↦ ⟨(0, b), AddMonoidHom.mem_range.mpr ⟨b, rfl⟩⟩,
        fun h ↦ Subtype.ext (by
-         obtain ⟨b, hb⟩ := AddMonoidHom.mem_range.mp h.2
+         obtain ⟨b, hb⟩ := AddMonoidHom.mem_range.mp h.property
          ext <;> simp [← hb]),
        fun _ ↦ rfl⟩
     have hexp : (𝔼 x : ZMod 3 × ZMod 3, 𝔼 h₁ : H₁, 𝔼 h₂ : H₂,
@@ -1059,10 +1065,10 @@ theorem exists_subgroupBoxNorm_bilinear_separation_zmod_three :
             starRingEnd ℂ (g (x + (h₂ : ZMod 3 × ZMod 3))) * g x =
             ZMod.stdAddChar (e₁ h₁ * e₂ h₂) := by
         have hsnd : (h₁ : ZMod 3 × ZMod 3).2 = 0 := by
-          obtain ⟨a, ha⟩ := AddMonoidHom.mem_range.mp h₁.2
+          obtain ⟨a, ha⟩ := AddMonoidHom.mem_range.mp h₁.property
           simp [← ha]
         have hfst : (h₂ : ZMod 3 × ZMod 3).1 = 0 := by
-          obtain ⟨b, hb⟩ := AddMonoidHom.mem_range.mp h₂.2
+          obtain ⟨b, hb⟩ := AddMonoidHom.mem_range.mp h₂.property
           simp [← hb]
         simp only [g, e₁, e₂, Equiv.coe_fn_mk, ← AddChar.inv_apply_eq_conj,
           ← AddChar.map_neg_eq_inv, ← AddChar.map_add_eq_mul, Prod.fst_add, Prod.snd_add,

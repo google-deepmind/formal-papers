@@ -57,6 +57,12 @@ under standard Lean axioms:
   `BoundaryElement.ClosedOrientableSurfaceMesh.solenoidalProjectorComplex_ne_zero`,
   `BoundaryElement.ClosedOrientableSurfaceMesh.l2CondNumber_projRescaling_starProjectorComplex_eq`,
   `BoundaryElement.ClosedOrientableSurfaceMesh.l2CondNumber_projRescaling_solenoidalComplex_eq`.
+
+## References
+
+* Chien V. Le, Kristof Cools, *Suppressing Low-Frequency Cancellation Errors in Far-Field
+  Computation with the MFIE, Müller, and Multitrace Müller Integral Equations*, arXiv:2608.08314
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -86,10 +92,11 @@ private lemma submatrix_compl_mulVec {α : Type*} [Fintype α] [DecidableEq α]
     refine Finset.sum_congr rfl fun a _ ↦ ?_
     by_cases ha : a = a₀ <;> simp [ha]
   rw [hsum]
-  refine Finset.sum_nbij Subtype.val (fun a _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.2⟩)
+  refine Finset.sum_nbij Subtype.val
+      (fun a _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.property⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun a ha ↦ ⟨⟨a, (Finset.mem_filter.mp ha).2⟩, Finset.mem_univ _, rfl⟩)
-    fun a _ ↦ by simp [a.2]
+    fun a _ ↦ by simp [a.property]
 
 private lemma submatrix_compl_mulVec_injective {α : Type*} [Fintype α] [DecidableEq α]
     (A : Matrix M.E α ℝ)
@@ -133,9 +140,8 @@ theorem reducedFaceEdgeMatrix_mulVec_injective (f₀ : M.F) :
 private lemma rank_eq_card_of_mulVec_injective {α : Type*} [Fintype α]
     (A : Matrix M.E α ℝ) (hinj : Function.Injective A.mulVec) :
     A.rank = Fintype.card α := by
-  have h : A.rank = Module.finrank ℝ (α → ℝ) :=
-    (LinearEquiv.ofInjective A.mulVecLin hinj).finrank_eq.symm
-  rw [h, Module.finrank_pi]
+  rw [← A.finrank_range_mulVecLin, (LinearEquiv.ofInjective A.mulVecLin hinj).finrank_eq.symm,
+    Module.finrank_pi]
 
 /-- `reducedFaceEdgeMatrix f₀` has full column rank `|F| - 1`. -/
 @[simp] theorem rank_reducedFaceEdgeMatrix (f₀ : M.F) :
@@ -459,10 +465,10 @@ theorem helmholtzBasisInv_def (f₀ : M.F) (v₀ : M.V)
     (bH : Module.Basis (Fin (Module.finrank ℝ M.quasiHarmonicSubspace)) ℝ
       M.quasiHarmonicSubspace) :
     M.helmholtzBasisMatrix f₀ v₀ bH * M.helmholtzBasisInv f₀ v₀ bH = 1 := by
-  refine Matrix.toLin'.injective (LinearMap.ext fun x ↦ ?_)
-  rw [Matrix.toLin'_apply, Matrix.toLin'_apply, ← Matrix.mulVec_mulVec, Matrix.one_mulVec,
-    helmholtzBasisInv_def, ← Matrix.toLin'_apply (LinearMap.toMatrix' _),
-    Matrix.toLin'_toMatrix']
+  refine Matrix.mulVecLin_injective (LinearMap.ext fun x ↦ ?_)
+  rw [Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, ← Matrix.mulVec_mulVec, Matrix.one_mulVec,
+    helmholtzBasisInv_def, ← Matrix.mulVecLin_apply (LinearMap.toMatrix' _),
+    LinearMap.mulVecLin_toMatrix']
   exact (M.helmholtzBasisLinEquiv f₀ v₀ bH).apply_symm_apply x
 
 /-- Left-inverse identity `D⁻¹ * D = 1` for the primal discrete Helmholtz basis matrix. -/
@@ -470,9 +476,9 @@ theorem helmholtzBasisInv_def (f₀ : M.F) (v₀ : M.V)
     (bH : Module.Basis (Fin (Module.finrank ℝ M.quasiHarmonicSubspace)) ℝ
       M.quasiHarmonicSubspace) :
     M.helmholtzBasisInv f₀ v₀ bH * M.helmholtzBasisMatrix f₀ v₀ bH = 1 := by
-  refine Matrix.toLin'.injective (LinearMap.ext fun x ↦ ?_)
-  rw [Matrix.toLin'_apply, Matrix.toLin'_apply, ← Matrix.mulVec_mulVec, Matrix.one_mulVec,
-    helmholtzBasisInv_def, ← Matrix.toLin'_apply, Matrix.toLin'_toMatrix']
+  refine Matrix.mulVecLin_injective (LinearMap.ext fun x ↦ ?_)
+  rw [Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, ← Matrix.mulVec_mulVec, Matrix.one_mulVec,
+    helmholtzBasisInv_def, ← Matrix.mulVecLin_apply, LinearMap.mulVecLin_toMatrix']
   exact (M.helmholtzBasisLinEquiv f₀ v₀ bH).symm_apply_apply x
 
 /-- The dual discrete Helmholtz basis matrix
@@ -542,7 +548,7 @@ theorem dualHelmholtzBasisMatrix_mulVecLin_bijective (f₀ : M.F) (v₀ : M.V)
         x (Sum.inr (Sum.inl k)) := fun _ ↦ rfl
     have h3 : ∀ v, (LinearEquiv.funCongrLeft ℝ ℝ e.symm) x (Sum.inr (Sum.inr v)) =
         x (Sum.inl v) := fun _ ↦ rfl
-    simp only [mulVecLin_apply, LinearMap.comp_apply, LinearEquiv.coe_coe, Matrix.mulVec,
+    simp only [mulVecLin_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Matrix.mulVec,
       dotProduct, dualHelmholtzBasisMatrix, helmholtzBasisMatrix, Fintype.sum_sum_type,
       Matrix.fromCols_apply_inl, Matrix.fromCols_apply_inr, h1, h2, h3]
     ring
@@ -592,10 +598,10 @@ theorem dualHelmholtzBasisInv_def (f₀ : M.F) (v₀ : M.V)
     (bH : Module.Basis (Fin (Module.finrank ℝ M.quasiHarmonicSubspace)) ℝ
       M.quasiHarmonicSubspace) :
     M.dualHelmholtzBasisMatrix f₀ v₀ bH * M.dualHelmholtzBasisInv f₀ v₀ bH = 1 := by
-  refine Matrix.toLin'.injective (LinearMap.ext fun x ↦ ?_)
-  rw [Matrix.toLin'_apply, Matrix.toLin'_apply, ← Matrix.mulVec_mulVec, Matrix.one_mulVec,
-    dualHelmholtzBasisInv_def, ← Matrix.toLin'_apply (LinearMap.toMatrix' _),
-    Matrix.toLin'_toMatrix']
+  refine Matrix.mulVecLin_injective (LinearMap.ext fun x ↦ ?_)
+  rw [Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, ← Matrix.mulVec_mulVec, Matrix.one_mulVec,
+    dualHelmholtzBasisInv_def, ← Matrix.mulVecLin_apply (LinearMap.toMatrix' _),
+    LinearMap.mulVecLin_toMatrix']
   exact (M.dualHelmholtzBasisLinEquiv f₀ v₀ bH).apply_symm_apply x
 
 /-- Left-inverse identity `D̃⁻¹ * D̃ = 1` for the dual discrete Helmholtz basis matrix. -/
@@ -603,9 +609,9 @@ theorem dualHelmholtzBasisInv_def (f₀ : M.F) (v₀ : M.V)
     (bH : Module.Basis (Fin (Module.finrank ℝ M.quasiHarmonicSubspace)) ℝ
       M.quasiHarmonicSubspace) :
     M.dualHelmholtzBasisInv f₀ v₀ bH * M.dualHelmholtzBasisMatrix f₀ v₀ bH = 1 := by
-  refine Matrix.toLin'.injective (LinearMap.ext fun x ↦ ?_)
-  rw [Matrix.toLin'_apply, Matrix.toLin'_apply, ← Matrix.mulVec_mulVec, Matrix.one_mulVec,
-    dualHelmholtzBasisInv_def, ← Matrix.toLin'_apply, Matrix.toLin'_toMatrix']
+  refine Matrix.mulVecLin_injective (LinearMap.ext fun x ↦ ?_)
+  rw [Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, ← Matrix.mulVec_mulVec, Matrix.one_mulVec,
+    dualHelmholtzBasisInv_def, ← Matrix.mulVecLin_apply, LinearMap.mulVecLin_toMatrix']
   exact (M.dualHelmholtzBasisLinEquiv f₀ v₀ bH).symm_apply_apply x
 
 /-! ### Real and complex quasi-Helmholtz projectors and exact block diagonalization -/
@@ -749,7 +755,7 @@ theorem range_solenoidalProjector :
       M.quasiHarmonicSubspace ⊔ M.localLoopSubspace := by
   rw [← M.starSubspace_orthogonal_eq]
   ext x
-  simp only [Submodule.mem_map, LinearMap.mem_range, mulVecLin_apply, LinearEquiv.coe_coe,
+  simp only [Submodule.mem_map, LinearMap.mem_range, mulVecLin_apply, LinearEquiv.coe_toLinearMap,
     WithLp.linearEquiv_symm_apply]
   refine ⟨?_, ?_⟩
   · rintro ⟨_, ⟨z, rfl⟩, rfl⟩

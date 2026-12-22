@@ -96,9 +96,9 @@ private def joinVertCLM {n : ℕ} (hn : 0 < n) : ℝ →L[ℝ] EuclideanSpace �
   LinearMap.mkContinuous
     { toFun := fun r ↦ @euclideanSplitJoin n 0 r
       map_add' := fun a b ↦ by
-        ext i; by_cases hi : i.1 < n - 1 <;> simp [euclideanSplitJoin_apply, hi]
+        ext i; by_cases hi : i.val < n - 1 <;> simp [euclideanSplitJoin_apply, hi]
       map_smul' := fun c a ↦ by
-        ext i; by_cases hi : i.1 < n - 1 <;> simp [euclideanSplitJoin_apply, hi] }
+        ext i; by_cases hi : i.val < n - 1 <;> simp [euclideanSplitJoin_apply, hi] }
     1 (fun r ↦ by
       change ‖@euclideanSplitJoin n 0 r‖ ≤ 1 * ‖r‖
       rw [one_mul, ← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), norm_sq_euclideanSplitJoin hn,
@@ -109,9 +109,9 @@ private def joinTanCLM {n : ℕ} (hn : 0 < n) :
   LinearMap.mkContinuous
     { toFun := fun y' ↦ @euclideanSplitJoin n y' 0
       map_add' := fun y₁' y₂' ↦ by
-        ext i; by_cases hi : i.1 < n - 1 <;> simp [euclideanSplitJoin_apply, hi]
+        ext i; by_cases hi : i.val < n - 1 <;> simp [euclideanSplitJoin_apply, hi]
       map_smul' := fun c y' ↦ by
-        ext i; by_cases hi : i.1 < n - 1 <;> simp [euclideanSplitJoin_apply, hi] }
+        ext i; by_cases hi : i.val < n - 1 <;> simp [euclideanSplitJoin_apply, hi] }
     1 (fun y' ↦ by
       change ‖@euclideanSplitJoin n y' 0‖ ≤ 1 * ‖y'‖
       rw [one_mul, ← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), norm_sq_euclideanSplitJoin hn,
@@ -121,7 +121,7 @@ private lemma euclideanSplitJoin_eq_sum {n : ℕ} (hn : 0 < n)
     (y' : EuclideanSpace ℝ (Fin (n - 1))) (r : ℝ) :
     @euclideanSplitJoin n y' r = joinTanCLM hn y' + joinVertCLM hn r := by
   ext i
-  by_cases hi : i.1 < n - 1 <;> simp [euclideanSplitJoin_apply, joinTanCLM, joinVertCLM, hi]
+  by_cases hi : i.val < n - 1 <;> simp [euclideanSplitJoin_apply, joinTanCLM, joinVertCLM, hi]
 
 private def putHeadCLM {n : ℕ} (hn : 0 < n) : ℝ →L[ℝ] EuclideanSpace ℝ (Fin n) :=
   LinearMap.mkContinuous
@@ -138,37 +138,37 @@ private def putTailCLM {n : ℕ} (hn : 0 < n) :
     EuclideanSpace ℝ (Fin (n - 1)) →L[ℝ] EuclideanSpace ℝ (Fin n) :=
   LinearMap.mkContinuous
     { toFun := fun y' ↦ WithLp.toLp 2 fun i : Fin n ↦
-        if hi : i.1 = 0 then 0 else y' ⟨i.1 - 1, by omega⟩
-      map_add' := fun a b ↦ by ext i; by_cases hi : i.1 = 0 <;> simp [hi]
-      map_smul' := fun c a ↦ by ext i; by_cases hi : i.1 = 0 <;> simp [hi] }
+        if hi : i.val = 0 then 0 else y' ⟨i.val - 1, by omega⟩
+      map_add' := fun a b ↦ by ext i; by_cases hi : i.val = 0 <;> simp [hi]
+      map_smul' := fun c a ↦ by ext i; by_cases hi : i.val = 0 <;> simp [hi] }
     1 (fun y' ↦ by
       change ‖WithLp.toLp 2 fun i : Fin n ↦
-        if hi : i.1 = 0 then 0 else y' ⟨i.1 - 1, by omega⟩‖ ≤ 1 * ‖y'‖
+        if hi : i.val = 0 then 0 else y' ⟨i.val - 1, by omega⟩‖ ≤ 1 * ‖y'‖
       rw [one_mul, ← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), PiLp.norm_sq_eq_of_L2,
         PiLp.norm_sq_eq_of_L2]
       simp only [Real.norm_eq_abs, sq_abs]
-      let f : Fin (n - 1) → Fin n := fun k ↦ ⟨k.1 + 1, by omega⟩
+      let f : Fin (n - 1) → Fin n := fun k ↦ ⟨k.val + 1, by omega⟩
       have hf_inj : Function.Injective f := fun a b h ↦
         Fin.ext (Nat.add_right_cancel (congrArg Fin.val h))
       have hsum :
-          (∑ i : Fin n, (if hi : i.1 = 0 then (0 : ℝ) else y' ⟨i.1 - 1, by omega⟩) ^ 2) =
+          (∑ i : Fin n, (if hi : i.val = 0 then (0 : ℝ) else y' ⟨i.val - 1, by omega⟩) ^ 2) =
             ∑ k : Fin (n - 1), (y' k) ^ 2 := by
         calc
           _ = ∑ i ∈ (Finset.univ.image f),
-                (if hi : i.1 = 0 then (0 : ℝ) else y' ⟨i.1 - 1, by omega⟩) ^ 2 := by
+                (if hi : i.val = 0 then (0 : ℝ) else y' ⟨i.val - 1, by omega⟩) ^ 2 := by
               refine (Finset.sum_subset (Finset.subset_univ _) fun i _ hi ↦ ?_).symm
-              by_cases h0 : i.1 = 0
+              by_cases h0 : i.val = 0
               · simp [h0]
               · exfalso; apply hi
-                refine Finset.mem_image.mpr ⟨⟨i.1 - 1, by omega⟩, Finset.mem_univ _, ?_⟩
+                refine Finset.mem_image.mpr ⟨⟨i.val - 1, by omega⟩, Finset.mem_univ _, ?_⟩
                 ext; dsimp [f]; omega
           _ = ∑ k : Fin (n - 1),
-                (if hi : (f k).1 = 0 then (0 : ℝ) else y' ⟨(f k).1 - 1, by omega⟩) ^ 2 :=
+                (if hi : (f k).val = 0 then (0 : ℝ) else y' ⟨(f k).val - 1, by omega⟩) ^ 2 :=
               Finset.sum_image fun a _ b _ h ↦ hf_inj h
           _ = ∑ k : Fin (n - 1), (y' k) ^ 2 := by
               refine Finset.sum_congr rfl fun k _ ↦ ?_
-              have hne : (f k).1 ≠ 0 := Nat.succ_ne_zero k.1
-              have hidx : (⟨(f k).1 - 1, by omega⟩ : Fin (n - 1)) = k := Fin.ext rfl
+              have hne : (f k).val ≠ 0 := Nat.succ_ne_zero k.val
+              have hidx : (⟨(f k).val - 1, by omega⟩ : Fin (n - 1)) = k := Fin.ext rfl
               rw [dite_eq_right hne, hidx]
       rw [hsum])
 
@@ -184,15 +184,15 @@ private def getHeadCLM {n : ℕ} (hn : 0 < n) : EuclideanSpace ℝ (Fin n) →L[
 private def getTailCLM {n : ℕ} (hn : 0 < n) :
     EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin (n - 1)) :=
   LinearMap.mkContinuous
-    { toFun := fun y ↦ WithLp.toLp 2 fun k : Fin (n - 1) ↦ y ⟨k.1 + 1, by omega⟩
+    { toFun := fun y ↦ WithLp.toLp 2 fun k : Fin (n - 1) ↦ y ⟨k.val + 1, by omega⟩
       map_add' := fun _ _ ↦ by ext _; rfl
       map_smul' := fun _ _ ↦ by ext _; rfl }
     1 (fun y ↦ by
-      change ‖WithLp.toLp 2 fun k : Fin (n - 1) ↦ y ⟨k.1 + 1, by omega⟩‖ ≤ 1 * ‖y‖
+      change ‖WithLp.toLp 2 fun k : Fin (n - 1) ↦ y ⟨k.val + 1, by omega⟩‖ ≤ 1 * ‖y‖
       rw [one_mul, ← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), PiLp.norm_sq_eq_of_L2,
         PiLp.norm_sq_eq_of_L2]
       simp only [Real.norm_eq_abs, sq_abs]
-      let f : Fin (n - 1) → Fin n := fun k ↦ ⟨k.1 + 1, by omega⟩
+      let f : Fin (n - 1) → Fin n := fun k ↦ ⟨k.val + 1, by omega⟩
       have hf_inj : Function.Injective f := fun a b h ↦
         Fin.ext (Nat.add_right_cancel (congrArg Fin.val h))
       calc
@@ -207,14 +207,14 @@ private lemma getHeadCLM_apply {n : ℕ} (hn : 0 < n) (y : EuclideanSpace ℝ (F
     getHeadCLM hn y = y ⟨0, hn⟩ := rfl
 
 private lemma getTailCLM_apply {n : ℕ} (hn : 0 < n) (y : EuclideanSpace ℝ (Fin n))
-    (k : Fin (n - 1)) : getTailCLM hn y k = y ⟨k.1 + 1, by omega⟩ := rfl
+    (k : Fin (n - 1)) : getTailCLM hn y k = y ⟨k.val + 1, by omega⟩ := rfl
 
 private lemma putHeadCLM_apply {n : ℕ} (hn : 0 < n) (r : ℝ) :
     putHeadCLM hn r = EuclideanSpace.single ⟨0, hn⟩ r := rfl
 
 private lemma putTailCLM_apply {n : ℕ} (hn : 0 < n)
     (y' : EuclideanSpace ℝ (Fin (n - 1))) (i : Fin n) :
-    putTailCLM hn y' i = if hi : i.1 = 0 then 0 else y' ⟨i.1 - 1, by omega⟩ := rfl
+    putTailCLM hn y' i = if hi : i.val = 0 then 0 else y' ⟨i.val - 1, by omega⟩ := rfl
 
 private def chartFlattenPhi {n : ℕ} (hn : 0 < n) (C : BoundaryGraphChart n)
     (x : EuclideanSpace ℝ (Fin n)) : EuclideanSpace ℝ (Fin n) :=
@@ -240,10 +240,11 @@ private lemma chartFlattenPsi_Phi {n : ℕ} (hn : 0 < n) (C : BoundaryGraphChart
   have htail : getTailCLM hn (chartFlattenPhi hn C x) = tangentialCoord (C.toCoord x) := by
     ext k
     rw [getTailCLM_apply]
-    have hne : (⟨k.1 + 1, by omega⟩ : Fin n) ≠ ⟨0, hn⟩ :=
-      Fin.ne_of_val_ne (Nat.succ_ne_zero k.1)
-    have hnz : (⟨k.1 + 1, by omega⟩ : Fin n).1 ≠ 0 := Nat.succ_ne_zero k.1
-    have hidx : (⟨(⟨k.1 + 1, by omega⟩ : Fin n).1 - 1, by omega⟩ : Fin (n - 1)) = k := Fin.ext rfl
+    have hne : (⟨k.val + 1, by omega⟩ : Fin n) ≠ ⟨0, hn⟩ :=
+      Fin.ne_of_val_ne (Nat.succ_ne_zero k.val)
+    have hnz : (⟨k.val + 1, by omega⟩ : Fin n).val ≠ 0 := Nat.succ_ne_zero k.val
+    have hidx : (⟨(⟨k.val + 1, by omega⟩ : Fin n).val - 1, by omega⟩ : Fin (n - 1)) = k :=
+        Fin.ext rfl
     simp only [chartFlattenPhi, PiLp.add_apply, putHeadCLM_apply, PiLp.single_apply, hne,
       ↓reduceIte, zero_add, putTailCLM_apply, dite_eq_right hnz, hidx]
   rw [chartFlattenPsi, hhead, htail, sub_add_cancel, ← euclideanSplitJoin_eq_sum hn,
@@ -261,7 +262,7 @@ private lemma chartFlattenPhi_Psi {n : ℕ} (hn : 0 < n) (C : BoundaryGraphChart
       getHeadCLM hn y + C.profile (getTailCLM hn y) := by
     rw [hto, verticalCoord_euclideanSplitJoin hn]
   ext i
-  by_cases hi : i.1 = 0
+  by_cases hi : i.val = 0
   · have hi0 : i = ⟨0, hn⟩ := Fin.ext hi
     subst hi0
     rw [chartFlattenPhi_apply_zero, htan, hvert, add_sub_cancel_right, getHeadCLM_apply]

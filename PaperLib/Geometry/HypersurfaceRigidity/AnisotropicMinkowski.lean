@@ -260,14 +260,14 @@ theorem exists_c2GraphChart_of_isC2BoundedOpen {n : ℕ} (hn : 1 ≤ n)
         ((d⁻¹ • (WithLp.fstL 2 ℝ ℝ Euc[n] - Dψy.comp (WithLp.sndL 2 ℝ ℝ Euc[n]))).prod
           (WithLp.sndL 2 ℝ ℝ Euc[n]))
     let DF_equiv : WithLp 2 (ℝ × Euc[n]) ≃L[ℝ] WithLp 2 (ℝ × Euc[n]) :=
-      ContinuousLinearEquiv.equivOfInverse DF_fwd DF_inv
-        (fun v ↦ WithLp.ofLp_injective 2 (Prod.ext (by
-          change d⁻¹ * (Dψ v - Dψy (WithLp.ofLp v).2) = (WithLp.ofLp v).1
-          rw [hDψ_eq v]; field_simp [hd_pos.ne']; ring) (by simp [DF_fwd, DF_inv])))
-        (fun v ↦ WithLp.ofLp_injective 2 (Prod.ext (by
+      ContinuousLinearEquiv.ofContinuousLinearMap DF_fwd DF_inv
+        (ContinuousLinearMap.ext fun v ↦ WithLp.ofLp_injective 2 (Prod.ext (by
           change Dψ (WithLp.toLp 2 (d⁻¹ * ((WithLp.ofLp v).1 - Dψy (WithLp.ofLp v).2),
             (WithLp.ofLp v).2)) = (WithLp.ofLp v).1
           rw [hDψ_eq]; field_simp [hd_pos.ne']; ring) (by simp [DF_fwd, DF_inv])))
+        (ContinuousLinearMap.ext fun v ↦ WithLp.ofLp_injective 2 (Prod.ext (by
+          change d⁻¹ * (Dψ v - Dψy (WithLp.ofLp v).2) = (WithLp.ofLp v).1
+          rw [hDψ_eq v]; field_simp [hd_pos.ne']; ring) (by simp [DF_fwd, DF_inv])))
     have hΦ_at : HasFDerivAt Φ
         (DF_equiv : WithLp 2 (ℝ × Euc[n]) →L[ℝ] WithLp 2 (ℝ × Euc[n])) z :=
       (WithLp.prodContinuousLinearEquiv 2 ℝ ℝ Euc[n]).symm.hasFDerivAt.comp z
@@ -573,11 +573,11 @@ theorem exists_global_c1_outwardNormal {n : ℕ}
     simpa using hν₀.eqOn_frontier hν hyfr
   choose r hr N₀ hN₀_cd hN₀_ag using hloc
   obtain ⟨Fset, hFcov⟩ := hΩ.isCompact_frontier.elim_finite_subcover
-    (fun x : frontier Ω ↦ ball x.1 (r x.1 x.2)) (fun _ ↦ isOpen_ball)
+    (fun x : frontier Ω ↦ ball x.val (r x.val x.property)) (fun _ ↦ isOpen_ball)
     (fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, mem_ball_self (hr x hx)⟩)
   let Ucov : Option Fset → Set Euc[n + 1] := fun
     | none => (frontier Ω)ᶜ
-    | some i => ball i.1.1 (r i.1.1 i.1.2)
+    | some i => ball i.val.val (r i.val.val i.val.property)
   have hUcov_open : ∀ i : Option Fset, IsOpen (Ucov i) := by
     rintro (_ | _)
     · exact isClosed_frontier.isOpen_compl
@@ -589,13 +589,14 @@ theorem exists_global_c1_outwardNormal {n : ℕ}
     · exact mem_iUnion.mpr ⟨none, hy⟩
   obtain ⟨χ, hχ⟩ := SmoothPartitionOfUnity.exists_isSubordinate
     𝓘(ℝ, Euc[n + 1]) isClosed_univ Ucov hUcov_open hUcov_univ
-  let piece : Fset → Euc[n + 1] → Euc[n + 1] := fun i y ↦ χ (some i) y • N₀ i.1.1 i.1.2 y
+  let piece : Fset → Euc[n + 1] → Euc[n + 1] :=
+      fun i y ↦ χ (some i) y • N₀ i.val.val i.val.property y
   have hpiece_cd : ∀ i : Fset, ContDiff ℝ 1 (piece i) := fun i ↦ by
     rw [contDiff_iff_contDiffAt]
     intro y
-    by_cases hy : y ∈ ball i.1.1 (r i.1.1 i.1.2)
+    by_cases hy : y ∈ ball i.val.val (r i.val.val i.val.property)
     · exact (((χ (some i)).contMDiff.contDiff.of_le (by simp)).contDiffAt).smul
-        ((hN₀_cd i.1.1 i.1.2).contDiffAt (isOpen_ball.mem_nhds hy))
+        ((hN₀_cd i.val.val i.val.property).contDiffAt (isOpen_ball.mem_nhds hy))
     · have hnot : y ∉ tsupport (χ (some i)) := fun hm ↦ hy (hχ (some i) hm)
       have hev : piece i =ᶠ[𝓝 y] 0 := by
         filter_upwards [(isClosed_tsupport _).isOpen_compl.mem_nhds hnot] with w hw
@@ -623,8 +624,8 @@ theorem exists_global_c1_outwardNormal {n : ℕ}
     simpa [finsum_eq_sum_of_fintype] using χ.sum_eq_one (mem_univ x)
   rw [Fintype.sum_option, hχ_none, zero_add] at hsum1
   have hterm : ∀ i : Fset, piece i x = χ (some i) x • ν x := fun i ↦ by
-    by_cases hxi : x ∈ ball i.1.1 (r i.1.1 i.1.2)
-    · dsimp [piece]; rw [hN₀_ag i.1.1 i.1.2 x ⟨hxi, hx⟩]
+    by_cases hxi : x ∈ ball i.val.val (r i.val.val i.val.property)
+    · dsimp [piece]; rw [hN₀_ag i.val.val i.val.property x ⟨hxi, hx⟩]
     · have h0 : χ (some i) x = 0 := image_eq_zero_of_notMem_tsupport fun hm ↦ hxi (hχ (some i) hm)
       simp [piece, h0]
   change (∑ i : Fset, piece i x) = ν x
@@ -731,7 +732,8 @@ theorem exists_global_cahnHoffman_extension {n : ℕ}
             w - inner ℝ (ν x) w • ν x := by
           rw [← hrep]; refine Finset.sum_congr rfl fun j _ ↦ congrArg (· • (bK j : Euc[n + 1])) ?_
           rw [Submodule.coe_inner, inner_sub_right, real_inner_smul_right,
-            Submodule.mem_orthogonal_singleton_iff_inner_left.mp (bK j).2, mul_zero, sub_zero]
+            Submodule.mem_orthogonal_singleton_iff_inner_left.mp
+                (bK j).property, mul_zero, sub_zero]
         rw [hrep', add_sub_cancel]
     have hterm : ∀ i : Fin (n + 1), inner ℝ (L e[i]) e[i] =
         inner ℝ (L (inner ℝ (ν x) e[i] • e[i])) (ν x) +
@@ -753,10 +755,10 @@ theorem exists_global_cahnHoffman_extension {n : ℕ}
   rw [hHFx, htrace_eq (fderiv ℝ Ξ₂ x), htrace_eq (fderiv ℝ Ξ x)]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rcases hMC.1 x hx with ⟨-, Ux, hUx, hxUx, φx, hφx_cd, -, hφx_fr, hgx_ne, hνx_eq⟩
-  have hv_orth : inner ℝ (ν x) (bK j).1 = 0 := by
+  have hv_orth : inner ℝ (ν x) (bK j).val = 0 := by
     rw [real_inner_comm]
-    exact Submodule.mem_orthogonal_singleton_iff_inner_left.mp (bK j).2
-  have hv_g : inner ℝ (gradient φx x) (bK j).1 = 0 :=
+    exact Submodule.mem_orthogonal_singleton_iff_inner_left.mp (bK j).property
+  have hv_g : inner ℝ (gradient φx x) (bK j).val = 0 :=
     (mul_eq_zero.mp (by rwa [hνx_eq, real_inner_smul_left] at hv_orth)).resolve_left
       (inv_ne_zero (norm_pos_iff.mpr hgx_ne).ne')
   rcases exists_frontier_curve_tangent hx hUx hxUx hφx_cd hφx_fr hgx_ne hv_g with
@@ -1270,20 +1272,23 @@ theorem gaussGreen_c2BoundedOpen {n : ℕ} (hn : 1 ≤ n)
       by rw [← hex, e.symm_apply_apply]⟩, ha, hb, hg_cd, hmem_Ω, hmem_fr, hnorm_f⟩
   choose e g a b hx_cyl ha hb hg_cd hmem_Ω hmem_fr hnorm_f using hchart_at
   obtain ⟨t, ht⟩ := hΩ.isCompact_frontier.elim_finite_subcover
-    (fun x : frontier Ω ↦ (e x.1 x.2).symm '' TauCeti.normalCylinder (a x.1 x.2) (b x.1 x.2))
-    (fun x ↦ (e x.1 x.2).symm.toHomeomorph.isOpenMap _ (TauCeti.isOpen_normalCylinder _ _))
+    (fun x : frontier Ω ↦ (e x.val x.property).symm '' TauCeti.normalCylinder
+        (a x.val x.property) (b x.val x.property))
+    (fun x ↦ (e x.val x.property).symm.toHomeomorph.isOpenMap _ (TauCeti.isOpen_normalCylinder _ _))
     (fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, hx_cyl x hx⟩)
   let U : Option t → Set Euc[n + 1] := fun
     | none => Ω
-    | some i => (e i.1.1 i.1.2).symm '' TauCeti.normalCylinder (a i.1.1 i.1.2) (b i.1.1 i.1.2)
+    | some i => (e i.val.val i.val.property).symm '' TauCeti.normalCylinder
+        (a i.val.val i.val.property) (b i.val.val i.val.property)
   have hU_open : ∀ i : Option t, IsOpen (U i) := by
     rintro (_ | i)
     · exact hΩ.1
-    · exact (e i.1.1 i.1.2).symm.toHomeomorph.isOpenMap _ (TauCeti.isOpen_normalCylinder _ _)
+    · exact (e i.val.val i.val.property).symm.toHomeomorph.isOpenMap _
+        (TauCeti.isOpen_normalCylinder _ _)
   have hU_bdd : ∀ i : Option t, Bornology.IsBounded (U i) := by
     rintro (_ | i)
     · exact hΩ.2.1
-    · exact (e i.1.1 i.1.2).symm.lipschitzWith.isBounded_image
+    · exact (e i.val.val i.val.property).symm.lipschitzWith.isBounded_image
         (TauCeti.isBounded_normalCylinder _ _)
   have hU_cov : closure Ω ⊆ ⋃ i : Option t, U i := fun x hx ↦ by
     by_cases hxΩ : x ∈ Ω
@@ -1321,8 +1326,9 @@ theorem gaussGreen_c2BoundedOpen {n : ℕ} (hn : 1 ≤ n)
         have hnot : x ∉ tsupport (Zi none) := fun h ↦ hxfr.2 (hΩ.1.interior_eq.symm ▸ hsupp h)
         simp [image_eq_zero_of_notMem_tsupport hnot]
       rw [hlhs, hrhs]
-    · exact gaussGreen_local_c2Chart hΩ.1 hN_eq (hg_cd i.1.1 i.1.2)
-        (hmem_Ω i.1.1 i.1.2) (hmem_fr i.1.1 i.1.2) (hnorm_f i.1.1 i.1.2)
+    · exact gaussGreen_local_c2Chart hΩ.1 hN_eq (hg_cd i.val.val i.val.property)
+        (hmem_Ω i.val.val i.val.property) (hmem_fr i.val.val i.val.property)
+            (hnorm_f i.val.val i.val.property)
         (hZi_cd (some i)) (hZi_cs (some i))
         ((tsupport_smul_subset_left _ _).trans (hχ (some i)))
   have hdiv_sum : ∀ x ∈ Ω, TauCeti.PDE.divVec Z x =

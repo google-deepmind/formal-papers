@@ -8,6 +8,7 @@ module
 public import PaperLib.Geometry.MeanCurvatureBernstein.HigherVariational
 public import PaperLib.Geometry.MeanCurvatureBernstein.HigherBarrier
 import PaperLib.Geometry.MeanCurvatureBernstein.HigherBootstrap
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.W1p.VanishingBoundary
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
@@ -60,10 +61,10 @@ private theorem dirichletBoundary_contDiff (R : ℝ) : ContDiff ℝ ∞ (dirichl
 section AffineBarriers
 
 private def signVec (z : E8) : E8 :=
-  WithLp.toLp 2 fun i : Fin 8 ↦ if i.1 < 4 then z i else -z i
+  WithLp.toLp 2 fun i : Fin 8 ↦ if i.val < 4 then z i else -z i
 
 private theorem inner_signVec_left (y x : E8) :
-    ⟪signVec y, x⟫_ℝ = ∑ i : Fin 8, (if i.1 < 4 then y i else -y i) * x i := by
+    ⟪signVec y, x⟫_ℝ = ∑ i : Fin 8, (if i.val < 4 then y i else -y i) * x i := by
   rw [PiLp.inner_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   simp [signVec, RCLike.inner_apply, mul_comm]
@@ -92,10 +93,10 @@ private theorem dirichletBoundary_taylor (R : ℝ) (y₀ x : E8) :
   unfold dirichletBoundary
   rw [halfSqA_sub_halfSqB_eq_inner, halfSqA_sub_halfSqB_eq_inner, halfSqA_sub_halfSqB_eq_inner,
     inner_signVec_left, inner_signVec_left, inner_signVec_left, inner_signVec_left]
-  have hsum : ∑ i : Fin 8, (if i.1 < 4 then x i else -x i) * x i =
-      ∑ i : Fin 8, (if i.1 < 4 then y₀ i else -y₀ i) * y₀ i +
-      2 * ∑ i : Fin 8, (if i.1 < 4 then y₀ i else -y₀ i) * (x - y₀) i +
-      ∑ i : Fin 8, (if i.1 < 4 then (x - y₀) i else -(x - y₀) i) * (x - y₀) i := by
+  have hsum : ∑ i : Fin 8, (if i.val < 4 then x i else -x i) * x i =
+      ∑ i : Fin 8, (if i.val < 4 then y₀ i else -y₀ i) * y₀ i +
+      2 * ∑ i : Fin 8, (if i.val < 4 then y₀ i else -y₀ i) * (x - y₀) i +
+      ∑ i : Fin 8, (if i.val < 4 then (x - y₀) i else -(x - y₀) i) * (x - y₀) i := by
     rw [Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     simp only [PiLp.sub_apply]
@@ -194,7 +195,7 @@ end AffineBarriers
 section Symmetries
 
 private def swapCoordFun (z : E8) : E8 :=
-  WithLp.toLp 2 fun i : Fin 8 ↦ z ⟨(i.1 + 4) % 8, Nat.mod_lt _ (by omega)⟩
+  WithLp.toLp 2 fun i : Fin 8 ↦ z ⟨(i.val + 4) % 8, Nat.mod_lt _ (by omega)⟩
 
 private def swapCoord : E8 ≃ₗᵢ[ℝ] E8 where
   toFun := swapCoordFun
@@ -202,13 +203,13 @@ private def swapCoord : E8 ≃ₗᵢ[ℝ] E8 where
   left_inv z := by
     ext i
     simp only [swapCoordFun]
-    have hidx : (⟨((i.1 + 4) % 8 + 4) % 8, Nat.mod_lt _ (by omega)⟩ : Fin 8) = i :=
+    have hidx : (⟨((i.val + 4) % 8 + 4) % 8, Nat.mod_lt _ (by omega)⟩ : Fin 8) = i :=
       Fin.ext (by dsimp; omega)
     rw [hidx]
   right_inv z := by
     ext i
     simp only [swapCoordFun]
-    have hidx : (⟨((i.1 + 4) % 8 + 4) % 8, Nat.mod_lt _ (by omega)⟩ : Fin 8) = i :=
+    have hidx : (⟨((i.val + 4) % 8 + 4) % 8, Nat.mod_lt _ (by omega)⟩ : Fin 8) = i :=
       Fin.ext (by dsimp; omega)
     rw [hidx]
   map_add' x y := by ext i; simp [swapCoordFun]
@@ -316,14 +317,14 @@ private theorem exists_isometry4_to_first (v : EuclideanSpace ℝ (Fin 4)) :
     abel
 
 private def splitA (z : E8) : EuclideanSpace ℝ (Fin 4) :=
-  WithLp.toLp 2 fun j : Fin 4 ↦ z ⟨j.1, by omega⟩
+  WithLp.toLp 2 fun j : Fin 4 ↦ z ⟨j.val, by omega⟩
 
 private def splitB (z : E8) : EuclideanSpace ℝ (Fin 4) :=
-  WithLp.toLp 2 fun j : Fin 4 ↦ z ⟨j.1 + 4, by omega⟩
+  WithLp.toLp 2 fun j : Fin 4 ↦ z ⟨j.val + 4, by omega⟩
 
 private def joinAB (a b : EuclideanSpace ℝ (Fin 4)) : E8 :=
   WithLp.toLp 2 fun i : Fin 8 ↦
-    if h : i.1 < 4 then a ⟨i.1, h⟩ else b ⟨i.1 - 4, by omega⟩
+    if h : i.val < 4 then a ⟨i.val, h⟩ else b ⟨i.val - 4, by omega⟩
 
 private theorem splitA_joinAB (a b : EuclideanSpace ℝ (Fin 4)) : splitA (joinAB a b) = a := by
   ext j; simp [splitA, joinAB]
@@ -331,7 +332,7 @@ private theorem splitA_joinAB (a b : EuclideanSpace ℝ (Fin 4)) : splitA (joinA
 private theorem splitB_joinAB (a b : EuclideanSpace ℝ (Fin 4)) : splitB (joinAB a b) = b := by
   ext j
   simp only [splitB, joinAB]
-  have hnot : ¬ (j.1 + 4 < 4) := by omega
+  have hnot : ¬ (j.val + 4 < 4) := by omega
   rw [dite_eq_right hnot]
   exact congrArg b (Fin.ext (by dsimp; omega))
 
@@ -744,10 +745,7 @@ private theorem bdg_swap_antisymm {R M : ℝ}
     rw [← hmp.integral_comp g.toHomeomorph.measurableEmbedding
       (fun y ↦ truncAreaIntegrand M (W1p.gradient uW y))]
     refine integral_congr_ae ?_
-    have hgn : W1p.gradient uSym = -W1p.gradient (W1p.compAffineIsometryEquivL g hBB uW) :=
-      W1p.gradient_neg _
-    rw [hgn]
-    filter_upwards [Lp.coeFn_neg (W1p.gradient (W1p.compAffineIsometryEquivL g hBB uW)),
+    filter_upwards [W1p.gradient_neg_ae (W1p.compAffineIsometryEquivL g hBB uW),
       W1p.gradient_compAffineIsometryEquivL_ae g hBB uW] with x h1 h2
     rw [h1, Pi.neg_apply, h2, truncAreaIntegrand_neg]
     exact truncAreaIntegrand_comp_linearIsometry M g.linearIsometryEquiv.symm.toLinearIsometry _
@@ -913,10 +911,10 @@ private theorem bdg_sector_bounds {R : ℝ} (hR_pos : 0 < R) {u : E8 → ℝ}
       simp only [swapCoordFun, joinAB]
       split_ifs with h1 h2 h3
       · omega
-      · have hidx : (⟨(i.1 + 4) % 8, h1⟩ : Fin 4) = ⟨i.1 - 4, by omega⟩ :=
+      · have hidx : (⟨(i.val + 4) % 8, h1⟩ : Fin 4) = ⟨i.val - 4, by omega⟩ :=
           Fin.ext (by dsimp; omega)
         rw [hidx]
-      · have hidx : (⟨(i.1 + 4) % 8 - 4, by omega⟩ : Fin 4) = ⟨i.1, h3⟩ :=
+      · have hidx : (⟨(i.val + 4) % 8 - 4, by omega⟩ : Fin 4) = ⟨i.val, h3⟩ :=
           Fin.ext (by dsimp; omega)
         rw [hidx]
       · omega
@@ -1059,13 +1057,16 @@ theorem exists_bdg_dirichlet_minimal_graph {R : ℝ} (hR : 1 ≤ R) :
   let B : Opens E8 := ⟨ball (0 : E8) R, isOpen_ball⟩
   have hBb : Bornology.IsBounded (B : Set E8) := isBounded_ball
   let M : ℝ := R ^ 2 + 1
-  obtain ⟨u₀, hu₀_val, _⟩ := mk_w1p_of_contDiff (D := B) (dirichletBoundary_contDiff R) hBb
+  obtain ⟨u₀, hu₀_val, _⟩ :=
+    W1p.exists_value_gradient_ae_eq_of_contDiffOn_of_isCompact (mu := volume) (Omega := B)
+      (p := 2) isOpen_univ (((dirichletBoundary_contDiff R).of_le (by simp)).contDiffOn)
+      hBb.isCompact_closure subset_closure (Set.subset_univ _)
   obtain ⟨uW, ⟨huW_bdry, huW_min⟩, huW_uniq⟩ :=
     exists_unique_minimizer_truncAreaEnergy M hR_pos (c := (0 : E8)) (R := R) subset_rfl u₀
   have huW_sol : IsTruncAreaWeakSol M uW := by
     refine isTruncAreaWeakSol_of_isMinimizer M hBb fun v ↦ huW_min (uW + v) ?_
     rw [add_sub_eq_sub_add]
-    exact (w1p0Submodule volume B 2).add_mem huW_bdry v.2
+    exact (w1p0Submodule volume B 2).add_mem huW_bdry v.property
   obtain ⟨uSmooth, huSmooth_inf, huSmooth_ae⟩ :=
     exists_contDiffOn_infty_of_isTruncAreaWeakSol huW_sol
   have hbarriers : ∀ y₀ ∈ sphere (0 : E8) R, ∀ x ∈ ball (0 : E8) R,

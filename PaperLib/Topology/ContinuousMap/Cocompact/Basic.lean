@@ -33,6 +33,11 @@ together with contravariant pullbacks on $C_0$:
   `ZeroAtInftyContinuousMap.norm_comp_of_surjective`, `ZeroAtInftyContinuousMap.compCLM`,
   `ZeroAtInftyContinuousMap.compLinearIsometry`, `ZeroAtInftyContinuousMap.opNorm_compCLM_le`,
   `ZeroAtInftyContinuousMap.compNonUnitalStarAlgHom`
+
+## References
+
+* Yongtao Wang, *Tangent measures of self-similar sets satisfying the strong separation
+  condition*, arXiv:2603.16467 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -141,7 +146,7 @@ variable (X Y) in
 `X → Y` when `Y` is Hausdorff and compactly coherent. -/
 def equivProperMap : CocompactMap X Y ≃ {g : X → Y // IsProperMap g} where
   toFun g := ⟨g, g.isProperMap⟩
-  invFun g := g.2.toCocompactMap
+  invFun g := g.property.toCocompactMap
   left_inv g := g.isProperMap_toCocompactMap
   right_inv _ := Subtype.ext rfl
 
@@ -149,7 +154,7 @@ def equivProperMap : CocompactMap X Y ≃ {g : X → Y // IsProperMap g} where
 lemma equivProperMap_def :
     equivProperMap X Y =
       { toFun := fun g ↦ ⟨g, g.isProperMap⟩
-        invFun := fun g ↦ g.2.toCocompactMap
+        invFun := fun g ↦ g.property.toCocompactMap
         left_inv := fun g ↦ g.isProperMap_toCocompactMap
         right_inv := fun _ ↦ Subtype.ext rfl } :=
   rfl
@@ -168,7 +173,7 @@ theorem coe_equivProperMap_apply (g : CocompactMap X Y) :
 /-- Inverse application of `equivProperMap X Y`. -/
 @[simp, grind =]
 theorem equivProperMap_symm_apply (g : {g : X → Y // IsProperMap g}) :
-    (equivProperMap X Y).symm g = g.2.toCocompactMap :=
+    (equivProperMap X Y).symm g = g.property.toCocompactMap :=
   rfl
 
 end ProperEquiv

@@ -46,6 +46,11 @@ relaxing the dominance factor from `1` to `2`:
   `Matrix.IsHalfColDiagDominant.half_card_le_rank`.
 - `Matrix.isHalfRowDiagDominant_fin_two_allOnes`,
   `Matrix.not_isHalfRowDiagDominant_fin_three_allOnes`.
+
+## References
+
+* Beata Deregowska, Barbara Lewandowska, *Projection Constants and Banach-Mazur Distance in
+  Codimension Two*, arXiv:2610.06141 (2026) (source licensed under CC BY 4.0).
 -/
 
 namespace Matrix
@@ -205,30 +210,30 @@ end
 private lemma offDiagRowSum_submatrix_compl_add_range {n K : Type*} [Fintype n] [DecidableEq n]
     [Norm K] {r : ℕ} (A : Matrix n n K) (T : Fin r ↪ n)
     (i : {x : n // x ∉ Set.range T}) :
-    (A.submatrix Subtype.val Subtype.val).offDiagRowSum i + ∑ k : Fin r, ‖A i.1 (T k)‖ =
-      A.offDiagRowSum i.1 := by
+    (A.submatrix Subtype.val Subtype.val).offDiagRowSum i + ∑ k : Fin r, ‖A i.val (T k)‖ =
+      A.offDiagRowSum i.val := by
   classical
-  have hpart := Finset.sum_filter_add_sum_filter_not (Finset.univ.erase i.1)
-    (fun j ↦ j ∈ Set.range T) (fun j ↦ ‖A i.1 j‖)
+  have hpart := Finset.sum_filter_add_sum_filter_not (Finset.univ.erase i.val)
+    (fun j ↦ j ∈ Set.range T) (fun j ↦ ‖A i.val j‖)
   have h1 : (A.submatrix Subtype.val Subtype.val).offDiagRowSum i =
-      ∑ j ∈ (Finset.univ.erase i.1).filter (fun j ↦ ¬ j ∈ Set.range T), ‖A i.1 j‖ := by
+      ∑ j ∈ (Finset.univ.erase i.val).filter (fun j ↦ ¬ j ∈ Set.range T), ‖A i.val j‖ := by
     rw [offDiagRowSum_def]
-    refine Finset.sum_bij (fun j _ ↦ j.1) ?_ (fun _ _ _ _ h ↦ Subtype.ext h) ?_ fun _ _ ↦ rfl
+    refine Finset.sum_bij (fun j _ ↦ j.val) ?_ (fun _ _ _ _ h ↦ Subtype.ext h) ?_ fun _ _ ↦ rfl
     · intro j hj
       exact Finset.mem_filter.mpr
         ⟨Finset.mem_erase.mpr ⟨Subtype.coe_ne_coe.mpr (Finset.mem_erase.mp hj).1,
-          Finset.mem_univ _⟩, j.2⟩
+          Finset.mem_univ _⟩, j.property⟩
     · intro j hj
       obtain ⟨hj_erase, hj_not⟩ := Finset.mem_filter.mp hj
       exact ⟨⟨j, hj_not⟩, Finset.mem_erase.mpr ⟨fun h ↦ (Finset.mem_erase.mp hj_erase).1
         (congrArg Subtype.val h), Finset.mem_univ _⟩, rfl⟩
-  have h2 : ∑ k : Fin r, ‖A i.1 (T k)‖ =
-      ∑ j ∈ (Finset.univ.erase i.1).filter (fun j ↦ j ∈ Set.range T), ‖A i.1 j‖ := by
+  have h2 : ∑ k : Fin r, ‖A i.val (T k)‖ =
+      ∑ j ∈ (Finset.univ.erase i.val).filter (fun j ↦ j ∈ Set.range T), ‖A i.val j‖ := by
     refine Finset.sum_bij (fun k _ ↦ T k) ?_ (fun _ _ _ _ h ↦ T.injective h) ?_ fun _ _ ↦ rfl
     · intro k _
       refine Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr ⟨?_, Finset.mem_univ _⟩, ⟨k, rfl⟩⟩
       intro hTk
-      exact i.2 ⟨k, hTk⟩
+      exact i.property ⟨k, hTk⟩
     · intro j hj
       obtain ⟨_, k, rfl⟩ := Finset.mem_filter.mp hj
       exact ⟨k, Finset.mem_univ k, rfl⟩
@@ -285,12 +290,12 @@ theorem IsHalfRowDiagDominant.card_le_two_mul_rank {n K : Type*} [Fintype n] [De
   let A' : Matrix J' J' K := A.submatrix Subtype.val Subtype.val
   have hA'_dom : A'.IsStrictlyRowDiagDominant :=
     isStrictlyRowDiagDominant_iff.mpr fun i ↦ by
-      have hi_half : A.offDiagRowSum i.1 < 2 * ‖A i.1 i.1‖ :=
-        isHalfRowDiagDominant_iff.mp hA i.1
+      have hi_half : A.offDiagRowSum i.val < 2 * ‖A i.val i.val‖ :=
+        isHalfRowDiagDominant_iff.mp hA i.val
       have hsplit := offDiagRowSum_submatrix_compl_add_range A T i
-      have hdiag := hdiag_le i.1
+      have hdiag := hdiag_le i.val
       change A'.offDiagRowSum i < ‖A' i i‖
-      have hA'ii : A' i i = A i.1 i.1 := rfl
+      have hA'ii : A' i i = A i.val i.val := rfl
       rw [hA'ii]
       linarith
   have hA'_det : A'.det ≠ 0 := hA'_dom.det_ne_zero

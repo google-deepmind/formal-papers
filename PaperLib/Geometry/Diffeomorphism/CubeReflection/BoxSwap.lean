@@ -48,6 +48,11 @@ and path-connectedness infrastructure used in the Goldstein–Hajłasz cube refl
   `EuclideanSpace.exists_measurePreserving_diffeomorph_swap_box_halves`: `C^∞` volume-preserving
   diffeomorphisms fixing the complement of a compact interior subset and swapping two symmetric
   vertical sub-boxes by pure translation.
+
+## References
+
+* Jack M. Buckingham, Ivo Couckuyt, Juergen Branke, *Maximizing Reliability with Bayesian
+  Optimization*, arXiv:2602.02432 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -416,33 +421,34 @@ theorem isPathConnected_sdiff_of_compact_shell {E : Type*} [MetricSpace E]
     have hjoin₁ : JoinedIn (U \ B) z₀ (g s₁) := by
       let p₁ : Path z₀ (g s₁) :=
         { toFun := fun t ↦ g ((t : ℝ) * s₁)
-          continuous_toFun := hg_cont.comp (continuous_subtype_val.mul continuous_const)
+          continuous_toFun := hg_cont.comp (continuous_subtypeVal.mul continuous_const)
           source' := by simp [g]
           target' := by simp }
       refine ⟨p₁, fun t ↦ ?_⟩
       change g ((t : ℝ) * s₁) ∈ U \ B
       have ht_mem : (t : ℝ) * s₁ ∈ Icc (0 : ℝ) 1 :=
-        ⟨mul_nonneg t.2.1 hs₁_nonneg, (mul_le_of_le_one_left hs₁_nonneg t.2.2).trans hs₁_Icc.2⟩
+        ⟨mul_nonneg t.property.1 hs₁_nonneg,
+            (mul_le_of_le_one_left hs₁_nonneg t.property.2).trans hs₁_Icc.2⟩
       refine ⟨hg_mem _ ht_mem, fun hB ↦ ?_⟩
       have hle : t₁ ≤ (t : ℝ) * s₁ := csInf_le hS_bddB ⟨ht_mem, hB⟩
-      have hle2 : (t : ℝ) * s₁ ≤ s₁ := mul_le_of_le_one_left hs₁_nonneg t.2.2
+      have hle2 : (t : ℝ) * s₁ ≤ s₁ := mul_le_of_le_one_left hs₁_nonneg t.property.2
       linarith
     have hjoin₂ : JoinedIn (U \ B) (g s₂) y := by
       let p₂ : Path (g s₂) y :=
         { toFun := fun t ↦ g (s₂ + (t : ℝ) * (1 - s₂))
           continuous_toFun :=
-            hg_cont.comp (continuous_const.add (continuous_subtype_val.mul continuous_const))
+            hg_cont.comp (continuous_const.add (continuous_subtypeVal.mul continuous_const))
           source' := by simp
           target' := by simp [g] }
       refine ⟨p₂, fun t ↦ ?_⟩
       change g (s₂ + (t : ℝ) * (1 - s₂)) ∈ U \ B
       have h1_s₂ : 0 ≤ 1 - s₂ := sub_nonneg.mpr hs₂_le
       have ht_mem : s₂ + (t : ℝ) * (1 - s₂) ∈ Icc (0 : ℝ) 1 :=
-        ⟨by linarith [hs₂_Icc.1, mul_nonneg t.2.1 h1_s₂],
-         by nlinarith [t.2.2, h1_s₂]⟩
+        ⟨by linarith [hs₂_Icc.1, mul_nonneg t.property.1 h1_s₂],
+         by nlinarith [t.property.2, h1_s₂]⟩
       refine ⟨hg_mem _ ht_mem, fun hB ↦ ?_⟩
       have hle : s₂ + (t : ℝ) * (1 - s₂) ≤ t₂ := le_csSup hS_bddA ⟨ht_mem, hB⟩
-      have hge : s₂ ≤ s₂ + (t : ℝ) * (1 - s₂) := by linarith [mul_nonneg t.2.1 h1_s₂]
+      have hge : s₂ ≤ s₂ + (t : ℝ) * (1 - s₂) := by linarith [mul_nonneg t.property.1 h1_s₂]
       linarith
     have hjoin_mid : JoinedIn (U \ B) (g s₁) (g s₂) :=
       (hWB_pc.joinedIn (g s₁) ⟨hs₁_W, hs₁_nB⟩ (g s₂) ⟨hs₂_W, hs₂_nB⟩).mono
@@ -450,8 +456,8 @@ theorem isPathConnected_sdiff_of_compact_shell {E : Type*} [MetricSpace E]
     exact (hjoin₁.trans hjoin_mid).trans hjoin₂
   · push Not at hhit
     exact ⟨γ, fun t ↦ ⟨hγ t, by
-      have := hhit (t : ℝ) t.2
-      rwa [hg_extend_eq (t : ℝ) t.2] at this⟩⟩
+      have := hhit (t : ℝ) t.property
+      rwa [hg_extend_eq (t : ℝ) t.property] at this⟩⟩
 
 private lemma isPathConnected_openBox_sdiff_closedBox {n : ℕ} (hn : 2 ≤ n)
     {a b u v : Fin n → ℝ} (hau : ∀ i, a i < u i) (huv : ∀ i, u i ≤ v i) (hvb : ∀ i, v i < b i) :
@@ -478,7 +484,7 @@ private lemma isPathConnected_openBox_sdiff_closedBox {n : ℕ} (hn : 2 ≤ n)
   let i₀ : Fin n := ⟨0, by omega⟩
   let i₁ : Fin n := ⟨1, by omega⟩
   have hi₀₁ : i₀ ≠ i₁ := fun h ↦ by
-    have hval : i₀.1 = i₁.1 := congrArg Fin.val h
+    have hval : i₀.val = i₁.val := congrArg Fin.val h
     simp [i₀, i₁] at hval
   let p_ll : EuclideanSpace ℝ (Fin n) := WithLp.toLp 2 fun j ↦ (a j + u j) / 2
   let p_lh : EuclideanSpace ℝ (Fin n) :=

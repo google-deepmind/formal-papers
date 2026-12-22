@@ -776,7 +776,7 @@ theorem weighted_multi_le_hardBallMultiPow {d : ℕ} (hd : 1 ≤ d) {N p : ℝ}
         rw [← ennreal_prod_tsum_fin (fun (_ : Fin d) (q : Fin d → ℤ) ↦
             ENNReal.ofReal ((1 + ‖intVec q‖) ^ (-(N * γ)))),
           Finset.prod_const, Finset.card_univ, Fintype.card_fin, ENNReal.ofReal_pow hM2_pos.le]
-        exact pow_le_pow_left' (tsum_intVec_one_add_norm_rpow_le hNγ) d
+        exact pow_le_pow_left (tsum_intVec_one_add_norm_rpow_le hNγ) d
       calc ∫⁻ y, (∑' Q, W Q * P y Q) ^ γ
           ≤ ∫⁻ y, ∑' Q, (W Q * P y Q) ^ γ :=
             lintegral_mono fun y ↦ ennreal_tsum_rpow_le_tsum_rpow hγ hγ1 _
@@ -799,7 +799,7 @@ theorem weighted_multi_le_hardBallMultiPow {d : ℕ} (hd : 1 ≤ d) {N p : ℝ}
         rw [← ennreal_prod_tsum_fin (fun (_ : Fin d) (q : Fin d → ℤ) ↦
             ENNReal.ofReal ((1 + ‖intVec q‖) ^ (-N))),
           Finset.prod_const, Finset.card_univ, Fintype.card_fin, ENNReal.ofReal_pow hM1_pos.le]
-        exact pow_le_pow_left' (tsum_intVec_one_add_norm_rpow_le hN) d
+        exact pow_le_pow_left (tsum_intVec_one_add_norm_rpow_le hN) d
       calc ∫⁻ y, (∑' Q, W Q * P y Q) ^ γ
           ≤ ∫⁻ y, (∑' Q, W Q) ^ (γ - 1) * ∑' Q, W Q * P y Q ^ γ :=
             lintegral_mono fun y ↦ ennreal_tsum_mul_rpow_le hγ1 W (P y)

@@ -82,6 +82,8 @@ Noetherian, finite-generation, or weak proregularity hypotheses) under standard 
   DOI `10.1007/s10468-012-9385-8`.
 * D. Ssevviiri, *Applications of reduced and coreduced modules I*, *Int. Electron. J. Algebra*
   **34** (2023), 1–16, DOI `10.24330/ieja.1299587`.
+* Sholastica Luambano, David Ssevviiri, *Locally prime modules*, arXiv:2602.18804 (2026) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -762,7 +764,7 @@ theorem adicCompletionCoreducedAdjunctionPowerTorsionReduced_unit_app_hom_hom (I
 /-- Pointwise formula for the unit of `adicCompletionCoreducedAdjunctionPowerTorsionReduced`. -/
 theorem coe_adicCompletionCoreducedAdjunctionPowerTorsionReduced_unit_app_apply (I : Ideal R)
     (M : (Module.idealCoreducedObjProp.{u, u} I).FullSubcategory) (m : M.obj) :
-    ((I.adicCompletionCoreducedAdjunctionPowerTorsionReduced.unit.app M).hom m).1 =
+    ((I.adicCompletionCoreducedAdjunctionPowerTorsionReduced.unit.app M).hom m).val =
       AdicCompletion.of I M.obj m :=
   congrArg Subtype.val <| LinearMap.congr_fun
     (I.adicCompletionCoreducedAdjunctionPowerTorsionReduced_unit_app_hom_hom M) m

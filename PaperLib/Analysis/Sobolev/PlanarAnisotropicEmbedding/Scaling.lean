@@ -54,6 +54,12 @@ on `E₂ := EuclideanSpace ℝ (Fin 2)` (cf. Willem, *Minimax Theorems*, Chapter
   `PlanarKP.homoNormSq_pos_of_ne_zero`, `PlanarKP.tendsto_homoNormSq_kpScale_atTop`,
   `PlanarKP.tendsto_homoNormSq_kpScale_atBot`
 * `PlanarKP.kp_gagliardo_nirenberg`, `PlanarKP.kp_gagliardo_nirenberg_witness`
+
+## References
+
+* Claudianor O. Alves, Rui Ding, Chao Ji, *Existence and multiplicity of normalized solutions
+  for the generalized Kadomtsev-Petviashvili equation in $\mathbb{R}^2$*, arXiv:2506.04967
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -333,7 +339,7 @@ theorem map_volume_kpDilateEquiv (t : ℝ) :
 
 private lemma qmp_kpDilateEquiv (t : ℝ) :
     QuasiMeasurePreserving (kpDilateEquiv t) (volume : Measure E₂) volume :=
-  QuasiMeasurePreserving.of_map_le_smul (kpDilateEquiv t).continuous.measurable
+  QuasiMeasurePreserving.of_map_le_smul (kpDilateEquiv t).continuous.aemeasurable
     (map_volume_kpDilateEquiv t).le
 
 /-- Vector-valued Bochner integral change of variables under `kpDilateEquiv t`. -/
@@ -380,15 +386,9 @@ theorem integrable_comp_kpDilateEquiv_iff {F : Type*} [NormedAddCommGroup F]
 theorem memLp_comp_kpDilateEquiv_iff {F : Type*} [NormedAddCommGroup F]
     (f : E₂ → F) (t : ℝ) (p : ℝ≥0∞) :
     MemLp (fun z ↦ f (kpDilateEquiv t z)) p (volume : Measure E₂) ↔
-      MemLp f p (volume : Measure E₂) := by
-  rw [memLp_iff, memLp_iff, eLpNorm_comp_kpDilateEquiv, ENNReal.mul_lt_top_iff]
-  constructor
-  · rintro (⟨_, h⟩ | h0 | h0)
-    · exact h
-    · exact absurd h0 (ENNReal.ofReal_pos.mpr (Real.exp_pos _)).ne'
-    · exact h0 ▸ ENNReal.zero_lt_top
-  · intro h
-    exact .inl ⟨ENNReal.ofReal_lt_top, h⟩
+      MemLp f p (volume : Measure E₂) :=
+  ⟨fun h ↦ by simpa [← kpDilateEquiv_add] using h.comp_continuousLinearEquiv (kpDilateEquiv (-t)),
+   fun h ↦ h.comp_continuousLinearEquiv (kpDilateEquiv t)⟩
 
 private lemma norm_kpDilateEquiv_le (t : ℝ) (z : E₂) :
     ‖kpDilateEquiv t z‖ ≤ max (Real.exp (2 / 3 * t)) (Real.exp (4 / 3 * t)) * ‖z‖ := by
@@ -458,7 +458,7 @@ private lemma kpScaleFiber_norm_le (t : ℝ) (v : F₃) :
 
 private def kpDilateLpCLM (t : ℝ) :
     Lp F₃ 2 (volume : Measure E₂) →L[ℝ] Lp F₃ 2 (volume : Measure E₂) :=
-  Lp.compOfMapLeSmul ℝ (kpDilateEquiv t).continuous.measurable ENNReal.ofReal_ne_top
+  Lp.compOfMapLeSmul ℝ (kpDilateEquiv t).continuous.aemeasurable ENNReal.ofReal_ne_top
     (map_volume_kpDilateEquiv t).le
 
 private def kpScaleLpCLM (t : ℝ) :
@@ -468,8 +468,8 @@ private def kpScaleLpCLM (t : ℝ) :
 private lemma kpScaleLpCLM_coeFn (t : ℝ) (f : Lp F₃ 2 (volume : Measure E₂)) :
     (kpScaleLpCLM t f : E₂ → F₃) =ᵐ[volume] fun z ↦ kpScaleFiber t (f (kpDilateEquiv t z)) := by
   filter_upwards [(kpScaleFiber t : F₃ →L[ℝ] F₃).coeFn_compLp (kpDilateLpCLM t f),
-    Lp.coeFn_compOfMapLeSmul (𝕜 := ℝ) (kpDilateEquiv t).continuous.measurable ENNReal.ofReal_ne_top
-      (map_volume_kpDilateEquiv t).le f] with z h1 h2
+    Lp.coeFn_compOfMapLeSmul (𝕜 := ℝ) (kpDilateEquiv t).continuous.aemeasurable
+      ENNReal.ofReal_ne_top (map_volume_kpDilateEquiv t).le f] with z h1 h2
   change ((kpScaleFiber t : F₃ →L[ℝ] F₃).compLp (kpDilateLpCLM t f) : E₂ → F₃) z = _
   rw [h1]
   simp only [kpDilateLpCLM, Function.comp_apply] at h2 ⊢
@@ -489,8 +489,9 @@ private lemma kpScaleLpCLM_comp_neg (t : ℝ) (f : Lp F₃ 2 (volume : Measure E
 
 private def kpScaleLpCLE (t : ℝ) :
     Lp F₃ 2 (volume : Measure E₂) ≃L[ℝ] Lp F₃ 2 (volume : Measure E₂) :=
-  ContinuousLinearEquiv.equivOfInverse (kpScaleLpCLM t) (kpScaleLpCLM (-t))
-    (kpScaleLpCLM_comp_neg t) (fun f ↦ by simpa [neg_neg] using kpScaleLpCLM_comp_neg (-t) f)
+  ContinuousLinearEquiv.ofContinuousLinearMap (kpScaleLpCLM t) (kpScaleLpCLM (-t))
+    (ContinuousLinearMap.ext fun f ↦ by simpa [neg_neg] using kpScaleLpCLM_comp_neg (-t) f)
+    (ContinuousLinearMap.ext (kpScaleLpCLM_comp_neg t))
 
 private lemma fderiv_const_mul_comp_kpDilateEquiv {h : E₂ → ℝ} (hd : Differentiable ℝ h)
     (c t : ℝ) (z v : E₂) :
@@ -578,7 +579,7 @@ private lemma continuous_toLp : Continuous (fun v : PlanarKPEnergy ↦ v.toLp) :
       fun v ↦ (toClosedSubmoduleEquiv v : Lp F₃ 2 (volume : Measure E₂)) :=
     funext fun v ↦ (toClosedSubmoduleEquiv_apply v).symm
   rw [heq]
-  exact (continuous_subtype_val (p := (· ∈ kpGeneratorSubmodule))).comp
+  exact (continuous_subtypeVal (p := (· ∈ kpGeneratorSubmodule))).comp
     toClosedSubmoduleEquiv.continuous
 
 private lemma kpScaleLpCLE_mem (t : ℝ) (u : PlanarKPEnergy) :
@@ -587,7 +588,7 @@ private lemma kpScaleLpCLE_mem (t : ℝ) (u : PlanarKPEnergy) :
   have hclosed : IsClosed S :=
     kpGeneratorSubmodule.isClosed.preimage ((kpScaleLpCLE t).continuous.comp continuous_toLp)
   have hsub : Set.range (fun g : {g : E₂ → ℝ // ContDiff ℝ (⊤ : ℕ∞) g ∧ HasCompactSupport g} ↦
-      ofCompactSupport g.2.1 g.2.2) ⊆ S := by
+      ofCompactSupport g.property.1 g.property.2) ⊆ S := by
     rintro _ ⟨⟨g, hg, hc⟩, rfl⟩
     change kpScaleLpCLE t (ofCompactSupport hg hc).toLp ∈ kpGeneratorSubmodule
     rw [kpScaleLpCLE_ofCompactSupport t hg hc]
@@ -808,7 +809,7 @@ theorem norm_kpScale_antiderivDy (u : PlanarKPEnergy) (t : ℝ) :
 theorem homoNormSq_kpScale (u : PlanarKPEnergy) (t : ℝ) :
     homoNormSq (kpScale u t) = Real.exp (4 / 3 * t) * homoNormSq u := by
   rw [homoNormSq_def, homoNormSq_def, norm_kpScale_dx, norm_kpScale_antiderivDy, mul_pow, mul_pow,
-    ← Real.exp_nat_mul]
+    ← Real.exp_natCast_mul]
   rw [show (2 : ℕ) * (2 / 3 * t) = 4 / 3 * t by push_cast; ring]
   ring
 
@@ -829,7 +830,7 @@ theorem norm_kpScale_le (u : PlanarKPEnergy) (t : ℝ) :
   have h2 : Real.exp (4 / 3 * t) ≤ (max 1 (Real.exp (2 / 3 * t))) ^ 2 := by
     have hle := le_max_right (1 : ℝ) (Real.exp (2 / 3 * t))
     have hexp : Real.exp (4 / 3 * t) = (Real.exp (2 / 3 * t)) ^ 2 := by
-      rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+      rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
     rw [hexp]; exact sq_le_sq' (by linarith [Real.exp_pos (2 / 3 * t)]) hle
   calc ‖u.val‖ ^ 2 + Real.exp (4 / 3 * t) * homoNormSq u
       ≤ (max 1 (Real.exp (2 / 3 * t))) ^ 2 * ‖u.val‖ ^ 2 +
@@ -1199,7 +1200,7 @@ theorem exists_norm_lpSix_le_homoNorm :
       congr 1
       have hsqrt_pos : Real.exp (2 / 3 * t) = Real.sqrt (Real.exp (4 / 3 * t)) :=
         ((Real.sqrt_eq_iff_eq_sq (Real.exp_pos _).le (Real.exp_pos _).le).mpr (by
-          rw [← Real.exp_nat_mul]; congr 1; push_cast; ring)).symm
+          rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring)).symm
       rw [← Real.sqrt_sq (norm_nonneg (kpScale u t)), hsqrt_pos,
         ← Real.sqrt_div (sq_nonneg _), norm_sq_kpScale, add_div,
         mul_div_cancel_left₀ _ (Real.exp_pos _).ne', div_eq_mul_inv, ← Real.exp_neg,

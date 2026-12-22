@@ -145,13 +145,13 @@ theorem topologicalSpread_eq_zero_iff (X : Type u) [TopologicalSpace X] :
 /-- A subspace $S$ of a topological space $Z$ carries the discrete topology if and only if every
 point $x \in S$ admits an open neighborhood $U$ in $Z$ satisfying $U \cap S \subseteq \{x\}$. -/
 theorem discreteTopology_subtype_iff_exists_isOpen {Z : Type*} [TopologicalSpace Z] {S : Set Z} :
-    DiscreteTopology ↥S ↔ ∀ x : ↥S, ∃ U : Set Z, IsOpen U ∧ x.1 ∈ U ∧ U ∩ S ⊆ {x.1} := by
+    DiscreteTopology ↥S ↔ ∀ x : ↥S, ∃ U : Set Z, IsOpen U ∧ x.val ∈ U ∧ U ∩ S ⊆ {x.val} := by
   rw [discreteTopology_iff_isOpen_singleton]
   refine forall_congr' fun x ↦ ?_
   rw [isOpen_induced_iff]
   constructor
   · rintro ⟨U, hUo, hUeq⟩
-    have hxU : x.1 ∈ U := by
+    have hxU : x.val ∈ U := by
       have hx : x ∈ (Subtype.val ⁻¹' U : Set ↥S) := hUeq ▸ Set.mem_singleton x
       exact hx
     refine ⟨U, hUo, hxU, fun y ⟨hyU, hyS⟩ ↦ ?_⟩
@@ -159,7 +159,7 @@ theorem discreteTopology_subtype_iff_exists_isOpen {Z : Type*} [TopologicalSpace
     exact congrArg Subtype.val (Set.mem_singleton_iff.mp hy)
   · rintro ⟨U, hUo, hxU, hUS⟩
     refine ⟨U, hUo, Set.Subset.antisymm (fun y hyU ↦ ?_) ?_⟩
-    · exact Subtype.ext (Set.mem_singleton_iff.mp (hUS ⟨hyU, y.2⟩))
+    · exact Subtype.ext (Set.mem_singleton_iff.mp (hUS ⟨hyU, y.property⟩))
     · rintro y hy
       rw [Set.mem_singleton_iff] at hy
       exact hy ▸ hxU
@@ -179,9 +179,9 @@ theorem topologicalSpread_le {X Y : Type u} [TopologicalSpace X] [TopologicalSpa
     TopologicalSpace.topologicalSpread X ≤ TopologicalSpace.topologicalSpread Y := by
   rw [TopologicalSpace.topologicalSpread_le_iff]
   intro S hS
-  have hemb : _root_.Topology.IsEmbedding (fun x : ↥S ↦ f x.1) :=
+  have hemb : _root_.Topology.IsEmbedding (fun x : ↥S ↦ f x.val) :=
     hf.comp _root_.Topology.IsEmbedding.subtypeVal
-  have hrange : Set.range (fun x : ↥S ↦ f x.1) = f '' S := by ext y; simp
+  have hrange : Set.range (fun x : ↥S ↦ f x.val) = f '' S := by ext y; simp
   let hhomeo : ↥S ≃ₜ ↥(f '' S) := hemb.toHomeomorph.trans (Homeomorph.setCongr hrange)
   have hdisc : DiscreteTopology ↥(f '' S) := hhomeo.discreteTopology_iff.mp hS
   rw [Cardinal.mk_congr hhomeo.toEquiv]
@@ -225,20 +225,22 @@ theorem cellularity_le_topologicalSpread (X : Type u) [TopologicalSpace X] :
   rw [_root_.TopologicalSpace.cellularity_def X]
   refine csSup_le (_root_.TopologicalSpace.nonempty_cellularity_set X) ?_
   rintro κ ⟨C, hC, rfl⟩
-  choose f hf using fun U : ↥C ↦ hC.nonempty U.2
+  choose f hf using fun U : ↥C ↦ hC.nonempty U.property
   have hfinj : Function.Injective f := fun U₁ U₂ heq ↦ by
     by_contra hne
     exact Set.disjoint_left.mp
-      (hC.pairwiseDisjoint U₁.2 U₂.2 (Subtype.coe_ne_coe.mpr hne)) (hf U₁) (heq ▸ hf U₂)
+      (hC.pairwiseDisjoint U₁.property U₂.property (Subtype.coe_ne_coe.mpr hne)) (hf U₁)
+          (heq ▸ hf U₂)
   have hdisc : DiscreteTopology ↥(Set.range f) := by
     rw [discreteTopology_subtype_iff_exists_isOpen]
     rintro ⟨x, U, rfl⟩
-    refine ⟨U.1, hC.isOpen U.2, hf U, ?_⟩
+    refine ⟨U.val, hC.isOpen U.property, hf U, ?_⟩
     rintro y ⟨hyU, V, rfl⟩
     by_cases hUV : V = U
     · subst hUV; rfl
     · exact False.elim (Set.disjoint_left.mp
-        (hC.pairwiseDisjoint U.2 V.2 (Subtype.coe_ne_coe.mpr (Ne.symm hUV))) hyU (hf V))
+        (hC.pairwiseDisjoint U.property V.property (Subtype.coe_ne_coe.mpr (Ne.symm hUV))) hyU
+            (hf V))
   rw [← Cardinal.mk_range_eq f hfinj]
   exact card_le_topologicalSpread_of_discreteTopology hdisc
 
@@ -296,7 +298,7 @@ private lemma exists_injective_discreteTopology_range_of_surjective {X κ : Type
     rintro ⟨x, i, rfl⟩
     let U : Set X := {y : X | (1 / 2 : ℝ) < ((φ y i) : ℝ)}
     have hUo : IsOpen U :=
-      isOpen_lt continuous_const (continuous_subtype_val.comp ((continuous_apply i).comp hcont))
+      isOpen_lt continuous_const (continuous_subtypeVal.comp ((continuous_apply i).comp hcont))
     have hgiU : g i ∈ U := by
       simp only [U, Set.mem_ofPred_eq, hg i, e, ↓reduceIte, z1]
       norm_num

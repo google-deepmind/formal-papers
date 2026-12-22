@@ -40,6 +40,11 @@ $\mathbb{Z}/4\mathbb{Z}$ and $(\mathbb{Z}/2\mathbb{Z})^2$.
 - **Concrete witnesses**:
   - `Group.osStronglyDominates_zmod_four_prod_zmod_two`,
     `Group.not_osDominates_prod_zmod_two_zmod_four`.
+
+## References
+
+* Mihai-Silviu Lazorec, *On the strong domination relation of order sequences for some group
+  extensions*, arXiv:2610.24950 (2026) (source licensed under CC BY 4.0).
 -/
 
 private lemma list_forall₂_iff_getElem {α β : Type*} {r : α → β → Prop}
@@ -109,8 +114,9 @@ public theorem count_orderSequence (d : ℕ) :
     rw [← Finset.filter_val]
     exact congrArg Finset.card (Finset.filter_congr fun g _ ↦ eq_comm)
   rw [hfilt, ← Fintype.card_coe, ← Nat.card_eq_fintype_card, Monoid.orderType_def]
-  exact Nat.card_congr ⟨fun x ↦ ⟨x.1, (Finset.mem_filter.mp x.2).2⟩,
-    fun x ↦ ⟨x.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2⟩⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  exact Nat.card_congr ⟨fun x ↦ ⟨x.val, (Finset.mem_filter.mp x.property).2⟩,
+    fun x ↦ ⟨x.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.property⟩⟩, fun _ ↦ rfl, fun _ ↦
+        rfl⟩
 
 /-- Two finite groups have the same order sequence if and only if they have the same order type
 function. -/
@@ -319,7 +325,7 @@ public theorem not_osStronglyDominates_of_orderMultipleCount_lt {G H : Type*} [G
   classical
   rintro ⟨f, hf⟩
   let φ : {x : G // ¬ d ∣ orderOf x} → {y : H // ¬ d ∣ orderOf y} :=
-    fun x ↦ ⟨f x.1, fun hdvd ↦ x.2 (hdvd.trans (hf x.1))⟩
+    fun x ↦ ⟨f x.val, fun hdvd ↦ x.property (hdvd.trans (hf x.val))⟩
   have hφ_inj : Function.Injective φ := fun x₁ x₂ h ↦
     Subtype.ext (f.injective (congrArg Subtype.val h))
   have hle_not : Nat.card {x : G // ¬ d ∣ orderOf x} ≤ Nat.card {y : H // ¬ d ∣ orderOf y} := by

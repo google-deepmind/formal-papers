@@ -43,6 +43,11 @@ subset `T ⊆ C` and received word `y : ι → α` satisfy
   `InformationTheory.exists_isListDecodable_not_isAverageRadiusListDecodable_one`,
   `InformationTheory.exists_isListDecodable_not_isAverageRadiusListDecodable_two`: binary length-3
   examples and strict separation from ordinary list-decodability.
+
+## References
+
+* Yeyuan Chen, Zihan Zhang, *Explicit Folded Reed-Solomon and Multiplicity Codes Achieve Relaxed
+  Generalized Singleton Bounds*, arXiv:2408.15925 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

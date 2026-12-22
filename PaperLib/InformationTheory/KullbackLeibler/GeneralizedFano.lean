@@ -64,6 +64,9 @@ proved unconditionally under standard Lean axioms:
   doi:10.1007/b13794.
 * T. M. Cover and J. A. Thomas, *Elements of Information Theory* (2006), 2nd ed.,
   Wiley-Interscience, Hoboken, NJ, doi:10.1002/047174882x, ISBN 978-0-471-24195-9.
+* Luca Corinzia, Paolo Penna, Wojciech Szpankowski, Joachim M. Buhmann, *Statistical and
+  computational thresholds for the planted $k$-densest sub-hypergraph problem*, arXiv:2011.11500
+  (2020) (source licensed under CC BY 4.0).
 
 ## Tags
 

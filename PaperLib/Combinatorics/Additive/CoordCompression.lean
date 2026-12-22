@@ -80,6 +80,11 @@ discrete additive-combinatorics framework of Kleitman, Bollobás–Leader, and G
   `Finset.exists_natFinset_add_of_isDownSet`: iterated compression and `ℕ`-down-set bridge.
 * `Finset.fullCoordCompress_int2_witness`, `Finset.fullCoordCompress_boolCube_int2_witness`,
   `Finset.fullCoordCompress_real2_witness`: concrete non-vacuity and sharpness witnesses.
+
+## References
+
+* Jeck Lim, Akshat Mudgal, Cosmin Pohoata, Xuancheng Shao, *On exponential Freiman dimension*,
+  arXiv:2512.14403 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -218,19 +223,19 @@ private lemma finite_support_of_isDownSet {ι R : Type*} [DecidableEq ι] [AddMo
     {A : Finset (ι → R)} (hA : IsDownSet A) {x : ι → R} (hx : x ∈ A) :
     {i : ι | x i ≠ 0}.Finite := by
   have hinj : Function.Injective fun i : {i : ι // x i ≠ 0} ↦
-      (⟨Function.update x i.1 (0 : R), by
-        obtain ⟨n, _, hdown⟩ := (isDownSet_iff.mp hA i.1) x hx
+      (⟨Function.update x i.val (0 : R), by
+        obtain ⟨n, _, hdown⟩ := (isDownSet_iff.mp hA i.val) x hx
         simpa using hdown 0 (Nat.zero_le n)⟩ : {y : ι → R // y ∈ A}) := by
     intro i₁ i₂ hEq
     by_contra hne
-    have hne' : i₁.1 ≠ i₂.1 := fun h ↦ hne (Subtype.ext h)
-    have hval := congr_fun (congr_arg Subtype.val hEq) i₁.1
+    have hne' : i₁.val ≠ i₂.val := fun h ↦ hne (Subtype.ext h)
+    have hval := congr_fun (congr_arg Subtype.val hEq) i₁.val
     dsimp only at hval
-    have hlhs : Function.update x i₁.1 (0 : R) i₁.1 = 0 := Function.update_self _ _ _
-    have hrhs : Function.update x i₂.1 (0 : R) i₁.1 = x i₁.1 :=
+    have hlhs : Function.update x i₁.val (0 : R) i₁.val = 0 := Function.update_self _ _ _
+    have hrhs : Function.update x i₂.val (0 : R) i₁.val = x i₁.val :=
       Function.update_of_ne hne' (0 : R) x
     rw [hlhs, hrhs] at hval
-    exact i₁.2 hval.symm
+    exact i₁.property hval.symm
   exact Finite.of_injective _ hinj
 
 /-- A finite set `A ⊆ ι → R` is a down-set if and only if every element of `A` takes values in
@@ -907,7 +912,7 @@ theorem exists_natFinset_of_isDownSet {ι R : Type*} [Fintype ι] [DecidableEq �
   classical
   have hchar := isDownSet_iff_exists_nat_and_le.mp hA
   let A' : Finset (ι → ℕ) :=
-    A.attach.image fun x ↦ Classical.choose (hchar.1 x.1 x.2)
+    A.attach.image fun x ↦ Classical.choose (hchar.1 x.val x.property)
   have himg : A = A'.image (fun u i ↦ (u i : R)) := by
     ext z
     simp only [mem_image, mem_attach, true_and, Subtype.exists, A']

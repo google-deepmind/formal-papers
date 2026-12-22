@@ -4,7 +4,9 @@ public import PaperLib.Analysis.InnerProductSpace.BlockOperator
 public import Mathlib.LinearAlgebra.Eigenspace.ContinuousLinearMap
 public import TauCeti.Analysis.InnerProductSpace.HilbertSum
 public import TauCeti.Analysis.InnerProductSpace.InvariantSubspace
+public import TauCeti.Analysis.Normed.Operator.Restrict
 
+import TauCeti.Analysis.InnerProductSpace.Projection.Completeness
 import TauCeti.Analysis.InnerProductSpace.Spectral.CompactNormal
 import TauCeti.Analysis.Normed.Operator.Compact.Eigenspace
 import TauCeti.Analysis.Normed.Operator.Compact.Orthonormal
@@ -49,6 +51,12 @@ nonzero-eigenspace Hilbert-sum decomposition.
 * `ContinuousLinearMap.exists_orthogonalSumThreeEquiv_blockOp3_witness`,
   `ContinuousLinearMap.exists_hilbertSumEquiv_l2_witness`: concrete non-vacuity witnesses on
   `EuclideanSpace ℂ (Fin 3)` and `lp (fun _ : ℕ ↦ ℂ) 2`.
+
+## References
+
+* G. Ramesh, Shanola S. Sequeira, *Representation and normality of Hyponormal operators in the
+  closure of $\mathcal{AN}$-operators*, arXiv:2208.06574 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -68,7 +76,7 @@ theorem orthogonalDecomposition_apply_of_mem (M : Submodule 𝕜 H) [M.HasOrthog
     (u : M) : M.orthogonalDecomposition (u : H) = WithLp.toLp 2 (u, 0) := by
   apply WithLp.ofLp_injective 2; ext
   · simp
-  · simp [starProjection_orthogonal_apply_eq_zero u.2]
+  · simp [starProjection_orthogonal_apply_eq_zero u.property]
 
 /-- Elements of `Mᗮ` map under `M.orthogonalDecomposition` to `(0, v)`. -/
 @[grind =]
@@ -76,7 +84,7 @@ theorem orthogonalDecomposition_apply_of_mem_orthogonal (M : Submodule 𝕜 H)
     [M.HasOrthogonalProjection] (v : Mᗮ) :
     M.orthogonalDecomposition (v : H) = WithLp.toLp 2 (0, v) := by
   apply WithLp.ofLp_injective 2; ext
-  · simp [orthogonalProjectionOnto_apply_of_mem_orthogonal v.2]
+  · simp [orthogonalProjectionOnto_apply_of_mem_orthogonal v.property]
   · simp
 
 end BinaryOrthogonalSum
@@ -91,8 +99,7 @@ variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpac
 /-- The operator norm of the restriction of `T` to an invariant submodule is at most `‖T‖`. -/
 theorem norm_restrict_le {M : Submodule 𝕜 H} (T : H →L[𝕜] H) (hT : ∀ x ∈ M, T x ∈ M) :
     ‖T.restrict hT‖ ≤ ‖T‖ :=
-  opNorm_le_bound _ (norm_nonneg T) fun x ↦ by
-    simpa only [← Submodule.norm_coe, coe_restrict_apply] using T.le_opNorm (x : H)
+  T.opNorm_restrict_le hT
 
 end NormRestrict
 
@@ -174,7 +181,7 @@ theorem subspaceBlock21_eq_zero_iff :
     rwa [Submodule.orthogonalProjectionOnto_eq_zero_iff, Submodule.orthogonal_orthogonal] at h0
   · ext u
     rw [subspaceBlock21_apply, zero_apply,
-      Submodule.orthogonalProjectionOnto_orthogonal_apply_eq_zero (h u u.2)]
+      Submodule.orthogonalProjectionOnto_orthogonal_apply_eq_zero (h u u.property)]
 
 /-- The upper-right block `T.subspaceBlock12 M` vanishes if and only if `Mᗮ` is `T`-invariant. -/
 theorem subspaceBlock12_eq_zero_iff :
@@ -183,17 +190,17 @@ theorem subspaceBlock12_eq_zero_iff :
   · simpa using DFunLike.congr_fun h ⟨x, hx⟩
   · ext v
     rw [subspaceBlock12_apply, zero_apply,
-      Submodule.orthogonalProjectionOnto_apply_of_mem_orthogonal (h v v.2)]
+      Submodule.orthogonalProjectionOnto_apply_of_mem_orthogonal (h v v.property)]
 
 /-- When `M` is `T`-invariant, the `(1, 1)` subspace block equals `T.restrict hM`. -/
 theorem subspaceBlock11_eq_restrict_of_mapsTo (hM : ∀ x ∈ M, T x ∈ M) :
     T.subspaceBlock11 M = T.restrict hM := by
-  ext u; simp [Submodule.starProjection_eq_self_iff.mpr (hM u u.2)]
+  ext u; simp [Submodule.starProjection_eq_self_iff.mpr (hM u u.property)]
 
 /-- When `Mᗮ` is `T`-invariant, the `(2, 2)` subspace block equals `T.restrict hM`. -/
 theorem subspaceBlock22_eq_restrict_of_mapsTo (hM : ∀ x ∈ Mᗮ, T x ∈ Mᗮ) :
     T.subspaceBlock22 M = T.restrict hM := by
-  ext v; simp [Submodule.starProjection_eq_self_iff.mpr (hM v v.2)]
+  ext v; simp [Submodule.starProjection_eq_self_iff.mpr (hM v v.property)]
 
 /-- A complete subspace `M` reduces `T` if and only if both off-diagonal subspace blocks
 `T.subspaceBlock12 M` and `T.subspaceBlock21 M` vanish. -/
@@ -234,62 +241,36 @@ namespace Submodule
 section OrthogonalSup
 variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
 
-private lemma sub_add_starProjection_mem_orthogonal {M N : Submodule 𝕜 H}
-    [M.HasOrthogonalProjection] [N.HasOrthogonalProjection] (hMN : M.IsOrtho N) (x : H) :
-    x - (M.starProjection x + N.starProjection x) ∈ (M ⊔ N)ᗮ := by
-  rw [Submodule.mem_orthogonal]
-  intro w hw
-  obtain ⟨u, hu, v, hv, rfl⟩ := Submodule.mem_sup.mp hw
-  have h1 : ⟪u, x - M.starProjection x⟫_𝕜 = 0 := by
-    rw [inner_eq_zero_symm]; exact M.starProjection_inner_eq_zero x u hu
-  have h2 : ⟪v, x - N.starProjection x⟫_𝕜 = 0 := by
-    rw [inner_eq_zero_symm]; exact N.starProjection_inner_eq_zero x v hv
-  have h3 : ⟪u, N.starProjection x⟫_𝕜 = 0 := hMN.inner_eq hu (N.starProjection_apply_mem x)
-  have h4 : ⟪v, M.starProjection x⟫_𝕜 = 0 := hMN.symm.inner_eq hv (M.starProjection_apply_mem x)
-  have hdecomp : x - (M.starProjection x + N.starProjection x) =
-      (x - M.starProjection x) - N.starProjection x := by abel
-  have hdecomp' : x - (M.starProjection x + N.starProjection x) =
-      (x - N.starProjection x) - M.starProjection x := by abel
-  rw [inner_add_left, hdecomp, inner_sub_right, h1, h3, sub_zero, zero_add,
-    ← hdecomp, hdecomp', inner_sub_right, h2, h4, sub_zero]
-
 /-- If `M` and `N` are pairwise orthogonal submodules admitting orthogonal projections, then
 `M ⊔ N` admits an orthogonal projection. -/
 theorem hasOrthogonalProjection_sup_of_isOrtho {M N : Submodule 𝕜 H}
     [M.HasOrthogonalProjection] [N.HasOrthogonalProjection] (hMN : M.IsOrtho N) :
     (M ⊔ N).HasOrthogonalProjection :=
-  ⟨fun x ↦ ⟨M.starProjection x + N.starProjection x,
-    Submodule.add_mem_sup (M.starProjection_apply_mem x) (N.starProjection_apply_mem x),
-    sub_add_starProjection_mem_orthogonal hMN x⟩⟩
+  hMN.hasOrthogonalProjection_sup
 
 /-- If `M` and `N` are closed pairwise orthogonal submodules of a Hilbert space, then `M ⊔ N` is
 closed. -/
 theorem isClosed_sup_of_isOrtho [CompleteSpace H] {M N : Submodule 𝕜 H}
     (hM : IsClosed (M : Set H)) (hN : IsClosed (N : Set H)) (hMN : M.IsOrtho N) :
     IsClosed ((M ⊔ N : Submodule 𝕜 H) : Set H) := by
-  have : CompleteSpace M := hM.completeSpace_coe
-  have : CompleteSpace N := hN.completeSpace_coe
-  have : (M ⊔ N).HasOrthogonalProjection := hasOrthogonalProjection_sup_of_isOrtho hMN
-  rw [← Submodule.orthogonal_orthogonal (K := M ⊔ N)]
-  exact (M ⊔ N)ᗮ.isClosed_orthogonal
+  have : M.HasOrthogonalProjection := Submodule.hasOrthogonalProjection_iff_isClosed.mpr hM
+  have : N.HasOrthogonalProjection := Submodule.hasOrthogonalProjection_iff_isClosed.mpr hN
+  exact hMN.isClosed_sup
 
 /-- If `M` and `N` are complete pairwise orthogonal submodules, then `M ⊔ N` is complete. -/
 theorem completeSpace_sup_of_isOrtho [CompleteSpace H] {M N : Submodule 𝕜 H}
     [CompleteSpace M] [CompleteSpace N] (hMN : M.IsOrtho N) :
-    CompleteSpace ↥(M ⊔ N) :=
-  (isClosed_sup_of_isOrtho (completeSpace_coe_iff_isComplete.mp ‹CompleteSpace M›).isClosed
-    (completeSpace_coe_iff_isComplete.mp ‹CompleteSpace N›).isClosed hMN).completeSpace_coe
+    CompleteSpace ↥(M ⊔ N) := by
+  have : (M ⊔ N).HasOrthogonalProjection := hMN.hasOrthogonalProjection_sup
+  exact Submodule.completeSpace_coe_of_hasOrthogonalProjection (M ⊔ N)
 
 /-- The orthogonal projection onto the supremum of two orthogonal subspaces is the sum of their
 individual orthogonal projections. -/
 theorem starProjection_sup_of_isOrtho {M N : Submodule 𝕜 H}
     [M.HasOrthogonalProjection] [N.HasOrthogonalProjection] [(M ⊔ N).HasOrthogonalProjection]
     (hMN : M.IsOrtho N) :
-    (M ⊔ N).starProjection = M.starProjection + N.starProjection := by
-  ext x
-  exact Submodule.eq_starProjection_of_mem_orthogonal
-    (Submodule.add_mem_sup (M.starProjection_apply_mem x) (N.starProjection_apply_mem x))
-    (sub_add_starProjection_mem_orthogonal hMN x)
+    (M ⊔ N).starProjection = M.starProjection + N.starProjection :=
+  hMN.starProjection_sup
 
 /-- For three complete pairwise orthogonal subspaces `H₀, H₁, H₂`, their supremum is `⊤` if and
 only if its orthogonal complement is `⊥`. -/
@@ -517,7 +498,8 @@ theorem adjoint_blockOp3
         A₀₂.adjoint A₁₂.adjoint A₂₂.adjoint := by
   rw [blockOp3_def, blockOp3_def, adjoint_blockOp, adjoint_blockOp, map_add, map_add,
     adjoint_comp, adjoint_comp, adjoint_comp, adjoint_comp,
-    WithLp.adjoint_inlL, WithLp.adjoint_inrL, WithLp.adjoint_fstL, WithLp.adjoint_sndL]
+    WithLp.adjoint_inlL, WithLp.adjoint_inrL, WithLp.adjoint_fstL, WithLp.adjoint_sndL,
+    ← WithLp.inlL_two_eq_inlL2, ← WithLp.inrL_two_eq_inrL2]
 
 /-- Self-adjointness characterization of a `3 × 3` block operator on
 `WithLp 2 (E₀ × WithLp 2 (E₁ × E₂))`. -/
@@ -561,46 +543,44 @@ def orthogonalSumThreeEquiv (H₀ H₁ H₂ : Submodule 𝕜 H)
     apply WithLp.ofLp_injective 2
     exact Prod.ext (by simp) (WithLp.ofLp_injective 2 (Prod.ext (by simp) (by simp)))
   left_inv x := by
-    have : (H₀ ⊔ H₁).HasOrthogonalProjection := hasOrthogonalProjection_sup_of_isOrtho h01
+    have : (H₀ ⊔ H₁).HasOrthogonalProjection := h01.hasOrthogonalProjection_sup
     have h012 : (H₀ ⊔ H₁).IsOrtho H₂ :=
       Submodule.isOrtho_iff_le.mpr
         (sup_le (Submodule.isOrtho_iff_le.mp h02) (Submodule.isOrtho_iff_le.mp h12))
-    have : (H₀ ⊔ H₁ ⊔ H₂).HasOrthogonalProjection := hasOrthogonalProjection_sup_of_isOrtho h012
+    have : (H₀ ⊔ H₁ ⊔ H₂).HasOrthogonalProjection := h012.hasOrthogonalProjection_sup
     have hsum : (H₀ ⊔ H₁ ⊔ H₂).starProjection x =
         H₀.starProjection x + H₁.starProjection x + H₂.starProjection x := by
-      rw [starProjection_sup_of_isOrtho h012, add_apply,
-        starProjection_sup_of_isOrtho h01, add_apply]
+      rw [h012.starProjection_sup, add_apply, h01.starProjection_sup, add_apply]
     have hself : (H₀ ⊔ H₁ ⊔ H₂).starProjection x = x :=
       Submodule.starProjection_eq_self_iff.mpr (htop.symm ▸ trivial)
     simpa [Submodule.coe_orthogonalProjectionOnto_apply] using hsum.symm.trans hself
   right_inv p := by
     have h01' (v : H₁) : H₀.orthogonalProjectionOnto (v : H) = 0 :=
-      Submodule.orthogonalProjectionOnto_apply_of_mem_orthogonal (h01.symm v.2)
+      Submodule.orthogonalProjectionOnto_apply_of_mem_orthogonal (h01.symm v.property)
     have h02' (w : H₂) : H₀.orthogonalProjectionOnto (w : H) = 0 :=
-      Submodule.orthogonalProjectionOnto_apply_of_mem_orthogonal (h02.symm w.2)
+      Submodule.orthogonalProjectionOnto_apply_of_mem_orthogonal (h02.symm w.property)
     have h10' (u : H₀) : H₁.orthogonalProjectionOnto (u : H) = 0 :=
-      Submodule.orthogonalProjectionOnto_apply_of_mem_orthogonal (h01 u.2)
+      Submodule.orthogonalProjectionOnto_apply_of_mem_orthogonal (h01 u.property)
     have h12' (w : H₂) : H₁.orthogonalProjectionOnto (w : H) = 0 :=
-      Submodule.orthogonalProjectionOnto_apply_of_mem_orthogonal (h12.symm w.2)
+      Submodule.orthogonalProjectionOnto_apply_of_mem_orthogonal (h12.symm w.property)
     have h20' (u : H₀) : H₂.orthogonalProjectionOnto (u : H) = 0 :=
-      Submodule.orthogonalProjectionOnto_apply_of_mem_orthogonal (h02 u.2)
+      Submodule.orthogonalProjectionOnto_apply_of_mem_orthogonal (h02 u.property)
     have h21' (v : H₁) : H₂.orthogonalProjectionOnto (v : H) = 0 :=
-      Submodule.orthogonalProjectionOnto_apply_of_mem_orthogonal (h12 v.2)
+      Submodule.orthogonalProjectionOnto_apply_of_mem_orthogonal (h12 v.property)
     apply WithLp.ofLp_injective 2
     refine Prod.ext (by simp [map_add, h01', h02'])
       (WithLp.ofLp_injective 2 (Prod.ext (by simp [map_add, h10', h12'])
         (by simp [map_add, h20', h21'])))
   norm_map' x := by
-    have : (H₀ ⊔ H₁).HasOrthogonalProjection := hasOrthogonalProjection_sup_of_isOrtho h01
+    have : (H₀ ⊔ H₁).HasOrthogonalProjection := h01.hasOrthogonalProjection_sup
     have h012 : (H₀ ⊔ H₁).IsOrtho H₂ :=
       Submodule.isOrtho_iff_le.mpr
         (sup_le (Submodule.isOrtho_iff_le.mp h02) (Submodule.isOrtho_iff_le.mp h12))
-    have : (H₀ ⊔ H₁ ⊔ H₂).HasOrthogonalProjection := hasOrthogonalProjection_sup_of_isOrtho h012
+    have : (H₀ ⊔ H₁ ⊔ H₂).HasOrthogonalProjection := h012.hasOrthogonalProjection_sup
     have hx : x = H₀.starProjection x + H₁.starProjection x + H₂.starProjection x := by
       have hsum : (H₀ ⊔ H₁ ⊔ H₂).starProjection x =
           H₀.starProjection x + H₁.starProjection x + H₂.starProjection x := by
-        rw [starProjection_sup_of_isOrtho h012, add_apply,
-          starProjection_sup_of_isOrtho h01, add_apply]
+        rw [h012.starProjection_sup, add_apply, h01.starProjection_sup, add_apply]
       exact (Submodule.starProjection_eq_self_iff.mpr (htop.symm ▸ trivial)).symm.trans hsum
     have ho01 : ⟪H₀.starProjection x, H₁.starProjection x⟫_𝕜 = 0 :=
       h01.inner_eq (H₀.starProjection_apply_mem x) (H₁.starProjection_apply_mem x)
@@ -702,7 +682,7 @@ theorem subspaceBlock_eq_zero_iff_mapsTo_orthogonal (T : H →L[𝕜] H)
   · simpa [Submodule.adjoint_subtypeL] using DFunLike.congr_fun h ⟨x, hx⟩
   · ext v
     simp only [comp_apply, Submodule.subtypeL_apply, Submodule.adjoint_subtypeL, zero_apply]
-    rw [Submodule.orthogonalProjectionOnto_apply_of_mem_orthogonal (h v v.2)]
+    rw [Submodule.orthogonalProjectionOnto_apply_of_mem_orthogonal (h v v.property)]
 
 /-- If `T` maps `V` into `W` and `U` is orthogonal to `W`, then the block
 `U.subtypeL† ∘L T ∘L V.subtypeL` vanishes. -/
@@ -824,7 +804,7 @@ theorem isReducing_of_mapsTo {M : ι → Submodule 𝕜 H} [∀ i, CompleteSpace
       map_zero]
     exact zero_mem _
   · exact Submodule.isOrtho_iff_le.mp (hM.isOrtho hji)
-      (hT j _ ((Submodule.hilbertSumEquiv M hM htot x) j).2)
+      (hT j _ ((Submodule.hilbertSumEquiv M hM htot x) j).property)
 
 end ReducingFamily
 end OrthogonalFamily
@@ -843,7 +823,7 @@ theorem conj_hilbertSumEquiv_eq_mapCLM {M : ι → Submodule 𝕜 H} [∀ i, Com
     (Submodule.hilbertSumEquiv M hM htot : H →L[𝕜] lp (fun i ↦ ↥(M i)) 2) ∘L T ∘L
         ((Submodule.hilbertSumEquiv M hM htot).symm : lp (fun i ↦ ↥(M i)) 2 →L[𝕜] H) =
       lp.mapCLM 2 (fun i ↦ T.restrict (hT i)) (norm_nonneg T)
-        (fun i ↦ T.norm_restrict_le (hT i)) := by
+        (fun i ↦ T.opNorm_restrict_le (hT i)) := by
   ext w i
   change ((Submodule.hilbertSumEquiv M hM htot (T ((Submodule.hilbertSumEquiv M hM htot).symm w))) i
       : H) = (T.restrict (hT i) (w i) : H)
@@ -879,29 +859,25 @@ theorem countable_nonzeroEigenvalue {K : H →L[ℂ] H} (hKc : IsCompactOperator
 finite-dimensional. -/
 theorem finiteDimensional_eigenspace_nonzeroEigenvalue {K : H →L[ℂ] H} (hKc : IsCompactOperator K)
     (μ : NonzeroEigenvalue K) :
-    FiniteDimensional ℂ (Module.End.eigenspace (K : Module.End ℂ H) μ.1) :=
-  hKc.finiteDimensional_eigenspace μ.2.1
+    FiniteDimensional ℂ (Module.End.eigenspace (K : Module.End ℂ H) μ.val) :=
+  hKc.finiteDimensional_eigenspace μ.property.1
 
 /-- Every eigenspace indexed by `NonzeroEigenvalue K` is nontrivial. -/
 theorem nontrivial_eigenspace_nonzeroEigenvalue (K : H →L[ℂ] H) (μ : NonzeroEigenvalue K) :
-    Nontrivial (Module.End.eigenspace (K : Module.End ℂ H) μ.1) := by
-  obtain ⟨v, hv⟩ := μ.2.2.exists_hasEigenvector
+    Nontrivial (Module.End.eigenspace (K : Module.End ℂ H) μ.val) := by
+  obtain ⟨v, hv⟩ := μ.property.2.exists_hasEigenvector
   exact ⟨⟨⟨v, hv.1⟩, 0, fun h ↦ hv.2 (congrArg Subtype.val h)⟩⟩
 
 /-- Every nonzero eigenvalue of `K` satisfies `‖μ.1‖ ≤ ‖K‖`. -/
 theorem norm_nonzeroEigenvalue_le (K : H →L[ℂ] H) (μ : NonzeroEigenvalue K) :
-    ‖μ.1‖ ≤ ‖K‖ := by
-  obtain ⟨v, hv⟩ := μ.2.2.exists_hasEigenvector
+    ‖μ.val‖ ≤ ‖K‖ := by
+  obtain ⟨v, hv⟩ := μ.property.2.exists_hasEigenvector
   have hv0 : 0 < ‖v‖ := norm_pos_iff.mpr hv.2
-  have h1 : ‖μ.1‖ * ‖v‖ ≤ ‖K‖ * ‖v‖ := by rw [← norm_smul, ← hv.apply_eq_smul]; exact K.le_opNorm v
+  have h1 : ‖μ.val‖ * ‖v‖ ≤ ‖K‖ * ‖v‖ := by
+      rw [← norm_smul, ← hv.apply_eq_smul]; exact K.le_opNorm v
   exact le_of_mul_le_mul_right h1 hv0
 
 variable [CompleteSpace H]
-
-/-- Every eigenspace of a continuous linear operator on a complete Hilbert space is complete. -/
-theorem completeSpace_eigenspace (K : H →L[ℂ] H) (μ : ℂ) :
-    CompleteSpace ↥(Module.End.eigenspace (K : Module.End ℂ H) μ) :=
-  (ContinuousLinearMap.isClosed_eigenspace K μ).completeSpace_coe
 
 /-- For a normal operator `K`, every nonzero eigenspace is contained in `(ker K)ᗮ`. -/
 theorem eigenspace_le_ker_orthogonal {K : H →L[ℂ] H} (hKn : IsStarNormal K)
@@ -925,8 +901,8 @@ theorem ker_orthogonal_invariant {K : H →L[ℂ] H} (hKn : IsStarNormal K) :
 family in `H`. -/
 theorem orthogonalFamily_eigenspace_nonzeroEigenvalue {K : H →L[ℂ] H} (hKn : IsStarNormal K) :
     OrthogonalFamily ℂ
-      (fun μ : NonzeroEigenvalue K ↦ ↥(Module.End.eigenspace (K : Module.End ℂ H) μ.1))
-      (fun μ ↦ (Module.End.eigenspace (K : Module.End ℂ H) μ.1).subtypeₗᵢ) :=
+      (fun μ : NonzeroEigenvalue K ↦ ↥(Module.End.eigenspace (K : Module.End ℂ H) μ.val))
+      (fun μ ↦ (Module.End.eigenspace (K : Module.End ℂ H) μ.val).subtypeₗᵢ) :=
   fun _ _ hne x₁ x₂ ↦ hKn.orthogonalFamily_eigenspaces (fun h ↦ hne (Subtype.ext h)) x₁ x₂
 
 /-- For a compact normal operator `K`, the closed supremum of the eigenspaces indexed by
@@ -934,12 +910,12 @@ theorem orthogonalFamily_eigenspace_nonzeroEigenvalue {K : H →L[ℂ] H} (hKn :
 theorem topologicalClosure_iSup_eigenspace_nonzeroEigenvalue {K : H →L[ℂ] H}
     (hKn : IsStarNormal K) (hKc : IsCompactOperator K) :
     (⨆ μ : NonzeroEigenvalue K,
-      Module.End.eigenspace (K : Module.End ℂ H) μ.1).topologicalClosure =
+      Module.End.eigenspace (K : Module.End ℂ H) μ.val).topologicalClosure =
       (LinearMap.ker (K : H →ₗ[ℂ] H))ᗮ := by
   have hiSup :
-      (⨆ μ : NonzeroEigenvalue K, Module.End.eigenspace (K : Module.End ℂ H) μ.1) =
+      (⨆ μ : NonzeroEigenvalue K, Module.End.eigenspace (K : Module.End ℂ H) μ.val) =
         ⨆ (μ : ℂ) (_ : μ ≠ 0), Module.End.eigenspace (K : Module.End ℂ H) μ := by
-    refine le_antisymm (iSup_le fun μ ↦ le_iSup₂_of_le μ.1 μ.2.1 le_rfl)
+    refine le_antisymm (iSup_le fun μ ↦ le_iSup₂_of_le μ.val μ.property.1 le_rfl)
       (iSup₂_le fun μ hμ ↦ ?_)
     by_cases hev : Module.End.HasEigenvalue (K : Module.End ℂ H) μ
     · exact le_iSup_of_le ⟨μ, hμ, hev⟩ le_rfl
@@ -993,24 +969,24 @@ theorem lpCongr_symm_apply {ι 𝕜 : Type*} [RCLike 𝕜] {E F : ι → Type*}
 /-- Pullback of a nonzero eigenspace of `K` into `(ker K)ᗮ`. -/
 def nonzeroEigenspaceInKerOrth (K : H →L[ℂ] H)
     (μ : NonzeroEigenvalue K) : Submodule ℂ ↥(LinearMap.ker (K : H →ₗ[ℂ] H))ᗮ :=
-  (Module.End.eigenspace (K : Module.End ℂ H) μ.1).comap
+  (Module.End.eigenspace (K : Module.End ℂ H) μ.val).comap
     (LinearMap.ker (K : H →ₗ[ℂ] H))ᗮ.subtype
 
 /-- Every pullback eigenspace `nonzeroEigenspaceInKerOrth K μ` is complete. -/
 instance completeSpace_nonzeroEigenspaceInKerOrth (K : H →L[ℂ] H)
     (μ : NonzeroEigenvalue K) :
     CompleteSpace (nonzeroEigenspaceInKerOrth K μ) :=
-  ((ContinuousLinearMap.isClosed_eigenspace K μ.1).preimage
-    continuous_subtype_val).completeSpace_coe
+  ((ContinuousLinearMap.isClosed_eigenspace K μ.val).preimage
+    continuous_subtypeVal).completeSpace_coe
 
 /-- Linear isometric equivalence identifying `nonzeroEigenspaceInKerOrth K μ` with the ambient
 eigenspace `Module.End.eigenspace K μ.1`. -/
 def nonzeroEigenspaceInKerOrthEquiv (K : H →L[ℂ] H) (hKn : IsStarNormal K)
     (μ : NonzeroEigenvalue K) :
     ↥(nonzeroEigenspaceInKerOrth K μ) ≃ₗᵢ[ℂ]
-      ↥(Module.End.eigenspace (K : Module.End ℂ H) μ.1) where
-  toFun x := ⟨(x.1 : H), x.2⟩
-  invFun y := ⟨⟨(y : H), eigenspace_le_ker_orthogonal hKn μ.2.1 y.2⟩, y.2⟩
+      ↥(Module.End.eigenspace (K : Module.End ℂ H) μ.val) where
+  toFun x := ⟨(x.val : H), x.property⟩
+  invFun y := ⟨⟨(y : H), eigenspace_le_ker_orthogonal hKn μ.property.1 y.property⟩, y.property⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv _ := rfl
@@ -1025,7 +1001,7 @@ theorem orthogonalFamily_nonzeroEigenspaceInKerOrth {K : H →L[ℂ] H}
       (fun μ ↦ (nonzeroEigenspaceInKerOrth K μ).subtypeₗᵢ) := by
   intro μ₁ μ₂ hne x₁ x₂
   exact hKn.orthogonalFamily_eigenspaces (fun h ↦ hne (Subtype.ext h))
-    ⟨(x₁.1 : H), x₁.2⟩ ⟨(x₂.1 : H), x₂.2⟩
+    ⟨(x₁.val : H), x₁.property⟩ ⟨(x₂.val : H), x₂.property⟩
 
 /-- For a compact normal operator `K`, the supremum of `nonzeroEigenspaceInKerOrth K μ` has trivial
 orthogonal complement inside `(ker K)ᗮ`. -/
@@ -1054,14 +1030,14 @@ theorem orthogonal_iSup_nonzeroEigenspaceInKerOrth_eq_bot {K : H →L[ℂ] H}
       obtain ⟨u, hu, rfl⟩ := hle hy
       exact (Submodule.mem_orthogonal _ _).mp hx u hu
     rwa [hKn.orthogonalComplement_iSup_eigenspaces_ne_zero_eq_ker hKc] at hmem
-  exact Subtype.ext (inner_self_eq_zero.mp ((Submodule.mem_orthogonal _ _).mp x.2 _ hxker))
+  exact Subtype.ext (inner_self_eq_zero.mp ((Submodule.mem_orthogonal _ _).mp x.property _ hxker))
 
 /-- Canonical linear isometric equivalence decomposing `(ker K)ᗮ` as the Hilbert direct sum of the
 nonzero eigenspaces of a compact normal operator `K : H →L[ℂ] H`. -/
 def compactNormalNonzeroEigenspaceEquiv (K : H →L[ℂ] H)
     (hKn : IsStarNormal K) (hKc : IsCompactOperator K) :
     ↥(LinearMap.ker (K : H →ₗ[ℂ] H))ᗮ ≃ₗᵢ[ℂ]
-      lp (fun μ : NonzeroEigenvalue K ↦ ↥(Module.End.eigenspace (K : Module.End ℂ H) μ.1)) 2 :=
+      lp (fun μ : NonzeroEigenvalue K ↦ ↥(Module.End.eigenspace (K : Module.End ℂ H) μ.val)) 2 :=
   (Submodule.hilbertSumEquiv (nonzeroEigenspaceInKerOrth K)
     (orthogonalFamily_nonzeroEigenspaceInKerOrth hKn)
     (orthogonal_iSup_nonzeroEigenspaceInKerOrth_eq_bot hKn hKc)).trans
@@ -1081,25 +1057,26 @@ orthogonal projection onto the `μ`-eigenspace. -/
 theorem coe_compactNormalNonzeroEigenspaceEquiv_apply (K : H →L[ℂ] H)
     (hKn : IsStarNormal K) (hKc : IsCompactOperator K)
     (x : ↥(LinearMap.ker (K : H →ₗ[ℂ] H))ᗮ) (μ : NonzeroEigenvalue K)
-    [(Module.End.eigenspace (K : Module.End ℂ H) μ.1).HasOrthogonalProjection] :
+    [(Module.End.eigenspace (K : Module.End ℂ H) μ.val).HasOrthogonalProjection] :
     ((compactNormalNonzeroEigenspaceEquiv K hKn hKc x μ :
-      Module.End.eigenspace (K : Module.End ℂ H) μ.1) : H) =
-      (Module.End.eigenspace (K : Module.End ℂ H) μ.1).starProjection (x : H) := by
+      Module.End.eigenspace (K : Module.End ℂ H) μ.val) : H) =
+      (Module.End.eigenspace (K : Module.End ℂ H) μ.val).starProjection (x : H) := by
   have h1 : ((compactNormalNonzeroEigenspaceEquiv K hKn hKc x μ :
-      Module.End.eigenspace (K : Module.End ℂ H) μ.1) : H) =
+      Module.End.eigenspace (K : Module.End ℂ H) μ.val) : H) =
       (((Submodule.hilbertSumEquiv (nonzeroEigenspaceInKerOrth K)
         (orthogonalFamily_nonzeroEigenspaceInKerOrth hKn)
         (orthogonal_iSup_nonzeroEigenspaceInKerOrth_eq_bot hKn hKc) x μ :
-          nonzeroEigenspaceInKerOrth K μ).1 : ↥(LinearMap.ker (K : H →ₗ[ℂ] H))ᗮ) : H) := rfl
+          nonzeroEigenspaceInKerOrth K μ).val : ↥(LinearMap.ker (K : H →ₗ[ℂ] H))ᗮ) : H) := rfl
   rw [h1, Submodule.hilbertSumEquiv_apply_coord]
   set p := (nonzeroEigenspaceInKerOrth K μ).orthogonalProjectionOnto x
   have hp_mem : ((p : ↥(LinearMap.ker (K : H →ₗ[ℂ] H))ᗮ) : H) ∈
-      Module.End.eigenspace (K : Module.End ℂ H) μ.1 := p.2
+      Module.End.eigenspace (K : Module.End ℂ H) μ.val := p.property
   refine (Submodule.eq_starProjection_of_mem_of_inner_eq_zero (K :=
-    Module.End.eigenspace (K : Module.End ℂ H) μ.1) hp_mem fun w hw ↦ ?_).symm
-  have hw' : ⟨w, eigenspace_le_ker_orthogonal hKn μ.2.1 hw⟩ ∈ nonzeroEigenspaceInKerOrth K μ := hw
+    Module.End.eigenspace (K : Module.End ℂ H) μ.val) hp_mem fun w hw ↦ ?_).symm
+  have hw' : ⟨w, eigenspace_le_ker_orthogonal hKn μ.property.1 hw⟩ ∈ nonzeroEigenspaceInKerOrth K
+      μ := hw
   exact (nonzeroEigenspaceInKerOrth K μ).starProjection_inner_eq_zero x
-    ⟨w, eigenspace_le_ker_orthogonal hKn μ.2.1 hw⟩ hw'
+    ⟨w, eigenspace_le_ker_orthogonal hKn μ.property.1 hw⟩ hw'
 
 /-- `compactNormalNonzeroEigenspaceEquiv` conjugates `K.restrict` on `(ker K)ᗮ` to the
 scalar-block diagonal operator `lp.mapCLM 2 (fun μ ↦ μ.1 • id)` on the `ℓ²` direct sum of the
@@ -1109,26 +1086,26 @@ theorem conj_compactNormalNonzeroEigenspaceEquiv (K : H →L[ℂ] H)
     (compactNormalNonzeroEigenspaceEquiv K hKn hKc :
         ↥(LinearMap.ker (K : H →ₗ[ℂ] H))ᗮ →L[ℂ]
           lp (fun μ : NonzeroEigenvalue K ↦
-            ↥(Module.End.eigenspace (K : Module.End ℂ H) μ.1)) 2) ∘L
+            ↥(Module.End.eigenspace (K : Module.End ℂ H) μ.val)) 2) ∘L
       K.restrict (ker_orthogonal_invariant hKn) ∘L
       ((compactNormalNonzeroEigenspaceEquiv K hKn hKc).symm :
         lp (fun μ : NonzeroEigenvalue K ↦
-          ↥(Module.End.eigenspace (K : Module.End ℂ H) μ.1)) 2 →L[ℂ]
+          ↥(Module.End.eigenspace (K : Module.End ℂ H) μ.val)) 2 →L[ℂ]
             ↥(LinearMap.ker (K : H →ₗ[ℂ] H))ᗮ) =
       lp.mapCLM 2
         (fun μ : NonzeroEigenvalue K ↦
-          μ.1 • ContinuousLinearMap.id ℂ ↥(Module.End.eigenspace (K : Module.End ℂ H) μ.1))
+          μ.val • ContinuousLinearMap.id ℂ ↥(Module.End.eigenspace (K : Module.End ℂ H) μ.val))
         (norm_nonneg K)
-        (fun μ ↦ (opNorm_smul_le μ.1 _).trans <|
+        (fun μ ↦ (opNorm_smul_le μ.val _).trans <|
           (mul_le_of_le_one_right (norm_nonneg _) (norm_id_le)).trans
             (norm_nonzeroEigenvalue_le K μ)) := by
   have hinv : ∀ μ : NonzeroEigenvalue K,
       ∀ x ∈ nonzeroEigenspaceInKerOrth K μ,
         K.restrict (ker_orthogonal_invariant hKn) x ∈ nonzeroEigenspaceInKerOrth K μ := by
     intro μ x hx
-    have hkx : K (x : H) = μ.1 • (x : H) := Module.End.mem_eigenspace_iff.mp hx
-    change K (x : H) ∈ Module.End.eigenspace (K : Module.End ℂ H) μ.1
-    rw [hkx]; exact Submodule.smul_mem _ μ.1 hx
+    have hkx : K (x : H) = μ.val • (x : H) := Module.End.mem_eigenspace_iff.mp hx
+    change K (x : H) ∈ Module.End.eigenspace (K : Module.End ℂ H) μ.val
+    rw [hkx]; exact Submodule.smul_mem _ μ.val hx
   have hdiag := conj_hilbertSumEquiv_eq_mapCLM
     (orthogonalFamily_nonzeroEigenspaceInKerOrth hKn)
     (orthogonal_iSup_nonzeroEigenspaceInKerOrth_eq_bot hKn hKc)
@@ -1139,38 +1116,38 @@ theorem conj_compactNormalNonzeroEigenspaceEquiv (K : H →L[ℂ] H)
     (orthogonal_iSup_nonzeroEigenspaceInKerOrth_eq_bot hKn hKc)
   let V := lpCongr (nonzeroEigenspaceInKerOrthEquiv K hKn)
   have hcoord :
-      (((U (K.restrict (ker_orthogonal_invariant hKn) (U.symm (V.symm w))) μ).1 :
+      (((U (K.restrict (ker_orthogonal_invariant hKn) (U.symm (V.symm w))) μ).val :
         ↥(LinearMap.ker (K : H →ₗ[ℂ] H))ᗮ) : H) =
-      K (((V.symm w μ).1 : ↥(LinearMap.ker (K : H →ₗ[ℂ] H))ᗮ) : H) := by
+      K (((V.symm w μ).val : ↥(LinearMap.ker (K : H →ₗ[ℂ] H))ᗮ) : H) := by
     have hstep := congrArg (fun f ↦ f μ) (DFunLike.congr_fun hdiag (V.symm w))
-    exact congrArg (fun z : nonzeroEigenspaceInKerOrth K μ ↦ (z.1 : H)) hstep
+    exact congrArg (fun z : nonzeroEigenspaceInKerOrth K μ ↦ (z.val : H)) hstep
   have hleft :
       (((compactNormalNonzeroEigenspaceEquiv K hKn hKc
         (K.restrict (ker_orthogonal_invariant hKn)
           ((compactNormalNonzeroEigenspaceEquiv K hKn hKc).symm w))) μ :
-            Module.End.eigenspace (K : Module.End ℂ H) μ.1) : H) =
-      (((U (K.restrict (ker_orthogonal_invariant hKn) (U.symm (V.symm w))) μ).1 :
+            Module.End.eigenspace (K : Module.End ℂ H) μ.val) : H) =
+      (((U (K.restrict (ker_orthogonal_invariant hKn) (U.symm (V.symm w))) μ).val :
         ↥(LinearMap.ker (K : H →ₗ[ℂ] H))ᗮ) : H) := rfl
   change (((compactNormalNonzeroEigenspaceEquiv K hKn hKc
     (K.restrict (ker_orthogonal_invariant hKn)
       ((compactNormalNonzeroEigenspaceEquiv K hKn hKc).symm w))) μ :
-        Module.End.eigenspace (K : Module.End ℂ H) μ.1) : H) =
-      μ.1 • ((w μ : Module.End.eigenspace (K : Module.End ℂ H) μ.1) : H)
+        Module.End.eigenspace (K : Module.End ℂ H) μ.val) : H) =
+      μ.val • ((w μ : Module.End.eigenspace (K : Module.End ℂ H) μ.val) : H)
   rw [hleft, hcoord]
-  have hV : (((V.symm w μ).1 : ↥(LinearMap.ker (K : H →ₗ[ℂ] H))ᗮ) : H) =
-      ((w μ : Module.End.eigenspace (K : Module.End ℂ H) μ.1) : H) := rfl
+  have hV : (((V.symm w μ).val : ↥(LinearMap.ker (K : H →ₗ[ℂ] H))ᗮ) : H) =
+      ((w μ : Module.End.eigenspace (K : Module.End ℂ H) μ.val) : H) := rfl
   rw [hV]
-  exact Module.End.mem_eigenspace_iff.mp (w μ).2
+  exact Module.End.mem_eigenspace_iff.mp (w μ).property
 
 /-- The nonzero eigenvalues of a compact normal operator on a complex Hilbert space tend to `0`
 along the cofinite filter. -/
 theorem tendsto_nonzeroEigenvalue_cofinite (K : H →L[ℂ] H)
     (hKn : IsStarNormal K) (hKc : IsCompactOperator K) :
-    Filter.Tendsto (fun μ : NonzeroEigenvalue K ↦ μ.1) Filter.cofinite (𝓝 0) := by
-  have hex : ∀ μ : NonzeroEigenvalue K, ∃ u : H, ‖u‖ = 1 ∧ K u = μ.1 • u := by
+    Filter.Tendsto (fun μ : NonzeroEigenvalue K ↦ μ.val) Filter.cofinite (𝓝 0) := by
+  have hex : ∀ μ : NonzeroEigenvalue K, ∃ u : H, ‖u‖ = 1 ∧ K u = μ.val • u := by
     intro μ
-    obtain ⟨v, hv⟩ := μ.2.2.exists_hasEigenvector
-    have hKv : K v = μ.1 • v := hv.apply_eq_smul
+    obtain ⟨v, hv⟩ := μ.property.2.exists_hasEigenvector
+    have hKv : K v = μ.val • v := hv.apply_eq_smul
     refine ⟨((‖v‖⁻¹ : ℝ) : ℂ) • v, ?_, by rw [map_smul, hKv, smul_comm]⟩
     rw [norm_smul, Complex.norm_real, Real.norm_of_nonneg (inv_nonneg.mpr (norm_nonneg v)),
       inv_mul_cancel₀ (norm_ne_zero_iff.mpr hv.2)]
@@ -1244,21 +1221,21 @@ theorem exists_orthogonalSumThreeEquiv_blockOp3_witness :
   refine ⟨H₀, H₁, H₂, inferInstance, inferInstance, inferInstance,
     h01, h02, h12, htop, T, hTne, ?_⟩
   rw [conj_orthogonalSumThreeEquiv_eq_blockOp3 T H₀ H₁ H₂ h01 h02 h12 htop, blockOp3_eq_iff]
-  refine ⟨by ext u; simp [Submodule.adjoint_subtypeL, hT0 u u.2],
+  refine ⟨by ext u; simp [Submodule.adjoint_subtypeL, hT0 u u.property],
     subspaceBlock_eq_zero_of_mapsTo_of_isOrtho T h01
       fun x hx ↦ by rw [hT1 x hx]; exact Submodule.smul_mem _ _ hx,
     subspaceBlock_eq_zero_of_mapsTo_of_isOrtho T h02
       fun x hx ↦ by rw [hT2 x hx]; exact Submodule.smul_mem _ _ hx,
     subspaceBlock_eq_zero_of_mapsTo_of_isOrtho T h01.symm
       fun x hx ↦ by rw [hT0 x hx]; exact hx,
-    by ext u; simp [Submodule.adjoint_subtypeL, hT1 u u.2],
+    by ext u; simp [Submodule.adjoint_subtypeL, hT1 u u.property],
     subspaceBlock_eq_zero_of_mapsTo_of_isOrtho T h12
       fun x hx ↦ by rw [hT2 x hx]; exact Submodule.smul_mem _ _ hx,
     subspaceBlock_eq_zero_of_mapsTo_of_isOrtho T h02.symm
       fun x hx ↦ by rw [hT0 x hx]; exact hx,
     subspaceBlock_eq_zero_of_mapsTo_of_isOrtho T h12.symm
       fun x hx ↦ by rw [hT1 x hx]; exact Submodule.smul_mem _ _ hx,
-    by ext u; simp [Submodule.adjoint_subtypeL, hT2 u u.2]⟩
+    by ext u; simp [Submodule.adjoint_subtypeL, hT2 u u.property]⟩
 
 /-- Concrete infinite-dimensional witness on `lp (fun _ : ℕ ↦ ℂ) 2` exercising
 `Submodule.hilbertSumEquiv` and `ContinuousLinearMap.conj_hilbertSumEquiv_eq_mapCLM` on the
@@ -1276,7 +1253,7 @@ theorem exists_hilbertSumEquiv_l2_witness :
         ((Submodule.hilbertSumEquiv M hM htot).symm :
           lp (fun n ↦ ↥(M n)) 2 →L[ℂ] lp (fun _ : ℕ ↦ ℂ) 2) =
         lp.mapCLM 2 (fun n ↦ T.restrict (hT n)) (norm_nonneg T)
-          (fun n ↦ T.norm_restrict_le (hT n)) := by
+          (fun n ↦ T.opNorm_restrict_le (hT n)) := by
   let e (n : ℕ) : lp (fun _ : ℕ ↦ ℂ) 2 := lp.single 2 n (1 : ℂ)
   let M (n : ℕ) : Submodule ℂ (lp (fun _ : ℕ ↦ ℂ) 2) := ℂ ∙ e n
   have hM : OrthogonalFamily ℂ (fun n ↦ ↥(M n)) (fun n ↦ (M n).subtypeₗᵢ) := by

@@ -59,6 +59,12 @@ When `interior s = ∅`, finite and infinite dimensions diverge sharply:
 - `Convex.not_isSupportPoint_hilbertCube_zero`,
   `Convex.exists_isClosed_isBounded_interior_eq_empty_not_isSupportPoint`: Hilbert-cube sharpness
   witness on `lp (fun _ : ℕ ↦ ℝ) 2`.
+
+## References
+
+* Yanglei Song, Berkan Dulek, Sinan Gezici, *Optimal Decision Rules for Composite Binary
+  Hypothesis Testing under Neyman-Pearson Framework*, arXiv:2505.17851 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -523,7 +529,7 @@ private lemma interior_hilbertCubeLpTwo_eq_empty : interior hilbertCubeLpTwo = �
 private lemma smul_single_mem_hilbertCubeLpTwo {n : ℕ} {c : ℝ} (hc : |c| ≤ (2⁻¹ : ℝ) ^ n) :
     c • lp.single 2 n (1 : ℝ) ∈ hilbertCubeLpTwo := by
   intro k
-  rw [lp.coeFn_smul, Pi.smul_apply, lp.single_apply, smul_eq_mul]
+  rw [FunLike.coe_smul, Pi.smul_apply, lp.single_apply, smul_eq_mul]
   by_cases hkn : k = n
   · subst hkn
     simpa using hc
@@ -553,7 +559,7 @@ theorem not_isSupportPoint_hilbertCube_zero :
     have hsmul : lp.single (E := fun _ : ℕ ↦ ℝ) 2 n (z n) =
         (z n) • lp.single 2 n (1 : ℝ) := by
       ext k
-      rw [lp.coeFn_smul, Pi.smul_apply, lp.single_apply, lp.single_apply, smul_eq_mul]
+      rw [FunLike.coe_smul, Pi.smul_apply, lp.single_apply, lp.single_apply, smul_eq_mul]
       by_cases hkn : k = n
       · subst hkn
         simp

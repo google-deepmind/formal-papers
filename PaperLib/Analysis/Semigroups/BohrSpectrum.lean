@@ -6,6 +6,7 @@ public import TauCeti.Analysis.Semigroups.Group.ComplexLinear
 import PaperLib.Analysis.DirichletGroup.Ergodic
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.Convex.TotallyBounded
+import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Analysis.Normed.Operator.Exponential
 
 /-!
@@ -39,6 +40,11 @@ compact orbits (`∀ x, IsCompact (closure (Set.range fun t : ℝ ↦ U t x))`):
   `mem_closure_span_bohrProj`, `eq_zero_of_forall_bohrProj_eq_zero`, `bohrCoeff_unique_of_hasSum`
 * `TauCeti.Semigroups.StronglyContinuousGroup.bohrSpectrum_prod_witness`,
   `TauCeti.Semigroups.StronglyContinuousGroup.bohrSpectrum_ofBounded_one_witness`
+
+## References
+
+* Marwa Ennaceur, *Spectral Theory and Almost Periodic Structures in Hom--Lie Banach Algebras*,
+  arXiv:2511.21026 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -196,7 +202,7 @@ theorem isCompact_closure_range_complexTwist (U : StronglyContinuousGroup X)
     (hx : IsCompact (closure (Set.range fun t : ℝ ↦ U t x))) :
     IsCompact (closure (Set.range fun t : ℝ ↦ (U.complexTwist hU ω) t x)) := by
   let f : Circle × X → X := fun p ↦ (p.1 : ℂ) • p.2
-  have hf : Continuous f := (continuous_subtype_val.comp continuous_fst).smul continuous_snd
+  have hf : Continuous f := (continuous_subtypeVal.comp continuous_fst).smul continuous_snd
   have himg := ((isCompact_univ : IsCompact (Set.univ : Set Circle)).prod hx).image hf
   refine himg.of_isClosed_subset isClosed_closure (closure_minimal ?_ himg.isClosed)
   rintro _ ⟨t, rfl⟩
@@ -232,8 +238,8 @@ theorem apply_of_mem_fixedSubmodule {U : StronglyContinuousGroup X} {x : X}
 private lemma linearPMap_range_neg (A : X →ₗ.[ℝ] X) :
     PaperLib.LinearPMap.range (-A) = PaperLib.LinearPMap.range A := by
   ext y; rw [PaperLib.LinearPMap.mem_range, PaperLib.LinearPMap.mem_range]
-  refine ⟨fun ⟨u, hu⟩ ↦ ⟨-⟨u, by rw [← LinearPMap.neg_domain A]; exact u.2⟩, ?_⟩,
-    fun ⟨u, hu⟩ ↦ ⟨-⟨u, by rw [LinearPMap.neg_domain A]; exact u.2⟩, ?_⟩⟩
+  refine ⟨fun ⟨u, hu⟩ ↦ ⟨-⟨u, by rw [← LinearPMap.neg_domain A]; exact u.property⟩, ?_⟩,
+    fun ⟨u, hu⟩ ↦ ⟨-⟨u, by rw [LinearPMap.neg_domain A]; exact u.property⟩, ?_⟩⟩
   · rw [← hu, LinearPMap.neg_apply, A.map_neg]
     exact congrArg Neg.neg (congrArg A (Subtype.ext rfl))
   · rw [← hu, LinearPMap.neg_apply, LinearPMap.map_neg, neg_neg]
@@ -887,7 +893,7 @@ private lemma bohrProj_mem_closed_orbit_span (U : StronglyContinuousGroup X)
     rw [ContinuousLinearMap.coe_restrictScalars'] at hcomm
     have hint_eq : ∫ t in (-R)..R, Complex.exp ((-ω : ℂ) * Complex.I * t) • U t x =
         (∫ t in (-R)..R, g t : S) := hcomm
-    rw [hint_eq]; exact S.smul_mem _ (∫ t in (-R)..R, g t).2
+    rw [hint_eq]; exact S.smul_mem _ (∫ t in (-R)..R, g t).property
 
 /-- For every `x : X`, the Bohr support `{ω : ℝ | U.bohrProj hU hrc ω x ≠ 0}` is countable. -/
 theorem countable_bohrSupport_apply (U : StronglyContinuousGroup X)
@@ -901,31 +907,31 @@ theorem countable_bohrSupport_apply (U : StronglyContinuousGroup X)
     ((TopologicalSpace.isSeparable_range (U.continuous_orbit x)).span (R := ℂ)).closure
   have hD_cnt' : Countable D := hD_cnt
   let Λ := {ω : ℝ | U.bohrProj hU hrc ω x ≠ 0}
-  let v : Λ → X := fun ω ↦ (‖U.bohrProj hU hrc ω.1 x‖⁻¹ : ℝ) • U.bohrProj hU hrc ω.1 x
+  let v : Λ → X := fun ω ↦ (‖U.bohrProj hU hrc ω.val x‖⁻¹ : ℝ) • U.bohrProj hU hrc ω.val x
   have hv_norm : ∀ ω : Λ, ‖v ω‖ = 1 := fun ω ↦ by
     dsimp only [v]; rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (inv_nonneg.mpr
-      (norm_nonneg _)), inv_mul_cancel₀ (norm_ne_zero_iff.mpr ω.2)]
+      (norm_nonneg _)), inv_mul_cancel₀ (norm_ne_zero_iff.mpr ω.property)]
   have hv_sep : ∀ {ω η : Λ}, ω ≠ η → 1 / M ≤ dist (v ω) (v η) := fun {ω η} hne ↦ by
-    have hω_fix : U.bohrProj hU hrc ω.1 (v ω) = v ω := by
-      change ((U.bohrProj hU hrc ω.1).restrictScalars ℝ)
-        ((‖U.bohrProj hU hrc ω.1 x‖⁻¹ : ℝ) • U.bohrProj hU hrc ω.1 x) = _
-      rw [_root_.map_smul]; exact congrArg (‖U.bohrProj hU hrc ω.1 x‖⁻¹ • ·)
-        (ContinuousLinearMap.ext_iff.mp (U.bohrProj_idem hU hrc ω.1) x)
-    have hη_zero : U.bohrProj hU hrc ω.1 (v η) = 0 := by
-      change ((U.bohrProj hU hrc ω.1).restrictScalars ℝ)
-        ((‖U.bohrProj hU hrc η.1 x‖⁻¹ : ℝ) • U.bohrProj hU hrc η.1 x) = 0
+    have hω_fix : U.bohrProj hU hrc ω.val (v ω) = v ω := by
+      change ((U.bohrProj hU hrc ω.val).restrictScalars ℝ)
+        ((‖U.bohrProj hU hrc ω.val x‖⁻¹ : ℝ) • U.bohrProj hU hrc ω.val x) = _
+      rw [_root_.map_smul]; exact congrArg (‖U.bohrProj hU hrc ω.val x‖⁻¹ • ·)
+        (ContinuousLinearMap.ext_iff.mp (U.bohrProj_idem hU hrc ω.val) x)
+    have hη_zero : U.bohrProj hU hrc ω.val (v η) = 0 := by
+      change ((U.bohrProj hU hrc ω.val).restrictScalars ℝ)
+        ((‖U.bohrProj hU hrc η.val x‖⁻¹ : ℝ) • U.bohrProj hU hrc η.val x) = 0
       rw [_root_.map_smul, ContinuousLinearMap.coe_restrictScalars',
         U.bohrProj_bohrProj_eq_zero hU hrc (Subtype.coe_ne_coe.mpr hne) x, smul_zero]
     have hle : 1 ≤ M * ‖v ω - v η‖ := calc
       1 = ‖v ω‖ := (hv_norm ω).symm
-      _ = ‖U.bohrProj hU hrc ω.1 (v ω - v η)‖ := by rw [_root_.map_sub, hω_fix, hη_zero, sub_zero]
-      _ ≤ ‖U.bohrProj hU hrc ω.1‖ * ‖v ω - v η‖ := (U.bohrProj hU hrc ω.1).le_opNorm _
-      _ ≤ M * ‖v ω - v η‖ := mul_le_mul_of_nonneg_right (U.norm_bohrProj_le hU hrc hb ω.1)
+      _ = ‖U.bohrProj hU hrc ω.val (v ω - v η)‖ := by rw [_root_.map_sub, hω_fix, hη_zero, sub_zero]
+      _ ≤ ‖U.bohrProj hU hrc ω.val‖ * ‖v ω - v η‖ := (U.bohrProj hU hrc ω.val).le_opNorm _
+      _ ≤ M * ‖v ω - v η‖ := mul_le_mul_of_nonneg_right (U.norm_bohrProj_le hU hrc hb ω.val)
           (norm_nonneg _)
     rw [dist_eq_norm, div_le_iff₀ hM]; linarith
   have hchoice : ∀ ω : Λ, ∃ d : D, dist (v ω) d < 1 / (2 * M) := fun ω ↦ by
     obtain ⟨d, hd, hy⟩ := Metric.mem_closure_iff.mp (hD_dense (Submodule.smul_mem _ _
-      (U.bohrProj_mem_closed_orbit_span hU hrc ω.1 x))) (1 / (2 * M)) (by positivity)
+      (U.bohrProj_mem_closed_orbit_span hU hrc ω.val x))) (1 / (2 * M)) (by positivity)
     exact ⟨⟨d, hd⟩, hy⟩
   let φ : Λ → D := fun ω ↦ (hchoice ω).choose
   have hφ_inj : Function.Injective φ := fun ω η heq ↦ by
@@ -1009,36 +1015,43 @@ private lemma eq_zero_of_isCompact_closure_range_translateBCF (g : ℝ →ᵇ �
   let β : ℝ → K := fun s ↦ ⟨translateBCF s g, subset_closure ⟨s, rfl⟩⟩
   let D : Set K := Set.range β
   have hD_dense : Dense D := fun k ↦ Metric.mem_closure_iff.mpr fun ε hε ↦ by
-    obtain ⟨_, ⟨s, rfl⟩, hs⟩ := Metric.mem_closure_iff.mp k.2 ε hε; exact ⟨β s, ⟨s, rfl⟩, hs⟩
+    obtain ⟨_, ⟨s, rfl⟩, hs⟩ := Metric.mem_closure_iff.mp k.property ε hε; exact ⟨β s, ⟨s, rfl⟩, hs⟩
   have hDD_dense : Dense (D ×ˢ D) := hD_dense.prod hD_dense
-  let inv₀ : D → K := fun u ↦ β (-u.2.choose)
+  let inv₀ : D → K := fun u ↦ β (-u.property.choose)
   have hinv0_iso : Isometry inv₀ := Isometry.of_dist_eq fun u₁ u₂ ↦ by
-    change dist (translateBCF (-u₁.2.choose) g) (translateBCF (-u₂.2.choose) g) = dist u₁.1.1 u₂.1.1
+    change dist (translateBCF (-u₁.property.choose) g) (translateBCF (-u₂.property.choose) g) =
+      dist u₁.val.val u₂.val.val
     rw [dist_translateBCF_neg]
-    exact congrArg₂ dist (congrArg Subtype.val u₁.2.choose_spec)
-      (congrArg Subtype.val u₂.2.choose_spec)
+    exact congrArg₂ dist (congrArg Subtype.val u₁.property.choose_spec)
+      (congrArg Subtype.val u₂.property.choose_spec)
   let invFun : K → K := hD_dense.extend inv₀
   have hinv_uc : UniformContinuous invFun :=
     hD_dense.uniformContinuous_extend hinv0_iso.uniformContinuous
   have hinv_beta : ∀ s : ℝ, invFun (β s) = β (-s) := fun s ↦ by
     have heq := hD_dense.extend_of_ind hinv0_iso.uniformContinuous ⟨β s, ⟨s, rfl⟩⟩
     change invFun (β s) = inv₀ ⟨β s, ⟨s, rfl⟩⟩ at heq; rw [heq]; dsimp only [inv₀]
-    have hdist0 : dist (β (-(⟨β s, ⟨s, rfl⟩⟩ : D).2.choose)) (β (-s)) = 0 := by
+    have hdist0 : dist (β (-(⟨β s, ⟨s, rfl⟩⟩ : D).property.choose)) (β (-s)) = 0 := by
       change dist (translateBCF _ g) (translateBCF (-s) g) = 0; rw [dist_translateBCF_neg]
-      exact congrArg (dist · (β s)) (⟨β s, ⟨s, rfl⟩⟩ : D).2.choose_spec |>.trans (dist_self _)
+      exact congrArg (dist · (β s)) (⟨β s, ⟨s, rfl⟩⟩ : D).property.choose_spec |>.trans
+        (dist_self _)
     exact dist_eq_zero.mp hdist0
-  let mul₀ : ↥(D ×ˢ D) → K := fun p ↦ β (p.2.1.choose + p.2.2.choose)
+  let mul₀ : ↥(D ×ˢ D) → K := fun p ↦ β (p.property.1.choose + p.property.2.choose)
   have hmul0_lip : LipschitzWith 2 mul₀ := LipschitzWith.of_dist_le_mul fun p q ↦ by
-    have hp1 : translateBCF p.2.1.choose g = p.1.1.1 := congrArg Subtype.val p.2.1.choose_spec
-    have hp2 : translateBCF p.2.2.choose g = p.1.2.1 := congrArg Subtype.val p.2.2.choose_spec
-    have hq1 : translateBCF q.2.1.choose g = q.1.1.1 := congrArg Subtype.val q.2.1.choose_spec
-    have hq2 : translateBCF q.2.2.choose g = q.1.2.1 := congrArg Subtype.val q.2.2.choose_spec
-    have htri : dist (mul₀ p) (mul₀ q) ≤ dist p.1.1 q.1.1 + dist p.1.2 q.1.2 := by
-      have hraw := dist_translateBCF_add_le g p.2.1.choose p.2.2.choose q.2.1.choose q.2.2.choose
+    have hp1 : translateBCF p.property.1.choose g = p.val.1.val :=
+      congrArg Subtype.val p.property.1.choose_spec
+    have hp2 : translateBCF p.property.2.choose g = p.val.2.val :=
+      congrArg Subtype.val p.property.2.choose_spec
+    have hq1 : translateBCF q.property.1.choose g = q.val.1.val :=
+      congrArg Subtype.val q.property.1.choose_spec
+    have hq2 : translateBCF q.property.2.choose g = q.val.2.val :=
+      congrArg Subtype.val q.property.2.choose_spec
+    have htri : dist (mul₀ p) (mul₀ q) ≤ dist p.val.1 q.val.1 + dist p.val.2 q.val.2 := by
+      have hraw := dist_translateBCF_add_le g p.property.1.choose p.property.2.choose
+        q.property.1.choose q.property.2.choose
       rwa [hp1, hp2, hq1, hq2] at hraw
-    have hmax : dist p.1.1 q.1.1 + dist p.1.2 q.1.2 ≤ (2 : ℝ≥0) * dist p q := by
-      have h1 : dist p.1.1 q.1.1 ≤ dist p q := le_max_left _ _
-      have h2 : dist p.1.2 q.1.2 ≤ dist p q := le_max_right _ _
+    have hmax : dist p.val.1 q.val.1 + dist p.val.2 q.val.2 ≤ (2 : ℝ≥0) * dist p q := by
+      have h1 : dist p.val.1 q.val.1 ≤ dist p q := le_max_left _ _
+      have h2 : dist p.val.2 q.val.2 ≤ dist p q := le_max_right _ _
       norm_cast; linarith
     exact htri.trans hmax
   let mulFun : K × K → K := hDD_dense.extend mul₀
@@ -1050,12 +1063,12 @@ private lemma eq_zero_of_isCompact_closure_range_translateBCF (g : ℝ →ᵇ �
     change mulFun (β s₁, β s₂) = mul₀ ⟨(β s₁, β s₂), ⟨⟨s₁, rfl⟩, ⟨s₂, rfl⟩⟩⟩ at heq
     rw [heq]; dsimp only [mul₀]
     set p : ↥(D ×ˢ D) := ⟨(β s₁, β s₂), ⟨⟨s₁, rfl⟩, ⟨s₂, rfl⟩⟩⟩
-    have hp1 : translateBCF p.2.1.choose g = translateBCF s₁ g :=
-      congrArg Subtype.val p.2.1.choose_spec
-    have hp2 : translateBCF p.2.2.choose g = translateBCF s₂ g :=
-      congrArg Subtype.val p.2.2.choose_spec
-    have hle : dist (β (p.2.1.choose + p.2.2.choose)) (β (s₁ + s₂)) ≤ 0 := by
-      have hraw := dist_translateBCF_add_le g p.2.1.choose p.2.2.choose s₁ s₂
+    have hp1 : translateBCF p.property.1.choose g = translateBCF s₁ g :=
+      congrArg Subtype.val p.property.1.choose_spec
+    have hp2 : translateBCF p.property.2.choose g = translateBCF s₂ g :=
+      congrArg Subtype.val p.property.2.choose_spec
+    have hle : dist (β (p.property.1.choose + p.property.2.choose)) (β (s₁ + s₂)) ≤ 0 := by
+      have hraw := dist_translateBCF_add_le g p.property.1.choose p.property.2.choose s₁ s₂
       rwa [hp1, hp2, dist_self, dist_self, add_zero] at hraw
     exact dist_eq_zero.mp (le_antisymm hle dist_nonneg)
   have hβ_cont : Continuous β := hcont.subtype_mk _
@@ -1090,7 +1103,7 @@ private lemma eq_zero_of_isCompact_closure_range_translateBCF (g : ℝ →ᵇ �
     { map_zero := rfl, map_add := fun s t ↦ (hmul_beta s t).symm,
       continuous_map := hβ_cont, denseRange_map := hβ_dense }
   let F : C(K, ℂ) :=
-    { toFun := fun k ↦ k.1 0
+    { toFun := fun k ↦ k.val 0
       continuous_toFun := Metric.continuous_iff.mpr fun k ε hε ↦ ⟨ε, hε, fun k' hk' ↦
         (BoundedContinuousFunction.dist_coe_le_dist (0 : ℝ)).trans_lt hk'⟩ }
   have hF_zero : ∀ χ : PontryaginDual K, PontryaginDual.fourierCoeff (F : K → ℂ) χ = 0 := fun χ ↦ by
@@ -1098,7 +1111,7 @@ private lemma eq_zero_of_isCompact_closure_range_translateBCF (g : ℝ →ᵇ �
     have hhaar : PontryaginDual.fourierCoeff (F : K → ℂ) χ = ∫ k : K, h k ∂TauCeti.haarProb K := by
       rw [PontryaginDual.fourierCoeff_def]
       exact integral_congr_ae (Eventually.of_forall fun k ↦ by
-        simp only [h, ContinuousMap.mul_apply, PontryaginDual.toContinuousMap_apply,
+        simp only [h, mul_apply, PontryaginDual.toContinuousMap_apply,
           PontryaginDual.inv_apply, Circle.coe_inv_eq_conj, Complex.star_def])
     let ξ : ℝ := DirichletGroup.freqOf β χ
     have hmean_h := DirichletGroup.tendsto_ergodic_mean_complex (β := β) h
@@ -1109,13 +1122,13 @@ private lemma eq_zero_of_isCompact_closure_range_translateBCF (g : ℝ →ᵇ �
       have hcoe : ((χ (β t))⁻¹ : Circle) = Circle.exp (ξ * t) := by
         rw [DirichletGroup.freqOf_spec β χ t, neg_mul, ← Circle.exp_neg, neg_neg]
       have hFt : F (β t) = g t := by dsimp only [F, β]; simp
-      simp only [h, ContinuousMap.mul_apply, PontryaginDual.toContinuousMap_apply,
+      simp only [h, mul_apply, PontryaginDual.toContinuousMap_apply,
         PontryaginDual.inv_apply, hcoe, Circle.coe_exp, hFt]
       congr 2; push_cast; ring
     simp_rw [hcongr] at hmean_h; rw [hhaar]
     exact tendsto_nhds_unique hmean_h (by simpa only [Complex.ofReal_neg] using hmean (-ξ))
   have hF0 : F = 0 := PontryaginDual.eq_of_forall_fourierCoeff_eq fun χ ↦ by
-    rw [hF_zero χ, ContinuousMap.coe_zero, PontryaginDual.fourierCoeff_zero]
+    rw [hF_zero χ, FunLike.coe_zero, PontryaginDual.fourierCoeff_zero]
   ext t; simpa [F, β] using congrFun (congrArg DFunLike.coe hF0) (β t)
 
 private def orbitBCF (φ : X →L[ℂ] ℂ) (U : StronglyContinuousGroup X) {M : ℝ}
@@ -1294,7 +1307,7 @@ theorem bohrSpectrum_prod_witness :
       rw [U.toSemigroup_apply, hU_apply, hU_apply]; ext <;> simp [mul_left_comm]
   have hrc : ∀ x : ℂ × ℂ, IsCompact (closure (Set.range fun t : ℝ ↦ U t x)) := fun x ↦ by
     let f : Circle → ℂ × ℂ := fun z ↦ ((z : ℂ) * x.1, x.2)
-    have hf : Continuous f := (continuous_subtype_val.mul continuous_const).prodMk continuous_const
+    have hf : Continuous f := (continuous_subtypeVal.mul continuous_const).prodMk continuous_const
     have himg : IsCompact (f '' Set.univ) :=
       (isCompact_univ : IsCompact (Set.univ : Set Circle)).image hf
     refine himg.of_isClosed_subset isClosed_closure (closure_minimal ?_ himg.isClosed)

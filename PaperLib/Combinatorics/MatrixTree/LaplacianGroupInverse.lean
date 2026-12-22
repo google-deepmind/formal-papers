@@ -39,6 +39,12 @@ directed multigraph under standard Lean axioms.
   `DirectedMultigraph.drazinInverse_outLaplacianMatrix_apply_of_inForestDim_eq_one`,
   `DirectedMultigraph.drazinInverse_outLaplacianMatrix_diag_sub_apply_of_inForestDim_eq_one`:
   Chebotarev–Agaev forest formulas for the spectral projector at zero and the group inverse.
+
+## References
+
+* Faezeh Khodabandehlou, Christian Maes, Karel Netočný, *On the Poisson equation for
+  nonreversible Markov jump processes*, arXiv:2310.19219 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -300,8 +306,7 @@ theorem isGroupInvertible_outLaplacianMatrix [Fintype V] [Fintype E] [DecidableE
   have hrn1 := LinearMap.finrank_range_add_finrank_ker M.mulVecLin
   have hrn2 := LinearMap.finrank_range_add_finrank_ker (M * M).mulVecLin
   rw [hker] at hrn2
-  change Module.finrank ℝ (LinearMap.range M.mulVecLin) =
-    Module.finrank ℝ (LinearMap.range (M * M).mulVecLin)
+  rw [← Matrix.finrank_range_mulVecLin M, ← Matrix.finrank_range_mulVecLin (M * M)]
   omega
 
 /-- The Drazin index of any nonnegative-weighted outgoing Laplacian is at most `1`. -/
@@ -839,11 +844,11 @@ theorem witness_drazinInverse_completeLooplessDigraph_fin_three :
   intro G w
   have hL : ∀ u v : Fin 3,
       G.outLaplacianMatrix w u v = if u = v then (2 : ℝ) else -1 := fun u v ↦ by
-    have hmem : ∀ e, e ∈ G.outEdges u ↔ e.1.1 = u := fun e ↦ by
+    have hmem : ∀ e, e ∈ G.outEdges u ↔ e.val.1 = u := fun e ↦ by
       simp [G, mem_outEdges]
     have hout : (G.outEdges u).card = 2 := by
-      rw [Finset.card_bij (fun e _ ↦ e.1.2)
-        (fun e he ↦ Finset.mem_erase.mpr ⟨(hmem e).mp he ▸ e.2.symm, Finset.mem_univ _⟩)
+      rw [Finset.card_bij (fun e _ ↦ e.val.2)
+        (fun e he ↦ Finset.mem_erase.mpr ⟨(hmem e).mp he ▸ e.property.symm, Finset.mem_univ _⟩)
         (fun e₁ he₁ e₂ he₂ h ↦
           Subtype.ext (Prod.ext (((hmem e₁).mp he₁).trans ((hmem e₂).mp he₂).symm) h))
         (fun z hz ↦ ⟨⟨(u, z), (Finset.mem_erase.mp hz).1.symm⟩, (hmem _).mpr rfl, rfl⟩)]
@@ -856,7 +861,7 @@ theorem witness_drazinInverse_completeLooplessDigraph_fin_three :
         simp only [Finset.mem_filter, hmem, G, completeLooplessDigraph_tgt, Finset.notMem_empty,
           iff_false, not_and]
         intro hs ht
-        exact e.2 (hs.trans ht.symm)
+        exact e.property (hs.trans ht.symm)
       simp [hf, w, hout]
     · have hf : (G.outEdges u).filter (fun e ↦ G.tgt e = v) = {⟨(u, v), huv⟩} := by
         ext ⟨⟨a, b⟩, _⟩

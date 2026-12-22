@@ -38,6 +38,11 @@ and the real-analytic Eisenstein series $E.f_q$ and $E^\sharp.f_q = \zeta(s_1 - 
   convergence on $\mathrm{Re}((s_1 - s_2 + 1)/2) > 1$, lattice-sum identity, rotation
   equivariance, $\mathrm{SL}_2(\mathbb{Z})$ invariance, odd-$q$ vanishing, and $4 \nmid q$ vanishing
   at $g = I$.
+
+## References
+
+* Michael Montoro, *The Hlawka Zeta Function as a Respectable Object*, arXiv:1810.00382 (2018)
+  (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -53,17 +58,17 @@ namespace ModularForm
 
 /-- Positive scale factor `u = √(det g)` in the 2D Iwasawa decomposition of `g : GL(2, ℝ)⁺`. -/
 def iwasawaScale (g : GL(2, ℝ)⁺) : ℝ :=
-  Real.sqrt g.1.det
+  Real.sqrt g.val.det
 
 /-- Definitional equation for `ModularForm.iwasawaScale`. -/
-theorem iwasawaScale_def (g : GL(2, ℝ)⁺) : iwasawaScale g = Real.sqrt g.1.det := rfl
+theorem iwasawaScale_def (g : GL(2, ℝ)⁺) : iwasawaScale g = Real.sqrt g.val.det := rfl
 
 /-- The Iwasawa scale factor `iwasawaScale g` is strictly positive. -/
 theorem iwasawaScale_pos (g : GL(2, ℝ)⁺) : 0 < iwasawaScale g :=
   Real.sqrt_pos.mpr g.prop
 
 /-- Squaring `iwasawaScale g` recovers `det g`. -/
-theorem iwasawaScale_sq (g : GL(2, ℝ)⁺) : iwasawaScale g ^ 2 = g.1.det :=
+theorem iwasawaScale_sq (g : GL(2, ℝ)⁺) : iwasawaScale g ^ 2 = g.val.det :=
   Real.sq_sqrt g.prop.le
 
 @[simp]
@@ -98,7 +103,7 @@ private lemma bottom_row_sq_pos (g : GL(2, ℝ)⁺) :
       ((g : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) 1 1 ≠ 0 := by
     by_contra h
     simp only [not_or, ne_eq, not_not] at h
-    have hdet : (g.1.det : ℝ) = 0 := by
+    have hdet : (g.val.det : ℝ) = 0 := by
       rw [GeneralLinearGroup.val_det_apply, Matrix.det_fin_two]
       simp [h.1, h.2]
     exact g.prop.ne' hdet
@@ -108,11 +113,11 @@ private lemma bottom_row_sq_pos (g : GL(2, ℝ)⁺) :
 
 /-- Formula `iwasawaY g = det g / (c² + d²)` in terms of the bottom row `(c, d)` of `g`. -/
 theorem iwasawaY_eq_det_div (g : GL(2, ℝ)⁺) :
-    iwasawaY g = g.1.det /
+    iwasawaY g = g.val.det /
       (((g : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) 1 0 ^ 2 +
         ((g : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) 1 1 ^ 2) := by
-  have hpos : (0 : ℝ) < g.1.det := g.prop
-  have h1 : iwasawaY g = (g.1 • UpperHalfPlane.I).im := rfl
+  have hpos : (0 : ℝ) < g.val.det := g.prop
+  have h1 : iwasawaY g = (g.val • UpperHalfPlane.I).im := rfl
   rw [h1, UpperHalfPlane.im_smul_eq_div_normSq, abs_of_pos hpos, UpperHalfPlane.I_im, mul_one]
   congr 1
   simp only [UpperHalfPlane.denom, UpperHalfPlane.coe_I, Complex.normSq_apply,
@@ -130,7 +135,7 @@ theorem iwasawaX_eq (g : GL(2, ℝ)⁺) :
           ((g : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) 1 1) /
       (((g : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) 1 0 ^ 2 +
         ((g : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) 1 1 ^ 2) := by
-  have h1 : iwasawaX g = (g.1 • UpperHalfPlane.I).re := rfl
+  have h1 : iwasawaX g = (g.val • UpperHalfPlane.I).re := rfl
   rw [h1, UpperHalfPlane.re_smul, UpperHalfPlane.num, UpperHalfPlane.denom, Complex.div_re]
   simp only [UpperHalfPlane.coe_I, Complex.add_re, Complex.mul_re, Complex.ofReal_re,
     Complex.I_re, mul_zero, Complex.ofReal_im, Complex.I_im, mul_one, sub_zero, zero_add,
@@ -201,9 +206,9 @@ theorem iwasawaRotFactor_rotation (φ : ℝ) :
     iwasawaRotFactor (↑(Matrix.SpecialLinearGroup.rotation φ) : GL(2, ℝ)⁺) =
       Complex.exp (φ * Complex.I) := by
   have h10 : ((↑(Matrix.SpecialLinearGroup.rotation φ) : GL(2, ℝ)⁺) :
-      GL (Fin 2) ℝ).1 1 0 = -Real.sin φ := by simp [Matrix.SpecialLinearGroup.coe_rotation]
+      GL (Fin 2) ℝ).val 1 0 = -Real.sin φ := by simp [Matrix.SpecialLinearGroup.coe_rotation]
   have h11 : ((↑(Matrix.SpecialLinearGroup.rotation φ) : GL(2, ℝ)⁺) :
-      GL (Fin 2) ℝ).1 1 1 = Real.cos φ := by simp [Matrix.SpecialLinearGroup.coe_rotation]
+      GL (Fin 2) ℝ).val 1 1 = Real.cos φ := by simp [Matrix.SpecialLinearGroup.coe_rotation]
   rw [iwasawaRotFactor_def, h10, h11]
   have hsq : (-Real.sin φ) ^ 2 + Real.cos φ ^ 2 = 1 := by rw [neg_sq, Real.sin_sq_add_cos_sq]
   rw [hsq, Real.sqrt_one, Complex.ofReal_one, div_one, Complex.exp_mul_I,
@@ -217,11 +222,11 @@ theorem iwasawaRotFactor_mul_rotation (g : GL(2, ℝ)⁺) (φ : ℝ) :
   set c := ((g : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) 1 0
   set d := ((g : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) 1 1
   have h10 : ((g * ↑(Matrix.SpecialLinearGroup.rotation φ) : GL(2, ℝ)⁺) :
-      GL (Fin 2) ℝ).1 1 0 = c * Real.cos φ - d * Real.sin φ := by
+      GL (Fin 2) ℝ).val 1 0 = c * Real.cos φ - d * Real.sin φ := by
     simp [c, d, Matrix.SpecialLinearGroup.coe_rotation, Matrix.mul_apply, Fin.sum_univ_two]
     ring
   have h11 : ((g * ↑(Matrix.SpecialLinearGroup.rotation φ) : GL(2, ℝ)⁺) :
-      GL (Fin 2) ℝ).1 1 1 = c * Real.sin φ + d * Real.cos φ := by
+      GL (Fin 2) ℝ).val 1 1 = c * Real.sin φ + d * Real.cos φ := by
     simp [c, d, Matrix.SpecialLinearGroup.coe_rotation, Matrix.mul_apply, Fin.sum_univ_two]
   have hsq : (c * Real.cos φ - d * Real.sin φ) ^ 2 +
       (c * Real.sin φ + d * Real.cos φ) ^ 2 = c ^ 2 + d ^ 2 := by
@@ -374,11 +379,11 @@ theorem exists_iwasawa_eq (g : GL(2, ℝ)⁺) :
   have hden : 0 < c ^ 2 + d ^ 2 := bottom_row_sq_pos g
   have hr : 0 < Real.sqrt (c ^ 2 + d ^ 2) := Real.sqrt_pos.mpr hden
   have hr2 : Real.sqrt (c ^ 2 + d ^ 2) ^ 2 = c ^ 2 + d ^ 2 := Real.sq_sqrt hden.le
-  have hdet : a * d - b * c = (g.1.det : ℝ) := by
+  have hdet : a * d - b * c = (g.val.det : ℝ) := by
     rw [GeneralLinearGroup.val_det_apply, Matrix.det_fin_two]
-  have hy_eq : y = (g.1.det : ℝ) / (c ^ 2 + d ^ 2) := iwasawaY_eq_det_div g
+  have hy_eq : y = (g.val.det : ℝ) / (c ^ 2 + d ^ 2) := iwasawaY_eq_det_div g
   have hx_eq : x = (a * c + b * d) / (c ^ 2 + d ^ 2) := iwasawaX_eq g
-  have hu2 : u ^ 2 = (g.1.det : ℝ) := iwasawaScale_sq g
+  have hu2 : u ^ 2 = (g.val.det : ℝ) := iwasawaScale_sq g
   have hu0 : u ≠ 0 := (iwasawaScale_pos g).ne'
   have h_eq : a * d - b * c = u ^ 2 := by linarith [hdet, hu2]
   have hsqy : Real.sqrt y = u / Real.sqrt (c ^ 2 + d ^ 2) := by
@@ -433,7 +438,7 @@ theorem iwasawa_unique (g : GL(2, ℝ)⁺) {u x y θ : ℝ}
         (Matrix.SpecialLinearGroup.rotation θ : Matrix (Fin 2) (Fin 2) ℝ)) :
     u = iwasawaScale g ∧ x = iwasawaX g ∧ y = iwasawaY g ∧
       Complex.exp (θ * Complex.I) = iwasawaRotFactor g := by
-  have hdet_mat : (g.1.det : ℝ) = u ^ 2 := by
+  have hdet_mat : (g.val.det : ℝ) = u ^ 2 := by
     rw [GeneralLinearGroup.val_det_apply, hg, Matrix.det_mul, Matrix.det_mul, Matrix.det_smul,
       Matrix.det_one, Fintype.card_fin, mul_one, det_upperTri hy x,
       (Matrix.SpecialLinearGroup.rotation θ).det_coe, mul_one, mul_one]
@@ -541,7 +546,7 @@ theorem mem_gammaInftySL_iff (γ : SL(2, ℤ)) :
 theorem gammaInftySL_mul_apply_one {γ : SL(2, ℤ)} (hγ : γ ∈ gammaInftySL)
     (g : GL(2, ℝ)⁺) (j : Fin 2) :
     (((↑(γ : SL(2, ℝ)) : GL(2, ℝ)⁺) * g : GL(2, ℝ)⁺) :
-      GL (Fin 2) ℝ).1 1 j = ((g : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) 1 j := by
+      GL (Fin 2) ℝ).val 1 j = ((g : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) 1 j := by
   obtain ⟨n, rfl⟩ := (mem_gammaInftySL_iff γ).mp hγ
   have hrow10 : (ModularGroup.T ^ n : SL(2, ℤ)) 1 0 = 0 := by simp [ModularGroup.coe_T_zpow]
   have hrow11 : (ModularGroup.T ^ n : SL(2, ℤ)) 1 1 = 1 := by simp [ModularGroup.coe_T_zpow]
@@ -564,7 +569,7 @@ theorem iwasawaY_mul_left_gammaInfty {γ : SL(2, ℤ)} (hγ : γ ∈ gammaInftyS
     (g : GL(2, ℝ)⁺) :
     iwasawaY ((↑(γ : SL(2, ℝ)) : GL(2, ℝ)⁺) * g) = iwasawaY g := by
   rw [iwasawaY_eq_det_div, iwasawaY_eq_det_div]
-  have hdet : (((↑(γ : SL(2, ℝ)) : GL(2, ℝ)⁺) * g).1.det : ℝ) = g.1.det := by simp [map_mul]
+  have hdet : (((↑(γ : SL(2, ℝ)) : GL(2, ℝ)⁺) * g).val.det : ℝ) = g.val.det := by simp [map_mul]
   rw [hdet, gammaInftySL_mul_apply_one hγ g 0, gammaInftySL_mul_apply_one hγ g 1]
 
 /-- `iwasawaRotFactor` is left-invariant under `Γ^∞₊`. -/
@@ -631,7 +636,8 @@ def gammaInftyCosetEquivGammaSet :
       exact Subtype.ext (by ext i; fin_cases i <;> simp [h10, h11]))
   invFun v :=
     Quotient.mk (MulAction.orbitRel gammaInftySL SL(2, ℤ))
-      (Classical.choose (((_root_.EisensteinSeries.mem_gammaSet_one v.1).mp v.2).exists_SL2_row 1))
+      (Classical.choose
+        (((_root_.EisensteinSeries.mem_gammaSet_one v.val).mp v.property).exists_SL2_row 1))
   left_inv c := by
     refine Quotient.inductionOn (s := MulAction.orbitRel gammaInftySL SL(2, ℤ)) c fun γ ↦ ?_
     refine Quotient.sound (s := MulAction.orbitRel gammaInftySL SL(2, ℤ)) ?_
@@ -644,21 +650,21 @@ def gammaInftyCosetEquivGammaSet :
   right_inv v := by
     ext i
     have hspec := Classical.choose_spec
-      (((_root_.EisensteinSeries.mem_gammaSet_one v.1).mp v.2).exists_SL2_row 1)
+      (((_root_.EisensteinSeries.mem_gammaSet_one v.val).mp v.property).exists_SL2_row 1)
     fin_cases i <;> simp [hspec.1, hspec.2]
 
 @[simp]
 theorem gammaInftyCosetEquivGammaSet_mk (γ : SL(2, ℤ)) :
     (gammaInftyCosetEquivGammaSet
-      (Quotient.mk (MulAction.orbitRel gammaInftySL SL(2, ℤ)) γ)).1 = ![γ 1 0, γ 1 1] := rfl
+      (Quotient.mk (MulAction.orbitRel gammaInftySL SL(2, ℤ)) γ)).val = ![γ 1 0, γ 1 1] := rfl
 
 theorem gammaInftyCosetEquivGammaSet_symm_iff (v : _root_.EisensteinSeries.gammaSet 1 1 0)
     (γ : SL(2, ℤ)) :
     gammaInftyCosetEquivGammaSet.symm v =
         Quotient.mk (MulAction.orbitRel gammaInftySL SL(2, ℤ)) γ ↔
-      γ 1 0 = v.1 0 ∧ γ 1 1 = v.1 1 := by
+      γ 1 0 = v.val 0 ∧ γ 1 1 = v.val 1 := by
   have hspec := Classical.choose_spec
-    (((_root_.EisensteinSeries.mem_gammaSet_one v.1).mp v.2).exists_SL2_row 1)
+    (((_root_.EisensteinSeries.mem_gammaSet_one v.val).mp v.property).exists_SL2_row 1)
   constructor
   · intro h
     have h' := Quotient.exact (s := MulAction.orbitRel gammaInftySL SL(2, ℤ)) h
@@ -712,8 +718,8 @@ def gammaInftyCosetMulRightEquiv (σ : SL(2, ℤ)) : gammaInftyCosets ≃ gammaI
     rw [gammaInftyCosetMulRight_mul, inv_mul_cancel, gammaInftyCosetMulRight_one]
 
 theorem gammaInftyCosetEquivGammaSet_mulRight (c : gammaInftyCosets) (σ : SL(2, ℤ)) :
-    (gammaInftyCosetEquivGammaSet (gammaInftyCosetMulRight c σ)).1 =
-      (gammaInftyCosetEquivGammaSet c).1 ᵥ* (σ : Matrix (Fin 2) (Fin 2) ℤ) := by
+    (gammaInftyCosetEquivGammaSet (gammaInftyCosetMulRight c σ)).val =
+      (gammaInftyCosetEquivGammaSet c).val ᵥ* (σ : Matrix (Fin 2) (Fin 2) ℤ) := by
   refine Quotient.inductionOn (s := MulAction.orbitRel gammaInftySL SL(2, ℤ)) c fun γ ↦ ?_
   ext i
   fin_cases i <;> simp [Matrix.vecMul, dotProduct, Fin.sum_univ_two, SpecialLinearGroup.coe_mul,
@@ -754,7 +760,7 @@ theorem realAnalyticChar_mul_rotation (q : ℤ) (s₁ s₂ : ℂ) (g : GL(2, ℝ
       Complex.exp (q * φ * Complex.I) * realAnalyticChar q s₁ s₂ g := by
   simp only [realAnalyticChar, iwasawaScale_mul_rotation, iwasawaY_mul_rotation,
     iwasawaRotFactor_mul_rotation, mul_zpow]
-  rw [← Complex.exp_int_mul, mul_assoc (q : ℂ) (φ : ℂ) Complex.I]
+  rw [← exp_intCast_mul, mul_assoc (q : ℂ) (φ : ℂ) Complex.I]
   ring
 
 /-- Descent of `realAnalyticChar q s₁ s₂ (↑γ * g)` to the coset space `Γ^∞₊ \ SL(2, ℤ)`. -/
@@ -810,7 +816,7 @@ private lemma ofReal_cpow_two_mul {r : ℝ} (hr : 0 < r) (w : ℂ) :
 private lemma ofReal_div_cpow {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (w : ℂ) :
     ((a / b : ℝ) : ℂ) ^ w = (a : ℂ) ^ w * (b : ℂ) ^ (-w) := by
   rw [div_eq_mul_inv, Complex.ofReal_mul,
-    Complex.mul_cpow_ofReal_nonneg ha.le (inv_nonneg.mpr hb.le), Complex.ofReal_inv]
+    Complex.ofReal_mul_cpow ha.le, Complex.ofReal_inv]
   have hb_arg : (b : ℂ).arg ≠ Real.pi := by
     rw [Complex.arg_ofReal_of_nonneg hb.le]
     exact Real.pi_pos.ne
@@ -825,7 +831,7 @@ theorem realAnalyticChar_SL (q : ℤ) (s₁ s₂ : ℂ) (γ : SL(2, ℤ)) :
   set g : GL(2, ℝ)⁺ := (↑(γ : SL(2, ℝ)) : GL(2, ℝ)⁺)
   have h10 : ((g : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) 1 0 = (γ 1 0 : ℝ) := by simp [g]
   have h11 : ((g : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) 1 1 = (γ 1 1 : ℝ) := by simp [g]
-  have hdet : (g.1.det : ℝ) = 1 := by simp [g]
+  have hdet : (g.val.det : ℝ) = 1 := by simp [g]
   have hscale : iwasawaScale g = 1 := by simp [iwasawaScale_def, hdet]
   have hy : iwasawaY g = 1 / ((γ 1 0 : ℝ) ^ 2 + (γ 1 1 : ℝ) ^ 2) := by
     rw [iwasawaY_eq_det_div, hdet, h10, h11]
@@ -855,7 +861,7 @@ theorem realAnalyticChar_SL (q : ℤ) (s₁ s₂ : ℂ) (γ : SL(2, ℤ)) :
 the bottom row `(m, n) = (γ 1 0, γ 1 1)`. -/
 theorem realAnalyticChar_SL_mul (q : ℤ) (s₁ s₂ : ℂ) (γ : SL(2, ℤ)) (g : GL(2, ℝ)⁺) :
     realAnalyticChar q s₁ s₂ ((↑(γ : SL(2, ℝ)) : GL(2, ℝ)⁺) * g) =
-      ((g.1.det : ℝ) : ℂ) ^ ((s₁ + s₂) / 2) *
+      ((g.val.det : ℝ) : ℂ) ^ ((s₁ + s₂) / 2) *
         (iwasawaY g : ℂ) ^ ((s₁ - s₂ + 1) / 2) * (iwasawaRotFactor g) ^ q *
         ((((γ 1 0 : ℂ) * star ((g • UpperHalfPlane.I : ℍ) : ℂ) + (γ 1 1 : ℂ)) /
           (‖(γ 1 0 : ℂ) * ((g • UpperHalfPlane.I : ℍ) : ℂ) + (γ 1 1 : ℂ)‖ : ℂ)) ^ q) *
@@ -892,11 +898,11 @@ theorem realAnalyticChar_SL_mul (q : ℤ) (s₁ s₂ : ℂ) (γ : SL(2, ℤ)) (g
   have h11 : ((γg : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) 1 1 = m * b + n * d := by
     simp [γg, b, d, m, n, Matrix.mul_apply, Fin.sum_univ_two]
   have hz_coe : (z : ℂ) = ((a : ℂ) * Complex.I + b) / ((c : ℂ) * Complex.I + d) := by
-    change ((g.1 • UpperHalfPlane.I : ℍ) : ℂ) = _
+    change ((g.val • UpperHalfPlane.I : ℍ) : ℂ) = _
     rw [UpperHalfPlane.coe_smul_of_det_pos g.prop]
     simp [UpperHalfPlane.num, UpperHalfPlane.denom, a, b, c, d]
   have hdenom_ne : (c : ℂ) * Complex.I + d ≠ 0 := by
-    simpa [UpperHalfPlane.denom, c, d] using UpperHalfPlane.denom_ne_zero g.1 UpperHalfPlane.I
+    simpa [UpperHalfPlane.denom, c, d] using UpperHalfPlane.denom_ne_zero g.val UpperHalfPlane.I
   have hstar_denom : (d : ℂ) - Complex.I * c ≠ 0 := by
     have h1 : star ((c : ℂ) * Complex.I + d) = (d : ℂ) - Complex.I * c := by
       simp [sub_eq_add_neg, add_comm, mul_comm]
@@ -935,17 +941,17 @@ theorem realAnalyticChar_SL_mul (q : ℤ) (s₁ s₂ : ℂ) (γ : SL(2, ℤ)) (g
     have h1 := congrArg (· ^ 2) hnorm_lin
     rw [Real.sq_sqrt (bottom_row_sq_pos γg).le, mul_pow, Real.sq_sqrt hcd_pos.le] at h1
     exact h1
-  have hdet_eq : (γg.1.det : ℝ) = g.1.det := by simp [γg, map_mul]
+  have hdet_eq : (γg.val.det : ℝ) = g.val.det := by simp [γg, map_mul]
   have hscale_eq : iwasawaScale γg = iwasawaScale g := by simp [iwasawaScale_def, hdet_eq]
   have hscale_cpow : (iwasawaScale γg : ℂ) ^ (s₁ + s₂) =
-      ((g.1.det : ℝ) : ℂ) ^ ((s₁ + s₂) / 2) := by
+      ((g.val.det : ℝ) : ℂ) ^ ((s₁ + s₂) / 2) := by
     rw [hscale_eq, ← iwasawaScale_sq g, ofReal_cpow_two_mul (iwasawaScale_pos g)]
     congr 1
     ring
   have hy_eq : iwasawaY γg = iwasawaY g / ‖w‖ ^ 2 := by
     rw [iwasawaY_eq_det_div, hdet_eq, hsq_lin, iwasawaY_eq_det_div]
-    change (g.1.det : ℝ) / ((c ^ 2 + d ^ 2) * ‖w‖ ^ 2) =
-      ((g.1.det : ℝ) / (c ^ 2 + d ^ 2)) / ‖w‖ ^ 2
+    change (g.val.det : ℝ) / ((c ^ 2 + d ^ 2) * ‖w‖ ^ 2) =
+      ((g.val.det : ℝ) / (c ^ 2 + d ^ 2)) / ‖w‖ ^ 2
     rw [div_div]
   have hy_cpow : (iwasawaY γg : ℂ) ^ ((s₁ - s₂ + 1) / 2) =
       (iwasawaY g : ℂ) ^ ((s₁ - s₂ + 1) / 2) * (‖w‖ : ℂ) ^ (-(s₁ - s₂ + 1)) := by
@@ -1013,19 +1019,19 @@ private lemma tsum_mul_left_of_ne_zero {α : Type*} {c : ℂ} (hc : c ≠ 0) (f 
 to the single-variable slice `sharpRealAnalyticEisensteinOne`. -/
 theorem sharpRealAnalyticEisenstein_eq_det_cpow_mul_one (q : ℤ) (s₁ s₂ : ℂ) (g : GL(2, ℝ)⁺) :
     sharpRealAnalyticEisenstein q s₁ s₂ g =
-      ((g.1.det : ℝ) : ℂ) ^ ((s₁ + s₂) / 2) *
+      ((g.val.det : ℝ) : ℂ) ^ ((s₁ + s₂) / 2) *
         sharpRealAnalyticEisensteinOne q g ((s₁ - s₂ + 1) / 2) := by
   set s := (s₁ - s₂ + 1) / 2
   have hs_eq : (s - 1 / 2) - (-s + 1 / 2) + 1 = s₁ - s₂ + 1 := by ring
   have hs_sum : (s - 1 / 2) + (-s + 1 / 2) = 0 := by ring
   have hs_half : ((s - 1 / 2) - (-s + 1 / 2) + 1) / 2 = (s₁ - s₂ + 1) / 2 := by ring
-  have hdet_ne : ((g.1.det : ℝ) : ℂ) ^ ((s₁ + s₂) / 2) ≠ 0 := by
+  have hdet_ne : ((g.val.det : ℝ) : ℂ) ^ ((s₁ + s₂) / 2) ≠ 0 := by
     rw [Ne, Complex.cpow_eq_zero_iff]
     rintro ⟨h0, _⟩
     exact g.prop.ne' (Complex.ofReal_eq_zero.mp h0)
   have hterm : ∀ c : gammaInftyCosets,
       realAnalyticCharQuot q s₁ s₂ c g =
-        ((g.1.det : ℝ) : ℂ) ^ ((s₁ + s₂) / 2) *
+        ((g.val.det : ℝ) : ℂ) ^ ((s₁ + s₂) / 2) *
           realAnalyticCharQuot q (s - 1 / 2) (-s + 1 / 2) c g := by
     intro c
     refine Quotient.inductionOn (s := MulAction.orbitRel gammaInftySL SL(2, ℤ)) c fun γ ↦ ?_
@@ -1087,9 +1093,9 @@ private lemma summable_norm_latticeSummand {s : ℂ} (hs : 1 < s.re) (q : ℤ) (
       (Real.rpow_nonneg (norm_nonneg _) _)
   · simpa [neg_mul] using _root_.EisensteinSeries.summand_bound z (by linarith : 0 ≤ 2 * s.re) v
 
-private lemma gammaSet_one_ne_zero {v : _root_.EisensteinSeries.gammaSet 1 1 0} : v.1 ≠ 0 := by
+private lemma gammaSet_one_ne_zero {v : _root_.EisensteinSeries.gammaSet 1 1 0} : v.val ≠ 0 := by
   intro h0
-  have hcop := (_root_.EisensteinSeries.mem_gammaSet_one v.1).mp v.2
+  have hcop := (_root_.EisensteinSeries.mem_gammaSet_one v.val).mp v.property
   rw [h0] at hcop
   simp [IsCoprime] at hcop
 
@@ -1099,28 +1105,28 @@ theorem summable_norm_realAnalyticEisenstein (q : ℤ) {s₁ s₂ : ℂ}
     Summable fun c : gammaInftyCosets ↦ ‖realAnalyticCharQuot q s₁ s₂ c g‖ := by
   set s := (s₁ - s₂ + 1) / 2
   set z : ℍ := g • UpperHalfPlane.I
-  set C : ℂ := ((g.1.det : ℝ) : ℂ) ^ ((s₁ + s₂) / 2) * (iwasawaY g : ℂ) ^ s *
+  set C : ℂ := ((g.val.det : ℝ) : ℂ) ^ ((s₁ + s₂) / 2) * (iwasawaY g : ℂ) ^ s *
     (iwasawaRotFactor g) ^ q
   rw [← gammaInftyCosetEquivGammaSet.symm.summable_iff]
   have hle : ∀ v : _root_.EisensteinSeries.gammaSet 1 1 0,
       ‖realAnalyticCharQuot q s₁ s₂ (gammaInftyCosetEquivGammaSet.symm v) g‖ =
-        ‖C‖ * ‖latticeSummand q s z v.1‖ := by
+        ‖C‖ * ‖latticeSummand q s z v.val‖ := by
     intro v
     set γ := Classical.choose
-      (((_root_.EisensteinSeries.mem_gammaSet_one v.1).mp v.2).exists_SL2_row 1)
-    have hγ : γ 1 0 = v.1 0 ∧ γ 1 1 = v.1 1 := Classical.choose_spec
-      (((_root_.EisensteinSeries.mem_gammaSet_one v.1).mp v.2).exists_SL2_row 1)
+      (((_root_.EisensteinSeries.mem_gammaSet_one v.val).mp v.property).exists_SL2_row 1)
+    have hγ : γ 1 0 = v.val 0 ∧ γ 1 1 = v.val 1 := Classical.choose_spec
+      (((_root_.EisensteinSeries.mem_gammaSet_one v.val).mp v.property).exists_SL2_row 1)
     have hmk : gammaInftyCosetEquivGammaSet.symm v =
         Quotient.mk (MulAction.orbitRel gammaInftySL SL(2, ℤ)) γ := rfl
-    have hv0 : v.1 ≠ 0 := gammaSet_one_ne_zero
+    have hv0 : v.val ≠ 0 := gammaSet_one_ne_zero
     calc ‖realAnalyticCharQuot q s₁ s₂ (gammaInftyCosetEquivGammaSet.symm v) g‖
-        = ‖C * latticeSummand q s z v.1‖ := by
+        = ‖C * latticeSummand q s z v.val‖ := by
           congr 1
           rw [hmk, realAnalyticCharQuot_mk, realAnalyticChar_SL_mul, hγ.1, hγ.2]
           simp only [C, latticeSummand, hv0, ↓reduceIte, s, z]
           rw [show -(s₁ - s₂ + 1) = -2 * ((s₁ - s₂ + 1) / 2) by ring]
           ring
-      _ = ‖C‖ * ‖latticeSummand q s z v.1‖ := norm_mul C _
+      _ = ‖C‖ * ‖latticeSummand q s z v.val‖ := norm_mul C _
   exact (((summable_norm_latticeSummand hs q z).subtype _).mul_left ‖C‖).congr
     fun v ↦ (hle v).symm
 
@@ -1135,16 +1141,16 @@ theorem summable_realAnalyticEisenstein (q : ℤ) {s₁ s₂ : ℂ}
 theorem sharpRealAnalyticEisenstein_eq_tsum (q : ℤ) {s₁ s₂ : ℂ}
     (hs : 1 < ((s₁ - s₂ + 1) / 2).re) (g : GL(2, ℝ)⁺) :
     sharpRealAnalyticEisenstein q s₁ s₂ g =
-      ((g.1.det : ℝ) : ℂ) ^ ((s₁ + s₂) / 2) *
+      ((g.val.det : ℝ) : ℂ) ^ ((s₁ + s₂) / 2) *
         (iwasawaY g : ℂ) ^ ((s₁ - s₂ + 1) / 2) * (iwasawaRotFactor g) ^ q *
         ∑' v : {v : Fin 2 → ℤ // v ≠ 0},
-          (((v.1 0 : ℂ) * star ((g • UpperHalfPlane.I : ℍ) : ℂ) + (v.1 1 : ℂ)) /
-            (‖(v.1 0 : ℂ) * ((g • UpperHalfPlane.I : ℍ) : ℂ) + (v.1 1 : ℂ)‖ : ℂ)) ^ q *
-          (‖(v.1 0 : ℂ) * ((g • UpperHalfPlane.I : ℍ) : ℂ) + (v.1 1 : ℂ)‖ : ℂ) ^
+          (((v.val 0 : ℂ) * star ((g • UpperHalfPlane.I : ℍ) : ℂ) + (v.val 1 : ℂ)) /
+            (‖(v.val 0 : ℂ) * ((g • UpperHalfPlane.I : ℍ) : ℂ) + (v.val 1 : ℂ)‖ : ℂ)) ^ q *
+          (‖(v.val 0 : ℂ) * ((g • UpperHalfPlane.I : ℍ) : ℂ) + (v.val 1 : ℂ)‖ : ℂ) ^
             (-(s₁ - s₂ + 1)) := by
   set s := (s₁ - s₂ + 1) / 2
   set z : ℍ := g • UpperHalfPlane.I
-  set C : ℂ := ((g.1.det : ℝ) : ℂ) ^ ((s₁ + s₂) / 2) *
+  set C : ℂ := ((g.val.det : ℝ) : ℂ) ^ ((s₁ + s₂) / 2) *
     (iwasawaY g : ℂ) ^ s * (iwasawaRotFactor g) ^ q
   have hs_ne : s ≠ 0 := Complex.ne_zero_of_one_lt_re hs
   have h2s_re : 1 < (2 * s).re := by
@@ -1158,24 +1164,24 @@ theorem sharpRealAnalyticEisenstein_eq_tsum (q : ℤ) {s₁ s₂ : ℂ}
     refine ((Complex.summable_one_div_nat_cpow.mpr h2s_re).norm).congr fun n ↦ ?_
     rw [one_div, ← Complex.cpow_neg, show -(2 * s) = -2 * s by ring]
   have hlat_norm : Summable fun v : _root_.EisensteinSeries.gammaSet 1 1 0 ↦
-      ‖latticeSummand q s z v.1‖ :=
+      ‖latticeSummand q s z v.val‖ :=
     (summable_norm_latticeSummand hs q z).subtype _
   have hlat_sub : Summable fun v : _root_.EisensteinSeries.gammaSet 1 1 0 ↦
-      latticeSummand q s z v.1 := hlat_norm.of_norm
+      latticeSummand q s z v.val := hlat_norm.of_norm
   have heis : realAnalyticEisenstein q s₁ s₂ g =
-      C * ∑' v : _root_.EisensteinSeries.gammaSet 1 1 0, latticeSummand q s z v.1 := by
+      C * ∑' v : _root_.EisensteinSeries.gammaSet 1 1 0, latticeSummand q s z v.val := by
     rw [realAnalyticEisenstein_def, ← gammaInftyCosetEquivGammaSet.symm.tsum_eq,
       ← tsum_mul_left_of_ne_zero (c := C)]
     · refine tsum_congr fun v ↦ ?_
       set γ := Classical.choose
-        (((_root_.EisensteinSeries.mem_gammaSet_one v.1).mp v.2).exists_SL2_row 1)
-      have hγ : γ 1 0 = v.1 0 ∧ γ 1 1 = v.1 1 := Classical.choose_spec
-        (((_root_.EisensteinSeries.mem_gammaSet_one v.1).mp v.2).exists_SL2_row 1)
+        (((_root_.EisensteinSeries.mem_gammaSet_one v.val).mp v.property).exists_SL2_row 1)
+      have hγ : γ 1 0 = v.val 0 ∧ γ 1 1 = v.val 1 := Classical.choose_spec
+        (((_root_.EisensteinSeries.mem_gammaSet_one v.val).mp v.property).exists_SL2_row 1)
       have hmk : gammaInftyCosetEquivGammaSet.symm v =
           Quotient.mk (MulAction.orbitRel gammaInftySL SL(2, ℤ)) γ := rfl
-      have hv0 : v.1 ≠ 0 := gammaSet_one_ne_zero
+      have hv0 : v.val ≠ 0 := gammaSet_one_ne_zero
       change realAnalyticCharQuot q s₁ s₂ (gammaInftyCosetEquivGammaSet.symm v) g =
-        C * latticeSummand q s z v.1
+        C * latticeSummand q s z v.val
       rw [hmk, realAnalyticCharQuot_mk, realAnalyticChar_SL_mul, hγ.1, hγ.2]
       simp only [C, latticeSummand, hv0, ↓reduceIte, s, z]
       rw [show -(s₁ - s₂ + 1) = -2 * ((s₁ - s₂ + 1) / 2) by ring]
@@ -1190,13 +1196,13 @@ theorem sharpRealAnalyticEisenstein_eq_tsum (q : ℤ) {s₁ s₂ : ℂ}
       · exact zpow_ne_zero q (iwasawaRotFactor_ne_zero g)
   have hprod :
       (∑' n : ℕ, (n : ℂ) ^ (-2 * s)) *
-          (∑' v : _root_.EisensteinSeries.gammaSet 1 1 0, latticeSummand q s z v.1) =
+          (∑' v : _root_.EisensteinSeries.gammaSet 1 1 0, latticeSummand q s z v.val) =
         ∑' v : Fin 2 → ℤ, latticeSummand q s z v := by
     symm
     rw [← _root_.EisensteinSeries.gammaSetDivGcdSigmaEquiv.symm.tsum_eq]
     simp_rw [_root_.EisensteinSeries.gammaSetDivGcdSigmaEquiv_symm_eq]
     have hsumm : Summable fun p : Σ r : ℕ, _root_.EisensteinSeries.gammaSet 1 r 0 ↦
-        latticeSummand q s z p.2.1 :=
+        latticeSummand q s z p.2.val :=
       (_root_.EisensteinSeries.gammaSetDivGcdSigmaEquiv.symm.summable_iff.mpr
         (summable_norm_latticeSummand hs q z).of_norm).congr fun _ ↦ rfl
     rw [Summable.tsum_sigma hsumm, tsum_mul_tsum_of_summable_norm hzeta_norm hlat_norm,
@@ -1208,45 +1214,45 @@ theorem sharpRealAnalyticEisenstein_eq_tsum (q : ℤ) {s₁ s₂ : ℂ}
     · have h2s_neg_ne : -2 * s ≠ 0 := mul_ne_zero (by norm_num) hs_ne
       have h0 : ((0 : ℕ) : ℂ) ^ (-2 * s) = 0 := by rw [Nat.cast_zero, Complex.zero_cpow h2s_neg_ne]
       have hv_zero : ∀ v : _root_.EisensteinSeries.gammaSet 1 0 0,
-          latticeSummand q s z v.1 = 0 := fun v ↦ by
-        have hv0 : v.1 = 0 := by
-          simpa using _root_.EisensteinSeries.gammaSet_eq_gcd_mul_divIntMap v.2
+          latticeSummand q s z v.val = 0 := fun v ↦ by
+        have hv0 : v.val = 0 := by
+          simpa using _root_.EisensteinSeries.gammaSet_eq_gcd_mul_divIntMap v.property
         simp [latticeSummand, hv0]
       rw [h0]
       simp_rw [zero_mul, hv_zero, tsum_zero]
     · have : NeZero n := ⟨hn⟩
       rw [← (_root_.EisensteinSeries.gammaSetDivGcdEquiv n).tsum_eq
-        (fun u ↦ (n : ℂ) ^ (-2 * s) * latticeSummand q s z u.1)]
+        (fun u ↦ (n : ℂ) ^ (-2 * s) * latticeSummand q s z u.val)]
       refine tsum_congr fun v ↦ ?_
       set u := _root_.EisensteinSeries.gammaSetDivGcdEquiv n v
-      have hu0 : u.1 ≠ 0 := gammaSet_one_ne_zero
-      have hv_eq : v.1 = (n : ℤ) • u.1 := by
-        simpa [u] using _root_.EisensteinSeries.gammaSet_eq_gcd_mul_divIntMap v.2
-      have hv0 : v.1 ≠ 0 := by
+      have hu0 : u.val ≠ 0 := gammaSet_one_ne_zero
+      have hv_eq : v.val = (n : ℤ) • u.val := by
+        simpa [u] using _root_.EisensteinSeries.gammaSet_eq_gcd_mul_divIntMap v.property
+      have hv0 : v.val ≠ 0 := by
         intro h0
         rw [hv_eq] at h0
         rcases smul_eq_zero.mp h0 with hn0 | hu0'
         · exact hn (Int.ofNat.inj hn0)
         · exact hu0 hu0'
-      have hlin : (v.1 0 : ℂ) * (z : ℂ) + (v.1 1 : ℂ) =
-          (n : ℂ) * ((u.1 0 : ℂ) * (z : ℂ) + (u.1 1 : ℂ)) := by
+      have hlin : (v.val 0 : ℂ) * (z : ℂ) + (v.val 1 : ℂ) =
+          (n : ℂ) * ((u.val 0 : ℂ) * (z : ℂ) + (u.val 1 : ℂ)) := by
         rw [hv_eq]
         simp only [Pi.smul_apply, smul_eq_mul]
         push_cast
         ring
-      have hlin_star : (v.1 0 : ℂ) * star (z : ℂ) + (v.1 1 : ℂ) =
-          (n : ℂ) * ((u.1 0 : ℂ) * star (z : ℂ) + (u.1 1 : ℂ)) := by
+      have hlin_star : (v.val 0 : ℂ) * star (z : ℂ) + (v.val 1 : ℂ) =
+          (n : ℂ) * ((u.val 0 : ℂ) * star (z : ℂ) + (u.val 1 : ℂ)) := by
         rw [hv_eq]
         simp only [Pi.smul_apply, smul_eq_mul]
         push_cast
         ring
       have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hn)
-      have hnorm_lin : ‖(v.1 0 : ℂ) * (z : ℂ) + (v.1 1 : ℂ)‖ =
-          (n : ℝ) * ‖(u.1 0 : ℂ) * (z : ℂ) + (u.1 1 : ℂ)‖ := by
+      have hnorm_lin : ‖(v.val 0 : ℂ) * (z : ℂ) + (v.val 1 : ℂ)‖ =
+          (n : ℝ) * ‖(u.val 0 : ℂ) * (z : ℂ) + (u.val 1 : ℂ)‖ := by
         rw [hlin, norm_mul, Complex.norm_natCast]
-      have hu_norm_pos : 0 < ‖(u.1 0 : ℂ) * (z : ℂ) + (u.1 1 : ℂ)‖ := by
+      have hu_norm_pos : 0 < ‖(u.val 0 : ℂ) * (z : ℂ) + (u.val 1 : ℂ)‖ := by
         refine norm_pos_iff.mpr ?_
-        have hu_real : (fun i : Fin 2 ↦ (u.1 i : ℝ)) ≠ 0 := by
+        have hu_real : (fun i : Fin 2 ↦ (u.val i : ℝ)) ≠ 0 := by
           intro h0
           apply hu0
           ext i
@@ -1255,26 +1261,26 @@ theorem sharpRealAnalyticEisenstein_eq_tsum (q : ℤ) {s₁ s₂ : ℂ}
           exact hi
         simpa using UpperHalfPlane.linear_ne_zero z hu_real
       simp only [latticeSummand, hv0, ↓reduceIte, hu0, hlin_star, hnorm_lin]
-      rw [Complex.ofReal_mul, Complex.mul_cpow_ofReal_nonneg hn_pos.le hu_norm_pos.le,
+      rw [Complex.ofReal_mul, Complex.ofReal_mul_cpow hn_pos.le,
         Complex.ofReal_natCast]
-      have hdiv : ((n : ℂ) * ((u.1 0 : ℂ) * star (z : ℂ) + (u.1 1 : ℂ))) /
-          ((n : ℂ) * (‖(u.1 0 : ℂ) * (z : ℂ) + (u.1 1 : ℂ)‖ : ℂ)) =
-          ((u.1 0 : ℂ) * star (z : ℂ) + (u.1 1 : ℂ)) /
-            (‖(u.1 0 : ℂ) * (z : ℂ) + (u.1 1 : ℂ)‖ : ℂ) := by
+      have hdiv : ((n : ℂ) * ((u.val 0 : ℂ) * star (z : ℂ) + (u.val 1 : ℂ))) /
+          ((n : ℂ) * (‖(u.val 0 : ℂ) * (z : ℂ) + (u.val 1 : ℂ)‖ : ℂ)) =
+          ((u.val 0 : ℂ) * star (z : ℂ) + (u.val 1 : ℂ)) /
+            (‖(u.val 0 : ℂ) * (z : ℂ) + (u.val 1 : ℂ)‖ : ℂ) := by
         have hn_c : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hn
         field_simp [hn_c]
       rw [hdiv]
       ring
   have hsub : ∑' v : Fin 2 → ℤ, latticeSummand q s z v =
       ∑' v : {v : Fin 2 → ℤ // v ≠ 0},
-        (((v.1 0 : ℂ) * star (z : ℂ) + (v.1 1 : ℂ)) /
-          (‖(v.1 0 : ℂ) * (z : ℂ) + (v.1 1 : ℂ)‖ : ℂ)) ^ q *
-        (‖(v.1 0 : ℂ) * (z : ℂ) + (v.1 1 : ℂ)‖ : ℂ) ^ (-(s₁ - s₂ + 1)) := by
+        (((v.val 0 : ℂ) * star (z : ℂ) + (v.val 1 : ℂ)) /
+          (‖(v.val 0 : ℂ) * (z : ℂ) + (v.val 1 : ℂ)‖ : ℂ)) ^ q *
+        (‖(v.val 0 : ℂ) * (z : ℂ) + (v.val 1 : ℂ)‖ : ℂ) ^ (-(s₁ - s₂ + 1)) := by
     refine (tsum_subtype_eq_of_support_subset (s := {v : Fin 2 → ℤ | v ≠ 0}) fun v hv ↦ ?_
       ).symm.trans (tsum_congr fun v ↦ ?_)
     · intro hv0
       simp [latticeSummand, hv0] at hv
-    · have hv0 : v.1 ≠ 0 := v.2
+    · have hv0 : v.val ≠ 0 := v.property
       simp only [latticeSummand, hv0, ↓reduceIte]
       rw [show -2 * s = -(s₁ - s₂ + 1) by dsimp [s]; ring]
   rw [sharpRealAnalyticEisenstein_def, heis, hzeta, ← mul_assoc, mul_comm _ C, mul_assoc C,
@@ -1383,7 +1389,7 @@ theorem realAnalyticEisenstein_one_eq_zero_of_not_four_dvd {q : ℤ} (hq : ¬ (4
   rw [hS_rot, realAnalyticEisenstein_mul_rotation] at hinv
   have hexp_eq : Complex.exp ((q : ℂ) * ((-Real.pi / 2 : ℝ) : ℂ) * Complex.I) =
       (-Complex.I) ^ q := by
-    rw [mul_assoc, Complex.exp_int_mul]
+    rw [mul_assoc, exp_intCast_mul]
     congr 1
     rw [Complex.exp_mul_I]
     simp [neg_div]
@@ -1429,29 +1435,29 @@ theorem sharpRealAnalyticEisenstein_zero_one_ne_zero :
     Complex.ofReal_one, Complex.one_cpow, iwasawaY_one, iwasawaRotFactor_one, zpow_zero,
     mul_one, one_mul, one_smul, UpperHalfPlane.coe_I]
   set f : {v : Fin 2 → ℤ // v ≠ 0} → ℝ :=
-    fun v ↦ ‖(v.1 0 : ℂ) * Complex.I + (v.1 1 : ℂ)‖ ^ (-(5 : ℝ))
+    fun v ↦ ‖(v.val 0 : ℂ) * Complex.I + (v.val 1 : ℂ)‖ ^ (-(5 : ℝ))
   have hf_sum : Summable f := by
     have hk : (2 : ℝ) < 5 := by norm_num
     refine (((_root_.EisensteinSeries.summable_one_div_norm_rpow hk).mul_left
       (_root_.EisensteinSeries.r UpperHalfPlane.I ^ (-(5 : ℝ)))).subtype _).of_nonneg_of_le
       (fun _ ↦ by positivity)
       (fun v ↦ _root_.EisensteinSeries.summand_bound UpperHalfPlane.I
-        (by norm_num : (0 : ℝ) ≤ 5) v.1)
+        (by norm_num : (0 : ℝ) ≤ 5) v.val)
   have htsum_eq : ∑' v : {v : Fin 2 → ℤ // v ≠ 0},
-      (‖(v.1 0 : ℂ) * Complex.I + (v.1 1 : ℂ)‖ : ℂ) ^ (-((2 : ℂ) - (-2 : ℂ) + 1)) =
+      (‖(v.val 0 : ℂ) * Complex.I + (v.val 1 : ℂ)‖ : ℂ) ^ (-((2 : ℂ) - (-2 : ℂ) + 1)) =
       ((∑' v : {v : Fin 2 → ℤ // v ≠ 0}, f v : ℝ) : ℂ) := by
     rw [Complex.ofReal_tsum]
     refine tsum_congr fun v ↦ ?_
-    have hv_ne : (v.1 0 : ℂ) * Complex.I + (v.1 1 : ℂ) ≠ 0 := by
-      have hv' : (fun i : Fin 2 ↦ (v.1 i : ℝ)) ≠ 0 := by
+    have hv_ne : (v.val 0 : ℂ) * Complex.I + (v.val 1 : ℂ) ≠ 0 := by
+      have hv' : (fun i : Fin 2 ↦ (v.val i : ℝ)) ≠ 0 := by
         intro h0
-        apply v.2
+        apply v.property
         ext i
         have hi := congrFun h0 i
         simp only [Pi.zero_apply, Int.cast_eq_zero] at hi
         exact hi
       simpa using UpperHalfPlane.linear_ne_zero UpperHalfPlane.I hv'
-    have hnorm_pos : 0 < ‖(v.1 0 : ℂ) * Complex.I + (v.1 1 : ℂ)‖ := norm_pos_iff.mpr hv_ne
+    have hnorm_pos : 0 < ‖(v.val 0 : ℂ) * Complex.I + (v.val 1 : ℂ)‖ := norm_pos_iff.mpr hv_ne
     rw [show -((2 : ℂ) - (-2 : ℂ) + 1) = ((-(5 : ℝ) : ℝ) : ℂ) by norm_num,
       Complex.ofReal_cpow hnorm_pos.le]
   rw [htsum_eq, Ne, Complex.ofReal_eq_zero]

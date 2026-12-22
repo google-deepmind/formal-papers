@@ -37,6 +37,12 @@ Courant–Fischer min-max eigenvalues, and generalized eigenspaces.
   `NeumannSpectrum.weightedFormNormSq_equiv`, `NeumannSpectrum.weightedShiftedCLM_symm`,
   `NeumannSpectrum.isCoercive_weightedShiftedCLM`, `NeumannSpectrum.weightedEigenvalue_nonneg`:
   symmetry, coercivity, Sobolev norm equivalence, and nonnegativity of weighted eigenvalues.
+
+## References
+
+* Corentin Léna, Jonathan Rohleder, *Estimates for the lowest Neumann eigenvalues of
+  parallelograms and domains of constant width*, arXiv:2305.11799 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -106,37 +112,6 @@ private theorem inner_matVecEuclid_symm {M : Matrix (Fin n) (Fin n) ℝ} (hM : M
     (u v : EuclideanSpace ℝ (Fin n)) :
     ⟪matVecEuclid M u, v⟫_ℝ = ⟪matVecEuclid M v, u⟫_ℝ := by
   rw [inner_matVecEuclid_transpose, hM, real_inner_comm]
-
-private theorem gradient_add_ae (Ω : Opens (EuclideanSpace ℝ (Fin n))) (u₁ u₂ : W1p volume Ω 2) :
-    W1p.gradient (u₁ + u₂) =ᵐ[volume.restrict (Ω : Set _)]
-      fun x ↦ W1p.gradient u₁ x + W1p.gradient u₂ x := by
-  have heq : W1p.gradient (u₁ + u₂) = W1p.gradient u₁ + W1p.gradient u₂ := by
-    simp only [← W1p.gradientL_apply, map_add]
-  filter_upwards [Lp.coeFn_add (W1p.gradient u₁) (W1p.gradient u₂)] with x hx
-  rw [heq, hx, Pi.add_apply]
-
-private theorem gradient_smul_ae (Ω : Opens (EuclideanSpace ℝ (Fin n))) (c : ℝ)
-    (u : W1p volume Ω 2) :
-    W1p.gradient (c • u) =ᵐ[volume.restrict (Ω : Set _)] fun x ↦ c • W1p.gradient u x := by
-  have heq : W1p.gradient (c • u) = c • W1p.gradient u := by
-    simp only [← W1p.gradientL_apply, map_smul]
-  filter_upwards [Lp.coeFn_smul c (W1p.gradient u)] with x hx; rw [heq, hx, Pi.smul_apply]
-
-private theorem value_add_ae (Ω : Opens (EuclideanSpace ℝ (Fin n))) (u₁ u₂ : W1p volume Ω 2) :
-    W1p.value (u₁ + u₂) =ᵐ[volume.restrict (Ω : Set _)]
-      fun x ↦ W1p.value u₁ x + W1p.value u₂ x := by
-  have heq : W1p.value (u₁ + u₂) = W1p.value u₁ + W1p.value u₂ := by
-    simp only [← W1p.valueL_apply, map_add]
-  filter_upwards [Lp.coeFn_add (W1p.value u₁) (W1p.value u₂)] with x hx
-  rw [heq, hx, Pi.add_apply]
-
-private theorem value_smul_ae (Ω : Opens (EuclideanSpace ℝ (Fin n))) (c : ℝ)
-    (u : W1p volume Ω 2) :
-    W1p.value (c • u) =ᵐ[volume.restrict (Ω : Set _)] fun x ↦ c * W1p.value u x := by
-  have heq : W1p.value (c • u) = c • W1p.value u := by
-    simp only [← W1p.valueL_apply, map_smul]
-  filter_upwards [Lp.coeFn_smul c (W1p.value u)] with x hx
-  rw [heq, hx, Pi.smul_apply, smul_eq_mul]
 
 private theorem integral_norm_mul_le_norm_mul {α E : Type*} [MeasurableSpace α] {μ : Measure α}
     [NormedAddCommGroup E] (f g : Lp E 2 μ) :
@@ -255,28 +230,29 @@ def weightedDirichletBilin (Ω : Opens (EuclideanSpace ℝ (Fin n)))
       refine (integral_congr_ae ?_).trans
         (integral_add (integrable_weightedDirichlet_integrand hA u₁ v)
           (integrable_weightedDirichlet_integrand hA u₂ v))
-      exact (gradient_add_ae Ω u₁ u₂).mono fun x hx ↦ by
+      exact (W1p.gradient_add_ae u₁ u₂).mono fun x hx ↦ by
         change ⟪matVecEuclid (A x) (W1p.gradient (u₁ + u₂) x), _⟫_ℝ =
           ⟪matVecEuclid (A x) (W1p.gradient u₁ x), _⟫_ℝ +
             ⟪matVecEuclid (A x) (W1p.gradient u₂ x), _⟫_ℝ
-        rw [hx, matVecEuclid_add, inner_add_left])
+        rw [hx, Pi.add_apply, matVecEuclid_add, inner_add_left])
     (fun c u v ↦ by
       refine (integral_congr_ae ?_).trans
         ((integral_const_mul c _).trans (smul_eq_mul c _).symm)
-      exact (gradient_smul_ae Ω c u).mono fun x hx ↦ by
+      exact (W1p.gradient_smul_ae c u).mono fun x hx ↦ by
         change ⟪matVecEuclid (A x) (W1p.gradient (c • u) x), _⟫_ℝ =
           c * ⟪matVecEuclid (A x) (W1p.gradient u x), _⟫_ℝ
-        rw [hx, matVecEuclid_smul, real_inner_smul_left])
+        rw [hx, Pi.smul_apply, matVecEuclid_smul, real_inner_smul_left])
     (fun u v₁ v₂ ↦ by
       refine (integral_congr_ae ?_).trans
         (integral_add (integrable_weightedDirichlet_integrand hA u v₁)
           (integrable_weightedDirichlet_integrand hA u v₂))
-      exact (gradient_add_ae Ω v₁ v₂).mono fun x hx ↦ by dsimp only; rw [hx, inner_add_right])
+      exact (W1p.gradient_add_ae v₁ v₂).mono fun x hx ↦ by
+        dsimp only; rw [hx, Pi.add_apply, inner_add_right])
     (fun c u v ↦ by
       refine (integral_congr_ae ?_).trans
         ((integral_const_mul c _).trans (smul_eq_mul c _).symm)
-      exact (gradient_smul_ae Ω c v).mono fun x hx ↦ by
-        dsimp only; rw [hx, real_inner_smul_right])
+      exact (W1p.gradient_smul_ae c v).mono fun x hx ↦ by
+        dsimp only; rw [hx, Pi.smul_apply, real_inner_smul_right])
 
 /-- Definitional unfolding of `weightedDirichletBilin`. -/
 theorem weightedDirichletBilin_def (Ω : Opens (EuclideanSpace ℝ (Fin n)))
@@ -356,20 +332,24 @@ def weightedL2Bilin (Ω : Opens (EuclideanSpace ℝ (Fin n)))
       refine (integral_congr_ae ?_).trans
         (integral_add (integrable_weightedL2_integrand hf u₁ v)
           (integrable_weightedL2_integrand hf u₂ v))
-      exact (value_add_ae Ω u₁ u₂).mono fun x hx ↦ by dsimp only; rw [hx]; ring)
+      exact (W1p.value_add_ae u₁ u₂).mono fun x hx ↦ by
+        dsimp only; rw [hx, Pi.add_apply]; ring)
     (fun c u v ↦ by
       refine (integral_congr_ae ?_).trans
         ((integral_const_mul c _).trans (smul_eq_mul c _).symm)
-      exact (value_smul_ae Ω c u).mono fun x hx ↦ by dsimp only; rw [hx]; ring)
+      exact (W1p.value_smul_ae c u).mono fun x hx ↦ by
+        dsimp only; rw [hx, Pi.smul_apply, smul_eq_mul]; ring)
     (fun u v₁ v₂ ↦ by
       refine (integral_congr_ae ?_).trans
         (integral_add (integrable_weightedL2_integrand hf u v₁)
           (integrable_weightedL2_integrand hf u v₂))
-      exact (value_add_ae Ω v₁ v₂).mono fun x hx ↦ by dsimp only; rw [hx]; ring)
+      exact (W1p.value_add_ae v₁ v₂).mono fun x hx ↦ by
+        dsimp only; rw [hx, Pi.add_apply]; ring)
     (fun c u v ↦ by
       refine (integral_congr_ae ?_).trans
         ((integral_const_mul c _).trans (smul_eq_mul c _).symm)
-      exact (value_smul_ae Ω c v).mono fun x hx ↦ by dsimp only; rw [hx]; ring)
+      exact (W1p.value_smul_ae c v).mono fun x hx ↦ by
+        dsimp only; rw [hx, Pi.smul_apply, smul_eq_mul]; ring)
 
 /-- Definitional unfolding of `weightedL2Bilin`. -/
 theorem weightedL2Bilin_def (Ω : Opens (EuclideanSpace ℝ (Fin n)))
@@ -435,7 +415,7 @@ theorem weightedL2Bilin_isPosDefOn_top
   obtain ⟨c, C, hc, hcC, hlow, _⟩ := weightedL2Bilin_bounds hf
   intro u _ hu
   have hval_ne : W1p.value u ≠ 0 := fun h0 ↦ hu (W1p.ext_value (by
-    simpa [← W1p.valueL_apply] using h0))
+    simpa using h0))
   exact lt_of_lt_of_le (mul_pos (inv_pos.mpr (lt_of_lt_of_le hc hcC))
     (sq_pos_of_ne_zero (norm_ne_zero_iff.mpr hval_ne))) (hlow u)
 

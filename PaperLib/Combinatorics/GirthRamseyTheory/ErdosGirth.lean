@@ -43,6 +43,11 @@ independent-set expectation bounds with short-cycle vertex-transversal alteratio
   `(k : ℕ∞) ≤ G.chromaticNumber`.
 - `SimpleGraph.exists_cliqueFree_three_and_chromaticNumber_ge`: existence of a triangle-free finite
   simple graph `G : SimpleGraph (Fin n)` with `(k : ℕ∞) ≤ G.chromaticNumber`.
+
+## References
+
+* Hao Pan, Li-Lu Zhao, *Clique Numbers of Graphs and Irreducible Exact m-Covers of Z*,
+  arXiv:0804.0901 (2008) (source licensed under CC BY 3.0).
 -/
 
 public section

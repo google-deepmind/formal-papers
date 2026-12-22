@@ -28,6 +28,11 @@ diameter-2 Moore bound (`≤ 10` vertices) and the uniqueness of the Petersen gr
 - `SimpleGraph.card_le_ten_of_cubic_diam_le_two`, `SimpleGraph.card_le_ten_of_cubic_diam_two`,
   `SimpleGraph.isSRGWith_of_cubic_cliqueFree_diam_two`,
   `SimpleGraph.nonempty_iso_petersenGraph_of_cubic_cliqueFree_diam_two`
+
+## References
+
+* Blas Fernandez, Štefko Miklavič, Safet Penjić, *On certain regular nicely distance-balanced
+  graphs*, arXiv:2105.10655 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -179,12 +184,14 @@ theorem nonempty_iso_completeEquipartiteGraph_two_three_of_cubic_cliqueFree
     (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hcardAc])).symm
   let e₁ : Fin 3 ≃ {x : V // x ∈ A} :=
     (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hcardA0])).symm
-  let f : Fin 2 × Fin 3 → V := fun p ↦ if p.1 = 0 then (e₀ p.2).1 else (e₁ p.2).1
+  let f : Fin 2 × Fin 3 → V := fun p ↦ if p.1 = 0 then (e₀ p.2).val else (e₁ p.2).val
   have hf_inj : Function.Injective f := by
     rintro ⟨r₁, i₁⟩ ⟨r₂, i₂⟩ heq; fin_cases r₁ <;> fin_cases r₂
     exacts [Prod.ext rfl (e₀.injective (Subtype.ext (by simpa [f] using heq))),
-      False.elim ((Finset.mem_compl.mp (e₀ i₁).2) ((by simpa [f] using heq) ▸ (e₁ i₂).2)),
-      False.elim ((Finset.mem_compl.mp (e₀ i₂).2) ((by simpa [f] using heq.symm) ▸ (e₁ i₁).2)),
+      False.elim ((Finset.mem_compl.mp (e₀ i₁).property) ((by simpa [f] using heq) ▸
+          (e₁ i₂).property)),
+      False.elim ((Finset.mem_compl.mp (e₀ i₂).property) ((by simpa [f] using heq.symm) ▸
+          (e₁ i₁).property)),
       Prod.ext rfl (e₁.injective (Subtype.ext (by simpa [f] using heq)))]
   have hregK : (completeEquipartiteGraph 2 3).IsRegularOfDegree 3 := fun v ↦ by
     simpa using degree_completeEquipartiteGraph (r := 2) (t := 3) v
@@ -192,9 +199,11 @@ theorem nonempty_iso_completeEquipartiteGraph_two_three_of_cubic_cliqueFree
   rintro ⟨r₁, i₁⟩ ⟨r₂, i₂⟩ hadj; rw [completeEquipartiteGraph_adj] at hadj
   fin_cases r₁ <;> fin_cases r₂
   · exact False.elim (hadj rfl)
-  · have hm : (e₀ i₁).1 ∈ G.neighborFinset (e₁ i₂).1 := by rw [hnbhdA _ (e₁ i₂).2]; exact (e₀ i₁).2
+  · have hm : (e₀ i₁).val ∈ G.neighborFinset (e₁ i₂).val := by
+      rw [hnbhdA _ (e₁ i₂).property]; exact (e₀ i₁).property
     simpa [f] using ((G.mem_neighborFinset _ _).mp hm).symm
-  · have hm : (e₀ i₂).1 ∈ G.neighborFinset (e₁ i₁).1 := by rw [hnbhdA _ (e₁ i₁).2]; exact (e₀ i₂).2
+  · have hm : (e₀ i₂).val ∈ G.neighborFinset (e₁ i₁).val := by
+      rw [hnbhdA _ (e₁ i₁).property]; exact (e₀ i₂).property
     simpa [f] using (G.mem_neighborFinset _ _).mp hm
   · exact False.elim (hadj rfl)
 
@@ -247,21 +256,21 @@ private lemma exists_iso_hypercube_of_deg_three_in_compl {V : Type*} [Fintype V]
     exact heq.symm ▸ haAB a ha
   let a : Fin 3 ≃ {x : V // x ∈ A} :=
     (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hcardA0])).symm
-  have hex_b : ∀ i : Fin 3, ∃ b ∈ B', ¬ G.Adj (a i).1 b := fun i ↦ by
+  have hex_b : ∀ i : Fin 3, ∃ b ∈ B', ¬ G.Adj (a i).val b := fun i ↦ by
     obtain ⟨b, hb, -⟩ := exists_mem_of_card_eq_one
-      (by rw [Finset.card_sdiff, ha_B' (a i).1 (a i).2, hcardB'] :
-        #(B' \ G.neighborFinset (a i).1) = 1)
+      (by rw [Finset.card_sdiff, ha_B' (a i).val (a i).property, hcardB'] :
+        #(B' \ G.neighborFinset (a i).val) = 1)
     exact ⟨b, (Finset.mem_sdiff.mp hb).1,
       fun h ↦ (Finset.mem_sdiff.mp hb).2 ((G.mem_neighborFinset _ _).mpr h)⟩
   choose b hb_mem hb_nadj using hex_b
-  have hab_adj_iff : ∀ i j : Fin 3, G.Adj (a i).1 (b j) ↔ i ≠ j := fun i j ↦ by
+  have hab_adj_iff : ∀ i j : Fin 3, G.Adj (a i).val (b j) ↔ i ≠ j := fun i j ↦ by
     refine ⟨fun h hij ↦ hb_nadj j (hij ▸ h), fun hij ↦ ?_⟩; by_contra hna
     obtain ⟨w, -, hw⟩ := exists_mem_of_card_eq_one (by
       rw [Finset.card_sdiff, hdA_two (b j) (hb_mem j), hcardA0] : #(A \ G.neighborFinset (b j)) = 1)
-    exact hij (a.injective (Subtype.ext ((hw (a i).1 (Finset.mem_sdiff.mpr
-      ⟨(a i).2, fun h ↦ hna ((G.mem_neighborFinset _ _).mp h).symm⟩)).trans
-      (hw (a j).1 (Finset.mem_sdiff.mpr
-        ⟨(a j).2, fun h ↦ hb_nadj j ((G.mem_neighborFinset _ _).mp h).symm⟩)).symm)))
+    exact hij (a.injective (Subtype.ext ((hw (a i).val (Finset.mem_sdiff.mpr
+      ⟨(a i).property, fun h ↦ hna ((G.mem_neighborFinset _ _).mp h).symm⟩)).trans
+      (hw (a j).val (Finset.mem_sdiff.mpr
+        ⟨(a j).property, fun h ↦ hb_nadj j ((G.mem_neighborFinset _ _).mp h).symm⟩)).symm)))
   have hb_inj : Function.Injective b := fun i j hij ↦ by
     by_contra hne; exact hb_nadj i (hij ▸ (hab_adj_iff i j).mpr hne)
   have hB'_eq : B' = Finset.univ.image b := (Finset.eq_of_subset_of_card_le
@@ -269,15 +278,15 @@ private lemma exists_iso_hypercube_of_deg_three_in_compl {V : Type*} [Fintype V]
     (by rw [hcardB', Finset.card_image_of_injective _ hb_inj, Finset.card_fin])).symm
   let f : (Fin 3 → Bool) → V := fun x ↦
     match x 0, x 1, x 2 with
-    | false, false, false => v₀      | true,  false, false => (a 0).1
-    | false, true,  false => (a 1).1 | false, false, true  => (a 2).1
+    | false, false, false => v₀      | true,  false, false => (a 0).val
+    | false, true,  false => (a 1).val | false, false, true  => (a 2).val
     | false, true,  true  => b 0     | true,  false, true  => b 1
     | true,  true,  false => b 2     | true,  true,  true  => b₀
   have hf_surj : Function.Surjective f := fun z ↦ by
     by_cases hzv₀ : z = v₀
     · exact ⟨fun _ ↦ false, hzv₀.symm⟩
     · by_cases hzA : z ∈ A
-      · obtain ⟨i, hi⟩ := a.surjective ⟨z, hzA⟩; have hiz : (a i).1 = z := congrArg Subtype.val hi
+      · obtain ⟨i, hi⟩ := a.surjective ⟨z, hzA⟩; have hiz : (a i).val = z := congrArg Subtype.val hi
         fin_cases i; exacts [⟨![true, false, false], hiz⟩, ⟨![false, true, false], hiz⟩,
           ⟨![false, false, true], hiz⟩]
       · by_cases hzb₀ : z = b₀
@@ -289,7 +298,8 @@ private lemma exists_iso_hypercube_of_deg_three_in_compl {V : Type*} [Fintype V]
             ⟨![true, true, false], rfl⟩]
   refine ⟨(isoOfSurjectiveOfRegular (by simp [hcard])
     isRegularOfDegree_hypercubeGraph_three hreg f hf_surj ?_).symm⟩
-  have hv₀_a : ∀ i : Fin 3, G.Adj v₀ (a i).1 := fun i ↦ (G.mem_neighborFinset _ _).mp (a i).2
+  have hv₀_a : ∀ i : Fin 3, G.Adj v₀ (a i).val :=
+      fun i ↦ (G.mem_neighborFinset _ _).mp (a i).property
   have hb₀_b : ∀ i : Fin 3, G.Adj b₀ (b i) := fun i ↦
     (G.mem_neighborFinset _ _).mp (hnbhd_b₀.symm ▸ hb_mem i)
   have hdir : ∀ x y : Fin 3 → Bool, ∀ k : Fin 3, x k = false → y k = true →
@@ -624,7 +634,8 @@ theorem isSRGWith_petersenGraph : petersenGraph.IsSRGWith 10 3 0 1 where
   card := by decide
   regular := isRegularOfDegree_petersenGraph
   of_adj _ _ hxy := Fintype.card_eq_zero_iff.mpr
-    ⟨fun z ↦ not_adj_of_adj_of_cliqueFree_three cliqueFree_three_petersenGraph hxy z.2.1 z.2.2⟩
+    ⟨fun z ↦ not_adj_of_adj_of_cliqueFree_three cliqueFree_three_petersenGraph hxy z.property.1
+        z.property.2⟩
   of_not_adj x y hne hna := by
     rw [← petersenGraph.card_neighborFinset_inter_eq_card_commonNeighbors x y]
     revert x y hne hna; decide
@@ -699,7 +710,8 @@ theorem isSRGWith_of_cubic_cliqueFree_diam_two {V : Type*} [Fintype V] {G : Simp
   have : Nonempty V := hconn.nonempty
   have hed : G.ediam ≠ ⊤ := connected_iff_ediam_ne_top.mp hconn
   refine ⟨hcard, hreg, fun x y hxy ↦ Fintype.card_eq_zero_iff.mpr
-    ⟨fun w ↦ not_adj_of_adj_of_cliqueFree_three htri hxy w.2.1 w.2.2⟩, fun x z hxz hna ↦ ?_⟩
+    ⟨fun w ↦ not_adj_of_adj_of_cliqueFree_three htri hxy w.property.1 w.property.2⟩, fun x z hxz
+        hna ↦ ?_⟩
   rw [← G.card_neighborFinset_inter_eq_card_commonNeighbors x z, Finset.inter_comm]
   have hcardA0 : #(G.neighborFinset x) = 3 := by rw [card_neighborFinset_eq_degree, hreg x]
   have hsum6 := sum_compl_inter_neighborFinset_eq_six hreg htri x
@@ -726,7 +738,7 @@ private lemma existsUnique_common_adj_of_isSRGWith {V : Type*} [Fintype V] {G : 
     [DecidableRel G.Adj] {v k l : ℕ} (hsrg : G.IsSRGWith v k l 1) (x z : V) (hxz : x ≠ z)
     (hna : ¬ G.Adj x z) : ∃! y : V, G.Adj x y ∧ G.Adj z y := by
   obtain ⟨y, huniq⟩ := Fintype.card_eq_one_iff.mp (hsrg.of_not_adj hxz hna)
-  exact ⟨y.1, ⟨y.2.1, y.2.2⟩, fun y' hy' ↦ congrArg Subtype.val (huniq ⟨y', hy'⟩)⟩
+  exact ⟨y.val, ⟨y.property.1, y.property.2⟩, fun y' hy' ↦ congrArg Subtype.val (huniq ⟨y', hy'⟩)⟩
 
 private lemma exists_induced_five_cycle_of_isSRGWith {V : Type*} [Fintype V] {G : SimpleGraph V}
     [DecidableRel G.Adj] (htri : G.CliqueFree 3) (hsrg : G.IsSRGWith 10 3 0 1) :

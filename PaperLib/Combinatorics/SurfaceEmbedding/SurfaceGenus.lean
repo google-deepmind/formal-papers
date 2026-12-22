@@ -157,8 +157,8 @@ private def dualGraph (U : Set S.graph.GeomEdge) : SimpleGraph S.Face where
 private lemma even_ncard_crossing_germs_at_vertex (hS : S.IsClosed) (A : Set S.Face)
     (v : S.graph.V) :
     Even ({e : {e : S.graph.E // S.graph.src e = v} |
-      ∃ c₁ c₂ : S.Corner, S.graph.toGeomEdge (S.outgoing c₁) = S.graph.toGeomEdge e.1 ∧
-        S.graph.toGeomEdge (S.outgoing c₂) = S.graph.toGeomEdge e.1 ∧
+      ∃ c₁ c₂ : S.Corner, S.graph.toGeomEdge (S.outgoing c₁) = S.graph.toGeomEdge e.val ∧
+        S.graph.toGeomEdge (S.outgoing c₂) = S.graph.toGeomEdge e.val ∧
         c₁.1 ∈ A ∧ c₂.1 ∉ A}).ncard := by
   classical
   have _ : Fintype S.Corner := Fintype.ofFinite S.Corner
@@ -167,11 +167,12 @@ private lemma even_ncard_crossing_germs_at_vertex (hS : S.IsClosed) (A : Set S.F
   have _ : Finite (S.vertexLink v).V :=
     inferInstanceAs (Finite {e : S.graph.E // S.graph.src e = v})
   have _ : Fintype (S.vertexLink v).V := Fintype.ofFinite _
-  let isA : (S.vertexLink v).E → Prop := fun d ↦ d.1.1.1 ∈ A
+  let isA : (S.vertexLink v).E → Prop := fun d ↦ d.1.val.1 ∈ A
   let countAt (e : (S.vertexLink v).V) : ℕ :=
     (Finset.univ.filter fun d : (S.vertexLink v).E ↦ (S.vertexLink v).src d = e ∧ isA d).card
   have htotal : ∑ e : (S.vertexLink v).V, countAt e =
-      2 * (Finset.univ.filter fun c : {c : S.Corner // S.cornerVertex c = v} ↦ c.1.1 ∈ A).card := by
+      2 * (Finset.univ.filter fun c : {c : S.Corner // S.cornerVertex c = v} ↦
+        c.val.1 ∈ A).card := by
     have hfib : (∑ e : (S.vertexLink v).V, countAt e) =
         (Finset.univ.filter fun d : (S.vertexLink v).E ↦ isA d).card := by
       simp only [countAt, Finset.card_eq_sum_ones]
@@ -182,7 +183,7 @@ private lemma even_ncard_crossing_germs_at_vertex (hS : S.IsClosed) (A : Set S.F
       exact Finset.sum_congr (by ext d; simp [and_comm]) fun _ _ ↦ rfl
     rw [hfib]
     have hprod : (Finset.univ.filter fun d : (S.vertexLink v).E ↦ isA d).card =
-        ((Finset.univ.filter fun c : {c : S.Corner // S.cornerVertex c = v} ↦ c.1.1 ∈ A) ×ˢ
+        ((Finset.univ.filter fun c : {c : S.Corner // S.cornerVertex c = v} ↦ c.val.1 ∈ A) ×ˢ
           (Finset.univ : Finset Bool)).card :=
       Finset.card_bij (fun d _ ↦ d)
         (fun d hd ↦ Finset.mem_product.mpr ⟨Finset.mem_filter.mpr
@@ -193,13 +194,13 @@ private lemma even_ncard_crossing_germs_at_vertex (hS : S.IsClosed) (A : Set S.F
     rw [hprod, Finset.card_product, Finset.card_univ, Fintype.card_bool, mul_comm]
   have hcount_iff : ∀ e : (S.vertexLink v).V,
       (countAt e = 1) ↔
-        (∃ c₁ c₂ : S.Corner, S.graph.toGeomEdge (S.outgoing c₁) = S.graph.toGeomEdge e.1 ∧
-          S.graph.toGeomEdge (S.outgoing c₂) = S.graph.toGeomEdge e.1 ∧
+        (∃ c₁ c₂ : S.Corner, S.graph.toGeomEdge (S.outgoing c₁) = S.graph.toGeomEdge e.val ∧
+          S.graph.toGeomEdge (S.outgoing c₂) = S.graph.toGeomEdge e.val ∧
           c₁.1 ∈ A ∧ c₂.1 ∉ A) := by
     intro e
-    let P := {c : S.Corner // S.graph.toGeomEdge (S.outgoing c) = S.graph.toGeomEdge e.1}
+    let P := {c : S.Corner // S.graph.toGeomEdge (S.outgoing c) = S.graph.toGeomEdge e.val}
     let Q := {d : (S.vertexLink v).E // (S.vertexLink v).src d = e}
-    have hPcard : Nat.card P = 2 := card_corners_on_geomEdge S hS (S.graph.toGeomEdge e.1)
+    have hPcard : Nat.card P = 2 := card_corners_on_geomEdge S hS (S.graph.toGeomEdge e.val)
     let toC : Q → P := fun ⟨⟨⟨c, hc⟩, b⟩, hsrc⟩ ↦
       match b with
       | true => ⟨c, by
@@ -207,7 +208,7 @@ private lemma even_ncard_crossing_germs_at_vertex (hS : S.IsClosed) (A : Set S.F
       | false => ⟨S.prevCorner c, by
           have h := (S.vertexLink_src_false ⟨c, hc⟩).symm.trans (congrArg Subtype.val hsrc)
           rw [← S.incoming_eq_outgoing_prevCorner, ← S.graph.toGeomEdge_rev, h]⟩
-    have htoC_face : ∀ q : Q, (toC q).1.1 = q.1.1.1.1 := by
+    have htoC_face : ∀ q : Q, (toC q).val.1 = q.val.1.val.1 := by
       rintro ⟨⟨⟨c, hc⟩, _ | _⟩, _⟩
       · exact S.prevCorner_fst c
       · rfl
@@ -226,22 +227,22 @@ private lemma even_ncard_crossing_germs_at_vertex (hS : S.IsClosed) (A : Set S.F
         change S.prevCorner c₁ = c₂ at hval
         have h3 : S.incoming c₁ = S.outgoing c₂ := by
           rw [S.incoming_eq_outgoing_prevCorner, hval]
-        have h4 : S.incoming c₁ = S.graph.rev e.1 := by rw [← h1', S.graph.rev_rev]
-        exact S.graph.rev_ne e.1 (h4.symm.trans (h3.trans h2'))
+        have h4 : S.incoming c₁ = S.graph.rev e.val := by rw [← h1', S.graph.rev_rev]
+        exact S.graph.rev_ne e.val (h4.symm.trans (h3.trans h2'))
       · exfalso
         have h1' := (S.vertexLink_src_true ⟨c₁, hc₁⟩).symm.trans (congrArg Subtype.val h₁)
         have h2' := (S.vertexLink_src_false ⟨c₂, hc₂⟩).symm.trans (congrArg Subtype.val h₂)
         change c₁ = S.prevCorner c₂ at hval
         have h3 : S.outgoing c₁ = S.incoming c₂ := by
           rw [S.incoming_eq_outgoing_prevCorner, ← hval]
-        have h4 : S.incoming c₂ = S.graph.rev e.1 := by rw [← h2', S.graph.rev_rev]
-        exact S.graph.rev_ne e.1 (h4.symm.trans (h3.symm.trans h1'))
+        have h4 : S.incoming c₂ = S.graph.rev e.val := by rw [← h2', S.graph.rev_rev]
+        exact S.graph.rev_ne e.val (h4.symm.trans (h3.symm.trans h1'))
       · change c₁ = c₂ at hval; subst hval; rfl
     have hQcard : Nat.card Q = 2 := by
-      have hdeg := isClosed_iff_forall_linkDegree_eq_two.mp hS e.1
+      have hdeg := isClosed_iff_forall_linkDegree_eq_two.mp hS e.val
       rw [S.linkDegree_def] at hdeg
-      have heqQ : Q ≃ {d : (S.vertexLink (S.graph.src e.1)).E //
-          ((S.vertexLink (S.graph.src e.1)).src d).1 = e.1} := by
+      have heqQ : Q ≃ {d : (S.vertexLink (S.graph.src e.val)).E //
+          ((S.vertexLink (S.graph.src e.val)).src d).val = e.val} := by
         cases e with | mk e he =>
         subst he
         exact ⟨fun ⟨d, hd⟩ ↦ ⟨d, congrArg Subtype.val hd⟩, fun ⟨d, hd⟩ ↦ ⟨d, Subtype.ext hd⟩,
@@ -252,52 +253,53 @@ private lemma even_ncard_crossing_germs_at_vertex (hS : S.IsClosed) (A : Set S.F
     let eqvPQ : Q ≃ P := Equiv.ofBijective toC <|
       (Fintype.bijective_iff_injective_and_card toC).mpr ⟨htoC_inj, by
         rw [← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card, hQcard, hPcard]⟩
-    have hcountP : countAt e = (Finset.univ.filter fun c : P ↦ c.1.1 ∈ A).card := by
-      have hQ1 : countAt e = (Finset.univ.filter fun q : Q ↦ isA q.1).card :=
+    have hcountP : countAt e = (Finset.univ.filter fun c : P ↦ c.val.1 ∈ A).card := by
+      have hQ1 : countAt e = (Finset.univ.filter fun q : Q ↦ isA q.val).card :=
         Finset.card_bij (fun d hd ↦ ⟨d, (Finset.mem_filter.mp hd).2.1⟩)
           (fun d hd ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hd).2.2⟩)
           (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-          (fun q hq ↦ ⟨q.1, Finset.mem_filter.mpr
-            ⟨Finset.mem_univ _, q.2, (Finset.mem_filter.mp hq).2⟩, rfl⟩)
+          (fun q hq ↦ ⟨q.val, Finset.mem_filter.mpr
+            ⟨Finset.mem_univ _, q.property, (Finset.mem_filter.mp hq).2⟩, rfl⟩)
       rw [hQ1]
       refine Finset.card_bij (fun q _ ↦ eqvPQ q)
         (fun q hq ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-          change (toC q).1.1 ∈ A; rw [htoC_face q]; exact (Finset.mem_filter.mp hq).2⟩)
+          change (toC q).val.1 ∈ A; rw [htoC_face q]; exact (Finset.mem_filter.mp hq).2⟩)
         (fun _ _ _ _ h ↦ eqvPQ.injective h)
         (fun p hp ↦ ⟨eqvPQ.symm p, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
           have hface := htoC_face (eqvPQ.symm p)
-          change (eqvPQ (eqvPQ.symm p)).1.1 = _ at hface
+          change (eqvPQ (eqvPQ.symm p)).val.1 = _ at hface
           rw [eqvPQ.apply_symm_apply] at hface
-          change ((eqvPQ.symm p).1.1.1.1) ∈ A
+          change ((eqvPQ.symm p).val.1.val.1) ∈ A
           rw [← hface]; exact (Finset.mem_filter.mp hp).2⟩, eqvPQ.apply_symm_apply p⟩)
     rw [hcountP]
     have hsumP := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset P))
-      (fun c : P ↦ c.1.1 ∈ A)
+      (fun c : P ↦ c.val.1 ∈ A)
     rw [Finset.card_univ, ← Nat.card_eq_fintype_card, hPcard] at hsumP
     constructor
     · intro h1
       obtain ⟨c₁, hc₁⟩ := Finset.card_pos.mp
-        (by omega : 0 < (Finset.univ.filter fun c : P ↦ c.1.1 ∈ A).card)
+        (by omega : 0 < (Finset.univ.filter fun c : P ↦ c.val.1 ∈ A).card)
       obtain ⟨c₂, hc₂⟩ := Finset.card_pos.mp
-        (by omega : 0 < (Finset.univ.filter fun c : P ↦ c.1.1 ∉ A).card)
-      exact ⟨c₁.1, c₂.1, c₁.2, c₂.2, (Finset.mem_filter.mp hc₁).2, (Finset.mem_filter.mp hc₂).2⟩
+        (by omega : 0 < (Finset.univ.filter fun c : P ↦ c.val.1 ∉ A).card)
+      exact ⟨c₁.val, c₂.val, c₁.property, c₂.property,
+        (Finset.mem_filter.mp hc₁).2, (Finset.mem_filter.mp hc₂).2⟩
     · rintro ⟨c₁, c₂, h1, h2, hA1, hA2⟩
-      have hpos1 : 0 < (Finset.univ.filter fun c : P ↦ c.1.1 ∈ A).card :=
+      have hpos1 : 0 < (Finset.univ.filter fun c : P ↦ c.val.1 ∈ A).card :=
         Finset.card_pos.mpr ⟨⟨c₁, h1⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hA1⟩⟩
-      have hpos2 : 0 < (Finset.univ.filter fun c : P ↦ c.1.1 ∉ A).card :=
+      have hpos2 : 0 < (Finset.univ.filter fun c : P ↦ c.val.1 ∉ A).card :=
         Finset.card_pos.mpr ⟨⟨c₂, h2⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hA2⟩⟩
       omega
   have hle2 : ∀ e : (S.vertexLink v).V, countAt e ≤ 2 := by
     intro e
-    have hdeg := isClosed_iff_forall_linkDegree_eq_two.mp hS e.1
+    have hdeg := isClosed_iff_forall_linkDegree_eq_two.mp hS e.val
     rw [S.linkDegree_def] at hdeg
     have hle : countAt e ≤ (Finset.univ.filter fun d : (S.vertexLink v).E ↦
         (S.vertexLink v).src d = e).card :=
       Finset.card_le_card fun d hd ↦ Finset.mem_filter.mpr
         ⟨(Finset.mem_filter.mp hd).1, (Finset.mem_filter.mp hd).2.1⟩
     have heq : (Finset.univ.filter fun d : (S.vertexLink v).E ↦ (S.vertexLink v).src d = e).card =
-        Nat.card {d : (S.vertexLink (S.graph.src e.1)).E //
-          ((S.vertexLink (S.graph.src e.1)).src d).1 = e.1} := by
+        Nat.card {d : (S.vertexLink (S.graph.src e.val)).E //
+          ((S.vertexLink (S.graph.src e.val)).src d).val = e.val} := by
       cases e with | mk e he =>
       subst he
       rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
@@ -316,8 +318,8 @@ private lemma even_ncard_crossing_germs_at_vertex (hS : S.IsClosed) (A : Set S.F
       rcases this with h | h | h <;> simp [h]
     rw [h1, Finset.sum_nat_mod]; simp [Finset.sum_nat_mod]
   have hncard : ({e : {e : S.graph.E // S.graph.src e = v} |
-      ∃ c₁ c₂ : S.Corner, S.graph.toGeomEdge (S.outgoing c₁) = S.graph.toGeomEdge e.1 ∧
-        S.graph.toGeomEdge (S.outgoing c₂) = S.graph.toGeomEdge e.1 ∧
+      ∃ c₁ c₂ : S.Corner, S.graph.toGeomEdge (S.outgoing c₁) = S.graph.toGeomEdge e.val ∧
+        S.graph.toGeomEdge (S.outgoing c₂) = S.graph.toGeomEdge e.val ∧
         c₁.1 ∈ A ∧ c₂.1 ∉ A}).ncard =
       (Finset.univ.filter fun e : (S.vertexLink v).V ↦ countAt e = 1).card := by
     rw [Set.ncard_eq_toFinset_card (hs := Set.toFinite _)]
@@ -338,8 +340,8 @@ private lemma dualGraph_univ_preconnected : (dualGraph S Set.univ).Preconnected 
     · exact SimpleGraph.Adj.reachable ⟨hf, c₁, c₂, rfl, rfl, heq, trivial⟩
   have hlink_reach : ∀ (v : S.graph.V) (a b : (S.vertexLink v).V)
       (p : (S.vertexLink v).Path a b) (ca cb : S.Corner),
-      S.graph.toGeomEdge (S.outgoing ca) = S.graph.toGeomEdge a.1 →
-      S.graph.toGeomEdge (S.outgoing cb) = S.graph.toGeomEdge b.1 →
+      S.graph.toGeomEdge (S.outgoing ca) = S.graph.toGeomEdge a.val →
+      S.graph.toGeomEdge (S.outgoing cb) = S.graph.toGeomEdge b.val →
       (dualGraph S Set.univ).Reachable ca.1 cb.1 := by
     intro v a b p
     induction p with
@@ -347,17 +349,17 @@ private lemma dualGraph_univ_preconnected : (dualGraph S Set.univ).Preconnected 
     | @cons x y p d ih =>
       intro ca cb ha hb
       obtain ⟨⟨⟨c, hc⟩, b0⟩, hsrc, htgt⟩ := d
-      have hsrc' : ((S.vertexLink v).src (⟨c, hc⟩, b0)).1 = x.1 := congrArg Subtype.val hsrc
-      have htgt' : ((S.vertexLink v).src (⟨c, hc⟩, !b0)).1 = y.1 := congrArg Subtype.val htgt
+      have hsrc' : ((S.vertexLink v).src (⟨c, hc⟩, b0)).val = x.val := congrArg Subtype.val hsrc
+      have htgt' : ((S.vertexLink v).src (⟨c, hc⟩, !b0)).val = y.val := congrArg Subtype.val htgt
       cases b0
       · simp only [vertexLink_src_false, Bool.not_false, vertexLink_src_true] at hsrc' htgt'
-        have hx : S.graph.toGeomEdge (S.outgoing (S.prevCorner c)) = S.graph.toGeomEdge x.1 := by
+        have hx : S.graph.toGeomEdge (S.outgoing (S.prevCorner c)) = S.graph.toGeomEdge x.val := by
           rw [← S.incoming_eq_outgoing_prevCorner, ← S.graph.toGeomEdge_rev, hsrc']
-        have hy : S.graph.toGeomEdge (S.outgoing c) = S.graph.toGeomEdge y.1 := by rw [htgt']
+        have hy : S.graph.toGeomEdge (S.outgoing c) = S.graph.toGeomEdge y.val := by rw [htgt']
         exact (ih ca (S.prevCorner c) ha hx).trans
           ((S.prevCorner_fst c) ▸ hsame_edge c cb (hy.trans hb.symm))
       · simp only [vertexLink_src_true, Bool.not_true, vertexLink_src_false] at hsrc' htgt'
-        have hy : S.graph.toGeomEdge (S.outgoing (S.prevCorner c)) = S.graph.toGeomEdge y.1 := by
+        have hy : S.graph.toGeomEdge (S.outgoing (S.prevCorner c)) = S.graph.toGeomEdge y.val := by
           rw [← S.incoming_eq_outgoing_prevCorner, ← S.graph.toGeomEdge_rev, htgt']
         exact (ih ca c ha (by rw [hsrc'])).trans
           ((S.prevCorner_fst c).symm ▸ hsame_edge (S.prevCorner c) cb (hy.trans hb.symm))
@@ -382,12 +384,12 @@ private lemma dualGraph_univ_preconnected : (dualGraph S Set.univ).Preconnected 
     | nil => intro eu ev cu cv hu hv hcu hcv; exact hsame_src u eu ev hu hv cu cv hcu hcv
     | @cons x y p d ih =>
       intro eu ev cu cv hu hv hcu hcv
-      obtain ⟨cd, hcd | hcd⟩ := S.exists_outgoing_eq d.1
-      · exact (ih eu d.1 cu cd hu d.2.1 hcu (by rw [hcd])).trans
-          (hsame_src y (S.graph.rev d.1) ev (by simp [d.2.2]) hv cd cv
+      obtain ⟨cd, hcd | hcd⟩ := S.exists_outgoing_eq d.val
+      · exact (ih eu d.val cu cd hu d.property.1 hcu (by rw [hcd])).trans
+          (hsame_src y (S.graph.rev d.val) ev (by simp [d.property.2]) hv cd cv
             (by rw [hcd, S.graph.toGeomEdge_rev]) hcv)
-      · exact (ih eu d.1 cu cd hu d.2.1 hcu (by rw [hcd, S.graph.toGeomEdge_rev])).trans
-          (hsame_src y (S.graph.rev d.1) ev (by simp [d.2.2]) hv cd cv (by rw [hcd]) hcv)
+      · exact (ih eu d.val cu cd hu d.property.1 hcu (by rw [hcd, S.graph.toGeomEdge_rev])).trans
+          (hsame_src y (S.graph.rev d.val) ev (by simp [d.property.2]) hv cd cv (by rw [hcd]) hcv)
   intro f₁ f₂
   let c₁ : S.Corner := ⟨f₁, ⟨0, S.sides_pos f₁⟩⟩
   let c₂ : S.Corner := ⟨f₂, ⟨0, S.sides_pos f₂⟩⟩
@@ -420,8 +422,8 @@ private lemma exists_degree_eq_one_of_isAcyclic {V : Type*} [Fintype V]
         have : 0 < H.degree x := hx; have := hno1 x; omega
       have hcard_eq : H'.degree ⟨x, hx⟩ = H.degree x := by
         rw [SimpleGraph.degree, SimpleGraph.degree]
-        refine Finset.card_bij (fun y _ ↦ y.1)
-          (fun y hy ↦ (H.mem_neighborFinset x y.1).mpr ((H'.mem_neighborFinset ⟨x, hx⟩ y).mp hy))
+        refine Finset.card_bij (fun y _ ↦ y.val)
+          (fun y hy ↦ (H.mem_neighborFinset x y.val).mpr ((H'.mem_neighborFinset ⟨x, hx⟩ y).mp hy))
           (fun _ _ _ _ h ↦ Subtype.ext h)
           (fun y hy ↦ ?_)
         have hxy : H.Adj x y := (H.mem_neighborFinset x y).mp hy
@@ -462,11 +464,12 @@ theorem eulerChar_le_two (S : SurfaceModel.{u, v, w}) (hS : S.IsClosed) : S.eule
       by_cases hxy : x = y
       · subst hxy; rfl
       · apply SimpleGraph.Adj.reachable; rw [SerreGraph.supportGraph_adj]; refine ⟨hxy, ?_⟩
-        rcases S.graph.toGeomEdge_eq_toGeomEdge_iff.mp (hs (S.graph.toGeomEdge d.1)) with hd | hd
-        · exact .inl ⟨s (S.graph.toGeomEdge d.1), ⟨_, rfl⟩,
-            by rw [← hd, d.2.1], by rw [← hd, d.2.2]⟩
-        · exact .inr ⟨s (S.graph.toGeomEdge d.1), ⟨_, rfl⟩,
-            by rw [← S.graph.tgt_rev, hd.symm, d.2.2], by rw [← S.graph.src_rev, hd.symm, d.2.1]⟩
+        rcases S.graph.toGeomEdge_eq_toGeomEdge_iff.mp (hs (S.graph.toGeomEdge d.val)) with hd | hd
+        · exact .inl ⟨s (S.graph.toGeomEdge d.val), ⟨_, rfl⟩,
+            by rw [← hd, d.property.1], by rw [← hd, d.property.2]⟩
+        · exact .inr ⟨s (S.graph.toGeomEdge d.val), ⟨_, rfl⟩,
+            by rw [← S.graph.tgt_rev, hd.symm, d.property.2],
+            by rw [← S.graph.src_rev, hd.symm, d.property.1]⟩
   have hcomp_one : Nat.card (S.graph.supportGraph O).ConnectedComponent = 1 := by
     have _ := hO_conn.nonempty
     have _ : Subsingleton (S.graph.supportGraph O).ConnectedComponent :=
@@ -525,24 +528,24 @@ theorem eulerChar_le_two (S : SurfaceModel.{u, v, w}) (hS : S.IsClosed) : S.eule
     obtain ⟨v, hv1⟩ := exists_degree_eq_one_of_isAcyclic hH_acyc hH_ne
     have heven := even_ncard_crossing_germs_at_vertex S hS A v
     have hdeg_eq : H.degree v = ({e : {e : S.graph.E // S.graph.src e = v} |
-        ∃ c₁ c₂ : S.Corner, S.graph.toGeomEdge (S.outgoing c₁) = S.graph.toGeomEdge e.1 ∧
-          S.graph.toGeomEdge (S.outgoing c₂) = S.graph.toGeomEdge e.1 ∧
+        ∃ c₁ c₂ : S.Corner, S.graph.toGeomEdge (S.outgoing c₁) = S.graph.toGeomEdge e.val ∧
+          S.graph.toGeomEdge (S.outgoing c₂) = S.graph.toGeomEdge e.val ∧
           c₁.1 ∈ A ∧ c₂.1 ∉ A}).ncard := by
       rw [SimpleGraph.degree, Set.ncard_eq_toFinset_card']
       symm
-      refine Finset.card_bij (fun e _ ↦ S.graph.tgt e.1) ?_ ?_ ?_
+      refine Finset.card_bij (fun e _ ↦ S.graph.tgt e.val) ?_ ?_ ?_
       · intro e he
         obtain ⟨c₁, c₂, h1, h2, hA1, hA2⟩ := Set.mem_toFinset.mp he
         obtain ⟨d, hdF, hde⟩ := h1 ▸ hno_cross_compl c₁ c₂ (h1.trans h2.symm) hA1 hA2
         have hdB : d ∈ B := ⟨hdF, c₁, c₂, h1.trans hde.symm, h2.trans hde.symm, hA1, hA2⟩
         rw [SimpleGraph.mem_neighborFinset, SerreGraph.supportGraph_adj]
         rcases S.graph.toGeomEdge_eq_toGeomEdge_iff.mp hde.symm with h | h
-        · have hsrc_d : S.graph.src d = v := (congrArg S.graph.src h).trans e.2
-          have htgt_d : S.graph.tgt d = S.graph.tgt e.1 := congrArg S.graph.tgt h
+        · have hsrc_d : S.graph.src d = v := (congrArg S.graph.src h).trans e.property
+          have htgt_d : S.graph.tgt d = S.graph.tgt e.val := congrArg S.graph.tgt h
           exact ⟨fun hEq ↦ hF.src_ne_tgt d hdF (hsrc_d.trans (hEq.trans htgt_d.symm)),
             .inl ⟨d, hdB, hsrc_d, htgt_d⟩⟩
-        · have hsrc_d : S.graph.src d = S.graph.tgt e.1 := by rw [h, S.graph.src_rev]
-          have htgt_d : S.graph.tgt d = v := by rw [h, S.graph.tgt_rev, e.2]
+        · have hsrc_d : S.graph.src d = S.graph.tgt e.val := by rw [h, S.graph.src_rev]
+          have htgt_d : S.graph.tgt d = v := by rw [h, S.graph.tgt_rev, e.property]
           exact ⟨fun hEq ↦ hF.src_ne_tgt d hdF (hsrc_d.trans (hEq.symm.trans htgt_d.symm)),
             .inr ⟨d, hdB, hsrc_d, htgt_d⟩⟩
       · intro e₁ he₁ e₂ he₂ htgt
@@ -551,20 +554,20 @@ theorem eulerChar_le_two (S : SurfaceModel.{u, v, w}) (hS : S.IsClosed) : S.eule
         obtain ⟨c₁', c₂', h1', h2', hA1', hA2'⟩ := Set.mem_toFinset.mp he₂
         obtain ⟨d₂, hd₂F, hd₂e⟩ := h1' ▸ hno_cross_compl c₁' c₂' (h1'.trans h2'.symm) hA1' hA2'
         have hend : ∀ (e : {e : S.graph.E // S.graph.src e = v}) (d : S.graph.E),
-            S.graph.toGeomEdge d = S.graph.toGeomEdge e.1 →
-            s(S.graph.src d, S.graph.tgt d) = s(v, S.graph.tgt e.1) := by
+            S.graph.toGeomEdge d = S.graph.toGeomEdge e.val →
+            s(S.graph.src d, S.graph.tgt d) = s(v, S.graph.tgt e.val) := by
           intro e d hd
           rcases S.graph.toGeomEdge_eq_toGeomEdge_iff.mp hd.symm with rfl | rfl
-          · rw [e.2]
-          · rw [S.graph.src_rev, S.graph.tgt_rev, e.2, Sym2.eq_swap]
+          · rw [e.property]
+          · rw [S.graph.src_rev, S.graph.tgt_rev, e.property, Sym2.eq_swap]
         have hd_eq : d₁ = d₂ := hF.endpoints_injOn hd₁F hd₂F
           ((hend e₁ d₁ hd₁e).trans (htgt ▸ (hend e₂ d₂ hd₂e).symm))
         subst hd_eq
         rcases S.graph.toGeomEdge_eq_toGeomEdge_iff.mp (hd₁e.symm.trans hd₂e) with h | h
         · exact Subtype.ext h.symm
         · exfalso
-          have hloop : S.graph.src e₁.1 = S.graph.tgt e₁.1 :=
-            e₁.2.trans (e₂.2.symm.trans (by rw [h, S.graph.src_rev]))
+          have hloop : S.graph.src e₁.val = S.graph.tgt e₁.val :=
+            e₁.property.trans (e₂.property.symm.trans (by rw [h, S.graph.src_rev]))
           rcases S.graph.toGeomEdge_eq_toGeomEdge_iff.mp hd₁e.symm with hde | hde
           · exact hF.src_ne_tgt d₁ hd₁F (by rw [hde]; exact hloop)
           · exact hF.src_ne_tgt d₁ hd₁F
@@ -595,8 +598,9 @@ theorem eulerChar_le_two (S : SurfaceModel.{u, v, w}) (hS : S.IsClosed) : S.eule
     have h := hDT_acyc.ncard_edgeSet_add_card_connectedComponent; rwa [hDT_comp] at h
   have hDT_le_compl : DT.edgeSet.ncard ≤ T_geomᶜ.ncard := by
     have hex_ge : ∀ e : DT.edgeSet, ∃ x : (T_geomᶜ : Set S.graph.GeomEdge), ∃ c₁ c₂ : S.Corner,
-        s(c₁.1, c₂.1) = e.1 ∧
-        S.graph.toGeomEdge (S.outgoing c₁) = x.1 ∧ S.graph.toGeomEdge (S.outgoing c₂) = x.1 := by
+        s(c₁.1, c₂.1) = e.val ∧
+        S.graph.toGeomEdge (S.outgoing c₁) = x.val ∧
+        S.graph.toGeomEdge (S.outgoing c₂) = x.val := by
       rintro ⟨e, he⟩; induction e using Sym2.ind with
       | _ f₁ f₂ =>
         obtain ⟨_, c₁, c₂, rfl, rfl, heq, hcompl⟩ := hDT_le (DT.mem_edgeSet.mp he)
@@ -606,12 +610,14 @@ theorem eulerChar_le_two (S : SurfaceModel.{u, v, w}) (hS : S.IsClosed) : S.eule
       intro e₁ e₂ heq
       apply Subtype.ext; rw [← hpair e₁, ← hpair e₂]
       have hne₁ : c₁ e₁ ≠ c₂ e₁ := fun h ↦
-        DT.loopless.irrefl _ (DT.mem_edgeSet.mp (by have := e₁.2; rwa [← hpair e₁, h] at this))
+        DT.loopless.irrefl _
+          (DT.mem_edgeSet.mp (by have := e₁.property; rwa [← hpair e₁, h] at this))
       have hne₂ : c₁ e₂ ≠ c₂ e₂ := fun h ↦
-        DT.loopless.irrefl _ (DT.mem_edgeSet.mp (by have := e₂.2; rwa [← hpair e₂, h] at this))
+        DT.loopless.irrefl _
+          (DT.mem_edgeSet.mp (by have := e₂.property; rwa [← hpair e₂, h] at this))
       have hpart₁ : edgePartner S hS (c₁ e₁) = c₂ e₁ :=
         (edgePartner_eq_iff S hS).mpr ⟨hne₁.symm, (hc₂ e₁).trans (hc₁ e₁).symm⟩
-      have hmem : ∀ d : S.Corner, S.graph.toGeomEdge (S.outgoing d) = (φ e₁).1 →
+      have hmem : ∀ d : S.Corner, S.graph.toGeomEdge (S.outgoing d) = (φ e₁).val →
           d = c₁ e₁ ∨ d = c₂ e₁ := fun d hd ↦ by
         by_cases h : d = c₁ e₁
         · exact .inl h
@@ -743,16 +749,17 @@ private lemma orbitCount_facePerm (σ : S.Face → Bool) :
           rw [hfp, S.nextCorner_def]
     have hrot_trans : ∀ (n : ℕ) (hn : 0 < n) (a b : Fin n), ∃ k : ℕ, ((finRotate n) ^ k) a = b := by
       intro n hn a b
-      have h1 : ∀ (k : ℕ) (x : Fin n), (((finRotate n) ^ k) x : ℕ) = (x.1 + k) % n := by
+      have h1 : ∀ (k : ℕ) (x : Fin n), (((finRotate n) ^ k) x : ℕ) = (x.val + k) % n := by
         intro k; induction k with
-        | zero => intro x; simp [Nat.mod_eq_of_lt x.2]
+        | zero => intro x; simp [Nat.mod_eq_of_lt x.isLt]
         | succ k ih =>
           intro x; rw [pow_succ', Equiv.Perm.mul_apply]
-          have hfin : ∀ y : Fin n, (finRotate n y : ℕ) = (y.1 + 1) % n := fun y ↦ by
+          have hfin : ∀ y : Fin n, (finRotate n y : ℕ) = (y.val + 1) % n := fun y ↦ by
             have _ : NeZero n := ⟨hn.ne'⟩; rw [finRotate_apply]; simp [Fin.val_add]
           rw [hfin, ih x, Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, add_assoc]
-      refine ⟨(n - a.1) + b.1, Fin.ext ?_⟩
-      rw [h1, show a.1 + (n - a.1 + b.1) = n + b.1 by omega, Nat.add_mod_left, Nat.mod_eq_of_lt b.2]
+      refine ⟨(n - a.val) + b.val, Fin.ext ?_⟩
+      rw [h1, show a.val + (n - a.val + b.val) = n + b.val by omega, Nat.add_mod_left,
+        Nat.mod_eq_of_lt b.isLt]
     cases h : σ fa
     · obtain ⟨k, hk⟩ := hrot_trans (S.sides fa) (S.sides_pos fa) i₂ i₁
       refine ⟨k, ?_⟩; rw [zpow_natCast, hpow_nat]; simp only [h, Bool.cond_false]
@@ -830,16 +837,16 @@ private lemma orbitCount_edgePerm_mul_facePerm (hS : S.IsClosed) {σ : S.Face �
     obtain ⟨p⟩ := (S.vertexLink v).preconnected_iff.mp hpre
       ⟨S.orientedSide σ c₁, rfl⟩ ⟨S.orientedSide σ c₂, heq.symm⟩
     have hpath : ∀ (a b : (S.vertexLink v).V) (q : (S.vertexLink v).Path a b)
-        (ca cb : S.Corner), S.orientedSide σ ca = a.1 → S.orientedSide σ cb = b.1 →
+        (ca cb : S.Corner), S.orientedSide σ ca = a.val → S.orientedSide σ cb = b.val →
         ψ.SameCycle ca cb := by
       intro a b q; induction q with
       | nil => intro ca cb ha hb; rw [hbij.1 (ha.trans hb.symm)]
       | @cons x y q d ih =>
         intro ca cb ha hb
         obtain ⟨⟨⟨k, hk⟩, b0⟩, hsrc, htgt⟩ := d
-        have hsrc' : ((S.vertexLink v).src (⟨k, hk⟩, b0)).1 = x.1 := congrArg Subtype.val hsrc
-        have htgt' : ((S.vertexLink v).src (⟨k, hk⟩, !b0)).1 = y.1 := congrArg Subtype.val htgt
-        obtain ⟨cx, hcx⟩ := hbij.2 x.1
+        have hsrc' : ((S.vertexLink v).src (⟨k, hk⟩, b0)).val = x.val := congrArg Subtype.val hsrc
+        have htgt' : ((S.vertexLink v).src (⟨k, hk⟩, !b0)).val = y.val := congrArg Subtype.val htgt
+        obtain ⟨cx, hcx⟩ := hbij.2 x.val
         have h1 := ih ca cx ha hcx
         cases b0
         · simp only [vertexLink_src_false, Bool.not_false, vertexLink_src_true] at hsrc' htgt'

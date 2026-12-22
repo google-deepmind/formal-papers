@@ -99,6 +99,9 @@ semigroups, proved unconditionally under standard Lean axioms
   `doi:10.1093/oso/9780198511946.001.0001`.
 - M. V. Lawson, *Inverse Semigroups: The Theory of Partial Symmetries*, World Scientific,
   Singapore, 1998, ISBN 981-02-3316-7, `doi:10.1142/3645`.
+* Francesco Catino, Marzia Mazzotta, Paola Stefanelli, *Solutions of the Yang-Baxter equation
+  and strong semilattices of skew braces*, arXiv:2307.03540 (2023) (source licensed under CC BY
+  4.0).
 
 ## Tags
 

@@ -387,8 +387,8 @@ theorem IsBoundedPolyhedron.isPolytope {P : Set E} (hP : IsBoundedPolyhedron P) 
   have hcpt : IsCompact P := IsBoundedPolyhedron.isCompact ⟨hb, ℋ, hPeq⟩
   have hconv : Convex ℝ P := IsBoundedPolyhedron.convex ⟨hb, ℋ, hPeq⟩
   let _ : Fintype ℋ := ℋ.fintypeCoeSort
-  let f : ℋ → Module.Dual ℝ E := fun h ↦ -(innerSL ℝ h.1.1).toLinearMap
-  let c : ℋ → ℝ := fun h ↦ -h.1.2
+  let f : ℋ → Module.Dual ℝ E := fun h ↦ -(innerSL ℝ h.val.1).toLinearMap
+  let c : ℋ → ℝ := fun h ↦ -h.val.2
   have hpoly : P = TauCeti.polyhedron f c := by
     rw [hPeq]
     ext x
@@ -455,9 +455,9 @@ theorem IsPolytope.isBoundedPolyhedron {P : Set E} (hP : IsPolytope P) :
   refine isBoundedPolyhedron_of_isBounded_isConvexPolyhedron hb ?_
   let _ : Fintype F := F.fintypeCoeSort
   let g : F → (E →ᴬ[ℝ] ℝ) := fun φ ↦
-    (-(φ.1.comp (LinearMap.inl ℝ E ℝ))).toContinuousLinearMap.toContinuousAffineMap -
-      ContinuousAffineMap.const ℝ E (φ.1 (0, 1))
-  have hg (φ : F) (x : E) : g φ x = -(φ.1 (x, 0)) - φ.1 (0, 1) := rfl
+    (-(φ.val.comp (LinearMap.inl ℝ E ℝ))).toContinuousLinearMap.toContinuousAffineMap -
+      ContinuousAffineMap.const ℝ E (φ.val (0, 1))
+  have hg (φ : F) (x : E) : g φ x = -(φ.val (x, 0)) - φ.val (0, 1) := rfl
   convert TauCeti.isConvexPolyhedron_setOf_forall g using 1
   ext x
   rw [hmem, ← hF]
@@ -482,7 +482,8 @@ theorem isCompactPolyhedral_iff_exists_boundedPolyhedra {T : Set E} :
   classical
   constructor
   · rintro ⟨𝔓, h𝔓, rfl⟩
-    choose 𝒮 h𝒮_simp h𝒮_eq using fun P : 𝔓 ↦ (h𝔓 P.1 P.2).exists_finset_isClosedSimplex_union
+    choose 𝒮 h𝒮_simp h𝒮_eq using fun P : 𝔓 ↦
+      (h𝔓 P.val P.property).exists_finset_isClosedSimplex_union
     let _ : Fintype 𝔓 := 𝔓.fintypeCoeSort
     refine ⟨Finset.univ.biUnion 𝒮, ?_, ?_⟩
     · intro Δ hΔ

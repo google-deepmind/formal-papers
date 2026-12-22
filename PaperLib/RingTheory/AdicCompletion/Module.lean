@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.RingTheory.AdicCompletion.AsTensorProduct
+public import TauCeti.RingTheory.AdicCompletion.Finite
 public import TauCeti.RingTheory.AdicCompletion.Noetherian
 public import TauCeti.RingTheory.Flat.ProjectiveDimension
 
@@ -18,9 +19,9 @@ Let `R` be a commutative ring, `I : Ideal R` an ideal, and `M` an `R`-module wit
 completion `AdicCompletion I M` over the completed `R`-algebra `AdicCompletion I R`. Building on
 `Mathlib.RingTheory.AdicCompletion.AsTensorProduct`,
 `Mathlib.RingTheory.AdicCompletion.Completeness`, `Mathlib.RingTheory.AdicCompletion.LocalRing`,
-`TauCeti.RingTheory.AdicCompletion.Flat.Basic`, `TauCeti.RingTheory.AdicCompletion.Noetherian`, and
-`TauCeti.RingTheory.Flat.ProjectiveDimension`, this module establishes four foundational groups of
-results on `AdicCompletion`:
+`TauCeti.RingTheory.AdicCompletion.Finite`, `TauCeti.RingTheory.AdicCompletion.Flat.Basic`,
+`TauCeti.RingTheory.AdicCompletion.Noetherian`, and `TauCeti.RingTheory.Flat.ProjectiveDimension`,
+this module establishes four foundational groups of results on `AdicCompletion`:
 
 1. **Finite free modules and completed bases over arbitrary commutative rings**:
    `AdicCompletion.subsingleton_iff` and `AdicCompletion.nontrivial_iff` characterize vanishing and
@@ -31,7 +32,7 @@ results on `AdicCompletion`:
    hypotheses, packaged as `AdicCompletion.ofTensorProductEquivOfBasis` and
    `AdicCompletion.ofTensorProductEquivOfFiniteFree`. Transporting `b.baseChange` yields the
    completed basis `AdicCompletion.basis`, freeness `AdicCompletion.free_of_finite_free`,
-   unconditional finiteness `AdicCompletion.finite_of_finite`, and guarded `Module.finrank`
+   and guarded `Module.finrank`
    invariance (`AdicCompletion.finrank_eq_card_basis`, `AdicCompletion.finrank_eq_of_finite_free`,
    `AdicCompletion.finrank_eq_of_nontrivial`, `AdicCompletion.finrank_eq_of_ne_top`).
 2. **Module truncation isomorphisms for finitely generated ideals**:
@@ -67,7 +68,7 @@ results on `AdicCompletion`:
   `AdicCompletion.ofTensorProduct_bijective_of_finite_free`,
   `AdicCompletion.ofTensorProductEquivOfBasis`,
   `AdicCompletion.ofTensorProductEquivOfFiniteFree`
-- `AdicCompletion.basis`, `AdicCompletion.free_of_finite_free`, `AdicCompletion.finite_of_finite`,
+- `AdicCompletion.basis`, `AdicCompletion.free_of_finite_free`,
   `AdicCompletion.finrank_eq_card_basis`, `AdicCompletion.finrank_eq_card_basis_of_nontrivial`,
   `AdicCompletion.finrank_eq_card_basis_of_ne_top`, `AdicCompletion.finrank_eq_of_finite_free`,
   `AdicCompletion.finrank_eq_of_nontrivial`, `AdicCompletion.finrank_eq_of_ne_top`
@@ -257,12 +258,6 @@ instance free_of_finite_free [Module.Finite R M] [Module.Free R M] :
     Module.Free (AdicCompletion I R) (AdicCompletion I M) :=
   Module.Free.of_basis (basis I (Module.Free.chooseBasis R M))
 
-/-- The `I`-adic completion of any finitely generated `R`-module over an arbitrary commutative ring
-`R` is finitely generated over `AdicCompletion I R`. -/
-instance finite_of_finite [Module.Finite R M] :
-    Module.Finite (AdicCompletion I R) (AdicCompletion I M) :=
-  Module.Finite.of_surjective (ofTensorProduct I M) (ofTensorProduct_surjective_of_finite I M)
-
 /-- When `AdicCompletion I R` satisfies the strong rank condition, the rank of `AdicCompletion I M`
 over `AdicCompletion I R` for a module `M` equipped with a finite basis `b : Module.Basis ι R M`
 equals `Fintype.card ι`. -/
@@ -449,7 +444,8 @@ variable {I : Ideal R}
 theorem finite_tensorProduct_iff_of_le_jacobson (hI : I ≤ (⊥ : Ideal R).jacobson)
     (N : Type*) [AddCommGroup N] [Module R N] :
     Module.Finite (AdicCompletion I R) (AdicCompletion I R ⊗[R] N) ↔ Module.Finite R N := by
-  have : Module.FaithfullyFlat R (AdicCompletion I R) := faithfullyFlat_of_le_jacobson hI
+  have : Module.FaithfullyFlat R (AdicCompletion I R) :=
+    faithfullyFlat_of_le_jacobson (hI.trans_eq Ideal.jacobson_bot)
   exact ⟨fun _ ↦ Module.Finite.of_finite_tensorProduct_of_faithfullyFlat (AdicCompletion I R),
     fun _ ↦ inferInstance⟩
 
@@ -460,7 +456,8 @@ completion of a finitely generated `R`-module `M` is flat over `AdicCompletion I
 `M` is flat over `R`. -/
 theorem flat_iff_of_le_jacobson (hI : I ≤ (⊥ : Ideal R).jacobson) [Module.Finite R M] :
     Module.Flat (AdicCompletion I R) (AdicCompletion I M) ↔ Module.Flat R M := by
-  have : Module.FaithfullyFlat R (AdicCompletion I R) := faithfullyFlat_of_le_jacobson hI
+  have : Module.FaithfullyFlat R (AdicCompletion I R) :=
+    faithfullyFlat_of_le_jacobson (hI.trans_eq Ideal.jacobson_bot)
   refine ⟨fun _ ↦ ?_, fun _ ↦ inferInstance⟩
   have : Module.Flat (AdicCompletion I R) (AdicCompletion I R ⊗[R] M) :=
     Module.Flat.of_linearEquiv (ofTensorProductEquivOfFiniteNoetherian I M)
@@ -471,7 +468,8 @@ completion of a finitely generated `R`-module `M` is projective over `AdicComple
 only if `M` is projective over `R`. -/
 theorem projective_iff_of_le_jacobson (hI : I ≤ (⊥ : Ideal R).jacobson) [Module.Finite R M] :
     Module.Projective (AdicCompletion I R) (AdicCompletion I M) ↔ Module.Projective R M := by
-  have : Module.FaithfullyFlat R (AdicCompletion I R) := faithfullyFlat_of_le_jacobson hI
+  have : Module.FaithfullyFlat R (AdicCompletion I R) :=
+    faithfullyFlat_of_le_jacobson (hI.trans_eq Ideal.jacobson_bot)
   have : Module.FinitePresentation R M := Module.finitePresentation_of_finite R M
   rw [← Module.Projective.iff_projective_tensorProduct (R := R) (M := M) (AdicCompletion I R)]
   let e := ofTensorProductEquivOfFiniteNoetherian I M
@@ -483,7 +481,8 @@ theorem projectiveDimension_eq_of_le_jacobson (hI : I ≤ (⊥ : Ideal R).jacobs
     [Module.Finite R M] :
     projectiveDimension (ModuleCat.of (AdicCompletion I R) (AdicCompletion I M)) =
       projectiveDimension (ModuleCat.of R M) := by
-  have : Module.FaithfullyFlat R (AdicCompletion I R) := faithfullyFlat_of_le_jacobson hI
+  have : Module.FaithfullyFlat R (AdicCompletion I R) :=
+    faithfullyFlat_of_le_jacobson (hI.trans_eq Ideal.jacobson_bot)
   rw [projectiveDimension_eq_of_iso (ofTensorProductEquivOfFiniteNoetherian I M).toModuleIso.symm]
   exact ModuleCat.projectiveDimension_tensorProduct (AdicCompletion I R) M
 
@@ -655,7 +654,7 @@ theorem free_and_not_surjective_ofTensorProduct_finsupp_nat_int :
     mk I (ℕ →₀ ℤ) (AdicCauchySequence.mk I (ℕ →₀ ℤ) seq hcauchy)
   obtain ⟨t, ht⟩ := hsurj y
   have hbound : ∀ z : AdicCompletion I ℤ ⊗[ℤ] (ℕ →₀ ℤ), ∃ N : ℕ, ∀ k ≥ N,
-      map I (Finsupp.lapply k) (ofTensorProduct I (ℕ →₀ ℤ) z) = 0 := by
+      map I (FunLike.evalLinearMap ℤ (ℕ →₀ ℤ) k) (ofTensorProduct I (ℕ →₀ ℤ) z) = 0 := by
     intro z
     induction z using TensorProduct.inductionOn with
     | tmul a x =>
@@ -672,15 +671,16 @@ theorem free_and_not_surjective_ofTensorProduct_finsupp_nat_int :
       refine ⟨max N₁ N₂, fun k hk ↦ ?_⟩
       rw [map_add, map_add, h₁ k (le_of_max_le_left hk), h₂ k (le_of_max_le_right hk), add_zero]
   obtain ⟨N, hN⟩ := hbound t
-  have hyN : map I (Finsupp.lapply N) y = 0 := ht ▸ hN N le_rfl
-  have hval : (map I (Finsupp.lapply N) y).val (N + 1) = 0 := by
+  have hyN : map I (FunLike.evalLinearMap ℤ (ℕ →₀ ℤ) N) y = 0 := ht ▸ hN N le_rfl
+  have hval : (map I (FunLike.evalLinearMap ℤ (ℕ →₀ ℤ) N) y).val (N + 1) = 0 := by
     rw [hyN]
     rfl
-  have hcalc : (map I (Finsupp.lapply N) y).val (N + 1) =
+  have hcalc : (map I (FunLike.evalLinearMap ℤ (ℕ →₀ ℤ) N) y).val (N + 1) =
       Submodule.mkQ (I ^ (N + 1) • ⊤ : Submodule ℤ ℤ) ((2 : ℤ) ^ N) := by
-    simp only [y, map_mk, mk_apply_coe, AdicCauchySequence.map_apply_coe, Finsupp.lapply_apply]
+    simp only [y, map_mk, mk_apply_coe, AdicCauchySequence.map_apply_coe,
+      FunLike.evalLinearMap_apply]
     congr 1
-    change (Finsupp.lapply (R := ℤ) N)
+    change (FunLike.evalLinearMap ℤ (ℕ →₀ ℤ) N)
       (∑ j ∈ Finset.range (N + 1), Finsupp.single j ((2 : ℤ) ^ j)) = (2 : ℤ) ^ N
     rw [map_sum, Finset.sum_eq_single N]
     · simp

@@ -59,6 +59,11 @@ Bartlett coordinates.
   for `W ↦ W⁻¹` under `TauCeti.Probability.nonsingularWishartMeasure n 1`.
 * `ProbabilityTheory.inverseWishartMeasure_one_two_six_second_moments`: concrete non-degenerate
   verification at `p = 2` and `n = 6`.
+
+## References
+
+* Christian E. Häggblom, *Gaussian Critical-Threshold Instability in Real Phase Retrieval*,
+  arXiv:2609.28198 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -503,9 +508,9 @@ private theorem map_inv_sq_bartlettCoordinateMeasure_diag {q : ℕ}
     (hn : (q : ℝ) - 1 < n) (r : Fin q) :
     (bartlettCoordinateMeasure n (⟨(r, r), le_rfl⟩ : lowerTriangle q)).map
         (fun t : ℝ ↦ (t ^ 2)⁻¹) =
-      inverseGammaMeasure ((n - (r.1 : ℝ)) / 2) (1 / 2) := by
-  have hr : 0 < n - (r.1 : ℝ) := by
-    have hlt : ((r.1 : ℕ) : ℝ) + 1 ≤ (q : ℝ) := by exact_mod_cast Nat.succ_le_of_lt r.isLt
+      inverseGammaMeasure ((n - (r.val : ℝ)) / 2) (1 / 2) := by
+  have hr : 0 < n - (r.val : ℝ) := by
+    have hlt : ((r.val : ℕ) : ℝ) + 1 ≤ (q : ℝ) := by exact_mod_cast Nat.succ_le_of_lt r.isLt
     linarith
   have hcomp : (fun t : ℝ ↦ (t ^ 2)⁻¹) = Inv.inv ∘ fun t : ℝ ↦ t ^ 2 := rfl
   rw [hcomp, ← Measure.map_map measurable_inv (by fun_prop),
@@ -513,36 +518,36 @@ private theorem map_inv_sq_bartlettCoordinateMeasure_diag {q : ℕ}
     inverseGammaMeasure_of_pos (by linarith) (by norm_num)]
 
 private theorem integrable_inv_sq_bartlettCoordinateMeasure_diag {q : ℕ}
-    (hn : (q : ℝ) - 1 < n) (r : Fin q) (hr : 2 < n - (r.1 : ℝ)) :
+    (hn : (q : ℝ) - 1 < n) (r : Fin q) (hr : 2 < n - (r.val : ℝ)) :
     Integrable (fun t : ℝ ↦ (t ^ 2)⁻¹)
       (bartlettCoordinateMeasure n (⟨(r, r), le_rfl⟩ : lowerTriangle q)) := by
   have hmap := map_inv_sq_bartlettCoordinateMeasure_diag hn r
-  have hint : Integrable id (inverseGammaMeasure ((n - (r.1 : ℝ)) / 2) (1 / 2)) :=
+  have hint : Integrable id (inverseGammaMeasure ((n - (r.val : ℝ)) / 2) (1 / 2)) :=
     (integrable_id_inverseGammaMeasure_iff (by linarith) (by norm_num)).2 (by linarith)
   rw [← hmap] at hint
   simpa using (integrable_map_measure aestronglyMeasurable_id (by fun_prop)).1 hint
 
 private theorem integral_inv_sq_bartlettCoordinateMeasure_diag {q : ℕ}
-    (hn : (q : ℝ) - 1 < n) (r : Fin q) (hr : 2 < n - (r.1 : ℝ)) :
+    (hn : (q : ℝ) - 1 < n) (r : Fin q) (hr : 2 < n - (r.val : ℝ)) :
     ∫ t : ℝ, (t ^ 2)⁻¹ ∂bartlettCoordinateMeasure n (⟨(r, r), le_rfl⟩ : lowerTriangle q) =
-      1 / (n - (r.1 : ℝ) - 2) := by
+      1 / (n - (r.val : ℝ) - 2) := by
   have h := integral_map (μ := bartlettCoordinateMeasure n (⟨(r, r), le_rfl⟩ : lowerTriangle q))
     (φ := fun t : ℝ ↦ (t ^ 2)⁻¹) (f := id) (by fun_prop) aestronglyMeasurable_id
   rw [map_inv_sq_bartlettCoordinateMeasure_diag hn r] at h
   simp only [id_eq] at h
   rw [← h, integral_id_inverseGammaMeasure (by norm_num) (by linarith)]
-  have hne : n - (r.1 : ℝ) - 2 ≠ 0 := by linarith
-  have hshape : (n - (r.1 : ℝ)) / 2 - 1 = (n - (r.1 : ℝ) - 2) / 2 := by ring
+  have hne : n - (r.val : ℝ) - 2 ≠ 0 := by linarith
+  have hshape : (n - (r.val : ℝ)) / 2 - 1 = (n - (r.val : ℝ) - 2) / 2 := by ring
   rw [hshape]
   field_simp
 
 private theorem integrable_inv_sq_sq_bartlettCoordinateMeasure_diag {q : ℕ}
-    (hn : (q : ℝ) - 1 < n) (r : Fin q) (hr : 4 < n - (r.1 : ℝ)) :
+    (hn : (q : ℝ) - 1 < n) (r : Fin q) (hr : 4 < n - (r.val : ℝ)) :
     Integrable (fun t : ℝ ↦ ((t ^ 2)⁻¹) ^ 2)
       (bartlettCoordinateMeasure n (⟨(r, r), le_rfl⟩ : lowerTriangle q)) := by
   have hmap := map_inv_sq_bartlettCoordinateMeasure_diag hn r
   have hint : Integrable (fun x : ℝ ↦ x ^ 2)
-      (inverseGammaMeasure ((n - (r.1 : ℝ)) / 2) (1 / 2)) :=
+      (inverseGammaMeasure ((n - (r.val : ℝ)) / 2) (1 / 2)) :=
     (integrable_pow_inverseGammaMeasure_iff (by linarith) (by norm_num) 2).2 (by
       norm_num
       linarith)
@@ -550,17 +555,17 @@ private theorem integrable_inv_sq_sq_bartlettCoordinateMeasure_diag {q : ℕ}
   exact (integrable_map_measure (by fun_prop) (by fun_prop)).1 hint
 
 private theorem integral_inv_sq_sq_bartlettCoordinateMeasure_diag {q : ℕ}
-    (hn : (q : ℝ) - 1 < n) (r : Fin q) (hr : 4 < n - (r.1 : ℝ)) :
+    (hn : (q : ℝ) - 1 < n) (r : Fin q) (hr : 4 < n - (r.val : ℝ)) :
     ∫ t : ℝ, ((t ^ 2)⁻¹) ^ 2 ∂bartlettCoordinateMeasure n (⟨(r, r), le_rfl⟩ : lowerTriangle q) =
-      1 / ((n - (r.1 : ℝ) - 2) * (n - (r.1 : ℝ) - 4)) := by
+      1 / ((n - (r.val : ℝ) - 2) * (n - (r.val : ℝ) - 4)) := by
   have h := integral_map (μ := bartlettCoordinateMeasure n (⟨(r, r), le_rfl⟩ : lowerTriangle q))
     (φ := fun t : ℝ ↦ (t ^ 2)⁻¹) (f := fun x : ℝ ↦ x ^ 2) (by fun_prop) (by fun_prop)
   rw [map_inv_sq_bartlettCoordinateMeasure_diag hn r] at h
   rw [← h, integral_sq_inverseGammaMeasure (by norm_num) (by linarith)]
-  have h2 : n - (r.1 : ℝ) - 2 ≠ 0 := by linarith
-  have h4 : n - (r.1 : ℝ) - 4 ≠ 0 := by linarith
-  have ha1 : (n - (r.1 : ℝ)) / 2 - 1 = (n - (r.1 : ℝ) - 2) / 2 := by ring
-  have ha2 : (n - (r.1 : ℝ)) / 2 - 2 = (n - (r.1 : ℝ) - 4) / 2 := by ring
+  have h2 : n - (r.val : ℝ) - 2 ≠ 0 := by linarith
+  have h4 : n - (r.val : ℝ) - 4 ≠ 0 := by linarith
+  have ha1 : (n - (r.val : ℝ)) / 2 - 1 = (n - (r.val : ℝ) - 2) / 2 := by ring
+  have ha2 : (n - (r.val : ℝ)) / 2 - 2 = (n - (r.val : ℝ) - 4) / 2 := by ring
   rw [ha1, ha2]
   field_simp
 
@@ -606,18 +611,18 @@ private theorem bottomRight_second_moments {q : ℕ} (hn : ((q + 2 : ℕ) : ℝ)
   set iba : lowerTriangle (q + 2) := ⟨(b, a), by change a.val ≤ b.val; simp [a, b]⟩
   set ib : lowerTriangle (q + 2) := ⟨(b, b), le_rfl⟩
   have hab : a ≠ b := fun h ↦ by have hv := congrArg Fin.val h; simp [a, b] at hv
-  have h1 : iba ≠ ia := fun h ↦ hab (congrArg (fun z : lowerTriangle (q + 2) ↦ z.1.1) h).symm
-  have h2 : iba ≠ ib := fun h ↦ hab (congrArg (fun z : lowerTriangle (q + 2) ↦ z.1.2) h)
-  have h3 : ia ≠ ib := fun h ↦ hab (congrArg (fun z : lowerTriangle (q + 2) ↦ z.1.1) h)
-  have ha_deg : 2 < n - (a.1 : ℝ) := by
+  have h1 : iba ≠ ia := fun h ↦ hab (congrArg (fun z : lowerTriangle (q + 2) ↦ z.val.1) h).symm
+  have h2 : iba ≠ ib := fun h ↦ hab (congrArg (fun z : lowerTriangle (q + 2) ↦ z.val.2) h)
+  have h3 : ia ≠ ib := fun h ↦ hab (congrArg (fun z : lowerTriangle (q + 2) ↦ z.val.1) h)
+  have ha_deg : 2 < n - (a.val : ℝ) := by
     simp only [a, Fin.val_castSucc, Fin.val_last]
     push_cast at hn ⊢
     linarith
-  have hb_deg2 : 2 < n - (b.1 : ℝ) := by
+  have hb_deg2 : 2 < n - (b.val : ℝ) := by
     simp only [b, Fin.val_last]
     push_cast at hn ⊢
     linarith
-  have hb_deg4 : 4 < n - (b.1 : ℝ) := by
+  have hb_deg4 : 4 < n - (b.val : ℝ) := by
     simp only [b, Fin.val_last]
     push_cast at hn ⊢
     linarith
@@ -951,7 +956,7 @@ private theorem trace_mul_self_eq_sum_sq
       (B : Matrix (Fin p) (Fin p) ℝ) j i = (B : Matrix (Fin p) (Fin p) ℝ) i j := by
     intro i j
     have hH : (B : Matrix (Fin p) (Fin p) ℝ).IsHermitian :=
-      Matrix.isHermitian_iff_isSelfAdjoint.2 B.2
+      Matrix.isHermitian_iff_isSelfAdjoint.2 B.property
     simpa [Matrix.conjTranspose_apply] using congrFun (congrFun hH.eq i) j
   simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, sq]
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
@@ -1015,12 +1020,12 @@ private theorem integral_trace_sq_inverseWishartMeasure_one (hn : (p : ℝ) + 3 
 private theorem measurable_trace_coe :
     Measurable (fun B : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) ↦
       (B : Matrix (Fin p) (Fin p) ℝ).trace) :=
-  (continuous_subtype_val.matrix_trace).measurable
+  (continuous_subtypeVal.matrix_trace).measurable
 
 private theorem measurable_trace_mul_self_coe :
     Measurable (fun B : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) ↦
       ((B : Matrix (Fin p) (Fin p) ℝ) * (B : Matrix (Fin p) (Fin p) ℝ)).trace) :=
-  ((continuous_subtype_val.mul continuous_subtype_val).matrix_trace).measurable
+  ((continuous_subtypeVal.mul continuous_subtypeVal).matrix_trace).measurable
 
 private theorem inverseWishartMeasure_one_eq_map_nonsingularWishart :
     inverseWishartMeasure n (1 : Matrix (Fin p) (Fin p) ℝ) =

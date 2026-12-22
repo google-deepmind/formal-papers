@@ -126,15 +126,16 @@ theorem isRudimentary_delta0Indicator {n : ℕ} {φ : Language.set.BoundedFormul
         funext (Fin.cases rfl fun _ ↦ rfl)]
     refine (isRudimentary_rudEmptyInd.comp fun _ ↦
         hNegCons.biUnion.reindex (Fin.cons ib id)).congr fun xs ↦ ?_
-    change rudEmptyInd (⋃ a : xs ib, (({∅} : ZFSet.{u}) \ delta0Indicator ψ (Fin.snoc xs a.1))) =
+    change rudEmptyInd (⋃ a : xs ib, (({∅} : ZFSet.{u}) \ delta0Indicator ψ (Fin.snoc xs a.val))) =
       delta0Indicator (BoundedFormula.bdAll (Term.var (Sum.inr ib)) ψ) xs
     by_cases hall : (BoundedFormula.bdAll (Term.var (Sum.inr ib)) ψ).Realize Empty.elim xs
     · rw [delta0Indicator_of_realize hall]
       have hall' : ∀ a : ZFSet.{u}, a ∈ xs ib → ψ.Realize Empty.elim (Fin.snoc xs a) := by
         simpa [ZFSet.relMap_memSymb] using hall
-      have hemp : (⋃ a : xs ib, (({∅} : ZFSet.{u}) \ delta0Indicator ψ (Fin.snoc xs a.1))) = ∅ := by
+      have hemp : (⋃ a : xs ib, (({∅} : ZFSet.{u}) \ delta0Indicator ψ (Fin.snoc xs a.val))) =
+          ∅ := by
         ext u; simp only [mem_iUnion, notMem_empty, iff_false, not_exists]; intro a hu
-        rw [delta0Indicator_of_realize (hall' a.1 a.2)] at hu
+        rw [delta0Indicator_of_realize (hall' a.val a.property)] at hu
         exact (mem_sdiff.mp hu).2 (mem_sdiff.mp hu).1
       rw [hemp, rudEmptyInd_empty]
     · rw [delta0Indicator_of_not_realize hall]
@@ -152,7 +153,7 @@ theorem isRudimentary_delta0Indicator {n : ℕ} {φ : Language.set.BoundedFormul
         funext (Fin.cases rfl fun _ ↦ rfl)]
     refine (isRudimentary_rudNonemptyInd.comp fun _ ↦
         hCons.biUnion.reindex (Fin.cons ib id)).congr fun xs ↦ ?_
-    change rudNonemptyInd (⋃ a : xs ib, delta0Indicator ψ (Fin.snoc xs a.1)) =
+    change rudNonemptyInd (⋃ a : xs ib, delta0Indicator ψ (Fin.snoc xs a.val)) =
       delta0Indicator (BoundedFormula.bdEx (Term.var (Sum.inr ib)) ψ) xs
     by_cases hex : (BoundedFormula.bdEx (Term.var (Sum.inr ib)) ψ).Realize Empty.elim xs
     · rw [delta0Indicator_of_realize hex]
@@ -164,9 +165,9 @@ theorem isRudimentary_delta0Indicator {n : ℕ} {φ : Language.set.BoundedFormul
     · rw [delta0Indicator_of_not_realize hex]
       have hall : ∀ a : ZFSet.{u}, a ∈ xs ib → ¬ ψ.Realize Empty.elim (Fin.snoc xs a) := by
         simpa [ZFSet.relMap_memSymb] using hex
-      have hemp : (⋃ a : xs ib, delta0Indicator ψ (Fin.snoc xs a.1)) = ∅ := by
+      have hemp : (⋃ a : xs ib, delta0Indicator ψ (Fin.snoc xs a.val)) = ∅ := by
         ext u; simp only [mem_iUnion, notMem_empty, iff_false, not_exists]; intro a hu
-        rw [delta0Indicator_of_not_realize (hall a.1 a.2)] at hu; exact notMem_empty _ hu
+        rw [delta0Indicator_of_not_realize (hall a.val a.property)] at hu; exact notMem_empty _ hu
       rw [hemp, rudNonemptyInd_empty]
 
 /-- **Jensen's Bounded Separation Theorem (Part 2: $\Delta_0$ Separation Operator)**: for every
@@ -184,9 +185,9 @@ theorem isRudimentary_sep_of_isDelta0 {m : ℕ} {ψ : Language.set.BoundedFormul
   refine hGuard.biUnion.congr fun xs ↦ ?_
   ext u; simp only [mem_iUnion, mem_sep]; refine ⟨?_, ?_⟩
   · rintro ⟨z, hu⟩
-    by_cases hz : ψ.Realize Empty.elim (Fin.cons z.1 (xs ∘ Fin.succ))
+    by_cases hz : ψ.Realize Empty.elim (Fin.cons z.val (xs ∘ Fin.succ))
     · rw [delta0Indicator_of_realize hz, rudGuard_singleton_empty, mem_singleton] at hu
-      exact hu ▸ ⟨z.2, hz⟩
+      exact hu ▸ ⟨z.property, hz⟩
     · rw [delta0Indicator_of_not_realize hz, rudGuard_empty] at hu; exact (notMem_empty _ hu).elim
   · rintro ⟨hux, hψu⟩; refine ⟨⟨u, hux⟩, ?_⟩
     change u ∈ rudGuard (delta0Indicator ψ (Fin.cons u (xs ∘ Fin.succ))) u
@@ -217,7 +218,7 @@ theorem mem_rudClosure_iff_exists_rudCode {u z : ZFSet.{u}} :
       ∃ (n : ℕ) (c : RudCode n) (xs : Fin n → ZFSet.{u}),
         (∀ i, xs i ∈ u) ∧ c.eval xs = z := by
   rw [rudClosure_def, mem_range]
-  exact ⟨fun ⟨⟨n, c, xs⟩, hz⟩ ↦ ⟨n, c, Subtype.val ∘ xs, fun i ↦ (xs i).2, hz⟩,
+  exact ⟨fun ⟨⟨n, c, xs⟩, hz⟩ ↦ ⟨n, c, Subtype.val ∘ xs, fun i ↦ (xs i).property, hz⟩,
     fun ⟨n, c, xs, hxs, hz⟩ ↦ ⟨⟨n, c, fun i ↦ ⟨xs i, hxs i⟩⟩, hz⟩⟩
 
 /-- Semantic membership characterization for `ZFSet.rudClosure` in terms of `IsRudimentary`. -/
@@ -259,7 +260,7 @@ theorem isRudClosedSet_rudClosure (u : ZFSet.{u}) : (rudClosure u).IsRudClosedSe
   choose ns cs ass hass using hex
   obtain ⟨N, bs, πs, hπs⟩ := tuple_concat ns ass
   refine mem_rudClosure_iff_exists_rudCode.mpr
-    ⟨N, .comp g (fun j ↦ (cs j).reindex (πs j)), Subtype.val ∘ bs, fun i ↦ (bs i).2, ?_⟩
+    ⟨N, .comp g (fun j ↦ (cs j).reindex (πs j)), Subtype.val ∘ bs, fun i ↦ (bs i).property, ?_⟩
   simp only [RudCode.eval_comp, RudCode.eval_reindex]
   refine congrArg g.eval (funext fun j ↦ ?_)
   rw [show (Subtype.val ∘ bs) ∘ πs j = Subtype.val ∘ ass j from
@@ -309,13 +310,13 @@ private lemma transitiveClosure_eval_subset_of_isRudClosedSet {m : ZFSet.{u}}
       (fun j ↦ ihs j hxs htc)
   | biUnion g ihg =>
     intro xs hxs htc
-    let T : ZFSet.{u} := ⋃ z : xs 0, (g.eval (Fin.cons z.1 (xs ∘ Fin.succ))).transitiveClosure
+    let T : ZFSet.{u} := ⋃ z : xs 0, (g.eval (Fin.cons z.val (xs ∘ Fin.succ))).transitiveClosure
     have hT : T.IsTransitive := IsTransitive.iUnion fun _ ↦ isTransitive_transitiveClosure _
     have hsub : (RudCode.biUnion g).eval xs ⊆ T := fun w hw ↦
       let ⟨z, hwz⟩ := mem_iUnion.mp hw; mem_iUnion.mpr ⟨z, subset_transitiveClosure _ hwz⟩
     refine (transitiveClosure_subset hT hsub).trans fun w hw ↦ ?_
     obtain ⟨z, hwz⟩ := mem_iUnion.mp hw
-    have hztc : z.1 ∈ (xs 0).transitiveClosure := subset_transitiveClosure (xs 0) z.2
+    have hztc : z.val ∈ (xs 0).transitiveClosure := subset_transitiveClosure (xs 0) z.property
     exact ihg (Fin.cases (htc 0 hztc) fun j ↦ hxs j.succ)
       (Fin.cases ((transitiveClosure_subset (isTransitive_transitiveClosure (xs 0))
         ((isTransitive_transitiveClosure (xs 0)).subset_of_mem hztc)).trans (htc 0))
@@ -364,7 +365,7 @@ private lemma realize_term_relabel_inr {u : ZFSet.{u}} {k n : ℕ}
     (ps : Fin k → (u : ZFClass.{u})) (xs : Fin n → (u : ZFClass.{u})) :
     (t.relabel (Sum.map Sum.inr id)).realize
       (Sum.elim (Sum.elim (fun _ : Unit ↦ u) (Subtype.val ∘ ps)) (Subtype.val ∘ xs)) =
-    (t.realize (Sum.elim ps xs)).1 := by
+    (t.realize (Sum.elim ps xs)).val := by
   cases t with
   | var x => rcases x with _ | _ <;> simp
   | func f _ => exact isEmptyElim f
@@ -383,7 +384,7 @@ private lemma realize_boundAllQuantifiers {u : ZFSet.{u}} {k : ℕ}
   | _, .rel .mem ts, xs => by
       change ((ts 0).relabel (Sum.map Sum.inr id)).realize _ ∈
           ((ts 1).relabel (Sum.map Sum.inr id)).realize _ ↔
-        ((ts 0).realize (Sum.elim ps xs)).1 ∈ ((ts 1).realize (Sum.elim ps xs)).1
+        ((ts 0).realize (Sum.elim ps xs)).val ∈ ((ts 1).realize (Sum.elim ps xs)).val
       rw [realize_term_relabel_inr, realize_term_relabel_inr]
   | _, .imp φ₁ φ₂, xs => by
       simp only [boundAllQuantifiers, BoundedFormula.realize_imp,
@@ -393,7 +394,7 @@ private lemma realize_boundAllQuantifiers {u : ZFSet.{u}} {k : ℕ}
         ZFSet.relMap_memSymb, Matrix.cons_val_zero, Matrix.cons_val_one, Term.realize_var,
         Sum.elim_inl]
       refine ⟨fun h a ↦ ?_, fun h a ha ↦ ?_⟩
-      · have h' := h a.1 a.2
+      · have h' := h a.val a.property
         rwa [← Fin.comp_snoc, realize_boundAllQuantifiers ps ψ (Fin.snoc xs a)] at h'
       · let a_sub : (u : ZFClass.{u}) := ⟨a, ha⟩
         have h' := (realize_boundAllQuantifiers ps ψ (Fin.snoc xs a_sub)).mpr (h a_sub)
@@ -409,13 +410,13 @@ theorem definablePowerset_subset_rudClosure_insert (u : ZFSet.{u}) :
   intro y hy; obtain ⟨hyu, φ, hφ⟩ := mem_definablePowerset_iff.mp hy
   let P : Finset (u : ZFClass.{u}) := φ.freeVarFinset.biUnion (Sum.elim singleton fun _ ↦ ∅)
   let e : Fin P.card ≃ P := P.equivFin.symm
-  let ps : Fin P.card → (u : ZFClass.{u}) := fun i ↦ (e i).1
-  let f : φ.freeVarFinset → Fin P.card ⊕ Fin 1 := fun z ↦ match hz : z.1 with
-    | Sum.inl p => Sum.inl (e.symm ⟨p, Finset.mem_biUnion.mpr ⟨z.1, z.2, by simp [hz]⟩⟩)
+  let ps : Fin P.card → (u : ZFClass.{u}) := fun i ↦ (e i).val
+  let f : φ.freeVarFinset → Fin P.card ⊕ Fin 1 := fun z ↦ match hz : z.val with
+    | Sum.inl p => Sum.inl (e.symm ⟨p, Finset.mem_biUnion.mpr ⟨z.val, z.property, by simp [hz]⟩⟩)
     | Sum.inr j => Sum.inr j
   let ψ₀ : Language.set.BoundedFormula (Fin P.card) 1 :=
     BoundedFormula.relabel id (φ.restrictFreeVar f)
-  have hψ₀ : ∀ z : (u : ZFClass.{u}), z.1 ∈ y ↔ ψ₀.Realize ps ![z] := fun z ↦ by
+  have hψ₀ : ∀ z : (u : ZFClass.{u}), z.val ∈ y ↔ ψ₀.Realize ps ![z] := fun z ↦ by
     rw [hφ z]
     have hrest : Formula.Realize (φ.restrictFreeVar f) (Sum.elim ps ![z]) ↔
         Formula.Realize φ (Sum.elim id ![z]) := by
@@ -437,44 +438,44 @@ theorem definablePowerset_subset_rudClosure_insert (u : ZFSet.{u}) :
   let params : Fin (P.card + 1) → ZFSet.{u} := Fin.cons u (Subtype.val ∘ ps)
   have hparams_mem : ∀ i, params i ∈ rudClosure (insert u u) :=
     Fin.cases (subset_rudClosure _ (mem_insert u u)) fun i ↦
-      subset_rudClosure _ (mem_insert_of_mem u (ps i).2)
+      subset_rudClosure _ (mem_insert_of_mem u (ps i).property)
   have hInd : IsRudimentary (fun ws : Fin (P.card + 1 + 1) → ZFSet.{u} ↦
       delta0Indicator θ (Fin.snoc (ws ∘ Fin.succ) (ws 0))) := by
     refine ((isRudimentary_delta0Indicator hθ_d0).reindex (snocPerm (P.card + 1))).congr fun ws ↦ ?_
     rw [fin_snoc_eq_cons_comp, show Fin.cons (ws 0) (ws ∘ Fin.succ) = ws from
       funext (Fin.cases rfl fun _ ↦ rfl)]
   have hSep : IsRudimentary (fun ws : Fin (P.card + 1 + 1) → ZFSet.{u} ↦
-      ⋃ z : ws 0, rudGuard (delta0Indicator θ (Fin.snoc (ws ∘ Fin.succ) z.1)) z.1) :=
+      ⋃ z : ws 0, rudGuard (delta0Indicator θ (Fin.snoc (ws ∘ Fin.succ) z.val)) z.val) :=
     ((isRudimentary_rudGuard.comp
       (Hs := ![fun ws ↦ delta0Indicator θ (Fin.snoc (ws ∘ Fin.succ) (ws 0)), fun ws ↦ ws 0])
       (Fin.forall_fin_two.mpr ⟨hInd, IsRudimentary.proj 0⟩)).congr fun _ ↦ rfl).biUnion
-  have hmem_rud : (⋃ z : u, rudGuard (delta0Indicator θ (Fin.snoc params z.1)) z.1) ∈
+  have hmem_rud : (⋃ z : u, rudGuard (delta0Indicator θ (Fin.snoc params z.val)) z.val) ∈
       rudClosure (insert u u) :=
     (isRudClosedSet_rudClosure (insert u u)) hSep (Fin.cons u params)
       (Fin.cases (subset_rudClosure _ (mem_insert u u)) hparams_mem)
-  suffices hy_eq : y = ⋃ z : u, rudGuard (delta0Indicator θ (Fin.snoc params z.1)) z.1 by
+  suffices hy_eq : y = ⋃ z : u, rudGuard (delta0Indicator θ (Fin.snoc params z.val)) z.val by
     rwa [hy_eq]
   have hθ_rel : ∀ z : (u : ZFClass.{u}),
-      θ.Realize Empty.elim (Fin.snoc params z.1) ↔ z.1 ∈ y := fun z ↦ by
+      θ.Realize Empty.elim (Fin.snoc params z.val) ↔ z.val ∈ y := fun z ↦ by
     rw [hψ₀ z, ← (realize_boundAllQuantifiers ps ψ₀ ![z])]
     dsimp only [θ]; rw [BoundedFormula.realize_relabel]
-    have hleft : Sum.elim Empty.elim (Fin.snoc params z.1 ∘ Fin.castAdd 1) ∘ gRel =
+    have hleft : Sum.elim Empty.elim (Fin.snoc params z.val ∘ Fin.castAdd 1) ∘ gRel =
         Sum.elim (fun _ : Unit ↦ u) (Subtype.val ∘ ps) := funext fun x ↦ by
       rcases x with _ | i
-      · change Fin.snoc (α := fun _ ↦ ZFSet.{u}) params z.1 (0 : Fin (P.card + 1)).castSucc = u
+      · change Fin.snoc (α := fun _ ↦ ZFSet.{u}) params z.val (0 : Fin (P.card + 1)).castSucc = u
         rw [Fin.snoc_castSucc]; rfl
-      · change Fin.snoc (α := fun _ ↦ ZFSet.{u}) params z.1 i.succ.castSucc = (ps i).1
+      · change Fin.snoc (α := fun _ ↦ ZFSet.{u}) params z.val i.succ.castSucc = (ps i).val
         rw [Fin.snoc_castSucc]; rfl
-    have hright : Fin.snoc params z.1 ∘ Fin.natAdd (P.card + 1) = Subtype.val ∘ ![z] :=
+    have hright : Fin.snoc params z.val ∘ Fin.natAdd (P.card + 1) = Subtype.val ∘ ![z] :=
       funext fun ⟨0, _⟩ ↦ by
-        change Fin.snoc (α := fun _ ↦ ZFSet.{u}) params z.1 (Fin.last (P.card + 1)) = z.1
+        change Fin.snoc (α := fun _ ↦ ZFSet.{u}) params z.val (Fin.last (P.card + 1)) = z.val
         rw [Fin.snoc_last]
     rw [hleft, hright]
   ext w; rw [mem_iUnion]; refine ⟨fun hwy ↦ ?_, ?_⟩
   · refine ⟨⟨w, hyu hwy⟩, ?_⟩
     rw [delta0Indicator_of_realize ((hθ_rel ⟨w, hyu hwy⟩).mpr hwy), rudGuard_singleton_empty,
       mem_singleton]
-  · rintro ⟨z, hwz⟩; by_cases hz : θ.Realize Empty.elim (Fin.snoc params z.1)
+  · rintro ⟨z, hwz⟩; by_cases hz : θ.Realize Empty.elim (Fin.snoc params z.val)
     · rw [delta0Indicator_of_realize hz, rudGuard_singleton_empty, mem_singleton] at hwz
       exact hwz ▸ (hθ_rel z).mp hz
     · rw [delta0Indicator_of_not_realize hz, rudGuard_empty] at hwz; exact (notMem_empty _ hwz).elim
@@ -484,7 +485,7 @@ theorem card_rudClosure_le (u : ZFSet.{u}) :
     (rudClosure u).card ≤ max Cardinal.aleph0 u.card := by
   let S := Shrink.{u} u
   let D : Type u := Σ n : ℕ, ULift.{u} (RudCode n) × (Fin n → S)
-  let g : D → ZFSet.{u} := fun ⟨_, ⟨c⟩, xs⟩ ↦ c.eval (fun i ↦ ((equivShrink.{u} u).symm (xs i)).1)
+  let g : D → ZFSet.{u} := fun ⟨_, ⟨c⟩, xs⟩ ↦ c.eval (fun i ↦ ((equivShrink.{u} u).symm (xs i)).val)
   have hrange : rudClosure u = range g := by
     ext z; simp only [rudClosure_def, g, mem_range]
     exact ⟨fun ⟨⟨n, c, xs⟩, hz⟩ ↦
@@ -550,7 +551,7 @@ theorem isRudClosedSet_vonNeumann_omega0 :
     induction y using ZFSet.inductionOn with
     | h y ih =>
       intro hy
-      have hfin_shrink : Finite (Shrink.{u} y) := Cardinal.lt_aleph0_iff_finite.mp hy.card_lt
+      have hfin_shrink : Finite (Shrink.{u} y) := mk_lt_aleph0_iff.mp hy.card_lt
       have hfin : Finite y := (equivShrink.{u} y).finite_iff.mpr hfin_shrink
       have hset : ∀ (s : Set y), s.Finite → ∃ w ∈ rudClosure (∅ : ZFSet.{u}),
           ∀ z : ZFSet.{u}, z ∈ w ↔ ∃ hz : z ∈ y, (⟨z, hz⟩ : y) ∈ s := fun s hs ↦ by
@@ -558,10 +559,10 @@ theorem isRudClosedSet_vonNeumann_omega0 :
         | empty => exact ⟨∅, empty_mem_rudClosure ∅, fun _ ↦ by simp⟩
         | @insert a s _ _ ihs =>
           obtain ⟨w, hwM, hw⟩ := ihs
-          refine ⟨insert a.1 w, (isRudClosedSet_rudClosure ∅).insert_mem
-            (ih a.1 a.2 (hy.of_mem a.2)) hwM, fun z ↦ ?_⟩
+          refine ⟨insert a.val w, (isRudClosedSet_rudClosure ∅).insert_mem
+            (ih a.val a.property (hy.of_mem a.property)) hwM, fun z ↦ ?_⟩
           simp only [mem_insert_iff, hw, Set.mem_insert_iff]
-          exact ⟨fun h ↦ h.elim (fun hza ↦ ⟨hza ▸ a.2, Or.inl (Subtype.ext hza)⟩)
+          exact ⟨fun h ↦ h.elim (fun hza ↦ ⟨hza ▸ a.property, Or.inl (Subtype.ext hza)⟩)
               fun ⟨hz, hzs⟩ ↦ ⟨hz, Or.inr hzs⟩,
             fun ⟨hz, h⟩ ↦ h.elim (fun hza ↦ Or.inl (congrArg Subtype.val hza))
               fun hzs ↦ Or.inr ⟨hz, hzs⟩⟩

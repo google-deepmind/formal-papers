@@ -60,6 +60,11 @@ The proof combines two unconditional Layer 2–3 Diophantine-approximation pilla
 - `Int.nonempty_and_finite_isPerfectPower_seven_pow_add_two_pow`,
   `Rat.nonempty_and_finite_isPerfectPower_nine_div_four_sub_two_pow`: intended-domain witnesses with
   nontrivial perfect-power hits.
+
+## References
+
+* Katerina Santicola, *Reverse Engineered Diophantine Equations over $\mathbb{Q}$*,
+  arXiv:2208.05145 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

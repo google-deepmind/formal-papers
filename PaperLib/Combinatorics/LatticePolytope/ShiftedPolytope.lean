@@ -247,32 +247,32 @@ variable {κ : Type*} [Fintype κ] [Unique κ]
 /-- Explicit equivalence between `shiftedPolytope1D` and `shiftedPolytope` over `[Unique κ]`. -/
 def shiftedPolytope1DEquiv :
     shiftedPolytope1D a b c s ≃ shiftedPolytope (Matrix.of fun i (_ : κ) ↦ a i) b c s where
-  toFun x := ⟨fun _ ↦ x.1, fun i ↦ by simpa [Fintype.sum_unique] using x.2 i⟩
-  invFun v := ⟨v.1 default, fun i ↦ by simpa [Fintype.sum_unique] using v.2 i⟩
+  toFun x := ⟨fun _ ↦ x.val, fun i ↦ by simpa [Fintype.sum_unique] using x.property i⟩
+  invFun v := ⟨v.val default, fun i ↦ by simpa [Fintype.sum_unique] using v.property i⟩
   left_inv _ := rfl
   right_inv v := Subtype.ext (funext fun j ↦ by rw [Unique.eq_default j])
 
 @[simp] lemma shiftedPolytope1DEquiv_apply (x : shiftedPolytope1D a b c s) (j : κ) :
-    (shiftedPolytope1DEquiv (κ := κ) a b c s x).1 j = x.1 := rfl
+    (shiftedPolytope1DEquiv (κ := κ) a b c s x).val j = x.val := rfl
 
 @[simp] lemma shiftedPolytope1DEquiv_symm_apply
     (v : shiftedPolytope (Matrix.of fun i (_ : κ) ↦ a i) b c s) :
-    ((shiftedPolytope1DEquiv (κ := κ) a b c s).symm v).1 = v.1 default := rfl
+    ((shiftedPolytope1DEquiv (κ := κ) a b c s).symm v).val = v.val default := rfl
 
 /-- Explicit equivalence between `shiftedLatticeSet1D` and `shiftedLatticeSet` over `[Unique κ]`. -/
 def shiftedLatticeSet1DEquiv :
     shiftedLatticeSet1D a b c s ≃ shiftedLatticeSet (Matrix.of fun i (_ : κ) ↦ a i) b c s where
-  toFun z := ⟨fun _ ↦ z.1, fun i ↦ by simpa [Fintype.sum_unique] using z.2 i⟩
-  invFun v := ⟨v.1 default, fun i ↦ by simpa [Fintype.sum_unique] using v.2 i⟩
+  toFun z := ⟨fun _ ↦ z.val, fun i ↦ by simpa [Fintype.sum_unique] using z.property i⟩
+  invFun v := ⟨v.val default, fun i ↦ by simpa [Fintype.sum_unique] using v.property i⟩
   left_inv _ := rfl
   right_inv v := Subtype.ext (funext fun j ↦ by rw [Unique.eq_default j])
 
 @[simp] lemma shiftedLatticeSet1DEquiv_apply (z : shiftedLatticeSet1D a b c s) (j : κ) :
-    (shiftedLatticeSet1DEquiv (κ := κ) a b c s z).1 j = z.1 := rfl
+    (shiftedLatticeSet1DEquiv (κ := κ) a b c s z).val j = z.val := rfl
 
 @[simp] lemma shiftedLatticeSet1DEquiv_symm_apply
     (v : shiftedLatticeSet (Matrix.of fun i (_ : κ) ↦ a i) b c s) :
-    ((shiftedLatticeSet1DEquiv (κ := κ) a b c s).symm v).1 = v.1 default := rfl
+    ((shiftedLatticeSet1DEquiv (κ := κ) a b c s).symm v).val = v.val default := rfl
 
 /-- `shiftedCountENat1D` equals `shiftedCountENat` over any one-element type `κ`. -/
 theorem shiftedCountENat1D_eq_unique :
@@ -398,13 +398,13 @@ theorem ehrCount_ratIcc {lo hi : ℚ} (h : lo ≤ hi) (s : ℕ) :
   · have hsR : (0 : ℝ) < (s : ℝ) := Nat.cast_pos.mpr hs
     let e : latticeSet {x : Fin 1 → ℝ | (lo : ℝ) ≤ x 0 ∧ x 0 ≤ (hi : ℝ)} s ≃
         ratIccLatticeSet ((s : ℚ) * lo) ((s : ℚ) * hi) :=
-      { toFun := fun z ↦ ⟨z.1 0, by
-          rcases z.2 with ⟨x, ⟨hx1, hx2⟩, hxz⟩; have h0 := congrFun hxz 0; dsimp at h0
+      { toFun := fun z ↦ ⟨z.val 0, by
+          rcases z.property with ⟨x, ⟨hx1, hx2⟩, hxz⟩; have h0 := congrFun hxz 0; dsimp at h0
           exact ⟨by exact_mod_cast (h0 ▸ mul_le_mul_of_nonneg_left hx1 hsR.le),
             by exact_mod_cast (h0 ▸ mul_le_mul_of_nonneg_left hx2 hsR.le)⟩⟩
-        invFun := fun z ↦ ⟨fun _ ↦ z.1, ⟨fun _ ↦ (z.1 : ℝ) / (s : ℝ),
-          ⟨(le_div_iff₀ hsR).mpr (mul_comm (lo : ℝ) (s : ℝ) ▸ (by exact_mod_cast z.2.1)),
-           (div_le_iff₀ hsR).mpr (mul_comm (hi : ℝ) (s : ℝ) ▸ (by exact_mod_cast z.2.2))⟩,
+        invFun := fun z ↦ ⟨fun _ ↦ z.val, ⟨fun _ ↦ (z.val : ℝ) / (s : ℝ),
+          ⟨(le_div_iff₀ hsR).mpr (mul_comm (lo : ℝ) (s : ℝ) ▸ (by exact_mod_cast z.property.1)),
+           (div_le_iff₀ hsR).mpr (mul_comm (hi : ℝ) (s : ℝ) ▸ (by exact_mod_cast z.property.2))⟩,
           funext fun j ↦ by rw [Fin.eq_zero j]; exact mul_div_cancel₀ _ hsR.ne'⟩⟩
         left_inv := fun z ↦ Subtype.ext (funext fun j ↦ by rw [Fin.eq_zero j])
         right_inv := fun _ ↦ rfl }

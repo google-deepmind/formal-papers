@@ -44,6 +44,11 @@ Manifolds*, Chapters 2–3, and Martelli, *An Introduction to Geometric Topology
   hyperbolic, Euclidean, and spherical planes.
 - `UpperHalfPlane.existsHyperbolicTriangle_pi_div_four`,
   `UpperHalfPlane.not_existsHyperbolicTriangle_pi_div_two`: positive and negative witnesses.
+
+## References
+
+* Ryan O'Donnell, Ramgopal Venkateswaran, *The Quantum Union Bound made easy*, arXiv:2103.07827
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -215,12 +220,12 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 the unit sphere `Metric.sphere (0 : E) 1`, defined as the Euclidean angle between the tangent
 projections of `B` and `C` onto $T_A S = A^\perp$. -/
 @[expose] noncomputable def sphericalAngle (B A C : Metric.sphere (0 : E) 1) : ℝ :=
-  angle (B.1 - inner ℝ A.1 B.1 • A.1) (C.1 - inner ℝ A.1 C.1 • A.1)
+  angle (B.val - inner ℝ A.val B.val • A.val) (C.val - inner ℝ A.val C.val • A.val)
 
 /-- Definitional unfolding of `InnerProductGeometry.sphericalAngle`. -/
 theorem sphericalAngle_def (B A C : Metric.sphere (0 : E) 1) :
     sphericalAngle B A C =
-      angle (B.1 - inner ℝ A.1 B.1 • A.1) (C.1 - inner ℝ A.1 C.1 • A.1) := rfl
+      angle (B.val - inner ℝ A.val B.val • A.val) (C.val - inner ℝ A.val C.val • A.val) := rfl
 
 /-- Symmetry of `sphericalAngle` in its outer vertices. -/
 theorem sphericalAngle_comm (B A C : Metric.sphere (0 : E) 1) :
@@ -231,8 +236,8 @@ theorem sphericalAngle_comm (B A C : Metric.sphere (0 : E) 1) :
 @[simp, grind =]
 theorem sphericalAngle_self_left (A C : Metric.sphere (0 : E) 1) :
     sphericalAngle A A C = π / 2 := by
-  have h1 : inner ℝ A.1 A.1 = 1 := by
-    rw [real_inner_self_eq_norm_sq, mem_sphere_zero_iff_norm.mp A.2, one_pow]
+  have h1 : inner ℝ A.val A.val = 1 := by
+    rw [real_inner_self_eq_norm_sq, mem_sphere_zero_iff_norm.mp A.property, one_pow]
   rw [sphericalAngle_def, h1, one_smul, sub_self, angle_zero_left]
 
 /-- Degenerate spherical angle when the second outer vertex coincides with the apex. -/
@@ -595,14 +600,14 @@ theorem existsEuclideanTriangleWithAngles_iff {α β γ : ℝ} :
 interior angles `α, β, γ`. -/
 @[expose] def ExistsSphericalTriangleWithAngles (α β γ : ℝ) : Prop :=
   ∃ A B C : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
-    LinearIndependent ℝ ![A.1, B.1, C.1] ∧
+    LinearIndependent ℝ ![A.val, B.val, C.val] ∧
     sphericalAngle B A C = α ∧ sphericalAngle C B A = β ∧ sphericalAngle A C B = γ
 
 /-- Definitional unfolding of `ExistsSphericalTriangleWithAngles`. -/
 theorem existsSphericalTriangleWithAngles_def (α β γ : ℝ) :
     ExistsSphericalTriangleWithAngles α β γ =
       (∃ A B C : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
-        LinearIndependent ℝ ![A.1, B.1, C.1] ∧
+        LinearIndependent ℝ ![A.val, B.val, C.val] ∧
         sphericalAngle B A C = α ∧ sphericalAngle C B A = β ∧ sphericalAngle A C B = γ) := rfl
 
 /-- Unfolding equivalence for `ExistsSphericalTriangleWithAngles`. -/
@@ -610,7 +615,7 @@ theorem existsSphericalTriangleWithAngles_def (α β γ : ℝ) :
 theorem existsSphericalTriangleWithAngles_iff {α β γ : ℝ} :
     ExistsSphericalTriangleWithAngles α β γ ↔
       ∃ A B C : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
-        LinearIndependent ℝ ![A.1, B.1, C.1] ∧
+        LinearIndependent ℝ ![A.val, B.val, C.val] ∧
         sphericalAngle B A C = α ∧ sphericalAngle C B A = β ∧ sphericalAngle A C B = γ := Iff.rfl
 
 /-! #### Trigonometric discriminant and side-cosine helpers -/
@@ -978,20 +983,21 @@ private lemma spherical_angle_of_inner
     {θ c1 c2 c3 s2 s3 : ℝ}
     (hθ₀ : 0 < θ) (hθ₁ : θ ≤ π / 2)
     (hs2 : 0 < s2) (hs3 : 0 < s3)
-    (hd1 : inner ℝ v.1 w.1 = c1) (hd2 : inner ℝ w.1 u.1 = c2) (hd3 : inner ℝ u.1 v.1 = c3)
+    (hd1 : inner ℝ v.val w.val = c1) (hd2 : inner ℝ w.val u.val = c2) (hd3 : inner ℝ u.val v.val =
+      c3)
     (hcs2 : c2 ^ 2 + s2 ^ 2 = 1) (hcs3 : c3 ^ 2 + s3 ^ 2 = 1)
     (hlaw : c1 - c2 * c3 = s2 * s3 * cos θ) :
     sphericalAngle v u w = θ := by
-  have hu : ‖u.1‖ = 1 := norm_eq_of_mem_sphere u
-  have hv : ‖v.1‖ = 1 := norm_eq_of_mem_sphere v
-  have hw : ‖w.1‖ = 1 := norm_eq_of_mem_sphere w
-  have hd2' : inner ℝ u.1 w.1 = c2 := by rw [real_inner_comm, hd2]
+  have hu : ‖u.val‖ = 1 := norm_eq_of_mem_sphere u
+  have hv : ‖v.val‖ = 1 := norm_eq_of_mem_sphere v
+  have hw : ‖w.val‖ = 1 := norm_eq_of_mem_sphere w
+  have hd2' : inner ℝ u.val w.val = c2 := by rw [real_inner_comm, hd2]
   rw [sphericalAngle_def, InnerProductGeometry.angle, hd3, hd2',
     norm_sub_proj_eq hu hv hd3 hs3 hcs3, norm_sub_proj_eq hu hw hd2' hs2 hcs2]
-  have hinner : inner ℝ (v.1 - c3 • u.1) (w.1 - c2 • u.1) = s2 * s3 * cos θ := by
+  have hinner : inner ℝ (v.val - c3 • u.val) (w.val - c2 • u.val) = s2 * s3 * cos θ := by
     rw [inner_sub_left, inner_sub_right, inner_sub_right,
       real_inner_smul_left, real_inner_smul_right, real_inner_smul_left, real_inner_smul_right,
-      real_inner_comm u.1 v.1, hd1, hd2', hd3, real_inner_self_eq_norm_mul_norm, hu]
+      real_inner_comm u.val v.val, hd1, hd2', hd3, real_inner_self_eq_norm_mul_norm, hu]
     linear_combination hlaw
   rw [hinner]
   have hquot : s2 * s3 * cos θ / (s3 * s2) = cos θ := by
@@ -1065,9 +1071,10 @@ private lemma spherical_triangle_exists (α β γ : ℝ)
   let B : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 := ⟨vec3 sc 0 cc, hB_mem⟩
   let C : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 :=
     ⟨vec3 (sb * cos α) (sb * sin α) cb, hC_mem⟩
-  have hdAB : inner ℝ A.1 B.1 = cc := by dsimp [A, B]; rw [inner_vec3]; ring
-  have hdCA : inner ℝ C.1 A.1 = cb := by dsimp [C, A]; rw [inner_vec3]; ring
-  have hdBC : inner ℝ B.1 C.1 = ca := by dsimp [B, C]; rw [inner_vec3]; linear_combination -hlawA
+  have hdAB : inner ℝ A.val B.val = cc := by dsimp [A, B]; rw [inner_vec3]; ring
+  have hdCA : inner ℝ C.val A.val = cb := by dsimp [C, A]; rw [inner_vec3]; ring
+  have hdBC : inner ℝ B.val C.val = ca := by
+    dsimp [B, C]; rw [inner_vec3]; linear_combination -hlawA
   exact ⟨A, B, C, vec3_linearIndependent hsc hsb hsα,
     spherical_angle_of_inner A B C hα₀ hα₁ hsb hsc hdBC hdCA hdAB hcsb hcsc hlawA,
     spherical_angle_of_inner B C A hβ₀ hβ₁ hsc hsa hdCA hdAB hdBC hcsc hcsa hlawB,

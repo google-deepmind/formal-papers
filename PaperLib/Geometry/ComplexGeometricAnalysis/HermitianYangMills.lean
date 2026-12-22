@@ -602,7 +602,7 @@ theorem exists_nontrivial_hermitianEinsteinOp_witnesses :
 
 private noncomputable def selfAdjointOneForm (L : E₂ →L[ℂ] E₂) (z : ℂ) :
     Bundle.Trivial ℂ E₂ z →L[ℝ] TangentSpace 𝓘(ℝ, ℂ) z →L[ℝ] Bundle.Trivial ℂ E₂ z :=
-  z.re • ((ContinuousLinearMap.smulRightL ℝ ℂ E₂ Complex.imCLM).comp
+  z.re • ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℂ E₂ Complex.imCLM).comp
     (((-Complex.I) • L).restrictScalars ℝ))
 
 private theorem selfAdjointOneForm_apply (L : E₂ →L[ℂ] E₂) (z : ℂ) (u : E₂)
@@ -687,14 +687,14 @@ private theorem isChern_and_contraction_selfAdjointOneForm (L : E₂ →L[ℂ] E
     have hAX_md : MDifferentiableAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, E₂))
         (fun y ↦ TotalSpace.mk' E₂ (E := Bundle.Trivial ℂ E₂) y
           (selfAdjointOneForm L y (σ y) (X y))) z := by
-      simpa only [mdifferentiableAt_section, Trivial.fiberBundle_trivializationAt',
+      simpa only [mdifferentiableAt_section_iff, Trivial.fiberBundle_trivializationAt',
         Trivial.trivialization_apply, hAX] using (mdifferentiableAt_const (c := (0 : E₂)))
     have hAY_sm : ContDiff ℝ ∞ (fun y : ℂ ↦ y.re • ((-Complex.I) • L (σ y))) :=
       Complex.reCLM.contDiff.smul ((L.restrictScalars ℝ).contDiff.comp hf.contDiff |>.const_smul _)
     have hAY_md : MDifferentiableAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, E₂))
         (fun y ↦ TotalSpace.mk' E₂ (E := Bundle.Trivial ℂ E₂) y
           (selfAdjointOneForm L y (σ y) (j y (X y)))) z := by
-      simpa only [mdifferentiableAt_section, Trivial.fiberBundle_trivializationAt',
+      simpa only [mdifferentiableAt_section_iff, Trivial.fiberBundle_trivializationAt',
         Trivial.trivialization_apply, hAY] using hAY_sm.contMDiff.mdifferentiable (by simp) z
     have htriv_curv : trivCov₂.curvatureOperator X (fun w ↦ j w (X w)) σ z = 0 := by
       let _ : IsManifold 𝓘(ℝ, ℂ) (minSmoothness ℝ 2) ℂ :=

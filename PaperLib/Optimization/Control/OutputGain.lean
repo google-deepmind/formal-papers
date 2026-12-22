@@ -35,6 +35,12 @@ energy ratio asymptotics.
   `Dynamics.forcedExpState`, `Dynamics.isForcedLinearTrajectory_forcedExpState`,
   `Dynamics.tendsto_truncatedL2EnergySq_div_forcedExpState`,
   `Dynamics.tendsto_truncatedL2EnergySq_ratio_forcedExpState`.
+
+## References
+
+* Anh Tung Nguyen, André M. H. Teixeira, Alexander Medvedev, *A Single-Adversary-Single-Detector
+  Zero-Sum Game in Networked Control Systems*, arXiv:2205.14001 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -565,11 +571,11 @@ private noncomputable def matrixToCLMAlgHom [DecidableEq V] (𝕜 : Type*) [RCLi
     Matrix V V 𝕜 →ₐ[𝕜] ((V → 𝕜) →L[𝕜] (V → 𝕜)) where
   toFun M := M.toLin'.toContinuousLinearMap
   map_one' := by ext v i; simp
-  map_mul' M N := by ext v i; simp [Matrix.toLin'_apply, Matrix.mulVec_mulVec]
+  map_mul' M N := by ext v i; simp [Matrix.mulVec_mulVec]
   map_zero' := by ext v i; simp
-  map_add' M N := by ext v i; simp [Matrix.toLin'_apply]
+  map_add' M N := by ext v i; simp
   commutes' c := by
-    ext v i; simp [Matrix.toLin'_apply, Matrix.algebraMap_eq_diagonal, Matrix.mulVec_diagonal]
+    ext v i; simp [Matrix.algebraMap_eq_diagonal, Matrix.mulVec_diagonal]
 
 private lemma matrixToCLMAlgHom_exp [DecidableEq V] {𝕜 : Type*} [RCLike 𝕜] (M : Matrix V V 𝕜) :
     matrixToCLMAlgHom 𝕜 (NormedSpace.exp M) = NormedSpace.exp (matrixToCLMAlgHom 𝕜 M) := by
@@ -598,7 +604,7 @@ private lemma hasDerivAt_matrix_exp_smul_of_clm [DecidableEq V] {𝕜 : Type*} [
       (matrixToCLMAlgHom 𝕜 dM) t) :
     HasDerivAt (fun s : 𝕜 ↦ (NormedSpace.exp (s • M)) i j) (dM i j) t := by
   have happ : ∀ N : Matrix V V 𝕜, (matrixToCLMAlgHom 𝕜 N (Pi.single j 1)) i = N i j := fun N ↦ by
-    simp [matrixToCLMAlgHom, Matrix.toLin'_apply, Matrix.mulVec, dotProduct, Pi.single_apply]
+    simp [matrixToCLMAlgHom, Matrix.mulVec, dotProduct, Pi.single_apply]
   let eval_ij : ((V → 𝕜) →L[𝕜] (V → 𝕜)) →L[𝕜] 𝕜 :=
     (ContinuousLinearMap.proj (R := 𝕜) i).comp
       (ContinuousLinearMap.apply 𝕜 (V → 𝕜) (Pi.single j (1 : 𝕜)))

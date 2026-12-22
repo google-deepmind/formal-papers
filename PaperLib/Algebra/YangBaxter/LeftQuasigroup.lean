@@ -26,6 +26,11 @@ set-theoretic braid solutions, left quasigroups, $\Delta$-bijective magmas, and 
   `YangBaxter.CycleSetCat`, `YangBaxter.NDIBraidCat`, `YangBaxter.NDCycleSetCat`,
   `YangBaxter.lndiQuadEquivLeftQuasigroup`, `YangBaxter.lndiBraidEquivCycleSet`,
   `YangBaxter.ndiBraidEquivNDCycleSet`: bundled categories and strictly inverse functors.
+
+## References
+
+* Kaiqiang Zhang, Xiankun Du, *Set-theoretical solutions to the Hom-Yang-Baxter equation and
+  Hom-cycle sets*, arXiv:2212.00274 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -377,10 +382,10 @@ theorem range_mul_mem {Q : Type*} [Mul Q] (α : Q →ₙ* Q) {x y : Q}
 
 /-- Multiplication on `↥(Set.range α)` inherited from a magma endomorphism `α : Q →ₙ* Q`. -/
 instance instMulRange {Q : Type*} [Mul Q] (α : Q →ₙ* Q) : Mul ↥(Set.range α) where
-  mul x y := ⟨x.1 * y.1, range_mul_mem α x.2 y.2⟩
+  mul x y := ⟨x.val * y.val, range_mul_mem α x.property y.property⟩
 
 @[simp, grind =] lemma coe_range_mul {Q : Type*} [Mul Q] (α : Q →ₙ* Q) (x y : ↥(Set.range α)) :
-    ((x * y : ↥(Set.range α)) : Q) = x.1 * y.1 := rfl
+    ((x * y : ↥(Set.range α)) : Q) = x.val * y.val := rfl
 
 /-- The range of an endomorphism `α : Q →ₙ* Q` of a left quasigroup is closed under `ldiv`. -/
 theorem range_ldiv_mem {Q : Type*} [LeftQuasigroup Q] (α : Q →ₙ* Q) {x y : Q}
@@ -390,12 +395,12 @@ theorem range_ldiv_mem {Q : Type*} [LeftQuasigroup Q] (α : Q →ₙ* Q) {x y : 
 /-- Shcherbacov's theorem: `↥(Set.range α)` is a left quasigroup for any `α : Q →ₙ* Q`. -/
 instance instLeftQuasigroupRange {Q : Type*} [LeftQuasigroup Q] (α : Q →ₙ* Q) :
     LeftQuasigroup ↥(Set.range α) where
-  ldiv x y := ⟨ldiv x.1 y.1, range_ldiv_mem α x.2 y.2⟩
-  mul_ldiv_cancel x y := Subtype.ext (mul_ldiv_cancel x.1 y.1)
-  ldiv_mul_cancel x y := Subtype.ext (ldiv_mul_cancel x.1 y.1)
+  ldiv x y := ⟨ldiv x.val y.val, range_ldiv_mem α x.property y.property⟩
+  mul_ldiv_cancel x y := Subtype.ext (mul_ldiv_cancel x.val y.val)
+  ldiv_mul_cancel x y := Subtype.ext (ldiv_mul_cancel x.val y.val)
 
 @[simp, grind =] lemma coe_range_ldiv {Q : Type*} [LeftQuasigroup Q] (α : Q →ₙ* Q)
-    (x y : ↥(Set.range α)) : ((ldiv x y : ↥(Set.range α)) : Q) = ldiv x.1 y.1 := rfl
+    (x y : ↥(Set.range α)) : ((ldiv x y : ↥(Set.range α)) : Q) = ldiv x.val y.val := rfl
 
 /-- Endomorphism images in left quasigroups satisfy `IsLeftQuasigroup`. -/
 theorem isLeftQuasigroup_range {Q : Type*} [LeftQuasigroup Q] (α : Q →ₙ* Q) :

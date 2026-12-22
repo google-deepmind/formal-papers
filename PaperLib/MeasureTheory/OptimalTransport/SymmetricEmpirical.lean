@@ -72,6 +72,11 @@ convergence of all finite marginals under a uniform `(2 + δ)`-moment bound:
   `MeasureTheory.exists_not_isSymmetricMeasure_finTwo`,
   `MeasureTheory.scaledWassersteinEDist_finTwo_tensorized_witness`,
   `MeasureTheory.scaledWassersteinEDist_finTwo_coupled_witness`.
+
+## References
+
+* Ioannis Markou, *Opinion dynamics for an increasing population of agents. A symmetric
+  continuous agent model*, arXiv:2505.19791 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -517,7 +522,7 @@ private theorem lintegral_empirical_average_eq_marginal {N : ℕ} [NeZero N] {X 
 private theorem measurable_wassersteinSpace_toMeasure {p : ℝ≥0∞} {X : Type*}
     [MeasurableSpace X] [PseudoEMetricSpace X] :
     Measurable (fun ρ : TauCeti.WassersteinSpace p X ↦ ((ρ : ProbabilityMeasure X) : Measure X)) :=
-  measurable_subtype_coe.comp TauCeti.WassersteinSpace.measurable_toProbabilityMeasure
+  measurable_subtypeVal.comp TauCeti.WassersteinSpace.measurable_toProbabilityMeasure
 
 /-- Exact second-moment identity for empirical laws of a symmetric measure: the `2`-moment of
 `μ.map (empiricalMeasureToWassersteinSpace 2)` about `δ_{x₀}` equals the `2`-moment of the
@@ -648,13 +653,13 @@ theorem integral_wassersteinDist_dirac_empiricalMeasure_rpow_le {N : ℕ} [NeZer
 `N` when `l > N` and agreeing with `Fin.castLE` whenever `l ≤ N`. -/
 def prefixMarginal (N l : ℕ) [NeZero N] {X : Type*} [MeasurableSpace X]
     (μ : Measure (Fin N → X)) : Measure (Fin l → X) :=
-  μ.map fun x (j : Fin l) ↦ x ⟨j.1 % N, Nat.mod_lt j.1 (NeZero.pos N)⟩
+  μ.map fun x (j : Fin l) ↦ x ⟨j.val % N, Nat.mod_lt j.val (NeZero.pos N)⟩
 
 /-- Definitional equation for `MeasureTheory.prefixMarginal`. -/
 theorem prefixMarginal_def (N l : ℕ) [NeZero N] {X : Type*} [MeasurableSpace X]
     (μ : Measure (Fin N → X)) :
     prefixMarginal N l μ =
-      μ.map fun x (j : Fin l) ↦ x ⟨j.1 % N, Nat.mod_lt j.1 (NeZero.pos N)⟩ :=
+      μ.map fun x (j : Fin l) ↦ x ⟨j.val % N, Nat.mod_lt j.val (NeZero.pos N)⟩ :=
   rfl
 
 /-- When `l ≤ N`, `MeasureTheory.prefixMarginal N l μ` is the pushforward along
@@ -879,7 +884,7 @@ theorem abs_integral_prefixMarginal_sub_empiricalMixture_le {N l : ℕ} [NeZero 
       · have hcont : Continuous fun ρ : TauCeti.WassersteinSpace 2 X ↦
             ∫ z : Fin l → X, φ z ∂((ProbabilityMeasure.pi fun _ : Fin l ↦
               (ρ : ProbabilityMeasure X)) : Measure (Fin l → X)) :=
-          (ProbabilityMeasure.continuous_integral_boundedContinuousFunction φ).comp
+          (ProbabilityMeasure.continuous_integral φ).comp
             (ProbabilityMeasure.continuous_pi.comp
               (continuous_pi fun _ ↦ TauCeti.WassersteinSpace.continuous_toProbabilityMeasure))
         simpa [ProbabilityMeasure.toMeasure_pi] using hcont.aestronglyMeasurable
@@ -929,7 +934,7 @@ private theorem exists_radius_setLIntegral_sq_le_of_rpow_le {Z : Type*} [Measura
     [PseudoMetricSpace Z] [OpensMeasurableSpace Z] (z₀ : Z) {γ : ℝ} (hγ : 2 < γ) {C : ℝ≥0}
     {ι : Type*} {ν : ι → Measure Z}
     (hmom : ∀ i, ∫⁻ z : Z, edist z₀ z ^ γ ∂(ν i) ≤ C) {ε : ℝ≥0∞} (hε : 0 < ε) :
-    ∃ R : ℝ≥0, ∀ i, ∫⁻ z in {z | R ≤ nndist z₀ z}, edist z₀ z ^ 2 ∂(ν i) ≤ ε := by
+    ∃ R : ℝ≥0, ∀ i, ∫⁻ z in {z | R ≤ nnDist z₀ z}, edist z₀ z ^ 2 ∂(ν i) ≤ ε := by
   by_cases hεtop : ε = ⊤
   · subst hεtop; exact ⟨0, fun _ ↦ le_top⟩
   have hγpos : 0 < γ - 2 := sub_pos.2 hγ
@@ -956,18 +961,18 @@ private theorem exists_radius_setLIntegral_sq_le_of_rpow_le {Z : Type*} [Measura
     (ENNReal.rpow_pos hR_nn_pos ENNReal.coe_ne_top).ne'
   have hRpow_top : (Rnn : ℝ≥0∞) ^ (γ - 2) ≠ ∞ :=
     ENNReal.rpow_ne_top_of_nonneg hγpos.le ENNReal.coe_ne_top
-  have hm_set : MeasurableSet {z : Z | Rnn ≤ nndist z₀ z} :=
-    measurableSet_le measurable_const (continuous_const.nndist continuous_id).measurable
+  have hm_set : MeasurableSet {z : Z | Rnn ≤ nnDist z₀ z} :=
+    measurableSet_le measurable_const (continuous_const.nnDist continuous_id).measurable
   have hmarkov : (Rnn : ℝ≥0∞) ^ (γ - 2) *
-      ∫⁻ z in {z | Rnn ≤ nndist z₀ z}, edist z₀ z ^ 2 ∂(ν i) ≤ ∫⁻ z : Z, edist z₀ z ^ γ ∂(ν i) := by
+      ∫⁻ z in {z | Rnn ≤ nnDist z₀ z}, edist z₀ z ^ 2 ∂(ν i) ≤ ∫⁻ z : Z, edist z₀ z ^ γ ∂(ν i) := by
     rw [← lintegral_const_mul' _ _ hRpow_top]
     refine (setLIntegral_mono_ae' hm_set (ae_of_all _ fun z hz ↦ ?_)).trans
       (setLIntegral_le_lintegral _ _)
-    have hRz : (Rnn : ℝ≥0∞) ≤ edist z₀ z := edist_nndist z₀ z ▸ ENNReal.coe_le_coe.2 hz
+    have hRz : (Rnn : ℝ≥0∞) ≤ edist z₀ z := eDist_nnDist z₀ z ▸ ENNReal.coe_le_coe.2 hz
     refine (by gcongr : (Rnn : ℝ≥0∞) ^ (γ - 2) * edist z₀ z ^ 2 ≤
       edist z₀ z ^ (γ - 2) * edist z₀ z ^ 2).trans_eq ?_
     rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_add _ _ (hR_nn_pos.trans_le hRz).ne'
-      (edist_nndist z₀ z ▸ ENNReal.coe_ne_top)]; congr 1; ring
+      (eDist_nnDist z₀ z ▸ ENNReal.coe_ne_top)]; congr 1; ring
   exact (ENNReal.mul_le_mul_iff_right hRpow_ne0 hRpow_top).1
     (hmarkov.trans ((hmom i).trans hR_enn))
 
@@ -995,7 +1000,7 @@ private theorem isTightMeasureSet_empiricalLaw_of_lintegral_rpow_le {X : Type*} 
   choose r hr using fun k ↦ exists_radius_setLIntegral_sq_le_of_rpow_le x₀ hγ hmarg <|
     ENNReal.mul_pos (ENNReal.mul_pos hε.ne' (ENNReal.pow_pos h2pos (k + 1)).ne').ne' (hηpos k).ne'
   let S : Set (TauCeti.WassersteinSpace 2 X) := ⋂ k : ℕ,
-    {ν | ∫⁻ y in {y | r k < nndist x₀ y}, edist x₀ y ^ 2 ∂((ν : ProbabilityMeasure X) : Measure X)
+    {ν | ∫⁻ y in {y | r k < nnDist x₀ y}, edist x₀ y ^ 2 ∂((ν : ProbabilityMeasure X) : Measure X)
       ≤ η k}
   have hS_closed : IsClosed S := isClosed_iInter fun k ↦ by
     refine LowerSemicontinuous.isClosed_preimage ?_ (η k)
@@ -1015,21 +1020,21 @@ private theorem isTightMeasureSet_empiricalLaw_of_lintegral_rpow_le {X : Type*} 
   refine ⟨S, hS_compact, ?_⟩
   rintro _ ⟨μ, ⟨n, rfl⟩, rfl⟩; dsimp only [Measure.coe_toProbabilityMeasure]
   rw [show Sᶜ = ⋃ k : ℕ, {ν : TauCeti.WassersteinSpace 2 X |
-      η k < ∫⁻ y in {y | r k < nndist x₀ y}, edist x₀ y ^ 2
+      η k < ∫⁻ y in {y | r k < nnDist x₀ y}, edist x₀ y ^ 2
         ∂((ν : ProbabilityMeasure X) : Measure X)} by ext ν; simp [S]]
   refine (measure_iUnion_le _).trans ?_
   have hterm : ∀ k : ℕ, ((ρ n).map (empiricalMeasureToWassersteinSpace 2))
-      {ν : TauCeti.WassersteinSpace 2 X | η k < ∫⁻ y in {y | r k < nndist x₀ y}, edist x₀ y ^ 2
+      {ν : TauCeti.WassersteinSpace 2 X | η k < ∫⁻ y in {y | r k < nnDist x₀ y}, edist x₀ y ^ 2
         ∂((ν : ProbabilityMeasure X) : Measure X)} ≤ ε * (2⁻¹ : ℝ≥0∞) ^ (k + 1) := fun k ↦ by
-    have hU : IsOpen {y : X | r k < nndist x₀ y} :=
-      isOpen_lt continuous_const (continuous_const.nndist continuous_id)
-    let g : X → ℝ≥0∞ := {y | r k < nndist x₀ y}.indicator (fun y ↦ edist x₀ y ^ 2)
+    have hU : IsOpen {y : X | r k < nnDist x₀ y} :=
+      isOpen_lt continuous_const (continuous_const.nnDist continuous_id)
+    let g : X → ℝ≥0∞ := {y | r k < nnDist x₀ y}.indicator (fun y ↦ edist x₀ y ^ 2)
     have hg_meas : Measurable g :=
       ((continuous_const.edist continuous_id).measurable.pow_const 2).indicator hU.measurableSet
     let f : TauCeti.WassersteinSpace 2 X → ℝ≥0∞ :=
       fun ν ↦ ∫⁻ y, g y ∂((ν : ProbabilityMeasure X) : Measure X)
     simp_rw [show ∀ ν : TauCeti.WassersteinSpace 2 X,
-      ∫⁻ y in {y | r k < nndist x₀ y}, edist x₀ y ^ 2 ∂((ν : ProbabilityMeasure X) : Measure X) =
+      ∫⁻ y in {y | r k < nnDist x₀ y}, edist x₀ y ^ 2 ∂((ν : ProbabilityMeasure X) : Measure X) =
         f ν from fun ν ↦ (lintegral_indicator hU.measurableSet _).symm]
     have hf_meas : Measurable f :=
       (Measure.measurable_lintegral hg_meas).comp measurable_wassersteinSpace_toMeasure
@@ -1038,7 +1043,7 @@ private theorem isTightMeasureSet_empiricalLaw_of_lintegral_rpow_le {X : Type*} 
       (mul_le_mul_right (measure_mono fun _ h ↦ le_of_lt (α := ℝ≥0∞) h) _).trans
         (mul_meas_ge_le_lintegral₀ hf_meas.aemeasurable _)
     have hint_eq : ∫⁻ ν, f ν ∂((ρ n).map (empiricalMeasureToWassersteinSpace 2)) =
-        ∫⁻ y in {y | r k < nndist x₀ y}, edist x₀ y ^ 2
+        ∫⁻ y in {y | r k < nnDist x₀ y}, edist x₀ y ^ 2
           ∂((ρ n).map fun z ↦ z ⟨0, NeZero.pos (M n)⟩) := by
       rw [lintegral_map hf_meas (measurable_empiricalMeasureToWassersteinSpace 2)]
       simp_rw [show ∀ z : Fin (M n) → X, f (empiricalMeasureToWassersteinSpace 2 z) =
@@ -1154,7 +1159,7 @@ private theorem isCompact_closure_empiricalLaw_of_lintegral_rpow_le
     exact (lintegral_edist_empiricalMeasureToWassersteinSpace_dirac_rpow_le (hρ n) x₀ hγ.le).trans
       (hmom n)
   have hU2 : ∀ ε : ℝ≥0∞, 0 < ε → ∃ R : ℝ≥0, ∀ μ ∈ range Q',
-      ∫⁻ ν in {ν | R ≤ nndist (diracWassersteinSpace 2 x₀) ν},
+      ∫⁻ ν in {ν | R ≤ nnDist (diracWassersteinSpace 2 x₀) ν},
         edist (diracWassersteinSpace 2 x₀) ν ^ (2 : ℝ≥0∞).toReal
           ∂((μ : ProbabilityMeasure (TauCeti.WassersteinSpace 2 X)) :
             Measure (TauCeti.WassersteinSpace 2 X)) ≤ ε := fun ε hε ↦ by
@@ -1235,7 +1240,7 @@ theorem tendsto_empiricalLaw_wassersteinSpace_iff_tendsto_marginal
         ∂(Measure.pi fun _ : Fin l ↦ ((ν : ProbabilityMeasure X) : Measure X)),
       by
         simpa [Function.comp_def, ProbabilityMeasure.toMeasure_pi] using
-          (ProbabilityMeasure.continuous_integral_boundedContinuousFunction φ).comp
+          (ProbabilityMeasure.continuous_integral φ).comp
             (ProbabilityMeasure.continuous_pi.comp
               (continuous_pi fun _ ↦ TauCeti.WassersteinSpace.continuous_toProbabilityMeasure))⟩,
       2 * ‖φ‖, fun ν₁ ν₂ ↦ by

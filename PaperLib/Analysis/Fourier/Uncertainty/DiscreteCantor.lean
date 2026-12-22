@@ -57,6 +57,11 @@ where $\delta = \log |\mathcal{A}| / \log M$, together with level-1 sharpness wi
   `Fourier.max_lt_asymptoticFUPExponent`, `Fourier.discreteCantorNorm_four_even_one`,
   `Fourier.sharpFUPExponent_four_even`, `Fourier.discreteCantorNorm_nine_zero_three_one`,
   `Fourier.sharpFUPExponent_nine_zero_three`.
+
+## References
+
+* Suresh Eswarathasan, Xiaolong Han, *Fractal uncertainty principle for discrete Cantor sets
+  with random alphabets*, arXiv:2107.08276 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -84,7 +89,7 @@ private lemma dftPhase_sub (N : ℕ) (a b : ℤ) :
 
 private lemma dftPhase_mul_nat (N : ℕ) (a : ℤ) (m : ℕ) :
     dftPhase N (a * m) = (dftPhase N a) ^ m := by
-  rw [dftPhase, dftPhase, ← Complex.exp_nat_mul]; congr 1; push_cast; ring
+  rw [dftPhase, dftPhase, ← Complex.exp_natCast_mul]; congr 1; push_cast; ring
 
 private lemma dftPhase_mul_self (N : ℕ) (hN : 0 < N) (q : ℤ) : dftPhase N (q * N) = 1 := by
   have hNne : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hN.ne'

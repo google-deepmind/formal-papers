@@ -52,6 +52,11 @@ global difference quotients.
   `VariationalAnalysis.lipschitzOnWith_toReal_globalSlopeCrit`: the `ε`-critical set, its closedness
   under lower semicontinuity, and the `ε`-Lipschitz property of `x ↦ (f x).toReal` on
   `globalSlopeCrit f ε`.
+
+## References
+
+* Milen Ivanov, Nadia Zlateva, *Slopes and Moreau-Rockafellar Theorem*, arXiv:2309.03505 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -266,8 +271,8 @@ theorem _root_.Isometry.globalDescendingSlope_comp_le {Y : Type*} [EMetricSpace 
 
 /-- Restricting an energy to a subset `s ⊆ X` cannot increase its global descending slope. -/
 theorem globalDescendingSlope_restrict_le (φ : X → EReal) (s : Set X) {x : X} (hx : x ∈ s) :
-    globalDescendingSlope (fun y : s ↦ φ y.1) ⟨x, hx⟩ ≤ globalDescendingSlope φ x :=
-  isometry_subtype_coe.globalDescendingSlope_comp_le φ ⟨x, hx⟩
+    globalDescendingSlope (fun y : s ↦ φ y.val) ⟨x, hx⟩ ≤ globalDescendingSlope φ x :=
+  isometry_subtypeVal.globalDescendingSlope_comp_le φ ⟨x, hx⟩
 
 /-- The *global `ε`-critical set* `{x | f x ≠ ⊤ ∧ globalDescendingSlope f x ≤ ENNReal.ofReal ε}`
 of an extended-real functional `f : X → EReal`. -/

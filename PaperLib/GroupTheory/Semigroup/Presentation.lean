@@ -29,6 +29,11 @@ presented group, and disjoint-alphabet word factorization.
 - `FreeMonoid.inlHom`, `FreeMonoid.inrHom`, `FreeMonoid.exists_inl_mul_inr_of_comm_le_one_left`,
   `FreeMonoid.exists_inl_mul_inr_of_comm_le_one_right`, `FreeMonoid.conGen_yx_eq_xxyy_yxx_iff`,
   `FreeMonoid.not_exists_inl_mul_inr_yx_eq_xxyy`.
+
+## References
+
+* Jorge Almeida, Ondřej Klíma, *Binary patterns in the Prouhet-Thue-Morse sequence*,
+  arXiv:1904.07137 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -250,7 +255,7 @@ def lift (f : X → S)
     PresentedSemigroup R →ₙ* S where
   toFun q := Con.liftOn q (FreeSemigroup.lift f) fun _ _ hab ↦
     (Con.conGen_le (c := Con.ker (FreeSemigroup.lift f))).mpr (fun u v huv ↦ hf u v huv) hab
-  map_mul' q₁ q₂ := Quotient.inductionOn₂' q₁ q₂ fun w₁ w₂ ↦ map_mul (FreeSemigroup.lift f) w₁ w₂
+  map_mul' q₁ q₂ := Quotient.inductionOn₂ q₁ q₂ fun w₁ w₂ ↦ map_mul (FreeSemigroup.lift f) w₁ w₂
 
 lemma lift_mk (f : X → S)
     (hf : ∀ u v, (u, v) ∈ R → FreeSemigroup.lift f u = FreeSemigroup.lift f v)
@@ -275,16 +280,16 @@ def liftEquiv : (PresentedSemigroup R →ₙ* S) ≃
   toFun φ := ⟨fun x ↦ φ (of R x), fun _ _ huv ↦ by
     rw [show FreeSemigroup.lift (fun x ↦ φ (of R x)) = φ.comp (mk R) from
       FreeSemigroup.hom_ext rfl]; exact congrArg φ (mk_eq_mk_of_mem huv)⟩
-  invFun f := lift f.1 f.2
+  invFun f := lift f.val f.property
   left_inv _ := PresentedSemigroup.ext fun _ ↦ rfl
   right_inv _ := Subtype.ext rfl
 
 @[simp, grind =] lemma liftEquiv_apply (φ : PresentedSemigroup R →ₙ* S) (x : X) :
-    (liftEquiv φ).1 x = φ (of R x) := rfl
+    (liftEquiv φ).val x = φ (of R x) := rfl
 
 @[simp, grind =] lemma liftEquiv_symm_apply_of
     (f : {f : X → S // ∀ u v, (u, v) ∈ R → FreeSemigroup.lift f u = FreeSemigroup.lift f v})
-    (x : X) : liftEquiv.symm f (of R x) = f.1 x := rfl
+    (x : X) : liftEquiv.symm f (of R x) = f.val x := rfl
 end UniversalProperty
 
 section OppositeDuality
@@ -630,16 +635,16 @@ def liftEquiv : (PresentedMonoid rels →* M) ≃
   toFun φ := ⟨fun x ↦ φ (of rels x), fun _ _ huv ↦ by
     rw [show FreeMonoid.lift (fun x ↦ φ (of rels x)) = φ.comp (mk rels) from
       FreeMonoid.hom_eq fun _ ↦ rfl]; exact congrArg φ (mk_eq_mk_of_rel huv)⟩
-  invFun f := lift f.1 f.2
+  invFun f := lift f.val f.property
   left_inv _ := PresentedMonoid.ext rels fun _ ↦ rfl
   right_inv _ := Subtype.ext rfl
 
 @[simp, grind =] lemma liftEquiv_apply (φ : PresentedMonoid rels →* M) (x : X) :
-    (liftEquiv φ).1 x = φ (of rels x) := rfl
+    (liftEquiv φ).val x = φ (of rels x) := rfl
 
 @[simp, grind =] lemma liftEquiv_symm_apply_of
     (f : {f : X → M // ∀ u v, rels u v → FreeMonoid.lift f u = FreeMonoid.lift f v}) (x : X) :
-    liftEquiv.symm f (of rels x) = f.1 x := rfl
+    liftEquiv.symm f (of rels x) = f.val x := rfl
 
 section MulEquivOfKer
 variable (f : X → M) (hf : ∀ u v, rels u v → FreeMonoid.lift f u = FreeMonoid.lift f v)

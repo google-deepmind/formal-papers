@@ -39,6 +39,12 @@ $\lambda$ specializing to the classical Bernoulli numbers $B_n$ at $\lambda = 0$
   universal polynomial representation via `Polynomial.aeval`, continuity, and classical limit
   $\lim_{\lambda \to 0} \beta_{n, \lambda} = B_n$ in any topological commutative
   $\mathbb{Q}$-algebra.
+
+## References
+
+* Taekyun Kim, Dae San Kim, Hye Kyung Kim, *Some identities on degenerate hyperbolic functions
+  arising from $p$-adic integrals on $\mathbb{Z}_p$*, arXiv:2303.02295 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

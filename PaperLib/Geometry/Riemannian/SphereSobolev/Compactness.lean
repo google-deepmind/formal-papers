@@ -17,7 +17,10 @@ import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Precomposition
 import TauCeti.MeasureTheory.Function.Lp.UniformConvex
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Rellich–Kondrachov Compactness and Sobolev Embeddings on Compact Boundaryless Manifolds
@@ -102,37 +105,37 @@ private lemma exists_nhds_isCompactOperator_restrictW1pValL {p : ℝ} (hp : 1 < 
     (by positivity) hΩ₁_t fun y hy ↦ (hball y (ball_subset_ball (by linarith) hy)).2.2.le
   have hΩ₁_le : Ω₁ ≤ Ω₂ := SetLike.coe_subset_coe.mp (subset_closure.trans hΩ₁_sub)
   let valResL : TauCeti.W1p μ Ω₂ pE →L[ℝ] Lp ℝ pE (μ.restrict (Ω₁ : Set E)) :=
-    (TauCeti.W1p.valueL (mu := μ) (Omega := Ω₁) (p := pE)).comp (TauCeti.W1p.restrictL hΩ₁_le)
+    (TauCeti.W1p.value (mu := μ) (Omega := Ω₁) (p := pE)).comp (TauCeti.W1p.restrictL hΩ₁_le)
   have hcomp_loc : IsCompactOperator valResL :=
-    TauCeti.W1p.isCompactOperator_valueL_restrictL hΩ₁_cpt hΩ₁_sub
+    TauCeti.W1p.isCompactOperator_value_restrictL hΩ₁_cpt hΩ₁_sub
   let Q : Lp ℝ pE (μ.restrict (Ω₁ : Set E)) →L[ℝ] Lp ℝ pE (dV.restrict V) :=
-    Lp.compOfMapLeSmul ℝ hmeas ENNReal.ofReal_ne_top hmap
-  have hqmp := QuasiMeasurePreserving.of_map_le_smul hmeas hmap
+    Lp.compOfMapLeSmul ℝ hmeas.aemeasurable ENNReal.ofReal_ne_top hmap
+  have hqmp := QuasiMeasurePreserving.of_map_le_smul hmeas.aemeasurable hmap
   have hfac : restrictW1pValL (I := I) (M := M) p V = Q.comp (valResL.comp T) := by
     refine ContinuousLinearMap.ext fun w ↦
       (denseRange_ofC1ToW1p (I := I) (M := M) (p := p)).induction_on w
         (isClosed_eq (ContinuousLinearMap.continuous _) (ContinuousLinearMap.continuous _))
         fun u ↦ Lp.ext ?_
     have hL : restrictW1pValL (I := I) (M := M) p V
-        (ofC1ToW1p (I := I) (M := M) (p := p) u) =ᵐ[dV.restrict V] u.1 := by
+        (ofC1ToW1p (I := I) (M := M) (p := p) u) =ᵐ[dV.restrict V] u.val := by
       change (Lp.LpToLpOfMeasureLeSMul (E := ℝ) (p := pE) (μ := dV.restrict V) (ν := dV)
           (c := 1) (by simp) (by simpa only [one_smul] using Measure.restrict_le_self))
-            (w1pValL (I := I) (M := M) (ofC1ToW1p (I := I) (M := M) (p := p) u).1)
-          =ᵐ[dV.restrict V] u.1
+            (w1pValL (I := I) (M := M) (ofC1ToW1p (I := I) (M := M) (p := p) u).val)
+          =ᵐ[dV.restrict V] u.val
       rw [coe_ofC1ToW1p]
       exact (Lp.coeFn_LpToLpOfMeasureLeSMul _ _ _).trans
         ((w1pValL_ofC1_ae (I := I) (M := M) (p := p) u).filter_mono
           (ae_mono Measure.restrict_le_self))
     let valRes := valResL (T (ofC1ToW1p (I := I) (M := M) (p := p) u))
-    have hvalRes : valRes =ᵐ[μ.restrict (Ω₁ : Set E)] fun y ↦ u.1 ((extChartAt I c).symm y) := by
+    have hvalRes : valRes =ᵐ[μ.restrict (Ω₁ : Set E)] fun y ↦ u.val ((extChartAt I c).symm y) := by
       dsimp only [valRes, valResL, ContinuousLinearMap.comp_apply]
-      rw [TauCeti.W1p.valueL_apply]
       exact (TauCeti.W1p.value_restrictL_ae hΩ₁_le _).trans
         ((hTc1 u).1.filter_mono
           (ae_mono (Measure.restrict_mono (subset_closure.trans hΩ₁_sub) le_rfl)))
-    have hR : Q valRes =ᵐ[dV.restrict V] u.1 := by
-      filter_upwards [Lp.coeFn_compOfMapLeSmul (𝕜 := ℝ) (p := pE) hmeas ENNReal.ofReal_ne_top hmap
-          valRes, hqmp.ae_eq_comp hvalRes, ae_restrict_mem hV_open.measurableSet] with x h1 h2 hx
+    have hR : Q valRes =ᵐ[dV.restrict V] u.val := by
+      filter_upwards [Lp.coeFn_compOfMapLeSmul (𝕜 := ℝ) (p := pE) hmeas.aemeasurable
+          ENNReal.ofReal_ne_top hmap valRes,
+        hqmp.ae_eq_comp hvalRes, ae_restrict_mem hV_open.measurableSet] with x h1 h2 hx
       have heq := h1.trans h2
       simp only [Function.comp_apply, hfwd x hx, (extChartAt I c).left_inv hx.1] at heq
       exact heq
@@ -144,7 +147,7 @@ private lemma exists_subseq_tendsto_w1pValL_of_bounded {p : ℝ} (hp : 1 < p)
     (hB : ∀ k, ‖wSeq k‖ ≤ B) :
     ∃ (φ : ℕ → ℕ) (v : Lp ℝ (ENNReal.ofReal p) (TauCeti.riemannianVolume I M)),
       StrictMono φ ∧
-      Tendsto (fun j ↦ w1pValL (I := I) (M := M) (wSeq (φ j)).1) atTop (𝓝 v) := by
+      Tendsto (fun j ↦ w1pValL (I := I) (M := M) (wSeq (φ j)).val) atTop (𝓝 v) := by
   let dV := TauCeti.riemannianVolume I M
   let pE := ENNReal.ofReal p
   have hp0 : 0 < p := zero_lt_one.trans hp
@@ -176,14 +179,14 @@ private lemma exists_subseq_tendsto_w1pValL_of_bounded {p : ℝ} (hp : 1 < p)
       · obtain ⟨vc, hvc⟩ := hih c hct
         exact ⟨vc, hvc.comp hψ.tendsto_atTop⟩
   obtain ⟨φ, hφ, hconv_s⟩ := hsub_fin s
-  have hcauchy : CauchySeq (fun j ↦ w1pValL (I := I) (M := M) (wSeq (φ j)).1) := by
+  have hcauchy : CauchySeq (fun j ↦ w1pValL (I := I) (M := M) (wSeq (φ j)).val) := by
     rw [Metric.cauchySeq_iff]
     intro ε hε
     rcases s.eq_empty_or_nonempty with rfl | hs_ne
     · have hM_empty : (univ : Set M) = ∅ := subset_empty_iff.mp (hs_cov.trans (by simp))
       refine ⟨0, fun m _ n _ ↦ ?_⟩
-      have h0 : w1pValL (I := I) (M := M) (wSeq (φ m)).1 =
-          w1pValL (I := I) (M := M) (wSeq (φ n)).1 := Lp.ext <| Eventually.of_forall fun x ↦
+      have h0 : w1pValL (I := I) (M := M) (wSeq (φ m)).val =
+          w1pValL (I := I) (M := M) (wSeq (φ n)).val := Lp.ext <| Eventually.of_forall fun x ↦
         (show x ∈ (∅ : Set M) from hM_empty ▸ mem_univ x).elim
       rw [h0, dist_self]; exact hε
     · have hsc_pos : (0 : ℝ) < (s.card : ℝ) := by exact_mod_cast hs_ne.card_pos
@@ -195,9 +198,10 @@ private lemma exists_subseq_tendsto_w1pValL_of_bounded {p : ℝ} (hp : 1 < p)
         obtain ⟨_, hvc⟩ := hconv_s c hc
         exact Metric.cauchySeq_iff.mp hvc.cauchySeq δ hδ
       choose Nc hNc using hexN
-      let N : ℕ := s.attach.sup fun c ↦ Nc c.1 c.2
+      let N : ℕ := s.attach.sup fun c ↦ Nc c.val c.property
       refine ⟨N, fun m hm n hn ↦ ?_⟩
-      let f := w1pValL (I := I) (M := M) (wSeq (φ m)).1 - w1pValL (I := I) (M := M) (wSeq (φ n)).1
+      let f := w1pValL (I := I) (M := M) (wSeq (φ m)).val - w1pValL (I := I) (M :=
+          M) (wSeq (φ n)).val
       have hint_f : Integrable (fun x ↦ ‖f x‖ ^ p) dV := by
         simpa only [ENNReal.toReal_ofReal hp0.le] using
           (Lp.memLp f).integrable_norm_rpow (ENNReal.ofReal_pos.mpr hp0).ne' ENNReal.ofReal_ne_top
@@ -210,7 +214,8 @@ private lemma exists_subseq_tendsto_w1pValL_of_bounded {p : ℝ} (hp : 1 < p)
               Set.indicator_nonneg (fun _ _ ↦ Real.rpow_nonneg (norm_nonneg _) p) _) hcs
       have hterm_lt : ∀ c ∈ s, ∫ x in V c, ‖f x‖ ^ p ∂dV < δ ^ p := fun c hc ↦ by
         have hNc_le : Nc c hc ≤ N :=
-          Finset.le_sup (f := fun x : {x // x ∈ s} ↦ Nc x.1 x.2) (Finset.mem_attach s ⟨c, hc⟩)
+          Finset.le_sup (f :=
+              fun x : {x // x ∈ s} ↦ Nc x.val x.property) (Finset.mem_attach s ⟨c, hc⟩)
         have hdist := hNc c hc m (hNc_le.trans hm) n (hNc_le.trans hn)
         rw [dist_eq_norm, ← map_sub] at hdist
         have hrc_eq : ∫ x in V c, ‖f x‖ ^ p ∂dV =
@@ -302,35 +307,35 @@ theorem exists_subseq_strongLp_and_liminf_energy_of_hasWeakMGradientLp {p : ℝ}
     exists_mem_w1pSub_of_hasWeakMGradientLp (I := I) (M := M) hp (hW k)
   let B : ℝ := 2 * (max C 0) ^ (1 / p)
   have hwSeq_bd : ∀ k, ‖wSeq k‖ ≤ B := fun k ↦ by
-    have hval_le : ‖w1pValL (I := I) (M := M) (wSeq k).1‖ ≤ (max C 0) ^ (1 / p) := by
-      have h1 : ‖w1pValL (I := I) (M := M) (wSeq k).1‖ ^ p ≤ max C 0 := by
+    have hval_le : ‖w1pValL (I := I) (M := M) (wSeq k).val‖ ≤ (max C 0) ^ (1 / p) := by
+      have h1 : ‖w1pValL (I := I) (M := M) (wSeq k).val‖ ^ p ≤ max C 0 := by
         rw [lp_norm_rpow_eq_integral hp0]
         exact ((integral_congr_ae ((hwv k).mono fun _ hx ↦ by
           rw [hx, Real.norm_eq_abs])).trans_le (hC_u k)).trans (le_max_left _ _)
-      calc ‖w1pValL (I := I) (M := M) (wSeq k).1‖
-          = (‖w1pValL (I := I) (M := M) (wSeq k).1‖ ^ p) ^ (1 / p) := by
+      calc ‖w1pValL (I := I) (M := M) (wSeq k).val‖
+          = (‖w1pValL (I := I) (M := M) (wSeq k).val‖ ^ p) ^ (1 / p) := by
             rw [one_div, Real.rpow_rpow_inv (norm_nonneg _) hp0.ne']
         _ ≤ (max C 0) ^ (1 / p) :=
             Real.rpow_le_rpow (Real.rpow_nonneg (norm_nonneg _) p) h1 (by positivity)
-    have hgrad_le : ‖w1pGradL (I := I) (M := M) (wSeq k).1‖ ≤ (max C 0) ^ (1 / p) := by
-      have h1 : ‖w1pGradL (I := I) (M := M) (wSeq k).1‖ ^ p ≤ max C 0 := by
+    have hgrad_le : ‖w1pGradL (I := I) (M := M) (wSeq k).val‖ ≤ (max C 0) ^ (1 / p) := by
+      have h1 : ‖w1pGradL (I := I) (M := M) (wSeq k).val‖ ^ p ≤ max C 0 := by
         rw [lp_norm_rpow_eq_integral hp0]
         exact ((integral_congr_ae ((hwg k).mono fun _ hx ↦ by
           rw [hx, LinearIsometryEquiv.norm_map])).trans_le (hC_g k)).trans (le_max_left _ _)
-      calc ‖w1pGradL (I := I) (M := M) (wSeq k).1‖
-          = (‖w1pGradL (I := I) (M := M) (wSeq k).1‖ ^ p) ^ (1 / p) := by
+      calc ‖w1pGradL (I := I) (M := M) (wSeq k).val‖
+          = (‖w1pGradL (I := I) (M := M) (wSeq k).val‖ ^ p) ^ (1 / p) := by
             rw [one_div, Real.rpow_rpow_inv (norm_nonneg _) hp0.ne']
         _ ≤ (max C 0) ^ (1 / p) :=
             Real.rpow_le_rpow (Real.rpow_nonneg (norm_nonneg _) p) h1 (by positivity)
-    exact (norm_le_norm_w1pValL_add_norm_w1pGradL (wSeq k).1).trans (by linarith)
+    exact (norm_le_norm_w1pValL_add_norm_w1pGradL (wSeq k).val).trans (by linarith)
   obtain ⟨φ₁, v, hφ₁, hv_conv⟩ := exists_subseq_tendsto_w1pValL_of_bounded hp hwSeq_bd
   have hwball_seq : IsSeqCompact
       (toWeakSpace ℝ (W1pAmbientJet (I := I) (M := M) p) '' closedBall 0 B) :=
     TauCeti.isSeqCompact_toWeakSpace_of_isCompact
       (TauCeti.isCompact_toWeakSpace_closedBall hrefl 0 B)
   obtain ⟨_, ⟨w_lim, _, rfl⟩, ψ, hψ, hw_weak⟩ := hwball_seq
-    (x := fun j ↦ toWeakSpace ℝ (W1pAmbientJet (I := I) (M := M) p) (wSeq (φ₁ j)).1)
-    (fun j ↦ ⟨(wSeq (φ₁ j)).1, mem_closedBall_zero_iff.mpr (hwSeq_bd (φ₁ j)), rfl⟩)
+    (x := fun j ↦ toWeakSpace ℝ (W1pAmbientJet (I := I) (M := M) p) (wSeq (φ₁ j)).val)
+    (fun j ↦ ⟨(wSeq (φ₁ j)).val, mem_closedBall_zero_iff.mpr (hwSeq_bd (φ₁ j)), rfl⟩)
   let φ : ℕ → ℕ := φ₁ ∘ ψ
   have hφ : StrictMono φ := hφ₁.comp hψ
   have hw_mem : w_lim ∈ w1pSub (I := I) (M := M) p := by
@@ -341,16 +346,16 @@ theorem exists_subseq_strongLp_and_liminf_energy_of_hasWeakMGradientLp {p : ℝ}
       exact isClosed_closure
     exact ((toWeakSpace ℝ _).injective.mem_set_image).mp <|
       hclosed_weak.mem_of_tendsto hw_weak (Eventually.of_forall fun j ↦
-        mem_image_of_mem _ (wSeq (φ j)).2)
+        mem_image_of_mem _ (wSeq (φ j)).property)
   have hv_eq : w1pValL (I := I) (M := M) w_lim = v := by
     by_contra hne
     obtain ⟨ℓ, _, hℓ_apply⟩ := exists_dual_vector'' ℝ (w1pValL (I := I) (M := M) w_lim - v)
     simp only [RCLike.ofReal_real_eq_id, id_eq] at hℓ_apply
-    have h1 : Tendsto (fun j ↦ ℓ (w1pValL (I := I) (M := M) (wSeq (φ j)).1))
+    have h1 : Tendsto (fun j ↦ ℓ (w1pValL (I := I) (M := M) (wSeq (φ j)).val))
         atTop (𝓝 (ℓ (w1pValL (I := I) (M := M) w_lim))) :=
       TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.mp hw_weak
         (ℓ.comp (w1pValL (I := I) (M := M) (p := p)))
-    have h2 : Tendsto (fun j ↦ ℓ (w1pValL (I := I) (M := M) (wSeq (φ j)).1)) atTop (𝓝 (ℓ v)) :=
+    have h2 : Tendsto (fun j ↦ ℓ (w1pValL (I := I) (M := M) (wSeq (φ j)).val)) atTop (𝓝 (ℓ v)) :=
       (ℓ.continuous.tendsto v).comp (hv_conv.comp hψ.tendsto_atTop)
     have h0 : ‖w1pValL (I := I) (M := M) w_lim - v‖ = 0 := by
       rw [← hℓ_apply, map_sub, tendsto_nhds_unique h1 h2, sub_self]
@@ -362,16 +367,16 @@ theorem exists_subseq_strongLp_and_liminf_energy_of_hasWeakMGradientLp {p : ℝ}
     hasWeakMGradientLp_of_mem_w1pSub hp ⟨w_lim, hw_mem⟩ EventuallyEq.rfl
       (Eventually.of_forall fun x ↦ by simp [g])
   have hstrong_u : Tendsto (fun j ↦ ∫ x, |uSeq (φ j) x - u x| ^ p ∂dV) atTop (𝓝 0) := by
-    have hnorm : Tendsto (fun j ↦ ‖w1pValL (I := I) (M := M) (wSeq (φ j)).1 -
+    have hnorm : Tendsto (fun j ↦ ‖w1pValL (I := I) (M := M) (wSeq (φ j)).val -
         w1pValL (I := I) (M := M) w_lim‖) atTop (𝓝 0) :=
       tendsto_iff_norm_sub_tendsto_zero.mp (hv_eq ▸ hv_conv.comp hψ.tendsto_atTop)
-    have hpow : Tendsto (fun j ↦ ‖w1pValL (I := I) (M := M) (wSeq (φ j)).1 -
+    have hpow : Tendsto (fun j ↦ ‖w1pValL (I := I) (M := M) (wSeq (φ j)).val -
         w1pValL (I := I) (M := M) w_lim‖ ^ p) atTop (𝓝 0) := by
       simpa [Real.zero_rpow hp0.ne'] using hnorm.rpow_const (Or.inr hp0.le)
     refine hpow.congr fun j ↦ ?_
     rw [lp_norm_rpow_eq_integral hp0]
     exact integral_congr_ae <| by
-      filter_upwards [Lp.coeFn_sub (w1pValL (I := I) (M := M) (wSeq (φ j)).1)
+      filter_upwards [Lp.coeFn_sub (w1pValL (I := I) (M := M) (wSeq (φ j)).val)
         (w1pValL (I := I) (M := M) w_lim), hwv (φ j)] with x hs h1
       rw [hs, Pi.sub_apply, h1, Real.norm_eq_abs]
   have hlsc : ENNReal.ofReal (∫ x, ‖g x‖ ^ p ∂dV) ≤
@@ -380,7 +385,7 @@ theorem exists_subseq_strongLp_and_liminf_energy_of_hasWeakMGradientLp {p : ℝ}
       rw [lp_norm_rpow_eq_integral hp0]
       exact integral_congr_ae (Eventually.of_forall fun x ↦ by simp [g])
     have hgSeq_int (j : ℕ) : ∫ x, ‖gSeq (φ j) x‖ ^ p ∂dV =
-        ‖w1pGradL (I := I) (M := M) (wSeq (φ j)).1‖ ^ p := by
+        ‖w1pGradL (I := I) (M := M) (wSeq (φ j)).val‖ ^ p := by
       rw [lp_norm_rpow_eq_integral hp0]
       exact integral_congr_ae ((hwg (φ j)).mono fun x hx ↦ by
         dsimp only at hx ⊢; rw [hx, LinearIsometryEquiv.norm_map])
@@ -388,15 +393,15 @@ theorem exists_subseq_strongLp_and_liminf_energy_of_hasWeakMGradientLp {p : ℝ}
     simp_rw [hgSeq_int]
     obtain ⟨ℓ, hℓ_norm, hℓ_apply⟩ := exists_dual_vector'' ℝ (w1pGradL (I := I) (M := M) w_lim)
     simp only [RCLike.ofReal_real_eq_id, id_eq] at hℓ_apply
-    have hℓ_tend : Tendsto (fun j ↦ ℓ (w1pGradL (I := I) (M := M) (wSeq (φ j)).1))
+    have hℓ_tend : Tendsto (fun j ↦ ℓ (w1pGradL (I := I) (M := M) (wSeq (φ j)).val))
         atTop (𝓝 ‖w1pGradL (I := I) (M := M) w_lim‖) := by
       rw [← hℓ_apply]
       exact TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.mp hw_weak
         (ℓ.comp (w1pGradL (I := I) (M := M) (p := p)))
     have hℓ_pow : Tendsto (fun j ↦ ENNReal.ofReal ((max (ℓ (w1pGradL (I := I) (M := M)
-        (wSeq (φ j)).1)) 0) ^ p)) atTop
+        (wSeq (φ j)).val)) 0) ^ p)) atTop
         (𝓝 (ENNReal.ofReal (‖w1pGradL (I := I) (M := M) w_lim‖ ^ p))) := by
-      have hmax : Tendsto (fun j ↦ max (ℓ (w1pGradL (I := I) (M := M) (wSeq (φ j)).1)) 0)
+      have hmax : Tendsto (fun j ↦ max (ℓ (w1pGradL (I := I) (M := M) (wSeq (φ j)).val)) 0)
           atTop (𝓝 ‖w1pGradL (I := I) (M := M) w_lim‖) := by
         simpa only [max_eq_left (norm_nonneg _)] using
           hℓ_tend.max (tendsto_const_nhds (x := (0 : ℝ)))
@@ -405,12 +410,12 @@ theorem exists_subseq_strongLp_and_liminf_energy_of_hasWeakMGradientLp {p : ℝ}
     rw [← hℓ_pow.liminf_eq]
     refine liminf_le_liminf (Eventually.of_forall fun j ↦ ENNReal.ofReal_le_ofReal ?_)
     refine Real.rpow_le_rpow (le_max_right _ _) (max_le ?_ (norm_nonneg _)) hp0.le
-    calc ℓ (w1pGradL (I := I) (M := M) (wSeq (φ j)).1)
-        ≤ ‖ℓ (w1pGradL (I := I) (M := M) (wSeq (φ j)).1)‖ := le_abs_self _
-      _ ≤ ‖ℓ‖ * ‖w1pGradL (I := I) (M := M) (wSeq (φ j)).1‖ := ℓ.le_opNorm _
-      _ ≤ 1 * ‖w1pGradL (I := I) (M := M) (wSeq (φ j)).1‖ :=
+    calc ℓ (w1pGradL (I := I) (M := M) (wSeq (φ j)).val)
+        ≤ ‖ℓ (w1pGradL (I := I) (M := M) (wSeq (φ j)).val)‖ := le_abs_self _
+      _ ≤ ‖ℓ‖ * ‖w1pGradL (I := I) (M := M) (wSeq (φ j)).val‖ := ℓ.le_opNorm _
+      _ ≤ 1 * ‖w1pGradL (I := I) (M := M) (wSeq (φ j)).val‖ :=
           mul_le_mul_of_nonneg_right hℓ_norm (norm_nonneg _)
-      _ = ‖w1pGradL (I := I) (M := M) (wSeq (φ j)).1‖ := one_mul _
+      _ = ‖w1pGradL (I := I) (M := M) (wSeq (φ j)).val‖ := one_mul _
   exact ⟨φ, u, g, hφ, hw_lim_W, hstrong_u, hlsc⟩
 
 /-- **Global Sobolev embedding on compact boundaryless Riemannian manifolds**: if `1 < p < dim M`
@@ -494,13 +499,13 @@ theorem exists_eLpNorm_le_mul_of_hasWeakMGradientLp {p : ℝ} (hp : 1 < p)
       Tendsto (fun j ↦ eLpNorm (uSeq (ψ j)) pE dV) atTop (𝓝 (eLpNorm u pE dV)) := by
     have hval_tend : Tendsto
         (fun j ↦ w1pValL (I := I) (M := M) (ofC1W1pJet (p := p) (cSeq j)))
-        atTop (𝓝 (w1pValL (I := I) (M := M) w.1)) := by
+        atTop (𝓝 (w1pValL (I := I) (M := M) w.val)) := by
       refine tendsto_iff_norm_sub_tendsto_zero.mpr <|
         tendsto_zero_of_rpow_tendsto_zero hp0 (fun _ ↦ norm_nonneg _) ?_
       refine (hconv_u.comp hψ.tendsto_atTop).congr fun j ↦ ?_
       rw [lp_norm_rpow_eq_integral hp0]
       exact integral_congr_ae <| by
-        filter_upwards [Lp.coeFn_sub (w1pValL (ofC1W1pJet (p := p) (cSeq j))) (w1pValL w.1),
+        filter_upwards [Lp.coeFn_sub (w1pValL (ofC1W1pJet (p := p) (cSeq j))) (w1pValL w.val),
           w1pValL_ofC1_ae (p := p) (cSeq j), hwv] with x hs h1 h2
         rw [hs, Pi.sub_apply, h1, h2, Real.norm_eq_abs]
     have h1 :=
@@ -514,13 +519,13 @@ theorem exists_eLpNorm_le_mul_of_hasWeakMGradientLp {p : ℝ} (hp : 1 < p)
       atTop (𝓝 (eLpNorm (fun x ↦ ‖g x‖) pE dV)) := by
     have hgrad_tend : Tendsto
         (fun j ↦ w1pGradL (I := I) (M := M) (ofC1W1pJet (p := p) (cSeq j)))
-        atTop (𝓝 (w1pGradL (I := I) (M := M) w.1)) := by
+        atTop (𝓝 (w1pGradL (I := I) (M := M) w.val)) := by
       refine tendsto_iff_norm_sub_tendsto_zero.mpr <|
         tendsto_zero_of_rpow_tendsto_zero hp0 (fun _ ↦ norm_nonneg _) ?_
       refine (hconv_g.comp hψ.tendsto_atTop).congr fun j ↦ ?_
       rw [lp_norm_rpow_eq_integral hp0]
       exact integral_congr_ae <| by
-        filter_upwards [Lp.coeFn_sub (w1pGradL (ofC1W1pJet (p := p) (cSeq j))) (w1pGradL w.1),
+        filter_upwards [Lp.coeFn_sub (w1pGradL (ofC1W1pJet (p := p) (cSeq j))) (w1pGradL w.val),
           w1pGradL_ofC1_ae (p := p) (cSeq j), hwg] with x hs h1 h2
         rw [hs, Pi.sub_apply, h1, h2, ← map_sub, LinearIsometryEquiv.norm_map]
     have h1 :=
@@ -534,7 +539,7 @@ theorem exists_eLpNorm_le_mul_of_hasWeakMGradientLp {p : ℝ} (hp : 1 < p)
           dsimp only at hx ⊢
           rw [hx, LinearIsometryEquiv.norm_map, Real.norm_of_nonneg (norm_nonneg _)])
     · rw [Lp.norm_def, ENNReal.ofReal_toReal (Lp.memLp _).eLpNorm_ne_top]
-      have hge : eLpNorm (w1pGradL (I := I) (M := M) w.1) pE dV =
+      have hge : eLpNorm (w1pGradL (I := I) (M := M) w.val) pE dV =
           eLpNorm (fun x ↦ ‖g x‖) pE dV :=
         eLpNorm_congr_norm_ae (Lp.aestronglyMeasurable _) hg_lp.aestronglyMeasurable
           (hwg.mono fun _ hx ↦ by
@@ -551,7 +556,7 @@ theorem exists_eLpNorm_le_mul_of_hasWeakMGradientLp {p : ℝ} (hp : 1 < p)
   have hlt : eLpNorm u (p' : ℝ≥0∞) dV < ⊤ := hbound.trans_lt
     (ENNReal.mul_lt_top ENNReal.coe_lt_top (ENNReal.add_lt_top.mpr ⟨hg_lp.eLpNorm_lt_top,
       hu_lp.eLpNorm_lt_top⟩))
-  exact ⟨memLp_iff.mpr hlt, hbound⟩
+  exact ⟨memLp_iff_eLpNorm_of_isFiniteMeasure.mpr hlt, hbound⟩
 
 /-- **Non-sharp critical Sobolev embedding on compact boundaryless Riemannian manifolds**: if
 `1 < p < dim M` and `pStar = dim M * p / (dim M - p)`, there exists `C > 0` depending only on

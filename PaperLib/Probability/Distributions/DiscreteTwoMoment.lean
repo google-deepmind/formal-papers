@@ -75,6 +75,8 @@ results are proved unconditionally under standard Lean axioms (`propext`, `Class
   Hoboken, NJ, 2005, doi:10.1002/0471715816.
 - M. Shaked and J. G. Shanthikumar, *Stochastic Orders*, Springer, New York, 2007,
   doi:10.1007/978-0-387-34675-5.
+* Lotte van Hezewijk, Nico Dellaert, Willem van Jaarsveld, *On non-negative auto-correlated
+  integer demand processes*, arXiv:2312.11273 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -342,7 +344,7 @@ private lemma memLp_natCast_geometricMeasure (p : unitInterval) :
     exact memLp_dirac (by simp)
   · rw [TauCeti.Probability.geometricMeasure_eq_negativeBinomialMeasure_one p hp]
     exact memLp_natCast_negativeBinomialMeasure zero_le_one
-      (unitInterval.coe_pos.mpr (unitInterval.pos_iff_ne_zero.mpr hp)) p.2.2
+      (unitInterval.coe_pos.mpr (unitInterval.pos_iff_ne_zero.mpr hp)) p.property.2
 
 private lemma integral_natCast_geometricMeasure (p : unitInterval) :
     ∫ n : ℕ, (n : ℝ) ∂geometricMeasure p = (1 - (p : ℝ)) / (p : ℝ) := by
@@ -545,7 +547,7 @@ private def adanBinomialMix (μ a : ℝ) : Measure ℕ :=
 
 private lemma isProbabilityMeasure_adanBinomialMix (μ a : ℝ) :
     IsProbabilityMeasure (adanBinomialMix μ a) :=
-  isProbabilityMeasure_twoPointMeasureMix (Set.projIcc 0 1 zero_le_one _).2 _ _
+  isProbabilityMeasure_twoPointMeasureMix (Set.projIcc 0 1 zero_le_one _).property _ _
 
 private lemma memLp_natCast_adanBinomialMix (μ a : ℝ) :
     MemLp (fun n : ℕ ↦ (n : ℝ)) 2 (adanBinomialMix μ a) :=
@@ -619,7 +621,7 @@ private lemma isProbabilityMeasure_adanNegBinMix (μ a : ℝ) :
     (Nat.cast_nonneg ⌊1 / a⌋₊) hp.1 hp.2
   let _ := TauCeti.Probability.isProbabilityMeasure_negativeBinomialMeasure
     (by positivity : (0 : ℝ) ≤ (⌊1 / a⌋₊ : ℝ) + 1) hp.1 hp.2
-  exact isProbabilityMeasure_twoPointMeasureMix (Set.projIcc 0 1 zero_le_one _).2 _ _
+  exact isProbabilityMeasure_twoPointMeasureMix (Set.projIcc 0 1 zero_le_one _).property _ _
 
 private lemma memLp_natCast_adanNegBinMix (μ a : ℝ) :
     MemLp (fun n : ℕ ↦ (n : ℝ)) 2 (adanNegBinMix μ a) := by
@@ -637,7 +639,7 @@ private def adanGeomMix (μ a : ℝ) : Measure ℕ :=
 
 private lemma isProbabilityMeasure_adanGeomMix (μ a : ℝ) :
     IsProbabilityMeasure (adanGeomMix μ a) :=
-  isProbabilityMeasure_twoPointMeasureMix (Set.projIcc 0 1 zero_le_one _).2 _ _
+  isProbabilityMeasure_twoPointMeasureMix (Set.projIcc 0 1 zero_le_one _).property _ _
 
 private lemma memLp_natCast_adanGeomMix (μ a : ℝ) :
     MemLp (fun n : ℕ ↦ (n : ℝ)) 2 (adanGeomMix μ a) :=
@@ -722,7 +724,7 @@ private lemma adanBinomialMix_mean_var {μ σSq : ℝ} (hμ : 0 < μ)
     ⟨div_nonneg hμ.le hyPos.le, div_le_one_of_le₀ hμLeY hyPos.le⟩
   set q : ℝ := (Set.projIcc 0 1 zero_le_one ((m : ℝ) + 1 - y) : ℝ)
   set p : unitInterval := Set.projIcc 0 1 zero_le_one (μ / y)
-  have hqIcc : q ∈ Set.Icc (0 : ℝ) 1 := (Set.projIcc 0 1 zero_le_one _).2
+  have hqIcc : q ∈ Set.Icc (0 : ℝ) 1 := (Set.projIcc 0 1 zero_le_one _).property
   have hmCast : ((m + 1 : ℕ) : ℝ) = (m : ℝ) + 1 := by push_cast; ring
   have hyNe : y ≠ 0 := hyPos.ne'
   have hμNe : μ ≠ 0 := hμ.ne'
@@ -760,7 +762,7 @@ private lemma adanNegBinMix_mean_var {μ σSq : ℝ} (hμ : 0 < μ)
   have hqMem : (m : ℝ) + 1 - y ∈ Set.Icc (0 : ℝ) 1 :=
     ⟨by linarith [hyMem.2], by linarith [hyMem.1]⟩
   set q : ℝ := (Set.projIcc 0 1 zero_le_one ((m : ℝ) + 1 - y) : ℝ)
-  have hqIcc : q ∈ Set.Icc (0 : ℝ) 1 := (Set.projIcc 0 1 zero_le_one _).2
+  have hqIcc : q ∈ Set.Icc (0 : ℝ) 1 := (Set.projIcc 0 1 zero_le_one _).property
   have hpBounds := adanNegBinMix_p_bounds μ y
   have hm0 : (0 : ℝ) ≤ m := Nat.cast_nonneg m
   have hm1 : (0 : ℝ) ≤ (m : ℝ) + 1 := by positivity
@@ -818,7 +820,7 @@ private lemma adanGeomMix_mean_var {μ σSq : ℝ} (hμ : 0 < μ)
   set q : ℝ := (Set.projIcc 0 1 zero_le_one ((1 + s) / 2) : ℝ)
   set p₁ : unitInterval := Set.projIcc 0 1 zero_le_one (1 / (1 + μ * (a + 1) / 2 * (1 - s)))
   set p₂ : unitInterval := Set.projIcc 0 1 zero_le_one (1 / (1 + μ * (a + 1) / 2 * (1 + s)))
-  have hqIcc : q ∈ Set.Icc (0 : ℝ) 1 := (Set.projIcc 0 1 zero_le_one _).2
+  have hqIcc : q ∈ Set.Icc (0 : ℝ) 1 := (Set.projIcc 0 1 zero_le_one _).property
   have ha1Ne : a + 1 ≠ 0 := ha1Pos.ne'
   have hμNe : μ ≠ 0 := hμ.ne'
   refine ⟨?_, ?_⟩

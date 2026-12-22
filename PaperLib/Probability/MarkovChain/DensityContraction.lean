@@ -274,7 +274,7 @@ private def iteratedActionFin (step : S → X → X) (x₀ : X) : (n : ℕ) → 
 
 private theorem iteratedActionFin_eq_iteratedAction (step : S → X → X) (x₀ : X) (u : ℕ → S)
     (n : ℕ) :
-    iteratedActionFin step x₀ n (fun i : Fin n ↦ u i.1) = iteratedAction step u x₀ n := by
+    iteratedActionFin step x₀ n (fun i : Fin n ↦ u i.val) = iteratedAction step u x₀ n := by
   induction n with
   | zero => rfl
   | succ n ih =>
@@ -298,12 +298,12 @@ theorem measurable_iteratedAction_path [MeasurableSpace S] [MeasurableSpace X]
     {step : S → X → X} (hstep : Measurable (Function.uncurry step)) (x₀ : X) (n : ℕ) :
     Measurable (fun u : ℕ → S ↦ iteratedAction step u x₀ n) := by
   have h_eq : (fun u : ℕ → S ↦ iteratedAction step u x₀ n) =
-      fun u ↦ iteratedActionFin step x₀ n (fun i : Fin n ↦ u i.1) := by
+      fun u ↦ iteratedActionFin step x₀ n (fun i : Fin n ↦ u i.val) := by
     funext u
     exact (iteratedActionFin_eq_iteratedAction step x₀ u n).symm
   rw [h_eq]
   exact (measurable_iteratedActionFin hstep x₀ n).comp
-    (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1)
+    (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val)
 
 /-- Measurability of `iteratedAction` along a sequence of measurable random inputs
 `U : ℕ → Ω → S`. -/
@@ -493,7 +493,7 @@ theorem lintegral_iteratedActionFrom_le_of_iIndepFun {P : Measure Ω} [IsProbabi
       have hpre := hind.indepFun_prefix hU (m + k)
       have h_eq : (fun ω ↦ iteratedAction step (fun j ↦ U j ω) x₀ (m + k)) =
           (fun w : Fin (m + k) → S ↦ iteratedActionFin step x₀ (m + k) w) ∘
-            (fun ω (i : Fin (m + k)) ↦ U i.1 ω) := by
+            (fun ω (i : Fin (m + k)) ↦ U i.val ω) := by
         funext ω
         exact (iteratedActionFin_eq_iteratedAction step x₀ (fun j ↦ U j ω) (m + k)).symm
       rw [h_eq]
@@ -602,7 +602,7 @@ private theorem lintegral_iteratedAction_markovChainLaw_succ_succ_le
   have hF_meas : Measurable (iteratedActionFin step x₀ (n + 1)) :=
     measurable_iteratedActionFin hstep x₀ (n + 1)
   have hpair_meas : Measurable
-      (fun u : ℕ → S ↦ ((fun i : Fin (n + 1) ↦ u i.1), u (n + 1))) := by fun_prop
+      (fun u : ℕ → S ↦ ((fun i : Fin (n + 1) ↦ u i.val), u (n + 1))) := by fun_prop
   have hcomp_meas : Measurable
       (fun p : (Fin (n + 1) → S) × S ↦ φ (step p.2 (iteratedActionFin step x₀ (n + 1) p.1))) :=
     hφ.comp (hstep.comp (measurable_snd.prodMk (hF_meas.comp measurable_fst)))
@@ -610,7 +610,7 @@ private theorem lintegral_iteratedAction_markovChainLaw_succ_succ_le
       ∫⁻ u, φ (iteratedAction step u x₀ (n + 2)) ∂(markovChainLaw ν κ) =
         ∫⁻ p, φ (step p.2 (iteratedActionFin step x₀ (n + 1) p.1))
           ∂((markovChainLaw ν κ).map
-            (fun u : ℕ → S ↦ ((fun i : Fin (n + 1) ↦ u i.1), u (n + 1)))) := by
+            (fun u : ℕ → S ↦ ((fun i : Fin (n + 1) ↦ u i.val), u (n + 1)))) := by
     rw [lintegral_map hcomp_meas hpair_meas]
     refine lintegral_congr fun u ↦ ?_
     simp only [iteratedAction_succ, iteratedActionFin_eq_iteratedAction]
@@ -636,14 +636,14 @@ private theorem lintegral_iteratedAction_markovChainLaw_succ_succ_le
     ∫⁻ w, ∫⁻ y, φ (step y (iteratedActionFin step x₀ (n + 1) w)) ∂
         (κ.comap (fun w' : Fin (n + 1) → S ↦ w' (Fin.last n))
           (measurable_pi_apply (Fin.last n)) w)
-        ∂((markovChainLaw ν κ).map fun x (i : Fin (n + 1)) ↦ x i.1)
+        ∂((markovChainLaw ν κ).map fun x (i : Fin (n + 1)) ↦ x i.val)
       ≤ ∫⁻ w, ENNReal.ofReal α * ENNReal.ofReal ρ *
           φ (iteratedActionFin step x₀ (n + 1) w)
-          ∂((markovChainLaw ν κ).map fun x (i : Fin (n + 1)) ↦ x i.1) :=
+          ∂((markovChainLaw ν κ).map fun x (i : Fin (n + 1)) ↦ x i.val) :=
         lintegral_mono h_inner
     _ = ENNReal.ofReal α * ENNReal.ofReal ρ *
         ∫⁻ w, φ (iteratedActionFin step x₀ (n + 1) w)
-          ∂((markovChainLaw ν κ).map fun x (i : Fin (n + 1)) ↦ x i.1) :=
+          ∂((markovChainLaw ν κ).map fun x (i : Fin (n + 1)) ↦ x i.val) :=
         lintegral_const_mul _ (hφ.comp hF_meas)
     _ = ENNReal.ofReal α * ENNReal.ofReal ρ *
         ∫⁻ u, φ (iteratedAction step u x₀ (n + 1)) ∂(markovChainLaw ν κ) := by

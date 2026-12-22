@@ -2,7 +2,6 @@ module
 
 public import PaperLib.Topology.Compactification.Realcompact
 public import PaperLib.Topology.ContinuousMap.CTypeRing
-public import PaperLib.Topology.ContinuousMap.IntermediateSpectrum
 public import Mathlib.Topology.Instances.NNReal.Lemmas
 
 import Mathlib.Topology.ContinuousMap.Units
@@ -58,6 +57,11 @@ arbitrary topological space $X$:
   `ContinuousMap.nonempty_homeomorph_iff_nonempty_realRingEquiv`,
   `ContinuousMap.nonempty_homeomorph_iff_nonempty_nnrealRingEquiv`,
   `ContinuousMap.not_nonempty_nnrealRingEquiv_real_Icc`.
+
+## References
+
+* Soumi Basu, Bedanta Bose, *Zero-Set Intersection Graph On C+(X)*, arXiv:2407.08235 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -103,7 +107,7 @@ theorem nnrealToRealHom_injective : Function.Injective (nnrealToRealHom (X := X)
 
 /-- Every function in the range of `nnrealToRealHom` is pointwise nonnegative. -/
 theorem nnrealToRealHom_nonneg (f : C(X, ℝ≥0)) (x : X) : 0 ≤ nnrealToRealHom f x :=
-  (f x).2
+  (f x).val_nonneg
 
 variable (X) in
 /-- The subsemiring $\{f \in C(X, \mathbb{R}) \mid \forall x,\, 0 \le f(x)\}$ of
@@ -130,8 +134,8 @@ variable (X) in
 /-- Canonical semiring isomorphism
 $C(X, \mathbb{R}_{\ge 0}) \simeq+* C_+(X) \le C(X, \mathbb{R})$. -/
 def nnrealRingEquivNonnegSubsemiring : C(X, ℝ≥0) ≃+* nonnegSubsemiring X where
-  toFun f := ⟨nnrealToRealHom f, fun x ↦ (f x).2⟩
-  invFun f := ⟨fun x ↦ ⟨f.1 x, f.2 x⟩, f.1.continuous.subtype_mk _⟩
+  toFun f := ⟨nnrealToRealHom f, fun x ↦ (f x).val_nonneg⟩
+  invFun f := ⟨fun x ↦ ⟨f.val x, f.property x⟩, f.val.continuous.nonnegMk _⟩
   left_inv f := by ext x; rfl
   right_inv f := by ext x; rfl
   map_mul' _ _ := rfl
@@ -146,7 +150,7 @@ theorem nnrealRingEquivNonnegSubsemiring_apply (f : C(X, ℝ≥0)) (x : X) :
 /-- Pointwise evaluation of `(ContinuousMap.nnrealRingEquivNonnegSubsemiring X).symm`. -/
 @[simp, grind =]
 theorem nnrealRingEquivNonnegSubsemiring_symm_apply (f : nonnegSubsemiring X) (x : X) :
-    ((nnrealRingEquivNonnegSubsemiring X).symm f x : ℝ) = f.1 x :=
+    ((nnrealRingEquivNonnegSubsemiring X).symm f x : ℝ) = f.val x :=
   rfl
 
 /-- The zero set $Z_+(f) := f^{-1}(\{0\})$ of a nonnegative continuous function
@@ -192,7 +196,7 @@ theorem isUnit_nnreal_iff_forall_ne_zero (f : C(X, ℝ≥0)) : IsUnit f ↔ ∀ 
   refine ⟨fun hf x hx ↦ ?_, fun h ↦ ?_⟩
   · obtain ⟨u, rfl⟩ := hf
     have h1 := congrArg (fun k : C(X, ℝ≥0) ↦ k x) u.mul_inv
-    simp only [coe_mul, Pi.mul_apply, coe_one, Pi.one_apply] at h1
+    simp only [FunLike.coe_mul, Pi.mul_apply, FunLike.coe_one, Pi.one_apply] at h1
     rw [hx, zero_mul] at h1
     exact zero_ne_one h1
   · have hcont : Continuous fun x : X ↦ (f x)⁻¹ := f.continuous.inv₀ h
@@ -262,7 +266,7 @@ theorem posPartNNReal_mul_neg (h : C(X, ℝ)) : h.posPartNNReal * (-h).posPartNN
 
 /-- Pointwise absolute value $|h| \in C(X, \mathbb{R}_{\ge 0})$ for $h \in C(X, \mathbb{R})$. -/
 def absToNNReal (h : C(X, ℝ)) : C(X, ℝ≥0) :=
-  ⟨fun x ↦ ⟨|h x|, abs_nonneg _⟩, h.continuous.abs.subtype_mk _⟩
+  ⟨fun x ↦ ⟨|h x|, abs_nonneg _⟩, h.continuous.abs.nonnegMk _⟩
 
 /-- Evaluation of `ContinuousMap.absToNNReal`. -/
 @[simp, grind =]
@@ -283,7 +287,7 @@ theorem absToNNReal_nnrealToRealHom (f : C(X, ℝ≥0)) :
     (nnrealToRealHom f).absToNNReal = f := by
   ext x
   change |(f x : ℝ)| = (f x : ℝ)
-  exact abs_of_nonneg (f x).2
+  exact abs_of_nonneg (f x).val_nonneg
 
 /-- Squaring `nnrealToRealHom h.absToNNReal` equals $h^2$ in $C(X, \mathbb{R})$. -/
 theorem nnrealToRealHom_absToNNReal_sq (h : C(X, ℝ)) :
@@ -454,7 +458,7 @@ theorem isMaximal_comap_nnrealToRealHom {M : Ideal C(X, ℝ)} (hM : M.IsMaximal)
   refine ⟨⟨fun htop ↦ hM.ne_top ?_, fun I hI ↦ ?_⟩⟩
   · have h1 : (1 : C(X, ℝ≥0)) ∈ M.comap nnrealToRealHom := htop ▸ Submodule.mem_top
     exact Ideal.eq_top_of_isUnit_mem M h1 isUnit_one
-  · obtain ⟨f, hfI, hfM⟩ := IsConcreteLE.exists_of_lt hI
+  · obtain ⟨f, hfI, hfM⟩ := exists_mem_notMem_of_lt hI
     have hfM' : nnrealToRealHom f ∉ M := hfM
     have hlt : M < M ⊔ Ideal.span {nnrealToRealHom f} :=
       lt_of_le_of_ne le_sup_left fun h ↦
@@ -480,7 +484,7 @@ theorem isMaximal_comap_nnrealToRealHom {M : Ideal C(X, ℝ)} (hM : M.IsMaximal)
         change 1 ≤ 1 + (max (-m x) 0 : ℝ) + (max (-r x) 0 : ℝ) * (f x : ℝ)
         have h1 : 0 ≤ (max (-m x) 0 : ℝ) := le_max_right _ _
         have h2 : 0 ≤ (max (-r x) 0 : ℝ) * (f x : ℝ) :=
-          mul_nonneg (le_max_right _ _) (f x).2
+          mul_nonneg (le_max_right _ _) (f x).val_nonneg
         linarith
       exact ne_of_gt (NNReal.coe_pos.mp (by linarith))
     have hu_eq : u = m.posPartNNReal + r.posPartNNReal * f := by
@@ -516,13 +520,55 @@ theorem existsUnique_isMaximal_comap_nnrealToRealHom {N : Ideal C(X, ℝ≥0)} (
   exact (existsUnique_isPrime_comap_nnrealToRealHom hNp).unique
     ⟨hM'.isPrime, hM'N⟩ ⟨hM.isPrime, heq⟩
 
+private lemma existsUnique_maximal_of_isPrime_real {P : Ideal C(X, ℝ)} (hP : P.IsPrime) :
+    ∃! M : Ideal C(X, ℝ), M.IsMaximal ∧ P ≤ M := by
+  obtain ⟨M, hM, hPM⟩ := Ideal.exists_le_maximal P hP.ne_top
+  refine ⟨M, ⟨hM, hPM⟩, fun M' ⟨hM', hPM'⟩ ↦ ?_⟩
+  by_contra hne
+  have hlt : M < M ⊔ M' := lt_of_le_of_ne le_sup_left fun h ↦
+    hne (hM'.eq_of_le hM.ne_top (h ▸ le_sup_right))
+  have htop : M ⊔ M' = ⊤ := by_contra fun h ↦ hlt.ne (hM.eq_of_le h le_sup_left)
+  obtain ⟨f, hf, g, hg, hfg⟩ :=
+    Submodule.mem_sup.mp (htop ▸ (Submodule.mem_top : (1 : C(X, ℝ)) ∈ _))
+  let u₁ : C(X, ℝ) :=
+    ⟨fun x ↦ max (f x - 1 / 2) 0, (f.continuous.sub continuous_const).max continuous_const⟩
+  let u₂ : C(X, ℝ) :=
+    ⟨fun x ↦ max (1 / 2 - f x) 0, (continuous_const.sub f.continuous).max continuous_const⟩
+  have hprod : u₁ * u₂ = 0 := by
+    ext x
+    change max (f x - 1 / 2) 0 * max (1 / 2 - f x) 0 = 0
+    rcases le_total (f x) (1 / 2) with hx | hx
+    · rw [max_eq_right (a := f x - 1 / 2) (by linarith), zero_mul]
+    · rw [max_eq_right (a := 1 / 2 - f x) (by linarith), mul_zero]
+  rcases hP.mem_or_mem (hprod ▸ P.zero_mem) with hu₁ | hu₂
+  · have hunit : IsUnit (u₁ + g ^ 2) := (ContinuousMap.isUnit_iff_forall_ne_zero _).mpr fun x ↦ by
+      have hfgx : f x + g x = 1 := congrArg (fun k : C(X, ℝ) ↦ k x) hfg
+      have hpos : 0 < max (f x - 1 / 2) 0 + g x ^ 2 := by
+        rcases lt_or_ge (1 / 2) (f x) with hx | hx
+        · have : 0 < max (f x - 1 / 2) 0 := lt_max_of_lt_left (by linarith)
+          nlinarith [sq_nonneg (g x)]
+        · have : 0 ≤ max (f x - 1 / 2) 0 := le_max_right _ _
+          nlinarith [sq_nonneg (g x)]
+      exact ne_of_gt hpos
+    exact hM'.ne_top (Ideal.eq_top_of_isUnit_mem M'
+      (M'.add_mem (hPM' hu₁) (by rw [sq]; exact M'.mul_mem_left g hg)) hunit)
+  · have hunit : IsUnit (u₂ + f ^ 2) := (ContinuousMap.isUnit_iff_forall_ne_zero _).mpr fun x ↦ by
+      have hpos : 0 < max (1 / 2 - f x) 0 + f x ^ 2 := by
+        rcases lt_or_ge (f x) (1 / 2) with hx | hx
+        · have : 0 < max (1 / 2 - f x) 0 := lt_max_of_lt_left (by linarith)
+          nlinarith [sq_nonneg (f x)]
+        · have : 0 ≤ max (1 / 2 - f x) 0 := le_max_right _ _
+          nlinarith [sq_nonneg (f x)]
+      exact ne_of_gt hpos
+    exact hM.ne_top (Ideal.eq_top_of_isUnit_mem M
+      (M.add_mem (hPM hu₂) (by rw [sq]; exact M.mul_mem_left f hf)) hunit)
+
 /-- **Gelfand property of $C_+(X)$**: every prime ideal of $C(X, \mathbb{R}_{\ge 0})$ is contained
 in a unique maximal ideal of $C(X, \mathbb{R}_{\ge 0})$. -/
 theorem existsUnique_isMaximal_ge_of_isPrime_nnreal {Q : Ideal C(X, ℝ≥0)} (hQ : Q.IsPrime) :
     ∃! N : Ideal C(X, ℝ≥0), N.IsMaximal ∧ Q ≤ N := by
   have hQp : (nnrealIdealExtend Q hQ).IsPrime := isPrime_nnrealIdealExtend hQ
-  obtain ⟨M, ⟨hM, hQM⟩, hM_uniq⟩ :=
-    Ring.IsGelfandRing.existsUnique_maximal_of_isPrime (R := C(X, ℝ)) hQp
+  obtain ⟨M, ⟨hM, hQM⟩, hM_uniq⟩ := existsUnique_maximal_of_isPrime_real hQp
   refine ⟨M.comap nnrealToRealHom, ⟨isMaximal_comap_nnrealToRealHom hM, ?_⟩,
     fun N ⟨hN, hQN⟩ ↦ ?_⟩
   · rw [← comap_nnrealIdealExtend hQ]
@@ -579,13 +625,6 @@ theorem mem_stoneCechMaximalIdeal_iff {p : StoneCech X} {f : C(X, ℝ)} :
     f ∈ stoneCechMaximalIdeal p ↔ p ∈ closure (stoneCechUnit '' f.zeroSet) :=
   Iff.rfl
 
-private noncomputable def stoneCechOfMaximal (M : Ideal C(X, ℝ))
-    (hM : M.IsMaximal) : StoneCech X :=
-  maximalSpectrumHomeomorphStoneCech (⊤ : Subring C(X, ℝ))
-    ⟨M.comap (⊤ : Subring C(X, ℝ)).subtype,
-      (Ideal.isMaximal_comap_iff_of_bijective (⊤ : Subring C(X, ℝ)).subtype
-        (Subring.topEquiv (R := C(X, ℝ))).bijective).mpr hM⟩
-
 private lemma stoneCechMaximalIdeal_ne_top (p : StoneCech X) :
     stoneCechMaximalIdeal p ≠ ⊤ := by
   intro htop
@@ -594,151 +633,57 @@ private lemma stoneCechMaximalIdeal_ne_top (p : StoneCech X) :
   rw [mem_stoneCechMaximalIdeal_iff, hz, Set.image_empty, closure_empty] at h1
   exact h1
 
-private lemma eq_stoneCechMaximalIdeal_of_isMaximal {M : Ideal C(X, ℝ)}
-    (hM : M.IsMaximal) : M = stoneCechMaximalIdeal (stoneCechOfMaximal M hM) := by
-  have : NormalSpace (StoneCech X) := NormalSpace.of_compactSpace_r1Space
-  let p := stoneCechOfMaximal M hM
-  refine hM.eq_of_le (stoneCechMaximalIdeal_ne_top p) fun f hfM ↦ ?_
-  by_contra hp
-  obtain ⟨φ, hφc, hφp, hφ_cl⟩ :=
-    CompletelyRegularSpace.completely_regular p (closure (stoneCechUnit '' f.zeroSet))
-      isClosed_closure hp
-  let ψ : C(StoneCech X, ℝ) := ⟨fun q ↦ max 0 (2 * (φ q : ℝ) - 1),
-    continuous_const.max ((continuous_const.mul (continuous_subtype_val.comp hφc)).sub
-      continuous_const)⟩
-  let ψX : C(X, ℝ) := ψ.comp ⟨stoneCechUnit, continuous_stoneCechUnit⟩
-  let Mtop : MaximalSpectrum (⊤ : Subring C(X, ℝ)) :=
-    ⟨M.comap (⊤ : Subring C(X, ℝ)).subtype,
-      (Ideal.isMaximal_comap_iff_of_bijective (⊤ : Subring C(X, ℝ)).subtype
-        (Subring.topEquiv (R := C(X, ℝ))).bijective).mpr hM⟩
-  have hψM : ψX ∈ M := by
-    by_contra hnot
-    have hlt : M < M ⊔ Ideal.span {ψX} :=
-      lt_of_le_of_ne le_sup_left fun h ↦
-        hnot (h ▸ (le_sup_right : Ideal.span {ψX} ≤ M ⊔ Ideal.span {ψX}) (Ideal.subset_span rfl))
-    have htop : M ⊔ Ideal.span {ψX} = ⊤ :=
-      by_contra fun hne ↦ hlt.ne (hM.eq_of_le hne le_sup_left)
-    obtain ⟨m, hm, s, hs, hms⟩ :=
-      Submodule.mem_sup.mp (htop ▸ (Submodule.mem_top : (1 : C(X, ℝ)) ∈ (⊤ : Ideal C(X, ℝ))))
-    obtain ⟨r, hr⟩ := Ideal.mem_span_singleton.mp hs
-    have hden_pos : ∀ x : X, 0 < 1 + m x ^ 2 := fun x ↦ by positivity
-    let invDen : C(X, ℝ) := ⟨fun x ↦ (1 + m x ^ 2)⁻¹,
-      (continuous_const.add (m.continuous.pow 2)).inv₀ fun x ↦ (hden_pos x).ne'⟩
-    let w : C(X, ℝ) := invDen * (m * m)
-    let wB : boundedSubring X := ⟨w, mem_boundedSubring_iff.mpr ⟨1, fun x ↦ by
-      change |(1 + m x ^ 2)⁻¹ * (m x * m x)| ≤ 1
-      rw [abs_of_nonneg (mul_nonneg (inv_nonneg.mpr (hden_pos x).le) (mul_self_nonneg (m x))),
-        inv_mul_le_one₀ (hden_pos x)]
-      nlinarith⟩⟩
-    have hwM : w ∈ M := M.mul_mem_left invDen (M.mul_mem_left m hm)
-    have hw_top : (⟨w, trivial⟩ : (⊤ : Subring C(X, ℝ))) ∈ Mtop.asIdeal := hwM
-    have hw_p : BoundedContinuousFunction.stoneCechContinuousMapRingEquiv X
-        (boundedSubringRingEquiv X wB) p = 0 :=
-      boundedSubring_stoneCech_apply_eq_zero_of_mem (⊤ : Subring C(X, ℝ)) hw_top
-    let g := BoundedContinuousFunction.stoneCechContinuousMapRingEquiv X
-      (boundedSubringRingEquiv X wB)
-    have hgp : g p = 0 := hw_p
-    let U : Set (StoneCech X) := {q | (φ q : ℝ) < 1 / 2}
-    have hUo : IsOpen U := isOpen_lt (continuous_subtype_val.comp hφc) continuous_const
-    have hpU : p ∈ U := by change (φ p : ℝ) < 1 / 2; rw [hφp]; norm_num
-    have hsub : U ⊆ {q | g q = 1 / 2} := by
-      have hg_on : ∀ x : X, stoneCechUnit x ∈ U → g (stoneCechUnit x) = 1 / 2 := fun x hx ↦ by
-        have hg_val : g (stoneCechUnit x) = wB.1 x := by simp [g, wB]
-        have hφx : (φ (stoneCechUnit x) : ℝ) < 1 / 2 := hx
-        have hψx : ψX x = 0 := by
-          change max 0 (2 * (φ (stoneCechUnit x) : ℝ) - 1) = 0
-          exact max_eq_left (by linarith)
-        have hmx : m x = 1 := by
-          have h1 := congrArg (fun k : C(X, ℝ) ↦ k x) hms
-          change m x + s x = 1 at h1
-          rw [hr, mul_apply, hψx, zero_mul, add_zero] at h1
-          exact h1
-        rw [hg_val]
-        change (1 + m x ^ 2)⁻¹ * (m x * m x) = 1 / 2
-        rw [hmx]
-        norm_num
-      intro q hq
-      have hcl : q ∈ closure (U ∩ Set.range stoneCechUnit) :=
-        denseRange_stoneCechUnit.open_subset_closure_inter hUo hq
-      refine closure_minimal ?_ (isClosed_singleton.preimage g.continuous) hcl
-      rintro _ ⟨hqU, ⟨x, rfl⟩⟩
-      exact hg_on x hqU
-    have h12 : g p = 1 / 2 := hsub hpU
-    linarith
-  have hunit : IsUnit (f ^ 2 + ψX ^ 2) := (ContinuousMap.isUnit_iff_forall_ne_zero _).mpr fun x ↦ by
-    intro h0
-    have h0' : f x ^ 2 + ψX x ^ 2 = 0 := h0
-    have hfx : f x = 0 := sq_eq_zero_iff.mp (by nlinarith [sq_nonneg (f x), sq_nonneg (ψX x), h0'])
-    have hψx : ψX x = 0 := sq_eq_zero_iff.mp (by nlinarith [sq_nonneg (f x), sq_nonneg (ψX x), h0'])
-    have h1 : (φ (stoneCechUnit x) : ℝ) = 1 :=
-      congrArg Subtype.val (hφ_cl (subset_closure ⟨x, hfx, rfl⟩))
-    have hψ1 : ψX x = 1 := by
-      change max 0 (2 * (φ (stoneCechUnit x) : ℝ) - 1) = 1
-      rw [h1]
-      norm_num
-    linarith
-  have hmem : f ^ 2 + ψX ^ 2 ∈ M :=
-    M.add_mem (by rw [sq]; exact M.mul_mem_left f hfM) (by rw [sq]; exact M.mul_mem_left ψX hψM)
-  exact hM.ne_top (Ideal.eq_top_of_isUnit_mem M hmem hunit)
+private lemma exists_le_stoneCechMaximalIdeal {I : Ideal C(X, ℝ)} (hI : I ≠ ⊤) :
+    ∃ p : StoneCech X, I ≤ stoneCechMaximalIdeal p := by
+  let F : I → Set (StoneCech X) := fun f ↦ closure (stoneCechUnit '' f.val.zeroSet)
+  have : Nonempty I := ⟨⟨0, I.zero_mem⟩⟩
+  have hdir : Directed (· ⊇ ·) F := fun f g ↦ by
+    refine ⟨⟨f.val ^ 2 + g.val ^ 2,
+      I.add_mem (by rw [sq]; exact I.mul_mem_left _ f.property)
+        (by rw [sq]; exact I.mul_mem_left _ g.property)⟩, ?_, ?_⟩
+    · refine closure_mono (Set.image_mono fun x hx ↦ ?_)
+      have h0 : f.val x ^ 2 + g.val x ^ 2 = 0 := hx
+      exact sq_eq_zero_iff.mp (by nlinarith [sq_nonneg (f.val x), sq_nonneg (g.val x)])
+    · refine closure_mono (Set.image_mono fun x hx ↦ ?_)
+      have h0 : f.val x ^ 2 + g.val x ^ 2 = 0 := hx
+      exact sq_eq_zero_iff.mp (by nlinarith [sq_nonneg (f.val x), sq_nonneg (g.val x)])
+  have hne : ∀ f : I, (F f).Nonempty := fun f ↦ by
+    have hnu : ¬ IsUnit f.val := fun hu ↦ hI (Ideal.eq_top_of_isUnit_mem I f.property hu)
+    have hzn : f.val.zeroSet.Nonempty :=
+      Set.ne_empty_iff_nonempty.mp (mt (isUnit_iff_zeroSet_eq_empty f.val).mpr hnu)
+    obtain ⟨x, hx⟩ := hzn
+    exact ⟨stoneCechUnit x, subset_closure ⟨x, hx, rfl⟩⟩
+  obtain ⟨p, hp⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed F hdir hne
+    (fun _ ↦ isClosed_closure.isCompact) (fun _ ↦ isClosed_closure)
+  exact ⟨p, fun f hf ↦ Set.mem_iInter.mp hp ⟨f, hf⟩⟩
 
-/-- Every ideal `stoneCechMaximalIdeal p` ($p \in \beta X$) is a maximal ideal of
-$C(X, \mathbb{R})$. -/
-theorem isMaximal_stoneCechMaximalIdeal (p : StoneCech X) :
-    (stoneCechMaximalIdeal p).IsMaximal := by
-  let Mtop := (maximalSpectrumHomeomorphStoneCech (⊤ : Subring C(X, ℝ))).symm p
-  let M : Ideal C(X, ℝ) := Mtop.asIdeal.comap (Subring.topEquiv (R := C(X, ℝ))).symm.toRingHom
-  have hM : M.IsMaximal :=
-    (Ideal.isMaximal_comap_iff_of_bijective
-      (Subring.topEquiv (R := C(X, ℝ))).symm.toRingHom
-      (Subring.topEquiv (R := C(X, ℝ))).symm.bijective).mpr Mtop.isMaximal
-  have hM_comap : M.comap (⊤ : Subring C(X, ℝ)).subtype = Mtop.asIdeal := by
-    ext ⟨f, _⟩
-    rfl
-  have hp_eq : stoneCechOfMaximal M hM = p := by
-    have hMtop_eq : (⟨M.comap (⊤ : Subring C(X, ℝ)).subtype,
-        (Ideal.isMaximal_comap_iff_of_bijective (⊤ : Subring C(X, ℝ)).subtype
-          (Subring.topEquiv (R := C(X, ℝ))).bijective).mpr hM⟩ :
-        MaximalSpectrum (⊤ : Subring C(X, ℝ))) = Mtop := MaximalSpectrum.ext hM_comap
-    change maximalSpectrumHomeomorphStoneCech (⊤ : Subring C(X, ℝ)) _ = p
-    rw [hMtop_eq]
-    exact (maximalSpectrumHomeomorphStoneCech (⊤ : Subring C(X, ℝ))).apply_symm_apply p
-  have heq := eq_stoneCechMaximalIdeal_of_isMaximal hM
-  rw [hp_eq] at heq
-  exact heq ▸ hM
-
-/-- For any topological space $X$, every maximal ideal of $C(X, \mathbb{R})$ equals
-`stoneCechMaximalIdeal p` for a unique $p \in \beta X$. -/
-theorem existsUnique_eq_stoneCechMaximalIdeal {M : Ideal C(X, ℝ)}
-    (hM : M.IsMaximal) : ∃! p : StoneCech X, M = stoneCechMaximalIdeal p := by
+private lemma eq_of_stoneCechMaximalIdeal_le {p q : StoneCech X}
+    (h : stoneCechMaximalIdeal p ≤ stoneCechMaximalIdeal q) : p = q := by
   have : NormalSpace (StoneCech X) := NormalSpace.of_compactSpace_r1Space
-  refine ⟨stoneCechOfMaximal M hM, eq_stoneCechMaximalIdeal_of_isMaximal hM, fun q hMq ↦ ?_⟩
   by_contra hne
   obtain ⟨φ, hφc, hφp, hφq⟩ :=
-    CompletelyRegularSpace.completely_regular (stoneCechOfMaximal M hM) {q} isClosed_singleton
-      (fun h ↦ hne (Set.mem_singleton_iff.mp h).symm)
+    CompletelyRegularSpace.completely_regular p {q} isClosed_singleton
+      (fun hmem ↦ hne (Set.mem_singleton_iff.mp hmem))
   let ψ : C(StoneCech X, ℝ) := ⟨fun z ↦ max 0 ((φ z : ℝ) - 1 / 2),
-    continuous_const.max ((continuous_subtype_val.comp hφc).sub continuous_const)⟩
+    continuous_const.max ((continuous_subtypeVal.comp hφc).sub continuous_const)⟩
   let ψX : C(X, ℝ) := ψ.comp ⟨stoneCechUnit, continuous_stoneCechUnit⟩
-  have hψ_q : ψX ∈ stoneCechMaximalIdeal q := by
-    rw [← hMq, eq_stoneCechMaximalIdeal_of_isMaximal hM, mem_stoneCechMaximalIdeal_iff]
-    have hcl_sub : {z : StoneCech X | (φ z : ℝ) < 1 / 2} ⊆
-        closure (stoneCechUnit '' ψX.zeroSet) := by
-      let U : Set (StoneCech X) := {z | (φ z : ℝ) < 1 / 2}
-      have hUo : IsOpen U := isOpen_lt (continuous_subtype_val.comp hφc) continuous_const
-      intro z hz
-      have hz_cl : z ∈ closure (U ∩ Set.range stoneCechUnit) :=
-        denseRange_stoneCechUnit.open_subset_closure_inter hUo hz
-      refine closure_mono ?_ hz_cl
-      rintro _ ⟨hzU, ⟨x, rfl⟩⟩
-      refine ⟨x, ?_, rfl⟩
-      change max 0 ((φ (stoneCechUnit x) : ℝ) - 1 / 2) = 0
-      exact max_eq_left (by linarith [show (φ (stoneCechUnit x) : ℝ) < 1 / 2 from hzU])
-    exact hcl_sub (by change (φ (stoneCechOfMaximal M hM) : ℝ) < 1 / 2; rw [hφp]; norm_num)
+  have hψ_p : ψX ∈ stoneCechMaximalIdeal p := by
+    rw [mem_stoneCechMaximalIdeal_iff]
+    let U : Set (StoneCech X) := {z | (φ z : ℝ) < 1 / 2}
+    have hUo : IsOpen U := isOpen_lt (continuous_subtypeVal.comp hφc) continuous_const
+    have hpU : p ∈ U := by change (φ p : ℝ) < 1 / 2; rw [hφp]; norm_num
+    have hz_cl : p ∈ closure (U ∩ Set.range stoneCechUnit) :=
+      denseRange_stoneCechUnit.open_subset_closure_inter hUo hpU
+    refine closure_mono ?_ hz_cl
+    rintro _ ⟨hzU, ⟨x, rfl⟩⟩
+    refine ⟨x, ?_, rfl⟩
+    change max 0 ((φ (stoneCechUnit x) : ℝ) - 1 / 2) = 0
+    exact max_eq_left (by linarith [show (φ (stoneCechUnit x) : ℝ) < 1 / 2 from hzU])
   have h1_mem : (φ q : ℝ) = 1 := congrArg Subtype.val (hφq (Set.mem_singleton q))
   have h_open : q ∈ {z : StoneCech X | (3 / 4 : ℝ) < (φ z : ℝ)} := by
     change (3 / 4 : ℝ) < (φ q : ℝ); rw [h1_mem]; norm_num
   have h_isOpen : IsOpen {z : StoneCech X | (3 / 4 : ℝ) < (φ z : ℝ)} :=
-    isOpen_lt continuous_const (continuous_subtype_val.comp hφc)
+    isOpen_lt continuous_const (continuous_subtypeVal.comp hφc)
   have hnot : q ∉ closure (stoneCechUnit '' ψX.zeroSet) := by
     rw [mem_closure_iff]
     push Not
@@ -749,7 +694,26 @@ theorem existsUnique_eq_stoneCechMaximalIdeal {M : Ideal C(X, ℝ)}
     have hle : (φ (stoneCechUnit x) : ℝ) ≤ 1 / 2 := by
       linarith [le_max_right (0 : ℝ) ((φ (stoneCechUnit x) : ℝ) - 1 / 2)]
     linarith [show (3 / 4 : ℝ) < (φ (stoneCechUnit x) : ℝ) from hz_gt]
-  exact hnot (mem_stoneCechMaximalIdeal_iff.mp hψ_q)
+  exact hnot (mem_stoneCechMaximalIdeal_iff.mp (h hψ_p))
+
+/-- Every ideal `stoneCechMaximalIdeal p` ($p \in \beta X$) is a maximal ideal of
+$C(X, \mathbb{R})$. -/
+theorem isMaximal_stoneCechMaximalIdeal (p : StoneCech X) :
+    (stoneCechMaximalIdeal p).IsMaximal := by
+  refine ⟨⟨stoneCechMaximalIdeal_ne_top p, fun I hI ↦ ?_⟩⟩
+  by_contra hne
+  obtain ⟨q, hIq⟩ := exists_le_stoneCechMaximalIdeal hne
+  have hpq : p = q := eq_of_stoneCechMaximalIdeal_le (hI.le.trans hIq)
+  exact hI.not_ge (hpq ▸ hIq)
+
+/-- For any topological space $X$, every maximal ideal of $C(X, \mathbb{R})$ equals
+`stoneCechMaximalIdeal p` for a unique $p \in \beta X$. -/
+theorem existsUnique_eq_stoneCechMaximalIdeal {M : Ideal C(X, ℝ)}
+    (hM : M.IsMaximal) : ∃! p : StoneCech X, M = stoneCechMaximalIdeal p := by
+  obtain ⟨p, hMp⟩ := exists_le_stoneCechMaximalIdeal hM.ne_top
+  have hEq : M = stoneCechMaximalIdeal p := hM.eq_of_le (stoneCechMaximalIdeal_ne_top p) hMp
+  refine ⟨p, hEq, fun q hMq ↦ ?_⟩
+  exact (eq_of_stoneCechMaximalIdeal_le (hEq ▸ hMq.le)).symm
 
 /-- For $p \in \beta X$, the maximal ideal $M_+^p := \{f \in C_+(X) \mid p \in
 \overline{\eta_X(Z_+(f))}^{\beta X}\}$ of $C(X, \mathbb{R}_{\ge 0})$. -/
@@ -796,14 +760,14 @@ noncomputable def ringEquivToNNReal {X Y : Type*} [TopologicalSpace X] [Topologi
         ⟨fun x ↦ Real.sqrt (f x), (NNReal.continuous_coe.comp f.continuous).sqrt⟩
       have hsq : s ^ 2 = nnrealToRealHom f := by ext x; simp [s]
       rw [← hsq, map_pow, pow_apply]
-      exact sq_nonneg _⟩, (e (nnrealToRealHom f)).continuous.subtype_mk _⟩
+      exact sq_nonneg _⟩, (e (nnrealToRealHom f)).continuous.nonnegMk _⟩
   let invFn (g : C(Y, ℝ≥0)) : C(X, ℝ≥0) :=
     ⟨fun x ↦ ⟨e.symm (nnrealToRealHom g) x, by
       let s : C(Y, ℝ) :=
         ⟨fun y ↦ Real.sqrt (g y), (NNReal.continuous_coe.comp g.continuous).sqrt⟩
       have hsq : s ^ 2 = nnrealToRealHom g := by ext y; simp [s]
       rw [← hsq, map_pow, pow_apply]
-      exact sq_nonneg _⟩, (e.symm (nnrealToRealHom g)).continuous.subtype_mk _⟩
+      exact sq_nonneg _⟩, (e.symm (nnrealToRealHom g)).continuous.nonnegMk _⟩
   { toFun := toFn
     invFun := invFn
     left_inv := fun f ↦ ContinuousMap.ext fun x ↦ NNReal.coe_injective <| by
@@ -962,7 +926,7 @@ theorem existsUnique_point_of_ringHom_of_isRealcompact {X : Type u} [Topological
     IsIntermediateRing.existsUnique_upsilonA_of_ringHom (A := (⊤ : Subring C(X, ℝ))) χ'
   have hupsilon : TopologicalSpace.hewittRealcompactification X = Set.range stoneCechUnit :=
     (TopologicalSpace.isRealcompactSpace_iff_hewittRealcompactification_eq_range X).mp hX
-  have hp_range : p.1 ∈ Set.range (stoneCechUnit (α := X)) := by
+  have hp_range : p.val ∈ Set.range (stoneCechUnit (α := X)) := by
     rw [← hupsilon, TopologicalSpace.mem_hewittRealcompactification_iff]
     intro C hC hsub
     obtain ⟨g, hgC⟩ := TopologicalSpace.mem_cozeroSets_iff.mp hC
@@ -979,7 +943,7 @@ theorem existsUnique_point_of_ringHom_of_isRealcompact {X : Type u} [Topological
       exact mul_inv_cancel₀ (hg_ne x)
     have hprod_eval : χ gX * χ invGX = 1 := by
       rw [← map_mul, hmul, map_one]
-    have hval_gX : (χ gX : OnePoint ℝ) = stoneRealExt gX p.1 := by
+    have hval_gX : (χ gX : OnePoint ℝ) = stoneRealExt gX p.val := by
       have h1 : χ gX = upsilonARestrictHom (⊤ : Subring C(X, ℝ)) ⟨gX, trivial⟩ p := by
         simpa [χ', eTop] using hp ⟨gX, trivial⟩
       rw [h1, coe_upsilonARestrictHom_apply]
@@ -988,10 +952,10 @@ theorem existsUnique_point_of_ringHom_of_isRealcompact {X : Type u} [Topological
       refine DFunLike.coe_injective (stoneCech_hom_ext (stoneRealExt gX).continuous
         (OnePoint.continuous_coe.comp g.continuous) (funext fun x ↦ ?_))
       simp [gX, stoneRealExt_stoneCechUnit]
-    have hgp : (g p.1 : OnePoint ℝ) = (χ gX : OnePoint ℝ) := by
-      have := congrArg (fun k : C(StoneCech X, OnePoint ℝ) ↦ k p.1) heq_ext
+    have hgp : (g p.val : OnePoint ℝ) = (χ gX : OnePoint ℝ) := by
+      have := congrArg (fun k : C(StoneCech X, OnePoint ℝ) ↦ k p.val) heq_ext
       exact this.symm.trans hval_gX.symm
-    have hgp_real : g p.1 = χ gX := OnePoint.coe_injective hgp
+    have hgp_real : g p.val = χ gX := OnePoint.coe_injective hgp
     intro h0
     rw [← hgp_real, h0, zero_mul] at hprod_eval
     exact zero_ne_one hprod_eval
@@ -1005,7 +969,7 @@ theorem existsUnique_point_of_ringHom_of_isRealcompact {X : Type u} [Topological
         upsilonA (⊤ : Subring C(X, ℝ))) = p := by
       apply hp_uniq
       intro f
-      simpa [χ', eTop] using hy f.1
+      simpa [χ', eTop] using hy f.val
     have hsc : stoneCechUnit y = stoneCechUnit x :=
       (congrArg Subtype.val hq_eq).trans hx.symm
     exact isEmbedding_stoneCechUnit.injective hsc
@@ -1023,7 +987,7 @@ theorem continuous_of_eval_ringHom {X : Type u} {Y : Type v}
   intro U hUo hτyU
   obtain ⟨u, huc, hux, huUc⟩ :=
     CompletelyRegularSpace.completely_regular_isOpen (τ y) U hUo hτyU
-  let f : C(X, ℝ) := ⟨fun x ↦ (u x : ℝ), continuous_subtype_val.comp huc⟩
+  let f : C(X, ℝ) := ⟨fun x ↦ (u x : ℝ), continuous_subtypeVal.comp huc⟩
   have hmem : y ∈ {z : Y | e f z < 1 / 2} := by
     change e f y < 1 / 2
     rw [hτ y f]

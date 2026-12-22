@@ -78,6 +78,12 @@ chaining, proved unconditionally under standard Lean axioms:
   `ProbabilityTheory.isEmpiricalEpsApprox_closedLeftHalfRays_iff_ratClosedLeftHalfRays`,
   `ProbabilityTheory.isEpsDeltaApprox_closedLeftHalfRays`,
   `ProbabilityTheory.exists_counterexample_vc_sample_complexity_zero`
+
+## References
+
+* Hamid Beigy, Mohammad Mahini, Salman Qadami, Morteza Saghafian, *Approximating Simplet
+  Frequency Distribution for Simplicial Complexes*, arXiv:2402.16777 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -454,7 +460,7 @@ private lemma two_mul_haussler_le_exp {d k : ℕ} (hd : 1 ≤ d) (hk : 1 ≤ k) 
       _ = Real.exp 2 := by rw [← Real.exp_add, one_add_one_eq_two]
   have h4k_le : (4 : ℝ) ^ k ≤ Real.exp (2 * (k : ℝ)) := by
     calc (4 : ℝ) ^ k ≤ (Real.exp 2) ^ k := pow_le_pow_left₀ (by norm_num) h4_le_exp2 k
-      _ = Real.exp ((k : ℝ) * 2) := (Real.exp_nat_mul 2 k).symm
+      _ = Real.exp ((k : ℝ) * 2) := (exp_natCast_mul k 2).symm
       _ = Real.exp (2 * (k : ℝ)) := by ring_nf
   have hbase_le : 2 * Real.exp 1 * (4 : ℝ) ^ k ≤ Real.exp (4 * (k : ℝ)) := by
     calc 2 * Real.exp 1 * (4 : ℝ) ^ k
@@ -466,7 +472,7 @@ private lemma two_mul_haussler_le_exp {d k : ℕ} (hd : 1 ≤ d) (hk : 1 ≤ k) 
         ≤ (Real.exp (4 * (k : ℝ))) ^ (d + 1) :=
           pow_le_pow_left₀ (by positivity) hbase_le (d + 1)
       _ = Real.exp (((d + 1 : ℕ) : ℝ) * (4 * (k : ℝ))) :=
-          (Real.exp_nat_mul (4 * (k : ℝ)) (d + 1)).symm
+          (exp_natCast_mul (d + 1) (4 * (k : ℝ))).symm
       _ ≤ Real.exp (8 * (d : ℝ) * (k : ℝ)) :=
           Real.exp_le_exp.mpr (by push_cast; nlinarith)
   have hd2_le : ((d + 1 : ℕ) : ℝ) + 1 ≤ Real.exp ((d : ℝ) + 1) :=

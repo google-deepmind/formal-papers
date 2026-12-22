@@ -72,6 +72,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   `doi:10.1007/b98885`.
 * Endre Süli and David F. Mayers, *An Introduction to Numerical Analysis*, Cambridge University
   Press, 2003, `doi:10.1017/cbo9780511801181`.
+* Samala Rathan, Biswarup Biswas, *Arc length based WENO scheme for Hamilton-Jacobi Equations*,
+  arXiv:1909.13263 (2019) (source licensed under CC BY 4.0).
 
 ## Tags
 

@@ -35,6 +35,11 @@ on $\mathrm{Sym}(3)$ and $(\mathbb{Z}/3\mathbb{Z}) \wr C_3$.
 - `Subgroup.baerSuzuki_positive_witness_perm_fin_three`,
   `Subgroup.baerSuzuki_negative_witness_perm_fin_three`, `Subgroup.zenkov_witness_perm_fin_three`,
   `Subgroup.wreathVanishingZero_odd_order_sharpness_witness`: `[Nontrivial]` witnesses.
+
+## References
+
+* Francesca Lisi, Luca Sabatini, *Sylow subgroups for distinct primes and intersection of
+  nilpotent subgroups*, arXiv:2505.21222 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -143,7 +148,7 @@ private lemma map_closure_pair {G H : Type*} [Group G] [Group H] (f : G →* H) 
 
 private lemma isPGroup_of_map_subtype {G : Type*} [Group G] {H : Subgroup G} {S : Subgroup H}
     {p : ℕ} (h : IsPGroup p ↥(S.map H.subtype)) : IsPGroup p S := fun y ↦
-  let ⟨k, hk⟩ := h ⟨(y : H), Subgroup.mem_map_of_mem H.subtype y.2⟩
+  let ⟨k, hk⟩ := h ⟨(y : H), Subgroup.mem_map_of_mem H.subtype y.property⟩
   ⟨k, Subtype.ext (Subtype.ext (by simpa using congrArg Subtype.val hk))⟩
 
 private lemma isNilpotent_of_le {G : Type*} [Group G] {A B : Subgroup G}
@@ -174,12 +179,13 @@ private lemma exists_mem_normalizer_not_mem_of_maximal {G : Type*} [Group G] [Fi
     hIlt.ne (by rw [← hmap E hED, htop, Subgroup.map_top, Subgroup.range_subtype])
   obtain ⟨z', hz'D', hz'norm, hz'notI'⟩ :=
     Subgroup.exists_mem_normalizer_not_mem_of_isNilpotent hD'gen
-      (fun q d hd ↦ hDconj q.1 q.2 d.1 hd) (fun _ h ↦ hED h) hE'lt
+      (fun q d hd ↦ hDconj q.val q.property d.val hd) (fun _ h ↦ hED h) hE'lt
   rw [hE'eq] at hz'norm hz'notI'
-  refine ⟨z'.1, hz'D', Subgroup.mem_normalizer_iff.mpr fun h ↦ ⟨fun hh ↦ ?_, fun hh ↦ ?_⟩, hz'notI'⟩
+  refine ⟨z'.val, hz'D', Subgroup.mem_normalizer_iff.mpr fun h ↦ ⟨fun hh ↦ ?_, fun hh ↦ ?_⟩,
+      hz'notI'⟩
   · exact (Subgroup.mem_normalizer_iff.mp hz'norm ⟨h, hIlt.le hh⟩).mp hh
-  · have hQ : h ∈ Q := (by group : z'.1⁻¹ * (z'.1 * h * z'.1⁻¹) * z'.1 = h) ▸
-      Q.mul_mem (Q.mul_mem (Q.inv_mem z'.2) (hIlt.le hh)) z'.2
+  · have hQ : h ∈ Q := (by group : z'.val⁻¹ * (z'.val * h * z'.val⁻¹) * z'.val = h) ▸
+      Q.mul_mem (Q.mul_mem (Q.inv_mem z'.property) (hIlt.le hh)) z'.property
     exact (Subgroup.mem_normalizer_iff.mp hz'norm ⟨h, hQ⟩).mpr hh
 
 private lemma baerSuzuki_contra_of_pCore_eq_bot {G : Type*} [Group G] [Finite G]
@@ -234,8 +240,8 @@ private lemma baerSuzuki_contra_of_pCore_eq_bot {G : Type*} [Group G] [Finite G]
   let E := D₁ ∩ D₂; let I := Subgroup.closure (E : Set G); let H := Subgroup.normalizer (I : Set G)
   have hM_ne : ∀ D ∈ M, D.Nonempty := fun D hDM ↦ by
     by_contra hemp; rw [Finset.not_nonempty_iff_eq_empty] at hemp
-    exact Finset.singleton_ne_empty x (((Finset.mem_filter.mp hDM).2.2 {x} (hP_sing x hxC)
-      (hemp ▸ Finset.empty_subset _)).trans hemp)
+    exact (Finset.singleton_nonempty x).ne_empty (((Finset.mem_filter.mp hDM).2.2 {x}
+      (hP_sing x hxC) (hemp ▸ Finset.empty_subset _)).trans hemp)
   have hE_ne : E.Nonempty := by
     obtain ⟨y, hy₁⟩ := hM_ne D₁ hD₁M; obtain ⟨z, hz₂⟩ := hM_ne D₂ hD₂M
     have hyC : y ∈ C := (Finset.mem_filter.mp hD₁M).2.1.1 hy₁
@@ -338,7 +344,7 @@ private lemma mem_pCore_of_forall_conj_isPGroup_aux {p : ℕ} [Fact p.Prime] :
         exact Subgroup.mem_map_of_mem H.subtype
           (ih _ (hn ▸ natCard_subgroup_lt_of_lt_top hH) H rfl ⟨w, hwH⟩ fun h ↦
             isPGroup_of_map_subtype <| by
-              rw [map_closure_pair]; exact hCpair w hwC _ (hCconj h.1 w hwC))
+              rw [map_closure_pair]; exact hCpair w hwC _ (hCconj h.val w hwC))
       have hCtop : Subgroup.closure C = ⊤ := by
         by_contra hne
         have : (Subgroup.closure C).Normal := ⟨fun y hy g ↦ by
@@ -473,7 +479,8 @@ private lemma isMulCommutative_conj_smul {G : Type*} [Group G] (g : G) (A : Subg
 private lemma isMulCommutative_subgroupOf {G : Type*} [Group G] (K A : Subgroup G)
     [IsMulCommutative A] : IsMulCommutative ↥(A.subgroupOf K) :=
   ⟨⟨fun a b ↦ Subtype.ext (Subtype.ext
-    (by simpa using congrArg Subtype.val (mul_comm' (⟨a.1.1, a.2⟩ : A) ⟨b.1.1, b.2⟩)))⟩⟩
+    (by simpa using congrArg Subtype.val (mul_comm'
+        (⟨a.val.val, a.property⟩ : A) ⟨b.val.val, b.property⟩)))⟩⟩
 
 private lemma le_centralizer_inf_of_isMulCommutative {G : Type*} [Group G]
     {A B : Subgroup G} [IsMulCommutative A] :
@@ -635,10 +642,11 @@ instance Subgroup.instIsMulCommutativeWreathVanishingZero {H₀ : Type*} [Group 
     [IsMulCommutative H₀] (n : ℕ) :
     IsMulCommutative (Subgroup.wreathVanishingZero H₀ n) := ⟨⟨fun a b ↦
   Subtype.ext (SemidirectProduct.ext (funext fun i ↦ by
-    change (a.1 * b.1).left i = (b.1 * a.1).left i
+    change (a.val * b.val).left i = (b.val * a.val).left i
     rw [TauCeti.PermutationWreathProduct.mul_left, TauCeti.PermutationWreathProduct.mul_left,
-      a.2.1, b.2.1, inv_one, one_smul]
-    exact mul_comm' _ _) (by change (a.1 * b.1).right = (b.1 * a.1).right; simp [a.2.1, b.2.1]))⟩⟩
+      a.property.1, b.property.1, inv_one, one_smul]
+    exact mul_comm' _ _) (by change (a.val * b.val).right =
+        (b.val * a.val).right; simp [a.property.1, b.property.1]))⟩⟩
 
 /-- Conjugating `Subgroup.wreathVanishingZero H₀ n` by $g \in H_0 \wr C_n$ shifts the vanishing
 coordinate from $0$ to $g.\mathrm{right} \cdot 0$. -/
@@ -714,7 +722,7 @@ theorem Subgroup.natCard_iInf_conj_wreathVanishingZero_ge {H₀ : Type*} [Group 
           Finset.mem_image.mpr ⟨j, Finset.mem_univ j, rfl⟩
         simp [hmem]⟩⟩
   have hι_inj : Function.Injective ι := fun f₁ f₂ hf ↦ funext fun ⟨i, hi⟩ ↦ by
-    simpa [ι, hi] using congrArg (fun w : K ↦ w.1.left i) hf
+    simpa [ι, hi] using congrArg (fun w : K ↦ w.val.left i) hf
   have hcard_compl : Nat.card {i : ZMod n // i ∉ S} = n - S.card := by
     rw [Nat.card_eq_fintype_card, Fintype.card_subtype_compl, ZMod.card n, Fintype.card_coe]
   have : Finite G := Nat.finite_of_card_ne_zero <| by

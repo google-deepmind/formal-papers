@@ -729,7 +729,7 @@ theorem eq_generateFrom_kirchSubbase :
         mk_mem_arithProg x.val b⟩
       have heq : arithProg x.val b =
           ⋂ p : (b : ℕ).primeFactors,
-            arithProg x.val ⟨p.1, (Nat.prime_of_mem_primeFactors p.2).pos⟩ := by
+            arithProg x.val ⟨p.val, (Nat.prime_of_mem_primeFactors p.property).pos⟩ := by
         ext y
         simp only [mem_arithProg_iff, mem_iInter, Subtype.forall]
         rw [PNat.arithProg_eq_biInter_primeFactors_of_squarefree hb1 hsq]

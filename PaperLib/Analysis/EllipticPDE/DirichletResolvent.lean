@@ -23,7 +23,13 @@ import TauCeti.Analysis.Sobolev.Trace.OddReflection
 import TauCeti.Analysis.Sobolev.W1p.ChangeOfVariables
 import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables
 import TauCeti.Analysis.Sobolev.Wkp.Laplacian
-import TauCeti.Analysis.Sobolev.Wkp.LineDeriv
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Assembly
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Classical
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Contraction
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Examples
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Iterated
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Seminorm
 import TauCeti.Analysis.Sobolev.Wkp.Restriction
 import TauCeti.Analysis.Sobolev.WeakDeriv.Symmetry
 import TauCeti.Analysis.Sobolev.WeakDeriv.TemperedDistribution
@@ -105,9 +111,8 @@ private lemma wkp_value_neg (k : ℕ) (u : Wkp mu Omega p k) :
 
 omit [FiniteDimensional ℝ E] in
 private lemma w1p_value_neg (u : W1p mu Omega p) :
-    W1p.value (-u) = -W1p.value u := by
-  rw [← W1p.valueL_apply, ← W1p.valueL_apply]
-  exact map_neg _ u
+    W1p.value (-u) = -W1p.value u :=
+  map_neg W1p.value u
 
 end ZeroTrace
 
@@ -508,8 +513,8 @@ private lemma compLp_cle_exists {p : ℝ≥0∞} [Fact (1 ≤ p)] {U W : Opens E
       fun x _ ↦ by rw [e.fderiv]
   have hC' : (ENNReal.ofReal |(e : E →L[ℝ] E).det|)⁻¹ ≠ ⊤ :=
     ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 habs).ne'
-  exact ⟨Lp.compOfMapLeSmul ℝ e.continuous.measurable hC' hmap f,
-    Lp.coeFn_compOfMapLeSmul (𝕜 := ℝ) e.continuous.measurable hC' hmap f⟩
+  exact ⟨Lp.compOfMapLeSmul ℝ e.continuous.aemeasurable hC' hmap f,
+    Lp.coeFn_compOfMapLeSmul (𝕜 := ℝ) e.continuous.aemeasurable hC' hmap f⟩
 
 private lemma qmp_cle_top (e : E ≃L[ℝ] E) :
     QuasiMeasurePreserving e (volume : Measure E) (volume : Measure E) :=
@@ -589,7 +594,7 @@ private lemma wholeSpaceConstOp_eq_laplacian_of_subsingleton [Subsingleton E]
   have hD0 : Wkp.iteratedGradient 1 u x = 0 := Subsingleton.elim _ _
   rw [h1, h2, hD0, ContinuousLinearMap.comp_zero]
 
-private lemma wholeSpaceConstOp_injective {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp_top : p ≠ ⊤)
+private lemma wholeSpaceConstOp_injective {p : ℝ≥0∞} [Fact (1 ≤ p)]
     {A : E →L[ℝ] E} {lam : ℝ} (hlam : 0 < lam)
     (hA : ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A ξ, ξ⟫_ℝ) :
     Function.Injective (wholeSpaceConstOp (E := E) (p := p) A) := by
@@ -600,7 +605,7 @@ private lemma wholeSpaceConstOp_injective {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp_
     intro u₁ u₂ hu
     have hsub : wholeSpaceConstOp A (u₁ - u₂) = 0 := by rw [map_sub, hu, sub_self]
     obtain ⟨v, hv_val, hv_hess, -⟩ :=
-      Wkp.exists_value_ae_eq_comp_continuousLinearEquiv (mu := volume) hp_top e
+      Wkp.exists_value_ae_eq_comp_continuousLinearEquiv (mu := volume) e
         (by simp : ((⊤ : Opens E) : Set E) = e ⁻¹' ((⊤ : Opens E) : Set E)) (u₁ - u₂)
     have hv_val' := ae_volume_of_restrict_top hv_val
     have hv_hess' := ae_volume_of_restrict_top hv_hess
@@ -654,7 +659,7 @@ private lemma wholeSpaceConstOp_surjective_via_cle {p : ℝ≥0∞} [Fact (1 ≤
     (by simp : ((⊤ : Opens E) : Set E) = e ⁻¹' ((⊤ : Opens E) : Set E)) f
   set v := (wholeSpaceLaplacianResolvent hp hp_top).symm f_e
   obtain ⟨u, hu_val, hu_hess, -⟩ :=
-    Wkp.exists_value_ae_eq_comp_continuousLinearEquiv (mu := volume) hp_top e.symm
+    Wkp.exists_value_ae_eq_comp_continuousLinearEquiv (mu := volume) e.symm
       (by simp : ((⊤ : Opens E) : Set E) = e.symm ⁻¹' ((⊤ : Opens E) : Set E)) v
   have hf_e' := ae_volume_of_restrict_top hf_e
   have hu_val' := ae_volume_of_restrict_top hu_val
@@ -682,7 +687,7 @@ def wholeSpaceConstResolvent {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p) (hp_
     Wkp (volume : Measure E) ⊤ p 2 ≃L[ℝ]
       Lp ℝ p ((volume : Measure E).restrict ((⊤ : Opens E) : Set E)) :=
   ContinuousLinearEquiv.ofBijective (wholeSpaceConstOp (E := E) (p := p) A)
-    (LinearMap.ker_eq_bot.2 (wholeSpaceConstOp_injective hp_top hlam hA))
+    (LinearMap.ker_eq_bot.2 (wholeSpaceConstOp_injective hlam hA))
     (LinearMap.range_eq_top.2 fun f ↦ by
       rcases subsingleton_or_nontrivial E with hE | hE
       · refine ⟨(wholeSpaceLaplacianResolvent hp hp_top).symm f, ?_⟩
@@ -714,7 +719,7 @@ theorem wholeSpaceConstResolvent_symm_ae_eq {p s : ℝ≥0∞} [Fact (1 ≤ p)] 
         (g : Lp ℝ r ((volume : Measure E).restrict ((⊤ : Opens E) : Set E))),
         (wholeSpaceConstResolvent hr hr_top hlam hA).symm g =
           (wholeSpaceLaplacianResolvent hr hr_top).symm g := fun {r} _ hr hr_top g ↦ by
-      apply wholeSpaceConstOp_injective hr_top hlam hA
+      apply wholeSpaceConstOp_injective hlam hA
       have h1 : wholeSpaceConstOp A ((wholeSpaceConstResolvent hr hr_top hlam hA).symm g) = g :=
         (wholeSpaceConstResolvent hr hr_top hlam hA).apply_symm_apply g
       have h2 : wholeSpaceConstOp A ((wholeSpaceLaplacianResolvent hr hr_top).symm g) = g := by
@@ -860,19 +865,19 @@ theorem halfSpaceLaplacianOp_apply_ae {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (u : ZeroTraceW2p (volume : Measure (WithLp 2 (ℝ × E))) (normalHalfSpace (E := E) 0) p) :
     (halfSpaceLaplacianOp u : WithLp 2 (ℝ × E) → ℝ)
       =ᵐ[volume.restrict (normalHalfSpace (E := E) 0 : Set (WithLp 2 (ℝ × E)))]
-      fun x ↦ Wkp.value 2 u.1 x -
+      fun x ↦ Wkp.value 2 u.val x -
         ((2 * π) ^ 2)⁻¹ *
-          traceCLM ℝ (WithLp 2 (ℝ × E)) (Wkp.iteratedGradient 1 u.1 x) := by
-  have h1 := Lp.coeFn_sub (Wkp.valueL 2 u.1)
+          traceCLM ℝ (WithLp 2 (ℝ × E)) (Wkp.iteratedGradient 1 u.val x) := by
+  have h1 := Lp.coeFn_sub (Wkp.valueL 2 u.val)
     ((((2 * π) ^ 2)⁻¹ : ℝ) •
-      ((traceCLM ℝ (WithLp 2 (ℝ × E))).compLpL p _ (Wkp.iteratedGradientL 1 u.1)))
+      ((traceCLM ℝ (WithLp 2 (ℝ × E))).compLpL p _ (Wkp.iteratedGradientL 1 u.val)))
   have h2 := Lp.coeFn_smul (((2 * π) ^ 2)⁻¹ : ℝ)
-    ((traceCLM ℝ (WithLp 2 (ℝ × E))).compLpL p _ (Wkp.iteratedGradientL 1 u.1))
+    ((traceCLM ℝ (WithLp 2 (ℝ × E))).compLpL p _ (Wkp.iteratedGradientL 1 u.val))
   have h3 := (traceCLM ℝ (WithLp 2 (ℝ × E))).coeFn_compLpL (p := p)
-    (Wkp.iteratedGradient 1 u.1)
+    (Wkp.iteratedGradient 1 u.val)
   filter_upwards [h1, h2, h3] with x hx1 hx2 hx3
-  change (Wkp.valueL 2 u.1 - (((2 * π) ^ 2)⁻¹ : ℝ) •
-    ((traceCLM ℝ (WithLp 2 (ℝ × E))).compLpL p _ (Wkp.iteratedGradientL 1 u.1))) x = _
+  change (Wkp.valueL 2 u.val - (((2 * π) ^ 2)⁻¹ : ℝ) •
+    ((traceCLM ℝ (WithLp 2 (ℝ × E))).compLpL p _ (Wkp.iteratedGradientL 1 u.val))) x = _
   rw [hx1, Pi.sub_apply, hx2, Pi.smul_apply, smul_eq_mul, Wkp.valueL_apply,
     Wkp.iteratedGradientL_apply, hx3]
 
@@ -907,20 +912,20 @@ private lemma halfSpaceLaplacianOp_injective {p : ℝ≥0∞} [Fact (1 ≤ p)] :
   have hsub : halfSpaceLaplacianOp (u₁ - u₂) = 0 := by rw [map_sub, hu, sub_self]
   set u := (u₁ - u₂ : ZeroTraceW2p volume (normalHalfSpace (E := E) 0) p)
   obtain ⟨w, hw_val, hw_hess⟩ :=
-    Wkp.exists_value_ae_eq_sub_comp_normalReflection u.1 (mem_zeroTraceW2pSubmodule.1 u.2)
+    Wkp.exists_value_ae_eq_sub_comp_normalReflection u.val (mem_zeroTraceW2pSubmodule.1 u.property)
   set H : Set (WithLp 2 (ℝ × E)) :=
     (normalHalfSpace (E := E) 0 : Set (WithLp 2 (ℝ × E)))
   have hH : MeasurableSet H := (normalHalfSpace (E := E) 0).isOpen.measurableSet
   have hzero :
       (halfSpaceLaplacianOp u : WithLp 2 (ℝ × E) → ℝ) =ᵐ[volume.restrict H] 0 := by
     rw [hsub]; exact Lp.coeFn_zero ℝ p _
-  have hEqH : (fun x ↦ Wkp.value 2 u.1 x - ((2 * π) ^ 2)⁻¹ *
-      traceCLM ℝ (WithLp 2 (ℝ × E)) (Wkp.iteratedGradient 1 u.1 x))
+  have hEqH : (fun x ↦ Wkp.value 2 u.val x - ((2 * π) ^ 2)⁻¹ *
+      traceCLM ℝ (WithLp 2 (ℝ × E)) (Wkp.iteratedGradient 1 u.val x))
       =ᵐ[volume.restrict H] 0 :=
     (halfSpaceLaplacianOp_apply_ae u).symm.trans hzero
   have hInd : H.indicator
-      (fun x ↦ Wkp.value 2 u.1 x - ((2 * π) ^ 2)⁻¹ *
-        traceCLM ℝ (WithLp 2 (ℝ × E)) (Wkp.iteratedGradient 1 u.1 x)) =ᵐ[volume] 0 := by
+      (fun x ↦ Wkp.value 2 u.val x - ((2 * π) ^ 2)⁻¹ *
+        traceCLM ℝ (WithLp 2 (ℝ × E)) (Wkp.iteratedGradient 1 u.val x)) =ᵐ[volume] 0 := by
     simpa [indicator_zero] using (ae_eq_restrict_iff_indicator_ae_eq hH).1 hEqH
   have hmp : MeasurePreserving (normalReflection E 0) volume volume :=
     measurePreserving_normalReflection 0
@@ -933,32 +938,32 @@ private lemma halfSpaceLaplacianOp_injective {p : ℝ≥0∞} [Fact (1 ≤ p)] :
     filter_upwards [wholeSpaceLaplacianOp_apply_ae w, hw_val, hw_hess, hInd,
       hmp.quasiMeasurePreserving.ae hInd, hLp0] with x h1 h2 h3 h4 h5 h6
     have hR := (normalLinearReflection E).toContinuousLinearEquiv.traceCLM_comp_comp_symm
-      (H.indicator (Wkp.iteratedGradient 1 u.1) (normalReflection E 0 x))
+      (H.indicator (Wkp.iteratedGradient 1 u.val) (normalReflection E 0 x))
     rw [← LinearIsometryEquiv.toContinuousLinearEquiv_symm, normalLinearReflection_symm] at hR
     have htr_ind : ∀ y, traceCLM ℝ (WithLp 2 (ℝ × E))
-        (H.indicator (Wkp.iteratedGradient 1 u.1) y) =
+        (H.indicator (Wkp.iteratedGradient 1 u.val) y) =
         H.indicator
-          (fun z ↦ traceCLM ℝ (WithLp 2 (ℝ × E)) (Wkp.iteratedGradient 1 u.1 z)) y :=
+          (fun z ↦ traceCLM ℝ (WithLp 2 (ℝ × E)) (Wkp.iteratedGradient 1 u.val z)) y :=
       fun y ↦ by
         by_cases hy : y ∈ H <;> simp [hy]
     rw [h1, h2, h3, map_sub, hR, htr_ind, htr_ind]
-    have hcomb : ∀ y, H.indicator (Wkp.value 2 u.1) y -
+    have hcomb : ∀ y, H.indicator (Wkp.value 2 u.val) y -
         ((2 * π) ^ 2)⁻¹ * H.indicator
-          (fun z ↦ traceCLM ℝ (WithLp 2 (ℝ × E)) (Wkp.iteratedGradient 1 u.1 z)) y =
-        H.indicator (fun z ↦ Wkp.value 2 u.1 z - ((2 * π) ^ 2)⁻¹ *
-          traceCLM ℝ (WithLp 2 (ℝ × E)) (Wkp.iteratedGradient 1 u.1 z)) y := fun y ↦ by
+          (fun z ↦ traceCLM ℝ (WithLp 2 (ℝ × E)) (Wkp.iteratedGradient 1 u.val z)) y =
+        H.indicator (fun z ↦ Wkp.value 2 u.val z - ((2 * π) ^ 2)⁻¹ *
+          traceCLM ℝ (WithLp 2 (ℝ × E)) (Wkp.iteratedGradient 1 u.val z)) y := fun y ↦ by
       by_cases hy : y ∈ H <;> simp [hy]
-    calc _ = (H.indicator (Wkp.value 2 u.1) x -
+    calc _ = (H.indicator (Wkp.value 2 u.val) x -
             ((2 * π) ^ 2)⁻¹ * H.indicator
-              (fun z ↦ traceCLM ℝ (WithLp 2 (ℝ × E)) (Wkp.iteratedGradient 1 u.1 z)) x) -
-          (H.indicator (Wkp.value 2 u.1) (normalReflection E 0 x) -
+              (fun z ↦ traceCLM ℝ (WithLp 2 (ℝ × E)) (Wkp.iteratedGradient 1 u.val z)) x) -
+          (H.indicator (Wkp.value 2 u.val) (normalReflection E 0 x) -
             ((2 * π) ^ 2)⁻¹ * H.indicator
-              (fun z ↦ traceCLM ℝ (WithLp 2 (ℝ × E)) (Wkp.iteratedGradient 1 u.1 z))
+              (fun z ↦ traceCLM ℝ (WithLp 2 (ℝ × E)) (Wkp.iteratedGradient 1 u.val z))
               (normalReflection E 0 x)) := by ring
       _ = 0 := by rw [hcomb, hcomb, h4, h5]; simp
       _ = (0 : Lp ℝ p μT) x := h6.symm
   have hw_eq0 : w = 0 := wholeSpaceLaplacianOp_injective (hw0.trans (map_zero _).symm)
-  have hu_val0 : Wkp.value 2 u.1 = 0 := by
+  have hu_val0 : Wkp.value 2 u.val = 0 := by
     refine Lp.ext ?_
     have hw_ae0 : (Wkp.value 2 w : WithLp 2 (ℝ × E) → ℝ) =ᵐ[volume] 0 := by
       rw [hw_eq0, wkp_value_zero 2]; exact hLp0
@@ -983,7 +988,7 @@ private lemma halfSpaceLaplacianOp_surjective_odd {p : ℝ≥0∞} [Fact (1 ≤ 
         (normalHalfSpace (E := E) 0 : Set (WithLp 2 (ℝ × E))).indicator f x -
           (normalHalfSpace (E := E) 0 : Set (WithLp 2 (ℝ × E))).indicator f
             (normalLinearReflection E x)) ∧
-      u.1 =
+      u.val =
         Wkp.restrictL (le_top : normalHalfSpace (E := E) 0 ≤ ⊤) 2
           ((wholeSpaceLaplacianResolvent hp hp_top).symm f_odd) ∧
       halfSpaceLaplacianOp u = f := by
@@ -994,7 +999,7 @@ private lemma halfSpaceLaplacianOp_surjective_odd {p : ℝ≥0∞} [Fact (1 ≤ 
   let R : WithLp 2 (ℝ × E) ≃L[ℝ] WithLp 2 (ℝ × E) :=
     (normalLinearReflection E).toContinuousLinearEquiv
   obtain ⟨wR, hwR_val, hwR_hess, -⟩ :=
-    Wkp.exists_value_ae_eq_comp_continuousLinearEquiv (mu := volume) hp_top R
+    Wkp.exists_value_ae_eq_comp_continuousLinearEquiv (mu := volume) R
       (by simp : ((⊤ : Opens (WithLp 2 (ℝ × E))) : Set _) =
         R ⁻¹' ((⊤ : Opens (WithLp 2 (ℝ × E))) : Set _)) w
   have hwR_val' := ae_volume_of_restrict_top hwR_val
@@ -1098,10 +1103,10 @@ theorem halfSpaceLaplacianResolvent_symm_ae_eq {p s : ℝ≥0∞} [Fact (1 ≤ p
     (hf : (f₁ : WithLp 2 (ℝ × E) → ℝ)
       =ᵐ[volume.restrict (normalHalfSpace (E := E) 0 : Set (WithLp 2 (ℝ × E)))]
       (f₂ : WithLp 2 (ℝ × E) → ℝ)) :
-    (Wkp.value 2 ((halfSpaceLaplacianResolvent hp hp_top).symm f₁).1 :
+    (Wkp.value 2 ((halfSpaceLaplacianResolvent hp hp_top).symm f₁).val :
         WithLp 2 (ℝ × E) → ℝ)
       =ᵐ[volume.restrict (normalHalfSpace (E := E) 0 : Set (WithLp 2 (ℝ × E)))]
-      (Wkp.value 2 ((halfSpaceLaplacianResolvent hs hs_top).symm f₂).1 :
+      (Wkp.value 2 ((halfSpaceLaplacianResolvent hs hs_top).symm f₂).val :
         WithLp 2 (ℝ × E) → ℝ) := by
   obtain ⟨f₁_odd, u₁, hf₁_odd, hu₁_eq, hAu₁⟩ :=
     halfSpaceLaplacianOp_surjective_odd hp hp_top f₁
@@ -1159,19 +1164,19 @@ theorem halfSpaceConstOp_apply_ae {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (u : ZeroTraceW2p (volume : Measure (WithLp 2 (ℝ × E))) (normalHalfSpace (E := E) 0) p) :
     (halfSpaceConstOp A u : WithLp 2 (ℝ × E) → ℝ)
       =ᵐ[volume.restrict (normalHalfSpace (E := E) 0 : Set (WithLp 2 (ℝ × E)))]
-      fun x ↦ Wkp.value 2 u.1 x -
+      fun x ↦ Wkp.value 2 u.val x -
         ((2 * π) ^ 2)⁻¹ *
-          traceCLM ℝ (WithLp 2 (ℝ × E)) (A ∘L Wkp.iteratedGradient 1 u.1 x) := by
+          traceCLM ℝ (WithLp 2 (ℝ × E)) (A ∘L Wkp.iteratedGradient 1 u.val x) := by
   set T : (WithLp 2 (ℝ × E) →L[ℝ] WithLp 2 (ℝ × E)) →L[ℝ] ℝ :=
     (traceCLM ℝ (WithLp 2 (ℝ × E))).comp (ContinuousLinearMap.compL ℝ _ _ _ A)
-  have h1 := Lp.coeFn_sub (Wkp.valueL 2 u.1)
-    ((((2 * π) ^ 2)⁻¹ : ℝ) • (T.compLpL p _ (Wkp.iteratedGradientL 1 u.1)))
+  have h1 := Lp.coeFn_sub (Wkp.valueL 2 u.val)
+    ((((2 * π) ^ 2)⁻¹ : ℝ) • (T.compLpL p _ (Wkp.iteratedGradientL 1 u.val)))
   have h2 := Lp.coeFn_smul (((2 * π) ^ 2)⁻¹ : ℝ)
-    (T.compLpL p _ (Wkp.iteratedGradientL 1 u.1))
-  have h3 := T.coeFn_compLpL (p := p) (Wkp.iteratedGradient 1 u.1)
+    (T.compLpL p _ (Wkp.iteratedGradientL 1 u.val))
+  have h3 := T.coeFn_compLpL (p := p) (Wkp.iteratedGradient 1 u.val)
   filter_upwards [h1, h2, h3] with x hx1 hx2 hx3
-  change (Wkp.valueL 2 u.1 -
-    (((2 * π) ^ 2)⁻¹ : ℝ) • (T.compLpL p _ (Wkp.iteratedGradientL 1 u.1))) x = _
+  change (Wkp.valueL 2 u.val -
+    (((2 * π) ^ 2)⁻¹ : ℝ) • (T.compLpL p _ (Wkp.iteratedGradientL 1 u.val))) x = _
   rw [hx1, Pi.sub_apply, hx2, Pi.smul_apply, smul_eq_mul, Wkp.valueL_apply,
     Wkp.iteratedGradientL_apply, hx3]
   rfl
@@ -1232,7 +1237,7 @@ private lemma exists_cle_preserving_normalHalfSpace_zero
     simpa [mem_preimage] using this.symm
   exact ⟨e, hee, hH, hH_symm⟩
 
-private lemma halfSpaceConstOp_injective {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp_top : p ≠ ⊤)
+private lemma halfSpaceConstOp_injective {p : ℝ≥0∞} [Fact (1 ≤ p)]
     {A : WithLp 2 (ℝ × E) →L[ℝ] WithLp 2 (ℝ × E)} {lam : ℝ} (hlam : 0 < lam)
     (hA : ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A ξ, ξ⟫_ℝ) :
     Function.Injective (halfSpaceConstOp (E := E) (p := p) A) := by
@@ -1241,9 +1246,9 @@ private lemma halfSpaceConstOp_injective {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp_t
   have hsub : halfSpaceConstOp A (u₁ - u₂) = 0 := by rw [map_sub, hu, sub_self]
   set u := (u₁ - u₂ : ZeroTraceW2p volume (normalHalfSpace (E := E) 0) p)
   obtain ⟨v, hv_val, hv_hess, hv0⟩ :=
-    Wkp.exists_value_ae_eq_comp_continuousLinearEquiv (mu := volume) hp_top e hH u.1
+    Wkp.exists_value_ae_eq_comp_continuousLinearEquiv (mu := volume) e hH u.val
   set vZ : ZeroTraceW2p volume (normalHalfSpace (E := E) 0) p :=
-    ⟨v, mem_zeroTraceW2pSubmodule.2 (hv0 (mem_zeroTraceW2pSubmodule.1 u.2))⟩
+    ⟨v, mem_zeroTraceW2pSubmodule.2 (hv0 (mem_zeroTraceW2pSubmodule.1 u.property))⟩
   have hqmp := qmp_cle_restrict e hH
   have hqmp_inv := qmp_cle_restrict e.symm hH_symm
   set H : Set (WithLp 2 (ℝ × E)) := (normalHalfSpace (E := E) 0 : Set (WithLp 2 (ℝ × E)))
@@ -1254,7 +1259,7 @@ private lemma halfSpaceConstOp_injective {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp_t
       rw [hsub]; exact Lp.coeFn_zero ℝ p _
     filter_upwards [halfSpaceLaplacianOp_apply_ae vZ, hv_val, hv_hess,
       hqmp.ae (halfSpaceConstOp_apply_ae A u), hqmp.ae hzero,
-      hqmp.ae (Wkp.adjoint_iteratedGradient_one_ae_eq u.1),
+      hqmp.ae (Wkp.adjoint_iteratedGradient_one_ae_eq u.val),
       Lp.coeFn_zero ℝ p (volume.restrict H)]
       with x h1 h2 h3 h4 h5 h6 h7
     rw [h1, h2, h3, ContinuousLinearMap.traceCLM_comp_comm, ContinuousLinearMap.comp_assoc, hee,
@@ -1262,7 +1267,7 @@ private lemma halfSpaceConstOp_injective {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp_t
       Pi.zero_apply]
     exact h7.symm
   have hv_eq0 : vZ = 0 := halfSpaceLaplacianOp_injective (hLv.trans (map_zero _).symm)
-  have hu_val0 : Wkp.value 2 u.1 = 0 := by
+  have hu_val0 : Wkp.value 2 u.val = 0 := by
     refine Lp.ext ?_
     have hv_ae0 : (Wkp.value 2 v : WithLp 2 (ℝ × E) → ℝ) =ᵐ[volume.restrict H] 0 := by
       have hv0' : v = 0 := congrArg Subtype.val hv_eq0
@@ -1270,7 +1275,7 @@ private lemma halfSpaceConstOp_injective {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp_t
       exact Lp.coeFn_zero ℝ p _
     filter_upwards [hqmp_inv.ae hv_val, hqmp_inv.ae hv_ae0,
       Lp.coeFn_zero ℝ p (volume.restrict H)] with x h1 h2 h3
-    have : Wkp.value 2 u.1 x = Wkp.value 2 v (e.symm x) := by simpa using h1.symm
+    have : Wkp.value 2 u.val x = Wkp.value 2 v (e.symm x) := by simpa using h1.symm
     rw [this, h2, Pi.zero_apply]
     exact h3.symm
   exact sub_eq_zero.1 (Subtype.ext (Wkp.ext 2 (hu_val0.trans (wkp_value_zero 2).symm)))
@@ -1296,16 +1301,16 @@ private lemma halfSpaceConstOp_surjective_via_cle {p : ℝ≥0∞} [Fact (1 ≤ 
       (f_e : WithLp 2 (ℝ × E) → ℝ)
         =ᵐ[volume.restrict (normalHalfSpace (E := E) 0 : Set (WithLp 2 (ℝ × E)))]
         (fun x ↦ f (e x)) ∧
-      (Wkp.value 2 u.1 : WithLp 2 (ℝ × E) → ℝ)
+      (Wkp.value 2 u.val : WithLp 2 (ℝ × E) → ℝ)
         =ᵐ[volume.restrict (normalHalfSpace (E := E) 0 : Set (WithLp 2 (ℝ × E)))]
-        (fun x ↦ Wkp.value 2 ((halfSpaceLaplacianResolvent hp hp_top).symm f_e).1 (e.symm x)) ∧
+        (fun x ↦ Wkp.value 2 ((halfSpaceLaplacianResolvent hp hp_top).symm f_e).val (e.symm x)) ∧
       halfSpaceConstOp A u = f := by
   obtain ⟨f_e, hf_e⟩ := compLp_cle_exists e hH f
   set vZ := (halfSpaceLaplacianResolvent hp hp_top).symm f_e
   obtain ⟨u, hu_val, hu_hess, hu0⟩ :=
-    Wkp.exists_value_ae_eq_comp_continuousLinearEquiv (mu := volume) hp_top e.symm hH_symm vZ.1
+    Wkp.exists_value_ae_eq_comp_continuousLinearEquiv (mu := volume) e.symm hH_symm vZ.val
   set uZ : ZeroTraceW2p volume (normalHalfSpace (E := E) 0) p :=
-    ⟨u, mem_zeroTraceW2pSubmodule.2 (hu0 (mem_zeroTraceW2pSubmodule.1 vZ.2))⟩
+    ⟨u, mem_zeroTraceW2pSubmodule.2 (hu0 (mem_zeroTraceW2pSubmodule.1 vZ.property))⟩
   have hqmp_inv := qmp_cle_restrict e.symm hH_symm
   have hLv : halfSpaceLaplacianOp vZ = f_e :=
     (halfSpaceLaplacianResolvent hp hp_top).apply_symm_apply f_e
@@ -1314,7 +1319,7 @@ private lemma halfSpaceConstOp_surjective_via_cle {p : ℝ≥0∞} [Fact (1 ≤ 
     have hv_eq := halfSpaceLaplacianOp_apply_ae vZ
     rw [hLv] at hv_eq
     filter_upwards [halfSpaceConstOp_apply_ae A uZ, hu_val, hu_hess,
-      hqmp_inv.ae (Wkp.adjoint_iteratedGradient_one_ae_eq vZ.1),
+      hqmp_inv.ae (Wkp.adjoint_iteratedGradient_one_ae_eq vZ.val),
       hqmp_inv.ae hv_eq, hqmp_inv.ae hf_e] with x h1 h2 h3 h4 h5 h6
     rw [h1, h2, h3, traceCLM_comp_adjoint_symm_comp e hee _ h4, ← h5, h6]
     simp
@@ -1329,7 +1334,7 @@ def halfSpaceConstResolvent {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p) (hp_t
       Lp ℝ p ((volume : Measure (WithLp 2 (ℝ × E))).restrict
         (normalHalfSpace (E := E) 0 : Set (WithLp 2 (ℝ × E)))) :=
   ContinuousLinearEquiv.ofBijective (halfSpaceConstOp (E := E) (p := p) A)
-    (LinearMap.ker_eq_bot.2 (halfSpaceConstOp_injective hp_top hlam hA))
+    (LinearMap.ker_eq_bot.2 (halfSpaceConstOp_injective hlam hA))
     (LinearMap.range_eq_top.2 fun f ↦ by
       obtain ⟨e, hee, hH, hH_symm⟩ := exists_cle_preserving_normalHalfSpace_zero hlam hA
       obtain ⟨_, u, -, -, hAu⟩ :=
@@ -1356,10 +1361,10 @@ theorem halfSpaceConstResolvent_symm_ae_eq {p s : ℝ≥0∞} [Fact (1 ≤ p)] [
     (hf : (f₁ : WithLp 2 (ℝ × E) → ℝ)
       =ᵐ[volume.restrict (normalHalfSpace (E := E) 0 : Set (WithLp 2 (ℝ × E)))]
       (f₂ : WithLp 2 (ℝ × E) → ℝ)) :
-    (Wkp.value 2 ((halfSpaceConstResolvent hp hp_top hlam hA).symm f₁).1 :
+    (Wkp.value 2 ((halfSpaceConstResolvent hp hp_top hlam hA).symm f₁).val :
         WithLp 2 (ℝ × E) → ℝ)
       =ᵐ[volume.restrict (normalHalfSpace (E := E) 0 : Set (WithLp 2 (ℝ × E)))]
-      (Wkp.value 2 ((halfSpaceConstResolvent hs hs_top hlam hA).symm f₂).1 :
+      (Wkp.value 2 ((halfSpaceConstResolvent hs hs_top hlam hA).symm f₂).val :
         WithLp 2 (ℝ × E) → ℝ) := by
   obtain ⟨e, hee, hH, hH_symm⟩ := exists_cle_preserving_normalHalfSpace_zero hlam hA
   obtain ⟨f₁_e, u₁, hf₁_e, hu₁_val, hAu₁⟩ :=

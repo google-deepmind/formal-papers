@@ -9,6 +9,7 @@ import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.Normed.Lp.LpEquiv
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import PaperLib.Analysis.NormedSpace.FrechetSmoothness
 import TauCeti.Analysis.InnerProductSpace.Clarkson
 import TauCeti.Analysis.Normed.Lp.Dual
 import TauCeti.MeasureTheory.Function.Lp.Dual
@@ -43,9 +44,14 @@ $1 < p \le 2$, together with concrete non-vacuity and separation witnesses on `�
 * `NormedSpace.isRUniformConvexWith_real_two_two`, `NormedSpace.metricProj_Ici_zero_real`,
   `NormedSpace.hasFrechetDiffNorm_real`, `NormedSpace.not_isRUniformConvex_pi_fin_two`,
   `NormedSpace.not_hasFrechetDiffNorm_pi_fin_two`.
+
+## References
+
+* Arian Bërdëllima, Gabriele Steidl, *On $α$-Firmly Nonexpansive Operators in $r$-Uniformly
+  Convex Spaces*, arXiv:2104.05304 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Metric Real Set
 open scoped ENNReal Topology
@@ -552,7 +558,7 @@ theorem isUniformlySmooth [SigmaFinite μ] {p : ℝ≥0∞} [Fact (1 ≤ p)]
   have hq1 : 1 < q := (ENNReal.HolderConjugate.lt_top_iff_one_lt p q).1 hp_top.lt_top
   have hq_top : q ≠ ∞ := ((ENNReal.HolderConjugate.lt_top_iff_one_lt q p).2 hp1).ne
   have : UniformConvexSpace (Lp ℝ q μ) := uniformConvexSpace (E := ℝ) (μ := μ) hq1 hq_top
-  let e : Lp ℝ q μ ≃ₗᵢ[ℝ] StrongDual ℝ (Lp ℝ p μ) := dualEquiv ℝ μ q p hp1 hp_top
+  let e : Lp ℝ q μ ≃ₗᵢ[ℝ] StrongDual ℝ (Lp ℝ p μ) := dualEquiv ℝ μ q p hp_top
   have : UniformConvexSpace (StrongDual ℝ (Lp ℝ p μ)) := by
     rw [TauCeti.uniformConvexSpace_iff_modulusOfConvexity_pos]
     intro ε hε; rw [← e.modulusOfConvexity_eq ε]
@@ -824,7 +830,7 @@ theorem metricProj_Ici_zero_real (x : ℝ) : metricProj (Set.Ici (0 : ℝ)) x = 
 
 /-- `ℝ` has a Fréchet differentiable norm away from `0`. -/
 theorem hasFrechetDiffNorm_real : HasFrechetDiffNorm ℝ :=
-  @IsUniformlySmooth.toHasFrechetDiffNorm ℝ _ _ (InnerProductSpace.isUniformlySmooth_of_rclike ℝ)
+  InnerProductSpace.toIsFrechetSmoothNorm
 
 /-- For every `r : ℝ`, `Fin 2 → ℝ` with the supremum norm is not $r$-uniformly convex. -/
 theorem not_isRUniformConvex_pi_fin_two (r : ℝ) : ¬ IsRUniformConvex (Fin 2 → ℝ) r := by
@@ -853,7 +859,7 @@ theorem not_isRUniformConvex_pi_fin_two (r : ℝ) : ¬ IsRUniformConvex (Fin 2 �
 
 /-- `Fin 2 → ℝ` with the supremum norm does not have a Fréchet differentiable norm away from
 `0`. -/
-theorem not_hasFrechetDiffNorm_pi_fin_two : ¬ HasFrechetDiffNorm (Fin 2 → ℝ) := fun _ ↦
-  not_isSmoothNorm_pi_fin_two (HasFrechetDiffNorm.toIsSmoothNorm (Fin 2 → ℝ))
+theorem not_hasFrechetDiffNorm_pi_fin_two : ¬ HasFrechetDiffNorm (Fin 2 → ℝ) :=
+  not_isFrechetSmoothNorm_pi_fin_two
 
 end NormedSpace

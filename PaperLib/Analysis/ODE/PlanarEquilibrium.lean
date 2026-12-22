@@ -5,7 +5,10 @@ public import PaperLib.Analysis.ODE.PlanarStability
 
 import PaperLib.Analysis.ODE.LyapunovComparison
 import PaperLib.Analysis.ODE.PiecewiseSmooth
+import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Topology.Algebra.Module.Equiv.Pi
+import TauCeti.Analysis.ODE.Gronwall
 import TauCeti.Analysis.ODE.ScalarLinear
 
 /-!
@@ -33,12 +36,17 @@ exponential and logistic ODE solutions.
   `ODE.not_isLyapunovStable_finTwo_of_contDiffAt_det_neg`,
   `ODE.charpoly_finTwo_stableFocus`, `ODE.charpoly_finTwo_stableNode`,
   `ODE.charpoly_finTwo_degenerateStableNode`, `ODE.charpoly_finTwo_hurwitz_trichotomy`.
-* **Scalar exponential & logistic ODEs**: `ODE.eq_mul_exp_of_hasDerivWithinAt_mul`,
-  `ODE.pos_of_hasDerivWithinAt_mul`, `ODE.tendsto_zero_of_hasDerivWithinAt_mul_neg`,
-  `ODE.eq_logistic_of_hasDerivWithinAt`.
+* **Scalar exponential & logistic ODEs**: `ODE.pos_of_hasDerivWithinAt_mul`,
+  `ODE.tendsto_zero_of_hasDerivWithinAt_mul_neg`, `ODE.eq_logistic_of_hasDerivWithinAt`.
 * **Witnesses**: `ODE.stableFocusMatrix`, `ODE.saddleMatrix`,
   `ODE.isGloballyAsymptoticallyStableIn_stableFocusMatrix`,
   `ODE.not_isLyapunovStable_saddleMatrix`, `ODE.planarEquilibrium_nonlinear_witnesses`.
+
+## References
+
+* Jingjing Lyu, Pamela J. Schofield, Kristen M. Reaver, Matthew Beauregard, Rana D. Parshad, *A
+  Comparison of the Trojan Y Chromosome Strategy to Harvesting Models for Eradication of
+  Non-Native Species*, arXiv:1810.08279 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -260,11 +268,7 @@ theorem prodMatrixCLM_def (M : Matrix (Fin 2) (Fin 2) ℝ) :
   ContinuousLinearMap.ext fun p ↦ by simp
 
 private def prodFinTwoCLE : (ℝ × ℝ) ≃L[ℝ] (Fin 2 → ℝ) :=
-  ContinuousLinearEquiv.equivOfInverse
-    (ContinuousLinearMap.pi fun i : Fin 2 ↦
-      if i = 0 then ContinuousLinearMap.fst ℝ ℝ ℝ else ContinuousLinearMap.snd ℝ ℝ ℝ)
-    ((ContinuousLinearMap.proj (0 : Fin 2)).prod (ContinuousLinearMap.proj (1 : Fin 2)))
-    (fun ⟨_, _⟩ ↦ rfl) (fun y ↦ by ext i; fin_cases i <;> rfl)
+  (ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm
 
 private lemma prodFinTwoCLE_apply_zero (p : ℝ × ℝ) : prodFinTwoCLE p 0 = p.1 := rfl
 
@@ -549,18 +553,22 @@ private lemma exists_diag_cle_of_det_neg {M : Matrix (Fin 2) (Fin 2) ℝ} (hdet 
     let Pinv : Matrix (Fin 2) (Fin 2) ℝ := Matrix.of fun i j ↦
       if i = 0 then (if j = 0 then v₂.2 / D else -v₂.1 / D)
       else (if j = 0 then -v₁.2 / D else v₁.1 / D)
-    let e := ContinuousLinearEquiv.equivOfInverse (prodMatrixCLM P) (prodMatrixCLM Pinv)
-      (fun p ↦ by simp only [prodMatrixCLM_apply, P, Pinv, Matrix.of_apply, Fin.isValue,
-        ↓reduceIte, one_ne_zero]; ext <;> (field_simp [hD']; dsimp [D]; ring))
-      (fun p ↦ by simp only [prodMatrixCLM_apply, P, Pinv, Matrix.of_apply, Fin.isValue,
-        ↓reduceIte, one_ne_zero]; ext <;> (field_simp [hD']; dsimp [D]; ring))
+    let e := ContinuousLinearEquiv.ofContinuousLinearMap (prodMatrixCLM P) (prodMatrixCLM Pinv)
+      (ContinuousLinearMap.ext fun p ↦ by
+        simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+          prodMatrixCLM_apply, P, Pinv, Matrix.of_apply, Fin.isValue, ↓reduceIte, one_ne_zero]
+        ext <;> (field_simp [hD']; dsimp [D]; ring))
+      (ContinuousLinearMap.ext fun p ↦ by
+        simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+          prodMatrixCLM_apply, P, Pinv, Matrix.of_apply, Fin.isValue, ↓reduceIte, one_ne_zero]
+        ext <;> (field_simp [hD']; dsimp [D]; ring))
     refine ⟨lam₁, lam₂, e, by dsimp [lam₁]; linarith [neg_le_abs (a + d)],
       by dsimp [lam₂]; linarith [le_abs_self (a + d)], fun p ↦ ?_⟩
     have hv₁1 := congrArg Prod.fst hv₁; have hv₁2 := congrArg Prod.snd hv₁
     have hv₂1 := congrArg Prod.fst hv₂; have hv₂2 := congrArg Prod.snd hv₂
     simp only [prodMatrixCLM_apply] at hv₁1 hv₁2 hv₂1 hv₂2
     rw [show prodMatrixCLM M (e p) = e (lam₁ * p.1, lam₂ * p.2) by
-      simp only [e, ContinuousLinearEquiv.equivOfInverse_apply, prodMatrixCLM_apply, P,
+      simp only [e, ContinuousLinearEquiv.coe_ofContinuousLinearMap, prodMatrixCLM_apply, P,
         Matrix.of_apply, Fin.isValue, ↓reduceIte, one_ne_zero]
       ext <;> [linear_combination p.1 * hv₁1 + p.2 * hv₂1;
                linear_combination p.1 * hv₁2 + p.2 * hv₂2], e.symm_apply_apply]
@@ -648,7 +656,7 @@ private lemma not_isLyapunovStable_diag_saddle {g : ℝ × ℝ → ℝ × ℝ} {
       show (g (y t)).2 = lam₂ * (y t).2 + r.2 by dsimp [r]; ring]; dsimp [W]
     nlinarith [prod_norm_sq_le_sum_sq (y t), sq_nonneg (y t).1, sq_nonneg (y t).2]
   let T : ℝ := (ε ^ 2 / s ^ 2) / c; have hT : 0 ≤ T := by positivity
-  have hgron := le_mul_exp_of_hasDerivWithinAt_le_neg_mul hW_cont hW_deriv hW_ineq hT
+  have hgron := TauCeti.le_mul_exp_of_hasDerivWithinAt_le_neg_mul hW_cont hW_deriv hW_ineq hT
   have hW0 : W 0 = s ^ 2 := by dsimp [W]; rw [hy_sol.apply_zero]; ring
   have hWT : W T ≤ ε ^ 2 := by
     have h1 : |(y T).1| ≤ ε := (le_max_left _ _).trans (mem_closedBall_zero_iff.mp (hy_ball T hT))
@@ -657,7 +665,7 @@ private lemma not_isLyapunovStable_diag_saddle {g : ℝ × ℝ → ℝ × ℝ} {
     rw [show s ^ 2 + ε ^ 2 = s ^ 2 * (1 + c * T) by
       dsimp [T]; field_simp [hc.ne', (sq_pos_of_pos hs).ne']]
     exact mul_le_mul_of_nonneg_left (by linarith [Real.add_one_le_exp (c * T)]) (sq_nonneg s)
-  rw [hW0, sub_zero, neg_neg] at hgron; nlinarith [sq_pos_of_pos hs]
+  rw [hW0, sub_zero, neg_mul c, neg_neg] at hgron; nlinarith [sq_pos_of_pos hs]
 
 /-- **Planar Saddle Instability Theorem (locally Lipschitz form)**: if `f : ℝ × ℝ → ℝ × ℝ` has
 equilibrium `f x₀ = 0`, is locally Lipschitz near `x₀`, and has Fréchet derivative
@@ -805,22 +813,15 @@ end PlanarSaddleAndTrichotomy
 
 section ScalarExpAndLogistic
 
-/-- **Exact solution of the autonomous scalar linear ODE** `y'(t) = c * y(t)` on `[0, ∞)`:
-any solution satisfying `HasDerivWithinAt y (c * y t) (Set.Ici 0) t` for all `t ≥ 0` obeys
-`y t = y 0 * Real.exp (c * t)` for all `t ≥ 0`. -/
-theorem eq_mul_exp_of_hasDerivWithinAt_mul {c : ℝ} {y : ℝ → ℝ}
-    (hy : ∀ t ≥ 0, HasDerivWithinAt y (c * y t) (Ici 0) t) :
-    ∀ t ≥ 0, y t = y 0 * Real.exp (c * t) := fun t ht ↦ by
-  have hsol := TauCeti.eq_exp_integral_smul_of_hasDerivWithinAt_smul ordConnected_Ici
-    (g := fun _ ↦ c) continuousOn_const (fun u hu ↦ hy u hu) self_mem_Ici ht
-  simpa only [intervalIntegral.integral_const, sub_zero, smul_eq_mul, mul_comm] using hsol
-
 /-- **Strict positivity preservation for `y' = c * y`**: if `0 < y 0` and
 `HasDerivWithinAt y (c * y t) (Set.Ici 0) t` for all `t ≥ 0`, then `0 < y t` for all `t ≥ 0`. -/
 theorem pos_of_hasDerivWithinAt_mul {c : ℝ} {y : ℝ → ℝ}
     (hy0 : 0 < y 0) (hy : ∀ t ≥ 0, HasDerivWithinAt y (c * y t) (Ici 0) t) :
     ∀ t ≥ 0, 0 < y t := fun t ht ↦ by
-  rw [eq_mul_exp_of_hasDerivWithinAt_mul hy t ht]; exact mul_pos hy0 (Real.exp_pos _)
+  have hsub : uIcc 0 t ⊆ Ici 0 := fun s hs ↦ (uIcc_of_le ht ▸ hs).1
+  have hsol := TauCeti.eq_exp_smul_of_hasDerivWithinAt_smul (v := y) (c := c) (s := 0) (t := t)
+    fun s hs ↦ (hy s (hsub hs)).mono hsub
+  rw [hsol, sub_zero, smul_eq_mul]; exact mul_pos (Real.exp_pos _) hy0
 
 /-- **Exponential decay to `0` for `y' = c * y` with `c < 0`**. -/
 theorem tendsto_zero_of_hasDerivWithinAt_mul_neg {c : ℝ} {y : ℝ → ℝ}
@@ -828,7 +829,10 @@ theorem tendsto_zero_of_hasDerivWithinAt_mul_neg {c : ℝ} {y : ℝ → ℝ}
     Tendsto y atTop (𝓝 0) :=
   (tendsto_const_mul_exp_neg_atTop (y 0) (neg_pos.mpr hc)).congr' <| by
     filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
-    rw [neg_neg, eq_mul_exp_of_hasDerivWithinAt_mul hy t ht]
+    have hsub : uIcc 0 t ⊆ Ici 0 := fun s hs ↦ (uIcc_of_le ht ▸ hs).1
+    have hsol := TauCeti.eq_exp_smul_of_hasDerivWithinAt_smul (v := y) (c := c) (s := 0) (t := t)
+      fun s hs ↦ (hy s (hsub hs)).mono hsub
+    rw [hsol, sub_zero, smul_eq_mul, neg_neg, mul_comm]
 
 private lemma locallyLipschitzOn_univ_of_contDiff {g : ℝ → ℝ} (hg : ContDiff ℝ 1 g) :
     LocallyLipschitzOn univ g := fun _ _ ↦

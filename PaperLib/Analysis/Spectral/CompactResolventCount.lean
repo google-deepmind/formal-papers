@@ -10,7 +10,7 @@ public import PaperLib.Analysis.Spectral.RieszProjection.Basic
 public import TauCeti.Analysis.Contour.Cycle.Circle
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Constructions
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Eigenbasis
-public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SpectralCutoff
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Cutoff
 public import TauCeti.Analysis.Normed.Operator.Resolvent.Perturbation
 
 import TauCeti.Analysis.Contour.Cycle.Residue
@@ -30,13 +30,19 @@ unbounded self-adjoint operators with compact resolvent on a complex Hilbert spa
 * `LinearPMap.hasCompactResolvent_perturb_bounded`: bounded perturbations preserve
   compactness of the resolvent.
 * `LinearPMap.exists_mem_resolventSet_pos_neg_of_hasCompactResolvent`: existence of symmetric real
-  cutoffs `±Λ ∈ A.resolventSet` (`Λ > 0`).
+  cutoffs `±Λ ∈ A.continuousResolventSet` (`Λ > 0`).
 * `LinearPMap.negSpectralCountBelow`, `LinearPMap.negSpectralCountBelow_eq_ncard`,
   `LinearPMap.negSpectralCountBelow_add_finrank_rieszProjection`,
   `LinearPMap.negSpectralCountBelow_eq_finrank_rieszProjection_of_zero_mem_resolventSet`:
   spectral count of eigenvalues in `(-Λ, 0)` via the Dunford–Riesz integral `∮_C z R(z, A) dz`.
 
 All declarations are verified under standard Lean axioms.
+
+## References
+
+* Anik Chakraborty, Varinder Kumar, *Fredholm Theory on Twisted Hilbert Scales: A
+  Frame-Theoretic Approach to Half-Integer Fourier Modes*, arXiv:2601.10753 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -67,16 +73,17 @@ private lemma sub_vadd_vadd_clm (T T₀ : H →L[ℂ] H) (A : H →ₗ.[ℂ] H) 
 /-- A resolvent point `z` of `A` persists under a bounded perturbation `T` whenever
 `‖T‖ * ‖A.resolvent z‖ < 1`. -/
 theorem mem_resolventSet_vadd_of_norm_mul_lt_one {A : H →ₗ.[ℂ] H} {z : ℂ}
-    (hz : z ∈ A.resolventSet) {T : H →L[ℂ] H} (h : ‖T‖ * ‖A.resolvent z‖ < 1) :
-    z ∈ (T.toLinearMap +ᵥ A).resolventSet :=
-  ContinuousLinearMap.mem_resolventSet_vadd T hz le_rfl h
+    (hz : z ∈ A.continuousResolventSet) {T : H →L[ℂ] H} (h : ‖T‖ * ‖A.resolvent z‖ < 1) :
+    z ∈ (T.toLinearMap +ᵥ A).continuousResolventSet :=
+  ContinuousLinearMap.mem_continuousResolventSet_vadd T hz le_rfl h
 
 /-- Norm difference bound for the resolvent of a small bounded perturbation `T.toLinearMap +ᵥ A`. -/
 theorem norm_resolvent_vadd_sub_le {A : H →ₗ.[ℂ] H} {z : ℂ}
-    (hz : z ∈ A.resolventSet) {T : H →L[ℂ] H} (h : ‖T‖ * ‖A.resolvent z‖ < 1) :
+    (hz : z ∈ A.continuousResolventSet) {T : H →L[ℂ] H} (h : ‖T‖ * ‖A.resolvent z‖ < 1) :
     ‖(T.toLinearMap +ᵥ A).resolvent z - A.resolvent z‖ ≤
       ‖A.resolvent z‖ ^ 2 * ‖T‖ / (1 - ‖T‖ * ‖A.resolvent z‖) := by
-  have hz' : z ∈ (T.toLinearMap +ᵥ A).resolventSet := mem_resolventSet_vadd_of_norm_mul_lt_one hz h
+  have hz' : z ∈ (T.toLinearMap +ᵥ A).continuousResolventSet :=
+    mem_resolventSet_vadd_of_norm_mul_lt_one hz h
   have hdiff : (T.toLinearMap +ᵥ A).resolvent z - A.resolvent z =
       A.resolvent z * T * (T.toLinearMap +ᵥ A).resolvent z := by
     ext y
@@ -108,7 +115,7 @@ theorem norm_resolvent_vadd_sub_le {A : H →ₗ.[ℂ] H} {z : ℂ}
 
 /-- Openness of the set of bounded perturbations `T` keeping `z` in the resolvent set. -/
 theorem isOpen_setOf_mem_resolventSet_vadd (A : H →ₗ.[ℂ] H) (z : ℂ) :
-    IsOpen {T : H →L[ℂ] H | z ∈ (T.toLinearMap +ᵥ A).resolventSet} := by
+    IsOpen {T : H →L[ℂ] H | z ∈ (T.toLinearMap +ᵥ A).continuousResolventSet} := by
   rw [Metric.isOpen_iff]
   intro T₀ hT₀
   refine ⟨(‖(T₀.toLinearMap +ᵥ A).resolvent z‖ + 1)⁻¹, by positivity, fun T hT ↦ ?_⟩
@@ -127,7 +134,7 @@ theorem isOpen_setOf_mem_resolventSet_vadd (A : H →ₗ.[ℂ] H) (z : ℂ) :
 lies in the resolvent set. -/
 theorem continuousOn_resolvent_vadd (A : H →ₗ.[ℂ] H) (z : ℂ) :
     ContinuousOn (fun T : H →L[ℂ] H ↦ (T.toLinearMap +ᵥ A).resolvent z)
-      {T | z ∈ (T.toLinearMap +ᵥ A).resolventSet} := by
+      {T | z ∈ (T.toLinearMap +ᵥ A).continuousResolventSet} := by
   intro T₀ hT₀
   rw [ContinuousWithinAt, Metric.tendsto_nhdsWithin_nhds]
   intro ε hε
@@ -160,9 +167,10 @@ theorem continuousOn_resolvent_vadd (A : H →ₗ.[ℂ] H) (z : ℂ) :
     _ = ε := by field_simp
 
 private lemma exists_bound_resolvent_on_cycle {A : H →ₗ.[ℂ] H} {C : Cycle}
-    (hC : C.IsIn A.resolventSet) :
-    ∃ M : ℝ, 0 ≤ M ∧ ∀ z ∈ Cycle.trace C, z ∈ A.resolventSet ∧ ‖A.resolvent z‖ ≤ M := by
-  have htr : Cycle.trace C ⊆ A.resolventSet := Cycle.isIn_iff.mp hC
+    (hC : C.IsIn A.continuousResolventSet) :
+    ∃ M : ℝ, 0 ≤ M ∧
+      ∀ z ∈ Cycle.trace C, z ∈ A.continuousResolventSet ∧ ‖A.resolvent z‖ ≤ M := by
+  have htr : Cycle.trace C ⊆ A.continuousResolventSet := Cycle.isIn_iff.mp hC
   rcases (Cycle.trace C).eq_empty_or_nonempty with hemp | hne
   · exact ⟨0, le_rfl, fun z hz ↦ (hemp ▸ hz : z ∈ (∅ : Set ℂ)).elim⟩
   · obtain ⟨z₀, _, hz₀⟩ := (Cycle.isCompact_trace C).exists_isMaxOn hne
@@ -173,8 +181,8 @@ private lemma exists_cycle_integral_bound (C : Cycle) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
       {f : ℂ → F} {B : ℝ}, (∀ s ∈ Cycle.trace C, ‖f s‖ ≤ B) →
         ‖(2 * (Real.pi : ℂ) * Complex.I)⁻¹ • Cycle.integral f C‖ ≤ K * B :=
-  ⟨‖(2 * (Real.pi : ℂ) * Complex.I)⁻¹‖ * ∑ γ ∈ FreeAbelianGroup.support C,
-      |(FreeAbelianGroup.coeff γ C : ℝ)| * ∫ t in Ι γ.a γ.b, ‖deriv γ t‖,
+  ⟨‖(2 * (Real.pi : ℂ) * Complex.I)⁻¹‖ * ∑ γ ∈ FreeAddCommGroup.support C,
+      |(FreeAddCommGroup.coeff γ C : ℝ)| * ∫ t in Ι γ.a γ.b, ‖deriv γ t‖,
     mul_nonneg (norm_nonneg _) (Finset.sum_nonneg fun _ _ ↦
       mul_nonneg (abs_nonneg _) (MeasureTheory.integral_nonneg fun _ ↦ norm_nonneg _)),
     fun hf ↦ by
@@ -183,10 +191,12 @@ private lemma exists_cycle_integral_bound (C : Cycle) :
         (Cycle.norm_integral_le_of_norm_le_const hf) (norm_nonneg _)).trans_eq ?_
       rw [← mul_assoc]⟩
 
-/-- Stability of `C.IsIn (T.toLinearMap +ᵥ A).resolventSet` under small bounded perturbations. -/
+/-- Stability of `C.IsIn (T.toLinearMap +ᵥ A).continuousResolventSet` under small bounded
+perturbations. -/
 theorem exists_pos_forall_isIn_resolventSet_vadd_cycle {A : H →ₗ.[ℂ] H} {T₀ : H →L[ℂ] H}
-    {C : Cycle} (hC : C.IsIn (T₀.toLinearMap +ᵥ A).resolventSet) :
-    ∃ δ > 0, ∀ T : H →L[ℂ] H, ‖T - T₀‖ < δ → C.IsIn (T.toLinearMap +ᵥ A).resolventSet := by
+    {C : Cycle} (hC : C.IsIn (T₀.toLinearMap +ᵥ A).continuousResolventSet) :
+    ∃ δ > 0, ∀ T : H →L[ℂ] H, ‖T - T₀‖ < δ →
+      C.IsIn (T.toLinearMap +ᵥ A).continuousResolventSet := by
   obtain ⟨M, hM0, hM⟩ := exists_bound_resolvent_on_cycle hC
   refine ⟨(M + 1)⁻¹, by positivity, fun T hT ↦ Cycle.isIn_iff.mpr fun z hz ↦ ?_⟩
   rw [← sub_vadd_vadd_clm T T₀ A]
@@ -197,9 +207,9 @@ theorem exists_pos_forall_isIn_resolventSet_vadd_cycle {A : H →ₗ.[ℂ] H} {T
     ((mul_le_mul_of_nonneg_left ((hM z hz).2.trans (by linarith)) (norm_nonneg _)).trans_lt h1)
 
 /-- Operator-norm continuity of `T ↦ (T.toLinearMap +ᵥ A).rieszProjection C` at `T₀` whenever
-`C.IsIn (T₀.toLinearMap +ᵥ A).resolventSet`. -/
+`C.IsIn (T₀.toLinearMap +ᵥ A).continuousResolventSet`. -/
 theorem continuousAt_rieszProjection_vadd {A : H →ₗ.[ℂ] H} {T₀ : H →L[ℂ] H} {C : Cycle}
-    (hC : C.IsIn (T₀.toLinearMap +ᵥ A).resolventSet) :
+    (hC : C.IsIn (T₀.toLinearMap +ᵥ A).continuousResolventSet) :
     ContinuousAt (fun T : H →L[ℂ] H ↦ (T.toLinearMap +ᵥ A).rieszProjection C) T₀ := by
   obtain ⟨M, hM0, hM⟩ := exists_bound_resolvent_on_cycle hC
   obtain ⟨K, hK0, hK⟩ := exists_cycle_integral_bound C
@@ -218,9 +228,11 @@ theorem continuousAt_rieszProjection_vadd {A : H →ₗ.[ℂ] H} {T₀ : H →L[
           _ = 1 := inv_mul_cancel₀ (by positivity)
       have h2 : ‖(T₀.toLinearMap +ᵥ A).resolvent z‖ ≤ M + 1 := (hM z hz).2.trans (by linarith)
       nlinarith [norm_nonneg (T - T₀)]
-  have hCT : C.IsIn (T.toLinearMap +ᵥ A).resolventSet := Cycle.isIn_iff.mpr fun z hz ↦ by
-    rw [← sub_vadd_vadd_clm T T₀ A]
-    exact mem_resolventSet_vadd_of_norm_mul_lt_one (hM z hz).1 ((hhalf z hz).trans_lt (by norm_num))
+  have hCT : C.IsIn (T.toLinearMap +ᵥ A).continuousResolventSet :=
+    Cycle.isIn_iff.mpr fun z hz ↦ by
+      rw [← sub_vadd_vadd_clm T T₀ A]
+      exact mem_resolventSet_vadd_of_norm_mul_lt_one (hM z hz).1
+        ((hhalf z hz).trans_lt (by norm_num))
   rw [rieszProjection_def, rieszProjection_def, rieszIntegral_def, rieszIntegral_def, ← smul_sub,
     ← Cycle.integral_sub
       (by
@@ -267,7 +279,7 @@ theorem hasCompactResolvent_perturb_bounded {A : H →ₗ.[ℂ] H} (hA : IsSelfA
   set r : ℝ := ‖T‖ + 1
   have hr : 0 < r := by positivity
   set z : ℂ := Complex.I * (r : ℂ)
-  have hzA : z ∈ A.resolventSet := hA.mem_resolventSet_I_mul hr.ne'
+  have hzA : z ∈ A.continuousResolventSet := hA.mem_continuousResolventSet_I_mul hr.ne'
   have hnorm : ‖A.resolvent z‖ ≤ r⁻¹ := by
     simpa [z, abs_of_pos hr] using hA.norm_resolvent_I_mul_le hr.ne'
   have hmul : ‖T‖ * ‖A.resolvent z‖ < 1 := by
@@ -277,7 +289,7 @@ theorem hasCompactResolvent_perturb_bounded {A : H →ₗ.[ℂ] H} (hA : IsSelfA
   have hunit : IsUnit (1 - T * A.resolvent z) :=
     isUnit_one_sub_of_norm_lt_one ((opNorm_comp_le _ _).trans_lt hmul)
   have hres := T.isResolventAt_vadd_of_isUnit_one_sub_mul_resolvent hzA hunit
-  refine HasCompactResolvent.of_isCompactOperator_resolvent hres.mem_resolventSet ?_
+  refine HasCompactResolvent.of_isCompactOperator_resolvent hres.mem_continuousResolventSet ?_
   rw [resolvent_eq_of_isResolventAt hres]
   exact IsCompactOperator.comp_clm (hcomp.isCompactOperator_resolvent hzA) _
 
@@ -288,13 +300,13 @@ section EigenbasisAndCutoffs
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
 /-- If `A` is self-adjoint with an orthonormal eigenbasis `(κ, b, lam)` and `z` stays at positive
-distance `c` from `{lam k}`, then `z ∈ A.resolventSet`. -/
+distance `c` from `{lam k}`, then `z ∈ A.continuousResolventSet`. -/
 theorem IsSelfAdjoint.mem_resolventSet_of_eigenbasis {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A)
     {κ : Type*} (b : HilbertBasis κ ℂ H) (lam : κ → ℝ)
     (heig : ∀ k, ∃ hk : b k ∈ A.domain, A ⟨b k, hk⟩ = (lam k : ℂ) • b k)
     {z : ℂ} {c : ℝ} (hc : 0 < c) (hdist : ∀ k, c ≤ ‖z - (lam k : ℂ)‖) :
-    z ∈ A.resolventSet := by
-  refine hA.mem_resolventSet_of_norm_le hc fun x ↦ ?_
+    z ∈ A.continuousResolventSet := by
+  refine hA.mem_continuousResolventSet_of_norm_le hc fun x ↦ ?_
   have hcoef (k : κ) : ⟪b k, z • (x : H) - A x⟫_ℂ = (z - (lam k : ℂ)) * ⟪b k, (x : H)⟫_ℂ := by
     obtain ⟨hk, hAk⟩ := heig k
     have hsym := hA.isFormalAdjoint ⟨b k, hk⟩ x
@@ -302,18 +314,19 @@ theorem IsSelfAdjoint.mem_resolventSet_of_eigenbasis {A : H →ₗ.[ℂ] H} (hA 
     rw [inner_sub_right, inner_smul_right, ← hsym, hAk, inner_smul_left, conj_ofReal, sub_mul]
   have hsq : (c * ‖(x : H)‖) ^ 2 ≤ ‖z • (x : H) - A x‖ ^ 2 := by
     rw [mul_pow]
-    refine hasSum_le (fun k ↦ ?_) ((b.hasSum_norm_sq_inner (x : H)).mul_left (c ^ 2))
-      (b.hasSum_norm_sq_inner (z • (x : H) - A x))
+    refine hasSum_le (fun k ↦ ?_) ((b.hasSum_norm_inner_sq (x : H)).mul_left (c ^ 2))
+      (b.hasSum_norm_inner_sq (z • (x : H) - A x))
     rw [hcoef, norm_mul, mul_pow]
     exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hc.le (hdist k) 2) (sq_nonneg _)
   exact (pow_le_pow_iff_left₀ (mul_nonneg hc.le (norm_nonneg _)) (norm_nonneg _)
     two_ne_zero).1 hsq
 
 /-- For any open interval `(a, b)` with `0 ≤ a < b`, a self-adjoint operator with compact resolvent
-admits a cutoff `Λ ∈ Set.Ioo a b` such that both `±Λ` lie in `A.resolventSet`. -/
+admits a cutoff `Λ ∈ Set.Ioo a b` such that both `±Λ` lie in `A.continuousResolventSet`. -/
 theorem exists_mem_resolventSet_Ioo_of_hasCompactResolvent {A : H →ₗ.[ℂ] H}
     (hA : IsSelfAdjoint A) (hcomp : A.HasCompactResolvent) {a b : ℝ} (ha : 0 ≤ a) (hab : a < b) :
-    ∃ Λ ∈ Set.Ioo a b, (Λ : ℂ) ∈ A.resolventSet ∧ (-Λ : ℂ) ∈ A.resolventSet := by
+    ∃ Λ ∈ Set.Ioo a b,
+      (Λ : ℂ) ∈ A.continuousResolventSet ∧ (-Λ : ℂ) ∈ A.continuousResolventSet := by
   obtain ⟨κ, hb, lam, heig⟩ :=
     hA.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent hcomp
   have hnorth := hcomp.northcott_norm_of_orthonormal hb.orthonormal heig
@@ -360,10 +373,10 @@ theorem exists_mem_resolventSet_Ioo_of_hasCompactResolvent {A : H →ₗ.[ℂ] H
     exact (hc_le k).trans h2
 
 /-- A self-adjoint operator with compact resolvent admits a positive real cutoff `Λ > 0` such
-that both `Λ` and `-Λ` lie in `A.resolventSet`. -/
+that both `Λ` and `-Λ` lie in `A.continuousResolventSet`. -/
 theorem exists_mem_resolventSet_pos_neg_of_hasCompactResolvent {A : H →ₗ.[ℂ] H}
     (hA : IsSelfAdjoint A) (hcomp : A.HasCompactResolvent) :
-    ∃ Λ : ℝ, 0 < Λ ∧ (Λ : ℂ) ∈ A.resolventSet ∧ (-Λ : ℂ) ∈ A.resolventSet := by
+    ∃ Λ : ℝ, 0 < Λ ∧ (Λ : ℂ) ∈ A.continuousResolventSet ∧ (-Λ : ℂ) ∈ A.continuousResolventSet := by
   obtain ⟨Λ, hΛ, hpos, hneg⟩ :=
     exists_mem_resolventSet_Ioo_of_hasCompactResolvent hA hcomp le_rfl zero_lt_one
   exact ⟨Λ, hΛ.1, hpos, hneg⟩
@@ -375,11 +388,12 @@ section RieszCircleAndNegCount
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
 /-- A real-centered circle `circleCycle (c : ℂ) R` (`0 < R`) lies in the resolvent set of a
-self-adjoint operator `A` whenever its two real endpoints `c ± R` lie in `A.resolventSet`. -/
+self-adjoint operator `A` whenever its two real endpoints `c ± R` lie in
+`A.continuousResolventSet`. -/
 theorem isIn_resolventSet_circleCycle_of_real {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A)
-    {c R : ℝ} (hR : 0 < R) (hplus : ((c + R : ℝ) : ℂ) ∈ A.resolventSet)
-    (hminus : ((c - R : ℝ) : ℂ) ∈ A.resolventSet) :
-    (circleCycle (c : ℂ) R).IsIn A.resolventSet := by
+    {c R : ℝ} (hR : 0 < R) (hplus : ((c + R : ℝ) : ℂ) ∈ A.continuousResolventSet)
+    (hminus : ((c - R : ℝ) : ℂ) ∈ A.continuousResolventSet) :
+    (circleCycle (c : ℂ) R).IsIn A.continuousResolventSet := by
   rw [Cycle.isIn_iff, Cycle.trace_circleCycle, abs_of_pos hR]
   intro z hz
   by_cases him : z.im = 0
@@ -392,15 +406,15 @@ theorem isIn_resolventSet_circleCycle_of_real {A : H →ₗ.[ℂ] H} (hA : IsSel
       rwa [hz_eq]
     · have hz_eq : z = ((c - R : ℝ) : ℂ) := Complex.ext (by simp; linarith) (by simp [him])
       rwa [hz_eq]
-  · exact hA.mem_resolventSet_of_im_ne_zero him
+  · exact hA.mem_continuousResolventSet_of_im_ne_zero him
 
 /-- A real-centered circle `circleCycle (c : ℂ) R` (`0 < R`) whose real endpoints `c ± R` lie in
-`A.resolventSet` is a spectral cycle for `A.spectrum ∩ Metric.closedBall (c : ℂ) R`. -/
+`A.continuousResolventSet` is a spectral cycle for `A.spectrum ∩ Metric.closedBall (c : ℂ) R`. -/
 theorem isSpectralCycle_circleCycle_of_real {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A)
-    {c R : ℝ} (hR : 0 < R) (hplus : ((c + R : ℝ) : ℂ) ∈ A.resolventSet)
-    (hminus : ((c - R : ℝ) : ℂ) ∈ A.resolventSet) :
+    {c R : ℝ} (hR : 0 < R) (hplus : ((c + R : ℝ) : ℂ) ∈ A.continuousResolventSet)
+    (hminus : ((c - R : ℝ) : ℂ) ∈ A.continuousResolventSet) :
     A.IsSpectralCycle (A.spectrum ∩ Metric.closedBall (c : ℂ) R) (circleCycle (c : ℂ) R) := by
-  have hC : (circleCycle (c : ℂ) R).IsIn A.resolventSet :=
+  have hC : (circleCycle (c : ℂ) R).IsIn A.continuousResolventSet :=
     isIn_resolventSet_circleCycle_of_real hA hR hplus hminus
   have hnot_sphere : ∀ z ∈ A.spectrum, dist z (c : ℂ) ≠ R := by
     intro z hz hdist
@@ -448,11 +462,11 @@ private lemma finite_setOf_dist_real_lt {A : H →ₗ.[ℂ] H} (hcomp : A.HasCom
 private lemma rieszIntegral_circleCycle_apply_basis {A : H →ₗ.[ℂ] H}
     {κ : Type*} (b : HilbertBasis κ ℂ H) (lam : κ → ℝ)
     (heig : ∀ k, ∃ hk : b k ∈ A.domain, A ⟨b k, hk⟩ = (lam k : ℂ) • b k)
-    {c : ℂ} {R : ℝ} (hC : (circleCycle c R).IsIn A.resolventSet)
+    {c : ℂ} {R : ℝ} (hC : (circleCycle c R).IsIn A.continuousResolventSet)
     {φ : ℂ → ℂ} (hφ : Differentiable ℂ φ) (k : κ) :
     A.rieszIntegral φ (circleCycle c R) (b k) =
       ((Cycle.windingNumber (lam k : ℂ) (circleCycle c R) : ℂ) * φ (lam k : ℂ)) • b k := by
-  have htr : Cycle.trace (circleCycle c R) ⊆ A.resolventSet := Cycle.isIn_iff.mp hC
+  have htr : Cycle.trace (circleCycle c R) ⊆ A.continuousResolventSet := Cycle.isIn_iff.mp hC
   have hnot : (lam k : ℂ) ∉ Cycle.trace (circleCycle c R) := by
     intro hmem
     obtain ⟨hk, hAk⟩ := heig k
@@ -477,7 +491,7 @@ private lemma rieszIntegral_circleCycle_apply_basis {A : H →ₗ.[ℂ] H}
 private lemma rieszIntegral_circleCycle_eq_sum {A : H →ₗ.[ℂ] H}
     (hcomp : A.HasCompactResolvent) {κ : Type*} (b : HilbertBasis κ ℂ H) (lam : κ → ℝ)
     (heig : ∀ k, ∃ hk : b k ∈ A.domain, A ⟨b k, hk⟩ = (lam k : ℂ) • b k)
-    {c R : ℝ} (hR : 0 < R) (hC : (circleCycle (c : ℂ) R).IsIn A.resolventSet)
+    {c R : ℝ} (hR : 0 < R) (hC : (circleCycle (c : ℂ) R).IsIn A.continuousResolventSet)
     {φ : ℂ → ℂ} (hφ : Differentiable ℂ φ) (x : H) :
     ∃ S : Finset κ, (∀ k, k ∈ S ↔ dist (lam k : ℂ) (c : ℂ) < R) ∧
       A.rieszIntegral φ (circleCycle (c : ℂ) R) x =
@@ -485,7 +499,7 @@ private lemma rieszIntegral_circleCycle_eq_sum {A : H →ₗ.[ℂ] H}
   classical
   have hfin := finite_setOf_dist_real_lt hcomp b lam heig c R
   refine ⟨hfin.toFinset, fun k ↦ by simp, ?_⟩
-  have htr : Cycle.trace (circleCycle (c : ℂ) R) ⊆ A.resolventSet := Cycle.isIn_iff.mp hC
+  have htr : Cycle.trace (circleCycle (c : ℂ) R) ⊆ A.continuousResolventSet := Cycle.isIn_iff.mp hC
   have hnot_sphere : ∀ k, dist (lam k : ℂ) (c : ℂ) ≠ R := by
     intro k hdist
     have hmem : (lam k : ℂ) ∈ Cycle.trace (circleCycle (c : ℂ) R) := by
@@ -527,7 +541,7 @@ private lemma rieszIntegral_circleCycle_eq_sum {A : H →ₗ.[ℂ] H}
 theorem finrank_range_rieszProjection_circleCycle_eq_ncard {A : H →ₗ.[ℂ] H}
     (hcomp : A.HasCompactResolvent) {κ : Type*} (b : HilbertBasis κ ℂ H) (lam : κ → ℝ)
     (heig : ∀ k, ∃ hk : b k ∈ A.domain, A ⟨b k, hk⟩ = (lam k : ℂ) • b k)
-    {c R : ℝ} (hR : 0 < R) (hC : (circleCycle (c : ℂ) R).IsIn A.resolventSet) :
+    {c R : ℝ} (hR : 0 < R) (hC : (circleCycle (c : ℂ) R).IsIn A.continuousResolventSet) :
     Module.finrank ℂ (LinearMap.range (A.rieszProjection (circleCycle (c : ℂ) R)).toLinearMap) =
       {k : κ | dist (lam k : ℂ) (c : ℂ) < R}.ncard := by
   classical
@@ -553,10 +567,10 @@ theorem finrank_range_rieszProjection_circleCycle_eq_ncard {A : H →ₗ.[ℂ] H
       simp only [← rieszProjection_def, hw, one_mul, one_smul] at hbk
       exact ⟨b k, hbk⟩
   rw [hrange]
-  have hlin : LinearIndependent ℂ (fun k : hfin.toFinset ↦ b k.1) :=
+  have hlin : LinearIndependent ℂ (fun k : hfin.toFinset ↦ b k.val) :=
     (b.orthonormal.comp Subtype.val Subtype.val_injective).linearIndependent
   have hsp : Submodule.span ℂ ((fun k : κ ↦ b k) '' (hfin.toFinset : Set κ)) =
-      Submodule.span ℂ (Set.range (fun k : hfin.toFinset ↦ b k.1)) := by
+      Submodule.span ℂ (Set.range (fun k : hfin.toFinset ↦ b k.val)) := by
     congr 1; ext y; simp
   rw [hsp, finrank_span_eq_card hlin, Fintype.card_coe, ← Set.ncard_coe_finset]
   congr 1
@@ -576,15 +590,15 @@ theorem negSpectralCountBelow_def (A : H →ₗ.[ℂ] H) (Λ : ℝ) :
 
 /-- In any orthonormal eigenbasis `(κ, b, lam)` of a self-adjoint operator `A` with compact
 resolvent, `A.negSpectralCountBelow Λ` counts the eigenvalues in `(-Λ, 0)` whenever `0 < Λ`
-and `±Λ ∈ A.resolventSet`. -/
+and `±Λ ∈ A.continuousResolventSet`. -/
 theorem negSpectralCountBelow_eq_ncard {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A)
     (hcomp : A.HasCompactResolvent) {κ : Type*} (b : HilbertBasis κ ℂ H) (lam : κ → ℝ)
     (heig : ∀ k, ∃ hk : b k ∈ A.domain, A ⟨b k, hk⟩ = (lam k : ℂ) • b k)
-    {Λ : ℝ} (hΛ : 0 < Λ) (hplus : (Λ : ℂ) ∈ A.resolventSet)
-    (hminus : (-Λ : ℂ) ∈ A.resolventSet) :
+    {Λ : ℝ} (hΛ : 0 < Λ) (hplus : (Λ : ℂ) ∈ A.continuousResolventSet)
+    (hminus : (-Λ : ℂ) ∈ A.continuousResolventSet) :
     A.negSpectralCountBelow Λ = {k : κ | -Λ < lam k ∧ lam k < 0}.ncard := by
   classical
-  have hC : (circleCycle (0 : ℂ) Λ).IsIn A.resolventSet :=
+  have hC : (circleCycle (0 : ℂ) Λ).IsIn A.continuousResolventSet :=
     isIn_resolventSet_circleCycle_of_real hA hΛ
       (by simpa using hplus) (by simpa using hminus)
   let T := A.rieszIntegral id (circleCycle (0 : ℂ) Λ)
@@ -617,12 +631,12 @@ theorem negSpectralCountBelow_eq_ncard {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoin
   have hTFR : T.toLinearMap.HasFiniteRange := by
     rw [LinearMap.hasFiniteRange_iff_range, Submodule.fg_iff_finiteDimensional]
     have hle : LinearMap.range T.toLinearMap ≤
-        Submodule.span ℂ (Set.range fun k : S ↦ b k.1) := by
+        Submodule.span ℂ (Set.range fun k : S ↦ b k.val) := by
       rintro _ ⟨x, rfl⟩
       rw [ContinuousLinearMap.coe_coe, hTx x]
       exact Submodule.sum_mem _ fun k hk ↦
         Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨k, hk⟩, rfl⟩)
-    have : FiniteDimensional ℂ (Submodule.span ℂ (Set.range fun k : S ↦ b k.1)) :=
+    have : FiniteDimensional ℂ (Submodule.span ℂ (Set.range fun k : S ↦ b k.val)) :=
       Module.Finite.span_of_finite ℂ (Set.finite_range _)
     exact Submodule.finiteDimensional_of_le hle
   have hre : ∀ v : H, (⟪v, T v⟫_ℂ).re = ∑ k ∈ S, lam k * ‖⟪b k, v⟫_ℂ‖ ^ 2 := fun v ↦ by
@@ -638,8 +652,8 @@ theorem negSpectralCountBelow_eq_ncard {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoin
     simp only [Sneg, Finset.mem_filter, hS k, abs_lt]
     exact ⟨fun ⟨⟨h1, _⟩, h3⟩ ↦ ⟨h1, h3⟩, fun ⟨h1, h3⟩ ↦ ⟨⟨h1, h3.trans hΛ⟩, h3⟩⟩
   have hle_count : Sneg.card ≤ T.negEigenvalueCount := by
-    let V : Submodule ℂ H := Submodule.span ℂ (Set.range fun k : Sneg ↦ b k.1)
-    have hlin : LinearIndependent ℂ (fun k : Sneg ↦ b k.1) :=
+    let V : Submodule ℂ H := Submodule.span ℂ (Set.range fun k : Sneg ↦ b k.val)
+    have hlin : LinearIndependent ℂ (fun k : Sneg ↦ b k.val) :=
       (b.orthonormal.comp Subtype.val Subtype.val_injective).linearIndependent
     have hdimV : Module.finrank ℂ V = Sneg.card := by
       rw [finrank_span_eq_card hlin, Fintype.card_coe]
@@ -652,7 +666,7 @@ theorem negSpectralCountBelow_eq_ncard {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoin
         (fun x y _ _ hx hy ↦ by rw [inner_add_right, hx, hy, add_zero])
         (fun c x _ hx ↦ by rw [inner_smul_right, hx, mul_zero]) hv
       rintro _ ⟨j, rfl⟩
-      exact b.orthonormal.inner_eq_zero (fun hkj ↦ hk (hkj ▸ j.2))
+      exact b.orthonormal.inner_eq_zero (fun hkj ↦ hk (hkj ▸ j.property))
     have hex : ∃ k₀ ∈ Sneg, ⟪b k₀, v⟫_ℂ ≠ 0 := by
       by_contra! hall
       have hvv : ⟪v, v⟫_ℂ = 0 := by
@@ -660,7 +674,7 @@ theorem negSpectralCountBelow_eq_ncard {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoin
           (fun x y _ _ hx hy ↦ by rw [inner_add_left, hx, hy, add_zero])
           (fun c x _ hx ↦ by rw [inner_smul_left, hx, mul_zero]) hv
         rintro _ ⟨j, rfl⟩
-        exact hall j.1 j.2
+        exact hall j.val j.property
       exact hv0 (inner_self_eq_zero.mp hvv)
     obtain ⟨k₀, hk₀, hk₀_ne⟩ := hex
     have hsum_eq : ∑ k ∈ S, lam k * ‖⟪b k, v⟫_ℂ‖ ^ 2 =
@@ -677,7 +691,7 @@ theorem negSpectralCountBelow_eq_ncard {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoin
     obtain ⟨W, hWfin, hWdim, hWneg⟩ :=
       ContinuousLinearMap.exists_subspace_finrank_eq_negEigenvalueCount hTSA hTFR
     let π : W →ₗ[ℂ] (Sneg → ℂ) :=
-      { toFun := fun w k ↦ ⟪b k.1, (w : H)⟫_ℂ
+      { toFun := fun w k ↦ ⟪b k.val, (w : H)⟫_ℂ
         map_add' := fun u v ↦ by ext k; simp [inner_add_right]
         map_smul' := fun c u ↦ by ext k; simp [inner_smul_right] }
     have hinj : Function.Injective π := by
@@ -695,7 +709,7 @@ theorem negSpectralCountBelow_eq_ncard {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoin
             by_contra hlt
             exact hkneg (Finset.mem_filter.mpr ⟨hk, not_le.mp hlt⟩)
           exact mul_nonneg hlam (sq_nonneg _)
-      exact not_lt_of_ge hge (hWneg (w : H) w.2 (fun h0 ↦ hw0 (Subtype.ext h0)))
+      exact not_lt_of_ge hge (hWneg (w : H) w.property (fun h0 ↦ hw0 (Subtype.ext h0)))
     have hfin := LinearMap.finrank_le_finrank_of_injective hinj
     rw [hWdim, Module.finrank_pi, Fintype.card_coe] at hfin
     exact hfin
@@ -706,12 +720,13 @@ theorem negSpectralCountBelow_eq_ncard {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoin
   ext k
   exact hSneg_iff k
 
-/-- For `0 < Λ₁ < Λ₂` with `±Λ₁, ±Λ₂ ∈ A.resolventSet`, increasing the cutoff from `Λ₁` to `Λ₂`
-adds the rank of the Riesz projection onto the real-centered circle enclosing `(-Λ₂, -Λ₁)`. -/
+/-- For `0 < Λ₁ < Λ₂` with `±Λ₁, ±Λ₂ ∈ A.continuousResolventSet`, increasing the cutoff from `Λ₁`
+to `Λ₂` adds the rank of the Riesz projection onto the real-centered circle enclosing
+`(-Λ₂, -Λ₁)`. -/
 theorem negSpectralCountBelow_add_finrank_rieszProjection {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A)
     (hcomp : A.HasCompactResolvent) {Λ₁ Λ₂ : ℝ} (hΛ₁ : 0 < Λ₁) (hΛ : Λ₁ < Λ₂)
-    (h1p : (Λ₁ : ℂ) ∈ A.resolventSet) (h1n : (-Λ₁ : ℂ) ∈ A.resolventSet)
-    (h2p : (Λ₂ : ℂ) ∈ A.resolventSet) (h2n : (-Λ₂ : ℂ) ∈ A.resolventSet) :
+    (h1p : (Λ₁ : ℂ) ∈ A.continuousResolventSet) (h1n : (-Λ₁ : ℂ) ∈ A.continuousResolventSet)
+    (h2p : (Λ₂ : ℂ) ∈ A.continuousResolventSet) (h2n : (-Λ₂ : ℂ) ∈ A.continuousResolventSet) :
     A.negSpectralCountBelow Λ₂ =
       A.negSpectralCountBelow Λ₁ +
         Module.finrank ℂ (LinearMap.range
@@ -721,20 +736,23 @@ theorem negSpectralCountBelow_add_finrank_rieszProjection {A : H →ₗ.[ℂ] H}
     hA.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent hcomp
   have hΛ₂ : 0 < Λ₂ := hΛ₁.trans hΛ
   have hR : 0 < (Λ₂ - Λ₁) / 2 := by linarith
-  have hc_plus : (((-(Λ₁ + Λ₂) / 2 + (Λ₂ - Λ₁) / 2 : ℝ) : ℂ)) ∈ A.resolventSet := by
+  have hc_plus :
+      (((-(Λ₁ + Λ₂) / 2 + (Λ₂ - Λ₁) / 2 : ℝ) : ℂ)) ∈ A.continuousResolventSet := by
     have heq : -(Λ₁ + Λ₂) / 2 + (Λ₂ - Λ₁) / 2 = -Λ₁ := by ring
     rwa [heq, Complex.ofReal_neg]
-  have hc_minus : (((-(Λ₁ + Λ₂) / 2 - (Λ₂ - Λ₁) / 2 : ℝ) : ℂ)) ∈ A.resolventSet := by
+  have hc_minus :
+      (((-(Λ₁ + Λ₂) / 2 - (Λ₂ - Λ₁) / 2 : ℝ) : ℂ)) ∈ A.continuousResolventSet := by
     have heq : -(Λ₁ + Λ₂) / 2 - (Λ₂ - Λ₁) / 2 = -Λ₂ := by ring
     rwa [heq, Complex.ofReal_neg]
-  have hC : (circleCycle ((-(Λ₁ + Λ₂) / 2 : ℝ) : ℂ) ((Λ₂ - Λ₁) / 2)).IsIn A.resolventSet :=
+  have hC : (circleCycle ((-(Λ₁ + Λ₂) / 2 : ℝ) : ℂ) ((Λ₂ - Λ₁) / 2)).IsIn
+      A.continuousResolventSet :=
     isIn_resolventSet_circleCycle_of_real hA hR hc_plus hc_minus
   rw [negSpectralCountBelow_eq_ncard hA hcomp hb lam heig hΛ₂ h2p h2n,
     negSpectralCountBelow_eq_ncard hA hcomp hb lam heig hΛ₁ h1p h1n,
     finrank_range_rieszProjection_circleCycle_eq_ncard hcomp hb lam heig hR hC]
   have hnot : ∀ k : κ, lam k ≠ -Λ₁ := fun k heq ↦ by
     obtain ⟨hk, hAk⟩ := heig k
-    have h0 := eq_zero_of_apply_eq_smul h1n ⟨hb k, hk⟩ (by simpa [heq] using hAk)
+    have h0 := eq_zero_of_apply_eq_smul h1n ⟨hb k, hk⟩ (by rw [hAk, heq, Complex.ofReal_neg])
     exact hb.orthonormal.ne_zero k (congrArg Subtype.val h0)
   have hdist_iff : ∀ k : κ,
       dist (lam k : ℂ) (((-(Λ₁ + Λ₂) / 2 : ℝ) : ℂ)) < (Λ₂ - Λ₁) / 2 ↔
@@ -771,24 +789,24 @@ theorem negSpectralCountBelow_add_finrank_rieszProjection {A : H →ₗ.[ℂ] H}
     finite_setOf_dist_real_lt hcomp hb lam heig (-(Λ₁ + Λ₂) / 2) ((Λ₂ - Λ₁) / 2)
   rw [hset_eq, Set.ncard_union_eq hdisj hfin1 hfin2]
 
-/-- When `0` lies in `A.resolventSet` and `±Λ ∈ A.resolventSet` (`0 < Λ`),
+/-- When `0` lies in `A.continuousResolventSet` and `±Λ ∈ A.continuousResolventSet` (`0 < Λ`),
 `A.negSpectralCountBelow Λ` equals the rank of the Riesz projection onto the circle enclosing
 `(-Λ, 0)`. -/
 theorem negSpectralCountBelow_eq_finrank_rieszProjection_of_zero_mem_resolventSet
     {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A) (hcomp : A.HasCompactResolvent)
-    (h0 : (0 : ℂ) ∈ A.resolventSet) {Λ : ℝ} (hΛ : 0 < Λ)
-    (hplus : (Λ : ℂ) ∈ A.resolventSet) (hminus : (-Λ : ℂ) ∈ A.resolventSet) :
+    (h0 : (0 : ℂ) ∈ A.continuousResolventSet) {Λ : ℝ} (hΛ : 0 < Λ)
+    (hplus : (Λ : ℂ) ∈ A.continuousResolventSet) (hminus : (-Λ : ℂ) ∈ A.continuousResolventSet) :
     A.negSpectralCountBelow Λ =
       Module.finrank ℂ (LinearMap.range
         (A.rieszProjection (circleCycle ((-Λ / 2 : ℝ) : ℂ) (Λ / 2))).toLinearMap) := by
   obtain ⟨κ, hb, lam, heig⟩ :=
     hA.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent hcomp
   have hR : 0 < Λ / 2 := by positivity
-  have hc_plus : (((-Λ / 2 + Λ / 2 : ℝ) : ℂ)) ∈ A.resolventSet := by
+  have hc_plus : (((-Λ / 2 + Λ / 2 : ℝ) : ℂ)) ∈ A.continuousResolventSet := by
     simpa [show (-Λ / 2 + Λ / 2 : ℝ) = 0 by ring] using h0
-  have hc_minus : (((-Λ / 2 - Λ / 2 : ℝ) : ℂ)) ∈ A.resolventSet := by
+  have hc_minus : (((-Λ / 2 - Λ / 2 : ℝ) : ℂ)) ∈ A.continuousResolventSet := by
     simpa [show (-Λ / 2 - Λ / 2 : ℝ) = -Λ by ring] using hminus
-  have hC : (circleCycle ((-Λ / 2 : ℝ) : ℂ) (Λ / 2)).IsIn A.resolventSet :=
+  have hC : (circleCycle ((-Λ / 2 : ℝ) : ℂ) (Λ / 2)).IsIn A.continuousResolventSet :=
     isIn_resolventSet_circleCycle_of_real hA hR hc_plus hc_minus
   rw [negSpectralCountBelow_eq_ncard hA hcomp hb lam heig hΛ hplus hminus,
     finrank_range_rieszProjection_circleCycle_eq_ncard hcomp hb lam heig hR hC]

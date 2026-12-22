@@ -27,6 +27,11 @@ interpolation over an arbitrary field `K`:
 - `NumericalAnalysis.NonlinearEquations.eval_derivative_cubicHermitePoly_left`
 - `NumericalAnalysis.NonlinearEquations.eval_derivative_cubicHermitePoly_right`
 - `NumericalAnalysis.NonlinearEquations.cubicHermitePoly_eq_hermiteInterpolant`
+
+## References
+
+* Robert M. Corless, *Inverse Cubic Iteration*, arXiv:2007.06571 (2020) (source licensed under
+  CC BY 4.0).
 -/
 
 open Polynomial

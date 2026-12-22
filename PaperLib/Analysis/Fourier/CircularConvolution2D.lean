@@ -62,7 +62,7 @@ private lemma dftPhase_sub (n : ℕ) (a b : ℤ) :
 
 private lemma dftPhase_mul_nat (n : ℕ) (a : ℤ) (m : ℕ) :
     dftPhase n (a * m) = (dftPhase n a) ^ m := by
-  rw [dftPhase, dftPhase, ← Complex.exp_nat_mul]; congr 1; push_cast; ring
+  rw [dftPhase, dftPhase, ← Complex.exp_natCast_mul]; congr 1; push_cast; ring
 
 private lemma dftPhase_star_mul_self (n : ℕ) (a : ℤ) : star (dftPhase n a) * dftPhase n a = 1 := by
   rw [← dftPhase_neg, ← dftPhase_add, neg_add_cancel, dftPhase_zero]

@@ -1,8 +1,7 @@
 module
 
 public import PaperLib.Combinatorics.Hypergraph.Uniform
-public import Mathlib.Algebra.Order.Archimedean.Real.Basic
-
+import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Tactic.Positivity
@@ -28,6 +27,8 @@ on the uniformity `r ≥ 1` over real-weighted `r`-uniform hypergraphs:
 
 ## Main declarations
 
+- `TauCeti.UniformHypergraph.WeightedHypergraph`
+- `TauCeti.UniformHypergraph.exists_weighted_hypergraph_container`
 - `TauCeti.UniformHypergraph.exists_hypergraph_container`
 -/
 
@@ -43,7 +44,8 @@ section WeightedHypergraph
 
 /-- A nonnegative real-weighted `r`-uniform hypergraph on `V`. -/
 @[ext]
-private structure WeightedHypergraph (r : ℕ) (V : Type*) where
+structure WeightedHypergraph (r : ℕ) (V : Type*) where
+  /-- Edge-weight function on subsets of `V`. -/
   weight : Finset V → ℝ
   weight_nonneg : ∀ e, 0 ≤ weight e
   weight_eq_zero_of_card_ne : ∀ e, #e ≠ r → weight e = 0
@@ -52,13 +54,17 @@ namespace WeightedHypergraph
 
 variable {r : ℕ} {V : Type*}
 
-private def totalWeight [Fintype V] (w : WeightedHypergraph r V) : ℝ :=
+/-- Total edge weight of a weighted `r`-uniform hypergraph. -/
+@[expose] def totalWeight [Fintype V] (w : WeightedHypergraph r V) : ℝ :=
   ∑ e : Finset V, w.weight e
 
-private def codegree [Fintype V] [DecidableEq V] (w : WeightedHypergraph r V) (T : Finset V) : ℝ :=
+/-- Weighted codegree of a vertex subset `T` in `w`. -/
+@[expose] def codegree [Fintype V] [DecidableEq V]
+    (w : WeightedHypergraph r V) (T : Finset V) : ℝ :=
   ∑ e : Finset V, if T ⊆ e then w.weight e else 0
 
-private def induce [DecidableEq V] (w : WeightedHypergraph r V) (U : Finset V) :
+/-- Subhypergraph weight restriction of `w` to subsets of `U`. -/
+@[expose] def induce [DecidableEq V] (w : WeightedHypergraph r V) (U : Finset V) :
     WeightedHypergraph r V where
   weight e := if e ⊆ U then w.weight e else 0
   weight_nonneg e := by split_ifs; exacts [w.weight_nonneg e, le_rfl]
@@ -67,50 +73,60 @@ private def induce [DecidableEq V] (w : WeightedHypergraph r V) (U : Finset V) :
     · exact w.weight_eq_zero_of_card_ne e he
     · rfl
 
-private def IsStrongIndep (w : WeightedHypergraph r V) (I : Finset V) : Prop :=
+/-- Strong independence of `I` in `w`: no positively weighted edge is a subset of `I`. -/
+@[expose] def IsStrongIndep (w : WeightedHypergraph r V) (I : Finset V) : Prop :=
   ∀ e, 0 < w.weight e → ¬ e ⊆ I
 
-private def IsCodegreeBounded [Fintype V] [DecidableEq V]
+/-- `(K, τ)`-codegree boundedness predicate for a weighted `r`-uniform hypergraph `w`. -/
+@[expose] def IsCodegreeBounded [Fintype V] [DecidableEq V]
     (w : WeightedHypergraph r V) (K τ : ℝ) : Prop :=
   ∀ ℓ : ℕ, 1 ≤ ℓ → ℓ ≤ r → ∀ T : Finset V, #T = ℓ →
     w.codegree T * (Fintype.card V : ℝ) ≤ K * τ ^ (ℓ - 1) * w.totalWeight
 
-private lemma card_eq_of_weight_pos {w : WeightedHypergraph r V} {e : Finset V}
+lemma card_eq_of_weight_pos {w : WeightedHypergraph r V} {e : Finset V}
     (he : 0 < w.weight e) : #e = r := by
   by_contra hne
   linarith [w.weight_eq_zero_of_card_ne e hne]
 
-private lemma totalWeight_nonneg [Fintype V] (w : WeightedHypergraph r V) :
+lemma totalWeight_nonneg [Fintype V] (w : WeightedHypergraph r V) :
     0 ≤ w.totalWeight :=
   sum_nonneg fun e _ ↦ w.weight_nonneg e
 
-private lemma codegree_nonneg [Fintype V] [DecidableEq V]
+lemma codegree_nonneg [Fintype V] [DecidableEq V]
     (w : WeightedHypergraph r V) (T : Finset V) : 0 ≤ w.codegree T :=
   sum_nonneg fun e _ ↦ by split_ifs; exacts [w.weight_nonneg e, le_rfl]
 
-private lemma totalWeight_induce_le [Fintype V] [DecidableEq V]
+lemma weight_le_codegree [Fintype V] [DecidableEq V]
+    (w : WeightedHypergraph r V) {T e : Finset V} (hTe : T ⊆ e) :
+    w.weight e ≤ w.codegree T := by
+  calc w.weight e = if T ⊆ e then w.weight e else 0 := by simp [hTe]
+    _ ≤ ∑ e' : Finset V, if T ⊆ e' then w.weight e' else 0 :=
+      single_le_sum (f := fun e' ↦ if T ⊆ e' then w.weight e' else 0)
+        (fun e' _ ↦ by split_ifs; exacts [w.weight_nonneg e', le_rfl]) (mem_univ e)
+
+lemma totalWeight_induce_le [Fintype V] [DecidableEq V]
     (w : WeightedHypergraph r V) (U : Finset V) :
     (w.induce U).totalWeight ≤ w.totalWeight :=
   sum_le_sum fun e _ ↦ by
     dsimp only [induce]; split_ifs; exacts [le_rfl, w.weight_nonneg e]
 
-private lemma codegree_induce_le [Fintype V] [DecidableEq V]
+lemma codegree_induce_le [Fintype V] [DecidableEq V]
     (w : WeightedHypergraph r V) (U T : Finset V) :
     (w.induce U).codegree T ≤ w.codegree T :=
   sum_le_sum fun e _ ↦ by
     by_cases hT : T ⊆ e <;> by_cases hU : e ⊆ U <;> simp [induce, hT, hU, w.weight_nonneg e]
 
-private lemma induce_induce [DecidableEq V] (w : WeightedHypergraph r V) (U W : Finset V) :
+lemma induce_induce [DecidableEq V] (w : WeightedHypergraph r V) (U W : Finset V) :
     (w.induce U).induce W = w.induce (U ∩ W) := by
   ext e
   dsimp only [induce]
   by_cases hW : e ⊆ W <;> by_cases hU : e ⊆ U <;> simp [hW, hU, subset_inter_iff]
 
-private lemma induce_univ [Fintype V] [DecidableEq V] (w : WeightedHypergraph r V) :
+lemma induce_univ [Fintype V] [DecidableEq V] (w : WeightedHypergraph r V) :
     w.induce univ = w := by
   ext e; simp [induce]
 
-private lemma IsStrongIndep.induce [DecidableEq V] {w : WeightedHypergraph r V} {I : Finset V}
+lemma IsStrongIndep.induce [DecidableEq V] {w : WeightedHypergraph r V} {I : Finset V}
     (hI : w.IsStrongIndep I) (U : Finset V) : (w.induce U).IsStrongIndep I := by
   intro e he
   dsimp only [WeightedHypergraph.induce] at he
@@ -118,7 +134,7 @@ private lemma IsStrongIndep.induce [DecidableEq V] {w : WeightedHypergraph r V} 
   · exact hI e he
   · exact absurd he (lt_irrefl 0)
 
-private lemma isCodegreeBounded_induce [Fintype V] [DecidableEq V]
+lemma isCodegreeBounded_induce [Fintype V] [DecidableEq V]
     {w : WeightedHypergraph r V} {U : Finset V} {K τ ε : ℝ}
     (hbdd : w.IsCodegreeBounded K τ) (hK : 0 ≤ K) (hτ : 0 ≤ τ) (hε : 0 < ε)
     (hge : ε * w.totalWeight ≤ (w.induce U).totalWeight) :
@@ -134,7 +150,7 @@ private lemma isCodegreeBounded_induce [Fintype V] [DecidableEq V]
   rw [hfac] at h1'
   exact h1'.trans (mul_le_mul_of_nonneg_left hge (by positivity))
 
-private lemma sum_codegree_powersetCard [Fintype V] [DecidableEq V]
+lemma sum_codegree_powersetCard [Fintype V] [DecidableEq V]
     (w : WeightedHypergraph r V) (ℓ : ℕ) :
     ∑ T ∈ (univ : Finset V).powersetCard ℓ, w.codegree T = (r.choose ℓ : ℝ) * w.totalWeight := by
   simp only [codegree, totalWeight]
@@ -147,7 +163,7 @@ private lemma sum_codegree_powersetCard [Fintype V] [DecidableEq V]
     rw [← sum_filter, hfilt, sum_const, card_powersetCard, her, nsmul_eq_mul]
   · simp [w.weight_eq_zero_of_card_ne e her]
 
-private lemma sum_codegree_singleton [Fintype V] [DecidableEq V]
+lemma sum_codegree_singleton [Fintype V] [DecidableEq V]
     (w : WeightedHypergraph r V) :
     ∑ v : V, w.codegree {v} = (r : ℝ) * w.totalWeight := by
   have hbij : ∑ v : V, w.codegree {v} =
@@ -160,7 +176,7 @@ private lemma sum_codegree_singleton [Fintype V] [DecidableEq V]
     exact ⟨v, mem_univ v, rfl⟩
   rw [hbij, sum_codegree_powersetCard, Nat.choose_one_right]
 
-private lemma totalWeight_sub_induce_le_sum_codegree [Fintype V] [DecidableEq V]
+lemma totalWeight_sub_induce_le_sum_codegree [Fintype V] [DecidableEq V]
     (w : WeightedHypergraph r V) {S : Finset V}
     (hS : ∀ e, 0 < w.weight e → e ⊆ S) (C : Finset V) :
     w.totalWeight - (w.induce C).totalWeight ≤ ∑ v ∈ S \ C, w.codegree {v} := by
@@ -189,7 +205,7 @@ private lemma totalWeight_sub_induce_le_sum_codegree [Fintype V] [DecidableEq V]
     · have hzero : w.weight e = 0 := le_antisymm (not_lt.mp hpos) (w.weight_nonneg e)
       simp [hzero]
 
-private lemma sum_codegree_le_mul_totalWeight_sub_induce [Fintype V] [DecidableEq V]
+lemma sum_codegree_le_mul_totalWeight_sub_induce [Fintype V] [DecidableEq V]
     (w : WeightedHypergraph r V) {A C : Finset V} (hdisj : Disjoint A C) :
     ∑ v ∈ A, w.codegree {v} ≤ (r : ℝ) * (w.totalWeight - (w.induce C).totalWeight) := by
   have hlhs : ∑ v ∈ A, w.codegree {v} =
@@ -221,17 +237,18 @@ private lemma sum_codegree_le_mul_totalWeight_sub_induce [Fintype V] [DecidableE
   · have hzero : w.weight e = 0 := le_antisymm (not_lt.mp hpos) (w.weight_nonneg e)
     simp [hzero]
 
-private def ofUniform [DecidableEq V] (H : UniformHypergraph r V) : WeightedHypergraph r V where
+/-- `{0, 1}`-indicator weighted hypergraph associated with a simple `UniformHypergraph`. -/
+@[expose] def ofUniform [DecidableEq V] (H : UniformHypergraph r V) : WeightedHypergraph r V where
   weight e := if e ∈ H.edges then 1 else 0
   weight_nonneg e := by split_ifs <;> norm_num
   weight_eq_zero_of_card_ne e he := ite_eq_right fun hmem ↦ he (H.edge_card e hmem)
 
-private lemma totalWeight_ofUniform [Fintype V] [DecidableEq V] (H : UniformHypergraph r V) :
+lemma totalWeight_ofUniform [Fintype V] [DecidableEq V] (H : UniformHypergraph r V) :
     (ofUniform H).totalWeight = (#H.edges : ℝ) := by
   simp only [totalWeight, ofUniform]
   rw [← sum_filter, filter_mem_eq_inter, univ_inter, sum_const, nsmul_eq_mul, mul_one]
 
-private lemma totalWeight_induce_ofUniform [Fintype V] [DecidableEq V]
+lemma totalWeight_induce_ofUniform [Fintype V] [DecidableEq V]
     (H : UniformHypergraph r V) (U : Finset V) :
     ((ofUniform H).induce U).totalWeight = (#(H.induce U).edges : ℝ) := by
   have heq : (ofUniform H).induce U = ofUniform (H.induce U) := by
@@ -240,7 +257,7 @@ private lemma totalWeight_induce_ofUniform [Fintype V] [DecidableEq V]
     by_cases hU : e ⊆ U <;> by_cases hH : e ∈ H.edges <;> simp [hU, hH]
   rw [heq, totalWeight_ofUniform]
 
-private lemma codegree_ofUniform [Fintype V] [DecidableEq V]
+lemma codegree_ofUniform [Fintype V] [DecidableEq V]
     (H : UniformHypergraph r V) (T : Finset V) :
     (ofUniform H).codegree T = (H.codegree T : ℝ) := by
   simp only [codegree, ofUniform, UniformHypergraph.codegree_def]
@@ -253,7 +270,7 @@ private lemma codegree_ofUniform [Fintype V] [DecidableEq V]
       by_cases hT : T ⊆ e <;> simp [he, hT]
   rw [hEq, sum_const, nsmul_eq_mul, mul_one]
 
-private lemma isStrongIndep_ofUniform_iff [DecidableEq V]
+lemma isStrongIndep_ofUniform_iff [DecidableEq V]
     (H : UniformHypergraph r V) (I : Finset V) :
     (ofUniform H).IsStrongIndep I ↔ H.IsWeakIndep I := by
   simp only [IsStrongIndep, ofUniform, isWeakIndep_iff]
@@ -1409,13 +1426,43 @@ private theorem exists_weighted_container.{u} :
         (fun hK' ↦ singleStep_succ (r := r + 1) (by omega)
           (fun h1 h2 ↦ exists_weighted_container (r + 1) (by omega) h1 h2) hK') hK hε
 
-/-- **Balogh–Morris–Samotij Hypergraph Container Theorem** (proved under standard Lean axioms via
-the
-deterministic weighted scythe algorithm): for every uniformity `r ≥ 1` and constants `K > 0`,
-`ε > 0`, there exists `C > 0` such that every `(K, τ)`-codegree bounded `r`-uniform hypergraph `H`
-on a finite vertex type `V` (`0 < τ ≤ 1`) admits fingerprint and container maps `f, g` with
-`f I ⊆ I`, `#(f I) ≤ C * τ * |V|`, `I ⊆ g (f I)`, and `#(H.induce (g (f I))).edges ≤ ε * #H.edges`
-for every weak independent set `I`. -/
+/-- **Weighted Balogh–Morris–Samotij Hypergraph Container Theorem**: for every uniformity `r ≥ 1`
+and constants `K > 0`, `ε > 0`, there exists `C > 0` such that every `(K, τ)`-codegree bounded
+real-weighted `r`-uniform hypergraph `w` on a finite vertex type `V` (`0 < τ`) admits fingerprint
+and container maps `f, g` with `f I ⊆ I`, `#(f I) ≤ C * τ * |V|`, `I ⊆ g (f I)`, and
+`(w.induce (g (f I))).totalWeight ≤ ε * w.totalWeight` for every strongly independent set `I`. -/
+theorem exists_weighted_hypergraph_container.{u} {r : ℕ} (hr : 1 ≤ r)
+    {K ε : ℝ} (hK : 0 < K) (hε : 0 < ε) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {V : Type u} [Fintype V] [DecidableEq V] (w : WeightedHypergraph r V)
+        {τ : ℝ}, 0 < τ → w.IsCodegreeBounded K τ →
+        ∃ (f g : Finset V → Finset V), ∀ I : Finset V, w.IsStrongIndep I →
+          f I ⊆ I ∧ (#(f I) : ℝ) ≤ C * τ * (Fintype.card V : ℝ) ∧ I ⊆ g (f I) ∧
+          (w.induce (g (f I))).totalWeight ≤ ε * w.totalWeight := by
+  obtain ⟨C₀, _, hcont⟩ := exists_weighted_container.{u} r hr hK hε
+  refine ⟨max C₀ 1, lt_of_lt_of_le zero_lt_one (le_max_right _ _), fun {V} _ _ w {τ} hτ0 hbdd ↦ ?_⟩
+  by_cases hτ1 : τ ≤ 1
+  · obtain ⟨f, g, hfg⟩ := hcont w hτ0 hτ1 hbdd
+    refine ⟨f, g, fun I hI ↦ ?_⟩
+    obtain ⟨hfsub, hfcard, hIg, hgwt, hrep⟩ := hfg I hI
+    rw [(hrep (f I) Subset.rfl hfsub).2]
+    exact ⟨hfsub, hfcard.trans (mul_le_mul_of_nonneg_right
+      (mul_le_mul_of_nonneg_right (le_max_left _ _) hτ0.le) (Nat.cast_nonneg _)), hIg, hgwt⟩
+  · push Not at hτ1
+    refine ⟨fun X ↦ X, fun X ↦ X, fun I hI ↦ ⟨Subset.rfl, (Nat.cast_le.mpr (card_le_univ I)).trans
+      (le_mul_of_one_le_left (Nat.cast_nonneg _)
+        (one_le_mul_of_one_le_of_one_le (le_max_right _ _) hτ1.le)), Subset.rfl, ?_⟩⟩
+    have hzero : (w.induce I).totalWeight = 0 := sum_eq_zero fun e _ ↦ by
+      dsimp only [WeightedHypergraph.induce]; split_ifs with he
+      · exact le_antisymm (not_lt.mp fun hp ↦ hI e hp he) (w.weight_nonneg e)
+      · rfl
+    exact hzero ▸ mul_nonneg hε.le w.totalWeight_nonneg
+
+/-- **Balogh–Morris–Samotij Hypergraph Container Theorem** (proved under standard Lean axioms
+via the deterministic weighted scythe algorithm): for every uniformity `r ≥ 1` and constants
+`K > 0`, `ε > 0`, there exists `C > 0` such that every `(K, τ)`-codegree bounded `r`-uniform
+hypergraph `H` on a finite vertex type `V` (`0 < τ ≤ 1`) admits fingerprint and container maps
+`f, g` with `f I ⊆ I`, `#(f I) ≤ C * τ * |V|`, `I ⊆ g (f I)`, and
+`#(H.induce (g (f I))).edges ≤ ε * #H.edges` for every weak independent set `I`. -/
 theorem exists_hypergraph_container.{u} {r : ℕ} (hr : 1 ≤ r)
     {K ε : ℝ} (hK : 0 < K) (hε : 0 < ε) :
     ∃ C : ℝ, 0 < C ∧

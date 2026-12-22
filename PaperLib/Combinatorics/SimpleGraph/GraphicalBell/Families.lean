@@ -51,6 +51,12 @@ and finite trees (including paths $P_n$ and stars $K_{1,m}$) and $T \oplus_g p K
   `SimpleGraph.colorPartitionCount_top_sum_bot`, `SimpleGraph.IsTree.colorPartitionCount_eq`,
   `SimpleGraph.IsTree.graphicalBell_eq`, `SimpleGraph.IsTree.graphicalTwoBell_eq`,
   `SimpleGraph.IsTree.graphicalBell_sum_bot`, `SimpleGraph.IsTree.graphicalTwoBell_sum_bot`.
+
+## References
+
+* Alain Hertz, Hadrien Mélot, Sébastien Bonte, Gauvain Devillez, *Lower Bounds and properties
+  for the average number of colors in the non-equivalent colorings of a graph*, arXiv:2104.14172
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -84,8 +90,8 @@ theorem colorPartitionCount_bot [Finite V] (k : ℕ) :
       {P : Finpartition (Finset.univ : Finset V) //
         (∀ s ∈ P.parts, (⊥ : SimpleGraph V).IsIndepSet (s : Set V)) ∧ #P.parts = k} ≃
       {P : Finpartition (Finset.univ : Finset V) // #P.parts = k} :=
-    { toFun := fun P ↦ ⟨P.1, P.2.2⟩
-      invFun := fun P ↦ ⟨P.1, hindep P.1, P.2⟩
+    { toFun := fun P ↦ ⟨P.val, P.property.2⟩
+      invFun := fun P ↦ ⟨P.val, hindep P.val, P.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   have : Fintype {P : Finpartition (Finset.univ : Finset V) // #P.parts = k} :=
@@ -291,7 +297,7 @@ private lemma colorPartitionSubsetCount_singleton [Finite V] (G : SimpleGraph V)
     G.colorPartitionSubsetCount ({u} : Set V) i k =
       if i = 1 then G.colorPartitionCount k else 0 := by
   have hone : ∀ P : G.Partition,
-      Nat.card {s : P.parts // (s.1 ∩ ({u} : Set V)).Nonempty} = 1 := fun P ↦ by
+      Nat.card {s : P.parts // (s.val ∩ ({u} : Set V)).Nonempty} = 1 := fun P ↦ by
     rw [Nat.card_eq_one_iff_exists]
     refine ⟨⟨⟨P.partOfVertex u, P.partOfVertex_mem u⟩, ⟨u, P.mem_partOfVertex u, rfl⟩⟩, ?_⟩
     rintro ⟨⟨s, hs⟩, ⟨x, hxs, hxu⟩⟩
@@ -301,8 +307,8 @@ private lemma colorPartitionSubsetCount_singleton [Finite V] (G : SimpleGraph V)
   · subst hi1
     simp only [↓reduceIte, colorPartitionSubsetCount_def, colorPartitionCount_def]
     exact Nat.card_congr
-      { toFun := fun P ↦ ⟨P.1, P.2.1⟩
-        invFun := fun P ↦ ⟨P.1, P.2, hone P.1⟩
+      { toFun := fun P ↦ ⟨P.val, P.property.1⟩
+        invFun := fun P ↦ ⟨P.val, P.property, hone P.val⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
   · simp only [hi1, ↓reduceIte, colorPartitionSubsetCount_def, Nat.card_eq_zero]
@@ -317,14 +323,14 @@ private lemma colorPartitionCount_add_one_of_ncard_neighborSet_eq_one [Finite V]
   have : Fintype (G.neighborSet v) := Fintype.ofFinite _
   obtain ⟨w, hw⟩ := (Fintype.card_eq_one_iff (α := G.neighborSet v)).1
     (by rw [← Nat.card_eq_fintype_card]; exact hdeg)
-  have hset : G.neighborSet v = {w.1} := by
+  have hset : G.neighborSet v = {w.val} := by
     ext x
-    refine ⟨fun hx ↦ ?_, fun hx ↦ hx ▸ w.2⟩
+    refine ⟨fun hx ↦ ?_, fun hx ↦ hx ▸ w.property⟩
     exact congrArg Subtype.val (hw ⟨x, hx⟩)
-  have hwv : w.1 ≠ v := (G.ne_of_adj w.2).symm
+  have hwv : w.val ≠ v := (G.ne_of_adj w.property).symm
   have hpre :
       (Subtype.val ⁻¹' G.neighborSet v : Set ({v}ᶜ : Set V)) =
-        {(⟨w.1, hwv⟩ : ({v}ᶜ : Set V))} := by
+        {(⟨w.val, hwv⟩ : ({v}ᶜ : Set V))} := by
     ext ⟨x, hx⟩
     simp [hset, Subtype.ext_iff]
   have hrec := colorPartitionSubsetCount_neighborSet_add_one G v 1 k
@@ -863,8 +869,8 @@ theorem isTree_completeBipartiteGraph_unique {α : Type*} [Unique α] (β : Type
             simp [completeBipartiteGraph] at hadj12
       have heq02 : c.getVert 0 = c.getVert 2 := by
         rw [hx0, Unique.eq_default a0, h2]
-      have h02 := hc.getVert_injOn' (by rw [Set.mem_ofPred_eq]; omega)
-        (by rw [Set.mem_ofPred_eq]; omega) heq02
+      have h02 := hc.getVert_injOn' (by rw [Set.mem_Iio]; omega)
+        (by rw [Set.mem_Iio]; omega) heq02
       omega
     · rcases hx1 : c.getVert 1 with a1 | b1
       · rcases hx2 : c.getVert 2 with a2 | b2
@@ -874,8 +880,8 @@ theorem isTree_completeBipartiteGraph_unique {α : Type*} [Unique α] (β : Type
           · rcases lt_or_eq_of_le hlen with hlt4 | h3
             · have heq13 : c.getVert 1 = c.getVert 3 := by
                 rw [hx1, hx3, Unique.eq_default a1, Unique.eq_default a3]
-              have h13 := hc.getVert_injOn' (by rw [Set.mem_ofPred_eq]; omega)
-                (by rw [Set.mem_ofPred_eq]; omega) heq13
+              have h13 := hc.getVert_injOn' (by rw [Set.mem_Iio]; omega)
+                (by rw [Set.mem_Iio]; omega) heq13
               omega
             · have hlast := h3 ▸ c.getVert_length
               rw [c.getVert_zero] at hx0

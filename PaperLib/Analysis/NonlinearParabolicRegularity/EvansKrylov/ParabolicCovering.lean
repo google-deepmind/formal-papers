@@ -446,18 +446,18 @@ theorem measure_diff_biUnion_parabolicBox_eq_zero {h_base : ℝ} (hh : 0 < h_bas
       hT'disj.mono fun _ ↦ inter_subset_right
     calc volume A
         = volume (⋃ q ∈ T', A ∩ parabolicBox h_base q) := by rw [← hA_eq]
-      _ = ∑' q : T', volume (A ∩ parabolicBox h_base q.1) :=
+      _ = ∑' q : T', volume (A ∩ parabolicBox h_base q.val) :=
             measure_biUnion (to_countable T') hdisj_inter
               (fun q _ ↦ hA_meas.inter (measurableSet_parabolicBox h_base q))
-      _ ≤ ∑' q : T', δ * volume (parabolicBox h_base q.1) := by
+      _ ≤ ∑' q : T', δ * volume (parabolicBox h_base q.val) := by
             refine tsum_le_tsum fun q ↦ ?_
-            have hle1 : volume (A ∩ parabolicBox h_base q.1) ≤
-                volume (E ∩ parabolicBox h_base q.1) :=
+            have hle1 : volume (A ∩ parabolicBox h_base q.val) ≤
+                volume (E ∩ parabolicBox h_base q.val) :=
               measure_mono (inter_subset_inter_left _ sdiff_subset)
-            have hle2 : volume (E ∩ parabolicBox h_base q.1) ≤
-                δ * volume (parabolicBox h_base q.1) := not_lt.1 (hnotS q.1 q.2)
+            have hle2 : volume (E ∩ parabolicBox h_base q.val) ≤
+                δ * volume (parabolicBox h_base q.val) := not_lt.1 (hnotS q.val q.property)
             exact hle1.trans hle2
-      _ = δ * ∑' q : T', volume (parabolicBox h_base q.1) := by rw [ENNReal.tsum_mul_left]
+      _ = δ * ∑' q : T', volume (parabolicBox h_base q.val) := by rw [ENNReal.tsum_mul_left]
       _ = δ * volume (⋃ q ∈ T', parabolicBox h_base q) := by
             rw [measure_biUnion (to_countable T') hT'disj
               (fun q _ ↦ measurableSet_parabolicBox h_base q)]
@@ -550,17 +550,17 @@ private lemma eq_of_disjoint_same_right_endpoint {h_base : ℝ} (hh : 0 < h_base
 
 private lemma tsum_indicator_volume_parabolicBox (h_base : ℝ)
     (A : Set (ℤ × (Fin n → ℤ) × ℤ)) :
-    ∑' m : A, volume (parabolicBox h_base m.1) =
+    ∑' m : A, volume (parabolicBox h_base m.val) =
       ∫⁻ x : Fin n → ℝ, ∑' m : A,
-        (dyadicCube m.1.1 m.1.2.1).indicator
-          (fun _ ↦ volume (parabolicTimeInterval h_base m.1.1 m.1.2.2)) x := by
+        (dyadicCube m.val.1 m.val.2.1).indicator
+          (fun _ ↦ volume (parabolicTimeInterval h_base m.val.1 m.val.2.2)) x := by
   rw [lintegral_tsum (f := fun (m : A) (x : Fin n → ℝ) ↦
-    (dyadicCube m.1.1 m.1.2.1).indicator
-      (fun _ ↦ volume (parabolicTimeInterval h_base m.1.1 m.1.2.2)) x)
+    (dyadicCube m.val.1 m.val.2.1).indicator
+      (fun _ ↦ volume (parabolicTimeInterval h_base m.val.1 m.val.2.2)) x)
     (fun m ↦ (measurable_const.indicator
-      (measurableSet_dyadicCube m.1.1 m.1.2.1)).aemeasurable)]
+      (measurableSet_dyadicCube m.val.1 m.val.2.1)).aemeasurable)]
   refine tsum_congr fun m ↦ ?_
-  rw [lintegral_indicator (measurableSet_dyadicCube m.1.1 m.1.2.1), setLIntegral_const,
+  rw [lintegral_indicator (measurableSet_dyadicCube m.val.1 m.val.2.1), setLIntegral_const,
     parabolicBox_eq, Measure.volume_eq_prod, Measure.prod_prod, mul_comm]
 
 /-- **Parabolic ink-spots covering lemma.**
@@ -591,14 +591,14 @@ theorem parabolic_ink_spots_covering {h_base : ℝ} (hh : 0 < h_base)
     (hN q (hq.trans_le (measure_mono inter_subset_left))).le
   obtain ⟨S_max, hSmax_sub, hSmax_disj, hSmax_cov, _⟩ :=
     exists_subset_pairwiseDisjoint_forall_parabolicBox_subset hh hS_bdd
-  have hSmax_sum_fin : ∑' q : S_max, volume (parabolicBox h_base q.1) ≠ ∞ := by
+  have hSmax_sum_fin : ∑' q : S_max, volume (parabolicBox h_base q.val) ≠ ∞ := by
     have hdisj_inter : S_max.PairwiseDisjoint (fun q ↦ E ∩ parabolicBox h_base q) :=
       hSmax_disj.mono fun _ ↦ inter_subset_right
-    have hmul_le : δ * ∑' q : S_max, volume (parabolicBox h_base q.1) ≤ volume E := by
+    have hmul_le : δ * ∑' q : S_max, volume (parabolicBox h_base q.val) ≤ volume E := by
       rw [← ENNReal.tsum_mul_left]
-      calc ∑' q : S_max, δ * volume (parabolicBox h_base q.1)
-          ≤ ∑' q : S_max, volume (E ∩ parabolicBox h_base q.1) :=
-            tsum_le_tsum fun q ↦ (hSmax_sub q.2).le
+      calc ∑' q : S_max, δ * volume (parabolicBox h_base q.val)
+          ≤ ∑' q : S_max, volume (E ∩ parabolicBox h_base q.val) :=
+            tsum_le_tsum fun q ↦ (hSmax_sub q.property).le
         _ = volume (⋃ q ∈ S_max, E ∩ parabolicBox h_base q) :=
             (measure_biUnion (to_countable S_max) hdisj_inter
               (fun q _ ↦ hE.inter (measurableSet_parabolicBox h_base q))).symm
@@ -618,7 +618,7 @@ theorem parabolic_ink_spots_covering {h_base : ℝ} (hh : 0 < h_base)
     exists_subset_pairwiseDisjoint_forall_parabolicBox_subset hh hU_bdd
   let M_B : Set (ℤ × (Fin n → ℤ) × ℤ) := M ∩ B
   let M_P : Set (ℤ × (Fin n → ℤ) × ℤ) := M \ B
-  have hE_le_M : volume E ≤ ∑' m : M, volume (parabolicBox h_base m.1) := by
+  have hE_le_M : volume E ≤ ∑' m : M, volume (parabolicBox h_base m.val) := by
     have hnull := measure_diff_biUnion_parabolicBox_eq_zero hh hE hE_fin hδ1
     have hsub : ⋃ q ∈ S, parabolicBox h_base q ⊆ ⋃ m ∈ M, parabolicBox h_base m := by
       refine iUnion₂_subset fun q hq ↦ ?_
@@ -640,7 +640,7 @@ theorem parabolic_ink_spots_covering {h_base : ℝ} (hh : 0 < h_base)
         _ ≤ volume (⋃ m ∈ M, parabolicBox h_base m) := measure_mono hsub
     exact hE_cov.trans_eq (measure_biUnion (to_countable M) hM_disj
       (fun m _ ↦ measurableSet_parabolicBox h_base m))
-  have hM_sum_fin : ∑' m : M, volume (parabolicBox h_base m.1) ≠ ∞ := by
+  have hM_sum_fin : ∑' m : M, volume (parabolicBox h_base m.val) ≠ ∞ := by
     have hsub : ⋃ m ∈ M, parabolicBox h_base m ⊆
         ⋃ q ∈ S_max, (parabolicBox h_base (parabolicParent q) ∪
           parabolicBox h_base (parabolicShiftParent q)) := by
@@ -652,25 +652,25 @@ theorem parabolic_ink_spots_covering {h_base : ℝ} (hh : 0 < h_base)
       · exact subset_union_right.trans (subset_biUnion_of_mem
           (u := fun r ↦ parabolicBox h_base (parabolicParent r) ∪
             parabolicBox h_base (parabolicShiftParent r)) hq)
-    have hle : ∑' m : M, volume (parabolicBox h_base m.1) ≤
-        ((2 : ℝ≥0∞) * 2 ^ (n + 2)) * ∑' q : S_max, volume (parabolicBox h_base q.1) := by
-      calc ∑' m : M, volume (parabolicBox h_base m.1)
+    have hle : ∑' m : M, volume (parabolicBox h_base m.val) ≤
+        ((2 : ℝ≥0∞) * 2 ^ (n + 2)) * ∑' q : S_max, volume (parabolicBox h_base q.val) := by
+      calc ∑' m : M, volume (parabolicBox h_base m.val)
           = volume (⋃ m ∈ M, parabolicBox h_base m) :=
             (measure_biUnion (to_countable M) hM_disj
               (fun m _ ↦ measurableSet_parabolicBox h_base m)).symm
         _ ≤ volume (⋃ q ∈ S_max, (parabolicBox h_base (parabolicParent q) ∪
               parabolicBox h_base (parabolicShiftParent q))) := measure_mono hsub
-        _ ≤ ∑' q : S_max, volume (parabolicBox h_base (parabolicParent q.1) ∪
-              parabolicBox h_base (parabolicShiftParent q.1)) :=
+        _ ≤ ∑' q : S_max, volume (parabolicBox h_base (parabolicParent q.val) ∪
+              parabolicBox h_base (parabolicShiftParent q.val)) :=
             measure_biUnion_le volume (to_countable S_max) _
-        _ ≤ ∑' q : S_max, ((2 : ℝ≥0∞) * 2 ^ (n + 2)) * volume (parabolicBox h_base q.1) := by
+        _ ≤ ∑' q : S_max, ((2 : ℝ≥0∞) * 2 ^ (n + 2)) * volume (parabolicBox h_base q.val) := by
             refine tsum_le_tsum fun q ↦ ?_
             refine (measure_union_le _ _).trans ?_
             rw [parabolicParent_eq, parabolicShiftParent_eq,
-              volume_parabolicBox_add_one h_base q.1.1 q.1.2.1 _ q.1.2.2 _,
-              volume_parabolicBox_add_one h_base q.1.1 q.1.2.1 _ q.1.2.2 _,
+              volume_parabolicBox_add_one h_base q.val.1 q.val.2.1 _ q.val.2.2 _,
+              volume_parabolicBox_add_one h_base q.val.1 q.val.2.1 _ q.val.2.2 _,
               two_mul, add_mul]
-        _ = ((2 : ℝ≥0∞) * 2 ^ (n + 2)) * ∑' q : S_max, volume (parabolicBox h_base q.1) := by
+        _ = ((2 : ℝ≥0∞) * 2 ^ (n + 2)) * ∑' q : S_max, volume (parabolicBox h_base q.val) := by
             rw [ENNReal.tsum_mul_left]
     refine ne_top_of_le_ne_top ?_ hle
     exact ENNReal.mul_ne_top (ENNReal.mul_ne_top (by simp) (ENNReal.pow_ne_top (by simp)))
@@ -687,25 +687,25 @@ theorem parabolic_ink_spots_covering {h_base : ℝ} (hh : 0 < h_base)
     omega
   -- Step 4: Fiberwise Fubini/Tonelli bound `3 * ∑_{M_P} |m| ≤ 4 * ∑_{M_B} |m|`.
   let LP : (Fin n → ℝ) → ℝ≥0∞ := fun x ↦
-    ∑' m : M_P, (dyadicCube m.1.1 m.1.2.1).indicator
-      (fun _ ↦ volume (parabolicTimeInterval h_base m.1.1 m.1.2.2)) x
+    ∑' m : M_P, (dyadicCube m.val.1 m.val.2.1).indicator
+      (fun _ ↦ volume (parabolicTimeInterval h_base m.val.1 m.val.2.2)) x
   let LB : (Fin n → ℝ) → ℝ≥0∞ := fun x ↦
-    ∑' m : M_B, (dyadicCube m.1.1 m.1.2.1).indicator
-      (fun _ ↦ volume (parabolicTimeInterval h_base m.1.1 m.1.2.2)) x
-  have hLP_int : ∫⁻ x, LP x = ∑' m : M_P, volume (parabolicBox h_base m.1) :=
+    ∑' m : M_B, (dyadicCube m.val.1 m.val.2.1).indicator
+      (fun _ ↦ volume (parabolicTimeInterval h_base m.val.1 m.val.2.2)) x
+  have hLP_int : ∫⁻ x, LP x = ∑' m : M_P, volume (parabolicBox h_base m.val) :=
     (tsum_indicator_volume_parabolicBox h_base M_P).symm
-  have hLB_int : ∫⁻ x, LB x = ∑' m : M_B, volume (parabolicBox h_base m.1) :=
+  have hLB_int : ∫⁻ x, LB x = ∑' m : M_B, volume (parabolicBox h_base m.val) :=
     (tsum_indicator_volume_parabolicBox h_base M_B).symm
   have hLP_int_fin : ∫⁻ x, LP x ≠ ∞ := by
     rw [hLP_int]
     refine ne_top_of_le_ne_top hM_sum_fin ?_
-    let incl : M_P → M := fun m ↦ ⟨m.1, m.2.1⟩
+    let incl : M_P → M := fun m ↦ ⟨m.val, m.property.1⟩
     have hincl : Function.Injective incl := fun a b hab ↦
       Subtype.ext (congrArg (Subtype.val : M → _) hab)
-    exact tsum_comp_le_tsum_of_injective hincl (fun m : M ↦ volume (parabolicBox h_base m.1))
+    exact tsum_comp_le_tsum_of_injective hincl (fun m : M ↦ volume (parabolicBox h_base m.val))
   have hLP_ae_fin : ∀ᵐ x : Fin n → ℝ, LP x < ∞ :=
     ae_lt_top (Measurable.tsum fun m ↦
-      measurable_const.indicator (measurableSet_dyadicCube m.1.1 m.1.2.1)) hLP_int_fin
+      measurable_const.indicator (measurableSet_dyadicCube m.val.1 m.val.2.1)) hLP_int_fin
   have hfiber : ∀ x : Fin n → ℝ, LP x < ∞ → 3 * LP x ≤ 4 * LB x := by
     intro x hx_fin
     let M_x : Set (ℤ × (Fin n → ℤ) × ℤ) := {m ∈ M | x ∈ dyadicCube m.1 m.2.1}
@@ -717,212 +717,217 @@ theorem parabolic_ink_spots_covering {h_base : ℝ} (hh : 0 < h_base)
       exact Set.disjoint_left.1 (hM_disj hm₁.1 hm₂.1 hne)
         (show (x, t) ∈ parabolicBox h_base m₁ from ⟨hm₁.2, ht₁⟩)
         (show (x, t) ∈ parabolicBox h_base m₂ from ⟨hm₂.2, ht₂⟩)
-    have hLP_eq : LP x = ∑' m : M_Px, volume (parabolicTimeInterval h_base m.1.1 m.1.2.2) := by
-      change ∑' m : M_P, (dyadicCube m.1.1 m.1.2.1).indicator
-        (fun _ ↦ volume (parabolicTimeInterval h_base m.1.1 m.1.2.2)) x = _
-      rw [← tsum_subtype_eq_of_support_subset (s := {m : M_P | x ∈ dyadicCube m.1.1 m.1.2.1})
+    have hLP_eq : LP x = ∑' m : M_Px, volume (parabolicTimeInterval h_base m.val.1 m.val.2.2) := by
+      change ∑' m : M_P, (dyadicCube m.val.1 m.val.2.1).indicator
+        (fun _ ↦ volume (parabolicTimeInterval h_base m.val.1 m.val.2.2)) x = _
+      rw [← tsum_subtype_eq_of_support_subset (s := {m : M_P | x ∈ dyadicCube m.val.1 m.val.2.1})
         (fun m hm ↦ by
           by_contra hx
-          have hx' : x ∉ dyadicCube m.1.1 m.1.2.1 := hx
+          have hx' : x ∉ dyadicCube m.val.1 m.val.2.1 := hx
           exact hm (indicator_of_notMem hx' _))]
-      let e : M_Px ≃ {m : M_P | x ∈ dyadicCube m.1.1 m.1.2.1} :=
-        { toFun := fun m ↦ ⟨⟨m.1, m.2.1⟩, m.2.2⟩
-          invFun := fun m ↦ ⟨m.1.1, m.1.2, m.2⟩
+      let e : M_Px ≃ {m : M_P | x ∈ dyadicCube m.val.1 m.val.2.1} :=
+        { toFun := fun m ↦ ⟨⟨m.val, m.property.1⟩, m.property.2⟩
+          invFun := fun m ↦ ⟨m.val.val, m.val.property, m.property⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
       rw [← Equiv.tsum_eq e]
-      exact tsum_congr fun m ↦ indicator_of_mem m.2.2 _
-    have hLB_eq : LB x = ∑' m : M_Bx, volume (parabolicTimeInterval h_base m.1.1 m.1.2.2) := by
-      change ∑' m : M_B, (dyadicCube m.1.1 m.1.2.1).indicator
-        (fun _ ↦ volume (parabolicTimeInterval h_base m.1.1 m.1.2.2)) x = _
-      rw [← tsum_subtype_eq_of_support_subset (s := {m : M_B | x ∈ dyadicCube m.1.1 m.1.2.1})
+      exact tsum_congr fun m ↦ indicator_of_mem m.property.2 _
+    have hLB_eq : LB x = ∑' m : M_Bx, volume (parabolicTimeInterval h_base m.val.1 m.val.2.2) := by
+      change ∑' m : M_B, (dyadicCube m.val.1 m.val.2.1).indicator
+        (fun _ ↦ volume (parabolicTimeInterval h_base m.val.1 m.val.2.2)) x = _
+      rw [← tsum_subtype_eq_of_support_subset (s := {m : M_B | x ∈ dyadicCube m.val.1 m.val.2.1})
         (fun m hm ↦ by
           by_contra hx
-          have hx' : x ∉ dyadicCube m.1.1 m.1.2.1 := hx
+          have hx' : x ∉ dyadicCube m.val.1 m.val.2.1 := hx
           exact hm (indicator_of_notMem hx' _))]
-      let e : M_Bx ≃ {m : M_B | x ∈ dyadicCube m.1.1 m.1.2.1} :=
-        { toFun := fun m ↦ ⟨⟨m.1, m.2.1⟩, m.2.2⟩
-          invFun := fun m ↦ ⟨m.1.1, m.1.2, m.2⟩
+      let e : M_Bx ≃ {m : M_B | x ∈ dyadicCube m.val.1 m.val.2.1} :=
+        { toFun := fun m ↦ ⟨⟨m.val, m.property.1⟩, m.property.2⟩
+          invFun := fun m ↦ ⟨m.val.val, m.val.property, m.property⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
       rw [← Equiv.tsum_eq e]
-      exact tsum_congr fun m ↦ indicator_of_mem m.2.2 _
+      exact tsum_congr fun m ↦ indicator_of_mem m.property.2 _
     -- For each `m ∈ M_Px`, its shifted twin `(m.1, m.2.1, m.2.2 + 1)` belongs to `B ⊆ U`,
     -- hence lies inside some `f m ∈ M_x`.
-    have hshift_B : ∀ m : M_Px, (m.1.1, m.1.2.1, m.1.2.2 + 1) ∈ B := by
+    have hshift_B : ∀ m : M_Px, (m.val.1, m.val.2.1, m.val.2.2 + 1) ∈ B := by
       intro m
-      have hmP : m.1 ∈ P := (hM_sub m.2.1.1).resolve_right m.2.1.2
+      have hmP : m.val ∈ P := (hM_sub m.property.1.1).resolve_right m.property.1.2
       rcases hmP with ⟨q, hq, hqm⟩
       refine ⟨q, hq, ?_⟩
       rw [← hqm]
       rfl
     have hf_ex : ∀ m : M_Px, ∃ m' ∈ M,
-        parabolicBox h_base (m.1.1, m.1.2.1, m.1.2.2 + 1) ⊆ parabolicBox h_base m' :=
+        parabolicBox h_base (m.val.1, m.val.2.1, m.val.2.2 + 1) ⊆ parabolicBox h_base m' :=
       fun m ↦ hM_cov _ (Or.inr (hshift_B m))
     choose f hfM hfsub using hf_ex
     have hfx : ∀ m : M_Px, f m ∈ M_x := by
       intro m
-      obtain ⟨t, ht⟩ := parabolicTimeInterval_nonempty hh m.1.1 (m.1.2.2 + 1)
-      have hmem : (x, t) ∈ parabolicBox h_base (m.1.1, m.1.2.1, m.1.2.2 + 1) := ⟨m.2.2, ht⟩
+      obtain ⟨t, ht⟩ := parabolicTimeInterval_nonempty hh m.val.1 (m.val.2.2 + 1)
+      have hmem : (x, t) ∈ parabolicBox h_base (m.val.1, m.val.2.1, m.val.2.2 + 1) :=
+        ⟨m.property.2, ht⟩
       exact ⟨hfM m, (hfsub m hmem).1⟩
-    have hf_ne : ∀ m : M_Px, f m ≠ m.1 := by
+    have hf_ne : ∀ m : M_Px, f m ≠ m.val := by
       intro m heq
-      obtain ⟨t, ht⟩ := parabolicTimeInterval_nonempty hh m.1.1 (m.1.2.2 + 1)
-      have hmem : (x, t) ∈ parabolicBox h_base m.1 :=
-        heq ▸ hfsub m (show (x, t) ∈ parabolicBox h_base (m.1.1, m.1.2.1, m.1.2.2 + 1) from
-          ⟨m.2.2, ht⟩)
-      have hd : Disjoint (parabolicBox h_base (m.1.1, m.1.2.1, m.1.2.2 + 1))
-          (parabolicBox h_base m.1) := by
+      obtain ⟨t, ht⟩ := parabolicTimeInterval_nonempty hh m.val.1 (m.val.2.2 + 1)
+      have hmem : (x, t) ∈ parabolicBox h_base m.val :=
+        heq ▸ hfsub m (show (x, t) ∈ parabolicBox h_base (m.val.1, m.val.2.1, m.val.2.2 + 1) from
+          ⟨m.property.2, ht⟩)
+      have hd : Disjoint (parabolicBox h_base (m.val.1, m.val.2.1, m.val.2.2 + 1))
+          (parabolicBox h_base m.val) := by
         refine (disjoint_parabolicBox_of_eq_level hh
-          (q₁ := (m.1.1, m.1.2.1, m.1.2.2 + 1)) (q₂ := m.1) rfl).2 fun h ↦ ?_
-        have h2 : m.1.2.2 + 1 = m.1.2.2 := congrArg (fun p ↦ p.2.2) h
+          (q₁ := (m.val.1, m.val.2.1, m.val.2.2 + 1)) (q₂ := m.val) rfl).2 fun h ↦ ?_
+        have h2 : m.val.2.2 + 1 = m.val.2.2 := congrArg (fun p ↦ p.2.2) h
         omega
-      exact Set.disjoint_left.1 hd ⟨m.2.2, ht⟩ hmem
+      exact Set.disjoint_left.1 hd ⟨m.property.2, ht⟩ hmem
     have hf_time_sub : ∀ m : M_Px,
-        parabolicTimeInterval h_base m.1.1 (m.1.2.2 + 1) ⊆
+        parabolicTimeInterval h_base m.val.1 (m.val.2.2 + 1) ⊆
           parabolicTimeInterval h_base (f m).1 (f m).2.2 :=
-      fun m t ht ↦ (hfsub m (show (x, t) ∈ parabolicBox h_base (m.1.1, m.1.2.1, m.1.2.2 + 1) from
-        ⟨m.2.2, ht⟩)).2
+      fun m t ht ↦ (hfsub m (show (x, t) ∈ parabolicBox h_base (m.val.1, m.val.2.1, m.val.2.2 +
+        1) from
+        ⟨m.property.2, ht⟩)).2
     have hf_end : ∀ m : M_Px,
-        ((m.1.2.2 : ℝ) + 1) * parabolicStep h_base m.1.1 =
+        ((m.val.2.2 : ℝ) + 1) * parabolicStep h_base m.val.1 =
           ((f m).2.2 : ℝ) * parabolicStep h_base (f m).1 := fun m ↦
       right_endpoint_eq_left_endpoint_of_disjoint_shift hh
-        (hdisj_x ⟨m.2.1.1, m.2.2⟩ (hfx m) (hf_ne m).symm) (hf_time_sub m)
+        (hdisj_x ⟨m.property.1.1, m.property.2⟩ (hfx m) (hf_ne m).symm) (hf_time_sub m)
     have hf_inj : Function.Injective f := by
       intro m₁ m₂ heq
       by_contra hne
-      have hne' : m₁.1 ≠ m₂.1 := fun h ↦ hne (Subtype.ext h)
-      have hr : ((m₁.1.2.2 : ℝ) + 1) * parabolicStep h_base m₁.1.1 =
-          ((m₂.1.2.2 : ℝ) + 1) * parabolicStep h_base m₂.1.1 := by
+      have hne' : m₁.val ≠ m₂.val := fun h ↦ hne (Subtype.ext h)
+      have hr : ((m₁.val.2.2 : ℝ) + 1) * parabolicStep h_base m₁.val.1 =
+          ((m₂.val.2.2 : ℝ) + 1) * parabolicStep h_base m₂.val.1 := by
         rw [hf_end m₁, hf_end m₂, heq]
       exact eq_of_disjoint_same_right_endpoint hh
-        (hdisj_x ⟨m₁.2.1.1, m₁.2.2⟩ ⟨m₂.2.1.1, m₂.2.2⟩ hne') hr
+        (hdisj_x ⟨m₁.property.1.1, m₁.property.2⟩ ⟨m₂.property.1.1, m₂.property.2⟩ hne') hr
     -- Split `M_Px` according to whether `f m ∈ B` or `f m ∉ B`.
     let P1 : Set M_Px := {m | f m ∉ B}
     let P2 : Set M_Px := {m | f m ∈ B}
-    have hP1_le : 4 * ∑' m : P1, volume (parabolicTimeInterval h_base m.1.1.1 m.1.1.2.2) ≤
+    have hP1_le : 4 * ∑' m : P1, volume (parabolicTimeInterval h_base m.val.val.1 m.val.val.2.2) ≤
         LP x := by
       rw [hLP_eq, ← ENNReal.tsum_mul_left]
       have hterm : ∀ m : P1,
-          4 * volume (parabolicTimeInterval h_base m.1.1.1 m.1.1.2.2) ≤
-            volume (parabolicTimeInterval h_base (f m.1).1 (f m.1).2.2) := by
+          4 * volume (parabolicTimeInterval h_base m.val.val.1 m.val.val.2.2) ≤
+            volume (parabolicTimeInterval h_base (f m.val).1 (f m.val).2.2) := by
         intro m
-        have hlev_le : m.1.1.1 ≤ (f m.1).1 :=
+        have hlev_le : m.val.val.1 ≤ (f m.val).1 :=
           level_le_of_parabolicBox_subset hh
-            (q₁ := (m.1.1.1, m.1.1.2.1, m.1.1.2.2 + 1)) (hfsub m.1)
-        have hlev_ne : m.1.1.1 ≠ (f m.1).1 := by
+            (q₁ := (m.val.val.1, m.val.val.2.1, m.val.val.2.2 + 1)) (hfsub m.val)
+        have hlev_ne : m.val.val.1 ≠ (f m.val).1 := by
           intro hlev
-          have hne_shift : (m.1.1.1, m.1.1.2.1, m.1.1.2.2 + 1) ≠ f m.1 := by
+          have hne_shift : (m.val.val.1, m.val.val.2.1, m.val.val.2.2 + 1) ≠ f m.val := by
             intro heq
-            exact m.2 (heq ▸ hshift_B m.1)
+            exact m.property (heq ▸ hshift_B m.val)
           have hd := (disjoint_parabolicBox_of_eq_level hh
-            (q₁ := (m.1.1.1, m.1.1.2.1, m.1.1.2.2 + 1)) (q₂ := f m.1) hlev).2 hne_shift
-          exact (parabolicBox_nonempty hh _).ne_empty (hd.eq_bot_of_le (hfsub m.1))
-        have hlev_lt : m.1.1.1 + 1 ≤ (f m.1).1 := by omega
+            (q₁ := (m.val.val.1, m.val.val.2.1, m.val.val.2.2 + 1)) (q₂ :=
+              f m.val) hlev).2 hne_shift
+          exact (parabolicBox_nonempty hh _).ne_empty (hd.eq_bot_of_le (hfsub m.val))
+        have hlev_lt : m.val.val.1 + 1 ≤ (f m.val).1 := by omega
         rw [volume_parabolicTimeInterval, volume_parabolicTimeInterval]
         have h4 : (4 : ℝ≥0∞) = ENNReal.ofReal 4 := by norm_num
         rw [h4, ← ENNReal.ofReal_mul (by norm_num), ← parabolicStep_add_one]
         exact ENNReal.ofReal_le_ofReal (parabolicStep_mono hh hlev_lt)
       refine (tsum_le_tsum hterm).trans ?_
-      let g : P1 → M_Px := fun m ↦ ⟨f m.1, ⟨⟨hfM m.1, m.2⟩, (hfx m.1).2⟩⟩
+      let g : P1 → M_Px := fun m ↦ ⟨f m.val, ⟨⟨hfM m.val, m.property⟩, (hfx m.val).2⟩⟩
       have hg_inj : Function.Injective g := fun a b hab ↦
         Subtype.ext (hf_inj (congrArg Subtype.val hab))
       exact tsum_comp_le_tsum_of_injective hg_inj
-        (fun m : M_Px ↦ volume (parabolicTimeInterval h_base m.1.1 m.1.2.2))
-    have hP2_le : ∑' m : P2, volume (parabolicTimeInterval h_base m.1.1.1 m.1.1.2.2) ≤ LB x := by
+        (fun m : M_Px ↦ volume (parabolicTimeInterval h_base m.val.1 m.val.2.2))
+    have hP2_le : ∑' m : P2, volume (parabolicTimeInterval h_base m.val.val.1 m.val.val.2.2) ≤
+      LB x := by
       rw [hLB_eq]
       have hterm : ∀ m : P2,
-          volume (parabolicTimeInterval h_base m.1.1.1 m.1.1.2.2) ≤
-            volume (parabolicTimeInterval h_base (f m.1).1 (f m.1).2.2) := by
+          volume (parabolicTimeInterval h_base m.val.val.1 m.val.val.2.2) ≤
+            volume (parabolicTimeInterval h_base (f m.val).1 (f m.val).2.2) := by
         intro m
         rw [volume_parabolicTimeInterval, volume_parabolicTimeInterval]
         exact ENNReal.ofReal_le_ofReal (parabolicStep_mono hh
           (level_le_of_parabolicBox_subset hh
-            (q₁ := (m.1.1.1, m.1.1.2.1, m.1.1.2.2 + 1)) (hfsub m.1)))
+            (q₁ := (m.val.val.1, m.val.val.2.1, m.val.val.2.2 + 1)) (hfsub m.val)))
       refine (tsum_le_tsum hterm).trans ?_
-      let g : P2 → M_Bx := fun m ↦ ⟨f m.1, ⟨⟨hfM m.1, m.2⟩, (hfx m.1).2⟩⟩
+      let g : P2 → M_Bx := fun m ↦ ⟨f m.val, ⟨⟨hfM m.val, m.property⟩, (hfx m.val).2⟩⟩
       have hg_inj : Function.Injective g := fun a b hab ↦
         Subtype.ext (hf_inj (congrArg Subtype.val hab))
       exact tsum_comp_le_tsum_of_injective hg_inj
-        (fun m : M_Bx ↦ volume (parabolicTimeInterval h_base m.1.1 m.1.2.2))
+        (fun m : M_Bx ↦ volume (parabolicTimeInterval h_base m.val.1 m.val.2.2))
     have hsplit : LP x =
-        (∑' m : P1, volume (parabolicTimeInterval h_base m.1.1.1 m.1.1.2.2)) +
-        (∑' m : P2, volume (parabolicTimeInterval h_base m.1.1.1 m.1.1.2.2)) := by
+        (∑' m : P1, volume (parabolicTimeInterval h_base m.val.val.1 m.val.val.2.2)) +
+        (∑' m : P2, volume (parabolicTimeInterval h_base m.val.val.1 m.val.val.2.2)) := by
       rw [hLP_eq]
       have hcompl : P2 = P1ᶜ := by
         ext m
         simp [P1, P2]
       rw [hcompl]
       exact (Summable.tsum_add_tsum_compl
-        (f := fun m : M_Px ↦ volume (parabolicTimeInterval h_base m.1.1 m.1.2.2))
+        (f := fun m : M_Px ↦ volume (parabolicTimeInterval h_base m.val.1 m.val.2.2))
         (s := P1) CompleteLattice.summable CompleteLattice.summable).symm
     have h4le : LP x + 3 * LP x ≤ LP x + 4 * LB x := by
       calc LP x + 3 * LP x
           = (1 + 3) * LP x := by rw [add_mul, one_mul]
         _ = 4 * LP x := by norm_num
-        _ = 4 * (∑' m : P1, volume (parabolicTimeInterval h_base m.1.1.1 m.1.1.2.2)) +
-            4 * (∑' m : P2, volume (parabolicTimeInterval h_base m.1.1.1 m.1.1.2.2)) := by
+        _ = 4 * (∑' m : P1, volume (parabolicTimeInterval h_base m.val.val.1 m.val.val.2.2)) +
+            4 * (∑' m : P2, volume (parabolicTimeInterval h_base m.val.val.1 m.val.val.2.2)) := by
             rw [hsplit, mul_add]
         _ ≤ LP x + 4 * LB x := by gcongr
     exact (ENNReal.add_le_add_iff_left hx_fin.ne).1 h4le
-  have hMP_le_MB : 3 * ∑' m : M_P, volume (parabolicBox h_base m.1) ≤
-      4 * ∑' m : M_B, volume (parabolicBox h_base m.1) := by
+  have hMP_le_MB : 3 * ∑' m : M_P, volume (parabolicBox h_base m.val) ≤
+      4 * ∑' m : M_B, volume (parabolicBox h_base m.val) := by
     rw [← hLP_int, ← hLB_int, ← lintegral_const_mul' _ _ (by norm_num),
       ← lintegral_const_mul' _ _ (by norm_num)]
     exact lintegral_mono_ae (hLP_ae_fin.mono fun x hx ↦ hfiber x hx)
   -- Step 5: Deduce `3 * volume E ≤ 7 * ∑_{M_B} |m|`.
-  have hM_split : ∑' m : M, volume (parabolicBox h_base m.1) =
-      (∑' m : M_P, volume (parabolicBox h_base m.1)) +
-      (∑' m : M_B, volume (parabolicBox h_base m.1)) := by
-    let s : Set M := {m : M | m.1 ∉ B}
+  have hM_split : ∑' m : M, volume (parabolicBox h_base m.val) =
+      (∑' m : M_P, volume (parabolicBox h_base m.val)) +
+      (∑' m : M_B, volume (parabolicBox h_base m.val)) := by
+    let s : Set M := {m : M | m.val ∉ B}
     have hsum := (Summable.tsum_add_tsum_compl
-      (f := fun m : M ↦ volume (parabolicBox h_base m.1))
+      (f := fun m : M ↦ volume (parabolicBox h_base m.val))
       (s := s) CompleteLattice.summable CompleteLattice.summable).symm
     let e1 : M_P ≃ s :=
-      { toFun := fun m ↦ ⟨⟨m.1, m.2.1⟩, m.2.2⟩
-        invFun := fun m ↦ ⟨m.1.1, m.1.2, m.2⟩
+      { toFun := fun m ↦ ⟨⟨m.val, m.property.1⟩, m.property.2⟩
+        invFun := fun m ↦ ⟨m.val.val, m.val.property, m.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     let e2 : M_B ≃ (sᶜ : Set M) :=
-      { toFun := fun m ↦ ⟨⟨m.1, m.2.1⟩, not_not.2 m.2.2⟩
-        invFun := fun m ↦ ⟨m.1.1, m.1.2, not_not.1 m.2⟩
+      { toFun := fun m ↦ ⟨⟨m.val, m.property.1⟩, not_not.2 m.property.2⟩
+        invFun := fun m ↦ ⟨m.val.val, m.val.property, not_not.1 m.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     rw [hsum, ← Equiv.tsum_eq e1, ← Equiv.tsum_eq e2]
     rfl
-  have h3E_le : 3 * volume E ≤ 7 * ∑' m : M_B, volume (parabolicBox h_base m.1) := by
+  have h3E_le : 3 * volume E ≤ 7 * ∑' m : M_B, volume (parabolicBox h_base m.val) := by
     calc 3 * volume E
-        ≤ 3 * ∑' m : M, volume (parabolicBox h_base m.1) := by gcongr
-      _ = 3 * (∑' m : M_P, volume (parabolicBox h_base m.1)) +
-          3 * (∑' m : M_B, volume (parabolicBox h_base m.1)) := by rw [hM_split, mul_add]
-      _ ≤ 4 * (∑' m : M_B, volume (parabolicBox h_base m.1)) +
-          3 * (∑' m : M_B, volume (parabolicBox h_base m.1)) := by gcongr
-      _ = 7 * ∑' m : M_B, volume (parabolicBox h_base m.1) := by rw [← add_mul]; norm_num
+        ≤ 3 * ∑' m : M, volume (parabolicBox h_base m.val) := by gcongr
+      _ = 3 * (∑' m : M_P, volume (parabolicBox h_base m.val)) +
+          3 * (∑' m : M_B, volume (parabolicBox h_base m.val)) := by rw [hM_split, mul_add]
+      _ ≤ 4 * (∑' m : M_B, volume (parabolicBox h_base m.val)) +
+          3 * (∑' m : M_B, volume (parabolicBox h_base m.val)) := by gcongr
+      _ = 7 * ∑' m : M_B, volume (parabolicBox h_base m.val) := by rw [← add_mul]; norm_num
   -- Step 6: Each `m ∈ M_B` lies in `F` and is not in `S`, giving `μ |m| ≤ |m \ E|`.
-  have hMB_le_diff : ENNReal.ofReal μ * ∑' m : M_B, volume (parabolicBox h_base m.1) ≤
+  have hMB_le_diff : ENNReal.ofReal μ * ∑' m : M_B, volume (parabolicBox h_base m.val) ≤
       volume (F \ E) := by
     rw [← ENNReal.tsum_mul_left]
     have hterm : ∀ m : M_B,
-        ENNReal.ofReal μ * volume (parabolicBox h_base m.1) ≤
-          volume (parabolicBox h_base m.1 \ E) := by
+        ENNReal.ofReal μ * volume (parabolicBox h_base m.val) ≤
+          volume (parabolicBox h_base m.val \ E) := by
       intro m
-      have hnotS : volume (E ∩ parabolicBox h_base m.1) ≤ δ * volume (parabolicBox h_base m.1) :=
-        not_lt.1 (hM_not_S m.1 m.2.1)
-      have hdecomp : volume (parabolicBox h_base m.1) =
-          volume (E ∩ parabolicBox h_base m.1) + volume (parabolicBox h_base m.1 \ E) := by
-        rw [inter_comm, measure_inter_add_sdiff (parabolicBox h_base m.1) hE]
-      have hsum : δ * volume (parabolicBox h_base m.1) +
-          ENNReal.ofReal μ * volume (parabolicBox h_base m.1) ≤
-          δ * volume (parabolicBox h_base m.1) + volume (parabolicBox h_base m.1 \ E) := by
-        calc δ * volume (parabolicBox h_base m.1) +
-              ENNReal.ofReal μ * volume (parabolicBox h_base m.1)
-            = volume (parabolicBox h_base m.1) := by rw [← add_mul, hδ_add, one_mul]
-          _ = volume (E ∩ parabolicBox h_base m.1) +
-              volume (parabolicBox h_base m.1 \ E) := hdecomp
-          _ ≤ δ * volume (parabolicBox h_base m.1) +
-              volume (parabolicBox h_base m.1 \ E) := by gcongr
-      have hfin : δ * volume (parabolicBox h_base m.1) ≠ ∞ :=
-        ENNReal.mul_ne_top ENNReal.ofReal_ne_top (volume_parabolicBox_ne_top h_base m.1)
+      have hnotS : volume (E ∩ parabolicBox h_base m.val) ≤
+        δ * volume (parabolicBox h_base m.val) :=
+        not_lt.1 (hM_not_S m.val m.property.1)
+      have hdecomp : volume (parabolicBox h_base m.val) =
+          volume (E ∩ parabolicBox h_base m.val) + volume (parabolicBox h_base m.val \ E) := by
+        rw [inter_comm, measure_inter_add_sdiff (parabolicBox h_base m.val) hE]
+      have hsum : δ * volume (parabolicBox h_base m.val) +
+          ENNReal.ofReal μ * volume (parabolicBox h_base m.val) ≤
+          δ * volume (parabolicBox h_base m.val) + volume (parabolicBox h_base m.val \ E) := by
+        calc δ * volume (parabolicBox h_base m.val) +
+              ENNReal.ofReal μ * volume (parabolicBox h_base m.val)
+            = volume (parabolicBox h_base m.val) := by rw [← add_mul, hδ_add, one_mul]
+          _ = volume (E ∩ parabolicBox h_base m.val) +
+              volume (parabolicBox h_base m.val \ E) := hdecomp
+          _ ≤ δ * volume (parabolicBox h_base m.val) +
+              volume (parabolicBox h_base m.val \ E) := by gcongr
+      have hfin : δ * volume (parabolicBox h_base m.val) ≠ ∞ :=
+        ENNReal.mul_ne_top ENNReal.ofReal_ne_top (volume_parabolicBox_ne_top h_base m.val)
       exact (ENNReal.add_le_add_iff_left hfin).1 hsum
     refine (tsum_le_tsum hterm).trans ?_
     have hMB_disj : M_B.PairwiseDisjoint (fun m ↦ parabolicBox h_base m \ E) :=
@@ -938,8 +943,8 @@ theorem parabolic_ink_spots_covering {h_base : ℝ} (hh : 0 < h_base)
       rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat]
     calc ENNReal.ofReal (3 * μ) * volume E
         = ENNReal.ofReal μ * (3 * volume E) := by rw [h3]; ring
-      _ ≤ ENNReal.ofReal μ * (7 * ∑' m : M_B, volume (parabolicBox h_base m.1)) := by gcongr
-      _ = 7 * (ENNReal.ofReal μ * ∑' m : M_B, volume (parabolicBox h_base m.1)) := by ring
+      _ ≤ ENNReal.ofReal μ * (7 * ∑' m : M_B, volume (parabolicBox h_base m.val)) := by gcongr
+      _ = 7 * (ENNReal.ofReal μ * ∑' m : M_B, volume (parabolicBox h_base m.val)) := by ring
       _ ≤ 7 * volume (F \ E) := by gcongr
   have hFE_add : volume E + volume (F \ E) = volume F := by
     have h := measure_inter_add_sdiff F hE (μ := volume)

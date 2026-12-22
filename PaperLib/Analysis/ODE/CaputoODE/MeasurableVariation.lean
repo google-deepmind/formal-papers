@@ -19,6 +19,12 @@ that are bounded and `AEStronglyMeasurable` on $(0, T)$ rather than continuous.
 * `PaperLib.ODE.continuousOn_rlIntegral_of_bdd_aestronglyMeasurable`
 * `PaperLib.ODE.rlIntegral_rlIntegral_of_bdd_aestronglyMeasurable`
 * `PaperLib.ODE.caputo_linear_voc_of_bdd_aestronglyMeasurable`
+
+## References
+
+* Shuvojit Mondal, Nandadulal Bairagi, *On the stability of fractional order Leslie-Gower type
+  model with non-monotone functional response of intermediate predator*, arXiv:2401.06734 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 open Filter MeasureTheory Set

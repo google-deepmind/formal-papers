@@ -7,6 +7,7 @@ module
 
 public import PaperLib.NumberTheory.ClassFieldHecke.IdealAction
 import Mathlib.FieldTheory.PrimitiveElement
+import Mathlib.NumberTheory.NumberField.QuadraticField.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.BaseChange.Separability
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Descent
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.Isogenous
@@ -15,7 +16,8 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.Separability
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.PointHom.Kernel
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.RelativeFrobenius.Factorisation
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.RelativeFrobenius.Point
-import TauCeti.FieldTheory.Finite.MinpolyOrbit
+import TauCeti.FieldTheory.Finite.Minpoly.Orbit
+import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.NumberTheory.NumberField.Global.Orders.IntAddMulOrder
 import TauCeti.NumberTheory.NumberField.Global.Orders.Quadratic.OrderOfConductor
 
@@ -63,7 +65,7 @@ private theorem exists_pointGaloisAction_eq_frobenius_pow
     have hfinM : FiniteDimensional F M := IntermediateField.finiteDimensional_adjoin fun z _ ↦
       (Algebra.IsAlgebraic.isAlgebraic (R := F) z).isIntegral
     obtain ⟨α, hα⟩ := Field.exists_primitive_element F M
-    have hmin : minpoly F (σ α.1) = minpoly F α.1 := minpoly.algEquiv_eq σ α.1
+    have hmin : minpoly F (σ α.val) = minpoly F α.val := minpoly.algEquiv_eq σ α.val
     obtain ⟨k, hk⟩ := (TauCeti.FiniteField.mem_orbit_iff_exists_pow_card_pow (F := F)).mp
       ((TauCeti.FiniteField.mem_orbit_iff_minpoly_eq (F := F)).mpr hmin)
     let f₁ : M →ₐ[F] Kbar := σ.toAlgHom.comp M.val
@@ -236,8 +238,8 @@ private theorem exists_non_eigen_torsion_point
       (QuadraticEnd.order hπ).toSubalgebra = Algebra.adjoin ℤ {ω} ∧
       ω ∈ (QuadraticEnd.order hπ).toSubalgebra ∧
       QuadraticEnd.toFractionField hπ fω = ω ∧
-      P₀.1 ≠ 0 ∧
-      ∀ m : ℤ, (fω.map (algebraMap F (AlgebraicClosure F))).pointMap P₀.1 ≠ m • P₀.1 := by
+      P₀.val ≠ 0 ∧
+      ∀ m : ℤ, (fω.map (algebraMap F (AlgebraicClosure F))).pointMap P₀.val ≠ m • P₀.val := by
   obtain rfl : hdec = fun a b ↦ Classical.propDecidable (a = b) := Subsingleton.elim _ _
   classical
   have : Fact ℓ.Prime := ⟨hℓ⟩
@@ -257,7 +259,8 @@ private theorem exists_non_eigen_torsion_point
   have hD4 : (-D : ℤ) % 4 = 0 ∨ (-D : ℤ) % 4 = 1 := by omega
   have hnsqD : Fact (¬ IsSquare (-D : ℤ)) :=
     ⟨fun ⟨r, hr⟩ ↦ by nlinarith [mul_self_nonneg r]⟩
-  obtain ⟨δ, hδ⟩ := Multiquadratic.exists_sq_eq_discr hK2
+  have : Algebra.IsQuadraticExtension ℚ K := ⟨hK2⟩
+  obtain ⟨δ, hδ⟩ := NumberField.QuadraticField.exists_sq_eq_discr K
   have hfδ : ((f : K) * δ) ^ 2 = ((-D : ℤ) : K) := by
     rw [mul_pow, hδ]
     have h := O.discr_eq_index_sq_mul
@@ -431,12 +434,12 @@ private theorem exists_non_eigen_torsion_point
   obtain ⟨eℓ⟩ := (W⁄Kbar).torsion_addEquiv_prod ℓ hℓK
   let Ttor : AddSubgroup.torsionBy (W⁄Kbar).toAffine.Point (ℓ : ℤ) →+
       AddSubgroup.torsionBy (W⁄Kbar).toAffine.Point (ℓ : ℤ) :=
-    { toFun := fun P ↦ ⟨fωK.pointMap P.1, by
-        change (ℓ : ℤ) • fωK.pointMap P.1 = 0
-        have hP : (ℓ : ℤ) • P.1 = 0 := P.2
+    { toFun := fun P ↦ ⟨fωK.pointMap P.val, by
+        change (ℓ : ℤ) • fωK.pointMap P.val = 0
+        have hP : (ℓ : ℤ) • P.val = 0 := P.property
         rw [← Hom.pointMap_zsmul, hP, Hom.pointMap_zero]⟩
       map_zero' := Subtype.ext (Hom.pointMap_zero _)
-      map_add' := fun P Q ↦ Subtype.ext (Hom.pointMap_add _ P.1 Q.1) }
+      map_add' := fun P Q ↦ Subtype.ext (Hom.pointMap_add _ P.val Q.val) }
   let T : (ZMod ℓ × ZMod ℓ) →+ (ZMod ℓ × ZMod ℓ) :=
     (eℓ.toAddMonoidHom.comp Ttor).comp eℓ.symm.toAddMonoidHom
   have hnot_eig : ¬ ∀ v, ∃ c : ZMod ℓ, T v = c • v := by
@@ -455,13 +458,13 @@ private theorem exists_non_eigen_torsion_point
   push Not at hnot_eig
   obtain ⟨v, hv⟩ := hnot_eig
   let P₀ : AddSubgroup.torsionBy (W⁄Kbar).toAffine.Point (ℓ : ℤ) := eℓ.symm v
-  have hP₀_ne : P₀.1 ≠ 0 := by
+  have hP₀_ne : P₀.val ≠ 0 := by
     intro h0
     have hv0 : v = 0 := by
       have : P₀ = 0 := Subtype.ext h0
       rw [← eℓ.apply_symm_apply v]; change eℓ P₀ = 0; rw [this, map_zero]
     exact hv 0 (by rw [hv0, map_zero, smul_zero])
-  have hP₀_not_smul : ∀ m : ℤ, fωK.pointMap P₀.1 ≠ m • P₀.1 := by
+  have hP₀_not_smul : ∀ m : ℤ, fωK.pointMap P₀.val ≠ m • P₀.val := by
     intro m hm
     apply hv (m : ZMod ℓ)
     have h1 : Ttor P₀ = m • P₀ := Subtype.ext hm
@@ -484,17 +487,17 @@ private theorem endDiscr_velu_eq_sq_mul
     (hω_mem : ω ∈ (QuadraticEnd.order hπ).toSubalgebra)
     (hfω : QuadraticEnd.toFractionField hπ fω = ω)
     (hP₀_not_smul : ∀ m : ℤ,
-      (fω.map (algebraMap F (AlgebraicClosure F))).pointMap P₀.1 ≠ m • P₀.1)
+      (fω.map (algebraMap F (AlgebraicClosure F))).pointMap P₀.val ≠ m • P₀.val)
     (ψ : Isogeny W.toAffine W'.toAffine)
     (hdegℓ : ψ.degree = ℓ)
     (hψ_sep : Algebra.IsSeparable ψ.fieldPullback.fieldRange W.toAffine.FunctionField)
     (hψ_ker : (ψ.map (algebraMap F (AlgebraicClosure F))).ker =
-      AddSubgroup.zmultiples (Affine.Point.equivBaseChangeSelf _ P₀.1)) :
+      AddSubgroup.zmultiples (Affine.Point.equivBaseChangeSelf _ P₀.val)) :
     QuadraticEnd.endDiscr W' (frobenius_notMem_intCast_of_isogeny ψ hπ) =
       ℓ ^ 2 * QuadraticEnd.endDiscr W hπ := by
   let _ := hψ_sep
   let Kbar := AlgebraicClosure F
-  let Q₀ : ((W⁄Kbar)⁄Kbar).toAffine.Point := Affine.Point.equivBaseChangeSelf _ P₀.1
+  let Q₀ : ((W⁄Kbar)⁄Kbar).toAffine.Point := Affine.Point.equivBaseChangeSelf _ P₀.val
   let Φ : AddSubgroup ((W⁄Kbar)⁄Kbar).toAffine.Point := AddSubgroup.zmultiples Q₀
   let hπ' := frobenius_notMem_intCast_of_isogeny ψ hπ
   let K := QuadraticEnd.FractionField hπ
@@ -535,7 +538,7 @@ private theorem endDiscr_velu_eq_sq_mul
         change algebraMap (𝓞 K) K ((f : 𝓞 K) * eR.symm z) = _
         simp only [map_mul, map_natCast]
       have hsymm : Ψ (algebraMap (𝓞 K) K (eR.symm z)) = algebraMap (𝓞 K') K' z :=
-        Ψ.apply_symm_apply z.1
+        Ψ.apply_symm_apply z.val
       change algebraMap (𝓞 K') K' yO = (a : K') + (ℓ : K') * Ψ (algebraMap (𝓞 K) K xO)
       rw [h0, hxO_val, map_mul, map_natCast, hsymm]; ring
     rw [hy_eq]
@@ -569,7 +572,7 @@ private theorem endDiscr_velu_eq_sq_mul
         change algebraMap (𝓞 K') K' ((f' : 𝓞 K') * eR z) = _
         simp only [map_mul, map_natCast]
       have hfwd : Ψ.symm (algebraMap (𝓞 K') K' (eR z)) = algebraMap (𝓞 K) K z :=
-        Ψ.symm_apply_apply z.1
+        Ψ.symm_apply_apply z.val
       change algebraMap (𝓞 K) K xO = (a : K) + (ℓ : K) * Ψ.symm (algebraMap (𝓞 K') K' yO)
       rw [h0, hyO_val, map_mul, map_natCast, hfwd]; ring
     rw [hx_eq]
@@ -591,22 +594,22 @@ private theorem endDiscr_velu_eq_sq_mul
       rw [Hom.comp_map, Hom.comp_map, Hom.ofIsogeny_map] at h
       exact h
     have hpt := congrArg
-      (fun ξ : Hom (W⁄Kbar).toAffine (W'⁄Kbar).toAffine ↦ ξ.pointMap P₀.1) hcommK
+      (fun ξ : Hom (W⁄Kbar).toAffine (W'⁄Kbar).toAffine ↦ ξ.pointMap P₀.val) hcommK
     rw [Hom.comp_pointMap, Hom.comp_pointMap] at hpt
     have : Algebra.IsSeparable ψK'.fieldPullback.fieldRange (W⁄Kbar).toAffine.FunctionField :=
       Isogeny.isSeparable_map ψ (algebraMap F Kbar)
     have hψK'_ker : ψK'.ker = Φ := hψ_ker
-    have hψP0 : (Hom.ofIsogeny ψK').pointMap P₀.1 = 0 := by
+    have hψP0 : (Hom.ofIsogeny ψK').pointMap P₀.val = 0 := by
       rw [Hom.pointMap_ofIsogeny_eq_toPointHom, ← Isogeny.mem_ker_iff_toPointHom_eq_zero,
         hψK'_ker]
       exact AddSubgroup.mem_zmultiples Q₀
     rw [hψP0, Hom.pointMap_zero] at hpt
-    have hker_mem : Affine.Point.equivBaseChangeSelf _ (fωK.pointMap P₀.1) ∈ Φ := by
+    have hker_mem : Affine.Point.equivBaseChangeSelf _ (fωK.pointMap P₀.val) ∈ Φ := by
       rw [← hψK'_ker]
       rw [Isogeny.mem_ker_iff_toPointHom_eq_zero, ← Hom.pointMap_ofIsogeny_eq_toPointHom]
       exact hpt
     obtain ⟨m, hm⟩ := AddSubgroup.mem_zmultiples_iff.mp hker_mem
-    have heq : fωK.pointMap P₀.1 = m • P₀.1 :=
+    have heq : fωK.pointMap P₀.val = m • P₀.val :=
       (Affine.Point.equivBaseChangeSelf _).injective (by rw [map_zsmul]; exact hm.symm)
     exact hP₀_not_smul m heq
   have hnot_dvd : ¬ f' ∣ f := by
@@ -683,8 +686,8 @@ public theorem nonempty_curveFiber_mul_sq_of_nonempty {p : ℕ} (hp : p.Prime) [
     exact hℓp ((hℓ.eq_one_or_self_of_dvd p hpℓ).resolve_left hp.ne_one).symm
   obtain ⟨c, hc⟩ := hne
   obtain ⟨E, rfl⟩ := Quotient.exists_rep c
-  let W := E.1
-  let _ := E.2
+  let W := E.val
+  let _ := E.property
   have htr : W.frobeniusTrace = t := by simpa [IsoClass.frobeniusTrace_mk] using hc.1
   have hπ : Hom.ofIsogeny (frobeniusIsogeny W.toAffine) ∉
       Set.range (Int.cast : ℤ → Hom W.toAffine W.toAffine) := by
@@ -729,12 +732,12 @@ public theorem nonempty_curveFiber_mul_sq_of_nonempty {p : ℕ} (hp : p.Prime) [
     exact ⟨a ^ k, hk.trans (hfrob_pow k P hP)⟩
   obtain ⟨ω, fω, P₀, -, hω_mem, hfω, hP₀_ne, hP₀_not_smul⟩ :=
     exists_non_eigen_torsion_point W hπ hℓ hℓF
-  let Q₀ : ((W⁄Kbar)⁄Kbar).toAffine.Point := Affine.Point.equivBaseChangeSelf _ P₀.1
+  let Q₀ : ((W⁄Kbar)⁄Kbar).toAffine.Point := Affine.Point.equivBaseChangeSelf _ P₀.val
   let Φ : AddSubgroup ((W⁄Kbar)⁄Kbar).toAffine.Point := AddSubgroup.zmultiples Q₀
   have hQ₀_ord : addOrderOf Q₀ = ℓ := by
     have hℓQ : ℓ • Q₀ = 0 := by
       rw [← natCast_zsmul, ← map_zsmul]
-      have hP : (ℓ : ℤ) • P₀.1 = 0 := P₀.2
+      have hP : (ℓ : ℤ) • P₀.val = 0 := P₀.property
       rw [hP, map_zero]
     have hdvd_ord : addOrderOf Q₀ ∣ ℓ := addOrderOf_dvd_of_nsmul_eq_zero hℓQ
     have hne1 : addOrderOf Q₀ ≠ 1 := by
@@ -751,10 +754,10 @@ public theorem nonempty_curveFiber_mul_sq_of_nonempty {p : ℕ} (hp : p.Prime) [
       Affine.Point.equivBaseChangeSelf _ (Multiplicative.toAdd (W.pointGaloisAction σ) P) ∈ Φ := by
     intro σ P hP
     obtain ⟨r, hr⟩ := AddSubgroup.mem_zmultiples_iff.mp hP
-    have hP_eq : P = r • P₀.1 := (Affine.Point.equivBaseChangeSelf _).injective (by
+    have hP_eq : P = r • P₀.val := (Affine.Point.equivBaseChangeSelf _).injective (by
       rw [map_zsmul]; exact hr.symm)
     have hPℓ : (ℓ : ℤ) • P = 0 := by
-      rw [hP_eq, smul_comm]; have hP0 : (ℓ : ℤ) • P₀.1 = 0 := P₀.2; rw [hP0, smul_zero]
+      rw [hP_eq, smul_comm]; have hP0 : (ℓ : ℤ) • P₀.val = 0 := P₀.property; rw [hP0, smul_zero]
     obtain ⟨m, hm⟩ := hgal_tor σ P hPℓ
     rw [hm, map_zsmul]
     exact AddSubgroup.zsmul_mem Φ hP m

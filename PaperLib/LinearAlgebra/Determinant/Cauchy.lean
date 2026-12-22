@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Vandermonde
 
+import Mathlib.RingTheory.Polynomial.Pochhammer
 import TauCeti.GroupTheory.Perm.Inversion
 
 /-!
@@ -79,6 +80,11 @@ invertibility criteria for three classical families of structured matrices:
   `Matrix.det_invFactorialHankel_one_two`, `Matrix.det_invFactorialHankel_rat_zero_two`,
   `Matrix.det_invFactorialHankel_rat_one_two`, `Matrix.det_cauchyMatrix_const_rat_two_eq_zero`,
   `Matrix.det_cauchyMatrix_pole_rat_two_ne_formula`
+
+## References
+
+* Junyi Zhu, Yonghui Kuang, *Cusp solitons to the long-short waves equation and the
+  $\bar\partial$-dressing method*, arXiv:1406.6749 (2014) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -400,7 +406,7 @@ section Hilbert
 /-- Over any commutative ring `R` and for every `n : ℕ` (including `n = 0`), the Vandermonde
 determinant at nodes `0, 1, ..., n - 1` equals `∏ i : Fin n, (i! : R)`. -/
 theorem det_vandermonde_natCast {R : Type*} [CommRing R] (n : ℕ) :
-    (vandermonde fun i : Fin n ↦ (i : R)).det = ∏ i : Fin n, (i.1.factorial : R) := by
+    (vandermonde fun i : Fin n ↦ (i : R)).det = ∏ i : Fin n, (i.val.factorial : R) := by
   induction n with
   | zero => simp
   | succ n ih =>
@@ -470,7 +476,7 @@ theorem hilbertMatrix_eq_shiftedHilbertMatrix (n : ℕ) :
 theorem det_shiftedHilbertMatrix {c : K} {n : ℕ}
     (hc : ∀ i j : Fin n, (i : K) + (j : K) + c ≠ 0) :
     (shiftedHilbertMatrix K c n).det =
-      (∏ i : Fin n, (i.1.factorial : K) ^ 2) /
+      (∏ i : Fin n, (i.val.factorial : K) ^ 2) /
         (∏ i : Fin n, ∏ j : Fin n, ((i : K) + (j : K) + c)) := by
   rw [shiftedHilbertMatrix_eq_cauchyMatrix,
     det_cauchyMatrix (fun i j ↦ by simpa [add_right_comm] using hc i j)]
@@ -482,9 +488,9 @@ theorem det_shiftedHilbertMatrix {c : K} {n : ℕ}
             ring
       _ = (∏ i : Fin n, ∏ j ∈ Finset.Ioi i, ((j : K) - (i : K))) ^ 2 := by
             simp only [Finset.prod_pow]
-      _ = (∏ i : Fin n, (i.1.factorial : K)) ^ 2 := by
+      _ = (∏ i : Fin n, (i.val.factorial : K)) ^ 2 := by
             rw [← det_vandermonde, det_vandermonde_natCast]
-      _ = ∏ i : Fin n, (i.1.factorial : K) ^ 2 := by
+      _ = ∏ i : Fin n, (i.val.factorial : K) ^ 2 := by
             rw [Finset.prod_pow]
   · refine Finset.prod_congr rfl fun i _ ↦ Finset.prod_congr rfl fun j _ ↦ ?_
     ring
@@ -509,7 +515,7 @@ theorem isUnit_shiftedHilbertMatrix [CharZero K] {c : K} {n : ℕ}
   exact det_shiftedHilbertMatrix_ne_zero hc
 
 private theorem factorial_mul_prod_add_succ (a n : ℕ) :
-    a.factorial * ∏ j : Fin n, (a + j.1 + 1) = (a + n).factorial := by
+    a.factorial * ∏ j : Fin n, (a + j.val + 1) = (a + n).factorial := by
   induction n with
   | zero => simp
   | succ n ih =>
@@ -523,12 +529,12 @@ private theorem factorial_mul_prod_add_succ (a n : ℕ) :
 theorem det_shiftedHilbertMatrix_natCast_succ [CharZero K] (k n : ℕ) :
     (shiftedHilbertMatrix K ((k : K) + 1) n).det =
       ∏ i : Fin n,
-        ((i.1.factorial : K) ^ 2 * ((k + i.1).factorial : K)) /
-          ((k + n + i.1).factorial : K) := by
+        ((i.val.factorial : K) ^ 2 * ((k + i.val).factorial : K)) /
+          ((k + n + i.val).factorial : K) := by
   have hc : ∀ i j : Fin n, (i : K) + (j : K) + ((k : K) + 1) ≠ 0 := by
     intro i j
-    have hpos : 0 < k + i.1 + j.1 + 1 := Nat.succ_pos _
-    have hcast : (i : K) + (j : K) + ((k : K) + 1) = ((k + i.1 + j.1 + 1 : ℕ) : K) := by
+    have hpos : 0 < k + i.val + j.val + 1 := Nat.succ_pos _
+    have hcast : (i : K) + (j : K) + ((k : K) + 1) = ((k + i.val + j.val + 1 : ℕ) : K) := by
       push_cast
       ring
     rw [hcast]
@@ -537,15 +543,15 @@ theorem det_shiftedHilbertMatrix_natCast_succ [CharZero K] (k n : ℕ) :
   refine Finset.prod_congr rfl fun i _ ↦ ?_
   have hfac_prod :
       ∏ j : Fin n, ((i : K) + (j : K) + ((k : K) + 1)) =
-        ((k + n + i.1).factorial : K) / ((k + i.1).factorial : K) := by
-    have hki_ne : ((k + i.1).factorial : K) ≠ 0 :=
+        ((k + n + i.val).factorial : K) / ((k + i.val).factorial : K) := by
+    have hki_ne : ((k + i.val).factorial : K) ≠ 0 :=
       Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
     rw [eq_div_iff hki_ne]
     have hnat :
-        ((k + i.1).factorial : K) * ∏ j : Fin n, (((k + i.1 + j.1 + 1 : ℕ) : K)) =
-          ((k + i.1 + n).factorial : K) := by
-      exact_mod_cast factorial_mul_prod_add_succ (k + i.1) n
-    have hcomm : k + i.1 + n = k + n + i.1 := by omega
+        ((k + i.val).factorial : K) * ∏ j : Fin n, (((k + i.val + j.val + 1 : ℕ) : K)) =
+          ((k + i.val + n).factorial : K) := by
+      exact_mod_cast factorial_mul_prod_add_succ (k + i.val) n
+    have hcomm : k + i.val + n = k + n + i.val := by omega
     rw [hcomm] at hnat
     rw [mul_comm, ← hnat]
     congr 1
@@ -559,7 +565,7 @@ has nonzero determinant. -/
 theorem det_shiftedHilbertMatrix_natCast_succ_ne_zero [CharZero K] (k n : ℕ) :
     (shiftedHilbertMatrix K ((k : K) + 1) n).det ≠ 0 := by
   refine det_shiftedHilbertMatrix_ne_zero fun i j ↦ ?_
-  have hcast : (i : K) + (j : K) + ((k : K) + 1) = ((k + i.1 + j.1 + 1 : ℕ) : K) := by
+  have hcast : (i : K) + (j : K) + ((k : K) + 1) = ((k + i.val + j.val + 1 : ℕ) : K) := by
     push_cast
     ring
   rw [hcast]
@@ -569,7 +575,7 @@ theorem det_shiftedHilbertMatrix_natCast_succ_ne_zero [CharZero K] (k n : ℕ) :
 characteristic zero: `det (hilbertMatrix K n) = ∏ i : Fin n, (i!)^3 / (n + i)!`. -/
 theorem det_hilbertMatrix [CharZero K] (n : ℕ) :
     (hilbertMatrix K n).det =
-      ∏ i : Fin n, (i.1.factorial : K) ^ 3 / ((n + i.1).factorial : K) := by
+      ∏ i : Fin n, (i.val.factorial : K) ^ 3 / ((n + i.val).factorial : K) := by
   have h := det_shiftedHilbertMatrix_natCast_succ (K := K) 0 n
   simpa only [hilbertMatrix_eq_shiftedHilbertMatrix, Nat.cast_zero, zero_add, pow_succ] using h
 
@@ -594,18 +600,19 @@ section InvFactorialHankel
 /-- The `m × m` reciprocal factorial Hankel matrix over `K` with parameter `k : ℕ`, whose
 `(i, j)`-entry is `(((k + i.1 + j.1).factorial : K))⁻¹`. -/
 def invFactorialHankel (K : Type*) [Field K] (k m : ℕ) : Matrix (Fin m) (Fin m) K :=
-  Matrix.of fun i j ↦ (((k + i.1 + j.1).factorial : K))⁻¹
+  Matrix.of fun i j ↦ (((k + i.val + j.val).factorial : K))⁻¹
 
 variable {K : Type*} [Field K]
 
 /-- Definitional unfolding of `Matrix.invFactorialHankel`. -/
 theorem invFactorialHankel_def (k m : ℕ) :
-    invFactorialHankel K k m = Matrix.of fun i j : Fin m ↦ (((k + i.1 + j.1).factorial : K))⁻¹ :=
+    invFactorialHankel K k m =
+      Matrix.of fun i j : Fin m ↦ (((k + i.val + j.val).factorial : K))⁻¹ :=
   rfl
 
 @[simp, grind =]
 theorem invFactorialHankel_apply (k m : ℕ) (i j : Fin m) :
-    invFactorialHankel K k m i j = (((k + i.1 + j.1).factorial : K))⁻¹ := rfl
+    invFactorialHankel K k m i j = (((k + i.val + j.val).factorial : K))⁻¹ := rfl
 
 @[simp]
 theorem invFactorialHankel_transpose (k m : ℕ) :
@@ -624,12 +631,12 @@ of characteristic zero, valid for all `k, m : ℕ`:
 theorem det_invFactorialHankel [CharZero K] (k m : ℕ) :
     (invFactorialHankel K k m).det =
       (-1 : K) ^ (m * (m - 1) / 2) *
-        ∏ i : Fin m, (i.1.factorial : K) / ((k + (m - 1) + i.1).factorial : K) := by
+        ∏ i : Fin m, (i.val.factorial : K) / ((k + (m - 1) + i.val).factorial : K) := by
   cases m with
   | zero => simp
   | succ n =>
     simp only [Nat.add_sub_cancel]
-    let w : Fin (n + 1) → K := fun i ↦ ((k + n + i.1).factorial : K)
+    let w : Fin (n + 1) → K := fun i ↦ ((k + n + i.val).factorial : K)
     have hw_ne : (∏ i : Fin (n + 1), w i) ≠ 0 :=
       Finset.prod_ne_zero_iff.mpr fun i _ ↦ Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
     let M : Matrix (Fin (n + 1)) (Fin (n + 1)) K :=
@@ -637,36 +644,36 @@ theorem det_invFactorialHankel [CharZero K] (k m : ℕ) :
     have hM_det : M.det = (∏ i : Fin (n + 1), w i) * (invFactorialHankel K k (n + 1)).det :=
       Matrix.det_mul_column w (invFactorialHankel K k (n + 1))
     have hM_entry : ∀ i j : Fin (n + 1),
-        M i j = (descPochhammer K j.rev.1).eval ((k + n + i.1 : ℕ) : K) := by
+        M i j = (descPochhammer K j.rev.val).eval ((k + n + i.val : ℕ) : K) := by
       intro i j
       rw [descPochhammer_eval_eq_descFactorial]
       simp only [M, w, Matrix.of_apply, invFactorialHankel_apply]
-      have hj_le : j.rev.1 ≤ k + n + i.1 := by
+      have hj_le : j.rev.val ≤ k + n + i.val := by
         simp only [Fin.val_rev]
         omega
-      have hsub : k + n + i.1 - j.rev.1 = k + i.1 + j.1 := by
+      have hsub : k + n + i.val - j.rev.val = k + i.val + j.val := by
         simp only [Fin.val_rev]
         omega
       have hfac_eq :
-          ((k + n + i.1).descFactorial j.rev.1 : K) * ((k + i.1 + j.1).factorial : K) =
-            ((k + n + i.1).factorial : K) := by
+          ((k + n + i.val).descFactorial j.rev.val : K) * ((k + i.val + j.val).factorial : K) =
+            ((k + n + i.val).factorial : K) := by
         rw [← hsub]
         exact_mod_cast descFactorial_mul_factorial_sub hj_le
-      have hden_ne : ((k + i.1 + j.1).factorial : K) ≠ 0 :=
+      have hden_ne : ((k + i.val + j.val).factorial : K) ≠ 0 :=
         Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
       exact (mul_inv_eq_iff_eq_mul₀ hden_ne).mpr hfac_eq.symm
     let P : Matrix (Fin (n + 1)) (Fin (n + 1)) K := M.submatrix id Fin.revPerm
     have hP_entry : P = Matrix.of fun i j : Fin (n + 1) ↦
-        (descPochhammer K j.1).eval ((k + n + i.1 : ℕ) : K) := by
+        (descPochhammer K j.val).eval ((k + n + i.val : ℕ) : K) := by
       ext i j
       simp [P, hM_entry i j.rev]
-    have hP_det : P.det = ∏ i : Fin (n + 1), (i.1.factorial : K) := by
+    have hP_det : P.det = ∏ i : Fin (n + 1), (i.val.factorial : K) := by
       rw [hP_entry, ← Matrix.det_eval_matrixOfPolynomials_eq_det_vandermonde
-        (fun i : Fin (n + 1) ↦ ((k + n + i.1 : ℕ) : K))
-        (fun j : Fin (n + 1) ↦ descPochhammer K j.1)
-        (fun j ↦ descPochhammer_natDegree K j.1)
-        (fun j ↦ monic_descPochhammer K j.1)]
-      have hv : (fun i : Fin (n + 1) ↦ ((k + n + i.1 : ℕ) : K)) =
+        (fun i : Fin (n + 1) ↦ ((k + n + i.val : ℕ) : K))
+        (fun j : Fin (n + 1) ↦ descPochhammer K j.val)
+        (fun j ↦ descPochhammer_natDegree K j.val)
+        (fun j ↦ monic_descPochhammer K j.val)]
+      have hv : (fun i : Fin (n + 1) ↦ ((k + n + i.val : ℕ) : K)) =
           fun i : Fin (n + 1) ↦ (i : K) + ((k + n : ℕ) : K) := by
         ext i
         push_cast
@@ -677,7 +684,7 @@ theorem det_invFactorialHankel [CharZero K] (k m : ℕ) :
       rw [Fin.sign_revPerm, Nat.choose_two_right] at hperm
       simpa [P, Units.val_pow_eq_pow_val] using hperm
     have hM_val :
-        M.det = (-1 : K) ^ ((n + 1) * n / 2) * ∏ i : Fin (n + 1), (i.1.factorial : K) := by
+        M.det = (-1 : K) ^ ((n + 1) * n / 2) * ∏ i : Fin (n + 1), (i.val.factorial : K) := by
       rw [← hP_det, hP_sign, ← mul_assoc, ← mul_pow]
       simp
     rw [Finset.prod_div_distrib, ← mul_div_assoc]

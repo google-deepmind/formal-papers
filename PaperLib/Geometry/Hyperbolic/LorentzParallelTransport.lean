@@ -67,6 +67,8 @@ onto `Metric.ball (0 : E) r`, and the zero-curvature flatness limits (`r → ∞
   World Scientific, 2008, DOI `10.1142/9789812772305`.
 - M. Nickel and D. Kiela, *Learning Continuous Hierarchies in the Lorentz Model of Hyperbolic
   Geometry*, ICML 2018, `arXiv:1806.03417`.
+* Sarang Patil, Zeyong Zhang, Yiran Huang, Tengfei Ma, Mengjia Xu, *Hyperbolic Large Language
+  Models*, arXiv:2509.05757 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -203,7 +205,8 @@ theorem val_parallelTransport (p q : HyperboloidSpace E)
 theorem parallelTransport_self (p : HyperboloidSpace E)
     (v : Hyperboloid.tangent p.toHyperboloid) : parallelTransport p p v = v := by
   apply Subtype.ext
-  rw [val_parallelTransport, Hyperboloid.lorentzForm_eq_zero_of_mem_tangent p.toHyperboloid v.2,
+  rw [val_parallelTransport, Hyperboloid.lorentzForm_eq_zero_of_mem_tangent p.toHyperboloid
+      v.property,
     zero_div, zero_smul, add_zero]
 
 @[simp, grind =]
@@ -214,7 +217,7 @@ theorem parallelTransport_comp_cancel (p q : HyperboloidSpace E)
   rw [val_parallelTransport, val_parallelTransport]
   exact lorentzTransport_cancel (HyperboloidSpace.lorentzForm_self_eq_neg_one p)
     (one_sub_lorentzForm_pos p q).ne'
-    (Hyperboloid.lorentzForm_eq_zero_of_mem_tangent p.toHyperboloid v.2)
+    (Hyperboloid.lorentzForm_eq_zero_of_mem_tangent p.toHyperboloid v.property)
 
 /-- Lorentz parallel transport as a linear equivalence
 `Hyperboloid.tangent p.toHyperboloid ≃ₗ[ℝ] Hyperboloid.tangent q.toHyperboloid` with inverse
@@ -248,8 +251,8 @@ theorem lorentzForm_parallelTransport (p q : HyperboloidSpace E)
   rw [val_parallelTransport, val_parallelTransport]
   exact lorentzForm_lorentzTransport (HyperboloidSpace.lorentzForm_self_eq_neg_one p)
     (HyperboloidSpace.lorentzForm_self_eq_neg_one q) (one_sub_lorentzForm_pos p q).ne'
-    (Hyperboloid.lorentzForm_eq_zero_of_mem_tangent p.toHyperboloid u.2)
-    (Hyperboloid.lorentzForm_eq_zero_of_mem_tangent p.toHyperboloid v.2)
+    (Hyperboloid.lorentzForm_eq_zero_of_mem_tangent p.toHyperboloid u.property)
+    (Hyperboloid.lorentzForm_eq_zero_of_mem_tangent p.toHyperboloid v.property)
 
 /-- Unit-curvature Lorentz parallel transport preserves `PaperLib.HyperboloidSpace.tangentNorm`. -/
 @[simp, grind =]
@@ -460,7 +463,7 @@ theorem val_parallelTransport {r : ℝ} (hr : 0 < r) (x y : ScaledHyperboloid E 
 theorem parallelTransport_self {r : ℝ} (hr : 0 < r) (x : ScaledHyperboloid E r)
     (v : tangent x) : parallelTransport hr x x v = v := by
   apply Subtype.ext
-  rw [val_parallelTransport, lorentzForm_eq_zero_of_mem_tangent v.2, zero_div, zero_smul,
+  rw [val_parallelTransport, lorentzForm_eq_zero_of_mem_tangent v.property, zero_div, zero_smul,
     add_zero]
 
 @[simp, grind =]
@@ -470,7 +473,7 @@ theorem parallelTransport_comp_cancel {r : ℝ} (hr : 0 < r) (x y : ScaledHyperb
   apply Subtype.ext
   rw [val_parallelTransport, val_parallelTransport]
   exact lorentzTransport_cancel (lorentzForm_self_eq x) (sq_sub_lorentzForm_pos hr x y).ne'
-    (lorentzForm_eq_zero_of_mem_tangent v.2)
+    (lorentzForm_eq_zero_of_mem_tangent v.property)
 
 /-- Radius-`r` Lorentz parallel transport as a linear equivalence `tangent x ≃ₗ[ℝ] tangent y`
 with inverse `parallelTransport hr y x`. -/
@@ -502,7 +505,7 @@ theorem lorentzForm_parallelTransport {r : ℝ} (hr : 0 < r) (x y : ScaledHyperb
   rw [val_parallelTransport, val_parallelTransport]
   exact lorentzForm_lorentzTransport (lorentzForm_self_eq x) (lorentzForm_self_eq y)
     (sq_sub_lorentzForm_pos hr x y).ne'
-    (lorentzForm_eq_zero_of_mem_tangent u.2) (lorentzForm_eq_zero_of_mem_tangent v.2)
+    (lorentzForm_eq_zero_of_mem_tangent u.property) (lorentzForm_eq_zero_of_mem_tangent v.property)
 
 /-- Radius-`r` Lorentz parallel transport preserves `PaperLib.ScaledHyperboloid.tangentNorm`. -/
 @[simp, grind =]
@@ -520,7 +523,7 @@ variable {E : Type*} [NormedAddCommGroup E]
 /-- For `0 < r`, every point of `PaperLib.ScaledHyperboloid E r` lies in `TauCeti.futureCone E`. -/
 theorem mem_futureCone {r : ℝ} (hr : 0 < r) (x : ScaledHyperboloid E r) :
     (x : ℝ × E) ∈ futureCone E := by
-  have hx := mem_scaledHyperboloid.mp x.2
+  have hx := mem_scaledHyperboloid.mp x.property
   rw [minkowskiNormSq_def] at hx
   rw [TauCeti.mem_futureCone]
   exact (pow_lt_pow_iff_left₀ (norm_nonneg _) hx.1.le two_ne_zero).1
@@ -630,7 +633,7 @@ lemma toPoincare_def {r : ℝ} (x : ScaledHyperboloid E r) :
 
 private lemma toPoincare_eq_r_smul_hyperboloidToPoincare {r : ℝ} (hr : 0 < r)
     (x : ScaledHyperboloid E r) :
-    toPoincare x = r • (hyperboloidToPoincare (toUnit hr x)).1 := by
+    toPoincare x = r • (hyperboloidToPoincare (toUnit hr x)).val := by
   have ht : 0 < r + (x : ℝ × E).1 := add_pos hr (time_pos x)
   rw [toPoincare_def, val_hyperboloidToPoincare, val_toUnit, Prod.smul_fst, Prod.smul_snd,
     smul_eq_mul, smul_smul, smul_smul]
@@ -656,11 +659,11 @@ theorem toPoincare_origin {r : ℝ} (hr : 0 < r) :
 `PaperLib.ScaledHyperboloid E r`. -/
 noncomputable def ofPoincare {r : ℝ} (hr : 0 < r) (u : Metric.ball (0 : E) r) :
     ScaledHyperboloid E r :=
-  ⟨(r * (r ^ 2 + ‖u.1‖ ^ 2) / (r ^ 2 - ‖u.1‖ ^ 2),
-      (2 * r ^ 2 / (r ^ 2 - ‖u.1‖ ^ 2)) • u.1), by
-    have hu : ‖u.1‖ < r := mem_ball_zero_iff.mp u.2
-    have hden : 0 < r ^ 2 - ‖u.1‖ ^ 2 :=
-      sub_pos.mpr (sq_lt_sq' (by linarith [norm_nonneg u.1]) hu)
+  ⟨(r * (r ^ 2 + ‖u.val‖ ^ 2) / (r ^ 2 - ‖u.val‖ ^ 2),
+      (2 * r ^ 2 / (r ^ 2 - ‖u.val‖ ^ 2)) • u.val), by
+    have hu : ‖u.val‖ < r := mem_ball_zero_iff.mp u.property
+    have hden : 0 < r ^ 2 - ‖u.val‖ ^ 2 :=
+      sub_pos.mpr (sq_lt_sq' (by linarith [norm_nonneg u.val]) hu)
     rw [mem_scaledHyperboloid, minkowskiNormSq_def]
     refine ⟨div_pos (mul_pos hr (by positivity)) hden, ?_⟩
     rw [norm_smul, Real.norm_eq_abs, abs_div, abs_of_pos (by positivity), abs_of_pos hden,
@@ -670,23 +673,23 @@ noncomputable def ofPoincare {r : ℝ} (hr : 0 < r) (u : Metric.ball (0 : E) r) 
 /-- Ambient formula for `PaperLib.ScaledHyperboloid.ofPoincare`. -/
 theorem val_ofPoincare {r : ℝ} (hr : 0 < r) (u : Metric.ball (0 : E) r) :
     (ofPoincare hr u : ℝ × E) =
-      (r * (r ^ 2 + ‖u.1‖ ^ 2) / (r ^ 2 - ‖u.1‖ ^ 2),
-        (2 * r ^ 2 / (r ^ 2 - ‖u.1‖ ^ 2)) • u.1) := by rfl
+      (r * (r ^ 2 + ‖u.val‖ ^ 2) / (r ^ 2 - ‖u.val‖ ^ 2),
+        (2 * r ^ 2 / (r ^ 2 - ‖u.val‖ ^ 2)) • u.val) := by rfl
 
 private lemma ofPoincare_eq_toUnit_symm_hyperboloidToPoincare {r : ℝ} (hr : 0 < r)
     (u : Metric.ball (0 : E) r) :
     ofPoincare hr u =
       (toUnit hr).symm
         (hyperboloidToPoincare.symm
-          (Metric.PoincareBall.ofBall ⟨r⁻¹ • u.1, mem_ball_zero_iff.mpr (by
+          (Metric.PoincareBall.ofBall ⟨r⁻¹ • u.val, mem_ball_zero_iff.mpr (by
             rw [norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos hr, inv_mul_lt_iff₀ hr, mul_one]
-            exact mem_ball_zero_iff.mp u.2)⟩)) := by
-  have hu : ‖u.1‖ < r := mem_ball_zero_iff.mp u.2
-  have hden : r ^ 2 - ‖u.1‖ ^ 2 ≠ 0 :=
-    (sub_pos.mpr (sq_lt_sq' (by linarith [norm_nonneg u.1]) hu)).ne'
-  have hden' : 1 - ‖r⁻¹ • u.1‖ ^ 2 ≠ 0 := by
+            exact mem_ball_zero_iff.mp u.property)⟩)) := by
+  have hu : ‖u.val‖ < r := mem_ball_zero_iff.mp u.property
+  have hden : r ^ 2 - ‖u.val‖ ^ 2 ≠ 0 :=
+    (sub_pos.mpr (sq_lt_sq' (by linarith [norm_nonneg u.val]) hu)).ne'
+  have hden' : 1 - ‖r⁻¹ • u.val‖ ^ 2 ≠ 0 := by
     rw [norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos hr, mul_pow, inv_pow,
-      show 1 - (r ^ 2)⁻¹ * ‖u.1‖ ^ 2 = (r ^ 2 - ‖u.1‖ ^ 2) / r ^ 2 by
+      show 1 - (r ^ 2)⁻¹ * ‖u.val‖ ^ 2 = (r ^ 2 - ‖u.val‖ ^ 2) / r ^ 2 by
         field_simp [hr.ne']]
     exact div_ne_zero hden (pow_ne_zero 2 hr.ne')
   apply Subtype.ext
@@ -702,7 +705,7 @@ private lemma poincareBall_inv_smul_toPoincare {r : ℝ} (hr : 0 < r)
         exact norm_toPoincare_lt hr x)⟩ =
       hyperboloidToPoincare (toUnit hr x) := by
   apply Metric.PoincareBall.toBall.injective; apply Subtype.ext
-  change r⁻¹ • toPoincare x = (hyperboloidToPoincare (toUnit hr x)).1
+  change r⁻¹ • toPoincare x = (hyperboloidToPoincare (toUnit hr x)).val
   rw [toPoincare_eq_r_smul_hyperboloidToPoincare hr x, inv_smul_smul₀ hr.ne']
 
 @[simp, grind =]
@@ -713,7 +716,7 @@ theorem ofPoincare_toPoincare {r : ℝ} (hr : 0 < r) (x : ScaledHyperboloid E r)
 
 @[simp, grind =]
 theorem toPoincare_ofPoincare {r : ℝ} (hr : 0 < r) (u : Metric.ball (0 : E) r) :
-    toPoincare (ofPoincare hr u) = u.1 := by
+    toPoincare (ofPoincare hr u) = u.val := by
   rw [toPoincare_eq_r_smul_hyperboloidToPoincare hr,
     ofPoincare_eq_toUnit_symm_hyperboloidToPoincare,
     Equiv.apply_symm_apply, Equiv.apply_symm_apply, Metric.PoincareBall.val_ofBall,
@@ -730,7 +733,7 @@ noncomputable def poincareEquiv {r : ℝ} (hr : 0 < r) :
 
 @[simp, grind =]
 theorem poincareEquiv_apply {r : ℝ} (hr : 0 < r) (x : ScaledHyperboloid E r) :
-    (poincareEquiv hr x).1 = toPoincare x := by rfl
+    (poincareEquiv hr x).val = toPoincare x := by rfl
 
 @[simp, grind =]
 theorem poincareEquiv_symm_apply {r : ℝ} (hr : 0 < r) (u : Metric.ball (0 : E) r) :
@@ -750,7 +753,7 @@ theorem poincareDistR_toPoincare {r : ℝ} (hr : 0 < r) (x y : ScaledHyperboloid
 /-- Inverse form of `poincareDistR_toPoincare` via `ofPoincare`. -/
 theorem lorentzDist_ofPoincare {r : ℝ} (hr : 0 < r) (u v : Metric.ball (0 : E) r) :
     lorentzDist r (ofPoincare hr u) (ofPoincare hr v) =
-      PoincareBall.poincareDistR r u.1 v.1 := by
+      PoincareBall.poincareDistR r u.val v.val := by
   rw [← poincareDistR_toPoincare hr, toPoincare_ofPoincare, toPoincare_ofPoincare]
 
 end Stereographic

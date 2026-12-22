@@ -372,7 +372,7 @@ theorem fourierCoeff_trigIdempotent (S : Finset ℤ) (n : ℤ) :
   have hfn : trigIdempotent (T := T) S = ∑ m ∈ S, fun x : AddCircle T ↦ fourier m x := by
     ext x
     simp [trigIdempotent_apply]
-  rw [hfn, fourierCoeff.sum S (fun m x ↦ fourier m x)
+  rw [hfn, fourierCoeff_sum S (fun m x ↦ fourier m x)
     (fun m _ ↦ integrable_haarAddCircle_of_continuous (fourier m).continuous), Finset.sum_apply]
   simp_rw [fourierCoeff_fourier, Pi.single_apply]
   simp

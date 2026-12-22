@@ -42,21 +42,21 @@ variable {G₀ G : Type*} [Group G₀] [Group G]
 private def normalizerMapOfInj {ι : G₀ →* G} (_hι : Function.Injective ι) (H₀ : Subgroup G₀) :
     Subgroup.normalizer (H₀ : Set G₀) →* Subgroup.normalizer ((H₀.map ι : Subgroup G) : Set G) where
   toFun g :=
-    ⟨ι g.1, Subgroup.mem_normalizer_iff.mpr fun x ↦ by
+    ⟨ι g.val, Subgroup.mem_normalizer_iff.mpr fun x ↦ by
       simp only [Subgroup.mem_map]
       constructor
       · rintro ⟨h, hh, rfl⟩
-        refine ⟨g.1 * h * g.1⁻¹, ?_, by simp⟩
-        exact (Subgroup.mem_normalizer_iff.mp g.2 h).mp hh
+        refine ⟨g.val * h * g.val⁻¹, ?_, by simp⟩
+        exact (Subgroup.mem_normalizer_iff.mp g.property h).mp hh
       · rintro ⟨h, hh, hEq⟩
-        refine ⟨g.1⁻¹ * h * g.1, ?_, ?_⟩
-        · have hg := (Subgroup.mem_normalizer_iff.mp (Subgroup.inv_mem _ g.2) h).mp hh
+        refine ⟨g.val⁻¹ * h * g.val, ?_, ?_⟩
+        · have hg := (Subgroup.mem_normalizer_iff.mp (Subgroup.inv_mem _ g.property) h).mp hh
           simpa [inv_inv] using hg
-        · calc ι (g.1⁻¹ * h * g.1) = (ι g.1)⁻¹ * ι h * ι g.1 := by simp
-            _ = (ι g.1)⁻¹ * (ι g.1 * x * (ι g.1)⁻¹) * ι g.1 := by rw [hEq]
+        · calc ι (g.val⁻¹ * h * g.val) = (ι g.val)⁻¹ * ι h * ι g.val := by simp
+            _ = (ι g.val)⁻¹ * (ι g.val * x * (ι g.val)⁻¹) * ι g.val := by rw [hEq]
             _ = x := by group⟩
   map_one' := Subtype.ext (map_one ι)
-  map_mul' a b := Subtype.ext (map_mul ι a.1 b.1)
+  map_mul' a b := Subtype.ext (map_mul ι a.val b.val)
 
 private def normalizerQuotientMapOfInj {ι : G₀ →* G} (hι : Function.Injective ι)
     (H₀ : Subgroup G₀) : H₀.normalizerQuotient →* (H₀.map ι).normalizerQuotient :=
@@ -64,7 +64,7 @@ private def normalizerQuotientMapOfInj {ι : G₀ →* G} (hι : Function.Inject
     ((H₀.map ι).normalizerQuotientMk.comp (normalizerMapOfInj hι H₀))
     (fun g hg ↦ by
       rw [MonoidHom.comp_apply, Subgroup.normalizerQuotientMk_eq_one_iff]
-      exact ⟨g.1, hg, rfl⟩)
+      exact ⟨g.val, hg, rfl⟩)
 
 private theorem normalizerQuotientMapOfInj_injective {ι : G₀ →* G} (hι : Function.Injective ι)
     (H₀ : Subgroup G₀) : Function.Injective (normalizerQuotientMapOfInj hι H₀) := by
@@ -76,7 +76,7 @@ private theorem normalizerQuotientMapOfInj_injective {ι : G₀ →* G} (hι : F
   · rintro ⟨h, hh, hEq⟩
     exact hι hEq ▸ hh
   · intro hg
-    exact ⟨g.1, hg, rfl⟩
+    exact ⟨g.val, hg, rfl⟩
 
 private theorem nilprogression_isInNormalForm_map {Q₀ Q : Type*} [Group Q₀] [Group Q]
     {f : Q₀ →* Q} (hf : Function.Injective f) {r s : ℕ} {C : ℝ} {P₀ : Nilprogression Q₀ r}
@@ -152,8 +152,8 @@ private theorem countable_closure_of_finite {A : Set G} (hA : A.Finite) :
     Countable (Subgroup.closure A) := by
   let _ : Countable A := hA.countable.to_subtype
   let eval : List (A × Bool) → Subgroup.closure A := fun w ↦
-    (w.map fun p ↦ if p.2 then ⟨p.1.1, Subgroup.subset_closure p.1.2⟩
-      else ⟨p.1.1, Subgroup.subset_closure p.1.2⟩⁻¹).prod
+    (w.map fun p ↦ if p.2 then ⟨p.1.val, Subgroup.subset_closure p.1.property⟩
+      else ⟨p.1.val, Subgroup.subset_closure p.1.property⟩⁻¹).prod
   refine Function.Surjective.countable (f := eval) ?_
   rintro ⟨x, hx⟩
   refine Subgroup.closure_induction (p := fun y hy ↦ ∃ w, eval w = ⟨y, hy⟩) ?_ ?_ ?_ ?_ hx
@@ -477,7 +477,7 @@ private theorem sum_pi_prod_eq_pow {α : Type*} [Fintype α] (k : ℕ) (g : α �
 theorem hoeffding_even_moment {α : Type*} (s : Finset α) (f : α → ℝ)
     (hf : ∀ a ∈ s, f a ∈ Set.Icc (-1 : ℝ) 1) (hmean : ∑ a ∈ s, f a = 0)
     {k p : ℕ} (hk : 1 ≤ k) (hp : 1 ≤ p) :
-    ∑ a : Fin k → s, ((∑ i : Fin k, f (a i).1) / (k : ℝ)) ^ (2 * p) ≤
+    ∑ a : Fin k → s, ((∑ i : Fin k, f (a i).val) / (k : ℝ)) ^ (2 * p) ≤
       ((s.card : ℝ) ^ k) * (2 * (6 * (p : ℝ) / (k : ℝ)) ^ p) := by
   have hkpos : (0 : ℝ) < (k : ℝ) := Nat.cast_pos.mpr (by omega)
   have hppos : (0 : ℝ) < (p : ℝ) := Nat.cast_pos.mpr (by omega)
@@ -485,30 +485,31 @@ theorem hoeffding_even_moment {α : Type*} (s : Finset α) (f : α → ℝ)
   have htpos : 0 < t := Real.sqrt_pos.mpr (div_pos (by linarith) hkpos)
   have ht2 : t ^ 2 = 2 * (p : ℝ) / (k : ℝ) := Real.sq_sqrt (div_nonneg (by linarith) hkpos.le)
   have hsum_exp : ∀ c : ℝ,
-      ∑ a : Fin k → s, Real.exp (c * ∑ i : Fin k, f (a i).1) ≤
+      ∑ a : Fin k → s, Real.exp (c * ∑ i : Fin k, f (a i).val) ≤
         ((s.card : ℝ) ^ k) * Real.exp ((k : ℝ) * c ^ 2 / 2) := fun c ↦ by
     have hprod : ∀ a : Fin k → s,
-        Real.exp (c * ∑ i : Fin k, f (a i).1) = ∏ i : Fin k, Real.exp (c * f (a i).1) := fun a ↦ by
+        Real.exp (c * ∑ i : Fin k, f (a i).val) = ∏ i : Fin k, Real.exp (c * f (a i).val) :=
+            fun a ↦ by
       rw [Finset.mul_sum, Real.exp_sum]
     simp_rw [hprod]
-    rw [sum_pi_prod_eq_pow (g := fun x : s ↦ Real.exp (c * f x.1))]
-    have hsingle : ∑ x : s, Real.exp (c * f x.1) ≤ (s.card : ℝ) * Real.exp (c ^ 2 / 2) := by
-      have hEq : ∑ x : s, Real.exp (c * f x.1) = ∑ x ∈ s, Real.exp (c * f x) :=
+    rw [sum_pi_prod_eq_pow (g := fun x : s ↦ Real.exp (c * f x.val))]
+    have hsingle : ∑ x : s, Real.exp (c * f x.val) ≤ (s.card : ℝ) * Real.exp (c ^ 2 / 2) := by
+      have hEq : ∑ x : s, Real.exp (c * f x.val) = ∑ x ∈ s, Real.exp (c * f x) :=
         Finset.sum_coe_sort s (fun x ↦ Real.exp (c * f x))
       rw [hEq]
       exact sum_exp_mul_le_of_sum_eq_zero s f hf hmean c
-    calc (∑ x : s, Real.exp (c * f x.1)) ^ k
+    calc (∑ x : s, Real.exp (c * f x.val)) ^ k
         ≤ ((s.card : ℝ) * Real.exp (c ^ 2 / 2)) ^ k :=
           pow_le_pow_left₀ (Finset.sum_nonneg fun _ _ ↦ (Real.exp_pos _).le) hsingle k
       _ = (s.card : ℝ) ^ k * (Real.exp (c ^ 2 / 2)) ^ k := mul_pow _ _ _
       _ = (s.card : ℝ) ^ k * Real.exp ((k : ℝ) * c ^ 2 / 2) := by
-          rw [← Real.exp_nat_mul]; ring_nf
-  have h1 : ∑ a : Fin k → s, (t * ∑ i : Fin k, f (a i).1) ^ (2 * p) / ((2 * p).factorial : ℝ) ≤
+          rw [← Real.exp_natCast_mul]; ring_nf
+  have h1 : ∑ a : Fin k → s, (t * ∑ i : Fin k, f (a i).val) ^ (2 * p) / ((2 * p).factorial : ℝ) ≤
       2 * ((s.card : ℝ) ^ k * Real.exp (p : ℝ)) := by
     have hstep := Finset.sum_le_sum (s := (Finset.univ : Finset (Fin k → s))) fun a _ ↦
-      pow_div_factorial_le_exp_add_exp_neg (t * ∑ i : Fin k, f (a i).1) p
+      pow_div_factorial_le_exp_add_exp_neg (t * ∑ i : Fin k, f (a i).val) p
     have hneg_rw : ∀ a : Fin k → s,
-        Real.exp (-(t * ∑ i : Fin k, f (a i).1)) = Real.exp ((-t) * ∑ i : Fin k, f (a i).1) :=
+        Real.exp (-(t * ∑ i : Fin k, f (a i).val)) = Real.exp ((-t) * ∑ i : Fin k, f (a i).val) :=
       fun a ↦ by ring_nf
     rw [Finset.sum_add_distrib] at hstep
     simp_rw [hneg_rw] at hstep
@@ -524,9 +525,9 @@ theorem hoeffding_even_moment {α : Type*} (s : Finset α) (f : α → ℝ)
     rw [pow_mul, mul_pow, ht2]
     congr 1; field_simp [hkpos.ne']
   have hrewrite :
-      ∑ a : Fin k → s, ((∑ i : Fin k, f (a i).1) / (k : ℝ)) ^ (2 * p) =
+      ∑ a : Fin k → s, ((∑ i : Fin k, f (a i).val) / (k : ℝ)) ^ (2 * p) =
         (((2 * p).factorial : ℝ) / ((k : ℝ) * t) ^ (2 * p)) *
-          ∑ a : Fin k → s, (t * ∑ i : Fin k, f (a i).1) ^ (2 * p) / ((2 * p).factorial : ℝ) := by
+          ∑ a : Fin k → s, (t * ∑ i : Fin k, f (a i).val) ^ (2 * p) / ((2 * p).factorial : ℝ) := by
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun a _ ↦ ?_
     rw [div_pow, mul_pow, mul_pow]
@@ -548,7 +549,7 @@ theorem hoeffding_even_moment {α : Type*} (s : Finset α) (f : α → ℝ)
     have hexp_le : Real.exp (p : ℝ) ≤ (3 : ℝ) ^ p := by
       have he : Real.exp 1 ≤ 3 := by linarith [Real.exp_one_lt_d9]
       have hEq : Real.exp (p : ℝ) = (Real.exp 1) ^ p := by
-        rw [← Real.exp_nat_mul, mul_one]
+        rw [← Real.exp_natCast_mul, mul_one]
       rw [hEq]
       exact pow_le_pow_left₀ (Real.exp_pos 1).le he p
     have hden_pos : 0 < (2 * (p : ℝ) * (k : ℝ)) ^ p := pow_pos (by positivity) p
@@ -560,7 +561,7 @@ theorem hoeffding_even_moment {α : Type*} (s : Finset α) (f : α → ℝ)
           rw [← div_pow, ← mul_pow]
           congr 1; field_simp [hppos.ne', hkpos.ne']; ring
   calc (((2 * p).factorial : ℝ) / ((k : ℝ) * t) ^ (2 * p)) *
-        ∑ a : Fin k → s, (t * ∑ i : Fin k, f (a i).1) ^ (2 * p) / ((2 * p).factorial : ℝ)
+        ∑ a : Fin k → s, (t * ∑ i : Fin k, f (a i).val) ^ (2 * p) / ((2 * p).factorial : ℝ)
       ≤ (((2 * p).factorial : ℝ) / ((k : ℝ) * t) ^ (2 * p)) *
           (2 * ((s.card : ℝ) ^ k * Real.exp (p : ℝ))) :=
         mul_le_mul_of_nonneg_left h1 hcoeff_nonneg
@@ -652,7 +653,7 @@ theorem exists_sanders_subset {G : Type*} [Group G] {A : Set G} {K : ℝ}
   have hk : 1 ≤ k := by rw [hk_eq]; nlinarith
   let ind2 : G → ℝ := fun x ↦ if x ∈ FA2 then 1 else 0
   let h : G → ℝ := fun x ↦ (∑ a ∈ FA, ind2 (a * x)) / (FA.card : ℝ)
-  let ha : (Fin k → FA) → G → ℝ := fun a x ↦ (∑ i : Fin k, ind2 ((a i).1 * x)) / (k : ℝ)
+  let ha : (Fin k → FA) → G → ℝ := fun a x ↦ (∑ i : Fin k, ind2 ((a i).val * x)) / (k : ℝ)
   have hh_one : ∀ x ∈ FA, h x = 1 := fun x hx ↦ by
     have hsum : ∑ a ∈ FA, ind2 (a * x) = (FA.card : ℝ) := by
       have hall : ∀ a ∈ FA, ind2 (a * x) = 1 := fun a ha' ↦ by
@@ -670,12 +671,12 @@ theorem exists_sanders_subset {G : Type*} [Group G] {A : Set G} {K : ℝ}
       simpa [hpow] using hmul
     simp [h, hsum]
   have hha_zero : ∀ (a : Fin k → FA) (x : G), x ∉ FA3 → ha a x = 0 := fun a x hx ↦ by
-    have hsum : ∑ i : Fin k, ind2 ((a i).1 * x) = 0 := by
+    have hsum : ∑ i : Fin k, ind2 ((a i).val * x) = 0 := by
       refine Finset.sum_eq_zero fun i _ ↦ ?_
       simp only [ind2]
       refine ite_eq_right fun hmem ↦ hx ?_
-      have hmul : (a i).1⁻¹ * ((a i).1 * x) ∈ FA * FA2 :=
-        Finset.mul_mem_mul (hFA_inv_mem (a i).1 (a i).2) hmem
+      have hmul : (a i).val⁻¹ * ((a i).val * x) ∈ FA * FA2 :=
+        Finset.mul_mem_mul (hFA_inv_mem (a i).val (a i).property) hmem
       have hpow : FA * FA2 = FA3 := by simp [FA2, FA3, pow_succ']
       simpa [hpow] using hmul
     simp [ha, hsum]
@@ -700,7 +701,7 @@ theorem exists_sanders_subset {G : Type*} [Group G] {A : Set G} {K : ℝ}
       simp only [f, Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul, h]
       field_simp [hFApos.ne']; ring
     have hdiff : ∀ a : Fin k → FA,
-        ha a x - h x = (∑ i : Fin k, f (a i).1) / (k : ℝ) := fun a ↦ by
+        ha a x - h x = (∑ i : Fin k, f (a i).val) / (k : ℝ) := fun a ↦ by
       simp only [ha, f, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
         Fintype.card_fin, nsmul_eq_mul]
       have hkpos : (k : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
@@ -803,8 +804,9 @@ theorem exists_sanders_subset {G : Type*} [Group G] {A : Set G} {K : ℝ}
     linarith
   -- Pigeonhole map Φ : FA × Ω → (Fin k → FA2)
   let Φ : FA × (Fin k → FA) → (Fin k → FA2) := fun p_sa i ↦
-    ⟨(p_sa.2 i).1 * p_sa.1.1⁻¹, by
-      simpa [FA2, sq] using Finset.mul_mem_mul (p_sa.2 i).2 (hFA_inv_mem p_sa.1.1 p_sa.1.2)⟩
+    ⟨(p_sa.2 i).val * p_sa.1.val⁻¹, by
+      simpa [FA2, sq] using Finset.mul_mem_mul (p_sa.2 i).property
+          (hFA_inv_mem p_sa.1.val p_sa.1.property)⟩
   let dom : Finset (FA × (Fin k → FA)) := Finset.univ ×ˢ Ω
   have hFA2_card : (FA2.card : ℝ) ≤ K * (FA.card : ℝ) := by
     have h1 : (FA2.card : ℝ) = ((A ^ 2).ncard : ℝ) := by rw [← Set.ncard_coe_finset, hFA2_coe]
@@ -848,7 +850,7 @@ theorem exists_sanders_subset {G : Type*} [Group G] {A : Set G} {K : ℝ}
     rw [inv_mul_le_iff₀ (by positivity)]
     linarith
   -- Project fiber to T ⊆ A
-  let FT : Finset G := Fb.image fun q ↦ q.1.1
+  let FT : Finset G := Fb.image fun q ↦ q.1.val
   have hFT_card : FT.card = Fb.card := by
     refine Finset.card_image_of_injOn fun q₁ hq₁ q₂ hq₂ hEq ↦ ?_
     have h1 : q₁.1 = q₂.1 := Subtype.ext hEq
@@ -856,7 +858,7 @@ theorem exists_sanders_subset {G : Type*} [Group G] {A : Set G} {K : ℝ}
     have hΦ2 := (Finset.mem_filter.mp hq₂).2
     have h2 : q₁.2 = q₂.2 := by
       ext i
-      have hi : (Φ q₁ i).1 = (Φ q₂ i).1 := congrArg (fun f ↦ (f i).1) (hΦ1.trans hΦ2.symm)
+      have hi : (Φ q₁ i).val = (Φ q₂ i).val := congrArg (fun f ↦ (f i).val) (hΦ1.trans hΦ2.symm)
       dsimp [Φ] at hi
       rw [hEq] at hi
       exact mul_right_cancel hi
@@ -871,7 +873,7 @@ theorem exists_sanders_subset {G : Type*} [Group G] {A : Set G} {K : ℝ}
   have hT_sub_A : (FT : Set G) ⊆ A := by
     intro x hx
     rcases Finset.mem_image.mp hx with ⟨q, -, rfl⟩
-    rw [← hFA]; exact q.1.2
+    rw [← hFA]; exact q.1.property
   have hS1 : (1 : G) ∈ S := by
     rcases hFT_ne with ⟨t, ht⟩
     change (1 : G) ∈ (FT⁻¹ * FT : Finset G)
@@ -908,13 +910,13 @@ theorem exists_sanders_subset {G : Type*} [Group G] {A : Set G} {K : ℝ}
     rcases Finset.mem_image.mp hu' with ⟨q₁, hq₁, hq₁_eq⟩
     rcases Finset.mem_image.mp hv with ⟨q₂, hq₂, hq₂_eq⟩
     have hΦeq := (Finset.mem_filter.mp hq₁).2.trans (Finset.mem_filter.mp hq₂).2.symm
-    have hrel : ∀ i : Fin k, (q₂.2 i).1 = (q₁.2 i).1 * (u * v) := fun i ↦ by
-      have hi : (q₁.2 i).1 * q₁.1.1⁻¹ = (q₂.2 i).1 * q₂.1.1⁻¹ :=
-        congrArg (fun f ↦ (f i).1) hΦeq
+    have hrel : ∀ i : Fin k, (q₂.2 i).val = (q₁.2 i).val * (u * v) := fun i ↦ by
+      have hi : (q₁.2 i).val * q₁.1.val⁻¹ = (q₂.2 i).val * q₂.1.val⁻¹ :=
+        congrArg (fun f ↦ (f i).val) hΦeq
       rw [hq₁_eq, hq₂_eq] at hi
-      calc (q₂.2 i).1 = ((q₂.2 i).1 * v⁻¹) * v := by group
-        _ = ((q₁.2 i).1 * (u⁻¹)⁻¹) * v := by rw [← hi]
-        _ = (q₁.2 i).1 * (u * v) := by group
+      calc (q₂.2 i).val = ((q₂.2 i).val * v⁻¹) * v := by group
+        _ = ((q₁.2 i).val * (u⁻¹)⁻¹) * v := by rw [← hi]
+        _ = (q₁.2 i).val * (u * v) := by group
     have hha_shift : ∀ x : G, ha q₂.2 x = ha q₁.2 ((u * v) * x) := fun x ↦ by
       simp only [ha]
       congr 1; refine Finset.sum_congr rfl fun i _ ↦ ?_

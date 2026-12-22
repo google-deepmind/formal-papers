@@ -56,6 +56,8 @@ $B_1(0) \setminus \{0\}$.
   discontinuous coefficients*, Ann. Scuola Norm. Sup. Pisa (3) 17 (1963), 43--77.
 * G. Stampacchia, *Le problème de Dirichlet pour les équations elliptiques du second ordre à
   coefficients discontinus*, Ann. Inst. Fourier (Grenoble) 15 (1965), 189--258.
+* Karina Gulyaeva, Sergei Kalmykov, Elena Prilepkina, *Extremal decomposition problems in the
+  Euclidean space*, arXiv:1511.01662 (2015) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -375,9 +377,8 @@ private lemma punctured_bump_restrict_mem_w1p0
         rw [W1p.gradient_ofTestFunctionₗ]
         exact gradientTestFunctionLp_apply_ae (mu := mu) 2 ψ
       have hsubg : ⇑(W1p.gradient (W1p.ofTestFunctionₗ mu Omega 2 ψ - gw)) =ᵐ[mu.restrict Omega]
-          ⇑(W1p.gradient (W1p.ofTestFunctionₗ mu Omega 2 ψ)) - ⇑(W1p.gradient gw) := by
-        rw [W1p.gradient_sub]
-        exact Lp.coeFn_sub _ _
+          ⇑(W1p.gradient (W1p.ofTestFunctionₗ mu Omega 2 ψ)) - ⇑(W1p.gradient gw) :=
+        W1p.gradient_sub_ae (W1p.ofTestFunctionₗ mu Omega 2 ψ) gw
       filter_upwards [hsubg, hψg, hgw_grad] with x h1 h2 h3
       rw [h1, Pi.sub_apply, h2, h3]
       have hgd : ∇ g x - ∇ (φ : E → ℝ) x = -∇ ηr x := by

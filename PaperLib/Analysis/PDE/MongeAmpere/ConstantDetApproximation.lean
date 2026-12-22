@@ -496,7 +496,7 @@ private lemma exists_smooth_mollification_close {u : E → ℝ} (hu_cont : Conti
     ((isCompact_closedBall (0 : E) 2).uniformContinuousOn_of_continuous
       hu_cont.continuousOn).mono hthick_sub
   have htend := ContDiffBump.tendstoUniformlyOn_normed_convolution (μ := (volume : Measure E))
-    hρ_tend (by norm_num : (0 : ℝ) < 1 / 2) hunif hu_cont.aestronglyMeasurable
+    hρ_tend (by norm_num : (0 : ℝ) < 1 / 2) hunif
   rw [Metric.tendstoUniformlyOn_iff] at htend
   obtain ⟨k, hk⟩ := (htend r hr).exists
   refine ⟨(ρ k).normed volume ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] u, ?_, fun y hy ↦ ?_⟩

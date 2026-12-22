@@ -59,6 +59,11 @@ the Garsia–Haiman theory of bivariate orbit harmonics:
   `YoungDiagram.garsiaHaimanFrobeniusSeries_of_card_eq_one`
 - `MvPolynomial.bivarCastEquiv`, `YoungDiagram.garsiaHaimanHarmonicOfCard`,
   `YoungDiagram.dvd_factorial_of_embedding_corners`, `YoungDiagram.BergeronGarsiaConjecture`
+
+## References
+
+* Sam Armon, *A proof of the $\frac{n!}{2}$ conjecture for hook shapes*, arXiv:2203.15146 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -163,8 +168,10 @@ theorem garsiaHaimanBidegreeFrobenius_eq_zero_of_lt (μ : YoungDiagram) {i j : �
   have hbot : μ.garsiaHaimanBidegree i j = ⊥ := μ.garsiaHaimanBidegree_eq_bot_of_lt h
   have hsub : Subsingleton (μ.garsiaHaimanBidegree i j) :=
     ⟨fun x y ↦ Subtype.ext <| by
-      have hx : (x : μ.GarsiaHaimanModule) ∈ (⊥ : Submodule ℚ μ.GarsiaHaimanModule) := hbot ▸ x.2
-      have hy : (y : μ.GarsiaHaimanModule) ∈ (⊥ : Submodule ℚ μ.GarsiaHaimanModule) := hbot ▸ y.2
+      have hx : (x : μ.GarsiaHaimanModule) ∈ (⊥ : Submodule ℚ μ.GarsiaHaimanModule) :=
+        hbot ▸ x.property
+      have hy : (y : μ.GarsiaHaimanModule) ∈ (⊥ : Submodule ℚ μ.GarsiaHaimanModule) :=
+        hbot ▸ y.property
       simp only [Submodule.mem_bot] at hx hy
       rw [hx, hy]⟩
   have hcf : TauCeti.ClassFunction.ofCharacter
@@ -369,7 +376,7 @@ theorem rename_sumCongr_garsiaHaimanFrobeniusEval (μ : YoungDiagram) (d : ℕ)
           TauCeti.symmetricHomogeneousSubmodule (Fin d) ℂ μ.card) :
         MvPolynomial (Fin d) ℂ) :=
     (TauCeti.mem_symmetricHomogeneousSubmodule.mp
-      (TauCeti.stableSymmetricProj ℂ μ.card d (μ.garsiaHaimanBidegreeFrobenius i j)).2).1
+      (TauCeti.stableSymmetricProj ℂ μ.card d (μ.garsiaHaimanBidegreeFrobenius i j)).property).1
   rw [hcomp, ← MvPolynomial.rename_rename, hsymm τ]
 
 /-- Alphabet-truncation stability for `garsiaHaimanFrobeniusEval`: specializing the last alphabet
@@ -434,7 +441,8 @@ def haglundDes (μ : YoungDiagram) {α : Type*} [LinearOrder α]
   Finset.univ.filter fun u : ↥μ.cells ↦
     1 ≤ (u : ℕ × ℕ).1 ∧
       σ ⟨((u : ℕ × ℕ).1 - 1, (u : ℕ × ℕ).2),
-        (mem_cells _).mpr (μ.up_left_mem (Nat.sub_le _ _) le_rfl ((mem_cells _).mp u.2))⟩ < σ u
+        (mem_cells _).mpr
+          (μ.up_left_mem (Nat.sub_le _ _) le_rfl ((mem_cells _).mp u.property))⟩ < σ u
 
 /-- Definitional expansion of `YoungDiagram.haglundDes`. -/
 theorem haglundDes_def (μ : YoungDiagram) {α : Type*} [LinearOrder α] (σ : ↥μ.cells → α) :
@@ -442,7 +450,8 @@ theorem haglundDes_def (μ : YoungDiagram) {α : Type*} [LinearOrder α] (σ : �
       Finset.univ.filter fun u : ↥μ.cells ↦
         1 ≤ (u : ℕ × ℕ).1 ∧
           σ ⟨((u : ℕ × ℕ).1 - 1, (u : ℕ × ℕ).2),
-            (mem_cells _).mpr (μ.up_left_mem (Nat.sub_le _ _) le_rfl ((mem_cells _).mp u.2))⟩ <
+            (mem_cells _).mpr
+              (μ.up_left_mem (Nat.sub_le _ _) le_rfl ((mem_cells _).mp u.property))⟩ <
             σ u := by
   rfl
 
@@ -451,7 +460,8 @@ theorem haglundDes_def (μ : YoungDiagram) {α : Type*} [LinearOrder α] (σ : �
     u ∈ μ.haglundDes σ ↔
       1 ≤ (u : ℕ × ℕ).1 ∧
         σ ⟨((u : ℕ × ℕ).1 - 1, (u : ℕ × ℕ).2),
-          (mem_cells _).mpr (μ.up_left_mem (Nat.sub_le _ _) le_rfl ((mem_cells _).mp u.2))⟩ <
+          (mem_cells _).mpr
+            (μ.up_left_mem (Nat.sub_le _ _) le_rfl ((mem_cells _).mp u.property))⟩ <
           σ u := by
   simp [haglundDes_def]
 
@@ -517,7 +527,7 @@ theorem sum_armLength_le_card_haglundAttackInvPairs (μ : YoungDiagram)
     exact Finset.sum_congr rfl fun u _ ↦ hcard_armSub u
   let above (u : ↥μ.cells) : ↥μ.cells :=
     ⟨((u : ℕ × ℕ).1 - 1, (u : ℕ × ℕ).2),
-      (mem_cells _).mpr (μ.up_left_mem (Nat.sub_le _ _) le_rfl ((mem_cells _).mp u.2))⟩
+      (mem_cells _).mpr (μ.up_left_mem (Nat.sub_le _ _) le_rfl ((mem_cells _).mp u.property))⟩
   let ψ (q : Σ _ : ↥μ.cells, ↥μ.cells) : ↥μ.cells × ↥μ.cells :=
     if σ q.2 < σ q.1 then (q.1, q.2) else (q.2, above q.1)
   rw [← hcard_S]
@@ -678,7 +688,7 @@ theorem aeval_snoc_zero_transformedMacdonaldEval (μ : YoungDiagram) (d : ℕ) :
       by_contra hall
       push Not at hall
       let τ : ↥μ.cells → Fin d := fun u ↦
-        ⟨(σ u).1, Nat.lt_of_le_of_ne (Fin.is_le (σ u))
+        ⟨(σ u).val, Nat.lt_of_le_of_ne (Fin.is_le (σ u))
           (fun hval ↦ hall u (Fin.ext hval))⟩
       exact hnot τ (funext fun u ↦ Fin.ext rfl)
     obtain ⟨u₀, hu₀⟩ := hex
@@ -706,7 +716,7 @@ private lemma garsiaHaimanFrobeniusEval_eq_transformedMacdonaldEval_of_all_zero_
     · simp [h0]
     · simp [h1]
   have hsub_fin : Subsingleton (Fin μ.card) :=
-    ⟨fun i j ↦ Fin.ext (by have := i.2; have := j.2; omega)⟩
+    ⟨fun i j ↦ Fin.ext (by have := i.isLt; have := j.isLt; omega)⟩
   have huniv_perm : (Finset.univ : Finset (Equiv.Perm (Fin μ.card))) = {1} := by
     ext σ
     simp only [Finset.mem_univ, Finset.mem_singleton, true_iff]
@@ -760,7 +770,8 @@ private lemma garsiaHaimanFrobeniusEval_eq_transformedMacdonaldEval_of_all_zero_
 @[simp, grind =] theorem garsiaHaimanFrobeniusEval_bot (d : ℕ) :
     (⊥ : YoungDiagram).garsiaHaimanFrobeniusEval d = 1 := by
   rw [garsiaHaimanFrobeniusEval_eq_transformedMacdonaldEval_of_all_zero_zero
-    (Nat.zero_le _) finrank_garsiaHaimanModule_bot (fun u ↦ False.elim (Finset.notMem_empty _ u.2)),
+    (Nat.zero_le _) finrank_garsiaHaimanModule_bot
+    (fun u ↦ False.elim (Finset.notMem_empty _ u.property)),
     transformedMacdonaldEval_bot]
 
 /-- **Base case $n = 0$ under standard Lean axioms**: for the empty Young diagram `⊥`, the bigraded
@@ -783,7 +794,7 @@ theorem garsiaHaimanFrobeniusSeries_of_card_eq_one {μ : YoungDiagram} (h : μ.c
   funext d
   exact garsiaHaimanFrobeniusEval_eq_transformedMacdonaldEval_of_all_zero_zero h.le
     (finrank_garsiaHaimanModule_of_card_eq_one h)
-    (fun v ↦ Finset.mem_singleton.mp (hcells ▸ v.2)) d
+    (fun v ↦ Finset.mem_singleton.mp (hcells ▸ v.property)) d
 
 /-! ### 3. The open Bergeron–Garsia $\frac{n!}{k}$ harmonic intersection conjecture -/
 
@@ -824,7 +835,7 @@ theorem finrank_garsiaHaimanHarmonicOfCard (μ : YoungDiagram) {n : ℕ} (h : μ
 `n + 1` produces a Young diagram of cardinality `n`. -/
 theorem card_erase_of_mem_corners {lam : YoungDiagram} {n : ℕ} (hlam : lam.card = n + 1)
     (c : ↥lam.corners) : (lam.erase (c : ℕ × ℕ)).card = n := by
-  have hc : lam.IsCorner (c : ℕ × ℕ) := mem_corners.mp c.2
+  have hc : lam.IsCorner (c : ℕ × ℕ) := mem_corners.mp c.property
   have hcard := hc.card_erase
   omega
 
@@ -836,14 +847,14 @@ theorem dvd_factorial_of_embedding_corners {n k : ℕ} (hk : 1 ≤ k) {lam : You
   · exact one_dvd _
   · suffices hkn : k ≤ n from Nat.dvd_factorial (by omega) hkn
     have hc0_mem : (c ⟨0, by omega⟩ : ℕ × ℕ) ∈ lam :=
-      (mem_corners.mp (c ⟨0, by omega⟩).2).mem
+      (mem_corners.mp (c ⟨0, by omega⟩).property).mem
     have h00_mem : (0, 0) ∈ lam.cells :=
       (mem_cells (0, 0)).mpr (lam.up_left_mem (Nat.zero_le _) (Nat.zero_le _) hc0_mem)
     have h00_not_corner : ¬ lam.IsCorner (0, 0) := fun h00 ↦ by
       have eq0 : (c ⟨0, by omega⟩ : ℕ × ℕ) = (0, 0) :=
-        h00.eq_of_le (mem_corners.mp (c ⟨0, by omega⟩).2).mem ⟨Nat.zero_le _, Nat.zero_le _⟩
+        h00.eq_of_le (mem_corners.mp (c ⟨0, by omega⟩).property).mem ⟨Nat.zero_le _, Nat.zero_le _⟩
       have eq1 : (c ⟨1, by omega⟩ : ℕ × ℕ) = (0, 0) :=
-        h00.eq_of_le (mem_corners.mp (c ⟨1, by omega⟩).2).mem ⟨Nat.zero_le _, Nat.zero_le _⟩
+        h00.eq_of_le (mem_corners.mp (c ⟨1, by omega⟩).property).mem ⟨Nat.zero_le _, Nat.zero_le _⟩
       have hinj : (⟨0, by omega⟩ : Fin k) = ⟨1, by omega⟩ :=
         c.injective (Subtype.ext (eq0.trans eq1.symm))
       have h01 : (0 : ℕ) = 1 := congrArg Fin.val hinj
@@ -854,13 +865,13 @@ theorem dvd_factorial_of_embedding_corners {n k : ℕ} (hk : 1 ≤ k) {lam : You
     have h00_notMem : (0, 0) ∉ S := by
       simp only [S, Finset.mem_map, Finset.mem_univ, true_and]
       rintro ⟨i, hi⟩
-      exact h00_not_corner (hi ▸ mem_corners.mp (c i).2)
+      exact h00_not_corner (hi ▸ mem_corners.mp (c i).property)
     have hsub : insert (0, 0) S ⊆ lam.cells := by
       rw [Finset.insert_subset_iff]
       refine ⟨h00_mem, fun x hx ↦ ?_⟩
       simp only [S, Finset.mem_map, Finset.mem_univ, true_and] at hx
       obtain ⟨i, rfl⟩ := hx
-      exact lam.corners_subset_cells (c i).2
+      exact lam.corners_subset_cells (c i).property
     have hcard_le := Finset.card_le_card hsub
     rw [Finset.card_insert_of_notMem h00_notMem, Finset.card_map, Finset.card_univ,
       Fintype.card_fin] at hcard_le

@@ -770,7 +770,7 @@ theorem exists_airyOpNorm_le_exp {c : ℝ} (hc : 0 < c) :
         rw [← sq_abs]
         exact pow_le_pow_left₀ (abs_nonneg _) hAi_p 2
       refine hsq.trans_eq ?_
-      rw [mul_pow, ← Real.exp_nat_mul, mul_assoc (C₀ ^ 2), ← Real.exp_add, ← Real.exp_add]
+      rw [mul_pow, ← Real.exp_natCast_mul, mul_assoc (C₀ ^ 2), ← Real.exp_add, ← Real.exp_add]
       congr 2; push_cast; ring
     refine hle.trans_eq ?_
     rw [integral_const_mul,

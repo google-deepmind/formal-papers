@@ -94,8 +94,8 @@ theorem quadratic_stability_step {a w : ℂ} {B : ℝ} (hB : 0 ≤ B)
 theorem res_offblock_eq_neg_mul {n : Type*} [Fintype n] [DecidableEq n]
     {A : Matrix n n ℂ} (hA : A.IsHermitian) {z : ℂ} (hz : z.im ≠ 0) (C : Finset n)
     {a j : n} (ha : a ∈ C) (hj : j ∉ C) :
-    (A - z • 1)⁻¹ a j = - ∑ b : {b // b ∈ C}, (A - z • 1)⁻¹ a b.1 *
-      ∑ k : {k // k ∉ C}, A b.1 k.1 *
+    (A - z • 1)⁻¹ a j = - ∑ b : {b // b ∈ C}, (A - z • 1)⁻¹ a b.val *
+      ∑ k : {k // k ∉ C}, A b.val k.val *
         (A.submatrix (Subtype.val : {k // k ∉ C} → n)
           (Subtype.val : {k // k ∉ C} → n) - z • 1)⁻¹ k ⟨j, hj⟩ := by
   let R := (A - z • 1)⁻¹
@@ -111,18 +111,18 @@ theorem res_offblock_eq_neg_mul {n : Type*} [Fintype n] [DecidableEq n]
   have hmul := Matrix.nonsing_inv_mul (A - z • 1) hu
   have hblk : R11 * A12 + R12 * A22 = 0 := by
     ext x y
-    have h := congrFun (congrFun hmul x.1) y.1
-    have hne : x.1 ≠ y.1 := fun heq ↦ y.2 (heq ▸ x.2)
+    have h := congrFun (congrFun hmul x.val) y.val
+    have hne : x.val ≠ y.val := fun heq ↦ y.property (heq ▸ x.property)
     rw [Matrix.mul_apply, Matrix.one_apply_ne hne, ← Finset.sum_add_sum_compl C,
       ← Finset.sum_coe_sort C, ← Finset.sum_coe_sort Cᶜ] at h
-    have h1 : ∑ b : {b // b ∈ C}, R x.1 b.1 * (A - z • 1) b.1 y.1 = (R11 * A12) x y := by
+    have h1 : ∑ b : {b // b ∈ C}, R x.val b.val * (A - z • 1) b.val y.val = (R11 * A12) x y := by
       rw [Matrix.mul_apply]; exact Finset.sum_congr rfl fun b _ ↦ by
-        simp [R11, A12, show b.1 ≠ y.1 from fun heq ↦ y.2 (heq ▸ b.2)]
-    have h2 : ∑ k : {k // k ∈ Cᶜ}, R x.1 k.1 * (A - z • 1) k.1 y.1 = (R12 * A22) x y := by
+        simp [R11, A12, show b.val ≠ y.val from fun heq ↦ y.property (heq ▸ b.property)]
+    have h2 : ∑ k : {k // k ∈ Cᶜ}, R x.val k.val * (A - z • 1) k.val y.val = (R12 * A22) x y := by
       rw [Matrix.mul_apply]
-      refine Finset.sum_bij (fun k _ ↦ ⟨k.1, Finset.mem_compl.mp k.2⟩)
+      refine Finset.sum_bij (fun k _ ↦ ⟨k.val, Finset.mem_compl.mp k.property⟩)
         (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ heq ↦ Subtype.ext (Subtype.mk.inj heq))
-        (fun l _ ↦ ⟨⟨l.1, Finset.mem_compl.mpr l.2⟩, Finset.mem_univ _, rfl⟩) fun k _ ↦ by
+        (fun l _ ↦ ⟨⟨l.val, Finset.mem_compl.mpr l.property⟩, Finset.mem_univ _, rfl⟩) fun k _ ↦ by
         simp only [R12, A22, Matrix.sub_apply, Matrix.smul_apply, Matrix.submatrix_apply,
           Matrix.one_apply, smul_eq_mul, Subtype.ext_iff]
     rw [h1, h2] at h; exact h
@@ -153,7 +153,7 @@ private lemma l2_opNorm_le_card_mul_max {n : Type*} [Fintype n] [DecidableEq n]
     have hcs := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset n)
       (fun _ ↦ M) (fun b ↦ ‖x.ofLp b‖)
     calc ‖(Matrix.toEuclideanCLM (n := n) (𝕜 := ℂ) A x).ofLp a‖ ^ 2
-        = ‖(A *ᵥ x.ofLp) a‖ ^ 2 := by simp [Matrix.ofLp_toEuclideanCLM]
+        = ‖(A *ᵥ x.ofLp) a‖ ^ 2 := by simp
       _ ≤ (∑ b : n, M * ‖x.ofLp b‖) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) htri 2
       _ ≤ (∑ _b : n, M ^ 2) * ∑ b : n, ‖x.ofLp b‖ ^ 2 := hcs
       _ = (Fintype.card n : ℝ) * M ^ 2 * ∑ b : n, ‖x.ofLp b‖ ^ 2 := by
@@ -177,7 +177,7 @@ private lemma l2_opNorm_submatrix_le {n : Type*} [Fintype n] [DecidableEq n]
     rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq,
       ← Finset.sum_subset (Finset.subset_univ C) (fun k _ hk ↦ by simp [y, hk]),
       ← Finset.sum_coe_sort C]
-    exact Finset.sum_congr rfl fun a _ ↦ by simp [y, a.2]
+    exact Finset.sum_congr rfl fun a _ ↦ by simp [y, a.property]
   have hsub_sq : ‖(Matrix.toEuclideanCLM (n := {a // a ∈ C}) (𝕜 := ℂ)
       (A.submatrix Subtype.val Subtype.val)) x‖ ^ 2 ≤
       ‖Matrix.toEuclideanCLM (n := n) (𝕜 := ℂ) A y‖ ^ 2 := by
@@ -185,14 +185,14 @@ private lemma l2_opNorm_submatrix_le {n : Type*} [Fintype n] [DecidableEq n]
     calc ∑ a : {a // a ∈ C},
           ‖(Matrix.toEuclideanCLM (n := {a // a ∈ C}) (𝕜 := ℂ)
             (A.submatrix Subtype.val Subtype.val) x).ofLp a‖ ^ 2
-        = ∑ a : {a // a ∈ C}, ‖(Matrix.toEuclideanCLM (n := n) (𝕜 := ℂ) A y).ofLp a.1‖ ^ 2 :=
+        = ∑ a : {a // a ∈ C}, ‖(Matrix.toEuclideanCLM (n := n) (𝕜 := ℂ) A y).ofLp a.val‖ ^ 2 :=
           Finset.sum_congr rfl fun a _ ↦ by
             congr 2
             simp only [Matrix.ofLp_toEuclideanCLM, Matrix.mulVec, dotProduct,
               Matrix.submatrix_apply]
             rw [← Finset.sum_subset (Finset.subset_univ C) (fun k _ hk ↦ by simp [y, hk]),
               ← Finset.sum_coe_sort C]
-            exact Finset.sum_congr rfl fun b _ ↦ by simp [y, b.2]
+            exact Finset.sum_congr rfl fun b _ ↦ by simp [y, b.property]
       _ = ∑ k ∈ C, ‖(Matrix.toEuclideanCLM (n := n) (𝕜 := ℂ) A y).ofLp k‖ ^ 2 :=
           Finset.sum_coe_sort C (fun k ↦ ‖(Matrix.toEuclideanCLM (n := n) (𝕜 := ℂ) A y).ofLp k‖ ^ 2)
       _ ≤ ∑ k : n, ‖(Matrix.toEuclideanCLM (n := n) (𝕜 := ℂ) A y).ofLp k‖ ^ 2 :=
@@ -280,7 +280,8 @@ theorem minorBdd_of_entrywise_close {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4
     have h1 := hclose a b
     rw [le_div_iff₀ (by positivity : (0 : ℝ) < 50 * z.re)]; linarith
   have hdiff_op : ‖GC - MC‖ ≤ 3 / (50 * z.re) := by
-    refine (l2_opNorm_le_card_mul_max (GC - MC) (by positivity) fun a b ↦ hdiff_pt a.1 b.1).trans ?_
+    refine (l2_opNorm_le_card_mul_max (GC -
+        MC) (by positivity) fun a b ↦ hdiff_pt a.val b.val).trans ?_
     calc (Fintype.card {a // a ∈ C} : ℝ) * (1 / (50 * z.re))
         ≤ 3 * (1 / (50 * z.re)) := mul_le_mul_of_nonneg_right hcard (by positivity)
       _ = 3 / (50 * z.re) := by ring
@@ -344,10 +345,10 @@ theorem minorBdd_of_entrywise_close {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4
         _ ≤ 1 / 2 := by norm_num
     exact (l2_opNorm_inv_le_two_mul huMC huGC hsmall).trans (by linarith)
   have hM_off (a : {a // a ∈ C}) (k : {k // k ∉ C}) :
-      M a.1 k.1 = 0 ∧ M k.1 a.1 = 0 := by
-    have hna : ¬ twoStepAdj E.T a.1 k.1 := fun h ↦ k.2 (by
-      change k.1 ∈ comp E.T i; rw [comp_def, Finset.mem_filter]
-      exact ⟨Finset.mem_univ _, heq_rel.trans (twoStepAdj_of_mem_comp a.2) h⟩)
+      M a.val k.val = 0 ∧ M k.val a.val = 0 := by
+    have hna : ¬ twoStepAdj E.T a.val k.val := fun h ↦ k.property (by
+      change k.val ∈ comp E.T i; rw [comp_def, Finset.mem_filter]
+      exact ⟨Finset.mem_univ _, heq_rel.trans (twoStepAdj_of_mem_comp a.property) h⟩)
     exact ⟨blockResolvent_apply_eq_zero_of_not_rel heq_rel (E.isHermitian_blockTotal g)
         (fun x y hxy ↦ E.blockTotal_eq_zero_of_not_twoStepAdj g hxy) hz hna,
       blockResolvent_apply_eq_zero_of_not_rel heq_rel (E.isHermitian_blockTotal g)
@@ -355,34 +356,34 @@ theorem minorBdd_of_entrywise_close {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4
           hna (heq_rel.symm h)⟩
   have hmin_diff (k l : {k // k ∉ C}) :
       ‖((E.mat g).submatrix (Subtype.val : {k // k ∉ C} → Fin N) Subtype.val - z • 1)⁻¹ k l -
-        E.res g z k.1 l.1‖ ≤ 90 / (2500 * z.re) := by
+        E.res g z k.val l.val‖ ≤ 90 / (2500 * z.re) := by
     have hsub := congrFun (congrFun (submatrix_inv_sub_smul_one_sub_minor
       (E.isHermitian_mat g) hz.ne' C) k) l
     rw [norm_sub_rev]
-    have heq : E.res g z k.1 l.1 -
+    have heq : E.res g z k.val l.val -
         ((E.mat g).submatrix (Subtype.val : {k // k ∉ C} → Fin N) Subtype.val - z • 1)⁻¹ k l =
         ∑ a : {a // a ∈ C}, ∑ b : {b // b ∈ C},
-          E.res g z k.1 a.1 * GC⁻¹ a b * E.res g z b.1 l.1 := by
+          E.res g z k.val a.val * GC⁻¹ a b * E.res g z b.val l.val := by
       rw [Finset.sum_comm]
       simpa only [GC, E.res_def, Matrix.sub_apply, Matrix.mul_apply, Matrix.submatrix_apply,
         Finset.sum_mul] using hsub
     rw [heq]
     have hpt (a b : {a // a ∈ C}) :
-        ‖E.res g z k.1 a.1 * GC⁻¹ a b * E.res g z b.1 l.1‖ ≤
+        ‖E.res g z k.val a.val * GC⁻¹ a b * E.res g z b.val l.val‖ ≤
           (1 / (50 * z.re)) * (10 * z.re) * (1 / (50 * z.re)) := by
       rw [norm_mul, norm_mul]
-      have hka : ‖E.res g z k.1 a.1‖ ≤ 1 / (50 * z.re) := by
-        simpa [(hM_off a k).2] using hdiff_pt k.1 a.1
-      have hbl : ‖E.res g z b.1 l.1‖ ≤ 1 / (50 * z.re) := by
-        simpa [(hM_off b l).1] using hdiff_pt b.1 l.1
+      have hka : ‖E.res g z k.val a.val‖ ≤ 1 / (50 * z.re) := by
+        simpa [(hM_off a k).2] using hdiff_pt k.val a.val
+      have hbl : ‖E.res g z b.val l.val‖ ≤ 1 / (50 * z.re) := by
+        simpa [(hM_off b l).1] using hdiff_pt b.val l.val
       have hinv : ‖GC⁻¹ a b‖ ≤ 10 * z.re :=
         (Matrix.norm_apply_le_l2_opNorm GC⁻¹ a b).trans hGC_inv_op
       exact mul_le_mul (mul_le_mul hka hinv (norm_nonneg _) (by positivity)) hbl (norm_nonneg _)
         (by positivity)
     calc ‖∑ a : {a // a ∈ C}, ∑ b : {b // b ∈ C},
-            E.res g z k.1 a.1 * GC⁻¹ a b * E.res g z b.1 l.1‖
+            E.res g z k.val a.val * GC⁻¹ a b * E.res g z b.val l.val‖
         ≤ ∑ a : {a // a ∈ C}, ∑ b : {b // b ∈ C},
-            ‖E.res g z k.1 a.1 * GC⁻¹ a b * E.res g z b.1 l.1‖ :=
+            ‖E.res g z k.val a.val * GC⁻¹ a b * E.res g z b.val l.val‖ :=
           (norm_sum_le _ _).trans (Finset.sum_le_sum fun _ _ ↦ norm_sum_le _ _)
       _ ≤ ∑ _a : {a // a ∈ C}, ∑ _b : {b // b ∈ C},
             ((1 / (50 * z.re)) * (10 * z.re) * (1 / (50 * z.re))) :=
@@ -396,15 +397,16 @@ theorem minorBdd_of_entrywise_close {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4
   have hR_bdd (k l : {k // k ∉ C}) :
       ‖((E.mat g).submatrix (Subtype.val : {k // k ∉ C} → Fin N) Subtype.val - z • 1)⁻¹ k l‖ ≤
         4 / z.re := by
-    have hG_kl : ‖E.res g z k.1 l.1‖ ≤ 3 / z.re + 1 / (50 * z.re) := by
-      have hM_kl : ‖M k.1 l.1‖ ≤ 3 / z.re := (Matrix.norm_apply_le_l2_opNorm M k.1 l.1).trans hM_op
-      have h1 : E.res g z k.1 l.1 = M k.1 l.1 + (E.res g z k.1 l.1 - M k.1 l.1) :=
+    have hG_kl : ‖E.res g z k.val l.val‖ ≤ 3 / z.re + 1 / (50 * z.re) := by
+      have hM_kl : ‖M k.val l.val‖ ≤ 3 / z.re :=
+          (Matrix.norm_apply_le_l2_opNorm M k.val l.val).trans hM_op
+      have h1 : E.res g z k.val l.val = M k.val l.val + (E.res g z k.val l.val - M k.val l.val) :=
         (add_sub_cancel _ _).symm
-      rw [h1]; exact (norm_add_le _ _).trans (add_le_add hM_kl (hdiff_pt k.1 l.1))
+      rw [h1]; exact (norm_add_le _ _).trans (add_le_add hM_kl (hdiff_pt k.val l.val))
     have h1 : ((E.mat g).submatrix (Subtype.val : {k // k ∉ C} → Fin N) Subtype.val - z • 1)⁻¹ k l =
-        E.res g z k.1 l.1 +
+        E.res g z k.val l.val +
           (((E.mat g).submatrix (Subtype.val : {k // k ∉ C} → Fin N) Subtype.val - z • 1)⁻¹ k l -
-            E.res g z k.1 l.1) := (add_sub_cancel _ _).symm
+            E.res g z k.val l.val) := (add_sub_cancel _ _).symm
     rw [h1]
     refine (norm_add_le _ _).trans ((add_le_add hG_kl (hmin_diff k l)).trans ?_)
     have : 3 / z.re + 1 / (50 * z.re) + 90 / (2500 * z.re) = (7640 / 2500) / z.re := by
@@ -420,18 +422,18 @@ bounded by `2 * C_v + 1`. -/
 def RowL2Bdd {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ}
     (E : EdgeEnsembleHyp N c₁ c₂ c₃ ε C_B C_M C_v C_4) : Set (Fin N × Fin N → ℝ) :=
   {g | ∀ (i : Fin N) (a : {a // a ∈ comp E.T i}),
-    ∑ k : {k // k ∉ comp E.T i}, ‖hermOfCoord g a.1 k.1‖ ^ 2 ≤ 2 * C_v + 1}
+    ∑ k : {k // k ∉ comp E.T i}, ‖hermOfCoord g a.val k.val‖ ^ 2 ≤ 2 * C_v + 1}
 
 /-- Measurability of `RowL2Bdd E`. -/
 theorem measurableSet_rowL2Bdd {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ}
     (E : EdgeEnsembleHyp N c₁ c₂ c₃ ε C_B C_M C_v C_4) : MeasurableSet (RowL2Bdd E) := by
   have heq : RowL2Bdd E = ⋂ (i : Fin N) (a : {a // a ∈ comp E.T i}),
-      {g | ∑ k : {k // k ∉ comp E.T i}, ‖hermOfCoord g a.1 k.1‖ ^ 2 ≤ 2 * C_v + 1} := by
+      {g | ∑ k : {k // k ∉ comp E.T i}, ‖hermOfCoord g a.val k.val‖ ^ 2 ≤ 2 * C_v + 1} := by
     ext g; simp [RowL2Bdd]
   rw [heq]
   exact MeasurableSet.iInter fun i ↦ MeasurableSet.iInter fun a ↦
     measurableSet_le (Finset.measurable_sum _ fun k _ ↦
-      ((continuous_norm.comp (continuous_hermOfCoord_apply a.1 k.1)).pow 2).measurable)
+      ((continuous_norm.comp (continuous_hermOfCoord_apply a.val k.val)).pow 2).measurable)
       measurable_const
 
 /-- Tail probability bound for `(RowL2Bdd E)ᶜ`. -/
@@ -444,7 +446,7 @@ theorem prob_compl_rowL2Bdd_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : �
   let _ := E.hν_prob
   have hNpos : (0 : ℝ) < N := Nat.cast_pos.mpr E.hN
   let bad (i : Fin N) (a : {a // a ∈ comp E.T i}) : Set (Fin N × Fin N → ℝ) :=
-    {g | 2 * C_v + 1 < ∑ k : {k // k ∉ comp E.T i}, ‖hermOfCoord g a.1 k.1‖ ^ 2}
+    {g | 2 * C_v + 1 < ∑ k : {k // k ∉ comp E.T i}, ‖hermOfCoord g a.val k.val‖ ^ 2}
   have hsub : (RowL2Bdd E)ᶜ ⊆ ⋃ (i : Fin N) (a : {a // a ∈ comp E.T i}), bad i a := by
     intro g hg; simp only [Set.mem_compl_iff, RowL2Bdd, Set.mem_ofPred_eq, not_forall, not_le] at hg
     obtain ⟨i, a, ha⟩ := hg
@@ -456,20 +458,21 @@ theorem prob_compl_rowL2Bdd_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : �
     let C := comp E.T i
     have hC_v := E.hC_v
     let e := MeasurableEquiv.piEquivPiSubtypeProd (fun _ : Fin N × Fin N ↦ ℝ) (· ∈ rowCutCoords C)
-    set P₁ := Measure.pi (fun p : {p // p ∈ rowCutCoords C} ↦ E.ν p.1)
+    set P₁ := Measure.pi (fun p : {p // p ∈ rowCutCoords C} ↦ E.ν p.val)
     have hbad_meas : MeasurableSet (bad i a) :=
       measurableSet_lt measurable_const (Finset.measurable_sum _ fun k _ ↦
-        ((continuous_norm.comp (continuous_hermOfCoord_apply a.1 k.1)).pow 2).measurable)
+        ((continuous_norm.comp (continuous_hermOfCoord_apply a.val k.val)).pow 2).measurable)
     set b_row : ℝ := (8 * (m : ℝ) * (2 * Real.sqrt C_4 / Real.sqrt N +
       18 * (N : ℝ) ^ (-2 * stage2OffExp ε))) ^ (2 * m)
     have h1 := prob_inter_le_of_fiber (ν := E.ν) (S := rowCutCoords C) (Φ := Set.univ)
       (Bad := bad i a) (δ := b_row) MeasurableSet.univ hbad_meas (fun _ _ _ ↦ Iff.rfl)
       (by positivity) fun g₂ _ ↦ ?_
     · simpa only [Set.univ_inter] using h1
-    let μk (k : {k // k ∉ C}) : ℝ := (∫ x, x ^ 2 ∂(E.ν (a.1, k.1))) + ∫ x, x ^ 2 ∂(E.ν (k.1, a.1))
+    let μk (k : {k // k ∉ C}) : ℝ :=
+        (∫ x, x ^ 2 ∂(E.ν (a.val, k.val))) + ∫ x, x ^ 2 ∂(E.ν (k.val, a.val))
     let Y (k : {k // k ∉ C}) (g₁ : {p // p ∈ rowCutCoords C} → ℝ) : ℂ :=
-      ((‖hermOfCoord (e.symm (g₁, g₂)) a.1 k.1‖ ^ 2 - μk k : ℝ) : ℂ)
-    have hmom (k : {k // k ∉ C}) := hermOfCoord_cut_moments E g₂ a.2 k.2
+      ((‖hermOfCoord (e.symm (g₁, g₂)) a.val k.val‖ ^ 2 - μk k : ℝ) : ℂ)
+    have hmom (k : {k // k ∉ C}) := hermOfCoord_cut_moments E g₂ a.property k.property
     have hμ_sum : ∑ k : {k // k ∉ C}, μk k ≤ 2 * C_v := by
       have hcard : (Fintype.card {k // k ∉ C} : ℝ) ≤ N := by
         have hle : Fintype.card {k // k ∉ C} ≤ Fintype.card (Fin N) := Fintype.card_subtype_le _
@@ -486,7 +489,7 @@ theorem prob_compl_rowL2Bdd_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : �
       intro g₁ hg₁
       simp only [Set.mem_ofPred_eq, bad] at hg₁ ⊢
       have hsum : ∑ k : {k // k ∉ C}, (1 : ℂ) * Y k g₁ =
-          (((∑ k : {k // k ∉ C}, ‖hermOfCoord (e.symm (g₁, g₂)) a.1 k.1‖ ^ 2) -
+          (((∑ k : {k // k ∉ C}, ‖hermOfCoord (e.symm (g₁, g₂)) a.val k.val‖ ^ 2) -
             ∑ k : {k // k ∉ C}, μk k : ℝ) : ℂ) := by
         simp only [one_mul, Y, ← Complex.ofReal_sum, Finset.sum_sub_distrib]
       rw [hsum, Complex.norm_real, Real.norm_eq_abs]
@@ -500,33 +503,35 @@ theorem prob_compl_rowL2Bdd_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : �
     have hY_meas (k : {k // k ∉ C}) : Measurable (Y k) :=
       Complex.continuous_ofReal.measurable.comp (((hmom k).1.norm.pow_const 2).sub measurable_const)
     have hint_sq (k : {k // k ∉ C}) :
-        Integrable (fun g₁ ↦ ‖hermOfCoord (e.symm (g₁, g₂)) a.1 k.1‖ ^ 2) P₁ :=
+        Integrable (fun g₁ ↦ ‖hermOfCoord (e.symm (g₁, g₂)) a.val k.val‖ ^ 2) P₁ :=
       Integrable.of_bound ((hmom k).1.norm.pow_const 2).aestronglyMeasurable
         ((3 * (N : ℝ) ^ (-stage2OffExp ε)) ^ 2)
         ((hmom k).2.2.1.mono fun _ h ↦ by
           rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
           exact pow_le_pow_left₀ (norm_nonneg _) h 2)
     have hint_4 (k : {k // k ∉ C}) :
-        Integrable (fun g₁ ↦ ‖hermOfCoord (e.symm (g₁, g₂)) a.1 k.1‖ ^ 4) P₁ :=
+        Integrable (fun g₁ ↦ ‖hermOfCoord (e.symm (g₁, g₂)) a.val k.val‖ ^ 4) P₁ :=
       Integrable.of_bound ((hmom k).1.norm.pow_const 4).aestronglyMeasurable
         ((3 * (N : ℝ) ^ (-stage2OffExp ε)) ^ 4)
         ((hmom k).2.2.1.mono fun _ h ↦ by
           rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
           exact pow_le_pow_left₀ (norm_nonneg _) h 4)
     have hmu_eq (k : {k // k ∉ C}) :
-        ∫ g₁, ‖hermOfCoord (e.symm (g₁, g₂)) a.1 k.1‖ ^ 2 ∂P₁ = μk k := (hmom k).2.2.2.1
+        ∫ g₁, ‖hermOfCoord (e.symm (g₁, g₂)) a.val k.val‖ ^ 2 ∂P₁ = μk k := (hmom k).2.2.2.1
     have hY_zero (k : {k // k ∉ C}) : ∫ g₁, Y k g₁ ∂P₁ = 0 := by
-      have hsubI : Integrable (fun g₁ ↦ ‖hermOfCoord (e.symm (g₁, g₂)) a.1 k.1‖ ^ 2 - μk k) P₁ :=
+      have hsubI : Integrable (fun g₁ ↦ ‖hermOfCoord (e.symm (g₁, g₂)) a.val k.val‖ ^ 2 -
+          μk k) P₁ :=
         (hint_sq k).sub (integrable_const _)
       have hr := Complex.ofRealCLM.integral_comp_comm hsubI
-      change ∫ g₁, Complex.ofRealCLM (‖hermOfCoord (e.symm (g₁, g₂)) a.1 k.1‖ ^ 2 - μk k) ∂P₁ = 0
+      change ∫ g₁, Complex.ofRealCLM (‖hermOfCoord (e.symm (g₁, g₂)) a.val k.val‖ ^ 2 -
+          μk k) ∂P₁ = 0
       rw [hr, integral_sub (hint_sq k) (integrable_const _), integral_const, probReal_univ,
         one_smul, hmu_eq k, sub_self, map_zero]
     have hμk_le (k : {k // k ∉ C}) : 0 ≤ μk k ∧ μk k ≤ 9 * (N : ℝ) ^ (-2 * stage2OffExp ε) := by
       refine ⟨add_nonneg (integral_nonneg fun _ ↦ sq_nonneg _)
         (integral_nonneg fun _ ↦ sq_nonneg _), ?_⟩
       rw [← hmu_eq k]
-      calc ∫ g₁, ‖hermOfCoord (e.symm (g₁, g₂)) a.1 k.1‖ ^ 2 ∂P₁
+      calc ∫ g₁, ‖hermOfCoord (e.symm (g₁, g₂)) a.val k.val‖ ^ 2 ∂P₁
           ≤ ∫ _g₁, (3 * (N : ℝ) ^ (-stage2OffExp ε)) ^ 2 ∂P₁ :=
             integral_mono_ae (hint_sq k) (integrable_const _)
               ((hmom k).2.2.1.mono fun _ h ↦ pow_le_pow_left₀ (norm_nonneg _) h 2)
@@ -537,24 +542,24 @@ theorem prob_compl_rowL2Bdd_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : �
         ∀ᵐ g₁ ∂P₁, ‖Y k g₁‖ ≤ 18 * (N : ℝ) ^ (-2 * stage2OffExp ε) := by
       filter_upwards [(hmom k).2.2.1] with g₁ h1
       dsimp only [Y]; rw [Complex.norm_real, Real.norm_eq_abs]
-      have hsq : ‖hermOfCoord (e.symm (g₁, g₂)) a.1 k.1‖ ^ 2 ≤
+      have hsq : ‖hermOfCoord (e.symm (g₁, g₂)) a.val k.val‖ ^ 2 ≤
           9 * (N : ℝ) ^ (-2 * stage2OffExp ε) := by
         refine (pow_le_pow_left₀ (norm_nonneg _) h1 2).trans_eq ?_
         rw [mul_pow, ← Real.rpow_natCast ((N : ℝ) ^ _), ← Real.rpow_mul hNpos.le]; norm_num; ring_nf
       exact (abs_sub _ _).trans (by
         rw [abs_of_nonneg (sq_nonneg _), abs_of_nonneg (hμk_le k).1]; linarith [(hμk_le k).2])
     have hY_var (k : {k // k ∉ C}) : ∫ g₁, ‖Y k g₁‖ ^ 2 ∂P₁ ≤ (2 * Real.sqrt C_4 / N) ^ 2 := by
-      have hexp : ∀ g₁, ‖Y k g₁‖ ^ 2 = ‖hermOfCoord (e.symm (g₁, g₂)) a.1 k.1‖ ^ 4 -
-          2 * μk k * ‖hermOfCoord (e.symm (g₁, g₂)) a.1 k.1‖ ^ 2 + μk k ^ 2 := fun g₁ ↦ by
+      have hexp : ∀ g₁, ‖Y k g₁‖ ^ 2 = ‖hermOfCoord (e.symm (g₁, g₂)) a.val k.val‖ ^ 4 -
+          2 * μk k * ‖hermOfCoord (e.symm (g₁, g₂)) a.val k.val‖ ^ 2 + μk k ^ 2 := fun g₁ ↦ by
         dsimp only [Y]; rw [Complex.norm_real, Real.norm_eq_abs, sq_abs]; ring
       simp_rw [hexp]
-      have hsubI : Integrable (fun g₁ ↦ ‖hermOfCoord (e.symm (g₁, g₂)) a.1 k.1‖ ^ 4 -
-          2 * μk k * ‖hermOfCoord (e.symm (g₁, g₂)) a.1 k.1‖ ^ 2) P₁ :=
+      have hsubI : Integrable (fun g₁ ↦ ‖hermOfCoord (e.symm (g₁, g₂)) a.val k.val‖ ^ 4 -
+          2 * μk k * ‖hermOfCoord (e.symm (g₁, g₂)) a.val k.val‖ ^ 2) P₁ :=
         (hint_4 k).sub ((hint_sq k).const_mul _)
       rw [integral_add hsubI (integrable_const _),
         integral_sub (hint_4 k) ((hint_sq k).const_mul _), integral_const_mul, hmu_eq k,
         integral_const, probReal_univ, one_smul]
-      have h4 : ∫ g₁, ‖hermOfCoord (e.symm (g₁, g₂)) a.1 k.1‖ ^ 4 ∂P₁ ≤ 4 * C_4 / (N : ℝ) ^ 2 :=
+      have h4 : ∫ g₁, ‖hermOfCoord (e.symm (g₁, g₂)) a.val k.val‖ ^ 4 ∂P₁ ≤ 4 * C_4 / (N : ℝ) ^ 2 :=
         (hmom k).2.2.2.2.2.2
       have hsq : (2 * Real.sqrt C_4 / N) ^ 2 = 4 * C_4 / (N : ℝ) ^ 2 := by
         rw [div_pow, mul_pow, Real.sq_sqrt E.hC_4.le]; ring
@@ -600,20 +605,21 @@ def PointGoodLdi {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ}
   {g | ∀ (i : Fin N), let C := comp E.T i
     g ∈ MinorBdd E z C (4 / z.re) (4 / z.re) →
       (∀ (a : {a // a ∈ C}) (j : {j // j ∉ C}),
-        ‖∑ k : {k // k ∉ C}, hermOfCoord g a.1 k.1 *
+        ‖∑ k : {k // k ∉ C}, hermOfCoord g a.val k.val *
           ((E.mat g).submatrix (Subtype.val : {k // k ∉ C} → Fin N)
             (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹ k j‖ ≤ τ_L) ∧
       (∀ (a b : {a // a ∈ C}),
         ‖∑ k : {k // k ∉ C}, ∑ l : {l // l ∉ C},
-          (if a.1 = b.1 ∧ k = l then (0 : ℂ) else
+          (if a.val = b.val ∧ k = l then (0 : ℂ) else
             ((E.mat g).submatrix (Subtype.val : {k // k ∉ C} → Fin N)
               (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹ k l) *
-          hermOfCoord g a.1 k.1 * star (hermOfCoord g b.1 l.1)‖ ≤ τ_Q) ∧
+          hermOfCoord g a.val k.val * star (hermOfCoord g b.val l.val)‖ ≤ τ_Q) ∧
       (∀ (a : {a // a ∈ C}),
         ‖∑ k : {k // k ∉ C}, ((E.mat g).submatrix (Subtype.val : {k // k ∉ C} → Fin N)
           (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹ k k *
-          ((‖hermOfCoord g a.1 k.1‖ ^ 2 -
-            ((∫ x, x ^ 2 ∂(E.ν (a.1, k.1))) + ∫ x, x ^ 2 ∂(E.ν (k.1, a.1))) : ℝ) : ℂ)‖ ≤ τ_D)}
+          ((‖hermOfCoord g a.val k.val‖ ^ 2 -
+            ((∫ x, x ^ 2 ∂(E.ν (a.val, k.val))) + ∫ x, x ^ 2 ∂(E.ν (k.val, a.val))) : ℝ) : ℂ)‖ ≤
+                τ_D)}
 
 /-- Measurability of `PointGoodLdi E z τ_L τ_Q τ_D`. -/
 theorem measurableSet_pointGoodLdi {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ}
@@ -623,21 +629,21 @@ theorem measurableSet_pointGoodLdi {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 
       let C := comp E.T i
       (MinorBdd E z C (4 / z.re) (4 / z.re))ᶜ ∪
         ((⋂ (a : {a // a ∈ C}) (j : {j // j ∉ C}),
-            {g | ‖∑ k : {k // k ∉ C}, hermOfCoord g a.1 k.1 *
+            {g | ‖∑ k : {k // k ∉ C}, hermOfCoord g a.val k.val *
               ((E.mat g).submatrix (Subtype.val : {k // k ∉ C} → Fin N)
                 (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹ k j‖ ≤ τ_L}) ∩
           (⋂ (a : {a // a ∈ C}) (b : {b // b ∈ C}),
             {g | ‖∑ k : {k // k ∉ C}, ∑ l : {l // l ∉ C},
-              (if a.1 = b.1 ∧ k = l then (0 : ℂ) else
+              (if a.val = b.val ∧ k = l then (0 : ℂ) else
                 ((E.mat g).submatrix (Subtype.val : {k // k ∉ C} → Fin N)
                   (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹ k l) *
-              hermOfCoord g a.1 k.1 * star (hermOfCoord g b.1 l.1)‖ ≤ τ_Q}) ∩
+              hermOfCoord g a.val k.val * star (hermOfCoord g b.val l.val)‖ ≤ τ_Q}) ∩
           (⋂ (a : {a // a ∈ C}),
             {g | ‖∑ k : {k // k ∉ C}, ((E.mat g).submatrix (Subtype.val : {k // k ∉ C} → Fin N)
               (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹ k k *
-              ((‖hermOfCoord g a.1 k.1‖ ^ 2 -
-                ((∫ x, x ^ 2 ∂(E.ν (a.1, k.1))) +
-                  ∫ x, x ^ 2 ∂(E.ν (k.1, a.1))) : ℝ) : ℂ)‖ ≤ τ_D})) := by
+              ((‖hermOfCoord g a.val k.val‖ ^ 2 -
+                ((∫ x, x ^ 2 ∂(E.ν (a.val, k.val))) +
+                  ∫ x, x ^ 2 ∂(E.ν (k.val, a.val))) : ℝ) : ℂ)‖ ≤ τ_D})) := by
     ext g; simp only [PointGoodLdi, Set.mem_ofPred_eq, Set.mem_iInter, Set.mem_union,
       Set.mem_compl_iff, Set.mem_inter_iff]
     exact forall_congr' fun i ↦ by tauto
@@ -646,23 +652,23 @@ theorem measurableSet_pointGoodLdi {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 
     (((MeasurableSet.iInter fun (a : {a // a ∈ comp E.T i}) ↦
       MeasurableSet.iInter fun (j : {j // j ∉ comp E.T i}) ↦
         measurableSet_le (continuous_norm.measurable.comp (Finset.measurable_sum _ fun k _ ↦
-          (continuous_hermOfCoord_apply a.1 k.1).measurable.mul
+          (continuous_hermOfCoord_apply a.val k.val).measurable.mul
             (continuous_minorResolvent_apply E hz _ k j).measurable)) measurable_const).inter
       (MeasurableSet.iInter fun (a : {a // a ∈ comp E.T i}) ↦
         MeasurableSet.iInter fun (b : {b // b ∈ comp E.T i}) ↦
           measurableSet_le (continuous_norm.measurable.comp
             (Finset.measurable_sum _ fun k _ ↦ Finset.measurable_sum _ fun l _ ↦
               have hB : Measurable (fun g : Fin N × Fin N → ℝ ↦
-                  if a.1 = b.1 ∧ k = l then (0 : ℂ) else
+                  if a.val = b.val ∧ k = l then (0 : ℂ) else
                     ((E.mat g).submatrix (Subtype.val : {k // k ∉ comp E.T i} → Fin N)
                       (Subtype.val : {k // k ∉ comp E.T i} → Fin N) - z • 1)⁻¹ k l) := by
-                by_cases hcond : a.1 = b.1 ∧ k = l
+                by_cases hcond : a.val = b.val ∧ k = l
                 · simp only [hcond]; exact measurable_const
                 · simp only [hcond, ite_false]
                   exact (continuous_minorResolvent_apply E hz _ k l).measurable
-              (hB.mul (continuous_hermOfCoord_apply a.1 k.1).measurable).mul
+              (hB.mul (continuous_hermOfCoord_apply a.val k.val).measurable).mul
                 (continuous_star.measurable.comp
-                  (continuous_hermOfCoord_apply b.1 l.1).measurable)))
+                  (continuous_hermOfCoord_apply b.val l.val).measurable)))
             measurable_const)).inter
       (MeasurableSet.iInter fun (a : {a // a ∈ comp E.T i}) ↦
         measurableSet_le (continuous_norm.measurable.comp
@@ -670,7 +676,7 @@ theorem measurableSet_pointGoodLdi {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 
             (continuous_minorResolvent_apply E hz _ k k).measurable.mul
               (Complex.continuous_ofReal.measurable.comp
                 (((continuous_norm.comp
-                    (continuous_hermOfCoord_apply a.1 k.1)).pow 2).measurable.sub
+                    (continuous_hermOfCoord_apply a.val k.val)).pow 2).measurable.sub
                   measurable_const)))) measurable_const))
 
 /-- Tail probability bound for `(PointGoodLdi E z τ_L τ_Q τ_D)ᶜ` via union bound over the three
@@ -694,23 +700,23 @@ theorem prob_compl_pointGoodLdi_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 
   have h4re : 0 ≤ 4 / z.re := by positivity
   let badL (i : Fin N) (a : {a // a ∈ comp E.T i}) (j : {j // j ∉ comp E.T i}) :=
     MinorBdd E z (comp E.T i) (4 / z.re) (4 / z.re) ∩
-      {g | τ_L < ‖∑ k : {k // k ∉ comp E.T i}, hermOfCoord g a.1 k.1 *
+      {g | τ_L < ‖∑ k : {k // k ∉ comp E.T i}, hermOfCoord g a.val k.val *
         ((E.mat g).submatrix (Subtype.val : {k // k ∉ comp E.T i} → Fin N)
           (Subtype.val : {k // k ∉ comp E.T i} → Fin N) - z • 1)⁻¹ k j‖}
   let badQ (i : Fin N) (a b : {a // a ∈ comp E.T i}) :=
     MinorBdd E z (comp E.T i) (4 / z.re) (4 / z.re) ∩
       {g | τ_Q < ‖∑ k : {k // k ∉ comp E.T i}, ∑ l : {l // l ∉ comp E.T i},
-        (if a.1 = b.1 ∧ k = l then (0 : ℂ) else
+        (if a.val = b.val ∧ k = l then (0 : ℂ) else
           ((E.mat g).submatrix (Subtype.val : {k // k ∉ comp E.T i} → Fin N)
             (Subtype.val : {k // k ∉ comp E.T i} → Fin N) - z • 1)⁻¹ k l) *
-        hermOfCoord g a.1 k.1 * star (hermOfCoord g b.1 l.1)‖}
+        hermOfCoord g a.val k.val * star (hermOfCoord g b.val l.val)‖}
   let badD (i : Fin N) (a : {a // a ∈ comp E.T i}) :=
     MinorBdd E z (comp E.T i) (4 / z.re) (4 / z.re) ∩
       {g | τ_D < ‖∑ k : {k // k ∉ comp E.T i},
         ((E.mat g).submatrix (Subtype.val : {k // k ∉ comp E.T i} → Fin N)
           (Subtype.val : {k // k ∉ comp E.T i} → Fin N) - z • 1)⁻¹ k k *
-        ((‖hermOfCoord g a.1 k.1‖ ^ 2 -
-          ((∫ x, x ^ 2 ∂(E.ν (a.1, k.1))) + ∫ x, x ^ 2 ∂(E.ν (k.1, a.1))) : ℝ) : ℂ)‖}
+        ((‖hermOfCoord g a.val k.val‖ ^ 2 -
+          ((∫ x, x ^ 2 ∂(E.ν (a.val, k.val))) + ∫ x, x ^ 2 ∂(E.ν (k.val, a.val))) : ℝ) : ℂ)‖}
   have hsub : (PointGoodLdi E z τ_L τ_Q τ_D)ᶜ ⊆
       (⋃ (i : Fin N) (a : {a // a ∈ comp E.T i}) (j : {j // j ∉ comp E.T i}), badL i a j) ∪
       (⋃ (i : Fin N) (a : {a // a ∈ comp E.T i}) (b : {b // b ∈ comp E.T i}), badQ i a b) ∪
@@ -719,22 +725,22 @@ theorem prob_compl_pointGoodLdi_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 
     simp only [Set.mem_compl_iff, PointGoodLdi, Set.mem_ofPred_eq, not_forall] at hg
     obtain ⟨i, hmin, hnot⟩ := hg
     by_cases h1 : ∀ (a : {a // a ∈ comp E.T i}) (j : {j // j ∉ comp E.T i}),
-        ‖∑ k : {k // k ∉ comp E.T i}, hermOfCoord g a.1 k.1 *
+        ‖∑ k : {k // k ∉ comp E.T i}, hermOfCoord g a.val k.val *
           ((E.mat g).submatrix (Subtype.val : {k // k ∉ comp E.T i} → Fin N)
             (Subtype.val : {k // k ∉ comp E.T i} → Fin N) - z • 1)⁻¹ k j‖ ≤ τ_L
     · by_cases h2 : ∀ (a b : {a // a ∈ comp E.T i}),
           ‖∑ k : {k // k ∉ comp E.T i}, ∑ l : {l // l ∉ comp E.T i},
-            (if a.1 = b.1 ∧ k = l then (0 : ℂ) else
+            (if a.val = b.val ∧ k = l then (0 : ℂ) else
               ((E.mat g).submatrix (Subtype.val : {k // k ∉ comp E.T i} → Fin N)
                 (Subtype.val : {k // k ∉ comp E.T i} → Fin N) - z • 1)⁻¹ k l) *
-            hermOfCoord g a.1 k.1 * star (hermOfCoord g b.1 l.1)‖ ≤ τ_Q
+            hermOfCoord g a.val k.val * star (hermOfCoord g b.val l.val)‖ ≤ τ_Q
       · have h3 : ¬ ∀ (a : {a // a ∈ comp E.T i}),
             ‖∑ k : {k // k ∉ comp E.T i},
               ((E.mat g).submatrix (Subtype.val : {k // k ∉ comp E.T i} → Fin N)
                 (Subtype.val : {k // k ∉ comp E.T i} → Fin N) - z • 1)⁻¹ k k *
-              ((‖hermOfCoord g a.1 k.1‖ ^ 2 -
-                ((∫ x, x ^ 2 ∂(E.ν (a.1, k.1))) +
-                  ∫ x, x ^ 2 ∂(E.ν (k.1, a.1))) : ℝ) : ℂ)‖ ≤ τ_D :=
+              ((‖hermOfCoord g a.val k.val‖ ^ 2 -
+                ((∫ x, x ^ 2 ∂(E.ν (a.val, k.val))) +
+                  ∫ x, x ^ 2 ∂(E.ν (k.val, a.val))) : ℝ) : ℂ)‖ ≤ τ_D :=
           fun h3 ↦ hnot ⟨h1, h2, h3⟩
         push Not at h3; obtain ⟨a, ha⟩ := h3
         exact Or.inr (Set.mem_iUnion.mpr ⟨i, Set.mem_iUnion.mpr ⟨a, hmin, ha⟩⟩)
@@ -760,7 +766,7 @@ theorem prob_compl_pointGoodLdi_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 
     refine ((measureReal_iUnion_fintype_le _).trans (Finset.sum_le_sum fun i _ ↦
       (measureReal_iUnion_fintype_le _).trans (Finset.sum_le_sum fun a _ ↦
         (measureReal_iUnion_fintype_le _).trans (Finset.sum_le_sum fun j _ ↦
-          prob_offdiag_linear_bad_le E hz a.2 j.2 h4re hL hm)))).trans ?_
+          prob_offdiag_linear_bad_le E hz a.property j.property h4re hL hm)))).trans ?_
     have hrew : ∑ i : Fin N, ∑ _a : {a // a ∈ comp E.T i}, ∑ _j : {j // j ∉ comp E.T i}, pL =
         (∑ i : Fin N, ((comp E.T i).card : ℝ) * (Fintype.card {j // j ∉ comp E.T i} : ℝ)) * pL := by
       simp only [Finset.sum_const, Finset.card_univ, Fintype.card_coe, nsmul_eq_mul,
@@ -783,7 +789,7 @@ theorem prob_compl_pointGoodLdi_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 
     refine ((measureReal_iUnion_fintype_le _).trans (Finset.sum_le_sum fun i _ ↦
       (measureReal_iUnion_fintype_le _).trans (Finset.sum_le_sum fun a _ ↦
         (measureReal_iUnion_fintype_le _).trans (Finset.sum_le_sum fun b _ ↦
-          prob_block_offdiag_quad_bad_le E hz a.2 b.2 h4re h4re hQ hr)))).trans ?_
+          prob_block_offdiag_quad_bad_le E hz a.property b.property h4re h4re hQ hr)))).trans ?_
     have hrew : ∑ i : Fin N, ∑ _a : {a // a ∈ comp E.T i}, ∑ _b : {b // b ∈ comp E.T i}, pQ =
         (∑ i : Fin N, ((comp E.T i).card : ℝ) * ((comp E.T i).card : ℝ)) * pQ := by
       simp only [Finset.sum_const, Finset.card_univ, Fintype.card_coe, nsmul_eq_mul,
@@ -806,7 +812,7 @@ theorem prob_compl_pointGoodLdi_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 
       18 * (N : ℝ) ^ (-2 * stage2OffExp ε) * (4 / z.re)) / τ_D) ^ (2 * m)
     refine ((measureReal_iUnion_fintype_le _).trans (Finset.sum_le_sum fun i _ ↦
       (measureReal_iUnion_fintype_le _).trans (Finset.sum_le_sum fun a _ ↦
-        prob_block_diag_quad_bad_le E hz a.2 h4re hD hm))).trans ?_
+        prob_block_diag_quad_bad_le E hz a.property h4re hD hm))).trans ?_
     have hrew : ∑ i : Fin N, ∑ _a : {a // a ∈ comp E.T i}, pD =
         (∑ i : Fin N, ((comp E.T i).card : ℝ)) * pD := by
       simp only [Finset.sum_const, Finset.card_univ, Fintype.card_coe, nsmul_eq_mul,
@@ -846,10 +852,10 @@ theorem block_schur_residual_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : �
       (C_M / N) * Real.sqrt ((4 / z.re) / (N * z.im))
     (∀ a b : {a // a ∈ C},
       ‖(GC⁻¹ - MC⁻¹) a b +
-        (if a = b then ∑ k : Fin N, (E.s a.1 k : ℂ) *
+        (if a = b then ∑ k : Fin N, (E.s a.val k : ℂ) *
           (E.res g z k k - blockResolvent (E.blockTotal g) z k k) else 0)‖ ≤ ε_R) ∧
     (∀ (a : {a // a ∈ C}) (j : {j // j ∉ C}),
-      ‖E.res g z a.1 j.1‖ ≤
+      ‖E.res g z a.val j.val‖ ≤
         (12 / z.re) * (τ_L + Real.sqrt (C_M * (4 / z.re) / ((N : ℝ) ^ 2 * z.im)))) := by
   intro C GC MC ε_R
   have hNpos : (0 : ℝ) < N := Nat.cast_pos.mpr E.hN
@@ -864,20 +870,20 @@ theorem block_schur_residual_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : �
     (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹
   have hRherm := (E.isHermitian_mat g).submatrix (Subtype.val : {k // k ∉ C} → Fin N)
   have hM2_row (a : {a // a ∈ C}) :
-      ∑ k : {k // k ∉ C}, ‖E.M₂ a.1 k.1‖ ^ 2 ≤ C_M / (N : ℝ) ^ 2 := by
-    have hsub : ∑ k : {k // k ∉ C}, ‖E.M₂ a.1 k.1‖ ^ 2 = ∑ k ∈ Cᶜ, ‖E.M₂ a.1 k‖ ^ 2 := by
+      ∑ k : {k // k ∉ C}, ‖E.M₂ a.val k.val‖ ^ 2 ≤ C_M / (N : ℝ) ^ 2 := by
+    have hsub : ∑ k : {k // k ∉ C}, ‖E.M₂ a.val k.val‖ ^ 2 = ∑ k ∈ Cᶜ, ‖E.M₂ a.val k‖ ^ 2 := by
       rw [← Finset.sum_coe_sort Cᶜ]
-      refine Finset.sum_bij (fun k _ ↦ ⟨k.1, Finset.mem_compl.mpr k.2⟩)
+      refine Finset.sum_bij (fun k _ ↦ ⟨k.val, Finset.mem_compl.mpr k.property⟩)
         (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
-        (fun y _ ↦ ⟨⟨y.1, Finset.mem_compl.mp y.2⟩, Finset.mem_univ _, rfl⟩) fun _ _ ↦ rfl
+        (fun y _ ↦ ⟨⟨y.val, Finset.mem_compl.mp y.property⟩, Finset.mem_univ _, rfl⟩) fun _ _ ↦ rfl
     rw [hsub]
     exact (Finset.sum_le_sum_of_subset_of_nonneg (fun k hk ↦ Finset.mem_erase.mpr
-      ⟨fun hka ↦ Finset.mem_compl.mp hk (hka ▸ a.2), Finset.mem_univ k⟩)
-      (fun _ _ _ ↦ sq_nonneg _)).trans (E.hM₂_row a.1)
+      ⟨fun hka ↦ Finset.mem_compl.mp hk (hka ▸ a.property), Finset.mem_univ k⟩)
+      (fun _ _ _ ↦ sq_nonneg _)).trans (E.hM₂_row a.val)
   have hM2_col (b : {b // b ∈ C}) :
-      ∑ k : {k // k ∉ C}, ‖E.M₂ k.1 b.1‖ ^ 2 ≤ C_M / (N : ℝ) ^ 2 := by
+      ∑ k : {k // k ∉ C}, ‖E.M₂ k.val b.val‖ ^ 2 ≤ C_M / (N : ℝ) ^ 2 := by
     refine (Finset.sum_congr rfl fun k _ ↦ ?_).le.trans (hM2_row b)
-    have hs := congrFun (congrFun E.hM₂_herm.eq b.1) k.1
+    have hs := congrFun (congrFun E.hM₂_herm.eq b.val) k.val
     rw [Matrix.conjTranspose_apply] at hs; rw [← hs, norm_star]
   have hM2_entry (a b : Fin N) : ‖E.M₂ a b‖ ≤ (C_M + Real.sqrt C_M) / N := by
     by_cases hab : a = b
@@ -891,19 +897,20 @@ theorem block_schur_residual_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : �
         (sq_le_sq₀ (norm_nonneg _) (by positivity)).mp (hsq.trans_eq (by
           rw [div_pow, Real.sq_sqrt hC_M.le]))
       exact hrt.trans (div_le_div_of_nonneg_right (by linarith) hNpos.le)
-  have hB_off (a : {a // a ∈ C}) (k : {k // k ∉ C}) : E.B a.1 k.1 = 0 ∧ E.B k.1 a.1 = 0 := by
-    have hna : ¬ twoStepAdj E.T a.1 k.1 := fun h ↦ k.2 (by
-      change k.1 ∈ comp E.T i; rw [comp_def, Finset.mem_filter]
-      exact ⟨Finset.mem_univ _, heq_rel.trans (twoStepAdj_of_mem_comp a.2) h⟩)
+  have hB_off (a : {a // a ∈ C}) (k : {k // k ∉ C}) : E.B a.val k.val = 0 ∧
+      E.B k.val a.val = 0 := by
+    have hna : ¬ twoStepAdj E.T a.val k.val := fun h ↦ k.property (by
+      change k.val ∈ comp E.T i; rw [comp_def, Finset.mem_filter]
+      exact ⟨Finset.mem_univ _, heq_rel.trans (twoStepAdj_of_mem_comp a.property) h⟩)
     exact ⟨E.b_eq_zero_of_not_twoStepAdj hna,
       E.b_eq_zero_of_not_twoStepAdj fun h ↦ hna (heq_rel.symm h)⟩
   have hH_off (a : {a // a ∈ C}) (k : {k // k ∉ C}) :
-      E.mat g a.1 k.1 = hermOfCoord g a.1 k.1 + E.M₂ a.1 k.1 := by
+      E.mat g a.val k.val = hermOfCoord g a.val k.val + E.M₂ a.val k.val := by
     rw [E.mat_def]; simp [Matrix.add_apply, (hB_off a k).1]
   have hH_off_symm (k : {k // k ∉ C}) (b : {b // b ∈ C}) :
-      E.mat g k.1 b.1 = star (hermOfCoord g b.1 k.1) + E.M₂ k.1 b.1 := by
+      E.mat g k.val b.val = star (hermOfCoord g b.val k.val) + E.M₂ k.val b.val := by
     rw [E.mat_def]; simp only [Matrix.add_apply, (hB_off b k).2, zero_add]
-    have hs := congrFun (congrFun (isHermitian_hermOfCoord g).eq b.1) k.1
+    have hs := congrFun (congrFun (isHermitian_hermOfCoord g).eq b.val) k.val
     rw [Matrix.conjTranspose_apply] at hs; rw [← hs, star_star]
   have hcardC : (Fintype.card {a // a ∈ C} : ℝ) ≤ 3 := by
     rw [Fintype.card_coe]; exact_mod_cast card_comp_le_three_of_goodGraph E.hT i
@@ -930,21 +937,22 @@ theorem block_schur_residual_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : �
       (Subtype.val : {k // k ∉ C} → Fin N)
     let H21 := (E.mat g).submatrix (Subtype.val : {k // k ∉ C} → Fin N)
       (Subtype.val : {a // a ∈ C} → Fin N)
-    have hGC_inv_ab : GC⁻¹ a b = E.mat g a.1 b.1 - (if a = b then z else 0) -
+    have hGC_inv_ab : GC⁻¹ a b = E.mat g a.val b.val - (if a = b then z else 0) -
         (H12 * R * H21) a b := by
       simpa only [GC, E.res_def, H12, H21, R, Matrix.sub_apply, Matrix.submatrix_apply,
         Matrix.smul_apply, Matrix.one_apply, smul_eq_mul, mul_ite, mul_one, mul_zero] using hschur
-    have hMC_ab : MC⁻¹ a b = E.blockTotal g a.1 b.1 -
+    have hMC_ab : MC⁻¹ a b = E.blockTotal g a.val b.val -
         (if a = b then z + resolventTransform (semicircleReal 0 1) z else 0) := by
       simpa only [Matrix.sub_apply, Matrix.submatrix_apply, Matrix.smul_apply, Matrix.one_apply,
         smul_eq_mul, mul_ite, mul_one, mul_zero] using hMC_inv_ab
     have hquad_exp : (H12 * R * H21) a b =
         (∑ k : {k // k ∉ C}, ∑ l : {l // l ∉ C},
-          R k l * hermOfCoord g a.1 k.1 * star (hermOfCoord g b.1 l.1)) +
-        (∑ k : {k // k ∉ C}, hermOfCoord g a.1 k.1 * ∑ l : {l // l ∉ C}, R k l * E.M₂ l.1 b.1) +
-        (∑ l : {l // l ∉ C}, star (hermOfCoord g b.1 l.1) *
-          ∑ k : {k // k ∉ C}, E.M₂ a.1 k.1 * R k l) +
-        (∑ k : {k // k ∉ C}, E.M₂ a.1 k.1 * ∑ l : {l // l ∉ C}, R k l * E.M₂ l.1 b.1) := by
+          R k l * hermOfCoord g a.val k.val * star (hermOfCoord g b.val l.val)) +
+        (∑ k : {k // k ∉ C}, hermOfCoord g a.val k.val * ∑ l : {l // l ∉ C}, R k l * E.M₂ l.val
+            b.val) +
+        (∑ l : {l // l ∉ C}, star (hermOfCoord g b.val l.val) *
+          ∑ k : {k // k ∉ C}, E.M₂ a.val k.val * R k l) +
+        (∑ k : {k // k ∉ C}, E.M₂ a.val k.val * ∑ l : {l // l ∉ C}, R k l * E.M₂ l.val b.val) := by
       have h1 : (H12 * R * H21) a b =
           ∑ k : {k // k ∉ C}, ∑ l : {l // l ∉ C},
             H12 a k * R k l * H21 l b := by
@@ -955,35 +963,36 @@ theorem block_schur_residual_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : �
       rw [h1]
       have hexp (k l : {k // k ∉ C}) :
           H12 a k * R k l * H21 l b =
-          (R k l * hermOfCoord g a.1 k.1 * star (hermOfCoord g b.1 l.1)) +
-          (hermOfCoord g a.1 k.1 * (R k l * E.M₂ l.1 b.1)) +
-          (star (hermOfCoord g b.1 l.1) * (E.M₂ a.1 k.1 * R k l)) +
-          (E.M₂ a.1 k.1 * (R k l * E.M₂ l.1 b.1)) := by
+          (R k l * hermOfCoord g a.val k.val * star (hermOfCoord g b.val l.val)) +
+          (hermOfCoord g a.val k.val * (R k l * E.M₂ l.val b.val)) +
+          (star (hermOfCoord g b.val l.val) * (E.M₂ a.val k.val * R k l)) +
+          (E.M₂ a.val k.val * (R k l * E.M₂ l.val b.val)) := by
         simp only [H12, H21, Matrix.submatrix_apply, hH_off a k, hH_off_symm l b]; ring
       simp_rw [hexp, Finset.sum_add_distrib, ← Finset.mul_sum]
       congr 1; congr 1
       rw [Finset.sum_comm]; exact Finset.sum_congr rfl fun l _ ↦ by rw [← Finset.mul_sum]
     have hdiag_split : ∑ k : {k // k ∉ C}, ∑ l : {l // l ∉ C},
-          R k l * hermOfCoord g a.1 k.1 * star (hermOfCoord g b.1 l.1) =
+          R k l * hermOfCoord g a.val k.val * star (hermOfCoord g b.val l.val) =
         (∑ k : {k // k ∉ C}, ∑ l : {l // l ∉ C},
-          (if a.1 = b.1 ∧ k = l then (0 : ℂ) else R k l) *
-            hermOfCoord g a.1 k.1 * star (hermOfCoord g b.1 l.1)) +
-        (if a = b then ∑ k : {k // k ∉ C}, R k k * ((‖hermOfCoord g a.1 k.1‖ ^ 2 : ℝ) : ℂ)
+          (if a.val = b.val ∧ k = l then (0 : ℂ) else R k l) *
+            hermOfCoord g a.val k.val * star (hermOfCoord g b.val l.val)) +
+        (if a = b then ∑ k : {k // k ∉ C}, R k k * ((‖hermOfCoord g a.val k.val‖ ^ 2 : ℝ) : ℂ)
           else 0) := by
       by_cases hab : a = b
       · subst hab
         have hstep (k : {k // k ∉ C}) :
-            ∑ l : {l // l ∉ C}, R k l * hermOfCoord g a.1 k.1 * star (hermOfCoord g a.1 l.1) =
-            (∑ l : {l // l ∉ C}, (if a.1 = a.1 ∧ k = l then (0 : ℂ) else R k l) *
-              hermOfCoord g a.1 k.1 * star (hermOfCoord g a.1 l.1)) +
-            R k k * ((‖hermOfCoord g a.1 k.1‖ ^ 2 : ℝ) : ℂ) := by
+            ∑ l : {l // l ∉ C}, R k l * hermOfCoord g a.val k.val * star
+                (hermOfCoord g a.val l.val) =
+            (∑ l : {l // l ∉ C}, (if a.val = a.val ∧ k = l then (0 : ℂ) else R k l) *
+              hermOfCoord g a.val k.val * star (hermOfCoord g a.val l.val)) +
+            R k k * ((‖hermOfCoord g a.val k.val‖ ^ 2 : ℝ) : ℂ) := by
           rw [← Finset.add_sum_erase _ _ (Finset.mem_univ k),
             ← Finset.add_sum_erase _ _ (Finset.mem_univ k)]
           have hrest : ∑ l ∈ Finset.univ.erase k,
-              (if a.1 = a.1 ∧ k = l then (0 : ℂ) else R k l) *
-                hermOfCoord g a.1 k.1 * star (hermOfCoord g a.1 l.1) =
+              (if a.val = a.val ∧ k = l then (0 : ℂ) else R k l) *
+                hermOfCoord g a.val k.val * star (hermOfCoord g a.val l.val) =
               ∑ l ∈ Finset.univ.erase k,
-                R k l * hermOfCoord g a.1 k.1 * star (hermOfCoord g a.1 l.1) :=
+                R k l * hermOfCoord g a.val k.val * star (hermOfCoord g a.val l.val) :=
             Finset.sum_congr rfl fun l hl ↦ by
               rw [ite_eq_right fun h ↦ (Finset.ne_of_mem_erase hl).symm h.2]
           rw [hrest, ite_eq_left ⟨rfl, rfl⟩, zero_mul, zero_mul, zero_add, add_comm]
@@ -993,122 +1002,127 @@ theorem block_schur_residual_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : �
         exact Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ by
           rw [ite_eq_right fun h ↦ hab (Subtype.ext h.1)]
     let μk (k : {k // k ∉ C}) : ℝ :=
-      (∫ x, x ^ 2 ∂(E.ν (a.1, k.1))) + ∫ x, x ^ 2 ∂(E.ν (k.1, a.1))
-    have hT1 : ‖E.mat g a.1 b.1 - E.blockTotal g a.1 b.1‖ ≤
+      (∫ x, x ^ 2 ∂(E.ν (a.val, k.val))) + ∫ x, x ^ 2 ∂(E.ν (k.val, a.val))
+    have hT1 : ‖E.mat g a.val b.val - E.blockTotal g a.val b.val‖ ≤
         (C_M + Real.sqrt C_M) / N + 2 * (N : ℝ) ^ (-stage2DiagExp ε) := by
-      have hadj : twoStepAdj E.T a.1 b.1 :=
-        heq_rel.trans (heq_rel.symm (twoStepAdj_of_mem_comp a.2)) (twoStepAdj_of_mem_comp b.2)
+      have hadj : twoStepAdj E.T a.val b.val :=
+        heq_rel.trans (heq_rel.symm (twoStepAdj_of_mem_comp a.property))
+            (twoStepAdj_of_mem_comp b.property)
       rw [E.mat_def, E.blockTotal_def]; simp only [Matrix.add_apply]
-      by_cases hbv : a.1 ∈ blockVerts E.T ∧ b.1 ∈ blockVerts E.T
+      by_cases hbv : a.val ∈ blockVerts E.T ∧ b.val ∈ blockVerts E.T
       · rw [ite_eq_left ⟨hbv.1, hbv.2, hadj⟩,
-          show hermOfCoord g a.1 b.1 + (E.B a.1 b.1 + E.M₂ a.1 b.1) -
-            (E.B a.1 b.1 + hermOfCoord g a.1 b.1) = E.M₂ a.1 b.1 by ring]
-        exact (hM2_entry a.1 b.1).trans (le_add_of_nonneg_right (by positivity))
-      · have hab_eq : a.1 = b.1 := by
+          show hermOfCoord g a.val b.val + (E.B a.val b.val + E.M₂ a.val b.val) -
+            (E.B a.val b.val + hermOfCoord g a.val b.val) = E.M₂ a.val b.val by ring]
+        exact (hM2_entry a.val b.val).trans (le_add_of_nonneg_right (by positivity))
+      · have hab_eq : a.val = b.val := by
           by_contra hne
           apply hbv; constructor
           · by_contra ha_not
             have hcomp := comp_eq_singleton_of_notMem_blockVerts ha_not
-            have hb_mem : b.1 ∈ comp E.T a.1 := by
+            have hb_mem : b.val ∈ comp E.T a.val := by
               rw [comp_def]; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hadj⟩
             rw [hcomp, Finset.mem_singleton] at hb_mem; exact hne hb_mem.symm
           · by_contra hb_not
             have hcomp := comp_eq_singleton_of_notMem_blockVerts hb_not
-            have ha_mem : a.1 ∈ comp E.T b.1 := by
+            have ha_mem : a.val ∈ comp E.T b.val := by
               rw [comp_def]; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, heq_rel.symm hadj⟩
             rw [hcomp, Finset.mem_singleton] at ha_mem; exact hne ha_mem
         rw [ite_eq_right fun h ↦ hbv ⟨h.1, h.2.1⟩,
-          show hermOfCoord g a.1 b.1 + (E.B a.1 b.1 + E.M₂ a.1 b.1) - (E.B a.1 b.1 + 0) =
-            E.M₂ a.1 b.1 + hermOfCoord g a.1 b.1 by ring, hab_eq]
-        exact (norm_add_le _ _).trans (add_le_add (hM2_entry b.1 b.1)
-          (norm_hermOfCoord_diag_le_of_support hg_supp b.1))
+          show hermOfCoord g a.val b.val + (E.B a.val b.val +
+              E.M₂ a.val b.val) - (E.B a.val b.val + 0) =
+            E.M₂ a.val b.val + hermOfCoord g a.val b.val by ring, hab_eq]
+        exact (norm_add_le _ _).trans (add_le_add (hM2_entry b.val b.val)
+          (norm_hermOfCoord_diag_le_of_support hg_supp b.val))
     have hT2 : ‖resolventTransform (semicircleReal 0 1) z -
-        ∑ k : Fin N, (E.s a.1 k : ℂ) * blockResolvent (E.blockTotal g) z k k‖ ≤
+        ∑ k : Fin N, (E.s a.val k : ℂ) * blockResolvent (E.blockTotal g) z k k‖ ≤
         c₃ / N + c₂ * ((C_B + 28) + (4 / 3) * (2 * C_B + 756)) *
           (N : ℝ) ^ (-(2 : ℝ) / 3 - min ε 1 / 24) := by
       rw [norm_sub_rev]
       refine (norm_sum_s_mul_blockResolvent_sub_le E (E.isHermitian_blockTotal g)
         (hB_op.trans (by norm_num)) (sum_norm_blockTotal_diag_le hg_supp)
-        (sum_norm_blockTotal_sq_le hg_supp) hz a.1).trans_eq ?_; ring
-    have hT3 : ‖∑ k : {k // k ∈ C}, (E.s a.1 k.1 : ℂ) * E.res g z k.1 k.1‖ ≤
+        (sum_norm_blockTotal_sq_le hg_supp) hz a.val).trans_eq ?_; ring
+    have hT3 : ‖∑ k : {k // k ∈ C}, (E.s a.val k.val : ℂ) * E.res g z k.val k.val‖ ≤
         12 * c₂ / (N * z.re) := by
-      have hG_diag (k : {k // k ∈ C}) : ‖E.res g z k.1 k.1‖ ≤ 4 / z.re :=
+      have hG_diag (k : {k // k ∈ C}) : ‖E.res g z k.val k.val‖ ≤ 4 / z.re :=
         (Matrix.norm_apply_le_l2_opNorm GC k k).trans hGC_op
-      calc ‖∑ k : {k // k ∈ C}, (E.s a.1 k.1 : ℂ) * E.res g z k.1 k.1‖
-          ≤ ∑ k : {k // k ∈ C}, ‖(E.s a.1 k.1 : ℂ) * E.res g z k.1 k.1‖ := norm_sum_le _ _
+      calc ‖∑ k : {k // k ∈ C}, (E.s a.val k.val : ℂ) * E.res g z k.val k.val‖
+          ≤ ∑ k : {k // k ∈ C}, ‖(E.s a.val k.val : ℂ) * E.res g z k.val k.val‖ := norm_sum_le _ _
         _ ≤ ∑ _k : {k // k ∈ C}, ((c₂ / N) * (4 / z.re)) := Finset.sum_le_sum fun k _ ↦ by
             rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (E.hs_nonneg _ _)]
-            exact mul_le_mul (E.hs_le a.1 k.1) (hG_diag k) (norm_nonneg _) (by positivity)
+            exact mul_le_mul (E.hs_le a.val k.val) (hG_diag k) (norm_nonneg _) (by positivity)
         _ = (Fintype.card {k // k ∈ C} : ℝ) * ((c₂ / N) * (4 / z.re)) := by
             simp [Finset.sum_const, nsmul_eq_mul]
         _ ≤ 3 * ((c₂ / N) * (4 / z.re)) := mul_le_mul_of_nonneg_right hcardC (by positivity)
         _ = 12 * c₂ / (N * z.re) := by ring
-    have hT4 : ‖∑ k : {k // k ∉ C}, (E.s a.1 k.1 : ℂ) * (E.res g z k.1 k.1 - R k k)‖ ≤
+    have hT4 : ‖∑ k : {k // k ∉ C}, (E.s a.val k.val : ℂ) * (E.res g z k.val k.val - R k k)‖ ≤
         360 * c₂ / (N * z.im) := by
-      have hsub_kk (k : {k // k ∉ C}) : E.res g z k.1 k.1 - R k k =
+      have hsub_kk (k : {k // k ∉ C}) : E.res g z k.val k.val - R k k =
           ∑ c : {c // c ∈ C}, ∑ d : {d // d ∈ C},
-            E.res g z k.1 c.1 * GC⁻¹ c d * E.res g z d.1 k.1 := by
+            E.res g z k.val c.val * GC⁻¹ c d * E.res g z d.val k.val := by
         have h := congrFun (congrFun (submatrix_inv_sub_smul_one_sub_minor
           (E.isHermitian_mat g) hz.ne' C) k) k
         rw [Finset.sum_comm]
         simpa only [GC, R, E.res_def, Matrix.sub_apply, Matrix.mul_apply, Matrix.submatrix_apply,
           Finset.sum_mul] using h
-      have hG_im (c : {c // c ∈ C}) : (E.res g z c.1 c.1).im ≤ 4 / z.re :=
+      have hG_im (c : {c // c ∈ C}) : (E.res g z c.val c.val).im ≤ 4 / z.re :=
         (le_abs_self _).trans ((Complex.abs_im_le_norm _).trans
           ((Matrix.norm_apply_le_l2_opNorm GC c c).trans hGC_op))
       have hcd_sum (c d : {c // c ∈ C}) :
-          ∑ k : {k // k ∉ C}, ‖E.res g z k.1 c.1‖ * ‖E.res g z d.1 k.1‖ ≤
+          ∑ k : {k // k ∉ C}, ‖E.res g z k.val c.val‖ * ‖E.res g z d.val k.val‖ ≤
             (4 / z.re) / z.im := by
         have hcs := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset {k // k ∉ C})
-          (fun k ↦ ‖E.res g z k.1 c.1‖) (fun k ↦ ‖E.res g z d.1 k.1‖)
-        have hcol : ∑ k : {k // k ∉ C}, ‖E.res g z k.1 c.1‖ ^ 2 ≤ (4 / z.re) / z.im := by
-          have hsub : ∑ k : {k // k ∉ C}, ‖E.res g z k.1 c.1‖ ^ 2 ≤
-              ∑ k : Fin N, ‖E.res g z k c.1‖ ^ 2 := by
-            rw [show ∑ k : {k // k ∉ C}, ‖E.res g z k.1 c.1‖ ^ 2 =
-              ∑ k ∈ Cᶜ, ‖E.res g z k c.1‖ ^ 2 from by
+          (fun k ↦ ‖E.res g z k.val c.val‖) (fun k ↦ ‖E.res g z d.val k.val‖)
+        have hcol : ∑ k : {k // k ∉ C}, ‖E.res g z k.val c.val‖ ^ 2 ≤ (4 / z.re) / z.im := by
+          have hsub : ∑ k : {k // k ∉ C}, ‖E.res g z k.val c.val‖ ^ 2 ≤
+              ∑ k : Fin N, ‖E.res g z k c.val‖ ^ 2 := by
+            rw [show ∑ k : {k // k ∉ C}, ‖E.res g z k.val c.val‖ ^ 2 =
+              ∑ k ∈ Cᶜ, ‖E.res g z k c.val‖ ^ 2 from by
               rw [← Finset.sum_coe_sort Cᶜ]
-              exact Finset.sum_bij (fun k _ ↦ ⟨k.1, Finset.mem_compl.mpr k.2⟩)
+              exact Finset.sum_bij (fun k _ ↦ ⟨k.val, Finset.mem_compl.mpr k.property⟩)
                 (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
-                (fun y _ ↦ ⟨⟨y.1, Finset.mem_compl.mp y.2⟩, Finset.mem_univ _, rfl⟩) fun _ _ ↦ rfl]
+                (fun y _ ↦ ⟨⟨y.val, Finset.mem_compl.mp y.property⟩, Finset.mem_univ _, rfl⟩) fun
+                    _ _ ↦ rfl]
             exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _)
               fun _ _ _ ↦ sq_nonneg _
           refine hsub.trans ?_
-          rw [E.res_def, sum_norm_inv_sub_smul_one_col_sq (E.isHermitian_mat g) hz.ne' c.1]
+          rw [E.res_def, sum_norm_inv_sub_smul_one_col_sq (E.isHermitian_mat g) hz.ne' c.val]
           exact div_le_div_of_nonneg_right (by simpa [E.res_def] using hG_im c) hz.le
-        have hrow : ∑ k : {k // k ∉ C}, ‖E.res g z d.1 k.1‖ ^ 2 ≤ (4 / z.re) / z.im := by
-          have hsub : ∑ k : {k // k ∉ C}, ‖E.res g z d.1 k.1‖ ^ 2 ≤
-              ∑ k : Fin N, ‖E.res g z d.1 k‖ ^ 2 := by
-            rw [show ∑ k : {k // k ∉ C}, ‖E.res g z d.1 k.1‖ ^ 2 =
-              ∑ k ∈ Cᶜ, ‖E.res g z d.1 k‖ ^ 2 from by
+        have hrow : ∑ k : {k // k ∉ C}, ‖E.res g z d.val k.val‖ ^ 2 ≤ (4 / z.re) / z.im := by
+          have hsub : ∑ k : {k // k ∉ C}, ‖E.res g z d.val k.val‖ ^ 2 ≤
+              ∑ k : Fin N, ‖E.res g z d.val k‖ ^ 2 := by
+            rw [show ∑ k : {k // k ∉ C}, ‖E.res g z d.val k.val‖ ^ 2 =
+              ∑ k ∈ Cᶜ, ‖E.res g z d.val k‖ ^ 2 from by
               rw [← Finset.sum_coe_sort Cᶜ]
-              exact Finset.sum_bij (fun k _ ↦ ⟨k.1, Finset.mem_compl.mpr k.2⟩)
+              exact Finset.sum_bij (fun k _ ↦ ⟨k.val, Finset.mem_compl.mpr k.property⟩)
                 (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
-                (fun y _ ↦ ⟨⟨y.1, Finset.mem_compl.mp y.2⟩, Finset.mem_univ _, rfl⟩) fun _ _ ↦ rfl]
+                (fun y _ ↦ ⟨⟨y.val, Finset.mem_compl.mp y.property⟩, Finset.mem_univ _, rfl⟩) fun
+                    _ _ ↦ rfl]
             exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _)
               fun _ _ _ ↦ sq_nonneg _
           refine hsub.trans ?_
-          rw [E.res_def, sum_norm_inv_sub_smul_one_row_sq (E.isHermitian_mat g) hz.ne' d.1]
+          rw [E.res_def, sum_norm_inv_sub_smul_one_row_sq (E.isHermitian_mat g) hz.ne' d.val]
           exact div_le_div_of_nonneg_right (by simpa [E.res_def] using hG_im d) hz.le
         refine (sq_le_sq₀ (Finset.sum_nonneg fun _ _ ↦ by positivity) (by positivity)).mp ?_
-        calc (∑ k : {k // k ∉ C}, ‖E.res g z k.1 c.1‖ * ‖E.res g z d.1 k.1‖) ^ 2
-            ≤ (∑ k : {k // k ∉ C}, ‖E.res g z k.1 c.1‖ ^ 2) *
-                (∑ k : {k // k ∉ C}, ‖E.res g z d.1 k.1‖ ^ 2) := hcs
+        calc (∑ k : {k // k ∉ C}, ‖E.res g z k.val c.val‖ * ‖E.res g z d.val k.val‖) ^ 2
+            ≤ (∑ k : {k // k ∉ C}, ‖E.res g z k.val c.val‖ ^ 2) *
+                (∑ k : {k // k ∉ C}, ‖E.res g z d.val k.val‖ ^ 2) := hcs
           _ ≤ ((4 / z.re) / z.im) * ((4 / z.re) / z.im) :=
               mul_le_mul hcol hrow (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _) (by positivity)
           _ = ((4 / z.re) / z.im) ^ 2 := by ring
-      have hnorm_sum : ∑ k : {k // k ∉ C}, ‖E.res g z k.1 k.1 - R k k‖ ≤ 360 / z.im := by
-        calc ∑ k : {k // k ∉ C}, ‖E.res g z k.1 k.1 - R k k‖
+      have hnorm_sum : ∑ k : {k // k ∉ C}, ‖E.res g z k.val k.val - R k k‖ ≤ 360 / z.im := by
+        calc ∑ k : {k // k ∉ C}, ‖E.res g z k.val k.val - R k k‖
             ≤ ∑ k : {k // k ∉ C}, ∑ c : {c // c ∈ C}, ∑ d : {d // d ∈ C},
-                (10 * z.re) * (‖E.res g z k.1 c.1‖ * ‖E.res g z d.1 k.1‖) :=
+                (10 * z.re) * (‖E.res g z k.val c.val‖ * ‖E.res g z d.val k.val‖) :=
               Finset.sum_le_sum fun k _ ↦ by
                 rw [hsub_kk k]
                 refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun c _ ↦
                   (norm_sum_le _ _).trans (Finset.sum_le_sum fun d _ ↦ ?_))
-                rw [norm_mul, norm_mul, mul_comm ‖E.res g z k.1 c.1‖, mul_assoc]
+                rw [norm_mul, norm_mul, mul_comm ‖E.res g z k.val c.val‖, mul_assoc]
                 exact mul_le_mul_of_nonneg_right
                   ((Matrix.norm_apply_le_l2_opNorm GC⁻¹ c d).trans hGC_inv_op) (by positivity)
           _ = ∑ c : {c // c ∈ C}, ∑ d : {d // d ∈ C},
-                (10 * z.re) * ∑ k : {k // k ∉ C}, ‖E.res g z k.1 c.1‖ * ‖E.res g z d.1 k.1‖ := by
+                (10 * z.re) * ∑ k : {k // k ∉ C}, ‖E.res g z k.val c.val‖ * ‖E.res g z d.val
+                    k.val‖ := by
               rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun c _ ↦ ?_
               rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun d _ ↦ ?_
               rw [← Finset.mul_sum]
@@ -1121,23 +1135,23 @@ theorem block_schur_residual_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : �
               mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (Nat.cast_nonneg _) hcardC 2)
                 (by positivity)
           _ = 360 / z.im := by field_simp [hzre_pos.ne', hz.ne']; ring
-      calc ‖∑ k : {k // k ∉ C}, (E.s a.1 k.1 : ℂ) * (E.res g z k.1 k.1 - R k k)‖
-          ≤ ∑ k : {k // k ∉ C}, (c₂ / N) * ‖E.res g z k.1 k.1 - R k k‖ :=
+      calc ‖∑ k : {k // k ∉ C}, (E.s a.val k.val : ℂ) * (E.res g z k.val k.val - R k k)‖
+          ≤ ∑ k : {k // k ∉ C}, (c₂ / N) * ‖E.res g z k.val k.val - R k k‖ :=
             (norm_sum_le _ _).trans (Finset.sum_le_sum fun k _ ↦ by
               rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (E.hs_nonneg _ _)]
-              exact mul_le_mul_of_nonneg_right (E.hs_le a.1 k.1) (norm_nonneg _))
-        _ = (c₂ / N) * ∑ k : {k // k ∉ C}, ‖E.res g z k.1 k.1 - R k k‖ := by
+              exact mul_le_mul_of_nonneg_right (E.hs_le a.val k.val) (norm_nonneg _))
+        _ = (c₂ / N) * ∑ k : {k // k ∉ C}, ‖E.res g z k.val k.val - R k k‖ := by
             rw [← Finset.mul_sum]
         _ ≤ (c₂ / N) * (360 / z.im) := mul_le_mul_of_nonneg_left hnorm_sum (by positivity)
         _ = 360 * c₂ / (N * z.im) := by ring
-    have hT5 : ‖∑ k : {k // k ∉ C}, ((E.s a.1 k.1 - μk k : ℝ) : ℂ) * R k k‖ ≤
+    have hT5 : ‖∑ k : {k // k ∉ C}, ((E.s a.val k.val - μk k : ℝ) : ℂ) * R k k‖ ≤
         8 * C_v * (N : ℝ) ^ (-(2 : ℝ) / 3 - min ε 1 / 4) / z.re := by
       have hmatch (k : {k // k ∉ C}) :
-          |E.s a.1 k.1 - μk k| ≤ 2 * C_v * (N : ℝ) ^ (-(5 : ℝ) / 3 - min ε 1 / 4) := by
+          |E.s a.val k.val - μk k| ≤ 2 * C_v * (N : ℝ) ^ (-(5 : ℝ) / 3 - min ε 1 / 4) := by
         rw [abs_sub_comm]
-        have hmom := hermOfCoord_cut_moments E (fun _ ↦ 0) a.2 k.2
+        have hmom := hermOfCoord_cut_moments E (fun _ ↦ 0) a.property k.property
         simpa only [μk, hmom.2.2.2.1] using hmom.2.2.2.2.2.1
-      calc ‖∑ k : {k // k ∉ C}, ((E.s a.1 k.1 - μk k : ℝ) : ℂ) * R k k‖
+      calc ‖∑ k : {k // k ∉ C}, ((E.s a.val k.val - μk k : ℝ) : ℂ) * R k k‖
           ≤ ∑ k : {k // k ∉ C},
               ((2 * C_v * (N : ℝ) ^ (-(5 : ℝ) / 3 - min ε 1 / 4)) * (4 / z.re)) :=
             (norm_sum_le _ _).trans (Finset.sum_le_sum fun k _ ↦ by
@@ -1155,13 +1169,13 @@ theorem block_schur_residual_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : �
             calc (N : ℝ) * ((2 * C_v * (N : ℝ) ^ (-(5 : ℝ) / 3 - min ε 1 / 4)) * (4 / z.re))
                 = 8 * C_v * ((N : ℝ) * (N : ℝ) ^ (-(5 : ℝ) / 3 - min ε 1 / 4)) / z.re := by ring
               _ = 8 * C_v * (N : ℝ) ^ (-(2 : ℝ) / 3 - min ε 1 / 4) / z.re := by rw [hpow]
-    have hT6 : ‖∑ k : {k // k ∉ C}, hermOfCoord g a.1 k.1 *
-        ∑ l : {l // l ∉ C}, R k l * E.M₂ l.1 b.1‖ ≤
+    have hT6 : ‖∑ k : {k // k ∉ C}, hermOfCoord g a.val k.val *
+        ∑ l : {l // l ∉ C}, R k l * E.M₂ l.val b.val‖ ≤
         Real.sqrt (2 * C_v + 1) * Real.sqrt (C_M * (4 / z.re) / (N * z.im)) := by
-      have hw_l2 : ∑ k : {k // k ∉ C}, ‖∑ l : {l // l ∉ C}, R k l * E.M₂ l.1 b.1‖ ^ 2 ≤
+      have hw_l2 : ∑ k : {k // k ∉ C}, ‖∑ l : {l // l ∉ C}, R k l * E.M₂ l.val b.val‖ ^ 2 ≤
           C_M * (4 / z.re) / (N * z.im) := by
         have h1 := sum_norm_res_mulVec_sq_le hRherm hz (hM2_col b) (by positivity) hR_im
-        calc ∑ k : {k // k ∉ C}, ‖∑ l : {l // l ∉ C}, R k l * E.M₂ l.1 b.1‖ ^ 2
+        calc ∑ k : {k // k ∉ C}, ‖∑ l : {l // l ∉ C}, R k l * E.M₂ l.val b.val‖ ^ 2
             ≤ (Fintype.card {k // k ∉ C} : ℝ) * (C_M / (N : ℝ) ^ 2) * ((4 / z.re) / z.im) := by
               simpa [R, Matrix.mulVec, dotProduct] using h1
           _ ≤ (N : ℝ) * (C_M / (N : ℝ) ^ 2) * ((4 / z.re) / z.im) :=
@@ -1169,40 +1183,41 @@ theorem block_schur_residual_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : �
                 (by positivity)
           _ = C_M * (4 / z.re) / (N * z.im) := by field_simp [hNpos.ne', hzre_pos.ne', hz.ne']
       have hcs := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset {k // k ∉ C})
-        (fun k ↦ ‖hermOfCoord g a.1 k.1‖) (fun k ↦ ‖∑ l : {l // l ∉ C}, R k l * E.M₂ l.1 b.1‖)
+        (fun k ↦ ‖hermOfCoord g a.val k.val‖)
+            (fun k ↦ ‖∑ l : {l // l ∉ C}, R k l * E.M₂ l.val b.val‖)
       refine (sq_le_sq₀ (norm_nonneg _) (by positivity)).mp ?_
       rw [mul_pow, Real.sq_sqrt (by linarith), Real.sq_sqrt (by positivity)]
-      calc ‖∑ k : {k // k ∉ C}, hermOfCoord g a.1 k.1 *
-              ∑ l : {l // l ∉ C}, R k l * E.M₂ l.1 b.1‖ ^ 2
-          ≤ (∑ k : {k // k ∉ C}, ‖hermOfCoord g a.1 k.1‖ *
-              ‖∑ l : {l // l ∉ C}, R k l * E.M₂ l.1 b.1‖) ^ 2 :=
+      calc ‖∑ k : {k // k ∉ C}, hermOfCoord g a.val k.val *
+              ∑ l : {l // l ∉ C}, R k l * E.M₂ l.val b.val‖ ^ 2
+          ≤ (∑ k : {k // k ∉ C}, ‖hermOfCoord g a.val k.val‖ *
+              ‖∑ l : {l // l ∉ C}, R k l * E.M₂ l.val b.val‖) ^ 2 :=
             pow_le_pow_left₀ (norm_nonneg _) ((norm_sum_le _ _).trans
               (Finset.sum_le_sum fun k _ ↦ by rw [norm_mul])) 2
-        _ ≤ (∑ k : {k // k ∉ C}, ‖hermOfCoord g a.1 k.1‖ ^ 2) *
-              ∑ k : {k // k ∉ C}, ‖∑ l : {l // l ∉ C}, R k l * E.M₂ l.1 b.1‖ ^ 2 := hcs
+        _ ≤ (∑ k : {k // k ∉ C}, ‖hermOfCoord g a.val k.val‖ ^ 2) *
+              ∑ k : {k // k ∉ C}, ‖∑ l : {l // l ∉ C}, R k l * E.M₂ l.val b.val‖ ^ 2 := hcs
         _ ≤ (2 * C_v + 1) * (C_M * (4 / z.re) / (N * z.im)) :=
             mul_le_mul (hg_row i a) hw_l2 (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _) (by linarith)
-    have hT7 : ‖∑ l : {l // l ∉ C}, star (hermOfCoord g b.1 l.1) *
-        ∑ k : {k // k ∉ C}, E.M₂ a.1 k.1 * R k l‖ ≤
+    have hT7 : ‖∑ l : {l // l ∉ C}, star (hermOfCoord g b.val l.val) *
+        ∑ k : {k // k ∉ C}, E.M₂ a.val k.val * R k l‖ ≤
         Real.sqrt (2 * C_v + 1) * Real.sqrt (C_M * (4 / z.re) / (N * z.im)) := by
       have hw_pt (l : {l // l ∉ C}) :
-          ‖∑ k : {k // k ∉ C}, E.M₂ a.1 k.1 * R k l‖ ^ 2 ≤
+          ‖∑ k : {k // k ∉ C}, E.M₂ a.val k.val * R k l‖ ^ 2 ≤
             (C_M / (N : ℝ) ^ 2) * ((4 / z.re) / z.im) := by
         have hcs := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset {k // k ∉ C})
-          (fun k ↦ ‖E.M₂ a.1 k.1‖) (fun k ↦ ‖R k l‖)
+          (fun k ↦ ‖E.M₂ a.val k.val‖) (fun k ↦ ‖R k l‖)
         have hcol : ∑ k : {k // k ∉ C}, ‖R k l‖ ^ 2 ≤ (4 / z.re) / z.im := by
           dsimp only [R]; rw [sum_norm_inv_sub_smul_one_col_sq hRherm hz.ne' l]
           exact div_le_div_of_nonneg_right (hR_im l) hz.le
-        calc ‖∑ k : {k // k ∉ C}, E.M₂ a.1 k.1 * R k l‖ ^ 2
-            ≤ (∑ k : {k // k ∉ C}, ‖E.M₂ a.1 k.1‖ * ‖R k l‖) ^ 2 :=
+        calc ‖∑ k : {k // k ∉ C}, E.M₂ a.val k.val * R k l‖ ^ 2
+            ≤ (∑ k : {k // k ∉ C}, ‖E.M₂ a.val k.val‖ * ‖R k l‖) ^ 2 :=
               pow_le_pow_left₀ (norm_nonneg _) ((norm_sum_le _ _).trans
                 (Finset.sum_le_sum fun k _ ↦ by rw [norm_mul])) 2
-          _ ≤ (∑ k : {k // k ∉ C}, ‖E.M₂ a.1 k.1‖ ^ 2) * ∑ k : {k // k ∉ C}, ‖R k l‖ ^ 2 := hcs
+          _ ≤ (∑ k : {k // k ∉ C}, ‖E.M₂ a.val k.val‖ ^ 2) * ∑ k : {k // k ∉ C}, ‖R k l‖ ^ 2 := hcs
           _ ≤ (C_M / (N : ℝ) ^ 2) * ((4 / z.re) / z.im) :=
               mul_le_mul (hM2_row a) hcol (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _) (by positivity)
-      have hw_l2 : ∑ l : {l // l ∉ C}, ‖∑ k : {k // k ∉ C}, E.M₂ a.1 k.1 * R k l‖ ^ 2 ≤
+      have hw_l2 : ∑ l : {l // l ∉ C}, ‖∑ k : {k // k ∉ C}, E.M₂ a.val k.val * R k l‖ ^ 2 ≤
           C_M * (4 / z.re) / (N * z.im) := by
-        calc ∑ l : {l // l ∉ C}, ‖∑ k : {k // k ∉ C}, E.M₂ a.1 k.1 * R k l‖ ^ 2
+        calc ∑ l : {l // l ∉ C}, ‖∑ k : {k // k ∉ C}, E.M₂ a.val k.val * R k l‖ ^ 2
             ≤ ∑ _l : {l // l ∉ C}, ((C_M / (N : ℝ) ^ 2) * ((4 / z.re) / z.im)) :=
               Finset.sum_le_sum fun l _ ↦ hw_pt l
           _ = (Fintype.card {l // l ∉ C} : ℝ) * ((C_M / (N : ℝ) ^ 2) * ((4 / z.re) / z.im)) := by
@@ -1211,28 +1226,31 @@ theorem block_schur_residual_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : �
               mul_le_mul_of_nonneg_right hcardCc (by positivity)
           _ = C_M * (4 / z.re) / (N * z.im) := by field_simp [hNpos.ne', hzre_pos.ne', hz.ne']
       have hcs := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset {l // l ∉ C})
-        (fun l ↦ ‖hermOfCoord g b.1 l.1‖) (fun l ↦ ‖∑ k : {k // k ∉ C}, E.M₂ a.1 k.1 * R k l‖)
+        (fun l ↦ ‖hermOfCoord g b.val l.val‖)
+            (fun l ↦ ‖∑ k : {k // k ∉ C}, E.M₂ a.val k.val * R k l‖)
       refine (sq_le_sq₀ (norm_nonneg _) (by positivity)).mp ?_
       rw [mul_pow, Real.sq_sqrt (by linarith), Real.sq_sqrt (by positivity)]
-      calc ‖∑ l : {l // l ∉ C}, star (hermOfCoord g b.1 l.1) *
-              ∑ k : {k // k ∉ C}, E.M₂ a.1 k.1 * R k l‖ ^ 2
-          ≤ (∑ l : {l // l ∉ C}, ‖hermOfCoord g b.1 l.1‖ *
-              ‖∑ k : {k // k ∉ C}, E.M₂ a.1 k.1 * R k l‖) ^ 2 :=
+      calc ‖∑ l : {l // l ∉ C}, star (hermOfCoord g b.val l.val) *
+              ∑ k : {k // k ∉ C}, E.M₂ a.val k.val * R k l‖ ^ 2
+          ≤ (∑ l : {l // l ∉ C}, ‖hermOfCoord g b.val l.val‖ *
+              ‖∑ k : {k // k ∉ C}, E.M₂ a.val k.val * R k l‖) ^ 2 :=
             pow_le_pow_left₀ (norm_nonneg _) ((norm_sum_le _ _).trans
               (Finset.sum_le_sum fun l _ ↦ by rw [norm_mul, norm_star])) 2
-        _ ≤ (∑ l : {l // l ∉ C}, ‖hermOfCoord g b.1 l.1‖ ^ 2) *
-              ∑ l : {l // l ∉ C}, ‖∑ k : {k // k ∉ C}, E.M₂ a.1 k.1 * R k l‖ ^ 2 := hcs
+        _ ≤ (∑ l : {l // l ∉ C}, ‖hermOfCoord g b.val l.val‖ ^ 2) *
+              ∑ l : {l // l ∉ C}, ‖∑ k : {k // k ∉ C}, E.M₂ a.val k.val * R k l‖ ^ 2 := hcs
         _ ≤ (2 * C_v + 1) * (C_M * (4 / z.re) / (N * z.im)) :=
             mul_le_mul (hg_row i b) hw_l2 (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _) (by linarith)
-    have hT8 : ‖∑ k : {k // k ∉ C}, E.M₂ a.1 k.1 * ∑ l : {l // l ∉ C}, R k l * E.M₂ l.1 b.1‖ ≤
+    have hT8 : ‖∑ k : {k // k ∉ C}, E.M₂ a.val k.val * ∑ l : {l // l ∉ C}, R k l * E.M₂ l.val
+        b.val‖ ≤
         (C_M / N) * Real.sqrt ((4 / z.re) / (N * z.im)) := by
       have h1 := norm_star_dotProduct_res_mulVec_le hRherm hz (by positivity)
         (hM2_col a) (hM2_col b) (by positivity) hR_im
-      have heq : ∑ k : {k // k ∉ C}, E.M₂ a.1 k.1 * ∑ l : {l // l ∉ C}, R k l * E.M₂ l.1 b.1 =
-          star (fun k : {k // k ∉ C} ↦ E.M₂ k.1 a.1) ⬝ᵥ
-            (R *ᵥ (fun l : {l // l ∉ C} ↦ E.M₂ l.1 b.1)) := by
+      have heq : ∑ k : {k // k ∉ C}, E.M₂ a.val k.val * ∑ l : {l // l ∉ C}, R k l * E.M₂ l.val
+          b.val =
+          star (fun k : {k // k ∉ C} ↦ E.M₂ k.val a.val) ⬝ᵥ
+            (R *ᵥ (fun l : {l // l ∉ C} ↦ E.M₂ l.val b.val)) := by
         rw [dotProduct]; refine Finset.sum_congr rfl fun k _ ↦ ?_
-        have hs := congrFun (congrFun E.hM₂_herm.eq a.1) k.1
+        have hs := congrFun (congrFun E.hM₂_herm.eq a.val) k.val
         rw [Matrix.conjTranspose_apply] at hs
         simp only [Pi.star_apply, hs, Matrix.mulVec, dotProduct]
       rw [heq]
@@ -1253,68 +1271,71 @@ theorem block_schur_residual_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : �
               _ = (C_M / N) * Real.sqrt ((4 / z.re) / (N * z.im)) := by rw [hrt]
     have hdiag_id : (if a = b then
         resolventTransform (semicircleReal 0 1) z +
-          (∑ k : Fin N, (E.s a.1 k : ℂ) * (E.res g z k k - blockResolvent (E.blockTotal g) z k k)) -
-          ∑ k : {k // k ∉ C}, R k k * ((‖hermOfCoord g a.1 k.1‖ ^ 2 : ℝ) : ℂ) else 0) =
+          (∑ k : Fin N, (E.s a.val k : ℂ) * (E.res g z k k -
+              blockResolvent (E.blockTotal g) z k k)) -
+          ∑ k : {k // k ∉ C}, R k k * ((‖hermOfCoord g a.val k.val‖ ^ 2 : ℝ) : ℂ) else 0) =
         if a = b then
           (resolventTransform (semicircleReal 0 1) z -
-            ∑ k : Fin N, (E.s a.1 k : ℂ) * blockResolvent (E.blockTotal g) z k k) +
-          (∑ k : {k // k ∈ C}, (E.s a.1 k.1 : ℂ) * E.res g z k.1 k.1) +
-          (∑ k : {k // k ∉ C}, (E.s a.1 k.1 : ℂ) * (E.res g z k.1 k.1 - R k k)) +
-          (∑ k : {k // k ∉ C}, ((E.s a.1 k.1 - μk k : ℝ) : ℂ) * R k k) -
-          (∑ k : {k // k ∉ C}, R k k * ((‖hermOfCoord g a.1 k.1‖ ^ 2 - μk k : ℝ) : ℂ))
+            ∑ k : Fin N, (E.s a.val k : ℂ) * blockResolvent (E.blockTotal g) z k k) +
+          (∑ k : {k // k ∈ C}, (E.s a.val k.val : ℂ) * E.res g z k.val k.val) +
+          (∑ k : {k // k ∉ C}, (E.s a.val k.val : ℂ) * (E.res g z k.val k.val - R k k)) +
+          (∑ k : {k // k ∉ C}, ((E.s a.val k.val - μk k : ℝ) : ℂ) * R k k) -
+          (∑ k : {k // k ∉ C}, R k k * ((‖hermOfCoord g a.val k.val‖ ^ 2 - μk k : ℝ) : ℂ))
         else 0 := by
       split_ifs with hab
-      · have hsplit_s : ∑ k : Fin N, (E.s a.1 k : ℂ) * E.res g z k k =
-            (∑ k : {k // k ∈ C}, (E.s a.1 k.1 : ℂ) * E.res g z k.1 k.1) +
-              ∑ k : {k // k ∉ C}, (E.s a.1 k.1 : ℂ) * E.res g z k.1 k.1 := by
+      · have hsplit_s : ∑ k : Fin N, (E.s a.val k : ℂ) * E.res g z k k =
+            (∑ k : {k // k ∈ C}, (E.s a.val k.val : ℂ) * E.res g z k.val k.val) +
+              ∑ k : {k // k ∉ C}, (E.s a.val k.val : ℂ) * E.res g z k.val k.val := by
           rw [← Finset.sum_add_sum_compl C, ← Finset.sum_coe_sort C, ← Finset.sum_coe_sort Cᶜ]
           congr 1
-          exact Finset.sum_bij (fun k _ ↦ ⟨k.1, Finset.mem_compl.mp k.2⟩)
+          exact Finset.sum_bij (fun k _ ↦ ⟨k.val, Finset.mem_compl.mp k.property⟩)
             (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
-            (fun y _ ↦ ⟨⟨y.1, Finset.mem_compl.mpr y.2⟩, Finset.mem_univ _, rfl⟩) fun _ _ ↦ rfl
-        have hsub_s : ∑ k : Fin N, (E.s a.1 k : ℂ) *
+            (fun y _ ↦ ⟨⟨y.val, Finset.mem_compl.mpr y.property⟩, Finset.mem_univ _, rfl⟩) fun _ _
+                ↦ rfl
+        have hsub_s : ∑ k : Fin N, (E.s a.val k : ℂ) *
             (E.res g z k k - blockResolvent (E.blockTotal g) z k k) =
-            (∑ k : Fin N, (E.s a.1 k : ℂ) * E.res g z k k) -
-              ∑ k : Fin N, (E.s a.1 k : ℂ) * blockResolvent (E.blockTotal g) z k k := by
+            (∑ k : Fin N, (E.s a.val k : ℂ) * E.res g z k k) -
+              ∑ k : Fin N, (E.s a.val k : ℂ) * blockResolvent (E.blockTotal g) z k k := by
           simp_rw [mul_sub, Finset.sum_sub_distrib]
         rw [hsub_s, hsplit_s]
-        have hcomb : (∑ k : {k // k ∉ C}, (E.s a.1 k.1 : ℂ) * (E.res g z k.1 k.1 - R k k)) +
-            (∑ k : {k // k ∉ C}, ((E.s a.1 k.1 - μk k : ℝ) : ℂ) * R k k) -
-            (∑ k : {k // k ∉ C}, R k k * ((‖hermOfCoord g a.1 k.1‖ ^ 2 - μk k : ℝ) : ℂ)) =
-            (∑ k : {k // k ∉ C}, (E.s a.1 k.1 : ℂ) * E.res g z k.1 k.1) -
-              ∑ k : {k // k ∉ C}, R k k * ((‖hermOfCoord g a.1 k.1‖ ^ 2 : ℝ) : ℂ) := by
+        have hcomb : (∑ k : {k // k ∉ C}, (E.s a.val k.val : ℂ) * (E.res g z k.val k.val - R k k)) +
+            (∑ k : {k // k ∉ C}, ((E.s a.val k.val - μk k : ℝ) : ℂ) * R k k) -
+            (∑ k : {k // k ∉ C}, R k k * ((‖hermOfCoord g a.val k.val‖ ^ 2 - μk k : ℝ) : ℂ)) =
+            (∑ k : {k // k ∉ C}, (E.s a.val k.val : ℂ) * E.res g z k.val k.val) -
+              ∑ k : {k // k ∉ C}, R k k * ((‖hermOfCoord g a.val k.val‖ ^ 2 : ℝ) : ℂ) := by
           rw [← Finset.sum_add_distrib, ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib]
           exact Finset.sum_congr rfl fun k _ ↦ by push_cast; ring
         linear_combination -hcomb
       · rfl
     have htotal : (GC⁻¹ - MC⁻¹) a b +
-        (if a = b then ∑ k : Fin N, (E.s a.1 k : ℂ) *
+        (if a = b then ∑ k : Fin N, (E.s a.val k : ℂ) *
           (E.res g z k k - blockResolvent (E.blockTotal g) z k k) else 0) =
-        (E.mat g a.1 b.1 - E.blockTotal g a.1 b.1) +
+        (E.mat g a.val b.val - E.blockTotal g a.val b.val) +
         (if a = b then
           (resolventTransform (semicircleReal 0 1) z -
-            ∑ k : Fin N, (E.s a.1 k : ℂ) * blockResolvent (E.blockTotal g) z k k) +
-          (∑ k : {k // k ∈ C}, (E.s a.1 k.1 : ℂ) * E.res g z k.1 k.1) +
-          (∑ k : {k // k ∉ C}, (E.s a.1 k.1 : ℂ) * (E.res g z k.1 k.1 - R k k)) +
-          (∑ k : {k // k ∉ C}, ((E.s a.1 k.1 - μk k : ℝ) : ℂ) * R k k) -
-          (∑ k : {k // k ∉ C}, R k k * ((‖hermOfCoord g a.1 k.1‖ ^ 2 - μk k : ℝ) : ℂ))
+            ∑ k : Fin N, (E.s a.val k : ℂ) * blockResolvent (E.blockTotal g) z k k) +
+          (∑ k : {k // k ∈ C}, (E.s a.val k.val : ℂ) * E.res g z k.val k.val) +
+          (∑ k : {k // k ∉ C}, (E.s a.val k.val : ℂ) * (E.res g z k.val k.val - R k k)) +
+          (∑ k : {k // k ∉ C}, ((E.s a.val k.val - μk k : ℝ) : ℂ) * R k k) -
+          (∑ k : {k // k ∉ C}, R k k * ((‖hermOfCoord g a.val k.val‖ ^ 2 - μk k : ℝ) : ℂ))
         else 0) -
         (∑ k : {k // k ∉ C}, ∑ l : {l // l ∉ C},
-          (if a.1 = b.1 ∧ k = l then (0 : ℂ) else R k l) *
-            hermOfCoord g a.1 k.1 * star (hermOfCoord g b.1 l.1)) -
-        (∑ k : {k // k ∉ C}, hermOfCoord g a.1 k.1 * ∑ l : {l // l ∉ C}, R k l * E.M₂ l.1 b.1) -
-        (∑ l : {l // l ∉ C}, star (hermOfCoord g b.1 l.1) *
-          ∑ k : {k // k ∉ C}, E.M₂ a.1 k.1 * R k l) -
-        (∑ k : {k // k ∉ C}, E.M₂ a.1 k.1 * ∑ l : {l // l ∉ C}, R k l * E.M₂ l.1 b.1) := by
+          (if a.val = b.val ∧ k = l then (0 : ℂ) else R k l) *
+            hermOfCoord g a.val k.val * star (hermOfCoord g b.val l.val)) -
+        (∑ k : {k // k ∉ C}, hermOfCoord g a.val k.val * ∑ l : {l // l ∉ C}, R k l * E.M₂ l.val
+            b.val) -
+        (∑ l : {l // l ∉ C}, star (hermOfCoord g b.val l.val) *
+          ∑ k : {k // k ∉ C}, E.M₂ a.val k.val * R k l) -
+        (∑ k : {k // k ∉ C}, E.M₂ a.val k.val * ∑ l : {l // l ∉ C}, R k l * E.M₂ l.val b.val) := by
       rw [Matrix.sub_apply, hGC_inv_ab, hMC_ab, hquad_exp, hdiag_split, ← hdiag_id]
       split_ifs <;> ring
     have hdiag_norm : ‖if a = b then
           (resolventTransform (semicircleReal 0 1) z -
-            ∑ k : Fin N, (E.s a.1 k : ℂ) * blockResolvent (E.blockTotal g) z k k) +
-          (∑ k : {k // k ∈ C}, (E.s a.1 k.1 : ℂ) * E.res g z k.1 k.1) +
-          (∑ k : {k // k ∉ C}, (E.s a.1 k.1 : ℂ) * (E.res g z k.1 k.1 - R k k)) +
-          (∑ k : {k // k ∉ C}, ((E.s a.1 k.1 - μk k : ℝ) : ℂ) * R k k) -
-          (∑ k : {k // k ∉ C}, R k k * ((‖hermOfCoord g a.1 k.1‖ ^ 2 - μk k : ℝ) : ℂ))
+            ∑ k : Fin N, (E.s a.val k : ℂ) * blockResolvent (E.blockTotal g) z k k) +
+          (∑ k : {k // k ∈ C}, (E.s a.val k.val : ℂ) * E.res g z k.val k.val) +
+          (∑ k : {k // k ∉ C}, (E.s a.val k.val : ℂ) * (E.res g z k.val k.val - R k k)) +
+          (∑ k : {k // k ∉ C}, ((E.s a.val k.val - μk k : ℝ) : ℂ) * R k k) -
+          (∑ k : {k // k ∉ C}, R k k * ((‖hermOfCoord g a.val k.val‖ ^ 2 - μk k : ℝ) : ℂ))
         else 0‖ ≤
         (c₃ / N + c₂ * ((C_B + 28) + (4 / 3) * (2 * C_B + 756)) *
           (N : ℝ) ^ (-(2 : ℝ) / 3 - min ε 1 / 24)) +
@@ -1331,41 +1352,41 @@ theorem block_schur_residual_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : �
         ((norm_add_le _ _).trans (add_le_add hT1 hdiag_norm)) (hQ_bd a b))) hT6)) hT7)) hT8)
     refine htri.trans_eq ?_; dsimp only [ε_R]; ring
   · intro a j
-    have hoff := res_offblock_eq_neg_mul (E.isHermitian_mat g) hz.ne' C a.2 j.2
+    have hoff := res_offblock_eq_neg_mul (E.isHermitian_mat g) hz.ne' C a.property j.property
     rw [E.res_def, hoff, norm_neg]
     have hM2_lin (c : {c // c ∈ C}) :
-        ‖∑ k : {k // k ∉ C}, E.M₂ c.1 k.1 * R k j‖ ≤
+        ‖∑ k : {k // k ∉ C}, E.M₂ c.val k.val * R k j‖ ≤
           Real.sqrt (C_M * (4 / z.re) / ((N : ℝ) ^ 2 * z.im)) := by
       have hcs := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset {k // k ∉ C})
-        (fun k ↦ ‖E.M₂ c.1 k.1‖) (fun k ↦ ‖R k j‖)
+        (fun k ↦ ‖E.M₂ c.val k.val‖) (fun k ↦ ‖R k j‖)
       have hcol : ∑ k : {k // k ∉ C}, ‖R k j‖ ^ 2 ≤ (4 / z.re) / z.im := by
         dsimp only [R]
         rw [sum_norm_inv_sub_smul_one_col_sq hRherm hz.ne' j]
         exact div_le_div_of_nonneg_right (hR_im j) hz.le
       refine (sq_le_sq₀ (norm_nonneg _) (Real.sqrt_nonneg _)).mp ?_
       rw [Real.sq_sqrt (by positivity)]
-      calc ‖∑ k : {k // k ∉ C}, E.M₂ c.1 k.1 * R k j‖ ^ 2
-          ≤ (∑ k : {k // k ∉ C}, ‖E.M₂ c.1 k.1‖ * ‖R k j‖) ^ 2 :=
+      calc ‖∑ k : {k // k ∉ C}, E.M₂ c.val k.val * R k j‖ ^ 2
+          ≤ (∑ k : {k // k ∉ C}, ‖E.M₂ c.val k.val‖ * ‖R k j‖) ^ 2 :=
             pow_le_pow_left₀ (norm_nonneg _) ((norm_sum_le _ _).trans
               (Finset.sum_le_sum fun k _ ↦ by rw [norm_mul])) 2
-        _ ≤ (∑ k : {k // k ∉ C}, ‖E.M₂ c.1 k.1‖ ^ 2) * ∑ k : {k // k ∉ C}, ‖R k j‖ ^ 2 := hcs
+        _ ≤ (∑ k : {k // k ∉ C}, ‖E.M₂ c.val k.val‖ ^ 2) * ∑ k : {k // k ∉ C}, ‖R k j‖ ^ 2 := hcs
         _ ≤ (C_M / (N : ℝ) ^ 2) * ((4 / z.re) / z.im) :=
             mul_le_mul (hM2_row c) hcol (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _) (by positivity)
         _ = C_M * (4 / z.re) / ((N : ℝ) ^ 2 * z.im) := by ring
     have hinner (c : {c // c ∈ C}) :
-        ‖∑ k : {k // k ∉ C}, E.mat g c.1 k.1 * R k j‖ ≤
+        ‖∑ k : {k // k ∉ C}, E.mat g c.val k.val * R k j‖ ≤
           τ_L + Real.sqrt (C_M * (4 / z.re) / ((N : ℝ) ^ 2 * z.im)) := by
-      have hsplit : ∑ k : {k // k ∉ C}, E.mat g c.1 k.1 * R k j =
-          (∑ k : {k // k ∉ C}, hermOfCoord g c.1 k.1 * R k j) +
-            ∑ k : {k // k ∉ C}, E.M₂ c.1 k.1 * R k j := by
+      have hsplit : ∑ k : {k // k ∉ C}, E.mat g c.val k.val * R k j =
+          (∑ k : {k // k ∉ C}, hermOfCoord g c.val k.val * R k j) +
+            ∑ k : {k // k ∉ C}, E.M₂ c.val k.val * R k j := by
         rw [← Finset.sum_add_distrib]
         exact Finset.sum_congr rfl fun k _ ↦ by rw [hH_off c k, add_mul]
       rw [hsplit]
       exact (norm_add_le _ _).trans (add_le_add (hL_bd c j) (hM2_lin c))
-    calc ‖∑ b : {b // b ∈ C}, (E.mat g - z • 1)⁻¹ a.1 b.1 *
-            ∑ k : {k // k ∉ C}, E.mat g b.1 k.1 * R k j‖
-        ≤ ∑ b : {b // b ∈ C}, ‖(E.mat g - z • 1)⁻¹ a.1 b.1‖ *
-            ‖∑ k : {k // k ∉ C}, E.mat g b.1 k.1 * R k j‖ :=
+    calc ‖∑ b : {b // b ∈ C}, (E.mat g - z • 1)⁻¹ a.val b.val *
+            ∑ k : {k // k ∉ C}, E.mat g b.val k.val * R k j‖
+        ≤ ∑ b : {b // b ∈ C}, ‖(E.mat g - z • 1)⁻¹ a.val b.val‖ *
+            ‖∑ k : {k // k ∉ C}, E.mat g b.val k.val * R k j‖ :=
           (norm_sum_le _ _).trans (Finset.sum_le_sum fun b _ ↦ by rw [norm_mul])
       _ ≤ ∑ _b : {b // b ∈ C}, ((4 / z.re) *
             (τ_L + Real.sqrt (C_M * (4 / z.re) / ((N : ℝ) ^ 2 * z.im)))) :=

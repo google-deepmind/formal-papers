@@ -4,6 +4,7 @@ public import PaperLib.Analysis.Prestarlike.Basic
 public import PaperLib.Analysis.UnivalentFunctions.Subordination
 public import Mathlib.MeasureTheory.Integral.CircleIntegral
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.Complex.Schwarz
@@ -42,6 +43,11 @@ under standard Lean axioms:
 - `Complex.exists_real_ge_one_mul_deriv_eq_sq_half`,
   `Complex.isSubordinate_sq_id_and_sum_norm_taylorCoeffZero_sq_eq`,
   `Complex.not_sum_norm_taylorCoeffZero_sq_le_const_one_id`: extremal & sharpness witnesses.
+
+## References
+
+* Prachi Prajna Dash, Jugal Kishore Prajapat, Naveen Kumari, *Radii for sections of functions
+  convex in one direction*, arXiv:2406.13328 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

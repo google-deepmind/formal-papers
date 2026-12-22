@@ -56,6 +56,11 @@ tail-dependence coefficients:
   `ProbabilityTheory.bernoulliDiagCoupling_nonunique_sklar`,
   `ProbabilityTheory.exists_nonunique_isSklarCopula_bernoulli`: binary ordinal sums, upper
   tail-dependence transfer, and discrete Sklar non-uniqueness witness.
+
+## References
+
+* Victory Idowu, *On tail dependence parameters for non-continuous and autocorrelated margins*,
+  arXiv:2502.01271 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

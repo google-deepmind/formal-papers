@@ -43,6 +43,11 @@ Lovász (1992) for unlabeled chip-firing on arbitrary locally out-finite directe
 - `Digraph.IsLegalUnlabeledFiringSeq.length_eq_of_isStable`
 - `Digraph.IsLegalUnlabeledFiringSeq.unlabeledFireSeq_eq_of_isStable`
 - `Digraph.exists_unique_stable_outTreeFinThree`, `Digraph.exists_unbounded_cycleFinTwo`
+
+## References
+
+* Ryota Inagaki, Tanya Khovanova, Austin Luo, *Permutation-based Strategies for Labeled
+  Chip-Firing on $k$-ary Trees*, arXiv:2503.09577 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

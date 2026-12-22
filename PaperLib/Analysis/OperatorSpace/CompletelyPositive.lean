@@ -1,5 +1,7 @@
 module
 
+public import TauCeti.Analysis.CStarAlgebra.Hom
+
 public import PaperLib.Analysis.OperatorSpace.CStarAlgebra
 public import PaperLib.Analysis.OperatorSpace.Choi
 public import PaperLib.Analysis.OperatorSpace.CompletelyBounded
@@ -34,13 +36,13 @@ and matrix transposition:
   `CStarAlgebra.exists_not_isCStarOperatorSpace`: compatibility mixin, canonical instances for `ℂ`,
   `H →L[ℂ] H`, `A × B`, `∀ i, A i`, and `CStarAlgebra.instOperatorSpace`, and negative witness on
   $M_2(\mathbb{C})$.
-- `NonUnitalStarAlgHom.toContinuousLinearMap`,
-  `NonUnitalStarAlgHom.isCompleteContraction_toContinuousLinearMap`,
+- `NonUnitalStarAlgHom.isCompleteContraction_toContinuousLinearMap`,
   `NonUnitalStarAlgHom.isCompleteLinearIsometry_toContinuousLinearMap`,
   `NonUnitalStarAlgHom.isCompleteLinearIsometry_representation`: complete contractivity of
   non-unital $\star$-homomorphisms and complete isometry of faithful $\star$-representations.
-- `CompletelyPositiveMap.toContinuousLinearMap`, `CompletelyPositiveMap.toCompletelyBoundedMap`,
-  `CompletelyPositiveMap.norm_toContinuousLinearMap`,
+- `PaperLib.Analysis.OperatorSpace.toContinuousLinearMap`,
+  `CompletelyPositiveMap.toCompletelyBoundedMap`,
+  `PaperLib.Analysis.OperatorSpace.norm_toContinuousLinearMap`,
   `CompletelyPositiveMap.norm_toCompletelyBoundedMap`,
   `CompletelyPositiveMap.norm_toCompletelyBoundedMap_eq_opNorm`: Paulsen's theorem
   $\|\varphi\|_{\mathrm{cb}} = \|\varphi\| = \|\varphi(1)\|$ and unital corollaries.
@@ -136,22 +138,19 @@ namespace NonUnitalStarAlgHom
 section CStarHom
 variable {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
 
-/-- Any non-unital $\star$-algebra homomorphism between complex C⋆-algebras bundled as a
-continuous $\mathbb{C}$-linear map. -/
-def toContinuousLinearMap (π : A →⋆ₙₐ[ℂ] B) : A →L[ℂ] B :=
-  ContinuousLinearMap.mk (π : A →ₗ[ℂ] B)
-
 /-- Explicit linear-map characterization of `NonUnitalStarAlgHom.toContinuousLinearMap`. -/
 theorem toContinuousLinearMap_def (π : A →⋆ₙₐ[ℂ] B) :
-    (π.toContinuousLinearMap : A →ₗ[ℂ] B) = (π : A →ₗ[ℂ] B) := rfl
+    (π.toContinuousLinearMap : A →ₗ[ℂ] B) = (π : A →ₗ[ℂ] B) :=
+  LinearMap.ext fun a ↦ congrFun (coe_toContinuousLinearMap π) a
 
 /-- Coercion from `A →⋆ₙₐ[ℂ] B` to `A →L[ℂ] B`. -/
 scoped instance instCoeToContinuousLinearMap : CoeOut (A →⋆ₙₐ[ℂ] B) (A →L[ℂ] B) :=
   ⟨toContinuousLinearMap⟩
 
 /-- Pointwise evaluation of `π.toContinuousLinearMap` agrees with `π`. -/
-@[simp, grind =] theorem toContinuousLinearMap_apply (π : A →⋆ₙₐ[ℂ] B) (a : A) :
-    π.toContinuousLinearMap a = π a := rfl
+@[grind =] theorem toContinuousLinearMap_apply (π : A →⋆ₙₐ[ℂ] B) (a : A) :
+    π.toContinuousLinearMap a = π a :=
+  congrFun (coe_toContinuousLinearMap π) a
 
 private lemma conjTranspose_mul_map_eq_mapₙₐ (π : A →⋆ₙₐ[ℂ] B) {m n : ℕ}
     (x : Matrix (Fin m) (Fin n) A) :
@@ -350,26 +349,30 @@ theorem continuous (φ : A →CP B) : Continuous φ :=
   (φ.toLinearMap.mkContinuous ‖φ 1‖ φ.norm_apply_le).continuous
 
 /-- A completely positive map between unital C⋆-algebras bundled as a `ContinuousLinearMap`. -/
-def toContinuousLinearMap (φ : A →CP B) : A →L[ℂ] B :=
+def _root_.PaperLib.Analysis.OperatorSpace.toContinuousLinearMap (φ : A →CP B) : A →L[ℂ] B :=
   φ.toLinearMap.mkContinuous ‖φ 1‖ φ.norm_apply_le
 
-/-- Explicit linear-map characterization of `CompletelyPositiveMap.toContinuousLinearMap`. -/
+/-- Explicit linear-map characterization of `PaperLib.Analysis.OperatorSpace.toContinuousLinearMap`.
+-/
 theorem toContinuousLinearMap_def (φ : A →CP B) :
-    (φ.toContinuousLinearMap : A →ₗ[ℂ] B) = φ.toLinearMap := rfl
+    ((PaperLib.Analysis.OperatorSpace.toContinuousLinearMap φ) : A →ₗ[ℂ] B) = φ.toLinearMap := rfl
 
-/-- Pointwise evaluation of `φ.toContinuousLinearMap` agrees with `φ`. -/
-@[simp, grind =] theorem toContinuousLinearMap_apply (φ : A →CP B) (a : A) :
-    φ.toContinuousLinearMap a = φ a := rfl
+/-- Pointwise evaluation of `(PaperLib.Analysis.OperatorSpace.toContinuousLinearMap φ)` agrees with
+`φ`. -/
+@[simp,
+  grind =] theorem _root_.PaperLib.Analysis.OperatorSpace.toContinuousLinearMap_apply (φ : A →CP B)
+  (a : A) :
+    (PaperLib.Analysis.OperatorSpace.toContinuousLinearMap φ) a = φ a := rfl
 
 private lemma norm_map_one_le_opNorm (φ : A →CP B) :
-    ‖φ 1‖ ≤ ‖φ.toContinuousLinearMap‖ :=
-  (φ.toContinuousLinearMap.le_opNorm 1).trans
+    ‖φ 1‖ ≤ ‖(PaperLib.Analysis.OperatorSpace.toContinuousLinearMap φ)‖ :=
+  ((PaperLib.Analysis.OperatorSpace.toContinuousLinearMap φ).le_opNorm 1).trans
     (mul_le_of_le_one_right (norm_nonneg _) norm_one_le_one)
 
 /-- Operator norm equality $\|\varphi\| = \|\varphi(1)\|_B$ for any completely positive map between
 unital C⋆-algebras. -/
-@[simp] theorem norm_toContinuousLinearMap (φ : A →CP B) :
-    ‖φ.toContinuousLinearMap‖ = ‖φ 1‖ :=
+@[simp] theorem _root_.PaperLib.Analysis.OperatorSpace.norm_toContinuousLinearMap (φ : A →CP B) :
+    ‖(PaperLib.Analysis.OperatorSpace.toContinuousLinearMap φ)‖ = ‖φ 1‖ :=
   le_antisymm
     (LinearMap.mkContinuous_norm_le φ.toLinearMap (norm_nonneg (φ 1)) φ.norm_apply_le)
     φ.norm_map_one_le_opNorm
@@ -381,7 +384,7 @@ variable [OperatorSpace ℂ A] [CStarAlgebra.IsCStarOperatorSpace A]
 /-- **Paulsen's theorem (complete boundedness)**: every completely positive map $\varphi : A \to B$
 between unital C⋆-algebras is completely bounded. -/
 theorem isCompletelyBounded_toContinuousLinearMap (φ : A →CP B) :
-    φ.toContinuousLinearMap.IsCompletelyBounded ℂ := by
+    (PaperLib.Analysis.OperatorSpace.toContinuousLinearMap φ).IsCompletelyBounded ℂ := by
   rw [ContinuousLinearMap.isCompletelyBounded_iff_exists_bound]
   refine ⟨‖φ 1‖, norm_nonneg (φ 1), fun n x ↦ ?_⟩
   rw [CStarAlgebra.cstar_matrixNorm_eq, CStarAlgebra.cstar_matrixNorm_eq]
@@ -389,14 +392,16 @@ theorem isCompletelyBounded_toContinuousLinearMap (φ : A →CP B) :
 
 /-- A completely positive map between unital C⋆-algebras bundled as a `CompletelyBoundedMap`. -/
 def toCompletelyBoundedMap (φ : A →CP B) : CompletelyBoundedMap ℂ A B :=
-  CompletelyBoundedMap.mkOfBound φ.toContinuousLinearMap ‖φ 1‖ (norm_nonneg (φ 1)) fun n x ↦ by
+  CompletelyBoundedMap.mkOfBound (PaperLib.Analysis.OperatorSpace.toContinuousLinearMap φ) ‖φ 1‖
+    (norm_nonneg (φ 1)) fun n x ↦ by
     rw [CStarAlgebra.cstar_matrixNorm_eq, CStarAlgebra.cstar_matrixNorm_eq]
     exact φ.norm_map_cstarMatrix_le n (CStarMatrix.ofMatrix x)
 
 /-- The underlying continuous linear map of `φ.toCompletelyBoundedMap` is
-`φ.toContinuousLinearMap`. -/
+`(PaperLib.Analysis.OperatorSpace.toContinuousLinearMap φ)`. -/
 @[simp] theorem toContinuousLinearMap_toCompletelyBoundedMap (φ : A →CP B) :
-    φ.toCompletelyBoundedMap.toContinuousLinearMap = φ.toContinuousLinearMap := rfl
+    φ.toCompletelyBoundedMap.toContinuousLinearMap
+      = (PaperLib.Analysis.OperatorSpace.toContinuousLinearMap φ) := rfl
 
 /-- Pointwise evaluation of `φ.toCompletelyBoundedMap` agrees with `φ`. -/
 @[simp, grind =] theorem toCompletelyBoundedMap_apply (φ : A →CP B) (a : A) :
@@ -407,7 +412,10 @@ $\varphi : A \to B$ between unital C⋆-algebras, $\|\varphi\|_{\mathrm{cb}} = \
 @[simp] theorem norm_toCompletelyBoundedMap (φ : A →CP B) :
     ‖φ.toCompletelyBoundedMap‖ = ‖φ 1‖ := by
   refine le_antisymm (CompletelyBoundedMap.norm_mkOfBound_le _ _ _ _) ?_
-  calc ‖φ 1‖ = ‖φ.toContinuousLinearMap‖ := φ.norm_toContinuousLinearMap.symm
+  calc
+    ‖φ 1‖
+    = ‖(PaperLib.Analysis.OperatorSpace.toContinuousLinearMap φ)‖
+    := (PaperLib.Analysis.OperatorSpace.norm_toContinuousLinearMap φ).symm
     _ ≤ ‖φ.toCompletelyBoundedMap‖ :=
         CompletelyBoundedMap.norm_coe_le_norm φ.toCompletelyBoundedMap
 
@@ -415,8 +423,8 @@ $\varphi : A \to B$ between unital C⋆-algebras, $\|\varphi\|_{\mathrm{cb}} = \
 completely bounded norm coincides with the operator norm: $\|\varphi\|_{\mathrm{cb}} = \|\varphi\|$.
 -/
 theorem norm_toCompletelyBoundedMap_eq_opNorm (φ : A →CP B) :
-    ‖φ.toCompletelyBoundedMap‖ = ‖φ.toContinuousLinearMap‖ := by
-  rw [φ.norm_toCompletelyBoundedMap, φ.norm_toContinuousLinearMap]
+    ‖φ.toCompletelyBoundedMap‖ = ‖(PaperLib.Analysis.OperatorSpace.toContinuousLinearMap φ)‖ := by
+  rw [φ.norm_toCompletelyBoundedMap, (PaperLib.Analysis.OperatorSpace.norm_toContinuousLinearMap φ)]
 
 /-- Every unital completely positive map ($\varphi(1) = 1$) between unital C⋆-algebras has
 completely bounded norm at most $1$. -/
@@ -428,7 +436,7 @@ theorem norm_toCompletelyBoundedMap_le_one_of_map_one (φ : A →CP B) (h1 : φ 
 /-- Every unital completely positive map ($\varphi(1) = 1$) between unital C⋆-algebras is a
 complete contraction. -/
 theorem isCompleteContraction_of_map_one (φ : A →CP B) (h1 : φ 1 = 1) :
-    φ.toContinuousLinearMap.IsCompleteContraction ℂ := by
+    (PaperLib.Analysis.OperatorSpace.toContinuousLinearMap φ).IsCompleteContraction ℂ := by
   rw [ContinuousLinearMap.isCompleteContraction_iff,
     ← φ.toContinuousLinearMap_toCompletelyBoundedMap, ← CompletelyBoundedMap.coe_nnnorm_eq_ecbNorm]
   exact_mod_cast φ.norm_toCompletelyBoundedMap_le_one_of_map_one h1
@@ -452,7 +460,8 @@ variable {A B : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
   {ι : B →⋆ₐ[ℂ] A}
 
 private lemma toContinuousLinearMap_eq_cp (E : TauCeti.CStarConditionalExpectation ι) :
-    E.toContinuousLinearMap = E.toCompletelyPositiveMap.toContinuousLinearMap := by
+    E.toContinuousLinearMap
+      = (PaperLib.Analysis.OperatorSpace.toContinuousLinearMap E.toCompletelyPositiveMap) := by
   ext a
   simp
 

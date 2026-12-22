@@ -62,6 +62,11 @@ $I_s(0) \setminus I_{s+1}(0)$.
   decomposition of $I_N(0)^c$
   (`PaperLib.VilenkinSystem.compl_vilenkinZeroInterval_eq_biUnion_shells`,
   `PaperLib.VilenkinSystem.pairwiseDisjoint_vilenkinShells`).
+
+## References
+
+* George Tephnadze, *A note on the Vilenkin-Fourier coefficients*, arXiv:1410.7075 (2014)
+  (source licensed under CC-PDDC).
 -/
 
 open scoped ENNReal Topology

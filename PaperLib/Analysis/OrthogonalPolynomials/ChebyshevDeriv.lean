@@ -650,15 +650,15 @@ theorem linearIndependent_eval_T :
   let m : ℕ := s.sup id
   have hmem : ∀ k ∈ s, k < m + 1 := fun k hk ↦
     Nat.lt_succ_of_le (Finset.le_sup (f := id) hk)
-  let sFin : Finset (Fin (m + 1)) := s.attach.image fun k ↦ ⟨k.1, hmem k.1 k.2⟩
-  have hsumFin : ∑ k ∈ sFin, g k.1 • (fun x : ℝ ↦ (T ℝ (k : ℕ)).eval x) = 0 := by
+  let sFin : Finset (Fin (m + 1)) := s.attach.image fun k ↦ ⟨k.val, hmem k.val k.property⟩
+  have hsumFin : ∑ k ∈ sFin, g k.val • (fun x : ℝ ↦ (T ℝ (k : ℕ)).eval x) = 0 := by
     rw [Finset.sum_image]
     · convert hsum using 1
       rw [← Finset.sum_attach (s := s)]
     · intro a _ b _ hab
       exact Subtype.ext (congrArg Fin.val hab)
   have hzero := linearIndependent_iff'.mp (linearIndependent_eval_T_fin m) sFin
-    (fun k ↦ g k.1) hsumFin ⟨i, hmem i hi⟩
+    (fun k ↦ g k.val) hsumFin ⟨i, hmem i hi⟩
     (Finset.mem_image.mpr ⟨⟨i, hi⟩, Finset.mem_attach _ _, rfl⟩)
   exact hzero
 

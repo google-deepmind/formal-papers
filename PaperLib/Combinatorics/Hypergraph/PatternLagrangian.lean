@@ -30,6 +30,12 @@ and `IsVertexExtendable.isWeaklyVertexExtendable`.
 - `TauCeti.UniformHypergraph.lagrangian_completePattern_two_two`,
   `isMinimal_completePattern_two_two`, `exists_nonempty_not_isMinimal_pattern`,
   `exists_nontrivial_turanPair_and_stability_witnesses`
+
+## References
+
+* Jianfeng Hou, Heng Li, Xizhi Liu, Long-Tu Yuan, Yixiao Zhang, *A step towards a general
+  density Corr\'{a}di--Hajnal Theorem*, arXiv:2302.09849 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -909,7 +915,7 @@ theorem exists_nontrivial_turanPair_and_stability_witnesses :
   have hK2_free_iff : ∀ {n : ℕ} (H : UniformHypergraph 2 (Fin n)),
       ¬ (complete 2 (Fin 2)).Embeds H → H.edges = ∅ := fun H hfree ↦ by
     by_contra hne
-    rcases Finset.nonempty_iff_ne_empty.mpr hne with ⟨e, he⟩
+    rcases Finset.ne_empty_iff_nonempty.mp hne with ⟨e, he⟩
     rcases card_eq_two.mp (H.edge_card e he) with ⟨a, b, hab, rfl⟩
     refine hfree (embeds_iff.mpr ⟨![a, b], isEmbed_iff.mpr ⟨fun i j hij ↦ by
       fin_cases i <;> fin_cases j <;> simp_all, isHom_iff.mpr fun f hf ↦ ?_⟩⟩)

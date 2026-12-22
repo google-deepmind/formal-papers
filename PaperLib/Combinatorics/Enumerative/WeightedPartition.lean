@@ -5,8 +5,11 @@ public import PaperLib.Combinatorics.Enumerative.Partition
 public import PaperLib.Combinatorics.Enumerative.WeakComposition
 
 import Mathlib.Algebra.BigOperators.Field
-import TauCeti.RingTheory.PowerSeries.Geometric
-import TauCeti.RingTheory.PowerSeries.Log
+import TauCeti.RingTheory.PowerSeries.Geometric.Basic
+import TauCeti.RingTheory.PowerSeries.Geometric.Subst
+import TauCeti.RingTheory.PowerSeries.Log.Basic
+import TauCeti.RingTheory.PowerSeries.Log.Eval
+import TauCeti.RingTheory.PowerSeries.Log.PiTopology
 
 /-!
 # Sequence-Weighted Colored Partitions, Euler Products, and Kostant's Formula
@@ -44,6 +47,11 @@ bridges to ordinary integer partitions and plane partitions.
   `PlanePartition`, and exponential upper bounds.
 - `Combinatorics.exists_distinct_weightedPartitionCount_witness`,
   `PowerSeries.weightedPartitionSeries_id_ne_const_one`: non-vacuity and separation witnesses.
+
+## References
+
+* Bernhard Heim, Markus Neuhauser, *Log-Concavity of Infinite Product Generating Functions*,
+  arXiv:2202.00627 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -14,7 +14,7 @@ import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import Mathlib.NumberTheory.Real.Irrational
 import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Columns
 import TauCeti.Analysis.InnerProductSpace.L2.Product
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.Lp.Star
 
 /-!
@@ -144,7 +144,7 @@ theorem hilbertSchmidtEnergy_hilbertSchmidtProdOp [SigmaFinite μ] [SigmaFinite 
     (hilbertSchmidtProdOp K).hilbertSchmidtEnergy b = ‖K‖ₑ ^ 2 := by
   obtain ⟨_, c, -⟩ := exists_hilbertBasis ℂ (Lp ℂ 2 ν)
   rw [(hilbertSchmidtProdOp K).hilbertSchmidtEnergy_eq_tsum_tsum b c,
-    ← (HilbertBasis.prod b (hilbertBasisStar c)).tsum_enorm_sq_inner K, tsum_prod']
+    ← (HilbertBasis.prod b (hilbertBasisStar c)).tsum_eNorm_inner_sq K, tsum_prod']
   refine tsum_congr fun i ↦ tsum_congr fun j ↦ ?_
   rw [HilbertBasis.prod_apply, hilbertBasisStar, HilbertBasis.coe_mkOfOrthogonalEqBot,
     ← inner_hilbertSchmidtProdOp K (b i) (c j), ← ofReal_norm, ← ofReal_norm, norm_inner_symm]
@@ -558,7 +558,7 @@ private lemma koopman_iterate_apply (hT : MeasurePreserving T μ μ) (u : Lp ℂ
 
 private lemma exp_two_pi_I_div_pow_ne_one {m k : ℕ} (hm : 1 ≤ m) (hk0 : k ≠ 0) (hk : k < m) :
     Complex.exp (2 * Real.pi * Complex.I / (m : ℂ)) ^ k ≠ 1 := by
-  intro h1; rw [← Complex.exp_nat_mul, Complex.exp_eq_one_iff] at h1; rcases h1 with ⟨n, hn⟩
+  intro h1; rw [← Complex.exp_natCast_mul, Complex.exp_eq_one_iff] at h1; rcases h1 with ⟨n, hn⟩
   have hpi : (2 * Real.pi * Complex.I : ℂ) ≠ 0 := by simp [Real.pi_ne_zero, Complex.I_ne_zero]
   have hm0 : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   have hkm : (k : ℂ) = (n : ℂ) * (m : ℂ) := (div_eq_iff hm0).mp <| mul_right_cancel₀ hpi <| by
@@ -575,7 +575,7 @@ private lemma exp_two_pi_I_div_pow_m {m : ℕ} (hm : 1 ≤ m) (j : ℕ) :
     (Complex.exp (2 * Real.pi * Complex.I / (m : ℂ)) ^ j) ^ m = 1 := by
   set ω : ℂ := Complex.exp (2 * Real.pi * Complex.I / (m : ℂ))
   have hm0 : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega); have hbase : ω ^ m = 1 := by
-    dsimp only [ω]; rw [← Complex.exp_nat_mul,
+    dsimp only [ω]; rw [← Complex.exp_natCast_mul,
       show (m : ℂ) * (2 * Real.pi * Complex.I / (m : ℂ)) = 2 * Real.pi * Complex.I by
         field_simp [hm0], Complex.exp_two_pi_mul_I]
   rw [← pow_mul, mul_comm, pow_mul, hbase, one_pow]
@@ -871,31 +871,33 @@ theorem MeasurePreserving.countable_koopmanPointSpectrum [IsFiniteMeasure μ]
       inv_mul_cancel₀ (norm_ne_zero_iff.mpr hu_ne)]
   choose v hv_norm hv_eig using hmem_l2
   have hdisj : Set.PairwiseDisjoint (Set.univ : Set (koopmanPointSpectrum T μ))
-      (fun c ↦ Metric.ball (v c.1 c.2) (1 / 2)) := by
+      (fun c ↦ Metric.ball (v c.val c.property) (1 / 2)) := by
     intro c₁ _ c₂ _ hne; rw [Function.onFun, Set.disjoint_left]; intro w hw₁ hw₂
-    have horth := hT.inner_eq_zero_of_koopman_smul_of_norm_eq_one (hv_eig c₁.1 c₁.2)
-      (hv_eig c₂.1 c₂.2) (hT.norm_eq_one_of_isKoopmanEigenfunction
-        (mem_koopmanPointSpectrum_iff.mp c₁.2).choose_spec) (Subtype.coe_ne_coe.mpr hne)
-    have hdist_sq : dist (v c₁.1 c₁.2) (v c₂.1 c₂.2) ^ 2 = 2 := by
-      rw [dist_eq_norm, norm_sub_sq (𝕜 := ℂ), hv_norm c₁.1 c₁.2, hv_norm c₂.1 c₂.2, horth]
+    have horth := hT.inner_eq_zero_of_koopman_smul_of_norm_eq_one (hv_eig c₁.val c₁.property)
+      (hv_eig c₂.val c₂.property) (hT.norm_eq_one_of_isKoopmanEigenfunction
+        (mem_koopmanPointSpectrum_iff.mp c₁.property).choose_spec) (Subtype.coe_ne_coe.mpr hne)
+    have hdist_sq : dist (v c₁.val c₁.property) (v c₂.val c₂.property) ^ 2 = 2 := by
+      rw [dist_eq_norm, norm_sub_sq (𝕜 :=
+          ℂ), hv_norm c₁.val c₁.property, hv_norm c₂.val c₂.property, horth]
       norm_num
-    have hdist_lt : dist (v c₁.1 c₁.2) (v c₂.1 c₂.2) < 1 := by
-      linarith [dist_triangle (v c₁.1 c₁.2) w (v c₂.1 c₂.2), dist_comm (v c₁.1 c₁.2) w,
+    have hdist_lt : dist (v c₁.val c₁.property) (v c₂.val c₂.property) < 1 := by
+      linarith [dist_triangle (v c₁.val c₁.property) w (v c₂.val c₂.property), dist_comm
+          (v c₁.val c₁.property) w,
         Metric.mem_ball.mp hw₁, Metric.mem_ball.mp hw₂]
-    nlinarith [dist_nonneg (x := v c₁.1 c₁.2) (y := v c₂.1 c₂.2)]
+    nlinarith [dist_nonneg (x := v c₁.val c₁.property) (y := v c₂.val c₂.property)]
   exact Set.countable_coe_iff.mp <| Set.countable_univ_iff.mp <|
     hdisj.countable_of_isOpen (fun _ _ ↦ Metric.isOpen_ball)
       (fun _ _ ↦ Metric.nonempty_ball.mpr (by norm_num))
 
 private lemma finite_fourier_preimage_unit (n : ℤ) (hn : n ≠ 0) (c : ℂ) :
-    ({a : UnitAddCircle | @fourier 1 n a = c}).Finite := by
-  by_cases hex : ∃ a₀ : UnitAddCircle, @fourier 1 n a₀ = c
+    ({a : UnitAddCircle | @AddCircle.fourier 1 n a = c}).Finite := by
+  by_cases hex : ∃ a₀ : UnitAddCircle, @AddCircle.fourier 1 n a₀ = c
   · rcases hex with ⟨a₀, ha₀⟩
-    have hsub : {a : UnitAddCircle | @fourier 1 n a = c} ⊆
+    have hsub : {a : UnitAddCircle | @AddCircle.fourier 1 n a = c} ⊆
         (a₀ + ·) '' {b : UnitAddCircle | n • b = 0} := fun a ha ↦ by
       refine ⟨a - a₀, ?_, add_sub_cancel a₀ a⟩; rw [Set.mem_ofPred_eq] at ha ⊢
       have hfa : AddCircle.toCircle (n • a) = AddCircle.toCircle (n • a₀) := Subtype.ext <| by
-        simpa only [fourier_apply] using ha.trans ha₀.symm
+        simpa only [AddCircle.fourier_apply] using ha.trans ha₀.symm
       refine AddCircle.injective_toCircle one_ne_zero (?_ : _ = AddCircle.toCircle 0)
       rw [smul_sub, sub_eq_add_neg, AddCircle.toCircle_add, AddCircle.toCircle_neg, hfa,
         mul_inv_cancel, AddCircle.toCircle_zero]
@@ -930,7 +932,7 @@ theorem IsTotallyErgodic.countable_not_isTotallyErgodic_prod_addLeft
   have : Fact (0 < (1 : ℝ)) := ⟨zero_lt_one⟩
   let lam : Measure UnitAddCircle := AddCircle.haarAddCircle
   have hBad_cnt : (⋃ (n : ℤ) (_ : n ≠ 0), ⋃ c ∈ koopmanPointSpectrum T μ,
-      {a : UnitAddCircle | @fourier 1 n a = c}).Countable :=
+      {a : UnitAddCircle | @AddCircle.fourier 1 n a = c}).Countable :=
     Set.countable_iUnion fun n ↦ Set.countable_iUnion fun hn ↦
       (hT.measurePreserving.countable_koopmanPointSpectrum).biUnion fun c _ ↦
         (finite_fourier_preimage_unit n hn c).countable
@@ -941,7 +943,7 @@ theorem IsTotallyErgodic.countable_not_isTotallyErgodic_prod_addLeft
     refine hnb <| Set.mem_iUnion.mpr ⟨(m : ℤ), Set.mem_iUnion.mpr ⟨Int.ofNat_ne_zero.mpr (by omega),
       Set.mem_iUnion.mpr ⟨1,
         Set.mem_iUnion.mpr ⟨one_mem_koopmanPointSpectrum T (NeZero.ne μ), ?_⟩⟩⟩⟩
-    rw [Set.mem_ofPred_eq, fourier_apply, natCast_zsmul, hma, AddCircle.toCircle_zero,
+    rw [Set.mem_ofPred_eq, AddCircle.fourier_apply, natCast_zsmul, hma, AddCircle.toCircle_zero,
       Circle.coe_one]
   intro m hm; rw [prodMap_iterate, add_left_iterate]
   have hma_ord := addOrderOf_nsmul_eq_zero ha_ord hm
@@ -955,10 +957,11 @@ theorem IsTotallyErgodic.countable_not_isTotallyErgodic_prod_addLeft
   rw [mem_singleton_iff]; rw [AddCircle.koopmanPointSpectrum_add_left_eq_range hma_ord] at hz_S
   rcases hz_S with ⟨k, rfl⟩; by_cases hk0 : k = 0
   · subst hk0; simp
-  exfalso; set ζ : ℂ := @fourier 1 k a
-  have hζ_pow : ζ ^ m = @fourier 1 k (m • a) := by
+  exfalso; set ζ : ℂ := @AddCircle.fourier 1 k a
+  have hζ_pow : ζ ^ m = @AddCircle.fourier 1 k (m • a) := by
     dsimp only [ζ]
-    rw [fourier_apply, fourier_apply, ← Circle.coe_pow, ← AddCircle.toCircle_nsmul, smul_comm]
+    rw [AddCircle.fourier_apply, AddCircle.fourier_apply, ← Circle.coe_pow,
+      ← AddCircle.toCircle_nsmul, smul_comm]
   rw [Ergodic.koopmanPointSpectrum_eq_koopmanL2PointSpectrum hTm_erg,
     mem_koopmanL2PointSpectrum_iff] at hz_Tm; rcases hz_Tm with ⟨g, hg_ne0, hg_Tm⟩
   have hg_Um :
@@ -974,14 +977,14 @@ theorem IsTotallyErgodic.countable_not_isTotallyErgodic_prod_addLeft
   have hcj_mem : ζ * ω ^ j ∈ koopmanPointSpectrum T μ :=
     hT.measurePreserving.koopmanL2PointSpectrum_subset_koopmanPointSpectrum
       (mem_koopmanL2PointSpectrum_iff.mpr ⟨_, hgj_ne0, hgj_eig j⟩)
-  have hzm_mem : @fourier 1 (k * (m : ℤ)) a ∈ koopmanPointSpectrum T μ := by
-    have hpow : (ζ * ω ^ j) ^ m = @fourier 1 (k * (m : ℤ)) a := by
-      rw [mul_pow, exp_two_pi_I_div_pow_m hm j, mul_one, hζ_pow, fourier_apply, fourier_apply,
-        mul_zsmul, natCast_zsmul, smul_comm]
+  have hzm_mem : @AddCircle.fourier 1 (k * (m : ℤ)) a ∈ koopmanPointSpectrum T μ := by
+    have hpow : (ζ * ω ^ j) ^ m = @AddCircle.fourier 1 (k * (m : ℤ)) a := by
+      rw [mul_pow, exp_two_pi_I_div_pow_m hm j, mul_one, hζ_pow, AddCircle.fourier_apply,
+        AddCircle.fourier_apply, mul_zsmul, natCast_zsmul, smul_comm]
     exact hpow ▸ pow_mem_koopmanPointSpectrum hT.ergodic hcj_mem m
   exact hnb <| Set.mem_iUnion.mpr ⟨k * (m : ℤ),
     Set.mem_iUnion.mpr ⟨mul_ne_zero hk0 (Int.ofNat_ne_zero.mpr (by omega)),
-      Set.mem_iUnion.mpr ⟨@fourier 1 (k * (m : ℤ)) a, Set.mem_iUnion.mpr ⟨hzm_mem, rfl⟩⟩⟩⟩
+      Set.mem_iUnion.mpr ⟨@AddCircle.fourier 1 (k * (m : ℤ)) a, Set.mem_iUnion.mpr ⟨hzm_mem, rfl⟩⟩⟩⟩
 end CountableAndGeneric
 /-! ### 5. Domain-authentic `[Nontrivial]` separation witnesses -/
 section Witnesses

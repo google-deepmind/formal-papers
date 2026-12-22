@@ -75,6 +75,12 @@ sharpness under standard Lean axioms:
 - `Matrix.lanczosQ_submatrix_castLE`, `Matrix.lanczosT_submatrix_castLE`,
   `Matrix.lanczos_aeval_prefix_eq`, `Matrix.lanczos_norm_smul_aeval_prefix_eq`,
   `Matrix.exists_lanczos_exact_and_inexact_fin_three`.
+
+## References
+
+* Jin-Duk Park, Won-Yong Shin, *Memory Is No Longer a Bottleneck: Memory-Efficient Graph
+  Filtering for Scalable Collaborative Filtering*, arXiv:2606.21540 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -166,7 +172,7 @@ theorem isHermitian_symTridiagonal [AddMonoid R] [StarAddMonoid R] {k : ℕ} (α
   split_ifs <;> first
     | omega
     | (have hij : (i : ℕ) = (j : ℕ) := by assumption
-       rw [hij]; exact hα j j.2)
+       rw [hij]; exact hα j j.isLt)
     | exact star_star _
     | rfl
     | exact star_zero R
@@ -633,7 +639,7 @@ theorem mul_lanczosQ_eq (A : Matrix I I 𝕜) (v : EuclideanSpace 𝕜 I) (k : �
         else (lanczosSubdiag A v ((c : ℕ) - 1) : 𝕜) • lanczosVec A v ((c : ℕ) - 1)).ofLp i := by
     rcases eq_or_ne (c : ℕ) 0 with hc0 | hc0
     · simp [hc0]
-    · have hlt : (c : ℕ) - 1 < k := Nat.lt_of_le_of_lt (Nat.sub_le _ _) c.2
+    · have hlt : (c : ℕ) - 1 < k := Nat.lt_of_le_of_lt (Nat.sub_le _ _) c.isLt
       let s₀ : Fin k := ⟨(c : ℕ) - 1, hlt⟩
       rw [Finset.sum_eq_single s₀]
       · have hs₀ : (s₀ : ℕ) + 1 = (c : ℕ) := Nat.sub_add_cancel (Nat.pos_of_ne_zero hc0)
@@ -912,7 +918,7 @@ theorem lanczosQ_eq_arnoldiQ {A : Matrix I I 𝕜} (hA : A.IsHermitian)
     (hdim : Module.finrank 𝕜 (Module.End.krylovSubspace A.toEuclideanLin v k) = k) :
     lanczosQ A v k = arnoldiQ A v k := by
   ext i r
-  rw [lanczosQ_apply, arnoldiQ_apply, lanczosVec_eq_arnoldiVec hA hdim r.2.le]
+  rw [lanczosQ_apply, arnoldiQ_apply, lanczosVec_eq_arnoldiVec hA hdim r.isLt.le]
 
 /-- Under $A = A^*$ and $\dim_{\mathbb{K}} \mathcal{K}_k(A, v) = k$, the tridiagonal Lanczos
 matrix `lanczosT A v k` equals the upper-Hessenberg Arnoldi matrix `arnoldiH A v k`. -/
@@ -923,19 +929,19 @@ theorem lanczosT_eq_arnoldiH {A : Matrix I I 𝕜} (hA : A.IsHermitian)
   ext s c
   by_cases hsc_eq : (s : ℕ) = (c : ℕ)
   · cases Fin.ext hsc_eq
-    rw [lanczosT_apply_diag, arnoldiH_apply_diag, lanczosDiag_eq_arnoldiColCoeff hA hdim s.2]
+    rw [lanczosT_apply_diag, arnoldiH_apply_diag, lanczosDiag_eq_arnoldiColCoeff hA hdim s.isLt]
   · by_cases hsub : (s : ℕ) = (c : ℕ) + 1
     · rw [lanczosT_apply_subdiag A v hsub, arnoldiH_apply_subdiag A v hsub,
-        lanczosSubdiag_eq_arnoldiSubdiag hA hdim c.2]
+        lanczosSubdiag_eq_arnoldiSubdiag hA hdim c.isLt]
     · by_cases hsup : (s : ℕ) + 1 = (c : ℕ)
       · rw [lanczosT_apply_superdiag A v hsup,
           arnoldiH_apply_of_le A v (by omega : (s : ℕ) ≤ (c : ℕ)),
-          arnoldiColCoeff_superdiag_of_isHermitian hA hdim c.2 hsup,
-          lanczosSubdiag_eq_arnoldiSubdiag hA hdim s.2]
+          arnoldiColCoeff_superdiag_of_isHermitian hA hdim c.isLt hsup,
+          lanczosSubdiag_eq_arnoldiSubdiag hA hdim s.isLt]
       · by_cases hlt : (s : ℕ) + 1 < (c : ℕ)
         · rw [lanczosT_apply_of_off_tridiag A v (Or.inl hlt),
             arnoldiH_apply_of_le A v (by omega : (s : ℕ) ≤ (c : ℕ)),
-            arnoldiColCoeff_eq_zero_of_isHermitian hA hdim c.2 hlt]
+            arnoldiColCoeff_eq_zero_of_isHermitian hA hdim c.isLt hlt]
         · have hgt : (c : ℕ) + 1 < (s : ℕ) := by omega
           rw [lanczosT_apply_of_off_tridiag A v (Or.inr hgt), arnoldiH_apply_of_gt_succ A v hgt]
 
@@ -986,7 +992,7 @@ theorem orthonormal_lanczosVec {A : Matrix I I 𝕜} (hA : A.IsHermitian)
     (hdim : Module.finrank 𝕜 (Module.End.krylovSubspace A.toEuclideanLin v k) = k) :
     Orthonormal 𝕜 (fun r : Fin k ↦ lanczosVec A v r) := by
   have heq : (fun r : Fin k ↦ lanczosVec A v r) = fun r : Fin k ↦ arnoldiVec A v r :=
-    funext fun r ↦ lanczosVec_eq_arnoldiVec hA hdim r.2.le
+    funext fun r ↦ lanczosVec_eq_arnoldiVec hA hdim r.isLt.le
   rw [heq]
   exact orthonormal_arnoldiVec hdim
 
@@ -1007,7 +1013,7 @@ theorem span_lanczosVec_eq_krylovSubspace {A : Matrix I I 𝕜} (hA : A.IsHermit
     Submodule.span 𝕜 (Set.range fun r : Fin k ↦ lanczosVec A v r) =
       Module.End.krylovSubspace A.toEuclideanLin v k := by
   have heq : (fun r : Fin k ↦ lanczosVec A v r) = fun r : Fin k ↦ arnoldiVec A v r :=
-    funext fun r ↦ lanczosVec_eq_arnoldiVec hA hdim r.2.le
+    funext fun r ↦ lanczosVec_eq_arnoldiVec hA hdim r.isLt.le
   rw [heq]
   exact span_arnoldiVec_eq_krylovSubspace hdim
 

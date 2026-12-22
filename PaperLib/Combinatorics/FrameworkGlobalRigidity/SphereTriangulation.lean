@@ -18,7 +18,7 @@ transfer, combinatorial planar sparsity, and Whiteley's 3D vertex-splitting indu
 its standard consequences:
 
 1. **standard Lean axioms Kuratowski planarity and maximal planar graphs
-   (`\label{def:fgr-kuratowski-maximal-planar}`)**:
+**:
    - `SimpleGraph.IsKuratowskiPlanar`: exclusion of $K_5$ and $K_{3,3}$ as topological minors,
      with unconditional transfer from Wagner planarity (`IsWagnerPlanar.isKuratowskiPlanar`) and
      topological planarity (`IsTopologicallyPlanar.isKuratowskiPlanar`), topological-minor and
@@ -27,7 +27,7 @@ its standard consequences:
      edge count $|E_G| + 6 = 3|V|$, with transfer from Wagner and topological planarity and
      isomorphism invariance.
 2. **Under standard Lean axioms, sphere triangulation base cases and sharpness counterexamples
-   (`\label{prop:fgr-gluck-witnesses}`)**:
+**:
    - Tetrahedron $K_4$ on `Fin 4`: maximal planar, $\mathcal{R}_3$-independent, and
      $r_3(K_4) + 6 = 3 \cdot 4$.
    - Triangular dipyramid `SimpleGraph.triangularDipyramidGraph` ($K_5 \setminus \{e\}$ on
@@ -44,8 +44,8 @@ its standard consequences:
    - Nontrivial positive and negative non-vacuity witnesses for `IsKuratowskiPlanar` and
      `IsMaximalPlanarGraph`.
 3. **Gluck's sphere triangulation `megatheorem` and consequences
-   (`\label{thm:fgr-gluck-sphere-triangulation}`, `\label{cor:fgr-gluck-consequences}`,
-   `\label{rem:fgr-megatheorem-architecture}`)**:
+   (
+ )**:
    - `SimpleGraph.IsMaximalPlanarGraph.rigidityRank_three_add_six`: every maximal planar graph on
      $|V| \ge 4$ vertices has full generic $3$-rigidity rank $r_3(G) + 6 = 3|V|$.
    - Consequences: subtraction form, $\mathcal{R}_3$-independence and minimal $3$-rigidity,

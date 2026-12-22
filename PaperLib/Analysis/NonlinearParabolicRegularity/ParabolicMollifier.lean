@@ -180,17 +180,17 @@ theorem hasFDerivAt_of_partialDerivs {E : Type*} [NormedAddCommGroup E] [NormedS
       simpa [Real.norm_eq_abs] using PiLp.norm_apply_le h ⟨k, hk⟩
     exact hmvt.trans (mul_le_mul_of_nonneg_left habs_le hε_pos.le)
   have htele : f (x₀ + h) - f x₀ - L h =
-      ∑ k : Fin n, (f (z (k.1 + 1)) - f (z k.1) - h k • df k x₀) := by
+      ∑ k : Fin n, (f (z (k.val + 1)) - f (z k.val) - h k • df k x₀) := by
     have hL : L h = ∑ k : Fin n, h k • df k x₀ := by
       simp [L, ContinuousLinearMap.smulRight_apply]
-    have hsum_f : ∑ k : Fin n, (f (z (k.1 + 1)) - f (z k.1)) = f (z n) - f (z 0) := by
+    have hsum_f : ∑ k : Fin n, (f (z (k.val + 1)) - f (z k.val)) = f (z n) - f (z 0) := by
       rw [Fin.sum_univ_eq_sum_range (fun k ↦ f (z (k + 1)) - f (z k)) n]
       exact Finset.sum_range_sub (fun k ↦ f (z k)) n
     rw [Finset.sum_sub_distrib, hsum_f, hzn, hz0, hL]
   rw [htele]
-  calc ‖∑ k : Fin n, (f (z (k.1 + 1)) - f (z k.1) - h k • df k x₀)‖
-      ≤ ∑ k : Fin n, ‖f (z (k.1 + 1)) - f (z k.1) - h k • df k x₀‖ := norm_sum_le _ _
-    _ ≤ ∑ _k : Fin n, ε * ‖h‖ := Finset.sum_le_sum fun k _ ↦ hstep_bd k.1 k.2
+  calc ‖∑ k : Fin n, (f (z (k.val + 1)) - f (z k.val) - h k • df k x₀)‖
+      ≤ ∑ k : Fin n, ‖f (z (k.val + 1)) - f (z k.val) - h k • df k x₀‖ := norm_sum_le _ _
+    _ ≤ ∑ _k : Fin n, ε * ‖h‖ := Finset.sum_le_sum fun k _ ↦ hstep_bd k.val k.isLt
     _ = (n : ℝ) * ε * ‖h‖ := by simp [mul_assoc]
     _ ≤ c * ‖h‖ := by
         refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg h)

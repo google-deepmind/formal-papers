@@ -34,6 +34,11 @@ composition laws, and one-sided and two-sided Kolmogorov backward differential e
   composition `ProbabilityTheory.mmInfKernel_add`, reversibility
   `ProbabilityTheory.isReversible_mmInfKernel`, and stationarity
   `ProbabilityTheory.invariant_mmInfKernel` with respect to `ProbabilityTheory.poissonMeasure`.
+
+## References
+
+* Liuquan Yao, Pei Yang, Zhichao Liu, Wenyan Li, Jianghua Liu, et al., *Erlang Model for
+  Multi-type Data Flow*, arXiv:2411.00792 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -281,7 +286,7 @@ noncomputable def mmInfSurvivalUnit (mu t : NNReal) : unitInterval :=
 /-- Definitional equation for `ProbabilityTheory.mmInfSurvivalUnit`. -/
 lemma mmInfSurvivalUnit_def (mu t : NNReal) :
     mmInfSurvivalUnit mu t =
-      ⟨mmInfSurvivalProb (mu : ℝ) (t : ℝ), (mmInfSurvivalUnit mu t).2⟩ := rfl
+      ⟨mmInfSurvivalProb (mu : ℝ) (t : ℝ), (mmInfSurvivalUnit mu t).property⟩ := rfl
 
 /-- Real coercion of `ProbabilityTheory.mmInfSurvivalUnit`. -/
 @[simp, grind =]
@@ -297,7 +302,8 @@ noncomputable def mmInfArrivalMeanNNReal (lam mu t : NNReal) : NNReal :=
 /-- Definitional equation for `ProbabilityTheory.mmInfArrivalMeanNNReal`. -/
 lemma mmInfArrivalMeanNNReal_def (lam mu t : NNReal) :
     mmInfArrivalMeanNNReal lam mu t =
-      ⟨mmInfArrivalMean (lam : ℝ) (mu : ℝ) (t : ℝ), (mmInfArrivalMeanNNReal lam mu t).2⟩ := rfl
+      ⟨mmInfArrivalMean (lam : ℝ) (mu : ℝ) (t : ℝ),
+          (mmInfArrivalMeanNNReal lam mu t).val_nonneg⟩ := rfl
 
 /-- Real coercion of `ProbabilityTheory.mmInfArrivalMeanNNReal`. -/
 @[simp, grind =]

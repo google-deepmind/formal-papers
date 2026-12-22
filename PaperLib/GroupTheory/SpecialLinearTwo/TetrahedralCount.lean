@@ -48,6 +48,12 @@ All results are proved under standard Lean axioms.
 * `Matrix.ProjectiveSpecialLinearGroup.natCard_order_three_subgroups_of_three_dvd_add_one`.
 * `Matrix.ProjectiveSpecialLinearGroup.natCard_alternating_fin_four_containing_order_three`.
 * `Matrix.ProjectiveSpecialLinearGroup.tetrahedralCount_zmod_five`.
+
+## References
+
+* Barbara Maenhaut, Jeremy Mitchell, Anna Puskas, *An Infinite Family of Connected
+  1-Factorisations of Complete 3-Uniform Hypergraphs*, arXiv:2307.13196 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -102,7 +108,7 @@ private lemma natCard_eq_mul_of_fiber_card {α β : Type*} [Finite α] [Finite �
   let _ : Fintype α := Fintype.ofFinite α
   let _ : Fintype β := Fintype.ofFinite β
   have heq : α ≃ Σ b : β, {a : α // f a = b} :=
-    ⟨fun a ↦ ⟨f a, ⟨a, rfl⟩⟩, fun p ↦ p.2.1, fun _ ↦ rfl, fun ⟨_, ⟨_, h⟩⟩ ↦ by subst h; rfl⟩
+    ⟨fun a ↦ ⟨f a, ⟨a, rfl⟩⟩, fun p ↦ p.2.val, fun _ ↦ rfl, fun ⟨_, ⟨_, h⟩⟩ ↦ by subst h; rfl⟩
   rw [Nat.card_congr heq, Nat.card_eq_fintype_card, Fintype.card_sigma,
     Finset.sum_congr rfl fun b _ ↦ by rw [← Nat.card_eq_fintype_card, hfib b],
     Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_comm, Nat.card_eq_fintype_card]
@@ -511,8 +517,8 @@ private lemma exists_normalizer_hom_of_kleinFour {k : Type*} [Field k] [Finite k
       (by
         rw [Subgroup.closure_le]
         rintro g (rfl | rfl)
-        · exact (eV.symm _).2
-        · exact (eV.symm _).2)
+        · exact (eV.symm _).property
+        · exact (eV.symm _).property)
       (by rw [Nat.card_congr eK.toEquiv, DihedralGroup.nat_card, hVcard])
   have hV_car : (V : Set PSL(2, k)) = {1, x, y, x * y} :=
     hV_eq_cl ▸ (Subgroup.kleinFour_of_commuting_involutions hx_ord hy_ord hxy_ne hxy_comm).2
@@ -572,24 +578,27 @@ private lemma exists_normalizer_hom_of_kleinFour {k : Type*} [Field k] [Finite k
   let conjV : N →* Equiv.Perm {v : V // v ≠ 1} :=
     { toFun := fun n ↦
         { toFun := fun ⟨v, hv1⟩ ↦
-            ⟨⟨n.1 * v.1 * n.1⁻¹, (Subgroup.mem_normalizer_iff.mp n.2 v.1).mp v.2⟩,
+            ⟨⟨n.val * v.val * n.val⁻¹,
+                (Subgroup.mem_normalizer_iff.mp n.property v.val).mp v.property⟩,
              fun h1 ↦ hv1 (Subtype.ext <| by
-               have h1' : n.1 * v.1 * n.1⁻¹ = 1 := congrArg Subtype.val h1
-               calc v.1 = n.1⁻¹ * (n.1 * v.1 * n.1⁻¹) * n.1 := by group
+               have h1' : n.val * v.val * n.val⁻¹ = 1 := congrArg Subtype.val h1
+               calc v.val = n.val⁻¹ * (n.val * v.val * n.val⁻¹) * n.val := by group
                  _ = 1 := by rw [h1']; group)⟩
           invFun := fun ⟨v, hv1⟩ ↦
-            ⟨⟨n.1⁻¹ * v.1 * n.1,
-              by simpa using (Subgroup.mem_normalizer_iff.mp (N.inv_mem n.2) v.1).mp v.2⟩,
+            ⟨⟨n.val⁻¹ * v.val * n.val,
+              by simpa using (Subgroup.mem_normalizer_iff.mp
+                  (N.inv_mem n.property) v.val).mp v.property⟩,
              fun h1 ↦ hv1 (Subtype.ext <| by
-               have h1' : n.1⁻¹ * v.1 * n.1 = 1 := congrArg Subtype.val h1
-               calc v.1 = n.1 * (n.1⁻¹ * v.1 * n.1) * n.1⁻¹ := by group
+               have h1' : n.val⁻¹ * v.val * n.val = 1 := congrArg Subtype.val h1
+               calc v.val = n.val * (n.val⁻¹ * v.val * n.val) * n.val⁻¹ := by group
                  _ = 1 := by rw [h1']; group)⟩
           left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ Subtype.ext (Subtype.ext (by group))
           right_inv := fun ⟨⟨_, _⟩, _⟩ ↦ Subtype.ext (Subtype.ext (by group)) }
       map_one' := Equiv.ext fun ⟨⟨v, _⟩, _⟩ ↦ Subtype.ext (Subtype.ext <| by
         change (1 : PSL(2, k)) * v * (1 : PSL(2, k))⁻¹ = v; group)
       map_mul' := fun m n ↦ Equiv.ext fun ⟨⟨v, _⟩, _⟩ ↦ Subtype.ext (Subtype.ext <| by
-        change (m.1 * n.1) * v * (m.1 * n.1)⁻¹ = m.1 * (n.1 * v * n.1⁻¹) * m.1⁻¹; group) }
+        change (m.val * n.val) * v * (m.val * n.val)⁻¹ =
+            m.val * (n.val * v * n.val⁻¹) * m.val⁻¹; group) }
   let φ : N →* Equiv.Perm (Fin 3) := e3.symm.permCongrHom.toMonoidHom.comp conjV
   have hker : φ.ker = V.subgroupOf N := by
     ext ⟨n, hn⟩
@@ -598,9 +607,9 @@ private lemma exists_normalizer_hom_of_kleinFour {k : Type*} [Field k] [Finite k
     refine ⟨fun hφ1 ↦ ?_, fun hnV ↦ ?_⟩
     · have hconj1 : conjV ⟨n, hn⟩ = 1 := e3.symm.permCongrHom.injective (hφ1.trans (map_one _).symm)
       have hnx : n * x * n⁻¹ = x :=
-        congrArg (fun p : {v : V // v ≠ 1} ↦ (p.1 : PSL(2, k))) (Equiv.congr_fun hconj1 (e3 0))
+        congrArg (fun p : {v : V // v ≠ 1} ↦ (p.val : PSL(2, k))) (Equiv.congr_fun hconj1 (e3 0))
       have hny : n * y * n⁻¹ = y :=
-        congrArg (fun p : {v : V // v ≠ 1} ↦ (p.1 : PSL(2, k))) (Equiv.congr_fun hconj1 (e3 1))
+        congrArg (fun p : {v : V // v ≠ 1} ↦ (p.val : PSL(2, k))) (Equiv.congr_fun hconj1 (e3 1))
       obtain ⟨M, rfl⟩ := QuotientGroup.mk_surjective n
       have hmem := centralizer_kleinFour_eq_self (M := M) hAtr hBtr hanti
         (by rw [hAx]; exact mul_inv_eq_iff_eq_mul.mp hnx)
@@ -647,7 +656,7 @@ private lemma alternating_fin_four_of_normalizer_hom {k : Type*} [Field k] [Fini
     rw [MonoidHom.mem_ker.mp (hker.symm ▸ hv : (⟨v, hVN hv⟩ : N) ∈ φ.ker)]
     exact Subgroup.one_mem _, rfl⟩
   have ht_mem_H : (t : PSL(2, k)) ∈ H := ⟨t, hφt_alt, rfl⟩
-  let ψ : H₀ →* alternatingGroup (Fin 3) := (φ.comp H₀.subtype).codRestrict _ (fun a ↦ a.2)
+  let ψ : H₀ →* alternatingGroup (Fin 3) := (φ.comp H₀.subtype).codRestrict _ (fun a ↦ a.property)
   have hcard_alt3 : Nat.card (alternatingGroup (Fin 3)) = 3 := by
     rw [nat_card_alternatingGroup, Nat.card_fin]; decide
   have hψ_surj : Function.Surjective ψ := by
@@ -658,7 +667,7 @@ private lemma alternating_fin_four_of_normalizer_hom {k : Type*} [Field k] [Fini
       (Subtype.ext (Equiv.ext fun i ↦ by
         rw [Subgroup.coe_pow, Subgroup.coe_one, hσ₀_val]; fin_cases i <;> decide))
       (fun h1 ↦ by
-        have := congrArg (fun s : alternatingGroup (Fin 3) ↦ s.1 0) h1
+        have := congrArg (fun s : alternatingGroup (Fin 3) ↦ s.val 0) h1
         rw [hσ₀_val] at this; revert this; decide)
     have hge : 3 ≤ Nat.card ψ.range := calc
       3 = Nat.card (Subgroup.zpowers σ₀) := by rw [Nat.card_zpowers, hσ₀_ord]
@@ -678,13 +687,14 @@ private lemma alternating_fin_four_of_normalizer_hom {k : Type*} [Field k] [Fini
       have hq := QuotientGroup.quotientKerEquivOfSurjective ψ hψ_surj
       have hlag := ψ.ker.card_mul_index
       rw [Subgroup.index_eq_card, Nat.card_congr hq.toEquiv, hψ_ker, hcard_alt3] at hlag; omega
-    have heq : H₀ ≃ H := Equiv.ofBijective (fun a : H₀ ↦ (⟨a.1.1, ⟨a.1, a.2, rfl⟩⟩ : H))
+    have heq : H₀ ≃ H :=
+        Equiv.ofBijective (fun a : H₀ ↦ (⟨a.val.val, ⟨a.val, a.property, rfl⟩⟩ : H))
       ⟨fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (Subtype.val : H → PSL(2, k)) h)),
        fun ⟨_, a, ha, rfl⟩ ↦ ⟨⟨a, ha⟩, rfl⟩⟩
     rw [← Nat.card_congr heq, hH₀_card]
   have hH_iso : Nonempty (H ≃* alternatingGroup (Fin 4)) := by
     refine mulEquiv_alt4_of_card_twelve_nonnormal_order_three hH_card
-      (t := ⟨t.1, ht_mem_H⟩) (x := ⟨x, hV_le_H hxV⟩)
+      (t := ⟨t.val, ht_mem_H⟩) (x := ⟨x, hV_le_H hxV⟩)
       (by rw [← Subgroup.orderOf_coe]; exact ht_ord) ?_
     intro hmem
     obtain ⟨m, hm⟩ := Subgroup.mem_zpowers_iff.mp hmem
@@ -734,7 +744,7 @@ private lemma eq_of_le_alternating_fin_four_of_normalizer_hom {k : Type*} [Field
     have hlag := ρ.ker.card_mul_index
     rw [Subgroup.index_eq_card, Nat.card_congr hq.toEquiv, hρ_ker, hA₀_card] at hlag
     have hrange_eq : (φ.comp A₀.subtype).range = A₀.map φ := by
-      ext σ; simp [MonoidHom.mem_range, Subgroup.mem_map]; rfl
+      ext σ; simp [Subgroup.mem_map]; rfl
     rw [hrange_eq] at hlag; omega
   have hidx2 : (A₀.map φ).index = 2 := by
     have hlag := (A₀.map φ).card_mul_index
@@ -763,12 +773,12 @@ private lemma exists_unique_kleinFour_of_alternating_fin_four {k : Type*} [Field
     Subgroup.existsUnique_kleinFour_of_mulEquiv_alternating_fin_four hA
   let V : Subgroup PSL(2, k) := V₀.map A.subtype
   have hV_iso : Nonempty (V ≃* DihedralGroup 2) := by
-    let ι : V₀ →* V := (A.subtype.comp V₀.subtype).codRestrict V (fun x ↦ ⟨x.1, x.2, rfl⟩)
+    let ι : V₀ →* V := (A.subtype.comp V₀.subtype).codRestrict V (fun x ↦ ⟨x.val, x.property, rfl⟩)
     have hι_bij : Function.Bijective ι :=
       ⟨fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (Subtype.val : V → PSL(2, k)) h)),
        fun ⟨_, a, ha, rfl⟩ ↦ ⟨⟨a, ha⟩, rfl⟩⟩
     exact ⟨(MulEquiv.ofBijective ι hι_bij).symm.trans eD⟩
-  refine ⟨V, ⟨fun _ ⟨a, _, h⟩ ↦ h ▸ a.2, hV_iso⟩, ?_⟩
+  refine ⟨V, ⟨fun _ ⟨a, _, h⟩ ↦ h ▸ a.property, hV_iso⟩, ?_⟩
   rintro W ⟨hW_le, ⟨eW⟩⟩
   have hW_card : Nat.card (W.subgroupOf A) = 4 := by
     rw [Nat.card_congr (Subgroup.subgroupOfEquivOfLe hW_le).toEquiv,
@@ -819,9 +829,10 @@ theorem natCard_order_three_subgroups_of_alternating_fin_four {k : Type*} [CommR
     { toFun := fun ⟨C, hCA, hC⟩ ↦
         ⟨C.subgroupOf A, by rw [Nat.card_congr (Subgroup.subgroupOfEquivOfLe hCA).toEquiv, hC]⟩
       invFun := fun ⟨K, hK⟩ ↦
-        ⟨K.map A.subtype, fun _ ⟨x, _, h⟩ ↦ h ▸ x.2, by
+        ⟨K.map A.subtype, fun _ ⟨x, _, h⟩ ↦ h ▸ x.property, by
           have he : K ≃ K.map A.subtype :=
-            Equiv.ofBijective (fun x : K ↦ (⟨x.1.1, ⟨x.1, x.2, rfl⟩⟩ : K.map A.subtype))
+            Equiv.ofBijective (fun x : K ↦
+                (⟨x.val.val, ⟨x.val, x.property, rfl⟩⟩ : K.map A.subtype))
               ⟨fun _ _ h ↦
                  Subtype.ext (Subtype.ext (congrArg (Subtype.val : K.map A.subtype → PSL(2, k)) h)),
                fun ⟨_, a, ha, rfl⟩ ↦ ⟨⟨a, ha⟩, rfl⟩⟩
@@ -998,7 +1009,7 @@ theorem exists_conj_eq_of_natCard_eq_three {k : Type*} [Field k] [Finite k] [NeZ
       rcases Nat.prime_three.eq_one_or_self_of_dvd _ (hC ▸ orderOf_dvd_natCard x) with h1 | h3'
       · exact absurd (orderOf_eq_one_iff.mp h1) hx1
       · exact h3'
-    exact ⟨x.1, hx_ord, (Subgroup.eq_of_le_of_card_ge (Subgroup.zpowers_le.mpr x.2)
+    exact ⟨x.val, hx_ord, (Subgroup.eq_of_le_of_card_ge (Subgroup.zpowers_le.mpr x.property)
       (by rw [Nat.card_zpowers, hx_ord, hC])).symm⟩
   obtain ⟨g₁, hg₁, hC₁_eq⟩ := hgen C₁ hC₁
   obtain ⟨g₂, hg₂, hC₂_eq⟩ := hgen C₂ hC₂
@@ -1044,7 +1055,7 @@ theorem natCard_order_three_subgroups_of_three_dvd_add_one {k : Type*} [Field k]
   have heq₂ : S ≃ k × kˣ :=
     { toFun := fun ⟨M, htr⟩ ↦ (M 0 0, Units.mk0 _ (hM01 M htr))
       invFun := fun (a, b) ↦
-        ⟨⟨mat2 a b.1 (-(a ^ 2 + a + 1) * b.1⁻¹) (-1 - a), by
+        ⟨⟨mat2 a b.val (-(a ^ 2 + a + 1) * b.val⁻¹) (-1 - a), by
           rw [mat2_det]; field_simp [b.ne_zero]; ring⟩, by rw [mat2_trace]; ring⟩
       left_inv := fun ⟨M, htr⟩ ↦ by
         have h11 : M 1 1 = -1 - M 0 0 := by rw [Matrix.trace_fin_two] at htr; linear_combination htr
@@ -1078,11 +1089,11 @@ theorem natCard_alternating_fin_four_containing_order_three {k : Type*} [Field k
   have _ : Finite (Subgroup PSL(2, k)) := finite_subgroup_of_finite
   let 𝒞 := {C : Subgroup PSL(2, k) // Nat.card C = 3}
   let 𝒜 := {A : Subgroup PSL(2, k) // Nonempty (A ≃* alternatingGroup (Fin 4))}
-  let ℐ := {p : 𝒞 × 𝒜 // p.1.1 ≤ p.2.1}
+  let ℐ := {p : 𝒞 × 𝒜 // p.1.val ≤ p.2.val}
   set m := Nat.card {A : Subgroup PSL(2, k) // C₀ ≤ A ∧ Nonempty (A ≃* alternatingGroup (Fin 4))}
   have hI_A : Nat.card ℐ = 4 * Nat.card 𝒜 := by
-    refine natCard_eq_mul_of_fiber_card (fun p : ℐ ↦ p.1.2) 4 fun ⟨A, hA⟩ ↦ ?_
-    have heq : {p : ℐ // p.1.2 = ⟨A, hA⟩} ≃
+    refine natCard_eq_mul_of_fiber_card (fun p : ℐ ↦ p.val.2) 4 fun ⟨A, hA⟩ ↦ ?_
+    have heq : {p : ℐ // p.val.2 = ⟨A, hA⟩} ≃
         {C : Subgroup PSL(2, k) // C ≤ A ∧ Nat.card C = 3} :=
       { toFun := fun ⟨⟨⟨⟨C, hC⟩, ⟨A', _⟩⟩, hle⟩, hEq⟩ ↦
           have hAeq : A' = A := congrArg Subtype.val hEq
@@ -1092,7 +1103,7 @@ theorem natCard_alternating_fin_four_containing_order_three {k : Type*} [Field k
         right_inv := fun _ ↦ rfl }
     exact (Nat.card_congr heq).trans (natCard_order_three_subgroups_of_alternating_fin_four hA)
   have hI_C : Nat.card ℐ = m * Nat.card 𝒞 := by
-    refine natCard_eq_mul_of_fiber_card (fun p : ℐ ↦ p.1.1) m fun ⟨C, hC⟩ ↦ ?_
+    refine natCard_eq_mul_of_fiber_card (fun p : ℐ ↦ p.val.1) m fun ⟨C, hC⟩ ↦ ?_
     obtain ⟨σ, hσ⟩ := exists_conj_eq_of_natCard_eq_three h3 hC₀ hC
     let φ := MulAut.conj σ
     have hconj_eq : {A : Subgroup PSL(2, k) // C₀ ≤ A ∧ Nonempty (A ≃* alternatingGroup (Fin 4))} ≃
@@ -1106,7 +1117,7 @@ theorem natCard_alternating_fin_four_containing_order_three {k : Type*} [Field k
            hA.map fun eA ↦ (φ.symm.subgroupMap A).symm.trans eA⟩
         left_inv := fun ⟨A, _, _⟩ ↦ Subtype.ext ((subgroupMapEquiv φ).symm_apply_apply A)
         right_inv := fun ⟨A, _, _⟩ ↦ Subtype.ext ((subgroupMapEquiv φ).apply_symm_apply A) }
-    have heq : {p : ℐ // p.1.1 = ⟨C, hC⟩} ≃
+    have heq : {p : ℐ // p.val.1 = ⟨C, hC⟩} ≃
         {A : Subgroup PSL(2, k) // C ≤ A ∧ Nonempty (A ≃* alternatingGroup (Fin 4))} :=
       { toFun := fun ⟨⟨⟨⟨C', _⟩, ⟨A, hA⟩⟩, hle⟩, hEq⟩ ↦
           have hCeq : C' = C := congrArg Subtype.val hEq

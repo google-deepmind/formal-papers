@@ -41,6 +41,11 @@ comparison inequalities comparing base `2` with general bases `b > 2`.
   `Nat.log_two_add_one_lt_of_ne`, `Nat.pow_div_sub_one_lt_two_pow_sub_one`,
   `Real.two_pow_sub_one_gt_of_two_lt`, `Real.logb_two_div_sub_one_lt_one`,
   `Real.two_pow_sub_one_gt_rpow_floor`: sharp comparison bounds between base `2` and bases `b > 2`.
+
+## References
+
+* Guglielmo Vesco, *Guess my number! From binary tricks to general base representations, how
+  many cards are needed?*, arXiv:2510.01844 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

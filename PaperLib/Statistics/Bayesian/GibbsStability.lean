@@ -66,27 +66,27 @@ instance innerRegularCompactLTTop_withDensity {X : Type*} [MeasurableSpace X] [T
     rw [withDensity_apply g hU, ← SimpleFunc.lintegral_eq_lintegral]
     exact lintegral_mono fun x ↦ hφg x
   let ι := {c : ℝ≥0∞ // c ∈ ψ.range}
-  let ν : Measure X := ∑ c : ι, c.1 • π₀.restrict (A c.1)
+  let ν : Measure X := ∑ c : ι, c.val • π₀.restrict (A c.val)
   have hν_apply : ∀ S : Set X, S ⊆ U → ν S = ψ.lintegral (π₀.restrict S) := fun S hSU ↦ by
     simp only [ν, sum_apply, smul_apply, smul_eq_mul, SimpleFunc.lintegral]
     rw [← Finset.sum_coe_sort ψ.range]
     refine Finset.sum_congr rfl fun c _ ↦ ?_
-    rw [Measure.restrict_apply' (hA_meas c.1),
-      Measure.restrict_apply (ψ.measurableSet_preimage {c.1})]
+    rw [Measure.restrict_apply' (hA_meas c.val),
+      Measure.restrict_apply (ψ.measurableSet_preimage {c.val})]
     congr 2; ext x; simp only [A, mem_inter_iff, mem_preimage, mem_singleton_iff]
     exact ⟨fun ⟨hxS, _, hψx⟩ ↦ ⟨hψx, hxS⟩, fun ⟨hψx, hxS⟩ ↦ ⟨hxS, hSU hxS, hψx⟩⟩
-  have h_ir : ∀ c : ι, (c.1 • π₀.restrict (A c.1)).InnerRegular := fun c ↦ by
-    rcases eq_or_ne c.1 0 with hc0 | hc0
+  have h_ir : ∀ c : ι, (c.val • π₀.restrict (A c.val)).InnerRegular := fun c ↦ by
+    rcases eq_or_ne c.val 0 with hc0 | hc0
     · rw [hc0, zero_smul]; infer_instance
-    · have hfin : π₀ (A c.1) ≠ ∞ := fun htop ↦ hψ_fin <| by
+    · have hfin : π₀ (A c.val) ≠ ∞ := fun htop ↦ hψ_fin <| by
         rw [← hν_apply U Subset.rfl]; simp only [ν, sum_apply]
         refine eq_top_iff.mpr <| le_trans ?_
-          (Finset.single_le_sum (f := fun i : ι ↦ (i.1 • π₀.restrict (A i.1)) U)
+          (Finset.single_le_sum (f := fun i : ι ↦ (i.val • π₀.restrict (A i.val)) U)
             (fun _ _ ↦ zero_le) (Finset.mem_univ c))
-        have hUA : U ∩ A c.1 = A c.1 := inter_eq_self_of_subset_right inter_subset_left
-        rw [smul_apply, smul_eq_mul, Measure.restrict_apply' (hA_meas c.1), hUA, htop,
+        have hUA : U ∩ A c.val = A c.val := inter_eq_self_of_subset_right inter_subset_left
+        rw [smul_apply, smul_eq_mul, Measure.restrict_apply' (hA_meas c.val), hUA, htop,
           ENNReal.mul_top hc0]
-      have : IsFiniteMeasure (π₀.restrict (A c.1)) := ⟨by simp [hfin.lt_top]⟩
+      have : IsFiniteMeasure (π₀.restrict (A c.val)) := ⟨by simp [hfin.lt_top]⟩
       infer_instance
   rw [← hν_apply U Subset.rfl] at hrφ
   obtain ⟨K, hKU, hK_comp, hrK⟩ := hU.exists_lt_isCompact hrφ

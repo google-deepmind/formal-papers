@@ -17,17 +17,17 @@ This module develops the threshold geometry, exact hyperbolic volume formulas, o
 reciprocity and maximization, and Siegel-set transporter finiteness for the truncated standard
 fundamental domain `ModularGroup.truncatedFundamentalDomain` of $\mathrm{SL}_2(\mathbb{Z})$ acting
 on the upper half-plane $\mathbb{H}$, following
-(`\label{subsec:truncated-domain}`):
+:
 * `ModularGroup.fdCusp` and `ModularGroup.maxOrbitHeight`: the cusp tail
-  $\mathcal{D}^{> y} = \{\tau \in \mathcal{D} : \mathrm{Im}\,\tau > y\}$ above height
-  $y \in \mathbb{R}$ and maximal orbit height $h_{\max}(q) = \sup\{\mathrm{Im}\,\tau : [\tau] = q\}$
+  $\mathcal{D}^{> y} = \{\tau \in \mathcal{D}: \mathrm{Im}\,\tau > y\}$ above height
+  $y \in \mathbb{R}$ and maximal orbit height $h_{\max}(q) = \sup\{\mathrm{Im}\,\tau: [\tau] = q\}$
   on $\mathrm{SL}_2(\mathbb{Z}) \backslash \mathbb{H}$;
 * Threshold geometry at $\frac{\sqrt{3}}{2}$: lower boundedness and infimum
   $\inf_{\tau \in \mathcal{D}} \mathrm{Im}\,\tau = \frac{\sqrt{3}}{2}$, disjoint partition
   $\mathcal{D} = \mathcal{D}_y \sqcup \mathcal{D}^{> y}$, nonemptiness/emptiness criteria,
   threshold slice $\mathcal{D}_{\sqrt{3}/2} = \{\rho, \rho + 1\}$, and redundancy vs.
   non-redundancy of the unit-circle condition on $\mathcal{D}^{> y}$;
-* Exact hyperbolic area formulas with respect to `volume : Measure ℍ` ($y^{-2}\,dx\,dy$):
+* Exact hyperbolic area formulas with respect to `volume: Measure ℍ` ($y^{-2}\,dx\,dy$):
   vertical strip area `(b - a) / y`, high-truncation regime $y \ge 1$ giving
   $\mu(\mathcal{D}^{> y}) = 1 / y$ and $\mu(\mathcal{D}_y) = \pi / 3 - 1 / y$, arc-cutting regime
   $\frac{\sqrt{3}}{2} \le y \le 1$ giving
@@ -38,9 +38,9 @@ on the upper half-plane $\mathbb{H}$, following
   $c = \gamma_{1,0} \ne 0$ with equality iff $\mathrm{Re}\,\tau = -d / c$, collar isolation above
   height $1$, global orbit height maximization on $\mathcal{D}$ (strict on $\mathcal{D}^\circ$ for
   $c \ne 0$), evaluation $h_{\max}([\tau]) = \mathrm{Im}\,\tau$ for $\tau \in \mathcal{D}$, and
-  quotient image $\{[\tau] : \tau \in \mathcal{D}_y\} = \{q : h_{\max}(q) \le y\}$;
+  quotient image $\{[\tau]: \tau \in \mathcal{D}_y\} = \{q: h_{\max}(q) \le y\}$;
 * `ModularGroup.siegelTransporter`: finiteness of bounded-norm-square integer pairs
-  $\{(c, d) \in \mathbb{Z}^2 : |c\tau + d|^2 \le B\}$, high bottom rows, and
+  $\{(c, d) \in \mathbb{Z}^2: |c\tau + d|^2 \le B\}$, high bottom rows, and
   $\Sigma(\tau; R, h)$ ($h > 0$).
 
 ## Main declarations

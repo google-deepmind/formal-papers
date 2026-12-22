@@ -4,13 +4,14 @@ public import PaperLib.Analysis.Matrix.HermitianInverse
 public import PaperLib.LinearAlgebra.Matrix.GeneralizedInverse
 public import Mathlib.Analysis.Convex.Strict
 public import Mathlib.Analysis.Matrix.Order
-public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius
+public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
+public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.ProjectionBounds
+public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Trace
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Gauge
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.KyFan
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.OpNorm
 
 import PaperLib.Analysis.Convex.Majorization
-import PaperLib.Analysis.Matrix.CompactSVD
 import PaperLib.Analysis.Matrix.OperatorNormFrobenius
 import PaperLib.Analysis.Matrix.SchattenNorm
 import PaperLib.Analysis.Matrix.SpectralPseudoinverse
@@ -19,9 +20,12 @@ import Mathlib.Analysis.Convex.StrictConvexSpace
 import Mathlib.Analysis.InnerProductSpace.Convex
 import TauCeti.Algebra.Order.BigOperators.Sum.ByParts
 import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Schatten
+import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.Analysis.Matrix.MoorePenrose
 import TauCeti.Analysis.Matrix.SingularValues
 import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.PosSemidef
 
 /-!
 # Unitarily Invariant Matrix Norms, Majorization, and Strict Convexity
@@ -50,6 +54,12 @@ essential strict convexity in terms of the representing symmetric gauge:
 5. **Non-vacuity and sharpness witnesses (`Fin 2`)**:
    strict convexity of the Frobenius unit ball, non-strict convexity of the spectral and nuclear
    unit balls, and strict inequality in Horn's triple product bound.
+
+## References
+
+* Amir Shakouri, Henk J. van Waarde, M. Kanat Camlibel, *Chebyshev centers and radii for sets
+  induced by quadratic matrix inequalities*, arXiv:2403.05315 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -259,85 +269,33 @@ theorem exists_singularVectors_minNonzeroSingularValue {m n : ℕ} {M : Matrix (
         M *ᵥ v = M.minNonzeroSingularValue • u ∧
         Mᵀ *ᵥ u = M.minNonzeroSingularValue • v := by
   have hr_pos : 0 < M.rank := Nat.pos_of_ne_zero ((rank_eq_zero_iff_eq_zero M).not.mpr hM)
-  have hr_le : M.rank ≤ min m n :=
-    le_min (by simpa using M.rank_le_card_height) (by simpa using M.rank_le_card_width)
-  let k : Fin (min m n) := ⟨M.rank - 1, by omega⟩
-  let D := canonicalThinSVD M; have hD : D.IsOrderedThinSVD M := isOrderedThinSVD_canonicalThinSVD M
-  have hs : D.s k = M.minNonzeroSingularValue := by
-    rw [hD.singularValues_eq k, minNonzeroSingularValue_def]; simp [hr_pos.ne']; rfl
-  refine ⟨fun i ↦ D.U i k, fun j ↦ D.V j k,
-    by simpa only [↓reduceIte] using hD.1.dotProduct_col_U k k,
-    by simpa only [↓reduceIte] using hD.1.dotProduct_col_V k k,
-    hs ▸ hD.1.mulVec_col_V k, hs ▸ hD.1.transpose_mulVec_col_U k⟩
-
-private def rectDiag (p q : ℕ) (f : ℕ → ℝ) : Matrix (Fin p) (Fin q) ℝ :=
-  Matrix.of fun i j ↦ if i.1 = j.1 then f i.1 else 0
-
-private lemma rectDiag_mul (p q r : ℕ) (f g : ℕ → ℝ) :
-    rectDiag p q f * rectDiag q r g =
-      rectDiag p r (fun k ↦ if k < q then f k * g k else 0) := by
-  ext i j; rw [Matrix.mul_apply]; dsimp only [rectDiag, Matrix.of_apply]
-  by_cases hij : i.1 = j.1
-  · by_cases hjq : j.1 < q
-    · simp only [hij, ↓reduceIte, hjq]; rw [Finset.sum_eq_single ⟨j.1, hjq⟩]
-      · simp
-      · intro k _ hk; have hne : j.1 ≠ k.1 := fun h ↦ hk (Fin.ext h.symm); simp [hne]
-      · exact fun hk ↦ absurd (Finset.mem_univ _) hk
-    · simp only [hij, ↓reduceIte, hjq]
-      exact Finset.sum_eq_zero fun k _ ↦ by simp [show j.1 ≠ k.1 from fun h ↦ hjq (h ▸ k.2)]
-  · simp only [hij, ↓reduceIte]; exact Finset.sum_eq_zero fun k _ ↦ by
-      by_cases hik : i.1 = k.1
-      · simp [show k.1 ≠ j.1 from fun h ↦ hij (hik.trans h)]
-      · simp [hik]
-
-private lemma isSymm_rectDiag (p : ℕ) (f : ℕ → ℝ) : (rectDiag p p f).IsSymm := by
-  ext i j; simp only [Matrix.transpose_apply, rectDiag, Matrix.of_apply]
-  by_cases hij : i.1 = j.1
-  · obtain rfl : i = j := Fin.ext hij; rfl
-  · simp [hij, Ne.symm hij]
-
-private lemma pinv_eq_canonicalFullSVD_mul {m n : ℕ} (M : Matrix (Fin m) (Fin n) ℝ) :
-    let D := canonicalFullSVD M; let d : ℕ → ℝ := fun k ↦ if h : k < min m n then D.s ⟨k, h⟩ else 0
-    M.pinv = D.V * rectDiag n m (fun k ↦ (d k)⁻¹) * D.Uᵀ := by
-  intro D d; have hD : D.IsFullSVD M := isFullSVD_canonicalFullSVD M
-  let S' : Matrix (Fin n) (Fin m) ℝ := rectDiag n m (fun k ↦ (d k)⁻¹)
-  let G : Matrix (Fin n) (Fin m) ℝ := D.V * S' * D.Uᵀ
-  have hSig : D.sigmaMatrix = rectDiag m n d := by
-    ext i j; simp only [FullSVD.sigmaMatrix_apply, rectDiag, Matrix.of_apply, d]
-    split_ifs with hij hmin <;> [rfl; exact absurd (Nat.lt_min.2 ⟨i.2, hij ▸ j.2⟩) hmin; rfl]
-  have hU : D.Uᵀ * D.U = 1 := (Matrix.mem_orthogonalGroup_iff' (Fin m) ℝ).mp hD.1
-  have hV : D.Vᵀ * D.V = 1 := (Matrix.mem_orthogonalGroup_iff' (Fin n) ℝ).mp hD.2.1
-  have hS1 : D.sigmaMatrix * S' * D.sigmaMatrix = D.sigmaMatrix := by
-    rw [hSig, rectDiag_mul, rectDiag_mul]; congr 1; ext k; by_cases hk : k < min m n
-    · simp [hk.trans_le (min_le_left _ _), hk.trans_le (min_le_right _ _), mul_inv_mul_cancel]
-    · simp [d, show ¬ (k < m ∧ k < n) from fun h ↦ hk (Nat.lt_min.2 h)]
-  have hS2 : S' * D.sigmaMatrix * S' = S' := by
-    rw [hSig, rectDiag_mul, rectDiag_mul]; congr 1; ext k; by_cases hk : k < min m n
-    · simp only [hk.trans_le (min_le_left _ _), hk.trans_le (min_le_right _ _), ↓reduceIte]
-      by_cases h0 : d k = 0 <;> simp [h0]
-    · simp [d, show ¬ (k < m ∧ k < n) from fun h ↦ hk (Nat.lt_min.2 h)]
-  have hM : M = D.U * D.sigmaMatrix * D.Vᵀ := hD.2.2.2.2
-  have hMG : M * G = D.U * (D.sigmaMatrix * S') * D.Uᵀ :=
-    calc M * G = D.U * D.sigmaMatrix * (D.Vᵀ * D.V) * S' * D.Uᵀ := by
-          rw [hM]; simp only [G, Matrix.mul_assoc]
-      _ = _ := by rw [hV, Matrix.mul_one]; simp only [Matrix.mul_assoc]
-  have hGM : G * M = D.V * (S' * D.sigmaMatrix) * D.Vᵀ :=
-    calc G * M = D.V * S' * (D.Uᵀ * D.U) * D.sigmaMatrix * D.Vᵀ := by
-          rw [hM]; simp only [G, Matrix.mul_assoc]
-      _ = _ := by rw [hU, Matrix.mul_one]; simp only [Matrix.mul_assoc]
-  refine (eq_pinv_iff_isMoorePenroseInverse.mpr ⟨?_, ?_, ?_, ?_⟩).symm
-  · calc M * G * M = D.U * (D.sigmaMatrix * S') * (D.Uᵀ * D.U) * D.sigmaMatrix * D.Vᵀ := by
-          rw [hMG, hM]; simp only [Matrix.mul_assoc]
-      _ = M := by rw [hU, Matrix.mul_one]; simp only [Matrix.mul_assoc, hS1, ← hM]
-  · calc G * M * G = D.V * (S' * D.sigmaMatrix) * (D.Vᵀ * D.V) * S' * D.Uᵀ := by
-          rw [hGM]; simp only [G, Matrix.mul_assoc]
-      _ = G := by rw [hV, Matrix.mul_one]; simp only [G, Matrix.mul_assoc, hS2]
-  · rw [hMG, isHermitian_iff_isSymm, IsSymm, Matrix.transpose_mul, Matrix.transpose_mul,
-      Matrix.transpose_transpose, (by rw [hSig, rectDiag_mul]; exact isSymm_rectDiag m _ :
-        (D.sigmaMatrix * S').IsSymm).eq]; simp only [Matrix.mul_assoc]
-  · rw [hGM, isHermitian_iff_isSymm, IsSymm, Matrix.transpose_mul, Matrix.transpose_mul,
-      Matrix.transpose_transpose, (by rw [hSig, rectDiag_mul]; exact isSymm_rectDiag n _ :
-        (S' * D.sigmaMatrix).IsSymm).eq]; simp only [Matrix.mul_assoc]
+  have hr_le : M.rank ≤ n := by simpa using M.rank_le_card_width
+  let T := M.toEuclideanLin
+  let k : Fin (finrank ℝ (EuclideanSpace ℝ (Fin n))) :=
+    ⟨M.rank - 1, by rw [finrank_euclideanSpace, Fintype.card_fin]; omega⟩
+  have hmin_eq : T.singularValues k = M.minNonzeroSingularValue := by
+    simp [minNonzeroSingularValue_def, hr_pos.ne', T, k]
+  have hsk_ne : T.singularValues k ≠ 0 := by
+    rw [hmin_eq]; exact (minNonzeroSingularValue_pos_iff.mpr hM).ne'
+  let vE : EuclideanSpace ℝ (Fin n) := T.rightSingularBasis k
+  let uE : EuclideanSpace ℝ (Fin m) := T.leftSingularVector k
+  have hdot {p : ℕ} (x : EuclideanSpace ℝ (Fin p)) (hx : ‖x‖ = 1) : x.ofLp ⬝ᵥ x.ofLp = 1 := by
+    have hsq : ‖x‖ ^ 2 = 1 := by rw [hx, one_pow]
+    rw [EuclideanSpace.norm_sq_eq] at hsq
+    simpa [dotProduct, Real.norm_eq_abs, sq] using hsq
+  refine ⟨uE.ofLp, vE.ofLp,
+    hdot uE (T.norm_leftSingularVector hsk_ne),
+    hdot vE (T.rightSingularBasis.orthonormal.1 k), ?_, ?_⟩
+  · have h1 := T.apply_rightSingularBasis k
+    rw [RCLike.ofReal_real_eq_id, id_eq, hmin_eq] at h1
+    simpa [T, vE, uE, Matrix.toLpLin_apply] using congrArg WithLp.ofLp h1
+  · have h2 := T.adjoint_leftSingularVector k
+    rw [RCLike.ofReal_real_eq_id, id_eq, hmin_eq] at h2
+    have hadj : LinearMap.adjoint T = Mᵀ.toEuclideanLin := by
+      rw [← Matrix.conjTranspose_eq_transpose_of_trivial,
+        Matrix.toEuclideanLin_conjTranspose_eq_adjoint]
+    rw [hadj] at h2
+    simpa [vE, uE, Matrix.toLpLin_apply] using congrArg WithLp.ofLp h2
 
 open scoped Matrix.Norms.L2Operator in
 /-- **Euclidean operator norm of the Moore–Penrose pseudoinverse**:
@@ -346,84 +304,89 @@ theorem l2_opNorm_pinv_eq_inv_minNonzeroSingularValue {m n : ℕ}
     (M : Matrix (Fin m) (Fin n) ℝ) : ‖M.pinv‖ = M.minNonzeroSingularValue⁻¹ := by
   by_cases hM : M = 0; · subst hM; simp
   have hr_pos : 0 < M.rank := Nat.pos_of_ne_zero ((rank_eq_zero_iff_eq_zero M).not.mpr hM)
-  have hr_le : M.rank ≤ min m n :=
-    le_min (by simpa using M.rank_le_card_height) (by simpa using M.rank_le_card_width)
-  let D := canonicalFullSVD M; have hD : D.IsFullSVD M := isFullSVD_canonicalFullSVD M
-  let d : ℕ → ℝ := fun k ↦ if h : k < min m n then D.s ⟨k, h⟩ else 0
-  let S' : Matrix (Fin n) (Fin m) ℝ := rectDiag n m (fun k ↦ (d k)⁻¹)
-  have hUmem : D.Uᵀ ∈ Matrix.unitaryGroup (Fin m) ℝ := by
-    rw [Matrix.mem_unitaryGroup_iff, star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial,
-      Matrix.transpose_transpose]; exact (Matrix.mem_orthogonalGroup_iff' (Fin m) ℝ).mp hD.1
-  have hVmem : D.V ∈ Matrix.unitaryGroup (Fin n) ℝ := by
-    rw [Matrix.mem_unitaryGroup_iff, star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial]
-    exact (Matrix.mem_orthogonalGroup_iff (Fin n) ℝ).mp hD.2.1
-  rw [pinv_eq_canonicalFullSVD_mul M, show ‖D.V * S' * D.Uᵀ‖ = ‖S'‖ from by
-    change ‖((⟨D.V, hVmem⟩ : Matrix.unitaryGroup (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) *
-      S' * ((⟨D.Uᵀ, hUmem⟩ : Matrix.unitaryGroup (Fin m) ℝ) : Matrix (Fin m) (Fin m) ℝ)‖ = ‖S'‖
-    rw [l2_opNorm_mul_unitary _ ⟨D.Uᵀ, hUmem⟩, l2_opNorm_unitary_mul ⟨D.V, hVmem⟩ S']]
+  have hr_le : M.rank ≤ n := by simpa using M.rank_le_card_width
   have hmin_pos : 0 < M.minNonzeroSingularValue := minNonzeroSingularValue_pos_iff.mpr hM
-  have hmin_eq : M.minNonzeroSingularValue = D.s ⟨M.rank - 1, by omega⟩ := by
-    simp only [minNonzeroSingularValue_def, hr_pos.ne', ↓reduceIte, hD.singularValues_eq]
-  have hbound : ∀ k : Fin (min m n), (D.s k)⁻¹ ≤ M.minNonzeroSingularValue⁻¹ := fun k ↦ by
-    by_cases hk : (k : ℕ) < M.rank
-    · rw [hmin_eq]; exact inv_anti₀ (hmin_eq ▸ hmin_pos) (hD.2.2.2.1 (Fin.mk_le_mk.mpr (by omega)))
-    · have hk0 : D.s k = 0 := by
-        by_contra hne; have hlt : 0 < D.s k := lt_of_le_of_ne (hD.2.2.1 k) (Ne.symm hne)
-        rw [hD.singularValues_eq k, LinearMap.singularValues_pos_iff_lt_finrank_range,
-          ← Matrix.rank_eq_finrank_range_toEuclideanLin] at hlt; exact hk hlt
-      rw [hk0]; simp [hmin_pos.le]
-  have hmul (x : EuclideanSpace ℝ (Fin m)) (j : Fin n) :
-      (S'.toEuclideanLin x) j = if hj : j.1 < m then (d j.1)⁻¹ * x ⟨j.1, hj⟩ else 0 := by
-    change (S' *ᵥ x.ofLp) j = _; rw [Matrix.mulVec, dotProduct]; by_cases hj : j.1 < m
-    · rw [Finset.sum_eq_single ⟨j.1, hj⟩]
-      · simp [S', rectDiag, hj]
-      · intro i _ hi; have hne : j.1 ≠ i.1 := fun h ↦ hi (Fin.ext h.symm); simp [S', rectDiag, hne]
-      · intro hi; exact absurd (Finset.mem_univ _) hi
-    · simp only [hj, ↓reduceDIte]; exact Finset.sum_eq_zero fun i _ ↦ by
-        have hne : j.1 ≠ i.1 := fun h ↦ hj (h ▸ i.2); simp [S', rectDiag, hne]
+  let T := M.toEuclideanLin
+  have hpinv : M.pinv = M.moorePenroseInverse :=
+    Matrix.eq_moorePenroseInverse_of_penrose M.mul_pinv_mul_self M.pinv_mul_self_mul_pinv
+      M.isHermitian_mul_pinv M.isHermitian_pinv_mul
+  have hTpinv : M.pinv.toEuclideanLin = T.moorePenroseInverse := by
+    rw [hpinv, Matrix.toEuclideanLin_moorePenroseInverse]
+  let b := T.rightSingularBasis
+  have hbi (i j : Fin (finrank ℝ (EuclideanSpace ℝ (Fin n)))) :
+      ⟪b i, T.rightSingularBasis j⟫_ℝ = if i = j then 1 else 0 :=
+    orthonormal_iff_ite.mp b.orthonormal i j
+  have hcoeff (y : EuclideanSpace ℝ (Fin m)) (i : Fin (finrank ℝ (EuclideanSpace ℝ (Fin n)))) :
+      ⟪b i, T.moorePenroseInverse y⟫_ℝ =
+        (T.singularValues i)⁻¹ * ⟪T.leftSingularVector i, y⟫_ℝ := by
+    rw [LinearMap.moorePenroseInverse_apply, inner_sum]
+    rw [Finset.sum_eq_single i (fun j _ hj ↦ by
+        simp [inner_smul_right, hbi i j, Ne.symm hj])
+      (fun hi ↦ absurd (Finset.mem_univ _) hi)]
+    simp only [inner_smul_right, hbi i i, ↓reduceIte, mul_one, RCLike.ofReal_real_eq_id, id_eq,
+      T.apply_rightSingularBasis i, inner_smul_left, conj_trivial]
+    by_cases h0 : T.singularValues i = 0
+    · simp [h0]
+    · field_simp [h0]
+  have hbound (i : Fin (finrank ℝ (EuclideanSpace ℝ (Fin n)))) :
+      (T.singularValues i)⁻¹ ≤ M.minNonzeroSingularValue⁻¹ := by
+    by_cases hi : (i : ℕ) < M.rank
+    · exact inv_anti₀ hmin_pos (minNonzeroSingularValue_le_singularValues M hi)
+    · have hi0 : T.singularValues i = 0 := by
+        by_contra hne
+        have hlt : 0 < T.singularValues i :=
+          lt_of_le_of_ne (T.singularValues_nonneg i) (Ne.symm hne)
+        rw [LinearMap.singularValues_pos_iff_lt_finrank_range,
+          ← Matrix.rank_eq_finrank_range_toEuclideanLin] at hlt
+        exact hi hlt
+      rw [hi0]; simp [hmin_pos.le]
   refine le_antisymm ?_ ?_
-  · rw [l2_opNorm_def]; refine ContinuousLinearMap.opNorm_le_bound _ (inv_nonneg.mpr hmin_pos.le)
-      fun x ↦ (sq_le_sq₀ (norm_nonneg _)
+  · rw [l2_opNorm_def]
+    refine ContinuousLinearMap.opNorm_le_bound _ (inv_nonneg.mpr hmin_pos.le) fun y ↦
+      (sq_le_sq₀ (norm_nonneg _)
         (mul_nonneg (inv_nonneg.mpr hmin_pos.le) (norm_nonneg _))).mp ?_
-    rw [mul_pow, EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq]
-    simp only [LinearEquiv.trans_apply, LinearMap.coe_toContinuousLinearMap',
-      Real.norm_eq_abs, sq_abs]
-    let inSq : ℕ → ℝ := fun k ↦ if hk : k < m then x ⟨k, hk⟩ ^ 2 else 0
-    calc ∑ j : Fin n, (S'.toEuclideanLin x) j ^ 2
-        ≤ ∑ j : Fin n, M.minNonzeroSingularValue⁻¹ ^ 2 * inSq j.1 := Finset.sum_le_sum fun j _ ↦ by
-          rw [hmul x j]; by_cases hjm : j.1 < m
-          · have hjmin : j.1 < min m n := Nat.lt_min.2 ⟨hjm, j.2⟩
-            simp only [hjm, ↓reduceDIte, inSq, mul_pow]
-            refine mul_le_mul_of_nonneg_right ?_ (sq_nonneg _)
-            have hd : d j.1 = D.s ⟨j.1, hjmin⟩ := by simp only [d]; split_ifs; rfl
-            rw [hd]; exact pow_le_pow_left₀ (inv_nonneg.mpr (hD.2.2.1 _)) (hbound ⟨j.1, hjmin⟩) 2
-          · simp [hjm, inSq]
-      _ = M.minNonzeroSingularValue⁻¹ ^ 2 * ∑ k ∈ Finset.range n, inSq k := by
-          rw [← Finset.mul_sum, Fin.sum_univ_eq_sum_range inSq n]
-      _ ≤ M.minNonzeroSingularValue⁻¹ ^ 2 * ∑ i : Fin m, x i ^ 2 := by
-          refine mul_le_mul_of_nonneg_left ?_ (sq_nonneg _)
-          have hin : ∑ i : Fin m, x i ^ 2 = ∑ k ∈ Finset.range m, inSq k := by
-            rw [← Fin.sum_univ_eq_sum_range inSq m]
-            exact Finset.sum_congr rfl fun i _ ↦ by simp [inSq]
-          rw [hin]; rcases le_total n m with hnm | hmn
-          · exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_subset_range.mpr hnm)
-              fun _ _ _ ↦ by dsimp [inSq]; split_ifs <;> positivity
-          · rw [← Finset.sum_subset (Finset.range_subset_range.mpr hmn)]
-            intro k _ hk; simp [inSq, Finset.mem_range.not.mp hk]
-  · let r0 : Fin m := ⟨M.rank - 1, by omega⟩; let c0 : Fin n := ⟨M.rank - 1, by omega⟩
-    let e : EuclideanSpace ℝ (Fin m) := EuclideanSpace.single r0 1
-    have hvec : S'.toEuclideanLin e =
-        M.minNonzeroSingularValue⁻¹ • EuclideanSpace.single c0 (1 : ℝ) := by
-      ext j; change (S'.toEuclideanLin e) j = _ at *; rw [hmul e j]; by_cases hj : j = c0
-      · subst hj; have hlt : M.rank - 1 < min m n := by omega
-        have hd : d (M.rank - 1) = D.s ⟨M.rank - 1, hlt⟩ := by simp only [d]; split_ifs; rfl
-        simp [e, c0, r0, r0.2, hd, hmin_eq]
-      · have hne : j.1 ≠ r0.1 := fun h ↦ hj (Fin.ext h)
-        split_ifs <;> simp [e, Fin.ext_iff, hne, hj]
-    have hle := S'.l2_opNorm_mulVec e; change ‖S'.toEuclideanLin e‖ ≤ ‖S'‖ * ‖e‖ at hle
-    have he : ‖e‖ = 1 := by simp [e]
-    rw [hvec, norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hmin_pos.le), he, mul_one] at hle
-    simpa using hle
+    change ‖M.pinv.toEuclideanLin y‖ ^ 2 ≤ (M.minNonzeroSingularValue⁻¹ * ‖y‖) ^ 2
+    rw [hTpinv, mul_pow, ← b.sum_sq_norm_inner_right (T.moorePenroseInverse y)]
+    calc ∑ i : Fin (finrank ℝ (EuclideanSpace ℝ (Fin n))), ‖⟪b i, T.moorePenroseInverse y⟫_ℝ‖ ^ 2
+        = ∑ i : Fin (finrank ℝ (EuclideanSpace ℝ (Fin n))),
+            (T.singularValues i)⁻¹ ^ 2 * ‖⟪T.leftSingularVector i, y⟫_ℝ‖ ^ 2 :=
+            Finset.sum_congr rfl fun i _ ↦ by
+              rw [hcoeff y i, norm_mul, mul_pow,
+                Real.norm_of_nonneg (inv_nonneg.mpr (T.singularValues_nonneg i))]
+      _ ≤ ∑ i : Fin (finrank ℝ (EuclideanSpace ℝ (Fin n))),
+            M.minNonzeroSingularValue⁻¹ ^ 2 * ‖⟪T.leftSingularVector i, y⟫_ℝ‖ ^ 2 :=
+            Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_right
+              (pow_le_pow_left₀ (inv_nonneg.mpr (T.singularValues_nonneg i)) (hbound i) 2)
+              (sq_nonneg _)
+      _ = M.minNonzeroSingularValue⁻¹ ^ 2 *
+            ∑ i : Fin (finrank ℝ (EuclideanSpace ℝ (Fin n))), ‖⟪T.leftSingularVector i, y⟫_ℝ‖ ^ 2 :=
+          by rw [← Finset.mul_sum]
+      _ ≤ M.minNonzeroSingularValue⁻¹ ^ 2 * ‖y‖ ^ 2 :=
+            mul_le_mul_of_nonneg_left (T.sum_norm_inner_leftSingularVector_sq_le y) (sq_nonneg _)
+  · let k : Fin (finrank ℝ (EuclideanSpace ℝ (Fin n))) :=
+      ⟨M.rank - 1, by rw [finrank_euclideanSpace, Fintype.card_fin]; omega⟩
+    have hmin_eq : T.singularValues k = M.minNonzeroSingularValue := by
+      simp [minNonzeroSingularValue_def, hr_pos.ne', T, k]
+    have hsk_ne : T.singularValues k ≠ 0 := by rw [hmin_eq]; exact hmin_pos.ne'
+    let u := T.leftSingularVector k
+    have hkk : ⟪T.leftSingularVector k, u⟫_ℝ = 1 := by
+      dsimp only [u]
+      rw [T.inner_leftSingularVector k k]
+      simp [hsk_ne]
+    have hval : T.moorePenroseInverse u = M.minNonzeroSingularValue⁻¹ • b k := by
+      rw [LinearMap.moorePenroseInverse_apply]
+      rw [Finset.sum_eq_single k (fun i _ hi ↦ by
+          simp [T.apply_rightSingularBasis i, inner_smul_left, u,
+            T.inner_leftSingularVector i k, hi])
+        (fun hk ↦ absurd (Finset.mem_univ _) hk)]
+      simp only [RCLike.ofReal_real_eq_id, id_eq, T.apply_rightSingularBasis k, inner_smul_left,
+        conj_trivial, hkk, mul_one, smul_smul, b]
+      congr 1; rw [hmin_eq]; field_simp [hmin_pos.ne']
+    have hle := M.pinv.l2_opNorm_mulVec u
+    change ‖M.pinv.toEuclideanLin u‖ ≤ ‖M.pinv‖ * ‖u‖ at hle
+    rw [hTpinv, hval, norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hmin_pos.le),
+      b.orthonormal.1 k, T.norm_leftSingularVector hsk_ne, mul_one, mul_one] at hle
+    exact hle
 
 /-- For a positive-semidefinite matrix `A`, `(CFC.sqrt A).toEuclideanLin.singularValues i =
 Real.sqrt (A.toEuclideanLin.singularValues i)`. -/
@@ -442,7 +405,7 @@ theorem PosSemidef.singularValues_cfc_sqrt {𝕜 m : Type*} [RCLike 𝕜] [Finty
       exact hA.isHermitian.toEuclideanLin_cfc_apply_of_apply_eq_smul Real.sqrt
         (hT.apply_eigenvectorBasis finrank_euclideanSpace j)
     have heig := LinearMap.IsSymmetric.eigenvalues_eq_of_eigenbasis
-      (isSymmetric_toEuclideanLin_iff.mpr hsqrt_psd.isHermitian) finrank_euclideanSpace b
+      (isSymmetric_toEuclideanLin_iff.mpr hsqrt_psd.isHermitian) finrank_euclideanSpace b.toBasis
       (fun _ _ h ↦ Real.sqrt_le_sqrt (hA.isHermitian.eigenvalues₀_antitone h))
       (fun j ↦ by simpa using hsqrt_eig j)
     simpa [k, singularValues_toEuclideanLin_of_posSemidef hA k] using
@@ -523,29 +486,9 @@ open scoped Matrix.Norms.L2Operator
 /-- A matrix `S : Matrix m n ℝ` is a Euclidean contraction (`‖S‖ ≤ 1`) iff `Sᵀ * S ≤ 1`. -/
 theorem l2_opNorm_le_one_iff_transpose_mul_le_one {m n : Type*}
     [Fintype m] [Fintype n] [DecidableEq n] (S : Matrix m n ℝ) : ‖S‖ ≤ 1 ↔ Sᵀ * S ≤ 1 := by
-  classical
-  have hsym : (1 - Sᵀ * S).IsSymm := isHermitian_iff_isSymm.mp
-    (isHermitian_one.sub (posSemidef_conjTranspose_mul_self S).isHermitian)
-  have hquad : ∀ x : n → ℝ, x ⬝ᵥ (1 - Sᵀ * S) *ᵥ x =
-      ‖WithLp.toLp 2 x‖ ^ 2 - ‖S.toEuclideanLin (WithLp.toLp 2 x)‖ ^ 2 := fun x ↦ by
-    rw [Matrix.sub_mulVec, Matrix.one_mulVec, dotProduct_sub, ← Matrix.mulVec_mulVec,
-      Matrix.dotProduct_mulVec, Matrix.vecMul_transpose,
-      show ‖(WithLp.toLp 2 x : EuclideanSpace ℝ n)‖ ^ 2 = x ⬝ᵥ x from by
-        rw [EuclideanSpace.norm_sq_eq]; simp [dotProduct, Real.norm_eq_abs, sq],
-      show ‖S.toEuclideanLin (WithLp.toLp 2 x)‖ ^ 2 = (S *ᵥ x) ⬝ᵥ (S *ᵥ x) from by
-        rw [EuclideanSpace.norm_sq_eq]
-        simp [dotProduct, Real.norm_eq_abs, sq, Matrix.toLpLin_apply]]
-  rw [Matrix.le_iff]; constructor
-  · intro hS
-    refine PosSemidef.of_dotProduct_mulVec_nonneg (isHermitian_iff_isSymm.mpr hsym) fun x ↦ ?_
-    simp only [star_trivial]; rw [hquad x, sub_nonneg]
-    exact pow_le_pow_left₀ (norm_nonneg _)
-      ((S.l2_opNorm_mulVec _).trans (mul_le_of_le_one_left (norm_nonneg _) hS)) 2
-  · intro hpsd; rw [l2_opNorm_def]
-    refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v ↦ ?_
-    rw [one_mul]; have hq := hpsd.dotProduct_mulVec_nonneg v.ofLp
-    simp only [star_trivial] at hq; rw [hquad v.ofLp, sub_nonneg] at hq
-    exact (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp (by simpa using hq)
+  have hsq : ‖S‖ ≤ 1 ↔ ‖S‖ ^ 2 ≤ 1 := by simp
+  rw [hsq, Matrix.l2_opNorm_sq_le_iff_posSemidef zero_le_one, one_smul,
+    Matrix.conjTranspose_eq_transpose_of_trivial, ← Matrix.le_iff]
 
 /-- A matrix `S : Matrix m n ℝ` is a Euclidean contraction (`‖S‖ ≤ 1`) iff `S * Sᵀ ≤ 1`. -/
 theorem l2_opNorm_le_one_iff_mul_transpose_le_one {m n : Type*}
@@ -560,12 +503,11 @@ theorem l2_opNorm_le_one_iff_mul_transpose_le_one {m n : Type*}
 theorem posSemidef_fromBlocks_one_iff_l2_opNorm_le_one {m n : Type*}
     [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n] (S : Matrix m n ℝ) :
     (fromBlocks (1 : Matrix m m ℝ) S Sᵀ (1 : Matrix n n ℝ)).PosSemidef ↔ ‖S‖ ≤ 1 := by
-  rw [posSemidef_fromBlocks_transpose_iff_hermitianPseudoInverse₂₂]
-  have h1_pd : (1 : Matrix n n ℝ).PosDef := PosDef.one
-  simp only [h1_pd.posSemidef, show (1 : Matrix n n ℝ).hermitianPseudoInverse = 1 from by
-      rw [hermitianPseudoInverse_of_posDef h1_pd, inv_one],
-    Matrix.mul_one, sub_self, Matrix.mul_zero, true_and, ← Matrix.le_iff,
-    ← l2_opNorm_le_one_iff_mul_transpose_le_one]
+  have h := Matrix.posSemidef_fromBlocks_iff_of_mul_eq (A := (1 : Matrix m m ℝ)) (B := S)
+    (D := (1 : Matrix n n ℝ)) (U := S) (Matrix.one_mul S)
+  simp only [Matrix.conjTranspose_eq_transpose_of_trivial, PosDef.one.posSemidef, true_and,
+    ← Matrix.le_iff, ← l2_opNorm_le_one_iff_transpose_mul_le_one] at h
+  exact h
 
 /-- Block positive semidefiniteness `(fromBlocks 1 S Sᵀ 1).PosSemidef` is equivalent to
 `S * Sᵀ ≤ 1`. -/
@@ -820,9 +762,10 @@ private lemma eq_of_majorizedBy_antitone_eq {p : ℕ} {g : Seminorm ℝ (Fin p �
     | succ r ih => have hr' : r < m := hr; exact (hustep ⟨r, hr'⟩).majorizedBy.trans (ih hr'.le)
   have hmono : ∀ r : Fin m, g (u r.succ) ≤ g (u r.castSucc) := fun r ↦
     (⟨huanti r.succ, huanti r.castSucc,
-      fun i ↦ (hfwd r.succ.1 (Nat.lt_succ_iff.mp r.succ.2)).mem_of_convex (convex_Ici 0)
+      fun i ↦ (hfwd r.succ.val (Nat.lt_succ_iff.mp r.succ.isLt)).mem_of_convex (convex_Ici 0)
         (fun j ↦ hy0 j) i,
-      fun i ↦ (hfwd r.castSucc.1 (Nat.lt_succ_iff.mp r.castSucc.2)).mem_of_convex (convex_Ici 0)
+      fun i ↦ (hfwd r.castSucc.val (Nat.lt_succ_iff.mp r.castSucc.isLt)).mem_of_convex
+          (convex_Ici 0)
         (fun j ↦ hy0 j) i,
       fun l ↦ by
         have h1 := TauCeti.weaklySubmajorizedBy_def.mp (hustep r).majorizedBy.weaklySubmajorizedBy l
@@ -840,11 +783,11 @@ private lemma eq_of_majorizedBy_antitone_eq {p : ℕ} {g : Seminorm ℝ (Fin p �
       · exact le_of_eq (congrArg (fun t ↦ g (u t)) (Fin.ext rfl))
       · exact (hmono ⟨b, hb⟩).trans (ih (Nat.le_of_lt hb) (Nat.lt_succ_iff.mp hlt))
   have hgv_eq : g (u k.castSucc) = g y := by
-    have h1 := hchain 0 k.1 k.2.le (Nat.zero_le _); have h2 := hchain k.1 m le_rfl k.2.le
+    have h1 := hchain 0 k.val k.isLt.le (Nat.zero_le _); have h2 := hchain k.val m le_rfl k.isLt.le
     change g (u k.castSucc) ≤ g (u 0) at h1; change g (u (Fin.last m)) ≤ g (u k.castSucc) at h2
     rw [hu0] at h1; rw [hulast, hgeq] at h2; exact le_antisymm h1 h2
   have hgv'_eq : g (u k.succ) = g (u k.castSucc) := le_antisymm (hmono k) (by
-    have h2 := hchain k.succ.1 m le_rfl (Nat.lt_succ_iff.mp k.succ.2)
+    have h2 := hchain k.succ.val m le_rfl (Nat.lt_succ_iff.mp k.succ.isLt)
     change g (u (Fin.last m)) ≤ g (u k.succ) at h2; rw [hulast, hgeq] at h2; linarith)
   obtain ⟨i, j, t, ht, hcomb⟩ := (hustep k).exists_convex_swap
   have ht_ne1 : t ≠ 1 := by rintro rfl; exact hk (by simpa using hcomb.symm)
@@ -1470,7 +1413,7 @@ theorem exists_strict_apply_singularValues_mul_mul_fin_two :
   refine ⟨g, isSymmetricGauge_normSeminorm, L, S, R, ?_⟩
   rw [show L * S * R = 0 from by ext i j; fin_cases i <;> fin_cases j <;> simp [L, S, R],
     map_zero, LinearMap.singularValues_zero]
-  simp only [Pi.zero_apply, Finsupp.coe_zero]
+  simp only [Pi.zero_apply, FunLike.coe_zero]
   rw [show (fun _ : Fin 2 ↦ (0 : ℝ)) = 0 from rfl, map_zero]
   linarith [show (1 : ℝ) ≤ g (fun i : Fin 2 ↦ L.toEuclideanLin.singularValues i *
       S.toEuclideanLin.singularValues i * R.toEuclideanLin.singularValues i) from by

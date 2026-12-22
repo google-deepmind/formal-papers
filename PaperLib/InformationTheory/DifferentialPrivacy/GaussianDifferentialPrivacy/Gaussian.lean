@@ -44,8 +44,9 @@ This module develops the Gaussian branch of hypothesis-testing differential priv
 ## Main declarations
 
 - `PaperLib.InformationTheory.gaussianTradeoff`, `PaperLib.InformationTheory.gdpDelta`,
-  `PaperLib.InformationTheory.IsGDP`: standard Gaussian tradeoff function $G_\mu$, dual privacy
-  profile $\delta_\mu(\varepsilon)$, and $\mu$-Gaussian differential privacy.
+  `PaperLib.InformationTheory.IsRelationGDP`, `PaperLib.InformationTheory.IsGDP`: standard
+  Gaussian tradeoff function $G_\mu$, dual privacy profile $\delta_\mu(\varepsilon)$, and
+  relation-general / fixed-length $\mu$-Gaussian differential privacy.
 - `PaperLib.InformationTheory.isTradeoffFunction_gaussianTradeoff`,
   `PaperLib.InformationTheory.gaussianTradeoff_symm_iff`,
   `PaperLib.InformationTheory.gaussianTradeoff_comp_self`: regularity, symmetry, and involution of
@@ -55,10 +56,13 @@ This module develops the Gaussian branch of hypothesis-testing differential priv
   `PaperLib.InformationTheory.tradeoff_multivariateGaussian_smul_one`: exact Gaussian tradeoff
   evaluations.
 - `PaperLib.InformationTheory.isApproxIndistinguishable_iff_tradeoff_ge`,
+  `PaperLib.InformationTheory.isApproxIndistinguishable_iff_approxDPTradeoff_le`,
+  `PaperLib.InformationTheory.isDifferentiallyPrivate_iff_approxDPTradeoff`,
   `PaperLib.InformationTheory.ge_gaussianTradeoff_iff_isApproxIndistinguishable`,
-  `PaperLib.InformationTheory.isGDP_iff_isDifferentiallyPrivate`: convex-dual equivalence between
-  $\mu$-GDP and $(\varepsilon, \delta_\mu(\varepsilon))$-DP.
-- `PaperLib.InformationTheory.isGDP_gaussianScalar`,
+  `PaperLib.InformationTheory.isGDP_iff_isDifferentiallyPrivate`: convex-dual and $(\varepsilon,
+  \delta)$-tradeoff equivalences.
+- `PaperLib.InformationTheory.isRelationGDP_gaussianScalar`,
+  `PaperLib.InformationTheory.isGDP_gaussianScalar`,
   `PaperLib.InformationTheory.isGDP_gaussianMechanism`,
   `PaperLib.InformationTheory.isDifferentiallyPrivate_gaussianMechanism`: privacy guarantees for the
   scalar and multivariate Gaussian mechanisms.
@@ -67,6 +71,11 @@ This module develops the Gaussian branch of hypothesis-testing differential priv
   `PaperLib.InformationTheory.isGDP_bool_gaussianMechanism`,
   `PaperLib.InformationTheory.not_isGDP_bool_gaussianMechanism_half`: non-vacuity and sharpness
   witnesses.
+
+## References
+
+* E Chen, Yang Cao, Yifei Ge, *Renyi Differential Privacy in the Shuffle Model: Enhanced
+  Amplification Bounds*, arXiv:2401.04306 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -701,7 +710,7 @@ private lemma tradeoff_multivariateGaussian_one {ι : Type*} [Fintype ι] [Decid
       (continuous_inner.comp (continuous_const.prodMk continuous_id)).prodMk
         Kᗮ.orthogonalProjectionOnto.continuous
     have hψInv_cont : Continuous ψInv :=
-      ((continuous_fst.smul continuous_const).add (continuous_subtype_val.comp continuous_snd))
+      ((continuous_fst.smul continuous_const).add (continuous_subtypeVal.comp continuous_snd))
     have hleft : Function.LeftInverse ψInv ψ := fun x ↦ by
       have hww : ⟪w, w⟫ = 1 := by
         rw [real_inner_self_eq_norm_sq, hw, one_pow]
@@ -723,7 +732,7 @@ private lemma tradeoff_multivariateGaussian_one {ι : Type*} [Fintype ι] [Decid
       simp
     have hright : Function.RightInverse ψInv ψ := fun ⟨t, z⟩ ↦ by
       have hzw : ⟪w, (z : EuclideanSpace ℝ ι)⟫ = 0 :=
-        z.2 w (Submodule.subset_span (Set.mem_singleton w))
+        z.property w (Submodule.subset_span (Set.mem_singleton w))
       have h1 : ⟪w, t • w + (z : EuclideanSpace ℝ ι)⟫ = t := by
         rw [inner_add_right, inner_smul_right, real_inner_self_eq_norm_sq, hw, one_pow, mul_one,
           hzw, add_zero]
@@ -947,6 +956,44 @@ theorem IsApproxIndistinguishable.tradeoff_ge_conj {Y : Type*} [MeasurableSpace 
   have h2 := mul_le_mul_of_nonneg_left h1 (Real.exp_pos (-ε)).le
   rwa [← mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, one_mul] at h2
 
+/-- **Wasserman–Zhou / Dong–Roth–Su tradeoff characterization of
+$(\varepsilon, \delta)$-indistinguishability**: probability measures $P, Q$ satisfy
+$P \approx_{\varepsilon, \delta} Q$ if and only if
+`approxDPTradeoff ε δ α ≤ tradeoff P Q α` for all $\alpha \in [0, 1]$. -/
+theorem isApproxIndistinguishable_iff_approxDPTradeoff_le {Y : Type*} [MeasurableSpace Y]
+    (P Q : Measure Y) [IsProbabilityMeasure P] [IsProbabilityMeasure Q] (ε δ : ℝ) :
+    IsApproxIndistinguishable ε δ P Q ↔
+      ∀ α ∈ Icc (0 : ℝ) 1, approxDPTradeoff ε δ α ≤ tradeoff P Q α := by
+  refine ⟨fun hPQ α hα ↦ ?_, fun hT ↦ ?_⟩
+  · have h1 := ((isApproxIndistinguishable_iff_tradeoff_ge P Q ε δ).mp hPQ α hα).1
+    have h2 := IsApproxIndistinguishable.tradeoff_ge_conj hPQ hα
+    rw [approxDPTradeoff_apply]
+    exact max_le (tradeoff_nonneg P Q α) (max_le h1 h2)
+  · rw [isApproxIndistinguishable_iff_forall]
+    intro E hE
+    rw [approxIndistinguishableReal_iff]
+    have hPE : P.real E ∈ Icc (0 : ℝ) 1 := ⟨measureReal_nonneg, measureReal_le_one⟩
+    have hPEc : P.real Eᶜ ∈ Icc (0 : ℝ) 1 := ⟨measureReal_nonneg, measureReal_le_one⟩
+    have hT_E : tradeoff P Q (P.real E) ≤ 1 - Q.real E := by
+      simpa [testPower_indicator_one hE] using
+        tradeoff_le_one_sub_testPower P Q (isRandomizedTest_indicator_one hE)
+          (by rw [testPower_indicator_one hE])
+    have hT_Ec : tradeoff P Q (P.real Eᶜ) ≤ 1 - Q.real Eᶜ := by
+      simpa [testPower_indicator_one hE.compl] using
+        tradeoff_le_one_sub_testPower P Q (isRandomizedTest_indicator_one hE.compl)
+          (by rw [testPower_indicator_one hE.compl])
+    have hEc := hT _ hPEc
+    rw [approxDPTradeoff_apply] at hEc
+    have hleft : Real.exp (-ε) * (1 - δ - P.real Eᶜ) ≤ 1 - Q.real Eᶜ :=
+      ((le_max_right _ _).trans (le_max_right 0 _)).trans (hEc.trans hT_Ec)
+    rw [probReal_compl_eq_one_sub hE, probReal_compl_eq_one_sub hE,
+      Real.exp_neg, inv_mul_le_iff₀ (Real.exp_pos ε)] at hleft
+    have hE' := hT _ hPE
+    rw [approxDPTradeoff_apply] at hE'
+    have hright : 1 - δ - Real.exp ε * P.real E ≤ 1 - Q.real E :=
+      ((le_max_left _ _).trans (le_max_right 0 _)).trans (hE'.trans hT_E)
+    exact ⟨by linarith, by linarith⟩
+
 private lemma one_sub_gaussianTradeoff_sub_le_gdpDelta {μ : ℝ} (hμ : 0 < μ) {ε : ℝ}
     (hε : 0 ≤ ε) {α : ℝ} (hα : α ∈ Icc (0 : ℝ) 1) :
     1 - gaussianTradeoff μ α - Real.exp ε * α ≤ gdpDelta μ ε := by
@@ -1094,6 +1141,88 @@ theorem ge_gaussianTradeoff_iff_isApproxIndistinguishable {Y : Type*} [Measurabl
         · simp [tradeoff_one]
         · exact hIoo α ⟨hα0, hα1⟩
 
+/-- Post-processing invariance of relational $f$-differential privacy under measurable maps. -/
+theorem IsRelationFDP.map {D Y Y' : Type*} [MeasurableSpace Y] [MeasurableSpace Y']
+    {R : D → D → Prop} {f : ℝ → ℝ} {M : D → Measure Y} [∀ d, IsFiniteMeasure (M d)]
+    (h : IsRelationFDP R f M) {g : Y → Y'} (hg : Measurable g) :
+    IsRelationFDP R f (fun d ↦ (M d).map g) :=
+  isRelationFDP_iff.mpr fun _ _ hAdj α hα ↦
+    ((isRelationFDP_iff.mp h) hAdj α hα).trans (tradeoff_le_tradeoff_map _ _ hg α)
+
+/-- Post-processing invariance of relational $f$-differential privacy under measurable Markov
+kernels (`Measure.bind`). -/
+theorem IsRelationFDP.bind {D Y Y' : Type*} [MeasurableSpace Y] [MeasurableSpace Y']
+    {R : D → D → Prop} {f : ℝ → ℝ} {M : D → Measure Y} [∀ d, IsFiniteMeasure (M d)]
+    (h : IsRelationFDP R f M) {κ : Y → Measure Y'} (hκ : Measurable κ)
+    (hProb : ∀ y, IsProbabilityMeasure (κ y)) :
+    IsRelationFDP R f (fun d ↦ (M d).bind κ) :=
+  isRelationFDP_iff.mpr fun _ _ hAdj α hα ↦
+    ((isRelationFDP_iff.mp h) hAdj α hα).trans (tradeoff_le_tradeoff_bind _ _ hκ hProb α)
+
+/-- Post-processing invariance of relational $f$-differential privacy under
+`ProbabilityTheory.Kernel`. -/
+theorem IsRelationFDP.comp_kernel {D Y Y' : Type*} [MeasurableSpace Y] [MeasurableSpace Y']
+    {R : D → D → Prop} {f : ℝ → ℝ} {M : D → Measure Y} [∀ d, IsFiniteMeasure (M d)]
+    (h : IsRelationFDP R f M) (κ : Kernel Y Y') [IsMarkovKernel κ] :
+    IsRelationFDP R f (fun d ↦ κ ∘ₘ M d) :=
+  h.bind κ.measurable IsMarkovKernel.isProbabilityMeasure
+
+/-- A randomized mechanism $M : D \to \mathrm{Measure}\,Y$ is relationally $\mu$-Gaussian
+differentially private (`IsRelationGDP R μ M`) if it is relationally $G_\mu$-differentially
+private with respect to `R : D → D → Prop`. -/
+def IsRelationGDP {D Y : Type*} [MeasurableSpace Y]
+    (R : D → D → Prop) (μ : ℝ) (M : D → Measure Y) : Prop :=
+  IsRelationFDP R (gaussianTradeoff μ) M
+
+/-- Definitional unfolding of `PaperLib.InformationTheory.IsRelationGDP`. -/
+lemma isRelationGDP_def {D Y : Type*} [MeasurableSpace Y]
+    (R : D → D → Prop) (μ : ℝ) (M : D → Measure Y) :
+    IsRelationGDP R μ M = IsRelationFDP R (gaussianTradeoff μ) M := (rfl)
+
+/-- Equivalence characterization of `PaperLib.InformationTheory.IsRelationGDP`. -/
+@[grind =] lemma isRelationGDP_iff {D Y : Type*} [MeasurableSpace Y]
+    {R : D → D → Prop} {μ : ℝ} {M : D → Measure Y} :
+    IsRelationGDP R μ M ↔
+      ∀ ⦃d d' : D⦄, R d d' →
+        ∀ α ∈ Icc (0 : ℝ) 1, gaussianTradeoff μ α ≤ tradeoff (M d) (M d') α := by
+  rw [isRelationGDP_def, isRelationFDP_iff]
+
+/-- Monotonicity of `PaperLib.InformationTheory.IsRelationGDP` in the privacy parameter $\mu$. -/
+lemma IsRelationGDP.mono {D Y : Type*} [MeasurableSpace Y] {R : D → D → Prop} {μ₁ μ₂ : ℝ}
+    {M : D → Measure Y} (h : IsRelationGDP R μ₁ M) (hμ : μ₁ ≤ μ₂) :
+    IsRelationGDP R μ₂ M :=
+  IsRelationFDP.mono h (fun α _ ↦ gaussianTradeoff_antitone_param α hμ)
+
+/-- Post-processing invariance of relational $\mu$-GDP under measurable maps. -/
+theorem IsRelationGDP.map {D Y Y' : Type*} [MeasurableSpace Y] [MeasurableSpace Y']
+    {R : D → D → Prop} {μ : ℝ} {M : D → Measure Y} [∀ d, IsFiniteMeasure (M d)]
+    (h : IsRelationGDP R μ M) {g : Y → Y'} (hg : Measurable g) :
+    IsRelationGDP R μ (fun d ↦ (M d).map g) :=
+  IsRelationFDP.map h hg
+
+/-- Post-processing invariance of relational $\mu$-GDP under measurable Markov kernels
+(`Measure.bind`). -/
+theorem IsRelationGDP.bind {D Y Y' : Type*} [MeasurableSpace Y] [MeasurableSpace Y']
+    {R : D → D → Prop} {μ : ℝ} {M : D → Measure Y} [∀ d, IsFiniteMeasure (M d)]
+    (h : IsRelationGDP R μ M) {κ : Y → Measure Y'} (hκ : Measurable κ)
+    (hProb : ∀ y, IsProbabilityMeasure (κ y)) :
+    IsRelationGDP R μ (fun d ↦ (M d).bind κ) :=
+  IsRelationFDP.bind h hκ hProb
+
+/-- Post-processing invariance of relational $\mu$-GDP under `ProbabilityTheory.Kernel`. -/
+theorem IsRelationGDP.comp_kernel {D Y Y' : Type*} [MeasurableSpace Y] [MeasurableSpace Y']
+    {R : D → D → Prop} {μ : ℝ} {M : D → Measure Y} [∀ d, IsFiniteMeasure (M d)]
+    (h : IsRelationGDP R μ M) (κ : Kernel Y Y') [IsMarkovKernel κ] :
+    IsRelationGDP R μ (fun d ↦ κ ∘ₘ M d) :=
+  IsRelationFDP.comp_kernel h κ
+
+/-- Relation contravariance for `PaperLib.InformationTheory.IsRelationGDP`. -/
+lemma IsRelationGDP.anti_rel {D Y : Type*} [MeasurableSpace Y] {R₁ R₂ : D → D → Prop}
+    {μ : ℝ} {M : D → Measure Y} (h : IsRelationGDP R₂ μ M)
+    (hR : ∀ d d' : D, R₁ d d' → R₂ d d') :
+    IsRelationGDP R₁ μ M :=
+  IsRelationFDP.anti_rel h hR
+
 /-- A randomized mechanism $M : (\mathrm{Fin}\,n \to Z) \to \mathrm{Measure}\,Y$ is
 $\mu$-Gaussian differentially private (`IsGDP μ M`) if it is $G_\mu$-differentially private. -/
 def IsGDP {Z : Type*} {n : ℕ} {Y : Type*} [MeasurableSpace Y]
@@ -1113,19 +1242,26 @@ lemma isGDP_def {Z : Type*} {n : ℕ} {Y : Type*} [MeasurableSpace Y]
         ∀ α ∈ Icc (0 : ℝ) 1, gaussianTradeoff μ α ≤ tradeoff (M S) (M S') α := by
   rw [isGDP_def, isFDP_iff]
 
+/-- On `Fin n → Z` under `AdjacentDatasets`, `IsGDP μ M` agrees with
+`IsRelationGDP AdjacentDatasets μ M`. -/
+lemma isGDP_iff_isRelationGDP {Z : Type*} {n : ℕ} {Y : Type*} [MeasurableSpace Y]
+    (μ : ℝ) (M : (Fin n → Z) → Measure Y) :
+    IsGDP μ M ↔ IsRelationGDP AdjacentDatasets μ M := by
+  rw [isGDP_def, isRelationGDP_def, isFDP_iff_isRelationFDP]
+
 /-- Monotonicity of `PaperLib.InformationTheory.IsGDP` in the privacy parameter $\mu$: if $\mu_1 \le
 \mu_2$, then $\mu_1$-GDP implies $\mu_2$-GDP. -/
 lemma IsGDP.mono {Z : Type*} {n : ℕ} {Y : Type*} [MeasurableSpace Y] {μ₁ μ₂ : ℝ}
     {M : (Fin n → Z) → Measure Y} (h : IsGDP μ₁ M) (hμ : μ₁ ≤ μ₂) :
     IsGDP μ₂ M :=
-  IsFDP.mono h (fun α _ ↦ gaussianTradeoff_antitone_param α hμ)
+  (isGDP_iff_isRelationGDP _ _).mpr (((isGDP_iff_isRelationGDP _ _).mp h).mono hμ)
 
 /-- Post-processing invariance of $\mu$-GDP under measurable maps. -/
 theorem IsGDP.map {Z : Type*} {n : ℕ} {Y Y' : Type*} [MeasurableSpace Y] [MeasurableSpace Y']
     {μ : ℝ} {M : (Fin n → Z) → Measure Y} [∀ S, IsFiniteMeasure (M S)]
     (h : IsGDP μ M) {g : Y → Y'} (hg : Measurable g) :
     IsGDP μ (fun S ↦ (M S).map g) :=
-  IsFDP.map h hg
+  (isGDP_iff_isRelationGDP _ _).mpr (((isGDP_iff_isRelationGDP _ _).mp h).map hg)
 
 /-- Post-processing invariance of $\mu$-GDP under measurable Markov kernels (`Measure.bind`). -/
 theorem IsGDP.bind {Z : Type*} {n : ℕ} {Y Y' : Type*} [MeasurableSpace Y] [MeasurableSpace Y']
@@ -1133,14 +1269,14 @@ theorem IsGDP.bind {Z : Type*} {n : ℕ} {Y Y' : Type*} [MeasurableSpace Y] [Mea
     (h : IsGDP μ M) {κ : Y → Measure Y'} (hκ : Measurable κ)
     (hProb : ∀ y, IsProbabilityMeasure (κ y)) :
     IsGDP μ (fun S ↦ (M S).bind κ) :=
-  IsFDP.bind h hκ hProb
+  (isGDP_iff_isRelationGDP _ _).mpr (((isGDP_iff_isRelationGDP _ _).mp h).bind hκ hProb)
 
 /-- Post-processing invariance of $\mu$-GDP under `ProbabilityTheory.Kernel`. -/
 theorem IsGDP.comp_kernel {Z : Type*} {n : ℕ} {Y Y' : Type*} [MeasurableSpace Y]
     [MeasurableSpace Y'] {μ : ℝ} {M : (Fin n → Z) → Measure Y} [∀ S, IsFiniteMeasure (M S)]
     (h : IsGDP μ M) (κ : Kernel Y Y') [IsMarkovKernel κ] :
     IsGDP μ (fun S ↦ κ ∘ₘ M S) :=
-  IsFDP.comp_kernel h κ
+  (isGDP_iff_isRelationGDP _ _).mpr (((isGDP_iff_isRelationGDP _ _).mp h).comp_kernel κ)
 
 /-- Any dataset-independent probability mechanism is $\mu$-GDP for all $\mu \ge 0$. -/
 lemma isGDP_const {Z : Type*} {n : ℕ} {Y : Type*} [MeasurableSpace Y] {μ : ℝ} (hμ : 0 ≤ μ)
@@ -1155,6 +1291,15 @@ theorem IsGDP.bind_const {S Z Θ : Type*} [MeasurableSpace S] [MeasurableSpace �
     (hProb : ∀ s x, IsProbabilityMeasure (A s x)) (hGDP : ∀ s, IsGDP μ (A s)) :
     IsGDP μ (fun x ↦ ν.bind fun s ↦ A s x) :=
   IsFDP.bind_const (isTradeoffFunction_gaussianTradeoff hμ) hAm hProb hGDP
+
+/-- Mechanism-level equivalence between $(\varepsilon, \delta)$-DP and
+`approxDPTradeoff ε δ`-DP on `Fin n → Z`. -/
+theorem isDifferentiallyPrivate_iff_approxDPTradeoff {Z : Type*} {n : ℕ} {Y : Type*}
+    [MeasurableSpace Y] {M : (Fin n → Z) → Measure Y} [∀ S, IsProbabilityMeasure (M S)]
+    {ε δ : ℝ} :
+    IsDifferentiallyPrivate M ε δ ↔ IsFDP (approxDPTradeoff ε δ) M := by
+  simp only [isDifferentiallyPrivate_iff, isFDP_iff,
+    isApproxIndistinguishable_iff_approxDPTradeoff_le]
 
 /-- **Dual equivalence between $\mu$-GDP and $(\varepsilon, \delta_\mu(\varepsilon))$-DP**:
 for any probability-measure-valued mechanism $M$ and any $\mu \ge 0$, $M$ is $\mu$-GDP if and only
@@ -1180,22 +1325,31 @@ end DualPrivacyEquivalence
 
 section GaussianMechanismAndWitnesses
 
+/-- **Relation-general scalar Gaussian mechanism**: if $q : D \to \mathbb{R}$ has sensitivity at
+most $\Delta$ under `R : D → D → Prop` and $\sigma > 0$, then
+$d \mapsto \mathcal{N}(q(d), \sigma^2)$ satisfies `IsRelationGDP R (Δ / σ)`. -/
+theorem isRelationGDP_gaussianScalar {D : Type*} {R : D → D → Prop} {q : D → ℝ} {Δ σ : ℝ}
+    (hσ : 0 < σ) (hq : ∀ ⦃d d' : D⦄, R d d' → |q d - q d'| ≤ Δ) :
+    IsRelationGDP R (Δ / σ) (fun d ↦ gaussianReal (q d) (.mk (σ ^ 2) (sq_nonneg σ))) := by
+  have hv : NNReal.mk (σ ^ 2) (sq_nonneg σ) ≠ 0 := by
+    intro h
+    exact (sq_pos_of_pos hσ).ne' (congr_arg NNReal.toReal h)
+  have hsqrt : √((NNReal.mk (σ ^ 2) (sq_nonneg σ) : ℝ)) = σ := Real.sqrt_sq hσ.le
+  refine isRelationGDP_iff.mpr fun d d' hAdj α hα ↦ ?_
+  rw [tradeoff_gaussianReal_same_var (q d) (q d') hv hα, hsqrt]
+  refine gaussianTradeoff_antitone_param α ?_
+  rw [abs_sub_comm]
+  exact div_le_div_of_nonneg_right (hq hAdj) hσ.le
+
 /-- **Scalar Gaussian mechanism**: if $q : (\mathrm{Fin}\,n \to Z) \to \mathbb{R}$ has global
 sensitivity at most $\Delta$ and $\sigma > 0$, then
 $S \mapsto \mathcal{N}(q(S), \sigma^2)$ is $(\Delta / \sigma)$-GDP. -/
 theorem isGDP_gaussianScalar {Z : Type*} {n : ℕ} {q : (Fin n → Z) → ℝ}
     {Δ σ : ℝ} (hσ : 0 < σ)
     (hq : ∀ S S' : Fin n → Z, AdjacentDatasets S S' → |q S - q S'| ≤ Δ) :
-    IsGDP (Δ / σ) (fun S ↦ gaussianReal (q S) (.mk (σ ^ 2) (sq_nonneg σ))) := by
-  have hv : NNReal.mk (σ ^ 2) (sq_nonneg σ) ≠ 0 := by
-    intro h
-    exact (sq_pos_of_pos hσ).ne' (congr_arg NNReal.toReal h)
-  have hsqrt : √((NNReal.mk (σ ^ 2) (sq_nonneg σ) : ℝ)) = σ := Real.sqrt_sq hσ.le
-  refine isGDP_iff.mpr fun S S' hAdj α hα ↦ ?_
-  rw [tradeoff_gaussianReal_same_var (q S) (q S') hv hα, hsqrt]
-  refine gaussianTradeoff_antitone_param α ?_
-  rw [abs_sub_comm]
-  exact div_le_div_of_nonneg_right (hq S S' hAdj) hσ.le
+    IsGDP (Δ / σ) (fun S ↦ gaussianReal (q S) (.mk (σ ^ 2) (sq_nonneg σ))) :=
+  (isGDP_iff_isRelationGDP (Δ / σ) _).mpr
+    (isRelationGDP_gaussianScalar hσ (R := AdjacentDatasets) fun _ _ hAdj ↦ hq _ _ hAdj)
 
 /-- **Multivariate Gaussian mechanism**: if
 $q : (\mathrm{Fin}\,n \to Z) \to \mathrm{EuclideanSpace}\,\mathbb{R}\,\iota$ has

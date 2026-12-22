@@ -43,6 +43,12 @@ Lean axioms:
   `Matrix.conjugatePairAssign_gain_map_re_ofReal`, `Matrix.conjugatePairAssign_realFeedback`,
   `Matrix.replacePairCols_inv_transpose_col_eq_iff`,
   `Matrix.exists_conjugatePair_realFeedback_fin_four`.
+
+## References
+
+* Rajasekhar Anguluri, Abdullah Al Maruf, *Mode Participation and Inter-Area-Observability
+  Blocking Controllers for Power Networks*, arXiv:2504.04023 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -89,9 +95,7 @@ theorem finrank_ker_ctrlPencil_of_rank_eq {n q 𝕜 : Type*}
     (hrank : (ctrlPencil A B s).rank = Fintype.card n) :
     Module.finrank 𝕜 (LinearMap.ker (ctrlPencil A B s).mulVecLin) = Fintype.card q := by
   have hrn := LinearMap.finrank_range_add_finrank_ker (ctrlPencil A B s).mulVecLin
-  change (ctrlPencil A B s).rank +
-      Module.finrank 𝕜 (LinearMap.ker (ctrlPencil A B s).mulVecLin) =
-    Module.finrank 𝕜 (n ⊕ q → 𝕜) at hrn
+  rw [Matrix.finrank_range_mulVecLin] at hrn
   rw [hrank, Module.finrank_pi, Fintype.card_sum] at hrn
   exact Nat.add_left_cancel hrn
 
@@ -124,7 +128,7 @@ theorem exists_ctrlPencil_kernel_basis {n q 𝕜 : Type*}
       Submodule.range_subtype]
   · have hN : fromRows (N.submatrix Sum.inl id) (N.submatrix Sum.inr id) = N := fromRows_toRows N
     rw [← fromCols_mul_fromRows, hN, ← ctrlPencil_def]
-    ext i j; rw [mul_apply_eq_mulVec_col]; exact congr_fun (b j).2 i
+    ext i j; rw [mul_apply_eq_mulVec_col]; exact congr_fun (b j).property i
 
 /-- If `(A, B)` is Kalman controllable over `ℝ`, then its complexified Rosenbrock controllability
 pencil has full row rank `Fintype.card n` at every complex scalar `lam : ℂ`. -/

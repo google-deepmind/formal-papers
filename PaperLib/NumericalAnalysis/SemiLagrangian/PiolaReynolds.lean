@@ -69,6 +69,12 @@ advection–diffusion and nonlinear conservation–diffusion moving-cell balance
   `NumericalAnalysis.hasDerivAt_integral_lagrangianAdv_eq_zero`,
   `NumericalAnalysis.hasDerivWithinAt_integral_nonlinearConsDiff_bilinearDeformMap`,
   `NumericalAnalysis.hasDerivAt_integral_nonlinearConsDiff_bilinearDeformMap`.
+
+## References
+
+* Nanyi Zheng, Xiaofeng Cai, Jing-Mei Qiu, Jianxian Qiu, *Non-splitting Eulerian-Lagrangian WENO
+  schemes for two-dimensional nonlinear convection-diffusion equations*, arXiv:2406.01479 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

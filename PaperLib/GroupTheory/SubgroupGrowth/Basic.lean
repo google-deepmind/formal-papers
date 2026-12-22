@@ -57,43 +57,44 @@ section MarshallHall
 private def permFixedEquivPermCompl {n : ℕ} (x₀ : Fin n) :
     {σ : Equiv.Perm (Fin n) // σ x₀ = x₀} ≃ Equiv.Perm {x : Fin n // x ≠ x₀} where
   toFun σ :=
-    { toFun := fun x ↦ ⟨σ.1 x.1, fun h ↦ x.2 (σ.1.injective (h.trans σ.2.symm))⟩
-      invFun := fun x ↦ ⟨σ.1.symm x.1, fun h ↦
-        x.2 ((σ.1.apply_symm_apply x.1).symm.trans ((congrArg σ.1 h).trans σ.2))⟩
+    { toFun := fun x ↦ ⟨σ.val x.val, fun h ↦ x.property (σ.val.injective (h.trans σ.property.symm))⟩
+      invFun := fun x ↦ ⟨σ.val.symm x.val, fun h ↦
+        x.property ((σ.val.apply_symm_apply x.val).symm.trans
+          ((congrArg σ.val h).trans σ.property))⟩
       left_inv := fun x ↦ by ext; simp
       right_inv := fun x ↦ by ext; simp }
   invFun τ :=
-    ⟨{ toFun := fun x ↦ if hx : x = x₀ then x₀ else (τ ⟨x, hx⟩).1
-       invFun := fun x ↦ if hx : x = x₀ then x₀ else (τ.symm ⟨x, hx⟩).1
-       left_inv := fun x ↦ by by_cases hx : x = x₀ <;> simp [hx, (τ ⟨x, _⟩).2]
-       right_inv := fun x ↦ by by_cases hx : x = x₀ <;> simp [hx, (τ.symm ⟨x, _⟩).2] },
+    ⟨{ toFun := fun x ↦ if hx : x = x₀ then x₀ else (τ ⟨x, hx⟩).val
+       invFun := fun x ↦ if hx : x = x₀ then x₀ else (τ.symm ⟨x, hx⟩).val
+       left_inv := fun x ↦ by by_cases hx : x = x₀ <;> simp [hx, (τ ⟨x, _⟩).property]
+       right_inv := fun x ↦ by by_cases hx : x = x₀ <;> simp [hx, (τ.symm ⟨x, _⟩).property] },
      by simp⟩
-  left_inv σ := by ext x; by_cases hx : x = x₀ <;> simp [hx, σ.2]
-  right_inv τ := by ext x; simp [x.2]
+  left_inv σ := by ext x; by_cases hx : x = x₀ <;> simp [hx, σ.property]
+  right_inv τ := by ext x; simp [x.property]
 
 /-- The point stabilizer of any `x₀ : Fin n` in `Equiv.Perm (Fin n)` has cardinality `(n - 1)!`. -/
 theorem natCard_perm_fixed_eq_factorial_pred {n : ℕ} (x₀ : Fin n) :
     Nat.card {σ : Equiv.Perm (Fin n) // σ x₀ = x₀} = (n - 1).factorial := by
   rw [Nat.card_congr (permFixedEquivPermCompl x₀), Nat.card_eq_fintype_card, Fintype.card_perm]
-  have : Unique {x : Fin n // x = x₀} := ⟨⟨⟨x₀, rfl⟩⟩, fun y ↦ Subtype.ext y.2⟩
+  have : Unique {x : Fin n // x = x₀} := ⟨⟨⟨x₀, rfl⟩⟩, fun y ↦ Subtype.ext y.property⟩
   rw [Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_unique]
 
 private noncomputable def pointedQuotientEquivFin {G : Type*} [Group G] {n : ℕ} (hn : n ≠ 0)
-    (H : ↥(subgroupsOfIndex G n)) : G ⧸ H.1 ≃ Fin n :=
-  have : H.1.FiniteIndex := finiteIndex_of_mem_subgroupsOfIndex hn H.2
-  let e₀ : G ⧸ H.1 ≃ Fin n := Finite.equivFinOfCardEq (mem_subgroupsOfIndex_iff.mp H.2)
-  e₀.trans (Equiv.swap (e₀ ((1 : G) : G ⧸ H.1)) ⟨0, Nat.pos_of_ne_zero hn⟩)
+    (H : ↥(subgroupsOfIndex G n)) : G ⧸ H.val ≃ Fin n :=
+  have : H.val.FiniteIndex := finiteIndex_of_mem_subgroupsOfIndex hn H.property
+  let e₀ : G ⧸ H.val ≃ Fin n := Finite.equivFinOfCardEq (mem_subgroupsOfIndex_iff.mp H.property)
+  e₀.trans (Equiv.swap (e₀ ((1 : G) : G ⧸ H.val)) ⟨0, Nat.pos_of_ne_zero hn⟩)
 
 private lemma pointedQuotientEquivFin_one {G : Type*} [Group G] {n : ℕ} (hn : n ≠ 0)
     (H : ↥(subgroupsOfIndex G n)) :
-    pointedQuotientEquivFin hn H ((1 : G) : G ⧸ H.1) = ⟨0, Nat.pos_of_ne_zero hn⟩ := by
+    pointedQuotientEquivFin hn H ((1 : G) : G ⧸ H.val) = ⟨0, Nat.pos_of_ne_zero hn⟩ := by
   simp [pointedQuotientEquivFin]
 
 private noncomputable def marshallHallHom {G : Type*} [Group G] {n : ℕ} (hn : n ≠ 0)
     (p : ↥(subgroupsOfIndex G n) ×
       {σ : Equiv.Perm (Fin n) // σ ⟨0, Nat.pos_of_ne_zero hn⟩ = ⟨0, Nat.pos_of_ne_zero hn⟩}) :
     G →* Equiv.Perm (Fin n) :=
-  let γ : G ⧸ p.1.1 ≃ Fin n := (pointedQuotientEquivFin hn p.1).trans p.2.1
+  let γ : G ⧸ p.1.val ≃ Fin n := (pointedQuotientEquivFin hn p.1).trans p.2.val
   { toFun := fun g ↦ γ.symm.trans ((MulAction.toPerm g).trans γ)
     map_one' := by ext y; simp [MulAction.toPerm_apply]
     map_mul' := fun g₁ g₂ ↦ by ext y; simp [MulAction.toPerm_apply, mul_smul] }
@@ -102,16 +103,16 @@ private lemma marshallHallHom_apply_basepoint {G : Type*} [Group G] {n : ℕ} (h
     (p : ↥(subgroupsOfIndex G n) ×
       {σ : Equiv.Perm (Fin n) // σ ⟨0, Nat.pos_of_ne_zero hn⟩ = ⟨0, Nat.pos_of_ne_zero hn⟩})
     (g : G) : marshallHallHom hn p g ⟨0, Nat.pos_of_ne_zero hn⟩ =
-      p.2.1 (pointedQuotientEquivFin hn p.1 (g : G ⧸ p.1.1)) := by
+      p.2.val (pointedQuotientEquivFin hn p.1 (g : G ⧸ p.1.val)) := by
   let x₀ : Fin n := ⟨0, Nat.pos_of_ne_zero hn⟩
-  let γ : G ⧸ p.1.1 ≃ Fin n := (pointedQuotientEquivFin hn p.1).trans p.2.1
-  have hγ1 : γ ((1 : G) : G ⧸ p.1.1) = x₀ := by
-    change p.2.1 (pointedQuotientEquivFin hn p.1 ((1 : G) : G ⧸ p.1.1)) = x₀
-    rw [pointedQuotientEquivFin_one, p.2.2]
-  have hsymm : γ.symm x₀ = ((1 : G) : G ⧸ p.1.1) := by rw [← hγ1, γ.symm_apply_apply]
-  have hsmul : g • ((1 : G) : G ⧸ p.1.1) = (g : G ⧸ p.1.1) := by
-    change ((g * 1 : G) : G ⧸ p.1.1) = (g : G ⧸ p.1.1); rw [mul_one]
-  change γ (g • γ.symm x₀) = p.2.1 (pointedQuotientEquivFin hn p.1 (g : G ⧸ p.1.1))
+  let γ : G ⧸ p.1.val ≃ Fin n := (pointedQuotientEquivFin hn p.1).trans p.2.val
+  have hγ1 : γ ((1 : G) : G ⧸ p.1.val) = x₀ := by
+    change p.2.val (pointedQuotientEquivFin hn p.1 ((1 : G) : G ⧸ p.1.val)) = x₀
+    rw [pointedQuotientEquivFin_one, p.2.property]
+  have hsymm : γ.symm x₀ = ((1 : G) : G ⧸ p.1.val) := by rw [← hγ1, γ.symm_apply_apply]
+  have hsmul : g • ((1 : G) : G ⧸ p.1.val) = (g : G ⧸ p.1.val) := by
+    change ((g * 1 : G) : G ⧸ p.1.val) = (g : G ⧸ p.1.val); rw [mul_one]
+  change γ (g • γ.symm x₀) = p.2.val (pointedQuotientEquivFin hn p.1 (g : G ⧸ p.1.val))
   rw [hsymm, hsmul]; rfl
 
 /-- For any group `G` and `n ≠ 0`, `↥(subgroupsOfIndex G n) × {σ : Perm (Fin n) // σ x₀ = x₀}`
@@ -122,17 +123,19 @@ theorem exists_injective_subgroupsOfIndex_prod_perm_hom (G : Type*) [Group G] {n
         (G →* Equiv.Perm (Fin n)), Function.Injective ι := by
   refine ⟨marshallHallHom hn, ?_⟩
   rintro ⟨H₁, σ₁⟩ ⟨H₂, σ₂⟩ hφ
-  have hbase : ∀ g : G, σ₁.1 (pointedQuotientEquivFin hn H₁ (g : G ⧸ H₁.1)) =
-      σ₂.1 (pointedQuotientEquivFin hn H₂ (g : G ⧸ H₂.1)) := fun g ↦ by
+  have hbase : ∀ g : G, σ₁.val (pointedQuotientEquivFin hn H₁ (g : G ⧸ H₁.val)) =
+      σ₂.val (pointedQuotientEquivFin hn H₂ (g : G ⧸ H₂.val)) := fun g ↦ by
     rw [← marshallHallHom_apply_basepoint hn (H₁, σ₁) g,
       ← marshallHallHom_apply_basepoint hn (H₂, σ₂) g, hφ]
   have hmem : ∀ (H : ↥(subgroupsOfIndex G n)) (σ : Equiv.Perm (Fin n)),
       σ ⟨0, Nat.pos_of_ne_zero hn⟩ = ⟨0, Nat.pos_of_ne_zero hn⟩ → ∀ g : G,
-      g ∈ H.1 ↔ σ (pointedQuotientEquivFin hn H (g : G ⧸ H.1)) = ⟨0, Nat.pos_of_ne_zero hn⟩ := by
+      g ∈ H.val ↔ σ (pointedQuotientEquivFin hn H (g : G ⧸ H.val)) =
+        ⟨0, Nat.pos_of_ne_zero hn⟩ := by
     intro H σ hσ g
     rw [← hσ, σ.injective.eq_iff, ← pointedQuotientEquivFin_one hn H,
       (pointedQuotientEquivFin hn H).injective.eq_iff, QuotientGroup.eq]; simp
-  have hH : H₁ = H₂ := by ext g; rw [hmem H₁ σ₁.1 σ₁.2 g, hmem H₂ σ₂.1 σ₂.2 g, hbase g]
+  have hH : H₁ = H₂ := by
+    ext g; rw [hmem H₁ σ₁.val σ₁.property g, hmem H₂ σ₂.val σ₂.property g, hbase g]
   subst hH; refine Prod.ext rfl (Subtype.ext (Equiv.ext fun y ↦ ?_))
   obtain ⟨q, rfl⟩ := (pointedQuotientEquivFin hn H₁).surjective y
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q; exact hbase g
@@ -160,7 +163,7 @@ theorem factorial_pred_mul_subgroupGrowth_le_card_hom (G : Type*) [Group G] [Gro
 theorem card_hom_perm_le_factorial_pow_rank (G : Type*) [Group G] [Group.FG G] (n : ℕ) :
     Nat.card (G →* Equiv.Perm (Fin n)) ≤ (n.factorial) ^ Group.rank G := by
   obtain ⟨S, hScard, hSgen⟩ := Group.rank_spec G
-  have hres : Function.Injective (fun (φ : G →* Equiv.Perm (Fin n)) (s : ↥S) ↦ φ s.1) :=
+  have hres : Function.Injective (fun (φ : G →* Equiv.Perm (Fin n)) (s : ↥S) ↦ φ s.val) :=
     fun φ₁ φ₂ h ↦ by
       have htop : (⊤ : Subgroup G) ≤ MonoidHom.eqLocus φ₁ φ₂ := by
         rw [← hSgen, Subgroup.closure_le]; exact fun s hs ↦ congrFun h ⟨s, hs⟩
@@ -199,16 +202,17 @@ variable {G H : Type*} [Group G] [Group H]
 /-- A group isomorphism `e : G ≃* H` induces a bijection between the index-`n` subgroup slices. -/
 def _root_.MulEquiv.subgroupsOfIndexEquiv (e : G ≃* H) (n : ℕ) :
     ↥(subgroupsOfIndex G n) ≃ ↥(subgroupsOfIndex H n) where
-  toFun K := ⟨K.1.map (e : G →* H), by simp [mem_subgroupsOfIndex_iff.mp K.2]⟩
-  invFun L := ⟨L.1.map (e.symm : H →* G), by simp [mem_subgroupsOfIndex_iff.mp L.2]⟩
+  toFun K := ⟨K.val.map (e : G →* H), by simp [mem_subgroupsOfIndex_iff.mp K.property]⟩
+  invFun L := ⟨L.val.map (e.symm : H →* G), by simp [mem_subgroupsOfIndex_iff.mp L.property]⟩
   left_inv K := by ext x; simp [Subgroup.map_map]
   right_inv L := by ext y; simp [Subgroup.map_map]
 
 /-- Definitional unfolding of `MulEquiv.subgroupsOfIndexEquiv`. -/
 theorem _root_.MulEquiv.subgroupsOfIndexEquiv_def (e : G ≃* H) (n : ℕ) :
     e.subgroupsOfIndexEquiv n =
-      { toFun := fun K ↦ ⟨K.1.map (e : G →* H), by simp [mem_subgroupsOfIndex_iff.mp K.2]⟩
-        invFun := fun L ↦ ⟨L.1.map (e.symm : H →* G), by simp [mem_subgroupsOfIndex_iff.mp L.2]⟩
+      { toFun := fun K ↦ ⟨K.val.map (e : G →* H), by simp [mem_subgroupsOfIndex_iff.mp K.property]⟩
+        invFun := fun L ↦ ⟨L.val.map (e.symm : H →* G),
+          by simp [mem_subgroupsOfIndex_iff.mp L.property]⟩
         left_inv := fun K ↦ by ext x; simp [Subgroup.map_map]
         right_inv := fun L ↦ by ext y; simp [Subgroup.map_map] } := by
   rw [MulEquiv.subgroupsOfIndexEquiv]
@@ -216,12 +220,12 @@ theorem _root_.MulEquiv.subgroupsOfIndexEquiv_def (e : G ≃* H) (n : ℕ) :
 /-- Underlying subgroup image under `MulEquiv.subgroupsOfIndexEquiv`. -/
 @[simp, grind =] theorem _root_.MulEquiv.subgroupsOfIndexEquiv_apply (e : G ≃* H) (n : ℕ)
     (K : ↥(subgroupsOfIndex G n)) :
-    (e.subgroupsOfIndexEquiv n K : Subgroup H) = K.1.map (e : G →* H) := by rfl
+    (e.subgroupsOfIndexEquiv n K : Subgroup H) = K.val.map (e : G →* H) := by rfl
 
 /-- Underlying subgroup image under `(MulEquiv.subgroupsOfIndexEquiv e n).symm`. -/
 @[simp, grind =] theorem _root_.MulEquiv.subgroupsOfIndexEquiv_symm_apply (e : G ≃* H) (n : ℕ)
     (L : ↥(subgroupsOfIndex H n)) :
-    ((e.subgroupsOfIndexEquiv n).symm L : Subgroup G) = L.1.map (e.symm : H →* G) := by rfl
+    ((e.subgroupsOfIndexEquiv n).symm L : Subgroup G) = L.val.map (e.symm : H →* G) := by rfl
 
 /-- Compatibility of `MulEquiv.subgroupsOfIndexEquiv` with inversion of group isomorphisms. -/
 theorem _root_.MulEquiv.subgroupsOfIndexEquiv_symm (e : G ≃* H) (n : ℕ) :
@@ -230,16 +234,18 @@ theorem _root_.MulEquiv.subgroupsOfIndexEquiv_symm (e : G ≃* H) (n : ℕ) :
 /-- A group isomorphism `e : G ≃* H` induces a bijection on cumulative subgroup slices up to `N`. -/
 def _root_.MulEquiv.subgroupsOfIndexLeEquiv (e : G ≃* H) (N : ℕ) :
     ↥(subgroupsOfIndexLe G N) ≃ ↥(subgroupsOfIndexLe H N) where
-  toFun K := ⟨K.1.map (e : G →* H), by simp [mem_subgroupsOfIndexLe_iff.mp K.2]⟩
-  invFun L := ⟨L.1.map (e.symm : H →* G), by simp [mem_subgroupsOfIndexLe_iff.mp L.2]⟩
+  toFun K := ⟨K.val.map (e : G →* H), by simp [mem_subgroupsOfIndexLe_iff.mp K.property]⟩
+  invFun L := ⟨L.val.map (e.symm : H →* G), by simp [mem_subgroupsOfIndexLe_iff.mp L.property]⟩
   left_inv K := by ext x; simp [Subgroup.map_map]
   right_inv L := by ext y; simp [Subgroup.map_map]
 
 /-- Definitional unfolding of `MulEquiv.subgroupsOfIndexLeEquiv`. -/
 theorem _root_.MulEquiv.subgroupsOfIndexLeEquiv_def (e : G ≃* H) (N : ℕ) :
     e.subgroupsOfIndexLeEquiv N =
-      { toFun := fun K ↦ ⟨K.1.map (e : G →* H), by simp [mem_subgroupsOfIndexLe_iff.mp K.2]⟩
-        invFun := fun L ↦ ⟨L.1.map (e.symm : H →* G), by simp [mem_subgroupsOfIndexLe_iff.mp L.2]⟩
+      { toFun := fun K ↦ ⟨K.val.map (e : G →* H),
+        by simp [mem_subgroupsOfIndexLe_iff.mp K.property]⟩
+        invFun := fun L ↦ ⟨L.val.map (e.symm : H →* G),
+          by simp [mem_subgroupsOfIndexLe_iff.mp L.property]⟩
         left_inv := fun K ↦ by ext x; simp [Subgroup.map_map]
         right_inv := fun L ↦ by ext y; simp [Subgroup.map_map] } := by
   rw [MulEquiv.subgroupsOfIndexLeEquiv]
@@ -247,12 +253,12 @@ theorem _root_.MulEquiv.subgroupsOfIndexLeEquiv_def (e : G ≃* H) (N : ℕ) :
 /-- Underlying subgroup image under `MulEquiv.subgroupsOfIndexLeEquiv`. -/
 @[simp, grind =] theorem _root_.MulEquiv.subgroupsOfIndexLeEquiv_apply (e : G ≃* H) (N : ℕ)
     (K : ↥(subgroupsOfIndexLe G N)) :
-    (e.subgroupsOfIndexLeEquiv N K : Subgroup H) = K.1.map (e : G →* H) := by rfl
+    (e.subgroupsOfIndexLeEquiv N K : Subgroup H) = K.val.map (e : G →* H) := by rfl
 
 /-- Underlying subgroup image under `(MulEquiv.subgroupsOfIndexLeEquiv e N).symm`. -/
 @[simp, grind =] theorem _root_.MulEquiv.subgroupsOfIndexLeEquiv_symm_apply (e : G ≃* H) (N : ℕ)
     (L : ↥(subgroupsOfIndexLe H N)) :
-    ((e.subgroupsOfIndexLeEquiv N).symm L : Subgroup G) = L.1.map (e.symm : H →* G) := by rfl
+    ((e.subgroupsOfIndexLeEquiv N).symm L : Subgroup G) = L.val.map (e.symm : H →* G) := by rfl
 
 /-- Compatibility of `MulEquiv.subgroupsOfIndexLeEquiv` with inversion of group isomorphisms. -/
 theorem _root_.MulEquiv.subgroupsOfIndexLeEquiv_symm (e : G ≃* H) (N : ℕ) :
@@ -261,24 +267,24 @@ theorem _root_.MulEquiv.subgroupsOfIndexLeEquiv_symm (e : G ≃* H) (N : ℕ) :
 /-- A group isomorphism `e : G ≃* H` induces a bijection on index-`n` normal subgroup slices. -/
 def _root_.MulEquiv.normalSubgroupsOfIndexEquiv (e : G ≃* H) (n : ℕ) :
     ↥(normalSubgroupsOfIndex G n) ≃ ↥(normalSubgroupsOfIndex H n) where
-  toFun K := ⟨K.1.map (e : G →* H), mem_normalSubgroupsOfIndex_iff.mpr
-    ⟨(mem_normalSubgroupsOfIndex_iff.mp K.2).1.map _ e.surjective,
-      by simp [(mem_normalSubgroupsOfIndex_iff.mp K.2).2]⟩⟩
-  invFun L := ⟨L.1.map (e.symm : H →* G), mem_normalSubgroupsOfIndex_iff.mpr
-    ⟨(mem_normalSubgroupsOfIndex_iff.mp L.2).1.map _ e.symm.surjective,
-      by simp [(mem_normalSubgroupsOfIndex_iff.mp L.2).2]⟩⟩
+  toFun K := ⟨K.val.map (e : G →* H), mem_normalSubgroupsOfIndex_iff.mpr
+    ⟨(mem_normalSubgroupsOfIndex_iff.mp K.property).1.map _ e.surjective,
+      by simp [(mem_normalSubgroupsOfIndex_iff.mp K.property).2]⟩⟩
+  invFun L := ⟨L.val.map (e.symm : H →* G), mem_normalSubgroupsOfIndex_iff.mpr
+    ⟨(mem_normalSubgroupsOfIndex_iff.mp L.property).1.map _ e.symm.surjective,
+      by simp [(mem_normalSubgroupsOfIndex_iff.mp L.property).2]⟩⟩
   left_inv K := by ext x; simp [Subgroup.map_map]
   right_inv L := by ext y; simp [Subgroup.map_map]
 
 /-- Definitional unfolding of `MulEquiv.normalSubgroupsOfIndexEquiv`. -/
 theorem _root_.MulEquiv.normalSubgroupsOfIndexEquiv_def (e : G ≃* H) (n : ℕ) :
     e.normalSubgroupsOfIndexEquiv n =
-      { toFun := fun K ↦ ⟨K.1.map (e : G →* H), mem_normalSubgroupsOfIndex_iff.mpr
-          ⟨(mem_normalSubgroupsOfIndex_iff.mp K.2).1.map _ e.surjective,
-            by simp [(mem_normalSubgroupsOfIndex_iff.mp K.2).2]⟩⟩
-        invFun := fun L ↦ ⟨L.1.map (e.symm : H →* G), mem_normalSubgroupsOfIndex_iff.mpr
-          ⟨(mem_normalSubgroupsOfIndex_iff.mp L.2).1.map _ e.symm.surjective,
-            by simp [(mem_normalSubgroupsOfIndex_iff.mp L.2).2]⟩⟩
+      { toFun := fun K ↦ ⟨K.val.map (e : G →* H), mem_normalSubgroupsOfIndex_iff.mpr
+          ⟨(mem_normalSubgroupsOfIndex_iff.mp K.property).1.map _ e.surjective,
+            by simp [(mem_normalSubgroupsOfIndex_iff.mp K.property).2]⟩⟩
+        invFun := fun L ↦ ⟨L.val.map (e.symm : H →* G), mem_normalSubgroupsOfIndex_iff.mpr
+          ⟨(mem_normalSubgroupsOfIndex_iff.mp L.property).1.map _ e.symm.surjective,
+            by simp [(mem_normalSubgroupsOfIndex_iff.mp L.property).2]⟩⟩
         left_inv := fun K ↦ by ext x; simp [Subgroup.map_map]
         right_inv := fun L ↦ by ext y; simp [Subgroup.map_map] } := by
   rw [MulEquiv.normalSubgroupsOfIndexEquiv]
@@ -286,12 +292,12 @@ theorem _root_.MulEquiv.normalSubgroupsOfIndexEquiv_def (e : G ≃* H) (n : ℕ)
 /-- Underlying subgroup image under `MulEquiv.normalSubgroupsOfIndexEquiv`. -/
 @[simp, grind =] theorem _root_.MulEquiv.normalSubgroupsOfIndexEquiv_apply (e : G ≃* H) (n : ℕ)
     (K : ↥(normalSubgroupsOfIndex G n)) :
-    (e.normalSubgroupsOfIndexEquiv n K : Subgroup H) = K.1.map (e : G →* H) := by rfl
+    (e.normalSubgroupsOfIndexEquiv n K : Subgroup H) = K.val.map (e : G →* H) := by rfl
 
 /-- Underlying subgroup image under `(MulEquiv.normalSubgroupsOfIndexEquiv e n).symm`. -/
 @[simp, grind =] theorem _root_.MulEquiv.normalSubgroupsOfIndexEquiv_symm_apply (e : G ≃* H)
     (n : ℕ) (L : ↥(normalSubgroupsOfIndex H n)) :
-    ((e.normalSubgroupsOfIndexEquiv n).symm L : Subgroup G) = L.1.map (e.symm : H →* G) := by rfl
+    ((e.normalSubgroupsOfIndexEquiv n).symm L : Subgroup G) = L.val.map (e.symm : H →* G) := by rfl
 
 /-- Compatibility of `MulEquiv.normalSubgroupsOfIndexEquiv` with inversion of group isomorphisms. -/
 theorem _root_.MulEquiv.normalSubgroupsOfIndexEquiv_symm (e : G ≃* H) (n : ℕ) :
@@ -300,24 +306,24 @@ theorem _root_.MulEquiv.normalSubgroupsOfIndexEquiv_symm (e : G ≃* H) (n : ℕ
 /-- A group isomorphism `e : G ≃* H` induces a bijection on cumulative normal subgroup slices. -/
 def _root_.MulEquiv.normalSubgroupsOfIndexLeEquiv (e : G ≃* H) (N : ℕ) :
     ↥(normalSubgroupsOfIndexLe G N) ≃ ↥(normalSubgroupsOfIndexLe H N) where
-  toFun K := ⟨K.1.map (e : G →* H), mem_normalSubgroupsOfIndexLe_iff.mpr
-    ⟨(mem_normalSubgroupsOfIndexLe_iff.mp K.2).1.map _ e.surjective,
-      by simp [(mem_normalSubgroupsOfIndexLe_iff.mp K.2).2]⟩⟩
-  invFun L := ⟨L.1.map (e.symm : H →* G), mem_normalSubgroupsOfIndexLe_iff.mpr
-    ⟨(mem_normalSubgroupsOfIndexLe_iff.mp L.2).1.map _ e.symm.surjective,
-      by simp [(mem_normalSubgroupsOfIndexLe_iff.mp L.2).2]⟩⟩
+  toFun K := ⟨K.val.map (e : G →* H), mem_normalSubgroupsOfIndexLe_iff.mpr
+    ⟨(mem_normalSubgroupsOfIndexLe_iff.mp K.property).1.map _ e.surjective,
+      by simp [(mem_normalSubgroupsOfIndexLe_iff.mp K.property).2]⟩⟩
+  invFun L := ⟨L.val.map (e.symm : H →* G), mem_normalSubgroupsOfIndexLe_iff.mpr
+    ⟨(mem_normalSubgroupsOfIndexLe_iff.mp L.property).1.map _ e.symm.surjective,
+      by simp [(mem_normalSubgroupsOfIndexLe_iff.mp L.property).2]⟩⟩
   left_inv K := by ext x; simp [Subgroup.map_map]
   right_inv L := by ext y; simp [Subgroup.map_map]
 
 /-- Definitional unfolding of `MulEquiv.normalSubgroupsOfIndexLeEquiv`. -/
 theorem _root_.MulEquiv.normalSubgroupsOfIndexLeEquiv_def (e : G ≃* H) (N : ℕ) :
     e.normalSubgroupsOfIndexLeEquiv N =
-      { toFun := fun K ↦ ⟨K.1.map (e : G →* H), mem_normalSubgroupsOfIndexLe_iff.mpr
-          ⟨(mem_normalSubgroupsOfIndexLe_iff.mp K.2).1.map _ e.surjective,
-            by simp [(mem_normalSubgroupsOfIndexLe_iff.mp K.2).2]⟩⟩
-        invFun := fun L ↦ ⟨L.1.map (e.symm : H →* G), mem_normalSubgroupsOfIndexLe_iff.mpr
-          ⟨(mem_normalSubgroupsOfIndexLe_iff.mp L.2).1.map _ e.symm.surjective,
-            by simp [(mem_normalSubgroupsOfIndexLe_iff.mp L.2).2]⟩⟩
+      { toFun := fun K ↦ ⟨K.val.map (e : G →* H), mem_normalSubgroupsOfIndexLe_iff.mpr
+          ⟨(mem_normalSubgroupsOfIndexLe_iff.mp K.property).1.map _ e.surjective,
+            by simp [(mem_normalSubgroupsOfIndexLe_iff.mp K.property).2]⟩⟩
+        invFun := fun L ↦ ⟨L.val.map (e.symm : H →* G), mem_normalSubgroupsOfIndexLe_iff.mpr
+          ⟨(mem_normalSubgroupsOfIndexLe_iff.mp L.property).1.map _ e.symm.surjective,
+            by simp [(mem_normalSubgroupsOfIndexLe_iff.mp L.property).2]⟩⟩
         left_inv := fun K ↦ by ext x; simp [Subgroup.map_map]
         right_inv := fun L ↦ by ext y; simp [Subgroup.map_map] } := by
   rw [MulEquiv.normalSubgroupsOfIndexLeEquiv]
@@ -325,12 +331,13 @@ theorem _root_.MulEquiv.normalSubgroupsOfIndexLeEquiv_def (e : G ≃* H) (N : �
 /-- Underlying subgroup image under `MulEquiv.normalSubgroupsOfIndexLeEquiv`. -/
 @[simp, grind =] theorem _root_.MulEquiv.normalSubgroupsOfIndexLeEquiv_apply (e : G ≃* H) (N : ℕ)
     (K : ↥(normalSubgroupsOfIndexLe G N)) :
-    (e.normalSubgroupsOfIndexLeEquiv N K : Subgroup H) = K.1.map (e : G →* H) := by rfl
+    (e.normalSubgroupsOfIndexLeEquiv N K : Subgroup H) = K.val.map (e : G →* H) := by rfl
 
 /-- Underlying subgroup image under `(MulEquiv.normalSubgroupsOfIndexLeEquiv e N).symm`. -/
 @[simp, grind =] theorem _root_.MulEquiv.normalSubgroupsOfIndexLeEquiv_symm_apply (e : G ≃* H)
     (N : ℕ) (L : ↥(normalSubgroupsOfIndexLe H N)) :
-    ((e.normalSubgroupsOfIndexLeEquiv N).symm L : Subgroup G) = L.1.map (e.symm : H →* G) := by rfl
+    ((e.normalSubgroupsOfIndexLeEquiv N).symm L : Subgroup G) = L.val.map (e.symm : H →* G) := by
+      rfl
 
 /-- Compatibility of `MulEquiv.normalSubgroupsOfIndexLeEquiv` with inversion of isomorphisms. -/
 theorem _root_.MulEquiv.normalSubgroupsOfIndexLeEquiv_symm (e : G ≃* H) (N : ℕ) :
@@ -423,93 +430,95 @@ variable {G Q : Type*} [Group G] [Group Q]
 `subgroupsOfIndex G n`. -/
 def comapSubgroupsOfIndexEmb (f : G →* Q) (hf : Function.Surjective f) (n : ℕ) :
     ↥(subgroupsOfIndex Q n) ↪ ↥(subgroupsOfIndex G n) where
-  toFun K := ⟨K.1.comap f, by
-    simp [Subgroup.index_comap_of_surjective K.1 hf, mem_subgroupsOfIndex_iff.mp K.2]⟩
+  toFun K := ⟨K.val.comap f, by
+    simp [Subgroup.index_comap_of_surjective K.val hf, mem_subgroupsOfIndex_iff.mp K.property]⟩
   inj' _ _ h := Subtype.ext (Subgroup.comap_injective hf (congrArg Subtype.val h))
 
 /-- Definitional unfolding of `Group.comapSubgroupsOfIndexEmb`. -/
 theorem comapSubgroupsOfIndexEmb_def (f : G →* Q) (hf : Function.Surjective f) (n : ℕ) :
     comapSubgroupsOfIndexEmb f hf n =
-      { toFun := fun K ↦ ⟨K.1.comap f, by
-          simp [Subgroup.index_comap_of_surjective K.1 hf, mem_subgroupsOfIndex_iff.mp K.2]⟩
+      { toFun := fun K ↦ ⟨K.val.comap f, by
+          simp [Subgroup.index_comap_of_surjective K.val hf,
+            mem_subgroupsOfIndex_iff.mp K.property]⟩
         inj' := fun _ _ h ↦ Subtype.ext (Subgroup.comap_injective hf (congrArg Subtype.val h)) } :=
   by rw [comapSubgroupsOfIndexEmb]
 
 /-- Underlying subgroup image under `Group.comapSubgroupsOfIndexEmb`. -/
 @[simp, grind =] theorem coe_comapSubgroupsOfIndexEmb_apply (f : G →* Q)
     (hf : Function.Surjective f) (n : ℕ) (K : ↥(subgroupsOfIndex Q n)) :
-    (comapSubgroupsOfIndexEmb f hf n K : Subgroup G) = K.1.comap f := by rfl
+    (comapSubgroupsOfIndexEmb f hf n K : Subgroup G) = K.val.comap f := by rfl
 
 /-- Pullback along a surjective `f : G →* Q` embeds `subgroupsOfIndexLe Q N` into
 `subgroupsOfIndexLe G N`. -/
 def comapSubgroupsOfIndexLeEmb (f : G →* Q) (hf : Function.Surjective f) (N : ℕ) :
     ↥(subgroupsOfIndexLe Q N) ↪ ↥(subgroupsOfIndexLe G N) where
-  toFun K := ⟨K.1.comap f, by
-    simp [Subgroup.index_comap_of_surjective K.1 hf, mem_subgroupsOfIndexLe_iff.mp K.2]⟩
+  toFun K := ⟨K.val.comap f, by
+    simp [Subgroup.index_comap_of_surjective K.val hf, mem_subgroupsOfIndexLe_iff.mp K.property]⟩
   inj' _ _ h := Subtype.ext (Subgroup.comap_injective hf (congrArg Subtype.val h))
 
 /-- Definitional unfolding of `Group.comapSubgroupsOfIndexLeEmb`. -/
 theorem comapSubgroupsOfIndexLeEmb_def (f : G →* Q) (hf : Function.Surjective f) (N : ℕ) :
     comapSubgroupsOfIndexLeEmb f hf N =
-      { toFun := fun K ↦ ⟨K.1.comap f, by
-          simp [Subgroup.index_comap_of_surjective K.1 hf, mem_subgroupsOfIndexLe_iff.mp K.2]⟩
+      { toFun := fun K ↦ ⟨K.val.comap f, by
+          simp [Subgroup.index_comap_of_surjective K.val hf,
+            mem_subgroupsOfIndexLe_iff.mp K.property]⟩
         inj' := fun _ _ h ↦ Subtype.ext (Subgroup.comap_injective hf (congrArg Subtype.val h)) } :=
   by rw [comapSubgroupsOfIndexLeEmb]
 
 /-- Underlying subgroup image under `Group.comapSubgroupsOfIndexLeEmb`. -/
 @[simp, grind =] theorem coe_comapSubgroupsOfIndexLeEmb_apply (f : G →* Q)
     (hf : Function.Surjective f) (N : ℕ) (K : ↥(subgroupsOfIndexLe Q N)) :
-    (comapSubgroupsOfIndexLeEmb f hf N K : Subgroup G) = K.1.comap f := by rfl
+    (comapSubgroupsOfIndexLeEmb f hf N K : Subgroup G) = K.val.comap f := by rfl
 
 /-- Pullback along a surjective `f : G →* Q` embeds `normalSubgroupsOfIndex Q n` into
 `normalSubgroupsOfIndex G n`. -/
 def comapNormalSubgroupsOfIndexEmb (f : G →* Q) (hf : Function.Surjective f) (n : ℕ) :
     ↥(normalSubgroupsOfIndex Q n) ↪ ↥(normalSubgroupsOfIndex G n) where
-  toFun K := ⟨K.1.comap f, mem_normalSubgroupsOfIndex_iff.mpr
-    ⟨(mem_normalSubgroupsOfIndex_iff.mp K.2).1.comap f,
-      by simpa [Subgroup.index_comap_of_surjective K.1 hf] using
-        (mem_normalSubgroupsOfIndex_iff.mp K.2).2⟩⟩
+  toFun K := ⟨K.val.comap f, mem_normalSubgroupsOfIndex_iff.mpr
+    ⟨(mem_normalSubgroupsOfIndex_iff.mp K.property).1.comap f,
+      by simpa [Subgroup.index_comap_of_surjective K.val hf] using
+        (mem_normalSubgroupsOfIndex_iff.mp K.property).2⟩⟩
   inj' _ _ h := Subtype.ext (Subgroup.comap_injective hf (congrArg Subtype.val h))
 
 /-- Definitional unfolding of `Group.comapNormalSubgroupsOfIndexEmb`. -/
 theorem comapNormalSubgroupsOfIndexEmb_def (f : G →* Q) (hf : Function.Surjective f) (n : ℕ) :
     comapNormalSubgroupsOfIndexEmb f hf n =
-      { toFun := fun K ↦ ⟨K.1.comap f, mem_normalSubgroupsOfIndex_iff.mpr
-          ⟨(mem_normalSubgroupsOfIndex_iff.mp K.2).1.comap f,
-            by simpa [Subgroup.index_comap_of_surjective K.1 hf] using
-              (mem_normalSubgroupsOfIndex_iff.mp K.2).2⟩⟩
+      { toFun := fun K ↦ ⟨K.val.comap f, mem_normalSubgroupsOfIndex_iff.mpr
+          ⟨(mem_normalSubgroupsOfIndex_iff.mp K.property).1.comap f,
+            by simpa [Subgroup.index_comap_of_surjective K.val hf] using
+              (mem_normalSubgroupsOfIndex_iff.mp K.property).2⟩⟩
         inj' := fun _ _ h ↦ Subtype.ext (Subgroup.comap_injective hf (congrArg Subtype.val h)) } :=
   by rw [comapNormalSubgroupsOfIndexEmb]
 
 /-- Underlying subgroup image under `Group.comapNormalSubgroupsOfIndexEmb`. -/
 @[simp, grind =] theorem coe_comapNormalSubgroupsOfIndexEmb_apply (f : G →* Q)
     (hf : Function.Surjective f) (n : ℕ) (K : ↥(normalSubgroupsOfIndex Q n)) :
-    (comapNormalSubgroupsOfIndexEmb f hf n K : Subgroup G) = K.1.comap f := by rfl
+    (comapNormalSubgroupsOfIndexEmb f hf n K : Subgroup G) = K.val.comap f := by rfl
 
 /-- Pullback along a surjective `f : G →* Q` embeds `normalSubgroupsOfIndexLe Q N` into
 `normalSubgroupsOfIndexLe G N`. -/
 def comapNormalSubgroupsOfIndexLeEmb (f : G →* Q) (hf : Function.Surjective f) (N : ℕ) :
     ↥(normalSubgroupsOfIndexLe Q N) ↪ ↥(normalSubgroupsOfIndexLe G N) where
-  toFun K := ⟨K.1.comap f, mem_normalSubgroupsOfIndexLe_iff.mpr
-    ⟨(mem_normalSubgroupsOfIndexLe_iff.mp K.2).1.comap f,
-      by simpa [Subgroup.index_comap_of_surjective K.1 hf] using
-        (mem_normalSubgroupsOfIndexLe_iff.mp K.2).2⟩⟩
+  toFun K := ⟨K.val.comap f, mem_normalSubgroupsOfIndexLe_iff.mpr
+    ⟨(mem_normalSubgroupsOfIndexLe_iff.mp K.property).1.comap f,
+      by simpa [Subgroup.index_comap_of_surjective K.val hf] using
+        (mem_normalSubgroupsOfIndexLe_iff.mp K.property).2⟩⟩
   inj' _ _ h := Subtype.ext (Subgroup.comap_injective hf (congrArg Subtype.val h))
 
 /-- Definitional unfolding of `Group.comapNormalSubgroupsOfIndexLeEmb`. -/
 theorem comapNormalSubgroupsOfIndexLeEmb_def (f : G →* Q) (hf : Function.Surjective f) (N : ℕ) :
     comapNormalSubgroupsOfIndexLeEmb f hf N =
-      { toFun := fun K ↦ ⟨K.1.comap f, mem_normalSubgroupsOfIndexLe_iff.mpr
-          ⟨(mem_normalSubgroupsOfIndexLe_iff.mp K.2).1.comap f,
-            by simpa [Subgroup.index_comap_of_surjective K.1 hf] using
-              (mem_normalSubgroupsOfIndexLe_iff.mp K.2).2⟩⟩
+      { toFun := fun K ↦ ⟨K.val.comap f, mem_normalSubgroupsOfIndexLe_iff.mpr
+          ⟨(mem_normalSubgroupsOfIndexLe_iff.mp K.property).1.comap f,
+            by simpa [Subgroup.index_comap_of_surjective K.val hf] using
+              (mem_normalSubgroupsOfIndexLe_iff.mp K.property).2⟩⟩
         inj' := fun _ _ h ↦ Subtype.ext (Subgroup.comap_injective hf (congrArg Subtype.val h)) } :=
   by rw [comapNormalSubgroupsOfIndexLeEmb]
 
 /-- Underlying subgroup image under `Group.comapNormalSubgroupsOfIndexLeEmb`. -/
 @[simp, grind =] theorem coe_comapNormalSubgroupsOfIndexLeEmb_apply (f : G →* Q)
     (hf : Function.Surjective f) (N : ℕ) (K : ↥(normalSubgroupsOfIndexLe Q N)) :
-    (comapNormalSubgroupsOfIndexLeEmb f hf N K : Subgroup G) = K.1.comap f := by rfl
+    (comapNormalSubgroupsOfIndexLeEmb f hf N K : Subgroup G) = K.val.comap f := by rfl
 
 variable [HasFiniteSubgroupGrowth G]
 
@@ -566,15 +575,15 @@ variable {G : Type*} [Group G]
 `subgroupsOfIndex G (H.index * n)`. -/
 def mapSubtypeSubgroupsOfIndexEmb (H : Subgroup G) (n : ℕ) :
     ↥(subgroupsOfIndex H n) ↪ ↥(subgroupsOfIndex G (H.index * n)) where
-  toFun L := ⟨L.1.map H.subtype, by
-    simp [Subgroup.index_map_subtype, mem_subgroupsOfIndex_iff.mp L.2, mul_comm]⟩
+  toFun L := ⟨L.val.map H.subtype, by
+    simp [Subgroup.index_map_subtype, mem_subgroupsOfIndex_iff.mp L.property, mul_comm]⟩
   inj' _ _ h := Subtype.ext (Subgroup.map_injective H.subtype_injective (congrArg Subtype.val h))
 
 /-- Definitional unfolding of `Group.mapSubtypeSubgroupsOfIndexEmb`. -/
 theorem mapSubtypeSubgroupsOfIndexEmb_def (H : Subgroup G) (n : ℕ) :
     mapSubtypeSubgroupsOfIndexEmb H n =
-      { toFun := fun L ↦ ⟨L.1.map H.subtype, by
-          simp [Subgroup.index_map_subtype, mem_subgroupsOfIndex_iff.mp L.2, mul_comm]⟩
+      { toFun := fun L ↦ ⟨L.val.map H.subtype, by
+          simp [Subgroup.index_map_subtype, mem_subgroupsOfIndex_iff.mp L.property, mul_comm]⟩
         inj' := fun _ _ h ↦
           Subtype.ext (Subgroup.map_injective H.subtype_injective (congrArg Subtype.val h)) } := by
   rw [mapSubtypeSubgroupsOfIndexEmb]
@@ -582,27 +591,27 @@ theorem mapSubtypeSubgroupsOfIndexEmb_def (H : Subgroup G) (n : ℕ) :
 /-- Underlying subgroup image under `Group.mapSubtypeSubgroupsOfIndexEmb`. -/
 @[simp, grind =] theorem coe_mapSubtypeSubgroupsOfIndexEmb_apply (H : Subgroup G) (n : ℕ)
     (L : ↥(subgroupsOfIndex H n)) :
-    (mapSubtypeSubgroupsOfIndexEmb H n L : Subgroup G) = L.1.map H.subtype := by rfl
+    (mapSubtypeSubgroupsOfIndexEmb H n L : Subgroup G) = L.val.map H.subtype := by rfl
 
 /-- For a finite-index subgroup `H ≤ G`, subgroup inclusion along `H.subtype` embeds
 `subgroupsOfIndexLe H N` into `subgroupsOfIndexLe G (H.index * N)`. -/
 def mapSubtypeSubgroupsOfIndexLeEmb (H : Subgroup G) [H.FiniteIndex] (N : ℕ) :
     ↥(subgroupsOfIndexLe H N) ↪ ↥(subgroupsOfIndexLe G (H.index * N)) where
-  toFun L := ⟨L.1.map H.subtype, by
+  toFun L := ⟨L.val.map H.subtype, by
     have hpos : 1 ≤ H.index := Nat.one_le_iff_ne_zero.mpr Subgroup.index_ne_zero
     rw [mem_subgroupsOfIndexLe_iff, Subgroup.index_map_subtype, mul_comm]
-    exact ⟨Nat.mul_le_mul hpos (mem_subgroupsOfIndexLe_iff.mp L.2).1,
-      Nat.mul_le_mul_left H.index (mem_subgroupsOfIndexLe_iff.mp L.2).2⟩⟩
+    exact ⟨Nat.mul_le_mul hpos (mem_subgroupsOfIndexLe_iff.mp L.property).1,
+      Nat.mul_le_mul_left H.index (mem_subgroupsOfIndexLe_iff.mp L.property).2⟩⟩
   inj' _ _ h := Subtype.ext (Subgroup.map_injective H.subtype_injective (congrArg Subtype.val h))
 
 /-- Definitional unfolding of `Group.mapSubtypeSubgroupsOfIndexLeEmb`. -/
 theorem mapSubtypeSubgroupsOfIndexLeEmb_def (H : Subgroup G) [H.FiniteIndex] (N : ℕ) :
     mapSubtypeSubgroupsOfIndexLeEmb H N =
-      { toFun := fun L ↦ ⟨L.1.map H.subtype, by
+      { toFun := fun L ↦ ⟨L.val.map H.subtype, by
           have hpos : 1 ≤ H.index := Nat.one_le_iff_ne_zero.mpr Subgroup.index_ne_zero
           rw [mem_subgroupsOfIndexLe_iff, Subgroup.index_map_subtype, mul_comm]
-          exact ⟨Nat.mul_le_mul hpos (mem_subgroupsOfIndexLe_iff.mp L.2).1,
-            Nat.mul_le_mul_left H.index (mem_subgroupsOfIndexLe_iff.mp L.2).2⟩⟩
+          exact ⟨Nat.mul_le_mul hpos (mem_subgroupsOfIndexLe_iff.mp L.property).1,
+            Nat.mul_le_mul_left H.index (mem_subgroupsOfIndexLe_iff.mp L.property).2⟩⟩
         inj' := fun _ _ h ↦
           Subtype.ext (Subgroup.map_injective H.subtype_injective (congrArg Subtype.val h)) } := by
   rw [mapSubtypeSubgroupsOfIndexLeEmb]
@@ -610,7 +619,7 @@ theorem mapSubtypeSubgroupsOfIndexLeEmb_def (H : Subgroup G) [H.FiniteIndex] (N 
 /-- Underlying subgroup image under `Group.mapSubtypeSubgroupsOfIndexLeEmb`. -/
 @[simp, grind =] theorem coe_mapSubtypeSubgroupsOfIndexLeEmb_apply (H : Subgroup G) [H.FiniteIndex]
     (N : ℕ) (L : ↥(subgroupsOfIndexLe H N)) :
-    (mapSubtypeSubgroupsOfIndexLeEmb H N L : Subgroup G) = L.1.map H.subtype := by rfl
+    (mapSubtypeSubgroupsOfIndexLeEmb H N L : Subgroup G) = L.val.map H.subtype := by rfl
 
 /-- Intersecting any `K ∈ subgroupsOfIndexLe G N` with `H : Subgroup G` gives a finite-index
 subgroup `K.subgroupOf H ∈ subgroupsOfIndexLe H N`. -/
@@ -627,17 +636,18 @@ theorem subgroupOf_mem_subgroupsOfIndexLe {N : ℕ} {K : Subgroup G}
 /-- Restriction `K ↦ K ∩ H` from `subgroupsOfIndexLe G N` to `subgroupsOfIndexLe H N`. -/
 @[expose] def restrictSubgroupOfIndexLe (H : Subgroup G) {N : ℕ}
     (K : ↥(subgroupsOfIndexLe G N)) : ↥(subgroupsOfIndexLe H N) :=
-  ⟨K.1.subgroupOf H, subgroupOf_mem_subgroupsOfIndexLe K.2 H⟩
+  ⟨K.val.subgroupOf H, subgroupOf_mem_subgroupsOfIndexLe K.property H⟩
 
 /-- Definitional unfolding of `Group.restrictSubgroupOfIndexLe`. -/
 theorem restrictSubgroupOfIndexLe_def (H : Subgroup G) {N : ℕ} (K : ↥(subgroupsOfIndexLe G N)) :
-    restrictSubgroupOfIndexLe H K = ⟨K.1.subgroupOf H, subgroupOf_mem_subgroupsOfIndexLe K.2 H⟩ :=
+    restrictSubgroupOfIndexLe H K =
+      ⟨K.val.subgroupOf H, subgroupOf_mem_subgroupsOfIndexLe K.property H⟩ :=
   rfl
 
 /-- Underlying subgroup of `Group.restrictSubgroupOfIndexLe H K` is `K.1.subgroupOf H`. -/
 @[simp, grind =] theorem coe_restrictSubgroupOfIndexLe (H : Subgroup G) {N : ℕ}
     (K : ↥(subgroupsOfIndexLe G N)) :
-    (restrictSubgroupOfIndexLe H K : Subgroup H) = K.1.subgroupOf H := rfl
+    (restrictSubgroupOfIndexLe H K : Subgroup H) = K.val.subgroupOf H := rfl
 
 /-- Given a left-coset transversal `t : G ⧸ H → G` (`∀ q, (t q : G ⧸ H) = q`) and `K : Subgroup G`,
 the partial left-coset lift `G ⧸ H → Option (↥H ⧸ K.subgroupOf H)` sending `q` to `none` when
@@ -724,14 +734,14 @@ theorem mul_mem_iff_partialCosetLift_eq_some (H : Subgroup G) (t : G ⧸ H → G
 `Σ L : ↥(subgroupsOfIndexLe H N), (G ⧸ H → Option (↥H ⧸ L.1))`. -/
 @[expose] noncomputable def finiteIndexSubgroupLiftCode (H : Subgroup G) (t : G ⧸ H → G)
     (ht : ∀ q : G ⧸ H, (t q : G ⧸ H) = q) (N : ℕ) (K : ↥(subgroupsOfIndexLe G N)) :
-    Σ L : ↥(subgroupsOfIndexLe H N), (G ⧸ H → Option (↥H ⧸ L.1)) :=
-  ⟨restrictSubgroupOfIndexLe H K, partialCosetLift H t ht K.1⟩
+    Σ L : ↥(subgroupsOfIndexLe H N), (G ⧸ H → Option (↥H ⧸ L.val)) :=
+  ⟨restrictSubgroupOfIndexLe H K, partialCosetLift H t ht K.val⟩
 
 /-- Definitional unfolding of `Group.finiteIndexSubgroupLiftCode`. -/
 theorem finiteIndexSubgroupLiftCode_def (H : Subgroup G) (t : G ⧸ H → G)
     (ht : ∀ q : G ⧸ H, (t q : G ⧸ H) = q) (N : ℕ) (K : ↥(subgroupsOfIndexLe G N)) :
     finiteIndexSubgroupLiftCode H t ht N K =
-      ⟨restrictSubgroupOfIndexLe H K, partialCosetLift H t ht K.1⟩ := rfl
+      ⟨restrictSubgroupOfIndexLe H K, partialCosetLift H t ht K.val⟩ := rfl
 
 /-- First projection of `Group.finiteIndexSubgroupLiftCode` is `restrictSubgroupOfIndexLe H K`. -/
 @[simp, grind =] theorem finiteIndexSubgroupLiftCode_fst (H : Subgroup G) (t : G ⧸ H → G)
@@ -741,7 +751,7 @@ theorem finiteIndexSubgroupLiftCode_def (H : Subgroup G) (t : G ⧸ H → G)
 /-- Second projection of `Group.finiteIndexSubgroupLiftCode` is `partialCosetLift H t ht K.1`. -/
 @[simp, grind =] theorem finiteIndexSubgroupLiftCode_snd (H : Subgroup G) (t : G ⧸ H → G)
     (ht : ∀ q : G ⧸ H, (t q : G ⧸ H) = q) (N : ℕ) (K : ↥(subgroupsOfIndexLe G N)) :
-    (finiteIndexSubgroupLiftCode H t ht N K).2 = partialCosetLift H t ht K.1 := rfl
+    (finiteIndexSubgroupLiftCode H t ht N K).2 = partialCosetLift H t ht K.val := rfl
 
 /-- The dependent coset-lift encoding `finiteIndexSubgroupLiftCode H t ht N` is injective. -/
 theorem injective_finiteIndexSubgroupLiftCode (H : Subgroup G) (t : G ⧸ H → G)
@@ -751,23 +761,23 @@ theorem injective_finiteIndexSubgroupLiftCode (H : Subgroup G) (t : G ⧸ H → 
   let q : G ⧸ H := g
   let h₀ : ↥H := ⟨(t q)⁻¹ * g, QuotientGroup.eq.mp (ht q)⟩
   have hg : t q * (h₀ : G) = g := mul_inv_cancel_left (t q) g
-  rw [← hg, mul_mem_iff_partialCosetLift_eq_some H t ht K₁.1 q h₀,
-    mul_mem_iff_partialCosetLift_eq_some H t ht K₂.1 q h₀]
+  rw [← hg, mul_mem_iff_partialCosetLift_eq_some H t ht K₁.val q h₀,
+    mul_mem_iff_partialCosetLift_eq_some H t ht K₂.val q h₀]
   exact Eq.to_iff (congrArg
-    (fun p : Σ L : ↥(subgroupsOfIndexLe H N), (G ⧸ H → Option (↥H ⧸ L.1)) ↦
-      p.2 q = some ((h₀ : ↥H) : ↥H ⧸ p.1.1)) hEq)
+    (fun p : Σ L : ↥(subgroupsOfIndexLe H N), (G ⧸ H → Option (↥H ⧸ L.val)) ↦
+      p.2 q = some ((h₀ : ↥H) : ↥H ⧸ p.1.val)) hEq)
 end UnconditionalTransfer
 
 section SubgroupBounds
 private noncomputable def quotientSubgroupLeEmb {H : Type*} [Group H] {N : ℕ}
-    (L : ↥(subgroupsOfIndexLe H N)) : H ⧸ L.1 → Fin N :=
-  have : L.1.FiniteIndex := finiteIndex_of_mem_subgroupsOfIndexLe L.2
-  Fin.castLE (mem_subgroupsOfIndexLe_iff.mp L.2).2 ∘ Finite.equivFinOfCardEq rfl
+    (L : ↥(subgroupsOfIndexLe H N)) : H ⧸ L.val → Fin N :=
+  have : L.val.FiniteIndex := finiteIndex_of_mem_subgroupsOfIndexLe L.property
+  Fin.castLE (mem_subgroupsOfIndexLe_iff.mp L.property).2 ∘ Finite.equivFinOfCardEq rfl
 
 private lemma injective_quotientSubgroupLeEmb {H : Type*} [Group H] {N : ℕ}
     (L : ↥(subgroupsOfIndexLe H N)) : Function.Injective (quotientSubgroupLeEmb L) :=
-  have : L.1.FiniteIndex := finiteIndex_of_mem_subgroupsOfIndexLe L.2
-  (Fin.castLE_injective (mem_subgroupsOfIndexLe_iff.mp L.2).2).comp
+  have : L.val.FiniteIndex := finiteIndex_of_mem_subgroupsOfIndexLe L.property
+  (Fin.castLE_injective (mem_subgroupsOfIndexLe_iff.mp L.property).2).comp
     (Finite.equivFinOfCardEq rfl).injective
 
 variable {G : Type*} [Group G] (H : Subgroup G) [H.FiniteIndex]
@@ -778,7 +788,7 @@ private lemma exists_injective_subgroupsOfIndexLe_cosetCode (N : ℕ) :
       Function.Injective Φ := by
   obtain ⟨e⟩ : Nonempty (Fin H.index ≃ G ⧸ H) := ⟨(Finite.equivFinOfCardEq rfl).symm⟩
   choose t ht using QuotientGroup.mk_surjective (s := H)
-  let flatten : (Σ L : ↥(subgroupsOfIndexLe H N), (G ⧸ H → Option (↥H ⧸ L.1))) →
+  let flatten : (Σ L : ↥(subgroupsOfIndexLe H N), (G ⧸ H → Option (↥H ⧸ L.val))) →
       ↥(subgroupsOfIndexLe H N) × (Fin H.index → Option (Fin N)) :=
     fun p ↦ (p.1, fun i ↦ (p.2 (e i)).map (quotientSubgroupLeEmb p.1))
   have hflat : Function.Injective flatten := by
@@ -852,7 +862,7 @@ theorem eq_zmultiples_of_index_eq {H : AddSubgroup ℤ} {n : ℕ} (h : H.index =
   have hEq : H = AddSubgroup.zmultiples (g : ℤ) :=
     le_antisymm (fun x hx ↦ let ⟨k, hk⟩ := hg ⟨x, hx⟩
       AddSubgroup.mem_zmultiples_iff.mpr ⟨k, congrArg Subtype.val hk⟩)
-      (AddSubgroup.zmultiples_le.mpr g.2)
+      (AddSubgroup.zmultiples_le.mpr g.property)
   have hAbs : AddSubgroup.zmultiples (g : ℤ) = AddSubgroup.zmultiples ((g : ℤ).natAbs : ℤ) := by
     rcases Int.natAbs_eq (g : ℤ) with hpos | hneg
     · rw [← hpos]

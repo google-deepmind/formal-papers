@@ -42,6 +42,11 @@ extends Dedekind's modular reduction criterion to non-monic integral polynomials
   `Polynomial.Gal.alternatingGroup_le_range_galActionHom_of_monic_of_prime_dvd_lcm`,
   `Polynomial.Gal.surjective_galActionHom_of_not_dvd_discr_of_prime_dvd_lcm_of_irreducible_map`:
   non-monic and monic Dedekind-Jordan criteria over `ℚ`, with non-monic quintic witnesses.
+
+## References
+
+* John Cullinan, *On the Irreducibility of the Krawtchouck Polynomials*, arXiv:2212.07539 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -332,7 +337,7 @@ noncomputable def rootSetMonicizeEquiv {F : Type*} [Field F] (f : F[X])
     rw [mem_rootSet]; refine ⟨(monic_monicize f).ne_zero, ?_⟩
     have hcomp := congrArg (aeval (r : E)) (monicize_comp_C_mul_X hf)
     rw [aeval_comp, map_mul, aeval_C, aeval_X, map_mul, aeval_C, map_pow,
-      (mem_rootSet.mp r.2).2, mul_zero] at hcomp
+      (mem_rootSet.mp r.property).2, mul_zero] at hcomp
     exact hcomp⟩
   invFun s := ⟨(algebraMap F E f.leadingCoeff)⁻¹ * s, by
     have hf0 : f ≠ 0 := fun h ↦ by simp [h] at hf
@@ -340,7 +345,8 @@ noncomputable def rootSetMonicizeEquiv {F : Type*} [Field F] (f : F[X])
     rw [mem_rootSet]; refine ⟨hf0, ?_⟩
     have hcomp := congrArg (aeval ((algebraMap F E f.leadingCoeff)⁻¹ * s))
       (monicize_comp_C_mul_X hf)
-    rw [aeval_comp, map_mul, aeval_C, aeval_X, mul_inv_cancel_left₀ hlc, (mem_rootSet.mp s.2).2,
+    rw [aeval_comp, map_mul, aeval_C, aeval_X, mul_inv_cancel_left₀ hlc,
+        (mem_rootSet.mp s.property).2,
       map_mul, aeval_C, map_pow, eq_comm, mul_eq_zero] at hcomp
     exact hcomp.resolve_left (pow_ne_zero _ hlc)⟩
   left_inv r := Subtype.ext (inv_mul_cancel_left₀ (algebraMap_leadingCoeff_ne_zero hf E) (r : E))

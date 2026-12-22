@@ -30,6 +30,11 @@ stopping localization, and iterated Doob `L²` maximal Grönwall bounds.
 
 * `ProbabilityTheory.isMultiBrownianDelaySDESolution_stopped_indist_of_eqOn`
 * `ProbabilityTheory.isMultiBrownianDelaySDESolution_indist_of_lipschitz`
+
+## References
+
+* Guangqiang Lan, Qi Liu, *Mean square exponential stability of numerical methods for stochastic
+  differential delay equations*, arXiv:2306.12116 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -52,37 +57,19 @@ private lemma brownianIntegrable_of_isStronglyPredictable_bdd {Ω : Type*} {mΩ 
     (hφ : IsStronglyPredictable ℱ φ) (M : ℝ) (hbd : ∀ s ω, ‖φ s ω‖ ≤ M) :
     BrownianIntegrable ℱ P φ := by
   refine ⟨hφ, fun T ↦ ?_⟩
-  rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
   exact MemLp.of_bound (hφ.mono ℱ.predictable_le_prod).aestronglyMeasurable M
     (.of_forall fun p ↦ hbd p.1 p.2)
 
 private lemma norm_le_of_le_hittingAfter_ball {E Ω : Type*} [NormedAddCommGroup E]
     {X : ℝ≥0 → Ω → E} {ω : Ω} (hc : Continuous (fun t ↦ X t ω)) {r : ℝ}
     (h0 : ‖X 0 ω‖ ≤ r) {s : ℝ≥0}
-    (hs : (s : WithTop ℝ≥0) ≤ hittingAfter X (Metric.ball 0 r)ᶜ 0 ω) :
+    (hs : (s : WithTop ℝ≥0) ≤ Function.hittingAfter (X · ω) (Metric.ball 0 r)ᶜ 0) :
     ‖X s ω‖ ≤ r := by
-  rcases eq_or_lt_of_le (zero_le : (0 : ℝ≥0) ≤ s) with rfl | hs0
-  · exact h0
-  · let u (n : ℕ) : ℝ≥0 := ((n : ℝ≥0) / ((n : ℝ≥0) + 1)) * s
-    have hu_lt (n : ℕ) : u n < s := by
-      have hf : (n : ℝ≥0) / ((n : ℝ≥0) + 1) < 1 := by
-        rw [div_lt_one (by positivity)]; exact lt_add_one (n : ℝ≥0)
-      simpa only [u, one_mul] using mul_lt_mul_of_pos_right hf hs0
-    have hmem (n : ℕ) : ‖X (u n) ω‖ < r := by
-      have hlt : (u n : WithTop ℝ≥0) < hittingAfter X (Metric.ball 0 r)ᶜ 0 ω :=
-        (WithTop.coe_lt_coe.mpr (hu_lt n)).trans_le hs
-      have hnot : X (u n) ω ∉ (Metric.ball 0 r)ᶜ := fun hm ↦
-        not_le_of_gt hlt (hittingAfter_le_of_mem zero_le hm)
-      simpa only [Set.mem_compl_iff, not_not, Metric.mem_ball, dist_zero_right] using hnot
-    have hu_tend : Tendsto u atTop (𝓝 s) := by
-      have h1 : Tendsto (fun n : ℕ ↦ (n : ℝ) / ((n : ℝ) + 1)) atTop (𝓝 1) := by
-        simpa using tendsto_natCast_div_add_atTop (1 : ℝ)
-      have h2 : Tendsto (fun n : ℕ ↦ (n : ℝ≥0) / ((n : ℝ≥0) + 1)) atTop (𝓝 1) := by
-        rw [← NNReal.tendsto_coe]
-        simpa only [NNReal.coe_div, NNReal.coe_add, NNReal.coe_natCast, NNReal.coe_one] using h1
-      simpa only [one_mul] using h2.mul_const s
-    exact le_of_tendsto (hc.norm.continuousAt.tendsto.comp hu_tend)
-      (.of_forall fun n ↦ (hmem n).le)
+  have hset : (Metric.ball (0 : E) r)ᶜ = norm ⁻¹' Set.Ici r := by
+    ext x; simp [Metric.mem_ball, dist_zero_right]
+  rw [hset, ← Function.hittingAfter_comp] at hs
+  exact hc.norm.le_of_le_hittingAfter_Ici (X := fun t ω ↦ ‖X t ω‖) zero_le h0 hs
 
 private lemma gated_delay_coeff_brownianIntegrable {d Ω : Type*} [Fintype d]
     {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsFiniteMeasure P] {ℱ : Filtration ℝ≥0 mΩ}
@@ -158,7 +145,7 @@ private lemma stoppedProcess_delaySDESol_eq_gated {d κ Ω : Type*} [Fintype κ]
           else 0) s ω := by
   have := hB.isProbabilityMeasure
   let 𝒢 := ℱ.ambientNullAugmentation P
-  have hle : ℱ ≤ 𝒢 := ℱ.le_ambientNullAugmentation P
+  have hle : ℱ ≤ 𝒢 := (Filtration.ambientNullAugmentation P).le_closure ℱ
   let hB' : IsFilteredIndepPreBrownian 𝒢 B P := hB.ambientNullAugmentation
   let σW_j : κ → ℝ≥0 → Ω → ℝ := fun k s ω ↦
     (σW (predictableLeftSample W s ω) (delayPredictableSample τf ξ W s ω) k).ofLp j
@@ -409,7 +396,7 @@ theorem isMultiBrownianDelaySDESolution_stopped_indist_of_eqOn
   classical
   have := hB.isProbabilityMeasure
   let 𝒢 := ℱ.ambientNullAugmentation P
-  have hle : ℱ ≤ 𝒢 := ℱ.le_ambientNullAugmentation P
+  have hle : ℱ ≤ 𝒢 := (Filtration.ambientNullAugmentation P).le_closure ℱ
   have hB' : IsFilteredIndepPreBrownian 𝒢 B P := hB.ambientNullAugmentation
   obtain ⟨X', hX'_ad, hX'_cont, hX'_ind⟩ :=
     exists_continuous_adapted_ambientNullAugmentation hX.adapted hX.ae_continuous
@@ -420,10 +407,10 @@ theorem isMultiBrownianDelaySDESolution_stopped_indist_of_eqOn
   have hξ0_sm : StronglyMeasurable[𝒢 0] (fun ω ↦ ξ ω (clampDelayTime τ 0)) :=
     ((ContinuousMap.measurable_eval (clampDelayTime τ 0)).comp
       hξ_meas'.measurable).stronglyMeasurable
-  let τX (R : ℕ) : Ω → WithTop ℝ≥0 :=
-    hittingAfter X' (Metric.ball (0 : EuclideanSpace ℝ d) ((R : ℝ) + 1))ᶜ 0
-  let τY (R : ℕ) : Ω → WithTop ℝ≥0 :=
-    hittingAfter Y' (Metric.ball (0 : EuclideanSpace ℝ d) ((R : ℝ) + 1))ᶜ 0
+  let τX (R : ℕ) : Ω → WithTop ℝ≥0 := fun ω ↦
+    Function.hittingAfter (X' · ω) (Metric.ball (0 : EuclideanSpace ℝ d) ((R : ℝ) + 1))ᶜ 0
+  let τY (R : ℕ) : Ω → WithTop ℝ≥0 := fun ω ↦
+    Function.hittingAfter (Y' · ω) (Metric.ball (0 : EuclideanSpace ℝ d) ((R : ℝ) + 1))ᶜ 0
   have hτX (R : ℕ) : IsStoppingTime 𝒢 (τX R) :=
     hX'_ad.isStoppingTime_hittingAfter_compl_of_isOpen hX'_cont Metric.isOpen_ball 0
   have hτY (R : ℕ) : IsStoppingTime 𝒢 (τY R) :=
@@ -692,7 +679,7 @@ theorem isMultiBrownianDelaySDESolution_stopped_indist_of_eqOn
   have hωA : ω ∈ A R := ⟨by linarith [show (R₀ : ℝ) ≤ (R : ℝ) from Nat.cast_le.mpr hR.1],
     (hX'ω 0).trans hX0, (hY'ω 0).trans hY0⟩
   have hmin_eq : min (t : WithTop ℝ≥0) (τR R ω) = min (t : WithTop ℝ≥0) (τstop ω) := by
-    simp only [τR, ite_eq_left hωA, σR]
+    simp only [τR, ite_eq_left hωA, σR, τX, τY]
     rcases le_total (τstop ω) (t : WithTop ℝ≥0) with hst | hts
     · rw [min_eq_right (inf_le_left.trans hst),
         min_eq_right hst, min_eq_left (hst.trans_lt (lt_min hR.2.1 hR.2.2) |>.le)]

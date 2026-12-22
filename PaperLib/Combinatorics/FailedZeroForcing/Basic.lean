@@ -396,7 +396,7 @@ lemma failedZeroForcingNumber_le_iff [Finite V] {G : SimpleGraph V} {k : ℕ} :
   refine ⟨fun hk S hS ↦ hS.ncard_le_failedZeroForcingNumber.trans hk, fun h ↦ ?_⟩
   by_cases hne : {m : ℕ | ∃ S : Set V, G.IsFailedZeroForcingSet S ∧ S.ncard = m}.Nonempty
   · exact csSup_le hne fun _ ⟨S, hS, hm⟩ ↦ hm ▸ h S hS
-  · rw [failedZeroForcingNumber_def, Set.not_nonempty_iff_eq_empty.mp hne, csSup_empty]
+  · rw [failedZeroForcingNumber_def, Set.not_nonempty_iff_eq_empty.mp hne, sSup_empty]
     exact Nat.zero_le k
 
 /-- Every finite nonempty graph admits a failed zero forcing set attaining

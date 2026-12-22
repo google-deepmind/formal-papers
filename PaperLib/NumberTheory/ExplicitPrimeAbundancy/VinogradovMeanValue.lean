@@ -84,7 +84,7 @@ private lemma eM_neg (M : ℕ) (a : ℤ) : eM M (-a) = conj (eM M a) := by
     Complex.conj_natCast, map_intCast]; ring
 
 private lemma eM_nat_mul (M a : ℕ) (m : ℤ) : eM M ((a : ℤ) * m) = (eM M m) ^ a := by
-  simp only [eM, ← Complex.exp_nat_mul, Int.cast_mul, Int.cast_natCast]; congr 1; ring
+  simp only [eM, ← Complex.exp_natCast_mul, Int.cast_mul, Int.cast_natCast]; congr 1; ring
 
 private lemma eM_sum {ι : Type*} (M : ℕ) (S : Finset ι) (f : ι → ℤ) :
     eM M (∑ i ∈ S, f i) = ∏ i ∈ S, eM M (f i) := by
@@ -571,7 +571,7 @@ private lemma padic_lifting_base {k p : ℕ} [Fact p.Prime] (hkp : k < p) (c : F
     calc S.card = Fintype.card S := (Fintype.card_coe S).symm
       _ ≤ Fintype.card (Fin k ↪ R) := Fintype.card_le_of_injective toEmb
           (fun ⟨_, _⟩ ⟨_, _⟩ h ↦
-            Subtype.ext (funext fun i ↦ congrArg (fun e : Fin k ↪ R ↦ (e i).1) h))
+            Subtype.ext (funext fun i ↦ congrArg (fun e : Fin k ↪ R ↦ (e i).val) h))
       _ = R.card.descFactorial k := by simp [Fintype.card_embedding_eq]
       _ ≤ k.descFactorial k := nat_descFactorial_le_left hR_card k
       _ = Nat.factorial k := Nat.descFactorial_self k
@@ -683,7 +683,7 @@ private lemma padic_lifting_card_le {k p : ℕ} [Fact p.Prime] (hkp : k < p) (hk
           let lift : (Fin k → Fin (p ^ (r + 1))) → (Fin k → Fin p) := fun x i ↦
             ⟨(x i : ℕ) / p ^ r, Nat.div_lt_of_lt_mul ((x i).isLt.trans_eq (pow_succ p r))⟩
           let restrictLift : (Fin k → Fin (p ^ (r + 1))) → (rest → Fin p) :=
-            fun x i ↦ lift x i.1
+            fun x i ↦ lift x i.val
           have hfiber_inj : Set.InjOn restrictLift
               (((S (r + 1)).filter fun x ↦ proj x = y) :
                 Set (Fin k → Fin (p ^ (r + 1)))) := by
@@ -740,8 +740,8 @@ private lemma padic_lifting_card_le {k p : ℕ} [Fact p.Prime] (hkp : k < p) (hk
                 have := Nat.le_of_dvd (Nat.succ_pos _) ((ZMod.natCast_eq_zero_iff _ p).mp h0)
                 omega
               exact (mul_eq_zero.mp hZ0).resolve_left hj_ne
-            let v : Fin (k - r) → ZMod p := fun m ↦ ((y (e m).1 : ℕ) : ZMod p)
-            let w : Fin (k - r) → ZMod p := fun m ↦ (v m) ^ r * u (e m).1
+            let v : Fin (k - r) → ZMod p := fun m ↦ ((y (e m).val : ℕ) : ZMod p)
+            let w : Fin (k - r) → ZMod p := fun m ↦ (v m) ^ r * u (e m).val
             have hmulVec : (Matrix.vandermonde v).transpose.mulVec w = 0 := by
               ext l
               simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply,
@@ -763,7 +763,7 @@ private lemma padic_lifting_card_le {k p : ℕ} [Fact p.Prime] (hkp : k < p) (hk
               by_cases hi : i ∈ I
               · let m := e.symm ⟨i, hi⟩
                 have hwm : (v m) ^ r * u i = 0 := by simpa [w, m] using congrFun hw0 m
-                have hv_ne : v m ≠ 0 := (Finset.mem_filter.mp (hI_sub (e m).2)).2
+                have hv_ne : v m ≠ 0 := (Finset.mem_filter.mp (hI_sub (e m).property)).2
                 exact (mul_eq_zero.mp hwm).resolve_left (pow_ne_zero r hv_ne)
               · exact hu_rest i (Finset.mem_sdiff.mpr ⟨Finset.mem_univ i, hi⟩)
             ext i
@@ -1023,7 +1023,7 @@ private lemma momentCount_good_fiber_le {k s_r p X : ℕ} [Fact p.Prime]
         rw [← hxn₁, ← hxn₂]
         have hmod_eq :
             (x₂ i - (a.val : ℤ)) ≡ (x₂' i - (a.val : ℤ)) [ZMOD (p : ℤ) ^ k] := by
-          have hi := congrArg (fun z : Fin (p ^ k) ↦ (z.1 : ℤ)) (congrFun heq i)
+          have hi := congrArg (fun z : Fin (p ^ k) ↦ (z.val : ℤ)) (congrFun heq i)
           dsimp only [toFin] at hi
           rwa [Int.toNat_of_nonneg (Int.emod_nonneg _ hpk_pos.ne'),
             Int.toNat_of_nonneg (Int.emod_nonneg _ hpk_pos.ne')] at hi
@@ -1111,8 +1111,8 @@ private lemma momentCount_good_nat_le {k s_r s p X : ℕ} [Fact p.Prime] (hs : s
     obtain ⟨B, hB_sub, hB_card⟩ := Finset.exists_subset_card_eq hge
     have hex : ∀ a ∈ B, ∃ i : Fin s, (x i : ZMod p) = a := fun a ha ↦ by
       rcases Finset.mem_image.mp (hB_sub ha) with ⟨i, _, hi⟩; exact ⟨i, hi⟩
-    let pick : B → Fin s := fun a ↦ (hex a.1 a.2).choose
-    have hpv : ∀ a : B, (x (pick a) : ZMod p) = a.1 := fun a ↦ (hex a.1 a.2).choose_spec
+    let pick : B → Fin s := fun a ↦ (hex a.val a.property).choose
+    have hpv : ∀ a : B, (x (pick a) : ZMod p) = a.val := fun a ↦ (hex a.val a.property).choose_spec
     have hpinj : Function.Injective pick := fun a₁ a₂ h ↦
       Subtype.ext (by rw [← hpv a₁, ← hpv a₂, h])
     refine Finset.mem_biUnion.mpr ⟨Finset.univ.image pick, Finset.mem_powersetCard.mpr
@@ -1145,7 +1145,7 @@ private lemma momentCount_good_nat_le {k s_r s p X : ℕ} [Fact p.Prime] (hs : s
         right_inv := fun i ↦ by by_cases hi : i ∈ I <;> simp [hi] }
     let e : Fin (k + s_r) ≃ Fin s :=
       finSumFinEquiv.symm.trans ((Equiv.sumCongr e₁ e₂).trans eSum)
-    have hleft : ∀ i : Fin k, e (Fin.castAdd s_r i) = (e₁ i).1 := fun i ↦ by simp [e, eSum]
+    have hleft : ∀ i : Fin k, e (Fin.castAdd s_r i) = (e₁ i).val := fun i ↦ by simp [e, eSum]
     rw [← momentCount_comp_equiv e (GI I)]; congr 1; ext z
     simp only [Finset.mem_image, appendFinset, Finset.mem_product, GI, D, Finset.mem_filter,
       box, boxFinset, Fintype.mem_piFinset]
@@ -1154,8 +1154,8 @@ private lemma momentCount_good_nat_le {k s_r s p X : ℕ} [Fact p.Prime] (hs : s
       refine ⟨(fun i ↦ x (e (Fin.castAdd s_r i)), fun i ↦ x (e (Fin.natAdd k i))),
         ⟨⟨fun _ ↦ hxbox _, fun i₁ i₂ h ↦ ?_⟩, fun _ ↦ hxbox _⟩,
         funext fun i ↦ Fin.addCases (by simp) (by simp) i⟩
-      have h1 : e (Fin.castAdd s_r i₁) ∈ I := by rw [hleft]; exact (e₁ i₁).2
-      have h2 : e (Fin.castAdd s_r i₂) ∈ I := by rw [hleft]; exact (e₁ i₂).2
+      have h1 : e (Fin.castAdd s_r i₁) ∈ I := by rw [hleft]; exact (e₁ i₁).property
+      have h2 : e (Fin.castAdd s_r i₂) ∈ I := by rw [hleft]; exact (e₁ i₂).property
       exact Fin.ext (by simpa using congrArg Fin.val (e.injective (hxinj h1 h2 h)))
     · rintro ⟨⟨u, v⟩, ⟨⟨hubox, huinj⟩, hvbox⟩, rfl⟩
       refine ⟨fun j ↦ Fin.append u v (e.symm j),
@@ -1167,7 +1167,7 @@ private lemma momentCount_good_nat_le {k s_r s p X : ℕ} [Fact p.Prime] (hs : s
           e.injective (by simp [hleft])
         have he2 : e.symm j₂ = Fin.castAdd s_r (e₁.symm ⟨j₂, hj₂⟩) :=
           e.injective (by simp [hleft])
-        have h := congrArg (fun a ↦ (e₁ a).1)
+        have h := congrArg (fun a ↦ (e₁ a).val)
           (huinj (by simpa [he1, he2, Fin.append_left] using heq))
         simpa using h
   have hbase_union : intRange X = (Finset.univ : Finset (ZMod p)).biUnion fiber := by

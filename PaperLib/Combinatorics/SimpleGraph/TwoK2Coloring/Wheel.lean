@@ -1071,19 +1071,19 @@ theorem colorable_four_of_twoK2Graph_free_of_cliqueFree_four_of_exists_wheelFive
                 by have heq : j + 1 + 1 = j + 2 := (by fin_cases j <;> decide); rwa [heq],
                 by have heq : j + 1 - 1 = j := (by fin_cases j <;> decide); rwa [heq],
                 by have heq : j + 1 + 2 = j - 2 := (by fin_cases j <;> decide); rwa [heq]⟩
-            · have hjm2' : (c5T f (j - 2)).Nonempty := Set.nonempty_iff_ne_empty.mpr hjm2
+            · have hjm2' : (c5T f (j - 2)).Nonempty := Set.ne_empty_iff_nonempty.mp hjm2
               by_cases hjp1 : c5T f (j + 1) = ∅
               · exact hdist2 ⟨j - 1,
                   by have heq : j - 1 + 1 = j := (by fin_cases j <;> decide); rwa [heq],
                   by have heq : j - 1 - 1 = j - 2 := (by fin_cases j <;> decide); rwa [heq],
                   by have heq : j - 1 + 2 = j + 1 := (by fin_cases j <;> decide); rwa [heq]⟩
-              · have hjp1' : (c5T f (j + 1)).Nonempty := Set.nonempty_iff_ne_empty.mpr hjp1
+              · have hjp1' : (c5T f (j + 1)).Nonempty := Set.ne_empty_iff_nonempty.mp hjp1
                 by_cases hjm1 : c5T f (j - 1) = ∅
                 · exact hdist2 ⟨j + 2,
                     by have heq : j + 2 + 1 = j - 2 := (by fin_cases j <;> decide); rwa [heq],
                     by have heq : j + 2 - 1 = j + 1 := (by fin_cases j <;> decide); rwa [heq],
                     by have heq : j + 2 + 2 = j - 1 := (by fin_cases j <;> decide); rwa [heq]⟩
-                · have hjm1' : (c5T f (j - 1)).Nonempty := Set.nonempty_iff_ne_empty.mpr hjm1
+                · have hjm1' : (c5T f (j - 1)).Nonempty := Set.ne_empty_iff_nonempty.mp hjm1
                   rcases fin5_cases_rel j k₀ with rfl | rfl | rfl | rfl | rfl
                   · exact Set.not_nonempty_iff_eq_empty.mpr hk₀ hj
                   · exact Set.not_nonempty_iff_eq_empty.mpr hk₀ hjp1'

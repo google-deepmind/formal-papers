@@ -6,7 +6,14 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.NonIntegrable
 import Mathlib.MeasureTheory.Function.JacobianOneDim
 import Mathlib.MeasureTheory.Integral.Prod
-import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Archimedean
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Bounds
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.ExponentialMellin
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Integrability
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.MellinShift
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.RealFactor
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Values
 
 /-!
 # Mellin Convolution of $G^{2,0}_{0,2}$ and $G^{2,1}_{1,3}$ ($G^{2,3}_{3,3}$)
@@ -37,6 +44,12 @@ convergence strip.
   sharpness beyond the convergence strip: pole collision ($1 + c_0 \le -b_1$) violates
   `Real.MeijerGSeparated`, and at $b_1 = c_1 = 0$, $c_0 \le -1$ the convolution integrand fails to
   be integrable on $(0, \infty)$.
+
+## References
+
+* Long Kong, Steven Kisseleff, Symeon Chatzinotas, Björn Ottersten, Melike Erol-Kantarci, *On
+  the Impacts of Phase Shifting Design and Eavesdropping Uncertainty on Secrecy Metrics of
+  RIS-aided Systems*, arXiv:2202.05979 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

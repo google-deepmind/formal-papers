@@ -60,6 +60,11 @@ additive and multiplicative resultant elimination polynomials `Polynomial.addRes
   `Polynomial.mulResultant_X_sq_sub_two_X_sq_sub_three`,
   `Polynomial.binary_resultant_sqrt_two_sqrt_three_witness`: concrete `[Nontrivial]` biquadratic
   computations and witnesses over `ℚ` and `ℝ`.
+
+## References
+
+* Giordano Santilli, Daniele Taufer, *First-degree prime ideals of composite extensions*,
+  arXiv:2111.04660 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

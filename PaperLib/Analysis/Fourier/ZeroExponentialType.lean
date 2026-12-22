@@ -7,6 +7,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Complex.Exponential
 
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.Complex.TaylorSeries
@@ -330,14 +331,14 @@ private theorem norm_mul_exp_le_of_upperHalfPlane_damped
     have hz_im : 0 ≤ z.im := (hcl hz).1
     have h1 : DifferentiableAt ℂ g z := hg.differentiableAt
     have h2 : DifferentiableAt ℂ (fun w ↦ (w + Complex.I)⁻¹ ^ d) z :=
-      ((differentiableAt_id.add (differentiableAt_const Complex.I)).inv
-        (add_I_ne_zero_of_im_nonneg hz_im)).pow d
+      DifferentiableAt.pow ((differentiableAt_id.add (differentiableAt_const Complex.I)).inv
+        (add_I_ne_zero_of_im_nonneg hz_im)) d
     have h3 : DifferentiableAt ℂ (fun w ↦ Complex.exp (Complex.I * (ε : ℂ) * w)) z :=
       ((differentiableAt_const (Complex.I * (ε : ℂ))).mul differentiableAt_id).cexp
     have h4 : DifferentiableAt ℂ (fun w ↦ (1 - Complex.I * (η : ℂ) * w)⁻¹ ^ (N + 1)) z :=
-      (((differentiableAt_const 1).sub
+      DifferentiableAt.pow (((differentiableAt_const 1).sub
         ((differentiableAt_const (Complex.I * (η : ℂ))).mul differentiableAt_id)).inv
-        (h_w_ne z hz_im)).pow (N + 1)
+        (h_w_ne z hz_im)) (N + 1)
     exact (((h1.mul h2).mul h3).mul h4).differentiableWithinAt
   have hDC : DiffContOnCl ℂ H D_R := ⟨hDiff.mono subset_closure, hDiff.continuousOn⟩
   have h_frontier : ∀ z ∈ frontier D_R, ‖H z‖ ≤ M := by

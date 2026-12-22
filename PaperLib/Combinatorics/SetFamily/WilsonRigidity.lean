@@ -42,6 +42,11 @@ families strictly above Wilson's threshold `(t + 1) * (k - t + 1) < Fintype.card
   `Finset.exists_wilsonRigidity_witnesses_fin_seven`,
   `Finset.exists_wilsonRigidity_threshold_sharpness_fin_six`: `[Nontrivial]` boundary,
   rigidity, and threshold-sharpness witnesses.
+
+## References
+
+* Xuan Wang, Tuvi Etzion, Denis Krotov, Minjia Shi, *Maximum Size $t$-Intersecting Families and
+  Anticodes*, arXiv:2503.15116 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -56,50 +61,50 @@ open scoped RealInnerProductSpace
 
 private lemma disj_sum_of_ker_inclOp_self {α : Type*} [Fintype α] [DecidableEq α] {i : ℕ}
     {y : Space α i} (hyker : inclOp (i - 1) i y = 0) (hi : 1 ≤ i) (S : Slice α i) :
-    ∑ T : Slice α i, (if Disjoint S.1 T.1 then y T else 0) =
+    ∑ T : Slice α i, (if Disjoint S.val T.val then y T else 0) =
       (-1 : ℝ) ^ i * inclOpAdj i i y S := by
-  have hIE (T : Slice α i) : (if Disjoint S.1 T.1 then y T else 0) =
-      ∑ R ∈ S.1.powerset, (-1 : ℝ) ^ #R * (if R ⊆ T.1 then y T else 0) := by
-    have hsub : ∑ R ∈ S.1.powerset, (-1 : ℝ) ^ #R * (if R ⊆ T.1 then y T else 0) =
-        (∑ R ∈ (S.1 ∩ T.1).powerset, (-1 : ℝ) ^ #R) * y T := by
+  have hIE (T : Slice α i) : (if Disjoint S.val T.val then y T else 0) =
+      ∑ R ∈ S.val.powerset, (-1 : ℝ) ^ #R * (if R ⊆ T.val then y T else 0) := by
+    have hsub : ∑ R ∈ S.val.powerset, (-1 : ℝ) ^ #R * (if R ⊆ T.val then y T else 0) =
+        (∑ R ∈ (S.val ∩ T.val).powerset, (-1 : ℝ) ^ #R) * y T := by
       rw [sum_mul, ← sum_subset (powerset_mono.mpr inter_subset_left)]
       · exact sum_congr rfl fun R hR ↦ by simp [(mem_powerset.mp hR).trans inter_subset_right]
       · intro R hRS hRint
         rw [mem_powerset] at hRS hRint
-        simp [show ¬ R ⊆ T.1 from fun h ↦ hRint (subset_inter hRS h)]
+        simp [show ¬ R ⊆ T.val from fun h ↦ hRint (subset_inter hRS h)]
     rw [hsub, sum_powerset_neg_one_pow]
-    by_cases hST : Disjoint S.1 T.1
+    by_cases hST : Disjoint S.val T.val
     · simp [hST, disjoint_iff_inter_eq_empty.mp hST]
-    · simp [hST, show S.1 ∩ T.1 ≠ ∅ from fun h ↦ hST (disjoint_iff_inter_eq_empty.mpr h)]
+    · simp [hST, show S.val ∩ T.val ≠ ∅ from fun h ↦ hST (disjoint_iff_inter_eq_empty.mpr h)]
   simp_rw [hIE]
   rw [sum_comm]
-  have hterm : ∀ R ∈ S.1.powerset,
-      ∑ T : Slice α i, (-1 : ℝ) ^ #R * (if R ⊆ T.1 then y T else 0) =
-        if R = S.1 then (-1 : ℝ) ^ i * y S else 0 := fun R hR ↦ by
+  have hterm : ∀ R ∈ S.val.powerset,
+      ∑ T : Slice α i, (-1 : ℝ) ^ #R * (if R ⊆ T.val then y T else 0) =
+        if R = S.val then (-1 : ℝ) ^ i * y S else 0 := fun R hR ↦ by
     rw [← mul_sum]
-    have hRsub : R ⊆ S.1 := mem_powerset.mp hR
-    by_cases hRS : R = S.1
+    have hRsub : R ⊆ S.val := mem_powerset.mp hR
+    by_cases hRS : R = S.val
     · subst hRS
-      rw [ite_eq_left rfl, S.2]
-      have hsum : ∑ T : Slice α i, (if S.1 ⊆ T.1 then y T else 0) = y S := by
+      rw [ite_eq_left rfl, S.property]
+      have hsum : ∑ T : Slice α i, (if S.val ⊆ T.val then y T else 0) = y S := by
         rw [sum_eq_single S (fun T _ hTS ↦ ?_) (fun hS ↦ absurd (mem_univ S) hS)]
         · simp
-        · have hnot : ¬ S.1 ⊆ T.1 := fun h ↦
-            hTS (Subtype.ext (eq_of_subset_of_card_le h (by rw [T.2, S.2])).symm)
+        · have hnot : ¬ S.val ⊆ T.val := fun h ↦
+            hTS (Subtype.ext (eq_of_subset_of_card_le h (by rw [T.property, S.property])).symm)
           simp [hnot]
       rw [hsum]
     · rw [ite_eq_right hRS]
       have hlt : #R < i := by
-        have hle : #R ≤ #S.1 := card_le_card hRsub
-        rw [S.2] at hle
+        have hle : #R ≤ #S.val := card_le_card hRsub
+        rw [S.property] at hle
         rcases lt_or_eq_of_le hle with h | heq
         · exact h
-        · exact absurd (eq_of_subset_of_card_le hRsub (by rw [S.2, heq])) hRS
+        · exact absurd (eq_of_subset_of_card_le hRsub (by rw [S.property, heq])) hRS
       have h0 := congrArg (fun x : Space α #R ↦ x ⟨R, rfl⟩)
         (ker_inclOp_mono (by omega) (by omega) hyker)
       simp only [inclOp_apply, WithLp.ofLp_zero, Pi.zero_apply] at h0
       rw [h0, mul_zero]
-  rw [sum_congr rfl hterm, sum_ite_eq' S.1.powerset S.1,
+  rw [sum_congr rfl hterm, sum_ite_eq' S.val.powerset S.val,
     ite_eq_left (mem_powerset.mpr Subset.rfl), inclOpAdj_self_eq_id]
 
 /-- **Injectivity of Upward Inclusion Operators**: for `i ≤ k` and `i + k ≤ Fintype.card α`,
@@ -138,10 +143,10 @@ theorem injective_inclOpAdj_of_le_add_le {α : Type*} [Fintype α] [DecidableEq 
       have h0k : inclOpAdj 0 k y₀ = 0 := (smul_eq_zero.mp hm_zero).resolve_left hpos_ki.ne'
       have hdisj := disjOp_comp_inclOpAdj_eq (Nat.zero_le k) y₀ (⟨∅, card_empty⟩ : Slice α 0)
       rw [h0k, map_zero, WithLp.ofLp_zero, Pi.zero_apply] at hdisj
-      have hsum0 : ∑ T : Slice α 0, (if Disjoint (∅ : Finset α) T.1 then y₀ T else 0) =
+      have hsum0 : ∑ T : Slice α 0, (if Disjoint (∅ : Finset α) T.val then y₀ T else 0) =
           y₀ ⟨∅, card_empty⟩ := by
         rw [sum_eq_single (⟨∅, card_empty⟩ : Slice α 0)
-          (fun T _ hT ↦ absurd (Subtype.ext (card_eq_zero.mp T.2)) hT)
+          (fun T _ hT ↦ absurd (Subtype.ext (card_eq_zero.mp T.property)) hT)
           (fun h ↦ absurd (mem_univ _) h)]
         simp
       rw [hsum0] at hdisj
@@ -151,7 +156,7 @@ theorem injective_inclOpAdj_of_le_add_le {α : Type*} [Fintype α] [DecidableEq 
         (mul_eq_zero.mp hdisj.symm).resolve_left hpos_nk.ne'
       have hy₀_zero : y₀ = 0 := by
         ext S
-        rw [show S = ⟨∅, card_empty⟩ from Subtype.ext (card_eq_zero.mp S.2), hy₀_empty]
+        rw [show S = ⟨∅, card_empty⟩ from Subtype.ext (card_eq_zero.mp S.property), hy₀_empty]
         rfl
       rw [← hy₀, hy₀_zero, map_zero]
     · rcases (mem_harmonicSubspace_succ_iff hm_pos).mp (hfV m hm) with ⟨y, hyker, hy⟩
@@ -223,23 +228,23 @@ private lemma wilsonRigidity_forward {α : Type*} [Fintype α] [DecidableEq α]
       obtain ⟨g, hg⟩ := Johnson.mem_inclSubspace_iff.mp
         (Johnson.sliceIndicator_mem_inclSubspace_of_card_eq_choose_sub ht_pos htk hn hsz hint
           hcard)
-      have hg_not_sub : ∀ T : Johnson.Slice α t, ¬ T.1 ⊆ A₀ → g T = 0 := by
+      have hg_not_sub : ∀ T : Johnson.Slice α t, ¬ T.val ⊆ A₀ → g T = 0 := by
         intro T hTnot
-        have hTA_lt : #(T.1 ∩ A₀) < t := by
-          have hle : #(T.1 ∩ A₀) ≤ #T.1 := card_le_card inter_subset_left
-          rw [T.2] at hle
+        have hTA_lt : #(T.val ∩ A₀) < t := by
+          have hle : #(T.val ∩ A₀) ≤ #T.val := card_le_card inter_subset_left
+          rw [T.property] at hle
           rcases lt_or_eq_of_le hle with h | heq
           · exact h
           · exact absurd ((eq_of_subset_of_card_le inter_subset_left
-              (by rw [T.2, heq])) ▸ inter_subset_right) hTnot
-        obtain ⟨R', hR'sub, hR'card⟩ := exists_subset_card_eq (s := A₀ \ (T.1 ∩ A₀))
-          (show (t - 1) - #(T.1 ∩ A₀) ≤ #(A₀ \ (T.1 ∩ A₀)) by
+              (by rw [T.property, heq])) ▸ inter_subset_right) hTnot
+        obtain ⟨R', hR'sub, hR'card⟩ := exists_subset_card_eq (s := A₀ \ (T.val ∩ A₀))
+          (show (t - 1) - #(T.val ∩ A₀) ≤ #(A₀ \ (T.val ∩ A₀)) by
             rw [card_sdiff_of_subset inter_subset_right, hA₀k]
             omega)
-        let R : Finset α := (T.1 ∩ A₀) ∪ R'
+        let R : Finset α := (T.val ∩ A₀) ∪ R'
         have hRA₀ : R ⊆ A₀ := union_subset inter_subset_right (hR'sub.trans sdiff_subset)
         have hRcard : #R = t - 1 := by
-          have hdisj : Disjoint (T.1 ∩ A₀) R' := disjoint_sdiff_self_right.mono_right hR'sub
+          have hdisj : Disjoint (T.val ∩ A₀) R' := disjoint_sdiff_self_right.mono_right hR'sub
           rw [card_union_of_disjoint hdisj, hR'card]
           omega
         let U : Finset α := (univ \ A₀) ∪ R
@@ -248,13 +253,13 @@ private lemma wilsonRigidity_forward {α : Type*} [Fintype α] [DecidableEq α]
         have hUcard : #U = (Fintype.card α - k) + (t - 1) := by
           rw [card_union_of_disjoint hdisj_UR, card_sdiff_of_subset (subset_univ A₀),
             card_univ, hA₀k, hRcard]
-        have hTU : T.1 ⊆ U := fun x hx ↦ by
+        have hTU : T.val ⊆ U := fun x hx ↦ by
           by_cases hxA : x ∈ A₀
           · exact mem_union_right _ (mem_union_left _ (mem_inter.mpr ⟨hx, hxA⟩))
           · exact mem_union_left _ (mem_sdiff.mpr ⟨mem_univ x, hxA⟩)
         let M := {x : α // x ∈ U}
         let emb : ∀ {j : ℕ}, Johnson.Slice M j → Johnson.Slice α j := fun {j} S' ↦
-          ⟨S'.1.map ⟨Subtype.val, Subtype.val_injective⟩, by rw [card_map, S'.2]⟩
+          ⟨S'.val.map ⟨Subtype.val, Subtype.val_injective⟩, by rw [card_map, S'.property]⟩
         let gM : Johnson.Space M t := WithLp.toLp 2 fun S' ↦ g (emb S')
         have heval_M : ∀ B' : Johnson.Slice M k,
             Johnson.inclOpAdj t k gM B' = Johnson.inclOpAdj t k g (emb B') := by
@@ -269,33 +274,33 @@ private lemma wilsonRigidity_forward {α : Type*} [Fintype α] [DecidableEq α]
               (congrArg Subtype.val heq))
           · intro S hS
             simp only [mem_filter, mem_univ, true_and] at hS
-            let S'_val : Finset M := B'.1.filter fun y : M ↦ y.1 ∈ S.1
-            have hS'_map : S'_val.map ⟨Subtype.val, Subtype.val_injective⟩ = S.1 := by
+            let S'_val : Finset M := B'.val.filter fun y : M ↦ y.val ∈ S.val
+            have hS'_map : S'_val.map ⟨Subtype.val, Subtype.val_injective⟩ = S.val := by
               ext x
               simp only [S'_val, mem_map, mem_filter, Function.Embedding.coeFn_mk]
               refine ⟨fun ⟨y, hy, hyx⟩ ↦ hyx ▸ hy.2, fun hxS ↦ ?_⟩
-              have hxB : x ∈ (emb B').1 := hS hxS
+              have hxB : x ∈ (emb B').val := hS hxS
               simp only [emb, mem_map, Function.Embedding.coeFn_mk] at hxB
               obtain ⟨y, hyB, hyx⟩ := hxB
               exact ⟨y, ⟨hyB, hyx.symm ▸ hxS⟩, hyx⟩
             have hS'_card : #S'_val = t := by
-              rw [← card_map ⟨Subtype.val, Subtype.val_injective⟩, hS'_map, S.2]
+              rw [← card_map ⟨Subtype.val, Subtype.val_injective⟩, hS'_map, S.property]
             exact ⟨⟨S'_val, hS'_card⟩, mem_filter.mpr ⟨mem_univ _, filter_subset _ _⟩,
               Subtype.ext hS'_map⟩
           · intro _ _; rfl
         have hgM_op0 : Johnson.inclOpAdj t k gM = 0 := by
           ext B'
           rw [heval_M B', hg, Johnson.sliceIndicator_apply, WithLp.ofLp_zero, Pi.zero_apply]
-          have hBnot : (emb B').1 ∉ ℱ := by
+          have hBnot : (emb B').val ∉ ℱ := by
             intro hBmem
             have hinter := hint hBmem hA₀
-            have hsub_R : (emb B').1 ∩ A₀ ⊆ R := by
+            have hsub_R : (emb B').val ∩ A₀ ⊆ R := by
               intro x hx
               rw [mem_inter] at hx
               rcases hx with ⟨hxB, hxA⟩
               simp only [emb, mem_map, Function.Embedding.coeFn_mk] at hxB
               obtain ⟨y, _, rfl⟩ := hxB
-              rcases mem_union.mp y.2 with hy_diff | hy_R
+              rcases mem_union.mp y.property with hy_diff | hy_R
               · exact absurd hxA (mem_sdiff.mp hy_diff).2
               · exact hy_R
             have hcard_le := (card_le_card hsub_R).trans_eq hRcard
@@ -307,42 +312,42 @@ private lemma wilsonRigidity_forward {α : Type*} [Fintype α] [DecidableEq α]
         have hgM_zero : gM = 0 :=
           Johnson.injective_inclOpAdj_of_le_add_le htk (by omega)
             (hgM_op0.trans (map_zero _).symm)
-        let T'_val : Finset M := univ.filter fun y : M ↦ y.1 ∈ T.1
-        have hT'_map : T'_val.map ⟨Subtype.val, Subtype.val_injective⟩ = T.1 := by
+        let T'_val : Finset M := univ.filter fun y : M ↦ y.val ∈ T.val
+        have hT'_map : T'_val.map ⟨Subtype.val, Subtype.val_injective⟩ = T.val := by
           ext x
           simp only [T'_val, mem_map, mem_filter, mem_univ, true_and, Function.Embedding.coeFn_mk]
           exact ⟨fun ⟨y, hyT, hyx⟩ ↦ hyx ▸ hyT, fun hxT ↦ ⟨⟨x, hTU hxT⟩, hxT, rfl⟩⟩
         have hT'_card : #T'_val = t := by
-          rw [← card_map ⟨Subtype.val, Subtype.val_injective⟩, hT'_map, T.2]
+          rw [← card_map ⟨Subtype.val, Subtype.val_injective⟩, hT'_map, T.property]
         have hT_eq : emb ⟨T'_val, hT'_card⟩ = T := Subtype.ext hT'_map
         have h0 := congrArg (fun x : Johnson.Space M t ↦ x ⟨T'_val, hT'_card⟩) hgM_zero
         simpa [gM, hT_eq] using h0
-      have hg_sub_zero_or_one : ∀ T : Johnson.Slice α t, T.1 ⊆ A₀ → g T = 0 ∨ g T = 1 := by
+      have hg_sub_zero_or_one : ∀ T : Johnson.Slice α t, T.val ⊆ A₀ → g T = 0 ∨ g T = 1 := by
         intro T hTA₀
         obtain ⟨C, hCsub, hCcard⟩ := exists_subset_card_eq (s := univ \ A₀)
           (show k - t ≤ #(univ \ A₀) by
             rw [card_sdiff_of_subset (subset_univ A₀), card_univ, hA₀k]
             omega)
-        let B : Finset α := T.1 ∪ C
-        have hdisj_TC : Disjoint T.1 C := disjoint_sdiff_self_right.mono hTA₀ hCsub
+        let B : Finset α := T.val ∪ C
+        have hdisj_TC : Disjoint T.val C := disjoint_sdiff_self_right.mono hTA₀ hCsub
         have hBk : #B = k := by
-          rw [card_union_of_disjoint hdisj_TC, T.2, hCcard]
+          rw [card_union_of_disjoint hdisj_TC, T.property, hCcard]
           omega
-        have hBA₀ : B ∩ A₀ = T.1 := by
+        have hBA₀ : B ∩ A₀ = T.val := by
           have hCA₀ : C ∩ A₀ = ∅ :=
             disjoint_iff_inter_eq_empty.mp (disjoint_sdiff_self_left.mono_left hCsub)
-          rw [show B = T.1 ∪ C from rfl, union_inter_distrib_right,
+          rw [show B = T.val ∪ C from rfl, union_inter_distrib_right,
             inter_eq_left.mpr hTA₀, hCA₀, union_empty]
         have heval := congrArg (fun v : Johnson.Space α k ↦ v ⟨B, hBk⟩) hg
         rw [Johnson.inclOpAdj_apply, Johnson.sliceIndicator_apply] at heval
-        have hsum_T : ∑ S : Johnson.Slice α t, (if S.1 ⊆ B then g S else 0) = g T := by
+        have hsum_T : ∑ S : Johnson.Slice α t, (if S.val ⊆ B then g S else 0) = g T := by
           rw [sum_eq_single T]
-          · simp [show T.1 ⊆ B from subset_union_left]
+          · simp [show T.val ⊆ B from subset_union_left]
           · intro S _ hST
-            by_cases hSB : S.1 ⊆ B
-            · have hSnot : ¬ S.1 ⊆ A₀ := fun hSA₀ ↦ hST <| Subtype.ext <|
+            by_cases hSB : S.val ⊆ B
+            · have hSnot : ¬ S.val ⊆ A₀ := fun hSA₀ ↦ hST <| Subtype.ext <|
                 eq_of_subset_of_card_le (by rw [← hBA₀]; exact subset_inter hSB hSA₀)
-                  (by rw [T.2, S.2])
+                  (by rw [T.property, S.property])
               simp [hSB, hg_not_sub S hSnot]
             · simp [hSB]
           · intro hT; exact absurd (mem_univ T) hT
@@ -350,7 +355,7 @@ private lemma wilsonRigidity_forward {α : Type*} [Fintype α] [DecidableEq α]
         by_cases hBmem : B ∈ ℱ
         · right; simpa [hBmem] using heval
         · left; simpa [hBmem] using heval
-      let sA₀ : Finset (Johnson.Slice α t) := univ.filter fun T : Johnson.Slice α t ↦ T.1 ⊆ A₀
+      let sA₀ : Finset (Johnson.Slice α t) := univ.filter fun T : Johnson.Slice α t ↦ T.val ⊆ A₀
       have hsum_A₀ : ∑ T ∈ sA₀, g T = 1 := by
         have heval := congrArg (fun v : Johnson.Space α k ↦ v ⟨A₀, hA₀k⟩) hg
         rw [Johnson.inclOpAdj_apply, Johnson.sliceIndicator_apply, ite_eq_left hA₀] at heval
@@ -372,14 +377,14 @@ private lemma wilsonRigidity_forward {α : Type*} [Fintype α] [DecidableEq α]
         by_cases hTT₀ : T = T₀
         · subst hTT₀; simp [hT₀1]
         · rw [ite_eq_right hTT₀]
-          by_cases hTA₀ : T.1 ⊆ A₀
+          by_cases hTA₀ : T.val ⊆ A₀
           · exact herase_zero T (mem_erase.mpr ⟨hTT₀, mem_filter.mpr ⟨mem_univ T, hTA₀⟩⟩)
           · exact hg_not_sub T hTA₀
-      refine ⟨T₀.1, T₀.2, ?_⟩
+      refine ⟨T₀.val, T₀.property, ?_⟩
       ext B
       rw [mem_trivialIntersectingStar]
       have hB_eval (hBk : #B = k) :
-          (if B ∈ ℱ then (1 : ℝ) else 0) = if T₀.1 ⊆ B then 1 else 0 := by
+          (if B ∈ ℱ then (1 : ℝ) else 0) = if T₀.val ⊆ B then 1 else 0 := by
         have heval := congrArg (fun v : Johnson.Space α k ↦ v ⟨B, hBk⟩) hg
         rw [Johnson.sliceIndicator_apply, Johnson.inclOpAdj_apply] at heval
         rw [← heval]
@@ -462,7 +467,7 @@ private def finFourKerPairInt (S : Finset (Fin 4)) : ℤ :=
   else 0
 
 private noncomputable def finFourKerPairVec : Johnson.Space (Fin 4) 2 :=
-  WithLp.toLp 2 fun S ↦ (finFourKerPairInt S.1 : ℝ)
+  WithLp.toLp 2 fun S ↦ (finFourKerPairInt S.val : ℝ)
 
 /-- Concrete `[Nontrivial]` positive and boundary-sharpness witnesses for
 `Johnson.injective_inclOpAdj_of_le_add_le`: on `Fin 5` (`2 + 3 = 5 ≤ 5`) `inclOpAdj 2 3` is
@@ -477,19 +482,19 @@ theorem Johnson.exists_injective_inclOpAdj_fin_five_and_not_fin_four :
     ext A
     rw [Johnson.inclOpAdj_apply, WithLp.ofLp_zero, Pi.zero_apply]
     have hsum_eq :
-        ∑ S : Johnson.Slice (Fin 4) 2, (if S.1 ⊆ A.1 then finFourKerPairVec S else 0) =
+        ∑ S : Johnson.Slice (Fin 4) 2, (if S.val ⊆ A.val then finFourKerPairVec S else 0) =
         ((∑ S ∈ (univ : Finset (Fin 4)).powersetCard 2,
-          if S ⊆ A.1 then finFourKerPairInt S else 0 : ℤ) : ℝ) := by
+          if S ⊆ A.val then finFourKerPairInt S else 0 : ℤ) : ℝ) := by
       rw [Int.cast_sum]
-      refine sum_bij (fun S _ ↦ S.1) ?_ (fun _ _ _ _ h ↦ Subtype.ext h) ?_ ?_
-      · intro S _; exact mem_powersetCard.mpr ⟨subset_univ _, S.2⟩
+      refine sum_bij (fun S _ ↦ S.val) ?_ (fun _ _ _ _ h ↦ Subtype.ext h) ?_ ?_
+      · intro S _; exact mem_powersetCard.mpr ⟨subset_univ _, S.property⟩
       · intro S hS; rw [mem_powersetCard] at hS; exact ⟨⟨S, hS.2⟩, mem_univ _, rfl⟩
-      · intro S _; by_cases hSA : S.1 ⊆ A.1 <;> simp [hSA, finFourKerPairVec]
+      · intro S _; by_cases hSA : S.val ⊆ A.val <;> simp [hSA, finFourKerPairVec]
     have hzero_int : ∀ B ∈ (univ : Finset (Fin 4)).powersetCard 3,
         (∑ S ∈ (univ : Finset (Fin 4)).powersetCard 2,
           if S ⊆ B then finFourKerPairInt S else 0) = 0 := by
       decide
-    rw [hsum_eq, hzero_int A.1 (mem_powersetCard.mpr ⟨subset_univ _, A.2⟩), Int.cast_zero]
+    rw [hsum_eq, hzero_int A.val (mem_powersetCard.mpr ⟨subset_univ _, A.property⟩), Int.cast_zero]
   have h0 : finFourKerPairVec = 0 := hinj (hker.trans (map_zero _).symm)
   have hval := congrArg (fun v : Johnson.Space (Fin 4) 2 ↦ v ⟨{0, 1}, by decide⟩) h0
   simp only [finFourKerPairVec, WithLp.ofLp_zero, Pi.zero_apply] at hval

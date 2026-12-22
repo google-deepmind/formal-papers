@@ -54,6 +54,11 @@ counting lemma, quotient descent to `GraphonSpace`, and point separation by indu
   `TauCeti.DenseGraphLimits.graphonSpace_ext_indHomDensity`:
   two-sided induced counting lemmas with sharp constant $\binom{|V|}{2}$, descent to
   `GraphonSpace`, and cross-carrier / quotient separation by induced densities.
+
+## References
+
+* Hao Chen, Jonathan A. Noel, *On Alternating 6-Cycles in Edge-Coloured Graphs*,
+  arXiv:2505.09809 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -605,14 +610,14 @@ section SameCarrier
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
   {V : Type*} [Fintype V]
 
-private theorem abs_integral_le_cutNorm_of_factors (K : SymmKernel Ω μ) {a b : V}
-    [DecidableEq V] (hab : a ≠ b)
+private theorem abs_integral_le_cutNorm_of_factors (K : SymmKernel Ω μ) (a b : V)
+    [DecidableEq V]
     (f : (V → Ω) → ℝ) (hf : Integrable f (Measure.pi fun _ : V ↦ μ))
     (p q : (V → Ω) → Ω → ℝ) (hpm : ∀ z, Measurable (p z)) (hqm : ∀ z, Measurable (q z))
     (hp1 : ∀ z u, p z u ∈ Icc (0 : ℝ) 1) (hq1 : ∀ z t, q z t ∈ Icc (0 : ℝ) 1)
     (hfac : ∀ z u t, f (update (update z a u) b t) = p z u * q z t * K u t) :
     |∫ x, f x ∂(Measure.pi fun _ : V ↦ μ)| ≤ cutNorm μ K := by
-  rw [TauCeti.integral_pi_eq_integral_integral_update (fun _ : V ↦ μ) hab hf]
+  rw [TauCeti.integral_pi_eq_integral_integral_update (fun _ : V ↦ μ) a b hf]
   have hbound : ∀ z : V → Ω,
       ‖∫ w : Ω × Ω, f (update (update z a w.1) b w.2) ∂μ.prod μ‖ ≤ cutNorm μ K := fun z ↦ by
     have hinner : (∫ w : Ω × Ω, f (update (update z a w.1) b w.2) ∂μ.prod μ)
@@ -659,7 +664,7 @@ private theorem abs_integral_prod_mul_sub_le [DecidableEq V] (E : Finset (Sym2 V
     intro he₀
     have hab : a ≠ b := fun h ↦ he₀ (Sym2.mk_isDiag_iff.2 h)
     simpa only [edgeFactor_mk] using
-      abs_integral_le_cutNorm_of_factors (U.toSymmKernel - W.toSymmKernel) hab
+      abs_integral_le_cutNorm_of_factors (U.toSymmKernel - W.toSymmKernel) a b
         (fun x ↦ (∏ e ∈ E.erase s(a, b), edgeFactor (G e) x e) * (U (x a) (x b) - W (x a) (x b)))
         (by
           have hm : Measurable fun x : V → Ω ↦ U (x a) (x b) - W (x a) (x b) := by

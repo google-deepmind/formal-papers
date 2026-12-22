@@ -2,8 +2,11 @@ module
 
 public import PaperLib.InformationTheory.FisherInformation.SteinScore
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
-public import TauCeti.Probability.Density
-public import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+public import Mathlib.Probability.HasLaw
+public import Mathlib.Probability.Density
+public import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+public import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+public import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Calculus.BumpFunction.Normed
@@ -11,6 +14,7 @@ import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 
 /-!
@@ -59,6 +63,11 @@ pointwise score representations.
   `InformationTheory.isLocallyAC_gaussianConvPDF`,
   `InformationTheory.integrable_sq_deriv_div_gaussianConvPDF`: local absolute continuity and score
   identities for Stein densities and Gaussian-smoothed laws.
+
+## References
+
+* N. T. Dung, H. T. P. Thao, *Total variation bounds in the Lindeberg central limit theorem*,
+  arXiv:2511.02391 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -584,7 +593,7 @@ theorem ae_eq_neg_deriv_div_of_hasLocationScore {p : ℝ → ℝ} (hp_ac : IsLoc
   have hp_meas : Measurable p := hp_ac.measurable
   have hρ_int_μ : Integrable (ρ : ℝ → ℝ) μ := (Lp.memLp ρ).integrable one_le_two
   have hpg_int : Integrable (fun x ↦ p x * ρ x) volume :=
-    (TauCeti.Probability.integrable_withDensity_ofReal_iff hp_meas.aemeasurable
+    (TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hp_meas.aemeasurable
       (ae_of_all _ hp_nn)).mp hρ_int_μ
   let q : ℝ → ℝ := fun x ↦ ∫ t in (0 : ℝ)..x, p t * ρ t
   have hq_ac : IsLocallyAC q := by
@@ -940,7 +949,7 @@ theorem integral_gaussianConvPDF_eq_one (μ : Measure ℝ) [IsProbabilityMeasure
     {v : ℝ≥0} (hv : v ≠ 0) :
     ∫ x, gaussianConvPDF μ v x = 1 := by
   have hint : Integrable (gaussianConvPDF μ v) volume :=
-    TauCeti.Probability.integrable_of_eq_withDensity (conv_gaussianReal_eq_withDensity μ hv)
+    TauCeti.MeasureTheory.integrable_of_eq_withDensity (conv_gaussianReal_eq_withDensity μ hv)
       (continuous_gaussianConvPDF μ v).measurable.aemeasurable
       (ae_of_all _ (gaussianConvPDF_nonneg μ v))
   have hlint : ∫⁻ x, ENNReal.ofReal (gaussianConvPDF μ v x) = 1 := by

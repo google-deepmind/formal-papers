@@ -60,6 +60,11 @@ evaluations for collinear and inner-product spaces:
   `Metric.supremalPNegativeType_innerProductSpace`,
   `Metric.supremalPNegativeType_euclideanSpace`,
   `Metric.supremalPNegativeType_euclideanSpace_fin`.
+
+## References
+
+* Ian Doust, Anthony Weston, *Polygonal equalities and $p$-negative type*, arXiv:2404.06658
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -356,7 +361,7 @@ theorem supremalPNegativeType_collinear_three :
     supremalPNegativeType ({0, 1, 2} : Set ℝ) = 2 :=
   le_antisymm supremalPNegativeType_le_two_of_collinear
     ((two_le_supremalPNegativeType_of_innerProductSpace ℝ).trans
-      (isometry_subtype_coe (s := ({0, 1, 2} : Set ℝ))).supremalPNegativeType_le)
+      (isometry_subtypeVal (s := ({0, 1, 2} : Set ℝ))).supremalPNegativeType_le)
 
 /-- The real line $\mathbb{R}$ has exact supremal $p$-negative type $\wp(\mathbb{R}) = 2$. -/
 theorem supremalPNegativeType_real : supremalPNegativeType ℝ = 2 :=

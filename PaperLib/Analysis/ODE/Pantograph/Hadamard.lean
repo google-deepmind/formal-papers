@@ -48,6 +48,11 @@ $p = 1 / 2$ benchmark $a_0 \in [-2, -1)$.
   `Pantograph.one_sub_le_deformedExpReciprocals_zero`,
   `Pantograph.deformedExpRoots_half_zero_mem_Ico`: elementary symmetric series identities,
   `∑' i, c_i = 1`, `∑' i, c_i^2 = 1 - p`, `1 - p ≤ c_0`, and the `p = 1 / 2` benchmark.
+
+## References
+
+* Asaf Shapira, Mykhaylo Tyomkyn, *Quasirandom Graphs and the Pantograph Equation*,
+  arXiv:2101.08173 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -516,7 +521,7 @@ theorem deriv_deformedExp_deformedExpRoots_ne_zero (p : ℝ) (hp0 : 0 < p) (hp1 
 the family `A ↦ ∏ j ∈ A.1, c j` over `{A : Finset ℕ // A.card = k}` is summable. -/
 theorem summable_prod_deformedExpReciprocals_card (p : ℝ) (hp0 : 0 < p) (hp1 : p < 1) (k : ℕ) :
     Summable (fun A : {A : Finset ℕ // A.card = k} ↦
-      ∏ j ∈ A.1, deformedExpReciprocals p hp0 hp1 j) :=
+      ∏ j ∈ A.val, deformedExpReciprocals p hp0 hp1 j) :=
   (summable_finsetProd_of_summable_nonneg
     (fun i ↦ (deformedExpReciprocals_pos p hp0 hp1 i).le)
     (summable_deformedExpReciprocals p hp0 hp1)).comp_injective Subtype.val_injective
@@ -525,10 +530,10 @@ theorem summable_prod_deformedExpReciprocals_card (p : ℝ) (hp0 : 0 < p) (hp1 :
 `∑' A : {A : Finset ℕ // A.card = k}, ∏ j ∈ A.1, c j = p ^ k.choose 2 / k!`. -/
 theorem tsum_prod_deformedExpReciprocals_card (p : ℝ) (hp0 : 0 < p) (hp1 : p < 1) (k : ℕ) :
     (∑' A : {A : Finset ℕ // A.card = k},
-      ∏ j ∈ A.1, deformedExpReciprocals p hp0 hp1 j) =
+      ∏ j ∈ A.val, deformedExpReciprocals p hp0 hp1 j) =
       p ^ k.choose 2 / (k.factorial : ℝ) := by
   set c := deformedExpReciprocals p hp0 hp1
-  let σ : ℕ → ℝ := fun m ↦ ∑' A : {A : Finset ℕ // A.card = m}, ∏ j ∈ A.1, c j
+  let σ : ℕ → ℝ := fun m ↦ ∑' A : {A : Finset ℕ // A.card = m}, ∏ j ∈ A.val, c j
   have hσ_nonneg : ∀ m : ℕ, 0 ≤ σ m := fun m ↦
     tsum_nonneg fun A ↦ Finset.prod_nonneg fun j _ ↦ (deformedExpReciprocals_pos p hp0 hp1 j).le
   let e : (Σ m : ℕ, {A : Finset ℕ // A.card = m}) ≃ Finset ℕ :=
@@ -542,11 +547,11 @@ theorem tsum_prod_deformedExpReciprocals_card (p : ℝ) (hp0 : 0 < p) (hp1 : p <
         (fun j ↦ mul_nonneg (deformedExpReciprocals_pos p hp0 hp1 j).le r.coe_nonneg)
         ((summable_deformedExpReciprocals p hp0 hp1).mul_right (r : ℝ))
     have hsig_sum : Summable (fun x : Σ m : ℕ, {A : Finset ℕ // A.card = m} ↦
-        ∏ j ∈ x.2.1, (c j * (r : ℝ))) := e.summable_iff.mpr hfin_sum
+        ∏ j ∈ x.2.val, (c j * (r : ℝ))) := e.summable_iff.mpr hfin_sum
     refine hsig_sum.sigma.congr fun m ↦ ?_
-    calc (∑' A : {A : Finset ℕ // A.card = m}, ∏ j ∈ A.1, (c j * (r : ℝ)))
-        = ∑' A : {A : Finset ℕ // A.card = m}, (∏ j ∈ A.1, c j) * (r : ℝ) ^ m :=
-          tsum_congr fun A ↦ by rw [Finset.prod_mul_distrib, Finset.prod_const, A.2]
+    calc (∑' A : {A : Finset ℕ // A.card = m}, ∏ j ∈ A.val, (c j * (r : ℝ)))
+        = ∑' A : {A : Finset ℕ // A.card = m}, (∏ j ∈ A.val, c j) * (r : ℝ) ^ m :=
+          tsum_congr fun A ↦ by rw [Finset.prod_mul_distrib, Finset.prod_const, A.property]
       _ = σ m * (r : ℝ) ^ m := tsum_mul_right
       _ = ‖S m‖ * (r : ℝ) ^ m := by
           rw [FormalMultilinearSeries.ofScalars_norm, Complex.norm_real, Real.norm_eq_abs,
@@ -559,9 +564,9 @@ theorem tsum_prod_deformedExpReciprocals_card (p : ℝ) (hp0 : 0 < p) (hp1 : p <
     have hfin_cz : Summable (fun A : Finset ℕ ↦ ∏ j ∈ A, ((c j : ℂ) * z)) :=
       summable_finsetProd_of_summable_norm (summable_norm_deformedExpReciprocals_mul p hp0 hp1 z)
     have hsig_cz : Summable (fun x : Σ m : ℕ, {A : Finset ℕ // A.card = m} ↦
-        ∏ j ∈ x.2.1, ((c j : ℂ) * z)) := e.summable_iff.mpr hfin_cz
+        ∏ j ∈ x.2.val, ((c j : ℂ) * z)) := e.summable_iff.mpr hfin_cz
     have htsum_eq : (∑' A : Finset ℕ, ∏ j ∈ A, ((c j : ℂ) * z)) =
-        ∑' (m : ℕ) (A : {A : Finset ℕ // A.card = m}), ∏ j ∈ A.1, ((c j : ℂ) * z) := by
+        ∑' (m : ℕ) (A : {A : Finset ℕ // A.card = m}), ∏ j ∈ A.val, ((c j : ℂ) * z) := by
       rw [← e.tsum_eq]
       exact hsig_cz.tsum_sigma
     rw [← tprod_one_add_deformedExpReciprocals_eq_deformedExp p hp0 hp1 z,
@@ -570,7 +575,7 @@ theorem tsum_prod_deformedExpReciprocals_card (p : ℝ) (hp0 : 0 < p) (hp1 : p <
     dsimp only [σ]
     rw [smul_eq_mul, Complex.ofReal_tsum, ← tsum_mul_right]
     refine tsum_congr fun A ↦ ?_
-    rw [Finset.prod_mul_distrib, Finset.prod_const, A.2, Complex.ofReal_prod]
+    rw [Finset.prod_mul_distrib, Finset.prod_const, A.property, Complex.ofReal_prod]
   have hp_norm : ‖(p : ℂ)‖ ≤ 1 := by
     rw [Complex.norm_real, Real.norm_eq_abs]; exact abs_le.mpr ⟨by linarith, hp1.le⟩
   have heq_series : S = deformedExpSeries (p : ℂ) :=
@@ -590,10 +595,10 @@ theorem tsum_deformedExpReciprocals (p : ℝ) (hp0 : 0 < p) (hp1 : p < 1) :
     (∑' i : ℕ, deformedExpReciprocals p hp0 hp1 i) = 1 := by
   let e1 : ℕ ≃ {A : Finset ℕ // A.card = 1} :=
     { toFun := fun i ↦ ⟨{i}, Finset.card_singleton i⟩
-      invFun := fun A ↦ A.1.min' (Finset.card_pos.mp (by rw [A.2]; exact zero_lt_one))
+      invFun := fun A ↦ A.val.min' (Finset.card_pos.mp (by rw [A.property]; exact zero_lt_one))
       left_inv := fun i ↦ by simp
       right_inv := fun A ↦ by
-        obtain ⟨x, hx⟩ := Finset.card_eq_one.mp A.2; ext y; simp [hx] }
+        obtain ⟨x, hx⟩ := Finset.card_eq_one.mp A.property; ext y; simp [hx] }
   have h1 := tsum_prod_deformedExpReciprocals_card p hp0 hp1 1
   have hc12 : Nat.choose 1 2 = 0 := by decide
   rw [hc12, pow_zero, Nat.factorial_one, Nat.cast_one, div_one] at h1
@@ -651,33 +656,33 @@ theorem tsum_sq_deformedExpReciprocals (p : ℝ) (hp0 : 0 < p) (hp1 : p < 1) :
     (hprod_sum.comp_injective Subtype.val_injective)
   let ediag : ℕ ≃ S_diag :=
     { toFun := fun i ↦ ⟨(i, i), rfl⟩
-      invFun := fun x ↦ x.1.1
+      invFun := fun x ↦ x.val.1
       left_inv := fun _ ↦ rfl
       right_inv := fun ⟨⟨a, b⟩, hab⟩ ↦ by dsimp [S_diag] at hab; subst hab; rfl }
-  have hdiag_eq : (∑' x : S_diag, c x.1.1 * c x.1.2) = ∑' i : ℕ, c i ^ 2 := by
+  have hdiag_eq : (∑' x : S_diag, c x.val.1 * c x.val.2) = ∑' i : ℕ, c i ^ 2 := by
     rw [← ediag.tsum_eq]; exact tsum_congr fun i ↦ (sq (c i)).symm
-  have hoff_sum : Summable (fun x : ↑S_diagᶜ ↦ c x.1.1 * c x.1.2) :=
+  have hoff_sum : Summable (fun x : ↑S_diagᶜ ↦ c x.val.1 * c x.val.2) :=
     hprod_sum.comp_injective Subtype.val_injective
-  let S_lt : Set (↑S_diagᶜ) := {x : ↑S_diagᶜ | x.1.1 < x.1.2}
+  let S_lt : Set (↑S_diagᶜ) := {x : ↑S_diagᶜ | x.val.1 < x.val.2}
   have hsplit_lt := Summable.tsum_add_tsum_compl (s := S_lt)
     (hoff_sum.comp_injective Subtype.val_injective)
     (hoff_sum.comp_injective Subtype.val_injective)
   let elt1 : S_lt ≃ {x : ℕ × ℕ // x.1 < x.2} :=
-    { toFun := fun x ↦ ⟨x.1.1, x.2⟩
-      invFun := fun y ↦ ⟨⟨y.1, y.2.ne⟩, y.2⟩
+    { toFun := fun x ↦ ⟨x.val.val, x.property⟩
+      invFun := fun y ↦ ⟨⟨y.val, y.property.ne⟩, y.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   let elt2 : ↑S_ltᶜ ≃ {x : ℕ × ℕ // x.1 < x.2} :=
-    { toFun := fun x ↦ ⟨(x.1.1.2, x.1.1.1), by
-        have hne : x.1.1.1 ≠ x.1.1.2 := x.1.2
-        have hnlt : ¬ (x.1.1.1 < x.1.1.2) := x.2
+    { toFun := fun x ↦ ⟨(x.val.val.2, x.val.val.1), by
+        have hne : x.val.val.1 ≠ x.val.val.2 := x.val.property
+        have hnlt : ¬ (x.val.val.1 < x.val.val.2) := x.property
         omega⟩
-      invFun := fun y ↦ ⟨⟨(y.1.2, y.1.1), y.2.ne'⟩, not_lt_of_gt y.2⟩
+      invFun := fun y ↦ ⟨⟨(y.val.2, y.val.1), y.property.ne'⟩, not_lt_of_gt y.property⟩
       left_inv := fun ⟨⟨⟨_, _⟩, _⟩, _⟩ ↦ rfl
       right_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl }
   have hbij : Function.Bijective
       (fun x : {x : ℕ × ℕ // x.1 < x.2} ↦
-        (⟨{x.1.1, x.1.2}, Finset.card_pair x.2.ne⟩ : {A : Finset ℕ // A.card = 2})) := by
+        (⟨{x.val.1, x.val.2}, Finset.card_pair x.property.ne⟩ : {A : Finset ℕ // A.card = 2})) := by
     refine ⟨fun ⟨⟨a₁, b₁⟩, h₁⟩ ⟨⟨a₂, b₂⟩, h₂⟩ heq ↦ ?_, fun ⟨A, hA⟩ ↦ ?_⟩
     · have hset : ({a₁, b₁} : Finset ℕ) = {a₂, b₂} := Subtype.mk.inj heq
       have ha₁ : a₁ = a₂ ∨ a₁ = b₂ := by simpa using Finset.ext_iff.mp hset a₁
@@ -691,16 +696,16 @@ theorem tsum_sq_deformedExpReciprocals (p : ℝ) (hp0 : 0 < p) (hp1 : p < 1) :
       · exact absurd rfl hab
       · exact ⟨⟨(b, a), hgt⟩, Subtype.ext (Finset.pair_comm b a)⟩
   let epair := Equiv.ofBijective _ hbij
-  have hlt_eq_σ2 : (∑' x : {x : ℕ × ℕ // x.1 < x.2}, c x.1.1 * c x.1.2) = p / 2 := by
+  have hlt_eq_σ2 : (∑' x : {x : ℕ × ℕ // x.1 < x.2}, c x.val.1 * c x.val.2) = p / 2 := by
     have hσ2 := tsum_prod_deformedExpReciprocals_card p hp0 hp1 2
     have hc22 : Nat.choose 2 2 = 1 := by decide
     have hfac2 : ((2 : ℕ).factorial : ℝ) = 2 := by norm_num [Nat.factorial]
     rw [hc22, pow_one, hfac2] at hσ2
     rw [← hσ2, ← epair.tsum_eq]
-    exact tsum_congr fun x ↦ (Finset.prod_pair x.2.ne).symm
-  have hpart1 : (∑' x : S_lt, c x.1.1.1 * c x.1.1.2) = p / 2 := by
+    exact tsum_congr fun x ↦ (Finset.prod_pair x.property.ne).symm
+  have hpart1 : (∑' x : S_lt, c x.val.val.1 * c x.val.val.2) = p / 2 := by
     rw [← hlt_eq_σ2, ← elt1.tsum_eq]; rfl
-  have hpart2 : (∑' x : ↑S_ltᶜ, c x.1.1.1 * c x.1.1.2) = p / 2 := by
+  have hpart2 : (∑' x : ↑S_ltᶜ, c x.val.val.1 * c x.val.val.2) = p / 2 := by
     rw [← hlt_eq_σ2, ← elt2.tsum_eq]; exact tsum_congr fun _ ↦ mul_comm _ _
   rw [hpart1, hpart2] at hsplit_lt
   rw [hdiag_eq, ← hsplit_lt, ← hmul_eq] at hsplit_diag

@@ -6,6 +6,7 @@ public import PaperLib.Analysis.TorusSobolev.Fractional
 public import PaperLib.Analysis.TorusSobolev.FractionalEmbedding
 
 import TauCeti.Analysis.Fourier.Monomial
+import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 
 /-!
 # Real-Valued Real-Order Periodic Sobolev Spaces on the Unit Torus
@@ -35,6 +36,12 @@ evaluations.
 * `UnitAddTorus.realSobolevRep`, `UnitAddTorus.RealFracSobolev.toContinuousMapCLM`,
   `UnitAddTorus.RealFracSobolev.evalCLM`, `UnitAddTorus.contDiff_realSobolevRep_lift`,
   `UnitAddTorus.exists_norm_iteratedFDeriv_realSobolevRep_le`.
+
+## References
+
+* Nilay Duruk Mutlubas, Igor Leite Freire, *The Cauchy problem and continuation of periodic
+  solutions for a generalized Camassa-Holm equation*, arXiv:2202.07110 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -885,10 +892,10 @@ theorem RealFracSobolev.toPeriodicSobolev_toRealFracSobolev {d m : ℕ}
 `PeriodicSobolev d 1 m`. -/
 def realFracSobolevEquivPeriodicSobolev (d m : ℕ) :
     RealFracSobolev (Fin d) (m : ℝ) ≃L[ℝ] PeriodicSobolev d 1 m :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     RealFracSobolev.toPeriodicSobolev PeriodicSobolev.toRealFracSobolev
-    PeriodicSobolev.toRealFracSobolev_toPeriodicSobolev
-    RealFracSobolev.toPeriodicSobolev_toRealFracSobolev
+    (ContinuousLinearMap.ext RealFracSobolev.toPeriodicSobolev_toRealFracSobolev)
+    (ContinuousLinearMap.ext PeriodicSobolev.toRealFracSobolev_toPeriodicSobolev)
 
 end PeriodicSobolevBridge
 

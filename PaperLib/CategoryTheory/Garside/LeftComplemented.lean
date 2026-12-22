@@ -12,6 +12,11 @@ transporting `(V, R, θ)` to `(Vᵒᵖ, homRelOp R, rightComplOp θ)`, dual part
 `ϑ`-cube condition, right-cancellativity and unique conditional left-LCMs for short
 left-complemented presentations satisfying the dual sharp arrow-cube condition (Dehornoy et al.,
 Chapter II §4), and positive/negative witnesses.
+
+## References
+
+* Davide Ferri, Youichi Shibukawa, *Structure groupoids of quiver-theoretic Yang–Baxter maps*,
+  arXiv:2503.10327 (2026) (source licensed under CC0 1.0).
 -/
 
 public section

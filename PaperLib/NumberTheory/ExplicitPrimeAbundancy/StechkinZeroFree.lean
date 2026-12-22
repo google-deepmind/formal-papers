@@ -39,7 +39,7 @@ private lemma log_two_pi_ge : (11 : ℝ) / 6 ≤ Real.log (2 * Real.pi) := by
   have he : Real.exp 1 < 2.7182818286 := Real.exp_one_lt_d9
   have hpow : Real.exp 11 < (2 * Real.pi) ^ (6 : ℕ) := by
     calc Real.exp 11 = (Real.exp 1) ^ (11 : ℕ) := by
-          rw [← Real.exp_nat_mul]; norm_num
+          rw [← Real.exp_natCast_mul]; norm_num
       _ < (2.7182818286 : ℝ) ^ (11 : ℕ) :=
           pow_lt_pow_left₀ he (Real.exp_pos 1).le (by norm_num)
       _ < (2 * (3.1415 : ℝ)) ^ (6 : ℕ) := by norm_num
@@ -56,7 +56,7 @@ private lemma log_two_le : Real.log 2 ≤ 7 / 10 := by
   have hpow : (2 : ℝ) ^ (10 : ℕ) < Real.exp 7 := by
     calc (2 : ℝ) ^ (10 : ℕ) < (2.7182818283 : ℝ) ^ (7 : ℕ) := by norm_num
       _ < (Real.exp 1) ^ (7 : ℕ) := pow_lt_pow_left₀ he (by positivity) (by norm_num)
-      _ = Real.exp 7 := by rw [← Real.exp_nat_mul]; norm_num
+      _ = Real.exp 7 := by rw [← Real.exp_natCast_mul]; norm_num
   have hlog : Real.log ((2 : ℝ) ^ (10 : ℕ)) < 7 := by
     simpa [Real.log_exp] using Real.log_lt_log (by positivity) hpow
   rw [Real.log_pow] at hlog
@@ -68,7 +68,7 @@ private lemma log_three_le : Real.log 3 ≤ 11 / 10 := by
   have hpow : (3 : ℝ) ^ (10 : ℕ) < Real.exp 11 := by
     calc (3 : ℝ) ^ (10 : ℕ) < (2.7182818283 : ℝ) ^ (11 : ℕ) := by norm_num
       _ < (Real.exp 1) ^ (11 : ℕ) := pow_lt_pow_left₀ he (by positivity) (by norm_num)
-      _ = Real.exp 11 := by rw [← Real.exp_nat_mul]; norm_num
+      _ = Real.exp 11 := by rw [← Real.exp_natCast_mul]; norm_num
   have hlog : Real.log ((3 : ℝ) ^ (10 : ℕ)) < 11 := by
     simpa [Real.log_exp] using Real.log_lt_log (by positivity) hpow
   rw [Real.log_pow] at hlog
@@ -84,7 +84,7 @@ private lemma log_twenty_ge : (14 : ℝ) / 5 ≤ Real.log 20 := by
   have he : Real.exp 1 < 2.7182818286 := Real.exp_one_lt_d9
   have hpow : Real.exp 14 < (20 : ℝ) ^ (5 : ℕ) := by
     calc Real.exp 14 = (Real.exp 1) ^ (14 : ℕ) := by
-          rw [← Real.exp_nat_mul]; norm_num
+          rw [← Real.exp_natCast_mul]; norm_num
       _ < (2.7182818286 : ℝ) ^ (14 : ℕ) :=
           pow_lt_pow_left₀ he (Real.exp_pos 1).le (by norm_num)
       _ < (20 : ℝ) ^ (5 : ℕ) := by norm_num
@@ -368,22 +368,32 @@ private lemma archimedean_upper {σ t : ℝ} (hσ1 : 1 < σ) (hσ2 : σ ≤ 47 /
   have hw_arg : |w.arg| ≤ Real.pi - Real.pi / 2 := by
     rw [show Real.pi - Real.pi / 2 = Real.pi / 2 by ring]
     exact Complex.abs_arg_le_pi_div_two_iff.mpr hw_re.le
-  have hdig := @Complex.norm_digamma_sub_log_add_inv_two_mul_le_of_abs_arg_le w (Real.pi / 2)
-    (by positivity) (by linarith [Real.pi_pos]) hw_arg
-  rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hdig
+  have hdig := Complex.norm_digamma_sub_log_add_inv_two_mul_le_of_abs_arg_le
+    (s := w) (δ := Real.pi / 2) (by positivity) hw_arg
   have h2w : (2 * w)⁻¹ = s⁻¹ := by dsimp [w]; ring
   rw [h2w] at hdig
+  have hs_norm_ge : t ≤ ‖s‖ := by
+    calc t = |s.im| := by rw [hs_im, abs_of_pos (by linarith)]
+      _ ≤ ‖s‖ := Complex.abs_im_le_norm s
+  have hw_norm : ‖w‖ = ‖s‖ / 2 := by
+    dsimp [w]; rw [norm_div, Complex.norm_ofNat]
+  have hw_pos : 0 < ‖w‖ := by linarith
+  have hsin : Real.sin (Real.pi / 2 / 2) = Real.sqrt 2 / 2 := by
+    rw [show Real.pi / 2 / 2 = Real.pi / 4 by ring, Real.sin_pi_div_four]
+  have hsqrt : (1 : ℝ) ≤ Real.sqrt 2 := by
+    nlinarith [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2), Real.sqrt_nonneg 2]
+  have hpow : (1 / 2 : ℝ) ^ 3 ≤ (Real.sqrt 2 / 2) ^ 3 :=
+    pow_le_pow_left₀ (by norm_num) (by linarith) 3
+  have hdig2 : ‖digamma w - Complex.log w + s⁻¹‖ ≤ 2 / ‖w‖ ^ 2 := by
+    refine hdig.trans ?_
+    rw [hsin, div_le_div_iff₀ (by positivity) (by positivity)]
+    nlinarith [sq_nonneg ‖w‖]
   have hre_dig : (digamma w).re - (Complex.log w).re + (s⁻¹).re ≤ 2 / ‖w‖ ^ 2 := by
     calc (digamma w).re - (Complex.log w).re + (s⁻¹).re
         = (digamma w - Complex.log w + s⁻¹).re := by simp
       _ ≤ ‖digamma w - Complex.log w + s⁻¹‖ := Complex.re_le_norm _
-      _ ≤ 2 / ‖w‖ ^ 2 := hdig
-  have hs_norm_ge : t ≤ ‖s‖ := by
-    calc t = |s.im| := by rw [hs_im, abs_of_pos (by linarith)]
-      _ ≤ ‖s‖ := Complex.abs_im_le_norm s
+      _ ≤ 2 / ‖w‖ ^ 2 := hdig2
   have hs_pos : 0 < ‖s‖ := by linarith
-  have hw_norm : ‖w‖ = ‖s‖ / 2 := by
-    dsimp [w]; rw [norm_div, Complex.norm_ofNat]
   have h2w_bd : 2 / ‖w‖ ^ 2 ≤ 1 / 50 := by
     rw [hw_norm]
     have hsq : (20 : ℝ) ^ 2 ≤ ‖s‖ ^ 2 := by nlinarith
@@ -435,23 +445,33 @@ private lemma archimedean_lower {t : ℝ} (ht : 20 ≤ t) :
   have hw_arg : |w.arg| ≤ Real.pi - Real.pi / 2 := by
     rw [show Real.pi - Real.pi / 2 = Real.pi / 2 by ring]
     exact Complex.abs_arg_le_pi_div_two_iff.mpr hw_re.le
-  have hdig := @Complex.norm_digamma_sub_log_add_inv_two_mul_le_of_abs_arg_le w (Real.pi / 2)
-    (by positivity) (by linarith [Real.pi_pos]) hw_arg
-  rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hdig
+  have hdig := Complex.norm_digamma_sub_log_add_inv_two_mul_le_of_abs_arg_le
+    (s := w) (δ := Real.pi / 2) (by positivity) hw_arg
   have h2w : (2 * w)⁻¹ = s⁻¹ := by dsimp [w]; ring
   rw [h2w] at hdig
-  have hre_dig : -(2 / ‖w‖ ^ 2) ≤ (digamma w).re - (Complex.log w).re + (s⁻¹).re := by
-    have habs : |(digamma w - Complex.log w + s⁻¹).re| ≤ 2 / ‖w‖ ^ 2 :=
-      (Complex.abs_re_le_norm _).trans hdig
-    have h1 := (abs_le.mp habs).1
-    simp only [sub_re, add_re] at h1
-    linarith
   have hs_norm_ge : t ≤ ‖s‖ := by
     calc t = |s.im| := by rw [hs_im, abs_of_pos (by linarith)]
       _ ≤ ‖s‖ := Complex.abs_im_le_norm s
-  have hs_pos : 0 < ‖s‖ := by linarith
   have hw_norm : ‖w‖ = ‖s‖ / 2 := by
     dsimp [w]; rw [norm_div, Complex.norm_ofNat]
+  have hw_pos : 0 < ‖w‖ := by linarith
+  have hsin : Real.sin (Real.pi / 2 / 2) = Real.sqrt 2 / 2 := by
+    rw [show Real.pi / 2 / 2 = Real.pi / 4 by ring, Real.sin_pi_div_four]
+  have hsqrt : (1 : ℝ) ≤ Real.sqrt 2 := by
+    nlinarith [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2), Real.sqrt_nonneg 2]
+  have hpow : (1 / 2 : ℝ) ^ 3 ≤ (Real.sqrt 2 / 2) ^ 3 :=
+    pow_le_pow_left₀ (by norm_num) (by linarith) 3
+  have hdig2 : ‖digamma w - Complex.log w + s⁻¹‖ ≤ 2 / ‖w‖ ^ 2 := by
+    refine hdig.trans ?_
+    rw [hsin, div_le_div_iff₀ (by positivity) (by positivity)]
+    nlinarith [sq_nonneg ‖w‖]
+  have hre_dig : -(2 / ‖w‖ ^ 2) ≤ (digamma w).re - (Complex.log w).re + (s⁻¹).re := by
+    have habs : |(digamma w - Complex.log w + s⁻¹).re| ≤ 2 / ‖w‖ ^ 2 :=
+      (Complex.abs_re_le_norm _).trans hdig2
+    have h1 := (abs_le.mp habs).1
+    simp only [sub_re, add_re] at h1
+    linarith
+  have hs_pos : 0 < ‖s‖ := by linarith
   have h2w_bd : 2 / ‖w‖ ^ 2 ≤ 1 / 50 := by
     rw [hw_norm]
     have hsq : (20 : ℝ) ^ 2 ≤ ‖s‖ ^ 2 := by nlinarith

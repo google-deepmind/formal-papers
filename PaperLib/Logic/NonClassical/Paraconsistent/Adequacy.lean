@@ -57,6 +57,9 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`).
 - W. Carnielli and M. E. Coniglio, *Paraconsistent Logic: Consistency, Contradiction and
   Negation*, Logic, Epistemology, and the Unity of Science, Springer, Cham (2016),
   doi:10.1007/978-3-319-33205-5, ISBN 978-3-319-33205-5.
+* Aldo Figallo-Orellano and Juan Sebastián Slagter (2022), Paraconsistent models of
+  Zermelo-Fraenkel set theory, arXiv:2210.08070 (originating paper omitted from all three
+  modules and JSONL annotations)
 
 ## Tags
 

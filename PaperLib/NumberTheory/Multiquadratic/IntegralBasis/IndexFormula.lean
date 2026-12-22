@@ -5,6 +5,7 @@ public import PaperLib.NumberTheory.Multiquadratic.IntegralBasis.Defs
 import PaperLib.NumberTheory.Multiquadratic.CompositumDiscriminant
 import PaperLib.NumberTheory.Multiquadratic.IntegralBasis.ExplicitBasis
 import Mathlib.FieldTheory.LinearDisjoint
+import Mathlib.NumberTheory.NumberField.QuadraticField.Basic
 import TauCeti.NumberTheory.Multiquadratic.Prime.Radicands
 import TauCeti.NumberTheory.NumberField.IntegralSqrt
 
@@ -58,7 +59,7 @@ open scoped Kronecker Matrix NumberField
 namespace TauCeti.Multiquadratic
 
 /-! ### 1. Universal index formula and biquadratic dichotomy
-(`\label{thm:mq-subfield-integer-lattice}`(c)) -/
+( (c)) -/
 
 section TraceOrthogonalityHelpers
 
@@ -92,7 +93,8 @@ private lemma sqrt_discr_notMem_rat {L : Type*} [Field L] [NumberField L]
     {F : IntermediateField ℚ L} (hF : finrank ℚ F = 2)
     {α : F} (hα : α ^ 2 = (NumberField.discr F : F)) :
     (α : L) ∉ (algebraMap ℚ L).range := fun ⟨r, hr⟩ ↦
-  (isFundamentalDiscr_discr hF).not_isSquare_rat (discr_not_one_of_finrank_eq_two hF)
+  (@NumberField.QuadraticField.isFundamentalDiscr_discr F _ _ ⟨hF⟩).not_isSquare_rat
+    (discr_not_one_of_finrank_eq_two hF)
     ⟨r, FaithfulSMul.algebraMap_injective ℚ L
       (by rw [map_mul, hr, ← sq]; simpa using congrArg F.val hα.symm)⟩
 
@@ -105,7 +107,7 @@ private lemma ne_of_mem_of_mul_sqrt_discr {L : Type*} [Field L] [NumberField L]
     exact Int.cast_eq_zero.mp (by rw [← hα₁, hα0, zero_pow two_ne_zero])
   exact eq_of_quadratic_mem_of_sq_rat (r := (NumberField.discr F₂ : ℚ)) hF₁ hF₂
     (by simpa using congrArg F₂.val hα₂) (sqrt_discr_notMem_rat hF₂ hα₂)
-    (by rw [← mul_div_cancel_left₀ (α₂ : L) hα₁_ne]; exact div_mem hmem α₁.2) α₂.2
+    (by rw [← mul_div_cancel_left₀ (α₂ : L) hα₁_ne]; exact div_mem hmem α₁.property) α₂.property
 
 private lemma mul_sqrt_discr_notMem_rat {L : Type*} [Field L] [NumberField L]
     {F₁ F₂ : IntermediateField ℚ L} (hF₁ : finrank ℚ F₁ = 2) (hF₂ : finrank ℚ F₂ = 2)
@@ -160,18 +162,18 @@ section UniversalIndexAndBiquadratic
 variable {K : Type*} [Field K] [NumberField K] [IsGalois ℚ K]
 
 /-- **Universal index formula for the subfield-integer sum lattice
-(`\label{thm:mq-subfield-integer-lattice}`(c)).** For every multiquadratic number field $K /
-\mathbb{Q}$ of degree $[K : \mathbb{Q}] = 2^n$ ($n \ge 1$), $[\mathcal{O}_K : S(K)] =
+( (c)).** For every multiquadratic number field $K /
+\mathbb{Q}$ of degree $[K: \mathbb{Q}] = 2^n$ ($n \ge 1$), $[\mathcal{O}_K: S(K)] =
 2^{n 2^{n-1} + 1 - 2^n}$. -/
 theorem cardQuot_subfieldIntegerSum (hexp : Monoid.exponent (K ≃ₐ[ℚ] K) ∣ 2)
     {n : ℕ} (hdeg : finrank ℚ K = 2 ^ n) (hn : 1 ≤ n) :
     (subfieldIntegerSum K).cardQuot = 2 ^ (n * 2 ^ (n - 1) + 1 - 2 ^ n) := by
   classical
-  let ω : ∀ F : {F // F ∈ quadraticSubfields ℚ K}, 𝓞 F.1 :=
-    fun F ↦ canonicalQuadraticGen ((mem_quadraticSubfields_iff F.1).mp F.2)
+  let ω : ∀ F : {F // F ∈ quadraticSubfields ℚ K}, 𝓞 F.val :=
+    fun F ↦ canonicalQuadraticGen ((mem_quadraticSubfields_iff F.val).mp F.property)
   have hω : ∀ F : {F // F ∈ quadraticSubfields ℚ K},
-      Submodule.span ℤ ({1, ω F} : Set (𝓞 F.1)) = ⊤ :=
-    fun F ↦ span_canonicalQuadraticGen ((mem_quadraticSubfields_iff F.1).mp F.2)
+      Submodule.span ℤ ({1, ω F} : Set (𝓞 F.val)) = ⊤ :=
+    fun F ↦ span_canonicalQuadraticGen ((mem_quadraticSubfields_iff F.val).mp F.property)
   have hcard : Fintype.card (Option {F // F ∈ quadraticSubfields ℚ K}) = finrank ℤ (𝓞 K) := by
     rw [Fintype.card_option, Fintype.card_coe, card_quadraticSubfields hexp, RingOfIntegers.rank,
       hdeg]
@@ -211,15 +213,15 @@ theorem cardQuot_subfieldIntegerSum_of_finrank_eq_two (hdeg : finrank ℚ K = 2)
     (subfieldIntegerSum K).cardQuot = 1 := by
   rw [subfieldIntegerSum_eq_top_of_finrank_eq_two hdeg, Submodule.cardQuot_top]
 
-/-- **Biquadratic sum-lattice index (`\label{thm:mq-subfield-integer-lattice}`(c)).** For every
-biquadratic number field $K / \mathbb{Q}$, $[\mathcal{O}_K : S(K)] = 2$. -/
+/-- **Biquadratic sum-lattice index ( (c)).** For every
+biquadratic number field $K / \mathbb{Q}$, $[\mathcal{O}_K: S(K)] = 2$. -/
 theorem cardQuot_subfieldIntegerSum_of_finrank_eq_four (hexp : Monoid.exponent (K ≃ₐ[ℚ] K) ∣ 2)
     (hdeg : finrank ℚ K = 4) : (subfieldIntegerSum K).cardQuot = 2 := by
   simpa using cardQuot_subfieldIntegerSum_of_two_le hexp
     (show finrank ℚ K = 2 ^ 2 by rw [hdeg]; norm_num) (le_refl 2)
 
-/-- **Biquadratic subring index divisibility (`\label{thm:mq-subfield-integer-lattice}`(c)).** In
-any biquadratic number field $K / \mathbb{Q}$, $[\mathcal{O}_K : R_{\mathrm{sub}}(K)] \mid 2$. -/
+/-- **Biquadratic subring index divisibility ( (c)).** In
+any biquadratic number field $K / \mathbb{Q}$, $[\mathcal{O}_K: R_{\mathrm{sub}}(K)] \mid 2$. -/
 theorem cardQuot_subfieldIntegerSubring_dvd_two_of_finrank_eq_four
     (hexp : Monoid.exponent (K ≃ₐ[ℚ] K) ∣ 2) (hdeg : finrank ℚ K = 4) :
     (subfieldIntegerSubring K).toSubmodule.cardQuot ∣ 2 := by
@@ -242,6 +244,7 @@ theorem cardQuot_subfieldIntegerSubring_mem_of_finrank_eq_four
   have hm_le : m ≤ 2 := Nat.le_of_dvd (by omega) hdvd
   interval_cases m <;> decide
 
+omit [IsGalois ℚ K] in
 private lemma sup_eq_top_and_linearDisjoint_of_finrank_eq_four (hdeg : finrank ℚ K = 4)
     {F₁ F₂ : IntermediateField ℚ K} (hF₁ : finrank ℚ F₁ = 2) (hF₂ : finrank ℚ F₂ = 2)
     (hne : F₁ ≠ F₂) : F₁ ⊔ F₂ = ⊤ ∧ F₁.LinearDisjoint F₂ := by
@@ -267,13 +270,16 @@ private lemma discr_eq_sq_mul_sq_of_isCoprime (hexp : Monoid.exponent (K ≃ₐ[
     NumberField.discr K = (NumberField.discr F₁) ^ 2 * (NumberField.discr F₂) ^ 2 := by
   have hdeg₁ : finrank ℚ F₁ = 2 := (mem_quadraticSubfields_iff F₁).mp hF₁
   have hdeg₂ : finrank ℚ F₂ = 2 := (mem_quadraticSubfields_iff F₂).mp hF₂
-  obtain ⟨α₁, hα₁⟩ := exists_sq_eq_discr hdeg₁
-  obtain ⟨α₂, hα₂⟩ := exists_sq_eq_discr hdeg₂
+  have : Algebra.IsQuadraticExtension ℚ F₁ := ⟨hdeg₁⟩
+  have : Algebra.IsQuadraticExtension ℚ F₂ := ⟨hdeg₂⟩
+  obtain ⟨α₁, hα₁⟩ := NumberField.QuadraticField.exists_sq_eq_discr F₁
+  obtain ⟨α₂, hα₂⟩ := NumberField.QuadraticField.exists_sq_eq_discr F₂
   set D₁ := NumberField.discr F₁ with hD₁_def
   set D₂ := NumberField.discr F₂
-  have hD₁_fund : Int.IsFundamentalDiscr D₁ := isFundamentalDiscr_discr hdeg₁
+  have hD₁_fund : Int.IsFundamentalDiscr D₁ :=
+    NumberField.QuadraticField.isFundamentalDiscr_discr F₁
   have hD₁₂_fund : Int.IsFundamentalDiscr (D₁ * D₂) :=
-    hD₁_fund.mul (isFundamentalDiscr_discr hdeg₂) hcop
+    hD₁_fund.mul (NumberField.QuadraticField.isFundamentalDiscr_discr F₂) hcop
   have hD₁₂_ne1 : D₁ * D₂ ≠ 1 := fun h1 ↦ by
     rcases Int.isUnit_iff.mp (IsUnit.of_mul_eq_one D₂ h1) with hd | hd
     · exact discr_not_one_of_finrank_eq_two hdeg₁ (hD₁_def.symm.trans hd)
@@ -304,7 +310,7 @@ private lemma discr_eq_sq_mul_sq_of_isCoprime (hexp : Monoid.exponent (K ≃ₐ[
     Finset.prod_insert (by simp [hne₂₃]), Finset.prod_singleton, hdiscr₃]; ring
 
 /-- **Coprime-discriminant biquadratic ring-of-integers generation
-(`\label{thm:mq-subfield-integer-lattice}`(c)).** If a biquadratic number field $K / \mathbb{Q}$
+( (c)).** If a biquadratic number field $K / \mathbb{Q}$
 contains two distinct quadratic subfields $F_1, F_2 \in \mathcal{Q}(K)$ with coprime discriminants
 $\gcd(\mathrm{discr}(F_1), \mathrm{discr}(F_2)) = 1$, then $R_{\mathrm{sub}}(K) = \mathcal{O}_K$. -/
 theorem subfieldIntegerSubring_eq_top_of_finrank_eq_four_of_isCoprime
@@ -373,7 +379,7 @@ theorem cardQuot_subfieldIntegerSubring_eq_one_of_finrank_eq_four_of_isCoprime
 end UniversalIndexAndBiquadratic
 
 /-! ### 2. Shared-ramification biquadratic witness $K = \mathbb{Q}(\sqrt{2}, \sqrt{3})$
-(`\label{thm:mq-subfield-integer-lattice}`(c)) -/
+( (c)) -/
 
 section SharedRamificationWitness
 
@@ -618,7 +624,7 @@ theorem subfieldIntegerSubring_biquadraticSqrtTwoThree_ne_top :
 `BiquadraticSqrtTwoThree`. -/
 theorem halfSqrtTwoAddSqrtSix_def :
     (halfSqrtTwoAddSqrtSix : BiquadraticSqrtTwoThree) =
-      ⟨(Real.sqrt 2 + Real.sqrt 6) / 2, halfSqrtTwoAddSqrtSix.1.2⟩ := rfl
+      ⟨(Real.sqrt 2 + Real.sqrt 6) / 2, halfSqrtTwoAddSqrtSix.val.property⟩ := rfl
 
 /-- Coercion of `halfSqrtTwoAddSqrtSix` to $\mathbb{R}$ equals $\frac{\sqrt{2} + \sqrt{6}}{2}$. -/
 @[simp]
@@ -626,7 +632,7 @@ theorem coe_halfSqrtTwoAddSqrtSix :
     ((halfSqrtTwoAddSqrtSix : BiquadraticSqrtTwoThree) : ℝ) =
       (Real.sqrt 2 + Real.sqrt 6) / 2 := rfl
 
-/-- **Explicit non-membership witness (`\label{thm:mq-subfield-integer-lattice}`(c)).** The
+/-- **Explicit non-membership witness ( (c)).** The
 algebraic integer $\frac{\sqrt{2} + \sqrt{6}}{2} \in \mathcal{O}_{\mathbb{Q}(\sqrt{2}, \sqrt{3})}$
 does not belong to $R_{\mathrm{sub}}(\mathbb{Q}(\sqrt{2}, \sqrt{3})) =
 \mathbb{Z}[\sqrt{2}, \sqrt{3}]$. -/

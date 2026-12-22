@@ -72,7 +72,7 @@ theorem embedRealProj_injective : Function.Injective embedRealProj :=
 
 /-- The inclusion $\mathbb{RP}^1 \hookrightarrow \mathbb{CP}^1$ is a closed embedding. -/
 theorem isClosedEmbedding_embedRealProj : Topology.IsClosedEmbedding embedRealProj :=
-  TauCeti.isClosedEmbedding_onePointMap Complex.isometry_ofReal.isClosedEmbedding
+  TauCeti.isClosedEmbedding_onePointMap_iff.mpr Complex.isometry_ofReal.isClosedEmbedding
 
 /-- The real projective line $\mathbb{RP}^1 \subseteq \mathbb{CP}^1$. -/
 def realProjLine : Set (OnePoint ℂ) := range embedRealProj
@@ -147,24 +147,25 @@ def swapMatrix (R : Type*) [CommRing R] : GL (Fin 2) R :=
 @[simp] lemma swapMatrix_mul_self (R : Type*) [CommRing R] :
     swapMatrix R * swapMatrix R = 1 := Units.ext (swapMat_mul_self R)
 
-private lemma gl2_00_ne_zero {M : GL (Fin 2) ℝ} (hc : M.1 1 0 = 0) : M.1 0 0 ≠ 0 := fun h0 ↦ by
+private lemma gl2_00_ne_zero {M : GL (Fin 2) ℝ} (hc : M.val 1 0 = 0) : M.val 0 0 ≠ 0 := fun h0 ↦ by
   have hdet := M.det_ne_zero; rw [Matrix.det_fin_two, hc, h0] at hdet; simp at hdet
 
-private lemma gl2_num_ne_zero_real {M : GL (Fin 2) ℝ} {x : ℝ} (hden : M.1 1 0 * x + M.1 1 1 = 0) :
-    M.1 0 0 * x + M.1 0 1 ≠ 0 := fun hnum ↦ M.det_ne_zero <| by
-  rw [Matrix.det_fin_two]; linear_combination M.1 0 0 * hden - M.1 1 0 * hnum
+private lemma gl2_num_ne_zero_real {M : GL (Fin 2) ℝ} {x : ℝ} (hden : M.val 1 0 * x + M.val 1 1 =
+    0) :
+    M.val 0 0 * x + M.val 0 1 ≠ 0 := fun hnum ↦ M.det_ne_zero <| by
+  rw [Matrix.det_fin_two]; linear_combination M.val 0 0 * hden - M.val 1 0 * hnum
 
 private lemma gl2_num_ne_zero_complex {M : GL (Fin 2) ℝ} {z : ℂ}
-    (hden : (M.1 1 0 : ℂ) * z + (M.1 1 1 : ℂ) = 0) :
-    (M.1 0 0 : ℂ) * z + (M.1 0 1 : ℂ) ≠ 0 := fun hnum ↦
+    (hden : (M.val 1 0 : ℂ) * z + (M.val 1 1 : ℂ) = 0) :
+    (M.val 0 0 : ℂ) * z + (M.val 0 1 : ℂ) ≠ 0 := fun hnum ↦
   Complex.ofReal_ne_zero.mpr M.det_ne_zero <| by
     rw [Matrix.det_fin_two, Complex.ofReal_sub, Complex.ofReal_mul, Complex.ofReal_mul]
-    linear_combination (M.1 0 0 : ℂ) * hden - (M.1 1 0 : ℂ) * hnum
+    linear_combination (M.val 0 0 : ℂ) * hden - (M.val 1 0 : ℂ) * hnum
 
 /-- Positive-determinant condition $\det M > 0$ on $M \in \mathrm{GL}_2(\mathbb{R})$. -/
-def IsPosDet (M : GL (Fin 2) ℝ) : Prop := 0 < M.1.det
+def IsPosDet (M : GL (Fin 2) ℝ) : Prop := 0 < M.val.det
 
-@[simp, grind =] lemma isPosDet_iff (M : GL (Fin 2) ℝ) : IsPosDet M ↔ 0 < M.1.det := Iff.rfl
+@[simp, grind =] lemma isPosDet_iff (M : GL (Fin 2) ℝ) : IsPosDet M ↔ 0 < M.val.det := Iff.rfl
 
 /-- Canonical Möbius action of $M \in \mathrm{GL}_2(\mathbb{R})$ on $\mathbb{CP}^1$. -/
 noncomputable def mobiusAction (M : GL (Fin 2) ℝ) (p : OnePoint ℂ) : OnePoint ℂ :=
@@ -174,39 +175,39 @@ noncomputable def mobiusAction (M : GL (Fin 2) ℝ) (p : OnePoint ℂ) : OnePoin
 noncomputable def mobiusActionReal (M : GL (Fin 2) ℝ) (p : OnePoint ℝ) : OnePoint ℝ :=
   let _ := Classical.decEq ℝ; M • p
 
-lemma mobiusAction_infty_of_eq_zero {M : GL (Fin 2) ℝ} (hc : M.1 1 0 = 0) :
+lemma mobiusAction_infty_of_eq_zero {M : GL (Fin 2) ℝ} (hc : M.val 1 0 = 0) :
     mobiusAction M ∞ = ∞ := by
   let _ := Classical.decEq ℂ; rw [mobiusAction, OnePoint.smul_infty_eq_ite]; simp [hc]
 
-lemma mobiusAction_infty_of_ne_zero {M : GL (Fin 2) ℝ} (hc : M.1 1 0 ≠ 0) :
-    mobiusAction M ∞ = (((M.1 0 0 / M.1 1 0 : ℝ) : ℂ) : OnePoint ℂ) := by
+lemma mobiusAction_infty_of_ne_zero {M : GL (Fin 2) ℝ} (hc : M.val 1 0 ≠ 0) :
+    mobiusAction M ∞ = (((M.val 0 0 / M.val 1 0 : ℝ) : ℂ) : OnePoint ℂ) := by
   let _ := Classical.decEq ℂ; rw [mobiusAction, OnePoint.smul_infty_eq_ite]; simp [hc]
 
 lemma mobiusAction_coe_of_eq_zero {M : GL (Fin 2) ℝ} {z : ℂ}
-    (h : (M.1 1 0 : ℂ) * z + (M.1 1 1 : ℂ) = 0) : mobiusAction M (z : OnePoint ℂ) = ∞ := by
+    (h : (M.val 1 0 : ℂ) * z + (M.val 1 1 : ℂ) = 0) : mobiusAction M (z : OnePoint ℂ) = ∞ := by
   let _ := Classical.decEq ℂ; rw [mobiusAction, OnePoint.smul_some_eq_ite]; simp [h]
 
 lemma mobiusAction_coe_of_ne_zero {M : GL (Fin 2) ℝ} {z : ℂ}
-    (h : (M.1 1 0 : ℂ) * z + (M.1 1 1 : ℂ) ≠ 0) : mobiusAction M (z : OnePoint ℂ) =
-      ((((M.1 0 0 : ℂ) * z + (M.1 0 1 : ℂ)) /
-        ((M.1 1 0 : ℂ) * z + (M.1 1 1 : ℂ)) : ℂ) : OnePoint ℂ) := by
+    (h : (M.val 1 0 : ℂ) * z + (M.val 1 1 : ℂ) ≠ 0) : mobiusAction M (z : OnePoint ℂ) =
+      ((((M.val 0 0 : ℂ) * z + (M.val 0 1 : ℂ)) /
+        ((M.val 1 0 : ℂ) * z + (M.val 1 1 : ℂ)) : ℂ) : OnePoint ℂ) := by
   let _ := Classical.decEq ℂ; rw [mobiusAction, OnePoint.smul_some_eq_ite]; simp [h]
 
-lemma mobiusActionReal_infty_of_eq_zero {M : GL (Fin 2) ℝ} (hc : M.1 1 0 = 0) :
+lemma mobiusActionReal_infty_of_eq_zero {M : GL (Fin 2) ℝ} (hc : M.val 1 0 = 0) :
     mobiusActionReal M ∞ = ∞ := by
   let _ := Classical.decEq ℝ; rw [mobiusActionReal, OnePoint.smul_infty_eq_ite]; simp [hc]
 
-lemma mobiusActionReal_infty_of_ne_zero {M : GL (Fin 2) ℝ} (hc : M.1 1 0 ≠ 0) :
-    mobiusActionReal M ∞ = ((M.1 0 0 / M.1 1 0 : ℝ) : OnePoint ℝ) := by
+lemma mobiusActionReal_infty_of_ne_zero {M : GL (Fin 2) ℝ} (hc : M.val 1 0 ≠ 0) :
+    mobiusActionReal M ∞ = ((M.val 0 0 / M.val 1 0 : ℝ) : OnePoint ℝ) := by
   let _ := Classical.decEq ℝ; rw [mobiusActionReal, OnePoint.smul_infty_eq_ite]; simp [hc]
 
 lemma mobiusActionReal_coe_of_eq_zero {M : GL (Fin 2) ℝ} {x : ℝ}
-    (h : M.1 1 0 * x + M.1 1 1 = 0) : mobiusActionReal M (x : OnePoint ℝ) = ∞ := by
+    (h : M.val 1 0 * x + M.val 1 1 = 0) : mobiusActionReal M (x : OnePoint ℝ) = ∞ := by
   let _ := Classical.decEq ℝ; rw [mobiusActionReal, OnePoint.smul_some_eq_ite]; simp [h]
 
 lemma mobiusActionReal_coe_of_ne_zero {M : GL (Fin 2) ℝ} {x : ℝ}
-    (h : M.1 1 0 * x + M.1 1 1 ≠ 0) : mobiusActionReal M (x : OnePoint ℝ) =
-      (((M.1 0 0 * x + M.1 0 1) / (M.1 1 0 * x + M.1 1 1) : ℝ) : OnePoint ℝ) := by
+    (h : M.val 1 0 * x + M.val 1 1 ≠ 0) : mobiusActionReal M (x : OnePoint ℝ) =
+      (((M.val 0 0 * x + M.val 0 1) / (M.val 1 0 * x + M.val 1 1) : ℝ) : OnePoint ℝ) := by
   let _ := Classical.decEq ℝ; rw [mobiusActionReal, OnePoint.smul_some_eq_ite]; simp [h]
 
 @[simp] lemma mobiusAction_one (p : OnePoint ℂ) : mobiusAction 1 p = p := by
@@ -357,17 +358,17 @@ theorem convex_lowerHalfSet : Convex ℝ lowerHalfSet := convex_halfSpace_lt Com
 theorem mobiusAction_mem_upperHalfSet {M : GL (Fin 2) ℝ} (hM : IsPosDet M) {z : ℂ}
     (hz : z ∈ upperHalfSet) :
     ∃ w ∈ upperHalfSet, mobiusAction M (z : OnePoint ℂ) = (w : OnePoint ℂ) := by
-  have hden : (M.1 1 0 : ℂ) * z + (M.1 1 1 : ℂ) ≠ 0 := fun h0 ↦ by
-    have hc : M.1 1 0 = 0 :=
+  have hden : (M.val 1 0 : ℂ) * z + (M.val 1 1 : ℂ) ≠ 0 := fun h0 ↦ by
+    have hc : M.val 1 0 = 0 :=
       (mul_eq_zero.mp (by simpa using congr_arg Complex.im h0)).resolve_right hz.ne'
-    have hd : M.1 1 1 = 0 := by simpa [hc] using h0
+    have hd : M.val 1 1 = 0 := by simpa [hc] using h0
     have hdet := M.det_ne_zero; rw [Matrix.det_fin_two, hc, hd] at hdet; simp at hdet
-  refine ⟨((M.1 0 0 : ℂ) * z + (M.1 0 1 : ℂ)) / ((M.1 1 0 : ℂ) * z + (M.1 1 1 : ℂ)), ?_,
+  refine ⟨((M.val 0 0 : ℂ) * z + (M.val 0 1 : ℂ)) / ((M.val 1 0 : ℂ) * z + (M.val 1 1 : ℂ)), ?_,
     mobiusAction_coe_of_ne_zero hden⟩
   rw [mem_upperHalfSet_iff, Complex.div_im, div_sub_div_same,
-    show ((M.1 0 0 : ℂ) * z + (M.1 0 1 : ℂ)).im * ((M.1 1 0 : ℂ) * z + (M.1 1 1 : ℂ)).re -
-      ((M.1 0 0 : ℂ) * z + (M.1 0 1 : ℂ)).re * ((M.1 1 0 : ℂ) * z + (M.1 1 1 : ℂ)).im =
-      M.1.det * z.im by simp [Matrix.det_fin_two]; ring]
+    show ((M.val 0 0 : ℂ) * z + (M.val 0 1 : ℂ)).im * ((M.val 1 0 : ℂ) * z + (M.val 1 1 : ℂ)).re -
+      ((M.val 0 0 : ℂ) * z + (M.val 0 1 : ℂ)).re * ((M.val 1 0 : ℂ) * z + (M.val 1 1 : ℂ)).im =
+      M.val.det * z.im by simp [Matrix.det_fin_two]; ring]
   exact div_pos (mul_pos hM hz) (Complex.normSq_pos.mpr hden)
 
 /-- The open upper half-plane embedded in $\mathbb{CP}^1$. -/
@@ -460,34 +461,34 @@ theorem frontier_lowerHalfProj : frontier lowerHalfProj = realProjLine := by
 /-- The Cayley homeomorphism $\kappa : \mathbb{H} \xrightarrow{\sim} \mathbb{D}$,
 $z \mapsto (z - i) / (z + i)$. -/
 noncomputable def cayleyHomeomorph : upperHalfSet ≃ₜ Metric.ball (0 : ℂ) 1 where
-  toFun z := ⟨(z.1 - Complex.I) / (z.1 + Complex.I),
-    TauCeti.bijOn_sub_I_div_add_I_upperHalfPlaneSet.mapsTo z.2⟩
-  invFun w := ⟨Complex.I * (1 + w.1) / (1 - w.1),
-    TauCeti.bijOn_I_mul_one_add_div_one_sub_ball.mapsTo w.2⟩
+  toFun z := ⟨(z.val - Complex.I) / (z.val + Complex.I),
+    TauCeti.bijOn_sub_I_div_add_I_upperHalfPlaneSet.mapsTo z.property⟩
+  invFun w := ⟨Complex.I * (1 + w.val) / (1 - w.val),
+    TauCeti.bijOn_I_mul_one_add_div_one_sub_ball.mapsTo w.property⟩
   left_inv z := Subtype.ext <| TauCeti.I_mul_one_add_sub_I_div_add_I_div_one_sub
-    (TauCeti.add_I_ne_zero_of_im_nonneg z.2.le)
+    (TauCeti.add_I_ne_zero_of_im_nonneg z.property.le)
   right_inv w := Subtype.ext <| by
-    have hsub : 1 - w.1 ≠ 0 := sub_ne_zero.mpr fun h ↦ by
-      have hm : (1 : ℂ) ∈ Metric.ball (0 : ℂ) 1 := h ▸ w.2; simp at hm
-    have hden : Complex.I * (1 + w.1) / (1 - w.1) + Complex.I ≠ 0 := by
-      rw [show Complex.I * (1 + w.1) / (1 - w.1) + Complex.I = 2 * Complex.I / (1 - w.1) by
+    have hsub : 1 - w.val ≠ 0 := sub_ne_zero.mpr fun h ↦ by
+      have hm : (1 : ℂ) ∈ Metric.ball (0 : ℂ) 1 := h ▸ w.property; simp at hm
+    have hden : Complex.I * (1 + w.val) / (1 - w.val) + Complex.I ≠ 0 := by
+      rw [show Complex.I * (1 + w.val) / (1 - w.val) + Complex.I = 2 * Complex.I / (1 - w.val) by
         field_simp [hsub]; ring]
       exact div_ne_zero (mul_ne_zero two_ne_zero Complex.I_ne_zero) hsub
     field_simp [hsub, hden]; ring
-  continuous_toFun := ((continuous_subtype_val.sub continuous_const).div
-    (continuous_subtype_val.add continuous_const) fun z ↦
-      TauCeti.add_I_ne_zero_of_im_nonneg z.2.le).subtype_mk _
-  continuous_invFun := ((continuous_const.mul (continuous_const.add continuous_subtype_val)).div
-    (continuous_const.sub continuous_subtype_val) fun w hw ↦ by
+  continuous_toFun := ((continuous_subtypeVal.sub continuous_const).div
+    (continuous_subtypeVal.add continuous_const) fun z ↦
+      TauCeti.add_I_ne_zero_of_im_nonneg z.property.le).subtype_mk _
+  continuous_invFun := ((continuous_const.mul (continuous_const.add continuous_subtypeVal)).div
+    (continuous_const.sub continuous_subtypeVal) fun w hw ↦ by
       have h1 : (w : ℂ) = 1 := (sub_eq_zero.mp hw).symm
-      have hm : (1 : ℂ) ∈ Metric.ball (0 : ℂ) 1 := h1 ▸ w.2
+      have hm : (1 : ℂ) ∈ Metric.ball (0 : ℂ) 1 := h1 ▸ w.property
       simp at hm).subtype_mk _
 
 @[simp] lemma cayleyHomeomorph_apply (z : upperHalfSet) :
-    (cayleyHomeomorph z : ℂ) = (z.1 - Complex.I) / (z.1 + Complex.I) := (rfl)
+    (cayleyHomeomorph z : ℂ) = (z.val - Complex.I) / (z.val + Complex.I) := (rfl)
 
 @[simp] lemma cayleyHomeomorph_symm_apply (w : Metric.ball (0 : ℂ) 1) :
-    (cayleyHomeomorph.symm w : ℂ) = Complex.I * (1 + w.1) / (1 - w.1) := (rfl)
+    (cayleyHomeomorph.symm w : ℂ) = Complex.I * (1 + w.val) / (1 - w.val) := (rfl)
 
 /-- The Riemann sphere $\mathbb{CP}^1 = \mathrm{OnePoint}\,\mathbb{C}$ is locally connected. -/
 theorem locallyConnectedSpace_onePointComplex : LocallyConnectedSpace (OnePoint ℂ) := by
@@ -611,17 +612,18 @@ noncomputable def inv (φ : SplitRatMap ι) : SplitRatMap ι :=
 
 /-- Möbius pullback of `φ` along $M \in \mathrm{GL}_2(\mathbb{R})$. -/
 def mobiusPullback (M : GL (Fin 2) ℝ) (φ : SplitRatMap ι) : SplitRatMap ι :=
-  ⟨φ.leadConst, fun k ↦ φ.constCoeff k * M.1 1 1 + φ.linCoeff k * M.1 0 1,
-    fun k ↦ φ.constCoeff k * M.1 1 0 + φ.linCoeff k * M.1 0 0, φ.mult⟩
+  ⟨φ.leadConst, fun k ↦ φ.constCoeff k * M.val 1 1 + φ.linCoeff k * M.val 0 1,
+    fun k ↦ φ.constCoeff k * M.val 1 0 + φ.linCoeff k * M.val 0 0, φ.mult⟩
 
 @[simp, grind =] lemma mobiusPullback_leadConst (M : GL (Fin 2) ℝ) (φ : SplitRatMap ι) :
     (φ.mobiusPullback M).leadConst = φ.leadConst := (rfl)
 
 @[simp, grind =] lemma mobiusPullback_constCoeff (M : GL (Fin 2) ℝ) (φ : SplitRatMap ι) (k : ι) :
-    (φ.mobiusPullback M).constCoeff k = φ.constCoeff k * M.1 1 1 + φ.linCoeff k * M.1 0 1 := (rfl)
+    (φ.mobiusPullback M).constCoeff k = φ.constCoeff k * M.val 1 1 + φ.linCoeff k * M.val 0 1 :=
+      (rfl)
 
 @[simp, grind =] lemma mobiusPullback_linCoeff (M : GL (Fin 2) ℝ) (φ : SplitRatMap ι) (k : ι) :
-    (φ.mobiusPullback M).linCoeff k = φ.constCoeff k * M.1 1 0 + φ.linCoeff k * M.1 0 0 := (rfl)
+    (φ.mobiusPullback M).linCoeff k = φ.constCoeff k * M.val 1 0 + φ.linCoeff k * M.val 0 0 := (rfl)
 
 @[simp, grind =] lemma mobiusPullback_mult (M : GL (Fin 2) ℝ) (φ : SplitRatMap ι) :
     (φ.mobiusPullback M).mult = φ.mult := (rfl)
@@ -635,16 +637,16 @@ lemma mobiusPullback_mul (M N : GL (Fin 2) ℝ) (φ : SplitRatMap ι) :
 
 lemma factorEval_mobiusPullback (M : GL (Fin 2) ℝ) (φ : SplitRatMap ι) (k : ι) (z : ℂ) :
     (φ.mobiusPullback M).factorEval k z =
-      (φ.constCoeff k : ℂ) * ((M.1 1 0 : ℂ) * z + (M.1 1 1 : ℂ)) +
-        (φ.linCoeff k : ℂ) * ((M.1 0 0 : ℂ) * z + (M.1 0 1 : ℂ)) := by
+      (φ.constCoeff k : ℂ) * ((M.val 1 0 : ℂ) * z + (M.val 1 1 : ℂ)) +
+        (φ.linCoeff k : ℂ) * ((M.val 0 0 : ℂ) * z + (M.val 0 1 : ℂ)) := by
   simp only [factorEval_def, mobiusPullback_constCoeff, mobiusPullback_linCoeff,
     Complex.ofReal_add, Complex.ofReal_mul]; ring
 
 lemma factorEval_mobiusPullback_of_den_ne_zero (M : GL (Fin 2) ℝ) (φ : SplitRatMap ι) (k : ι)
-    {z : ℂ} (hden : (M.1 1 0 : ℂ) * z + (M.1 1 1 : ℂ) ≠ 0) :
-    (φ.mobiusPullback M).factorEval k z = ((M.1 1 0 : ℂ) * z + (M.1 1 1 : ℂ)) *
+    {z : ℂ} (hden : (M.val 1 0 : ℂ) * z + (M.val 1 1 : ℂ) ≠ 0) :
+    (φ.mobiusPullback M).factorEval k z = ((M.val 1 0 : ℂ) * z + (M.val 1 1 : ℂ)) *
       φ.factorEval k
-        (((M.1 0 0 : ℂ) * z + (M.1 0 1 : ℂ)) / ((M.1 1 0 : ℂ) * z + (M.1 1 1 : ℂ))) := by
+        (((M.val 0 0 : ℂ) * z + (M.val 0 1 : ℂ)) / ((M.val 1 0 : ℂ) * z + (M.val 1 1 : ℂ))) := by
   rw [factorEval_mobiusPullback, factorEval_def, mul_add]; field_simp [hden]
 
 /-- Regularity predicate for a split real rational map on a finite index set $\iota$. -/
@@ -694,19 +696,19 @@ lemma projRoot_mobiusPullback (M : GL (Fin 2) ℝ) {φ : SplitRatMap ι} {k : ι
     rw [projRoot_of_linCoeff_ne_zero hb, OnePoint.coe_eq_coe, div_eq_div_iff hu hb]; linarith
   by_cases hb' : (φ.mobiusPullback M).linCoeff k = 0
   · rw [projRoot_of_linCoeff_eq_zero hb']
-    by_cases hc : M.1 1 0 = 0
+    by_cases hc : M.val 1 0 = 0
     · rw [mobiusActionReal_infty_of_eq_zero hc]
       exact (projRoot_of_linCoeff_eq_zero ((mul_eq_zero.mp
         (by simpa [mobiusPullback_linCoeff, hc] using hb')).resolve_right (gl2_00_ne_zero hc))).symm
     · rw [mobiusActionReal_infty_of_ne_zero hc]; exact haux _ _ hb' hc
   · rw [projRoot_of_linCoeff_ne_zero hb']
     set x : ℝ := -(φ.mobiusPullback M).constCoeff k / (φ.mobiusPullback M).linCoeff k
-    have hcomb : φ.constCoeff k * (M.1 1 0 * x + M.1 1 1) +
-        φ.linCoeff k * (M.1 0 0 * x + M.1 0 1) = 0 := by
+    have hcomb : φ.constCoeff k * (M.val 1 0 * x + M.val 1 1) +
+        φ.linCoeff k * (M.val 0 0 * x + M.val 0 1) = 0 := by
       have hx : (φ.mobiusPullback M).constCoeff k + (φ.mobiusPullback M).linCoeff k * x = 0 := by
         dsimp only [x]; rw [mul_div_cancel₀ _ hb', add_neg_cancel]
       rw [mobiusPullback_constCoeff, mobiusPullback_linCoeff] at hx; linarith
-    by_cases hden : M.1 1 0 * x + M.1 1 1 = 0
+    by_cases hden : M.val 1 0 * x + M.val 1 1 = 0
     · rw [mobiusActionReal_coe_of_eq_zero hden]
       exact (projRoot_of_linCoeff_eq_zero ((mul_eq_zero.mp (by simpa [hden] using hcomb))
         |>.resolve_right (gl2_num_ne_zero_real hden))).symm
@@ -721,10 +723,12 @@ theorem IsRegular.mobiusPullback [Fintype ι] {φ : SplitRatMap ι} (hφ : φ.Is
     simp only [mobiusPullback_constCoeff, mobiusPullback_linCoeff] at h1 h2
     have hdet := M.det_ne_zero; rw [Matrix.det_fin_two] at hdet
     exact (hφ.factor_nontrivial k).elim
-      (· ((mul_eq_zero.mp (show φ.constCoeff k * (M.1 0 0 * M.1 1 1 - M.1 0 1 * M.1 1 0) = 0 by
-        linear_combination M.1 0 0 * h1 - M.1 0 1 * h2)).resolve_right hdet))
-      (· ((mul_eq_zero.mp (show φ.linCoeff k * (M.1 0 0 * M.1 1 1 - M.1 0 1 * M.1 1 0) = 0 by
-        linear_combination M.1 1 1 * h2 - M.1 1 0 * h1)).resolve_right hdet))
+      (· ((mul_eq_zero.mp (show φ.constCoeff k * (M.val 0 0 * M.val 1 1 - M.val 0 1 * M.val 1 0) =
+        0 by
+        linear_combination M.val 0 0 * h1 - M.val 0 1 * h2)).resolve_right hdet))
+      (· ((mul_eq_zero.mp (show φ.linCoeff k * (M.val 0 0 * M.val 1 1 - M.val 0 1 * M.val 1 0) =
+        0 by
+        linear_combination M.val 1 1 * h2 - M.val 1 0 * h1)).resolve_right hdet))
   · rw [projRoot_mobiusPullback M (hφ.factor_nontrivial k₁),
       projRoot_mobiusPullback M (hφ.factor_nontrivial k₂)] at hEq
     exact hφ.projRoot_injective ((mobiusRealHomeomorph M⁻¹).injective hEq)
@@ -1011,7 +1015,7 @@ theorem evalProj_mobiusPullback {φ : SplitRatMap ι} (hφ : φ.IsRegular) (M : 
       have hlinM : ∀ k : ι, (φ.mobiusPullback M).linCoeff k ≠ 0 := fun k hk ↦
         hroot k (by rw [projRoot_of_linCoeff_eq_zero hk, embedRealProj_infty])
       rw [evalProj_infty, inftyVal_of_forall_ne_zero _ hlinM]
-      by_cases hc : M.1 1 0 = 0
+      by_cases hc : M.val 1 0 = 0
       · rw [mobiusAction_infty_of_eq_zero hc, evalProj_infty,
           inftyVal_of_forall_ne_zero φ fun k hk ↦
             hlinM k (by simp [mobiusPullback_linCoeff, hc, hk]),
@@ -1028,7 +1032,7 @@ theorem evalProj_mobiusPullback {φ : SplitRatMap ι} (hφ : φ.IsRegular) (M : 
       have hfacM : ∀ k : ι, (φ.mobiusPullback M).factorEval k z ≠ 0 := fun k h0 ↦
         hroot k ((factorEval_eq_zero_iff (hφM.factor_nontrivial k) z).mp h0)
       rw [evalProj_coe_of_forall_ne_zero (φ.mobiusPullback M) hfacM]
-      by_cases hden : (M.1 1 0 : ℂ) * z + (M.1 1 1 : ℂ) = 0
+      by_cases hden : (M.val 1 0 : ℂ) * z + (M.val 1 1 : ℂ) = 0
       · rw [mobiusAction_coe_of_eq_zero hden, evalProj_infty,
           inftyVal_of_forall_ne_zero φ fun k hk ↦ hfacM k <| by
             rw [factorEval_mobiusPullback, hden, mul_zero, zero_add, hk, Complex.ofReal_zero,

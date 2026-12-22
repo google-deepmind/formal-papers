@@ -58,6 +58,11 @@ hypercube benchmarks (`i(K_2^{\Box d}) = 1`), and the largest connected componen
   `SimpleGraph.largestComponentOrder_eq_natCard_iff_preconnected`,
   `SimpleGraph.largestComponentOrder_eq_natCard_iff_connected`,
   `SimpleGraph.div_three_lt_largestComponentOrder_of_balanced_cut`
+
+## References
+
+* Lyuben Lichev, *The giant component after percolation of product graphs*, arXiv:2103.07325
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -496,14 +501,14 @@ theorem averageDegree_piBoxProd {ι : Type*} [Fintype ι] [DecidableEq ι] {V : 
   rw [Finset.sum_comm, Finset.sum_mul]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   have hsplit_sum : (∑ x : (∀ j, V j), ((G i).degree (x i) : ℝ)) =
-      ∑ p : V i × (∀ j : {j : ι // j ≠ i}, V j.1), ((G i).degree p.1 : ℝ) :=
+      ∑ p : V i × (∀ j : {j : ι // j ≠ i}, V j.val), ((G i).degree p.1 : ℝ) :=
     Fintype.sum_equiv (Equiv.piSplitAt i V) _ _ fun _ ↦ rfl
   have hsplit_card : Fintype.card (∀ j, V j) =
-      Fintype.card (V i) * Fintype.card (∀ j : {j : ι // j ≠ i}, V j.1) := by
+      Fintype.card (V i) * Fintype.card (∀ j : {j : ι // j ≠ i}, V j.val) := by
     rw [Fintype.card_congr (Equiv.piSplitAt i V), Fintype.card_prod]
   have hconst : ∀ u : V i,
-      (∑ _w : (∀ j : {j : ι // j ≠ i}, V j.1), ((G i).degree u : ℝ)) =
-        ((G i).degree u : ℝ) * (Fintype.card (∀ j : {j : ι // j ≠ i}, V j.1) : ℝ) := fun u ↦ by
+      (∑ _w : (∀ j : {j : ι // j ≠ i}, V j.val), ((G i).degree u : ℝ)) =
+        ((G i).degree u : ℝ) * (Fintype.card (∀ j : {j : ι // j ≠ i}, V j.val) : ℝ) := fun u ↦ by
     simp [mul_comm]
   rw [hsplit_sum, Fintype.sum_prod_type]
   simp_rw [hconst, ← Finset.sum_mul]
@@ -538,29 +543,29 @@ theorem ncard_orderedCrossing_eq_ncard_edgeBoundarySet {W : Type*} (H : SimpleGr
 /-- Coordinate slice $S_{i, w} \subseteq V_i$ of a subset $S \subseteq \prod_j V_j$ along
 coordinate `i : ι` and complementary fiber `w : ∀ j : {j : ι // j ≠ i}, V j.1`. -/
 def piBoxSlice {ι : Type*} {V : ι → Type*} (S : Set (∀ j, V j)) (i : ι)
-    (w : ∀ j : {j : ι // j ≠ i}, V j.1) : Set (V i) :=
-  {u : V i | ∃ x ∈ S, x i = u ∧ ∀ j : {j : ι // j ≠ i}, x j.1 = w j}
+    (w : ∀ j : {j : ι // j ≠ i}, V j.val) : Set (V i) :=
+  {u : V i | ∃ x ∈ S, x i = u ∧ ∀ j : {j : ι // j ≠ i}, x j.val = w j}
 
 /-- Definitional expansion of `SimpleGraph.piBoxSlice`. -/
 theorem piBoxSlice_def {ι : Type*} {V : ι → Type*} (S : Set (∀ j, V j)) (i : ι)
-    (w : ∀ j : {j : ι // j ≠ i}, V j.1) :
+    (w : ∀ j : {j : ι // j ≠ i}, V j.val) :
     piBoxSlice S i w =
-      {u : V i | ∃ x ∈ S, x i = u ∧ ∀ j : {j : ι // j ≠ i}, x j.1 = w j} := rfl
+      {u : V i | ∃ x ∈ S, x i = u ∧ ∀ j : {j : ι // j ≠ i}, x j.val = w j} := rfl
 
 @[simp, grind =]
 theorem mem_piBoxSlice_iff {ι : Type*} {V : ι → Type*} {S : Set (∀ j, V j)} {i : ι}
-    {w : ∀ j : {j : ι // j ≠ i}, V j.1} {u : V i} :
-    u ∈ piBoxSlice S i w ↔ ∃ x ∈ S, x i = u ∧ ∀ j : {j : ι // j ≠ i}, x j.1 = w j :=
+    {w : ∀ j : {j : ι // j ≠ i}, V j.val} {u : V i} :
+    u ∈ piBoxSlice S i w ↔ ∃ x ∈ S, x i = u ∧ ∀ j : {j : ι // j ≠ i}, x j.val = w j :=
   Iff.rfl
 
 /-- Under `[DecidableEq ι]`, membership in `piBoxSlice S i w` coincides with membership of
 `(Equiv.piSplitAt i V).symm (u, w)` in `S`. -/
 theorem mem_piBoxSlice_iff_piSplitAt {ι : Type*} [DecidableEq ι] {V : ι → Type*}
-    (S : Set (∀ j, V j)) (i : ι) (w : ∀ j : {j : ι // j ≠ i}, V j.1) (u : V i) :
+    (S : Set (∀ j, V j)) (i : ι) (w : ∀ j : {j : ι // j ≠ i}, V j.val) (u : V i) :
     u ∈ piBoxSlice S i w ↔ (Equiv.piSplitAt i V).symm (u, w) ∈ S := by
   rw [mem_piBoxSlice_iff]
   refine ⟨fun ⟨x, hxS, hxi, hxj⟩ ↦ ?_, fun hx ↦
-    ⟨(Equiv.piSplitAt i V).symm (u, w), hx, by simp, fun j ↦ by simp [j.2]⟩⟩
+    ⟨(Equiv.piSplitAt i V).symm (u, w), hx, by simp, fun j ↦ by simp [j.property]⟩⟩
   have hx : (Equiv.piSplitAt i V).symm (u, w) = x := by
     ext j
     by_cases hji : j = i
@@ -572,16 +577,16 @@ theorem mem_piBoxSlice_iff_piSplitAt {ι : Type*} [DecidableEq ι] {V : ι → T
 theorem ncard_edgeBoundarySet_piBoxProd {ι : Type*} [Fintype ι] [DecidableEq ι] {V : ι → Type*}
     [∀ i, Fintype (V i)] (G : ∀ i, SimpleGraph (V i)) (S : Set (∀ i, V i)) :
     ((piBoxProd G).edgeBoundarySet S).ncard =
-      ∑ i : ι, ∑ w : (∀ j : {j : ι // j ≠ i}, V j.1),
+      ∑ i : ι, ∑ w : (∀ j : {j : ι // j ≠ i}, V j.val),
         ((G i).edgeBoundarySet (piBoxSlice S i w)).ncard := by
   classical
   rw [← ncard_orderedCrossing_eq_ncard_edgeBoundarySet]
   simp_rw [← ncard_orderedCrossing_eq_ncard_edgeBoundarySet]
   let CrossProd :=
     {p : (∀ i, V i) × (∀ i, V i) | (piBoxProd G).Adj p.1 p.2 ∧ p.1 ∈ S ∧ p.2 ∉ S}
-  let CrossFiber (i : ι) (w : ∀ j : {j : ι // j ≠ i}, V j.1) :=
+  let CrossFiber (i : ι) (w : ∀ j : {j : ι // j ≠ i}, V j.val) :=
     {q : V i × V i | (G i).Adj q.1 q.2 ∧ q.1 ∈ piBoxSlice S i w ∧ q.2 ∉ piBoxSlice S i w}
-  let f : (Σ (i : ι) (w : ∀ j : {j : ι // j ≠ i}, V j.1), CrossFiber i w) → CrossProd :=
+  let f : (Σ (i : ι) (w : ∀ j : {j : ι // j ≠ i}, V j.val), CrossFiber i w) → CrossProd :=
     fun ⟨i, w, ⟨(u, v), huv, huS, hvS⟩⟩ ↦
       ⟨((Equiv.piSplitAt i V).symm (u, w), (Equiv.piSplitAt i V).symm (v, w)),
         ⟨i, by simpa using huv, fun j hj ↦ by simp [hj]⟩,
@@ -607,7 +612,7 @@ theorem ncard_edgeBoundarySet_piBoxProd {ι : Type*} [Fintype ι] [DecidableEq �
       obtain ⟨rfl, -⟩ := Prod.mk.inj ((Equiv.piSplitAt i₁ V).symm.injective hy)
       rfl
     · rintro ⟨⟨x, y⟩, ⟨i, hadj, heq⟩, hxS, hyS⟩
-      let w : ∀ j : {j : ι // j ≠ i}, V j.1 := fun j ↦ x j.1
+      let w : ∀ j : {j : ι // j ≠ i}, V j.val := fun j ↦ x j.val
       have hxw : (Equiv.piSplitAt i V).symm (x i, w) = x := by
         ext j
         by_cases hji : j = i
@@ -623,7 +628,7 @@ theorem ncard_edgeBoundarySet_piBoxProd {ι : Type*} [Fintype ι] [DecidableEq �
       · rw [mem_piBoxSlice_iff_piSplitAt, hxw]; exact hxS
       · rw [mem_piBoxSlice_iff_piSplitAt, hyw]; exact hyS
   have hcard : Fintype.card CrossProd =
-      Fintype.card (Σ (i : ι) (w : ∀ j : {j : ι // j ≠ i}, V j.1), CrossFiber i w) :=
+      Fintype.card (Σ (i : ι) (w : ∀ j : {j : ι // j ≠ i}, V j.val), CrossFiber i w) :=
     (Fintype.card_of_bijective hf).symm
   simp only [Set.ncard_eq_toFinset_card', Set.toFinset_card]
   rw [hcard, Fintype.card_sigma]
@@ -633,9 +638,9 @@ theorem ncard_edgeBoundarySet_piBoxProd {ι : Type*} [Fintype ι] [DecidableEq �
 theorem ncard_edgeBoundarySet_piBoxProd_cylinder {ι : Type*} [Fintype ι] [DecidableEq ι]
     {V : ι → Type*} [∀ i, Fintype (V i)] (G : ∀ i, SimpleGraph (V i)) (i : ι) (A : Set (V i)) :
     ((piBoxProd G).edgeBoundarySet {x : ∀ j, V j | x i ∈ A}).ncard =
-      Fintype.card (∀ j : {j : ι // j ≠ i}, V j.1) * ((G i).edgeBoundarySet A).ncard := by
+      Fintype.card (∀ j : {j : ι // j ≠ i}, V j.val) * ((G i).edgeBoundarySet A).ncard := by
   rw [ncard_edgeBoundarySet_piBoxProd, Finset.sum_eq_single i]
-  · have hslice : ∀ w : (∀ j : {j : ι // j ≠ i}, V j.1),
+  · have hslice : ∀ w : (∀ j : {j : ι // j ≠ i}, V j.val),
         piBoxSlice {x : ∀ j, V j | x i ∈ A} i w = A := fun w ↦ by
       ext u; rw [mem_piBoxSlice_iff_piSplitAt]; simp
     simp [hslice]
@@ -674,8 +679,8 @@ theorem edgeIsoperimetricConst_piBoxProd_le {ι : Type*} [Finite ι] {V : ι →
   let _ : Fintype ι := Fintype.ofFinite ι
   let _ : ∀ j, Fintype (V j) := fun j ↦ Fintype.ofFinite (V j)
   obtain ⟨A, hA1, hA2, hGA⟩ := (G i).exists_isLeast_edgeIsoperimetricConst
-  let R := ∀ j : {j : ι // j ≠ i}, V j.1
-  have hR_ne : Nonempty R := ⟨fun j ↦ Classical.arbitrary (V j.1)⟩
+  let R := ∀ j : {j : ι // j ≠ i}, V j.val
+  have hR_ne : Nonempty R := ⟨fun j ↦ Classical.arbitrary (V j.val)⟩
   let M : ℕ := Fintype.card R
   have hM_pos : 1 ≤ M := Fintype.card_pos
   let S : Set (∀ j, V j) := {x | x i ∈ A}
@@ -777,7 +782,7 @@ private lemma half_mul_inf'_le_edgeIsoperimetricConst_piBoxProd_fin {n : ℕ} (h
           abs_sub_le_sum_range (fun r ↦ f (hybrid x y r)) n
       _ = ∑ k : Fin n, |f (hybrid x y k.val) - f (hybrid x y (k.val + 1))| :=
           (Fin.sum_univ_eq_sum_range _ n).symm
-  let R : Fin n → Type _ := fun k ↦ ∀ j : {j : Fin n // j ≠ k}, W j.1
+  let R : Fin n → Type _ := fun k ↦ ∀ j : {j : Fin n // j ≠ k}, W j.val
   have hstep34 : ∀ k : Fin n,
       i₀ * (∑ x : (∀ m, W m), ∑ y : (∀ m, W m),
           |f (hybrid x y k.val) - f (hybrid x y (k.val + 1))|) ≤
@@ -786,11 +791,11 @@ private lemma half_mul_inf'_le_edgeIsoperimetricConst_piBoxProd_fin {n : ℕ} (h
     intro k
     let ek : ((∀ m, W m) × (∀ m, W m)) ≃ (R k × R k) × (W k × W k) :=
       { toFun := fun ⟨x, y⟩ ↦
-          ((fun j ↦ if (j.1 : ℕ) < (k : ℕ) then y j.1 else x j.1,
-            fun j ↦ if (j.1 : ℕ) < (k : ℕ) then x j.1 else y j.1), (x k, y k))
+          ((fun j ↦ if (j.val : ℕ) < (k : ℕ) then y j.val else x j.val,
+            fun j ↦ if (j.val : ℕ) < (k : ℕ) then x j.val else y j.val), (x k, y k))
         invFun := fun ⟨⟨w, z⟩, ⟨u, v⟩⟩ ↦
-          ((Equiv.piSplitAt k W).symm (u, fun j ↦ if (j.1 : ℕ) < (k : ℕ) then z j else w j),
-           (Equiv.piSplitAt k W).symm (v, fun j ↦ if (j.1 : ℕ) < (k : ℕ) then w j else z j))
+          ((Equiv.piSplitAt k W).symm (u, fun j ↦ if (j.val : ℕ) < (k : ℕ) then z j else w j),
+           (Equiv.piSplitAt k W).symm (v, fun j ↦ if (j.val : ℕ) < (k : ℕ) then w j else z j))
         left_inv := fun ⟨x, y⟩ ↦ by
           ext j
           · by_cases hjk : j = k
@@ -801,8 +806,8 @@ private lemma half_mul_inf'_le_edgeIsoperimetricConst_piBoxProd_fin {n : ℕ} (h
             · simp only [Equiv.piSplitAt_symm_apply, hjk, ↓reduceDIte]; split_ifs <;> rfl
         right_inv := fun ⟨⟨w, z⟩, ⟨u, v⟩⟩ ↦ by
           refine Prod.ext (Prod.ext (funext fun j ↦ ?_) (funext fun j ↦ ?_)) (Prod.ext ?_ ?_)
-          · simp only [Equiv.piSplitAt_symm_apply, j.2, ↓reduceDIte]; split_ifs <;> rfl
-          · simp only [Equiv.piSplitAt_symm_apply, j.2, ↓reduceDIte]; split_ifs <;> rfl
+          · simp only [Equiv.piSplitAt_symm_apply, j.property, ↓reduceDIte]; split_ifs <;> rfl
+          · simp only [Equiv.piSplitAt_symm_apply, j.property, ↓reduceDIte]; split_ifs <;> rfl
           · simp
           · simp }
     have hz_left : ∀ x y : (∀ m, W m),
@@ -1202,7 +1207,7 @@ theorem largestComponentOrder_of_isEmpty [IsEmpty V] (G : SimpleGraph V) :
   have hemp : {m : ℕ | ∃ c : G.ConnectedComponent, m = c.supp.ncard} = ∅ :=
     Set.eq_empty_iff_forall_notMem.mpr fun _ ⟨c, _⟩ ↦ by
       obtain ⟨v, -⟩ := c.exists_rep; exact isEmptyElim v
-  rw [largestComponentOrder_def, hemp, csSup_empty]; rfl
+  rw [largestComponentOrder_def, hemp, sSup_empty]; rfl
 
 private lemma ncard_connectedComponentMk_supp_iso {G : SimpleGraph V} {H : SimpleGraph W}
     (φ : G ≃g H) (x : V) :

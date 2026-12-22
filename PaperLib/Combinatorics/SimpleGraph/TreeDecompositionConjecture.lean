@@ -61,6 +61,11 @@ unconditional base cases at `s = 0` and `s = 1`.
   `SimpleGraph.completeBipartiteGraphOneIsoPathGraphTwo`,
   `SimpleGraph.hasGraphDesign_completeBipartiteGraph_one_pathGraph_two`: unconditional base cases
   at `s = 0` and `s = 1`.
+
+## References
+
+* Michael Plantholt, Hamidreza Habibi, Benjamin Mussell, *On f-Derangements and Decomposing
+  Bipartite Graphs into Paths*, arXiv:2201.02332 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -223,8 +228,8 @@ section Implications
 
 private theorem Iso.isTree {V W : Type*} {G : SimpleGraph V} {G' : SimpleGraph W}
     (e : G ≃g G') (hG : G.IsTree) : G'.IsTree :=
-  ⟨e.connected_iff.mp hG.1,
-    fun _ p hp ↦ hG.2 (p.map e.symm.toHom) (hp.map e.symm.injective)⟩
+  ⟨e.connected_iff.mp hG.connected,
+    fun _ p hp ↦ hG.isAcyclic (p.map e.symm.toHom) (hp.map e.symm.injective)⟩
 
 /-- Under `SimpleGraph.RingelConjecture`, any tree `T` on an arbitrary finite vertex type `W` with
 `s` edges gives a `(2s + 1)`-part `T`-design of `K_{2s+1}`. -/

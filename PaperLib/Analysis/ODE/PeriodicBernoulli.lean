@@ -353,9 +353,9 @@ private lemma reciprocal_mul_exp_eq_of_isBernoulliLogisticSolOn {a b v : ℝ →
   set a' : ℝ → ℝ := fun s ↦ a (projIcc (t₀ ⊓ t) (t₀ ⊔ t) hle s)
   set b' : ℝ → ℝ := fun s ↦ b (projIcc (t₀ ⊓ t) (t₀ ⊔ t) hle s)
   have ha' : Continuous a' := (ha.mono hsub).comp_continuous
-    (continuous_subtype_val.comp continuous_projIcc) fun _ ↦ Subtype.mem _
+    (continuous_subtypeVal.comp continuous_projIcc) fun _ ↦ Subtype.mem _
   have hb' : Continuous b' := (hb.mono hsub).comp_continuous
-    (continuous_subtype_val.comp continuous_projIcc) fun _ ↦ Subtype.mem _
+    (continuous_subtypeVal.comp continuous_projIcc) fun _ ↦ Subtype.mem _
   have ha'_eq : ∀ s ∈ uIcc t₀ t, a' s = a s := fun s hs ↦ by simp [a', projIcc_of_mem hle hs]
   have hb'_eq : ∀ s ∈ uIcc t₀ t, b' s = b s := fun s hs ↦ by simp [b', projIcc_of_mem hle hs]
   set E' : ℝ → ℝ := fun x ↦ Real.exp (∫ s in t₀..x, a' s)

@@ -6,7 +6,7 @@ public import Mathlib.Analysis.SpecialFunctions.Sigmoid
 public import Mathlib.Probability.Distributions.Gaussian.Real
 
 import Mathlib.Analysis.Convex.Deriv
-import TauCeti.Probability.Distributions.Gaussian.Transforms
+import TauCeti.Probability.Distributions.Gaussian.Basic
 
 /-!
 # Ferromagnetic Ising Models, Hubbard–Stratonovich Linearization, and Nishimori Identities
@@ -47,6 +47,11 @@ and the Nishimori Bayes-tilt logistic moment identities.
   `ProbabilityTheory.SatisfiesNishimori.second_moment_sigmoid`,
   `ProbabilityTheory.SatisfiesNishimori.centered_first_moment_sigmoid`,
   `ProbabilityTheory.SatisfiesNishimori.centered_second_moment_sigmoid`.
+
+## References
+
+* H. Akın, *Gibbs measures of an Ising model with competing interactions on the triangular
+  chandelier-lattice*, arXiv:1801.00781 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -736,7 +741,8 @@ theorem hubbard_stratonovich_pointwise {V M : Type*} [Fintype V] [Fintype M]
   simp_rw [hubbard_stratonovich_integrand_factor c a h ω, integral_const_mul,
     integral_fintype_prod_eq_prod
       (f := fun m (x : ℝ) ↦ Real.exp ((√(c m) * ∑ i : V, a m i * isingSpin (ω i)) * x)),
-    TauCeti.Probability.gaussian_exp_integral, ← Real.exp_sum, ← Real.exp_add]
+    TauCeti.Probability.integral_exp_mul_gaussianReal, zero_mul, zero_add, NNReal.coe_one, one_mul,
+    ← Real.exp_sum, ← Real.exp_add]
   congr 1
   have hsq : ∀ m : M, (√(c m) * ∑ i : V, a m i * isingSpin (ω i)) ^ 2 / 2 =
       (1 / 2 : ℝ) * (c m * (∑ i : V, a m i * isingSpin (ω i)) ^ 2) := fun m ↦ by

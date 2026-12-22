@@ -61,6 +61,12 @@ limits over `ℝ`:
   `QCalculus.littleQJacobiPoly_orthog_diag_witness_neg`,
   `QCalculus.qBesselPoly_qDiffEq_witness_pos`,
   `QCalculus.qBesselPoly_qDiffEq_wrong_sign_witness_neg`.
+
+## References
+
+* Andrei Martinez-Finkelshtein, Rafael Morales, Daniel Perales, *Zeros of orthogonal little
+  q-Jacobi polynomials: interlacing and monotonicity*, arXiv:2506.05492 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -102,7 +108,7 @@ private lemma qPochhammer_self_succ {R : Type*} [CommRing R] (q : R) (j : ℕ) :
 private lemma qPochhammer_inv_pow_succ_left {K : Type*} [Field K] {q : K} (hq : q ≠ 0) (n j : ℕ) :
     TauCeti.qPochhammer ((q ^ (n + 1))⁻¹) q (j + 1) =
       (1 - (q ^ (n + 1))⁻¹) * TauCeti.qPochhammer ((q ^ n)⁻¹) q j := by
-  rw [TauCeti.qPochhammer_succ_left]
+  rw [TauCeti.qPochhammer_succ']
   congr 2; rw [pow_succ, mul_inv, mul_assoc, inv_mul_cancel₀ hq, mul_one]
 
 private lemma qPochhammer_eq_div_succ {K : Type*} [Field K] {a q : K} {m : ℕ}
@@ -240,7 +246,7 @@ theorem coeff_normalizedLittleQJacobiPoly (n k : ℕ) (b q : K) (j : ℕ) :
           TauCeti.qPochhammer (q ^ ((j : ℤ) - k + 1)) q (n - j) * q ^ j
       else 0 := by
   rw [normalizedLittleQJacobiPoly_def, Polynomial.finsetSum_coeff]
-  simp only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq', Finset.mem_range, Nat.lt_succ_iff]
+  simp only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq, Finset.mem_range, Nat.lt_succ_iff]
 
 /-- For $q \ne 0$ and $j < k \le n$, the $j$-th coefficient of
 `QCalculus.normalizedLittleQJacobiPoly n k b q` vanishes. -/
@@ -653,7 +659,7 @@ theorem littleQJacobiContWeight_pow {a b q : ℝ} (hq₀ : 0 < q) (hq₁ : q < 1
   have hnorm : ‖q‖ < 1 := by rw [Real.norm_of_nonneg hq₀.le]; exact hq₁
   have hpow : a ^ (Real.log (q ^ k) / Real.log q) = a ^ k := by
     rw [Real.log_pow, mul_div_cancel_right₀ _ (Real.log_neg hq₀ hq₁).ne, Real.rpow_def_of_pos ha,
-      mul_comm, Real.exp_nat_mul, Real.exp_log ha]
+      mul_comm, Real.exp_natCast_mul, Real.exp_log ha]
   have hbq_inf : TauCeti.qPochhammerInf (b * q * q ^ k) q ≠ 0 := by
     refine TauCeti.qPochhammerInf_ne_zero hnorm fun m hm ↦ ?_
     have hlt : b * q * q ^ k * q ^ m < 1 := by
@@ -929,7 +935,7 @@ private lemma qPochhammer_shift_one {q a : K} {j : ℕ} (h1 : 1 - a * q ≠ 0) :
       TauCeti.qPochhammer (a * q) q (j + 2) / (1 - a * q) := by
   have hstep : TauCeti.qPochhammer (a * q) q (j + 2) =
       (1 - a * q) * TauCeti.qPochhammer (q * a * q) q (j + 1) := by
-    rw [TauCeti.qPochhammer_succ_left, show a * q * q = q * a * q by ring]
+    rw [TauCeti.qPochhammer_succ', show a * q * q = q * a * q by ring]
   rw [hstep, mul_div_cancel_left₀ _ h1]
 
 /-- First contiguous relation for `QCalculus.littleQJacobiPoly` over a field `K`:
@@ -967,7 +973,7 @@ theorem littleQJacobiPoly_contiguous1 {q a : K} (hq : q ≠ 0) {n : ℕ}
           TauCeti.qPochhammer (a * q) q (j + 2) / ((1 - a * q) * (1 - a * q ^ 2)) := by
         have hstep : TauCeti.qPochhammer (a * q) q (j + 2) =
             (1 - a * q) * (1 - a * q ^ 2) * TauCeti.qPochhammer (q ^ 2 * a * q) q j := by
-          rw [TauCeti.qPochhammer_succ_left, TauCeti.qPochhammer_succ_left,
+          rw [TauCeti.qPochhammer_succ', TauCeti.qPochhammer_succ',
             show a * q * q = a * q ^ 2 by ring, show a * q ^ 2 * q = q ^ 2 * a * q by ring,
             ← mul_assoc]
         rw [hstep, mul_div_cancel_left₀ _ (mul_ne_zero h1aq h1aq2)]
@@ -976,7 +982,7 @@ theorem littleQJacobiPoly_contiguous1 {q a : K} (hq : q ≠ 0) {n : ℕ}
         show q * a * (q * b) * q ^ (n + 2) = a * b * q ^ (n + 4) by ring,
         qPochhammer_eq_div_succ h1aqj, hb2, qPochhammer_shift_one h1aq,
         qPochhammer_self_eq_div_succ h1q, qPochhammer_inv_pow_succ_left hq,
-        TauCeti.qPochhammer_succ_left (a * b * q ^ (n + 4)) q j,
+        TauCeti.qPochhammer_succ' (a * b * q ^ (n + 4)) q j,
         zpow_sub₀ hq, zpow_natCast, zpow_one]
       field_simp [hq, pow_ne_zero n hq, haq_j, hqq_j, h1aq, h1aq2, h1aqj, h1q]
       rw [pow_succ q n, pow_succ q j]; ring
@@ -1024,7 +1030,7 @@ theorem littleQJacobiPoly_contiguous2 {q a : K} (hq : q ≠ 0) {n : ℕ}
         qPochhammer_eq_div_succ h1aqj, qPochhammer_shift_one h1aq, hb3,
         qPochhammer_self_eq_div_succ h1q, qPochhammer_inv_pow_succ_left hq,
         TauCeti.qPochhammer_succ ((q ^ n)⁻¹) q j,
-        TauCeti.qPochhammer_succ_left (a * b * q ^ (n + 2)) q j,
+        TauCeti.qPochhammer_succ' (a * b * q ^ (n + 2)) q j,
         TauCeti.qPochhammer_succ (a * b * q ^ (n + 2) * q) q j]
       field_simp [hq, pow_ne_zero n hq, haq_j, hqq_j, h1aq, h1aqj, h1q]
       rw [pow_succ q (n + 1), pow_succ q n, pow_succ q j]; ring
@@ -1048,7 +1054,7 @@ theorem littleQJacobiPoly_contiguous3 {q : K} (hq : q ≠ 0) (n : ℕ) (a b : K)
       coeff_littleQJacobiPoly_of_ne_zero hq,
       show a * (b / q) * q ^ (n + 2) = a * b * q ^ (n + 1) by rw [pow_succ]; field_simp [hq],
       qPochhammer_inv_pow_succ_left hq, TauCeti.qPochhammer_succ ((q ^ n)⁻¹) q j,
-      TauCeti.qPochhammer_succ_left (a * b * q ^ (n + 1)) q j,
+      TauCeti.qPochhammer_succ' (a * b * q ^ (n + 1)) q j,
       show a * b * q ^ (n + 1) * q = a * b * q ^ (n + 2) by rw [pow_succ]; ring,
       TauCeti.qPochhammer_succ (a * b * q ^ (n + 2)) q j]
     set D : K := TauCeti.qPochhammer (a * q) q (j + 1) * TauCeti.qPochhammer q q (j + 1)
@@ -1103,7 +1109,7 @@ theorem littleQJacobiPoly_contiguous4 {q a : K} (hq : q ≠ 0) {n : ℕ}
       rw [show a * (q * b) * q ^ (n + 1) = a * b * q ^ (n + 2) by rw [pow_succ]; ring,
         qPochhammer_inv_pow_succ_left hq, TauCeti.qPochhammer_succ ((q ^ n)⁻¹) q j,
         TauCeti.qPochhammer_succ (a * b * q ^ (n + 2)) q j,
-        TauCeti.qPochhammer_succ_left (a * b * q ^ (n + 1)) q j,
+        TauCeti.qPochhammer_succ' (a * b * q ^ (n + 1)) q j,
         show a * b * q ^ (n + 1) * q = a * b * q ^ (n + 2) by rw [pow_succ]; ring,
         qPochhammer_eq_div_succ h1aq, qPochhammer_self_eq_div_succ h1q]
       field_simp [hq, pow_ne_zero n hq, haq_j, hqq_j, h1aq, h1q]
@@ -1154,7 +1160,7 @@ theorem littleQJacobiPoly_three_term {q a b : K} (hq : q ≠ 0) {n : ℕ}
           TauCeti.qPochhammer (a * b * q ^ (n + 2)) q j *
             (1 - a * b * q ^ (n + 2) * q ^ j) * (1 - a * b * q ^ (n + 2) * q ^ (j + 1)) := by
         rw [show a * b * q ^ (n + 3) = a * b * q ^ (n + 2) * q by rw [pow_succ]; ring,
-          ← TauCeti.qPochhammer_succ_left, TauCeti.qPochhammer_succ, TauCeti.qPochhammer_succ]
+          ← TauCeti.qPochhammer_succ', TauCeti.qPochhammer_succ, TauCeti.qPochhammer_succ]
       have hB_poch : (1 - q ^ (n + 1)) * TauCeti.qPochhammer ((q ^ n)⁻¹) q (j + 1) =
           -q ^ (n + 1) * TauCeti.qPochhammer ((q ^ (n + 1))⁻¹) q j *
             (1 - (q ^ (n + 1))⁻¹ * q ^ j) * (1 - (q ^ (n + 1))⁻¹ * q ^ (j + 1)) := by
@@ -1166,7 +1172,7 @@ theorem littleQJacobiPoly_three_term {q a b : K} (hq : q ≠ 0) {n : ℕ}
         qPochhammer_inv_pow_succ_left hq (n + 1) j,
         TauCeti.qPochhammer_succ ((q ^ (n + 1))⁻¹) q j,
         TauCeti.qPochhammer_succ (a * b * q ^ (n + 2)) q j,
-        TauCeti.qPochhammer_succ_left (a * b * q ^ (n + 1)) q j,
+        TauCeti.qPochhammer_succ' (a * b * q ^ (n + 1)) q j,
         show a * b * q ^ (n + 1) * q = a * b * q ^ (n + 2) by rw [pow_succ]; ring]
       set D := TauCeti.qPochhammer (a * q) q (j + 1) * TauCeti.qPochhammer q q (j + 1)
       have hD : D ≠ 0 := mul_ne_zero haq_j hqq_j

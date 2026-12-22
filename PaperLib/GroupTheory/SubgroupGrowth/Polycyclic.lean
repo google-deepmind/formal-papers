@@ -4,10 +4,15 @@ public import PaperLib.GroupTheory.SubgroupGrowth.Basic
 public import Mathlib.GroupTheory.Nilpotent
 public import Mathlib.GroupTheory.SpecificGroups.Dihedral
 
+import Mathlib.GroupTheory.Perm.Closure
 import Mathlib.GroupTheory.Perm.Fin
 import TauCeti.GroupTheory.Finiteness
 import TauCeti.GroupTheory.Index.Map
-import TauCeti.GroupTheory.Solvable
+import TauCeti.GroupTheory.Solvable.Basic
+import TauCeti.GroupTheory.Solvable.Composition.Length
+import TauCeti.GroupTheory.Solvable.Composition.Series
+import TauCeti.GroupTheory.Solvable.DerivedLength
+import TauCeti.GroupTheory.Solvable.Radical
 import TauCeti.GroupTheory.SpecificGroups.Dihedral.Basic
 
 /-!
@@ -234,7 +239,7 @@ private lemma le_of_subgroupOf_eq_of_map_eq {N : Subgroup G} [N.Normal]
 private lemma exists_injective_subgroupsOfIndex_cyclic_quotient (N : Subgroup G) [N.Normal]
     [IsCyclic (G ⧸ N)] {n : ℕ} (hn : n ≠ 0) :
     ∃ Θ : ↥(subgroupsOfIndex G n) →
-        Σ m : ↥(n.divisors), Σ M : ↥(subgroupsOfIndex N m.1), ↥N ⧸ M.1,
+        Σ m : ↥(n.divisors), Σ M : ↥(subgroupsOfIndex N m.val), ↥N ⧸ M.val,
       Function.Injective Θ := by
   let π := QuotientGroup.mk' N
   have hπ : Function.Surjective π := QuotientGroup.mk'_surjective N
@@ -242,41 +247,41 @@ private lemma exists_injective_subgroupsOfIndex_cyclic_quotient (N : Subgroup G)
   obtain ⟨zbar, hzbar⟩ := IsCyclic.exists_generator (α := G ⧸ N)
   obtain ⟨z, hz⟩ := hπ zbar
   have hfac : ∀ H : ↥(subgroupsOfIndex G n),
-      (H.1.map π).index * (H.1.subgroupOf N).index = n := fun H ↦ by
-    have h := H.1.index_map_mul_relIndex_ker π hπ
-    rwa [hker, mem_subgroupsOfIndex_iff.mp H.2] at h
-  have hdiv : ∀ H : ↥(subgroupsOfIndex G n), (H.1.subgroupOf N).index ∈ n.divisors := fun H ↦
-    Nat.mem_divisors.mpr ⟨⟨(H.1.map π).index, by rw [mul_comm, hfac H]⟩, hn⟩
+      (H.val.map π).index * (H.val.subgroupOf N).index = n := fun H ↦ by
+    have h := H.val.index_map_mul_relIndex_ker π hπ
+    rwa [hker, mem_subgroupsOfIndex_iff.mp H.property] at h
+  have hdiv : ∀ H : ↥(subgroupsOfIndex G n), (H.val.subgroupOf N).index ∈ n.divisors := fun H ↦
+    Nat.mem_divisors.mpr ⟨⟨(H.val.map π).index, by rw [mul_comm, hfac H]⟩, hn⟩
   choose h₀ hh₀ hπh₀ using fun H : ↥(subgroupsOfIndex G n) ↦
-    exists_lift_mem_of_cyclic_quotient hzbar hz H.1
+    exists_lift_mem_of_cyclic_quotient hzbar hz H.val
   have hu₀ : ∀ H : ↥(subgroupsOfIndex G n),
-      (z ^ (H.1.map π).index)⁻¹ * h₀ H ∈ N := fun H ↦ QuotientGroup.eq.mp (hπh₀ H).symm
-  refine ⟨fun H ↦ ⟨⟨(H.1.subgroupOf N).index, hdiv H⟩,
-    ⟨H.1.subgroupOf N, mem_subgroupsOfIndex_iff.mpr rfl⟩,
-    ((⟨(z ^ (H.1.map π).index)⁻¹ * h₀ H, hu₀ H⟩ : ↥N) : ↥N ⧸ H.1.subgroupOf N)⟩, ?_⟩
+      (z ^ (H.val.map π).index)⁻¹ * h₀ H ∈ N := fun H ↦ QuotientGroup.eq.mp (hπh₀ H).symm
+  refine ⟨fun H ↦ ⟨⟨(H.val.subgroupOf N).index, hdiv H⟩,
+    ⟨H.val.subgroupOf N, mem_subgroupsOfIndex_iff.mpr rfl⟩,
+    ((⟨(z ^ (H.val.map π).index)⁻¹ * h₀ H, hu₀ H⟩ : ↥N) : ↥N ⧸ H.val.subgroupOf N)⟩, ?_⟩
   intro H₁ H₂ hΘ
-  let forget : (Σ m : ↥(n.divisors), Σ M : ↥(subgroupsOfIndex N m.1), ↥N ⧸ M.1) →
-      (Σ M : Subgroup N, ↥N ⧸ M) := fun p ↦ ⟨p.2.1.1, p.2.2⟩
+  let forget : (Σ m : ↥(n.divisors), Σ M : ↥(subgroupsOfIndex N m.val), ↥N ⧸ M.val) →
+      (Σ M : Subgroup N, ↥N ⧸ M) := fun p ↦ ⟨p.2.1.val, p.2.2⟩
   obtain ⟨hM, hrel⟩ := rel_of_sigma_quotient_eq (congrArg forget hΘ)
-  change H₁.1.subgroupOf N = H₂.1.subgroupOf N at hM
-  have hm : (H₁.1.subgroupOf N).index = (H₂.1.subgroupOf N).index := congrArg Subgroup.index hM
-  have hm0 : (H₁.1.subgroupOf N).index ≠ 0 := (Nat.pos_of_mem_divisors (hdiv H₁)).ne'
-  have hk : (H₁.1.map π).index = (H₂.1.map π).index :=
+  change H₁.val.subgroupOf N = H₂.val.subgroupOf N at hM
+  have hm : (H₁.val.subgroupOf N).index = (H₂.val.subgroupOf N).index := congrArg Subgroup.index hM
+  have hm0 : (H₁.val.subgroupOf N).index ≠ 0 := (Nat.pos_of_mem_divisors (hdiv H₁)).ne'
+  have hk : (H₁.val.map π).index = (H₂.val.map π).index :=
     Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero hm0) (by rw [hfac H₁, hm, hfac H₂])
-  have hrelG : ((z ^ (H₁.1.map π).index)⁻¹ * h₀ H₁)⁻¹ *
-      ((z ^ (H₁.1.map π).index)⁻¹ * h₀ H₂) ∈ H₁.1 := by
-    have hrel' : ((z ^ (H₁.1.map π).index)⁻¹ * h₀ H₁)⁻¹ *
-        ((z ^ (H₂.1.map π).index)⁻¹ * h₀ H₂) ∈ H₁.1 := Subgroup.mem_subgroupOf.mp hrel
+  have hrelG : ((z ^ (H₁.val.map π).index)⁻¹ * h₀ H₁)⁻¹ *
+      ((z ^ (H₁.val.map π).index)⁻¹ * h₀ H₂) ∈ H₁.val := by
+    have hrel' : ((z ^ (H₁.val.map π).index)⁻¹ * h₀ H₁)⁻¹ *
+        ((z ^ (H₂.val.map π).index)⁻¹ * h₀ H₂) ∈ H₁.val := Subgroup.mem_subgroupOf.mp hrel
     rwa [← hk] at hrel'
-  have hh₂_in_H₁ : h₀ H₂ ∈ H₁.1 := by
-    have hprod := H₁.1.mul_mem (hh₀ H₁) hrelG
-    have heq : h₀ H₁ * (((z ^ (H₁.1.map π).index)⁻¹ * h₀ H₁)⁻¹ *
-        ((z ^ (H₁.1.map π).index)⁻¹ * h₀ H₂)) = h₀ H₂ := by group
+  have hh₂_in_H₁ : h₀ H₂ ∈ H₁.val := by
+    have hprod := H₁.val.mul_mem (hh₀ H₁) hrelG
+    have heq : h₀ H₁ * (((z ^ (H₁.val.map π).index)⁻¹ * h₀ H₁)⁻¹ *
+        ((z ^ (H₁.val.map π).index)⁻¹ * h₀ H₂)) = h₀ H₂ := by group
     rwa [heq] at hprod
-  have hπw : π (h₀ H₂) = zbar ^ (H₁.1.map π).index := by rw [hπh₀ H₂, ← hk, map_pow, hz]
-  have hmap₁ : H₁.1.map π = Subgroup.zpowers (zbar ^ (H₁.1.map π).index) :=
+  have hπw : π (h₀ H₂) = zbar ^ (H₁.val.map π).index := by rw [hπh₀ H₂, ← hk, map_pow, hz]
+  have hmap₁ : H₁.val.map π = Subgroup.zpowers (zbar ^ (H₁.val.map π).index) :=
     eq_zpowers_pow_of_index_eq hzbar rfl
-  have hmap₂ : H₂.1.map π = Subgroup.zpowers (zbar ^ (H₁.1.map π).index) :=
+  have hmap₂ : H₂.val.map π = Subgroup.zpowers (zbar ^ (H₁.val.map π).index) :=
     hk ▸ eq_zpowers_pow_of_index_eq hzbar rfl
   exact Subtype.ext (le_antisymm
     (le_of_subgroupOf_eq_of_map_eq hM hh₂_in_H₁ (hh₀ H₂) (by rw [hmap₁, hπw]))
@@ -288,10 +293,11 @@ theorem HasFiniteSubgroupGrowth.of_normal_quotient_isCyclic (N : Subgroup G) [N.
     [IsCyclic (G ⧸ N)] [HasFiniteSubgroupGrowth N] : HasFiniteSubgroupGrowth G where
   finite_subgroupsOfIndex {n} hn := by
     obtain ⟨Θ, hΘ⟩ := exists_injective_subgroupsOfIndex_cyclic_quotient N hn
-    have : ∀ m : ↥(n.divisors), Finite ↥(subgroupsOfIndex N m.1) := fun m ↦
-      HasFiniteSubgroupGrowth.finite_subgroupsOfIndex (Nat.pos_of_mem_divisors m.2).ne'
-    have : ∀ (m : ↥(n.divisors)) (M : ↥(subgroupsOfIndex N m.1)), Finite (↥N ⧸ M.1) := fun m M ↦
-      have := finiteIndex_of_mem_subgroupsOfIndex (Nat.pos_of_mem_divisors m.2).ne' M.2
+    have : ∀ m : ↥(n.divisors), Finite ↥(subgroupsOfIndex N m.val) := fun m ↦
+      HasFiniteSubgroupGrowth.finite_subgroupsOfIndex (Nat.pos_of_mem_divisors m.property).ne'
+    have : ∀ (m : ↥(n.divisors)) (M : ↥(subgroupsOfIndex N m.val)), Finite (↥N ⧸ M.val) := fun m M ↦
+      have := finiteIndex_of_mem_subgroupsOfIndex
+          (Nat.pos_of_mem_divisors m.property).ne' M.property
       inferInstance
     exact Set.finite_coe_iff.mp (Finite.of_injective Θ hΘ)
 
@@ -301,23 +307,25 @@ theorem subgroupGrowth_le_sum_divisors_of_normal_quotient_isCyclic (N : Subgroup
     [IsCyclic (G ⧸ N)] [HasFiniteSubgroupGrowth N] {n : ℕ} (hn : n ≠ 0) :
     subgroupGrowth G n ≤ ∑ m ∈ n.divisors, m * subgroupGrowth N m := by
   obtain ⟨Θ, hΘ⟩ := exists_injective_subgroupsOfIndex_cyclic_quotient N hn
-  have : ∀ m : ↥(n.divisors), Finite ↥(subgroupsOfIndex N m.1) := fun m ↦
-    HasFiniteSubgroupGrowth.finite_subgroupsOfIndex (Nat.pos_of_mem_divisors m.2).ne'
-  have : ∀ (m : ↥(n.divisors)) (M : ↥(subgroupsOfIndex N m.1)), Finite (↥N ⧸ M.1) := fun m M ↦
-    have := finiteIndex_of_mem_subgroupsOfIndex (Nat.pos_of_mem_divisors m.2).ne' M.2
+  have : ∀ m : ↥(n.divisors), Finite ↥(subgroupsOfIndex N m.val) := fun m ↦
+    HasFiniteSubgroupGrowth.finite_subgroupsOfIndex (Nat.pos_of_mem_divisors m.property).ne'
+  have : ∀ (m : ↥(n.divisors)) (M : ↥(subgroupsOfIndex N m.val)), Finite (↥N ⧸ M.val) := fun m M ↦
+    have := finiteIndex_of_mem_subgroupsOfIndex (Nat.pos_of_mem_divisors m.property).ne' M.property
     inferInstance
   rw [subgroupGrowth_of_ne_zero hn]
   refine (Nat.card_le_card_of_injective Θ hΘ).trans_eq ?_
   classical
   have hinner : ∀ m : ↥(n.divisors),
-      Nat.card (Σ M : ↥(subgroupsOfIndex N m.1), ↥N ⧸ M.1) = m.1 * subgroupGrowth N m.1 := by
+      Nat.card (Σ M : ↥(subgroupsOfIndex N m.val), ↥N ⧸ M.val) =
+          m.val * subgroupGrowth N m.val := by
     intro m
-    let _ : Fintype ↥(subgroupsOfIndex N m.1) := Fintype.ofFinite _
-    have hquot : ∀ M : ↥(subgroupsOfIndex N m.1), Nat.card (↥N ⧸ M.1) = m.1 := fun M ↦
-      mem_subgroupsOfIndex_iff.mp M.2
+    let _ : Fintype ↥(subgroupsOfIndex N m.val) := Fintype.ofFinite _
+    have hquot : ∀ M : ↥(subgroupsOfIndex N m.val), Nat.card (↥N ⧸ M.val) = m.val := fun M ↦
+      mem_subgroupsOfIndex_iff.mp M.property
     rw [Nat.card_sigma]
     simp only [hquot, Finset.sum_const, Finset.card_univ, smul_eq_mul,
-      ← Nat.card_eq_fintype_card, ← subgroupGrowth_of_ne_zero (Nat.pos_of_mem_divisors m.2).ne',
+      ← Nat.card_eq_fintype_card, ← subgroupGrowth_of_ne_zero
+          (Nat.pos_of_mem_divisors m.property).ne',
       mul_comm]
   rw [Nat.card_sigma]; simp only [hinner]
   exact Finset.sum_coe_sort n.divisors fun m ↦ m * subgroupGrowth N m
@@ -401,7 +409,8 @@ instance instIsMulCommutativeLowerCentralQuotient (G : Type*) [Group G] (k : ℕ
       (⊤ : Subgroup G).lowerCentralSeries (k + 1)
     have heq : ((x : G) * (y : G))⁻¹ * ((y : G) * (x : G)) = ⁅(y : G)⁻¹, (x : G)⁻¹⁆ := by
       rw [commutatorElement_def]; group
-    rw [heq]; exact Subgroup.commutator_mem_commutator (inv_mem y.2) (Subgroup.mem_top (x : G)⁻¹)⟩⟩
+    rw [heq]; exact Subgroup.commutator_mem_commutator (inv_mem y.property) (Subgroup.mem_top
+        (x : G)⁻¹)⟩⟩
 
 /-- Canonical `CommGroup` structure on `LowerCentralQuotient G k`. -/
 instance instCommGroupLowerCentralQuotient (G : Type*) [Group G] (k : ℕ) :
@@ -447,7 +456,7 @@ theorem lowerCentralQuotientToQuotient_injective (G : Type*) [Group G] (k : ℕ)
 
 private def lowerCentralCommutatorRightAux {G : Type*} [Group G] (k : ℕ) (g : G) :
     ↥((⊤ : Subgroup G).lowerCentralSeries k) →* LowerCentralQuotient G (k + 1) where
-  toFun y := ((⟨⁅g, (y : G)⁆, commutatorElement_mem_lowerCentralSeries_succ g y.2⟩ :
+  toFun y := ((⟨⁅g, (y : G)⁆, commutatorElement_mem_lowerCentralSeries_succ g y.property⟩ :
       ↥((⊤ : Subgroup G).lowerCentralSeries (k + 1))) : LowerCentralQuotient G (k + 1))
   map_one' := by apply (QuotientGroup.eq_one_iff _).mpr; rw [Subgroup.mem_subgroupOf]; simp
   map_mul' y₁ y₂ := by
@@ -457,7 +466,7 @@ private def lowerCentralCommutatorRightAux {G : Type*} [Group G] (k : ℕ) (g : 
     have hc : π₂ ⁅g, (y₂ : G)⁆ ∈
         Subgroup.center (G ⧸ (⊤ : Subgroup G).lowerCentralSeries (k + 2)) :=
       map_lowerCentralSeries_le_center_quotient G (k + 1)
-        ⟨⁅g, (y₂ : G)⁆, commutatorElement_mem_lowerCentralSeries_succ g y₂.2, rfl⟩
+        ⟨⁅g, (y₂ : G)⁆, commutatorElement_mem_lowerCentralSeries_succ g y₂.property, rfl⟩
     change π₂ ⁅g, (y₁ : G) * (y₂ : G)⁆ = π₂ ⁅g, (y₁ : G)⁆ * π₂ ⁅g, (y₂ : G)⁆
     have hexp : ⁅g, (y₁ : G) * (y₂ : G)⁆ =
         ⁅g, (y₁ : G)⁆ * ((y₁ : G) * ⁅g, (y₂ : G)⁆ * (y₁ : G)⁻¹) := by
@@ -493,7 +502,7 @@ private def lowerCentralCommutatorHom {G : Type*} [Group G] (k : ℕ) :
     have hc : π₂ ⁅g₂, (y : G)⁆ ∈
         Subgroup.center (G ⧸ (⊤ : Subgroup G).lowerCentralSeries (k + 2)) :=
       map_lowerCentralSeries_le_center_quotient G (k + 1)
-        ⟨⁅g₂, (y : G)⁆, commutatorElement_mem_lowerCentralSeries_succ g₂ y.2, rfl⟩
+        ⟨⁅g₂, (y : G)⁆, commutatorElement_mem_lowerCentralSeries_succ g₂ y.property, rfl⟩
     have hexp : ⁅g₁ * g₂, (y : G)⁆ = (g₁ * ⁅g₂, (y : G)⁆ * g₁⁻¹) * ⁅g₁, (y : G)⁆ := by
       simp only [commutatorElement_def]; group
     rw [hexp, map_mul, map_mul, map_mul, map_inv,
@@ -521,7 +530,7 @@ theorem lowerCentralCommutatorBihom_def (G : Type*) [Group G] (k : ℕ) (g : G)
     (y : ↥((⊤ : Subgroup G).lowerCentralSeries k)) :
     lowerCentralCommutatorBihom G k
       (g : G ⧸ (⊤ : Subgroup G).lowerCentralSeries (k + 2)) (y : LowerCentralQuotient G k) =
-      ((⟨⁅g, (y : G)⁆, commutatorElement_mem_lowerCentralSeries_succ g y.2⟩ :
+      ((⟨⁅g, (y : G)⁆, commutatorElement_mem_lowerCentralSeries_succ g y.property⟩ :
           ↥((⊤ : Subgroup G).lowerCentralSeries (k + 1))) :
         LowerCentralQuotient G (k + 1)) := by rfl
 
@@ -534,7 +543,7 @@ commutator normal form. -/
       (y : ↥((⊤ : Subgroup G).lowerCentralSeries k) ⧸
         Subgroup.subgroupOf ⁅(⊤ : Subgroup G).lowerCentralSeries k, (⊤ : Subgroup G)⁆
           ((⊤ : Subgroup G).lowerCentralSeries k)) =
-      ((⟨⁅g, (y : G)⁆, commutatorElement_mem_lowerCentralSeries_succ g y.2⟩ :
+      ((⟨⁅g, (y : G)⁆, commutatorElement_mem_lowerCentralSeries_succ g y.property⟩ :
           ↥((⊤ : Subgroup G).lowerCentralSeries (k + 1))) :
         LowerCentralQuotient G (k + 1)) := by rfl
 
@@ -584,7 +593,7 @@ instance instFGLowerCentralQuotient (G : Type*) [Group G] [Group.FG G] (k : ℕ)
       rw [← commutatorElement_inv g y]; exact L.inv_mem ⟨⟨⁅g, y⁆, hinv⟩, hmk, rfl⟩
     rw [eq_top_iff]; rintro c -
     obtain ⟨w, rfl⟩ := QuotientGroup.mk_surjective c
-    obtain ⟨w', hw', hw'eq⟩ := hγle w.2
+    obtain ⟨w', hw', hw'eq⟩ := hγle w.property
     exact (Subtype.ext hw'eq : w' = w) ▸ hw'
 end LowerCentralQuotients
 /-! ### Closure Properties of Polycyclic Groups and Hirsch's Theorem -/
@@ -615,7 +624,7 @@ private lemma fg_and_isSolvable_of_isPolycyclicSeries {G : Type*} [Group G] {r :
         rw [MonoidHom.range_eq_top.mpr (QuotientGroup.mk'_surjective K)]
         let eT : ↥(⊤ : Subgroup (↥(S i.succ) ⧸ K)) ≃* (↥(S i.succ) ⧸ K) := Subgroup.topEquiv
         exact Group.fg_of_surjective (f := eT.symm.toMonoidHom) eT.symm.surjective
-      exact ⟨Group.fg_of_fg_ker_of_fg_range φ, Group.isSolvable_of_subgroup_quotient K⟩
+      exact ⟨IsMulFG.of_ker_le φ le_rfl, Group.isSolvable_of_subgroup_quotient K⟩
   obtain ⟨hfg_last, hsolv_last⟩ := hstep (Fin.last r)
   let eTop : ↥(S (Fin.last r)) ≃* G :=
     (MulEquiv.subgroupCongr hS.last_eq).trans Subgroup.topEquiv
@@ -716,7 +725,7 @@ instance IsPolycyclic.subgroup {G : Type*} [Group G] [IsPolycyclic G] (H : Subgr
       fun i ↦ Subgroup.subgroupOf_mono H (hle i), fun i ↦ ?_⟩
     obtain ⟨hN, hCyc⟩ := hstep i
     let φ : ↥((S i.succ).subgroupOf H) →* ↥(S i.succ) :=
-      { toFun := fun x ↦ ⟨(x.1 : G), x.2⟩, map_one' := rfl, map_mul' := fun _ _ ↦ rfl }
+      { toFun := fun x ↦ ⟨(x.val : G), x.property⟩, map_one' := rfl, map_mul' := fun _ _ ↦ rfl }
     exact normal_and_isCyclic_of_comap φ hN hCyc rfl
 
 /-- Polycyclic groups are closed under group extensions: if `N` is a normal subgroup of `G` and
@@ -729,40 +738,40 @@ theorem IsPolycyclic.of_normal_of_quotient {G : Type*} [Group G] (N : Subgroup G
       IsPolycyclic.exists_isPolycyclicSeries (G := G ⧸ N)
     let π := QuotientGroup.mk' N
     let S : Fin (r + s + 1) → Subgroup G := fun k ↦
-      if hk : k.1 < r then (SN ⟨k.1, Nat.lt_succ_of_lt hk⟩).map N.subtype
-      else (SQ ⟨k.1 - r, by omega⟩).comap π
+      if hk : k.val < r then (SN ⟨k.val, Nat.lt_succ_of_lt hk⟩).map N.subtype
+      else (SQ ⟨k.val - r, by omega⟩).comap π
     have hSr : S ⟨r, by omega⟩ = N := by
       simp only [S, lt_irrefl, ↓reduceDIte, Nat.sub_self]
       have hzero : (⟨0, Nat.zero_lt_succ s⟩ : Fin (s + 1)) = 0 := rfl
       rw [hzero, hQ0, MonoidHom.comap_bot, QuotientGroup.ker_mk']
     have hSN_top : (SN (Fin.last r)).map N.subtype = N := by
       rw [hNlast, Subgroup.map_top, N.range_subtype]
-    have hS_left : ∀ j : Fin (r + 1), S ⟨j.1, by omega⟩ = (SN j).map N.subtype := fun j ↦ by
-      rcases lt_or_eq_of_le (Nat.le_of_lt_succ j.2) with hj | hj
+    have hS_left : ∀ j : Fin (r + 1), S ⟨j.val, by omega⟩ = (SN j).map N.subtype := fun j ↦ by
+      rcases lt_or_eq_of_le (Nat.le_of_lt_succ j.isLt) with hj | hj
       · simp [S, hj]
-      · rw [show (⟨j.1, by omega⟩ : Fin (r + s + 1)) = ⟨r, by omega⟩ from Fin.ext hj,
+      · rw [show (⟨j.val, by omega⟩ : Fin (r + s + 1)) = ⟨r, by omega⟩ from Fin.ext hj,
           hSr, show j = Fin.last r from Fin.ext hj, hSN_top]
-    have hS_right : ∀ j : Fin (s + 1), S ⟨r + j.1, by omega⟩ = (SQ j).comap π := fun j ↦ by
-      have hnotlt : ¬ r + j.1 < r := by omega
+    have hS_right : ∀ j : Fin (s + 1), S ⟨r + j.val, by omega⟩ = (SQ j).comap π := fun j ↦ by
+      have hnotlt : ¬ r + j.val < r := by omega
       simp [S, hnotlt]
     refine ⟨r + s, S, by simpa [hN0] using hS_left 0, ?_, ?_, ?_⟩
-    · have hfin : (⟨r + (Fin.last s).1, by omega⟩ : Fin (r + s + 1)) = Fin.last (r + s) :=
+    · have hfin : (⟨r + (Fin.last s).val, by omega⟩ : Fin (r + s + 1)) = Fin.last (r + s) :=
         Fin.ext rfl
       rw [← hfin, hS_right (Fin.last s), hQlast, Subgroup.comap_top]
     · intro i
-      by_cases hi : i.1 < r
-      · let i₀ : Fin r := ⟨i.1, hi⟩
+      by_cases hi : i.val < r
+      · let i₀ : Fin r := ⟨i.val, hi⟩
         rw [show S i.castSucc = _ from hS_left i₀.castSucc,
           show S i.succ = _ from hS_left i₀.succ]
         exact Subgroup.map_mono (hNle i₀)
-      · let j₀ : Fin s := ⟨i.1 - r, by omega⟩
-        rw [show i.castSucc = ⟨r + j₀.castSucc.1, by omega⟩ from Fin.ext (by simp [j₀]; omega),
-          show i.succ = ⟨r + j₀.succ.1, by omega⟩ from Fin.ext (by simp [j₀]; omega),
+      · let j₀ : Fin s := ⟨i.val - r, by omega⟩
+        rw [show i.castSucc = ⟨r + j₀.castSucc.val, by omega⟩ from Fin.ext (by simp [j₀]; omega),
+          show i.succ = ⟨r + j₀.succ.val, by omega⟩ from Fin.ext (by simp [j₀]; omega),
           hS_right j₀.castSucc, hS_right j₀.succ]
         exact Subgroup.comap_mono (hQle j₀)
     · intro i
-      by_cases hi : i.1 < r
-      · let i₀ : Fin r := ⟨i.1, hi⟩
+      by_cases hi : i.val < r
+      · let i₀ : Fin r := ⟨i.val, hi⟩
         rw [show S i.castSucc = _ from hS_left i₀.castSucc,
           show S i.succ = _ from hS_left i₀.succ]
         obtain ⟨hN_i, hCyc_i⟩ := hNstep i₀
@@ -776,15 +785,15 @@ theorem IsPolycyclic.of_normal_of_quotient {G : Type*} [Group G] (N : Subgroup G
           e.injective ((Subtype.ext hxy).trans (e.apply_symm_apply y).symm)
         have hval : ((e.symm y : ↥(SN i₀.succ)) : ↥N) = x := congrArg Subtype.val hxeq.symm
         change ((e.symm y : ↥(SN i₀.succ)) : ↥N) ∈ SN i₀.castSucc; rwa [hval]
-      · let j₀ : Fin s := ⟨i.1 - r, by omega⟩
-        rw [show i.castSucc = ⟨r + j₀.castSucc.1, by omega⟩ from Fin.ext (by simp [j₀]; omega),
-          show i.succ = ⟨r + j₀.succ.1, by omega⟩ from Fin.ext (by simp [j₀]; omega),
+      · let j₀ : Fin s := ⟨i.val - r, by omega⟩
+        rw [show i.castSucc = ⟨r + j₀.castSucc.val, by omega⟩ from Fin.ext (by simp [j₀]; omega),
+          show i.succ = ⟨r + j₀.succ.val, by omega⟩ from Fin.ext (by simp [j₀]; omega),
           hS_right j₀.castSucc, hS_right j₀.succ]
         obtain ⟨hQ_j, hCyc_j⟩ := hQstep j₀
         let φ : ↥((SQ j₀.succ).comap π) →* ↥(SQ j₀.succ) :=
-          { toFun := fun x ↦ ⟨π x.1, x.2⟩
+          { toFun := fun x ↦ ⟨π x.val, x.property⟩
             map_one' := Subtype.ext (map_one π)
-            map_mul' := fun x y ↦ Subtype.ext (map_mul π x.1 y.1) }
+            map_mul' := fun x y ↦ Subtype.ext (map_mul π x.val y.val) }
         exact normal_and_isCyclic_of_comap φ hQ_j hCyc_j rfl
 
 /-- Binary direct products of polycyclic groups are polycyclic. -/
@@ -966,7 +975,7 @@ theorem not_isPolycyclic_freeGroup_two : ¬ IsPolycyclic (FreeGroup (Fin 2)) := 
       exact ⟨fun h ↦ h.imp Eq.symm Eq.symm, fun h ↦ h.imp Eq.symm Eq.symm⟩
     rw [hrange]
     exact Equiv.Perm.closure_cycle_adjacent_swap (isCycle_finRotate (n := 3))
-      (support_finRotate (n := 3)) 0
+      (supportFinset_finRotate (n := 3)) 0
   have : IsPolycyclic (Equiv.Perm (Fin 5)) := IsPolycyclic.of_surjective f hf
   exact Equiv.Perm.not_isSolvable_fin_5 IsPolycyclic.isSolvable
 

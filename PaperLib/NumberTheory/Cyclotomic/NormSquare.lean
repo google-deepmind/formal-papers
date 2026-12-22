@@ -74,6 +74,11 @@ $\mathbb{Z}[\zeta_n]$:
   `Complex.cyclotomic_int_norm_obstruction`,
   `Complex.not_exists_mem_cyclotomicIntermediateField_four_normSq_eq_three`,
   `Complex.exists_mem_cyclotomicIntermediateField_seven_normSq_eq_two`.
+
+## References
+
+* Ilias S. Kotsireas, Christoph Koutschan, Arne Winterhof, *Quaternary Legendre pairs II*,
+  arXiv:2408.16318 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -115,7 +120,7 @@ theorem coe_cyclotomicSubfieldAut_neg_one (n : ℕ) [NeZero n]
     cyclotomicIntermediateField_le_iff.mpr fun z _ hz ↦
       (cyclotomicRingHom_apply_of_pow_eq_one (-1) hz).trans
         (pow_val_neg_one_eq_star_of_pow_eq_one hz)
-  have hx : cyclotomicRingHom n (-1) (x : ℂ) = star (x : ℂ) := hle x.2
+  have hx : cyclotomicRingHom n (-1) (x : ℂ) = star (x : ℂ) := hle x.property
   rwa [cyclotomicRingHom_apply, cyclotomicRingEquiv_coe] at hx
 
 /-- Every cyclotomic intermediate field $\mathbb{Q}(\zeta_n) \subseteq \mathbb{C}$ is closed under
@@ -129,7 +134,7 @@ theorem star_mem_cyclotomicIntermediateField {n : ℕ} {z : ℂ}
     change star (q : ℂ) ∈ (⊥ : IntermediateField ℚ ℂ); simp
   · have : NeZero n := ⟨hn⟩
     rw [← coe_cyclotomicSubfieldAut_neg_one n ⟨z, hz⟩]
-    exact (cyclotomicSubfieldAut n (-1) ⟨z, hz⟩).2
+    exact (cyclotomicSubfieldAut n (-1) ⟨z, hz⟩).property
 
 /-- On elements of `cyclotomicIntermediateField n`, the global lift `cyclotomicRingHom n (-1)`
 agrees with complex conjugation. -/
@@ -174,10 +179,10 @@ private lemma exists_int_mul_mem_ringOfIntegers (K : Type*) [Field K] [NumberFie
     IsIntegralClosure.isLocalization ℤ ℚ K (𝓞 K)
   obtain ⟨⟨a, s⟩, hs⟩ :=
     IsLocalization.surj (Algebra.algebraMapSubmonoid (𝓞 K) (nonZeroDivisors ℤ)) x
-  obtain ⟨d, hd_mem, hd_eq⟩ := s.2
+  obtain ⟨d, hd_mem, hd_eq⟩ := s.property
   refine ⟨a, d, mem_nonZeroDivisors_iff_ne_zero.mp hd_mem, ?_⟩
-  have h1 : x * (s.1 : K) = (a : K) := hs
-  have h2 : (s.1 : K) = (d : K) := by rw [← hd_eq]; simp
+  have h1 : x * (s.val : K) = (a : K) := hs
+  have h2 : (s.val : K) = (d : K) := by rw [← hd_eq]; simp
   rw [← h1, h2, mul_comm]
 
 private lemma emultiplicity_smul_span_eq {R : Type*} [CommRing R] {G : Type*} [Group G]

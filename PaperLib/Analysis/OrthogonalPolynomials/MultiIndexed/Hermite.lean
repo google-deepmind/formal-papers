@@ -75,6 +75,11 @@ Unconditional real-line positivity (`exceptionalHermiteDenomPolyR_pos_of_isEvenP
 unconditional `IsEvenPartition`-indexed orthogonality for even partitions of arbitrary rank
 (including `|λ| ≥ 4`) are proved in
 `PaperLib.Analysis.OrthogonalPolynomials.MultiIndexed.HermitePositivity`.
+
+## References
+
+* Özlem Yeşiltaş, Aynur Özcan, *Spin and Pseudo-Spin Symmetries in Radial Dirac Equation and
+  Exceptional Hermite Polynomials*, arXiv:2107.13644 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -618,7 +623,7 @@ theorem exceptionalHermite_cleared_ode {lam : List ℕ} (hlam : IsDecreasingPart
       ODE.darbouxPotential (fun t ↦ t ^ 2 + 2 * (r : ℝ)) (fun t ↦ H.eval t) x := by
     let g₀ : ℝ → ℝ := fun t ↦ Real.exp (-t ^ 2 / 2) ^ r
     have hg₀_eq : g₀ = fun t ↦ Real.exp (-(r : ℝ) * t ^ 2 / 2) := _root_.funext fun t ↦ by
-      dsimp [g₀]; rw [← Real.exp_nat_mul]; congr 1; ring
+      dsimp [g₀]; rw [← Real.exp_natCast_mul]; congr 1; ring
     have hg₀_cd : ContDiffAt ℝ 2 g₀ x := by
       rw [hg₀_eq]
       exact (Real.contDiff_exp.comp

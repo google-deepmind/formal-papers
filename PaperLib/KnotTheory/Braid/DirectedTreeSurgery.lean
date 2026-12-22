@@ -164,7 +164,7 @@ private lemma card_le_add_components {V E : Type*} [Fintype V]
       Quotient.lift (Quotient.mk sI)
         (fun _ _ h ↦ Quotient.sound (reachIn_mono (Finset.subset_insert e S) h))
     let b0 : Quotient sS := Quotient.mk sS (tgt e)
-    have hinj : Function.Injective (fun x : {x : Quotient sS // x ≠ b0} ↦ q x.1) := by
+    have hinj : Function.Injective (fun x : {x : Quotient sS // x ≠ b0} ↦ q x.val) := by
       intro ⟨x, hx⟩ ⟨y, hy⟩ hxy
       apply Subtype.ext
       induction x using Quotient.inductionOn with

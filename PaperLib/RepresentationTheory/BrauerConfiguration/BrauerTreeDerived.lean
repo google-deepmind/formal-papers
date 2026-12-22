@@ -74,6 +74,8 @@ standard Lean axioms:
   303–317, Theorem 4.2.
 * A. Zimmermann, *Representation Theory: A Homological Algebra Point of View*, Springer (2014),
   Theorem 6.6.7.
+* Yanbo Li, Zeren Zheng, *Derivations and Hochschild cohomology of zigzag algebras*,
+  arXiv:2303.00349 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

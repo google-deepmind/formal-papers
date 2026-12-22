@@ -33,12 +33,16 @@ with explicit constant `pLaplaceMoserC8 n p α₀ β = exp 4 * pLaplaceMoserC7 n
   `one_le_pLaplaceMoserC7`, `pLaplaceMoserC7_pos`), `RiemannianGeometry.pLaplaceMoserC8`
   (`pLaplaceMoserC8_def`, `pLaplaceMoserC8_pos`).
 * **Analytic helper**: `RiemannianGeometry.rpow_three_div_le_exp_three`.
-* **Main theorem and `[Nontrivial]` witness**:
-  `RiemannianGeometry.pLaplace_lp_gradient_ball`,
-  `RiemannianGeometry.pLaplace_lp_gradient_ball_euclideanSpace_fin2_witness`.
+* **Main theorem**: `RiemannianGeometry.pLaplace_lp_gradient_ball`.
+
+## References
+
+* Jie He, Youde Wang, Guodong Wei, *Gradient estimate for solutions of the equation $\Delta_p
+  v+av^{q}=0$ on a complete Riemannian manifold*, arXiv:2304.08238 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -54,7 +58,7 @@ section Constants
 /-- Initial Sobolev-boosted Moser exponent
 `(ν / (ν - 2)) * (α₀ + p / 2 + pLaplaceMoserBaseExp n p β C₁ κ R - 1)`,
 where `ν = (saloffCosteDim n : ℝ)` (`4` when `n = 2`, `n` when `3 ≤ n`). -/
-def pLaplaceMoserGamma (n : ℕ) (p α₀ β C₁ κ R : ℝ) : ℝ :=
+@[expose] def pLaplaceMoserGamma (n : ℕ) (p α₀ β C₁ κ R : ℝ) : ℝ :=
   let ν : ℝ := (saloffCosteDim n : ℝ)
   (ν / (ν - 2)) * (α₀ + p / 2 + pLaplaceMoserBaseExp n p β C₁ κ R - 1)
 
@@ -93,7 +97,8 @@ theorem pLaplaceMoserGamma_pos {n : ℕ} {p α₀ β C₁ κ R : ℝ}
   zero_lt_two.trans (two_lt_pLaplaceMoserGamma hn hp hα₀ hR)
 
 /-- Scaled cutoff-gradient constant `64 * pLaplaceMoserC4 p * (α₀ + p / 2 + 1) ^ 2`. -/
-def pLaplaceMoserC6 (p α₀ : ℝ) : ℝ := 64 * pLaplaceMoserC4 p * (α₀ + p / 2 + 1) ^ 2
+@[expose] def pLaplaceMoserC6 (p α₀ : ℝ) : ℝ :=
+  64 * pLaplaceMoserC4 p * (α₀ + p / 2 + 1) ^ 2
 
 theorem pLaplaceMoserC6_def (p α₀ : ℝ) :
     pLaplaceMoserC6 p α₀ = 64 * pLaplaceMoserC4 p * (α₀ + p / 2 + 1) ^ 2 := rfl
@@ -108,7 +113,7 @@ theorem pLaplaceMoserC6_pos {p α₀ : ℝ} (hp : 1 < p) (hα₀ : 3 / 2 ≤ α�
 /-- Combined polynomial base constant
 `(2 * (pLaplaceMoserC5 n p α₀ + pLaplaceMoserC6 p α₀) / pLaplaceMoserC3 p α₀ + 1) *`
 `(2 * (pLaplaceMoserC5 n p α₀ + pLaplaceMoserC6 p α₀) / β + 1)`. -/
-def pLaplaceMoserC7 (n : ℕ) (p α₀ β : ℝ) : ℝ :=
+@[expose] def pLaplaceMoserC7 (n : ℕ) (p α₀ β : ℝ) : ℝ :=
   (2 * (pLaplaceMoserC5 n p α₀ + pLaplaceMoserC6 p α₀) / pLaplaceMoserC3 p α₀ + 1) *
     (2 * (pLaplaceMoserC5 n p α₀ + pLaplaceMoserC6 p α₀) / β + 1)
 
@@ -135,7 +140,8 @@ theorem pLaplaceMoserC7_pos {n : ℕ} {p α₀ β : ℝ}
 
 /-- Local `L^γ` gradient constant `Real.exp 4 * pLaplaceMoserC7 n p α₀ β` on three-quarter
 geodesic balls. -/
-def pLaplaceMoserC8 (n : ℕ) (p α₀ β : ℝ) : ℝ := Real.exp 4 * pLaplaceMoserC7 n p α₀ β
+@[expose] def pLaplaceMoserC8 (n : ℕ) (p α₀ β : ℝ) : ℝ :=
+  Real.exp 4 * pLaplaceMoserC7 n p α₀ β
 
 theorem pLaplaceMoserC8_def (n : ℕ) (p α₀ β : ℝ) :
     pLaplaceMoserC8 n p α₀ β = Real.exp 4 * pLaplaceMoserC7 n p α₀ β := rfl
@@ -729,12 +735,12 @@ section Witness
 local notation "E₂" => EuclideanSpace ℝ (Fin 2)
 local notation "I₂" => 𝓘(ℝ, EuclideanSpace ℝ (Fin 2))
 
-/-- Concrete `[Nontrivial]` non-vacuity witness for `pLaplace_lp_gradient_ball` on
+/- Concrete `[Nontrivial]` non-vacuity witness for `pLaplace_lp_gradient_ball` on
 `EuclideanSpace ℝ (Fin 2)` at the sharp endpoint `α₀ = 3 / 2` with `p = 2`, `β = 1 / 2`, `C₁ = 0`,
 `κ = 0`, `o = 0`, `R = 1`, and quadratic potential `w y = ‖y‖ ^ 2`, which has an interior critical
 point `mgradient I₂ w 0 = 0`, strictly positive `L^γ` gradient seminorm on `ball 0 (3 / 4)`, and
 satisfies the `pLaplace_lp_gradient_ball` upper bound. -/
-theorem pLaplace_lp_gradient_ball_euclideanSpace_fin2_witness :
+example :
     let _ : IsContinuousRiemannianBundle E₂ (fun x : E₂ ↦ TangentSpace I₂ x) :=
       IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I₂) (n := ∞)
     let μ := TauCeti.riemannianVolume I₂ E₂; let V := μ.real (ball (0 : E₂) 1)

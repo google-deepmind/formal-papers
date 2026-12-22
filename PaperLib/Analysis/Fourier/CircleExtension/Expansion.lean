@@ -32,6 +32,11 @@ axioms:
   `MeasureTheory.integrable_norm_pow_six_circleFourierExt_circleTrigPoly`,
   `MeasureTheory.integral_norm_pow_six_circleFourierExt_circleTrigPoly`,
   `MeasureTheory.integral_norm_pow_six_circleFourierExt_circleTrigPoly_eq_re_sum`.
+
+## References
+
+* Felipe Gonçalves, João Paulo Ferreira, *On a Sharp Fourier Extension Inequality on the Circle
+  with Lacunary Spectrum*, arXiv:2510.20934 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -54,9 +59,9 @@ private lemma norm_exp_I_int_mul_real (n : ℤ) (φ : ℝ) :
     push_cast; ring, Complex.norm_exp_ofReal_mul_I]
 
 private lemma fourier_two_pi_coe (n : ℤ) (θ : ℝ) :
-    fourier (T := 2 * π) n (θ : AddCircle (2 * π)) =
+    AddCircle.fourier (T := 2 * π) n (θ : AddCircle (2 * π)) =
       Complex.exp (Complex.I * (n : ℂ) * (θ : ℂ)) := by
-  rw [fourier_coe_apply]; congr 1; push_cast; field_simp [two_pi_ne_zero_complex]
+  rw [AddCircle.fourier_coe_apply]; congr 1; push_cast; field_simp [two_pi_ne_zero_complex]
 
 private lemma integral_volume_eq_two_pi_mul_haar {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] (f : AddCircle (2 * π) → E) :
@@ -81,20 +86,20 @@ private lemma integrableOn_polar_radial {g : ℝ → ℝ} (hg : IntegrableOn g (
 /-- Finite trigonometric polynomial on `AddCircle (2 * π)` with frequency support in `S` and
 Fourier coefficients `c`. -/
 def circleTrigPoly (S : Finset ℤ) (c : ℤ → ℂ) (w : AddCircle (2 * π)) : ℂ :=
-  ∑ k ∈ S, c k * fourier (T := 2 * π) k w
+  ∑ k ∈ S, c k * AddCircle.fourier (T := 2 * π) k w
 
 /-- Unapplied unfolding identity for `circleTrigPoly`. -/
 theorem circleTrigPoly_def (S : Finset ℤ) (c : ℤ → ℂ) :
-    circleTrigPoly S c = fun w ↦ ∑ k ∈ S, c k * fourier (T := 2 * π) k w := by rfl
+    circleTrigPoly S c = fun w ↦ ∑ k ∈ S, c k * AddCircle.fourier (T := 2 * π) k w := by rfl
 
 @[simp, grind =] theorem circleTrigPoly_apply (S : Finset ℤ) (c : ℤ → ℂ) (w : AddCircle (2 * π)) :
-    circleTrigPoly S c w = ∑ k ∈ S, c k * fourier (T := 2 * π) k w := by rfl
+    circleTrigPoly S c w = ∑ k ∈ S, c k * AddCircle.fourier (T := 2 * π) k w := by rfl
 
 /-- Continuity of `circleTrigPoly S c`. -/
 @[fun_prop] theorem continuous_circleTrigPoly (S : Finset ℤ) (c : ℤ → ℂ) :
     Continuous (circleTrigPoly S c) := by
   rw [circleTrigPoly_def]
-  exact continuous_finsetSum S fun k _ ↦ continuous_const.mul (map_continuous (fourier k))
+  exact continuous_finsetSum S fun k _ ↦ continuous_const.mul (map_continuous (AddCircle.fourier k))
 
 /-- Integrability of `circleTrigPoly S c` on `AddCircle (2 * π)`. -/
 theorem integrable_circleTrigPoly (S : Finset ℤ) (c : ℤ → ℂ) :
@@ -110,21 +115,25 @@ theorem memLp_two_circleTrigPoly (S : Finset ℤ) (c : ℤ → ℂ) :
 
 /-- Exact Fourier coefficients of `circleTrigPoly S c`. -/
 theorem fourierCoeff_circleTrigPoly (S : Finset ℤ) (c : ℤ → ℂ) (k : ℤ) :
-    fourierCoeff (circleTrigPoly S c) k = if k ∈ S then c k else 0 := by
+    AddCircle.fourierCoeff (circleTrigPoly S c) k = if k ∈ S then c k else 0 := by
   classical
-  rw [show circleTrigPoly S c = ∑ m ∈ S, fun w ↦ c m * fourier (T := 2 * π) m w by
+  rw [show circleTrigPoly S c = ∑ m ∈ S, fun w ↦ c m * AddCircle.fourier (T := 2 * π) m w by
     ext w; simp]
-  have hint : ∀ m ∈ S, Integrable (fun w : AddCircle (2 * π) ↦ c m * fourier (T := 2 * π) m w)
+  have hint : ∀ m ∈ S, Integrable (fun w : AddCircle (2 * π) ↦ c m * AddCircle.fourier (T :=
+      2 * π) m w)
       AddCircle.haarAddCircle := fun m _ ↦
-    (continuous_const.mul (map_continuous (fourier m))).integrable_of_hasCompactSupport
+    (continuous_const.mul (map_continuous (AddCircle.fourier m))).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)
-  rw [congrFun (fourierCoeff.sum S (fun m w ↦ c m * fourier (T := 2 * π) m w) hint) k,
+  rw [congrFun (AddCircle.fourierCoeff_sum S (fun m w ↦ c m * AddCircle.fourier (T :=
+      2 * π) m w) hint) k,
     Finset.sum_apply, Finset.sum_congr rfl fun m _ ↦ (by
-      rw [fourierCoeff.const_mul, congrFun (fourierCoeff_fourier (T := 2 * π) m) k, Pi.single_apply]
+      rw [AddCircle.fourierCoeff_const_mul,
+        congrFun (AddCircle.fourierCoeff_fourier (T := 2 * π) m) k, Pi.single_apply]
       by_cases hmk : k = m
       · subst hmk; simp
       · simp [hmk, Ne.symm hmk] :
-        fourierCoeff (fun w : AddCircle (2 * π) ↦ c m * fourier (T := 2 * π) m w) k =
+        AddCircle.fourierCoeff
+            (fun w : AddCircle (2 * π) ↦ c m * AddCircle.fourier (T := 2 * π) m w) k =
           if m = k then c m else 0)]
   simp [Finset.sum_ite_eq']
 
@@ -135,19 +144,21 @@ theorem integral_norm_sq_circleTrigPoly (S : Finset ℤ) (c : ℤ → ℂ) :
   classical
   have hL2 : MemLp (circleTrigPoly S c) 2 AddCircle.haarAddCircle :=
     (memLp_two_circleTrigPoly S c).haarAddCircle
-  have hcoeff : ∀ k : ℤ, ‖fourierCoeff (hL2.toLp : AddCircle (2 * π) → ℂ) k‖ ^ 2 =
+  have hcoeff : ∀ k : ℤ, ‖AddCircle.fourierCoeff (hL2.toLp : AddCircle (2 * π) → ℂ) k‖ ^ 2 =
       if k ∈ S then ‖c k‖ ^ 2 else 0 := fun k ↦ by
-    rw [fourierCoeff_congr_ae hL2.coeFn_toLp, fourierCoeff_circleTrigPoly]; split_ifs <;> simp
-  have hsum_fin : HasSum (fun k : ℤ ↦ ‖fourierCoeff (hL2.toLp : AddCircle (2 * π) → ℂ) k‖ ^ 2)
+    rw [AddCircle.fourierCoeff_congr_ae hL2.coeFn_toLp, fourierCoeff_circleTrigPoly]; split_ifs
+        <;> simp
+  have hsum_fin : HasSum (fun k : ℤ ↦ ‖AddCircle.fourierCoeff (hL2.toLp : AddCircle (2 * π) →
+      ℂ) k‖ ^ 2)
       (∑ k ∈ S, ‖c k‖ ^ 2) := by
-    have h0 : ∀ k ∉ S, ‖fourierCoeff (hL2.toLp : AddCircle (2 * π) → ℂ) k‖ ^ 2 = 0 :=
+    have h0 : ∀ k ∉ S, ‖AddCircle.fourierCoeff (hL2.toLp : AddCircle (2 * π) → ℂ) k‖ ^ 2 = 0 :=
       fun k hk ↦ by rw [hcoeff k, ite_eq_right hk]
-    have hS : (∑ k ∈ S, ‖fourierCoeff (hL2.toLp : AddCircle (2 * π) → ℂ) k‖ ^ 2) =
+    have hS : (∑ k ∈ S, ‖AddCircle.fourierCoeff (hL2.toLp : AddCircle (2 * π) → ℂ) k‖ ^ 2) =
         ∑ k ∈ S, ‖c k‖ ^ 2 := Finset.sum_congr rfl fun k hk ↦ by rw [hcoeff k, ite_eq_left hk]
     simpa only [hS] using hasSum_sum_of_ne_finset_zero h0
   rw [integral_volume_eq_two_pi_mul_haar, smul_eq_mul,
     (integral_congr_ae (by filter_upwards [hL2.coeFn_toLp] with w hw; rw [hw])).symm.trans
-      ((hasSum_sq_fourierCoeff hL2.toLp).unique hsum_fin)]
+      ((AddCircle.hasSum_sq_fourierCoeff hL2.toLp).unique hsum_fin)]
 
 private lemma sum_cube_eq_sum_triple {R : Type*} [CommRing R] (S : Finset ℤ) (g : ℤ → R) :
     (∑ k ∈ S, g k) ^ 3 = ∑ t ∈ S ×ˢ S ×ˢ S, g t.1 * g t.2.1 * g t.2.2 := by
@@ -179,11 +190,12 @@ theorem circleFourierExt_circleTrigPoly_polar (S : Finset ℤ) (c : ℤ → ℂ)
       ∑ k ∈ S, c k * (-Complex.I) ^ k * Complex.exp (Complex.I * (k : ℂ) * (φ : ℂ)) *
         (Real.besselJ (k : ℝ) r : ℂ) := by
   rw [show circleTrigPoly S c =
-      fun w ↦ ∑ k ∈ S, (c k • (fourier (T := 2 * π) k : AddCircle (2 * π) → ℂ)) w by
+      fun w ↦ ∑ k ∈ S, (c k • (AddCircle.fourier (T := 2 * π) k : AddCircle (2 * π) → ℂ)) w by
     ext w; simp,
-    circleFourierExt_sum S (fun k ↦ c k • (fourier (T := 2 * π) k : AddCircle (2 * π) → ℂ))
+    circleFourierExt_sum S (fun k ↦ c k • (AddCircle.fourier (T :=
+        2 * π) k : AddCircle (2 * π) → ℂ))
       (fun k _ ↦ Continuous.integrable_of_hasCompactSupport
-        (continuous_const.smul (map_continuous (fourier k))) (.of_compactSpace _))
+        (continuous_const.smul (map_continuous (AddCircle.fourier k))) (.of_compactSpace _))
       (polarVec2D r φ), Finset.mul_sum]
   exact Finset.sum_congr rfl fun k _ ↦ by rw [circleFourierExt_smul, circleFourierExt_fourier]; ring
 

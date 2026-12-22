@@ -169,9 +169,9 @@ private lemma isCyclic_quotient_comap {G Q : Type*} [Group G] [Group Q] (f : G �
     IsCyclic (↥(B.comap f) ⧸ (A.comap f).subgroupOf (B.comap f)) := by
   let φ : ↥(B.comap f) →* (↥B ⧸ A.subgroupOf B) :=
     (QuotientGroup.mk' (A.subgroupOf B)).comp
-      { toFun := fun x ↦ ⟨f x.1, x.2⟩
+      { toFun := fun x ↦ ⟨f x.val, x.property⟩
         map_one' := Subtype.ext (map_one f)
-        map_mul' := fun x y ↦ Subtype.ext (map_mul f x.1 y.1) }
+        map_mul' := fun x y ↦ Subtype.ext (map_mul f x.val y.val) }
   have hker : φ.ker = (A.comap f).subgroupOf (B.comap f) := by
     ext x; simp [φ, MonoidHom.mem_ker, QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf]
   let ι : (↥(B.comap f) ⧸ (A.comap f).subgroupOf (B.comap f)) →* (↥B ⧸ A.subgroupOf B) :=
@@ -186,7 +186,7 @@ private lemma isCyclic_quotient_map {G Q : Type*} [Group G] [Group Q] (f : G →
   let φ : ↥B →* ↥(B.map f) := f.subgroupMap B
   let ψ : (↥B ⧸ A.subgroupOf B) →* (↥(B.map f) ⧸ (A.map f).subgroupOf (B.map f)) :=
     QuotientGroup.lift (A.subgroupOf B) ((QuotientGroup.mk' _).comp φ) fun x hx ↦
-      (QuotientGroup.eq_one_iff _).mpr ⟨x.1, hx, rfl⟩
+      (QuotientGroup.eq_one_iff _).mpr ⟨x.val, hx, rfl⟩
   exact isCyclic_of_surjective ψ fun q ↦ by
     obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective q
     obtain ⟨x, rfl⟩ := f.subgroupMap_surjective B y
@@ -335,10 +335,12 @@ instance instIsSupersolvableProd {G H : Type*} [Group G] [Group H] [IsSupersolva
     have : IsSupersolvable ((G ⧸ HG 1) × H) := ih _ hMQ
     let f : G × H →* (G ⧸ HG 1) × H := (QuotientGroup.mk' (HG 1)).prodMap (MonoidHom.id H)
     let ι : ↥f.ker →* ↥(HG 1) :=
-      { toFun := fun x ↦ ⟨x.1.1, (QuotientGroup.eq_one_iff x.1.1).mp (Prod.ext_iff.mp x.2).1⟩
+      { toFun := fun x ↦ ⟨x.val.1, (QuotientGroup.eq_one_iff x.val.1).mp
+          (Prod.ext_iff.mp x.property).1⟩
         map_one' := rfl, map_mul' := fun _ _ ↦ rfl }
     have hι : Function.Injective ι := fun x y hxy ↦ Subtype.ext <| Prod.ext
-      (congrArg Subtype.val hxy) ((Prod.ext_iff.mp x.2).2.trans (Prod.ext_iff.mp y.2).2.symm)
+      (congrArg Subtype.val hxy) ((Prod.ext_iff.mp x.property).2.trans
+          (Prod.ext_iff.mp y.property).2.symm)
     have : IsCyclic ↥f.ker := isCyclic_of_injective ι hι
     exact IsSupersolvable.of_isCyclic_ker (f := f)
 
@@ -428,9 +430,9 @@ private lemma exists_normal_subgroup_prime_card_of_normal_isCyclic {G : Type*} [
     [Finite G] {N : Subgroup G} (hN : N.Normal) (hne : N ≠ ⊥) (hCyc : IsCyclic N) :
     ∃ P : Subgroup G, P.Normal ∧ (Nat.card P).Prime := by
   obtain ⟨x, hx⟩ := isCyclic_iff_exists_zpowers_eq_top.mp hCyc
-  let g : G := x.1
+  let g : G := x.val
   have hN_eq : N = Subgroup.zpowers g := by
-    ext y; refine ⟨fun hy ↦ ?_, fun ⟨k, hk⟩ ↦ hk ▸ N.zpow_mem x.2 k⟩
+    ext y; refine ⟨fun hy ↦ ?_, fun ⟨k, hk⟩ ↦ hk ▸ N.zpow_mem x.property k⟩
     obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp (hx ▸ Subgroup.mem_top (⟨y, hy⟩ : ↥N))
     exact Subgroup.mem_zpowers_iff.mpr ⟨k, congrArg Subtype.val hk⟩
   have hg1 : g ≠ 1 := fun hg ↦ hne (by simpa [hg] using hN_eq)
@@ -459,13 +461,13 @@ private noncomputable def comapQuotientStepMulEquiv {G Q : Type*} [Group G] [Gro
   have : (A.comap f).Normal := Subgroup.Normal.comap ‹_› f
   let φ : ↥(B.comap f) →* (↥B ⧸ A.subgroupOf B) :=
     (QuotientGroup.mk' (A.subgroupOf B)).comp
-      { toFun := fun x ↦ ⟨f x.1, x.2⟩
+      { toFun := fun x ↦ ⟨f x.val, x.property⟩
         map_one' := Subtype.ext (map_one f)
-        map_mul' := fun x y ↦ Subtype.ext (map_mul f x.1 y.1) }
+        map_mul' := fun x y ↦ Subtype.ext (map_mul f x.val y.val) }
   have hφ : Function.Surjective φ := fun q ↦ by
     obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective q
-    obtain ⟨x, hx⟩ := hf y.1
-    have hxB : x ∈ B.comap f := by change f x ∈ B; rw [hx]; exact y.2
+    obtain ⟨x, hx⟩ := hf y.val
+    have hxB : x ∈ B.comap f := by change f x ∈ B; rw [hx]; exact y.property
     exact ⟨⟨x, hxB⟩, congrArg (QuotientGroup.mk (s := A.subgroupOf B)) (Subtype.ext hx)⟩
   have hker : φ.ker = (A.comap f).subgroupOf (B.comap f) := by
     ext x; simp [φ, MonoidHom.mem_ker, QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf]
@@ -558,7 +560,7 @@ theorem IsSupersolvable.of_finite_of_isNilpotent {G : Type*} [Group G] [Finite G
     · obtain ⟨z, hz_ne⟩ :=
         Subgroup.ne_bot_iff_exists_ne_one.mp (Group.IsNilpotent.center_ne_bot K)
       let Z : Subgroup K := Subgroup.zpowers (z : K)
-      have : Z.Normal := Subgroup.normal_of_le_center (Subgroup.zpowers_le.mpr z.2)
+      have : Z.Normal := Subgroup.normal_of_le_center (Subgroup.zpowers_le.mpr z.property)
       have hZ_ne : Z ≠ ⊥ := Subgroup.zpowers_ne_bot.mpr fun h ↦ hz_ne (Subtype.ext h)
       have hlt : Nat.card (K ⧸ Z) < c := by
         rw [← hc, Subgroup.card_eq_card_quotient_mul_card_subgroup Z]
@@ -595,8 +597,8 @@ theorem commutator_commutator_le_of_isCyclic_quotient {G : Type*} [Group G]
   let K : Subgroup ↥B := A.subgroupOf B
   have hmap : ∀ g : G, K.map (MulAut.conjNormal g : ↥B ≃* ↥B) = K := fun g ↦ by
     ext x; simp only [Subgroup.mem_map]
-    exact ⟨fun ⟨y, hy, hx⟩ ↦ hx ▸ Subgroup.Normal.conj_mem y.1 hy g, fun hx ↦
-      ⟨(MulAut.conjNormal g).symm x, Subgroup.Normal.conj_mem x.1 hx g⁻¹,
+    exact ⟨fun ⟨y, hy, hx⟩ ↦ hx ▸ Subgroup.Normal.conj_mem y.val hy g, fun hx ↦
+      ⟨(MulAut.conjNormal g).symm x, Subgroup.Normal.conj_mem x.val hx g⁻¹,
         (MulAut.conjNormal g).apply_symm_apply x⟩⟩
   let ρ : G →* MulAut (↥B ⧸ K) :=
     { toFun := fun g ↦ QuotientGroup.congr K K (MulAut.conjNormal g) (hmap g)
@@ -612,7 +614,8 @@ theorem commutator_commutator_le_of_isCyclic_quotient {G : Type*} [Group G]
     rw [hcomm_ker hc]; rfl
   have hmem : (⟨b⁻¹, B.inv_mem hb⟩ : ↥B)⁻¹ * MulAut.conjNormal c ⟨b⁻¹, B.inv_mem hb⟩ ∈ K :=
     QuotientGroup.eq.mp hq.symm
-  change ((⟨b⁻¹, B.inv_mem hb⟩ : ↥B)⁻¹ * MulAut.conjNormal c ⟨b⁻¹, B.inv_mem hb⟩ : ↥B).1 ∈ A at hmem
+  change
+    ((⟨b⁻¹, B.inv_mem hb⟩ : ↥B)⁻¹ * MulAut.conjNormal c ⟨b⁻¹, B.inv_mem hb⟩ : ↥B).val ∈ A at hmem
   simpa [MulAut.conjNormal_apply, commutatorElement_def, mul_assoc] using hmem
 
 end Subgroup
@@ -756,7 +759,7 @@ theorem not_exists_normal_nontrivial_isCyclic_fin_four :
     ¬ ∃ N : Subgroup (alternatingGroup (Fin 4)), N.Normal ∧ N ≠ ⊥ ∧ IsCyclic N := by
   rintro ⟨N, hN, hne, hCyc⟩
   obtain ⟨g, hg⟩ := isCyclic_iff_exists_zpowers_eq_top.mp hCyc
-  let x : alternatingGroup (Fin 4) := g.1
+  let x : alternatingGroup (Fin 4) := g.val
   have hmem_zpow : ∀ y ∈ N, y ∈ Subgroup.zpowers x := fun y hy ↦ by
     obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp (hg ▸ Subgroup.mem_top (⟨y, hy⟩ : ↥N))
     exact Subgroup.mem_zpowers_iff.mpr ⟨k, congrArg Subtype.val hk⟩
@@ -764,7 +767,7 @@ theorem not_exists_normal_nontrivial_isCyclic_fin_four :
     obtain ⟨k, rfl⟩ := Subgroup.mem_zpowers_iff.mp (hmem_zpow y hy); simp [hx]
   have hconj : ∀ w : alternatingGroup (Fin 4),
       w * x * w⁻¹ = 1 ∨ w * x * w⁻¹ = x ∨ w * x * w⁻¹ = x ^ (2 : ℕ) := fun w ↦ by
-    obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp (hmem_zpow _ (hN.conj_mem x g.2 w))
+    obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp (hmem_zpow _ (hN.conj_mem x g.property w))
     exact hk ▸ zpow_mem_triple_of_pow_two_or_three (pow_two_or_pow_three_eq_one_fin_four x) k
   rcases exists_conj_not_mem_triple_fin_four x hx1 with ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩
   · rcases hconj threeCycle012 with hc | hc | hc <;> contradiction

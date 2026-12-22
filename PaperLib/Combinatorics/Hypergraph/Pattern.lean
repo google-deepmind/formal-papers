@@ -46,6 +46,12 @@ The Lagrangian polynomial, KKT optimality, Liu–Pikhurko Lemma 21, and the impl
   `UniformHypergraph.IsEdgeStable`, `UniformHypergraph.IsVertexExtendable`,
   `UniformHypergraph.IsWeaklyVertexExtendable`, `UniformHypergraph.IsDegreeStable`,
   `UniformHypergraph.IsDegreeStable.isVertexExtendable`
+
+## References
+
+* Jianfeng Hou, Heng Li, Xizhi Liu, Long-Tu Yuan, Yixiao Zhang, *A step towards a general
+  density Corr\'{a}di--Hajnal Theorem*, arXiv:2302.09849 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -445,7 +451,7 @@ private lemma maxEdges_eq_zero_of_k_zero {n : ℕ} (P : UniformPattern r 0) (hn 
   have hemp : {m : ℕ | ∃ c : Fin n → Fin 0, #(P.blowup c).edges = m} = ∅ := by
     ext m; simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_exists]
     intro c; exact Fin.elim0 (c ⟨0, hn⟩)
-  rw [maxEdges_def, hemp]; exact csSup_empty
+  rw [maxEdges_def, hemp]; exact sSup_empty
 
 private lemma succ_mul_choose_eq_choose_mul_sub {n m : ℕ} (h : m ≤ n) :
     (n + 1) * n.choose m = (n + 1).choose m * (n + 1 - m) := by
@@ -499,7 +505,7 @@ theorem maxEdges_div_choose_antitone_step (P : UniformPattern r k) {n : ℕ} (hr
                     UniformHypergraph.mem_induce_edges_iff.mpr
                       ⟨mem_edges_blowup_iff.mpr ?_, ?_⟩, ?_⟩
                   · rw [profile_map]; exact hf
-                  · intro x hx; rcases Finset.mem_map.mp hx with ⟨y, _, rfl⟩; exact y.2
+                  · intro x hx; rcases Finset.mem_map.mp hx with ⟨y, _, rfl⟩; exact y.property
                   · ext ⟨x, hx⟩
                     simp only [mem_subtype, Finset.mem_map, emb, Function.Embedding.coeFn_mk]
                     refine ⟨?_, fun hxf ↦ ⟨⟨x, hx⟩, hxf, rfl⟩⟩

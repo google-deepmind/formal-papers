@@ -73,6 +73,11 @@ Mordeson–Mathew (2024):
   `SimpleGraph.FuzzyGraph.fuzzyDegree_tensorProduct_of_left_crisp`.
 - `SimpleGraph.FuzzyGraph.composition`, `SimpleGraph.FuzzyGraph.fuzzyDegree_composition`,
   `SimpleGraph.FuzzyGraph.fuzzyDegree_composition_of_vertexMem_eq_one`.
+
+## References
+
+* Duaa Abdullah, *Degree Variance and the Fuzzy Sigma Index in Fuzzy Graphs*, arXiv:2604.13113
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

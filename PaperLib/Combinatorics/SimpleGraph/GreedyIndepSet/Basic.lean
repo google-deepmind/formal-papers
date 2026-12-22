@@ -10,7 +10,11 @@ import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Combinatorics.SimpleGraph.Maps
 import Mathlib.Data.Fintype.Perm
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
-import TauCeti.Probability.Distributions.Uniform.Finite
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Hoeffding
+import TauCeti.Probability.Distributions.Uniform.Finite.Inclusion
+import TauCeti.Probability.Distributions.Uniform.Finite.Moments
+import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 
 /-!
 # Random-Order Greedy Independent Sets: Definitions, Conditioning, and Variance
@@ -53,6 +57,11 @@ evaluations on $K_2$ and $S_2$.
   `SimpleGraph.greedyIndepVar_completeGraph_fin_two`,
   `SimpleGraph.greedyIndepMean_starGraph_fin_three`,
   `SimpleGraph.greedyIndepVar_starGraph_fin_three`.
+
+## References
+
+* Mubin Shaikh, *Variance of random greedy independent sets in triangle-free graphs*,
+  arXiv:2609.14826 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -87,51 +96,51 @@ private lemma eq_of_lt_iff_lt {α : Type*} {k : ℕ} (τ₁ τ₂ : α ≃ Fin k
 /-- Restricts a linear ordering `σ` of `V` to `{v : V // P v}` preserving strict relative order. -/
 def restrictOrdering {V : Type*} [Fintype V] (P : V → Prop) [DecidablePred P]
     (σ : V ≃ Fin (Fintype.card V)) : {v : V // P v} ≃ Fin (Fintype.card {v : V // P v}) :=
-  let s := (Finset.univ : Finset {v : V // P v}).image (fun x ↦ σ x.1)
+  let s := (Finset.univ : Finset {v : V // P v}).image (fun x ↦ σ x.val)
   have hs : s.card = Fintype.card {v : V // P v} :=
     (Finset.card_image_of_injective _ (σ.injective.comp Subtype.val_injective)).trans
       Finset.card_univ
-  ({ toFun := fun x ↦ ⟨σ x.1, Finset.mem_image_of_mem _ (Finset.mem_univ x)⟩
-     invFun := fun y ↦ ⟨σ.symm y.1,
-       by obtain ⟨x, -, hx⟩ := Finset.mem_image.mp y.2; simpa [← hx] using x.2⟩
-     left_inv := fun x ↦ Subtype.ext (σ.symm_apply_apply x.1)
-     right_inv := fun y ↦ Subtype.ext (σ.apply_symm_apply y.1) } :
+  ({ toFun := fun x ↦ ⟨σ x.val, Finset.mem_image_of_mem _ (Finset.mem_univ x)⟩
+     invFun := fun y ↦ ⟨σ.symm y.val,
+       by obtain ⟨x, -, hx⟩ := Finset.mem_image.mp y.property; simpa [← hx] using x.property⟩
+     left_inv := fun x ↦ Subtype.ext (σ.symm_apply_apply x.val)
+     right_inv := fun y ↦ Subtype.ext (σ.apply_symm_apply y.val) } :
     {v : V // P v} ≃ s).trans (s.orderIsoOfFin hs).symm.toEquiv
 
 /-- Definitional expansion of `SimpleGraph.restrictOrdering`. -/
 theorem restrictOrdering_def {V : Type*} [Fintype V] (P : V → Prop) [DecidablePred P]
     (σ : V ≃ Fin (Fintype.card V)) :
     restrictOrdering P σ =
-      let s := (Finset.univ : Finset {v : V // P v}).image (fun x ↦ σ x.1)
+      let s := (Finset.univ : Finset {v : V // P v}).image (fun x ↦ σ x.val)
       have hs : s.card = Fintype.card {v : V // P v} :=
         (Finset.card_image_of_injective _ (σ.injective.comp Subtype.val_injective)).trans
           Finset.card_univ
-      ({ toFun := fun x ↦ ⟨σ x.1, Finset.mem_image_of_mem _ (Finset.mem_univ x)⟩
-         invFun := fun y ↦ ⟨σ.symm y.1,
-           by obtain ⟨x, -, hx⟩ := Finset.mem_image.mp y.2; simpa [← hx] using x.2⟩
-         left_inv := fun x ↦ Subtype.ext (σ.symm_apply_apply x.1)
-         right_inv := fun y ↦ Subtype.ext (σ.apply_symm_apply y.1) } :
+      ({ toFun := fun x ↦ ⟨σ x.val, Finset.mem_image_of_mem _ (Finset.mem_univ x)⟩
+         invFun := fun y ↦ ⟨σ.symm y.val,
+           by obtain ⟨x, -, hx⟩ := Finset.mem_image.mp y.property; simpa [← hx] using x.property⟩
+         left_inv := fun x ↦ Subtype.ext (σ.symm_apply_apply x.val)
+         right_inv := fun y ↦ Subtype.ext (σ.apply_symm_apply y.val) } :
         {v : V // P v} ≃ s).trans (s.orderIsoOfFin hs).symm.toEquiv := rfl
 
 /-- Restricting a linear ordering to a subtype preserves strict relative order. -/
 @[simp, grind =]
 theorem restrictOrdering_lt_iff {V : Type*} [Fintype V] {P : V → Prop} [DecidablePred P]
     {σ : V ≃ Fin (Fintype.card V)} {x y : {v : V // P v}} :
-    restrictOrdering P σ x < restrictOrdering P σ y ↔ σ x.1 < σ y.1 := by
+    restrictOrdering P σ x < restrictOrdering P σ y ↔ σ x.val < σ y.val := by
   rw [restrictOrdering_def, Equiv.trans_apply, Equiv.trans_apply, OrderIso.coe_toEquiv,
     OrderIso.lt_iff_lt]
   rfl
 
 private def extendPerm {V : Type*} (P : V → Prop) [DecidablePred P]
     (e : Equiv.Perm {v : V // P v}) : Equiv.Perm V where
-  toFun v := if hv : P v then (e ⟨v, hv⟩).1 else v
-  invFun v := if hv : P v then (e.symm ⟨v, hv⟩).1 else v
-  left_inv v := by by_cases hv : P v <;> simp [hv, (e ⟨v, _⟩).2]
-  right_inv v := by by_cases hv : P v <;> simp [hv, (e.symm ⟨v, _⟩).2]
+  toFun v := if hv : P v then (e ⟨v, hv⟩).val else v
+  invFun v := if hv : P v then (e.symm ⟨v, hv⟩).val else v
+  left_inv v := by by_cases hv : P v <;> simp [hv, (e ⟨v, _⟩).property]
+  right_inv v := by by_cases hv : P v <;> simp [hv, (e.symm ⟨v, _⟩).property]
 
 private lemma extendPerm_apply_subtype {V : Type*} (P : V → Prop) [DecidablePred P]
-    (e : Equiv.Perm {v : V // P v}) (x : {v : V // P v}) : extendPerm P e x.1 = (e x).1 := by
-  simp [extendPerm, x.2]
+    (e : Equiv.Perm {v : V // P v}) (x : {v : V // P v}) : extendPerm P e x.val = (e x).val := by
+  simp [extendPerm, x.property]
 
 /-- Averaging over all linear orderings of `V` and restricting to `{v : V // P v}` equals
 averaging over all linear orderings of `{v : V // P v}`. -/
@@ -186,13 +195,13 @@ subtype equivalence. -/
 theorem restrictOrdering_comp {V : Type*} [Fintype V] (P Q : V → Prop)
     [DecidablePred P] [DecidablePred Q] (σ : V ≃ Fin (Fintype.card V)) :
     (Equiv.subtypeSubtypeEquivSubtypeInter P Q).symm.trans
-        ((restrictOrdering (fun x : {v : V // P v} ↦ Q x.1) (restrictOrdering P σ)).trans
+        ((restrictOrdering (fun x : {v : V // P v} ↦ Q x.val) (restrictOrdering P σ)).trans
           (finCongr (Fintype.card_congr (Equiv.subtypeSubtypeEquivSubtypeInter P Q)))) =
       restrictOrdering (fun v ↦ P v ∧ Q v) σ := by
   refine eq_of_lt_iff_lt _ _ fun x y ↦ ?_
   simp only [Equiv.trans_apply, finCongr_apply, Fin.lt_def, Fin.val_cast]
-  change restrictOrdering (fun x : {v : V // P v} ↦ Q x.1) (restrictOrdering P σ) _ <
-      restrictOrdering (fun x : {v : V // P v} ↦ Q x.1) (restrictOrdering P σ) _ ↔
+  change restrictOrdering (fun x : {v : V // P v} ↦ Q x.val) (restrictOrdering P σ) _ <
+      restrictOrdering (fun x : {v : V // P v} ↦ Q x.val) (restrictOrdering P σ) _ ↔
     restrictOrdering (fun v ↦ P v ∧ Q v) σ x < restrictOrdering (fun v ↦ P v ∧ Q v) σ y
   rw [restrictOrdering_lt_iff, restrictOrdering_lt_iff, restrictOrdering_lt_iff]
   rfl
@@ -437,7 +446,7 @@ theorem mem_residualVerts_iff {V : Type*} {G : SimpleGraph V} {u v : V} :
 /-- Adjacency characterization for `SimpleGraph.residualGraph`. -/
 @[simp, grind =]
 theorem residualGraph_adj {V : Type*} {G : SimpleGraph V} {u : V} {x y : residualVerts G u} :
-    (residualGraph G u).Adj x y ↔ G.Adj x.1 y.1 := Iff.rfl
+    (residualGraph G u).Adj x y ↔ G.Adj x.val y.val := Iff.rfl
 
 /-- Canonical `Fintype` instance on `residualVerts G u` for any finite graph. -/
 noncomputable instance (priority := low) instFintypeResidualVerts {V : Type*} [Fintype V]
@@ -490,7 +499,7 @@ private lemma randomGreedyIndepSet_eq_insert_residual {V : Type*} [Fintype V] [D
       (restrictOrdering (· ∈ residualVerts G u) σ)).map ⟨Subtype.val, Subtype.val_injective⟩)
   have hadj_notMem : ∀ w, G.Adj u w → w ∉ I := fun w hadj hw ↦
     (Finset.mem_insert.mp hw).elim (fun hwu ↦ G.loopless.irrefl u (hwu ▸ hadj))
-      fun hmap ↦ by obtain ⟨y, _, rfl⟩ := Finset.mem_map.mp hmap; exact y.2.2 hadj
+      fun hmap ↦ by obtain ⟨y, _, rfl⟩ := Finset.mem_map.mp hmap; exact y.property.2 hadj
   refine randomGreedyIndepSet_ext_of_ind G σ fun v ih ↦ ?_
   by_cases hvu : v = u
   · subst hvu
@@ -525,7 +534,7 @@ theorem randomGreedyIndepSet_of_isIsolated {V : Type*} [Fintype V] [DecidableEq 
   rw [randomGreedyIndepSet_eq_insert_residual G σ
     (mem_randomGreedyIndepSet_iff.mpr fun w hadj _ ↦ False.elim (hx w hadj))]
   let e : residualGraph G x ≃g G.induce {v : V | v ≠ x} :=
-    { toFun := fun v ↦ ⟨v.1, v.2.1⟩, invFun := fun v ↦ ⟨v.1, v.2, hx v.1⟩,
+    { toFun := fun v ↦ ⟨v.val, v.property.1⟩, invFun := fun v ↦ ⟨v.val, v.property, hx v.val⟩,
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, map_rel_iff' := Iff.rfl }
   have hiso : (randomGreedyIndepSet (residualGraph G x)
       (restrictOrdering (· ∈ residualVerts G x) σ)).map e.toEmbedding.toEmbedding =
@@ -579,11 +588,12 @@ theorem card_randomGreedyIndepSet_of_first {V : Type*} [Fintype V] [NeZero (Fint
 /-- Iterated residual graphs commute up to canonical graph isomorphism. -/
 def residualGraphCommIso {V : Type*} (G : SimpleGraph V) (x : V) (u : residualVerts G x) :
     residualGraph (residualGraph G x) u ≃g
-      residualGraph (residualGraph G u.1) ⟨x, ne_comm.mp u.2.1, fun h ↦ u.2.2 h.symm⟩ where
-  toFun z := ⟨⟨z.1.1, fun h ↦ z.2.1 (Subtype.ext h), z.2.2⟩,
-    fun h ↦ z.1.2.1 (congrArg Subtype.val h), z.1.2.2⟩
-  invFun w := ⟨⟨w.1.1, fun h ↦ w.2.1 (Subtype.ext h), w.2.2⟩,
-    fun h ↦ w.1.2.1 (congrArg Subtype.val h), w.1.2.2⟩
+      residualGraph (residualGraph G u.val) ⟨x, ne_comm.mp u.property.1,
+        fun h ↦ u.property.2 h.symm⟩ where
+  toFun z := ⟨⟨z.val.val, fun h ↦ z.property.1 (Subtype.ext h), z.property.2⟩,
+    fun h ↦ z.val.property.1 (congrArg Subtype.val h), z.val.property.2⟩
+  invFun w := ⟨⟨w.val.val, fun h ↦ w.property.1 (Subtype.ext h), w.property.2⟩,
+    fun h ↦ w.val.property.1 (congrArg Subtype.val h), w.val.property.2⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
@@ -794,15 +804,16 @@ private def insertZeroOrdering {V : Type*} [Fintype V] [DecidableEq V]
   toFun v := if hv : v = u then ⟨0, NeZero.pos _⟩
     else ⟨(τ ⟨v, hv⟩).val + 1, by have := card_ne_add_one u; omega⟩
   invFun i := if hi : i.val = 0 then u
-    else (τ.symm ⟨i.val - 1, by have := card_ne_add_one u; omega⟩).1
+    else (τ.symm ⟨i.val - 1, by have := card_ne_add_one u; omega⟩).val
   left_inv v := by by_cases hv : v = u <;> simp [hv]
   right_inv i := by
     by_cases hi : i.val = 0
     · exact Fin.ext (by simp [hi])
     · let v := if hi : i.val = 0 then u
-        else (τ.symm ⟨i.val - 1, by have := card_ne_add_one u; omega⟩).1
-      have hv : v = (τ.symm ⟨i.val - 1, by have := card_ne_add_one u; omega⟩).1 := dite_eq_right hi
-      have hne : v ≠ u := hv ▸ (τ.symm ⟨i.val - 1, by have := card_ne_add_one u; omega⟩).2
+        else (τ.symm ⟨i.val - 1, by have := card_ne_add_one u; omega⟩).val
+      have hv : v = (τ.symm ⟨i.val - 1, by have := card_ne_add_one u; omega⟩).val :=
+        dite_eq_right hi
+      have hne : v ≠ u := hv ▸ (τ.symm ⟨i.val - 1, by have := card_ne_add_one u; omega⟩).property
       have htau : τ ⟨v, hne⟩ = ⟨i.val - 1, by have := card_ne_add_one u; omega⟩ := by
         convert τ.apply_symm_apply ⟨i.val - 1, by have := card_ne_add_one u; omega⟩
       refine Fin.ext ?_
@@ -824,25 +835,25 @@ private def firstVertEquiv {V : Type*} [Fintype V] [DecidableEq V] [NeZero (Fint
     (u : V) :
     {σ : V ≃ Fin (Fintype.card V) // σ u = 0} ≃
       ({v : V // v ≠ u} ≃ Fin (Fintype.card {v : V // v ≠ u})) where
-  toFun σ := restrictOrdering (· ≠ u) σ.1
+  toFun σ := restrictOrdering (· ≠ u) σ.val
   invFun τ := ⟨insertZeroOrdering u τ, by ext; simp [insertZeroOrdering]⟩
   left_inv σ := Subtype.ext (eq_of_lt_iff_lt _ _ fun x y ↦ by
-    have h0 : (insertZeroOrdering u (restrictOrdering (· ≠ u) σ.1) u).val = 0 := by
+    have h0 : (insertZeroOrdering u (restrictOrdering (· ≠ u) σ.val) u).val = 0 := by
       simp [insertZeroOrdering]
     rcases eq_or_ne x u with hx | hx <;> rcases eq_or_ne y u with hy | hy
     · rw [hx, hy]
       simp only [lt_self_iff_false]
-    · rw [Fin.lt_def, Fin.lt_def, hx, h0, insertZeroOrdering_ne u _ hy, σ.2, Fin.val_zero]
+    · rw [Fin.lt_def, Fin.lt_def, hx, h0, insertZeroOrdering_ne u _ hy, σ.property, Fin.val_zero]
       exact iff_of_true (Nat.succ_pos _)
-        (Fin.pos_iff_ne_zero.mpr fun h ↦ hy (σ.1.injective (h.trans σ.2.symm)))
-    · rw [Fin.lt_def, Fin.lt_def, hy, h0, insertZeroOrdering_ne u _ hx, σ.2, Fin.val_zero]
+        (Fin.pos_iff_ne_zero.mpr fun h ↦ hy (σ.val.injective (h.trans σ.property.symm)))
+    · rw [Fin.lt_def, Fin.lt_def, hy, h0, insertZeroOrdering_ne u _ hx, σ.property, Fin.val_zero]
       exact iff_of_false (Nat.not_lt_zero _) (Fin.not_lt_zero _)
     · rw [Fin.lt_def, insertZeroOrdering_ne u _ hx, insertZeroOrdering_ne u _ hy,
         Nat.add_lt_add_iff_right]
       exact restrictOrdering_lt_iff)
   right_inv τ := eq_of_lt_iff_lt _ _ fun x y ↦ by
-    rw [restrictOrdering_lt_iff, Fin.lt_def, insertZeroOrdering_ne u τ x.2,
-      insertZeroOrdering_ne u τ y.2]
+    rw [restrictOrdering_lt_iff, Fin.lt_def, insertZeroOrdering_ne u τ x.property,
+      insertZeroOrdering_ne u τ y.property]
     exact Nat.add_lt_add_iff_right
 
 private lemma inv_factorial_mul_sum_first_eq {V : Type*} [Fintype V] [DecidableEq V]
@@ -855,7 +866,7 @@ private lemma inv_factorial_mul_sum_first_eq {V : Type*} [Fintype V] [DecidableE
           g (1 + (randomGreedyIndepSet (residualGraph G u) η).card) := by
   classical
   let V' := {v : V // v ≠ u}
-  let Q : V' → Prop := fun x ↦ x.1 ∈ residualVerts G u
+  let Q : V' → Prop := fun x ↦ x.val ∈ residualVerts G u
   let H : SimpleGraph {x : V' // Q x} := (G.induce {v : V | v ≠ u}).induce {x : V' | Q x}
   let eSub : {x : V' // Q x} ≃ residualVerts G u :=
     (Equiv.subtypeSubtypeEquivSubtypeInter (· ≠ u) (· ∈ residualVerts G u)).trans

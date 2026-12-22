@@ -63,6 +63,12 @@ finite measurable partition quotients to arbitrary (possibly infinite) set algeb
   `MeasureTheory.exists_isInfAlternatingOn_sub_isNonnegChargeOn_iff`,
   `MeasureTheory.exists_isInfAlternatingOn_sub_isNonnegChargeOn_iff_univ_le`,
   `MeasureTheory.natAltMinusChargeWitness`, `MeasureTheory.natAltMinusChargeWitness_spec`.
+
+## References
+
+* Kristóf Bérczi, Boglárka Gehér, András Imolay, László Lovász, Tamás Schwarcz, *Monotonic
+  Decompositions of Submodular Set Functions*, arXiv:2406.04728 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -156,7 +162,7 @@ theorem exists_finpartition_areSetFnIso_partitionQuotient_of_le {α : Type*} {S 
   let F : Q.parts → Set R.parts := fun p ↦ partitionRefineMap hRQ ⁻¹' {p}
   have hF_ne : ∀ p : Q.parts, F p ≠ ∅ := fun p ↦ by
     obtain ⟨r, hr⟩ := partitionRefineMap_surjective hRQ p
-    exact Set.nonempty_iff_ne_empty.mp ⟨r, hr⟩
+    exact Set.ne_empty_iff_nonempty.mpr ⟨r, hr⟩
   have hF_inj : Function.Injective F := fun p₁ p₂ heq ↦ by
     obtain ⟨r, hr⟩ := partitionRefineMap_surjective hRQ p₁
     have hr₂ : r ∈ F p₂ := heq ▸ hr
@@ -172,7 +178,8 @@ theorem exists_finpartition_areSetFnIso_partitionQuotient_of_le {α : Type*} {S 
       ⟨hF_ne p, p, Finset.mem_univ p, rfl⟩
   let toQ' : Q.parts → Q'.parts := fun p ↦ ⟨F p, hmem p⟩
   have hbij : Function.Bijective toQ' := ⟨fun p₁ p₂ h ↦ hF_inj (congrArg Subtype.val h), fun q' ↦ by
-    obtain ⟨_, p, _, hp⟩ := (Finpartition.mem_ofIndexed_parts Finset.univ F hdisj hcov).mp q'.2
+    obtain ⟨_, p, _, hp⟩ :=
+      (Finpartition.mem_ofIndexed_parts Finset.univ F hdisj hcov).mp q'.property
     exact ⟨p, Subtype.ext hp⟩⟩
   let e : Q.parts ≃ Q'.parts := Equiv.ofBijective toQ' hbij
   refine ⟨Q', e, fun _ ↦ Iff.rfl, fun A _ ↦ ?_⟩
@@ -373,23 +380,25 @@ theorem exists_propDecomp_abs_le_iff_forall_partitionQuotient
     let ι := {Q : Finpartition (Set.univ : Set α) // IsAlgebraPartition ℬ Q}
     have : Nonempty ι := ⟨⟨⊤, isAlgebraPartition_top_univ hℬ⟩⟩
     let C : ι → Set (Set α → ℝ) := fun q ↦
-      {f : Set α → ℝ | P₁ Set.univ (partitionQuotient q.1 f) ∧
-        P₂ Set.univ (partitionQuotient q.1 (ψ - f)) ∧
-        ∀ A : Set q.1.parts, |ψ (partitionLift q.1 A) - f (partitionLift q.1 A)| ≤
-          r₂ (partitionLift q.1 A)}
+      {f : Set α → ℝ | P₁ Set.univ (partitionQuotient q.val f) ∧
+        P₂ Set.univ (partitionQuotient q.val (ψ - f)) ∧
+        ∀ A : Set q.val.parts, |ψ (partitionLift q.val A) - f (partitionLift q.val A)| ≤
+          r₂ (partitionLift q.val A)}
     let F : ι → Set (Set α → ℝ) := fun q ↦ K ∩ C q
     have hC_closed : ∀ q : ι, IsClosed (C q) := fun q ↦ by
-      have hc₁ := hP₁.isClosed hℬ q.1 q.2
+      have hc₁ := hP₁.isClosed hℬ q.val q.property
       have hsub_cont : Continuous (fun f : Set α → ℝ ↦ ψ - f) :=
         continuous_pi fun X ↦ continuous_const.sub (continuous_apply X)
-      have hc₂ : IsClosed {f : Set α → ℝ | P₂ Set.univ (partitionQuotient q.1 (ψ - f))} :=
-        (hP₂.isClosed hℬ q.1 q.2).preimage hsub_cont
-      have hc₃ : IsClosed {f : Set α → ℝ | ∀ A : Set q.1.parts,
-          |ψ (partitionLift q.1 A) - f (partitionLift q.1 A)| ≤ r₂ (partitionLift q.1 A)} := by
-        have heq : {f : Set α → ℝ | ∀ A : Set q.1.parts,
-            |ψ (partitionLift q.1 A) - f (partitionLift q.1 A)| ≤ r₂ (partitionLift q.1 A)} =
-            ⋂ A : Set q.1.parts, {f | |ψ (partitionLift q.1 A) - f (partitionLift q.1 A)| ≤
-              r₂ (partitionLift q.1 A)} := by ext f; simp
+      have hc₂ : IsClosed {f : Set α → ℝ | P₂ Set.univ (partitionQuotient q.val (ψ - f))} :=
+        (hP₂.isClosed hℬ q.val q.property).preimage hsub_cont
+      have hc₃ : IsClosed {f : Set α → ℝ | ∀ A : Set q.val.parts,
+          |ψ (partitionLift q.val A) - f (partitionLift q.val A)| ≤
+            r₂ (partitionLift q.val A)} := by
+        have heq : {f : Set α → ℝ | ∀ A : Set q.val.parts,
+            |ψ (partitionLift q.val A) - f (partitionLift q.val A)| ≤
+              r₂ (partitionLift q.val A)} =
+            ⋂ A : Set q.val.parts, {f | |ψ (partitionLift q.val A) - f (partitionLift q.val A)| ≤
+              r₂ (partitionLift q.val A)} := by ext f; simp
         rw [heq]
         exact isClosed_iInter fun A ↦
           isClosed_le (continuous_const.sub (continuous_apply _)).abs continuous_const
@@ -397,36 +406,37 @@ theorem exists_propDecomp_abs_le_iff_forall_partitionQuotient
     have hF_closed : ∀ q : ι, IsClosed (F q) := fun q ↦ hK_closed.inter (hC_closed q)
     have hF_comp : ∀ q : ι, IsCompact (F q) := fun q ↦ hK_comp.inter_right (hC_closed q)
     have hF_ne : ∀ q : ι, (F q).Nonempty := fun q ↦ by
-      obtain ⟨g₁, g₂, h₁q, h₂q, hsumq, hb₁q, hb₂q⟩ := hquot q.1 q.2
+      obtain ⟨g₁, g₂, h₁q, h₂q, hsumq, hb₁q, hb₂q⟩ := hquot q.val q.property
       let f : Set α → ℝ := fun X ↦
-        if hX : ∃ A : Set q.1.parts, partitionLift q.1 A = X then g₁ hX.choose else 0
-      have hf_lift : ∀ A : Set q.1.parts, f (partitionLift q.1 A) = g₁ A := fun A ↦ by
-        have hex : ∃ B : Set q.1.parts, partitionLift q.1 B = partitionLift q.1 A := ⟨A, rfl⟩
+        if hX : ∃ A : Set q.val.parts, partitionLift q.val A = X then g₁ hX.choose else 0
+      have hf_lift : ∀ A : Set q.val.parts, f (partitionLift q.val A) = g₁ A := fun A ↦ by
+        have hex : ∃ B : Set q.val.parts, partitionLift q.val B = partitionLift q.val A := ⟨A, rfl⟩
         simp only [f, hex, ↓reduceDIte]
-        exact congrArg g₁ (partitionLift_injective q.1 hex.choose_spec)
-      have hq₁ : partitionQuotient q.1 f = g₁ := funext hf_lift
-      have hq₂ : partitionQuotient q.1 (ψ - f) = g₂ := funext fun A ↦ by
-        have hsumA : ψ (partitionLift q.1 A) = g₁ A + g₂ A := hsumq A
+        exact congrArg g₁ (partitionLift_injective q.val hex.choose_spec)
+      have hq₁ : partitionQuotient q.val f = g₁ := funext hf_lift
+      have hq₂ : partitionQuotient q.val (ψ - f) = g₂ := funext fun A ↦ by
+        have hsumA : ψ (partitionLift q.val A) = g₁ A + g₂ A := hsumq A
         simp only [partitionQuotient_apply, Pi.sub_apply, hf_lift]
         linarith
       refine ⟨f, fun X _ ↦ ?_, ?_⟩
       · simp only [f]; split_ifs with hX
-        · have hmem : X ∈ ℬ := hX.choose_spec ▸ partitionLift_mem hℬ q.2 hX.choose
-          have hb_eq : b X = r₁ (partitionLift q.1 hX.choose) :=
+        · have hmem : X ∈ ℬ := hX.choose_spec ▸ partitionLift_mem hℬ q.property hX.choose
+          have hb_eq : b X = r₁ (partitionLift q.val hX.choose) :=
             (by simp [b, hmem] : b X = r₁ X).trans (congrArg r₁ hX.choose_spec.symm)
           rw [hb_eq]; exact abs_le.mp (hb₁q hX.choose)
         · exact ⟨neg_nonpos.mpr (hb_nn X), hb_nn X⟩
       · refine ⟨hq₁ ▸ h₁q, hq₂ ▸ h₂q, fun A ↦ ?_⟩
-        have hsumA : ψ (partitionLift q.1 A) = g₁ A + g₂ A := hsumq A
-        have hdiff : ψ (partitionLift q.1 A) - f (partitionLift q.1 A) = g₂ A := by
+        have hsumA : ψ (partitionLift q.val A) = g₁ A + g₂ A := hsumq A
+        have hdiff : ψ (partitionLift q.val A) - f (partitionLift q.val A) = g₂ A := by
           rw [hf_lift]; linarith
         rw [hdiff]; exact hb₂q A
-    have hF_mono : ∀ {r q : ι}, r.1 ≤ q.1 → F r ⊆ F q := fun {r q} hRQ f ⟨hfK, h₁, h₂, hb⟩ ↦
+    have hF_mono : ∀ {r q : ι}, r.val ≤ q.val → F r ⊆ F q := fun {r q} hRQ f ⟨hfK, h₁, h₂, hb⟩ ↦
       ⟨hfK, hP₁.1.partitionQuotient_of_le hRQ h₁, hP₂.1.partitionQuotient_of_le hRQ h₂, fun A ↦ by
         simpa only [partitionLift_preimage_partitionRefineMap hRQ A] using
           hb (partitionRefineMap hRQ ⁻¹' A)⟩
     have hF_dir : Directed (· ⊇ ·) F := fun q₁ q₂ ↦
-      ⟨⟨q₁.1 ⊓ q₂.1, q₁.2.inf hℬ q₂.2⟩, hF_mono inf_le_left, hF_mono inf_le_right⟩
+      ⟨⟨q₁.val ⊓ q₂.val, q₁.property.inf hℬ q₂.property⟩,
+        hF_mono inf_le_left, hF_mono inf_le_right⟩
     obtain ⟨ψ₁, hψ₁_mem⟩ :=
       IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed F hF_dir hF_ne hF_comp
         hF_closed

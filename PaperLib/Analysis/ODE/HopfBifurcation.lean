@@ -40,6 +40,12 @@ from `PaperLib.Analysis.ODE.HopfPeriodicBranch`.
   `ODE.exists_hopf_periodicOrbit_branch_matrix`.
 - `ODE.hopfNormalForm`, `ODE.exists_hopf_periodicOrbit_branch_normalForm`,
   `ODE.hopfNonTransverseField`, `ODE.hopfNonTransverseField_sharpness`.
+
+## References
+
+* Marat Rafikov, Alexandre Molter, João Inácio Moreira Bezerra, Elvira Rafikova, Maria Cristina
+  Varriale, *Chaotic dynamics of the sugarcane borer-two parasitoid agroecosystem with
+  seasonality*, arXiv:2211.00108 (2022) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -60,7 +66,7 @@ private lemma dvd_charpoly_of_invariant {K V : Type*} [Field K] [AddCommGroup V]
   let e : (S × S') ≃ₗ[K] V := Submodule.prodEquivOfIsCompl S S' hcompl
   let b := (b₁.prod b₂).map e
   have hb_inl (j) : b (Sum.inl j) = (b₁ j : V) := by simp [b, e]
-  have hpre (j) : e.symm (f (b₁ j : V)) = (⟨f (b₁ j : V), hS _ (b₁ j).2⟩, 0) :=
+  have hpre (j) : e.symm (f (b₁ j : V)) = (⟨f (b₁ j : V), hS _ (b₁ j).property⟩, 0) :=
     e.injective (by rw [LinearEquiv.apply_symm_apply]; simp [e])
   have hzero (i j) : LinearMap.toMatrix b b f (Sum.inr i) (Sum.inl j) = 0 := by
     rw [LinearMap.toMatrix_apply, hb_inl]
@@ -73,7 +79,7 @@ private lemma dvd_charpoly_of_invariant {K V : Type*} [Field K] [AddCommGroup V]
     ext i j; simp only [M, Matrix.submatrix_apply, LinearMap.toMatrix_apply, hb_inl,
       LinearMap.restrict_apply]
     change ((b₁.prod b₂).repr (e.symm (f (b₁ j : V)))) (Sum.inl i) =
-      (b₁.repr ⟨f (b₁ j : V), hS _ (b₁ j).2⟩) i
+      (b₁.repr ⟨f (b₁ j : V), hS _ (b₁ j).property⟩) i
     rw [hpre]; simp
   refine ⟨(M.submatrix Sum.inr Sum.inr).charpoly, ?_⟩
   rw [← LinearMap.charpoly_toMatrix f b, ← LinearMap.charpoly_toMatrix (f.restrict hS) b₁, ← hM₁₁]
@@ -96,7 +102,7 @@ private lemma X_sq_dvd_charpoly_of_two_dim_nilpotent {V : Type*} [AddCommGroup V
   have hw_li : LinearIndependent ℂ w := LinearIndependent.of_comp S.subtype
     (by convert hli using 1; ext i; fin_cases i <;> rfl)
   have hw_sp : ⊤ ≤ Submodule.span ℂ (Set.range w) := fun y _ ↦ by
-    obtain ⟨c, d, hcd⟩ := Submodule.mem_span_pair.mp y.2
+    obtain ⟨c, d, hcd⟩ := Submodule.mem_span_pair.mp y.property
     rw [show y = c • w 0 + d • w 1 from Subtype.ext (by simpa [w] using hcd.symm)]
     exact Submodule.add_mem _ (Submodule.smul_mem _ c (Submodule.subset_span ⟨0, rfl⟩))
       (Submodule.smul_mem _ d (Submodule.subset_span ⟨1, rfl⟩))
@@ -251,12 +257,12 @@ theorem ContinuousLinearMap.charpoly_complexify
       change fR (A (b j)) = _; rw [hexp, map_sum]
       exact Finset.sum_congr rfl fun k _ ↦ by rw [hbC k]; ext <;> simp [fR]
     have hterm (k) : (bC.repr ((LinearMap.toMatrix b b A.toLinearMap k j : ℂ) • bC k)) i =
-        if k = i then (LinearMap.toMatrix b b A.toLinearMap k j : ℂ) else 0 := by
+        if i = k then (LinearMap.toMatrix b b A.toLinearMap k j : ℂ) else 0 := by
       rw [LinearEquiv.map_smul, bC.repr_self, Finsupp.smul_single, smul_eq_mul, mul_one,
         Finsupp.single_apply]
     rw [LinearMap.toMatrix_apply, ContinuousLinearMap.coe_coe, hA_bj, map_sum,
-      ← Finsupp.lapply_apply (R := ℂ), map_sum]
-    simp only [Finsupp.lapply_apply, hterm]; simp
+      ← FunLike.evalLinearMap_apply (R := ℂ), map_sum]
+    simp only [FunLike.evalLinearMap_apply, hterm]; simp
   rw [← LinearMap.charpoly_toMatrix A.complexify.toLinearMap bC,
     ← LinearMap.charpoly_toMatrix A.toLinearMap b, hmat, Matrix.charpoly_map]
 
@@ -581,7 +587,7 @@ private lemma hopf_spectral_splitting
       Submodule.mem_sup.mp (hcompl.codisjoint.eq_top ▸ Submodule.mem_top : x ∈ P₀ ⊔ W)
     rw [map_add, hexp_P₀ p hp, zero_add, show (NormedSpace.exp (T₀ • A₀) - 1) w =
       (((NormedSpace.exp (T₀ • A_W) - 1) ⟨w, hw⟩ : W) : E) by simp [hexp_W T₀ hT₀_pos.le ⟨w, hw⟩]]
-    exact ((NormedSpace.exp (T₀ • A_W) - 1) ⟨w, hw⟩).2
+    exact ((NormedSpace.exp (T₀ • A_W) - 1) ⟨w, hw⟩).property
   let D_W : W →L[ℝ] W := NormedSpace.exp (T₀ • A_W) - 1
   have hDW_inj : Function.Injective D_W := by
     change Function.Injective D_W.toLinearMap; rw [← LinearMap.ker_eq_bot]; by_contra hK_ne
@@ -600,7 +606,7 @@ private lemma hopf_spectral_splitting
     let A_K : K →L[ℝ] K := LinearMap.toContinuousLinearMap (A_W.toLinearMap.restrict hK_inv)
     obtain ⟨w₀, hw₀_K, hw₀_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hK_ne
     have hpos_deg : 0 < A_K.complexify.toLinearMap.charpoly.natDegree := by
-      rw [LinearMap.charpoly_natDegree, TauCeti.Complexification.finrank_eq]
+      rw [LinearMap.charpoly_natDegree, TauCeti.Complexification.finrank_complex]
       have : Nontrivial K := ⟨⟨⟨w₀, hw₀_K⟩, 0, Subtype.coe_ne_coe.mp hw₀_ne⟩⟩
       exact Module.finrank_pos
     have hmonic := LinearMap.charpoly_monic A_K.complexify.toLinearMap
@@ -620,9 +626,9 @@ private lemma hopf_spectral_splitting
         congrArg (fun u : TauCeti.Complexification K ↦ ((u.im : W) : E)) hzK_eig)
     have hexp_zE := complexify_exp_smul_apply_of_eq_smul A₀ hzE_eig hT₀_pos.le
     have hre_fix : NormedSpace.exp (T₀ • A_W) (zK.re : W) = (zK.re : W) :=
-      sub_eq_zero.mp (LinearMap.mem_ker.mp zK.re.2)
+      sub_eq_zero.mp (LinearMap.mem_ker.mp zK.re.property)
     have him_fix : NormedSpace.exp (T₀ • A_W) (zK.im : W) = (zK.im : W) :=
-      sub_eq_zero.mp (LinearMap.mem_ker.mp zK.im.2)
+      sub_eq_zero.mp (LinearMap.mem_ker.mp zK.im.property)
     have hfix_zE : (NormedSpace.exp (T₀ • A₀)).complexify zE = zE := TauCeti.Complexification.ext
       (by rw [ContinuousLinearMap.complexify_apply_re,
             ← hexp_W T₀ hT₀_pos.le (zK.re : W), hre_fix])
@@ -648,15 +654,15 @@ private lemma hopf_spectral_splitting
         have hA2 : A₀.complexify (A₀.complexify zE) = (ν ^ 2) • zE := by
           rw [hzE_eig, map_smul, hzE_eig, smul_smul, sq]
         have hMc : M₀.complexify zE = A₀.complexify (A₀.complexify zE) + ((ω₀ : ℂ) ^ 2) • zE := by
-          ext <;> simp [M₀]
+          ext <;> simp [M₀, ← Complex.ofReal_pow]
         rw [hMc, hA2, hν_sq, neg_smul, neg_add_cancel]
       have hreP : ((zK.re : W) : E) ∈ P₀ :=
         LinearMap.mem_ker.mpr (by simpa [zE] using congrArg TauCeti.Complexification.re hM_zE)
       have himP : ((zK.im : W) : E) ∈ P₀ :=
         LinearMap.mem_ker.mpr (by simpa [zE] using congrArg TauCeti.Complexification.im hM_zE)
       exact hzE_ne (TauCeti.Complexification.ext
-        ((Submodule.mem_bot ℝ).mp (hdisj.le_bot ⟨hreP, (zK.re : W).2⟩))
-        ((Submodule.mem_bot ℝ).mp (hdisj.le_bot ⟨himP, (zK.im : W).2⟩)))
+        ((Submodule.mem_bot ℝ).mp (hdisj.le_bot ⟨hreP, (zK.re : W).property⟩))
+        ((Submodule.mem_bot ℝ).mp (hdisj.le_bot ⟨himP, (zK.im : W).property⟩)))
     · push Not at hm1
       have hroot_ν := aeval_charpoly_eq_zero_of_eq_smul hzE_ne hzE_eig
       rw [ContinuousLinearMap.charpoly_complexify, Polynomial.aeval_map_algebraMap, hν_eq]

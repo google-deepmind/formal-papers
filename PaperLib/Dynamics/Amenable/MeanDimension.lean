@@ -30,6 +30,11 @@ lemma.
   `Dynamics.exists_linearIndependent_pi_near`, `Dynamics.exists_perturbation_encodes`: cover
   encoding predicate, box avoidance of proper subspaces, general-position perturbation in
   $[0, 1]^N$, and coordinate-projection encoding.
+
+## References
+
+* Petr Naryshkin, *URP, comparison, mean dimension, and sharp shift embeddability*,
+  arXiv:2410.01757 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -70,7 +75,7 @@ private lemma bddAbove_coverOrder_range (𝒰 : Finset (Set X)) :
 /-- On an empty space, `Dynamics.coverOrder 𝒰 = 0`. -/
 @[simp, grind =]
 theorem coverOrder_empty_space [IsEmpty X] (𝒰 : Finset (Set X)) : coverOrder 𝒰 = 0 := by
-  classical dsimp [coverOrder]; rw [Set.range_eq_empty, csSup_empty]; rfl
+  classical dsimp [coverOrder]; rw [Set.range_eq_empty, sSup_empty]; rfl
 
 /-- Upper bound on `Dynamics.coverOrder` from a pointwise multiplicity bound. -/
 theorem coverOrder_le_of_forall (𝒰 : Finset (Set X)) {n : ℕ}
@@ -194,12 +199,12 @@ theorem coverDim_le_of_hasCoveringDimLE {d : ℕ} (hdim : HasCoveringDimLE X d)
     (h𝒰_cov : (⋃ U ∈ 𝒰, U) = Set.univ) : coverDim 𝒰 ≤ d + 1 := by
   classical
   let e := 𝒰.equivFin
-  let U' : Fin 𝒰.card → Set X := fun i ↦ (e.symm i).1
+  let U' : Fin 𝒰.card → Set X := fun i ↦ (e.symm i).val
   have hU'_cov : (⋃ i, U' i) = Set.univ := Set.eq_univ_of_forall fun x ↦ by
     obtain ⟨U, hU, hxU⟩ := Set.mem_iUnion₂.mp (h𝒰_cov ▸ Set.mem_univ x)
     exact Set.mem_iUnion.mpr ⟨e ⟨U, hU⟩, by simpa [U'] using hxU⟩
   obtain ⟨V, hVo, hVs, hVc, hVk⟩ :=
-    hdim 𝒰.card U' (fun i ↦ h𝒰_open _ (e.symm i).2) hU'_cov
+    hdim 𝒰.card U' (fun i ↦ h𝒰_open _ (e.symm i).property) hU'_cov
   let 𝒱 : Finset (Set X) := Finset.univ.image V
   refine (coverDim_le_iff h𝒰_open h𝒰_cov).mpr ⟨𝒱, ?_, ?_, ?_, ?_⟩
   · rintro W hW; rcases Finset.mem_image.mp hW with ⟨i, _, rfl⟩; exact hVo i
@@ -207,7 +212,7 @@ theorem coverDim_le_of_hasCoveringDimLE {d : ℕ} (hdim : HasCoveringDimLE X d)
     obtain ⟨i, hxi⟩ := Set.mem_iUnion.mp (hVc ▸ Set.mem_univ x)
     exact Set.mem_iUnion₂.mpr ⟨V i, Finset.mem_image_of_mem V (Finset.mem_univ i), hxi⟩
   · rintro W hW; rcases Finset.mem_image.mp hW with ⟨i, _, rfl⟩
-    exact ⟨U' i, (e.symm i).2, hVs i⟩
+    exact ⟨U' i, (e.symm i).property, hVs i⟩
   · refine coverOrder_le_of_forall 𝒱 fun x ↦ ?_
     let S : Set (Fin 𝒰.card) := {i : Fin 𝒰.card | x ∈ V i}
     have himg : {W : Set X | W ∈ 𝒱 ∧ x ∈ W} ⊆ V '' S := fun W ⟨hW, hxW⟩ ↦ by
@@ -283,7 +288,7 @@ noncomputable def finsetCoverJoin (G : Type*) [Group G] [MulAction G X]
     (S : Finset G) (𝒰 : Finset (Set X)) : Finset (Set X) :=
   let := Classical.decEq (Set X)
   let := Classical.decEq G
-  (Fintype.piFinset fun _ : S ↦ 𝒰).image fun f ↦ ⋂ g : S, g.1⁻¹ • f g
+  (Fintype.piFinset fun _ : S ↦ 𝒰).image fun f ↦ ⋂ g : S, g.val⁻¹ • f g
 
 /-- Definitional formula for `Dynamics.finsetCoverJoin`. -/
 theorem finsetCoverJoin_def (G : Type*) [Group G] [MulAction G X]
@@ -291,14 +296,14 @@ theorem finsetCoverJoin_def (G : Type*) [Group G] [MulAction G X]
     finsetCoverJoin G S 𝒰 =
       let := Classical.decEq (Set X)
       let := Classical.decEq G
-      (Fintype.piFinset fun _ : S ↦ 𝒰).image fun f ↦ ⋂ g : S, g.1⁻¹ • f g := rfl
+      (Fintype.piFinset fun _ : S ↦ 𝒰).image fun f ↦ ⋂ g : S, g.val⁻¹ • f g := rfl
 
 /-- Membership characterization for `Dynamics.finsetCoverJoin`. -/
 @[simp, grind =]
 theorem mem_finsetCoverJoin_iff {G : Type*} [Group G] [MulAction G X]
     {S : Finset G} {𝒰 : Finset (Set X)} {V : Set X} :
     V ∈ finsetCoverJoin G S 𝒰 ↔
-      ∃ f : S → Set X, (∀ g : S, f g ∈ 𝒰) ∧ V = ⋂ g : S, g.1⁻¹ • f g := by
+      ∃ f : S → Set X, (∀ g : S, f g ∈ 𝒰) ∧ V = ⋂ g : S, g.val⁻¹ • f g := by
   classical
   simp only [finsetCoverJoin_def, Finset.mem_image, Fintype.mem_piFinset]
   exact ⟨fun ⟨f, hf, hV⟩ ↦ ⟨f, hf, hV.symm⟩,
@@ -311,18 +316,18 @@ theorem isOpen_mem_finsetCoverJoin {G : Type*} [Group G] [MulAction G X] [Topolo
     (h𝒰_open : ∀ U ∈ 𝒰, IsOpen U) {V : Set X} (hV : V ∈ finsetCoverJoin G S 𝒰) :
     IsOpen V := by
   obtain ⟨f, hf, rfl⟩ := mem_finsetCoverJoin_iff.mp hV
-  exact isOpen_iInter_of_finite fun g ↦ (h𝒰_open _ (hf g)).smul g.1⁻¹
+  exact isOpen_iInter_of_finite fun g ↦ (h𝒰_open _ (hf g)).smul g.val⁻¹
 
 /-- If $\mathcal{U}$ covers $X$, then `finsetCoverJoin G S 𝒰` also covers $X$. -/
 theorem iUnion_finsetCoverJoin_eq_univ {G : Type*} [Group G] [MulAction G X]
     {S : Finset G} {𝒰 : Finset (Set X)} (h𝒰_cov : (⋃ U ∈ 𝒰, U) = Set.univ) :
     (⋃ V ∈ finsetCoverJoin G S 𝒰, V) = Set.univ := by
   refine Set.eq_univ_of_forall fun x ↦ ?_
-  have hmem : ∀ g : S, ∃ U, U ∈ 𝒰 ∧ g.1 • x ∈ U := fun g ↦ by
-    obtain ⟨U, hU, hxU⟩ := Set.mem_iUnion₂.mp (h𝒰_cov ▸ Set.mem_univ (g.1 • x))
+  have hmem : ∀ g : S, ∃ U, U ∈ 𝒰 ∧ g.val • x ∈ U := fun g ↦ by
+    obtain ⟨U, hU, hxU⟩ := Set.mem_iUnion₂.mp (h𝒰_cov ▸ Set.mem_univ (g.val • x))
     exact ⟨U, hU, hxU⟩
   choose f hfU hfg using hmem
-  refine Set.mem_iUnion₂.mpr ⟨⋂ g : S, g.1⁻¹ • f g,
+  refine Set.mem_iUnion₂.mpr ⟨⋂ g : S, g.val⁻¹ • f g,
     mem_finsetCoverJoin_iff.mpr ⟨f, hfU, rfl⟩, Set.mem_iInter.mpr fun g ↦ ?_⟩
   exact Set.mem_smul_set_iff_inv_smul_mem.mpr (by simpa using hfg g)
 
@@ -736,7 +741,7 @@ private lemma dense_compl_proper_submodule {N : ℕ} (W : Submodule ℝ (Fin N �
     (hW : W ≠ ⊤) : Dense ((W : Set (Fin N → ℝ))ᶜ) := by
   rw [← interior_eq_empty_iff_dense_compl]
   by_contra hne
-  obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.mpr hne
+  obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.mp hne
   obtain ⟨r, hr_pos, hball⟩ := Metric.mem_nhds_iff.mp (mem_interior_iff_mem_nhds.mp hx)
   apply hW; rw [eq_top_iff]; intro v _
   by_cases hv : v = 0
@@ -777,39 +782,39 @@ theorem exists_linearIndependent_pi_near {N r : ℕ} (center : Fin r → (Fin N 
       (∀ t c, ξ t c ∈ Set.Icc (0 : ℝ) 1) ∧
       (∀ t c, |ξ t c - center t c| < κ) ∧
       ∀ (I : Finset (Fin N)) (S : Finset (Fin r)), S.card ≤ I.card →
-        LinearIndependent ℝ (fun t : S ↦ (fun c : I ↦ ξ t.1 c.1)) := by
+        LinearIndependent ℝ (fun t : S ↦ (fun c : I ↦ ξ t.val c.val)) := by
   classical
   induction r with
   | zero =>
     refine ⟨Fin.elim0, fun t ↦ Fin.elim0 t, fun t ↦ Fin.elim0 t, fun _ S _ ↦ ?_⟩
-    have : IsEmpty S := ⟨fun t ↦ Fin.elim0 t.1⟩
+    have : IsEmpty S := ⟨fun t ↦ Fin.elim0 t.val⟩
     exact linearIndependent_empty_type
   | succ r ih =>
     obtain ⟨ξ₀, hξ₀_mem, hξ₀_dist, hξ₀_indep⟩ :=
       ih (fun t : Fin r ↦ center t.castSucc) (fun t c ↦ hcenter t.castSucc c)
     let proj (I : Finset (Fin N)) : (Fin N → ℝ) →ₗ[ℝ] (I → ℝ) :=
-      { toFun := fun v c ↦ v c.1, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+      { toFun := fun v c ↦ v c.val, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
     let idxSet : Finset (Finset (Fin N) × Finset (Fin r)) :=
       Finset.univ.filter fun p ↦ p.2.card < p.1.card
     let W (p : Finset (Fin N) × Finset (Fin r)) : Submodule ℝ (Fin N → ℝ) :=
       (Submodule.span ℝ
-        (Set.range fun t : p.2 ↦ (fun c : p.1 ↦ ξ₀ t.1 c.1))).comap (proj p.1)
+        (Set.range fun t : p.2 ↦ (fun c : p.1 ↦ ξ₀ t.val c.val))).comap (proj p.1)
     have hW_proper : ∀ p ∈ idxSet, W p ≠ ⊤ := fun p hp ↦ by
       have hp_lt : p.2.card < p.1.card := (Finset.mem_filter.mp hp).2
       have hspan_lt : Module.finrank ℝ
-          (Submodule.span ℝ (Set.range fun t : p.2 ↦ (fun c : p.1 ↦ ξ₀ t.1 c.1))) <
+          (Submodule.span ℝ (Set.range fun t : p.2 ↦ (fun c : p.1 ↦ ξ₀ t.val c.val))) <
           Module.finrank ℝ (p.1 → ℝ) := by
         have hle :=
-          finrank_range_le_card (R := ℝ) (fun t : p.2 ↦ (fun c : p.1 ↦ ξ₀ t.1 c.1))
+          finrank_range_le_card (R := ℝ) (fun t : p.2 ↦ (fun c : p.1 ↦ ξ₀ t.val c.val))
         simp only [Fintype.card_coe] at hle
         rw [Module.finrank_fintype_fun_eq_card, Fintype.card_coe]
         exact hle.trans_lt hp_lt
       have hspan_ne : Submodule.span ℝ
-          (Set.range fun t : p.2 ↦ (fun c : p.1 ↦ ξ₀ t.1 c.1)) ≠ ⊤ := fun htop ↦
+          (Set.range fun t : p.2 ↦ (fun c : p.1 ↦ ξ₀ t.val c.val)) ≠ ⊤ := fun htop ↦
         lt_irrefl _ (htop ▸ finrank_top ℝ (p.1 → ℝ) ▸ hspan_lt)
       intro hW_top; apply hspan_ne; rw [eq_top_iff]; intro y _
       let x : Fin N → ℝ := fun c ↦ if hc : c ∈ p.1 then y ⟨c, hc⟩ else 0
-      have hx_eq : proj p.1 x = y := by ext c; simp [proj, x, c.2]
+      have hx_eq : proj p.1 x = y := by ext c; simp [proj, x, c.property]
       exact hx_eq ▸ Submodule.mem_comap.mp (hW_top ▸ trivial : x ∈ W p)
     let a : Fin N → ℝ := fun c ↦ max 0 (center (Fin.last r) c - κ)
     let b : Fin N → ℝ := fun c ↦ min 1 (center (Fin.last r) c + κ)
@@ -844,71 +849,71 @@ theorem exists_linearIndependent_pi_near {N r : ℕ} (center : Fin r → (Fin N 
           have hcard : S.card = S₀.card + 1 := by
             rw [hS_eq, Finset.card_insert_of_notMem, Finset.card_map]; simp
           omega
-        have hv_not_mem : (fun c : I ↦ v c.1) ∉
-            Submodule.span ℝ (Set.range fun t : S₀ ↦ (fun c : I ↦ ξ₀ t.1 c.1)) :=
+        have hv_not_mem : (fun c : I ↦ v c.val) ∉
+            Submodule.span ℝ (Set.range fun t : S₀ ↦ (fun c : I ↦ ξ₀ t.val c.val)) :=
           fun hmem ↦ hv_out (I, S₀)
             (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hS₀_lt⟩) hmem
         let f_sub : {x : S // x ≠ lastS} ≃ S₀ :=
-          { toFun := fun x ↦ ⟨x.1.1.castPred (fun h ↦ x.2 (Subtype.ext h)),
-              by rw [hmem_S₀, Fin.castSucc_castPred]; exact x.1.2⟩
-            invFun := fun i ↦ ⟨⟨i.1.castSucc, (hmem_S₀ i.1).mp i.2⟩,
-              fun h ↦ Fin.castSucc_ne_last i.1 (Subtype.mk.inj h)⟩
+          { toFun := fun x ↦ ⟨x.val.val.castPred (fun h ↦ x.property (Subtype.ext h)),
+              by rw [hmem_S₀, Fin.castSucc_castPred]; exact x.val.property⟩
+            invFun := fun i ↦ ⟨⟨i.val.castSucc, (hmem_S₀ i.val).mp i.property⟩,
+              fun h ↦ Fin.castSucc_ne_last i.val (Subtype.mk.inj h)⟩
             left_inv := fun x ↦ by
               ext1; ext1
-              exact Fin.castSucc_castPred x.1.1 (fun h ↦ x.2 (Subtype.ext h))
+              exact Fin.castSucc_castPred x.val.val (fun h ↦ x.property (Subtype.ext h))
             right_inv := fun i ↦ by ext1; exact Fin.castPred_castSucc }
-        have hcomp : (fun x : {x : S // x ≠ lastS} ↦ (fun c : I ↦ ξ x.1.1 c.1)) =
-            (fun t : S₀ ↦ (fun c : I ↦ ξ₀ t.1 c.1)) ∘ f_sub := by
+        have hcomp : (fun x : {x : S // x ≠ lastS} ↦ (fun c : I ↦ ξ x.val.val c.val)) =
+            (fun t : S₀ ↦ (fun c : I ↦ ξ₀ t.val c.val)) ∘ f_sub := by
           funext x c
-          have hne : x.1.1 ≠ Fin.last r := fun h ↦ x.2 (Subtype.ext h)
-          exact congr_fun ((congr_arg ξ (Fin.castSucc_castPred x.1.1 hne).symm).trans
-            (Fin.snoc_castSucc _ _ _)) c.1
+          have hne : x.val.val ≠ Fin.last r := fun h ↦ x.property (Subtype.ext h)
+          exact congr_fun ((congr_arg ξ (Fin.castSucc_castPred x.val.val hne).symm).trans
+            (Fin.snoc_castSucc _ _ _)) c.val
         have hsub_indep : LinearIndependent ℝ
-            (fun x : {x : S // x ≠ lastS} ↦ (fun c : I ↦ ξ x.1.1 c.1)) :=
+            (fun x : {x : S // x ≠ lastS} ↦ (fun c : I ↦ ξ x.val.val c.val)) :=
           hcomp ▸ (hξ₀_indep I S₀ hS₀_lt.le).comp f_sub f_sub.injective
-        have hv_not_span : (fun c : I ↦ ξ lastS.1 c.1) ∉
-            Submodule.span ℝ ((fun t : S ↦ (fun c : I ↦ ξ t.1 c.1)) ''
+        have hv_not_span : (fun c : I ↦ ξ lastS.val c.val) ∉
+            Submodule.span ℝ ((fun t : S ↦ (fun c : I ↦ ξ t.val c.val)) ''
               {x : S | x ≠ lastS}) := by
-          have hr : (fun t : S ↦ (fun c : I ↦ ξ t.1 c.1)) '' {x : S | x ≠ lastS} =
-              Set.range (fun t : S₀ ↦ (fun c : I ↦ ξ₀ t.1 c.1)) := by
-            have hr' : Set.range (fun x : {x : S // x ≠ lastS} ↦ (fun c : I ↦ ξ x.1.1 c.1)) =
-                Set.range (fun t : S₀ ↦ (fun c : I ↦ ξ₀ t.1 c.1)) := by
+          have hr : (fun t : S ↦ (fun c : I ↦ ξ t.val c.val)) '' {x : S | x ≠ lastS} =
+              Set.range (fun t : S₀ ↦ (fun c : I ↦ ξ₀ t.val c.val)) := by
+            have hr' : Set.range (fun x : {x : S // x ≠ lastS} ↦ (fun c : I ↦ ξ x.val.val c.val)) =
+                Set.range (fun t : S₀ ↦ (fun c : I ↦ ξ₀ t.val c.val)) := by
               rw [hcomp, Set.range_comp, f_sub.surjective.range_eq, Set.image_univ]
             rw [← hr']; ext y; simp [Set.mem_image, Set.mem_range]
-          have hv_eq : (fun c : I ↦ ξ lastS.1 c.1) = (fun c : I ↦ v c.1) := by
+          have hv_eq : (fun c : I ↦ ξ lastS.val c.val) = (fun c : I ↦ v c.val) := by
             ext c; simp [ξ, lastS]
           rwa [hr, hv_eq]
         rw [Fintype.linearIndependent_iff]; intro g hg i
-        have hg' : ∑ x : {x : S // x ≠ lastS}, g x.1 • (fun c : I ↦ ξ x.1.1 c.1) +
-            g lastS • (fun c : I ↦ ξ lastS.1 c.1) = 0 := by
+        have hg' : ∑ x : {x : S // x ≠ lastS}, g x.val • (fun c : I ↦ ξ x.val.val c.val) +
+            g lastS • (fun c : I ↦ ξ lastS.val c.val) = 0 := by
           rw [add_comm]
           exact (Fintype.sum_eq_add_sum_subtype_ne
-            (fun t : S ↦ g t • (fun c : I ↦ ξ t.1 c.1)) lastS).symm.trans hg
+            (fun t : S ↦ g t • (fun c : I ↦ ξ t.val c.val)) lastS).symm.trans hg
         have hglast : g lastS = 0 := by
           by_contra hnz
-          have h2 : (fun c : I ↦ ξ lastS.1 c.1) = (g lastS)⁻¹ •
-              (- ∑ x : {x : S // x ≠ lastS}, g x.1 • (fun c : I ↦ ξ x.1.1 c.1)) := by
+          have h2 : (fun c : I ↦ ξ lastS.val c.val) = (g lastS)⁻¹ •
+              (- ∑ x : {x : S // x ≠ lastS}, g x.val • (fun c : I ↦ ξ x.val.val c.val)) := by
             rw [← eq_neg_of_add_eq_zero_right hg', smul_smul, inv_mul_cancel₀ hnz, one_smul]
           exact hv_not_span (h2 ▸ Submodule.smul_mem _ _ (Submodule.neg_mem _
             (Submodule.sum_mem _ fun x _ ↦ Submodule.smul_mem _ _
-              (Submodule.subset_span ⟨x.1, x.2, rfl⟩))))
+              (Submodule.subset_span ⟨x.val, x.property, rfl⟩))))
         rw [hglast, zero_smul, add_zero] at hg'
-        have hsub0 := (Fintype.linearIndependent_iff.mp hsub_indep) (fun x ↦ g x.1) hg'
+        have hsub0 := (Fintype.linearIndependent_iff.mp hsub_indep) (fun x ↦ g x.val) hg'
         exact if hi : i = lastS then hi ▸ hglast else hsub0 ⟨i, hi⟩
       · have hS₀_le : S₀.card ≤ I.card := by
           have hsub : S₀.map ⟨Fin.castSucc, Fin.castSucc_injective r⟩ = S := by
             ext j; refine Fin.lastCases (by simp [hlast]) (fun i ↦ by simp [hmem_S₀]) j
           rwa [← hsub, Finset.card_map] at hSI
         let emb : S ↪ S₀ :=
-          ⟨fun j ↦ ⟨j.1.castPred (fun h ↦ hlast (h ▸ j.2)), by
-              rw [hmem_S₀, Fin.castSucc_castPred]; exact j.2⟩,
+          ⟨fun j ↦ ⟨j.val.castPred (fun h ↦ hlast (h ▸ j.property)), by
+              rw [hmem_S₀, Fin.castSucc_castPred]; exact j.property⟩,
             fun _ _ h ↦ Subtype.ext (Fin.castPred_inj.mp (Subtype.mk.inj h))⟩
-        have hcomp : ((fun t : S₀ ↦ (fun c : I ↦ ξ₀ t.1 c.1)) ∘ emb) =
-            fun j : S ↦ (fun c : I ↦ ξ j.1 c.1) := by
+        have hcomp : ((fun t : S₀ ↦ (fun c : I ↦ ξ₀ t.val c.val)) ∘ emb) =
+            fun j : S ↦ (fun c : I ↦ ξ j.val c.val) := by
           funext j c
-          have hne : j.1 ≠ Fin.last r := fun h ↦ hlast (h ▸ j.2)
-          exact (congr_fun ((congr_arg ξ (Fin.castSucc_castPred j.1 hne).symm).trans
-            (Fin.snoc_castSucc _ _ _)) c.1).symm
+          have hne : j.val ≠ Fin.last r := fun h ↦ hlast (h ▸ j.property)
+          exact (congr_fun ((congr_arg ξ (Fin.castSucc_castPred j.val hne).symm).trans
+            (Fin.snoc_castSucc _ _ _)) c.val).symm
         simpa only [hcomp] using (hξ₀_indep I S₀ hS₀_le).comp emb emb.injective
 
 private lemma addCases_filter_card_eq_ncard_add {Y : Type*} {m k : ℕ}
@@ -968,8 +973,8 @@ theorem exists_perturbation_encodes {Y : Type*} [PseudoMetricSpace Y] {N m k : �
       (∀ y c, Ftilde y c ∈ Set.Icc (0 : ℝ) 1) ∧
       (∃ η < δ, ∀ y c, |F y c - Ftilde y c| ≤ η) ∧
       ∀ I : Finset (Fin N), (1 - γ) * (N : ℝ) < (I.card : ℝ) →
-        (∀ i, Encodes (fun y (c : I) ↦ Ftilde y c.1) (U i)) ∧
-        (∀ j, Encodes (fun y (c : I) ↦ Ftilde y c.1) (V j)) := by
+        (∀ i, Encodes (fun y (c : I) ↦ Ftilde y c.val) (U i)) ∧
+        (∀ j, Encodes (fun y (c : I) ↦ Ftilde y c.val) (V j)) := by
   classical
   obtain ⟨φ, ψ, hφ_cont, hψ_cont, hφ_nonneg, hψ_nonneg, hsum_one, hφ_pos, hψ_pos,
     c₀, hc₀_lt, hc₀_le⟩ := exists_honest_partitionOfUnity hU_open hU_cov hV_open
@@ -1061,7 +1066,7 @@ theorem exists_perturbation_encodes {Y : Type*} [PseudoMetricSpace Y] {N m k : �
         _ = δ / 4 := by rw [← add_mul, hsum_one y, one_mul]
     linarith [abs_sub_le (F y c) (F' y c) (Ftilde y c)]
   · have hcoeff_eq : ∀ y₁ y₂ : Y,
-        (fun c : I ↦ Ftilde y₁ c.1) = (fun c : I ↦ Ftilde y₂ c.1) →
+        (fun c : I ↦ Ftilde y₁ c.val) = (fun c : I ↦ Ftilde y₂ c.val) →
         (∀ i, φ i y₁ = φ i y₂) ∧ (∀ j, ψ j y₁ = ψ j y₂) := by
       intro y₁ y₂ heq
       let W : Fin (m + k) → Set Y := Fin.addCases U V
@@ -1100,10 +1105,10 @@ theorem exists_perturbation_encodes {Y : Type*} [PseudoMetricSpace Y] {N m k : �
           have h2 :=
             le_antisymm (not_lt.mp fun h ↦ hj2 ((hψ_pos j y₂).mp h)) (hψ_nonneg j y₂)
           dsimp [α]; rw [Fin.addCases_right, h1, h2, sub_self]
-      have hcomb : ∑ t : S, α t.1 • (fun c : I ↦ ξ t.1 c.1) = 0 := by
+      have hcomb : ∑ t : S, α t.val • (fun c : I ↦ ξ t.val c.val) = 0 := by
         ext c
         simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply]
-        rw [Finset.sum_coe_sort S (fun t ↦ α t * ξ t c.1),
+        rw [Finset.sum_coe_sort S (fun t ↦ α t * ξ t c.val),
           Finset.sum_subset (Finset.subset_univ S)
             (fun t _ ht ↦ by simp [hα_zero_of_notMem t ht]), Fin.sum_univ_add]
         have hF1 := congrFun heq c; dsimp [Ftilde] at hF1
@@ -1111,7 +1116,7 @@ theorem exists_perturbation_encodes {Y : Type*} [PseudoMetricSpace Y] {N m k : �
           Finset.sum_sub_distrib] at hF1 ⊢
         linarith
       have hαS := Fintype.linearIndependent_iff.mp (hξ_indep I S hS_card)
-        (fun t : S ↦ α t.1) hcomb
+        (fun t : S ↦ α t.val) hcomb
       have hα_all : ∀ t : Fin (m + k), α t = 0 := fun t ↦
         if ht : t ∈ S then hαS ⟨t, ht⟩ else hα_zero_of_notMem t ht
       exact ⟨fun i ↦ sub_eq_zero.mp (by simpa [α] using hα_all (Fin.castAdd k i)),
@@ -1138,8 +1143,8 @@ theorem exists_perturbation_encodes_of_filter_card {Y : Type*} [PseudoMetricSpac
       (∀ y c, Ftilde y c ∈ Set.Icc (0 : ℝ) 1) ∧
       (∃ η < δ, ∀ y c, |F y c - Ftilde y c| ≤ η) ∧
       ∀ I : Finset (Fin N), (1 - γ) * (N : ℝ) < (I.card : ℝ) →
-        (∀ i, Encodes (fun y (c : I) ↦ Ftilde y c.1) (U i)) ∧
-        (∀ j, Encodes (fun y (c : I) ↦ Ftilde y c.1) (V j)) := by
+        (∀ i, Encodes (fun y (c : I) ↦ Ftilde y c.val) (U i)) ∧
+        (∀ j, Encodes (fun y (c : I) ↦ Ftilde y c.val) (V j)) := by
   refine exists_perturbation_encodes F hF_mem hδ hU_open hU_cov hV_open (fun y ↦ ?_) h_osc
   have h1 : {i : Fin m | y ∈ U i}.ncard = (Finset.univ.filter fun i ↦ y ∈ U i).card := by
     rw [Set.ncard_eq_toFinset_card']; congr 1; ext i; simp

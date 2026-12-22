@@ -548,10 +548,10 @@ its Lehmer code image `ω.lehmerCodeInterval`. -/
 noncomputable def weakOrderIntervalEquivLehmerCodeInterval (ω : Perm (Fin n)) :
     ↥(ω.weakOrderInterval) ≃ ↥(ω.lehmerCodeInterval) :=
   Equiv.ofBijective
-    (fun σ ↦ ⟨σ.val.lehmerCode, mem_lehmerCodeInterval_iff_exists.mpr ⟨σ.val, σ.2, rfl⟩⟩)
+    (fun σ ↦ ⟨σ.val.lehmerCode, mem_lehmerCodeInterval_iff_exists.mpr ⟨σ.val, σ.property, rfl⟩⟩)
     (by
       refine ⟨fun _ _ h ↦ Subtype.ext (lehmerCode_injective (congrArg Subtype.val h)), fun v ↦ ?_⟩
-      obtain ⟨σ, hσ, heq⟩ := mem_lehmerCodeInterval_iff_exists.mp v.2
+      obtain ⟨σ, hσ, heq⟩ := mem_lehmerCodeInterval_iff_exists.mp v.property
       exact ⟨⟨σ, hσ⟩, Subtype.ext heq⟩)
 
 @[simp, grind =]
@@ -596,11 +596,11 @@ meet in `Fin n → ℕ`, extending `Subtype.partialOrder` without instance diamo
 instance instDistribLatticeLehmerCodeInterval (ω : Perm (Fin n)) :
     DistribLattice ↥(ω.lehmerCodeInterval) :=
   { Subtype.partialOrder (· ∈ ω.lehmerCodeInterval) with
-    sup := fun u v ↦ ⟨u.val ⊔ v.val, sup_mem_lehmerCodeInterval u.2 v.2⟩
+    sup := fun u v ↦ ⟨u.val ⊔ v.val, sup_mem_lehmerCodeInterval u.property v.property⟩
     le_sup_left := fun u v ↦ le_sup_left (a := u.val) (b := v.val)
     le_sup_right := fun u v ↦ le_sup_right (a := u.val) (b := v.val)
     sup_le := fun _ _ _ hu hv ↦ sup_le (α := Fin n → ℕ) hu hv
-    inf := fun u v ↦ ⟨u.val ⊓ v.val, inf_mem_lehmerCodeInterval u.2 v.2⟩
+    inf := fun u v ↦ ⟨u.val ⊓ v.val, inf_mem_lehmerCodeInterval u.property v.property⟩
     inf_le_left := fun u v ↦ inf_le_left (a := u.val) (b := v.val)
     inf_le_right := fun u v ↦ inf_le_right (a := u.val) (b := v.val)
     le_inf := fun _ _ _ hu hv ↦ le_inf (α := Fin n → ℕ) hu hv
@@ -619,7 +619,7 @@ element `ω.lehmerCode`. -/
 instance instBoundedOrderLehmerCodeInterval (ω : Perm (Fin n)) :
     BoundedOrder ↥(ω.lehmerCodeInterval) where
   top := ⟨ω.lehmerCode, lehmerCode_mem_lehmerCodeInterval ω⟩
-  le_top u := (mem_lehmerCodeInterval_iff.mp u.2).1
+  le_top u := (mem_lehmerCodeInterval_iff.mp u.property).1
   bot := ⟨0, zero_mem_lehmerCodeInterval ω⟩
   bot_le _ _ := Nat.zero_le _
 

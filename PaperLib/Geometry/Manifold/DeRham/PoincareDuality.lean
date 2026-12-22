@@ -38,6 +38,11 @@ uniform `ℤ`-graded duality equivalence `H^k_dR(M) ≃ₗ[ℝ] Module.Dual ℝ 
   noncompact Poincaré duality on oriented boundaryless σ-compact manifolds.
 * `Manifold.DeRham.deRhamCohomologyInt`, `Manifold.DeRham.csDeRhamCohomologyInt`,
   `Manifold.DeRham.poincareDualityEquivInt`: `ℤ`-graded Poincaré duality.
+
+## References
+
+* Alice Petrov, *The Essence of de Rham Cohomology*, arXiv:2411.06296 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -371,7 +376,7 @@ private theorem poincare_opens_sup_closure {U V : Opens M}
   have htop : U' ⊔ V' = ⊤ := by
     ext x
     exact ⟨fun _ ↦ trivial, fun _ ↦
-      (Opens.mem_sup.mp x.2).imp (mem_opensComapSubtype W U x).mpr
+      (Opens.mem_sup.mp x.property).imp (mem_opensComapSubtype W U x).mpr
         (mem_opensComapSubtype W V x).mpr⟩
   refine poincarePairing_bijective_of_sup_eq_top (I := I) (M := W) o htop ?_ ?_ ?_
   · intro a b _
@@ -419,7 +424,7 @@ private theorem poincare_opens_iSup_closure {U : ℕ → Opens M}
   have htop : ⨆ m, U' m = ⊤ := by
     ext x
     refine ⟨fun _ ↦ trivial, fun _ ↦ ?_⟩
-    obtain ⟨m, hm⟩ := Opens.mem_iSup.mp x.2
+    obtain ⟨m, hm⟩ := Opens.mem_iSup.mp x.property
     exact Opens.mem_iSup.mpr ⟨m, (mem_opensComapSubtype W (U m) x).mpr hm⟩
   refine poincarePairing_bijective_of_disjoint (I := I) (M := W) o U' hUd' htop fun m ↦ ?_
   let _ := sigmaCompactSpace_opens I (U m)
@@ -445,7 +450,7 @@ theorem poincarePairing_bijective {k l : ℕ} (o : Manifold.Orientation I M (Fin
   have htop : P ⊤ := opens_bootstrap_of_euclideanSpace I P₀ P
     (by
       let _ := sigmaCompactSpace_opens I₀ (⊥ : Opens E₀)
-      have : IsEmpty (⊥ : Opens E₀) := ⟨fun x ↦ x.2⟩
+      have : IsEmpty (⊥ : Opens E₀) := ⟨fun x ↦ x.property⟩
       exact fun _ _ o' ↦ poincarePairing_bijective_of_isEmpty o')
     (by
       let _ := sigmaCompactSpace_opens I₀ (⊤ : Opens E₀)
@@ -460,7 +465,7 @@ theorem poincarePairing_bijective {k l : ℕ} (o : Manifold.Orientation I M (Fin
     (fun _ hUd hU ↦ poincare_opens_iSup_closure hUd hU)
     (by
       let _ := sigmaCompactSpace_opens I (⊥ : Opens M)
-      have : IsEmpty (⊥ : Opens M) := ⟨fun x ↦ x.2⟩
+      have : IsEmpty (⊥ : Opens M) := ⟨fun x ↦ x.property⟩
       exact fun _ _ o' ↦ poincarePairing_bijective_of_isEmpty o')
     (fun U W ⟨Φ⟩ hW a b oU ↦ by
       let _ := sigmaCompactSpace_opens I U

@@ -34,6 +34,11 @@ minimal `TauCeti.additiveClosure`-approximation of $P_1$ by $P_2$
   `TauCeti.hom_upperTriangularProjTwo_projOne_eq_zero`,
   `TauCeti.isLeftMinimalApproximation_upperTriangularProjIncl`: dimensions, endomorphism and
   morphism spaces, non-membership in `additiveClosure P_2`, and left minimal approximation property.
+
+## References
+
+* Yanbo Li, Zeren Zheng, *Derivations and Hochschild cohomology of zigzag algebras*,
+  arXiv:2303.00349 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -60,27 +65,27 @@ abbrev upperTriangularProjTwoSubmodule :
 
 /-- Canonical $K$-linear isomorphism $P_1 \xrightarrow{\sim} K$ ($x \mapsto x_{0, 0}$). -/
 @[expose] def upperTriangularProjOneLinearEquiv : ↥(upperTriangularProjOneSubmodule K) ≃ₗ[K] K where
-  toFun x := (x.1 : Matrix (Fin 2) (Fin 2) K) 0 0
+  toFun x := (x.val : Matrix (Fin 2) (Fin 2) K) 0 0
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   invFun a := ⟨a • upperTriangularIdemOne K, by
     change (a • upperTriangularIdemOne K) * upperTriangularIdemOne K = _
     rw [smul_mul_assoc, upperTriangularIdemOne_mul_self]⟩
   left_inv x := by
-    have h01 : (x.1 : Matrix (Fin 2) (Fin 2) K) 0 1 = 0 := by
+    have h01 : (x.val : Matrix (Fin 2) (Fin 2) K) 0 1 = 0 := by
       simpa [Matrix.mul_apply, Fin.sum_univ_two, single] using
-        (congr_fun (congr_fun (congrArg Subtype.val x.2) 0) 1).symm
-    have h11 : (x.1 : Matrix (Fin 2) (Fin 2) K) 1 1 = 0 := by
+        (congr_fun (congr_fun (congrArg Subtype.val x.property) 0) 1).symm
+    have h11 : (x.val : Matrix (Fin 2) (Fin 2) K) 1 1 = 0 := by
       simpa [Matrix.mul_apply, Fin.sum_univ_two, single] using
-        (congr_fun (congr_fun (congrArg Subtype.val x.2) 1) 1).symm
-    have h10 := (mem_upperTriangularTwoSubalgebra_iff).mp x.1.2
+        (congr_fun (congr_fun (congrArg Subtype.val x.property) 1) 1).symm
+    have h10 := (mem_upperTriangularTwoSubalgebra_iff).mp x.val.property
     apply Subtype.ext; apply Subtype.ext; ext i j
     fin_cases i <;> fin_cases j <;> simp [single, h01, h10, h11]
   right_inv a := by simp [single]
 
 @[simp, grind =]
 theorem upperTriangularProjOneLinearEquiv_apply (x : ↥(upperTriangularProjOneSubmodule K)) :
-    upperTriangularProjOneLinearEquiv K x = (x.1 : Matrix (Fin 2) (Fin 2) K) 0 0 := rfl
+    upperTriangularProjOneLinearEquiv K x = (x.val : Matrix (Fin 2) (Fin 2) K) 0 0 := rfl
 
 @[simp, grind =]
 theorem upperTriangularProjOneLinearEquiv_symm_apply_coe (a : K) :
@@ -91,7 +96,7 @@ theorem upperTriangularProjOneLinearEquiv_symm_apply_coe (a : K) :
 ($x \mapsto (x_{0, 1}, x_{1, 1})$). -/
 @[expose] def upperTriangularProjTwoLinearEquiv :
     ↥(upperTriangularProjTwoSubmodule K) ≃ₗ[K] K × K where
-  toFun x := ((x.1 : Matrix (Fin 2) (Fin 2) K) 0 1, (x.1 : Matrix (Fin 2) (Fin 2) K) 1 1)
+  toFun x := ((x.val : Matrix (Fin 2) (Fin 2) K) 0 1, (x.val : Matrix (Fin 2) (Fin 2) K) 1 1)
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   invFun p := ⟨p.1 • upperTriangularUnitOneTwo K + p.2 • upperTriangularIdemTwo K, by
@@ -100,10 +105,10 @@ theorem upperTriangularProjOneLinearEquiv_symm_apply_coe (a : K) :
     rw [add_mul, smul_mul_assoc, smul_mul_assoc, upperTriangularUnitOneTwo_mul_idemTwo,
       upperTriangularIdemTwo_mul_self]⟩
   left_inv x := by
-    have h00 : (x.1 : Matrix (Fin 2) (Fin 2) K) 0 0 = 0 := by
+    have h00 : (x.val : Matrix (Fin 2) (Fin 2) K) 0 0 = 0 := by
       simpa [Matrix.mul_apply, Fin.sum_univ_two, single] using
-        (congr_fun (congr_fun (congrArg Subtype.val x.2) 0) 0).symm
-    have h10 := (mem_upperTriangularTwoSubalgebra_iff).mp x.1.2
+        (congr_fun (congr_fun (congrArg Subtype.val x.property) 0) 0).symm
+    have h10 := (mem_upperTriangularTwoSubalgebra_iff).mp x.val.property
     apply Subtype.ext; apply Subtype.ext; ext i j
     fin_cases i <;> fin_cases j <;> simp [single, h00, h10]
   right_inv p := by ext <;> simp [single]
@@ -111,7 +116,7 @@ theorem upperTriangularProjOneLinearEquiv_symm_apply_coe (a : K) :
 @[simp, grind =]
 theorem upperTriangularProjTwoLinearEquiv_apply (x : ↥(upperTriangularProjTwoSubmodule K)) :
     upperTriangularProjTwoLinearEquiv K x =
-      ((x.1 : Matrix (Fin 2) (Fin 2) K) 0 1, (x.1 : Matrix (Fin 2) (Fin 2) K) 1 1) := rfl
+      ((x.val : Matrix (Fin 2) (Fin 2) K) 0 1, (x.val : Matrix (Fin 2) (Fin 2) K) 1 1) := rfl
 
 @[simp, grind =]
 theorem upperTriangularProjTwoLinearEquiv_symm_apply_coe (p : K × K) :
@@ -173,7 +178,7 @@ $1$. -/
 theorem finrank_upperTriangularProjOne :
     Module.finrank K (upperTriangularProjOne K).obj = 1 := by
   let eqv : (upperTriangularProjOne K).obj ≃ₗ[K] K :=
-    { toFun := fun x ↦ ((x : ↥(upperTriangularProjOneSubmodule K)).1 :
+    { toFun := fun x ↦ ((x : ↥(upperTriangularProjOneSubmodule K)).val :
         Matrix (Fin 2) (Fin 2) K) 0 0
       invFun := fun a ↦ (upperTriangularProjOneLinearEquiv K).symm a
       left_inv := fun x ↦ (upperTriangularProjOneLinearEquiv K).left_inv x
@@ -181,8 +186,8 @@ theorem finrank_upperTriangularProjOne :
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun k x ↦ by
         let y : ↥(upperTriangularProjOneSubmodule K) := x
-        change (((algebraMap K (UpperTriangularTwo K) k • y).1 : Matrix (Fin 2) (Fin 2) K) 0 0) =
-          k * ((y.1 : Matrix (Fin 2) (Fin 2) K) 0 0)
+        change (((algebraMap K (UpperTriangularTwo K) k • y).val : Matrix (Fin 2) (Fin 2) K) 0 0) =
+          k * ((y.val : Matrix (Fin 2) (Fin 2) K) 0 0)
         rw [algebraMap_smul]; exact rfl }
   exact eqv.finrank_eq.trans (Module.finrank_self K)
 
@@ -197,18 +202,18 @@ $2$. -/
 theorem finrank_upperTriangularProjTwo :
     Module.finrank K (upperTriangularProjTwo K).obj = 2 := by
   let eqv : (upperTriangularProjTwo K).obj ≃ₗ[K] K × K :=
-    { toFun := fun x ↦ (((x : ↥(upperTriangularProjTwoSubmodule K)).1 :
+    { toFun := fun x ↦ (((x : ↥(upperTriangularProjTwoSubmodule K)).val :
           Matrix (Fin 2) (Fin 2) K) 0 1,
-        ((x : ↥(upperTriangularProjTwoSubmodule K)).1 : Matrix (Fin 2) (Fin 2) K) 1 1)
+        ((x : ↥(upperTriangularProjTwoSubmodule K)).val : Matrix (Fin 2) (Fin 2) K) 1 1)
       invFun := fun p ↦ (upperTriangularProjTwoLinearEquiv K).symm p
       left_inv := fun x ↦ (upperTriangularProjTwoLinearEquiv K).left_inv x
       right_inv := fun p ↦ (upperTriangularProjTwoLinearEquiv K).right_inv p
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun k x ↦ by
         let y : ↥(upperTriangularProjTwoSubmodule K) := x
-        change (((algebraMap K (UpperTriangularTwo K) k • y).1 : Matrix (Fin 2) (Fin 2) K) 0 1,
-          ((algebraMap K (UpperTriangularTwo K) k • y).1 : Matrix (Fin 2) (Fin 2) K) 1 1) =
-          (k * (y.1 : Matrix (Fin 2) (Fin 2) K) 0 1, k * (y.1 : Matrix (Fin 2) (Fin 2) K) 1 1)
+        change (((algebraMap K (UpperTriangularTwo K) k • y).val : Matrix (Fin 2) (Fin 2) K) 0 1,
+          ((algebraMap K (UpperTriangularTwo K) k • y).val : Matrix (Fin 2) (Fin 2) K) 1 1) =
+          (k * (y.val : Matrix (Fin 2) (Fin 2) K) 0 1, k * (y.val : Matrix (Fin 2) (Fin 2) K) 1 1)
         rw [algebraMap_smul]; exact rfl }
   rw [eqv.finrank_eq, Module.finrank_prod, Module.finrank_self]
 
@@ -216,16 +221,16 @@ theorem finrank_upperTriangularProjTwo :
 @[expose] def upperTriangularProjInclLinearMap :
     ↥(upperTriangularProjOneSubmodule K) →ₗ[UpperTriangularTwo K]
       ↥(upperTriangularProjTwoSubmodule K) where
-  toFun x := ⟨x.1 * upperTriangularUnitOneTwo K, by
-    change (x.1 * upperTriangularUnitOneTwo K) * upperTriangularIdemTwo K = _
+  toFun x := ⟨x.val * upperTriangularUnitOneTwo K, by
+    change (x.val * upperTriangularUnitOneTwo K) * upperTriangularIdemTwo K = _
     rw [mul_assoc, upperTriangularUnitOneTwo_mul_idemTwo]⟩
-  map_add' x y := Subtype.ext (add_mul x.1 y.1 _)
-  map_smul' a x := Subtype.ext (mul_assoc a x.1 _)
+  map_add' x y := Subtype.ext (add_mul x.val y.val _)
+  map_smul' a x := Subtype.ext (mul_assoc a x.val _)
 
 @[simp, grind =]
 theorem upperTriangularProjInclLinearMap_apply_coe (x : ↥(upperTriangularProjOneSubmodule K)) :
     (upperTriangularProjInclLinearMap K x : UpperTriangularTwo K) =
-      x.1 * upperTriangularUnitOneTwo K := rfl
+      x.val * upperTriangularUnitOneTwo K := rfl
 
 /-- The canonical inclusion $u : P_1 \hookrightarrow P_2$ in $\mathrm{proj}\text{-}T_2(K)$ given by
 right multiplication $x \mapsto x e_{12}$. -/
@@ -262,7 +267,7 @@ def upperTriangularProjOneEndAlgEquiv : End (upperTriangularProjOne K) ≃ₐ[K]
 theorem upperTriangularProjOneEndAlgEquiv_def (f : End (upperTriangularProjOne K)) :
     upperTriangularProjOneEndAlgEquiv K f =
       (((ModuleCat.Hom.hom f.asHom.hom)
-        ⟨upperTriangularIdemOne K, upperTriangularIdemOne_mul_self K⟩).1 :
+        ⟨upperTriangularIdemOne K, upperTriangularIdemOne_mul_self K⟩).val :
           Matrix (Fin 2) (Fin 2) K) 0 0 :=
   rightIdemEndAlgEquiv_apply K (upperTriangularIdemOne_mul_self K)
     (upperTriangularEntryLinearMap K 0 0) _ _ _ f
@@ -288,7 +293,7 @@ def upperTriangularProjTwoEndAlgEquiv : End (upperTriangularProjTwo K) ≃ₐ[K]
 theorem upperTriangularProjTwoEndAlgEquiv_def (f : End (upperTriangularProjTwo K)) :
     upperTriangularProjTwoEndAlgEquiv K f =
       (((ModuleCat.Hom.hom f.asHom.hom)
-        ⟨upperTriangularIdemTwo K, upperTriangularIdemTwo_mul_self K⟩).1 :
+        ⟨upperTriangularIdemTwo K, upperTriangularIdemTwo_mul_self K⟩).val :
           Matrix (Fin 2) (Fin 2) K) 1 1 :=
   rightIdemEndAlgEquiv_apply K (upperTriangularIdemTwo_mul_self K)
     (upperTriangularEntryLinearMap K 1 1) _ _ _ f
@@ -331,15 +336,15 @@ $f$ to $(f(e_1))_{0, 1}$, with inverse $k \mapsto k \cdot u$. -/
 def upperTriangularHomOneTwoLinearEquiv :
     (upperTriangularProjOne K ⟶ upperTriangularProjTwo K) ≃ₗ[K] K where
   toFun f := (((ModuleCat.Hom.hom f.hom)
-    ⟨upperTriangularIdemOne K, upperTriangularIdemOne_mul_self K⟩).1 :
+    ⟨upperTriangularIdemOne K, upperTriangularIdemOne_mul_self K⟩).val :
       Matrix (Fin 2) (Fin 2) K) 0 1
   map_add' _ _ := rfl
   map_smul' k f := by
     rw [ObjectProperty.smul_hom, ModuleCat.hom_smul]
     let y : ↥(upperTriangularProjTwoSubmodule K) :=
       (ModuleCat.Hom.hom f.hom) ⟨upperTriangularIdemOne K, upperTriangularIdemOne_mul_self K⟩
-    change ((algebraMap K (UpperTriangularTwo K) k • y).1 : Matrix (Fin 2) (Fin 2) K) 0 1 =
-      k * ((y.1 : Matrix (Fin 2) (Fin 2) K) 0 1)
+    change ((algebraMap K (UpperTriangularTwo K) k • y).val : Matrix (Fin 2) (Fin 2) K) 0 1 =
+      k * ((y.val : Matrix (Fin 2) (Fin 2) K) 0 1)
     rw [algebraMap_smul]; exact rfl
   invFun k := k • upperTriangularProjIncl K
   left_inv f := by
@@ -347,28 +352,29 @@ def upperTriangularHomOneTwoLinearEquiv :
         ↥(upperTriangularProjTwoSubmodule K) := ModuleCat.Hom.hom f.hom
     let g1 : ↥(upperTriangularProjOneSubmodule K) :=
       ⟨upperTriangularIdemOne K, upperTriangularIdemOne_mul_self K⟩
-    have hact : upperTriangularIdemOne K * (φ g1).1 = (φ g1).1 :=
+    have hact : upperTriangularIdemOne K * (φ g1).val = (φ g1).val :=
       congrArg Subtype.val (show upperTriangularIdemOne K • φ g1 = φ g1 by
         rw [← φ.map_smul, show upperTriangularIdemOne K • g1 = g1 from
           Subtype.ext (upperTriangularIdemOne_mul_self K)])
-    have h11 : ((φ g1).1 : Matrix (Fin 2) (Fin 2) K) 1 1 = 0 := by
+    have h11 : ((φ g1).val : Matrix (Fin 2) (Fin 2) K) 1 1 = 0 := by
       simpa [Matrix.mul_apply, Fin.sum_univ_two, single] using
         (congr_fun (congr_fun (congrArg Subtype.val hact) 1) 1).symm
-    let c := ((φ g1).1 : Matrix (Fin 2) (Fin 2) K) 0 1
+    let c := ((φ g1).val : Matrix (Fin 2) (Fin 2) K) 0 1
     have hgen :
         φ g1 = algebraMap K (UpperTriangularTwo K) c • upperTriangularProjInclLinearMap K g1 := by
       apply Subtype.ext
       have hrep := congrArg Subtype.val
         ((upperTriangularProjTwoLinearEquiv K).symm_apply_apply (φ g1))
       change c • upperTriangularUnitOneTwo K +
-        (((φ g1).1 : Matrix (Fin 2) (Fin 2) K) 1 1) • upperTriangularIdemTwo K = (φ g1).1 at hrep
+        (((φ g1).val : Matrix (Fin 2) (Fin 2) K) 1 1) • upperTriangularIdemTwo K =
+            (φ g1).val at hrep
       rw [h11, zero_smul, add_zero] at hrep
       rw [algebraMap_smul]
-      change (φ g1).1 = c • (upperTriangularIdemOne K * upperTriangularUnitOneTwo K)
+      change (φ g1).val = c • (upperTriangularIdemOne K * upperTriangularUnitOneTwo K)
       rw [upperTriangularIdemOne_mul_unitOneTwo]; exact hrep.symm
     apply ObjectProperty.hom_ext; apply ModuleCat.hom_ext
     refine LinearMap.ext fun (x : ↥(upperTriangularProjOneSubmodule K)) ↦ ?_
-    have hx : x = x.1 • g1 := Subtype.ext x.2.symm
+    have hx : x = x.val • g1 := Subtype.ext x.property.symm
     change (ModuleCat.Hom.hom (c • upperTriangularProjIncl K).hom) x = φ x
     rw [ObjectProperty.smul_hom, ModuleCat.hom_smul, upperTriangularProjIncl_hom_hom]
     change algebraMap K (UpperTriangularTwo K) c • upperTriangularProjInclLinearMap K x = φ x
@@ -376,28 +382,28 @@ def upperTriangularHomOneTwoLinearEquiv :
     conv_lhs => rw [hx]
     rw [(upperTriangularProjInclLinearMap K).map_smul, φ.map_smul, hgen, ← smul_assoc,
       ← smul_assoc]
-    have hcomm : (algebraMap K (UpperTriangularTwo K) c • x.1 : UpperTriangularTwo K) =
-        x.1 • algebraMap K (UpperTriangularTwo K) c := by
+    have hcomm : (algebraMap K (UpperTriangularTwo K) c • x.val : UpperTriangularTwo K) =
+        x.val • algebraMap K (UpperTriangularTwo K) c := by
       rw [smul_eq_mul, smul_eq_mul, Algebra.commutes]
     rw [hcomm]
   right_inv k := by
     change (((ModuleCat.Hom.hom (k • upperTriangularProjIncl K).hom)
-      ⟨upperTriangularIdemOne K, upperTriangularIdemOne_mul_self K⟩).1 :
+      ⟨upperTriangularIdemOne K, upperTriangularIdemOne_mul_self K⟩).val :
         Matrix (Fin 2) (Fin 2) K) 0 1 = k
     rw [ObjectProperty.smul_hom, ModuleCat.hom_smul, upperTriangularProjIncl_hom_hom]
     change ((algebraMap K (UpperTriangularTwo K) k • upperTriangularProjInclLinearMap K
-      ⟨upperTriangularIdemOne K, upperTriangularIdemOne_mul_self K⟩).1 :
+      ⟨upperTriangularIdemOne K, upperTriangularIdemOne_mul_self K⟩).val :
         Matrix (Fin 2) (Fin 2) K) 0 1 = k
     rw [algebraMap_smul]
     change (k • (upperTriangularIdemOne K * upperTriangularUnitOneTwo K) :
-      UpperTriangularTwo K).1 0 1 = k
+      UpperTriangularTwo K).val 0 1 = k
     rw [upperTriangularIdemOne_mul_unitOneTwo]; simp [single]
 
 theorem upperTriangularHomOneTwoLinearEquiv_def
     (f : upperTriangularProjOne K ⟶ upperTriangularProjTwo K) :
     upperTriangularHomOneTwoLinearEquiv K f =
       (((ModuleCat.Hom.hom f.hom)
-        ⟨upperTriangularIdemOne K, upperTriangularIdemOne_mul_self K⟩).1 :
+        ⟨upperTriangularIdemOne K, upperTriangularIdemOne_mul_self K⟩).val :
           Matrix (Fin 2) (Fin 2) K) 0 1 := by rfl
 
 @[simp, grind =]
@@ -419,7 +425,7 @@ theorem upperTriangularProjIncl_ne_zero : upperTriangularProjIncl K ≠ 0 := fun
 theorem hom_upperTriangularProjTwo_projOne_eq_zero
     (g : upperTriangularProjTwo K ⟶ upperTriangularProjOne K) : g = 0 :=
   rightIdem_hom_eq_zero (upperTriangularIdemTwo_mul_self K) (fun x ↦ by
-    have hx10 := (mem_upperTriangularTwoSubalgebra_iff).mp x.2
+    have hx10 := (mem_upperTriangularTwoSubalgebra_iff).mp x.property
     apply Subtype.ext; ext i j
     fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, single, hx10]) g
 

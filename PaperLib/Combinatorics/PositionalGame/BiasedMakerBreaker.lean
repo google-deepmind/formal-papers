@@ -41,6 +41,12 @@ the entire board is exhausted without Maker ever claiming a set in $\mathcal{F}$
   `Combinatorics.not_biasedMakerWins_of_invariant`, `Combinatorics.biasedMakerWins_of_invariant`,
   `Combinatorics.thresholdBias_fin_three_witness`,
   `Combinatorics.exists_makerWinsBiased_fin_three_witness`.
+
+## References
+
+* Albert Cao, Felix Christian Clemen, Sean English, Xiaojian Li, Tatum Schmidt, et al., *Chasing
+  the Threshold Bias of the 3-AP Game*, arXiv:2109.03083 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -570,7 +576,7 @@ theorem thresholdBias_le_iff [DecidableEq X] {B : Finset X} {ℱ : Set (Finset X
   constructor
   · intro hle
     have hne : ((Nat.cast : ℕ → ℕ∞) '' {m : ℕ | 1 ≤ m ∧ BreakerWinsBiased 1 m B ℱ}).Nonempty :=
-      Set.nonempty_iff_ne_empty.mpr fun h ↦
+      Set.ne_empty_iff_nonempty.mp fun h ↦
         (ENat.natCast_lt_top q).not_ge (by simp [thresholdBias_def, h] at hle)
     obtain ⟨m, ⟨_, hm⟩, hmEq⟩ := csInf_mem hne
     exact hm.mono_q (ENat.natCast_le_natCast.mp (hmEq ▸ hle)) hℱ

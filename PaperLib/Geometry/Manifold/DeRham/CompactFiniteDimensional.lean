@@ -37,6 +37,11 @@ finite-dimensional `C^∞` manifolds (possibly with boundary or corners).
 * `Manifold.DeRham.finiteDimensional_deRhamCohomology_of_compact`: every compact Hausdorff
   finite-dimensional `C^∞` manifold (possibly with boundary or corners) has finite-dimensional
   de Rham cohomology in every degree `k`.
+
+## References
+
+* Alice Petrov, *The Essence of de Rham Cohomology*, arXiv:2411.06296 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -65,20 +70,21 @@ private theorem contMDiff_linearHomotopy_of_convex {E H : Type*} [NormedAddCommG
     (V : Opens H) (hV : Convex ℝ (I '' (V : Set H))) (v₀ : V) :
     ContMDiff (I.prod (𝓡∂ 1)) I ∞
       (fun p : ↥V × Icc (0 : ℝ) 1 ↦
-        (⟨I.symm ((1 - (p.2 : ℝ)) • I v₀.1 + (p.2 : ℝ) • I p.1.1), by
-          rcases hV (mem_image_of_mem I v₀.2) (mem_image_of_mem I p.1.2)
-            (sub_nonneg.mpr p.2.2.2) p.2.2.1 (sub_add_cancel 1 (p.2 : ℝ)) with ⟨y, hyV, hy⟩
+        (⟨I.symm ((1 - (p.2 : ℝ)) • I v₀.val + (p.2 : ℝ) • I p.1.val), by
+          rcases hV (mem_image_of_mem I v₀.property) (mem_image_of_mem I p.1.property)
+            (sub_nonneg.mpr p.2.property.2) p.2.property.1 (sub_add_cancel 1
+                (p.2 : ℝ)) with ⟨y, hyV, hy⟩
           rwa [← hy, I.left_inv]⟩ : ↥V)) := by
   refine (ContMDiff.subtypeVal_comp_iff V _).mp ?_
-  have hI : ContMDiff (I.prod (𝓡∂ 1)) 𝓘(ℝ, E) ∞ (fun p : ↥V × Icc (0 : ℝ) 1 ↦ I p.1.1) :=
-    I.contMDiff.comp (contMDiff_subtype_val.comp contMDiff_fst)
+  have hI : ContMDiff (I.prod (𝓡∂ 1)) 𝓘(ℝ, E) ∞ (fun p : ↥V × Icc (0 : ℝ) 1 ↦ I p.1.val) :=
+    I.contMDiff.comp (contMDiff_subtypeVal.comp contMDiff_fst)
   have ht :
       ContMDiff (I.prod (𝓡∂ 1)) 𝓘(ℝ, ℝ) ∞ (fun p : ↥V × Icc (0 : ℝ) 1 ↦ (p.2 : ℝ)) :=
     (contMDiff_subtypeVal_Icc (x := (0 : ℝ)) (y := (1 : ℝ))).comp contMDiff_snd
   refine I.contMDiffOn_symm.comp_contMDiff
     (((contMDiff_const.sub ht).smul contMDiff_const).add (ht.smul hI)) fun p ↦ ?_
-  rcases hV (mem_image_of_mem I v₀.2) (mem_image_of_mem I p.1.2)
-    (sub_nonneg.mpr p.2.2.2) p.2.2.1 (sub_add_cancel 1 (p.2 : ℝ)) with ⟨y, _, hy⟩
+  rcases hV (mem_image_of_mem I v₀.property) (mem_image_of_mem I p.1.property)
+    (sub_nonneg.mpr p.2.property.2) p.2.property.1 (sub_add_cancel 1 (p.2 : ℝ)) with ⟨y, _, hy⟩
   exact ⟨y, hy⟩
 
 /-- **Product contraction for a convex open subset.** If `V : Opens H` has convex image
@@ -91,9 +97,10 @@ def deRhamCohomologyEquivProdOfConvex {E H E' H' N : Type*}
     (V : Opens H) (hV : Convex ℝ (I '' (V : Set H))) (v₀ : V) (k : ℕ) :
     deRhamCohomology (I.prod J) (↥V × N) k ≃ₗ[ℝ] deRhamCohomology J N k := by
   let G : (↥V × N) × Icc (0 : ℝ) 1 → ↥V × N := fun p ↦
-    (⟨I.symm ((1 - (p.2 : ℝ)) • I v₀.1 + (p.2 : ℝ) • I p.1.1.1), by
-      rcases hV (mem_image_of_mem I v₀.2) (mem_image_of_mem I p.1.1.2)
-        (sub_nonneg.mpr p.2.2.2) p.2.2.1 (sub_add_cancel 1 (p.2 : ℝ)) with ⟨y, hyV, hy⟩
+    (⟨I.symm ((1 - (p.2 : ℝ)) • I v₀.val + (p.2 : ℝ) • I p.1.1.val), by
+      rcases hV (mem_image_of_mem I v₀.property) (mem_image_of_mem I p.1.1.property)
+        (sub_nonneg.mpr p.2.property.2) p.2.property.1 (sub_add_cancel 1
+            (p.2 : ℝ)) with ⟨y, hyV, hy⟩
       rwa [← hy, I.left_inv]⟩, p.1.2)
   exact deRhamCohomology.equivOfHomotopy
     (f := fun y : N ↦ (v₀, y)) (g := Prod.snd) (contMDiff_const.prodMk contMDiff_id)
@@ -132,9 +139,10 @@ theorem deRhamCohomology_convex_subsingleton_succ {E H : Type*} [NormedAddCommGr
       (F := fun _ : E₀ × Icc (0 : ℝ) 1 ↦ (0 : E₀)) contMDiff_const
       (fun _ ↦ Subsingleton.elim _ _) (fun _ ↦ Subsingleton.elim _ _)
       (G := fun p : ↥V × Icc (0 : ℝ) 1 ↦
-        ⟨I.symm ((1 - (p.2 : ℝ)) • I v₀.1 + (p.2 : ℝ) • I p.1.1), by
-          rcases hV (mem_image_of_mem I v₀.2) (mem_image_of_mem I p.1.2)
-            (sub_nonneg.mpr p.2.2.2) p.2.2.1 (sub_add_cancel 1 (p.2 : ℝ)) with ⟨y, hyV, hy⟩
+        ⟨I.symm ((1 - (p.2 : ℝ)) • I v₀.val + (p.2 : ℝ) • I p.1.val), by
+          rcases hV (mem_image_of_mem I v₀.property) (mem_image_of_mem I p.1.property)
+            (sub_nonneg.mpr p.2.property.2) p.2.property.1 (sub_add_cancel 1
+                (p.2 : ℝ)) with ⟨y, hyV, hy⟩
           rwa [← hy, I.left_inv]⟩)
       (contMDiff_linearHomotopy_of_convex V hV v₀)
       (fun _ ↦ Subtype.ext (by simp)) (fun _ ↦ Subtype.ext (by simp)) (k + 1)
@@ -143,8 +151,8 @@ theorem deRhamCohomology_convex_subsingleton_succ {E H : Type*} [NormedAddCommGr
       obtain ⟨ψ, rfl⟩ := deRhamCohomology.mk_surjective 𝓘(ℝ, E₀) (k + 1) b
       congr 1; apply Subtype.ext; apply Subtype.ext; funext x; ext v
       have hv : v 0 = 0 := PiLp.ext fun i ↦ Fin.elim0 i
-      rw [ContinuousAlternatingMap.map_coord_zero (φ.1.1 x) 0 hv,
-        ContinuousAlternatingMap.map_coord_zero (ψ.1.1 x) 0 hv]⟩
+      rw [ContinuousAlternatingMap.map_coord_zero (φ.val.val x) 0 hv,
+        ContinuousAlternatingMap.map_coord_zero (ψ.val.val x) 0 hv]⟩
     exact e.toEquiv.subsingleton
   · have : IsEmpty ↥V := not_nonempty_iff.mp hne
     exact subsingleton_deRhamCohomology_of_isEmpty I (k + 1)
@@ -281,8 +289,8 @@ private theorem finite_range_restriction_sup_of_sub {E H M : Type*} [NormedAddCo
     rw [← deRhamCohomology.map_comp, ← deRhamCohomology.map_comp]; rfl
   let Φ := (r₁.rangeRestrict.comp iW₁).prod (r₂.rangeRestrict.comp iW₂)
   have hΦ_val (c) (hc : Φ c = 0) : (iV₁.prod iV₂) (rVW c) = 0 := Prod.ext
-    ((LinearMap.congr_fun hcomm₁ c).trans (congrArg (fun p : _ × _ ↦ p.1.1) hc))
-    ((LinearMap.congr_fun hcomm₂ c).trans (congrArg (fun p : _ × _ ↦ p.2.1) hc))
+    ((LinearMap.congr_fun hcomm₁ c).trans (congrArg (fun p : _ × _ ↦ p.1.val) hc))
+    ((LinearMap.congr_fun hcomm₂ c).trans (congrArg (fun p : _ × _ ↦ p.2.val) hc))
   have := hfin₁ k; have := hfin₂ k
   let K := LinearMap.ker Φ
   have : Module.Finite ℝ (deRhamCohomology I ↥(W₁ ⊔ W₂) k ⧸ K) :=
@@ -311,14 +319,14 @@ private theorem finite_range_restriction_sup_of_sub {E H M : Type*} [NormedAddCo
         (Submodule.inclusion_injective hle)
   let S : Submodule ℝ (LinearMap.range rUW) := (K.map rUW).comap (LinearMap.range rUW).subtype
   have : Module.Finite ℝ S := Module.Finite.of_injective
-    ({ toFun := fun x ↦ ⟨x.1.1, x.2⟩,
+    ({ toFun := fun x ↦ ⟨x.val.val, x.property⟩,
        map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl } : S →ₗ[ℝ] K.map rUW)
-    fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (fun z : K.map rUW ↦ z.1) h))
+    fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (fun z : K.map rUW ↦ z.val) h))
   have : Module.Finite ℝ (LinearMap.range rUW ⧸ S) := Module.Finite.of_surjective
     (Submodule.liftQ K (S.mkQ.comp rUW.rangeRestrict) fun c hc ↦ by
       rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
         Submodule.Quotient.mk_eq_zero]; exact ⟨c, hc, rfl⟩)
-    fun q ↦ Quotient.inductionOn' q fun ⟨_, ⟨c, hc⟩⟩ ↦
+    fun q ↦ Quotient.inductionOn q fun ⟨_, ⟨c, hc⟩⟩ ↦
       ⟨Submodule.Quotient.mk c, by subst hc; rfl⟩
   exact Module.Finite.of_submodule_quotient S
 
@@ -336,11 +344,11 @@ private theorem exists_compact_open_between {M : Type*} [TopologicalSpace M]
   choose s hso hsm hsc hssub using hpt
   obtain ⟨t, ht⟩ := hK.elim_nhds_subcover' (fun x (hx : x ∈ K) ↦ s x hx)
     (fun x hx ↦ (hso x hx).mem_nhds (hsm x hx))
-  refine ⟨⟨⋃ x ∈ t, s x x.2, isOpen_biUnion fun x _ ↦ hso x.1 x.2⟩, ht, ?_, ?_⟩
-  · change IsCompact (closure (⋃ x ∈ t, s x x.2)); rw [t.closure_biUnion]
-    exact t.isCompact_biUnion fun x _ ↦ hsc x.1 x.2
-  · change closure (⋃ x ∈ t, s x x.2) ⊆ (W : Set M); rw [t.closure_biUnion]
-    exact Set.iUnion₂_subset fun x _ ↦ hssub x.1 x.2
+  refine ⟨⟨⋃ x ∈ t, s x x.property, isOpen_biUnion fun x _ ↦ hso x.val x.property⟩, ht, ?_, ?_⟩
+  · change IsCompact (closure (⋃ x ∈ t, s x x.property)); rw [t.closure_biUnion]
+    exact t.isCompact_biUnion fun x _ ↦ hsc x.val x.property
+  · change closure (⋃ x ∈ t, s x x.property) ⊆ (W : Set M); rw [t.closure_biUnion]
+    exact Set.iUnion₂_subset fun x _ ↦ hssub x.val x.property
 
 private theorem exists_disjoint_opens_of_isCompact {M : Type*} [TopologicalSpace M] [T2Space M]
     {K₁ K₂ : Set M} (hK₁ : IsCompact K₁) (hK₂ : IsCompact K₂) (hd : Disjoint K₁ K₂) :
@@ -363,7 +371,7 @@ private theorem finite_deRhamCohomology_of_finset_convex {E H : Type*} [NormedAd
   exact opens_finset_sup_induction
     (P := fun W : Opens H ↦ ∀ j, Module.Finite ℝ (deRhamCohomology I ↥W j))
     (fun j ↦ by
-      have : IsEmpty ↥(⊥ : Opens H) := ⟨fun x ↦ x.2⟩
+      have : IsEmpty ↥(⊥ : Opens H) := ⟨fun x ↦ x.property⟩
       have := subsingleton_deRhamCohomology_of_isEmpty I (M := ↥(⊥ : Opens H)) j
       infer_instance)
     (fun U V hU hV hUV j ↦ by
@@ -395,8 +403,8 @@ private theorem exists_fin_range_inside_chart {E H M : Type*} [NormedAddCommGrou
       Set.ext fun x ↦ ⟨fun ⟨_, hy, h⟩ ↦ h ▸ hy, fun hx ↦ ⟨⟨x, hKW hx⟩, hx, rfl⟩⟩]
   obtain ⟨s, hsB, hKH_s, hsO⟩ :=
     (RelativelyConvex.isBasis_opens I).exists_finset_sup_le_of_isCompact
-      (hKW_c.image (continuous_subtype_val.comp Φ.contMDiff.continuous))
-      (fun _ ⟨x, _, hx⟩ ↦ by subst hx; exact (Φ x).2)
+      (hKW_c.image (continuous_subtypeVal.comp Φ.contMDiff.continuous))
+      (fun _ ⟨x, _, hx⟩ ↦ by subst hx; exact (Φ x).property)
   let S : Opens H := s.sup id; let S' : Opens ↥O := opensComapSubtype O S
   let V' : Opens ↥W := Φ.symm.opensImage S'; let V : Opens M := opensMapSubtype W V'
   refine ⟨V, fun _ hx ↦ (mem_opensMapSubtype.mp hx).1,
@@ -414,26 +422,26 @@ private theorem exists_fin_range_inside_chart {E H M : Type*} [NormedAddCommGrou
 def opensEqDiffeomorph {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
     {U V : Opens M} (h : U = V) : ↥U ≃ₘ⟮I, I⟯ ↥V where
-  toFun x := ⟨x.1, h ▸ x.2⟩
-  invFun x := ⟨x.1, h.symm ▸ x.2⟩
+  toFun x := ⟨x.val, h ▸ x.property⟩
+  invFun x := ⟨x.val, h.symm ▸ x.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
-  contMDiff_toFun := (ContMDiff.subtypeVal_comp_iff _ _).mp contMDiff_subtype_val
-  contMDiff_invFun := (ContMDiff.subtypeVal_comp_iff _ _).mp contMDiff_subtype_val
+  contMDiff_toFun := (ContMDiff.subtypeVal_comp_iff _ _).mp contMDiff_subtypeVal
+  contMDiff_invFun := (ContMDiff.subtypeVal_comp_iff _ _).mp contMDiff_subtypeVal
 
 /-- The coercion of `opensEqDiffeomorph` to the ambient manifold is the identity. -/
 @[simp]
 theorem opensEqDiffeomorph_apply_coe {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
     {U V : Opens M} (h : U = V) (x : ↥U) :
-    ((opensEqDiffeomorph (I := I) h x : ↥V) : M) = x.1 := rfl
+    ((opensEqDiffeomorph (I := I) h x : ↥V) : M) = x.val := rfl
 
 /-- The coercion of `(opensEqDiffeomorph _).symm` to the ambient manifold is the identity. -/
 @[simp]
 theorem opensEqDiffeomorph_symm_apply_coe {E H M : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M]
     [ChartedSpace H M] {U V : Opens M} (h : U = V) (y : ↥V) :
-    (((opensEqDiffeomorph (I := I) h).symm y : ↥U) : M) = y.1 := rfl
+    (((opensEqDiffeomorph (I := I) h).symm y : ↥U) : M) = y.val := rfl
 
 private theorem exists_fin_range_of_fin_chart_cover {E H M : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
@@ -450,7 +458,7 @@ private theorem exists_fin_range_of_fin_chart_cover {E H M : Type*} [NormedAddCo
   | zero =>
     intro K _ W hcov _
     refine ⟨⊥, bot_le, by simp [Set.subset_empty_iff.mp (by simpa using hcov)], fun k ↦ ?_⟩
-    have : IsEmpty ↥(⊥ : Opens M) := ⟨fun x ↦ x.2⟩
+    have : IsEmpty ↥(⊥ : Opens M) := ⟨fun x ↦ x.property⟩
     have := subsingleton_deRhamCohomology_of_isEmpty I (M := ↥(⊥ : Opens M)) k
     infer_instance
   | succ n ih =>
@@ -506,7 +514,7 @@ private theorem exists_fin_range_of_fin_chart_cover {E H M : Type*} [NormedAddCo
             (deRhamCohomology.map (I := I) (I' := I)
               (Opens.inclusion hU12_le) (contMDiff_inclusion _) k) := by
         ext c
-        rw [LinearMap.comp_apply, LinearEquiv.coe_coe,
+        rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
           deRhamCohomology.equivOfDiffeomorph_apply, ← LinearMap.comp_apply,
           ← deRhamCohomology.map_comp]
         exact LinearMap.congr_fun (deRhamCohomology_map_congr' rfl _ _ k) c
@@ -531,7 +539,7 @@ private theorem exists_fin_range_of_fin_chart_cover {E H M : Type*} [NormedAddCo
           (deRhamCohomology.equivOfDiffeomorph
             (opensEqDiffeomorph (I := I) hsup_eq) k).toLinearMap := by
       ext c
-      rw [LinearMap.comp_apply, LinearEquiv.coe_coe,
+      rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         deRhamCohomology.equivOfDiffeomorph_apply, ← LinearMap.comp_apply,
         ← deRhamCohomology.map_comp]
       exact LinearMap.congr_fun (deRhamCohomology_map_congr' rfl _ _ k) c
@@ -549,26 +557,26 @@ theorem finiteDimensional_deRhamCohomology_of_compact {E H M : Type*} [NormedAdd
       x ∈ W ∧ Nonempty (↥W ≃ₘ⟮I, I⟯ ↥O) := fun x ↦
     ⟨⟨(chartAt H x).source, (chartAt H x).open_source⟩,
      ⟨(chartAt H x).target, (chartAt H x).open_target⟩, mem_chart_source H x,
-     ⟨{ toFun := fun u ↦ ⟨chartAt H x u.1, (chartAt H x).map_source u.2⟩
-        invFun := fun v ↦ ⟨(chartAt H x).symm v.1, (chartAt H x).map_target v.2⟩
-        left_inv := fun u ↦ Subtype.ext ((chartAt H x).left_inv u.2)
-        right_inv := fun v ↦ Subtype.ext ((chartAt H x).right_inv v.2)
+     ⟨{ toFun := fun u ↦ ⟨chartAt H x u.val, (chartAt H x).map_source u.property⟩
+        invFun := fun v ↦ ⟨(chartAt H x).symm v.val, (chartAt H x).map_target v.property⟩
+        left_inv := fun u ↦ Subtype.ext ((chartAt H x).left_inv u.property)
+        right_inv := fun v ↦ Subtype.ext ((chartAt H x).right_inv v.property)
         contMDiff_toFun := (ContMDiff.subtypeVal_comp_iff _ _).mp <|
-          (contMDiffOn_chart (I := I) (x := x)).comp_contMDiff contMDiff_subtype_val
-            fun u ↦ u.2
+          (contMDiffOn_chart (I := I) (x := x)).comp_contMDiff contMDiff_subtypeVal
+            fun u ↦ u.property
         contMDiff_invFun := (ContMDiff.subtypeVal_comp_iff _ _).mp <|
-          (contMDiffOn_chart_symm (I := I) (x := x)).comp_contMDiff contMDiff_subtype_val
-            fun v ↦ v.2 }⟩⟩
+          (contMDiffOn_chart_symm (I := I) (x := x)).comp_contMDiff contMDiff_subtypeVal
+            fun v ↦ v.property }⟩⟩
   choose W O hxW hΦ using hchart
   obtain ⟨t, -, ht⟩ := isCompact_univ.elim_nhds_subcover (fun x ↦ (W x : Set M))
     (fun x _ ↦ (W x).isOpen.mem_nhds (hxW x))
   let e := (Fintype.equivFin t).symm
-  let Wfin : Fin (Fintype.card t) → Opens M := fun i ↦ W (e i).1
+  let Wfin : Fin (Fintype.card t) → Opens M := fun i ↦ W (e i).val
   have hcov : (Set.univ : Set M) ⊆ ⋃ i, (Wfin i : Set M) := fun x _ ↦ by
     obtain ⟨y, hy, hxy⟩ := Set.mem_iUnion₂.mp (ht (Set.mem_univ x))
     exact Set.mem_iUnion.mpr ⟨e.symm ⟨y, hy⟩, by simpa [Wfin] using hxy⟩
   obtain ⟨V, hV_le, huniv_V, hfin_V⟩ := exists_fin_range_of_fin_chart_cover I (Fintype.card t)
-    Set.univ isCompact_univ Wfin hcov fun i ↦ ⟨O (e i).1, hΦ (e i).1⟩
+    Set.univ isCompact_univ Wfin hcov fun i ↦ ⟨O (e i).val, hΦ (e i).val⟩
   let ΦV : ↥V ≃ₘ⟮I, I⟯ M :=
     Diffeomorph.ofTop V (eq_top_iff.mpr fun x _ ↦ huniv_V (Set.mem_univ x))
   let ΦW : ↥(⨆ i, Wfin i) ≃ₘ⟮I, I⟯ M := Diffeomorph.ofTop (⨆ i, Wfin i) <|
@@ -583,7 +591,7 @@ theorem finiteDimensional_deRhamCohomology_of_compact {E H M : Type*} [NormedAdd
           (contMDiff_inclusion _) k =
         (deRhamCohomology.equivOfDiffeomorph (ΦV.trans ΦW.symm) k).toLinearMap from
       LinearMap.ext fun c ↦ by
-        rw [LinearEquiv.coe_coe, deRhamCohomology.equivOfDiffeomorph_apply]
+        rw [LinearEquiv.coe_toLinearMap, deRhamCohomology.equivOfDiffeomorph_apply]
         exact LinearMap.congr_fun (deRhamCohomology_map_congr' hinc _ _ k) c]
     exact LinearEquiv.range _
   have : Module.Finite ℝ (deRhamCohomology I ↥V k) := by

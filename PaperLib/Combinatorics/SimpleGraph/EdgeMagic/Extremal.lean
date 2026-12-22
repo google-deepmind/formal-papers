@@ -40,6 +40,12 @@ carriers without extra decidability typeclasses on public signatures.
 - **Kotzig--Rosa finiteness theorem**:
   `SimpleGraph.exists_isEdgeMagic_addIsolated_le_two_pow`,
   `SimpleGraph.exists_isEdgeMagic_addIsolated`.
+
+## References
+
+* Yukio Takahashi, Francesc A. Muntaner-Batle, Rikio Ichishima, *Some results concerning the
+  valences of (super) edge-magic graphs*, arXiv:2306.15986 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -340,7 +346,7 @@ theorem exists_isEdgeMagic_addIsolated_le_two_pow [Fintype V] (hne : G.edgeSet.N
     two_pow_add_lt_of_ne (eV _).isLt (eV _).isLt (fun he ↦ h.ne (eV.injective (Fin.ext he)))
   let raw : V ⊕ G.edgeSet → ℕ := Sum.elim (fun v ↦ 2 ^ (eV v).val)
     (fun e ↦ k - Sym2.lift ⟨fun u v ↦ 2 ^ (eV u).val + 2 ^ (eV v).val,
-      fun _ _ ↦ Nat.add_comm _ _⟩ e.1)
+      fun _ _ ↦ Nat.add_comm _ _⟩ e.val)
   refine ⟨L - p - G.edgeSet.ncard, le_rfl,
     isEdgeMagic_addIsolated_of_inj_raw (k := k) (L := L) raw ?_ ?_ fun u v huv ↦ ?_⟩
   · rintro (v | ⟨e, he⟩)
@@ -399,17 +405,17 @@ theorem exists_isEdgeMagic_addIsolated (G : SimpleGraph V) [Fintype V] :
     exact ⟨n, hn⟩
   · let eV : V ≃ Fin (Fintype.card V) := Fintype.equivFin V
     let raw : V ⊕ G.edgeSet → ℕ :=
-      Sum.elim (fun v ↦ (eV v).val + 1) (fun e ↦ (hne ⟨e.1, e.2⟩).elim)
+      Sum.elim (fun v ↦ (eV v).val + 1) (fun e ↦ (hne ⟨e.val, e.property⟩).elim)
     refine ⟨_, isEdgeMagic_addIsolated_of_inj_raw (k := 0) (L := Fintype.card V) raw ?_ ?_
       fun u v huv ↦ (hne ⟨s(u, v), huv⟩).elim⟩
     · rintro (v | e)
       · have := (eV v).isLt; dsimp [raw]; exact ⟨by omega, by omega⟩
-      · exact (hne ⟨e.1, e.2⟩).elim
+      · exact (hne ⟨e.val, e.property⟩).elim
     · rintro (u | e₁) (v | e₂) hxy
       · exact congrArg Sum.inl (eV.injective (Fin.ext (by dsimp [raw] at hxy; omega)))
-      · exact (hne ⟨e₂.1, e₂.2⟩).elim
-      · exact (hne ⟨e₁.1, e₁.2⟩).elim
-      · exact (hne ⟨e₁.1, e₁.2⟩).elim
+      · exact (hne ⟨e₂.val, e₂.property⟩).elim
+      · exact (hne ⟨e₁.val, e₁.property⟩).elim
+      · exact (hne ⟨e₁.val, e₁.property⟩).elim
 
 end KotzigRosa
 

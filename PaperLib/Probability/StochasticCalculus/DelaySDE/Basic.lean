@@ -35,6 +35,11 @@ driven by a finite family of independent continuous filtered Brownian motions
   `ProbabilityTheory.IsMultiBrownianDelaySDESolution.locallyBrownianIntegrable`,
   `ProbabilityTheory.IsMultiBrownianDelaySDESolution.ae_integrableOn`,
   `ProbabilityTheory.IsMultiBrownianDelaySDESolution.ae_eq_decomp`
+
+## References
+
+* Guangqiang Lan, Qi Liu, *Mean square exponential stability of numerical methods for stochastic
+  differential delay equations*, arXiv:2306.12116 (2023) (source licensed under CC0 1.0).
 -/
 
 public section

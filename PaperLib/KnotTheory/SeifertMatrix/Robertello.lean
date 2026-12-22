@@ -48,6 +48,11 @@ genus-one concordance witnesses (`3₁`, `4₁`, `6₁`, and `V_{4₁} ⊕ V_{4�
   `TauCeti.KnotTheory.IntegralSquareMatrix.AlgebraicallyConcordant.seifertArfInvariant_eq`,
   `TauCeti.KnotTheory.isAlgebraicallySlice_orthogonalSum_figureEightSeifertMatrix`: slice
   obstruction, algebraic concordance invariance, and genus-one witnesses.
+
+## References
+
+* Roger Casals, *A binary invariant of matrix mutation*, arXiv:2311.03601 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -94,7 +99,7 @@ private lemma coeff_eval₂_T_add_T_inv_of_gt (p : R[X]) (k : ℤ) (hk : (p.natD
     (Polynomial.eval₂ C (T 1 + T (-1) : R[T;T⁻¹]) p).coeff k = 0 := by
   classical
   have hu : (T 1 + T (-1) : R[T;T⁻¹]) = T 1 + C 1 * T (-1) + C 0 := by simp
-  rw [hu, Polynomial.eval₂_eq_sum_range, AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+  rw [hu, Polynomial.eval₂_eq_sum_range, AddMonoidAlgebra.coeff_sum, sum_apply]
   refine Finset.sum_eq_zero fun i hi ↦ ?_
   have hle : i ≤ p.natDegree := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
   rw [coeff_C_mul, coeff_pow_T_add_C_mul_T_neg_add_C_of_le 1 0 i k (by omega)]
@@ -114,9 +119,9 @@ theorem eval₂_T_add_T_inv_add_mul_T_eq_zero_iff (f g : R[X]) :
     exact hnot ⟨eval₂_C_T_add_C_mul_T_neg_add_C_injective 1 0 (by simpa [← hu] using h), rfl⟩
   · by_cases hdfg : f.natDegree ≤ g.natDegree
     · have hc := congrArg (fun p : R[T;T⁻¹] ↦ p.coeff ((g.natDegree : ℤ) + 1)) h
-      simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, AddMonoidAlgebra.coeff_zero,
-        Finsupp.zero_apply] at hc
-      rw [mul_comm _ (T 1), coeff_T_mul, add_sub_cancel_right] at hc
+      simp only [AddMonoidAlgebra.coeff_add, add_apply, AddMonoidAlgebra.coeff_zero,
+        zero_apply] at hc
+      rw [coeff_mul_T, add_sub_cancel_right] at hc
       have hf_zero :
           (Polynomial.eval₂ C (T 1 + T (-1) : R[T;T⁻¹]) f).coeff ((g.natDegree : ℤ) + 1) = 0 :=
         coeff_eval₂_T_add_T_inv_of_gt f _ (by omega)
@@ -136,9 +141,9 @@ theorem eval₂_T_add_T_inv_add_mul_T_eq_zero_iff (f g : R[X]) :
         simpa [add_comm] using hm
       simp only [map_add, map_mul, map_zero, invert_T, hinv_eval] at hinv
       have hc := congrArg (fun p : R[T;T⁻¹] ↦ p.coeff (f.natDegree : ℤ)) hinv
-      simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, AddMonoidAlgebra.coeff_zero,
-        Finsupp.zero_apply] at hc
-      rw [mul_comm _ (T (-1)), coeff_T_mul, sub_neg_eq_add] at hc
+      simp only [AddMonoidAlgebra.coeff_add, add_apply, AddMonoidAlgebra.coeff_zero,
+        zero_apply] at hc
+      rw [coeff_mul_T, sub_neg_eq_add] at hc
       have hg_zero :
           (Polynomial.eval₂ C (T 1 + T (-1) : R[T;T⁻¹]) g).coeff ((f.natDegree : ℤ) + 1) = 0 :=
         coeff_eval₂_T_add_T_inv_of_gt g _ (by omega)

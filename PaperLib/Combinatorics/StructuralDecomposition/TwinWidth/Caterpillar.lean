@@ -53,6 +53,8 @@ caterpillar.
   Combinatorics **123** (2023), 103749, `doi:10.1016/j.ejc.2023.103749`.
 * R. Diestel, *Graph Theory*, 5th ed., Graduate Texts in Mathematics, vol. 173, Springer, 2017,
   `doi:10.1007/978-3-662-53622-3`.
+* Kajal Das, *On Ahn-Hendrey-Kim-Oum question for twin-width of graphs with 6 vertices*,
+  arXiv:2309.05297 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -82,15 +84,15 @@ private lemma unionGraph_contract_eq_comap_of_subset {V : Type u} (T : Trigraph 
     (hab : a ≠ b) (hsub : ∀ y : V, y ≠ a → T.unionGraph.Adj b y → T.unionGraph.Adj a y) :
     (T.contract hab).unionGraph = T.unionGraph.comap Subtype.val := by
   ext x y
-  by_cases hx : x.1 = a <;> by_cases hy : y.1 = a
+  by_cases hx : x.val = a <;> by_cases hy : y.val = a
   · have hxy : x = y := Subtype.ext (hx.trans hy.symm)
     subst hxy; simp
   · rw [Trigraph.unionGraph_adj, ← Trigraph.union_iff,
       Trigraph.contract_union_left hab hx hy, SimpleGraph.comap_adj, hx]
-    exact ⟨fun h ↦ h.elim id (hsub y.1 hy), Or.inl⟩
+    exact ⟨fun h ↦ h.elim id (hsub y.val hy), Or.inl⟩
   · rw [SimpleGraph.adj_comm, Trigraph.unionGraph_adj, ← Trigraph.union_iff,
       Trigraph.contract_union_left hab hy hx, SimpleGraph.comap_adj, hy]
-    exact ⟨fun h ↦ T.unionGraph.adj_symm (h.elim id (hsub x.1 hx)),
+    exact ⟨fun h ↦ T.unionGraph.adj_symm (h.elim id (hsub x.val hx)),
       fun h ↦ Or.inl (T.unionGraph.adj_symm h)⟩
   · simp [hx, hy]
 
@@ -108,9 +110,9 @@ private lemma isCaterpillar_comap_compl_of_isLeaf {V : Type u} [Finite V] {G : S
   exact iso.isCaterpillar_iff.mpr hind
 
 private lemma isNonLeaf_val_of_comap {V : Type u} {G : SimpleGraph V} (p : V → Prop)
-    {x : {z : V // p z}} (hx : (G.comap Subtype.val).IsNonLeaf x) : G.IsNonLeaf x.1 :=
+    {x : {z : V // p z}} (hx : (G.comap Subtype.val).IsNonLeaf x) : G.IsNonLeaf x.val :=
   let ⟨a, ha, b, hb, hab⟩ := hx
-  ⟨a.1, ha, b.1, hb, fun h ↦ hab (Subtype.ext h)⟩
+  ⟨a.val, ha, b.val, hb, fun h ↦ hab (Subtype.ext h)⟩
 
 private lemma hasContractionSeq_one_of_caterpillar_invariant :
     ∀ n : ℕ, ∀ {V : Type u} [Finite V] [Nonempty V] (T : Trigraph V),
@@ -161,13 +163,13 @@ private lemma hasContractionSeq_one_of_caterpillar_invariant :
       · rw [hunion']; exact has_adj
       · intro x y hxy
         by_contra hnor; push Not at hnor
-        have hx : x.1 ≠ a := fun h ↦ hnor.1 (Subtype.ext h)
-        have hy : y.1 ≠ a := fun h ↦ hnor.2 (Subtype.ext h)
+        have hx : x.val ≠ a := fun h ↦ hnor.1 (Subtype.ext h)
+        have hy : y.val ≠ a := fun h ↦ hnor.2 (Subtype.ext h)
         rw [Trigraph.contract_red_other hab hx hy] at hxy
-        exact (hred_a x.1 y.1 hxy).elim hx hy
+        exact (hred_a x.val y.val hxy).elim hx hy
       · intro w₁ w₂ hw₁ hw₂ hnl₁ hnl₂
         rw [hunion'] at hw₁ hw₂ hnl₁ hnl₂
-        exact Subtype.ext (hs_uniq w₁.1 w₂.1 hw₁ hw₂
+        exact Subtype.ext (hs_uniq w₁.val w₂.val hw₁ hw₂
           (isNonLeaf_val_of_comap _ hnl₁) (isNonLeaf_val_of_comap _ hnl₂))
     -- Case 2: `a` is the unique leaf neighbor of `s`; contract `a` into `s` along the spine.
     · have hsa : s ≠ a := (T.unionGraph.ne_of_adj has_adj).symm
@@ -196,22 +198,22 @@ private lemma hasContractionSeq_one_of_caterpillar_invariant :
       have hs'_leaf : T'.unionGraph.IsLeaf ⟨s, hsa⟩ := by
         rw [hunion']
         refine ⟨⟨t, hta⟩, ht_adj, fun w hw ↦ Subtype.ext ?_⟩
-        exact (hs_nbrs w.1 hw).resolve_left w.2
+        exact (hs_nbrs w.val hw).resolve_left w.property
       refine ⟨⟨s, hsa⟩, ⟨t, hta⟩, hs'_leaf, ?_, ?_, ?_⟩
       · rw [hunion']; exact ht_adj
       · intro x y hxy
         by_contra hnor; push Not at hnor
-        have hx : x.1 ≠ s := fun h ↦ hnor.1 (Subtype.ext h)
-        have hy : y.1 ≠ s := fun h ↦ hnor.2 (Subtype.ext h)
+        have hx : x.val ≠ s := fun h ↦ hnor.1 (Subtype.ext h)
+        have hy : y.val ≠ s := fun h ↦ hnor.2 (Subtype.ext h)
         rw [Trigraph.contract_red_other hsa hx hy] at hxy
-        exact (hred_a x.1 y.1 hxy).elim x.2 y.2
+        exact (hred_a x.val y.val hxy).elim x.property y.property
       · intro w₁ w₂ hw₁ hw₂ hnl₁ hnl₂
-        have hw₁_ne : w₁.1 ≠ s := fun h ↦
+        have hw₁_ne : w₁.val ≠ s := fun h ↦
           hnl₁.not_isLeaf ((show w₁ = ⟨s, hsa⟩ from Subtype.ext h).symm ▸ hs'_leaf)
-        have hw₂_ne : w₂.1 ≠ s := fun h ↦
+        have hw₂_ne : w₂.val ≠ s := fun h ↦
           hnl₂.not_isLeaf ((show w₂ = ⟨s, hsa⟩ from Subtype.ext h).symm ▸ hs'_leaf)
         rw [hunion'] at hw₁ hw₂ hnl₁ hnl₂
-        rcases hcat.isCaterpillarForest.2 t s w₁.1 w₂.1
+        rcases hcat.isCaterpillarForest.2 t s w₁.val w₂.val
           (T.unionGraph.adj_symm ht_adj) hw₁ hw₂ hs_nl
           (isNonLeaf_val_of_comap _ hnl₁) (isNonLeaf_val_of_comap _ hnl₂) with h | h | h
         · exact absurd h.symm hw₁_ne
@@ -386,14 +388,14 @@ theorem IsAcyclic.exists_embedding_subdividedClaw_of_not_isCaterpillarForest {G 
       simp [Walk.cons_isPath_iff, (hw_ne i).symm, G.ne_of_adj (hu_adj i),
         G.ne_of_adj (hw_adj i)]⟩
   have hwu_ne : ∀ i j : Fin 3, w i ≠ u j := fun i j h ↦ by
-    have hlen : ∀ {x : V} (q : G.Path v x), w i = x → q.1.length = 2 := by
+    have hlen : ∀ {x : V} (q : G.Path v x), w i = x → q.val.length = 2 := by
       rintro x q rfl
       rw [(hA.subsingleton_path v (w i)).elim q (p₂ i)]
       simp [p₂]
     have h1 := hlen (p₁ j) h
     simp [p₁] at h1
   have hw_inj : Function.Injective w := fun i j hij ↦ by
-    have hsup : ∀ {x : V} (q : G.Path v x), w i = x → q.1.support = [v, u i, w i] := by
+    have hsup : ∀ {x : V} (q : G.Path v x), w i = x → q.val.support = [v, u i, w i] := by
       rintro x q rfl
       rw [(hA.subsingleton_path v (w i)).elim q (p₂ i)]
       simp [p₂]
@@ -402,7 +404,7 @@ theorem IsAcyclic.exists_embedding_subdividedClaw_of_not_isCaterpillarForest {G 
   have hno_vw : ∀ i : Fin 3, ¬ G.Adj v (w i) := fun i hadj ↦ by
     let q : G.Path v (w i) :=
       ⟨Walk.cons hadj .nil, by simp [Walk.cons_isPath_iff, (hw_ne i).symm]⟩
-    have hlen := congrArg (fun p : G.Path v (w i) ↦ p.1.length)
+    have hlen := congrArg (fun p : G.Path v (w i) ↦ p.val.length)
       ((hA.subsingleton_path v (w i)).elim q (p₂ i))
     simp [q, p₂] at hlen
   have hno_uu : ∀ i j : Fin 3, i ≠ j → ¬ G.Adj (u i) (u j) := fun i j hij hadj ↦ by
@@ -410,14 +412,14 @@ theorem IsAcyclic.exists_embedding_subdividedClaw_of_not_isCaterpillarForest {G 
       ⟨Walk.cons (hu_adj i) (Walk.cons hadj .nil), by
         simp [Walk.cons_isPath_iff, G.ne_of_adj (hu_adj j), G.ne_of_adj (hu_adj i),
           G.ne_of_adj hadj]⟩
-    have hlen := congrArg (fun p : G.Path v (u j) ↦ p.1.length)
+    have hlen := congrArg (fun p : G.Path v (u j) ↦ p.val.length)
       ((hA.subsingleton_path v (u j)).elim q (p₁ j))
     simp [q, p₁] at hlen
   have hno_uw : ∀ i j : Fin 3, i ≠ j → ¬ G.Adj (u i) (w j) := fun i j hij hadj ↦ by
     let q : G.Path v (w j) :=
       ⟨Walk.cons (hu_adj i) (Walk.cons hadj .nil), by
         simp [Walk.cons_isPath_iff, (hw_ne j).symm, G.ne_of_adj (hu_adj i), G.ne_of_adj hadj]⟩
-    have hsup := congrArg (fun p : G.Path v (w j) ↦ p.1.support)
+    have hsup := congrArg (fun p : G.Path v (w j) ↦ p.val.support)
       ((hA.subsingleton_path v (w j)).elim q (p₂ j))
     exact hij (hu_inj (Option.some.inj (congrArg (fun l : List V ↦ l[1]?) hsup)))
   have hno_ww : ∀ i j : Fin 3, i ≠ j → ¬ G.Adj (w i) (w j) := fun i j hij hadj ↦ by
@@ -425,7 +427,7 @@ theorem IsAcyclic.exists_embedding_subdividedClaw_of_not_isCaterpillarForest {G 
       ⟨Walk.cons (hu_adj i) (Walk.cons (hw_adj i) (Walk.cons hadj .nil)), by
         simp [Walk.cons_isPath_iff, (hw_ne i).symm, (hw_ne j).symm, (hwu_ne j i).symm,
           G.ne_of_adj (hu_adj i), G.ne_of_adj (hw_adj i), G.ne_of_adj hadj]⟩
-    have hlen := congrArg (fun p : G.Path v (w j) ↦ p.1.length)
+    have hlen := congrArg (fun p : G.Path v (w j) ↦ p.val.length)
       ((hA.subsingleton_path v (w j)).elim q (p₂ j))
     simp [q, p₂] at hlen
   -- Step 3: Assemble the induced embedding `subdividedClaw ↪g G`.
@@ -573,7 +575,7 @@ theorem trigraphTww_starGraph {V : Type*} [Finite V] [Nonempty V] (r : V) :
   classical
   let hiso : starGraph r ≃g completeBipartiteGraph Unit {x : V // x ≠ r} :=
     ⟨{ toFun := fun x ↦ if hx : x = r then .inl () else .inr ⟨x, hx⟩
-       invFun | .inl () => r | .inr x => x.1
+       invFun | .inl () => r | .inr x => x.val
        left_inv := fun x ↦ by by_cases hx : x = r <;> simp [hx]
        right_inv | .inl () => by simp | .inr ⟨x, hx⟩ => by simp [hx] },
      fun {x y} ↦ by

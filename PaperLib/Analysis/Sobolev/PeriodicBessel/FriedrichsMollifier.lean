@@ -41,6 +41,12 @@ the `L²` integration-by-parts estimate for transport operators `u ∂_x`:
 * `PeriodicBessel.inner_mulActionCLM_derivCLM_eq`,
   `PeriodicBessel.abs_inner_mulActionCLM_derivCLM_le`,
   `PeriodicBessel.exists_pos_abs_inner_mulActionCLM_derivCLM_le`
+
+## References
+
+* Nilay Duruk Mutlubas, Igor Leite Freire, *Existence and uniqueness of periodic pseudospherical
+  surfaces emanating from Cauchy problems*, arXiv:2309.06291 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -180,7 +186,7 @@ private lemma besselWeight_sub_mul_gaussKernel_le (T t q : ℝ) (n : ℕ) :
       have := mul_div_cancel₀ y (by positivity : (M : ℝ) ≠ 0); nlinarith
     have hexp_y : (1 + y) ^ M ≤ (M : ℝ) ^ M * Real.exp y :=
       (pow_le_pow_left₀ (by positivity) h1y M).trans_eq <| by
-        rw [mul_pow, ← Real.exp_nat_mul, mul_div_cancel₀ _ (by positivity)]
+        rw [mul_pow, ← Real.exp_natCast_mul, mul_div_cancel₀ _ (by positivity)]
     have hwt : besselWeight T (q - t) k ≤ (1 + besselFreq T k ^ 2) ^ M := by
       rw [besselWeight_def]; exact (Real.rpow_le_rpow_of_exponent_le
         (le_add_of_nonneg_right (sq_nonneg _)) hM_ge).trans_eq (Real.rpow_natCast _ M)

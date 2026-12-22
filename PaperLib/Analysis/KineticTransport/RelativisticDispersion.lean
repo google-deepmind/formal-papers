@@ -82,6 +82,12 @@ relativistic and interpolated Vlasov free flow $x - t v_{c,\theta}(p)$:
   `KineticTransport.norm_interpFreeFlowIntegral_gaussian_le`,
   `KineticTransport.interpFreeFlowIntegral_rational_witness`,
   `KineticTransport.interpFreeFlowIntegral_critical_weight_lower_bound`.
+
+## References
+
+* Younghun Hong, Stephen Pankavich, *The non-relativistic limit of scattering states for the
+  Vlasov equation with short-range interaction potentials*, arXiv:2509.08072 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -886,7 +892,7 @@ private lemma japaneseBracket_pow_four_mul_five_exp_le (x p : E3) :
     intro r _
     have h1 : 1 + r / 3 ≤ Real.exp (r / 3) := by linarith [Real.add_one_le_exp (r / 3)]
     have h2 : (1 + r / 3) ^ 3 ≤ Real.exp r :=
-      (pow_le_pow_left₀ (by positivity) h1 3).trans_eq (by rw [← Real.exp_nat_mul]; ring_nf)
+      (pow_le_pow_left₀ (by positivity) h1 3).trans_eq (by rw [← Real.exp_natCast_mul]; ring_nf)
     calc (1 + r) ^ 3 ≤ (3 + r) ^ 3 := by gcongr; linarith
       _ = 27 * (1 + r / 3) ^ 3 := by ring
       _ ≤ 27 * Real.exp r := by gcongr

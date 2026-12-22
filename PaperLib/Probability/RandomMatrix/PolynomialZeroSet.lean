@@ -51,6 +51,11 @@ random variables.
   `ProbabilityTheory.exists_iIndepFun_ae_mvPolynomial_eval_ne_zero_witness`, and
   `MeasureTheory.ae_mvPolynomial_eval_eq_zero_pi_dirac`: non-vacuity and sharpness witnesses for
   Lebesgue volume, uniform product variables, and Dirac measures.
+
+## References
+
+* Lyudmila Grigoryeva, Allen Hart, Juan-Pablo Ortega, *Learning strange attractors with
+  reservoir systems*, arXiv:2108.05024 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

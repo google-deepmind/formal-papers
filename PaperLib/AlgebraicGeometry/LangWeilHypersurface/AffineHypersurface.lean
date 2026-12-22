@@ -126,9 +126,9 @@ theorem affineHypersurfaceCard_le_pow {σ : Type*} [Fintype σ] (f : MvPolynomia
     affineHypersurfaceCard F (rename e f) = affineHypersurfaceCard F f := by
   rw [affineHypersurfaceCard_eq_natCard, affineHypersurfaceCard_eq_natCard]
   exact Nat.card_congr
-    { toFun := fun x ↦ ⟨x.1 ∘ e, by simpa [eval_rename] using x.2⟩
-      invFun := fun y ↦ ⟨y.1 ∘ e.symm, by
-        simpa [eval_rename, show (y.1 ∘ e.symm) ∘ e = y.1 from by ext; simp] using y.2⟩
+    { toFun := fun x ↦ ⟨x.val ∘ e, by simpa [eval_rename] using x.property⟩
+      invFun := fun y ↦ ⟨y.val ∘ e.symm, by
+        simpa [eval_rename, show (y.val ∘ e.symm) ∘ e = y.val from by ext; simp] using y.property⟩
       left_inv := fun _ ↦ Subtype.ext (by ext; simp)
       right_inv := fun _ ↦ Subtype.ext (by ext; simp) }
 
@@ -168,11 +168,11 @@ variable {F : Type*} [CommSemiring F] [Fintype F] {σ : Type*} [Fintype σ]
       (A : Matrix σ σ F) *ᵥ (((A⁻¹ : (Matrix σ σ F)ˣ) : Matrix σ σ F) *ᵥ y) = y := by
     rw [mulVec_mulVec, Units.mul_inv, one_mulVec]
   exact Nat.card_congr
-    { toFun := fun x ↦ ⟨(A : Matrix σ σ F) *ᵥ x.1, by simpa [eval_linearSubst] using x.2⟩
-      invFun := fun y ↦ ⟨((A⁻¹ : (Matrix σ σ F)ˣ) : Matrix σ σ F) *ᵥ y.1, by
-        simpa [eval_linearSubst, hmul₂ y.1] using y.2⟩
-      left_inv := fun x ↦ Subtype.ext (hmul₁ x.1)
-      right_inv := fun y ↦ Subtype.ext (hmul₂ y.1) }
+    { toFun := fun x ↦ ⟨(A : Matrix σ σ F) *ᵥ x.val, by simpa [eval_linearSubst] using x.property⟩
+      invFun := fun y ↦ ⟨((A⁻¹ : (Matrix σ σ F)ˣ) : Matrix σ σ F) *ᵥ y.val, by
+        simpa [eval_linearSubst, hmul₂ y.val] using y.property⟩
+      left_inv := fun x ↦ Subtype.ext (hmul₁ x.val)
+      right_inv := fun y ↦ Subtype.ext (hmul₂ y.val) }
 
 /-- Linear coordinate change by a matrix unit preserves `MvPolynomial.affineHypersurfaceCard`. -/
 theorem affineHypersurfaceCard_linearSubst_of_isUnit [DecidableEq σ] {A : Matrix σ σ F}
@@ -187,7 +187,8 @@ theorem exists_ne_zero_eval_eq_zero_of_two_le_affineHypersurfaceCard {f : MvPoly
   classical
   by_contra! hall
   have hsub : Subsingleton {x : σ → F // eval x f = 0} := ⟨fun a b ↦ Subtype.ext <| by
-    rw [by_contra fun hne ↦ hall a.1 hne a.2, by_contra fun hne ↦ hall b.1 hne b.2]⟩
+    rw [by_contra fun hne ↦ hall a.val hne a.property, by_contra fun hne ↦ hall b.val hne
+        b.property]⟩
   have hle : affineHypersurfaceCard F f ≤ 1 := by
     rw [affineHypersurfaceCard_eq_natCard, Nat.card_eq_fintype_card]
     exact Fintype.card_le_one_iff_subsingleton.mpr hsub
@@ -208,10 +209,10 @@ section MapAndScalarInvariance
       eval y (MvPolynomial.map (e : F →+* K) f) = e (eval (e.symm ∘ y) f) := by
     simpa [eval_map] using (f.hom_eval₂ (RingHom.id F) (e : F →+* K) (e.symm ∘ y)).symm
   exact Nat.card_congr
-    { toFun := fun y ↦ ⟨e.symm ∘ y.1,
-        (map_eq_zero_iff e e.injective).mp (by rw [← heval]; exact y.2)⟩
-      invFun := fun x ↦ ⟨e ∘ x.1, by
-        rw [heval, show e.symm ∘ (e ∘ x.1) = x.1 from by ext; simp, x.2, map_zero]⟩
+    { toFun := fun y ↦ ⟨e.symm ∘ y.val,
+        (map_eq_zero_iff e e.injective).mp (by rw [← heval]; exact y.property)⟩
+      invFun := fun x ↦ ⟨e ∘ x.val, by
+        rw [heval, show e.symm ∘ (e ∘ x.val) = x.val from by ext; simp, x.property, map_zero]⟩
       left_inv := fun _ ↦ Subtype.ext (by ext; simp)
       right_inv := fun _ ↦ Subtype.ext (by ext; simp) }
 
@@ -317,12 +318,12 @@ theorem not_isAbsolutelyIrreducible_X_zero_mul_X_zero_sub_one (K : Type*) [Field
 theorem affineHypersurfaceCard_X_zero_sq_sub_X_one (F : Type*) [CommRing F] [Fintype F] :
     affineHypersurfaceCard F (X 0 ^ 2 - X 1 : MvPolynomial (Fin 2) F) = Fintype.card F := by
   rw [affineHypersurfaceCard_eq_natCard, Nat.card_congr (α := {x : Fin 2 → F // _}) (β := F)
-    { toFun := fun x ↦ x.1 0
+    { toFun := fun x ↦ x.val 0
       invFun := fun t ↦ ⟨![t, t ^ 2], by simp⟩
       left_inv := fun x ↦ Subtype.ext <| by
         ext i; fin_cases i
         · simp
-        · exact (sub_eq_zero.mp (by simpa using x.2 : x.1 0 ^ 2 - x.1 1 = 0))
+        · exact (sub_eq_zero.mp (by simpa using x.property : x.val 0 ^ 2 - x.val 1 = 0))
       right_inv := fun _ ↦ by simp }, Nat.card_eq_fintype_card]
 
 /-- Over any nontrivial commutative ring $R$, $X_0^2 - X_1 \in R[X_0, X_1]$ has total degree $2$. -/
@@ -333,7 +334,7 @@ theorem totalDegree_X_zero_sq_sub_X_one (R : Type*) [CommRing R] [Nontrivial R] 
     exact (totalDegree_add _ _).trans (max_le
       ((totalDegree_pow _ _).trans (by simp [totalDegree_X]))
       (by rw [totalDegree_neg]; simp [totalDegree_X]))
-  · have hne : Finsupp.single (1 : Fin 2) 1 ≠ Finsupp.single 0 2 := fun h ↦ by
+  · have hne : Finsupp.single (0 : Fin 2) 2 ≠ Finsupp.single 1 1 := fun h ↦ by
       simpa using DFunLike.congr_fun h 1
     simp [X_pow_eq_monomial, coeff_monomial, coeff_X, hne]
 
@@ -347,11 +348,11 @@ theorem affineHypersurfaceCard_X_zero_mul_X_zero_sub_one (F : Type*) [CommRing F
     simp [sub_eq_zero]
   rw [affineHypersurfaceCard_eq_natCard,
     Nat.card_congr (α := {x : Fin 2 → F // _}) (β := Bool × F)
-    { toFun := fun x ↦ (if x.1 0 = 0 then false else true, x.1 1)
+    { toFun := fun x ↦ (if x.val 0 = 0 then false else true, x.val 1)
       invFun := fun p ↦ ⟨![if p.1 then 1 else 0, p.2], by rw [hiff]; cases p.1 <;> simp⟩
       left_inv := fun x ↦ Subtype.ext <| by
         ext i; fin_cases i
-        · rcases (hiff x.1).mp x.2 with h0 | h1
+        · rcases (hiff x.val).mp x.property with h0 | h1
           · simp [h0]
           · simp [h1]
         · simp
@@ -372,7 +373,7 @@ theorem totalDegree_X_zero_mul_X_zero_sub_one (R : Type*) [CommRing R] [Nontrivi
     omega
   · rw [show (X 0 * (X 0 - 1) : MvPolynomial (Fin 2) R) = X 0 ^ 2 - X 0 by ring]
     refine le_totalDegree_of_coeff_single_ne_zero (i := 0) ?_
-    have hne : Finsupp.single (0 : Fin 2) 1 ≠ Finsupp.single 0 2 := fun h ↦ by
+    have hne : Finsupp.single (0 : Fin 2) 2 ≠ Finsupp.single 0 1 := fun h ↦ by
       simpa using DFunLike.congr_fun h 0
     simp [X_pow_eq_monomial, coeff_monomial, coeff_X, hne]
 
@@ -486,8 +487,8 @@ noncomputable def valuedPointEquiv (S : Type u) [CommRing S] [Algebra R S] :
       simp [← hcomp, hf0]⟩
   invFun x :=
     let ψ : (MvPolynomial σ R ⧸ Ideal.span {f}) →ₐ[R] S :=
-      Ideal.Quotient.liftₐ (Ideal.span {f}) (MvPolynomial.aeval x.1) fun _ ha ↦ by
-        rcases Ideal.mem_span_singleton.mp ha with ⟨q, rfl⟩; simp [x.2]
+      Ideal.Quotient.liftₐ (Ideal.span {f}) (MvPolynomial.aeval x.val) fun _ ha ↦ by
+        rcases Ideal.mem_span_singleton.mp ha with ⟨q, rfl⟩; simp [x.property]
     .mk (Spec.map (CommRingCat.ofHom ψ.toRingHom)) (by
       change Spec.map (CommRingCat.ofHom ψ.toRingHom) ≫
           Spec.map (CommRingCat.ofHom (algebraMap R (MvPolynomial σ R ⧸ Ideal.span {f}))) =
@@ -510,8 +511,8 @@ noncomputable def valuedPointEquiv (S : Type u) [CommRing S] [Algebra R S] :
     exact congrArg Subtype.val ((Spec.homEquivAlgHom (R := R)).symm_apply_apply ⟨p.hom, p.comp_eq⟩)
   right_inv x := Subtype.ext <| funext fun i ↦ by
     let ψ : (MvPolynomial σ R ⧸ Ideal.span {f}) →ₐ[R] S :=
-      Ideal.Quotient.liftₐ (Ideal.span {f}) (MvPolynomial.aeval x.1) fun _ ha ↦ by
-        rcases Ideal.mem_span_singleton.mp ha with ⟨q, rfl⟩; simp [x.2]
+      Ideal.Quotient.liftₐ (Ideal.span {f}) (MvPolynomial.aeval x.val) fun _ ha ↦ by
+        rcases Ideal.mem_span_singleton.mp ha with ⟨q, rfl⟩; simp [x.property]
     have hφ : Spec.homEquivAlgHom (R := R)
         (⟨Spec.map (CommRingCat.ofHom ψ.toRingHom), by
           rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]; congr 2; exact AlgHom.comp_algebraMap ψ⟩ :
@@ -522,13 +523,13 @@ noncomputable def valuedPointEquiv (S : Type u) [CommRing S] [Algebra R S] :
         Subtype.ext (Spec.homEquivAlgHom_symm_apply_val ψ).symm]
       exact (Spec.homEquivAlgHom (R := R)).apply_symm_apply ψ
     change Spec.homEquivAlgHom (R := R) ⟨Spec.map (CommRingCat.ofHom ψ.toRingHom), _⟩
-      (Ideal.Quotient.mk (Ideal.span {f}) (MvPolynomial.X i)) = x.1 i
-    rw [hφ]; exact MvPolynomial.aeval_X x.1 i
+      (Ideal.Quotient.mk (Ideal.span {f}) (MvPolynomial.X i)) = x.val i
+    rw [hφ]; exact MvPolynomial.aeval_X x.val i
 
 @[simp] theorem valuedPointEquiv_apply (S : Type u) [CommRing S] [Algebra R S]
     (p : (affineHypersurface f ↘ Spec (.of R)).ValuedPoint
       (Spec.map (CommRingCat.ofHom (algebraMap R S)))) (i : σ) :
-    (valuedPointEquiv f S p).1 i =
+    (valuedPointEquiv f S p).val i =
       Spec.homEquivAlgHom (R := R) ⟨p.hom, p.comp_eq⟩
         (Ideal.Quotient.mk (Ideal.span {f}) (MvPolynomial.X i)) := rfl
 
@@ -536,8 +537,8 @@ noncomputable def valuedPointEquiv (S : Type u) [CommRing S] [Algebra R S] :
     (x : {x : σ → S // MvPolynomial.aeval x f = 0}) :
     ((valuedPointEquiv f S).symm x).hom =
       Spec.map (CommRingCat.ofHom
-        (Ideal.Quotient.liftₐ (Ideal.span {f}) (MvPolynomial.aeval x.1) fun _ ha ↦ by
-          rcases Ideal.mem_span_singleton.mp ha with ⟨q, rfl⟩; simp [x.2]).toRingHom) := rfl
+        (Ideal.Quotient.liftₐ (Ideal.span {f}) (MvPolynomial.aeval x.val) fun _ ha ↦ by
+          rcases Ideal.mem_span_singleton.mp ha with ⟨q, rfl⟩; simp [x.property]).toRingHom) := rfl
 
 /-- For any field $L$ over a commutative ring $R$, the $L$-rational points of
 $V(f) \to \mathrm{Spec}(R)$ correspond bijectively to $\{x \in L^\sigma \mid f(x) = 0\}$. -/
@@ -548,7 +549,7 @@ noncomputable def rationalPointEquiv (L : Type u) [Field L] [Algebra R L] :
 
 @[simp] theorem rationalPointEquiv_apply (L : Type u) [Field L] [Algebra R L]
     (p : (affineHypersurface f ↘ Spec (.of R)).RationalPoint L) (i : σ) :
-    (rationalPointEquiv f L p).1 i =
+    (rationalPointEquiv f L p).val i =
       Spec.homEquivAlgHom (R := R) ⟨p.hom, p.comp_eq⟩
         (Ideal.Quotient.mk (Ideal.span {f}) (MvPolynomial.X i)) := rfl
 
@@ -556,8 +557,8 @@ noncomputable def rationalPointEquiv (L : Type u) [Field L] [Algebra R L] :
     (x : {x : σ → L // MvPolynomial.aeval x f = 0}) :
     ((rationalPointEquiv f L).symm x).hom =
       Spec.map (CommRingCat.ofHom
-        (Ideal.Quotient.liftₐ (Ideal.span {f}) (MvPolynomial.aeval x.1) fun _ ha ↦ by
-          rcases Ideal.mem_span_singleton.mp ha with ⟨q, rfl⟩; simp [x.2]).toRingHom) := rfl
+        (Ideal.Quotient.liftₐ (Ideal.span {f}) (MvPolynomial.aeval x.val) fun _ ha ↦ by
+          rcases Ideal.mem_span_singleton.mp ha with ⟨q, rfl⟩; simp [x.property]).toRingHom) := rfl
 
 end BaseRing
 
@@ -608,7 +609,7 @@ theorem nontrivial_X_zero_sq_sub_X_one (K : Type) [Field K] :
   let p₀ := (rationalPointEquiv f K).symm ⟨![(0 : K), 0], by simp [f]⟩
   let p₁ := (rationalPointEquiv f K).symm ⟨![(1 : K), 1], by simp [f]⟩
   have hne : p₀ ≠ p₁ := fun heq ↦ by
-    have hval := congrArg (fun p ↦ (rationalPointEquiv f K p).1 0) heq
+    have hval := congrArg (fun p ↦ (rationalPointEquiv f K p).val 0) heq
     dsimp only [p₀, p₁] at hval
     rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply] at hval
     simp at hval
@@ -788,11 +789,11 @@ theorem eq_C_add_sum_C_mul_X_of_totalDegree_le_one {R σ : Type*} [CommSemiring 
     f = C (f.coeff 0) + ∑ i : σ, C (f.coeff (Finsupp.single i 1)) * X i := by
   classical
   ext m
-  simp only [AddMonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply, coeff_C, coeff_sum]
+  simp only [AddMonoidAlgebra.coeff_add, FunLike.coe_add, Pi.add_apply, coeff_C, coeff_sum]
   have hterm (i : σ) :
       (C (f.coeff (Finsupp.single i 1)) * X i).coeff m =
         if Finsupp.single i 1 = m then f.coeff (Finsupp.single i 1) else 0 := by
-    rw [X, C_mul_monomial, mul_one, coeff_monomial]
+    rw [X, C_mul_monomial, mul_one, coeff_monomial]; exact if_congr eq_comm rfl rfl
   simp_rw [hterm]
   by_cases hm0 : m = 0
   · subst hm0; simp
@@ -814,7 +815,7 @@ theorem eq_C_add_sum_C_mul_X_of_totalDegree_le_one {R σ : Type*} [CommSemiring 
             (fun _ _ _ ↦ Nat.zero_le _)
           rw [Finset.sum_pair (Ne.symm hj)] at hle
           change m i₀ + m j ≤ m.sum (fun _ e ↦ e) at hle; omega
-      rw [ite_eq_right (Ne.symm hm0), zero_add, Finset.sum_eq_single i₀]
+      rw [ite_eq_right hm0, zero_add, Finset.sum_eq_single i₀]
       · simp [hm_eq]
       · intro j _ hji
         exact ite_eq_right fun heq ↦
@@ -822,7 +823,7 @@ theorem eq_C_add_sum_C_mul_X_of_totalDegree_le_one {R σ : Type*} [CommSemiring 
       · simp
     · have hlt : f.totalDegree < ∑ i ∈ m.support, m i := by
         change f.totalDegree < m.sum (fun _ e ↦ e); omega
-      rw [coeff_eq_zero_of_totalDegree_lt hlt, ite_eq_right (Ne.symm hm0), zero_add]
+      rw [coeff_eq_zero_of_totalDegree_lt hlt, ite_eq_right hm0, zero_add]
       symm
       refine Finset.sum_eq_zero fun i _ ↦ ite_eq_right fun heq ↦ ?_
       have h1 : m.sum (fun _ e ↦ e) = 1 := by rw [← heq, Finsupp.sum_single_index rfl]
@@ -849,12 +850,12 @@ theorem exists_coeff_single_one_ne_zero_of_totalDegree_eq_one {R σ : Type*} [Co
 
 private lemma sum_eq_add_sum_subtype_ne {M σ : Type*} [AddCommMonoid M] [Fintype σ]
     [DecidableEq σ] (i₀ : σ) (g : σ → M) :
-    ∑ i : σ, g i = g i₀ + ∑ j : {i : σ // i ≠ i₀}, g j.1 := by
+    ∑ i : σ, g i = g i₀ + ∑ j : {i : σ // i ≠ i₀}, g j.val := by
   rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i₀)]
   congr 1
   exact Finset.sum_bij (fun i hi ↦ ⟨i, (Finset.mem_erase.mp hi).1⟩)
     (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-    (fun j _ ↦ ⟨j.1, Finset.mem_erase.mpr ⟨j.2, Finset.mem_univ _⟩, rfl⟩) (fun _ _ ↦ rfl)
+    (fun j _ ↦ ⟨j.val, Finset.mem_erase.mpr ⟨j.property, Finset.mem_univ _⟩, rfl⟩) (fun _ _ ↦ rfl)
 
 section HyperplaneBijection
 variable {F σ : Type*} [CommRing F] [Fintype σ] [DecidableEq σ]
@@ -864,12 +865,12 @@ is a unit $u \in F^\times$. -/
 noncomputable def affineHyperplaneSolveCoord (f : MvPolynomial σ F) (i₀ : σ) (u : Fˣ)
     (y : {i : σ // i ≠ i₀} → F) : F :=
   -((u⁻¹ : Fˣ) : F) *
-    (f.coeff 0 + ∑ j : {i : σ // i ≠ i₀}, f.coeff (Finsupp.single j.1 1) * y j)
+    (f.coeff 0 + ∑ j : {i : σ // i ≠ i₀}, f.coeff (Finsupp.single j.val 1) * y j)
 
 @[simp, grind =] theorem units_mul_affineHyperplaneSolveCoord (f : MvPolynomial σ F) (i₀ : σ)
     (u : Fˣ) (y : {i : σ // i ≠ i₀} → F) :
     (u : F) * affineHyperplaneSolveCoord f i₀ u y =
-      -(f.coeff 0 + ∑ j : {i : σ // i ≠ i₀}, f.coeff (Finsupp.single j.1 1) * y j) := by
+      -(f.coeff 0 + ∑ j : {i : σ // i ≠ i₀}, f.coeff (Finsupp.single j.val 1) * y j) := by
   rw [affineHyperplaneSolveCoord, neg_mul, mul_neg, ← mul_assoc, Units.mul_inv, one_mul]
 
 /-- Canonical extension map $(\{i \in \sigma \mid i \ne i_0\} \to F) \to (\sigma \to F)$ to the
@@ -889,8 +890,8 @@ noncomputable def affineHyperplaneExtend (f : MvPolynomial σ F) (i₀ : σ) (u 
 
 @[simp, grind =] theorem affineHyperplaneExtend_coe (f : MvPolynomial σ F) (i₀ : σ) (u : Fˣ)
     (y : {i : σ // i ≠ i₀} → F) (j : {i : σ // i ≠ i₀}) :
-    affineHyperplaneExtend f i₀ u y j.1 = y j :=
-  affineHyperplaneExtend_of_ne f i₀ u y j.2
+    affineHyperplaneExtend f i₀ u y j.val = y j :=
+  affineHyperplaneExtend_of_ne f i₀ u y j.property
 
 /-- Evaluating an affine-linear polynomial $f$ ($\deg(f) \le 1$, $f_{e_{i_0}} = u \in F^\times$) at
 `MvPolynomial.affineHyperplaneExtend` gives $0$. -/
@@ -908,16 +909,17 @@ coefficient. -/
 noncomputable def affineHyperplaneZeroEquiv {f : MvPolynomial σ F} (hf : f.totalDegree ≤ 1)
     (i₀ : σ) (u : Fˣ) (hu : f.coeff (Finsupp.single i₀ 1) = u) :
     {x : σ → F // eval x f = 0} ≃ ({i : σ // i ≠ i₀} → F) where
-  toFun x j := x.1 j.1
+  toFun x j := x.val j.val
   invFun y := ⟨affineHyperplaneExtend f i₀ u y, eval_affineHyperplaneExtend_eq_zero hf i₀ u hu y⟩
   left_inv x := by
     ext i
     by_cases hi : i = i₀
     · subst hi; simp only [affineHyperplaneExtend_self, affineHyperplaneSolveCoord]
-      have hx := x.2
+      have hx := x.property
       rw [eval_eq_of_totalDegree_le_one hf, sum_eq_add_sum_subtype_ne i, hu] at hx
-      have hux : (u : F) * x.1 i =
-          -(f.coeff 0 + ∑ j : {k : σ // k ≠ i}, f.coeff (Finsupp.single j.1 1) * x.1 j.1) := by
+      have hux : (u : F) * x.val i =
+          -(f.coeff 0 + ∑ j : {k : σ // k ≠ i}, f.coeff
+              (Finsupp.single j.val 1) * x.val j.val) := by
         linear_combination hx
       rw [neg_mul, ← mul_neg, ← hux, ← mul_assoc, Units.inv_mul, one_mul]
     · simp [hi]
@@ -926,12 +928,12 @@ noncomputable def affineHyperplaneZeroEquiv {f : MvPolynomial σ F} (hf : f.tota
 @[simp, grind =] theorem affineHyperplaneZeroEquiv_apply {f : MvPolynomial σ F}
     (hf : f.totalDegree ≤ 1) (i₀ : σ) (u : Fˣ) (hu : f.coeff (Finsupp.single i₀ 1) = u)
     (x : {x : σ → F // eval x f = 0}) (j : {i : σ // i ≠ i₀}) :
-    affineHyperplaneZeroEquiv hf i₀ u hu x j = x.1 j.1 := rfl
+    affineHyperplaneZeroEquiv hf i₀ u hu x j = x.val j.val := rfl
 
 @[simp, grind =] theorem affineHyperplaneZeroEquiv_symm_apply {f : MvPolynomial σ F}
     (hf : f.totalDegree ≤ 1) (i₀ : σ) (u : Fˣ) (hu : f.coeff (Finsupp.single i₀ 1) = u)
     (y : {i : σ // i ≠ i₀} → F) (i : σ) :
-    ((affineHyperplaneZeroEquiv hf i₀ u hu).symm y).1 i = affineHyperplaneExtend f i₀ u y i := rfl
+    ((affineHyperplaneZeroEquiv hf i₀ u hu).symm y).val i = affineHyperplaneExtend f i₀ u y i := rfl
 
 end HyperplaneBijection
 

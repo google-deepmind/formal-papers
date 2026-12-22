@@ -2,9 +2,11 @@ module
 
 public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.Analysis.Polynomial.Norm
+public import TauCeti.Analysis.Polynomial.SupNorm.Basic
 
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 /-!
@@ -18,7 +20,7 @@ satisfying power-law sublevel estimates.
 ## Main declarations
 
 * `Polynomial.supNorm_def`, `Polynomial.supNorm_one`, `Polynomial.supNorm_neg`,
-  `Polynomial.supNorm_le_iff`, `Polynomial.supNorm_add_le`, `Polynomial.supNorm_sub_le`,
+  `Polynomial.supNorm_add_le`, `Polynomial.supNorm_sub_le`,
   `Polynomial.supNorm_C_mul`, `Polynomial.supNorm_pos_iff`,
   `Polynomial.norm_eval_fourier_le_card_mul_supNorm`: `Finset.sup` characterization, triangle and
   scalar-homogeneity laws, positivity characterization, and sparse Fourier evaluation bound for
@@ -31,6 +33,11 @@ satisfying power-law sublevel estimates.
   `MeasureTheory.integral_abs_log_pow_le_of_sublevel`,
   `MeasureTheory.exists_delta_setIntegral_abs_log_pow_lt`: zero-locus nullity, uniform
   $L^p$-integrability and moment bound, and uniform small-sublevel tail decay for $|\log f|^p$.
+
+## References
+
+* Wayne Aitken, Kimberly Ayers, Hanson Smith, *General Boyd-Lawton Theorems with Multivariable
+  Limits*, arXiv:2508.05910 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -64,12 +71,6 @@ theorem supNorm_one [NormOneClass R] : (1 : Polynomial R).supNorm = 1 := by
 /-- Negating a polynomial preserves `Polynomial.supNorm`. -/
 theorem supNorm_neg (P : Polynomial R) : (-P).supNorm = P.supNorm := by
   simp [supNorm_def]
-
-/-- Upper-bound characterization of `Polynomial.supNorm`. -/
-theorem supNorm_le_iff {P : Polynomial R} {M : ℝ} :
-    P.supNorm ≤ M ↔ ∀ n, ‖P.coeff n‖ ≤ M :=
-  ⟨fun h n ↦ (P.le_supNorm n).trans h,
-    fun h ↦ let ⟨n, hn⟩ := P.exists_eq_supNorm; hn ▸ h n⟩
 
 /-- Triangle inequality for `Polynomial.supNorm`. -/
 theorem supNorm_add_le (P Q : Polynomial R) : (P + Q).supNorm ≤ P.supNorm + Q.supNorm :=
@@ -123,10 +124,10 @@ theorem norm_eval_le_card_mul_supNorm_of_norm_le_one (P : Polynomial R) {z : R} 
 end SparseEval
 
 /-- Sparse evaluation bound on `UnitAddCircle`:
-`‖P.eval (fourier 1 θ)‖ ≤ P.support.card * P.supNorm`. -/
+`‖P.eval (AddCircle.fourier 1 θ)‖ ≤ P.support.card * P.supNorm`. -/
 theorem norm_eval_fourier_le_card_mul_supNorm (P : Polynomial ℂ) (θ : UnitAddCircle) :
-    ‖P.eval (fourier 1 θ)‖ ≤ P.support.card * P.supNorm :=
-  norm_eval_le_card_mul_supNorm_of_norm_le_one P (by rw [fourier_apply, Circle.norm_coe])
+    ‖P.eval (AddCircle.fourier 1 θ)‖ ≤ P.support.card * P.supNorm :=
+  norm_eval_le_card_mul_supNorm_of_norm_le_one P (by rw [AddCircle.fourier_apply, Circle.norm_coe])
 
 /-! ### Lawton exponent and Lawton constant -/
 
@@ -205,38 +206,24 @@ theorem lawtonConst_mono : Monotone lawtonConst :=
 
 /-! ### Lawton's sparse univariate sublevel measure bound -/
 
-private lemma fourier_one_pow (n : ℕ) (h : UnitAddCircle) :
-    fourier 1 h ^ n = fourier (n : ℤ) h := by
-  induction n with
-  | zero => simp
-  | succ k ih => rw [pow_succ, ih, ← fourier_add, Nat.cast_add, Nat.cast_one]
-
-private lemma fourier_add_arg (n : ℤ) (θ h : UnitAddCircle) :
-    fourier n (θ + h) = fourier n θ * fourier n h := by
-  obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective θ
-  obtain ⟨y, rfl⟩ := QuotientAddGroup.mk_surjective h
-  change fourier n ((x + y : ℝ) : UnitAddCircle) = _
-  rw [fourier_coe_apply, fourier_coe_apply, fourier_coe_apply, ← Complex.exp_add]
-  congr 1; push_cast; ring
-
 private lemma fourier_zsmul_eq (d : ℤ) (h : UnitAddCircle) :
-    fourier d h = fourier 1 (d • h) := by
+    AddCircle.fourier d h = AddCircle.fourier 1 (d • h) := by
   obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective h
-  change fourier d (x : UnitAddCircle) = fourier 1 ((d • x : ℝ) : UnitAddCircle)
-  rw [fourier_coe_apply, fourier_coe_apply, zsmul_eq_mul]
+  change AddCircle.fourier d (x : UnitAddCircle) = AddCircle.fourier 1 ((d • x : ℝ) : UnitAddCircle)
+  rw [AddCircle.fourier_coe_apply, AddCircle.fourier_coe_apply, zsmul_eq_mul]
   congr 1; push_cast; ring
 
 private lemma four_mul_norm_le_norm_fourier_sub_one (ψ : UnitAddCircle) :
-    4 * ‖ψ‖ ≤ ‖fourier 1 ψ - 1‖ := by
+    4 * ‖ψ‖ ≤ ‖AddCircle.fourier 1 ψ - 1‖ := by
   let t : ℝ := (AddCircle.equivIoc (1 : ℝ) (-(1 / 2)) ψ : ℝ)
-  have ht_mem := (AddCircle.equivIoc (1 : ℝ) (-(1 / 2)) ψ).2
+  have ht_mem := (AddCircle.equivIoc (1 : ℝ) (-(1 / 2)) ψ).property
   have ht_coe : (t : UnitAddCircle) = ψ :=
     (AddCircle.equivIoc (1 : ℝ) (-(1 / 2))).symm_apply_apply ψ
   have ht_abs : |t| ≤ 1 / 2 := abs_le.mpr ⟨by linarith [ht_mem.1], by linarith [ht_mem.2]⟩
   have hnorm : ‖ψ‖ = |t| := by
     rw [← ht_coe, (AddCircle.norm_coe_eq_abs_iff (1 : ℝ) one_ne_zero).mpr (by simpa using ht_abs)]
-  have hexp : fourier 1 ψ = Complex.exp (Complex.I * ((2 * π * t : ℝ) : ℂ)) := by
-    rw [← ht_coe, fourier_coe_apply]; congr 1; push_cast; ring
+  have hexp : AddCircle.fourier 1 ψ = Complex.exp (Complex.I * ((2 * π * t : ℝ) : ℂ)) := by
+    rw [← ht_coe, AddCircle.fourier_coe_apply]; congr 1; push_cast; ring
   rw [hnorm, hexp, Complex.norm_exp_I_mul_ofReal_sub_one,
     show 2 * π * t / 2 = π * t by ring, Real.norm_eq_abs, abs_mul,
     abs_of_pos (two_pos : (0 : ℝ) < 2)]
@@ -277,16 +264,17 @@ private lemma coeff_comp_C_mul_X (Q : Polynomial ℂ) (c : ℂ) (n : ℕ) :
     · simp [Ne.symm hkn]
 
 private def lawtonDiffPoly (Q : Polynomial ℂ) (m₁ : ℕ) (h : UnitAddCircle) : Polynomial ℂ :=
-  C (fourier (-(m₁ : ℤ)) h) * Q.comp (C (fourier 1 h) * X) - Q
+  C (AddCircle.fourier (-(m₁ : ℤ)) h) * Q.comp (C (AddCircle.fourier 1 h) * X) - Q
 
 private lemma coeff_lawtonDiffPoly (Q : Polynomial ℂ) (m₁ : ℕ) (h : UnitAddCircle) (n : ℕ) :
-    (lawtonDiffPoly Q m₁ h).coeff n = Q.coeff n * (fourier ((n : ℤ) - (m₁ : ℤ)) h - 1) := by
-  rw [lawtonDiffPoly, coeff_sub, coeff_C_mul, coeff_comp_C_mul_X, fourier_one_pow]
+    (lawtonDiffPoly Q m₁ h).coeff n =
+      Q.coeff n * (AddCircle.fourier ((n : ℤ) - (m₁ : ℤ)) h - 1) := by
+  rw [lawtonDiffPoly, coeff_sub, coeff_C_mul, coeff_comp_C_mul_X, TauCeti.fourier_one_pow_apply]
   calc
-    fourier (-(m₁ : ℤ)) h * (Q.coeff n * fourier (n : ℤ) h) - Q.coeff n
-      = Q.coeff n * (fourier (-(m₁ : ℤ)) h * fourier (n : ℤ) h - 1) := by ring
-    _ = Q.coeff n * (fourier ((n : ℤ) - (m₁ : ℤ)) h - 1) := by
-      rw [← fourier_add, show -(m₁ : ℤ) + (n : ℤ) = (n : ℤ) - (m₁ : ℤ) by ring]
+    AddCircle.fourier (-(m₁ : ℤ)) h * (Q.coeff n * AddCircle.fourier (n : ℤ) h) - Q.coeff n
+      = Q.coeff n * (AddCircle.fourier (-(m₁ : ℤ)) h * AddCircle.fourier (n : ℤ) h - 1) := by ring
+    _ = Q.coeff n * (AddCircle.fourier ((n : ℤ) - (m₁ : ℤ)) h - 1) := by
+      rw [← AddCircle.fourier_add, show -(m₁ : ℤ) + (n : ℤ) = (n : ℤ) - (m₁ : ℤ) by ring]
 
 private lemma card_support_lawtonDiffPoly_le {Q : Polynomial ℂ} {m₁ : ℕ} (hm₁ : m₁ ∈ Q.support)
     (h : UnitAddCircle) :
@@ -308,12 +296,12 @@ private lemma four_mul_le_supNorm_lawtonDiffPoly (Q : Polynomial ℂ) (m₁ m₂
 
 private lemma norm_eval_fourier_lawtonDiffPoly_le (Q : Polynomial ℂ) (m₁ : ℕ)
     (θ h : UnitAddCircle) :
-    ‖(lawtonDiffPoly Q m₁ h).eval (fourier 1 θ)‖ ≤
-      ‖Q.eval (fourier 1 (θ + h))‖ + ‖Q.eval (fourier 1 θ)‖ := by
+    ‖(lawtonDiffPoly Q m₁ h).eval (AddCircle.fourier 1 θ)‖ ≤
+      ‖Q.eval (AddCircle.fourier 1 (θ + h))‖ + ‖Q.eval (AddCircle.fourier 1 θ)‖ := by
   rw [lawtonDiffPoly, eval_sub, eval_mul, eval_C, eval_comp, eval_mul, eval_C, eval_X,
-    fourier_add_arg 1 θ h, mul_comm (fourier 1 θ) (fourier 1 h)]
+    TauCeti.fourier_apply_add 1 θ h, mul_comm (AddCircle.fourier 1 θ) (AddCircle.fourier 1 h)]
   refine (norm_sub_le _ _).trans ?_
-  rw [norm_mul, fourier_apply, Circle.norm_coe, one_mul]
+  rw [norm_mul, AddCircle.fourier_apply, Circle.norm_coe, one_mul]
 
 private lemma integrable_and_integral_pair_shift {E : Set UnitAddCircle} (hE : MeasurableSet E) :
     Integrable (fun h : UnitAddCircle ↦ volume.real {θ : UnitAddCircle | θ ∈ E ∧ θ + h ∈ E})
@@ -351,7 +339,7 @@ private lemma integrable_and_integral_pair_shift {E : Set UnitAddCircle} (hE : M
 
 private lemma volume_real_eval_fourier_le_one {Q : Polynomial ℂ} (hcard : Q.support.card ≤ 1)
     (hsup : 0 < Q.supNorm) {y : ℝ} (hy : 0 < y) :
-    volume.real {θ : UnitAddCircle | ‖Q.eval (fourier 1 θ)‖ ≤ y} ≤
+    volume.real {θ : UnitAddCircle | ‖Q.eval (AddCircle.fourier 1 θ)‖ ≤ y} ≤
       lawtonConst 1 * (y / Q.supNorm) ^ lawtonExp 1 := by
   obtain ⟨m, hm⟩ := Finset.card_eq_one.mp (le_antisymm hcard (Nat.one_le_iff_ne_zero.mpr
     (Finset.card_ne_zero.mpr (support_nonempty.mpr (supNorm_pos_iff.mp hsup)))))
@@ -359,10 +347,11 @@ private lemma volume_real_eval_fourier_le_one {Q : Polynomial ℂ} (hcard : Q.su
     ext k; by_cases hkm : k = m
     · subst hkm; simp
     · rw [notMem_support_iff.mp (by simp [hm, hkm]), coeff_monomial, Finsupp.single_apply,
-        ite_eq_right (Ne.symm hkm)]
-  have hnorm_eq (θ : UnitAddCircle) : ‖Q.eval (fourier 1 θ)‖ = Q.supNorm := by
+        ite_eq_right hkm]
+  have hnorm_eq (θ : UnitAddCircle) : ‖Q.eval (AddCircle.fourier 1 θ)‖ = Q.supNorm := by
     conv_lhs => rw [hQ_eq]
-    rw [eval_monomial, norm_mul, norm_pow, fourier_apply, Circle.norm_coe, one_pow, mul_one]
+    rw [eval_monomial, norm_mul, norm_pow, AddCircle.fourier_apply, Circle.norm_coe, one_pow,
+      mul_one]
     conv_rhs => rw [hQ_eq, supNorm_monomial]
   rw [lawtonConst_one, lawtonExp_one, Real.rpow_one, one_mul]; simp_rw [hnorm_eq]
   rcases lt_or_ge y Q.supNorm with hlt | hge
@@ -378,14 +367,15 @@ probability measure on `UnitAddCircle` of `{θ | ‖Q(e^{2πiθ})‖ ≤ y}` is 
 `lawtonConst K * (y / Q.supNorm) ^ lawtonExp K`. -/
 theorem volume_real_eval_fourier_le {K : ℕ} (hK : 1 ≤ K) {Q : Polynomial ℂ}
     (hcard : Q.support.card ≤ K) (hsup : 0 < Q.supNorm) {y : ℝ} (hy : 0 < y) :
-    MeasureTheory.volume.real {θ : UnitAddCircle | ‖Q.eval (fourier 1 θ)‖ ≤ y} ≤
+    MeasureTheory.volume.real {θ : UnitAddCircle | ‖Q.eval (AddCircle.fourier 1 θ)‖ ≤ y} ≤
       lawtonConst K * (y / Q.supNorm) ^ lawtonExp K := by
   induction K, hK using Nat.le_induction generalizing Q y with
   | base => exact volume_real_eval_fourier_le_one hcard hsup hy
   | succ K hK ih =>
-    let E : Set UnitAddCircle := {θ : UnitAddCircle | ‖Q.eval (fourier 1 θ)‖ ≤ y}
+    let E : Set UnitAddCircle := {θ : UnitAddCircle | ‖Q.eval (AddCircle.fourier 1 θ)‖ ≤ y}
     have hE_meas : MeasurableSet E :=
-      (isClosed_le (Q.continuous.comp (fourier 1).continuous).norm continuous_const).measurableSet
+      (isClosed_le (Q.continuous.comp (AddCircle.fourier 1).continuous).norm
+        continuous_const).measurableSet
     set m : ℝ := volume.real E
     by_cases hcardK : Q.support.card ≤ K
     · rcases le_or_gt Q.supNorm y with hge | hlt
@@ -438,7 +428,8 @@ theorem volume_real_eval_fourier_le {K : ℕ} (hK : 1 ≤ K) {Q : Polynomial ℂ
             have hR_card : (lawtonDiffPoly Q m₁ h).support.card ≤ K := by
               have hc := card_support_lawtonDiffPoly_le hm₁_mem h; omega
             have hsub_R : {θ : UnitAddCircle | θ ∈ E ∧ θ + h ∈ E} ⊆
-                {θ : UnitAddCircle | ‖(lawtonDiffPoly Q m₁ h).eval (fourier 1 θ)‖ ≤ 2 * y} :=
+                {θ : UnitAddCircle |
+                  ‖(lawtonDiffPoly Q m₁ h).eval (AddCircle.fourier 1 θ)‖ ≤ 2 * y} :=
               fun θ ⟨hθ1, hθ2⟩ ↦ by
                 dsimp only [E, Set.mem_ofPred_eq] at hθ1 hθ2
                 exact (norm_eval_fourier_lawtonDiffPoly_le Q m₁ θ h).trans (by linarith)
@@ -562,7 +553,7 @@ private lemma shell_term_le_geometric {α : ℝ} (hα : 0 < α) (p : ℕ) {k : �
     (mul_le_mul_of_nonneg_left h2 (by positivity)).trans_eq (by
       rw [div_pow, show (4 : ℝ) = 2 * 2 by norm_num, mul_pow]; field_simp [hα.ne'])
   refine (mul_le_mul_of_nonneg_right (hpow_le.trans hk_pow) (Real.exp_pos _).le).trans_eq ?_
-  rw [mul_assoc, ← Real.exp_add, ← Real.exp_nat_mul]; congr 2; ring
+  rw [mul_assoc, ← Real.exp_add, ← exp_natCast_mul]; congr 2; ring
 
 private lemma integrableOn_and_setIntegral_le_exp_neg {Ω : Type*} [MeasurableSpace Ω]
     (μ : Measure Ω) [IsFiniteMeasure μ] {f : Ω → ℝ} {C α : ℝ} (hf_meas : Measurable f)
@@ -646,7 +637,7 @@ private lemma integrableOn_and_setIntegral_le_exp_neg {Ω : Type*} [MeasurableSp
           dsimp only [K₀]; rw [pow_succ]; ring
       _ = 2 * 4 ^ p * (p.factorial : ℝ) * C / α ^ (p + 1) *
             Real.exp (-α * ((N : ℝ) - 1) / 2) := by
-          congr 1; dsimp only [r]; rw [← Real.exp_nat_mul, ← Real.exp_add]; congr 1; ring
+          congr 1; dsimp only [r]; rw [← exp_natCast_mul, ← Real.exp_add]; congr 1; ring
   have hSN_lint : ∫⁻ ω in SN, ‖g ω‖ₑ ∂μ ≤
       ENNReal.ofReal
         (2 * 4 ^ p * (p.factorial : ℝ) * C / α ^ (p + 1) *

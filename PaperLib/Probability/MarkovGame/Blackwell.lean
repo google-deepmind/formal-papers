@@ -63,6 +63,11 @@ zero-sum Markov games with perfect information:
   `ProbabilityTheory.hasBlackwellBestResponseTermination_of_conjecture`,
   `ProbabilityTheory.hasBlackwellBestResponseTermination_of_subsingleton_right`,
   `ProbabilityTheory.hasBlackwellBestResponseTermination_of_subsingleton_left`.
+
+## References
+
+* K. G. Bakshi, S. Sinha, *On Zero-Sum Two Person Perfect Information Stochastic Games*,
+  arXiv:2302.07151 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

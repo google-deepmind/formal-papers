@@ -4,6 +4,7 @@ public import PaperLib.Probability.StochasticProcess.KolmogorovContinuity.Browni
 
 import PaperLib.Probability.FunctionalLimit.Donsker
 import Mathlib.Probability.Independence.CharacteristicFunction
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.Independence.InfinitePi
 
 /-!
@@ -143,7 +144,7 @@ theorem IsStandardBrownianVec.coord_isBrownianReal (hW : IsStandardBrownianVec W
   toIsPreBrownianReal := hW.coord_preBrownian i
   cont := .of_forall fun ω ↦ by
     have hc : Continuous (fun t : ℝ≥0 ↦ W (t : ℝ) ω) :=
-      (hW.continuous_path ω).comp continuous_subtype_val
+      (hW.continuous_path ω).comp NNReal.continuous_coe
     exact (PiLp.continuous_apply 2 (fun _ : Fin d ↦ ℝ) i).comp hc
 
 /-- For `0 ≤ s ≤ t`, each coordinate increment `W t ω i - W s ω i` has law
@@ -153,9 +154,9 @@ theorem IsStandardBrownianVec.hasLaw_coord_sub (hW : IsStandardBrownianVec W P)
     HasLaw (fun ω ↦ W t ω i - W s ω i) (gaussianReal 0 ⟨t - s, sub_nonneg.mpr hst⟩) P := by
   let s' : ℝ≥0 := ⟨s, hs⟩
   let t' : ℝ≥0 := ⟨t, hs.trans hst⟩
-  have hlaw : HasLaw (fun ω ↦ W t ω i - W s ω i) (gaussianReal 0 (nndist t'.1 s'.1)) P :=
+  have hlaw : HasLaw (fun ω ↦ W t ω i - W s ω i) (gaussianReal 0 (nnDist t'.val s'.val)) P :=
     (hW.coord_preBrownian i).hasLaw_sub t' s'
-  have hdist : nndist t'.1 s'.1 = ⟨t - s, sub_nonneg.mpr hst⟩ := by
+  have hdist : nnDist t'.val s'.val = ⟨t - s, sub_nonneg.mpr hst⟩ := by
     ext
     change |t - s| = t - s
     exact abs_of_nonneg (sub_nonneg.mpr hst)
@@ -465,22 +466,6 @@ private lemma eLpNorm_eq_rpow_integral_of_integrable {α E : Type*} [MeasurableS
   rw [hcongr, ← hlint, ← ENNReal.toReal_rpow,
     ENNReal.toReal_ofReal (integral_nonneg fun _ ↦ Real.rpow_nonneg (norm_nonneg _) _)]
 
-private lemma memLp_of_integrable_norm_rpow {α E : Type*} [MeasurableSpace α]
-    {μ : Measure α} [NormedAddCommGroup E] {f : α → E} {q : ℝ} (hq : 0 < q)
-    (hf : AEStronglyMeasurable f μ) (hint : Integrable (fun ω ↦ ‖f ω‖ ^ q) μ) :
-    MemLp f (ENNReal.ofReal q) μ := by
-  rw [memLp_iff,
-    eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hq).ne' ENNReal.ofReal_ne_top hf,
-    ENNReal.toReal_ofReal hq.le]
-  refine ENNReal.rpow_lt_top_of_nonneg (by positivity) ?_
-  have hlint := ofReal_integral_eq_lintegral_ofReal hint
-    (.of_forall fun ω ↦ Real.rpow_nonneg (norm_nonneg _) _)
-  have hcongr : ∫⁻ ω, ‖f ω‖ₑ ^ q ∂μ = ∫⁻ ω, ENNReal.ofReal (‖f ω‖ ^ q) ∂μ :=
-    lintegral_congr fun ω ↦ by
-      rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hq.le]
-  rw [hcongr, ← hlint]
-  exact ENNReal.ofReal_ne_top
-
 private lemma eLpNorm_id_gaussianReal_eq {p : ℝ} (hp : 0 < p) :
     (eLpNorm (fun z : ℝ ↦ z) (ENNReal.ofReal p) (gaussianReal 0 1)).toReal =
       (stdGaussianAbsMoment p) ^ (1 / p) := by
@@ -493,7 +478,7 @@ private lemma rpow_stdGaussianAbsMoment_mono {p q : ℝ} (hp : 0 < p) (hpq : p �
   have hq : 0 < q := hp.trans_le hpq
   rw [← eLpNorm_id_gaussianReal_eq hp, ← eLpNorm_id_gaussianReal_eq hq]
   have hmem : MemLp (fun z : ℝ ↦ z) (ENNReal.ofReal q) (gaussianReal 0 1) :=
-    memLp_of_integrable_norm_rpow hq measurable_id'.aestronglyMeasurable
+    (TauCeti.memLp_ofReal_iff_integrable_norm_rpow hq measurable_id'.aestronglyMeasurable).mpr
       (by simpa only [Real.norm_eq_abs] using integrable_abs_rpow_gaussianReal 1 hq.le)
   exact ENNReal.toReal_mono hmem.eLpNorm_lt_top.ne
     (eLpNorm_le_eLpNorm_of_exponent_le (ENNReal.ofReal_le_ofReal hpq))
@@ -744,7 +729,7 @@ theorem IsStandardBrownianVec.memLp_toEuclideanLin_sub
   have hmeas : Measurable (fun ω ↦ Matrix.toEuclideanLin B (W t ω - W s ω)) :=
     (Matrix.toEuclideanLin B).continuous_of_finiteDimensional.measurable.comp
       ((hW.measurable_eval t).sub (hW.measurable_eval s))
-  exact memLp_of_integrable_norm_rpow hq hmeas.aestronglyMeasurable
+  exact (TauCeti.memLp_ofReal_iff_integrable_norm_rpow hq hmeas.aestronglyMeasurable).mpr
     (integrable_norm_toEuclideanLin_sub_rpow hW B hs hst hq)
 
 /-- `ω ↦ ‖Matrix.toEuclideanLin B (W t ω - W s ω)‖` belongs to `L^q(P)` for every `0 < q` and
@@ -794,7 +779,7 @@ theorem IsStandardBrownianVec.rpow_integral_norm_toEuclideanLin_sub_le
       simpa only [hY_norm_eq i] using
         integrable_abs_toEuclideanLin_sub_coord_rpow hW B hs hst hq.le i
     have hY_mem : ∀ i : Fin d, MemLp (Y i) (ENNReal.ofReal (q / 2)) P := fun i ↦
-      memLp_of_integrable_norm_rpow hr_pos (hY_meas i) (hY_int i)
+      (TauCeti.memLp_ofReal_iff_integrable_norm_rpow hr_pos (hY_meas i)).mpr (hY_int i)
     have hsum_norm : ∀ ω, ‖(∑ i : Fin d, Y i) ω‖ ^ (q / 2) =
         ‖Matrix.toEuclideanLin B (W t ω - W s ω)‖ ^ q := fun ω ↦ by
       have hpt : (∑ i : Fin d, Y i) ω = ‖Matrix.toEuclideanLin B (W t ω - W s ω)‖ ^ 2 := by

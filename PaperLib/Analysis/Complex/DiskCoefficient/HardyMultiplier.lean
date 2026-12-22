@@ -11,7 +11,9 @@ public import PaperLib.Analysis.Complex.DiskSpace.RadialDensity
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
-import TauCeti.MeasureTheory.Integral.RieszPotential
+import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
+import TauCeti.MeasureTheory.Integral.RieszPotential.Bounded
+import TauCeti.MeasureTheory.Integral.RieszPotential.FiniteMeasure
 
 /-!
 # Hardy Space Coefficient Multiplier Inequality
@@ -35,6 +37,11 @@ Hardy--Littlewood--Sobolev inequality (`TauCeti.exists_eLpNorm_rieszPotential_le
 * `Complex.DiskHardySpace.norm_mkOfDifferentiableOn_sum_rpow_mul_pow_le`: pointwise polynomial
   `mkOfDifferentiableOn` variant.
 * `Complex.DiskHardySpace.norm_sum_rpow_mul_monomial_fin_le`: `Fin n → ℂ` indexed variant.
+
+## References
+
+* Mostafa Hassanlou, Hamid Vaezi, *Weighted composition operators on weak vector-valued weighted
+  Bergman spaces and Hardy spaces*, arXiv:1211.6399 (2012) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -157,7 +164,7 @@ private lemma periodic_trigSum_mul_conj (n : ℕ) (α : ℝ) (c : ℕ → ℂ) (
     rw [show (k : ℂ) * ((φ + 2 * Real.pi : ℝ) : ℂ) * Complex.I =
         (k : ℂ) * (φ : ℂ) * Complex.I + (k : ℂ) * (2 * (Real.pi : ℂ) * Complex.I) by
           push_cast; ring,
-      Complex.exp_add, Complex.exp_nat_mul, Complex.exp_two_pi_mul_I, one_pow, mul_one]
+      Complex.exp_add, exp_natCast_mul, Complex.exp_two_pi_mul_I, one_pow, mul_one]
   have h2 : ∀ j : ℕ, Complex.exp ((j : ℂ) * ((θ - (φ + 2 * Real.pi) : ℝ) : ℂ) * Complex.I) =
       Complex.exp ((j : ℂ) * ((θ - φ : ℝ) : ℂ) * Complex.I) := fun j ↦ by
     rw [show (j : ℂ) * ((θ - (φ + 2 * Real.pi) : ℝ) : ℂ) * Complex.I =
@@ -179,7 +186,7 @@ private lemma integral_norm_sq_trigSum (n : ℕ) (c : ℕ → ℂ) :
       rw [show (k : ℂ) * ((φ + 2 * Real.pi : ℝ) : ℂ) * Complex.I =
           (k : ℂ) * (φ : ℂ) * Complex.I + (k : ℂ) * (2 * (Real.pi : ℂ) * Complex.I) by
             push_cast; ring,
-        Complex.exp_add, Complex.exp_nat_mul, Complex.exp_two_pi_mul_I, one_pow, mul_one]
+        Complex.exp_add, exp_natCast_mul, Complex.exp_two_pi_mul_I, one_pow, mul_one]
     simp only [f, h1]
   have hpi : ∫ φ in (-Real.pi)..Real.pi, ‖f φ‖ ^ 2 =
       2 * Real.pi * ∑ k ∈ Finset.Icc 1 n, ‖c k‖ ^ 2 := by
@@ -322,7 +329,7 @@ private lemma exists_pos_norm_sum_rpow_mul_monomial_le_of_two_lt {p : ℝ} (hp :
       Pfun ((1 : ℂ) * Complex.exp (Complex.I * (θ : ℂ))) = g θ := fun θ ↦ by
     dsimp only [Pfun, g]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [one_mul, ← Complex.exp_nat_mul]
+    rw [one_mul, ← exp_natCast_mul]
     congr 2
     ring
   have hper_g : Function.Periodic (fun θ : ℝ ↦ ‖g θ‖ ^ p) (2 * Real.pi) := by
@@ -332,7 +339,7 @@ private lemma exists_pos_norm_sum_rpow_mul_monomial_le_of_two_lt {p : ℝ} (hp :
       rw [show (k : ℂ) * ((θ + 2 * Real.pi : ℝ) : ℂ) * Complex.I =
           (k : ℂ) * (θ : ℂ) * Complex.I + (k : ℂ) * (2 * (Real.pi : ℂ) * Complex.I) by
             push_cast; ring,
-        Complex.exp_add, Complex.exp_nat_mul, Complex.exp_two_pi_mul_I, one_pow, mul_one]
+        Complex.exp_add, exp_natCast_mul, Complex.exp_two_pi_mul_I, one_pow, mul_one]
     simp only [g, h1]
   have hradial_eq : radialMean p Pfun 1 =
       (2 * Real.pi)⁻¹ * ∫ θ in Set.Ioc (-Real.pi) Real.pi, ‖g θ‖ ^ p ∂volume := by
@@ -660,36 +667,36 @@ theorem norm_mkOfDifferentiableOn_sum_rpow_mul_pow_le {p : ℝ} (hp : 2 ≤ p) (
 theorem norm_sum_rpow_mul_monomial_fin_le {p : ℝ} (hp : 2 ≤ p) (n : ℕ) (c : Fin n → ℂ) :
     let _ : Fact (1 ≤ p) := ⟨by linarith⟩
     ‖∑ j : Fin n,
-        (c j * ((((j.1 + 1 : ℕ) : ℝ) ^ (1 / p - 1 / 2) : ℝ) : ℂ)) •
-          monomial p (j.1 + 1)‖ ≤
+        (c j * ((((j.val + 1 : ℕ) : ℝ) ^ (1 / p - 1 / 2) : ℝ) : ℂ)) •
+          monomial p (j.val + 1)‖ ≤
       hardyCoeffMultiplierConst p * √(∑ j : Fin n, ‖c j‖ ^ 2) := by
   let _ : Fact (1 ≤ p) := ⟨by linarith⟩
   let c' : ℕ → ℂ := fun k ↦ if h : 1 ≤ k ∧ k ≤ n then c ⟨k - 1, by omega⟩ else 0
-  have hc'_apply : ∀ j : Fin n, c' (j.1 + 1) = c j := fun j ↦ by
-    have hj : 1 ≤ j.1 + 1 ∧ j.1 + 1 ≤ n := ⟨by omega, j.2⟩
-    change (if h : 1 ≤ j.1 + 1 ∧ j.1 + 1 ≤ n then c ⟨j.1 + 1 - 1, _⟩ else 0) = c j
+  have hc'_apply : ∀ j : Fin n, c' (j.val + 1) = c j := fun j ↦ by
+    have hj : 1 ≤ j.val + 1 ∧ j.val + 1 ≤ n := ⟨by omega, j.isLt⟩
+    change (if h : 1 ≤ j.val + 1 ∧ j.val + 1 ≤ n then c ⟨j.val + 1 - 1, _⟩ else 0) = c j
     rw [dite_eq_left hj]
     congr 1
   have hsum_eq :
       (∑ j : Fin n,
-          (c j * ((((j.1 + 1 : ℕ) : ℝ) ^ (1 / p - 1 / 2) : ℝ) : ℂ)) •
-            monomial p (j.1 + 1)) =
+          (c j * ((((j.val + 1 : ℕ) : ℝ) ^ (1 / p - 1 / 2) : ℝ) : ℂ)) •
+            monomial p (j.val + 1)) =
         ∑ k ∈ Finset.Icc 1 n,
           (c' k * (((k : ℝ) ^ (1 / p - 1 / 2) : ℝ) : ℂ)) • monomial p k := by
-    refine Finset.sum_bij (fun j _ ↦ j.1 + 1) (fun j _ ↦ Finset.mem_Icc.mpr ⟨by omega, j.2⟩)
+    refine Finset.sum_bij (fun j _ ↦ j.val + 1) (fun j _ ↦ Finset.mem_Icc.mpr ⟨by omega, j.isLt⟩)
       (fun j₁ _ j₂ _ h ↦ Fin.ext (by omega))
       (fun k hk ↦ ⟨⟨k - 1, by have h := Finset.mem_Icc.mp hk; omega⟩, Finset.mem_univ _,
         by have h := Finset.mem_Icc.mp hk; dsimp; omega⟩)
       fun j _ ↦ by rw [hc'_apply j]
   have hnorm_eq : ∑ j : Fin n, ‖c j‖ ^ 2 = ∑ k ∈ Finset.Icc 1 n, ‖c' k‖ ^ 2 := by
-    refine Finset.sum_bij (fun j _ ↦ j.1 + 1) (fun j _ ↦ Finset.mem_Icc.mpr ⟨by omega, j.2⟩)
+    refine Finset.sum_bij (fun j _ ↦ j.val + 1) (fun j _ ↦ Finset.mem_Icc.mpr ⟨by omega, j.isLt⟩)
       (fun j₁ _ j₂ _ h ↦ Fin.ext (by omega))
       (fun k hk ↦ ⟨⟨k - 1, by have h := Finset.mem_Icc.mp hk; omega⟩, Finset.mem_univ _,
         by have h := Finset.mem_Icc.mp hk; dsimp; omega⟩)
       fun j _ ↦ by rw [hc'_apply j]
   change ‖∑ j : Fin n,
-      (c j * ((((j.1 + 1 : ℕ) : ℝ) ^ (1 / p - 1 / 2) : ℝ) : ℂ)) •
-        monomial p (j.1 + 1)‖ ≤
+      (c j * ((((j.val + 1 : ℕ) : ℝ) ^ (1 / p - 1 / 2) : ℝ) : ℂ)) •
+        monomial p (j.val + 1)‖ ≤
     hardyCoeffMultiplierConst p * √(∑ j : Fin n, ‖c j‖ ^ 2)
   rw [hsum_eq, hnorm_eq]
   exact norm_sum_rpow_mul_monomial_le hp n c'

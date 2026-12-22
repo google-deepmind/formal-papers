@@ -58,6 +58,11 @@ benchmark and non-summability sharpness witnesses.
   `binomSeq_one_half_one`, `binomSeq_one_half_two`, `binomSeq_neg_one_half_two`,
   `div_succ_le_binomSeq_succ`, `not_summable_binomSeq_of_pos`, `not_summable_binomSeq_one_half`,
   `re_one_add_mul_cpow_neg_at_neg_one`.
+
+## References
+
+* Prashant M. Gade, Sachin Bhalekar, Janardhan Chevala, *Analysis of the maps with variable
+  fractional order*, arXiv:2502.07290 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -293,9 +298,9 @@ theorem binomSeq_addRingConvolution (α β : ℝ) :
 
 private def natAntidiagonalFiber (n : ℕ) : Finset (DiscreteConvolution.addFiber (n : ℤ)) :=
   (Finset.antidiagonal n).attach.map
-    ⟨fun ij ↦ ⟨((ij.1.1 : ℤ), (ij.1.2 : ℤ)), by
+    ⟨fun ij ↦ ⟨((ij.val.1 : ℤ), (ij.val.2 : ℤ)), by
         rw [DiscreteConvolution.mem_addFiber]; dsimp only
-        exact_mod_cast Finset.mem_antidiagonal.mp ij.2⟩,
+        exact_mod_cast Finset.mem_antidiagonal.mp ij.property⟩,
       fun a b h ↦ by
         apply Subtype.ext
         have h' := congr_arg Subtype.val h
@@ -304,25 +309,25 @@ private def natAntidiagonalFiber (n : ℕ) : Finset (DiscreteConvolution.addFibe
 
 private lemma binomKernel_mul_eq_zero_of_notMem_fiber (α β : ℝ) (n : ℕ)
     {ab : DiscreteConvolution.addFiber (n : ℤ)} (hab : ab ∉ natAntidiagonalFiber n) :
-    binomKernel α ab.1.1 * binomKernel β ab.1.2 = 0 := by
+    binomKernel α ab.val.1 * binomKernel β ab.val.2 = 0 := by
   by_contra hne
   apply hab
-  have h1 : 0 ≤ ab.1.1 := by
+  have h1 : 0 ≤ ab.val.1 := by
     by_contra hlt; push Not at hlt; exact hne (by simp [binomKernel_of_neg hlt])
-  have h2 : 0 ≤ ab.1.2 := by
+  have h2 : 0 ≤ ab.val.2 := by
     by_contra hlt; push Not at hlt; exact hne (by simp [binomKernel_of_neg hlt])
-  have hadd : ab.1.1 + ab.1.2 = (n : ℤ) := DiscreteConvolution.mem_addFiber.mp ab.2
-  have hmem : (ab.1.1.toNat, ab.1.2.toNat) ∈ Finset.antidiagonal n := by
+  have hadd : ab.val.1 + ab.val.2 = (n : ℤ) := DiscreteConvolution.mem_addFiber.mp ab.property
+  have hmem : (ab.val.1.toNat, ab.val.2.toNat) ∈ Finset.antidiagonal n := by
     rw [Finset.mem_antidiagonal]; omega
   simp only [natAntidiagonalFiber, Finset.mem_map, Finset.mem_attach, true_and]
-  exact ⟨⟨(ab.1.1.toNat, ab.1.2.toNat), hmem⟩,
+  exact ⟨⟨(ab.val.1.toNat, ab.val.2.toNat), hmem⟩,
     Subtype.ext (Prod.ext (Int.toNat_of_nonneg h1) (Int.toNat_of_nonneg h2))⟩
 
 private lemma binomKernel_mul_eq_zero_of_neg (α β : ℝ) {n : ℤ} (hn : n < 0)
     (ab : DiscreteConvolution.addFiber n) :
-    binomKernel α ab.1.1 * binomKernel β ab.1.2 = 0 := by
-  have hadd : ab.1.1 + ab.1.2 = n := DiscreteConvolution.mem_addFiber.mp ab.2
-  have hlt : ab.1.1 < 0 ∨ ab.1.2 < 0 := by omega
+    binomKernel α ab.val.1 * binomKernel β ab.val.2 = 0 := by
+  have hadd : ab.val.1 + ab.val.2 = n := DiscreteConvolution.mem_addFiber.mp ab.property
+  have hlt : ab.val.1 < 0 ∨ ab.val.2 < 0 := by omega
   rcases hlt with h1 | h2 <;> simp [binomKernel_of_neg, *]
 
 /-- Every pair of causal binomial kernels `binomKernel α` and `binomKernel β` is summable along
@@ -356,7 +361,8 @@ theorem binomKernel_addRingConvolution (α β : ℝ) :
     simp only [natAntidiagonalFiber, Finset.sum_map]
     refine (Finset.sum_congr rfl fun ij _ ↦ ?_).trans
       (Finset.sum_attach (Finset.antidiagonal n) fun ij ↦ binomSeq α ij.1 * binomSeq β ij.2)
-    change binomKernel α ij.1.1 * binomKernel β ij.1.2 = binomSeq α ij.1.1 * binomSeq β ij.1.2
+    change binomKernel α ij.val.1 * binomKernel β ij.val.2 =
+      binomSeq α ij.val.1 * binomSeq β ij.val.2
     rw [binomKernel_ofNat, binomKernel_ofNat]
 
 /-- Finite-range Chu–Vandermonde convolution identity:

@@ -9,7 +9,7 @@ import PaperLib.Computability.Complexity.PolynomialTime.Basic
 import PaperLib.Computability.Complexity.PolynomialTime.Composition
 import Mathlib.Tactic.FinCases
 
-import all PaperLib.Computability.Complexity.PolynomialTime.Defs
+import PaperLib.Computability.Complexity.PolynomialTime.Defs
 
 /-!
 # Framed Signed-List Combinators, `ComputableInFPTTime` Helpers, and FPT Unary Primitives
@@ -48,6 +48,11 @@ Builds on the canonical signed binary encodings `Computability.encodeBinaryInt` 
 ## Formalization notes
 
 None.
+
+## References
+
+* Riley Brown, Istvan Miklos, *Fixed-Parameter Tractability of $t$-Uniform Hypergraphicality*,
+  arXiv:2606.08523 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -232,6 +237,52 @@ end FPTCombinators
 /-! ### Section 3: FPT Binary-to-Unary Conversion, Unary Power, and Witness -/
 
 section FPTUnaryMachines
+
+private lemma cfg_ext {K : Type*} {Γ : K → Type*} {Λ σ : Type*}
+    {c₁ c₂ : TM2.Cfg Γ Λ σ} (hl : c₁.l = c₂.l) (hv : c₁.var = c₂.var)
+    (hs : ∀ k, c₁.stk k = c₂.stk k) : c₁ = c₂ := by
+  cases c₁; cases c₂; simp only [TM2.Cfg.mk.injEq] at *; exact ⟨hl, hv, funext hs⟩
+
+private lemma iterate_bind_some_step {σ : Type*} (f : σ → Option σ) (n : ℕ) {c c' : σ}
+    (h : f c = some c') : (flip bind f)^[n + 1] (some c) = (flip bind f)^[n] (some c') := by
+  rw [Function.iterate_succ_apply]; change (flip bind f)^[n] (f c) = _; rw [h]
+
+private lemma exists_iterate_step {σ : Type*} {f : σ → Option σ} {c c' : σ} {d : Option σ}
+    {m : ℕ} (hstep : f c = some c') (h : ∃ s ≤ m, (flip bind f)^[s] (some c') = d) :
+    ∃ s ≤ m + 1, (flip bind f)^[s] (some c) = d := by
+  rcases h with ⟨s, hs, hev⟩
+  exact ⟨s + 1, Nat.add_le_add_right hs 1, by rw [iterate_bind_some_step f s hstep, hev]⟩
+
+private lemma exists_iterate_trans {σ : Type*} {f : σ → Option σ} {a b : σ} {c : Option σ}
+    {m₁ m₂ : ℕ} (h₁ : ∃ s ≤ m₁, (flip bind f)^[s] (some a) = some b)
+    (h₂ : ∃ s ≤ m₂, (flip bind f)^[s] (some b) = c) :
+    ∃ s ≤ m₁ + m₂, (flip bind f)^[s] (some a) = c := by
+  rcases h₁ with ⟨s₁, hs₁, hev₁⟩; rcases h₂ with ⟨s₂, hs₂, hev₂⟩
+  exact ⟨s₂ + s₁, by omega, by rw [Function.iterate_add_apply, hev₁, hev₂]⟩
+
+private noncomputable def outputsInTimeOfExists {K : Type} [DecidableEq K] [Fintype K]
+    (k₀ k₁ : K) (Γ : K → Type) [Fintype (Γ k₀)] (Λ : Type) [Fintype Λ] (main : Λ)
+    (σ : Type) [Fintype σ] (v₀ : σ) (m : Λ → TM2.Stmt Γ Λ σ)
+    (L : List (Γ k₀)) (L' : List (Γ k₁)) (t : ℕ) (c₀ c₁ : TM2.Cfg Γ Λ σ)
+    (hc₀ : c₀.l = some main ∧ c₀.var = v₀ ∧ c₀.stk k₀ = L ∧ ∀ k, k ≠ k₀ → c₀.stk k = [])
+    (hc₁ : c₁.l = none ∧ c₁.var = v₀ ∧ c₁.stk k₁ = L' ∧ ∀ k, k ≠ k₁ → c₁.stk k = [])
+    (h : ∃ s ≤ t, (flip bind (TM2.step m))^[s] (some c₀) = some c₁) :
+    TM2OutputsInTime
+      { K := K, k₀ := k₀, k₁ := k₁, Γ := Γ, Λ := Λ, main := main,
+        σ := σ, initialState := v₀, m := m } L (some L') t := by
+  let tm : FinTM2 :=
+    { K := K, k₀ := k₀, k₁ := k₁, Γ := Γ, Λ := Λ, main := main,
+      σ := σ, initialState := v₀, m := m }
+  have hinit : initList tm L = c₀ := cfg_ext hc₀.1.symm hc₀.2.1.symm fun k ↦ by
+    change dite (k = k₀) _ _ = c₀.stk k
+    split_ifs with hk <;> [ (cases hk; exact hc₀.2.2.1.symm); exact (hc₀.2.2.2 k hk).symm ]
+  have hhalt : haltList tm L' = c₁ := cfg_ext hc₁.1.symm hc₁.2.1.symm fun k ↦ by
+    change dite (k = k₁) _ _ = c₁.stk k
+    split_ifs with hk <;> [ (cases hk; exact hc₁.2.2.1.symm); exact (hc₁.2.2.2 k hk).symm ]
+  refine ⟨⟨Classical.choose h, ?_⟩, (Classical.choose_spec h).1⟩
+  change (flip bind (TM2.step m))^[Classical.choose h] (some (initList tm L)) =
+    some (haltList tm L')
+  rw [hinit, hhalt]; exact (Classical.choose_spec h).2
 
 private lemma stepOneOfEq {K Λ σ : Type} [DecidableEq K] {Γ : K → Type}
     {p : Λ → TM2.Stmt Γ Λ σ} {a : TM2.Cfg Γ Λ σ} (b : TM2.Cfg Γ Λ σ)

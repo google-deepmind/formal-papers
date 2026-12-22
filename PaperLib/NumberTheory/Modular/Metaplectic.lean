@@ -40,6 +40,11 @@ product splitting over a rank-$2$ free Sanov subgroup, and congruence reduction 
   `ModularGroup.mpS_mem_gammaOdd`, `ModularGroup.mpT_sq_mem_gammaOdd`,
   `ModularGroup.mpT_notMem_gammaOdd`, `ModularGroup.mpS_mul_mpT_notMem_gammaOdd`,
   `ModularGroup.mpS_notMem_sanovSubgroupMp2Z`, `ModularGroup.mpJ_notMem_sanovSubgroupMp2Z`.
+
+## References
+
+* Shaul Zemel, *Integral Bases and Invariant Vectors for Weil Representations*, arXiv:2106.03247
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -99,30 +104,31 @@ theorem Mp2ZSubmonoid_def :
 abbrev Mp2Z : Type := ↥Mp2ZSubmonoid
 
 /-- Extensionality for `Mp2Z`: two metaplectic elements with equal matrix and factor coincide. -/
-theorem Mp2Z.ext_of_mat_factor {ξ₁ ξ₂ : Mp2Z} (hm : ξ₁.1.mat = ξ₂.1.mat)
-    (hf : ξ₁.1.factor = ξ₂.1.factor) : ξ₁ = ξ₂ :=
+theorem Mp2Z.ext_of_mat_factor {ξ₁ ξ₂ : Mp2Z} (hm : ξ₁.val.mat = ξ₂.val.mat)
+    (hf : ξ₁.val.factor = ξ₂.val.factor) : ξ₁ = ξ₂ :=
   Subtype.ext (MetaplecticElem.ext_of_mat_factor hm hf)
 
 private lemma mapGL_choose (ξ : Mp2Z) :
-    Matrix.SpecialLinearGroup.mapGL ℝ (Classical.choose ξ.2) = ξ.1.mat :=
-  (Classical.choose_spec ξ.2).1.symm
+    Matrix.SpecialLinearGroup.mapGL ℝ (Classical.choose ξ.property) = ξ.val.mat :=
+  (Classical.choose_spec ξ.property).1.symm
 
-private lemma tau_eq_one_of_mem_Mp2Z (ξ : Mp2Z) : ξ.1.tau = 1 := (Classical.choose_spec ξ.2).2
+private lemma tau_eq_one_of_mem_Mp2Z (ξ : Mp2Z) : ξ.val.tau = 1 :=
+    (Classical.choose_spec ξ.property).2
 
 /-- Canonical projection homomorphism `Mp2Z →* SL(2, ℤ)`. -/
 noncomputable def toSL2Z : Mp2Z →* SL(2, ℤ) where
-  toFun ξ := Classical.choose ξ.2
+  toFun ξ := Classical.choose ξ.property
   map_one' := by exact mapGL_real_injective (by rw [mapGL_choose 1]; simp)
   map_mul' ξ₁ ξ₂ := by
     exact mapGL_real_injective
       (by rw [mapGL_choose (ξ₁ * ξ₂), map_mul, mapGL_choose ξ₁, mapGL_choose ξ₂]; rfl)
 
 @[simp, grind =] theorem mapGL_toSL2Z (ξ : Mp2Z) :
-    Matrix.SpecialLinearGroup.mapGL ℝ (toSL2Z ξ) = ξ.1.mat := mapGL_choose ξ
+    Matrix.SpecialLinearGroup.mapGL ℝ (toSL2Z ξ) = ξ.val.mat := mapGL_choose ξ
 
 /-- Uniqueness characterization of `toSL2Z ξ` from the underlying `GL(2, ℝ)` matrix. -/
 theorem toSL2Z_eq_of_mat_eq {ξ : Mp2Z} {M : SL(2, ℤ)}
-    (hM : ξ.1.mat = Matrix.SpecialLinearGroup.mapGL ℝ M) : toSL2Z ξ = M :=
+    (hM : ξ.val.mat = Matrix.SpecialLinearGroup.mapGL ℝ M) : toSL2Z ξ = M :=
   mapGL_real_injective ((mapGL_toSL2Z ξ).trans hM)
 
 /-- Explicit holomorphic inverse on `Mp2Z`, sending `(M, φ)` to `(M⁻¹, z ↦ (φ (M⁻¹ • z))⁻¹)`. -/
@@ -130,17 +136,17 @@ noncomputable instance instInvMp2Z : Inv Mp2Z where
   inv ξ :=
     ⟨{ mat := Matrix.SpecialLinearGroup.mapGL ℝ (toSL2Z ξ)⁻¹
        det_pos := by rw [mapGL_real_det]; exact one_pos
-       factor := fun z ↦ (ξ.1.factor ((toSL2Z ξ)⁻¹ • z))⁻¹
+       factor := fun z ↦ (ξ.val.factor ((toSL2Z ξ)⁻¹ • z))⁻¹
        holo := by
-         have hcomp : MDiff (fun w : ℍ ↦ ξ.1.factor ((toSL2Z ξ)⁻¹ • w)) :=
-           ξ.1.holo.comp (UpperHalfPlane.mdifferentiable_smul
+         have hcomp : MDiff (fun w : ℍ ↦ ξ.val.factor ((toSL2Z ξ)⁻¹ • w)) :=
+           ξ.val.holo.comp (UpperHalfPlane.mdifferentiable_smul
              (by rw [Matrix.SpecialLinearGroup.det_mapGL, Units.val_one]; exact one_pos))
          intro z; rw [UpperHalfPlane.mdifferentiableAt_iff]
          exact (UpperHalfPlane.mdifferentiableAt_iff.mp (hcomp z)).inv
-           (by simpa [UpperHalfPlane.ofComplex_apply] using ξ.1.factor_ne_zero ((toSL2Z ξ)⁻¹ • z))
+           (by simpa [UpperHalfPlane.ofComplex_apply] using ξ.val.factor_ne_zero ((toSL2Z ξ)⁻¹ • z))
        tau := 1, norm_tau := norm_one
        sq_eq := fun z ↦ by
-         have hsq := ξ.1.sq_eq ((toSL2Z ξ)⁻¹ • z)
+         have hsq := ξ.val.sq_eq ((toSL2Z ξ)⁻¹ • z)
          rw [tau_eq_one_of_mem_Mp2Z ξ, ← mapGL_toSL2Z ξ, mapGL_real_det, Complex.ofReal_one,
            Complex.one_cpow, one_mul, one_mul] at hsq
          have hmul := gl_denom_inv (Matrix.SpecialLinearGroup.mapGL ℝ (toSL2Z ξ))
@@ -163,21 +169,21 @@ noncomputable instance instGroupMp2Z : Group Mp2Z where
   toDivInvMonoid := instDivInvMonoidMp2Z
   inv_mul_cancel ξ := by
     refine Mp2Z.ext_of_mat_factor ?_ ?_
-    · change Matrix.SpecialLinearGroup.mapGL ℝ (toSL2Z ξ)⁻¹ * ξ.1.mat = 1
+    · change Matrix.SpecialLinearGroup.mapGL ℝ (toSL2Z ξ)⁻¹ * ξ.val.mat = 1
       rw [← mapGL_toSL2Z ξ, ← map_mul, inv_mul_cancel, map_one]
-    · ext z; change (ξ.1.factor ((toSL2Z ξ)⁻¹ • (ξ.1.mat • z)))⁻¹ * ξ.1.factor z = 1
-      have hsmul : (toSL2Z ξ)⁻¹ • (ξ.1.mat • z) = z := by
+    · ext z; change (ξ.val.factor ((toSL2Z ξ)⁻¹ • (ξ.val.mat • z)))⁻¹ * ξ.val.factor z = 1
+      have hsmul : (toSL2Z ξ)⁻¹ • (ξ.val.mat • z) = z := by
         rw [← mapGL_toSL2Z ξ]; exact inv_smul_smul (toSL2Z ξ) z
-      rw [hsmul, inv_mul_cancel₀ (ξ.1.factor_ne_zero z)]
+      rw [hsmul, inv_mul_cancel₀ (ξ.val.factor_ne_zero z)]
 
-@[simp, grind =] theorem mp2Z_one_factor (z : ℍ) : (1 : Mp2Z).1.factor z = 1 := rfl
+@[simp, grind =] theorem mp2Z_one_factor (z : ℍ) : (1 : Mp2Z).val.factor z = 1 := rfl
 
 @[grind =] theorem mp2Z_mul_factor (ξ₁ ξ₂ : Mp2Z) (z : ℍ) :
-    (ξ₁ * ξ₂).1.factor z = ξ₁.1.factor (toSL2Z ξ₂ • z) * ξ₂.1.factor z := by
-  change ξ₁.1.factor (ξ₂.1.mat • z) * ξ₂.1.factor z = _; rw [← mapGL_toSL2Z ξ₂]; rfl
+    (ξ₁ * ξ₂).val.factor z = ξ₁.val.factor (toSL2Z ξ₂ • z) * ξ₂.val.factor z := by
+  change ξ₁.val.factor (ξ₂.val.mat • z) * ξ₂.val.factor z = _; rw [← mapGL_toSL2Z ξ₂]; rfl
 
 @[simp, grind =] theorem mp2Z_inv_factor (ξ : Mp2Z) (z : ℍ) :
-    (ξ⁻¹ : Mp2Z).1.factor z = (ξ.1.factor ((toSL2Z ξ)⁻¹ • z))⁻¹ := rfl
+    (ξ⁻¹ : Mp2Z).val.factor z = (ξ.val.factor ((toSL2Z ξ)⁻¹ • z))⁻¹ := rfl
 
 /-- The canonical lift of `M : SL(2, ℤ)` into `Mp2Z` via
 `PaperLib.HalfIntegralModular.metaplecticOfSL`. -/
@@ -190,7 +196,7 @@ theorem mpOfSL_def (M : SL(2, ℤ)) : mpOfSL M = ⟨metaplecticOfSL M, ⟨M, rfl
   toSL2Z_eq_of_mat_eq rfl
 
 @[simp, grind =] theorem mpOfSL_factor (M : SL(2, ℤ)) (z : ℍ) :
-    (mpOfSL M).1.factor z = (UpperHalfPlane.denom M z) ^ (1 / 2 : ℂ) := rfl
+    (mpOfSL M).val.factor z = (UpperHalfPlane.denom M z) ^ (1 / 2 : ℂ) := rfl
 
 /-- The canonical projection `toSL2Z : Mp2Z →* SL(2, ℤ)` is surjective. -/
 theorem toSL2Z_surjective : Function.Surjective toSL2Z := fun M ↦ ⟨mpOfSL M, toSL2Z_mpOfSL M⟩
@@ -221,12 +227,12 @@ theorem mpJ_def : mpJ = mpS ^ 4 := rfl
 
 /-- Negate the automorphy factor of an element of `Mp2Z`, realizing the deck involution. -/
 noncomputable def mpNeg (ξ : Mp2Z) : Mp2Z :=
-  ⟨{ mat := ξ.1.mat, det_pos := ξ.1.det_pos, factor := fun z ↦ -(ξ.1.factor z),
-     holo := ξ.1.holo.neg, tau := ξ.1.tau, norm_tau := ξ.1.norm_tau,
-     sq_eq := fun z ↦ by simpa [neg_sq] using ξ.1.sq_eq z }, ξ.2⟩
+  ⟨{ mat := ξ.val.mat, det_pos := ξ.val.det_pos, factor := fun z ↦ -(ξ.val.factor z),
+     holo := ξ.val.holo.neg, tau := ξ.val.tau, norm_tau := ξ.val.norm_tau,
+     sq_eq := fun z ↦ by simpa [neg_sq] using ξ.val.sq_eq z }, ξ.property⟩
 
 /-- Definitional equation for `ModularGroup.mpNeg`. -/
-theorem mpNeg_def (ξ : Mp2Z) (z : ℍ) : (mpNeg ξ).1.factor z = -(ξ.1.factor z) := rfl
+theorem mpNeg_def (ξ : Mp2Z) (z : ℍ) : (mpNeg ξ).val.factor z = -(ξ.val.factor z) := rfl
 
 @[simp, grind =] theorem toSL2Z_mpS : toSL2Z mpS = S := toSL2Z_mpOfSL S
 
@@ -241,10 +247,10 @@ theorem mpNeg_def (ξ : Mp2Z) (z : ℍ) : (mpNeg ξ).1.factor z = -(ξ.1.factor 
 @[simp, grind =] theorem toSL2Z_mpNeg (ξ : Mp2Z) : toSL2Z (mpNeg ξ) = toSL2Z ξ :=
   toSL2Z_eq_of_mat_eq (mapGL_toSL2Z ξ).symm
 
-@[simp, grind =] theorem mpS_factor (z : ℍ) : mpS.1.factor z = (z : ℂ) ^ (1 / 2 : ℂ) := by
+@[simp, grind =] theorem mpS_factor (z : ℍ) : mpS.val.factor z = (z : ℂ) ^ (1 / 2 : ℂ) := by
   simp [mpS_def, ModularGroup.denom_apply, coe_S]
 
-@[simp, grind =] theorem mpT_factor (z : ℍ) : mpT.1.factor z = 1 := by
+@[simp, grind =] theorem mpT_factor (z : ℍ) : mpT.val.factor z = 1 := by
   simp [mpT_def, ModularGroup.denom_apply, coe_T]
 
 private lemma arg_mem_Ioo_of_im_pos {w : ℂ} (hw : 0 < w.im) : w.arg ∈ Set.Ioo 0 Real.pi :=
@@ -277,7 +283,7 @@ private lemma cpow_half_sq {w : ℂ} (hw : w ≠ 0) : (w ^ (1 / 2 : ℂ)) ^ 2 = 
   rw [sq, ← Complex.cpow_add _ _ hw]; norm_num
 
 /-- On `ℍ`, the automorphy factor of `mpZ = mpS ^ 2` is identically `Complex.I`. -/
-@[simp, grind =] theorem mpZ_factor (z : ℍ) : mpZ.1.factor z = Complex.I := by
+@[simp, grind =] theorem mpZ_factor (z : ℍ) : mpZ.val.factor z = Complex.I := by
   rw [show mpZ = mpS * mpS from by rw [mpZ_def, sq], mp2Z_mul_factor, toSL2Z_mpS,
     mpS_factor, mpS_factor]
   set u := ((S • z : ℍ) : ℂ) ^ (1 / 2 : ℂ); set v := (z : ℂ) ^ (1 / 2 : ℂ)
@@ -292,13 +298,13 @@ private lemma cpow_half_sq {w : ℂ} (hw : w ≠ 0) : (w ^ (1 / 2 : ℂ)) ^ 2 = 
     rw [h, Complex.neg_im, Complex.I_im] at him; linarith
 
 /-- On `ℍ`, the automorphy factor of `mpJ = mpS ^ 4` is identically `-1`. -/
-@[simp, grind =] theorem mpJ_factor (z : ℍ) : mpJ.1.factor z = -1 := by
+@[simp, grind =] theorem mpJ_factor (z : ℍ) : mpJ.val.factor z = -1 := by
   rw [show mpJ = mpZ * mpZ from by rw [mpJ_def, mpZ_def, ← pow_add], mp2Z_mul_factor, mpZ_factor,
     mpZ_factor, Complex.I_mul_I]
 
 /-- Positive/negative separation witness: `mpJ ≠ 1` in `Mp2Z`. -/
 theorem mpJ_ne_one : mpJ ≠ 1 := fun h ↦ by
-  have hf := congrArg (fun ξ : Mp2Z ↦ ξ.1.factor UpperHalfPlane.I) h
+  have hf := congrArg (fun ξ : Mp2Z ↦ ξ.val.factor UpperHalfPlane.I) h
   rw [mpJ_factor, mp2Z_one_factor] at hf; norm_num at hf
 
 /-- `mpJ ^ 2 = 1` in `Mp2Z`. -/
@@ -337,16 +343,16 @@ theorem mpNeg_eq_mul_mpJ (ξ : Mp2Z) : mpNeg ξ = ξ * mpJ := by
 theorem ker_toSL2Z_eq_zpowers_mpJ : toSL2Z.ker = Subgroup.zpowers mpJ := by
   refine le_antisymm ?_ (Subgroup.zpowers_le.mpr (by simp))
   intro ξ hξ; rw [MonoidHom.mem_ker] at hξ
-  have hmat : ξ.1.mat = 1 := by rw [← mapGL_toSL2Z ξ, hξ, map_one]
-  have hsq : ∀ z : ℍ, ξ.1.factor z = 1 ∨ ξ.1.factor z = -1 := fun z ↦ by
-    have h := ξ.1.sq_eq z; rw [tau_eq_one_of_mem_Mp2Z ξ, hmat] at h
+  have hmat : ξ.val.mat = 1 := by rw [← mapGL_toSL2Z ξ, hξ, map_one]
+  have hsq : ∀ z : ℍ, ξ.val.factor z = 1 ∨ ξ.val.factor z = -1 := fun z ↦ by
+    have h := ξ.val.sq_eq z; rw [tau_eq_one_of_mem_Mp2Z ξ, hmat] at h
     simp only [one_mul, UpperHalfPlane.denom] at h
     have h1 : (1 : GL (Fin 2) ℝ).val.det = 1 := by simp
     rw [h1, Complex.ofReal_one, Complex.one_cpow, one_mul] at h
     have hden : ((1 : GL (Fin 2) ℝ) 1 0 : ℂ) * (z : ℂ) + (1 : GL (Fin 2) ℝ) 1 1 = 1 := by simp
     rw [hden, ← one_pow 2] at h; exact sq_eq_sq_iff_eq_or_eq_neg.mp h
-  let U₁ : Set ℍ := {z | 0 < (ξ.1.factor z).re}; let U₂ : Set ℍ := {z | (ξ.1.factor z).re < 0}
-  have hcont := Complex.continuous_re.comp ξ.1.holo.continuous
+  let U₁ : Set ℍ := {z | 0 < (ξ.val.factor z).re}; let U₂ : Set ℍ := {z | (ξ.val.factor z).re < 0}
+  have hcont := Complex.continuous_re.comp ξ.val.holo.continuous
   have hcov : (Set.univ : Set ℍ) ⊆ U₁ ∪ U₂ := fun z _ ↦ by
     rcases hsq z with h1 | h1 <;> [left; right] <;> simp [U₁, U₂, h1]
   have hdisj : (Set.univ : Set ℍ) ∩ (U₁ ∩ U₂) = ∅ := Set.eq_empty_iff_forall_notMem.mpr
@@ -386,7 +392,7 @@ theorem mpS_sq : mpS ^ 2 = (mpS * mpT) ^ 3 := by
   · rw [← mapGL_toSL2Z (mpS ^ 2), ← mapGL_toSL2Z ((mpS * mpT) ^ 3)]
     congr 1; rw [map_pow, map_pow, map_mul, toSL2Z_mpS, toSL2Z_mpT, S_sq, ← R_def, R_pow_three]
   · ext z
-    have hST_factor (w : ℍ) : (mpS * mpT).1.factor w = ((w : ℂ) + 1) ^ (1 / 2 : ℂ) := by
+    have hST_factor (w : ℍ) : (mpS * mpT).val.factor w = ((w : ℂ) + 1) ^ (1 / 2 : ℂ) := by
       rw [mp2Z_mul_factor, mpT_factor, mul_one, toSL2Z_mpT, UpperHalfPlane.modular_T_smul,
         mpS_factor, UpperHalfPlane.coe_vadd]; simp [add_comm]
     conv_rhs =>
@@ -959,17 +965,17 @@ theorem isComplement'_sanovInGammaOdd_zpowersInGammaOdd :
       refine ⟨(⟨a₁ * (b₁ * a₂ * b₁⁻¹), sanovInGammaOdd.mul_mem ha₁
         (instNormalSanovInGammaOdd.conj_mem a₂ ha₂ b₁)⟩,
         ⟨b₁ * b₂, zpowersInGammaOdd.mul_mem hb₁ hb₂⟩), Subtype.ext ?_⟩
-      have h1' : a₁.1 * b₁.1 = u := congrArg (fun p : gammaOdd ↦ p.1) h₁
-      have h2' : a₂.1 * b₂.1 = v := congrArg (fun p : gammaOdd ↦ p.1) h₂
-      change a₁.1 * (b₁.1 * a₂.1 * b₁.1⁻¹) * (b₁.1 * b₂.1) = u * v
+      have h1' : a₁.val * b₁.val = u := congrArg (fun p : gammaOdd ↦ p.val) h₁
+      have h2' : a₂.val * b₂.val = v := congrArg (fun p : gammaOdd ↦ p.val) h₂
+      change a₁.val * (b₁.val * a₂.val * b₁.val⁻¹) * (b₁.val * b₂.val) = u * v
       rw [← h1', ← h2']; simp only [mul_assoc, inv_mul_cancel_left]
     | inv u hu ihu =>
       obtain ⟨⟨⟨a, ha⟩, ⟨b, hb⟩⟩, h₁⟩ := ihu hu
       refine ⟨(⟨b⁻¹ * a⁻¹ * (b⁻¹)⁻¹,
         instNormalSanovInGammaOdd.conj_mem a⁻¹ (sanovInGammaOdd.inv_mem ha) b⁻¹⟩,
         ⟨b⁻¹, zpowersInGammaOdd.inv_mem hb⟩), Subtype.ext ?_⟩
-      have h1' : a.1 * b.1 = u := congrArg (fun p : gammaOdd ↦ p.1) h₁
-      change (b.1⁻¹ * a.1⁻¹ * (b.1⁻¹)⁻¹) * b.1⁻¹ = u⁻¹
+      have h1' : a.val * b.val = u := congrArg (fun p : gammaOdd ↦ p.val) h₁
+      change (b.val⁻¹ * a.val⁻¹ * (b.val⁻¹)⁻¹) * b.val⁻¹ = u⁻¹
       rw [← h1', _root_.mul_inv_rev, inv_inv, mul_assoc, mul_assoc, mul_inv_cancel, mul_one]
 
 /-- Semidirect product isomorphism `sanovInGammaOdd ⋊[...] zpowersInGammaOdd ≃* gammaOdd`. -/
@@ -980,11 +986,11 @@ noncomputable def gammaOddEquivSemidirectProduct :
   SemidirectProduct.mulEquivSubgroup isComplement'_sanovInGammaOdd_zpowersInGammaOdd
 
 @[simp, grind =] theorem gammaOddEquivSemidirectProduct_inl (a : sanovInGammaOdd) :
-    (gammaOddEquivSemidirectProduct (SemidirectProduct.inl a) : Mp2Z) = a.1 := by
+    (gammaOddEquivSemidirectProduct (SemidirectProduct.inl a) : Mp2Z) = a.val := by
   simp [gammaOddEquivSemidirectProduct]
 
 @[simp, grind =] theorem gammaOddEquivSemidirectProduct_inr (b : zpowersInGammaOdd) :
-    (gammaOddEquivSemidirectProduct (SemidirectProduct.inr b) : Mp2Z) = b.1 := by
+    (gammaOddEquivSemidirectProduct (SemidirectProduct.inr b) : Mp2Z) = b.val := by
   simp [gammaOddEquivSemidirectProduct]
 
 end GammaOddSection

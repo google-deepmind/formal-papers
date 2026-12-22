@@ -69,6 +69,12 @@ All results are proved under standard Lean axioms.
   `Matrix.PosSemidef.fidelity_eq_re_trace_rpow_half_of_commute`,
   `Matrix.PosSemidef.fidelity_rpow_two_of_commute`,
   `Matrix.exists_qubit_renyi_fidelity_benchmark`.
+
+## References
+
+* Sayantan Roy, Atin Gayen, Aditi Kar Gangopadhyay, Sugata Gangopadhyay, *Quantum
+  Relative-alpha-Entropies: A Structural and Geometric Perspective*, arXiv:2604.06908 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -91,7 +97,7 @@ variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
 theorem PosSemidef.smul_rpow {A : Matrix n n 𝕜} (hA : A.PosSemidef) {c : ℝ} (hc : 0 ≤ c)
     (r : ℝ) : (c • A) ^ r = c ^ r • A ^ r := by
   set U : Matrix n n 𝕜 := (hA.isHermitian.eigenvectorUnitary : Matrix n n 𝕜)
-  have hU : U ∈ unitaryGroup n 𝕜 := hA.isHermitian.eigenvectorUnitary.2
+  have hU : U ∈ unitaryGroup n 𝕜 := hA.isHermitian.eigenvectorUnitary.property
   have hspec : A = U * diagonal (fun i ↦ (hA.isHermitian.eigenvalues i : 𝕜)) * Uᴴ := by
     have h0 := hA.isHermitian.spectral_theorem
     rw [Unitary.conjStarAlgAut_apply] at h0
@@ -787,13 +793,13 @@ private lemma exists_joint_eigenbasis_of_commute {A B : Matrix n n 𝕜} (hA : A
   have hOrth := hAsym.orthogonalFamily_eigenspace_inf_eigenspace hBsym
   let J := {χ : 𝕜 × 𝕜 // V χ ≠ ⊥}
   let _ : Fintype J := hInt.submodule_iSupIndep.fintypeNeBotOfFiniteDimensional
-  have hVJ : DirectSum.IsInternal fun χ : J ↦ V χ.1 := DirectSum.isInternal_ne_bot_iff.mpr hInt
+  have hVJ : DirectSum.IsInternal fun χ : J ↦ V χ.val := DirectSum.isInternal_ne_bot_iff.mpr hInt
   have hOJ := hOrth.comp (Subtype.val_injective (p := fun χ : 𝕜 × 𝕜 ↦ V χ ≠ ⊥))
   have hn : Module.finrank 𝕜 (EuclideanSpace 𝕜 n) = Fintype.card n := finrank_euclideanSpace
   let e : n ≃ Fin (Fintype.card n) := Fintype.equivFin n
   let b₀ := hVJ.subordinateOrthonormalBasis hn hOJ
   let b : OrthonormalBasis n 𝕜 (EuclideanSpace 𝕜 n) := b₀.reindex e.symm
-  let idx : n → 𝕜 × 𝕜 := fun i ↦ (hVJ.subordinateOrthonormalBasisIndex hn (e i) hOJ).1
+  let idx : n → 𝕜 × 𝕜 := fun i ↦ (hVJ.subordinateOrthonormalBasisIndex hn (e i) hOJ).val
   have hmem : ∀ i : n,
       A.toEuclideanLin (b i) = (idx i).2 • b i ∧ B.toEuclideanLin (b i) = (idx i).1 • b i := by
     intro i

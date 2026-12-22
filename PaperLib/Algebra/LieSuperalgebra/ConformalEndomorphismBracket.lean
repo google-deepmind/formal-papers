@@ -26,6 +26,11 @@ sesquilinearity `(C1)`, skew-supersymmetry `(C2)`, and the conformal Jacobi iden
   for `gcBracketMode`.
 - `LieConformalSuperalgebra.ConformalLinearMap.gcBracketMode_jacobi`: conformal Jacobi identity
   `(C3)` for `gcBracketMode`.
+
+## References
+
+* Tianqi Feng, Jun Zhao, Liangyun Chen, *Conformal $(\sigma,\tau)$-Derivations on Lie conformal
+  superalgebras*, arXiv:2105.09292 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

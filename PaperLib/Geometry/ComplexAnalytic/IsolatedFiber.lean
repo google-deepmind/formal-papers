@@ -6,6 +6,8 @@ import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Analytic.Polynomial
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 import Mathlib.Analysis.Normed.Ring.Units
@@ -52,6 +54,12 @@ Establishes two finite-dimensional complex-analytic rigidity theorems under stan
   `ComplexAnalytic.finrank_range_fderiv_sumCoord_lt`,
   `ComplexAnalytic.exists_ne_and_sumCoord_eq_zero`,
   `ComplexAnalytic.not_isComplexAnalyticSet_closedBall`
+
+## References
+
+* Antoine Legat, Julien M. Hendrickx, *Combinatorial Characterization for Global Identifiability
+  of Separable Networks with Partial Excitation and Measurement*, arXiv:2309.14892 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -79,9 +87,9 @@ private lemma companionMat_mulVec_vandermonde {d : ℕ} (c : Fin d → ℂ) (w :
   · simp only [hid, ↓reduceIte, neg_mul, Finset.sum_neg_distrib]
     rw [TauCeti.Polynomial.eval_monicOfCoeff] at hw
     rw [eq_neg_of_add_eq_zero_right hw, neg_neg, ← pow_succ', hid]
-  · simp only [hid, ↓reduceIte]; let i' : Fin d := ⟨(i : ℕ) + 1, lt_of_le_of_ne i.2 hid⟩
+  · simp only [hid, ↓reduceIte]; let i' : Fin d := ⟨(i : ℕ) + 1, lt_of_le_of_ne i.isLt hid⟩
     rw [Finset.sum_eq_single i' (fun j _ hj ↦ by
-      simp [show (i : ℕ) + 1 ≠ j.1 from fun h ↦ hj (Fin.ext (by simp [i', h]))]) (by simp)]
+      simp [show (i : ℕ) + 1 ≠ j.val from fun h ↦ hj (Fin.ext (by simp [i', h]))]) (by simp)]
     simp [i', pow_succ']
 
 private lemma aeval_mulVec_of_mulVec_eq_smul {d : ℕ} (A : Matrix (Fin d) (Fin d) ℂ)
@@ -108,18 +116,18 @@ private lemma eval_eq_zero_of_companionMat_mulVec_eq_smul {d : ℕ} (hd : 0 < d)
         Pi.smul_apply, smul_eq_mul] at hrow
       let k' : Fin d := ⟨k + 1, hk1⟩
       rw [Finset.sum_eq_single k' (fun j _ hj ↦ by
-        simp [show k + 1 ≠ j.1 from fun h ↦ hj (Fin.ext (by simp [k', h]))]) (by simp),
+        simp [show k + 1 ≠ j.val from fun h ↦ hj (Fin.ext (by simp [k', h]))]) (by simp),
         ite_eq_left rfl, one_mul, ih hk] at hrow
       rw [hrow, ← mul_assoc, ← pow_succ']
   have hv0 : v ⟨0, hd⟩ ≠ 0 := fun h0 ↦ hv (funext fun j ↦ by
-    rw [show j = ⟨j.1, j.2⟩ from rfl, hpow j.1 j.2, h0, mul_zero]; rfl)
+    rw [show j = ⟨j.val, j.isLt⟩ from rfl, hpow j.val j.isLt, h0, mul_zero]; rfl)
   have hdn : (d - 1) + 1 = d := Nat.sub_add_cancel hd
   have hlast := congrFun hcv ⟨d - 1, Nat.sub_lt hd Nat.zero_lt_one⟩
   simp only [Matrix.mulVec, dotProduct, companionMat, Matrix.of_apply, hdn, ↓reduceIte, neg_mul,
     Finset.sum_neg_distrib, Pi.smul_apply, smul_eq_mul] at hlast
   have hsum : (∑ j : Fin d, c j * v j) = v ⟨0, hd⟩ * ∑ j : Fin d, c j * w ^ (j : ℕ) := by
     rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun j _ ↦ by
-      rw [show v j = v ⟨j.1, j.2⟩ from rfl, hpow j.1 j.2]; ring
+      rw [show v j = v ⟨j.val, j.isLt⟩ from rfl, hpow j.val j.isLt]; ring
   rw [hsum, hpow (d - 1) (Nat.sub_lt hd Nat.zero_lt_one)] at hlast
   have hpowd : w * (w ^ (d - 1) * v ⟨0, hd⟩) = v ⟨0, hd⟩ * w ^ d := by
     calc _ = v ⟨0, hd⟩ * (w ^ (d - 1) * w) := by ring
@@ -196,13 +204,13 @@ private lemma exists_common_root_monicOfCoeff_iff {d m : ℕ} (hd : 0 < d) (c : 
         (companionMat c *ᵥ u) = 0) i
     obtain ⟨w, hw⟩ := Module.End.exists_eigenvalue ((companionMat c).mulVecLin.restrict hinv)
     obtain ⟨u, hu⟩ := hw.exists_hasEigenvector
-    have hu_val : u.1 ≠ 0 := fun h ↦ hu.2 (Subtype.ext h)
-    have hCu : companionMat c *ᵥ u.1 = w • u.1 := by
+    have hu_val : u.val ≠ 0 := fun h ↦ hu.2 (Subtype.ext h)
+    have hCu : companionMat c *ᵥ u.val = w • u.val := by
       simpa [LinearMap.restrict_apply, Matrix.mulVecLin_apply] using
         congrArg Subtype.val hu.apply_eq_smul
     refine ⟨w, eval_eq_zero_of_companionMat_mulVec_eq_smul hd c hu_val hCu, fun ℓ ↦ ?_⟩
-    have hK0 : (Polynomial.aeval (companionMat c) (S ℓ)) *ᵥ u.1 = 0 := funext fun i ↦ by
-      have hmem := u.2; rw [LinearMap.mem_ker, Matrix.mulVecLin_apply] at hmem
+    have hK0 : (Polynomial.aeval (companionMat c) (S ℓ)) *ᵥ u.val = 0 := funext fun i ↦ by
+      have hmem := u.property; rw [LinearMap.mem_ker, Matrix.mulVecLin_apply] at hmem
       exact congrFun hmem (ℓ, i)
     have hsmul := aeval_mulVec_of_mulVec_eq_smul (companionMat c) hCu (S ℓ)
     rw [hK0] at hsmul; exact (smul_eq_zero.1 hsmul.symm).resolve_right hu_val
@@ -258,7 +266,7 @@ private lemma norm_lt_of_eval_monicOfCoeff_eq_zero {d : ℕ} (hd : 0 < d) {ε : 
   · have hnorm' : ‖w‖ * ‖w‖ ^ (d - 1) ≤ (∑ i : Fin d, ‖c i‖) * ‖w‖ ^ (d - 1) := by
       rw [← pow_succ', Nat.sub_add_cancel hd]
       exact hnorm.trans ((Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_left
-        (pow_le_pow_right₀ hw1 (Nat.le_pred_of_lt i.2)) (norm_nonneg _)).trans_eq
+        (pow_le_pow_right₀ hw1 (Nat.le_pred_of_lt i.isLt)) (norm_nonneg _)).trans_eq
         (Finset.sum_mul _ _ _).symm)
     have hle1 : ‖w‖ ≤ ∑ i : Fin d, ‖c i‖ :=
       le_of_mul_le_mul_right hnorm' (pow_pos (lt_of_lt_of_le zero_lt_one hw1) _)
@@ -345,30 +353,30 @@ private lemma finite_of_isComplexAnalyticSetIn_complex
   classical
   have hs' := isComplexAnalyticSetIn_iff.1 hs
   have hint := interior_eq_empty_of_isComplexAnalyticSetIn_complex hs hc
-  have hloc : ∀ z : s, ∃ V, IsOpen V ∧ z.1 ∈ V ∧ s ∩ V = {z.1} := fun z ↦ by
-    obtain ⟨W, hWo, hzW, m, f, hf, hsW⟩ := (hs'.2 z.1 (hs'.1 z.2)).exists_isOpen
-    have hnot : ∃ i₀ : Fin m, ¬ ∀ᶠ y in 𝓝 z.1, f i₀ y = 0 := by
+  have hloc : ∀ z : s, ∃ V, IsOpen V ∧ z.val ∈ V ∧ s ∩ V = {z.val} := fun z ↦ by
+    obtain ⟨W, hWo, hzW, m, f, hf, hsW⟩ := (hs'.2 z.val (hs'.1 z.property)).exists_isOpen
+    have hnot : ∃ i₀ : Fin m, ¬ ∀ᶠ y in 𝓝 z.val, f i₀ y = 0 := by
       by_contra! hall
-      have hnhds : s ∈ 𝓝 z.1 := by
+      have hnhds : s ∈ 𝓝 z.val := by
         filter_upwards [hWo.mem_nhds hzW, eventually_all.2 hall] with y hyW hyf
         have hymem : y ∈ {w | ∀ i, f i w = 0} ∩ W := ⟨hyf, hyW⟩
         rw [← hsW] at hymem; exact hymem.1
-      have hz_int : z.1 ∈ interior s := mem_interior_iff_mem_nhds.2 hnhds
+      have hz_int : z.val ∈ interior s := mem_interior_iff_mem_nhds.2 hnhds
       rw [hint] at hz_int; exact hz_int
     obtain ⟨i₀, hi₀⟩ := hnot
     obtain ⟨V₀, hV₀, hV₀o, hzV₀⟩ := _root_.mem_nhds_iff.1 (eventually_nhdsWithin_iff.1
-      ((hf i₀ z.1 hzW).eventually_eq_zero_or_eventually_ne_zero.resolve_left hi₀))
+      ((hf i₀ z.val hzW).eventually_eq_zero_or_eventually_ne_zero.resolve_left hi₀))
     refine ⟨W ∩ V₀, hWo.inter hV₀o, ⟨hzW, hzV₀⟩, ?_⟩
     ext y; refine ⟨fun ⟨hys, hyW, hyV₀⟩ ↦ ?_, fun hy ↦ ?_⟩
     · rw [mem_singleton_iff]; by_contra hne_z
       have hy0 : y ∈ s ∩ W := ⟨hys, hyW⟩; rw [hsW] at hy0; exact hV₀ hyV₀ hne_z (hy0.1 i₀)
-    · rw [mem_singleton_iff.1 hy]; exact ⟨z.2, hzW, hzV₀⟩
+    · rw [mem_singleton_iff.1 hy]; exact ⟨z.property, hzW, hzV₀⟩
   choose V hVo hzV hsV using hloc
   obtain ⟨t, ht⟩ := hc.elim_finite_subcover V hVo fun x hx ↦ mem_iUnion.2 ⟨⟨x, hx⟩, hzV ⟨x, hx⟩⟩
   refine (t.image Subtype.val).finite_toSet.subset fun y hy ↦ ?_
   obtain ⟨x, hxt, hyV⟩ := mem_iUnion₂.1 (ht hy)
   exact Finset.mem_coe.2
-    (Finset.mem_image.2 ⟨x, hxt, (hsV x ▸ ⟨hy, hyV⟩ : y ∈ ({x.1} : Set ℂ)).symm⟩)
+    (Finset.mem_image.2 ⟨x, hxt, (hsV x ▸ ⟨hy, hyV⟩ : y ∈ ({x.val} : Set ℂ)).symm⟩)
 
 private lemma infinite_ball_complex (t : ℂ) {ε : ℝ} (hε : 0 < ε) : (ball t ε).Infinite := by
   refine Set.infinite_of_injective_forall_mem (f := fun n : ℕ ↦ t + ((ε / (n + 2 : ℝ) : ℝ) : ℂ))
@@ -409,7 +417,7 @@ private lemma finite_of_isComplexAnalyticSetIn_fin :
       let T : Finset ℂ := (hslice_fin x₀).toFinset
       have hT_mem (t : ℂ) : t ∈ T ↔ (x₀, t) ∈ s' := (hslice_fin x₀).mem_toFinset
       have hT_piece : ∀ t : T, ∃ (δ ε : ℝ), 0 < δ ∧ 0 < ε ∧ ∃ A : Set (Fin k → ℂ),
-          ComplexAnalyticAt A x₀ ∧ ∀ x ∈ ball x₀ δ, (x ∈ A ↔ ∃ w ∈ ball t.1 ε, (x, w) ∈ s') := by
+          ComplexAnalyticAt A x₀ ∧ ∀ x ∈ ball x₀ δ, (x ∈ A ↔ ∃ w ∈ ball t.val ε, (x, w) ∈ s') := by
         rintro ⟨t, htT⟩
         obtain ⟨W₀, hW₀o, hxtW₀, m, F, hF, hs'W₀⟩ :=
           (hs'.2 (x₀, t) (hs'.1 ((hT_mem t).1 htT))).exists_isOpen
@@ -501,7 +509,7 @@ private lemma finite_of_isComplexAnalyticSetIn_fin :
           simpa only [Polynomial.coe_evalRingHom, Polynomial.eval_mul, Polynomial.eval_C,
             Polynomial.eval_pow, Polynomial.eval_X] using h0
       choose δ ε hδ hε A hA_an hA_eq using hT_piece
-      let Ucov : Set ((Fin k → ℂ) × ℂ) := univ ×ˢ ⋃ t : T, ball t.1 (ε t)
+      let Ucov : Set ((Fin k → ℂ) × ℂ) := univ ×ˢ ⋃ t : T, ball t.val (ε t)
       have hK'_closed : IsClosed (Prod.fst '' (s' \ Ucov)) := ((hc'.of_isClosed_subset
         (hc'.isClosed.sdiff (isOpen_univ.prod (isOpen_iUnion fun t ↦ isOpen_ball)))
         sdiff_subset).image continuous_fst).isClosed
@@ -558,7 +566,7 @@ section IsolatedFiberHelpers
 
 private def analyticBallSubring (k : ℕ) (r : ℝ) :
     Subring (Metric.ball (0 : Fin k → ℂ) r → ℂ) where
-  carrier := {φ | ∃ f : (Fin k → ℂ) → ℂ, AnalyticOnNhd ℂ f (Metric.ball 0 r) ∧ ∀ x, φ x = f x.1}
+  carrier := {φ | ∃ f : (Fin k → ℂ) → ℂ, AnalyticOnNhd ℂ f (Metric.ball 0 r) ∧ ∀ x, φ x = f x.val}
   mul_mem' := by
     rintro _ _ ⟨_, hf, hfe⟩ ⟨_, hg, hge⟩; exact ⟨_, hf.mul hg, fun x ↦ by simp [hfe, hge]⟩
   one_mem' := ⟨fun _ ↦ 1, analyticOnNhd_const, fun _ ↦ rfl⟩
@@ -574,24 +582,25 @@ private instance instCommRingAnalyticBallRing (k : ℕ) (r : ℝ) : CommRing (An
 
 private def analyticBallEval (k : ℕ) (r : ℝ) (x : Metric.ball (0 : Fin k → ℂ) r) :
     AnalyticBallRing k r →+* ℂ where
-  toFun φ := φ.1 x; map_one' := rfl; map_mul' _ _ := rfl; map_zero' := rfl; map_add' _ _ := rfl
+  toFun φ := φ.val x; map_one' := rfl; map_mul' _ _ := rfl; map_zero' := rfl; map_add' _ _ := rfl
 
 private lemma analyticBallRing_eqOn_zero_of_mul_eq_zero {k : ℕ} {r : ℝ}
     (a b : AnalyticBallRing k r) (hab : a * b = 0) : a = 0 ∨ b = 0 := by
   by_cases ha : a = 0
   · exact Or.inl ha
   · right
-    have hx₀ : ∃ x : Metric.ball (0 : Fin k → ℂ) r, a.1 x ≠ 0 := by
+    have hx₀ : ∃ x : Metric.ball (0 : Fin k → ℂ) r, a.val x ≠ 0 := by
       by_contra! h0; exact ha (Subtype.ext (funext h0))
-    obtain ⟨x₀, hx₀⟩ := hx₀; obtain ⟨fa, hfa, hfa_eq⟩ := a.2; obtain ⟨fb, hfb, hfb_eq⟩ := b.2
-    have hev : fb =ᶠ[𝓝 x₀.1] 0 := by
-      filter_upwards [inter_mem ((hfa x₀.1 x₀.2).continuousAt.eventually_ne
-        (by simpa [hfa_eq x₀] using hx₀)) (isOpen_ball.mem_nhds x₀.2)] with x ⟨hxfa, hxb⟩
-      have h0 : a.1 ⟨x, hxb⟩ * b.1 ⟨x, hxb⟩ = 0 := congrFun (congrArg Subtype.val hab) ⟨x, hxb⟩
+    obtain ⟨x₀, hx₀⟩ := hx₀; obtain ⟨fa, hfa, hfa_eq⟩ := a.property; obtain ⟨fb, hfb, hfb_eq⟩ :=
+        b.property
+    have hev : fb =ᶠ[𝓝 x₀.val] 0 := by
+      filter_upwards [inter_mem ((hfa x₀.val x₀.property).continuousAt.eventually_ne
+        (by simpa [hfa_eq x₀] using hx₀)) (isOpen_ball.mem_nhds x₀.property)] with x ⟨hxfa, hxb⟩
+      have h0 : a.val ⟨x, hxb⟩ * b.val ⟨x, hxb⟩ = 0 := congrFun (congrArg Subtype.val hab) ⟨x, hxb⟩
       rw [hfa_eq ⟨x, hxb⟩, hfb_eq ⟨x, hxb⟩] at h0; exact (mul_eq_zero.1 h0).resolve_left hxfa
     exact Subtype.ext (funext fun x ↦ by
       rw [hfb_eq x]; exact hfb.eqOn_zero_of_preconnected_of_eventuallyEq_zero
-        (convex_ball 0 r).isPreconnected x₀.2 hev x.2)
+        (convex_ball 0 r).isPreconnected x₀.property hev x.property)
 
 private instance instNoZeroDivisorsAnalyticBallRing (k : ℕ) (r : ℝ) :
     NoZeroDivisors (AnalyticBallRing k r) := ⟨analyticBallRing_eqOn_zero_of_mul_eq_zero _ _⟩
@@ -720,7 +729,7 @@ private lemma exists_monic_weierstrass_factor_data {k d : ℕ} (hd : 0 < d) {r�
   classical
   have : Fact (0 < r₁) := ⟨hr₁⟩
   let R := AnalyticBallRing k r₁; let K := FractionRing R
-  let cR : Fin d → R := fun i ↦ ⟨fun x ↦ c i x.1, c i, hc_on i, fun _ ↦ rfl⟩
+  let cR : Fin d → R := fun i ↦ ⟨fun x ↦ c i x.val, c i, hc_on i, fun _ ↦ rfl⟩
   let P_R : Polynomial R := TauCeti.Polynomial.monicOfCoeff cR
   let P_K : Polynomial K := P_R.map (algebraMap R K)
   have hP_K_monic : P_K.Monic := (TauCeti.Polynomial.monic_monicOfCoeff cR).map _
@@ -765,13 +774,13 @@ private lemma exists_monic_weierstrass_factor_data {k d : ℕ} (hd : 0 < d) {r�
   let d_max : ℕ := max (max Q.natDegree S_rem.natDegree) (max U.natDegree V.natDegree)
   let polys : Fin 4 → Polynomial K := ![Q, S_rem, U, V]
   obtain ⟨s, hs_int⟩ := IsLocalization.exist_integer_multiples_of_finite (nonZeroDivisors R)
-    (fun idx : Fin 4 × Fin (d_max + 1) ↦ (polys idx.1).coeff idx.2.1)
+    (fun idx : Fin 4 × Fin (d_max + 1) ↦ (polys idx.1).coeff idx.2.val)
   choose α hα using hs_int
   let mkPoly (t : Fin 4) : Polynomial R :=
     ∑ i : Fin (d_max + 1), Polynomial.C (α (t, i)) * Polynomial.X ^ (i : ℕ)
   let Q_R := mkPoly 0; let S_R := mkPoly 1; let U_R := mkPoly 2; let V_R := mkPoly 3
   have hmk_map (t : Fin 4) (ht_deg : (polys t).natDegree ≤ d_max) :
-      (mkPoly t).map (algebraMap R K) = Polynomial.C (algebraMap R K s.1) * polys t := by
+      (mkPoly t).map (algebraMap R K) = Polynomial.C (algebraMap R K s.val) * polys t := by
     ext n; rw [Polynomial.coeff_map, Polynomial.coeff_C_mul]
     by_cases hn : n < d_max + 1
     · have hcoeff : (mkPoly t).coeff n = α (t, ⟨n, hn⟩) := by
@@ -790,32 +799,32 @@ private lemma exists_monic_weierstrass_factor_data {k d : ℕ} (hd : 0 < d) {r�
   have hV_map := hmk_map 3 (by simp [d_max, polys])
   rw [show polys 0 = Q from rfl] at hQ_map; rw [show polys 1 = S_rem from rfl] at hS_map
   rw [show polys 2 = U from rfl] at hU_map; rw [show polys 3 = V from rfl] at hV_map
-  have hP_rel : Polynomial.C s.1 ^ (a + 1) * P_R = Q_R ^ a * S_R :=
+  have hP_rel : Polynomial.C s.val ^ (a + 1) * P_R = Q_R ^ a * S_R :=
     Polynomial.map_injective (algebraMap R K) (IsFractionRing.injective R K) <| by
       simp only [Polynomial.map_mul, Polynomial.map_pow, Polynomial.map_C]
       rw [hQ_map, hS_map, show P_R.map (algebraMap R K) = P_K from rfl, hP_fac]; ring
-  have hbez_R : (Polynomial.C s.1 * U_R) * Q_R +
-      V_R * S_R * Polynomial.derivative Q_R = Polynomial.C (s.1 ^ 3) :=
+  have hbez_R : (Polynomial.C s.val * U_R) * Q_R +
+      V_R * S_R * Polynomial.derivative Q_R = Polynomial.C (s.val ^ 3) :=
     Polynomial.map_injective (algebraMap R K) (IsFractionRing.injective R K) <| by
       simp only [Polynomial.map_add, Polynomial.map_mul, Polynomial.map_C]
       rw [hU_map, hQ_map, hV_map, hS_map, ← Polynomial.derivative_map, hQ_map,
-        show Polynomial.derivative (Polynomial.C (algebraMap R K s.1) * Q) =
-          Polynomial.C (algebraMap R K s.1) * Polynomial.derivative Q by simp]
-      calc _ = Polynomial.C (algebraMap R K s.1) ^ 3 *
+        show Polynomial.derivative (Polynomial.C (algebraMap R K s.val) * Q) =
+          Polynomial.C (algebraMap R K s.val) * Polynomial.derivative Q by simp]
+      calc _ = Polynomial.C (algebraMap R K s.val) ^ 3 *
           (U * Q + V * (S_rem * Polynomial.derivative Q)) := by ring
-        _ = Polynomial.C (algebraMap R K (s.1 ^ 3)) := by
+        _ = Polynomial.C (algebraMap R K (s.val ^ 3)) := by
           rw [hbez, mul_one, map_pow, ← Polynomial.C_pow]
   let d_Q := Q.natDegree
-  have hQ_R_lead : Q_R.coeff d_Q = s.1 := IsFractionRing.injective R K <| by
+  have hQ_R_lead : Q_R.coeff d_Q = s.val := IsFractionRing.injective R K <| by
     rw [← Polynomial.coeff_map, hQ_map, Polynomial.coeff_C_mul, hQ_monic.coeff_natDegree, mul_one]
   have hQ_R_hi : ∀ j, d_Q < j → Q_R.coeff j = 0 := fun j hj ↦ IsFractionRing.injective R K <| by
     rw [← Polynomial.coeff_map, hQ_map, Polynomial.coeff_C_mul,
       Polynomial.coeff_eq_zero_of_natDegree_lt hj, mul_zero, map_zero]
-  obtain ⟨x₁, hx₁_ne⟩ : ∃ x₁ : ball (0 : Fin k → ℂ) r₁, s.1.1 x₁ ≠ 0 := by
+  obtain ⟨x₁, hx₁_ne⟩ : ∃ x₁ : ball (0 : Fin k → ℂ) r₁, s.val.val x₁ ≠ 0 := by
     by_contra! h0; exact (nonZeroDivisors.coe_ne_zero s) (Subtype.ext (funext h0))
-  obtain ⟨sFun, hsFun_an, hsFun_eq⟩ := s.1.2
-  choose qCoeff hqCoeff_an hqCoeff_eq using fun i : Fin (d_Q + 1) ↦ (Q_R.coeff i.1).2
-  choose sCoeff hsCoeff_an hsCoeff_eq using fun i : Fin (d_max + 1) ↦ (S_R.coeff i.1).2
+  obtain ⟨sFun, hsFun_an, hsFun_eq⟩ := s.val.property
+  choose qCoeff hqCoeff_an hqCoeff_eq using fun i : Fin (d_Q + 1) ↦ (Q_R.coeff i.val).property
+  choose sCoeff hsCoeff_an hsCoeff_eq using fun i : Fin (d_max + 1) ↦ (S_R.coeff i.val).property
   let ev₁ := analyticBallEval k r₁ x₁; let Q_x₁ : Polynomial ℂ := Q_R.map ev₁
   have hQ_x₁_deg : Q_x₁.natDegree = d_Q := Polynomial.natDegree_eq_of_le_of_coeff_ne_zero
     (Polynomial.natDegree_le_iff_coeff_eq_zero.2 fun j hj ↦ by
@@ -832,7 +841,7 @@ private lemma exists_monic_weierstrass_factor_data {k d : ℕ} (hd : 0 < d) {r�
         rw [Polynomial.coeff_map, hQ_R_hi j hj, map_zero]
     rw [Polynomial.eval_eq_sum_range' (Nat.lt_succ_of_le hdeg_le), Finset.sum_range]
     refine Finset.sum_congr rfl fun i _ ↦ ?_; rw [Polynomial.coeff_map]
-    change qCoeff i x * t ^ (i : ℕ) = (Q_R.coeff (i : ℕ)).1 ⟨x, hx⟩ * t ^ (i : ℕ)
+    change qCoeff i x * t ^ (i : ℕ) = (Q_R.coeff (i : ℕ)).val ⟨x, hx⟩ * t ^ (i : ℕ)
     rw [hqCoeff_eq i ⟨x, hx⟩]
   have hS_eval (x : Fin k → ℂ) (hx : x ∈ ball (0 : Fin k → ℂ) r₁) (t : ℂ) :
       (∑ i : Fin (d_max + 1), sCoeff i x * t ^ (i : ℕ)) =
@@ -845,7 +854,7 @@ private lemma exists_monic_weierstrass_factor_data {k d : ℕ} (hd : 0 < d) {r�
         rw [hj0, map_zero]
     rw [Polynomial.eval_eq_sum_range' (Nat.lt_succ_of_le hdeg_le), Finset.sum_range]
     refine Finset.sum_congr rfl fun i _ ↦ ?_; rw [Polynomial.coeff_map]
-    change sCoeff i x * t ^ (i : ℕ) = (S_R.coeff (i : ℕ)).1 ⟨x, hx⟩ * t ^ (i : ℕ)
+    change sCoeff i x * t ^ (i : ℕ) = (S_R.coeff (i : ℕ)).val ⟨x, hx⟩ * t ^ (i : ℕ)
     rw [hsCoeff_eq i ⟨x, hx⟩]
   have hrel_eval (x : Fin k → ℂ) (hx : x ∈ ball (0 : Fin k → ℂ) r₁) (t : ℂ) :
       sFun x ^ (a + 1) * (TauCeti.Polynomial.monicOfCoeff fun i ↦ c i x).eval t =
@@ -857,30 +866,31 @@ private lemma exists_monic_weierstrass_factor_data {k d : ℕ} (hd : 0 < d) {r�
       Polynomial.eval_pow, Polynomial.eval_C] at h0
     have hPR_eq : P_R.map ev = TauCeti.Polynomial.monicOfCoeff fun i ↦ c i x := by
       rw [TauCeti.Polynomial.map_monicOfCoeff]; congr 1
-    rw [hPR_eq, show ev s.1 = sFun x from hsFun_eq ⟨x, hx⟩] at h0
+    rw [hPR_eq, show ev s.val = sFun x from hsFun_eq ⟨x, hx⟩] at h0
     rw [hQ_eval x hx t, hS_eval x hx t]; exact h0
-  have hP_x₁_root : (TauCeti.Polynomial.monicOfCoeff fun i ↦ c i x₁.1).eval t₁ = 0 := by
-    have h0 := hrel_eval x₁.1 x₁.2 t₁
-    rw [hQ_eval x₁.1 x₁.2 t₁, show (Q_R.map ev₁).eval t₁ = 0 from ht₁_root,
+  have hP_x₁_root : (TauCeti.Polynomial.monicOfCoeff fun i ↦ c i x₁.val).eval t₁ = 0 := by
+    have h0 := hrel_eval x₁.val x₁.property t₁
+    rw [hQ_eval x₁.val x₁.property t₁, show (Q_R.map ev₁).eval t₁ = 0 from ht₁_root,
       zero_pow (by omega), zero_mul] at h0
     exact (mul_eq_zero.1 h0).resolve_left
       (pow_ne_zero _ (by simpa [hsFun_eq x₁] using hx₁_ne))
   have ht₁_ball : t₁ ∈ ball (0 : ℂ) r₂ := by
     rw [mem_ball_zero_iff]
-    exact norm_lt_of_eval_monicOfCoeff_eq_zero hd hr₂ hr₂_le (hroot_sum x₁.1 x₁.2) hP_x₁_root
+    exact norm_lt_of_eval_monicOfCoeff_eq_zero hd hr₂ hr₂_le
+        (hroot_sum x₁.val x₁.property) hP_x₁_root
   have hprod_ne : (S_R.map ev₁).eval t₁ * (Polynomial.derivative Q_x₁).eval t₁ ≠ 0 := by
     have h0 := congrArg (fun P : Polynomial R ↦ (P.map ev₁).eval t₁) hbez_R
     simp only [Polynomial.map_add, Polynomial.map_mul, Polynomial.map_C, Polynomial.eval_add,
       Polynomial.eval_mul, Polynomial.eval_C] at h0
     rw [show (Q_R.map ev₁).eval t₁ = 0 from ht₁_root, mul_zero, zero_add] at h0; intro hmul0
     have h0' : (V_R.map ev₁).eval t₁ *
-        ((S_R.map ev₁).eval t₁ * (Polynomial.derivative Q_x₁).eval t₁) = ev₁ (s.1 ^ 3) := by
+        ((S_R.map ev₁).eval t₁ * (Polynomial.derivative Q_x₁).eval t₁) = ev₁ (s.val ^ 3) := by
       simpa [Q_x₁, mul_assoc] using h0
     rw [hmul0, mul_zero, map_pow] at h0'; exact pow_ne_zero 3 hx₁_ne h0'.symm
-  have hder_eq : (∑ i : Fin (d_Q + 1), qCoeff i x₁.1 * ((i : ℕ) * t₁ ^ ((i : ℕ) - 1))) =
+  have hder_eq : (∑ i : Fin (d_Q + 1), qCoeff i x₁.val * ((i : ℕ) * t₁ ^ ((i : ℕ) - 1))) =
       (Polynomial.derivative Q_x₁).eval t₁ := by
     have hQ_sum : Q_x₁ =
-        ∑ i : Fin (d_Q + 1), Polynomial.C (Q_x₁.coeff i.1) * Polynomial.X ^ (i : ℕ) := by
+        ∑ i : Fin (d_Q + 1), Polynomial.C (Q_x₁.coeff i.val) * Polynomial.X ^ (i : ℕ) := by
       conv_lhs => rw [Polynomial.as_sum_range' Q_x₁ (d_Q + 1) (Nat.lt_succ_of_le hQ_x₁_deg.le)]
       simp_rw [← Polynomial.C_mul_X_pow_eq_monomial]; rw [Finset.sum_range]
     conv_rhs => rw [hQ_sum, Polynomial.derivative_sum, ← Polynomial.coe_evalRingHom, map_sum]
@@ -889,10 +899,10 @@ private lemma exists_monic_weierstrass_factor_data {k d : ℕ} (hd : 0 < d) {r�
     rw [Polynomial.derivative_C_mul_X_pow, Polynomial.eval_mul, Polynomial.eval_C,
       Polynomial.eval_pow, Polynomial.eval_X, ← hqCoeff_eq i x₁, mul_assoc,
       Polynomial.coeff_map]; rfl
-  refine ⟨a, d_Q, d_max, sFun, qCoeff, sCoeff, x₁.1, t₁, ha_pos, hsFun_an, hqCoeff_an, hsCoeff_an,
-    x₁.2, ht₁_ball, by simpa [hsFun_eq x₁] using hx₁_ne,
-    by simpa [hQ_eval x₁.1 x₁.2 t₁] using ht₁_root, hP_x₁_root,
-    by simpa [hS_eval x₁.1 x₁.2 t₁] using left_ne_zero_of_mul hprod_ne,
+  refine ⟨a, d_Q, d_max, sFun, qCoeff, sCoeff, x₁.val, t₁, ha_pos, hsFun_an, hqCoeff_an, hsCoeff_an,
+    x₁.property, ht₁_ball, by simpa [hsFun_eq x₁] using hx₁_ne,
+    by simpa [hQ_eval x₁.val x₁.property t₁] using ht₁_root, hP_x₁_root,
+    by simpa [hS_eval x₁.val x₁.property t₁] using left_ne_zero_of_mul hprod_ne,
     hder_eq ▸ right_ne_zero_of_mul hprod_ne, hrel_eval⟩
 
 end IsolatedFiberHelpers

@@ -37,6 +37,11 @@ $\xi_F$ in the Selberg class $\mathcal{S}$:
 - `SelbergClass.SelbergLFunction.IsSelbergClass.exists_center_xiFunction_lower_bound`
 - `SelbergClass.SelbergLFunction.IsSelbergClass.exists_zeroCount_band_le_log`
 - `SelbergClass.SelbergLFunction.IsSelbergClass.exists_zeroCount_box_le_mul_log`
+
+## References
+
+* Michael Farmer, *Strong multiplicity one for the Selberg class*, arXiv:2101.02771 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -717,7 +722,7 @@ theorem exists_zeroCount_band_le_log (hF : F.IsSelbergClass) :
     have hlog_ge : (1 : ℝ) / 2 ≤ Real.log (|T| + 2) := by
       have hexp_half : Real.exp (1 / 2 : ℝ) ≤ |T| + 2 := by
         have hsq : Real.exp (1 / 2 : ℝ) ^ 2 ≤ 2 ^ 2 := by
-          rw [← Real.exp_nat_mul]; norm_num; linarith [Real.exp_one_lt_d9]
+          rw [← Real.exp_natCast_mul]; norm_num; linarith [Real.exp_one_lt_d9]
         have hle2 : Real.exp (1 / 2 : ℝ) ≤ 2 := by nlinarith [Real.exp_pos (1 / 2 : ℝ)]
         linarith [abs_nonneg T]
       exact (Real.le_log_iff_exp_le (by positivity)).mpr hexp_half

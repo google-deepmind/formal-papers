@@ -33,6 +33,12 @@ bounds, unique attainment, and sublevel compactness of the Kullback–Leibler co
   `PaperLib.MeasureTheory.strictConvex_gaussianWassersteinSq_rankOne_finTwo`,
   `PaperLib.Matrix.strictConvex_klCovReg_noncomm_finTwo`,
   `PaperLib.Matrix.not_isCompact_posDef_klCovReg_zero_le_finTwo`.
+
+## References
+
+* Haruto Nakashima, Siddhartha Ganguly, Kenji Kashima, *Unbalanced Optimal Transport and Density
+  Control for Discrete-Time Linear Systems*, arXiv:2605.06391 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

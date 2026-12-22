@@ -15,6 +15,7 @@ import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Normed.Operator.Prod
 import Mathlib.MeasureTheory.Integral.BoundedContinuousFunction
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Probability.Kernel.RadonNikodym
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
@@ -29,7 +30,7 @@ import TauCeti.MeasureTheory.Integral.Measurable
 import TauCeti.MeasureTheory.Measure.FiniteMeasure.Basic
 import TauCeti.MeasureTheory.Measure.Sub
 import TauCeti.Probability.Kernel.Finite
-import TauCeti.Topology.Order.Interval
+import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # Distributional Continuity Equation with Signed Source and Dynamic Unbalanced Lower Bound
@@ -71,6 +72,12 @@ calculus, and the Chizat–Peyré–Schmitzer–Vialard dynamic action-plus-sour
   `MeasureTheory.isContinuityEquationWithSignedSource_affine_dirac_zero_three_sharp`: concrete
   sharp dynamic attainment benchmarks on `ℝ` for pure mass destruction `δ_0 → 0` and mixed-sign
   pure-source teleportation `δ_0 → δ_3` in the regime `2 * lam ≤ 3 ^ p`.
+
+## References
+
+* Yikun Bai, Ivan Medri, Rocio Diaz Martin, Rana Muhammad Shahroz Khan, Soheil Kolouri, *Linear
+  Optimal Partial Transport Embedding*, arXiv:2302.03232 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -878,8 +885,7 @@ private lemma integral_fderiv_add_signedSource_eq_zero_of_norm_fderiv_le
   let ψ (n : ℕ) : ℝ × E → ℝ := fun q ↦ χ (s n • q.2) * φ q
   have hψ (n : ℕ) : ContDiff ℝ 1 (ψ n) := (χ.contDiff.comp (contDiff_snd.const_smul (s n))).mul hφ
   have hψc (n : ℕ) : HasCompactSupport (ψ n) :=
-    χ.hasCompactSupport_cutoff_mul (by positivity) (R := 2 * ((n : ℝ) + 1)) (by
-      change (2 : ℝ) ≤ ((n : ℝ) + 1)⁻¹ * (2 * ((n : ℝ) + 1)); field_simp; rfl) fun _ hq ↦ hzero hq
+    χ.hasCompactSupport_cutoff_mul (by dsimp [s]; positivity) fun _ hq ↦ hzero hq
   have hderiv (n : ℕ) (q : ℝ × E) (w : E) : fderiv ℝ (ψ n) q (1, w) =
       χ (s n • q.2) * fderiv ℝ φ q (1, w) + φ q * fderiv ℝ χ (s n • q.2) (s n • w) :=
     χ.fderiv_cutoff_mul_apply (hφd q) (s n) w
@@ -951,7 +957,8 @@ private lemma integral_deriv_mul_integral_eq_neg
     simp [hd.fderiv]
   have hφC (q : ℝ × E) : ‖fderiv ℝ φ q‖ ≤ A * M' + M * A' :=
     TauCeti.norm_fderiv_mul_fst_le (hη.differentiable one_ne_zero q.1)
-      (hu.differentiable one_ne_zero q) (hA q.1) (hA' q.1) (huM q) (hDu q)
+      (hu.differentiable one_ne_zero q) (hA q.1)
+      (norm_deriv_eq_norm_fderiv.symm.trans_le (hA' q.1)) (huM q) (hDu q)
   have h0 := hc.integral_fderiv_add_signedSource_eq_zero_of_norm_fderiv_le hφ hφC
     (tsupport_mul_subset_left.trans <| (tsupport_comp_subset_preimage η continuous_fst).trans
       fun _ hq ↦ ⟨hηs hq, mem_univ _⟩)
@@ -1082,7 +1089,7 @@ theorem measureReal_univ_sub_eq_intervalIntegral {ν : ℝ → FiniteMeasure E}
         (ζ r).toJordanDecomposition.negPart.real univ) := by
   have h1 := hc.intervalIntegral_integral_fderiv_eq_sub hν (u := fun _ ↦ (1 : ℝ)) contDiff_const
     (M := 1) (fun _ ↦ by simp) (M' := 0) (fun _ ↦ by simp) hs ht
-  simp only [fderiv_fun_const, Pi.zero_apply, zero_apply, integral_zero,
+  simp only [fderiv_fun_const, zero_apply, integral_zero,
     intervalIntegral.integral_zero, zero_add, integral_const, smul_eq_mul, mul_one] at h1
   exact h1.symm
 

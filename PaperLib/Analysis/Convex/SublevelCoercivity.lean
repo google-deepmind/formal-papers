@@ -79,6 +79,11 @@ Hessian definiteness) around a critical point or global extremum:
   `Convex.isCompact_superlevel_inter_affine_of_hasFDerivAt_zero_of_hessian_neg_on_submodule`
 * `Convex.strictConvexOn_univ_norm_sq`, `Convex.isCompact_sublevel_norm_sq`,
   `Convex.not_isCompact_sublevel_coord_sq`, `Convex.not_isCompact_sublevel_exp`
+
+## References
+
+* Xu Xu, *Deformation of discrete conformal structures on surfaces*, arXiv:2312.02484 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -361,7 +366,7 @@ theorem isCompact_sublevel_inter_affine_of_hasFDerivAt_zero_on_submodule [Finite
     have hcomp : HasFDerivAt (f ∘ ι) (g.comp V.subtypeL) (0 : V) :=
       (show HasFDerivAt f g (ι 0) by simpa [ι] using hf').comp (0 : V)
         (by simpa [ι] using V.subtypeL.hasFDerivAt.const_add x₀)
-    rwa [show g.comp V.subtypeL = 0 by ext v; exact hgV v v.2] at hcomp
+    rwa [show g.comp V.subtypeL = 0 by ext v; exact hgV v v.property] at hcomp
   have hstrictV : StrictConvexOn ℝ (Metric.ball (0 : V) r) (f ∘ ι) :=
     ⟨convex_ball (0 : V) r, fun v₁ hv₁ v₂ hv₂ hne a b ha hb hab ↦ by
       have hv₁' : ι v₁ ∈ Metric.ball x₀ r ∩ {x : E | x - x₀ ∈ V} :=
@@ -377,7 +382,7 @@ theorem isCompact_sublevel_inter_affine_of_hasFDerivAt_zero_on_submodule [Finite
     · rintro ⟨v, hv, rfl⟩; exact ⟨by simp [ι], hv⟩
     · rintro ⟨hxV, hfx⟩
       exact ⟨⟨x - x₀, hxV⟩, by simpa [Function.comp_def, ι] using hfx, by simp [ι]⟩
-  rw [← himg]; exact hKV.image (continuous_const.add continuous_subtype_val)
+  rw [← himg]; exact hKV.image (continuous_const.add continuous_subtypeVal)
 
 /-- Norm coercivity along an affine subspace `x₀ + V` when `f` is globally convex, critical along
 `V` at `x₀`, and strictly convex on `Metric.ball x₀ r ∩ {x | x - x₀ ∈ V}`. -/

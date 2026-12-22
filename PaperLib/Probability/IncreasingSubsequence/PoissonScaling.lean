@@ -500,31 +500,31 @@ private lemma integral_rectGridLIS_unitSquare_le_two_mul {T : ℝ} (hT : 0 < T) 
   have hq1 : qv ≤ 1 := (div_le_one (sq_pos_of_pos hδpos)).mpr hp_le
   let q_I : unitInterval := ⟨qv, hq0, hq1⟩
   let Z : Fin N → Fin N → Measure (ℝ × ℝ) → Bool := fun i j μ ↦
-    if 1 ≤ μ (planarGridCell 0 1 0 1 N N i.1 j.1) then true else false
+    if 1 ≤ μ (planarGridCell 0 1 0 1 N N i.val j.val) then true else false
   have hZ_meas : ∀ i j, Measurable (Z i j) := fun i j ↦
     Measurable.ite (measurableSet_Ici.preimage (Measure.measurable_coe
-      (measurableSet_planarGridCell 0 1 0 1 N N i.1 j.1))) measurable_const measurable_const
+      (measurableSet_planarGridCell 0 1 0 1 N N i.val j.val))) measurable_const measurable_const
   have hZ_law : ∀ i j, HasLaw (Z i j) (bernoulliMeasure true false p_I) P := fun i j ↦ by
     refine hasLaw_bool_of_measureReal_true (hZ_meas i j) ?_
     have heq_set : {μ : Measure (ℝ × ℝ) | Z i j μ = true} =
-        {μ : Measure (ℝ × ℝ) | 1 ≤ μ (planarGridCell 0 1 0 1 N N i.1 j.1)} := by
+        {μ : Measure (ℝ × ℝ) | 1 ≤ μ (planarGridCell 0 1 0 1 N N i.val j.val)} := by
       ext μ; simp [Z]
     have hcell := unitSquare_cell_measure r N hN1 i.isLt j.isLt
     have hΛ_lt : ((r : ℝ≥0∞) • (volume : Measure (ℝ × ℝ)).restrict
-        (Ico (0 : ℝ) 1 ×ˢ Ico (0 : ℝ) 1)) (planarGridCell 0 1 0 1 N N i.1 j.1) < ∞ := by
+        (Ico (0 : ℝ) 1 ×ˢ Ico (0 : ℝ) 1)) (planarGridCell 0 1 0 1 N N i.val j.val) < ∞ := by
       rw [hcell]; exact ENNReal.ofReal_lt_top
     rw [heq_set]
     change P.real {μ : Measure (ℝ × ℝ) |
-      1 ≤ id μ (planarGridCell 0 1 0 1 N N i.1 j.1)} = (p_I : ℝ)
+      1 ≤ id μ (planarGridCell 0 1 0 1 N N i.val j.val)} = (p_I : ℝ)
     rw [measureReal_ge_one_of_isPoisson hN_prm
-      (measurableSet_planarGridCell 0 1 0 1 N N i.1 j.1) hΛ_lt, hcell,
+      (measurableSet_planarGridCell 0 1 0 1 N N i.val j.val) hΛ_lt, hcell,
       ENNReal.toReal_ofReal (by positivity), hr]
     change 1 - Real.exp (-(T ^ 2 / (N : ℝ) ^ 2)) = pv
     dsimp [pv, δv]
     rw [div_pow]
   have hZ_ind : iIndepFun (fun p : Fin N × Fin N ↦ Z p.1 p.2) P := by
     have hEv := hN_prm.iIndepFun_eval
-      (fun p : Fin N × Fin N ↦ measurableSet_planarGridCell 0 1 0 1 N N p.1.1 p.2.1)
+      (fun p : Fin N × Fin N ↦ measurableSet_planarGridCell 0 1 0 1 N N p.1.val p.2.val)
       (pairwise_disjoint_planarGridCell 0 1 0 1 N N)
     exact hEv.comp (fun _ ↦ fun t : ℝ≥0∞ ↦ if 1 ≤ t then true else false)
       (fun _ ↦ measurable_const.ite measurableSet_Ici measurable_const)

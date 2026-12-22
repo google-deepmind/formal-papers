@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Rank
+import Mathlib.LinearAlgebra.Dimension.Localization
 
 /-!
 # Sylvester and Frobenius Rank Inequalities for Linear Maps and Matrices
@@ -39,6 +40,11 @@ extending `Mathlib.LinearAlgebra.Matrix.Rank` (`Matrix.rank_mul_ge`) and
   `Matrix.exists_frobenius_rank_lt_fin_two_rat`,
   `Matrix.exists_frobenius_rank_eq_fin_two_zmod_two`: concrete equality and strict-inequality
   witnesses on `Fin 2` over `ℚ` and `ZMod 2`.
+
+## References
+
+* Joshua Cooper, Grant Fickes, *Recurrence Ranks and Moment Sequences*, arXiv:2101.00302 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -240,9 +246,10 @@ private lemma range_domRestrict_mulVecLin {R l m n : Type*} [CommRing R] [Fintyp
 `A : Matrix l m R`, `B : Matrix m n R`, and `C : Matrix n p R` over a commutative integral domain
 `R`, `(A * B).rank + (B * C).rank ≤ B.rank + (A * B * C).rank`. -/
 theorem rank_mul_add_rank_mul_le_of_isDomain {R l m n p : Type*} [CommRing R] [IsDomain R]
-    [Fintype m] [Fintype n] [Fintype p]
+    [Fintype m] [Fintype n] [Finite p]
     (A : Matrix l m R) (B : Matrix m n R) (C : Matrix n p R) :
     (A * B).rank + (B * C).rank ≤ B.rank + (A * B * C).rank := by
+  have := Fintype.ofFinite p
   let f : (m → R) →ₗ[R] (l → R) := A.mulVecLin
   let U : Submodule R (m → R) := LinearMap.range B.mulVecLin
   let W : Submodule R (m → R) := LinearMap.range (B * C).mulVecLin
@@ -255,9 +262,9 @@ theorem rank_mul_add_rank_mul_le_of_isDomain {R l m n p : Type*} [CommRing R] [I
   have hU := (f.domRestrict U).finrank_range_add_finrank_ker
   have hW := (f.domRestrict W).finrank_range_add_finrank_ker
   have hrU : finrank R (LinearMap.range (f.domRestrict U)) = (A * B).rank := by
-    rw [range_domRestrict_mulVecLin A B, Matrix.rank]
+    rw [range_domRestrict_mulVecLin A B, Matrix.finrank_range_mulVecLin]
   have hrW : finrank R (LinearMap.range (f.domRestrict W)) = (A * B * C).rank := by
-    rw [range_domRestrict_mulVecLin A (B * C), ← Matrix.mul_assoc, Matrix.rank]
+    rw [range_domRestrict_mulVecLin A (B * C), ← Matrix.mul_assoc, Matrix.finrank_range_mulVecLin]
   have hker : finrank R (LinearMap.ker (f.domRestrict W)) ≤
       finrank R (LinearMap.ker (f.domRestrict U)) := by
     rw [← Submodule.finrank_map_subtype_eq W, ← Submodule.finrank_map_subtype_eq U]
@@ -266,8 +273,8 @@ theorem rank_mul_add_rank_mul_le_of_isDomain {R l m n p : Type*} [CommRing R] [I
     rintro x ⟨⟨y, hyW⟩, hyker, rfl⟩
     refine ⟨⟨y, hWU hyW⟩, ?_, rfl⟩
     simpa only [SetLike.mem_coe, LinearMap.mem_ker, LinearMap.domRestrict_apply] using hyker
-  have hUrank : finrank R U = B.rank := rfl
-  have hWrank : finrank R W = (B * C).rank := rfl
+  have hUrank : finrank R U = B.rank := Matrix.finrank_range_mulVecLin B
+  have hWrank : finrank R W = (B * C).rank := Matrix.finrank_range_mulVecLin (B * C)
   rw [hrU, hUrank] at hU
   rw [hrW, hWrank] at hW
   omega
@@ -285,7 +292,8 @@ theorem rank_add_rank_eq_card_add_rank_mul_iff
     A.rank + B.rank = Fintype.card m + (A * B).rank ↔
       LinearMap.ker A.mulVecLin ≤ LinearMap.range B.mulVecLin := by
   have h := LinearMap.finrank_range_add_finrank_range_eq_iff A.mulVecLin B.mulVecLin
-  rw [Matrix.rank, Matrix.rank, Matrix.rank, mulVecLin_mul]
+  rw [← Matrix.finrank_range_mulVecLin A, ← Matrix.finrank_range_mulVecLin B,
+    ← Matrix.finrank_range_mulVecLin (A * B), mulVecLin_mul]
   simpa only [Module.finrank_fintype_fun_eq_card] using h
 
 /-- Equality holds in Frobenius's matrix rank inequality over a field if and only if
@@ -298,8 +306,9 @@ theorem rank_mul_add_rank_mul_eq_iff [Fintype p]
   have : Module.Finite R (LinearMap.range B.mulVecLin) := Module.Finite.range B.mulVecLin
   have h := LinearMap.finrank_range_comp_add_finrank_range_comp_eq_iff
     A.mulVecLin B.mulVecLin C.mulVecLin
-  rw [Matrix.rank, Matrix.rank, Matrix.rank, Matrix.rank, mulVecLin_mul, mulVecLin_mul,
-    mulVecLin_mul, mulVecLin_mul, LinearMap.comp_assoc]
+  rw [← Matrix.finrank_range_mulVecLin (A * B), ← Matrix.finrank_range_mulVecLin (B * C),
+    ← Matrix.finrank_range_mulVecLin B, ← Matrix.finrank_range_mulVecLin (A * B * C),
+    mulVecLin_mul, mulVecLin_mul, mulVecLin_mul, mulVecLin_mul, LinearMap.comp_assoc]
   exact h
 
 end FieldEquality
@@ -321,7 +330,7 @@ private noncomputable def finTwoProjOne (K : Type*) [Zero K] [One K] :
 private lemma rank_finTwoProjAt {K : Type*} [CommRing K] [StrongRankCondition K]
     (k : Fin 2) :
     (Matrix.of (fun i j : Fin 2 ↦ if i = k ∧ j = k then (1 : K) else 0)).rank = 1 := by
-  rw [Matrix.rank_eq_finrank_span_cols]
+  rw [← Matrix.finrank_span_range_col]
   have hspan : Submodule.span K (Set.range (Matrix.of
       (fun i j : Fin 2 ↦ if i = k ∧ j = k then (1 : K) else 0)).col) =
       Submodule.span K ({Pi.single k (1 : K)} : Set (Fin 2 → K)) := by
@@ -406,9 +415,9 @@ theorem exists_finrank_range_add_finrank_range_eq_fin_two :
     mulVecLin_ne_zero_of_ne_zero (finTwoProjZero_ne_zero ℚ),
     mulVecLin_ne_zero_of_ne_zero (finTwoProjOne_ne_zero ℚ), ?_⟩
   rw [← Matrix.mulVecLin_mul, finTwoProjZero_mul_finTwoProjOne, Matrix.mulVecLin_zero,
-    LinearMap.range_zero, finrank_bot, Module.finrank_fintype_fun_eq_card, Fintype.card_fin]
-  change (finTwoProjZero ℚ).rank + (finTwoProjOne ℚ).rank = 2 + 0
-  rw [rank_finTwoProjZero, rank_finTwoProjOne]
+    LinearMap.range_zero, finrank_bot, Module.finrank_fintype_fun_eq_card, Fintype.card_fin,
+    Matrix.finrank_range_mulVecLin, Matrix.finrank_range_mulVecLin,
+    rank_finTwoProjZero, rank_finTwoProjOne]
 
 /-- Strict-inequality witness for `LinearMap.finrank_range_add_finrank_range_le` on
 `Fin 2 → ℚ` with `f = g` a rank-one projection. -/
@@ -421,9 +430,8 @@ theorem exists_finrank_range_add_finrank_range_lt_fin_two :
     mulVecLin_ne_zero_of_ne_zero (finTwoProjZero_ne_zero ℚ),
     mulVecLin_ne_zero_of_ne_zero (finTwoProjZero_ne_zero ℚ), ?_⟩
   rw [← Matrix.mulVecLin_mul, finTwoProjZero_mul_self,
-    Module.finrank_fintype_fun_eq_card, Fintype.card_fin]
-  change (finTwoProjZero ℚ).rank + (finTwoProjZero ℚ).rank < 2 + (finTwoProjZero ℚ).rank
-  rw [rank_finTwoProjZero]
+    Module.finrank_fintype_fun_eq_card, Fintype.card_fin,
+    Matrix.finrank_range_mulVecLin, rank_finTwoProjZero]
   omega
 
 /-- Non-vacuous equality witness for `LinearMap.finrank_ker_comp_le_finrank_ker_add_finrank_ker`
@@ -439,9 +447,9 @@ theorem exists_finrank_ker_comp_eq_fin_two :
   have hf := (finTwoProjZero ℚ).mulVecLin.finrank_range_add_finrank_ker
   have hg := (finTwoProjOne ℚ).mulVecLin.finrank_range_add_finrank_ker
   have hr0 : finrank ℚ (LinearMap.range (finTwoProjZero ℚ).mulVecLin) = 1 :=
-    rank_finTwoProjZero ℚ
+    (Matrix.finrank_range_mulVecLin _).trans (rank_finTwoProjZero ℚ)
   have hr1 : finrank ℚ (LinearMap.range (finTwoProjOne ℚ).mulVecLin) = 1 :=
-    rank_finTwoProjOne ℚ
+    (Matrix.finrank_range_mulVecLin _).trans (rank_finTwoProjOne ℚ)
   rw [Module.finrank_fintype_fun_eq_card, Fintype.card_fin] at hf hg
   rw [← Matrix.mulVecLin_mul, finTwoProjZero_mul_finTwoProjOne, Matrix.mulVecLin_zero,
     LinearMap.ker_zero, finrank_top, Module.finrank_fintype_fun_eq_card, Fintype.card_fin]
@@ -459,7 +467,7 @@ theorem exists_finrank_ker_comp_lt_fin_two :
     mulVecLin_ne_zero_of_ne_zero (finTwoProjZero_ne_zero ℚ), ?_⟩
   have hf := (finTwoProjZero ℚ).mulVecLin.finrank_range_add_finrank_ker
   have hr0 : finrank ℚ (LinearMap.range (finTwoProjZero ℚ).mulVecLin) = 1 :=
-    rank_finTwoProjZero ℚ
+    (Matrix.finrank_range_mulVecLin _).trans (rank_finTwoProjZero ℚ)
   rw [Module.finrank_fintype_fun_eq_card, Fintype.card_fin] at hf
   rw [← Matrix.mulVecLin_mul, finTwoProjZero_mul_self]
   omega

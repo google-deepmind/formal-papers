@@ -38,14 +38,14 @@ namespace PaperLib.SequenceSpace
 
 private lemma exists_buffer_threshold_pos {N : ℕ} (P : Fin N → ℝ) {r : ℝ} (hr : 0 < r)
     {jstar : Fin N} (hjstar : 2 * r ≤ P jstar)
-    (hmax : ∀ k : Fin N, jstar.1 < k.1 → |P k| < 2 * r) :
+    (hmax : ∀ k : Fin N, jstar.val < k.val → |P k| < 2 * r) :
     ∃ u : ℝ, |u| ≤ r ∧ ∀ (k : Fin N) (α : ℝ), |α| ≤ r →
       (P k + u + α) ^ 2 ≤ P k ^ 2 + 16 * r ^ 2 ∨
-      ∃ j : Fin N, k.1 < j.1 ∧ (P k + u + α) ^ 2 ≤ (P k - P j) ^ 2 + P j ^ 2 := by
+      ∃ j : Fin N, k.val < j.val ∧ (P k + u + α) ^ 2 ≤ (P k - P j) ^ 2 + P j ^ 2 := by
   refine ⟨-r, by rw [abs_neg, abs_of_pos hr], fun k α hα ↦ ?_⟩
   have hα_lo : -r ≤ α := (abs_le.mp hα).1
   have hα_hi : α ≤ r := (abs_le.mp hα).2
-  by_cases hgt : jstar.1 < k.1
+  by_cases hgt : jstar.val < k.val
   · left
     have hPk := abs_lt.mp (hmax k hgt)
     nlinarith [sq_nonneg (P k)]
@@ -57,7 +57,7 @@ private lemma exists_buffer_threshold_pos {N : ℕ} (P : Fin N → ℝ) {r : ℝ
         nlinarith [sq_nonneg (P k)]
     · right
       push Not at hnn hgt
-      have hlt : k.1 < jstar.1 := lt_of_le_of_ne hgt fun heq ↦ by
+      have hlt : k.val < jstar.val := lt_of_le_of_ne hgt fun heq ↦ by
         have hkj : k = jstar := Fin.ext heq
         rw [hkj] at hnn
         linarith
@@ -67,7 +67,7 @@ private lemma exists_buffer_threshold_pos {N : ℕ} (P : Fin N → ℝ) {r : ℝ
 private lemma exists_buffer_threshold {N : ℕ} (hN : 1 ≤ N) (P : Fin N → ℝ) {r : ℝ} (hr : 0 ≤ r) :
     ∃ u : ℝ, |u| ≤ r ∧ ∀ (k : Fin N) (α : ℝ), |α| ≤ r →
       (P k + u + α) ^ 2 ≤ P k ^ 2 + 16 * r ^ 2 ∨
-      ∃ j : Fin N, k.1 < j.1 ∧ (P k + u + α) ^ 2 ≤ (P k - P j) ^ 2 + P j ^ 2 := by
+      ∃ j : Fin N, k.val < j.val ∧ (P k + u + α) ^ 2 ≤ (P k - P j) ^ 2 + P j ^ 2 := by
   rcases hr.eq_or_lt with rfl | hr_pos
   · refine ⟨0, by simp, fun k α hα ↦ Or.inl ?_⟩
     have hα0 : α = 0 := abs_nonpos_iff.mp hα
@@ -89,7 +89,7 @@ private lemma exists_buffer_threshold {N : ℕ} (hN : 1 ≤ N) (P : Fin N → �
       let jstar : Fin N := S.max' hS_ne
       have hjstar_mem : jstar ∈ S := Finset.max'_mem S hS_ne
       have hjstar_abs : 2 * r ≤ |P jstar| := (Finset.mem_filter.mp hjstar_mem).2
-      have hmax : ∀ k : Fin N, jstar.1 < k.1 → |P k| < 2 * r := fun k hk ↦ by
+      have hmax : ∀ k : Fin N, jstar.val < k.val → |P k| < 2 * r := fun k hk ↦ by
         by_contra hle; push Not at hle
         have hk_mem : k ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ k, hle⟩
         have hle' : k ≤ jstar := Finset.le_max' S k hk_mem
@@ -98,7 +98,7 @@ private lemma exists_buffer_threshold {N : ℕ} (hN : 1 ≤ N) (P : Fin N → �
       · rw [abs_of_nonneg hpos] at hjstar_abs
         exact exists_buffer_threshold_pos P hr_pos hjstar_abs hmax
       · rw [abs_of_neg hneg] at hjstar_abs
-        have hmax_neg : ∀ k : Fin N, jstar.1 < k.1 → |-P k| < 2 * r := fun k hk ↦ by
+        have hmax_neg : ∀ k : Fin N, jstar.val < k.val → |-P k| < 2 * r := fun k hk ↦ by
           simpa [abs_neg] using hmax k hk
         obtain ⟨u', hu', hprop⟩ := exists_buffer_threshold_pos (fun i ↦ -P i) hr_pos
           (by linarith) hmax_neg
@@ -222,38 +222,38 @@ private lemma sum_crossSegment_top {S : Finset (List Bool)} {s t : List Bool} {N
 
 private lemma crossSegment_split_pieces {S : Finset (List Bool)} {s t : List Bool} {N : ℕ}
     (hS : IsTreeSegment S) (hst : s <+: t) (hSmem : ∀ u, u ∈ S ↔ s <+: u ∧ u <+: t)
-    (ht : N ≤ t.length) {j : Fin N} (hj : s.length < j.1) (x : (TreeSpace Bool)) :
+    (ht : N ≤ t.length) {j : Fin N} (hj : s.length < j.val) (x : (TreeSpace Bool)) :
     let S_top := S.filter (fun u ↦ u.length < N)
-    let S₁ := S_top.filter (fun u ↦ u.length < j.1)
-    let S₂ := S_top.filter (fun u ↦ j.1 ≤ u.length)
+    let S₁ := S_top.filter (fun u ↦ u.length < j.val)
+    let S₂ := S_top.filter (fun u ↦ j.val ≤ u.length)
     IsTreeSegment S₁ ∧ IsTreeSegment S₂ ∧ Disjoint S₁ S₂ ∧ S₁ ⊆ S ∧ S₂ ⊆ S ∧
-      (∑ u ∈ S₂, x u = ∑ i ∈ Finset.Ico j.1 N, x ((t.take N).take i)) ∧
+      (∑ u ∈ S₂, x u = ∑ i ∈ Finset.Ico j.val N, x ((t.take N).take i)) ∧
       (∑ u ∈ S₁, x u = (∑ i ∈ Finset.Ico s.length N, x ((t.take N).take i)) -
-        ∑ i ∈ Finset.Ico j.1 N, x ((t.take N).take i)) := by
+        ∑ i ∈ Finset.Ico j.val N, x ((t.take N).take i)) := by
   intro S_top S₁ S₂
   have hStop_ne : S_top.Nonempty :=
-    ⟨s, Finset.mem_filter.mpr ⟨(hSmem s).mpr ⟨List.prefix_refl s, hst⟩, lt_trans hj j.2⟩⟩
+    ⟨s, Finset.mem_filter.mpr ⟨(hSmem s).mpr ⟨List.prefix_refl s, hst⟩, lt_trans hj j.isLt⟩⟩
   have hStop_seg : IsTreeSegment S_top :=
     isDyadicSegment_filter_orderConvex hS (isOrderConvex_length_lt N) hStop_ne
   have hS₁_ne : S₁.Nonempty :=
     ⟨s, Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr
-      ⟨(hSmem s).mpr ⟨List.prefix_refl s, hst⟩, lt_trans hj j.2⟩, hj⟩⟩
+      ⟨(hSmem s).mpr ⟨List.prefix_refl s, hst⟩, lt_trans hj j.isLt⟩, hj⟩⟩
   have hS₂_ne : S₂.Nonempty := by
-    refine ⟨t.take j.1, Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨?_, ?_⟩, ?_⟩⟩
-    · have hlen : (t.take j.1).length = j.1 := List.length_take_of_le (by omega)
-      exact (hSmem _).mpr ⟨prefix_of_prefix_of_length_le hst (List.take_prefix j.1 t) (by omega),
-        List.take_prefix j.1 t⟩
-    · rw [List.length_take_of_le (by omega)]; exact j.2
+    refine ⟨t.take j.val, Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨?_, ?_⟩, ?_⟩⟩
+    · have hlen : (t.take j.val).length = j.val := List.length_take_of_le (by omega)
+      exact (hSmem _).mpr ⟨prefix_of_prefix_of_length_le hst (List.take_prefix j.val t) (by omega),
+        List.take_prefix j.val t⟩
+    · rw [List.length_take_of_le (by omega)]; exact j.isLt
     · rw [List.length_take_of_le (by omega)]
   have hS₁_seg : IsTreeSegment S₁ :=
-    isDyadicSegment_filter_orderConvex hStop_seg (isOrderConvex_length_lt j.1) hS₁_ne
+    isDyadicSegment_filter_orderConvex hStop_seg (isOrderConvex_length_lt j.val) hS₁_ne
   have hS₂_seg : IsTreeSegment S₂ :=
-    isDyadicSegment_filter_orderConvex hStop_seg (isOrderConvex_length_ge j.1) hS₂_ne
+    isDyadicSegment_filter_orderConvex hStop_seg (isOrderConvex_length_ge j.val) hS₂_ne
   have hdisj : Disjoint S₁ S₂ := Finset.disjoint_left.mpr fun u hu₁ hu₂ ↦
     not_le_of_gt (Finset.mem_filter.mp hu₁).2 (Finset.mem_filter.mp hu₂).2
   have hS₁_sub : S₁ ⊆ S := (Finset.filter_subset _ S_top).trans (Finset.filter_subset _ S)
   have hS₂_sub : S₂ ⊆ S := (Finset.filter_subset _ S_top).trans (Finset.filter_subset _ S)
-  have hS₂_eq : S₂ = (Finset.Ico j.1 N).image (fun i ↦ (t.take N).take i) := by
+  have hS₂_eq : S₂ = (Finset.Ico j.val N).image (fun i ↦ (t.take N).take i) := by
     ext u
     simp only [S₂, S_top, Finset.mem_filter, Finset.mem_image, Finset.mem_Ico]
     refine ⟨fun ⟨⟨huS, huN⟩, huj⟩ ↦ ?_, fun ⟨i, ⟨hji, hiN⟩, hui⟩ ↦ ?_⟩
@@ -267,7 +267,7 @@ private lemma crossSegment_split_pieces {S : Finset (List Bool)} {s t : List Boo
       have hpre_t : t.take i <+: t := List.take_prefix i t
       have hpre_s : s <+: t.take i := prefix_of_prefix_of_length_le hst hpre_t (by omega)
       exact ⟨⟨(hSmem _).mpr ⟨hpre_s, hpre_t⟩, by omega⟩, by omega⟩
-  have hsum₂ : ∑ u ∈ S₂, x u = ∑ i ∈ Finset.Ico j.1 N, x ((t.take N).take i) := by
+  have hsum₂ : ∑ u ∈ S₂, x u = ∑ i ∈ Finset.Ico j.val N, x ((t.take N).take i) := by
     rw [hS₂_eq, Finset.sum_image]
     intro i₁ hi₁ i₂ hi₂ heq
     rw [Finset.mem_coe, Finset.mem_Ico] at hi₁ hi₂
@@ -281,7 +281,7 @@ private lemma crossSegment_split_pieces {S : Finset (List Bool)} {s t : List Boo
     constructor
     · rintro (⟨h, _⟩ | ⟨h, _⟩) <;> exact h
     · intro h
-      rcases lt_or_ge u.length j.1 with hlt | hge
+      rcases lt_or_ge u.length j.val with hlt | hge
       · exact Or.inl ⟨h, hlt⟩
       · exact Or.inr ⟨h, hge⟩
   have hsum_top : ∑ u ∈ S_top, x u = ∑ i ∈ Finset.Ico s.length N, x ((t.take N).take i) :=
@@ -707,12 +707,12 @@ private lemma sum_sq_top_cross_le {N m : ℕ} (hNm : N + 1 ≤ m)
     {c : ℝ} (hc : 0 < c)
     (wVal : List Bool → ℝ)
     (hwProp : ∀ v ∈ jtLevel N, ∀ (k : Fin N) (α : ℝ), |α| ≤ c * ‖jtSubtreeProj v y‖ →
-      ((∑ i ∈ Finset.Ico k.1 N, x (v.take i)) + wVal v + α) ^ 2 ≤
-        (∑ i ∈ Finset.Ico k.1 N, x (v.take i)) ^ 2 + 16 * (c * ‖jtSubtreeProj v y‖) ^ 2 ∨
-      ∃ j : Fin N, k.1 < j.1 ∧
-        ((∑ i ∈ Finset.Ico k.1 N, x (v.take i)) + wVal v + α) ^ 2 ≤
-          ((∑ i ∈ Finset.Ico k.1 N, x (v.take i)) - ∑ i ∈ Finset.Ico j.1 N, x (v.take i)) ^ 2 +
-          (∑ i ∈ Finset.Ico j.1 N, x (v.take i)) ^ 2)
+      ((∑ i ∈ Finset.Ico k.val N, x (v.take i)) + wVal v + α) ^ 2 ≤
+        (∑ i ∈ Finset.Ico k.val N, x (v.take i)) ^ 2 + 16 * (c * ‖jtSubtreeProj v y‖) ^ 2 ∨
+      ∃ j : Fin N, k.val < j.val ∧
+        ((∑ i ∈ Finset.Ico k.val N, x (v.take i)) + wVal v + α) ^ 2 ≤
+          ((∑ i ∈ Finset.Ico k.val N, x (v.take i)) - ∑ i ∈ Finset.Ico j.val N, x (v.take i)) ^ 2 +
+          (∑ i ∈ Finset.Ico j.val N, x (v.take i)) ^ 2)
     {G : Finset (Finset (List Bool))} (hseg : ∀ S ∈ G, IsTreeSegment S)
     (hdisj : (G : Set (Finset (List Bool))).PairwiseDisjoint id) :
     let w : (TreeSpace Bool) := ∑ v ∈ jtLevel N, wVal v • treeBasisVec v
@@ -786,8 +786,8 @@ private lemma sum_sq_top_cross_le {N m : ℕ} (hNm : N + 1 ≤ m)
           exact hcase1
       · obtain ⟨hS₁_seg, hS₂_seg, hdisj₁₂, hS₁_sub, hS₂_sub, hsum₂, hsum₁⟩ :=
           crossSegment_split_pieces (hseg S hS_G) hst hSmem ht_ge hkj x
-        set S₁ := S_top.filter fun u ↦ u.length < j.1
-        set S₂ := S_top.filter fun u ↦ j.1 ≤ u.length
+        set S₁ := S_top.filter fun u ↦ u.length < j.val
+        set S₂ := S_top.filter fun u ↦ j.val ≤ u.length
         have hne₁₂ : S₁ ≠ S₂ := fun heq ↦ by
           obtain ⟨u, hu⟩ := (isTreeSegment_iff.mp hS₁_seg).1
           exact Finset.disjoint_left.mp hdisj₁₂ hu (heq ▸ hu)
@@ -857,7 +857,7 @@ private lemma sum_sq_top_cross_le {N m : ℕ} (hNm : N + 1 ≤ m)
     nlinarith [Real.sqrt_nonneg (∑ T ∈ G', (∑ u ∈ T, x u) ^ 2)]
   have hG'_sum : ∑ T ∈ G', (∑ u ∈ T, x u) ^ 2 =
       (∑ S ∈ G_top, (∑ u ∈ S, x u) ^ 2) +
-      ∑ S ∈ G_cross.attach, ∑ T ∈ PCross S.1 S.2, (∑ u ∈ T, x u) ^ 2 := by
+      ∑ S ∈ G_cross.attach, ∑ T ∈ PCross S.val S.property, (∑ u ∈ T, x u) ^ 2 := by
     rw [Finset.sum_biUnion (fun S₁ hS₁ S₂ hS₂ hne ↦ hpieces_disj S₁ hS₁ S₂ hS₂ hne)]
     rw [Finset.sum_union hdisj_tc]
     congr 1
@@ -866,31 +866,33 @@ private lemma sum_sq_top_cross_le {N m : ℕ} (hNm : N + 1 ≤ m)
       simp [pieces, hnotC]
     · rw [← Finset.sum_attach G_cross]
       refine Finset.sum_congr rfl fun S _ ↦ ?_
-      simp [pieces, S.2]
+      simp [pieces, S.property]
   have hvCross_inj : ∀ S₁ : {S // S ∈ G_cross}, ∀ S₂ : {S // S ∈ G_cross},
-      vCross S₁.1 S₁.2 = vCross S₂.1 S₂.2 → S₁ = S₂ := by
+      vCross S₁.val S₁.property = vCross S₂.val S₂.property → S₁ = S₂ := by
     intro S₁ S₂ heq
     by_contra hne
-    have hSne : S₁.1 ≠ S₂.1 := fun h ↦ hne (Subtype.ext h)
+    have hSne : S₁.val ≠ S₂.val := fun h ↦ hne (Subtype.ext h)
     exact Finset.disjoint_left.mp
-      (hdisj (Finset.mem_filter.mp S₁.2).1 (Finset.mem_filter.mp S₂.2).1 hSne)
-      (hvCross_mem S₁.1 S₁.2) (heq ▸ hvCross_mem S₂.1 S₂.2)
+      (hdisj (Finset.mem_filter.mp S₁.property).1 (Finset.mem_filter.mp S₂.property).1 hSne)
+      (hvCross_mem S₁.val S₁.property) (heq ▸ hvCross_mem S₂.val S₂.property)
   have hcross_err :
-      ∑ S ∈ G_cross.attach, 16 * (c * ‖jtSubtreeProj (vCross S.1 S.2) y‖) ^ 2 ≤ 16 * c ^ 2 := by
-    have himg : ∑ S ∈ G_cross.attach, (c * ‖jtSubtreeProj (vCross S.1 S.2) y‖) ^ 2 =
-        ∑ v ∈ G_cross.attach.image (fun S ↦ vCross S.1 S.2), (c * ‖jtSubtreeProj v y‖) ^ 2 :=
+      ∑ S ∈ G_cross.attach, 16 * (c * ‖jtSubtreeProj (vCross S.val S.property) y‖) ^ 2 ≤
+          16 * c ^ 2 := by
+    have himg : ∑ S ∈ G_cross.attach, (c * ‖jtSubtreeProj (vCross S.val S.property) y‖) ^ 2 =
+        ∑ v ∈ G_cross.attach.image (fun S ↦ vCross S.val S.property),
+            (c * ‖jtSubtreeProj v y‖) ^ 2 :=
       (Finset.sum_image (f := fun v ↦ (c * ‖jtSubtreeProj v y‖) ^ 2)
         fun S₁ _ S₂ _ h ↦ hvCross_inj S₁ S₂ h).symm
-    have hsub_lvl : G_cross.attach.image (fun S ↦ vCross S.1 S.2) ⊆ jtLevel N := by
+    have hsub_lvl : G_cross.attach.image (fun S ↦ vCross S.val S.property) ⊆ jtLevel N := by
       intro v hv
       obtain ⟨S, _, rfl⟩ := Finset.mem_image.mp hv
-      exact hvCross_lvl S.1 S.2
+      exact hvCross_lvl S.val S.property
     have hsum_y : ∑ v ∈ jtLevel N, ‖jtSubtreeProj v y‖ ^ 2 ≤ 1 := by
       simpa [hy_norm] using sum_sq_norm_jtSubtreeProj_le (pairwiseIncomparable_jtLevel N) y
-    calc ∑ S ∈ G_cross.attach, 16 * (c * ‖jtSubtreeProj (vCross S.1 S.2) y‖) ^ 2
-        = 16 * ∑ S ∈ G_cross.attach, (c * ‖jtSubtreeProj (vCross S.1 S.2) y‖) ^ 2 := by
+    calc ∑ S ∈ G_cross.attach, 16 * (c * ‖jtSubtreeProj (vCross S.val S.property) y‖) ^ 2
+        = 16 * ∑ S ∈ G_cross.attach, (c * ‖jtSubtreeProj (vCross S.val S.property) y‖) ^ 2 := by
           rw [Finset.mul_sum]
-      _ = 16 * ∑ v ∈ G_cross.attach.image (fun S ↦ vCross S.1 S.2),
+      _ = 16 * ∑ v ∈ G_cross.attach.image (fun S ↦ vCross S.val S.property),
             (c * ‖jtSubtreeProj v y‖) ^ 2 := by rw [himg]
       _ ≤ 16 * ∑ v ∈ jtLevel N, (c * ‖jtSubtreeProj v y‖) ^ 2 :=
           mul_le_mul_of_nonneg_left
@@ -903,10 +905,10 @@ private lemma sum_sq_top_cross_le {N m : ℕ} (hNm : N + 1 ≤ m)
   have htop_sum_eq : ∑ S ∈ G_top, (∑ u ∈ S, z' u) ^ 2 = ∑ S ∈ G_top, (∑ u ∈ S, x u) ^ 2 :=
     Finset.sum_congr rfl fun S hS ↦ by rw [htop_eq S hS]
   have hcross_sum_le : ∑ S ∈ G_cross, (∑ u ∈ S, z' u) ^ 2 ≤
-      (∑ S ∈ G_cross.attach, ∑ T ∈ PCross S.1 S.2, (∑ u ∈ T, x u) ^ 2) +
-      ∑ S ∈ G_cross.attach, 16 * (c * ‖jtSubtreeProj (vCross S.1 S.2) y‖) ^ 2 := by
+      (∑ S ∈ G_cross.attach, ∑ T ∈ PCross S.val S.property, (∑ u ∈ T, x u) ^ 2) +
+      ∑ S ∈ G_cross.attach, 16 * (c * ‖jtSubtreeProj (vCross S.val S.property) y‖) ^ 2 := by
     rw [← Finset.sum_attach G_cross, ← Finset.sum_add_distrib]
-    exact Finset.sum_le_sum fun S _ ↦ hPCross_bound S.1 S.2
+    exact Finset.sum_le_sum fun S _ ↦ hPCross_bound S.val S.property
   linarith
 
 /-- Buffer-level `ℓ₂` gluing and finite branch cancellation on `TreeSpace Bool`. Given unit vectors
@@ -939,13 +941,14 @@ theorem exists_jt_buffer_gluing {N m : ℕ} (hN : 1 ≤ N) (hNm : N + 1 ≤ m)
   have hchoose : ∀ v : List Bool, ∃ u : ℝ,
       |u| ≤ c * ‖jtSubtreeProj v y‖ ∧
       ∀ (k : Fin N) (α : ℝ), |α| ≤ c * ‖jtSubtreeProj v y‖ →
-        ((∑ i ∈ Finset.Ico k.1 N, x (v.take i)) + u + α) ^ 2 ≤
-          (∑ i ∈ Finset.Ico k.1 N, x (v.take i)) ^ 2 + 16 * (c * ‖jtSubtreeProj v y‖) ^ 2 ∨
-        ∃ j : Fin N, k.1 < j.1 ∧
-          ((∑ i ∈ Finset.Ico k.1 N, x (v.take i)) + u + α) ^ 2 ≤
-            ((∑ i ∈ Finset.Ico k.1 N, x (v.take i)) - ∑ i ∈ Finset.Ico j.1 N, x (v.take i)) ^ 2 +
-            (∑ i ∈ Finset.Ico j.1 N, x (v.take i)) ^ 2 := fun v ↦
-    exists_buffer_threshold hN (fun k : Fin N ↦ ∑ i ∈ Finset.Ico k.1 N, x (v.take i))
+        ((∑ i ∈ Finset.Ico k.val N, x (v.take i)) + u + α) ^ 2 ≤
+          (∑ i ∈ Finset.Ico k.val N, x (v.take i)) ^ 2 + 16 * (c * ‖jtSubtreeProj v y‖) ^ 2 ∨
+        ∃ j : Fin N, k.val < j.val ∧
+          ((∑ i ∈ Finset.Ico k.val N, x (v.take i)) + u + α) ^ 2 ≤
+            ((∑ i ∈ Finset.Ico k.val N, x (v.take i)) -
+                ∑ i ∈ Finset.Ico j.val N, x (v.take i)) ^ 2 +
+            (∑ i ∈ Finset.Ico j.val N, x (v.take i)) ^ 2 := fun v ↦
+    exists_buffer_threshold hN (fun k : Fin N ↦ ∑ i ∈ Finset.Ico k.val N, x (v.take i))
       (mul_nonneg hc.le (norm_nonneg _))
   choose wVal hwVal_le hwVal_prop using hchoose
   let w : (TreeSpace Bool) := ∑ v ∈ jtLevel N, wVal v • treeBasisVec v

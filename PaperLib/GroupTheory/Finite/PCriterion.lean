@@ -3,6 +3,7 @@ module
 public import PaperLib.GroupTheory.Finite.UpperPSeries
 public import TauCeti.GroupTheory.SpecificGroups.Quaternion.Basic
 
+import Mathlib.GroupTheory.IndexNormal
 import TauCeti.GroupTheory.Perm.FinFour.Matching
 import TauCeti.GroupTheory.Perm.FinThree.Basic
 
@@ -48,6 +49,11 @@ $\mathrm{Sym}(3)$, $\mathrm{Sym}(4)$, $Q_8$, and $Q_{16}$.
   `Group.not_isPNilpotent_and_not_isPClosed_perm_fin_four`,
   `QuaternionGroup.not_characteristic_quaternionRotations_two`,
   `QuaternionGroup.characteristic_quaternionRotations_four`: `[Nontrivial]` separation witnesses.
+
+## References
+
+* Georgiana Fasolă, Marius Tărnăuceanu, *Finite groups with large Chermak-Delgado lattices*,
+  arXiv:2209.00705 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -133,7 +139,7 @@ theorem IsPClosed.subgroup (hG : IsPClosed p G) (K : Subgroup G) : IsPClosed p K
   let O := Subgroup.pCore p G
   let OK := Subgroup.pCore p K
   have : (O.subgroupOf K).Normal := Subgroup.normal_subgroupOf
-  let ι : ↥(O.subgroupOf K) →* O := ⟨⟨fun x ↦ ⟨x.1.1, x.2⟩, rfl⟩, fun _ _ ↦ rfl⟩
+  let ι : ↥(O.subgroupOf K) →* O := ⟨⟨fun x ↦ ⟨x.val.val, x.property⟩, rfl⟩, fun _ _ ↦ rfl⟩
   have hι_inj : Function.Injective ι := fun _ _ h ↦
     Subtype.ext (Subtype.ext (congrArg (fun z : O ↦ (z : G)) h))
   have hP_sub : IsPGroup p ↥(O.subgroupOf K) :=
@@ -408,12 +414,12 @@ theorem commutator_eq_bot_of_isPGroup_two_isCyclic_of_odd_card {A H : Subgroup G
 private def commutingSupMulHom {A H : Subgroup G}
     (hcomm : ∀ a ∈ A, ∀ h ∈ H, Commute a h) : A × H →* ↥(A ⊔ H) where
   toFun x := ⟨(x.1 : G) * (x.2 : G),
-    mul_mem ((le_sup_left : A ≤ A ⊔ H) x.1.2) ((le_sup_right : H ≤ A ⊔ H) x.2.2)⟩
+    mul_mem ((le_sup_left : A ≤ A ⊔ H) x.1.property) ((le_sup_right : H ≤ A ⊔ H) x.2.property)⟩
   map_one' := Subtype.ext (mul_one 1)
   map_mul' x y := Subtype.ext <| by
     change ((x.1 : G) * (y.1 : G)) * ((x.2 : G) * (y.2 : G)) =
       ((x.1 : G) * (x.2 : G)) * ((y.1 : G) * (y.2 : G))
-    rw [mul_assoc (x.1 : G), ← mul_assoc (y.1 : G), (hcomm y.1 y.1.2 x.2 x.2.2).eq,
+    rw [mul_assoc (x.1 : G), ← mul_assoc (y.1 : G), (hcomm y.1 y.1.property x.2 x.2.property).eq,
       mul_assoc (x.2 : G), mul_assoc]
 
 private lemma commutingSupMulHom_surjective {A H : Subgroup G}
@@ -620,8 +626,9 @@ theorem exists_normal_isCyclic_index_two_of_normal_complement {G : Type*} [Group
           = (y.1 : G)⁻¹ * ((x.1 : G) * (x.2 : G)) * (x.2 : G)⁻¹ := by group
         _ = (y.1 : G)⁻¹ * ((y.1 : G) * (y.2 : G)) * (x.2 : G)⁻¹ := by rw [hval]
         _ = (y.2 : G) * (x.2 : G)⁻¹ := by group
-    have hmemA : (y.1 : G)⁻¹ * (x.1 : G) ∈ A := A.mul_mem (A.inv_mem y.1.2) x.1.2
-    have hmemH : (y.1 : G)⁻¹ * (x.1 : G) ∈ H := heq ▸ H.mul_mem y.2.2 (H.inv_mem x.2.2)
+    have hmemA : (y.1 : G)⁻¹ * (x.1 : G) ∈ A := A.mul_mem (A.inv_mem y.1.property) x.1.property
+    have hmemH : (y.1 : G)⁻¹ * (x.1 : G) ∈ H :=
+        heq ▸ H.mul_mem y.2.property (H.inv_mem x.2.property)
     have h1A : (y.1 : G)⁻¹ * (x.1 : G) = 1 := Subgroup.disjoint_def.mp hdisj hmemA hmemH
     have h1H : (y.2 : G) * (x.2 : G)⁻¹ = 1 := heq.symm.trans h1A
     exact Prod.ext (Subtype.ext (inv_mul_eq_one.mp h1A).symm)

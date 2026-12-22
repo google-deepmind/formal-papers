@@ -32,6 +32,11 @@ polynomials over arbitrary commutative $\mathbb{Q}$-algebras and over $\mathbb{R
   `Polynomial.aeval_dilcher_euler_convolution`, `eulerFun_dilcher_convolution`: shifted Euler
   polynomials and Dilcher's Euler polynomial convolution over commutative $\mathbb{Q}$-algebras
   and on $\mathbb{R}$
+
+## References
+
+* Bibekananda Maji, Tithi Sarkar, *Zeros of Ramanujan-type Polynomials*, arXiv:2306.10283 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -58,6 +58,11 @@ minimality, and uniqueness theorems:
   `InformationTheory.berlekampMasseyRun_shift_pos`,
   `InformationTheory.berlekampMasseyRun_prev_spec`: Massey's validity, minimality, uniqueness,
   discrepancy-vanishing, and state-invariant theorems.
+
+## References
+
+* Hong-fu Chou, *Early-Stopped Technique for BCH Decoding Algorithm Under Tolerant Fault
+  Probability*, arXiv:2306.08533 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

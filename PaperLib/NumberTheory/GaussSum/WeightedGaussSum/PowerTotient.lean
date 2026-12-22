@@ -79,6 +79,8 @@ totient $\varphi(k)$ and Jordan's totients $J_2(k), J_4(k)$ under standard Lean 
   DOI: `10.1093/oso/9780199219858.001.0001`.
 - K. Ireland and M. Rosen, *A Classical Introduction to Modern Number Theory*, 2nd ed.,
   GTM 84, Springer, 1990, DOI: `10.1007/978-1-4757-2103-4`.
+* Neha Elizabeth Thomas, Arya Chandran, K Vishnu Namboothiri, *On two mean square averages of
+  Dirichlet $L$-function*, arXiv:2102.08844 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -297,7 +299,7 @@ private lemma sum_divisors_pow_mul_moebius_div_rat (r k : ℕ) :
     ∑ d ∈ k.divisors, (d : ℚ) ^ r * (μ (k / d) : ℚ) = (jordanTotient r k : ℚ) := by
   have hJ := congrArg (fun f : ArithmeticFunction ℚ ↦ f k)
     (coe_jordanTotient_eq_pow_mul_moebius (R := ℚ) r)
-  rw [natCoe_apply, ArithmeticFunction.mul_apply] at hJ
+  rw [intCoe_apply, ArithmeticFunction.mul_apply] at hJ
   simp_rw [intCoe_apply] at hJ
   rw [Nat.sum_divisorsAntidiagonal (f := fun x y ↦
     (ArithmeticFunction.pow r : ArithmeticFunction ℚ) x * (μ y : ℚ))] at hJ
@@ -310,7 +312,7 @@ private lemma sum_divisorsAntidiagonal_moebius_mul_rat (n : ℕ) :
     ∑ x ∈ n.divisorsAntidiagonal, (μ x.1 : ℚ) * (x.2 : ℚ) = (n.totient : ℚ) := by
   rw [Nat.sum_divisorsAntidiagonal' (f := fun x y ↦ (μ x : ℚ) * (y : ℚ))]
   have h := sum_divisors_pow_mul_moebius_div_rat 1 n
-  rw [jordanTotient_one_left, totient_apply] at h
+  rw [jordanTotient_one_apply] at h
   simpa [mul_comm] using h
 
 private lemma sum_divisorsAntidiagonal_moebius_rat (n : ℕ) :
@@ -539,7 +541,7 @@ private lemma sum_divisors_moebius_div_eq_zero {k : ℕ} (hk : 2 ≤ k) :
 private lemma sum_divisors_id_mul_moebius_div_eq (k : ℕ) :
     ∑ d ∈ k.divisors, (d : ℚ) * (μ (k / d) : ℚ) = (k.totient : ℚ) := by
   have h := sum_divisors_pow_mul_moebius_div_rat 1 k
-  rw [jordanTotient_one_left, totient_apply] at h
+  rw [jordanTotient_one_apply] at h
   simpa using h
 
 /-- Quadratic weighted average of Ramanujan sums: for every `k ≥ 2`,
@@ -646,7 +648,7 @@ theorem not_sum_Ico_sq_mul_ramanujanSum_at_one :
       -(1 : ℂ) ^ 2 * ((1 : ℕ).totient : ℂ) / 2 +
         (1 : ℂ) * (ArithmeticFunction.jordanTotient 2 1 : ℂ) / 6 := by
   rw [Finset.Icc_eq_empty (by decide), Finset.sum_empty]
-  simp [jordanTotient_one]
+  simp [jordanTotient_apply_one]
   norm_num
 
 /-- Sharpness at `k = 1` for `sum_Ico_pow_four_mul_ramanujanSum`: the empty sum vanishes whereas
@@ -657,7 +659,7 @@ theorem not_sum_Ico_pow_four_mul_ramanujanSum_at_one :
         (1 : ℂ) ^ 3 * (ArithmeticFunction.jordanTotient 2 1 : ℂ) / 3 -
         (1 : ℂ) * (ArithmeticFunction.jordanTotient 4 1 : ℂ) / 30 := by
   rw [Finset.Icc_eq_empty (by decide), Finset.sum_empty]
-  simp [jordanTotient_one]
+  simp [jordanTotient_apply_one]
   norm_num
 
 end WeightedRamanujanSums

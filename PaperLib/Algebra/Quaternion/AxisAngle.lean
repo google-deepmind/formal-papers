@@ -507,7 +507,8 @@ theorem IsPure.re_coe_add_smul {ξ : ℍ[R]} (hξ : ξ.IsPure) (A B : R) :
 /-- For a pure quaternion `ξ : ℍ[R]`, the imaginary part of `(A : ℍ[R]) + B • ξ` is `B • ξ`. -/
 theorem IsPure.im_coe_add_smul {ξ : ℍ[R]} (hξ : ξ.IsPure) (A B : R) :
     ((A : ℍ[R]) + B • ξ).im = B • ξ := by
-  rw [im_add, im_coe, zero_add, im_smul, ← hξ.eq_im]
+  rw [QuaternionAlgebra.im_add, QuaternionAlgebra.im_coe, zero_add, QuaternionAlgebra.im_smul,
+    QuaternionAlgebra.im_eq_self_iff.mpr hξ]
 
 /-- For a pure quaternion `ξ : ℍ[R]`, quaternion conjugation acts on `(A : ℍ[R]) + B • ξ` by
 negating the `ξ`-component. -/
@@ -550,7 +551,7 @@ theorem IsPureRootNegOne.star_coe_add_smul {ξ : ℍ[R]} (hξ : ξ.IsPureRootNeg
 /-- For a pure square root `ξ` of `-1` in `ℍ[R]`, the reduced norm of `(A : ℍ[R]) + B • ξ` equals
 `A ^ 2 + B ^ 2`. -/
 theorem IsPureRootNegOne.normSq_coe_add_smul {ξ : ℍ[R]} (hξ : ξ.IsPureRootNegOne) (A B : R) :
-    ((A : ℍ[R]) + B • ξ).normSq = A ^ 2 + B ^ 2 := by
+    normSq ((A : ℍ[R]) + B • ξ) = A ^ 2 + B ^ 2 := by
   apply coe_inj.mp
   rw [← self_mul_star, hξ.star_coe_add_smul, hξ.isRootNegOne.coe_add_smul_mul_coe_sub_smul]
 

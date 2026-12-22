@@ -98,6 +98,12 @@ characteristic, including characteristic $2$.
     `AbstractSimplicialComplex.sdTuple_finTwo_repeat`:
     explicit evaluation of `sdMap` on $0$-simplices and the standard $1$-simplex on `Fin 2`,
     iterated free action witness, and degenerate-tuple vanishing witness.
+
+## References
+
+* Sajal Mukherjee, Pritam Chandra Pramanik, *Combinatorial degree version of a generalized
+  $\mathbb{Z}_p$-Tucker's lemma with a combinatorial proof*, arXiv:2511.10319 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -131,13 +137,13 @@ the face `{v (π 0), ..., v (π j)}`. -/
 @[simp]
 theorem sdFlag_val (K : AbstractSimplicialComplex ι) {q : ℕ} (v : Fin (q + 1) → ι)
     (hv : Finset.univ.image v ∈ K) (π : Equiv.Perm (Fin (q + 1))) (j : Fin (q + 1)) :
-    (sdFlag K v hv π j).1 = (Finset.Iic j).image (v ∘ π) := rfl
+    (sdFlag K v hv π j).val = (Finset.Iic j).image (v ∘ π) := rfl
 
 /-- The flag `sdFlag K v hv π` is monotone under face inclusion (`⊆`). -/
 theorem sdFlag_subset_of_le (K : AbstractSimplicialComplex ι) {q : ℕ} (v : Fin (q + 1) → ι)
     (hv : Finset.univ.image v ∈ K) (π : Equiv.Perm (Fin (q + 1))) {i j : Fin (q + 1)}
     (hij : i ≤ j) :
-    (sdFlag K v hv π i).1 ⊆ (sdFlag K v hv π j).1 :=
+    (sdFlag K v hv π i).val ⊆ (sdFlag K v hv π j).val :=
   Finset.image_subset_image (Finset.Iic_subset_Iic.mpr hij)
 
 /-- The vertices of `sdFlag K v hv π` form a face of `K.barycentricSubdivision`. -/
@@ -278,20 +284,20 @@ increasing vertex enumeration. -/
     TauCeti.OrderedSimplicialChain K R q →ₗ[R]
       TauCeti.OrderedSimplicialChain K.barycentricSubdivision R q :=
   Finsupp.linearCombination R fun c ↦
-    sdTuple K R c.vertexEmbedding (c.image_vertexEmbedding ▸ c.1.2)
+    sdTuple K R c.vertexEmbedding (c.image_vertexEmbedding ▸ c.val.property)
 
 /-- Definitional expansion of `AbstractSimplicialComplex.sdMap`. -/
 theorem sdMap_def (K : AbstractSimplicialComplex ι) [LinearOrder (Face K)]
     (R : Type v) [Ring R] (q : ℕ) :
     sdMap K R q = Finsupp.linearCombination R fun c : RealizationCell K q ↦
-      sdTuple K R c.vertexEmbedding (c.image_vertexEmbedding ▸ c.1.2) := rfl
+      sdTuple K R c.vertexEmbedding (c.image_vertexEmbedding ▸ c.val.property) := rfl
 
 /-- Evaluating `sdMap` on a scalar multiple of a single cell. -/
 @[simp]
 theorem sdMap_single (K : AbstractSimplicialComplex ι) [LinearOrder (Face K)]
     (R : Type v) [Ring R] {q : ℕ} (c : RealizationCell K q) (r : R) :
     sdMap K R q (Finsupp.single c r) =
-      r • sdTuple K R c.vertexEmbedding (c.image_vertexEmbedding ▸ c.1.2) :=
+      r • sdTuple K R c.vertexEmbedding (c.image_vertexEmbedding ▸ c.val.property) :=
   Finsupp.linearCombination_single R r c
 
 /-- `sdMap` evaluates on the chain `tupleChain R v` of any vertex tuple spanning a face of `K`
@@ -303,7 +309,7 @@ theorem sdMap_tupleChain (K : AbstractSimplicialComplex ι) [LinearOrder (Face K
   · obtain ⟨c, σ, rfl⟩ := RealizationCell.exists_eq_vertexEmbedding_comp hinj hv
     rw [TauCeti.OrderedSimplicialChain.tupleChain_vertexEmbedding_comp, Units.smul_def,
       map_zsmul, sdMap_single, one_smul, ← Units.smul_def,
-      ← sdTuple_comp_perm K R c.vertexEmbedding (c.image_vertexEmbedding ▸ c.1.2) σ hv]
+      ← sdTuple_comp_perm K R c.vertexEmbedding (c.image_vertexEmbedding ▸ c.val.property) σ hv]
   · rw [TauCeti.OrderedSimplicialChain.tupleChain_eq_zero_of_not_injective hinj, map_zero,
       sdTuple_eq_zero_of_not_injective K R hv hinj]
 
@@ -423,7 +429,7 @@ theorem boundary_comp_sdMap (K : AbstractSimplicialComplex ι) [LinearOrder (Fac
     TauCeti.OrderedSimplicialChain.boundary_single, map_sum, map_smul,
     RealizationCell.vertexEmbedding_face]
   let v : Fin (q + 2) → ι := c.vertexEmbedding
-  have hv : Finset.univ.image v ∈ K := c.image_vertexEmbedding ▸ c.1.2
+  have hv : Finset.univ.image v ∈ K := c.image_vertexEmbedding ▸ c.val.property
   change TauCeti.OrderedSimplicialChain.boundary R q (sdTuple K R v hv) = _
   rw [sdTuple_def, map_sum]
   simp_rw [Units.smul_def, map_zsmul, ← Units.smul_def]
@@ -465,7 +471,7 @@ theorem boundary_comp_sdMap (K : AbstractSimplicialComplex ι) [LinearOrder (Fac
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   have hvj : Finset.univ.image (v ∘ j.succAbove) ∈ K := by
     rw [← RealizationCell.vertexEmbedding_face c j]
-    exact (c.face j).image_vertexEmbedding ▸ (c.face j).1.2
+    exact (c.face j).image_vertexEmbedding ▸ (c.face j).val.property
   rw [sdTuple_def, Finset.smul_sum]
   refine Finset.sum_congr rfl fun σ _ ↦ ?_
   have he_symm : e.symm (j, σ) = Equiv.Perm.decomposeFin'Symm j σ * finRotate (q + 2) := rfl
@@ -557,7 +563,7 @@ theorem sdMap_comp_map {ι : Type u} {κ : Type w} [LinearOrder ι] [LinearOrder
     TauCeti.OrderedSimplicialChain.map_single, one_smul]
   rw [sdMap_single, one_smul]
   set v : Fin (q + 1) → ι := ⇑c.vertexEmbedding
-  have hv : Finset.univ.image v ∈ K := c.image_vertexEmbedding ▸ c.1.2
+  have hv : Finset.univ.image v ∈ K := c.image_vertexEmbedding ▸ c.val.property
   have hfv : Finset.univ.image (f ∘ v) ∈ L := f.image_comp_mem hv
   rw [sdMap_tupleChain L R (f ∘ v) hfv, sdTuple_def, sdTuple_def, map_sum]
   refine Finset.sum_congr rfl fun π _ ↦ ?_
@@ -614,7 +620,7 @@ theorem barycentricSubdivisionMap_smulSimplicialMap {ι : Type u} [DecidableEq �
   apply Subtype.ext
   rw [TauCeti.PreAbstractSimplicialComplex.SimplicialMap.coe_barycentricSubdivisionMap_apply,
     smulSimplicialMap_apply]
-  change σ.1.image (K.smulSimplicialMap g) = σ.1.map ⟨(g • ·), MulAction.injective g⟩
+  change σ.val.image (K.smulSimplicialMap g) = σ.val.map ⟨(g • ·), MulAction.injective g⟩
   rw [Finset.map_eq_image]
   rfl
 
@@ -678,7 +684,7 @@ face's vertices in increasing order. Defined as a `def` (not a global `instance`
 conflicting with the inclusion partial order on `Face K`. -/
 @[instance_reducible] noncomputable def faceLinearOrder {ι : Type u} [LinearOrder ι]
     (K : AbstractSimplicialComplex ι) : LinearOrder (Face K) :=
-  LinearOrder.lift' (fun σ : Face K ↦ σ.1.sort (· ≤ ·)) fun σ τ h ↦ by
+  LinearOrder.lift' (fun σ : Face K ↦ σ.val.sort (· ≤ ·)) fun σ τ h ↦ by
     classical
     apply Subtype.ext
     simpa only [Finset.sort_toFinset] using congrArg List.toFinset h
@@ -879,7 +885,7 @@ theorem coe_iterBdMap_succ {ι : Type u} {κ : Type w} [DecidableEq κ]
     (f : PreAbstractSimplicialComplex.SimplicialMap
       K.toPreAbstractSimplicialComplex L.toPreAbstractSimplicialComplex)
     (k : ℕ) [DecidableEq (iterBdVertex κ L k)] (σ : Face (iterBd K k)) :
-    (iterBdMap f (k + 1) σ).1 = σ.1.image (iterBdMap f k) := by
+    (iterBdMap f (k + 1) σ).val = σ.val.image (iterBdMap f k) := by
   let _ := iterBdDecidableEq L k
   rw [iterBdMap_succ,
     TauCeti.PreAbstractSimplicialComplex.SimplicialMap.coe_barycentricSubdivisionMap_apply]
@@ -1009,8 +1015,8 @@ theorem iterSdChainComplexMap_naturality {ι κ : Type u} [LinearOrder ι] [Line
   | 0 => ⟨‹MulAction G ι›, ‹K.IsSimplicialAction G›⟩
   | k + 1 =>
     let prev := iterBdActionPair K G k
-    let _ : MulAction G (iterBdVertex ι K k) := prev.1
-    have _ : (iterBd K k).IsSimplicialAction G := prev.2
+    let _ : MulAction G (iterBdVertex ι K k) := prev.val
+    have _ : (iterBd K k).IsSimplicialAction G := prev.property
     ⟨faceMulAction (iterBd K k) G, IsSimplicialAction.barycentricSubdivision⟩
 
 /-- Left `G`-action on the vertices of the `k`-th iterated barycentric subdivision `iterBd K k`. -/
@@ -1018,14 +1024,14 @@ theorem iterSdChainComplexMap_naturality {ι κ : Type u} [LinearOrder ι] [Line
     (K : AbstractSimplicialComplex ι) (G : Type*) [Group G] [MulAction G ι]
     [K.IsSimplicialAction G] (k : ℕ) :
     MulAction G (iterBdVertex ι K k) :=
-  (iterBdActionPair K G k).1
+  (iterBdActionPair K G k).val
 
 /-- The induced `G`-action on `iterBd K k` is a simplicial action for every `k : ℕ`. -/
 theorem isSimplicialAction_iterBd {ι : Type u} (K : AbstractSimplicialComplex ι)
     (G : Type*) [Group G] [MulAction G ι] [K.IsSimplicialAction G] (k : ℕ) :
     let _ : MulAction G (iterBdVertex ι K k) := iterBdMulAction K G k
     (iterBd K k).IsSimplicialAction G :=
-  (iterBdActionPair K G k).2
+  (iterBdActionPair K G k).property
 
 /-- Base equation `iterBdMulAction K G 0 = ‹MulAction G ι›`. -/
 @[simp]
@@ -1157,7 +1163,7 @@ theorem IsSimplicialAction.smul_ne_of_ne_one_iterBd {ι : Type u}
     let _ : MulAction G (Face (iterBd K k)) := faceMulAction (iterBd K k) G
     ∀ g ≠ (1 : G), ∀ σ : Face (iterBd K k), g • σ ≠ σ := by
   intro _ _ _ g hg σ heq
-  exact IsSimplicialAction.smul_face_ne_of_ne_one_iterBd htriv k g hg σ.2
+  exact IsSimplicialAction.smul_face_ne_of_ne_one_iterBd htriv k g hg σ.property
     (congrArg Subtype.val heq)
 
 /-- From the second barycentric subdivision onward (`2 ≤ k`), any simplicial action with trivial
@@ -1194,7 +1200,7 @@ theorem sdMap_vertex {ι : Type u} [LinearOrder ι] (K : AbstractSimplicialCompl
     Equiv.Perm.sign_one, one_smul]
   have hflag : sdFlag K (RealizationCell.vertex K a).vertexEmbedding
       ((RealizationCell.vertex K a).image_vertexEmbedding ▸
-        (RealizationCell.vertex K a).1.2) 1 =
+        (RealizationCell.vertex K a).val.property) 1 =
       (RealizationCell.vertex K.barycentricSubdivision
         ⟨{a}, K.singleton_mem a⟩).vertexEmbedding := by
     funext i
@@ -1229,7 +1235,8 @@ theorem sdMap_finTwo_one (R : Type v) [Ring R] :
   have hc1 : c.vertexEmbedding 1 = 1 := Fin.ext (by omega)
   have hIic0 : (Finset.Iic (0 : Fin 2)) = {0} := by decide
   have hIic1 : (Finset.Iic (1 : Fin 2)) = {0, 1} := by decide
-  have hflag1 : sdFlag K c.vertexEmbedding (c.image_vertexEmbedding ▸ c.1.2) 1 = ![v0, b01] := by
+  have hflag1 : sdFlag K c.vertexEmbedding (c.image_vertexEmbedding ▸ c.val.property) 1 =
+      ![v0, b01] := by
     funext i; fin_cases i
     · apply Subtype.ext; dsimp only
       rw [sdFlag_val, show (⟨0, by decide⟩ : Fin 2) = 0 from rfl, hIic0, Finset.image_singleton]
@@ -1238,7 +1245,8 @@ theorem sdMap_finTwo_one (R : Type v) [Ring R] :
       rw [sdFlag_val, show (⟨1, by decide⟩ : Fin 2) = 1 from rfl, hIic1, Finset.image_insert,
         Finset.image_singleton]
       simp [hc0, hc1, b01]
-  have hflag2 : sdFlag K c.vertexEmbedding (c.image_vertexEmbedding ▸ c.1.2) (Equiv.swap 0 1) =
+  have hflag2 : sdFlag K c.vertexEmbedding (c.image_vertexEmbedding ▸ c.val.property)
+      (Equiv.swap 0 1) =
       ![v1, b01] := by
     funext i; fin_cases i
     · apply Subtype.ext; dsimp only

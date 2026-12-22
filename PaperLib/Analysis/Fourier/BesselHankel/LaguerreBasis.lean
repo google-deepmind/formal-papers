@@ -9,9 +9,8 @@ public import PaperLib.Analysis.OrthogonalPolynomials.Laguerre.HilbertBasis
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Map
 
 import Mathlib.MeasureTheory.Function.JacobianOneDim
-import Mathlib.MeasureTheory.Integral.MeanInequalities
-import Mathlib.MeasureTheory.Integral.Pi
-import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Analysis.InnerProductSpace.L2.Pi
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.Probability.Distributions.Gamma.Basic
 import TauCeti.Probability.Distributions.Gamma.PDF
 
@@ -48,7 +47,7 @@ public section
 noncomputable section
 
 open Filter MeasureTheory ProbabilityTheory Set Topology
-open scoped ENNReal NNReal Nat Real ComplexInnerProductSpace
+open scoped ENNReal NNReal Nat Real
 
 namespace MeasureTheory
 
@@ -180,7 +179,7 @@ theorem ae_sq_besselMeasure1DSub_of_gammaMeasure {α rate : ℝ} (hα : -1 < α)
   rw [ae_iff]
   refine measure_mono_null (t := {x : PosHalfLine | x.val ^ 2 ∈ t}) (fun x hx ↦ ht_sub hx) ?_
   have hset_meas : MeasurableSet {x : PosHalfLine | x.val ^ 2 ∈ t} :=
-    ht_meas.preimage (continuous_subtype_val.pow 2).measurable
+    ht_meas.preimage (continuous_subtypeVal.pow 2).measurable
   have hcalc : besselMeasure1DSub α {x : PosHalfLine | x.val ^ 2 ∈ t} =
       ∫⁻ x : PosHalfLine, t.indicator (fun _ ↦ (1 : ℝ≥0∞)) (x.val ^ 2) ∂(besselMeasure1DSub α) := by
     have heq : (fun x : PosHalfLine ↦ t.indicator (fun _ ↦ (1 : ℝ≥0∞)) (x.val ^ 2)) =
@@ -210,7 +209,7 @@ theorem ae_sqrt_gammaMeasure_of_besselMeasure1DSub {α rate : ℝ} (hα : -1 < �
   have ht_zero : besselMeasure1DSub α t = 0 := by rw [measure_toMeasurable]; exact ae_iff.mp hp
   let S : Set ℝ := Subtype.val '' t
   have hS_meas : MeasurableSet S :=
-    (MeasurableEmbedding.subtype_coe measurableSet_Ioi).measurableSet_image.mpr ht_meas
+    (MeasurableEmbedding.subtypeVal measurableSet_Ioi).measurableSet_image.mpr ht_meas
   have hlint0 : ∫⁻ x in Set.Ioi (0 : ℝ),
       ENNReal.ofReal (x ^ α) * S.indicator (fun _ ↦ (1 : ℝ≥0∞)) x = 0 := by
     rw [← lintegral_besselMeasure1DSub_eq_setLIntegral α (measurable_const.indicator hS_meas)]
@@ -289,8 +288,8 @@ private theorem eLpNorm_bessel_weight_fwd {α : ℝ} (hα : -1 < α)
     filter_upwards [ae_sq_besselMeasure1DSub_of_gammaMeasure hα one_pos hgg'] with x hx
     rw [hx]
   have hsm' : StronglyMeasurable fun x : PosHalfLine ↦ (w x.val : ℂ) * g' (x.val ^ 2) :=
-    ((Complex.continuous_ofReal.comp (hw_cont.comp continuous_subtype_val)).stronglyMeasurable).mul
-      (hg'_meas.comp_measurable (continuous_subtype_val.pow 2).measurable)
+    ((Complex.continuous_ofReal.comp (hw_cont.comp continuous_subtypeVal)).stronglyMeasurable).mul
+      (hg'_meas.comp_measurable (continuous_subtypeVal.pow 2).measurable)
   rw [eLpNorm_congr_ae hae_eq, eLpNorm_congr_ae hgg',
     eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) ENNReal.ofNat_ne_top
       hsm'.aestronglyMeasurable,
@@ -317,7 +316,7 @@ private theorem eLpNorm_bessel_weight_fwd {α : ℝ} (hα : -1 < α)
   congr 1; congr 1
   have hwsq : w x ^ 2 = (2 / Real.Gamma r) * Real.exp (-(1 * x ^ 2)) := by
     dsimp [w]
-    rw [mul_pow, Real.sq_sqrt (by positivity), ← Real.exp_nat_mul]
+    rw [mul_pow, Real.sq_sqrt (by positivity), ← Real.exp_natCast_mul]
     congr 1; congr 1; ring
   rw [hwsq, hαr, Real.one_rpow]; ring
 
@@ -327,7 +326,8 @@ private theorem bessel_weight_fwd_memLp {α : ℝ} (hα : -1 < α)
         ((Real.sqrt (2 / Real.Gamma ((α + 1) / 2)) * Real.exp (-x.val ^ 2 / 2) : ℝ) : ℂ) *
           g (x.val ^ 2))
       2 (besselMeasure1DSub α) := by
-  rw [memLp_iff, eLpNorm_bessel_weight_fwd hα hg.aestronglyMeasurable]
+  rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num),
+    eLpNorm_bessel_weight_fwd hα hg.aestronglyMeasurable]
   exact hg.eLpNorm_lt_top
 
 private theorem bessel_weight_bwd_memLp {α : ℝ} (hα : -1 < α)
@@ -387,7 +387,7 @@ private theorem bessel_weight_bwd_memLp {α : ℝ} (hα : -1 < α)
             rw [← Real.sqrt_mul (by positivity), ← Real.exp_add]
         _ = 1 := by field_simp [hΓpos.ne']; norm_num
     rw [h1, Complex.ofReal_one, one_mul]
-  rw [memLp_iff, eLpNorm_congr_ae hae_bwd,
+  rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num), eLpNorm_congr_ae hae_bwd,
     ← eLpNorm_bessel_weight_fwd hα hbwd_sm.aestronglyMeasurable,
     hae_inv, ← eLpNorm_congr_ae hff']
   exact hf.eLpNorm_lt_top
@@ -544,7 +544,7 @@ theorem laguerreBesselFunPi_def {N : ℕ} (α : Fin N → ℝ) (n : Fin N → �
   rw [heq]
   exact Finset.measurable_prod Finset.univ fun j _ ↦
     (measurable_laguerreBesselFun (α j) (n j)).comp
-      ((EuclideanSpace.proj j).continuous.comp continuous_subtype_val).measurable
+      ((EuclideanSpace.proj j).continuous.comp continuous_subtypeVal).measurable
 
 private theorem measurePreserving_posOrthant {N : ℕ} (α : Fin N → ℝ) :
     MeasurePreserving (posOrthantMeasurableEquiv N)
@@ -558,330 +558,23 @@ def besselPiEquiv {N : ℕ} (α : Fin N → ℝ) :
       Lp ℂ 2 (besselMeasure α) :=
   let e := posOrthantMeasurableEquiv N
   let hmp := measurePreserving_posOrthant α
-  let hmps := hmp.symm e
-  let fwd := Lp.compMeasurePreservingₗᵢ (p := 2) (E := ℂ) ℂ e.symm hmps
-  let bwd := Lp.compMeasurePreservingₗᵢ (p := 2) (E := ℂ) ℂ e hmp
-  { toLinearMap := fwd.toLinearMap
-    invFun := bwd
-    left_inv := fun g ↦ by
-      apply Lp.ext
-      have h1 : (bwd (fwd g) : (Fin N → PosHalfLine) → ℂ) =ᵐ[
-          Measure.pi fun j : Fin N ↦ besselMeasure1DSub (α j)] (fwd g) ∘ e :=
-        Lp.coeFn_compMeasurePreserving (fwd g) hmp
-      have h2 : (fwd g : PosOrthant N → ℂ) =ᵐ[besselMeasure α] g ∘ e.symm :=
-        Lp.coeFn_compMeasurePreserving g hmps
-      filter_upwards [h1, hmp.quasiMeasurePreserving.ae h2] with x hx1 hx2
-      change (bwd (fwd g) : (Fin N → PosHalfLine) → ℂ) x = g x
-      rw [hx1]
-      exact hx2.trans (by simp [e])
-    right_inv := fun f ↦ by
-      apply Lp.ext
-      have h1 : (fwd (bwd f) : PosOrthant N → ℂ) =ᵐ[besselMeasure α] (bwd f) ∘ e.symm :=
-        Lp.coeFn_compMeasurePreserving (bwd f) hmps
-      have h2 : (bwd f : (Fin N → PosHalfLine) → ℂ) =ᵐ[
-          Measure.pi fun j : Fin N ↦ besselMeasure1DSub (α j)] f ∘ e :=
-        Lp.coeFn_compMeasurePreserving f hmp
-      filter_upwards [h1, hmps.quasiMeasurePreserving.ae h2] with x hx1 hx2
-      change (fwd (bwd f) : PosOrthant N → ℂ) x = f x
-      rw [hx1]
-      exact hx2.trans (by simp [e])
-    norm_map' := fwd.norm_map }
+  Lp.compMeasurePreservingₗᵢEquiv ℂ (hmp.symm e) hmp
+    (Filter.Eventually.of_forall e.symm_apply_apply)
 
 /-- Element-level formula for `besselPiEquiv`. -/
 theorem coeFn_besselPiEquiv {N : ℕ} (α : Fin N → ℝ)
     (g : Lp ℂ 2 (Measure.pi fun j : Fin N ↦ besselMeasure1DSub (α j))) :
     ⇑(besselPiEquiv α g) =ᵐ[besselMeasure α] fun x : PosOrthant N ↦
       g ((posOrthantMeasurableEquiv N).symm x) :=
-  Lp.coeFn_compMeasurePreserving g
-    ((measurePreserving_posOrthant α).symm (posOrthantMeasurableEquiv N))
-
-private theorem memLp_prod_laguerreBessel {N : ℕ} {α : Fin N → ℝ} (hα : ∀ j, -1 < α j)
-    (n : Fin N → ℕ) :
-    MemLp (fun x : Fin N → PosHalfLine ↦
-        ∏ j : Fin N, (laguerreBesselFun (α j) (n j) (x j).val : ℂ))
-      2 (Measure.pi fun j : Fin N ↦ besselMeasure1DSub (α j)) := by
-  have hsf : ∀ j, SigmaFinite (besselMeasure1DSub (α j)) := fun j ↦
-    sigmaFinite_besselMeasure1DSub (hα j)
-  have hsm : StronglyMeasurable fun x : Fin N → PosHalfLine ↦
-      ∏ j : Fin N, (laguerreBesselFun (α j) (n j) (x j).val : ℂ) := by
-    refine (Finset.measurable_prod Finset.univ fun j _ ↦ ?_).stronglyMeasurable
-    exact (Complex.continuous_ofReal.measurable.comp
-      ((measurable_laguerreBesselFun (α j) (n j)).comp continuous_subtype_val.measurable)).comp
-      (measurable_pi_apply j)
-  rw [memLp_two_iff_integrable_sq_norm hsm.aestronglyMeasurable]
-  have hprod : (fun x : Fin N → PosHalfLine ↦
-      ‖∏ j : Fin N, (laguerreBesselFun (α j) (n j) (x j).val : ℂ)‖ ^ 2) =
-      fun x : Fin N → PosHalfLine ↦
-        ∏ j : Fin N, ‖(laguerreBesselFun (α j) (n j) (x j).val : ℂ)‖ ^ 2 := by
-    ext x; rw [norm_prod, Finset.prod_pow]
-  rw [hprod]
-  exact Integrable.fin_nat_prod (E := fun _ : Fin N ↦ PosHalfLine)
-    (μ := fun j : Fin N ↦ besselMeasure1DSub (α j))
-    (f := fun j x ↦ ‖(laguerreBesselFun (α j) (n j) x.val : ℂ)‖ ^ 2) fun j ↦ by
-      have hj := memLp_laguerreBesselFun (hα j) (n j)
-      exact (memLp_two_iff_integrable_sq_norm hj.aestronglyMeasurable).mp hj
-
-private theorem orthogonal_laguerreBessel_pi_ae_zero :
-    ∀ {N : ℕ} {α : Fin N → ℝ}, (∀ j, -1 < α j) →
-      ∀ {f : (Fin N → PosHalfLine) → ℂ},
-      MemLp f 2 (Measure.pi fun j : Fin N ↦ besselMeasure1DSub (α j)) →
-      (∀ n : Fin N → ℕ,
-        ∫ x, (∏ j : Fin N, (laguerreBesselFun (α j) (n j) (x j).val : ℂ)) * f x
-          ∂(Measure.pi fun j : Fin N ↦ besselMeasure1DSub (α j)) = 0) →
-      f =ᵐ[Measure.pi fun j : Fin N ↦ besselMeasure1DSub (α j)] 0 := by
-  intro N
-  induction N with
-  | zero =>
-    intro α _ f _ horth
-    have h0 := horth Fin.elim0
-    simp only [Finset.univ_eq_empty, Finset.prod_empty, one_mul] at h0
-    have hconst : f = fun _ ↦ f Fin.elim0 := funext fun x ↦ by
-      congr 1; exact Subsingleton.elim x Fin.elim0
-    rw [hconst, integral_const, measureReal_def, Measure.pi_empty_univ] at h0
-    simp only [ENNReal.toReal_one, one_smul] at h0
-    exact Filter.Eventually.of_forall fun x ↦ by rw [hconst, h0]; rfl
-  | succ N ih =>
-    intro α hα f hf horth
-    have hsf : ∀ j, SigmaFinite (besselMeasure1DSub (α j)) := fun j ↦
-      sigmaFinite_besselMeasure1DSub (hα j)
-    set μ₀ : Measure PosHalfLine := besselMeasure1DSub (α 0)
-    set μ' : Measure (Fin N → PosHalfLine) :=
-      Measure.pi fun j : Fin N ↦ besselMeasure1DSub (α j.succ)
-    set μAll : Measure (Fin (N + 1) → PosHalfLine) :=
-      Measure.pi fun j : Fin (N + 1) ↦ besselMeasure1DSub (α j)
-    let e := MeasurableEquiv.piFinSuccAbove (fun _ : Fin (N + 1) ↦ PosHalfLine) 0
-    have he : MeasurePreserving e μAll (μ₀.prod μ') :=
-      measurePreserving_piFinSuccAbove (fun j : Fin (N + 1) ↦ besselMeasure1DSub (α j)) 0
-    have hes : MeasurePreserving e.symm (μ₀.prod μ') μAll := he.symm e
-    let g : PosHalfLine × (Fin N → PosHalfLine) → ℂ := f ∘ e.symm
-    have hg : MemLp g 2 (μ₀.prod μ') := hf.comp_measurePreserving hes
-    let g' : PosHalfLine × (Fin N → PosHalfLine) → ℂ := hg.aestronglyMeasurable.mk g
-    have hg'_sm : StronglyMeasurable g' := hg.aestronglyMeasurable.stronglyMeasurable_mk
-    have hgg' : g =ᵐ[μ₀.prod μ'] g' := hg.aestronglyMeasurable.ae_eq_mk
-    have hg'_mem : MemLp g' 2 (μ₀.prod μ') := hg.ae_eq hgg'
-    have hg'_lint : ∫⁻ x₀, (∫⁻ y, ‖g' (x₀, y)‖ₑ ^ (2 : ℝ) ∂μ') ∂μ₀ < ∞ := by
-      have hm : Measurable fun p : PosHalfLine × (Fin N → PosHalfLine) ↦ ‖g' p‖ₑ ^ (2 : ℝ) :=
-        hg'_sm.measurable.eNorm.pow_const (2 : ℝ)
-      rw [← lintegral_prod _ hm.aemeasurable]
-      have hlt := hg'_mem.eLpNorm_lt_top
-      rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) ENNReal.ofNat_ne_top
-        hg'_sm.aestronglyMeasurable] at hlt
-      have h2 : (2 : ℝ≥0∞).toReal = 2 := by norm_num
-      simp only [h2, one_div] at hlt
-      exact (ENNReal.rpow_lt_top_iff_of_pos (by norm_num : (0 : ℝ) < (2 : ℝ)⁻¹)).mp hlt
-    have hae_slice_lt : ∀ᵐ x₀ ∂μ₀, ∫⁻ y, ‖g' (x₀, y)‖ₑ ^ (2 : ℝ) ∂μ' < ∞ :=
-      ae_lt_top (hg'_sm.measurable.eNorm.pow_const (2 : ℝ)).lintegral_prod_right' hg'_lint.ne
-    have hslice_zero (n' : Fin N → ℕ) :
-        ∀ᵐ x₀ ∂μ₀, ∫ y, (∏ j : Fin N, (laguerreBesselFun (α j.succ) (n' j) (y j).val : ℂ)) *
-          g' (x₀, y) ∂μ' = 0 := by
-      let ψ : (Fin N → PosHalfLine) → ℂ := fun y ↦
-        ∏ j : Fin N, (laguerreBesselFun (α j.succ) (n' j) (y j).val : ℂ)
-      have hψ_mem : MemLp ψ 2 μ' := memLp_prod_laguerreBessel (fun j ↦ hα j.succ) n'
-      have hψ_meas : Measurable ψ := Finset.measurable_prod Finset.univ fun j _ ↦
-        (Complex.continuous_ofReal.measurable.comp
-          ((measurable_laguerreBesselFun (α j.succ) (n' j)).comp
-            continuous_subtype_val.measurable)).comp (measurable_pi_apply j)
-      have hψ_lint_lt : ∫⁻ y, ‖ψ y‖ₑ ^ (2 : ℝ) ∂μ' < ∞ := by
-        have hlt := hψ_mem.eLpNorm_lt_top
-        rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) ENNReal.ofNat_ne_top
-          hψ_meas.aestronglyMeasurable] at hlt
-        have h2 : (2 : ℝ≥0∞).toReal = 2 := by norm_num
-        simp only [h2, one_div] at hlt
-        exact (ENNReal.rpow_lt_top_iff_of_pos (by norm_num : (0 : ℝ) < (2 : ℝ)⁻¹)).mp hlt
-      let H : PosHalfLine → ℂ := fun x₀ ↦ ∫ y, ψ y * g' (x₀, y) ∂μ'
-      have hH_sm : StronglyMeasurable H :=
-        ((hψ_meas.comp measurable_snd).stronglyMeasurable.mul hg'_sm).integral_prod_right'
-      have hH_mem : MemLp H 2 μ₀ := by
-        rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) ENNReal.ofNat_ne_top
-          hH_sm.aestronglyMeasurable]
-        have h2 : (2 : ℝ≥0∞).toReal = 2 := by norm_num
-        simp only [h2, one_div]
-        refine ENNReal.rpow_lt_top_of_nonneg (by positivity) ?_
-        have hle (x₀ : PosHalfLine) : ‖H x₀‖ₑ ^ (2 : ℝ) ≤
-            (∫⁻ y, ‖ψ y‖ₑ ^ (2 : ℝ) ∂μ') * (∫⁻ y, ‖g' (x₀, y)‖ₑ ^ (2 : ℝ) ∂μ') := by
-          have h1 : ‖H x₀‖ₑ ≤ ∫⁻ y, ‖ψ y‖ₑ * ‖g' (x₀, y)‖ₑ ∂μ' :=
-            (eNorm_integral_le_lintegral_eNorm _).trans_eq (by
-              refine lintegral_congr fun y ↦ eNorm_mul (ψ y) (g' (x₀, y)))
-          have hg'_slice : AEMeasurable (fun y : Fin N → PosHalfLine ↦ ‖g' (x₀, y)‖ₑ) μ' :=
-            (hg'_sm.measurable.comp (measurable_prodMk_left (x := x₀))).eNorm.aemeasurable
-          have h2h := ENNReal.lintegral_mul_le_Lp_mul_Lq μ' Real.HolderConjugate.two_two
-            hψ_meas.eNorm.aemeasurable hg'_slice
-          have h3 := ENNReal.rpow_le_rpow (h1.trans h2h) (by positivity : (0 : ℝ) ≤ 2)
-          calc ‖H x₀‖ₑ ^ (2 : ℝ)
-              ≤ ((∫⁻ y, ‖ψ y‖ₑ ^ (2 : ℝ) ∂μ') ^ (1 / 2 : ℝ) *
-                  (∫⁻ y, ‖g' (x₀, y)‖ₑ ^ (2 : ℝ) ∂μ') ^ (1 / 2 : ℝ)) ^ (2 : ℝ) := h3
-            _ = (∫⁻ y, ‖ψ y‖ₑ ^ (2 : ℝ) ∂μ') * (∫⁻ y, ‖g' (x₀, y)‖ₑ ^ (2 : ℝ) ∂μ') := by
-                rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← ENNReal.rpow_mul,
-                  ← ENNReal.rpow_mul]
-                norm_num
-        refine ne_of_lt (lt_of_le_of_lt (lintegral_mono hle) ?_)
-        rw [lintegral_const_mul _ (hg'_sm.measurable.eNorm.pow_const (2 : ℝ)).lintegral_prod_right']
-        exact ENNReal.mul_lt_top hψ_lint_lt hg'_lint
-      let HLp : Lp ℂ 2 μ₀ := hH_mem.toLp H
-      have hbasis_zero (n₀ : ℕ) : ⟪laguerreBesselBasis (α 0) (hα 0) n₀, HLp⟫ = 0 := by
-        rw [L2.inner_def]
-        have heq1 : ∫ x₀, ⟪(laguerreBesselBasis (α 0) (hα 0) n₀) x₀, HLp x₀⟫ ∂μ₀ =
-            ∫ x₀, (laguerreBesselFun (α 0) n₀ x₀.val : ℂ) * H x₀ ∂μ₀ := by
-          refine integral_congr_ae ?_
-          filter_upwards [coeFn_laguerreBesselBasis (hα 0) n₀, hH_mem.coeFn_toLp] with x₀ hx1 hx2
-          rw [hx1, hx2, RCLike.inner_apply, Complex.conj_ofReal, mul_comm]
-        rw [heq1]
-        let Φ : PosHalfLine × (Fin N → PosHalfLine) → ℂ := fun p ↦
-          (laguerreBesselFun (α 0) n₀ p.1.val : ℂ) * ψ p.2
-        let m : Fin (N + 1) → ℕ := Fin.cons n₀ n'
-        have hΦ_mem : MemLp Φ 2 (μ₀.prod μ') := by
-          have h1 := memLp_prod_laguerreBessel hα m
-          have h2 := h1.comp_measurePreserving hes
-          refine h2.ae_eq (Filter.Eventually.of_forall fun p ↦ ?_)
-          simp [Φ, ψ, m, e, MeasurableEquiv.piFinSuccAbove_symm_apply, Fin.insertNthEquiv,
-            Fin.prod_univ_succ]
-        have hint : Integrable (fun p : PosHalfLine × (Fin N → PosHalfLine) ↦ Φ p * g' p)
-            (μ₀.prod μ') := hΦ_mem.integrable_mul hg'_mem
-        have hfub : ∫ x₀, (laguerreBesselFun (α 0) n₀ x₀.val : ℂ) * H x₀ ∂μ₀ =
-            ∫ p, Φ p * g' p ∂(μ₀.prod μ') := by
-          rw [integral_prod _ hint]
-          refine integral_congr_ae (Filter.Eventually.of_forall fun x₀ ↦ ?_)
-          dsimp [H, Φ]
-          rw [← integral_const_mul]
-          congr 1; ext y; ring
-        rw [hfub]
-        have hcongr : ∫ p, Φ p * g' p ∂(μ₀.prod μ') = ∫ p, Φ p * g p ∂(μ₀.prod μ') := by
-          refine integral_congr_ae ?_
-          filter_upwards [hgg'] with p hp; rw [hp]
-        rw [hcongr]
-        have hback := hes.integral_comp' (g := fun x : Fin (N + 1) → PosHalfLine ↦
-          (∏ j : Fin (N + 1), (laguerreBesselFun (α j) (m j) (x j).val : ℂ)) * f x)
-        have hpt : (fun p : PosHalfLine × (Fin N → PosHalfLine) ↦ Φ p * g p) =
-            fun p ↦ (∏ j : Fin (N + 1),
-              (laguerreBesselFun (α j) (m j) ((e.symm p) j).val : ℂ)) * f (e.symm p) := by
-          ext p
-          simp [Φ, ψ, m, g, e, MeasurableEquiv.piFinSuccAbove_symm_apply, Fin.insertNthEquiv,
-            Fin.prod_univ_succ]
-        rw [hpt, hback, horth m]
-      have hHLp0 : HLp = 0 := by
-        have hrepr : (laguerreBesselBasis (α 0) (hα 0)).repr HLp = 0 := by
-          ext n₀; rw [HilbertBasis.repr_apply_apply, hbasis_zero n₀]; rfl
-        exact (laguerreBesselBasis (α 0) (hα 0)).repr.injective (by simp [hrepr])
-      filter_upwards [hH_mem.coeFn_toLp, hHLp0 ▸ Lp.coeFn_zero ℂ 2 μ₀] with x₀ hx1 hx2
-      simpa only [Pi.zero_apply] using hx1.symm.trans hx2
-    have hae_all : ∀ᵐ x₀ ∂μ₀, ∀ n' : Fin N → ℕ,
-        ∫ y, (∏ j : Fin N, (laguerreBesselFun (α j.succ) (n' j) (y j).val : ℂ)) *
-          g' (x₀, y) ∂μ' = 0 := ae_all_iff.mpr hslice_zero
-    have hae_slice_zero : ∀ᵐ x₀ ∂μ₀, ∫⁻ y, ‖g' (x₀, y)‖ₑ ^ (2 : ℝ) ∂μ' = 0 := by
-      filter_upwards [hae_slice_lt, hae_all] with x₀ hlt h0
-      have hslice_sm : StronglyMeasurable (fun y : Fin N → PosHalfLine ↦ g' (x₀, y)) :=
-        hg'_sm.comp_measurable (measurable_prodMk_left (x := x₀))
-      have hmem : MemLp (fun y ↦ g' (x₀, y)) 2 μ' := by
-        rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) ENNReal.ofNat_ne_top
-          hslice_sm.aestronglyMeasurable]
-        have h2 : (2 : ℝ≥0∞).toReal = 2 := by norm_num
-        simp only [h2, one_div]
-        exact ENNReal.rpow_lt_top_of_nonneg (by positivity) hlt.ne
-      have hzero := ih (fun j ↦ hα j.succ) hmem h0
-      have hcongr : (fun y ↦ ‖g' (x₀, y)‖ₑ ^ (2 : ℝ)) =ᵐ[μ'] fun _ ↦ 0 := by
-        filter_upwards [hzero] with y hy; simp [hy]
-      rw [lintegral_congr_ae hcongr, lintegral_zero]
-    have hprod_zero : ∫⁻ p, ‖g' p‖ₑ ^ (2 : ℝ) ∂(μ₀.prod μ') = 0 := by
-      rw [lintegral_prod _ (hg'_sm.measurable.eNorm.pow_const (2 : ℝ)).aemeasurable,
-        lintegral_congr_ae hae_slice_zero, lintegral_zero]
-    have hg'_zero : g' =ᵐ[μ₀.prod μ'] 0 := by
-      have hz := (lintegral_eq_zero_iff (hg'_sm.measurable.eNorm.pow_const (2 : ℝ))).mp hprod_zero
-      filter_upwards [hz] with p hp
-      have h0 : ‖g' p‖ₑ = 0 := by
-        by_contra hne
-        have hpos := ENNReal.rpow_pos (pos_iff_ne_zero.mpr hne) (eNorm_lt_top.ne) (p := (2 : ℝ))
-        exact hpos.ne' hp
-      simpa using h0
-    have hg_zero : g =ᵐ[μ₀.prod μ'] 0 := hgg'.trans hg'_zero
-    have hf_ae := he.quasiMeasurePreserving.ae hg_zero
-    filter_upwards [hf_ae] with x hx
-    simpa [g, Function.comp_def, e.symm_apply_apply] using hx
-
-private def laguerreBesselVecPi {N : ℕ} (α : Fin N → ℝ) (hα : ∀ j, -1 < α j) (n : Fin N → ℕ) :
-    Lp ℂ 2 (Measure.pi fun j : Fin N ↦ besselMeasure1DSub (α j)) :=
-  (memLp_prod_laguerreBessel hα n).toLp _
-
-private theorem orthonormal_laguerreBesselVecPi {N : ℕ} (α : Fin N → ℝ) (hα : ∀ j, -1 < α j) :
-    Orthonormal ℂ (laguerreBesselVecPi α hα) := by
-  have hsf : ∀ j, SigmaFinite (besselMeasure1DSub (α j)) := fun j ↦
-    sigmaFinite_besselMeasure1DSub (hα j)
-  rw [orthonormal_iff_ite]
-  intro m n
-  rw [L2.inner_def]
-  have h1 : ∫ x, ⟪(laguerreBesselVecPi α hα m) x, (laguerreBesselVecPi α hα n) x⟫
-      ∂(Measure.pi fun j : Fin N ↦ besselMeasure1DSub (α j)) =
-      ∫ x, ∏ j : Fin N, ((laguerreBesselFun (α j) (m j) (x j).val : ℂ) *
-        (laguerreBesselFun (α j) (n j) (x j).val : ℂ))
-      ∂(Measure.pi fun j : Fin N ↦ besselMeasure1DSub (α j)) := by
-    refine integral_congr_ae ?_
-    filter_upwards [MemLp.coeFn_toLp (memLp_prod_laguerreBessel hα m),
-      MemLp.coeFn_toLp (memLp_prod_laguerreBessel hα n)] with x hxm hxn
-    change ⟪((memLp_prod_laguerreBessel hα m).toLp _) x,
-      ((memLp_prod_laguerreBessel hα n).toLp _) x⟫ = _
-    rw [hxm, hxn, RCLike.inner_apply, map_prod, ← Finset.prod_mul_distrib]
-    refine Finset.prod_congr rfl fun j _ ↦ ?_
-    rw [Complex.conj_ofReal, mul_comm]
-  rw [h1, integral_fin_nat_prod_eq_prod (E := fun _ : Fin N ↦ PosHalfLine)
-    (μ := fun j : Fin N ↦ besselMeasure1DSub (α j))
-    (fun j xj ↦ (laguerreBesselFun (α j) (m j) xj.val : ℂ) *
-      (laguerreBesselFun (α j) (n j) xj.val : ℂ))]
-  have hcoord (j : Fin N) :
-      ∫ xj : PosHalfLine, (laguerreBesselFun (α j) (m j) xj.val : ℂ) *
-          (laguerreBesselFun (α j) (n j) xj.val : ℂ) ∂(besselMeasure1DSub (α j)) =
-        if m j = n j then (1 : ℂ) else 0 := by
-    have ho := orthonormal_iff_ite.mp (laguerreBesselBasis (α j) (hα j)).orthonormal (m j) (n j)
-    rw [L2.inner_def] at ho
-    rw [← ho]
-    refine integral_congr_ae ?_
-    filter_upwards [coeFn_laguerreBesselBasis (hα j) (m j),
-      coeFn_laguerreBesselBasis (hα j) (n j)] with xj h1 h2
-    rw [h1, h2, RCLike.inner_apply, Complex.conj_ofReal, mul_comm]
-  simp_rw [hcoord]
-  by_cases hmn : m = n
-  · subst hmn; simp
-  · rw [ite_eq_right hmn]
-    have ⟨j, hj⟩ : ∃ j, m j ≠ n j := Function.ne_iff.mp hmn
-    exact Finset.prod_eq_zero (Finset.mem_univ j) (ite_eq_right hj)
-
-private theorem orthogonal_span_laguerreBesselVecPi {N : ℕ} (α : Fin N → ℝ)
-    (hα : ∀ j, -1 < α j) :
-    (Submodule.span ℂ (Set.range (laguerreBesselVecPi α hα)))ᗮ = ⊥ := by
-  rw [Submodule.eq_bot_iff]
-  intro f hf
-  apply Lp.ext
-  refine (orthogonal_laguerreBessel_pi_ae_zero hα (Lp.memLp f) fun n ↦ ?_).trans
-    (Lp.coeFn_zero ℂ 2 _).symm
-  have h0 : ⟪laguerreBesselVecPi α hα n, f⟫ = 0 := Submodule.inner_right_of_mem_orthogonal
-    (Submodule.subset_span (Set.mem_range_self (f := laguerreBesselVecPi α hα) n)) hf
-  rw [L2.inner_def] at h0
-  rw [← h0]
-  refine integral_congr_ae ?_
-  filter_upwards [MemLp.coeFn_toLp (memLp_prod_laguerreBessel hα n)] with x hx
-  change _ = ⟪((memLp_prod_laguerreBessel hα n).toLp _) x, f x⟫
-  rw [hx, RCLike.inner_apply, map_prod]
-  simp only [Complex.conj_ofReal, mul_comm]
-
-private def laguerreBesselBasisPiRaw {N : ℕ} (α : Fin N → ℝ) (hα : ∀ j, -1 < α j) :
-    HilbertBasis (Fin N → ℕ) ℂ
-      (Lp ℂ 2 (Measure.pi fun j : Fin N ↦ besselMeasure1DSub (α j))) :=
-  HilbertBasis.mkOfOrthogonalEqBot (orthonormal_laguerreBesselVecPi α hα)
-    (orthogonal_span_laguerreBesselVecPi α hα)
-
-private theorem coeFn_laguerreBesselBasisPiRaw {N : ℕ} {α : Fin N → ℝ} (hα : ∀ j, -1 < α j)
-    (n : Fin N → ℕ) :
-    ⇑(laguerreBesselBasisPiRaw α hα n) =ᵐ[Measure.pi fun j : Fin N ↦ besselMeasure1DSub (α j)]
-      fun y : Fin N → PosHalfLine ↦ ∏ j : Fin N, (laguerreBesselFun (α j) (n j) (y j).val : ℂ) := by
-  have hcoe : laguerreBesselBasisPiRaw α hα n = laguerreBesselVecPi α hα n :=
-    congrFun (HilbertBasis.coe_mkOfOrthogonalEqBot (orthonormal_laguerreBesselVecPi α hα)
-      (orthogonal_span_laguerreBesselVecPi α hα)) n
-  rw [hcoe]
-  exact MemLp.coeFn_toLp (memLp_prod_laguerreBessel hα n)
+  Lp.coeFn_compMeasurePreservingₗᵢEquiv ℂ _ _ _ g
 
 /-- Complete orthonormal Hilbert basis of `Lp ℂ 2 (besselMeasure α)` indexed by `Fin N → ℕ`
 consisting of the product Laguerre–Bessel functions `∏_j ℓ_{n_j}^{(α_j)}(x_j)`. -/
 def laguerreBesselBasisPi {N : ℕ} (α : Fin N → ℝ) (hα : ∀ j, -1 < α j) :
     HilbertBasis (Fin N → ℕ) ℂ (Lp ℂ 2 (besselMeasure α)) :=
-  (laguerreBesselBasisPiRaw α hα).mapₗᵢ (besselPiEquiv α)
+  have (j : Fin N) : SigmaFinite (besselMeasure1DSub (α j)) :=
+    sigmaFinite_besselMeasure1DSub (hα j)
+  (TauCeti.piHilbertBasis fun j ↦ laguerreBesselBasis (α j) (hα j)).mapₗᵢ (besselPiEquiv α)
 
 /-- Element-level characterization of `laguerreBesselBasisPi α hα n`: it is represented a.e. by
 `x ↦ (laguerreBesselFunPi α n x : ℂ)`. -/
@@ -889,14 +582,18 @@ theorem coeFn_laguerreBesselBasisPi {N : ℕ} {α : Fin N → ℝ} (hα : ∀ j,
     (n : Fin N → ℕ) :
     ⇑(laguerreBesselBasisPi α hα n) =ᵐ[besselMeasure α]
       fun x : PosOrthant N ↦ (laguerreBesselFunPi α n x : ℂ) := by
+  have (j : Fin N) : SigmaFinite (besselMeasure1DSub (α j)) :=
+    sigmaFinite_besselMeasure1DSub (hα j)
   let e := posOrthantMeasurableEquiv N
   have hmps := (measurePreserving_posOrthant α).symm e
   have hmap : laguerreBesselBasisPi α hα n =
-      besselPiEquiv α (laguerreBesselBasisPiRaw α hα n) := by
+      besselPiEquiv α (TauCeti.piHilbertBasis (fun j ↦ laguerreBesselBasis (α j) (hα j)) n) := by
     simp [laguerreBesselBasisPi]
   rw [hmap]
-  filter_upwards [coeFn_besselPiEquiv α (laguerreBesselBasisPiRaw α hα n),
-    hmps.quasiMeasurePreserving.ae (coeFn_laguerreBesselBasisPiRaw hα n)] with x hx1 hx2
+  filter_upwards [coeFn_besselPiEquiv α _,
+    hmps.quasiMeasurePreserving.ae
+      (TauCeti.coeFn_piHilbertBasis_of_ae_eq (fun j ↦ laguerreBesselBasis (α j) (hα j))
+        fun j ↦ coeFn_laguerreBesselBasis (hα j) (n j))] with x hx1 hx2
   rw [hx1, hx2, laguerreBesselFunPi_def, Complex.ofReal_prod]
   refine Finset.prod_congr rfl fun j _ ↦ ?_
   rw [posOrthantMeasurableEquiv_symm_apply_val]

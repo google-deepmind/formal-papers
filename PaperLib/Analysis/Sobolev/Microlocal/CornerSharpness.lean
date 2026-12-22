@@ -30,6 +30,11 @@ microlocal `H¹` regularity at the corner `x₀ = 0` in the diagonal frequency d
 * `Distribution.not_isMicrolocallySobolevAt_ofFun_indicator_box`:
   the distribution `Distribution.ofFun ⊤ (Set.indicator unitBoxTwo (fun _ ↦ 1)) volume ⊤` is not
   microlocally `H¹` at `(0, (1, 1))`.
+
+## References
+
+* Akira Lee, Shinya Moritoh, *Pandey-Upadhyay's wavelet transform and microlocal Sobolev
+  singularities of functions*, arXiv:2502.14832 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

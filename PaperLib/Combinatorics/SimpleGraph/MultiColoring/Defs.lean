@@ -70,6 +70,11 @@ This module develops proper `k`-multi-colorings (`SimpleGraph.MultiColoring`), `
 - **Benchmark & guard witnesses**: `SimpleGraph.multiColorable_zero_not_hom_kneserGraph`,
   `SimpleGraph.indepNum_lexProd_top_zero_guard`,
   `SimpleGraph.multiChromaticNumber_cycleGraph_five_two`.
+
+## References
+
+* Jan van den Heuvel, Xinyi Xu, *Multi-Colouring of Kneser Graphs: Notes on Stahl's Conjecture*,
+  arXiv:2407.05730 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -287,19 +292,19 @@ def equivHomKneserGraph (G : SimpleGraph V) (α : Type*) {k : ℕ} (hk : 1 ≤ k
     { toFun := fun v ↦ ⟨C v, C.card_apply v⟩
       map_rel' := fun h ↦ (kneserGraph_adj_iff_disjoint hk _ _).mpr (C.disjoint h) }
   invFun f :=
-    { colorSet := fun v ↦ (f v).1
-      card_colorSet := fun v ↦ (f v).2
+    { colorSet := fun v ↦ (f v).val
+      card_colorSet := fun v ↦ (f v).property
       disjoint_of_adj := fun h ↦ ((kneserGraph_adj k _ _).mp (f.map_adj h)).2 }
   left_inv _ := MultiColoring.ext rfl
   right_inv _ := RelHom.ext fun _ ↦ Subtype.ext rfl
 
 @[simp, grind =]
 theorem equivHomKneserGraph_apply_val {k : ℕ} (hk : 1 ≤ k) (C : G.MultiColoring α k) (v : V) :
-    (equivHomKneserGraph G α hk C v).1 = C v := rfl
+    (equivHomKneserGraph G α hk C v).val = C v := rfl
 
 @[simp, grind =]
 theorem equivHomKneserGraph_symm_apply {k : ℕ} (hk : 1 ≤ k) (f : G →g kneserGraph α k) (v : V) :
-    (equivHomKneserGraph G α hk).symm f v = (f v).1 := rfl
+    (equivHomKneserGraph G α hk).symm f v = (f v).val := rfl
 
 end Basic
 
@@ -406,10 +411,11 @@ theorem multiColorable_iff_colorable_lexProd_top (G : SimpleGraph V) (n k : ℕ)
   · rintro ⟨C⟩
     have heqv : ∀ v : V, Fin k ≃ C v := fun v ↦
       Fintype.equivOfCardEq (by simp [C.card_apply v])
-    refine ⟨Coloring.mk (fun p ↦ (heqv p.1 p.2).1) fun {x y} hadj heq ↦ ?_⟩
+    refine ⟨Coloring.mk (fun p ↦ (heqv p.1 p.2).val) fun {x y} hadj heq ↦ ?_⟩
     rcases x with ⟨u₁, i₁⟩; rcases y with ⟨u₂, i₂⟩
     rcases lexProd_adj.mp hadj with hG | ⟨hfst, hsnd⟩
-    · exact Finset.disjoint_left.mp (C.disjoint hG) (heqv u₁ i₁).2 (heq ▸ (heqv u₂ i₂).2)
+    · exact Finset.disjoint_left.mp (C.disjoint hG) (heqv u₁ i₁).property (heq ▸
+        (heqv u₂ i₂).property)
     · dsimp only at hfst hsnd heq
       subst hfst
       exact hsnd ((heqv u₁).injective (Subtype.ext heq))
@@ -572,7 +578,7 @@ private lemma multiColorable_card_of_subset {α : Type*} {G : SimpleGraph V}
     {k : ℕ} (C : G.MultiColoring α k) (U : Finset α) (hU : ∀ v, C v ⊆ U) :
     G.MultiColorable U.card k := by
   classical
-  let S (v : V) : Finset U := U.attach.filter (fun x ↦ x.1 ∈ C v)
+  let S (v : V) : Finset U := U.attach.filter (fun x ↦ x.val ∈ C v)
   have hmap (v : V) : (S v).map (Function.Embedding.subtype _) = C v := by
     ext a
     simp only [S, Finset.mem_map, Finset.mem_filter, Finset.mem_attach, true_and,
@@ -731,8 +737,8 @@ theorem multiColorable_zero_not_hom_kneserGraph :
       IsEmpty ((⊤ : SimpleGraph (Fin 2)) →g kneserGraph (Fin 1) 0) := by
   refine ⟨multiColorable_zero_right _ 1, ⟨fun f ↦ ?_⟩⟩
   have hne : f 0 ≠ f 1 := ((kneserGraph_adj 0 (f 0) (f 1)).mp (f.map_adj (by decide))).1
-  exact hne (Subtype.ext ((Finset.card_eq_zero.mp (f 0).2).trans
-    (Finset.card_eq_zero.mp (f 1).2).symm))
+  exact hne (Subtype.ext ((Finset.card_eq_zero.mp (f 0).property).trans
+    (Finset.card_eq_zero.mp (f 1).property).symm))
 
 /-- Guard witness for `1 ≤ k` in `SimpleGraph.indepNum_lexProd_top`: at `k = 0`,
 `((⊥ : SimpleGraph (Fin 2)).lexProd (⊤ : SimpleGraph (Fin 0))).indepNum = 0`, whereas

@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.RingTheory.PowerSeries.Binomial
 public import PaperLib.RingTheory.MvPowerSeries.ExpLog
 public import Mathlib.RingTheory.PowerSeries.Binomial
 
@@ -46,8 +47,6 @@ characterization, algebraic coefficient formulas, naturality, agreement with `fo
 
 ## Main declarations
 
-* `PowerSeries.binomialSeries_one`: `(1 + X) ^ (1 : R) = 1 + X` as a formal binomial power series
-  over any commutative binomial ring `R`.
 * `MvPowerSeries.binomialPow`: characteristic-free formal binomial power series `(1 + f) ^ r` in
   `MvPowerSeries σ A`.
 * `MvPowerSeries.binomialPow_add_of_isNilpotent`, `MvPowerSeries.binomialPow_add`,
@@ -72,22 +71,16 @@ characterization, algebraic coefficient formulas, naturality, agreement with `fo
   `MvPowerSeries.coeff_binomialPow_neg_two_X0_add_X1`,
   `MvPowerSeries.binomialPow_neg_one_X0_notMem_range_coe`: concrete `ℤ`-coefficient witnesses on
   `MvPowerSeries (Fin 2) ℤ`.
+
+## References
+
+* Feiyang Lin, Gregg Musiker, Tomoki Nakanishi, *Two Formulas for $F$-Polynomials*,
+  arXiv:2112.11839 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
 
 noncomputable section
-
-namespace PowerSeries
-
-/-- Over any commutative binomial ring `R` and ring `A` with `[Algebra R A]`, the univariate
-binomial series at exponent `1 : R` equals `1 + X`. -/
-theorem binomialSeries_one (A : Type*) {R : Type*} [CommRing R] [BinomialRing R]
-    [Ring A] [Algebra R A] :
-    binomialSeries A (1 : R) = 1 + X := by
-  simpa using binomialSeries_nat (A := A) (R := R) 1
-
-end PowerSeries
 
 namespace MvPowerSeries
 
@@ -343,154 +336,6 @@ end BinomialPow
 
 section FormalBinomAgreement
 
-private theorem smeval_descPochhammer_algebraMap {R A : Type*} [CommRing R] [CommRing A]
-    [Algebra R A] (r : R) (n : ℕ) :
-    (descPochhammer ℤ n).smeval (algebraMap R A r) =
-      algebraMap R A ((descPochhammer ℤ n).smeval r) := by
-  induction n with
-  | zero => simp
-  | succ m ih =>
-    rw [descPochhammer_succ_right, Polynomial.smeval_mul, Polynomial.smeval_mul, ih,
-      Polynomial.smeval_sub, Polynomial.smeval_sub, Polynomial.smeval_X, Polynomial.smeval_X,
-      Polynomial.smeval_natCast, Polynomial.smeval_natCast]
-    simp
-
-private theorem derivative_binomialSeries_mul_one_add_X {R A : Type*} [CommRing R] [BinomialRing R]
-    [CommRing A] [Algebra R A] [Algebra ℚ A] (r : R) :
-    PowerSeries.derivative (PowerSeries.binomialSeries A r) * (1 + PowerSeries.X) =
-      algebraMap R A r • PowerSeries.binomialSeries A r := by
-  ext n
-  rw [PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,
-    PowerSeries.coeff_smul, PowerSeries.binomialSeries_coeff, Algebra.smul_def,
-    Algebra.smul_def, mul_one]
-  cases n with
-  | zero =>
-    rw [Finset.sum_range_one, Nat.sub_zero, map_add, PowerSeries.coeff_zero_one,
-      PowerSeries.coeff_zero_X, add_zero, mul_one, PowerSeries.coeff_derivative,
-      PowerSeries.binomialSeries_coeff, Algebra.smul_def]
-    simp
-  | succ m =>
-    have hsum : ∑ k ∈ Finset.range (m + 2),
-        PowerSeries.coeff k (PowerSeries.derivative (PowerSeries.binomialSeries A r)) *
-          PowerSeries.coeff (m + 1 - k) (1 + PowerSeries.X : PowerSeries A) =
-        PowerSeries.coeff m (PowerSeries.derivative (PowerSeries.binomialSeries A r)) *
-          PowerSeries.coeff 1 (1 + PowerSeries.X : PowerSeries A) +
-        PowerSeries.coeff (m + 1) (PowerSeries.derivative (PowerSeries.binomialSeries A r)) *
-          PowerSeries.coeff 0 (1 + PowerSeries.X : PowerSeries A) := by
-      rw [Finset.sum_range_succ, Finset.sum_range_succ, Nat.sub_self,
-        Nat.add_sub_cancel_left (m := 1) (n := m), Finset.sum_eq_zero, zero_add]
-      intro k hk
-      rw [Finset.mem_range] at hk
-      have h0 : m + 1 - k ≠ 0 := by omega
-      have h1 : m + 1 - k ≠ 1 := by omega
-      simp [PowerSeries.coeff_X, h0, h1]
-    rw [hsum]
-    simp only [map_add, PowerSeries.coeff_one, PowerSeries.coeff_X, PowerSeries.coeff_derivative,
-      PowerSeries.binomialSeries_coeff, Algebra.smul_def, mul_one, ↓reduceIte,
-      Nat.succ_ne_zero, zero_add]
-    have : HasUniqueDiv A := .of_module_rat A
-    apply nsmul_right_injective (Nat.factorial_ne_zero (m + 1))
-    have hdesc1 : (m + 1).factorial • algebraMap R A (Ring.choose r (m + 1)) =
-        (descPochhammer ℤ (m + 1)).smeval (algebraMap R A r) := by
-      rw [← map_nsmul, ← Ring.descPochhammer_eq_factorial_smul_choose,
-        smeval_descPochhammer_algebraMap]
-    have hdesc2 : (m + 2).factorial • algebraMap R A (Ring.choose r (m + 2)) =
-        (descPochhammer ℤ (m + 2)).smeval (algebraMap R A r) := by
-      rw [← map_nsmul, ← Ring.descPochhammer_eq_factorial_smul_choose,
-        smeval_descPochhammer_algebraMap]
-    have hstep : (descPochhammer ℤ (m + 2)).smeval (algebraMap R A r) =
-        (descPochhammer ℤ (m + 1)).smeval (algebraMap R A r) *
-          (algebraMap R A r - (m + 1 : A)) := by
-      rw [show m + 2 = (m + 1) + 1 from rfl, descPochhammer_succ_right,
-        Polynomial.smeval_mul, Polynomial.smeval_sub, Polynomial.smeval_X,
-        Polynomial.smeval_natCast, pow_one, pow_zero, nsmul_one, Nat.cast_add, Nat.cast_one]
-    have hmul2 : (m + 1).factorial • (algebraMap R A (Ring.choose r (m + 2)) * ((m : A) + 1 + 1)) =
-        (m + 2).factorial • algebraMap R A (Ring.choose r (m + 2)) := by
-      rw [show ((m : A) + 1 + 1) = ((m + 2 : ℕ) : A) by push_cast; ring, mul_comm,
-        ← nsmul_eq_mul, smul_comm, ← mul_smul, ← Nat.factorial_succ]
-    change (m + 1).factorial •
-        (algebraMap R A (Ring.choose r (m + 1)) * (↑m + 1) +
-          algebraMap R A (Ring.choose r (m + 1 + 1)) * (↑(m + 1) + 1) *
-            (1 + if (0 : ℕ) = 1 then 1 else 0)) =
-      (m + 1).factorial •
-        (algebraMap A A (algebraMap R A r) * algebraMap R A (Ring.choose r (m + 1)))
-    have hzero : (if (0 : ℕ) = 1 then (1 : A) else 0) = 0 := by simp
-    rw [hzero, add_zero, mul_one, smul_add,
-      show m + 1 + 1 = m + 2 from rfl,
-      show (↑(m + 1) + 1 : A) = (m : A) + 1 + 1 by push_cast; ring,
-      hmul2, hdesc2, hstep, ← smul_mul_assoc, hdesc1, Algebra.algebraMap_self,
-      RingHom.id_apply, ← mul_smul_comm, hdesc1]
-    ring
-
-private theorem binomialSeries_eq_exp_subst_smul_log {R A : Type*} [CommRing R] [BinomialRing R]
-    [CommRing A] [Algebra R A] [Algebra ℚ A] (r : R) :
-    PowerSeries.binomialSeries A r =
-      (PowerSeries.exp A).subst (algebraMap R A r • PowerSeries.log A) := by
-  let a : A := algebraMap R A r
-  let g₁ : PowerSeries A := PowerSeries.binomialSeries A r
-  let g₂ : PowerSeries A := (PowerSeries.exp A).subst (a • PowerSeries.log A)
-  have hlog : PowerSeries.HasSubst (a • PowerSeries.log A) :=
-    PowerSeries.HasSubst.log.smul' a
-  have hd₁ : PowerSeries.derivative g₁ * (1 + PowerSeries.X) = a • g₁ :=
-    derivative_binomialSeries_mul_one_add_X r
-  have hd₂ : PowerSeries.derivative g₂ * (1 + PowerSeries.X) = a • g₂ := by
-    have hderiv : PowerSeries.derivative g₂ =
-        g₂ * (a • PowerSeries.derivative (PowerSeries.log A)) := by
-      dsimp [g₂]
-      rw [PowerSeries.derivative_subst hlog, PowerSeries.derivative_exp, Derivation.map_smul]
-    rw [hderiv, mul_smul_comm, smul_mul_assoc, mul_assoc,
-      PowerSeries.derivative_log_mul_one_add_X, mul_one]
-  have hc₁ : PowerSeries.constantCoeff g₁ = 1 := PowerSeries.binomialSeries_constantCoeff r
-  have hc₂ : PowerSeries.constantCoeff g₂ = 1 := by
-    dsimp [g₂]
-    have hz : MvPowerSeries.constantCoeff (a • PowerSeries.log A) = 0 := by
-      rw [MvPowerSeries.constantCoeff_smul, ← PowerSeries.constantCoeff_eq,
-        PowerSeries.constantCoeff_log, smul_zero]
-    rw [PowerSeries.constantCoeff_eq, PowerSeries.constantCoeff_subst_of_constantCoeff_zero hz,
-      PowerSeries.constantCoeff_exp, map_one]
-  have : HasUniqueDiv A := .of_module_rat A
-  ext n
-  induction n with
-  | zero =>
-    rw [PowerSeries.coeff_zero_eq_constantCoeff, hc₁, hc₂]
-  | succ m ih =>
-    have eq₁ := congrArg (PowerSeries.coeff m) hd₁
-    have eq₂ := congrArg (PowerSeries.coeff m) hd₂
-    rw [PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at eq₁ eq₂
-    have htrim (g : PowerSeries A) :
-        ∑ k ∈ Finset.range (m + 1),
-          PowerSeries.coeff k (PowerSeries.derivative g) *
-            PowerSeries.coeff (m - k) (1 + PowerSeries.X : PowerSeries A) =
-          (if m = 0 then 0 else PowerSeries.coeff (m - 1) (PowerSeries.derivative g)) +
-            PowerSeries.coeff m (PowerSeries.derivative g) := by
-      cases m with
-      | zero => simp
-      | succ k =>
-        rw [Finset.sum_range_succ, Finset.sum_range_succ, Nat.sub_self,
-          Nat.add_sub_cancel_left (m := 1) (n := k), Finset.sum_eq_zero, zero_add]
-        · simp
-        · intro j hj
-          rw [Finset.mem_range] at hj
-          have h0 : k + 1 - j ≠ 0 := by omega
-          have h1 : k + 1 - j ≠ 1 := by omega
-          simp [PowerSeries.coeff_X, h0, h1]
-    rw [htrim g₁, PowerSeries.coeff_smul, smul_eq_mul] at eq₁
-    rw [htrim g₂, PowerSeries.coeff_smul, smul_eq_mul] at eq₂
-    have hprev :
-        (if m = 0 then (0 : A) else PowerSeries.coeff (m - 1) (PowerSeries.derivative g₁)) =
-        if m = 0 then 0 else PowerSeries.coeff (m - 1) (PowerSeries.derivative g₂) := by
-      split_ifs with hm
-      · rfl
-      · rw [PowerSeries.coeff_derivative, PowerSeries.coeff_derivative, Nat.sub_add_cancel
-          (Nat.one_le_iff_ne_zero.mpr hm), ih]
-    rw [ih, hprev] at eq₁
-    have hstep : PowerSeries.coeff m (PowerSeries.derivative g₁) =
-        PowerSeries.coeff m (PowerSeries.derivative g₂) := by
-      linear_combination eq₁ - eq₂
-    rw [PowerSeries.coeff_derivative, PowerSeries.coeff_derivative, ← Nat.cast_succ, mul_comm,
-      ← nsmul_eq_mul, mul_comm _ ((m + 1 : ℕ) : A), ← nsmul_eq_mul] at hstep
-    exact (nsmul_right_inj (Nat.succ_ne_zero m)).mp hstep
-
 /-- Over any commutative `ℚ`-algebra `A` that is also an `R`-algebra for a commutative binomial
 ring `R`, the characteristic-free binomial power series `binomialPow r f` agrees with the
 exponential-logarithm power series `formalBinom (algebraMap R A r) f` whenever
@@ -502,7 +347,8 @@ theorem binomialPow_eq_formalBinom {σ R A : Type*} [CommRing R] [BinomialRing R
   have hlog : PowerSeries.HasSubst (algebraMap R A r • PowerSeries.log A) :=
     PowerSeries.HasSubst.log.smul' (algebraMap R A r)
   have hf' : PowerSeries.HasSubst f := PowerSeries.HasSubst.of_constantCoeff_zero hf
-  rw [binomialPow_def, binomialSeries_eq_exp_subst_smul_log r,
+  rw [binomialPow_def, ← PowerSeries.subst_exp_smul_log (A := A) r,
+    ← algebraMap_smul A r (PowerSeries.log A),
     PowerSeries.subst_comp_subst_apply hlog hf', PowerSeries.subst_smul hf',
     formalBinom_def, formalExp_def, formalLog_def, add_sub_cancel_left]
 

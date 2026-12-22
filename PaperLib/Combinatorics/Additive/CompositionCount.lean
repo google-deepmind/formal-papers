@@ -68,6 +68,8 @@ characterizations of strict monotonicity:
 
 * R. P. Stanley, *Enumerative Combinatorics, Volume 1*, 2nd ed., Cambridge Studies in Advanced
   Mathematics 49, Cambridge University Press, 2012, Chapter 1, Section 1.2, ISBN 978-1-107-60262-5.
+* Jason P. Bell, Jeffrey Shallit, *Counterexamples to a Conjecture of Dombi in Additive Number
+  Theory*, arXiv:2212.12473 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 

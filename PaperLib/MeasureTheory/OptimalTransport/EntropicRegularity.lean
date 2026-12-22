@@ -5,7 +5,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.MeasureTheory.Measure.WithDensity
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
@@ -59,9 +60,8 @@ private lemma memLp_rpow_of_integrable_eh {α : Type*} [MeasurableSpace α] {μ 
     {f : α → ℝ} {p : ℝ} (hp : 0 < p) (hf_meas : Measurable f)
     (hf_nonneg : ∀ x, 0 ≤ f x) (hf_int : Integrable (fun x ↦ f x ^ p) μ) :
     MemLp f (ENNReal.ofReal p) μ := by
-  rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hp).ne'
+  rw [memLp_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.mpr hp).ne'
     ENNReal.ofReal_ne_top hf_meas.aestronglyMeasurable, ENNReal.toReal_ofReal hp.le]
-  refine ENNReal.rpow_lt_top_of_nonneg (by positivity) (ne_of_lt ?_)
   have heq : (fun x ↦ ‖f x‖ₑ ^ p) = fun x ↦ ENNReal.ofReal (f x ^ p) := by
     ext x
     rw [Real.eNorm_of_nonneg (hf_nonneg x), ENNReal.ofReal_rpow_of_nonneg (hf_nonneg x) hp.le]
@@ -488,7 +488,7 @@ private lemma sinkhorn_smooth_step_eh {d : ℕ} [NeZero d] {σ : ℝ}
         have hpow_e : (1 + ‖x - y‖) ^ i ≤ Real.exp (i * (1 + R) + i * ‖y‖) := by
           calc (1 + ‖x - y‖) ^ i
             _ ≤ (Real.exp (1 + R + ‖y‖)) ^ i := pow_le_pow_left₀ (by positivity) hexp_1 i
-            _ = Real.exp (i * (1 + R + ‖y‖)) := (Real.exp_nat_mul _ i).symm
+            _ = Real.exp (i * (1 + R + ‖y‖)) := (Real.exp_natCast_mul i _).symm
             _ = Real.exp (i * (1 + R) + i * ‖y‖) := by ring_nf
         exact hpow_e.trans (le_mul_of_one_le_left (Real.exp_nonneg _)
           (by exact_mod_cast Nat.factorial_pos i))

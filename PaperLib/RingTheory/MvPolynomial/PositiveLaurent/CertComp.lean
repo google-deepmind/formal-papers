@@ -19,6 +19,11 @@ plain `Primcodable` list/tuple encodings:
 - `isZeroRemP` and `isGBCertP` (finite Buchberger Gröbner basis certificates),
 - `ofHyperplane`, `toHyperplane`, and `isAffineMotzkinP` (rational affine Motzkin infeasibility
   certificates).
+
+## References
+
+* Ruiwen Dong, *Termination of linear loops under commutative updates*, arXiv:2302.01003 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -647,6 +652,7 @@ theorem isAffineMotzkinP_iff (n : ℕ) (H : List IntHyperplane) (code : ℕ) (mw
     rw [list_map_range_sum]
     refine Fintype.sum_equiv (finCongr hlen.symm) _ _ fun j ↦ ?_
     simp [ofHyperplane, List.getD_eq_getElem?_getD, j.isLt]
+  dsimp only
   rw [hforallH, hforallH, hexistsH, hsum_c]
   refine and_congr_right fun _ ↦ and_congr_right fun _ ↦ and_congr_right fun _ ↦
     and_congr_right fun _ ↦ and_congr_left fun _ ↦ ?_

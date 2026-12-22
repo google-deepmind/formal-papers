@@ -5,7 +5,8 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Spectrum.Interval
+public import TauCeti.Analysis.PDE.Spectrum.Interval.Basic
+public import TauCeti.Analysis.PDE.Spectrum.Interval.SineBasis
 
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 
@@ -139,7 +140,7 @@ private theorem abstractMaxMin_mono {R : V → ℝ} {m n : ℕ} (hmn : m ≤ n) 
   refine csSup_le_csSup hbdd ⟨abstractSubspaceInf R ⊤, 0, ⟨w, by simp, 0, by simp, hw0⟩, by simp⟩
     fun _ ⟨F, hker, hF⟩ ↦ ?_
   let F' : V →ₗ[ℝ] (Fin (n - 1) → ℝ) :=
-    { toFun := fun u j ↦ if h : j.1 < m - 1 then F u ⟨j.1, h⟩ else 0
+    { toFun := fun u j ↦ if h : j.val < m - 1 then F u ⟨j.val, h⟩ else 0
       map_add' := fun _ _ ↦ by ext j; simp only [Pi.add_apply]; split_ifs <;> simp
       map_smul' := fun _ _ ↦ by
         ext j; simp only [RingHom.id_apply, Pi.smul_apply, smul_eq_mul]; split_ifs <;> simp }
@@ -147,9 +148,9 @@ private theorem abstractMaxMin_mono {R : V → ℝ} {m n : ℕ} (hmn : m ≤ n) 
     ext u
     simp only [LinearMap.mem_ker, funext_iff, Pi.zero_apply, F', LinearMap.coe_mk, AddHom.coe_mk]
     refine ⟨fun h k ↦ ?_, fun h j ↦ ?_⟩
-    · simpa [k.isLt] using h ⟨k.1, lt_of_lt_of_le k.isLt (Nat.sub_le_sub_right hmn 1)⟩
+    · simpa [k.isLt] using h ⟨k.val, lt_of_lt_of_le k.isLt (Nat.sub_le_sub_right hmn 1)⟩
     · split_ifs with hj
-      · exact h ⟨j.1, hj⟩
+      · exact h ⟨j.val, hj⟩
       · rfl
   exact ⟨F', hkerEq ▸ hker, hkerEq ▸ hF⟩
 
@@ -305,8 +306,8 @@ theorem dirichletL2Inner_add_right (u v w : W1p0 volume Omega 2) :
 theorem dirichletBilin_add_left (u v w : W1p0 volume Omega 2) :
     dirichletBilin (u + v) w = dirichletBilin u w + dirichletBilin v w := by
   simpa only [LinearMap.coe_comp, Function.comp_apply, ContinuousLinearMap.coe_coe,
-    Submodule.coe_subtype, W1p.gradientL_apply, ← dirichletBilin_def] using
-    inner_map_add_left ((W1p.gradientL (mu := volume) (Omega := Omega) (p := 2)).toLinearMap.comp
+    Submodule.coe_subtype, ← dirichletBilin_def] using
+    inner_map_add_left ((W1p.gradient (mu := volume) (Omega := Omega) (p := 2)).toLinearMap.comp
       (w1p0Submodule volume Omega 2).toSubmodule.subtype) u v w
 
 theorem dirichletBilin_add_right (u v w : W1p0 volume Omega 2) :
@@ -316,8 +317,7 @@ theorem dirichletBilin_add_right (u v w : W1p0 volume Omega 2) :
 
 @[simp] theorem dirichletL2Inner_neg_left (u v : W1p0 volume Omega 2) :
     dirichletL2Inner (-u) v = -dirichletL2Inner u v := by
-  rw [dirichletL2Inner_def, dirichletL2Inner_def, Submodule.coe_neg, ← W1p.valueL_apply, map_neg,
-    inner_neg_left, W1p.valueL_apply]
+  rw [dirichletL2Inner_def, dirichletL2Inner_def, Submodule.coe_neg, map_neg, inner_neg_left]
 
 @[simp] theorem dirichletL2Inner_neg_right (u v : W1p0 volume Omega 2) :
     dirichletL2Inner u (-v) = -dirichletL2Inner u v := by
@@ -325,8 +325,7 @@ theorem dirichletBilin_add_right (u v w : W1p0 volume Omega 2) :
 
 @[simp] theorem dirichletBilin_neg_left (u v : W1p0 volume Omega 2) :
     dirichletBilin (-u) v = -dirichletBilin u v := by
-  rw [dirichletBilin_def, dirichletBilin_def, Submodule.coe_neg, ← W1p.gradientL_apply, map_neg,
-    inner_neg_left, W1p.gradientL_apply]
+  rw [dirichletBilin_def, dirichletBilin_def, Submodule.coe_neg, map_neg, inner_neg_left]
 
 @[simp] theorem dirichletBilin_neg_right (u v : W1p0 volume Omega 2) :
     dirichletBilin u (-v) = -dirichletBilin u v := by
@@ -344,14 +343,11 @@ theorem dirichletBilin_add_right (u v w : W1p0 volume Omega 2) :
 
 @[simp] theorem dirichletBilin_smul_left (c : ℝ) (u v : W1p0 volume Omega 2) :
     dirichletBilin (c • u) v = c * dirichletBilin u v := by
-  rw [dirichletBilin_def, dirichletBilin_def, SetLike.val_smul, ← W1p.gradientL_apply, map_smul,
-    real_inner_smul_left, W1p.gradientL_apply]
+  rw [dirichletBilin_def, dirichletBilin_def, SetLike.val_smul, map_smul, real_inner_smul_left]
 
 @[simp] theorem dirichletBilin_smul_right (c : ℝ) (u v : W1p0 volume Omega 2) :
     dirichletBilin u (c • v) = c * dirichletBilin u v := by
-  rw [dirichletBilin_def, dirichletBilin_def, SetLike.val_smul,
-    ← W1p.gradientL_apply (u := c • (v : W1p volume Omega 2)), map_smul,
-    real_inner_smul_right, W1p.gradientL_apply]
+  rw [dirichletBilin_def, dirichletBilin_def, SetLike.val_smul, map_smul, real_inner_smul_right]
 
 @[simp] theorem dirichletL2NormSq_smul (c : ℝ) (u : W1p0 volume Omega 2) :
     dirichletL2NormSq (c • u) = c ^ 2 * dirichletL2NormSq u := by
@@ -367,7 +363,7 @@ theorem dirichletBilin_add_right (u v w : W1p0 volume Omega 2) :
 theorem dirichletL2NormSq_pos_iff {u : W1p0 volume Omega 2} : 0 < dirichletL2NormSq u ↔ u ≠ 0 := by
   rw [dirichletL2NormSq_def, sq_pos_iff, norm_ne_zero_iff]
   exact ⟨fun h h0 ↦ h (by rw [h0, ← W1p0.valueL_apply, map_zero]), fun h h0 ↦ h (Subtype.ext
-    (W1p.ext_value (h0.trans (by rw [Submodule.coe_zero, ← W1p.valueL_apply, map_zero]))))⟩
+    (W1p.ext_value (h0.trans (by rw [Submodule.coe_zero, map_zero]))))⟩
 
 private theorem gradient_eq_zero_of_eventuallyEq_const {f : EuclideanSpace ℝ (Fin d) → ℝ}
     {x : EuclideanSpace ℝ (Fin d)} {c : ℝ} (h : f =ᶠ[𝓝 x] fun _ ↦ c) : ∇ f x = 0 := by
@@ -404,7 +400,7 @@ theorem dirichletBilin_eq_energyFormH1 (u v : W1p0 volume Omega 2) :
         (u : W1p volume Omega 2) (v : W1p volume Omega 2) := by
   rw [dirichletBilin_eq_setIntegral, energyFormH1_def]
   exact integral_congr_ae
-    (Eventually.of_forall fun _ ↦ by simp [PiLp.inner_apply, dotProduct, mul_comm])
+    (Eventually.of_forall fun _ ↦ by simp [PiLp.inner_apply, dotProduct])
 
 /-- The Dirichlet energy coincides with the diagonal of `energyFormH1 1 0 0`. -/
 theorem dirichletEnergy_eq_energyFormH1 (u : W1p0 volume Omega 2) :
@@ -467,8 +463,8 @@ private theorem dirichletEnergy_sum_smul {N : ℕ} (Φ : Fin N → W1p0 volume O
     (c : Fin N → ℝ) :
     dirichletEnergy (∑ j, c j • Φ j) = ∑ j, ∑ k, c j * c k * dirichletBilin (Φ j) (Φ k) := by
   simpa only [LinearMap.coe_comp, Function.comp_apply, ContinuousLinearMap.coe_coe,
-    Submodule.coe_subtype, W1p.gradientL_apply, ← dirichletEnergy_def, ← dirichletBilin_def] using
-    norm_sq_map_sum_smul ((W1p.gradientL (mu := volume) (Omega := Omega) (p := 2)).toLinearMap.comp
+    Submodule.coe_subtype, ← dirichletEnergy_def, ← dirichletBilin_def] using
+    norm_sq_map_sum_smul ((W1p.gradient (mu := volume) (Omega := Omega) (p := 2)).toLinearMap.comp
       (w1p0Submodule volume Omega 2).toSubmodule.subtype) Φ c
 
 private theorem exists_disjoint_test_family [NeZero d]
@@ -500,10 +496,10 @@ private theorem exists_disjoint_test_family [NeZero d]
         linarith [mem_closedBall.1 hyj, mem_closedBall.1 hyk]
       have hdiff : center j - center k = (((j : ℝ) - (k : ℝ)) * (2 * r)) • e₀ := by
         dsimp only [center]; rw [add_sub_add_left_eq_sub, ← sub_smul]; congr 1; ring
-      have hge1 : (1 : ℝ) ≤ |(j.1 : ℝ) - (k.1 : ℝ)| := by
+      have hge1 : (1 : ℝ) ≤ |(j.val : ℝ) - (k.val : ℝ)| := by
         exact_mod_cast
           (Int.one_le_abs (sub_ne_zero.2 fun h ↦ hjk (Fin.ext (Int.natCast_inj.1 h))) :
-            (1 : ℤ) ≤ |(j.1 : ℤ) - (k.1 : ℤ)|)
+            (1 : ℤ) ≤ |(j.val : ℤ) - (k.val : ℤ)|)
       rw [dist_eq_norm, hdiff, norm_smul, he₀, mul_one, Real.norm_eq_abs, abs_mul,
         abs_of_pos (by positivity : (0 : ℝ) < 2 * r)] at hdist
       nlinarith
@@ -693,7 +689,7 @@ theorem dirichletVariationalEigenvalue_one_mul_norm_sq_le (u : W1p0 volume Omega
     dirichletVariationalEigenvalue Omega 1 * dirichletL2NormSq u ≤ dirichletEnergy u := by
   by_cases hu : u = 0
   · subst hu; rw [dirichletEnergy_def, dirichletL2NormSq_def, Submodule.coe_zero,
-      ← W1p.valueL_apply, ← W1p.gradientL_apply, map_zero, map_zero]; simp
+      map_zero, map_zero]; simp
   · exact (le_div_iff₀ (dirichletL2NormSq_pos_iff.2 hu)).1
       (dirichletVariationalEigenvalue_one_le hu)
 

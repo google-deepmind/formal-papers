@@ -48,6 +48,11 @@ product trusses (`PaperLib.Truss.LeftHemiProd`, `PaperLib.Truss.RightHemiProd`,
   `PaperLib.Truss.exists_subtruss_graph_mediumProd_iff`: left, right, and medium hemisemi-direct
   product trusses, projection/diagonal homomorphisms, absorber preservation, and operator-graph
   characterizations.
+
+## References
+
+* T. Chtioui, M. Elhamdadi, S. Mabrouk, A. Makhlouf, *Rota-Baxter type operators on trusses and
+  derived structures*, arXiv:2504.19293 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -26,6 +26,11 @@ obstruction, and proves Krivine's finite `ℓ_p` block nondistortability theorem
 - `NormedSpace.not_exists_ellOne_two_block_euclidean`: sharpness witness on
   `EuclideanSpace ℝ (Fin n)` (`2 ≤ n`).
 - `NormedSpace.exists_lp_blockBasis`: Krivine's finite `ℓ_p` (`1 ≤ p < ∞`) block theorem.
+
+## References
+
+* Yoël Perreau, *On the embeddability of countably branching bundle graphs into dual spaces*,
+  arXiv:2104.10494 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -92,10 +97,10 @@ private theorem exists_pow_gt_of_pos {δ : ℝ} (hδ : 0 < δ) {C : ℝ} (hC : 1
   exact ⟨K, hK1, hpow⟩
 
 private def blockFinset (m K k q : ℕ) : Finset (Fin (m ^ K)) :=
-  Finset.univ.filter fun i : Fin (m ^ K) ↦ q * m ^ k ≤ i.1 ∧ i.1 < (q + 1) * m ^ k
+  Finset.univ.filter fun i : Fin (m ^ K) ↦ q * m ^ k ≤ i.val ∧ i.val < (q + 1) * m ^ k
 
 private theorem mem_blockFinset_iff {m K k q : ℕ} {i : Fin (m ^ K)} :
-    i ∈ blockFinset m K k q ↔ q * m ^ k ≤ i.1 ∧ i.1 < (q + 1) * m ^ k := by
+    i ∈ blockFinset m K k q ↔ q * m ^ k ≤ i.val ∧ i.val < (q + 1) * m ^ k := by
   simp [blockFinset]
 
 private theorem blockFinset_nonempty {m K k q : ℕ} (hm : 1 ≤ m)
@@ -107,34 +112,34 @@ private theorem blockFinset_nonempty {m K k q : ℕ} (hm : 1 ≤ m)
   exact ⟨⟨q * m ^ k, hlt.trans_le hq⟩, mem_blockFinset_iff.mpr ⟨le_rfl, hlt⟩⟩
 
 private theorem subblock_bound {m K k q : ℕ} (hq : (q + 1) * m ^ (k + 1) ≤ m ^ K) (r : Fin m) :
-    (q * m + r.1 + 1) * m ^ k ≤ m ^ K := by
-  have h1 : q * m + r.1 + 1 ≤ (q + 1) * m := by have := r.2; linarith
+    (q * m + r.val + 1) * m ^ k ≤ m ^ K := by
+  have h1 : q * m + r.val + 1 ≤ (q + 1) * m := by have := r.isLt; linarith
   calc
-    (q * m + r.1 + 1) * m ^ k ≤ ((q + 1) * m) * m ^ k := Nat.mul_le_mul_right _ h1
+    (q * m + r.val + 1) * m ^ k ≤ ((q + 1) * m) * m ^ k := Nat.mul_le_mul_right _ h1
     _ = (q + 1) * m ^ (k + 1) := by ring
     _ ≤ m ^ K := hq
 
 private theorem subblock_subset {m K k q : ℕ} (r : Fin m) :
-    blockFinset m K k (q * m + r.1) ⊆ blockFinset m K (k + 1) q := by
+    blockFinset m K k (q * m + r.val) ⊆ blockFinset m K (k + 1) q := by
   intro i hi
   rw [mem_blockFinset_iff] at hi ⊢
-  have h1 : q * m ^ (k + 1) ≤ (q * m + r.1) * m ^ k := by
+  have h1 : q * m ^ (k + 1) ≤ (q * m + r.val) * m ^ k := by
     calc
       q * m ^ (k + 1) = (q * m) * m ^ k := by ring
-      _ ≤ (q * m + r.1) * m ^ k := Nat.mul_le_mul_right _ (Nat.le_add_right _ _)
-  have h2 : (q * m + r.1 + 1) * m ^ k ≤ (q + 1) * m ^ (k + 1) := by
-    have hr : q * m + r.1 + 1 ≤ (q + 1) * m := by have := r.2; linarith
+      _ ≤ (q * m + r.val) * m ^ k := Nat.mul_le_mul_right _ (Nat.le_add_right _ _)
+  have h2 : (q * m + r.val + 1) * m ^ k ≤ (q + 1) * m ^ (k + 1) := by
+    have hr : q * m + r.val + 1 ≤ (q + 1) * m := by have := r.isLt; linarith
     calc
-      (q * m + r.1 + 1) * m ^ k ≤ ((q + 1) * m) * m ^ k := Nat.mul_le_mul_right _ hr
+      (q * m + r.val + 1) * m ^ k ≤ ((q + 1) * m) * m ^ k := Nat.mul_le_mul_right _ hr
       _ = (q + 1) * m ^ (k + 1) := by ring
   exact ⟨h1.trans hi.1, hi.2.trans_le h2⟩
 
 private theorem isOrderedBlockSupport_subblocks {m K k q : ℕ} (hm : 1 ≤ m)
     (hq : (q + 1) * m ^ (k + 1) ≤ m ^ K) :
-    IsOrderedBlockSupport (fun r : Fin m ↦ blockFinset m K k (q * m + r.1)) := by
+    IsOrderedBlockSupport (fun r : Fin m ↦ blockFinset m K k (q * m + r.val)) := by
   refine ⟨fun r ↦ blockFinset_nonempty hm (subblock_bound hq r), fun r₁ r₂ hr u hu v hv ↦ ?_⟩
   rw [mem_blockFinset_iff] at hu hv
-  have hle : (q * m + r₁.1 + 1) * m ^ k ≤ (q * m + r₂.1) * m ^ k :=
+  have hle : (q * m + r₁.val + 1) * m ^ k ≤ (q * m + r₂.val) * m ^ k :=
     Nat.mul_le_mul_right _ (by omega)
   exact Fin.lt_def.mpr (hu.2.trans_le (hle.trans hv.1))
 
@@ -413,12 +418,12 @@ theorem exists_ellInfty_blockBasis (m : ℕ) (hm : 1 ≤ m) (C : ℝ) (hC : 1 �
     | succ k ih =>
       intro q hq hlt
       let I := blockFinset m K (k + 1) q
-      let S : Fin m → Finset (Fin (m ^ K)) := fun r ↦ blockFinset m K k (q * m + r.1)
+      let S : Fin m → Finset (Fin (m ^ K)) := fun r ↦ blockFinset m K k (q * m + r.val)
       have hS_ord : IsOrderedBlockSupport S := isOrderedBlockSupport_subblocks hm hq
       let L : ℝ := signSupNorm e I
       by_cases hdrop : ∃ r : Fin m, signSupNorm e (S r) ≤ (1 + δ)⁻¹ * L
       · obtain ⟨r, hr⟩ := hdrop
-        refine ih (q * m + r.1) (subblock_bound hq r) (hr.trans_lt ?_)
+        refine ih (q * m + r.val) (subblock_bound hq r) (hr.trans_lt ?_)
         have hpos : (0 : ℝ) < 1 + δ := by linarith
         calc
           (1 + δ)⁻¹ * L < (1 + δ)⁻¹ * ((1 + δ) ^ (k + 1) * A⁻¹) :=
@@ -607,12 +612,12 @@ theorem exists_ellOne_blockBasis (m : ℕ) (hm : 1 ≤ m) (C : ℝ) (hC : 1 ≤ 
       let I := blockFinset m K (k + 1) q
       have hI_ne := blockFinset_nonempty hm hq
       let L : ℝ := μ I hI_ne
-      let S : Fin m → Finset (Fin (m ^ K)) := fun r ↦ blockFinset m K k (q * m + r.1)
+      let S : Fin m → Finset (Fin (m ^ K)) := fun r ↦ blockFinset m K k (q * m + r.val)
       have hS_ord : IsOrderedBlockSupport S := isOrderedBlockSupport_subblocks hm hq
       by_cases hjump : ∃ r : Fin m,
           (1 + ε) * L ≤ μ (S r) (blockFinset_nonempty hm (subblock_bound hq r))
       · obtain ⟨r, hr⟩ := hjump
-        refine ih (q * m + r.1) (subblock_bound hq r) ?_
+        refine ih (q * m + r.val) (subblock_bound hq r) ?_
         calc
           B < (1 + ε) ^ (k + 1) * L := hgt
           _ = (1 + ε) ^ k * ((1 + ε) * L) := by rw [pow_succ]; ring

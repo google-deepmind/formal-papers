@@ -80,12 +80,12 @@ noncomputable def RelRudCode.eval (A : ZFClass.{u}) :
   | _, .pair i j, xs => {xs i, xs j}
   | _, .interPred i, xs => (xs i).sep (· ∈ A)
   | _, .comp g hs, xs => g.eval A fun j ↦ (hs j).eval A xs
-  | _, .bUnion g, xs => ⋃ z : xs 0, g.eval A (Fin.cons z.1 (fun i ↦ xs i.succ))
+  | _, .bUnion g, xs => ⋃ z : xs 0, g.eval A (Fin.cons z.val (fun i ↦ xs i.succ))
 
 /-- Relativized rudimentary closure $\mathrm{rud}_A(u)$ of a set `u` over predicate class `A`. -/
 noncomputable def relRudClosure (A : ZFClass.{u}) (u : ZFSet.{u}) : ZFSet.{u} :=
   ZFSet.iUnion fun p : Σ n : ℕ, RelRudCode n × (Fin n → u) ↦
-    {p.2.1.eval A (fun i ↦ (p.2.2 i).1)}
+    {p.2.1.eval A (fun i ↦ (p.2.2 i).val)}
 
 /-- Membership characterization for `ZFSet.relRudClosure`. -/
 theorem mem_relRudClosure_iff {A : ZFClass.{u}} {u z : ZFSet.{u}} :
@@ -93,7 +93,7 @@ theorem mem_relRudClosure_iff {A : ZFClass.{u}} {u z : ZFSet.{u}} :
       ∃ (n : ℕ) (c : RelRudCode n) (xs : Fin n → ZFSet.{u}),
         (∀ i, xs i ∈ u) ∧ c.eval A xs = z := by
   simp only [relRudClosure, mem_iUnion, mem_singleton]
-  exact ⟨fun ⟨⟨n, c, xs⟩, hEq⟩ ↦ ⟨n, c, fun i ↦ (xs i).1, fun i ↦ (xs i).2, hEq.symm⟩,
+  exact ⟨fun ⟨⟨n, c, xs⟩, hEq⟩ ↦ ⟨n, c, fun i ↦ (xs i).val, fun i ↦ (xs i).property, hEq.symm⟩,
     fun ⟨n, c, xs, hxs, hEq⟩ ↦ ⟨⟨n, c, fun i ↦ ⟨xs i, hxs i⟩⟩, hEq.symm⟩⟩
 
 /-- Every set is contained in its relativized rudimentary closure: `u ⊆ relRudClosure A u`. -/
@@ -116,7 +116,7 @@ noncomputable def premouseStage (E : Ordinal.{u} → ZFSet.{u}) (α : Ordinal.{u
   Ordinal.limitRecOn α (∅ : ZFSet.{u})
     (fun β ih ↦
       relRudClosure {z : ZFSet.{u} | ∃ γ ≤ β, ∃ x ∈ E γ, z = pair γ.toZFSet x} (insert ih ih))
-    (fun o _ ih ↦ ZFSet.iUnion fun a : Set.Iio o ↦ ih a.1 a.2)
+    (fun o _ ih ↦ ZFSet.iUnion fun a : Set.Iio o ↦ ih a.val a.property)
 
 /-- Base stage: $J_0^{\vec{E}} = \emptyset$. -/
 @[simp] theorem premouseStage_zero (E : Ordinal.{u} → ZFSet.{u}) :
@@ -134,7 +134,7 @@ theorem premouseStage_add_one (E : Ordinal.{u} → ZFSet.{u}) (β : Ordinal.{u})
 /-- Limit stage: $J_o^{\vec{E}} = \bigcup_{\beta < o} J_\beta^{\vec{E}}$. -/
 theorem premouseStage_of_isSuccLimit (E : Ordinal.{u} → ZFSet.{u}) {o : Ordinal.{u}}
     (ho : Order.IsSuccLimit o) :
-    premouseStage E o = ZFSet.iUnion fun a : Set.Iio o ↦ premouseStage E a.1 := by
+    premouseStage E o = ZFSet.iUnion fun a : Set.Iio o ↦ premouseStage E a.val := by
   simp only [premouseStage, Ordinal.limitRecOn_limit _ _ _ _ ho]
 
 /-- Every positive premouse stage contains `∅`. -/
@@ -165,7 +165,7 @@ theorem premouseStage_congr_lt {E₁ E₂ : Ordinal.{u} → ZFSet.{u}} {α : Ord
   | limit o ho ih =>
     rw [premouseStage_of_isSuccLimit E₁ ho, premouseStage_of_isSuccLimit E₂ ho]
     congr 1; funext a
-    exact ih a.1 a.2 fun γ hγ ↦ h γ (hγ.trans a.2)
+    exact ih a.val a.property fun γ hγ ↦ h γ (hγ.trans a.property)
 
 end ZFSet
 
@@ -290,7 +290,7 @@ def IsRelBoldfaceSigmaDef (A : ZFClass.{u}) (n : ℕ) (M X : ZFSet.{u}) : Prop :
     ∃ (k : ℕ) (ps : Fin k → (M : ZFClass.{u}))
       (φ : Language.setWithPred.BoundedFormula Empty (k + 1)),
       φ.IsRelLevySigma n ∧
-      ∀ x : (M : ZFClass.{u}), x.1 ∈ X ↔ φ.Realize Empty.elim (Fin.cons x ps)
+      ∀ x : (M : ZFClass.{u}), x.val ∈ X ↔ φ.Realize Empty.elim (Fin.cons x ps)
 
 /-- Relativized $\Sigma_n$-projectum $\rho_n(M, A)$: least ordinal $\rho \le \omega \cdot \alpha$
 carrying a new $\boldsymbol{\Sigma}_n(M, A)$-definable subset. -/
@@ -303,23 +303,23 @@ noncomputable def relSigmaProjectum (A : ZFClass.{u}) (α : Ordinal.{u}) (n : �
 
 /-- Encoding of a finite set of ordinals `< ν` as a `ZFSet`. -/
 noncomputable def encodeFinsetOrd {ν : Ordinal.{u}} (a : Finset ν.ToType) : ZFSet.{u} :=
-  ZFSet.iUnion fun x : a ↦ {((Ordinal.ToType.mk (o := ν)).symm x.1).1.toZFSet}
+  ZFSet.iUnion fun x : a ↦ {((Ordinal.ToType.mk (o := ν)).symm x.val).val.toZFSet}
 
 /-- Projection of strictly increasing ordinal tuples along `a ⊆ b`. -/
 def ordExtenderProj {μ ν : Ordinal.{u}} {a b : Finset ν.ToType} (hab : a ⊆ b)
     (u : {v : b → μ.ToType // StrictMono v}) : {v : a → μ.ToType // StrictMono v} :=
-  ⟨fun x ↦ u.1 ⟨x.1, hab x.2⟩, fun _ _ hxy ↦ u.2 hxy⟩
+  ⟨fun x ↦ u.val ⟨x.val, hab x.property⟩, fun _ _ hxy ↦ u.property hxy⟩
 
 /-- Encoding of a strictly increasing tuple `v : a → μ.ToType` as its finite ordinal range in
 $[\mu]^{|a|}$. -/
 noncomputable def encodeOrderTuple {μ ν : Ordinal.{u}} (a : Finset ν.ToType)
     (v : {u : a → μ.ToType // StrictMono u}) : ZFSet.{u} :=
-  ZFSet.iUnion fun x : a ↦ {((Ordinal.ToType.mk (o := μ)).symm (v.1 x)).1.toZFSet}
+  ZFSet.iUnion fun x : a ↦ {((Ordinal.ToType.mk (o := μ)).symm (v.val x)).val.toZFSet}
 
 /-- Encoding of a set `X` of strictly increasing tuples on `a` as a `ZFSet`. -/
 noncomputable def encodeTupleSet {μ ν : Ordinal.{u}} (a : Finset ν.ToType)
     (X : Set {u : a → μ.ToType // StrictMono u}) : ZFSet.{u} :=
-  ZFSet.iUnion fun v : X ↦ {encodeOrderTuple a v.1}
+  ZFSet.iUnion fun v : X ↦ {encodeOrderTuple a v.val}
 
 /-- Identity order tuple on `a : Finset ν.ToType` encoded as the finite ordinal set `a`. -/
 noncomputable def encodeIdOrderTuple {ν : Ordinal.{u}} (a : Finset ν.ToType) : ZFSet.{u} :=
@@ -476,7 +476,8 @@ def IsFineStructuralEmbedding (k : ℕ) (M MInf : Premouse.{u}) (iMap : ZFSet.{u
      ∀ ⦃r : ℕ⦄ (φ : Language.setWithPred.BoundedFormula Empty r) (xs : Fin r → M.setClass),
        (φ.IsRelDelta0 ∨ φ.IsRelLevySigma k) →
        (φ.Realize Empty.elim xs ↔
-         φ.Realize Empty.elim (fun j ↦ (⟨iMap (xs j).1, hmap _ (xs j).2⟩ : MInf.setClass)))) ∧
+         φ.Realize Empty.elim (fun j ↦ (⟨iMap (xs j).val, hmap _
+             (xs j).property⟩ : MInf.setClass)))) ∧
     ∀ x ∈ M.universeSet, ∀ y ∈ M.universeSet,
       (x = y ↔ iMap x = iMap y) ∧ (x ∈ y ↔ iMap x ∈ iMap y)
 
@@ -516,11 +517,11 @@ def IsExtenderUlt (N : Premouse.{u}) (E : ZFSet.{u}) (m : ℕ)
     ∀ (k : ℕ) (θ : Language.setWithPred.BoundedFormula Empty (k + 1))
       (p : Fin k → N.setClass) (a : Finset ν.ToType)
       (haU : encodeFinsetOrd a ∈ U.universeSet)
-      (hpU : ∀ j, iMap (p j).1 ∈ U.universeSet),
+      (hpU : ∀ j, iMap (p j).val ∈ U.universeSet),
       (θ.IsRelDelta0 ∨ θ.IsRelLevySigma m) →
       (θ.Realize Empty.elim
           (Fin.cons (⟨encodeFinsetOrd a, haU⟩ : U.setClass)
-            (fun j ↦ (⟨iMap (p j).1, hpU j⟩ : U.setClass))) ↔
+            (fun j ↦ (⟨iMap (p j).val, hpU j⟩ : U.setClass))) ↔
         {v : {w : a → μ.ToType // StrictMono w} |
           ∃ hv : encodeOrderTuple a v ∈ N.universeSet,
             θ.Realize Empty.elim (Fin.cons (⟨encodeOrderTuple a v, hv⟩ : N.setClass) p)} ∈ ext a)) ∧
@@ -540,15 +541,15 @@ def IsExtenderUlt (N : Premouse.{u}) (E : ZFSet.{u}) (m : ℕ)
     ∃ (k : ℕ) (φ : Language.setWithPred.BoundedFormula Empty (k + 2))
       (p : Fin k → N.setClass) (a : Finset ν.ToType)
       (haU : encodeFinsetOrd a ∈ U.universeSet)
-      (hpU : ∀ j, iMap (p j).1 ∈ U.universeSet),
+      (hpU : ∀ j, iMap (p j).val ∈ U.universeSet),
       (φ.IsRelDelta0 ∨ φ.IsRelLevySigma m) ∧
       (∀ z₁ z₂ u : N.setClass,
         φ.Realize Empty.elim (Fin.cons z₁ (Fin.cons u p)) →
         φ.Realize Empty.elim (Fin.cons z₂ (Fin.cons u p)) → z₁ = z₂) ∧
-      ∀ z : U.setClass, z.1 = y ↔
+      ∀ z : U.setClass, z.val = y ↔
         φ.Realize Empty.elim
           (Fin.cons z (Fin.cons ⟨encodeFinsetOrd a, haU⟩
-            (fun j ↦ ⟨iMap (p j).1, hpU j⟩)))
+            (fun j ↦ ⟨iMap (p j).val, hpU j⟩)))
 
 /-- Negative witness: `∅` never witnesses `IsExtenderUlt`. -/
 @[simp] theorem not_isExtenderUlt_empty (N U : Premouse.{u}) (m : ℕ) (μ ν : Ordinal.{u})
@@ -673,7 +674,7 @@ def IsSolidParamOver (M : Premouse.{u}) (m : ℕ) (pPrev pCur : List Ordinal.{u}
   let _ : Language.setWithPred.Structure M.setClass :=
     ZFClass.setWithPredStructure M.modelPred M.setClass
   ∀ j : Fin pCur.length,
-    let q := pPrev ++ pCur.take j.1
+    let q := pPrev ++ pCur.take j.val
     ∃ (wSet wPred : ZFSet.{u}) (hsub : (pCur.get j).toZFSet ⊆ wSet),
       wSet ∈ M.universeSet ∧ wPred ∈ M.universeSet ∧ wSet.IsTransitive ∧
       let _ : Language.setWithPred.Structure (wSet : ZFClass.{u}) :=

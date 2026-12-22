@@ -108,11 +108,11 @@ namespace Searcher
 /-- Underlying functional `(α → Bool) → α` of a `Searcher α`. -/
 @[expose]
 def toFun {α : Type u} (ε : Searcher α) : (α → Bool) → α :=
-  ε.1
+  ε.val
 
 /-- Definitional unfolding of `Searcher.toFun`. -/
 @[constructive_zf]
-theorem toFun_def {α : Type u} (ε : Searcher α) : ε.toFun = ε.1 :=
+theorem toFun_def {α : Type u} (ε : Searcher α) : ε.toFun = ε.val :=
   rfl
 
 /-- Function coercion viewing a `Searcher α` as a selection functional `(α → Bool) → α`. -/
@@ -152,7 +152,7 @@ theorem toFun_mk {α : Type u} (ε : (α → Bool) → α)
 @[constructive_zf]
 theorem spec {α : Type u} (ε : Searcher α) (p : α → Bool) (hp : p (ε p) = true) :
     ∀ x : α, p x = true :=
-  ε.2 p hp
+  ε.property p hp
 
 /-- Universal quantification over `α` for `p : α → Bool` reduces to evaluating at `ε p`. -/
 @[constructive_zf]
@@ -376,7 +376,7 @@ def Searcher.finSucc : (n : ℕ) → Searcher (Fin (n + 1))
   | k + 1 =>
     let ih := Searcher.finSucc k
     let last : Fin (k + 2) := ⟨k + 1, Nat.lt_succ_self (k + 1)⟩
-    let cast : Fin (k + 1) → Fin (k + 2) := fun i ↦ ⟨i.1, Nat.lt_succ_of_lt i.2⟩
+    let cast : Fin (k + 1) → Fin (k + 2) := fun i ↦ ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩
     Searcher.mk
       (fun p ↦ match p last with | false => last | true => cast (ih (p ∘ cast)))
       fun p hp j ↦ by
@@ -386,14 +386,14 @@ def Searcher.finSucc : (n : ℕ) → Searcher (Fin (n + 1))
           have hprev : p (cast (ih (p ∘ cast))) = true := by
             simpa [hlast] using hp
           have hall : ∀ i : Fin (k + 1), p (cast i) = true := ih.spec (p ∘ cast) hprev
-          cases Nat.eq_or_lt_of_le (Nat.lt_succ_iff.mp j.2) with
+          cases Nat.eq_or_lt_of_le (Nat.lt_succ_iff.mp j.isLt) with
           | inl heq =>
             have hj : j = last := Fin.ext heq
             rw [hj, hlast]
           | inr hlt =>
-            have hj : j = cast ⟨j.1, hlt⟩ := Fin.ext rfl
+            have hj : j = cast ⟨j.val, hlt⟩ := Fin.ext rfl
             rw [hj]
-            exact hall ⟨j.1, hlt⟩
+            exact hall ⟨j.val, hlt⟩
 
 /-- Every nonempty standard finite type `Fin (n + 1)` is searchable. -/
 @[constructive_zf]
@@ -825,7 +825,7 @@ theorem excludedMiddle_of_cantorBernsteinBBType.{u, v} (h : CantorBernsteinBBTyp
             exact congrArg (Sum.inr ∘ ULift.up) (Nat.succ.inj hk)
   obtain ⟨k, hkbij, hkgraph⟩ := h X Y f g hf hg
   cases hk0 : k (ULift.up 0) with
-  | inl a => exact Or.inl a.2
+  | inl a => exact Or.inl a.property
   | inr n =>
     refine Or.inr fun hp ↦ ?_
     let a₀ : A := ⟨PUnit.unit, hp⟩

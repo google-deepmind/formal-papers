@@ -32,6 +32,11 @@ and large partition depths in Kassabov's uniform expansion theorem for symmetric
   `Equiv.Perm.natAbs_spechtChar_mul_pow_le_of_sum_parts_lt`
 * `ContRepresentation.finrank_invariants_le_avg_norm_trace`,
   `ContRepresentation.exists_conjugates_displacement_of_sum_lt_one`
+
+## References
+
+* Sean Eberhard, Luca Sabatini, *Expanding groups with large diameter*, arXiv:2602.13582 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -720,11 +725,11 @@ private theorem spechtCharValue_pascal_mn {D_μ : YoungDiagram} {N D L f : ℕ}
           rw [Int.natAbs_mul, Int.natAbs_pow, Int.natAbs_neg, Int.natAbs_one, one_pow, one_mul]
       exact haux S_rim
     let minRow : ∀ x : {τ' // τ' ∈ S_rim}, ℕ := fun x ↦
-      (D_τ.rimHookRows (YoungDiagram.ofPartition x.1)).min'
-        (Finset.mem_filter.mp x.2).2.rimHookRows_nonempty
+      (D_τ.rimHookRows (YoungDiagram.ofPartition x.val)).min'
+        (Finset.mem_filter.mp x.property).2.rimHookRows_nonempty
     have hminRow_eq : ∀ (x : {τ' // τ' ∈ S_rim}) {a b : ℕ},
-        D_τ.rimHookRows (YoungDiagram.ofPartition x.1) = Finset.Icc a b → minRow x = a :=
-      fun x {_ _} hab ↦ min_rimHookRows_eq_aux (Finset.mem_filter.mp x.2).2 hab
+        D_τ.rimHookRows (YoungDiagram.ofPartition x.val) = Finset.Icc a b → minRow x = a :=
+      fun x {_ _} hab ↦ min_rimHookRows_eq_aux (Finset.mem_filter.mp x.property).2 hab
     let S₀ := S_rim.attach.filter fun x ↦ minRow x = 0
     let S₁ := S_rim.attach.filter fun x ↦ 1 ≤ minRow x
     have hS_part : S_rim.attach = S₀ ∪ S₁ := by
@@ -740,8 +745,8 @@ private theorem spechtCharValue_pascal_mn {D_μ : YoungDiagram} {N D L f : ℕ}
     have hS₀_card : S₀.card ≤ 1 := Finset.card_le_one.mpr fun x hx y hy ↦ by
       have hx0 := (Finset.mem_filter.mp hx).2
       have hy0 := (Finset.mem_filter.mp hy).2
-      have hrx := (Finset.mem_filter.mp x.2).2
-      have hry := (Finset.mem_filter.mp y.2).2
+      have hrx := (Finset.mem_filter.mp x.property).2
+      have hry := (Finset.mem_filter.mp y.property).2
       obtain ⟨ax, bx, _, habx⟩ := hrx.exists_rimHookRows_eq_Icc
       obtain ⟨ay, by_, _, haby⟩ := hry.exists_rimHookRows_eq_Icc
       have hax : ax = 0 := (hminRow_eq x habx).symm.trans hx0
@@ -754,7 +759,7 @@ private theorem spechtCharValue_pascal_mn {D_μ : YoungDiagram} {N D L f : ℕ}
     have hS₁_card : S₁.card ≤ D := by
       let f_row : {x // x ∈ S₁} → Fin D := fun ⟨x, hx⟩ ↦
         have h1 : 1 ≤ minRow x := (Finset.mem_filter.mp hx).2
-        have hr := (Finset.mem_filter.mp x.2).2
+        have hr := (Finset.mem_filter.mp x.property).2
         ⟨minRow x - 1, by
           obtain ⟨a, b, _, hab⟩ := hr.exists_rimHookRows_eq_Icc
           have hmin := hminRow_eq x hab
@@ -765,8 +770,8 @@ private theorem spechtCharValue_pascal_mn {D_μ : YoungDiagram} {N D L f : ℕ}
       have hf_inj : Function.Injective f_row := fun ⟨x, hx⟩ ⟨y, hy⟩ heq ↦ by
         have hx1 := (Finset.mem_filter.mp hx).2
         have hy1 := (Finset.mem_filter.mp hy).2
-        have hrx := (Finset.mem_filter.mp x.2).2
-        have hry := (Finset.mem_filter.mp y.2).2
+        have hrx := (Finset.mem_filter.mp x.property).2
+        have hry := (Finset.mem_filter.mp y.property).2
         obtain ⟨ax, bx, _, habx⟩ := hrx.exists_rimHookRows_eq_Icc
         obtain ⟨ay, by_, _, haby⟩ := hry.exists_rimHookRows_eq_Icc
         have hv : minRow x - 1 = minRow y - 1 := congrArg Fin.val heq
@@ -813,39 +818,40 @@ private theorem spechtCharValue_pascal_mn {D_μ : YoungDiagram} {N D L f : ℕ}
               dsimp only [F]
               rw [← add_assoc q₁ d 1, pow_succ, mul_assoc]
     have hS₀_term : ∀ x ∈ S₀,
-        (TauCeti.spechtCharValue x.1 σ').natAbs * (N - 2 * D) ^ (2 * D) ≤ F s q * B := by
+        (TauCeti.spechtCharValue x.val σ').natAbs * (N - 2 * D) ^ (2 * D) ≤ F s q * B := by
       intro x _
-      have hr := (Finset.mem_filter.mp x.2).2
-      have hq' : (YoungDiagram.botDiagram (YoungDiagram.ofPartition x.1)).card / L ≤ q :=
+      have hr := (Finset.mem_filter.mp x.property).2
+      have hq' : (YoungDiagram.botDiagram (YoungDiagram.ofPartition x.val)).card / L ≤ q :=
         Nat.div_le_div_right (Finset.card_le_card fun c hc ↦
           ((YoungDiagram.botDiagram D_τ).mem_cells _).mpr
             (YoungDiagram.botDiagram_mono hr.le
-              (((YoungDiagram.botDiagram (YoungDiagram.ofPartition x.1)).mem_cells _).mp hc)))
-      have hih := ih (m - k) x.1 σ' (hr.le.trans hτ_le) hσ'_card hσ'_sum
+              (((YoungDiagram.botDiagram (YoungDiagram.ofPartition x.val)).mem_cells _).mp hc)))
+      have hih := ih (m - k) x.val σ' (hr.le.trans hτ_le) hσ'_card hσ'_sum
       rw [hFB_eq] at hih
       exact hih.trans (hF_mono s _ q hq' hq_le_D)
     have hS₁_bot : ∀ x ∈ S₁,
-        (YoungDiagram.botDiagram (YoungDiagram.ofPartition x.1)).card + k =
+        (YoungDiagram.botDiagram (YoungDiagram.ofPartition x.val)).card + k =
           (YoungDiagram.botDiagram D_τ).card := by
       intro x hx
       have h1 : 1 ≤ minRow x := (Finset.mem_filter.mp hx).2
-      have hr := (Finset.mem_filter.mp x.2).2
+      have hr := (Finset.mem_filter.mp x.property).2
       obtain ⟨a, b, _, hab⟩ := hr.exists_rimHookRows_eq_Icc
       have ha1 : 1 ≤ a := (hminRow_eq x hab) ▸ h1
-      have hr0_eq : (YoungDiagram.ofPartition x.1).rowLen 0 = D_τ.rowLen 0 :=
+      have hr0_eq : (YoungDiagram.ofPartition x.val).rowLen 0 = D_τ.rowLen 0 :=
         YoungDiagram.rowLen_eq_of_notMem_rimHookRows hr.le (by
           rw [hab, Finset.mem_Icc]
           omega)
       have hc_τ := YoungDiagram.rowLen_zero_add_card_botDiagram D_τ
-      have hc_x := YoungDiagram.rowLen_zero_add_card_botDiagram (YoungDiagram.ofPartition x.1)
+      have hc_x := YoungDiagram.rowLen_zero_add_card_botDiagram (YoungDiagram.ofPartition x.val)
       have hc_m : D_τ.card = m := YoungDiagram.card_ofPartition τ
-      have hc_mk : (YoungDiagram.ofPartition x.1).card = m - k := YoungDiagram.card_ofPartition x.1
+      have hc_mk : (YoungDiagram.ofPartition x.val).card = m - k :=
+          YoungDiagram.card_ofPartition x.val
       have hk_le_m : k ≤ m := Nat.Partition.le_of_mem_parts hk_mem
       omega
     have hsum_bound : (∑ x ∈ S_rim.attach,
-        (TauCeti.spechtCharValue x.1 σ').natAbs * (N - 2 * D) ^ (2 * D)) ≤ F (s + 1) q * B := by
+        (TauCeti.spechtCharValue x.val σ').natAbs * (N - 2 * D) ^ (2 * D)) ≤ F (s + 1) q * B := by
       rw [hS_part, Finset.sum_union hS_disj]
-      have hb0 : (∑ x ∈ S₀, (TauCeti.spechtCharValue x.1 σ').natAbs * (N - 2 * D) ^ (2 * D)) ≤
+      have hb0 : (∑ x ∈ S₀, (TauCeti.spechtCharValue x.val σ').natAbs * (N - 2 * D) ^ (2 * D)) ≤
           F s q * B := by
         refine (Finset.sum_le_sum hS₀_term).trans ?_
         rw [Finset.sum_const, smul_eq_mul]
@@ -859,22 +865,23 @@ private theorem spechtCharValue_pascal_mn {D_μ : YoungDiagram} {N D L f : ℕ}
         have hF0 : F s q = F (s + 1) q := by simp [F, hq0]
         rwa [← hF0]
       · have hS₁_term : ∀ x ∈ S₁,
-            (TauCeti.spechtCharValue x.1 σ').natAbs * (N - 2 * D) ^ (2 * D) ≤
+            (TauCeti.spechtCharValue x.val σ').natAbs * (N - 2 * D) ^ (2 * D) ≤
               F s (q - 1) * B := by
           intro x hx
-          have hr := (Finset.mem_filter.mp x.2).2
+          have hr := (Finset.mem_filter.mp x.property).2
           have hb_eq := hS₁_bot x hx
-          have hq' : (YoungDiagram.botDiagram (YoungDiagram.ofPartition x.1)).card / L ≤ q - 1 := by
-            have hle_sub : (YoungDiagram.botDiagram (YoungDiagram.ofPartition x.1)).card + L ≤
+          have hq' : (YoungDiagram.botDiagram (YoungDiagram.ofPartition x.val)).card / L ≤
+              q - 1 := by
+            have hle_sub : (YoungDiagram.botDiagram (YoungDiagram.ofPartition x.val)).card + L ≤
                 (YoungDiagram.botDiagram D_τ).card := by omega
             have hd := Nat.div_le_div_right (c := L) hle_sub
             rw [Nat.add_div_right _ hL] at hd
             change _ + 1 ≤ q at hd
             omega
-          have hih := ih (m - k) x.1 σ' (hr.le.trans hτ_le) hσ'_card hσ'_sum
+          have hih := ih (m - k) x.val σ' (hr.le.trans hτ_le) hσ'_card hσ'_sum
           rw [hFB_eq] at hih
           exact hih.trans (hF_mono s _ (q - 1) hq' (by omega))
-        have hb1 : (∑ x ∈ S₁, (TauCeti.spechtCharValue x.1 σ').natAbs * (N - 2 * D) ^ (2 * D)) ≤
+        have hb1 : (∑ x ∈ S₁, (TauCeti.spechtCharValue x.val σ').natAbs * (N - 2 * D) ^ (2 * D)) ≤
             D * (F s (q - 1) * B) := by
           refine (Finset.sum_le_sum hS₁_term).trans ?_
           rw [Finset.sum_const, smul_eq_mul]
@@ -1011,10 +1018,11 @@ private theorem trace_starProjection_eq_finrank {U : Type*}
   let _ : CompleteSpace U := FiniteDimensional.completeSpace ℂ U
   let _ : W.HasOrthogonalProjection := Submodule.HasOrthogonalProjection.ofCompleteSpace W
   let P := W.starProjection
-  have hPw (w : W) : P (w : U) = (w : U) := Submodule.starProjection_eq_self_iff.mpr w.2
+  have hPw (w : W) : P (w : U) = (w : U) := Submodule.starProjection_eq_self_iff.mpr w.property
   have hPwp (wp : Wᗮ) : P (wp : U) = 0 := by
     have hm : P (wp : U) ∈ W ⊓ Wᗮ := ⟨Submodule.starProjection_apply_mem W _, by
-      simpa using Wᗮ.sub_mem wp.2 (Submodule.sub_starProjection_mem_orthogonal (K := W) (wp : U))⟩
+      simpa using Wᗮ.sub_mem wp.property (Submodule.sub_starProjection_mem_orthogonal (K :=
+          W) (wp : U))⟩
     rw [Submodule.inf_orthogonal_eq_bot] at hm
     exact (Submodule.mem_bot ℂ).mp hm
   let eqv : U ≃ₗ[ℂ] W × Wᗮ :=
@@ -1052,17 +1060,17 @@ theorem finrank_invariants_le_avg_norm_trace {G U : Type*} [Group G]
     (π : ContRepresentation ℂ G U) (hπ : π.IsUnitary)
     (H' : Subgroup G) [Fintype H'] :
     (Fintype.card H' : ℝ) * (Module.finrank ℂ ((π.restrict H'.subtype).invariants) : ℝ) ≤
-      ∑ h : H', ‖LinearMap.trace ℂ U (π h.1).toLinearMap‖ := by
+      ∑ h : H', ‖LinearMap.trace ℂ U (π h.val).toLinearMap‖ := by
   let _ : CompleteSpace U := FiniteDimensional.completeSpace ℂ U
   have hunit' : (π.restrict H'.subtype).IsUnitary :=
-    (isUnitary_iff_norm_map _).mpr fun h u ↦ hπ.norm_map h.1 u
+    (isUnitary_iff_norm_map _).mpr fun h u ↦ hπ.norm_map h.val u
   have havg := congrArg (LinearMap.trace ℂ U)
     (starProjection_eq_avg_invariants (π.restrict H'.subtype) hunit')
   rw [trace_starProjection_eq_finrank, map_smul, map_sum, smul_eq_mul] at havg
   have hcard_ne : (Fintype.card H' : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
   have hmul : (Fintype.card H' : ℂ) *
       (Module.finrank ℂ ((π.restrict H'.subtype).invariants) : ℂ) =
-      ∑ h : H', LinearMap.trace ℂ U (π h.1).toLinearMap := by
+      ∑ h : H', LinearMap.trace ℂ U (π h.val).toLinearMap := by
     rw [havg, mul_inv_cancel_left₀ hcard_ne]
     rfl
   have hnorm := congrArg (‖·‖) hmul
@@ -1318,7 +1326,7 @@ theorem exists_conjugates_displacement_of_sum_lt_one {G : Type*} [Group G] [Fini
       rwa [h1, (hπ i).norm_map, norm_sub_rev] at hr₀_ge
     let v : U i := u' - (WΓ i).starProjection u'
     have hv_orth : v ∈ (WΓ i)ᗮ := Submodule.sub_starProjection_mem_orthogonal u'
-    have hWΓ_le_WH : WΓ i ≤ WH i := fun x hx h ↦ hx ⟨h.1, hH'_le h.2⟩
+    have hWΓ_le_WH : WΓ i ≤ WH i := fun x hx h ↦ hx ⟨h.val, hH'_le h.property⟩
     have hv_ge : 1 / (2 * (m : ℝ)) ≤ ‖v‖ := by
       have hsplit_v : v = (P i u' - (WΓ i).starProjection u') + (u' - P i u') := by
         change u' - (WΓ i).starProjection u' = _
@@ -1334,17 +1342,17 @@ theorem exists_conjugates_displacement_of_sum_lt_one {G : Type*} [Group G] [Fini
       have hnn := sq_nonneg ‖P i u' - (WΓ i).starProjection u'‖
       exact hu'_dist_WH.trans ((sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp (by nlinarith))
     have hunit_Γ : ((π i).restrict Γ.subtype).IsUnitary :=
-      (isUnitary_iff_norm_map _).mpr fun γ x ↦ (hπ i).norm_map γ.1 x
+      (isUnitary_iff_norm_map _).mpr fun γ x ↦ (hπ i).norm_map γ.val x
     have hperp_inv : ∀ γ : Γ, ∀ x ∈ (WΓ i)ᗮ, ((π i).restrict Γ.subtype) γ x ∈ (WΓ i)ᗮ :=
       fun γ x hx ↦ (Submodule.mem_orthogonal _ _).mpr fun w hw ↦ by
-        change ⟪w, π i γ.1 x⟫_ℂ = 0
-        have hiso := isUnitary_inner_map (hπ i) γ.1 (π i γ.1⁻¹ w) x
-        have hcancel : π i γ.1 (π i γ.1⁻¹ w) = w := by
+        change ⟪w, π i γ.val x⟫_ℂ = 0
+        have hiso := isUnitary_inner_map (hπ i) γ.val (π i γ.val⁻¹ w) x
+        have hcancel : π i γ.val (π i γ.val⁻¹ w) = w := by
           rw [← apply_mul_apply, mul_inv_cancel, map_one, one_apply_eq_self]
-        have hw' : π i γ.1⁻¹ w = w := hw γ⁻¹
+        have hw' : π i γ.val⁻¹ w = w := hw γ⁻¹
         rw [hcancel, hw'] at hiso
         exact hiso.trans ((Submodule.mem_orthogonal _ _).mp hx w hw)
-    have hSΓ_ne : (S_Γ : Set Γ).Nonempty := Set.nonempty_iff_ne_empty.mpr fun hemp ↦ by
+    have hSΓ_ne : (S_Γ : Set Γ).Nonempty := Set.ne_empty_iff_nonempty.mp fun hemp ↦ by
       rw [hemp, Group.kazhdanConstant_empty] at hkaz_Γ
       linarith
     let ρ_perp := ((π i).restrict Γ.subtype).subrepresentation (WΓ i)ᗮ hperp_inv
@@ -1357,14 +1365,14 @@ theorem exists_conjugates_displacement_of_sum_lt_one {G : Type*} [Group G] [Fini
     obtain ⟨s, hs_set, hs_kaz⟩ := Group.exists_mem_kazhdanConstant_mul_norm_le_of_finite hSΓ_ne
       ρ_perp (hunit_Γ.subrepresentation hperp_inv) hbot_perp (⟨v, hv_orth⟩ : (WΓ i)ᗮ)
     have hs_fin : s ∈ S_Γ := Finset.mem_coe.mp hs_set
-    have hs_disp : ε_Γ * ‖v‖ ≤ ‖π i s.1 v - v‖ :=
+    have hs_disp : ε_Γ * ‖v‖ ≤ ‖π i s.val v - v‖ :=
       (mul_le_mul_of_nonneg_right hkaz_Γ (norm_nonneg v)).trans (hs_kaz.trans_eq (by
         rw [← Submodule.norm_coe, Submodule.coe_sub, coe_subrepresentation_apply]
         rfl))
-    have hs_u' : ε_Γ / (2 * (m : ℝ)) ≤ ‖π i s.1 u' - u'‖ := by
-      have hw_fix : π i s.1 ((WΓ i).starProjection u') = (WΓ i).starProjection u' :=
+    have hs_u' : ε_Γ / (2 * (m : ℝ)) ≤ ‖π i s.val u' - u'‖ := by
+      have hw_fix : π i s.val ((WΓ i).starProjection u') = (WΓ i).starProjection u' :=
         (Submodule.starProjection_apply_mem (WΓ i) u') s
-      have heq_sv : π i s.1 u' - u' = π i s.1 v - v := by
+      have heq_sv : π i s.val u' - u' = π i s.val v - v := by
         dsimp only [v]
         rw [map_sub, hw_fix]
         abel
@@ -1374,17 +1382,17 @@ theorem exists_conjugates_displacement_of_sum_lt_one {G : Type*} [Group G] [Fini
       rw [← (hπ i).norm_map (w₀ r₀) (u' - u), show π i (w₀ r₀) (u' - u) = u - π i (w₀ r₀) u by
         rw [map_sub, hgu'], norm_sub_rev]
       exact hw_disp
-    have htri_s : ‖π i s.1 u' - u'‖ ≤ 2 * ‖u' - u‖ + ‖π i s.1 u - u‖ := by
-      rw [show π i s.1 u' - u' = π i s.1 (u' - u) + ((π i s.1 u - u) + (u - u')) by
+    have htri_s : ‖π i s.val u' - u'‖ ≤ 2 * ‖u' - u‖ + ‖π i s.val u - u‖ := by
+      rw [show π i s.val u' - u' = π i s.val (u' - u) + ((π i s.val u - u) + (u - u')) by
         rw [map_sub]
         abel]
-      have hle1 := norm_add_le (π i s.1 (u' - u)) ((π i s.1 u - u) + (u - u'))
-      have hle2 := norm_add_le (π i s.1 u - u) (u - u')
-      rw [(hπ i).norm_map s.1 (u' - u)] at hle1
+      have hle1 := norm_add_le (π i s.val (u' - u)) ((π i s.val u - u) + (u - u'))
+      have hle2 := norm_add_le (π i s.val u - u) (u - u')
+      rw [(hπ i).norm_map s.val (u' - u)] at hle1
       rw [norm_sub_rev u u'] at hle2
       linarith
     have h3 : ε_Γ / (2 * (m : ℝ)) = 3 * (ε_Γ / (6 * (m : ℝ))) := by ring
-    exact ⟨s.1, Finset.mem_union_left _ (Finset.mem_image_of_mem Subtype.val hs_fin), by linarith⟩
+    exact ⟨s.val, Finset.mem_union_left _ (Finset.mem_image_of_mem Subtype.val hs_fin), by linarith⟩
 
 end RandomConjugateProjections
 

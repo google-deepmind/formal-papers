@@ -42,6 +42,9 @@ standard Lean axioms for all $d \in \mathbb{N}$.
   Berlin, 1972, `doi:10.1007/978-3-642-81735-9`.
 * E. H. Spanier, *Algebraic Topology*, Springer-Verlag, New York, 1981,
   `doi:10.1007/978-1-4684-9322-1`.
+* Sajal Mukherjee, Pritam Chandra Pramanik, *Combinatorial degree version of a generalized
+  $\mathbb{Z}_p$-Tucker's lemma with a combinatorial proof*, arXiv:2511.10319 (2025) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -60,7 +63,7 @@ variable {ι : Type*}
 
 private lemma card_subtype_eq {α : Type*} (F : Finset α) (p : α → Prop) [DecidablePred p]
     (hp : ∀ s ∈ F, p s) : (F.subtype p).card = F.card :=
-  Finset.card_bij (fun ω _ ↦ ω.1) (fun _ hω ↦ Finset.mem_subtype.mp hω)
+  Finset.card_bij (fun ω _ ↦ ω.val) (fun _ hω ↦ Finset.mem_subtype.mp hω)
     (fun _ _ _ _ h ↦ Subtype.ext h) (fun s hs ↦ ⟨⟨s, hp s hs⟩, Finset.mem_subtype.mpr hs, rfl⟩)
 
 private lemma injOn_card_of_isChain_subset {C : Finset (Finset ι)}
@@ -90,7 +93,7 @@ private lemma face_subset_of_chain_card_le {K : _root_.PreAbstractSimplicialComp
     {ρ : Finset (TauCeti.SetLike.Face K)}
     (hρ : IsChain (· ≤ ·) (↑ρ : Set (TauCeti.SetLike.Face K)))
     {σ₁ σ₂ : TauCeti.SetLike.Face K} (h1 : σ₁ ∈ ρ) (h2 : σ₂ ∈ ρ)
-    (hcard : σ₁.1.card ≤ σ₂.1.card) : σ₁.1 ⊆ σ₂.1 := by
+    (hcard : σ₁.val.card ≤ σ₂.val.card) : σ₁.val ⊆ σ₂.val := by
   rcases hρ.total h1 h2 with h | h
   · exact h
   · exact (Finset.eq_of_subset_of_card_le h hcard).symm.subset
@@ -107,17 +110,17 @@ private lemma barycentric_ridge_missing_card {K : _root_.PreAbstractSimplicialCo
   have hρB := hρ.1
   rw [_root_.AbstractSimplicialComplex.mem_toPreAbstractSimplicialComplex,
     TauCeti.PreAbstractSimplicialComplex.mem_barycentricSubdivision_iff] at hρB
-  have hinj_card : Set.InjOn (fun σ : TauCeti.SetLike.Face K ↦ σ.1.card) ρ := by
+  have hinj_card : Set.InjOn (fun σ : TauCeti.SetLike.Face K ↦ σ.val.card) ρ := by
     intro a ha b hb hab
     exact Subtype.ext <| by
       rcases hρB.2.total ha hb with h | h
       · exact Finset.eq_of_subset_of_card_le h hab.ge
       · exact (Finset.eq_of_subset_of_card_le h hab.le).symm
-  let cards := ρ.image (fun σ : TauCeti.SetLike.Face K ↦ σ.1.card)
+  let cards := ρ.image (fun σ : TauCeti.SetLike.Face K ↦ σ.val.card)
   have hcards_sub : cards ⊆ Finset.Icc 1 (d + 1) := fun k hk ↦ by
     obtain ⟨σ, _, rfl⟩ := Finset.mem_image.mp hk
     exact Finset.mem_Icc.mpr
-      ⟨Finset.card_pos.mpr (K.isRelLowerSet_faces σ.2).1, hK_pure.card_le σ.2⟩
+      ⟨Finset.card_pos.mpr (K.isRelLowerSet_faces σ.property).1, hK_pure.card_le σ.property⟩
   have hcards_card : cards.card = d := (Finset.card_image_of_injOn hinj_card).trans hρ.2
   have hsdiff_card : (Finset.Icc 1 (d + 1) \ cards).card = 1 := by
     rw [Finset.card_sdiff_of_subset hcards_sub, Nat.card_Icc, hcards_card]
@@ -238,7 +241,7 @@ theorem IsPure.barycentricSubdivision {K : _root_.PreAbstractSimplicialComplex �
   rw [_root_.AbstractSimplicialComplex.mem_toPreAbstractSimplicialComplex,
     TauCeti.PreAbstractSimplicialComplex.mem_barycentricSubdivision_iff] at hρ
   obtain ⟨σmax, _, hmax⟩ := hρ.2.exists_isGreatest ρ.finite_toSet hρ.1
-  obtain ⟨τ, hτK, hστ, hτcard⟩ := hK.exists_coface σmax.2
+  obtain ⟨τ, hτK, hστ, hτcard⟩ := hK.exists_coface σmax.property
   let C : Finset (Finset ι) := ρ.image Subtype.val
   have hCne : C.Nonempty := hρ.1.image _
   have hCchain : IsChain (· ⊆ ·) (↑C : Set (Finset ι)) := by
@@ -248,7 +251,7 @@ theorem IsPure.barycentricSubdivision {K : _root_.PreAbstractSimplicialComplex �
     exact hρ.2.total ha' hb'
   have hCsub : ∀ s ∈ C, s.Nonempty ∧ s ⊆ τ := fun s hs ↦ by
     obtain ⟨σ, hσ, rfl⟩ := Finset.mem_image.mp hs
-    exact ⟨(K.isRelLowerSet_faces σ.2).1,
+    exact ⟨(K.isRelLowerSet_faces σ.property).1,
       (TauCeti.SetLike.face_le_iff.mp (hmax hσ)).trans hστ⟩
   obtain ⟨F, hCF, hFcard, hFchain, hFsub⟩ :=
     exists_full_chain_of_subset hτcard (d + 1) C hCne hCchain hCsub (Nat.sub_le _ _)
@@ -316,8 +319,8 @@ theorem IsWeakPseudomanifold.barycentricSubdivision
           · exact hfacet.2.1 hωρ
       have hηcard : (η : Finset ι).card = m := by
         have h1 : (η : Finset ι).card ∈ Finset.Icc 1 (d + 1) :=
-          Finset.mem_Icc.mpr ⟨Finset.card_pos.mpr (K.isRelLowerSet_faces η.2).1,
-            hK.isPure.card_le η.2⟩
+          Finset.mem_Icc.mpr ⟨Finset.card_pos.mpr (K.isRelLowerSet_faces η.property).1,
+            hK.isPure.card_le η.property⟩
         by_contra hne
         obtain ⟨ω, hωρ, hωcard⟩ := hex_card _ h1 hne
         have hFB := hfacet.1
@@ -332,7 +335,7 @@ theorem IsWeakPseudomanifold.barycentricSubdivision
     let topFace (facet : Finset (TauCeti.SetLike.Face K)) : Finset ι :=
       (facet \ ρ).biUnion Subtype.val
     have htop_eq : ∀ {facet : Finset (TauCeti.SetLike.Face K)} {η : TauCeti.SetLike.Face K},
-        facet \ ρ = {η} → topFace facet = η.1 := fun h ↦ by simp [topFace, h]
+        facet \ ρ = {η} → topFace facet = η.val := fun h ↦ by simp [topFace, h]
     have hinj_top : Set.InjOn topFace (B.incidentFacets d ρ) := by
       intro F₁ hF₁ F₂ hF₂ heq
       obtain ⟨η₁, h1, _, hF₁_eq, _⟩ := hstep_uniq hF₁
@@ -344,7 +347,7 @@ theorem IsWeakPseudomanifold.barycentricSubdivision
     by_cases hm_top : m = d + 1
     · obtain ⟨σd, hσd_ρ, hσd_card⟩ :=
         hex_card d (Finset.mem_Icc.mpr ⟨hd, by omega⟩) (by omega)
-      have hmaps : Set.MapsTo topFace (B.incidentFacets d ρ) (K.incidentFacets d σd.1) := by
+      have hmaps : Set.MapsTo topFace (B.incidentFacets d ρ) (K.incidentFacets d σd.val) := by
         intro facet hfacet
         obtain ⟨η, hη_eq, _, _, hηcard⟩ := hstep_uniq hfacet
         rw [htop_eq hη_eq, mem_incidentFacets_iff]
@@ -353,15 +356,15 @@ theorem IsWeakPseudomanifold.barycentricSubdivision
         rw [_root_.AbstractSimplicialComplex.mem_toPreAbstractSimplicialComplex,
           TauCeti.PreAbstractSimplicialComplex.mem_barycentricSubdivision_iff] at hFB
         have hηF : η ∈ facet := (Finset.mem_sdiff.mp (hη_eq ▸ Finset.mem_singleton_self η)).1
-        have hsub : σd.1 ⊆ η.1 :=
+        have hsub : σd.val ⊆ η.val :=
           face_subset_of_chain_card_le hFB.2 (hFρ hσd_ρ) hηF (by omega)
-        exact ⟨η.2, hsub, hm_top ▸ hηcard⟩
+        exact ⟨η.property, hsub, hm_top ▸ hηcard⟩
       exact (Set.encard_le_encard_of_injOn hmaps hinj_top).trans
-        (((isWeakPseudomanifold_def K d).mp hK).2 (isRidge_iff.mpr ⟨σd.2, hσd_card⟩))
+        (((isWeakPseudomanifold_def K d).mp hK).2 (isRidge_iff.mpr ⟨σd.property, hσd_card⟩))
     · by_cases hm_one : m = 1
       · obtain ⟨σ2, hσ2_ρ, hσ2_card⟩ :=
           hex_card 2 (Finset.mem_Icc.mpr ⟨by omega, by omega⟩) (by omega)
-        have hmaps : Set.MapsTo topFace (B.incidentFacets d ρ) ↑(σ2.1.powersetCard 1) := by
+        have hmaps : Set.MapsTo topFace (B.incidentFacets d ρ) ↑(σ2.val.powersetCard 1) := by
           intro facet hfacet
           obtain ⟨η, hη_eq, _, _, hηcard⟩ := hstep_uniq hfacet
           rw [Finset.mem_coe, Finset.mem_powersetCard, htop_eq hη_eq]
@@ -370,11 +373,11 @@ theorem IsWeakPseudomanifold.barycentricSubdivision
           rw [_root_.AbstractSimplicialComplex.mem_toPreAbstractSimplicialComplex,
             TauCeti.PreAbstractSimplicialComplex.mem_barycentricSubdivision_iff] at hFB
           have hηF : η ∈ facet := (Finset.mem_sdiff.mp (hη_eq ▸ Finset.mem_singleton_self η)).1
-          have hsub : η.1 ⊆ σ2.1 :=
+          have hsub : η.val ⊆ σ2.val :=
             face_subset_of_chain_card_le hFB.2 hηF (hFρ hσ2_ρ) (by omega)
           exact ⟨hsub, hm_one ▸ hηcard⟩
-        have henc : (↑(σ2.1.powersetCard 1) : Set (Finset ι)).encard = 2 := by
-          rw [← (σ2.1.powersetCard 1).finite_toSet.cast_ncard_eq,
+        have henc : (↑(σ2.val.powersetCard 1) : Set (Finset ι)).encard = 2 := by
+          rw [← (σ2.val.powersetCard 1).finite_toSet.cast_ncard_eq,
             Set.ncard_coe_finset, Finset.card_powersetCard, hσ2_card]
           decide
         exact (Set.encard_le_encard_of_injOn hmaps hinj_top).trans henc.le
@@ -382,10 +385,10 @@ theorem IsWeakPseudomanifold.barycentricSubdivision
           hex_card (m - 1) (Finset.mem_Icc.mpr ⟨by omega, by omega⟩) (by omega)
         obtain ⟨σhi, hσhi_ρ, hσhi_card⟩ :=
           hex_card (m + 1) (Finset.mem_Icc.mpr ⟨by omega, by omega⟩) (by omega)
-        have hlohi : σlo.1 ⊆ σhi.1 :=
+        have hlohi : σlo.val ⊆ σhi.val :=
           face_subset_of_chain_card_le hρB.2 hσlo_ρ hσhi_ρ (by omega)
         let gapFace (facet : Finset (TauCeti.SetLike.Face K)) : Finset ι :=
-          topFace facet \ σlo.1
+          topFace facet \ σlo.val
         have hinj_gap : Set.InjOn gapFace (B.incidentFacets d ρ) := by
           intro F₁ hF₁ F₂ hF₂ heq
           obtain ⟨η₁, h1, _, hF₁_eq, hη₁card⟩ := hstep_uniq hF₁
@@ -398,19 +401,19 @@ theorem IsWeakPseudomanifold.barycentricSubdivision
             TauCeti.PreAbstractSimplicialComplex.mem_barycentricSubdivision_iff] at hF₁B hF₂B
           have hη₁F : η₁ ∈ F₁ := (Finset.mem_sdiff.mp (h1 ▸ Finset.mem_singleton_self η₁)).1
           have hη₂F : η₂ ∈ F₂ := (Finset.mem_sdiff.mp (h2 ▸ Finset.mem_singleton_self η₂)).1
-          have hlo1 : σlo.1 ⊆ η₁.1 :=
+          have hlo1 : σlo.val ⊆ η₁.val :=
             face_subset_of_chain_card_le hF₁B.2 (hF₁ρ hσlo_ρ) hη₁F (by omega)
-          have hlo2 : σlo.1 ⊆ η₂.1 :=
+          have hlo2 : σlo.val ⊆ η₂.val :=
             face_subset_of_chain_card_le hF₂B.2 (hF₂ρ hσlo_ρ) hη₂F (by omega)
-          have heq1 : η₁.1 = η₂.1 := by
-            have hgap : η₁.1 \ σlo.1 = η₂.1 \ σlo.1 := by
+          have heq1 : η₁.val = η₂.val := by
+            have hgap : η₁.val \ σlo.val = η₂.val \ σlo.val := by
               simpa [gapFace, htop_eq h1, htop_eq h2] using heq
-            calc η₁.1 = (η₁.1 \ σlo.1) ∪ σlo.1 := (Finset.sdiff_union_of_subset hlo1).symm
-              _ = (η₂.1 \ σlo.1) ∪ σlo.1 := by rw [hgap]
-              _ = η₂.1 := Finset.sdiff_union_of_subset hlo2
+            calc η₁.val = (η₁.val \ σlo.val) ∪ σlo.val := (Finset.sdiff_union_of_subset hlo1).symm
+              _ = (η₂.val \ σlo.val) ∪ σlo.val := by rw [hgap]
+              _ = η₂.val := Finset.sdiff_union_of_subset hlo2
           rw [hF₁_eq, hF₂_eq, Subtype.ext heq1]
         have hmaps : Set.MapsTo gapFace (B.incidentFacets d ρ)
-            ↑((σhi.1 \ σlo.1).powersetCard 1) := by
+            ↑((σhi.val \ σlo.val).powersetCard 1) := by
           intro facet hfacet
           obtain ⟨η, hη_eq, _, _, hηcard⟩ := hstep_uniq hfacet
           have hFB := (mem_incidentFacets_iff.mp hfacet).1
@@ -418,17 +421,17 @@ theorem IsWeakPseudomanifold.barycentricSubdivision
           rw [_root_.AbstractSimplicialComplex.mem_toPreAbstractSimplicialComplex,
             TauCeti.PreAbstractSimplicialComplex.mem_barycentricSubdivision_iff] at hFB
           have hηF : η ∈ facet := (Finset.mem_sdiff.mp (hη_eq ▸ Finset.mem_singleton_self η)).1
-          have hloη : σlo.1 ⊆ η.1 :=
+          have hloη : σlo.val ⊆ η.val :=
             face_subset_of_chain_card_le hFB.2 (hFρ hσlo_ρ) hηF (by omega)
-          have hηhi : η.1 ⊆ σhi.1 :=
+          have hηhi : η.val ⊆ σhi.val :=
             face_subset_of_chain_card_le hFB.2 hηF (hFρ hσhi_ρ) (by omega)
           rw [Finset.mem_coe, Finset.mem_powersetCard]
           refine ⟨Finset.sdiff_subset_sdiff
             (by rw [htop_eq hη_eq]; exact hηhi) Finset.Subset.rfl, ?_⟩
           simp only [gapFace, htop_eq hη_eq, Finset.card_sdiff_of_subset hloη, hηcard, hσlo_card]
           omega
-        have henc : (↑((σhi.1 \ σlo.1).powersetCard 1) : Set (Finset ι)).encard = 2 := by
-          rw [← ((σhi.1 \ σlo.1).powersetCard 1).finite_toSet.cast_ncard_eq,
+        have henc : (↑((σhi.val \ σlo.val).powersetCard 1) : Set (Finset ι)).encard = 2 := by
+          rw [← ((σhi.val \ σlo.val).powersetCard 1).finite_toSet.cast_ncard_eq,
             Set.ncard_coe_finset, Finset.card_powersetCard,
             Finset.card_sdiff_of_subset hlohi, hσhi_card, hσlo_card]
           have h2 : m + 1 - (m - 1) = 2 := by omega
@@ -462,7 +465,7 @@ theorem IsClosedWeakPseudomanifold.barycentricSubdivision
       TauCeti.PreAbstractSimplicialComplex.mem_barycentricSubdivision_iff] at hρB
     have hmem_insert : ∀ η : TauCeti.SetLike.Face K,
         (η : Finset ι).card = m →
-        (∀ σ ∈ ρ, (σ : Finset ι) ⊆ η.1 ∨ η.1 ⊆ σ.1) →
+        (∀ σ ∈ ρ, (σ : Finset ι) ⊆ η.val ∨ η.val ⊆ σ.val) →
         insert η ρ ∈ B.incidentFacets d ρ := fun η hηcard hcmp ↦ by
       have hη_not_ρ : η ∉ ρ := fun h ↦ hm_not η h hηcard
       refine mem_incidentFacets_iff.mpr ⟨?_, Finset.subset_insert η ρ, ?_⟩
@@ -477,9 +480,9 @@ theorem IsClosedWeakPseudomanifold.barycentricSubdivision
         · exact hρB.2.total ha' hb'
       · rw [Finset.card_insert_of_notMem hη_not_ρ, hρcard]
     have htwo_of : ∀ η₁ η₂ : TauCeti.SetLike.Face K,
-        η₁.1 ≠ η₂.1 → (η₁ : Finset ι).card = m → (η₂ : Finset ι).card = m →
-        (∀ σ ∈ ρ, (σ : Finset ι) ⊆ η₁.1 ∨ η₁.1 ⊆ σ.1) →
-        (∀ σ ∈ ρ, (σ : Finset ι) ⊆ η₂.1 ∨ η₂.1 ⊆ σ.1) →
+        η₁.val ≠ η₂.val → (η₁ : Finset ι).card = m → (η₂ : Finset ι).card = m →
+        (∀ σ ∈ ρ, (σ : Finset ι) ⊆ η₁.val ∨ η₁.val ⊆ σ.val) →
+        (∀ σ ∈ ρ, (σ : Finset ι) ⊆ η₂.val ∨ η₂.val ⊆ σ.val) →
         2 ≤ (B.incidentFacets d ρ).encard := fun η₁ η₂ hne hc1 hc2 hcmp1 hcmp2 ↦ by
       have hne_ins : insert η₁ ρ ≠ insert η₂ ρ := fun h ↦ by
         rcases Finset.mem_insert.mp (h ▸ Finset.mem_insert_self η₁ ρ) with heq | hmem
@@ -495,20 +498,20 @@ theorem IsClosedWeakPseudomanifold.barycentricSubdivision
       by_cases hm_top : m = d + 1
       · obtain ⟨σd, hσd_ρ, hσd_card⟩ :=
           hex_card d (Finset.mem_Icc.mpr ⟨hd, by omega⟩) (by omega)
-        have hσd_int : K.IsInteriorRidge d σd.1 :=
+        have hσd_int : K.IsInteriorRidge d σd.val :=
           hK_weak.isInteriorRidge_iff_not_isBoundaryRidge.mpr
-            ⟨isRidge_iff.mpr ⟨σd.2, hσd_card⟩,
-              pseudomanifoldBoundary_eq_bot_iff.mp hK_bdry σd.1⟩
+            ⟨isRidge_iff.mpr ⟨σd.property, hσd_card⟩,
+              pseudomanifoldBoundary_eq_bot_iff.mp hK_bdry σd.val⟩
         obtain ⟨-, τ₁, τ₂, hτ_ne, hinc_eq⟩ := isInteriorRidge_iff_exists_pair.mp hσd_int
         have hτ₁ := mem_incidentFacets_iff.mp
           (hinc_eq ▸ Set.mem_insert τ₁ {τ₂})
         have hτ₂ := mem_incidentFacets_iff.mp
           (hinc_eq ▸ Set.mem_insert_of_mem τ₁ (Set.mem_singleton τ₂))
-        have hcmp_of : ∀ τ : Finset ι, σd.1 ⊆ τ →
-            ∀ σ ∈ ρ, (σ : Finset ι) ⊆ τ ∨ τ ⊆ σ.1 := fun τ hsub σ hσ ↦ by
+        have hcmp_of : ∀ τ : Finset ι, σd.val ⊆ τ →
+            ∀ σ ∈ ρ, (σ : Finset ι) ⊆ τ ∨ τ ⊆ σ.val := fun τ hsub σ hσ ↦ by
           have hcard_ne : (σ : Finset ι).card ≠ d + 1 := fun hc ↦ hm_not σ hσ (hc.trans hm_top.symm)
           have hcard_le : (σ : Finset ι).card ≤ d := by
-            have := hK_weak.isPure.card_le σ.2; omega
+            have := hK_weak.isPure.card_le σ.property; omega
           exact Or.inl ((face_subset_of_chain_card_le hρB.2 hσ hσd_ρ (by omega)).trans hsub)
         exact htwo_of ⟨τ₁, hτ₁.1⟩ ⟨τ₂, hτ₂.1⟩ hτ_ne
           (hτ₁.2.2.trans hm_top.symm) (hτ₂.2.2.trans hm_top.symm)
@@ -517,20 +520,20 @@ theorem IsClosedWeakPseudomanifold.barycentricSubdivision
         · obtain ⟨σ2, hσ2_ρ, hσ2_card⟩ :=
             hex_card 2 (Finset.mem_Icc.mpr ⟨by omega, by omega⟩) (by omega)
           obtain ⟨u, v, huv, hσ2_eq⟩ := Finset.card_eq_two.mp hσ2_card
-          have hu_sub : ({u} : Finset ι) ⊆ σ2.1 :=
+          have hu_sub : ({u} : Finset ι) ⊆ σ2.val :=
             hσ2_eq ▸ Finset.singleton_subset_iff.mpr (Finset.mem_insert_self u {v})
-          have hv_sub : ({v} : Finset ι) ⊆ σ2.1 :=
+          have hv_sub : ({v} : Finset ι) ⊆ σ2.val :=
             hσ2_eq ▸ Finset.singleton_subset_iff.mpr
               (Finset.mem_insert_of_mem (Finset.mem_singleton_self v))
           have huK : ({u} : Finset ι) ∈ K :=
-            (K.isRelLowerSet_faces σ2.2).2 hu_sub (Finset.singleton_nonempty u)
+            (K.isRelLowerSet_faces σ2.property).2 hu_sub (Finset.singleton_nonempty u)
           have hvK : ({v} : Finset ι) ∈ K :=
-            (K.isRelLowerSet_faces σ2.2).2 hv_sub (Finset.singleton_nonempty v)
-          have hcmp_of : ∀ s : Finset ι, s ⊆ σ2.1 →
-              ∀ σ ∈ ρ, (σ : Finset ι) ⊆ s ∨ s ⊆ σ.1 := fun s hs σ hσ ↦ by
+            (K.isRelLowerSet_faces σ2.property).2 hv_sub (Finset.singleton_nonempty v)
+          have hcmp_of : ∀ s : Finset ι, s ⊆ σ2.val →
+              ∀ σ ∈ ρ, (σ : Finset ι) ⊆ s ∨ s ⊆ σ.val := fun s hs σ hσ ↦ by
             have hcard_ne : (σ : Finset ι).card ≠ 1 := fun hc ↦ hm_not σ hσ (hc.trans hm_one.symm)
             have hcard_ge : 2 ≤ (σ : Finset ι).card := by
-              have := Finset.card_pos.mpr (K.isRelLowerSet_faces σ.2).1; omega
+              have := Finset.card_pos.mpr (K.isRelLowerSet_faces σ.property).1; omega
             exact Or.inr (hs.trans (face_subset_of_chain_card_le hρB.2 hσ2_ρ hσ (by omega)))
           have huv_set : ({u} : Finset ι) ≠ {v} := fun h ↦
             huv (Finset.mem_singleton.mp (h ▸ Finset.mem_singleton_self u))
@@ -542,36 +545,36 @@ theorem IsClosedWeakPseudomanifold.barycentricSubdivision
             hex_card (m - 1) (Finset.mem_Icc.mpr ⟨by omega, by omega⟩) (by omega)
           obtain ⟨σhi, hσhi_ρ, hσhi_card⟩ :=
             hex_card (m + 1) (Finset.mem_Icc.mpr ⟨by omega, by omega⟩) (by omega)
-          have hlohi : σlo.1 ⊆ σhi.1 :=
+          have hlohi : σlo.val ⊆ σhi.val :=
             face_subset_of_chain_card_le hρB.2 hσlo_ρ hσhi_ρ (by omega)
-          have hdiff2 : (σhi.1 \ σlo.1).card = 2 := by
+          have hdiff2 : (σhi.val \ σlo.val).card = 2 := by
             rw [Finset.card_sdiff_of_subset hlohi, hσhi_card, hσlo_card]; omega
           obtain ⟨u, v, huv, hdiff_eq⟩ := Finset.card_eq_two.mp hdiff2
           obtain ⟨hu_hi, hu_lo⟩ := Finset.mem_sdiff.mp
             (hdiff_eq ▸ Finset.mem_insert_self u {v})
           obtain ⟨hv_hi, hv_lo⟩ := Finset.mem_sdiff.mp
             (hdiff_eq ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self v))
-          have huK : insert u σlo.1 ∈ K :=
-            (K.isRelLowerSet_faces σhi.2).2 (Finset.insert_subset_iff.mpr ⟨hu_hi, hlohi⟩)
-              (Finset.insert_nonempty u σlo.1)
-          have hvK : insert v σlo.1 ∈ K :=
-            (K.isRelLowerSet_faces σhi.2).2 (Finset.insert_subset_iff.mpr ⟨hv_hi, hlohi⟩)
-              (Finset.insert_nonempty v σlo.1)
-          have huv_ins : insert u σlo.1 ≠ insert v σlo.1 := fun h ↦ by
-            rcases Finset.mem_insert.mp (h ▸ Finset.mem_insert_self u σlo.1) with rfl | hu
+          have huK : insert u σlo.val ∈ K :=
+            (K.isRelLowerSet_faces σhi.property).2 (Finset.insert_subset_iff.mpr ⟨hu_hi, hlohi⟩)
+              (Finset.insert_nonempty u σlo.val)
+          have hvK : insert v σlo.val ∈ K :=
+            (K.isRelLowerSet_faces σhi.property).2 (Finset.insert_subset_iff.mpr ⟨hv_hi, hlohi⟩)
+              (Finset.insert_nonempty v σlo.val)
+          have huv_ins : insert u σlo.val ≠ insert v σlo.val := fun h ↦ by
+            rcases Finset.mem_insert.mp (h ▸ Finset.mem_insert_self u σlo.val) with rfl | hu
             · exact huv rfl
             · exact hu_lo hu
-          have hcmp_of : ∀ s : Finset ι, σlo.1 ⊆ s → s ⊆ σhi.1 →
-              ∀ σ ∈ ρ, (σ : Finset ι) ⊆ s ∨ s ⊆ σ.1 := fun s hlos hshi σ hσ ↦ by
+          have hcmp_of : ∀ s : Finset ι, σlo.val ⊆ s → s ⊆ σhi.val →
+              ∀ σ ∈ ρ, (σ : Finset ι) ⊆ s ∨ s ⊆ σ.val := fun s hlos hshi σ hσ ↦ by
             rcases lt_or_gt_of_ne (hm_not σ hσ) with hlt | hgt
             · exact Or.inl ((face_subset_of_chain_card_le hρB.2 hσ hσlo_ρ (by omega)).trans hlos)
             · exact Or.inr (hshi.trans (face_subset_of_chain_card_le hρB.2 hσhi_ρ hσ (by omega)))
-          exact htwo_of ⟨insert u σlo.1, huK⟩ ⟨insert v σlo.1, hvK⟩ huv_ins
+          exact htwo_of ⟨insert u σlo.val, huK⟩ ⟨insert v σlo.val, hvK⟩ huv_ins
             (by rw [Finset.card_insert_of_notMem hu_lo, hσlo_card]; omega)
             (by rw [Finset.card_insert_of_notMem hv_lo, hσlo_card]; omega)
-            (hcmp_of _ (Finset.subset_insert u σlo.1)
+            (hcmp_of _ (Finset.subset_insert u σlo.val)
               (Finset.insert_subset_iff.mpr ⟨hu_hi, hlohi⟩))
-            (hcmp_of _ (Finset.subset_insert v σlo.1)
+            (hcmp_of _ (Finset.subset_insert v σlo.val)
               (Finset.insert_subset_iff.mpr ⟨hv_hi, hlohi⟩))
     exact absurd (htwo.trans_eq hρ_encard) (by decide)
 
@@ -666,21 +669,21 @@ private theorem IsFullFlag.bubble [DecidableEq ι] {τ : Finset ι} {d : ℕ}
     (hτ : τ.card = d + 1) :
     ∀ (m : ℕ), 1 ≤ m → m ≤ d →
       ∀ (F : {F : Finset (Finset ι) // IsFullFlag τ d F}),
-        ∀ ⦃σ_hi : Finset ι⦄, σ_hi ∈ F.1 → σ_hi.card = m + 1 →
+        ∀ ⦃σ_hi : Finset ι⦄, σ_hi ∈ F.val → σ_hi.card = m + 1 →
         ∀ ⦃b : ι⦄, b ∈ σ_hi →
         ∃ F' : {F : Finset (Finset ι) // IsFullFlag τ d F},
           Relation.ReflTransGen
-            (fun a b : {F : Finset (Finset ι) // IsFullFlag τ d F} ↦ RidgeAdjacent d a.1 b.1)
+            (fun a b : {F : Finset (Finset ι) // IsFullFlag τ d F} ↦ RidgeAdjacent d a.val b.val)
             F F' ∧
-          (∀ ω, m < ω.card → (ω ∈ F'.1 ↔ ω ∈ F.1)) ∧
-          σ_hi.erase b ∈ F'.1 := by
+          (∀ ω, m < ω.card → (ω ∈ F'.val ↔ ω ∈ F.val)) ∧
+          σ_hi.erase b ∈ F'.val := by
   intro m
   induction m with
   | zero => intro hm; exact absurd hm (by decide)
   | succ m ih =>
     intro _ hmd F σ_hi hσhi hσhi_card b hb
-    obtain ⟨σ_m, ⟨hσm, hσm_card⟩, _⟩ := F.2.exists_unique_card hτ (by omega) (by omega)
-    have hσm_hi : σ_m ⊆ σ_hi := F.2.subset_of_card_le hσm hσhi (by omega)
+    obtain ⟨σ_m, ⟨hσm, hσm_card⟩, _⟩ := F.property.exists_unique_card hτ (by omega) (by omega)
+    have hσm_hi : σ_m ⊆ σ_hi := F.property.subset_of_card_le hσm hσhi (by omega)
     by_cases hbm : b ∈ σ_m
     · rcases eq_or_lt_of_le (Nat.succ_le_succ_iff.mp (by omega : 1 ≤ m + 1)) with hm0 | hmpos
       · have hm_eq : m = 0 := hm0.symm
@@ -688,20 +691,22 @@ private theorem IsFullFlag.bubble [DecidableEq ι] {τ : Finset ι} {d : ℕ}
         have hηcard : (σ_hi.erase b).card = 1 := by
           rw [Finset.card_erase_of_mem hb, hσhi_card]
         have hηne : σ_hi.erase b ≠ σ_m := fun h ↦ Finset.notMem_erase b σ_hi (h ▸ hbm)
-        obtain ⟨hF'full, hF'adj, hF'agree⟩ := F.2.swap hσm hσhi (Finset.empty_subset _) hσm_hi
+        obtain ⟨hF'full, hF'adj, hF'agree⟩ :=
+            F.property.swap hσm hσhi (Finset.empty_subset _) hσm_hi
           (Finset.empty_subset _) (Finset.erase_subset b σ_hi) (by simpa using hσm_card.symm)
           (by omega) (hηcard.trans hσm_card.symm) hηne (Or.inl rfl)
         exact ⟨⟨_, hF'full⟩, Relation.ReflTransGen.single hF'adj,
           fun ω hω ↦ hF'agree ω (by omega), Finset.mem_insert_self _ _⟩
       · obtain ⟨F₁, hFF₁, hagree₁, herase_m⟩ := ih hmpos (by omega) F hσm hσm_card hbm
-        have hσhi₁ : σ_hi ∈ F₁.1 := (hagree₁ σ_hi (by omega)).mpr hσhi
-        have hσm₁ : σ_m ∈ F₁.1 := (hagree₁ σ_m (by omega)).mpr hσm
+        have hσhi₁ : σ_hi ∈ F₁.val := (hagree₁ σ_hi (by omega)).mpr hσhi
+        have hσm₁ : σ_m ∈ F₁.val := (hagree₁ σ_m (by omega)).mpr hσm
         have hcard0 : (σ_m.erase b).card + 1 = σ_m.card := by
           rw [Finset.card_erase_of_mem hbm, hσm_card]; omega
         have hηcard : (σ_hi.erase b).card = σ_m.card := by
           rw [Finset.card_erase_of_mem hb, hσhi_card, hσm_card]; omega
         have hηne : σ_hi.erase b ≠ σ_m := fun h ↦ Finset.notMem_erase b σ_hi (h ▸ hbm)
-        obtain ⟨hF₂full, hF₂adj, hF₂agree⟩ := F₁.2.swap hσm₁ hσhi₁ (Finset.erase_subset b σ_m)
+        obtain ⟨hF₂full, hF₂adj, hF₂agree⟩ :=
+            F₁.property.swap hσm₁ hσhi₁ (Finset.erase_subset b σ_m)
           hσm_hi (Finset.erase_subset_erase b hσm_hi) (Finset.erase_subset b σ_hi) hcard0
           (by omega) hηcard hηne (Or.inr herase_m)
         refine ⟨⟨_, hF₂full⟩, hFF₁.tail hF₂adj, fun ω hω ↦ ?_, Finset.mem_insert_self _ _⟩
@@ -713,9 +718,9 @@ private theorem IsFullFlag.bubble [DecidableEq ι] {τ : Finset ι} {d : ℕ}
 
 private theorem IsFullFlag.connected {τ : Finset ι} {d : ℕ} (hτ : τ.card = d + 1) :
     ∀ (m : ℕ), m ≤ d → ∀ (F₁ F₂ : {F : Finset (Finset ι) // IsFullFlag τ d F}),
-      (∀ ω, m < ω.card → (ω ∈ F₁.1 ↔ ω ∈ F₂.1)) →
+      (∀ ω, m < ω.card → (ω ∈ F₁.val ↔ ω ∈ F₂.val)) →
       Relation.ReflTransGen
-        (fun a b : {F : Finset (Finset ι) // IsFullFlag τ d F} ↦ RidgeAdjacent d a.1 b.1)
+        (fun a b : {F : Finset (Finset ι) // IsFullFlag τ d F} ↦ RidgeAdjacent d a.val b.val)
         F₁ F₂ := by
   classical
   intro m
@@ -724,19 +729,19 @@ private theorem IsFullFlag.connected {τ : Finset ι} {d : ℕ} (hτ : τ.card =
     intro _ F₁ F₂ hagree
     have heq : F₁ = F₂ := Subtype.ext <| by
       ext ω
-      exact ⟨fun h1 ↦ (hagree ω (Finset.card_pos.mpr (F₁.2.2.2.1 ω h1).1)).mp h1,
-        fun h2 ↦ (hagree ω (Finset.card_pos.mpr (F₂.2.2.2.1 ω h2).1)).mpr h2⟩
+      exact ⟨fun h1 ↦ (hagree ω (Finset.card_pos.mpr (F₁.property.2.2.1 ω h1).1)).mp h1,
+        fun h2 ↦ (hagree ω (Finset.card_pos.mpr (F₂.property.2.2.1 ω h2).1)).mpr h2⟩
     exact heq ▸ Relation.ReflTransGen.refl
   | succ m ih =>
     intro hmd F₁ F₂ hagree
     -- Step 1: Match the `(m + 1)`-element member of `F₂` by bubbling its missing vertex down.
     obtain ⟨σ_hi, ⟨hσhi₂, hσhi_card⟩, _⟩ :=
-      F₂.2.exists_unique_card hτ (k := m + 2) (by omega) (by omega)
-    have hσhi₁ : σ_hi ∈ F₁.1 := (hagree σ_hi (by omega)).mpr hσhi₂
+      F₂.property.exists_unique_card hτ (k := m + 2) (by omega) (by omega)
+    have hσhi₁ : σ_hi ∈ F₁.val := (hagree σ_hi (by omega)).mpr hσhi₂
     obtain ⟨σ₂_m, ⟨hσ₂m, hσ₂m_card⟩, _⟩ :=
-      F₂.2.exists_unique_card hτ (k := m + 1) (by omega) (by omega)
+      F₂.property.exists_unique_card hτ (k := m + 1) (by omega) (by omega)
     have hsub : σ₂_m ⊂ σ_hi := Finset.ssubset_iff_subset_ne.mpr
-      ⟨F₂.2.subset_of_card_le hσ₂m hσhi₂ (by omega), fun h ↦ by
+      ⟨F₂.property.subset_of_card_le hσ₂m hσhi₂ (by omega), fun h ↦ by
         have := congrArg Finset.card h; omega⟩
     obtain ⟨b, hb_hi, hb_not⟩ := Finset.exists_of_ssubset hsub
     have hσ₂m_eq : σ₂_m = σ_hi.erase b := Finset.eq_of_subset_of_card_le
@@ -745,16 +750,18 @@ private theorem IsFullFlag.connected {τ : Finset ι} {d : ℕ} (hτ : τ.card =
     obtain ⟨F₁', hFF₁', hagree', hmem'⟩ :=
       IsFullFlag.bubble hτ (m + 1) (by omega) hmd F₁ hσhi₁ hσhi_card hb_hi
     -- Step 2: `F₁'` now agrees with `F₂` on all cardinalities `> m`; apply the IH.
-    have hmem'' : σ₂_m ∈ F₁'.1 := hσ₂m_eq ▸ hmem'
-    have hagree'' : ∀ ω, m < ω.card → (ω ∈ F₁'.1 ↔ ω ∈ F₂.1) := fun ω hω ↦ by
+    have hmem'' : σ₂_m ∈ F₁'.val := hσ₂m_eq ▸ hmem'
+    have hagree'' : ∀ ω, m < ω.card → (ω ∈ F₁'.val ↔ ω ∈ F₂.val) := fun ω hω ↦ by
       rcases eq_or_lt_of_le (Nat.succ_le_of_lt hω) with hωeq | hωgt
       · constructor
         · intro hωF₁'
-          obtain ⟨η, _, hηuniq⟩ := F₁'.2.exists_unique_card hτ (k := m + 1) (by omega) (by omega)
+          obtain ⟨η, _, hηuniq⟩ := F₁'.property.exists_unique_card hτ (k :=
+              m + 1) (by omega) (by omega)
           exact ((hηuniq ω ⟨hωF₁', hωeq.symm⟩).trans (hηuniq σ₂_m ⟨hmem'', hσ₂m_card⟩).symm) ▸
             hσ₂m
         · intro hωF₂
-          obtain ⟨η, _, hηuniq⟩ := F₂.2.exists_unique_card hτ (k := m + 1) (by omega) (by omega)
+          obtain ⟨η, _, hηuniq⟩ := F₂.property.exists_unique_card hτ (k :=
+              m + 1) (by omega) (by omega)
           exact ((hηuniq ω ⟨hωF₂, hωeq.symm⟩).trans (hηuniq σ₂_m ⟨hσ₂m, hσ₂m_card⟩).symm) ▸
             hmem''
       · exact (hagree' ω hωgt).trans (hagree ω hωgt)
@@ -763,21 +770,21 @@ private theorem IsFullFlag.connected {τ : Finset ι} {d : ℕ} (hτ : τ.card =
 private theorem IsFullFlag.connected_all {τ : Finset ι} {d : ℕ}
     (hτ : τ.card = d + 1) (F₁ F₂ : {F : Finset (Finset ι) // IsFullFlag τ d F}) :
     Relation.ReflTransGen
-      (fun a b : {F : Finset (Finset ι) // IsFullFlag τ d F} ↦ RidgeAdjacent d a.1 b.1)
+      (fun a b : {F : Finset (Finset ι) // IsFullFlag τ d F} ↦ RidgeAdjacent d a.val b.val)
       F₁ F₂ :=
   IsFullFlag.connected hτ d le_rfl F₁ F₂ fun ω hω ↦ by
-    obtain ⟨σ₁, ⟨hσ₁F, hσ₁c⟩, _⟩ := F₁.2.exists_unique_card hτ (k := d + 1) (by omega) le_rfl
-    obtain ⟨σ₂, ⟨hσ₂F, hσ₂c⟩, _⟩ := F₂.2.exists_unique_card hτ (k := d + 1) (by omega) le_rfl
+    obtain ⟨σ₁, ⟨hσ₁F, hσ₁c⟩, _⟩ := F₁.property.exists_unique_card hτ (k := d + 1) (by omega) le_rfl
+    obtain ⟨σ₂, ⟨hσ₂F, hσ₂c⟩, _⟩ := F₂.property.exists_unique_card hτ (k := d + 1) (by omega) le_rfl
     have hσ₁τ : σ₁ = τ :=
-      Finset.eq_of_subset_of_card_le (F₁.2.2.2.1 σ₁ hσ₁F).2 (by rw [hσ₁c, hτ])
+      Finset.eq_of_subset_of_card_le (F₁.property.2.2.1 σ₁ hσ₁F).2 (by rw [hσ₁c, hτ])
     have hσ₂τ : σ₂ = τ :=
-      Finset.eq_of_subset_of_card_le (F₂.2.2.2.1 σ₂ hσ₂F).2 (by rw [hσ₂c, hτ])
+      Finset.eq_of_subset_of_card_le (F₂.property.2.2.1 σ₂ hσ₂F).2 (by rw [hσ₂c, hτ])
     constructor <;> intro h
     · have hωτ : ω = τ :=
-        Finset.eq_of_subset_of_card_le (F₁.2.2.2.1 ω h).2 (by rw [hτ]; omega)
+        Finset.eq_of_subset_of_card_le (F₁.property.2.2.1 ω h).2 (by rw [hτ]; omega)
       exact (hωτ.trans hσ₂τ.symm) ▸ hσ₂F
     · have hωτ : ω = τ :=
-        Finset.eq_of_subset_of_card_le (F₂.2.2.2.1 ω h).2 (by rw [hτ]; omega)
+        Finset.eq_of_subset_of_card_le (F₂.property.2.2.1 ω h).2 (by rw [hτ]; omega)
       exact (hωτ.trans hσ₁τ.symm) ▸ hσ₁F
 
 private lemma isFullFlag_insert_top [DecidableEq ι] {τ ρ₀ : Finset ι} {d : ℕ}
@@ -826,25 +833,25 @@ private theorem lift_ridgeAdjacent_gallery
     (hτK : τ ∈ K) (hτcard : τ.card = d + 1)
     {F₁ F₂ : {F : Finset (Finset ι) // IsFullFlag τ d F}}
     (hrel : Relation.ReflTransGen
-      (fun a b : {F : Finset (Finset ι) // IsFullFlag τ d F} ↦ RidgeAdjacent d a.1 b.1)
+      (fun a b : {F : Finset (Finset ι) // IsFullFlag τ d F} ↦ RidgeAdjacent d a.val b.val)
       F₁ F₂) :
     let _ := Classical.decPred (· ∈ K)
     Relation.ReflTransGen
       (fun σ₁ σ₂ : {σ : Finset (TauCeti.SetLike.Face K) //
           σ ∈ (TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision
             K).toPreAbstractSimplicialComplex ∧ σ.card = d + 1} ↦
-        RidgeAdjacent d σ₁.1 σ₂.1)
-      ⟨F₁.1.subtype (· ∈ K), lift_isFullFlag hτK hτcard F₁.2⟩
-      ⟨F₂.1.subtype (· ∈ K), lift_isFullFlag hτK hτcard F₂.2⟩ := by
+        RidgeAdjacent d σ₁.val σ₂.val)
+      ⟨F₁.val.subtype (· ∈ K), lift_isFullFlag hτK hτcard F₁.property⟩
+      ⟨F₂.val.subtype (· ∈ K), lift_isFullFlag hτK hτcard F₂.property⟩ := by
   classical
   induction hrel using Relation.ReflTransGen.rec with
   | refl => exact Relation.ReflTransGen.refl
   | @tail A B _ hAB ih =>
     obtain ⟨hne, hinter⟩ := ridgeAdjacent_iff_card_inter.mp hAB
-    have hA_K : ∀ s ∈ A.1, s ∈ K := fun s hs ↦
-      (K.isRelLowerSet_faces hτK).2 (A.2.2.2.1 s hs).2 (A.2.2.2.1 s hs).1
-    have hB_K : ∀ s ∈ B.1, s ∈ K := fun s hs ↦
-      (K.isRelLowerSet_faces hτK).2 (B.2.2.2.1 s hs).2 (B.2.2.2.1 s hs).1
+    have hA_K : ∀ s ∈ A.val, s ∈ K := fun s hs ↦
+      (K.isRelLowerSet_faces hτK).2 (A.property.2.2.1 s hs).2 (A.property.2.2.1 s hs).1
+    have hB_K : ∀ s ∈ B.val, s ∈ K := fun s hs ↦
+      (K.isRelLowerSet_faces hτK).2 (B.property.2.2.1 s hs).2 (B.property.2.2.1 s hs).1
     refine ih.tail (ridgeAdjacent_iff_card_inter.mpr ⟨fun heq ↦ hne ?_, ?_⟩)
     · ext s
       constructor <;> intro hs
@@ -852,8 +859,9 @@ private theorem lift_ridgeAdjacent_gallery
           ((Finset.ext_iff.mp heq ⟨s, hA_K s hs⟩).mp (Finset.mem_subtype.mpr hs))
       · exact Finset.mem_subtype.mp
           ((Finset.ext_iff.mp heq ⟨s, hB_K s hs⟩).mpr (Finset.mem_subtype.mpr hs))
-    · have hinter_card : (A.1.subtype (· ∈ K) ∩ B.1.subtype (· ∈ K)).card = (A.1 ∩ B.1).card :=
-        Finset.card_bij (fun ω _ ↦ ω.1)
+    · have hinter_card : (A.val.subtype (· ∈ K) ∩ B.val.subtype (· ∈ K)).card =
+        (A.val ∩ B.val).card :=
+        Finset.card_bij (fun ω _ ↦ ω.val)
           (fun _ hω ↦ Finset.mem_inter.mpr
             ⟨Finset.mem_subtype.mp (Finset.mem_inter.mp hω).1,
               Finset.mem_subtype.mp (Finset.mem_inter.mp hω).2⟩)
@@ -882,75 +890,75 @@ theorem IsPseudomanifold.barycentricSubdivision
       · exact fun h ↦ heq (Subtype.ext h)
       · rw [Finset.card_eq_zero, ← Finset.disjoint_iff_inter_eq_empty, Finset.disjoint_left]
         intro x hx₁ hx₂
-        obtain ⟨u, hu⟩ := Finset.card_eq_one.mp S₁.2.2
-        obtain ⟨v, hv⟩ := Finset.card_eq_one.mp S₂.2.2
+        obtain ⟨u, hu⟩ := Finset.card_eq_one.mp S₁.property.2
+        obtain ⟨v, hv⟩ := Finset.card_eq_one.mp S₂.property.2
         have h1 : x = u := Finset.mem_singleton.mp (hu ▸ hx₁)
         have h2 : x = v := Finset.mem_singleton.mp (hv ▸ hx₂)
         exact heq (Subtype.ext (by rw [hu, hv, ← h1, ← h2]))
   · -- Step 1: Extract the top `d`-simplex `τᵢ` and full flag inside `τᵢ` for each `d`-simplex `Sᵢ`.
     have getTop : ∀ Sf : {σ : Finset (TauCeti.SetLike.Face K) // σ ∈ B ∧ σ.card = d + 1},
         ∃ τ : {σ : Finset ι // σ ∈ K ∧ σ.card = d + 1},
-          IsFullFlag τ.1 d (Sf.1.image Subtype.val) ∧
-          (Sf.1.image Subtype.val).subtype (· ∈ K) = Sf.1 := by
+          IsFullFlag τ.val d (Sf.val.image Subtype.val) ∧
+          (Sf.val.image Subtype.val).subtype (· ∈ K) = Sf.val := by
       intro Sf
-      have hSB := Sf.2.1
+      have hSB := Sf.property.1
       rw [_root_.AbstractSimplicialComplex.mem_toPreAbstractSimplicialComplex,
         TauCeti.PreAbstractSimplicialComplex.mem_barycentricSubdivision_iff] at hSB
-      obtain ⟨τf, _, hτf_max⟩ := hSB.2.exists_isGreatest Sf.1.finite_toSet hSB.1
-      let F := Sf.1.image Subtype.val
-      have hinj : Set.InjOn Subtype.val (Sf.1 : Set (TauCeti.SetLike.Face K)) :=
+      obtain ⟨τf, _, hτf_max⟩ := hSB.2.exists_isGreatest Sf.val.finite_toSet hSB.1
+      let F := Sf.val.image Subtype.val
+      have hinj : Set.InjOn Subtype.val (Sf.val : Set (TauCeti.SetLike.Face K)) :=
         Subtype.val_injective.injOn
-      have hFcard : F.card = d + 1 := (Finset.card_image_of_injOn hinj).trans Sf.2.2
+      have hFcard : F.card = d + 1 := (Finset.card_image_of_injOn hinj).trans Sf.property.2
       have hFchain : IsChain (· ⊆ ·) (↑F : Set (Finset ι)) := by
         intro a ha b hb _
         obtain ⟨a', ha', rfl⟩ := Finset.mem_image.mp ha
         obtain ⟨b', hb', rfl⟩ := Finset.mem_image.mp hb
         exact hSB.2.total ha' hb'
-      have hFsub_τ : ∀ s ∈ F, s.Nonempty ∧ s ⊆ τf.1 := fun s hs ↦ by
+      have hFsub_τ : ∀ s ∈ F, s.Nonempty ∧ s ⊆ τf.val := fun s hs ↦ by
         obtain ⟨ω, hω, rfl⟩ := Finset.mem_image.mp hs
-        exact ⟨(K.isRelLowerSet_faces ω.2).1, hτf_max hω⟩
-      have hmaps : F.image Finset.card ⊆ Finset.Icc 1 τf.1.card := fun k hk ↦ by
+        exact ⟨(K.isRelLowerSet_faces ω.property).1, hτf_max hω⟩
+      have hmaps : F.image Finset.card ⊆ Finset.Icc 1 τf.val.card := fun k hk ↦ by
         obtain ⟨s, hs, rfl⟩ := Finset.mem_image.mp hk
         exact Finset.mem_Icc.mpr ⟨Finset.card_pos.mpr (hFsub_τ s hs).1,
           Finset.card_le_card (hFsub_τ s hs).2⟩
-      have hτf_card : τf.1.card = d + 1 := by
-        have hle1 : d + 1 ≤ τf.1.card := by
+      have hτf_card : τf.val.card = d + 1 := by
+        have hle1 : d + 1 ≤ τf.val.card := by
           calc d + 1 = F.card := hFcard.symm
             _ = (F.image Finset.card).card :=
                 (Finset.card_image_of_injOn (injOn_card_of_isChain_subset hFchain)).symm
-            _ ≤ (Finset.Icc 1 τf.1.card).card := Finset.card_le_card hmaps
-            _ = τf.1.card := by simp
-        exact le_antisymm (hK.isWeakPseudomanifold.isPure.card_le τf.2) hle1
-      have hFfull : IsFullFlag τf.1 d F := ⟨hSB.1.image _, hFchain, hFsub_τ, hFcard⟩
-      have hsub_eq : F.subtype (· ∈ K) = Sf.1 := by
+            _ ≤ (Finset.Icc 1 τf.val.card).card := Finset.card_le_card hmaps
+            _ = τf.val.card := by simp
+        exact le_antisymm (hK.isWeakPseudomanifold.isPure.card_le τf.property) hle1
+      have hFfull : IsFullFlag τf.val d F := ⟨hSB.1.image _, hFchain, hFsub_τ, hFcard⟩
+      have hsub_eq : F.subtype (· ∈ K) = Sf.val := by
         ext ω
         simp only [F, Finset.mem_subtype, Finset.mem_image]
         exact ⟨fun ⟨ω', hω', heq⟩ ↦ Subtype.ext heq ▸ hω', fun hω ↦ ⟨ω, hω, rfl⟩⟩
-      exact ⟨⟨τf.1, τf.2, hτf_card⟩, hFfull, hsub_eq⟩
+      exact ⟨⟨τf.val, τf.property, hτf_card⟩, hFfull, hsub_eq⟩
     obtain ⟨τ₁, hF₁, heq₁⟩ := getTop S₁
     obtain ⟨τ₂, hF₂, heq₂⟩ := getTop S₂
     -- Step 2: Lift a ridge-adjacent gallery in `K` from `τ₁` to `τ₂` using flag connectivity.
     have hreach : ∀ {τ : {σ : Finset ι // σ ∈ K ∧ σ.card = d + 1}},
         Relation.ReflTransGen (fun a b : {σ : Finset ι // σ ∈ K ∧ σ.card = d + 1} ↦
-          RidgeAdjacent d a.1 b.1) τ₁ τ →
-        ∃ F : Finset (Finset ι), ∃ hF : IsFullFlag τ.1 d F,
+          RidgeAdjacent d a.val b.val) τ₁ τ →
+        ∃ F : Finset (Finset ι), ∃ hF : IsFullFlag τ.val d F,
           Relation.ReflTransGen
             (fun σ₁ σ₂ : {σ : Finset (TauCeti.SetLike.Face K) // σ ∈ B ∧ σ.card = d + 1} ↦
-              RidgeAdjacent d σ₁.1 σ₂.1)
-            S₁ ⟨F.subtype (· ∈ K), lift_isFullFlag τ.2.1 τ.2.2 hF⟩ := by
+              RidgeAdjacent d σ₁.val σ₂.val)
+            S₁ ⟨F.subtype (· ∈ K), lift_isFullFlag τ.property.1 τ.property.2 hF⟩ := by
       intro τ hgal
       induction hgal using Relation.ReflTransGen.rec with
       | refl =>
-        refine ⟨S₁.1.image Subtype.val, hF₁, ?_⟩
-        have hsub : (⟨(S₁.1.image Subtype.val).subtype (· ∈ K),
-            lift_isFullFlag τ₁.2.1 τ₁.2.2 hF₁⟩ :
+        refine ⟨S₁.val.image Subtype.val, hF₁, ?_⟩
+        have hsub : (⟨(S₁.val.image Subtype.val).subtype (· ∈ K),
+            lift_isFullFlag τ₁.property.1 τ₁.property.2 hF₁⟩ :
             {σ : Finset (TauCeti.SetLike.Face K) // σ ∈ B ∧ σ.card = d + 1}) = S₁ :=
           Subtype.ext heq₁
         simpa only [hsub] using Relation.ReflTransGen.refl
       | @tail τ_a τ_b _ hstep ih =>
         obtain ⟨Fa, hFa, hreach_a⟩ := ih
         obtain ⟨hne_ab, hinter_ab⟩ := ridgeAdjacent_iff_card_inter.mp hstep
-        let ρ₀ := τ_a.1 ∩ τ_b.1
+        let ρ₀ := τ_a.val ∩ τ_b.val
         have hρ₀_card : ρ₀.card = d := hinter_ab
         have hρ₀_ne : ρ₀.Nonempty := Finset.card_pos.mp (by omega)
         obtain ⟨Φ, _, hΦ_card, hΦ_chain, hΦ_mem⟩ :=
@@ -958,17 +966,17 @@ theorem IsPseudomanifold.barycentricSubdivision
             (Finset.singleton_nonempty ρ₀) (by simp) (fun s hs ↦ by
               rw [Finset.mem_singleton.mp hs]
               exact ⟨hρ₀_ne, Finset.Subset.rfl⟩) (by simp)
-        let Fa' := insert τ_a.1 Φ
-        let Fb' := insert τ_b.1 Φ
+        let Fa' := insert τ_a.val Φ
+        let Fb' := insert τ_b.val Φ
         have hΦ_card_d : Φ.card = d := by omega
-        obtain ⟨hτa_not_Φ, hFa'⟩ := isFullFlag_insert_top τ_a.2.2 hρ₀_card
+        obtain ⟨hτa_not_Φ, hFa'⟩ := isFullFlag_insert_top τ_a.property.2 hρ₀_card
           Finset.inter_subset_left hΦ_card_d hΦ_chain hΦ_mem
-        obtain ⟨_hτb_not_Φ, hFb'⟩ := isFullFlag_insert_top τ_b.2.2 hρ₀_card
+        obtain ⟨_hτb_not_Φ, hFb'⟩ := isFullFlag_insert_top τ_b.property.2 hρ₀_card
           Finset.inter_subset_right hΦ_card_d hΦ_chain hΦ_mem
         have hadj_ab : RidgeAdjacent d (Fa'.subtype (· ∈ K)) (Fb'.subtype (· ∈ K)) := by
           refine ridgeAdjacent_iff_card_inter.mpr ⟨?_, ?_⟩
           · intro heq
-            have hτa_mem : (⟨τ_a.1, τ_a.2.1⟩ : TauCeti.SetLike.Face K) ∈
+            have hτa_mem : (⟨τ_a.val, τ_a.property.1⟩ : TauCeti.SetLike.Face K) ∈
                 Fb'.subtype (· ∈ K) := by
               rw [← heq]
               exact Finset.mem_subtype.mpr (Finset.mem_insert_self _ _)
@@ -991,18 +999,18 @@ theorem IsPseudomanifold.barycentricSubdivision
                 exact ⟨Or.inr h, Or.inr h⟩
             rw [hinter_eq]
             have hΦK : ∀ s ∈ Φ, s ∈ K := fun s hs ↦
-              (K.isRelLowerSet_faces τ_a.2.1).2
+              (K.isRelLowerSet_faces τ_a.property.1).2
                 ((hΦ_mem s hs).2.trans Finset.inter_subset_left) (hΦ_mem s hs).1
             exact (card_subtype_eq Φ (· ∈ K) hΦK).trans hΦ_card_d
-        have hconn_a := lift_ridgeAdjacent_gallery τ_a.2.1 τ_a.2.2
-          (IsFullFlag.connected_all τ_a.2.2 ⟨Fa, hFa⟩ ⟨Fa', hFa'⟩)
+        have hconn_a := lift_ridgeAdjacent_gallery τ_a.property.1 τ_a.property.2
+          (IsFullFlag.connected_all τ_a.property.2 ⟨Fa, hFa⟩ ⟨Fa', hFa'⟩)
         exact ⟨Fb', hFb', (hreach_a.trans hconn_a).tail hadj_ab⟩
     -- Step 3: Connect the arrived full flag on `τ₂` to `S₂`.
     obtain ⟨F₂', hF₂', hreach₂⟩ := hreach (((isPseudomanifold_def K d).mp hK).2 τ₁ τ₂)
-    have hconn₂ := lift_ridgeAdjacent_gallery τ₂.2.1 τ₂.2.2
-      (IsFullFlag.connected_all τ₂.2.2 ⟨F₂', hF₂'⟩ ⟨S₂.1.image Subtype.val, hF₂⟩)
-    have heq₂' : (⟨(S₂.1.image Subtype.val).subtype (· ∈ K),
-        lift_isFullFlag τ₂.2.1 τ₂.2.2 hF₂⟩ :
+    have hconn₂ := lift_ridgeAdjacent_gallery τ₂.property.1 τ₂.property.2
+      (IsFullFlag.connected_all τ₂.property.2 ⟨F₂', hF₂'⟩ ⟨S₂.val.image Subtype.val, hF₂⟩)
+    have heq₂' : (⟨(S₂.val.image Subtype.val).subtype (· ∈ K),
+        lift_isFullFlag τ₂.property.1 τ₂.property.2 hF₂⟩ :
         {σ : Finset (TauCeti.SetLike.Face K) // σ ∈ B ∧ σ.card = d + 1}) = S₂ :=
       Subtype.ext heq₂
     exact heq₂' ▸ hreach₂.trans hconn₂

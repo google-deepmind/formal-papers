@@ -77,6 +77,11 @@ and symplectic poset-metric weight, distance, and minimum-distance APIs
   `PaperLib.QuantumInformation.exists_symplecticPosetWeight_eq_of_ne_bot`,
   `PaperLib.QuantumInformation.le_symplecticPosetMinDist_addSubgroup_iff`,
   `PaperLib.QuantumInformation.symplecticPosetMinDist_sdiff_eq_of_two_lt_natCard_quotient`.
+
+## References
+
+* Mahir Bilen Can, *MDS Stabilizer Poset Codes*, arXiv:2410.20993 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -362,53 +367,53 @@ theorem quditErrorGroup.mul_comm_iff
   obtain ⟨c₂, hc₂⟩ := quditErrorGroup.exists_rootOfUnity_smul hαβ h
   set u := quditErrorGroup.toSymplecticFun hαβ g
   set v := quditErrorGroup.toSymplecticFun hαβ h
-  have hmul : (g.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) *
-      (h.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) =
+  have hmul : (g.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) *
+      (h.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) =
       WeylHeisenberg.rootOfUnity (traceSymplecticForm p u v) •
-        ((h.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) *
-          (g.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)) := by
+        ((h.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) *
+          (g.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)) := by
     rw [hc₁, hc₂, smul_mul_smul_comm, smul_mul_smul_comm, mul_comm (WeylHeisenberg.rootOfUnity c₂),
       quditPauli_mul_comm hαβ, smul_smul, mul_comm _ (WeylHeisenberg.rootOfUnity _), ← smul_smul]
     congr 2
     rw [traceSymplecticForm_def, quditSymplecticTrace_comm p u.2 v.1,
       quditSymplecticTrace_comm p v.2 u.1]
-  have hunit : (h.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) *
-      (g.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) ≠ 0 := by
+  have hunit : (h.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) *
+      (g.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) ≠ 0 := by
     intro h0
-    have hgU : (g.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) *
-        (g.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)ᴴ = 1 :=
-      Matrix.mem_unitaryGroup_iff.mp g.1.2
-    have hhU : (h.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) *
-        (h.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)ᴴ = 1 :=
-      Matrix.mem_unitaryGroup_iff.mp h.1.2
-    have h1 : ((h.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) *
-        (g.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)) *
-        (g.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)ᴴ *
-        (h.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)ᴴ = 1 := by
-      rw [Matrix.mul_assoc (h.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)
-        (g.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)
-        (g.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)ᴴ, hgU, Matrix.mul_one, hhU]
+    have hgU : (g.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) *
+        (g.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)ᴴ = 1 :=
+      Matrix.mem_unitaryGroup_iff.mp g.val.property
+    have hhU : (h.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) *
+        (h.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)ᴴ = 1 :=
+      Matrix.mem_unitaryGroup_iff.mp h.val.property
+    have h1 : ((h.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) *
+        (g.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)) *
+        (g.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)ᴴ *
+        (h.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)ᴴ = 1 := by
+      rw [Matrix.mul_assoc (h.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)
+        (g.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)
+        (g.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)ᴴ, hgU, Matrix.mul_one, hhU]
     rw [h0, Matrix.zero_mul, Matrix.zero_mul] at h1
     exact (one_ne_zero : (1 : ℂ) ≠ 0)
       (by simpa using congr_fun₂ h1.symm (fun _ _ ↦ 0) (fun _ _ ↦ 0))
   constructor
   · intro hcomm
-    have hmat : (g.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) *
-        (h.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) =
-        (h.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) *
-          (g.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) :=
+    have hmat : (g.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) *
+        (h.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) =
+        (h.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) *
+          (g.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) :=
       congrArg (fun x : quditErrorGroup α β J ↦
-        (x.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)) hcomm
+        (x.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)) hcomm
     rw [hmul] at hmat
     have hroot : WeylHeisenberg.rootOfUnity (traceSymplecticForm p u v) = 1 :=
       smul_left_injective ℂ hunit (by simpa using hmat)
     exact (WeylHeisenberg.rootOfUnity_eq_one_iff _).mp hroot
   · intro h0
     apply Subtype.ext; apply Subtype.ext
-    change (g.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) *
-      (h.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) =
-      (h.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) *
-        (g.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)
+    change (g.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) *
+      (h.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) =
+      (h.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) *
+        (g.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)
     rw [hmul, h0, WeylHeisenberg.rootOfUnity_zero, one_smul]
 
 /-- An element of `quditErrorGroup α β J` lies in the center iff its symplectic projection is
@@ -431,7 +436,7 @@ scalar multiple of the identity matrix. -/
 theorem mem_center_quditErrorGroup_iff_exists
     (hαβ : FiniteField.IsTraceDualBasis p α β) {g : quditErrorGroup α β J} :
     g ∈ Subgroup.center (quditErrorGroup α β J) ↔
-      ∃ c : ZMod p, (g.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) =
+      ∃ c : ZMod p, (g.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) =
         WeylHeisenberg.rootOfUnity c • 1 := by
   rw [mem_center_quditErrorGroup_iff hαβ]
   constructor

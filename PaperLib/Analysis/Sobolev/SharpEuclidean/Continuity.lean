@@ -16,6 +16,11 @@ as `p → 2⁺`, and the explicit Gamma-function evaluation of `S_{N,2}^{-2}` fo
 * `Sobolev.continuousOn_sharpSobolevConst`: continuity of `p ↦ S_{N,p}` on `(1, N)` for `2 ≤ N`.
 * `Sobolev.tendsto_sharpSobolevConst_rpow_neg_nhdsGT_two`: right limit
   `S_{N,p}^{-p} → S_{N,2}^{-2}` as `p → 2⁺` for `3 ≤ N`.
+
+## References
+
+* Chao Ji, Kai Sheng, *Sharp Born--Infeld Sobolev inequality and extremal functions on the
+  lattice graph $\mathbb Z^N$*, arXiv:2609.18142 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -89,22 +94,22 @@ theorem continuousOn_sharpSobolevConst {N : ℕ} (hN : 2 ≤ N) :
       (fun p : ℝ ↦ ProbabilityTheory.beta ((N : ℝ) * (p - 1) / p) ((N : ℝ) / p)) s := by
     rw [continuousOn_iff_continuous_domRestrict]
     let q : s → Set.Ioi (0 : ℝ) × Set.Ioi (0 : ℝ) := fun p ↦
-      (⟨(N : ℝ) * (p.1 - 1) / p.1,
-        div_pos (mul_pos hNpos (sub_pos.mpr p.2.1)) (zero_lt_one.trans p.2.1)⟩,
-       ⟨(N : ℝ) / p.1, div_pos hNpos (zero_lt_one.trans p.2.1)⟩)
+      (⟨(N : ℝ) * (p.val - 1) / p.val,
+        div_pos (mul_pos hNpos (sub_pos.mpr p.property.1)) (zero_lt_one.trans p.property.1)⟩,
+       ⟨(N : ℝ) / p.val, div_pos hNpos (zero_lt_one.trans p.property.1)⟩)
     have hq1 : Continuous fun p : s ↦ (q p).1 := by
       refine Continuous.subtype_mk ?_ _
-      exact (continuous_const.mul (continuous_subtype_val.sub continuous_const)).div
-        continuous_subtype_val (fun p ↦ (zero_lt_one.trans p.2.1).ne')
+      exact (continuous_const.mul (continuous_subtypeVal.sub continuous_const)).div
+        continuous_subtypeVal (fun p ↦ (zero_lt_one.trans p.property.1).ne')
     have hq2 : Continuous fun p : s ↦ (q p).2 := by
       refine Continuous.subtype_mk ?_ _
-      exact continuous_const.div continuous_subtype_val
-        (fun p ↦ (zero_lt_one.trans p.2.1).ne')
+      exact continuous_const.div continuous_subtypeVal
+        (fun p ↦ (zero_lt_one.trans p.property.1).ne')
     have hq : Continuous q := hq1.prodMk hq2
     have hinv : Continuous fun p : s ↦ 1 / ProbabilityTheory.beta (q p).1 (q p).2 :=
       ProbabilityTheory.continuous_one_div_beta.comp hq
     have hinv_ne : ∀ p : s, 1 / ProbabilityTheory.beta (q p).1 (q p).2 ≠ 0 := fun p ↦
-      one_div_ne_zero (ProbabilityTheory.beta_pos (q p).1.2 (q p).2.2).ne'
+      one_div_ne_zero (ProbabilityTheory.beta_pos (q p).1.property (q p).2.property).ne'
     exact (hinv.inv₀ hinv_ne).congr fun p ↦ by simp [q]
   have h1 : ContinuousOn (fun p : ℝ ↦ (p - 1) / ((N : ℝ) - p)) s :=
     (continuousOn_id.sub continuousOn_const).div (continuousOn_const.sub continuousOn_id)

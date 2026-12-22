@@ -25,6 +25,11 @@ and the open upper half-plane $\mathbb{H} = \{z \in \mathbb{C} : \mathrm{Im}\, z
   `Complex.cayleyPushforwardToUHP`, `Complex.isCoronaTupleOn_cayleyPullbackToDisk_iff`,
   `Complex.hasCoronaBezoutSolutionOn_upperHalfPlaneSet_iff_ball`: Cayley transforms between
   $\mathbb{H}$ and $B(0, 1)$ and isometric transport of $H^\infty$ norms and corona data.
+
+## References
+
+* Michael Landrigan, Matthew Powell, *Fine dimensional properties of spectral measures*,
+  arXiv:2107.10883 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -154,11 +159,11 @@ lemma boundedHolomorphicAlg_def (Ω : Set ℂ) :
 /-- Supremum seminorm $\|f\|_{H^\infty(\Omega)} = \sup_{z \in \Omega} \|f(z)\|$ on $\Omega$
 (equal to $0$ when $\Omega = \emptyset$). -/
 noncomputable def BoundedHolomorphicAlg.supNorm (Ω : Set ℂ) (f : ℂ → ℂ) : ℝ :=
-  ⨆ z : Ω, ‖f z.1‖
+  ⨆ z : Ω, ‖f z.val‖
 
 /-- Explicit formula for `BoundedHolomorphicAlg.supNorm`. -/
 lemma BoundedHolomorphicAlg.supNorm_def (Ω : Set ℂ) (f : ℂ → ℂ) :
-    BoundedHolomorphicAlg.supNorm Ω f = ⨆ z : Ω, ‖f z.1‖ := rfl
+    BoundedHolomorphicAlg.supNorm Ω f = ⨆ z : Ω, ‖f z.val‖ := rfl
 
 /-- On the empty domain $\emptyset$, the $H^\infty$ supremum seminorm vanishes. -/
 @[simp]
@@ -172,12 +177,13 @@ theorem BoundedHolomorphicAlg.norm_apply_le_supNorm {Ω : Set ℂ} {f : ℂ → 
     (hf : IsBoundedHolomorphicOn Ω f) {z : ℂ} (hz : z ∈ Ω) :
     ‖f z‖ ≤ BoundedHolomorphicAlg.supNorm Ω f := by
   rcases hf.2 with ⟨M, _, hM⟩
-  exact le_ciSup (f := fun w : Ω ↦ ‖f w.1‖) ⟨M, by rintro _ ⟨w, rfl⟩; exact hM w.1 w.2⟩ ⟨z, hz⟩
+  exact le_ciSup (f :=
+    fun w : Ω ↦ ‖f w.val‖) ⟨M, by rintro _ ⟨w, rfl⟩; exact hM w.val w.property⟩ ⟨z, hz⟩
 
 /-- Nonnegativity of $\|f\|_{H^\infty(\Omega)}$ for every $f : \mathbb{C} \to \mathbb{C}$. -/
 theorem BoundedHolomorphicAlg.supNorm_nonneg (Ω : Set ℂ) (f : ℂ → ℂ) :
     0 ≤ BoundedHolomorphicAlg.supNorm Ω f :=
-  Real.iSup_nonneg fun z : Ω ↦ norm_nonneg (f z.1)
+  Real.iSup_nonneg fun z : Ω ↦ norm_nonneg (f z.val)
 
 /-- Least upper bound property $\|f\|_{H^\infty(\Omega)} \le M$ whenever $0 \le M$ and $\|f(z)\|
 \le M$ for all $z \in \Omega$. -/
@@ -187,7 +193,7 @@ theorem BoundedHolomorphicAlg.supNorm_le_of_forall_norm_le {Ω : Set ℂ} {f : �
   rcases Ω.eq_empty_or_nonempty with rfl | hne
   · simpa using hM0
   · have : Nonempty Ω := hne.to_subtype
-    exact ciSup_le fun z ↦ hM z.1 z.2
+    exact ciSup_le fun z ↦ hM z.val z.property
 
 /-- The $H^\infty$ supremum seminorm of the zero function vanishes on every subset
 $\Omega \subseteq \mathbb{C}$. -/

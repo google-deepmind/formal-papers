@@ -277,7 +277,7 @@ theorem finite_and_ncard_fixedPlaces_le {K E : Type*} [Field K] [IsAlgClosed K]
   by_cases hempty : {Q : Place K E | Φ Q = Q} = ∅
   · rw [hempty]
     exact ⟨Set.finite_empty, by simp⟩
-  obtain ⟨P₀, hP₀fix⟩ := Set.nonempty_iff_ne_empty.mpr hempty
+  obtain ⟨P₀, hP₀fix⟩ := Set.ne_empty_iff_nonempty.mp hempty
   change Φ P₀ = P₀ at hP₀fix
   have hP₀deg : P₀.degree = 1 := P₀.degree_eq_one_of_isAlgClosed_of_isFunctionField hE
   -- The $K$-fixing ring endomorphism $\tau(z) = \psi^{-1}(z^q)$.
@@ -359,7 +359,7 @@ theorem finite_and_ncard_fixedPlaces_le {K E : Type*} [Field K] [IsAlgClosed K]
     · rw [Q.ord_mul (pow_ne_zero q₀ hf0) hh0, Q.ord_pow]
       exact add_nonneg (mul_nonneg (Nat.cast_nonneg q₀) (hfreg Q hQ)) (hhreg Q hQ)
   let vec : ↥(S₁ ×ˢ S₂) → riemannRochSpace DM :=
-    fun x ↦ ⟨f x.1.1 ^ q₀ * h x.1.2, hmem_DM x.1 x.2⟩
+    fun x ↦ ⟨f x.val.1 ^ q₀ * h x.val.2, hmem_DM x.val x.property⟩
   let L : (↥(S₁ ×ˢ S₂) → K) →ₗ[K] riemannRochSpace DM :=
     { toFun := fun c ↦ ∑ x : ↥(S₁ ×ˢ S₂), c x • vec x
       map_add' := fun c₁ c₂ ↦ by simp [add_smul, Finset.sum_add_distrib]
@@ -386,7 +386,7 @@ theorem finite_and_ncard_fixedPlaces_le {K E : Type*} [Field K] [IsAlgClosed K]
     rw [map_sum, ← Finset.sum_attach (S₁ ×ˢ S₂)]
     refine Finset.sum_congr rfl fun x _ ↦ ?_
     rw [Submodule.coe_subtype, Submodule.coe_smul_of_tower, Algebra.smul_def]
-    simp only [c, x.2, ↓reduceDIte, vec]
+    simp only [c, x.property, ↓reduceDIte, vec]
   have hc_exists : ∃ x ∈ S₁ ×ˢ S₂, c x ≠ 0 := by
     by_contra! hall
     apply hc₀ne
@@ -595,16 +595,16 @@ theorem rationalPlaceCount_eq_of_ringEquiv {k₁ k₂ F₁ F₂ : Type*}
     rationalPlaceCard hF₁ = rationalPlaceCard hF₂ := by
   set e := Place.equivOfRingEquiv σ τ hστ
   have hbij : {P : Place k₁ F₁ | P.degree = 1} ≃ {Q : Place k₂ F₂ | Q.degree = 1} :=
-    { toFun := fun P ↦ ⟨e P.1, by
-        change (Place.equivOfRingEquiv σ τ hστ P.1).degree = 1
-        rw [Place.degree_equivOfRingEquiv, P.2]⟩
-      invFun := fun Q ↦ ⟨e.symm Q.1, by
-        have hdeg := Place.degree_equivOfRingEquiv σ τ hστ (e.symm Q.1)
-        change (e (e.symm Q.1)).degree = (e.symm Q.1).degree at hdeg
+    { toFun := fun P ↦ ⟨e P.val, by
+        change (Place.equivOfRingEquiv σ τ hστ P.val).degree = 1
+        rw [Place.degree_equivOfRingEquiv, P.property]⟩
+      invFun := fun Q ↦ ⟨e.symm Q.val, by
+        have hdeg := Place.degree_equivOfRingEquiv σ τ hστ (e.symm Q.val)
+        change (e (e.symm Q.val)).degree = (e.symm Q.val).degree at hdeg
         rw [e.apply_symm_apply] at hdeg
-        exact hdeg.symm.trans Q.2⟩
-      left_inv := fun P ↦ Subtype.ext (e.symm_apply_apply P.1)
-      right_inv := fun Q ↦ Subtype.ext (e.apply_symm_apply Q.1) }
+        exact hdeg.symm.trans Q.property⟩
+      left_inv := fun P ↦ Subtype.ext (e.symm_apply_apply P.val)
+      right_inv := fun Q ↦ Subtype.ext (e.apply_symm_apply Q.val) }
   rw [rationalPlaceCard_def, rationalPlaceCard_def,
     ← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq]
   exact Nat.card_congr hbij
@@ -703,12 +703,12 @@ theorem fixedPlaces_finite_and_ncard_eq_rationalPlaceCount {k K F F' : Type*}
   -- Construct the bijection $\{Q \mid \Phi Q = Q\} \simeq \{P \mid P.\mathrm{degree} = 1\}$.
   have hbij_fn : Function.Bijective
       (fun Q : {Q : Place K F' | Φ Q = Q} ↦
-        (⟨Q.1.restrict k F, hdeg_one Q.1 Q.2⟩ : {P : Place k F | P.degree = 1})) := by
+        (⟨Q.val.restrict k F, hdeg_one Q.val Q.property⟩ : {P : Place k F | P.degree = 1})) := by
     constructor
     · intro Q₁ Q₂ heq
-      have hres : Q₁.1.restrict k F = Q₂.1.restrict k F := congrArg Subtype.val heq
+      have hres : Q₁.val.restrict k F = Q₂.val.restrict k F := congrArg Subtype.val heq
       have huniq := Place.existsUnique_restrict_eq_of_degree_eq_one_of_constantCompositum_eq_top
-        hF hcomp (hdeg_one Q₁.1 Q₁.2)
+        hF hcomp (hdeg_one Q₁.val Q₁.property)
       exact Subtype.ext (huniq.unique rfl hres.symm)
     · rintro ⟨P, hP⟩
       obtain ⟨Q, hQP, hQuniq⟩ :=

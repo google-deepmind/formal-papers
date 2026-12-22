@@ -46,6 +46,11 @@ threshold graphs on canonical `SimpleGraph` carriers:
 - `SimpleGraph.not_hasAlternatingFourCycle_diamondGraph`,
   `SimpleGraph.hasAlternatingFourCycle_twoK2Graph`, `SimpleGraph.twoK2Graph_not_isThresholdGraph`,
   `SimpleGraph.creationGraphDiamondIso`
+
+## References
+
+* Rameez Raja, Samir Ahmad Wagay, *Realization of zero-divisor graphs of finite commutative
+  rings as threshold graphs*, arXiv:2203.14217 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -466,7 +471,7 @@ distinct vertices `i ≠ j` are adjacent if and only if `bs[max i.1 j.1] = true`
 vertex `k ≥ 1` with `bs[k] = false` attaches an isolated vertex, while `bs[k] = true` attaches a
 universal vertex among `{0, ..., k}`. -/
 @[expose] def creationGraph (bs : List Bool) : SimpleGraph (Fin bs.length) where
-  Adj i j := i ≠ j ∧ bs[max i.1 j.1]'(max_lt i.isLt j.isLt) = true
+  Adj i j := i ≠ j ∧ bs[max i.val j.val]'(max_lt i.isLt j.isLt) = true
   symm := ⟨fun _ _ h ↦ ⟨h.1.symm, by simpa only [max_comm] using h.2⟩⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
 
@@ -474,12 +479,12 @@ universal vertex among `{0, ..., k}`. -/
 instance instDecidableRelCreationGraphAdj (bs : List Bool) :
     DecidableRel (creationGraph bs).Adj :=
   fun i j ↦ inferInstanceAs
-    (Decidable (i ≠ j ∧ bs[max i.1 j.1]'(max_lt i.isLt j.isLt) = true))
+    (Decidable (i ≠ j ∧ bs[max i.val j.val]'(max_lt i.isLt j.isLt) = true))
 
 /-- Definitional expansion of `SimpleGraph.creationGraph`. -/
 lemma creationGraph_def (bs : List Bool) :
     creationGraph bs =
-      { Adj := fun i j ↦ i ≠ j ∧ bs[max i.1 j.1]'(max_lt i.isLt j.isLt) = true
+      { Adj := fun i j ↦ i ≠ j ∧ bs[max i.val j.val]'(max_lt i.isLt j.isLt) = true
         symm := ⟨fun _ _ h ↦ ⟨h.1.symm, by simpa only [max_comm] using h.2⟩⟩
         loopless := ⟨fun _ h ↦ h.1 rfl⟩ } := by rfl
 
@@ -487,33 +492,33 @@ lemma creationGraph_def (bs : List Bool) :
 @[simp, grind =]
 theorem creationGraph_adj {bs : List Bool} {i j : Fin bs.length} :
     (creationGraph bs).Adj i j ↔
-      i ≠ j ∧ bs[max i.1 j.1]'(max_lt i.isLt j.isLt) = true := by rfl
+      i ≠ j ∧ bs[max i.val j.val]'(max_lt i.isLt j.isLt) = true := by rfl
 
 /-- Every creation-sequence graph `creationGraph bs` is a threshold graph, realized by the
 weights `if bs[i] then (i : ℝ) else -(i : ℝ)` with threshold `0`. -/
 theorem creationGraph_isThresholdGraph (bs : List Bool) : (creationGraph bs).IsThresholdGraph := by
-  let w : Fin bs.length → ℝ := fun i ↦ if bs[i.1] then (i.1 : ℝ) else -(i.1 : ℝ)
+  let w : Fin bs.length → ℝ := fun i ↦ if bs[i.val] then (i.val : ℝ) else -(i.val : ℝ)
   refine ⟨w, 0, ?_⟩
   ext i j
   rw [creationGraph_adj, weightedThresholdGraph_adj]
   by_cases hij : i = j
   · subst hij; simp
-  · have hlt : i.1 < j.1 ∨ j.1 < i.1 := lt_or_gt_of_ne (Fin.val_ne_of_ne hij)
-    suffices h : (bs[max i.1 j.1]'(max_lt i.isLt j.isLt) = true) ↔ 0 < w i + w j by
+  · have hlt : i.val < j.val ∨ j.val < i.val := lt_or_gt_of_ne (Fin.val_ne_of_ne hij)
+    suffices h : (bs[max i.val j.val]'(max_lt i.isLt j.isLt) = true) ↔ 0 < w i + w j by
       exact ⟨fun ⟨_, hb⟩ ↦ ⟨hij, h.mp hb⟩, fun ⟨_, hw⟩ ↦ ⟨hij, h.mpr hw⟩⟩
-    have aux {a b : Fin bs.length} (hab : a.1 < b.1) :
-        bs[b.1] = true ↔ 0 < w a + w b := by
-      have hdiff : (a.1 : ℝ) + 1 ≤ (b.1 : ℝ) := by exact_mod_cast hab
-      have hwa_le : w a ≤ (a.1 : ℝ) := by
-        dsimp [w]; split_ifs <;> linarith [Nat.cast_nonneg (α := ℝ) a.1]
-      have hwa_ge : -(a.1 : ℝ) ≤ w a := by
-        dsimp [w]; split_ifs <;> linarith [Nat.cast_nonneg (α := ℝ) a.1]
-      cases hb : bs[b.1]
+    have aux {a b : Fin bs.length} (hab : a.val < b.val) :
+        bs[b.val] = true ↔ 0 < w a + w b := by
+      have hdiff : (a.val : ℝ) + 1 ≤ (b.val : ℝ) := by exact_mod_cast hab
+      have hwa_le : w a ≤ (a.val : ℝ) := by
+        dsimp [w]; split_ifs <;> linarith [Nat.cast_nonneg (α := ℝ) a.val]
+      have hwa_ge : -(a.val : ℝ) ≤ w a := by
+        dsimp [w]; split_ifs <;> linarith [Nat.cast_nonneg (α := ℝ) a.val]
+      cases hb : bs[b.val]
       · refine iff_of_false (by decide) ?_
-        have hwb : w b = -(b.1 : ℝ) := by simp [w, hb]
+        have hwb : w b = -(b.val : ℝ) := by simp [w, hb]
         linarith
       · refine iff_of_true rfl ?_
-        have hwb : w b = (b.1 : ℝ) := by simp [w, hb]
+        have hwb : w b = (b.val : ℝ) := by simp [w, hb]
         linarith
     rcases hlt with h1 | h2
     · simp only [max_eq_right (le_of_lt h1)]
@@ -553,19 +558,19 @@ private lemma exists_iso_creationGraph_of_card_eq :
       have hget_last : bs[bs'.length]'(hlen ▸ Nat.lt_succ_self _) = b := by simp [bs]
       let toFun (x : W) : Fin bs.length :=
         if hx : x = v then ⟨bs'.length, hlen ▸ Nat.lt_succ_self _⟩
-        else ⟨(e' ⟨x, hx⟩).1, hlen ▸ Nat.lt_succ_of_lt (e' ⟨x, hx⟩).isLt⟩
+        else ⟨(e' ⟨x, hx⟩).val, hlen ▸ Nat.lt_succ_of_lt (e' ⟨x, hx⟩).isLt⟩
       let invFun (j : Fin bs.length) : W :=
-        if hj : j.1 < bs'.length then (e'.symm ⟨j.1, hj⟩).1 else v
+        if hj : j.val < bs'.length then (e'.symm ⟨j.val, hj⟩).val else v
       have hvy_rel : ∀ {z : W} (hz : z ≠ v),
           (creationGraph bs).Adj (toFun v) (toFun z) ↔ H.Adj v z := fun {z} hz ↦ by
         rw [creationGraph_adj]
-        have hz_lt : (e' ⟨z, hz⟩).1 < bs'.length := (e' ⟨z, hz⟩).isLt
+        have hz_lt : (e' ⟨z, hz⟩).val < bs'.length := (e' ⟨z, hz⟩).isLt
         have hto_v : toFun v = ⟨bs'.length, hlen ▸ Nat.lt_succ_self _⟩ := dite_eq_left rfl
-        have hto_z : toFun z = ⟨(e' ⟨z, hz⟩).1, hlen ▸ Nat.lt_succ_of_lt hz_lt⟩ :=
+        have hto_z : toFun z = ⟨(e' ⟨z, hz⟩).val, hlen ▸ Nat.lt_succ_of_lt hz_lt⟩ :=
           dite_eq_right hz
         have hne_fin : toFun v ≠ toFun z := by
           intro h; have hv1 := congrArg Fin.val h; rw [hto_v, hto_z] at hv1; dsimp at hv1; omega
-        have hmax : max (toFun v).1 (toFun z).1 = bs'.length := by
+        have hmax : max (toFun v).val (toFun z).val = bs'.length := by
           rw [hto_v, hto_z]; exact max_eq_left (le_of_lt hz_lt)
         simp only [hmax, hget_last]
         rcases hv with hiso | huniv
@@ -579,15 +584,15 @@ private lemma exists_iso_creationGraph_of_card_eq :
           dsimp [toFun, invFun]
           by_cases hx : x = v
           · simp [hx]
-          · have hlt : (e' ⟨x, hx⟩).1 < bs'.length := (e' ⟨x, hx⟩).isLt
+          · have hlt : (e' ⟨x, hx⟩).val < bs'.length := (e' ⟨x, hx⟩).isLt
             simp [hx, hlt]
         right_inv := fun j ↦ by
           dsimp [toFun, invFun]
-          by_cases hj : j.1 < bs'.length
-          · have hne : (e'.symm ⟨j.1, hj⟩).1 ≠ v := (e'.symm ⟨j.1, hj⟩).2
+          by_cases hj : j.val < bs'.length
+          · have hne : (e'.symm ⟨j.val, hj⟩).val ≠ v := (e'.symm ⟨j.val, hj⟩).property
             simp only [hj, ↓reduceDIte, hne, Subtype.coe_eta, e'.apply_symm_apply]
-          · have hjlt : j.1 < bs'.length + 1 := j.isLt.trans_eq hlen
-            have hj_eq : j.1 = bs'.length := by omega
+          · have hjlt : j.val < bs'.length + 1 := j.isLt.trans_eq hlen
+            have hj_eq : j.val = bs'.length := by omega
             simp only [hj, ↓reduceDIte]; ext; simp [hj_eq]
         map_rel_iff' := fun {x y} ↦ by
           change (creationGraph bs).Adj (toFun x) (toFun y) ↔ H.Adj x y
@@ -596,11 +601,11 @@ private lemma exists_iso_creationGraph_of_card_eq :
           · rw [hx]; exact hvy_rel hy
           · rw [hy, adj_comm, H.adj_comm]; exact hvy_rel hx
           · rw [creationGraph_adj]
-            have hx_lt : (e' ⟨x, hx⟩).1 < bs'.length := (e' ⟨x, hx⟩).isLt
-            have hy_lt : (e' ⟨y, hy⟩).1 < bs'.length := (e' ⟨y, hy⟩).isLt
-            have hto_x : toFun x = ⟨(e' ⟨x, hx⟩).1, hlen ▸ Nat.lt_succ_of_lt hx_lt⟩ :=
+            have hx_lt : (e' ⟨x, hx⟩).val < bs'.length := (e' ⟨x, hx⟩).isLt
+            have hy_lt : (e' ⟨y, hy⟩).val < bs'.length := (e' ⟨y, hy⟩).isLt
+            have hto_x : toFun x = ⟨(e' ⟨x, hx⟩).val, hlen ▸ Nat.lt_succ_of_lt hx_lt⟩ :=
               dite_eq_right hx
-            have hto_y : toFun y = ⟨(e' ⟨y, hy⟩).1, hlen ▸ Nat.lt_succ_of_lt hy_lt⟩ :=
+            have hto_y : toFun y = ⟨(e' ⟨y, hy⟩).val, hlen ▸ Nat.lt_succ_of_lt hy_lt⟩ :=
               dite_eq_right hy
             have hne_iff : toFun x ≠ toFun y ↔ e' ⟨x, hx⟩ ≠ e' ⟨y, hy⟩ := by
               rw [hto_x, hto_y, ne_eq, ne_eq, Fin.ext_iff, Fin.ext_iff]
@@ -608,7 +613,8 @@ private lemma exists_iso_creationGraph_of_card_eq :
                 (creationGraph bs').Adj (e' ⟨x, hx⟩) (e' ⟨y, hy⟩) ↔ H.Adj x y := by
               rw [e'.map_adj_iff]; rfl
             rw [← hadj_bs', creationGraph_adj, hne_iff]
-            have hmax_eq : max (toFun x).1 (toFun y).1 = max (e' ⟨x, hx⟩).1 (e' ⟨y, hy⟩).1 := by
+            have hmax_eq : max (toFun x).val (toFun y).val =
+                max (e' ⟨x, hx⟩).val (e' ⟨y, hy⟩).val := by
               rw [hto_x, hto_y]
             simp only [hmax_eq, hget_lt (max_lt hx_lt hy_lt)] }⟩⟩
 

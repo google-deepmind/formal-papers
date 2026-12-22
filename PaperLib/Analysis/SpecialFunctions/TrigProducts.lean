@@ -27,6 +27,11 @@ and `Real.cos ((2 * r + 1) * t)` derived from root factorizations of Chebyshev p
   `r : ℕ`.
 * `PaperLib.Real.cos_two_mul_add_one_eq_prod`: product factorization of
   `Real.cos ((2 * r + 1) * t)` for all `r : ℕ`.
+
+## References
+
+* Dmitriy Dmitrishin, Daniel Gray, Alexander Stokolos, Iryna Tarasenko, *An extremal problem for
+  odd univalent polynomials*, arXiv:2208.02054 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

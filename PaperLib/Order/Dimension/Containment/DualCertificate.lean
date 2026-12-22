@@ -43,6 +43,8 @@ Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 * S. Felsner, P. C. Fishburn, and W. T. Trotter, *Finite three dimensional partial orders which are
   not sphere orders*, Discrete Mathematics **201** (1999), no. 1–3, 101–132,
   doi:10.1016/S0012-365X(98)00314-8.
+* Kira Adaricheva, Arav Agarwal, Na'ama Nevo, *Representation of convex geometries of convex
+  dimension 3 by spheres*, arXiv:2308.07384 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -503,7 +505,7 @@ instance instDecidableLEPts10 (p q : Pts10) : Decidable (p ≤ q) :=
 /-- Finiteness of `PaperLib.Order.Pts10`. -/
 instance instFintypePts10 : Fintype Pts10 :=
   Fintype.ofEquiv {p : Fin 3 × Fin 3 × Fin 2 // p ∈ pts10Set}
-    { toFun := fun p ↦ ⟨p.1.1, p.1.2.1, p.1.2.2, p.2⟩
+    { toFun := fun p ↦ ⟨p.val.1, p.val.2.1, p.val.2.2, p.property⟩
       invFun := fun p ↦ ⟨(p.fst, p.snd, p.layer), p.mem⟩
       left_inv := fun p ↦ by rcases p with ⟨⟨_, _, _⟩, _⟩; rfl
       right_inv := fun p ↦ by rcases p with ⟨_, _, _, _⟩; rfl }

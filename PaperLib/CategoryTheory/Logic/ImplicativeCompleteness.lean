@@ -37,6 +37,8 @@ isomorphic as a first-order hyperdoctrine over `Type u` to the implicative tripo
   Mathematical Structures in Computer Science 30(5), 458–510.
 - J. M. E. Hyland, P. T. Johnstone, and A. M. Pitts (1980), *Tripos theory*, Mathematical
   Proceedings of the Cambridge Philosophical Society 88(2), 205–231.
+* Samuele Maschio, *Implicative models of intuitionistic set theory*, arXiv:2301.11740 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -50,8 +52,8 @@ namespace SetTripos
 section UniversalEvaluation
 
 private def univEval (P : SetTripos.{w, u}) : P.fiber (Set P.genericCarrier) :=
-  P.fa (fun p : {p : Set P.genericCarrier × P.genericCarrier // p.2 ∈ p.1} ↦ p.1.1)
-    (P.subst (fun p ↦ p.1.2) P.genericPred)
+  P.fa (fun p : {p : Set P.genericCarrier × P.genericCarrier // p.2 ∈ p.1} ↦ p.val.1)
+    (P.subst (fun p ↦ p.val.2) P.genericPred)
 
 private lemma fa_id (P : SetTripos.{w, u}) {X : Type u} (φ : P.fiber X) :
     P.fa id φ = φ := by
@@ -85,20 +87,20 @@ private lemma fa_comp_surjective (P : SetTripos.{w, u}) {E₁ E₂ B : Type u}
 private lemma subst_univEval (P : SetTripos.{w, u}) {X : Type u}
     (Φ : X → Set P.genericCarrier) :
     P.subst Φ (univEval P) =
-      P.fa (fun p : {p : X × P.genericCarrier // p.2 ∈ Φ p.1} ↦ p.1.1)
-        (P.subst (fun p ↦ p.1.2) P.genericPred) := by
+      P.fa (fun p : {p : X × P.genericCarrier // p.2 ∈ Φ p.1} ↦ p.val.1)
+        (P.subst (fun p ↦ p.val.2) P.genericPred) := by
   dsimp only [univEval]
   rw [P.subst_fa_of_types
-    (fun p : {p : X × P.genericCarrier // p.2 ∈ Φ p.1} ↦ ⟨(Φ p.1.1, p.1.2), p.2⟩)
-    (fun p ↦ p.1.1)
-    (fun p : {p : Set P.genericCarrier × P.genericCarrier // p.2 ∈ p.1} ↦ p.1.1)
+    (fun p : {p : X × P.genericCarrier // p.2 ∈ Φ p.1} ↦ ⟨(Φ p.val.1, p.val.2), p.property⟩)
+    (fun p ↦ p.val.1)
+    (fun p : {p : Set P.genericCarrier × P.genericCarrier // p.2 ∈ p.1} ↦ p.val.1)
     Φ
     (fun _ ↦ rfl)
-    (fun hg hf ↦ Subtype.ext (Prod.ext hf (congrArg (fun p ↦ p.1.2) hg)))
+    (fun hg hf ↦ Subtype.ext (Prod.ext hf (congrArg (fun p ↦ p.val.2) hg)))
     (fun ⟨⟨S, q⟩, hq⟩ x hx ↦ ⟨⟨(x, q), hx ▸ hq⟩, Subtype.ext (Prod.ext hx.symm rfl), rfl⟩),
     ← P.subst_comp
-      (fun p : {p : X × P.genericCarrier // p.2 ∈ Φ p.1} ↦ ⟨(Φ p.1.1, p.1.2), p.2⟩)
-      (fun p : {p : Set P.genericCarrier × P.genericCarrier // p.2 ∈ p.1} ↦ p.1.2)]
+      (fun p : {p : X × P.genericCarrier // p.2 ∈ Φ p.1} ↦ ⟨(Φ p.val.1, p.val.2), p.property⟩)
+      (fun p : {p : Set P.genericCarrier × P.genericCarrier // p.2 ∈ p.1} ↦ p.val.2)]
 
 private lemma subst_univEval_antitone (P : SetTripos.{w, u}) {X : Type u}
     {Φ₁ Φ₂ : X → Set P.genericCarrier} (h : ∀ x, Φ₂ x ⊆ Φ₁ x) :
@@ -106,12 +108,13 @@ private lemma subst_univEval_antitone (P : SetTripos.{w, u}) {X : Type u}
   rw [subst_univEval P Φ₁, subst_univEval P Φ₂, P.le_fa_iff]
   let E₁ := {p : X × P.genericCarrier // p.2 ∈ Φ₁ p.1}
   let E₂ := {p : X × P.genericCarrier // p.2 ∈ Φ₂ p.1}
-  let ι : E₂ → E₁ := fun p ↦ ⟨p.1, h p.1.1 p.2⟩
-  have h1 : (fun p : E₂ ↦ p.1.1) = (fun p : E₁ ↦ p.1.1) ∘ ι := rfl
-  have h2 : (fun p : E₂ ↦ p.1.2) = (fun p : E₁ ↦ p.1.2) ∘ ι := rfl
-  rw [h1, h2, P.subst_comp ι (fun p : E₁ ↦ p.1.1), P.subst_comp ι (fun p : E₁ ↦ p.1.2)]
+  let ι : E₂ → E₁ := fun p ↦ ⟨p.val, h p.val.1 p.property⟩
+  have h1 : (fun p : E₂ ↦ p.val.1) = (fun p : E₁ ↦ p.val.1) ∘ ι := rfl
+  have h2 : (fun p : E₂ ↦ p.val.2) = (fun p : E₁ ↦ p.val.2) ∘ ι := rfl
+  rw [h1, h2, P.subst_comp ι (fun p : E₁ ↦ p.val.1), P.subst_comp ι (fun p : E₁ ↦ p.val.2)]
   exact (P.subst ι).monotone
-    ((P.le_fa_iff (fun p : E₁ ↦ p.1.1) _ (P.subst (fun p : E₁ ↦ p.1.2) P.genericPred)).mp le_rfl)
+    ((P.le_fa_iff (fun p : E₁ ↦ p.val.1) _ (P.subst
+        (fun p : E₁ ↦ p.val.2) P.genericPred)).mp le_rfl)
 
 private lemma subst_singleton_univEval (P : SetTripos.{w, u}) :
     P.subst (fun q : P.genericCarrier ↦ ({q} : Set P.genericCarrier)) (univEval P) =
@@ -120,10 +123,10 @@ private lemma subst_singleton_univEval (P : SetTripos.{w, u}) :
   let E₂ := {p : P.genericCarrier × P.genericCarrier // p.2 ∈ ({p.1} : Set P.genericCarrier)}
   let δ : P.genericCarrier → E₂ := fun q ↦ ⟨(q, q), Set.mem_singleton q⟩
   have hδ : Function.Surjective δ := fun p ↦
-    ⟨p.1.1, Subtype.ext (Prod.ext rfl (Set.mem_singleton_iff.mp p.2).symm)⟩
-  rw [← fa_comp_surjective P δ hδ (fun p : E₂ ↦ p.1.1)
-    (P.subst (fun p : E₂ ↦ p.1.2) P.genericPred),
-    ← P.subst_comp δ (fun p : E₂ ↦ p.1.2)]
+    ⟨p.val.1, Subtype.ext (Prod.ext rfl (Set.mem_singleton_iff.mp p.property).symm)⟩
+  rw [← fa_comp_surjective P δ hδ (fun p : E₂ ↦ p.val.1)
+    (P.subst (fun p : E₂ ↦ p.val.2) P.genericPred),
+    ← P.subst_comp δ (fun p : E₂ ↦ p.val.2)]
   change P.fa id (P.subst id P.genericPred) = P.genericPred
   rw [P.subst_id, fa_id]
 
@@ -136,18 +139,18 @@ private lemma subst_iUnion_univEval (P : SetTripos.{w, u}) {X I : Type u}
   let E₂ := {u : X × P.genericCarrier // u.2 ∈ ⋃ i : I, Ψ u.1 i}
   rw [subst_univEval P (fun x ↦ ⋃ i : I, Ψ x i),
     subst_univEval P (fun p : X × I ↦ Ψ p.1 p.2),
-    ← fa_comp P (fun t : E₁ ↦ t.1.1) (_root_.Prod.fst : X × I → X)]
-  let σ : E₁ → E₂ := fun t ↦ ⟨(t.1.1.1, t.1.2), Set.mem_iUnion.mpr ⟨t.1.1.2, t.2⟩⟩
+    ← fa_comp P (fun t : E₁ ↦ t.val.1) (_root_.Prod.fst : X × I → X)]
+  let σ : E₁ → E₂ := fun t ↦ ⟨(t.val.1.1, t.val.2), Set.mem_iUnion.mpr ⟨t.val.1.2, t.property⟩⟩
   have hσ : Function.Surjective σ := fun u ↦ by
-    obtain ⟨i, hi⟩ := Set.mem_iUnion.mp u.2
-    exact ⟨⟨((u.1.1, i), u.1.2), hi⟩, Subtype.ext rfl⟩
-  have hval : (fun t : E₁ ↦ t.1.2) = (fun u : E₂ ↦ u.1.2) ∘ σ := rfl
-  have hπ : (_root_.Prod.fst : X × I → X) ∘ (fun t : E₁ ↦ t.1.1) =
-      (fun u : E₂ ↦ u.1.1) ∘ σ := rfl
-  change P.fa (fun u : E₂ ↦ u.1.1) (P.subst (fun u : E₂ ↦ u.1.2) P.genericPred) =
-    P.fa ((_root_.Prod.fst : X × I → X) ∘ (fun t : E₁ ↦ t.1.1))
-      (P.subst (fun t : E₁ ↦ t.1.2) P.genericPred)
-  rw [hval, hπ, P.subst_comp σ (fun u : E₂ ↦ u.1.2), fa_comp_surjective P σ hσ]
+    obtain ⟨i, hi⟩ := Set.mem_iUnion.mp u.property
+    exact ⟨⟨((u.val.1, i), u.val.2), hi⟩, Subtype.ext rfl⟩
+  have hval : (fun t : E₁ ↦ t.val.2) = (fun u : E₂ ↦ u.val.2) ∘ σ := rfl
+  have hπ : (_root_.Prod.fst : X × I → X) ∘ (fun t : E₁ ↦ t.val.1) =
+      (fun u : E₂ ↦ u.val.1) ∘ σ := rfl
+  change P.fa (fun u : E₂ ↦ u.val.1) (P.subst (fun u : E₂ ↦ u.val.2) P.genericPred) =
+    P.fa ((_root_.Prod.fst : X × I → X) ∘ (fun t : E₁ ↦ t.val.1))
+      (P.subst (fun t : E₁ ↦ t.val.2) P.genericPred)
+  rw [hval, hπ, P.subst_comp σ (fun u : E₂ ↦ u.val.2), fa_comp_surjective P σ hσ]
 
 end UniversalEvaluation
 
@@ -184,8 +187,8 @@ private lemma subst_impStep_univEval (P : SetTripos.{w, u}) :
   rw [subst_univEval]
   let B := Set P.genericCarrier × P.genericCarrier
   let E := {t : B × P.genericCarrier // t.2 ∈ impStep P t.1.1 t.1.2}
-  let π₁ : E → B := fun t ↦ t.1.1
-  let π₂ : E → P.genericCarrier := fun t ↦ t.1.2
+  let π₁ : E → B := fun t ↦ t.val.1
+  let π₂ : E → P.genericCarrier := fun t ↦ t.val.2
   change P.fa π₁ (P.subst π₂ P.genericPred) = impPred P
   refine le_antisymm ?_ ?_
   · let s : B → E := fun p ↦ ⟨(p, impClassifier P p), ⟨p.1, Set.Subset.rfl, rfl⟩⟩
@@ -197,10 +200,10 @@ private lemma subst_impStep_univEval (P : SetTripos.{w, u}) :
     rwa [← P.subst_comp s π₁, hπ₁, P.subst_id, ← P.subst_comp s π₂, hπ₂,
       subst_impClassifier] at hsub
   · rw [P.le_fa_iff]
-    let α' : E → Set P.genericCarrier := fun t ↦ t.2.choose
-    have hsub : ∀ t : E, t.1.1.1 ⊆ α' t := fun t ↦ t.2.choose_spec.1
-    let g : E → B := fun t ↦ (α' t, t.1.1.2)
-    have hχ : π₂ = impClassifier P ∘ g := funext fun t ↦ t.2.choose_spec.2.symm
+    let α' : E → Set P.genericCarrier := fun t ↦ t.property.choose
+    have hsub : ∀ t : E, t.val.1.1 ⊆ α' t := fun t ↦ t.property.choose_spec.1
+    let g : E → B := fun t ↦ (α' t, t.val.1.2)
+    have hχ : π₂ = impClassifier P ∘ g := funext fun t ↦ t.property.choose_spec.2.symm
     rw [hχ, P.subst_comp g (impClassifier P), subst_impClassifier]
     dsimp only [impPred]
     rw [P.subst_himp, P.subst_himp,
@@ -218,14 +221,14 @@ private lemma subst_impSet_univEval (P : SetTripos.{w, u}) :
       P.subst _root_.Prod.fst (univEval P) ⇨ P.subst _root_.Prod.snd (univEval P) := by
   let B := Set P.genericCarrier × Set P.genericCarrier
   let EB := {t : B × P.genericCarrier // t.2 ∈ t.1.2}
-  let πB : EB → B := fun t ↦ t.1.1
-  let valB : EB → P.genericCarrier := fun t ↦ t.1.2
-  let E₁ := {w : EB × P.genericCarrier // w.2 ∈ impStep P w.1.1.1.1 w.1.1.2}
-  let π₁ : E₁ → EB := fun w ↦ w.1.1
-  let val₁ : E₁ → P.genericCarrier := fun w ↦ w.1.2
+  let πB : EB → B := fun t ↦ t.val.1
+  let valB : EB → P.genericCarrier := fun t ↦ t.val.2
+  let E₁ := {w : EB × P.genericCarrier // w.2 ∈ impStep P w.1.val.1.1 w.1.val.2}
+  let π₁ : E₁ → EB := fun w ↦ w.val.1
+  let val₁ : E₁ → P.genericCarrier := fun w ↦ w.val.2
   let E₂ := {u : B × P.genericCarrier // u.2 ∈ impSet P u.1.1 u.1.2}
-  let π₂ : E₂ → B := fun u ↦ u.1.1
-  let val₂ : E₂ → P.genericCarrier := fun u ↦ u.1.2
+  let π₂ : E₂ → B := fun u ↦ u.val.1
+  let val₂ : E₂ → P.genericCarrier := fun u ↦ u.val.2
   have hiff : ∀ θ : P.fiber B,
       θ ≤ P.subst _root_.Prod.fst (univEval P) ⇨ P.subst _root_.Prod.snd (univEval P) ↔
         θ ≤ P.fa (πB ∘ π₁) (P.subst val₁ P.genericPred) := by
@@ -233,21 +236,21 @@ private lemma subst_impSet_univEval (P : SetTripos.{w, u}) :
     rw [le_himp_iff, subst_univEval P (_root_.Prod.snd : B → Set P.genericCarrier)]
     change θ ⊓ P.subst _root_.Prod.fst (univEval P) ≤ P.fa πB (P.subst valB P.genericPred) ↔ _
     rw [P.le_fa_iff, P.subst_inf, ← P.subst_comp πB _root_.Prod.fst, ← le_himp_iff]
-    let g : EB → Set P.genericCarrier × P.genericCarrier := fun t ↦ (t.1.1.1, t.1.2)
+    let g : EB → Set P.genericCarrier × P.genericCarrier := fun t ↦ (t.val.1.1, t.val.2)
     have hg : P.subst (_root_.Prod.fst ∘ πB) (univEval P) ⇨ P.subst valB P.genericPred =
         P.subst g (impPred P) := by
       dsimp only [impPred]
       rw [P.subst_himp, ← P.subst_comp g _root_.Prod.fst, ← P.subst_comp g _root_.Prod.snd]
     rw [hg, ← subst_impStep_univEval,
       ← P.subst_comp g (fun p : Set P.genericCarrier × P.genericCarrier ↦ impStep P p.1 p.2),
-      subst_univEval P (fun t : EB ↦ impStep P t.1.1.1 t.1.2)]
+      subst_univEval P (fun t : EB ↦ impStep P t.val.1.1 t.val.2)]
     change P.subst πB θ ≤ P.fa π₁ (P.subst val₁ P.genericPred) ↔ _
     rw [← P.le_fa_iff, fa_comp P π₁ πB]
   let σ : E₁ → E₂ := fun w ↦
-    ⟨(w.1.1.1.1, w.1.2), Set.mem_iUnion₂.mpr ⟨w.1.1.1.2, w.1.1.2, w.2⟩⟩
+    ⟨(w.val.1.val.1, w.val.2), Set.mem_iUnion₂.mpr ⟨w.val.1.val.2, w.val.1.property, w.property⟩⟩
   have hσ : Function.Surjective σ := fun u ↦ by
-    obtain ⟨q, hq, hr⟩ := Set.mem_iUnion₂.mp u.2
-    exact ⟨⟨(⟨(u.1.1, q), hq⟩, u.1.2), hr⟩, Subtype.ext rfl⟩
+    obtain ⟨q, hq, hr⟩ := Set.mem_iUnion₂.mp u.property
+    exact ⟨⟨(⟨(u.val.1, q), hq⟩, u.val.2), hr⟩, Subtype.ext rfl⟩
   have hbridge : P.fa (πB ∘ π₁) (P.subst val₁ P.genericPred) =
       P.subst (fun p : B ↦ impSet P p.1 p.2) (univEval P) := by
     rw [subst_univEval P (fun p : B ↦ impSet P p.1 p.2)]

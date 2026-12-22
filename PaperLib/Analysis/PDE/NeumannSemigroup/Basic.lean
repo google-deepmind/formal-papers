@@ -19,6 +19,7 @@ import TauCeti.Analysis.Sobolev.W1p.ChainRule
 import TauCeti.Analysis.Sobolev.W1p.Zero
 import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
 import TauCeti.MeasureTheory.Function.Lp.Restriction
+import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 
 /-!
 # The Neumann Laplacian Contraction Semigroup on $L^p(\Omega)$
@@ -35,6 +36,11 @@ duality.
   `TauCeti.PDE.neumannLaplacianL2`, `TauCeti.PDE.neumannSemigroupL2`,
   `TauCeti.PDE.eLpNorm_apply_le_of_pos_symm_subMarkov`, `TauCeti.PDE.neumannSemigroupLp`,
   `TauCeti.PDE.dualEquiv_comp_neumannSemigroupLp`
+
+## References
+
+* Thomas Dick, Stephan Schmidt, Nicolas R. Gauger, *Combining Sobolev Smoothing with
+  Parameterized Shape Optimization*, arXiv:2109.15279 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -54,11 +60,11 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 `W^{1,2}(Ω)`. -/
 def neumannForm (Ω : Opens E) (lam : ℝ) : W1p volume Ω 2 →L[ℝ] W1p volume Ω 2 →L[ℝ] ℝ :=
   (innerSL ℝ (E := Lp E 2 (volume.restrict (Ω : Set E)))).bilinearComp
-      (W1p.gradientL (mu := volume) (Omega := Ω) (p := 2))
-      (W1p.gradientL (mu := volume) (Omega := Ω) (p := 2)) +
+      (W1p.gradient (mu := volume) (Omega := Ω) (p := 2))
+      (W1p.gradient (mu := volume) (Omega := Ω) (p := 2)) +
     lam • (innerSL ℝ (E := Lp ℝ 2 (volume.restrict (Ω : Set E)))).bilinearComp
-      (W1p.valueL (mu := volume) (Omega := Ω) (p := 2))
-      (W1p.valueL (mu := volume) (Omega := Ω) (p := 2))
+      (W1p.value (mu := volume) (Omega := Ω) (p := 2))
+      (W1p.value (mu := volume) (Omega := Ω) (p := 2))
 
 /-- Evaluation of `neumannForm` in terms of `L²` inner products of weak gradients and values. -/
 @[simp] theorem neumannForm_apply (Ω : Opens E) (lam : ℝ) (u v : W1p volume Ω 2) :
@@ -94,7 +100,7 @@ theorem isCoercive_neumannForm (Ω : Opens E) {lam : ℝ} (hlam : 0 < lam) :
 private def neumannForcingL (Ω : Opens E) :
     Lp ℝ 2 (volume.restrict (Ω : Set E)) →L[ℝ] StrongDual ℝ (W1p volume Ω 2) :=
   (ContinuousLinearMap.compL ℝ (W1p volume Ω 2) (Lp ℝ 2 (volume.restrict (Ω : Set E))) ℝ).flip
-    (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)) |>.comp (innerSL ℝ)
+    (W1p.value (mu := volume) (Omega := Ω) (p := 2)) |>.comp (innerSL ℝ)
 
 /-- The weak Neumann resolvent into `W^{1,2}(Ω)`: for `λ > 0` and `f ∈ L²(Ω)`, the unique
 `u ∈ W^{1,2}(Ω)` satisfying `a_λ(u, v) = ⟪f, v⟫` for all `v ∈ W^{1,2}(Ω)`. -/
@@ -119,7 +125,7 @@ theorem eq_neumannResolventW1p (Ω : Opens E) {lam : ℝ} (hlam : 0 < lam)
 /-- The `L²`-valued weak Neumann resolvent `R₂(λ) : L²(Ω) →L[ℝ] L²(Ω)` for `λ > 0`. -/
 def neumannResolventL2 (Ω : Opens E) {lam : ℝ} (hlam : 0 < lam) :
     Lp ℝ 2 (volume.restrict (Ω : Set E)) →L[ℝ] Lp ℝ 2 (volume.restrict (Ω : Set E)) :=
-  (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)).comp (neumannResolventW1p Ω hlam)
+  (W1p.value (mu := volume) (Omega := Ω) (p := 2)).comp (neumannResolventW1p Ω hlam)
 
 /-- Evaluation of `neumannResolventL2` as the value component of `neumannResolventW1p`. -/
 @[simp] theorem neumannResolventL2_apply (Ω : Opens E) {lam : ℝ} (hlam : 0 < lam)
@@ -166,7 +172,7 @@ theorem neumannResolventL2_injective (Ω : Opens E) {lam : ℝ} (hlam : 0 < lam)
     Function.Injective (neumannResolventL2 Ω hlam) := by
   rw [injective_iff_map_eq_zero]; intro f hf
   have hu0 : neumannResolventW1p Ω hlam f = 0 := W1p.ext_value (by
-    rw [← W1p.valueL_apply, ← W1p.valueL_apply, map_zero, W1p.valueL_apply]
+    rw [map_zero]
     simpa [neumannResolventL2_apply] using hf)
   refine eq_zero_of_inner_w1p0_eq_zero fun w ↦ ?_
   have h := neumannForm_neumannResolventW1p Ω hlam f (w : W1p volume Ω 2)
@@ -249,18 +255,20 @@ def neumannLaplacianL2 (Ω : Opens E) :
     Lp ℝ 2 (volume.restrict (Ω : Set E)) →ₗ.[ℝ] Lp ℝ 2 (volume.restrict (Ω : Set E)) where
   domain := LinearMap.range (neumannResolventL2 Ω one_pos).toLinearMap
   toFun :=
-    { toFun := fun u ↦ (u : Lp ℝ 2 (volume.restrict (Ω : Set E))) - Classical.choose u.2
+    { toFun := fun u ↦ (u : Lp ℝ 2 (volume.restrict (Ω : Set E))) - Classical.choose u.property
       map_add' := fun u v ↦ by
-        have hch : Classical.choose (u + v).2 = Classical.choose u.2 + Classical.choose v.2 :=
+        have hch : Classical.choose (u + v).property =
+          Classical.choose u.property + Classical.choose v.property :=
           neumannResolventL2_injective Ω one_pos <| by
-            rw [map_add]; exact (Classical.choose_spec (u + v).2).trans
-              (congrArg₂ (· + ·) (Classical.choose_spec u.2).symm (Classical.choose_spec v.2).symm)
+            rw [map_add]; exact (Classical.choose_spec (u + v).property).trans
+              (congrArg₂ (· +
+                ·) (Classical.choose_spec u.property).symm (Classical.choose_spec v.property).symm)
         rw [hch, Submodule.coe_add]; abel
       map_smul' := fun c u ↦ by
-        have hch : Classical.choose (c • u).2 = c • Classical.choose u.2 :=
+        have hch : Classical.choose (c • u).property = c • Classical.choose u.property :=
           neumannResolventL2_injective Ω one_pos <| by
-            rw [map_smul]; exact (Classical.choose_spec (c • u).2).trans
-              (congrArg (c • ·) (Classical.choose_spec u.2).symm)
+            rw [map_smul]; exact (Classical.choose_spec (c • u).property).trans
+              (congrArg (c • ·) (Classical.choose_spec u.property).symm)
         rw [hch, Submodule.coe_smul, RingHom.id_apply, smul_sub] }
 
 /-- The range of `neumannResolventL2 Ω one_pos` lies in `(neumannLaplacianL2 Ω).domain`. -/
@@ -365,7 +373,8 @@ theorem neumannLaplacianL2_resolvent_eq (Ω : Opens E) {lam : ℝ} (hlam : 0 < l
     have h1 := hact (w : W1p volume Ω 2)
     have h2 := neumannForm_neumannResolventW1p Ω hlam f (w : W1p volume Ω 2)
     rw [neumannForm_apply] at h2; linarith
-  have hinv := LinearPMap.resolvent_smul_sub_apply (hm.mem_resolventSet hlam) ⟨W1p.value u, hu_mem⟩
+  have hinv := LinearPMap.resolvent_smul_sub_apply
+    (hm.mem_continuousResolventSet hlam) ⟨W1p.value u, hu_mem⟩
   rw [hu_act, sub_sub_cancel] at hinv; simpa [neumannResolventL2_apply] using hinv
 
 /-- **The Neumann Laplacian contraction semigroup on `L²(Ω)`**. -/
@@ -504,7 +513,7 @@ theorem eLpNorm_apply_le_of_pos_symm_subMarkov {α : Type*} [MeasurableSpace α]
     (hpos : ∀ f : Lp ℝ 2 μ, 0 ≤ f → 0 ≤ T f)
     (hsymm : ∀ f g : Lp ℝ 2 μ, ⟪T f, g⟫_ℝ = ⟪f, T g⟫_ℝ)
     (hsub : ∀ (c : ℝ), 0 ≤ c → ∀ f : Lp ℝ 2 μ, (∀ᵐ x ∂μ, f x ≤ c) → ∀ᵐ x ∂μ, T f x ≤ c)
-    {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hp : p ≠ ∞) (f : Lp ℝ 2 μ) (hf : MemLp f p μ) :
+    {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hp : p ≠ ∞) (f : Lp ℝ 2 μ) (_hf : MemLp f p μ) :
     eLpNorm (T f) p μ ≤ eLpNorm f p μ := by
   have hmono : ∀ a b : Lp ℝ 2 μ, a ≤ b → T a ≤ T b := fun a b hab ↦ by
     have := hpos (b - a) (sub_nonneg.mpr hab); rwa [map_sub, sub_nonneg] at this
@@ -522,8 +531,8 @@ theorem eLpNorm_apply_le_of_pos_symm_subMarkov {α : Type*} [MeasurableSpace α]
     simpa [RCLike.inner_apply] using (mul_le_mul_of_nonneg_right h1x hhx).trans_eq (one_mul _)
   suffices ∀ g : SimpleFunc α ℝ, ∀ hg2 : MemLp g 2 μ,
       eLpNorm (T (hg2.toLp g)) p μ ≤ 1 * eLpNorm g p μ by
-    simpa only [one_mul] using ContinuousLinearMap.eLpNorm_apply_le_of_forall_simpleFunc
-      ENNReal.ofNat_ne_top T hp1 hp (C := 1) this f hf
+    simpa only [one_mul] using T.continuous.eLpNorm_apply_le_of_forall_simpleFunc
+      ENNReal.ofNat_ne_top (C := 1) this f
   intro g hg2; rw [one_mul]; set G : Lp ℝ 2 μ := hg2.toLp g
   have habs_m : MemLp (fun x ↦ |G x|) 2 μ := (Lp.memLp G).abs; set absG := habs_m.toLp _
   have habsG_ae : (absG : α → ℝ) =ᵐ[μ] fun x ↦ |g x| :=
@@ -651,8 +660,8 @@ theorem eLpNorm_neumannSemigroupL2_le (Ω : Opens E) (hΩ : volume (Ω : Set E) 
 private def neumannSemigroupLpOp (Ω : Opens E) (hΩ : volume (Ω : Set E) ≠ ∞) (p : ℝ≥0∞)
     [Fact (1 ≤ p)] (hp : p ≠ ∞) (t : ℝ≥0) :
     Lp ℝ p (volume.restrict (Ω : Set E)) →L[ℝ] Lp ℝ p (volume.restrict (Ω : Set E)) :=
-  ContinuousLinearMap.strongTypeExtension (neumannSemigroupL2 Ω t) 1
-    (eLpNorm_neumannSemigroupL2_le Ω hΩ Fact.out hp t) hp
+  LinearMap.strongTypeExtension (neumannSemigroupL2 Ω t).toLinearMap 1
+    (eLpNorm_neumannSemigroupL2_le Ω hΩ Fact.out hp t)
 
 private theorem neumannSemigroupLpOp_apply_ae_of_memLp_two (Ω : Opens E)
     (hΩ : volume (Ω : Set E) ≠ ∞) (p : ℝ≥0∞) [Fact (1 ≤ p)] (hp : p ≠ ∞) (t : ℝ≥0)
@@ -661,16 +670,17 @@ private theorem neumannSemigroupLpOp_apply_ae_of_memLp_two (Ω : Opens E)
       neumannSemigroupL2 Ω t (hf2.toLp f) := by
   have hf2p : MemLp (hf2.toLp f) p (volume.restrict (Ω : Set E)) :=
     (Lp.memLp f).ae_eq hf2.coeFn_toLp.symm
-  have hst := ContinuousLinearMap.strongTypeExtension_apply_of_memLp (neumannSemigroupL2 Ω t) 1
+  have hst := LinearMap.strongTypeExtension_apply_of_memLp (neumannSemigroupL2 Ω t).toLinearMap 1
     (eLpNorm_neumannSemigroupL2_le Ω hΩ Fact.out hp t) hp (hf2.toLp f) hf2p
   rwa [show hf2p.toLp (hf2.toLp f) = f from Lp.ext (hf2p.coeFn_toLp.trans hf2.coeFn_toLp)] at hst
 
 private theorem neumannSemigroupLpOp_zero (Ω : Opens E) (hΩ : volume (Ω : Set E) ≠ ∞)
     (p : ℝ≥0∞) [Fact (1 ≤ p)] (hp : p ≠ ∞) :
     neumannSemigroupLpOp Ω hΩ p hp 0 = ContinuousLinearMap.id ℝ _ := by
-  symm; refine ContinuousLinearMap.strongTypeExtension_unique_of_ae _ _ _ _ _ fun f hf ↦ ?_
+  symm; refine LinearMap.strongTypeExtension_unique_of_ae _ _ _ hp _ fun f hf ↦ ?_
   rw [ContinuousLinearMap.id_apply, ← ContractionSemigroup.toStronglyContinuousSemigroup_apply,
-    (neumannSemigroupL2 Ω).toStronglyContinuousSemigroup.map_zero, ContinuousLinearMap.id_apply]
+    (neumannSemigroupL2 Ω).toStronglyContinuousSemigroup.map_zero,
+    ContinuousLinearMap.coe_coe, ContinuousLinearMap.id_apply]
   exact hf.coeFn_toLp
 
 private theorem tendsto_neumannSemigroupLpOp_zero_of_memLp_top (Ω : Opens E)
@@ -761,20 +771,24 @@ def neumannSemigroupLp (Ω : Opens E) (hΩ : volume (Ω : Set E) ≠ ∞) (p : �
   toFun := neumannSemigroupLpOp Ω hΩ p hp
   map_zero' := neumannSemigroupLpOp_zero Ω hΩ p hp
   map_add' s t := by
-    symm; refine ContinuousLinearMap.strongTypeExtension_unique_of_ae _ _ _ _ _ fun f hf ↦ ?_
-    have hTf := ContinuousLinearMap.memLp_apply_of_eLpNorm_le (neumannSemigroupL2 Ω t) 1
-      (eLpNorm_neumannSemigroupL2_le Ω hΩ Fact.out hp t) f hf
-    have h1 := ContinuousLinearMap.strongTypeExtension_apply_of_memLp (neumannSemigroupL2 Ω t) 1
+    symm; refine LinearMap.strongTypeExtension_unique_of_ae _ _ _ hp _ fun f hf ↦ ?_
+    have hTf : MemLp (neumannSemigroupL2 Ω t f) p (volume.restrict (Ω : Set E)) :=
+      (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le Fact.out).ne').mpr <|
+        (eLpNorm_neumannSemigroupL2_le Ω hΩ Fact.out hp t f hf).trans_lt
+          (ENNReal.mul_lt_top ENNReal.one_lt_top hf.eLpNorm_lt_top)
+    have h1 := LinearMap.strongTypeExtension_apply_of_memLp (neumannSemigroupL2 Ω t).toLinearMap 1
       (eLpNorm_neumannSemigroupL2_le Ω hΩ Fact.out hp t) hp f hf
     rw [ContinuousLinearMap.comp_apply,
       show neumannSemigroupLpOp Ω hΩ p hp t (hf.toLp f) = hTf.toLp (neumannSemigroupL2 Ω t f) from
         Lp.ext (h1.trans hTf.coeFn_toLp.symm),
+      ContinuousLinearMap.coe_coe,
       show neumannSemigroupL2 Ω (s + t) f = neumannSemigroupL2 Ω s (neumannSemigroupL2 Ω t f) from
         by rw [← ContractionSemigroup.toStronglyContinuousSemigroup_apply,
           (neumannSemigroupL2 Ω).toStronglyContinuousSemigroup.map_add,
           ContinuousLinearMap.comp_apply]; rfl]
-    exact ContinuousLinearMap.strongTypeExtension_apply_of_memLp
-      (neumannSemigroupL2 Ω s) 1 (eLpNorm_neumannSemigroupL2_le Ω hΩ Fact.out hp s) hp _ hTf
+    exact LinearMap.strongTypeExtension_apply_of_memLp
+      (neumannSemigroupL2 Ω s).toLinearMap 1 (eLpNorm_neumannSemigroupL2_le Ω hΩ Fact.out hp s) hp
+      _ hTf
   continuousAt_zero' x := by
     rw [ContinuousAt, neumannSemigroupLpOp_zero, ContinuousLinearMap.id_apply, Metric.tendsto_nhds]
     intro ε hε
@@ -790,8 +804,8 @@ def neumannSemigroupLp (Ω : Opens E) (hΩ : volume (Ω : Set E) ≠ ∞) (p : �
     rw [dist_eq_norm] at hgx ht ⊢
     have hT_le : ‖neumannSemigroupLpOp Ω hΩ p hp t (x - g)‖ ≤ ‖x - g‖ := by
       have hnorm : ‖neumannSemigroupLpOp Ω hΩ p hp t‖ ≤ 1 := by
-        simpa [neumannSemigroupLpOp] using ContinuousLinearMap.norm_strongTypeExtension_le
-          (neumannSemigroupL2 Ω t) 1 (eLpNorm_neumannSemigroupL2_le Ω hΩ Fact.out hp t) hp
+        simpa [neumannSemigroupLpOp] using LinearMap.norm_strongTypeExtension_le
+          (neumannSemigroupL2 Ω t).toLinearMap 1 (eLpNorm_neumannSemigroupL2_le Ω hΩ Fact.out hp t)
       simpa only [one_mul] using ((neumannSemigroupLpOp Ω hΩ p hp t).le_opNorm _).trans
         (mul_le_mul_of_nonneg_right hnorm (norm_nonneg _))
     have htri := (norm_add_le (neumannSemigroupLpOp Ω hΩ p hp t (x - g) +
@@ -800,8 +814,8 @@ def neumannSemigroupLp (Ω : Opens E) (hΩ : volume (Ω : Set E) ≠ ∞) (p : �
       (neumannSemigroupLpOp Ω hΩ p hp t g - g) + (g - x) by rw [map_sub]; abel_nf]
     rw [norm_sub_rev g x] at htri; linarith
   contracting t := by
-    simpa [neumannSemigroupLpOp] using ContinuousLinearMap.norm_strongTypeExtension_le
-      (neumannSemigroupL2 Ω t) 1 (eLpNorm_neumannSemigroupL2_le Ω hΩ Fact.out hp t) hp
+    simpa [neumannSemigroupLpOp] using LinearMap.norm_strongTypeExtension_le
+      (neumannSemigroupL2 Ω t).toLinearMap 1 (eLpNorm_neumannSemigroupL2_le Ω hΩ Fact.out hp t)
 
 /-- Consistency of `neumannSemigroupLp` with `neumannSemigroupL2` on `L²(Ω) ∩ L^p(Ω)`. -/
 theorem neumannSemigroupLp_apply_of_memLp (Ω : Opens E) (hΩ : volume (Ω : Set E) ≠ ∞)
@@ -809,7 +823,7 @@ theorem neumannSemigroupLp_apply_of_memLp (Ω : Opens E) (hΩ : volume (Ω : Set
     (f : Lp ℝ 2 (volume.restrict (Ω : Set E))) (hf : MemLp f p (volume.restrict (Ω : Set E))) :
     (neumannSemigroupLp Ω hΩ p hp t (hf.toLp f) : E → ℝ) =ᵐ[volume.restrict (Ω : Set E)]
       neumannSemigroupL2 Ω t f :=
-  ContinuousLinearMap.strongTypeExtension_apply_of_memLp (neumannSemigroupL2 Ω t) 1
+  LinearMap.strongTypeExtension_apply_of_memLp (neumannSemigroupL2 Ω t).toLinearMap 1
     (eLpNorm_neumannSemigroupL2_le Ω hΩ Fact.out hp t) hp f hf
 
 omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] in
@@ -827,10 +841,10 @@ private theorem nonneg_of_consistent_L2 {μ : Measure E} {p : ℝ≥0∞} [Fact 
   rw [← sup_eq_left.mpr hf]
   refine (hclosed.preimage (Sp.continuous.comp (continuous_id.sup
     continuous_const))).closure_subset_iff.mpr (fun g hg2 ↦ ?_)
-    (dense_lpTwoSubmodule (E := ℝ) (p := p) (μ := μ) hp f)
+    (Lp.dense_setOf_memLp (E := ℝ) (p := p) (μ := μ) hp 2 f)
   change 0 ≤ Sp (g ⊔ 0)
   have hsup2 : MemLp ((g ⊔ 0 : Lp ℝ p μ) : E → ℝ) 2 μ :=
-    (((mem_lpTwoSubmodule g).mp hg2).sup MemLp.zero).ae_eq (by
+    (hg2.sup MemLp.zero).ae_eq (by
       filter_upwards [Lp.coeFn_sup g 0, Lp.coeFn_zero ℝ p μ] with x h1 h2
       simp only [h1, h2, Pi.sup_apply, Pi.zero_apply])
   set g2 := hsup2.toLp _; have hg2p : MemLp g2 p μ := (Lp.memLp _).ae_eq hsup2.coeFn_toLp.symm
@@ -883,32 +897,31 @@ theorem neumannSemigroupLp_integral_mul_comm (Ω : Opens E) (hΩ : volume (Ω : 
     convert (Lp.toDual ℝ μ p q u).continuous using 1; ext h; rw [Lp.toDual_apply]
   refine (isClosed_eq ((hL g).comp (neumannSemigroupLp Ω hΩ p hp t).continuous)
     (hL (neumannSemigroupLp Ω hΩ q hq t g))).closure_subset_iff.mpr (fun f₀ hf₀2 ↦ ?_)
-    (dense_lpTwoSubmodule (E := ℝ) (p := p) (μ := μ) hp f)
+    (Lp.dense_setOf_memLp (E := ℝ) (p := p) (μ := μ) hp 2 f)
   refine (isClosed_eq (hR (neumannSemigroupLp Ω hΩ p hp t f₀))
     ((hR f₀).comp (neumannSemigroupLp Ω hΩ q hq t).continuous)).closure_subset_iff.mpr
-    (fun g₀ hg₀2 ↦ ?_) (dense_lpTwoSubmodule (E := ℝ) (p := q) (μ := μ) hq g)
-  have hf₀2' := (mem_lpTwoSubmodule f₀).mp hf₀2; have hg₀2' := (mem_lpTwoSubmodule g₀).mp hg₀2
-  have hsymm := neumannSemigroupL2_symm Ω t (hf₀2'.toLp f₀) (hg₀2'.toLp g₀)
+    (fun g₀ hg₀2 ↦ ?_) (Lp.dense_setOf_memLp (E := ℝ) (p := q) (μ := μ) hq 2 g)
+  have hsymm := neumannSemigroupL2_symm Ω t (hf₀2.toLp f₀) (hg₀2.toLp g₀)
   rw [L2.inner_def, L2.inner_def] at hsymm
   refine (integral_congr_ae ?_).trans (hsymm.trans (integral_congr_ae ?_))
-  · filter_upwards [neumannSemigroupLpOp_apply_ae_of_memLp_two Ω hΩ p hp t f₀ hf₀2',
-      hg₀2'.coeFn_toLp] with x h1 h2
+  · filter_upwards [neumannSemigroupLpOp_apply_ae_of_memLp_two Ω hΩ p hp t f₀ hf₀2,
+      hg₀2.coeFn_toLp] with x h1 h2
     change neumannSemigroupLpOp Ω hΩ p hp t f₀ x * g₀ x = _
     simp [RCLike.inner_apply, h1, h2, mul_comm]
-  · filter_upwards [hf₀2'.coeFn_toLp,
-      neumannSemigroupLpOp_apply_ae_of_memLp_two Ω hΩ q hq t g₀ hg₀2'] with x h1 h2
+  · filter_upwards [hf₀2.coeFn_toLp,
+      neumannSemigroupLpOp_apply_ae_of_memLp_two Ω hΩ q hq t g₀ hg₀2] with x h1 h2
     change _ = f₀ x * neumannSemigroupLpOp Ω hΩ q hq t g₀ x
     simp [RCLike.inner_apply, h1, h2, mul_comm]
 
-/-- Under the canonical `L^q ≃ (L^p)*` duality equivalence (`1 < p, q < ∞`), precomposition by
+/-- Under the canonical `L^q ≃ (L^p)*` duality equivalence (`1 ≤ p, q < ∞`), precomposition by
 `neumannSemigroupLp Ω hΩ p hp t` (the Banach-space adjoint) corresponds to
 `neumannSemigroupLp Ω hΩ q hq t`. -/
 theorem dualEquiv_comp_neumannSemigroupLp (Ω : Opens E) (hΩ : volume (Ω : Set E) ≠ ∞)
-    {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [p.HolderConjugate q] (hp1 : 1 < p) (hp : p ≠ ∞)
+    {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [p.HolderConjugate q] (hp : p ≠ ∞)
     (hq : q ≠ ∞) (t : ℝ≥0) (g : Lp ℝ q (volume.restrict (Ω : Set E))) :
-    (Lp.dualEquiv ℝ (volume.restrict (Ω : Set E)) q p hp1 hp g).comp
+    (Lp.dualEquiv ℝ (volume.restrict (Ω : Set E)) q p hp g).comp
         (neumannSemigroupLp Ω hΩ p hp t) =
-      Lp.dualEquiv ℝ (volume.restrict (Ω : Set E)) q p hp1 hp
+      Lp.dualEquiv ℝ (volume.restrict (Ω : Set E)) q p hp
         (neumannSemigroupLp Ω hΩ q hq t g) := by
   ext f; rw [ContinuousLinearMap.comp_apply, Lp.dualEquiv_apply, Lp.dualEquiv_apply]
   simpa only [mul_comm] using neumannSemigroupLp_integral_mul_comm Ω hΩ hp hq t f g
@@ -961,12 +974,11 @@ theorem neumannSemigroupL2_const (Ω : Opens E) (hΩ : volume (Ω : Set E) ≠ �
       have hW : lam⁻¹ • cW = neumannResolventW1p Ω hlam cLp :=
         eq_neumannResolventW1p Ω hlam fun v ↦ by
           rw [neumannForm_apply, show W1p.gradient (lam⁻¹ • cW) = 0 from by
-            rw [← W1p.gradientL_apply, map_smul, W1p.gradientL_apply, W1p.gradient_const,
-              smul_zero], inner_zero_left, zero_add, show W1p.value (lam⁻¹ • cW) = lam⁻¹ • cLp from
-              by rw [← W1p.valueL_apply, map_smul, W1p.valueL_apply, hcW], inner_smul_left]
+            rw [map_smul, W1p.gradient_const, smul_zero], inner_zero_left, zero_add,
+            show W1p.value (lam⁻¹ • cW) = lam⁻¹ • cLp from by rw [map_smul, hcW], inner_smul_left]
           simp [hlam.ne']
-      rw [smul_apply, neumannResolventL2_apply, ← hW, ← W1p.valueL_apply, map_smul,
-        W1p.valueL_apply, hcW, smul_smul, mul_inv_cancel₀ hlam.ne', one_smul]
+      rw [smul_apply, neumannResolventL2_apply, ← hW, map_smul, hcW, smul_smul,
+        mul_inv_cancel₀ hlam.ne', one_smul]
   refine tendsto_nhds_unique ((isMDissipative_neumannLaplacianL2 Ω).tendsto_yosidaLimitSemigroup
     (dense_neumannLaplacianL2_domain Ω) t cLp) (tendsto_const_nhds.congr' ?_)
   filter_upwards [eventually_gt_atTop (0 : ℝ)] with lam hlam

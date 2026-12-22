@@ -580,7 +580,7 @@ theorem equivFunBool_toRingHom (m : ℕ) :
 `BooleanPolynomialRing K m ≃ₐ[K] ((Fin m → Bool) → K)` over any commutative ring `K`. -/
 noncomputable def algEquivFunBool (m : ℕ) :
     BooleanPolynomialRing K m ≃ₐ[K] ((Fin m → Bool) → K) :=
-  AlgEquiv.ofRingEquiv (f := equivFunBool K m) (fun c ↦ by
+  AlgEquiv.ofCommutes (e := equivFunBool K m) (fun c ↦ by
     ext b
     exact evalBool_algebraMap K b c)
 
@@ -691,7 +691,7 @@ private def permToPiAlgAut {m : ℕ} (σ : Equiv.Perm (Fin m → Bool)) :
   right_inv f := by ext b; simp
   map_mul' _ _ := rfl
   map_add' _ _ := rfl
-  commutes' _ := rfl
+  map_smul' _ _ := rfl
 
 omit [IsDomain K] in
 private lemma evalBool_permToPiAlgAut_conj {m : ℕ} (σ : Equiv.Perm (Fin m → Bool))
@@ -789,9 +789,7 @@ private noncomputable def ringAutEquivIntAlgAut (m : ℕ) :
       (BooleanPolynomialRing ℤ m ≃ₐ[ℤ] BooleanPolynomialRing ℤ m) where
   toFun φ :=
     { toRingEquiv := φ
-      commutes' := fun a ↦ by
-        simp only [eq_intCast, RingEquiv.toEquiv_eq_coe, Equiv.toFun_as_coe,
-          RingEquiv.coe_toEquiv, map_intCast] }
+      map_smul' := fun a x ↦ map_zsmul φ a x }
   invFun φ := φ.toRingEquiv
   left_inv _ := rfl
   right_inv _ := rfl

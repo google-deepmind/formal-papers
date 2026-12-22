@@ -443,7 +443,7 @@ private theorem integral_good_surrogate_prod_le {N : ℕ} {c₁ c₂ c₃ ε C_B
           intro s hs; rw [hslots] at hs
           rcases List.mem_flatMap.mp hs with ⟨r, _, hsr⟩
           rcases List.mem_map.mp hsr with ⟨e, he, rfl⟩
-          exact hoff_ne r.1 r.2 e he
+          exact hoff_ne r.val r.property e he
         have hown : ∀ r ∈ F_exp, 2 ≤ slots.countP (fun s ↦ decide (s.1 = r ∧
             (s.2.1 = i_tup r ∨ s.2.2 = i_tup r))) := by
           intro r hr
@@ -452,7 +452,7 @@ private theorem integral_good_surrogate_prod_le {N : ℕ} {c₁ c₂ c₃ ε C_B
             Finset.mem_toList.mpr (Finset.mem_attach F_exp ⟨r, hr⟩)
           have hle_single : ((off r).map fun e ↦ (r, e)).countP
               (fun s ↦ decide (s.1 = r ∧ (s.2.1 = i_tup r ∨ s.2.2 = i_tup r))) ≤
-              (F_exp.attach.toList.map fun r' ↦ ((off r'.1).map fun e ↦ (r'.1, e)).countP
+              (F_exp.attach.toList.map fun r' ↦ ((off r'.val).map fun e ↦ (r'.val, e)).countP
                 (fun s ↦ decide (s.1 = r ∧ (s.2.1 = i_tup r ∨ s.2.2 = i_tup r)))).sum :=
             List.le_sum_of_mem (List.mem_map_of_mem hr_mem)
           refine le_trans ?_ hle_single
@@ -484,7 +484,7 @@ private theorem integral_good_surrogate_prod_le {N : ℕ} {c₁ c₂ c₃ ε C_B
             Finset.mem_toList.mpr (Finset.mem_attach F_exp ⟨r, hrF⟩)
           have hle_single : ((off r).map fun e ↦ (r, e)).countP
               (fun s ↦ decide (i_tup s.1 ≠ k ∧ (s.2.1 = k ∨ s.2.2 = k))) ≤
-              (F_exp.attach.toList.map fun r' ↦ ((off r'.1).map fun e ↦ (r'.1, e)).countP
+              (F_exp.attach.toList.map fun r' ↦ ((off r'.val).map fun e ↦ (r'.val, e)).countP
                 (fun s ↦ decide (i_tup s.1 ≠ k ∧ (s.2.1 = k ∨ s.2.2 = k)))).sum :=
             List.le_sum_of_mem (List.mem_map_of_mem hr_mem)
           refine le_trans ?_ hle_single
@@ -790,7 +790,7 @@ theorem norm_integral_leaf_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ
               B_body * rowCondExpReal E (i_tup r) (Set.indicator Ωᶜ 1) g := by
           let e := MeasurableEquiv.piEquivPiSubtypeProd
             (fun _ : Fin N × Fin N ↦ ℝ) (· ∈ vertexCoords (i_tup r))
-          let P₁ := Measure.pi fun q : {q // q ∈ vertexCoords (i_tup r)} ↦ E.ν q.1
+          let P₁ := Measure.pi fun q : {q // q ∈ vertexCoords (i_tup r)} ↦ E.ν q.val
           have hslice := ae_supportEvent_slice E (i_tup r) hg
           have hslice_m : Measurable fun g₁ ↦ e.symm (g₁, (e g).2) :=
             e.symm.measurable.comp (measurable_id.prodMk measurable_const)

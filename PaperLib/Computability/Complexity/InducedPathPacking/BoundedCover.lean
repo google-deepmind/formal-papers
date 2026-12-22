@@ -25,6 +25,11 @@ functions (`computableInPolyTime_isCoreX3C`, `computableInPolyTime_coreM`,
 - `Computability.computableInPolyTime_isCoreX3C`, `Computability.computableInPolyTime_coreM`,
   `Computability.computableInPolyTime_coreN`, `Computability.computableInPolyTime_degE`,
   `Computability.computableInPolyTime_occJ`, `Computability.computableInPolyTime_occR`
+
+## References
+
+* Paul Manuel, Boštjan Brešar, Sandi Klavžar, *Geodesic packing in graphs*, arXiv:2210.15325
+  (2022) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -136,7 +141,7 @@ private lemma slotElem_inj_same_triple {I : ExactThreeCoverInstance} (hI : I.IsC
 
 private lemma mem_triple_iff_exists_slot {I : ExactThreeCoverInstance} {j : ℕ}
     (hj : j < I.triples.length) (x : Fin I.numElts) :
-    x ∈ (I.triples[j]'hj).toFinset I.numElts ↔ ∃ r < 3, slotElem I (3 * j + r) = x.1 := by
+    x ∈ (I.triples[j]'hj).toFinset I.numElts ↔ ∃ r < 3, slotElem I (3 * j + r) = x.val := by
   rw [ExactThreeCoverTriple.mem_toFinset_iff]; have ht := slotElem_triple I j
   refine ⟨fun h ↦ ?_, fun ⟨r, hr, h⟩ ↦ ?_⟩
   · rcases h with h | h | h
@@ -162,12 +167,12 @@ theorem CoreX3C.numElts_le_three_mul {I : ExactThreeCoverInstance} (hI : CoreX3C
     I.numElts ≤ 3 * I.triples.length := by
   classical
   let pick (x : Fin I.numElts) : Fin (3 * I.triples.length) :=
-    ⟨Classical.choose (hI.exists_slot_of_lt x.2),
-      (Classical.choose_spec (hI.exists_slot_of_lt x.2)).1⟩
+    ⟨Classical.choose (hI.exists_slot_of_lt x.isLt),
+      (Classical.choose_spec (hI.exists_slot_of_lt x.isLt)).1⟩
   have hinj : Function.Injective pick := fun x y hxy ↦ Fin.ext <| by
-    rw [← (Classical.choose_spec (hI.exists_slot_of_lt x.2)).2,
-      ← (Classical.choose_spec (hI.exists_slot_of_lt y.2)).2]
-    exact congrArg (fun z : Fin (3 * I.triples.length) ↦ slotElem I z.1) hxy
+    rw [← (Classical.choose_spec (hI.exists_slot_of_lt x.isLt)).2,
+      ← (Classical.choose_spec (hI.exists_slot_of_lt y.isLt)).2]
+    exact congrArg (fun z : Fin (3 * I.triples.length) ↦ slotElem I z.val) hxy
   simpa using Fintype.card_le_of_injective pick hinj
 
 private def hasNextSlot (I : ExactThreeCoverInstance) (s : ℕ) : Bool :=
@@ -266,28 +271,28 @@ private lemma card_nextSlotSet {I : ExactThreeCoverInstance} (hI : CoreX3C I) :
     (nextSlotSet I).card = 3 * I.triples.length - I.numElts := by
   classical
   let occ (x : ℕ) := (Finset.range (3 * I.triples.length)).filter fun s ↦ slotElem I s = x
-  have hne (x : Fin I.numElts) : (occ x.1).Nonempty :=
-    let ⟨s, hs, h⟩ := hI.exists_slot_of_lt x.2
+  have hne (x : Fin I.numElts) : (occ x.val).Nonempty :=
+    let ⟨s, hs, h⟩ := hI.exists_slot_of_lt x.isLt
     ⟨s, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hs, h⟩⟩
-  let lastS (x : Fin I.numElts) := (occ x.1).max' (hne x)
+  let lastS (x : Fin I.numElts) := (occ x.val).max' (hne x)
   have him : Finset.univ.image lastS = Finset.range (3 * I.triples.length) \ nextSlotSet I := by
     ext s; simp only [Finset.mem_image, Finset.mem_univ, true_and, Finset.mem_sdiff,
       nextSlotSet, Finset.mem_filter, Finset.mem_range, not_and]
     refine ⟨?_, fun ⟨hs, hno⟩ ↦ ?_⟩
-    · rintro ⟨x, rfl⟩; have hm := Finset.mem_filter.mp ((occ x.1).max'_mem (hne x))
+    · rintro ⟨x, rfl⟩; have hm := Finset.mem_filter.mp ((occ x.val).max'_mem (hne x))
       refine ⟨Finset.mem_range.mp hm.1, fun _ hnext ↦ ?_⟩
-      obtain ⟨s', hs', hlt, heq⟩ := (hasNextSlot_eq_true_iff I ((occ x.1).max' (hne x))).mp hnext
-      have := (occ x.1).le_max' s' (Finset.mem_filter.mpr
+      obtain ⟨s', hs', hlt, heq⟩ := (hasNextSlot_eq_true_iff I ((occ x.val).max' (hne x))).mp hnext
+      have := (occ x.val).le_max' s' (Finset.mem_filter.mpr
         ⟨Finset.mem_range.mpr hs', heq.trans hm.2⟩); omega
     · let x : Fin I.numElts := ⟨slotElem I s, slotElem_lt hI.1 hs⟩
-      have hm := Finset.mem_filter.mp ((occ x.1).max'_mem (hne x))
+      have hm := Finset.mem_filter.mp ((occ x.val).max'_mem (hne x))
       refine ⟨x, le_antisymm ?_
-        ((occ x.1).le_max' s (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hs, rfl⟩))⟩
+        ((occ x.val).le_max' s (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hs, rfl⟩))⟩
       by_contra hlt; rw [not_le] at hlt
       exact hno hs ((hasNextSlot_eq_true_iff I s).mpr ⟨_, Finset.mem_range.mp hm.1, hlt, hm.2⟩)
   have hinj : Function.Injective lastS := fun x y hxy ↦ Fin.ext <|
-    (Finset.mem_filter.mp ((occ x.1).max'_mem (hne x))).2.symm.trans
-      ((congrArg (slotElem I) hxy).trans (Finset.mem_filter.mp ((occ y.1).max'_mem (hne y))).2)
+    (Finset.mem_filter.mp ((occ x.val).max'_mem (hne x))).2.symm.trans
+      ((congrArg (slotElem I) hxy).trans (Finset.mem_filter.mp ((occ y.val).max'_mem (hne y))).2)
   have hsd := Finset.card_sdiff_add_card_eq_card
     (Finset.filter_subset (fun s ↦ hasNextSlot I s = true) (Finset.range (3 * I.triples.length)))
   change (Finset.range (3 * I.triples.length) \ nextSlotSet I).card + (nextSlotSet I).card =
@@ -335,18 +340,19 @@ private lemma slotOfPair_spec {I : ExactThreeCoverInstance} (hI : CoreX3C I)
       hasNextSlot I (slotOfPair I t) = true ∧ pairIdx I (slotOfPair I t) = t := by
   classical
   let f : nextSlotSet I → Fin (3 * I.triples.length - I.numElts) := fun s ↦
-    let h := Finset.mem_filter.mp s.2
-    ⟨pairIdx I s.1, (pairIdx_lt_and_inj hI).1 s.1 (Finset.mem_range.mp h.1) h.2⟩
+    let h := Finset.mem_filter.mp s.property
+    ⟨pairIdx I s.val, (pairIdx_lt_and_inj hI).1 s.val (Finset.mem_range.mp h.1) h.2⟩
   have hbij : Function.Bijective f := (Fintype.bijective_iff_injective_and_card f).mpr
-    ⟨fun s₁ s₂ heq ↦ Subtype.ext ((pairIdx_lt_and_inj hI).2 s₁.1
-        (Finset.mem_range.mp (Finset.mem_filter.mp s₁.2).1) s₂.1
-        (Finset.mem_range.mp (Finset.mem_filter.mp s₂.2).1) (Finset.mem_filter.mp s₁.2).2
-        (Finset.mem_filter.mp s₂.2).2 (congrArg Fin.val heq)),
+    ⟨fun s₁ s₂ heq ↦ Subtype.ext ((pairIdx_lt_and_inj hI).2 s₁.val
+        (Finset.mem_range.mp (Finset.mem_filter.mp s₁.property).1) s₂.val
+        (Finset.mem_range.mp (Finset.mem_filter.mp s₂.property).1)
+            (Finset.mem_filter.mp s₁.property).2
+        (Finset.mem_filter.mp s₂.property).2 (congrArg Fin.val heq)),
       by rw [Fintype.card_coe, card_nextSlotSet hI, Fintype.card_fin]⟩
   obtain ⟨s, hs⟩ := hbij.2 ⟨t, ht⟩
-  have hm := Finset.mem_filter.mp s.2
+  have hm := Finset.mem_filter.mp s.property
   have hex : ∃ s' < 3 * I.triples.length, hasNextSlot I s' = true ∧ pairIdx I s' = t :=
-    ⟨s.1, Finset.mem_range.mp hm.1, hm.2, congrArg Fin.val hs⟩
+    ⟨s.val, Finset.mem_range.mp hm.1, hm.2, congrArg Fin.val hs⟩
   simp only [slotOfPair, hex, ↓reduceDIte]; exact Classical.choose_spec hex
 
 private lemma slotOfPair_eq_iff {I : ExactThreeCoverInstance} (hI : CoreX3C I)
@@ -513,20 +519,20 @@ private lemma orig_hasExactCover_iff_slots {I : ExactThreeCoverInstance} (hI : C
       rw [show 3 * j + s % 3 = s by rw [← hq]; omega, hse, hsr]
     have := slotElem_inj_same_triple hI.1 hj (Nat.mod_lt s (by decide)) hr hsr'; omega
   · rintro ⟨C, _, hcov⟩
-    refine ⟨(Finset.univ.filter fun j : Fin m ↦ j.1 ∈ C).image
-        (fun j ↦ (I.triples[j.1]'j.2).toFinset I.numElts),
+    refine ⟨(Finset.univ.filter fun j : Fin m ↦ j.val ∈ C).image
+        (fun j ↦ (I.triples[j.val]'j.isLt).toFinset I.numElts),
       Finset.image_subset_iff.mpr fun j _ ↦ ExactThreeCoverInstance.mem_collection_iff.mpr
-        ⟨I.triples[j.1]'j.2, List.getElem_mem j.2, rfl⟩, fun x ↦ ?_⟩
-    obtain ⟨s, ⟨hs, hsC, hse⟩, hsu⟩ := hcov x.1 x.2; have hj : s / 3 < m := by omega
+        ⟨I.triples[j.val]'j.isLt, List.getElem_mem j.isLt, rfl⟩, fun x ↦ ?_⟩
+    obtain ⟨s, ⟨hs, hsC, hse⟩, hsu⟩ := hcov x.val x.isLt; have hj : s / 3 < m := by omega
     refine ⟨(I.triples[s / 3]'hj).toFinset I.numElts, ⟨Finset.mem_image.mpr
         ⟨⟨s / 3, hj⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hsC⟩, rfl⟩,
         (mem_triple_iff_exists_slot hj x).mpr ⟨s % 3, Nat.mod_lt s (by decide), by
           rw [show 3 * (s / 3) + s % 3 = s by omega, hse]⟩⟩, fun S ⟨hSC, hxS⟩ ↦ ?_⟩
     obtain ⟨j', hj'C, rfl⟩ := Finset.mem_image.mp hSC
-    obtain ⟨r, hr, hsr⟩ := (mem_triple_iff_exists_slot j'.2 x).mp hxS
-    have hq := hsu (3 * j'.1 + r) ⟨by omega, by
-      rw [show (3 * j'.1 + r) / 3 = j'.1 by omega]; exact (Finset.mem_filter.mp hj'C).2, hsr⟩
-    have hsj : s / 3 = j'.1 := by omega
+    obtain ⟨r, hr, hsr⟩ := (mem_triple_iff_exists_slot j'.isLt x).mp hxS
+    have hq := hsu (3 * j'.val + r) ⟨by omega, by
+      rw [show (3 * j'.val + r) / 3 = j'.val by omega]; exact (Finset.mem_filter.mp hj'C).2, hsr⟩
+    have hsj : s / 3 = j'.val := by omega
     simp only [hsj]
 
 /-- Exact-cover equivalence between `I` and the internal 3-bounded occurrence-slot system. -/
@@ -786,7 +792,7 @@ private lemma allEltsCovered_false_not_hasExactCover {I : ExactThreeCoverInstanc
 /-- A canonical X3C instance with `I.numElts = 0` always has the empty exact cover. -/
 theorem isCanonical_numElts_zero_hasExactCover {I : ExactThreeCoverInstance}
     (_hcan : I.IsCanonical) (h0 : I.numElts = 0) : I.HasExactCover :=
-  ⟨∅, Finset.empty_subset _, fun x ↦ absurd x.2 (by have := x.2; omega)⟩
+  ⟨∅, Finset.empty_subset _, fun x ↦ absurd x.isLt (by have := x.isLt; omega)⟩
 
 /-- A canonical positive-universe X3C instance failing `isCoreX3C` has no exact cover. -/
 theorem not_hasExactCover_of_isCanonical_of_not_isCoreX3C {I : ExactThreeCoverInstance}

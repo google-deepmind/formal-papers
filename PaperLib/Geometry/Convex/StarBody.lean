@@ -274,7 +274,7 @@ structure IsStarBody (L : Set E) : Prop where
   /-- A star body contains the origin `0` in its interior. -/
   zero_mem_interior : (0 : E) ∈ interior L
   /-- The radial function of a star body is continuous on the unit sphere. -/
-  continuous_radialFun : Continuous (fun u : sphere (0 : E) 1 ↦ radialFun L u.1)
+  continuous_radialFun : Continuous (fun u : sphere (0 : E) 1 ↦ radialFun L u.val)
 
 namespace IsStarBody
 
@@ -309,7 +309,7 @@ theorem exists_subset_closedBall (hL : IsStarBody L) :
 
 /-- Two star bodies with equal radial functions on the unit sphere are equal. -/
 theorem eq_of_radialFun_eq (h₁ : IsStarBody L₁) (h₂ : IsStarBody L₂)
-    (heq : ∀ u : sphere (0 : E) 1, radialFun L₁ u.1 = radialFun L₂ u.1) : L₁ = L₂ := by
+    (heq : ∀ u : sphere (0 : E) 1, radialFun L₁ u.val = radialFun L₂ u.val) : L₁ = L₂ := by
   ext x
   by_cases hx : x = 0
   · subst hx; exact ⟨fun _ ↦ h₂.zero_mem, fun _ ↦ h₁.zero_mem⟩
@@ -323,10 +323,10 @@ theorem inter (h₁ : IsStarBody L₁) (h₂ : IsStarBody L₂) : IsStarBody (L�
   starConvex := h₁.starConvex.inter h₂.starConvex
   zero_mem_interior := by rw [interior_inter]; exact ⟨h₁.zero_mem_interior, h₂.zero_mem_interior⟩
   continuous_radialFun := by
-    have hfun : (fun u : sphere (0 : E) 1 ↦ radialFun (L₁ ∩ L₂) u.1) =
-        fun u : sphere (0 : E) 1 ↦ min (radialFun L₁ u.1) (radialFun L₂ u.1) :=
+    have hfun : (fun u : sphere (0 : E) 1 ↦ radialFun (L₁ ∩ L₂) u.val) =
+        fun u : sphere (0 : E) 1 ↦ min (radialFun L₁ u.val) (radialFun L₂ u.val) :=
       funext fun u ↦ radialFun_inter h₁.isCompact h₁.starConvex h₂.isCompact h₂.starConvex
-        (ne_zero_of_mem_sphere_one u.2)
+        (ne_zero_of_mem_sphere_one u.property)
     rw [hfun]
     exact h₁.continuous_radialFun.min h₂.continuous_radialFun
 
@@ -350,16 +350,17 @@ continuous radial function on the unit sphere contains $0$ in its interior if an
 radial function is strictly positive on the entire unit sphere. -/
 theorem zero_mem_interior_iff_forall_radialFun_pos [ProperSpace E]
     {L : Set E} (hL : IsCompact L) (hstar : StarConvex ℝ (0 : E) L) (h0 : (0 : E) ∈ L)
-    (hcont : Continuous (fun u : sphere (0 : E) 1 ↦ radialFun L u.1)) :
-    (0 : E) ∈ interior L ↔ ∀ u : sphere (0 : E) 1, 0 < radialFun L u.1 := by
-  refine ⟨fun hint u ↦ radialFun_pos_of_zero_mem_interior hL hint (ne_zero_of_mem_sphere_one u.2),
+    (hcont : Continuous (fun u : sphere (0 : E) 1 ↦ radialFun L u.val)) :
+    (0 : E) ∈ interior L ↔ ∀ u : sphere (0 : E) 1, 0 < radialFun L u.val := by
+  refine ⟨fun hint u ↦
+    radialFun_pos_of_zero_mem_interior hL hint (ne_zero_of_mem_sphere_one u.property),
     fun hpos ↦ ?_⟩
   by_cases hne : (sphere (0 : E) 1).Nonempty
   · have : CompactSpace (sphere (0 : E) 1) := isCompact_iff_compactSpace.mp (isCompact_sphere 0 1)
     have hne_univ : (univ : Set (sphere (0 : E) 1)).Nonempty :=
       let ⟨u, hu⟩ := hne; ⟨⟨u, hu⟩, trivial⟩
     obtain ⟨u₀, -, hu₀_min⟩ := isCompact_univ.exists_isMinOn hne_univ hcont.continuousOn
-    have hsub : closedBall (0 : E) (radialFun L u₀.1) ⊆ L := by
+    have hsub : closedBall (0 : E) (radialFun L u₀.val) ⊆ L := by
       intro x hx
       by_cases hx0 : x = 0
       · rwa [hx0]
@@ -384,25 +385,25 @@ theorem isStarBody_closedBall [ProperSpace E] {r : ℝ} (hr : 0 < r) :
   starConvex := (convex_closedBall (0 : E) r).starConvex (mem_closedBall_self hr.le)
   zero_mem_interior := mem_interior_iff_mem_nhds.mpr (closedBall_mem_nhds 0 hr)
   continuous_radialFun := by
-    have hfun : (fun u : sphere (0 : E) 1 ↦ radialFun (closedBall (0 : E) r) u.1) = fun _ ↦ r :=
-      funext fun u ↦ radialFun_closedBall hr.le (mem_sphere_zero_iff_norm.mp u.2)
+    have hfun : (fun u : sphere (0 : E) 1 ↦ radialFun (closedBall (0 : E) r) u.val) = fun _ ↦ r :=
+      funext fun u ↦ radialFun_closedBall hr.le (mem_sphere_zero_iff_norm.mp u.property)
     rw [hfun]
     exact continuous_const
 
 /-- The star-shaped set $L_f = \{0\} \cup \{x \ne 0 \mid \|x\| \le f(\|x\|^{-1} x)\}$ determined by
 a real-valued function $f$ on the unit sphere $\mathbb{S}_E$. -/
 def starSetOfSphereFun (f : sphere (0 : E) 1 → ℝ) : Set E :=
-  {x : E | ∀ u : sphere (0 : E) 1, x = ‖x‖ • u.1 → ‖x‖ ≤ f u}
+  {x : E | ∀ u : sphere (0 : E) 1, x = ‖x‖ • u.val → ‖x‖ ≤ f u}
 
 /-- Definitional unfolding of `Convex.starSetOfSphereFun`. -/
 theorem starSetOfSphereFun_def (f : sphere (0 : E) 1 → ℝ) :
-    starSetOfSphereFun f = {x : E | ∀ u : sphere (0 : E) 1, x = ‖x‖ • u.1 → ‖x‖ ≤ f u} :=
+    starSetOfSphereFun f = {x : E | ∀ u : sphere (0 : E) 1, x = ‖x‖ • u.val → ‖x‖ ≤ f u} :=
   rfl
 
 /-- Membership criterion for `Convex.starSetOfSphereFun`. -/
 @[simp, grind =]
 theorem mem_starSetOfSphereFun {f : sphere (0 : E) 1 → ℝ} {x : E} :
-    x ∈ starSetOfSphereFun f ↔ ∀ u : sphere (0 : E) 1, x = ‖x‖ • u.1 → ‖x‖ ≤ f u :=
+    x ∈ starSetOfSphereFun f ↔ ∀ u : sphere (0 : E) 1, x = ‖x‖ • u.val → ‖x‖ ≤ f u :=
   Iff.rfl
 
 /-- The origin `0` belongs to `starSetOfSphereFun f` whenever `f` is nonnegative. -/
@@ -414,13 +415,13 @@ theorem zero_mem_starSetOfSphereFun {f : sphere (0 : E) 1 → ℝ} (hf : ∀ u, 
 nonnegative. -/
 @[simp, grind =]
 theorem radialFun_starSetOfSphereFun {f : sphere (0 : E) 1 → ℝ} (hf : ∀ u, 0 ≤ f u)
-    (u : sphere (0 : E) 1) : radialFun (starSetOfSphereFun f) u.1 = f u := by
-  have hu_norm : ‖u.1‖ = 1 := mem_sphere_zero_iff_norm.mp u.2
-  have hset : {c : ℝ | 0 ≤ c ∧ c • u.1 ∈ starSetOfSphereFun f} = Icc 0 (f u) := by
+    (u : sphere (0 : E) 1) : radialFun (starSetOfSphereFun f) u.val = f u := by
+  have hu_norm : ‖u.val‖ = 1 := mem_sphere_zero_iff_norm.mp u.property
+  have hset : {c : ℝ | 0 ≤ c ∧ c • u.val ∈ starSetOfSphereFun f} = Icc 0 (f u) := by
     ext c
     simp only [mem_ofPred_eq, mem_starSetOfSphereFun]
     refine and_congr_right fun hc ↦ ?_
-    have hnorm : ‖c • u.1‖ = c := by rw [norm_smul, Real.norm_of_nonneg hc, hu_norm, mul_one]
+    have hnorm : ‖c • u.val‖ = c := by rw [norm_smul, Real.norm_of_nonneg hc, hu_norm, mul_one]
     refine ⟨fun h ↦ by simpa [hnorm] using h u (by rw [hnorm]), fun hle v hv ↦ ?_⟩
     rcases hc.eq_or_lt with rfl | hc_pos
     · simpa using hf v
@@ -469,12 +470,12 @@ theorem isStarBody_starSetOfSphereFun [ProperSpace E] {f : sphere (0 : E) 1 → 
     by_cases hx0 : x = 0
     · simpa [hx0] using hnonneg u
     · have hnorm_pos : 0 < ‖x‖ := norm_pos_iff.mpr hx0
-      have hu_val : u.1 = ‖x‖⁻¹ • x := by
-        calc u.1 = ‖x‖⁻¹ • (‖x‖ • u.1) := (inv_smul_smul₀ hnorm_pos.ne' u.1).symm
+      have hu_val : u.val = ‖x‖⁻¹ • x := by
+        calc u.val = ‖x‖⁻¹ • (‖x‖ • u.val) := (inv_smul_smul₀ hnorm_pos.ne' u.val).symm
           _ = ‖x‖⁻¹ • x := congrArg (‖x‖⁻¹ • ·) hu.symm
       have hev_ne : ∀ᶠ n in atTop, seq n ≠ 0 := htend.eventually (isOpen_ne.mem_nhds hx0)
       have htend_norm : Tendsto (fun n ↦ ‖seq n‖) atTop (𝓝 ‖x‖) := htend.norm
-      have htend_unit : Tendsto (fun n ↦ ‖seq n‖⁻¹ • seq n) atTop (𝓝 u.1) := by
+      have htend_unit : Tendsto (fun n ↦ ‖seq n‖⁻¹ • seq n) atTop (𝓝 u.val) := by
         rw [hu_val]
         exact (htend_norm.inv₀ hnorm_pos.ne').smul htend
       let uSeq : ℕ → sphere (0 : E) 1 := fun n ↦
@@ -492,8 +493,8 @@ theorem isStarBody_starSetOfSphereFun [ProperSpace E] {f : sphere (0 : E) 1 → 
       exact le_of_tendsto_of_tendsto htend_norm ((hf.tendsto u).comp htend_uSeq) hle
   have hcpt : IsCompact (starSetOfSphereFun f) :=
     Metric.isCompact_of_isClosed_isBounded hclosed hbdd
-  have hcont : Continuous (fun u : sphere (0 : E) 1 ↦ radialFun (starSetOfSphereFun f) u.1) := by
-    have hfun : (fun u : sphere (0 : E) 1 ↦ radialFun (starSetOfSphereFun f) u.1) = f :=
+  have hcont : Continuous (fun u : sphere (0 : E) 1 ↦ radialFun (starSetOfSphereFun f) u.val) := by
+    have hfun : (fun u : sphere (0 : E) 1 ↦ radialFun (starSetOfSphereFun f) u.val) = f :=
       funext fun u ↦ radialFun_starSetOfSphereFun hnonneg u
     rw [hfun]
     exact hf
@@ -773,20 +774,20 @@ theorem continuous_radialScaleToBall (hL : IsStarBody L) :
 /-- The canonical radial homeomorphism $\overline{B}(0, 1) \simeq_t L$ from the closed unit ball
 onto a star body $L \subseteq E$. -/
 noncomputable def homeomorphUnitBall (hL : IsStarBody L) : closedBall (0 : E) 1 ≃ₜ L where
-  toFun x := ⟨radialScaleFromBall L x.1, hL.mapsTo_radialScaleFromBall x.2⟩
-  invFun y := ⟨radialScaleToBall L y.1, hL.mapsTo_radialScaleToBall y.2⟩
-  left_inv x := Subtype.ext (hL.radialScaleToBall_radialScaleFromBall x.1)
-  right_inv y := Subtype.ext (hL.radialScaleFromBall_radialScaleToBall y.1)
-  continuous_toFun := (hL.continuous_radialScaleFromBall.comp continuous_subtype_val).subtype_mk _
-  continuous_invFun := (hL.continuous_radialScaleToBall.comp continuous_subtype_val).subtype_mk _
+  toFun x := ⟨radialScaleFromBall L x.val, hL.mapsTo_radialScaleFromBall x.property⟩
+  invFun y := ⟨radialScaleToBall L y.val, hL.mapsTo_radialScaleToBall y.property⟩
+  left_inv x := Subtype.ext (hL.radialScaleToBall_radialScaleFromBall x.val)
+  right_inv y := Subtype.ext (hL.radialScaleFromBall_radialScaleToBall y.val)
+  continuous_toFun := (hL.continuous_radialScaleFromBall.comp continuous_subtypeVal).subtype_mk _
+  continuous_invFun := (hL.continuous_radialScaleToBall.comp continuous_subtypeVal).subtype_mk _
 
 @[simp, grind =]
 theorem coe_homeomorphUnitBall_apply (hL : IsStarBody L) (x : closedBall (0 : E) 1) :
-    (hL.homeomorphUnitBall x : E) = radialScaleFromBall L x.1 := rfl
+    (hL.homeomorphUnitBall x : E) = radialScaleFromBall L x.val := rfl
 
 @[simp, grind =]
 theorem coe_homeomorphUnitBall_symm_apply (hL : IsStarBody L) (y : L) :
-    (hL.homeomorphUnitBall.symm y : E) = radialScaleToBall L y.1 := rfl
+    (hL.homeomorphUnitBall.symm y : E) = radialScaleToBall L y.val := rfl
 
 /-- `homeomorphUnitBall` fixes the origin `0`. -/
 theorem coe_homeomorphUnitBall_zero (hL : IsStarBody L) :
@@ -812,59 +813,60 @@ theorem coe_homeomorphUnitBall_symm_of_ne_zero (hL : IsStarBody L) {y : L}
 theorem coe_homeomorphUnitBall_smul (hL : IsStarBody L) (x : closedBall (0 : E) 1)
     {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
     (hL.homeomorphUnitBall
-      ⟨t • x.1,
+      ⟨t • x.val,
         ((convex_closedBall (0 : E) 1).starConvex
-          (mem_closedBall_self zero_le_one)).smul_mem x.2 ht.1 ht.2⟩ : E) =
+          (mem_closedBall_self zero_le_one)).smul_mem x.property ht.1 ht.2⟩ : E) =
       t • (hL.homeomorphUnitBall x : E) :=
-  radialScaleFromBall_smul L ht.1 x.1
+  radialScaleFromBall_smul L ht.1 x.val
 
 /-- `homeomorphUnitBall.symm` commutes with scalar multiplication by $t \in [0, 1]$. -/
 theorem coe_homeomorphUnitBall_symm_smul (hL : IsStarBody L) (y : L)
     {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
-    (hL.homeomorphUnitBall.symm ⟨t • y.1, hL.starConvex.smul_mem y.2 ht.1 ht.2⟩ : E) =
+    (hL.homeomorphUnitBall.symm ⟨t • y.val, hL.starConvex.smul_mem y.property ht.1 ht.2⟩ : E) =
       t • (hL.homeomorphUnitBall.symm y : E) :=
-  radialScaleToBall_smul L ht.1 y.1
+  radialScaleToBall_smul L ht.1 y.val
 
 /-- `homeomorphUnitBall` maps every radial segment $[0, x]$ in $\overline{B}(0, 1)$ onto the
 radial segment $[0, \beta_L(x)]$ in $L$. -/
 theorem image_coe_homeomorphUnitBall_segment (hL : IsStarBody L) (x : closedBall (0 : E) 1) :
     (fun p : closedBall (0 : E) 1 ↦ (hL.homeomorphUnitBall p : E)) ''
-        {p : closedBall (0 : E) 1 | (p : E) ∈ segment ℝ (0 : E) x.1} =
+        {p : closedBall (0 : E) 1 | (p : E) ∈ segment ℝ (0 : E) x.val} =
       segment ℝ (0 : E) (hL.homeomorphUnitBall x : E) := by
   have hstarB := (convex_closedBall (0 : E) 1).starConvex (mem_closedBall_self zero_le_one)
-  have hsub : Subtype.val '' {p : closedBall (0 : E) 1 | (p : E) ∈ segment ℝ (0 : E) x.1} =
-      segment ℝ (0 : E) x.1 := by
+  have hsub : Subtype.val '' {p : closedBall (0 : E) 1 | (p : E) ∈ segment ℝ (0 : E) x.val} =
+      segment ℝ (0 : E) x.val := by
     ext z
     simp only [mem_image, mem_ofPred_eq]
-    exact ⟨fun ⟨p, hp, hpeq⟩ ↦ hpeq ▸ hp, fun hz ↦ ⟨⟨z, hstarB.segment_subset x.2 hz⟩, hz, rfl⟩⟩
+    exact ⟨fun ⟨p, hp, hpeq⟩ ↦ hpeq ▸ hp, fun hz ↦ ⟨⟨z, hstarB.segment_subset x.property hz⟩, hz,
+      rfl⟩⟩
   calc (fun p : closedBall (0 : E) 1 ↦ (hL.homeomorphUnitBall p : E)) ''
-        {p : closedBall (0 : E) 1 | (p : E) ∈ segment ℝ (0 : E) x.1}
+        {p : closedBall (0 : E) 1 | (p : E) ∈ segment ℝ (0 : E) x.val}
       = radialScaleFromBall L ''
-          (Subtype.val '' {p : closedBall (0 : E) 1 | (p : E) ∈ segment ℝ (0 : E) x.1}) := by
+          (Subtype.val '' {p : closedBall (0 : E) 1 | (p : E) ∈ segment ℝ (0 : E) x.val}) := by
         rw [image_image]; rfl
-    _ = radialScaleFromBall L '' segment ℝ (0 : E) x.1 := by rw [hsub]
+    _ = radialScaleFromBall L '' segment ℝ (0 : E) x.val := by rw [hsub]
     _ = segment ℝ (0 : E) (hL.homeomorphUnitBall x : E) :=
-        image_radialScaleFromBall_segment L x.1
+        image_radialScaleFromBall_segment L x.val
 
 /-- `homeomorphUnitBall.symm` maps every radial segment $[0, y]$ in $L$ onto the radial segment
 $[0, \alpha_L(y)]$ in $\overline{B}(0, 1)$. -/
 theorem image_coe_homeomorphUnitBall_symm_segment (hL : IsStarBody L) (y : L) :
     (fun q : L ↦ (hL.homeomorphUnitBall.symm q : E)) ''
-        {q : L | (q : E) ∈ segment ℝ (0 : E) y.1} =
+        {q : L | (q : E) ∈ segment ℝ (0 : E) y.val} =
       segment ℝ (0 : E) (hL.homeomorphUnitBall.symm y : E) := by
-  have hsub : Subtype.val '' {q : L | (q : E) ∈ segment ℝ (0 : E) y.1} =
-      segment ℝ (0 : E) y.1 := by
+  have hsub : Subtype.val '' {q : L | (q : E) ∈ segment ℝ (0 : E) y.val} =
+      segment ℝ (0 : E) y.val := by
     ext z
     simp only [mem_image, mem_ofPred_eq]
     exact ⟨fun ⟨q, hq, hqeq⟩ ↦ hqeq ▸ hq,
-      fun hz ↦ ⟨⟨z, hL.starConvex.segment_subset y.2 hz⟩, hz, rfl⟩⟩
+      fun hz ↦ ⟨⟨z, hL.starConvex.segment_subset y.property hz⟩, hz, rfl⟩⟩
   calc (fun q : L ↦ (hL.homeomorphUnitBall.symm q : E)) ''
-        {q : L | (q : E) ∈ segment ℝ (0 : E) y.1}
-      = radialScaleToBall L '' (Subtype.val '' {q : L | (q : E) ∈ segment ℝ (0 : E) y.1}) := by
+        {q : L | (q : E) ∈ segment ℝ (0 : E) y.val}
+      = radialScaleToBall L '' (Subtype.val '' {q : L | (q : E) ∈ segment ℝ (0 : E) y.val}) := by
         rw [image_image]; rfl
-    _ = radialScaleToBall L '' segment ℝ (0 : E) y.1 := by rw [hsub]
+    _ = radialScaleToBall L '' segment ℝ (0 : E) y.val := by rw [hsub]
     _ = segment ℝ (0 : E) (hL.homeomorphUnitBall.symm y : E) :=
-        image_radialScaleToBall_segment L y.1
+        image_radialScaleToBall_segment L y.val
 
 end IsStarBody
 
@@ -901,13 +903,13 @@ theorem IsStarBody.image_linearIsometryEquiv {L : Set E} (hL : IsStarBody L) (T 
     exact ⟨0, hL.zero_mem_interior, map_zero T⟩
   continuous_radialFun := by
     let g : sphere (0 : E) 1 → sphere (0 : E) 1 :=
-      fun u ↦ ⟨T.symm u.1, by simp [mem_sphere_zero_iff_norm.mp u.2]⟩
-    have hfun : (fun u : sphere (0 : E) 1 ↦ radialFun (T '' L) u.1) =
-        (fun u : sphere (0 : E) 1 ↦ radialFun L u.1) ∘ g :=
-      funext fun u ↦ radialFun_image_linearIsometryEquiv L T u.1
+      fun u ↦ ⟨T.symm u.val, by simp [mem_sphere_zero_iff_norm.mp u.property]⟩
+    have hfun : (fun u : sphere (0 : E) 1 ↦ radialFun (T '' L) u.val) =
+        (fun u : sphere (0 : E) 1 ↦ radialFun L u.val) ∘ g :=
+      funext fun u ↦ radialFun_image_linearIsometryEquiv L T u.val
     rw [hfun]
     exact hL.continuous_radialFun.comp
-      ((T.symm.continuous.comp continuous_subtype_val).subtype_mk _)
+      ((T.symm.continuous.comp continuous_subtypeVal).subtype_mk _)
 
 end LinearIsometryEquiv
 

@@ -216,13 +216,14 @@ private lemma abs_rayCoord_sub_le_dist [DecidableEq Ray] (r : Ray) (x y : G.Poin
   simpa using h
 
 /-- Restriction of `G.rayMap r` to `Set.Ici (0 : ℝ)` is a global `Isometry`. -/
-theorem isometry_rayMap_Ici (r : Ray) : Isometry (fun s : Set.Ici (0 : ℝ) ↦ G.rayMap r s.1) :=
+theorem isometry_rayMap_Ici (r : Ray) : Isometry (fun s : Set.Ici (0 : ℝ) ↦ G.rayMap r s.val) :=
   Isometry.of_dist_eq fun s t ↦ by
-    rw [G.dist_rayMap_eq_abs_sub r s.2 t.2, Subtype.dist_eq, Real.dist_eq, abs_sub_comm]
+    rw [G.dist_rayMap_eq_abs_sub r s.property t.property, Subtype.dist_eq, Real.dist_eq,
+        abs_sub_comm]
 
 /-- Any point `y ∉ G.openRaySet r` lies at distance at least `s` from `.ray r ⟨s, hs⟩`. -/
 theorem le_dist_ray_of_notMem_openRaySet (r : Ray) (s : Set.Ioi (0 : ℝ)) {y : G.Point}
-    (hy : y ∉ G.openRaySet r) : s.1 ≤ dist (Point.ray r s : G.Point) y := by
+    (hy : y ∉ G.openRaySet r) : s.val ≤ dist (Point.ray r s : G.Point) y := by
   classical
   have hy0 : G.mkFun (fun _ ↦ (0 : ℝ)) (fun _ _ ↦ 0)
       (fun r' u ↦ if r' = r then u else 0) y = 0 := by
@@ -233,7 +234,7 @@ theorem le_dist_ray_of_notMem_openRaySet (r : Ray) (s : Set.Ioi (0 : ℝ)) {y : 
       simp [hne]
   have h := G.abs_rayCoord_sub_le_dist r (.ray r s) y
   rw [hy0, mkFun_ray, zero_sub, abs_neg] at h
-  simpa [abs_of_pos s.2] using h
+  simpa [abs_of_pos s.property] using h
 
 /-- Every vertex point has zero distance to `G.vertexSet`. -/
 @[simp, grind =] theorem infDist_vertex_vertexSet (v : V) :
@@ -244,11 +245,12 @@ theorem le_dist_ray_of_notMem_openRaySet (r : Ray) (s : Set.Ioi (0 : ℝ)) {y : 
 
 /-- Exact distance from an interior ray point `.ray r s` to `G.vertexSet`. -/
 @[simp, grind =] theorem infDist_ray_vertexSet (r : Ray) (s : Set.Ioi (0 : ℝ)) :
-    Metric.infDist (Point.ray r s : G.Point) G.vertexSet = s.1 := by
+    Metric.infDist (Point.ray r s : G.Point) G.vertexSet = s.val := by
   have hne : G.vertexSet.Nonempty := ⟨.vertex (G.rayOrigin r), G.vertex_mem_vertexSet _⟩
   refine le_antisymm ?_ ?_
   · refine (Metric.infDist_le_dist_of_mem (G.vertex_mem_vertexSet (G.rayOrigin r))).trans ?_
-    simpa [G.rayMap_coe_Ioi r s, G.rayMap_zero r, abs_of_pos s.2] using G.dist_rayMap_le r s.1 0
+    simpa [G.rayMap_coe_Ioi r s, G.rayMap_zero r, abs_of_pos s.property] using G.dist_rayMap_le r
+        s.val 0
   · rw [← not_lt, Metric.infDist_lt_iff hne]
     rintro ⟨y, hyV, hlt⟩
     exact hlt.not_ge (G.le_dist_ray_of_notMem_openRaySet r s
@@ -258,16 +260,17 @@ theorem le_dist_ray_of_notMem_openRaySet (r : Ray) (s : Set.Ioi (0 : ℝ)) {y : 
 `.edge e s`. -/
 theorem min_le_dist_edge_of_notMem_openEdgeSet (e : BEdge) (s : Set.Ioo (0 : ℝ) (G.edgeLen e))
     {y : G.Point} (hy : y ∉ G.openEdgeSet e) :
-    min s.1 (G.edgeLen e - s.1) ≤ dist (Point.edge e s : G.Point) y := by
+    min s.val (G.edgeLen e - s.val) ≤ dist (Point.edge e s : G.Point) y := by
   classical
-  let d := min s.1 (G.edgeLen e - s.1)
-  have hd0 : 0 < d := lt_min s.2.1 (sub_pos.mpr s.2.2)
-  let uE : BEdge → ℝ → ℝ := fun e' u ↦ if e' = e then max 0 (d - |u - s.1|) else 0
-  have h0 : max 0 (d - |(0 : ℝ) - s.1|) = 0 := by
-    rw [zero_sub, abs_neg, abs_of_pos s.2.1, max_eq_left_iff]
+  let d := min s.val (G.edgeLen e - s.val)
+  have hd0 : 0 < d := lt_min s.property.1 (sub_pos.mpr s.property.2)
+  let uE : BEdge → ℝ → ℝ := fun e' u ↦ if e' = e then max 0 (d - |u - s.val|) else 0
+  have h0 : max 0 (d - |(0 : ℝ) - s.val|) = 0 := by
+    rw [zero_sub, abs_neg, abs_of_pos s.property.1, max_eq_left_iff]
     exact sub_nonpos.mpr (min_le_left _ _)
-  have hl : max 0 (d - |G.edgeLen e - s.1|) = 0 := by
-    rw [abs_of_pos (sub_pos.mpr s.2.2), max_eq_left_iff]; exact sub_nonpos.mpr (min_le_right _ _)
+  have hl : max 0 (d - |G.edgeLen e - s.val|) = 0 := by
+    rw [abs_of_pos (sub_pos.mpr s.property.2), max_eq_left_iff]; exact sub_nonpos.mpr
+        (min_le_right _ _)
   have hbound := G.abs_sub_le_dist_of_edge_ray_lipschitz
     (f := G.mkFun (fun _ ↦ 0) uE (fun _ _ ↦ 0))
     (fun e' u hu v hv ↦ by
@@ -279,7 +282,8 @@ theorem min_le_dist_edge_of_notMem_openEdgeSet (e : BEdge) (s : Set.Ioo (0 : ℝ
         simp only [uE, ↓reduceIte]
         refine (abs_max_sub_max_le_max 0 _ 0 _).trans ?_
         rw [sub_zero, abs_zero, max_eq_right (abs_nonneg _),
-          show d - |v - s.1| - (d - |u - s.1|) = |u - s.1| - |v - s.1| by ring, abs_sub_comm]
+          show d - |v - s.val| - (d - |u - s.val|) = |u - s.val| - |v -
+              s.val| by ring, abs_sub_comm]
         exact (abs_abs_sub_abs_le_abs_sub _ _).trans_eq (by ring_nf)
       · rw [G.mkFun_edgeMap _ uE _ e' (by simp [uE, he]) (by simp [uE, he]) hv,
           G.mkFun_edgeMap _ uE _ e' (by simp [uE, he]) (by simp [uE, he]) hu]
@@ -298,15 +302,15 @@ theorem min_le_dist_edge_of_notMem_openEdgeSet (e : BEdge) (s : Set.Ioo (0 : ℝ
 
 /-- Exact distance from an interior bounded-edge point `.edge e s` to `G.vertexSet`. -/
 @[simp, grind =] theorem infDist_edge_vertexSet (e : BEdge) (s : Set.Ioo (0 : ℝ) (G.edgeLen e)) :
-    Metric.infDist (Point.edge e s : G.Point) G.vertexSet = min s.1 (G.edgeLen e - s.1) := by
+    Metric.infDist (Point.edge e s : G.Point) G.vertexSet = min s.val (G.edgeLen e - s.val) := by
   have hne : G.vertexSet.Nonempty := ⟨.vertex (G.src e), G.vertex_mem_vertexSet _⟩
   refine le_antisymm (min_rec' (Metric.infDist (.edge e s) G.vertexSet ≤ ·) ?_ ?_) ?_
   · refine (Metric.infDist_le_dist_of_mem (G.vertex_mem_vertexSet (G.src e))).trans ?_
-    simpa [G.edgeMap_coe_Ioo e s, G.edgeMap_zero e, abs_of_pos s.2.1] using
-      G.dist_edgeMap_le e s.1 0
+    simpa [G.edgeMap_coe_Ioo e s, G.edgeMap_zero e, abs_of_pos s.property.1] using
+      G.dist_edgeMap_le e s.val 0
   · refine (Metric.infDist_le_dist_of_mem (G.vertex_mem_vertexSet (G.tgt e))).trans ?_
-    simpa [G.edgeMap_coe_Ioo e s, G.edgeMap_edgeLen e, abs_of_pos (sub_pos.mpr s.2.2)] using
-      G.dist_edgeMap_le e s.1 (G.edgeLen e)
+    simpa [G.edgeMap_coe_Ioo e s, G.edgeMap_edgeLen e, abs_of_pos (sub_pos.mpr s.property.2)] using
+      G.dist_edgeMap_le e s.val (G.edgeLen e)
   · rw [← not_lt, Metric.infDist_lt_iff hne]
     rintro ⟨y, hyV, hlt⟩
     exact hlt.not_ge (G.min_le_dist_edge_of_notMem_openEdgeSet e s
@@ -489,35 +493,37 @@ theorem eq_of_dist_eq_zero_point [Fact G.HasPosInfEdgeLen] {x y : G.Point}
       simp only [mkFun_edge] at hle
       by_cases hs : G.src e = v <;> by_cases ht : G.tgt e = v <;>
         simp only [hs, ht, ↓reduceIte] at hle
-      · linarith [lt_min (lt_min t.2.1 (sub_pos.mpr t.2.2)) hℓ₀_pos]
-      · linarith [lt_min t.2.1 hℓ₀_pos]
-      · linarith [lt_min (sub_pos.mpr t.2.2) hℓ₀_pos]
+      · linarith [lt_min (lt_min t.property.1 (sub_pos.mpr t.property.2)) hℓ₀_pos]
+      · linarith [lt_min t.property.1 hℓ₀_pos]
+      · linarith [lt_min (sub_pos.mpr t.property.2) hℓ₀_pos]
       · linarith
     | ray r t =>
       simp only [mkFun_ray] at hle
       by_cases hr : G.rayOrigin r = v <;> simp only [hr, ↓reduceIte] at hle
-      · linarith [lt_min t.2 hℓ₀_pos]
+      · linarith [lt_min t.property hℓ₀_pos]
       · linarith
   | edge e s =>
     by_cases hy : y ∈ G.openEdgeSet e
     · rcases hy with ⟨t, rfl⟩
-      have hmin : min |t.1 - s.1| (G.edgeLen e - |t.1 - s.1|) ≤ 0 := by
+      have hmin : min |t.val - s.val| (G.edgeLen e - |t.val - s.val|) ≤ 0 := by
         simpa [G.edgeMap_coe_Ioo e s, G.edgeMap_coe_Ioo e t, hxy] using
-          G.min_abs_sub_le_dist_edgeMap e ⟨s.2.1.le, s.2.2.le⟩ ⟨t.2.1.le, t.2.2.le⟩
-      have hlt : |t.1 - s.1| < G.edgeLen e :=
-        abs_lt.mpr ⟨by linarith [s.2.2, t.2.1], by linarith [s.2.1, t.2.2]⟩
+          G.min_abs_sub_le_dist_edgeMap e ⟨s.property.1.le, s.property.2.le⟩ ⟨t.property.1.le,
+              t.property.2.le⟩
+      have hlt : |t.val - s.val| < G.edgeLen e :=
+        abs_lt.mpr ⟨by linarith [s.property.2, t.property.1], by linarith [s.property.1,
+            t.property.2]⟩
       rcases min_le_iff.mp hmin with h0 | h0
       · exact congrArg (Point.edge e) (Subtype.ext (sub_eq_zero.mp (abs_nonpos_iff.mp h0)).symm)
       · linarith
     · linarith [G.min_le_dist_edge_of_notMem_openEdgeSet e s hy,
-        lt_min s.2.1 (sub_pos.mpr s.2.2)]
+        lt_min s.property.1 (sub_pos.mpr s.property.2)]
   | ray r s =>
     by_cases hy : y ∈ G.openRaySet r
     · rcases hy with ⟨t, rfl⟩
-      have h := G.dist_rayMap_eq_abs_sub r s.2.le t.2.le
+      have h := G.dist_rayMap_eq_abs_sub r s.property.le t.property.le
       rw [G.rayMap_coe_Ioi r s, G.rayMap_coe_Ioi r t, hxy] at h
       exact congrArg (Point.ray r) (Subtype.ext (sub_eq_zero.mp (abs_eq_zero.mp h.symm)).symm)
-    · have hs_pos : (0 : ℝ) < s.1 := s.2
+    · have hs_pos : (0 : ℝ) < s.val := s.property
       linarith [G.le_dist_ray_of_notMem_openRaySet r s hy]
 
 /-- Canonical shortest-path `MetricSpace` structure on `G.Point` for a walk-preconnected metric
@@ -539,10 +545,10 @@ noncomputable def CombIso.pointFun (φ : G₁.CombIso G₂) : G₁.Point → G�
     classical
     exact if G₂.src (φ.bEdgeEquiv e₁) = φ.vEquiv (G₁.src e₁) ∧
         G₂.tgt (φ.bEdgeEquiv e₁) = φ.vEquiv (G₁.tgt e₁) then
-      .edge (φ.bEdgeEquiv e₁) ⟨s.1, s.2.1, s.2.2.trans_eq (φ.edgeLen_eq e₁).symm⟩
+      .edge (φ.bEdgeEquiv e₁) ⟨s.val, s.property.1, s.property.2.trans_eq (φ.edgeLen_eq e₁).symm⟩
     else .edge (φ.bEdgeEquiv e₁)
-      ⟨G₁.edgeLen e₁ - s.1, sub_pos.mpr s.2.2,
-        (sub_lt_self _ s.2.1).trans_eq (φ.edgeLen_eq e₁).symm⟩
+      ⟨G₁.edgeLen e₁ - s.val, sub_pos.mpr s.property.2,
+        (sub_lt_self _ s.property.1).trans_eq (φ.edgeLen_eq e₁).symm⟩
   | .ray r₁ s => .ray (φ.rayEquiv r₁) s
 
 /-- `φ.pointFun` maps a vertex `.vertex u` to `.vertex (φ.vEquiv u)`. -/
@@ -558,7 +564,7 @@ lemma CombIso.symm_pointFun_left_inv (φ : G₁.CombIso G₂) :
     Function.LeftInverse φ.symm.pointFun φ.pointFun := by
   classical
   have hedge_eq : ∀ {e e' : BEdge₁} (he : e = e') (s : Set.Ioo (0 : ℝ) (G₁.edgeLen e))
-      (s' : Set.Ioo (0 : ℝ) (G₁.edgeLen e')), s.1 = s'.1 →
+      (s' : Set.Ioo (0 : ℝ) (G₁.edgeLen e')), s.val = s'.val →
       (Point.edge e s : G₁.Point) = .edge e' s' := by
     intro e e' he s s' hs; subst he; exact congrArg (Point.edge e) (Subtype.ext hs)
   rintro (u | ⟨e₁, s⟩ | ⟨r₁, s⟩)
@@ -610,10 +616,10 @@ lemma CombIso.pointEquiv_edge [DecidableEq V₂] (φ : G₁.CombIso G₂) (e₁ 
     φ.pointEquiv (.edge e₁ s) =
       if G₂.src (φ.bEdgeEquiv e₁) = φ.vEquiv (G₁.src e₁) ∧
           G₂.tgt (φ.bEdgeEquiv e₁) = φ.vEquiv (G₁.tgt e₁) then
-        .edge (φ.bEdgeEquiv e₁) ⟨s.1, s.2.1, s.2.2.trans_eq (φ.edgeLen_eq e₁).symm⟩
+        .edge (φ.bEdgeEquiv e₁) ⟨s.val, s.property.1, s.property.2.trans_eq (φ.edgeLen_eq e₁).symm⟩
       else .edge (φ.bEdgeEquiv e₁)
-        ⟨G₁.edgeLen e₁ - s.1, sub_pos.mpr s.2.2,
-          (sub_lt_self _ s.2.1).trans_eq (φ.edgeLen_eq e₁).symm⟩ := by
+        ⟨G₁.edgeLen e₁ - s.val, sub_pos.mpr s.property.2,
+          (sub_lt_self _ s.property.1).trans_eq (φ.edgeLen_eq e₁).symm⟩ := by
   rw [CombIso.pointEquiv_def]; dsimp only [CombIso.pointFun]; split_ifs <;> rfl
 
 /-- The identity combinatorial isomorphism `CombIso.refl G` induces `Equiv.refl G.Point`. -/
@@ -780,7 +786,8 @@ variable (G : MetricGraph V BEdge Ray) [Fact G.IsPreconnected]
 theorem isOpen_openEdgeSet (e : BEdge) : IsOpen (G.openEdgeSet e) := by
   rw [Metric.isOpen_iff]
   rintro _ ⟨s, rfl⟩
-  refine ⟨min s.1 (G.edgeLen e - s.1), lt_min s.2.1 (sub_pos.mpr s.2.2), fun y hy ↦ ?_⟩
+  refine ⟨min s.val (G.edgeLen e -
+      s.val), lt_min s.property.1 (sub_pos.mpr s.property.2), fun y hy ↦ ?_⟩
   by_contra hnot
   rw [Metric.mem_ball, dist_comm] at hy
   exact hy.not_ge (G.min_le_dist_edge_of_notMem_openEdgeSet e s hnot)
@@ -789,7 +796,7 @@ theorem isOpen_openEdgeSet (e : BEdge) : IsOpen (G.openEdgeSet e) := by
 theorem isOpen_openRaySet (r : Ray) : IsOpen (G.openRaySet r) := by
   rw [Metric.isOpen_iff]
   rintro _ ⟨s, rfl⟩
-  refine ⟨s.1, s.2, fun y hy ↦ ?_⟩
+  refine ⟨s.val, s.property, fun y hy ↦ ?_⟩
   by_contra hnot
   rw [Metric.mem_ball, dist_comm] at hy
   exact hy.not_ge (G.le_dist_ray_of_notMem_openRaySet r s hnot)
@@ -798,15 +805,15 @@ theorem isOpen_openRaySet (r : Ray) : IsOpen (G.openRaySet r) := by
 theorem continuous_point_edge (e : BEdge) :
     Continuous (Point.edge e : Set.Ioo (0 : ℝ) (G.edgeLen e) → G.Point) := by
   have h : (Point.edge e : Set.Ioo (0 : ℝ) (G.edgeLen e) → G.Point) =
-      fun t ↦ G.edgeMap e t.1 := funext fun t ↦ (G.edgeMap_coe_Ioo e t).symm
-  rw [h]; exact (G.continuous_edgeMap e).comp continuous_subtype_val
+      fun t ↦ G.edgeMap e t.val := funext fun t ↦ (G.edgeMap_coe_Ioo e t).symm
+  rw [h]; exact (G.continuous_edgeMap e).comp continuous_subtypeVal
 
 /-- The interior ray map `Point.ray r : (0, +∞) → G.Point` is continuous. -/
 theorem continuous_point_ray (r : Ray) :
     Continuous (Point.ray r : Set.Ioi (0 : ℝ) → G.Point) := by
   have h : (Point.ray r : Set.Ioi (0 : ℝ) → G.Point) =
-      fun t ↦ G.rayMap r t.1 := funext fun t ↦ (G.rayMap_coe_Ioi r t).symm
-  rw [h]; exact (G.continuous_rayMap r).comp continuous_subtype_val
+      fun t ↦ G.rayMap r t.val := funext fun t ↦ (G.rayMap_coe_Ioi r t).symm
+  rw [h]; exact (G.continuous_rayMap r).comp continuous_subtypeVal
 
 /-- `G.vertexSet` is closed in `G.Point`. -/
 theorem isClosed_vertexSet : IsClosed G.vertexSet := by
@@ -834,7 +841,7 @@ theorem isClosed_closedEdgeSet [Fact G.HasPosInfEdgeLen] (e : BEdge) :
 theorem isClosed_closedRaySet [Fact G.HasPosInfEdgeLen] (r : Ray) :
     IsClosed (G.closedRaySet r) := by
   have : CompleteSpace (Set.Ici (0 : ℝ)) := isClosed_Ici.completeSpace_coe
-  have hrange : Set.range (fun s : Set.Ici (0 : ℝ) ↦ G.rayMap r s.1) = G.closedRaySet r := by
+  have hrange : Set.range (fun s : Set.Ici (0 : ℝ) ↦ G.rayMap r s.val) = G.closedRaySet r := by
     ext x; simp
   rw [← hrange]
   exact (G.isometry_rayMap_Ici r).isClosedEmbedding.isClosed_range

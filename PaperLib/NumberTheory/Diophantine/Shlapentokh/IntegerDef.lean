@@ -29,13 +29,13 @@ The proof splits into three exhaustive cases:
 3. `nrComplexPlaces K ≤ 1`, `1 ≤ nrRealPlaces K`, and `2 ≤ [K : ℚ]` (totally real fields of
    degree `≥ 2` and fields with exactly one complex place and at least one real place):
    - Choose `w₀ : InfinitePlace K` such that every `w ≠ w₀` is real.
-   - Choose a primitive algebraic integer `θ ∈ 𝓞 K` (`exists_primitive_integer`).
+   - Choose a primitive algebraic integer `θ` (`TauCeti.NumberField.IntegralPrimitiveElement`).
    - For each real place `w ≠ w₀`, express the quadratic-form certificate `b_w ∈ 𝓞 K` from
      `exists_realPlace_pos_quadForm` as `N_w ^ 2 * b_w = P_w(θ)` for `P_w : Polynomial ℤ`, giving
      a ring-language positive-existential characterization of `0 < σ_w(x)` in `𝓞 K`.
-   - Existentially quantify a root `θ'` of `minpoly ℤ θ` together with the 14 witnesses of
+   - Existentially quantify a root `θ'` of `minpoly ℤ θ.val` together with the 14 witnesses of
      `ShlapentokhIntPred`, replacing each real-place positivity condition with the `P_w(θ')`
-     quadratic form. Any solution transfers via `ringOfIntegersEquivOfAlgEquiv τ` (with
+     quadratic form. Any solution transfers via `RingOfIntegers.mapRingEquiv τ.toRingEquiv` (with
      `τ θ = θ'`) to `ShlapentokhIntPred`, forcing `z ∈ ℤ`; conversely every `4 * t + 1` (`t ≥ 1`)
      is accepted (taking `θ' = θ`).
    - Finally, `z ∈ ℤ ↔ ∃ w : 𝓞 K, Ψ w ∧ Ψ (w + 4 * z)` yields all of `ℤ`.
@@ -54,6 +54,9 @@ The proof splits into three exhaustive cases:
   Comm. Pure Appl. Math. **42** (1989), 939–962.
 - A. Shlapentokh, *Hilbert's Tenth Problem: Diophantine Classes and Extensions to Global Fields*,
   New Mathematical Monographs, vol. 7, Cambridge University Press, 2007.
+* Natalia Hormazábal, Carlos Martínez-Ranero, *The Diophantine problem for addition and
+  divisibility for rings of $S$-integers of quadratic imaginary extensions of $\mathbb{Q}$*,
+  arXiv:2510.15758 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -70,7 +73,7 @@ private lemma mem_range_intCast_of_eq_rat {K : Type*} [Field K] [NumberField K]
     {x : 𝓞 K} {q : ℚ} (hq : (x : K) = algebraMap ℚ K q) :
     x ∈ Set.range (Int.cast : ℤ → 𝓞 K) := by
   have hq_int : IsIntegral ℤ q := by
-    have hK_int : IsIntegral ℤ (algebraMap ℚ K q) := hq ▸ x.2
+    have hK_int : IsIntegral ℤ (algebraMap ℚ K q) := hq ▸ x.property
     exact isIntegral_algebraMap_iff.mp hK_int
   obtain ⟨n, hn⟩ := IsIntegrallyClosed.isIntegral_iff.mp hq_int
   refine ⟨n, ?_⟩
@@ -139,21 +142,20 @@ private lemma realPosPred_ringEquiv (e : 𝓞 K ≃+* 𝓞 K) (P : Polynomial �
     rw [eval₂_ringEquiv e] at hmap
     exact hmap
 
-/-- For any primitive integer `θ ∈ 𝓞 K` and any real place `w` of `K`, there exists a polynomial
-`P : Polynomial ℤ` such that `0 < σ_w(x)` is equivalent to `realPosPred P θ x` for all
-`x : 𝓞 K`. -/
-private lemma exists_poly_realPosPred {θ : 𝓞 K}
-    (hθ : IntermediateField.adjoin ℚ ({(θ : K)} : Set K) = ⊤)
+/-- For any integral primitive element `θ` of `K` and any real place `w` of `K`, there exists a
+polynomial `P : Polynomial ℤ` such that `0 < σ_w(x)` is equivalent to `realPosPred P θ.val x` for
+all `x : 𝓞 K`. -/
+private lemma exists_poly_realPosPred (θ : TauCeti.NumberField.IntegralPrimitiveElement K)
     (w : {w : InfinitePlace K // w.IsReal}) :
     ∃ P : Polynomial ℤ, ∀ x : 𝓞 K,
-      0 < InfinitePlace.embedding_of_isReal w.2 (x : K) ↔ realPosPred P θ x := by
+      0 < InfinitePlace.embedding_of_isReal w.property (x : K) ↔ realPosPred P θ.val x := by
   obtain ⟨b₀, _, _, _, hb₀_iff⟩ := exists_realPlace_pos_quadForm w
-  obtain ⟨N, g, hN_pos, hNg⟩ := exists_nat_mul_eq_poly_eval hθ b₀
+  obtain ⟨N, g, hN_pos, hNg⟩ := exists_nat_mul_eq_poly_eval θ b₀
   let P : Polynomial ℤ := Polynomial.C (N : ℤ) * g
-  let pθ : 𝓞 K := Polynomial.eval₂ (Int.castRingHom (𝓞 K)) θ P
+  let pθ : 𝓞 K := Polynomial.eval₂ (Int.castRingHom (𝓞 K)) θ.val P
   have hP_eval : (pθ : K) = (N : K) ^ 2 * (b₀ : K) := by
-    have h1 : (pθ : K) = Polynomial.eval₂ (Int.castRingHom K) (θ : K) P := by
-      change algebraMap (𝓞 K) K (Polynomial.eval₂ (Int.castRingHom (𝓞 K)) θ P) = _
+    have h1 : (pθ : K) = Polynomial.eval₂ (Int.castRingHom K) (θ.val : K) P := by
+      change algebraMap (𝓞 K) K (Polynomial.eval₂ (Int.castRingHom (𝓞 K)) θ.val P) = _
       rw [Polynomial.hom_eval₂,
         RingHom.ext_int ((algebraMap (𝓞 K) K).comp (Int.castRingHom (𝓞 K))) (Int.castRingHom K)]
     rw [h1]
@@ -396,14 +398,15 @@ private lemma shl_eval₂_eq_sub {R : Type*} [CommRing R] (v : Fin 1 ⊕ Fin 15 
 private lemma shl_sound
     (hdeg : 2 ≤ Module.finrank ℚ K) (hr1 : 1 ≤ InfinitePlace.nrRealPlaces K)
     {w₀ : InfinitePlace K} (hreal : ∀ w : InfinitePlace K, w ≠ w₀ → w.IsReal)
-    {θ : 𝓞 K} (hθ : IntermediateField.adjoin ℚ ({(θ : K)} : Set K) = ⊤)
+    (θ : TauCeti.NumberField.IntegralPrimitiveElement K)
     (P : {w : InfinitePlace K // w ≠ w₀} → Polynomial ℤ)
     (hP : ∀ w : {w : InfinitePlace K // w ≠ w₀}, ∀ x : 𝓞 K,
-      0 < InfinitePlace.embedding_of_isReal (hreal w.1 w.2) (x : K) ↔ realPosPred (P w) θ x)
+      0 < InfinitePlace.embedding_of_isReal (hreal w.val w.property) (x : K) ↔
+        realPosPred (P w) θ.val x)
     {z : 𝓞 K} {u : Fin 15 → 𝓞 K}
     (hmem_eq : ∀ i : Fin 10,
       MvPolynomial.eval₂ (Int.castRingHom (𝓞 K)) (Sum.elim ![z] u)
-        (shlEqPoly (minpoly ℤ θ) i) = 0)
+        (shlEqPoly (minpoly ℤ θ.val) i) = 0)
     (hmem_ne : ∀ i : Fin 7,
       MvPolynomial.eval₂ (Int.castRingHom (𝓞 K)) (Sum.elim ![z] u) (shlNePoly i) ≠ 0)
     (hmem_pos : ∀ w : {w : InfinitePlace K // w ≠ w₀}, ∀ i : Fin 7,
@@ -412,23 +415,24 @@ private lemma shl_sound
           (shlPosPoly (shlapentokhBound K) i))) :
     z ∈ Set.range (Int.cast : ℤ → 𝓞 K) := by
   let env : Fin 1 ⊕ Fin 15 → 𝓞 K := Sum.elim ![z] u
-  have hrootO : Polynomial.eval₂ (Int.castRingHom (𝓞 K)) (u 0) (minpoly ℤ θ) = 0 := by
+  have hrootO : Polynomial.eval₂ (Int.castRingHom (𝓞 K)) (u 0) (minpoly ℤ θ.val) = 0 := by
     have h0 := hmem_eq ⟨0, by decide⟩
     rw [shlEqPoly, eval₂_mvPolyOfUni] at h0
     exact h0
-  have hrootK : Polynomial.eval₂ (Int.castRingHom K) ((u 0 : 𝓞 K) : K) (minpoly ℤ θ) = 0 := by
+  have hrootK : Polynomial.eval₂ (Int.castRingHom K) ((u 0 : 𝓞 K) : K) (minpoly ℤ θ.val) = 0 := by
     have hmap := congrArg (algebraMap (𝓞 K) K) hrootO
     rw [Polynomial.hom_eval₂, map_zero] at hmap
     have hcomp : (algebraMap (𝓞 K) K).comp (Int.castRingHom (𝓞 K)) = Int.castRingHom K :=
       RingHom.ext_int _ _
     rwa [hcomp] at hmap
-  obtain ⟨τ, hτ⟩ := exists_algEquiv_of_minpoly_root hθ hrootK
-  let e : 𝓞 K ≃+* 𝓞 K := ringOfIntegersEquivOfAlgEquiv τ
-  have heθ : e θ = u 0 := by
+  obtain ⟨τ, hτ⟩ := exists_algEquiv_of_minpoly_root θ hrootK
+  let e : 𝓞 K ≃+* 𝓞 K := RingOfIntegers.mapRingEquiv τ.toRingEquiv
+  have heθ : e θ.val = u 0 := by
     apply IsFractionRing.injective (𝓞 K) K
-    change ((ringOfIntegersEquivOfAlgEquiv τ θ : 𝓞 K) : K) = (u 0 : K)
-    rw [coe_ringOfIntegersEquivOfAlgEquiv, hτ]
-  have hesymm_u0 : e.symm (u 0) = θ := by rw [← heθ, e.symm_apply_apply]
+    change ((RingOfIntegers.mapRingEquiv τ.toRingEquiv θ.val : 𝓞 K) : K) = (u 0 : K)
+    rw [RingOfIntegers.mapRingEquiv_apply]
+    exact hτ
+  have hesymm_u0 : e.symm (u 0) = θ.val := by rw [← heθ, e.symm_apply_apply]
   let env' : Fin 1 ⊕ Fin 15 → 𝓞 K := e.symm ∘ env
   have hmap_eval : ∀ p : MvPolynomial (Fin 1 ⊕ Fin 15) ℤ,
       e.symm (MvPolynomial.eval₂ (Int.castRingHom (𝓞 K)) env p) =
@@ -438,7 +442,7 @@ private lemma shl_sound
     congr 1
     exact RingHom.ext_int _ _
   have hmeq' : ∀ i : Fin 10,
-      MvPolynomial.eval₂Hom (Int.castRingHom (𝓞 K)) env' (shlEqPoly (minpoly ℤ θ) i) = 0 :=
+      MvPolynomial.eval₂Hom (Int.castRingHom (𝓞 K)) env' (shlEqPoly (minpoly ℤ θ.val) i) = 0 :=
     fun i => by
       rw [← shl_eval₂_eq_sub, ← hmap_eval, hmem_eq i, map_zero]
   have hmne' : ∀ i : Fin 7,
@@ -497,7 +501,8 @@ private lemma shl_complete
     {θ : 𝓞 K}
     (P : {w : InfinitePlace K // w ≠ w₀} → Polynomial ℤ)
     (hP : ∀ w : {w : InfinitePlace K // w ≠ w₀}, ∀ x : 𝓞 K,
-      0 < InfinitePlace.embedding_of_isReal (hreal w.1 w.2) (x : K) ↔ realPosPred (P w) θ x)
+      0 < InfinitePlace.embedding_of_isReal (hreal w.val w.property) (x : K) ↔
+        realPosPred (P w) θ x)
     {t : ℕ} (ht : 1 ≤ t) :
     ∃ u : Fin 15 → 𝓞 K,
       (∀ i : Fin 10, MvPolynomial.eval₂ (Int.castRingHom (𝓞 K))
@@ -550,13 +555,13 @@ private lemma shl_complete
     have hθ0 : wit 0 = θ := rfl
     rw [hθ0, ← hP w, shl_eval₂_eq_sub]
     fin_cases i
-    · simpa [shlPosPoly, wit, shlWit, z] using hz_pos w.1 w.2
-    · simpa [shlPosPoly, wit, shlWit, z] using (hb_bd w.1 w.2).1
-    · simpa [shlPosPoly, wit, shlWit, z] using (hb_bd w.1 w.2).2
-    · simpa [shlPosPoly, wit, shlWit] using hy₁_pos w.1 w.2
-    · simpa [shlPosPoly, wit, shlWit] using hXL_pos w.1 w.2
-    · simpa [shlPosPoly, wit, shlWit] using (ha_bd w.1 w.2).1
-    · simpa [shlPosPoly, wit, shlWit] using (ha_bd w.1 w.2).2
+    · simpa [shlPosPoly, wit, shlWit, z] using hz_pos w.val w.property
+    · simpa [shlPosPoly, wit, shlWit, z] using (hb_bd w.val w.property).1
+    · simpa [shlPosPoly, wit, shlWit, z] using (hb_bd w.val w.property).2
+    · simpa [shlPosPoly, wit, shlWit] using hy₁_pos w.val w.property
+    · simpa [shlPosPoly, wit, shlWit] using hXL_pos w.val w.property
+    · simpa [shlPosPoly, wit, shlWit] using (ha_bd w.val w.property).1
+    · simpa [shlPosPoly, wit, shlWit] using (ha_bd w.val w.property).2
 
 omit [NumberField K] in
 private lemma posExistDefinable₁_exists_fin15 [FirstOrder.Ring.CompatibleRing (𝓞 K)]
@@ -654,17 +659,18 @@ private theorem posExistDefinable₁_int_of_nrRealPlaces_pos
       (Set.range (Int.cast : ℤ → 𝓞 K)) := by
   classical
   obtain ⟨w₀, hreal⟩ := exists_infPlace_compl_isReal (K := K) hK
-  obtain ⟨θ, hθ⟩ := exists_primitive_integer (K := K)
+  obtain ⟨θ⟩ := (inferInstance : Nonempty (TauCeti.NumberField.IntegralPrimitiveElement K))
   let RealIdx := {w : InfinitePlace K // w ≠ w₀}
   have hP_ex : ∀ w : RealIdx, ∃ P : Polynomial ℤ, ∀ x : 𝓞 K,
-      0 < InfinitePlace.embedding_of_isReal (hreal w.1 w.2) (x : K) ↔ realPosPred P θ x :=
-    fun w => exists_poly_realPosPred hθ ⟨w.1, hreal w.1 w.2⟩
+      0 < InfinitePlace.embedding_of_isReal (hreal w.val w.property) (x : K) ↔
+        realPosPred P θ.val x :=
+    fun w => exists_poly_realPosPred θ ⟨w.val, hreal w.val w.property⟩
   choose P hP using hP_ex
   have h_ne : (∅ : Set (𝓞 K)).PosExistDefinable₁ Language.ring {x : 𝓞 K | x ≠ 0} :=
     posExistDefinable₁_ne_zero_ringOfIntegers
   have hS_eq := Set.posExistDefinable_biInter_finset
     (fun i : Fin 10 => empty_posExistDefinable_mvPolynomial_eq (R := 𝓞 K)
-      (shlEqPoly (minpoly ℤ θ) i)) (Finset.univ : Finset (Fin 10))
+      (shlEqPoly (minpoly ℤ θ.val) i)) (Finset.univ : Finset (Fin 10))
   have hS_ne := Set.posExistDefinable_biInter_finset
     (fun i : Fin 7 => empty_posExistDefinable_mvPolynomial_ne_zero (R := 𝓞 K) h_ne
       (shlNePoly i)) (Finset.univ : Finset (Fin 7))
@@ -676,7 +682,7 @@ private theorem posExistDefinable₁_int_of_nrRealPlaces_pos
   refine posExistDefinable₁_int_of_four_mul_add_one
     (posExistDefinable₁_exists_fin15 (hS_eq.inter (hS_ne.inter hS_pos))) ?_ ?_
   · rintro z ⟨u, heq_mem, hne_mem, hpos_mem⟩
-    exact shl_sound hdeg hr1 hreal hθ P hP
+    exact shl_sound hdeg hr1 hreal θ P hP
       (fun i => Set.mem_iInter₂.mp heq_mem i (Finset.mem_univ i))
       (fun i => Set.mem_iInter₂.mp hne_mem i (Finset.mem_univ i))
       (fun w i => Set.mem_iInter₂.mp (Set.mem_iInter₂.mp hpos_mem w (Finset.mem_univ w)) i

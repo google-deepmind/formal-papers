@@ -6,7 +6,7 @@ public import Mathlib.Analysis.Asymptotics.Defs
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import TauCeti.Analysis.SpecialFunctions.Beta.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrals.RationalMellin
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
@@ -35,6 +35,11 @@ perturbation integrals:
 - `Asymptotics.isBigO_balancePerturb_drifting`,
   `Asymptotics.isBigO_balancePerturb_drifting_Icc`,
   `Asymptotics.isBigO_balancePerturb_drifting_rpow_neg_five`.
+
+## References
+
+* Wuchen Li, Jiaxi Zhao, *Scaling Limits of the Wasserstein information matrix on Gaussian
+  Mixture Models*, arXiv:2309.12997 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

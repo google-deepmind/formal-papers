@@ -25,6 +25,11 @@ Analysis* 2021:25), and the Kindler–Safra stability conjecture with its degree
   `isPermDictator_iff_disjoint_coset_sum`, `ellis_friedgut_pilpel`.
 - `KindlerSafraPermConjecture`, `KindlerSafraPermConjectureFull`,
   `kindlerSafraPermConjecture_zero`, `exists_degree_two_boolean_not_dictator`.
+
+## References
+
+* Yuval Filmus, *Boolean functions on $S_n$ which are nearly linear*, arXiv:2107.07833 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -630,7 +635,8 @@ private lemma eq_of_swap_invariant_on [Finite α] [DecidableEq α] {p : α → P
   have hsub : ∀ σ : Equiv.Perm (Subtype p), f (π₂ * Equiv.Perm.ofSubtype σ) = f π₂ := fun σ ↦
     Equiv.Perm.swap_induction_on' σ (by simp) fun τ x y hxy ih ↦ by
       rw [map_mul, Equiv.Perm.ofSubtype_swap_eq, ← mul_assoc]
-      exact (hswap (π₂ * Equiv.Perm.ofSubtype τ) x.2 y.2 (Subtype.coe_ne_coe.mpr hxy)).trans ih
+      exact (hswap (π₂ * Equiv.Perm.ofSubtype τ) x.property y.property
+          (Subtype.coe_ne_coe.mpr hxy)).trans ih
   let g : Equiv.Perm α := π₂⁻¹ * π₁
   have hg_fix : ∀ x : α, ¬ p x → g x = x := fun x hx ↦ by simp [g, hfix x hx]
   have hg_mem : ∀ x : α, p (g x) ↔ p x := fun x ↦

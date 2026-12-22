@@ -7,8 +7,12 @@ public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Divisor
 public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.Basic
 public import Mathlib.NumberTheory.ModularForms.Discriminant
 
-import TauCeti.Analysis.Complex.Fuchsian.Arithmetic
+import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Basic
+import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Meromorphic
+import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.ModularInvariant
+import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.NielsenCore
 import TauCeti.Analysis.Complex.ModularForms.LevelOne.JInputs
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 
 /-!
 # Modular Units on Modular Curves and Kubert--Lang Theorem
@@ -33,6 +37,11 @@ levels `1`, `2`, and `5`.
   `ModularForm.modularUnitSubgroup_Gamma_one_eq_constantUnits`,
   `ModularForm.not_forall_kubertLang_forward_Gamma_two`,
   `ModularForm.exists_meromorphicFunction_Gamma_five_zero_interior_not_siegelProd`
+
+## References
+
+* Elvira Lupoian, *Modular Units on $X_{1}( p)$ and Quotients of the Cuspidal Group*,
+  arXiv:2502.04084 (2025) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -82,8 +91,8 @@ theorem order_ofCusp_eq_of_tendsto_norm_div_rpow {ΓP : Subgroup PSL(2, ℝ)}
   have hq_tend : Tendsto q atImInfty (𝓝[≠] 0) := tendsto_nhdsWithin_iff.mpr
     ⟨UpperHalfPlane.qParam_tendsto_atImInfty D.width_pos, .of_forall hq_ne⟩
   have hq_norm (τ : ℍ) : ‖q τ‖ = u τ ^ (1 / D.width) := by
-    simp only [q, u, Periodic.norm_qParam,
-      TauCeti.UpperHalfPlane.norm_exp_two_pi_I_mul, ← Real.exp_mul, coe_im]
+    simp only [q, u, Periodic.norm_qParam, Complex.norm_exp_two_pi_mul_I_mul, coe_im,
+      ← Real.exp_mul]
     congr 1; ring
   have hlim_g : Tendsto (fun τ : ℍ ↦ ‖f (D.scaling⁻¹ • τ)‖ / ‖q τ‖ ^ (k : ℝ))
       atImInfty (𝓝 ‖g 0‖) := by
@@ -112,7 +121,7 @@ theorem order_ofCusp_eq_of_tendsto_norm_div_rpow {ΓP : Subgroup PSL(2, ℝ)}
     by_contra hβ
     have htexp (τ : ℍ) : u τ ^ (α - (k : ℝ) / D.width) =
         Real.exp (-(2 * Real.pi * (α - (k : ℝ) / D.width)) * τ.im) := by
-      simp only [u, TauCeti.UpperHalfPlane.norm_exp_two_pi_I_mul, ← Real.exp_mul, coe_im]
+      simp only [u, Complex.norm_exp_two_pi_mul_I_mul, coe_im, ← Real.exp_mul]
       congr 1; ring
     have hlim_exp : Tendsto (fun τ : ℍ ↦
         Real.exp (-(2 * Real.pi * (α - (k : ℝ) / D.width)) * τ.im))
@@ -142,13 +151,13 @@ def cuspidalDivisors (H : Subgroup SL(2, ℤ)) :
     WeilDivisor.degree D = 0 ∧
       (D.support : Set (H.map sl2zToPSL2R).CompactifiedQuotient) ⊆
         Set.range Subgroup.CompactifiedQuotient.ofCusp}
-  zero_mem' := ⟨WeilDivisor.degree_zero, fun _ hx ↦ by simp [Finsupp.support_zero] at hx⟩
+  zero_mem' := ⟨map_zero WeilDivisor.degree, fun _ hx ↦ by simp [Finsupp.support_zero] at hx⟩
   add_mem' {D E} hD hE := by
     classical
-    refine ⟨by rw [WeilDivisor.degree_add, hD.1, hE.1, add_zero],
+    refine ⟨by rw [map_add, hD.1, hE.1, add_zero],
       (Finset.coe_subset.mpr Finsupp.support_add).trans ?_⟩
     rw [Finset.coe_union]; exact Set.union_subset hD.2 hE.2
-  neg_mem' {D} hD := ⟨by rw [WeilDivisor.degree_neg, hD.1, neg_zero], by
+  neg_mem' {D} hD := ⟨by rw [map_neg, hD.1, neg_zero], by
     simpa only [Finsupp.support_neg] using hD.2⟩
 
 /-- Membership criterion in `ModularForm.cuspidalDivisors`. -/
@@ -219,22 +228,22 @@ def modularUnitDivisorHom (H : Subgroup SL(2, ℤ)) [H.FiniteIndex] :
     Additive (modularUnitSubgroup H) →+ cuspidalDivisors H where
   toFun u :=
     let _ := H.isCofinite_map_sl2zToPSL2R.compactSpace_compactifiedQuotient
-    ⟨(MeromorphicFunction.orderSystem _).principalDivisor (Additive.ofMul u.toMul.1), by
+    ⟨(MeromorphicFunction.orderSystem _).principalDivisor (Additive.ofMul u.toMul.val), by
       refine mem_cuspidalDivisors.mpr ⟨MeromorphicFunction.degree_principalDivisor _, fun x hx ↦ ?_⟩
       rw [SetLike.mem_coe, MeromorphicFunction.mem_support_principalDivisor_orderSystem_iff] at hx
       cases x with
       | ofQuotient p =>
         induction p using Quotient.inductionOn with
         | h z =>
-          have hzu := mem_modularUnitSubgroup.mp u.toMul.2 z
+          have hzu := mem_modularUnitSubgroup.mp u.toMul.property z
           rcases hx with h0 | hinf <;> exact absurd ‹_› (by first | exact hzu.1 | exact hzu.2)
       | ofCusp C => exact ⟨C, rfl⟩⟩
   map_zero' := by
     let _ := H.isCofinite_map_sl2zToPSL2R.compactSpace_compactifiedQuotient
-    exact Subtype.ext (WeilDivisor.OrderSystem.principalDivisor_zero _)
+    exact Subtype.ext (map_zero _)
   map_add' u v := by
     let _ := H.isCofinite_map_sl2zToPSL2R.compactSpace_compactifiedQuotient
-    exact Subtype.ext (WeilDivisor.OrderSystem.principalDivisor_add _ _ _)
+    exact Subtype.ext (map_add _ _ _)
 
 /-- The coefficient of `modularUnitDivisorHom H u` at `x` equals the meromorphic order of `u` at
 `x`. -/
@@ -264,7 +273,7 @@ theorem ker_modularUnitDivisorHom (H : Subgroup SL(2, ℤ)) [H.FiniteIndex] :
             WeilDivisor _) x : WithTop ℤ) = 0 := by rw [hdiv, WeilDivisor.coeff_zero]; rfl
         rw [coeff_modularUnitDivisorHom] at h
         exact (MeromorphicFunction.order_eq_zero_iff.mp h).2
-    exact ⟨Units.mk0 c fun h0 ↦ u.toMul.1.ne_zero (by rw [← hc, h0, map_zero]), hc⟩
+    exact ⟨Units.mk0 c fun h0 ↦ u.toMul.val.ne_zero (by rw [← hc, h0, map_zero]), hc⟩
   · rintro ⟨c, hc⟩
     apply Subtype.ext; apply WeilDivisor.ext; intro x; apply WithTop.coe_injective
     simp only [coeff_modularUnitDivisorHom, ← hc, MeromorphicFunction.order_algebraMap c.ne_zero,
@@ -314,7 +323,7 @@ theorem isModularUnit_iff_mdifferentiable (H : Subgroup SL(2, ℤ)) {f : ℍ →
     refine ⟨hdiff, fun z hfz ↦ (hu z).1 (by rw [hu_eq z, hfz]), hinv, fun C ↦ ?_⟩
     obtain ⟨D, rfl⟩ := Subgroup.CuspDatum.cuspOrbit_surjective C
     have hstab (g : stabilizer (H.map sl2zToPSL2R) D.cusp) (z : ℍ) : f (g • z) = f z := by
-      obtain ⟨γ, hγ, hgp⟩ := Subgroup.mem_map.mp g.1.2
+      obtain ⟨γ, hγ, hgp⟩ := Subgroup.mem_map.mp g.val.property
       rw [Subgroup.smul_def, Subgroup.smul_def, ← hgp, UpperHalfPlane.sl2zToPSL2R_smul, hinv γ hγ]
     obtain ⟨-, K, hK⟩ :=
       (TauCeti.Subgroup.CuspDatum.meromorphicAt_cuspExtension_zero_iff D f hstab).mp
@@ -323,7 +332,7 @@ theorem isModularUnit_iff_mdifferentiable (H : Subgroup SL(2, ℤ)) {f : ℍ →
     exact ⟨D, K, rfl, hK⟩
   · rintro ⟨hdiff, hne0, hinv, hcusp⟩
     have hinvP (g : H.map sl2zToPSL2R) (z : ℍ) : f (g • z) = f z := by
-      obtain ⟨γ, hγ, hgp⟩ := Subgroup.mem_map.mp g.2
+      obtain ⟨γ, hγ, hgp⟩ := Subgroup.mem_map.mp g.property
       rw [Subgroup.smul_def, ← hgp, UpperHalfPlane.sl2zToPSL2R_smul, hinv γ hγ]
     have hmero (z : ℍ) : TauCeti.RiemannSurface.MeromorphicAt f z := by
       rw [TauCeti.UpperHalfPlane.meromorphicAt_iff_meromorphicAt_comp_ofComplex]
@@ -440,12 +449,10 @@ private theorem tendsto_norm_siegelProd_div_rpow {ι : Type*} (s : Finset ι)
   let L_i : ι → ℝ := fun i ↦ if v' i 0 = 0 then ‖1 - cexp (2 * Real.pi * I * v' i 1)‖ else 1
   have hL_i : ∀ i ∈ s, L_i i ≠ 0 := fun i hi ↦ by
     dsimp only [L_i]; split_ifs with hz
-    · exact norm_ne_zero_iff.mpr <| by
-        simpa only [ofReal_zero, zero_mul, zero_add] using
-          TauCeti.UpperHalfPlane.one_sub_exp_two_pi_I_ne_zero (x := 0) (y := v' i 1)
-            (τ := Complex.I) (by simp) fun k _ hk ↦
-              not_exists_intCast_vecMul_add_floor (hr i hi) γ ![0, k]
-                (by ext j; fin_cases j <;> simp_all [v', v, M])
+    · exact norm_ne_zero_iff.mpr <| sub_ne_zero.mpr <| Ne.symm <|
+        mt (Complex.exp_two_pi_mul_I_mul_ofReal_eq_one_iff _).mp fun ⟨k, hk⟩ ↦
+          not_exists_intCast_vecMul_add_floor (hr i hi) γ ![0, k]
+            (by ext j; fin_cases j <;> simp_all [v', v, M])
     · exact one_ne_zero
   refine ⟨∏ i ∈ s, L_i i ^ m i,
     Finset.prod_ne_zero_iff.mpr fun i hi ↦ zpow_ne_zero _ (hL_i i hi), ?_⟩
@@ -537,7 +544,7 @@ theorem exists_meromorphicFunction_siegelProd {H : Subgroup SL(2, ℤ)} [H.Finit
       (div_le_iff₀ (Real.rpow_pos_of_pos (norm_pos_iff.mpr (Complex.exp_ne_zero _)) _)).mp h1
     have hexp_le : ‖cexp (2 * Real.pi * I * (τ : ℂ))‖ ^ α ≤
         Real.exp (2 * Real.pi * (K : ℝ) * τ.im / D.width) := by
-      rw [TauCeti.UpperHalfPlane.norm_exp_two_pi_I_mul, ← Real.exp_mul, Real.exp_le_exp]
+      rw [Complex.norm_exp_two_pi_mul_I_mul, ← Real.exp_mul, Real.exp_le_exp]
       have hdiv : -α ≤ (K : ℝ) / D.width :=
         (le_div_iff₀ D.width_pos).mpr (by linarith [Int.le_ceil (-(D.width * α))])
       have hmul_im := mul_le_mul_of_nonneg_right hdiv (by positivity : 0 ≤ 2 * Real.pi * τ.im)
@@ -628,7 +635,7 @@ theorem constantUnits_Gamma_one_eq_top :
   let D : WeilDivisor ((CongruenceSubgroup.Gamma 1).map sl2zToPSL2R).CompactifiedQuotient :=
     modularUnitDivisorHom (CongruenceSubgroup.Gamma 1) (Additive.ofMul u)
   obtain ⟨hdeg, hsupp⟩ := mem_cuspidalDivisors.mp
-    (modularUnitDivisorHom (CongruenceSubgroup.Gamma 1) (Additive.ofMul u)).2
+    (modularUnitDivisorHom (CongruenceSubgroup.Gamma 1) (Additive.ofMul u)).property
   let C₀ := (CongruenceSubgroup.Gamma 1).cuspOrbitOfSL2Z 1
   have hzero : D = 0 := by
     by_contra hD0
@@ -681,7 +688,7 @@ theorem not_forall_kubertLang_forward_Gamma_two :
     rw [TauCeti.ModularForm.siegelFunction_zero_half_apply_add_one,
       TauCeti.ModularForm.siegelFunction_zero_half_apply_add_one, ← mul_assoc, mul_zpow,
       ← Complex.exp_add, show Real.pi * I / 6 + Real.pi * I / 6 = Real.pi * I / 3 by ring,
-      show (6 : ℤ) = (6 : ℕ) by rfl, zpow_natCast, ← Complex.exp_nat_mul,
+      show (6 : ℤ) = (6 : ℕ) by rfl, zpow_natCast, ← exp_natCast_mul,
       show ((6 : ℕ) : ℂ) * (Real.pi * I / 3) = 2 * Real.pi * I by push_cast; ring,
       Complex.exp_two_pi_mul_I, one_mul]
   have hg1 :
@@ -691,7 +698,7 @@ theorem not_forall_kubertLang_forward_Gamma_two :
       TauCeti.ModularForm.siegelFunction_half_half_apply_add_one, ← mul_assoc, mul_zpow,
       ← Complex.exp_add, show Real.pi * I / 6 + -(Real.pi * I / 3) = -(Real.pi * I / 6) by ring,
       show (-6 : ℤ) = -((6 : ℕ) : ℤ) by rfl, _root_.zpow_neg, zpow_natCast,
-      ← Complex.exp_nat_mul,
+      ← exp_natCast_mul,
       show ((6 : ℕ) : ℂ) * -(Real.pi * I / 6) = -(Real.pi * I) by push_cast; ring,
       Complex.exp_neg_pi_mul_I]
     norm_num

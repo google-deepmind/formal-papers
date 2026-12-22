@@ -10,6 +10,7 @@ import PaperLib.RingTheory.CohenMacaulay.Unmixed.Macaulay
 import PaperLib.RingTheory.CohenMacaulay.Unmixed.Witness
 import PaperLib.RingTheory.Depth.Grade
 import Mathlib.RingTheory.KrullDimension.Polynomial
+import TauCeti.Algebra.Homology.Ext.Equivalence
 import TauCeti.RingTheory.Depth.AuslanderBuchsbaum
 import TauCeti.RingTheory.KrullDimension.Module
 import TauCeti.RingTheory.Localization.Annihilator
@@ -205,9 +206,11 @@ private noncomputable def isoRestrictScalarsOfSemiLinearEquiv {R : Type u} {S : 
 
 attribute [local instance] RingHomInvPair.of_ringEquiv in
 private def quotientComapSemiLinearEquiv {R : Type u} {S : Type v} [CommRing R] [CommRing S]
-    (e : R ≃+* S) (J : Ideal S) : (R ⧸ J.comap e) ≃ₛₗ[RingHomClass.toRingHom e] (S ⧸ J) :=
-  let qEquiv : (R ⧸ J.comap e) ≃+* (S ⧸ J) := Ideal.quotientEquiv (J.comap e) J e
-    (Ideal.map_comap_of_surjective (e : R →+* S) e.surjective J).symm
+    (e : R ≃+* S) (J : Ideal S) :
+    (R ⧸ J.comap (e : R →+* S)) ≃ₛₗ[RingHomClass.toRingHom e] (S ⧸ J) :=
+  let qEquiv : (R ⧸ J.comap (e : R →+* S)) ≃+* (S ⧸ J) :=
+    Ideal.quotientEquiv (J.comap (e : R →+* S)) J e
+      (Ideal.map_comap_of_surjective (e : R →+* S) e.surjective J).symm
   { toFun := qEquiv, invFun := qEquiv.symm, left_inv := qEquiv.left_inv
     right_inv := qEquiv.right_inv, map_add' := qEquiv.map_add
     map_smul' := fun r x ↦ by
@@ -218,17 +221,20 @@ private def quotientComapSemiLinearEquiv {R : Type u} {S : Type v} [CommRing R] 
 attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm in
 private lemma depth_comap_self_eq {R : Type u} {S : Type v} [CommRing R] [CommRing S]
     (e : R ≃+* S) (J : Ideal S) :
-    (J.comap e).depth (ModuleCat.of R R) = J.depth (ModuleCat.of S S) := by
+    (J.comap (e : R →+* S)).depth (ModuleCat.of R R) = J.depth (ModuleCat.of S S) := by
   let E := ModuleCat.restrictScalarsEquivalenceOfRingEquiv.{u, v, max u v} e
-  have h1 : (J.comap e).depth (ModuleCat.of R R) =
-      (J.comap e).depth (ModuleCat.of R (ULift.{v, u} R)) :=
-    (J.comap e).depth_eq_of_linearEquiv ULift.moduleEquiv.symm
+  have h1 : (J.comap (e : R →+* S)).depth (ModuleCat.of R R) =
+      (J.comap (e : R →+* S)).depth (ModuleCat.of R (ULift.{v, u} R)) :=
+    (J.comap (e : R →+* S)).depth_eq_of_linearEquiv (ULift.moduleEquiv (R := R) (M := R)).symm
   have h2 : J.depth (ModuleCat.of S S) = J.depth (ModuleCat.of S (ULift.{u, v} S)) :=
-    J.depth_eq_of_linearEquiv ULift.moduleEquiv.symm
+    J.depth_eq_of_linearEquiv (ULift.moduleEquiv (R := S) (M := S)).symm
   let NS : ModuleCat.{max u v} S := ModuleCat.of S (Shrink.{max u v} (S ⧸ J))
   let MS : ModuleCat.{max u v} S := ModuleCat.of S (ULift.{u, v} S)
-  let slLeft : ModuleCat.of R (Shrink.{max u v} (R ⧸ J.comap e)) ≃ₛₗ[RingHomClass.toRingHom e] NS :=
-    ((Shrink.linearEquiv R (R ⧸ J.comap e)).trans (quotientComapSemiLinearEquiv e J)).trans
+  let slLeft :
+      ModuleCat.of R (Shrink.{max u v} (R ⧸ J.comap (e : R →+* S)))
+        ≃ₛₗ[RingHomClass.toRingHom e] NS :=
+    ((Shrink.linearEquiv R (R ⧸ J.comap (e : R →+* S))).trans
+      (quotientComapSemiLinearEquiv e J)).trans
       (Shrink.linearEquiv S (S ⧸ J)).symm
   let slRight : ModuleCat.of R (ULift.{v, u} R) ≃ₛₗ[RingHomClass.toRingHom e] MS :=
     ((ULift.moduleEquiv (R := R) (M := R)).trans e.toSemilinearEquiv).trans
@@ -237,24 +243,22 @@ private lemma depth_comap_self_eq {R : Type u} {S : Type v} [CommRing R] [CommRi
     ModuleCat.depth_eq_of_iso_left _ (isoRestrictScalarsOfSemiLinearEquiv e slLeft),
     ModuleCat.depth_eq_of_iso_right _ (isoRestrictScalarsOfSemiLinearEquiv e slRight)]
   simp only [ModuleCat.depth]; congr 1; ext n
-  exact forall₂_congr fun i _ ↦ (Equiv.ofBijective _
-    (Functor.mapExt_bijective_of_preservesProjectiveObjects E.functor NS MS i)
-      |>.subsingleton_congr.symm)
+  exact forall₂_congr fun i _ ↦ (E.extAddEquiv NS MS i).toEquiv.subsingleton_congr.symm
 
 attribute [local instance] RingHomInvPair.of_ringEquiv in
 /-- Pulling back an ideal along a ring isomorphism preserves perfection. -/
 theorem isPerfect_comap_iff {R : Type u} {S : Type v} [CommRing R] [CommRing S]
-    (e : R ≃+* S) (J : Ideal S) : (J.comap e).IsPerfect ↔ J.IsPerfect := by
-  have htop : J.comap e = ⊤ ↔ J = ⊤ :=
+    (e : R ≃+* S) (J : Ideal S) : (J.comap (e : R →+* S)).IsPerfect ↔ J.IsPerfect := by
+  have htop : J.comap (e : R →+* S) = ⊤ ↔ J = ⊤ :=
     e.idealComapOrderIso.map_top ▸ e.idealComapOrderIso.injective.eq_iff
   rw [Ideal.isPerfect_iff, Ideal.isPerfect_iff, Ne, Ne, htop, depth_comap_self_eq e J,
     ModuleCat.projectiveDimension_eq_of_semiLinearEquiv.{u, v}
-      (M := ModuleCat.of R (R ⧸ J.comap e)) (N := ModuleCat.of S (S ⧸ J)) e
+      (M := ModuleCat.of R (R ⧸ J.comap (e : R →+* S))) (N := ModuleCat.of S (S ⧸ J)) e
       (quotientComapSemiLinearEquiv e J)]
 
 /-- Pushing forward an ideal along a ring isomorphism preserves perfection. -/
 theorem isPerfect_map_iff {R : Type u} {S : Type v} [CommRing R] [CommRing S]
-    (e : R ≃+* S) (I : Ideal R) : (I.map e).IsPerfect ↔ I.IsPerfect := by
+    (e : R ≃+* S) (I : Ideal R) : (I.map (e : R →+* S)).IsPerfect ↔ I.IsPerfect := by
   rw [← Ideal.comap_symm e, e.symm.isPerfect_comap_iff]
 end RingEquiv
 /-! ### 2. Rees–Auslander–Buchsbaum grade inequality -/
@@ -752,14 +756,16 @@ private theorem hasProjectiveDimensionLE_quotient_ofList_aux (n : ℕ) :
         ModuleCat.hasProjectiveDimensionLE_of_isScalarTower_quotient hr_nzd n _
       let π : R →ₐ[R] Rbar ⧸ Jbar :=
         (Ideal.Quotient.mkₐ R Jbar).comp (Ideal.Quotient.mkₐ R (Ideal.span {r}))
-      have hπ_ker : RingHom.ker π.toRingHom = Ideal.ofList (r :: rs') := by
+      have hπ_ker : RingHom.ker (π : R →+* Rbar ⧸ Jbar) = Ideal.ofList (r :: rs') := by
         change RingHom.ker ((Ideal.Quotient.mk Jbar).comp (Ideal.Quotient.mk _)) = _
         rw [← RingHom.comap_ker, Ideal.mk_ker, show Jbar = _ from (Ideal.map_ofList _ rs').symm,
           Ideal.comap_map_of_surjective _ Ideal.Quotient.mk_surjective,
           ← RingHom.ker_eq_comap_bot, Ideal.mk_ker, Ideal.ofList_cons, sup_comm]
+      have hπ_surj : Function.Surjective π :=
+        Ideal.Quotient.mk_surjective.comp Ideal.Quotient.mk_surjective
       let eR : (R ⧸ Ideal.ofList (r :: rs')) ≃ₗ[R] (Rbar ⧸ Jbar) :=
-        ((Ideal.quotientEquivAlgOfEq R hπ_ker.symm).trans (Ideal.quotientKerAlgEquivOfSurjective
-          (Ideal.Quotient.mk_surjective.comp Ideal.Quotient.mk_surjective))).toLinearEquiv
+        ((Ideal.quotientEquivAlgOfEq R hπ_ker.symm).trans
+          (Ideal.quotientKerAlgEquivOfSurjective (f := π) hπ_surj)).toLinearEquiv
       exact ModuleCat.hasProjectiveDimensionLE_of_linearEquiv
         (M := ModuleCat.of R (Shrink.{v} (Rbar ⧸ Jbar)))
         (N := ModuleCat.of R (Shrink.{v} (R ⧸ Ideal.ofList (r :: rs'))))
@@ -877,7 +883,7 @@ theorem span_X_zero_sq_mul_not_isPerfect_rat :
   let m₀ : Ideal R := Ideal.span {X 0, X 1}; have hm0_prime : m₀.IsPrime := hm0_ass.isPrime
   let Rm := Localization.AtPrime m₀; let Qm := LocalizedModule m₀.primeCompl (R ⧸ J)
   have hdepth0 : IsLocalRing.depth (ModuleCat.of Rm Qm) = 0 :=
-    TauCeti.depth_localizedModule_eq_zero_iff.mpr hm0_ass
+    (Ideal.FG.depth_localizedModule_eq_zero_iff (IsNoetherian.noetherian m₀)).mpr hm0_ass
   have : Nontrivial Qm := not_subsingleton_iff_nontrivial.mp fun _ ↦
     ENat.zero_ne_top (hdepth0.symm.trans (IsLocalRing.depth_eq_top_of_subsingleton _))
   have : Module.Finite Rm Qm := .of_isLocalizedModule m₀.primeCompl
@@ -973,7 +979,8 @@ theorem prod_bot_span_X_not_isPerfect_rat :
     ext f; simp [mX, Ideal.mem_span_singleton, Polynomial.X_dvd_iff,
       Polynomial.coeff_zero_eq_eval_zero]
   have hmX_max : mX.IsMaximal := hmX_ker ▸
-    RingHom.ker_isMaximal_of_surjective (Polynomial.evalRingHom 0) fun q ↦ ⟨.C q, Polynomial.eval_C⟩
+    RingHom.ker_isMaximal_of_surjective (Polynomial.evalRingHom (0 : ℚ))
+      fun q ↦ ⟨Polynomial.C q, Polynomial.eval_C⟩
   have hmX_prime : mX.IsPrime := hmX_max.isPrime; have hp1_prime : p₁.IsPrime :=
     Ideal.isPrime_ideal_prod_top; have hp2_prime : p₂.IsPrime := Ideal.isPrime_ideal_prod_top'
   have hprime_over : ∀ {P : Ideal R}, P.IsPrime → I ≤ P → P = p₁ ∨ P = p₂ := fun {P} hP hIP ↦ by

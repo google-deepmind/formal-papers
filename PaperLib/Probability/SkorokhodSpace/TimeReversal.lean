@@ -34,6 +34,12 @@ half-line Skorokhod space `ProbabilityTheory.SkorokhodSpace ℝ` ($D([0, \infty)
   `SkorokhodSpace.timeReversal_toSkorokhodD01`,
   `SkorokhodSpace.continuousAt_timeReversalAt_of_continuousAt`,
   `SkorokhodSpace.not_continuousAt_timeReversalAt_one_indicator_Ici_one`.
+
+## References
+
+* Benoît Henry, Sylvie Méléard, Viet Chi Tran, *Time reversal of spinal processes for linear and
+  non-linear branching processes near stationarity*, arXiv:2201.05223 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -258,13 +264,13 @@ theorem tendsto_nhdsGT_zero_timeReversal (f : SkorokhodD01) {s : I} (hs : s < 1)
   · have hlim : Tendsto (fun ε : ℝ ↦ Set.projIcc 0 1 zero_le_one (1 - (s : ℝ) - ε))
         (𝓝 0) (𝓝 (Set.projIcc 0 1 zero_le_one (1 - (s : ℝ) - 0))) :=
       (continuous_projIcc.comp (continuous_const.sub continuous_id)).continuousAt
-    rw [sub_zero, ← unitInterval.coe_symm_eq, Set.projIcc_of_mem zero_le_one (σ s).2,
+    rw [sub_zero, ← unitInterval.coe_symm_eq, Set.projIcc_of_mem zero_le_one (σ s).property,
       Subtype.coe_eta] at hlim
     exact hlim.mono_left nhdsWithin_le_nhds
   · have hs1 : 0 < 1 - (s : ℝ) := sub_pos.mpr hs
     filter_upwards [Ioo_mem_nhdsGT hs1] with ε hε
     change (Set.projIcc 0 1 zero_le_one (1 - (s : ℝ) - ε) : ℝ) < (σ s : ℝ)
-    have hmem : 1 - (s : ℝ) - ε ∈ I := ⟨by linarith [hε.2], by linarith [hε.1, s.2.1]⟩
+    have hmem : 1 - (s : ℝ) - ε ∈ I := ⟨by linarith [hε.2], by linarith [hε.1, s.property.1]⟩
     rw [congrArg Subtype.val (Set.projIcc_of_mem zero_le_one hmem), unitInterval.coe_symm_eq]
     linarith [hε.1]
 
@@ -364,7 +370,7 @@ theorem exists_not_continuous_timeReversal_involutive :
     ∃ f : SkorokhodD01, ¬ Continuous f ∧ ¬ Continuous f.timeReversal ∧
       f.timeReversal.timeReversal = f := by
   let f : SkorokhodD01 :=
-    ⟨fun t : I ↦ if (1 / 2 : ℝ) ≤ t.1 then 1 else 0, isCadlagOnIcc_indicator_Ici_half⟩
+    ⟨fun t : I ↦ if (1 / 2 : ℝ) ≤ t.val then 1 else 0, isCadlagOnIcc_indicator_Ici_half⟩
   let t0 : I := ⟨1 / 2, by norm_num, by norm_num⟩
   have hf_not : ¬ Continuous f := by
     intro hc
@@ -381,13 +387,13 @@ theorem exists_not_continuous_timeReversal_involutive :
   have hf_inv : f.timeReversal.timeReversal = f := by
     refine (timeReversal_timeReversal_eq_iff f).mpr ?_
     refine f.leftLim_eq_of_tendsto_nhdsLT (by norm_num) (tendsto_const_nhds.congr' ?_)
-    have hopen : IsOpen {s : I | (1 / 2 : ℝ) < s.1} :=
-      isOpen_lt continuous_const continuous_subtype_val
+    have hopen : IsOpen {s : I | (1 / 2 : ℝ) < s.val} :=
+      isOpen_lt continuous_const continuous_subtypeVal
     filter_upwards [nhdsWithin_le_nhds (hopen.mem_nhds (by norm_num))] with s hs
-    change (if (1 / 2 : ℝ) ≤ (1 : I).1 then (1 : ℝ) else 0) =
-      if (1 / 2 : ℝ) ≤ s.1 then 1 else 0
-    have hs' : (1 / 2 : ℝ) < s.1 := hs
-    split_ifs <;> first | rfl | exfalso; linarith [show (1 / 2 : ℝ) ≤ (1 : I).1 by norm_num]
+    change (if (1 / 2 : ℝ) ≤ (1 : I).val then (1 : ℝ) else 0) =
+      if (1 / 2 : ℝ) ≤ s.val then 1 else 0
+    have hs' : (1 / 2 : ℝ) < s.val := hs
+    split_ifs <;> first | rfl | exfalso; linarith [show (1 / 2 : ℝ) ≤ (1 : I).val by norm_num]
   have hrev_not : ¬ Continuous f.timeReversal := by
     intro hcr
     have h0 : (0 : I) < t0 := by rw [← Subtype.coe_lt_coe]; norm_num [t0]
@@ -395,7 +401,7 @@ theorem exists_not_continuous_timeReversal_involutive :
       refine f.leftLim_eq_of_tendsto_nhdsLT h0 (tendsto_const_nhds.congr' ?_)
       filter_upwards [self_mem_nhdsWithin] with s hs
       have hslt : (s : ℝ) < 1 / 2 := hs
-      change (0 : ℝ) = if (1 / 2 : ℝ) ≤ s.1 then 1 else 0
+      change (0 : ℝ) = if (1 / 2 : ℝ) ≤ s.val then 1 else 0
       split_ifs <;> first | rfl | linarith
     have hrev_t0 : f.timeReversal t0 = 0 := by
       rw [timeReversal_apply, show σ t0 = t0 from Subtype.ext (by norm_num [t0]), hleft_t0]
@@ -409,11 +415,11 @@ theorem exists_not_continuous_timeReversal_involutive :
         linarith [div_pos (zero_lt_one : (0 : ℝ) < 1) (by positivity : (0 : ℝ) < (n : ℝ) + 4)]
       have hs_pos : 0 < σ s := by rw [← Subtype.coe_lt_coe]; change (0 : ℝ) < (σ s : ℝ); linarith
       refine f.leftLim_eq_of_tendsto_nhdsLT hs_pos (tendsto_const_nhds.congr' ?_)
-      have hopen : IsOpen {u : I | (1 / 2 : ℝ) < u.1} :=
-        isOpen_lt continuous_const continuous_subtype_val
+      have hopen : IsOpen {u : I | (1 / 2 : ℝ) < u.val} :=
+        isOpen_lt continuous_const continuous_subtypeVal
       filter_upwards [nhdsWithin_le_nhds (hopen.mem_nhds hs_gt)] with u hu
-      have hu' : (1 / 2 : ℝ) < u.1 := hu
-      change (1 : ℝ) = if (1 / 2 : ℝ) ≤ u.1 then 1 else 0
+      have hu' : (1 / 2 : ℝ) < u.val := hu
+      change (1 : ℝ) = if (1 / 2 : ℝ) ≤ u.val then 1 else 0
       split_ifs <;> first | rfl | linarith
     rw [Function.comp_def, hconst, hrev_t0] at hval
     exact zero_ne_one (tendsto_nhds_unique hval tendsto_const_nhds)
@@ -799,12 +805,12 @@ private lemma projIcc_eq_one_of_div_le {t T : ℝ≥0} (hT : 0 < T) (hge : T ≤
 /-- For any $T > 0$ and $x \in D([0, \infty), \mathbb{R})$, the rescaled restriction
 $u \mapsto x(u T)$ is càdlàg on $[0, 1]$. -/
 lemma isCadlagOnIcc_toSkorokhodD01 (T : ℝ≥0) (hT : 0 < T) (x : SkorokhodSpace ℝ) :
-    IsCadlagOnIcc (fun u : I ↦ x (Real.toNNReal (u.1 * (T : ℝ)))) := by
-  let φ : I → ℝ≥0 := fun u ↦ Real.toNNReal (u.1 * (T : ℝ))
+    IsCadlagOnIcc (fun u : I ↦ x (Real.toNNReal (u.val * (T : ℝ)))) := by
+  let φ : I → ℝ≥0 := fun u ↦ Real.toNNReal (u.val * (T : ℝ))
   have hφ_cont : Continuous φ := by fun_prop
   have hφ_mono : StrictMono φ := fun u v huv ↦ by
     dsimp only [φ]
-    rw [← NNReal.coe_lt_coe, coe_toNNReal_mul u.2.1, coe_toNNReal_mul v.2.1]
+    rw [← NNReal.coe_lt_coe, coe_toNNReal_mul u.property.1, coe_toNNReal_mul v.property.1]
     exact mul_lt_mul_of_pos_right huv hT
   refine ⟨fun u _ ↦ ?_, fun u hu ↦ ?_⟩
   · refine (x.isRightContinuous (φ u)).tendsto.comp
@@ -813,7 +819,7 @@ lemma isCadlagOnIcc_toSkorokhodD01 (T : ℝ≥0) (hT : 0 < T) (x : SkorokhodSpac
     filter_upwards [self_mem_nhdsWithin] with v hv; exact hφ_mono hv
   · have hpos : 0 < φ u := by
       dsimp only [φ]
-      rw [← NNReal.coe_lt_coe, NNReal.coe_zero, coe_toNNReal_mul u.2.1]
+      rw [← NNReal.coe_lt_coe, NNReal.coe_zero, coe_toNNReal_mul u.property.1]
       exact mul_pos hu hT
     refine ⟨x.leftLim (φ u), (x.tendsto_nhdsLT_leftLim hpos).comp
       (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
@@ -823,11 +829,11 @@ lemma isCadlagOnIcc_toSkorokhodD01 (T : ℝ≥0) (hT : 0 < T) (x : SkorokhodSpac
 /-- Finite-horizon restriction map $D([0, \infty), \mathbb{R}) \to \mathcal{D}[0, 1]$ at scale
 $T > 0$, given by $u \mapsto x(u T)$. -/
 noncomputable def toSkorokhodD01 (T : ℝ≥0) (hT : 0 < T) (x : SkorokhodSpace ℝ) : SkorokhodD01 :=
-  ⟨fun u : I ↦ x (Real.toNNReal (u.1 * (T : ℝ))), isCadlagOnIcc_toSkorokhodD01 T hT x⟩
+  ⟨fun u : I ↦ x (Real.toNNReal (u.val * (T : ℝ))), isCadlagOnIcc_toSkorokhodD01 T hT x⟩
 
 @[simp, grind =]
 lemma toSkorokhodD01_apply (T : ℝ≥0) (hT : 0 < T) (x : SkorokhodSpace ℝ) (u : I) :
-    x.toSkorokhodD01 T hT u = x (Real.toNNReal (u.1 * (T : ℝ))) := rfl
+    x.toSkorokhodD01 T hT u = x (Real.toNNReal (u.val * (T : ℝ))) := rfl
 
 /-- Borel measurability of the finite-horizon restriction map `toSkorokhodD01 T hT`. -/
 @[fun_prop]
@@ -841,7 +847,7 @@ theorem measurable_toSkorokhodD01 (T : ℝ≥0) (hT : 0 < T) :
   rw [MeasurableSpace.comap_iSup]
   refine iSup_le fun u ↦ ?_
   rw [MeasurableSpace.comap_comp, ← measurable_iff_comap_le]
-  exact measurable_eval (Real.toNNReal (u.1 * (T : ℝ)))
+  exact measurable_eval (Real.toNNReal (u.val * (T : ℝ)))
 
 /-- For any $T > 0$ and $f \in \mathcal{D}[0, 1]$, the clamped extension
 $t \mapsto f(\min(t / T, 1))$ is càdlàg on $\mathbb{R}_{\ge 0}$. -/
@@ -850,7 +856,7 @@ lemma isCadlag_toSkorokhodSpace (T : ℝ≥0) (hT : 0 < T) (f : SkorokhodD01) :
   isRightContinuous t := by
     by_cases ht : t < T
     · have ht_div : (t : ℝ) / (T : ℝ) < 1 := (div_lt_one hT).mpr ht
-      have ht_mem : (t : ℝ) / (T : ℝ) ∈ I := ⟨div_nonneg t.2 T.2, ht_div.le⟩
+      have ht_mem : (t : ℝ) / (T : ℝ) ∈ I := ⟨div_nonneg t.val_nonneg T.val_nonneg, ht_div.le⟩
       let u : I := Set.projIcc 0 1 zero_le_one ((t : ℝ) / (T : ℝ))
       have hu_coe : (u : ℝ) = (t : ℝ) / (T : ℝ) := coe_projIcc_of_mem ht_mem
       have hu_lt : u < 1 := by rw [← Subtype.coe_lt_coe, hu_coe]; exact ht_div
@@ -860,7 +866,8 @@ lemma isCadlag_toSkorokhodSpace (T : ℝ≥0) (hT : 0 < T) (f : SkorokhodD01) :
             (NNReal.continuous_coe.div_const (T : ℝ))).continuousAt (x := t)).tendsto.mono_left
             nhdsWithin_le_nhds) ?_)
       filter_upwards [Ioo_mem_nhdsGT ht] with s hs
-      have hs_mem : (s : ℝ) / (T : ℝ) ∈ I := ⟨div_nonneg s.2 T.2, ((div_lt_one hT).mpr hs.2).le⟩
+      have hs_mem : (s : ℝ) / (T : ℝ) ∈ I :=
+          ⟨div_nonneg s.val_nonneg T.val_nonneg, ((div_lt_one hT).mpr hs.2).le⟩
       change (u : ℝ) < (Set.projIcc 0 1 zero_le_one ((s : ℝ) / (T : ℝ)) : ℝ)
       rw [hu_coe, coe_projIcc_of_mem hs_mem]; exact div_lt_div_of_pos_right hs.1 hT
     · have hge : T ≤ t := not_lt.mp ht
@@ -873,7 +880,8 @@ lemma isCadlag_toSkorokhodSpace (T : ℝ≥0) (hT : 0 < T) (f : SkorokhodD01) :
     · exact ⟨f 0, by
         rw [show Iio (0 : ℝ≥0) = ∅ by ext s; simp, nhdsWithin_empty]; exact tendsto_bot⟩
     · rcases le_or_gt t T with htT | hTt
-      · have ht_mem : (t : ℝ) / (T : ℝ) ∈ I := ⟨div_nonneg t.2 T.2, (div_le_one hT).mpr htT⟩
+      · have ht_mem : (t : ℝ) / (T : ℝ) ∈ I :=
+          ⟨div_nonneg t.val_nonneg T.val_nonneg, (div_le_one hT).mpr htT⟩
         let u : I := Set.projIcc 0 1 zero_le_one ((t : ℝ) / (T : ℝ))
         have hu_coe : (u : ℝ) = (t : ℝ) / (T : ℝ) := coe_projIcc_of_mem ht_mem
         have hu0 : 0 < u := by rw [← Subtype.coe_lt_coe, hu_coe]; exact div_pos ht0 hT
@@ -884,7 +892,7 @@ lemma isCadlag_toSkorokhodSpace (T : ℝ≥0) (hT : 0 < T) (f : SkorokhodD01) :
               nhdsWithin_le_nhds) ?_)⟩
         filter_upwards [self_mem_nhdsWithin] with s hs
         have hs_mem : (s : ℝ) / (T : ℝ) ∈ I :=
-          ⟨div_nonneg s.2 T.2, (div_le_one hT).mpr ((lt_of_lt_of_le hs htT).le)⟩
+          ⟨div_nonneg s.val_nonneg T.val_nonneg, (div_le_one hT).mpr ((lt_of_lt_of_le hs htT).le)⟩
         change (Set.projIcc 0 1 zero_le_one ((s : ℝ) / (T : ℝ)) : ℝ) < (u : ℝ)
         rw [hu_coe, coe_projIcc_of_mem hs_mem]; exact div_lt_div_of_pos_right hs hT
       · refine ⟨f 1, tendsto_const_nhds.congr' ?_⟩
@@ -915,12 +923,13 @@ private noncomputable def scaleTimeChange (T : ℝ≥0) (hT : 0 < T) (lam : Time
     else t
   have hleT : ∀ (mu : TimeChange01) (t : ℝ≥0),
       T * Real.toNNReal (mu (Set.projIcc 0 1 zero_le_one ((t : ℝ) / (T : ℝ))) : ℝ) ≤ T :=
-    fun mu _ ↦ by simpa using mul_le_mul_of_nonneg_left (Real.toNNReal_le_one.mpr (mu _).2.2) T.2
+    fun mu _ ↦ by simpa using mul_le_mul_of_nonneg_left (Real.toNNReal_le_one.mpr
+        (mu _).property.2) T.val_nonneg
   have hmono : ∀ mu : TimeChange01, Monotone (mk mu) := fun mu s t hst ↦ by
     dsimp only [mk]; split_ifs with h1 h2 h2
     · exact mul_le_mul_of_nonneg_left (Real.toNNReal_mono (Subtype.coe_le_coe.mpr (mu.monotone
         (Set.monotone_projIcc zero_le_one (div_le_div_of_nonneg_right (NNReal.coe_le_coe.mpr hst)
-          T.2))))) T.2
+          T.val_nonneg))))) T.val_nonneg
     · exact (hleT mu s).trans (le_of_not_ge h2)
     · exact (h1 (hst.trans h2)).elim
     · exact hst
@@ -929,14 +938,15 @@ private noncomputable def scaleTimeChange (T : ℝ≥0) (hT : 0 < T) (lam : Time
     · simp only [ht, hleT mu t, ↓reduceIte]
       let u : I := Set.projIcc 0 1 zero_le_one ((t : ℝ) / (T : ℝ))
       have hdiv : ((T * Real.toNNReal (mu u : ℝ) : ℝ≥0) : ℝ) / (T : ℝ) = (mu u : ℝ) := by
-        rw [NNReal.coe_mul, Real.coe_toNNReal _ (mu u).2.1,
+        rw [NNReal.coe_mul, Real.coe_toNNReal _ (mu u).property.1,
           mul_div_cancel_left₀ _ (NNReal.coe_ne_zero.mpr hT.ne')]
       apply NNReal.coe_injective
       change ((T * Real.toNNReal (mu⁻¹ (Set.projIcc 0 1 zero_le_one
         (((T * Real.toNNReal (mu u : ℝ) : ℝ≥0) : ℝ) / (T : ℝ))) : ℝ) : ℝ≥0) : ℝ) = (t : ℝ)
-      rw [hdiv, Set.projIcc_of_mem zero_le_one (mu u).2, Subtype.coe_eta,
+      rw [hdiv, Set.projIcc_of_mem zero_le_one (mu u).property, Subtype.coe_eta,
         TimeChange01.inv_apply_apply]
-      have ht_mem : (t : ℝ) / (T : ℝ) ∈ I := ⟨div_nonneg t.2 T.2, (div_le_one hT).mpr ht⟩
+      have ht_mem : (t : ℝ) / (T : ℝ) ∈ I :=
+          ⟨div_nonneg t.val_nonneg T.val_nonneg, (div_le_one hT).mpr ht⟩
       rw [show (u : ℝ) = (t : ℝ) / (T : ℝ) from SkorokhodSpace.coe_projIcc_of_mem ht_mem,
         NNReal.coe_mul, Real.coe_toNNReal _ ht_mem.1,
         mul_div_cancel₀ _ (NNReal.coe_ne_zero.mpr hT.ne')]
@@ -965,12 +975,13 @@ theorem continuous_toSkorokhodSpace (T : ℝ≥0) (hT : 0 < T) :
       (γ t : ℝ) = (T : ℝ) * (lam (Set.projIcc 0 1 zero_le_one ((t : ℝ) / (T : ℝ))) : ℝ) := by
     intro t ht
     change ((if t ≤ T then T * Real.toNNReal (lam _ : ℝ) else t : ℝ≥0) : ℝ) = _
-    simp [ht, Real.coe_toNNReal _ (lam _).2.1]
+    simp [ht, Real.coe_toNNReal _ (lam _).property.1]
   refine ⟨γ, (max_le (SkorokhodSpace.timeDistortion_le fun t _ ↦ ?_)
     (SkorokhodSpace.distSupAt_le fun t _ ↦ ?_)).trans_lt
       ((mul_lt_mul_of_pos_left hlam hM).trans_eq (mul_div_cancel₀ ε hM.ne'))⟩
   · by_cases ht : t ≤ T
-    · have hu_mem : (t : ℝ) / (T : ℝ) ∈ I := ⟨div_nonneg t.2 T.2, (div_le_one hT).mpr ht⟩
+    · have hu_mem : (t : ℝ) / (T : ℝ) ∈ I :=
+        ⟨div_nonneg t.val_nonneg T.val_nonneg, (div_le_one hT).mpr ht⟩
       let u : I := Set.projIcc 0 1 zero_le_one ((t : ℝ) / (T : ℝ))
       rw [hγ_le ht,
         show (T : ℝ) * (lam u : ℝ) - (t : ℝ) = (T : ℝ) * ((lam u : ℝ) - (u : ℝ)) by
@@ -986,7 +997,7 @@ theorem continuous_toSkorokhodSpace (T : ℝ≥0) (hT : 0 < T) :
     · let u : I := Set.projIcc 0 1 zero_le_one ((t : ℝ) / (T : ℝ))
       have hproj_γ : Set.projIcc 0 1 zero_le_one ((γ t : ℝ) / (T : ℝ)) = lam u := Subtype.ext (by
         rw [hγ_le ht, mul_div_cancel_left₀ _ (NNReal.coe_ne_zero.mpr hT.ne'),
-          SkorokhodSpace.coe_projIcc_of_mem (lam u).2])
+          SkorokhodSpace.coe_projIcc_of_mem (lam u).property])
       simp only [toSkorokhodSpace_apply, Real.dist_eq, hproj_γ]
       exact (abs_apply_sub_le_skorokhodJ1Cost f g lam u).trans
         (le_mul_of_one_le_left (skorokhodJ1Cost_nonneg f g lam) (le_max_right _ _))
@@ -1008,8 +1019,8 @@ lemma toSkorokhodD01_toSkorokhodSpace (T : ℝ≥0) (hT : 0 < T) (f : SkorokhodD
     (f.toSkorokhodSpace T hT).toSkorokhodD01 T hT = f := by
   ext u; simp only [toSkorokhodD01_apply, SkorokhodD01.toSkorokhodSpace_apply]
   congr 1; exact Subtype.ext (by
-    rw [coe_toNNReal_mul u.2.1, mul_div_cancel_right₀ _ (NNReal.coe_ne_zero.mpr hT.ne'),
-      coe_projIcc_of_mem u.2])
+    rw [coe_toNNReal_mul u.property.1, mul_div_cancel_right₀ _ (NNReal.coe_ne_zero.mpr hT.ne'),
+      coe_projIcc_of_mem u.property])
 
 private noncomputable def pwPiece (a b : ℝ) (T : ℝ≥0) (γ : TimeChange) (u : ℝ) : ℝ :=
   if u ≤ a then (γ (Real.toNNReal (u * (T : ℝ))) : ℝ) / (T : ℝ)
@@ -1022,10 +1033,11 @@ private lemma pwPiece_monotoneOn {a b : ℝ} {T : ℝ≥0} {γ : TimeChange} (hT
   have h1a : 0 < 1 - a := sub_pos.mpr ha1; have h1b : 0 < 1 - b := sub_pos.mpr hb1
   split_ifs with h1 h2 h2
   · exact div_le_div_of_nonneg_right (NNReal.coe_le_coe.mpr
-      (γ.monotone (Real.toNNReal_mono (mul_le_mul_of_nonneg_right huv T.2)))) T.2
+      (γ.monotone (Real.toNNReal_mono (mul_le_mul_of_nonneg_right huv T.val_nonneg)))) T.val_nonneg
   · have hle : (γ (Real.toNNReal (u * (T : ℝ))) : ℝ) / (T : ℝ) ≤ b :=
-      (div_le_iff₀' (show (0 : ℝ) < (T : ℝ) from hT)).mpr ((NNReal.coe_le_coe.mpr
-        (γ.monotone (Real.toNNReal_mono (mul_le_mul_of_nonneg_right h1 T.2)))).trans_eq hγa)
+      (div_le_iff₀' (show (0 : ℝ) < (T : ℝ) from hT)).mpr
+        ((NNReal.coe_le_coe.mpr (γ.monotone (Real.toNNReal_mono
+          (mul_le_mul_of_nonneg_right h1 T.val_nonneg)))).trans_eq hγa)
     exact hle.trans (le_add_of_nonneg_right
       (mul_nonneg (div_nonneg h1b.le h1a.le) (sub_nonneg.mpr (le_of_not_ge h2))))
   · exact (h1 (huv.trans h2)).elim
@@ -1034,31 +1046,33 @@ private lemma pwPiece_monotoneOn {a b : ℝ} {T : ℝ≥0} {γ : TimeChange} (hT
 private lemma pwPiece_mem_I {a b : ℝ} {T : ℝ≥0} {γ : TimeChange} (hT : 0 < T)
     (ha0 : 0 ≤ a) (ha1 : a < 1) (hb1 : b < 1)
     (hγa : (γ (Real.toNNReal (a * (T : ℝ))) : ℝ) = (T : ℝ) * b) (u : I) :
-    pwPiece a b T γ u.1 ∈ I := by
+    pwPiece a b T γ u.val ∈ I := by
   have hγ0 : γ 0 = 0 :=
     le_antisymm (by simpa using γ.monotone (zero_le : (0 : ℝ≥0) ≤ γ.symm 0)) zero_le
   have hmono := pwPiece_monotoneOn hT ha1 hb1 hγa
   have h0 : pwPiece a b T γ 0 = 0 := by simp [pwPiece, ha0, hγ0]
   have h1 : pwPiece a b T γ 1 = 1 := by
     simp only [pwPiece, not_le.mpr ha1, ↓reduceIte, div_mul_cancel₀ _ (sub_pos.mpr ha1).ne']; ring
-  exact ⟨h0.symm.trans_le (hmono le_rfl u.2.1 u.2.1), (hmono u.2.1 zero_le_one u.2.2).trans_eq h1⟩
+  exact ⟨h0.symm.trans_le (hmono le_rfl u.property.1 u.property.1),
+      (hmono u.property.1 zero_le_one u.property.2).trans_eq h1⟩
 
 private lemma pwPiece_comp {a b : ℝ} {T : ℝ≥0} {γ : TimeChange} (hT : 0 < T)
     (ha1 : a < 1) (hb1 : b < 1) (hγa : (γ (Real.toNNReal (a * (T : ℝ))) : ℝ) = (T : ℝ) * b)
     (u : I) :
-    pwPiece b a T γ.symm (pwPiece a b T γ u.1) = u.1 := by
+    pwPiece b a T γ.symm (pwPiece a b T γ u.val) = u.val := by
   unfold pwPiece; have hT_pos : (0 : ℝ) < (T : ℝ) := hT
   have h1a : 0 < 1 - a := sub_pos.mpr ha1; have h1b : 0 < 1 - b := sub_pos.mpr hb1
-  by_cases hu : u.1 ≤ a
-  · have hfb : (γ (Real.toNNReal (u.1 * (T : ℝ))) : ℝ) / (T : ℝ) ≤ b :=
-      (div_le_iff₀' hT_pos).mpr ((NNReal.coe_le_coe.mpr
-        (γ.monotone (Real.toNNReal_mono (mul_le_mul_of_nonneg_right hu T.2)))).trans_eq hγa)
+  by_cases hu : u.val ≤ a
+  · have hfb : (γ (Real.toNNReal (u.val * (T : ℝ))) : ℝ) / (T : ℝ) ≤ b :=
+      (div_le_iff₀' hT_pos).mpr
+        ((NNReal.coe_le_coe.mpr (γ.monotone (Real.toNNReal_mono
+          (mul_le_mul_of_nonneg_right hu T.val_nonneg)))).trans_eq hγa)
     simp only [hu, hfb, ↓reduceIte]
-    rw [show Real.toNNReal ((γ (Real.toNNReal (u.1 * (T : ℝ))) : ℝ) / (T : ℝ) * (T : ℝ)) =
-        γ (Real.toNNReal (u.1 * (T : ℝ))) by
+    rw [show Real.toNNReal ((γ (Real.toNNReal (u.val * (T : ℝ))) : ℝ) / (T : ℝ) * (T : ℝ)) =
+        γ (Real.toNNReal (u.val * (T : ℝ))) by
           rw [div_mul_cancel₀ _ hT_pos.ne', Real.toNNReal_coe],
-      γ.symm_apply_apply, coe_toNNReal_mul u.2.1, mul_div_cancel_right₀ _ hT_pos.ne']
-  · have hgt : b < b + (1 - b) / (1 - a) * (u.1 - a) :=
+      γ.symm_apply_apply, coe_toNNReal_mul u.property.1, mul_div_cancel_right₀ _ hT_pos.ne']
+  · have hgt : b < b + (1 - b) / (1 - a) * (u.val - a) :=
       lt_add_of_pos_right b (mul_pos (div_pos h1b h1a) (sub_pos.mpr (lt_of_not_ge hu)))
     simp only [hu, not_le.mpr hgt, ↓reduceIte]
     have h1a' := h1a.ne'; have h1b' := h1b.ne'; field_simp [h1a', h1b']; ring
@@ -1067,7 +1081,7 @@ private noncomputable def restrictHalfLineTimeChange01 (T : ℝ≥0) (hT : 0 < T
     (ha0 : 0 ≤ a) (ha1 : a < 1) (γ : TimeChange)
     (hγ_lt : (γ (Real.toNNReal (a * (T : ℝ))) : ℝ) < (T : ℝ)) : TimeChange01 := by
   let b : ℝ := (γ (Real.toNNReal (a * (T : ℝ))) : ℝ) / (T : ℝ)
-  have hb0 : 0 ≤ b := div_nonneg (NNReal.coe_nonneg _) T.2
+  have hb0 : 0 ≤ b := div_nonneg (NNReal.coe_nonneg _) T.val_nonneg
   have hb1 : b < 1 := (div_lt_one (show (0 : ℝ) < (T : ℝ) from hT)).mpr hγ_lt
   have hγa : (γ (Real.toNNReal (a * (T : ℝ))) : ℝ) = (T : ℝ) * b :=
     (mul_div_cancel₀ _ (NNReal.coe_ne_zero.mpr hT.ne')).symm
@@ -1077,8 +1091,8 @@ private noncomputable def restrictHalfLineTimeChange01 (T : ℝ≥0) (hT : 0 < T
         rw [coe_toNNReal_mul hb0, div_mul_cancel₀ _ (NNReal.coe_ne_zero.mpr hT.ne')]),
       γ.symm_apply_apply, coe_toNNReal_mul ha0]; ring
   let e : I ≃o I :=
-    { toFun := fun u ↦ ⟨pwPiece a b T γ u.1, pwPiece_mem_I hT ha0 ha1 hb1 hγa u⟩
-      invFun := fun v ↦ ⟨pwPiece b a T γ.symm v.1, pwPiece_mem_I hT hb0 hb1 ha1 hγsb v⟩
+    { toFun := fun u ↦ ⟨pwPiece a b T γ u.val, pwPiece_mem_I hT ha0 ha1 hb1 hγa u⟩
+      invFun := fun v ↦ ⟨pwPiece b a T γ.symm v.val, pwPiece_mem_I hT hb0 hb1 ha1 hγsb v⟩
       left_inv := fun u ↦ Subtype.ext (pwPiece_comp hT ha1 hb1 hγa u)
       right_inv := fun v ↦ Subtype.ext (pwPiece_comp hT hb1 ha1 hγsb v)
       map_rel_iff' := fun {u v} ↦
@@ -1086,7 +1100,7 @@ private noncomputable def restrictHalfLineTimeChange01 (T : ℝ≥0) (hT : 0 < T
           have h' := pwPiece_monotoneOn hT hb1 ha1 hγsb (pwPiece_mem_I hT ha0 ha1 hb1 hγa u).1
             (pwPiece_mem_I hT ha0 ha1 hb1 hγa v).1 h
           simpa [pwPiece_comp hT ha1 hb1 hγa] using h',
-        fun h ↦ pwPiece_monotoneOn hT ha1 hb1 hγa u.2.1 v.2.1 h⟩ }
+        fun h ↦ pwPiece_monotoneOn hT ha1 hb1 hγa u.property.1 v.property.1 h⟩ }
   exact ⟨e.toHomeomorph, e.strictMono⟩
 
 /-- The finite-horizon restriction `toSkorokhodD01 T hT` ($T > 0$) is $J_1$-continuous at every
@@ -1125,36 +1139,38 @@ theorem continuousAt_toSkorokhodD01_of_continuousAt {T : ℝ≥0} (hT : 0 < T)
     (div_le_div_of_nonneg_right ((min_le_right _ _).trans (min_le_right _ _))
       hT_pos.le).trans_eq (by field_simp [hT_pos.ne'])
   have h_time : ∀ u : I, |(lam u : ℝ) - (u : ℝ)| ≤ ε / 2 := fun u ↦ by
-    change |pwPiece a b T γ u.1 - (u : ℝ)| ≤ ε / 2; unfold pwPiece; by_cases hu : u.1 ≤ a
+    change |pwPiece a b T γ u.val - (u : ℝ)| ≤ ε / 2; unfold pwPiece; by_cases hu : u.val ≤ a
     · simp only [hu, ↓reduceIte]
-      have hdt := (abs_coe_sub_le_timeDistortion γ (toNNReal_mul_le u.2.1 u.2.2 T)).trans
+      have hdt := (abs_coe_sub_le_timeDistortion γ
+          (toNNReal_mul_le u.property.1 u.property.2 T)).trans
         ((timeDistortion_le_skorokhodCostAt x y T γ).trans hγ.le)
-      rw [coe_toNNReal_mul u.2.1] at hdt
-      rw [show (γ (Real.toNNReal (u.1 * (T : ℝ))) : ℝ) / (T : ℝ) - (u : ℝ) =
-          ((γ (Real.toNNReal (u.1 * (T : ℝ))) : ℝ) - u.1 * (T : ℝ)) / (T : ℝ) by
+      rw [coe_toNNReal_mul u.property.1] at hdt
+      rw [show (γ (Real.toNNReal (u.val * (T : ℝ))) : ℝ) / (T : ℝ) - (u : ℝ) =
+          ((γ (Real.toNNReal (u.val * (T : ℝ))) : ℝ) - u.val * (T : ℝ)) / (T : ℝ) by
           field_simp [hT_pos.ne'], abs_div, abs_of_pos hT_pos]
       exact (div_le_div_of_nonneg_right hdt hT_pos.le).trans hηT
     · simp only [hu, ↓reduceIte]
-      have h1a : 0 < 1 - a := sub_pos.mpr ha1; let α : ℝ := (1 - u.1) / (1 - a)
-      have hα0 : 0 ≤ α := div_nonneg (sub_nonneg.mpr u.2.2) h1a.le
+      have h1a : 0 < 1 - a := sub_pos.mpr ha1; let α : ℝ := (1 - u.val) / (1 - a)
+      have hα0 : 0 ≤ α := div_nonneg (sub_nonneg.mpr u.property.2) h1a.le
       have hα1 : α ≤ 1 := (div_le_one h1a).mpr (by linarith [not_le.mp hu])
-      rw [show b + (1 - b) / (1 - a) * (u.1 - a) - u.1 = α * (b - a) by
+      rw [show b + (1 - b) / (1 - a) * (u.val - a) - u.val = α * (b - a) by
           dsimp only [α]; field_simp [h1a.ne']; ring, abs_mul, abs_of_nonneg hα0]
       exact (mul_le_of_le_one_left (abs_nonneg _) hα1).trans (hba.trans hηT)
   have h_val : ∀ u : I, |x.toSkorokhodD01 T hT (lam u) - y.toSkorokhodD01 T hT u| ≤ ε / 2 := by
     intro u; simp only [toSkorokhodD01_apply]
-    have hxy : |x (γ (Real.toNNReal (u.1 * (T : ℝ)))) - y (Real.toNNReal (u.1 * (T : ℝ)))| ≤ η := by
+    have hxy : |x (γ (Real.toNNReal (u.val * (T : ℝ)))) - y (Real.toNNReal (u.val * (T : ℝ)))| ≤
+        η := by
       simpa [Real.dist_eq] using ((dist_le_distSupAt x y γ
-        (toNNReal_mul_le u.2.1 u.2.2 T)).trans
+        (toNNReal_mul_le u.property.1 u.property.2 T)).trans
           (distSupAt_le_skorokhodCostAt x y T γ)).trans hγ.le
-    by_cases hu : u.1 ≤ a
-    · have hlam_u : (lam u : ℝ) = (γ (Real.toNNReal (u.1 * (T : ℝ))) : ℝ) / (T : ℝ) := by
-        change pwPiece a b T γ u.1 = _; simp [pwPiece, hu]
-      rw [show Real.toNNReal ((lam u : ℝ) * (T : ℝ)) = γ (Real.toNNReal (u.1 * (T : ℝ))) from
+    by_cases hu : u.val ≤ a
+    · have hlam_u : (lam u : ℝ) = (γ (Real.toNNReal (u.val * (T : ℝ))) : ℝ) / (T : ℝ) := by
+        change pwPiece a b T γ u.val = _; simp [pwPiece, hu]
+      rw [show Real.toNNReal ((lam u : ℝ) * (T : ℝ)) = γ (Real.toNNReal (u.val * (T : ℝ))) from
         NNReal.coe_injective (by
-          rw [coe_toNNReal_mul (lam u).2.1, hlam_u, div_mul_cancel₀ _ hT_pos.ne'])]
+          rw [coe_toNNReal_mul (lam u).property.1, hlam_u, div_mul_cancel₀ _ hT_pos.ne'])]
       exact hxy.trans ((min_le_right _ _).trans ((min_le_left _ _).trans (by linarith)))
-    · have hu_gt : a < u.1 := not_le.mp hu
+    · have hu_gt : a < u.val := not_le.mp hu
       have hTδ : 2 * (T : ℝ) * δ₀ < δ := by
         have hmul : 4 * (T : ℝ) * δ₀ ≤ δ :=
           (mul_le_mul_of_nonneg_left (min_le_right _ _) (by positivity)).trans_eq
@@ -1165,30 +1181,31 @@ theorem continuousAt_toSkorokhodD01_of_continuousAt {T : ℝ≥0} (hT : 0 < T)
         (show (lam ⟨a, ha0, ha1.le⟩ : ℝ) = b by change pwPiece a b T γ a = b; simp [pwPiece, b]) ▸
           lam.monotone hu_gt.le
       have h1 : dist (Real.toNNReal ((lam u : ℝ) * (T : ℝ))) T < δ := by
-        rw [NNReal.dist_eq, coe_toNNReal_mul (lam u).2.1, abs_lt]
+        rw [NNReal.dist_eq, coe_toNNReal_mul (lam u).property.1, abs_lt]
         have hb_lo : a * (T : ℝ) - η < b * (T : ℝ) := by rw [hbT]; linarith [(abs_lt.mp hγ_a).1]
         have h_lo : (T : ℝ) - 2 * (T : ℝ) * δ₀ < (lam u : ℝ) * (T : ℝ) := by
           nlinarith [mul_le_mul_of_nonneg_right hlam_ge hT_pos.le]
-        exact ⟨by linarith, by linarith [mul_le_of_le_one_left hT_pos.le (lam u).2.2]⟩
-      have h2 : dist (γ (Real.toNNReal (u.1 * (T : ℝ)))) T < δ := by
+        exact ⟨by linarith, by linarith [mul_le_of_le_one_left hT_pos.le (lam u).property.2]⟩
+      have h2 : dist (γ (Real.toNNReal (u.val * (T : ℝ)))) T < δ := by
         rw [NNReal.dist_eq, abs_lt]
-        have hdt := (abs_coe_sub_le_timeDistortion γ (toNNReal_mul_le u.2.1 u.2.2 T)).trans_lt
+        have hdt := (abs_coe_sub_le_timeDistortion γ
+            (toNNReal_mul_le u.property.1 u.property.2 T)).trans_lt
           ((timeDistortion_le_skorokhodCostAt x y T γ).trans_lt hγ)
-        rw [coe_toNNReal_mul u.2.1, abs_lt] at hdt
-        have hu_lo : (T : ℝ) - (T : ℝ) * δ₀ < u.1 * (T : ℝ) := by
+        rw [coe_toNNReal_mul u.property.1, abs_lt] at hdt
+        have hu_lo : (T : ℝ) - (T : ℝ) * δ₀ < u.val * (T : ℝ) := by
           linarith [mul_lt_mul_of_pos_right hu_gt hT_pos]
-        exact ⟨by linarith, by linarith [mul_le_of_le_one_left hT_pos.le u.2.2]⟩
+        exact ⟨by linarith, by linarith [mul_le_of_le_one_left hT_pos.le u.property.2]⟩
       have hx1 : |x (Real.toNNReal ((lam u : ℝ) * (T : ℝ))) - x T| < ε / 6 := by
         simpa [Real.dist_eq] using hxδ h1
-      have hx2 : |x (γ (Real.toNNReal (u.1 * (T : ℝ)))) - x T| < ε / 6 := by
+      have hx2 : |x (γ (Real.toNNReal (u.val * (T : ℝ)))) - x T| < ε / 6 := by
         simpa [Real.dist_eq] using hxδ h2
-      have hxy' : |x (γ (Real.toNNReal (u.1 * (T : ℝ)))) - y (Real.toNNReal (u.1 * (T : ℝ)))|
+      have hxy' : |x (γ (Real.toNNReal (u.val * (T : ℝ)))) - y (Real.toNNReal (u.val * (T : ℝ)))|
           ≤ ε / 6 := hxy.trans ((min_le_right _ _).trans (min_le_left _ _))
       linarith [abs_sub_le (x (Real.toNNReal ((lam u : ℝ) * (T : ℝ)))) (x T)
-          (x (γ (Real.toNNReal (u.1 * (T : ℝ))))),
-        abs_sub_comm (x T) (x (γ (Real.toNNReal (u.1 * (T : ℝ))))),
+          (x (γ (Real.toNNReal (u.val * (T : ℝ))))),
+        abs_sub_comm (x T) (x (γ (Real.toNNReal (u.val * (T : ℝ))))),
         abs_sub_le (x (Real.toNNReal ((lam u : ℝ) * (T : ℝ))))
-          (x (γ (Real.toNNReal (u.1 * (T : ℝ))))) (y (Real.toNNReal (u.1 * (T : ℝ))))]
+          (x (γ (Real.toNNReal (u.val * (T : ℝ))))) (y (Real.toNNReal (u.val * (T : ℝ))))]
   rw [dist_comm, SkorokhodD01.dist_eq]
   exact (skorokhodJ1Dist_le_cost (x.toSkorokhodD01 T hT) (y.toSkorokhodD01 T hT) lam).trans_lt
     ((skorokhodJ1Cost_le h_time h_val).trans_lt (half_lt_self hε))
@@ -1199,27 +1216,29 @@ theorem timeReversal_toSkorokhodD01 (T : ℝ≥0) (hT : 0 < T) (x : SkorokhodSpa
     (x.toSkorokhodD01 T hT).timeReversal = (timeReversalAt T x).toSkorokhodD01 T hT := by
   ext u; rw [SkorokhodD01.timeReversal_apply, toSkorokhodD01_apply]
   rcases eq_or_lt_of_le (unitInterval.le_one' (t := u)) with rfl | hu1
-  · have hT_eq : Real.toNNReal ((1 : I).1 * (T : ℝ)) = T := by simp
+  · have hT_eq : Real.toNNReal ((1 : I).val * (T : ℝ)) = T := by simp
     rw [unitInterval.symm_one, SkorokhodD01.leftLim_zero, toSkorokhodD01_apply, hT_eq,
       timeReversalAt_apply_of_le _ le_rfl]; simp
   · have hu_pos : 0 < σ u := by simpa using unitInterval.strictAnti_symm hu1
-    let φ : I → ℝ≥0 := fun v ↦ Real.toNNReal (v.1 * (T : ℝ))
+    let φ : I → ℝ≥0 := fun v ↦ Real.toNNReal (v.val * (T : ℝ))
     have hφ_cont : Continuous φ := by fun_prop
     have hφ_mono : StrictMono φ := fun a b hab ↦ by
-      dsimp only [φ]; rw [← NNReal.coe_lt_coe, coe_toNNReal_mul a.2.1, coe_toNNReal_mul b.2.1]
+      dsimp only [φ]; rw [← NNReal.coe_lt_coe, coe_toNNReal_mul a.property.1, coe_toNNReal_mul
+          b.property.1]
       exact mul_lt_mul_of_pos_right hab hT
     have hφ_lt : φ u < T := by
-      dsimp only [φ]; rw [← NNReal.coe_lt_coe, coe_toNNReal_mul u.2.1]
+      dsimp only [φ]; rw [← NNReal.coe_lt_coe, coe_toNNReal_mul u.property.1]
       exact mul_lt_of_lt_one_left hT hu1
     have hφ_sub : T - φ u = φ (σ u) := NNReal.coe_injective (by
       rw [NNReal.coe_sub hφ_lt.le]; dsimp only [φ]
-      rw [coe_toNNReal_mul u.2.1, coe_toNNReal_mul (σ u).2.1, unitInterval.coe_symm_eq]; ring)
+      rw [coe_toNNReal_mul u.property.1, coe_toNNReal_mul
+          (σ u).property.1, unitInterval.coe_symm_eq]; ring)
     rw [timeReversalAt_apply_of_lt _ hφ_lt]
     change (x.toSkorokhodD01 T hT).leftLim (σ u) = x.leftLim (T - φ u)
     rw [hφ_sub]
     refine (x.toSkorokhodD01 T hT).leftLim_eq_of_tendsto_nhdsLT hu_pos ?_
     have hφ_pos : 0 < φ (σ u) := by
-      dsimp only [φ]; rw [← NNReal.coe_lt_coe, NNReal.coe_zero, coe_toNNReal_mul (σ u).2.1]
+      dsimp only [φ]; rw [← NNReal.coe_lt_coe, NNReal.coe_zero, coe_toNNReal_mul (σ u).property.1]
       exact mul_pos hu_pos hT
     refine (x.tendsto_nhdsLT_leftLim hφ_pos).comp
       (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
@@ -1232,15 +1251,16 @@ theorem toSkorokhodSpace_timeReversal_toSkorokhodD01 (T : ℝ≥0) (hT : 0 < T) 
     (x.toSkorokhodD01 T hT).timeReversal.toSkorokhodSpace T hT = timeReversalAt T x := by
   rw [timeReversal_toSkorokhodD01 T hT x]; ext t
   by_cases ht : t < T
-  · have ht_mem : (t : ℝ) / (T : ℝ) ∈ I := ⟨div_nonneg t.2 T.2, (div_le_one hT).mpr ht.le⟩
+  · have ht_mem : (t : ℝ) / (T : ℝ) ∈ I :=
+      ⟨div_nonneg t.val_nonneg T.val_nonneg, (div_le_one hT).mpr ht.le⟩
     simp only [SkorokhodD01.toSkorokhodSpace_apply, toSkorokhodD01_apply]
     congr 1; refine NNReal.coe_injective ?_
-    rw [coe_toNNReal_mul (Set.projIcc 0 1 zero_le_one ((t : ℝ) / (T : ℝ))).2.1,
+    rw [coe_toNNReal_mul (Set.projIcc 0 1 zero_le_one ((t : ℝ) / (T : ℝ))).property.1,
       coe_projIcc_of_mem ht_mem, div_mul_cancel₀ _ (NNReal.coe_ne_zero.mpr hT.ne')]
   · have hge : T ≤ t := not_lt.mp ht
     rw [SkorokhodD01.toSkorokhodSpace_apply, projIcc_eq_one_of_div_le hT hge,
       toSkorokhodD01_apply, timeReversalAt_apply_of_le _ hge]
-    have hT_eq : Real.toNNReal ((1 : I).1 * (T : ℝ)) = T := by simp
+    have hT_eq : Real.toNNReal ((1 : I).val * (T : ℝ)) = T := by simp
     rw [hT_eq, timeReversalAt_apply_of_le _ le_rfl]
 
 private lemma continuous_eval_zero_nnreal : Continuous (fun y : SkorokhodSpace ℝ ↦ y 0) := by
@@ -1316,7 +1336,7 @@ private noncomputable def shiftJumpTimeChange (n : ℕ) : TimeChange := by
       simp only [ht, hnot, ↓reduceIte, add_tsub_cancel_right]
   have hinv2 : ∀ s : ℝ≥0, fwd (bwd s) = s := fun s ↦ by
     dsimp only [fwd, bwd]; by_cases hs : s ≤ 1
-    · have has : a * s ≤ a := by simpa using mul_le_mul_of_nonneg_left hs a.2
+    · have has : a * s ≤ a := by simpa using mul_le_mul_of_nonneg_left hs a.val_nonneg
       simp only [hs, has, ↓reduceIte]; exact mul_div_cancel_left₀ _ ha_pos.ne'
     · have hs1 : 1 < s := not_le.mp hs; have hbt : b ≤ s := hb_le1.trans hs1.le
       have hnot : ¬ s - b ≤ a := not_le.mpr (by
@@ -1325,15 +1345,16 @@ private noncomputable def shiftJumpTimeChange (n : ℕ) : TimeChange := by
       simp only [hs, hnot, ↓reduceIte, tsub_add_cancel_of_le hbt]
   have hmono : Monotone fwd := fun s t hst ↦ by
     dsimp only [fwd]; split_ifs with h1 h2 h2
-    · exact div_le_div_of_nonneg_right hst a.2
+    · exact div_le_div_of_nonneg_right hst a.val_nonneg
     · exact ((div_le_one ha_pos).mpr h1).trans (by rw [← hab]; have := (not_le.mp h2).le; gcongr)
     · exact (h1 (hst.trans h2)).elim
     · gcongr
   have hmono_bwd : Monotone bwd := fun s t hst ↦ by
     dsimp only [bwd]; split_ifs with h1 h2 h2
-    · exact mul_le_mul_of_nonneg_left hst a.2
+    · exact mul_le_mul_of_nonneg_left hst a.val_nonneg
     · have hbt : b ≤ t := hb_le1.trans (not_le.mp h2).le
-      refine (show a * s ≤ a by simpa using mul_le_mul_of_nonneg_left h1 a.2).trans (le_of_lt ?_)
+      refine (show a * s ≤
+          a by simpa using mul_le_mul_of_nonneg_left h1 a.val_nonneg).trans (le_of_lt ?_)
       rw [← NNReal.coe_lt_coe, NNReal.coe_sub hbt]
       linarith [show (1 : ℝ) < (t : ℝ) by simpa using NNReal.coe_lt_coe.mpr (not_le.mp h2)]
     · exact (h1 (hst.trans h2)).elim
@@ -1390,7 +1411,8 @@ theorem not_continuousAt_timeReversalAt_one_indicator_Ici_one :
       exact (one_div_le_one_div_of_le (by positivity)
         (by have : (N : ℝ) ≤ (n : ℝ) := Nat.cast_le.mpr hn; linarith)).trans_lt hN
     refine ⟨γ, (max_le (timeDistortion_le fun t _ ↦ hγ_dist t)
-      (distSupAt_le fun t _ ↦ by rw [hγ_val t, dist_self]; exact (shiftB n).2)).trans_lt hb_lt⟩
+      (distSupAt_le fun t _ ↦ by rw [hγ_val t, dist_self]; exact
+          (shiftB n).val_nonneg)).trans_lt hb_lt⟩
   have hrev_x0 : timeReversalAt 1 x₀ = 0 := by
     ext s; by_cases hs : s < 1
     · rw [timeReversalAt_apply_of_lt _ hs, zero_apply]

@@ -32,6 +32,11 @@ pairing inequality against `TauCeti.HardySpace`.
   scalar Blaschke factors, and finite Blaschke products.
 - `Complex.norm_inner_wienerToHardySpace_le`: $\ell^1$--$\ell^\infty$ Parseval pairing bound on
   `TauCeti.HardySpace`.
+
+## References
+
+* Alexander Borichev, Karine Fouchet, Rachid Zarouf, *On the Fourier coefficients of powers of a
+  finite Blaschke product*, arXiv:2401.17520 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -5,8 +5,10 @@ public import PaperLib.Analysis.HarmonicAnalysis.CarlesonHunt
 
 import PaperLib.Analysis.Fourier.ValleePoussin
 import Mathlib.Analysis.Normed.Lp.lpSpace
-import Mathlib.Analysis.SpecialFunctions.Complex.Arg
+import Mathlib.Analysis.RCLike.Sqrt
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.Fourier.Uniqueness
 
 /-!
@@ -27,10 +29,8 @@ $L^p$–$L^{p'}$ Parseval identities for `1 < p < ∞`.
   `AddCircle.fourierCoeff_exactMajorantL2`, `AddCircle.isFourierMajorant_exactMajorantL2`,
   `AddCircle.eLpNorm_exactMajorantL2`, `AddCircle.hasLowerMajorantProperty_two`:
   the $L^2$ exact majorant with $\widehat{E_2(f)}(n) = |\widehat{f}(n)|$ and $L(2) = 1$.
-* `AddCircle.complexMeasurableSqrt`, `AddCircle.measurable_complexMeasurableSqrt`,
-  `AddCircle.complexMeasurableSqrt_sq`, `AddCircle.norm_complexMeasurableSqrt_sq`,
-  `AddCircle.hasLowerMajorantProperty_one`:
-  measurable complex square root and the $L^1$ lower majorant theorem with $L(1) = 1$.
+* `AddCircle.hasLowerMajorantProperty_one`:
+  the $L^1$ lower majorant theorem with $L(1) = 1$.
 * `AddCircle.IsFourierMajorant.pow_of_memLp`,
   `AddCircle.IsFourierMajorant.integral_norm_pow_two_mul_le_of_memLp`,
   `AddCircle.IsFourierMajorant.eLpNorm_pow_two_mul_le`,
@@ -40,6 +40,11 @@ $L^p$–$L^{p'}$ Parseval identities for `1 < p < ∞`.
   `AddCircle.tendsto_sum_fourierCoeff_mul_conj`, `AddCircle.norm_lim_sum_fourierCoeff_le`:
   $L^p$ convergence of symmetric Fourier partial sums and $L^p$–$L^{p'}$ Parseval duality for
   $1 < p < \infty$.
+
+## References
+
+* John J. F. Fournier, *Fourier majorants that match norms*, arXiv:2105.11642 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -80,7 +85,7 @@ variable {T : ℝ} [Fact (0 < T)]
 lemma memℓp_norm_fourierCoeff (f : AddCircle T → ℂ) (hf : MemLp f 2 haarAddCircle) :
     Memℓp (fun n : ℤ ↦ ((‖fourierCoeff f n‖ : ℝ) : ℂ)) 2 := by
   have hmem : Memℓp ((fourierBasis (T := T)).repr (hf.toLp f) : ℤ → ℂ) 2 :=
-    ((fourierBasis (T := T)).repr (hf.toLp f)).2
+    ((fourierBasis (T := T)).repr (hf.toLp f)).memℓp
   rw [memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)] at hmem ⊢
   refine hmem.congr fun n ↦ ?_
   simp [fourierBasis_repr, fourierCoeff_congr_ae hf.coeFn_toLp, Complex.norm_real]
@@ -109,6 +114,7 @@ theorem memLp_exactMajorantL2 (f : AddCircle T → ℂ) (hf : MemLp f 2 haarAddC
   have h1 : fourierCoeff (exactMajorantL2 f hf) n =
       fourierCoeff ((fourierBasis (T := T)).repr.symm v) n := rfl
   rw [h1, ← fourierBasis_repr, LinearIsometryEquiv.apply_symm_apply]
+  rfl
 
 /-- `AddCircle.exactMajorantL2 f hf` is a Fourier majorant of `f`. -/
 theorem isFourierMajorant_exactMajorantL2 (f : AddCircle T → ℂ) (hf : MemLp f 2 haarAddCircle) :
@@ -151,39 +157,6 @@ end ExactMajorantL2
 
 section LowerMajorantL1
 
-/-- Measurable polar complex square root $\sqrt{|z|} e^{i \arg(z) / 2}$ on `ℂ`. -/
-noncomputable def complexMeasurableSqrt (z : ℂ) : ℂ :=
-  ((Real.sqrt ‖z‖ : ℝ) : ℂ) * Complex.exp (((Complex.arg z / 2 : ℝ) : ℂ) * Complex.I)
-
-/-- Borel measurability of `AddCircle.complexMeasurableSqrt`. -/
-@[fun_prop] theorem measurable_complexMeasurableSqrt : Measurable complexMeasurableSqrt := by
-  unfold complexMeasurableSqrt
-  refine (Complex.measurable_ofReal.comp
-    (Real.continuous_sqrt.measurable.comp measurable_norm)).mul ?_
-  refine Complex.measurable_exp.comp ?_
-  exact ((Complex.measurable_ofReal.comp (Complex.measurable_arg.div_const 2)).mul measurable_const)
-
-/-- Squaring `AddCircle.complexMeasurableSqrt z` recovers `z` for every `z : ℂ`. -/
-@[simp] theorem complexMeasurableSqrt_sq (z : ℂ) : complexMeasurableSqrt z ^ 2 = z := by
-  rcases eq_or_ne z 0 with rfl | hz
-  · simp [complexMeasurableSqrt]
-  · unfold complexMeasurableSqrt
-    rw [mul_pow, ← Complex.ofReal_pow, Real.sq_sqrt (norm_nonneg z), ← Complex.exp_nat_mul]
-    have harg : (2 : ℕ) * (((Complex.arg z / 2 : ℝ) : ℂ) * Complex.I) =
-        (Complex.arg z : ℂ) * Complex.I := by
-      push_cast; ring
-    rw [harg]
-    exact Complex.norm_mul_exp_arg_mul_I z
-
-/-- Squared norm identity `‖complexMeasurableSqrt z‖ ^ 2 = ‖z‖` for every `z : ℂ`. -/
-@[simp] theorem norm_complexMeasurableSqrt_sq (z : ℂ) :
-    ‖complexMeasurableSqrt z‖ ^ 2 = ‖z‖ := by
-  unfold complexMeasurableSqrt
-  rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _),
-    show (((Complex.arg z / 2 : ℝ) : ℂ) * Complex.I) =
-      ((Complex.arg z / 2 : ℝ) * Complex.I) from rfl,
-    Complex.norm_exp_ofReal_mul_I, mul_one, Real.sq_sqrt (norm_nonneg z)]
-
 /-- **$L^1$ Lower Majorant Theorem**: $L^1(\mathbb{T}_T)$ satisfies
 `AddCircle.HasLowerMajorantProperty` with constant $L(1) = 1$, constructed by factoring
 $f = g^2$ with $g \in L^2(\mathbb{T}_T)$, taking $G = E_2(g)$, and setting $F = G^2$. -/
@@ -191,12 +164,14 @@ theorem hasLowerMajorantProperty_one {T : ℝ} [Fact (0 < T)] :
     HasLowerMajorantProperty T 1 1 := by
   refine ⟨zero_le_one, fun f hf ↦ ?_⟩
   rw [ENNReal.ofReal_one] at hf ⊢
-  let g : AddCircle T → ℂ := fun x ↦ complexMeasurableSqrt (f x)
+  let g : AddCircle T → ℂ := fun x ↦ Complex.sqrt (f x)
   have hg_meas : AEStronglyMeasurable g haarAddCircle :=
-    measurable_complexMeasurableSqrt.comp_aemeasurable hf.aemeasurable |>.aestronglyMeasurable
+    (hf.aemeasurable.pow_const (2⁻¹ : ℂ)).aestronglyMeasurable
+  have hg_norm_sq : ∀ x : AddCircle T, ‖g x‖ ^ 2 = ‖f x‖ := fun x ↦ by
+    dsimp [g]; rw [← norm_pow, Complex.sq_sqrt]
   have hg2 : MemLp g 2 haarAddCircle := by
     rw [memLp_two_iff_integrable_sq_norm hg_meas]
-    simpa [g, norm_complexMeasurableSqrt_sq] using
+    simpa [hg_norm_sq] using
       hf.integrable_norm_rpow one_ne_zero ENNReal.one_ne_top
   let G : AddCircle T → ℂ := exactMajorantL2 g hg2
   have hG2 : MemLp G 2 haarAddCircle := memLp_exactMajorantL2 g hg2
@@ -205,7 +180,7 @@ theorem hasLowerMajorantProperty_one {T : ℝ} [Fact (0 < T)] :
     rw [memLp_one_iff_integrable]
     exact hG2.integrable_mul hG2
   have hfg : f = g * g := by
-    ext x; dsimp [g]; rw [← sq, complexMeasurableSqrt_sq]
+    ext x; dsimp [g]; rw [← sq, Complex.sq_sqrt]
   have hmaj : IsFourierMajorant f F := by
     rw [hfg]
     exact (isFourierMajorant_exactMajorantL2 g hg2).mul_of_memLp_two hg2 hG2 hg2 hG2
@@ -235,7 +210,7 @@ theorem hasLowerMajorantProperty_one {T : ℝ} [Fact (0 < T)] :
       exact hpow
     rw [h1, h2]
     refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
-    simp [g, norm_complexMeasurableSqrt_sq]
+    exact hg_norm_sq x
   refine ⟨F, hF1, hmaj, ?_⟩
   rw [one_mul, eLpNorm_one_eq_lintegral_eNorm hF1.aestronglyMeasurable,
     eLpNorm_one_eq_lintegral_eNorm hf.aestronglyMeasurable,
@@ -279,7 +254,7 @@ private lemma memLp_pow_two_of_memLp_two_mul {u : AddCircle T → ℂ} {k m : �
     have h1 : (∫⁻ _ : AddCircle T, (1 : ℝ≥0∞) ∂haarAddCircle) = 1 := by simp
     rw [h1]
     exact ENNReal.add_lt_top.mpr ⟨ENNReal.one_lt_top, hu_int⟩
-  exact hlt
+  exact (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).mpr hlt
 
 /-- **Positive power closure of `AddCircle.IsFourierMajorant` in $L^{2k}$**: for every integer
 $k \ge 1$ and $f, g \in L^{2k}(\mathbb{T}_T)$ with `IsFourierMajorant f g`, the $k$-th powers
@@ -544,53 +519,6 @@ section LpPartialSumParseval
 
 variable {T : ℝ} [Fact (0 < T)]
 
-private lemma memLp_conj_of_memLp {q : ℝ≥0∞} {g : AddCircle T → ℂ}
-    (hg : MemLp g q haarAddCircle) :
-    MemLp (fun x ↦ starRingEnd ℂ (g x)) q haarAddCircle := by
-  have hmeas : AEStronglyMeasurable (fun x ↦ starRingEnd ℂ (g x)) haarAddCircle :=
-    Complex.conjCLE.continuous.comp_aestronglyMeasurable hg.aestronglyMeasurable
-  have hlt : eLpNorm (fun x ↦ starRingEnd ℂ (g x)) q haarAddCircle < ∞ := by
-    calc eLpNorm (fun x ↦ starRingEnd ℂ (g x)) q haarAddCircle
-        = eLpNorm g q haarAddCircle :=
-          eLpNorm_congr_norm_ae hmeas hg.aestronglyMeasurable
-            (Eventually.of_forall fun x ↦ RCLike.norm_conj _)
-      _ < ∞ := hg.eLpNorm_lt_top
-  exact hlt
-
-private lemma holderConjugate_self_conjExponent {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ ∞) :
-    p.HolderConjugate p.conjExponent := by
-  rw [ENNReal.holderConjugate_iff]
-  have hp0 : p ≠ 0 := (zero_lt_one.trans hp).ne'
-  have hp_pos : 0 < p.toReal := ENNReal.toReal_pos hp0 hp_top
-  have hp1 : 1 < p.toReal := by simpa using ENNReal.toReal_strict_mono hp_top hp
-  have hsub_ne : p - 1 ≠ 0 := (tsub_pos_iff_lt.mpr hp).ne'
-  set q := p.conjExponent
-  have hq_top : q ≠ ∞ := by
-    change 1 + (p - 1)⁻¹ ≠ ∞
-    rw [ne_eq, ENNReal.add_eq_top]
-    push Not
-    exact ⟨ENNReal.one_ne_top, ENNReal.inv_ne_top.mpr hsub_ne⟩
-  have hq0 : q ≠ 0 := by
-    change 1 + (p - 1)⁻¹ ≠ 0
-    rw [ne_eq, add_eq_zero]
-    push Not
-    exact fun h ↦ absurd h one_ne_zero
-  have hq_pos : 0 < q.toReal := ENNReal.toReal_pos hq0 hq_top
-  rw [← ENNReal.ofReal_toReal hp_top, ← ENNReal.ofReal_toReal hq_top,
-    ← ENNReal.ofReal_inv_of_pos hp_pos, ← ENNReal.ofReal_inv_of_pos hq_pos,
-    ← ENNReal.ofReal_add (inv_nonneg.mpr hp_pos.le) (inv_nonneg.mpr hq_pos.le),
-    ← ENNReal.ofReal_one]
-  congr 1
-  have hq_real : q.toReal = 1 + (p.toReal - 1)⁻¹ := by
-    change (1 + (p - 1)⁻¹).toReal = 1 + (p.toReal - 1)⁻¹
-    rw [ENNReal.toReal_add ENNReal.one_ne_top (ENNReal.inv_ne_top.mpr hsub_ne),
-      ENNReal.toReal_one, ENNReal.toReal_inv, ENNReal.toReal_sub_of_le hp.le hp_top,
-      ENNReal.toReal_one]
-  rw [hq_real]
-  have hp_sub : p.toReal - 1 ≠ 0 := sub_ne_zero.mpr hp1.ne'
-  field_simp [hp_pos.ne', hp_sub]
-  ring
-
 /-- **$L^p$ Convergence of Symmetric Fourier Partial Sums (`1 < p < ∞`)**: for every
 $1 < p < \infty$ and every $f \in L^p(\mathbb{T}_T)$, the symmetric partial sums
 `circlePartialSum N f` converge to `f` in $L^p(\mathbb{T}_T)$ as $N \to \infty$. -/
@@ -637,13 +565,13 @@ theorem tendsto_eLpNorm_circlePartialSum_sub {p : ℝ≥0∞} (hp : 1 < p) (hp_t
     _ ≤ C1 * (ε / C1) := mul_le_mul_of_nonneg_left (hM M le_rfl) (zero_le (a := C1))
     _ = ε := ENNReal.mul_div_cancel hC1_pos.ne' hC1_top
 
-private lemma integral_mul_norm_le_of_conjExponent {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ ∞)
+private lemma integral_mul_norm_le_of_conjExponent {p : ℝ≥0∞} (hp : 1 < p) (_hp_top : p ≠ ∞)
     {u v : AddCircle T → ℂ} (hu : MemLp u p haarAddCircle)
     (hv : MemLp v p.conjExponent haarAddCircle) :
     Integrable (fun x ↦ u x * v x) haarAddCircle ∧
       ∫ x : AddCircle T, ‖u x * v x‖ ∂haarAddCircle ≤
         (eLpNorm u p haarAddCircle).toReal * (eLpNorm v p.conjExponent haarAddCircle).toReal := by
-  have : ENNReal.HolderConjugate p p.conjExponent := holderConjugate_self_conjExponent hp hp_top
+  have : ENNReal.HolderConjugate p p.conjExponent := ENNReal.HolderConjugate.conjExponent hp.le
   have huv : MemLp (fun x ↦ u x * v x) 1 haarAddCircle := hu.mul hv
   refine ⟨memLp_one_iff_integrable.mp huv, ?_⟩
   have henorm : eLpNorm (fun x ↦ u x * v x) 1 haarAddCircle ≤
@@ -667,8 +595,7 @@ theorem tendsto_sum_fourierCoeff_mul_conj {p : ℝ≥0∞} (hp : 1 < p) (hp_top 
         fourierCoeff f n * starRingEnd ℂ (fourierCoeff g n)) atTop
       (𝓝 (∫ x : AddCircle T, f x * starRingEnd ℂ (g x) ∂haarAddCircle)) := by
   have hq_one : 1 ≤ p.conjExponent := le_self_add
-  have hg_conj : MemLp (fun x ↦ starRingEnd ℂ (g x)) p.conjExponent haarAddCircle :=
-    memLp_conj_of_memLp hg
+  have hg_conj : MemLp (fun x ↦ starRingEnd ℂ (g x)) p.conjExponent haarAddCircle := hg.star
   have hsum_int : ∀ N : ℕ,
       (∑ n ∈ Finset.Icc (-(N : ℤ)) N, fourierCoeff f n * starRingEnd ℂ (fourierCoeff g n)) =
         ∫ x : AddCircle T, circlePartialSum N f x * starRingEnd ℂ (g x) ∂haarAddCircle := by
@@ -754,8 +681,7 @@ theorem norm_lim_sum_fourierCoeff_le {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p �
     (hg : MemLp g p.conjExponent haarAddCircle) :
     ‖∫ x : AddCircle T, f x * starRingEnd ℂ (g x) ∂haarAddCircle‖ ≤
       (eLpNorm f p haarAddCircle).toReal * (eLpNorm g p.conjExponent haarAddCircle).toReal := by
-  have hg_conj : MemLp (fun x ↦ starRingEnd ℂ (g x)) p.conjExponent haarAddCircle :=
-    memLp_conj_of_memLp hg
+  have hg_conj : MemLp (fun x ↦ starRingEnd ℂ (g x)) p.conjExponent haarAddCircle := hg.star
   calc ‖∫ x : AddCircle T, f x * starRingEnd ℂ (g x) ∂haarAddCircle‖
       ≤ ∫ x : AddCircle T, ‖f x * starRingEnd ℂ (g x)‖ ∂haarAddCircle :=
         norm_integral_le_integral_norm _

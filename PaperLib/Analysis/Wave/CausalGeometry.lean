@@ -52,6 +52,11 @@ integral transform along future-pointing unit-time-speed null segments:
   `TauCeti.abs_truncatedRayIntegral_le_mul_time`, `TauCeti.truncatedRayIntegral_split`,
   `TauCeti.truncatedRayIntegral_split_endpoint`,
   `TauCeti.truncatedRayIntegral_eq_of_support_outside_obsCylinder`
+
+## References
+
+* Xi Chen, Shuai Lu, Ruochong Zhang, *Stable inversion of potential in nonlinear wave equations
+  with cubic nonlinearity*, arXiv:2501.00748 (2025) (source licensed under CC0 1.0).
 -/
 
 public section

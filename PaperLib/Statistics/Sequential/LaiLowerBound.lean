@@ -9,8 +9,9 @@ public import Mathlib.MeasureTheory.Function.ConditionalLExpectation
 public import Mathlib.Probability.Martingale.Basic
 
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import Mathlib.Probability.Martingale.OptionalStopping
+import TauCeti.MeasureTheory.Function.ConditionalLExpectation
+import TauCeti.Probability.Martingale.Basic
 
 /-!
 # Conditional Lebesgue Expectation Extensions, Conditional Doob Inequalities, and Lai's Lower Bound
@@ -19,18 +20,13 @@ This module develops three reusable components for sequential change-point detec
 martingale analysis, proved unconditionally under standard Lean axioms (`propext`,
 `Classical.choice`, `Quot.sound`):
 
-1. **Conditional Lebesgue expectation (`MeasureTheory.condLExp`) extensions**: pull-out property for
-   sub-`σ`-algebra measurable multipliers
-   (`PaperLib.MeasureTheory.condLExp_mul_of_measurable_left`), indicator pull-out, tower identity
-   (`PaperLib.MeasureTheory.condLExp_condLExp`), monotone convergence
+1. **Conditional Lebesgue expectation (`MeasureTheory.condLExp`) extensions**: indicator pull-out
+   (`PaperLib.MeasureTheory.condLExp_indicator_mul`), monotone convergence
    (`PaperLib.MeasureTheory.condLExp_iSup`), essential-supremum characterization
-   (`PaperLib.MeasureTheory.essSup_condLExp_le_iff`), conditional Markov inequality, and bridge to
-   Bochner conditional expectation (`PaperLib.MeasureTheory.condLExp_ofReal_ae_eq_ofReal_condExp`).
+   (`PaperLib.MeasureTheory.essSup_condLExp_le_iff`), and conditional Markov inequality.
 2. **Conditional Doob maximal inequalities**: restriction of discrete submartingales to initial
-   `σ`-algebra events (`PaperLib.MeasureTheory.Submartingale.restrict_measure`), square
-   submartingales of `L²` martingales (`PaperLib.MeasureTheory.Martingale.sq_submartingale`),
-   conditional Doob `L¹` and `L²` maximal inequalities on `ℱ 0`, and orthogonal-increment
-   second-moment bounds.
+   `σ`-algebra events (`PaperLib.MeasureTheory.Submartingale.restrict_measure`), conditional Doob
+   `L¹` and `L²` maximal inequalities on `ℱ 0`, and orthogonal-increment second-moment bounds.
 3. **Lai's (1998) minimax Lorden delay lower bound**: the extended-nonnegative conditional Lorden
    delay `PaperLib.ProbabilityTheory.lordenDelay`, its monotonicity and set-integral interface, and
    Lai's asymptotic lower bound `PaperLib.ProbabilityTheory.lai_lorden_delay_lower_bound`
@@ -43,15 +39,11 @@ martingale analysis, proved unconditionally under standard Lean axioms (`propext
 
 ## Main results
 
-* `PaperLib.MeasureTheory.condLExp_mul_of_measurable_left`,
-  `PaperLib.MeasureTheory.condLExp_indicator_mul`, `PaperLib.MeasureTheory.condLExp_condLExp`,
+* `PaperLib.MeasureTheory.condLExp_indicator_mul`,
   `PaperLib.MeasureTheory.condLExp_iSup`, `PaperLib.MeasureTheory.ae_condLExp_le_iff`,
   `PaperLib.MeasureTheory.essSup_condLExp_le_iff`, `PaperLib.MeasureTheory.le_essSup_condLExp`,
-  `PaperLib.MeasureTheory.mul_condLExp_indicator_le`,
-  `PaperLib.MeasureTheory.condLExp_ofReal_ae_eq_ofReal_condExp`.
+  `PaperLib.MeasureTheory.mul_condLExp_indicator_le`.
 * `PaperLib.MeasureTheory.Submartingale.restrict_measure`,
-  `PaperLib.MeasureTheory.Martingale.condExp_sq_eq_add_condExp_sub_sq`,
-  `PaperLib.MeasureTheory.Martingale.sq_submartingale`,
   `PaperLib.MeasureTheory.Submartingale.ae_condExp_partialSups_ge_le`,
   `PaperLib.MeasureTheory.Martingale.ae_condExp_partialSups_sq_ge_le`,
   `PaperLib.MeasureTheory.Martingale.condExp_sq_le_mul_of_condExp_sub_sq_le`.
@@ -73,6 +65,8 @@ martingale analysis, proved unconditionally under standard Lean axioms (`propext
   Changepoint Detection*, Chapman & Hall/CRC, 2014, doi:10.1201/b17279, ISBN 978-0-429-15234-4.
 * O. Kallenberg, *Foundations of Modern Probability*, 3rd ed., Springer, 2021,
   doi:10.1007/978-3-030-61871-1, ISBN 978-3-030-61871-1.
+* Venugopal V. Veeravalli, Georgios Fellouris, George V. Moustakides, *Quickest Change Detection
+  with Controlled Sensing*, arXiv:2310.17223 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -97,95 +91,19 @@ private lemma measurable_indicator_const {Ω : Type*} {m : MeasurableSpace Ω} {
   let _ : MeasurableSpace Ω := m
   exact measurable_const.indicator hs
 
-private lemma setLIntegral_simpleFunc_mul {Ω : Type*} {mΩ₀ mΩ : MeasurableSpace Ω}
-    {P : Measure[mΩ₀] Ω} (hm : mΩ ≤ mΩ₀)
-    {s : Set Ω} (φ : @SimpleFunc Ω mΩ ℝ≥0∞) {f : Ω → ℝ≥0∞} (hf : AEMeasurable f P) :
-    ∫⁻ ω in s, φ ω * f ω ∂P = ∑ r ∈ φ.range, r * ∫⁻ ω in s ∩ φ ⁻¹' {r}, f ω ∂P := by
-  have hdecomp : (fun ω ↦ φ ω * f ω) =
-      fun ω ↦ ∑ r ∈ φ.range, (φ ⁻¹' {r}).indicator (fun ω' ↦ r * f ω') ω := by
-    ext ω
-    rw [Finset.sum_eq_single (φ ω)
-      (fun r _ hr ↦ Set.indicator_of_notMem (by simp [hr.symm]) _)]
-    · simp
-    · intro hmem; exact absurd (φ.mem_range_self ω) hmem
-  simp_rw [hdecomp]
-  have h_aem (r : ℝ≥0∞) :
-      AEMeasurable (fun ω ↦ (φ ⁻¹' {r}).indicator (fun ω' ↦ r * f ω') ω) (P.restrict s) := by
-    refine (((measurable_const (a := r)).mul hf.measurable_mk).indicator
-      (hm _ (φ.measurableSet_preimage {r}))).aemeasurable.congr ?_
-    filter_upwards [ae_restrict_of_ae hf.ae_eq_mk] with ω hω
-    by_cases hmem : ω ∈ φ ⁻¹' {r} <;> simp [hmem, hω]
-  rw [lintegral_finsetSum' _ fun r _ ↦ h_aem r]
-  refine Finset.sum_congr rfl fun r _ ↦ ?_
-  have hA : MeasurableSet[mΩ] (φ ⁻¹' {r}) := φ.measurableSet_preimage {r}
-  rw [setLIntegral_indicator (hm _ hA), Set.inter_comm (φ ⁻¹' {r}) s]
-  exact lintegral_const_mul'' r hf.restrict
-
-variable {Ω : Type*} {mΩ₀ mΩ m₁ m₂ : MeasurableSpace Ω} {P : Measure[mΩ₀] Ω}
-
-/-- Pull-out property for conditional Lebesgue expectation: an `mΩ`-measurable nonnegative
-multiplier factors out `P`-almost everywhere. -/
-theorem condLExp_mul_of_measurable_left (hm : mΩ ≤ mΩ₀) [SigmaFinite (P.trim hm)]
-    {g X : Ω → ℝ≥0∞} (hg : Measurable[mΩ] g) (hX : AEMeasurable X P) :
-    P⁻[fun ω ↦ g ω * X ω | mΩ] =ᵐ[P] fun ω ↦ g ω * P⁻[X | mΩ] ω := by
-  refine (ae_eq_condLExp hm P _ (hg.mul (measurable_condLExp mΩ P X)) fun s hs ↦ ?_).symm
-  -- Step 1: Approximate `g` from below by `mΩ`-measurable simple functions `gm n`.
-  let gm : ℕ → @SimpleFunc Ω mΩ ℝ≥0∞ := @SimpleFunc.eapprox Ω mΩ g
-  have hmono_e : Monotone gm := @SimpleFunc.monotone_eapprox Ω mΩ g
-  have hgm_meas (n : ℕ) : Measurable[mΩ₀] (fun ω ↦ gm n ω) :=
-    (gm n).measurable.mono hm le_rfl
-  have hsup_lhs : (fun ω ↦ g ω * P⁻[X | mΩ] ω) = ⨆ n, fun ω ↦ gm n ω * P⁻[X | mΩ] ω := by
-    ext ω; simp only [iSup_apply, ← ENNReal.iSup_mul]
-    rw [@SimpleFunc.iSup_eapprox_apply Ω mΩ g hg ω]
-  have hsup_rhs : (fun ω ↦ g ω * X ω) = ⨆ n, fun ω ↦ gm n ω * X ω := by
-    ext ω; simp only [iSup_apply, ← ENNReal.iSup_mul]
-    rw [@SimpleFunc.iSup_eapprox_apply Ω mΩ g hg ω]
-  -- Step 2: Match set integrals on `s ∈ mΩ` for each simple approximant `gm n`.
-  have heq_n (n : ℕ) :
-      ∫⁻ ω in s, gm n ω * P⁻[X | mΩ] ω ∂P = ∫⁻ ω in s, gm n ω * X ω ∂P := by
-    rw [setLIntegral_simpleFunc_mul hm (gm n) (measurable_condLExp' mΩ P X).aemeasurable,
-      setLIntegral_simpleFunc_mul hm (gm n) hX]
-    refine Finset.sum_congr rfl fun r _ ↦ ?_
-    rw [setLIntegral_condLExp hm P X (hs.inter ((gm n).measurableSet_preimage {r}))]
-  -- Step 3: Pass to the limit by monotone convergence on `P.restrict s`.
-  simp only [Pi.mul_apply]
-  have hsup_lhs' : (fun ω ↦ g ω * P⁻[X | mΩ] ω) = fun ω ↦ ⨆ n, gm n ω * P⁻[X | mΩ] ω := by
-    rw [hsup_lhs]; ext ω; simp
-  have hsup_rhs' : (fun ω ↦ g ω * X ω) = fun ω ↦ ⨆ n, gm n ω * X ω := by
-    rw [hsup_rhs]; ext ω; simp
-  have hae_lhs (n : ℕ) : AEMeasurable (fun ω ↦ gm n ω * P⁻[X | mΩ] ω) (P.restrict s) :=
-    ((hgm_meas n).aemeasurable.mul (measurable_condLExp' mΩ P X).aemeasurable).restrict
-  have hae_rhs (n : ℕ) : AEMeasurable (fun ω ↦ gm n ω * X ω) (P.restrict s) :=
-    ((hgm_meas n).aemeasurable.mul hX).restrict
-  have h_iSup_lhs : ∫⁻ ω in s, ⨆ n, gm n ω * P⁻[X | mΩ] ω ∂P =
-      ⨆ n, ∫⁻ ω in s, gm n ω * P⁻[X | mΩ] ω ∂P :=
-    lintegral_iSup' hae_lhs (ae_of_all _ fun ω i j hij ↦ by dsimp only; gcongr; exact hmono_e hij ω)
-  have h_iSup_rhs : ∫⁻ ω in s, ⨆ n, gm n ω * X ω ∂P = ⨆ n, ∫⁻ ω in s, gm n ω * X ω ∂P :=
-    lintegral_iSup' hae_rhs (ae_of_all _ fun ω i j hij ↦ by dsimp only; gcongr; exact hmono_e hij ω)
-  rw [hsup_lhs', hsup_rhs', h_iSup_lhs, h_iSup_rhs]
-  exact iSup_congr heq_n
+variable {Ω : Type*} {mΩ₀ mΩ : MeasurableSpace Ω} {P : Measure[mΩ₀] Ω}
 
 /-- Indicator pull-out for conditional Lebesgue expectation over an `mΩ`-measurable event. -/
 theorem condLExp_indicator_mul (hm : mΩ ≤ mΩ₀) [SigmaFinite (P.trim hm)]
     {s : Set Ω} (hs : MeasurableSet[mΩ] s) {X : Ω → ℝ≥0∞} (hX : AEMeasurable X P) :
     P⁻[s.indicator X | mΩ] =ᵐ[P] s.indicator P⁻[X | mΩ] := by
-  have h1 : s.indicator X = fun ω ↦ s.indicator (fun _ ↦ (1 : ℝ≥0∞)) ω * X ω := by
+  have h1 : s.indicator X = s.indicator (fun _ ↦ (1 : ℝ≥0∞)) * X := by
     ext ω; by_cases hω : ω ∈ s <;> simp [hω]
-  have h2 : s.indicator P⁻[X | mΩ] =
-      fun ω ↦ s.indicator (fun _ ↦ (1 : ℝ≥0∞)) ω * P⁻[X | mΩ] ω := by
+  have h2 : s.indicator P⁻[X | mΩ] = s.indicator (fun _ ↦ (1 : ℝ≥0∞)) * P⁻[X | mΩ] := by
     ext ω; by_cases hω : ω ∈ s <;> simp [hω]
   rw [h1, h2]
-  exact condLExp_mul_of_measurable_left hm (measurable_indicator_const hs 1) hX
-
-/-- Tower property for conditional Lebesgue expectation. -/
-theorem condLExp_condLExp (hm₁₂ : m₁ ≤ m₂) (hm₂ : m₂ ≤ mΩ₀)
-    [SigmaFinite (P.trim hm₂)] [SigmaFinite (P.trim (hm₁₂.trans hm₂))]
-    (X : Ω → ℝ≥0∞) :
-    P⁻[P⁻[X | m₂] | m₁] =ᵐ[P] P⁻[X | m₁] := by
-  refine ae_eq_condLExp (hm₁₂.trans hm₂) P X (measurable_condLExp m₁ P P⁻[X | m₂])
-    fun s hs ↦ ?_
-  rw [setLIntegral_condLExp (hm₁₂.trans hm₂) P P⁻[X | m₂] hs,
-    setLIntegral_condLExp hm₂ P X (hm₁₂ _ hs)]
+  exact TauCeti.MeasureTheory.condLExp_mul_of_measurable_left hm
+    (measurable_indicator_const hs 1) hX
 
 /-- Monotone convergence theorem for conditional Lebesgue expectation. -/
 theorem condLExp_iSup (hm : mΩ ≤ mΩ₀) [SigmaFinite (P.trim hm)]
@@ -269,21 +187,6 @@ theorem mul_condLExp_indicator_le (m : MeasurableSpace Ω) (P : Measure[mΩ₀] 
     · filter_upwards with ω; simp [condLExp_of_not_sigmaFinite hm hσ]
   · filter_upwards with ω; simp [condLExp_of_not_le hm]
 
-/-- Bridge between conditional Lebesgue expectation `condLExp` and Bochner conditional expectation
-`condExp` for a.e.-nonnegative integrable real-valued functions. -/
-theorem condLExp_ofReal_ae_eq_ofReal_condExp (hm : mΩ ≤ mΩ₀) [SigmaFinite (P.trim hm)]
-    {f : Ω → ℝ} (hf_nn : 0 ≤ᵐ[P] f) (hf_int : Integrable f P) :
-    P⁻[fun ω ↦ ENNReal.ofReal (f ω) | mΩ] =ᵐ[P] fun ω ↦ ENNReal.ofReal (P[f | mΩ] ω) := by
-  have hm_rhs : Measurable[mΩ] (fun ω ↦ ENNReal.ofReal (P[f | mΩ] ω)) := by
-    let _ : MeasurableSpace Ω := mΩ
-    exact (stronglyMeasurable_condExp (m := mΩ) (μ := P) (f := f)).measurable.ennreal_ofReal
-  refine (ae_eq_condLExp hm P _ hm_rhs fun s hs ↦ ?_).symm
-  have hcond_nn : 0 ≤ᵐ[P] P[f | mΩ] := condExp_nonneg hf_nn
-  rw [← ofReal_integral_eq_lintegral_ofReal integrable_condExp.integrableOn
-      (ae_restrict_of_ae hcond_nn),
-    setIntegral_condExp hm hf_int hs,
-    ofReal_integral_eq_lintegral_ofReal hf_int.integrableOn (ae_restrict_of_ae hf_nn)]
-
 end CondLExpExtensions
 
 /-! ### Conditional Doob maximal inequalities -/
@@ -303,58 +206,6 @@ theorem Submartingale.restrict_measure [IsFiniteMeasure μ] {f : ℕ → Ω → 
   have hsE : MeasurableSet[ℱ i] (s ∩ E) := hs.inter hEi
   rw [Measure.restrict_restrict (ℱ.le i s hs)]
   exact hf.setIntegral_le hij hsE
-
-/-- Conditional orthogonal-increment decomposition of the square of an `L²` martingale:
-`μ[M t ^ 2 | ℱ s] =ᵐ[μ] M s ^ 2 + μ[(M t - M s) ^ 2 | ℱ s]` whenever `s ≤ t`. -/
-theorem Martingale.condExp_sq_eq_add_condExp_sub_sq [SigmaFiniteFiltration μ ℱ] {M : ℕ → Ω → ℝ}
-    (hM : Martingale M ℱ μ) (hLp : ∀ k, MemLp (M k) 2 μ) {s t : ℕ} (hst : s ≤ t) :
-    μ[fun ω ↦ M t ω ^ 2 | ℱ s] =ᵐ[μ]
-      fun ω ↦ M s ω ^ 2 + μ[fun ω' ↦ (M t ω' - M s ω') ^ 2 | ℱ s] ω := by
-  have hMs2 : Integrable (fun ω ↦ M s ω ^ 2) μ := (hLp s).integrable_sq
-  have hdiff_Lp : MemLp (fun ω ↦ M t ω - M s ω) 2 μ := (hLp t).sub (hLp s)
-  have hdiff2 : Integrable (fun ω ↦ (M t ω - M s ω) ^ 2) μ := hdiff_Lp.integrable_sq
-  have hcross_int : Integrable (fun ω ↦ 2 * M s ω * (M t ω - M s ω)) μ :=
-    ((hLp s).const_mul 2).integrable_mul hdiff_Lp
-  have hdec : (fun ω ↦ M t ω ^ 2) =
-      ((fun ω ↦ M s ω ^ 2) + fun ω ↦ 2 * M s ω * (M t ω - M s ω)) +
-        fun ω ↦ (M t ω - M s ω) ^ 2 := by
-    ext ω; simp only [Pi.add_apply]; ring
-  have hcross_cond : μ[fun ω ↦ 2 * M s ω * (M t ω - M s ω) | ℱ s] =ᵐ[μ] 0 := by
-    have hmul_eq : (fun ω ↦ 2 * M s ω * (M t ω - M s ω)) =
-        (fun ω ↦ 2 * M s ω) * (fun ω ↦ M t ω - M s ω) := rfl
-    have hpull := condExp_mul_of_stronglyMeasurable_left
-      ((hM.stronglyAdapted s).const_mul 2) hcross_int ((hM.integrable t).sub (hM.integrable s))
-    have hdiff_zero : μ[fun ω ↦ M t ω - M s ω | ℱ s] =ᵐ[μ] 0 := by
-      have hsub := condExp_sub (hM.integrable t) (hM.integrable s) (ℱ s)
-      have hself : μ[M s | ℱ s] = M s :=
-        condExp_of_stronglyMeasurable (ℱ.le s) (hM.stronglyAdapted s) (hM.integrable s)
-      filter_upwards [hsub, hM.condExp_ae_eq hst] with ω h1 h2
-      change μ[M t - M s | ℱ s] ω = 0
-      rw [h1]; simp [h2, hself]
-    filter_upwards [hpull, hdiff_zero] with ω h1 h2
-    simp only [Pi.mul_apply, Pi.zero_apply] at h1 h2 ⊢
-    rw [hmul_eq]
-    rw [h1, h2, mul_zero]
-  have hMs2_cond : μ[fun ω ↦ M s ω ^ 2 | ℱ s] =ᵐ[μ] fun ω ↦ M s ω ^ 2 := by
-    have h := condExp_of_stronglyMeasurable (ℱ.le s) ((hM.stronglyAdapted s).pow 2) hMs2
-    exact EventuallyEq.of_eq h
-  rw [hdec]
-  have hadd1 := condExp_add (hMs2.add hcross_int) hdiff2 (ℱ s)
-  have hadd2 := condExp_add hMs2 hcross_int (ℱ s)
-  filter_upwards [hadd1, hadd2, hMs2_cond, hcross_cond] with ω ha1 ha2 hs2 hcr
-  simp only [Pi.add_apply, Pi.zero_apply] at ha1 ha2 hs2 hcr ⊢
-  rw [ha1, ha2, hs2, hcr, add_zero]
-
-/-- The square of an `L²` real martingale is a submartingale. -/
-theorem Martingale.sq_submartingale [SigmaFiniteFiltration μ ℱ] {M : ℕ → Ω → ℝ}
-    (hM : Martingale M ℱ μ) (hLp : ∀ k, MemLp (M k) 2 μ) :
-    Submartingale (fun k ω ↦ M k ω ^ 2) ℱ μ := by
-  refine ⟨fun k ↦ (hM.stronglyAdapted k).pow 2, fun s t hst ↦ ?_, fun k ↦ (hLp k).integrable_sq⟩
-  have hnn : 0 ≤ᵐ[μ] μ[fun ω ↦ (M t ω - M s ω) ^ 2 | ℱ s] :=
-    condExp_nonneg (ae_of_all μ fun _ ↦ sq_nonneg _)
-  filter_upwards [Martingale.condExp_sq_eq_add_condExp_sub_sq hM hLp hst, hnn] with ω heq h0
-  simp only [Pi.zero_apply] at h0
-  linarith
 
 /-- **Conditional Doob `L¹` maximal inequality** on `ℱ 0`: for a nonnegative submartingale `Z`,
 `ε • μ[{ε ≤ partialSups Z n}.indicator 1 | ℱ 0] ≤ᵐ[μ] μ[Z n | ℱ 0]`. -/
@@ -416,7 +267,11 @@ theorem Martingale.ae_condExp_partialSups_sq_ge_le [IsFiniteMeasure μ] {M : ℕ
     μ[{ω' | r ≤ partialSups (fun k ω ↦ |M k ω|) n ω'}.indicator 1 | ℱ 0] ≤ᵐ[μ]
       fun ω ↦ μ[fun ω' ↦ M n ω' ^ 2 | ℱ 0] ω / r ^ 2 := by
   let Z : ℕ → Ω → ℝ := fun k ω ↦ M k ω ^ 2
-  have hZ : Submartingale Z ℱ μ := Martingale.sq_submartingale hM hLp
+  have hZ : Submartingale Z ℱ μ :=
+    (hM.norm_rpow (p := 2) (by norm_num) (fun k ↦ by
+      simpa using (hLp k).integrable_sq)).congr
+      (fun k ↦ (hM.stronglyAdapted k).pow 2)
+      (fun k ↦ Eventually.of_forall fun ω ↦ by simp [Z])
   have hnn : 0 ≤ Z := fun k ω ↦ sq_nonneg (M k ω)
   let r0 : ℝ≥0 := ⟨r ^ 2, sq_nonneg r⟩
   have hdoob := Submartingale.ae_condExp_partialSups_ge_le hZ hnn r0 n
@@ -456,7 +311,7 @@ theorem Martingale.condExp_sq_le_mul_of_condExp_sub_sq_le [IsFiniteMeasure μ] {
     have htower : μ[fun ω ↦ M (n + 1) ω ^ 2 | ℱ 0] =ᵐ[μ]
         μ[μ[fun ω ↦ M (n + 1) ω ^ 2 | ℱ n] | ℱ 0] :=
       (Filtration.condExp_condExp (fun ω ↦ M (n + 1) ω ^ 2) ℱ (Nat.zero_le n)).symm
-    have hstep := Martingale.condExp_sq_eq_add_condExp_sub_sq hM hLp (Nat.le_succ n)
+    have hstep := hM.condExp_sq (Nat.le_succ n) (hLp (n + 1))
     have hle_n : μ[fun ω ↦ M (n + 1) ω ^ 2 | ℱ n] ≤ᵐ[μ] fun ω ↦ M n ω ^ 2 + V := by
       filter_upwards [hstep, hinc n] with ω heq hV
       change μ[fun ω' ↦ M (n + 1) ω' ^ 2 | ℱ n] ω ≤ M n ω ^ 2 + V
@@ -680,7 +535,7 @@ private lemma exists_changePoint_le_prob_window (Pinf : Measure Ω) [IsProbabili
     subst hn
     have h1_pos : 0 < Pinf (A 1) := by
       by_contra h0
-      have hA1_zero : Pinf (A 1) = 0 := le_zero_iff.mp (not_lt.mp h0)
+      have hA1_zero : Pinf (A 1) = 0 := nonpos_iff_eq_zero.mp (not_lt.mp h0)
       have hAk_zero : ∀ k, Pinf (A (k + 1)) = 0 := fun k ↦
         measure_mono_null (fun ω (hω : _ ≤ _) ↦
           (WithTop.coe_le_coe.mpr (Nat.le_add_left 1 k)).trans hω) hA1_zero
@@ -708,7 +563,7 @@ private lemma exists_changePoint_le_prob_window (Pinf : Measure Ω) [IsProbabili
       (n : ℝ≥0∞) / ENNReal.ofReal γ * Pinf (A (ν + 1)) ≤ Pinf (B (ν + 1)) := fun ν ↦ by
     by_cases hpos : 0 < Pinf (A (ν + 1))
     · exact (hstrict ν hpos).le
-    · have h0 : Pinf (A (ν + 1)) = 0 := le_zero_iff.mp (not_lt.mp hpos)
+    · have h0 : Pinf (A (ν + 1)) = 0 := nonpos_iff_eq_zero.mp (not_lt.mp hpos)
       simp [h0]
   rcases eq_or_lt_of_le (le_top : ∫⁻ ω, ENat.toENNReal (T ω) ∂Pinf ≤ ⊤) with htop | _
   · have hsum_top : ∑' k : ℕ, Pinf (A (k + 1)) = ⊤ := hARL_eq ▸ htop
@@ -726,7 +581,7 @@ private lemma exists_changePoint_le_prob_window (Pinf : Measure Ω) [IsProbabili
   · have hpos_ex : ∃ ν : ℕ, 0 < Pinf (A (ν + 1)) := by
       by_contra hnone
       push Not at hnone
-      have h0 : ∀ ν, Pinf (A (ν + 1)) = 0 := fun ν ↦ le_zero_iff.mp (hnone ν)
+      have h0 : ∀ ν, Pinf (A (ν + 1)) = 0 := fun ν ↦ nonpos_iff_eq_zero.mp (hnone ν)
       have h0_le : ENNReal.ofReal γ ≤ 0 := by
         calc ENNReal.ofReal γ ≤ ∫⁻ ω, ENat.toENNReal (T ω) ∂Pinf := hARL
           _ = ∑' k : ℕ, Pinf (A (k + 1)) := hARL_eq

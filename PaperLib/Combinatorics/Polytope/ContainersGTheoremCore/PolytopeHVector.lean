@@ -50,7 +50,7 @@ private lemma eq_C_constantCoeff_of_isHomogeneous_zero {N : ℕ} {P : MvPolynomi
   ext α
   by_cases hα : α = 0
   · subst hα; simp [MvPolynomial.constantCoeff_eq]
-  · rw [MvPolynomial.coeff_C, ite_eq_right_iff.mpr fun h ↦ absurd h.symm hα]
+  · rw [MvPolynomial.coeff_C, ite_eq_right_iff.mpr fun h ↦ absurd h hα]
     by_contra hne
     have hdeg := degree_eq_of_isHomogeneous hP hne
     refine hα (Finsupp.ext fun i ↦ ?_)
@@ -59,7 +59,7 @@ private lemma eq_C_constantCoeff_of_isHomogeneous_zero {N : ℕ} {P : MvPolynomi
       by_cases hi : i ∈ α.support
       · exact Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) hi
       · simp [Finsupp.notMem_support_iff.mp hi]
-    simp only [Finsupp.coe_zero, Pi.zero_apply]; omega
+    simp only [FunLike.coe_zero, Pi.zero_apply]; omega
 
 private lemma pderiv_aeval_poly {M N : ℕ} (f : Fin M → MvPolynomial (Fin N) ℝ)
     (Q : MvPolynomial (Fin M) ℝ) (j : Fin N) :
@@ -115,7 +115,7 @@ private lemma polyDiffOp_prod_X_aeval_facetHeightMap {n N : ℕ} (T : SimplePoly
         (MvPolynomial.aeval (fun k ↦ linearFormOfLM (T.facetHeightMap hn i) k) Q) =
       c • MvPolynomial.aeval (fun k ↦ linearFormOfLM (T.facetHeightMap hn i) k)
         (polyDiffOp (∏ j ∈ A.attach,
-          MvPolynomial.X ((T.neighborEquiv i).symm ⟨j.1, hA_nb j.1 j.2⟩)) Q) := by
+          MvPolynomial.X ((T.neighborEquiv i).symm ⟨j.val, hA_nb j.val j.property⟩)) Q) := by
   classical
   induction A using Finset.induction generalizing Q with
   | empty => exact ⟨1, zero_lt_one, by simp⟩
@@ -136,13 +136,15 @@ private lemma polyDiffOp_prod_X_aeval_facetHeightMap {n N : ℕ} (T : SimplePoly
     let g : Fin N → MvPolynomial (Fin (T.neighborCount i)) ℝ := fun a ↦
       if ha : a ∈ T.neighborFinset i then MvPolynomial.X ((T.neighborEquiv i).symm ⟨a, ha⟩) else 1
     have hattach : ∀ (B : Finset (Fin N)) (hB : ∀ a ∈ B, a ∈ T.neighborFinset i),
-        (∏ x ∈ B.attach, (MvPolynomial.X ((T.neighborEquiv i).symm ⟨x.1, hB x.1 x.2⟩) :
+        (∏ x ∈ B.attach, (MvPolynomial.X ((T.neighborEquiv i).symm ⟨x.val, hB x.val x.property⟩) :
           MvPolynomial (Fin (T.neighborCount i)) ℝ)) = ∏ a ∈ B, g a := fun B hB ↦ by
-      rw [← Finset.prod_attach B g]; exact Finset.prod_congr rfl fun x _ ↦ by simp [g, hB x.1 x.2]
+      rw [← Finset.prod_attach B g]; exact Finset.prod_congr rfl fun x _ ↦ by simp [g, hB x.val
+          x.property]
     have hprod_eq : (∏ x ∈ (insert j A).attach,
-          (MvPolynomial.X ((T.neighborEquiv i).symm ⟨x.1, hA_nb x.1 x.2⟩) :
+          (MvPolynomial.X ((T.neighborEquiv i).symm ⟨x.val, hA_nb x.val x.property⟩) :
             MvPolynomial (Fin (T.neighborCount i)) ℝ)) =
-        (∏ x ∈ A.attach, MvPolynomial.X ((T.neighborEquiv i).symm ⟨x.1, hA_nb' x.1 x.2⟩)) *
+        (∏ x ∈ A.attach, MvPolynomial.X
+            ((T.neighborEquiv i).symm ⟨x.val, hA_nb' x.val x.property⟩)) *
           MvPolynomial.X k₀ := by
       rw [hattach _ hA_nb, hattach _ hA_nb', Finset.prod_insert hjA, mul_comm]; simp [g, hj_nb, k₀]
     rw [hprod_eq, map_mul, mul_apply_eq_comp, polyDiffOp_X]; rfl
@@ -150,13 +152,13 @@ private lemma polyDiffOp_prod_X_aeval_facetHeightMap {n N : ℕ} (T : SimplePoly
 private lemma image_erase_mem_facetType_vertices {n N : ℕ} (T : SimplePolytopeType n N)
     (hn : 2 ≤ n) (hne : T.cone.Nonempty) {I : Finset (Fin N)} (hI : I ∈ T.vertices)
     {i : Fin N} (hi : i ∈ I) (hnb : ∀ j ∈ I.erase i, j ∈ T.neighborFinset i) :
-    (I.erase i).attach.image (fun j ↦ (T.neighborEquiv i).symm ⟨j.1, hnb j.1 j.2⟩) ∈
+    (I.erase i).attach.image (fun j ↦ (T.neighborEquiv i).symm ⟨j.val, hnb j.val j.property⟩) ∈
       (T.facetType hn i).vertices := by
   classical
   obtain ⟨h, hh⟩ := hne; let T' := T.facetType hn i; let h' := T.facetHeightMap hn i h
   have hh' : h' ∈ T'.cone := T.facetHeightMap_mem_cone hn i hh
   let K : Finset (Fin (T.neighborCount i)) :=
-    (I.erase i).attach.image (fun j ↦ (T.neighborEquiv i).symm ⟨j.1, hnb j.1 j.2⟩)
+    (I.erase i).attach.image (fun j ↦ (T.neighborEquiv i).symm ⟨j.val, hnb j.val j.property⟩)
   have hx_facet : T.vertexPoint I h ∈ facetSet T.normals h i :=
     ⟨T.vertexPoint_mem_halfspacePolytope hh hI, T.inner_vertexPoint_eq hI h hi⟩
   rw [← T.facetEmbed_image_halfspacePolytope hn i hh] at hx_facet
@@ -164,11 +166,12 @@ private lemma image_erase_mem_facetType_vertices {n N : ℕ} (T : SimplePolytope
   have hy_tight : ∀ k ∈ K, ⟪y, T'.normals k⟫ = h' k := fun k hk ↦ by
     obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hk
     have hdiff := T.inner_facetEmbed_neighborIdx hn i h y
-      ((T.neighborEquiv i).symm ⟨j.1, hnb j.1 j.2⟩)
-    rw [hy_eq, T.neighborIdx_symm_apply, T.inner_vertexPoint_eq hI h (Finset.mem_erase.mp j.2).2,
+      ((T.neighborEquiv i).symm ⟨j.val, hnb j.val j.property⟩)
+    rw [hy_eq, T.neighborIdx_symm_apply, T.inner_vertexPoint_eq hI h
+        (Finset.mem_erase.mp j.property).2,
       sub_self] at hdiff
     exact sub_eq_zero.mp ((mul_eq_zero.mp hdiff.symm).resolve_left
-      (T.facetNormalScale_pos i ((T.neighborEquiv i).symm ⟨j.1, hnb j.1 j.2⟩)).ne')
+      (T.facetNormalScale_pos i ((T.neighborEquiv i).symm ⟨j.val, hnb j.val j.property⟩)).ne')
   have hy_hull : y ∈ convexHull ℝ ((fun J ↦ T'.vertexPoint J h') ''
       (T'.vertices : Set (Finset (Fin (T.neighborCount i))))) := hh'.2.1 ▸ hy_mem
   rw [← Finset.coe_image, Finset.convexHull_eq] at hy_hull
@@ -220,9 +223,9 @@ theorem constantCoeff_polyDiffOp_prod_X_vertex_pos :
       (fun j hj ↦ (Finset.mem_erase.mp hj).1) hnb (volumePoly (T.facetType hn i))
     rw [hc]
     let K : Finset (Fin (T.neighborCount i)) :=
-      I'.attach.image (fun j ↦ (T.neighborEquiv i).symm ⟨j.1, hnb j.1 j.2⟩)
+      I'.attach.image (fun j ↦ (T.neighborEquiv i).symm ⟨j.val, hnb j.val j.property⟩)
     have hK_prod :
-        (∏ j ∈ I'.attach, (MvPolynomial.X ((T.neighborEquiv i).symm ⟨j.1, hnb j.1 j.2⟩) :
+        (∏ j ∈ I'.attach, (MvPolynomial.X ((T.neighborEquiv i).symm ⟨j.val, hnb j.val j.property⟩) :
           MvPolynomial (Fin (T.neighborCount i)) ℝ)) = ∏ k ∈ K, MvPolynomial.X k := by
       symm; refine Finset.prod_image fun a _ b _ hab ↦ Subtype.ext ?_
       simpa only [neighborIdx_symm_apply] using congrArg (fun k ↦ T.neighborIdx i k) hab
@@ -409,8 +412,8 @@ theorem exists_isGenericFunctional {n N : ℕ} (T : SimplePolytopeType n N) {h :
     exact lt_irrefl _ hlt) (by rw [T.card_vertex I hI, T.card_vertex J hJ])
   let S₁ := ((T.vertices ×ˢ T.vertices).filter fun p ↦ p.1 ≠ p.2).image
     fun p ↦ T.vertexPoint p.1 h - T.vertexPoint p.2 h
-  let S₂ := (T.vertices.attach.sigma fun I ↦ I.1.attach).image
-    fun p ↦ (T.vertexInnerEquiv p.1.2).symm (Pi.single p.2 (-1))
+  let S₂ := (T.vertices.attach.sigma fun I ↦ I.val.attach).image
+    fun p ↦ (T.vertexInnerEquiv p.1.property).symm (Pi.single p.2 (-1))
   obtain ⟨c, hc⟩ := exists_forall_inner_ne_zero (S₁ ∪ S₂) fun v hv ↦ by
     rcases Finset.mem_union.mp hv with hv1 | hv2
     · obtain ⟨p, hp, rfl⟩ := Finset.mem_image.mp hv1
@@ -418,7 +421,8 @@ theorem exists_isGenericFunctional {n N : ℕ} (T : SimplePolytopeType n N) {h :
       exact sub_ne_zero.mpr fun heq ↦
         hne (hv_inj p.1 (Finset.mem_product.mp hp_prod).1 p.2 (Finset.mem_product.mp hp_prod).2 heq)
     · obtain ⟨⟨I, i⟩, _, rfl⟩ := Finset.mem_image.mp hv2
-      intro h0; have h1 := (T.inner_dual_neg_basis I.2 i.2 0).1 i.1 i.2; simp [h0] at h1
+      intro h0; have h1 :=
+          (T.inner_dual_neg_basis I.property i.property 0).1 i.val i.property; simp [h0] at h1
   exact ⟨c, fun I hI J hJ hne heq ↦ hc _ (Finset.mem_union_left S₂ <| Finset.mem_image.mpr
       ⟨(I, J), Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hI, hJ⟩, hne⟩, rfl⟩)
       (by rw [inner_sub_left, heq, sub_self]),
@@ -432,18 +436,19 @@ private lemma inner_vertexPoint_le_of_downFacets_subset {n N : ℕ} (T : SimpleP
     (hJ : J ∈ T.vertices) (hsub : (downFacets T) c hI ⊆ J) :
     ⟪T.vertexPoint I h, c⟫ ≤ ⟪T.vertexPoint J h, c⟫ := by
   let b := T.vertexBasis hI
-  have hc_sum : c = ∑ i ∈ I.attach, b.repr c i • T.normals i.1 := by
+  have hc_sum : c = ∑ i ∈ I.attach, b.repr c i • T.normals i.val := by
     conv_lhs => rw [← b.sum_repr c]
     exact Finset.sum_congr rfl fun i _ ↦ by simp [b]
   rw [hc_sum, inner_sum, inner_sum]; refine Finset.sum_le_sum fun i _ ↦ ?_
-  rw [real_inner_smul_right, real_inner_smul_right, T.inner_vertexPoint_eq hI h i.2]
-  by_cases hid : i.1 ∈ (downFacets T) c hI
+  rw [real_inner_smul_right, real_inner_smul_right, T.inner_vertexPoint_eq hI h i.property]
+  by_cases hid : i.val ∈ (downFacets T) c hI
   · rw [T.inner_vertexPoint_eq hJ h (hsub hid)]
-  · have hup : i.1 ∈ (upFacets T) c hI :=
-      (Finset.mem_union.mp (((downFacets_union_upFacets T) hc hI).symm ▸ i.2)).resolve_left hid
+  · have hup : i.val ∈ (upFacets T) c hI :=
+      (Finset.mem_union.mp
+          (((downFacets_union_upFacets T) hc hI).symm ▸ i.property)).resolve_left hid
     obtain ⟨_, hgt⟩ := ((mem_upFacets_iff T) c hI).mp hup
-    exact mul_le_mul_of_nonpos_left (T.vertexPoint_mem_halfspacePolytope hh hJ i.1)
-      (by linarith [(T.inner_dual_neg_basis hI i.2 c).2])
+    exact mul_le_mul_of_nonpos_left (T.vertexPoint_mem_halfspacePolytope hh hJ i.val)
+      (by linarith [(T.inner_dual_neg_basis hI i.property c).2])
 
 private lemma inner_vertexPoint_le_of_upFacets_subset {n N : ℕ} (T : SimplePolytopeType n N)
     {h : Fin N → ℝ} (hh : h ∈ T.cone) {c : EuclideanSpace ℝ (Fin n)}
@@ -559,10 +564,10 @@ private lemma sum_single_one_apply {N : ℕ} (S : Finset (Fin N)) (i : Fin N) :
   induction S using Finset.induction with
   | empty => simp
   | @insert a s ha ih =>
-    rw [Finset.sum_insert ha, Finsupp.add_apply, Finsupp.single_apply, ih]
+    rw [Finset.sum_insert ha, add_apply, Finsupp.single_apply, ih]
     by_cases hai : a = i
     · subst hai; simp [ha]
-    · simp [hai, Ne.symm hai]
+    · simp [Ne.symm hai]
 
 private lemma monomial_mem_polytopeAnnIdeal_of_not_face {n N : ℕ} (T : SimplePolytopeType n N)
     (hn : 1 ≤ n) (hne : T.cone.Nonempty) {e : Fin N →₀ ℕ}
@@ -589,40 +594,41 @@ theorem hilbertFun_polytopeAnnIdeal_eq_card_downFacets {n m : ℕ}
     (T : SimplePolytopeType n (m + 1)) (hn : 2 ≤ n) {h : Fin (m + 1) → ℝ} (hh : h ∈ T.cone)
     {c : EuclideanSpace ℝ (Fin n)} (hc : (IsGenericFunctional T) h c) (k : ℕ) :
     MvPolynomial.hilbertFun ℝ m (polytopeAnnIdeal T) k =
-      (T.vertices.attach.filter fun I ↦ ((downFacets T) c I.2).card = k).card := by
+      (T.vertices.attach.filter fun I ↦ ((downFacets T) c I.property).card = k).card := by
   classical
   have hne : T.cone.Nonempty := ⟨h, hh⟩
-  let S := T.vertices.attach.filter fun I ↦ ((downFacets T) c I.2).card = k
+  let S := T.vertices.attach.filter fun I ↦ ((downFacets T) c I.property).card = k
   let xVec : S → homogeneousQuotient m (polytopeAnnIdeal T) k := fun I ↦
-    Submodule.Quotient.mk ⟨∏ i ∈ (downFacets T) c I.1.2, MvPolynomial.X i,
-      by rw [← (Finset.mem_filter.mp I.2).2]; exact isHomogeneous_prod_X _⟩
+    Submodule.Quotient.mk ⟨∏ i ∈ (downFacets T) c I.val.property, MvPolynomial.X i,
+      by rw [← (Finset.mem_filter.mp I.property).2]; exact isHomogeneous_prod_X _⟩
   let yVec : S → homogeneousQuotient m (polytopeAnnIdeal T) (n - k) := fun I ↦
-    Submodule.Quotient.mk ⟨∏ i ∈ (upFacets T) c I.1.2, MvPolynomial.X i, by
-      have hcard : ((upFacets T) c I.1.2).card = n - k := by
-        have := (card_downFacets_add_card_upFacets T) hc I.1.2
-        have := (Finset.mem_filter.mp I.2).2; omega
+    Submodule.Quotient.mk ⟨∏ i ∈ (upFacets T) c I.val.property, MvPolynomial.X i, by
+      have hcard : ((upFacets T) c I.val.property).card = n - k := by
+        have := (card_downFacets_add_card_upFacets T) hc I.val.property
+        have := (Finset.mem_filter.mp I.property).2; omega
       rw [← hcard]; exact isHomogeneous_prod_X _⟩
   have hpair_pos : ∀ I : S, 0 < (polytopePairing T) k (xVec I) (yVec I) := fun I ↦ by
     rw [polytopePairing_apply]
     change 0 < MvPolynomial.constantCoeff
-      (polyDiffOp ((∏ i ∈ (downFacets T) c I.1.2, MvPolynomial.X i) *
-        (∏ j ∈ (upFacets T) c I.1.2, MvPolynomial.X j)) (volumePoly T))
-    rw [← Finset.prod_union ((disjoint_downFacets_upFacets T) c I.1.2),
-      (downFacets_union_upFacets T) hc I.1.2]
-    exact (constantCoeff_polyDiffOp_prod_X_vertex_pos T) (by omega) hne I.1.2
-  have hpair_zero : ∀ I J : S, ⟪T.vertexPoint J.1.1 h, c⟫ < ⟪T.vertexPoint I.1.1 h, c⟫ →
+      (polyDiffOp ((∏ i ∈ (downFacets T) c I.val.property, MvPolynomial.X i) *
+        (∏ j ∈ (upFacets T) c I.val.property, MvPolynomial.X j)) (volumePoly T))
+    rw [← Finset.prod_union ((disjoint_downFacets_upFacets T) c I.val.property),
+      (downFacets_union_upFacets T) hc I.val.property]
+    exact (constantCoeff_polyDiffOp_prod_X_vertex_pos T) (by omega) hne I.val.property
+  have hpair_zero : ∀ I J : S, ⟪T.vertexPoint J.val.val h, c⟫ < ⟪T.vertexPoint I.val.val h, c⟫ →
       (polytopePairing T) k (xVec I) (yVec J) = 0 := fun I J hlt ↦ by
     rw [polytopePairing_apply]
-    have hnot : ¬ ∃ K ∈ T.vertices, (downFacets T) c I.1.2 ∪ (upFacets T) c J.1.2 ⊆ K := by
+    have hnot : ¬ ∃ K ∈ T.vertices, (downFacets T) c I.val.property ∪
+        (upFacets T) c J.val.property ⊆ K := by
       rintro ⟨K, hK, hsub⟩
-      have h1 := inner_vertexPoint_le_of_downFacets_subset T hh hc I.1.2 hK
+      have h1 := inner_vertexPoint_le_of_downFacets_subset T hh hc I.val.property hK
         (Finset.subset_union_left.trans hsub)
-      have h2 := inner_vertexPoint_le_of_upFacets_subset T hh hc J.1.2 hK
+      have h2 := inner_vertexPoint_le_of_upFacets_subset T hh hc J.val.property hK
         (Finset.subset_union_right.trans hsub)
       linarith
     have hmem_mul :
-        (∏ i ∈ (downFacets T) c I.1.2, (MvPolynomial.X i : MvPolynomial (Fin (m + 1)) ℝ)) *
-          (∏ j ∈ (upFacets T) c J.1.2, MvPolynomial.X j) ∈ (polytopeAnnIdeal T) := by
+        (∏ i ∈ (downFacets T) c I.val.property, (MvPolynomial.X i : MvPolynomial (Fin (m + 1)) ℝ)) *
+          (∏ j ∈ (upFacets T) c J.val.property, MvPolynomial.X j) ∈ (polytopeAnnIdeal T) := by
       rw [← Finset.prod_union_inter]
       exact (polytopeAnnIdeal T).mul_mem_right _
         ((prod_X_mem_polytopeAnnIdeal_of_not_face T) (by omega) hne hnot)
@@ -633,7 +639,7 @@ theorem hilbertFun_polytopeAnnIdeal_eq_card_downFacets {n m : ℕ}
     rw [Fintype.linearIndependent_iff]; intro g hsum
     by_contra hne_all; push Not at hne_all
     let A : Finset S := Finset.univ.filter fun I ↦ g I ≠ 0
-    obtain ⟨I₀, hI₀A, hI₀_min⟩ := A.exists_min_image (fun I ↦ ⟪T.vertexPoint I.1.1 h, c⟫)
+    obtain ⟨I₀, hI₀A, hI₀_min⟩ := A.exists_min_image (fun I ↦ ⟪T.vertexPoint I.val.val h, c⟫)
       (let ⟨I, hI⟩ := hne_all; ⟨I, Finset.mem_filter.mpr ⟨Finset.mem_univ I, hI⟩⟩)
     have h0 : (polytopePairing T) k (∑ I : S, g I • xVec I) (yVec I₀) = 0 := by
       rw [hsum, map_zero, LinearMap.zero_apply]
@@ -645,8 +651,9 @@ theorem hilbertFun_polytopeAnnIdeal_eq_card_downFacets {n m : ℕ}
       by_cases hgI : g I = 0
       · rw [hgI, zero_mul]
       · have hle := hI₀_min I (Finset.mem_filter.mpr ⟨Finset.mem_univ I, hgI⟩)
-        have hI_ne : I.1.1 ≠ I₀.1.1 := fun heq ↦ hII₀ (Subtype.ext (Subtype.ext heq))
-        rw [hpair_zero I I₀ (lt_of_le_of_ne hle (hc.1 I₀.1.1 I₀.1.2 I.1.1 I.1.2 hI_ne.symm)),
+        have hI_ne : I.val.val ≠ I₀.val.val := fun heq ↦ hII₀ (Subtype.ext (Subtype.ext heq))
+        rw [hpair_zero I I₀ (lt_of_le_of_ne hle
+            (hc.1 I₀.val.val I₀.val.property I.val.val I.val.property hI_ne.symm)),
           mul_zero]
     · intro h; exact absurd (Finset.mem_univ I₀) h
   let spanX := Submodule.span ℝ (Set.range xVec)
@@ -667,7 +674,7 @@ theorem hilbertFun_polytopeAnnIdeal_eq_card_downFacets {n m : ℕ}
       · obtain ⟨i, hiI, hei, hdown_e'⟩ := hstep
         let e' := e - Finsupp.single i 1
         have he_eq : e' + Finsupp.single i 1 = e := by
-          ext j; simp only [e', Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
+          ext j; simp only [e', add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
           split_ifs with hij
           · subst hij; omega
           · simp
@@ -715,8 +722,8 @@ theorem hilbertFun_polytopeAnnIdeal_eq_card_downFacets {n m : ℕ}
           have hsub_zero : Submodule.mkQ _ me - Submodule.mkQ _ qsum =
               (0 : homogeneousQuotient m (polytopeAnnIdeal T) k) := by
             rw [← map_sub, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-            change MvPolynomial.monomial e 1 - qsum.1 ∈ (polytopeAnnIdeal T)
-            have hqv : qsum.1 = ∑ r' ∈ Iᶜ, ⟪d, T.normals r'⟫ •
+            change MvPolynomial.monomial e 1 - qsum.val ∈ (polytopeAnnIdeal T)
+            have hqv : qsum.val = ∑ r' ∈ Iᶜ, ⟪d, T.normals r'⟫ •
                 MvPolynomial.monomial (e' + Finsupp.single r' 1) (1 : ℝ) := by
               rw [Submodule.coe_sum]; exact Finset.sum_congr rfl fun _ _ ↦ rfl
             rw [hqv]; exact hdiff_mem
@@ -733,11 +740,11 @@ theorem hilbertFun_polytopeAnnIdeal_eq_card_downFacets {n m : ℕ}
             (let ⟨K, hK, hsub⟩ := hface; ⟨K, Finset.mem_filter.mpr ⟨hK, hsub⟩⟩)
           obtain ⟨hJ, herJ⟩ := Finset.mem_filter.mp hJV
           have he'_sub_er : e'.support ⊆ er.support := fun j hj ↦ by
-            rw [Finsupp.mem_support_iff] at hj ⊢; simp only [er, Finsupp.add_apply]; omega
+            rw [Finsupp.mem_support_iff] at hj ⊢; simp only [er, add_apply]; omega
           have hle_IJ := inner_vertexPoint_le_of_downFacets_subset T hh hc hI hJ
             ((hdown_e'.trans he'_sub_er).trans herJ)
           have hr'_er : r' ∈ er.support := by
-            rw [Finsupp.mem_support_iff]; simp only [er, Finsupp.add_apply, Finsupp.single_eq_same]
+            rw [Finsupp.mem_support_iff]; simp only [er, add_apply, Finsupp.single_eq_same]
             omega
           have hlt_IJ := lt_of_le_of_ne hle_IJ (hc.1 I hI J hJ fun heq ↦
             (Finset.mem_compl.mp hr') (heq.symm ▸ herJ hr'_er))
@@ -772,7 +779,7 @@ theorem hilbertFun_polytopeAnnIdeal_eq_card_downFacets {n m : ℕ}
               refine hstep j hjI (Nat.one_le_iff_ne_zero.mpr hne0) fun a ha ↦ ?_
               have hja : j ≠ a := fun heq ↦ hjd (heq ▸ ha)
               rw [Finsupp.mem_support_iff, Finsupp.tsub_apply, Finsupp.single_apply,
-                ite_eq_right_iff.mpr fun h ↦ absurd h hja]
+                ite_eq_right_iff.mpr fun h ↦ absurd h hja.symm]
               have := Finsupp.mem_support_iff.mp (hdown_sub ha); omega
             · exact Finsupp.notMem_support_iff.mp fun hj ↦ hjI (heI hj)
         have hdk : ((downFacets T) c hI).card = k := by
@@ -787,9 +794,9 @@ theorem hilbertFun_polytopeAnnIdeal_eq_card_downFacets {n m : ℕ}
   have hspan : spanX = ⊤ := eq_top_iff.mpr fun z _ ↦ by
     obtain ⟨⟨P, hP⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ z
     have hP_sum : (⟨P, hP⟩ : MvPolynomial.homogeneousSubmodule (Fin (m + 1)) ℝ k) =
-        ∑ e ∈ P.support.attach, P.coeff e.1 • (⟨MvPolynomial.monomial e.1 1,
+        ∑ e ∈ P.support.attach, P.coeff e.val • (⟨MvPolynomial.monomial e.val 1,
           MvPolynomial.isHomogeneous_monomial 1
-            (degree_eq_of_isHomogeneous hP (MvPolynomial.mem_support_iff.mp e.2))⟩ :
+            (degree_eq_of_isHomogeneous hP (MvPolynomial.mem_support_iff.mp e.property))⟩ :
             MvPolynomial.homogeneousSubmodule (Fin (m + 1)) ℝ k) := by
       apply Subtype.ext; rw [Submodule.coe_sum]
       simp only [SetLike.val_smul, MvPolynomial.smul_monomial, smul_eq_mul, mul_one]
@@ -840,66 +847,67 @@ theorem IsCompactSimpleHPolytope.hPoly_eq_sum_downFacets {n N : ℕ} {P : GeomHP
       ((toSimplePolytopeSupport P) hP) c) :
     (CombPolytope.mk n P.geomNerve).hPoly =
       ∑ I ∈ ((toSimplePolytopeType P) hP).vertices.attach,
-        Polynomial.X ^ ((downFacets ((toSimplePolytopeType P) hP)) c I.2).card := by
+        Polynomial.X ^ ((downFacets ((toSimplePolytopeType P) hP)) c I.property).card := by
   classical
   let T := (toSimplePolytopeType P) hP; let h := (toSimplePolytopeSupport P) hP
   have hh : h ∈ T.cone := (toSimplePolytopeSupport_mem_cone P) hP
-  have hmax_iff : ∀ {σ : Finset (Fin N)} {I : {I // I ∈ T.vertices}}, σ ⊆ I.1 →
-      ((∀ J ∈ T.vertices, σ ⊆ J → ⟪T.vertexPoint J h, c⟫ ≤ ⟪T.vertexPoint I.1 h, c⟫) ↔
-        I.1 \ σ ⊆ (downFacets T) c I.2) := fun {σ I} hσI ↦ by
-    have hiff_sub : I.1 \ σ ⊆ (downFacets T) c I.2 ↔
-      (upFacets T) c I.2 ⊆ σ := by
+  have hmax_iff : ∀ {σ : Finset (Fin N)} {I : {I // I ∈ T.vertices}}, σ ⊆ I.val →
+      ((∀ J ∈ T.vertices, σ ⊆ J → ⟪T.vertexPoint J h, c⟫ ≤ ⟪T.vertexPoint I.val h, c⟫) ↔
+        I.val \ σ ⊆ (downFacets T) c I.property) := fun {σ I} hσI ↦ by
+    have hiff_sub : I.val \ σ ⊆ (downFacets T) c I.property ↔
+      (upFacets T) c I.property ⊆ σ := by
       refine ⟨fun hsub i hi ↦ ?_, fun hsub i hi ↦ ?_⟩
       · by_contra hiσ
-        exact Finset.disjoint_left.mp ((disjoint_downFacets_upFacets T) c I.2)
-          (hsub (Finset.mem_sdiff.mpr ⟨(upFacets_subset T) c I.2 hi, hiσ⟩)) hi
+        exact Finset.disjoint_left.mp ((disjoint_downFacets_upFacets T) c I.property)
+          (hsub (Finset.mem_sdiff.mpr ⟨(upFacets_subset T) c I.property hi, hiσ⟩)) hi
       · obtain ⟨hiI, hiσ⟩ := Finset.mem_sdiff.mp hi
         exact (Finset.mem_union.mp
-          (((downFacets_union_upFacets T) hc I.2).symm ▸ hiI)).resolve_right
+          (((downFacets_union_upFacets T) hc I.property).symm ▸ hiI)).resolve_right
           fun hiu ↦ hiσ (hsub hiu)
     rw [hiff_sub]
-    exact ⟨fun hmax ↦ upFacets_subset_of_isMax T hh I.2 hσI hmax,
+    exact ⟨fun hmax ↦ upFacets_subset_of_isMax T hh I.property hσI hmax,
       fun hup J hJ hσJ ↦ inner_vertexPoint_le_of_upFacets_subset T hh hc
-        I.2 hJ (hup.trans hσJ)⟩
+        I.property hJ (hup.trans hσJ)⟩
   have hf_eq : ∀ k ≤ n, (CombPolytope.mk n P.geomNerve).fVector k =
-      ∑ I ∈ T.vertices.attach, ((downFacets T) c I.2).card.choose k :=
+      ∑ I ∈ T.vertices.attach, ((downFacets T) c I.property).card.choose k :=
         fun k hk ↦ by
     rw [CombPolytope.fVector_eq_card_nerve _ hk]
     change (P.geomNerve.filter fun σ ↦ σ.card = n - k).card = _
     have hcard_sigma : ∑ I ∈ T.vertices.attach,
-      ((downFacets T) c I.2).card.choose k =
-        (T.vertices.attach.sigma fun I ↦ ((downFacets T) c I.2).powersetCard k).card := by
+      ((downFacets T) c I.property).card.choose k =
+        (T.vertices.attach.sigma fun I ↦ ((downFacets T) c I.property).powersetCard k).card := by
       rw [Finset.card_sigma]
       exact Finset.sum_congr rfl fun I _ ↦ (Finset.card_powersetCard k _).symm
     rw [hcard_sigma]; symm
-    refine Finset.card_bij (fun p _ ↦ p.1.1 \ p.2) ?_ ?_ ?_
+    refine Finset.card_bij (fun p _ ↦ p.1.val \ p.2) ?_ ?_ ?_
     · rintro ⟨I, τ⟩ hp
       obtain ⟨hτ_sub, hτ_card⟩ := Finset.mem_powersetCard.mp (Finset.mem_sigma.mp hp).2
       exact Finset.mem_filter.mpr
         ⟨((mem_geomNerve_iff_exists_subset_toSimplePolytopeType_vertices P) hP _).mpr
-          ⟨I.1, I.2, Finset.sdiff_subset⟩,
-          by rw [Finset.card_sdiff_of_subset (hτ_sub.trans ((downFacets_subset T) c I.2)),
-            T.card_vertex I.1 I.2, hτ_card]⟩
+          ⟨I.val, I.property, Finset.sdiff_subset⟩,
+          by rw [Finset.card_sdiff_of_subset (hτ_sub.trans ((downFacets_subset T) c I.property)),
+            T.card_vertex I.val I.property, hτ_card]⟩
     · rintro ⟨I₁, τ₁⟩ hp₁ ⟨I₂, τ₂⟩ hp₂ heq
       dsimp only at heq
       have hτ₁_sub := (Finset.mem_powersetCard.mp (Finset.mem_sigma.mp hp₁).2).1
       have hτ₂_sub := (Finset.mem_powersetCard.mp (Finset.mem_sigma.mp hp₂).2).1
-      have hτ₁I := hτ₁_sub.trans ((downFacets_subset T) c I₁.2)
-      have hτ₂I := hτ₂_sub.trans ((downFacets_subset T) c I₂.2)
-      let σ := I₁.1 \ τ₁
-      have hσI₂ : σ ⊆ I₂.1 := by rw [show σ = I₂.1 \ τ₂ from heq]; exact Finset.sdiff_subset
+      have hτ₁I := hτ₁_sub.trans ((downFacets_subset T) c I₁.property)
+      have hτ₂I := hτ₂_sub.trans ((downFacets_subset T) c I₂.property)
+      let σ := I₁.val \ τ₁
+      have hσI₂ : σ ⊆ I₂.val := by rw [show σ = I₂.val \ τ₂ from heq]; exact Finset.sdiff_subset
       have hmax₁ := (hmax_iff Finset.sdiff_subset).mpr
         (by rw [Finset.sdiff_sdiff_eq_self hτ₁I]; exact hτ₁_sub)
       have hmax₂ := (hmax_iff hσI₂).mpr
-        (by rw [show σ = I₂.1 \ τ₂ from heq, Finset.sdiff_sdiff_eq_self hτ₂I]; exact hτ₂_sub)
+        (by rw [show σ = I₂.val \ τ₂ from heq, Finset.sdiff_sdiff_eq_self hτ₂I]; exact hτ₂_sub)
       have hIeq : I₁ = I₂ := Subtype.ext <| by
         by_contra hne
-        exact hc.1 I₁.1 I₁.2 I₂.1 I₂.2 hne
-          (le_antisymm (hmax₂ I₁.1 I₁.2 Finset.sdiff_subset) (hmax₁ I₂.1 I₂.2 hσI₂))
+        exact hc.1 I₁.val I₁.property I₂.val I₂.property hne
+          (le_antisymm (hmax₂ I₁.val I₁.property Finset.sdiff_subset)
+              (hmax₁ I₂.val I₂.property hσI₂))
       subst hIeq
       have hτeq : τ₁ = τ₂ := by
         simpa [Finset.sdiff_sdiff_eq_self hτ₁I, Finset.sdiff_sdiff_eq_self hτ₂I] using
-          congrArg (I₁.1 \ ·) heq
+          congrArg (I₁.val \ ·) heq
       subst hτeq; rfl
     · intro σ hσ
       obtain ⟨hσ_nerve, hσ_card⟩ := Finset.mem_filter.mp hσ
@@ -918,22 +926,25 @@ theorem IsCompactSimpleHPolytope.hPoly_eq_sum_downFacets {n N : ℕ} {P : GeomHP
     ∑ k ∈ Finset.range (n + 1),
         Polynomial.C (((CombPolytope.mk n P.geomNerve).fVector k : ℕ) : ℤ) * (Polynomial.X - 1) ^ k
         = ∑ k ∈ Finset.range (n + 1), ∑ I ∈ T.vertices.attach,
-            Polynomial.C (((downFacets T c I.2).card.choose k : ℕ) : ℤ) * (Polynomial.X - 1) ^ k :=
+            Polynomial.C (((downFacets T c I.property).card.choose k : ℕ) : ℤ) * (Polynomial.X -
+                1) ^ k :=
           Finset.sum_congr rfl fun k hk ↦ by
             rw [hf_eq k (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)), Nat.cast_sum, map_sum,
               Finset.sum_mul]
     _ = ∑ I ∈ T.vertices.attach, ∑ k ∈ Finset.range (n + 1),
-          Polynomial.C ((((downFacets T) c I.2).card.choose k : ℕ) : ℤ) * (Polynomial.X - 1) ^ k :=
+          Polynomial.C ((((downFacets T) c I.property).card.choose k : ℕ) : ℤ) * (Polynomial.X -
+              1) ^ k :=
           Finset.sum_comm
-    _ = ∑ I ∈ T.vertices.attach, Polynomial.X ^ ((downFacets T) c I.2).card :=
+    _ = ∑ I ∈ T.vertices.attach, Polynomial.X ^ ((downFacets T) c I.property).card :=
           Finset.sum_congr rfl fun I _ ↦ by
-            have hle : ((downFacets T) c I.2).card ≤ n :=
-              (Finset.card_le_card ((downFacets_subset T) c I.2)).trans_eq (T.card_vertex I.1 I.2)
+            have hle : ((downFacets T) c I.property).card ≤ n :=
+              (Finset.card_le_card ((downFacets_subset T) c I.property)).trans_eq
+                  (T.card_vertex I.val I.property)
             rw [← Finset.sum_subset (Finset.range_mono (Nat.succ_le_succ hle)) fun k _ hk ↦ by
               rw [Finset.mem_range, not_lt] at hk
               simp [Nat.choose_eq_zero_of_lt (Nat.lt_of_succ_le hk)]]
             have hbin := add_pow (Polynomial.X -
-              1 : Polynomial ℤ) 1 ((downFacets T) c I.2).card
+              1 : Polynomial ℤ) 1 ((downFacets T) c I.property).card
             rw [sub_add_cancel] at hbin; rw [hbin]
             exact Finset.sum_congr rfl fun k _ ↦ by simp [mul_comm]
 
@@ -947,7 +958,7 @@ theorem IsCompactSimpleHPolytope.hVector_eq_card_downFacets {n N : ℕ} {P : Geo
     (k : ℕ) :
     (CombPolytope.mk n P.geomNerve).hVector k =
       ((((toSimplePolytopeType P) hP).vertices.attach.filter fun I ↦
-        ((downFacets ((toSimplePolytopeType P) hP)) c I.2).card =
+        ((downFacets ((toSimplePolytopeType P) hP)) c I.property).card =
           k).card : ℤ) := by
   classical
   rw [CombPolytope.hVector_def, (IsCompactSimpleHPolytope.hPoly_eq_sum_downFacets hP) hc,

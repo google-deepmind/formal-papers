@@ -18,6 +18,12 @@ the three Chain-Block corollaries to construct a `LadderConfig G A B`, contradic
 ## Main declarations
 
 - `PaperLib.SimpleGraph.exists_deg_le_one_or_codeg_le_one_of_prime_p7Free`
+
+## References
+
+* Bogdan Alecu, Vladimir E. Alekseev, Aistis Atminas, Vadim Lozin, Viktor Zamaraev, *Graph
+  parameters, implicit representations and factorial properties*, arXiv:2303.04453 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -70,7 +76,7 @@ private lemma level0_exists_R1_mixed [DecidableEq V] {G : SimpleGraph V} [Decida
     (∀ b ∈ P.H₂B, b ∉ B₂_top → ∀ u ∈ M₁_mix, ¬ G.Adj u b) ∧
     (∃ r ∈ P.rB, (∃ u ∈ M₁_mix, G.Adj u r) ∧ (∃ u ∈ M₁_mix, ¬ G.Adj u r)) := by
   intro B₂_top M₁_mix
-  have hAB : Disjoint A B := Finset.disjoint_coe.mp hbip.1
+  have hAB : Disjoint A B := Finset.disjoint_coe.mp hbip.disjoint
   have hB₂_card : 2 ≤ #B₂_top := by
     refine exists_fullNbr_pair_of_order_law hbip.symm hprime.symm
       P.hH₂B_sub P.hH₂A_sub P.hM₁A_sub P.hH₂_disj_M₁ ?_ ?_ ?_ ?_ ?_
@@ -319,7 +325,7 @@ private lemma level0_side_X1_mixed [DecidableEq V] {G : SimpleGraph V} [Decidabl
         (∀ r ∈ R₁_mix, G.Adj u r) ∨ (∀ r ∈ R₁_mix, ¬ G.Adj u r)) ∧
       (∃ m ∈ X₁, (∃ r ∈ R₁_mix, G.Adj m r) ∧ (∃ r ∈ R₁_mix, ¬ G.Adj m r)) := by
   intro R₁ X₁
-  have hAB : Disjoint A B := Finset.disjoint_coe.mp hbip.1
+  have hAB : Disjoint A B := Finset.disjoint_coe.mp hbip.disjoint
   obtain ⟨hB₂_card, hbot_anti, hr₁_mix⟩ := level0_exists_R1_mixed hbip hfree hprime hdegA P
   obtain ⟨_, _, hr₂_mix⟩ := level0_exists_R1_mixed hbip hfree hprime hdegA P.swap
   obtain ⟨r₂_ex, hr₂_exRB, ⟨w_ex, hw_exMix, hwr₂_ex⟩, _⟩ := hr₂_mix
@@ -859,9 +865,9 @@ theorem exists_deg_le_one_or_codeg_le_one_of_prime_p7Free [Finite V] {G : Simple
       ext b; simp only [Finset.coe_filter, Set.mem_ofPred_eq, mem_neighborSet,
         and_iff_right_iff_imp]
       intro hab
-      rcases hbip.2 hab with ⟨_, hb⟩ | ⟨hb, _⟩
+      rcases hbip.mem_of_adj hab with ⟨_, hb⟩ | ⟨hb, _⟩
       · exact Set.mem_toFinset.mpr hb
-      · exact False.elim (Set.disjoint_left.mp hbip.1 ha hb)
+      · exact False.elim (Set.disjoint_left.mp hbip.disjoint ha hb)
     have h2 : 2 ≤ (G.neighborSet a).ncard := (hno a).1
     rwa [← hEq, Set.ncard_coe_finset] at h2
   have hAf_ne : Af.Nonempty := by
@@ -872,14 +878,14 @@ theorem exists_deg_le_one_or_codeg_le_one_of_prime_p7Free [Finite V] {G : Simple
     · exact ⟨v, Set.mem_toFinset.mpr hvA⟩
     · have hpos : 0 < (G.neighborSet v).ncard := by have := (hno v).1; omega
       obtain ⟨a, ha⟩ := Set.nonempty_of_ncard_ne_zero (by omega : (G.neighborSet v).ncard ≠ 0)
-      rcases hbip.2 ha with ⟨h, _⟩ | ⟨_, h⟩
-      · exact False.elim (Set.disjoint_left.mp hbip.1 h hvB)
+      rcases hbip.mem_of_adj ha with ⟨h, _⟩ | ⟨_, h⟩
+      · exact False.elim (Set.disjoint_left.mp hbip.disjoint h hvB)
       · exact ⟨a, Set.mem_toFinset.mpr h⟩
   by_cases hcomm : ∀ a₁ ∈ Af, ∀ a₂ ∈ Af, ∃ b ∈ Bf, G.Adj a₁ b ∧ G.Adj a₂ b
   · obtain ⟨y₁, hy₁B, y₂, hy₂B, hdom⟩ :=
       exists_two_dominating_of_p7Free_of_commonNbr hbip_f hfree hAf_ne hcomm
     let G' := G.bipartiteComplOn A B
-    have hbip' : G'.IsBipartiteWith A B := isBipartiteWith_bipartiteComplOn G hbip.1
+    have hbip' : G'.IsBipartiteWith A B := isBipartiteWith_bipartiteComplOn G hbip.disjoint
     have hbip'_f : G'.IsBipartiteWith (Bf : Set V) (Af : Set V) := by
       rw [hAf_coe, hBf_coe]; exact hbip'.symm
     have hfree' : G'.IsInducedSubgraphFree (pathGraph 7) :=
@@ -892,8 +898,8 @@ theorem exists_deg_le_one_or_codeg_le_one_of_prime_p7Free [Finite V] {G : Simple
         ext a; simp only [Finset.coe_filter, Set.mem_ofPred_eq, mem_neighborSet,
           and_iff_right_iff_imp]
         intro hba
-        rcases hbip'.2 hba with ⟨h, _⟩ | ⟨_, h⟩
-        · exact False.elim (Set.disjoint_left.mp hbip.1 h hb)
+        rcases hbip'.mem_of_adj hba with ⟨h, _⟩ | ⟨_, h⟩
+        · exact False.elim (Set.disjoint_left.mp hbip.disjoint h hb)
         · exact Set.mem_toFinset.mpr h
       have h2 : 2 ≤ (G'.neighborSet b).ncard := (hno b).2
       rwa [← hEq, Set.ncard_coe_finset] at h2

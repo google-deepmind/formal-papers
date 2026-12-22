@@ -9,7 +9,7 @@ public import PaperLib.Combinatorics.SpectralGraph.NormalizedLaplacian
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
-import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Augmented Normalized Adjacency Matrix and Connected-Component Eigenspace
@@ -52,6 +52,12 @@ and `\tilde{\Delta} = I - \tilde{G}`:
   `SimpleGraph.augComponentOrthonormalBasis`,
   `SimpleGraph.finrank_augNormAdjEigenspace_eq_card_connectedComponent`,
   `SimpleGraph.card_filter_augNormAdjEigenvalue_eq_one`, `SimpleGraph.augConstEigenvector`.
+
+## References
+
+* Shih-Hsin Wang, Justin Baker, Cory Hauck, Bao Wang, *Learning to Control the Smoothness of
+  Graph Convolutional Network Features*, arXiv:2410.14604 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -912,7 +918,7 @@ noncomputable def augComponentOrthonormalBasis :
       fun _ _ h ↦ G.orthonormal_augComponentVec.2 h⟩
   have hv_span : ⊤ ≤ Submodule.span ℝ (Set.range v) := by
     intro y _
-    have hy := G.eq_sum_inner_augComponentVec_of_mem y.2
+    have hy := G.eq_sum_inner_augComponentVec_of_mem y.property
     have hy' : y = ∑ C : G.ConnectedComponent, ⟪v C, y⟫_ℝ • v C := by
       ext u
       have hcongr := congrArg (fun x : EuclideanSpace ℝ V ↦ x u) hy

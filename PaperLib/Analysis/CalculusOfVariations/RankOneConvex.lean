@@ -8,10 +8,12 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.LinearAlgebra.Matrix.Rank
+public import TauCeti.LinearAlgebra.Matrix.Symmetric
 
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.Convex.Mul
+import TauCeti.LinearAlgebra.Matrix.Determinant.RankOne
 
 /-!
 # Rank-One Convexity, Cofactor Calculus, and Legendre–Hadamard Ellipticity
@@ -43,6 +45,11 @@ convexity and Legendre–Hadamard second-variation theory of rank-one convex mat
   affine matrix lines, rank-one and symmetric rank-one convexity predicates, convex-cone and
   linear-transformation invariance, rank-one convexity of $\pm \det$ in arbitrary dimension,
   non-vacuity witnesses, and the Legendre–Hadamard second-variation characterization.
+
+## References
+
+* Ryeongkyung Yoon, Harish S. Bhat, Braxton Osting, *A non-autonomous equation discovery method
+  for time signal classification*, arXiv:2011.11096 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -458,14 +465,14 @@ section RankOneDeterminant
 /-- Over any field $K$, an $m \times n$ matrix (with $n$ finite) has rank at most $1$ if and only
 if it factors as an outer product `Matrix.vecMulVec a b` for vectors $a : m \to K$ and
 $b : n \to K$. -/
-theorem rank_le_one_iff_exists_vecMulVec {K m n : Type*} [Field K] [Fintype n]
+theorem rank_le_one_iff_exists_vecMulVec {K m n : Type*} [Field K] [Finite n]
     {A : Matrix m n K} :
     A.rank ≤ 1 ↔ ∃ (a : m → K) (b : n → K), A = Matrix.vecMulVec a b := by
   constructor
   · intro hrank
     have : Module.Finite K (Submodule.span K (Set.range A.col)) :=
       Module.Finite.span_of_finite K (Set.finite_range A.col)
-    rw [Matrix.rank_eq_finrank_span_cols, finrank_le_one_iff] at hrank
+    rw [← finrank_span_range_col, finrank_le_one_iff] at hrank
     obtain ⟨⟨a, _⟩, ha⟩ := hrank
     have hcol : ∀ j : n, ∃ c : K, c • a = A.col j := fun j ↦ by
       obtain ⟨c, hc⟩ := ha ⟨A.col j, Submodule.subset_span ⟨j, rfl⟩⟩
@@ -479,15 +486,9 @@ theorem rank_le_one_iff_exists_vecMulVec {K m n : Type*} [Field K] [Fintype n]
   · rintro ⟨a, b, rfl⟩
     exact Matrix.rank_vecMulVec_le a b
 
-/-- Every symmetric outer product $v \otimes v$ over a commutative semiring is symmetric. -/
-theorem isSymm_vecMulVec_self {R n : Type*} [CommSemiring R] (v : n → R) :
-    (Matrix.vecMulVec v v).IsSymm := by
-  ext i j
-  simp [Matrix.vecMulVec_apply, mul_comm]
-
 /-- Every $2 \times 2$ submatrix determinant of a matrix over a field with rank at most $1$
 vanishes. -/
-theorem det_submatrix_fin_two_eq_zero_of_rank_le_one {K m n : Type*} [Field K] [Fintype n]
+theorem det_submatrix_fin_two_eq_zero_of_rank_le_one {K m n : Type*} [Field K] [Finite n]
     {A : Matrix m n K} (hA : A.rank ≤ 1) (r : Fin 2 → m) (c : Fin 2 → n) :
     (A.submatrix r c).det = 0 := by
   have hsub : (A.submatrix r c).rank ≤ 1 :=
@@ -508,78 +509,11 @@ $\det(A + a \otimes b) = \det A + \sum_{i, j} (\mathrm{adj}\, A)_{ji} \, a_i b_j
 theorem det_add_vecMulVec_adjugate_sum {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
     (A : Matrix n n R) (a b : n → R) :
     (A + Matrix.vecMulVec a b).det = A.det + ∑ i, ∑ j, A.adjugate j i * a i * b j := by
-  let a' : n → n → R := fun i j ↦ A i j
-  let u : n → n → R := fun i ↦ a i • b
-  have hAu : Matrix.detRowAlternating (A + Matrix.vecMulVec a b) =
-      Matrix.detRowAlternating (a' + u) := rfl
-  rw [Matrix.det, hAu, AlternatingMap.map_add_univ]
-  have hvanish : ∀ s : Finset n, 2 ≤ sᶜ.card →
-      Matrix.detRowAlternating (s.piecewise a' u) = 0 := by
-    intro s hs
-    obtain ⟨i, hi, j, hj, hij⟩ := Finset.one_lt_card.mp (Nat.lt_of_lt_of_le Nat.one_lt_two hs)
-    have hsmul : s.piecewise a' u =
-        fun k : n ↦ (if k ∈ s then (1 : R) else a k) • (if k ∈ s then a' k else b) := by
-      ext k l
-      by_cases hk : k ∈ s <;> simp [hk, a', u]
-    rw [hsmul, AlternatingMap.map_smul_univ]
-    have hzero : Matrix.detRowAlternating (fun k : n ↦ if k ∈ s then a' k else b) = 0 := by
-      refine Matrix.detRowAlternating.map_eq_zero_of_eq _ ?_ hij
-      have his : i ∉ s := Finset.mem_compl.mp hi
-      have hjs : j ∉ s := Finset.mem_compl.mp hj
-      simp [his, hjs]
-    rw [hzero, smul_zero]
-  have hsub : ∑ s : Finset n, Matrix.detRowAlternating (s.piecewise a' u) =
-      Matrix.detRowAlternating (Finset.univ.piecewise a' u) +
-        ∑ i : n, Matrix.detRowAlternating (({i}ᶜ : Finset n).piecewise a' u) := by
-    have hsplit : ∑ s : Finset n, Matrix.detRowAlternating (s.piecewise a' u) =
-        ∑ s : Finset n with sᶜ.card ≤ 1,
-          Matrix.detRowAlternating (s.piecewise a' u) := by
-      refine (Finset.sum_subset (Finset.filter_subset _ _) ?_).symm
-      intro s _ hs
-      rw [Finset.mem_filter] at hs
-      push Not at hs
-      exact hvanish s (hs (Finset.mem_univ s))
-    rw [hsplit]
-    have hle1 : Finset.filter (fun s : Finset n ↦ sᶜ.card ≤ 1) Finset.univ =
-        insert Finset.univ (Finset.univ.image fun i : n ↦ ({i}ᶜ : Finset n)) := by
-      ext s
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
-        Finset.mem_image]
-      constructor
-      · intro hs
-        rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hs with h0 | h1
-        · left
-          rwa [Finset.card_eq_zero, Finset.compl_eq_empty_iff] at h0
-        · right
-          obtain ⟨i, hi⟩ := Finset.card_eq_one.mp h1
-          exact ⟨i, compl_inj_iff.mp (by simp [hi])⟩
-      · rintro (rfl | ⟨i, rfl⟩) <;> simp
-    rw [hle1, Finset.sum_insert, Finset.sum_image]
-    · intro i _ j _ hij
-      exact Finset.singleton_injective (compl_inj_iff.mp (by simpa using hij))
-    · simp only [Finset.mem_image, Finset.mem_univ, true_and]
-      rintro ⟨i, hi⟩
-      have h1 := congr_arg compl hi
-      simp at h1
-  rw [hsub]
+  rw [Matrix.det_add_vecMulVec, dotProduct]
+  simp_rw [Matrix.mulVec, dotProduct, Finset.mul_sum]
+  rw [Finset.sum_comm]
   congr 1
-  · simp [Matrix.det, a']
-  · refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have hdet_upd : Matrix.detRowAlternating (({i}ᶜ : Finset n).piecewise a' u) =
-        (A.updateRow i (a i • b)).det := by
-      rw [Matrix.det]
-      congr 1
-      ext k l
-      by_cases hk : k = i
-      · subst hk
-        simp [u]
-      · simp [hk, a']
-    rw [hdet_upd, Matrix.det_eq_sum_mul_adjugate_row _ i]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    have hadj : (A.updateRow i (a i • b)).adjugate j i = A.adjugate j i := by
-      rw [Matrix.adjugate_apply, Matrix.adjugate_apply, Matrix.updateRow_idem]
-    rw [hadj, Matrix.updateRow_self, Pi.smul_apply, smul_eq_mul]
-    ring
+  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
 
 /-- Universal rank-one affineness of $n \times n$ determinants over any commutative ring:
 $t \mapsto \det(A + t(a \otimes b))$ is affine in $t$. -/

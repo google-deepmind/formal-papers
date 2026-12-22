@@ -540,7 +540,8 @@ theorem convMul_id_self :
           (Coalgebra.counit (R := R) (A := C)).rTensor C :=
       _root_.TensorProduct.ext' fun a b ↦ by
         simp only [LinearMap.comp_apply, _root_.TensorProduct.map_tmul, LinearMap.mul'_apply,
-          LinearMap.rTensor_tmul, LinearEquiv.coe_coe, _root_.TensorProduct.lid_tmul, map_smul,
+          LinearMap.rTensor_tmul, LinearEquiv.coe_toLinearMap, _root_.TensorProduct.lid_tmul,
+            map_smul,
           inr_mul_inr]
     exact (LinearMap.congr_fun hcomp (Coalgebra.comul x.snd)).trans
       (by rw [LinearMap.comp_apply, LinearMap.comp_apply, Coalgebra.rTensor_counit_comul]; simp)
@@ -752,7 +753,7 @@ def toProdAlgEquiv : ProdCounit R A ≃ₐ[R] A × R where
   toFun x := (x.fst, x.snd)
   invFun p := ⟨p.1, p.2⟩
   left_inv _ := rfl; right_inv _ := rfl
-  map_mul' _ _ := rfl; map_add' _ _ := rfl; commutes' _ := rfl
+  map_mul' _ _ := rfl; map_add' _ _ := rfl; map_smul' _ _ := rfl
 
 /-- Evaluation of `Bialgebra.ProdCounit.toProdAlgEquiv` at `x`. -/
 @[simp, grind =]
@@ -1017,7 +1018,7 @@ noncomputable def MonoidAlgebra.zmod2AlgEquivProd (R : Type u) [CommRing R] :
       map_mul' := fun p q ↦ by
         conv_lhs => rw [zmod2_decomp p, zmod2_decomp q]
         simp only [add_mul, mul_add, MonoidAlgebra.single_mul_single, zero_mul, mul_zero, one_mul,
-          MonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply, MonoidAlgebra.coeff_single,
+          MonoidAlgebra.coeff_add, FunLike.coe_add, Pi.add_apply, MonoidAlgebra.coeff_single,
           Finsupp.single_apply, h01, h01.symm, ↓reduceIte, Prod.mk_mul_mk]
         ext <;> ring
       map_zero' := by simp

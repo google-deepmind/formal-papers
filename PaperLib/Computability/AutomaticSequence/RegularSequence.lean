@@ -63,6 +63,11 @@ rings, and fields, reading base-`b` digit words most significant digit first on 
   `TauCeti.IsRegularSeq.isAutomatic_of_finite_range`
 - `TauCeti.isRegularSeq_two_natCast_int`, `TauCeti.not_isAutomatic_two_natCast_int`,
   `TauCeti.isRegularSeq_two_parity_int`, `TauCeti.isRegularSeq_two_cauchyConv_const_one_int`
+
+## References
+
+* Jason P. Bell, Jeffrey Shallit, *Counterexamples to a Conjecture of Dombi in Additive Number
+  Theory*, arXiv:2212.12473 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1248,7 +1253,7 @@ theorem IsRegularSeq.isAutomatic_of_finite_range_field {b : ℕ} [NeZero b] {K :
       _ = x (Nat.ofDigits b (z.map Fin.val).reverse) := hL z
   have hfin' : (Set.range L'.evalState).Finite := by
     have : Finite (Set.range x) := hfin.to_subtype
-    refine (Set.finite_range fun (g : Fin d → Set.range x) (i : Fin d) ↦ (g i).1).subset ?_
+    refine (Set.finite_range fun (g : Fin d → Set.range x) (i : Fin d) ↦ (g i).val).subset ?_
     rintro _ ⟨z, rfl⟩
     have hmem : ∀ i : Fin d, L'.evalState z i ∈ Set.range x := fun i ↦ by
       rw [hstate z]; dsimp only; rw [← hw i]

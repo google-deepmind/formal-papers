@@ -70,6 +70,12 @@ representation and single-hyperplane normalization theory:
   `Optimization.IntegerProgramming.isFacet_of_extremeRay_validCutCone`.
 - `Optimization.IntegerProgramming.linearCutToCutPair`,
   `Optimization.IntegerProgramming.mem_validCutSet_linearCut_iff`.
+
+## References
+
+* François Lamothe, Alain Haït, Emmanuel Rachelson, Claudio Contardo, Bernard Gendron, *On the
+  integration of Dantzig-Wolfe and Fenchel decompositions via directional normalizations*,
+  arXiv:2303.15573 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -252,9 +258,6 @@ theorem exists_isIrredundantAffRep [FiniteDimensional ℝ E] {P : Set E} (hne : 
     have hterm (s : Fin t) : (πEq s).1 v = if s = s₀ then 1 else 0 := by
       change (bQ.coord s) (W.mkQ v) = _
       rw [hv, Module.Basis.coord_apply, bQ.repr_self, Finsupp.single_apply]
-      by_cases h : s = s₀
-      · subst h; simp
-      · simp [h, Ne.symm h]
     simpa [hterm] using heval
 
 /-- Every nonempty convex polyhedron in a finite-dimensional real normed space admits a finite
@@ -303,7 +306,7 @@ private lemma coe_hull_union_neg_eq_add_span {V : Type*} [AddCommGroup V] [Modul
       (PointedCone.hull ℝ S₁ : Set V) + (Submodule.span ℝ S₂ : Set V) := by
   have hcone : PointedCone.hull ℝ (S₁ ∪ S₂ ∪ -S₂) =
       PointedCone.hull ℝ S₁ ⊔ (Submodule.span ℝ S₂ : PointedCone ℝ V) := by
-    change Submodule.span {r : ℝ // 0 ≤ r} (S₁ ∪ S₂ ∪ -S₂) = _
+    change Submodule.span (Nonneg ℝ) (S₁ ∪ S₂ ∪ -S₂) = _
     rw [Submodule.span_union, Submodule.span_union, sup_assoc]
     congr 1
     rw [sup_comm]

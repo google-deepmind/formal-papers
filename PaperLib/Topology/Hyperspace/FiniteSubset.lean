@@ -51,6 +51,11 @@ spaces.
   `TopologicalSpace.FiniteSubsets.isClosedEmbedding_castLe`,
   `TopologicalSpace.FiniteSubsets.isClosedEmbedding_singleton`:
   closedness of bounded-cardinality strata and closed embeddings over Hausdorff spaces.
+
+## References
+
+* Riccardo Camerlo, Carla Massaza, *Reducibility by polynomial functions*, arXiv:2301.12771
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

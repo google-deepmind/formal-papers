@@ -338,8 +338,9 @@ private theorem trig_poly_approx {g : ℝ → ℝ} (hg : Continuous g)
   have hperC : Function.Periodic (fun θ : ℝ ↦ (g θ : ℂ)) (2 * Real.pi) := fun θ ↦ by simp [hper θ]
   let G : C(AddCircle (2 * Real.pi), ℂ) :=
     ⟨hperC.lift, continuous_coinduced_dom.mpr (Complex.continuous_ofReal.comp hg)⟩
-  have hmem : G ∈ (Submodule.span ℂ (Set.range (@fourier (2 * Real.pi)))).topologicalClosure := by
-    rw [span_fourier_closure_eq_top]; trivial
+  have hmem : G ∈ (Submodule.span ℂ (Set.range (@AddCircle.fourier
+    (2 * Real.pi)))).topologicalClosure := by
+    rw [AddCircle.span_fourier_closure_eq_top]; trivial
   rw [← SetLike.mem_coe, Submodule.topologicalClosure_coe, Metric.mem_closure_iff] at hmem
   rcases hmem ε hε with ⟨p, hp, hdist⟩
   rw [SetLike.mem_coe, Finsupp.mem_span_range_iff_exists_finsupp] at hp
@@ -349,15 +350,16 @@ private theorem trig_poly_approx {g : ℝ → ℝ} (hg : Continuous g)
     have := Finset.le_sup (f := Int.natAbs) hn; rw [Finset.mem_Icc]; constructor <;> omega
   have hpi : (2 * Real.pi : ℂ) ≠ 0 := by exact_mod_cast (mul_ne_zero two_ne_zero Real.pi_ne_zero)
   have hp_eq : ∀ θ : ℝ,
-      (b.sum fun n c ↦ c • fourier (T := 2 * Real.pi) n) (θ : AddCircle (2 * Real.pi)) =
+      (b.sum fun n c ↦ c • AddCircle.fourier (T := 2 * Real.pi) n) (θ : AddCircle (2 * Real.pi)) =
         expSum (Finset.Icc (-(M : ℤ)) M) b θ := by
     intro θ
-    rw [Finsupp.sum, ContinuousMap.coe_sum, Finset.sum_apply, expSum_apply]
+    rw [Finsupp.sum, FunLike.coe_sum, Finset.sum_apply, expSum_apply]
     have hsum :
-        (∑ n ∈ b.support, (b n • fourier (T := 2 * Real.pi) n) (θ : AddCircle (2 * Real.pi))) =
+        (∑ n ∈ b.support, (b n • AddCircle.fourier (T :=
+          2 * Real.pi) n) (θ : AddCircle (2 * Real.pi))) =
           ∑ n ∈ b.support, b n * Complex.exp ((n : ℂ) * θ * Complex.I) := by
       refine Finset.sum_congr rfl fun n _ ↦ ?_
-      simp only [ContinuousMap.smul_apply, smul_eq_mul, fourier_coe_apply]
+      simp only [smul_apply, smul_eq_mul, AddCircle.fourier_coe_apply]
       congr 2; push_cast; field_simp [hpi]
     rw [hsum]
     exact Finset.sum_subset hsub fun n _ hn ↦ by rw [Finsupp.notMem_support_iff.mp hn, zero_mul]
@@ -797,7 +799,7 @@ private theorem mul_conj_unitSign (z : ℂ) :
 
 private theorem exp_one_sixth_le_two : Real.exp (1 / 6 : ℝ) ≤ 2 := by
   have h1 : Real.exp 1 < 64 := by linarith [Real.exp_one_lt_d9]
-  have hpow : (Real.exp (1 / 6 : ℝ)) ^ 6 = Real.exp 1 := by rw [← Real.exp_nat_mul]; norm_num
+  have hpow : (Real.exp (1 / 6 : ℝ)) ^ 6 = Real.exp 1 := by rw [← Real.exp_natCast_mul]; norm_num
   by_contra h; push Not at h
   have h2 : (2 : ℝ) ^ 6 < (Real.exp (1 / 6 : ℝ)) ^ 6 := by gcongr
   norm_num at h2; linarith

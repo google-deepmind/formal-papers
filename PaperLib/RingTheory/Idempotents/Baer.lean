@@ -28,7 +28,13 @@ witnesses):
   p.q.-Baer rings (`Ring.IsRightPQBaer.exists_isLeftSemicentral`,
   `Ring.IsLeftPQBaer.exists_isRightSemicentral`); hierarchy implications and abelian
   p.p.-to-p.q.-Baer bridges (`Ring.IsRightPP.toIsRightPQBaer_of_isIdempotentCentral`,
-  `Ring.IsLeftPP.toIsLeftPQBaer_of_isIdempotentCentral`); and `IsDomain` instances.
+  `Ring.IsLeftPP.toIsLeftPQBaer_of_isIdempotentCentral`); `IsDomain` instances; product closure
+  (`Ring.isBaer_prod`), Mewborn's idempotent criteria
+  (`Ring.isBaer_of_ringHom_injective_of_idempotents`, `Ring.isBaer_of_idempotents_subset`),
+  reducedness (`Ring.IsBaer.isReduced`), and commutative annihilator specializations
+  (`Ring.isBaer_iff_of_commRing`, `Ring.IsBaer.exists_idempotent_annihilator`,
+  `Ring.isBaer_iff_annihilator_of_commRing`,
+  `Ring.IsBaer.add_annihilatorIdempotent_mem_nonZeroDivisors`).
 * **Property `(a.c.)` and Malki--Louzari criteria**: `Ring.HasRightAnnihilatorCondition` and
   `Ring.HasLeftAnnihilatorCondition`, element-multiple characterizations
   (`Ring.hasRightAnnihilatorCondition_iff_mul_right`,
@@ -61,6 +67,12 @@ witnesses):
   `Ring.IsBaer.toIsLeftPP`, `Ring.IsRightPP.toIsRightPQBaer_of_isIdempotentCentral`,
   `Ring.IsLeftPP.toIsLeftPQBaer_of_isIdempotentCentral`, `Ring.IsBaer.of_isDomain`,
   `Ring.IsRightPP.of_isDomain`, `Ring.IsLeftPP.of_isDomain`,
+  `Ring.isBaer_prod`, `Ring.isBaer_of_ringHom_injective_of_idempotents`,
+  `Ring.isBaer_of_idempotents_subset`, `Ring.IsBaer.isReduced`,
+  `Ring.isBaer_iff_of_commRing`, `Ring.IsBaer.exists_idempotent_annihilator`,
+  `Ring.isBaer_iff_annihilator_of_commRing`,
+  `Ring.IsBaer.add_annihilatorIdempotent_mem_nonZeroDivisors`,
+  `Ring.isBaer_prod_int`, `Ring.not_isDomain_prod_int`,
   `Ring.HasRightAnnihilatorCondition`, `Ring.HasLeftAnnihilatorCondition`,
   `Ring.hasRightAnnihilatorCondition_iff`, `Ring.hasLeftAnnihilatorCondition_iff`,
   `Ring.hasRightAnnihilatorCondition_iff_mul_right`,
@@ -74,9 +86,14 @@ witnesses):
   `RingEquiv.isRightPP_iff`, `RingEquiv.isLeftPP_iff`, `RingEquiv.isRightPQBaer_iff`,
   `RingEquiv.isLeftPQBaer_iff`, `RingEquiv.hasRightAnnihilatorCondition_iff`,
   `RingEquiv.hasLeftAnnihilatorCondition_iff`.
+
+## References
+
+* Karol Herrera, Sebastián Higuera, Andrés Rubiano, *On the annihilator condition for skew PBW
+  extensions*, arXiv:2509.09220 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Ring
 
@@ -110,12 +127,12 @@ private theorem biInf_cons {α β : Type*} [CompleteLattice α] (a : β) (l : Li
 
 /-- An element `e : R` is a **left semicentral idempotent** if `e * e = e` and `r * e = e * r * e`
 for every `r : R` (equivalently, `R e ⊆ e R`). -/
-def IsLeftSemicentral (e : R) : Prop :=
+@[expose] def IsLeftSemicentral (e : R) : Prop :=
   IsIdempotentElem e ∧ ∀ r : R, r * e = e * r * e
 
 /-- An element `e : R` is a **right semicentral idempotent** if `e * e = e` and `e * r = e * r * e`
 for every `r : R` (equivalently, `e R ⊆ R e`). -/
-def IsRightSemicentral (e : R) : Prop :=
+@[expose] def IsRightSemicentral (e : R) : Prop :=
   IsIdempotentElem e ∧ ∀ r : R, e * r = e * r * e
 
 /-- Definitional unfolding of `Ring.IsLeftSemicentral`. -/
@@ -403,31 +420,31 @@ variable {R : Type*} [Ring R]
 @[simp, grind =] theorem isBaer_iff :
     IsBaer R ↔ ∀ S : Set R, S.Nonempty →
       ∃ e : R, IsIdempotentElem e ∧ rightAnnihilator S = Submodule.span Rᵐᵒᵖ {e} :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.exists_isIdempotentElem_rightAnnihilator, fun h ↦ ⟨h⟩⟩
 
 /-- Unfolding characterization of `Ring.IsRightPP`. -/
 @[simp, grind =] theorem isRightPP_iff :
     IsRightPP R ↔
       ∀ a : R, ∃ e : R, IsIdempotentElem e ∧ rightAnnihilator {a} = Submodule.span Rᵐᵒᵖ {e} :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.exists_isIdempotentElem_rightAnnihilator_singleton, fun h ↦ ⟨h⟩⟩
 
 /-- Unfolding characterization of `Ring.IsLeftPP`. -/
 @[simp, grind =] theorem isLeftPP_iff :
     IsLeftPP R ↔
       ∀ a : R, ∃ e : R, IsIdempotentElem e ∧ leftAnnihilator {a} = Ideal.span {e} :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.exists_isIdempotentElem_leftAnnihilator_singleton, fun h ↦ ⟨h⟩⟩
 
 /-- Unfolding characterization of `Ring.IsRightPQBaer`. -/
 @[simp, grind =] theorem isRightPQBaer_iff :
     IsRightPQBaer R ↔ ∀ a : R, ∃ e : R, IsIdempotentElem e ∧
       rightAnnihilator (Submodule.span Rᵐᵒᵖ {a} : Set R) = Submodule.span Rᵐᵒᵖ {e} :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.exists_isIdempotentElem_rightAnnihilator_span, fun h ↦ ⟨h⟩⟩
 
 /-- Unfolding characterization of `Ring.IsLeftPQBaer`. -/
 @[simp, grind =] theorem isLeftPQBaer_iff :
     IsLeftPQBaer R ↔ ∀ a : R, ∃ e : R, IsIdempotentElem e ∧
       leftAnnihilator ((Ideal.span {a} : Ideal R) : Set R) = Ideal.span {e} :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.exists_isIdempotentElem_leftAnnihilator_span, fun h ↦ ⟨h⟩⟩
 
 /-- In a Baer ring `R`, the right annihilator of *every* subset `S : Set R` (including `∅`, where
 `rightAnnihilator ∅ = ⊤ = 1 · R`) is generated by an idempotent. -/
@@ -638,6 +655,166 @@ instance IsLeftPP.of_isDomain {D : Type*} [Ring D] [IsDomain D] : IsLeftPP D :=
 
 end BaerHierarchy
 
+/-! ### Product Closure, Idempotent Criteria, and Commutative Baer Rings -/
+
+section BaerConstructions
+
+/-- The direct product of two Baer rings is a Baer ring. -/
+theorem isBaer_prod {R S : Type*} [Ring R] [Ring S] (hR : IsBaer R) (hS : IsBaer S) :
+    IsBaer (R × S) := by
+  rw [isBaer_iff]
+  intro T ⟨t₀, ht₀⟩
+  obtain ⟨e₁, he₁, hre₁⟩ :=
+    hR.exists_isIdempotentElem_rightAnnihilator (Prod.fst '' T) ⟨t₀.1, t₀, ht₀, rfl⟩
+  obtain ⟨e₂, he₂, hre₂⟩ :=
+    hS.exists_isIdempotentElem_rightAnnihilator (Prod.snd '' T) ⟨t₀.2, t₀, ht₀, rfl⟩
+  have he : IsIdempotentElem (e₁, e₂) := Prod.ext he₁.eq he₂.eq
+  refine ⟨(e₁, e₂), he, le_antisymm (fun x hx ↦ ?_) (fun x hx ↦ ?_)⟩
+  · rw [mem_span_singleton_op_iff_mul_eq_self he]
+    have hx₁ : x.1 ∈ rightAnnihilator (Prod.fst '' T) := mem_rightAnnihilator.mpr (by
+      rintro _ ⟨t, ht, rfl⟩; exact congrArg Prod.fst (mem_rightAnnihilator.mp hx t ht))
+    have hx₂ : x.2 ∈ rightAnnihilator (Prod.snd '' T) := mem_rightAnnihilator.mpr (by
+      rintro _ ⟨t, ht, rfl⟩; exact congrArg Prod.snd (mem_rightAnnihilator.mp hx t ht))
+    rw [hre₁, mem_span_singleton_op_iff_mul_eq_self he₁] at hx₁
+    rw [hre₂, mem_span_singleton_op_iff_mul_eq_self he₂] at hx₂
+    exact Prod.ext hx₁ hx₂
+  · rw [mem_span_singleton_op_iff_mul_eq_self he] at hx
+    have hx₁ : x.1 ∈ rightAnnihilator (Prod.fst '' T) :=
+      hre₁ ▸ (mem_span_singleton_op_iff_mul_eq_self he₁).mpr (congrArg Prod.fst hx)
+    have hx₂ : x.2 ∈ rightAnnihilator (Prod.snd '' T) :=
+      hre₂ ▸ (mem_span_singleton_op_iff_mul_eq_self he₂).mpr (congrArg Prod.snd hx)
+    exact mem_rightAnnihilator.mpr fun t ht ↦
+      Prod.ext (mem_rightAnnihilator.mp hx₁ t.1 ⟨t, ht, rfl⟩)
+        (mem_rightAnnihilator.mp hx₂ t.2 ⟨t, ht, rfl⟩)
+
+/-- **Mewborn's Baer criterion (noncommutative `RingHom` form)**: any ring `R` admitting an
+injective ring homomorphism into a Baer ring `S` whose image contains every idempotent of `S` is
+itself a Baer ring. -/
+theorem isBaer_of_ringHom_injective_of_idempotents {R S : Type*} [Ring R] [Ring S] [IsBaer S]
+    (f : R →+* S) (hinj : Function.Injective f)
+    (hidem : ∀ e : S, IsIdempotentElem e → ∃ a : R, f a = e) :
+    IsBaer R := by
+  rw [isBaer_iff]
+  intro T ⟨t₀, ht₀⟩
+  obtain ⟨e, he, hre⟩ :=
+    IsBaer.exists_isIdempotentElem_rightAnnihilator (f '' T) ⟨f t₀, t₀, ht₀, rfl⟩
+  obtain ⟨a, ha⟩ := hidem e he
+  have ha_idem : IsIdempotentElem a :=
+    hinj (by rw [map_mul, ha, he.eq])
+  refine ⟨a, ha_idem, le_antisymm (fun x hx ↦ ?_) (fun x hx ↦ ?_)⟩
+  · rw [mem_span_singleton_op_iff_mul_eq_self ha_idem]
+    have hfx : f x ∈ rightAnnihilator (f '' T) := mem_rightAnnihilator.mpr (by
+      rintro _ ⟨t, ht, rfl⟩; rw [← map_mul, mem_rightAnnihilator.mp hx t ht, map_zero])
+    rw [hre, mem_span_singleton_op_iff_mul_eq_self he, ← ha, ← map_mul] at hfx
+    exact hinj hfx
+  · rw [mem_span_singleton_op_iff_mul_eq_self ha_idem] at hx
+    have hfx : f x ∈ Submodule.span Sᵐᵒᵖ ({e} : Set S) :=
+      (mem_span_singleton_op_iff_mul_eq_self he).mpr (by rw [← ha, ← map_mul, hx])
+    rw [← hre, mem_rightAnnihilator] at hfx
+    exact mem_rightAnnihilator.mpr fun t ht ↦
+      hinj (by rw [map_mul, map_zero]; exact hfx (f t) ⟨t, ht, rfl⟩)
+
+/-- **Mewborn's Baer criterion**: any commutative ring `A` embedding into a commutative Baer ring
+`B` such that every idempotent of `B` lies in the image of `A` is itself a Baer ring. -/
+theorem isBaer_of_idempotents_subset {A B : Type*} [CommRing A] [CommRing B] [Algebra A B]
+    [IsBaer B] (hinj : Function.Injective (algebraMap A B))
+    (hidem : ∀ e : B, IsIdempotentElem e → ∃ a : A, algebraMap A B a = e) :
+    IsBaer A :=
+  isBaer_of_ringHom_injective_of_idempotents (algebraMap A B) hinj hidem
+
+/-- Every abelian (`Ring.IsIdempotentCentral`) Baer ring (and in particular every commutative Baer
+ring) is reduced. -/
+theorem IsBaer.isReduced {R : Type*} [Ring R] [IsIdempotentCentral R] [IsBaer R] :
+    IsReduced R := by
+  rw [isReduced_iff_pow_one_lt 2 (by omega)]
+  intro a ha
+  obtain ⟨e, he, hre⟩ := IsBaer.exists_isIdempotentElem_rightAnnihilator {a} ⟨a, rfl⟩
+  have hae : a * e = 0 :=
+    mem_rightAnnihilator.mp (hre.symm ▸ Submodule.subset_span (Set.mem_singleton e)) a rfl
+  have hea : e * a = a := (mem_span_singleton_op_iff_mul_eq_self he).mp
+    (hre ▸ mem_rightAnnihilator.mpr fun s hs ↦ by
+      rw [Set.mem_singleton_iff.mp hs]
+      simpa [sq] using ha)
+  rw [← hea, (IsIdempotentCentral.commute_of_isIdempotentElem he a).eq, hae]
+
+/-- Elementwise characterization of `Ring.IsBaer` for commutative rings: `A` is Baer iff for
+every subset `S : Set A` there is an idempotent `e : A` with
+`(∀ s ∈ S, x * s = 0) ↔ x * e = x` for all `x : A`. -/
+theorem isBaer_iff_of_commRing {A : Type*} [CommRing A] :
+    IsBaer A ↔ ∀ S : Set A,
+      ∃ e : A, IsIdempotentElem e ∧ ∀ x : A, (∀ s ∈ S, x * s = 0) ↔ x * e = x := by
+  constructor
+  · intro h S
+    obtain ⟨e, he, hre⟩ := IsBaer.exists_isIdempotentElem_rightAnnihilator_all S
+    refine ⟨e, he, fun x ↦ ?_⟩
+    have hx := SetLike.ext_iff.mp hre x
+    rw [mem_rightAnnihilator, mem_span_singleton_op_iff_mul_eq_self he] at hx
+    exact (forall₂_congr fun s _ ↦ by rw [mul_comm x s]).trans (hx.trans (by rw [mul_comm x e]))
+  · intro h
+    refine ⟨fun S _ ↦ ?_⟩
+    obtain ⟨e, he, hchar⟩ := h S
+    refine ⟨e, he, SetLike.ext fun x ↦ ?_⟩
+    rw [mem_rightAnnihilator, mem_span_singleton_op_iff_mul_eq_self he]
+    exact (forall₂_congr fun s _ ↦ by rw [mul_comm s x]).trans
+      ((hchar x).trans (by rw [mul_comm x e]))
+
+/-- Ideal-annihilator characterization of `Ring.IsBaer` for commutative rings: every subset
+`S : Set A` has `Ideal.span {e} = Submodule.annihilator (Ideal.span S)` for some idempotent
+`e : A`. -/
+theorem IsBaer.exists_idempotent_annihilator {A : Type*} [CommRing A] [IsBaer A] (S : Set A) :
+    ∃ e : A, IsIdempotentElem e ∧ Ideal.span {e} = Submodule.annihilator (Ideal.span S) := by
+  obtain ⟨e, he, hle⟩ := IsBaer.exists_isIdempotentElem_leftAnnihilator S
+  exact ⟨e, he, hle.symm.trans (leftAnnihilator_span_eq_annihilator S)⟩
+
+/-- Ideal-annihilator equivalence for `Ring.IsBaer` over a commutative ring. -/
+theorem isBaer_iff_annihilator_of_commRing {A : Type*} [CommRing A] :
+    IsBaer A ↔ ∀ S : Set A,
+      ∃ e : A, IsIdempotentElem e ∧ Ideal.span {e} = Submodule.annihilator (Ideal.span S) := by
+  refine ⟨fun _ ↦ IsBaer.exists_idempotent_annihilator, fun h ↦ isBaer_iff_of_commRing.mpr ?_⟩
+  intro S
+  obtain ⟨e, he, hspan⟩ := h S
+  refine ⟨e, he, fun x ↦ ?_⟩
+  have hx : x ∈ (Ideal.span {e} : Ideal A) ↔ x ∈ (Ideal.span S).annihilator := by rw [hspan]
+  rw [← leftAnnihilator_span_eq_annihilator, mem_leftAnnihilator,
+    TauCeti.mem_span_singleton_iff_mul_eq_self he] at hx
+  exact hx.symm
+
+/-- In a commutative Baer ring `A`, for every `a : A`, if `e : A` is an idempotent generating
+`Ann_A({a})`, then `e * a = 0` and `e + a ∈ nonZeroDivisors A`. -/
+theorem IsBaer.add_annihilatorIdempotent_mem_nonZeroDivisors {A : Type*} [CommRing A] [IsBaer A]
+    (a : A) :
+    ∃ e : A, IsIdempotentElem e ∧ e * a = 0 ∧ e + a ∈ nonZeroDivisors A := by
+  obtain ⟨e, he, hchar⟩ := isBaer_iff_of_commRing.mp inferInstance {a}
+  have hea : e * a = 0 := (hchar e).mpr he.eq a (Set.mem_singleton a)
+  refine ⟨e, he, hea, mem_nonZeroDivisors_iff.mpr ?_⟩
+  suffices hleft : ∀ r : A, r * (e + a) = 0 → r = 0 by
+    exact ⟨fun r hr ↦ hleft r (by simpa [mul_comm] using hr), hleft⟩
+  intro r hmul_eq
+  have hre : r * e = 0 := by
+    calc r * e = r * (e * e) + r * (e * a) := by rw [he.eq, hea, mul_zero, add_zero]
+      _ = (r * e + r * a) * e := by rw [add_mul, mul_assoc, mul_assoc, mul_comm a e]
+      _ = r * (e + a) * e := by rw [mul_add]
+      _ = 0 := by rw [hmul_eq, zero_mul]
+  have hra : r * a = 0 := by simpa [mul_add, hre] using hmul_eq
+  have hr_eq : r * e = r := (hchar r).mp fun s hs ↦ by
+    rw [Set.mem_singleton_iff.mp hs]
+    exact hra
+  rw [← hr_eq, hre]
+
+/-- Concrete non-domain witness: the product ring `ℤ × ℤ` is a Baer ring. -/
+theorem isBaer_prod_int : IsBaer (ℤ × ℤ) :=
+  isBaer_prod IsBaer.of_isDomain IsBaer.of_isDomain
+
+/-- The product ring `ℤ × ℤ` is not an integral domain. -/
+theorem not_isDomain_prod_int : ¬ IsDomain (ℤ × ℤ) := by
+  intro hdom
+  have h0 : ((1, 0) : ℤ × ℤ) * (0, 1) = 0 := Prod.ext (mul_zero 1) (zero_mul 1)
+  rcases mul_eq_zero.mp h0 with h1 | h2
+  · exact one_ne_zero (congrArg Prod.fst h1)
+  · exact one_ne_zero (congrArg Prod.snd h2)
+
+end BaerConstructions
+
 /-! ### Property `(a.c.)`, Malki--Louzari Propositions 2.1 and 2.3, and Isomorphism Invariance -/
 
 section PropertyAC
@@ -670,7 +847,7 @@ variable {R : Type*} [Ring R]
       ∀ I : Submodule Rᵐᵒᵖ R, I.FG →
         ∃ c : R,
           rightAnnihilator (I : Set R) = rightAnnihilator (Submodule.span Rᵐᵒᵖ {c} : Set R) :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.exists_rightAnnihilator_eq_span, fun h ↦ ⟨h⟩⟩
 
 /-- Unfolding characterization of `Ring.HasLeftAnnihilatorCondition`. -/
 @[simp, grind =] theorem hasLeftAnnihilatorCondition_iff :
@@ -678,7 +855,7 @@ variable {R : Type*} [Ring R]
       ∀ I : Ideal R, I.FG →
         ∃ c : R,
           leftAnnihilator (I : Set R) = leftAnnihilator ((Ideal.span {c} : Ideal R) : Set R) :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.exists_leftAnnihilator_eq_span, fun h ↦ ⟨h⟩⟩
 
 private theorem mem_rightAnnihilator_span_finset_iff (s : Finset R) (x : R) :
     x ∈ rightAnnihilator (Submodule.span Rᵐᵒᵖ (s : Set R) : Set R) ↔

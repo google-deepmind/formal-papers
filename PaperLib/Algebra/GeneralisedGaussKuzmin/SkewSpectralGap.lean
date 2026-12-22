@@ -19,6 +19,11 @@ Hilbert projective metric contraction on an invariant pointed BV cone.
 - `GenContFract.kestenMarkovCLM_spectral_gap`: exponential convergence of
   `(kestenMarkovCLM v ^ p) W` in BV norm to `(kestenJointIntegral v W) • kestenUnitFamily v` for
   all `W` and `p : ℕ`.
+
+## References
+
+* Lorenz Frühwirth, Manuel Hauke, *On the metric upper density of Birkhoff sums for irrational
+  rotations*, arXiv:2303.15992 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -77,20 +82,20 @@ private lemma pow_kestenMarkovCLM_ge_cylinderParamEval {v : ℕ} :
       ∀ (W : {p : Fin v × Fin v // p ∈ admissibleModPairs v} → BV01),
       (∀ g y, 0 ≤ W g y) →
       ∀ (g : {p : Fin v × Fin v // p ∈ admissibleModPairs v}) (x : Ico01),
-      (n = 0 ∨ 0 < x.1 ∨ 2 ≤ a n) →
-      ∃ hy : cylinderParamEval a n x.1 ∈ Set.Ico (0 : ℝ) 1,
+      (n = 0 ∨ 0 < x.val ∨ 2 ≤ a n) →
+      ∃ hy : cylinderParamEval a n x.val ∈ Set.Ico (0 : ℝ) 1,
         (∏ j ∈ Finset.range n, 1 / (((a (j + 1) : ℝ) + 1) * ((a (j + 1) : ℝ) + 2))) *
-          W (pullDigitState a n g) ⟨cylinderParamEval a n x.1, hy⟩ ≤
+          W (pullDigitState a n g) ⟨cylinderParamEval a n x.val, hy⟩ ≤
             ((kestenMarkovCLM v ^ n) W) g x
   | 0, a, _, W, _, g, x, _ => by
-    refine ⟨by simpa only [cylinderParamEval_zero] using x.2, ?_⟩
+    refine ⟨by simpa only [cylinderParamEval_zero] using x.property, ?_⟩
     simp only [Finset.prod_range_zero, one_mul, pow_zero, one_apply_eq_self,
       pullDigitState, cylinderParamEval_zero]
     exact le_rfl
   | n + 1, a, ha, W, hW, g, x, hx_cond => by
     have ha_n : ∀ j, 1 ≤ j → j ≤ n → 1 ≤ a j := fun j h1 h2 ↦ ha j h1 (by omega)
     have ha_last : 1 ≤ a (n + 1) := ha (n + 1) (by omega) le_rfl
-    have hx' : 0 < x.1 ∨ 2 ≤ a (n + 1) := by
+    have hx' : 0 < x.val ∨ 2 ≤ a (n + 1) := by
       rcases hx_cond with h | h | h
       · omega
       · exact Or.inl h
@@ -101,17 +106,17 @@ private lemma pow_kestenMarkovCLM_ge_cylinderParamEval {v : ℕ} :
     obtain ⟨hy_mem, hstep_n⟩ :=
       pow_kestenMarkovCLM_ge_cylinderParamEval n a ha_n W hW
         ((continuantModStep v (a (n + 1) : ℤ)).symm g) ⟨y1, hy1_mem⟩ ih_cond
-    have hpos_den : 0 < (a (n + 1) : ℝ) + x.1 := by
+    have hpos_den : 0 < (a (n + 1) : ℝ) + x.val := by
       have : (1 : ℝ) ≤ a (n + 1) := by exact_mod_cast ha_last
-      linarith [x.2.1]
-    have hparam_eq : cylinderParamEval a (n + 1) x.1 = cylinderParamEval a n y1 := by
+      linarith [x.property.1]
+    have hparam_eq : cylinderParamEval a (n + 1) x.val = cylinderParamEval a n y1 := by
       rw [cylinderParamEval_succ a n hpos_den, hy1_eq]
     refine ⟨hparam_eq ▸ hy_mem, ?_⟩
     rw [pow_succ', mul_apply_eq_comp, Finset.prod_range_succ,
       mul_comm _ (1 / _), mul_assoc]
     have hcoeff_nn : 0 ≤ 1 / (((a (n + 1) : ℝ) + 1) * ((a (n + 1) : ℝ) + 2)) := by positivity
     have hsub_eq : W (pullDigitState a (n + 1) g)
-          ⟨cylinderParamEval a (n + 1) x.1, hparam_eq ▸ hy_mem⟩ =
+          ⟨cylinderParamEval a (n + 1) x.val, hparam_eq ▸ hy_mem⟩ =
         W (pullDigitState a n ((continuantModStep v (a (n + 1) : ℤ)).symm g))
           ⟨cylinderParamEval a n y1, hy_mem⟩ := by
       rw [pullDigitState]
@@ -164,7 +169,7 @@ theorem kestenMarkovCLM_covering_lower_bound {v : ℕ} (hv : 2 ≤ v)
       (W : {p : Fin v × Fin v // p ∈ admissibleModPairs v} →
         BoundedVariationFun (Set.Ico (0 : ℝ) 1) ℝ),
       (∀ g x, 0 ≤ W g x) →
-      (∀ y : Set.Ico (0 : ℝ) 1, y.1 ∈ Set.Ioo (a j) (b j) → (1 : ℝ) / 4 ≤ W h₀ y) →
+      (∀ y : Set.Ico (0 : ℝ) 1, y.val ∈ Set.Ioo (a j) (b j) → (1 : ℝ) / 4 ≤ W h₀ y) →
       ∀ g x, c₀ ≤ ((kestenMarkovCLM v ^ N) W) g x := by
   let G := {p : Fin v × Fin v // p ∈ admissibleModPairs v}
   have hex : ∀ j : Fin K, ∃ (d : ℕ → ℕ) (n₀ : ℕ), 1 ≤ n₀ ∧ (∀ k, 1 ≤ k → 1 ≤ d k) ∧
@@ -290,9 +295,9 @@ theorem kestenMarkovCLM_covering_lower_bound {v : ℕ} (hv : 2 ≤ v)
           ((continuantModStep v (2 : ℤ)).symm g) := by
       rw [List.foldl_map]
     rw [h1, hcongr1, h2, hcongr2, h3]
-  have hy_closed : cylinderParamEval (c j h₀ g) N x.1 ∈ closedCylinder (c j h₀ g) N := by
+  have hy_closed : cylinderParamEval (c j h₀ g) N x.val ∈ closedCylinder (c j h₀ g) N := by
     rw [closedCylinder_eq_image hcj]
-    exact ⟨x.1, Ico_subset_Icc_self x.2, rfl⟩
+    exact ⟨x.val, Ico_subset_Icc_self x.property, rfl⟩
   have hclosed_sub : closedCylinder (c j h₀ g) N ⊆ Set.Ioo (a j) (b j) := by
     have hle_nN : n₀ j ≤ N := by
       have := hn₀_add6_lt_N j; omega
@@ -303,9 +308,9 @@ theorem kestenMarkovCLM_covering_lower_bound {v : ℕ} (hv : 2 ≤ v)
         simp [c, hkN, pref, hk2]
     rw [hcongr]
     exact hsub j
-  have hy_Ioo : cylinderParamEval (c j h₀ g) N x.1 ∈ Set.Ioo (a j) (b j) := hclosed_sub hy_closed
-  have hquarter : (1 : ℝ) / 4 ≤ W h₀ ⟨cylinderParamEval (c j h₀ g) N x.1, hy_mem⟩ := by
-    have := hge ⟨cylinderParamEval (c j h₀ g) N x.1, hy_mem⟩ hy_Ioo
+  have hy_Ioo : cylinderParamEval (c j h₀ g) N x.val ∈ Set.Ioo (a j) (b j) := hclosed_sub hy_closed
+  have hquarter : (1 : ℝ) / 4 ≤ W h₀ ⟨cylinderParamEval (c j h₀ g) N x.val, hy_mem⟩ := by
+    have := hge ⟨cylinderParamEval (c j h₀ g) N x.val, hy_mem⟩ hy_Ioo
     simpa using this
   have hp_prod_ge : pmin_pref * pmin_tail ≤
       ∏ k ∈ Finset.range N,
@@ -349,8 +354,8 @@ theorem kestenMarkovCLM_covering_lower_bound {v : ℕ} (hv : 2 ≤ v)
     exact mul_le_mul (Finset.inf'_le _ (Finset.mem_univ j)) hmul23 (by positivity)
       (hp_pref_pos j).le
   have hw_eq : W (pullDigitState (c j h₀ g) N g)
-      ⟨cylinderParamEval (c j h₀ g) N x.1, hy_mem⟩ =
-      W h₀ ⟨cylinderParamEval (c j h₀ g) N x.1, hy_mem⟩ := by
+      ⟨cylinderParamEval (c j h₀ g) N x.val, hy_mem⟩ =
+      W h₀ ⟨cylinderParamEval (c j h₀ g) N x.val, hy_mem⟩ := by
     rw [hpull_eq]
   rw [hw_eq] at hpow_ge
   calc (1 / 4) * (pmin_pref * pmin_tail)
@@ -361,7 +366,7 @@ theorem kestenMarkovCLM_covering_lower_bound {v : ℕ} (hv : 2 ≤ v)
           1 / (((c j h₀ g (k + 1) : ℝ) + 1) * ((c j h₀ g (k + 1) : ℝ) + 2))) * (1 / 4) := by ring
     _ ≤ (∏ k ∈ Finset.range N,
           1 / (((c j h₀ g (k + 1) : ℝ) + 1) * ((c j h₀ g (k + 1) : ℝ) + 2))) *
-          W h₀ ⟨cylinderParamEval (c j h₀ g) N x.1, hy_mem⟩ :=
+          W h₀ ⟨cylinderParamEval (c j h₀ g) N x.val, hy_mem⟩ :=
         mul_le_mul_of_nonneg_left hquarter (Finset.prod_nonneg fun _ _ ↦ by positivity)
     _ ≤ ((kestenMarkovCLM v ^ N) W) g x := hpow_ge
 
@@ -536,7 +541,7 @@ private lemma kesten_equipartition {ν : Measure Ico01} [IsProbabilityMeasure ν
       have ha : Antitone (fun n : ℕ ↦ val ⁻¹' Set.Ico (0 : ℝ) (t + 1 / ((n : ℝ) + 1))) :=
         fun _ _ h ↦ preimage_mono (Ico_subset_Ico_right (add_le_add_right (hinv_anti h) t))
       have ht := tendsto_measure_iInter_atTop (μ := ν)
-        (fun _ ↦ (measurableSet_Ico.preimage measurable_subtype_coe).nullMeasurableSet) ha
+        (fun _ ↦ (measurableSet_Ico.preimage measurable_subtypeVal).nullMeasurableSet) ha
         ⟨0, measure_ne_top ν _⟩
       have hIcc : ν (val ⁻¹' Set.Icc (0 : ℝ) t) = ν (val ⁻¹' Set.Ico (0 : ℝ) t) := by
         refine le_antisymm ?_ (measure_mono (preimage_mono Ico_subset_Icc_self))
@@ -546,7 +551,7 @@ private lemma kesten_equipartition {ν : Measure Ico01} [IsProbabilityMeasure ν
             fun x hx ↦ (lt_or_eq_of_le hx.2).elim (fun h ↦ Or.inl ⟨hx.1, h⟩)
               (fun h ↦ Or.inr (Subtype.ext h))
           exact (measure_mono hsub).trans ((measure_union_le _ _).trans (by rw [hν_atom, add_zero]))
-        · exact measure_mono fun x hx ↦ ⟨hx.1, lt_of_le_of_ne hx.2 fun h ↦ ht (h ▸ x.2)⟩
+        · exact measure_mono fun x hx ↦ ⟨hx.1, lt_of_le_of_ne hx.2 fun h ↦ ht (h ▸ x.property)⟩
       rw [hI, hIcc] at ht; exact (ENNReal.tendsto_toReal (measure_ne_top ν _)).comp ht
     obtain ⟨n₁, hn₁⟩ := Metric.tendsto_atTop.mp hleft ε hε
     obtain ⟨n₂, hn₂⟩ := Metric.tendsto_atTop.mp hright ε hε
@@ -558,7 +563,7 @@ private lemma kesten_equipartition {ν : Measure Ico01} [IsProbabilityMeasure ν
         linarith [min_le_left (1 / ((n₁ : ℝ) + 1)) (1 / ((n₂ : ℝ) + 1))])],
       by linarith [hmono (show s ≤ t + 1 / ((n₂ : ℝ) + 1) by
         linarith [min_le_right (1 / ((n₁ : ℝ) + 1)) (1 / ((n₂ : ℝ) + 1))])]⟩
-  have hex : ∀ i : Fin (K + 1), ∃ s ∈ Set.Icc (0 : ℝ) 1, F s = (i.1 : ℝ) / K ∧
+  have hex : ∀ i : Fin (K + 1), ∃ s ∈ Set.Icc (0 : ℝ) 1, F s = (i.val : ℝ) / K ∧
       (i = 0 → s = 0) ∧ (i = Fin.last K → s = 1) := fun i ↦ by
     by_cases hi0 : i = 0
     · exact ⟨0, ⟨le_rfl, zero_le_one⟩, by subst hi0; simp [hF0], fun _ ↦ rfl,
@@ -566,9 +571,9 @@ private lemma kesten_equipartition {ν : Measure Ico01} [IsProbabilityMeasure ν
     by_cases hiK : i = Fin.last K
     · refine ⟨1, ⟨zero_le_one, le_rfl⟩, ?_, fun h ↦ (hi0 h).elim, fun _ ↦ rfl⟩
       subst hiK; simp [hF1, (show (K : ℝ) ≠ 0 by positivity)]
-    have hmem : (i.1 : ℝ) / K ∈ Set.Icc (F 0) (F 1) := by
+    have hmem : (i.val : ℝ) / K ∈ Set.Icc (F 0) (F 1) := by
       rw [hF0, hF1]; exact ⟨by positivity, (div_le_one (by positivity)).mpr
-        (by exact_mod_cast Nat.le_of_lt_succ i.2)⟩
+        (by exact_mod_cast Nat.le_of_lt_succ i.isLt)⟩
     obtain ⟨s, hs, hFs⟩ := intermediate_value_Icc zero_le_one hcont.continuousOn hmem
     exact ⟨s, hs, hFs, fun h ↦ (hi0 h).elim, fun h ↦ (hiK h).elim⟩
   choose t ht_mem htF ht0 htK using hex
@@ -590,13 +595,13 @@ private lemma kesten_equipartition {ν : Measure Ico01} [IsProbabilityMeasure ν
       (val ⁻¹' Set.Ico (t j.castSucc) (t j.succ)) :=
     Set.disjoint_left.mpr fun _ h1 h2 ↦ not_lt_of_ge h2.1 h1.2
   have hadd := congrArg ENNReal.toReal (measure_union (μ := ν) hdisj
-    (measurableSet_Ico.preimage measurable_subtype_coe))
+    (measurableSet_Ico.preimage measurable_subtypeVal))
   rw [← hunion, ENNReal.toReal_add (measure_ne_top ν _) (measure_ne_top ν _)] at hadd
-  have h2 : F (t j.succ) = ((j.1 : ℝ) + 1) / K := by
+  have h2 : F (t j.succ) = ((j.val : ℝ) + 1) / K := by
     simpa [Fin.val_succ, Nat.cast_add, Nat.cast_one] using htF j.succ
-  dsimp only [F] at h2; rw [show (ν (val ⁻¹' Set.Ico 0 (t j.castSucc))).toReal = (j.1 : ℝ) / K
+  dsimp only [F] at h2; rw [show (ν (val ⁻¹' Set.Ico 0 (t j.castSucc))).toReal = (j.val : ℝ) / K
     from htF j.castSucc, h2] at hadd
-  linarith [show ((j.1 : ℝ) + 1) / K - (j.1 : ℝ) / K = 1 / K by rw [← sub_div]; ring]
+  linarith [show ((j.val : ℝ) + 1) / K - (j.val : ℝ) / K = 1 / K by rw [← sub_div]; ring]
 
 private lemma kesten_exists_interval_ge_quarter {ν : Measure Ico01} [IsProbabilityMeasure ν]
     {A : ℝ} {K : ℕ} (hK : 1 ≤ K) (hKA : A ≤ (K : ℝ) / 2)
@@ -606,13 +611,13 @@ private lemma kesten_exists_interval_ge_quarter {ν : Measure Ico01} [IsProbabil
       Set.Ico (t j.castSucc) (t j.succ))).toReal = 1 / K)
     {w₀ : BV01} (hw₀_var : w₀.variation ≤ A) (hw₀_int : ∫ z, w₀ z ∂ν = 1) :
     ∃ j : Fin K, ∀ y : Ico01,
-      y.1 ∈ Set.Ioo (t j.castSucc) (t j.succ) → (1 : ℝ) / 4 ≤ w₀ y := by
+      y.val ∈ Set.Ioo (t j.castSucc) (t j.succ) → (1 : ℝ) / 4 ≤ w₀ y := by
   by_contra hno; push Not at hno; choose y hy_mem hy_lt using hno
   let J : Fin K → Set Ico01 :=
     fun j ↦ (Subtype.val : Ico01 → ℝ) ⁻¹' Set.Ico (t j.castSucc) (t j.succ)
   have ht_strict : StrictMono t := Fin.strictMono_iff_lt_succ.mpr fun j ↦ (ht_mono j).2.1
   have hJ_meas : ∀ j, MeasurableSet (J j) :=
-    fun _ ↦ measurableSet_Ico.preimage measurable_subtype_coe
+    fun _ ↦ measurableSet_Ico.preimage measurable_subtypeVal
   have hJ_disj : Pairwise fun j₁ j₂ ↦ Disjoint (J j₁) (J j₂) := by
     intro j₁ j₂ hne
     wlog hlt : j₁ < j₂ generalizing j₁ j₂
@@ -621,19 +626,19 @@ private lemma kesten_exists_interval_ge_quarter {ν : Measure Ico01} [IsProbabil
       ((ht_strict.monotone (show j₁.succ ≤ j₂.castSucc from hlt)).trans h2.1) h1.2
   have hJ_union : (⋃ j : Fin K, J j) = univ := by
     ext z; simp only [mem_iUnion, mem_univ, iff_true]
-    have hz0 : t 0 ≤ z.1 := by rw [ht0]; exact z.2.1
-    have haux : ∀ (n : ℕ) (hn : n ≤ K), z.1 < t ⟨n, Nat.lt_succ_of_le hn⟩ →
-        ∃ (r : ℕ) (hr : r < n), t ⟨r, Nat.lt_succ_of_lt (hr.trans_le hn)⟩ ≤ z.1 ∧
-          z.1 < t ⟨r + 1, Nat.succ_lt_succ (hr.trans_le hn)⟩ := by
+    have hz0 : t 0 ≤ z.val := by rw [ht0]; exact z.property.1
+    have haux : ∀ (n : ℕ) (hn : n ≤ K), z.val < t ⟨n, Nat.lt_succ_of_le hn⟩ →
+        ∃ (r : ℕ) (hr : r < n), t ⟨r, Nat.lt_succ_of_lt (hr.trans_le hn)⟩ ≤ z.val ∧
+          z.val < t ⟨r + 1, Nat.succ_lt_succ (hr.trans_le hn)⟩ := by
       intro n; induction n with
       | zero => intro _ h; exact absurd h (not_lt_of_ge hz0)
       | succ n ih =>
         intro hn hlt
-        by_cases hle : t ⟨n, Nat.lt_succ_of_le (Nat.le_of_succ_le hn)⟩ ≤ z.1
+        by_cases hle : t ⟨n, Nat.lt_succ_of_le (Nat.le_of_succ_le hn)⟩ ≤ z.val
         · exact ⟨n, Nat.lt_succ_self n, hle, hlt⟩
         · obtain ⟨r, hr, h1, h2⟩ := ih (Nat.le_of_succ_le hn) (not_le.mp hle)
           exact ⟨r, hr.trans (Nat.lt_succ_self n), h1, h2⟩
-    obtain ⟨r, hr, h1, h2⟩ := haux K le_rfl (by rw [← Fin.last, htK]; exact z.2.2)
+    obtain ⟨r, hr, h1, h2⟩ := haux K le_rfl (by rw [← Fin.last, htK]; exact z.property.2)
     exact ⟨⟨r, hr⟩, h1, h2⟩
   have hsum_int' : ∫ z, w₀ z ∂ν = ∑ j : Fin K, ∫ z in J j, w₀ z ∂ν := by
     rw [← setIntegral_univ, ← hJ_union,
@@ -655,7 +660,7 @@ private lemma kesten_exists_interval_ge_quarter {ν : Measure Ico01} [IsProbabil
     let val : Ico01 → ℝ := Subtype.val
     have hle_enn : ∀ (r : ℕ) (hr : r ≤ K),
         ∑ j : Fin r,
-          eVariationOn w₀ (val ⁻¹' Set.Ico (t ⟨j.1, by omega⟩) (t ⟨j.1 + 1, by omega⟩)) ≤
+          eVariationOn w₀ (val ⁻¹' Set.Ico (t ⟨j.val, by omega⟩) (t ⟨j.val + 1, by omega⟩)) ≤
         eVariationOn w₀ (val ⁻¹' Set.Ico 0 (t ⟨r, by omega⟩)) := by
       intro r; induction r with
       | zero => intro _; simp [ht0]
@@ -670,7 +675,7 @@ private lemma kesten_exists_interval_ge_quarter {ν : Measure Ico01} [IsProbabil
             val ⁻¹' Set.Ico 0 (t ⟨r + 1, by omega⟩) := by
           rintro z (hz | hz)
           · exact ⟨hz.1, hz.2.trans ((ht_mono ⟨r, hr⟩).2.1)⟩
-          · exact ⟨z.2.1, hz.2⟩
+          · exact ⟨z.property.1, hz.2⟩
         exact (add_le_add_left (ih (Nat.le_of_succ_le hr)) _).trans
           (h2.trans (eVariationOn.mono w₀ hsub))
     have hvar_sub : ∑ j : Fin K, (eVariationOn w₀ (J j)).toReal ≤ w₀.variation := by
@@ -1112,7 +1117,7 @@ theorem kestenMarkovCLM_spectral_gap {v : ℕ} (hv : 2 ≤ v) :
   have : IsProbabilityMeasure ν := isProbabilityMeasure_restrictIco_gauss
   have hν_atom : ∀ y : Ico01, ν {y} = 0 := fun y ↦ by
     rw [Dynamics.restrictIcoMeasure_apply _ (measurableSet_singleton y), Set.image_singleton]
-    exact gaussMeasure_singleton y.1
+    exact gaussMeasure_singleton y.val
   let G := {p : Fin v × Fin v // p ∈ admissibleModPairs v}
   have hk_pos : (0 : ℝ) < admissibleModPairCard v := Nat.cast_pos.mpr (admissibleModPairCard_pos hv)
   set B_tot : ℝ := (24 / 5 : ℝ) * gaussMarkovLasotaYorkeConst * (admissibleModPairCard v : ℝ)
@@ -1223,7 +1228,7 @@ theorem kestenMarkovCLM_spectral_gap {v : ℕ} (hv : 2 ≤ v) :
         _ = A := one_mul A
     obtain ⟨j, hj⟩ := kesten_exists_interval_ge_quarter hK1 hKA t ht0 htK ht_mono ht_meas
       hw₀_var hw₀_int
-    have hge_W' : ∀ y : Ico01, y.1 ∈ Set.Ioo (t j.castSucc) (t j.succ) →
+    have hge_W' : ∀ y : Ico01, y.val ∈ Set.Ioo (t j.castSucc) (t j.succ) →
         (1 : ℝ) / 4 ≤ (IW⁻¹ • W) h₀ y := fun y hy ↦ by
       have h1 := hj y hy
       dsimp only [w₀] at h1

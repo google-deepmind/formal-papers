@@ -3,8 +3,12 @@ module
 public import PaperLib.Analysis.ODE.PlanarEquilibrium
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 
+import Mathlib.Analysis.Calculus.Deriv.Linear
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
+import TauCeti.Analysis.ODE.Gronwall
 
 /-!
 # Two-Species Reaction-Diffusion Systems, Planar Repelling Instability, and Turing Instability
@@ -201,7 +205,7 @@ theorem not_isLyapunovStable_of_hasFDerivAt_trace_pos_det_pos {f : ℝ × ℝ �
     exact (by positivity : 0 < M.det * ((s, (0 : ℝ)).1 ^ 2 + (s, (0 : ℝ)).2 ^ 2)).trans_le
       (repellingQuadForm_bounds (M := M) (s, 0)).1
   let T : ℝ := (2 * C * ε ^ 2 / V 0) / μ; have hT : 0 ≤ T := by positivity
-  have hgron := le_mul_exp_of_hasDerivWithinAt_le_neg_mul hV_cont hV_deriv hV_ineq hT
+  have hgron := TauCeti.le_mul_exp_of_hasDerivWithinAt_le_neg_mul hV_cont hV_deriv hV_ineq hT
   have hVT_up : V T ≤ 2 * C * ε ^ 2 := by
     have hnorm : ‖y T‖ ≤ ε := mem_closedBall_zero_iff.mp (hy_ball T hT)
     calc V T ≤ C * ((y T).1 ^ 2 + (y T).2 ^ 2) := (repellingQuadForm_bounds (M := M) (y T)).2
@@ -212,7 +216,7 @@ theorem not_isLyapunovStable_of_hasFDerivAt_trace_pos_det_pos {f : ℝ × ℝ �
     rw [show V 0 + 2 * C * ε ^ 2 = V 0 * (1 + μ * T) by
       dsimp [T]; field_simp [hμ.ne', hV0_pos.ne']]
     exact mul_le_mul_of_nonneg_left (by linarith [Real.add_one_le_exp (μ * T)]) hV0_pos.le
-  rw [sub_zero, neg_neg] at hgron; linarith
+  rw [sub_zero, neg_mul μ, neg_neg] at hgron; linarith
 
 /-- **Planar Repelling Equilibrium Instability (`C¹` form)**: `C¹` wrapper around
 `ODE.not_isLyapunovStable_of_hasFDerivAt_trace_pos_det_pos`. -/

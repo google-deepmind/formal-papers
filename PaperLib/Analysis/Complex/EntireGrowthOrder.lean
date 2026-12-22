@@ -45,6 +45,11 @@ upper and lower comparison criteria together with concrete benchmark witnesses a
 * `Complex.exactGrowthOrder_polynomial`, `Complex.exactGrowthOrder_cexp_pow`,
   `Complex.exactGrowthOrder_cexp`, `Complex.exactGrowthOrder_cexp_cexp`: benchmark witnesses at
   orders `0`, `n ≥ 1`, and `⊤`.
+
+## References
+
+* Adi Glücksam, Leticia Pardo-Simón, *Simply Connected Wandering Domains of Small Order Entire
+  Functions*, arXiv:2511.23343 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

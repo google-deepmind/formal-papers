@@ -31,6 +31,11 @@ non-vacuity, non-tautology, and strict separation from Voiculescu free independe
   `ProbabilityTheory.exists_isBooleanIndependentElements_and_not_isFreelyIndependentElements`, and
   `ProbabilityTheory.exists_not_isBooleanIndependentElements`: $3 \times 3$ rational matrix
   witnesses for non-vacuity, separation from free independence, and non-tautology.
+
+## References
+
+* Lahcen Oussi, Janusz Wysoczański, *Analogues of Poisson type limit theorems in discrete
+  bm-Fock spaces*, arXiv:2210.12559 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

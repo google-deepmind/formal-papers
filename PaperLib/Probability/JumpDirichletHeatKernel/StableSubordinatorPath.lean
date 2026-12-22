@@ -58,7 +58,7 @@ lemma stableSubLaw_of_mem {α : ℝ} (hα0 : 0 < α) (hα2 : α < 2) (t : ℝ) :
 
 /-- The `k`-th sorted rational time in a finite subset `I : Finset ℚ`. -/
 noncomputable def subGridTime (I : Finset ℚ) (k : Fin I.card) : ℚ :=
-  (I.orderIsoOfFin rfl k).1
+  (I.orderIsoOfFin rfl k).val
 
 /-- Nonnegative real time `max (subGridTime I k) 0` at index `k` of `I : Finset ℚ`. -/
 noncomputable def subGridVal (I : Finset ℚ) (k : Fin I.card) : ℝ :=
@@ -66,20 +66,20 @@ noncomputable def subGridVal (I : Finset ℚ) (k : Fin I.card) : ℝ :=
 
 /-- Previous nonnegative real grid time before index `k` (or `0` when `k = 0`). -/
 noncomputable def subGridPrev (I : Finset ℚ) (k : Fin I.card) : ℝ :=
-  if hk : 0 < k.1 then subGridVal I ⟨k.1 - 1, by omega⟩ else 0
+  if hk : 0 < k.val then subGridVal I ⟨k.val - 1, by omega⟩ else 0
 
 /-- Nonnegative increment length between consecutive grid times of `I : Finset ℚ`. -/
 noncomputable def subGridStep (I : Finset ℚ) (k : Fin I.card) : ℝ :=
   subGridVal I k - subGridPrev I k
 
 lemma subGridTime_def (I : Finset ℚ) (k : Fin I.card) :
-    subGridTime I k = (I.orderIsoOfFin rfl k).1 := rfl
+    subGridTime I k = (I.orderIsoOfFin rfl k).val := rfl
 
 lemma subGridVal_def (I : Finset ℚ) (k : Fin I.card) :
     subGridVal I k = max (subGridTime I k : ℝ) 0 := rfl
 
 lemma subGridPrev_def (I : Finset ℚ) (k : Fin I.card) :
-    subGridPrev I k = if hk : 0 < k.1 then subGridVal I ⟨k.1 - 1, by omega⟩ else 0 := rfl
+    subGridPrev I k = if hk : 0 < k.val then subGridVal I ⟨k.val - 1, by omega⟩ else 0 := rfl
 
 lemma subGridStep_def (I : Finset ℚ) (k : Fin I.card) :
     subGridStep I k = subGridVal I k - subGridPrev I k := rfl
@@ -111,7 +111,7 @@ private lemma subGridStep_nonneg (I : Finset ℚ) (k : Fin I.card) : 0 ≤ subGr
 
 private lemma subGridVal_le_prev_of_lt (I : Finset ℚ) {k₁ k₂ : Fin I.card} (h : k₁ < k₂) :
     subGridVal I k₁ ≤ subGridPrev I k₂ := by
-  have hk₂ : 0 < k₂.1 := Nat.lt_of_le_of_lt (Nat.zero_le _) h
+  have hk₂ : 0 < k₂.val := Nat.lt_of_le_of_lt (Nat.zero_le _) h
   simp only [subGridPrev, hk₂, ↓reduceDIte]
   exact subGridVal_mono I (Fin.mk_le_mk.mpr (Nat.le_sub_one_of_lt h))
 
@@ -132,7 +132,7 @@ private lemma biUnion_subGridIoc {I : Finset ℚ} (hI : 0 < I.card) :
   constructor
   · rintro ⟨k, hlo, hhi⟩
     exact ⟨lt_of_le_of_lt (subGridPrev_nonneg I k) hlo,
-      hhi.trans (subGridVal_mono I (Fin.mk_le_mk.mpr (Nat.le_sub_one_of_lt k.2)))⟩
+      hhi.trans (subGridVal_mono I (Fin.mk_le_mk.mpr (Nat.le_sub_one_of_lt k.isLt)))⟩
   · rintro ⟨hx0, hxhi⟩
     let S : Finset (Fin I.card) := Finset.univ.filter fun k ↦ x ≤ subGridVal I k
     have hSne : S.Nonempty := ⟨⟨I.card - 1, by omega⟩, by simp [S, hxhi]⟩
@@ -142,16 +142,16 @@ private lemma biUnion_subGridIoc {I : Finset ℚ} (hI : 0 < I.card) :
     unfold subGridPrev
     split_ifs with hk₀
     · by_contra hle
-      have hmem : (⟨k₀.1 - 1, by omega⟩ : Fin I.card) ∈ S := by
+      have hmem : (⟨k₀.val - 1, by omega⟩ : Fin I.card) ∈ S := by
         simp [S, not_lt.mp hle]
       have hmin := Finset.min'_le S _ hmem
-      have : k₀.1 ≤ k₀.1 - 1 := hmin
+      have : k₀.val ≤ k₀.val - 1 := hmin
       omega
     · exact hx0
 
 private lemma mem_subGridIoc_le_iff {I : Finset ℚ} {k : Fin I.card} {x : ℝ}
     (hx : x ∈ Ioc (subGridPrev I k) (subGridVal I k)) (i : I) :
-    x ≤ (i.1 : ℝ) ↔ subGridTime I k ≤ i.1 := by
+    x ≤ (i.val : ℝ) ↔ subGridTime I k ≤ i.val := by
   have hxpos : 0 < x := lt_of_le_of_lt (subGridPrev_nonneg I k) hx.1
   have hval_pos : 0 < subGridVal I k := lt_of_lt_of_le hxpos hx.2
   have hval_eq : subGridVal I k = (subGridTime I k : ℝ) := by
@@ -164,11 +164,11 @@ private lemma mem_subGridIoc_le_iff {I : Finset ℚ} {k : Fin I.card} {x : ℝ}
     by_contra hlt
     push Not at hlt
     let j : Fin I.card := (I.orderIsoOfFin rfl).symm i
-    have hj_eq : subGridTime I j = i.1 := by
+    have hj_eq : subGridTime I j = i.val := by
       simp [subGridTime, j]
     have hjk : j < k := (subGridTime_strictMono I).lt_iff_lt.mp (by rw [hj_eq]; exact hlt)
-    have hle : (i.1 : ℝ) ≤ subGridPrev I k := by
-      calc (i.1 : ℝ) = (subGridTime I j : ℝ) := by rw [hj_eq]
+    have hle : (i.val : ℝ) ≤ subGridPrev I k := by
+      calc (i.val : ℝ) = (subGridTime I j : ℝ) := by rw [hj_eq]
         _ ≤ subGridVal I j := le_max_left _ _
         _ ≤ subGridPrev I k := subGridVal_le_prev_of_lt I hjk
     linarith [hx.1]
@@ -179,13 +179,13 @@ private lemma mem_subGridIoc_le_iff {I : Finset ℚ} {k : Fin I.card} {x : ℝ}
 coordinate values on `I : Finset ℚ`. -/
 noncomputable def subCumSum (I : Finset ℚ) : (Fin I.card → ℝ) →L[ℝ] (I → ℝ) :=
   ContinuousLinearMap.pi fun i : I ↦
-    ∑ k ∈ Finset.univ.filter (fun k : Fin I.card ↦ subGridTime I k ≤ i.1),
+    ∑ k ∈ Finset.univ.filter (fun k : Fin I.card ↦ subGridTime I k ≤ i.val),
       ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin I.card ↦ ℝ) k
 
 @[simp]
 lemma subCumSum_apply (I : Finset ℚ) (v : Fin I.card → ℝ) (i : I) :
     subCumSum I v i =
-      ∑ k ∈ Finset.univ.filter (fun k : Fin I.card ↦ subGridTime I k ≤ i.1), v k := by
+      ∑ k ∈ Finset.univ.filter (fun k : Fin I.card ↦ subGridTime I k ≤ i.val), v k := by
   simp [subCumSum]
 
 /-- Finite-dimensional marginal measure of the $(\alpha / 2)$-stable subordinator on `I : Finset ℚ`
@@ -231,13 +231,13 @@ private lemma charFunDual_real_eq_charFun (μ : Measure ℝ) (M : StrongDual ℝ
 /-- Step indicator vector `fun i : I ↦ if x ≤ (i.1 : ℝ) then 1 else 0` used to express the
 characteristic exponent of finite-dimensional marginals as a single integral over `(0, ∞)`. -/
 private noncomputable def stepIndicator (I : Finset ℚ) (x : ℝ) : I → ℝ :=
-  fun i ↦ if x ≤ (i.1 : ℝ) then 1 else 0
+  fun i ↦ if x ≤ (i.val : ℝ) then 1 else 0
 
 private lemma subCumSum_single_one (I : Finset ℚ) (k : Fin I.card) :
-    subCumSum I (Pi.single k 1) = fun i : I ↦ if subGridTime I k ≤ i.1 then 1 else 0 := by
+    subCumSum I (Pi.single k 1) = fun i : I ↦ if subGridTime I k ≤ i.val then 1 else 0 := by
   ext i
   rw [subCumSum_apply]
-  by_cases hki : subGridTime I k ≤ i.1
+  by_cases hki : subGridTime I k ≤ i.val
   · simp only [hki, ↓reduceIte]
     rw [Finset.sum_eq_single k]
     · simp
@@ -264,7 +264,7 @@ private theorem charFunDual_stableSubProjectiveFamily {α : ℝ} (hα0 : 0 < α)
           ((L.comp (subCumSum I)).comp (.single ℝ (fun _ : Fin I.card ↦ ℝ) k))) =
       Complex.exp (∑ k : Fin I.card,
         ((subGridStep I k : ℝ) : ℂ) *
-          stableSubCharExp α (L (fun i : I ↦ if subGridTime I k ≤ i.1 then 1 else 0))) := by
+          stableSubCharExp α (L (fun i : I ↦ if subGridTime I k ≤ i.val then 1 else 0))) := by
     rw [Complex.exp_sum]
     refine Finset.prod_congr rfl fun k _ ↦ ?_
     rw [stableSubLaw_of_mem hα0 hα2, charFunDual_real_eq_charFun,
@@ -274,7 +274,7 @@ private theorem charFunDual_stableSubProjectiveFamily {α : ℝ} (hα0 : 0 < α)
   congr 1
   let f : ℝ → ℂ := fun x ↦ stableSubCharExp α (L (stepIndicator I x))
   change (∑ k : Fin I.card, ((subGridStep I k : ℝ) : ℂ) *
-      stableSubCharExp α (L (fun i : I ↦ if subGridTime I k ≤ i.1 then 1 else 0))) =
+      stableSubCharExp α (L (fun i : I ↦ if subGridTime I k ≤ i.val then 1 else 0))) =
     ∫ x in Ioi (0 : ℝ), f x
   by_cases hI : I.card = 0
   · have hIempty : IsEmpty I := by
@@ -302,21 +302,21 @@ private theorem charFunDual_stableSubProjectiveFamily {α : ℝ} (hα0 : 0 < α)
       intro x hx
       have hu : stepIndicator I x = 0 := by
         ext i
-        have hi_le : (i.1 : ℝ) ≤ M := by
+        have hi_le : (i.val : ℝ) ≤ M := by
           let j : Fin I.card := (I.orderIsoOfFin rfl).symm i
-          have hj : subGridTime I j = i.1 := by simp [subGridTime, j]
-          calc (i.1 : ℝ) = (subGridTime I j : ℝ) := by rw [hj]
+          have hj : subGridTime I j = i.val := by simp [subGridTime, j]
+          calc (i.val : ℝ) = (subGridTime I j : ℝ) := by rw [hj]
             _ ≤ subGridVal I j := le_max_left _ _
-            _ ≤ M := subGridVal_mono I (Fin.mk_le_mk.mpr (Nat.le_sub_one_of_lt j.2))
+            _ ≤ M := subGridVal_mono I (Fin.mk_le_mk.mpr (Nat.le_sub_one_of_lt j.isLt))
         simp [stepIndicator, not_le.mpr (lt_of_le_of_lt hi_le hx)]
       simp [f, hu, stableSubCharExp_zero hα0]
     have hint_tail : IntegrableOn f (Ioi M) :=
       (integrableOn_zero (μ := volume) (s := Ioi M)).congr_fun
         (fun x hx ↦ (hf_tail x hx).symm) measurableSet_Ioi
     have hpiece : ∀ k : Fin I.card, ∀ x ∈ Ioc (subGridPrev I k) (subGridVal I k),
-        f x = stableSubCharExp α (L (fun i : I ↦ if subGridTime I k ≤ i.1 then 1 else 0)) := by
+        f x = stableSubCharExp α (L (fun i : I ↦ if subGridTime I k ≤ i.val then 1 else 0)) := by
       intro k x hx
-      have hu : stepIndicator I x = fun i : I ↦ if subGridTime I k ≤ i.1 then 1 else 0 := by
+      have hu : stepIndicator I x = fun i : I ↦ if subGridTime I k ≤ i.val then 1 else 0 := by
         ext i; simp [stepIndicator, mem_subGridIoc_le_iff hx i]
       simp [f, hu]
     have hint_piece : ∀ k : Fin I.card,
@@ -344,7 +344,7 @@ private theorem charFunDual_stableSubProjectiveFamily {α : ℝ} (hα0 : 0 < α)
 private noncomputable def restrict₂CLM {I J : Finset ℚ} (hJI : J ⊆ I) :
     (I → ℝ) →L[ℝ] (J → ℝ) :=
   ContinuousLinearMap.pi fun j : J ↦
-    ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : I ↦ ℝ) (⟨j.1, hJI j.2⟩ : I)
+    ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : I ↦ ℝ) (⟨j.val, hJI j.property⟩ : I)
 
 /-- The finite-dimensional marginals `stableSubProjectiveFamily α` form a projective family. -/
 theorem isProjectiveMeasureFamily_stableSub (α : ℝ) :
@@ -394,23 +394,23 @@ lemma map_restrict_stableSubPathLaw (α : ℝ) (I : Finset ℚ) :
 /-- Consecutive time step `t k - t (k - 1)` (with `t 0` at `k = 0`) for a finite tuple
 `t : Fin m → ℝ≥0`. -/
 def subTimeStep {m : ℕ} (t : Fin m → ℝ≥0) (k : Fin m) : ℝ :=
-  if hk : 0 < k.1 then (t k : ℝ) - (t ⟨k.1 - 1, by omega⟩ : ℝ) else (t k : ℝ)
+  if hk : 0 < k.val then (t k : ℝ) - (t ⟨k.val - 1, by omega⟩ : ℝ) else (t k : ℝ)
 
 /-- Definitional unfolding of `subTimeStep`. -/
 lemma subTimeStep_def {m : ℕ} (t : Fin m → ℝ≥0) (k : Fin m) :
     subTimeStep t k =
-      if hk : 0 < k.1 then (t k : ℝ) - (t ⟨k.1 - 1, by omega⟩ : ℝ) else (t k : ℝ) := rfl
+      if hk : 0 < k.val then (t k : ℝ) - (t ⟨k.val - 1, by omega⟩ : ℝ) else (t k : ℝ) := rfl
 
 /-- Rational increment vector `(ω (q 0), ω (q 1) - ω (q 0), ..., ω (q (m-1)) - ω (q (m-2)))`. -/
 def ratIncVec {m : ℕ} (q : Fin m → ℚ) (ω : ℚ → ℝ) : Fin m → ℝ :=
-  fun k ↦ if hk : 0 < k.1 then ω (q k) - ω (q ⟨k.1 - 1, by omega⟩) else ω (q k)
+  fun k ↦ if hk : 0 < k.val then ω (q k) - ω (q ⟨k.val - 1, by omega⟩) else ω (q k)
 
 private noncomputable def ratIncCLM {m : ℕ} (I : Finset ℚ) (q : Fin m → ℚ)
     (hq : ∀ k, q k ∈ I) : (I → ℝ) →L[ℝ] (Fin m → ℝ) :=
   ContinuousLinearMap.pi fun k : Fin m ↦
-    if hk : 0 < k.1 then
+    if hk : 0 < k.val then
       ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : I ↦ ℝ) (⟨q k, hq k⟩ : I) -
-        ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : I ↦ ℝ) (⟨q ⟨k.1 - 1, by omega⟩, hq _⟩ : I)
+        ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : I ↦ ℝ) (⟨q ⟨k.val - 1, by omega⟩, hq _⟩ : I)
     else ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : I ↦ ℝ) (⟨q k, hq k⟩ : I)
 
 private lemma ratIncVec_eq_comp {m : ℕ} (q : Fin m → ℚ) :
@@ -433,7 +433,7 @@ private lemma map_ratIncVec_subLaw {α : ℝ} (hα0 : 0 < α) (hα2 : α < 2)
     (stableSubPathLaw α).map (ratIncVec q) =
       Measure.pi fun k : Fin m ↦
         stableSubLaw α
-          (if hk : 0 < k.1 then (q k : ℝ) - (q ⟨k.1 - 1, by omega⟩ : ℝ) else (q k : ℝ)) := by
+          (if hk : 0 < k.val then (q k : ℝ) - (q ⟨k.val - 1, by omega⟩ : ℝ) else (q k : ℝ)) := by
   let I : Finset ℚ := Finset.univ.image q
   have hqI : ∀ k, q k ∈ I := fun k ↦ Finset.mem_image_of_mem q (Finset.mem_univ k)
   let T : (I → ℝ) →L[ℝ] (Fin m → ℝ) := ratIncCLM I q hqI
@@ -445,7 +445,7 @@ private lemma map_ratIncVec_subLaw {α : ℝ} (hα0 : 0 < α) (hα2 : α < 2)
   refine Measure.ext_of_charFunDual (funext fun L ↦ ?_)
   rw [charFunDual_map T L, charFunDual_stableSubProjectiveFamily hα0 hα2 I, charFunDual_pi]
   let prevQ : Fin m → ℝ := fun k ↦
-    if hk : 0 < k.1 then (q ⟨k.1 - 1, by omega⟩ : ℝ) else 0
+    if hk : 0 < k.val then (q ⟨k.val - 1, by omega⟩ : ℝ) else 0
   have hstep_nn : ∀ k : Fin m, 0 ≤ (q k : ℝ) - prevQ k := fun k ↦ by
     dsimp only [prevQ]
     split_ifs with hk
@@ -455,7 +455,7 @@ private lemma map_ratIncVec_subLaw {α : ℝ} (hα0 : 0 < α) (hα2 : α < 2)
       (∏ k : Fin m,
         charFunDual
           (stableSubLaw α
-            (if hk : 0 < k.1 then (q k : ℝ) - (q ⟨k.1 - 1, by omega⟩ : ℝ)
+            (if hk : 0 < k.val then (q k : ℝ) - (q ⟨k.val - 1, by omega⟩ : ℝ)
               else (q k : ℝ)))
           (L.comp (.single ℝ (fun _ : Fin m ↦ ℝ) k))) =
       Complex.exp (∑ k : Fin m,
@@ -463,7 +463,7 @@ private lemma map_ratIncVec_subLaw {α : ℝ} (hα0 : 0 < α) (hα2 : α < 2)
     rw [Complex.exp_sum]
     refine Finset.prod_congr rfl fun k _ ↦ ?_
     have hstep_eq :
-        (if hk : 0 < k.1 then (q k : ℝ) - (q ⟨k.1 - 1, by omega⟩ : ℝ) else (q k : ℝ)) =
+        (if hk : 0 < k.val then (q k : ℝ) - (q ⟨k.val - 1, by omega⟩ : ℝ) else (q k : ℝ)) =
           (q k : ℝ) - prevQ k := by
       dsimp only [prevQ]; split_ifs <;> ring
     rw [hstep_eq, stableSubLaw_of_mem hα0 hα2, charFunDual_real_eq_charFun,
@@ -499,15 +499,15 @@ private lemma map_ratIncVec_subLaw {α : ℝ} (hα0 : 0 < α) (hα2 : α < 2)
     have hT_eval : ∀ x > 0, ∀ k : Fin m,
         T (stepIndicator I x) k = if x ∈ Ioc (prevQ k) (q k : ℝ) then 1 else 0 := by
       intro x hx0 k
-      by_cases hk : 0 < k.1
+      by_cases hk : 0 < k.val
       · simp only [T, ratIncCLM, ContinuousLinearMap.pi_apply, hk, ↓reduceDIte, sub_apply,
           ContinuousLinearMap.proj_apply, stepIndicator, prevQ, Set.mem_Ioc]
-        have hle : (q ⟨k.1 - 1, by omega⟩ : ℝ) ≤ (q k : ℝ) :=
+        have hle : (q ⟨k.val - 1, by omega⟩ : ℝ) ≤ (q k : ℝ) :=
           Rat.cast_le.mpr (hq_mono (Fin.mk_le_mk.mpr (Nat.sub_le _ _)))
-        by_cases h1 : x ≤ (q k : ℝ) <;> by_cases h2 : x ≤ (q ⟨k.1 - 1, by omega⟩ : ℝ)
-        · have hnot : ¬ (q ⟨k.1 - 1, by omega⟩ : ℝ) < x := not_lt.mpr h2
+        by_cases h1 : x ≤ (q k : ℝ) <;> by_cases h2 : x ≤ (q ⟨k.val - 1, by omega⟩ : ℝ)
+        · have hnot : ¬ (q ⟨k.val - 1, by omega⟩ : ℝ) < x := not_lt.mpr h2
           simp [h1, h2, hnot]
-        · have hlt : (q ⟨k.1 - 1, by omega⟩ : ℝ) < x := lt_of_not_ge h2
+        · have hlt : (q ⟨k.val - 1, by omega⟩ : ℝ) < x := lt_of_not_ge h2
           simp [h1, h2, hlt]
         · exact (h1 (h2.trans hle)).elim
         · simp [h1, h2]
@@ -518,12 +518,12 @@ private lemma map_ratIncVec_subLaw {α : ℝ} (hα0 : 0 < α) (hα2 : α < 2)
       intro k₁ _ k₂ _ hne
       refine Set.disjoint_left.mpr fun x hx₁ hx₂ ↦ ?_
       rcases lt_or_gt_of_ne hne with hlt | hgt
-      · have hk₂ : 0 < k₂.1 := Nat.lt_of_le_of_lt (Nat.zero_le _) hlt
+      · have hk₂ : 0 < k₂.val := Nat.lt_of_le_of_lt (Nat.zero_le _) hlt
         have hle : (q k₁ : ℝ) ≤ prevQ k₂ := by
           simp only [prevQ, hk₂, ↓reduceDIte]
           exact Rat.cast_le.mpr (hq_mono (Fin.mk_le_mk.mpr (Nat.le_sub_one_of_lt hlt)))
         exact not_lt_of_ge (hx₁.2.trans hle) hx₂.1
-      · have hk₁ : 0 < k₁.1 := Nat.lt_of_le_of_lt (Nat.zero_le _) hgt
+      · have hk₁ : 0 < k₁.val := Nat.lt_of_le_of_lt (Nat.zero_le _) hgt
         have hle : (q k₂ : ℝ) ≤ prevQ k₁ := by
           simp only [prevQ, hk₁, ↓reduceDIte]
           exact Rat.cast_le.mpr (hq_mono (Fin.mk_le_mk.mpr (Nat.le_sub_one_of_lt hgt)))
@@ -547,13 +547,13 @@ private lemma map_ratIncVec_subLaw {α : ℝ} (hα0 : 0 < α) (hα2 : α < 2)
         dsimp only [prevQ]
         split_ifs with hk₀
         · by_contra hle
-          have hmem : (⟨k₀.1 - 1, by omega⟩ : Fin m) ∈ S := by simp [S, not_lt.mp hle]
-          have hmin : k₀.1 ≤ k₀.1 - 1 := Finset.min'_le S _ hmem
+          have hmem : (⟨k₀.val - 1, by omega⟩ : Fin m) ∈ S := by simp [S, not_lt.mp hle]
+          have hmin : k₀.val ≤ k₀.val - 1 := Finset.min'_le S _ hmem
           omega
         · exact hx0
       · rintro ⟨k, hlo, hhi⟩
         exact ⟨lt_of_le_of_lt (hprev_nn k) hlo,
-          hhi.trans (Rat.cast_le.mpr (hq_mono (Fin.mk_le_mk.mpr (Nat.le_sub_one_of_lt k.2))))⟩
+          hhi.trans (Rat.cast_le.mpr (hq_mono (Fin.mk_le_mk.mpr (Nat.le_sub_one_of_lt k.isLt))))⟩
     have hf_tail : ∀ x ∈ Ioi M, f x = 0 := by
       intro x hx
       have hx0 : 0 < x := lt_of_le_of_lt hM0 hx
@@ -562,7 +562,7 @@ private lemma map_ratIncVec_subLaw {α : ℝ} (hα0 : 0 < α) (hα2 : α < 2)
         rw [hT_eval x hx0 k, Pi.zero_apply]
         have hnot : x ∉ Ioc (prevQ k) (q k : ℝ) := fun hmem ↦
           not_lt_of_ge (hmem.2.trans
-            (Rat.cast_le.mpr (hq_mono (Fin.mk_le_mk.mpr (Nat.le_sub_one_of_lt k.2))))) hx
+            (Rat.cast_le.mpr (hq_mono (Fin.mk_le_mk.mpr (Nat.le_sub_one_of_lt k.isLt))))) hx
         simp [hnot]
       simp [f, hT0, stableSubCharExp_zero hα0]
     have hpiece : ∀ k : Fin m, ∀ x ∈ Ioc (prevQ k) (q k : ℝ),
@@ -605,7 +605,7 @@ theorem map_ratIncVec_stableSubPathLaw {α : ℝ} (hα0 : 0 < α) (hα2 : α < 2
     (stableSubPathLaw α).map (ratIncVec q) =
       Measure.pi fun k : Fin m ↦
         stableSubMeasure α
-          (if hk : 0 < k.1 then (q k : ℝ) - (q ⟨k.1 - 1, by omega⟩ : ℝ) else (q k : ℝ)) := by
+          (if hk : 0 < k.val then (q k : ℝ) - (q ⟨k.val - 1, by omega⟩ : ℝ) else (q k : ℝ)) := by
   simpa only [stableSubLaw_of_mem hα0 hα2] using map_ratIncVec_subLaw hα0 hα2 hq_nonneg hq_mono
 
 /-- Measurable set of rational subordinator paths vanishing at `0` and monotone on `[0, ∞) ∩ ℚ`. -/
@@ -861,14 +861,14 @@ theorem measurable_subordinatorEval (t : ℝ≥0) : Measurable (subordinatorEval
 /-- Real increment vector `(S(t 0), S(t 1) - S(t 0), ..., S(t (m-1)) - S(t (m-2)))` of the
 right-continuous subordinator `subordinatorEval`. -/
 noncomputable def subIncVec {m : ℕ} (t : Fin m → ℝ≥0) (ω : ℚ → ℝ) : Fin m → ℝ :=
-  fun k ↦ if hk : 0 < k.1 then
-    (subordinatorEval (t k) ω : ℝ) - (subordinatorEval (t ⟨k.1 - 1, by omega⟩) ω : ℝ)
+  fun k ↦ if hk : 0 < k.val then
+    (subordinatorEval (t k) ω : ℝ) - (subordinatorEval (t ⟨k.val - 1, by omega⟩) ω : ℝ)
   else (subordinatorEval (t k) ω : ℝ)
 
 /-- Definitional unfolding of `subIncVec`. -/
 lemma subIncVec_def {m : ℕ} (t : Fin m → ℝ≥0) (ω : ℚ → ℝ) (k : Fin m) :
-    subIncVec t ω k = if hk : 0 < k.1 then
-      (subordinatorEval (t k) ω : ℝ) - (subordinatorEval (t ⟨k.1 - 1, by omega⟩) ω : ℝ)
+    subIncVec t ω k = if hk : 0 < k.val then
+      (subordinatorEval (t k) ω : ℝ) - (subordinatorEval (t ⟨k.val - 1, by omega⟩) ω : ℝ)
     else (subordinatorEval (t k) ω : ℝ) := rfl
 
 lemma measurable_subIncVec {m : ℕ} (t : Fin m → ℝ≥0) : Measurable (subIncVec t) :=
@@ -889,7 +889,7 @@ private lemma map_subIncVec_subLaw {α : ℝ} (hα0 : 0 < α) (hα2 : α < 2)
       charFunDual ((stableSubPathLaw α).map (ratIncVec (q n))) L =
         ∏ k : Fin m, charFun
           (stableSubMeasure α
-            (if hk : 0 < k.1 then (q n k : ℝ) - (q n ⟨k.1 - 1, by omega⟩ : ℝ) else (q n k : ℝ)))
+            (if hk : 0 < k.val then (q n k : ℝ) - (q n ⟨k.val - 1, by omega⟩ : ℝ) else (q n k : ℝ)))
           (L (Pi.single k 1)) := by
     intro n
     rw [map_ratIncVec_subLaw hα0 hα2 (fun k ↦ dyadicAbove_nonneg n (t k))
@@ -900,7 +900,7 @@ private lemma map_subIncVec_subLaw {α : ℝ} (hα0 : 0 < α) (hα2 : α < 2)
   have hRHS_lim :
       Tendsto (fun n ↦ ∏ k : Fin m, charFun
         (stableSubMeasure α
-          (if hk : 0 < k.1 then (q n k : ℝ) - (q n ⟨k.1 - 1, by omega⟩ : ℝ) else (q n k : ℝ)))
+          (if hk : 0 < k.val then (q n k : ℝ) - (q n ⟨k.val - 1, by omega⟩ : ℝ) else (q n k : ℝ)))
         (L (Pi.single k 1)))
         atTop (𝓝 (charFunDual
           (Measure.pi fun k : Fin m ↦ stableSubLaw α (subTimeStep t k)) L)) := by

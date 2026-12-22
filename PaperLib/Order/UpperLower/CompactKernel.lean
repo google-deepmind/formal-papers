@@ -84,6 +84,9 @@ Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   ISBN 0-521-78451-4.
 * T. Jech, *Set Theory*, 3rd millennium ed., Springer Monographs in Mathematics,
   Springer-Verlag, Berlin, 2003, `doi:10.1007/3-540-44761-x`, ISBN 978-3-540-44085-7.
+* Anas Mifrani, *A Counterexample and a Corrective to the Vector Extension of the Bellman
+  Equations of a Markov Decision Process*, arXiv:2306.16937 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -168,34 +171,36 @@ theorem exists_mem_relMaximalElements_of_isCompact_subtype {α : Type*} [Topolog
     ∀ x ∈ s, ∃ y ∈ relMaximalElements r s, r y x := by
   have hcomp : CompactSpace s := isCompact_iff_compactSpace.mp hs
   let preSub : Preorder s :=
-    { le := fun a b ↦ r b.1 a.1
-      lt := fun a b ↦ r b.1 a.1 ∧ ¬ r a.1 b.1
-      le_refl := fun a ↦ hrefl a.1
+    { le := fun a b ↦ r b.val a.val
+      lt := fun a b ↦ r b.val a.val ∧ ¬ r a.val b.val
+      le_refl := fun a ↦ hrefl a.val
       le_trans := fun _ _ _ hab hbc ↦ htrans _ _ _ hbc hab
       lt_iff_le_not_ge := fun _ _ ↦ Iff.rfl }
   intro x hx
   have hx_mem : (⟨x, hx⟩ : s) ∈ (Set.univ : Set s) := Set.mem_univ _
   have hzorn := @zorn_le_nonempty₀ s preSub Set.univ (by
     intro c _ hc z₀ hz₀
-    let S : c → Set s := fun z ↦ (↑) ⁻¹' {w ∈ s | r w z.1.1}
+    let S : c → Set s := fun z ↦ (↑) ⁻¹' {w ∈ s | r w z.val.val}
     have hS_dir : Directed (· ⊇ ·) S := by
       intro z₁ z₂
-      by_cases hne : z₁.1 = z₂.1
+      by_cases hne : z₁.val = z₂.val
       · exact ⟨z₁, Subset.rfl, by rw [Subtype.ext hne]⟩
-      · rcases hc z₁.2 z₂.2 hne with h12 | h21
-        · exact ⟨z₂, fun w hw ↦ ⟨w.2, htrans w.1 z₂.1.1 z₁.1.1 hw.2 h12⟩, Subset.rfl⟩
-        · exact ⟨z₁, Subset.rfl, fun w hw ↦ ⟨w.2, htrans w.1 z₁.1.1 z₂.1.1 hw.2 h21⟩⟩
-    have hS_ne : ∀ z : c, (S z).Nonempty := fun z ↦ ⟨z.1, z.1.2, hrefl z.1.1⟩
-    have hS_cl : ∀ z : c, IsClosed (S z) := fun z ↦ hclosed z.1.1 z.1.2
+      · rcases hc z₁.property z₂.property hne with h12 | h21
+        · exact ⟨z₂, fun w hw ↦ ⟨w.property, htrans w.val z₂.val.val z₁.val.val hw.2 h12⟩,
+            Subset.rfl⟩
+        · exact ⟨z₁, Subset.rfl, fun w hw ↦ ⟨w.property, htrans w.val z₁.val.val z₂.val.val hw.2
+            h21⟩⟩
+    have hS_ne : ∀ z : c, (S z).Nonempty := fun z ↦ ⟨z.val, z.val.property, hrefl z.val.val⟩
+    have hS_cl : ∀ z : c, IsClosed (S z) := fun z ↦ hclosed z.val.val z.val.property
     have hS_cp : ∀ z : c, IsCompact (S z) := fun z ↦ (hS_cl z).isCompact
     have : Nonempty c := ⟨⟨z₀, hz₀⟩⟩
     obtain ⟨ub, hub⟩ :=
       IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed S hS_dir hS_ne hS_cp hS_cl
     exact ⟨ub, Set.mem_univ _, fun z hz ↦ (Set.mem_iInter.mp hub ⟨z, hz⟩).2⟩) (⟨x, hx⟩ : s) hx_mem
   obtain ⟨y, hxy, _, hy_max⟩ := hzorn
-  refine ⟨y.1, ⟨y.2, fun z hzs hzy ↦ ?_⟩, hxy⟩
+  refine ⟨y.val, ⟨y.property, fun z hzs hzy ↦ ?_⟩, hxy⟩
   have hyz_sub : preSub.le ⟨z, hzs⟩ y := hy_max (Set.mem_univ (⟨z, hzs⟩ : s)) hzy
-  exact hanti z y.1 hzy hyz_sub
+  exact hanti z y.val hzy hyz_sub
 
 /-- **White's compact topological kernel theorem** (ambient-closed subset form): if `s` is compact
 and `{y ∈ s | r y x}` is closed in `α` for every `x ∈ s`, then for a reflexive, transitive,
@@ -207,7 +212,7 @@ theorem exists_mem_relMaximalElements_of_isCompact {α : Type*} [TopologicalSpac
     (hclosed : ∀ x ∈ s, IsClosed {y ∈ s | r y x}) :
     ∀ x ∈ s, ∃ y ∈ relMaximalElements r s, r y x :=
   exists_mem_relMaximalElements_of_isCompact_subtype hrefl htrans hanti hs
-    fun x hx ↦ (hclosed x hx).preimage continuous_subtype_val
+    fun x hx ↦ (hclosed x hx).preimage continuous_subtypeVal
 
 /-- **White's compact topological kernel theorem** on a compact topological space `X`: if `r` is a
 reflexive, transitive, antisymmetric relation such that `{y : X | r y x}` is closed for every
@@ -241,7 +246,7 @@ theorem exists_mem_maximalElements_of_isCompact {P : Type*} [TopologicalSpace P]
     {s : Set P} (hs : IsCompact s) (hclosed : ∀ x ∈ s, IsClosed (s ∩ Set.Ici x)) :
     ∀ x ∈ s, ∃ y ∈ maximalElements s, x ≤ y :=
   exists_mem_maximalElements_of_isCompact_subtype hs
-    fun x hx ↦ (hclosed x hx).preimage continuous_subtype_val
+    fun x hx ↦ (hclosed x hx).preimage continuous_subtypeVal
 
 /-- In any partially ordered topological space with `[OrderClosedTopology P]` (such as `ℝ` or
 `Fin m → ℝ`), every element `x` of a compact subset `s : Set P` lies below an element of
@@ -253,7 +258,7 @@ theorem exists_mem_maximalElements_of_isCompact_orderClosed {P : Type*} [Topolog
     have hpre : ((↑) ⁻¹' (s ∩ Set.Ici x) : Set s) = (↑) ⁻¹' Set.Ici x := by
       ext y; simp
     rw [hpre]
-    exact isClosed_Ici.preimage continuous_subtype_val
+    exact isClosed_Ici.preimage continuous_subtypeVal
 
 /-- A compact partially ordered topological space in which every upper ray `Set.Ici x` is closed
 is a compact poset (`Order.IsCompactPoset P`). -/

@@ -31,6 +31,11 @@ ordering.
   `TubalArray.TubalFullSVD.IsTSVDM.S_unique`,
   `TubalArray.TubalFullSVD.IsTSVDM.truncate_unique_of_gap`: truncations, `t`-rank,
   `⋆_M`-Eckart–Young optimality, and uniqueness theorems.
+
+## References
+
+* Elizabeth Newman, Katherine Keegan, *Optimal Matrix-Mimetic Tensor Algebras via Variable
+  Projection*, arXiv:2406.06942 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -47,20 +52,20 @@ variable {n₁ n₂ n : ℕ} {n₃ p α R : Type*}
 /-- `S : TubalArray (Fin n₁) (Fin n₂) n₃ α` is *rectangularly `f`-diagonal* if `S i j k = 0`
 whenever `i.1 ≠ j.1`. -/
 def IsRectFDiagonal [Zero α] (S : TubalArray (Fin n₁) (Fin n₂) n₃ α) : Prop :=
-  ∀ (i : Fin n₁) (j : Fin n₂) (k : n₃), i.1 ≠ j.1 → S i j k = 0
+  ∀ (i : Fin n₁) (j : Fin n₂) (k : n₃), i.val ≠ j.val → S i j k = 0
 
 theorem isRectFDiagonal_def [Zero α] (S : TubalArray (Fin n₁) (Fin n₂) n₃ α) :
-    S.IsRectFDiagonal = ∀ (i : Fin n₁) (j : Fin n₂) (k : n₃), i.1 ≠ j.1 → S i j k = 0 := rfl
+    S.IsRectFDiagonal = ∀ (i : Fin n₁) (j : Fin n₂) (k : n₃), i.val ≠ j.val → S i j k = 0 := rfl
 
 @[simp, grind =] theorem isRectFDiagonal_iff [Zero α] {S : TubalArray (Fin n₁) (Fin n₂) n₃ α} :
-    S.IsRectFDiagonal ↔ ∀ (i : Fin n₁) (j : Fin n₂) (k : n₃), i.1 ≠ j.1 → S i j k = 0 := Iff.rfl
+    S.IsRectFDiagonal ↔ ∀ (i : Fin n₁) (j : Fin n₂) (k : n₃), i.val ≠ j.val → S i j k = 0 := Iff.rfl
 
 theorem IsRectFDiagonal.apply_eq_zero [Zero α] {S : TubalArray (Fin n₁) (Fin n₂) n₃ α}
-    (hS : S.IsRectFDiagonal) {i : Fin n₁} {j : Fin n₂} (hij : i.1 ≠ j.1) (k : n₃) :
+    (hS : S.IsRectFDiagonal) {i : Fin n₁} {j : Fin n₂} (hij : i.val ≠ j.val) (k : n₃) :
     S i j k = 0 := hS i j k hij
 
 theorem IsRectFDiagonal.tube_eq_zero [Zero α] {S : TubalArray (Fin n₁) (Fin n₂) n₃ α}
-    (hS : S.IsRectFDiagonal) {i : Fin n₁} {j : Fin n₂} (hij : i.1 ≠ j.1) :
+    (hS : S.IsRectFDiagonal) {i : Fin n₁} {j : Fin n₂} (hij : i.val ≠ j.val) :
     S.tube i j = 0 := funext fun k ↦ hS i j k hij
 
 /-- The zero rectangular tensor satisfies `IsRectFDiagonal`. -/
@@ -92,16 +97,17 @@ theorem isRectFDiagonal_iff_isFDiagonal [Zero α] {S : TubalArray (Fin n) (Fin n
 
 /-- Assemble a rectangular `f`-diagonal tensor from `min n₁ n₂` diagonal tubes. -/
 def rectFDiagonal [Zero α] (d : Fin (min n₁ n₂) → n₃ → α) : TubalArray (Fin n₁) (Fin n₂) n₃ α :=
-  of fun i j k ↦ if h : i.1 = j.1 then d ⟨i.1, Nat.lt_min.2 ⟨i.2, h ▸ j.2⟩⟩ k else 0
+  of fun i j k ↦ if h : i.val = j.val then d ⟨i.val, Nat.lt_min.2 ⟨i.isLt, h ▸ j.isLt⟩⟩ k else 0
 
 theorem rectFDiagonal_def [Zero α] (d : Fin (min n₁ n₂) → n₃ → α) :
     rectFDiagonal d =
-      of fun i j k ↦ if h : i.1 = j.1 then d ⟨i.1, Nat.lt_min.2 ⟨i.2, h ▸ j.2⟩⟩ k else 0 := rfl
+      of fun i j k ↦ if h : i.val =
+          j.val then d ⟨i.val, Nat.lt_min.2 ⟨i.isLt, h ▸ j.isLt⟩⟩ k else 0 := rfl
 
 @[simp, grind =] theorem rectFDiagonal_apply [Zero α] (d : Fin (min n₁ n₂) → n₃ → α)
     (i : Fin n₁) (j : Fin n₂) (k : n₃) :
     rectFDiagonal d i j k =
-      if h : i.1 = j.1 then d ⟨i.1, Nat.lt_min.2 ⟨i.2, h ▸ j.2⟩⟩ k else 0 := rfl
+      if h : i.val = j.val then d ⟨i.val, Nat.lt_min.2 ⟨i.isLt, h ▸ j.isLt⟩⟩ k else 0 := rfl
 
 /-- Every `rectFDiagonal d` tensor satisfies `IsRectFDiagonal`. -/
 theorem isRectFDiagonal_rectFDiagonal [Zero α] (d : Fin (min n₁ n₂) → n₃ → α) :
@@ -183,29 +189,29 @@ variable {n₁ n₂ : ℕ} {n₃ : Type*}
 
 /-- The `r`-th diagonal singular tube `D.S_{r, r, :} : n₃ → ℝ` of `D : TubalFullSVD n₁ n₂ n₃`. -/
 def TubalFullSVD.diagTube (D : TubalFullSVD n₁ n₂ n₃) (r : Fin (min n₁ n₂)) : n₃ → ℝ :=
-  D.S.tube ⟨r.1, lt_of_lt_of_le r.2 (min_le_left _ _)⟩
-    ⟨r.1, lt_of_lt_of_le r.2 (min_le_right _ _)⟩
+  D.S.tube ⟨r.val, lt_of_lt_of_le r.isLt (min_le_left _ _)⟩
+    ⟨r.val, lt_of_lt_of_le r.isLt (min_le_right _ _)⟩
 
 theorem TubalFullSVD.diagTube_def (D : TubalFullSVD n₁ n₂ n₃) (r : Fin (min n₁ n₂)) :
-    D.diagTube r = D.S.tube ⟨r.1, lt_of_lt_of_le r.2 (min_le_left _ _)⟩
-      ⟨r.1, lt_of_lt_of_le r.2 (min_le_right _ _)⟩ := rfl
+    D.diagTube r = D.S.tube ⟨r.val, lt_of_lt_of_le r.isLt (min_le_left _ _)⟩
+      ⟨r.val, lt_of_lt_of_le r.isLt (min_le_right _ _)⟩ := rfl
 
 @[simp, grind =] theorem TubalFullSVD.diagTube_apply (D : TubalFullSVD n₁ n₂ n₃)
     (r : Fin (min n₁ n₂)) (k : n₃) :
-    D.diagTube r k = D.S ⟨r.1, lt_of_lt_of_le r.2 (min_le_left _ _)⟩
-      ⟨r.1, lt_of_lt_of_le r.2 (min_le_right _ _)⟩ k := rfl
+    D.diagTube r k = D.S ⟨r.val, lt_of_lt_of_le r.isLt (min_le_left _ _)⟩
+      ⟨r.val, lt_of_lt_of_le r.isLt (min_le_right _ _)⟩ k := rfl
 
 /-- Core singular-tube tensor truncated to the leading `k` diagonal tubes. -/
 def TubalFullSVD.truncateS (D : TubalFullSVD n₁ n₂ n₃) (k : ℕ) :
     TubalArray (Fin n₁) (Fin n₂) n₃ ℝ :=
-  of fun i j l ↦ if i.1 = j.1 ∧ i.1 < k then D.S i j l else 0
+  of fun i j l ↦ if i.val = j.val ∧ i.val < k then D.S i j l else 0
 
 theorem TubalFullSVD.truncateS_def (D : TubalFullSVD n₁ n₂ n₃) (k : ℕ) :
-    D.truncateS k = of fun i j l ↦ if i.1 = j.1 ∧ i.1 < k then D.S i j l else 0 := rfl
+    D.truncateS k = of fun i j l ↦ if i.val = j.val ∧ i.val < k then D.S i j l else 0 := rfl
 
 @[simp, grind =] theorem TubalFullSVD.truncateS_apply (D : TubalFullSVD n₁ n₂ n₃) (k : ℕ)
     (i : Fin n₁) (j : Fin n₂) (l : n₃) :
-    D.truncateS k i j l = if i.1 = j.1 ∧ i.1 < k then D.S i j l else 0 := rfl
+    D.truncateS k i j l = if i.val = j.val ∧ i.val < k then D.S i j l else 0 := rfl
 
 /-- `D.truncateS k` is always rectangularly `f`-diagonal. -/
 theorem TubalFullSVD.isRectFDiagonal_truncateS (D : TubalFullSVD n₁ n₂ n₃) (k : ℕ) :
@@ -213,7 +219,7 @@ theorem TubalFullSVD.isRectFDiagonal_truncateS (D : TubalFullSVD n₁ n₂ n₃)
 
 private lemma diagTube_truncateS_eq (D : TubalFullSVD n₁ n₂ n₃) (k : ℕ) (r : Fin (min n₁ n₂)) :
     (TubalFullSVD.mk D.U (D.truncateS k) D.V).diagTube r =
-      if r.1 < k then D.diagTube r else 0 := by
+      if r.val < k then D.diagTube r else 0 := by
   ext l; simp only [TubalFullSVD.diagTube_apply, TubalFullSVD.truncateS_apply, true_and]
   split_ifs <;> rfl
 end CoreDefs
@@ -249,7 +255,7 @@ theorem TubalFullSVD.sliceSVD_sigmaMatrix_eq {D : TubalFullSVD n₁ n₂ n₃}
   rw [Matrix.FullSVD.sigmaMatrix_apply, frontalSlice_apply]
   split_ifs with hij
   · rw [TubalFullSVD.sliceSVD_s, ← tube_apply (D.S.mode3Prod M) i j l, tube_mode3Prod]
-    have htube : D.diagTube ⟨i.1, Nat.lt_min.2 ⟨i.2, hij ▸ j.2⟩⟩ = D.S.tube i j := by
+    have htube : D.diagTube ⟨i.val, Nat.lt_min.2 ⟨i.isLt, hij ▸ j.isLt⟩⟩ = D.S.tube i j := by
       ext k; rw [TubalFullSVD.diagTube_apply, tube_apply]
       exact congrArg (fun j' ↦ D.S i j' k) (Fin.ext hij)
     rw [htube]
@@ -285,32 +291,33 @@ private lemma sum_tube_starM_eq_of_isRectFDiagonal (U : TubalArray (Fin n₁) (F
           (V.tube j (Fin.castLE (min_le_right n₁ n₂) r)) := by
   rw [tube_starM]
   have hinner : ∀ b : Fin n₂, (U.starM S M).tube i b =
-      if hb : b.1 < n₁ then tubalMul M (U.tube i ⟨b.1, hb⟩) (S.tube ⟨b.1, hb⟩ b) else 0 := by
+      if hb : b.val < n₁ then tubalMul M (U.tube i ⟨b.val, hb⟩) (S.tube ⟨b.val, hb⟩ b) else 0 := by
     intro b; rw [tube_starM]; split_ifs with hb
-    · refine Finset.sum_eq_single (⟨b.1, hb⟩ : Fin n₁) (fun a _ ha ↦ ?_)
+    · refine Finset.sum_eq_single (⟨b.val, hb⟩ : Fin n₁) (fun a _ ha ↦ ?_)
         (fun h ↦ absurd (Finset.mem_univ _) h)
       rw [hS.tube_eq_zero (fun h ↦ ha (Fin.ext h)), tubalMul_zero]
     · refine Finset.sum_eq_zero fun a _ ↦ ?_
-      rw [hS.tube_eq_zero (fun h ↦ hb (h ▸ a.2)), tubalMul_zero]
+      rw [hS.tube_eq_zero (fun h ↦ hb (h ▸ a.isLt)), tubalMul_zero]
   have hterm : ∑ b : Fin n₂, tubalMul M ((U.starM S M).tube i b) (V.transpose.tube b j) =
-      ∑ b : Fin n₂, if hb : b.1 < n₁ then
-        tubalMul M (tubalMul M (U.tube i ⟨b.1, hb⟩) (S.tube ⟨b.1, hb⟩ b)) (V.tube j b) else 0 := by
+      ∑ b : Fin n₂, if hb : b.val < n₁ then
+        tubalMul M (tubalMul M (U.tube i ⟨b.val, hb⟩) (S.tube ⟨b.val, hb⟩ b))
+            (V.tube j b) else 0 := by
     refine Finset.sum_congr rfl fun b _ ↦ ?_
     rw [hinner b, tube_transpose]; split_ifs <;> simp
   rw [hterm]; symm
-  rw [← Finset.sum_subset (s₁ := Finset.univ.filter fun b : Fin n₂ ↦ b.1 < n₁)
+  rw [← Finset.sum_subset (s₁ := Finset.univ.filter fun b : Fin n₂ ↦ b.val < n₁)
     (Finset.subset_univ _)]
   · refine Finset.sum_bij (fun (r : Fin (min n₁ n₂)) _ ↦ Fin.castLE (min_le_right n₁ n₂) r)
       (fun r _ ↦ Finset.mem_filter.mpr
-        ⟨Finset.mem_univ _, lt_of_lt_of_le r.2 (min_le_left n₁ n₂)⟩)
+        ⟨Finset.mem_univ _, lt_of_lt_of_le r.isLt (min_le_left n₁ n₂)⟩)
       (fun r₁ _ r₂ _ h ↦ Fin.ext (congrArg (Fin.val : Fin n₂ → ℕ) h))
-      (fun b hb ↦ ⟨⟨b.1, Nat.lt_min.2 ⟨(Finset.mem_filter.mp hb).2, b.2⟩⟩,
+      (fun b hb ↦ ⟨⟨b.val, Nat.lt_min.2 ⟨(Finset.mem_filter.mp hb).2, b.isLt⟩⟩,
         Finset.mem_univ _, Fin.ext rfl⟩)
       (fun r _ ↦ ?_)
-    have hr₁ : r.1 < n₁ := lt_of_lt_of_le r.2 (min_le_left n₁ n₂)
+    have hr₁ : r.val < n₁ := lt_of_lt_of_le r.isLt (min_le_left n₁ n₂)
     simp [Fin.castLE, dite_eq_left hr₁]
   · intro b _ hb
-    have hb₁ : ¬ b.1 < n₁ := by simpa using hb
+    have hb₁ : ¬ b.val < n₁ := by simpa using hb
     simp [hb₁]
 
 /-- Rank-one tubal outer-product expansion: whenever `D.S.IsRectFDiagonal`, `D.eval M`
@@ -360,25 +367,25 @@ theorem TubalFullSVD.truncate_eq_subtensor_starM {D : TubalFullSVD n₁ n₂ n�
     rw [tube_subtensor (f := id), tube_subtensor (f := Fin.castLE hr₁),
       hS.tube_eq_zero (fun h ↦ ha (Fin.ext h)), tubalMul_zero]
   simp_rw [hsub, tube_transpose, tube_subtensor]
-  rw [← Finset.sum_subset (s₁ := Finset.univ.filter fun r : Fin (min n₁ n₂) ↦ r.1 < k)
+  rw [← Finset.sum_subset (s₁ := Finset.univ.filter fun r : Fin (min n₁ n₂) ↦ r.val < k)
     (Finset.subset_univ _)]
   · symm
     refine Finset.sum_bij (fun (b : Fin (min k (min n₁ n₂))) _ ↦
         Fin.castLE (min_le_right k (min n₁ n₂)) b)
       (fun b _ ↦ Finset.mem_filter.mpr
-        ⟨Finset.mem_univ _, lt_of_lt_of_le b.2 (min_le_left k _)⟩)
+        ⟨Finset.mem_univ _, lt_of_lt_of_le b.isLt (min_le_left k _)⟩)
       (fun b₁ _ b₂ _ h ↦ Fin.ext (congrArg (Fin.val : Fin (min n₁ n₂) → ℕ) h))
-      (fun r hr ↦ ⟨⟨r.1, Nat.lt_min.2 ⟨(Finset.mem_filter.mp hr).2, r.2⟩⟩,
+      (fun r hr ↦ ⟨⟨r.val, Nat.lt_min.2 ⟨(Finset.mem_filter.mp hr).2, r.isLt⟩⟩,
         Finset.mem_univ _, Fin.ext rfl⟩)
       (fun b _ ↦ ?_)
-    have hbk : b.1 < k := lt_of_lt_of_le b.2 (min_le_left k _)
+    have hbk : b.val < k := lt_of_lt_of_le b.isLt (min_le_left k _)
     have htube : (D.truncateS k).tube (Fin.castLE hr₁ b) (Fin.castLE hr₂ b) =
         D.S.tube (Fin.castLE hr₁ b) (Fin.castLE hr₂ b) := by ext l; simp [hbk]
     change _ = tubalMul M (tubalMul M (D.U.tube i (Fin.castLE hr₁ b))
       ((D.truncateS k).tube (Fin.castLE hr₁ b) (Fin.castLE hr₂ b))) (D.V.tube j (Fin.castLE hr₂ b))
     rw [htube]; rfl
   · intro r _ hr
-    have hrk : ¬ r.1 < k := by simpa using hr
+    have hrk : ¬ r.val < k := by simpa using hr
     have htube : (D.truncateS k).tube (Fin.castLE (min_le_left n₁ n₂) r)
         (Fin.castLE (min_le_right n₁ n₂) r) = 0 := by ext l; simp [hrk]
     rw [htube, tubalMul_zero, zero_tubalMul]
@@ -589,8 +596,8 @@ private lemma isTSVDM_truncate {D : TubalFullSVD n₁ n₂ n₃}
     · exact (hD.2.2.2.1 l).1 r
     · simp
   · dsimp only; rw [diagTube_truncateS_eq D k r₁, diagTube_truncateS_eq D k r₂]
-    by_cases hr₂ : r₂.1 < k
-    · have hr₁ : r₁.1 < k := lt_of_le_of_lt hr hr₂
+    by_cases hr₂ : r₂.val < k
+    · have hr₁ : r₁.val < k := lt_of_le_of_lt hr hr₂
       simp only [hr₁, hr₂, ↓reduceIte]; exact (hD.2.2.2.1 l).2 hr
     · simp only [hr₂, ↓reduceIte, Matrix.mulVec_zero, Pi.zero_apply]
       split_ifs with hr₁
@@ -601,7 +608,7 @@ private lemma isTSVDM_truncate {D : TubalFullSVD n₁ n₂ n₃}
 theorem TubalFullSVD.IsTSVDM.diagTube_ne_zero_iff_lt_tRank {D : TubalFullSVD n₁ n₂ n₃}
     {A : TubalArray (Fin n₁) (Fin n₂) n₃ ℝ} {M : Matrix n₃ n₃ ℝ} (hM : IsUnit M.det)
     (hD : D.IsTSVDM A M) (r : Fin (min n₁ n₂)) :
-    D.diagTube r ≠ 0 ↔ r.1 < A.tRank M := by
+    D.diagTube r ≠ 0 ↔ r.val < A.tRank M := by
   have hslice := ((TubalFullSVD.isTSVDM_iff_sliceSVD_isFullSVD hM).mp hD).2
   have hinj : D.diagTube r ≠ 0 ↔ ∃ l : n₃, (M *ᵥ D.diagTube r) l ≠ 0 := by
     refine ⟨fun hne ↦ ?_, fun ⟨l, hl⟩ h0 ↦ hl (by simp [h0])⟩
@@ -611,8 +618,8 @@ theorem TubalFullSVD.IsTSVDM.diagTube_ne_zero_iff_lt_tRank {D : TubalFullSVD n�
     rw [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul M hM, Matrix.one_mulVec] at hcan
     exact hne hcan
   rw [hinj, tRank_def]
-  have hlt_sup : r.1 < (Finset.univ.sup fun l : n₃ ↦ ((A.mode3Prod M).frontalSlice l).rank) ↔
-      ∃ l : n₃, r.1 < ((A.mode3Prod M).frontalSlice l).rank := by
+  have hlt_sup : r.val < (Finset.univ.sup fun l : n₃ ↦ ((A.mode3Prod M).frontalSlice l).rank) ↔
+      ∃ l : n₃, r.val < ((A.mode3Prod M).frontalSlice l).rank := by
     by_cases hne_n₃ : (Finset.univ : Finset n₃).Nonempty
     · rw [← Finset.sup'_eq_sup hne_n₃, Finset.lt_sup'_iff]; simp
     · rw [Finset.not_nonempty_iff_eq_empty.mp hne_n₃, Finset.sup_empty]
@@ -630,7 +637,7 @@ theorem TubalFullSVD.IsTSVDM.card_diagTube_ne_zero_eq_tRank {D : TubalFullSVD n�
     (hD : D.IsTSVDM A M) :
     (Finset.univ.filter fun r : Fin (min n₁ n₂) ↦ D.diagTube r ≠ 0).card = A.tRank M := by
   have hfilt : (Finset.univ.filter fun r : Fin (min n₁ n₂) ↦ D.diagTube r ≠ 0) =
-      Finset.univ.filter fun r : Fin (min n₁ n₂) ↦ r.1 < A.tRank M := by
+      Finset.univ.filter fun r : Fin (min n₁ n₂) ↦ r.val < A.tRank M := by
     ext r; simp [hD.diagTube_ne_zero_iff_lt_tRank hM r]
   rw [hfilt, Fin.card_filter_val_lt, min_eq_right (tRank_le_min A M)]
 
@@ -642,7 +649,7 @@ theorem TubalFullSVD.IsTSVDM.tRank_truncate_eq {D : TubalFullSVD n₁ n₂ n₃}
   rw [← (isTSVDM_truncate hD k).card_diagTube_ne_zero_eq_tRank hM]
   have hfilt : (Finset.univ.filter fun r : Fin (min n₁ n₂) ↦
       (TubalFullSVD.mk D.U (D.truncateS k) D.V).diagTube r ≠ 0) =
-      Finset.univ.filter fun r : Fin (min n₁ n₂) ↦ r.1 < min k (A.tRank M) := by
+      Finset.univ.filter fun r : Fin (min n₁ n₂) ↦ r.val < min k (A.tRank M) := by
     ext r
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, diagTube_truncateS_eq D k r, ne_eq,
       ite_eq_right_iff, Classical.not_imp, hD.diagTube_ne_zero_iff_lt_tRank hM r, Nat.lt_min]
@@ -665,7 +672,7 @@ private lemma frontalSlice_mode3Prod_sub_truncate_compactSVD {D : TubalFullSVD n
     {A : TubalArray (Fin n₁) (Fin n₂) n₃ ℝ} {M : Matrix n₃ n₃ ℝ} (hM : IsUnit M.det)
     (hD : D.IsTSVDM A M) (k : ℕ) (l : n₃) :
     (Matrix.CompactSVD.mk ((D.sliceSVD M l).toThin.U)
-      (fun r : Fin (min n₁ n₂) ↦ if k ≤ r.1 then (M *ᵥ D.diagTube r) l else 0)
+      (fun r : Fin (min n₁ n₂) ↦ if k ≤ r.val then (M *ᵥ D.diagTube r) l else 0)
       ((D.sliceSVD M l).toThin.V)).IsCompactSVD
       (((A - D.truncate k M).mode3Prod M).frontalSlice l) := by
   have hthin := (((TubalFullSVD.isTSVDM_iff_sliceSVD_isFullSVD hM).mp hD).2 l).toOrderedThinSVD
@@ -681,7 +688,7 @@ private lemma frontalSlice_mode3Prod_sub_truncate_compactSVD {D : TubalFullSVD n
       TubalFullSVD.sliceSVD_V, TubalFullSVD.sliceSVD_s, ← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun r _ ↦ ?_
     rw [diagTube_truncateS_eq D k r]
-    by_cases hrk : r.1 < k
+    by_cases hrk : r.val < k
     · simp [hrk, not_le.mpr hrk]
     · simp [hrk, le_of_not_gt hrk]
 
@@ -691,7 +698,7 @@ theorem TubalFullSVD.IsTSVDM.norm_sq_sub_truncate {D : TubalFullSVD n₁ n₂ n�
     {A : TubalArray (Fin n₁) (Fin n₂) n₃ ℝ} {M : Matrix n₃ n₃ ℝ} {c : ℝ}
     (hc : c ≠ 0) (hM : Mᵀ * M = c ^ 2 • (1 : Matrix n₃ n₃ ℝ)) (hD : D.IsTSVDM A M) (k : ℕ) :
     ‖A - D.truncate k M‖ ^ 2 =
-      c⁻¹ ^ 2 * ∑ l : n₃, ∑ r : Fin (min n₁ n₂) with k ≤ r.1, ((M *ᵥ D.diagTube r) l) ^ 2 := by
+      c⁻¹ ^ 2 * ∑ l : n₃, ∑ r : Fin (min n₁ n₂) with k ≤ r.val, ((M *ᵥ D.diagTube r) l) ^ 2 := by
   have hMdet := isUnit_det_of_transpose_mul_self_eq_sq_smul_one hc hM
   have hsq := congrArg (· ^ 2)
     (norm_mode3Prod_of_transpose_mul_self_eq_sq_smul_one hM (A - D.truncate k M))
@@ -709,7 +716,7 @@ theorem TubalFullSVD.IsTSVDM.norm_sq_sub_truncate_of_mem_orthogonalGroup
     {D : TubalFullSVD n₁ n₂ n₃} {A : TubalArray (Fin n₁) (Fin n₂) n₃ ℝ}
     {M : Matrix n₃ n₃ ℝ} (hM : M ∈ Matrix.orthogonalGroup n₃ ℝ) (hD : D.IsTSVDM A M) (k : ℕ) :
     ‖A - D.truncate k M‖ ^ 2 =
-      ∑ l : n₃, ∑ r : Fin (min n₁ n₂) with k ≤ r.1, ((M *ᵥ D.diagTube r) l) ^ 2 := by
+      ∑ l : n₃, ∑ r : Fin (min n₁ n₂) with k ≤ r.val, ((M *ᵥ D.diagTube r) l) ^ 2 := by
   simpa using hD.norm_sq_sub_truncate one_ne_zero
     (by simpa using (Matrix.mem_orthogonalGroup_iff' n₃ ℝ).mp hM) k
 
@@ -736,11 +743,11 @@ theorem TubalFullSVD.IsTSVDM.norm_sub_truncate_le_of_transpose_mul_self_eq_sq_sm
   have hTX : TX.IsOrderedThinSVD ((X.mode3Prod M).frontalSlice l) :=
     Matrix.isOrderedThinSVD_canonicalThinSVD _
   have hrankX : ((X.mode3Prod M).frontalSlice l).rank ≤ k := tRank_le_iff.mp hX l
-  have hTX_zero : ∀ r : Fin (min n₁ n₂), k ≤ r.1 → TX.s r = 0 := fun r hrk ↦ by
+  have hTX_zero : ∀ r : Fin (min n₁ n₂), k ≤ r.val → TX.s r = 0 := fun r hrk ↦ by
     have hnot_pos : ¬ 0 < TX.s r := by rw [hTX.singularValues_pos_iff_lt_rank r]; omega
     exact le_antisymm (not_lt.mp hnot_pos) (hTX.1.2.2.1 r)
-  calc ∑ r : Fin (min n₁ n₂) with k ≤ r.1, ((M *ᵥ D.diagTube r) l) ^ 2
-      = ∑ r : Fin (min n₁ n₂) with k ≤ r.1, (TA.s r - TX.s r) ^ 2 :=
+  calc ∑ r : Fin (min n₁ n₂) with k ≤ r.val, ((M *ᵥ D.diagTube r) l) ^ 2
+      = ∑ r : Fin (min n₁ n₂) with k ≤ r.val, (TA.s r - TX.s r) ^ 2 :=
         Finset.sum_congr rfl fun r hr ↦ by
           rw [hTX_zero r (Finset.mem_filter.mp hr).2, sub_zero]; rfl
     _ ≤ ∑ r : Fin (min n₁ n₂), (TA.s r - TX.s r) ^ 2 :=
@@ -795,10 +802,10 @@ theorem TubalFullSVD.IsTSVDM.S_unique {D₁ D₂ : TubalFullSVD n₁ n₂ n₃}
     {A : TubalArray (Fin n₁) (Fin n₂) n₃ ℝ} {M : Matrix n₃ n₃ ℝ} (hM : IsUnit M.det)
     (h₁ : D₁.IsTSVDM A M) (h₂ : D₂.IsTSVDM A M) : D₁.S = D₂.S := by
   ext i j l
-  by_cases hij : i.1 = j.1
-  · let r : Fin (min n₁ n₂) := ⟨i.1, Nat.lt_min.2 ⟨i.2, hij ▸ j.2⟩⟩
-    have hi : i = ⟨r.1, lt_of_lt_of_le r.2 (min_le_left _ _)⟩ := Fin.ext rfl
-    have hj : j = ⟨r.1, lt_of_lt_of_le r.2 (min_le_right _ _)⟩ := Fin.ext hij.symm
+  by_cases hij : i.val = j.val
+  · let r : Fin (min n₁ n₂) := ⟨i.val, Nat.lt_min.2 ⟨i.isLt, hij ▸ j.isLt⟩⟩
+    have hi : i = ⟨r.val, lt_of_lt_of_le r.isLt (min_le_left _ _)⟩ := Fin.ext rfl
+    have hj : j = ⟨r.val, lt_of_lt_of_le r.isLt (min_le_right _ _)⟩ := Fin.ext hij.symm
     rw [hi, hj, ← TubalFullSVD.diagTube_apply, ← TubalFullSVD.diagTube_apply,
       h₁.diagTube_unique hM h₂]
   · rw [h₁.2.2.1.apply_eq_zero hij, h₂.2.2.1.apply_eq_zero hij]
@@ -840,7 +847,7 @@ theorem TubalFullSVD.IsTSVDM.truncate_unique_of_gap {D₁ D₂ : TubalFullSVD n�
     {A : TubalArray (Fin n₁) (Fin n₂) n₃ ℝ} {M : Matrix n₃ n₃ ℝ} (hM : IsUnit M.det)
     (h₁ : D₁.IsTSVDM A M) (h₂ : D₂.IsTSVDM A M) {k : ℕ}
     (hgap : ∀ (l : n₃) (r₁ r₂ : Fin (min n₁ n₂)),
-      r₁.1 < k → k ≤ r₂.1 → (M *ᵥ D₁.diagTube r₂) l < (M *ᵥ D₁.diagTube r₁) l) :
+      r₁.val < k → k ≤ r₂.val → (M *ᵥ D₁.diagTube r₂) l < (M *ᵥ D₁.diagTube r₁) l) :
     D₁.truncate k M = D₂.truncate k M := by
   rw [← mode3Prod_inj hM]; refine ext_frontalSlice fun l ↦ ?_
   let B := (A.mode3Prod M).frontalSlice l
@@ -853,7 +860,7 @@ theorem TubalFullSVD.IsTSVDM.truncate_unique_of_gap {D₁ D₂ : TubalFullSVD n�
   have hs : T₁.s = T₂.s := hT₁.singularValues_unique hT₂
   have htrunc_eq : ∀ {D : TubalFullSVD n₁ n₂ n₃}, D.IsTSVDM A M →
       ((D.truncate k M).mode3Prod M).frontalSlice l =
-        ∑ r : Fin (min n₁ n₂) with r.1 < k,
+        ∑ r : Fin (min n₁ n₂) with r.val < k,
           (D.sliceSVD M l).toThin.s r •
             Matrix.vecMulVec (fun i ↦ (D.sliceSVD M l).toThin.U i r)
               (fun j ↦ (D.sliceSVD M l).toThin.V j r) := fun {D} hD ↦ by
@@ -866,15 +873,15 @@ theorem TubalFullSVD.IsTSVDM.truncate_unique_of_gap {D₁ D₂ : TubalFullSVD n�
       simp [Matrix.FullSVD.toThin_U, Matrix.FullSVD.toThin_V]
   rw [htrunc_eq h₁, htrunc_eq h₂]
   let Q₁ : Matrix (Fin n₁) (Fin n₁) ℝ :=
-    ∑ r : Fin (min n₁ n₂) with r.1 < k, Matrix.vecMulVec (fun i ↦ T₁.U i r) (fun i ↦ T₁.U i r)
+    ∑ r : Fin (min n₁ n₂) with r.val < k, Matrix.vecMulVec (fun i ↦ T₁.U i r) (fun i ↦ T₁.U i r)
   let P₂ : Matrix (Fin n₂) (Fin n₂) ℝ :=
-    ∑ r : Fin (min n₁ n₂) with r.1 < k, Matrix.vecMulVec (fun j ↦ T₂.V j r) (fun j ↦ T₂.V j r)
-  let S₁ := ∑ r : Fin (min n₁ n₂) with r.1 < k,
+    ∑ r : Fin (min n₁ n₂) with r.val < k, Matrix.vecMulVec (fun j ↦ T₂.V j r) (fun j ↦ T₂.V j r)
+  let S₁ := ∑ r : Fin (min n₁ n₂) with r.val < k,
     T₁.s r • Matrix.vecMulVec (fun i ↦ T₁.U i r) (fun j ↦ T₁.V j r)
-  let S₂ := ∑ r : Fin (min n₁ n₂) with r.1 < k,
+  let S₂ := ∑ r : Fin (min n₁ n₂) with r.val < k,
     T₂.s r • Matrix.vecMulVec (fun i ↦ T₂.U i r) (fun j ↦ T₂.V j r)
   change S₁ = S₂
-  have hv_orth : ∀ (r₁ r₂ : Fin (min n₁ n₂)), r₁.1 < k → k ≤ r₂.1 →
+  have hv_orth : ∀ (r₁ r₂ : Fin (min n₁ n₂)), r₁.val < k → k ≤ r₂.val →
       dotProduct (fun j ↦ T₁.V j r₂) (fun j ↦ T₂.V j r₁) = 0 := fun r₁ r₂ hr₁ hr₂ ↦ by
     have hsymm : (Bᵀ * B)ᵀ = Bᵀ * B := by rw [Matrix.transpose_mul, Matrix.transpose_transpose]
     have hdot := dotProduct_symm_mulVec hsymm (fun j ↦ T₁.V j r₂) (fun j ↦ T₂.V j r₁)
@@ -885,7 +892,7 @@ theorem TubalFullSVD.IsTSVDM.truncate_unique_of_gap {D₁ D₂ : TubalFullSVD n�
     exact (mul_eq_zero.mp (by linarith : (T₁.s r₁ ^ 2 - T₁.s r₂ ^ 2) *
       dotProduct (fun j ↦ T₁.V j r₂) (fun j ↦ T₂.V j r₁) = 0)).resolve_left
       (sub_ne_zero.mpr hsq_lt.ne')
-  have hu_orth : ∀ (r₁ r₂ : Fin (min n₁ n₂)), r₁.1 < k → k ≤ r₂.1 →
+  have hu_orth : ∀ (r₁ r₂ : Fin (min n₁ n₂)), r₁.val < k → k ≤ r₂.val →
       dotProduct (fun i ↦ T₁.U i r₁) (fun i ↦ T₂.U i r₂) = 0 := fun r₁ r₂ hr₁ hr₂ ↦ by
     have hsymm : (B * Bᵀ)ᵀ = B * Bᵀ := by rw [Matrix.transpose_mul, Matrix.transpose_transpose]
     have hdot := dotProduct_symm_mulVec hsymm (fun i ↦ T₁.U i r₁) (fun i ↦ T₂.U i r₂)
@@ -916,9 +923,9 @@ theorem TubalFullSVD.IsTSVDM.truncate_unique_of_gap {D₁ D₂ : TubalFullSVD n�
       (fun h ↦ absurd (Finset.mem_univ _) h)]; simp
   have hBP₂_eq_S₁P₂ : B * P₂ = S₁ * P₂ := by
     nth_rw 1 [hT₁.1.eq_sum_smul_vecMulVec]
-    rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun r : Fin (min n₁ n₂) ↦ r.1 < k),
+    rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun r : Fin (min n₁ n₂) ↦ r.val < k),
       Matrix.add_mul]
-    have htail : (∑ r : Fin (min n₁ n₂) with ¬ r.1 < k,
+    have htail : (∑ r : Fin (min n₁ n₂) with ¬ r.val < k,
         T₁.s r • Matrix.vecMulVec (fun i ↦ T₁.U i r) (fun j ↦ T₁.V j r)) * P₂ = 0 := by
       dsimp only [P₂]
       rw [Matrix.sum_mul]
@@ -930,9 +937,9 @@ theorem TubalFullSVD.IsTSVDM.truncate_unique_of_gap {D₁ D₂ : TubalFullSVD n�
     rw [htail, add_zero]
   have hQ₁B_eq_Q₁S₂ : Q₁ * B = Q₁ * S₂ := by
     nth_rw 1 [hT₂.1.eq_sum_smul_vecMulVec]
-    rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun r : Fin (min n₁ n₂) ↦ r.1 < k),
+    rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun r : Fin (min n₁ n₂) ↦ r.val < k),
       Matrix.mul_add]
-    have htail : Q₁ * (∑ r : Fin (min n₁ n₂) with ¬ r.1 < k,
+    have htail : Q₁ * (∑ r : Fin (min n₁ n₂) with ¬ r.val < k,
         T₂.s r • Matrix.vecMulVec (fun i ↦ T₂.U i r) (fun j ↦ T₂.V j r)) = 0 := by
       dsimp only [Q₁]
       rw [Matrix.mul_sum]

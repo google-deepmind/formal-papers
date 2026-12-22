@@ -7,13 +7,14 @@ public import Mathlib.Algebra.MonoidAlgebra.Basic
 # Schur Rings: Operations on Group Algebras and Core Definitions
 
 This module develops the foundational operations on monoid and group algebras `MonoidAlgebra F G`
-and defines Schur rings (`SchurRing F G`) over an arbitrary group `G` and field `F`.
+and defines Schur rings (`SchurRing F G`) over an arbitrary group `G` and commutative ring `F`.
 
 A Schur ring over `G` is a subalgebra of `F[G]` spanned by the simple quantities
 `\underline{D} = \sum_{g \in D} g` of a partition `basicSets` of `G` into finite nonempty subsets
 containing `{1}` and closed under pointwise inversion (`dual`). Every operation on `MonoidAlgebra`
 is formulated under minimal typeclass assumptions, and all Schur ring constructions apply to
-arbitrary (possibly infinite) groups `G` and arbitrary fields `F`.
+arbitrary (possibly infinite) groups `G` and commutative rings `F` (assuming `Nontrivial F` where
+injectivity or set-like membership is used).
 
 ## Main declarations
 
@@ -48,9 +49,14 @@ arbitrary (possibly infinite) groups `G` and arbitrary fields `F`.
 * `SchurRing.IsASubgroup`, `SchurRing.isASubgroup_iff_forall_mem_basicSets`, `SchurRing.restrict`,
   `SchurRing.mem_restrict_basicSets`, `SchurRing.restrict_basicSet`,
   `SchurRing.mem_restrict_iff`: `A`-subgroups and restriction to an `A`-subgroup.
+
+## References
+
+* Gang Chen, Jiawei He, Zhiman Wu, *Schur rings over free Abelian group of rank two*,
+  arXiv:2402.00383 (2024) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped Pointwise
 
@@ -67,6 +73,7 @@ variable {F G : Type*} [Semiring F]
 variable (F) in
 /-- The simple quantity `\underline{D} = \sum_{g \in D} g` in `MonoidAlgebra F G` associated to a
 finite subset `D : Finset G`. -/
+@[expose]
 noncomputable def simpleQuantity (D : Finset G) : MonoidAlgebra F G :=
   ∑ g ∈ D, MonoidAlgebra.single g (1 : F)
 
@@ -117,12 +124,14 @@ theorem simpleQuantity_mul_coeff [Mul G] [DecidableEq G] (D₁ D₂ : Finset G) 
       (((D₁ ×ˢ D₂).filter fun p ↦ p.1 * p.2 = g).card : F) := by
   rw [simpleQuantity_def, simpleQuantity_def, Finset.sum_mul]
   simp_rw [Finset.mul_sum, MonoidAlgebra.single_mul_single, one_mul]
-  rw [MonoidAlgebra.coeff_sum, Finset.sum_apply']
-  simp_rw [MonoidAlgebra.coeff_sum, Finset.sum_apply', MonoidAlgebra.coeff_single,
+  rw [MonoidAlgebra.coeff_sum, sum_apply]
+  simp_rw [MonoidAlgebra.coeff_sum, sum_apply, MonoidAlgebra.coeff_single,
     Finsupp.single_apply]
   rw [← Finset.sum_product', Finset.card_filter, Nat.cast_sum]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
-  split_ifs <;> simp
+  by_cases h : p.1 * p.2 = g
+  · simp [h]
+  · simp [h, Ne.symm h]
 
 /-- Over a nontrivial semiring `F`, the map `D ↦ simpleQuantity F D` is injective. -/
 theorem simpleQuantity_injective [Nontrivial F] :
@@ -148,6 +157,7 @@ section Dual
 variable {G : Type*} [InvolutiveInv G]
 
 /-- The dual (pointwise inverse) of `D : Finset G`, defined as the image of `D` under `g ↦ g⁻¹`. -/
+@[expose]
 def dual (D : Finset G) : Finset G := D.map (Equiv.inv G).toEmbedding
 
 /-- Definitional unfolding of `SchurRing.dual`. -/
@@ -177,6 +187,7 @@ section InvMap
 variable {F G : Type*} [Semiring F] [InvolutiveInv G]
 
 /-- The canonical involution `\alpha^*` on `MonoidAlgebra F G` induced by `g ↦ g⁻¹`. -/
+@[expose]
 noncomputable def invMap (α : MonoidAlgebra F G) : MonoidAlgebra F G :=
   MonoidAlgebra.mapDomain (·⁻¹) α
 
@@ -233,6 +244,7 @@ section Hadamard
 variable {F G : Type*} [Semiring F]
 
 /-- The Hadamard (entrywise) product `\alpha \circ \beta` of elements of `MonoidAlgebra F G`. -/
+@[expose]
 noncomputable def hadamard (α β : MonoidAlgebra F G) : MonoidAlgebra F G :=
   MonoidAlgebra.ofCoeff (α.coeff.zipWith (· * ·) (mul_zero _) β.coeff)
 
@@ -297,6 +309,7 @@ section ApplyFun
 variable {F G : Type*} [Semiring F]
 
 /-- Entrywise application of a function `f : F → F` with `f 0 = 0` to `MonoidAlgebra F G`. -/
+@[expose]
 noncomputable def applyFun (f : F → F) (hf : f 0 = 0) (α : MonoidAlgebra F G) :
     MonoidAlgebra F G :=
   MonoidAlgebra.ofCoeff (α.coeff.mapRange f hf)
@@ -326,6 +339,7 @@ variable {F G : Type*} [Semiring F] [Group G]
 
 /-- The `n`-th Frobenius (power) map `\alpha^{(n)}` on `MonoidAlgebra F G`, induced by
 `g ↦ g ^ n` for `n : ℤ`. -/
+@[expose]
 noncomputable def frobeniusMap (n : ℤ) (α : MonoidAlgebra F G) : MonoidAlgebra F G :=
   MonoidAlgebra.mapDomain (· ^ n) α
 
@@ -396,11 +410,11 @@ end SchurRing
 
 /-! ### Schur rings -/
 
-/-- A **Schur ring** over a group `G` and a field `F` is determined by a partition `basicSets` of
-`G` into finite nonempty subsets containing `{1}`, closed under pointwise inversion, such that the
-`F`-span of the simple quantities of the basic sets is closed under multiplication in
+/-- A **Schur ring** over a group `G` and a commutative ring `F` is determined by a partition
+`basicSets` of `G` into finite nonempty subsets containing `{1}`, closed under pointwise inversion,
+such that the `F`-span of the simple quantities of the basic sets is closed under multiplication in
 `MonoidAlgebra F G`. -/
-structure SchurRing (F G : Type*) [Field F] [Group G] where
+structure SchurRing (F G : Type*) [CommRing F] [Group G] where
   /-- The family of basic sets partitioning `G`. -/
   basicSets : Set (Finset G)
   /-- Every basic set is nonempty. -/
@@ -423,7 +437,7 @@ namespace SchurRing
 
 section Basic
 
-variable {F G : Type*} [Field F] [Group G]
+variable {F G : Type*} [CommRing F] [Group G]
 
 @[ext]
 theorem ext {A B : SchurRing F G} (h : A.basicSets = B.basicSets) : A = B := by
@@ -477,7 +491,9 @@ theorem basicSet_disjoint_of_ne (A : SchurRing F G) {g h : G}
 
 /-! ### Submodule, subalgebra, and membership characterization -/
 
-private lemma mem_span_simpleQuantity_iff_const {K X : Type*} [Field K]
+/-- An element of `MonoidAlgebra K X` lies in the `K`-span of simple quantities of a partition
+`P` of `X` into finite nonempty sets iff its coefficients are constant on every block of `P`. -/
+theorem mem_span_simpleQuantity_iff_const {K X : Type*} [Semiring K]
     (P : Set (Finset X)) (hnonempty : ∀ D ∈ P, D.Nonempty)
     (hdisj : P.PairwiseDisjoint (fun D ↦ (D : Set X)))
     (hcover : ∀ x : X, ∃ D ∈ P, x ∈ D) (α : MonoidAlgebra K X) :
@@ -506,8 +522,8 @@ private lemma mem_span_simpleQuantity_iff_const {K X : Type*} [Field K]
     let c (D : Finset X) : K := if h : D.Nonempty then α.coeff h.choose else 0
     have hα_eq : α = ∑ D ∈ S, c D • simpleQuantity K D := by
       ext x
-      rw [MonoidAlgebra.coeff_sum, Finset.sum_apply']
-      simp only [MonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul, coeff_simpleQuantity,
+      rw [MonoidAlgebra.coeff_sum, sum_apply]
+      simp only [MonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul, coeff_simpleQuantity,
         mul_ite, mul_one, mul_zero]
       by_cases hx : partOf x ∈ S
       · rw [Finset.sum_eq_single (partOf x)]
@@ -532,6 +548,7 @@ private lemma mem_span_simpleQuantity_iff_const {K X : Type*} [Field K]
     exact Submodule.subset_span ⟨partOf y, hpart_mem y, rfl⟩
 
 /-- The `F`-submodule of `MonoidAlgebra F G` spanned by the simple quantities of basic sets. -/
+@[expose]
 noncomputable def toSubmodule (A : SchurRing F G) : Submodule F (MonoidAlgebra F G) :=
   Submodule.span F (simpleQuantity F '' A.basicSets)
 
@@ -540,6 +557,7 @@ theorem toSubmodule_def (A : SchurRing F G) :
     A.toSubmodule = Submodule.span F (simpleQuantity F '' A.basicSets) := rfl
 
 /-- The underlying `F`-subalgebra of `MonoidAlgebra F G` associated to a Schur ring `A`. -/
+@[expose]
 noncomputable def toSubalgebra (A : SchurRing F G) : Subalgebra F (MonoidAlgebra F G) where
   carrier := A.toSubmodule
   mul_mem' {α β} hα hβ := by
@@ -567,7 +585,7 @@ theorem toSubalgebra_toSubmodule (A : SchurRing F G) :
     A.toSubalgebra.toSubmodule = A.toSubmodule := rfl
 
 /-- Two Schur rings with the same underlying subalgebra are equal. -/
-theorem toSubalgebra_injective :
+theorem toSubalgebra_injective [Nontrivial F] :
     Function.Injective (SchurRing.toSubalgebra (F := F) (G := G)) := by
   have hsub_of_mem : ∀ {Z : SchurRing F G} {E E' : Finset G} {g₀ : G},
       E ∈ Z.basicSets → g₀ ∈ E → g₀ ∈ E' → simpleQuantity F E' ∈ Z.toSubmodule → E ⊆ E' := by
@@ -594,79 +612,83 @@ theorem toSubalgebra_injective :
 
 /-- A Schur ring `A : SchurRing F G` is viewed as a set of elements of `MonoidAlgebra F G` via
 its underlying subalgebra `A.toSubalgebra`. -/
-noncomputable instance instSetLike : SetLike (SchurRing F G) (MonoidAlgebra F G) where
+noncomputable instance instSetLike [Nontrivial F] :
+    SetLike (SchurRing F G) (MonoidAlgebra F G) where
   coe A := (A.toSubalgebra : Set (MonoidAlgebra F G))
   coe_injective _ _ h := toSubalgebra_injective (SetLike.coe_injective h)
 
-@[simp] theorem mem_toSubalgebra (A : SchurRing F G) {α : MonoidAlgebra F G} :
+@[simp] theorem mem_toSubalgebra [Nontrivial F] (A : SchurRing F G) {α : MonoidAlgebra F G} :
     α ∈ A.toSubalgebra ↔ α ∈ A := Iff.rfl
 
-@[simp] theorem mem_toSubmodule (A : SchurRing F G) {α : MonoidAlgebra F G} :
+@[simp] theorem mem_toSubmodule [Nontrivial F] (A : SchurRing F G) {α : MonoidAlgebra F G} :
     α ∈ A.toSubmodule ↔ α ∈ A := Iff.rfl
 
 /-- An element of `MonoidAlgebra F G` belongs to a Schur ring `A` if and only if its coefficients
 are constant on every basic set of `A`. -/
-theorem mem_iff_const_on_basicSets (A : SchurRing F G) {α : MonoidAlgebra F G} :
+theorem mem_iff_const_on_basicSets [Nontrivial F] (A : SchurRing F G) {α : MonoidAlgebra F G} :
     α ∈ A ↔ ∀ D ∈ A.basicSets, ∀ x ∈ D, ∀ y ∈ D, α.coeff x = α.coeff y :=
   mem_span_simpleQuantity_iff_const A.basicSets A.nonempty_of_mem A.pairwiseDisjoint
     A.exists_mem_basicSets α
 
 /-- An element of `MonoidAlgebra F G` belongs to `A` if and only if `α.coeff h = α.coeff g`
 whenever `h ∈ A.basicSet g`. -/
-theorem mem_iff_coeff_eq_basicSet (A : SchurRing F G) {α : MonoidAlgebra F G} :
+theorem mem_iff_coeff_eq_basicSet [Nontrivial F] (A : SchurRing F G) {α : MonoidAlgebra F G} :
     α ∈ A ↔ ∀ g h : G, h ∈ A.basicSet g → α.coeff h = α.coeff g := by
   rw [A.mem_iff_const_on_basicSets]
   exact ⟨fun hα g h hh ↦ hα (A.basicSet g) (A.basicSet_mem g) h hh g (A.mem_basicSet_self g),
     fun hα D hD x hx y hy ↦ hα y x ((A.basicSet_eq_of_mem hD hy).symm ▸ hx)⟩
 
 /-- The simple quantity of every basic set belongs to `A`. -/
-theorem simpleQuantity_mem_of_mem_basicSets (A : SchurRing F G) {D : Finset G}
+theorem simpleQuantity_mem_of_mem_basicSets [Nontrivial F] (A : SchurRing F G) {D : Finset G}
     (hD : D ∈ A.basicSets) : simpleQuantity F D ∈ A :=
   Submodule.subset_span ⟨D, hD, rfl⟩
 
 /-- `0` belongs to every Schur ring `A`. -/
-theorem zero_mem (A : SchurRing F G) : (0 : MonoidAlgebra F G) ∈ A := A.toSubalgebra.zero_mem
+theorem zero_mem [Nontrivial F] (A : SchurRing F G) : (0 : MonoidAlgebra F G) ∈ A :=
+  A.toSubalgebra.zero_mem
 
 /-- `1` belongs to every Schur ring `A`. -/
-theorem one_mem (A : SchurRing F G) : (1 : MonoidAlgebra F G) ∈ A := A.toSubalgebra.one_mem
+theorem one_mem [Nontrivial F] (A : SchurRing F G) : (1 : MonoidAlgebra F G) ∈ A :=
+  A.toSubalgebra.one_mem
 
 /-- Every Schur ring is closed under addition. -/
-theorem add_mem (A : SchurRing F G) {α β : MonoidAlgebra F G} (hα : α ∈ A) (hβ : β ∈ A) :
-    α + β ∈ A := A.toSubalgebra.add_mem hα hβ
+theorem add_mem [Nontrivial F] (A : SchurRing F G) {α β : MonoidAlgebra F G}
+    (hα : α ∈ A) (hβ : β ∈ A) : α + β ∈ A := A.toSubalgebra.add_mem hα hβ
 
 /-- Every Schur ring is closed under negation. -/
-theorem neg_mem (A : SchurRing F G) {α : MonoidAlgebra F G} (hα : α ∈ A) : -α ∈ A :=
-  A.toSubalgebra.neg_mem hα
+theorem neg_mem [Nontrivial F] (A : SchurRing F G) {α : MonoidAlgebra F G} (hα : α ∈ A) :
+    -α ∈ A := A.toSubalgebra.neg_mem hα
 
 /-- Every Schur ring is closed under subtraction. -/
-theorem sub_mem (A : SchurRing F G) {α β : MonoidAlgebra F G} (hα : α ∈ A) (hβ : β ∈ A) :
-    α - β ∈ A := A.toSubalgebra.sub_mem hα hβ
+theorem sub_mem [Nontrivial F] (A : SchurRing F G) {α β : MonoidAlgebra F G}
+    (hα : α ∈ A) (hβ : β ∈ A) : α - β ∈ A := A.toSubalgebra.sub_mem hα hβ
 
 /-- Every Schur ring is closed under scalar multiplication by `F`. -/
-theorem smul_mem (A : SchurRing F G) (c : F) {α : MonoidAlgebra F G} (hα : α ∈ A) :
-    c • α ∈ A := A.toSubalgebra.smul_mem hα c
+theorem smul_mem [Nontrivial F] (A : SchurRing F G) (c : F) {α : MonoidAlgebra F G}
+    (hα : α ∈ A) : c • α ∈ A := A.toSubalgebra.smul_mem hα c
 
 /-- Every Schur ring is closed under multiplication. -/
-theorem mul_mem (A : SchurRing F G) {α β : MonoidAlgebra F G} (hα : α ∈ A) (hβ : β ∈ A) :
-    α * β ∈ A := A.toSubalgebra.mul_mem hα hβ
+theorem mul_mem [Nontrivial F] (A : SchurRing F G) {α β : MonoidAlgebra F G}
+    (hα : α ∈ A) (hβ : β ∈ A) : α * β ∈ A := A.toSubalgebra.mul_mem hα hβ
 
 /-- Every Schur ring is closed under the canonical involution `invMap`. -/
-theorem invMap_mem (A : SchurRing F G) {α : MonoidAlgebra F G} (hα : α ∈ A) : invMap α ∈ A := by
+theorem invMap_mem [Nontrivial F] (A : SchurRing F G) {α : MonoidAlgebra F G} (hα : α ∈ A) :
+    invMap α ∈ A := by
   rw [A.mem_iff_const_on_basicSets] at hα ⊢
   intro D hD x hx y hy
   simp only [coeff_invMap]
   exact hα (dual D) (A.dual_mem_basicSets D hD) x⁻¹ (by simpa using hx) y⁻¹ (by simpa using hy)
 
 /-- Every Schur ring is closed under the Hadamard product. -/
-theorem hadamard_mem (A : SchurRing F G) {α β : MonoidAlgebra F G} (hα : α ∈ A) (hβ : β ∈ A) :
-    hadamard α β ∈ A := by
+theorem hadamard_mem [Nontrivial F] (A : SchurRing F G) {α β : MonoidAlgebra F G}
+    (hα : α ∈ A) (hβ : β ∈ A) : hadamard α β ∈ A := by
   rw [A.mem_iff_const_on_basicSets] at hα hβ ⊢
   intro D hD x hx y hy
   simp only [coeff_hadamard, hα D hD x hx y hy, hβ D hD x hx y hy]
 
 /-- Every Schur ring is closed under entrywise application of any `f : F → F` with `f 0 = 0`. -/
-theorem applyFun_mem (A : SchurRing F G) (f : F → F) (hf : f 0 = 0) {α : MonoidAlgebra F G}
-    (hα : α ∈ A) : applyFun f hf α ∈ A := by
+theorem applyFun_mem [Nontrivial F] (A : SchurRing F G) (f : F → F) (hf : f 0 = 0)
+    {α : MonoidAlgebra F G} (hα : α ∈ A) : applyFun f hf α ∈ A := by
   rw [A.mem_iff_const_on_basicSets] at hα ⊢
   intro D hD x hx y hy
   simp only [coeff_applyFun, hα D hD x hx y hy]
@@ -676,6 +698,7 @@ theorem applyFun_mem (A : SchurRing F G) (f : F → F) (hf : f 0 = 0) {α : Mono
 /-- The structure constant `\lambda_{D_1, D_2}^D \in F` of a Schur ring `A`, defined as the
 common coefficient on `D` of `simpleQuantity F D₁ * simpleQuantity F D₂` when `D ∈ A.basicSets`,
 and `0` otherwise. -/
+@[expose]
 noncomputable def structConst (A : SchurRing F G) (D₁ D₂ D : Finset G) : F :=
   @dite _ (D ∈ A.basicSets) (Classical.propDecidable _)
     (fun h ↦ (simpleQuantity F D₁ * simpleQuantity F D₂).coeff (A.nonempty_of_mem D h).choose)
@@ -695,7 +718,7 @@ theorem structConst_of_notMem (A : SchurRing F G) (D₁ D₂ : Finset G) {D : Fi
 
 /-- For basic sets `D₁, D₂, D ∈ A.basicSets` and any `g ∈ D`, `A.structConst D₁ D₂ D` equals the
 coefficient of `g` in `simpleQuantity F D₁ * simpleQuantity F D₂`. -/
-theorem structConst_eq_coeff (A : SchurRing F G) {D₁ D₂ D : Finset G}
+theorem structConst_eq_coeff [Nontrivial F] (A : SchurRing F G) {D₁ D₂ D : Finset G}
     (hD₁ : D₁ ∈ A.basicSets) (hD₂ : D₂ ∈ A.basicSets) (hD : D ∈ A.basicSets)
     {g : G} (hg : g ∈ D) :
     A.structConst D₁ D₂ D = (simpleQuantity F D₁ * simpleQuantity F D₂).coeff g := by
@@ -710,7 +733,7 @@ theorem structConst_eq_coeff (A : SchurRing F G) {D₁ D₂ D : Finset G}
 
 /-- Combinatorial formula for structure constants: for `D₁, D₂, D ∈ A.basicSets` and `g ∈ D`,
 `A.structConst D₁ D₂ D` counts the pairs `(a, b) ∈ D₁ × D₂` with `a * b = g`, cast to `F`. -/
-theorem structConst_eq_card (A : SchurRing F G) [DecidableEq G] {D₁ D₂ D : Finset G}
+theorem structConst_eq_card [Nontrivial F] (A : SchurRing F G) [DecidableEq G] {D₁ D₂ D : Finset G}
     (hD₁ : D₁ ∈ A.basicSets) (hD₂ : D₂ ∈ A.basicSets) (hD : D ∈ A.basicSets)
     {g : G} (hg : g ∈ D) :
     A.structConst D₁ D₂ D = (((D₁ ×ˢ D₂).filter fun p ↦ p.1 * p.2 = g).card : F) := by
@@ -718,7 +741,7 @@ theorem structConst_eq_card (A : SchurRing F G) [DecidableEq G] {D₁ D₂ D : F
 
 /-- Expansion of the product of two basic simple quantities in terms of structure constants over
 any finite set `S` of basic sets covering the support of the product. -/
-theorem simpleQuantity_mul_eq_sum (A : SchurRing F G) {D₁ D₂ : Finset G}
+theorem simpleQuantity_mul_eq_sum [Nontrivial F] (A : SchurRing F G) {D₁ D₂ : Finset G}
     (hD₁ : D₁ ∈ A.basicSets) (hD₂ : D₂ ∈ A.basicSets)
     {S : Finset (Finset G)} (hS : ∀ D ∈ S, D ∈ A.basicSets)
     (hsupp : ∀ g ∈ (simpleQuantity F D₁ * simpleQuantity F D₂).coeff.support,
@@ -727,8 +750,8 @@ theorem simpleQuantity_mul_eq_sum (A : SchurRing F G) {D₁ D₂ : Finset G}
       ∑ D ∈ S, A.structConst D₁ D₂ D • simpleQuantity F D := by
   classical
   ext g
-  rw [MonoidAlgebra.coeff_sum, Finset.sum_apply']
-  simp only [MonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul, coeff_simpleQuantity,
+  rw [MonoidAlgebra.coeff_sum, sum_apply]
+  simp only [MonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul, coeff_simpleQuantity,
     mul_ite, mul_one, mul_zero]
   by_cases hg : A.basicSet g ∈ S
   · rw [Finset.sum_eq_single (A.basicSet g)]
@@ -746,7 +769,7 @@ theorem simpleQuantity_mul_eq_sum (A : SchurRing F G) {D₁ D₂ : Finset G}
 
 /-- Canonical finite-sum expansion of the product of two basic simple quantities over the basic
 sets meeting its support. -/
-theorem simpleQuantity_mul_eq_sum_support (A : SchurRing F G) [DecidableEq G]
+theorem simpleQuantity_mul_eq_sum_support [Nontrivial F] (A : SchurRing F G) [DecidableEq G]
     {D₁ D₂ : Finset G} (hD₁ : D₁ ∈ A.basicSets) (hD₂ : D₂ ∈ A.basicSets) :
     simpleQuantity F D₁ * simpleQuantity F D₂ =
       ∑ D ∈ (simpleQuantity F D₁ * simpleQuantity F D₂).coeff.support.image A.basicSet,
@@ -757,7 +780,8 @@ theorem simpleQuantity_mul_eq_sum_support (A : SchurRing F G) [DecidableEq G]
 
 /-- Expansion of the product of two basic simple quantities over all basic sets when
 `A.basicSets` is finite. -/
-theorem simpleQuantity_mul_eq_sum_basicSets (A : SchurRing F G) (hfin : A.basicSets.Finite)
+theorem simpleQuantity_mul_eq_sum_basicSets [Nontrivial F] (A : SchurRing F G)
+    (hfin : A.basicSets.Finite)
     {D₁ D₂ : Finset G} (hD₁ : D₁ ∈ A.basicSets) (hD₂ : D₂ ∈ A.basicSets) :
     simpleQuantity F D₁ * simpleQuantity F D₂ =
       ∑ D ∈ hfin.toFinset, A.structConst D₁ D₂ D • simpleQuantity F D :=
@@ -768,6 +792,7 @@ theorem simpleQuantity_mul_eq_sum_basicSets (A : SchurRing F G) (hfin : A.basicS
 
 /-- A subset `S : Set G` is an **`A`-set** if it is a union of basic sets of `A`, equivalently
 `A.basicSet g ⊆ S` for every `g ∈ S`. -/
+@[expose]
 def IsASet (A : SchurRing F G) (S : Set G) : Prop :=
   ∀ g ∈ S, (A.basicSet g : Set G) ⊆ S
 
@@ -833,7 +858,7 @@ theorem isASet_dual (A : SchurRing F G) {S : Set G} (hS : A.IsASet S) :
   exact hS g⁻¹ hg (by rw [A.basicSet_inv]; simpa using hx)
 
 /-- A finite subset `D : Finset G` is an `A`-set iff its simple quantity belongs to `A`. -/
-theorem isASet_finset_iff_simpleQuantity_mem (A : SchurRing F G) (D : Finset G) :
+theorem isASet_finset_iff_simpleQuantity_mem [Nontrivial F] (A : SchurRing F G) (D : Finset G) :
     A.IsASet (D : Set G) ↔ simpleQuantity F D ∈ A := by
   classical
   rw [A.mem_iff_coeff_eq_basicSet]
@@ -868,6 +893,7 @@ theorem singleton_mem_basicSets_of_isASet (A : SchurRing F G) {g : G}
 /-! ### `A`-subgroups and restriction -/
 
 /-- A subgroup `H : Subgroup G` is an **`A`-subgroup** if its underlying set is an `A`-set. -/
+@[expose]
 def IsASubgroup (A : SchurRing F G) (H : Subgroup G) : Prop := A.IsASet (H : Set G)
 
 /-- Definitional unfolding of `SchurRing.IsASubgroup`. -/
@@ -913,18 +939,19 @@ private lemma restrict_basicSets_exists (A : SchurRing F G) {H : Subgroup G}
     (hH : A.IsASubgroup H) (h : H) :
     ∃ D ∈ ({ D : Finset H | D.map ⟨Subtype.val, Subtype.val_injective⟩ ∈ A.basicSets }),
       h ∈ D := by
-  refine ⟨(A.basicSet h.1).preimage (Subtype.val : H → G) Subtype.val_injective.injOn, ?_,
-    Finset.mem_preimage.mpr (A.mem_basicSet_self h.1)⟩
-  have hmap : ((A.basicSet h.1).preimage (Subtype.val : H → G) Subtype.val_injective.injOn).map
-      ⟨Subtype.val, Subtype.val_injective⟩ = A.basicSet h.1 := by
+  refine ⟨(A.basicSet h.val).preimage (Subtype.val : H → G) Subtype.val_injective.injOn, ?_,
+    Finset.mem_preimage.mpr (A.mem_basicSet_self h.val)⟩
+  have hmap : ((A.basicSet h.val).preimage (Subtype.val : H → G) Subtype.val_injective.injOn).map
+      ⟨Subtype.val, Subtype.val_injective⟩ = A.basicSet h.val := by
     ext g
     simp only [Finset.mem_map, Finset.mem_preimage, Function.Embedding.coeFn_mk]
-    exact ⟨fun ⟨x, hx, hxg⟩ ↦ hxg ▸ hx, fun hg ↦ ⟨⟨g, hH h.1 h.2 hg⟩, hg, rfl⟩⟩
-  simpa only [Set.mem_ofPred_eq, hmap] using A.basicSet_mem h.1
+    exact ⟨fun ⟨x, hx, hxg⟩ ↦ hxg ▸ hx, fun hg ↦ ⟨⟨g, hH h.val h.property hg⟩, hg, rfl⟩⟩
+  simpa only [Set.mem_ofPred_eq, hmap] using A.basicSet_mem h.val
 
 /-- The restriction of a Schur ring `A` to an `A`-subgroup `H`, whose basic sets are the finite
 subsets of `H` whose image in `G` is a basic set of `A`. -/
-def restrict (A : SchurRing F G) {H : Subgroup G} (hH : A.IsASubgroup H) : SchurRing F H where
+def restrict [Nontrivial F] (A : SchurRing F G) {H : Subgroup G} (hH : A.IsASubgroup H) :
+    SchurRing F H where
   basicSets := { D : Finset H | D.map ⟨Subtype.val, Subtype.val_injective⟩ ∈ A.basicSets }
   nonempty_of_mem _ hD := Finset.map_nonempty.mp (A.nonempty_of_mem _ hD)
   pairwiseDisjoint := by exact restrict_basicSets_pairwiseDisjoint A H
@@ -951,24 +978,25 @@ def restrict (A : SchurRing F G) {H : Subgroup G} (hH : A.IsASubgroup H) : Schur
       exact h1 ▸ h2 ▸ A.mul_mem (A.simpleQuantity_mem_of_mem_basicSets hD₁)
         (A.simpleQuantity_mem_of_mem_basicSets hD₂)
     have hconst := A.mem_iff_const_on_basicSets.mp hprod _ hD
-      x.1 (Finset.mem_map.mpr ⟨x, hx, rfl⟩) y.1 (Finset.mem_map.mpr ⟨y, hy, rfl⟩)
+      x.val (Finset.mem_map.mpr ⟨x, hx, rfl⟩) y.val (Finset.mem_map.mpr ⟨y, hy, rfl⟩)
     simpa only [MonoidAlgebra.coeff_mapDomain, Subgroup.coe_subtype,
       Finsupp.mapDomain_apply_of_injective Subtype.val_injective] using hconst
 
-@[simp] theorem mem_restrict_basicSets (A : SchurRing F G) {H : Subgroup G} (hH : A.IsASubgroup H)
-    (D : Finset H) :
+@[simp] theorem mem_restrict_basicSets [Nontrivial F] (A : SchurRing F G) {H : Subgroup G}
+    (hH : A.IsASubgroup H) (D : Finset H) :
     D ∈ (A.restrict hH).basicSets ↔
       D.map ⟨Subtype.val, Subtype.val_injective⟩ ∈ A.basicSets := Iff.rfl
 
 /-- Mapping a basic set of `A.restrict hH` into `G` recovers the corresponding basic set of `A`. -/
-theorem restrict_basicSet (A : SchurRing F G) {H : Subgroup G} (hH : A.IsASubgroup H) (h : H) :
-    ((A.restrict hH).basicSet h).map ⟨Subtype.val, Subtype.val_injective⟩ = A.basicSet h.1 :=
+theorem restrict_basicSet [Nontrivial F] (A : SchurRing F G) {H : Subgroup G}
+    (hH : A.IsASubgroup H) (h : H) :
+    ((A.restrict hH).basicSet h).map ⟨Subtype.val, Subtype.val_injective⟩ = A.basicSet h.val :=
   (A.basicSet_eq_of_mem ((A.mem_restrict_basicSets hH _).mp ((A.restrict hH).basicSet_mem h))
     (Finset.mem_map.mpr ⟨h, (A.restrict hH).mem_basicSet_self h, rfl⟩)).symm
 
 /-- An element of `MonoidAlgebra F H` belongs to `A.restrict hH` if and only if its image in
 `MonoidAlgebra F G` under `Subtype.val` belongs to `A`. -/
-theorem mem_restrict_iff (A : SchurRing F G) {H : Subgroup G} (hH : A.IsASubgroup H)
+theorem mem_restrict_iff [Nontrivial F] (A : SchurRing F G) {H : Subgroup G} (hH : A.IsASubgroup H)
     (β : MonoidAlgebra F H) :
     β ∈ A.restrict hH ↔ MonoidAlgebra.mapDomain (Subtype.val : H → G) β ∈ A := by
   constructor
@@ -977,13 +1005,13 @@ theorem mem_restrict_iff (A : SchurRing F G) {H : Subgroup G} (hH : A.IsASubgrou
     · have hyH : y ∈ H := hH x hxH ((A.basicSet_eq_of_mem hD hx).symm ▸ hy)
       let x' : H := ⟨x, hxH⟩; let y' : H := ⟨y, hyH⟩
       have hy'_mem : y' ∈ (A.restrict hH).basicSet x' := by
-        obtain ⟨z, hz, hzy⟩ := Finset.mem_map.mp (show y'.1 ∈ ((A.restrict hH).basicSet x').map
+        obtain ⟨z, hz, hzy⟩ := Finset.mem_map.mp (show y'.val ∈ ((A.restrict hH).basicSet x').map
             ⟨Subtype.val, Subtype.val_injective⟩ by
           rw [A.restrict_basicSet hH x', A.basicSet_eq_of_mem hD hx]; exact hy)
         rwa [← Subtype.ext hzy]
       have hcoeff := (A.restrict hH).mem_iff_coeff_eq_basicSet.mp hβ x' y' hy'_mem
-      change (MonoidAlgebra.mapDomain (Subtype.val : H → G) β).coeff x'.1 =
-        (MonoidAlgebra.mapDomain (Subtype.val : H → G) β).coeff y'.1
+      change (MonoidAlgebra.mapDomain (Subtype.val : H → G) β).coeff x'.val =
+        (MonoidAlgebra.mapDomain (Subtype.val : H → G) β).coeff y'.val
       simpa only [MonoidAlgebra.coeff_mapDomain,
         Finsupp.mapDomain_apply_of_injective Subtype.val_injective] using hcoeff.symm
     · have hyH : y ∉ H := fun hyH ↦ hxH (hH y hyH ((A.basicSet_eq_of_mem hD hy).symm ▸ hx))
@@ -993,9 +1021,9 @@ theorem mem_restrict_iff (A : SchurRing F G) {H : Subgroup G} (hH : A.IsASubgrou
           exact Finsupp.mapDomain_of_notMem_range β.coeff z (by simpa using hz)
       rw [h0 x hxH, h0 y hyH]
   · intro hβ; rw [(A.restrict hH).mem_iff_coeff_eq_basicSet]; intro x y hy
-    have hy' : y.1 ∈ A.basicSet x.1 := by
+    have hy' : y.val ∈ A.basicSet x.val := by
       rw [← A.restrict_basicSet hH x]; exact Finset.mem_map.mpr ⟨y, hy, rfl⟩
-    have hcoeff := A.mem_iff_coeff_eq_basicSet.mp hβ x.1 y.1 hy'
+    have hcoeff := A.mem_iff_coeff_eq_basicSet.mp hβ x.val y.val hy'
     simpa only [MonoidAlgebra.coeff_mapDomain,
       Finsupp.mapDomain_apply_of_injective Subtype.val_injective] using hcoeff
 

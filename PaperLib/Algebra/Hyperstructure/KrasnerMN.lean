@@ -35,6 +35,11 @@ commutative Krasner $(m, n)$-hyperrings with scalar multiplicative identity `1`.
   `Hyperstructure.CommKrasnerMNHyperring.toCommKrasnerHyperring`,
   `Hyperstructure.CommKrasnerMNHyperring.hmul_eq_finsetProd`,
   `Hyperstructure.CommKrasnerMNHyperring.gIter_eq_finsetProd`: binary reduction theorem.
+
+## References
+
+* Mahdi Anbarloei, *$\phi$-$(k,n)$-absorbing and $\phi$-$(k,n)$-absorbing primary hyperideals in
+  a krasner $(m,n)$-hyperring*, arXiv:2305.00364 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -45,25 +50,25 @@ namespace Hyperstructure
 
 /-- Pad a single element `a` at index `0` and fill all remaining entries of `Fin m` with `c`. -/
 def singlePad {m : ℕ} {α : Type*} (c a : α) : Fin m → α :=
-  fun k ↦ if k.1 = 0 then a else c
+  fun k ↦ if k.val = 0 then a else c
 
 lemma singlePad_def {m : ℕ} {α : Type*} (c a : α) :
-    singlePad (m := m) c a = fun k ↦ if k.1 = 0 then a else c := by rfl
+    singlePad (m := m) c a = fun k ↦ if k.val = 0 then a else c := by rfl
 
 @[simp]
 lemma singlePad_apply {m : ℕ} {α : Type*} (c a : α) (k : Fin m) :
-    singlePad c a k = if k.1 = 0 then a else c := by rfl
+    singlePad c a k = if k.val = 0 then a else c := by rfl
 
 /-- Place `a` at index `0`, `b` at index `1`, and fill all remaining entries of `Fin m` with `c`. -/
 def pairPad {m : ℕ} {α : Type*} (c a b : α) : Fin m → α :=
-  fun k ↦ if k.1 = 0 then a else if k.1 = 1 then b else c
+  fun k ↦ if k.val = 0 then a else if k.val = 1 then b else c
 
 lemma pairPad_def {m : ℕ} {α : Type*} (c a b : α) :
-    pairPad (m := m) c a b = fun k ↦ if k.1 = 0 then a else if k.1 = 1 then b else c := by rfl
+    pairPad (m := m) c a b = fun k ↦ if k.val = 0 then a else if k.val = 1 then b else c := by rfl
 
 @[simp]
 lemma pairPad_apply {m : ℕ} {α : Type*} (c a b : α) (k : Fin m) :
-    pairPad c a b k = if k.1 = 0 then a else if k.1 = 1 then b else c := by rfl
+    pairPad c a b k = if k.val = 0 then a else if k.val = 1 then b else c := by rfl
 
 lemma pairPad_right_eq_singlePad {m : ℕ} {α : Type*} (c a : α) :
     pairPad (m := m) c a c = singlePad c a := by
@@ -73,30 +78,30 @@ lemma pairPad_right_eq_singlePad {m : ℕ} {α : Type*} (c a : α) :
 `(2 * m - 1)`-tuple `x`, and feed the resulting set into position `i` of an outer call to `f`. -/
 def sliceApply {m : ℕ} {H : Type*} (f : (Fin m → H) → Set H)
     (x : Fin (2 * m - 1) → H) (i : Fin m) : Set H :=
-  ⋃ y ∈ f (fun r : Fin m ↦ x ⟨i.1 + r.1, by omega⟩),
+  ⋃ y ∈ f (fun r : Fin m ↦ x ⟨i.val + r.val, by omega⟩),
     f (fun k : Fin m ↦
-      if k.1 < i.1 then x ⟨k.1, by omega⟩
-      else if k.1 = i.1 then y
-      else x ⟨k.1 + m - 1, by omega⟩)
+      if k.val < i.val then x ⟨k.val, by omega⟩
+      else if k.val = i.val then y
+      else x ⟨k.val + m - 1, by omega⟩)
 
 lemma sliceApply_def {m : ℕ} {H : Type*} (f : (Fin m → H) → Set H)
     (x : Fin (2 * m - 1) → H) (i : Fin m) :
     sliceApply f x i =
-      ⋃ y ∈ f (fun r : Fin m ↦ x ⟨i.1 + r.1, by omega⟩),
+      ⋃ y ∈ f (fun r : Fin m ↦ x ⟨i.val + r.val, by omega⟩),
         f (fun k : Fin m ↦
-          if k.1 < i.1 then x ⟨k.1, by omega⟩
-          else if k.1 = i.1 then y
-          else x ⟨k.1 + m - 1, by omega⟩) := by rfl
+          if k.val < i.val then x ⟨k.val, by omega⟩
+          else if k.val = i.val then y
+          else x ⟨k.val + m - 1, by omega⟩) := by rfl
 
 @[simp]
 lemma mem_sliceApply {m : ℕ} {H : Type*} {f : (Fin m → H) → Set H}
     {x : Fin (2 * m - 1) → H} {i : Fin m} {z : H} :
     z ∈ sliceApply f x i ↔
-      ∃ y ∈ f (fun r : Fin m ↦ x ⟨i.1 + r.1, by omega⟩),
+      ∃ y ∈ f (fun r : Fin m ↦ x ⟨i.val + r.val, by omega⟩),
         z ∈ f (fun k : Fin m ↦
-          if k.1 < i.1 then x ⟨k.1, by omega⟩
-          else if k.1 = i.1 then y
-          else x ⟨k.1 + m - 1, by omega⟩) := by
+          if k.val < i.val then x ⟨k.val, by omega⟩
+          else if k.val = i.val then y
+          else x ⟨k.val + m - 1, by omega⟩) := by
   simp [sliceApply_def]
 
 /-- Apply a single-valued $n$-ary operation `g` to the contiguous length-`n` slice starting at `i`
@@ -104,17 +109,17 @@ inside a `(2 * n - 1)`-tuple `x`, and feed the result into position `i` of an ou
 def mulSliceApply {n : ℕ} {R : Type*} (g : (Fin n → R) → R)
     (x : Fin (2 * n - 1) → R) (i : Fin n) : R :=
   g (fun k : Fin n ↦
-    if k.1 < i.1 then x ⟨k.1, by omega⟩
-    else if k.1 = i.1 then g (fun r : Fin n ↦ x ⟨i.1 + r.1, by omega⟩)
-    else x ⟨k.1 + n - 1, by omega⟩)
+    if k.val < i.val then x ⟨k.val, by omega⟩
+    else if k.val = i.val then g (fun r : Fin n ↦ x ⟨i.val + r.val, by omega⟩)
+    else x ⟨k.val + n - 1, by omega⟩)
 
 lemma mulSliceApply_def {n : ℕ} {R : Type*} (g : (Fin n → R) → R)
     (x : Fin (2 * n - 1) → R) (i : Fin n) :
     mulSliceApply g x i =
       g (fun k : Fin n ↦
-        if k.1 < i.1 then x ⟨k.1, by omega⟩
-        else if k.1 = i.1 then g (fun r : Fin n ↦ x ⟨i.1 + r.1, by omega⟩)
-        else x ⟨k.1 + n - 1, by omega⟩) := by rfl
+        if k.val < i.val then x ⟨k.val, by omega⟩
+        else if k.val = i.val then g (fun r : Fin n ↦ x ⟨i.val + r.val, by omega⟩)
+        else x ⟨k.val + n - 1, by omega⟩) := by rfl
 
 /-! ### Section 2: Canonical $m$-Ary Hypergroups and Krasner $(m, n)$-Hyperrings -/
 
@@ -203,11 +208,11 @@ def gIter {m n : ℕ} {R : Type*} [KrasnerMNHyperring m n R] :
   | k + 1, a =>
     let _ := KrasnerMNHyperring.two_le_mul (m := m) (n := n) (R := R)
     KrasnerMNHyperring.hmul m (fun j : Fin n ↦
-      if j.1 = 0 then
+      if j.val = 0 then
         gIter (m := m) (n := n) k (fun i : Fin (k * (n - 1) + 1) ↦
-          a ⟨i.1, by rw [Nat.succ_mul]; omega⟩)
+          a ⟨i.val, by rw [Nat.succ_mul]; omega⟩)
       else
-        a ⟨k * (n - 1) + j.1, by rw [Nat.succ_mul]; omega⟩)
+        a ⟨k * (n - 1) + j.val, by rw [Nat.succ_mul]; omega⟩)
 
 @[simp]
 lemma gIter_zero {m n : ℕ} {R : Type*} [KrasnerMNHyperring m n R]
@@ -218,13 +223,13 @@ lemma gIter_succ {m n : ℕ} {R : Type*} [KrasnerMNHyperring m n R] (k : ℕ)
     (a : Fin ((k + 1) * (n - 1) + 1) → R) :
     gIter (m := m) (n := n) (k + 1) a =
       KrasnerMNHyperring.hmul m (fun j : Fin n ↦
-        if j.1 = 0 then
+        if j.val = 0 then
           gIter (m := m) (n := n) k (fun i : Fin (k * (n - 1) + 1) ↦
-            a ⟨i.1, by
+            a ⟨i.val, by
               have := KrasnerMNHyperring.two_le_mul (m := m) (n := n) (R := R)
               rw [Nat.succ_mul]; omega⟩)
         else
-          a ⟨k * (n - 1) + j.1, by
+          a ⟨k * (n - 1) + j.val, by
             have := KrasnerMNHyperring.two_le_mul (m := m) (n := n) (R := R)
             rw [Nat.succ_mul]; omega⟩) := by rfl
 
@@ -299,11 +304,11 @@ private lemma pairPad_swap_zero_one {m : ℕ} {α : Type*} (hm : 2 ≤ m) (c a b
   · by_cases h1 : k = ⟨1, by omega⟩
     · subst h1; simp
     · rw [Equiv.swap_apply_of_ne_of_ne h0 h1]
-      simp [show k.1 ≠ 0 from fun h ↦ h0 (Fin.ext h),
-        show k.1 ≠ 1 from fun h ↦ h1 (Fin.ext h)]
+      simp [show k.val ≠ 0 from fun h ↦ h0 (Fin.ext h),
+        show k.val ≠ 1 from fun h ↦ h1 (Fin.ext h)]
 
 private lemma lastPad_eq_pairPad_comp {m : ℕ} {α : Type*} (hm : 2 ≤ m) (c a b : α) :
-    (fun k : Fin m ↦ if k.1 = 0 then a else if k.1 = m - 1 then b else c) =
+    (fun k : Fin m ↦ if k.val = 0 then a else if k.val = m - 1 then b else c) =
       pairPad (m := m) c a b ∘ Equiv.swap ⟨1, by omega⟩ ⟨m - 1, by omega⟩ := by
   funext k; simp only [Function.comp_apply, pairPad_apply]
   by_cases h0 : k = ⟨0, by omega⟩
@@ -319,9 +324,9 @@ private lemma lastPad_eq_pairPad_comp {m : ℕ} {α : Type*} (hm : 2 ≤ m) (c a
         have hne : (1 : ℕ) ≠ m - 1 := fun h ↦ hm1 (Fin.ext h)
         simp [hne, show m - 1 ≠ 0 by omega, Ne.symm hne]
       · rw [Equiv.swap_apply_of_ne_of_ne h1 hm1]
-        simp [show k.1 ≠ 0 from fun h ↦ h0 (Fin.ext h),
-          show k.1 ≠ 1 from fun h ↦ h1 (Fin.ext h),
-          show k.1 ≠ m - 1 from fun h ↦ hm1 (Fin.ext h)]
+        simp [show k.val ≠ 0 from fun h ↦ h0 (Fin.ext h),
+          show k.val ≠ 1 from fun h ↦ h1 (Fin.ext h),
+          show k.val ≠ m - 1 from fun h ↦ hm1 (Fin.ext h)]
 
 namespace CanonicalMAryHypergroup
 
@@ -375,7 +380,7 @@ theorem binAdd_rev_left {a b z : H} (hz : z ∈ binAdd (m := m) a b) :
     by_cases h0 : k = ⟨0, by omega⟩
     · subst h0; simp
     · rw [Function.update_of_ne h0]
-      simp only [pairPad_apply, show k.1 ≠ 0 from fun h ↦ h0 (Fin.ext h), ↓reduceIte]
+      simp only [pairPad_apply, show k.val ≠ 0 from fun h ↦ h0 (Fin.ext h), ↓reduceIte]
       split_ifs
       · rfl
       · exact neg_zero' (m := m)
@@ -399,46 +404,46 @@ theorem binAdd_assoc (a b c : H) :
       ⋃ y ∈ binAdd (m := m) b c, binAdd (m := m) a y := by
   have hm := two_le (m := m) (H := H)
   let x : Fin (2 * m - 1) → H := fun k ↦
-    if k.1 = 0 then a else if k.1 = m - 1 then b else if k.1 = m then c else 0
+    if k.val = 0 then a else if k.val = m - 1 then b else if k.val = m then c else 0
   have hassoc := hadd_assoc x ⟨0, by omega⟩ ⟨m - 1, by omega⟩
   have hlast : ∀ u v : H,
-      hadd (m := m) (fun k : Fin m ↦ if k.1 = 0 then u else if k.1 = m - 1 then v else 0) =
+      hadd (m := m) (fun k : Fin m ↦ if k.val = 0 then u else if k.val = m - 1 then v else 0) =
         binAdd (m := m) u v := fun u v ↦ by
     rw [lastPad_eq_pairPad_comp hm, hadd_comm, binAdd_def]
   have hlhs : sliceApply hadd x ⟨0, by omega⟩ =
       ⋃ y ∈ binAdd (m := m) a b, binAdd (m := m) y c := by
     rw [sliceApply_def]
-    have hinner : (fun r : Fin m ↦ x ⟨0 + r.1, by omega⟩) =
-        fun r : Fin m ↦ if r.1 = 0 then a else if r.1 = m - 1 then b else 0 := by
-      funext r; simp only [x, Nat.zero_add, show r.1 ≠ m by omega, ↓reduceIte]
+    have hinner : (fun r : Fin m ↦ x ⟨0 + r.val, by omega⟩) =
+        fun r : Fin m ↦ if r.val = 0 then a else if r.val = m - 1 then b else 0 := by
+      funext r; simp only [x, Nat.zero_add, show r.val ≠ m by omega, ↓reduceIte]
     rw [hinner, hlast]
     refine Set.iUnion₂_congr fun y _ ↦ ?_
     rw [binAdd_def]; congr 1; funext k; simp only [pairPad_apply, x]
-    by_cases h0 : k.1 = 0
+    by_cases h0 : k.val = 0
     · simp [h0]
-    · by_cases h1 : k.1 = 1
+    · by_cases h1 : k.val = 1
       · simp [h1, show 1 + m - 1 = m by omega, show m ≠ 0 by omega, show m ≠ m - 1 by omega]
-      · simp [h0, h1, show k.1 + m - 1 ≠ 0 by omega, show k.1 + m - 1 ≠ m - 1 by omega,
-          show k.1 + m - 1 ≠ m by omega]
+      · simp [h0, h1, show k.val + m - 1 ≠ 0 by omega, show k.val + m - 1 ≠ m - 1 by omega,
+          show k.val + m - 1 ≠ m by omega]
   have hrhs : sliceApply hadd x ⟨m - 1, by omega⟩ =
       ⋃ y ∈ binAdd (m := m) b c, binAdd (m := m) a y := by
     rw [sliceApply_def]
-    have hinner : (fun r : Fin m ↦ x ⟨m - 1 + r.1, by omega⟩) = pairPad (0 : H) b c := by
+    have hinner : (fun r : Fin m ↦ x ⟨m - 1 + r.val, by omega⟩) = pairPad (0 : H) b c := by
       funext r; simp only [x, pairPad_apply]
-      by_cases h0 : r.1 = 0
+      by_cases h0 : r.val = 0
       · simp [h0, show m - 1 ≠ 0 by omega]
-      · by_cases h1 : r.1 = 1
+      · by_cases h1 : r.val = 1
         · simp [h1, show m - 1 + 1 = m by omega, show m ≠ 0 by omega,
             show m ≠ m - 1 by omega]
-        · simp [h0, h1, show m - 1 + r.1 ≠ m by omega]
+        · simp [h0, h1, show m - 1 + r.val ≠ m by omega]
     rw [hinner, ← binAdd_def]
     refine Set.iUnion₂_congr fun y _ ↦ ?_
     rw [← hlast]; congr 1; funext k
-    by_cases hlt : k.1 < m - 1
-    · by_cases h0 : k.1 = 0
+    by_cases hlt : k.val < m - 1
+    · by_cases h0 : k.val = 0
       · simp [h0, x, show m - 1 ≠ 0 by omega]
-      · simp [hlt, h0, show k.1 ≠ m - 1 by omega, show k.1 ≠ m by omega, x]
-    · simp [show k.1 = m - 1 by omega, show m - 1 ≠ 0 by omega]
+      · simp [hlt, h0, show k.val ≠ m - 1 by omega, show k.val ≠ m by omega, x]
+    · simp [show k.val = m - 1 by omega, show m - 1 ≠ 0 by omega]
   rw [← hlhs, ← hrhs, hassoc]
 
 /-- Induced binary `AddCanonicalHypergroup` structure on a canonical $m$-ary hypergroup. -/
@@ -465,54 +470,54 @@ theorem image_neg_hadd (x : Fin m → H) :
   have hsub : ∀ y : Fin m → H, (fun z ↦ -z) '' hadd y ⊆ hadd (fun i ↦ -(y i)) := by
     rintro y _ ⟨z, hz, rfl⟩
     let t : Fin (2 * m - 1) → H := fun k ↦
-      if h : k.1 < m then y ⟨k.1, h⟩ else if k.1 = m then -z else 0
+      if h : k.val < m then y ⟨k.val, h⟩ else if k.val = m then -z else 0
     have h0 : (0 : H) ∈ sliceApply hadd t ⟨0, by omega⟩ := by
       rw [mem_sliceApply]
       refine ⟨z, ?_, ?_⟩
       · convert hz using 2; funext r; simp [t]
       · have hfun : (fun k : Fin m ↦
-            if k.1 < 0 then t ⟨k.1, by omega⟩
-            else if k.1 = 0 then z
-            else t ⟨k.1 + m - 1, by omega⟩) = pairPad (0 : H) z (-z) := by
+            if k.val < 0 then t ⟨k.val, by omega⟩
+            else if k.val = 0 then z
+            else t ⟨k.val + m - 1, by omega⟩) = pairPad (0 : H) z (-z) := by
           funext k; simp only [pairPad_apply]
-          by_cases h0' : k.1 = 0
+          by_cases h0' : k.val = 0
           · simp [h0']
-          · by_cases h1 : k.1 = 1
+          · by_cases h1 : k.val = 1
             · simp [h1, t, show 1 + m - 1 = m by omega]
-            · simp [h0', h1, t, show ¬ (k.1 + m - 1 < m) by omega,
-                show k.1 + m - 1 ≠ m by omega]
+            · simp [h0', h1, t, show ¬ (k.val + m - 1 < m) by omega,
+                show k.val + m - 1 ≠ m by omega]
         rw [hfun]; exact zero_mem_hadd_neg z
     rw [hadd_assoc t ⟨0, by omega⟩ ⟨1, by omega⟩, mem_sliceApply] at h0
     rcases h0 with ⟨u, hu, h0u⟩
     have hpair : (fun k : Fin m ↦
-        if k.1 < 1 then t ⟨k.1, by omega⟩
-        else if k.1 = 1 then u
-        else t ⟨k.1 + m - 1, by omega⟩) = pairPad (0 : H) (y ⟨0, by omega⟩) u := by
+        if k.val < 1 then t ⟨k.val, by omega⟩
+        else if k.val = 1 then u
+        else t ⟨k.val + m - 1, by omega⟩) = pairPad (0 : H) (y ⟨0, by omega⟩) u := by
       funext k; simp only [pairPad_apply]
-      by_cases h0' : k.1 = 0
+      by_cases h0' : k.val = 0
       · simp [h0', t, show 0 < m by omega]
-      · by_cases h1 : k.1 = 1
+      · by_cases h1 : k.val = 1
         · simp [h1]
-        · simp [h0', h1, show ¬ (k.1 < 1) by omega, t,
-            show ¬ (k.1 + m - 1 < m) by omega, show k.1 + m - 1 ≠ m by omega]
+        · simp [h0', h1, show ¬ (k.val < 1) by omega, t,
+            show ¬ (k.val + m - 1 < m) by omega, show k.val + m - 1 ≠ m by omega]
     rw [hpair] at h0u
     rw [neg_unique (y ⟨0, by omega⟩) u h0u] at hu
-    have hrev := hadd_rev (-(y ⟨0, by omega⟩)) (fun r : Fin m ↦ t ⟨1 + r.1, by omega⟩)
+    have hrev := hadd_rev (-(y ⟨0, by omega⟩)) (fun r : Fin m ↦ t ⟨1 + r.val, by omega⟩)
       ⟨m - 1, by omega⟩ hu
     have hlast : t ⟨1 + (m - 1), by omega⟩ = -z := by
       simp [t, show 1 + (m - 1) = m by omega]
     dsimp only at hrev
     rw [hlast] at hrev
     let σ : Equiv.Perm (Fin m) :=
-      { toFun := fun k ↦ ⟨(k.1 + 1) % m, Nat.mod_lt _ (by omega)⟩
-        invFun := fun k ↦ ⟨(k.1 + (m - 1)) % m, Nat.mod_lt _ (by omega)⟩
+      { toFun := fun k ↦ ⟨(k.val + 1) % m, Nat.mod_lt _ (by omega)⟩
+        invFun := fun k ↦ ⟨(k.val + (m - 1)) % m, Nat.mod_lt _ (by omega)⟩
         left_inv := fun k ↦ Fin.ext (by
-          dsimp; rw [Nat.mod_add_mod, show k.1 + 1 + (m - 1) = k.1 + m by omega,
-            Nat.add_mod_right, Nat.mod_eq_of_lt k.2])
+          dsimp; rw [Nat.mod_add_mod, show k.val + 1 + (m - 1) = k.val + m by omega,
+            Nat.add_mod_right, Nat.mod_eq_of_lt k.isLt])
         right_inv := fun k ↦ Fin.ext (by
-          dsimp; rw [Nat.mod_add_mod, show k.1 + (m - 1) + 1 = k.1 + m by omega,
-            Nat.add_mod_right, Nat.mod_eq_of_lt k.2]) }
-    have hcomp : Function.update (fun j : Fin m ↦ -(t ⟨1 + j.1, by omega⟩))
+          dsimp; rw [Nat.mod_add_mod, show k.val + (m - 1) + 1 = k.val + m by omega,
+            Nat.add_mod_right, Nat.mod_eq_of_lt k.isLt]) }
+    have hcomp : Function.update (fun j : Fin m ↦ -(t ⟨1 + j.val, by omega⟩))
         ⟨m - 1, by omega⟩ (-(y ⟨0, by omega⟩)) = (fun i ↦ -(y i)) ∘ σ := by
       funext k
       by_cases hkm : k = ⟨m - 1, by omega⟩
@@ -520,9 +525,9 @@ theorem image_neg_hadd (x : Fin m → H) :
         congr 2; exact Fin.ext (by
           dsimp; rw [show m - 1 + 1 = m by omega, Nat.mod_self])
       · rw [Function.update_of_ne hkm]
-        have hklt : k.1 < m - 1 := by
-          have := k.2; have : k.1 ≠ m - 1 := fun h ↦ hkm (Fin.ext h); omega
-        simp only [t, show 1 + k.1 < m by omega, ↓reduceDIte, Function.comp_apply, σ]
+        have hklt : k.val < m - 1 := by
+          have := k.isLt; have : k.val ≠ m - 1 := fun h ↦ hkm (Fin.ext h); omega
+        simp only [t, show 1 + k.val < m by omega, ↓reduceDIte, Function.comp_apply, σ]
         congr 2; exact Fin.ext (by dsimp; rw [Nat.mod_eq_of_lt (by omega)]; omega)
     rw [hcomp, hadd_comm] at hrev; exact hrev
   apply Set.Subset.antisymm (hsub x)
@@ -534,33 +539,33 @@ theorem image_neg_hadd (x : Fin m → H) :
 
 /-- Step identity relating `hadd` of `(r + 1)`-prefix tuples to `binAdd`. -/
 theorem hadd_prefix_succ (a : Fin m → H) (r : ℕ) (hr : r < m) :
-    hadd (fun k : Fin m ↦ if k.1 < r + 1 then a k else 0) =
-      ⋃ y ∈ hadd (fun k : Fin m ↦ if k.1 < r then a k else 0),
+    hadd (fun k : Fin m ↦ if k.val < r + 1 then a k else 0) =
+      ⋃ y ∈ hadd (fun k : Fin m ↦ if k.val < r then a k else 0),
         binAdd (m := m) y (a ⟨r, hr⟩) := by
   have hm := two_le (m := m) (H := H)
   let x : Fin (2 * m - 1) → H := fun k ↦
-    if h : k.1 < r then a ⟨k.1, by omega⟩ else if k.1 = m then a ⟨r, hr⟩ else 0
+    if h : k.val < r then a ⟨k.val, by omega⟩ else if k.val = m then a ⟨r, hr⟩ else 0
   have hassoc := hadd_assoc x ⟨0, by omega⟩ ⟨m - 1, by omega⟩
   have hlhs : sliceApply hadd x ⟨0, by omega⟩ =
-      ⋃ y ∈ hadd (fun k : Fin m ↦ if k.1 < r then a k else 0),
+      ⋃ y ∈ hadd (fun k : Fin m ↦ if k.val < r then a k else 0),
         binAdd (m := m) y (a ⟨r, hr⟩) := by
     rw [sliceApply_def]
-    have hinner : (fun j : Fin m ↦ x ⟨0 + j.1, by omega⟩) =
-        fun k : Fin m ↦ if k.1 < r then a k else 0 := by
-      funext k; simp only [x, Nat.zero_add, show k.1 ≠ m by omega, ↓reduceIte]
+    have hinner : (fun j : Fin m ↦ x ⟨0 + j.val, by omega⟩) =
+        fun k : Fin m ↦ if k.val < r then a k else 0 := by
+      funext k; simp only [x, Nat.zero_add, show k.val ≠ m by omega, ↓reduceIte]
       split_ifs <;> rfl
     rw [hinner]
     refine Set.iUnion₂_congr fun y _ ↦ ?_
     rw [binAdd_def]; congr 1; funext k; simp only [pairPad_apply, x]
-    by_cases h0 : k.1 = 0
+    by_cases h0 : k.val = 0
     · simp [h0]
-    · by_cases h1 : k.1 = 1
+    · by_cases h1 : k.val = 1
       · simp [h1, show 1 + m - 1 = m by omega, show ¬ (m < r) by omega]
-      · simp [h0, h1, show ¬ (k.1 + m - 1 < r) by omega, show k.1 + m - 1 ≠ m by omega]
+      · simp [h0, h1, show ¬ (k.val + m - 1 < r) by omega, show k.val + m - 1 ≠ m by omega]
   have hrhs : sliceApply hadd x ⟨m - 1, by omega⟩ =
-      hadd (fun k : Fin m ↦ if k.1 < r + 1 then a k else 0) := by
+      hadd (fun k : Fin m ↦ if k.val < r + 1 then a k else 0) := by
     rw [sliceApply_def]
-    have hinner : (fun j : Fin m ↦ x ⟨m - 1 + j.1, by omega⟩) =
+    have hinner : (fun j : Fin m ↦ x ⟨m - 1 + j.val, by omega⟩) =
         singlePad (0 : H) (a ⟨r, hr⟩) ∘ Equiv.swap ⟨0, by omega⟩ ⟨1, by omega⟩ := by
       funext j; simp only [x, Function.comp_apply, singlePad_apply]
       by_cases h0 : j = ⟨0, by omega⟩
@@ -568,28 +573,28 @@ theorem hadd_prefix_succ (a : Fin m → H) (r : ℕ) (hr : r < m) :
       · by_cases h1 : j = ⟨1, by omega⟩
         · subst h1; simp [show m - 1 + 1 = m by omega, show ¬ (m < r) by omega]
         · rw [Equiv.swap_apply_of_ne_of_ne h0 h1]
-          have hj1 : j.1 ≠ 1 := fun h ↦ h1 (Fin.ext h)
-          simp [show j.1 ≠ 0 from fun h ↦ h0 (Fin.ext h),
-            show ¬ (m - 1 + j.1 < r) by omega, show m - 1 + j.1 ≠ m by omega]
+          have hj1 : j.val ≠ 1 := fun h ↦ h1 (Fin.ext h)
+          simp [show j.val ≠ 0 from fun h ↦ h0 (Fin.ext h),
+            show ¬ (m - 1 + j.val < r) by omega, show m - 1 + j.val ≠ m by omega]
     rw [hinner, hadd_comm, hadd_zero, Set.biUnion_singleton]
     let σ : Equiv.Perm (Fin m) := Equiv.swap ⟨r, hr⟩ ⟨m - 1, by omega⟩
     have houter : (fun k : Fin m ↦
-        if k.1 < m - 1 then x ⟨k.1, by omega⟩
-        else if k.1 = m - 1 then a ⟨r, hr⟩
-        else x ⟨k.1 + m - 1, by omega⟩) =
-        (fun k : Fin m ↦ if k.1 < r + 1 then a k else 0) ∘ σ := by
+        if k.val < m - 1 then x ⟨k.val, by omega⟩
+        else if k.val = m - 1 then a ⟨r, hr⟩
+        else x ⟨k.val + m - 1, by omega⟩) =
+        (fun k : Fin m ↦ if k.val < r + 1 then a k else 0) ∘ σ := by
       funext k; simp only [Function.comp_apply, σ]
       by_cases hkm : k = ⟨m - 1, by omega⟩
       · subst hkm; rw [Equiv.swap_apply_right]; simp [Nat.lt_succ_self r]
-      · have hltm : k.1 < m - 1 := by
-          have := k.2; have : k.1 ≠ m - 1 := fun h ↦ hkm (Fin.ext h); omega
+      · have hltm : k.val < m - 1 := by
+          have := k.isLt; have : k.val ≠ m - 1 := fun h ↦ hkm (Fin.ext h); omega
         by_cases hkr : k = ⟨r, hr⟩
         · subst hkr; rw [Equiv.swap_apply_left]
           dsimp at hltm
           simp [hltm, x, show r ≠ m by omega, show ¬ (m - 1 < r + 1) by omega]
         · rw [Equiv.swap_apply_of_ne_of_ne hkr hkm]
-          have hkrv : k.1 ≠ r := fun h ↦ hkr (Fin.ext h)
-          simp only [hltm, ↓reduceIte, x, show k.1 ≠ m by omega]
+          have hkrv : k.val ≠ r := fun h ↦ hkr (Fin.ext h)
+          simp only [hltm, ↓reduceIte, x, show k.val ≠ m by omega]
           split_ifs with h1 h2
           · rfl
           · omega
@@ -603,12 +608,12 @@ theorem hadd_subset_of_binAdd_closed {S : Set H} (h0 : (0 : H) ∈ S)
     (hbin : ∀ a ∈ S, ∀ b ∈ S, binAdd (m := m) a b ⊆ S)
     {a : Fin m → H} (ha : ∀ i, a i ∈ S) : hadd a ⊆ S := by
   have hstep : ∀ r (hr : r ≤ m),
-      hadd (fun k : Fin m ↦ if k.1 < r then a k else 0) ⊆ S := by
+      hadd (fun k : Fin m ↦ if k.val < r then a k else 0) ⊆ S := by
     intro r
     induction r with
     | zero =>
       intro _
-      have hfun : (fun k : Fin m ↦ if k.1 < 0 then a k else (0 : H)) = singlePad (0 : H) 0 := by
+      have hfun : (fun k : Fin m ↦ if k.val < 0 then a k else (0 : H)) = singlePad (0 : H) 0 := by
         funext k; simp [singlePad_apply]
       rw [hfun, hadd_zero]; exact Set.singleton_subset_iff.mpr h0
     | succ r ih =>
@@ -616,7 +621,7 @@ theorem hadd_subset_of_binAdd_closed {S : Set H} (h0 : (0 : H) ∈ S)
       rw [hadd_prefix_succ a r (by omega)]
       exact Set.iUnion₂_subset fun y hy ↦ hbin y (ih (by omega) hy) (a ⟨r, by omega⟩) (ha _)
   convert hstep m le_rfl using 2
-  funext k; simp [k.2]
+  funext k; simp [k.isLt]
 
 end Basic
 end CanonicalMAryHypergroup
@@ -661,44 +666,44 @@ theorem binMul_assoc (a b c : R) :
       binMul (m := m) (n := n) a (binMul (m := m) (n := n) b c) := by
   have hn := KrasnerMNHyperring.two_le_mul (m := m) (n := n) (R := R)
   let x : Fin (2 * n - 1) → R := fun k ↦
-    if k.1 = 0 then a else if k.1 = n - 1 then b else if k.1 = n then c else 1
+    if k.val = 0 then a else if k.val = n - 1 then b else if k.val = n then c else 1
   have hassoc := KrasnerMNHyperring.hmul_assoc (m := m) x ⟨0, by omega⟩ ⟨n - 1, by omega⟩
   have hlast : ∀ u v : R,
       KrasnerMNHyperring.hmul m
-          (fun k : Fin n ↦ if k.1 = 0 then u else if k.1 = n - 1 then v else 1) =
+          (fun k : Fin n ↦ if k.val = 0 then u else if k.val = n - 1 then v else 1) =
         binMul (m := m) (n := n) u v := fun u v ↦ by
     rw [lastPad_eq_pairPad_comp hn, hmul_comm, binMul_def]
   have hlhs : mulSliceApply (KrasnerMNHyperring.hmul m) x ⟨0, by omega⟩ =
       binMul (m := m) (n := n) (binMul (m := m) (n := n) a b) c := by
     rw [mulSliceApply_def]
-    have hinner : (fun r : Fin n ↦ x ⟨0 + r.1, by omega⟩) =
-        fun r : Fin n ↦ if r.1 = 0 then a else if r.1 = n - 1 then b else 1 := by
-      funext r; simp only [x, Nat.zero_add, show r.1 ≠ n by omega, ↓reduceIte]
+    have hinner : (fun r : Fin n ↦ x ⟨0 + r.val, by omega⟩) =
+        fun r : Fin n ↦ if r.val = 0 then a else if r.val = n - 1 then b else 1 := by
+      funext r; simp only [x, Nat.zero_add, show r.val ≠ n by omega, ↓reduceIte]
     rw [hinner, hlast, binMul_def]
     congr 1; funext k; simp only [pairPad_apply, x]
-    by_cases h0 : k.1 = 0
+    by_cases h0 : k.val = 0
     · simp [h0]
-    · by_cases h1 : k.1 = 1
+    · by_cases h1 : k.val = 1
       · simp [h1, show 1 + n - 1 = n by omega, show n ≠ 0 by omega, show n ≠ n - 1 by omega]
-      · simp [h0, h1, show k.1 + n - 1 ≠ 0 by omega, show k.1 + n - 1 ≠ n - 1 by omega,
-          show k.1 + n - 1 ≠ n by omega]
+      · simp [h0, h1, show k.val + n - 1 ≠ 0 by omega, show k.val + n - 1 ≠ n - 1 by omega,
+          show k.val + n - 1 ≠ n by omega]
   have hrhs : mulSliceApply (KrasnerMNHyperring.hmul m) x ⟨n - 1, by omega⟩ =
       binMul (m := m) (n := n) a (binMul (m := m) (n := n) b c) := by
     rw [mulSliceApply_def]
-    have hinner : (fun r : Fin n ↦ x ⟨n - 1 + r.1, by omega⟩) = pairPad (1 : R) b c := by
+    have hinner : (fun r : Fin n ↦ x ⟨n - 1 + r.val, by omega⟩) = pairPad (1 : R) b c := by
       funext r; simp only [x, pairPad_apply]
-      by_cases h0 : r.1 = 0
+      by_cases h0 : r.val = 0
       · simp [h0, show n - 1 ≠ 0 by omega]
-      · by_cases h1 : r.1 = 1
+      · by_cases h1 : r.val = 1
         · simp [h1, show n - 1 + 1 = n by omega, show n ≠ 0 by omega,
             show n ≠ n - 1 by omega]
-        · simp [h0, h1, show n - 1 + r.1 ≠ n by omega]
+        · simp [h0, h1, show n - 1 + r.val ≠ n by omega]
     rw [hinner, ← binMul_def, ← hlast a (binMul (m := m) (n := n) b c)]; congr 1; funext k
-    by_cases hlt : k.1 < n - 1
-    · by_cases h0 : k.1 = 0
+    by_cases hlt : k.val < n - 1
+    · by_cases h0 : k.val = 0
       · simp [h0, x, show n - 1 ≠ 0 by omega]
-      · simp [hlt, h0, show k.1 ≠ n - 1 by omega, show k.1 ≠ n by omega, x]
-    · simp [show k.1 = n - 1 by omega, show n - 1 ≠ 0 by omega]
+      · simp [hlt, h0, show k.val ≠ n - 1 by omega, show k.val ≠ n by omega, x]
+    · simp [show k.val = n - 1 by omega, show n - 1 ≠ 0 by omega]
   rw [← hlhs, ← hrhs, hassoc]
 
 /-- Induced `CommMonoidWithZero` structure on `R` given by `(binMul, 1, 0)`. -/
@@ -728,16 +733,16 @@ theorem image_binMul_left_binAdd (x y z : R) :
     by_cases h1 : k = ⟨1, by omega⟩
     · subst h1; simp
     · rw [Function.update_of_ne h1]
-      simp [pairPad_apply, show k.1 ≠ 1 from fun h ↦ h1 (Fin.ext h)]
+      simp [pairPad_apply, show k.val ≠ 1 from fun h ↦ h1 (Fin.ext h)]
   have hrhs : (fun j : Fin m ↦
       KrasnerMNHyperring.hmul m
         (Function.update (pairPad (m := n) (1 : R) x 1) ⟨1, by omega⟩
           (pairPad (m := m) (0 : R) y z j))) =
       pairPad (m := m) (0 : R) (binMul (m := m) (n := n) x y) (binMul (m := m) (n := n) x z) := by
     funext j; rw [hupd]; simp only [pairPad_apply]
-    by_cases h0 : j.1 = 0
+    by_cases h0 : j.val = 0
     · simp [h0, binMul_def]
-    · by_cases h1 : j.1 = 1
+    · by_cases h1 : j.val = 1
       · simp [h1, binMul_def]
       · simp only [h0, h1, ↓reduceIte]; exact binMul_zero (m := m) (n := n) x
   rw [binAdd_def, binAdd_def, ← hrhs]
@@ -890,32 +895,32 @@ lemma finsetProd_const {ι : Type*} (s : Finset ι) (x : R) :
 
 /-- Step identity for prefix tuples under `hmul`. -/
 theorem hmul_prefix_succ (a : Fin n → R) (r : ℕ) (hr : r < n) :
-    KrasnerMNHyperring.hmul m (fun k : Fin n ↦ if k.1 < r + 1 then a k else 1) =
+    KrasnerMNHyperring.hmul m (fun k : Fin n ↦ if k.val < r + 1 then a k else 1) =
       binMul (m := m) (n := n)
-        (KrasnerMNHyperring.hmul m (fun k : Fin n ↦ if k.1 < r then a k else 1))
+        (KrasnerMNHyperring.hmul m (fun k : Fin n ↦ if k.val < r then a k else 1))
         (a ⟨r, hr⟩) := by
   have hn := KrasnerMNHyperring.two_le_mul (m := m) (n := n) (R := R)
   let x : Fin (2 * n - 1) → R := fun k ↦
-    if h : k.1 < r then a ⟨k.1, by omega⟩ else if k.1 = n then a ⟨r, hr⟩ else 1
+    if h : k.val < r then a ⟨k.val, by omega⟩ else if k.val = n then a ⟨r, hr⟩ else 1
   have hassoc := KrasnerMNHyperring.hmul_assoc (m := m) x ⟨0, by omega⟩ ⟨n - 1, by omega⟩
   have hlhs : mulSliceApply (KrasnerMNHyperring.hmul m) x ⟨0, by omega⟩ =
       binMul (m := m) (n := n)
-        (KrasnerMNHyperring.hmul m (fun k : Fin n ↦ if k.1 < r then a k else 1))
+        (KrasnerMNHyperring.hmul m (fun k : Fin n ↦ if k.val < r then a k else 1))
         (a ⟨r, hr⟩) := by
     rw [mulSliceApply_def]
-    have hinner : (fun j : Fin n ↦ x ⟨0 + j.1, by omega⟩) =
-        fun k : Fin n ↦ if k.1 < r then a k else 1 := by
-      funext k; simp only [x, Nat.zero_add, show k.1 ≠ n by omega, ↓reduceIte]; split_ifs <;> rfl
+    have hinner : (fun j : Fin n ↦ x ⟨0 + j.val, by omega⟩) =
+        fun k : Fin n ↦ if k.val < r then a k else 1 := by
+      funext k; simp only [x, Nat.zero_add, show k.val ≠ n by omega, ↓reduceIte]; split_ifs <;> rfl
     rw [hinner, binMul_def]; congr 1; funext k; simp only [pairPad_apply, x]
-    by_cases h0 : k.1 = 0
+    by_cases h0 : k.val = 0
     · simp [h0]
-    · by_cases h1 : k.1 = 1
+    · by_cases h1 : k.val = 1
       · simp [h1, show 1 + n - 1 = n by omega, show ¬ (n < r) by omega]
-      · simp [h0, h1, show ¬ (k.1 + n - 1 < r) by omega, show k.1 + n - 1 ≠ n by omega]
+      · simp [h0, h1, show ¬ (k.val + n - 1 < r) by omega, show k.val + n - 1 ≠ n by omega]
   have hrhs : mulSliceApply (KrasnerMNHyperring.hmul m) x ⟨n - 1, by omega⟩ =
-      KrasnerMNHyperring.hmul m (fun k : Fin n ↦ if k.1 < r + 1 then a k else 1) := by
+      KrasnerMNHyperring.hmul m (fun k : Fin n ↦ if k.val < r + 1 then a k else 1) := by
     rw [mulSliceApply_def]
-    have hinner : (fun j : Fin n ↦ x ⟨n - 1 + j.1, by omega⟩) =
+    have hinner : (fun j : Fin n ↦ x ⟨n - 1 + j.val, by omega⟩) =
         singlePad (1 : R) (a ⟨r, hr⟩) ∘ Equiv.swap ⟨0, by omega⟩ ⟨1, by omega⟩ := by
       funext j; simp only [x, Function.comp_apply, singlePad_apply]
       by_cases h0 : j = ⟨0, by omega⟩
@@ -923,28 +928,28 @@ theorem hmul_prefix_succ (a : Fin n → R) (r : ℕ) (hr : r < n) :
       · by_cases h1 : j = ⟨1, by omega⟩
         · subst h1; simp [show n - 1 + 1 = n by omega, show ¬ (n < r) by omega]
         · rw [Equiv.swap_apply_of_ne_of_ne h0 h1]
-          have hj1 : j.1 ≠ 1 := fun h ↦ h1 (Fin.ext h)
-          simp [show j.1 ≠ 0 from fun h ↦ h0 (Fin.ext h),
-            show ¬ (n - 1 + j.1 < r) by omega, show n - 1 + j.1 ≠ n by omega]
+          have hj1 : j.val ≠ 1 := fun h ↦ h1 (Fin.ext h)
+          simp [show j.val ≠ 0 from fun h ↦ h0 (Fin.ext h),
+            show ¬ (n - 1 + j.val < r) by omega, show n - 1 + j.val ≠ n by omega]
     rw [hinner, hmul_comm, hmul_one]
     let σ : Equiv.Perm (Fin n) := Equiv.swap ⟨r, hr⟩ ⟨n - 1, by omega⟩
     have houter : (fun k : Fin n ↦
-        if k.1 < n - 1 then x ⟨k.1, by omega⟩
-        else if k.1 = n - 1 then a ⟨r, hr⟩
-        else x ⟨k.1 + n - 1, by omega⟩) =
-        (fun k : Fin n ↦ if k.1 < r + 1 then a k else 1) ∘ σ := by
+        if k.val < n - 1 then x ⟨k.val, by omega⟩
+        else if k.val = n - 1 then a ⟨r, hr⟩
+        else x ⟨k.val + n - 1, by omega⟩) =
+        (fun k : Fin n ↦ if k.val < r + 1 then a k else 1) ∘ σ := by
       funext k; simp only [Function.comp_apply, σ]
       by_cases hkn : k = ⟨n - 1, by omega⟩
       · subst hkn; rw [Equiv.swap_apply_right]; simp [Nat.lt_succ_self r]
-      · have hltn : k.1 < n - 1 := by
-          have := k.2; have : k.1 ≠ n - 1 := fun h ↦ hkn (Fin.ext h); omega
+      · have hltn : k.val < n - 1 := by
+          have := k.isLt; have : k.val ≠ n - 1 := fun h ↦ hkn (Fin.ext h); omega
         by_cases hkr : k = ⟨r, hr⟩
         · subst hkr; rw [Equiv.swap_apply_left]
           dsimp at hltn
           simp [hltn, x, show r ≠ n by omega, show ¬ (n - 1 < r + 1) by omega]
         · rw [Equiv.swap_apply_of_ne_of_ne hkr hkn]
-          have hkrv : k.1 ≠ r := fun h ↦ hkr (Fin.ext h)
-          simp only [hltn, ↓reduceIte, x, show k.1 ≠ n by omega]
+          have hkrv : k.val ≠ r := fun h ↦ hkr (Fin.ext h)
+          simp only [hltn, ↓reduceIte, x, show k.val ≠ n by omega]
           split_ifs with h1 h2
           · rfl
           · omega
@@ -958,31 +963,31 @@ theorem hmul_prefix_succ (a : Fin n → R) (r : ℕ) (hr : r < n) :
 theorem hmul_eq_finsetProd (a : Fin n → R) :
     KrasnerMNHyperring.hmul m a = finsetProd (m := m) (n := n) Finset.univ a := by
   have hstep : ∀ r (hr : r ≤ n),
-      KrasnerMNHyperring.hmul m (fun k : Fin n ↦ if k.1 < r then a k else 1) =
-        finsetProd (m := m) (n := n) (Finset.univ.filter fun k : Fin n ↦ k.1 < r) a := by
+      KrasnerMNHyperring.hmul m (fun k : Fin n ↦ if k.val < r then a k else 1) =
+        finsetProd (m := m) (n := n) (Finset.univ.filter fun k : Fin n ↦ k.val < r) a := by
     intro r
     induction r with
     | zero =>
       intro _
-      have hfun : (fun k : Fin n ↦ if k.1 < 0 then a k else (1 : R)) = singlePad (1 : R) 1 := by
+      have hfun : (fun k : Fin n ↦ if k.val < 0 then a k else (1 : R)) = singlePad (1 : R) 1 := by
         funext k; simp [singlePad_apply]
       rw [hfun, hmul_one]
-      have hemp : (Finset.univ.filter fun k : Fin n ↦ k.1 < 0) = ∅ := by ext k; simp
+      have hemp : (Finset.univ.filter fun k : Fin n ↦ k.val < 0) = ∅ := by ext k; simp
       rw [hemp, finsetProd_empty]
     | succ r ih =>
       intro hr
       rw [hmul_prefix_succ a r (by omega), ih (by omega)]
-      have hfilt : (Finset.univ.filter fun k : Fin n ↦ k.1 < r + 1) =
-          insert ⟨r, by omega⟩ (Finset.univ.filter fun k : Fin n ↦ k.1 < r) := by
+      have hfilt : (Finset.univ.filter fun k : Fin n ↦ k.val < r + 1) =
+          insert ⟨r, by omega⟩ (Finset.univ.filter fun k : Fin n ↦ k.val < r) := by
         ext k; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
           Fin.ext_iff]; omega
       have hnotmem : (⟨r, by omega⟩ : Fin n) ∉
-          (Finset.univ.filter fun k : Fin n ↦ k.1 < r) := by simp
+          (Finset.univ.filter fun k : Fin n ↦ k.val < r) := by simp
       rw [hfilt, finsetProd_insert hnotmem, binMul_comm]
   have hfull := hstep n le_rfl
-  have hfun : (fun k : Fin n ↦ if k.1 < n then a k else (1 : R)) = a := by
+  have hfun : (fun k : Fin n ↦ if k.val < n then a k else (1 : R)) = a := by
     funext k; simp
-  have hfilt : (Finset.univ.filter fun k : Fin n ↦ k.1 < n) = Finset.univ := by
+  have hfilt : (Finset.univ.filter fun k : Fin n ↦ k.val < n) = Finset.univ := by
     ext k; simp
   rwa [hfun, hfilt] at hfull
 
@@ -1000,66 +1005,66 @@ theorem gIter_eq_finsetProd (k : ℕ) (a : Fin (k * (n - 1) + 1) → R) :
     have hmul_eq : (k + 1) * (n - 1) = k * (n - 1) + (n - 1) := Nat.succ_mul k (n - 1)
     rw [gIter_succ, hmul_eq_finsetProd]
     have hsplit : (Finset.univ : Finset (Fin n)) =
-        insert ⟨0, by omega⟩ (Finset.univ.filter fun j : Fin n ↦ j.1 ≠ 0) := by
+        insert ⟨0, by omega⟩ (Finset.univ.filter fun j : Fin n ↦ j.val ≠ 0) := by
       ext j; simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_filter, true_and,
         Fin.ext_iff, true_iff]; omega
     have hnotmem : (⟨0, by omega⟩ : Fin n) ∉
-        (Finset.univ.filter fun j : Fin n ↦ j.1 ≠ 0) := by simp
+        (Finset.univ.filter fun j : Fin n ↦ j.val ≠ 0) := by simp
     rw [hsplit, finsetProd_insert hnotmem]
     simp only [↓reduceIte]
     rw [ih]
     let s₁ : Finset (Fin ((k + 1) * (n - 1) + 1)) :=
-      Finset.univ.filter fun i ↦ i.1 < k * (n - 1) + 1
+      Finset.univ.filter fun i ↦ i.val < k * (n - 1) + 1
     let s₂ : Finset (Fin ((k + 1) * (n - 1) + 1)) :=
-      Finset.univ.filter fun i ↦ k * (n - 1) + 1 ≤ i.1
+      Finset.univ.filter fun i ↦ k * (n - 1) + 1 ≤ i.val
     have hdisj : Disjoint s₁ s₂ := by
       rw [Finset.disjoint_filter]; intro i _ h1 h2; omega
     have hunion : s₁ ∪ s₂ = Finset.univ := by
       ext i; simp only [s₁, s₂, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and,
         iff_true]; omega
     have hs₁ : finsetProd (m := m) (n := n) Finset.univ
-        (fun i : Fin (k * (n - 1) + 1) ↦ a ⟨i.1, by omega⟩) =
+        (fun i : Fin (k * (n - 1) + 1) ↦ a ⟨i.val, by omega⟩) =
         finsetProd (m := m) (n := n) s₁ a := by
-      let f₁ : Fin (k * (n - 1) + 1) → Fin ((k + 1) * (n - 1) + 1) := fun i ↦ ⟨i.1, by omega⟩
+      let f₁ : Fin (k * (n - 1) + 1) → Fin ((k + 1) * (n - 1) + 1) := fun i ↦ ⟨i.val, by omega⟩
       have himg : Finset.univ.image f₁ = s₁ := by
         ext x; simp only [Finset.mem_image, Finset.mem_univ, true_and, s₁, Finset.mem_filter,
           f₁, Fin.ext_iff]
-        exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ i.2, fun hx ↦ ⟨⟨x.1, hx⟩, rfl⟩⟩
+        exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ i.isLt, fun hx ↦ ⟨⟨x.val, hx⟩, rfl⟩⟩
       have hinj : Set.InjOn f₁ (Finset.univ : Finset (Fin (k * (n - 1) + 1))) :=
         fun _ _ _ _ h ↦ by simpa [f₁, Fin.ext_iff] using h
       rw [← himg, finsetProd_image hinj]
-    have hs₂ : finsetProd (m := m) (n := n) (Finset.univ.filter fun j : Fin n ↦ j.1 ≠ 0)
-        (fun j : Fin n ↦ if j.1 = 0 then
+    have hs₂ : finsetProd (m := m) (n := n) (Finset.univ.filter fun j : Fin n ↦ j.val ≠ 0)
+        (fun j : Fin n ↦ if j.val = 0 then
             finsetProd (m := m) (n := n) Finset.univ
-              (fun i : Fin (k * (n - 1) + 1) ↦ a ⟨i.1, by omega⟩)
-          else a ⟨k * (n - 1) + j.1, by omega⟩) =
+              (fun i : Fin (k * (n - 1) + 1) ↦ a ⟨i.val, by omega⟩)
+          else a ⟨k * (n - 1) + j.val, by omega⟩) =
         finsetProd (m := m) (n := n) s₂ a := by
       let f₂ : Fin n → Fin ((k + 1) * (n - 1) + 1) := fun j ↦
-        if h : k * (n - 1) + j.1 < (k + 1) * (n - 1) + 1 then ⟨k * (n - 1) + j.1, h⟩
+        if h : k * (n - 1) + j.val < (k + 1) * (n - 1) + 1 then ⟨k * (n - 1) + j.val, h⟩
         else ⟨0, by omega⟩
-      have himg : (Finset.univ.filter fun j : Fin n ↦ j.1 ≠ 0).image f₂ = s₂ := by
+      have himg : (Finset.univ.filter fun j : Fin n ↦ j.val ≠ 0).image f₂ = s₂ := by
         ext x; simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and, s₂]
         constructor
         · rintro ⟨j, hj, rfl⟩
-          have hlt : k * (n - 1) + j.1 < (k + 1) * (n - 1) + 1 := by have := j.2; omega
+          have hlt : k * (n - 1) + j.val < (k + 1) * (n - 1) + 1 := by have := j.isLt; omega
           simp [f₂, hlt]; omega
         · intro hx
-          refine ⟨⟨x.1 - k * (n - 1), by have := x.2; omega⟩, ?_, ?_⟩
+          refine ⟨⟨x.val - k * (n - 1), by have := x.isLt; omega⟩, ?_, ?_⟩
           · dsimp; omega
-          · have hlt : k * (n - 1) + (x.1 - k * (n - 1)) < (k + 1) * (n - 1) + 1 := by
-              have := x.2; omega
+          · have hlt : k * (n - 1) + (x.val - k * (n - 1)) < (k + 1) * (n - 1) + 1 := by
+              have := x.isLt; omega
             simp only [f₂, hlt, ↓reduceDIte]
             exact Fin.ext (by dsimp; omega)
-      have hinj : Set.InjOn f₂ (Finset.univ.filter fun j : Fin n ↦ j.1 ≠ 0 : Set (Fin n)) := by
+      have hinj : Set.InjOn f₂ (Finset.univ.filter fun j : Fin n ↦ j.val ≠ 0 : Set (Fin n)) := by
         intro j₁ hj₁ j₂ hj₂ h
-        have h1 : k * (n - 1) + j₁.1 < (k + 1) * (n - 1) + 1 := by have := j₁.2; omega
-        have h2 : k * (n - 1) + j₂.1 < (k + 1) * (n - 1) + 1 := by have := j₂.2; omega
+        have h1 : k * (n - 1) + j₁.val < (k + 1) * (n - 1) + 1 := by have := j₁.isLt; omega
+        have h2 : k * (n - 1) + j₂.val < (k + 1) * (n - 1) + 1 := by have := j₂.isLt; omega
         simp only [f₂, h1, h2, ↓reduceDIte, Fin.mk.injEq] at h
         exact Fin.ext (by omega)
       rw [← himg, finsetProd_image hinj]
       refine finsetProd_congr rfl fun j hj ↦ ?_
-      have hj0 : j.1 ≠ 0 := (Finset.mem_filter.mp hj).2
-      have hlt : k * (n - 1) + j.1 < (k + 1) * (n - 1) + 1 := by have := j.2; omega
+      have hj0 : j.val ≠ 0 := (Finset.mem_filter.mp hj).2
+      have hlt : k * (n - 1) + j.val < (k + 1) * (n - 1) + 1 := by have := j.isLt; omega
       simp [hj0, f₂, hlt]
     rw [hs₂, hs₁, ← finsetProd_union hdisj, hunion]
 
@@ -1067,13 +1072,13 @@ theorem gIter_eq_finsetProd (k : ℕ) (a : Fin (k * (n - 1) + 1) → R) :
 theorem gIter_one_eq_hmul (a : Fin (1 * (n - 1) + 1) → R) :
     gIter (m := m) (n := n) 1 a =
       KrasnerMNHyperring.hmul m
-        (fun i : Fin n ↦ a ⟨i.1, by
+        (fun i : Fin n ↦ a ⟨i.val, by
           have := KrasnerMNHyperring.two_le_mul (m := m) (n := n) (R := R); omega⟩) := by
   have hn := KrasnerMNHyperring.two_le_mul (m := m) (n := n) (R := R)
   rw [gIter_eq_finsetProd, hmul_eq_finsetProd]
   let e : Fin n ≃ Fin (1 * (n - 1) + 1) :=
-    { toFun := fun i ↦ ⟨i.1, by omega⟩
-      invFun := fun i ↦ ⟨i.1, by omega⟩
+    { toFun := fun i ↦ ⟨i.val, by omega⟩
+      invFun := fun i ↦ ⟨i.val, by omega⟩
       left_inv := fun _ ↦ Fin.ext rfl
       right_inv := fun _ ↦ Fin.ext rfl }
   exact (finsetProd_equiv (m := m) (n := n) e a).symm

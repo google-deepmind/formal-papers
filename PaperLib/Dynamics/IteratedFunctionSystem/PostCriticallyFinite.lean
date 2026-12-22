@@ -558,7 +558,7 @@ theorem existsUnique_codingMap [MetricSpace X] [CompleteSpace X] [Nonempty X]
           exact hstep_eq (states n)
         rw [hst, ← ih]
     have hx_iInter : x ∈ ⋂ n : ℕ, ifsCell F K (seqRestrict ω n) :=
-      mem_iInter.mpr fun n ↦ ⟨(states n : X), (states n).2, (hiter n).symm⟩
+      mem_iInter.mpr fun n ↦ ⟨(states n : X), (states n).property, (hiter n).symm⟩
     rw [hπ_iInter ω] at hx_iInter
     exact ⟨ω, (mem_singleton_iff.mp hx_iInter).symm⟩
   exact ⟨π, ⟨hπ_range, hπ_prep, hπ_iInter⟩,

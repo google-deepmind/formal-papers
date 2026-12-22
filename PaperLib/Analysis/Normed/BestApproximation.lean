@@ -485,10 +485,10 @@ theorem isProximinal_of_finiteDimensional (M : Submodule 𝕜 E) [FiniteDimensio
     have hpre : K = (Subtype.val : M → E) '' ((Subtype.val : M → E) ⁻¹' closedBall x ‖x‖) := by
       ext z
       simp only [K, mem_inter_iff, SetLike.mem_coe, mem_image, mem_preimage]
-      exact ⟨fun ⟨hzM, hzx⟩ ↦ ⟨⟨z, hzM⟩, hzx, rfl⟩, fun ⟨m, hm, hmz⟩ ↦ hmz ▸ ⟨m.2, hm⟩⟩
+      exact ⟨fun ⟨hzM, hzx⟩ ↦ ⟨⟨z, hzM⟩, hzx, rfl⟩, fun ⟨m, hm, hmz⟩ ↦ hmz ▸ ⟨m.property, hm⟩⟩
     rw [hpre]
     refine ((isCompact_closedBall (0 : M) (2 * ‖x‖)).of_isClosed_subset
-      (isClosed_closedBall.preimage continuous_subtype_val) ?_).image continuous_subtype_val
+      (isClosed_closedBall.preimage continuous_subtypeVal) ?_).image continuous_subtypeVal
     intro m hm
     rw [mem_closedBall_zero_iff]
     change ‖(m : E)‖ ≤ 2 * ‖x‖

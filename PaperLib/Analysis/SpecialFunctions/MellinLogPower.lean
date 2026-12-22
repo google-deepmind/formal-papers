@@ -45,6 +45,12 @@ quantitative incomplete-Gamma tail bounds.
 
 * Truncated Mellin transforms of $x^{s - 1} (\log x)^m$ on $(0, L)$ and exponential-decay
   Euler--Mellin Laplace integrals.
+
+## References
+
+* Syo Kamata, Tatsuhiro Misumi, Naohisa Sueishi, Mithat Ünsal, *Exact-WKB analysis for SUSY and
+  quantum deformed potentials: Quantum mechanics with Grassmann fields and Wess-Zumino terms*,
+  arXiv:2111.05922 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -303,7 +309,7 @@ private lemma exp_subst_integrand_eq_complex {L : ℝ} (hL : 0 < L) (s : ℂ) (m
       (L : ℂ) ^ s * Complex.exp (-(s * (t : ℂ))) := by
     nth_rw 1 [← Complex.cpow_one ((L * Real.exp (-t) : ℝ) : ℂ)]
     rw [← Complex.cpow_add _ _ hx_ne, add_sub_cancel, Complex.ofReal_mul,
-      Complex.mul_cpow_ofReal_nonneg hL.le hexp_pos.le]
+      Complex.ofReal_mul_cpow hL.le]
     congr 1
     rw [Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr hexp_pos.ne'),
       ← Complex.ofReal_log hexp_pos.le, Real.log_exp]

@@ -69,6 +69,11 @@ provided, together with `gaussianReal 0 1` (`W_1`) and `expMeasure 1` (`W_2`) wi
   `ProbabilityTheory.hasFiniteMoment_two_expMeasure_one`,
   `ProbabilityTheory.exp_dist_sq_lintegral_eq_top_expMeasure_one`,
   `ProbabilityTheory.not_hasLDP_wassersteinEmpiricalMeasure_two_expMeasure_one`
+
+## References
+
+* Wei Liu, Liming Wu, *Large deviations for empirical measures of mean field Gibbs measures*,
+  arXiv:1804.02071 (2018) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -451,13 +456,13 @@ private lemma exists_radius_lintegral_exp_indicator_le_two {E : Type*} [PseudoMe
     {x₀ : E} {l : ℝ} (hl : 0 < l)
     (hμ : ∫⁻ x, ENNReal.ofReal (Real.exp (l * dist x x₀ ^ q)) ∂(μ : Measure E) < ∞) :
     ∃ R : ℝ≥0, ∫⁻ x, ENNReal.ofReal (Real.exp
-      (l * {y : E | R ≤ nndist x₀ y}.indicator (fun y ↦ dist y x₀ ^ q) x))
+      (l * {y : E | R ≤ nnDist x₀ y}.indicator (fun y ↦ dist y x₀ ^ q) x))
       ∂(μ : Measure E) ≤ 2 := by
   have hdom := (integrable_exp_mul_dist_rpow_iff hq x₀ l).2 hμ
   let g : ℕ → E → ℝ := fun k x ↦
-    Real.exp (l * {y : E | (k : ℝ≥0) ≤ nndist x₀ y}.indicator (fun y ↦ dist y x₀ ^ q) x)
-  have hA : ∀ k : ℕ, MeasurableSet {y : E | (k : ℝ≥0) ≤ nndist x₀ y} := fun _ ↦
-    (isClosed_le continuous_const (continuous_const.nndist continuous_id)).measurableSet
+    Real.exp (l * {y : E | (k : ℝ≥0) ≤ nnDist x₀ y}.indicator (fun y ↦ dist y x₀ ^ q) x)
+  have hA : ∀ k : ℕ, MeasurableSet {y : E | (k : ℝ≥0) ≤ nnDist x₀ y} := fun _ ↦
+    (isClosed_le continuous_const (continuous_const.nnDist continuous_id)).measurableSet
   have hg_meas : ∀ k : ℕ, Measurable (g k) := fun k ↦ Real.continuous_exp.measurable.comp <|
     measurable_const.mul (((continuous_id.dist continuous_const).rpow_const
       fun _ ↦ Or.inr hq).measurable.indicator (hA k))
@@ -465,10 +470,10 @@ private lemma exists_radius_lintegral_exp_indicator_le_two {E : Type*} [PseudoMe
     ae_of_all _ fun x ↦ by
       rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
       refine Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left ?_ hl.le)
-      by_cases hx : (k : ℝ≥0) ≤ nndist x₀ x <;> simp [hx, show 0 ≤ dist x x₀ ^ q by positivity]
+      by_cases hx : (k : ℝ≥0) ≤ nnDist x₀ x <;> simp [hx, show 0 ≤ dist x x₀ ^ q by positivity]
   have hg_lim : ∀ᵐ x ∂(μ : Measure E), Tendsto (fun k : ℕ ↦ g k x) atTop (𝓝 1) :=
     ae_of_all _ fun x ↦ by
-      obtain ⟨K, hK⟩ := exists_nat_gt (nndist x₀ x)
+      obtain ⟨K, hK⟩ := exists_nat_gt (nnDist x₀ x)
       exact tendsto_const_nhds.congr' ((eventually_ge_atTop K).mono fun k hk ↦ by
         simp [g, not_le.2 (hK.trans_le (Nat.cast_le.2 hk))])
   have htend := tendsto_integral_of_dominated_convergence (fun x ↦ Real.exp (l * dist x x₀ ^ q))
@@ -484,15 +489,15 @@ private lemma pi_empirical_moment_tail_le {E : Type*} [PseudoMetricSpace E] [Mea
     [OpensMeasurableSpace E] (μ : ProbabilityMeasure E) {q : ℝ} (hq : 0 ≤ q) (x₀ : E) (R : ℝ≥0)
     (ε : ℝ) {l : ℝ} (hl : 0 < l)
     (hμ : ∫⁻ x, ENNReal.ofReal (Real.exp
-      (l * {y : E | R ≤ nndist x₀ y}.indicator (fun y ↦ dist y x₀ ^ q) x)) ∂(μ : Measure E) ≤ 2)
+      (l * {y : E | R ≤ nnDist x₀ y}.indicator (fun y ↦ dist y x₀ ^ q) x)) ∂(μ : Measure E) ≤ 2)
     (n : ℕ) : Measure.pi (fun _ : Fin (n + 1) ↦ (μ : Measure E))
-        {x : Fin (n + 1) → E | ENNReal.ofReal ε < ∫⁻ y in {y | R ≤ nndist x₀ y}, edist x₀ y ^ q
+        {x : Fin (n + 1) → E | ENNReal.ofReal ε < ∫⁻ y in {y | R ≤ nnDist x₀ y}, edist x₀ y ^ q
             ∂(empiricalMeasureOfFintype x : Measure E)} ≤
       (2 * ENNReal.ofReal (Real.exp (-(l * ε)))) ^ (n + 1) := by
   let mμ : Measure (Fin (n + 1) → E) := Measure.pi fun _ : Fin (n + 1) ↦ (μ : Measure E)
-  let A : Set E := {y : E | R ≤ nndist x₀ y}
+  let A : Set E := {y : E | R ≤ nnDist x₀ y}
   have hA : MeasurableSet A :=
-    (isClosed_le continuous_const (continuous_const.nndist continuous_id)).measurableSet
+    (isClosed_le continuous_const (continuous_const.nnDist continuous_id)).measurableSet
   let h : E → ℝ := A.indicator fun y ↦ dist y x₀ ^ q
   have hh_meas : Measurable h :=
     (((continuous_id.dist continuous_const).rpow_const fun _ ↦ Or.inr hq).measurable).indicator hA
@@ -548,7 +553,8 @@ private lemma pi_empirical_moment_tail_le {E : Type*} [PseudoMetricSpace E] [Mea
     _ ≤ d * (2 : ℝ≥0∞) ^ (n + 1) := mul_le_mul_of_nonneg_left hmarkov bot_le
     _ = (2 * ENNReal.ofReal (Real.exp (-(l * ε)))) ^ (n + 1) := by
         rw [mul_comm, mul_pow]; congr 1; dsimp only [d]
-        rw [← ENNReal.ofReal_pow (Real.exp_pos _).le, ← Real.exp_nat_mul]; congr 2; push_cast; ring
+        rw [← ENNReal.ofReal_pow
+            (Real.exp_pos _).le, ← Real.exp_natCast_mul]; congr 2; push_cast; ring
 
 variable {E : Type*} [MetricSpace E] [CompleteSpace E] [SecondCountableTopology E]
   [MeasurableSpace E] [BorelSpace E]
@@ -579,7 +585,7 @@ theorem isExponentiallyTight_wassersteinEmpiricalMeasure {p : ℝ≥0∞} [Fact 
   choose R hR_int using fun m : ℕ ↦
     exists_radius_lintegral_exp_indicator_le_two hq (hl_pos m) (hx₀ (lSeq m) (hl_pos m))
   let S : Set (WassersteinSpace p E) := {ν | (ν : ProbabilityMeasure E) ∈ K₀ ∧ ∀ m : ℕ,
-    ∫⁻ y in {y | R m ≤ nndist x₀ y}, edist x₀ y ^ q
+    ∫⁻ y in {y | R m ≤ nnDist x₀ y}, edist x₀ y ^ q
       ∂((ν : ProbabilityMeasure E) : Measure E) ≤ ENNReal.ofReal (εSeq m)}
   have hS_tight : IsTightMeasureSet {((ν : ProbabilityMeasure E) : Measure E) | ν ∈ S} :=
     (isTightMeasureSet_of_isCompact_closure (by simpa only [hK₀_comp.isClosed.closure_eq])).subset
@@ -607,7 +613,7 @@ theorem isExponentiallyTight_wassersteinEmpiricalMeasure {p : ℝ≥0∞} [Fact 
         hK₀_comp.isClosed.isOpen_compl.measurableSet]
     let mμ : Measure (Fin (n + 1) → E) := Measure.pi fun _ : Fin (n + 1) ↦ (μ : Measure E)
     let Bad : ℕ → Set (Fin (n + 1) → E) := fun m ↦
-      {x | ENNReal.ofReal (εSeq m) < ∫⁻ y in {y | R m ≤ nndist x₀ y}, edist x₀ y ^ q
+      {x | ENNReal.ofReal (εSeq m) < ∫⁻ y in {y | R m ≤ nnDist x₀ y}, edist x₀ y ^ q
         ∂(empiricalMeasureOfFintype x : Measure E)}
     have hsub : wassersteinEmpiricalMeasureOfFintype (p := p) ⁻¹' (closure S)ᶜ ⊆
         empiricalMeasureOfFintype ⁻¹' K₀ᶜ ∪ ⋃ m : ℕ, Bad m := fun x hx ↦ by
@@ -632,7 +638,7 @@ theorem isExponentiallyTight_wassersteinEmpiricalMeasure {p : ℝ≥0∞} [Fact 
             have hexp2 : Real.exp (-((m + 2 : ℝ) * Real.log 2)) = (2 : ℝ)⁻¹ ^ (m + 2) := by
               rw [Real.exp_neg, show (m + 2 : ℝ) * Real.log 2 =
                   ((m + 2 : ℕ) : ℝ) * Real.log 2 by push_cast; rfl,
-                Real.exp_nat_mul, Real.exp_log (by norm_num), inv_pow]
+                Real.exp_natCast_mul, Real.exp_log (by norm_num), inv_pow]
             rw [hlm_u, neg_add, Real.exp_add, hexp2, ENNReal.ofReal_mul (Real.exp_pos _).le,
               mul_left_comm]; congr 1
             rw [ENNReal.ofReal_pow (by positivity), ENNReal.ofReal_inv_of_pos (by positivity),
@@ -641,12 +647,12 @@ theorem isExponentiallyTight_wassersteinEmpiricalMeasure {p : ℝ≥0∞} [Fact 
             (hl_pos m) (hR_int m) n).trans ?_
           rw [hbase, mul_pow]
           exact mul_le_mul_of_nonneg_left (pow_le_of_le_one bot_le
-            (pow_le_one' (by norm_num : (2 : ℝ≥0∞)⁻¹ ≤ 1) _) (Nat.succ_ne_zero n)) bot_le
+            (pow_le_one (by norm_num : (2 : ℝ≥0∞)⁻¹ ≤ 1) _) (Nat.succ_ne_zero n)) bot_le
       _ = ENNReal.ofReal (Real.exp (-L)) ^ (n + 1) * ∑' m : ℕ, (2 : ℝ≥0∞)⁻¹ ^ (m + 1) :=
           ENNReal.tsum_mul_left
       _ = ENNReal.ofReal (Real.exp (-((n + 1 : ℝ) * L))) := by
           rw [tsum_inv_two_pow_succ_ennreal, mul_one, ← ENNReal.ofReal_pow (Real.exp_pos _).le,
-            ← Real.exp_nat_mul]; congr 2; push_cast; ring
+            ← Real.exp_natCast_mul]; congr 2; push_cast; ring
   have hlim_exp : limsup (fun n : ℕ ↦ (((((n + 1 : ℝ≥0))⁻¹ : ℝ≥0) : ℝ) : EReal) *
       ENNReal.log (ENNReal.ofReal (Real.exp (-((n + 1 : ℝ) * L))))) atTop ≤ -(L : EReal) :=
     (limsup_le_limsup (Eventually.of_forall fun n ↦ speed_mul_log_ofReal_exp_le n L)).trans_eq
@@ -760,19 +766,19 @@ private lemma lintegral_edist_rpow_le_add_setLIntegral {E : Type*} [PseudoMetric
     [MeasurableSpace E] [OpensMeasurableSpace E] {q : ℝ} (hq : 0 ≤ q) (τ : Measure E)
     [IsProbabilityMeasure τ] (x₀ : E) (R : ℝ≥0) :
     ∫⁻ y, edist x₀ y ^ q ∂τ ≤ ENNReal.ofReal ((R : ℝ) ^ q) +
-      ∫⁻ y in {y : E | R ≤ nndist x₀ y}, edist x₀ y ^ q ∂τ := by
-  have hA : MeasurableSet {y : E | R ≤ nndist x₀ y} :=
-    (isClosed_le continuous_const (continuous_const.nndist continuous_id)).measurableSet
+      ∫⁻ y in {y : E | R ≤ nnDist x₀ y}, edist x₀ y ^ q ∂τ := by
+  have hA : MeasurableSet {y : E | R ≤ nnDist x₀ y} :=
+    (isClosed_le continuous_const (continuous_const.nnDist continuous_id)).measurableSet
   calc ∫⁻ y, edist x₀ y ^ q ∂τ
       ≤ ∫⁻ y, (ENNReal.ofReal ((R : ℝ) ^ q) +
-          {y : E | R ≤ nndist x₀ y}.indicator (fun y ↦ edist x₀ y ^ q) y) ∂τ :=
+          {y : E | R ≤ nnDist x₀ y}.indicator (fun y ↦ edist x₀ y ^ q) y) ∂τ :=
         lintegral_mono fun y ↦ by
-          by_cases hy : R ≤ nndist x₀ y
+          by_cases hy : R ≤ nnDist x₀ y
           · simp [hy]
           · rw [Set.indicator_of_notMem hy, add_zero, edist_dist,
               ENNReal.ofReal_rpow_of_nonneg dist_nonneg hq]
             exact ENNReal.ofReal_le_ofReal (Real.rpow_le_rpow dist_nonneg (not_le.1 hy).le hq)
-    _ = ENNReal.ofReal ((R : ℝ) ^ q) + ∫⁻ y in {y : E | R ≤ nndist x₀ y}, edist x₀ y ^ q ∂τ := by
+    _ = ENNReal.ofReal ((R : ℝ) ^ q) + ∫⁻ y in {y : E | R ≤ nnDist x₀ y}, edist x₀ y ^ q ∂τ := by
         rw [lintegral_add_left measurable_const, lintegral_const, measure_univ, mul_one,
           lintegral_indicator hA]
 
@@ -823,7 +829,7 @@ private lemma lintegral_exp_lt_top_of_linear_tail_decay {E : Type*} [PseudoMetri
     refine ((mul_le_mul_of_nonneg_left (measure_mono hsub) bot_le).trans
       (mul_le_mul_of_nonneg_left (htail (N + k) (Nat.le_add_right N k)) bot_le)).trans_eq ?_
     rw [← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add]; dsimp only [C₁, r]
-    rw [← ENNReal.ofReal_pow (Real.exp_pos _).le, ← Real.exp_nat_mul,
+    rw [← ENNReal.ofReal_pow (Real.exp_pos _).le, ← Real.exp_natCast_mul,
       ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add]; congr 2; push_cast; ring
   have htsum_lt : ∑' k : ℕ, r ^ k < ∞ := by
     rw [ENNReal.tsum_geometric]
@@ -844,7 +850,7 @@ private lemma le_wassersteinSanovRate_of_lintegral_ge {E : Type*} [PseudoMetricS
     (hμ_fin : HasFiniteMoment p (μ : Measure E)) (x₀ : E) {l : ℝ} (hl : 0 < l)
     {Rnn : ℝ≥0} (hR_pos : 0 < (Rnn : ℝ))
     (hK₁_tail : ∀ σ : WassersteinSpace p E, wassersteinSanovRate μ σ ≤ 1 →
-      ∫⁻ y in {y : E | Rnn ≤ nndist x₀ y}, edist x₀ y ^ p.toReal
+      ∫⁻ y in {y : E | Rnn ≤ nnDist x₀ y}, edist x₀ y ^ p.toReal
         ∂((σ : ProbabilityMeasure E) : Measure E) ≤ ENNReal.ofReal ((4 * (l + 1))⁻¹))
     {u : ℝ} (hu1 : 1 ≤ u) (hu2 : 2 * (Rnn : ℝ) ^ p.toReal + 2 * (4 * (l + 1))⁻¹ ≤ u)
     {ν : WassersteinSpace p E}
@@ -887,12 +893,12 @@ private lemma le_wassersteinSanovRate_of_lintegral_ge {E : Type*} [PseudoMetricS
     rw [← sanovRate_def, ← wassersteinSanovRate_apply, ← ENNReal.ofReal_toReal htop,
       show (θ : ℝ≥0∞) = ENNReal.ofReal D⁻¹ from ENNReal.ofReal_coe_nnreal.symm,
       ← ENNReal.ofReal_mul (by positivity), inv_mul_cancel₀ hD_pos.ne', ENNReal.ofReal_one]
-  have hθ_tail : (θ : ℝ≥0∞) * ∫⁻ y in {y : E | Rnn ≤ nndist x₀ y}, edist x₀ y ^ q
+  have hθ_tail : (θ : ℝ≥0∞) * ∫⁻ y in {y : E | Rnn ≤ nnDist x₀ y}, edist x₀ y ^ q
       ∂((ν : ProbabilityMeasure E) : Measure E) ≤ ENNReal.ofReal ε := by
     refine le_trans ?_ (hK₁_tail σ hσ_K₁)
     rw [hσ_meas, Measure.restrict_add, lintegral_add_measure, Measure.restrict_smul,
       lintegral_smul_measure, smul_eq_mul]; exact le_self_add
-  have hν_tail : ∫⁻ y in {y : E | Rnn ≤ nndist x₀ y}, edist x₀ y ^ q
+  have hν_tail : ∫⁻ y in {y : E | Rnn ≤ nnDist x₀ y}, edist x₀ y ^ q
       ∂((ν : ProbabilityMeasure E) : Measure E) ≤ ENNReal.ofReal (D * ε) := by
     have hmul := mul_le_mul_of_nonneg_left hθ_tail (bot_le : (0 : ℝ≥0∞) ≤ ENNReal.ofReal D)
     have hDθ : ENNReal.ofReal D * (θ : ℝ≥0∞) = 1 := by
@@ -962,10 +968,10 @@ theorem exp_dist_rpow_lintegral_lt_top_of_hasLDP {p : ℝ≥0∞} [Fact (1 ≤ p
     (S := K₁) (by simpa only [hK₁_comp.isClosed.closure_eq]) x₀
     (ENNReal.ofReal_pos.2 (show 0 < ε by positivity))
   let Rnn : ℝ≥0 := R₀ + 1
-  have hK₁_tail : ∀ ν ∈ K₁, ∫⁻ y in {y : E | Rnn ≤ nndist x₀ y}, edist x₀ y ^ q
+  have hK₁_tail : ∀ ν ∈ K₁, ∫⁻ y in {y : E | Rnn ≤ nnDist x₀ y}, edist x₀ y ^ q
       ∂((ν : ProbabilityMeasure E) : Measure E) ≤ ENNReal.ofReal ε := fun ν hν ↦
-    (lintegral_mono_set (s := {y : E | Rnn ≤ nndist x₀ y}) (t := {y : E | R₀ ≤ nndist x₀ y})
-      fun _ (hy : Rnn ≤ nndist x₀ _) ↦ (le_self_add : R₀ ≤ Rnn).trans hy).trans (hR₀ ν hν)
+    (lintegral_mono_set (s := {y : E | Rnn ≤ nnDist x₀ y}) (t := {y : E | R₀ ≤ nnDist x₀ y})
+      fun _ (hy : Rnn ≤ nnDist x₀ _) ↦ (le_self_add : R₀ ≤ Rnn).trans hy).trans (hR₀ ν hν)
   set u : ℝ := max 1 (2 * (Rnn : ℝ) ^ q + 2 * ε)
   have hu1 : 1 ≤ u := le_max_left _ _
   let Fu : Set (WassersteinSpace p E) :=
@@ -1130,8 +1136,8 @@ theorem hasFiniteMoment_expMeasure_one {q : ℝ≥0∞} (hq : q ≠ ∞) :
     HasFiniteMoment q (expMeasure 1) := by
   have _ : IsProbabilityMeasure (expMeasure 1) := isProbabilityMeasure_expMeasure zero_lt_one
   rcases eq_or_ne q 0 with rfl | hq0
-  · exact hasFiniteMoment_def.2 ⟨0, memLp_zero_iff_aestronglyMeasurable.2
-      measurable_edist_right.aestronglyMeasurable⟩
+  · exact hasFiniteMoment_def.2 ⟨0, memLp_zero_iff.2
+      ⟨measurable_edist_right.aestronglyMeasurable, measure_lt_top _ _⟩⟩
   · refine (hasFiniteMoment_iff_lintegral_edist_rpow_ne_top hq0 hq (0 : ℝ) (expMeasure 1)).2 ?_
     have hpos : 0 < q.toReal := ENNReal.toReal_pos hq0 hq
     have hint : Integrable (fun x : ℝ ↦ x ^ q.toReal) (expMeasure 1) :=

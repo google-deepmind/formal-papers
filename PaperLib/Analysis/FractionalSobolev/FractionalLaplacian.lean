@@ -54,6 +54,11 @@ and compatibility with `PaperLib.RealFracSobolev.fracDirichletForm`:
   `TauCeti.RealFracSobolev.isFracLaplacianZeroOn_iff_exterior_eq_zero`,
   `TauCeti.RealFracSobolev.fracLaplacianPairing_eq_fracDirichletForm`:
   exterior kernel representation and compatibility with `RealFracSobolev.fracDirichletForm`.
+
+## References
+
+* Gunther Uhlmann, Philipp Zimmermann, *Fractional Calderón problem with
+  $L^{\infty}$-conductivities*, arXiv:2610.17524 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

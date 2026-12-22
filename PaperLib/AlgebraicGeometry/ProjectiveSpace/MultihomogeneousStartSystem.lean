@@ -60,6 +60,9 @@ cardinality `multihomogBezoutBound r d`.
   `doi:10.1016/0096-3003(87)90062-2`.
 * A. J. Sommese and C. W. Wampler, *The Numerical Solution of Systems of Polynomials Arising in
   Engineering and Science*, World Scientific, 2005, Chapter 8.
+* Karthik Sheshadri, *A short proof of a quadratic lower bound on the border determinantal
+  complexity of $x_1^n+\cdots+x_n^n$ over $\mathbb{C}$: A simple human exposition*,
+  arXiv:2606.11090 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -160,20 +163,20 @@ abbrev NonzeroTuple {K : ℕ} (r : Fin K → ℕ) : Type :=
 
 /-- Inclusion of `UnitSphereProd r` into `NonzeroTuple r`. -/
 def sphereToNonzero {K : ℕ} {r : Fin K → ℕ} (u : UnitSphereProd r) : NonzeroTuple r :=
-  fun l ↦ ⟨(u l).1, fun h0 ↦ by
-    have hnorm : ‖(u l).1‖ = 1 := by
+  fun l ↦ ⟨(u l).val, fun h0 ↦ by
+    have hnorm : ‖(u l).val‖ = 1 := by
       rw [← dist_zero_right]
-      exact Metric.mem_sphere.mp (u l).2
+      exact Metric.mem_sphere.mp (u l).property
     rw [h0, norm_zero] at hnorm
     exact zero_ne_one hnorm⟩
 
 theorem sphereToNonzero_val {K : ℕ} {r : Fin K → ℕ} (u : UnitSphereProd r) (l : Fin K) :
-    (sphereToNonzero u l).1 = (u l).1 := by
+    (sphereToNonzero u l).val = (u l).val := by
   unfold sphereToNonzero; rfl
 
 /-- Projective scaling equivalence on `NonzeroTuple r`. -/
 def multiProjSetoid {K : ℕ} (r : Fin K → ℕ) : Setoid (NonzeroTuple r) where
-  r z₁ z₂ := ∀ l : Fin K, ∃ c : ℂ, c ≠ 0 ∧ (z₂ l).1 = c • (z₁ l).1
+  r z₁ z₂ := ∀ l : Fin K, ∃ c : ℂ, c ≠ 0 ∧ (z₂ l).val = c • (z₁ l).val
   iseqv :=
     { refl := fun z l ↦ ⟨1, one_ne_zero, by simp⟩
       symm := fun h l ↦ by
@@ -195,7 +198,7 @@ def toMultiProj {K : ℕ} {r : Fin K → ℕ} (z : NonzeroTuple r) : MultiProj r
 
 theorem toMultiProj_eq_iff {K : ℕ} {r : Fin K → ℕ} (z₁ z₂ : NonzeroTuple r) :
     toMultiProj z₁ = toMultiProj z₂ ↔
-      ∀ l : Fin K, ∃ c : ℂ, c ≠ 0 ∧ (z₂ l).1 = c • (z₁ l).1 := by
+      ∀ l : Fin K, ∃ c : ℂ, c ≠ 0 ∧ (z₂ l).val = c • (z₁ l).val := by
   unfold toMultiProj
   exact Quotient.eq (r := multiProjSetoid r)
 
@@ -206,12 +209,14 @@ theorem exists_unitSphereProd_rep {K : ℕ} {r : Fin K → ℕ} (p : MultiProj r
   induction p using Quotient.inductionOn with
   | h z =>
     let u : UnitSphereProd r := fun l ↦
-      ⟨((‖(z l).1‖ : ℂ)⁻¹) • (z l).1, by
+      ⟨((‖(z l).val‖ : ℂ)⁻¹) • (z l).val, by
         rw [Metric.mem_sphere, dist_zero_right, norm_smul, norm_inv, Complex.norm_real,
-          Real.norm_of_nonneg (norm_nonneg _), inv_mul_cancel₀ (norm_ne_zero_iff.mpr (z l).2)]⟩
+          Real.norm_of_nonneg (norm_nonneg _), inv_mul_cancel₀ (norm_ne_zero_iff.mpr
+              (z l).property)]⟩
     refine ⟨u, Quotient.sound fun l ↦ ?_⟩
-    have hc : (‖(z l).1‖ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr (z l).2)
-    refine ⟨(‖(z l).1‖ : ℂ), hc, ?_⟩
+    have hc : (‖(z l).val‖ : ℂ) ≠ 0 :=
+        Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr (z l).property)
+    refine ⟨(‖(z l).val‖ : ℂ), hc, ?_⟩
     ext v
     simp [sphereToNonzero, u, mul_inv_cancel_left₀ hc]
 
@@ -219,10 +224,10 @@ theorem exists_unitSphereProd_rep {K : ℕ} {r : Fin K → ℕ} (p : MultiProj r
 `G : MultiHomogSystem r d`. -/
 def IsMultiProjZero {K R : ℕ} {r : Fin K → ℕ} {d : Fin R → Fin K → ℕ}
     (G : MultiHomogSystem r d) (p : MultiProj r) : Prop :=
-  Quotient.liftOn p (fun z ↦ ∀ j : Fin R, evalMultiHomog G (fun l ↦ (z l).1) j = 0)
+  Quotient.liftOn p (fun z ↦ ∀ j : Fin R, evalMultiHomog G (fun l ↦ (z l).val) j = 0)
     fun z₁ z₂ h ↦ propext <| by
       choose c hc heq using h
-      have hfun : (fun l ↦ (z₂ l).1) = fun l ↦ c l • (z₁ l).1 := funext heq
+      have hfun : (fun l ↦ (z₂ l).val) = fun l ↦ c l • (z₁ l).val := funext heq
       rw [hfun]
       constructor <;> intro hz j
       · rw [evalMultiHomog_smul, hz j, mul_zero]
@@ -235,7 +240,7 @@ def IsMultiProjZero {K R : ℕ} {r : Fin K → ℕ} {d : Fin R → Fin K → ℕ
 /-- Characterization of `IsMultiProjZero` on a representative `z : NonzeroTuple r`. -/
 theorem isMultiProjZero_toMultiProj_iff {K R : ℕ} {r : Fin K → ℕ} {d : Fin R → Fin K → ℕ}
     (G : MultiHomogSystem r d) (z : NonzeroTuple r) :
-    IsMultiProjZero G (toMultiProj z) ↔ ∀ j : Fin R, evalMultiHomog G (fun l ↦ (z l).1) j = 0 :=
+    IsMultiProjZero G (toMultiProj z) ↔ ∀ j : Fin R, evalMultiHomog G (fun l ↦ (z l).val) j = 0 :=
   Iff.rfl
 
 /-- The multiprojective zero locus of `G : MultiHomogSystem r d`. -/
@@ -290,7 +295,7 @@ def chartNonzero {K : ℕ} {r : Fin K → ℕ} (idx : MultiProjChart r)
 
 theorem chartNonzero_val {K : ℕ} {r : Fin K → ℕ} (idx : MultiProjChart r)
     (x : (Σ l : Fin K, Fin (r l)) → ℂ) (l : Fin K) :
-    (chartNonzero idx x l).1 = chartLift idx x l := by
+    (chartNonzero idx x l).val = chartLift idx x l := by
   unfold chartNonzero; rfl
 
 /-- Multiprojective point represented by affine coordinates `x` in chart `idx`. -/
@@ -322,15 +327,15 @@ theorem exists_chartPoint_eq {K : ℕ} {r : Fin K → ℕ} (p : MultiProj r) :
     ∃ (idx : MultiProjChart r) (x : (Σ l : Fin K, Fin (r l)) → ℂ), chartPoint idx x = p := by
   induction p using Quotient.inductionOn with
   | h z =>
-    have hne : ∀ l : Fin K, ∃ i : Fin (r l + 1), (z l).1 i ≠ 0 := fun l ↦ by
+    have hne : ∀ l : Fin K, ∃ i : Fin (r l + 1), (z l).val i ≠ 0 := fun l ↦ by
       by_contra hall
       push Not at hall
-      exact (z l).2 (funext hall)
+      exact (z l).property (funext hall)
     choose idx hidx using hne
     let x : (Σ l : Fin K, Fin (r l)) → ℂ :=
-      fun ⟨l, v⟩ ↦ ((z l).1 (idx l))⁻¹ * (z l).1 ((idx l).succAbove v)
+      fun ⟨l, v⟩ ↦ ((z l).val (idx l))⁻¹ * (z l).val ((idx l).succAbove v)
     refine ⟨idx, x, Quotient.sound fun l ↦ ?_⟩
-    refine ⟨(z l).1 (idx l), hidx l, ?_⟩
+    refine ⟨(z l).val (idx l), hidx l, ?_⟩
     ext i
     refine Fin.succAboveCases (idx l) ?_ ?_ i
     · simp [chartNonzero]
@@ -711,10 +716,10 @@ private lemma evalMultiHomog_vandermondeStartSystem {K R : ℕ} (r : Fin K → �
             (z l v) ^ (Finset.univ.filter fun a : Fin (d j l) ↦ f a = v).card) =
         ∑ el : HistType l,
           (∑ f : Fin (d j l) → Fin (r l + 1),
-            if ∀ v, (Finset.univ.filter fun a : Fin (d j l) ↦ f a = v).card = (el.1 v : ℕ) then
+            if ∀ v, (Finset.univ.filter fun a : Fin (d j l) ↦ f a = v).card = (el.val v : ℕ) then
               ∏ a : Fin (d j l), (startNode d j l a) ^ (f a).val
             else 0) *
-          ∏ v : Fin (r l + 1), (z l v) ^ (el.1 v : ℕ) := fun l ↦ by
+          ∏ v : Fin (r l + 1), (z l v) ^ (el.val v : ℕ) := fun l ↦ by
     rw [← Finset.sum_fiberwise_of_maps_to (g := hist l) (t := Finset.univ)
       (fun _ _ ↦ Finset.mem_univ _)]
     refine Finset.sum_congr rfl fun el _ ↦ ?_
@@ -722,10 +727,10 @@ private lemma evalMultiHomog_vandermondeStartSystem {K R : ℕ} (r : Fin K → �
     rw [Finset.sum_filter]
     refine Finset.sum_congr rfl fun f _ ↦ ?_
     have hiff : hist l f = el ↔
-        ∀ v, (Finset.univ.filter fun a : Fin (d j l) ↦ f a = v).card = (el.1 v : ℕ) := by
+        ∀ v, (Finset.univ.filter fun a : Fin (d j l) ↦ f a = v).card = (el.val v : ℕ) := by
       constructor
       · intro h v
-        have hv := congrArg (fun x : HistType l ↦ (x.1 v : ℕ)) h
+        have hv := congrArg (fun x : HistType l ↦ (x.val v : ℕ)) h
         exact hv
       · intro h
         apply Subtype.ext
@@ -734,7 +739,7 @@ private lemma evalMultiHomog_vandermondeStartSystem {K R : ℕ} (r : Fin K → �
     by_cases hf : hist l f = el
     · have hf' := hiff.mp hf
       simp [hf, hf']
-    · have hf' : ¬∀ v, (Finset.univ.filter fun a : Fin (d j l) ↦ f a = v).card = (el.1 v : ℕ) :=
+    · have hf' : ¬∀ v, (Finset.univ.filter fun a : Fin (d j l) ↦ f a = v).card = (el.val v : ℕ) :=
         fun h ↦ hf (hiff.mpr h)
       simp [hf, hf']
   rw [hrhs]
@@ -742,7 +747,7 @@ private lemma evalMultiHomog_vandermondeStartSystem {K R : ℕ} (r : Fin K → �
   rw [Fintype.prod_sum]
   let eEquiv : MultiHomogExp r (d j) ≃ (∀ l : Fin K, HistType l) :=
     { toFun := fun e l ↦ ⟨e.exp l, e.sum_eq l⟩
-      invFun := fun f ↦ ⟨fun l ↦ (f l).1, fun l ↦ (f l).2⟩
+      invFun := fun f ↦ ⟨fun l ↦ (f l).val, fun l ↦ (f l).property⟩
       left_inv := fun ⟨_, _⟩ ↦ rfl
       right_inv := fun _ ↦ rfl }
   unfold evalMultiHomog evalMultiHomogPoly vandermondeStartSystem
@@ -847,22 +852,23 @@ private lemma card_validStartAssignment_eq_bezout {K R : ℕ} (r : Fin K → ℕ
     refine Finset.sum_congr rfl fun f _ ↦ ?_
     rw [MvPolynomial.coeff_monomial]
     have hiff :
-        (Finsupp.equivFunOnFinite.symm fun l₀ ↦
-          (Finset.univ.filter fun j : Fin R ↦ f j = l₀).card) = multihomogTargetExp r ↔
+        multihomogTargetExp r =
+          (Finsupp.equivFunOnFinite.symm fun l₀ ↦
+            (Finset.univ.filter fun j : Fin R ↦ f j = l₀).card) ↔
           ∀ l₀ : Fin K, (Finset.univ.filter fun j : Fin R ↦ f j = l₀).card = r l₀ := by
       constructor
       · intro h l₀
-        have := congrArg (fun g : Fin K →₀ ℕ ↦ g l₀) h
+        have := congrArg (fun g : Fin K →₀ ℕ ↦ g l₀) h.symm
         simpa [multihomogTargetExp_apply] using this
       · intro h
         ext l₀
-        simpa [multihomogTargetExp_apply] using h l₀
+        simpa [multihomogTargetExp_apply] using (h l₀).symm
     simp only [hiff]
   rw [hcoeff_eq]
   -- Biject `ValidStartAssignment r d` with `Σ f ∈ valid_f, ∀ j, Fin (d j (f j))`.
   let ValidF := {f : Fin R → Fin K //
     ∀ l₀ : Fin K, (Finset.univ.filter fun j : Fin R ↦ f j = l₀).card = r l₀}
-  let eAssign : ValidStartAssignment r d ≃ Σ f : ValidF, ∀ j : Fin R, Fin (d j (f.1 j)) :=
+  let eAssign : ValidStartAssignment r d ≃ Σ f : ValidF, ∀ j : Fin R, Fin (d j (f.val j)) :=
     { toFun := fun ⟨la, hla⟩ ↦ ⟨⟨fun j ↦ (la j).1, hla⟩, fun j ↦ (la j).2⟩
       invFun := fun ⟨⟨f, hf⟩, a⟩ ↦ ⟨fun j ↦ ⟨f j, a j⟩, hf⟩
       left_inv := fun ⟨_, _⟩ ↦ rfl
@@ -876,23 +882,24 @@ private lemma card_validStartAssignment_eq_bezout {K R : ℕ} (r : Fin K → ℕ
 private noncomputable def startZeroCoords {K R : ℕ} {r : Fin K → ℕ} {d : Fin R → Fin K → ℕ}
     (la : ValidStartAssignment r d) : (Σ l : Fin K, Fin (r l)) → ℂ :=
   fun ⟨l, v⟩ ↦
-    (∏ j ∈ Finset.univ.filter (fun j : Fin R ↦ (la.1 j).1 = l),
-      (1 - Polynomial.C (startNode d j (la.1 j).1 (la.1 j).2)⁻¹ * Polynomial.X)).coeff (v.val + 1)
+    (∏ j ∈ Finset.univ.filter (fun j : Fin R ↦ (la.val j).1 = l),
+      (1 - Polynomial.C (startNode d j (la.val j).1 (la.val j).2)⁻¹ * Polynomial.X)).coeff
+          (v.val + 1)
 
 private lemma polyOfCoords_chartLift_zero_startZeroCoords {K R : ℕ} {r : Fin K → ℕ}
     {d : Fin R → Fin K → ℕ} (la : ValidStartAssignment r d) (l : Fin K) :
     polyOfCoords (chartLift (fun _ ↦ 0) (startZeroCoords la) l) =
-      ∏ j ∈ Finset.univ.filter (fun j : Fin R ↦ (la.1 j).1 = l),
-        (1 - Polynomial.C (startNode d j (la.1 j).1 (la.1 j).2)⁻¹ * Polynomial.X) := by
-  let S := Finset.univ.filter (fun j : Fin R ↦ (la.1 j).1 = l)
+      ∏ j ∈ Finset.univ.filter (fun j : Fin R ↦ (la.val j).1 = l),
+        (1 - Polynomial.C (startNode d j (la.val j).1 (la.val j).2)⁻¹ * Polynomial.X) := by
+  let S := Finset.univ.filter (fun j : Fin R ↦ (la.val j).1 = l)
   let Q : Polynomial ℂ :=
-    ∏ j ∈ S, (1 - Polynomial.C (startNode d j (la.1 j).1 (la.1 j).2)⁻¹ * Polynomial.X)
+    ∏ j ∈ S, (1 - Polynomial.C (startNode d j (la.val j).1 (la.val j).2)⁻¹ * Polynomial.X)
   have hQ_deg : Q.natDegree ≤ r l := by
     have h1 : Q.natDegree ≤ ∑ j ∈ S,
-        (1 - Polynomial.C (startNode d j (la.1 j).1 (la.1 j).2)⁻¹ * Polynomial.X).natDegree :=
+        (1 - Polynomial.C (startNode d j (la.val j).1 (la.val j).2)⁻¹ * Polynomial.X).natDegree :=
       Polynomial.natDegree_prod_le _ _
     have h2 : ∀ j ∈ S,
-        (1 - Polynomial.C (startNode d j (la.1 j).1 (la.1 j).2)⁻¹ *
+        (1 - Polynomial.C (startNode d j (la.val j).1 (la.val j).2)⁻¹ *
           Polynomial.X).natDegree ≤ 1 := by
       intro j _
       refine (Polynomial.natDegree_sub_le _ _).trans (max_le (by simp) ?_)
@@ -900,7 +907,7 @@ private lemma polyOfCoords_chartLift_zero_startZeroCoords {K R : ℕ} {r : Fin K
     calc
       Q.natDegree ≤ ∑ _j ∈ S, 1 := h1.trans (Finset.sum_le_sum h2)
       _ = S.card := by simp
-      _ = r l := la.2 l
+      _ = r l := la.property l
   have hQ0 : Q.coeff 0 = 1 := by
     rw [Polynomial.coeff_zero_eq_eval_zero, Polynomial.eval_prod]
     exact Finset.prod_eq_one fun j _ ↦ by simp
@@ -933,11 +940,11 @@ theorem vandermondeStartSystem_mem_regular {K R : ℕ} (r : Fin K → ℕ) (d : 
   -- Extract a representative `z : NonzeroTuple r` and show `p = chartPoint (fun _ ↦ 0) x`.
   obtain ⟨z, rfl⟩ : ∃ z : NonzeroTuple r, toMultiProj z = p :=
     Quotient.exists_rep p
-  have hz : ∀ j : Fin R, evalMultiHomog (vandermondeStartSystem r d) (fun l ↦ (z l).1) j = 0 :=
+  have hz : ∀ j : Fin R, evalMultiHomog (vandermondeStartSystem r d) (fun l ↦ (z l).val) j = 0 :=
     (isMultiProjZero_toMultiProj_iff _ z).mp hp
   -- For each equation `j`, some factor `(l j, a j)` vanishes.
   have hroot_j : ∀ j : Fin R, ∃ la : Σ l : Fin K, Fin (d j l),
-      (polyOfCoords (z la.1).1).eval (startNode d j la.1 la.2) = 0 := fun j ↦ by
+      (polyOfCoords (z la.1).val).eval (startNode d j la.1 la.2) = 0 := fun j ↦ by
     have hj := hz j
     rw [evalMultiHomog_vandermondeStartSystem] at hj
     obtain ⟨l, _, hl⟩ := Finset.prod_eq_zero_iff.mp hj
@@ -952,19 +959,19 @@ theorem vandermondeStartSystem_mem_regular {K R : ℕ} (r : Fin K → ℕ) (d : 
     have hinj : Set.InjOn fnode (S : Set (Fin R)) := by
       intro j₁ _ j₂ _ heq
       exact (startNode_inj d heq).1
-    have hsub : S.image fnode ⊆ (polyOfCoords (z l₀).1).roots.toFinset := by
+    have hsub : S.image fnode ⊆ (polyOfCoords (z l₀).val).roots.toFinset := by
       intro w hw
       obtain ⟨j, hjS, rfl⟩ := Finset.mem_image.mp hw
       have hlj : (la j).1 = l₀ := (Finset.mem_filter.mp hjS).2
-      have hne : polyOfCoords (z l₀).1 ≠ 0 := (polyOfCoords_ne_zero_iff _).mpr (z l₀).2
+      have hne : polyOfCoords (z l₀).val ≠ 0 := (polyOfCoords_ne_zero_iff _).mpr (z l₀).property
       refine Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hne).mpr ?_)
       rw [← hlj]
       exact hla j
     calc
       S.card = (S.image fnode).card := (Finset.card_image_of_injOn hinj).symm
-      _ ≤ (polyOfCoords (z l₀).1).roots.toFinset.card := Finset.card_le_card hsub
-      _ ≤ (polyOfCoords (z l₀).1).roots.card := Multiset.toFinset_card_le _
-      _ ≤ (polyOfCoords (z l₀).1).natDegree := Polynomial.card_roots' _
+      _ ≤ (polyOfCoords (z l₀).val).roots.toFinset.card := Finset.card_le_card hsub
+      _ ≤ (polyOfCoords (z l₀).val).roots.card := Multiset.toFinset_card_le _
+      _ ≤ (polyOfCoords (z l₀).val).natDegree := Polynomial.card_roots' _
       _ ≤ r l₀ := natDegree_polyOfCoords_le _
   have hsum_eq : ∑ l₀ : Fin K, (Finset.univ.filter fun j : Fin R ↦ (la j).1 = l₀).card =
       ∑ l₀ : Fin K, r l₀ := by
@@ -988,7 +995,7 @@ theorem vandermondeStartSystem_mem_regular {K R : ℕ} (r : Fin K → ℕ) (d : 
   have hzero_eq : toMultiProj z = chartPoint (fun _ ↦ 0) (startZeroCoords laV) := by
     refine Quotient.sound fun l₀ ↦ ?_
     let S := Finset.univ.filter fun j : Fin R ↦ (la j).1 = l₀
-    let P := polyOfCoords (z l₀).1
+    let P := polyOfCoords (z l₀).val
     let Q := polyOfCoords (chartLift (fun _ ↦ 0) (startZeroCoords laV) l₀)
     have hQ_eq : Q = ∏ j ∈ S,
         (1 - Polynomial.C (startNode d j (la j).1 (la j).2)⁻¹ * Polynomial.X) :=
@@ -1008,10 +1015,10 @@ theorem vandermondeStartSystem_mem_regular {K R : ℕ} (r : Fin K → ℕ) (d : 
         · rw [Multiset.nodup_iff_count_eq_one.mp hnd w hw]
           obtain ⟨j, hjS, rfl⟩ := Multiset.mem_map.mp hw
           have hlj : (la j).1 = l₀ := (Finset.mem_filter.mp (Finset.mem_def.mpr hjS)).2
-          have hPne : P ≠ 0 := (polyOfCoords_ne_zero_iff _).mpr (z l₀).2
+          have hPne : P ≠ 0 := (polyOfCoords_ne_zero_iff _).mpr (z l₀).property
           have hmem : startNode d j (la j).1 (la j).2 ∈ P.roots := by
             rw [Polynomial.mem_roots hPne]
-            change (polyOfCoords (z l₀).1).eval (startNode d j (la j).1 (la j).2) = 0
+            change (polyOfCoords (z l₀).val).eval (startNode d j (la j).1 (la j).2) = 0
             rw [← hlj]
             exact hla j
           exact Multiset.one_le_count_iff_mem.mpr hmem
@@ -1026,7 +1033,7 @@ theorem vandermondeStartSystem_mem_regular {K R : ℕ} (r : Fin K → ℕ) (d : 
         exact Multiset.prod_dvd_prod_of_le hmap
       exact hdvd1
     obtain ⟨U, hPU⟩ := hprod_dvd
-    have hPne : P ≠ 0 := (polyOfCoords_ne_zero_iff _).mpr (z l₀).2
+    have hPne : P ≠ 0 := (polyOfCoords_ne_zero_iff _).mpr (z l₀).property
     have hprod_monic : (∏ j ∈ S, lin j).Monic :=
       Polynomial.monic_prod_of_monic _ _ fun j _ ↦ Polynomial.monic_X_sub_C _
     have hUne : U ≠ 0 := fun h0 ↦ hPne (by rw [hPU, h0, mul_zero])
@@ -1034,7 +1041,7 @@ theorem vandermondeStartSystem_mem_regular {K R : ℕ} (r : Fin K → ℕ) (d : 
       rw [Polynomial.natDegree_prod_of_monic _ _ fun j _ ↦ Polynomial.monic_X_sub_C _]
       simp [lin, S, heq_group l₀]
     have hUdeg : U.natDegree = 0 := by
-      have hdeg : P.natDegree ≤ r l₀ := natDegree_polyOfCoords_le (z l₀).1
+      have hdeg : P.natDegree ≤ r l₀ := natDegree_polyOfCoords_le (z l₀).val
       have hmul_deg : P.natDegree = (∏ j ∈ S, lin j).natDegree + U.natDegree := by
         rw [hPU, Polynomial.natDegree_mul hprod_monic.ne_zero hUne]
       omega
@@ -1271,17 +1278,17 @@ theorem ncard_multiProjZeroSet_vandermondeStartSystem {K R : ℕ} (r : Fin K →
       change evalMultiHomog (vandermondeStartSystem r d)
           (chartLift (fun _ ↦ 0) (startZeroCoords la)) j = 0
       rw [evalMultiHomog_vandermondeStartSystem]
-      refine Finset.prod_eq_zero (Finset.mem_univ (la.1 j).1) ?_
-      refine Finset.prod_eq_zero (Finset.mem_univ (la.1 j).2) ?_
-      rw [← eval_polyOfCoords, polyOfCoords_chartLift_zero_startZeroCoords la (la.1 j).1,
+      refine Finset.prod_eq_zero (Finset.mem_univ (la.val j).1) ?_
+      refine Finset.prod_eq_zero (Finset.mem_univ (la.val j).2) ?_
+      rw [← eval_polyOfCoords, polyOfCoords_chartLift_zero_startZeroCoords la (la.val j).1,
         Polynomial.eval_prod]
       refine Finset.prod_eq_zero (Finset.mem_filter.mpr ⟨Finset.mem_univ j, rfl⟩) ?_
-      simp [inv_mul_cancel₀ (startNode_ne_zero d j (la.1 j).1 (la.1 j).2)]
+      simp [inv_mul_cancel₀ (startNode_ne_zero d j (la.val j).1 (la.val j).2)]
     · intro hp
       obtain ⟨z, rfl⟩ := Quotient.exists_rep p
       have hz := (isMultiProjZero_toMultiProj_iff _ z).mp hp
       have hroot_j : ∀ j : Fin R, ∃ la : Σ l : Fin K, Fin (d j l),
-          (polyOfCoords (z la.1).1).eval (startNode d j la.1 la.2) = 0 := fun j ↦ by
+          (polyOfCoords (z la.1).val).eval (startNode d j la.1 la.2) = 0 := fun j ↦ by
         have hj := hz j
         rw [evalMultiHomog_vandermondeStartSystem] at hj
         obtain ⟨l, _, hl⟩ := Finset.prod_eq_zero_iff.mp hj
@@ -1293,19 +1300,19 @@ theorem ncard_multiProjZeroSet_vandermondeStartSystem {K R : ℕ} (r : Fin K →
         let S := Finset.univ.filter fun j : Fin R ↦ (la j).1 = l₀
         let fnode : Fin R → ℂ := fun j ↦ startNode d j (la j).1 (la j).2
         have hinj : Set.InjOn fnode (S : Set (Fin R)) := fun j₁ _ j₂ _ heq ↦ (startNode_inj d heq).1
-        have hsub : S.image fnode ⊆ (polyOfCoords (z l₀).1).roots.toFinset := by
+        have hsub : S.image fnode ⊆ (polyOfCoords (z l₀).val).roots.toFinset := by
           intro w hw
           obtain ⟨j, hjS, rfl⟩ := Finset.mem_image.mp hw
           have hlj : (la j).1 = l₀ := (Finset.mem_filter.mp hjS).2
-          have hne : polyOfCoords (z l₀).1 ≠ 0 := (polyOfCoords_ne_zero_iff _).mpr (z l₀).2
+          have hne : polyOfCoords (z l₀).val ≠ 0 := (polyOfCoords_ne_zero_iff _).mpr (z l₀).property
           refine Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hne).mpr ?_)
           rw [← hlj]
           exact hla j
         calc
           S.card = (S.image fnode).card := (Finset.card_image_of_injOn hinj).symm
-          _ ≤ (polyOfCoords (z l₀).1).roots.toFinset.card := Finset.card_le_card hsub
-          _ ≤ (polyOfCoords (z l₀).1).roots.card := Multiset.toFinset_card_le _
-          _ ≤ (polyOfCoords (z l₀).1).natDegree := Polynomial.card_roots' _
+          _ ≤ (polyOfCoords (z l₀).val).roots.toFinset.card := Finset.card_le_card hsub
+          _ ≤ (polyOfCoords (z l₀).val).roots.card := Multiset.toFinset_card_le _
+          _ ≤ (polyOfCoords (z l₀).val).natDegree := Polynomial.card_roots' _
           _ ≤ r l₀ := natDegree_polyOfCoords_le _
       have hsum_eq : ∑ l₀ : Fin K, (Finset.univ.filter fun j : Fin R ↦ (la j).1 = l₀).card =
           ∑ l₀ : Fin K, r l₀ := by
@@ -1322,7 +1329,7 @@ theorem ncard_multiProjZeroSet_vandermondeStartSystem {K R : ℕ} (r : Fin K →
       let laV : ValidStartAssignment r d := ⟨la, heq_group⟩
       refine ⟨laV, (Quotient.sound fun l₀ ↦ ?_).symm⟩
       let S := Finset.univ.filter fun j : Fin R ↦ (la j).1 = l₀
-      let P := polyOfCoords (z l₀).1
+      let P := polyOfCoords (z l₀).val
       let Q := polyOfCoords (chartLift (fun _ ↦ 0) (startZeroCoords laV) l₀)
       have hQ_eq : Q = ∏ j ∈ S,
           (1 - Polynomial.C (startNode d j (la j).1 (la j).2)⁻¹ * Polynomial.X) :=
@@ -1340,9 +1347,9 @@ theorem ncard_multiProjZeroSet_vandermondeStartSystem {K R : ℕ} (r : Fin K →
           · rw [Multiset.nodup_iff_count_eq_one.mp hnd w hw]
             obtain ⟨j, hjS, rfl⟩ := Multiset.mem_map.mp hw
             have hlj : (la j).1 = l₀ := (Finset.mem_filter.mp (Finset.mem_def.mpr hjS)).2
-            have hPne : P ≠ 0 := (polyOfCoords_ne_zero_iff _).mpr (z l₀).2
+            have hPne : P ≠ 0 := (polyOfCoords_ne_zero_iff _).mpr (z l₀).property
             refine Multiset.one_le_count_iff_mem.mpr ((Polynomial.mem_roots hPne).mpr ?_)
-            change (polyOfCoords (z l₀).1).eval (startNode d j (la j).1 (la j).2) = 0
+            change (polyOfCoords (z l₀).val).eval (startNode d j (la j).1 (la j).2) = 0
             rw [← hlj]
             exact hla j
           · rw [Multiset.count_eq_zero_of_notMem hw]; exact Nat.zero_le _
@@ -1352,7 +1359,7 @@ theorem ncard_multiProjZeroSet_vandermondeStartSystem {K R : ℕ} (r : Fin K →
         rw [Multiset.map_map] at hmap
         exact Multiset.prod_dvd_prod_of_le hmap
       obtain ⟨U, hPU⟩ := hprod_dvd
-      have hPne : P ≠ 0 := (polyOfCoords_ne_zero_iff _).mpr (z l₀).2
+      have hPne : P ≠ 0 := (polyOfCoords_ne_zero_iff _).mpr (z l₀).property
       have hprod_monic : (∏ j ∈ S, lin j).Monic :=
         Polynomial.monic_prod_of_monic _ _ fun j _ ↦ Polynomial.monic_X_sub_C _
       have hUne : U ≠ 0 := fun h0 ↦ hPne (by rw [hPU, h0, mul_zero])
@@ -1360,7 +1367,7 @@ theorem ncard_multiProjZeroSet_vandermondeStartSystem {K R : ℕ} (r : Fin K →
         rw [Polynomial.natDegree_prod_of_monic _ _ fun j _ ↦ Polynomial.monic_X_sub_C _]
         simp [lin, S, heq_group l₀]
       have hUdeg : U.natDegree = 0 := by
-        have hdeg : P.natDegree ≤ r l₀ := natDegree_polyOfCoords_le (z l₀).1
+        have hdeg : P.natDegree ≤ r l₀ := natDegree_polyOfCoords_le (z l₀).val
         have hmul_deg : P.natDegree = (∏ j ∈ S, lin j).natDegree + U.natDegree := by
           rw [hPU, Polynomial.natDegree_mul hprod_monic.ne_zero hUne]
         omega
@@ -1400,32 +1407,32 @@ theorem ncard_multiProjZeroSet_vandermondeStartSystem {K R : ℕ} (r : Fin K →
     apply Subtype.ext
     funext j
     have hpoly_eq : ∀ l : Fin K,
-        (∏ j' ∈ Finset.univ.filter (fun j' : Fin R ↦ (la₁.1 j').1 = l),
-          (1 - Polynomial.C (startNode d j' (la₁.1 j').1 (la₁.1 j').2)⁻¹ * Polynomial.X)) =
-        ∏ j' ∈ Finset.univ.filter (fun j' : Fin R ↦ (la₂.1 j').1 = l),
-          (1 - Polynomial.C (startNode d j' (la₂.1 j').1 (la₂.1 j').2)⁻¹ * Polynomial.X) := by
+        (∏ j' ∈ Finset.univ.filter (fun j' : Fin R ↦ (la₁.val j').1 = l),
+          (1 - Polynomial.C (startNode d j' (la₁.val j').1 (la₁.val j').2)⁻¹ * Polynomial.X)) =
+        ∏ j' ∈ Finset.univ.filter (fun j' : Fin R ↦ (la₂.val j').1 = l),
+          (1 - Polynomial.C (startNode d j' (la₂.val j').1 (la₂.val j').2)⁻¹ * Polynomial.X) := by
       intro l
       rw [← polyOfCoords_chartLift_zero_startZeroCoords la₁ l,
         ← polyOfCoords_chartLift_zero_startZeroCoords la₂ l, hcoords]
-    have hroot := congrArg (Polynomial.eval (startNode d j (la₁.1 j).1 (la₁.1 j).2))
-      (hpoly_eq (la₁.1 j).1)
+    have hroot := congrArg (Polynomial.eval (startNode d j (la₁.val j).1 (la₁.val j).2))
+      (hpoly_eq (la₁.val j).1)
     have hlhs :
-        (∏ j' ∈ Finset.univ.filter (fun j' : Fin R ↦ (la₁.1 j').1 = (la₁.1 j).1),
-          (1 - Polynomial.C (startNode d j' (la₁.1 j').1 (la₁.1 j').2)⁻¹ * Polynomial.X)).eval
-          (startNode d j (la₁.1 j).1 (la₁.1 j).2) = 0 := by
+        (∏ j' ∈ Finset.univ.filter (fun j' : Fin R ↦ (la₁.val j').1 = (la₁.val j).1),
+          (1 - Polynomial.C (startNode d j' (la₁.val j').1 (la₁.val j').2)⁻¹ * Polynomial.X)).eval
+          (startNode d j (la₁.val j).1 (la₁.val j).2) = 0 := by
       rw [Polynomial.eval_prod]
       refine Finset.prod_eq_zero (Finset.mem_filter.mpr ⟨Finset.mem_univ j, rfl⟩) ?_
-      simp [inv_mul_cancel₀ (startNode_ne_zero d j (la₁.1 j).1 (la₁.1 j).2)]
+      simp [inv_mul_cancel₀ (startNode_ne_zero d j (la₁.val j).1 (la₁.val j).2)]
     rw [hlhs, Polynomial.eval_prod] at hroot
     obtain ⟨j', hj'F, hj'0⟩ := Finset.prod_eq_zero_iff.mp hroot.symm
-    have hne := startNode_ne_zero d j' (la₂.1 j').1 (la₂.1 j').2
+    have hne := startNode_ne_zero d j' (la₂.val j').1 (la₂.val j').2
     simp only [Polynomial.eval_sub, Polynomial.eval_one, Polynomial.eval_mul, Polynomial.eval_C,
       Polynomial.eval_X] at hj'0
-    have h1 : (startNode d j' (la₂.1 j').1 (la₂.1 j').2)⁻¹ *
-        startNode d j (la₁.1 j).1 (la₁.1 j).2 = 1 := by linear_combination -hj'0
-    have h2 := congrArg (startNode d j' (la₂.1 j').1 (la₂.1 j').2 * ·) h1
-    have hnode_eq : startNode d j (la₁.1 j).1 (la₁.1 j).2 =
-        startNode d j' (la₂.1 j').1 (la₂.1 j').2 := by simpa [mul_inv_cancel_left₀ hne] using h2
+    have h1 : (startNode d j' (la₂.val j').1 (la₂.val j').2)⁻¹ *
+        startNode d j (la₁.val j).1 (la₁.val j).2 = 1 := by linear_combination -hj'0
+    have h2 := congrArg (startNode d j' (la₂.val j').1 (la₂.val j').2 * ·) h1
+    have hnode_eq : startNode d j (la₁.val j).1 (la₁.val j).2 =
+        startNode d j' (la₂.val j').1 (la₂.val j').2 := by simpa [mul_inv_cancel_left₀ hne] using h2
     obtain ⟨hjj', hll', haa'⟩ := startNode_inj d hnode_eq
     subst hjj'
     exact sigma_fin_ext hll' haa'

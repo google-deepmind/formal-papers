@@ -486,7 +486,8 @@ private theorem prod_coord_basis_apply_eq_ite [DecidableEq κ] (b : Module.Basis
   · rw [ite_eq_right h]
     obtain ⟨i, hi⟩ : ∃ i, q (σ i) ≠ p i := Function.ne_iff.mp h
     refine Finset.prod_eq_zero (Finset.mem_univ i) ?_
-    rw [Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply, ite_eq_right hi]
+    rw [Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply,
+      ite_eq_right hi.symm]
 
 /-- Diagonal pairing formula on `SymmetricPower.tprodOfSym` basis representatives (the `simp`-normal
 form of `Module.Basis.pairingDual_tprodOfSym_coord_symmetricPower`). -/
@@ -567,7 +568,7 @@ theorem _root_.Module.Basis.pairingDual_tprodOfSym_coord
   by_cases hst : s = t
   · subst hst
     simp
-  · rw [ite_eq_right hst, ite_eq_right (Ne.symm hst), mul_zero]
+  · rw [ite_eq_right hst, ite_eq_right hst, mul_zero]
 
 /-- Coordinate extraction via `SymmetricPower.pairingDual`: for any basis $b$ of $M$ (with $\kappa$
 possibly infinite), every $s \in \mathrm{Sym}^n(\kappa)$, and every $x \in \mathrm{Sym}_R^n(M)$,
@@ -743,7 +744,7 @@ theorem nontrivial_symPow_dual_zmod_two_fin_two :
   refine ⟨⟨bDual s₀, 0, fun h ↦ ?_⟩⟩
   have h1 : (bDual.repr (bDual s₀)) s₀ = 1 := by
     rw [Module.Basis.repr_self, Finsupp.single_eq_same]
-  rw [h, _root_.map_zero, Finsupp.zero_apply] at h1
+  rw [h, _root_.map_zero, zero_apply] at h1
   exact zero_ne_one h1
 
 /-- Prime-characteristic obstruction: over $R = \mathbb{Z}/2\mathbb{Z}$ with

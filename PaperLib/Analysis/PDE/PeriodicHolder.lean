@@ -64,6 +64,11 @@ All results are proved under standard Lean axioms.
   `PeriodicPDE.derivSeminorm_oscExp_le`, `PeriodicPDE.holderSeminorm_oscExp_le`,
   `PeriodicPDE.integral_oscExp_eq_zero`, `PeriodicPDE.norm_integral_mul_oscExp_le`,
   `PeriodicPDE.norm_integral_mul_oscExp_le_div_pow`.
+
+## References
+
+* Tao Tao, Liqun Zhang, *On The Continuous Periodic Weak Solutions Of Boussinesq Equations*,
+  arXiv:1511.03448 (2015) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -236,14 +241,14 @@ private lemma measurePreserving_piAddCircleMeasurableEquivIoc (d : ℕ) (T : ℝ
     MeasurePreserving (piAddCircleMeasurableEquivIoc d T).symm _ _).symm
   have hcomp := Measure.map_map (μ := volume.comap Subtype.val)
     (.of_eval (f := fun x : Fin d → ℝ ↦ (fun i ↦ (x i : AddCircle T) : Fin d → AddCircle T))
-      fun i ↦ AddCircle.measurable_mk'.comp (measurable_pi_apply i)) measurable_subtype_coe
+      fun i ↦ AddCircle.measurable_mk'.comp (measurable_pi_apply i)) measurable_subtypeVal
     (α := {x : Fin d → ℝ // ∀ i, x i ∈ Set.Ioc (0 : ℝ) (0 + T)})
   simp only [Function.comp_def] at hcomp
-  rw [show ⇑(piAddCircleMeasurableEquivIoc d T).symm = fun x i ↦ (x.1 i : AddCircle T) from rfl,
+  rw [show ⇑(piAddCircleMeasurableEquivIoc d T).symm = fun x i ↦ (x.val i : AddCircle T) from rfl,
     ← hcomp]
   convert (MeasureTheory.measurePreserving_pi _ _ fun _ ↦
     AddCircle.measurePreserving_mk T 0).map_eq.symm
-  · convert! (map_comap_subtype_coe
+  · convert! (map_comap_subtypeVal
       (MeasurableSet.univ_pi' fun _ : Fin d ↦ measurableSet_Ioc (a := (0 : ℝ))) volume)
     convert (Measure.restrict_pi_pi (fun _ : Fin d ↦ (volume : Measure ℝ))
       fun _ ↦ Set.Ioc (0 : ℝ) (0 + T)).symm; simp

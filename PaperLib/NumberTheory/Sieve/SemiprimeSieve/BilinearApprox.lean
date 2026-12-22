@@ -22,6 +22,11 @@ $S_2$ bilinear-form-to-integral approximation `abs_selbergS2BilinForm_sub_integr
 - `sum_sqfreeCoprimeFinset_ceil_eq_floor`, `sum_piFinset_ceil_eq_floor`
 - `integral_shift_eq_mul_fiberB`
 - `abs_selbergS2BilinForm_sub_integral_le`
+
+## References
+
+* Genheng Zhao, *A note on large clusters of $E_2$-numbers*, arXiv:2609.35548 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

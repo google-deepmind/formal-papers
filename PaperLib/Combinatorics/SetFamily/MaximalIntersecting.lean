@@ -54,6 +54,11 @@ spread-link peeling, and exponential layer bounds).
   `Finset.exists_isMaximalIntersecting_and_not_fin_three`,
   `Finset.exists_familyIsomorphic_and_not_fin_four`: `[Nontrivial]` positive and negative
   witnesses on `Fin 3` and `Fin 4`.
+
+## References
+
+* Andrey Kupavskii, *Intersecting families with covering number $3$*, arXiv:2405.02621 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -124,7 +129,7 @@ theorem exists_isTransversal_card_eq_transversalNum [DecidableEq α] {ℱ : Fins
   have hU : ℱ.IsTransversal U := by
     rw [isTransversal_iff]
     intro E hE
-    have hEne : E.Nonempty := nonempty_iff_ne_empty.mpr fun hEq ↦ h0 (hEq ▸ hE)
+    have hEne : E.Nonempty := ne_empty_iff_nonempty.mp fun hEq ↦ h0 (hEq ▸ hE)
     obtain ⟨x, hxE⟩ := hEne
     exact ⟨x, mem_inter.mpr ⟨mem_biUnion.mpr ⟨E, hE, hxE⟩, hxE⟩⟩
   have hSne : S.Nonempty := ⟨U, mem_filter.mpr ⟨mem_powerset.mpr Subset.rfl, hU⟩⟩
@@ -288,7 +293,7 @@ theorem exists_notMem_forall_mem_of_isMinimalTransversalFamily_two
     rw [not_nonempty_iff_eq_empty] at hemp
     subst hemp
     have hle : ℱ.transversalNum ≤ 1 := by
-      have hHne : H.Nonempty := nonempty_iff_ne_empty.mpr fun hEq ↦ hℱ.empty_notMem (hEq ▸ hH)
+      have hHne : H.Nonempty := ne_empty_iff_nonempty.mp fun hEq ↦ hℱ.empty_notMem (hEq ▸ hH)
       obtain ⟨y, hyH⟩ := hHne
       have htr_y : ℱ.IsTransversal {y} := by
         intro E hE
@@ -334,7 +339,7 @@ theorem exists_subset_isMinimalTransversalFamily {ℱ : Finset (Finset α)} {t :
         rw [hemp, transversalNum_empty] at hle
         exact ht0 (Nat.cast_injective (nonpos_iff_eq_zero.mp hle))
       obtain ⟨E, hE⟩ := hℱ'ne
-      have hEne : E.Nonempty := nonempty_iff_ne_empty.mpr fun hEq ↦ h0 (hℱ'S.1 (hEq ▸ hE))
+      have hEne : E.Nonempty := ne_empty_iff_nonempty.mp fun hEq ↦ h0 (hℱ'S.1 (hEq ▸ hE))
       obtain ⟨x, hxE⟩ := hEne
       have hlt_erase : (ℱ'.erase E).transversalNum < (t : ℕ∞) := by
         by_contra! hge
@@ -368,19 +373,21 @@ theorem card_le_choose_of_isMinimalTransversalFamily {ℱ : Finset (Finset α)} 
     (ht : 1 ≤ t) (hsz : ∀ H ∈ ℱ, #H ≤ s) (hℱ : ℱ.IsMinimalTransversalFamily t) :
     #ℱ ≤ (s + t - 1).choose s := by
   classical
-  have hB : ∀ H : ℱ, ∃ B : Finset α, #B ≤ t - 1 ∧ Disjoint B H.1 ∧ (ℱ.erase H.1).IsTransversal B :=
-    fun H ↦ exists_disjoint_isTransversal_erase_of_isMinimalTransversalFamily hℱ H.2
+  have hB : ∀ H : ℱ, ∃ B : Finset α, #B ≤ t - 1 ∧ Disjoint B H.val ∧
+      (ℱ.erase H.val).IsTransversal B :=
+    fun H ↦ exists_disjoint_isTransversal_erase_of_isMinimalTransversalFamily hℱ H.property
   let B : ℱ → Finset α := fun H ↦ (hB H).choose
-  have hBspec : ∀ H : ℱ, #(B H) ≤ t - 1 ∧ Disjoint (B H) H.1 ∧ (ℱ.erase H.1).IsTransversal (B H) :=
+  have hBspec : ∀ H : ℱ, #(B H) ≤ t - 1 ∧ Disjoint (B H) H.val ∧
+      (ℱ.erase H.val).IsTransversal (B H) :=
     fun H ↦ (hB H).choose_spec
-  have hcross : PaperLib.Finset.IsCrossDisjointPairs (fun H : ℱ ↦ H.1) B := by
+  have hcross : PaperLib.Finset.IsCrossDisjointPairs (fun H : ℱ ↦ H.val) B := by
     refine ⟨fun H ↦ (hBspec H).2.1.symm, fun H₁ H₂ hne hdisj ↦ ?_⟩
-    have hne' : H₁.1 ≠ H₂.1 := Subtype.coe_ne_coe.mpr hne
-    obtain ⟨x, hx⟩ := (hBspec H₂).2.2 H₁.1 (mem_erase.mpr ⟨hne', H₁.2⟩)
+    have hne' : H₁.val ≠ H₂.val := Subtype.coe_ne_coe.mpr hne
+    obtain ⟨x, hx⟩ := (hBspec H₂).2.2 H₁.val (mem_erase.mpr ⟨hne', H₁.property⟩)
     rw [mem_inter] at hx
     exact disjoint_left.mp hdisj hx.2 hx.1
   have hle := PaperLib.Finset.card_le_choose_add_of_isCrossDisjointPairs hcross
-    (fun H ↦ hsz H.1 H.2) (fun H ↦ (hBspec H).1)
+    (fun H ↦ hsz H.val H.property) (fun H ↦ (hBspec H).1)
   rw [Fintype.card_coe, show s + (t - 1) = s + t - 1 by omega] at hle
   exact hle
 
@@ -846,7 +853,7 @@ theorem exists_linkAt_isRSpread_of_pow_lt_card {k : ℕ} {r : ℝ} {𝒢 : Finse
   have hXheavy : r⁻¹ ^ #X * (#𝒢 : ℝ) ≤ (#(𝒢.starAt X) : ℝ) := (mem_filter.mp hXmem).2
   have h𝒢pos : (0 : ℝ) < (#𝒢 : ℝ) := by exact_mod_cast h𝒢ne.card_pos
   have hXstar_ne : (𝒢.starAt X).Nonempty := by
-    rw [nonempty_iff_ne_empty]
+    rw [← ne_empty_iff_nonempty]
     intro hemp
     have h0 : r⁻¹ ^ #X * (#𝒢 : ℝ) ≤ 0 := by simpa [hemp] using hXheavy
     have hpos : 0 < r⁻¹ ^ #X * (#𝒢 : ℝ) := mul_pos (pow_pos (inv_pos.mpr hr_pos) #X) h𝒢pos
@@ -859,7 +866,7 @@ theorem exists_linkAt_isRSpread_of_pow_lt_card {k : ℕ} {r : ℝ} {𝒢 : Finse
     · by_cases hdisj : Disjoint X Y
       · have hlt : #X < #(X ∪ Y) := by
           rw [card_union_of_disjoint hdisj]
-          exact Nat.lt_add_of_pos_right (nonempty_iff_ne_empty.mpr hY).card_pos
+          exact Nat.lt_add_of_pos_right (ne_empty_iff_nonempty.mp hY).card_pos
         have hle_XY : (#(𝒢.starAt (X ∪ Y)) : ℝ) ≤ r⁻¹ ^ #(X ∪ Y) * (#𝒢 : ℝ) := by
           by_cases hsubU : X ∪ Y ⊆ U
           · have hnot : X ∪ Y ∉ 𝒞 := fun hm ↦ not_lt_of_ge (hXmax (X ∪ Y) hm) hlt
@@ -929,7 +936,7 @@ theorem intersecting_insert_sdiff_starAt_of_isRSpread {m : ℕ} {r : ℝ}
       linarith
     nlinarith
   have hXne : X.Nonempty := by
-    rw [nonempty_iff_ne_empty]
+    rw [← ne_empty_iff_nonempty]
     intro hemp
     obtain ⟨P₀, hP₀⟩ := hsp.2.1
     have hP₀mem : P₀ ∪ X ∈ 𝒢 := hsub (mem_linkAt.mp hP₀).2
@@ -973,7 +980,7 @@ theorem card_filter_eq_le_pow_of_isMaximalIntersecting {m d : ℕ} {r : ℝ}
   obtain ⟨G₀, hG₀⟩ := h𝒢₀ne
   have hG₀𝒢 : G₀ ∈ 𝒢 := (mem_filter.mp (h𝒢₀ hG₀)).1
   have hG₀ne : G₀.Nonempty := by
-    rw [nonempty_iff_ne_empty]
+    rw [← ne_empty_iff_nonempty]
     intro hemp
     apply h𝒢.intersecting hG₀𝒢 hG₀𝒢
     rw [hemp]

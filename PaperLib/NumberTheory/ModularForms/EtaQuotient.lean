@@ -1,10 +1,10 @@
 module
 
-public import PaperLib.NumberTheory.ModularForms.EtaMultiplier
 public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
 public import TauCeti.Data.Nat.ExactDivisor
 public import TauCeti.NumberTheory.LegendreSymbol.KroneckerSymbol
 public import TauCeti.NumberTheory.ModularForms.AtkinLehner.Operator
+public import TauCeti.NumberTheory.ModularForms.DedekindEta.Transformation
 public import TauCeti.NumberTheory.ModularForms.Fricke.Matrix
 
 import TauCeti.Analysis.Complex.Sqrt
@@ -12,6 +12,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.NumberTheory.Modular.ConjugateTranslation
 import TauCeti.NumberTheory.ModularForms.Basic
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
+import TauCeti.NumberTheory.ModularForms.DedekindEta.Kronecker
 import TauCeti.NumberTheory.ModularForms.Fricke.Operator
 
 /-!
@@ -20,8 +21,7 @@ import TauCeti.NumberTheory.ModularForms.Fricke.Operator
 This module defines Dedekind eta quotients
 $$\eta_{r, N}(\tau) = \prod_{d \mid N} \eta(d\tau)^{r(d)}$$
 on the upper half-plane $\mathbb{H}$ and develops their algebraic transformation theory on top of
-the exact Petersson–Knopp multiplier system in
-`PaperLib.NumberTheory.ModularForms.EtaMultiplier`:
+the Dedekind eta multiplier `TauCeti.ModularForm.etaMultiplier`:
 
 1. **Holomorphy and nonvanishing on $\mathbb{H}$**: `etaQuotient_ne_zero` and
    `etaQuotient_mdifferentiable`.
@@ -58,13 +58,19 @@ quotients, see `PaperLib.NumberTheory.ModularForms.EtaQuotientCusp`.
 * `ModularForm.etaQuotient_slash_T`, `ModularForm.etaQuotient_slash_of_pos_odd_d`,
   `ModularForm.etaQuotient_slash_Gamma0_of_isSquare`,
   `ModularForm.etaQuotient_slash_Gamma0_kronecker`.
-* `ModularForm.atkinLehnerDivisor`, `ModularForm.atkinLehner_divisor_factor`,
-  `ModularForm.etaQuotient_slash_frickeGL`, `ModularForm.etaQuotient_slash_atkinLehnerGL`.
+* `ModularForm.atkinLehnerDivisor`, `ModularForm.atkinLehnerDivisorSL`,
+  `ModularForm.atkinLehner_divisor_factor`, `ModularForm.etaQuotient_slash_frickeGL`,
+  `ModularForm.etaQuotient_slash_atkinLehnerGL`.
 
 ## Source correspondence
 
 Reusable number-theory infrastructure for Dedekind eta quotients (Newman 1957, 1959; Ono,
 *The Web of Modularity*, Ch. 1, Theorem 1.64; Köhler, *Eta Products and Theta Series Identities*).
+
+## References
+
+* Frits Beukers, Wei-Lun Tsai, Dongxi Ye, *Lucas congruences using modular forms*,
+  arXiv:2408.16616 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -271,7 +277,10 @@ theorem etaQuotient_slash_of_pos_odd_d {r : ℕ → ℤ} {N : ℕ} {k : ℤ}
   rw [ModularForm.SL_slash_apply, Pi.smul_apply, smul_eq_mul, etaQuotient_def, etaQuotient_def]
   have hfactor : ∀ δ ∈ N.divisors,
       η ((δ : ℂ) * ((γ • τ : ℍ) : ℂ)) ^ r δ =
-        etaMultOddD a ((δ : ℤ) * b) (c / (δ : ℤ)) d ^ r δ *
+        ((jacobiSym (c / (δ : ℤ)) d.natAbs : ℂ) *
+          cexp (π * I / 12 *
+            (((a + d) * (c / (δ : ℤ)) + (δ : ℤ) * b * d * (1 - (c / (δ : ℤ)) ^ 2) +
+              3 * d - 3 - 3 * (c / (δ : ℤ)) * d : ℤ) : ℂ))) ^ r δ *
           Complex.sqrt (denom γ τ) ^ r δ * η ((δ : ℂ) * (τ : ℂ)) ^ r δ := by
     intro δ hδ
     have hδ_pos : 0 < δ := Nat.pos_of_mem_divisors hδ
@@ -283,11 +292,32 @@ theorem etaQuotient_slash_of_pos_odd_d {r : ℕ → ℤ} {N : ℕ} {k : ℤ}
       have hmul : (δ : ℤ) * (c / (δ : ℤ)) = c := Int.mul_ediv_cancel' hδN
       have hδZ : (0 : ℤ) < (δ : ℤ) := Int.natCast_pos.mpr hδ_pos
       nlinarith
-    have hη := ModularForm.eta_SL_smul_of_odd_d hc_div_pos hd_odd
-      (⟨(δ : ℂ) * (τ : ℂ), im_nat_mul_pos hδ_pos τ⟩ : ℍ)
-    rw [← nat_mul_smul_eq_gamma0DivisorSL hδ_pos hδ_dvd hγ τ,
+    set τδ : ℍ := ⟨(δ : ℂ) * (τ : ℂ), im_nat_mul_pos hδ_pos τ⟩
+    have hη := TauCeti.ModularForm.eta_smul (gamma0DivisorSL hδ_dvd hγ) τδ
+    have hden_eq :
+        ((gamma0DivisorSL hδ_dvd hγ 1 0 : ℤ) : ℂ) * (τδ : ℂ) +
+          ((gamma0DivisorSL hδ_dvd hγ 1 1 : ℤ) : ℂ) =
+          denom (gamma0DivisorSL hδ_dvd hγ) τδ := by
+      simp [denom]
+    rw [← nat_mul_smul_eq_gamma0DivisorSL hδ_pos hδ_dvd hγ τ, hden_eq,
       denom_gamma0DivisorSL hδ_pos hδ_dvd hγ τ] at hη
-    simp only [gamma0DivisorSL_entries] at hη
+    have hmult_eq := TauCeti.ModularForm.etaMultiplier_eq_kroneckerSym_mul_of_c_nonneg_of_odd_d
+      (gamma0DivisorSL hδ_dvd hγ) hc_div_pos.le
+      (by simpa [(gamma0DivisorSL_entries hδ_dvd hγ).2.2.2] using hd_odd)
+    simp only [gamma0DivisorSL_entries] at hmult_eq
+    have hkron : (TauCeti.kroneckerSym (c / (δ : ℤ)) d : ℂ) =
+        (jacobiSym (c / (δ : ℤ)) d.natAbs : ℂ) := by
+      nth_rw 1 [← hd_eq]
+      rw [TauCeti.kroneckerSym_eq_jacobiSym (c / (δ : ℤ)) hd_nat_odd]
+    have hexp :
+        cexp (2 * π * I *
+            (((a + d) * (c / (δ : ℤ)) - ((δ : ℤ) * b) * d * ((c / (δ : ℤ)) ^ 2 - 1) +
+              3 * d - 3 - 3 * (c / (δ : ℤ)) * d : ℤ) : ℂ) / 24) =
+          cexp (π * I / 12 *
+            (((a + d) * (c / (δ : ℤ)) + (δ : ℤ) * b * d * (1 - (c / (δ : ℤ)) ^ 2) +
+              3 * d - 3 - 3 * (c / (δ : ℤ)) * d : ℤ) : ℂ)) := by
+      congr 1; push_cast; ring
+    rw [hmult_eq, hkron, hexp] at hη
     rw [hη, mul_zpow, mul_zpow]
   rw [Finset.prod_congr rfl hfactor, Finset.prod_mul_distrib, Finset.prod_mul_distrib]
   have hsqrt_ne : Complex.sqrt (denom γ τ) ≠ 0 := by
@@ -298,7 +328,11 @@ theorem etaQuotient_slash_of_pos_odd_d {r : ℕ → ℤ} {N : ℕ} {k : ℤ}
     rw [finset_prod_zpow_const _ hsqrt_ne, hN.sum_eq, _root_.zpow_mul, zpow_two, ← sq,
       Complex.sq_sqrt, ← zpow_add₀ (UpperHalfPlane.denom_ne_zero γ τ), add_neg_cancel, zpow_zero]
   suffices hmult :
-      ∏ δ ∈ N.divisors, etaMultOddD a ((δ : ℤ) * b) (c / (δ : ℤ)) d ^ r δ =
+      ∏ δ ∈ N.divisors,
+        ((jacobiSym (c / (δ : ℤ)) d.natAbs : ℂ) *
+          cexp (π * I / 12 *
+            (((a + d) * (c / (δ : ℤ)) + (δ : ℤ) * b * d * (1 - (c / (δ : ℤ)) ^ 2) +
+              3 * d - 3 - 3 * (c / (δ : ℤ)) * d : ℤ) : ℂ))) ^ r δ =
         (jacobiSym (etaQuotientDisc r N k) d.natAbs : ℂ) by
     rw [hmult]
     calc
@@ -311,7 +345,7 @@ theorem etaQuotient_slash_of_pos_odd_d {r : ℕ → ℤ} {N : ℕ} {k : ℤ}
               (∏ δ ∈ N.divisors, η ((δ : ℂ) * (τ : ℂ)) ^ r δ) := by ring
       _ = (jacobiSym (etaQuotientDisc r N k) d.natAbs : ℂ) *
             ∏ δ ∈ N.divisors, η ((δ : ℂ) * (τ : ℂ)) ^ r δ := by rw [hsqrt_prod, mul_one]
-  simp_rw [etaMultOddD_def, mul_zpow]
+  simp_rw [mul_zpow]
   rw [Finset.prod_mul_distrib]
   -- Part A: Exponential product equals `(-1) ^ (k.natAbs * (d.natAbs / 2))`.
   have hexp_prod :
@@ -327,7 +361,7 @@ theorem etaQuotient_slash_of_pos_odd_d {r : ℕ → ℤ} {N : ℕ} {k : ℤ}
           cexp (π * I / 12 *
             ((r δ * ((a + d) * (c / (δ : ℤ)) + (δ : ℤ) * b * d * (1 - (c / (δ : ℤ)) ^ 2) +
               3 * d - 3 - 3 * (c / (δ : ℤ)) * d) : ℤ) : ℂ)) := fun δ _ ↦ by
-      rw [← Complex.exp_int_mul]; congr 1; push_cast; ring
+      rw [← Complex.exp_intCast_mul]; congr 1; push_cast; ring
     rw [Finset.prod_congr rfl hrewrite, ← Complex.exp_sum, ← Finset.mul_sum]
     set S_tot : ℤ := ∑ δ ∈ N.divisors,
       r δ * ((a + d) * (c / (δ : ℤ)) + (δ : ℤ) * b * d * (1 - (c / (δ : ℤ)) ^ 2) +
@@ -398,7 +432,7 @@ theorem etaQuotient_slash_of_pos_odd_d {r : ℕ → ℤ} {N : ℕ} {k : ℤ}
         Int.cast_ofNat]
       ring
     rw [hcast, harg, Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one,
-      Complex.exp_nat_mul, Complex.exp_pi_mul_I]
+      Complex.exp_natCast_mul, Complex.exp_pi_mul_I]
     push_cast; rfl
   -- Part B: Jacobi symbol product equals `jacobiSym (∏_{2 ∤ r δ} δ) d`.
   have hjac_prod :
@@ -478,7 +512,7 @@ theorem etaQuotient_slash_T {r : ℕ → ℤ} {N : ℕ} {k : ℤ} (hN : IsNewman
     intro d _
     have harg : (d : ℂ) * ((1 : ℝ) +ᵥ τ : ℍ) = (d : ℂ) * (τ : ℂ) + ((d : ℤ) : ℂ) := by
       simp only [UpperHalfPlane.coe_vadd, Complex.ofReal_one]; push_cast; ring
-    rw [harg, ModularForm.eta_add_int, mul_zpow, ← Complex.exp_int_mul]
+    rw [harg, TauCeti.ModularForm.eta_add_intCast, mul_zpow, ← Complex.exp_intCast_mul]
     congr 2; push_cast; ring
   rw [Finset.prod_congr rfl hterm, Finset.prod_mul_distrib,
     cexp_twelfth_sum_eq_one hN.dvd_sum_mul, one_mul]
@@ -551,10 +585,11 @@ theorem etaQuotient_slash_Gamma0_of_isSquare {r : ℕ → ℤ} {N : ℕ} {k : �
     · exfalso
       rw [(Int.natAbs_odd.mpr hk).neg_one_pow, neg_one_mul] at hnonneg
       linarith
-  have hTj (j : ℤ) : (etaQuotient r N ∣[k] (ModularGroup.T ^ j)) = etaQuotient r N :=
+  set f : ℍ → ℂ := etaQuotient r N
+  have hTj (j : ℤ) : (f ∣[k] (ModularGroup.T ^ j)) = f :=
     TauCeti.ModularForm.SL_slash_zpow_eq_self_of_slash_eq (etaQuotient_slash_T hN) j
   have hpos_case (A : SL(2, ℤ)) (hA : A ∈ Gamma0 N) (hcA : 0 < A 1 0) :
-      (etaQuotient r N ∣[k] A) = etaQuotient r N := by
+      (f ∣[k] A) = f := by
     obtain ⟨j, hc', hd_pos', hd_odd', hA', _⟩ := exists_right_shift_pos_odd_d hA hcA
     have hslash := etaQuotient_slash_of_pos_odd_d hN hA' hc' hd_pos' hd_odd'
     have hcop_D : Int.gcd (etaQuotientDisc r N k) ((A * ModularGroup.T ^ j) 1 1).natAbs = 1 := by
@@ -588,12 +623,12 @@ theorem etaQuotient_slash_Gamma0_of_isSquare {r : ℕ → ℤ} {N : ℕ} {k : �
       rw [hs, ← sq, jacobiSym.sq_one' hcop_s]
     rw [hj1, Int.cast_one, one_smul] at hslash
     calc
-      etaQuotient r N ∣[k] A
-          = (etaQuotient r N ∣[k] (A * ModularGroup.T ^ j)) ∣[k] (ModularGroup.T ^ (-j)) := by
+      f ∣[k] A
+          = (f ∣[k] (A * ModularGroup.T ^ j)) ∣[k] (ModularGroup.T ^ (-j)) := by
             rw [← SlashAction.slash_mul, mul_assoc, ← _root_.zpow_add, add_neg_cancel, zpow_zero,
               mul_one]
-      _ = etaQuotient r N ∣[k] (ModularGroup.T ^ (-j)) := by rw [hslash]
-      _ = etaQuotient r N := hTj (-j)
+      _ = f ∣[k] (ModularGroup.T ^ (-j)) := by rw [hslash]
+      _ = f := hTj (-j)
   rcases lt_trichotomy (γ 1 0) 0 with hc | hc | hc
   · have hpos := hpos_case (-γ) (neg_mem_Gamma0 hγ) (by simpa using neg_pos.mpr hc)
     rw [TauCeti.ModularForm.SL_slash_neg, hk_even.neg_one_zpow, one_smul] at hpos
@@ -614,6 +649,7 @@ theorem etaQuotient_slash_Gamma0_kronecker {r : ℕ → ℤ} {N : ℕ} {k : ℤ}
     (etaQuotient r N ∣[k] γ) = (TauCeti.kroneckerSym (etaQuotientDisc r N k) (γ 1 1) : ℂ) •
       etaQuotient r N := by
   set D := etaQuotientDisc r N k
+  set f : ℍ → ℂ := etaQuotient r N
   have hD_sign : TauCeti.kroneckerSym D (-1) = (-1 : ℤ) ^ k.natAbs := by
     rw [TauCeti.kroneckerSym_neg_one_right]
     have hprod_pos : 0 < ∏ d ∈ N.divisors, if r d % 2 = 1 then (d : ℤ) else 1 := by
@@ -640,10 +676,10 @@ theorem etaQuotient_slash_Gamma0_kronecker {r : ℕ → ℤ} {N : ℕ} {k : ℤ}
     rcases Int.even_or_odd k with hk | hk
     · rw [hk.neg_one_zpow, (Int.natAbs_even.mpr hk).neg_one_pow, Int.cast_one]
     · rw [hk.neg_one_zpow, (Int.natAbs_odd.mpr hk).neg_one_pow, Int.cast_neg, Int.cast_one]
-  have hTj (j : ℤ) : (etaQuotient r N ∣[k] (ModularGroup.T ^ j)) = etaQuotient r N :=
+  have hTj (j : ℤ) : (f ∣[k] (ModularGroup.T ^ j)) = f :=
     TauCeti.ModularForm.SL_slash_zpow_eq_self_of_slash_eq (etaQuotient_slash_T hN) j
   have hpos_case (A : SL(2, ℤ)) (hA : A ∈ Gamma0 N) (hcA : 0 < A 1 0) :
-      (etaQuotient r N ∣[k] A) = (TauCeti.kroneckerSym D (A 1 1) : ℂ) • etaQuotient r N := by
+      (f ∣[k] A) = (TauCeti.kroneckerSym D (A 1 1) : ℂ) • f := by
     obtain ⟨j, hc', hd_pos', hd_odd', hA', hmodN⟩ := exists_right_shift_pos_odd_d hA hcA
     have hslash := etaQuotient_slash_of_pos_odd_d hN hA' hc' hd_pos' hd_odd'
     have hkron_eq :
@@ -659,13 +695,13 @@ theorem etaQuotient_slash_Gamma0_kronecker {r : ℕ → ℤ} {N : ℕ} {k : ℤ}
       exact hDN.trans hN_dvd
     rw [show etaQuotientDisc r N k = D from rfl, hkron_eq] at hslash
     calc
-      etaQuotient r N ∣[k] A
-          = (etaQuotient r N ∣[k] (A * ModularGroup.T ^ j)) ∣[k] (ModularGroup.T ^ (-j)) := by
+      f ∣[k] A
+          = (f ∣[k] (A * ModularGroup.T ^ j)) ∣[k] (ModularGroup.T ^ (-j)) := by
             rw [← SlashAction.slash_mul, mul_assoc, ← _root_.zpow_add, add_neg_cancel, zpow_zero,
               mul_one]
-      _ = ((TauCeti.kroneckerSym D (A 1 1) : ℂ) • etaQuotient r N) ∣[k]
+      _ = ((TauCeti.kroneckerSym D (A 1 1) : ℂ) • f) ∣[k]
             (ModularGroup.T ^ (-j)) := by rw [hslash]
-      _ = (TauCeti.kroneckerSym D (A 1 1) : ℂ) • etaQuotient r N := by
+      _ = (TauCeti.kroneckerSym D (A 1 1) : ℂ) • f := by
             rw [ModularForm.SL_smul_slash, hTj (-j)]
   rcases lt_trichotomy (γ 1 0) 0 with hc | hc | hc
   · have hpos := hpos_case (-γ) (neg_mem_Gamma0 hγ) (by simpa using neg_pos.mpr hc)
@@ -766,10 +802,48 @@ theorem atkinLehnerDivisor_involutive {Q N d : ℕ} (hQ : Q ∥ N) (hd : d ∈ N
       _ = (Q / g) ^ 2 * d := by rw [← hd_eq]
   rw [hmul2, Nat.mul_div_cancel_left _ (pow_pos hQg_pos 2)]
 
+/-- The canonical `SL(2, ℤ)` matrix `γ` intertwining `d * (W • τ) = γ • (d' * τ)` for
+`Q ∥ N`, an Atkin–Lehner matrix `M` for `(N, Q)`, and `d ∈ N.divisors`. -/
+def atkinLehnerDivisorSL {N Q d : ℕ} (hQ : Q ∥ N) {M : Matrix (Fin 2) (Fin 2) ℤ}
+    (hM : TauCeti.IsAtkinLehnerMatrix N Q M) (hd : d ∈ N.divisors) : SL(2, ℤ) :=
+  let g := Nat.gcd Q d
+  ⟨!![(g : ℤ) * (M 0 0 / (Q : ℤ)), ((d / g : ℕ) : ℤ) * M 0 1;
+      ((N / (Q * (d / g)) : ℕ) : ℤ) * (M 1 0 / (N : ℤ)),
+      ((Q / g : ℕ) : ℤ) * (M 1 1 / (Q : ℤ))], by
+    have hg_pos : 0 < g := Nat.gcd_pos_of_pos_left d hQ.pos
+    have hQ_eq : Q = g * (Q / g) := (Nat.mul_div_cancel' (Nat.gcd_dvd_left Q d)).symm
+    have hN_eq : N = Q * (N / Q) := (Nat.mul_div_cancel' hQ.dvd).symm
+    have hdg_dvd_NQ : d / g ∣ N / Q := div_gcd_dvd_div_of_exactDivisor hQ hd
+    have hN_fac : N = Q * (d / g) * (N / (Q * (d / g))) :=
+      (Nat.mul_div_cancel' (by rw [hN_eq]; exact Nat.mul_dvd_mul_left Q hdg_dvd_NQ)).symm
+    have hM00 : (Q : ℤ) * (M 0 0 / (Q : ℤ)) = M 0 0 := Int.mul_ediv_cancel' hM.dvd_apply_zero_zero
+    have hM10 : (N : ℤ) * (M 1 0 / (N : ℤ)) = M 1 0 := Int.mul_ediv_cancel' hM.dvd_apply_one_zero
+    have hM11 : (Q : ℤ) * (M 1 1 / (Q : ℤ)) = M 1 1 := Int.mul_ediv_cancel' hM.dvd_apply_one_one
+    have hred : (Q : ℤ) * ((M 0 0 / (Q : ℤ)) * (M 1 1 / (Q : ℤ))) -
+        ((N / Q : ℕ) : ℤ) * (M 0 1 * (M 1 0 / (N : ℤ))) = 1 := by
+      have hQ0 : (Q : ℤ) ≠ 0 := Int.natCast_ne_zero.mpr hQ.ne_zero
+      have hNZ : (N : ℤ) = (Q : ℤ) * ((N / Q : ℕ) : ℤ) := by exact_mod_cast hN_eq
+      have hdet := hM.det_eq
+      rw [Matrix.det_fin_two] at hdet
+      refine mul_left_cancel₀ hQ0 ?_
+      set c' : ℤ := M 1 0 / (N : ℤ)
+      have hM10' : (N : ℤ) * c' = M 1 0 := hM10
+      rw [← hM00, ← hM11, ← hM10', hNZ] at hdet
+      linear_combination hdet
+    have hNQ_eq : ((N / Q : ℕ) : ℤ) =
+        ((d / g : ℕ) : ℤ) * ((N / (Q * (d / g)) : ℕ) : ℤ) := by
+      have : Q * (N / Q) = Q * ((d / g) * (N / (Q * (d / g)))) := by
+        rw [← hN_eq, ← mul_assoc]; exact hN_fac
+      exact_mod_cast Nat.eq_of_mul_eq_mul_left hQ.pos this
+    rw [Matrix.det_fin_two_of]
+    have hQZ : (Q : ℤ) = (g : ℤ) * ((Q / g : ℕ) : ℤ) := by exact_mod_cast hQ_eq
+    linear_combination hred - ((M 0 0 / (Q : ℤ)) * (M 1 1 / (Q : ℤ))) * hQZ +
+      (M 0 1 * (M 1 0 / (N : ℤ))) * hNQ_eq⟩
+
 /-- **Matrix factorization for Atkin–Lehner action on a divisor `d ∣ N`**:
 given `Q ∥ N`, an Atkin–Lehner matrix `M` for `(N, Q)`, and `d ∈ N.divisors`, setting
-`g = gcd(Q, d)` and `d' = atkinLehnerDivisor Q d`, there is a canonical `γ ∈ SL(2, ℤ)` such that
-`d * (W • τ) = γ • (d' * τ)` and `denom γ (d' * τ) = g⁻¹ * denom W τ`. -/
+`g = gcd(Q, d)` and `d' = atkinLehnerDivisor Q d`, `γ = atkinLehnerDivisorSL hQ hM hd ∈ SL(2, ℤ)`
+satisfies `d * (W • τ) = γ • (d' * τ)` and `denom γ (d' * τ) = g⁻¹ * denom W τ`. -/
 theorem atkinLehner_divisor_factor {N Q d : ℕ} (hQ : Q ∥ N) {M : Matrix (Fin 2) (Fin 2) ℤ}
     (hM : TauCeti.IsAtkinLehnerMatrix N Q M) (hd : d ∈ N.divisors) :
     ∃ γ : SL(2, ℤ),
@@ -796,30 +870,7 @@ theorem atkinLehner_divisor_factor {N Q d : ℕ} (hQ : Q ∥ N) {M : Matrix (Fin
   have hM00 : (Q : ℤ) * (M 0 0 / (Q : ℤ)) = M 0 0 := Int.mul_ediv_cancel' hM.dvd_apply_zero_zero
   have hM10 : (N : ℤ) * (M 1 0 / (N : ℤ)) = M 1 0 := Int.mul_ediv_cancel' hM.dvd_apply_one_zero
   have hM11 : (Q : ℤ) * (M 1 1 / (Q : ℤ)) = M 1 1 := Int.mul_ediv_cancel' hM.dvd_apply_one_one
-  have hred : (Q : ℤ) * ((M 0 0 / (Q : ℤ)) * (M 1 1 / (Q : ℤ))) -
-      ((N / Q : ℕ) : ℤ) * (M 0 1 * (M 1 0 / (N : ℤ))) = 1 := by
-    have hQ0 : (Q : ℤ) ≠ 0 := Int.natCast_ne_zero.mpr hQ.ne_zero
-    have hNZ : (N : ℤ) = (Q : ℤ) * ((N / Q : ℕ) : ℤ) := by exact_mod_cast hN_eq
-    have hdet := hM.det_eq
-    rw [Matrix.det_fin_two] at hdet
-    refine mul_left_cancel₀ hQ0 ?_
-    set c' : ℤ := M 1 0 / (N : ℤ)
-    have hM10' : (N : ℤ) * c' = M 1 0 := hM10
-    rw [← hM00, ← hM11, ← hM10', hNZ] at hdet
-    linear_combination hdet
-  have hNQ_eq : ((N / Q : ℕ) : ℤ) =
-      ((d / g : ℕ) : ℤ) * ((N / (Q * (d / g)) : ℕ) : ℤ) := by
-    have : Q * (N / Q) = Q * ((d / g) * (N / (Q * (d / g)))) := by
-      rw [← hN_eq, ← mul_assoc]; exact hN_fac
-    exact_mod_cast Nat.eq_of_mul_eq_mul_left hQ.pos this
-  set γ : SL(2, ℤ) :=
-    ⟨!![(g : ℤ) * (M 0 0 / (Q : ℤ)), ((d / g : ℕ) : ℤ) * M 0 1;
-        ((N / (Q * (d / g)) : ℕ) : ℤ) * (M 1 0 / (N : ℤ)),
-        ((Q / g : ℕ) : ℤ) * (M 1 1 / (Q : ℤ))], by
-      rw [Matrix.det_fin_two_of]
-      have hQZ : (Q : ℤ) = (g : ℤ) * ((Q / g : ℕ) : ℤ) := by exact_mod_cast hQ_eq
-      linear_combination hred - ((M 0 0 / (Q : ℤ)) * (M 1 1 / (Q : ℤ))) * hQZ +
-        (M 0 1 * (M 1 0 / (N : ℤ))) * hNQ_eq⟩
+  set γ : SL(2, ℤ) := atkinLehnerDivisorSL hQ hM hd
   have hd'_eq : atkinLehnerDivisor Q d = (Q / g) * (d / g) := atkinLehnerDivisor_eq_mul hQ.pos
   have hgC_ne : (g : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hg_pos.ne'
   have hQC : (Q : ℂ) = (g : ℂ) * ((Q / g : ℕ) : ℂ) := by exact_mod_cast hQ_eq
@@ -927,10 +978,14 @@ theorem etaQuotient_slash_frickeGL {r : ℕ → ℤ} {N : ℕ} [NeZero N] {k : �
       have hNdC : ((N / d : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hNd_pos.ne'
       field_simp [hdC, hNdC, τ.ne_zero]
     set τ' : ℍ := ⟨((N / d : ℕ) : ℂ) * (τ : ℂ), im_nat_mul_pos hNd_pos τ⟩
-    have hη := ModularForm.eta_neg_one_div τ'
+    have hη : η (-1 / (τ' : ℂ)) =
+        cexp (-(π * I / 4)) * Complex.sqrt (τ' : ℂ) * η (τ' : ℂ) := by
+      have hs := TauCeti.ModularForm.eta_smul ModularGroup.S τ'
+      rw [TauCeti.ModularForm.etaMultiplier_S, UpperHalfPlane.modular_S_smul] at hs
+      simpa [ModularGroup.coe_S, neg_div] using hs
     have hsqrt : Complex.sqrt (τ' : ℂ) = (Real.sqrt (N / d : ℕ) : ℂ) * Complex.sqrt (τ : ℂ) := by
       change Complex.sqrt ((((N / d : ℕ) : ℝ) : ℂ) * (τ : ℂ)) = _
-      rw [Complex.sqrt, TauCeti.ofReal_mul_cpow (Nat.cast_nonneg _) (τ : ℂ) 2⁻¹]
+      rw [Complex.sqrt, Complex.ofReal_mul_cpow (Nat.cast_nonneg _) (τ : ℂ) 2⁻¹]
       congr 1
       exact Complex.sqrt_of_nonneg (Complex.zero_le_real.mpr (Nat.cast_nonneg _))
     rw [harg, show -1 / (((N / d : ℕ) : ℂ) * (τ : ℂ)) = -1 / (τ' : ℂ) from rfl, hη, hsqrt,
@@ -985,86 +1040,78 @@ theorem etaQuotient_slash_frickeGL {r : ℕ → ℤ} {N : ℕ} [NeZero N] {k : �
           (∏ d ∈ N.divisors, η ((d : ℂ) * (τ : ℂ)) ^ r (N / d)) := by rw [htau, hN_comb]
 
 /-- **General Atkin–Lehner transformation of an eta quotient** under any Atkin–Lehner matrix
-`M` for `(N, Q)` (`Q ∥ N`) with positive lower-left entry `0 < M 1 0`:
+`M` for `(N, Q)` (`Q ∥ N`):
 for `∑ d ∈ N.divisors, r d = 2 * k`,
 `(etaQuotient r N ∣[k] TauCeti.atkinLehnerGL hQ.pos hM) τ` equals an explicit constant times
 `etaQuotient (fun d ↦ r (atkinLehnerDivisor Q d)) N τ`. -/
 theorem etaQuotient_slash_atkinLehnerGL {r : ℕ → ℤ} {N Q : ℕ} [NeZero N] {k : ℤ}
     (hsum : ∑ d ∈ N.divisors, r d = 2 * k) (hQ : Q ∥ N) {M : Matrix (Fin 2) (Fin 2) ℤ}
-    (hM : TauCeti.IsAtkinLehnerMatrix N Q M) (hc : 0 < M 1 0) (τ : ℍ) :
+    (hM : TauCeti.IsAtkinLehnerMatrix N Q M) (τ : ℍ) :
     (etaQuotient r N ∣[k] TauCeti.atkinLehnerGL hQ.pos hM) τ =
       (Q : ℂ) ^ (k - 1) *
-        (∏ d ∈ N.divisors,
-          (etaMult ((Nat.gcd Q d : ℤ) * (M 0 0 / (Q : ℤ)))
-            (((d / Nat.gcd Q d : ℕ) : ℤ) * M 0 1)
-            (((N / (Q * (d / Nat.gcd Q d)) : ℕ) : ℤ) * (M 1 0 / (N : ℤ)))
-            (((Q / Nat.gcd Q d : ℕ) : ℤ) * (M 1 1 / (Q : ℤ))) *
-            (Real.sqrt (Nat.gcd Q d) : ℂ)⁻¹) ^ r d) *
+        (∏ d ∈ N.divisors.attach,
+          (TauCeti.ModularForm.etaMultiplier (atkinLehnerDivisorSL hQ hM d.property) *
+            (Real.sqrt (Nat.gcd Q d.val) : ℂ)⁻¹) ^ r d.val) *
         etaQuotient (fun d ↦ r (atkinLehnerDivisor Q d)) N τ := by
-  have hNpos : 0 < N := NeZero.pos N
   have hdet_pos := TauCeti.val_det_atkinLehnerGL_pos hQ.pos hM
   rw [ModularForm.slash_apply, UpperHalfPlane.σ_eq_refl_of_det_pos hdet_pos,
     ContinuousAlgEquiv.refl_apply, TauCeti.val_det_atkinLehnerGL,
-    abs_of_pos (Nat.cast_pos.mpr hQ.pos), etaQuotient_def, etaQuotient_def]
+    abs_of_pos (Nat.cast_pos.mpr hQ.pos), etaQuotient_def, etaQuotient_def,
+    ← Finset.prod_attach N.divisors
+      (fun d ↦ η ((d : ℂ) * ((TauCeti.atkinLehnerGL hQ.pos hM • τ : ℍ) : ℂ)) ^ r d)]
   set W := TauCeti.atkinLehnerGL hQ.pos hM
-  have hfactor : ∀ d ∈ N.divisors,
-      η ((d : ℂ) * ((W • τ : ℍ) : ℂ)) ^ r d =
-        (etaMult ((Nat.gcd Q d : ℤ) * (M 0 0 / (Q : ℤ)))
-          (((d / Nat.gcd Q d : ℕ) : ℤ) * M 0 1)
-          (((N / (Q * (d / Nat.gcd Q d)) : ℕ) : ℤ) * (M 1 0 / (N : ℤ)))
-          (((Q / Nat.gcd Q d : ℕ) : ℤ) * (M 1 1 / (Q : ℤ))) *
-          (Real.sqrt (Nat.gcd Q d) : ℂ)⁻¹) ^ r d *
-        Complex.sqrt (denom W τ) ^ r d *
-        η ((atkinLehnerDivisor Q d : ℂ) * (τ : ℂ)) ^ r d := by
-    intro d hd
-    obtain ⟨γ, h00, h01, h10, h11, hsmul, hden⟩ := atkinLehner_divisor_factor hQ hM hd
-    set g := Nat.gcd Q d
-    have hg_pos : 0 < g := Nat.gcd_pos_of_pos_left d hQ.pos
-    have hM10_div_pos : 0 < M 1 0 / (N : ℤ) := by
-      have hmul := Int.mul_ediv_cancel' hM.dvd_apply_one_zero
-      have hNZ : (0 : ℤ) < (N : ℤ) := Int.natCast_pos.mpr hNpos
-      nlinarith
-    have hNdiv_pos : 0 < N / (Q * (d / g)) := by
-      have hQd_dvd : Q * (d / g) ∣ N := by
-        rw [← Nat.mul_div_cancel' hQ.dvd]
-        exact Nat.mul_dvd_mul_left Q (div_gcd_dvd_div_of_exactDivisor hQ hd)
-      have hQd_pos : 0 < Q * (d / g) :=
-        mul_pos hQ.pos
-          (Nat.div_pos (Nat.le_of_dvd (Nat.pos_of_mem_divisors hd) (Nat.gcd_dvd_right Q d)) hg_pos)
-      exact Nat.div_pos (Nat.le_of_dvd hNpos hQd_dvd) hQd_pos
-    have hγ10_pos : 0 < γ 1 0 := by
-      rw [h10]; exact mul_pos (Int.natCast_pos.mpr hNdiv_pos) hM10_div_pos
-    set τ' : ℍ := ⟨(atkinLehnerDivisor Q d : ℂ) * (τ : ℂ),
-      im_nat_mul_pos (Nat.pos_of_mem_divisors (atkinLehnerDivisor_mem_divisors hQ hd)) τ⟩
-    have hη := ModularForm.eta_SL_smul hγ10_pos τ'
-    rw [h00, h01, h10, h11, hden τ] at hη
+  have hfactor : ∀ d ∈ N.divisors.attach,
+      η ((d.val : ℂ) * ((W • τ : ℍ) : ℂ)) ^ r d.val =
+        (TauCeti.ModularForm.etaMultiplier (atkinLehnerDivisorSL hQ hM d.property) *
+          (Real.sqrt (Nat.gcd Q d.val) : ℂ)⁻¹) ^ r d.val *
+        Complex.sqrt (denom W τ) ^ r d.val *
+        η ((atkinLehnerDivisor Q d.val : ℂ) * (τ : ℂ)) ^ r d.val := by
+    intro d _
+    obtain ⟨γ, h00, h01, h10, h11, hsmul, hden⟩ := atkinLehner_divisor_factor hQ hM d.property
+    have hγ_eq : γ = atkinLehnerDivisorSL hQ hM d.property := by
+      ext i j
+      fin_cases i <;> fin_cases j <;> simp [atkinLehnerDivisorSL, h00, h01, h10, h11]
+    rw [hγ_eq] at hsmul hden
+    set g := Nat.gcd Q d.val
+    set τ' : ℍ := ⟨(atkinLehnerDivisor Q d.val : ℂ) * (τ : ℂ),
+      im_nat_mul_pos (Nat.pos_of_mem_divisors (atkinLehnerDivisor_mem_divisors hQ d.property)) τ⟩
+    have hη := TauCeti.ModularForm.eta_smul (atkinLehnerDivisorSL hQ hM d.property) τ'
+    have hdenom_eq :
+        ((atkinLehnerDivisorSL hQ hM d.property 1 0 : ℤ) : ℂ) * (τ' : ℂ) +
+          ((atkinLehnerDivisorSL hQ hM d.property 1 1 : ℤ) : ℂ) =
+          denom (atkinLehnerDivisorSL hQ hM d.property) τ' := by
+      simp [denom]
+    rw [hdenom_eq, hden τ] at hη
     have hsqrt_split :
         Complex.sqrt (((g : ℂ))⁻¹ * denom W τ) =
           (Real.sqrt g : ℂ)⁻¹ * Complex.sqrt (denom W τ) := by
       have hgR_inv : ((g : ℂ))⁻¹ = (((g : ℝ)⁻¹ : ℝ) : ℂ) := by push_cast; rfl
-      rw [hgR_inv, Complex.sqrt, TauCeti.ofReal_mul_cpow (inv_nonneg.mpr (Nat.cast_nonneg g))]
+      rw [hgR_inv, Complex.sqrt, Complex.ofReal_mul_cpow (inv_nonneg.mpr (Nat.cast_nonneg g))]
       congr 1
       change Complex.sqrt (((g : ℝ)⁻¹ : ℝ) : ℂ) = _
       rw [Complex.sqrt_of_nonneg (Complex.zero_le_real.mpr (inv_nonneg.mpr (Nat.cast_nonneg g))),
         Complex.ofReal_re, Real.sqrt_inv, Complex.ofReal_inv]
     rw [hsmul τ, hη, hsqrt_split]
-    change (etaMult _ _ _ _ * ((Real.sqrt g : ℂ)⁻¹ * Complex.sqrt (denom W τ)) *
-      η ((atkinLehnerDivisor Q d : ℂ) * (τ : ℂ))) ^ r d = _
-    rw [show etaMult _ _ _ _ * ((Real.sqrt g : ℂ)⁻¹ * Complex.sqrt (denom W τ)) *
-        η ((atkinLehnerDivisor Q d : ℂ) * (τ : ℂ)) =
-        (etaMult _ _ _ _ * (Real.sqrt g : ℂ)⁻¹) * Complex.sqrt (denom W τ) *
-          η ((atkinLehnerDivisor Q d : ℂ) * (τ : ℂ)) by ring,
+    rw [show TauCeti.ModularForm.etaMultiplier (atkinLehnerDivisorSL hQ hM d.property) *
+          ((Real.sqrt g : ℂ)⁻¹ * Complex.sqrt (denom W τ)) *
+          η ((atkinLehnerDivisor Q d.val : ℂ) * (τ : ℂ)) =
+        (TauCeti.ModularForm.etaMultiplier (atkinLehnerDivisorSL hQ hM d.property) *
+          (Real.sqrt g : ℂ)⁻¹) * Complex.sqrt (denom W τ) *
+          η ((atkinLehnerDivisor Q d.val : ℂ) * (τ : ℂ)) by ring,
       mul_zpow, mul_zpow]
   rw [Finset.prod_congr rfl hfactor, Finset.prod_mul_distrib, Finset.prod_mul_distrib]
   have hsqrt_ne : Complex.sqrt (denom W τ) ≠ 0 := by
     intro h0; have hsq := Complex.sq_sqrt (denom W τ); rw [h0, zero_pow two_ne_zero] at hsq
     exact UpperHalfPlane.denom_ne_zero W τ hsq.symm
-  have hden_cancel : (∏ d ∈ N.divisors, Complex.sqrt (denom W τ) ^ r d) * denom W τ ^ (-k) = 1 := by
-    rw [finset_prod_zpow_const _ hsqrt_ne, hsum, _root_.zpow_mul, zpow_two, ← sq,
+  have hden_cancel :
+      (∏ d ∈ N.divisors.attach, Complex.sqrt (denom W τ) ^ r d.val) * denom W τ ^ (-k) = 1 := by
+    rw [Finset.prod_attach N.divisors (fun d ↦ Complex.sqrt (denom W τ) ^ r d),
+      finset_prod_zpow_const _ hsqrt_ne, hsum, _root_.zpow_mul, zpow_two, ← sq,
       Complex.sq_sqrt, ← zpow_add₀ (UpperHalfPlane.denom_ne_zero W τ), add_neg_cancel, zpow_zero]
   have hreindex :
-      ∏ d ∈ N.divisors, η ((atkinLehnerDivisor Q d : ℂ) * (τ : ℂ)) ^ r d =
+      ∏ d ∈ N.divisors.attach, η ((atkinLehnerDivisor Q d.val : ℂ) * (τ : ℂ)) ^ r d.val =
         ∏ d ∈ N.divisors, η ((d : ℂ) * (τ : ℂ)) ^ r (atkinLehnerDivisor Q d) := by
+    rw [Finset.prod_attach N.divisors (fun d ↦ η ((atkinLehnerDivisor Q d : ℂ) * (τ : ℂ)) ^ r d)]
     refine Finset.prod_bij (fun d _ ↦ atkinLehnerDivisor Q d)
       (fun d hd ↦ atkinLehnerDivisor_mem_divisors hQ hd)
       (fun d₁ hd₁ d₂ hd₂ h ↦ by
@@ -1074,13 +1121,15 @@ theorem etaQuotient_slash_atkinLehnerGL {r : ℕ → ℤ} {N Q : ℕ} [NeZero N]
       (fun d hd ↦ by rw [atkinLehnerDivisor_involutive hQ hd])
   rw [hreindex, Complex.ofReal_natCast]
   calc
-    (∏ d ∈ N.divisors, _) * (∏ d ∈ N.divisors, Complex.sqrt (denom W τ) ^ r d) *
+    (∏ d ∈ N.divisors.attach, _) *
+        (∏ d ∈ N.divisors.attach, Complex.sqrt (denom W τ) ^ r d.val) *
         (∏ d ∈ N.divisors, η ((d : ℂ) * (τ : ℂ)) ^ r (atkinLehnerDivisor Q d)) *
         (Q : ℂ) ^ (k - 1) * denom W τ ^ (-k)
-        = (Q : ℂ) ^ (k - 1) * (∏ d ∈ N.divisors, _) *
-            ((∏ d ∈ N.divisors, Complex.sqrt (denom W τ) ^ r d) * denom W τ ^ (-k)) *
+        = (Q : ℂ) ^ (k - 1) * (∏ d ∈ N.divisors.attach, _) *
+            ((∏ d ∈ N.divisors.attach, Complex.sqrt (denom W τ) ^ r d.val) *
+              denom W τ ^ (-k)) *
             (∏ d ∈ N.divisors, η ((d : ℂ) * (τ : ℂ)) ^ r (atkinLehnerDivisor Q d)) := by ring
-    _ = (Q : ℂ) ^ (k - 1) * (∏ d ∈ N.divisors, _) *
+    _ = (Q : ℂ) ^ (k - 1) * (∏ d ∈ N.divisors.attach, _) *
           (∏ d ∈ N.divisors, η ((d : ℂ) * (τ : ℂ)) ^ r (atkinLehnerDivisor Q d)) := by
         rw [hden_cancel, mul_one]
 

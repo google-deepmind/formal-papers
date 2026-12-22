@@ -98,6 +98,8 @@ and the shadow–sunflower inequality under standard Lean axioms (`propext`, `Cl
 - N. Alon and J. H. Spencer, *The Probabilistic Method*, Wiley, 2008, doi:10.1002/9780470277331.
 - C. Berge, *Hypergraphs: Combinatorics of Finite Sets*, North-Holland, 1989,
   doi:10.1016/s0924-6509(08)x7007-2.
+* Tapas Kumar Mishra, *Erdős Rado Sunflower Theorem for Shifted Families*, arXiv:2606.02667
+  (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -521,7 +523,7 @@ private lemma exists_mem_biUnion_of_max_pairwiseDisjoint {ℱ₁ 𝒟 : Finset (
     (h𝒟_max : ∀ 𝒟' ⊆ ℱ₁, (𝒟' : Set (Finset α)).Pairwise Disjoint → #𝒟' ≤ #𝒟)
     {A : Finset α} (hA : A ∈ ℱ₁) : ∃ x ∈ 𝒟.biUnion id, x ∈ A := by
   by_cases hA𝒟 : A ∈ 𝒟
-  · obtain ⟨x, hxA⟩ := nonempty_iff_ne_empty.mpr (hne A hA)
+  · obtain ⟨x, hxA⟩ := ne_empty_iff_nonempty.mp (hne A hA)
     exact ⟨x, mem_biUnion.mpr ⟨A, hA𝒟, hxA⟩, hxA⟩
   · have hnot_all : ¬ ∀ B ∈ 𝒟, Disjoint A B := by
       intro hall
@@ -814,7 +816,7 @@ theorem isProperSunflowerWithCore_iff_sdiff_nonempty {C : Finset α} {𝒮 : Fin
       Sunflower.IsSunflowerWithCore C (𝒮 : Set (Finset α)) ∧ ∀ A ∈ 𝒮, (A \ C).Nonempty := by
   rw [Sunflower.isProperSunflowerWithCore_def]
   refine and_congr_right fun _ ↦ forall₂_congr fun _ _ ↦ ?_
-  rw [bot_eq_empty, nonempty_iff_ne_empty]
+  rw [bot_eq_empty, ne_empty_iff_nonempty]
 
 /-- For a `k`-uniform family `𝒮` with `2 ≤ #𝒮`, any core `C` witnessing `IsSunflowerWithCore`
 automatically leaves nonempty petals `A \ C` and therefore witnesses `IsProperSunflowerWithCore`. -/
@@ -830,7 +832,7 @@ theorem isProperSunflowerWithCore_of_sized_two_le {k : ℕ} {C : Finset α} {�
     · exact ⟨A₂, hA₂, hAA₁ ▸ h12.symm⟩
     · exact ⟨A₁, hA₁, Ne.symm hAA₁⟩
   have hcap : A ∩ B = C := Sunflower.isSunflowerWithCore_iff.mp hC hA hB hAB.symm
-  rw [nonempty_iff_ne_empty]
+  rw [← ne_empty_iff_nonempty]
   intro hemp
   have hAC : A ⊆ C := sdiff_eq_empty_iff_subset.mp hemp
   have hAB_sub : A ⊆ B := hAC.trans (hcap ▸ inter_subset_right)
@@ -853,7 +855,7 @@ theorem isProperSunflower_iff_isSunflower_of_sized {k : ℕ} (hk : 1 ≤ k) {�
     simp
   · obtain ⟨A, rfl⟩ := card_eq_one.mp h1
     have hAne : A ≠ ∅ := by
-      rw [← nonempty_iff_ne_empty, ← card_pos, hsz (mem_singleton_self A)]
+      rw [ne_empty_iff_nonempty, ← card_pos, hsz (mem_singleton_self A)]
       omega
     rw [coe_singleton, Sunflower.isProperSunflower_singleton]
     exact hAne
@@ -1090,7 +1092,7 @@ theorem sunflowerNum_singleton_of_nonempty {A : Finset α} (hA : A.Nonempty) :
   · exact (sunflowerNum_le_card {A}).trans_eq (card_singleton A)
   · have hprop : Sunflower.IsProperSunflower (({A} : Finset (Finset α)) : Set (Finset α)) := by
       rw [coe_singleton, Sunflower.isProperSunflower_singleton]
-      exact nonempty_iff_ne_empty.mp hA
+      exact ne_empty_iff_nonempty.mpr hA
     simpa using le_sunflowerNum_of_isProperSunflower Subset.rfl hprop
 
 /-- Monotonicity of `Finset.sunflowerNum` under family inclusion. -/

@@ -39,6 +39,12 @@ Moufang-inverse cancellation formulas, and universal zero-divisor and nilpotent 
   characterized by `IsUnit (norm x)`, explicit inverse `(↑h.unit⁻¹ : R) • conj x` with uniqueness
   and Moufang cancellation laws, and `[Nontrivial R]` witnesses `exists_zero_divisors`,
   `exists_ne_zero_and_mul_self_eq_zero`, and `not_noZeroDivisors`.
+
+## References
+
+* Fattoum Harrathi, Sami Mabrouk, Othmen Ncib, Sergei Silvestrov, *Kupershmidt operators on
+  Hom-Malcev algebras and their deformation*, arXiv:2205.03762 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -503,7 +509,7 @@ theorem forall_mul_comm_iff_exists_eq_smul_one {c : Octonion R} :
 `NonAssocRing.middleNucleus (Octonion R)` if and only if `c` is a scalar multiple of `1`. -/
 theorem mem_middleNucleus_iff (c : Octonion R) :
     c ∈ NonAssocRing.middleNucleus (Octonion R) ↔ ∃ r : R, c = r • 1 := by
-  refine ⟨fun hc ↦ exists_eq_smul_one_of_forall_mul_mul_eq
+  refine ⟨fun hc ↦ forall_mul_mul_eq_iff_exists_eq_smul_one.mp
     (NonAssocRing.mem_middleNucleus_iff_mul_assoc.mp hc), ?_⟩
   rintro ⟨r, rfl⟩
   exact NonAssocRing.smul_mem_middleNucleus r NonAssocRing.one_mem_middleNucleus
@@ -664,13 +670,13 @@ theorem norm_invOfUnitNorm (x : Octonion R) (h : IsUnit (norm x)) :
 @[grind =]
 theorem trace_invOfUnitNorm (x : Octonion R) (h : IsUnit (norm x)) :
     trace (invOfUnitNorm x h) = (↑h.unit⁻¹ : R) * trace x := by
-  rw [invOfUnitNorm_def, map_smul, trace_conj, smul_eq_mul]
+  rw [invOfUnitNorm_def, _root_.map_smul, trace_conj, smul_eq_mul]
 
 /-- Conjugating `invOfUnitNorm x h` yields `(↑h.unit⁻¹ : R) • x`. -/
 @[simp, grind =]
 theorem conj_invOfUnitNorm (x : Octonion R) (h : IsUnit (norm x)) :
     conj (invOfUnitNorm x h) = (↑h.unit⁻¹ : R) • x := by
-  rw [invOfUnitNorm_def, map_smul, conj_conj]
+  rw [invOfUnitNorm_def, _root_.map_smul, conj_conj]
 
 /-- Conjugation commutes with `invOfUnitNorm`: the inverse of `conj x` equals
 `conj (invOfUnitNorm x h)`. -/

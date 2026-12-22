@@ -58,6 +58,9 @@ center-relative radial symmetry.
   Cambridge University Press, 2000, `doi:10.1017/cbo9780511569203`.
 * D. Gilbarg and N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
   Springer, 2001, `doi:10.1007/978-3-642-61798-0`.
+* Antonio Celentano, Alba Lia Masiello, Gloria Paoli, *A remark on solutions to semilinear
+  equations with Robin boundary conditions*, arXiv:2304.00806 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

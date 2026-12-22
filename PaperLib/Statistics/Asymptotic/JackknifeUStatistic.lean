@@ -51,6 +51,12 @@ $\mathrm{Fin}\,3 \to \mathbb{R}$.
 - `ProbabilityTheory.jackknifeMean_orderedUStatistic_rademacherPairProd`,
   `ProbabilityTheory.jackknifePseudoValue_orderedUStatistic_rademacherPairProd`: concrete degree-$2$
   witnesses for `rademacherPairProd` on $\mathrm{Fin}\,3 \to \mathbb{R}$.
+
+## References
+
+* Anjana S, Sudheesh Kattumannil, *Jackknife empirical likelihood ratio test for log symmetric
+  distribution using probability weighted moments*, arXiv:2410.04082 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

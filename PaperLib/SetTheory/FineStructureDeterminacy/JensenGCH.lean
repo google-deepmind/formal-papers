@@ -102,7 +102,7 @@ private lemma exists_isZFInjection_formAll {M : ZFClass.{u}} (hM : M.IsInnerMode
   have hEqJ1 : sStage.{u} Ordinal.omega0 = jensen.{u} 1 := by
     simpa [mul_one] using sStage_omega0_mul (1 : Ordinal.{u})
   have hwo : IsWellOrder (jensen.{u} 1) (fun x y : jensen.{u} 1 ↦
-      pair x.1 y.1 ∈ sOrder Ordinal.omega0) := by
+      pair x.val y.val ∈ sOrder Ordinal.omega0) := by
     rw [← hEqJ1]; exact isWellOrder_sOrder Ordinal.omega0
   obtain ⟨ξ, e, heM, he⟩ :=
     PaperLib.ZFClass.IsInnerModelZFC.exists_ord_relIso hM hJ1M hR1M hwo
@@ -117,18 +117,19 @@ private lemma exists_isZFInjection_formAll {M : ZFClass.{u}} (hM : M.IsInnerMode
     have htrξ : ∀ {u}, u ∈ Ordinal.omega0.toZFSet → u ∈ ξ.toZFSet := fun hu ↦
       (isOrdinal_toZFSet ξ).isTransitive.mem_trans hu (Ordinal.toZFSet_mem_toZFSet_iff.mpr hωξ)
     have hex : ∀ u : Ordinal.omega0.toZFSet, ∃ x : sStage (n : Ordinal.{u}),
-        pair u.1 x.1 ∈ e := fun u ↦ by
-      obtain ⟨x, hux, _⟩ := he.2.1.2 u.1 (htrξ u.2)
+        pair u.val x.val ∈ e := fun u ↦ by
+      obtain ⟨x, hux, _⟩ := he.2.1.2 u.val (htrξ u.property)
       have hxJ : x ∈ jensen 1 := (pair_mem_prod.mp (he.2.1.1 hux)).2
       have hxa : pair x a ∈ sOrder Ordinal.omega0 :=
-        (he.2.2.2 u.1 (htrξ u.2) Ordinal.omega0.toZFSet (Ordinal.toZFSet_mem_toZFSet_iff.mpr hωξ)
-          x hxJ a (pair_mem_prod.mp (he.2.1.1 hae)).2 hux hae).mp u.2
+        (he.2.2.2 u.val (htrξ u.property) Ordinal.omega0.toZFSet
+            (Ordinal.toZFSet_mem_toZFSet_iff.mpr hωξ)
+          x hxJ a (pair_mem_prod.mp (he.2.1.1 hae)).2 hux hae).mp u.property
       have hxn : x ∈ sStage (n : Ordinal.{u}) :=
         (sStage_initSeg_sOrder (Ordinal.natCast_lt_omega0 n).le haν hxa).1
       exact ⟨⟨x, hxn⟩, hux⟩
     let φ : Ordinal.omega0.toZFSet → sStage (n : Ordinal.{u}) := fun u ↦ Classical.choose (hex u)
     have hφinj : Function.Injective φ := fun u₁ u₂ hEq ↦ Subtype.ext <|
-      he.isZFBijection.2.1 u₁.1 (htrξ u₁.2) u₂.1 (htrξ u₂.2) (φ u₁).1
+      he.isZFBijection.2.1 u₁.val (htrξ u₁.property) u₂.val (htrξ u₂.property) (φ u₁).val
         (Classical.choose_spec (hex u₁)) (hEq ▸ Classical.choose_spec (hex u₂))
     have hcard : Ordinal.omega0.toZFSet.card ≤ (sStage (n : Ordinal.{u})).card := by
       rw [← Cardinal.lift_le.{u + 1}, ← cardinalMk_coe_sort, ← cardinalMk_coe_sort]
@@ -148,7 +149,7 @@ private lemma exists_isZFInjection_formAll {M : ZFClass.{u}} (hM : M.IsInnerMode
 private lemma exists_isZFInjection_skolemStep {M : ZFClass.{u}} (hM : M.IsInnerModelZFC)
     {o : Ordinal.{u}} (hω : Ordinal.omega0 ≤ o) (ho : M.IsInnerModelCardinal o)
     {U R B : ZFSet.{u}} (hUM : U ∈ M) (hRM : R ∈ M) (hBM : B ∈ M)
-    (_hBU : B ⊆ U) (hwo : IsWellOrder U (fun x y : U ↦ pair x.1 y.1 ∈ R))
+    (_hBU : B ⊆ U) (hwo : IsWellOrder U (fun x y : U ↦ pair x.val y.val ∈ R))
     (hBinj : ∃ f ∈ M, IsZFInjection B o.toZFSet f) :
     ∃ f ∈ M, IsZFInjection (skolemStep U R B) o.toZFSet f := by
   have htr := hM.isInnerModel.isTransitiveClass
@@ -249,7 +250,7 @@ canonical `<_L`-Skolem hull `skolemHull U R A` also injects into `o` inside `M`.
 theorem exists_isZFInjection_skolemHull {M : ZFClass.{u}} (hM : M.IsInnerModelZFC)
     {o : Ordinal.{u}} (hω : Ordinal.omega0 ≤ o) (ho : M.IsInnerModelCardinal o)
     {U R A : ZFSet.{u}} (hUM : U ∈ M) (hRM : R ∈ M) (hAM : A ∈ M)
-    (hAU : A ⊆ U) (hwo : IsWellOrder U (fun x y : U ↦ pair x.1 y.1 ∈ R))
+    (hAU : A ⊆ U) (hwo : IsWellOrder U (fun x y : U ↦ pair x.val y.val ∈ R))
     (hAinj : ∃ f ∈ M, IsZFInjection A o.toZFSet f) :
     ∃ f ∈ M, IsZFInjection (skolemHull U R A) o.toZFSet f := by
   have hIterM : ∀ k : ℕ, skolemIter U R A k ∈ M ∧
@@ -352,7 +353,7 @@ private lemma exists_isZFInjection_basisStep {M : ZFClass.{u}} (hM : M.IsInnerMo
       · simp only [hk, ↓reduceDIte]
         exact ih
   have hmem_part : ∀ (k : ℕ) (_ : k ≤ 17) (y : ZFSet.{u}),
-      y ∈ partialU k ↔ y ∈ u ∨ ∃ i : Fin 17, i.1 < k ∧ y ∈ Bi i := by
+      y ∈ partialU k ↔ y ∈ u ∨ ∃ i : Fin 17, i.val < k ∧ y ∈ Bi i := by
     intro k
     induction k with
     | zero =>
@@ -386,7 +387,7 @@ private lemma exists_isZFInjection_basisStep {M : ZFClass.{u}} (hM : M.IsInnerMo
         exact Or.inr ⟨i, a, ha, b, hb, hy⟩
     · rintro (h | ⟨i, a, ha, b, hb, hy⟩)
       · exact Or.inl h
-      · exact Or.inr ⟨i, i.2, mem_sep.mpr ⟨hy ▸ basisOp_mem_basisStep i ha hb, a, ha, b, hb, hy⟩⟩
+      · exact Or.inr ⟨i, i.isLt, mem_sep.mpr ⟨hy ▸ basisOp_mem_basisStep i ha hb, a, ha, b, hb, hy⟩⟩
   exact hEq17 ▸ (hpart 17).2
 
 private lemma exists_isZFInjection_sStage_of_lt {M : ZFClass.{u}} (hM : M.IsInnerModelZFC)
@@ -483,7 +484,7 @@ theorem exists_ord_relIso_jensen_innerModelOrdSucc {M : ZFClass.{u}} (hM : M.IsI
   have hJκM : jensen κ ∈ M := jensen_mem_of_isInnerModel hM.isInnerModel κ
   have hRκM : sOrder κ ∈ M := sOrder_mem_of_isInnerModel hM.isInnerModel κ
   have hEqS : sStage κ = jensen κ := by rw [← sStage_omega0_mul κ, hmul]
-  have hwo : IsWellOrder (jensen κ) (fun x y : jensen κ ↦ pair x.1 y.1 ∈ sOrder κ) := by
+  have hwo : IsWellOrder (jensen κ) (fun x y : jensen κ ↦ pair x.val y.val ∈ sOrder κ) := by
     rw [← hEqS]; exact isWellOrder_sOrder κ
   obtain ⟨ξ, e, heM, he⟩ :=
     PaperLib.ZFClass.IsInnerModelZFC.exists_ord_relIso hM hJκM hRκM hwo
@@ -578,9 +579,9 @@ theorem satisfiesGCH_constructibleClass_aux : constructibleClass.{u}.SatisfiesGC
     let R : ZFSet.{u} := sOrder (Ordinal.omega0 * θ)
     have hUM : U ∈ L := jensen_mem_of_isInnerModel hL θ
     have hRM : R ∈ L := sOrder_mem_of_isInnerModel hL _
-    have hwoU : IsWellOrder U (fun x y : U ↦ pair x.1 y.1 ∈ R) := by
+    have hwoU : IsWellOrder U (fun x y : U ↦ pair x.val y.val ∈ R) := by
       change IsWellOrder (jensen θ)
-        (fun x y : jensen θ ↦ pair x.1 y.1 ∈ sOrder (Ordinal.omega0 * θ))
+        (fun x y : jensen θ ↦ pair x.val y.val ∈ sOrder (Ordinal.omega0 * θ))
       rw [← sStage_omega0_mul θ]; exact isWellOrder_sOrder (Ordinal.omega0 * θ)
     let H : ZFSet.{u} := skolemHull U R A
     have hHM : H ∈ L := skolemHull_mem_of_isInnerModel hL hUM hRM hAM
@@ -602,13 +603,13 @@ theorem satisfiesGCH_constructibleClass_aux : constructibleClass.{u}.SatisfiesGC
     have hJβM : jensen β ∈ L := jensen_mem_of_isInnerModel hL β
     have hRβM : sOrder (Ordinal.omega0 * β) ∈ L := sOrder_mem_of_isInnerModel hL _
     have hwoβ : IsWellOrder (jensen β)
-        (fun x y : jensen β ↦ pair x.1 y.1 ∈ sOrder (Ordinal.omega0 * β)) := by
+        (fun x y : jensen β ↦ pair x.val y.val ∈ sOrder (Ordinal.omega0 * β)) := by
       rw [← sStage_omega0_mul β]; exact isWellOrder_sOrder (Ordinal.omega0 * β)
-    have hwoH : IsWellOrder H (fun x y : H ↦ pair x.1 y.1 ∈ R) :=
+    have hwoH : IsWellOrder H (fun x y : H ↦ pair x.val y.val ∈ R) :=
       @IsWellOrder.mk _ _ ⟨fun x y h1 h2 ↦ Subtype.ext <| Subtype.mk.inj <|
-          hwoU.trichotomous ⟨x.1, hHU x.2⟩ ⟨y.1, hHU y.2⟩ h1 h2⟩
-        (Subrelation.wf (r := InvImage (fun a b : U ↦ pair a.1 b.1 ∈ R)
-            (fun z : H ↦ ⟨z.1, hHU z.2⟩))
+          hwoU.trichotomous ⟨x.val, hHU x.property⟩ ⟨y.val, hHU y.property⟩ h1 h2⟩
+        (Subrelation.wf (r := InvImage (fun a b : U ↦ pair a.val b.val ∈ R)
+            (fun z : H ↦ ⟨z.val, hHU z.property⟩))
           (fun h ↦ h) (InvImage.wf _ hwoU.wf))
     obtain ⟨ξ₁, f₁, hf₁M, hf₁⟩ :=
       PaperLib.ZFClass.IsInnerModelZFC.exists_ord_relIso hLZ hJβM hRβM hwoβ

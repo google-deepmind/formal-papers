@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Analysis.Normed.Daugavet.Basic
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Analysis.LocallyConvex.WeakSpace
 public import Mathlib.Analysis.Normed.Module.HahnBanach
@@ -11,10 +12,11 @@ import Mathlib.Analysis.Normed.Module.Convex
 # Slices, Daugavet Property, Diameter-Two Properties, and Square Points
 
 This module introduces the foundational geometry of slices, convex combinations of slices, the
-Daugavet and perfect Daugavet properties, the local, global, strong, and diametral diameter-two
-properties (`HasLD2P`, `HasD2P`, `HasSD2P`, `HasADLD2P`) together with their attaining variants
-(`HasALD2P`, `HasAD2P`, `HasASD2P`), and square points (`IsSquarePoint`) on real seminormed
-spaces.
+Daugavet property (`PaperLib.NormedSpace.HasDaugavetProperty`, factored onto
+`PaperLib.Daugavet.HasDaugavetProperty`) and perfect Daugavet property, the local, global, strong,
+and diametral diameter-two properties (`HasLD2P`, `HasD2P`, `HasSD2P`, `HasADLD2P`) together with
+their attaining variants (`HasALD2P`, `HasAD2P`, `HasASD2P`), and square points (`IsSquarePoint`) on
+real seminormed spaces.
 
 ## Main definitions
 
@@ -43,7 +45,10 @@ spaces.
   `PaperLib.NormedSpace.nonempty_convexCombSlices`,
   `PaperLib.NormedSpace.convex_convexCombSlices`, `PaperLib.NormedSpace.convexCombSlices_mono`:
   finite convex combinations of slices.
-* `_def`/`_iff` APIs, `PaperLib.NormedSpace.hasDaugavetProperty_iff_forall_lt`,
+* `_def`/`_iff` APIs, `PaperLib.NormedSpace.hasDaugavetProperty_of_daugavet`,
+  `PaperLib.NormedSpace.hasDaugavetProperty_iff_daugavet`,
+  `PaperLib.NormedSpace.hasDaugavetProperty_iff_daugavet_of_nontrivial`,
+  `PaperLib.NormedSpace.hasDaugavetProperty_iff_forall_lt`,
   `PaperLib.NormedSpace.hasLD2P_iff_forall_lt`, `PaperLib.NormedSpace.hasD2P_iff_forall_lt`,
   `PaperLib.NormedSpace.hasSD2P_iff_forall_lt`, `PaperLib.NormedSpace.hasSD2P_iff_common_alpha`,
   and `PaperLib.NormedSpace.hasASD2P_iff_common_alpha`.
@@ -80,6 +85,8 @@ spaces.
   DOI `10.1007/978-1-4612-5200-9`.
 * R. E. Megginson, *An Introduction to Banach Space Theory*, Springer, 1998,
   DOI `10.1007/978-1-4612-0603-3`.
+* Jaan Kristjan Kaasik, *A note on attaining diameter two properties in Lipschitz-free spaces*,
+  arXiv:2604.05569 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -187,7 +194,8 @@ theorem isOpen_toWeakSpace_slice_preimage (xStar : StrongDual ℝ E) (α : ℝ) 
     ∃ U : Set (WeakSpace ℝ E),
       IsOpen U ∧ slice xStar α = (toWeakSpace ℝ E) ⁻¹' U ∩ Metric.closedBall (0 : E) 1 := by
   refine ⟨{ u : WeakSpace ℝ E | 1 - α < xStar ((toWeakSpace ℝ E).symm u) }, ?_, ?_⟩
-  · exact isOpen_lt continuous_const (WeakBilin.eval_continuous (topDualPairing ℝ E).flip xStar)
+  · exact isOpen_lt continuous_const
+      (LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ E) xStar)
   · ext x
     simp only [mem_slice_iff, Set.mem_inter_iff, Set.mem_preimage, Set.mem_ofPred_eq,
       LinearEquiv.symm_apply_apply, mem_closedBall_zero_iff]
@@ -287,13 +295,13 @@ section Properties
 
 variable (E : Type*) [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- A real seminormed space `E` has the **Daugavet property** if for every `x` on the unit sphere,
-every slice `slice xStar α` (`‖xStar‖ = 1`, `0 < α`), and every `ε > 0`, there exists
-`y ∈ slice xStar α` with `2 - ε ≤ ‖x - y‖`. -/
+/-- A real seminormed space `E` has the **Daugavet property** if whenever
+`‖ContinuousLinearMap.id ℝ E‖ = 1`, `E` satisfies the canonical Daugavet property
+`PaperLib.Daugavet.HasDaugavetProperty ℝ E` (equivalently, every `x ∈ Metric.sphere (0 : E) 1`
+and every slice `slice xStar α` (`‖xStar‖ = 1`, `0 < α`) admit `y ∈ slice xStar α` with
+`2 - ε ≤ ‖x - y‖`). -/
 @[expose] def HasDaugavetProperty : Prop :=
-  ∀ x ∈ Metric.sphere (0 : E) 1,
-    ∀ (xStar : StrongDual ℝ E), xStar ∈ Metric.sphere (0 : StrongDual ℝ E) 1 →
-      ∀ α : ℝ, 0 < α → ∀ ε : ℝ, 0 < ε → ∃ y ∈ slice xStar α, 2 - ε ≤ ‖x - y‖
+  ‖ContinuousLinearMap.id ℝ E‖ = 1 → PaperLib.Daugavet.HasDaugavetProperty ℝ E
 
 /-- A real seminormed space `E` has the **perfect Daugavet property** if for every `x` on the unit
 sphere and every slice `slice xStar α` (`‖xStar‖ = 1`, `0 < α`), there exists `y ∈ slice xStar α`
@@ -417,12 +425,24 @@ section PropertyAPI
 
 variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- Definitional equality for `PaperLib.NormedSpace.HasDaugavetProperty`. -/
-theorem hasDaugavetProperty_def :
-    HasDaugavetProperty E =
-      (∀ x ∈ Metric.sphere (0 : E) 1,
-        ∀ (xStar : StrongDual ℝ E), xStar ∈ Metric.sphere (0 : StrongDual ℝ E) 1 →
-          ∀ α : ℝ, 0 < α → ∀ ε : ℝ, 0 < ε → ∃ y ∈ slice xStar α, 2 - ε ≤ ‖x - y‖) := rfl
+/-- Every real seminormed space with `PaperLib.Daugavet.HasDaugavetProperty` satisfies
+`PaperLib.NormedSpace.HasDaugavetProperty`. -/
+theorem hasDaugavetProperty_of_daugavet [h : PaperLib.Daugavet.HasDaugavetProperty ℝ E] :
+    HasDaugavetProperty E :=
+  fun _ ↦ h
+
+/-- On a real seminormed space with unit-norm identity, `PaperLib.NormedSpace.HasDaugavetProperty`
+is equivalent to `PaperLib.Daugavet.HasDaugavetProperty`. -/
+theorem hasDaugavetProperty_iff_daugavet (hId : ‖ContinuousLinearMap.id ℝ E‖ = 1) :
+    HasDaugavetProperty E ↔ PaperLib.Daugavet.HasDaugavetProperty ℝ E :=
+  ⟨fun h ↦ h hId, fun h _ ↦ h⟩
+
+/-- On a nontrivial real normed space, `PaperLib.NormedSpace.HasDaugavetProperty` is equivalent to
+`PaperLib.Daugavet.HasDaugavetProperty`. -/
+theorem hasDaugavetProperty_iff_daugavet_of_nontrivial {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [Nontrivial E] :
+    HasDaugavetProperty E ↔ PaperLib.Daugavet.HasDaugavetProperty ℝ E :=
+  hasDaugavetProperty_iff_daugavet ContinuousLinearMap.norm_id
 
 /-- Unfolding characterization of `PaperLib.NormedSpace.HasDaugavetProperty`. -/
 @[grind =]
@@ -430,7 +450,35 @@ theorem hasDaugavetProperty_iff :
     HasDaugavetProperty E ↔
       ∀ x ∈ Metric.sphere (0 : E) 1,
         ∀ (xStar : StrongDual ℝ E), xStar ∈ Metric.sphere (0 : StrongDual ℝ E) 1 →
-          ∀ α : ℝ, 0 < α → ∀ ε : ℝ, 0 < ε → ∃ y ∈ slice xStar α, 2 - ε ≤ ‖x - y‖ := Iff.rfl
+          ∀ α : ℝ, 0 < α → ∀ ε : ℝ, 0 < ε → ∃ y ∈ slice xStar α, 2 - ε ≤ ‖x - y‖ := by
+  by_cases hId : ‖ContinuousLinearMap.id ℝ E‖ = 1
+  · rw [hasDaugavetProperty_iff_daugavet hId,
+      PaperLib.Daugavet.hasDaugavetProperty_iff_norm_id_and_forall_slice]
+    refine ⟨fun ⟨_, h⟩ x hx xStar hxStar α hα ε hε ↦ ?_,
+      fun h ↦ ⟨hId, fun x hx xStar hxStar α hα ε hε ↦ ?_⟩⟩
+    · obtain ⟨y, hy_le, hy_re, hy_dist⟩ := h x hx xStar hxStar α hα ε hε
+      exact ⟨y, mem_slice_iff.mpr ⟨hy_le, hy_re⟩, hy_dist⟩
+    · obtain ⟨y, hy_slice, hy_dist⟩ := h x hx xStar hxStar α hα ε hε
+      obtain ⟨hy_le, hy_re⟩ := mem_slice_iff.mp hy_slice
+      exact ⟨y, hy_le, hy_re, hy_dist⟩
+  · have hvac : ∀ x : E, x ∉ Metric.sphere (0 : E) 1 := by
+      intro x hx
+      rw [Metric.mem_sphere, dist_zero_right,
+        PaperLib.Daugavet.norm_eq_zero_of_norm_id_ne_one hId x] at hx
+      norm_num at hx
+    constructor
+    · intro _ x hx
+      exact absurd hx (hvac x)
+    · intro _ hId'
+      exact absurd hId' hId
+
+/-- Definitional equality for `PaperLib.NormedSpace.HasDaugavetProperty`. -/
+theorem hasDaugavetProperty_def :
+    HasDaugavetProperty E =
+      (∀ x ∈ Metric.sphere (0 : E) 1,
+        ∀ (xStar : StrongDual ℝ E), xStar ∈ Metric.sphere (0 : StrongDual ℝ E) 1 →
+          ∀ α : ℝ, 0 < α → ∀ ε : ℝ, 0 < ε → ∃ y ∈ slice xStar α, 2 - ε ≤ ‖x - y‖) :=
+  propext hasDaugavetProperty_iff
 
 /-- Definitional equality for `PaperLib.NormedSpace.HasPerfectDaugavetProperty`. -/
 theorem hasPerfectDaugavetProperty_def :
@@ -652,8 +700,11 @@ variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The perfect Daugavet property implies the Daugavet property. -/
 theorem HasPerfectDaugavetProperty.hasDaugavetProperty (h : HasPerfectDaugavetProperty E) :
-    HasDaugavetProperty E := fun x hx xStar hxStar α hα _ _ ↦
-  let ⟨y, hy, hdist⟩ := h x hx xStar hxStar α hα; ⟨y, hy, by linarith⟩
+    HasDaugavetProperty E := by
+  rw [hasDaugavetProperty_iff]
+  intro x hx xStar hxStar α hα _ _
+  obtain ⟨y, hy, hdist⟩ := h x hx xStar hxStar α hα
+  exact ⟨y, hy, by linarith⟩
 
 /-- The perfect Daugavet property implies the attaining diametral local diameter two property. -/
 theorem HasPerfectDaugavetProperty.hasADLD2P (h : HasPerfectDaugavetProperty E) :
@@ -762,14 +813,6 @@ private lemma exists_isOpen_image_weakSpace_preimage_inter_closedBall (e : E ≃
   obtain ⟨y, hy⟩ := hne; rw [← himg] at hy; obtain ⟨x, hx, _⟩ := hy
   exact ⟨V, hU.preimage (WeakSpace.map (e : E →L[ℝ] F)).continuous, ⟨x, hx⟩, himg⟩
 
-private lemma HasDaugavetProperty.of_linearIsometryEquiv (e : E ≃ₗᵢ[ℝ] F)
-    (h : HasDaugavetProperty E) : HasDaugavetProperty F := by
-  intro y hy yStar hyStar α hα ε hε
-  obtain ⟨x, hx, hdist⟩ := h (e.symm y) (by simpa [e.symm.norm_map] using hy)
-    (yStar.comp (e : E →L[ℝ] F)) ((comp_linearIsometryEquiv_mem_sphere_iff e).mpr hyStar) α hα ε hε
-  refine ⟨e x, image_slice_linearIsometryEquiv e yStar α ▸ Set.mem_image_of_mem e hx, ?_⟩
-  rwa [← e.norm_map (e.symm y - x), map_sub, e.apply_symm_apply] at hdist
-
 private lemma HasPerfectDaugavetProperty.of_linearIsometryEquiv (e : E ≃ₗᵢ[ℝ] F)
     (h : HasPerfectDaugavetProperty E) : HasPerfectDaugavetProperty F := by
   intro y hy yStar hyStar α hα
@@ -843,8 +886,16 @@ variable {E F : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 /-- Real linear isometric equivalences preserve and reflect
 `PaperLib.NormedSpace.HasDaugavetProperty`. -/
 theorem hasDaugavetProperty_iff (e : E ≃ₗᵢ[ℝ] F) :
-    PaperLib.NormedSpace.HasDaugavetProperty E ↔ PaperLib.NormedSpace.HasDaugavetProperty F :=
-  ⟨fun h ↦ h.of_linearIsometryEquiv e, fun h ↦ h.of_linearIsometryEquiv e.symm⟩
+    PaperLib.NormedSpace.HasDaugavetProperty E ↔ PaperLib.NormedSpace.HasDaugavetProperty F := by
+  have hnorm : ‖ContinuousLinearMap.id ℝ E‖ = ‖ContinuousLinearMap.id ℝ F‖ :=
+    PaperLib.Daugavet.LinearIsometryEquiv.norm_id_eq e
+  by_cases hE : ‖ContinuousLinearMap.id ℝ E‖ = 1
+  · have hF : ‖ContinuousLinearMap.id ℝ F‖ = 1 := hnorm ▸ hE
+    rw [PaperLib.NormedSpace.hasDaugavetProperty_iff_daugavet hE,
+      PaperLib.NormedSpace.hasDaugavetProperty_iff_daugavet hF]
+    exact PaperLib.Daugavet.LinearIsometryEquiv.hasDaugavetProperty_iff e
+  · have hF : ‖ContinuousLinearMap.id ℝ F‖ ≠ 1 := by rwa [← hnorm]
+    exact ⟨fun _ hId ↦ absurd hId hF, fun _ hId ↦ absurd hId hE⟩
 
 /-- Real linear isometric equivalences preserve and reflect
 `PaperLib.NormedSpace.HasPerfectDaugavetProperty`. -/
@@ -927,15 +978,8 @@ theorem not_hasLD2P_real : ¬ HasLD2P ℝ := by
 
 /-- The real line `ℝ` does not have the Daugavet property. -/
 theorem not_hasDaugavetProperty_real : ¬ HasDaugavetProperty ℝ := by
-  intro h
-  have hid : (ContinuousLinearMap.id ℝ ℝ) ∈ Metric.sphere (0 : StrongDual ℝ ℝ) 1 := by
-    simp [ContinuousLinearMap.norm_id]
-  obtain ⟨y, hy, hdist⟩ := h 1 (by simp) (ContinuousLinearMap.id ℝ ℝ) hid (1 / 2)
-    (by norm_num) (1 / 2) (by norm_num)
-  rw [mem_slice_iff, ContinuousLinearMap.id_apply, Real.norm_eq_abs] at hy
-  have hy1 : y ≤ 1 := (abs_le.mp hy.1).2
-  rw [Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.mpr hy1)] at hdist
-  linarith [hy.2]
+  rw [hasDaugavetProperty_iff_daugavet_of_nontrivial]
+  exact PaperLib.Daugavet.not_hasDaugavetProperty_self ℝ
 
 /-- The real line `ℝ` does not have the strong diameter two property (`SD2P`). -/
 theorem not_hasSD2P_real : ¬ HasSD2P ℝ := by

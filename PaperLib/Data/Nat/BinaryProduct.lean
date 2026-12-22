@@ -1,7 +1,7 @@
 module
 
 public import Mathlib.Algebra.BigOperators.Fin
-public import TauCeti.Data.Nat.BitIndices
+public import TauCeti.Data.Nat.Bit.Indices
 
 /-!
 # Binary Support Bijections and Dyadic Power-Product Regrouping
@@ -160,7 +160,7 @@ theorem finTwoPowEquivFinset_eq_empty_iff {n : ℕ} {k : Fin (2 ^ n)} :
 /-- The binary support `finTwoPowEquivFinset n k` is nonempty if and only if `0 < (k : ℕ)`. -/
 theorem finTwoPowEquivFinset_nonempty_iff {n : ℕ} {k : Fin (2 ^ n)} :
     (finTwoPowEquivFinset n k).Nonempty ↔ 0 < (k : ℕ) := by
-  rw [Finset.nonempty_iff_ne_empty, ne_eq, finTwoPowEquivFinset_eq_empty_iff, Nat.pos_iff_ne_zero]
+  rw [← Finset.ne_empty_iff_nonempty, ne_eq, finTwoPowEquivFinset_eq_empty_iff, Nat.pos_iff_ne_zero]
 
 /-- The inverse of `finTwoPowEquivFinset n` maps a singleton `{i}` to `2 ^ (i : ℕ)`. -/
 theorem finTwoPowEquivFinset_symm_singleton {n : ℕ} (i : Fin n) :

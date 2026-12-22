@@ -62,6 +62,9 @@ which is required for non-triangular methods such as Abel summability.
   vol. 85, Elsevier, 1984, DOI `10.1016/s0304-0208(08)x7133-6`.
 * A. Zygmund, *Trigonometric Series*, 3rd ed., Cambridge University Press, 2002,
   DOI `10.1017/cbo9781316036587`.
+* Fernando León-Saavedra, M. del Carmen Listán-García, María Pilar Romero de la Rosa, *Classical
+  theorems through convergence methods*, arXiv:2307.02237 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -276,10 +279,10 @@ private lemma exists_uniform_row_l1_bound_of_isRegular {a : ℕ → ℕ → ℂ}
     LinearMap.mkContinuous
       { toFun := fun x ↦ ∑' j, a i j * (x : lp (fun _ : ℕ ↦ ℂ) ⊤) j
         map_add' := fun x y ↦ by
-          simp only [Submodule.coe_add, lp.coeFn_add, Pi.add_apply, mul_add]
+          simp only [Submodule.coe_add, FunLike.coe_add, Pi.add_apply, mul_add]
           exact (h_summable_apply i x).tsum_add (h_summable_apply i y)
         map_smul' := fun c x ↦ by
-          simp only [Submodule.coe_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
+          simp only [Submodule.coe_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
             RingHom.id_apply]
           have h_eq : (fun j ↦ a i j * (c * (x : lp (fun _ : ℕ ↦ ℂ) ⊤) j)) =
               (fun j ↦ c * (a i j * (x : lp (fun _ : ℕ ↦ ℂ) ⊤) j)) := by
@@ -301,7 +304,7 @@ private lemma exists_uniform_row_l1_bound_of_isRegular {a : ℕ → ℕ → ℂ}
           _ = (∑' j, ‖a i j‖) * ‖x‖ := tsum_mul_right)
   have h_ptwise : ∀ x : c0, ∃ C : ℝ, ∀ i : ℕ, ‖f i x‖ ≤ C := by
     intro x
-    obtain ⟨σ, hσ_sum, hσ_tendsto⟩ := h_reg (fun j ↦ (x : lp (fun _ : ℕ ↦ ℂ) ⊤) j) 0 x.2
+    obtain ⟨σ, hσ_sum, hσ_tendsto⟩ := h_reg (fun j ↦ (x : lp (fun _ : ℕ ↦ ℂ) ⊤) j) 0 x.property
     have hfeq : ∀ i : ℕ, f i x = σ i := fun i ↦ (hσ_sum i).tsum_eq
     obtain ⟨C, hC⟩ := (Metric.isBounded_range_of_tendsto σ hσ_tendsto).exists_norm_le
     exact ⟨C, fun i ↦ by simpa [hfeq] using hC (σ i) (Set.mem_range_self i)⟩

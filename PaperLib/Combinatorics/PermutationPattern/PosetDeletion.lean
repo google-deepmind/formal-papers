@@ -37,6 +37,11 @@ single-position and single-value deletion/insertion equivalences
   `Equiv.Perm.containsPosetPattern_blockStandardize_zero_iff`,
   `Equiv.Perm.AvoidsPosetPattern.blockStandardize`, `PosetPattern.card_filter_blockStandardize_two`:
   bridges between POP containment/avoidance and `Equiv.Perm.blockStandardize`.
+
+## References
+
+* Sergey Kitaev, Artem Pyatkin, *On permutations avoiding partially ordered patterns defined by
+  bipartite graphs*, arXiv:2204.08936 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -131,6 +136,24 @@ def deletePos {n : ℕ} (ω : Perm (Fin (n + 1))) (i : Fin (n + 1)) : Perm (Fin 
     (i : Fin (n + 1)) (j₁ j₂ : Fin n) :
     ω.deletePos i j₁ < ω.deletePos i j₂ ↔ ω (i.succAbove j₁) < ω (i.succAbove j₂) := by
   rw [← (Fin.strictMono_succAbove (ω i)).lt_iff_lt, succAbove_deletePos, succAbove_deletePos]
+
+/-- Pointwise natural-number value formula for `ω.deletePos i j`. -/
+theorem val_deletePos {n : ℕ} (ω : Perm (Fin (n + 1))) (i : Fin (n + 1)) (j : Fin n) :
+    (ω.deletePos i j).val =
+      let w := (ω (i.succAbove j)).val
+      if w < (ω i).val then w else w - 1 := by
+  have hs := congrArg Fin.val (succAbove_deletePos ω i j)
+  dsimp only
+  by_cases hlt : (ω.deletePos i j).castSucc < ω i
+  · rw [Fin.succAbove_of_castSucc_lt _ _ hlt] at hs
+    have hlt_val : (ω.deletePos i j).val < (ω i).val := hlt
+    rw [ite_eq_left (by rw [← hs]; exact hlt_val), ← hs]; rfl
+  · have hle : ω i ≤ (ω.deletePos i j).castSucc := not_lt.mp hlt
+    rw [Fin.succAbove_of_le_castSucc _ _ hle] at hs
+    have hle_val : (ω i).val ≤ (ω.deletePos i j).val := hle
+    simp only [Fin.val_succ] at hs
+    rw [ite_eq_right (by omega)]
+    omega
 
 /-- Deleting the last position of `ω : Perm (Fin (n + 1))` yields its prefix standardization
 `ω.blockStandardize 0 n (by omega)`. -/
@@ -368,7 +391,7 @@ theorem apply_eraseValuesPos_notMem {n : ℕ} (ω : Perm (Fin n)) (V : Finset (F
     (j : Fin (n - V.card)) :
     ω (ω.eraseValuesPos V j) ∉ V :=
   (mem_eraseValuesPosSet ω V _).mp
-    ((ω.eraseValuesPosSet V).orderIsoOfFin (card_eraseValuesPosSet ω V) j).2
+    ((ω.eraseValuesPosSet V).orderIsoOfFin (card_eraseValuesPosSet ω V) j).property
 
 /-- Erase all values in `V` from `ω : Perm (Fin n)`, standardizing the remaining `n - V.card`
 entries into `Perm (Fin (n - V.card))`. -/
@@ -376,18 +399,19 @@ def eraseValues {n : ℕ} (ω : Perm (Fin n)) (V : Finset (Fin n)) : Perm (Fin (
   let posIso := (ω.eraseValuesPosSet V).orderIsoOfFin (card_eraseValuesPosSet ω V)
   let valIso := (Vᶜ : Finset (Fin n)).orderIsoOfFin (card_compl_fin V)
   { toFun := fun j ↦ valIso.symm ⟨ω (posIso j : Fin n),
-      Finset.mem_compl.mpr ((mem_eraseValuesPosSet ω V _).mp (posIso j).2)⟩
+      Finset.mem_compl.mpr ((mem_eraseValuesPosSet ω V _).mp (posIso j).property)⟩
     invFun := fun k ↦ posIso.symm ⟨ω.symm (valIso k : Fin n),
       (mem_eraseValuesPosSet ω V _).mpr
-        (by rw [Equiv.apply_symm_apply]; exact Finset.mem_compl.mp (valIso k).2)⟩
+        (by rw [Equiv.apply_symm_apply]; exact Finset.mem_compl.mp (valIso k).property)⟩
     left_inv := fun j ↦ by
       dsimp only
       have hsub :
           (⟨ω.symm (valIso (valIso.symm ⟨ω (posIso j : Fin n),
-              Finset.mem_compl.mpr ((mem_eraseValuesPosSet ω V _).mp (posIso j).2)⟩) : Fin n),
+              Finset.mem_compl.mpr ((mem_eraseValuesPosSet ω V _).mp
+                  (posIso j).property)⟩) : Fin n),
             (mem_eraseValuesPosSet ω V _).mpr (by
               rw [Equiv.apply_symm_apply]
-              exact Finset.mem_compl.mp (valIso _).2)⟩ :
+              exact Finset.mem_compl.mp (valIso _).property)⟩ :
             ω.eraseValuesPosSet V) = posIso j := by
         apply Subtype.ext
         dsimp only
@@ -399,8 +423,8 @@ def eraseValues {n : ℕ} (ω : Perm (Fin n)) (V : Finset (Fin n)) : Perm (Fin (
           (⟨ω (posIso (posIso.symm ⟨ω.symm (valIso k : Fin n),
               (mem_eraseValuesPosSet ω V _).mpr (by
                 rw [Equiv.apply_symm_apply]
-                exact Finset.mem_compl.mp (valIso k).2)⟩) : Fin n),
-            Finset.mem_compl.mpr ((mem_eraseValuesPosSet ω V _).mp (posIso _).2)⟩ :
+                exact Finset.mem_compl.mp (valIso k).property)⟩) : Fin n),
+            Finset.mem_compl.mpr ((mem_eraseValuesPosSet ω V _).mp (posIso _).property)⟩ :
             (Vᶜ : Finset (Fin n))) = valIso k := by
         apply Subtype.ext
         dsimp only
@@ -453,7 +477,7 @@ noncomputable def insertValues {n : ℕ} (V : Finset (Fin n))
   let posIso := (imgᶜ : Finset (Fin n)).orderIsoOfFin (card_compl_image_sub_embedding V pos)
   let valIso := (Vᶜ : Finset (Fin n)).orderIsoOfFin (card_compl_fin V)
   Equiv.ofBijective
-    (fun x ↦ if hx : x ∈ img then (Classical.choose (Finset.mem_image.mp hx)).1
+    (fun x ↦ if hx : x ∈ img then (Classical.choose (Finset.mem_image.mp hx)).val
       else (valIso (π (posIso.symm ⟨x, Finset.mem_compl.mpr hx⟩)) : Fin n))
     ((Fintype.bijective_iff_injective_and_card _).mpr ⟨fun x y hxy ↦ by
       by_cases hx : x ∈ img <;> by_cases hy : y ∈ img
@@ -464,16 +488,16 @@ noncomputable def insertValues {n : ℕ} (V : Finset (Fin n))
             Classical.choose (Finset.mem_image.mp hy) := Subtype.ext hxy
         rw [← hx'.2, ← hy'.2, hsub]
       · simp only [hx, hy, ↓reduceDIte] at hxy
-        have hv : (Classical.choose (Finset.mem_image.mp hx)).1 ∈ V :=
-          (Classical.choose (Finset.mem_image.mp hx)).2
+        have hv : (Classical.choose (Finset.mem_image.mp hx)).val ∈ V :=
+          (Classical.choose (Finset.mem_image.mp hx)).property
         have hn : (valIso (π (posIso.symm ⟨y, Finset.mem_compl.mpr hy⟩)) : Fin n) ∉ V :=
-          Finset.mem_compl.mp (valIso _).2
+          Finset.mem_compl.mp (valIso _).property
         exact absurd (hxy ▸ hv) hn
       · simp only [hx, hy, ↓reduceDIte] at hxy
-        have hv : (Classical.choose (Finset.mem_image.mp hy)).1 ∈ V :=
-          (Classical.choose (Finset.mem_image.mp hy)).2
+        have hv : (Classical.choose (Finset.mem_image.mp hy)).val ∈ V :=
+          (Classical.choose (Finset.mem_image.mp hy)).property
         have hn : (valIso (π (posIso.symm ⟨x, Finset.mem_compl.mpr hx⟩)) : Fin n) ∉ V :=
-          Finset.mem_compl.mp (valIso _).2
+          Finset.mem_compl.mp (valIso _).property
         exact absurd (hxy.symm ▸ hv) hn
       · simp only [hx, hy, ↓reduceDIte] at hxy
         have hs := posIso.symm.injective (π.injective (valIso.injective (Subtype.ext hxy)))
@@ -483,10 +507,10 @@ noncomputable def insertValues {n : ℕ} (V : Finset (Fin n))
 @[simp] theorem insertValues_pos {n : ℕ} (V : Finset (Fin n))
     (pos : {v : Fin n // v ∈ V} ↪ Fin n) (π : Perm (Fin (n - V.card)))
     (v : {v : Fin n // v ∈ V}) :
-    insertValues V pos π (pos v) = v.1 := by
+    insertValues V pos π (pos v) = v.val := by
   have hx : pos v ∈ Finset.univ.image pos := Finset.mem_image.mpr ⟨v, Finset.mem_univ v, rfl⟩
   change (if h : pos v ∈ Finset.univ.image pos then
-    (Classical.choose (Finset.mem_image.mp h)).1 else _) = v.1
+    (Classical.choose (Finset.mem_image.mp h)).val else _) = v.val
   simp only [hx, ↓reduceDIte]
   exact congrArg Subtype.val
     (pos.injective (Classical.choose_spec (Finset.mem_image.mp hx)).2)
@@ -494,7 +518,7 @@ noncomputable def insertValues {n : ℕ} (V : Finset (Fin n))
 @[simp] theorem insertValues_symm_pos {n : ℕ} (V : Finset (Fin n))
     (pos : {v : Fin n // v ∈ V} ↪ Fin n) (π : Perm (Fin (n - V.card)))
     (v : {v : Fin n // v ∈ V}) :
-    (insertValues V pos π).symm v.1 = pos v :=
+    (insertValues V pos π).symm v.val = pos v :=
   (insertValues V pos π).symm_apply_eq.mpr (insertValues_pos V pos π v).symm
 
 private lemma eraseValuesPosSet_insertValues {n : ℕ} (V : Finset (Fin n))
@@ -507,13 +531,13 @@ private lemma eraseValuesPosSet_insertValues {n : ℕ} (V : Finset (Fin n))
     · intro hnot
       rcases Finset.mem_image.mp hx with ⟨v, _, hvx⟩
       rw [← hvx, insertValues_pos] at hnot
-      exact absurd v.2 hnot
+      exact absurd v.property hnot
     · intro hnx; exact absurd hx hnx
   · refine ⟨fun _ ↦ hx, fun _ ↦ ?_⟩
     change (if h : x ∈ Finset.univ.image pos then _ else
       ((Vᶜ : Finset (Fin n)).orderIsoOfFin (card_compl_fin V) _ : Fin n)) ∉ V
     rw [dite_eq_right hx]
-    exact Finset.mem_compl.mp ((Vᶜ : Finset (Fin n)).orderIsoOfFin (card_compl_fin V) _).2
+    exact Finset.mem_compl.mp ((Vᶜ : Finset (Fin n)).orderIsoOfFin (card_compl_fin V) _).property
 
 @[simp] theorem eraseValues_insertValues {n : ℕ} (V : Finset (Fin n))
     (pos : {v : Fin n // v ∈ V} ↪ Fin n) (π : Perm (Fin (n - V.card))) :
@@ -531,7 +555,7 @@ private lemma eraseValuesPosSet_insertValues {n : ℕ} (V : Finset (Fin n))
     rw [eraseValuesPos_apply]
     exact coe_orderIsoOfFin_congr hset _ _ j
   have hnot : ∀ j : Fin (n - V.card), (posIso j : Fin n) ∉ img := fun j ↦
-    Finset.mem_compl.mp (posIso j).2
+    Finset.mem_compl.mp (posIso j).property
   have hval : ∀ j : Fin (n - V.card),
       insertValues V pos π ((insertValues V pos π).eraseValuesPos V j) = (valIso (π j) : Fin n) :=
     fun j ↦ by
@@ -548,10 +572,10 @@ private lemma eraseValuesPosSet_insertValues {n : ℕ} (V : Finset (Fin n))
 
 @[simp] theorem insertValues_eraseValues {n : ℕ} (V : Finset (Fin n)) (ω : Perm (Fin n)) :
     insertValues V
-      ⟨fun v ↦ ω.symm v.1, fun _ _ h ↦ Subtype.ext (ω.symm.injective h)⟩
+      ⟨fun v ↦ ω.symm v.val, fun _ _ h ↦ Subtype.ext (ω.symm.injective h)⟩
       (ω.eraseValues V) = ω := by
   let pos : {v : Fin n // v ∈ V} ↪ Fin n :=
-    ⟨fun v ↦ ω.symm v.1, fun _ _ h ↦ Subtype.ext (ω.symm.injective h)⟩
+    ⟨fun v ↦ ω.symm v.val, fun _ _ h ↦ Subtype.ext (ω.symm.injective h)⟩
   let img := Finset.univ.image pos
   have himg_iff : ∀ x : Fin n, x ∈ img ↔ ω x ∈ V := fun x ↦ by
     simp only [img, Finset.mem_image, Finset.mem_univ, true_and, Subtype.exists]
@@ -567,11 +591,11 @@ private lemma eraseValuesPosSet_insertValues {n : ℕ} (V : Finset (Fin n))
   by_cases hx : x ∈ img
   · rcases Finset.mem_image.mp hx with ⟨v, _, rfl⟩
     rw [insertValues_pos]
-    have hpos : pos v = ω.symm v.1 := rfl
+    have hpos : pos v = ω.symm v.val := rfl
     rw [hpos, Equiv.apply_symm_apply]
   · have hcoe :
         insertValues V pos (ω.eraseValues V) x =
-          if h : x ∈ img then (Classical.choose (Finset.mem_image.mp h)).1
+          if h : x ∈ img then (Classical.choose (Finset.mem_image.mp h)).val
           else (valIso ((ω.eraseValues V) (posIso.symm ⟨x, Finset.mem_compl.mpr h⟩)) : Fin n) :=
       rfl
     rw [hcoe, dite_eq_right hx]
@@ -592,7 +616,7 @@ in `V` and the injective position placement of `V`. -/
 noncomputable def eraseValuesEquiv (n : ℕ) (V : Finset (Fin n)) :
     Perm (Fin n) ≃ Perm (Fin (n - V.card)) × ({v : Fin n // v ∈ V} ↪ Fin n) where
   toFun ω :=
-    (ω.eraseValues V, ⟨fun v ↦ ω.symm v.1, fun _ _ h ↦ Subtype.ext (ω.symm.injective h)⟩)
+    (ω.eraseValues V, ⟨fun v ↦ ω.symm v.val, fun _ _ h ↦ Subtype.ext (ω.symm.injective h)⟩)
   invFun p := insertValues V p.2 p.1
   left_inv ω := insertValues_eraseValues V ω
   right_inv p := Prod.ext (eraseValues_insertValues V p.2 p.1) (by
@@ -601,7 +625,7 @@ noncomputable def eraseValuesEquiv (n : ℕ) (V : Finset (Fin n)) :
 
 @[simp] theorem eraseValuesEquiv_apply {n : ℕ} (V : Finset (Fin n)) (ω : Perm (Fin n)) :
     eraseValuesEquiv n V ω =
-      (ω.eraseValues V, ⟨fun v ↦ ω.symm v.1, fun _ _ h ↦ Subtype.ext (ω.symm.injective h)⟩) := by
+      (ω.eraseValues V, ⟨fun v ↦ ω.symm v.val, fun _ _ h ↦ Subtype.ext (ω.symm.injective h)⟩) := by
   rfl
 
 @[simp] theorem eraseValuesEquiv_symm_apply {n : ℕ} (V : Finset (Fin n))
@@ -628,7 +652,7 @@ theorem card_avoidFinset_filter_mem {n : ℕ} (p : PosetPattern) (V C : Finset (
   have hbij : L.card = (p.avoidFinset (n - V.card) ×ˢ (Finset.univ : Finset Emb)).card := by
     refine Finset.card_bij
       (fun ω hω ↦ (ω.eraseValues V,
-        ⟨fun v ↦ ⟨ω.symm v.1, (Finset.mem_filter.mp hω).2 v.1 v.2⟩,
+        ⟨fun v ↦ ⟨ω.symm v.val, (Finset.mem_filter.mp hω).2 v.val v.property⟩,
           fun _ _ hab ↦ Subtype.ext (ω.symm.injective (congrArg Subtype.val hab))⟩))
       ?_ ?_ ?_
     · intro ω hω
@@ -638,7 +662,7 @@ theorem card_avoidFinset_filter_mem {n : ℕ} (p : PosetPattern) (V C : Finset (
       exact (mem_avoidFinset.mp (Finset.mem_filter.mp hω).1).eraseValues V
     · intro ω₁ _ ω₂ _ heq
       have h1 : ω₁.eraseValues V = ω₂.eraseValues V := congrArg Prod.fst heq
-      have h2 : ∀ v : {v : Fin n // v ∈ V}, ω₁.symm v.1 = ω₂.symm v.1 := fun v ↦
+      have h2 : ∀ v : {v : Fin n // v ∈ V}, ω₁.symm v.val = ω₂.symm v.val := fun v ↦
         congrArg Subtype.val (congrArg (fun q : Emb ↦ q v) (congrArg Prod.snd heq))
       apply (Equiv.Perm.eraseValuesEquiv n V).injective
       refine Prod.ext h1 ?_
@@ -650,10 +674,10 @@ theorem card_avoidFinset_filter_mem {n : ℕ} (p : PosetPattern) (V C : Finset (
       let pos' : {v : Fin n // v ∈ V} ↪ Fin n := pos.trans (Function.Embedding.subtype _)
       let ω := Equiv.Perm.insertValues V pos' π
       have hC : ∀ v ∈ V, ω.symm v ∈ C := fun v hv ↦ by
-        have hs : ω.symm v = (pos ⟨v, hv⟩).1 :=
+        have hs : ω.symm v = (pos ⟨v, hv⟩).val :=
           Equiv.Perm.insertValues_symm_pos V pos' π ⟨v, hv⟩
         rw [hs]
-        exact (pos ⟨v, hv⟩).2
+        exact (pos ⟨v, hv⟩).property
       refine ⟨ω, ?_, Prod.ext (Equiv.Perm.eraseValues_insertValues V pos' π) ?_⟩
       · refine Finset.mem_filter.mpr ⟨mem_avoidFinset.mpr (hback ω hC ?_), hC⟩
         simpa only [ω, Equiv.Perm.eraseValues_insertValues] using hπ
@@ -730,7 +754,7 @@ theorem card_filter_eq_sum_powerset_nonempty {α β : Type*} [DecidableEq β]
     rw [← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun V hV ↦ ?_
     have hpos : 1 ≤ V.card := Finset.card_pos.mpr
-      (Finset.nonempty_iff_ne_empty.mpr (Finset.ne_of_mem_erase hV))
+      (Finset.ne_empty_iff_nonempty.mp (Finset.ne_of_mem_erase hV))
     calc
       (-1 : ℤ) ^ V.card * ((U.filter fun a ↦ ∀ b ∈ V, bad a b).card : ℤ)
           = (-1 : ℤ) ^ ((V.card - 1) + 1) * ((U.filter fun a ↦ ∀ b ∈ V, bad a b).card : ℤ) := by
@@ -771,7 +795,7 @@ theorem card_filter_eq_sum_Icc_choose {α β : Type*} [DecidableEq β]
     simp only [Finset.card_empty, ↓reduceIte, zero_add]
     refine Finset.sum_congr rfl fun V hV ↦ ?_
     have hne : V.card ≠ 0 := Finset.card_ne_zero.mpr
-      (Finset.nonempty_iff_ne_empty.mpr (Finset.ne_of_mem_erase hV))
+      (Finset.ne_empty_iff_nonempty.mp (Finset.ne_of_mem_erase hV))
     simp [hne]
   rw [← hlhs, hsplit, Finset.sum_range_succ', sum_Icc_one_eq_sum_range]
   simp only [Nat.choose_zero_right, ↓reduceIte, smul_zero, add_zero, nsmul_eq_mul,

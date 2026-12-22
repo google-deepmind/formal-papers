@@ -130,20 +130,20 @@ theorem AccPt.exists_injective_seq_ne_ne_tendsto {X : Type*} [MetricSpace X] {x 
     let h := hx.exists_ne_ne_dist_lt y (r := 1 / (((0 : ℕ) : ℝ) + 1)) (by positivity)
     ⟨h.choose, h.choose_spec⟩
   let step : ∀ n, P n → P (n + 1) := fun n prev ↦
-    let r : ℝ := min (1 / (((n + 1 : ℕ) : ℝ) + 1)) (dist x prev.1)
-    have hr : 0 < r := lt_min (by positivity) (dist_pos.mpr (Ne.symm prev.2.1))
+    let r : ℝ := min (1 / (((n + 1 : ℕ) : ℝ) + 1)) (dist x prev.val)
+    have hr : 0 < r := lt_min (by positivity) (dist_pos.mpr (Ne.symm prev.property.1))
     let h := hx.exists_ne_ne_dist_lt y hr
     ⟨h.choose, h.choose_spec.1, h.choose_spec.2.1,
       lt_of_lt_of_le h.choose_spec.2.2 (min_le_left _ _)⟩
   let seq : ∀ n, P n := Nat.rec z0 step
-  have hstep_lt : ∀ n, dist x (seq (n + 1)).1 < dist x (seq n).1 := fun n ↦ by
+  have hstep_lt : ∀ n, dist x (seq (n + 1)).val < dist x (seq n).val := fun n ↦ by
     have h := (hx.exists_ne_ne_dist_lt y
       (lt_min (by positivity : (0 : ℝ) < 1 / (((n + 1 : ℕ) : ℝ) + 1))
-        (dist_pos.mpr (Ne.symm (seq n).2.1)))).choose_spec.2.2
+        (dist_pos.mpr (Ne.symm (seq n).property.1)))).choose_spec.2.2
     exact lt_of_lt_of_le h (min_le_right _ _)
-  have hanti : StrictAnti (fun n ↦ dist x (seq n).1) := strictAnti_nat_of_succ_lt hstep_lt
-  refine ⟨fun n ↦ (seq n).1, fun m n hmn ↦ hanti.injective (by simp [hmn]),
-    fun n ↦ (seq n).2.1, fun n ↦ (seq n).2.2.1, ?_⟩
+  have hanti : StrictAnti (fun n ↦ dist x (seq n).val) := strictAnti_nat_of_succ_lt hstep_lt
+  refine ⟨fun n ↦ (seq n).val, fun m n hmn ↦ hanti.injective (by simp [hmn]),
+    fun n ↦ (seq n).property.1, fun n ↦ (seq n).property.2.1, ?_⟩
   rw [Metric.tendsto_atTop]
   intro ε hε
   obtain ⟨N, hN⟩ := exists_nat_one_div_lt hε
@@ -151,7 +151,7 @@ theorem AccPt.exists_injective_seq_ne_ne_tendsto {X : Type*} [MetricSpace X] {x 
   have hle : (1 : ℝ) / ((n : ℝ) + 1) ≤ 1 / ((N : ℝ) + 1) :=
     one_div_le_one_div_of_le (by positivity) (by exact_mod_cast Nat.add_le_add_right hn 1)
   rw [dist_comm]
-  exact ((seq n).2.2.2.trans_le hle).trans hN
+  exact ((seq n).property.2.2.trans_le hle).trans hN
 
 /-- Every function out of a topological space is continuous at any isolated point
 (`¬ AccPt x₀ ⊤`). -/
@@ -386,52 +386,52 @@ theorem not_isEdelsteinContractive_id : ¬ IsEdelsteinContractive (id : ℝ → 
 /-- Complete non-compact separating map $T(x) = x + \frac{1}{x + 1}$ on $[0, \infty)$: Edelstein
 contractive, fixed-point-free, and not a Banach contraction for any $K \in \mathbb{R}_{\ge 0}$. -/
 noncomputable def edelsteinNoFixedPtMap (x : Set.Ici (0 : ℝ)) : Set.Ici (0 : ℝ) :=
-  ⟨x.1 + 1 / (x.1 + 1), mem_Ici.mpr (by have hx : 0 ≤ x.1 := x.2; positivity)⟩
+  ⟨x.val + 1 / (x.val + 1), mem_Ici.mpr (by have hx : 0 ≤ x.val := x.property; positivity)⟩
 
 /-- Explicit unfolding formula for `edelsteinNoFixedPtMap`. -/
 lemma edelsteinNoFixedPtMap_def :
     edelsteinNoFixedPtMap =
       fun x : Set.Ici (0 : ℝ) ↦
-        ⟨x.1 + 1 / (x.1 + 1), mem_Ici.mpr (by have hx : 0 ≤ x.1 := x.2; positivity)⟩ :=
+        ⟨x.val + 1 / (x.val + 1), mem_Ici.mpr (by have hx : 0 ≤ x.val := x.property; positivity)⟩ :=
   rfl
 
 /-- Underlying real value of `edelsteinNoFixedPtMap x`. -/
 @[simp, grind =]
 lemma coe_edelsteinNoFixedPtMap (x : Set.Ici (0 : ℝ)) :
-    (edelsteinNoFixedPtMap x : ℝ) = x.1 + 1 / (x.1 + 1) :=
+    (edelsteinNoFixedPtMap x : ℝ) = x.val + 1 / (x.val + 1) :=
   rfl
 
 /-- `edelsteinNoFixedPtMap` is Edelstein contractive on $[0, \infty)$. -/
 theorem isEdelsteinContractive_edelsteinNoFixedPtMap :
     IsEdelsteinContractive edelsteinNoFixedPtMap := by
   intro x y hxy
-  have hx0 : 0 ≤ x.1 := x.2
-  have hy0 : 0 ≤ y.1 := y.2
-  have hne : x.1 ≠ y.1 := fun h ↦ hxy (Subtype.ext h)
-  have hx1 : 0 < x.1 + 1 := by linarith
-  have hy1 : 0 < y.1 + 1 := by linarith
-  have hprod : 1 ≤ (x.1 + 1) * (y.1 + 1) := by nlinarith
-  have hinv_pos : 0 < 1 / ((x.1 + 1) * (y.1 + 1)) := by positivity
-  have hinv_le : 1 / ((x.1 + 1) * (y.1 + 1)) ≤ 1 :=
+  have hx0 : 0 ≤ x.val := x.property
+  have hy0 : 0 ≤ y.val := y.property
+  have hne : x.val ≠ y.val := fun h ↦ hxy (Subtype.ext h)
+  have hx1 : 0 < x.val + 1 := by linarith
+  have hy1 : 0 < y.val + 1 := by linarith
+  have hprod : 1 ≤ (x.val + 1) * (y.val + 1) := by nlinarith
+  have hinv_pos : 0 < 1 / ((x.val + 1) * (y.val + 1)) := by positivity
+  have hinv_le : 1 / ((x.val + 1) * (y.val + 1)) ≤ 1 :=
     (div_le_one (by positivity)).mpr hprod
   have hdiff :
-      (x.1 + 1 / (x.1 + 1)) - (y.1 + 1 / (y.1 + 1)) =
-        (x.1 - y.1) * (1 - 1 / ((x.1 + 1) * (y.1 + 1))) := by
+      (x.val + 1 / (x.val + 1)) - (y.val + 1 / (y.val + 1)) =
+        (x.val - y.val) * (1 - 1 / ((x.val + 1) * (y.val + 1))) := by
     field_simp
     ring
   rw [Subtype.dist_eq, Subtype.dist_eq, coe_edelsteinNoFixedPtMap, coe_edelsteinNoFixedPtMap,
     Real.dist_eq, Real.dist_eq, hdiff, abs_mul,
-    abs_of_nonneg (show 0 ≤ 1 - 1 / ((x.1 + 1) * (y.1 + 1)) by linarith)]
-  have habs : 0 < |x.1 - y.1| := abs_pos.mpr (sub_ne_zero.mpr hne)
+    abs_of_nonneg (show 0 ≤ 1 - 1 / ((x.val + 1) * (y.val + 1)) by linarith)]
+  have habs : 0 < |x.val - y.val| := abs_pos.mpr (sub_ne_zero.mpr hne)
   nlinarith
 
 /-- `edelsteinNoFixedPtMap` has no fixed points in $[0, \infty)$. -/
 theorem not_isFixedPt_edelsteinNoFixedPtMap (x : Set.Ici (0 : ℝ)) :
     ¬ IsFixedPt edelsteinNoFixedPtMap x := by
   intro hx
-  have hval : x.1 + 1 / (x.1 + 1) = x.1 := congr_arg Subtype.val hx
-  have hx0 : 0 ≤ x.1 := x.2
-  have hpos : (0 : ℝ) < 1 / (x.1 + 1) := by positivity
+  have hval : x.val + 1 / (x.val + 1) = x.val := congr_arg Subtype.val hx
+  have hx0 : 0 ≤ x.val := x.property
+  have hpos : (0 : ℝ) < 1 / (x.val + 1) := by positivity
   linarith
 
 /-- The fixed-point set of `edelsteinNoFixedPtMap` is empty. -/

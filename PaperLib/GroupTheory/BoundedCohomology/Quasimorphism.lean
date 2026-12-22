@@ -199,7 +199,8 @@ theorem quasimorphismDefect_le_three_mul_of_bounded {b : G → ℝ} {C : ℝ} (h
 theorem isQuasimorphism_of_memℓp_infty {b : G → ℝ} (hb : Memℓp b ∞) : IsQuasimorphism b :=
   let b' : ℓ^∞(G, ℝ) := ⟨b, hb⟩
   (isQuasimorphismWith_of_bounded (norm_nonneg b') fun g ↦ by
-    simpa [Real.norm_eq_abs] using lp.norm_apply_le_norm ENNReal.top_ne_zero b' g).isQuasimorphism
+    simpa [b', Real.norm_eq_abs] using
+      lp.norm_apply_le_norm ENNReal.top_ne_zero b' g).isQuasimorphism
 
 /-- Sum of a `D₁`-quasimorphism and a `D₂`-quasimorphism is a `(D₁ + D₂)`-quasimorphism. -/
 theorem IsQuasimorphismWith.add {D₁ D₂ : ℝ} {f₁ f₂ : G → ℝ}
@@ -761,18 +762,20 @@ variable (G) in
 /-- Homogenization bundled as an `ℝ`-linear projection `QM(G) →ₗ[ℝ] HQM(G)`. -/
 noncomputable def homogenizeLinearMap :
     quasimorphismSubmodule G →ₗ[ℝ] homogeneousQuasimorphismSubmodule G where
-  toFun f := ⟨homogenizeQuasimorphism f.1, f.2.isHomogeneousQuasimorphism_homogenizeQuasimorphism⟩
-  map_add' f₁ f₂ := Subtype.ext (homogenizeQuasimorphism_add f₁.2 f₂.2)
-  map_smul' c f := Subtype.ext (homogenizeQuasimorphism_smul c f.1)
+  toFun f := ⟨homogenizeQuasimorphism f.val,
+    f.property.isHomogeneousQuasimorphism_homogenizeQuasimorphism⟩
+  map_add' f₁ f₂ := Subtype.ext (homogenizeQuasimorphism_add f₁.property f₂.property)
+  map_smul' c f := Subtype.ext (homogenizeQuasimorphism_smul c f.val)
 
 /-- Coercing `homogenizeLinearMap G f` to `G → ℝ` yields `homogenizeQuasimorphism f.1`. -/
 @[simp] theorem coe_homogenizeLinearMap_apply (f : quasimorphismSubmodule G) :
     ((homogenizeLinearMap G f : homogeneousQuasimorphismSubmodule G) : G → ℝ) =
-      homogenizeQuasimorphism f.1 := rfl
+      homogenizeQuasimorphism f.val := rfl
 
 /-- `homogenizeLinearMap G` acts as the identity on homogeneous quasimorphisms. -/
 @[simp] theorem homogenizeLinearMap_apply_inclusion (φ : homogeneousQuasimorphismSubmodule G) :
-    homogenizeLinearMap G ⟨φ.1, φ.2.1⟩ = φ := Subtype.ext φ.2.homogenizeQuasimorphism_eq
+    homogenizeLinearMap G ⟨φ.val, φ.property.1⟩ = φ :=
+      Subtype.ext φ.property.homogenizeQuasimorphism_eq
 
 /-- For `f ∈ QM(G)`, `homogenizeQuasimorphism f = 0` iff `f` is bounded (`Memℓp f ∞`). -/
 theorem IsQuasimorphism.homogenizeQuasimorphism_eq_zero_iff_memℓp_infty {f : G → ℝ}
@@ -784,13 +787,13 @@ theorem IsQuasimorphism.homogenizeQuasimorphism_eq_zero_iff_memℓp_infty {f : G
   · let b' : ℓ^∞(G, ℝ) := ⟨f, hb⟩
     refine ((hf.exists_abs_sub_le_iff_eq_homogenizeQuasimorphism
       (homogeneousQuasimorphismSubmodule G).zero_mem).mp ⟨‖b'‖, fun g ↦ ?_⟩).symm
-    simpa [Real.norm_eq_abs] using lp.norm_apply_le_norm ENNReal.top_ne_zero b' g
+    simpa [b', Real.norm_eq_abs] using lp.norm_apply_le_norm ENNReal.top_ne_zero b' g
 
 /-- The kernel of `homogenizeLinearMap G` is precisely `ℓ^∞(G, ℝ)`. -/
 theorem mem_ker_homogenizeLinearMap_iff (f : quasimorphismSubmodule G) :
-    f ∈ LinearMap.ker (homogenizeLinearMap G) ↔ Memℓp f.1 ∞ :=
+    f ∈ LinearMap.ker (homogenizeLinearMap G) ↔ Memℓp f.val ∞ :=
   (LinearMap.mem_ker.trans Subtype.ext_iff).trans
-    f.2.homogenizeQuasimorphism_eq_zero_iff_memℓp_infty
+    f.property.homogenizeQuasimorphism_eq_zero_iff_memℓp_infty
 
 /-- For `f ∈ QM(G)`, `f - homogenizeQuasimorphism f` is bounded (`Memℓp · ∞`). -/
 theorem IsQuasimorphism.memℓp_sub_homogenizeQuasimorphism {f : G → ℝ} (hf : IsQuasimorphism f) :
@@ -805,34 +808,36 @@ variable (G) in
 noncomputable def quasimorphismDirectSumEquiv :
     quasimorphismSubmodule G ≃ₗ[ℝ] ℓ^∞(G, ℝ) × homogeneousQuasimorphismSubmodule G where
   toFun f :=
-    (⟨f.1 - homogenizeQuasimorphism f.1, f.2.memℓp_sub_homogenizeQuasimorphism⟩,
+    (⟨f.val - homogenizeQuasimorphism f.val, f.property.memℓp_sub_homogenizeQuasimorphism⟩,
       homogenizeLinearMap G f)
   map_add' f₁ f₂ := by
     refine Prod.ext (lp.ext ?_) (map_add (homogenizeLinearMap G) f₁ f₂); ext g
-    have hadd := congrFun (homogenizeQuasimorphism_add f₁.2 f₂.2) g
-    change (f₁.1 g + f₂.1 g) - homogenizeQuasimorphism (f₁.1 + f₂.1) g =
-      (f₁.1 g - homogenizeQuasimorphism f₁.1 g) + (f₂.1 g - homogenizeQuasimorphism f₂.1 g)
+    have hadd := congrFun (homogenizeQuasimorphism_add f₁.property f₂.property) g
+    change (f₁.val g + f₂.val g) - homogenizeQuasimorphism (f₁.val + f₂.val) g =
+      (f₁.val g - homogenizeQuasimorphism f₁.val g) + (f₂.val g - homogenizeQuasimorphism f₂.val g)
     rw [hadd, Pi.add_apply]; ring
   map_smul' c f := by
     refine Prod.ext (lp.ext ?_) (map_smul (homogenizeLinearMap G) c f); ext g
-    have hsmul := congrFun (homogenizeQuasimorphism_smul c f.1) g
-    change c * f.1 g - homogenizeQuasimorphism (c • f.1) g =
-      c * (f.1 g - homogenizeQuasimorphism f.1 g)
+    have hsmul := congrFun (homogenizeQuasimorphism_smul c f.val) g
+    change c * f.val g - homogenizeQuasimorphism (c • f.val) g =
+      c * (f.val g - homogenizeQuasimorphism f.val g)
     rw [hsmul, Pi.smul_apply, smul_eq_mul]; ring
-  invFun p := ⟨(p.1 : G → ℝ) + p.2.1, (isQuasimorphism_of_memℓp_infty (lp.memℓp p.1)).add p.2.2.1⟩
+  invFun p := ⟨(p.1 : G →
+    ℝ) + p.2.val, (isQuasimorphism_of_memℓp_infty (lp.memℓp p.1)).add p.2.property.1⟩
   left_inv f := by ext g; simp
   right_inv p := by
     have hb_qm : IsQuasimorphism (p.1 : G → ℝ) := isQuasimorphism_of_memℓp_infty (lp.memℓp p.1)
     have hb_hom : homogenizeQuasimorphism (p.1 : G → ℝ) = 0 :=
       hb_qm.homogenizeQuasimorphism_eq_zero_iff_memℓp_infty.mpr (lp.memℓp p.1)
-    have hsum_hom : homogenizeQuasimorphism ((p.1 : G → ℝ) + p.2.1) = p.2.1 := by
-      rw [homogenizeQuasimorphism_add hb_qm p.2.2.1, hb_hom, p.2.2.homogenizeQuasimorphism_eq,
+    have hsum_hom : homogenizeQuasimorphism ((p.1 : G → ℝ) + p.2.val) = p.2.val := by
+      rw [homogenizeQuasimorphism_add hb_qm p.2.property.1, hb_hom,
+        p.2.property.homogenizeQuasimorphism_eq,
         zero_add]
     exact Prod.ext (lp.ext (by ext g; simp [hsum_hom])) (Subtype.ext hsum_hom)
 
 /-- The bounded component of `quasimorphismDirectSumEquiv G f` evaluates to `f g - f̄ g`. -/
 @[simp] theorem fst_quasimorphismDirectSumEquiv_apply (f : quasimorphismSubmodule G) (g : G) :
-    (quasimorphismDirectSumEquiv G f).1 g = f.1 g - homogenizeQuasimorphism f.1 g := rfl
+    (quasimorphismDirectSumEquiv G f).1 g = f.val g - homogenizeQuasimorphism f.val g := rfl
 
 /-- The homogeneous component of `quasimorphismDirectSumEquiv G f` is
 `homogenizeLinearMap G f`. -/
@@ -842,7 +847,7 @@ noncomputable def quasimorphismDirectSumEquiv :
 /-- The underlying function of `(quasimorphismDirectSumEquiv G).symm p` is `p.1 + p.2`. -/
 @[simp] theorem coe_quasimorphismDirectSumEquiv_symm_apply
     (p : ℓ^∞(G, ℝ) × homogeneousQuasimorphismSubmodule G) :
-    ((quasimorphismDirectSumEquiv G).symm p : G → ℝ) = (p.1 : G → ℝ) + p.2.1 := rfl
+    ((quasimorphismDirectSumEquiv G).symm p : G → ℝ) = (p.1 : G → ℝ) + p.2.val := rfl
 
 end Homogenization
 

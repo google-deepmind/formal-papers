@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Localization
+public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Map
 public import Mathlib.RingTheory.Depth.Basic
 
 import Mathlib.Algebra.Category.ModuleCat.Ext.DimensionShifting
@@ -189,7 +190,8 @@ theorem bijective_localizedModuleToExtLinearMap [IsNoetherianRing R] (S : Submon
     rcases (Ext.mk₀_bijective N M).2 x with ⟨f, rfl⟩
     have hmk : LocalizedModule.mk (e₀.toLinearMap (Ext.mk₀ f)) s =
         Localization.mk 1 s • LocalizedModule.mkLinearMap S (N →ₗ[R] M) (e₀ (Ext.mk₀ f)) := by
-      rw [LinearEquiv.coe_coe, LocalizedModule.mkLinearMap_apply, LocalizedModule.mk_smul_mk,
+      rw [LinearEquiv.coe_toLinearMap, LocalizedModule.mkLinearMap_apply,
+        LocalizedModule.mk_smul_mk,
         one_smul, mul_one]
     change eS (ψ₀ (LocalizedModule.mk (Ext.mk₀ f) s)) m =
       isoLoc (LocalizedModule.map S e₀.toLinearMap (LocalizedModule.mk (Ext.mk₀ f) s)) m
@@ -345,7 +347,7 @@ theorem nontrivial_ext_localizedModule_of_le_annihilator_left [IsNoetherianRing 
         by_contra hne
         have hu_mem : (u : R) ∈ m ⊔ Ideal.span {(u : R)} :=
           Ideal.mem_sup_right (Ideal.mem_span_singleton_self (u : R))
-        rw [← hm_max.eq_of_le hne le_sup_left] at hu_mem; exact u.2 hu_mem
+        rw [← hm_max.eq_of_le hne le_sup_left] at hu_mem; exact u.property hu_mem
       obtain ⟨a, ham, b, hbu, hab⟩ := Submodule.mem_sup.mp (htop ▸ Submodule.mem_top : (1 : R) ∈ _)
       obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton'.mp hbu
       have hx1 : x = (a + c * (u : R)) • x := by rw [hab, one_smul]

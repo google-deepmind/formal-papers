@@ -27,6 +27,11 @@ Sturmian word over a finite alphabet is globally `1`-balanced via Rauzy-graph cy
 * `InfiniteWord.exists_slope_and_frequency_of_isBalancedOnLetter`,
   `InfiniteWord.admitsLetterFrequencies_of_isBalancedWord`,
   `InfiniteWord.IsSturmianOneSided.isBalancedWord`.
+
+## References
+
+* Mélodie Andrieu, Léo Vivion, *A proof of Rauzy's conjecture on abelian complexity*,
+  arXiv:2605.01577 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -83,7 +88,7 @@ theorem IsSturmianOneSided.not_isEventuallyPeriodicOneSided {w : ℕ → α}
     (hw : IsSturmianOneSided w) : ¬ IsEventuallyPeriodicOneSided w := by
   rintro ⟨p, hp, N₀, hper⟩
   have hsub : oneSidedLanguageOfLength w (N₀ + p) ⊆
-      (fun i : Fin (N₀ + p) ↦ infSlice w i.1 (N₀ + p)) '' Set.univ := by
+      (fun i : Fin (N₀ + p) ↦ infSlice w i.val (N₀ + p)) '' Set.univ := by
     rintro u ⟨i, rfl⟩
     refine ⟨⟨if i < N₀ then i else N₀ + (i - N₀) % p, ?_⟩, Set.mem_univ _, ?_⟩
     · split_ifs with h <;> [omega; (have := Nat.mod_lt (i - N₀) hp; omega)]
@@ -103,7 +108,7 @@ theorem IsSturmianOneSided.not_isEventuallyPeriodicOneSided {w : ℕ → α}
   have hcard : oneSidedComplexity w (N₀ + p) ≤ N₀ + p := by
     rw [oneSidedComplexity_def]
     calc (oneSidedLanguageOfLength w (N₀ + p)).ncard
-        ≤ ((fun i : Fin (N₀ + p) ↦ infSlice w i.1 (N₀ + p)) '' Set.univ).ncard :=
+        ≤ ((fun i : Fin (N₀ + p) ↦ infSlice w i.val (N₀ + p)) '' Set.univ).ncard :=
           Set.ncard_le_ncard hsub (Set.finite_univ.image _)
       _ ≤ (Set.univ : Set (Fin (N₀ + p))).ncard := Set.ncard_image_le Set.finite_univ
       _ = N₀ + p := by rw [Set.ncard_univ, Nat.card_eq_fintype_card, Fintype.card_fin]
@@ -627,7 +632,7 @@ private lemma rauzy_shift_contradiction {w : ℕ → α} {a b : α} (hab : a ≠
       simp only [Nat.add_zero, List.getElem_cons_zero] at h0
       rw [show j₀ + 1 + q = j₀ + (m - 1) by omega, hj₀_a] at h0
       exact hab h0
-    · let X : Fin m → α := fun i ↦ w (j₀ + i.1)
+    · let X : Fin m → α := fun i ↦ w (j₀ + i.val)
       have hX_va : ∀ i < m - 1, w (j₀ + i) = w (i₀ + i) := fun i hi ↦
         (hget hj₀_va hi).trans (hget hi₀_va hi).symm
       have hX0 : w (j₀ + 0) = a := by
@@ -655,16 +660,16 @@ private lemma rauzy_shift_contradiction {w : ℕ → α} {a b : α} (hab : a ≠
             | succ k => simp
           rw [hva_j, hcons, ← hvb_j]; congr 1; omega
       let σ : Fin m ≃ Fin m :=
-        { toFun := fun i ↦ ⟨(i.1 + d) % m, Nat.mod_lt _ (by omega)⟩
-          invFun := fun i ↦ ⟨(i.1 + (q + 1)) % m, Nat.mod_lt _ (by omega)⟩
+        { toFun := fun i ↦ ⟨(i.val + d) % m, Nat.mod_lt _ (by omega)⟩
+          invFun := fun i ↦ ⟨(i.val + (q + 1)) % m, Nat.mod_lt _ (by omega)⟩
           left_inv := fun i ↦ Fin.ext <| by
             dsimp only
-            rw [Nat.mod_add_mod, show i.1 + d + (q + 1) = i.1 + m by omega,
-              Nat.add_mod_right, Nat.mod_eq_of_lt i.2]
+            rw [Nat.mod_add_mod, show i.val + d + (q + 1) = i.val + m by omega,
+              Nat.add_mod_right, Nat.mod_eq_of_lt i.isLt]
           right_inv := fun i ↦ Fin.ext <| by
             dsimp only
-            rw [Nat.mod_add_mod, show i.1 + (q + 1) + d = i.1 + m by omega,
-              Nat.add_mod_right, Nat.mod_eq_of_lt i.2] }
+            rw [Nat.mod_add_mod, show i.val + (q + 1) + d = i.val + m by omega,
+              Nat.add_mod_right, Nat.mod_eq_of_lt i.isLt] }
       let f : Fin m → ℤ := fun i ↦ if X i = a then 1 else 0
       have hsum_zero : ∑ i : Fin m, (f (σ i) - f i) = 0 := by
         rw [Finset.sum_sub_distrib, Fintype.sum_equiv σ (fun i ↦ f (σ i)) f (fun _ ↦ rfl), sub_self]
@@ -685,17 +690,17 @@ private lemma rauzy_shift_contradiction {w : ℕ → α} {a b : α} (hab : a ≠
         have h2 : X iq1 = b := hXq1
         simp only [f, h1, h2, ↓reduceIte, hab.symm]; norm_num
       have hterm_other : ∀ i : Fin m, i ≠ iq → i ≠ iq1 → f (σ i) - f i = 0 := fun i hi1 hi2 ↦ by
-        have hv1 : i.1 ≠ q := fun h ↦ hi1 (Fin.ext h)
-        have hv2 : i.1 ≠ q + 1 := fun h ↦ hi2 (Fin.ext h)
-        by_cases hlt : i.1 < q
+        have hv1 : i.val ≠ q := fun h ↦ hi1 (Fin.ext h)
+        have hv2 : i.val ≠ q + 1 := fun h ↦ hi2 (Fin.ext h)
+        by_cases hlt : i.val < q
         · have hXeq : X (σ i) = X i := by
-            dsimp [X, σ]; rw [Nat.mod_eq_of_lt (by omega)]; exact (hR1 i.1 hlt).symm
+            dsimp [X, σ]; rw [Nat.mod_eq_of_lt (by omega)]; exact (hR1 i.val hlt).symm
           simp [f, hXeq]
-        · set j : ℕ := i.1 - (q + 1)
+        · set j : ℕ := i.val - (q + 1)
           have hXeq : X (σ i) = X i := by
             dsimp [X, σ]
-            rw [show i.1 + d = j + m by omega, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega),
-              show i.1 = j + q + 1 by omega]
+            rw [show i.val + d = j + m by omega, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega),
+              show i.val = j + q + 1 by omega]
             exact hR2 j (by omega) (by omega)
           simp [f, hXeq]
       have hsum_two : ∑ i : Fin m, (f (σ i) - f i) = 2 := by

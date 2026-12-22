@@ -547,11 +547,11 @@ theorem nicholsHomogeneousProj_def (q : Matrix I I R) (n : ℕ) :
 noncomputable def mkHomogeneousLinearMap (q : Matrix I I R) (n : ℕ) :
     FreeAlgebra.homogeneousSubmodule R I n →ₗ[R] nicholsHomogeneousSubmodule q n :=
   ((mk q).toLinearMap.domRestrict (FreeAlgebra.homogeneousSubmodule R I n)).codRestrict
-    (nicholsHomogeneousSubmodule q n) fun u ↦ mk_mem_nicholsHomogeneousSubmodule q u.2
+    (nicholsHomogeneousSubmodule q n) fun u ↦ mk_mem_nicholsHomogeneousSubmodule q u.property
 
 @[simp, grind =] theorem coe_mkHomogeneousLinearMap (q : Matrix I I R) (n : ℕ)
     (u : FreeAlgebra.homogeneousSubmodule R I n) :
-    (mkHomogeneousLinearMap q n u : NicholsAlgebra q) = mk q u.1 := rfl
+    (mkHomogeneousLinearMap q n u : NicholsAlgebra q) = mk q u.val := rfl
 
 /-- Kernel identification `ker(mkHomogeneousLinearMap q n) = ℐ(q) ∩ T^n(V)`. -/
 theorem ker_mkHomogeneousLinearMap (q : Matrix I I R) (n : ℕ) :
@@ -603,7 +603,7 @@ noncomputable def nicholsHomogeneousQuotientLinearEquiv (q : Matrix I I R) (n : 
 @[simp, grind =] theorem nicholsHomogeneousQuotientLinearEquiv_mk (q : Matrix I I R) (n : ℕ)
     (u : FreeAlgebra.homogeneousSubmodule R I n) :
     (nicholsHomogeneousQuotientLinearEquiv q n (Submodule.Quotient.mk u) : NicholsAlgebra q) =
-      mk q u.1 := rfl
+      mk q u.val := rfl
 
 /-- Canonical `R`-linear isomorphism `R ≃ₗ[R] nicholsHomogeneousSubmodule q 0` (`R ≃ 𝔅^0(q)`). -/
 noncomputable def nicholsHomogeneousZeroLinearEquiv (q : Matrix I I R) :
@@ -614,7 +614,7 @@ noncomputable def nicholsHomogeneousZeroLinearEquiv (q : Matrix I I R) :
   map_smul' r s := Subtype.ext (by
     change algebraMap R (NicholsAlgebra q) (r • s) = r • algebraMap R (NicholsAlgebra q) s
     rw [smul_eq_mul, map_mul, Algebra.smul_def])
-  invFun x := counit q x.1
+  invFun x := counit q x.val
   left_inv r := counit_algebraMap q r
   right_inv x := by
     rcases x with ⟨x, hx⟩
@@ -632,7 +632,7 @@ noncomputable def nicholsHomogeneousZeroLinearEquiv (q : Matrix I I R) :
 
 @[simp, grind =] theorem nicholsHomogeneousZeroLinearEquiv_symm_apply (q : Matrix I I R)
     (x : nicholsHomogeneousSubmodule q 0) :
-    (nicholsHomogeneousZeroLinearEquiv q).symm x = counit q x.1 := rfl
+    (nicholsHomogeneousZeroLinearEquiv q).symm x = counit q x.val := rfl
 
 /-- Canonical `R`-linear isomorphism `FreeAlgebra.homogeneousSubmodule R I 1 ≃ₗ[R]
 nicholsHomogeneousSubmodule q 1` (`T^1(V) ≃ 𝔅^1(q)`). -/
@@ -640,17 +640,17 @@ noncomputable def nicholsHomogeneousOneLinearEquiv (q : Matrix I I R) :
     FreeAlgebra.homogeneousSubmodule R I 1 ≃ₗ[R] nicholsHomogeneousSubmodule q 1 :=
   LinearEquiv.ofBijective (mkHomogeneousLinearMap q 1)
     ⟨fun u v huv ↦ Subtype.ext <| by
-        have hsub : mk q (u.1 - v.1) = 0 := by
+        have hsub : mk q (u.val - v.val) = 0 := by
           rw [map_sub, sub_eq_zero]; exact congrArg Subtype.val huv
-        have hbot : u.1 - v.1 ∈ FreeAlgebra.homogeneousSubmodule R I 1 ⊓ nicholsRadical q :=
-          ⟨sub_mem u.2 v.2, mk_eq_zero_iff.mp hsub⟩
+        have hbot : u.val - v.val ∈ FreeAlgebra.homogeneousSubmodule R I 1 ⊓ nicholsRadical q :=
+          ⟨sub_mem u.property v.property, mk_eq_zero_iff.mp hsub⟩
         rw [homogeneousSubmodule_one_inf_nicholsRadical, Submodule.mem_bot] at hbot
         exact sub_eq_zero.mp hbot,
       surjective_mkHomogeneousLinearMap q 1⟩
 
 @[simp, grind =] theorem nicholsHomogeneousOneLinearEquiv_apply (q : Matrix I I R)
     (u : FreeAlgebra.homogeneousSubmodule R I 1) :
-    (nicholsHomogeneousOneLinearEquiv q u : NicholsAlgebra q) = mk q u.1 := rfl
+    (nicholsHomogeneousOneLinearEquiv q u : NicholsAlgebra q) = mk q u.val := rfl
 
 /-- Canonical `R`-linear isomorphism `(I →₀ R) ≃ₗ[R] nicholsHomogeneousSubmodule q 1`
 (`V = ⨁_{i ∈ I} R x_i ≃ 𝔅^1(q)`). -/

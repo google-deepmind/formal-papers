@@ -42,7 +42,7 @@ private def ffBotAlgEquiv (K : Type) [Field K] :
       IntermediateField K (SeparableClosure K)) :=
   AlgEquiv.ofBijective (Algebra.ofId K _)
     ⟨(Algebra.ofId K _).injective,
-      fun x ↦ (mem_bot.1 x.2).imp fun _ hc ↦ Subtype.ext hc⟩
+      fun x ↦ (mem_bot.1 x.property).imp fun _ hc ↦ Subtype.ext hc⟩
 
 section Level
 
@@ -62,7 +62,7 @@ private def ffIdeleToClassLevel :
   AddMonoidHom.codRestrict ((ffIdeleClassCoeffEquiv hK).toAddMonoidHom.comp
       ((ffIdeleClassMk hK).toAddMonoidHom.comp (ffIdeleCoeffOfIntermediateField Fq K E)))
     _ fun a ↦ by
-      have h := Formation.map_mem_level (ffIdeleClassHom hK) (ffIdeleLevelEquiv hK hU a).2
+      have h := Formation.map_mem_level (ffIdeleClassHom hK) (ffIdeleLevelEquiv hK hU a).property
       rwa [ffIdeleLevelEquiv_apply_coe, ffIdeleClassHom_hom_apply] at h
 
 private theorem coe_ffIdeleToClassLevel (a : Additive (FunctionFieldIdeleGroup Fq E)) :
@@ -671,14 +671,14 @@ private theorem exists_norm_prod_on_normalClosure
       (∀ y : L, algebraMap F M (Algebra.norm F y) = ∏ q, σ q (algebraMap L M y)) ∧
       (∀ q, (σ q).restrictScalars K = (q.out : AbsoluteGaloisGroup K).restrictNormal M) := by
   let σ : (W.toSubgroup ⧸ W'.toSubgroup.subgroupOf W.toSubgroup) → (M ≃ₐ[F] M) := fun q ↦
-    { ((q.out : AbsoluteGaloisGroup K).restrictNormal M).toRingEquiv with
-      commutes' := fun y ↦ Subtype.ext <| by
+    AlgEquiv.ofCommutes ((q.out : AbsoluteGaloisGroup K).restrictNormal M).toRingEquiv
+      fun y ↦ Subtype.ext <| by
         change algebraMap M (SeparableClosure K)
             (((q.out : AbsoluteGaloisGroup K).restrictNormal M) (algebraMap F M y)) =
           algebraMap M (SeparableClosure K) (algebraMap F M y)
         rw [AlgEquiv.restrictNormal_commutes, ← IsScalarTower.algebraMap_apply F M]
-        have hy : (y : SeparableClosure K) ∈ fixedField W.toSubgroup := hF.symm ▸ y.2
-        exact hy q.out }
+        have hy : (y : SeparableClosure K) ∈ fixedField W.toSubgroup := hF.symm ▸ y.property
+        exact hy q.out
   refine ⟨σ, fun y ↦ ?_, fun _ ↦ AlgEquiv.ext fun _ ↦ rfl⟩
   refine Subtype.ext ((IsScalarTower.algebraMap_apply F M (SeparableClosure K) _).symm.trans
     ((coe_norm_eq_prod_quotient_out hF hL y).trans ?_))

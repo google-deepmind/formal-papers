@@ -42,6 +42,12 @@ metric spaces `(X_j, d_j)_{j ≥ 0}` with controlled inclusion moduli
   `Metric.dist_iterate_fixedPt_le_of_singleMetricChain`.
 - `Metric.factorialIntervalChain`, `Metric.rationalQuadraticContraction`,
   `Metric.isChainContraction_rationalQuadraticContraction`.
+
+## References
+
+* Alexander I. Bufetov, Ilya I. Zavolokin, *On the Picard-Lindelöf Argument and the
+  Banach-Caccioppoli Contraction Mapping Principle*, arXiv:2512.24283 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -75,7 +81,7 @@ structure DecreasingChain (X : Type*) where
   dist_le_scale_mul_dist :
     ∀ j (x y : space (j + 1)),
       @dist (space j) (instMetric j).toDist
-        ⟨x.1, antitone (Nat.le_succ j) x.2⟩ ⟨y.1, antitone (Nat.le_succ j) y.2⟩ ≤
+        ⟨x.val, antitone (Nat.le_succ j) x.property⟩ ⟨y.val, antitone (Nat.le_succ j) y.property⟩ ≤
         scale (j + 1) * @dist (space (j + 1)) (instMetric (j + 1)).toDist x y
 
 /-- Canonical `MetricSpace` instance on level `C.space j` of a decreasing chain. -/
@@ -99,7 +105,7 @@ theorem DecreasingChain.mem_of_le {X : Type*} (C : DecreasingChain X) {i j : ℕ
 /-- Canonical inclusion map `C.space j → C.space i` for `i ≤ j`. -/
 def DecreasingChain.lift {X : Type*} (C : DecreasingChain X) {i j : ℕ} (h : i ≤ j)
     (x : C.space j) : C.space i :=
-  ⟨x.1, C.mem_of_le h x.2⟩
+  ⟨x.val, C.mem_of_le h x.property⟩
 
 @[simp]
 theorem DecreasingChain.lift_self {X : Type*} (C : DecreasingChain X) (j : ℕ) (x : C.space j) :
@@ -143,7 +149,7 @@ structure IsChainContraction {X : Type*} (C : DecreasingChain X) (P : X → X)
   /-- Step-`j + 1` Lipschitz bound from `C.space j` into `C.space (j + 1)`. -/
   dist_le :
     ∀ j (x y : C.space j),
-      dist (⟨P x.1, mapsTo j x.2⟩ : C.space (j + 1)) ⟨P y.1, mapsTo j y.2⟩ ≤
+      dist (⟨P x.val, mapsTo j x.property⟩ : C.space (j + 1)) ⟨P y.val, mapsTo j y.property⟩ ≤
         rate (j + 1) * dist x y
   /-- Eventual uniform contractivity `C.scale (j + 1) * rate (j + 1) ≤ r < 1`. -/
   eventually_scale_mul_rate_le :
@@ -175,7 +181,7 @@ theorem IsChainContraction.of_limsup_lt_one {X : Type*} {C : DecreasingChain X} 
     {rate : ℕ → ℝ} (hrate : ∀ j, 0 < rate (j + 1))
     (hmaps : ∀ j, Set.MapsTo P (C.space j) (C.space (j + 1)))
     (hdist : ∀ j (x y : C.space j),
-      dist (⟨P x.1, hmaps j x.2⟩ : C.space (j + 1)) ⟨P y.1, hmaps j y.2⟩ ≤
+      dist (⟨P x.val, hmaps j x.property⟩ : C.space (j + 1)) ⟨P y.val, hmaps j y.property⟩ ≤
         rate (j + 1) * dist x y)
     (hlim :
       Filter.limsup (fun j ↦ ((C.scale (j + 1) * rate (j + 1) : ℝ) : EReal)) Filter.atTop < 1) :
@@ -411,15 +417,15 @@ section FixedPoint
 private def iterateSub {X : Type*} {C : DecreasingChain X} {P : X → X} {rate : ℕ → ℝ}
     (hP : IsChainContraction C P rate) (j : ℕ) : (m : ℕ) → C.space j → C.space (j + m)
   | 0, u => u
-  | m + 1, u => ⟨P (iterateSub hP j m u).1, hP.mapsTo (j + m) (iterateSub hP j m u).2⟩
+  | m + 1, u => ⟨P (iterateSub hP j m u).val, hP.mapsTo (j + m) (iterateSub hP j m u).property⟩
 
 private lemma coe_iterateSub {X : Type*} {C : DecreasingChain X} {P : X → X} {rate : ℕ → ℝ}
     (hP : IsChainContraction C P rate) (j m : ℕ) (u : C.space j) :
-    ((iterateSub hP j m u : C.space (j + m)) : X) = (P^[m]) u.1 := by
+    ((iterateSub hP j m u : C.space (j + m)) : X) = (P^[m]) u.val := by
   induction m with
   | zero => rfl
   | succ m ih =>
-    change P (iterateSub hP j m u).1 = (P^[m + 1]) u.1
+    change P (iterateSub hP j m u).val = (P^[m + 1]) u.val
     rw [ih, Function.iterate_succ_apply']
 
 private lemma dist_iterateSub_le {X : Type*} {C : DecreasingChain X} {P : X → X} {rate : ℕ → ℝ}
@@ -573,8 +579,8 @@ private lemma exists_fixedPt_and_tendsto_of_seed {X : Type*} {C : DecreasingChai
       fun m ↦ C.lift (Nat.zero_le j) (hP.iteratePt (Nat.le_add_right j m) x) by
         ext m; simp [Nat.add_comm]] at hcomp
     exact tendsto_nhds_unique ((hcont.tendsto (z j)).comp (hz j)) hcomp
-  have hfix : Function.IsFixedPt P (z 0).1 := by
-    let phi : C.space 0 → C.space 1 := fun w ↦ ⟨P w.1, hP.mapsTo 0 w.2⟩
+  have hfix : Function.IsFixedPt P (z 0).val := by
+    let phi : C.space 0 → C.space 1 := fun w ↦ ⟨P w.val, hP.mapsTo 0 w.property⟩
     have hphi_cont := (LipschitzWith.of_dist_le' (hP.dist_le 0)).continuous
     have h2 : Filter.Tendsto (fun m ↦ phi (hP.iteratePt (Nat.le_add_right 0 m) x))
         Filter.atTop (nhds (z 1)) := by
@@ -586,10 +592,11 @@ private lemma exists_fixedPt_and_tendsto_of_seed {X : Type*} {C : DecreasingChai
     exact (congrArg Subtype.val
       (tendsto_nhds_unique ((hphi_cont.tendsto (z 0)).comp (hz 0)) h2)).trans
       (congrArg Subtype.val (hcompat 1))
-  refine ⟨(z 0).1, hfix, fun j ↦ ?_⟩
-  have hmem : (z 0).1 ∈ C.space j := by rw [← congrArg Subtype.val (hcompat j)]; exact (z j).2
+  refine ⟨(z 0).val, hfix, fun j ↦ ?_⟩
+  have hmem : (z 0).val ∈ C.space j := by
+    rw [← congrArg Subtype.val (hcompat j)]; exact (z j).property
   refine ⟨hmem, ?_⟩
-  rw [show (⟨(z 0).1, hmem⟩ : C.space j) = z j from
+  rw [show (⟨(z 0).val, hmem⟩ : C.space j) = z j from
     Subtype.ext (congrArg Subtype.val (hcompat j)).symm]
   exact hz j
 
@@ -610,9 +617,9 @@ private lemma eq_of_isFixedPt {X : Type*} {C : DecreasingChain X} {P : X → X} 
     | succ n ih =>
       rw [Finset.prod_range_succ, mul_comm _ (rate (n + 1)), mul_assoc]
       have hle := hP.dist_le n (w₁ n) (w₂ n)
-      rw [show (⟨P (w₁ n).1, hP.mapsTo n (w₁ n).2⟩ : C.space (n + 1)) = w₁ (n + 1) from
+      rw [show (⟨P (w₁ n).val, hP.mapsTo n (w₁ n).property⟩ : C.space (n + 1)) = w₁ (n + 1) from
         Subtype.ext hy₁,
-        show (⟨P (w₂ n).1, hP.mapsTo n (w₂ n).2⟩ : C.space (n + 1)) = w₂ (n + 1) from
+        show (⟨P (w₂ n).val, hP.mapsTo n (w₂ n).property⟩ : C.space (n + 1)) = w₂ (n + 1) from
         Subtype.ext hy₂] at hle
       exact hle.trans (mul_le_mul_of_nonneg_left ih (hP.rate_pos n).le)
   have hdist_zero : ∀ n : ℕ, dist (w₁ 0) (w₂ 0) ≤
@@ -765,9 +772,9 @@ theorem SingleMetricChainContraction.isChainContraction {X : Type*} [MetricSpace
   rate_pos := fun j ↦ lt_min (hT.rate_bounds j).1 (hT.rate_bounds 0).1
   mapsTo := hT.mapsTo
   dist_le := fun j x y ↦ by
-    change dist (T x.1) (T y.1) ≤ min (κ j) (κ 0) * dist x.1 y.1
+    change dist (T x.val) (T y.val) ≤ min (κ j) (κ 0) * dist x.val y.val
     rw [min_mul_of_nonneg _ _ dist_nonneg]
-    refine le_min (hT.dist_le j x.1 x.2 y.1 y.2) (hT.dist_le 0 x.1 ?_ y.1 ?_)
+    refine le_min (hT.dist_le j x.val x.property y.val y.property) (hT.dist_le 0 x.val ?_ y.val ?_)
     · rw [hT.space_zero]; exact Set.mem_univ _
     · rw [hT.space_zero]; exact Set.mem_univ _
   eventually_scale_mul_rate_le := by
@@ -927,27 +934,31 @@ theorem isChainContraction_rationalQuadraticContraction :
         (div_le_iff₀ hden).mpr (by nlinarith [sq_nonneg x])⟩
     | succ j => exact rationalQuadraticContraction_mem_succ j hx
   dist_le := fun j x y ↦ by
-    change |rationalQuadraticContraction x.1 - rationalQuadraticContraction y.1| ≤
-      factorialIntervalRate (j + 1) * |x.1 - y.1|
+    change |rationalQuadraticContraction x.val - rationalQuadraticContraction y.val| ≤
+      factorialIntervalRate (j + 1) * |x.val - y.val|
     cases j with
     | zero =>
       rw [rationalQuadraticContraction_sub, abs_div, abs_mul]
-      have hden_pos : 0 < 2 * (1 + x.1 ^ 2) * (1 + y.1 ^ 2) := by positivity
+      have hden_pos : 0 < 2 * (1 + x.val ^ 2) * (1 + y.val ^ 2) := by positivity
       rw [abs_of_pos hden_pos]
       dsimp [factorialIntervalRate]; rw [div_le_iff₀ hden_pos]
-      have hsum : |x.1 + y.1| ≤ |x.1| + |y.1| := abs_add_le x.1 y.1
-      have hx_b : 2 * |x.1| ≤ 1 + x.1 ^ 2 := by nlinarith [sq_nonneg (|x.1| - 1), sq_abs x.1]
-      have hy_b : 2 * |y.1| ≤ 1 + y.1 ^ 2 := by nlinarith [sq_nonneg (|y.1| - 1), sq_abs y.1]
-      have hxy_b : |x.1 + y.1| ≤ 2 * (1 + x.1 ^ 2) * (1 + y.1 ^ 2) := by
-        nlinarith [sq_nonneg x.1, sq_nonneg y.1]
+      have hsum : |x.val + y.val| ≤ |x.val| + |y.val| := abs_add_le x.val y.val
+      have hx_b : 2 * |x.val| ≤ 1 + x.val ^ 2 := by
+        nlinarith [sq_nonneg (|x.val| - 1), sq_abs x.val]
+      have hy_b : 2 * |y.val| ≤ 1 + y.val ^ 2 := by
+        nlinarith [sq_nonneg (|y.val| - 1), sq_abs y.val]
+      have hxy_b : |x.val + y.val| ≤ 2 * (1 + x.val ^ 2) * (1 + y.val ^ 2) := by
+        nlinarith [sq_nonneg x.val, sq_nonneg y.val]
       calc
-        |x.1 - y.1| * |x.1 + y.1| ≤ |x.1 - y.1| * (2 * (1 + x.1 ^ 2) * (1 + y.1 ^ 2)) :=
+        |x.val - y.val| * |x.val + y.val| ≤
+          |x.val - y.val| * (2 * (1 + x.val ^ 2) * (1 + y.val ^ 2)) :=
           mul_le_mul_of_nonneg_left hxy_b (abs_nonneg _)
-        _ = 1 / ((0 : ℕ).factorial : ℝ) * |x.1 - y.1| * (2 * (1 + x.1 ^ 2) * (1 + y.1 ^ 2)) := by
+        _ = 1 / ((0 : ℕ).factorial : ℝ) * |x.val - y.val| * (2 * (1 + x.val ^ 2) * (1 +
+          y.val ^ 2)) := by
           simp
     | succ j =>
       dsimp [factorialIntervalRate]
-      exact rationalQuadraticContraction_dist_succ j x.2 y.2
+      exact rationalQuadraticContraction_dist_succ j x.property y.property
   eventually_scale_mul_rate_le := by
     refine ⟨2, 1 / 2, by norm_num, fun j hj ↦ ?_⟩
     change (1 : ℝ) * factorialIntervalRate (j + 1) ≤ 1 / 2

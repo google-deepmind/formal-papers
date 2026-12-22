@@ -48,6 +48,12 @@ This module extends `TauCeti.Analysis.Complex.Wirtinger.Basic` with:
   `Complex.wirtingerDeriv_ofReal_comp_normSq_inner_apply`
 * `Complex.exists_nontrivial_wirtingerMeanValue_witness`,
   `Complex.not_differentiableAt_norm_complex_zero`
+
+## References
+
+* Jun Fan, Ailing Yan, Xianchao Xiu, Wanquan Liu, *Robust sparse phase retrieval: statistical
+  guarantee, optimality theory and convergent algorithm*, arXiv:2505.23273 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

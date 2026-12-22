@@ -3,7 +3,8 @@ module
 public import PaperLib.Statistics.LinearModel.MultipleOLS
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Topology.EMetricSpace.Lipschitz
-public import TauCeti.Probability.Moments.Covariance
+public import TauCeti.Probability.Moments.Covariance.Basic
+public import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 
 import PaperLib.Probability.SteinMethod.MultivariateNormal
 import Mathlib.Analysis.Calculus.Rademacher
@@ -17,7 +18,9 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Density
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 
 /-!
 # Effective Degrees of Freedom, Stein Divergence, and Linear Model Information Criteria
@@ -74,6 +77,12 @@ integration by parts along product-Gaussian coordinate slices, proved under stan
 - `ProbabilityTheory.degreesOfFreedom_fin_three_two_ols_witness`,
   `ProbabilityTheory.gaussianLinearAIC_le_BIC_fin_eight_witness`: concrete full-rank
   `Fin 3 × Fin 2` and `Fin 8` witnesses.
+
+## References
+
+* Mauro Bernardi, Antonio Canale, Marco Stefanucci, *Degrees of Freedom in Penalized Regression:
+  Model Selection with Adaptive Penalties*, arXiv:2511.21595 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

@@ -394,7 +394,7 @@ private lemma card_fiber_quotientMk' {G : Type*} [Group G] [Fintype G]
     change QuotientGroup.mk' N (g⁻¹ * x) = 1
     rw [map_mul, map_inv, hq, inv_mul_cancel]
   · refine ⟨g * (a : G), Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, Subtype.ext (by group)⟩
-    have ha1 : QuotientGroup.mk' N (a : G) = 1 := (QuotientGroup.eq_one_iff (a : G)).mpr a.2
+    have ha1 : QuotientGroup.mk' N (a : G) = 1 := (QuotientGroup.eq_one_iff (a : G)).mpr a.property
     rw [map_mul, ha1, mul_one]
 
 /-- Strict quotient monotonicity for $\psi''$: for every finite group $G$ and nontrivial normal
@@ -531,7 +531,7 @@ theorem elementOrderSumRatio_lt_subgroup_of_isCyclic {G : Type*} [Group G] [Fini
     {K : Subgroup G} (hK : K < ⊤) :
     elementOrderSumRatio G < elementOrderSumRatio K := by
   by_cases hK_bot : K = ⊥
-  · obtain ⟨x, -, hx⟩ := IsConcreteLE.exists_of_lt (hK_bot ▸ hK)
+  · obtain ⟨x, -, hx⟩ := exists_mem_notMem_of_lt (hK_bot ▸ hK)
     have hnt : Nontrivial G := ⟨⟨x, 1, fun h ↦ hx (h ▸ Subgroup.one_mem _)⟩⟩
     have hK1 : elementOrderSumRatio K = 1 := by
       subst hK_bot
@@ -550,7 +550,7 @@ theorem elementOrderProdRatio_lt_subgroup_of_isCyclic {G : Type*} [Group G] [Fin
     {K : Subgroup G} (hK : K < ⊤) :
     elementOrderProdRatio G < elementOrderProdRatio K := by
   by_cases hK_bot : K = ⊥
-  · obtain ⟨x, -, hx⟩ := IsConcreteLE.exists_of_lt (hK_bot ▸ hK)
+  · obtain ⟨x, -, hx⟩ := exists_mem_notMem_of_lt (hK_bot ▸ hK)
     have hnt : Nontrivial G := ⟨⟨x, 1, fun h ↦ hx (h ▸ Subgroup.one_mem _)⟩⟩
     have hK1 : elementOrderProdRatio K = 1 := by
       subst hK_bot

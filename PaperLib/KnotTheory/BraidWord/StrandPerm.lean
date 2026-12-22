@@ -4,8 +4,6 @@ public import PaperLib.KnotTheory.JonesPolynomial.Basic
 public import TauCeti.KnotTheory.BraidWord.Equivalence
 public import TauCeti.KnotTheory.PDCode.Oriented.Component
 
-import PaperLib.GroupTheory.Braid.GarsideTwist
-
 /-!
 # Strand Permutations, Closure Components, Pure Braid Words, and Flip Symmetry
 
@@ -122,7 +120,7 @@ theorem permHom_flip (b : BraidGroup n) :
     hom_ext fun i ↦ by
       simp only [MonoidHom.comp_apply, flip_sigma, permHom_sigma, MulEquiv.toMonoidHom_eq_coe,
         MonoidHom.coe_ofClass, MulAut.conj_apply, hinv]
-      exact (revPerm_mul_transposition_mul_revPerm n i).symm
+      exact (revPerm_mul_transposition_mul_revPerm i).symm
   simpa only [MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
     MulAut.conj_apply, hinv] using DFunLike.congr_fun h b
 
@@ -478,7 +476,7 @@ private theorem crossingsAt_upwardPerm_ne_nil {p : Fin n} (hp : w.crossingsAt p 
   hp (w.upwardPerm.injective (upwardPerm_apply_of_crossingsAt_eq_nil hnil) ▸ hnil)
 
 private theorem mem_crossingsAt_transposition {j : Fin w.length} {p : Fin n}
-    (hj : j ∈ w.crossingsAt p) : j ∈ w.crossingsAt (transposition w[j.1].1 p) := by
+    (hj : j ∈ w.crossingsAt p) : j ∈ w.crossingsAt (transposition w[j.val].1 p) := by
   rw [mem_crossingsAt] at hj ⊢
   exact hj.elim (fun h ↦ Or.inr (h ▸ transposition_apply_strand _))
     (fun h ↦ Or.inl (h ▸ transposition_apply_strandSucc _))
@@ -486,7 +484,7 @@ private theorem mem_crossingsAt_transposition {j : Fin w.length} {p : Fin n}
 private theorem crossingTurn_closure_incomingSlot {j : Fin w.length} {p : Fin n}
     (hj : j ∈ w.crossingsAt p) :
     w.closure.crossingTurn (w.closure.crossing j (w.incomingSlot j p)) =
-      w.closure.crossing j (w.outgoingSlot j (transposition w[j.1].1 p)) := by
+      w.closure.crossing j (w.outgoingSlot j (transposition w[j.val].1 p)) := by
   have hturn := w.closure.crossingTurn_crossing j (w.incomingSlot j p)
   rw [← w.closure.crossing_apply] at hturn
   rw [hturn]
@@ -497,10 +495,10 @@ private theorem crossingTurn_closure_incomingSlot {j : Fin w.length} {p : Fin n}
       oppositeCrossingSlot_apply]; rfl
 
 private def crossingsFrom (k : ℕ) (p : Fin n) : List (Fin w.length) :=
-  (w.crossingsAt p).filter fun j ↦ decide (k ≤ j.1)
+  (w.crossingsAt p).filter fun j ↦ decide (k ≤ j.val)
 
 private theorem mem_crossingsFrom {k : ℕ} {p : Fin n} {j : Fin w.length} :
-    j ∈ crossingsFrom w k p ↔ j ∈ w.crossingsAt p ∧ k ≤ j.1 := by simp [crossingsFrom]
+    j ∈ crossingsFrom w k p ↔ j ∈ w.crossingsAt p ∧ k ≤ j.val := by simp [crossingsFrom]
 
 private theorem sortedLT_crossingsFrom (k : ℕ) (p : Fin n) : (crossingsFrom w k p).SortedLT := by
   rw [List.sortedLT_iff_pairwise]
@@ -532,8 +530,8 @@ private theorem heightEdge_of_length_le {k : ℕ} (hk : w.length ≤ k) {p : Fin
   have := ((mem_crossingsFrom w).mp hj).2; have := j.isLt; omega
 
 private theorem nextCrossing_apply_eq_head_crossingsFrom {p : Fin n} {j : Fin w.length}
-    (hj : j ∈ w.crossingsAt p) (hne : crossingsFrom w (j.1 + 1) p ≠ []) :
-    w.nextCrossing p j = (crossingsFrom w (j.1 + 1) p).head hne := by
+    (hj : j ∈ w.crossingsAt p) (hne : crossingsFrom w (j.val + 1) p ≠ []) :
+    w.nextCrossing p j = (crossingsFrom w (j.val + 1) p).head hne := by
   obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hj
   have hpair := List.pairwise_iff_getElem.mp
     (List.sortedLT_iff_pairwise.mp (w.sortedLT_crossingsAt p))
@@ -590,9 +588,9 @@ private theorem heightEdge_succ_of_notMem {k : ℕ} (hk : k < w.length) {p : Fin
 
 private theorem heightEdge_crossing_outgoingSlot {j : Fin w.length} {p : Fin n}
     (hj : j ∈ w.crossingsAt p) :
-    heightEdge w (j.1 + 1) p = some (w.closure.crossing j (w.outgoingSlot j p)) := by
+    heightEdge w (j.val + 1) p = some (w.closure.crossing j (w.outgoingSlot j p)) := by
   have hp : w.crossingsAt p ≠ [] := List.ne_nil_of_mem hj
-  by_cases hne : crossingsFrom w (j.1 + 1) p = []
+  by_cases hne : crossingsFrom w (j.val + 1) p = []
   · rw [heightEdge_of_eq_nil w hp hne, Option.some.injEq]
     symm
     rw [w.crossing_outgoingSlot_eq_closingHalfEdge_iff hj hp]
@@ -621,7 +619,7 @@ private theorem heightEdge_succ_of_mem {k : ℕ} (hk : k < w.length) {p : Fin n}
 private theorem heightEdge_eq_closingHalfEdge_iff {k : ℕ} {p q : Fin n}
     (hq : w.crossingsAt q ≠ []) :
     heightEdge w k p = some (w.closingHalfEdge q hq) ↔
-      p = q ∧ (crossingsFrom w k p = [] ∨ ∀ j ∈ w.crossingsAt p, k ≤ j.1) := by
+      p = q ∧ (crossingsFrom w k p = [] ∨ ∀ j ∈ w.crossingsAt p, k ≤ j.val) := by
   by_cases hcf : crossingsFrom w k p = []
   · by_cases hp : w.crossingsAt p ≠ []
     · rw [heightEdge_of_eq_nil w hp hcf, Option.some.injEq]
@@ -733,11 +731,11 @@ private theorem sameCycle_closingHalfEdge_iff {p q : Fin n}
       crossingsAt_upwardPerm_ne_nil w⟩
   let f : {a : Fin n // w.crossingsAt a ≠ []} →
       {h : Fin (4 * w.length) // w.closure.orientation h = true} :=
-    fun a ↦ ⟨w.closingHalfEdge a.1 a.2, w.orientation_closingHalfEdge a.1 a.2⟩
+    fun a ↦ ⟨w.closingHalfEdge a.val a.property, w.orientation_closingHalfEdge a.val a.property⟩
   have hf : Function.Injective f := fun a b hab ↦ Subtype.ext <| by
-    by_contra hne; exact w.closingHalfEdge_ne a.2 b.2 hne (congrArg Subtype.val hab)
+    by_contra hne; exact w.closingHalfEdge_ne a.property b.property hne (congrArg Subtype.val hab)
   have hstep : ∀ a, w.closure.componentPermOutgoing.SameCycle (f a) (f (τ a)) := fun a ↦
-    let ⟨m, _, hm, _⟩ := first_return_closingHalfEdge w a.2
+    let ⟨m, _, hm, _⟩ := first_return_closingHalfEdge w a.property
     ⟨m, Subtype.ext (by rw [zpow_natCast, componentPermOutgoing_pow_val, hm]; rfl)⟩
   have hbwd : ∀ (r : ℕ) (a b : {a : Fin n // w.crossingsAt a ≠ []}),
       (w.closure.componentPermOutgoing ^ r) (f a) = f b → τ.SameCycle a b := by
@@ -745,21 +743,21 @@ private theorem sameCycle_closingHalfEdge_iff {p q : Fin n}
     induction r using Nat.strong_induction_on with
     | ind r ih =>
       intro a b hr
-      have hr' : (w.closure.toPDCode.componentPerm ^ r) (w.closingHalfEdge a.1 a.2) =
-          w.closingHalfEdge b.1 b.2 := by
+      have hr' : (w.closure.toPDCode.componentPerm ^ r) (w.closingHalfEdge a.val a.property) =
+          w.closingHalfEdge b.val b.property := by
         simpa only [componentPermOutgoing_pow_val] using congrArg Subtype.val hr
       rcases Nat.eq_zero_or_pos r with rfl | hrpos
       · exact hf (by simpa using hr) ▸ SameCycle.refl τ a
-      · obtain ⟨m, _, hm, hmid⟩ := first_return_closingHalfEdge w a.2
+      · obtain ⟨m, _, hm, hmid⟩ := first_return_closingHalfEdge w a.property
         rcases lt_trichotomy r m with hlt | rfl | hgt
-        · exact (hmid r hrpos hlt b.1 b.2 hr').elim
+        · exact (hmid r hrpos hlt b.val b.property hr').elim
         · have hab : τ a = b := hf (Subtype.ext (hm.symm.trans hr'))
           exact hab ▸ sameCycle_apply_right.mpr (SameCycle.refl τ a)
         · refine (sameCycle_apply_right.mpr (SameCycle.refl τ a)).trans
             (ih (r - m) (by omega) (τ a) b (Subtype.ext ?_))
           rw [componentPermOutgoing_pow_val]
           change (w.closure.toPDCode.componentPerm ^ (r - m))
-            (w.closingHalfEdge (w.upwardPerm a.1) _) = w.closingHalfEdge b.1 b.2
+            (w.closingHalfEdge (w.upwardPerm a.val) _) = w.closingHalfEdge b.val b.property
           rw [← hm, ← Perm.mul_apply, ← pow_add, Nat.sub_add_cancel hgt.le, hr']
   have hτ : τ.SameCycle ⟨p, hp⟩ ⟨q, hq⟩ ↔ w.upwardPerm.SameCycle p q := sameCycle_subtypePerm
   rw [← hτ]
@@ -808,19 +806,20 @@ theorem strandComponent_surjective : Function.Surjective w.strandComponent := by
       have := h.property; rw [← hjs, orientation_closure, decide_eq_true_eq] at this; exact this
     obtain ⟨p, hj, hval⟩ : ∃ p : Fin n, j ∈ w.crossingsAt p ∧
         h.val = w.closure.crossing j (w.outgoingSlot j p) :=
-      hor.elim (fun hs ↦ ⟨strandSucc w[j.1].1, w.mem_crossingsAt_strandSucc j,
+      hor.elim (fun hs ↦ ⟨strandSucc w[j.val].1, w.mem_crossingsAt_strandSucc j,
           by rw [← hjs, hs, crossing_closure, outgoingSlot_strandSucc]⟩)
-        (fun hs ↦ ⟨strand w[j.1].1, w.mem_crossingsAt_strand j,
+        (fun hs ↦ ⟨strand w[j.val].1, w.mem_crossingsAt_strand j,
           by rw [← hjs, hs, crossing_closure, outgoingSlot_strand]⟩)
     obtain ⟨m, hm1, -, -⟩ :=
-      exists_pow_componentPerm_from w (w.length - (j.1 + 1)) (j.1 + 1) (by have := j.isLt; omega) p
-    set q := upwardPerm (w.drop (j.1 + 1)) p
+      exists_pow_componentPerm_from w (w.length - (j.val + 1)) (j.val + 1)
+        (by have := j.isLt; omega) p
+    set q := upwardPerm (w.drop (j.val + 1)) p
     have hq : w.crossingsAt q ≠ [] := fun hnil ↦ by
-      have hsplit : crossingsAt (w.take (j.1 + 1) ++ w.drop (j.1 + 1)) q = [] := by
+      have hsplit : crossingsAt (w.take (j.val + 1) ++ w.drop (j.val + 1)) q = [] := by
         rwa [List.take_append_drop]
       have hfix := upwardPerm_apply_of_crossingsAt_eq_nil
         ((crossingsAt_append_eq_nil_iff _ _ q).mp hsplit).2
-      exact List.ne_nil_of_mem hj ((upwardPerm (w.drop (j.1 + 1))).injective hfix.symm ▸ hnil)
+      exact List.ne_nil_of_mem hj ((upwardPerm (w.drop (j.val + 1))).injective hfix.symm ▸ hnil)
     rw [heightEdge_crossing_outgoingSlot w hj, Option.map_some,
       heightEdge_of_length_le w le_rfl hq, Option.some.injEq, ← hval] at hm1
     refine ⟨q, ?_⟩

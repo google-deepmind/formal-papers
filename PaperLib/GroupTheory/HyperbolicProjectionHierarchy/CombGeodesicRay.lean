@@ -45,6 +45,11 @@ Rips-hyperbolic simple graphs, following Marquis and Sabok (2020, Sections 4–5
   `SimpleGraph.iso_image_modifiedGeodesicRayBundle`
 - `SimpleGraph.posRayInt`, `SimpleGraph.posInfInt`, `SimpleGraph.cgrSet_int_posInf`,
   `SimpleGraph.geodesicRayBundle_int_posInf`, `SimpleGraph.modifiedGeodesicRayBundle_int_posInf`
+
+## References
+
+* Chris Karpinski, *Hyperfiniteness of boundary actions of relatively hyperbolic groups*,
+  arXiv:2212.00236 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -85,7 +90,7 @@ theorem mem_specialVertices_iff {ν : ℕ} {hrips : Γ.IsRipsHyperbolicWith ν} 
 
 private lemma horo_sub_le_graph_dist (hconn : Γ.Connected) (o : V)
     (ξ : @Metric.HorofunctionCompactification V hconn.metricSpace.toPseudoMetricSpace o)
-    (u v : V) : ξ.1 u - ξ.1 v ≤ (Γ.dist u v : ℝ) := by
+    (u v : V) : ξ.val u - ξ.val v ≤ (Γ.dist u v : ℝ) := by
   let _ : MetricSpace V := hconn.metricSpace
   have h := ξ.lipschitzWith_one_val.dist_le_mul u v
   rw [Real.dist_eq, Connected.metricSpace_dist_eq, NNReal.coe_one, one_mul] at h
@@ -93,7 +98,7 @@ private lemma horo_sub_le_graph_dist (hconn : Γ.Connected) (o : V)
 
 private lemma neg_graph_dist_le_horo_sub (hconn : Γ.Connected) (o : V)
     (ξ : @Metric.HorofunctionCompactification V hconn.metricSpace.toPseudoMetricSpace o)
-    (u v : V) : -(Γ.dist u v : ℝ) ≤ ξ.1 u - ξ.1 v := by
+    (u v : V) : -(Γ.dist u v : ℝ) ≤ ξ.val u - ξ.val v := by
   have h := horo_sub_le_graph_dist hconn o ξ v u
   rw [SimpleGraph.dist_comm] at h; linarith
 
@@ -107,15 +112,15 @@ private lemma horo_sub_le_cgrHoroLimit_sub_of_ray_in_sector {ν : ℕ}
     {ζ : @Metric.HorofunctionCompactification V hrips.connected.metricSpace.toPseudoMetricSpace o}
     (hζ : ζ ∈ horoLimitSet hrips o η)
     (hmem : ∀ m : ℕ, γ m ∈ combSector hrips o x η ζ) (z : V) :
-    ζ.1 z - ζ.1 x ≤
-      (cgrHoroLimit hrips.connected o hγ).1 z - (cgrHoroLimit hrips.connected o hγ).1 x := by
+    ζ.val z - ζ.val x ≤
+      (cgrHoroLimit hrips.connected o hγ).val z - (cgrHoroLimit hrips.connected o hγ).val x := by
   obtain ⟨Nz, hNz⟩ := cgrHoroLimit_apply_eq hrips.connected o hγ z
   obtain ⟨Nx, hNx⟩ := cgrHoroLimit_apply_eq hrips.connected o hγ x
   let m : ℕ := max Nz Nx
   have h1 := hNz m (le_max_left _ _)
   have h2 := hNx m (le_max_right _ _)
   have hxm : Γ.dist x (γ m) = m := by rw [← hγ0, hγ.dist_of_le (Nat.zero_le m), Nat.sub_zero]
-  have hζm : ζ.1 (γ m) - ζ.1 x = -(m : ℝ) := by
+  have hζm : ζ.val (γ m) - ζ.val x = -(m : ℝ) := by
     have hm := (mem_combSector_iff_horofunction hrips o x hζ (γ m)).mp (hmem m)
     rwa [hxm] at hm
   have hlip := horo_sub_le_graph_dist hrips.connected o ζ z (γ m)
@@ -158,14 +163,14 @@ theorem existsUnique_combSector_eq_biInter {ν : ℕ} (hrips : Γ.IsRipsHyperbol
   obtain ⟨ρ, hρ, hρ0, hρlim, hρhoro⟩ := hξ₁_copy
   have hρ_in_ξ' : ∀ m : ℕ, ρ m ∈ combSector hrips o x η ξ' := fun m ↦ by
     rw [← hsec_eq]; exact ⟨ρ, hρ, hρ0, hρlim, hρhoro, m, rfl⟩
-  have hle₁ : ∀ z : V, ξ'.1 z - ξ'.1 x ≤ ξ₁.1 z - ξ₁.1 x := fun z ↦ by
+  have hle₁ : ∀ z : V, ξ'.val z - ξ'.val x ≤ ξ₁.val z - ξ₁.val x := fun z ↦ by
     rw [← hρhoro]
     exact horo_sub_le_cgrHoroLimit_sub_of_ray_in_sector hrips o x hρ hρ0 hξ'_mem hρ_in_ξ' z
-  have hle₂ : ∀ z : V, ξ₁.1 z - ξ₁.1 x ≤ ξ'.1 z - ξ'.1 x := fun z ↦
+  have hle₂ : ∀ z : V, ξ₁.val z - ξ₁.val x ≤ ξ'.val z - ξ'.val x := fun z ↦
     horo_sub_le_cgrHoroLimit_sub_of_ray_in_sector hrips o x hγ hγ0 hξ₁_mem (hγ_sec ξ₁ hξ₁_mem) z
-  have hdiff_eq : ∀ z : V, ξ₁.1 z - ξ₁.1 x = ξ'.1 z - ξ'.1 x := fun z ↦
+  have hdiff_eq : ∀ z : V, ξ₁.val z - ξ₁.val x = ξ'.val z - ξ'.val x := fun z ↦
     le_antisymm (hle₂ z) (hle₁ z)
-  have hx_eq : ξ₁.1 x = ξ'.1 x := by
+  have hx_eq : ξ₁.val x = ξ'.val x := by
     have h0 := hdiff_eq o
     rw [Metric.HorofunctionCompactification.val_apply_base ξ₁,
       Metric.HorofunctionCompactification.val_apply_base ξ'] at h0
@@ -410,21 +415,24 @@ theorem finite_horoLimitSet_and_ncard_le {ν B : ℕ} (hrips : Γ.IsRipsHyperbol
         γ 0 = o ∧ hγ.limit hrips o = η ∧ cgrHoroLimit hrips.connected o hγ = ξ :=
       fun ξ hξ ↦ hs hξ
     choose γ hγ hγ0 hγlim hγhoro using hray
-    have hsep : ∀ p : s × s, ∃ z : V, p.1.1 ≠ p.2.1 → p.1.1.1 z ≠ p.2.1.1 z := fun p ↦ by
-      by_cases heq : p.1.1 = p.2.1
+    have hsep : ∀ p : s × s, ∃ z : V, p.1.val ≠ p.2.val → p.1.val.val z ≠ p.2.val.val z :=
+        fun p ↦ by
+      by_cases heq : p.1.val = p.2.val
       · exact ⟨o, fun h ↦ absurd heq h⟩
-      · have hne : ∃ z : V, p.1.1.1 z ≠ p.2.1.1 z := by
+      · have hne : ∃ z : V, p.1.val.val z ≠ p.2.val.val z := by
           by_contra hall; push Not at hall
           exact heq (Subtype.ext (ContinuousMap.ext hall))
         exact let ⟨z, hz⟩ := hne; ⟨z, fun _ ↦ hz⟩
     choose zsep hzsep using hsep
     let Z : Finset V := Finset.univ.image zsep
     have hstab : ∀ p : s × Z, ∃ N : ℕ, ∀ m ≥ N,
-        (Γ.dist p.2.1 (γ p.1.1 p.1.2 m) : ℝ) - (Γ.dist o (γ p.1.1 p.1.2 m) : ℝ) =
-          p.1.1.1 p.2.1 := fun p ↦ by
-      obtain ⟨N, hN⟩ := cgrHoroLimit_apply_eq hrips.connected o (hγ p.1.1 p.1.2) p.2.1
+        (Γ.dist p.2.val (γ p.1.val p.1.property m) : ℝ) -
+            (Γ.dist o (γ p.1.val p.1.property m) : ℝ) =
+          p.1.val.val p.2.val := fun p ↦ by
+      obtain ⟨N, hN⟩ := cgrHoroLimit_apply_eq hrips.connected o (hγ p.1.val p.1.property) p.2.val
       exact ⟨N, fun m hm ↦ (hN m hm).trans (congrArg
-        (fun f : Metric.HorofunctionCompactification o ↦ f.1 p.2.1) (hγhoro p.1.1 p.1.2))⟩
+        (fun f : Metric.HorofunctionCompactification o ↦ f.val p.2.val)
+            (hγhoro p.1.val p.1.property))⟩
     choose Nstab hNstab using hstab
     let N : ℕ := Finset.univ.sup Nstab
     let sliceN : Set V := {v : V | ∃ ρ ∈ cgrSet hrips o o η, ρ N = v}
@@ -445,9 +453,9 @@ theorem finite_horoLimitSet_and_ncard_le {ν B : ℕ} (hrips : Γ.IsRipsHyperbol
       exact hzsep (⟨ξ₁, h₁⟩, ⟨ξ₂, h₂⟩) hne (h1.symm.trans h2)
     have hcard_le : s.card ≤ hsliceN_fin.toFinset.card := by
       let f : s → hsliceN_fin.toFinset := fun a ↦
-        ⟨γ a.1 a.2 N, hsliceN_fin.mem_toFinset.mpr (hmaps a.1 a.2)⟩
+        ⟨γ a.val a.property N, hsliceN_fin.mem_toFinset.mpr (hmaps a.val a.property)⟩
       have hf_inj : Function.Injective f := fun a b hab ↦
-        Subtype.ext (hinj a.1 a.2 b.1 b.2 (congrArg Subtype.val hab))
+        Subtype.ext (hinj a.val a.property b.val b.property (congrArg Subtype.val hab))
       simpa using Fintype.card_le_of_injective f hf_inj
     rw [← Set.ncard_eq_toFinset_card _ hsliceN_fin] at hcard_le
     exact hcard_le.trans hsliceN_ncard
@@ -471,12 +479,12 @@ theorem eventually_mem_specialVertices {ν : ℕ} (hrips : Γ.IsRipsHyperbolicWi
       specialHoroLimit hrips o hm = cgrHoroLimit hrips.connected o hγ := by
   classical
   have hstab_each : ∀ ζ ∈ horoLimitSet hrips o η,
-      ∃ Nζ : ℕ, ∀ m ≥ Nζ, ∀ k : ℕ, ζ.1 (γ (m + k)) - ζ.1 (γ m) = -(k : ℝ) := by
+      ∃ Nζ : ℕ, ∀ m ≥ Nζ, ∀ k : ℕ, ζ.val (γ (m + k)) - ζ.val (γ m) = -(k : ℝ) := by
     intro ζ hζ
     have hζ_x := hζ
     rw [horoLimitSet_eq_of_basepoint hrips o x η] at hζ_x
     obtain ⟨ρ, hρ, hρ0, hρlim, hρhoro⟩ := hζ_x
-    have hint : ∀ m : ℕ, ∃ c : ℤ, ζ.1 (γ m) = (c : ℝ) := fun m ↦ by
+    have hint : ∀ m : ℕ, ∃ c : ℤ, ζ.val (γ m) = (c : ℝ) := fun m ↦ by
       rw [← hρhoro]; exact cgrHoroLimit_apply_int hrips.connected o hρ (γ m)
     choose val hval using hint
     let f : ℕ → ℤ := fun m ↦ val m + (m : ℤ)
@@ -492,9 +500,9 @@ theorem eventually_mem_specialVertices {ν : ℕ} (hrips : Γ.IsRipsHyperbolicWi
       have hclose : Γ.dist (γ m) (ρ m) ≤ 2 * ν :=
         dist_le_two_mul_of_mem_cgrSet hrips o x ⟨hγ, hγ0, hlim⟩ ⟨hρ, hρ0, hρlim⟩ m
       have hlip := horo_sub_le_graph_dist hrips.connected o ζ (γ m) (ρ m)
-      have hρm : ζ.1 (ρ m) - ζ.1 x = -(m : ℝ) := by
+      have hρm : ζ.val (ρ m) - ζ.val x = -(m : ℝ) := by
         rw [← hρhoro, ← hρ0]; exact cgrHoroLimit_sub_zero hrips.connected o hρ m
-      have h0 : ζ.1 x = (val 0 : ℝ) := by rw [← hγ0, hval 0]
+      have h0 : ζ.val x = (val 0 : ℝ) := by rw [← hγ0, hval 0]
       have hclose_r : (Γ.dist (γ m) (ρ m) : ℝ) ≤ (2 * ν : ℝ) := by exact_mod_cast hclose
       rw [hval m] at hlip
       have hreal : (val m : ℝ) + (m : ℝ) ≤ (val 0 : ℝ) + (2 * ν : ℝ) := by linarith
@@ -518,10 +526,10 @@ theorem eventually_mem_specialVertices {ν : ℕ} (hrips : Γ.IsRipsHyperbolicWi
     have hsub : (val (m + k) : ℤ) - val m = -(k : ℤ) := by dsimp only [f] at hf_eq; omega
     rw [hval (m + k), hval m]; exact_mod_cast hsub
   let sΞ : Finset _ := hΞ_fin.toFinset
-  have hstab' : ∀ ζ ∈ sΞ, ∃ Nζ : ℕ, ∀ m ≥ Nζ, ∀ k : ℕ, ζ.1 (γ (m + k)) - ζ.1 (γ m) = -(k : ℝ) :=
+  have hstab' : ∀ ζ ∈ sΞ, ∃ Nζ : ℕ, ∀ m ≥ Nζ, ∀ k : ℕ, ζ.val (γ (m + k)) - ζ.val (γ m) = -(k : ℝ) :=
     fun ζ hζ ↦ hstab_each ζ (hΞ_fin.mem_toFinset.mp hζ)
   choose Nζ hNζ using hstab'
-  let N : ℕ := sΞ.attach.sup (fun a ↦ Nζ a.1 a.2)
+  let N : ℕ := sΞ.attach.sup (fun a ↦ Nζ a.val a.property)
   refine ⟨N, fun m hm ↦ ?_⟩
   have hshift_in : ∀ k : ℕ,
       (fun j ↦ γ (m + j)) k ∈ ⋂ ζ ∈ horoLimitSet hrips o η, combSector hrips o (γ m) η ζ :=
@@ -529,7 +537,7 @@ theorem eventually_mem_specialVertices {ν : ℕ} (hrips : Γ.IsRipsHyperbolicWi
       rw [mem_combSector_iff_horofunction hrips o (γ m) hζ (γ (m + k))]
       have hζs : ζ ∈ sΞ := hΞ_fin.mem_toFinset.mpr hζ
       have hm_ge : Nζ ζ hζs ≤ m :=
-        (Finset.le_sup (f := fun a : {z // z ∈ sΞ} ↦ Nζ a.1 a.2)
+        (Finset.le_sup (f := fun a : {z // z ∈ sΞ} ↦ Nζ a.val a.property)
           (Finset.mem_attach sΞ ⟨ζ, hζs⟩)).trans hm
       have hd : Γ.dist (γ m) (γ (m + k)) = k := by
         rw [hγ.dist_of_le (Nat.le_add_right m k), Nat.add_sub_cancel_left]
@@ -625,7 +633,7 @@ theorem eventually_mem_combSector {ν : ℕ} (hrips : Γ.IsRipsHyperbolicWith ν
   have h1 := hNw m ((le_max_left _ _).trans hm)
   have h2 := hNx m ((le_max_right _ _).trans hm)
   have hxm : Γ.dist x (γ m) = m := by rw [← hγ0, hγ.dist_of_le (Nat.zero_le m), Nat.sub_zero]
-  have hγm : ξ.1 (γ m) - ξ.1 x = -(m : ℝ) := by
+  have hγm : ξ.val (γ m) - ξ.val x = -(m : ℝ) := by
     rw [← hγ0]; exact cgrHoroLimit_sub_zero hrips.connected o hγ m
   rw [hxm] at h2; linarith
 
@@ -660,8 +668,8 @@ private noncomputable def diagRayBuild {V : Type*} (γs : ℕ → ℕ → V)
     ⟨(h.choose, Set.univ ∩ {n | γs n 0 = h.choose}), h.choose_spec⟩
   | i + 1 =>
     let prev := diagRayBuild γs hstep i
-    let h := hstep (i + 1) prev.1.2 prev.2
-    ⟨(h.choose, prev.1.2 ∩ {n | γs n (i + 1) = h.choose}), h.choose_spec⟩
+    let h := hstep (i + 1) prev.val.2 prev.property
+    ⟨(h.choose, prev.val.2 ∩ {n | γs n (i + 1) = h.choose}), h.choose_spec⟩
 
 /-- **Finite sector difference at special vertices** (core of Marquis–Sabok, Theorem 5.9): if
 `y ∈ specialVertices hrips o η` with `specialHoroLimit hrips o hy = ξ`, and every time slice of
@@ -720,9 +728,9 @@ theorem finite_combSector_diff {ν B : ℕ} (hrips : Γ.IsRipsHyperbolicWith ν)
     exact hT (((hS_fin i).biUnion fun v _ ↦ hall v).subset fun n hn ↦
       Set.mem_iUnion₂.mpr ⟨γs n i, ⟨γs n, hγs_mem n, rfl⟩, hn, rfl⟩)
   let B := diagRayBuild γs hstep
-  let γ_inf : ℕ → V := fun i ↦ (B i).1.1
-  let T : ℕ → Set ℕ := fun i ↦ (B i).1.2
-  have hT_inf : ∀ i, (T i).Infinite := fun i ↦ (B i).2
+  let γ_inf : ℕ → V := fun i ↦ (B i).val.1
+  let T : ℕ → Set ℕ := fun i ↦ (B i).val.2
+  have hT_inf : ∀ i, (T i).Infinite := fun i ↦ (B i).property
   have hT_sub : ∀ {i j : ℕ}, i ≤ j → T j ⊆ T i := fun {i j} hij ↦ by
     induction hij with
     | refl => exact Subset.rfl
@@ -807,7 +815,7 @@ private noncomputable def autHoroMap (hconn : Γ.Connected) (o : V) (φ : Γ ≃
     @Metric.HorofunctionCompactification V hconn.metricSpace.toPseudoMetricSpace o := by
   let _ : MetricSpace V := hconn.metricSpace
   let f : C(V, ℝ) :=
-    ⟨fun w ↦ ξ.1 (φ.symm w) - ξ.1 (φ.symm o), by
+    ⟨fun w ↦ ξ.val (φ.symm w) - ξ.val (φ.symm o), by
       have _ : DiscreteTopology V := hconn.discreteTopology; exact continuous_of_discreteTopology⟩
   have hf_mem : f ∈ closure (Set.range (Metric.horofunctionMap o)) := by
     have hcont : Continuous (fun g : C(V, ℝ) ↦
@@ -846,12 +854,12 @@ private noncomputable def autHoroMap (hconn : Γ.Connected) (o : V) (φ : Γ ≃
       have h2 : Γ.dist o (φ y) = Γ.dist (φ.symm o) y := by
         simpa using (φ.symm.dist_eq o (φ y)).symm
       rw [h1, h2]; ring
-    exact (closure_mono himg) (image_closure_subset_closure_image hcont ⟨ξ.1, ξ.2, rfl⟩)
+    exact (closure_mono himg) (image_closure_subset_closure_image hcont ⟨ξ.val, ξ.property, rfl⟩)
   exact ⟨f, hf_mem⟩
 
 private lemma autHoroMap_apply (hconn : Γ.Connected) (o : V) (φ : Γ ≃g Γ)
     (ξ : @Metric.HorofunctionCompactification V hconn.metricSpace.toPseudoMetricSpace o) (w : V) :
-    (autHoroMap hconn o φ ξ).1 w = ξ.1 (φ.symm w) - ξ.1 (φ.symm o) := rfl
+    (autHoroMap hconn o φ ξ).val w = ξ.val (φ.symm w) - ξ.val (φ.symm o) := rfl
 
 private lemma autHoroMap_cgrHoroLimit (hconn : Γ.Connected) (o : V) (φ : Γ ≃g Γ)
     {γ : ℕ → V} (hγ : Γ.IsCombGeodesicRay γ) :

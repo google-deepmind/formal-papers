@@ -79,6 +79,9 @@ $\mathbb{R}^n \setminus \{0\}$. All results are proved unconditionally under sta
 * D. Burago, Y. Burago, and S. Ivanov, *A Course in Metric Geometry*, Graduate Studies in
   Mathematics, vol. 33, American Mathematical Society, 2001, `doi:10.1090/gsm/033`.
 * V. I. Bogachev, *Measure Theory*, Springer, 2007, `doi:10.1007/978-3-540-34514-5`.
+* David Bate, Ana Lucía García Pulido, *Bi-Lipschitz embeddings of the space of unordered
+  $m$-tuples with a partial transportation metric*, arXiv:2212.01280 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -219,7 +222,7 @@ theorem valOr_def (p : ShortcutSpace Ω) : p.valOr = p.toOption.map Subtype.val 
   rfl
 
 @[simp, grind =]
-theorem valOr_ofMem (x : Ω) : (ofMem x).valOr = some x.1 :=
+theorem valOr_ofMem (x : Ω) : (ofMem x).valOr = some x.val :=
   rfl
 
 @[simp, grind =]
@@ -258,35 +261,35 @@ $x, y \in \Omega$, $\min(d(x, y),\, \mathrm{infDist}(x, \Omega^c) + \mathrm{infD
 and between an interior point $x \in \Omega$ and $\partial$, $\mathrm{infDist}(x, \Omega^c)$. -/
 @[expose]
 noncomputable def shortcutDist (Ω : Set X) : ShortcutSpace Ω → ShortcutSpace Ω → ℝ
-  | ⟨some x⟩, ⟨some y⟩ => min (dist x.1 y.1) (infDist x.1 Ωᶜ + infDist y.1 Ωᶜ)
-  | ⟨some x⟩, ⟨none⟩ => infDist x.1 Ωᶜ
-  | ⟨none⟩, ⟨some y⟩ => infDist y.1 Ωᶜ
+  | ⟨some x⟩, ⟨some y⟩ => min (dist x.val y.val) (infDist x.val Ωᶜ + infDist y.val Ωᶜ)
+  | ⟨some x⟩, ⟨none⟩ => infDist x.val Ωᶜ
+  | ⟨none⟩, ⟨some y⟩ => infDist y.val Ωᶜ
   | ⟨none⟩, ⟨none⟩ => 0
 
 /-- Definitional formula for `Metric.shortcutDist`. -/
 theorem shortcutDist_def (Ω : Set X) (p q : ShortcutSpace Ω) :
     shortcutDist Ω p q =
       match p.toOption, q.toOption with
-      | some x, some y => min (dist x.1 y.1) (infDist x.1 Ωᶜ + infDist y.1 Ωᶜ)
-      | some x, none => infDist x.1 Ωᶜ
-      | none, some y => infDist y.1 Ωᶜ
+      | some x, some y => min (dist x.val y.val) (infDist x.val Ωᶜ + infDist y.val Ωᶜ)
+      | some x, none => infDist x.val Ωᶜ
+      | none, some y => infDist y.val Ωᶜ
       | none, none => 0 := by
   cases p <;> cases q <;> rfl
 
 @[simp, grind =]
 theorem shortcutDist_ofMem_ofMem (Ω : Set X) (x y : Ω) :
     shortcutDist Ω (ShortcutSpace.ofMem x) (ShortcutSpace.ofMem y) =
-      min (dist x.1 y.1) (infDist x.1 Ωᶜ + infDist y.1 Ωᶜ) :=
+      min (dist x.val y.val) (infDist x.val Ωᶜ + infDist y.val Ωᶜ) :=
   rfl
 
 @[simp, grind =]
 theorem shortcutDist_ofMem_boundary (Ω : Set X) (x : Ω) :
-    shortcutDist Ω (ShortcutSpace.ofMem x) ShortcutSpace.boundary = infDist x.1 Ωᶜ :=
+    shortcutDist Ω (ShortcutSpace.ofMem x) ShortcutSpace.boundary = infDist x.val Ωᶜ :=
   rfl
 
 @[simp, grind =]
 theorem shortcutDist_boundary_ofMem (Ω : Set X) (x : Ω) :
-    shortcutDist Ω ShortcutSpace.boundary (ShortcutSpace.ofMem x) = infDist x.1 Ωᶜ :=
+    shortcutDist Ω ShortcutSpace.boundary (ShortcutSpace.ofMem x) = infDist x.val Ωᶜ :=
   rfl
 
 @[simp, grind =]
@@ -298,7 +301,7 @@ theorem shortcutDist_boundary_boundary (Ω : Set X) :
 theorem shortcutDist_self (Ω : Set X) (p : ShortcutSpace Ω) : shortcutDist Ω p p = 0 := by
   cases p with
   | ofMem x =>
-    have hnonneg : 0 ≤ infDist x.1 Ωᶜ + infDist x.1 Ωᶜ :=
+    have hnonneg : 0 ≤ infDist x.val Ωᶜ + infDist x.val Ωᶜ :=
       add_nonneg infDist_nonneg infDist_nonneg
     simpa [shortcutDist_ofMem_ofMem, dist_self] using hnonneg
   | boundary => rfl
@@ -328,14 +331,14 @@ theorem shortcutDist_triangle (Ω : Set X) (p q r : ShortcutSpace Ω) :
       | boundary =>
         calc
           shortcutDist Ω ShortcutSpace.boundary ShortcutSpace.boundary = 0 := rfl
-          _ ≤ infDist y.1 Ωᶜ + infDist y.1 Ωᶜ := add_nonneg infDist_nonneg infDist_nonneg
+          _ ≤ infDist y.val Ωᶜ + infDist y.val Ωᶜ := add_nonneg infDist_nonneg infDist_nonneg
       | ofMem z =>
         simp only [shortcutDist_boundary_ofMem, shortcutDist_ofMem_ofMem]
-        rcases le_total (dist y.1 z.1) (infDist y.1 Ωᶜ + infDist z.1 Ωᶜ) with h | h
-        · rw [min_eq_left h, dist_comm y.1 z.1]
+        rcases le_total (dist y.val z.val) (infDist y.val Ωᶜ + infDist z.val Ωᶜ) with h | h
+        · rw [min_eq_left h, dist_comm y.val z.val]
           exact infDist_le_infDist_add_dist
         · rw [min_eq_right h]
-          linarith [infDist_nonneg (x := y.1) (s := Ωᶜ)]
+          linarith [infDist_nonneg (x := y.val) (s := Ωᶜ)]
   | ofMem x =>
     cases q with
     | boundary =>
@@ -346,29 +349,29 @@ theorem shortcutDist_triangle (Ω : Set X) (p q r : ShortcutSpace Ω) :
       cases r with
       | boundary =>
         simp only [shortcutDist_ofMem_boundary, shortcutDist_ofMem_ofMem]
-        rcases le_total (dist x.1 y.1) (infDist x.1 Ωᶜ + infDist y.1 Ωᶜ) with h | h
+        rcases le_total (dist x.val y.val) (infDist x.val Ωᶜ + infDist y.val Ωᶜ) with h | h
         · rw [min_eq_left h, add_comm]
           exact infDist_le_infDist_add_dist
         · rw [min_eq_right h]
-          linarith [infDist_nonneg (x := y.1) (s := Ωᶜ)]
+          linarith [infDist_nonneg (x := y.val) (s := Ωᶜ)]
       | ofMem z =>
         simp only [shortcutDist_ofMem_ofMem]
-        rcases le_total (dist x.1 y.1) (infDist x.1 Ωᶜ + infDist y.1 Ωᶜ) with hxy | hxy <;>
-          rcases le_total (dist y.1 z.1) (infDist y.1 Ωᶜ + infDist z.1 Ωᶜ) with hyz | hyz
+        rcases le_total (dist x.val y.val) (infDist x.val Ωᶜ + infDist y.val Ωᶜ) with hxy | hxy <;>
+          rcases le_total (dist y.val z.val) (infDist y.val Ωᶜ + infDist z.val Ωᶜ) with hyz | hyz
         · rw [min_eq_left hxy, min_eq_left hyz]
-          exact (min_le_left _ _).trans (dist_triangle x.1 y.1 z.1)
+          exact (min_le_left _ _).trans (dist_triangle x.val y.val z.val)
         · rw [min_eq_left hxy, min_eq_right hyz]
-          have htri : infDist x.1 Ωᶜ ≤ infDist y.1 Ωᶜ + dist x.1 y.1 :=
+          have htri : infDist x.val Ωᶜ ≤ infDist y.val Ωᶜ + dist x.val y.val :=
             infDist_le_infDist_add_dist
           exact (min_le_right _ _).trans (by linarith)
         · rw [min_eq_right hxy, min_eq_left hyz]
-          have htri : infDist z.1 Ωᶜ ≤ infDist y.1 Ωᶜ + dist z.1 y.1 :=
+          have htri : infDist z.val Ωᶜ ≤ infDist y.val Ωᶜ + dist z.val y.val :=
             infDist_le_infDist_add_dist
-          rw [dist_comm z.1 y.1] at htri
+          rw [dist_comm z.val y.val] at htri
           exact (min_le_right _ _).trans (by linarith)
         · rw [min_eq_right hxy, min_eq_right hyz]
           exact (min_le_right _ _).trans
-            (by linarith [infDist_nonneg (x := y.1) (s := Ωᶜ)])
+            (by linarith [infDist_nonneg (x := y.val) (s := Ωᶜ)])
 
 namespace ShortcutSpace
 
@@ -386,17 +389,17 @@ theorem dist_def {Ω : Set X} (p q : ShortcutSpace Ω) : dist p q = shortcutDist
 
 @[simp, grind =]
 theorem dist_ofMem_ofMem {Ω : Set X} (x y : Ω) :
-    dist (ofMem x) (ofMem y) = min (dist x.1 y.1) (infDist x.1 Ωᶜ + infDist y.1 Ωᶜ) :=
+    dist (ofMem x) (ofMem y) = min (dist x.val y.val) (infDist x.val Ωᶜ + infDist y.val Ωᶜ) :=
   rfl
 
 @[simp, grind =]
 theorem dist_ofMem_boundary {Ω : Set X} (x : Ω) :
-    dist (ofMem x) boundary = infDist x.1 Ωᶜ :=
+    dist (ofMem x) boundary = infDist x.val Ωᶜ :=
   rfl
 
 @[simp, grind =]
 theorem dist_boundary_ofMem {Ω : Set X} (x : Ω) :
-    dist boundary (ofMem x) = infDist x.1 Ωᶜ :=
+    dist boundary (ofMem x) = infDist x.val Ωᶜ :=
   rfl
 
 /-- The shortcut distance from `boundary` to itself is zero. -/
@@ -408,13 +411,13 @@ theorem dist_boundary_boundary {Ω : Set X} :
 /-- The shortcut distance between two points of $\Omega$ is bounded above by their ambient distance
 in $X$. -/
 theorem dist_ofMem_le {Ω : Set X} (x y : Ω) :
-    dist (ofMem x) (ofMem y) ≤ dist x.1 y.1 :=
+    dist (ofMem x) (ofMem y) ≤ dist x.val y.val :=
   min_le_left _ _
 
 /-- The shortcut distance between two points of $\Omega$ is bounded above by the sum of their
 distances to $\Omega^c$. -/
 theorem dist_ofMem_le_add_infDist {Ω : Set X} (x y : Ω) :
-    dist (ofMem x) (ofMem y) ≤ infDist x.1 Ωᶜ + infDist y.1 Ωᶜ :=
+    dist (ofMem x) (ofMem y) ≤ infDist x.val Ωᶜ + infDist y.val Ωᶜ :=
   min_le_right _ _
 
 end ShortcutSpace
@@ -435,7 +438,7 @@ noncomputable def metricSpace {Ω : Set X} (hΩ : IsOpen Ω) (hΩc : Ωᶜ.Nonem
   toPseudoMetricSpace := instPseudoMetricSpace Ω
   eq_of_dist_eq_zero := by
     intro p q hpq
-    have hpos : ∀ x : Ω, 0 < infDist x.1 Ωᶜ := fun x ↦
+    have hpos : ∀ x : Ω, 0 < infDist x.val Ωᶜ := fun x ↦
       (hΩ.isClosed_compl.notMem_iff_infDist_pos hΩc).mp (by simp)
     cases p with
     | boundary =>
@@ -451,8 +454,8 @@ noncomputable def metricSpace {Ω : Set X} (hΩ : IsOpen Ω) (hΩc : Ωᶜ.Nonem
         exact absurd hpq (hpos x).ne'
       | ofMem y =>
         rw [dist_ofMem_ofMem] at hpq
-        have hsum_pos : 0 < infDist x.1 Ωᶜ + infDist y.1 Ωᶜ := add_pos (hpos x) (hpos y)
-        have hmin : dist x.1 y.1 = 0 := by
+        have hsum_pos : 0 < infDist x.val Ωᶜ + infDist y.val Ωᶜ := add_pos (hpos x) (hpos y)
+        have hmin : dist x.val y.val = 0 := by
           rcases min_eq_iff.mp hpq with ⟨h, _⟩ | ⟨h, _⟩
           · exact h
           · exact absurd h hsum_pos.ne'
@@ -493,21 +496,22 @@ theorem continuous_ofMem (Ω : Set X) :
 /-- Locally on any open ball $B(x_0, \mathrm{infDist}(x_0, \Omega^c)/3) \subseteq \Omega$, the
 shortcut distance coincides identically with the ambient distance on $\Omega$. -/
 theorem dist_ofMem_eq_of_mem_ball {Ω : Set X} {x₀ x y : Ω}
-    (hx : x ∈ Metric.ball x₀ (infDist x₀.1 Ωᶜ / 3))
-    (hy : y ∈ Metric.ball x₀ (infDist x₀.1 Ωᶜ / 3)) :
+    (hx : x ∈ Metric.ball x₀ (infDist x₀.val Ωᶜ / 3))
+    (hy : y ∈ Metric.ball x₀ (infDist x₀.val Ωᶜ / 3)) :
     dist (ofMem x) (ofMem y) = dist x y := by
   rw [dist_ofMem_ofMem, Subtype.dist_eq]
   refine min_eq_left ?_
-  have hdx : dist x.1 x₀.1 < infDist x₀.1 Ωᶜ / 3 := by simpa [Subtype.dist_eq] using hx
-  have hdy : dist x₀.1 y.1 < infDist x₀.1 Ωᶜ / 3 := by
+  have hdx : dist x.val x₀.val < infDist x₀.val Ωᶜ / 3 := by simpa [Subtype.dist_eq] using hx
+  have hdy : dist x₀.val y.val < infDist x₀.val Ωᶜ / 3 := by
     simpa [Subtype.dist_eq, dist_comm] using hy
-  have hdx_nonneg : 0 ≤ dist x.1 x₀.1 := dist_nonneg
-  have hix : infDist x₀.1 Ωᶜ ≤ infDist x.1 Ωᶜ + dist x₀.1 x.1 :=
+  have hdx_nonneg : 0 ≤ dist x.val x₀.val := dist_nonneg
+  have hix : infDist x₀.val Ωᶜ ≤ infDist x.val Ωᶜ + dist x₀.val x.val :=
     infDist_le_infDist_add_dist
-  have hiy : infDist x₀.1 Ωᶜ ≤ infDist y.1 Ωᶜ + dist x₀.1 y.1 :=
+  have hiy : infDist x₀.val Ωᶜ ≤ infDist y.val Ωᶜ + dist x₀.val y.val :=
     infDist_le_infDist_add_dist
-  rw [dist_comm x₀.1 x.1] at hix
-  have hdxy : dist x.1 y.1 ≤ dist x.1 x₀.1 + dist x₀.1 y.1 := dist_triangle x.1 x₀.1 y.1
+  rw [dist_comm x₀.val x.val] at hix
+  have hdxy : dist x.val y.val ≤ dist x.val x₀.val + dist x₀.val y.val :=
+    dist_triangle x.val x₀.val y.val
   linarith
 
 /-- Whenever $\Omega$ is open and $\Omega^c$ is nonempty, `ofMem : Ω → ShortcutSpace Ω` is an open
@@ -520,25 +524,25 @@ theorem isOpenEmbedding_ofMem {Ω : Set X} (hΩ : IsOpen Ω) (hΩc : Ωᶜ.Nonem
   rw [Metric.isOpen_iff]
   rintro _ ⟨x₀, hx₀, rfl⟩
   rcases Metric.isOpen_iff.mp hU x₀ hx₀ with ⟨r₁, hr₁, hball⟩
-  have hpos : 0 < infDist x₀.1 Ωᶜ :=
+  have hpos : 0 < infDist x₀.val Ωᶜ :=
     (hΩ.isClosed_compl.notMem_iff_infDist_pos hΩc).mp (by simp)
-  refine ⟨min r₁ (infDist x₀.1 Ωᶜ / 3), lt_min hr₁ (by positivity), ?_⟩
+  refine ⟨min r₁ (infDist x₀.val Ωᶜ / 3), lt_min hr₁ (by positivity), ?_⟩
   intro q hq
   rw [Metric.mem_ball, dist_comm] at hq
   cases q with
   | boundary =>
     rw [dist_ofMem_boundary] at hq
-    have hlt : infDist x₀.1 Ωᶜ < infDist x₀.1 Ωᶜ / 3 := hq.trans_le (min_le_right _ _)
+    have hlt : infDist x₀.val Ωᶜ < infDist x₀.val Ωᶜ / 3 := hq.trans_le (min_le_right _ _)
     linarith
   | ofMem y =>
-    have hq_third : dist (ofMem x₀) (ofMem y) < infDist x₀.1 Ωᶜ / 3 :=
+    have hq_third : dist (ofMem x₀) (ofMem y) < infDist x₀.val Ωᶜ / 3 :=
       hq.trans_le (min_le_right _ _)
     rw [dist_ofMem_ofMem] at hq_third
-    have hnot_sum : ¬ (infDist x₀.1 Ωᶜ + infDist y.1 Ωᶜ < infDist x₀.1 Ωᶜ / 3) := by
-      linarith [infDist_nonneg (x := y.1) (s := Ωᶜ)]
+    have hnot_sum : ¬ (infDist x₀.val Ωᶜ + infDist y.val Ωᶜ < infDist x₀.val Ωᶜ / 3) := by
+      linarith [infDist_nonneg (x := y.val) (s := Ωᶜ)]
     have hmin_eq :
-        min (dist x₀.1 y.1) (infDist x₀.1 Ωᶜ + infDist y.1 Ωᶜ) = dist x₀.1 y.1 := by
-      rcases min_cases (dist x₀.1 y.1) (infDist x₀.1 Ωᶜ + infDist y.1 Ωᶜ) with
+        min (dist x₀.val y.val) (infDist x₀.val Ωᶜ + infDist y.val Ωᶜ) = dist x₀.val y.val := by
+      rcases min_cases (dist x₀.val y.val) (infDist x₀.val Ωᶜ + infDist y.val Ωᶜ) with
         ⟨heq, _⟩ | ⟨heq, _⟩
       · exact heq
       · rw [heq] at hq_third
@@ -617,7 +621,7 @@ instance instCompleteSpace [CompleteSpace X] (Ω : Set X) :
     classical
     obtain ⟨x₀, _⟩ := hu_mem N₀ le_rfl
     let v : ℕ → X := fun n ↦
-      if h : n ≥ N₀ then (Classical.choose (hu_mem n h)).1 else x₀.1
+      if h : n ≥ N₀ then (Classical.choose (hu_mem n h)).val else x₀.val
     have hv_eq : ∀ n (hn : n ≥ N₀), u n = ofMem ⟨v n, by
         simp [v, hn]⟩ := by
       intro n hn
@@ -750,7 +754,7 @@ theorem measurableSet_singleton_boundary {Ω : Set X} (hΩ : IsOpen Ω) (hΩc : 
 $E = \{(x, y) \in \Omega \times \Omega \mid \delta(x, y) = d(x, y)\}$. -/
 theorem eq_dist_set_eq_le (Ω : Set X) :
     {p : Ω × Ω | dist (ofMem p.1) (ofMem p.2) = dist p.1 p.2} =
-      {p : Ω × Ω | dist p.1.1 p.2.1 ≤ infDist p.1.1 Ωᶜ + infDist p.2.1 Ωᶜ} := by
+      {p : Ω × Ω | dist p.1.val p.2.val ≤ infDist p.1.val Ωᶜ + infDist p.2.val Ωᶜ} := by
   ext p
   simp [dist_ofMem_ofMem, Subtype.dist_eq]
 
@@ -856,8 +860,8 @@ theorem exists_measurable_approx_nearest_compl
   have hsepC : SeparableSpace (Ωᶜ : Set X) := inferInstance
   have hneC : Nonempty (Ωᶜ : Set X) := hΩc.to_subtype
   rcases TopologicalSpace.exists_dense_seq (Ωᶜ : Set X) with ⟨e, he⟩
-  let y : ℕ → X := fun k ↦ (e k).1
-  have hy_mem : ∀ k, y k ∈ Ωᶜ := fun k ↦ (e k).2
+  let y : ℕ → X := fun k ↦ (e k).val
+  have hy_mem : ∀ k, y k ∈ Ωᶜ := fun k ↦ (e k).property
   have hex : ∀ x ∈ Ω, ∃ k : ℕ, dist x (y k) < (1 + ε) * infDist x Ωᶜ := by
     intro x hxΩ
     have hinf_pos : 0 < infDist x Ωᶜ :=
@@ -1037,7 +1041,7 @@ noncomputable def puncturedEquiv (x₀ : X) : ShortcutSpace ({x₀}ᶜ : Set X) 
     cases p with
     | boundary => simp
     | ofMem x =>
-      have hx : x.1 ≠ x₀ := x.2
+      have hx : x.val ≠ x₀ := x.property
       simp [hx]
   right_inv y := by
     classical
@@ -1054,11 +1058,12 @@ noncomputable def puncturedEquiv (x₀ : X) : ShortcutSpace ({x₀}ᶜ : Set X) 
       | boundary => simp
       | ofMem y =>
         simp only [elim_ofMem, dist_ofMem_ofMem, compl_compl, infDist_singleton]
-        exact (min_eq_left ((dist_triangle x.1 x₀ y.1).trans_eq (by rw [dist_comm x₀ y.1]))).symm
+        exact (min_eq_left ((dist_triangle x.val x₀ y.val).trans_eq (by rw
+          [dist_comm x₀ y.val]))).symm
 
 @[simp, grind =]
 theorem puncturedEquiv_ofMem (x₀ : X) (x : ({x₀}ᶜ : Set X)) :
-    puncturedEquiv x₀ (ofMem x) = x.1 :=
+    puncturedEquiv x₀ (ofMem x) = x.val :=
   rfl
 
 @[simp, grind =]
@@ -1092,7 +1097,7 @@ noncomputable def puncturedEuclideanEquiv (n : ℕ) :
 @[simp, grind =]
 theorem puncturedEuclideanEquiv_ofMem (n : ℕ)
     (x : ↑({0} : Set (EuclideanSpace ℝ (Fin n)))ᶜ) :
-    puncturedEuclideanEquiv n (ofMem x) = x.1 :=
+    puncturedEuclideanEquiv n (ofMem x) = x.val :=
   rfl
 
 @[simp, grind =]

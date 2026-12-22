@@ -9,6 +9,7 @@ import PaperLib.Probability.VariationalSPDE.CylindricalCalculus
 import TauCeti.Probability.Process.ExitExhaustion
 import TauCeti.Probability.Process.HittingTime
 import TauCeti.Probability.Process.Progressive
+import TauCeti.Probability.Process.Stopping
 
 /-!
 # Global Existence, Uniqueness, Local-Lipschitz Well-Posedness, and `L²` Stability
@@ -44,8 +45,13 @@ This module completes the strong well-posedness theory for multidimensional Itô
 
 ## Source correspondence
 
-* Companion TeX (`\label{sec:sde-lwp-global-existence}`, `\label{thm:sde-lwp-global-lipschitz}`,
-  `\label{thm:sde-lwp-local-lipschitz}`, `\label{thm:sde-lwp-initial-continuity}`.
+* Companion TeX (
+.
+
+## References
+
+* A. Leroy, B. Leimkuhler, J. Latz, D. J. Higham, *Adaptive Stepsize Algorithms for Langevin
+  Dynamics*, arXiv:2403.11993 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -71,13 +77,13 @@ private lemma localItoIntegral_congr_on_Iic_event {Ω : Type*} {mΩ : Measurable
       ∀ t ≤ T, hW.localItoIntegral H₁ t ω = hW.localItoIntegral H₂ t ω := by
   obtain ⟨q, hq_dense⟩ := TopologicalSpace.exists_dense_seq (Set.Iic T)
   filter_upwards [
-    ae_all_iff.mpr fun n ↦ hW.localItoIntegral_eq_zero_on_event_ae hc (hH₁.sub hH₂) (q n).1,
+    ae_all_iff.mpr fun n ↦ hW.localItoIntegral_eq_zero_on_event_ae hc (hH₁.sub hH₂) (q n).val,
     hW.ae_continuous_localItoIntegral hc (hH₁.sub hH₂),
     hW.localItoIntegral_sub_indist hc hH₁ hH₂] with ω hz hc_sub hsub heq t ht
-  have hzero_on : ∀ u : Set.Iic T, hW.localItoIntegral (H₁ - H₂) u.1 ω = 0 :=
-    congr_fun (hq_dense.equalizer (hc_sub.comp continuous_subtype_val) continuous_const
+  have hzero_on : ∀ u : Set.Iic T, hW.localItoIntegral (H₁ - H₂) u.val ω = 0 :=
+    congr_fun (hq_dense.equalizer (hc_sub.comp continuous_subtypeVal) continuous_const
       (funext fun n ↦ hz n fun s hs ↦ by
-        have hsT : s ∈ Set.Ioc (0 : ℝ≥0) T := ⟨hs.1, hs.2.trans (q n).2⟩
+        have hsT : s ∈ Set.Ioc (0 : ℝ≥0) T := ⟨hs.1, hs.2.trans (q n).property⟩
         dsimp only [Pi.sub_apply]
         rw [heq s hsT, sub_self]))
   have h0t := hzero_on ⟨t, ht⟩
@@ -431,7 +437,8 @@ private lemma stopped_diff_eq_of_eq_on_ball
     ∀ᵐ ω ∂P, ∀ t ≤ T,
       let Y₁ : ℝ≥0 → Ω → EuclideanSpace ℝ ι := fun s ω' ↦ X₁ (min s T) ω'
       let Y₂ : ℝ≥0 → Ω → EuclideanSpace ℝ ι := fun s ω' ↦ X₂ (min s T) ω'
-      let τ := hittingAfter (fun s ω' ↦ max ‖Y₁ s ω'‖ ‖Y₂ s ω'‖) (Metric.ball (0 : ℝ) r)ᶜ 0
+      let τ := fun ω' ↦ Function.hittingAfter (fun s ↦ max ‖Y₁ s ω'‖ ‖Y₂ s ω'‖)
+        (Metric.ball (0 : ℝ) r)ᶜ 0
       stoppedProcess Y₁ τ t ω = stoppedProcess Y₂ τ t ω := by
   have := hB.isProbabilityMeasure
   let 𝒢 := ℱ.ambientNullAugmentation P
@@ -439,7 +446,7 @@ private lemma stopped_diff_eq_of_eq_on_ball
   let Y₁ : ℝ≥0 → Ω → EuclideanSpace ℝ ι := fun s ω ↦ X₁ (min s T) ω
   let Y₂ : ℝ≥0 → Ω → EuclideanSpace ℝ ι := fun s ω ↦ X₂ (min s T) ω
   let Z : ℝ≥0 → Ω → ℝ := fun s ω ↦ max ‖Y₁ s ω‖ ‖Y₂ s ω‖
-  let τ : Ω → WithTop ℝ≥0 := hittingAfter Z (Metric.ball (0 : ℝ) r)ᶜ 0
+  let τ : Ω → WithTop ℝ≥0 := fun ω ↦ Function.hittingAfter (Z · ω) (Metric.ball (0 : ℝ) r)ᶜ 0
   have hY₁_ad : StronglyAdapted 𝒢 Y₁ := fun t ↦
     (hX₁.stronglyMeasurable (min_le_right t T)).mono (𝒢.mono (min_le_left t T))
   have hY₂_ad : StronglyAdapted 𝒢 Y₂ := fun t ↦
@@ -478,7 +485,7 @@ private lemma stopped_diff_eq_of_eq_on_ball
         rw [hτ0, min_eq_right (zero_le : (0 : WithTop ℝ≥0) ≤ t)]; rfl
       have hΔ0 : Δ t ω = 0 := by
         dsimp only [Δ]
-        rw [stoppedProcess_apply_min_untopA, stoppedProcess_apply_min_untopA, hmin]
+        rw [stoppedProcess_apply, stoppedProcess_apply, hmin]
         dsimp only [Y₁, Y₂]
         rw [min_eq_left (zero_le : (0 : ℝ≥0) ≤ T), h01, h02, sub_self]
       rw [hΔ0, norm_zero]; exact mul_nonneg (by norm_num) (by linarith only [hr])
@@ -486,7 +493,7 @@ private lemma stopped_diff_eq_of_eq_on_ball
       have huτ : (u : WithTop ℝ≥0) ≤ τ ω := (coe_min_untopA' t (τ ω)).symm ▸ min_le_right _ _
       obtain ⟨h1, h2⟩ := hY_bd huτ hpos
       dsimp only [Δ]
-      rw [stoppedProcess_apply_min_untopA, stoppedProcess_apply_min_untopA]
+      rw [stoppedProcess_apply, stoppedProcess_apply]
       exact (norm_sub_le _ _).trans (by linarith only [h1, h2])
   have hΔ_sup : HasContinuousSupMoment 𝒢 P T 2 Δ :=
     hasContinuousSupMoment_of_continuous_ae_bdd T hΔ_ad hΔ_cont (memLp_const (2 * r))
@@ -553,7 +560,7 @@ private lemma stopped_diff_eq_of_eq_on_ball
       ((hH₁_loc i j).ite_le hτ).isStronglyPredictable.sub
         ((hH₂_loc i j).ite_le hτ).isStronglyPredictable
     refine ⟨hpred, fun R ↦ ?_⟩
-    rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def]
+    rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def]
     have : IsFiniteMeasure (nnvolume.restrict (Set.Ioc (0 : ℝ≥0) R)) := ⟨by simp⟩
     have hconst : MemLp (fun _ : ℝ≥0 × Ω ↦ L * (2 * r)) 2
         ((nnvolume.restrict (Set.Ioc (0 : ℝ≥0) R)).prod P) := memLp_const _
@@ -626,7 +633,7 @@ private lemma stopped_diff_eq_of_eq_on_ball
     have hΔ_vec : Δ t ω = (∫ s in Set.Icc (0 : ℝ) t, g s) + Vω := by
       ext i
       dsimp only [Δ, Vω]
-      rw [stoppedProcess_apply_min_untopA, stoppedProcess_apply_min_untopA]
+      rw [stoppedProcess_apply, stoppedProcess_apply]
       dsimp only [Y₁, Y₂]
       rw [min_eq_left huT]
       change (X₁ u ω i) - (X₂ u ω i) =
@@ -663,12 +670,12 @@ private lemma stopped_diff_eq_of_eq_on_ball
         have hst1 : (hB𝒢.coord_isFilteredPreBrownianReal j).localItoIntegral (H₁ i j) u ω =
             (hB𝒢.coord_isFilteredPreBrownianReal j).localItoIntegral (Hτ₁ i j) t ω := by
           have hs1_t := hs1 i j t
-          rw [stoppedProcess_apply_min_untopA] at hs1_t
+          rw [stoppedProcess_apply] at hs1_t
           exact hs1_t
         have hst2 : (hB𝒢.coord_isFilteredPreBrownianReal j).localItoIntegral (H₂ i j) u ω =
             (hB𝒢.coord_isFilteredPreBrownianReal j).localItoIntegral (Hτ₂ i j) t ω := by
           have hs2_t := hs2 i j t
-          rw [stoppedProcess_apply_min_untopA] at hs2_t
+          rw [stoppedProcess_apply] at hs2_t
           exact hs2_t
         have hsub_t := hsub i j t
         have hito_t := hito i j t
@@ -977,7 +984,8 @@ private lemma exists_strongItoSDESolutionOn_of_localLipschitz_linearGrowth_memLp
       ∀ᵐ ω ∂P, ∀ t ≤ T,
         let Yk := fun s ω' ↦ Xk k (min s T) ω'
         let Ym := fun s ω' ↦ Xk m (min s T) ω'
-        let τ := hittingAfter (fun s ω' ↦ max ‖Yk s ω'‖ ‖Ym s ω'‖) (Metric.ball (0 : ℝ) (r_k k))ᶜ 0
+        let τ := fun ω' ↦ Function.hittingAfter (fun s ↦ max ‖Yk s ω'‖ ‖Ym s ω'‖)
+          (Metric.ball (0 : ℝ) (r_k k))ᶜ 0
         stoppedProcess Yk τ t ω = stoppedProcess Ym τ t ω := by
     obtain ⟨L₁, hL₁, hL₁_lip⟩ := hb_lip (r_k k) (hr_nn k)
     obtain ⟨L₂, hL₂, hL₂_lip⟩ := hσ_lip (r_k k) (hr_nn k)
@@ -1000,7 +1008,8 @@ private lemma exists_strongItoSDESolutionOn_of_localLipschitz_linearGrowth_memLp
   have hae_stop : ∀ᵐ ω ∂P, ∀ k m : ℕ, k ≤ m → ∀ t ≤ T,
       let Yk := fun s ω' ↦ Xk k (min s T) ω'
       let Ym := fun s ω' ↦ Xk m (min s T) ω'
-      let τ := hittingAfter (fun s ω' ↦ max ‖Yk s ω'‖ ‖Ym s ω'‖) (Metric.ball (0 : ℝ) (r_k k))ᶜ 0
+      let τ := fun ω' ↦ Function.hittingAfter (fun s ↦ max ‖Yk s ω'‖ ‖Ym s ω'‖)
+        (Metric.ball (0 : ℝ) (r_k k))ᶜ 0
       stoppedProcess Yk τ t ω = stoppedProcess Ym τ t ω :=
     ae_all_iff.mpr fun k ↦ ae_all_iff.mpr fun m ↦ by
       by_cases hkm : k ≤ m
@@ -1012,7 +1021,8 @@ private lemma exists_strongItoSDESolutionOn_of_localLipschitz_linearGrowth_memLp
       (∀ k m : ℕ, k ≤ m → ∀ t ≤ T,
         let Yk := fun s ω' ↦ Xk k (min s T) ω'
         let Ym := fun s ω' ↦ Xk m (min s T) ω'
-        let τ := hittingAfter (fun s ω' ↦ max ‖Yk s ω'‖ ‖Ym s ω'‖) (Metric.ball (0 : ℝ) (r_k k))ᶜ 0
+        let τ := fun ω' ↦ Function.hittingAfter (fun s ↦ max ‖Yk s ω'‖ ‖Ym s ω'‖)
+          (Metric.ball (0 : ℝ) (r_k k))ᶜ 0
         stoppedProcess Yk τ t ω = stoppedProcess Ym τ t ω) := by
     filter_upwards [hbc, ae_all_iff.mpr fun k ↦ (hXk_sol k).eval_zero_ae_eq hcB, hae_stop]
       with ω h1 h2 h3
@@ -1027,7 +1037,7 @@ private lemma exists_strongItoSDESolutionOn_of_localLipschitz_linearGrowth_memLp
         (∀ k m : ℕ, k ≤ m → ∀ t ≤ T,
           let Yk := fun s ω' ↦ Xk k (min s T) ω'
           let Ym := fun s ω' ↦ Xk m (min s T) ω'
-          let τ := hittingAfter (fun s ω' ↦ max ‖Yk s ω'‖ ‖Ym s ω'‖)
+          let τ := fun ω' ↦ Function.hittingAfter (fun s ↦ max ‖Yk s ω'‖ ‖Ym s ω'‖)
             (Metric.ball (0 : ℝ) (r_k k))ᶜ 0
           stoppedProcess Yk τ t ω = stoppedProcess Ym τ t ω) := by
       by_contra h
@@ -1042,7 +1052,8 @@ private lemma exists_strongItoSDESolutionOn_of_localLipschitz_linearGrowth_memLp
     let Yk : ℝ≥0 → Ω → EuclideanSpace ℝ ι := fun s ω' ↦ Xk K₀ (min s T) ω'
     let Ym : ℝ≥0 → Ω → EuclideanSpace ℝ ι := fun s ω' ↦ Xk m (min s T) ω'
     let Zkm : ℝ≥0 → Ω → ℝ := fun s ω' ↦ max ‖Yk s ω'‖ ‖Ym s ω'‖
-    let τ : Ω → WithTop ℝ≥0 := hittingAfter Zkm (Metric.ball (0 : ℝ) (r_k K₀))ᶜ 0
+    let τ : Ω → WithTop ℝ≥0 :=
+      fun ω' ↦ Function.hittingAfter (Zkm · ω') (Metric.ball (0 : ℝ) (r_k K₀))ᶜ 0
     have hZ_cont : Continuous (fun s ↦ Zkm s ω) :=
       (continuous_norm.comp ((hXk_cont K₀ ω).comp (continuous_id.min continuous_const))).max
         (continuous_norm.comp ((hXk_cont m ω).comp (continuous_id.min continuous_const)))
@@ -1050,8 +1061,8 @@ private lemma exists_strongItoSDESolutionOn_of_localLipschitz_linearGrowth_memLp
       by_contra hle
       push Not at hle
       have hne : τ ω ≠ ⊤ := ne_top_of_le_ne_top WithTop.coe_ne_top hle
-      obtain ⟨u, hτ_val, _, hu_mem⟩ :=
-        IsClosed.exists_hittingAfter_eq Metric.isOpen_ball.isClosed_compl hZ_cont hne
+      obtain ⟨u, hτ_val, _, hu_mem⟩ := IsClosed.exists_hittingAfter_eq_of_isRightContinuous
+        Metric.isOpen_ball.isClosed_compl hZ_cont.isRightContinuous hne
       have huT : u ≤ T := WithTop.coe_le_coe.mp (hτ_val ▸ hle)
       have hZu_ge : r_k K₀ ≤ Zkm u ω := by
         simp only [Set.mem_compl_iff, Metric.mem_ball, dist_zero_right, not_lt] at hu_mem

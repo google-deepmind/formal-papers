@@ -3,6 +3,7 @@ module
 public import PaperLib.Combinatorics.SimpleGraph.BundleGraph
 public import PaperLib.Topology.MetricSpace.BiLipschitzDistortion
 public import Mathlib.Analysis.Normed.Lp.PiLp
+public import TauCeti.Data.List.CommonPrefix
 
 /-!
 # Tree Coding and Weighted Branch Embeddings for Bundle Graphs
@@ -16,9 +17,8 @@ $\ell_\infty$-trees under standard Lean axioms.
    `treeDepth`, `branchCode`, `branchWeights`, length bounds
    `length_branchCode_le_treeDepth` and `length_branchWeights_eq`, and weight bounds
    `branchWeights_nonneg_and_le`.
-2. **Common prefixes and metric estimates**: `commonPrefixLen`, prefix characterization
-   `take_eq_take_iff_le_commonPrefixLen`, exact cross-branch and cross-series distance formulas,
-   and `branchCode_weights_metric_bounds`.
+2. **Common prefixes and metric estimates**: exact cross-branch and cross-series distance formulas
+   and `branchCode_weights_metric_bounds` using `List.commonPrefixLength`.
 3. **Good $\ell_\infty$-tree embedding**: `exists_biLipschitz_of_goodLinftyTree`, embedding any
    bundle graph `G` with `G.treeDepth ≤ N` into a normed space containing a `(C₀, D₀)`-good
    $\ell_\infty$-tree of height `N` with bi-Lipschitz distortion at most `6 * C₀ ^ 4 * D₀`.
@@ -26,11 +26,10 @@ $\ell_\infty$-trees under standard Lean axioms.
 ## Main declarations
 
 - `SimpleGraph.BundleGraph.treeDepth`, `SimpleGraph.BundleGraph.branchCode`,
-  `SimpleGraph.BundleGraph.branchWeights`, `SimpleGraph.BundleGraph.commonPrefixLen`
+  `SimpleGraph.BundleGraph.branchWeights`
 - `SimpleGraph.BundleGraph.length_branchCode_le_treeDepth`,
   `SimpleGraph.BundleGraph.length_branchWeights_eq`,
   `SimpleGraph.BundleGraph.branchWeights_nonneg_and_le`,
-  `SimpleGraph.BundleGraph.take_eq_take_iff_le_commonPrefixLen`,
   `SimpleGraph.BundleGraph.branchCode_weights_metric_bounds`
 - `SimpleGraph.BundleGraph.exists_biLipschitz_of_goodLinftyTree`
 -/
@@ -232,90 +231,35 @@ theorem branchWeights_nonneg_and_le (G : BundleGraph) (u : G.Vert) :
 
 /-! ### 2. Common Prefixes and Metric Bounds -/
 
-/-- Length of the longest common prefix of two `List ℕ` codes. -/
-def commonPrefixLen : List ℕ → List ℕ → ℕ
-  | [], _ => 0
-  | _, [] => 0
-  | a :: as, b :: bs => if a = b then commonPrefixLen as bs + 1 else 0
-
-private lemma commonPrefixLen_comm :
-    ∀ l₁ l₂ : List ℕ, commonPrefixLen l₁ l₂ = commonPrefixLen l₂ l₁
-  | [], [] => rfl
-  | [], _ :: _ => rfl
-  | _ :: _, [] => rfl
-  | a :: as, b :: bs => by
-      simp only [commonPrefixLen]
-      split_ifs with h1 h2 h3
-      · rw [commonPrefixLen_comm as bs]
-      · exact absurd h1.symm h2
-      · exact absurd h3.symm h1
-      · rfl
-
-private lemma commonPrefixLen_le_left :
-    ∀ l₁ l₂ : List ℕ, commonPrefixLen l₁ l₂ ≤ l₁.length
-  | [], _ => Nat.zero_le _
-  | _ :: _, [] => Nat.zero_le _
-  | a :: as, b :: bs => by
-      simp only [commonPrefixLen, List.length_cons]
-      split_ifs
-      · exact Nat.succ_le_succ (commonPrefixLen_le_left as bs)
-      · exact Nat.zero_le _
-
-private lemma commonPrefixLen_le_right (l₁ l₂ : List ℕ) :
-    commonPrefixLen l₁ l₂ ≤ l₂.length := by
-  rw [commonPrefixLen_comm]; exact commonPrefixLen_le_left l₂ l₁
-
-private lemma commonPrefixLen_mapHead_mul_two :
+private lemma commonPrefixLength_mapHead_mul_two :
     ∀ l₁ l₂ : List ℕ,
-      commonPrefixLen (mapHead (2 * ·) l₁) (mapHead (2 * ·) l₂) = commonPrefixLen l₁ l₂
-  | [], _ => by simp [commonPrefixLen]
-  | _ :: _, [] => by simp [commonPrefixLen]
+      List.commonPrefixLength (mapHead (2 * ·) l₁) (mapHead (2 * ·) l₂) =
+        List.commonPrefixLength l₁ l₂
+  | [], _ => by simp [List.commonPrefixLength_nil_left]
+  | _ :: _, [] => by simp [List.commonPrefixLength_nil_right]
   | a :: as, b :: bs => by
-      simp only [mapHead_cons, commonPrefixLen]
+      simp only [mapHead_cons, List.commonPrefixLength_cons_cons]
       have h : (2 * a = 2 * b) ↔ (a = b) := by omega
       simp [h]
 
-private lemma commonPrefixLen_mapHead_mul_two_add_one :
+private lemma commonPrefixLength_mapHead_mul_two_add_one :
     ∀ l₁ l₂ : List ℕ,
-      commonPrefixLen (mapHead (2 * · + 1) l₁) (mapHead (2 * · + 1) l₂) =
-        commonPrefixLen l₁ l₂
-  | [], _ => by simp [commonPrefixLen]
-  | _ :: _, [] => by simp [commonPrefixLen]
+      List.commonPrefixLength (mapHead (2 * · + 1) l₁) (mapHead (2 * · + 1) l₂) =
+        List.commonPrefixLength l₁ l₂
+  | [], _ => by simp [List.commonPrefixLength_nil_left]
+  | _ :: _, [] => by simp [List.commonPrefixLength_nil_right]
   | a :: as, b :: bs => by
-      simp only [mapHead_cons, commonPrefixLen]
-      have h : (2 * a + 1 = 2 * b + 1) ↔ (a = b) := by omega
+      simp only [mapHead_cons, List.commonPrefixLength_cons_cons]
       simp
 
-private lemma commonPrefixLen_mapHead_even_odd :
+private lemma commonPrefixLength_mapHead_even_odd :
     ∀ l₁ l₂ : List ℕ,
-      commonPrefixLen (mapHead (2 * ·) l₁) (mapHead (2 * · + 1) l₂) = 0
-  | [], _ => rfl
-  | _ :: _, [] => rfl
+      List.commonPrefixLength (mapHead (2 * ·) l₁) (mapHead (2 * · + 1) l₂) = 0
+  | [], _ => List.commonPrefixLength_nil_left _
+  | _ :: _, [] => List.commonPrefixLength_nil_right _
   | a :: as, b :: bs => by
       have h : 2 * a ≠ 2 * b + 1 := by omega
-      simp [mapHead_cons, commonPrefixLen, h]
-
-/-- Two lists of length at least `i` share the same `i`-prefix if and only if
-`i ≤ commonPrefixLen l₁ l₂`. -/
-theorem take_eq_take_iff_le_commonPrefixLen {l₁ l₂ : List ℕ} {i : ℕ}
-    (hi1 : i ≤ l₁.length) (hi2 : i ≤ l₂.length) :
-    l₁.take i = l₂.take i ↔ i ≤ commonPrefixLen l₁ l₂ := by
-  induction l₁ generalizing l₂ i with
-  | nil =>
-      have hi : i = 0 := Nat.eq_zero_of_le_zero hi1
-      subst hi; simp [commonPrefixLen]
-  | cons a as ih =>
-      cases i with
-      | zero => simp
-      | succ k =>
-          cases l₂ with
-          | nil => simp at hi2
-          | cons b bs =>
-              simp only [List.length_cons, Nat.succ_le_succ_iff] at hi1 hi2
-              simp only [List.take_succ_cons, List.cons.injEq, commonPrefixLen]
-              by_cases hab : a = b
-              · subst hab; simp [ih hi1 hi2]
-              · simp [hab]
+      simp [mapHead_cons, List.commonPrefixLength_cons_cons, h]
 
 private lemma abs_min_level_sub_le_dist (G : BundleGraph) (u v : G.Vert) :
     |((min (G.level u) (G.height - G.level u) : ℕ) : ℝ) -
@@ -350,7 +294,7 @@ private lemma abs_min_level_sub_le_dist (G : BundleGraph) (u v : G.Vert) :
   exact h1.trans (abs_level_sub_le_dist G u v)
 
 private def MetricBoundsProp (G : BundleGraph) (u v : G.Vert) : Prop :=
-  let m := commonPrefixLen (G.branchCode u) (G.branchCode v)
+  let m := List.commonPrefixLength (G.branchCode u) (G.branchCode v)
   (∀ i < m, |((G.branchWeights u).getD i 0) - ((G.branchWeights v).getD i 0)| ≤ Dist.dist u v) ∧
     (∀ i, m ≤ i → i < (G.branchWeights u).length →
       (G.branchWeights u).getD i 0 ≤ Dist.dist u v) ∧
@@ -366,8 +310,8 @@ private def MetricBoundsProp (G : BundleGraph) (u v : G.Vert) : Prop :=
 private lemma metric_bounds_bot_left (G : BundleGraph) (v : G.Vert) :
     MetricBoundsProp G G.bot v := by
   dsimp only [MetricBoundsProp]
-  have hm : commonPrefixLen (G.branchCode G.bot) (G.branchCode v) = 0 := by
-    rw [branchCode_bot]; rfl
+  have hm : List.commonPrefixLength (G.branchCode G.bot) (G.branchCode v) = 0 := by
+    rw [branchCode_bot, List.commonPrefixLength_nil_left]
   rw [hm]
   refine ⟨fun i hi ↦ absurd hi (Nat.not_lt_zero _),
     fun i _ hi ↦ by rw [branchWeights_bot] at hi; exact absurd hi (Nat.not_lt_zero _),
@@ -383,8 +327,8 @@ private lemma metric_bounds_bot_left (G : BundleGraph) (v : G.Vert) :
 private lemma metric_bounds_top_left (G : BundleGraph) (v : G.Vert) :
     MetricBoundsProp G G.top v := by
   dsimp only [MetricBoundsProp]
-  have hm : commonPrefixLen (G.branchCode G.top) (G.branchCode v) = 0 := by
-    rw [branchCode_top]; rfl
+  have hm : List.commonPrefixLength (G.branchCode G.top) (G.branchCode v) = 0 := by
+    rw [branchCode_top, List.commonPrefixLength_nil_left]
   rw [hm]
   have hd : Dist.dist G.top v = (G.height : ℝ) - (G.level v : ℝ) := by
     rw [_root_.dist_comm, dist_eq, simpleGraph_dist_top_left, Nat.cast_sub (G.level_le_height v)]
@@ -402,7 +346,7 @@ private lemma metric_bounds_top_left (G : BundleGraph) (v : G.Vert) :
 private lemma metric_bounds_symm (G : BundleGraph) {u v : G.Vert} (h : MetricBoundsProp G v u) :
     MetricBoundsProp G u v := by
   dsimp only [MetricBoundsProp] at h ⊢
-  rw [commonPrefixLen_comm (G.branchCode u) (G.branchCode v), _root_.dist_comm u v,
+  rw [List.commonPrefixLength_comm (G.branchCode u) (G.branchCode v), _root_.dist_comm u v,
     abs_sub_comm (G.level u : ℝ) (G.level v : ℝ)]
   rcases h with ⟨h1, h2, h3, h4⟩
   refine ⟨fun i hi ↦ by rw [abs_sub_comm]; exact h1 i hi, h3, h2, ?_⟩
@@ -413,9 +357,9 @@ private lemma metric_bounds_symm (G : BundleGraph) {u v : G.Vert} (h : MetricBou
 private lemma metric_bounds_series_lr (A B : BundleGraph) (x : A.Vert) (y : B.Vert) :
     MetricBoundsProp (series A B) (seriesLeftHom A B x) (seriesRightHom A B y) := by
   dsimp only [MetricBoundsProp]
-  have hm : commonPrefixLen ((series A B).branchCode (seriesLeftHom A B x))
+  have hm : List.commonPrefixLength ((series A B).branchCode (seriesLeftHom A B x))
       ((series A B).branchCode (seriesRightHom A B y)) = 0 := by
-    rw [branchCode_seriesLeftHom, branchCode_seriesRightHom, commonPrefixLen_mapHead_even_odd]
+    rw [branchCode_seriesLeftHom, branchCode_seriesRightHom, commonPrefixLength_mapHead_even_odd]
   have hd := dist_series_left_right A B x y
   have hsub : |((series A B).level (seriesLeftHom A B x) : ℝ) -
       ((series A B).level (seriesRightHom A B y) : ℝ)| =
@@ -488,8 +432,9 @@ private lemma metric_bounds_parallel_ne (G₀ : BundleGraph) (k₁ k₂ : ℕ) (
     dsimp [u]; rw [parallelBranchHom_intern]; rfl
   have hv_code : (parallel G₀).branchCode v = k₂ :: G₀.branchCode (.intern y) := by
     dsimp [v]; rw [parallelBranchHom_intern]; rfl
-  have hm : commonPrefixLen ((parallel G₀).branchCode u) ((parallel G₀).branchCode v) = 0 := by
-    rw [hu_code, hv_code, commonPrefixLen]; simp [hk]
+  have hm : List.commonPrefixLength ((parallel G₀).branchCode u)
+      ((parallel G₀).branchCode v) = 0 := by
+    rw [hu_code, hv_code, List.commonPrefixLength_cons_cons]; simp [hk]
   have hd := dist_parallel_intern_ne G₀ k₁ k₂ hk x y
   change Dist.dist u v = _ at hd
   have hx_le := G₀.level_le_height (.intern x)
@@ -504,7 +449,8 @@ private lemma metric_bounds_parallel_ne (G₀ : BundleGraph) (k₁ k₂ : ℕ) (
   have hv_w0 : ((parallel G₀).branchWeights v).getD 0 0 =
       ((min (G₀.level (.intern y)) (G₀.height - G₀.level (.intern y)) : ℕ) : ℝ) := by
     dsimp [v]; rw [parallelBranchHom_intern]; rfl
-  change (∀ i < commonPrefixLen ((parallel G₀).branchCode u) ((parallel G₀).branchCode v), _) ∧ _
+  change (∀ i < List.commonPrefixLength ((parallel G₀).branchCode u)
+      ((parallel G₀).branchCode v), _) ∧ _
   rw [hm]
   refine ⟨fun i hi ↦ absurd hi (Nat.not_lt_zero _), fun i _ hi ↦ ?_, fun i _ hi ↦ ?_, Or.inr ?_⟩
   · have hmem : ((parallel G₀).branchWeights u).getD i 0 ∈ (parallel G₀).branchWeights u := by
@@ -541,7 +487,7 @@ private lemma metric_bounds_parallel_ne (G₀ : BundleGraph) (k₁ k₂ : ℕ) (
 /-- Metric bounds relating shortest-path distance `Dist.dist u v` in `G` to the common prefix
 length `m` and entries of `G.branchWeights u` and `G.branchWeights v`. -/
 theorem branchCode_weights_metric_bounds (G : BundleGraph) (u v : G.Vert) :
-    let m := commonPrefixLen (G.branchCode u) (G.branchCode v)
+    let m := List.commonPrefixLength (G.branchCode u) (G.branchCode v)
     (∀ i < m, |((G.branchWeights u).getD i 0) - ((G.branchWeights v).getD i 0)| ≤
         Dist.dist u v) ∧
       (∀ i, m ≤ i → i < (G.branchWeights u).length →
@@ -571,7 +517,7 @@ theorem branchCode_weights_metric_bounds (G : BundleGraph) (u v : G.Vert) :
       · have h := ihA x x'
         dsimp only [MetricBoundsProp] at h ⊢
         rw [branchCode_seriesLeftHom, branchCode_seriesLeftHom,
-          commonPrefixLen_mapHead_mul_two, branchWeights_seriesLeftHom,
+          commonPrefixLength_mapHead_mul_two, branchWeights_seriesLeftHom,
           branchWeights_seriesLeftHom, (isometry_seriesLeftHom A B).dist_eq,
           level_seriesLeftHom, level_seriesLeftHom]
         simpa only [length_mapHead] using h
@@ -580,7 +526,7 @@ theorem branchCode_weights_metric_bounds (G : BundleGraph) (u v : G.Vert) :
       · have h := ihB y y'
         dsimp only [MetricBoundsProp] at h ⊢
         rw [branchCode_seriesRightHom, branchCode_seriesRightHom,
-          commonPrefixLen_mapHead_mul_two_add_one, branchWeights_seriesRightHom,
+          commonPrefixLength_mapHead_mul_two_add_one, branchWeights_seriesRightHom,
           branchWeights_seriesRightHom, (isometry_seriesRightHom A B).dist_eq,
           level_seriesRightHom, level_seriesRightHom]
         have hlev : ((A.height + B.level y : ℕ) : ℝ) -
@@ -624,11 +570,11 @@ theorem branchCode_weights_metric_bounds (G : BundleGraph) (u v : G.Vert) :
               rw [hu, level_parallelBranchHom]
             have hlev_v : (parallel G₀).level hv_pt = G₀.level vy := by
               rw [hv, level_parallelBranchHom]
-            have hm_eq : commonPrefixLen ((parallel G₀).branchCode hu_pt)
+            have hm_eq : List.commonPrefixLength ((parallel G₀).branchCode hu_pt)
                 ((parallel G₀).branchCode hv_pt) =
-                commonPrefixLen (G₀.branchCode ux) (G₀.branchCode vy) + 1 := by
-              rw [hcode_u, hcode_v, commonPrefixLen]; simp
-            change (∀ i < commonPrefixLen ((parallel G₀).branchCode hu_pt)
+                List.commonPrefixLength (G₀.branchCode ux) (G₀.branchCode vy) + 1 := by
+              rw [hcode_u, hcode_v, List.commonPrefixLength_cons_cons]; simp
+            change (∀ i < List.commonPrefixLength ((parallel G₀).branchCode hu_pt)
                 ((parallel G₀).branchCode hv_pt), _) ∧ _
             rw [hm_eq, hdist, hlev_u, hlev_v]
             rcases h with ⟨h1, h2, h3, h4⟩
@@ -687,24 +633,24 @@ private def BranchEquivProp {X : Type u} [NormedAddCommGroup X] [NormedSpace ℝ
     {N : ℕ} (C₀ : ℝ) (x : TreeSeq N → X) : Prop :=
   ∀ {r : List ℕ} (hr : r.length ≤ N) (c : Fin (r.length + 1) → ℝ),
     (∀ {M : ℝ}, 0 ≤ M → (∀ i : Fin (r.length + 1), |c i| ≤ M) →
-      ‖∑ i : Fin (r.length + 1), c i • x ⟨r.take i.1, take_length_le hr i.1⟩‖ ≤ C₀ ^ 2 * M) ∧
+      ‖∑ i : Fin (r.length + 1), c i • x ⟨r.take i.val, take_length_le hr i.val⟩‖ ≤ C₀ ^ 2 * M) ∧
     (∀ i : Fin (r.length + 1), (C₀ ^ 2)⁻¹ * |c i| ≤
-      ‖∑ j : Fin (r.length + 1), c j • x ⟨r.take j.1, take_length_le hr j.1⟩‖)
+      ‖∑ j : Fin (r.length + 1), c j • x ⟨r.take j.val, take_length_le hr j.val⟩‖)
 
 private lemma branch_equiv_bounds
     {X : Type u} [NormedAddCommGroup X] [NormedSpace ℝ X]
     {N : ℕ} {C₀ : ℝ}
     (x : TreeSeq N → X) (hnorm : ∀ s, ‖x s‖ = 1)
-    (hbranch : ∀ (s : TreeSeq N), s.1.length = N →
+    (hbranch : ∀ (s : TreeSeq N), s.val.length = N →
       ∃ A B : ℝ, 0 < A ∧ 0 < B ∧ A * B ≤ C₀ ^ 2 ∧ ∀ a : Fin (N + 1) → ℝ,
         A⁻¹ * ‖∑ i, a i • WithLp.toLp (⊤ : ℝ≥0∞) (Pi.single i (1 : ℝ))‖ ≤
-          ‖∑ i, a i • x ⟨s.1.take i.1, by have := s.2; simp; omega⟩‖ ∧
-        ‖∑ i, a i • x ⟨s.1.take i.1, by have := s.2; simp; omega⟩‖ ≤
+          ‖∑ i, a i • x ⟨s.val.take i.val, by have := s.property; simp; omega⟩‖ ∧
+        ‖∑ i, a i • x ⟨s.val.take i.val, by have := s.property; simp; omega⟩‖ ≤
           B * ‖∑ i, a i • WithLp.toLp (⊤ : ℝ≥0∞) (Pi.single i (1 : ℝ))‖) :
     BranchEquivProp C₀ x := by
   intro r hr c
   let s : TreeSeq N := ⟨r ++ List.replicate (N - r.length) 0, by simp [hr]⟩
-  have hs_len : s.1.length = N := by simp [s, hr]
+  have hs_len : s.val.length = N := by simp [s, hr]
   obtain ⟨A, B, hApos, _, hAB, hbr⟩ := hbranch s hs_len
   have h1_unit := hbr (Pi.single 0 (1 : ℝ) : Fin (N + 1) → ℝ)
   have hlhs_unit : ‖∑ i : Fin (N + 1),
@@ -712,11 +658,11 @@ private lemma branch_equiv_bounds
         WithLp.toLp (⊤ : ℝ≥0∞) (Pi.single i (1 : ℝ) : Fin (N + 1) → ℝ)‖ = 1 := by
     rw [sum_toLp_single_eq, norm_toLp_top_single_one]
   have hmid_unit : ‖∑ i : Fin (N + 1), (Pi.single 0 (1 : ℝ) : Fin (N + 1) → ℝ) i •
-      x ⟨s.1.take i.1, by have := s.2; simp; omega⟩‖ = 1 := by
+      x ⟨s.val.take i.val, by have := s.property; simp; omega⟩‖ = 1 := by
     have hsum : (∑ i : Fin (N + 1), (Pi.single 0 (1 : ℝ) : Fin (N + 1) → ℝ) i •
-        x ⟨s.1.take i.1, by have := s.2; simp; omega⟩) =
-        x ⟨s.1.take (0 : Fin (N + 1)).1,
-          by have := s.2; simp only [List.length_take]; omega⟩ := by
+        x ⟨s.val.take i.val, by have := s.property; simp; omega⟩) =
+        x ⟨s.val.take (0 : Fin (N + 1)).val,
+          by have := s.property; simp only [List.length_take]; omega⟩ := by
       rw [Finset.sum_eq_single (0 : Fin (N + 1))]
       · simp
       · intro i _ hi; simp [hi]
@@ -732,31 +678,31 @@ private lemma branch_equiv_bounds
   have hB_le : B ≤ C₀ ^ 2 := by nlinarith
   have hC_pos : 0 < C₀ ^ 2 := by nlinarith
   let a : Fin (N + 1) → ℝ := fun j ↦
-    if hj : j.1 ≤ r.length then c ⟨j.1, Nat.lt_succ_of_le hj⟩ else 0
+    if hj : j.val ≤ r.length then c ⟨j.val, Nat.lt_succ_of_le hj⟩ else 0
   have hsum_eq : (∑ j : Fin (N + 1), a j •
-      x ⟨s.1.take j.1, by have := s.2; simp; omega⟩) =
-      ∑ i : Fin (r.length + 1), c i • x ⟨r.take i.1, take_length_le hr i.1⟩ := by
+      x ⟨s.val.take j.val, by have := s.property; simp; omega⟩) =
+      ∑ i : Fin (r.length + 1), c i • x ⟨r.take i.val, take_length_le hr i.val⟩ := by
     symm
     refine Finset.sum_bij_ne_zero (fun i _ _ ↦ Fin.castLE (Nat.succ_le_succ hr) i)
       (fun _ _ _ ↦ Finset.mem_univ _)
-      (fun _ _ _ _ _ _ h ↦ Fin.ext (congrArg (fun z : Fin (N + 1) ↦ z.1) h)) ?_ ?_
+      (fun _ _ _ _ _ _ h ↦ Fin.ext (congrArg (fun z : Fin (N + 1) ↦ z.val) h)) ?_ ?_
     · intro j _ hj
-      by_cases hjr : j.1 ≤ r.length
-      · refine ⟨⟨j.1, Nat.lt_succ_of_le hjr⟩, Finset.mem_univ _, ?_, by ext; rfl⟩
+      by_cases hjr : j.val ≤ r.length
+      · refine ⟨⟨j.val, Nat.lt_succ_of_le hjr⟩, Finset.mem_univ _, ?_, by ext; rfl⟩
         intro h0
-        have htake : s.1.take j.1 = r.take j.1 := List.take_append_of_le_length hjr
-        have hnode : (⟨s.1.take j.1, by have := s.2; simp only [List.length_take]; omega⟩ :
-            TreeSeq N) = ⟨r.take j.1, take_length_le hr j.1⟩ := Subtype.ext htake
+        have htake : s.val.take j.val = r.take j.val := List.take_append_of_le_length hjr
+        have hnode : (⟨s.val.take j.val, take_length_le s.property j.val⟩ : TreeSeq N) =
+            ⟨r.take j.val, take_length_le hr j.val⟩ := Subtype.ext htake
         simp only [a, hjr, ↓reduceDIte] at hj
         rw [hnode] at hj
         exact hj h0
       · simp [a, hjr] at hj
     · intro i _ _
-      have hi_le : i.1 ≤ r.length := Nat.lt_succ_iff.mp i.2
+      have hi_le : i.val ≤ r.length := Nat.lt_succ_iff.mp i.isLt
       have ha_eq : a (Fin.castLE (Nat.succ_le_succ hr) i) = c i := by simp [a, hi_le]
-      have htake : s.1.take i.1 = r.take i.1 := List.take_append_of_le_length hi_le
-      have hnode : (⟨r.take i.1, take_length_le hr i.1⟩ : TreeSeq N) =
-          ⟨s.1.take i.1, by have := s.2; simp only [List.length_take]; omega⟩ :=
+      have htake : s.val.take i.val = r.take i.val := List.take_append_of_le_length hi_le
+      have hnode : (⟨r.take i.val, take_length_le hr i.val⟩ : TreeSeq N) =
+          ⟨s.val.take i.val, take_length_le s.property i.val⟩ :=
         Subtype.ext htake.symm
       rw [ha_eq, hnode]
       rfl
@@ -768,11 +714,11 @@ private lemma branch_equiv_bounds
       refine ciSup_le fun j ↦ ?_
       dsimp only [a]
       split_ifs with hj
-      · simpa [Real.norm_eq_abs] using hle ⟨j.1, Nat.lt_succ_of_le hj⟩
+      · simpa [Real.norm_eq_abs] using hle ⟨j.val, Nat.lt_succ_of_le hj⟩
       · simpa using hM
     exact hbr_a.2.trans (mul_le_mul hB_le hnorm_le (norm_nonneg _) hC_pos.le)
   · have hinv : (C₀ ^ 2)⁻¹ ≤ A⁻¹ := inv_anti₀ hApos hA_le
-    have hi_le : i.1 ≤ r.length := Nat.lt_succ_iff.mp i.2
+    have hi_le : i.val ≤ r.length := Nat.lt_succ_iff.mp i.isLt
     have hci : |c i| ≤ ‖WithLp.toLp (⊤ : ℝ≥0∞) a‖ := by
       have hle := PiLp.norm_apply_le (WithLp.toLp (⊤ : ℝ≥0∞) a)
         (Fin.castLE (Nat.succ_le_succ hr) i)
@@ -780,7 +726,7 @@ private lemma branch_equiv_bounds
     exact (mul_le_mul hinv hci (abs_nonneg _) (inv_nonneg.mpr hApos.le)).trans hbr_a.1
 
 private lemma compat_root_eq {N : ℕ} (σ : ℕ ≃ TreeSeq N)
-    (hcompat : ∀ ⦃s t : TreeSeq N⦄, s.1 <+: t.1 → s ≠ t → σ.symm s < σ.symm t) :
+    (hcompat : ∀ ⦃s t : TreeSeq N⦄, s.val <+: t.val → s ≠ t → σ.symm s < σ.symm t) :
     σ 0 = ⟨[], Nat.zero_le N⟩ := by
   let r₀ : TreeSeq N := ⟨[], Nat.zero_le N⟩
   by_contra hne
@@ -791,20 +737,20 @@ private lemma compat_root_eq {N : ℕ} (σ : ℕ ≃ TreeSeq N)
 
 private lemma sum_fin_ite_lt {X : Type*} [AddCommMonoid X] {m n : ℕ} (hm : m ≤ n)
     (g : Fin m → X) :
-    (∑ j : Fin n, if h : j.1 < m then g ⟨j.1, h⟩ else 0) = ∑ j : Fin m, g j := by
+    (∑ j : Fin n, if h : j.val < m then g ⟨j.val, h⟩ else 0) = ∑ j : Fin m, g j := by
   symm
   refine Finset.sum_bij_ne_zero (fun j _ _ ↦ Fin.castLE hm j)
     (fun _ _ _ ↦ Finset.mem_univ _)
-    (fun _ _ _ _ _ _ h ↦ Fin.ext (congrArg (fun z : Fin n ↦ z.1) h)) ?_ ?_
+    (fun _ _ _ _ _ _ h ↦ Fin.ext (congrArg (fun z : Fin n ↦ z.val) h)) ?_ ?_
   · intro k _ hk
-    by_cases hkm : k.1 < m
-    · refine ⟨⟨k.1, hkm⟩, Finset.mem_univ _, ?_, by ext; rfl⟩
+    by_cases hkm : k.val < m
+    · refine ⟨⟨k.val, hkm⟩, Finset.mem_univ _, ?_, by ext; rfl⟩
       intro h0
       simp only [hkm, ↓reduceDIte] at hk
       exact hk h0
     · simp [hkm] at hk
   · intro j _ _
-    simp [j.2]
+    simp [j.isLt]
 
 private lemma branch_diff_decomp
     {X : Type u} [NormedAddCommGroup X] [NormedSpace ℝ X]
@@ -812,81 +758,82 @@ private lemma branch_diff_decomp
     (G : SimpleGraph.BundleGraph) (hGN : G.treeDepth ≤ N) (f : G.Vert → X)
     (hf_eq : ∀ w : G.Vert, f w =
       (G.level w : ℝ) • x ⟨[], Nat.zero_le N⟩ +
-        ∑ i : Fin (G.branchCode w).length, ((G.branchWeights w).getD i.1 0) •
-          x ⟨(G.branchCode w).take (i.1 + 1),
-            take_length_le ((length_branchCode_le_treeDepth G w).trans hGN) (i.1 + 1)⟩)
+        ∑ i : Fin (G.branchCode w).length, ((G.branchWeights w).getD i.val 0) •
+          x ⟨(G.branchCode w).take (i.val + 1),
+            take_length_le ((length_branchCode_le_treeDepth G w).trans hGN) (i.val + 1)⟩)
     (u v : G.Vert) :
     let cu := G.branchCode u
     let cv := G.branchCode v
-    let m := commonPrefixLen cu cv
+    let m := List.commonPrefixLength cu cv
     let hcuN : cu.length ≤ N := (length_branchCode_le_treeDepth G u).trans hGN
     let hcvN : cv.length ≤ N := (length_branchCode_le_treeDepth G v).trans hGN
     let uCoeff : Fin (cu.length + 1) → ℝ := fun i ↦
-      if i.1 = 0 then (G.level u : ℝ) - (G.level v : ℝ)
-      else if i.1 - 1 < m then
-        (G.branchWeights u).getD (i.1 - 1) 0 - (G.branchWeights v).getD (i.1 - 1) 0
-      else (G.branchWeights u).getD (i.1 - 1) 0
+      if i.val = 0 then (G.level u : ℝ) - (G.level v : ℝ)
+      else if i.val - 1 < m then
+        (G.branchWeights u).getD (i.val - 1) 0 - (G.branchWeights v).getD (i.val - 1) 0
+      else (G.branchWeights u).getD (i.val - 1) 0
     let vCoeff : Fin (cv.length + 1) → ℝ := fun i ↦
-      if i.1 = 0 then 0
-      else if m ≤ i.1 - 1 then (G.branchWeights v).getD (i.1 - 1) 0 else 0
+      if i.val = 0 then 0
+      else if m ≤ i.val - 1 then (G.branchWeights v).getD (i.val - 1) 0 else 0
     f u - f v =
-      (∑ i : Fin (cu.length + 1), uCoeff i • x ⟨cu.take i.1, take_length_le hcuN i.1⟩) -
-      (∑ i : Fin (cv.length + 1), vCoeff i • x ⟨cv.take i.1, take_length_le hcvN i.1⟩) := by
+      (∑ i : Fin (cu.length + 1), uCoeff i • x ⟨cu.take i.val, take_length_le hcuN i.val⟩) -
+      (∑ i : Fin (cv.length + 1), vCoeff i • x ⟨cv.take i.val, take_length_le hcvN i.val⟩) := by
   intro cu cv m hcuN hcvN uCoeff vCoeff
-  have hm_u : m ≤ cu.length := commonPrefixLen_le_left cu cv
-  have hm_v : m ≤ cv.length := commonPrefixLen_le_right cu cv
+  have hm_u : m ≤ cu.length := List.commonPrefixLength_le_length_left cu cv
+  have hm_v : m ≤ cv.length := List.commonPrefixLength_le_length_right cu cv
   have htake_eq : ∀ j : ℕ, j < m → cu.take (j + 1) = cv.take (j + 1) := fun j hj ↦
-    (take_eq_take_iff_le_commonPrefixLen (hj.trans_le hm_u) (hj.trans_le hm_v)).mpr hj
+    (List.le_commonPrefixLength_iff.mp hj).2.2
   have huPart_expand : (∑ i : Fin (cu.length + 1),
-      uCoeff i • x ⟨cu.take i.1, take_length_le hcuN i.1⟩) =
+      uCoeff i • x ⟨cu.take i.val, take_length_le hcuN i.val⟩) =
       ((G.level u : ℝ) - (G.level v : ℝ)) • x ⟨[], Nat.zero_le N⟩ +
-        ∑ j : Fin cu.length, (if j.1 < m then
-          (G.branchWeights u).getD j.1 0 - (G.branchWeights v).getD j.1 0
-        else (G.branchWeights u).getD j.1 0) •
-          x ⟨cu.take (j.1 + 1), take_length_le hcuN (j.1 + 1)⟩ := by
+        ∑ j : Fin cu.length, (if j.val < m then
+          (G.branchWeights u).getD j.val 0 - (G.branchWeights v).getD j.val 0
+        else (G.branchWeights u).getD j.val 0) •
+          x ⟨cu.take (j.val + 1), take_length_le hcuN (j.val + 1)⟩ := by
     rw [Fin.sum_univ_succ]; simp [uCoeff]
   have hvTail_expand : (∑ i : Fin (cv.length + 1),
-      vCoeff i • x ⟨cv.take i.1, take_length_le hcvN i.1⟩) =
-      ∑ j : Fin cv.length, (if m ≤ j.1 then (G.branchWeights v).getD j.1 0 else 0) •
-        x ⟨cv.take (j.1 + 1), take_length_le hcvN (j.1 + 1)⟩ := by
+      vCoeff i • x ⟨cv.take i.val, take_length_le hcvN i.val⟩) =
+      ∑ j : Fin cv.length, (if m ≤ j.val then (G.branchWeights v).getD j.val 0 else 0) •
+        x ⟨cv.take (j.val + 1), take_length_le hcvN (j.val + 1)⟩ := by
     rw [Fin.sum_univ_succ]; simp [vCoeff]
-  have hsplit_u : (∑ j : Fin cu.length, (if j.1 < m then
-      (G.branchWeights u).getD j.1 0 - (G.branchWeights v).getD j.1 0
-    else (G.branchWeights u).getD j.1 0) •
-      x ⟨cu.take (j.1 + 1), take_length_le hcuN (j.1 + 1)⟩) =
-      (∑ j : Fin cu.length, (G.branchWeights u).getD j.1 0 •
-        x ⟨cu.take (j.1 + 1), take_length_le hcuN (j.1 + 1)⟩) -
-      ∑ j : Fin cu.length, (if j.1 < m then (G.branchWeights v).getD j.1 0 else 0) •
-        x ⟨cu.take (j.1 + 1), take_length_le hcuN (j.1 + 1)⟩ := by
+  have hsplit_u : (∑ j : Fin cu.length, (if j.val < m then
+      (G.branchWeights u).getD j.val 0 - (G.branchWeights v).getD j.val 0
+    else (G.branchWeights u).getD j.val 0) •
+      x ⟨cu.take (j.val + 1), take_length_le hcuN (j.val + 1)⟩) =
+      (∑ j : Fin cu.length, (G.branchWeights u).getD j.val 0 •
+        x ⟨cu.take (j.val + 1), take_length_le hcuN (j.val + 1)⟩) -
+      ∑ j : Fin cu.length, (if j.val < m then (G.branchWeights v).getD j.val 0 else 0) •
+        x ⟨cu.take (j.val + 1), take_length_le hcuN (j.val + 1)⟩ := by
     rw [← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     split_ifs <;> simp [sub_smul]
-  have hsplit_v : (∑ j : Fin cv.length, (G.branchWeights v).getD j.1 0 •
-      x ⟨cv.take (j.1 + 1), take_length_le hcvN (j.1 + 1)⟩) -
-      (∑ j : Fin cv.length, (if m ≤ j.1 then (G.branchWeights v).getD j.1 0 else 0) •
-        x ⟨cv.take (j.1 + 1), take_length_le hcvN (j.1 + 1)⟩) =
-      ∑ j : Fin cv.length, (if j.1 < m then (G.branchWeights v).getD j.1 0 else 0) •
-        x ⟨cv.take (j.1 + 1), take_length_le hcvN (j.1 + 1)⟩ := by
+  have hsplit_v : (∑ j : Fin cv.length, (G.branchWeights v).getD j.val 0 •
+      x ⟨cv.take (j.val + 1), take_length_le hcvN (j.val + 1)⟩) -
+      (∑ j : Fin cv.length, (if m ≤ j.val then (G.branchWeights v).getD j.val 0 else 0) •
+        x ⟨cv.take (j.val + 1), take_length_le hcvN (j.val + 1)⟩) =
+      ∑ j : Fin cv.length, (if j.val < m then (G.branchWeights v).getD j.val 0 else 0) •
+        x ⟨cv.take (j.val + 1), take_length_le hcvN (j.val + 1)⟩ := by
     rw [← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    by_cases hjm : j.1 < m
+    by_cases hjm : j.val < m
     · simp [hjm, Nat.not_le_of_lt hjm]
     · simp [hjm, Nat.le_of_not_lt hjm]
-  have hpref_match : (∑ j : Fin cu.length, (if j.1 < m then (G.branchWeights v).getD j.1 0 else 0) •
-      x ⟨cu.take (j.1 + 1), take_length_le hcuN (j.1 + 1)⟩) =
-      ∑ j : Fin cv.length, (if j.1 < m then (G.branchWeights v).getD j.1 0 else 0) •
-        x ⟨cv.take (j.1 + 1), take_length_le hcvN (j.1 + 1)⟩ := by
-    let g : Fin m → X := fun j ↦ (G.branchWeights v).getD j.1 0 •
-      x ⟨cv.take (j.1 + 1), take_length_le hcvN (j.1 + 1)⟩
-    have hL : (∑ j : Fin cu.length, (if j.1 < m then (G.branchWeights v).getD j.1 0 else 0) •
-        x ⟨cu.take (j.1 + 1), take_length_le hcuN (j.1 + 1)⟩) = ∑ j : Fin m, g j := by
+  have hpref_match : (∑ j : Fin cu.length, (if j.val < m then
+      (G.branchWeights v).getD j.val 0 else 0) •
+      x ⟨cu.take (j.val + 1), take_length_le hcuN (j.val + 1)⟩) =
+      ∑ j : Fin cv.length, (if j.val < m then (G.branchWeights v).getD j.val 0 else 0) •
+        x ⟨cv.take (j.val + 1), take_length_le hcvN (j.val + 1)⟩ := by
+    let g : Fin m → X := fun j ↦ (G.branchWeights v).getD j.val 0 •
+      x ⟨cv.take (j.val + 1), take_length_le hcvN (j.val + 1)⟩
+    have hL : (∑ j : Fin cu.length, (if j.val < m then (G.branchWeights v).getD j.val 0 else 0) •
+        x ⟨cu.take (j.val + 1), take_length_le hcuN (j.val + 1)⟩) = ∑ j : Fin m, g j := by
       rw [← sum_fin_ite_lt hm_u g]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       split_ifs with hjm
-      · dsimp [g]; congr 2; exact Subtype.ext (htake_eq j.1 hjm)
+      · dsimp [g]; congr 2; exact Subtype.ext (htake_eq j.val hjm)
       · simp
-    have hR : (∑ j : Fin cv.length, (if j.1 < m then (G.branchWeights v).getD j.1 0 else 0) •
-        x ⟨cv.take (j.1 + 1), take_length_le hcvN (j.1 + 1)⟩) = ∑ j : Fin m, g j := by
+    have hR : (∑ j : Fin cv.length, (if j.val < m then (G.branchWeights v).getD j.val 0 else 0) •
+        x ⟨cv.take (j.val + 1), take_length_le hcvN (j.val + 1)⟩) = ∑ j : Fin m, g j := by
       rw [← sum_fin_ite_lt hm_v g]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       split_ifs <;> simp [g]
@@ -900,14 +847,14 @@ private lemma embedding_upper_bound
     (G : SimpleGraph.BundleGraph) (hGN : G.treeDepth ≤ N) (f : G.Vert → X)
     (hf_eq : ∀ w : G.Vert, f w =
       (G.level w : ℝ) • x ⟨[], Nat.zero_le N⟩ +
-        ∑ i : Fin (G.branchCode w).length, ((G.branchWeights w).getD i.1 0) •
-          x ⟨(G.branchCode w).take (i.1 + 1),
-            take_length_le ((length_branchCode_le_treeDepth G w).trans hGN) (i.1 + 1)⟩)
+        ∑ i : Fin (G.branchCode w).length, ((G.branchWeights w).getD i.val 0) •
+          x ⟨(G.branchCode w).take (i.val + 1),
+            take_length_le ((length_branchCode_le_treeDepth G w).trans hGN) (i.val + 1)⟩)
     (u v : G.Vert) :
     ‖f u - f v‖ ≤ 2 * C₀ ^ 2 * Dist.dist u v := by
   let cu := G.branchCode u
   let cv := G.branchCode v
-  let m := commonPrefixLen cu cv
+  let m := List.commonPrefixLength cu cv
   have hcuN : cu.length ≤ N := (length_branchCode_le_treeDepth G u).trans hGN
   have hcvN : cv.length ≤ N := (length_branchCode_le_treeDepth G v).trans hGN
   have hwu_len : (G.branchWeights u).length = cu.length := length_branchWeights_eq G u
@@ -916,48 +863,48 @@ private lemma embedding_upper_bound
   dsimp only at hmb
   rcases hmb with ⟨hdiff, hu_tail, hv_tail, -⟩
   let uCoeff : Fin (cu.length + 1) → ℝ := fun i ↦
-    if i.1 = 0 then (G.level u : ℝ) - (G.level v : ℝ)
-    else if i.1 - 1 < m then
-      (G.branchWeights u).getD (i.1 - 1) 0 - (G.branchWeights v).getD (i.1 - 1) 0
-    else (G.branchWeights u).getD (i.1 - 1) 0
+    if i.val = 0 then (G.level u : ℝ) - (G.level v : ℝ)
+    else if i.val - 1 < m then
+      (G.branchWeights u).getD (i.val - 1) 0 - (G.branchWeights v).getD (i.val - 1) 0
+    else (G.branchWeights u).getD (i.val - 1) 0
   let vCoeff : Fin (cv.length + 1) → ℝ := fun i ↦
-    if i.1 = 0 then 0 else if m ≤ i.1 - 1 then (G.branchWeights v).getD (i.1 - 1) 0 else 0
+    if i.val = 0 then 0 else if m ≤ i.val - 1 then (G.branchWeights v).getD (i.val - 1) 0 else 0
   have hfu_fv := branch_diff_decomp x G hGN f hf_eq u v
   dsimp only at hfu_fv
   have hu_norm : ‖∑ i : Fin (cu.length + 1),
-      uCoeff i • x ⟨cu.take i.1, take_length_le hcuN i.1⟩‖ ≤ C₀ ^ 2 * Dist.dist u v := by
+      uCoeff i • x ⟨cu.take i.val, take_length_le hcuN i.val⟩‖ ≤ C₀ ^ 2 * Dist.dist u v := by
     refine (hbr_all hcuN uCoeff).1 dist_nonneg fun i ↦ ?_
-    by_cases hi0 : i.1 = 0
+    by_cases hi0 : i.val = 0
     · simp only [uCoeff, hi0, ↓reduceIte]; exact abs_level_sub_le_dist G u v
     · simp only [uCoeff, hi0, ↓reduceIte]
       split_ifs with hjm
-      · exact hdiff (i.1 - 1) hjm
-      · have hjw : i.1 - 1 < (G.branchWeights u).length := by rw [hwu_len]; omega
-        have hmem : (G.branchWeights u).getD (i.1 - 1) 0 ∈ G.branchWeights u := by
+      · exact hdiff (i.val - 1) hjm
+      · have hjw : i.val - 1 < (G.branchWeights u).length := by rw [hwu_len]; omega
+        have hmem : (G.branchWeights u).getD (i.val - 1) 0 ∈ G.branchWeights u := by
           rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hjw, Option.getD_some]
           exact List.getElem_mem hjw
         rw [abs_of_nonneg (branchWeights_nonneg_and_le G u _ hmem).1]
-        exact hu_tail (i.1 - 1) (Nat.le_of_not_lt hjm) hjw
+        exact hu_tail (i.val - 1) (Nat.le_of_not_lt hjm) hjw
   have hv_norm : ‖∑ i : Fin (cv.length + 1),
-      vCoeff i • x ⟨cv.take i.1, take_length_le hcvN i.1⟩‖ ≤ C₀ ^ 2 * Dist.dist u v := by
+      vCoeff i • x ⟨cv.take i.val, take_length_le hcvN i.val⟩‖ ≤ C₀ ^ 2 * Dist.dist u v := by
     refine (hbr_all hcvN vCoeff).1 dist_nonneg fun i ↦ ?_
-    by_cases hi0 : i.1 = 0
+    by_cases hi0 : i.val = 0
     · simp only [vCoeff, hi0, ↓reduceIte, abs_zero]
       exact dist_nonneg
     · simp only [vCoeff, hi0, ↓reduceIte]
       split_ifs with hjm
-      · have hjw : i.1 - 1 < (G.branchWeights v).length := by rw [hwv_len]; omega
-        have hmem : (G.branchWeights v).getD (i.1 - 1) 0 ∈ G.branchWeights v := by
+      · have hjw : i.val - 1 < (G.branchWeights v).length := by rw [hwv_len]; omega
+        have hmem : (G.branchWeights v).getD (i.val - 1) 0 ∈ G.branchWeights v := by
           rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hjw, Option.getD_some]
           exact List.getElem_mem hjw
         rw [abs_of_nonneg (branchWeights_nonneg_and_le G v _ hmem).1]
-        exact hv_tail (i.1 - 1) hjm hjw
+        exact hv_tail (i.val - 1) hjm hjw
       · simp
   rw [hfu_fv]
-  calc ‖(∑ i : Fin (cu.length + 1), uCoeff i • x ⟨cu.take i.1, take_length_le hcuN i.1⟩) -
-        (∑ i : Fin (cv.length + 1), vCoeff i • x ⟨cv.take i.1, take_length_le hcvN i.1⟩)‖
-      ≤ ‖∑ i : Fin (cu.length + 1), uCoeff i • x ⟨cu.take i.1, take_length_le hcuN i.1⟩‖ +
-        ‖∑ i : Fin (cv.length + 1), vCoeff i • x ⟨cv.take i.1, take_length_le hcvN i.1⟩‖ :=
+  calc ‖(∑ i : Fin (cu.length + 1), uCoeff i • x ⟨cu.take i.val, take_length_le hcuN i.val⟩) -
+        (∑ i : Fin (cv.length + 1), vCoeff i • x ⟨cv.take i.val, take_length_le hcvN i.val⟩)‖
+      ≤ ‖∑ i : Fin (cu.length + 1), uCoeff i • x ⟨cu.take i.val, take_length_le hcuN i.val⟩‖ +
+        ‖∑ i : Fin (cv.length + 1), vCoeff i • x ⟨cv.take i.val, take_length_le hcvN i.val⟩‖ :=
           norm_sub_le _ _
     _ ≤ C₀ ^ 2 * Dist.dist u v + C₀ ^ 2 * Dist.dist u v := add_le_add hu_norm hv_norm
     _ = 2 * C₀ ^ 2 * Dist.dist u v := by ring
@@ -976,7 +923,7 @@ private lemma sum_range_delta {X : Type*} [AddCommGroup X] [Module ℝ X]
   · intro hi; exact absurd (Finset.mem_range.mpr (hidx i)) hi
 
 private lemma symm_take_lt_of_lt {N : ℕ} (σ : ℕ ≃ TreeSeq N)
-    (hcompat : ∀ ⦃s t : TreeSeq N⦄, s.1 <+: t.1 → s ≠ t → σ.symm s < σ.symm t)
+    (hcompat : ∀ ⦃s t : TreeSeq N⦄, s.val <+: t.val → s ≠ t → σ.symm s < σ.symm t)
     {l : List ℕ} (hl : l.length ≤ N) {a b : ℕ} (hab : a < b) (hb : b ≤ l.length) :
     σ.symm ⟨l.take a, take_length_le hl a⟩ < σ.symm ⟨l.take b, take_length_le hl b⟩ := by
   have hpref : l.take a <+: l.take b := by
@@ -984,7 +931,7 @@ private lemma symm_take_lt_of_lt {N : ℕ} (σ : ℕ ≃ TreeSeq N)
     rw [heq]; exact List.take_prefix _ _
   have hne : (⟨l.take a, take_length_le hl a⟩ : TreeSeq N) ≠ ⟨l.take b, take_length_le hl b⟩ := by
     intro h
-    have hlen := congrArg (fun z : TreeSeq N ↦ z.1.length) h
+    have hlen := congrArg (fun z : TreeSeq N ↦ z.val.length) h
     simp only [List.length_take] at hlen
     omega
   exact hcompat hpref hne
@@ -993,7 +940,7 @@ private lemma embedding_lower_bound_aux
     {X : Type u} [NormedAddCommGroup X] [NormedSpace ℝ X]
     {N : ℕ} {C₀ D₀ : ℝ} (hC₀ : 1 ≤ C₀) (hD₀ : 1 ≤ D₀)
     (σ : ℕ ≃ TreeSeq N) (x : TreeSeq N → X)
-    (hcompat : ∀ ⦃s t : TreeSeq N⦄, s.1 <+: t.1 → s ≠ t → σ.symm s < σ.symm t)
+    (hcompat : ∀ ⦃s t : TreeSeq N⦄, s.val <+: t.val → s ≠ t → σ.symm s < σ.symm t)
     (hnorm : ∀ s, ‖x s‖ = 1)
     (hbasic : ∀ ⦃m k : ℕ⦄, m ≤ k → ∀ a : ℕ → ℝ,
       ‖∑ i ∈ Finset.range m, a i • x (σ i)‖ ≤
@@ -1002,16 +949,17 @@ private lemma embedding_lower_bound_aux
     (G : SimpleGraph.BundleGraph) (hGN : G.treeDepth ≤ N) (f : G.Vert → X)
     (hf_eq : ∀ w : G.Vert, f w =
       (G.level w : ℝ) • x ⟨[], Nat.zero_le N⟩ +
-        ∑ i : Fin (G.branchCode w).length, ((G.branchWeights w).getD i.1 0) •
-          x ⟨(G.branchCode w).take (i.1 + 1),
-            take_length_le ((length_branchCode_le_treeDepth G w).trans hGN) (i.1 + 1)⟩)
+        ∑ i : Fin (G.branchCode w).length, ((G.branchWeights w).getD i.val 0) •
+          x ⟨(G.branchCode w).take (i.val + 1),
+            take_length_le ((length_branchCode_le_treeDepth G w).trans hGN) (i.val + 1)⟩)
     (u v : G.Vert)
     (hcase : Dist.dist u v = |(G.level u : ℝ) - (G.level v : ℝ)| ∨
-      (commonPrefixLen (G.branchCode u) (G.branchCode v) < (G.branchCode u).length ∧
-        commonPrefixLen (G.branchCode u) (G.branchCode v) < (G.branchCode v).length ∧
+      (List.commonPrefixLength (G.branchCode u) (G.branchCode v) < (G.branchCode u).length ∧
+        List.commonPrefixLength (G.branchCode u) (G.branchCode v) < (G.branchCode v).length ∧
         Dist.dist u v ≤ 3 * max |(G.level u : ℝ) - (G.level v : ℝ)|
-          ((G.branchWeights u).getD (commonPrefixLen (G.branchCode u) (G.branchCode v)) 0) ∧
-        let m := commonPrefixLen (G.branchCode u) (G.branchCode v)
+          ((G.branchWeights u).getD
+            (List.commonPrefixLength (G.branchCode u) (G.branchCode v)) 0) ∧
+        let m := List.commonPrefixLength (G.branchCode u) (G.branchCode v)
         let su : TreeSeq N := ⟨(G.branchCode u).take (m + 1),
           take_length_le ((length_branchCode_le_treeDepth G u).trans hGN) (m + 1)⟩
         let sv : TreeSeq N := ⟨(G.branchCode v).take (m + 1),
@@ -1020,14 +968,14 @@ private lemma embedding_lower_bound_aux
     Dist.dist u v ≤ 3 * C₀ ^ 2 * D₀ * ‖f u - f v‖ := by
   let cu := G.branchCode u
   let cv := G.branchCode v
-  let m := commonPrefixLen cu cv
+  let m := List.commonPrefixLength cu cv
   have hcuN : cu.length ≤ N := (length_branchCode_le_treeDepth G u).trans hGN
   have hcvN : cv.length ≤ N := (length_branchCode_le_treeDepth G v).trans hGN
   have hσ0 : σ 0 = ⟨[], Nat.zero_le N⟩ := compat_root_eq σ hcompat
   let idxU : Fin cu.length → ℕ := fun i ↦
-    σ.symm ⟨cu.take (i.1 + 1), take_length_le hcuN (i.1 + 1)⟩
+    σ.symm ⟨cu.take (i.val + 1), take_length_le hcuN (i.val + 1)⟩
   let idxV : Fin cv.length → ℕ := fun i ↦
-    σ.symm ⟨cv.take (i.1 + 1), take_length_le hcvN (i.1 + 1)⟩
+    σ.symm ⟨cv.take (i.val + 1), take_length_le hcvN (i.val + 1)⟩
   let M : ℕ := (Finset.univ.sup idxU) + (Finset.univ.sup idxV)
   have hidxU_le : ∀ i : Fin cu.length, idxU i < M + 1 := fun i ↦ by
     have : idxU i ≤ Finset.univ.sup idxU := Finset.le_sup (f := idxU) (Finset.mem_univ i)
@@ -1038,20 +986,20 @@ private lemma embedding_lower_bound_aux
   have hidxU_pos : ∀ i : Fin cu.length, 0 < idxU i := fun i ↦ by
     by_contra h0
     have hz : idxU i = 0 := Nat.eq_zero_of_not_pos h0
-    have heq := congrArg (fun z : TreeSeq N ↦ z.1.length) ((σ.symm_apply_eq.mp hz).trans hσ0)
+    have heq := congrArg (fun z : TreeSeq N ↦ z.val.length) ((σ.symm_apply_eq.mp hz).trans hσ0)
     simp only [List.length_take, List.length_nil] at heq
-    have : i.1 + 1 ≤ cu.length := i.2; omega
+    have : i.val + 1 ≤ cu.length := i.isLt; omega
   have hidxV_pos : ∀ i : Fin cv.length, 0 < idxV i := fun i ↦ by
     by_contra h0
     have hz : idxV i = 0 := Nat.eq_zero_of_not_pos h0
-    have heq := congrArg (fun z : TreeSeq N ↦ z.1.length) ((σ.symm_apply_eq.mp hz).trans hσ0)
+    have heq := congrArg (fun z : TreeSeq N ↦ z.val.length) ((σ.symm_apply_eq.mp hz).trans hσ0)
     simp only [List.length_take, List.length_nil] at heq
-    have : i.1 + 1 ≤ cv.length := i.2; omega
+    have : i.val + 1 ≤ cv.length := i.isLt; omega
   let uTailCoeff : Fin cu.length → ℝ := fun i ↦
-    if i.1 < m then (G.branchWeights u).getD i.1 0 - (G.branchWeights v).getD i.1 0
-    else (G.branchWeights u).getD i.1 0
+    if i.val < m then (G.branchWeights u).getD i.val 0 - (G.branchWeights v).getD i.val 0
+    else (G.branchWeights u).getD i.val 0
   let vTailCoeff : Fin cv.length → ℝ := fun i ↦
-    if m ≤ i.1 then (G.branchWeights v).getD i.1 0 else 0
+    if m ≤ i.val then (G.branchWeights v).getD i.val 0 else 0
   let cRoot : ℕ → ℝ := fun j ↦ if j = 0 then (G.level u : ℝ) - (G.level v : ℝ) else 0
   let cU : ℕ → ℝ := fun j ↦ ∑ i : Fin cu.length, if j = idxU i then uTailCoeff i else 0
   let cV : ℕ → ℝ := fun j ↦ ∑ i : Fin cv.length, if j = idxV i then vTailCoeff i else 0
@@ -1065,11 +1013,11 @@ private lemma embedding_lower_bound_aux
       · intro h0; exact absurd (Finset.mem_range.mpr (Nat.succ_pos M)) h0
     have hU : (∑ j ∈ Finset.range (M + 1), cU j • x (σ j)) =
         ∑ i : Fin cu.length, uTailCoeff i •
-          x ⟨cu.take (i.1 + 1), take_length_le hcuN (i.1 + 1)⟩ := by
+          x ⟨cu.take (i.val + 1), take_length_le hcuN (i.val + 1)⟩ := by
       simpa [idxU] using sum_range_delta idxU hidxU_le uTailCoeff (fun j ↦ x (σ j))
     have hV : (∑ j ∈ Finset.range (M + 1), cV j • x (σ j)) =
         ∑ i : Fin cv.length, vTailCoeff i •
-          x ⟨cv.take (i.1 + 1), take_length_le hcvN (i.1 + 1)⟩ := by
+          x ⟨cv.take (i.val + 1), take_length_le hcvN (i.val + 1)⟩ := by
       simpa [idxV] using sum_range_delta idxV hidxV_le vTailCoeff (fun j ↦ x (σ j))
     have hsplit : (∑ j ∈ Finset.range (M + 1), c j • x (σ j)) =
         (∑ j ∈ Finset.range (M + 1), cRoot j • x (σ j)) +
@@ -1106,19 +1054,19 @@ private lemma embedding_lower_bound_aux
     let sv : TreeSeq N := ⟨cv.take (m + 1), take_length_le hcvN (m + 1)⟩
     let K : ℕ := σ.symm su + 1
     have hK_le : K ≤ M + 1 := hidxU_le ⟨m, hmu'⟩
-    have hidxU_lt_K : ∀ i : Fin cu.length, i.1 ≤ m → idxU i < K := fun i him ↦ by
+    have hidxU_lt_K : ∀ i : Fin cu.length, i.val ≤ m → idxU i < K := fun i him ↦ by
       rcases lt_or_eq_of_le him with hlt | heq
       · exact Nat.lt_succ_of_lt
-          (symm_take_lt_of_lt σ hcompat hcuN (by omega : i.1 + 1 < m + 1) hmu')
+          (symm_take_lt_of_lt σ hcompat hcuN (by omega : i.val + 1 < m + 1) hmu')
       · have : idxU i = σ.symm su := by
           dsimp [idxU, su]; congr 1; exact Subtype.ext (by rw [heq])
         rw [this]; exact Nat.lt_succ_self _
-    have hidxU_ge_K : ∀ i : Fin cu.length, m < i.1 → ¬ idxU i < K := fun i hlt ↦ by
-      have hgt := symm_take_lt_of_lt σ hcompat hcuN (by omega : m + 1 < i.1 + 1) i.2
+    have hidxU_ge_K : ∀ i : Fin cu.length, m < i.val → ¬ idxU i < K := fun i hlt ↦ by
+      have hgt := symm_take_lt_of_lt σ hcompat hcuN (by omega : m + 1 < i.val + 1) i.isLt
       dsimp [K, idxU, su] at hgt ⊢; omega
-    have hidxV_ge_K : ∀ i : Fin cv.length, m ≤ i.1 → ¬ idxV i < K := fun i him ↦ by
+    have hidxV_ge_K : ∀ i : Fin cv.length, m ≤ i.val → ¬ idxV i < K := fun i him ↦ by
       rcases lt_or_eq_of_le him with hlt | heq
-      · have hgt := symm_take_lt_of_lt σ hcompat hcvN (by omega : m + 1 < i.1 + 1) i.2
+      · have hgt := symm_take_lt_of_lt σ hcompat hcvN (by omega : m + 1 < i.val + 1) i.isLt
         have hsu_lt' : σ.symm su <
             σ.symm ⟨cv.take (m + 1), take_length_le hcvN (m + 1)⟩ := hsu_lt
         dsimp [K, idxV] at hgt ⊢; omega
@@ -1126,10 +1074,10 @@ private lemma embedding_lower_bound_aux
           dsimp [idxV, sv]; congr 1; exact Subtype.ext (by rw [← heq])
         rw [this]; dsimp [K]; have : σ.symm su < σ.symm sv := hsu_lt; omega
     let bCoeff : Fin (cu.length + 1) → ℝ := fun i ↦
-      if hi0 : i.1 = 0 then (G.level u : ℝ) - (G.level v : ℝ)
-      else if i.1 - 1 ≤ m then uTailCoeff ⟨i.1 - 1, by omega⟩ else 0
+      if hi0 : i.val = 0 then (G.level u : ℝ) - (G.level v : ℝ)
+      else if i.val - 1 ≤ m then uTailCoeff ⟨i.val - 1, by omega⟩ else 0
     have hprojK : (∑ j ∈ Finset.range K, c j • x (σ j)) =
-        ∑ i : Fin (cu.length + 1), bCoeff i • x ⟨cu.take i.1, take_length_le hcuN i.1⟩ := by
+        ∑ i : Fin (cu.length + 1), bCoeff i • x ⟨cu.take i.val, take_length_le hcuN i.val⟩ := by
       have hRK : (∑ j ∈ Finset.range K, cRoot j • x (σ j)) =
           ((G.level u : ℝ) - (G.level v : ℝ)) • x ⟨[], Nat.zero_le N⟩ := by
         rw [Finset.sum_eq_single 0]
@@ -1137,18 +1085,18 @@ private lemma embedding_lower_bound_aux
         · intro j _ hj; simp [cRoot, hj]
         · intro h0; exact absurd (Finset.mem_range.mpr (Nat.succ_pos _)) h0
       have hUK : (∑ j ∈ Finset.range K, cU j • x (σ j)) =
-          ∑ i : Fin cu.length, (if i.1 ≤ m then uTailCoeff i else 0) •
-            x ⟨cu.take (i.1 + 1), take_length_le hcuN (i.1 + 1)⟩ := by
+          ∑ i : Fin cu.length, (if i.val ≤ m then uTailCoeff i else 0) •
+            x ⟨cu.take (i.val + 1), take_length_le hcuN (i.val + 1)⟩ := by
         simp only [cU, Finset.sum_smul]
         rw [Finset.sum_comm]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
-        by_cases him : i.1 ≤ m
+        by_cases him : i.val ≤ m
         · simp only [him, ↓reduceIte]
           rw [Finset.sum_eq_single (idxU i)]
           · simp [idxU]
           · intro j _ hj; simp [hj]
           · intro hi; exact absurd (Finset.mem_range.mpr (hidxU_lt_K i him)) hi
-        · have hgt : m < i.1 := Nat.lt_of_not_le him
+        · have hgt : m < i.val := Nat.lt_of_not_le him
           simp only [him, ↓reduceIte, zero_smul]
           refine Finset.sum_eq_zero fun j hj ↦ ?_
           have hne : j ≠ idxU i := fun heq ↦ hidxU_ge_K i hgt (heq ▸ Finset.mem_range.mp hj)
@@ -1156,7 +1104,7 @@ private lemma embedding_lower_bound_aux
       have hVK : (∑ j ∈ Finset.range K, cV j • x (σ j)) = 0 := by
         refine Finset.sum_eq_zero fun j hj ↦ ?_
         have hcVj : cV j = 0 := Finset.sum_eq_zero fun i _ ↦ by
-          by_cases him : m ≤ i.1
+          by_cases him : m ≤ i.val
           · have hne : j ≠ idxV i := fun heq ↦ hidxV_ge_K i him (heq ▸ Finset.mem_range.mp hj)
             simp [hne]
           · simp [vTailCoeff, him]
@@ -1208,30 +1156,30 @@ theorem exists_biLipschitz_of_goodLinftyTree
     (σ : ℕ ≃ {s : List ℕ // s.length ≤ N})
     (x : {s : List ℕ // s.length ≤ N} → X)
     (hcompat : ∀ ⦃s t : {s : List ℕ // s.length ≤ N}⦄,
-      s.1 <+: t.1 → s ≠ t → σ.symm s < σ.symm t)
+      s.val <+: t.val → s ≠ t → σ.symm s < σ.symm t)
     (hnorm : ∀ s, ‖x s‖ = 1)
     (hbasic : ∀ ⦃m k : ℕ⦄, m ≤ k → ∀ a : ℕ → ℝ,
       ‖∑ i ∈ Finset.range m, a i • x (σ i)‖ ≤
         D₀ * ‖∑ i ∈ Finset.range k, a i • x (σ i)‖)
-    (hbranch : ∀ (s : {s : List ℕ // s.length ≤ N}), s.1.length = N →
+    (hbranch : ∀ (s : {s : List ℕ // s.length ≤ N}), s.val.length = N →
       ∃ A B : ℝ, 0 < A ∧ 0 < B ∧ A * B ≤ C₀ ^ 2 ∧ ∀ a : Fin (N + 1) → ℝ,
         A⁻¹ * ‖∑ i, a i • WithLp.toLp (⊤ : ℝ≥0∞) (Pi.single i (1 : ℝ))‖ ≤
-          ‖∑ i, a i • x ⟨s.1.take i.1, by have := s.2; simp; omega⟩‖ ∧
-        ‖∑ i, a i • x ⟨s.1.take i.1, by have := s.2; simp; omega⟩‖ ≤
+          ‖∑ i, a i • x ⟨s.val.take i.val, by have := s.property; simp; omega⟩‖ ∧
+        ‖∑ i, a i • x ⟨s.val.take i.val, by have := s.property; simp; omega⟩‖ ≤
           B * ‖∑ i, a i • WithLp.toLp (⊤ : ℝ≥0∞) (Pi.single i (1 : ℝ))‖)
     (G : SimpleGraph.BundleGraph) (hGN : G.treeDepth ≤ N) :
     ∃ f : G.Vert → X, Metric.IsBiLipschitzDistortion (6 * C₀ ^ 4 * D₀) f := by
   have hbr_all : BranchEquivProp C₀ x := branch_equiv_bounds x hnorm hbranch
   let f : G.Vert → X := fun u ↦
     (G.level u : ℝ) • x ⟨[], Nat.zero_le N⟩ +
-      ∑ i : Fin (G.branchCode u).length, ((G.branchWeights u).getD i.1 0) •
-        x ⟨(G.branchCode u).take (i.1 + 1),
-          take_length_le ((length_branchCode_le_treeDepth G u).trans hGN) (i.1 + 1)⟩
+      ∑ i : Fin (G.branchCode u).length, ((G.branchWeights u).getD i.val 0) •
+        x ⟨(G.branchCode u).take (i.val + 1),
+          take_length_le ((length_branchCode_le_treeDepth G u).trans hGN) (i.val + 1)⟩
   have hf_eq : ∀ w : G.Vert, f w =
       (G.level w : ℝ) • x ⟨[], Nat.zero_le N⟩ +
-        ∑ i : Fin (G.branchCode w).length, ((G.branchWeights w).getD i.1 0) •
-          x ⟨(G.branchCode w).take (i.1 + 1),
-            take_length_le ((length_branchCode_le_treeDepth G w).trans hGN) (i.1 + 1)⟩ :=
+        ∑ i : Fin (G.branchCode w).length, ((G.branchWeights w).getD i.val 0) •
+          x ⟨(G.branchCode w).take (i.val + 1),
+            take_length_le ((length_branchCode_le_treeDepth G w).trans hGN) (i.val + 1)⟩ :=
     fun _ ↦ rfl
   have ha_pos : 0 < (3 * C₀ ^ 2 * D₀)⁻¹ := by positivity
   have hba : (2 * C₀ ^ 2) / (3 * C₀ ^ 2 * D₀)⁻¹ ≤ 6 * C₀ ^ 4 * D₀ := by
@@ -1250,7 +1198,7 @@ theorem exists_biLipschitz_of_goodLinftyTree
     rcases hmb.2.2.2 with hlev | ⟨hmu, hmv, hbu, hbv⟩
     · exact embedding_lower_bound_aux hC₀ hD₀ σ x hcompat hnorm hbasic hbr_all G hGN f hf_eq
         u v (Or.inl hlev)
-    · let m := commonPrefixLen (G.branchCode u) (G.branchCode v)
+    · let m := List.commonPrefixLength (G.branchCode u) (G.branchCode v)
       let su : TreeSeq N := ⟨(G.branchCode u).take (m + 1),
         take_length_le ((length_branchCode_le_treeDepth G u).trans hGN) (m + 1)⟩
       let sv : TreeSeq N := ⟨(G.branchCode v).take (m + 1),
@@ -1259,16 +1207,17 @@ theorem exists_biLipschitz_of_goodLinftyTree
         intro heq
         have htake : (G.branchCode u).take (m + 1) = (G.branchCode v).take (m + 1) :=
           congrArg Subtype.val heq
-        have hle := (take_eq_take_iff_le_commonPrefixLen hmu hmv).mp htake
+        have hle : m + 1 ≤ m := List.le_commonPrefixLength_iff.mpr ⟨hmu, hmv, htake⟩
         omega
       have hsymm_ne : σ.symm su ≠ σ.symm sv := fun h ↦ hne (σ.symm.injective h)
       rcases lt_or_gt_of_ne hsymm_ne with hlt | hgt
       · exact embedding_lower_bound_aux hC₀ hD₀ σ x hcompat hnorm hbasic hbr_all G hGN f hf_eq
           u v (Or.inr ⟨hmu, hmv, hbu, hlt⟩)
-      · have hcomm_m : commonPrefixLen (G.branchCode v) (G.branchCode u) = m :=
-          commonPrefixLen_comm _ _
+      · have hcomm_m : List.commonPrefixLength (G.branchCode v) (G.branchCode u) = m :=
+          List.commonPrefixLength_comm _ _
         have hbv' : Dist.dist v u ≤ 3 * max |(G.level v : ℝ) - (G.level u : ℝ)|
-            ((G.branchWeights v).getD (commonPrefixLen (G.branchCode v) (G.branchCode u)) 0) := by
+            ((G.branchWeights v).getD
+              (List.commonPrefixLength (G.branchCode v) (G.branchCode u)) 0) := by
           rw [_root_.dist_comm, abs_sub_comm (G.level v : ℝ) (G.level u : ℝ), hcomm_m]
           exact hbv
         have hres := embedding_lower_bound_aux hC₀ hD₀ σ x hcompat hnorm hbasic hbr_all G hGN f

@@ -1,5 +1,4 @@
 module
-
 public import PaperLib.Combinatorics.Ramsey.SparseHostEvents
 
 import Mathlib.Analysis.Complex.ExponentialBounds
@@ -24,7 +23,9 @@ establishing edge-count control, pair uniformity, tuple expansion, and regularit
   `SimpleGraph.hasTwoSidedInheritanceAt_iff`, `SimpleGraph.hasTwoSidedInheritanceAt_bot_fin4`,
   `SimpleGraph.not_hasTwoSidedInheritanceAt_top_fin4`.
 - `SimpleGraph.exists_sparse_partition_host`.
--/
+## References
+* Yaping Mao, *The Erdős-Faudree Problems and the Isolate-Free Core*,
+  arXiv:2604.16012 (2026) (CC BY 4.0). -/
 
 @[expose] public section
 
@@ -277,7 +278,7 @@ private lemma card_powersetCard_univ_le (N k : ℕ) :
 
 private lemma pow_nat_eq_exp_mul_log {N : ℕ} (hN : 1 ≤ N) (k : ℕ) :
     ((N ^ k : ℕ) : ℝ) = Real.exp ((k : ℝ) * Real.log (N : ℝ)) := by
-  rw [Nat.cast_pow, Real.exp_nat_mul, Real.exp_log (Nat.cast_pos.mpr hN)]
+  rw [Nat.cast_pow, Real.exp_natCast_mul, Real.exp_log (Nat.cast_pos.mpr hN)]
 
 private lemma badEdges_prob_le {N : ℕ} (hN : 1 ≤ N) {p : ℝ} (hp₀ : 0 < p) (hp₁ : p ≤ 1) :
     let ground := (⊤ : SimpleGraph (Fin N)).edgeFinset
@@ -320,7 +321,7 @@ private lemma badEdges_prob_le {N : ℕ} (hN : 1 ≤ N) {p : ℝ} (hp₀ : 0 < p
 
 private lemma four_thirds_le_log_four : (4 / 3 : ℝ) ≤ Real.log 4 := by
   have h1 : Real.exp 4 ≤ (4 : ℝ) ^ (3 : ℕ) := by
-    rw [show (4 : ℝ) = (4 : ℕ) * (1 : ℝ) by norm_num, Real.exp_nat_mul]
+    rw [show (4 : ℝ) = (4 : ℕ) * (1 : ℝ) by norm_num, Real.exp_natCast_mul]
     exact (pow_le_pow_left₀ (Real.exp_pos 1).le
       (show Real.exp 1 ≤ 14 / 5 by linarith [Real.exp_one_lt_d9]) 4).trans (by norm_num)
   have h2 := Real.log_le_log (Real.exp_pos 4) h1
@@ -547,7 +548,7 @@ private lemma badExpansion_prob_lt {N Δ n : ℕ} (hΔ : 2 ≤ Δ) (hΔN : Δ �
         exact mul_le_mul_of_nonneg_left ((Real.exp_le_exp.mpr ((mul_comm (Real.log 4) M_thr)
           |>.trans_le (mul_le_mul_of_nonneg_right hgt'
             (by linarith [four_thirds_le_log_four])))).trans_eq (by
-              rw [Real.exp_nat_mul, Real.exp_log (by norm_num : (0 : ℝ) < 4), prod_ite,
+              rw [Real.exp_natCast_mul, Real.exp_log (by norm_num : (0 : ℝ) < 4), prod_ite,
                 prod_const_one, mul_one, prod_const]))
           (Finset.bernoulliWeight_nonneg hp₀.le hp₁ ground E)
       have hrhs_le : (∏ q ∈ I, (1 + (4 - 1 : ℝ) * p ^ #(B q))) ≤
@@ -555,7 +556,7 @@ private lemma badExpansion_prob_lt {N Δ n : ℕ} (hΔ : 2 ≤ Δ) (hΔN : Δ �
         ((show _ ≤ ∏ _q ∈ I, Real.exp (3 * p ^ j) by
           gcongr with q hq
           linarith [congrArg (p ^ ·) (hB_card q hq), Real.add_one_le_exp (3 * p ^ j)]).trans_eq
-            (by rw [prod_const, ← Real.exp_nat_mul])).trans (Real.exp_le_exp.mpr (by
+            (by rw [prod_const, ← Real.exp_natCast_mul])).trans (Real.exp_le_exp.mpr (by
               have hu_le : (u : ℝ) ≤ (n : ℝ) := by exact_mod_cast hun
               rw [card_product, card_univ, Fintype.card_fin, hUcard, Nat.cast_mul]
               nlinarith [mul_nonneg (Nat.cast_nonneg k_j) (pow_nonneg hp₀.le j)]))

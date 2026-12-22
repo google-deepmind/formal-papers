@@ -682,29 +682,29 @@ theorem localization_mk' (S : Submonoid A) (T : Type*) [CommRing T] [Algebra R T
     [Algebra A T] [IsScalarTower R A T] [IsLocalization S T] (D : Derivation R A A)
     (a : A) (s : S) :
     D.localization S T (IsLocalization.mk' T a s) =
-      IsLocalization.mk' T (s.1 * D a - a * D s.1) (s ^ 2) := by
+      IsLocalization.mk' T (s.val * D a - a * D s.val) (s ^ 2) := by
   have hspec := IsLocalization.mk'_spec' T a s
   have hd : algebraMap A T (D a) =
-      algebraMap A T s.1 * D.localization S T (IsLocalization.mk' T a s) +
-        IsLocalization.mk' T a s * algebraMap A T (D s.1) := by
+      algebraMap A T s.val * D.localization S T (IsLocalization.mk' T a s) +
+        IsLocalization.mk' T a s * algebraMap A T (D s.val) := by
     have h1 := congrArg (D.localization S T) hspec
     rw [localization_algebraMap, leibniz, localization_algebraMap, smul_eq_mul, smul_eq_mul] at h1
     exact h1.symm
   apply (IsLocalization.map_units T (s ^ 2)).mul_left_cancel
   calc
     algebraMap A T ((s ^ 2 : S) : A) * D.localization S T (IsLocalization.mk' T a s)
-      = algebraMap A T s.1 *
-          (algebraMap A T s.1 * D.localization S T (IsLocalization.mk' T a s) +
-            IsLocalization.mk' T a s * algebraMap A T (D s.1)) -
-          (algebraMap A T s.1 * IsLocalization.mk' T a s) * algebraMap A T (D s.1) := by
+      = algebraMap A T s.val *
+          (algebraMap A T s.val * D.localization S T (IsLocalization.mk' T a s) +
+            IsLocalization.mk' T a s * algebraMap A T (D s.val)) -
+          (algebraMap A T s.val * IsLocalization.mk' T a s) * algebraMap A T (D s.val) := by
         rw [SubmonoidClass.coe_pow, map_pow]
         ring
-    _ = algebraMap A T (s.1 * D a - a * D s.1) := by
+    _ = algebraMap A T (s.val * D a - a * D s.val) := by
         rw [← hd, hspec]
         simp [map_sub, map_mul]
     _ = algebraMap A T ((s ^ 2 : S) : A) *
-          IsLocalization.mk' T (s.1 * D a - a * D s.1) (s ^ 2) :=
-        (IsLocalization.mk'_spec' T (s.1 * D a - a * D s.1) (s ^ 2)).symm
+          IsLocalization.mk' T (s.val * D a - a * D s.val) (s ^ 2) :=
+        (IsLocalization.mk'_spec' T (s.val * D a - a * D s.val) (s ^ 2)).symm
 
 end Localization
 

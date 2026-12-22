@@ -320,7 +320,7 @@ theorem IsSelivanovSigma0.biUnion {ι : Type*} {I : Set ι} (hI : I.Countable) {
     (hα : 1 ≤ α) {f : ι → Set X} (hf : ∀ i ∈ I, IsSelivanovSigma0 α (f i)) :
     IsSelivanovSigma0 α (⋃ i ∈ I, f i) := by
   rw [Set.biUnion_eq_iUnion]; have := hI.to_subtype
-  exact IsSelivanovSigma0.iUnion hα fun x ↦ hf x.1 x.2
+  exact IsSelivanovSigma0.iUnion hα fun x ↦ hf x.val x.property
 
 /-- Closure of `IsSelivanovSigma0 α` under binary unions. -/
 theorem IsSelivanovSigma0.union {α : Ordinal.{0}} {s t : Set X}
@@ -749,16 +749,16 @@ theorem isSelivanovPi0_two_diagonal [T0Space X] [SecondCountableTopology X] :
   have hB : IsTopologicalBasis B := isBasis_countableBasis X
   have _ : Countable B := (countable_countableBasis X).to_subtype
   have h_eq : diagonal X =
-      ⋂ U : B, (((U.1 ×ˢ Set.univ) ⇨ (Set.univ ×ˢ U.1)) ∩
-        ((Set.univ ×ˢ U.1) ⇨ (U.1 ×ˢ Set.univ))) := by
+      ⋂ U : B, (((U.val ×ˢ Set.univ) ⇨ (Set.univ ×ˢ U.val)) ∩
+        ((Set.univ ×ˢ U.val) ⇨ (U.val ×ˢ Set.univ))) := by
     ext ⟨x, y⟩
     simp only [mem_diagonal_iff, hB.eq_iff_forall_mem_iff, Subtype.forall, mem_iInter,
       mem_inter_iff, mem_himp_iff, mem_prod, mem_univ, and_true, true_and]
     exact forall₂_congr fun _ _ ↦ iff_iff_implies_and_implies
   rw [h_eq]
   refine IsSelivanovPi0.iInter (by norm_num) fun U ↦ ?_
-  have h1 : IsOpen (U.1 ×ˢ (Set.univ : Set X)) := (hB.isOpen U.2).prod isOpen_univ
-  have h2 : IsOpen ((Set.univ : Set X) ×ˢ U.1) := isOpen_univ.prod (hB.isOpen U.2)
+  have h1 : IsOpen (U.val ×ˢ (Set.univ : Set X)) := (hB.isOpen U.property).prod isOpen_univ
+  have h2 : IsOpen ((Set.univ : Set X) ×ˢ U.val) := isOpen_univ.prod (hB.isOpen U.property)
   exact (h1.isSelivanovPi0_two_himp h2).inter (h2.isSelivanovPi0_two_himp h1)
 
 /-- `TopologicalSpace.IsPi0Two` form of `isSelivanovPi0_two_diagonal`. -/

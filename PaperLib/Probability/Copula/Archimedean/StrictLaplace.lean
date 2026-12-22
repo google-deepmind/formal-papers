@@ -25,6 +25,12 @@ symmetry, strict interior positivity, associativity, and strict negative-diagona
   `ProbabilityTheory.Copula.ofStrictLaplace_assoc`,
   `ProbabilityTheory.Copula.ofStrictLaplace_diag_lt`: copula verification, symmetry, strict
   interior positivity, associativity, and strict diagonal dominance.
+
+## References
+
+* Ross Maller, Sidney Resnick, Soudabeh Shemehsavar, *Exact and Asymptotic Tests for Sufficient
+  Followup in Censored Survival Data*, arXiv:2109.02817 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -188,7 +194,7 @@ theorem strictArchimedeanOp_of_pos (ψ : ℝ → ℝ) {u v : unitInterval}
   rcases eq_or_lt_of_le (unitInterval.nonneg u) with h0 | hu
   · simp [strictArchimedeanOp_def, ← h0]
   · rw [strictArchimedeanOp_of_pos ψ hu zero_lt_one, Icc.coe_one, strictLaplaceInv_one hψ,
-      add_zero, apply_strictLaplaceInv hψ ⟨hu, u.2.2⟩]
+      add_zero, apply_strictLaplaceInv hψ ⟨hu, u.property.2⟩]
 
 /-- Left uniform marginal `A_ψ(1, v) = v` for a strict Laplace-type generator `ψ`. -/
 @[grind =] theorem strictArchimedeanOp_one_left {ψ : ℝ → ℝ}
@@ -196,7 +202,7 @@ theorem strictArchimedeanOp_of_pos (ψ : ℝ → ℝ) {u v : unitInterval}
   rcases eq_or_lt_of_le (unitInterval.nonneg v) with h0 | hv
   · simp [strictArchimedeanOp_def, ← h0]
   · rw [strictArchimedeanOp_of_pos ψ zero_lt_one hv, Icc.coe_one, strictLaplaceInv_one hψ,
-      zero_add, apply_strictLaplaceInv hψ ⟨hv, v.2.2⟩]
+      zero_add, apply_strictLaplaceInv hψ ⟨hv, v.property.2⟩]
 
 /-- Commutativity `A_ψ(u, v) = A_ψ(v, u)` of `strictArchimedeanOp`. -/
 theorem strictArchimedeanOp_comm (ψ : ℝ → ℝ) (u v : unitInterval) :
@@ -243,8 +249,8 @@ theorem isCopula_strictArchimedeanOp {ψ : ℝ → ℝ} (hψ : IsStrictLaplaceGe
       exact hψ.antitoneOn
         (add_nonneg (strictLaplaceInv_nonneg hψ hu₂_pos) (strictLaplaceInv_nonneg hψ hv₂_pos))
         (add_nonneg (strictLaplaceInv_nonneg hψ hu₂_pos) (strictLaplaceInv_nonneg hψ hv₁_pos))
-        (add_le_add_right ((strictAntiOn_strictLaplaceInv hψ).antitoneOn ⟨hv₁_pos, v₁.2.2⟩
-          ⟨hv₂_pos, v₂.2.2⟩ hv_lt.le) _)
+        (add_le_add_right ((strictAntiOn_strictLaplaceInv hψ).antitoneOn ⟨hv₁_pos, v₁.property.2⟩
+          ⟨hv₂_pos, v₂.property.2⟩ hv_lt.le) _)
   · rcases eq_or_lt_of_le (unitInterval.nonneg v₁) with hv₁0 | hv₁_pos
     · have hv₁_eq : v₁ = 0 := Subtype.ext hv₁0.symm; subst hv₁_eq
       simp only [strictArchimedeanOp_zero_right, sub_zero, add_zero]
@@ -254,15 +260,17 @@ theorem isCopula_strictArchimedeanOp {ψ : ℝ → ℝ} (hψ : IsStrictLaplaceGe
       exact hψ.antitoneOn
         (add_nonneg (strictLaplaceInv_nonneg hψ hu₂_pos) (strictLaplaceInv_nonneg hψ hv₂_pos))
         (add_nonneg (strictLaplaceInv_nonneg hψ hu₁_pos) (strictLaplaceInv_nonneg hψ hv₂_pos))
-        (add_le_add_left ((strictAntiOn_strictLaplaceInv hψ).antitoneOn ⟨hu₁_pos, u₁.2.2⟩
-          ⟨hu₂_pos, u₂.2.2⟩ hu_lt.le) _)
+        (add_le_add_left ((strictAntiOn_strictLaplaceInv hψ).antitoneOn ⟨hu₁_pos, u₁.property.2⟩
+          ⟨hu₂_pos, u₂.property.2⟩ hu_lt.le) _)
     · rw [strictArchimedeanOp_of_pos ψ hu₂_pos hv₂_pos,
         strictArchimedeanOp_of_pos ψ hu₂_pos hv₁_pos,
         strictArchimedeanOp_of_pos ψ hu₁_pos hv₂_pos, strictArchimedeanOp_of_pos ψ hu₁_pos hv₁_pos]
       exact convex_four_point_nonneg hψ.convexOn (strictLaplaceInv_nonneg hψ hu₂_pos)
-        ((strictAntiOn_strictLaplaceInv hψ).antitoneOn ⟨hu₁_pos, u₁.2.2⟩ ⟨hu₂_pos, u₂.2.2⟩ hu_lt.le)
+        ((strictAntiOn_strictLaplaceInv hψ).antitoneOn ⟨hu₁_pos, u₁.property.2⟩ ⟨hu₂_pos,
+            u₂.property.2⟩ hu_lt.le)
         (strictLaplaceInv_nonneg hψ hv₂_pos)
-        ((strictAntiOn_strictLaplaceInv hψ).antitoneOn ⟨hv₁_pos, v₁.2.2⟩ ⟨hv₂_pos, v₂.2.2⟩ hv_lt.le)
+        ((strictAntiOn_strictLaplaceInv hψ).antitoneOn ⟨hv₁_pos, v₁.property.2⟩ ⟨hv₂_pos,
+            v₂.property.2⟩ hv_lt.le)
 
 namespace Copula
 

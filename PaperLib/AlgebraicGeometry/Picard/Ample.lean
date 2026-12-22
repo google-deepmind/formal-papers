@@ -3,7 +3,13 @@ module
 public import PaperLib.AlgebraicGeometry.Picard.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Basic
-public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine
+public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Basic
+public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Cohomology
+public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.GlobalGeneration
+public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Hom
+public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Power
+public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Relative
+public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Splitting
 
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Ample
 
@@ -39,16 +45,13 @@ schemes together with sharp positive and negative witnesses on the projective li
   `TauCeti.AlgebraicGeometry.InvertibleSheaf.mulPowSection`: ampleness predicate and concrete
   iterated tensor powers.
 * `AlgebraicGeometry.Scheme.Modules.isRetrocompact_nonvanishingLocus`,
-  `TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.quasiSeparatedSpace`,
   `TauCeti.AlgebraicGeometry.InvertibleSheaf.exists_tensorPowLeftSection_nonvanishingLocus_eq`,
   `TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.exists_mem_nonvanishingLocus_le`,
   `TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.isBasis_affine_nonvanishingLocus`:
   retrocompactness, section extension, and the affine nonvanishing neighborhood basis.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.exists_forall_ge_isGloballyGenerated`,
-  `TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.mul_of_isGloballyGenerated`,
-  `TauCeti.AlgebraicGeometry.LineBundleClass.isAmple_pow_iff`,
-  `TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.mul`: asymptotic global generation, power
-  characterization, and tensor closure.
+  `TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.mul_of_isGloballyGenerated`: asymptotic global
+  generation and globally generated twist closure.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.pullback_of_isAffineHom`,
   `TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.pullback_of_isOpenImmersion`,
   `TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.pullback_of_isImmersion`: pullback stability.
@@ -441,25 +444,25 @@ theorem isRetrocompact_nonvanishingLocus {X : Scheme.{u}} {M : X.Modules}
     IsRetrocompact (X := X) (M.nonvanishingLocus s) := by
   intro V hVc hVo
   let V₀ : X.Opens := ⟨V, hVo⟩
-  have hcover (x : V₀) : ∃ W : X.affineOpens, (x : X) ∈ W.1 ∧ W.1 ≤ V₀ ∧
+  have hcover (x : V₀) : ∃ W : X.affineOpens, (x : X) ∈ W.val ∧ W.val ≤ V₀ ∧
       ∃ (T : X.Opens) (_ : SheafOfModules.free (R := X.ringCatSheaf.over T) PUnit ≅ M.over T),
-        W.1 ≤ T := by
-    obtain ⟨T, t, hxT⟩ := exists_mem_trivialization M x.1
+        W.val ≤ T := by
+    obtain ⟨T, t, hxT⟩ := exists_mem_trivialization M x.val
     obtain ⟨_, ⟨W, hW, rfl⟩, hxW, hWV⟩ := X.isBasis_affineOpens.exists_subset_of_mem_open
-      (⟨x.2, hxT⟩ : (x : X) ∈ V₀ ⊓ T) (V₀ ⊓ T).isOpen
+      (⟨x.property, hxT⟩ : (x : X) ∈ V₀ ⊓ T) (V₀ ⊓ T).isOpen
     have hWV' : W ≤ V₀ ⊓ T := hWV
     exact ⟨⟨W, hW⟩, hxW, hWV'.trans inf_le_left, T, t, hWV'.trans inf_le_right⟩
   choose W hxW hWV T tr hWT using hcover
-  obtain ⟨F, hF⟩ := hVc.elim_finite_subcover (fun x : V₀ ↦ ((W x).1 : Set X))
-    (fun x ↦ (W x).1.isOpen) (fun x hx ↦ Set.mem_iUnion.mpr ⟨⟨x, hx⟩, hxW ⟨x, hx⟩⟩)
-  have hbasic (x : V₀) : IsCompact (((M.nonvanishingLocus s ⊓ (W x).1 : X.Opens) : Set X)) := by
-    have heq : M.nonvanishingLocus s ⊓ (W x).1 = X.basicOpen (trivializationCoordinate M (tr x)
-        (homOfLE (hWT x)) (M.presheaf.map (W x).1.leTop.op s)) := by
+  obtain ⟨F, hF⟩ := hVc.elim_finite_subcover (fun x : V₀ ↦ ((W x).val : Set X))
+    (fun x ↦ (W x).val.isOpen) (fun x hx ↦ Set.mem_iUnion.mpr ⟨⟨x, hx⟩, hxW ⟨x, hx⟩⟩)
+  have hbasic (x : V₀) : IsCompact (((M.nonvanishingLocus s ⊓ (W x).val : X.Opens) : Set X)) := by
+    have heq : M.nonvanishingLocus s ⊓ (W x).val = X.basicOpen (trivializationCoordinate M (tr x)
+        (homOfLE (hWT x)) (M.presheaf.map (W x).val.leTop.op s)) := by
       rw [inf_comm, ← nonvanishingLocus_map,
         nonvanishingLocus_eq_basicOpen (tr x) (homOfLE (hWT x))]
-    exact heq ▸ ((W x).2.basicOpen _).isCompact
+    exact heq ▸ ((W x).property.basicOpen _).isCompact
   have hunion : (M.nonvanishingLocus s : Set X) ∩ V =
-      ⋃ x ∈ F, (((M.nonvanishingLocus s ⊓ (W x).1 : X.Opens) : Set X)) := by
+      ⋃ x ∈ F, (((M.nonvanishingLocus s ⊓ (W x).val : X.Opens) : Set X)) := by
     ext y; simp only [Opens.coe_inf, Set.mem_inter_iff, Set.mem_iUnion, exists_prop]
     refine ⟨fun ⟨hyS, hyV⟩ ↦ ?_, fun ⟨x, _, hyS, hyW⟩ ↦ ⟨hyS, hWV x hyW⟩⟩
     obtain ⟨x, hxF, hyW⟩ := Set.mem_iUnion₂.mp (hF hyV); exact ⟨x, hxF, hyS, hyW⟩
@@ -471,19 +474,6 @@ namespace TauCeti.AlgebraicGeometry
 
 open _root_.AlgebraicGeometry
 
-namespace LineBundleClass
-
-/-- Any scheme `X` carrying an ample line-bundle class `a ∈ Pic(X)` is quasi-separated. -/
-theorem IsAmple.quasiSeparatedSpace {X : Scheme.{u}} {a : LineBundleClass X} (ha : a.IsAmple) :
-    QuasiSeparatedSpace X := by
-  choose n _ L _ s hx hs using ha.exists_isAffineOpen_nonvanishingLocus
-  exact QuasiSeparatedSpace.of_isOpenCover
-    (IsOpenCover.mk (top_unique fun x _ ↦ Opens.mem_iSup.mpr ⟨x, hx x⟩))
-    (fun x ↦ Scheme.Modules.isRetrocompact_nonvanishingLocus (s x))
-    (fun x ↦ (hs x).isQuasiSeparated)
-
-end LineBundleClass
-
 namespace InvertibleSheaf
 
 section SectionExtension
@@ -493,38 +483,39 @@ variable {X : Scheme.{u}}
 private lemma exists_compatible_mulPowSection [QuasiSeparatedSpace X]
     {ι : Type*} [Finite ι] (W : ι → X.affineOpens)
     (L M : InvertibleSheaf X) (m : ℕ) (s : Γ(L.obj, ⊤))
-    (e : ∀ i : ι, Γ(L.obj, (W i).1))
-    (f : ∀ i : ι, Γ(X, (W i).1))
-    (hsf : ∀ i : ι, L.obj.presheaf.map (W i).1.leTop.op s = f i • e i)
-    (hbasic : ∀ i : ι, X.basicOpen (f i) = (W i).1 ⊓ L.obj.nonvanishingLocus s)
-    (w : ∀ i : ι, Γ((tensorPowLeft L M m).obj, (W i).1))
+    (e : ∀ i : ι, Γ(L.obj, (W i).val))
+    (f : ∀ i : ι, Γ(X, (W i).val))
+    (hsf : ∀ i : ι, L.obj.presheaf.map (W i).val.leTop.op s = f i • e i)
+    (hbasic : ∀ i : ι, X.basicOpen (f i) = (W i).val ⊓ L.obj.nonvanishingLocus s)
+    (w : ∀ i : ι, Γ((tensorPowLeft L M m).obj, (W i).val))
     (target₀ : Γ((tensorPowLeft L M m).obj, L.obj.nonvanishingLocus s))
     (hw_res : ∀ i : ι, (tensorPowLeft L M m).obj.presheaf.map
-        (homOfLE (inf_le_left : (W i).1 ⊓ L.obj.nonvanishingLocus s ≤ (W i).1)).op (w i) =
+        (homOfLE (inf_le_left : (W i).val ⊓ L.obj.nonvanishingLocus s ≤ (W i).val)).op (w i) =
         (tensorPowLeft L M m).obj.presheaf.map
-          (homOfLE (inf_le_right : (W i).1 ⊓ L.obj.nonvanishingLocus s ≤
+          (homOfLE (inf_le_right : (W i).val ⊓ L.obj.nonvanishingLocus s ≤
             L.obj.nonvanishingLocus s)).op target₀) :
     ∃ d : ℕ, TopCat.Presheaf.IsCompatible (tensorPowLeft L M (m + d)).obj.presheaf
-      (fun i : ι ↦ (W i).1)
-      (fun i : ι ↦ mulPowSection L d (W i).1 (L.obj.presheaf.map (W i).1.leTop.op s) (w i)) := by
+      (fun i : ι ↦ (W i).val)
+      (fun i : ι ↦ mulPowSection L d (W i).val (L.obj.presheaf.map (W i).val.leTop.op s)
+          (w i)) := by
   classical
   have _ : Fintype ι := Fintype.ofFinite ι
   let Us : X.Opens := L.obj.nonvanishingLocus s
   have hoverlap (p : ι × ι) : ∃ d₀ : ℕ,
-      X.presheaf.map (homOfLE (inf_le_left : (W p.1).1 ⊓ (W p.2).1 ≤ (W p.1).1)).op
+      X.presheaf.map (homOfLE (inf_le_left : (W p.1).val ⊓ (W p.2).val ≤ (W p.1).val)).op
           (f p.1) ^ d₀ •
         ((tensorPowLeft L M m).obj.presheaf.map (homOfLE inf_le_left).op (w p.1) -
           (tensorPowLeft L M m).obj.presheaf.map (homOfLE inf_le_right).op (w p.2)) = 0 := by
-    let O : X.Opens := (W p.1).1 ⊓ (W p.2).1
+    let O : X.Opens := (W p.1).val ⊓ (W p.2).val
     have hOc : IsCompact (O : Set X) :=
-      QuasiSeparatedSpace.inter_isCompact ((W p.1).1 : Set X) ((W p.2).1 : Set X)
-        (W p.1).1.isOpen (W p.1).2.isCompact (W p.2).1.isOpen (W p.2).2.isCompact
-    let fp := X.presheaf.map (homOfLE (inf_le_left : O ≤ (W p.1).1)).op (f p.1)
+      QuasiSeparatedSpace.inter_isCompact ((W p.1).val : Set X) ((W p.2).val : Set X)
+        (W p.1).val.isOpen (W p.1).property.isCompact (W p.2).val.isOpen (W p.2).property.isCompact
+    let fp := X.presheaf.map (homOfLE (inf_le_left : O ≤ (W p.1).val)).op (f p.1)
     refine (tensorPowLeft L M m).obj.exists_pow_smul_eq_zero_of_isCompact hOc fp _ ?_
     have hbo : X.basicOpen fp ≤ O ⊓ Us := by
       rw [X.basicOpen_res, hbasic p.1]; exact inf_le_inf_left O inf_le_right
-    have h1 : X.basicOpen fp ≤ (W p.1).1 ⊓ Us := hbo.trans (inf_le_inf_right Us inf_le_left)
-    have h2 : X.basicOpen fp ≤ (W p.2).1 ⊓ Us := hbo.trans (inf_le_inf_right Us inf_le_right)
+    have h1 : X.basicOpen fp ≤ (W p.1).val ⊓ Us := hbo.trans (inf_le_inf_right Us inf_le_left)
+    have h2 : X.basicOpen fp ≤ (W p.2).val ⊓ Us := hbo.trans (inf_le_inf_right Us inf_le_right)
     rw [Scheme.Modules.basicOpenRestrict_apply, map_sub, sub_eq_zero,
       ← Functor.map_comp_apply, ← Functor.map_comp_apply, ← op_comp, ← op_comp,
       Subsingleton.elim (homOfLE (X.basicOpen_le fp) ≫ homOfLE inf_le_left)
@@ -536,25 +527,25 @@ private lemma exists_compatible_mulPowSection [QuasiSeparatedSpace X]
   choose d₀ hd₀ using hoverlap
   let d : ℕ := Finset.univ.sup d₀
   refine ⟨d, fun i j ↦ ?_⟩
-  let O : X.Opens := (W i).1 ⊓ (W j).1
-  have hkill : X.presheaf.map (homOfLE (inf_le_left : O ≤ (W i).1)).op (f i) ^ d •
+  let O : X.Opens := (W i).val ⊓ (W j).val
+  have hkill : X.presheaf.map (homOfLE (inf_le_left : O ≤ (W i).val)).op (f i) ^ d •
       ((tensorPowLeft L M m).obj.presheaf.map (homOfLE inf_le_left).op (w i) -
         (tensorPowLeft L M m).obj.presheaf.map (homOfLE inf_le_right).op (w j)) = 0 := by
     have hle : d₀ (i, j) ≤ d := Finset.le_sup (f := d₀) (Finset.mem_univ (i, j))
     rw [← Nat.sub_add_cancel hle, pow_add, mul_smul, hd₀ (i, j), smul_zero]
   have hsO : L.obj.presheaf.map O.leTop.op s =
-      X.presheaf.map (homOfLE (inf_le_left : O ≤ (W i).1)).op (f i) •
-        L.obj.presheaf.map (homOfLE (inf_le_left : O ≤ (W i).1)).op (e i) := by
+      X.presheaf.map (homOfLE (inf_le_left : O ≤ (W i).val)).op (f i) •
+        L.obj.presheaf.map (homOfLE (inf_le_left : O ≤ (W i).val)).op (e i) := by
     have htop : L.obj.presheaf.map O.leTop.op s = L.obj.presheaf.map
-        (homOfLE (inf_le_left : O ≤ (W i).1)).op (L.obj.presheaf.map (W i).1.leTop.op s) := by
+        (homOfLE (inf_le_left : O ≤ (W i).val)).op (L.obj.presheaf.map (W i).val.leTop.op s) := by
       rw [← Functor.map_comp_apply]; rfl
     rw [htop, hsf i, Scheme.Modules.map_smul]
-  change (tensorPowLeft L M (m + d)).obj.presheaf.map (homOfLE (inf_le_left : O ≤ (W i).1)).op _ =
-    (tensorPowLeft L M (m + d)).obj.presheaf.map (homOfLE (inf_le_right : O ≤ (W j).1)).op _
+  change (tensorPowLeft L M (m + d)).obj.presheaf.map (homOfLE (inf_le_left : O ≤ (W i).val)).op _ =
+    (tensorPowLeft L M (m + d)).obj.presheaf.map (homOfLE (inf_le_right : O ≤ (W j).val)).op _
   rw [← sub_eq_zero, map_mulPowSection, map_mulPowSection,
     ← Functor.map_comp_apply L.obj.presheaf, ← Functor.map_comp_apply L.obj.presheaf,
-    Subsingleton.elim ((W i).1.leTop.op ≫ (homOfLE (inf_le_left : O ≤ (W i).1)).op) O.leTop.op,
-    Subsingleton.elim ((W j).1.leTop.op ≫ (homOfLE (inf_le_right : O ≤ (W j).1)).op) O.leTop.op,
+    Subsingleton.elim ((W i).val.leTop.op ≫ (homOfLE (inf_le_left : O ≤ (W i).val)).op) O.leTop.op,
+    Subsingleton.elim ((W j).val.leTop.op ≫ (homOfLE (inf_le_right : O ≤ (W j).val)).op) O.leTop.op,
     ← mulPowSection_sub, hsO, mulPowSection_smul, hkill, mulPowSection_apply_zero L M m d O _]
 
 /-- **Section extension from `X_s` on a quasi-compact quasi-separated scheme.** Let `L` and `M` be
@@ -571,58 +562,60 @@ theorem exists_tensorPowLeftSection_nonvanishingLocus_eq [CompactSpace X] [Quasi
       (tensorPowLeft L M k).obj.nonvanishingLocus u = M.obj.nonvanishingLocus t := by
   classical
   let Us : X.Opens := L.obj.nonvanishingLocus s
-  have hchart (x : X) : ∃ W : X.affineOpens, x ∈ W.1 ∧
+  have hchart (x : X) : ∃ W : X.affineOpens, x ∈ W.val ∧
       ∃ (T : X.Opens) (_ : SheafOfModules.free (R := X.ringCatSheaf.over T) PUnit ≅ L.obj.over T),
-        W.1 ≤ T := by
+        W.val ≤ T := by
     obtain ⟨T, tr, hxT⟩ := Scheme.Modules.exists_mem_trivialization L.obj x
     obtain ⟨_, ⟨W, hW, rfl⟩, hxW, hWT⟩ :=
       X.isBasis_affineOpens.exists_subset_of_mem_open hxT T.isOpen
     exact ⟨⟨W, hW⟩, hxW, T, tr, hWT⟩
   choose W hxW T tr hWT using hchart
-  obtain ⟨F, hF⟩ := isCompact_univ.elim_finite_subcover (fun x : X ↦ ((W x).1 : Set X))
-    (fun x ↦ (W x).1.isOpen) (fun x _ ↦ Set.mem_iUnion.mpr ⟨x, hxW x⟩)
-  have hFcov : (⊤ : X.Opens) ≤ ⨆ i : F, (W i.1).1 := fun x _ ↦ by
+  obtain ⟨F, hF⟩ := isCompact_univ.elim_finite_subcover (fun x : X ↦ ((W x).val : Set X))
+    (fun x ↦ (W x).val.isOpen) (fun x _ ↦ Set.mem_iUnion.mpr ⟨x, hxW x⟩)
+  have hFcov : (⊤ : X.Opens) ≤ ⨆ i : F, (W i.val).val := fun x _ ↦ by
     obtain ⟨z, hzF, hxz⟩ := Set.mem_iUnion₂.mp (hF (Set.mem_univ x))
     exact Opens.mem_iSup.mpr ⟨⟨z, hzF⟩, hxz⟩
-  let e (i : F) : Γ(L.obj, (W i.1).1) := L.obj.presheaf.map (homOfLE (hWT i.1)).op
-    (Scheme.Modules.trivializationGenerator L.obj (tr i.1))
-  let f (i : F) : Γ(X, (W i.1).1) := Scheme.Modules.trivializationCoordinate L.obj (tr i.1)
-    (homOfLE (hWT i.1)) (L.obj.presheaf.map (W i.1).1.leTop.op s)
-  have hsf (i : F) : L.obj.presheaf.map (W i.1).1.leTop.op s = f i • e i :=
-    Scheme.Modules.eq_trivializationCoordinate_smul_map_trivializationGenerator L.obj (tr i.1)
-      (homOfLE (hWT i.1)) (L.obj.presheaf.map (W i.1).1.leTop.op s)
-  have hbasic (i : F) : X.basicOpen (f i) = (W i.1).1 ⊓ Us := by
-    rw [← Scheme.Modules.nonvanishingLocus_eq_basicOpen (tr i.1) (homOfLE (hWT i.1)),
+  let e (i : F) : Γ(L.obj, (W i.val).val) := L.obj.presheaf.map (homOfLE (hWT i.val)).op
+    (Scheme.Modules.trivializationGenerator L.obj (tr i.val))
+  let f (i : F) : Γ(X, (W i.val).val) := Scheme.Modules.trivializationCoordinate L.obj (tr i.val)
+    (homOfLE (hWT i.val)) (L.obj.presheaf.map (W i.val).val.leTop.op s)
+  have hsf (i : F) : L.obj.presheaf.map (W i.val).val.leTop.op s = f i • e i :=
+    Scheme.Modules.eq_trivializationCoordinate_smul_map_trivializationGenerator L.obj (tr i.val)
+      (homOfLE (hWT i.val)) (L.obj.presheaf.map (W i.val).val.leTop.op s)
+  have hbasic (i : F) : X.basicOpen (f i) = (W i.val).val ⊓ Us := by
+    rw [← Scheme.Modules.nonvanishingLocus_eq_basicOpen (tr i.val) (homOfLE (hWT i.val)),
       Scheme.Modules.nonvanishingLocus_map]
-  have hext (i : F) := M.obj.exists_pow_smul_eq_map (W i.1).2 (f i) (hbasic i) inf_le_left
-    (M.obj.presheaf.map (homOfLE (inf_le_right : (W i.1).1 ⊓ Us ≤ Us)).op t)
+  have hext (i : F) := M.obj.exists_pow_smul_eq_map (W i.val).property (f i) (hbasic i) inf_le_left
+    (M.obj.presheaf.map (homOfLE (inf_le_right : (W i.val).val ⊓ Us ≤ Us)).op t)
   choose m₀ v₀ hv₀ using hext
   let m : ℕ := Finset.univ.sup m₀ + 1
   have hm_pos : 1 ≤ m := Nat.succ_le_succ (Nat.zero_le _)
   have hm_ge (i : F) : m₀ i + 1 ≤ m :=
     Nat.succ_le_succ (Finset.le_sup (f := m₀) (Finset.mem_univ i))
-  let v (i : F) : Γ(M.obj, (W i.1).1) := f i ^ (m - m₀ i) • v₀ i
-  let w (i : F) : Γ((tensorPowLeft L M m).obj, (W i.1).1) :=
-    tensorPowLeftSection L M m (W i.1).1 (e i) (v i)
+  let v (i : F) : Γ(M.obj, (W i.val).val) := f i ^ (m - m₀ i) • v₀ i
+  let w (i : F) : Γ((tensorPowLeft L M m).obj, (W i.val).val) :=
+    tensorPowLeftSection L M m (W i.val).val (e i) (v i)
   let target₀ : Γ((tensorPowLeft L M m).obj, Us) :=
     tensorPowLeftSection L M m Us (L.obj.presheaf.map Us.leTop.op s) t
   have hw_res (i : F) : (tensorPowLeft L M m).obj.presheaf.map
-      (homOfLE (inf_le_left : (W i.1).1 ⊓ Us ≤ (W i.1).1)).op (w i) =
+      (homOfLE (inf_le_left : (W i.val).val ⊓ Us ≤ (W i.val).val)).op (w i) =
       (tensorPowLeft L M m).obj.presheaf.map
-        (homOfLE (inf_le_right : (W i.1).1 ⊓ Us ≤ Us)).op target₀ := by
-    have hv_res : M.obj.presheaf.map (homOfLE (inf_le_left : (W i.1).1 ⊓ Us ≤ (W i.1).1)).op (v i) =
-        X.presheaf.map (homOfLE (inf_le_left : (W i.1).1 ⊓ Us ≤ (W i.1).1)).op (f i) ^ m •
-          M.obj.presheaf.map (homOfLE (inf_le_right : (W i.1).1 ⊓ Us ≤ Us)).op t := by
+        (homOfLE (inf_le_right : (W i.val).val ⊓ Us ≤ Us)).op target₀ := by
+    have hv_res : M.obj.presheaf.map (homOfLE (inf_le_left : (W i.val).val ⊓ Us ≤
+        (W i.val).val)).op (v i) =
+        X.presheaf.map (homOfLE (inf_le_left : (W i.val).val ⊓ Us ≤ (W i.val).val)).op (f i) ^ m •
+          M.obj.presheaf.map (homOfLE (inf_le_right : (W i.val).val ⊓ Us ≤ Us)).op t := by
       rw [Scheme.Modules.map_smul, map_pow, ← hv₀ i, smul_smul, ← pow_add,
         Nat.sub_add_cancel (Nat.le_of_succ_le (hm_ge i))]
-    have hs_res : L.obj.presheaf.map (homOfLE (inf_le_right : (W i.1).1 ⊓ Us ≤ Us)).op
+    have hs_res : L.obj.presheaf.map (homOfLE (inf_le_right : (W i.val).val ⊓ Us ≤ Us)).op
         (L.obj.presheaf.map Us.leTop.op s) =
-        X.presheaf.map (homOfLE (inf_le_left : (W i.1).1 ⊓ Us ≤ (W i.1).1)).op (f i) •
-          L.obj.presheaf.map (homOfLE (inf_le_left : (W i.1).1 ⊓ Us ≤ (W i.1).1)).op (e i) := by
-      have htop : L.obj.presheaf.map (homOfLE (inf_le_right : (W i.1).1 ⊓ Us ≤ Us)).op
+        X.presheaf.map (homOfLE (inf_le_left : (W i.val).val ⊓ Us ≤ (W i.val).val)).op (f i) •
+          L.obj.presheaf.map (homOfLE (inf_le_left : (W i.val).val ⊓ Us ≤
+              (W i.val).val)).op (e i) := by
+      have htop : L.obj.presheaf.map (homOfLE (inf_le_right : (W i.val).val ⊓ Us ≤ Us)).op
           (L.obj.presheaf.map Us.leTop.op s) =
-          L.obj.presheaf.map (homOfLE (inf_le_left : (W i.1).1 ⊓ Us ≤ (W i.1).1)).op
-            (L.obj.presheaf.map (W i.1).1.leTop.op s) := by
+          L.obj.presheaf.map (homOfLE (inf_le_left : (W i.val).val ⊓ Us ≤ (W i.val).val)).op
+            (L.obj.presheaf.map (W i.val).val.leTop.op s) := by
         rw [← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply, ← Functor.map_comp,
           ← Functor.map_comp]; rfl
       rw [htop, hsf i, Scheme.Modules.map_smul]
@@ -634,40 +627,41 @@ theorem exists_tensorPowLeftSection_nonvanishingLocus_eq [CompactSpace X] [Quasi
     have hq : v i = f i • (f i ^ r • v₀ i) := by dsimp [v]; rw [hr, pow_succ', mul_smul]
     rw [hq, Scheme.Modules.nonvanishingLocus_smul]
     exact inf_le_right.trans (inf_le_left.trans ((hbasic i).trans_le inf_le_right))
-  obtain ⟨d, hcompat⟩ := exists_compatible_mulPowSection (fun i : F ↦ W i.1) L M m s e f hsf
+  obtain ⟨d, hcompat⟩ := exists_compatible_mulPowSection (fun i : F ↦ W i.val) L M m s e f hsf
     hbasic w target₀ hw_res
   let k : ℕ := m + d
-  let z (i : F) : Γ((tensorPowLeft L M k).obj, (W i.1).1) :=
-    mulPowSection L d (W i.1).1 (L.obj.presheaf.map (W i.1).1.leTop.op s) (w i)
+  let z (i : F) : Γ((tensorPowLeft L M k).obj, (W i.val).val) :=
+    mulPowSection L d (W i.val).val (L.obj.presheaf.map (W i.val).val.leTop.op s) (w i)
   let S_sheaf : TopCat.Sheaf AddCommGrpCat X :=
     ⟨(tensorPowLeft L M k).obj.presheaf, (tensorPowLeft L M k).obj.isSheaf⟩
-  obtain ⟨u, hu, -⟩ := S_sheaf.existsUnique_gluing' (fun i : F ↦ (W i.1).1) ⊤
-    (fun i ↦ (W i.1).1.leTop) hFcov z hcompat
+  obtain ⟨u, hu, -⟩ := S_sheaf.existsUnique_gluing' (fun i : F ↦ (W i.val).val) ⊤
+    (fun i ↦ (W i.val).val.leTop) hFcov z hcompat
   have hu_res : (tensorPowLeft L M k).obj.presheaf.map Us.leTop.op u =
       tensorPowLeftSection L M k Us (L.obj.presheaf.map Us.leTop.op s) t := by
     refine TopCat.Sheaf.eq_of_locally_eq' S_sheaf
-      (fun i : F ↦ (W i.1).1 ⊓ Us) Us (fun i ↦ homOfLE inf_le_right)
+      (fun i : F ↦ (W i.val).val ⊓ Us) Us (fun i ↦ homOfLE inf_le_right)
       (by rw [← iSup_inf_eq]; exact le_inf (le_top.trans hFcov) le_rfl) _ _ fun i ↦ ?_
     change (tensorPowLeft L M k).obj.presheaf.map (homOfLE inf_le_right).op _ =
       (tensorPowLeft L M k).obj.presheaf.map (homOfLE inf_le_right).op _
     have hu_i : (tensorPowLeft L M k).obj.presheaf.map
-        (homOfLE (inf_le_right : (W i.1).1 ⊓ Us ≤ Us)).op
+        (homOfLE (inf_le_right : (W i.val).val ⊓ Us ≤ Us)).op
           ((tensorPowLeft L M k).obj.presheaf.map Us.leTop.op u) =
         (tensorPowLeft L M k).obj.presheaf.map
-          (homOfLE (inf_le_left : (W i.1).1 ⊓ Us ≤ (W i.1).1)).op (z i) := by
+          (homOfLE (inf_le_left : (W i.val).val ⊓ Us ≤ (W i.val).val)).op (z i) := by
       rw [← hu i, ← Functor.map_comp_apply, ← Functor.map_comp_apply]; rfl
     rw [hu_i]; dsimp only [z]
-    have hs_eq : L.obj.presheaf.map (homOfLE (inf_le_left : (W i.1).1 ⊓ Us ≤ (W i.1).1)).op
-        (L.obj.presheaf.map (W i.1).1.leTop.op s) = L.obj.presheaf.map
-          (homOfLE (inf_le_right : (W i.1).1 ⊓ Us ≤ Us)).op (L.obj.presheaf.map Us.leTop.op s) := by
+    have hs_eq : L.obj.presheaf.map (homOfLE (inf_le_left : (W i.val).val ⊓ Us ≤ (W i.val).val)).op
+        (L.obj.presheaf.map (W i.val).val.leTop.op s) = L.obj.presheaf.map
+          (homOfLE (inf_le_right : (W i.val).val ⊓ Us ≤
+              Us)).op (L.obj.presheaf.map Us.leTop.op s) := by
       rw [← Functor.map_comp_apply, ← Functor.map_comp_apply]; rfl
     rw [map_mulPowSection, hw_res i, hs_eq, ← map_mulPowSection, mulPowSection_tensorPowLeftSection]
   have hu_le : (tensorPowLeft L M k).obj.nonvanishingLocus u ≤ Us := by
     intro x hx; obtain ⟨i, hi⟩ := Opens.mem_iSup.mp (hFcov (Opens.mem_top x))
-    have hx' : x ∈ (W i.1).1 ⊓ (tensorPowLeft L M k).obj.nonvanishingLocus u := ⟨hi, hx⟩
+    have hx' : x ∈ (W i.val).val ⊓ (tensorPowLeft L M k).obj.nonvanishingLocus u := ⟨hi, hx⟩
     rw [← Scheme.Modules.nonvanishingLocus_map, show (tensorPowLeft L M k).obj.presheaf.map
-      (W i.1).1.leTop.op u = z i from hu i] at hx'
-    exact hw_le i (nonvanishingLocus_mulPowSection_le L d (W i.1).1 _ (w i) hx')
+      (W i.val).val.leTop.op u = z i from hu i] at hx'
+    exact hw_le i (nonvanishingLocus_mulPowSection_le L d (W i.val).val _ (w i) hx')
   have hu_nv : (tensorPowLeft L M k).obj.nonvanishingLocus u = M.obj.nonvanishingLocus t := by
     calc (tensorPowLeft L M k).obj.nonvanishingLocus u
         = Us ⊓ (tensorPowLeft L M k).obj.nonvanishingLocus u := (inf_eq_right.mpr hu_le).symm
@@ -801,7 +795,7 @@ theorem IsAmple.exists_forall_ge_isGloballyGenerated {a : LineBundleClass X} (ha
           hE]
       obtain ⟨e⟩ := mk_eq_mk_iff.mp hmkH
       exact ⟨e.hom.app ⊤ u₁, (Scheme.Modules.nonvanishingLocus_hom_app e u₁).trans hu₁⟩
-    choose q hq hq_sec using fun j : Fin mz ↦ hres_nat j.1
+    choose q hq hq_sec using fun j : Fin mz ↦ hres_nat j.val
     let j₀ : Fin mz := ⟨0, hmz⟩
     let Qz : ℕ := Finset.univ.sup q
     have hQz : 1 ≤ Qz := (hq j₀).trans (Finset.le_sup (f := q) (Finset.mem_univ j₀))
@@ -809,7 +803,7 @@ theorem IsAmple.exists_forall_ge_isGloballyGenerated {a : LineBundleClass X} (ha
     let j : Fin mz := ⟨n % mz, Nat.mod_lt n hmz⟩
     have hr : q j ≤ n / mz :=
       (Finset.le_sup (f := q) (Finset.mem_univ j)).trans ((Nat.le_div_iff_mul_le hmz).mpr hn)
-    have hdiv : n / mz * mz + j.1 = n := by dsimp [j]; rw [mul_comm]; exact Nat.div_add_mod n mz
+    have hdiv : n / mz * mz + j.val = n := by dsimp [j]; rw [mul_comm]; exact Nat.div_add_mod n mz
     exact hq_sec j (n / mz) hr E (hdiv.symm ▸ hE)
   choose Vz hzv hVaff Nz hNz hVz_sec using hpt
   obtain ⟨S, hS⟩ := isCompact_univ.elim_finite_subcover (fun z : X ↦ (Vz z : Set X))
@@ -827,83 +821,34 @@ theorem IsAmple.exists_forall_ge_isGloballyGenerated {a : LineBundleClass X} (ha
 `M` yields an ample class `a * mk M`. -/
 theorem IsAmple.mul_of_isGloballyGenerated {a : LineBundleClass X} (ha : a.IsAmple)
     {M : InvertibleSheaf X} (hM : M.IsGloballyGenerated) :
-    (a * LineBundleClass.mk M).IsAmple where
-  compactSpace := ha.compactSpace
-  exists_isAffineOpen_nonvanishingLocus x := by
-    obtain ⟨t, hxt⟩ := InvertibleSheaf.isGloballyGenerated_iff.mp hM x
-    obtain ⟨n, hn, L, hL, s, hxs, hsle, hsaff⟩ := ha.exists_mem_nonvanishingLocus_le hxt
-    let K := InvertibleSheaf.tensorProduct L (InvertibleSheaf.npow M n)
-    let u := InvertibleSheaf.tmulSection L (InvertibleSheaf.npow M n) ⊤ s
-      (InvertibleSheaf.npowSection M n ⊤ t)
-    have hK : LineBundleClass.mk K = (a * LineBundleClass.mk M) ^ n := by
-      rw [mk_tensorProduct, hL, InvertibleSheaf.mk_npow, ← mul_pow]
-    have hu : K.obj.nonvanishingLocus u = L.obj.nonvanishingLocus s := by
-      rw [InvertibleSheaf.nonvanishingLocus_tmulSection,
-        InvertibleSheaf.nonvanishingLocus_npowSection_of_pos M hn]
-      exact inf_eq_left.mpr hsle
-    exact ⟨n, hn, K, hK, u, hu.symm ▸ hxs, hu.symm ▸ hsaff⟩
-
-/-- Every positive power `aⁿ` (`n > 0`) of an ample line-bundle class `a ∈ Pic(X)` is ample. -/
-theorem IsAmple.pow {a : LineBundleClass X} {n : ℕ} (hn : 0 < n) (ha : a.IsAmple) :
-    (a ^ n).IsAmple where
-  compactSpace := ha.compactSpace
-  exists_isAffineOpen_nonvanishingLocus x := by
-    obtain ⟨m, hm, L, hL, s, hxs, hsaff⟩ := ha.exists_isAffineOpen_nonvanishingLocus x
-    let K := InvertibleSheaf.npow L n
-    let u := InvertibleSheaf.npowSection L n ⊤ s
-    have hK : LineBundleClass.mk K = (a ^ n) ^ m := by
-      rw [InvertibleSheaf.mk_npow, hL, ← pow_mul, mul_comm, pow_mul]
-    have hu : K.obj.nonvanishingLocus u = L.obj.nonvanishingLocus s :=
-      InvertibleSheaf.nonvanishingLocus_npowSection_of_pos L hn ⊤ s
-    exact ⟨m, hm, K, hK, u, hu.symm ▸ hxs, hu.symm ▸ hsaff⟩
-
-/-- For any positive integer `n > 0`, `aⁿ` is ample if and only if `a` is ample. -/
-theorem isAmple_pow_iff {a : LineBundleClass X} {n : ℕ} (hn : 0 < n) :
-    (a ^ n).IsAmple ↔ a.IsAmple := ⟨IsAmple.of_pow hn, IsAmple.pow hn⟩
-
-/-- **Ample line-bundle classes are closed under multiplication in `Pic(X)`.** -/
-theorem IsAmple.mul {a b : LineBundleClass X} (ha : a.IsAmple) (hb : b.IsAmple) :
-    (a * b).IsAmple := by
-  obtain ⟨N, hN, hgen⟩ := hb.exists_forall_ge_isGloballyGenerated (InvertibleSheaf.trivial X)
-  obtain ⟨M, hM⟩ := mk_surjective (b ^ N)
-  have hMgen : M.IsGloballyGenerated := (hgen N le_rfl M (by rw [mk_trivial, mul_one, hM])).1
-  exact IsAmple.of_pow hN
-    (by rw [mul_pow, ← hM]; exact (ha.pow hN).mul_of_isGloballyGenerated hMgen)
+    (a * LineBundleClass.mk M).IsAmple :=
+  ha.mul_mk_of_isGloballyGenerated hM
 
 /-- **Pullback of an ample class along an affine morphism is ample.** -/
 theorem IsAmple.pullback_of_isAffineHom (f : Y ⟶ X) [IsAffineHom f]
-    {a : LineBundleClass X} (ha : a.IsAmple) : (pullback f a).IsAmple := by
-  have _ : CompactSpace X := ha.compactSpace
-  refine ⟨QuasiCompact.compactSpace_of_compactSpace f, fun y ↦ ?_⟩
-  obtain ⟨n, hn, L, hL, s, hfy, hsaff⟩ := ha.exists_isAffineOpen_nonvanishingLocus (f.base y)
-  let L' := (InvertibleSheaf.pullback f).obj L
-  let s' : Γ(L'.obj, ⊤) := f.pullbackSections L.obj ⊤ s
-  have hL' : LineBundleClass.mk L' = (pullback f a) ^ n := by
-    rw [← pullback_mk, hL, ← pullbackHom_apply, map_pow, pullbackHom_apply]
-  have hs' : L'.obj.nonvanishingLocus s' = f ⁻¹ᵁ L.obj.nonvanishingLocus s :=
-    InvertibleSheaf.nonvanishingLocus_pullbackSections f L ⊤ s
-  exact ⟨n, hn, L', hL', s', hs'.symm ▸ hfy, hs'.symm ▸ hsaff.preimage f⟩
+    {a : LineBundleClass X} (ha : a.IsAmple) : (LineBundleClass.pullback f a).IsAmple :=
+  ha.pullback f
 
 /-- Pullback of an ample class along a closed immersion is ample. -/
 theorem IsAmple.pullback_of_isClosedImmersion (f : Y ⟶ X) [IsClosedImmersion f]
-    {a : LineBundleClass X} (ha : a.IsAmple) : (pullback f a).IsAmple :=
-  ha.pullback_of_isAffineHom f
+    {a : LineBundleClass X} (ha : a.IsAmple) : (LineBundleClass.pullback f a).IsAmple :=
+  ha.pullback f
 
 /-- Pullback of an ample class along a finite morphism is ample. -/
 theorem IsAmple.pullback_of_isFinite (f : Y ⟶ X) [IsFinite f]
-    {a : LineBundleClass X} (ha : a.IsAmple) : (pullback f a).IsAmple :=
-  ha.pullback_of_isAffineHom f
+    {a : LineBundleClass X} (ha : a.IsAmple) : (LineBundleClass.pullback f a).IsAmple :=
+  ha.pullback f
 
 /-- **Pullback of an ample class along an open immersion from a quasi-compact scheme is ample.** -/
 theorem IsAmple.pullback_of_isOpenImmersion (f : Y ⟶ X) [CompactSpace Y] [IsOpenImmersion f]
-    {a : LineBundleClass X} (ha : a.IsAmple) : (pullback f a).IsAmple where
+    {a : LineBundleClass X} (ha : a.IsAmple) : (LineBundleClass.pullback f a).IsAmple where
   compactSpace := inferInstance
   exists_isAffineOpen_nonvanishingLocus y := by
     obtain ⟨n, hn, L, hL, s, hfy, hsle, hsaff⟩ :=
       ha.exists_mem_nonvanishingLocus_le (show f.base y ∈ f.opensRange from ⟨y, rfl⟩)
     let L' := (InvertibleSheaf.pullback f).obj L
     let s' : Γ(L'.obj, ⊤) := f.pullbackSections L.obj ⊤ s
-    have hL' : LineBundleClass.mk L' = (pullback f a) ^ n := by
+    have hL' : LineBundleClass.mk L' = (LineBundleClass.pullback f a) ^ n := by
       rw [← pullback_mk, hL, ← pullbackHom_apply, map_pow, pullbackHom_apply]
     have hs' : L'.obj.nonvanishingLocus s' = f ⁻¹ᵁ L.obj.nonvanishingLocus s :=
       InvertibleSheaf.nonvanishingLocus_pullbackSections f L ⊤ s
@@ -914,10 +859,10 @@ theorem IsAmple.pullback_of_isOpenImmersion (f : Y ⟶ X) [CompactSpace Y] [IsOp
 
 /-- **Pullback of an ample class along any immersion from a quasi-compact scheme is ample.** -/
 theorem IsAmple.pullback_of_isImmersion (f : Y ⟶ X) [CompactSpace Y] [IsImmersion f]
-    {a : LineBundleClass X} (ha : a.IsAmple) : (pullback f a).IsAmple := by
+    {a : LineBundleClass X} (ha : a.IsAmple) : (LineBundleClass.pullback f a).IsAmple := by
   have _ : QuasiSeparatedSpace X := ha.quasiSeparatedSpace
   rw [← f.toImage_imageι, ← pullback_comp]
-  exact (ha.pullback_of_isClosedImmersion f.imageι).pullback_of_isOpenImmersion f.toImage
+  exact (ha.pullback f.imageι).pullback_of_isOpenImmersion f.toImage
 
 end BasisAndPermanence
 end LineBundleClass

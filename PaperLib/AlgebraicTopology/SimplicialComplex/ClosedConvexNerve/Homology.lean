@@ -37,6 +37,11 @@ and records concrete domain witnesses in `ℝ` and `EuclideanSpace ℝ (Fin 2)`.
 - `AbstractSimplicialComplex.real_closedConvex_unbounded_empty_witness`,
   `AbstractSimplicialComplex.real_closedConvex_strictInclusion_witness`,
   `AbstractSimplicialComplex.euclideanFinTwo_threeBalls_witness`.
+
+## References
+
+* Nello Blaser, Morten Brun, Odin Hoff Gardaa, Lars M. Salbu, *Core Bifiltration*,
+  arXiv:2405.01214 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -84,7 +89,8 @@ theorem nerveClosedConvexHomotopyEquiv_toFun [Finite ι] (U : ι → Set V)
   rw [nerveClosedConvexHomotopyEquiv, nerveClosedConvexMap]
   ext x
   dsimp only [ContinuousMap.HomotopyEquiv.trans, Homeomorph.toHomotopyEquiv]
-  simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk, closedConvexNerveHomotopyEquiv_toFun]
+  simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk, Homeomorph.coe_toContinuousMap,
+    closedConvexNerveHomotopyEquiv_toFun]
 
 /-- **Functoriality for `AbstractSimplicialComplex.nerve` (order-level inclusion).** -/
 theorem nerve_closedConvex_functorial_le [Finite ι] {U W : ι → Set V}

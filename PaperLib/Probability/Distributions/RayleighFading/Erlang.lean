@@ -95,6 +95,12 @@ threshold events, and shifted-reciprocal Bessel outage integrals:
   `PaperLib.ProbabilityTheory.integral_erlangCDF_linear_exp_Ioi`: Bessel-$K$ reciprocal-exponential
   integrals, finite-interval truncation bounds, and shifted-ratio / linear Erlang outage
   integrals.
+
+## References
+
+* Hongjiang Lei, Mingxu Yang, Ki-Hong Park, Nasir Saeed, Xusheng She, et al., *Dynamic Resource
+  Management in CDRT Systems through Adaptive NOMA*, arXiv:2310.14200 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -861,7 +867,7 @@ theorem not_abs_integral_exp_neg_mul_sub_div_Ioc_sub_le_besselK :
   have hexp2 : Real.exp (-2) < 1 / 4 := by
     rw [Real.exp_neg, inv_lt_iff_one_lt_mul₀ (Real.exp_pos 2)]
     have hsq : (4 : ℝ) < Real.exp 1 ^ 2 := by nlinarith
-    rw [← Real.exp_nat_mul, Nat.cast_ofNat, mul_one] at hsq
+    rw [← Real.exp_natCast_mul, Nat.cast_ofNat, mul_one] at hsq
     linarith
   have hexp5 : (2 : ℝ) * Real.exp (-5) < 1 / 16 := by
     rw [Real.exp_neg, mul_inv_lt_iff₀ (Real.exp_pos 5)]
@@ -869,7 +875,7 @@ theorem not_abs_integral_exp_neg_mul_sub_div_Ioc_sub_le_besselK :
       have h2 : (4 : ℝ) < Real.exp 1 ^ 2 := by nlinarith
       have h4 : (16 : ℝ) < Real.exp 1 ^ 4 := by nlinarith
       nlinarith
-    rw [← Real.exp_nat_mul, Nat.cast_ofNat, mul_one] at hpow
+    rw [← Real.exp_natCast_mul, Nat.cast_ofNat, mul_one] at hpow
     linarith
   have hI2_lt : I2 < (1 / 16 : ℝ) * Iinf := by
     calc

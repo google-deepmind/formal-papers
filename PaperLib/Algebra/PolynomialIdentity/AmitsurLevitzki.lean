@@ -3,42 +3,41 @@ module
 public import PaperLib.Algebra.PolynomialIdentity.Defs.Variety
 public import PaperLib.Algebra.PolynomialIdentity.StandardIdentity
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.LinearAlgebra.CliffordAlgebra.Even
 
-import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import Mathlib.LinearAlgebra.Eigenspace.Matrix
 import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Univ
-import Mathlib.RingTheory.MvPolynomial.Symmetric.NewtonIdentities
 import Mathlib.RingTheory.Polynomial.Resultant.Basic
-import Mathlib.RingTheory.Polynomial.Vieta
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Separable
 
 /-!
-# Newton Trace Nilpotence, Rosset Exterior Supertraces, and the Amitsur--Levitzki Theorem
+# Rosset Exterior Supertraces and the Amitsur--Levitzki Theorem
 
 This module proves the general Amitsur--Levitzki theorem asserting that `Matrix (Fin n) (Fin n) R`
 (and more generally `Matrix ι ι R` for any finite type `ι` of cardinality `n`) over any commutative
 ring `R` satisfies the standard alternating polynomial identity `S_{2n} = 0`, following Shmuel
-Rosset's exterior-algebra proof via Newton's identities and supertrace vanishing under standard
-Lean axioms:
+Rosset's exterior-algebra proof via Newton's trace nilpotence
+(`TauCeti.LinearAlgebra.Matrix.Charpoly.Newton`) and supertrace vanishing under standard Lean
+axioms:
 
-1. **Diagonalizability from separability and Newton trace nilpotence**: any matrix over an
+1. **Diagonalizability from separability and generic separability**: any matrix over an
    algebraically closed field with separable characteristic polynomial is conjugate to a diagonal
    matrix with distinct diagonal entries
-   (`PaperLib.Matrix.exists_conj_diagonal_of_separable_charpoly`). Applying this to the universal
-   generic matrix yields Newton's identities (`PaperLib.Matrix.newton_identity_charpoly_coeff` and
-   `PaperLib.Matrix.newton_identity_charpoly_coeff_of_fintype`) over every commutative ring `C`,
-   and hence `B.charpoly = Polynomial.X ^ n` and `B ^ n = 0` whenever `C` is `ℤ`-torsion-free and
-   `(B ^ r).trace = 0` for `1 ≤ r ≤ n`.
-2. **Even exterior subalgebra and Rosset's supertrace identities**: the even subalgebra
-   `PaperLib.ExteriorAlgebra.evenSubalgebra R M` is a commutative central `R`-subalgebra of
-   `ExteriorAlgebra R M`. For `A = PaperLib.Matrix.rossetMatrix X` (`X : Fin (2 * n) → Matrix
-   (Fin n) (Fin n) R`), `A ^ (2 * n)` isolates `Algebra.standardIdentity (2 * n) X` against the
-   top wedge product, `B = PaperLib.Matrix.rossetSqMatrix X` lies in matrices over the commutative
-   even subalgebra, and `2 • (B ^ r).trace = 0` for every `r ≥ 1`.
-3. **Amitsur--Levitzki theorem, embeddable algebras, and sharpness**: specializing from generic
-   matrices over `ℤ` establishes `S_{2n} = 0` and `S_m = 0` (`m ≥ 2 * n`) on `Matrix (Fin n)
-   (Fin n) R` and `Matrix ι ι R`, PI inheritance for any `R`-algebra embedding into matrices over a
+   (`PaperLib.Matrix.exists_conj_diagonal_of_separable_charpoly`, proved via
+   `TauCeti.LinearAlgebra.Matrix.Charpoly.Separable`), and the characteristic polynomial of the
+   universal generic matrix `Matrix.mvPolynomialX (Fin n) (Fin n) ℤ` mapped injectively into any
+   field is separable (`PaperLib.Matrix.separable_charpoly_mvPolynomialX`).
+2. **Rosset's exterior-matrix power and supertrace identities**: over Mathlib's commutative even
+   exterior subalgebra `CliffordAlgebra.even (0 : QuadraticForm R M)`, for
+   `A = PaperLib.Matrix.rossetMatrix X` (`X : Fin (2 * n) → Matrix (Fin n) (Fin n) R`),
+   `A ^ (2 * n)` isolates `Algebra.standardIdentity (2 * n) X` against the top wedge product,
+   `B = PaperLib.Matrix.rossetSqMatrix X` lies in matrices over the commutative even subalgebra,
+   and `2 • (B ^ r).trace = 0` for every `r ≥ 1`.
+3. **Amitsur--Levitzki theorem, embeddable algebras, and sharpness**: applying
+   `Matrix.pow_card_eq_zero_of_trace_pow_eq_zero` to the generic Rosset square over `ℤ` and
+   specializing establishes `S_{2n} = 0` and `S_m = 0` (`m ≥ 2 * n`) on `Matrix (Fin n) (Fin n) R`
+   and `Matrix ι ι R`, PI inheritance for any `R`-algebra embedding into matrices over a
    commutative `R`-algebra (including endomorphisms of finite-rank free modules), exact minimal
    degree `2 * n` over nontrivial commutative rings, and a concrete `3 × 3` example over `ℤ`.
 
@@ -48,17 +47,10 @@ Lean axioms:
   `PaperLib.Matrix.separable_charpoly_mvPolynomialX`: diagonalizability of matrices with separable
   characteristic polynomial over algebraically closed fields and separability of the generic matrix
   characteristic polynomial.
-- `PaperLib.Matrix.newton_identity_charpoly_coeff`,
-  `PaperLib.Matrix.newton_identity_charpoly_coeff_of_fintype`,
-  `PaperLib.Matrix.charpoly_eq_X_pow_of_trace_pow_eq_zero`,
-  `PaperLib.Matrix.pow_eq_zero_of_trace_pow_eq_zero`,
-  `PaperLib.Matrix.charpoly_eq_X_pow_of_trace_pow_eq_zero_of_fintype`,
-  `PaperLib.Matrix.pow_eq_zero_of_trace_pow_eq_zero_of_fintype`: Newton identities and trace
-  nilpotence over `ℤ`-torsion-free commutative rings.
-- `PaperLib.ExteriorAlgebra.evenSubalgebra`, `PaperLib.ExteriorAlgebra.evenSubalgebra_le_center`,
-  `PaperLib.Matrix.rossetMatrix`, `PaperLib.Matrix.rossetMatrix_pow_two_mul`,
-  `PaperLib.Matrix.rossetSqMatrix`, `PaperLib.Matrix.two_nsmul_trace_rossetSqMatrix_pow`: Rosset's
-  exterior-matrix power and supertrace identities.
+- `PaperLib.Matrix.rossetMatrix`, `PaperLib.Matrix.rossetMatrix_pow_two_mul`,
+  `PaperLib.Matrix.rossetMatrix_sq_mem_even`, `PaperLib.Matrix.rossetSqMatrix`,
+  `PaperLib.Matrix.two_nsmul_trace_rossetSqMatrix_pow`: Rosset's exterior-matrix power and
+  supertrace identities over `CliffordAlgebra.even (0 : QuadraticForm R _)`.
 - `PaperLib.Matrix.standardIdentity_two_mul`, `PaperLib.Matrix.satisfiesPoly_standardPoly_two_mul`,
   `PaperLib.Matrix.standardIdentity_eq_zero_of_two_mul_le`,
   `PaperLib.Matrix.standardIdentity_two_mul_of_fintype`,
@@ -85,13 +77,15 @@ Lean axioms:
 - V. Drensky, *Free Algebras and PI-Algebras*, Springer-Verlag, Singapore (2000).
 - A. Giambruno and M. Zaicev, *Polynomial Identities and Asymptotic Methods*, AMS (2005),
   DOI: `10.1090/surv/122`.
+* D. S. Gireesh, Shivashankar C., HemanthKumar B, *On 2-color partitions where one of the colors
+  is multiples of $7^k$*, arXiv:2504.01518 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
 
 namespace PaperLib
 
-/-! ### 1. Diagonalizability from Separability and Newton Trace Nilpotence -/
+/-! ### 1. Diagonalizability from Separability and Generic Characteristic Polynomial -/
 
 namespace Matrix
 
@@ -105,72 +99,11 @@ pairwise distinct diagonal entries. -/
 theorem exists_conj_diagonal_of_separable_charpoly {K : Type*} [Field K] [IsAlgClosed K]
     {n : ℕ} (A : Matrix (Fin n) (Fin n) K) (hsep : A.charpoly.Separable) :
     ∃ (P : Matrix.GeneralLinearGroup (Fin n) K) (d : Fin n → K),
-      Function.Injective d ∧ P.1 * A * P⁻¹.1 = Matrix.diagonal d := by
-  classical
-  rcases eq_or_ne n 0 with rfl | hn
-  · exact ⟨1, Fin.elim0, fun i ↦ Fin.elim0 i, Subsingleton.elim _ _⟩
-  · have : Nonempty (Fin n) := ⟨⟨0, Nat.pos_of_ne_zero hn⟩⟩
-    have hsplit : A.charpoly.Splits := IsAlgClosed.splits A.charpoly
-    have hnodup : A.charpoly.roots.Nodup := Polynomial.nodup_roots hsep
-    have hcard : A.charpoly.roots.toFinset.card = n := by
-      rw [Multiset.toFinset_card_of_nodup hnodup, ← hsplit.natDegree_eq_card_roots,
-        Matrix.charpoly_natDegree_eq_dim, Fintype.card_fin]
-    let e : Fin n ≃ A.charpoly.roots.toFinset :=
-      (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hcard])).symm
-    let d : Fin n → K := fun i ↦ (e i).1
-    have hd_inj : Function.Injective d := fun i j hij ↦ e.injective (Subtype.ext hij)
-    have hd_root : ∀ i : Fin n, A.charpoly.IsRoot (d i) := fun i ↦ by
-      have hmem : d i ∈ A.charpoly.roots := Multiset.mem_toFinset.mp (e i).2
-      exact (Polynomial.mem_roots A.charpoly_monic.ne_zero).mp hmem
-    have hd_eig : ∀ i : Fin n, ∃ v : Fin n → K, Module.End.HasEigenvector A.toLin' (d i) v := by
-      intro i
-      have hspec : d i ∈ spectrum K A.toLin' := by
-        rw [Matrix.spectrum_toLin', Matrix.mem_spectrum_iff_isRoot_charpoly]
-        exact hd_root i
-      have hval : Module.End.HasEigenvalue A.toLin' (d i) :=
-        Module.End.hasEigenvalue_iff_mem_spectrum.mpr hspec
-      exact hval.exists_hasEigenvector
-    choose v hv using hd_eig
-    have hv_lin : LinearIndependent K v :=
-      Module.End.eigenvectors_linearIndependent' A.toLin' d hd_inj v hv
-    let b : Module.Basis (Fin n) K (Fin n → K) :=
-      basisOfLinearIndependentOfCardEqFinrank hv_lin (by simp)
-    have hb_apply : ∀ i : Fin n, b i = v i := fun i ↦ by simp [b]
-    let Q : Matrix (Fin n) (Fin n) K := Matrix.of fun r c ↦ v c r
-    have hQ_toLin : Q.toLin' = b.equivFun.symm.toLinearMap := by
-      apply (Pi.basisFun K (Fin n)).ext
-      intro i
-      ext r
-      simp only [Matrix.toLin'_apply, Matrix.mulVec, dotProduct, Q, Matrix.of_apply,
-        Pi.basisFun_apply, Pi.single_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
-        Finset.mem_univ, ↓reduceIte, LinearEquiv.coe_coe, Module.Basis.equivFun_symm_apply]
-      rw [Finset.sum_eq_single i]
-      · simp [hb_apply]
-      · intro j _ hji; simp [hji]
-      · intro hi; exact absurd (Finset.mem_univ i) hi
-    have hQ_unit : IsUnit Q := by
-      have hu : IsUnit (Matrix.toLinAlgEquiv' (R := K) (n := Fin n) Q) := by
-        change IsUnit Q.toLin'
-        rw [hQ_toLin]
-        exact isUnit_iff_exists.mpr ⟨b.equivFun.toLinearMap,
-          LinearMap.ext fun x ↦ b.equivFun.symm_apply_apply x,
-          LinearMap.ext fun x ↦ b.equivFun.apply_symm_apply x⟩
-      simpa using (Matrix.toLinAlgEquiv' (R := K) (n := Fin n)).symm.toRingHom.isUnit_map hu
-    let P : Matrix.GeneralLinearGroup (Fin n) K := hQ_unit.unit⁻¹
-    refine ⟨P, d, hd_inj, ?_⟩
-    have hAQ : A * Q = Q * Matrix.diagonal d := by
-      ext r c
-      have hmul : (A *ᵥ v c) r = (d c • v c) r := congrFun (hv c).apply_eq_smul r
-      simp only [Matrix.mul_apply, Matrix.diagonal_apply, mul_ite, mul_zero, Finset.sum_ite_eq',
-        Finset.mem_univ, ↓reduceIte, Q, Matrix.of_apply]
-      simpa [Matrix.mulVec, dotProduct, Pi.smul_apply, smul_eq_mul, mul_comm] using hmul
-    have hP_inv : P⁻¹.1 = Q := by
-      change (hQ_unit.unit : Matrix (Fin n) (Fin n) K) = Q
-      exact hQ_unit.unit_spec
-    have hPQ : P.1 * Q = 1 := by
-      rw [← hP_inv]
-      exact Units.mul_inv P
-    rw [hP_inv, mul_assoc, hAQ, ← mul_assoc, hPQ, one_mul]
+      Function.Injective d ∧ P.val * A * P⁻¹.val = Matrix.diagonal d := by
+  obtain ⟨Q, d, hQ⟩ :=
+    Matrix.exists_mul_eq_mul_diagonal_of_separable A (IsAlgClosed.splits A.charpoly) hsep
+  refine ⟨Q⁻¹, d, Matrix.injective_of_separable_of_mul_eq_mul_diagonal hsep hQ, ?_⟩
+  rw [inv_inv, mul_assoc, hQ, ← mul_assoc, Units.inv_mul, one_mul]
 
 private lemma natDegree_derivative_eq_sub_one {F : Type*} [CommRing F] [CharZero F] {n : ℕ}
     (hn : n ≠ 0) {g : Polynomial F} (hg : g.Monic) (hdeg : g.natDegree = n) :
@@ -255,276 +188,7 @@ theorem separable_charpoly_mvPolynomialX {n : ℕ} {L : Type*} [Field L]
 
 end Diagonalizable
 
-section NewtonIdentities
-
-open _root_.Matrix
-
-private lemma newton_identity_diagonal {C : Type*} [CommRing C] {n : ℕ} (d : Fin n → C)
-    {k : ℕ} (hk : k ≤ n) :
-    (k : ℤ) • (Matrix.diagonal d).charpoly.coeff (n - k) +
-      ∑ r ∈ Finset.Icc 1 k,
-        (Matrix.diagonal d).charpoly.coeff (n - (k - r)) * ((Matrix.diagonal d) ^ r).trace = 0 := by
-  classical
-  have hcoeff : ∀ m ≤ n, (Matrix.diagonal d).charpoly.coeff (n - m) =
-      (-1 : C) ^ m * MvPolynomial.aeval d (MvPolynomial.esymm (Fin n) ℤ m) := fun m hm ↦ by
-    rw [Matrix.charpoly_diagonal]
-    have hsub : (∏ i : Fin n, (Polynomial.X - Polynomial.C (d i))) =
-        (∏ i : Fin n, (Polynomial.X + Polynomial.C (-d i))) :=
-      Finset.prod_congr rfl fun i _ ↦ by rw [map_neg, sub_eq_add_neg]
-    rw [hsub, Finset.prod, Multiset.prod_X_add_C_coeff' Finset.univ.val (fun i ↦ -d i) (by simp)]
-    simp only [Finset.card_val, Finset.card_univ, Fintype.card_fin, Nat.sub_sub_self hm]
-    have hmapneg : Multiset.map (fun i : Fin n ↦ -d i) Finset.univ.val =
-        Multiset.map Neg.neg (Multiset.map d Finset.univ.val) := by
-      rw [Multiset.map_map]; rfl
-    rw [hmapneg, Multiset.esymm_neg, MvPolynomial.aeval_esymm_eq_multiset_esymm]
-  have htr : ∀ r : ℕ, ((Matrix.diagonal d) ^ r).trace =
-      MvPolynomial.aeval d (MvPolynomial.psum (Fin n) ℤ r) := fun r ↦ by
-    rw [Matrix.diagonal_pow, Matrix.trace_diagonal, MvPolynomial.psum, map_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ by simp
-  have hnewton := congrArg (MvPolynomial.aeval d) (MvPolynomial.mul_esymm_eq_sum (Fin n) ℤ k)
-  simp only [map_mul, map_natCast, map_pow, map_neg, map_one, map_sum] at hnewton
-  have hmul := congrArg ((-1 : C) ^ k * ·) hnewton
-  simp only [← mul_assoc] at hmul
-  have hsign : (-1 : C) ^ k * (-1 : C) ^ (k + 1) = -1 := by
-    rw [pow_succ, ← mul_assoc, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_mul]
-  rw [mul_comm ((-1 : C) ^ k) (k : C), mul_assoc (k : C), hsign, neg_one_mul] at hmul
-  rw [hcoeff k hk, zsmul_eq_mul, Int.cast_natCast, hmul]
-  rw [neg_add_eq_zero]
-  have hanti : ∑ a ∈ Finset.antidiagonal k with a.1 < k,
-      (-1 : C) ^ a.1 * MvPolynomial.aeval d (MvPolynomial.esymm (Fin n) ℤ a.1) *
-        MvPolynomial.aeval d (MvPolynomial.psum (Fin n) ℤ a.2) =
-      ∑ r ∈ Finset.Icc 1 k,
-        (Matrix.diagonal d).charpoly.coeff (n - (k - r)) * ((Matrix.diagonal d) ^ r).trace := by
-    refine Finset.sum_bij (fun a _ ↦ a.2) (fun a ha ↦ ?_) (fun a₁ ha₁ a₂ ha₂ hEq ↦ ?_)
-      (fun r hr ↦ ?_) (fun a ha ↦ ?_)
-    · rw [Finset.mem_filter, Finset.mem_antidiagonal] at ha
-      rw [Finset.mem_Icc]
-      omega
-    · rw [Finset.mem_filter, Finset.mem_antidiagonal] at ha₁ ha₂
-      exact Prod.ext (by omega) hEq
-    · rw [Finset.mem_Icc] at hr
-      refine ⟨(k - r, r), ?_, rfl⟩
-      rw [Finset.mem_filter, Finset.mem_antidiagonal]
-      omega
-    · rw [Finset.mem_filter, Finset.mem_antidiagonal] at ha
-      have ha1 : k - a.2 = a.1 := by omega
-      rw [ha1, hcoeff a.1 (by omega), htr a.2]
-  exact hanti
-
-/-- **Newton's identities for matrices**: for any `n × n` matrix `B` over any commutative ring `C`
-and any `k ≤ n`, the characteristic polynomial coefficients and power traces satisfy
-`k • B.charpoly.coeff (n - k) + ∑ r ∈ Icc 1 k, B.charpoly.coeff (n - (k - r)) * (B ^ r).trace = 0`
-(where `Icc = Finset.Icc`). -/
-theorem newton_identity_charpoly_coeff {C : Type*} [CommRing C] {n : ℕ}
-    (B : Matrix (Fin n) (Fin n) C) {k : ℕ} (hk : k ≤ n) :
-    (k : ℤ) • B.charpoly.coeff (n - k) +
-      ∑ r ∈ Finset.Icc 1 k, B.charpoly.coeff (n - (k - r)) * (B ^ r).trace = 0 := by
-  classical
-  let P := MvPolynomial (Fin n × Fin n) ℤ
-  let U : Matrix (Fin n) (Fin n) P := Matrix.mvPolynomialX (Fin n) (Fin n) ℤ
-  let L := AlgebraicClosure (FractionRing P)
-  let φ : P →+* L := (algebraMap (FractionRing P) L).comp (algebraMap P (FractionRing P))
-  have hφ : Function.Injective φ :=
-    (algebraMap (FractionRing P) L).injective.comp (IsFractionRing.injective P (FractionRing P))
-  have hU_newton :
-      (k : ℤ) • U.charpoly.coeff (n - k) +
-        ∑ r ∈ Finset.Icc 1 k, U.charpoly.coeff (n - (k - r)) * (U ^ r).trace = 0 := by
-    apply hφ
-    rw [map_zero, map_add, map_zsmul, map_sum]
-    have hsep := separable_charpoly_mvPolynomialX (n := n) φ hφ
-    obtain ⟨Q, d, _, hQ⟩ := exists_conj_diagonal_of_separable_charpoly (U.map φ) hsep
-    have hcp : (U.map φ).charpoly = (Matrix.diagonal d).charpoly := by
-      rw [← hQ, Matrix.charpoly_mul_comm, ← mul_assoc]
-      have hQQ : Q⁻¹.1 * Q.1 = 1 := Units.inv_mul Q
-      rw [hQQ, one_mul]
-    have htr : ∀ r : ℕ, ((U.map φ) ^ r).trace = ((Matrix.diagonal d) ^ r).trace := fun r ↦ by
-      have hpow : (Matrix.diagonal d) ^ r = Q.1 * (U.map φ) ^ r * Q⁻¹.1 := by
-        rw [← hQ]
-        induction r with
-        | zero => simp
-        | succ r ih =>
-          rw [pow_succ, pow_succ, ih]
-          have hinv : Q⁻¹.1 * Q.1 = 1 := Units.inv_mul Q
-          calc Q.1 * U.map φ ^ r * Q⁻¹.1 * (Q.1 * U.map φ * Q⁻¹.1)
-              = Q.1 * U.map φ ^ r * ((Q⁻¹.1 * Q.1) * U.map φ) * Q⁻¹.1 := by simp only [mul_assoc]
-            _ = Q.1 * (U.map φ ^ r * U.map φ) * Q⁻¹.1 := by
-              rw [hinv, one_mul]; simp only [mul_assoc]
-      rw [hpow, Matrix.trace_mul_cycle, Units.inv_mul Q, one_mul]
-    have hcoeff_map : ∀ i : ℕ, φ (U.charpoly.coeff i) = (Matrix.diagonal d).charpoly.coeff i := by
-      intro i
-      rw [← Polynomial.coeff_map, ← Matrix.charpoly_map, hcp]
-    have htr_map : ∀ r : ℕ, φ ((U ^ r).trace) = ((Matrix.diagonal d) ^ r).trace := by
-      intro r
-      rw [← htr r, ← Matrix.map_pow U φ r]
-      simp [Matrix.trace, map_sum]
-    simp_rw [map_mul, hcoeff_map, htr_map]
-    exact newton_identity_diagonal d hk
-  let ev : P →+* C := MvPolynomial.eval₂Hom (Int.castRingHom C) (fun p ↦ B p.1 p.2)
-  have hU_ev : U.map ev = B := by
-    ext i j
-    simp only [Matrix.map_apply, U, Matrix.mvPolynomialX, Matrix.of_apply]
-    dsimp only [ev]
-    rw [MvPolynomial.eval₂Hom_X']
-  have hev := congrArg ev hU_newton
-  rw [map_zero, map_add, map_zsmul, map_sum] at hev
-  have hcoeff_ev : ∀ i : ℕ, ev (U.charpoly.coeff i) = B.charpoly.coeff i := fun i ↦ by
-    rw [← Polynomial.coeff_map, ← Matrix.charpoly_map, hU_ev]
-  have htr_ev : ∀ r : ℕ, ev ((U ^ r).trace) = (B ^ r).trace := fun r ↦ by
-    rw [← hU_ev, ← Matrix.map_pow U ev r]
-    simp [Matrix.trace, map_sum]
-  simpa only [map_mul, hcoeff_ev, htr_ev] using hev
-
-/-- **Newton's identities for matrices over arbitrary finite index types**: for any matrix
-`B : Matrix ι ι C` over a commutative ring `C` and any `k ≤ Fintype.card ι`,
-`k • B.charpoly.coeff (Fintype.card ι - k) +`
-`∑ r ∈ Icc 1 k, B.charpoly.coeff (Fintype.card ι - (k - r)) * (B ^ r).trace = 0`
-(where `Icc = Finset.Icc`). -/
-theorem newton_identity_charpoly_coeff_of_fintype {C ι : Type*} [CommRing C] [Fintype ι]
-    [DecidableEq ι] (B : Matrix ι ι C) {k : ℕ} (hk : k ≤ Fintype.card ι) :
-    (k : ℤ) • B.charpoly.coeff (Fintype.card ι - k) +
-      ∑ r ∈ Finset.Icc 1 k,
-        B.charpoly.coeff (Fintype.card ι - (k - r)) * (B ^ r).trace = 0 := by
-  let e : ι ≃ Fin (Fintype.card ι) := Fintype.equivFin ι
-  let B' : Matrix (Fin (Fintype.card ι)) (Fin (Fintype.card ι)) C :=
-    Matrix.reindexAlgEquiv C C e B
-  have hcp : B'.charpoly = B.charpoly := Matrix.charpoly_reindex e B
-  have htr : ∀ r : ℕ, (B' ^ r).trace = (B ^ r).trace := fun r ↦ by
-    have hpow : B' ^ r = Matrix.reindexAlgEquiv C C e (B ^ r) := (map_pow _ B r).symm
-    rw [hpow, Matrix.coe_reindexAlgEquiv]
-    simp only [Matrix.trace, Matrix.diag_apply, Matrix.reindex_apply, Matrix.submatrix_apply]
-    exact Equiv.sum_comp e.symm (fun i ↦ (B ^ r) i i)
-  have h := newton_identity_charpoly_coeff B' hk
-  rw [hcp] at h
-  simp_rw [htr] at h
-  exact h
-
-/-- **Newton trace nilpotence (characteristic polynomial)**: if `C` is a `ℤ`-torsion-free
-commutative ring and `B : Matrix (Fin n) (Fin n) C` satisfies `(B ^ r).trace = 0` for every
-`1 ≤ r ≤ n`, then `B.charpoly = Polynomial.X ^ n`. -/
-theorem charpoly_eq_X_pow_of_trace_pow_eq_zero {C : Type*} [CommRing C]
-    [Module.IsTorsionFree ℤ C] {n : ℕ} (B : Matrix (Fin n) (Fin n) C)
-    (htr : ∀ r : ℕ, 1 ≤ r → r ≤ n → (B ^ r).trace = 0) :
-    B.charpoly = Polynomial.X ^ n := by
-  nontriviality C
-  ext i
-  rcases lt_trichotomy i n with hi | hEq | hi
-  · have hnewton := newton_identity_charpoly_coeff B (k := n - i) (by omega)
-    have hsum0 : ∑ r ∈ Finset.Icc 1 (n - i),
-        B.charpoly.coeff (n - (n - i - r)) * (B ^ r).trace = 0 := by
-      refine Finset.sum_eq_zero fun r hr ↦ ?_
-      rw [Finset.mem_Icc] at hr
-      rw [htr r hr.1 (by omega), mul_zero]
-    rw [hsum0, add_zero, Nat.sub_sub_self (by omega)] at hnewton
-    have hne : ((n - i : ℕ) : ℤ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-    have hcoeff0 : B.charpoly.coeff i = 0 := (smul_eq_zero_iff_right hne).mp hnewton
-    rw [hcoeff0, Polynomial.coeff_X_pow, ite_eq_right_iff.mpr (by omega)]
-  · have hnd : B.charpoly.natDegree = n := by
-      rw [Matrix.charpoly_natDegree_eq_dim, Fintype.card_fin]
-    have hlead : B.charpoly.coeff n = B.charpoly.leadingCoeff := by
-      rw [Polynomial.leadingCoeff, hnd]
-    rw [hEq, Polynomial.coeff_X_pow_self, hlead, B.charpoly_monic.leadingCoeff]
-  · rw [Polynomial.coeff_X_pow, ite_eq_right_iff.mpr (by omega)]
-    exact Polynomial.coeff_eq_zero_of_natDegree_lt
-      (by rw [Matrix.charpoly_natDegree_eq_dim, Fintype.card_fin]; exact hi)
-
-/-- **Newton trace nilpotence (power vanishing)**: if `C` is a `ℤ`-torsion-free commutative ring
-and `B : Matrix (Fin n) (Fin n) C` satisfies `(B ^ r).trace = 0` for every `1 ≤ r ≤ n`, then
-`B ^ n = 0`. -/
-theorem pow_eq_zero_of_trace_pow_eq_zero {C : Type*} [CommRing C]
-    [Module.IsTorsionFree ℤ C] {n : ℕ} (B : Matrix (Fin n) (Fin n) C)
-    (htr : ∀ r : ℕ, 1 ≤ r → r ≤ n → (B ^ r).trace = 0) :
-    B ^ n = 0 := by
-  have h := B.aeval_self_charpoly
-  rw [charpoly_eq_X_pow_of_trace_pow_eq_zero B htr, map_pow, Polynomial.aeval_X] at h
-  exact h
-
-/-- **Newton trace nilpotence over arbitrary finite index types (characteristic polynomial)**: if
-`C` is a `ℤ`-torsion-free commutative ring and `B : Matrix ι ι C` satisfies `(B ^ r).trace = 0`
-for all `1 ≤ r ≤ Fintype.card ι`, then `B.charpoly = Polynomial.X ^ Fintype.card ι`. -/
-theorem charpoly_eq_X_pow_of_trace_pow_eq_zero_of_fintype {C ι : Type*} [CommRing C]
-    [Module.IsTorsionFree ℤ C] [Fintype ι] [DecidableEq ι] (B : Matrix ι ι C)
-    (htr : ∀ r : ℕ, 1 ≤ r → r ≤ Fintype.card ι → (B ^ r).trace = 0) :
-    B.charpoly = Polynomial.X ^ Fintype.card ι := by
-  nontriviality C
-  ext i
-  rcases lt_trichotomy i (Fintype.card ι) with hi | hEq | hi
-  · have hnewton :=
-      newton_identity_charpoly_coeff_of_fintype B (k := Fintype.card ι - i) (by omega)
-    have hsum0 : ∑ r ∈ Finset.Icc 1 (Fintype.card ι - i),
-        B.charpoly.coeff (Fintype.card ι - (Fintype.card ι - i - r)) * (B ^ r).trace = 0 := by
-      refine Finset.sum_eq_zero fun r hr ↦ ?_
-      rw [Finset.mem_Icc] at hr
-      rw [htr r hr.1 (by omega), mul_zero]
-    rw [hsum0, add_zero, Nat.sub_sub_self (by omega)] at hnewton
-    have hne : ((Fintype.card ι - i : ℕ) : ℤ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-    have hcoeff0 : B.charpoly.coeff i = 0 := (smul_eq_zero_iff_right hne).mp hnewton
-    rw [hcoeff0, Polynomial.coeff_X_pow, ite_eq_right_iff.mpr (by omega)]
-  · have hnd : B.charpoly.natDegree = Fintype.card ι := Matrix.charpoly_natDegree_eq_dim B
-    have hlead : B.charpoly.coeff (Fintype.card ι) = B.charpoly.leadingCoeff := by
-      rw [Polynomial.leadingCoeff, hnd]
-    rw [hEq, Polynomial.coeff_X_pow_self, hlead, B.charpoly_monic.leadingCoeff]
-  · rw [Polynomial.coeff_X_pow, ite_eq_right_iff.mpr (by omega)]
-    exact Polynomial.coeff_eq_zero_of_natDegree_lt
-      (by rw [Matrix.charpoly_natDegree_eq_dim]; exact hi)
-
-/-- **Newton trace nilpotence over arbitrary finite index types (power vanishing)**: if `C` is a
-`ℤ`-torsion-free commutative ring and `B : Matrix ι ι C` satisfies `(B ^ r).trace = 0` for all
-`1 ≤ r ≤ Fintype.card ι`, then `B ^ Fintype.card ι = 0`. -/
-theorem pow_eq_zero_of_trace_pow_eq_zero_of_fintype {C ι : Type*} [CommRing C]
-    [Module.IsTorsionFree ℤ C] [Fintype ι] [DecidableEq ι] (B : Matrix ι ι C)
-    (htr : ∀ r : ℕ, 1 ≤ r → r ≤ Fintype.card ι → (B ^ r).trace = 0) :
-    B ^ Fintype.card ι = 0 := by
-  have h := B.aeval_self_charpoly
-  rw [charpoly_eq_X_pow_of_trace_pow_eq_zero_of_fintype B htr, map_pow, Polynomial.aeval_X] at h
-  exact h
-
-end NewtonIdentities
-
-end Matrix
-
-/-! ### 2. Even Exterior Subalgebra and Rosset's Supertrace Identities -/
-
-namespace ExteriorAlgebra
-
-section EvenSubalgebra
-
-open _root_.ExteriorAlgebra
-
-variable (R M : Type*) [CommRing R] [AddCommGroup M] [Module R M]
-
-/-- The commutative even `R`-subalgebra of `ExteriorAlgebra R M`, generated over `R` by all
-degree-two products `ι R m₁ * ι R m₂`. -/
-@[expose] def evenSubalgebra : Subalgebra R (ExteriorAlgebra R M) :=
-  Algebra.adjoin R {x : ExteriorAlgebra R M | ∃ m₁ m₂ : M, x = ι R m₁ * ι R m₂}
-
-/-- Definitional expansion of `PaperLib.ExteriorAlgebra.evenSubalgebra`. -/
-theorem evenSubalgebra_def :
-    evenSubalgebra R M =
-      Algebra.adjoin R {x : ExteriorAlgebra R M | ∃ m₁ m₂ : M, x = ι R m₁ * ι R m₂} := rfl
-
-/-- Every degree-two generator product `ι R m₁ * ι R m₂` belongs to `evenSubalgebra R M`. -/
-@[simp]
-theorem ι_mul_ι_mem_evenSubalgebra (m₁ m₂ : M) :
-    ι R m₁ * ι R m₂ ∈ evenSubalgebra R M :=
-  Algebra.subset_adjoin ⟨m₁, m₂, rfl⟩
-
-/-- The even exterior subalgebra is contained in `Subalgebra.center R (ExteriorAlgebra R M)`. -/
-theorem evenSubalgebra_le_center :
-    evenSubalgebra R M ≤ Subalgebra.center R (ExteriorAlgebra R M) :=
-  Algebra.adjoin_le fun _ ⟨m₁, m₂, h⟩ ↦ h ▸ ι_mul_ι_mem_center m₁ m₂
-
-/-- The even exterior subalgebra `PaperLib.ExteriorAlgebra.evenSubalgebra R M` is a commutative
-ring. -/
-instance instCommRingEvenSubalgebra : CommRing (evenSubalgebra R M) :=
-  { (evenSubalgebra R M).toRing with
-    mul_comm := fun a b ↦ Subtype.ext
-      (Subalgebra.mem_center_iff.mp (evenSubalgebra_le_center R M b.2) a.1) }
-
-end EvenSubalgebra
-
-end ExteriorAlgebra
-
-namespace Matrix
+/-! ### 2. Rosset's Exterior Matrix and Supertrace Identities -/
 
 section Rosset
 
@@ -636,10 +300,10 @@ theorem rossetMatrix_pow_two_mul (X : Fin (2 * n) → Matrix (Fin n) (Fin n) R) 
   rfl
 
 /-- Every entry of `(rossetMatrix X) ^ 2` lies in the commutative even subalgebra
-`PaperLib.ExteriorAlgebra.evenSubalgebra R (Fin (2 * n) → R)`. -/
-theorem rossetMatrix_sq_mem_evenSubalgebra (X : Fin (2 * n) → Matrix (Fin n) (Fin n) R)
-    (i j : Fin n) :
-    ((rossetMatrix X) ^ 2) i j ∈ ExteriorAlgebra.evenSubalgebra R (Fin (2 * n) → R) := by
+`CliffordAlgebra.even (0 : QuadraticForm R (Fin (2 * n) → R))`. -/
+theorem rossetMatrix_sq_mem_even (X : Fin (2 * n) → Matrix (Fin n) (Fin n) R) (i j : Fin n) :
+    ((rossetMatrix X) ^ 2) i j ∈
+      CliffordAlgebra.even (0 : QuadraticForm R (Fin (2 * n) → R)) := by
   rw [sq, Matrix.mul_apply]
   refine Subalgebra.sum_mem _ fun q _ ↦ ?_
   rw [rossetMatrix_apply, rossetMatrix_apply, Finset.sum_mul]
@@ -647,18 +311,19 @@ theorem rossetMatrix_sq_mem_evenSubalgebra (X : Fin (2 * n) → Matrix (Fin n) (
   rw [Finset.mul_sum]
   refine Subalgebra.sum_mem _ fun k₂ _ ↦ ?_
   rw [Algebra.smul_mul_assoc, Algebra.mul_smul_comm, smul_smul]
-  exact Subalgebra.smul_mem _ (ExteriorAlgebra.ι_mul_ι_mem_evenSubalgebra R _ _ _) _
+  exact Subalgebra.smul_mem _
+    (CliffordAlgebra.ι_mul_ι_mem_evenOdd_zero (0 : QuadraticForm R _) _ _) _
 
 /-- The square `B = A ^ 2` of Rosset's matrix viewed over the commutative even exterior subalgebra
-`PaperLib.ExteriorAlgebra.evenSubalgebra R (Fin (2 * n) → R)`. -/
+`CliffordAlgebra.even (0 : QuadraticForm R (Fin (2 * n) → R))`. -/
 @[expose] def rossetSqMatrix (X : Fin (2 * n) → Matrix (Fin n) (Fin n) R) :
-    Matrix (Fin n) (Fin n) (ExteriorAlgebra.evenSubalgebra R (Fin (2 * n) → R)) :=
-  Matrix.of fun i j ↦ ⟨((rossetMatrix X) ^ 2) i j, rossetMatrix_sq_mem_evenSubalgebra X i j⟩
+    Matrix (Fin n) (Fin n) (CliffordAlgebra.even (0 : QuadraticForm R (Fin (2 * n) → R))) :=
+  Matrix.of fun i j ↦ ⟨((rossetMatrix X) ^ 2) i j, rossetMatrix_sq_mem_even X i j⟩
 
 /-- Definitional expansion of `PaperLib.Matrix.rossetSqMatrix`. -/
 theorem rossetSqMatrix_def (X : Fin (2 * n) → Matrix (Fin n) (Fin n) R) :
     rossetSqMatrix X =
-      Matrix.of fun i j ↦ ⟨((rossetMatrix X) ^ 2) i j, rossetMatrix_sq_mem_evenSubalgebra X i j⟩ :=
+      Matrix.of fun i j ↦ ⟨((rossetMatrix X) ^ 2) i j, rossetMatrix_sq_mem_even X i j⟩ :=
   rfl
 
 /-- Entrywise formula for `PaperLib.Matrix.rossetSqMatrix`. -/
@@ -679,7 +344,7 @@ theorem map_val_rossetSqMatrix (X : Fin (2 * n) → Matrix (Fin n) (Fin n) R) :
 @[simp]
 theorem map_val_rossetSqMatrix_pow (X : Fin (2 * n) → Matrix (Fin n) (Fin n) R) (m : ℕ) :
     ((rossetSqMatrix X) ^ m).map Subtype.val = (rossetMatrix X) ^ (2 * m) := by
-  let f := (ExteriorAlgebra.evenSubalgebra R (Fin (2 * n) → R)).val.toRingHom
+  let f := (CliffordAlgebra.even (0 : QuadraticForm R (Fin (2 * n) → R))).val.toRingHom
   change ((rossetSqMatrix X) ^ m).map f = _
   rw [← RingHom.mapMatrix_apply, map_pow, RingHom.mapMatrix_apply,
     show (rossetSqMatrix X).map f = (rossetMatrix X) ^ 2 from map_val_rossetSqMatrix X, ← pow_mul]
@@ -732,19 +397,19 @@ private lemma rossetMatrix_mul_pow_odd_comm (X : Fin (2 * n) → Matrix (Fin n) 
   rw [hodd, neg_one_zsmul, smul_neg]
 
 /-- **Rosset's supertrace identity**: for every `r ≥ 1`, `2 • ((rossetSqMatrix X) ^ r).trace = 0`
-in `PaperLib.ExteriorAlgebra.evenSubalgebra R (Fin (2 * n) → R)`. -/
+in `CliffordAlgebra.even (0 : QuadraticForm R (Fin (2 * n) → R))`. -/
 theorem two_nsmul_trace_rossetSqMatrix_pow (X : Fin (2 * n) → Matrix (Fin n) (Fin n) R)
     {r : ℕ} (hr : 1 ≤ r) :
     2 • ((rossetSqMatrix X) ^ r).trace = 0 := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hr
   have hval : ((2 • ((rossetSqMatrix X) ^ (1 + m)).trace :
-      ExteriorAlgebra.evenSubalgebra R (Fin (2 * n) → R)) :
+      CliffordAlgebra.even (0 : QuadraticForm R (Fin (2 * n) → R))) :
         ExteriorAlgebra R (Fin (2 * n) → R)) = 0 := by
     have htr_map : (((rossetSqMatrix X) ^ (1 + m)).trace :
         ExteriorAlgebra R (Fin (2 * n) → R)) = ((rossetMatrix X) ^ (2 * (1 + m))).trace := by
       have hmat := map_val_rossetSqMatrix_pow X (1 + m)
       simp only [Matrix.trace, Matrix.diag, ← hmat, Matrix.map_apply]
-      exact map_sum (ExteriorAlgebra.evenSubalgebra R (Fin (2 * n) → R)).val _ _
+      exact map_sum (CliffordAlgebra.even (0 : QuadraticForm R (Fin (2 * n) → R))).val _ _
     rw [AddSubmonoidClass.coe_nsmul, htr_map]
     have hexp : 2 * (1 + m) = (2 * m + 1) + 1 := by omega
     rw [hexp]
@@ -805,7 +470,7 @@ theorem hasUnitWordCoeff_standardPoly (R : Type*) [CommRing R] (d : ℕ) :
       constructor
       · intro h
         refine Equiv.ext fun i ↦ ?_
-        have hi := congrArg (fun l : List (Fin d) ↦ l[i.1]?) h
+        have hi := congrArg (fun l : List (Fin d) ↦ l[i.val]?) h
         simpa using hi.symm
       · rintro rfl; rfl
     by_cases hσ : σ = 1
@@ -835,24 +500,50 @@ private lemma standardIdentity_two_mul_generic (n : ℕ) :
   classical
   intro P U
   let E := ExteriorAlgebra P (Fin (2 * n) → P)
-  let C := ExteriorAlgebra.evenSubalgebra P (Fin (2 * n) → P)
-  have hP_tf : Module.IsTorsionFree ℤ P := inferInstance
+  let C := CliffordAlgebra.even (0 : QuadraticForm P (Fin (2 * n) → P))
+  have hEvenCenter : ∀ x ∈ C, x ∈ Subalgebra.center P E := by
+    intro x hx
+    induction x, (hx : x ∈ CliffordAlgebra.evenOdd (0 : QuadraticForm P _) 0) using
+      CliffordAlgebra.even_induction with
+    | algebraMap r => exact Subalgebra.algebraMap_mem _ r
+    | add x y _ _ hx hy => exact add_mem hx hy
+    | ι_mul_ι_mul m₁ m₂ x _ hx =>
+      refine mul_mem (Subalgebra.mem_center_iff.mpr fun y ↦ ?_) hx
+      induction y using ExteriorAlgebra.induction with
+      | algebraMap r => exact Algebra.commutes r _
+      | ι m =>
+        have h1 : ExteriorAlgebra.ι P m * ExteriorAlgebra.ι P m₁ =
+            -(ExteriorAlgebra.ι P m₁ * ExteriorAlgebra.ι P m) :=
+          eq_neg_of_add_eq_zero_left (ExteriorAlgebra.ι_add_mul_swap m m₁)
+        have h2 : ExteriorAlgebra.ι P m * ExteriorAlgebra.ι P m₂ =
+            -(ExteriorAlgebra.ι P m₂ * ExteriorAlgebra.ι P m) :=
+          eq_neg_of_add_eq_zero_left (ExteriorAlgebra.ι_add_mul_swap m m₂)
+        change ExteriorAlgebra.ι P m * (ExteriorAlgebra.ι P m₁ * ExteriorAlgebra.ι P m₂) =
+          ExteriorAlgebra.ι P m₁ * ExteriorAlgebra.ι P m₂ * ExteriorAlgebra.ι P m
+        rw [← mul_assoc, h1, neg_mul, mul_assoc, h2, mul_neg, neg_neg, ← mul_assoc]
+      | add a b ha hb => rw [add_mul, mul_add, ha, hb]
+      | mul a b ha hb => rw [mul_assoc, hb, ← mul_assoc, ha, mul_assoc]
+  let _ : CommRing C :=
+    { C.toRing with
+      mul_comm := fun a b ↦
+        Subtype.ext (Subalgebra.mem_center_iff.mp (hEvenCenter b.val b.property) a.val) }
+  have hP_tf : IsAddTorsionFree P := inferInstance
   let bE : Module.Basis (Finset (Fin (2 * n))) P E :=
     (Pi.basisFun P (Fin (2 * n))).ExteriorAlgebra
-  have hFinsupp_tf : Module.IsTorsionFree ℤ (Finset (Fin (2 * n)) →₀ P) :=
-    Function.Injective.moduleIsTorsionFree (fun f ↦ (f : Finset (Fin (2 * n)) → P))
-      DFunLike.coe_injective fun _ _ ↦ rfl
-  have hE_tf : Module.IsTorsionFree ℤ E :=
-    Function.Injective.moduleIsTorsionFree bE.repr bE.repr.injective fun r x ↦ by
-      rw [← Int.cast_smul_eq_zsmul P, ← Int.cast_smul_eq_zsmul P, map_smul]
-  have hC_tf : Module.IsTorsionFree ℤ C :=
-    Function.Injective.moduleIsTorsionFree Subtype.val Subtype.val_injective fun _ _ ↦ rfl
+  have hFinsupp_tf : IsAddTorsionFree (Finset (Fin (2 * n)) →₀ P) :=
+    Function.Injective.isAddTorsionFree
+      (FunLike.coeAddMonoidHom (Finset (Fin (2 * n)) →₀ P) _ _) DFunLike.coe_injective
+  have hE_tf : IsAddTorsionFree E :=
+    Function.Injective.isAddTorsionFree bE.repr.toAddMonoidHom bE.repr.injective
+  have hC_tf : IsAddTorsionFree C :=
+    Function.Injective.isAddTorsionFree C.val.toAddMonoidHom Subtype.val_injective
   let B : Matrix (Fin n) (Fin n) C := rossetSqMatrix U
-  have htr : ∀ r : ℕ, 1 ≤ r → r ≤ n → (B ^ r).trace = 0 := fun r hr₁ _ ↦ by
-    have h2 : (2 : ℤ) • (B ^ r).trace = 0 := by
-      simpa [two_nsmul, two_zsmul] using two_nsmul_trace_rossetSqMatrix_pow U hr₁
-    exact (smul_eq_zero_iff_right (by decide : (2 : ℤ) ≠ 0)).mp h2
-  have hBn : B ^ n = 0 := pow_eq_zero_of_trace_pow_eq_zero B htr
+  have htr : ∀ r : ℕ, 0 < r → r ≤ Fintype.card (Fin n) → (B ^ r).trace = 0 := fun r hr₁ _ ↦ by
+    have h2 : 2 • (B ^ r).trace = 0 := two_nsmul_trace_rossetSqMatrix_pow U hr₁
+    exact hC_tf.eq_of_nsmul_eq_nsmul_of_addCommute (by decide : 2 ≠ 0) (add_comm _ _)
+      (by simpa using h2)
+  have hBn : B ^ n = 0 := by
+    simpa [Fintype.card_fin] using Matrix.pow_card_eq_zero_of_trace_pow_eq_zero (A := B) htr
   have hA2n : (rossetMatrix U) ^ (2 * n) = 0 := by
     rw [← map_val_rossetSqMatrix_pow U n, hBn, Matrix.map_zero _ rfl]
   refine Matrix.ext fun i j ↦ ?_

@@ -82,6 +82,12 @@ stability) for finite real square matrices `A : Matrix ι ι ℝ`:
   `Matrix.isDiagonallyStable_fromBlocks_zero_iff`.
 * `Matrix.isDiagonallyStable_fin_two_nonSymm_witness`,
   `Matrix.isHurwitzStable_and_not_isDiagonallyStable_fin_two_witness`.
+
+## References
+
+* John W. Simpson-Porco, Nima Monshizadeh, *Diagonal Stability of Systems with Rank-1
+  Interconnections and Application to Automatic Generation Control in Power Systems*,
+  arXiv:2105.09912 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

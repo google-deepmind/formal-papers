@@ -16,6 +16,11 @@ $(P_0, r_0)$-packing condition (`Metric.IsPacked`), small-scale packing propagat
 rays in $\mathrm{CAT}(0)$ spaces, explicit multiscale ball-covering and packing bounds
 (`Metric.packingBound`), properness of complete geodesically complete packed $\mathrm{CAT}(0)$
 spaces, and the Euclidean flat rank bound $2k \le P_0$.
+
+## References
+
+* Nicola Cavallucci, Andrea Sambusetti, *Convergence and collapsing of CAT$(0)$-lattices*,
+  arXiv:2405.01595 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -810,18 +815,18 @@ theorem IsPacked.ballPackingCard_le_packingBound {X : Type*} [MetricSpace X]
   rw [ballPackingCard_le_natCast_iff]
   intro S hsub hsep
   have hScov : (S : Set X) ⊆ ⋃ y ∈ F, closedBall y r := hsub.trans hFcov
-  have hchoose : ∀ z : S, ∃ y : F, z.1 ∈ closedBall y.1 r := fun z ↦ by
-    obtain ⟨y, hyF, hzy⟩ := mem_iUnion₂.mp (hScov z.2)
+  have hchoose : ∀ z : S, ∃ y : F, z.val ∈ closedBall y.val r := fun z ↦ by
+    obtain ⟨y, hyF, hzy⟩ := mem_iUnion₂.mp (hScov z.property)
     exact ⟨⟨y, hyF⟩, hzy⟩
   choose f hfz using hchoose
   have hinj : Function.Injective f := fun z₁ z₂ heq ↦ by
-    have hfy : (f z₁).1 = (f z₂).1 := congrArg Subtype.val heq
+    have hfy : (f z₁).val = (f z₂).val := congrArg Subtype.val heq
     by_contra hne
-    have hz_ne : z₁.1 ≠ z₂.1 := fun h ↦ hne (Subtype.ext h)
-    have hgt : 2 * r < dist z₁.1 z₂.1 := hsep z₁.1 z₁.2 z₂.1 z₂.2 hz_ne
-    have hd1 : dist z₁.1 (f z₁).1 ≤ r := mem_closedBall.mp (hfz z₁)
-    have hd2 : dist z₂.1 (f z₁).1 ≤ r := hfy ▸ mem_closedBall.mp (hfz z₂)
-    linarith [dist_triangle_right z₁.1 z₂.1 (f z₁).1]
+    have hz_ne : z₁.val ≠ z₂.val := fun h ↦ hne (Subtype.ext h)
+    have hgt : 2 * r < dist z₁.val z₂.val := hsep z₁.val z₁.property z₂.val z₂.property hz_ne
+    have hd1 : dist z₁.val (f z₁).val ≤ r := mem_closedBall.mp (hfz z₁)
+    have hd2 : dist z₂.val (f z₁).val ≤ r := hfy ▸ mem_closedBall.mp (hfz z₂)
+    linarith [dist_triangle_right z₁.val z₂.val (f z₁).val]
   have hle : S.card ≤ F.card := by
     simpa only [Fintype.card_coe] using Fintype.card_le_of_injective f hinj
   exact hle.trans hFcard

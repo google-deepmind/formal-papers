@@ -69,6 +69,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
 
 - J. Csima and E. T. Sawyer, *There exist $6n/13$ ordinary points*, Discrete Comput. Geom. **9**
   (1993), 187–202, DOI `10.1007/BF02189318`.
+* Lamar Chidiac, Winfried Hochstättler, *Independent Hyperplanes in Oriented Paving Matroids*,
+  arXiv:2101.12290 (2021) (source licensed under CC BY 4.0).
 -/
 
 open scoped unitInterval LinearAlgebra.Projectivization
@@ -87,15 +89,15 @@ variable (P : BadLinePair (𝒜 := 𝒜) (L₁ := L₁) hL₂)
 /-- The interior wires `3, ..., n - 3` (with cardinality `n - 5 ≥ 2`). -/
 public abbrev D : Type := {k : Fin P.n // 3 ≤ k.val ∧ k.val ≤ P.n - 3}
 
-private lemma hd0 (d : P.D) : d.1 ≠ P.w0 := fun h ↦ by
-  have hv := congrArg Fin.val h; rw [P.w0_val] at hv; have := d.2.1; omega
+private lemma hd0 (d : P.D) : d.val ≠ P.w0 := fun h ↦ by
+  have hv := congrArg Fin.val h; rw [P.w0_val] at hv; have := d.property.1; omega
 
 private local instance instNonemptyD : Nonempty P.D :=
   ⟨⟨⟨3, by have := P.hn7; omega⟩, by dsimp; have := P.hn7; omega⟩⟩
 
-private def yRaw (d : P.D) : Fin P.S.W.numEvents := P.t0 d.1 (P.hd0 d)
+private def yRaw (d : P.D) : Fin P.S.W.numEvents := P.t0 d.val (P.hd0 d)
 
-private def sRaw (d : P.D) : ℝ := P.R.C.angle (P.S.eSort d.1)
+private def sRaw (d : P.D) : ℝ := P.R.C.angle (P.S.eSort d.val)
 
 /-- Number of distinct `y`-groups in `P.D`. -/
 public noncomputable def yMax : ℕ := (Finset.univ.image P.yRaw).card
@@ -134,8 +136,8 @@ public lemma hy_bounds (d : P.D) : 1 ≤ P.y d ∧ P.y d ≤ P.yMax := rankOf_bo
 public lemma hs_bounds (d : P.D) : 1 ≤ P.s d ∧ P.s d ≤ P.sMax := rankOf_bounds P.sRaw d
 
 /-- Strict order on compressed `y`-ranks reflects and preserves crossing-time order on wire `0`. -/
-public lemma hy_lt_iff {d₁ d₂ : P.D} (h₁ : d₁.1 ≠ P.w0) (h₂ : d₂.1 ≠ P.w0) :
-    P.y d₁ < P.y d₂ ↔ P.t0 d₁.1 h₁ < P.t0 d₂.1 h₂ :=
+public lemma hy_lt_iff {d₁ d₂ : P.D} (h₁ : d₁.val ≠ P.w0) (h₂ : d₂.val ≠ P.w0) :
+    P.y d₁ < P.y d₂ ↔ P.t0 d₁.val h₁ < P.t0 d₂.val h₂ :=
   rankOf_lt_iff P.yRaw
 
 private lemma hy_eq_iff {d₁ d₂ : P.D} : P.y d₁ = P.y d₂ ↔ P.yRaw d₁ = P.yRaw d₂ :=
@@ -143,7 +145,7 @@ private lemma hy_eq_iff {d₁ d₂ : P.D} : P.y d₁ = P.y d₂ ↔ P.yRaw d₁ 
 
 /-- Strict order on compressed `s`-ranks reflects and preserves crosscut-angle order along `L₂`. -/
 public lemma hs_lt_iff {d₁ d₂ : P.D} :
-    P.s d₁ < P.s d₂ ↔ P.R.C.angle (P.S.eSort d₁.1) < P.R.C.angle (P.S.eSort d₂.1) :=
+    P.s d₁ < P.s d₂ ↔ P.R.C.angle (P.S.eSort d₁.val) < P.R.C.angle (P.S.eSort d₂.val) :=
   rankOf_lt_iff P.sRaw
 
 private lemma hs_eq_iff {d₁ d₂ : P.D} : P.s d₁ = P.s d₂ ↔ P.sRaw d₁ = P.sRaw d₂ :=
@@ -153,10 +155,10 @@ private lemma hpair_inj (d₁ d₂ : P.D) (hy : P.y d₁ = P.y d₂) (hs : P.s d
     d₁ = d₂ := by
   have hy' : P.yRaw d₁ = P.yRaw d₂ := P.hy_eq_iff.mp hy
   have hs' : P.sRaw d₁ = P.sRaw d₂ := P.hs_eq_iff.mp hs
-  have hsl : P.S.W.slope d₁.1 = P.S.W.slope d₂.1 := (P.S.slope_eq_iff d₁.1 d₂.1).mpr hs'
-  have hin₁ : P.S.W.inEvent (P.yRaw d₁) d₁.1 := P.ht0_ink d₁.1 (P.hd0 d₁)
-  have hin₂ : P.S.W.inEvent (P.yRaw d₁) d₂.1 := hy' ▸ P.ht0_ink d₂.1 (P.hd0 d₂)
-  exact Subtype.ext (P.S.W.parallel_disjoint (P.yRaw d₁) d₁.1 d₂.1 hsl hin₁ hin₂)
+  have hsl : P.S.W.slope d₁.val = P.S.W.slope d₂.val := (P.S.slope_eq_iff d₁.val d₂.val).mpr hs'
+  have hin₁ : P.S.W.inEvent (P.yRaw d₁) d₁.val := P.ht0_ink d₁.val (P.hd0 d₁)
+  have hin₂ : P.S.W.inEvent (P.yRaw d₁) d₂.val := hy' ▸ P.ht0_ink d₂.val (P.hd0 d₂)
+  exact Subtype.ext (P.S.W.parallel_disjoint (P.yRaw d₁) d₁.val d₂.val hsl hin₁ hin₂)
 
 /-- Any interior wire in a singleton `y`-rank fiber has `y`-rank equal to `P.y1`. -/
 public lemma hy1_uniq (d : P.D)
@@ -167,7 +169,7 @@ public lemma hy1_uniq (d : P.D)
   dsimp [y1]
   simp only [hex, ↓reduceDIte]
   have hraw : ∀ d₀ : P.D,
-      (Finset.univ.filter fun d' : P.D ↦ P.t0 d'.1 (P.hd0 d') = P.t0 d₀.1 (P.hd0 d₀)) =
+      (Finset.univ.filter fun d' : P.D ↦ P.t0 d'.val (P.hd0 d') = P.t0 d₀.val (P.hd0 d₀)) =
         (Finset.univ.filter fun d' : P.D ↦ P.y d' = P.y d₀) := by
     intro d₀; ext d'; simp [P.hy_eq_iff, yRaw]
   exact P.hy_eq_iff.mpr (P.hy_uniq_single d hex.choose (by rw [hraw]; exact hc)
@@ -183,7 +185,7 @@ public lemma hs1_uniq (d : P.D)
   simp only [hex, ↓reduceDIte]
   have hraw : ∀ d₀ : P.D,
       (Finset.univ.filter fun d' : P.D ↦
-        P.R.C.angle (P.S.eSort d'.1) = P.R.C.angle (P.S.eSort d₀.1)) =
+        P.R.C.angle (P.S.eSort d'.val) = P.R.C.angle (P.S.eSort d₀.val)) =
         (Finset.univ.filter fun d' : P.D ↦ P.s d' = P.s d₀) := by
     intro d₀; ext d'; simp [P.hs_eq_iff, sRaw]
   exact P.hs_eq_iff.mpr (P.hs_uniq_single d hex.choose (by rw [hraw]; exact hc)
@@ -202,7 +204,7 @@ private lemma hy_dup : ∃ d₁ d₂ : P.D, d₁ ≠ d₂ ∧ P.y d₁ = P.y d�
   let d₁ : P.D := ⟨⟨3, by have := P.hn7; omega⟩, by dsimp; have := P.hn7; omega⟩
   let d₂ : P.D := ⟨⟨4, by have := P.hn7; omega⟩, by dsimp; have := P.hn7; omega⟩
   have hne : d₁ ≠ d₂ := fun heq ↦ by
-    have hv := congrArg (fun x : P.D ↦ x.1.val) heq; dsimp [d₁, d₂] at hv; omega
+    have hv := congrArg (fun x : P.D ↦ x.val.val) heq; dsimp [d₁, d₂] at hv; omega
   exact h d₁ d₂ hne (P.hy_eq_iff.mpr (P.hy_uniq_single d₁ d₂ (hcard1 d₁) (hcard1 d₂)))
 
 private lemma hs_dup : ∃ d₁ d₂ : P.D, d₁ ≠ d₂ ∧ P.s d₁ = P.s d₂ := by
@@ -218,7 +220,7 @@ private lemma hs_dup : ∃ d₁ d₂ : P.D, d₁ ≠ d₂ ∧ P.s d₁ = P.s d�
   let d₁ : P.D := ⟨⟨3, by have := P.hn7; omega⟩, by dsimp; have := P.hn7; omega⟩
   let d₂ : P.D := ⟨⟨4, by have := P.hn7; omega⟩, by dsimp; have := P.hn7; omega⟩
   have hne : d₁ ≠ d₂ := fun heq ↦ by
-    have hv := congrArg (fun x : P.D ↦ x.1.val) heq; dsimp [d₁, d₂] at hv; omega
+    have hv := congrArg (fun x : P.D ↦ x.val.val) heq; dsimp [d₁, d₂] at hv; omega
   exact h d₁ d₂ hne (P.hs_eq_iff.mpr (P.hs_uniq_single d₁ d₂ (hcard1 d₁) (hcard1 d₂)))
 
 /-- At least one interior wire attains the minimal `y`-rank `1`. -/
@@ -272,12 +274,12 @@ public lemma slot_0_of_inEvent {t : Fin P.S.W.numEvents} (h0 : P.S.W.inEvent t P
 
 private def wireR : SweepStrand P.D → Fin P.n
   | .topA => P.wn2
-  | .mid d => d.1
+  | .mid d => d.val
   | .botC => P.w2
 
 @[simp] private lemma wireR_topA : P.wireR .topA = P.wn2 := by rfl
 
-@[simp] private lemma wireR_mid (d : P.D) : P.wireR (.mid d) = d.1 := by rfl
+@[simp] private lemma wireR_mid (d : P.D) : P.wireR (.mid d) = d.val := by rfl
 
 @[simp] private lemma wireR_botC : P.wireR .botC = P.w2 := by rfl
 
@@ -286,7 +288,7 @@ private lemma wireR_bounds (x : SweepStrand P.D) :
   have hn7 := P.hn7
   cases x with
   | topA => simp only [wireR_topA, wn2_val]; omega
-  | mid d => dsimp [wireR]; have := d.2; omega
+  | mid d => dsimp [wireR]; have := d.property; omega
   | botC => simp only [wireR_botC, w2_val]; omega
 
 private lemma wireR_ne_w0 (x : SweepStrand P.D) : P.wireR x ≠ P.w0 := fun h ↦ by
@@ -302,16 +304,16 @@ private lemma wireR_injective : Function.Injective P.wireR := by
     cases y with
     | topA => rfl
     | botC => simp only [wireR_topA, wireR_botC, w2_val, wn2_val] at hv; omega
-    | mid d => simp only [wireR_topA, wireR_mid, wn2_val] at hv; have := d.2; omega
+    | mid d => simp only [wireR_topA, wireR_mid, wn2_val] at hv; have := d.property; omega
   | botC =>
     cases y with
     | topA => simp only [wireR_topA, wireR_botC, w2_val, wn2_val] at hv; omega
     | botC => rfl
-    | mid d => simp only [wireR_botC, wireR_mid, w2_val] at hv; have := d.2; omega
+    | mid d => simp only [wireR_botC, wireR_mid, w2_val] at hv; have := d.property; omega
   | mid d₁ =>
     cases y with
-    | topA => simp only [wireR_topA, wireR_mid, wn2_val] at hv; have := d₁.2; omega
-    | botC => simp only [wireR_botC, wireR_mid, w2_val] at hv; have := d₁.2; omega
+    | topA => simp only [wireR_topA, wireR_mid, wn2_val] at hv; have := d₁.property; omega
+    | botC => simp only [wireR_botC, wireR_mid, w2_val] at hv; have := d₁.property; omega
     | mid d₂ => dsimp [wireR] at hv; exact congrArg SweepStrand.mid (Subtype.ext (Fin.ext hv))
 
 private def t0R (x : SweepStrand P.D) : Fin P.S.W.numEvents :=
@@ -328,24 +330,24 @@ private lemma t0R_lt_iff {x₁ x₂ : SweepStrand P.D} :
   cases x₁ <;> cases x₂
   · simp
   · rename_i d; simp only [strandY_topA, strandY_mid, t0R_topA]
-    exact ⟨fun _ ↦ (P.hy_bounds d).1, fun _ ↦ (P.ht_min_lt_D d.1 d.2).1⟩
+    exact ⟨fun _ ↦ (P.hy_bounds d).1, fun _ ↦ (P.ht_min_lt_D d.val d.property).1⟩
   · simp only [strandY_topA, strandY_botC, t0R_topA, t0R_botC]
     obtain ⟨d⟩ := (inferInstance : Nonempty P.D)
     exact ⟨fun _ ↦ Nat.zero_lt_succ _,
-      fun _ ↦ (P.ht_min_lt_D d.1 d.2).1.trans (P.ht_min_lt_D d.1 d.2).2⟩
+      fun _ ↦ (P.ht_min_lt_D d.val d.property).1.trans (P.ht_min_lt_D d.val d.property).2⟩
   · rename_i d
     simp only [strandY_mid, strandY_topA, t0R_topA, Nat.not_lt_zero, iff_false, not_lt]
-    exact (P.ht_min_lt_D d.1 d.2).1.le
+    exact (P.ht_min_lt_D d.val d.property).1.le
   · rename_i d₁ d₂; simp only [strandY_mid]
     exact (P.hy_lt_iff (P.wireR_ne_w0 (.mid d₁)) (P.wireR_ne_w0 (.mid d₂))).symm
   · rename_i d; simp only [strandY_mid, strandY_botC, t0R_botC]
-    exact ⟨fun _ ↦ Nat.lt_succ_of_le (P.hy_bounds d).2, fun _ ↦ (P.ht_min_lt_D d.1 d.2).2⟩
+    exact ⟨fun _ ↦ Nat.lt_succ_of_le (P.hy_bounds d).2, fun _ ↦ (P.ht_min_lt_D d.val d.property).2⟩
   · simp only [strandY_botC, strandY_topA, t0R_topA, t0R_botC, Nat.not_lt_zero, iff_false, not_lt]
     obtain ⟨d⟩ := (inferInstance : Nonempty P.D)
-    exact ((P.ht_min_lt_D d.1 d.2).1.trans (P.ht_min_lt_D d.1 d.2).2).le
+    exact ((P.ht_min_lt_D d.val d.property).1.trans (P.ht_min_lt_D d.val d.property).2).le
   · rename_i d; simp only [strandY_botC, strandY_mid, t0R_botC]
     constructor
-    · intro h; exact False.elim (not_lt.mpr (P.ht_min_lt_D d.1 d.2).2.le h)
+    · intro h; exact False.elim (not_lt.mpr (P.ht_min_lt_D d.val d.property).2.le h)
     · intro h; have := (P.hy_bounds d).2; omega
   · simp
 
@@ -371,20 +373,20 @@ private lemma angR_lt_iff {x₁ x₂ : SweepStrand P.D} :
   · simp
   · rename_i d; simp only [strandZ_topA, strandZ_mid, angR, wireR]
     constructor
-    · intro h; exact False.elim (not_lt.mpr (P.hD_lt_n2 d.1 d.2.2).le h)
+    · intro h; exact False.elim (not_lt.mpr (P.hD_lt_n2 d.val d.property.2).le h)
     · intro h; have := (P.hs_bounds d).2; omega
   · simp only [strandZ_topA, strandZ_botC, angR, wireR, Nat.not_lt_zero, iff_false, not_lt]
     exact h2_n2.le
   · rename_i d; simp only [strandZ_mid, strandZ_topA, angR, wireR]
-    exact ⟨fun _ ↦ Nat.lt_succ_of_le (P.hs_bounds d).2, fun _ ↦ P.hD_lt_n2 d.1 d.2.2⟩
+    exact ⟨fun _ ↦ Nat.lt_succ_of_le (P.hs_bounds d).2, fun _ ↦ P.hD_lt_n2 d.val d.property.2⟩
   · rename_i d₁ d₂; simp only [strandZ_mid, angR, wireR]; exact P.hs_lt_iff.symm
   · rename_i d; simp only [strandZ_mid, strandZ_botC, angR, wireR, Nat.not_lt_zero, iff_false,
       not_lt]
-    exact (P.h2_lt_D d.1 d.2.1).le
+    exact (P.h2_lt_D d.val d.property.1).le
   · simp only [strandZ_botC, strandZ_topA, angR, wireR]
     exact ⟨fun _ ↦ Nat.zero_lt_succ _, fun _ ↦ h2_n2⟩
   · rename_i d; simp only [strandZ_botC, strandZ_mid, angR, wireR]
-    exact ⟨fun _ ↦ (P.hs_bounds d).1, fun _ ↦ P.h2_lt_D d.1 d.2.1⟩
+    exact ⟨fun _ ↦ (P.hs_bounds d).1, fun _ ↦ P.h2_lt_D d.val d.property.1⟩
   · simp
 
 private lemma angR_eq_iff {x₁ x₂ : SweepStrand P.D} :
@@ -474,10 +476,10 @@ private def permR0 : Fin (P.n - 3) ≃ SweepStrand P.D where
       dsimp only
       simp [wireR_botC, w2_val]
     | mid d =>
-      have hd := d.2
+      have hd := d.property
       dsimp [wireR]
-      have h1 : ¬ d.1.val - 2 = 0 := by omega
-      have h2 : ¬ d.1.val - 2 = P.n - 4 := by omega
+      have h1 : ¬ d.val.val - 2 = 0 := by omega
+      have h2 : ¬ d.val.val - 2 = P.n - 4 := by omega
       simp only [h1, h2, ↓reduceDIte]
       exact congrArg SweepStrand.mid (Subtype.ext (Fin.ext (by dsimp; omega)))
 
@@ -614,15 +616,15 @@ public noncomputable def buildRightSweep (harr : IsLineArrangement 𝒜) :
     HalfPlaneSweep P.D P.yMax P.sMax P.y P.s P.y1 P.s1 := by
   let S := activeSteps P.isRightEvt
   let emb := activeStepOrderIso P.isRightEvt
-  let loC : Fin S.card → ℕ := fun j ↦ P.loR (emb j.rev).1
-  let hiC : Fin S.card → ℕ := fun j ↦ P.hiR (emb j.rev).1
-  have hiC_lt : ∀ j : Fin S.card, hiC j < P.n - 3 := fun j ↦ P.hiR_lt (emb j.rev).1
+  let loC : Fin S.card → ℕ := fun j ↦ P.loR (emb j.rev).val
+  let hiC : Fin S.card → ℕ := fun j ↦ P.hiR (emb j.rev).val
+  have hiC_lt : ∀ j : Fin S.card, hiC j < P.n - 3 := fun j ↦ P.hiR_lt (emb j.rev).val
   let permC := compressRevPerm P.permR0 P.isRightEvt P.loR P.hiR P.hiR_lt
   have hpermC_eq :
       permC = evolvePerm (P.permRFull (Fin.last P.S.W.numEvents)) loC hiC hiC_lt :=
     compressRevPerm_eq_evolvePerm P.permR0 P.isRightEvt P.loR P.hiR P.hiR_lt
   have hcomp := evolvePerm_compress_rev P.permR0 P.isRightEvt P.loR P.hiR P.hiR_lt
-  have hmemR : ∀ j : Fin S.card, P.isRightEvt (emb j).1 :=
+  have hmemR : ∀ j : Fin S.card, P.isRightEvt (emb j).val :=
     activeStepOrderIso_mem P.isRightEvt
   have hlast_slot : ∀ x : SweepStrand P.D,
       ((P.permRFull (Fin.last P.S.W.numEvents)).symm x).val + 2 =
@@ -748,7 +750,7 @@ public noncomputable def buildRightSweep (harr : IsLineArrangement 𝒜) :
       lt_idx := fun j ↦ by
         have hr := hmemR j.rev
         have hbd := P.isRightEvt_bounds hr
-        have hlt := P.S.W.lt_idx (emb j.rev).1
+        have hlt := P.S.W.lt_idx (emb j.rev).val
         dsimp [loC, hiC, loR, hiR]; simp only [hr, ite_true]; omega
       hi_lt := hiC_lt
       perm := permC
@@ -803,7 +805,7 @@ public noncomputable def buildRightSweep (harr : IsLineArrangement 𝒜) :
         simp only [x₁, x₂, Equiv.symm_apply_apply] at hji
         exact lt_asymm hij hji
       event_decreasing := fun j {i₁ i₂} hlo hlt hhi ↦ by
-        let t := (emb j.rev).1
+        let t := (emb j.rev).val
         have hr : P.isRightEvt t := hmemR j.rev
         have hstep_eq : permC j.castSucc = P.permRFull t.succ := (hcomp.1 j).1
         change P.loR t ≤ i₁.val at hlo
@@ -830,7 +832,7 @@ public noncomputable def buildRightSweep (harr : IsLineArrangement 𝒜) :
           have : i₁.val < i₂.val := hlt; omega
         exact P.angR_lt_iff.mp (angle_lt_of_inEvent_lt P.S hin2 hin1 hslot_lt)
       no_fresh_start_pair := fun j hsize ⟨hfresh_a, hfresh_b⟩ ↦ by
-        let t := (emb j.rev).1
+        let t := (emb j.rev).val
         have hr : P.isRightEvt t := hmemR j.rev
         have hbd := P.isRightEvt_bounds hr
         have hlo_eq : P.loR t = P.S.W.leftIdx t - 2 := by dsimp [loR]; simp only [hr, ite_true]
@@ -915,13 +917,13 @@ public noncomputable def buildRightSweep (harr : IsLineArrangement 𝒜) :
             dsimp [isRightEvt]; omega
           have ht'S : t' ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ t', hr'⟩
           let j' : Fin S.card := (emb.symm ⟨t', ht'S⟩).rev
-          have hemb_j' : (emb j'.rev).1 = t' := by
+          have hemb_j' : (emb j'.rev).val = t' := by
             simp only [j', Fin.rev_rev]
             exact congrArg Subtype.val (emb.apply_symm_apply ⟨t', ht'S⟩)
           have hj'_lt : j' < j := by
             have hlt_rev : j.rev < j'.rev := by
               by_contra hge
-              have hle : (emb j'.rev).1 ≤ (emb j.rev).1 := emb.monotone (le_of_not_gt hge)
+              have hle : (emb j'.rev).val ≤ (emb j.rev).val := emb.monotone (le_of_not_gt hge)
               rw [hemb_j'] at hle; exact not_lt.mpr hle htt'
             have hv : j.rev.val < j'.rev.val := hlt_rev
             simp only [Fin.val_rev] at hv
@@ -929,17 +931,17 @@ public noncomputable def buildRightSweep (harr : IsLineArrangement 𝒜) :
           have hslot_x := (P.permRFull_inv t'.succ).1 x ht'x
           simp only [Fin.val_succ] at hslot_x
           have hperm_j' : permC j'.castSucc = P.permRFull t'.succ := by
-            have h1 : permC j'.castSucc = P.permRFull (emb j'.rev).1.succ := (hcomp.1 j').1
+            have h1 : permC j'.castSucc = P.permRFull (emb j'.rev).val.succ := (hcomp.1 j').1
             rw [h1, hemb_j']
           have hmem_j' : loC j' ≤ ((permC j'.castSucc).symm x).val ∧
               ((permC j'.castSucc).symm x).val ≤ hiC j' := by
             rw [hperm_j']
             have hbd' := P.isRightEvt_bounds hr'
             have hlo' : loC j' = P.S.W.leftIdx t' - 2 := by
-              change P.loR (emb j'.rev).1 = _; rw [hemb_j']
+              change P.loR (emb j'.rev).val = _; rw [hemb_j']
               dsimp [loR]; simp only [hr', ite_true]
             have hhi' : hiC j' = P.S.W.rightIdx t' - 2 := by
-              change P.hiR (emb j'.rev).1 = _; rw [hemb_j']
+              change P.hiR (emb j'.rev).val = _; rw [hemb_j']
               dsimp [hiR]; simp only [hr', ite_true]
             have hx_succ : P.S.W.leftIdx t' ≤ (P.S.W.permAt (t'.val + 1) (P.wireR x)).val ∧
                 (P.S.W.permAt (t'.val + 1) (P.wireR x)).val ≤ P.S.W.rightIdx t' := by
@@ -1008,7 +1010,7 @@ public noncomputable def buildRightSweep (harr : IsLineArrangement 𝒜) :
         rw [P.hL1_wire] at hApex
         exact P.hno_apex_1 F _ hApex
       no_fresh_end_pair := fun j hsize ⟨hfresh_a, hfresh_b⟩ ↦ by
-        let t := (emb j.rev).1
+        let t := (emb j.rev).val
         have hr : P.isRightEvt t := hmemR j.rev
         have hbd := P.isRightEvt_bounds hr
         have hlo_eq : P.loR t = P.S.W.leftIdx t - 2 := by dsimp [loR]; simp only [hr, ite_true]
@@ -1060,13 +1062,13 @@ public noncomputable def buildRightSweep (harr : IsLineArrangement 𝒜) :
             dsimp [isRightEvt]; omega
           have ht'S : t' ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ t', hr'⟩
           let j' : Fin S.card := (emb.symm ⟨t', ht'S⟩).rev
-          have hemb_j' : (emb j'.rev).1 = t' := by
+          have hemb_j' : (emb j'.rev).val = t' := by
             simp only [j', Fin.rev_rev]
             exact congrArg Subtype.val (emb.apply_symm_apply ⟨t', ht'S⟩)
           have hj_lt : j < j' := by
             have hlt_rev : j'.rev < j.rev := by
               by_contra hge
-              have hle : (emb j.rev).1 ≤ (emb j'.rev).1 := emb.monotone (le_of_not_gt hge)
+              have hle : (emb j.rev).val ≤ (emb j'.rev).val := emb.monotone (le_of_not_gt hge)
               rw [hemb_j'] at hle; exact not_lt.mpr hle ht't
             have hv : j'.rev.val < j.rev.val := hlt_rev
             simp only [Fin.val_rev] at hv
@@ -1074,17 +1076,17 @@ public noncomputable def buildRightSweep (harr : IsLineArrangement 𝒜) :
           have hslot_x := (P.permRFull_inv t'.succ).1 x ht'x
           simp only [Fin.val_succ] at hslot_x
           have hperm_j' : permC j'.castSucc = P.permRFull t'.succ := by
-            have h1 : permC j'.castSucc = P.permRFull (emb j'.rev).1.succ := (hcomp.1 j').1
+            have h1 : permC j'.castSucc = P.permRFull (emb j'.rev).val.succ := (hcomp.1 j').1
             rw [h1, hemb_j']
           have hmem_j' : loC j' ≤ ((permC j'.castSucc).symm x).val ∧
               ((permC j'.castSucc).symm x).val ≤ hiC j' := by
             rw [hperm_j']
             have hbd' := P.isRightEvt_bounds hr'
             have hlo' : loC j' = P.S.W.leftIdx t' - 2 := by
-              change P.loR (emb j'.rev).1 = _; rw [hemb_j']
+              change P.loR (emb j'.rev).val = _; rw [hemb_j']
               dsimp [loR]; simp only [hr', ite_true]
             have hhi' : hiC j' = P.S.W.rightIdx t' - 2 := by
-              change P.hiR (emb j'.rev).1 = _; rw [hemb_j']
+              change P.hiR (emb j'.rev).val = _; rw [hemb_j']
               dsimp [hiR]; simp only [hr', ite_true]
             have hx_succ : P.S.W.leftIdx t' ≤ (P.S.W.permAt (t'.val + 1) (P.wireR x)).val ∧
                 (P.S.W.permAt (t'.val + 1) (P.wireR x)).val ≤ P.S.W.rightIdx t' := by

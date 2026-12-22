@@ -47,7 +47,7 @@ private lemma exp_neg_lt_four_div_sq {x : ℝ} (hx : 0 < x) : Real.exp (-x) < 4 
   have h1 : x / 2 < Real.exp (x / 2) := by linarith [Real.add_one_le_exp (x / 2)]
   have h2 : (x / 2) ^ 2 < Real.exp x := by
     calc (x / 2) ^ 2 < (Real.exp (x / 2)) ^ 2 := pow_lt_pow_left₀ h1 hx2.le (by norm_num)
-      _ = Real.exp x := by rw [← Real.exp_nat_mul]; congr 1; ring
+      _ = Real.exp x := by rw [← Real.exp_natCast_mul]; congr 1; ring
   rw [Real.exp_neg, inv_eq_one_div, div_lt_div_iff₀ (Real.exp_pos x) (sq_pos_of_pos hx)]
   linarith [show (x / 2) ^ 2 = x ^ 2 / 4 by ring]
 
@@ -287,10 +287,10 @@ section SplitRobust
 private lemma ncard_inNeighborSet_induce_eq {V : Type*} (D : Digraph V) [DecidableRel D.Adj]
     (W : Finset V) (S' : Finset ↑(W : Set V)) (x : ↑(W : Set V)) :
     ((D.induce (W : Set V)).inNeighborSet x ∩ (S' : Set ↑(W : Set V))).ncard =
-      #((S'.map ⟨Subtype.val, Subtype.val_injective⟩).filter fun u ↦ D.Adj u x.1) := by
+      #((S'.map ⟨Subtype.val, Subtype.val_injective⟩).filter fun u ↦ D.Adj u x.val) := by
   let e : ↑(W : Set V) ↪ V := ⟨Subtype.val, Subtype.val_injective⟩
   have hmap : ((D.induce (W : Set V)).inNeighborSet x ∩ (S' : Set ↑(W : Set V))).image Subtype.val =
-      (((S'.map e).filter fun u ↦ D.Adj u x.1) : Set V) := by
+      (((S'.map e).filter fun u ↦ D.Adj u x.val) : Set V) := by
     ext u
     simp only [Set.mem_image, Set.mem_inter_iff, mem_inNeighborSet_iff, induce_adj, mem_coe,
       mem_filter, mem_map, e, Function.Embedding.coeFn_mk]
@@ -309,7 +309,7 @@ private lemma isRobustOutExpander_induce_finset_iff {V : Type*} (D : Digraph V)
   let e : ↑(W : Set V) ↪ V := ⟨Subtype.val, Subtype.val_injective⟩
   have hWcard : Fintype.card ↑(W : Set V) = #W := Fintype.card_coe W
   refine ⟨fun h S hSW hlow hhigh ↦ ?_, fun h S' hlow hhigh ↦ ?_⟩
-  · let S' : Finset ↑(W : Set V) := W.attach.filter fun x ↦ x.1 ∈ S
+  · let S' : Finset ↑(W : Set V) := W.attach.filter fun x ↦ x.val ∈ S
     have hS'map : S'.map e = S := by
       ext v; simp only [mem_map, S', mem_filter, e, Function.Embedding.coeFn_mk]
       exact ⟨fun ⟨x, ⟨_, hxS⟩, hxv⟩ ↦ hxv ▸ hxS, fun hv ↦ ⟨⟨v, hSW hv⟩, ⟨mem_attach _ _, hv⟩, rfl⟩⟩
@@ -320,13 +320,13 @@ private lemma isRobustOutExpander_induce_finset_iff {V : Type*} (D : Digraph V)
       rcases mem_map.mp hv with ⟨x, hxRN, rfl⟩
       have hx := mem_robustOutNeighborhood_iff.mp hxRN
       rw [hWcard, ncard_inNeighborSet_induce_eq, hS'map] at hx
-      exact mem_filter.mpr ⟨x.2, hx⟩
+      exact mem_filter.mpr ⟨x.property, hx⟩
     have hle : (#((D.induce (W : Set V)).robustOutNeighborhood ν S') : ℝ) ≤ _ :=
       Nat.cast_le.mpr (card_map e ▸ card_le_card hRN_sub)
     rw [hWcard, hS'card] at hexp; exact hexp.trans hle
   · let S : Finset V := S'.map e
     have hScard : #S = #S' := card_map e
-    have hexp := h S (fun v hv ↦ let ⟨x, _, hxv⟩ := mem_map.mp hv; hxv ▸ x.2)
+    have hexp := h S (fun v hv ↦ let ⟨x, _, hxv⟩ := mem_map.mp hv; hxv ▸ x.property)
       (by rw [← hWcard, hScard]; exact hlow) (by rw [← hWcard, hScard]; exact hhigh)
     have hRN_map : W.filter (fun v ↦ ν * (#W : ℝ) ≤ (#(S.filter fun u ↦ D.Adj u v) : ℝ)) ⊆
         ((D.induce (W : Set V)).robustOutNeighborhood ν S').map e := fun v hv ↦ by
@@ -934,7 +934,7 @@ theorem exists_split_robustOutExpander_of_bounds.{u}
     subst this; simp at hn'_sum; omega
   have hcard_compl : Fintype.card ↑((W₀ : Set V)ᶜ) = #A₀ := by
     rw [← card_univ, hA₀_def]
-    exact card_bij (fun x _ ↦ x.1) (fun x _ ↦ mem_sdiff.mpr ⟨mem_univ x.1, x.2⟩)
+    exact card_bij (fun x _ ↦ x.val) (fun x _ ↦ mem_sdiff.mpr ⟨mem_univ x.val, x.property⟩)
       (fun _ _ _ _ h ↦ Subtype.ext h) (fun v hv ↦ ⟨⟨v, (mem_sdiff.mp hv).2⟩, mem_univ _, rfl⟩)
   set G' : Digraph ↑((W₀ : Set V)ᶜ) := G.induce (W₀ : Set V)ᶜ with hG'_def
   have hW₀_ne : ((W₀ : Set V)ᶜ).Nonempty := by
@@ -971,7 +971,7 @@ theorem exists_split_robustOutExpander_of_bounds.{u}
   set U : Fin k → Finset V := fun j ↦ (U' j).map emb with hU_def
   have hU_sub : ∀ j : Fin k, U j ⊆ A₀ := fun j v hv ↦ by
     rw [hU_def] at hv; rcases mem_map.mp hv with ⟨x, _, rfl⟩
-    rw [hA₀_def]; exact mem_sdiff.mpr ⟨mem_univ _, x.2⟩
+    rw [hA₀_def]; exact mem_sdiff.mpr ⟨mem_univ _, x.property⟩
   have hU_disj : ∀ j₁ j₂ : Fin k, j₁ ≠ j₂ → Disjoint (U j₁) (U j₂) := fun j₁ j₂ hj ↦
     Finset.disjoint_left.mpr fun _ hv₁ hv₂ ↦ by
       rw [hU_def] at hv₁ hv₂

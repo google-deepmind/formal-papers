@@ -46,6 +46,11 @@ graphs:
 - `SimpleGraph.edwards_maxCutSize_nat_completeGraph_five`,
   `SimpleGraph.egk_connected_maxCutSize_cycleGraph_three`,
   `SimpleGraph.egk_no_isolated_maxCutSize_cycleGraph_three`
+
+## References
+
+* Ashley Armbruster, Jieqi Di, Nicholas Hanson, Nathan Shank, *On proportional network
+  connectivity*, arXiv:2106.16242 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -69,8 +74,8 @@ private lemma card_compl_singleton_eq {V : Type*} [Fintype V] (v : V)
   classical
   let T : Finset V := (Finset.univ : Finset V).erase v
   let e : ↥({v}ᶜ : Set V) ≃ ↥(T : Set V) :=
-    { toFun := fun x ↦ ⟨x.1, Finset.mem_erase.mpr ⟨x.2, Finset.mem_univ _⟩⟩
-      invFun := fun y ↦ ⟨y.1, (Finset.mem_erase.mp y.2).1⟩
+    { toFun := fun x ↦ ⟨x.val, Finset.mem_erase.mpr ⟨x.property, Finset.mem_univ _⟩⟩
+      invFun := fun y ↦ ⟨y.val, (Finset.mem_erase.mp y.property).1⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   rw [Fintype.card_congr e, card_coe_finset_eq T,
@@ -82,12 +87,12 @@ private lemma card_compl_pair_eq {V : Type*} [Fintype V] {u v : V} (huv : u ≠ 
   classical
   let T : Finset V := ((Finset.univ : Finset V).erase u).erase v
   let e : ↥({u, v} : Set V)ᶜ ≃ ↥(T : Set V) :=
-    { toFun := fun x ↦ ⟨x.1, Finset.mem_erase.mpr ⟨fun h ↦ x.2 (Or.inr h),
-        Finset.mem_erase.mpr ⟨fun h ↦ x.2 (Or.inl h), Finset.mem_univ _⟩⟩⟩
-      invFun := fun y ↦ ⟨y.1, fun h ↦ by
+    { toFun := fun x ↦ ⟨x.val, Finset.mem_erase.mpr ⟨fun h ↦ x.property (Or.inr h),
+        Finset.mem_erase.mpr ⟨fun h ↦ x.property (Or.inl h), Finset.mem_univ _⟩⟩⟩
+      invFun := fun y ↦ ⟨y.val, fun h ↦ by
         rcases h with h | h
-        · exact (Finset.mem_erase.mp (Finset.mem_erase.mp y.2).2).1 h
-        · exact (Finset.mem_erase.mp y.2).1 h⟩
+        · exact (Finset.mem_erase.mp (Finset.mem_erase.mp y.property).2).1 h
+        · exact (Finset.mem_erase.mp y.property).1 h⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   rw [Fintype.card_congr e, card_coe_finset_eq T,
@@ -97,12 +102,12 @@ private lemma card_compl_pair_eq {V : Type*} [Fintype V] {u v : V} (huv : u ≠ 
 private def induceComplPairIso {V : Type*} (G : SimpleGraph V) {u v : V} (huv : u ≠ v) :
     (G.induce ({v}ᶜ : Set V)).induce ({⟨u, huv⟩}ᶜ : Set ↥({v}ᶜ : Set V)) ≃g
       G.induce ({u, v} : Set V)ᶜ where
-  toFun x := ⟨x.1.1, fun hx ↦ by
+  toFun x := ⟨x.val.val, fun hx ↦ by
     rcases hx with h | h
-    · exact x.2 (Subtype.ext h)
-    · exact x.1.2 h⟩
-  invFun y := ⟨⟨y.1, fun hy ↦ y.2 (Or.inr hy)⟩, fun hy ↦
-    y.2 (Or.inl (congrArg Subtype.val hy))⟩
+    · exact x.property (Subtype.ext h)
+    · exact x.val.property h⟩
+  invFun y := ⟨⟨y.val, fun hy ↦ y.property (Or.inr hy)⟩, fun hy ↦
+    y.property (Or.inl (congrArg Subtype.val hy))⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
@@ -837,7 +842,7 @@ private lemma edwardsProp_holds (k : ℕ) : ∀ n : ℕ, EdwardsProp k n := by
                 have hk1_le : k + 1 ≤ 2 * G.maxCutSize - G.edgeFinset.card :=
                   Nat.le_of_mul_le_mul_left hmul_le hn_pos
                 omega
-              · obtain ⟨v₀, hv₀⟩ := Finset.nonempty_iff_ne_empty.mpr hS_empty
+              · obtain ⟨v₀, hv₀⟩ := Finset.ne_empty_iff_nonempty.mp hS_empty
                 have hL_ge2 : 2 ≤ L.card := by
                   have h2 := hS_ge v₀ hv₀
                   rw [← G.card_neighborFinset_eq_degree] at h2
@@ -903,7 +908,7 @@ private lemma edwardsProp_holds (k : ℕ) : ∀ n : ℕ, EdwardsProp k n := by
                           omega
                         exact edwards_sdiff_empty_large G hLS huniv hL_ge3 k hk_pos hm_eq
                           hmL_large hdegL hS_nbr hS_even hS_ge hS_le2k hS_lt
-                      · obtain ⟨w₀, hw₀⟩ := Finset.nonempty_iff_ne_empty.mpr hS''_empty
+                      · obtain ⟨w₀, hw₀⟩ := Finset.ne_empty_iff_nonempty.mp hS''_empty
                         have hw₀_mem := Finset.mem_filter.mp hw₀
                         have hL_even : Even L.card := by
                           rw [← hw₀_mem.2]; exact hS_even w₀ hw₀_mem.1
@@ -1047,10 +1052,10 @@ private lemma exists_component_split_of_not_connected_compl {V : Type*} [Fintype
     · exact ⟨fun h ↦ h.elim (fun _ ↦ ⟨hwv, Finset.mem_univ w⟩)
           (fun _ ↦ ⟨hwv, Finset.mem_univ w⟩),
         fun ⟨_, _⟩ ↦ (em (w ∈ A)).imp id fun hnA ↦ ⟨hwv, Finset.mem_univ w, hnA⟩⟩
-  have hxA : x.1 ∈ A := Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2, Reachable.refl x⟩
-  have hyB : y.1 ∈ B := by
+  have hxA : x.val ∈ A := Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.property, Reachable.refl x⟩
+  have hyB : y.val ∈ B := by
     rw [Finset.mem_erase, Finset.mem_sdiff, Finset.mem_filter]
-    refine ⟨y.2, Finset.mem_univ _, ?_⟩
+    refine ⟨y.property, Finset.mem_univ _, ?_⟩
     rintro ⟨_, _, hy'⟩
     exact hxy hy'
   have hA_closed : ∀ a ∈ A, ∀ b, b ≠ v → G.Adj a b → b ∈ A := by
@@ -1063,7 +1068,7 @@ private lemma exists_component_split_of_not_connected_compl {V : Type*} [Fintype
     rw [Finset.mem_erase, Finset.mem_sdiff] at ha
     refine Finset.mem_erase.mpr ⟨hbv, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, fun hbA ↦ ?_⟩⟩
     exact ha.2.2 (hA_closed b hbA a ha.1 hab.symm)
-  exact ⟨A, B, hdisj, hunion, hvA, hvB, ⟨x.1, hxA⟩, ⟨y.1, hyB⟩, hA_closed, hB_closed⟩
+  exact ⟨A, B, hdisj, hunion, hvA, hvB, ⟨x.val, hxA⟩, ⟨y.val, hyB⟩, hA_closed, hB_closed⟩
 
 private lemma walk_subset_of_closed {V : Type*} (H : SimpleGraph V) (u' c₀ : V)
     (K₁ K₀ : Finset V) (hu'K₁ : u' ∉ K₁) (hu'K₀ : u' ∈ K₀) (hc₀K₁ : c₀ ∉ K₁)
@@ -1128,28 +1133,28 @@ private lemma exists_adj_compl_connected {V : Type*} [Fintype V]
     have hP_ne : P.Nonempty := ⟨(c_init, A₀), Finset.mem_filter.mpr ⟨Finset.mem_univ _, hIsComp₀⟩⟩
     obtain ⟨⟨c₀, K₀⟩, hP_mem, hP_min⟩ := P.exists_min_image (fun p ↦ p.2.card) hP_ne
     have hcomp : IsComp c₀ K₀ := (Finset.mem_filter.mp hP_mem).2
-    have hex_adj : ∃ u' ∈ K₀, G.Adj v u'.1 := by
+    have hex_adj : ∃ u' ∈ K₀, G.Adj v u'.val := by
       by_contra hno_adj
       push Not at hno_adj
       let U : Finset V := K₀.map ⟨Subtype.val, Subtype.val_injective⟩
-      have hc₀_notMem : c₀.1 ∉ U := by
+      have hc₀_notMem : c₀.val ∉ U := by
         intro hmem
         obtain ⟨u', hu'K₀, hu'eq⟩ := Finset.mem_map.mp hmem
         exact hcomp.1 (Subtype.ext hu'eq ▸ hu'K₀)
       have hU_ne : U.Nonempty := hcomp.2.1.map
-      have hex_out : ∃ y₀ : V, y₀ ∉ insert c₀.1 U := by
+      have hex_out : ∃ y₀ : V, y₀ ∉ insert c₀.val U := by
         by_contra hall
         push Not at hall
         have huniv_K₀ : insert c₀ K₀ = Finset.univ := by
           ext w
           simp only [Finset.mem_insert, Finset.mem_univ, iff_true]
-          have hw_mem := hall w.1
+          have hw_mem := hall w.val
           rcases Finset.mem_insert.mp hw_mem with heq | hmemU
           · exact Or.inl (Subtype.ext heq)
           · obtain ⟨u', hu'K₀, hu'eq⟩ := Finset.mem_map.mp hmemU
             exact Or.inr (Subtype.ext hu'eq ▸ hu'K₀)
         exact hcomp.2.2.1 huniv_K₀
-      have hU_closed : ∀ a ∈ U, ∀ b : V, b ≠ c₀.1 → G.Adj a b → b ∈ U := by
+      have hU_closed : ∀ a ∈ U, ∀ b : V, b ≠ c₀.val → G.Adj a b → b ∈ U := by
         intro a haU b hbc₀ hab
         obtain ⟨u', hu'K₀, rfl⟩ := Finset.mem_map.mp haU
         by_cases hbv : b = v
@@ -1161,16 +1166,16 @@ private lemma exists_adj_compl_connected {V : Type*} [Fintype V]
           exact Finset.mem_map.mpr ⟨b', hb'K₀, rfl⟩
       obtain ⟨x₀, hx₀U⟩ := hU_ne
       obtain ⟨y₀, hy₀_notMem⟩ := hex_out
-      have hx₀_ne : x₀ ≠ c₀.1 := fun h ↦ hc₀_notMem (h ▸ hx₀U)
-      have hy₀_ne : y₀ ≠ c₀.1 := fun h ↦ hy₀_notMem (Finset.mem_insert.mpr (Or.inl h))
+      have hx₀_ne : x₀ ≠ c₀.val := fun h ↦ hc₀_notMem (h ▸ hx₀U)
+      have hy₀_ne : y₀ ≠ c₀.val := fun h ↦ hy₀_notMem (Finset.mem_insert.mpr (Or.inl h))
       have hy₀U : y₀ ∉ U := fun h ↦ hy₀_notMem (Finset.mem_insert.mpr (Or.inr h))
-      obtain ⟨p⟩ := (h2conn c₀.1).preconnected ⟨x₀, hx₀_ne⟩ ⟨y₀, hy₀_ne⟩
-      have hwalk_U : ∀ {a b : ↥({c₀.1}ᶜ : Set V)},
-          a.1 ∈ U → (G.induce ({c₀.1}ᶜ : Set V)).Walk a b → b.1 ∈ U := by
+      obtain ⟨p⟩ := (h2conn c₀.val).preconnected ⟨x₀, hx₀_ne⟩ ⟨y₀, hy₀_ne⟩
+      have hwalk_U : ∀ {a b : ↥({c₀.val}ᶜ : Set V)},
+          a.val ∈ U → (G.induce ({c₀.val}ᶜ : Set V)).Walk a b → b.val ∈ U := by
         intro a b haU q
         induction q with
         | nil => exact haU
-        | @cons a m b' hadj _ ih => exact ih (hU_closed a.1 haU m.1 m.2 hadj)
+        | @cons a m b' hadj _ ih => exact ih (hU_closed a.val haU m.val m.property hadj)
       exact hy₀U (hwalk_U hx₀U p)
     obtain ⟨u', hu'K₀, hadj_v⟩ := hex_adj
     have hu'_conn : (H.induce ({u'}ᶜ : Set ↥({v}ᶜ : Set V))).Connected := by
@@ -1194,7 +1199,7 @@ private lemma exists_adj_compl_connected {V : Type*} [Fintype V]
       have hle_card : K₀.card ≤ K₁.card :=
         hP_min ⟨u', K₁⟩ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hK₁⟩)
       omega
-    exact ⟨u'.1, hadj_v, connected_of_iso (induceComplPairIso G u'.2) hu'_conn⟩
+    exact ⟨u'.val, hadj_v, connected_of_iso (induceComplPairIso G u'.property) hu'_conn⟩
 
 private def EGKConnectedProp (n : ℕ) : Prop :=
   ∀ {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj],
@@ -1342,9 +1347,9 @@ private lemma deg_pos_induce_of_closed {V : Type*} [Fintype V]
   classical
   intro a
   obtain ⟨w, hadj⟩ :=
-    Finset.card_pos.mp (by rw [G.card_neighborFinset_eq_degree]; exact hdeg a.1)
+    Finset.card_pos.mp (by rw [G.card_neighborFinset_eq_degree]; exact hdeg a.val)
   rw [mem_neighborFinset] at hadj
-  have hwS : w ∈ S := hclosed a.1 a.2 w hadj
+  have hwS : w ∈ S := hclosed a.val a.property w hadj
   have hmem : (⟨w, hwS⟩ : ↥(S : Set V)) ∈ (G.induce (S : Set V)).neighborFinset a :=
     ((G.induce (S : Set V)).mem_neighborFinset a ⟨w, hwS⟩).mpr hadj
   rw [← (G.induce (S : Set V)).card_neighborFinset_eq_degree]

@@ -47,7 +47,7 @@ theorem translated_summedWindowAtoms_eq {c : ℕ} (σ : Substitution) (ℓ : Let
     summedWindowAtoms σ ℓ R (fun j => translate σ ℓ t (rows j)) i u =
       (packetNativeProfile σ ℓ rows (u+t) i : ℤ) := by
   classical
-  simp only [summedWindowAtoms, Finsupp.finsetSum_apply,
+  simp only [summedWindowAtoms, sum_apply,
     ← nativeWindowAtoms_eq_return_sum σ ℓ hℓ, nativeWindowAtoms_apply, hu, true_and,
     nativeTileAt_translate_iff σ ℓ hℓ, Finset.sum_boole, packetNativeProfile_def]
 

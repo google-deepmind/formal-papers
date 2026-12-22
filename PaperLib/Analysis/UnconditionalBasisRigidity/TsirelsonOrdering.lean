@@ -534,73 +534,74 @@ theorem norm_sq_le_tNorm_trunc
     split_ifs <;> [exact le_rfl; exact mul_nonneg (sq_nonneg _) (sq_nonneg _)]
   -- Step 1: Choose a finite set `F` capturing at least `1 / 4` of the `Q`-mass for all `n ∈ A`.
   have hexF (n : A) : ∃ F_n : Finset ℕ,
-      (1 / 4 : ℝ) ≤ ∑ j ∈ F_n, if Q n.1 j then biorthWeight u n.1 j else 0 := by
-    have hsumQ : Summable (fun j ↦ if Q n.1 j then biorthWeight u n.1 j else 0) :=
+      (1 / 4 : ℝ) ≤ ∑ j ∈ F_n, if Q n.val j then biorthWeight u n.val j else 0 := by
+    have hsumQ : Summable (fun j ↦ if Q n.val j then biorthWeight u n.val j else 0) :=
       Summable.of_nonneg_of_le
-        (fun j ↦ by split_ifs <;> [exact biorthWeight_nonneg u n.1 j; exact le_rfl])
-        (fun j ↦ by split_ifs <;> [exact le_rfl; exact biorthWeight_nonneg u n.1 j])
-        (summable_biorthWeight_row u hu n.1)
-    have hlt : (1 / 4 : ℝ) < ∑' j, if Q n.1 j then biorthWeight u n.1 j else 0 :=
-      lt_of_lt_of_le (by norm_num) (hQ n.1 n.2)
+        (fun j ↦ by split_ifs <;> [exact biorthWeight_nonneg u n.val j; exact le_rfl])
+        (fun j ↦ by split_ifs <;> [exact le_rfl; exact biorthWeight_nonneg u n.val j])
+        (summable_biorthWeight_row u hu n.val)
+    have hlt : (1 / 4 : ℝ) < ∑' j, if Q n.val j then biorthWeight u n.val j else 0 :=
+      lt_of_lt_of_le (by norm_num) (hQ n.val n.property)
     obtain ⟨F_n, hFn⟩ := (hsumQ.hasSum.eventually (lt_mem_nhds hlt)).exists
     exact ⟨F_n, hFn.le⟩
   choose F_sub hF_sub using hexF
   let F : Finset ℕ := Finset.univ.biUnion F_sub
   let w (n : ℕ) : ℝ := ∑ j ∈ F, if Q n j then biorthWeight u n j else 0
-  have hw_ge (n : A) : (1 / 4 : ℝ) ≤ w n.1 := by
+  have hw_ge (n : A) : (1 / 4 : ℝ) ≤ w n.val := by
     refine (hF_sub n).trans (Finset.sum_le_sum_of_subset_of_nonneg
       (Finset.subset_biUnion_of_mem F_sub (Finset.mem_univ n)) fun j _ _ ↦ ?_)
-    split_ifs <;> [exact biorthWeight_nonneg u n.1 j; exact le_rfl]
+    split_ifs <;> [exact biorthWeight_nonneg u n.val j; exact le_rfl]
   -- Step 2: Rescaled unit phases `θ̃ n j` of norm ≤ 1 normalizing each row's `F`-sum to `1 / 4`.
   let c (n j : ℕ) : 𝕜 := u n j * u.coord n (TsirelsonConvexified.basisVec 𝕜 2 j)
   let θ (n j : ℕ) : 𝕜 := ((1 / (4 * w n) : ℝ) : 𝕜) * unitPhase (c n j)
-  have hθ_norm (n : A) (j : ℕ) : ‖θ n.1 j‖ ≤ 1 := by
-    have hw4 : (1 : ℝ) ≤ 4 * w n.1 := by linarith [hw_ge n]
-    have hpos : (0 : ℝ) < 4 * w n.1 := by linarith
-    have hdiv_le : 1 / (4 * w n.1) ≤ 1 := (div_le_one hpos).2 hw4
-    calc ‖θ n.1 j‖ = ‖((1 / (4 * w n.1) : ℝ) : 𝕜)‖ * ‖unitPhase (c n.1 j)‖ := norm_mul _ _
-      _ = (1 / (4 * w n.1)) * ‖unitPhase (c n.1 j)‖ := by
+  have hθ_norm (n : A) (j : ℕ) : ‖θ n.val j‖ ≤ 1 := by
+    have hw4 : (1 : ℝ) ≤ 4 * w n.val := by linarith [hw_ge n]
+    have hpos : (0 : ℝ) < 4 * w n.val := by linarith
+    have hdiv_le : 1 / (4 * w n.val) ≤ 1 := (div_le_one hpos).2 hw4
+    calc ‖θ n.val j‖ = ‖((1 / (4 * w n.val) : ℝ) : 𝕜)‖ * ‖unitPhase (c n.val j)‖ := norm_mul _ _
+      _ = (1 / (4 * w n.val)) * ‖unitPhase (c n.val j)‖ := by
           rw [RCLike.norm_ofReal, abs_of_pos (div_pos one_pos hpos)]
       _ ≤ 1 * 1 := mul_le_mul hdiv_le (norm_unitPhase_le_one _) (norm_nonneg _) zero_le_one
       _ = 1 := one_mul 1
   have hθ_sum (n : A) :
-      ∑ j ∈ F, (if Q n.1 j then
-          θ n.1 j * u n.1 j * u.coord n.1 (TsirelsonConvexified.basisVec 𝕜 2 j) else 0) =
+      ∑ j ∈ F, (if Q n.val j then
+          θ n.val j * u n.val j * u.coord n.val (TsirelsonConvexified.basisVec 𝕜 2 j) else 0) =
         ((1 / 4 : ℝ) : 𝕜) := by
-    have hpos : (0 : ℝ) < w n.1 := lt_of_lt_of_le (by norm_num) (hw_ge n)
-    have hne : (w n.1 : 𝕜) ≠ 0 := by exact_mod_cast hpos.ne'
+    have hpos : (0 : ℝ) < w n.val := lt_of_lt_of_le (by norm_num) (hw_ge n)
+    have hne : (w n.val : 𝕜) ≠ 0 := by exact_mod_cast hpos.ne'
     have hterm (j : ℕ) :
-        (if Q n.1 j then
-            θ n.1 j * u n.1 j * u.coord n.1 (TsirelsonConvexified.basisVec 𝕜 2 j) else 0) =
-          ((1 / (4 * w n.1) : ℝ) : 𝕜) *
-            ((if Q n.1 j then biorthWeight u n.1 j else 0 : ℝ) : 𝕜) := by
+        (if Q n.val j then
+            θ n.val j * u n.val j * u.coord n.val (TsirelsonConvexified.basisVec 𝕜 2 j) else 0) =
+          ((1 / (4 * w n.val) : ℝ) : 𝕜) *
+            ((if Q n.val j then biorthWeight u n.val j else 0 : ℝ) : 𝕜) := by
       split_ifs
       · simp only [θ, mul_assoc]
         congr 1
-        calc unitPhase (c n.1 j) * (u n.1 j * u.coord n.1 (TsirelsonConvexified.basisVec 𝕜 2 j))
-            = unitPhase (c n.1 j) * c n.1 j := rfl
-          _ = (‖c n.1 j‖ : 𝕜) := unitPhase_mul_eq_norm (c n.1 j)
-          _ = (biorthWeight u n.1 j : 𝕜) := by simp only [c, biorthWeight, norm_mul]
+        calc unitPhase (c n.val j) * (u n.val j * u.coord n.val
+            (TsirelsonConvexified.basisVec 𝕜 2 j))
+            = unitPhase (c n.val j) * c n.val j := rfl
+          _ = (‖c n.val j‖ : 𝕜) := unitPhase_mul_eq_norm (c n.val j)
+          _ = (biorthWeight u n.val j : 𝕜) := by simp only [c, biorthWeight, norm_mul]
       · simp
-    calc ∑ j ∈ F, (if Q n.1 j then
-            θ n.1 j * u n.1 j * u.coord n.1 (TsirelsonConvexified.basisVec 𝕜 2 j) else 0)
-        = ∑ j ∈ F, ((1 / (4 * w n.1) : ℝ) : 𝕜) *
-            ((if Q n.1 j then biorthWeight u n.1 j else 0 : ℝ) : 𝕜) :=
+    calc ∑ j ∈ F, (if Q n.val j then
+            θ n.val j * u n.val j * u.coord n.val (TsirelsonConvexified.basisVec 𝕜 2 j) else 0)
+        = ∑ j ∈ F, ((1 / (4 * w n.val) : ℝ) : 𝕜) *
+            ((if Q n.val j then biorthWeight u n.val j else 0 : ℝ) : 𝕜) :=
           Finset.sum_congr rfl fun j _ ↦ hterm j
-      _ = ((1 / (4 * w n.1) : ℝ) : 𝕜) * (w n.1 : 𝕜) := by
+      _ = ((1 / (4 * w n.val) : ℝ) : 𝕜) * (w n.val : 𝕜) := by
           rw [← Finset.mul_sum]; congr 1; simp only [w, map_sum]
-      _ = (((1 / (4 * w n.1)) * w n.1 : ℝ) : 𝕜) := by rw [← RCLike.ofReal_mul]
+      _ = (((1 / (4 * w n.val)) * w n.val : ℝ) : 𝕜) := by rw [← RCLike.ofReal_mul]
       _ = ((1 / 4 : ℝ) : 𝕜) := by
           congr 1; field_simp [hpos.ne']
   -- Step 3: Hahn–Banach dual functional `g` and Rademacher pairing `h ε (z ε)`.
   obtain ⟨g, hg_norm, hg_x⟩ := exists_dual_vector'' 𝕜 x
   let z (ε : A → Bool) : TsirelsonConvexified 𝕜 2 :=
     ∑ j ∈ F,
-      (∑ n : A, if Q n.1 j then (boolSgn (ε n) : 𝕜) * θ n.1 j * a n.1 * u n.1 j else 0) •
+      (∑ n : A, if Q n.val j then (boolSgn (ε n) : 𝕜) * θ n.val j * a n.val * u n.val j else 0) •
         TsirelsonConvexified.basisVec 𝕜 2 j
   have hz_coord (ε : A → Bool) (k : ℕ) :
       z ε k = if k ∈ F then
-        ∑ n : A, if Q n.1 k then (boolSgn (ε n) : 𝕜) * θ n.1 k * a n.1 * u n.1 k else 0
+        ∑ n : A, if Q n.val k then (boolSgn (ε n) : 𝕜) * θ n.val k * a n.val * u n.val k else 0
       else 0 := by
     simp only [z, TsirelsonConvexified.finset_sum_apply, TsirelsonConvexified.smul_apply,
       TsirelsonConvexified.basisVec_apply, Pi.single_apply]
@@ -614,38 +615,38 @@ theorem norm_sq_le_tNorm_trunc
       have hjk : k ≠ j := fun h ↦ hk (h ▸ hj)
       simp [hjk]
   let hval (ε : A → Bool) : 𝕜 :=
-    g (∑ m : A, (boolSgn (ε m) : 𝕜) • u.coord m.1 (z ε) • u m.1)
+    g (∑ m : A, (boolSgn (ε m) : 𝕜) • u.coord m.val (z ε) • u m.val)
   have hhval_norm (ε : A → Bool) : ‖hval ε‖ ≤ 2 * K * ‖z ε‖ := by
     let sε (m : ℕ) : ℝ := if hm : m ∈ A then boolSgn (ε ⟨m, hm⟩) else 0
     have hsε : ∀ m ∈ A, |sε m| ≤ 1 := fun m hm ↦ by
       simp [sε, hm]
-    have hsum_eq : ∑ m : A, (boolSgn (ε m) : 𝕜) • u.coord m.1 (z ε) • u m.1 =
+    have hsum_eq : ∑ m : A, (boolSgn (ε m) : 𝕜) • u.coord m.val (z ε) • u m.val =
         ∑ m ∈ A, (sε m : 𝕜) • u.coord m (z ε) • u m := by
       rw [← Finset.sum_coe_sort A]
       refine Finset.sum_congr rfl fun m _ ↦ ?_
-      simp [sε, m.2]
+      simp [sε, m.property]
     have hproj := u.norm_sum_ofReal_smul_coord_smul_le u.norm_proj_le_nnNormProjBound A
       zero_le_one hsε (z ε)
     rw [mul_one] at hproj
     calc ‖hval ε‖
-        ≤ ‖g‖ * ‖∑ m : A, (boolSgn (ε m) : 𝕜) • u.coord m.1 (z ε) • u m.1‖ := g.le_opNorm _
+        ≤ ‖g‖ * ‖∑ m : A, (boolSgn (ε m) : 𝕜) • u.coord m.val (z ε) • u m.val‖ := g.le_opNorm _
       _ ≤ 1 * (2 * K * ‖z ε‖) :=
           mul_le_mul hg_norm (hsum_eq ▸ hproj) (norm_nonneg _) zero_le_one
       _ = 2 * K * ‖z ε‖ := one_mul _
   -- Expand `hval ε` as a quadratic form in `boolSgn (ε m) * boolSgn (ε n)`.
   let B (m n : A) : 𝕜 :=
-    g (u m.1) * a n.1 *
-      ∑ j ∈ F, if Q n.1 j then
-        θ n.1 j * u n.1 j * u.coord m.1 (TsirelsonConvexified.basisVec 𝕜 2 j) else 0
+    g (u m.val) * a n.val *
+      ∑ j ∈ F, if Q n.val j then
+        θ n.val j * u n.val j * u.coord m.val (TsirelsonConvexified.basisVec 𝕜 2 j) else 0
   have hhval_expand (ε : A → Bool) :
       hval ε = ∑ m : A, ∑ n : A,
         ((boolSgn (ε m) * boolSgn (ε n) : ℝ) : 𝕜) * B m n := by
     simp only [hval, map_sum, map_smul, smul_eq_mul]
     refine Finset.sum_congr rfl fun m _ ↦ ?_
-    have hcoord_z : u.coord m.1 (z ε) =
-        ∑ n : A, (boolSgn (ε n) : 𝕜) * a n.1 *
-          ∑ j ∈ F, if Q n.1 j then
-            θ n.1 j * u n.1 j * u.coord m.1 (TsirelsonConvexified.basisVec 𝕜 2 j) else 0 := by
+    have hcoord_z : u.coord m.val (z ε) =
+        ∑ n : A, (boolSgn (ε n) : 𝕜) * a n.val *
+          ∑ j ∈ F, if Q n.val j then
+            θ n.val j * u n.val j * u.coord m.val (TsirelsonConvexified.basisVec 𝕜 2 j) else 0 := by
       simp only [z, map_sum, map_smul, smul_eq_mul]
       simp_rw [Finset.sum_mul]
       rw [Finset.sum_comm]
@@ -680,7 +681,7 @@ theorem norm_sq_le_tNorm_trunc
         _ = (N : 𝕜) * ∑ m : A, B m m := by rw [Finset.mul_sum]
         _ = (N : 𝕜) * (((1 / 4 : ℝ) * ‖x‖ : ℝ) : 𝕜) := by
             congr 1
-            have hBdiag (m : A) : B m m = ((1 / 4 : ℝ) : 𝕜) * (a m.1 * g (u m.1)) := by
+            have hBdiag (m : A) : B m m = ((1 / 4 : ℝ) : 𝕜) * (a m.val * g (u m.val)) := by
               simp only [B, hθ_sum m]; ring
             simp_rw [hBdiag, ← Finset.mul_sum]
             rw [RCLike.ofReal_mul, ← hg_x]
@@ -745,7 +746,7 @@ theorem norm_sq_le_tNorm_trunc
   have hrad4 (j : ℕ) :
       (Real.sqrt (N : ℝ))⁻¹ * Real.sqrt (∑ k : Fin N, (f k j) ^ 2) ≤ 2 * S_Q j := by
     by_cases hj : j ∈ F
-    · let v (n : A) : 𝕜 := if Q n.1 j then θ n.1 j * a n.1 * u n.1 j else 0
+    · let v (n : A) : 𝕜 := if Q n.val j then θ n.val j * a n.val * u n.val j else 0
       have hsum_eq : (∑ k : Fin N, (f k j) ^ 2) / (N : ℝ) =
           (∑ ε : A → Bool, ‖∑ n : A, (boolSgn (ε n) : 𝕜) * v n‖ ^ 4) / (N : ℝ) := by
         congr 1
@@ -767,13 +768,13 @@ theorem norm_sq_le_tNorm_trunc
         refine Finset.sum_le_sum fun n _ ↦ ?_
         simp only [v]
         split_ifs
-        · calc ‖θ n.1 j * a n.1 * u n.1 j‖ ^ 2
-              = ‖θ n.1 j‖ ^ 2 * (‖a n.1‖ ^ 2 * ‖u n.1 j‖ ^ 2) := by
+        · calc ‖θ n.val j * a n.val * u n.val j‖ ^ 2
+              = ‖θ n.val j‖ ^ 2 * (‖a n.val‖ ^ 2 * ‖u n.val j‖ ^ 2) := by
                 rw [norm_mul, norm_mul, mul_pow, mul_pow]; ring
-            _ ≤ 1 ^ 2 * (‖a n.1‖ ^ 2 * ‖u n.1 j‖ ^ 2) :=
+            _ ≤ 1 ^ 2 * (‖a n.val‖ ^ 2 * ‖u n.val j‖ ^ 2) :=
                 mul_le_mul_of_nonneg_right
                   (pow_le_pow_left₀ (norm_nonneg _) (hθ_norm n j) 2) (by positivity)
-            _ = ‖a n.1‖ ^ 2 * ‖u n.1 j‖ ^ 2 := by ring
+            _ = ‖a n.val‖ ^ 2 * ‖u n.val j‖ ^ 2 := by ring
         · simp
       have hdiv_le : (∑ k : Fin N, (f k j) ^ 2) / (N : ℝ) ≤ 4 * (S_Q j) ^ 2 := by
         rw [hsum_eq]

@@ -67,6 +67,11 @@ The development proceeds in four parts:
   `SimpleGraph.not_exists_isArcStrong_one_orientation_pathGraph_three`,
   `SimpleGraph.exists_isArcStrong_zero_and_not_one_bot_fin_two`,
   `Graph.exists_isArcStrong_two_and_not_three_banana_four`.
+
+## References
+
+* János Barát, Zoltán L. Blázsik, *Improved upper bound on the Frank number of
+  $3$-edge-connected graphs*, arXiv:2305.19050 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -87,7 +92,7 @@ variable {α : Type u} {β : Type v} {G : Graph α β}
 `(2 * k)`-edge-reachable in the underlying multigraph `G`. No finiteness is needed. -/
 theorem isEdgeReachable_two_mul_of_isArcReachable (o : G.Orientation) {k : ℕ} {x y : V(G)}
     (hxy : TauCeti.IsArcReachable o.Hom k x y) (hyx : TauCeti.IsArcReachable o.Hom k y x) :
-    G.IsEdgeReachable (2 * k) x.1 y.1 := by
+    G.IsEdgeReachable (2 * k) x.val y.val := by
   classical
   rw [Graph.isEdgeReachable_def]
   intro F hF
@@ -97,16 +102,16 @@ theorem isEdgeReachable_two_mul_of_isArcReachable (o : G.Orientation) {k : ℕ} 
   have hFcard : #F_fin < 2 * k := by
     rw [← Nat.cast_lt (α := ℕ∞), ← hFfin.encard_eq_coe_toFinset_card]
     exact hF
-  let T : Set α := {z | (G.deleteEdges F).Reachable x.1 z}
-  have hxT : x.1 ∈ T := Graph.Reachable.refl (by simp)
-  have hyT : y.1 ∉ T := hnot
-  have hTF : G.edgeCut T ⊆ F := G.edgeCut_setOf_reachable_deleteEdges_subset F x.1
-  let emb : o.TotalHom ↪ β := ⟨fun a ↦ a.2.2.edge.1, o.totalHom_edge_val_injective⟩
+  let T : Set α := {z | (G.deleteEdges F).Reachable x.val z}
+  have hxT : x.val ∈ T := Graph.Reachable.refl (by simp)
+  have hyT : y.val ∉ T := hnot
+  have hTF : G.edgeCut T ⊆ F := G.edgeCut_setOf_reachable_deleteEdges_subset F x.val
+  let emb : o.TotalHom ↪ β := ⟨fun a ↦ a.2.2.edge.val, o.totalHom_edge_val_injective⟩
   let A : Finset o.TotalHom := F_fin.preimage emb emb.injective.injOn
   have hAcard : #A ≤ #F_fin := by
     rw [← Finset.card_image_of_injective A emb.injective]
     exact Finset.card_le_card (Finset.image_subset_iff.mpr fun a ha ↦ Finset.mem_preimage.mp ha)
-  let S : Set V(G) := {z : V(G) | z.1 ∈ T}
+  let S : Set V(G) := {z : V(G) | z.val ∈ T}
   let A_out : Finset o.TotalHom := A.filter fun a ↦ a.1 ∈ S ∧ a.2.1 ∉ S
   let A_in : Finset o.TotalHom := A.filter fun a ↦ a.1 ∉ S ∧ a.2.1 ∈ S
   have hdisj : Disjoint A_out A_in := by
@@ -120,14 +125,14 @@ theorem isEdgeReachable_two_mul_of_isArcReachable (o : G.Orientation) {k : ℕ} 
       (Finset.filter_subset _ _))
   have hout : k ≤ #A_out := by
     refine hxy.le_card (C := S) hxT hyT fun v w a hv hw ↦ ?_
-    have haF : a.edge.1 ∈ F := hTF (Graph.mem_edgeCut_iff.mpr ⟨v.1, w.1, a.isLink, hv, hw⟩)
+    have haF : a.edge.val ∈ F := hTF (Graph.mem_edgeCut_iff.mpr ⟨v.val, w.val, a.isLink, hv, hw⟩)
     exact Finset.mem_filter.mpr ⟨Finset.mem_preimage.mpr (hFfin.mem_toFinset.mpr haF), hv, hw⟩
   have hin : k ≤ #A_in := by
     refine hyx.le_card (C := Sᶜ) hyT (by simpa [S] using hxT) fun v w a hv hw ↦ ?_
     have hwS : w ∈ S := by simpa [S] using hw
     have hvS : v ∉ S := by simpa [S] using hv
-    have haF : a.edge.1 ∈ F :=
-      hTF (Graph.mem_edgeCut_iff.mpr ⟨w.1, v.1, a.isLink.symm, hwS, hvS⟩)
+    have haF : a.edge.val ∈ F :=
+      hTF (Graph.mem_edgeCut_iff.mpr ⟨w.val, v.val, a.isLink.symm, hwS, hvS⟩)
     exact Finset.mem_filter.mpr ⟨Finset.mem_preimage.mpr (hFfin.mem_toFinset.mpr haF), hvS, hwS⟩
   omega
 
@@ -413,10 +418,10 @@ private theorem exists_directedWeight_zero_at_vertex [Fintype V] [DecidableEq V]
     let X : Finset V := X'.map ⟨Subtype.val, Subtype.val_injective⟩
     have hsX : s ∉ X := by
       simp only [X, Finset.mem_map, Function.Embedding.coeFn_mk, not_exists, not_and]
-      intro x _ hxs; exact x.2 hxs
+      intro x _ hxs; exact x.property hxs
     have hXce : (Xᶜ.erase s).Nonempty := by
       obtain ⟨y, hy⟩ := hX'cne
-      refine ⟨y.1, Finset.mem_erase.mpr ⟨y.2, Finset.mem_compl.mpr ?_⟩⟩
+      refine ⟨y.val, Finset.mem_erase.mpr ⟨y.property, Finset.mem_compl.mpr ?_⟩⟩
       simp only [X, Finset.mem_map, Function.Embedding.coeFn_mk, not_exists, not_and]
       intro x hx hxy; exact (Finset.mem_compl.mp hy) (Subtype.ext hxy ▸ hx)
     have hle := hcut X hsX (hX'ne.map : X.Nonempty) hXce
@@ -437,24 +442,24 @@ private theorem exists_directedWeight_zero_at_vertex [Fintype V] [DecidableEq V]
           · rintro ⟨q, hq, hqm⟩
             induction q using Sym2.inductionOn with
             | _ a b =>
-              change s(a.1, b.1) = s(x, y) at hqm
+              change s(a.val, b.val) = s(x, y) at hqm
               simp only [Sym2.crosses_mk_iff, Finset.mem_coe] at hq
               rw [Sym2.eq_iff] at hqm
               rcases hqm with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
               · rcases hq with ⟨ha, hb⟩ | ⟨hb, ha⟩
                 · exact ⟨Or.inl ⟨Finset.mem_map.mpr ⟨a, ha, rfl⟩, fun h ↦ by
                     obtain ⟨c, hc, hca⟩ := Finset.mem_map.mp h
-                    exact hb (Subtype.ext hca ▸ hc)⟩, ⟨a.2.symm, b.2.symm⟩⟩
+                    exact hb (Subtype.ext hca ▸ hc)⟩, ⟨a.property.symm, b.property.symm⟩⟩
                 · exact ⟨Or.inr ⟨Finset.mem_map.mpr ⟨b, hb, rfl⟩, fun h ↦ by
                     obtain ⟨c, hc, hca⟩ := Finset.mem_map.mp h
-                    exact ha (Subtype.ext hca ▸ hc)⟩, ⟨a.2.symm, b.2.symm⟩⟩
+                    exact ha (Subtype.ext hca ▸ hc)⟩, ⟨a.property.symm, b.property.symm⟩⟩
               · rcases hq with ⟨ha, hb⟩ | ⟨hb, ha⟩
                 · exact ⟨Or.inr ⟨Finset.mem_map.mpr ⟨a, ha, rfl⟩, fun h ↦ by
                     obtain ⟨c, hc, hca⟩ := Finset.mem_map.mp h
-                    exact hb (Subtype.ext hca ▸ hc)⟩, ⟨b.2.symm, a.2.symm⟩⟩
+                    exact hb (Subtype.ext hca ▸ hc)⟩, ⟨b.property.symm, a.property.symm⟩⟩
                 · exact ⟨Or.inl ⟨Finset.mem_map.mpr ⟨b, hb, rfl⟩, fun h ↦ by
                     obtain ⟨c, hc, hca⟩ := Finset.mem_map.mp h
-                    exact ha (Subtype.ext hca ▸ hc)⟩, ⟨b.2.symm, a.2.symm⟩⟩
+                    exact ha (Subtype.ext hca ▸ hc)⟩, ⟨b.property.symm, a.property.symm⟩⟩
           · rintro ⟨hcr, hxs, hys⟩
             refine ⟨s(⟨x, fun h ↦ hxs h.symm⟩, ⟨y, fun h ↦ hys h.symm⟩), ?_, rfl⟩
             rw [Sym2.crosses_mk_iff, Finset.mem_coe, Finset.mem_coe]
@@ -497,7 +502,7 @@ private theorem exists_directedWeight_zero_at_vertex [Fintype V] [DecidableEq V]
           ha'sum ⟨x, hx⟩ ⟨y, hy⟩ (fun h ↦ hxy (congrArg Subtype.val h))
   · refine Finset.sum_eq_zero fun v _ ↦ by simp [a]
   · refine Finset.sum_eq_zero fun u _ ↦ by simp [a]
-  · let X' : Finset V' := Finset.univ.filter fun x : V' ↦ x.1 ∈ X
+  · let X' : Finset V' := Finset.univ.filter fun x : V' ↦ x.val ∈ X
     have hX'ne : X'.Nonempty := by
       obtain ⟨u, hu⟩ := hXne
       exact ⟨⟨u, fun h ↦ hsX (h ▸ hu)⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hu⟩⟩
@@ -519,14 +524,14 @@ private theorem exists_directedWeight_zero_at_vertex [Fintype V] [DecidableEq V]
       · simp [hzs]
     have hs_not_map : s ∉ X'ᶜ.map ⟨Subtype.val, Subtype.val_injective⟩ := by
       simp only [Finset.mem_map, Function.Embedding.coeFn_mk, not_exists, not_and]
-      intro x _ hxs; exact x.2 hxs
+      intro x _ hxs; exact x.property hxs
     have hout_eq : (∑ u ∈ X, ∑ v ∈ Xᶜ, a u v) = ∑ u ∈ X', ∑ v ∈ X'ᶜ, a' u v := by
       rw [hXc_map, hX_map, Finset.sum_map]
       refine Finset.sum_congr rfl fun u _ ↦ ?_
       rw [Finset.sum_insert hs_not_map, Finset.sum_map]
       dsimp only [Function.Embedding.coeFn_mk]
-      rw [show a u.1 s = 0 by simp [a, u.2], zero_add]
-      refine Finset.sum_congr rfl fun v _ ↦ by simp [a, u.2, v.2]
+      rw [show a u.val s = 0 by simp [a, u.property], zero_add]
+      refine Finset.sum_congr rfl fun v _ ↦ by simp [a, u.property, v.property]
     have hin_eq : (∑ u ∈ Xᶜ, ∑ v ∈ X, a u v) = ∑ u ∈ X'ᶜ, ∑ v ∈ X', a' u v := by
       rw [hXc_map, Finset.sum_insert hs_not_map, hX_map]
       have hsz : ∑ v ∈ X'.map ⟨Subtype.val, Subtype.val_injective⟩, a s v = 0 :=
@@ -534,7 +539,7 @@ private theorem exists_directedWeight_zero_at_vertex [Fintype V] [DecidableEq V]
       rw [hsz, zero_add, Finset.sum_map]
       refine Finset.sum_congr rfl fun u _ ↦ ?_
       rw [Finset.sum_map]
-      refine Finset.sum_congr rfl fun v _ ↦ by simp [a, u.2, v.2]
+      refine Finset.sum_congr rfl fun v _ ↦ by simp [a, u.property, v.property]
     have hcut_in : k ≤ ∑ u ∈ X'ᶜ, ∑ v ∈ X', a' u v := by
       simpa only [compl_compl] using ha'cut X'ᶜ hX'cne (by simpa only [compl_compl] using hX'ne)
     exact ⟨hout_eq ▸ ha'cut X' hX'ne hX'cne, hin_eq ▸ hcut_in⟩
@@ -791,9 +796,9 @@ theorem IsEdgeConnected.le_pairCutCapacity_pairCapacity [Fintype V(G)] [Fintype 
     (Set.toFinite E(G)).subset G.edgeCut_subset_edgeSet
   have henc : (G.edgeCut (Subtype.val '' (S : Set V(G)))).encard < k := by
     rw [← hfin.cast_ncard_eq, Nat.cast_lt]; exact hlt
-  have hreach := (Graph.isEdgeReachable_def.mp (hG.isEdgeReachable s.2 t.2)) henc
-  have hs' : s.1 ∈ Subtype.val '' (S : Set V(G)) := ⟨s, hs, rfl⟩
-  have ht' : t.1 ∉ Subtype.val '' (S : Set V(G)) := by
+  have hreach := (Graph.isEdgeReachable_def.mp (hG.isEdgeReachable s.property t.property)) henc
+  have hs' : s.val ∈ Subtype.val '' (S : Set V(G)) := ⟨s, hs, rfl⟩
+  have ht' : t.val ∉ Subtype.val '' (S : Set V(G)) := by
     rintro ⟨w, hw, hwt⟩
     exact (Finset.mem_compl.mp ht) (Subtype.ext hwt ▸ hw)
   exact G.not_reachable_deleteEdges_edgeCut hs' ht' hreach
@@ -811,7 +816,7 @@ theorem exists_isArcStrong_orientation_of_isEdgeConnected [Finite V(G)] [Finite 
     fun S hS hSc ↦ hG.le_pairCutCapacity_pairCapacity S hS hSc
   obtain ⟨a, _, hasum, hacut⟩ := Sym2.exists_directedWeight_of_le_pairCutCapacity w k hcut
   let edgesOf (p : Sym2 V(G)) : Finset E(G) := Finset.univ.filter fun e ↦ G.edgeEnds e = p
-  let idx (e : E(G)) : ℕ := ((edgesOf (G.edgeEnds e)).equivFin ⟨e, by simp [edgesOf]⟩).1
+  let idx (e : E(G)) : ℕ := ((edgesOf (G.edgeEnds e)).equivFin ⟨e, by simp [edgesOf]⟩).val
   let tailFn (e : E(G)) : V(G) :=
     let p := G.edgeEnds e
     if p.IsDiag then p.out.1
@@ -820,10 +825,10 @@ theorem exists_isArcStrong_orientation_of_isEdgeConnected [Finite V(G)] [Finite 
     let p := G.edgeEnds e
     if p.IsDiag then p.out.2
     else if idx e < a p.out.1 p.out.2 then p.out.2 else p.out.1
-  have hlink : ∀ e : E(G), G.IsLink e.1 (tailFn e).1 (headFn e).1 := by
+  have hlink : ∀ e : E(G), G.IsLink e.val (tailFn e).val (headFn e).val := by
     intro e
     dsimp only [tailFn, headFn]
-    have hpe : G.IsLink e.1 (G.edgeEnds e).out.1 (G.edgeEnds e).out.2 :=
+    have hpe : G.IsLink e.val (G.edgeEnds e).out.1 (G.edgeEnds e).out.2 :=
       (G.edgeEnds_eq_iff_isLink e _ _).mp (Sym2.mk_fst_out_snd_out (G.edgeEnds e)).symm
     split_ifs <;> [exact hpe; exact hpe; exact hpe.symm]
   let o : G.Orientation := ⟨tailFn, headFn, hlink⟩
@@ -883,10 +888,10 @@ theorem exists_isArcStrong_orientation_of_isEdgeConnected [Finite V(G)] [Finite 
         (Finset.univ.filter fun i : Fin #(edgesOf p) ↦
           if x = u ∧ y = v then (i : ℕ) < a u v else a u v ≤ (i : ℕ)).card := by
       have hidx_eq : ∀ e (he : e ∈ edgesOf p),
-          ((edgesOf p).equivFin ⟨e, he⟩).1 = idx e := fun e he ↦ by
+          ((edgesOf p).equivFin ⟨e, he⟩).val = idx e := fun e he ↦ by
         have hpe : G.edgeEnds e = p := (Finset.mem_filter.mp he).2
         have hfin_congr : ∀ {S T : Finset E(G)} (hST : S = T) (x : E(G)) (hx : x ∈ S),
-            (S.equivFin ⟨x, hx⟩).1 = (T.equivFin ⟨x, hST ▸ hx⟩).1 := by
+            (S.equivFin ⟨x, hx⟩).val = (T.equivFin ⟨x, hST ▸ hx⟩).val := by
           rintro S _ rfl _ _; rfl
         exact hfin_congr (congrArg edgesOf hpe.symm) e he
       refine Finset.card_bij (fun e he ↦ (edgesOf p).equivFin ⟨e, (Finset.mem_filter.mp he).1⟩)
@@ -906,7 +911,7 @@ theorem exists_isArcStrong_orientation_of_isEdgeConnected [Finite V(G)] [Finite 
         ext i
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
           Function.Embedding.coeFn_mk]
-        exact ⟨fun hi ↦ ⟨⟨i.1, hi⟩, Fin.ext rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.2⟩
+        exact ⟨fun hi ↦ ⟨⟨i.val, hi⟩, Fin.ext rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.isLt⟩
       rw [him, Finset.card_map, Finset.card_univ, Fintype.card_fin]
     rcases Sym2.eq_iff.mp hp_out with ⟨hux, hvy⟩ | ⟨huy, hvx⟩
     · simpa [hux, hvy] using hcard_lt

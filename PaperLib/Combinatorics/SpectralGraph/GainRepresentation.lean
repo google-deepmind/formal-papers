@@ -84,6 +84,11 @@ Representation-theoretic spectral theory for `G`-gain graphs extending
   `SimpleGraph.GainGraph.areGCospectral_iff_forall_unitary_fin`.
 * `SimpleGraph.GainGraph.arePiCospectral_trivial_and_not_perm_fin_three`,
   `SimpleGraph.GainGraph.rootsOfUnity_four_repAdjMatrix_witness`.
+
+## References
+
+* Aida Abiad, Francesco Belardo, Antonina P. Khramova, *A switching method for constructing
+  cospectral gain graphs*, arXiv:2304.03555 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -196,7 +201,7 @@ theorem coe_toUnitaryMatrix_apply (z : Circle) (i j : Fin 1) :
 /-- Canonical embedding of the complex `n`-th roots of unity `rootsOfUnity n ℂ` into `Circle`. -/
 noncomputable def ofRootsOfUnity (n : ℕ) [NeZero n] : rootsOfUnity n ℂ →* Circle where
   toFun ζ := ⟨((ζ : ℂˣ) : ℂ), mem_sphere_zero_iff_norm.mpr
-    (Complex.norm_eq_one_of_mem_rootsOfUnity ζ.2)⟩
+    (Complex.norm_eq_one_of_mem_rootsOfUnity ζ.property)⟩
   map_one' := Subtype.ext rfl
   map_mul' _ _ := Subtype.ext rfl
 
@@ -929,24 +934,24 @@ theorem areGCospectral_of_forall_unitary [Finite G]
   have hpair (C : ConjClasses G) (x : MonoidAlgebra ℂ G) :
       TauCeti.ClassFunction.characterPairing (TauCeti.ClassFunction.ofCharacter (ρ C)) (mkCF x) =
         (Nat.card G : ℂ)⁻¹ *
-          Matrix.trace (MonoidAlgebra.liftUnitary ℂ (unitaryGroupHomOfRep (ρ C)).1 x) := by
-    let π := (unitaryGroupHomOfRep (ρ C)).1
+          Matrix.trace (MonoidAlgebra.liftUnitary ℂ (unitaryGroupHomOfRep (ρ C)).val x) := by
+    let π := (unitaryGroupHomOfRep (ρ C)).val
     let χ : ConjClasses G → ℂ := MonoidAlgebra.unitaryClassChar ℂ π
     let fc : TauCeti.ClassFunction ℂ G :=
       TauCeti.ClassFunction.ofConjClasses fun D ↦
         χ D * (MonoidAlgebra.classTraceLinearMap ℂ G x D / (Nat.card D.carrier : ℂ))
     have hsumG :
-        (∑ g : G, (TauCeti.ClassFunction.ofCharacter (ρ C)).1 g * (mkCF x).1 g⁻¹) =
-          ∑ g : G, fc.1 g := by
+        (∑ g : G, (TauCeti.ClassFunction.ofCharacter (ρ C)).val g * (mkCF x).val g⁻¹) =
+          ∑ g : G, fc.val g := by
       refine Finset.sum_congr rfl fun g _ ↦ ?_
       simp only [mkCF, fc, χ, π, TauCeti.ClassFunction.invMap_apply, inv_inv,
         TauCeti.ClassFunction.ofConjClasses_apply, TauCeti.ClassFunction.ofCharacter_apply,
         MonoidAlgebra.unitaryClassChar_mk]
-      rw [(unitaryGroupHomOfRep (ρ C)).2 g]
+      rw [(unitaryGroupHomOfRep (ρ C)).property g]
     rw [TauCeti.ClassFunction.characterPairing_apply,
       MonoidAlgebra.trace_liftUnitary_eq_sum_classTrace]
     congr 1
-    change (∑ g : G, (TauCeti.ClassFunction.ofCharacter (ρ C)).1 g * (mkCF x).1 g⁻¹) = _
+    change (∑ g : G, (TauCeti.ClassFunction.ofCharacter (ρ C)).val g * (mkCF x).val g⁻¹) = _
     rw [hsumG, TauCeti.ClassFunction.sum_eq_sum_conjClasses fc]
     have hfin : (∑ D : ConjClasses G, (Nat.card D.carrier : ℂ) *
         TauCeti.ClassFunction.toConjClasses fc D) =
@@ -968,14 +973,14 @@ theorem areGCospectral_of_forall_unitary [Finite G]
       ρ hind hcard_conj fun C ↦ ?_
     rw [hpair C, hpair C]
     congr 1
-    let π := (unitaryGroupHomOfRep (ρ C)).1
+    let π := (unitaryGroupHomOfRep (ρ C)).val
     have htr := ((arePiCospectral_iff_trace_pow_eq Γ₁ Γ₂ π).mp (hpi (d C) π)).2 h hh
     rwa [repAdjMatrix_def, repAdjMatrix_def, ← MonoidAlgebra.repMatrix_pow,
       ← MonoidAlgebra.repMatrix_pow, MonoidAlgebra.trace_repMatrix,
       MonoidAlgebra.trace_repMatrix] at htr
   ext D
   obtain ⟨g, rfl⟩ := ConjClasses.exists_rep D
-  have hval := congrArg (fun f : TauCeti.ClassFunction ℂ G ↦ f.1 g⁻¹) heqCF
+  have hval := congrArg (fun f : TauCeti.ClassFunction ℂ G ↦ f.val g⁻¹) heqCF
   simp only [mkCF, TauCeti.ClassFunction.invMap_apply, inv_inv,
     TauCeti.ClassFunction.ofConjClasses_apply] at hval
   have : Nonempty (ConjClasses.mk g).carrier := ⟨⟨g, ConjClasses.mem_carrier_mk⟩⟩

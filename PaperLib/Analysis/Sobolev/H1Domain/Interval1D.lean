@@ -60,6 +60,11 @@ with its fundamental sine-mode extremizer, and integration by parts.
 * `SobolevH1.memIntervalH1_id_unit`, `SobolevH1.dirichletEnergyOn_id_unit`,
   `SobolevH1.intervalContRep_id_unit`, and `SobolevH1.exists_unit_intervalH1Zero_sine_witness`:
   concrete non-vacuity witnesses on `(0, 1)`.
+
+## References
+
+* Ed Bueler, *The full approximation storage multigrid scheme: A 1D finite element example*,
+  arXiv:2101.05408 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -194,7 +199,8 @@ theorem intervalH1_inner_eq_intervalIntegral {a b : ℝ} (hab : a ≤ b) (u v : 
     ← restrict_Ioo_eq_restrict_Ioc]
   congr 1
   refine integral_congr_ae (Eventually.of_forall fun t ↦ ?_)
-  simp [RCLike.inner_apply, mul_comm]
+  dsimp only
+  rw [RCLike.inner_apply, starRingEnd_apply, star_trivial, mul_comm]
 
 end Spaces
 

@@ -47,6 +47,11 @@ bilinear Grunsky inequalities via Green's theorem and circle Parseval identities
   `Complex.summable_mul_norm_sq_tsum_grunskyMatrixCoeff`,
   `Complex.tsum_mul_norm_sq_tsum_grunskyMatrixCoeff_le`,
   `Complex.summable_tsum_grunskyMatrixCoeff_mul`, `Complex.norm_tsum_grunskyMatrixCoeff_sq_le`.
+
+## References
+
+* Jianjun Jin, *Sharp multiplier estimates for the higher-order Schwarzian derivatives of the
+  Koebe function*, arXiv:2604.20326 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -258,20 +263,21 @@ private lemma hasLaurentSeriesOnAnnulus_mul_hahn {f₁ f₂ : ℂ → ℂ} {A₁
   let S : Finset {p : ℤ × ℤ // σ p = a} :=
     (Finset.antidiagonal A₁.isPWO_support A₂.isPWO_support a).subtype fun p ↦ σ p = a
   have hfin : HasSum (fun p : {p : ℤ × ℤ // σ p = a} ↦
-      (w ^ p.1.1 * A₁.coeff p.1.1) * (w ^ p.1.2 * A₂.coeff p.1.2))
-      (∑ p ∈ S, (w ^ p.1.1 * A₁.coeff p.1.1) * (w ^ p.1.2 * A₂.coeff p.1.2)) :=
+      (w ^ p.val.1 * A₁.coeff p.val.1) * (w ^ p.val.2 * A₂.coeff p.val.2))
+      (∑ p ∈ S, (w ^ p.val.1 * A₁.coeff p.val.1) * (w ^ p.val.2 * A₂.coeff p.val.2)) :=
     hasSum_sum_of_ne_finset_zero fun p hp ↦ by
-      by_cases h1 : A₁.coeff p.1.1 = 0
+      by_cases h1 : A₁.coeff p.val.1 = 0
       · simp [h1]
-      · by_cases h2 : A₂.coeff p.1.2 = 0
+      · by_cases h2 : A₂.coeff p.val.2 = 0
         · simp [h2]
-        · exact absurd (Finset.mem_subtype.mpr (Finset.mem_antidiagonal.mpr ⟨h1, h2, p.2⟩)) hp
-  have hval : (∑ p ∈ S, (w ^ p.1.1 * A₁.coeff p.1.1) * (w ^ p.1.2 * A₂.coeff p.1.2)) =
+        · exact absurd (Finset.mem_subtype.mpr
+            (Finset.mem_antidiagonal.mpr ⟨h1, h2, p.property⟩)) hp
+  have hval : (∑ p ∈ S, (w ^ p.val.1 * A₁.coeff p.val.1) * (w ^ p.val.2 * A₂.coeff p.val.2)) =
       (w - 0) ^ a • (A₁ * A₂).coeff a := by
-    have hsum_sub : (∑ p ∈ S, (w ^ p.1.1 * A₁.coeff p.1.1) * (w ^ p.1.2 * A₂.coeff p.1.2)) =
+    have hsum_sub : (∑ p ∈ S, (w ^ p.val.1 * A₁.coeff p.val.1) * (w ^ p.val.2 * A₂.coeff p.val.2)) =
         ∑ ij ∈ Finset.antidiagonal A₁.isPWO_support A₂.isPWO_support a,
           (w ^ ij.1 * A₁.coeff ij.1) * (w ^ ij.2 * A₂.coeff ij.2) :=
-      Finset.sum_bij (fun p _ ↦ p.1) (fun _ hp ↦ Finset.mem_subtype.mp hp)
+      Finset.sum_bij (fun p _ ↦ p.val) (fun _ hp ↦ Finset.mem_subtype.mp hp)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun ij hij ↦ ⟨⟨ij, (Finset.mem_antidiagonal.mp hij).2.2⟩, Finset.mem_subtype.mpr hij, rfl⟩)
         (fun _ _ ↦ rfl)
@@ -542,7 +548,8 @@ theorem grunskyCoeff_eq_neg_mul_grunskyMatrixCoeff {f : ℂ → ℂ} (hf : IsSch
 private lemma fourierCoeffOn_circleMap_of_hasLaurentSeries {ψ : ℂ → ℂ} {a : ℤ → ℂ}
     (hL : TauCeti.HasLaurentSeriesOnAnnulus (fun w ↦ ψ w⁻¹) a 0 0 1) {r : ℝ} (hr : 1 < r)
     (n : ℤ) :
-    fourierCoeffOn Real.two_pi_pos (fun θ : ℝ ↦ ψ (circleMap 0 r θ)) n = r ^ n * a (-n) := by
+    AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ : ℝ ↦ ψ (circleMap 0 r θ)) n =
+        r ^ n * a (-n) := by
   have hr0 : 0 < r := zero_lt_one.trans hr
   have hrinv_pos : 0 < r⁻¹ := inv_pos.mpr hr0
   have hrinv_lt : ENNReal.ofReal r⁻¹ < 1 := by
@@ -550,9 +557,10 @@ private lemma fourierCoeffOn_circleMap_of_hasLaurentSeries {ψ : ℂ → ℂ} {a
   rw [← hL.circleLaurentCoeff_eq hrinv_pos hrinv_lt (-n), TauCeti.circleLaurentCoeff_def]
   have h1 := TauCeti.circleIntegral_sub_zpow_sub_one_smul (fun w ↦ ψ w⁻¹) 0 hrinv_pos.ne' n
   rw [show -(-n) = n by ring] at *; simp only [sub_zero, smul_eq_mul] at h1 ⊢
-  rw [h1, fourierCoeffOn_eq_integral]
+  rw [h1, AddCircle.fourierCoeffOn_eq_integral]
   have hsub := intervalIntegral.integral_comp_sub_left (a := 0) (b := 2 * Real.pi)
-    (f := fun θ : ℝ ↦ fourier (-n) (θ : AddCircle (2 * Real.pi - 0)) * ψ (circleMap 0 r θ))
+    (f := fun θ : ℝ ↦
+      AddCircle.fourier (-n) (θ : AddCircle (2 * Real.pi - 0)) * ψ (circleMap 0 r θ))
     (2 * Real.pi)
   simp only [sub_self, sub_zero, real_smul, smul_eq_mul] at hsub ⊢
   rw [← hsub]
@@ -560,23 +568,24 @@ private lemma fourierCoeffOn_circleMap_of_hasLaurentSeries {ψ : ℂ → ℂ} {a
   have hrC : (r : ℂ) ≠ 0 := by exact_mod_cast hr0.ne'
   have hint : (∫ θ in 0..2 * Real.pi, (r : ℂ) ^ n *
         (circleMap 0 r⁻¹ θ ^ n * ψ (circleMap 0 r⁻¹ θ)⁻¹)) =
-      ∫ θ in 0..2 * Real.pi, fourier (-n) ((2 * Real.pi - θ : ℝ) : AddCircle (2 * Real.pi - 0)) *
-        ψ (circleMap 0 r (2 * Real.pi - θ)) := by
+      ∫ θ in 0..2 * Real.pi,
+        AddCircle.fourier (-n) ((2 * Real.pi - θ : ℝ) : AddCircle (2 * Real.pi - 0)) *
+          ψ (circleMap 0 r (2 * Real.pi - θ)) := by
     refine intervalIntegral.integral_congr fun θ _ ↦ ?_
     have hcmap : (circleMap 0 r⁻¹ θ)⁻¹ = circleMap 0 r (2 * Real.pi - θ) := by
       simp only [circleMap, zero_add, ofReal_inv, mul_inv, inv_inv]
       rw [Complex.ofReal_sub, Complex.ofReal_mul, Complex.ofReal_ofNat, mul_comm (r : ℂ),
         sub_mul, Complex.exp_sub, Complex.exp_two_pi_mul_I, one_div]; ring
-    have hfour : fourier (-n) ((2 * Real.pi - θ : ℝ) : AddCircle (2 * Real.pi - 0)) =
+    have hfour : AddCircle.fourier (-n) ((2 * Real.pi - θ : ℝ) : AddCircle (2 * Real.pi - 0)) =
         Complex.exp ((n : ℂ) * θ * I) := by
-      rw [fourier_coe_apply]
+      rw [AddCircle.fourier_coe_apply]
       rw [show 2 * Real.pi * I * (-n : ℤ) * ((2 * Real.pi - θ : ℝ) : ℂ) /
           ((2 * Real.pi - 0 : ℝ) : ℂ) =
           ((-n : ℤ) : ℂ) * (2 * Real.pi * I) + (n : ℂ) * θ * I by
           push_cast; field_simp [hpi]; ring,
         Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, one_mul]
     have hpow : (r : ℂ) ^ n * circleMap 0 r⁻¹ θ ^ n = Complex.exp ((n : ℂ) * θ * I) := by
-      simp only [circleMap, zero_add, ofReal_inv, mul_zpow, inv_zpow, ← Complex.exp_int_mul]
+      simp only [circleMap, zero_add, ofReal_inv, mul_zpow, inv_zpow, ← Complex.exp_intCast_mul]
       rw [← mul_assoc, mul_inv_cancel₀ (zpow_ne_zero n hrC), one_mul]; congr 1; ring
     rw [hcmap, hfour, ← mul_assoc, hpow]
   rw [intervalIntegral.integral_const_mul] at hint
@@ -636,35 +645,36 @@ private lemma signedArea_circleMap_of_hasLaurentSeries {ψ : ℂ → ℂ} {a : �
     (Eventually.of_forall fun θ _ ↦ hderiv θ) hclosed hL2
   have hcoeff := fun n : ℤ ↦ fourierCoeffOn_circleMap_of_hasLaurentSeries hL hr n
   have hpos : HasSum (fun n : ℕ ↦ Real.pi * ((n : ℤ) : ℝ) *
-      ‖fourierCoeffOn Real.two_pi_pos γ (n : ℤ)‖ ^ 2)
+      ‖AddCircle.fourierCoeffOn Real.two_pi_pos γ (n : ℤ)‖ ^ 2)
       (Real.pi * ∑ n ∈ Finset.range (N + 1), (n : ℝ) * ‖a (-n)‖ ^ 2 * r ^ (2 * n)) := by
     have hfin : HasSum (fun n : ℕ ↦ Real.pi * ((n : ℤ) : ℝ) *
-        ‖fourierCoeffOn Real.two_pi_pos γ (n : ℤ)‖ ^ 2)
+        ‖AddCircle.fourierCoeffOn Real.two_pi_pos γ (n : ℤ)‖ ^ 2)
         (∑ n ∈ Finset.range (N + 1), Real.pi * ((n : ℤ) : ℝ) *
-          ‖fourierCoeffOn Real.two_pi_pos γ (n : ℤ)‖ ^ 2) :=
+          ‖AddCircle.fourierCoeffOn Real.two_pi_pos γ (n : ℤ)‖ ^ 2) :=
       hasSum_sum_of_ne_finset_zero fun n hn ↦ by
         rw [hcoeff (n : ℤ), hvan n (Nat.lt_succ_iff.mp (by simpa [Finset.mem_range] using hn))]
         simp
     have hval : (∑ n ∈ Finset.range (N + 1), Real.pi * ((n : ℤ) : ℝ) *
-        ‖fourierCoeffOn Real.two_pi_pos γ (n : ℤ)‖ ^ 2) =
+        ‖AddCircle.fourierCoeffOn Real.two_pi_pos γ (n : ℤ)‖ ^ 2) =
         Real.pi * ∑ n ∈ Finset.range (N + 1), (n : ℝ) * ‖a (-n)‖ ^ 2 * r ^ (2 * n) := by
       rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun n _ ↦ ?_
       rw [hcoeff (n : ℤ), norm_mul, norm_zpow, Complex.norm_real, Real.norm_of_nonneg hr0.le,
         mul_pow, zpow_natCast, ← pow_mul, mul_comm n 2]; simp; ring
     rwa [hval] at hfin
   have hneg_sum : Summable (fun k : ℕ ↦ Real.pi * ((-((k : ℤ) + 1) : ℤ) : ℝ) *
-      ‖fourierCoeffOn Real.two_pi_pos γ (-((k : ℤ) + 1))‖ ^ 2) :=
+      ‖AddCircle.fourierCoeffOn Real.two_pi_pos γ (-((k : ℤ) + 1))‖ ^ 2) :=
     harea.summable.comp_injective fun _ _ h ↦ by omega
   have hneg := hneg_sum.hasSum
   have heq := harea.unique (HasSum.of_nat_of_neg_add_one
-    (f := fun n : ℤ ↦ Real.pi * (n : ℝ) * ‖fourierCoeffOn Real.two_pi_pos γ n‖ ^ 2) hpos hneg)
+    (f := fun n : ℤ ↦ Real.pi *
+        (n : ℝ) * ‖AddCircle.fourierCoeffOn Real.two_pi_pos γ n‖ ^ 2) hpos hneg)
   have hpi : Real.pi ≠ 0 := Real.pi_ne_zero
   have hrhs : -Real.pi⁻¹ * (∑' k : ℕ, Real.pi * ((-((k : ℤ) + 1) : ℤ) : ℝ) *
-      ‖fourierCoeffOn Real.two_pi_pos γ (-((k : ℤ) + 1))‖ ^ 2) =
+      ‖AddCircle.fourierCoeffOn Real.two_pi_pos γ (-((k : ℤ) + 1))‖ ^ 2) =
       (∑ n ∈ Finset.range (N + 1), (n : ℝ) * ‖a (-n)‖ ^ 2 * r ^ (2 * n)) -
         TauCeti.signedArea γ 0 (2 * Real.pi) / Real.pi := by
     have hts : (∑' k : ℕ, Real.pi * ((-((k : ℤ) + 1) : ℤ) : ℝ) *
-        ‖fourierCoeffOn Real.two_pi_pos γ (-((k : ℤ) + 1))‖ ^ 2) =
+        ‖AddCircle.fourierCoeffOn Real.two_pi_pos γ (-((k : ℤ) + 1))‖ ^ 2) =
         TauCeti.signedArea γ 0 (2 * Real.pi) -
           Real.pi * ∑ n ∈ Finset.range (N + 1), (n : ℝ) * ‖a (-n)‖ ^ 2 * r ^ (2 * n) := by linarith
     rw [hts]; field_simp [hpi]; ring

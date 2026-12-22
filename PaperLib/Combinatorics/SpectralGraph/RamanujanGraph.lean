@@ -61,6 +61,11 @@ bound on the second-largest adjacency eigenvalue of regular graphs, and verifies
   `SimpleGraph.not_isRamanujanGraph_fiveRegularBridgeGraph`,
   `SimpleGraph.not_isRamanujan_top_fin_one_zero`,
   `SimpleGraph.not_isRamanujanGraph_top_fin_one`.
+
+## References
+
+* Ján Mináč, Lyle Muller, Tung T. Nguyen, Nguyễn Duy Tân, *On the Paley graph of a quadratic
+  character*, arXiv:2212.02005 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

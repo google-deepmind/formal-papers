@@ -177,10 +177,11 @@ private theorem exists_small_tree_copy {V : Type*}
     DiscreteMeasurableSpace.toMeasurableSingletonClass
   let hlf : T₀.LocallyFinite := fun v ↦
     Fintype.ofEquiv (T.neighborSet (eV.symm v))
-      { toFun := fun z ↦ ⟨eV z.1, by simpa [T₀, iso] using iso.map_adj_iff.mpr z.2⟩
-        invFun := fun z ↦ ⟨eV.symm z.1, by simpa [T₀, iso] using iso.symm.map_adj_iff.mpr z.2⟩
-        left_inv := fun z ↦ Subtype.ext (eV.symm_apply_apply z.1)
-        right_inv := fun z ↦ Subtype.ext (eV.apply_symm_apply z.1) }
+      { toFun := fun z ↦ ⟨eV z.val, by simpa [T₀, iso] using iso.map_adj_iff.mpr z.property⟩
+        invFun := fun z ↦
+          ⟨eV.symm z.val, by simpa [T₀, iso] using iso.symm.map_adj_iff.mpr z.property⟩
+        left_inv := fun z ↦ Subtype.ext (eV.symm_apply_apply z.val)
+        right_inv := fun z ↦ Subtype.ext (eV.apply_symm_apply z.val) }
   refine ⟨Shrink.{0} V, hc, hm, hms, T₀, hlf, iso y₀, iso.isTree_iff.mp hT, fun v ↦ ?_,
     iso.map_regenerationCount_pathLaw_srwMatrix y₀ n⟩
   have hd : T₀.degree (iso (eV.symm v)) = T.degree (eV.symm v) := iso.degree_eq (eV.symm v)
@@ -282,15 +283,16 @@ private def twoStepWord {V : Type*} (y₀ z x : V) : Fin 3 → V
   | 2 => x
 
 private def twoStepCyl {V : Type*} (y₀ z x : V) : Set (ℕ → V) :=
-  {ω : ℕ → V | ∀ i : Fin 3, ω i.1 = twoStepWord y₀ z x i}
+  {ω : ℕ → V | ∀ i : Fin 3, ω i.val = twoStepWord y₀ z x i}
 
 private theorem measurableSet_twoStepCyl {V : Type*} [MeasurableSpace V]
     [MeasurableSingletonClass V] (y₀ z x : V) :
     MeasurableSet (twoStepCyl y₀ z x) := by
   have heq : twoStepCyl y₀ z x =
-      ⋂ i : Fin 3, (fun ω : ℕ → V ↦ ω i.1) ⁻¹' {twoStepWord y₀ z x i} := by
+      ⋂ i : Fin 3, (fun ω : ℕ → V ↦ ω i.val) ⁻¹' {twoStepWord y₀ z x i} := by
     ext ω; simp [twoStepCyl]
-  rw [heq]; exact MeasurableSet.iInter fun i ↦ (measurable_pi_apply i.1) (measurableSet_singleton _)
+  rw [heq]
+  exact MeasurableSet.iInter fun i ↦ (measurable_pi_apply i.val) (measurableSet_singleton _)
 
 private theorem pairwiseDisjoint_twoStepCyl {V : Type*} (y₀ : V) (s : Set (V × V)) :
     s.PairwiseDisjoint (fun p : V × V ↦ twoStepCyl y₀ p.1 p.2) := fun _ _ _ _ hpne ↦

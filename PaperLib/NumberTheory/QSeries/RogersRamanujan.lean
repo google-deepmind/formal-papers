@@ -2,6 +2,7 @@ module
 
 public import PaperLib.NumberTheory.QSeries.RamanujanTheta
 import PaperLib.Analysis.QCalculus.ClassicalBaileyPairs
+import TauCeti.RingTheory.MvPowerSeries.Inverse
 
 /-!
 # The Formal Rogers--Ramanujan $q$-Series Identities
@@ -32,7 +33,7 @@ Hausdorff topological commutative ring `R`:
 * `PowerSeries.hasSum_jacobi_mod_five_first`, `PowerSeries.tprod_mod_five_first_eq_tsum`,
   `PowerSeries.hasSum_jacobi_mod_five_second`, `PowerSeries.tprod_mod_five_second_eq_tsum`.
 * `PowerSeries.summable_rogersRamanujan_first`, `PowerSeries.summable_rogersRamanujan_second`,
-  `PowerSeries.map_intCast_invOfUnit_prod`, `PowerSeries.isUnit_tprod_arith`,
+  `PowerSeries.isUnit_tprod_arith`,
   `PowerSeries.rogersRamanujan_first_mul_tprod`,
   `PowerSeries.rogersRamanujan_first_mul_mod_five_eq_one`,
   `PowerSeries.hasSum_rogersRamanujan_first_invOfUnit`,
@@ -40,6 +41,11 @@ Hausdorff topological commutative ring `R`:
   `PowerSeries.rogersRamanujan_second_mul_tprod_add_two`,
   `PowerSeries.rogersRamanujan_second_mul_mod_five_eq_one`,
   `PowerSeries.hasSum_rogersRamanujan_second_invOfUnit`.
+
+## References
+
+* Zahraa Mohsen, Hussein Mourtada, *Neighborly partitions and the numerators of Rogers-Ramanujan
+  identities*, arXiv:2201.02481 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -699,7 +705,7 @@ private lemma bailey_second_int (N : ℕ) :
       (algebraMap (ℤ⟦X⟧) (FractionRing (ℤ⟦X⟧)) (X : ℤ⟦X⟧) *
         algebraMap (ℤ⟦X⟧) (FractionRing (ℤ⟦X⟧)) (X : ℤ⟦X⟧))
       (algebraMap (ℤ⟦X⟧) (FractionRing (ℤ⟦X⟧)) (X : ℤ⟦X⟧)) m ≠ 0 := fun m ↦
-    right_ne_zero_of_mul (TauCeti.qPochhammer_succ_left
+    right_ne_zero_of_mul (TauCeti.qPochhammer_succ'
       (algebraMap (ℤ⟦X⟧) (FractionRing (ℤ⟦X⟧)) (X : ℤ⟦X⟧))
       (algebraMap (ℤ⟦X⟧) (FractionRing (ℤ⟦X⟧)) (X : ℤ⟦X⟧)) m ▸ hq (m + 1))
   have h1q : 1 - algebraMap (ℤ⟦X⟧) (FractionRing (ℤ⟦X⟧)) (X : ℤ⟦X⟧) ≠ 0 := by simpa using hq 1
@@ -732,7 +738,7 @@ private lemma bailey_second_int (N : ℕ) :
           (algebraMap (ℤ⟦X⟧) (FractionRing (ℤ⟦X⟧)) X) (N + r) =
         TauCeti.qPochhammer (algebraMap (ℤ⟦X⟧) (FractionRing (ℤ⟦X⟧)) X)
           (algebraMap (ℤ⟦X⟧) (FractionRing (ℤ⟦X⟧)) X) (N + r + 1) :=
-      (TauCeti.qPochhammer_succ_left _ _ (N + r)).symm
+      (TauCeti.qPochhammer_succ' _ _ (N + r)).symm
     have hα : algebraMap (ℤ⟦X⟧) (FractionRing (ℤ⟦X⟧))
         ((-1 : ℤ⟦X⟧) ^ r * (X : ℤ⟦X⟧) ^ (r * (5 * r + 3) / 2) +
           (-1 : ℤ⟦X⟧) ^ (r + 1) * (X : ℤ⟦X⟧) ^ ((r + 1) * (5 * r + 2) / 2)) =
@@ -990,27 +996,9 @@ private lemma rogersRamanujan_second_int :
   rw [hzero, zero_add]; congr 1
   exact Finset.sum_congr rfl fun k _ ↦ (jacobiTerm_mod_five_second k).symm
 
-/-- Scalar extension along `ℤ →+* R` preserves the inverse of the finite `q`-Pochhammer
-product `∏ j ∈ Finset.range k, (1 - X ^ (j + 1))`. -/
-lemma map_intCast_invOfUnit_prod {R : Type*} [CommRing R] (k : ℕ) :
-    map (Int.castRingHom R) (invOfUnit (∏ j ∈ Finset.range k, (1 - (X : ℤ⟦X⟧) ^ (j + 1))) 1) =
-      invOfUnit (∏ j ∈ Finset.range k, (1 - (X : R⟦X⟧) ^ (j + 1))) 1 := by
-  have hu : IsUnit (∏ j ∈ Finset.range k, (1 - (X : R⟦X⟧) ^ (j + 1))) :=
-    isUnit_iff_constantCoeff.mpr (cc_prod_sub R k ▸ isUnit_one)
-  refine hu.mul_left_cancel ?_
-  have hp : map (Int.castRingHom R) (∏ j ∈ Finset.range k, (1 - (X : ℤ⟦X⟧) ^ (j + 1))) =
-      ∏ j ∈ Finset.range k, (1 - (X : R⟦X⟧) ^ (j + 1)) := by
-    rw [map_prod]; exact Finset.prod_congr rfl fun _ _ ↦ by simp
-  rw [← hp, ← map_mul, mul_invOfUnit _ 1 (cc_prod_sub ℤ k), map_one, hp,
-    mul_invOfUnit _ 1 (cc_prod_sub R k)]
-
 private lemma map_intCast_continuous {R : Type*} [Ring R] [TopologicalSpace R] :
-    Continuous (map (Int.castRingHom R) : ℤ⟦X⟧ → R⟦X⟧) := by
-  rw [continuous_iff_continuousAt]; intro f
-  rw [ContinuousAt, WithPiTopology.tendsto_iff_coeff_tendsto]; intro d
-  have hc : Continuous fun g : ℤ⟦X⟧ ↦ (Int.castRingHom R) (coeff d g) :=
-    continuous_of_discreteTopology.comp (WithPiTopology.continuous_coeff ℤ d)
-  simpa only [coeff_map] using hc.tendsto f
+    Continuous (map (Int.castRingHom R) : ℤ⟦X⟧ → R⟦X⟧) :=
+  WithPiTopology.continuous_map continuous_of_discreteTopology
 
 private lemma map_intCast_tprod_arith {R : Type*} [CommRing R] [TopologicalSpace R] [T2Space R]
     {c : ℕ} (hc : c ≠ 0) (b : ℕ) :
@@ -1066,7 +1054,8 @@ theorem rogersRamanujan_first_mul_tprod {R : Type*} [CommRing R] [TopologicalSpa
       (map (Int.castRingHom R)).toAddMonoidHom map_intCast_continuous
     refine hs.tsum_eq.symm.trans (tsum_congr fun k ↦ ?_)
     change map (Int.castRingHom R) ((X : ℤ⟦X⟧) ^ (k ^ 2) * _) = _
-    rw [map_mul, map_pow, map_X, map_intCast_invOfUnit_prod]
+    rw [map_mul, map_pow, map_X, map_invOfUnit_ringHom, map_one, map_prod]
+    simp
   have hp1 : map (Int.castRingHom R) (∏' j : ℕ, (1 - (X : ℤ⟦X⟧) ^ (j + 1))) =
       ∏' j : ℕ, (1 - (X : R⟦X⟧) ^ (j + 1)) := by
     simpa only [one_mul] using map_intCast_tprod_arith (R := R) one_ne_zero 1
@@ -1138,7 +1127,8 @@ theorem rogersRamanujan_second_mul_tprod {R : Type*} [CommRing R] [TopologicalSp
       (map (Int.castRingHom R)).toAddMonoidHom map_intCast_continuous
     refine hs.tsum_eq.symm.trans (tsum_congr fun k ↦ ?_)
     change map (Int.castRingHom R) ((X : ℤ⟦X⟧) ^ (k ^ 2 + k) * _) = _
-    rw [map_mul, map_pow, map_X, map_intCast_invOfUnit_prod]
+    rw [map_mul, map_pow, map_X, map_invOfUnit_ringHom, map_one, map_prod]
+    simp
   have hp1 : map (Int.castRingHom R) (∏' j : ℕ, (1 - (X : ℤ⟦X⟧) ^ (j + 1))) =
       ∏' j : ℕ, (1 - (X : R⟦X⟧) ^ (j + 1)) := by
     simpa only [one_mul] using map_intCast_tprod_arith (R := R) one_ne_zero 1

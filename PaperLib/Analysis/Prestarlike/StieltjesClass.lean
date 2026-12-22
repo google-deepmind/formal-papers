@@ -43,6 +43,11 @@ $\mathbb{\Lambda} = \{z \in \mathbb{C} : \mathrm{Im}\, z \neq 0 \lor \mathrm{Re}
   `Complex.inUnitStieltjesClass_const_one`, `Complex.inUnitStieltjesClass_inv_one_sub`,
   `Complex.not_inUnitStieltjesClass_one_add`, `Complex.not_inUnitStieltjesClass_cayley`:
   half-plane real-part bounds on the unit disk and concrete positive and negative witnesses.
+
+## References
+
+* Pierre Mergny, *Stability of the Markov-Krein Transform Under Classical Convolutions*,
+  arXiv:2610.18436 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -129,8 +134,8 @@ private lemma exists_pos_ball_le_norm_one_sub_mul {z : ℂ} (hz : z ∈ slitOne)
     rcases hz with him | hre
     · by_cases hre0 : z.re ≤ 1 / 2
       · refine ⟨1 / 2, by norm_num, fun x ↦ ?_⟩
-        have hx0 : 0 ≤ (x : ℝ) := x.2.1
-        have hx1 : (x : ℝ) ≤ 1 := x.2.2
+        have hx0 : 0 ≤ (x : ℝ) := x.property.1
+        have hx1 : (x : ℝ) ≤ 1 := x.property.2
         have hre_le : 1 / 2 ≤ (1 - z * (x : ℝ)).re := by
           simp only [sub_re, one_re, mul_re, ofReal_re, ofReal_im, mul_zero, sub_zero]
           rcases le_or_gt z.re 0 with hz0 | hz0 <;> nlinarith
@@ -145,13 +150,13 @@ private lemma exists_pos_ball_le_norm_one_sub_mul {z : ℂ} (hz : z ∈ slitOne)
             have := norm_sub_norm_le (1 : ℂ) (z * (x : ℝ))
             simpa using this
           have hzx : ‖z * (x : ℝ)‖ ≤ 1 / 2 := by
-            rw [norm_mul, norm_real, Real.norm_of_nonneg x.2.1]
+            rw [norm_mul, norm_real, Real.norm_of_nonneg x.property.1]
             exact (mul_le_mul_of_nonneg_left hx (norm_nonneg z)).trans_eq
               (by field_simp [norm_ne_zero_iff.mpr hz_ne])
           exact (min_le_left _ _).trans (by linarith)
         · have him_eq : |(1 - z * (x : ℝ)).im| = |z.im| * (x : ℝ) := by
             simp only [sub_im, one_im, zero_sub, abs_neg, mul_im, ofReal_re, ofReal_im,
-              mul_zero, zero_add, abs_mul, abs_of_nonneg x.2.1]
+              mul_zero, zero_add, abs_mul, abs_of_nonneg x.property.1]
           have him_le : |z.im| / (2 * ‖z‖) ≤ ‖1 - z * (x : ℝ)‖ := by
             calc |z.im| / (2 * ‖z‖)
                 = |z.im| * (1 / (2 * ‖z‖)) := by ring
@@ -161,8 +166,8 @@ private lemma exists_pos_ball_le_norm_one_sub_mul {z : ℂ} (hz : z ∈ slitOne)
               _ ≤ ‖1 - z * (x : ℝ)‖ := abs_im_le_norm _
           exact (min_le_right _ _).trans him_le
     · refine ⟨min 1 (1 - z.re), lt_min one_pos (sub_pos.mpr hre), fun x ↦ ?_⟩
-      have hx0 : 0 ≤ (x : ℝ) := x.2.1
-      have hx1 : (x : ℝ) ≤ 1 := x.2.2
+      have hx0 : 0 ≤ (x : ℝ) := x.property.1
+      have hx1 : (x : ℝ) ≤ 1 := x.property.2
       have hre_le : min 1 (1 - z.re) ≤ (1 - z * (x : ℝ)).re := by
         simp only [sub_re, one_re, mul_re, ofReal_re, ofReal_im, mul_zero, sub_zero]
         rcases le_or_gt z.re 0 with hz0 | hz0
@@ -174,8 +179,8 @@ private lemma exists_pos_ball_le_norm_one_sub_mul {z : ℂ} (hz : z ∈ slitOne)
   have hwz : ‖w - z‖ < c / 2 := by rwa [← dist_eq_norm]
   have hdiff : ‖(1 - z * (x : ℝ)) - (1 - w * (x : ℝ))‖ ≤ ‖w - z‖ := by
     have heq : (1 : ℂ) - z * (x : ℝ) - (1 - w * (x : ℝ)) = (w - z) * (x : ℝ) := by ring
-    rw [heq, norm_mul, norm_real, Real.norm_of_nonneg x.2.1]
-    exact mul_le_of_le_one_right (norm_nonneg _) x.2.2
+    rw [heq, norm_mul, norm_real, Real.norm_of_nonneg x.property.1]
+    exact mul_le_of_le_one_right (norm_nonneg _) x.property.2
   have htri : ‖1 - z * (x : ℝ)‖ ≤
       ‖1 - w * (x : ℝ)‖ + ‖(1 - z * (x : ℝ)) - (1 - w * (x : ℝ))‖ := by
     simpa [sub_add_cancel] using
@@ -246,21 +251,21 @@ theorem inUnitStieltjesClass_iff_exists_measure_Icc {g : ℂ → ℂ} :
   · rintro ⟨ρ, hprob, hEq⟩
     let μ : Measure ℝ := ρ.map (Subtype.val : unitInterval → ℝ)
     have hμ_prob : IsProbabilityMeasure μ :=
-      (Measure.isProbabilityMeasure_map_iff measurable_subtype_coe.aemeasurable).mpr hprob
+      (Measure.isProbabilityMeasure_map_iff measurable_subtypeVal.aemeasurable).mpr hprob
     have hsupp : μ (Set.Icc (0 : ℝ) 1)ᶜ = 0 := by
-      rw [Measure.map_apply measurable_subtype_coe measurableSet_Icc.compl]
+      rw [Measure.map_apply measurable_subtypeVal measurableSet_Icc.compl]
       have hpre : (Subtype.val : unitInterval → ℝ) ⁻¹' (Set.Icc (0 : ℝ) 1)ᶜ = ∅ := by
         ext x; simp
       simp [hpre]
     refine ⟨μ, hμ_prob, hsupp, hEq.trans fun z _ ↦ ?_⟩
-    rw [unitStieltjesTransform_apply, unitInterval.measurableEmbedding_coe.integral_map]
+    rw [unitStieltjesTransform_apply, unitInterval.measurableEmbedding_subtypeVal.integral_map]
   · rintro ⟨μ, hprob, hsupp, hEq⟩
     let ρ : Measure unitInterval := μ.comap (Subtype.val : unitInterval → ℝ)
     have hmap : ρ.map (Subtype.val : unitInterval → ℝ) = μ := by
-      rw [map_comap_subtype_coe measurableSet_Icc]
+      rw [map_comap_subtypeVal measurableSet_Icc]
       exact Measure.restrict_eq_self_of_ae_mem (ae_iff.mpr hsupp)
     have hρ_prob : IsProbabilityMeasure ρ := ⟨by
-      rw [(MeasurableEmbedding.subtype_coe measurableSet_Icc).comap_apply, image_univ,
+      rw [(MeasurableEmbedding.subtypeVal measurableSet_Icc).comap_apply, image_univ,
         Subtype.range_coe]
       have hu : μ Set.univ = μ (Set.Icc 0 1) + μ (Set.Icc 0 1)ᶜ :=
         (measure_add_measure_compl measurableSet_Icc).symm
@@ -268,7 +273,8 @@ theorem inUnitStieltjesClass_iff_exists_measure_Icc {g : ℂ → ℂ} :
       rw [← hu, measure_univ]⟩
     refine ⟨ρ, hρ_prob, hEq.trans fun z _ ↦ ?_⟩
     dsimp only
-    rw [← hmap, unitInterval.measurableEmbedding_coe.integral_map, ← unitStieltjesTransform_apply]
+    rw [← hmap, unitInterval.measurableEmbedding_subtypeVal.integral_map, ←
+        unitStieltjesTransform_apply]
 
 /-- For a finite measure `ρ` on `unitInterval` and `z ∈ {z : ℂ | z.im ≠ 0 ∨ z.re < 1}`, the
 Stieltjes kernel `x ↦ (1 - z * x)⁻¹` is `ρ`-integrable. -/
@@ -303,10 +309,10 @@ theorem hasDerivAt_unitStieltjesTransform (ρ : Measure unitInterval) [IsFiniteM
   · have hle := hbound w hw x
     have hpow : (1 - w * (x : ℝ)) ^ (-2 : ℤ) = ((1 - w * (x : ℝ)) ^ 2)⁻¹ := by
       rw [zpow_neg, zpow_ofNat]
-    rw [hpow, norm_mul, norm_real, Real.norm_of_nonneg x.2.1, norm_inv, norm_pow]
+    rw [hpow, norm_mul, norm_real, Real.norm_of_nonneg x.property.1, norm_inv, norm_pow]
     calc (x : ℝ) * (‖1 - w * (x : ℝ)‖ ^ 2)⁻¹
         ≤ 1 * (‖1 - w * (x : ℝ)‖ ^ 2)⁻¹ :=
-          mul_le_mul_of_nonneg_right x.2.2 (by positivity)
+          mul_le_mul_of_nonneg_right x.property.2 (by positivity)
       _ = (‖1 - w * (x : ℝ)‖ ^ 2)⁻¹ := one_mul _
       _ ≤ (c ^ 2)⁻¹ := inv_anti₀ (by positivity) (by gcongr)
   · have hd1 : HasDerivAt (fun w : ℂ ↦ 1 - w * (x : ℝ)) (-(x : ℝ)) w := by
@@ -365,10 +371,10 @@ theorem InUnitStieltjesClass.apply_zero {g : ℂ → ℂ} (hg : InUnitStieltjesC
 private lemma norm_integral_pow_unitInterval_le (ρ : Measure unitInterval) [IsFiniteMeasure ρ]
     (n : ℕ) : ‖∫ x : unitInterval, (x : ℝ) ^ n ∂ρ‖ ≤ ρ.real Set.univ := by
   have hnonneg : 0 ≤ ∫ x : unitInterval, (x : ℝ) ^ n ∂ρ :=
-    integral_nonneg fun x ↦ pow_nonneg x.2.1 n
+    integral_nonneg fun x ↦ pow_nonneg x.property.1 n
   have hle : ∫ x : unitInterval, (x : ℝ) ^ n ∂ρ ≤ ∫ _ : unitInterval, (1 : ℝ) ∂ρ := by
-    refine integral_mono ?_ (integrable_const _) fun x ↦ pow_le_one₀ x.2.1 x.2.2
-    exact (continuous_subtype_val.pow n).integrable_of_hasCompactSupport
+    refine integral_mono ?_ (integrable_const _) fun x ↦ pow_le_one₀ x.property.1 x.property.2
+    exact (continuous_subtypeVal.pow n).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)
   rw [Real.norm_of_nonneg hnonneg]
   simpa using hle
@@ -383,7 +389,7 @@ theorem hasSum_unitStieltjesTransform_ball (ρ : Measure unitInterval) [IsFinite
   have hsum_norm : Summable (fun n : ℕ ↦ ρ.real Set.univ * ‖z‖ ^ n) :=
     (summable_geometric_of_lt_one (norm_nonneg z) hz).mul_left _
   have hint (n : ℕ) : Integrable (fun x : unitInterval ↦ (z * (x : ℝ)) ^ n) ρ :=
-    ((continuous_const.mul (continuous_ofReal.comp continuous_subtype_val)).pow
+    ((continuous_const.mul (continuous_ofReal.comp continuous_subtypeVal)).pow
       n).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   have hbound : Summable (fun n : ℕ ↦ ∫ x : unitInterval, ‖(z * (x : ℝ)) ^ n‖ ∂ρ) := by
     refine Summable.of_nonneg_of_le (fun n ↦ integral_nonneg fun _ ↦ norm_nonneg _)
@@ -392,15 +398,15 @@ theorem hasSum_unitStieltjesTransform_ball (ρ : Measure unitInterval) [IsFinite
         ≤ ∫ _ : unitInterval, ‖z‖ ^ n ∂ρ := by
           refine integral_mono (hint n).norm (integrable_const _) fun x ↦ ?_
           dsimp only
-          rw [norm_pow, norm_mul, norm_real, Real.norm_of_nonneg x.2.1]
-          exact pow_le_pow_left₀ (mul_nonneg (norm_nonneg z) x.2.1)
-            (mul_le_of_le_one_right (norm_nonneg z) x.2.2) n
+          rw [norm_pow, norm_mul, norm_real, Real.norm_of_nonneg x.property.1]
+          exact pow_le_pow_left₀ (mul_nonneg (norm_nonneg z) x.property.1)
+            (mul_le_of_le_one_right (norm_nonneg z) x.property.2) n
       _ = ρ.real Set.univ * ‖z‖ ^ n := by simp [smul_eq_mul]
   have hgeom (x : unitInterval) :
       HasSum (fun n : ℕ ↦ (z * (x : ℝ)) ^ n) ((1 - z * (x : ℝ))⁻¹) := by
     refine hasSum_geometric_of_norm_lt_one ?_
-    rw [norm_mul, norm_real, Real.norm_of_nonneg x.2.1]
-    exact (mul_le_of_le_one_right (norm_nonneg z) x.2.2).trans_lt hz
+    rw [norm_mul, norm_real, Real.norm_of_nonneg x.property.1]
+    exact (mul_le_of_le_one_right (norm_nonneg z) x.property.2).trans_lt hz
   have hterm (n : ℕ) :
       ((∫ x : unitInterval, (x : ℝ) ^ n ∂ρ : ℝ) : ℂ) * z ^ n =
         ∫ x : unitInterval, (z * (x : ℝ)) ^ n ∂ρ := by
@@ -605,7 +611,7 @@ private lemma im_inv_one_sub_mul_nonneg {z : ℂ} (hz : 0 < z.im) (x : unitInter
   have him : (1 - z * (x : ℝ)).im = -z.im * (x : ℝ) := by
     simp [sub_im, mul_im]
   rw [him, neg_mul, neg_div, neg_neg]
-  exact div_nonneg (mul_nonneg hz.le x.2.1) (normSq_nonneg _)
+  exact div_nonneg (mul_nonneg hz.le x.property.1) (normSq_nonneg _)
 
 private lemma inv_one_sub_ofReal_mul {r : ℝ} (x : unitInterval) :
     (1 - (r : ℂ) * (x : ℝ))⁻¹ = (((1 - r * (x : ℝ))⁻¹ : ℝ) : ℂ) := by
@@ -638,8 +644,8 @@ theorem InUnitStieltjesClass.im_eq_zero_and_re_nonneg_of_lt_one {g : ℂ → ℂ
   rw [hval, ofReal_im, ofReal_re]
   refine ⟨rfl, integral_nonneg fun x ↦ inv_nonneg.mpr ?_⟩
   rcases le_or_gt r 0 with hr0 | hr0
-  · nlinarith [x.2.1]
-  · nlinarith [x.2.2]
+  · nlinarith [x.property.1]
+  · nlinarith [x.property.2]
 
 private lemma unitStieltjes_measure_of_representsCompleteBernstein {μ : Measure ℝ≥0}
     {a b : ℝ≥0} {φ : ℝ → ℝ} (hrep : TauCeti.RepresentsCompleteBernstein μ a b φ)
@@ -832,8 +838,8 @@ theorem one_half_lt_re_of_inUnitStieltjesClass {g : ℂ → ℂ} (hg : InUnitSti
   have hpos₀ : 0 < ((1 - z * (x₀ : ℝ))⁻¹).re - 1 / 2 := by
     have hzx : z * (x₀ : ℝ) ∈ Metric.ball (0 : ℂ) 1 := by
       rw [mem_ball_zero_iff] at hz ⊢
-      rw [norm_mul, norm_real, Real.norm_of_nonneg x₀.2.1]
-      exact (mul_le_of_le_one_right (norm_nonneg z) x₀.2.2).trans_lt hz
+      rw [norm_mul, norm_real, Real.norm_of_nonneg x₀.property.1]
+      exact (mul_le_of_le_one_right (norm_nonneg z) x₀.property.2).trans_lt hz
     linarith [one_half_lt_re_inv_one_sub hzx]
   have hle : ∫ _ : unitInterval, (1 / 2 + (((1 - z * (x₀ : ℝ))⁻¹).re - 1 / 2)) ∂ρ ≤
       ∫ x : unitInterval, ((1 - z * (x : ℝ))⁻¹).re ∂ρ := by

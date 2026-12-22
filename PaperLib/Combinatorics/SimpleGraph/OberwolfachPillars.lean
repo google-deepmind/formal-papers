@@ -53,6 +53,8 @@ of $K_x[\overline{K}_3]$ for odd $x \ge 3$.
   DOI: `10.1016/s0097-3165(02)00011-0`.
 - M. Šajna, *Cycle decompositions III: Complete graphs and fixed length cycles*, Journal of
   Combinatorial Designs **10** (2002), no. 1, 27–78. DOI: `10.1002/jcd.1027`.
+* Fatih Yetgin, Uğur Odabaşı, Sibel Özkan, *On the Directed Hamilton-Waterloo Problem with Two
+  Cycle Sizes*, arXiv:2209.14588 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -82,8 +84,8 @@ theorem hasCycleFactorization_top_fin3 :
 private def completeEquipartiteTwoTwoIsoCycleFour :
     completeEquipartiteGraph 2 2 ≃g cycleGraph 4 where
   toEquiv := {
-    toFun := fun p ↦ ⟨p.1.1 + 2 * p.2.1, by omega⟩
-    invFun := fun k ↦ (⟨k.1 % 2, by omega⟩, ⟨k.1 / 2, by omega⟩)
+    toFun := fun p ↦ ⟨p.1.val + 2 * p.2.val, by omega⟩
+    invFun := fun k ↦ (⟨k.val % 2, by omega⟩, ⟨k.val / 2, by omega⟩)
     left_inv := fun ⟨a, b⟩ ↦ by
       fin_cases a <;> fin_cases b <;> rfl
     right_inv := fun k ↦ by
@@ -176,9 +178,9 @@ theorem not_hasCycleFactorization_completeEquipartiteGraph_two_three_three :
   rcases isHFactor_iff.mp hF1 with ⟨_, P₁, hne₁, _, _, _, hiso₁⟩
   rcases hne₁ with ⟨T, hT⟩
   rcases hiso₁ T hT with ⟨ψ⟩
-  let x₀ : Fin 3 × Fin 2 := (ψ.symm 0).1
-  let x₁ : Fin 3 × Fin 2 := (ψ.symm 1).1
-  let x₂ : Fin 3 × Fin 2 := (ψ.symm 2).1
+  let x₀ : Fin 3 × Fin 2 := (ψ.symm 0).val
+  let x₁ : Fin 3 × Fin 2 := (ψ.symm 1).val
+  let x₂ : Fin 3 × Fin 2 := (ψ.symm 2).val
   have h01 : (F 1).Adj x₀ x₁ :=
     ψ.symm.map_adj_iff.mpr (by decide : (⊤ : SimpleGraph (Fin 3)).Adj 0 1)
   have h12 : (F 1).Adj x₁ x₂ :=
@@ -199,14 +201,14 @@ theorem not_hasCycleFactorization_bipartite_odd {x m : ℕ} (hm : Odd m) :
   rcases hasHFactorization_iff.mp hcf.hasHFactorization with ⟨S, ⟨F, hFS⟩, _, _, hfac⟩
   rcases isHFactor_iff.mp (hfac F hFS) with ⟨hle, P, ⟨B, hBP⟩, _, _, _, hiso⟩
   rcases hiso B hBP with ⟨φ⟩
-  let a : Fin (k + 3) → Fin 2 := fun w ↦ ((φ.symm w).1).1
+  let a : Fin (k + 3) → Fin 2 := fun w ↦ ((φ.symm w).val).1
   let g : Fin (k + 3) → Bool := fun w ↦ decide (a w = 0)
   have hstep : ∀ w : Fin (k + 3), g (w + 1) = !(g w) := by
     intro w
     have hadjC : (cycleGraph (k + 3)).Adj w (w + 1) := by
       rw [cycleGraph_adj]
       exact Or.inr (by simp)
-    have hadjF : F.Adj (φ.symm w).1 (φ.symm (w + 1)).1 :=
+    have hadjF : F.Adj (φ.symm w).val (φ.symm (w + 1)).val :=
       φ.symm.map_adj_iff.mpr hadjC
     have hadjG : a w ≠ a (w + 1) := by
       simpa [a, completeEquipartiteGraph_adj] using hle hadjF
@@ -283,7 +285,7 @@ private theorem not_hasCycleFactorization_completeEquipartiteGraph_three_zero :
   rcases hasHFactorization_iff.mp hcf.hasHFactorization with ⟨S, ⟨F, hFS⟩, _, _, hfac⟩
   rcases isHFactor_iff.mp (hfac F hFS) with ⟨_, P, ⟨B, hBP⟩, _, _, _, hiso⟩
   rcases hiso B hBP with ⟨φ⟩
-  exact Fin.elim0 ((φ.symm 0).1).2
+  exact Fin.elim0 ((φ.symm 0).val).2
 
 private theorem not_hasCycleFactorization_completeEquipartiteGraph_one_three :
     ¬ (completeEquipartiteGraph 1 3).HasCycleFactorization 3 := by
@@ -291,9 +293,9 @@ private theorem not_hasCycleFactorization_completeEquipartiteGraph_one_three :
   rcases hasHFactorization_iff.mp hcf.hasHFactorization with ⟨S, ⟨F, hFS⟩, _, _, hfac⟩
   rcases isHFactor_iff.mp (hfac F hFS) with ⟨hle, P, ⟨B, hBP⟩, _, _, _, hiso⟩
   rcases hiso B hBP with ⟨φ⟩
-  have hadjF : F.Adj (φ.symm 0).1 (φ.symm 1).1 :=
+  have hadjF : F.Adj (φ.symm 0).val (φ.symm 1).val :=
     φ.symm.map_adj_iff.mpr (by decide : (cycleGraph 3).Adj 0 1)
-  have hadjG : ((φ.symm 0).1).1 ≠ ((φ.symm 1).1).1 := by
+  have hadjG : ((φ.symm 0).val).1 ≠ ((φ.symm 1).val).1 := by
     simpa [completeEquipartiteGraph_adj] using hle hadjF
   exact hadjG (Subsingleton.elim _ _)
 

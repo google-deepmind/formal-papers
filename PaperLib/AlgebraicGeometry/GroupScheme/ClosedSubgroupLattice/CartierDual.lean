@@ -9,6 +9,7 @@ import PaperLib.AlgebraicGeometry.GroupScheme.ClosedSubgroupLattice.Basic
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.CartierDuality.Rank
 import TauCeti.AlgebraicGeometry.GroupScheme.Cokernel
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation
+import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 import TauCeti.RingTheory.Flat.Extensions
 
 /-!
@@ -119,7 +120,7 @@ private lemma convDual_map_surjective_of_faithfullyFlat {R : Type u} [CommRing R
   have hrp : ∀ a : A, r (p a) = a := fun a ↦ hp_inj <| by
     have hmem : Submodule.mkQ (LinearMap.range pL) (p a) = 0 :=
       (Submodule.Quotient.mk_eq_zero _).mpr ⟨a, rfl⟩
-    have hval : (projRange (p a)).1 = p a := by
+    have hval : (projRange (p a)).val = p a := by
       change p a - s (Submodule.mkQ (LinearMap.range pL) (p a)) = p a
       rw [hmem, map_zero, sub_zero]
     exact (congrArg Subtype.val
@@ -146,10 +147,10 @@ private noncomputable def equivOpIsColimitCokernelOfIsLimitKernel
     rw [op_comp, e.functor.map_comp, Quiver.Hom.op_unop, hff.map_preimage,
       op_zero, e.functor.map_zero, ← Category.assoc, hu, zero_comp]
   let l := KernelFork.IsLimit.lift' hlim (hff.preimage (u ≫ (e.counitIso.app W).inv)).unop hv
-  refine ⟨e.functor.map l.1.op ≫ (e.counitIso.app W).hom, ?_⟩
-  change e.functor.map i.op ≫ e.functor.map l.1.op ≫ (e.counitIso.app W).hom = u
+  refine ⟨e.functor.map l.val.op ≫ (e.counitIso.app W).hom, ?_⟩
+  change e.functor.map i.op ≫ e.functor.map l.val.op ≫ (e.counitIso.app W).hom = u
   rw [← Category.assoc, ← e.functor.map_comp, ← op_comp]
-  have hl' : l.1 ≫ i = (hff.preimage (u ≫ (e.counitIso.app W).inv)).unop := l.2
+  have hl' : l.val ≫ i = (hff.preimage (u ≫ (e.counitIso.app W).inv)).unop := l.property
   rw [hl', Quiver.Hom.op_unop, hff.map_preimage, Category.assoc, Iso.inv_hom_id, Category.comp_id]
 
 private noncomputable def equivOpIsLimitKernelOfIsColimitCokernel
@@ -170,10 +171,10 @@ private noncomputable def equivOpIsLimitKernelOfIsColimitCokernel
       op_zero, e.functor.map_zero, Category.assoc, hu, comp_zero]
   let l := CokernelCofork.IsColimit.desc' hcolim
     (hff.preimage ((e.counitIso.app W).hom ≫ u)).unop hv
-  refine ⟨(e.counitIso.app W).inv ≫ e.functor.map l.1.op, ?_⟩
-  change ((e.counitIso.app W).inv ≫ e.functor.map l.1.op) ≫ e.functor.map f.op = u
+  refine ⟨(e.counitIso.app W).inv ≫ e.functor.map l.val.op, ?_⟩
+  change ((e.counitIso.app W).inv ≫ e.functor.map l.val.op) ≫ e.functor.map f.op = u
   rw [Category.assoc, ← e.functor.map_comp, ← op_comp]
-  have hl' : f ≫ l.1 = (hff.preimage ((e.counitIso.app W).hom ≫ u)).unop := l.2
+  have hl' : f ≫ l.val = (hff.preimage ((e.counitIso.app W).hom ≫ u)).unop := l.property
   rw [hl', Quiver.Hom.op_unop, hff.map_preimage, Iso.inv_hom_id_assoc]
 
 end AlgebraicSplitDual
@@ -454,9 +455,9 @@ noncomputable def isColimitCokernelCoforkOfFlatOfSurjective :
     have := congrArg (forgetToGrp R).map hu
     rwa [Functor.map_comp, Functor.map_zero, forgetToGrp_kerι] at this
   let l := CokernelCofork.IsColimit.desc' hcolim ((forgetToGrp R).map u) hu'
-  refine ⟨hff.preimage l.1, hff.map_injective ?_⟩
+  refine ⟨hff.preimage l.val, hff.map_injective ?_⟩
   rw [Functor.map_comp, hff.map_preimage]
-  exact l.2
+  exact l.property
 
 /-- **Cartier-dual kernel exactness.** When `f : G ⟶ H` in
 `FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R)` is flat and surjective, its Cartier

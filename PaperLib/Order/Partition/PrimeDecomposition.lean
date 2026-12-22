@@ -335,7 +335,8 @@ theorem IsNoncrossing.ncTightLe_bind_of_isNCPrime {σ : Finpartition V}
 theorem outerBlocks_bind_of_isIntervalPartition {σ : Finpartition V} (hσ : σ.IsIntervalPartition)
     (τ : ∀ I ∈ σ.parts, Finpartition I) (hτ : ∀ I hI, (τ I hI).IsNCPrime) :
     (σ.bind τ).outerBlocks =
-      σ.parts.attach.image fun I ↦ (τ I.1 I.2).outerBlockPrime (σ.nonempty_of_mem_parts I.2) := by
+      σ.parts.attach.image fun I ↦ (τ I.val I.property).outerBlockPrime
+          (σ.nonempty_of_mem_parts I.property) := by
   have hnc : (σ.bind τ).IsNoncrossing := hσ.isNoncrossing.bind fun I hI ↦ (hτ I hI).isNoncrossing
   ext B; rw [mem_outerBlocks_iff, Finset.mem_image]
   constructor
@@ -364,7 +365,7 @@ theorem outerBlocks_bind_of_isIntervalPartition {σ : Finpartition V} (hσ : σ.
 /-- Inner blocks of `σ.bind τ` (for `σ ∈ Int(V)`, `τ_I ∈ NC'(I)`) are `⋃_I innerBlocks(τ_I)`. -/
 theorem innerBlocks_bind_of_isIntervalPartition {σ : Finpartition V} (hσ : σ.IsIntervalPartition)
     (τ : ∀ I ∈ σ.parts, Finpartition I) (hτ : ∀ I hI, (τ I hI).IsNCPrime) :
-    (σ.bind τ).innerBlocks = σ.parts.attach.biUnion fun I ↦ (τ I.1 I.2).innerBlocks := by
+    (σ.bind τ).innerBlocks = σ.parts.attach.biUnion fun I ↦ (τ I.val I.property).innerBlocks := by
   have hout := outerBlocks_bind_of_isIntervalPartition hσ τ hτ
   ext B; rw [Finset.mem_biUnion]
   constructor
@@ -393,7 +394,8 @@ theorem intervalClosure_bind_of_isIntervalPartition {σ : Finpartition V}
     intervalClosure (σ.bind τ)
       (hσ.isNoncrossing.bind fun I hI ↦ (hτ I hI).isNoncrossing) = σ := by
   have hspan : ∀ J : σ.parts,
-      blockInterval V ((τ J.1 J.2).outerBlockPrime (σ.nonempty_of_mem_parts J.2)) = J.1 :=
+      blockInterval V ((τ J.val J.property).outerBlockPrime
+          (σ.nonempty_of_mem_parts J.property)) = J.val :=
     fun ⟨J, hJ⟩ ↦ Finset.Subset.antisymm (fun x hx ↦ by
       rcases (mem_blockInterval_iff V _ x).mp hx with ⟨hxV, i, hi, k, hk, hix, hxk⟩
       have hBo := (τ J hJ).outerBlockPrime_mem_parts (σ.nonempty_of_mem_parts hJ)
@@ -406,93 +408,98 @@ theorem intervalClosure_bind_of_isIntervalPartition {σ : Finpartition V}
   ext I; rw [parts_intervalClosure, outerBlocks_bind_of_isIntervalPartition hσ τ hτ,
     Finset.image_image, Finset.mem_image]
   constructor
-  · rintro ⟨J, -, hJI⟩; change blockInterval V _ = I at hJI; rw [hspan J] at hJI; exact hJI ▸ J.2
+  · rintro ⟨J, -, hJI⟩; change blockInterval V _ =
+      I at hJI; rw [hspan J] at hJI; exact hJI ▸ J.property
   · intro hI; exact ⟨⟨I, hI⟩, Finset.mem_attach _ _, hspan ⟨I, hI⟩⟩
 
 private lemma sigma_ncPrime_ext {P : Finpartition V → Prop}
     {σ₁ σ₂ : {σ : Finpartition V // P σ}} (hσ : σ₁ = σ₂)
-    {τ₁ : ∀ I : σ₁.1.parts, {τ : Finpartition I.1 // τ.IsNCPrime}}
-    {τ₂ : ∀ I : σ₂.1.parts, {τ : Finpartition I.1 // τ.IsNCPrime}}
-    (hτ : ∀ (I : Finset α) (h1 : I ∈ σ₁.1.parts) (h2 : I ∈ σ₂.1.parts),
-      (τ₁ ⟨I, h1⟩).1 = (τ₂ ⟨I, h2⟩).1) :
+    {τ₁ : ∀ I : σ₁.val.parts, {τ : Finpartition I.val // τ.IsNCPrime}}
+    {τ₂ : ∀ I : σ₂.val.parts, {τ : Finpartition I.val // τ.IsNCPrime}}
+    (hτ : ∀ (I : Finset α) (h1 : I ∈ σ₁.val.parts) (h2 : I ∈ σ₂.val.parts),
+      (τ₁ ⟨I, h1⟩).val = (τ₂ ⟨I, h2⟩).val) :
     (⟨σ₁, τ₁⟩ : Σ σ : {σ : Finpartition V // P σ},
-      ∀ I : σ.1.parts, {τ : Finpartition I.1 // τ.IsNCPrime}) = ⟨σ₂, τ₂⟩ := by
+      ∀ I : σ.val.parts, {τ : Finpartition I.val // τ.IsNCPrime}) = ⟨σ₂, τ₂⟩ := by
   subst hσ; congr 1; funext ⟨I, hI⟩; exact Subtype.ext (hτ I hI hI)
 
 private lemma prod_image_outerBlockPrime {R : Type*} [CommSemiring R] (P : Finpartition V)
-    (τ : ∀ B : P.parts, {τ : Finpartition B.1 // τ.IsNCPrime}) (w : Finset α → R) :
-    ∏ x ∈ P.parts.attach.image (fun B ↦ (τ B).1.outerBlockPrime (P.nonempty_of_mem_parts B.2)),
+    (τ : ∀ B : P.parts, {τ : Finpartition B.val // τ.IsNCPrime}) (w : Finset α → R) :
+    ∏ x ∈ P.parts.attach.image (fun B ↦ (τ B).val.outerBlockPrime
+        (P.nonempty_of_mem_parts B.property)),
         w x =
-      ∏ B : P.parts, w ((τ B).1.outerBlockPrime (P.nonempty_of_mem_parts B.2)) := by
+      ∏ B : P.parts, w ((τ B).val.outerBlockPrime (P.nonempty_of_mem_parts B.property)) := by
   rw [Finset.prod_image]
   · rfl
   · intro B₁ _ B₂ _ hEq
-    have hEq' : (τ B₁).1.outerBlockPrime (P.nonempty_of_mem_parts B₁.2) =
-        (τ B₂).1.outerBlockPrime (P.nonempty_of_mem_parts B₂.2) := hEq
-    exact Subtype.ext (P.eq_of_mem_parts B₁.2 B₂.2 (B₁.1.min'_mem _) ((τ B₂).1.le
-      ((τ B₂).1.outerBlockPrime_mem_parts _) (hEq' ▸ (τ B₁).1.min'_mem_outerBlockPrime _)))
+    have hEq' : (τ B₁).val.outerBlockPrime (P.nonempty_of_mem_parts B₁.property) =
+        (τ B₂).val.outerBlockPrime (P.nonempty_of_mem_parts B₂.property) := hEq
+    exact Subtype.ext (P.eq_of_mem_parts B₁.property B₂.property (B₁.val.min'_mem _) ((τ B₂).val.le
+      ((τ B₂).val.outerBlockPrime_mem_parts _) (hEq' ▸ (τ B₁).val.min'_mem_outerBlockPrime _)))
 
 private lemma prod_biUnion_innerBlocks {R : Type*} [CommSemiring R] (P : Finpartition V)
-    (τ : ∀ B : P.parts, {τ : Finpartition B.1 // τ.IsNCPrime}) (w : Finset α → R) :
-    ∏ C ∈ P.parts.attach.biUnion (fun B ↦ (τ B).1.innerBlocks), w C =
-      ∏ B : P.parts, ∏ C ∈ (τ B).1.innerBlocks, w C := by
+    (τ : ∀ B : P.parts, {τ : Finpartition B.val // τ.IsNCPrime}) (w : Finset α → R) :
+    ∏ C ∈ P.parts.attach.biUnion (fun B ↦ (τ B).val.innerBlocks), w C =
+      ∏ B : P.parts, ∏ C ∈ (τ B).val.innerBlocks, w C := by
   rw [Finset.prod_biUnion]
   · rfl
   · intro B₁ _ B₂ _ hne
-    change Disjoint (τ B₁).1.innerBlocks (τ B₂).1.innerBlocks
+    change Disjoint (τ B₁).val.innerBlocks (τ B₂).val.innerBlocks
     refine Finset.disjoint_left.mpr fun C hC₁ hC₂ ↦ ?_
-    have h1 := (τ B₁).1.innerBlocks_subset_parts hC₁
-    have h2 := (τ B₂).1.innerBlocks_subset_parts hC₂
-    rcases (τ B₁).1.nonempty_of_mem_parts h1 with ⟨x, hxC⟩
-    exact hne (Subtype.ext (P.eq_of_mem_parts B₁.2 B₂.2 ((τ B₁).1.le h1 hxC) ((τ B₂).1.le h2 hxC)))
+    have h1 := (τ B₁).val.innerBlocks_subset_parts hC₁
+    have h2 := (τ B₂).val.innerBlocks_subset_parts hC₂
+    rcases (τ B₁).val.nonempty_of_mem_parts h1 with ⟨x, hxC⟩
+    exact hne (Subtype.ext (P.eq_of_mem_parts B₁.property B₂.property ((τ B₁).val.le h1 hxC)
+        ((τ B₂).val.le h2 hxC)))
 
 /-- Canonical equivalence `NC(V) ≃ Σ_{σ ∈ Int(V)} Π_{I ∈ σ} NC'(I)`. -/
 noncomputable def ncEquivIntervalPrime (V : Finset α) :
     {π : Finpartition V // π.IsNoncrossing} ≃
       Σ (σ : {σ : Finpartition V // σ.IsIntervalPartition}),
-        ∀ I : σ.1.parts, {τ : Finpartition I.1 // τ.IsNCPrime} where
+        ∀ I : σ.val.parts, {τ : Finpartition I.val // τ.IsNCPrime} where
   toFun π :=
-    ⟨⟨intervalClosure π.1 π.2, isIntervalPartition_intervalClosure π.1 π.2⟩,
-      fun I ↦ ⟨π.1.restrict ((intervalClosure π.1 π.2).le I.2),
-        π.2.isNCPrime_restrict_of_ncTightLe (ncTightLe_intervalClosure π.1 π.2) I.2⟩⟩
+    ⟨⟨intervalClosure π.val π.property, isIntervalPartition_intervalClosure π.val π.property⟩,
+      fun I ↦ ⟨π.val.restrict ((intervalClosure π.val π.property).le I.property),
+        π.property.isNCPrime_restrict_of_ncTightLe
+            (ncTightLe_intervalClosure π.val π.property) I.property⟩⟩
   invFun p :=
-    ⟨p.1.1.bind fun I hI ↦ (p.2 ⟨I, hI⟩).1,
-      p.1.2.isNoncrossing.bind fun I hI ↦ (p.2 ⟨I, hI⟩).2.isNoncrossing⟩
-  left_inv π := Subtype.ext (Finpartition.bind_restrict (ncTightLe_intervalClosure π.1 π.2).le)
+    ⟨p.1.val.bind fun I hI ↦ (p.2 ⟨I, hI⟩).val,
+      p.1.property.isNoncrossing.bind fun I hI ↦ (p.2 ⟨I, hI⟩).property.isNoncrossing⟩
+  left_inv π := Subtype.ext (Finpartition.bind_restrict
+      (ncTightLe_intervalClosure π.val π.property).le)
   right_inv := fun ⟨⟨_, hσ⟩, τ⟩ ↦
     sigma_ncPrime_ext (Subtype.ext (intervalClosure_bind_of_isIntervalPartition hσ
-      (fun I hI ↦ (τ ⟨I, hI⟩).1) (fun I hI ↦ (τ ⟨I, hI⟩).2))) fun _ _ hI ↦
+      (fun I hI ↦ (τ ⟨I, hI⟩).val) (fun I hI ↦ (τ ⟨I, hI⟩).property))) fun _ _ hI ↦
       Finpartition.restrict_bind hI
 
 @[simp]
 theorem ncEquivIntervalPrime_apply_fst (V : Finset α)
     (π : {π : Finpartition V // π.IsNoncrossing}) :
-    (ncEquivIntervalPrime V π).1.1 = intervalClosure π.1 π.2 := by rfl
+    (ncEquivIntervalPrime V π).1.val = intervalClosure π.val π.property := by rfl
 
 @[simp]
 theorem ncEquivIntervalPrime_symm_apply (V : Finset α)
     (p : Σ (σ : {σ : Finpartition V // σ.IsIntervalPartition}),
-      ∀ I : σ.1.parts, {τ : Finpartition I.1 // τ.IsNCPrime}) :
-    ((ncEquivIntervalPrime V).symm p).1 = p.1.1.bind fun I hI ↦ (p.2 ⟨I, hI⟩).1 := by rfl
+      ∀ I : σ.val.parts, {τ : Finpartition I.val // τ.IsNCPrime}) :
+    ((ncEquivIntervalPrime V).symm p).val = p.1.val.bind fun I hI ↦ (p.2 ⟨I, hI⟩).val := by rfl
 
 /-- Weighted outer/inner sum factorization over `NC(V)`. -/
 theorem sum_isNoncrossing_prod_outer_inner {R : Type*} [CommSemiring R]
     (V : Finset α) (fOut fIn : Finset α → R) :
     ∑ π : {π : Finpartition V // π.IsNoncrossing},
-      (∏ B ∈ π.1.outerBlocks, fOut B) * (∏ C ∈ π.1.innerBlocks, fIn C) =
+      (∏ B ∈ π.val.outerBlocks, fOut B) * (∏ C ∈ π.val.innerBlocks, fIn C) =
     ∑ σ : {σ : Finpartition V // σ.IsIntervalPartition},
-      ∏ I : σ.1.parts,
-        ∑ τ : {τ : Finpartition I.1 // τ.IsNCPrime},
-          fOut (τ.1.outerBlockPrime (σ.1.nonempty_of_mem_parts I.2)) *
-            ∏ C ∈ τ.1.innerBlocks, fIn C := by
+      ∏ I : σ.val.parts,
+        ∑ τ : {τ : Finpartition I.val // τ.IsNCPrime},
+          fOut (τ.val.outerBlockPrime (σ.val.nonempty_of_mem_parts I.property)) *
+            ∏ C ∈ τ.val.innerBlocks, fIn C := by
   rw [← Fintype.sum_equiv (ncEquivIntervalPrime V).symm _ _ (fun _ ↦ rfl), Fintype.sum_sigma]
   refine Finset.sum_congr rfl fun σ _ ↦ ?_
   rw [Fintype.prod_sum]
   refine Finset.sum_congr rfl fun τ _ ↦ ?_
   simp only [ncEquivIntervalPrime_symm_apply]
-  rw [outerBlocks_bind_of_isIntervalPartition σ.2 _ (fun _ hI ↦ (τ ⟨_, hI⟩).2),
-    innerBlocks_bind_of_isIntervalPartition σ.2 _ (fun _ hI ↦ (τ ⟨_, hI⟩).2),
-    prod_image_outerBlockPrime σ.1 τ fOut, prod_biUnion_innerBlocks σ.1 τ fIn,
+  rw [outerBlocks_bind_of_isIntervalPartition σ.property _ (fun _ hI ↦ (τ ⟨_, hI⟩).property),
+    innerBlocks_bind_of_isIntervalPartition σ.property _ (fun _ hI ↦ (τ ⟨_, hI⟩).property),
+    prod_image_outerBlockPrime σ.val τ fOut, prod_biUnion_innerBlocks σ.val τ fIn,
     ← Finset.prod_mul_distrib]
 
 end BlockIntervalsAndClosure
@@ -710,28 +717,29 @@ theorem IsNCPrime.innerBlocks_eq_image_sdiff_outerBlockPrime {π : Finpartition 
 def ncPrimeInnerSingletonEquiv (V : Finset α) (hV : V.Nonempty) :
     {π : Finpartition V // π.IsNCPrime ∧ π.innerBlocks ⊆ π.singletonBlocks} ≃
       {Λ : Finset α // Λ ∈ endpointSubsets V hV} where
-  toFun π := ⟨π.1.outerBlockPrime hV, (mem_endpointSubsets_iff V hV _).mpr
-    ⟨π.1.le (π.1.outerBlockPrime_mem_parts hV), π.1.min'_mem_outerBlockPrime hV,
-      π.2.1.max'_mem_outerBlockPrime hV⟩⟩
-  invFun Λ := ⟨partitionOfEndpointSubset hV Λ.2,
-    isNCPrime_and_innerBlocks_subset_partitionOfEndpointSubset hV Λ.2⟩
+  toFun π := ⟨π.val.outerBlockPrime hV, (mem_endpointSubsets_iff V hV _).mpr
+    ⟨π.val.le (π.val.outerBlockPrime_mem_parts hV), π.val.min'_mem_outerBlockPrime hV,
+      π.property.1.max'_mem_outerBlockPrime hV⟩⟩
+  invFun Λ := ⟨partitionOfEndpointSubset hV Λ.property,
+    isNCPrime_and_innerBlocks_subset_partitionOfEndpointSubset hV Λ.property⟩
   left_inv π := by
     apply Subtype.ext; ext B
     rw [parts_partitionOfEndpointSubset,
-      ← π.2.1.innerBlocks_eq_image_sdiff_outerBlockPrime hV π.2.2,
-      innerBlocks_eq_erase_outerBlockPrime π.2.1 hV,
-      Finset.insert_erase (π.1.outerBlockPrime_mem_parts hV)]
-  right_inv Λ := Subtype.ext (outerBlockPrime_partitionOfEndpointSubset hV Λ.2)
+      ← π.property.1.innerBlocks_eq_image_sdiff_outerBlockPrime hV π.property.2,
+      innerBlocks_eq_erase_outerBlockPrime π.property.1 hV,
+      Finset.insert_erase (π.val.outerBlockPrime_mem_parts hV)]
+  right_inv Λ := Subtype.ext (outerBlockPrime_partitionOfEndpointSubset hV Λ.property)
 
 @[simp]
 theorem ncPrimeInnerSingletonEquiv_apply (V : Finset α) (hV : V.Nonempty)
     (π : {π : Finpartition V // π.IsNCPrime ∧ π.innerBlocks ⊆ π.singletonBlocks}) :
-    (ncPrimeInnerSingletonEquiv V hV π).1 = π.1.outerBlockPrime hV := by rfl
+    (ncPrimeInnerSingletonEquiv V hV π).val = π.val.outerBlockPrime hV := by rfl
 
 @[simp]
 theorem ncPrimeInnerSingletonEquiv_symm_apply (V : Finset α) (hV : V.Nonempty)
     (Λ : {Λ : Finset α // Λ ∈ endpointSubsets V hV}) :
-    ((ncPrimeInnerSingletonEquiv V hV).symm Λ).1 = partitionOfEndpointSubset hV Λ.2 := by rfl
+    ((ncPrimeInnerSingletonEquiv V hV).symm Λ).val = partitionOfEndpointSubset hV Λ.property :=
+        by rfl
 
 /-- When `2 ≤ #V`, there are `2 ^ (#V - 2)` prime partitions with singleton inner blocks. -/
 theorem card_ncPrimeInnerSingleton_of_two_le (V : Finset α) (hV : V.Nonempty) (hcard : 2 ≤ #V) :
@@ -746,11 +754,11 @@ theorem sum_endpointSubsets_eq_sum_ncPrime_innerSingleton {R : Type*} [CommSemir
     (V : Finset α) (hV : V.Nonempty) (a : α → R) (f : Finset α → R) :
     ∑ Λ ∈ endpointSubsets V hV, (∏ i ∈ V \ Λ, a i) * f Λ =
       ∑ π : {π : Finpartition V // π.IsNCPrime ∧ π.innerBlocks ⊆ π.singletonBlocks},
-        (∏ B ∈ π.1.innerBlocks, ∏ i ∈ B, a i) * f (π.1.outerBlockPrime hV) := by
+        (∏ B ∈ π.val.innerBlocks, ∏ i ∈ B, a i) * f (π.val.outerBlockPrime hV) := by
   symm; rw [← Finset.sum_coe_sort (endpointSubsets V hV)]
   refine Fintype.sum_equiv (ncPrimeInnerSingletonEquiv V hV) _ _ fun π ↦ ?_
   simp only [ncPrimeInnerSingletonEquiv_apply]; congr 1
-  rw [π.2.1.innerBlocks_eq_image_sdiff_outerBlockPrime hV π.2.2,
+  rw [π.property.1.innerBlocks_eq_image_sdiff_outerBlockPrime hV π.property.2,
     Finset.prod_image fun _ _ _ _ h ↦ Finset.singleton_injective h]
   exact Finset.prod_congr rfl fun x _ ↦ Finset.prod_singleton a x
 
@@ -758,50 +766,53 @@ theorem sum_endpointSubsets_eq_sum_ncPrime_innerSingleton {R : Type*} [CommSemir
 theorem sum_ncPrime_singletonSubsets_zero_eq_sum_endpointSubsets {R : Type*} [CommSemiring R]
     (V : Finset α) (hV : V.Nonempty) (hcard : 1 < #V) (a : α → R) (f : Finset α → R) :
     ∑ π : {π : Finpartition V // π.IsNCPrime},
-      ∑ S ∈ π.1.singletonBlocks.powerset,
-        (∏ B ∈ S, ∏ i ∈ B, a i) * (0 : R) ^ (#(π.1.parts \ S) - 1) *
-          (∏ B ∈ π.1.parts \ S, f B) =
+      ∑ S ∈ π.val.singletonBlocks.powerset,
+        (∏ B ∈ S, ∏ i ∈ B, a i) * (0 : R) ^ (#(π.val.parts \ S) - 1) *
+          (∏ B ∈ π.val.parts \ S, f B) =
       ∑ Λ ∈ endpointSubsets V hV, (∏ i ∈ V \ Λ, a i) * f Λ := by
   rw [sum_endpointSubsets_eq_sum_ncPrime_innerSingleton V hV a f]
   have heval : ∀ π : {π : Finpartition V // π.IsNCPrime},
-      ∑ S ∈ π.1.singletonBlocks.powerset,
-        (∏ B ∈ S, ∏ i ∈ B, a i) * (0 : R) ^ (#(π.1.parts \ S) - 1) *
-          (∏ B ∈ π.1.parts \ S, f B) =
-        if π.1.innerBlocks ⊆ π.1.singletonBlocks then
-          (∏ B ∈ π.1.innerBlocks, ∏ i ∈ B, a i) * f (π.1.outerBlockPrime hV) else 0 := fun π ↦ by
-    rw [Finset.sum_congr rfl fun S hS ↦ (show _ = if S = π.1.innerBlocks then
-        (∏ B ∈ π.1.innerBlocks, ∏ i ∈ B, a i) * f (π.1.outerBlockPrime hV) else 0 by
+      ∑ S ∈ π.val.singletonBlocks.powerset,
+        (∏ B ∈ S, ∏ i ∈ B, a i) * (0 : R) ^ (#(π.val.parts \ S) - 1) *
+          (∏ B ∈ π.val.parts \ S, f B) =
+        if π.val.innerBlocks ⊆ π.val.singletonBlocks then
+          (∏ B ∈ π.val.innerBlocks, ∏ i ∈ B, a i) * f (π.val.outerBlockPrime hV) else 0 :=
+              fun π ↦ by
+    rw [Finset.sum_congr rfl fun S hS ↦ (show _ = if S = π.val.innerBlocks then
+        (∏ B ∈ π.val.innerBlocks, ∏ i ∈ B, a i) * f (π.val.outerBlockPrime hV) else 0 by
       rw [Finset.mem_powerset] at hS
-      have hBo : π.1.outerBlockPrime hV ∈ π.1.parts \ S :=
-        Finset.mem_sdiff.mpr ⟨π.1.outerBlockPrime_mem_parts hV, fun hm ↦
-          π.2.card_outerBlockPrime_ne_one hV hcard (mem_singletonBlocks_iff.mp (hS hm)).2⟩
-      by_cases hSeq : S = π.1.innerBlocks
+      have hBo : π.val.outerBlockPrime hV ∈ π.val.parts \ S :=
+        Finset.mem_sdiff.mpr ⟨π.val.outerBlockPrime_mem_parts hV, fun hm ↦
+          π.property.card_outerBlockPrime_ne_one hV hcard (mem_singletonBlocks_iff.mp (hS hm)).2⟩
+      by_cases hSeq : S = π.val.innerBlocks
       · subst hSeq
-        have hsd : π.1.parts \ π.1.innerBlocks = {π.1.outerBlockPrime hV} := by
-          ext B; rw [Finset.mem_sdiff, innerBlocks_eq_erase_outerBlockPrime π.2 hV,
+        have hsd : π.val.parts \ π.val.innerBlocks = {π.val.outerBlockPrime hV} := by
+          ext B; rw [Finset.mem_sdiff, innerBlocks_eq_erase_outerBlockPrime π.property hV,
             Finset.mem_erase, Finset.mem_singleton]
           exact ⟨fun h ↦ by_contra fun hne ↦ h.2 ⟨hne, h.1⟩,
-            fun h ↦ ⟨h ▸ π.1.outerBlockPrime_mem_parts hV, fun hc ↦ hc.1 h⟩⟩
+            fun h ↦ ⟨h ▸ π.val.outerBlockPrime_mem_parts hV, fun hc ↦ hc.1 h⟩⟩
         rw [ite_eq_left rfl, hsd, Finset.card_singleton, Nat.sub_self, pow_zero, mul_one,
           Finset.prod_singleton]
       · rw [ite_eq_right hSeq]
-        have hsub : S ⊆ π.1.innerBlocks := fun B hBS ↦ (π.1.mem_innerBlocks_iff B).mpr
-          (π.2.isInnerBlock_of_ne_outerBlockPrime hV (π.1.singletonBlocks_subset_parts (hS hBS))
-            fun hEq ↦ π.2.card_outerBlockPrime_ne_one hV hcard
+        have hsub : S ⊆ π.val.innerBlocks := fun B hBS ↦ (π.val.mem_innerBlocks_iff B).mpr
+          (π.property.isInnerBlock_of_ne_outerBlockPrime hV (π.val.singletonBlocks_subset_parts
+              (hS hBS))
+            fun hEq ↦ π.property.card_outerBlockPrime_ne_one hV hcard
               (mem_singletonBlocks_iff.mp (hS (hEq ▸ hBS))).2)
         obtain ⟨B, hBin, hBnotS⟩ := Finset.exists_of_ssubset
           (Finset.ssubset_iff_subset_ne.mpr ⟨hsub, hSeq⟩)
-        have hgt : 1 < #(π.1.parts \ S) := Finset.one_lt_card.mpr
-          ⟨B, Finset.mem_sdiff.mpr ⟨π.1.innerBlocks_subset_parts hBin, hBnotS⟩,
-            π.1.outerBlockPrime hV, hBo, fun hEq ↦
-              (π.2.isOuterBlock_outerBlockPrime hV).not_isInnerBlock
-                (hEq ▸ (π.1.mem_innerBlocks_iff B).mp hBin)⟩
+        have hgt : 1 < #(π.val.parts \ S) := Finset.one_lt_card.mpr
+          ⟨B, Finset.mem_sdiff.mpr ⟨π.val.innerBlocks_subset_parts hBin, hBnotS⟩,
+            π.val.outerBlockPrime hV, hBo, fun hEq ↦
+              (π.property.isOuterBlock_outerBlockPrime hV).not_isInnerBlock
+                (hEq ▸ (π.val.mem_innerBlocks_iff B).mp hBin)⟩
         rw [zero_pow (by omega), mul_zero, zero_mul]),
       Finset.sum_ite_eq']; simp only [Finset.mem_powerset]
   simp_rw [heval]; rw [← Finset.sum_filter]
-  exact Finset.sum_bij (fun π hπ ↦ ⟨π.1, π.2, (Finset.mem_filter.mp hπ).2⟩)
+  exact Finset.sum_bij (fun π hπ ↦ ⟨π.val, π.property, (Finset.mem_filter.mp hπ).2⟩)
     (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ hEq ↦ Subtype.ext (Subtype.mk.inj hEq))
-    (fun π _ ↦ ⟨⟨π.1, π.2.1⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, π.2.2⟩, rfl⟩)
+    (fun π _ ↦ ⟨⟨π.val, π.property.1⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, π.property.2⟩,
+        rfl⟩)
     (fun _ _ ↦ rfl)
 
 /-- Binomial composition identity on `endpointSubsets V hV` (underlying $\mathbb{B}_{\mathbf{a}, 0}$
@@ -809,27 +820,29 @@ and the Oravecz Boolean-to-Fermi inversion). -/
 theorem sum_endpointSubsets_comp {R : Type*} [CommSemiring R]
     (V : Finset α) (hV : V.Nonempty) (a b : α → R) (f : Finset α → R) :
     ∑ Λ ∈ (endpointSubsets V hV).attach,
-      (∏ i ∈ V \ Λ.1, a i) *
-        ∑ Γ ∈ endpointSubsets Λ.1 ⟨V.min' hV, ((mem_endpointSubsets_iff V hV Λ.1).mp Λ.2).2.1⟩,
-          (∏ j ∈ Λ.1 \ Γ, b j) * f Γ =
+      (∏ i ∈ V \ Λ.val, a i) *
+        ∑ Γ ∈ endpointSubsets Λ.val ⟨V.min' hV,
+            ((mem_endpointSubsets_iff V hV Λ.val).mp Λ.property).2.1⟩,
+          (∏ j ∈ Λ.val \ Γ, b j) * f Γ =
       ∑ Γ ∈ endpointSubsets V hV, (∏ i ∈ V \ Γ, (a i + b i)) * f Γ := by
   have hfilt : ∀ Λ : endpointSubsets V hV,
-      endpointSubsets Λ.1 ⟨V.min' hV, ((mem_endpointSubsets_iff V hV Λ.1).mp Λ.2).2.1⟩ =
-        (endpointSubsets V hV).filter fun Γ ↦ Γ ⊆ Λ.1 := fun Λ ↦ by
-    have hΛp := (mem_endpointSubsets_iff V hV Λ.1).mp Λ.2
-    let hΛne : Λ.1.Nonempty := ⟨V.min' hV, hΛp.2.1⟩
-    have hmin : Λ.1.min' hΛne = V.min' hV :=
-      le_antisymm (Λ.1.min'_le _ hΛp.2.1) (V.min'_le _ (hΛp.1 (Λ.1.min'_mem _)))
-    have hmax : Λ.1.max' hΛne = V.max' hV :=
-      le_antisymm (V.le_max' _ (hΛp.1 (Λ.1.max'_mem _))) (Λ.1.le_max' _ hΛp.2.2)
+      endpointSubsets Λ.val ⟨V.min' hV, ((mem_endpointSubsets_iff V hV Λ.val).mp Λ.property).2.1⟩ =
+        (endpointSubsets V hV).filter fun Γ ↦ Γ ⊆ Λ.val := fun Λ ↦ by
+    have hΛp := (mem_endpointSubsets_iff V hV Λ.val).mp Λ.property
+    let hΛne : Λ.val.Nonempty := ⟨V.min' hV, hΛp.2.1⟩
+    have hmin : Λ.val.min' hΛne = V.min' hV :=
+      le_antisymm (Λ.val.min'_le _ hΛp.2.1) (V.min'_le _ (hΛp.1 (Λ.val.min'_mem _)))
+    have hmax : Λ.val.max' hΛne = V.max' hV :=
+      le_antisymm (V.le_max' _ (hΛp.1 (Λ.val.max'_mem _))) (Λ.val.le_max' _ hΛp.2.2)
     ext Γ
-    rw [Finset.mem_filter, mem_endpointSubsets_iff Λ.1 hΛne Γ, mem_endpointSubsets_iff V hV Γ]
+    rw [Finset.mem_filter, mem_endpointSubsets_iff Λ.val hΛne Γ, mem_endpointSubsets_iff V hV Γ]
     exact ⟨fun ⟨hΓΛ, hm, hM⟩ ↦ ⟨⟨hΓΛ.trans hΛp.1, hmin ▸ hm, hmax ▸ hM⟩, hΓΛ⟩,
       fun ⟨⟨_, hm, hM⟩, hΓΛ⟩ ↦ ⟨hΓΛ, hmin ▸ hm, hmax ▸ hM⟩⟩
   have hinner : ∑ Λ ∈ (endpointSubsets V hV).attach,
-      (∏ i ∈ V \ Λ.1, a i) *
-        ∑ Γ ∈ endpointSubsets Λ.1 ⟨V.min' hV, ((mem_endpointSubsets_iff V hV Λ.1).mp Λ.2).2.1⟩,
-          (∏ j ∈ Λ.1 \ Γ, b j) * f Γ =
+      (∏ i ∈ V \ Λ.val, a i) *
+        ∑ Γ ∈ endpointSubsets Λ.val ⟨V.min' hV,
+            ((mem_endpointSubsets_iff V hV Λ.val).mp Λ.property).2.1⟩,
+          (∏ j ∈ Λ.val \ Γ, b j) * f Γ =
       ∑ Λ ∈ endpointSubsets V hV, ∑ Γ ∈ endpointSubsets V hV,
         if Γ ⊆ Λ then (∏ i ∈ V \ Λ, a i) * (∏ j ∈ Λ \ Γ, b j) * f Γ else 0 := by
     rw [Finset.sum_congr rfl fun Λ _ ↦ by rw [hfilt Λ, Finset.mul_sum],
@@ -897,7 +910,7 @@ noncomputable instance instFintypeNCPrimeMarked (V : Finset α) : Fintype (NCPri
   have : Finite (NCPrimeMarked V) := Finite.of_injective
     (fun m : NCPrimeMarked V ↦ (m.π, (⟨m.marked, Finset.mem_powerset.mpr fun _ hB ↦
       Finset.mem_powerset.mpr (m.π.le (m.marked_subset hB))⟩ : V.powerset.powerset)))
-    fun _ _ h ↦ NCPrimeMarked.ext (congrArg Prod.fst h) (congrArg (fun p ↦ p.2.1) h)
+    fun _ _ h ↦ NCPrimeMarked.ext (congrArg Prod.fst h) (congrArg (fun p ↦ p.2.val) h)
   exact Fintype.ofFinite (NCPrimeMarked V)
 
 namespace NCPrimeMarked
@@ -966,7 +979,7 @@ theorem part_min'_mem_markedBlocksOfTightLe {π σ : Finpartition V} (h : π.NCT
 /-- When `π ≪ σ`, `markedBlocksOfTightLe π σ = {π.part (B.min' _) | B ∈ σ.parts}`. -/
 theorem markedBlocksOfTightLe_eq_image_part_min' {π σ : Finpartition V} (h : π.NCTightLe σ) :
     markedBlocksOfTightLe π σ =
-      σ.parts.attach.image fun B ↦ π.part (B.1.min' (σ.nonempty_of_mem_parts B.2)) := by
+      σ.parts.attach.image fun B ↦ π.part (B.val.min' (σ.nonempty_of_mem_parts B.property)) := by
   ext C; rw [mem_markedBlocksOfTightLe_iff, Finset.mem_image]
   constructor
   · rintro ⟨hC, B, hB, _, hminC, _⟩
@@ -990,13 +1003,13 @@ theorem card_markedBlocksOfTightLe {π σ : Finpartition V} (h : π.NCTightLe σ
     #(markedBlocksOfTightLe π σ) = #σ.parts := by
   rw [markedBlocksOfTightLe_eq_image_part_min' h, Finset.card_image_of_injOn, Finset.card_attach]
   intro B₁ _ B₂ _ hEq; dsimp only at hEq
-  have h1ne := σ.nonempty_of_mem_parts B₁.2; have h2ne := σ.nonempty_of_mem_parts B₂.2
-  have hmem1 : B₁.1.min' h1ne ∈ π.part (B₂.1.min' h2ne) :=
-    hEq ▸ π.mem_part (σ.le B₁.2 (B₁.1.min'_mem h1ne))
-  rcases h.le (π.part_mem.mpr (σ.le B₂.2 (B₂.1.min'_mem h2ne))) with ⟨B', hB', hsub⟩
-  obtain rfl : B' = B₂.1 := σ.eq_of_mem_parts hB' B₂.2
-    (hsub (π.mem_part (σ.le B₂.2 (B₂.1.min'_mem h2ne)))) (B₂.1.min'_mem h2ne)
-  exact Subtype.ext (σ.eq_of_mem_parts B₁.2 B₂.2 (B₁.1.min'_mem h1ne) (hsub hmem1))
+  have h1ne := σ.nonempty_of_mem_parts B₁.property; have h2ne := σ.nonempty_of_mem_parts B₂.property
+  have hmem1 : B₁.val.min' h1ne ∈ π.part (B₂.val.min' h2ne) :=
+    hEq ▸ π.mem_part (σ.le B₁.property (B₁.val.min'_mem h1ne))
+  rcases h.le (π.part_mem.mpr (σ.le B₂.property (B₂.val.min'_mem h2ne))) with ⟨B', hB', hsub⟩
+  obtain rfl : B' = B₂.val := σ.eq_of_mem_parts hB' B₂.property
+    (hsub (π.mem_part (σ.le B₂.property (B₂.val.min'_mem h2ne)))) (B₂.val.min'_mem h2ne)
+  exact Subtype.ext (σ.eq_of_mem_parts B₁.property B₂.property (B₁.val.min'_mem h1ne) (hsub hmem1))
 
 /-- The marked prime non-crossing partition induced by `π ≪ σ` (`π ∈ NC(V)`, `σ ∈ NC'(V)`). -/
 def ncPrimeMarkedOfTightLe {π σ : Finpartition V} (hπ : π.IsNoncrossing) (hσ : σ.IsNCPrime)
@@ -1214,45 +1227,46 @@ def ncPrimeMarkedEquivTightCoarsening (V : Finset α) :
         p.1.IsNCPrime ∧ p.2.IsNoncrossing ∧ p.2.NCTightLe p.1} where
   toFun m := ⟨(m.toCoarsening, m.π), m.isNCPrime_toCoarsening, m.isNCPrime.isNoncrossing,
     m.ncTightLe_toCoarsening⟩
-  invFun p := ncPrimeMarkedOfTightLe p.2.2.1 p.2.1 p.2.2.2
+  invFun p := ncPrimeMarkedOfTightLe p.property.2.1 p.property.1 p.property.2.2
   left_inv m := m.ncPrimeMarkedOfTightLe_toCoarsening
   right_inv p := Subtype.ext
-    (Prod.ext (toCoarsening_ncPrimeMarkedOfTightLe p.2.2.1 p.2.1 p.2.2.2) rfl)
+    (Prod.ext (toCoarsening_ncPrimeMarkedOfTightLe p.property.2.1 p.property.1 p.property.2.2) rfl)
 
 @[simp]
 theorem ncPrimeMarkedEquivTightCoarsening_apply (V : Finset α) (m : NCPrimeMarked V) :
-    (ncPrimeMarkedEquivTightCoarsening V m).1 = (m.toCoarsening, m.π) := by rfl
+    (ncPrimeMarkedEquivTightCoarsening V m).val = (m.toCoarsening, m.π) := by rfl
 
 @[simp]
 theorem ncPrimeMarkedEquivTightCoarsening_symm_apply (V : Finset α)
     (p : {p : Finpartition V × Finpartition V //
       p.1.IsNCPrime ∧ p.2.IsNoncrossing ∧ p.2.NCTightLe p.1}) :
     (ncPrimeMarkedEquivTightCoarsening V).symm p =
-      ncPrimeMarkedOfTightLe p.2.2.1 p.2.1 p.2.2.2 := by rfl
+      ncPrimeMarkedOfTightLe p.property.2.1 p.property.1 p.property.2.2 := by rfl
 
 /-- Canonical equivalence `NCPrimeMarked V ≃ Σ_{ω ∈ NC'(V)} Π_{B ∈ ω} NC'(B)`. -/
 noncomputable def ncPrimeMarkedEquivNestedPrime (V : Finset α) :
     NCPrimeMarked V ≃
       Σ (ω : {ω : Finpartition V // ω.IsNCPrime}),
-        ∀ B : ω.1.parts, {σ : Finpartition B.1 // σ.IsNCPrime} where
+        ∀ B : ω.val.parts, {σ : Finpartition B.val // σ.IsNCPrime} where
   toFun m :=
     ⟨⟨m.toCoarsening, m.isNCPrime_toCoarsening⟩,
-      fun B ↦ ⟨m.π.restrict (m.toCoarsening.le B.2),
-        m.isNCPrime.isNoncrossing.isNCPrime_restrict_of_ncTightLe m.ncTightLe_toCoarsening B.2⟩⟩
+      fun B ↦ ⟨m.π.restrict (m.toCoarsening.le B.property),
+        m.isNCPrime.isNoncrossing.isNCPrime_restrict_of_ncTightLe m.ncTightLe_toCoarsening
+            B.property⟩⟩
   invFun p :=
     ncPrimeMarkedOfTightLe
-      (p.1.2.isNoncrossing.bind fun B hB ↦ (p.2 ⟨B, hB⟩).2.isNoncrossing) p.1.2
-      (IsNoncrossing.ncTightLe_bind_of_isNCPrime (fun B hB ↦ (p.2 ⟨B, hB⟩).1)
-        (fun B hB ↦ (p.2 ⟨B, hB⟩).2))
+      (p.1.property.isNoncrossing.bind fun B hB ↦ (p.2 ⟨B, hB⟩).property.isNoncrossing) p.1.property
+      (IsNoncrossing.ncTightLe_bind_of_isNCPrime (fun B hB ↦ (p.2 ⟨B, hB⟩).val)
+        (fun B hB ↦ (p.2 ⟨B, hB⟩).property))
   left_inv m := NCPrimeMarked.ext (Finpartition.bind_restrict m.ncTightLe_toCoarsening.le) (by
     change markedBlocksOfTightLe (m.toCoarsening.bind _) m.toCoarsening = m.marked
     rw [Finpartition.bind_restrict m.ncTightLe_toCoarsening.le,
       m.markedBlocksOfTightLe_toCoarsening])
   right_inv := fun ⟨⟨_, hω⟩, σ⟩ ↦
     sigma_ncPrime_ext (Subtype.ext (toCoarsening_ncPrimeMarkedOfTightLe
-      (hω.isNoncrossing.bind fun B hB ↦ (σ ⟨B, hB⟩).2.isNoncrossing) hω
-      (IsNoncrossing.ncTightLe_bind_of_isNCPrime (fun B hB ↦ (σ ⟨B, hB⟩).1)
-        (fun B hB ↦ (σ ⟨B, hB⟩).2)))) fun _ _ hB ↦ Finpartition.restrict_bind hB
+      (hω.isNoncrossing.bind fun B hB ↦ (σ ⟨B, hB⟩).property.isNoncrossing) hω
+      (IsNoncrossing.ncTightLe_bind_of_isNCPrime (fun B hB ↦ (σ ⟨B, hB⟩).val)
+        (fun B hB ↦ (σ ⟨B, hB⟩).property)))) fun _ _ hB ↦ Finpartition.restrict_bind hB
 
 /-- Weighted sum factorization for marked prime non-crossing partitions (Anshelevich's
 combinatorial evolution identity). -/
@@ -1262,46 +1276,49 @@ theorem sum_ncPrimeMarked_eq_sum_nestedPrime {R : Type*} [CommSemiring R]
       t ^ (#m.marked - 1) * (∏ B ∈ m.marked, wMarked B) *
         (∏ C ∈ m.unmarkedBlocks, wUnmarked C) =
     ∑ ω : {ω : Finpartition V // ω.IsNCPrime},
-      t ^ (#ω.1.parts - 1) *
-        ∏ B : ω.1.parts,
-          ∑ σ : {σ : Finpartition B.1 // σ.IsNCPrime},
-            wMarked (σ.1.outerBlockPrime (ω.1.nonempty_of_mem_parts B.2)) *
-              ∏ C ∈ σ.1.innerBlocks, wUnmarked C := by
+      t ^ (#ω.val.parts - 1) *
+        ∏ B : ω.val.parts,
+          ∑ σ : {σ : Finpartition B.val // σ.IsNCPrime},
+            wMarked (σ.val.outerBlockPrime (ω.val.nonempty_of_mem_parts B.property)) *
+              ∏ C ∈ σ.val.innerBlocks, wUnmarked C := by
   rw [← Fintype.sum_equiv (ncPrimeMarkedEquivNestedPrime V).symm _ _ (fun _ ↦ rfl),
     Fintype.sum_sigma]
   refine Finset.sum_congr rfl fun ω _ ↦ ?_
   rw [Fintype.prod_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun σ _ ↦ ?_
-  have htight := IsNoncrossing.ncTightLe_bind_of_isNCPrime (fun B hB ↦ (σ ⟨B, hB⟩).1)
-    (fun B hB ↦ (σ ⟨B, hB⟩).2)
+  have htight := IsNoncrossing.ncTightLe_bind_of_isNCPrime (fun B hB ↦ (σ ⟨B, hB⟩).val)
+    (fun B hB ↦ (σ ⟨B, hB⟩).property)
   have hmarked : ((ncPrimeMarkedEquivNestedPrime V).symm ⟨ω, σ⟩).marked =
-      ω.1.parts.attach.image fun B ↦ (σ B).1.outerBlockPrime (ω.1.nonempty_of_mem_parts B.2) := by
-    change markedBlocksOfTightLe (ω.1.bind _) ω.1 = _
+      ω.val.parts.attach.image fun B ↦ (σ B).val.outerBlockPrime
+          (ω.val.nonempty_of_mem_parts B.property) := by
+    change markedBlocksOfTightLe (ω.val.bind _) ω.val = _
     rw [markedBlocksOfTightLe_eq_image_part_min' htight]
     exact Finset.image_congr fun B _ ↦ by
-      rw [outerBlockPrime_def]; exact Finpartition.part_bind B.2 (B.1.min'_mem _)
+      rw [outerBlockPrime_def]; exact Finpartition.part_bind B.property (B.val.min'_mem _)
   have hunmarked : ((ncPrimeMarkedEquivNestedPrime V).symm ⟨ω, σ⟩).unmarkedBlocks =
-      ω.1.parts.attach.biUnion fun B ↦ (σ B).1.innerBlocks := by
+      ω.val.parts.attach.biUnion fun B ↦ (σ B).val.innerBlocks := by
     ext C; rw [NCPrimeMarked.mem_unmarkedBlocks_iff, hmarked, Finset.mem_biUnion, Finset.mem_image]
     constructor
     · rintro ⟨hCp, hCnot⟩; rcases Finpartition.mem_bind.mp hCp with ⟨B, hB, hCB⟩
       refine ⟨⟨B, hB⟩, Finset.mem_attach _ _, ?_⟩
-      rw [innerBlocks_eq_erase_outerBlockPrime (σ ⟨B, hB⟩).2 (ω.1.nonempty_of_mem_parts hB),
+      rw [innerBlocks_eq_erase_outerBlockPrime (σ ⟨B, hB⟩).property
+          (ω.val.nonempty_of_mem_parts hB),
         Finset.mem_erase]
       exact ⟨fun hEq ↦ hCnot ⟨⟨B, hB⟩, Finset.mem_attach _ _, hEq.symm⟩, hCB⟩
     · rintro ⟨⟨B, hB⟩, -, hCB⟩
-      rw [innerBlocks_eq_erase_outerBlockPrime (σ ⟨B, hB⟩).2 (ω.1.nonempty_of_mem_parts hB),
+      rw [innerBlocks_eq_erase_outerBlockPrime (σ ⟨B, hB⟩).property
+          (ω.val.nonempty_of_mem_parts hB),
         Finset.mem_erase] at hCB
       refine ⟨Finpartition.mem_bind.mpr ⟨B, hB, hCB.2⟩, ?_⟩
       rintro ⟨⟨B', hB'⟩, -, hEq⟩
-      obtain rfl : B' = B := ω.1.eq_of_mem_parts hB' hB (B'.min'_mem _)
-        ((σ ⟨B, hB⟩).1.le hCB.2
-          (hEq ▸ (σ ⟨B', hB'⟩).1.min'_mem_outerBlockPrime (ω.1.nonempty_of_mem_parts hB')))
+      obtain rfl : B' = B := ω.val.eq_of_mem_parts hB' hB (B'.min'_mem _)
+        ((σ ⟨B, hB⟩).val.le hCB.2
+          (hEq ▸ (σ ⟨B', hB'⟩).val.min'_mem_outerBlockPrime (ω.val.nonempty_of_mem_parts hB')))
       exact hCB.1 hEq.symm
-  have hcard : #((ncPrimeMarkedEquivNestedPrime V).symm ⟨ω, σ⟩).marked = #ω.1.parts :=
+  have hcard : #((ncPrimeMarkedEquivNestedPrime V).symm ⟨ω, σ⟩).marked = #ω.val.parts :=
     card_markedBlocksOfTightLe htight
-  rw [hcard, hmarked, hunmarked, prod_image_outerBlockPrime ω.1 σ wMarked,
-    prod_biUnion_innerBlocks ω.1 σ wUnmarked, mul_assoc, ← Finset.prod_mul_distrib]
+  rw [hcard, hmarked, hunmarked, prod_image_outerBlockPrime ω.val σ wMarked,
+    prod_biUnion_innerBlocks ω.val σ wUnmarked, mul_assoc, ← Finset.prod_mul_distrib]
 
 end MarkedPrimeDecomposition
 
@@ -1314,11 +1331,11 @@ adjoining `V.max' hV` to the block of `V.min' hV`). -/
 noncomputable def ncPrimeEquivNoncrossingEraseMax (V : Finset α) (hV : V.Nonempty) :
     {π : Finpartition V // π.IsNCPrime} ≃
       TauCeti.NoncrossingPartition (V.erase (V.max' hV)) where
-  toFun π := ⟨π.1.restrict (V.erase_subset _), π.2.isNoncrossing.restrict _⟩
+  toFun π := ⟨π.val.restrict (V.erase_subset _), π.property.isNoncrossing.restrict _⟩
   invFun τ := by
     classical
     let m := V.min' hV; let M := V.max' hV
-    let key : α → Finset α := fun x ↦ if x = M then τ.1.part m else τ.1.part x
+    let key : α → Finset α := fun x ↦ if x = M then τ.val.part m else τ.val.part x
     let π : Finpartition V := Finpartition.ofSetSetoid (Setoid.ker key) V
     have hmem : ∀ {a b : α}, b ∈ π.part a ↔ a ∈ V ∧ b ∈ V ∧ key a = key b := fun {a b} ↦ by
       rw [Finpartition.mem_part_ofSetSetoid_iff_rel, Setoid.ker_def]
@@ -1336,11 +1353,12 @@ noncomputable def ncPrimeEquivNoncrossingEraseMax (V : Finset α) (hV : V.Nonemp
       by_cases hdM : d = M
       · rw [ite_eq_left hdM] at hbd
         rcases eq_or_lt_of_le (V.min'_le a ha) with hma | hma
-        · exact hbd.trans (congrArg τ.1.part hma)
-        · exact hbd.trans (τ.2.part_eq_part
+        · exact hbd.trans (congrArg τ.val.part hma)
+        · exact hbd.trans (τ.property.part_eq_part
             (Finset.mem_erase.mpr ⟨(hma.trans_le (V.le_max' a ha)).ne, V.min'_mem hV⟩)
             haE hbd.symm hac hma hab hbc)
-      · rw [ite_eq_right hdM] at hbd; exact (τ.2.part_eq_part haE hbE hac hbd hab hbc hcd).symm
+      · rw [ite_eq_right hdM] at hbd; exact
+          (τ.property.part_eq_part haE hbE hac hbd hab hbc hcd).symm
     · rw [sameBlock_iff_mem_part, hmem]
       refine ⟨V.max'_mem hV, V.min'_mem hV, ?_⟩
       simp only [key]; rw [ite_eq_left rfl]
@@ -1352,33 +1370,35 @@ noncomputable def ncPrimeEquivNoncrossingEraseMax (V : Finset α) (hV : V.Nonemp
     apply Subtype.ext; refine Finpartition.ext_of_part fun a ha ↦ ?_; ext b
     rw [Finpartition.mem_part_ofSetSetoid_iff_rel, Setoid.ker_def]
     let m := V.min' hV; let M := V.max' hV
-    have hMpart : π.1.part M = π.1.part m :=
-      (sameBlock_iff_part_eq (V.min'_mem hV)).mp (π.2.sameBlock_min'_max' hV).symm
+    have hMpart : π.val.part M = π.val.part m :=
+      (sameBlock_iff_part_eq (V.min'_mem hV)).mp (π.property.sameBlock_min'_max' hV).symm
     by_cases hmM : m = M
     · have hEqm : ∀ x ∈ V, x = m := fun x hx ↦
         le_antisymm ((V.le_max' x hx).trans_eq hmM.symm) (V.min'_le x hx)
-      exact ⟨fun h ↦ by rw [hEqm a ha, hEqm b h.2.1]; exact π.1.mem_part (V.min'_mem hV),
-        fun hba ↦ ⟨ha, π.1.part_subset a hba, by rw [hEqm a ha, hEqm b (π.1.part_subset a hba)]⟩⟩
+      exact ⟨fun h ↦ by rw [hEqm a ha, hEqm b h.2.1]; exact π.val.mem_part (V.min'_mem hV),
+        fun hba ↦ ⟨ha, π.val.part_subset a hba, by rw [hEqm a ha, hEqm b
+            (π.val.part_subset a hba)]⟩⟩
     · have hmE : m ∈ V.erase M := Finset.mem_erase.mpr ⟨hmM, V.min'_mem hV⟩
-      have hpe : ∀ x ∈ V, (if x = M then (π.1.restrict (V.erase_subset M)).part m
-          else (π.1.restrict (V.erase_subset M)).part x) = π.1.part x ∩ V.erase M := fun x hx ↦ by
+      have hpe : ∀ x ∈ V, (if x = M then (π.val.restrict (V.erase_subset M)).part m
+          else (π.val.restrict (V.erase_subset M)).part x) = π.val.part x ∩ V.erase M :=
+              fun x hx ↦ by
         by_cases hxM : x = M
         · subst hxM; rw [ite_eq_left rfl, Finpartition.part_restrict _ _ hmE, hMpart]
         · rw [ite_eq_right hxM, Finpartition.part_restrict _ _ (Finset.mem_erase.mpr ⟨hxM, hx⟩)]
-      refine ⟨fun h ↦ ?_, fun hba ↦ ⟨ha, π.1.part_subset a hba, by
-        rw [hpe a ha, hpe b (π.1.part_subset a hba),
-          (π.1.mem_part_iff_part_eq_part (π.1.part_subset a hba) ha).mp hba]⟩⟩
+      refine ⟨fun h ↦ ?_, fun hba ↦ ⟨ha, π.val.part_subset a hba, by
+        rw [hpe a ha, hpe b (π.val.part_subset a hba),
+          (π.val.mem_part_iff_part_eq_part (π.val.part_subset a hba) ha).mp hba]⟩⟩
       have heq := h.2.2; rw [hpe a ha, hpe b h.2.1] at heq
-      have hmem_a : (if b = M then m else b) ∈ π.1.part a := (Finset.mem_inter.mp (by
+      have hmem_a : (if b = M then m else b) ∈ π.val.part a := (Finset.mem_inter.mp (by
         rw [heq]; by_cases hbM : b = M
         · subst hbM; rw [ite_eq_left rfl, hMpart]
-          exact Finset.mem_inter.mpr ⟨π.1.mem_part (V.min'_mem hV), hmE⟩
+          exact Finset.mem_inter.mpr ⟨π.val.mem_part (V.min'_mem hV), hmE⟩
         · rw [ite_eq_right hbM]
-          exact Finset.mem_inter.mpr ⟨π.1.mem_part h.2.1, Finset.mem_erase.mpr ⟨hbM, h.2.1⟩⟩)).1
+          exact Finset.mem_inter.mpr ⟨π.val.mem_part h.2.1, Finset.mem_erase.mpr ⟨hbM, h.2.1⟩⟩)).1
       by_cases hbM : b = M
       · subst hbM; rw [ite_eq_left rfl] at hmem_a
-        exact (π.1.mem_part_iff_part_eq_part h.2.1 ha).mpr
-          (hMpart.trans ((π.1.mem_part_iff_part_eq_part (V.min'_mem hV) ha).mp hmem_a))
+        exact (π.val.mem_part_iff_part_eq_part h.2.1 ha).mpr
+          (hMpart.trans ((π.val.mem_part_iff_part_eq_part (V.min'_mem hV) ha).mp hmem_a))
       · rwa [ite_eq_right hbM] at hmem_a
   right_inv τ := by
     classical
@@ -1390,11 +1410,11 @@ noncomputable def ncPrimeEquivNoncrossingEraseMax (V : Finset α) (hV : V.Nonemp
     · rintro ⟨⟨-, -, heq⟩, hbE⟩
       have hbM : b ≠ V.max' hV := (Finset.mem_erase.mp hbE).1
       simp only [haM, hbM, ite_false] at heq
-      exact (τ.1.mem_part_iff_part_eq_part hbE ha).mpr heq.symm
+      exact (τ.val.mem_part_iff_part_eq_part hbE ha).mpr heq.symm
     · intro hba
-      have hbE := τ.1.part_subset a hba; have hbM : b ≠ V.max' hV := (Finset.mem_erase.mp hbE).1
+      have hbE := τ.val.part_subset a hba; have hbM : b ≠ V.max' hV := (Finset.mem_erase.mp hbE).1
       refine ⟨⟨Finset.erase_subset _ _ ha, Finset.erase_subset _ _ hbE, ?_⟩, hbE⟩
-      simp only [haM, hbM, ite_false]; exact ((τ.1.mem_part_iff_part_eq_part hbE ha).mp hba).symm
+      simp only [haM, hbM, ite_false]; exact ((τ.val.mem_part_iff_part_eq_part hbE ha).mp hba).symm
 
 /-- For every nonempty finite linearly ordered set `V`, `|NC'(V)| = catalan (#V - 1)`. -/
 theorem card_isNCPrime_eq_catalan (V : Finset α) (hV : V.Nonempty) :

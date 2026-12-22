@@ -383,7 +383,7 @@ private lemma holderOnWith_of_lipschitzOnWith_closedBall {g : EuclideanSpace ℝ
     {γ : ℝ≥0} (hγ1 : γ ≤ 1) :
     ∃ C : ℝ≥0, HolderOnWith C γ g (Metric.closedBall 0 R) := by
   refine ⟨_, hlip.holderOnWith.of_le (D := (2 * R).toNNReal) (fun x hx y hy ↦ ?_) hγ1⟩
-  rw [edist_nndist, ENNReal.coe_le_coe, ← NNReal.coe_le_coe, coe_nndist,
+  rw [eDist_nnDist, ENNReal.coe_le_coe, ← NNReal.coe_le_coe, coe_nnDist,
     Real.coe_toNNReal _ (by positivity)]
   calc dist x y ≤ dist x 0 + dist 0 y := dist_triangle x 0 y
     _ = dist x 0 + dist y 0 := by rw [dist_comm 0 y]
@@ -423,12 +423,12 @@ private lemma holderOnWith_mul_closedBall {u v : EuclideanSpace ℝ (Fin d) → 
       _ = |u x| * |v x - v y| + |v y| * |u x - u y| := by rw [abs_mul, abs_mul]
       _ ≤ (Bu : ℝ) * ((Cv : ℝ) * dist x y ^ (γ : ℝ)) +
             (Bv : ℝ) * ((Cu : ℝ) * dist x y ^ (γ : ℝ)) :=
-          add_le_add (mul_le_mul hux hdv (abs_nonneg _) Bu.2)
-            (mul_le_mul hvy hdu (abs_nonneg _) Bv.2)
+          add_le_add (mul_le_mul hux hdv (abs_nonneg _) Bu.val_nonneg)
+            (mul_le_mul hvy hdu (abs_nonneg _) Bv.val_nonneg)
       _ = ((Bu * Cv + Bv * Cu : ℝ≥0) : ℝ) * dist x y ^ (γ : ℝ) := by push_cast; ring
   dsimp only
   have hrpow : ENNReal.ofReal (dist x y) ^ (γ : ℝ) = ENNReal.ofReal (dist x y ^ (γ : ℝ)) :=
-    ENNReal.ofReal_rpow_of_nonneg dist_nonneg γ.2
+    ENNReal.ofReal_rpow_of_nonneg dist_nonneg γ.val_nonneg
   rw [edist_dist, edist_dist, hrpow, ENNReal.coe_nnreal_eq,
     ← ENNReal.ofReal_mul (NNReal.coe_nonneg _)]
   exact ENNReal.ofReal_le_ofReal htri

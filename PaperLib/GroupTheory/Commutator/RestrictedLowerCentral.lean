@@ -189,10 +189,10 @@ private lemma prime_pow_sub_factorization_dvd_choose_pow {p j k : ℕ} (hp : p.P
   have h1 : (p ^ j * (p ^ j - 1).choose (k - 1)).factorization p =
       j + ((p ^ j - 1).choose (k - 1)).factorization p := by
     rw [Nat.factorization_mul (by positivity) (Nat.choose_pos (Nat.sub_le_sub_right hk2 1)).ne',
-      Finsupp.add_apply, hp.factorization_pow, Finsupp.single_eq_same]
+      add_apply, hp.factorization_pow, Finsupp.single_eq_same]
   have h2 : ((p ^ j).choose k * k).factorization p =
       ((p ^ j).choose k).factorization p + k.factorization p := by
-    rw [Nat.factorization_mul hpos.ne' (by omega), Finsupp.add_apply]
+    rw [Nat.factorization_mul hpos.ne' (by omega), add_apply]
   rw [h1, h2] at hfac
   exact (hp.pow_dvd_iff_le_factorization hpos.ne').mpr (by omega)
 
@@ -290,7 +290,7 @@ private lemma pow_eq_one_of_iteratedCommutator_pow_eq_one {Q : Type*} [Group Q] 
                     have : 1 ≤ m * i := Nat.mul_pos (by omega) (by omega)
                     have : (m + 1) * i = m * i + i := by ring
                     omega
-                  exact hidx' ▸ commutator_top_lowerCentralSeries_le Q (m * i - 1) (i - 1))
+                  exact hidx' ▸ commutator_lowerCentralSeries_le ⊤ (m * i - 1) (i - 1))
                 (by simpa using ha) ha hb _ hk2 (hc_mem _ hk2 hkpj)
               let r := (2 + 1 * idx).factorization p
               have hr_le : p ^ r ≤ 2 + 1 * idx := Nat.le_of_dvd (by omega) (Nat.ordProj_dvd _ p)
@@ -365,7 +365,7 @@ private lemma commutator_restrictedLowerPCentralSeries_top_le {p : ℕ} (hp : p.
   have hcomm_mem : ⁅q a, q (Group.iteratedCommutator l)⁆ ∈
       (⊤ : Subgroup (G ⧸ N)).lowerCentralSeries (1 + l.length - 1) := by
     have hidx : 0 + (l.length - 1) + 1 = 1 + l.length - 1 := by omega
-    exact hidx ▸ commutator_top_lowerCentralSeries_le (G ⧸ N) 0 (l.length - 1)
+    exact hidx ▸ commutator_lowerCentralSeries_le ⊤ 0 (l.length - 1)
       (commutator_mem_commutator (mem_top _) hbQ)
   have hfirst : ⁅q a, q (Group.iteratedCommutator l)⁆ ^ (p ^ j) = 1 :=
     hpow1 (1 + l.length) j (by omega) (by have := Nat.one_le_pow j p hp.pos; nlinarith) _ hcomm_mem
@@ -385,7 +385,7 @@ private lemma commutator_restrictedLowerPCentralSeries_top_le {p : ℕ} (hp : p.
             have : (m + 1) * l.length = m * l.length + l.length := by ring
             omega
           exact hi ▸
-            commutator_top_lowerCentralSeries_le (G ⧸ N) (1 + m * l.length - 1) (l.length - 1))
+            commutator_lowerCentralSeries_le ⊤ (1 + m * l.length - 1) (l.length - 1))
         (by simpa using hcomm_mem)
         (lowerCentralSeries_antitone _ (by omega) hcomm_mem) (inv_mem hbQ) _ hk2 (hc_mem _ hk2 hkpj)
     let r := (2 + 1 * idx).factorization p
@@ -710,7 +710,7 @@ theorem isMulCommutative_quotient_restrictedLowerPCentralSeries {p : ℕ} (hp : 
   rw [← QuotientGroup.mk_mul, ← QuotientGroup.mk_mul, eq_comm, QuotientGroup.eq_iff_div_mem,
     div_eq_mul_inv, mul_inv_rev, ← mul_assoc, ← commutatorElement_def, mem_subgroupOf]
   exact commutator_restrictedLowerPCentralSeries_self_le_succ hp G hs
-    (commutator_mem_commutator y.2 x.2)
+    (commutator_mem_commutator y.property x.property)
 
 /-- For prime $p$ and $s \ge 1$, every element of $\Gamma_s(G) / \Gamma_{s + 1}(G)$ satisfies
 $q^p = 1$. -/
@@ -723,7 +723,7 @@ theorem quotient_restrictedLowerPCentralSeries_pow_prime_eq_one {p : ℕ} (hp : 
   obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective q
   rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff, mem_subgroupOf, coe_pow]
   exact restrictedLowerPCentralSeries_antitone p G (by have := hp.two_le; nlinarith)
-    (pow_prime_mem_restrictedLowerPCentralSeries hp x.2)
+    (pow_prime_mem_restrictedLowerPCentralSeries hp x.property)
 
 /-- Specialization to $p = 2$: for $s \ge 1$, every element of $\Gamma_s(G) / \Gamma_{s + 1}(G)$
 squares to $1$. -/
@@ -754,9 +754,9 @@ universe u
 
 private def restrictedLowerPCentralHom {G H : Type u} [Group G] [Group H] (p s : ℕ) (f : G →* H) :
     ↥(restrictedLowerPCentralSeries p G s) →* ↥(restrictedLowerPCentralSeries p H s) where
-  toFun x := ⟨f x.1, map_restrictedLowerPCentralSeries_le p f s ⟨x.1, x.2, rfl⟩⟩
+  toFun x := ⟨f x.val, map_restrictedLowerPCentralSeries_le p f s ⟨x.val, x.property, rfl⟩⟩
   map_one' := Subtype.ext (map_one f)
-  map_mul' x y := Subtype.ext (map_mul f x.1 y.1)
+  map_mul' x y := Subtype.ext (map_mul f x.val y.val)
 
 /-- Degreewise restricted lower $p$-central filtration $\Gamma_s(G_\bullet)$ of a simplicial group
 $G : \mathrm{SimplicialObject}\;\mathrm{GrpCat}$. -/
@@ -764,8 +764,9 @@ def restrictedLowerPCentralFiltration (p : ℕ) (G : SimplicialObject GrpCat.{u}
     SimplicialObject GrpCat.{u} where
   obj n := GrpCat.of ↥(restrictedLowerPCentralSeries p (G.obj n) s)
   map f := GrpCat.ofHom (restrictedLowerPCentralHom p s (G.map f).hom)
-  map_id n := by ext x; change (G.map (𝟙 n)).hom x.1 = x.1; simp
-  map_comp f g := by ext x; change (G.map (f ≫ g)).hom x.1 = (G.map g).hom ((G.map f).hom x.1); simp
+  map_id n := by ext x; change (G.map (𝟙 n)).hom x.val = x.val; simp
+  map_comp f g := by
+      ext x; change (G.map (f ≫ g)).hom x.val = (G.map g).hom ((G.map f).hom x.val); simp
 
 @[simp, grind =]
 theorem restrictedLowerPCentralFiltration_obj (p : ℕ) (G : SimplicialObject GrpCat.{u}) (s : ℕ)
@@ -796,7 +797,7 @@ def restrictedLowerPCentralFiltrationMap (p : ℕ) {G H : SimplicialObject GrpCa
   app n := GrpCat.ofHom (restrictedLowerPCentralHom p s (φ.app n).hom)
   naturality _ _ f := by
     ext x; apply Subtype.ext
-    exact DFunLike.congr_fun (congrArg GrpCat.Hom.hom (φ.naturality f)) x.1
+    exact DFunLike.congr_fun (congrArg GrpCat.Hom.hom (φ.naturality f)) x.val
 
 @[simp, grind =]
 theorem restrictedLowerPCentralFiltrationMap_id (p : ℕ) (G : SimplicialObject GrpCat.{u}) (s : ℕ) :

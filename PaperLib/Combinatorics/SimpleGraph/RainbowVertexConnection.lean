@@ -53,6 +53,12 @@ built on `SimpleGraph.Walk.internalVertices`:
   `SimpleGraph.Iso.rainbowVertexConnectionNumber_eq`,
   `SimpleGraph.ediam_le_rainbowVertexConnectionNumber_add_one`,
   `SimpleGraph.Connected.diam_sub_one_le_toNat_rainbowVertexConnectionNumber`
+
+## References
+
+* Ariestha Widyastuty Bustan, ANM Salman, Pritta Etriana Putri, *Determining the Locating
+  Rainbow Connection Number of Vertex-Transitive Graphs*, arXiv:2403.06004 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

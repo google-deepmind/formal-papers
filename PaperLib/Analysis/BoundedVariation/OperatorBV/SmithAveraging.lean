@@ -49,6 +49,11 @@ derivatives of $S_\psi f$. All proofs rely only on standard Lean axioms.
   strong measurability and zero-order $L^p(\mathbb{R}^d)$ boundedness for $1 \le p < \infty$.
 * `PaperLib.OperatorBV.exists_integral_norm_sq_lineDeriv_smithAvgOp_le`: global $L^2(\mathbb{R}^d)$
   Fourier--Plancherel bound for directional derivatives of `smithAvgOp ψ f`.
+
+## References
+
+* Pascal Steinke, *Inequalities for $\mathrm{BV}^{\mathbb{A}} $-Functions*, arXiv:2112.06019
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -262,9 +267,9 @@ theorem continuous_smithAvgOp_slice {ψ f : EuclideanSpace ℝ (Fin d) → ℝ}
   refine continuous_iff_continuousAt.2 fun t₀ ↦ ?_
   have hc : Continuous (fun p : ℝ × tsupport ψ ↦
       ψ p.2 * f ((1 - p.1) • x + p.1 • (p.2 : Euc d))) :=
-    (hψ.comp (continuous_subtype_val.comp continuous_snd)).mul
+    (hψ.comp (continuous_subtypeVal.comp continuous_snd)).mul
       (hf.comp (((continuous_const.sub continuous_fst).smul continuous_const).add
-        (continuous_fst.smul (continuous_subtype_val.comp continuous_snd))))
+        (continuous_fst.smul (continuous_subtypeVal.comp continuous_snd))))
   obtain ⟨M, hM⟩ := ((isCompact_closedBall t₀ 1).prod isCompact_univ).exists_bound_of_continuousOn
     hc.continuousOn
   exact continuousAt_of_dominated (bound := fun _ : tsupport ψ ↦ M)
@@ -604,8 +609,8 @@ private lemma integral_norm_sq_fourier_eq (φ : 𝓢(Euc d, ℂ)) :
       ‖φ.toLp 2 (volume : Measure (Euc d))‖ ^ 2 := by rw [SchwartzMap.norm_fourier_toL2_eq]
   rw [← Lp.integral_norm_sq_eq_norm_sq, ← Lp.integral_norm_sq_eq_norm_sq] at h1
   refine (integral_congr_ae ?_).symm.trans (h1.trans (integral_congr_ae ?_))
-  · filter_upwards [(𝓕 φ).coeFn_toLp 2 volume] with ξ hξ; rw [hξ]
-  · filter_upwards [φ.coeFn_toLp 2 volume] with x hx; rw [hx]
+  · filter_upwards [(𝓕 φ).coeFn_toLp (p := 2) (by norm_num) volume] with ξ hξ; rw [hξ]
+  · filter_upwards [φ.coeFn_toLp (p := 2) (by norm_num) volume] with x hx; rw [hx]
 
 /-- Global $L^2(\mathbb{R}^d)$ Fourier--Plancherel bound for directional derivatives of
 `smithAvgOp ψ f`. -/

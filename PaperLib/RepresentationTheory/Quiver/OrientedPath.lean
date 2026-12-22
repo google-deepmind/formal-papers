@@ -24,6 +24,11 @@ any field `k`.
   `TauCeti.OrientedPathQuiver.nonempty_intervalRep_iso_iff`,
   `TauCeti.OrientedPathQuiver.exists_iso_intervalRep_of_indecomposable`,
   `TauCeti.OrientedPathQuiver.exists_iso_biproduct_intervalRep`.
+
+## References
+
+* Michael Kerber, Florian Russold, *Graphcode: Learning from multiparameter persistent homology
+  using graph neural networks*, arXiv:2405.14302 (2024) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -368,13 +373,13 @@ private def intervalSpace (v : OrientedPathQuiver N dir) : Submodule k k :=
 private theorem intervalSpace_eq_zero {v : OrientedPathQuiver N dir}
     (hv : ¬ (a ≤ v ∧ v ≤ b)) (x : intervalSpace k dir a b v) : x = 0 := by
   apply Subtype.ext
-  have hx : x.1 ∈ (if a ≤ v ∧ v ≤ b then (⊤ : Submodule k k) else ⊥) := x.2
+  have hx : x.val ∈ (if a ≤ v ∧ v ≤ b then (⊤ : Submodule k k) else ⊥) := x.property
   rwa [ite_eq_right hv, Submodule.mem_bot] at hx
 
 private def intervalMap {u v : OrientedPathQuiver N dir} :
     intervalSpace k dir a b u →ₗ[k] intervalSpace k dir a b v :=
   if hv : a ≤ v ∧ v ≤ b then
-    ⟨⟨fun x ↦ ⟨x.1, by simp [intervalSpace, hv]⟩, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
+    ⟨⟨fun x ↦ ⟨x.val, by simp [intervalSpace, hv]⟩, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
   else 0
 
 private theorem coe_intervalMap {u v : OrientedPathQuiver N dir} (x : intervalSpace k dir a b u) :
@@ -397,9 +402,9 @@ def intervalRepGenerator (v : OrientedPathQuiver N dir) :
     if hv : a ≤ v ∧ v ≤ b then ⟨(1 : k), by simp [intervalSpace, hv]⟩ else 0
 
 private theorem coe_intervalRepGenerator (v : OrientedPathQuiver N dir) :
-    (intervalRepGenerator k dir a b v : intervalSpace k dir a b v).1 =
+    (intervalRepGenerator k dir a b v : intervalSpace k dir a b v).val =
       if a ≤ v ∧ v ≤ b then 1 else 0 := by
-  change (if hv : a ≤ v ∧ v ≤ b then (⟨(1 : k), _⟩ : intervalSpace k dir a b v) else 0).1 = _
+  change (if hv : a ≤ v ∧ v ≤ b then (⟨(1 : k), _⟩ : intervalSpace k dir a b v) else 0).val = _
   split_ifs <;> rfl
 
 /-- Coordinate projection `(intervalRep k dir a b).obj v →ₗ[k] k`. -/
@@ -429,8 +434,8 @@ theorem intervalRepGenerator_eq_zero {v : OrientedPathQuiver N dir}
     (x : (intervalRep k dir a b).obj ((Paths.of _).obj v)) :
     intervalRepCoord k dir a b v x • intervalRepGenerator k dir a b v = x := by
   apply Subtype.ext
-  change (x : intervalSpace k dir a b v).1 *
-    (intervalRepGenerator k dir a b v : intervalSpace k dir a b v).1 = _
+  change (x : intervalSpace k dir a b v).val *
+    (intervalRepGenerator k dir a b v : intervalSpace k dir a b v).val = _
   rw [coe_intervalRepGenerator]
   by_cases hv : a ≤ v ∧ v ≤ b
   · rw [ite_eq_left hv, mul_one]

@@ -151,7 +151,7 @@ theorem conformalIsothermalMetric_inner (Ω : Opens ℂ) (℘ : ℂ → ℝ)
     (h℘ : ContDiffOn ℝ ∞ ℘ Ω) (h℘_pos : ∀ z ∈ Ω, 0 < ℘ z)
     (x : conformalMetricOpenR2 Ω) (v w : TangentSpace 𝓘(ℝ, ℝ²) x) :
     (conformalIsothermalMetric Ω ℘ h℘ h℘_pos).inner x v w =
-      (℘ (Complex.orthonormalBasisOneI.repr.symm x.1)) ^ 2 *
+      (℘ (Complex.orthonormalBasisOneI.repr.symm x.val)) ^ 2 *
         inner ℝ (tangentSpaceCastModel 𝓘(ℝ, ℝ²) x v)
           (tangentSpaceCastModel 𝓘(ℝ, ℝ²) x w) := by
   rw [conformalIsothermalMetric_def, TauCeti.Manifold.isothermalMetric_inner,

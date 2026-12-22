@@ -12,16 +12,18 @@ import TauCeti.Geometry.Convex.Cone.FiniteDuality
 This module develops foundational structures and duality results for linear and mixed-integer
 programming in finite-dimensional coordinate spaces:
 
-- The standard integral lattice `Pi.intCastAddMonoidHom n : (n → ℤ) →+ (n → ℝ)` and its scalar
-  extension witness `Pi.isIntegralLatticeInt n`, together with integer points (`intPoints`),
-  mixed-integer points (`mixedIntPoints`), integer hulls (`integerHull`), and mixed-integer hulls
-  (`mixedIntegerHull`).
+- Integer points (`intPoints`), mixed-integer points (`mixedIntPoints`), integer hulls
+  (`integerHull`), and mixed-integer hulls (`mixedIntegerHull`) with respect to the standard
+  integral lattice `(Int.castAddHom ℝ).compLeft n` and its upstream witness
+  `TauCeti.Toric.isIntegralLattice_intCast_compLeft n`.
 - Matrix half-space polyhedra `A.halfspacePolyhedron b = {x | A *ᵥ x ≤ b}`, their convexity,
   closedness, active-constraint extreme-point characterization, and recession cone.
-- Equivalence between `TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) P`, rational
-  matrix half-space presentations, and integer matrix half-space presentations obtained by clearing
-  denominators row by row, together with half-space, hyperplane, and coordinate-box constructors,
-  as well as non-closedness and non-polyhedrality of the open unit cube `(0, 1)^n` for nonempty `n`.
+- Equivalence between
+  `TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) P`,
+  rational matrix half-space presentations, and integer matrix half-space presentations obtained by
+  clearing denominators row by row, together with half-space, hyperplane, and coordinate-box
+  constructors, as well as non-closedness and non-polyhedrality of the open unit cube `(0, 1)^n`
+  for nonempty `n`.
 - The Fourier–Motzkin feasibility alternative (`Matrix.exists_mulVec_le_iff_not_exists_dual`,
   `Matrix.xor_exists_mulVec_le`) and homogeneous and affine Farkas lemmas
   (`Matrix.farkas_homogeneous`, `Matrix.farkas_affine`) over any linearly ordered field `K`.
@@ -30,8 +32,6 @@ programming in finite-dimensional coordinate spaces:
 
 ## Main declarations
 
-- `Pi.intCastAddMonoidHom`, `Pi.isIntegralLatticeInt`: coordinatewise integer lattice embedding
-  `(n → ℤ) →+ (n → ℝ)` and its `TauCeti.Toric.IsIntegralLattice` witness.
 - `intPoints`, `mixedIntPoints`, `integerHull`, `mixedIntegerHull`: pure and mixed-integer point
   sets and their convex hulls in `n → ℝ`.
 - `Matrix.halfspacePolyhedron`, `Matrix.mem_extremePoints_halfspacePolyhedron_iff`,
@@ -49,48 +49,17 @@ programming in finite-dimensional coordinate spaces:
 
 @[expose] public section
 
-/-! ### Standard integral lattice on coordinate spaces -/
-
-namespace Pi
-
-/-- Coordinatewise integer cast as an additive monoid homomorphism `(n → ℤ) →+ (n → ℝ)`. -/
-def intCastAddMonoidHom (n : Type*) : (n → ℤ) →+ (n → ℝ) :=
-  (Int.castAddHom ℝ).compLeft n
-
-/-- Definitional equality for `Pi.intCastAddMonoidHom`. -/
-lemma intCastAddMonoidHom_def (n : Type*) :
-    intCastAddMonoidHom n = (Int.castAddHom ℝ).compLeft n :=
-  rfl
-
-/-- Applying `Pi.intCastAddMonoidHom n` to `z : n → ℤ` casts each coordinate `z i` to `ℝ`. -/
-@[simp, grind =]
-lemma intCastAddMonoidHom_apply {n : Type*} (z : n → ℤ) (i : n) :
-    intCastAddMonoidHom n z i = (z i : ℝ) :=
-  rfl
-
-/-- For a finite index type `n`, coordinatewise integer cast exhibits `n → ℤ` as an integral
-lattice in `n → ℝ`. -/
-theorem isIntegralLatticeInt (n : Type*) [Finite n] :
-    TauCeti.Toric.IsIntegralLattice (intCastAddMonoidHom n) := by
-  classical
-  let _ := Fintype.ofFinite n
-  exact TauCeti.Toric.isIntegralLattice_of_basis (Pi.basisFun ℤ n) (Pi.basisFun ℝ n) fun j ↦ by
-    ext k
-    simp [Pi.basisFun_apply, Pi.single_apply, apply_ite]
-
-end Pi
-
 /-! ### Integer points, mixed-integer points, and convex hulls -/
 
 section Hulls
 
 /-- The set of integer lattice points `(n → ℤ)` embedded coordinatewise inside `n → ℝ`. -/
 def intPoints (n : Type*) : Set (n → ℝ) :=
-  Set.range (Pi.intCastAddMonoidHom n)
+  Set.range ((Int.castAddHom ℝ).compLeft n)
 
 /-- Definitional equality for `intPoints`. -/
 lemma intPoints_def (n : Type*) :
-    intPoints n = Set.range (Pi.intCastAddMonoidHom n) :=
+    intPoints n = Set.range ((Int.castAddHom ℝ).compLeft n) :=
   rfl
 
 /-- Membership in `intPoints n` means every coordinate lies in the image of `ℤ` in `ℝ`. -/
@@ -111,7 +80,7 @@ lemma intCast_mem_intPoints {n : Type*} (z : n → ℤ) :
 @[simp]
 lemma zero_mem_intPoints {n : Type*} :
     (0 : n → ℝ) ∈ intPoints n :=
-  ⟨0, map_zero (Pi.intCastAddMonoidHom n)⟩
+  ⟨0, map_zero ((Int.castAddHom ℝ).compLeft n)⟩
 
 /-- `intPoints n` is closed under vector addition. -/
 lemma add_mem_intPoints {n : Type*} {x y : n → ℝ}
@@ -119,13 +88,13 @@ lemma add_mem_intPoints {n : Type*} {x y : n → ℝ}
     x + y ∈ intPoints n := by
   rcases hx with ⟨zx, rfl⟩
   rcases hy with ⟨zy, rfl⟩
-  exact ⟨zx + zy, map_add (Pi.intCastAddMonoidHom n) zx zy⟩
+  exact ⟨zx + zy, map_add ((Int.castAddHom ℝ).compLeft n) zx zy⟩
 
 /-- `intPoints n` is closed under negation. -/
 lemma neg_mem_intPoints {n : Type*} {x : n → ℝ} (hx : x ∈ intPoints n) :
     -x ∈ intPoints n := by
   rcases hx with ⟨z, rfl⟩
-  exact ⟨-z, map_neg (Pi.intCastAddMonoidHom n) z⟩
+  exact ⟨-z, map_neg ((Int.castAddHom ℝ).compLeft n) z⟩
 
 /-- `intPoints n` is closed under subtraction. -/
 lemma sub_mem_intPoints {n : Type*} {x y : n → ℝ}
@@ -133,13 +102,13 @@ lemma sub_mem_intPoints {n : Type*} {x y : n → ℝ}
     x - y ∈ intPoints n := by
   rcases hx with ⟨zx, rfl⟩
   rcases hy with ⟨zy, rfl⟩
-  exact ⟨zx - zy, map_sub (Pi.intCastAddMonoidHom n) zx zy⟩
+  exact ⟨zx - zy, map_sub ((Int.castAddHom ℝ).compLeft n) zx zy⟩
 
 /-- `intPoints n` is closed under integer scalar multiplication. -/
 lemma zsmul_mem_intPoints {n : Type*} {x : n → ℝ} (hx : x ∈ intPoints n) (k : ℤ) :
     k • x ∈ intPoints n := by
   rcases hx with ⟨z, rfl⟩
-  exact ⟨k • z, map_zsmul (Pi.intCastAddMonoidHom n) k z⟩
+  exact ⟨k • z, map_zsmul ((Int.castAddHom ℝ).compLeft n) k z⟩
 
 /-- A vector `x : n → ℝ` lies in `intPoints n` if and only if every coordinate equals its integer
 floor. -/
@@ -365,36 +334,39 @@ end Matrix
 
 section RationalPolyhedra
 
-/-- Coordinate projections on `n → ℝ` are rational functionals for `Pi.isIntegralLatticeInt n`. -/
+/-- Coordinate projections on `n → ℝ` are rational functionals for the standard integral
+lattice. -/
 private lemma isRationalFunctional_proj {n : Type*} [Finite n] (j : n) :
-    TauCeti.Toric.IsRationalFunctional (Pi.isIntegralLatticeInt n)
+    TauCeti.Toric.IsRationalFunctional (TauCeti.Toric.isIntegralLattice_intCast_compLeft n)
       (LinearMap.proj j : Module.Dual ℝ (n → ℝ)) := by
   have hchar : (LinearMap.proj j : Module.Dual ℝ (n → ℝ)) =
-      (Pi.isIntegralLatticeInt n).realCharacter
+      (TauCeti.Toric.isIntegralLattice_intCast_compLeft n).realCharacter
         (LinearMap.proj j : Module.Dual ℤ (n → ℤ)).toAddMonoidHom :=
-    (Pi.isIntegralLatticeInt n).eq_realCharacter fun _ ↦ rfl
+    (TauCeti.Toric.isIntegralLattice_intCast_compLeft n).eq_realCharacter fun _ ↦ rfl
   rw [hchar]
-  exact TauCeti.Toric.IsRationalFunctional.realCharacter (Pi.isIntegralLatticeInt n)
-    (LinearMap.proj j)
+  exact TauCeti.Toric.IsRationalFunctional.realCharacter
+    (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) (LinearMap.proj j)
 
-/-- A rational linear combination of coordinate projections is a rational functional for
-`Pi.isIntegralLatticeInt n`. -/
+/-- A rational linear combination of coordinate projections is a rational functional for the
+standard integral lattice. -/
 private lemma isRationalFunctional_sum_rat_smul_proj {n : Type*} [Fintype n] (a : n → ℚ) :
-    TauCeti.Toric.IsRationalFunctional (Pi.isIntegralLatticeInt n)
+    TauCeti.Toric.IsRationalFunctional (TauCeti.Toric.isIntegralLattice_intCast_compLeft n)
       (∑ j : n, (a j : ℝ) • (LinearMap.proj j : Module.Dual ℝ (n → ℝ))) :=
   TauCeti.Toric.IsRationalFunctional.sum Finset.univ _ fun j _ ↦
     (isRationalFunctional_proj j).rat_smul (a j)
 
-/-- Every rational functional for `Pi.isIntegralLatticeInt n` is given by dot product with a
+/-- Every rational functional for the standard integral lattice is given by dot product with a
 rational vector `a : n → ℚ`. -/
 private lemma exists_rat_dotProduct_of_isRationalFunctional {n : Type*} [Fintype n]
     {f : Module.Dual ℝ (n → ℝ)}
-    (hf : TauCeti.Toric.IsRationalFunctional (Pi.isIntegralLatticeInt n) f) :
+    (hf : TauCeti.Toric.IsRationalFunctional
+      (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) f) :
     ∃ a : n → ℚ, ∀ x : n → ℝ, f x = (fun j ↦ (a j : ℝ)) ⬝ᵥ x := by
   classical
   choose a ha using fun j : n ↦ hf.exists_rat_apply (Pi.single j 1)
   refine ⟨a, fun x ↦ ?_⟩
-  have hsingle (j : n) : Pi.intCastAddMonoidHom n (Pi.single j 1) = Pi.single j (1 : ℝ) := by
+  have hsingle (j : n) :
+      ((Int.castAddHom ℝ).compLeft n) (Pi.single j 1) = Pi.single j (1 : ℝ) := by
     ext k
     simp [Pi.single_apply, apply_ite]
   conv_lhs => rw [pi_eq_sum_univ' x]
@@ -407,7 +379,7 @@ private lemma exists_rat_dotProduct_of_isRationalFunctional {n : Type*} [Fintype
 side `b : m → ℚ` cuts out a rational polyhedron in `n → ℝ`. -/
 theorem isRationalPolyhedron_rat_halfspacePolyhedron {m n : Type*} [Finite m] [Fintype n]
     (A : Matrix m n ℚ) (b : m → ℚ) :
-    TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n)
+    TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n)
       ((A.map (Rat.cast : ℚ → ℝ)).halfspacePolyhedron (fun i ↦ (b i : ℝ))) := by
   let ℓ (i : m) : (n → ℝ) →L[ℝ] ℝ :=
     ∑ j : n, (A i j : ℝ) • ContinuousLinearMap.proj j
@@ -418,8 +390,8 @@ theorem isRationalPolyhedron_rat_halfspacePolyhedron {m n : Type*} [Finite m] [F
     ext x
     have hv := AffineMap.linear_apply_vsub (g i).toAffineMap x 0
     simpa [g, ℓ] using hv
-  have hg (i : m) :
-      TauCeti.Toric.IsRationalFunctional (Pi.isIntegralLatticeInt n) (g i).toAffineMap.linear := by
+  have hg (i : m) : TauCeti.Toric.IsRationalFunctional
+      (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) (g i).toAffineMap.linear := by
     rw [hlin i]
     exact isRationalFunctional_sum_rat_smul_proj (A i)
   have ho (i : m) : ∃ q : ℚ, g i 0 = (q : ℝ) :=
@@ -432,7 +404,7 @@ theorem isRationalPolyhedron_rat_halfspacePolyhedron {m n : Type*} [Finite m] [F
 side `b : m → ℤ` cuts out a rational polyhedron in `n → ℝ`. -/
 theorem isRationalPolyhedron_int_halfspacePolyhedron {m n : Type*} [Finite m] [Fintype n]
     (A : Matrix m n ℤ) (b : m → ℤ) :
-    TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n)
+    TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n)
       ((A.map (Int.cast : ℤ → ℝ)).halfspacePolyhedron (fun i ↦ (b i : ℝ))) := by
   have hA : A.map (Int.cast : ℤ → ℝ) =
       (A.map (Int.cast : ℤ → ℚ)).map (Rat.cast : ℚ → ℝ) := by
@@ -444,11 +416,11 @@ theorem isRationalPolyhedron_int_halfspacePolyhedron {m n : Type*} [Finite m] [F
   rw [hA, hb]
   exact isRationalPolyhedron_rat_halfspacePolyhedron (A.map (Int.cast : ℤ → ℚ)) (fun i ↦ (b i : ℚ))
 
-/-- A subset `P` of `n → ℝ` is a rational polyhedron for `Pi.isIntegralLatticeInt n` if and only
+/-- A subset `P` of `n → ℝ` is a rational polyhedron for the standard integral lattice if and only
 if it admits a finite half-space presentation `A *ᵥ x ≤ b` with `A : Matrix (Fin k) n ℚ` and
 `b : Fin k → ℚ`. -/
 theorem isRationalPolyhedron_iff_exists_rat_matrix {n : Type*} [Fintype n] {P : Set (n → ℝ)} :
-    TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) P ↔
+    TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) P ↔
       ∃ (k : ℕ) (A : Matrix (Fin k) n ℚ) (b : Fin k → ℚ),
         P = (A.map (Rat.cast : ℚ → ℝ)).halfspacePolyhedron (fun i ↦ (b i : ℝ)) := by
   refine ⟨fun hP ↦ ?_, fun ⟨k, A, b, hP⟩ ↦ hP ▸ isRationalPolyhedron_rat_halfspacePolyhedron A b⟩
@@ -468,11 +440,11 @@ theorem isRationalPolyhedron_iff_exists_rat_matrix {n : Type*} [Fintype n] {P : 
   simp only [Matrix.mulVec, Matrix.map_apply, Matrix.of_apply, Rat.cast_neg]
   constructor <;> intro h <;> linarith
 
-/-- A subset `P` of `n → ℝ` is a rational polyhedron for `Pi.isIntegralLatticeInt n` if and only
+/-- A subset `P` of `n → ℝ` is a rational polyhedron for the standard integral lattice if and only
 if it admits a finite half-space presentation `A *ᵥ x ≤ b` with integer matrix
 `A : Matrix (Fin k) n ℤ` and integer right-hand side `b : Fin k → ℤ`. -/
 theorem isRationalPolyhedron_iff_exists_int_matrix {n : Type*} [Fintype n] {P : Set (n → ℝ)} :
-    TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) P ↔
+    TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) P ↔
       ∃ (k : ℕ) (A : Matrix (Fin k) n ℤ) (b : Fin k → ℤ),
         P = (A.map (Int.cast : ℤ → ℝ)).halfspacePolyhedron (fun i ↦ (b i : ℝ)) := by
   refine ⟨fun hP ↦ ?_, fun ⟨k, A, b, hP⟩ ↦ hP ▸ isRationalPolyhedron_int_halfspacePolyhedron A b⟩
@@ -512,7 +484,7 @@ theorem isRationalPolyhedron_iff_exists_int_matrix {n : Type*} [Fintype n] {P : 
 /-- A closed half-space defined by an integer normal vector `c : n → ℤ` and integer bound `k : ℤ`
 is a rational polyhedron. -/
 theorem isRationalPolyhedron_setOf_int_dotProduct_le {n : Type*} [Fintype n] (c : n → ℤ) (k : ℤ) :
-    TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n)
+    TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n)
       {x : n → ℝ | (fun i ↦ (c i : ℝ)) ⬝ᵥ x ≤ (k : ℝ)} := by
   convert isRationalPolyhedron_int_halfspacePolyhedron
     (Matrix.of fun (_ : Unit) j ↦ c j) (fun _ ↦ k) using 1
@@ -522,7 +494,7 @@ theorem isRationalPolyhedron_setOf_int_dotProduct_le {n : Type*} [Fintype n] (c 
 /-- An affine hyperplane defined by an integer normal vector `c : n → ℤ` and integer right-hand
 side `k : ℤ` is a rational polyhedron. -/
 theorem isRationalPolyhedron_setOf_int_dotProduct_eq {n : Type*} [Fintype n] (c : n → ℤ) (k : ℤ) :
-    TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n)
+    TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n)
       {x : n → ℝ | (fun i ↦ (c i : ℝ)) ⬝ᵥ x = (k : ℝ)} := by
   have heq : {x : n → ℝ | (fun i ↦ (c i : ℝ)) ⬝ᵥ x = (k : ℝ)} =
       {x : n → ℝ | (fun i ↦ (c i : ℝ)) ⬝ᵥ x ≤ (k : ℝ)} ∩
@@ -540,15 +512,15 @@ theorem isRationalPolyhedron_setOf_int_dotProduct_eq {n : Type*} [Fintype n] (c 
 /-- A coordinate box `[ℓ, u]` in `n → ℝ` with rational bounds `ℓ u : n → ℚ` is a rational
 polyhedron. -/
 theorem isRationalPolyhedron_pi_Icc_rat {n : Type*} [Finite n] (ℓ u : n → ℚ) :
-    TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n)
+    TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n)
       (Set.Icc (fun i ↦ (ℓ i : ℝ)) (fun i ↦ (u i : ℝ))) := by
   let coord (i : n) : (n → ℝ) →ᴬ[ℝ] ℝ :=
     (ContinuousLinearMap.proj i).toContinuousAffineMap
   let g : n ⊕ n → ((n → ℝ) →ᴬ[ℝ] ℝ) :=
     Sum.elim (fun i ↦ ContinuousAffineMap.const ℝ (n → ℝ) (ℓ i : ℝ) - coord i)
       (fun i ↦ coord i - ContinuousAffineMap.const ℝ (n → ℝ) (u i : ℝ))
-  have hg (j : n ⊕ n) :
-      TauCeti.Toric.IsRationalFunctional (Pi.isIntegralLatticeInt n) (g j).toAffineMap.linear := by
+  have hg (j : n ⊕ n) : TauCeti.Toric.IsRationalFunctional
+      (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) (g j).toAffineMap.linear := by
     cases j with
     | inl i =>
       have hlin : (g (Sum.inl i)).toAffineMap.linear = -(LinearMap.proj i) := by
@@ -573,7 +545,7 @@ theorem isRationalPolyhedron_pi_Icc_rat {n : Type*} [Finite n] (ℓ u : n → �
 /-- A coordinate box `[ℓ, u]` in `n → ℝ` with integer bounds `ℓ u : n → ℤ` is a rational
 polyhedron. -/
 theorem isRationalPolyhedron_pi_Icc_int {n : Type*} [Finite n] (ℓ u : n → ℤ) :
-    TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n)
+    TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n)
       (Set.Icc (fun i ↦ (ℓ i : ℝ)) (fun i ↦ (u i : ℝ))) := by
   simpa only [Rat.cast_intCast] using
     isRationalPolyhedron_pi_Icc_rat (fun i ↦ (ℓ i : ℚ)) (fun i ↦ (u i : ℚ))
@@ -599,9 +571,9 @@ theorem pi_Ioo_zero_one_ne_halfspacePolyhedron {m n : Type*} [Fintype n] [Nonemp
   fun h ↦ not_isClosed_pi_Ioo_zero_one (h ▸ A.isClosed_halfspacePolyhedron b)
 
 /-- For any nonempty finite index type `n`, the open unit cube `(0, 1)^n` is not a rational
-polyhedron for `Pi.isIntegralLatticeInt n`. -/
+polyhedron for the standard integral lattice. -/
 theorem not_isRationalPolyhedron_pi_Ioo_zero_one {n : Type*} [Finite n] [Nonempty n] :
-    ¬ TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n)
+    ¬ TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n)
       (Set.pi Set.univ fun _ : n ↦ Set.Ioo (0 : ℝ) 1) :=
   fun hP ↦ not_isClosed_pi_Ioo_zero_one hP.isRationalNormalPolyhedron.isClosed
 
@@ -621,55 +593,28 @@ and only if `c ⬝ᵥ x ≤ 0` holds for every `x : n → K` satisfying `A *ᵥ 
 theorem farkas_homogeneous {m n : Type*} [Fintype m] [Fintype n]
     (A : Matrix m n K) (c : n → K) :
     (∃ u : m → K, 0 ≤ u ∧ Aᵀ *ᵥ u = c) ↔ ∀ x : n → K, A *ᵥ x ≤ 0 → c ⬝ᵥ x ≤ 0 := by
-  constructor
-  · rintro ⟨u, hu, rfl⟩ x hx
-    have hpair : (Aᵀ *ᵥ u) ⬝ᵥ x = u ⬝ᵥ (A *ᵥ x) := by
-      simp only [mulVec, dotProduct, transpose_apply, Finset.sum_mul, Finset.mul_sum]
-      rw [Finset.sum_comm]
-      exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
-    rw [hpair]
-    exact Finset.sum_nonpos fun i _ ↦ mul_nonpos_of_nonneg_of_nonpos (hu i) (hx i)
-  · intro h
-    classical
-    let s : Finset (n → K) := Finset.univ.image fun i : m ↦ A i
-    let C : PointedCone K (n → K) := PointedCone.hull K (s : Set (n → K))
-    have hC_fg : C.FG := Submodule.fg_span s.finite_toSet
-    have hc_mem : c ∈ C := by
-      by_contra hc_notMem
-      obtain ⟨f, hfC, hfc⟩ := hC_fg.exists_cone_dual_nonneg_and_lt_zero hc_notMem
-      let x : n → K := fun j ↦ -f (Pi.single j 1)
-      have hdot (v : n → K) : v ⬝ᵥ x = -f v := by
-        conv_rhs => rw [pi_eq_sum_univ' v]
-        simp only [dotProduct, x, map_sum, map_smul, smul_eq_mul, mul_neg, Finset.sum_neg_distrib]
-      have hAx : A *ᵥ x ≤ 0 := fun i ↦ by
-        have hAi : A i ∈ C :=
-          Submodule.subset_span (Finset.mem_coe.mpr (Finset.mem_image_of_mem _ (Finset.mem_univ i)))
-        change A i ⬝ᵥ x ≤ 0
-        rw [hdot (A i)]
-        exact neg_nonpos.mpr (hfC (A i) hAi)
-      have hcx : c ⬝ᵥ x ≤ 0 := h x hAx
-      rw [hdot c] at hcx
-      exact not_lt_of_ge hcx (neg_pos.mpr hfc)
-    refine Submodule.span_induction ?_ ?_ ?_ ?_ hc_mem
-    · intro y hy
-      rcases Finset.mem_image.mp (Finset.mem_coe.mp hy) with ⟨i, _, rfl⟩
-      refine ⟨Pi.single i 1, fun k ↦ ?_, ?_⟩
-      · by_cases hk : k = i
-        · subst hk; simp
-        · simp [hk]
-      · ext j
-        simp only [mulVec, dotProduct, transpose_apply]
-        rw [Finset.sum_eq_single i]
-        · simp
-        · intro k _ hki
-          simp [Pi.single_eq_of_ne hki]
-        · intro hi
-          exact False.elim (hi (Finset.mem_univ i))
-    · exact ⟨0, le_rfl, mulVec_zero Aᵀ⟩
-    · rintro y₁ y₂ _ _ ⟨u₁, hu₁, rfl⟩ ⟨u₂, hu₂, rfl⟩
-      exact ⟨u₁ + u₂, add_nonneg hu₁ hu₂, mulVec_add Aᵀ u₁ u₂⟩
-    · rintro t y _ ⟨u, hu, rfl⟩
-      exact ⟨(t : K) • u, fun i ↦ mul_nonneg t.2 (hu i), mulVec_smul Aᵀ (t : K) u⟩
+  let a : m → Module.Dual K (n → K) := fun i ↦ LinearMap.proj i ∘ₗ A.mulVecLin
+  let b : Empty → Module.Dual K (n → K) := Empty.elim
+  let c' : Module.Dual K (n → K) :=
+    { toFun := fun x ↦ c ⬝ᵥ x
+      map_add' := dotProduct_add c
+      map_smul' := fun r x ↦ by simp [dotProduct_smul] }
+  have h := TauCeti.forall_apply_nonpos_iff_exists_sum_smul_add_sum_smul_eq a b c'
+  rw [Iff.comm]
+  refine Iff.trans ?_ (h.trans ?_)
+  · exact ⟨fun hx d hd _ ↦ hx d hd, fun hx d hd ↦ hx d hd fun j ↦ j.elim⟩
+  · refine ⟨fun ⟨u, hu, _, hsum⟩ ↦ ⟨u, hu, ?_⟩, fun ⟨u, hu, hAu⟩ ↦ ⟨u, hu, Empty.elim, ?_⟩⟩
+    · classical
+      ext j
+      have hj := LinearMap.congr_fun hsum (Pi.single j (1 : K))
+      simp only [a, b, c', LinearMap.add_apply, LinearMap.sum_apply, LinearMap.smul_apply,
+        LinearMap.comp_apply, LinearMap.proj_apply, mulVecLin_apply, LinearMap.coe_mk,
+        AddHom.coe_mk, smul_eq_mul, mulVec_single, dotProduct_single, mul_one] at hj
+      simpa [mulVec, dotProduct, transpose_apply, mul_comm] using hj
+    · ext x
+      have hpair : u ⬝ᵥ (A *ᵥ x) = (Aᵀ *ᵥ u) ⬝ᵥ x := by
+        rw [dotProduct_mulVec, ← mulVec_transpose]
+      simpa [a, b, c', ← hAu, dotProduct] using hpair
 
 /-- **Fourier–Motzkin feasibility alternative (equivalence form).** Over any linearly ordered
 field `K`, the linear inequality system `D *ᵥ x ≤ d` is feasible (`∃ x, D *ᵥ x ≤ d`) if and only
@@ -859,7 +804,7 @@ theorem half_notMem_intPoints_fin_two :
 
 /-- Positive witness on `Fin 2 → ℝ`: the unit square `Set.Icc 0 1` is a rational polyhedron. -/
 theorem isRationalPolyhedron_Icc_zero_one_fin_two :
-    TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt (Fin 2))
+    TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft (Fin 2))
       (Set.Icc (0 : Fin 2 → ℝ) 1) := by
   have h0 : (fun _ : Fin 2 ↦ ((0 : ℤ) : ℝ)) = 0 := by ext; simp
   have h1 : (fun _ : Fin 2 ↦ ((1 : ℤ) : ℝ)) = 1 := by ext; simp
@@ -869,7 +814,7 @@ theorem isRationalPolyhedron_Icc_zero_one_fin_two :
 /-- Negative witness on `Fin 2 → ℝ`: the open unit square `(0, 1)²` is not a rational polyhedron
 because rational polyhedra are closed. -/
 theorem not_isRationalPolyhedron_pi_Ioo_zero_one_fin_two :
-    ¬ TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt (Fin 2))
+    ¬ TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft (Fin 2))
       (Set.pi Set.univ fun _ : Fin 2 ↦ Set.Ioo (0 : ℝ) 1) :=
   not_isRationalPolyhedron_pi_Ioo_zero_one
 
@@ -884,8 +829,8 @@ theorem exists_nontrivial_intPoints_separation :
 theorem exists_nontrivial_isRationalPolyhedron_separation :
     ∃ (n : Type) (_ : Fintype n) (P Q : Set (n → ℝ)),
       Nontrivial (n → ℝ) ∧
-        TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) P ∧
-        ¬ TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) Q :=
+        TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) P ∧
+        ¬ TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) Q :=
   ⟨Fin 2, inferInstance, Set.Icc 0 1, Set.pi Set.univ fun _ ↦ Set.Ioo 0 1, inferInstance,
     isRationalPolyhedron_Icc_zero_one_fin_two, not_isRationalPolyhedron_pi_Ioo_zero_one_fin_two⟩
 

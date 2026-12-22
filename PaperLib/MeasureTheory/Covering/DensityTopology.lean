@@ -1,6 +1,9 @@
 module
 
-public import TauCeti.MeasureTheory.Covering.EssentialBoundary
+public import TauCeti.MeasureTheory.Covering.EssentialBoundary.Ball
+public import TauCeti.MeasureTheory.Covering.EssentialBoundary.Basic
+public import TauCeti.MeasureTheory.Covering.EssentialBoundary.LineSection
+public import TauCeti.MeasureTheory.Covering.EssentialBoundary.Real
 
 import Mathlib.MeasureTheory.Covering.DensityTheorem
 
@@ -57,6 +60,11 @@ the type synonym `MeasureTheory.DensitySpace μ`:
   `MeasureTheory.isNowhereDense_densitySpace_iff_measure_eq_zero`,
   `MeasureTheory.isMeagre_densitySpace_iff_measure_eq_zero`,
   `MeasureTheory.instBaireSpaceDensitySpace`, `MeasureTheory.isCompact_densitySpace_iff_finite`
+
+## References
+
+* M. Laczkovich, *Translating measurable sets*, arXiv:2602.01190 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -871,13 +879,13 @@ theorem discreteTopology_subtype_densitySpace_of_measure_eq_zero {E : Set (Densi
   have hpre : ((↑) ⁻¹' ((↑) '' S : Set (DensitySpace μ)) : Set E) = S :=
     Subtype.val_injective.preimage_image S
   rw [← hpre]
-  exact hclosed.preimage continuous_subtype_val
+  exact hclosed.preimage continuous_subtypeVal
 
 /-- Every `μ`-null subset of `DensitySpace μ` has empty interior in the `μ`-density topology. -/
 theorem interior_densitySpace_eq_empty_of_measure_eq_zero {E : Set (DensitySpace μ)}
     (hE : μ (ofDensitySpace '' E) = 0) : interior E = ∅ := by
   by_contra hne
-  obtain ⟨x, hx⟩ := nonempty_iff_ne_empty.2 hne
+  obtain ⟨x, hx⟩ := ne_empty_iff_nonempty.1 hne
   have hopen : IsDensityOpen μ (ofDensitySpace '' interior E) :=
     isOpen_densitySpace_iff.1 isOpen_interior
   have hpos : 0 < μ (ofDensitySpace '' interior E) :=
@@ -992,7 +1000,7 @@ theorem isCompact_densitySpace_iff_finite {K : Set (DensitySpace μ)} :
   let C : Set (DensitySpace μ) := range (Subtype.val ∘ g)
   have hCK : C ⊆ K := by
     rintro _ ⟨n, rfl⟩
-    exact (g n).2
+    exact (g n).property
   have hC_cnt : C.Countable := countable_range _
   have hC_inf : C.Infinite :=
     infinite_range_of_injective (Subtype.val_injective.comp g.injective)

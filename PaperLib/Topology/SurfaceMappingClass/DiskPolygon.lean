@@ -182,15 +182,15 @@ theorem diskArc_one (n : ℕ) [NeZero n] (i : Fin n) :
 @[expose] def diskPolyRel (n : ℕ) (p : Equiv.Perm (Fin n))
     (x y : Metric.closedBall (0 : ℂ) 1) : Prop :=
   ∃ (i : Fin n) (t : I),
-    x.1 = diskArc n i t ∧
-    y.1 = diskArc n (p i) (unitInterval.symm t)
+    x.val = diskArc n i t ∧
+    y.val = diskArc n (p i) (unitInterval.symm t)
 
 theorem diskPolyRel_iff (n : ℕ) (p : Equiv.Perm (Fin n))
     (x y : Metric.closedBall (0 : ℂ) 1) :
     diskPolyRel n p x y ↔
       ∃ (i : Fin n) (t : I),
-        x.1 = diskArc n i t ∧
-        y.1 = diskArc n (p i) (unitInterval.symm t) := Iff.rfl
+        x.val = diskArc n i t ∧
+        y.val = diskArc n (p i) (unitInterval.symm t) := Iff.rfl
 
 /-- Side-pairing equivalence relation on `closedBall (0 : ℂ) 1`. -/
 @[expose] def diskPolySetoid (n : ℕ) (p : Equiv.Perm (Fin n)) :
@@ -254,9 +254,9 @@ private lemma exp_two_pi_I_eq_iff {u v : ℝ} (hu : u ∈ I) (hv : v ∈ I) :
 /-- Polar coordinate surjection `I × I → closedBall (0 : ℂ) 1`. -/
 @[expose] def diskPolarMap (ru : I × I) : Metric.closedBall (0 : ℂ) 1 :=
   ⟨(ru.1 : ℝ) • Complex.exp (2 * Real.pi * Complex.I * (ru.2 : ℝ)), by
-    rw [Metric.mem_closedBall, dist_zero_right, norm_smul, Real.norm_of_nonneg ru.1.2.1,
+    rw [Metric.mem_closedBall, dist_zero_right, norm_smul, Real.norm_of_nonneg ru.1.property.1,
       norm_exp_two_pi_I_mul, mul_one]
-    exact ru.1.2.2⟩
+    exact ru.1.property.2⟩
 
 theorem diskPolarMap_continuous : Continuous diskPolarMap :=
   Continuous.subtype_mk (by fun_prop) _
@@ -304,7 +304,7 @@ theorem diskPolarMap_eq_iff (a b : I × I) :
   constructor
   · intro h
     have hnorm := congrArg norm h
-    simp only [norm_smul, Real.norm_of_nonneg a.1.2.1, Real.norm_of_nonneg b.1.2.1,
+    simp only [norm_smul, Real.norm_of_nonneg a.1.property.1, Real.norm_of_nonneg b.1.property.1,
       norm_exp_two_pi_I_mul, mul_one] at hnorm
     have hr : a.1 = b.1 := Subtype.ext hnorm
     by_cases ha0 : (a.1 : ℝ) = 0
@@ -315,21 +315,21 @@ theorem diskPolarMap_eq_iff (a b : I × I) :
       have hexp : Complex.exp (2 * Real.pi * Complex.I * (a.2 : ℝ)) =
           Complex.exp (2 * Real.pi * Complex.I * (b.2 : ℝ)) := by
         simpa [Complex.real_smul, hba0] using h
-      rcases (exp_two_pi_I_eq_iff a.2.2 b.2.2).mp hexp with he | ⟨h0, h1⟩ | ⟨h1, h0⟩
+      rcases (exp_two_pi_I_eq_iff a.2.property b.2.property).mp hexp with he | ⟨h0, h1⟩ | ⟨h1, h0⟩
       · exact Or.inl (Subtype.ext he)
       · exact Or.inr (Or.inl ⟨Subtype.ext h0, Subtype.ext h1⟩)
       · exact Or.inr (Or.inr ⟨Subtype.ext h1, Subtype.ext h0⟩)
   · rintro (⟨ha, hb⟩ | ⟨hr, h2⟩)
     · simp [ha, hb]
     · rw [hr]; congr 1
-      apply (exp_two_pi_I_eq_iff a.2.2 b.2.2).mpr
+      apply (exp_two_pi_I_eq_iff a.2.property b.2.property).mpr
       rcases h2 with h2 | ⟨h0, h1⟩ | ⟨h1, h0⟩
       · left; rw [h2]
       · right; left; rw [h0, h1]; exact ⟨rfl, rfl⟩
       · right; right; rw [h1, h0]; exact ⟨rfl, rfl⟩
 
 theorem diskPolarMap_val (ru : I × I) :
-    (diskPolarMap ru).1 =
+    (diskPolarMap ru).val =
       (ru.1 : ℝ) • Complex.exp (2 * Real.pi * Complex.I * (ru.2 : ℝ)) := rfl
 
 /-- Two-piece piecewise-linear homeomorphism of `I` mapping `[0, c]` to `[0, 1/2]`. -/
@@ -379,24 +379,24 @@ def diskAngularHomeo (c : ℝ) (hc0 : 0 < c) (hc1 : c < 1) :
     Metric.closedBall (0 : ℂ) 1 ≃ₜ Metric.closedBall (0 : ℂ) 1 := by
   obtain ⟨hmem, hmemi, hli, hri⟩ := plSplit_props hc0 hc1
   let hI : I ≃ₜ I :=
-    { toFun := fun u ↦ ⟨plSplitFun c u.1, hmem u.1 u.2⟩
-      invFun := fun v ↦ ⟨plSplitInvFun c v.1, hmemi v.1 v.2⟩
-      left_inv := fun u ↦ Subtype.ext (hli u.1)
-      right_inv := fun v ↦ Subtype.ext (hri v.1)
+    { toFun := fun u ↦ ⟨plSplitFun c u.val, hmem u.val u.property⟩
+      invFun := fun v ↦ ⟨plSplitInvFun c v.val, hmemi v.val v.property⟩
+      left_inv := fun u ↦ Subtype.ext (hli u.val)
+      right_inv := fun v ↦ Subtype.ext (hri v.val)
       continuous_toFun := by
         refine Continuous.subtype_mk ?_ _
         have hc : Continuous (plSplitFun c) := by
           unfold plSplitFun
           refine Continuous.if_le (by fun_prop) (by fun_prop) continuous_id continuous_const ?_
           intro u hu; rw [hu]; field_simp; ring
-        exact hc.comp continuous_subtype_val
+        exact hc.comp continuous_subtypeVal
       continuous_invFun := by
         refine Continuous.subtype_mk ?_ _
         have hc : Continuous (plSplitInvFun c) := by
           unfold plSplitInvFun
           refine Continuous.if_le (by fun_prop) (by fun_prop) continuous_id continuous_const ?_
           intro v hv; rw [hv]; ring
-        exact hc.comp continuous_subtype_val }
+        exact hc.comp continuous_subtypeVal }
   have h0 : hI 0 = 0 := Subtype.ext (by simp [hI, plSplitFun, hc0.le])
   have h1 : hI 1 = 1 := Subtype.ext <| by
     change plSplitFun c 1 = 1
@@ -417,7 +417,7 @@ def diskAngularHomeo (c : ℝ) (hc0 : 0 < c) (hc1 : c < 1) :
   simp only [hI.injective.eq_iff, h0_iff, h1_iff]
 
 theorem diskAngularHomeo_polar (c : ℝ) (hc0 : 0 < c) (hc1 : c < 1) (r u : I) :
-    (diskAngularHomeo c hc0 hc1 (diskPolarMap (r, u))).1 =
+    (diskAngularHomeo c hc0 hc1 (diskPolarMap (r, u))).val =
       (r : ℝ) • Complex.exp (2 * Real.pi * Complex.I * plSplitFun c (u : ℝ)) := by
   unfold diskAngularHomeo
   exact congrArg Subtype.val (homeomorphOfIsQuotientMap_apply diskPolarMap_isQuotientMap _ _ (r, u))
@@ -460,24 +460,25 @@ def diskRotateHomeo (n : ℕ) (k : Fin n) :
     have : (2 * Real.pi * Complex.I * (k.val : ℝ) / (n : ℂ)) +
         (-2 * Real.pi * Complex.I * (k.val : ℝ) / (n : ℂ)) = 0 := by ring
     rw [this, Complex.exp_zero]
-  have hmem : ∀ z : Metric.closedBall (0 : ℂ) 1, ω * z.1 ∈ Metric.closedBall (0 : ℂ) 1 := fun z ↦ by
-    have hz : ‖z.1‖ ≤ 1 := by simpa only [Metric.mem_closedBall, dist_zero_right] using z.2
+  have hmem : ∀ z : Metric.closedBall (0 : ℂ) 1, ω * z.val ∈ Metric.closedBall (0 : ℂ) 1 :=
+      fun z ↦ by
+    have hz : ‖z.val‖ ≤ 1 := by simpa only [Metric.mem_closedBall, dist_zero_right] using z.property
     rw [Metric.mem_closedBall, dist_zero_right, norm_mul, hω, one_mul]; exact hz
   have hmem' : ∀ z : Metric.closedBall (0 : ℂ) 1,
-      ω' * z.1 ∈ Metric.closedBall (0 : ℂ) 1 := fun z ↦ by
-    have hz : ‖z.1‖ ≤ 1 := by simpa only [Metric.mem_closedBall, dist_zero_right] using z.2
+      ω' * z.val ∈ Metric.closedBall (0 : ℂ) 1 := fun z ↦ by
+    have hz : ‖z.val‖ ≤ 1 := by simpa only [Metric.mem_closedBall, dist_zero_right] using z.property
     rw [Metric.mem_closedBall, dist_zero_right, norm_mul, hω', one_mul]; exact hz
   exact
-    { toFun := fun z ↦ ⟨ω * z.1, hmem z⟩
-      invFun := fun z ↦ ⟨ω' * z.1, hmem' z⟩
+    { toFun := fun z ↦ ⟨ω * z.val, hmem z⟩
+      invFun := fun z ↦ ⟨ω' * z.val, hmem' z⟩
       left_inv := fun z ↦ Subtype.ext (by simp [← mul_assoc, hmul])
       right_inv := fun z ↦ Subtype.ext (by simp [← mul_assoc, mul_comm ω ω', hmul])
-      continuous_toFun := Continuous.subtype_mk (continuous_const.mul continuous_subtype_val) hmem
+      continuous_toFun := Continuous.subtype_mk (continuous_const.mul continuous_subtypeVal) hmem
       continuous_invFun :=
-        Continuous.subtype_mk (continuous_const.mul continuous_subtype_val) hmem' }
+        Continuous.subtype_mk (continuous_const.mul continuous_subtypeVal) hmem' }
 
 theorem diskRotateHomeo_diskArc (n : ℕ) [NeZero n] (k i : Fin n) (t : I) :
-    (diskRotateHomeo n k ⟨diskArc n (i + k) t, diskArc_mem_closedBall n (i + k) t⟩).1 =
+    (diskRotateHomeo n k ⟨diskArc n (i + k) t, diskArc_mem_closedBall n (i + k) t⟩).val =
       diskArc n i t := by
   change Complex.exp (-2 * Real.pi * Complex.I * (k.val : ℝ) / n) * diskArc n (i + k) t =
     diskArc n i t
@@ -536,14 +537,14 @@ end DiskPoly
 section CutAndPaste
 
 theorem diskAngularHomeo_symm_polar (c : ℝ) (hc0 : 0 < c) (hc1 : c < 1) (r v : I) :
-    ((diskAngularHomeo c hc0 hc1).symm (diskPolarMap (r, v))).1 =
+    ((diskAngularHomeo c hc0 hc1).symm (diskPolarMap (r, v))).val =
       (r : ℝ) • Complex.exp (2 * Real.pi * Complex.I * plSplitInvFun c (v : ℝ)) := by
   obtain ⟨_, hmemi, _, hri⟩ := plSplit_props hc0 hc1
-  let u : I := ⟨plSplitInvFun c (v : ℝ), hmemi v.1 v.2⟩
+  let u : I := ⟨plSplitInvFun c (v : ℝ), hmemi v.val v.property⟩
   have hfwd : diskAngularHomeo c hc0 hc1 (diskPolarMap (r, u)) = diskPolarMap (r, v) := by
     apply Subtype.ext
     rw [diskAngularHomeo_polar]
-    change (r : ℝ) • Complex.exp (2 * Real.pi * Complex.I * plSplitFun c (plSplitInvFun c v.1)) =
+    change (r : ℝ) • Complex.exp (2 * Real.pi * Complex.I * plSplitFun c (plSplitInvFun c v.val)) =
       (r : ℝ) • Complex.exp (2 * Real.pi * Complex.I * (v : ℝ))
     rw [hri]
   have hinv := congrArg (diskAngularHomeo c hc0 hc1).symm hfwd
@@ -573,51 +574,51 @@ private lemma upperHalf_re_im_bounds {z : ℂ} (hz : z ∈ Metric.closedBall (0 
 /-- Continuous map collapsing the closed unit disk onto its closed upper half-disk, fixing the
 upper semicircle pointwise and mapping the lower semicircle onto `[-1, 1]`. -/
 @[expose] def diskToUpperHalf (z : Metric.closedBall (0 : ℂ) 1) : Metric.closedBall (0 : ℂ) 1 :=
-  ⟨⟨z.1.re, (z.1.im + Real.sqrt (1 - z.1.re ^ 2)) / 2⟩, by
-    have ⟨hx, _⟩ := abs_re_le_one_of_mem_closedBall z.2
-    have ⟨hlo, hhi⟩ := upperHalf_re_im_bounds z.2
+  ⟨⟨z.val.re, (z.val.im + Real.sqrt (1 - z.val.re ^ 2)) / 2⟩, by
+    have ⟨hx, _⟩ := abs_re_le_one_of_mem_closedBall z.property
+    have ⟨hlo, hhi⟩ := upperHalf_re_im_bounds z.property
     rw [Metric.mem_closedBall, dist_zero_right]
-    have hsq : ‖(⟨z.1.re, (z.1.im + Real.sqrt (1 - z.1.re ^ 2)) / 2⟩ : ℂ)‖ ^ 2 ≤ 1 := by
+    have hsq : ‖(⟨z.val.re, (z.val.im + Real.sqrt (1 - z.val.re ^ 2)) / 2⟩ : ℂ)‖ ^ 2 ≤ 1 := by
       rw [norm_sq_eq_re_im]
-      have hsq_im : ((z.1.im + Real.sqrt (1 - z.1.re ^ 2)) / 2) ^ 2 ≤ 1 - z.1.re ^ 2 := by
-        have h1 : ((z.1.im + Real.sqrt (1 - z.1.re ^ 2)) / 2) ^ 2 ≤
-            (Real.sqrt (1 - z.1.re ^ 2)) ^ 2 := by nlinarith
+      have hsq_im : ((z.val.im + Real.sqrt (1 - z.val.re ^ 2)) / 2) ^ 2 ≤ 1 - z.val.re ^ 2 := by
+        have h1 : ((z.val.im + Real.sqrt (1 - z.val.re ^ 2)) / 2) ^ 2 ≤
+            (Real.sqrt (1 - z.val.re ^ 2)) ^ 2 := by nlinarith
         rwa [Real.sq_sqrt (sub_nonneg.mpr hx)] at h1
       linarith
-    nlinarith [norm_nonneg (⟨z.1.re, (z.1.im + Real.sqrt (1 - z.1.re ^ 2)) / 2⟩ : ℂ)]⟩
+    nlinarith [norm_nonneg (⟨z.val.re, (z.val.im + Real.sqrt (1 - z.val.re ^ 2)) / 2⟩ : ℂ)]⟩
 
 /-- Continuous map collapsing the closed unit disk onto its closed lower half-disk, fixing the
 lower semicircle pointwise and mapping the upper semicircle onto `[-1, 1]`. -/
 @[expose] def diskToLowerHalf (z : Metric.closedBall (0 : ℂ) 1) : Metric.closedBall (0 : ℂ) 1 :=
-  ⟨⟨z.1.re, (z.1.im - Real.sqrt (1 - z.1.re ^ 2)) / 2⟩, by
-    have ⟨hx, hy⟩ := abs_re_le_one_of_mem_closedBall z.2
-    have habs : |z.1.im| ≤ Real.sqrt (1 - z.1.re ^ 2) := by
+  ⟨⟨z.val.re, (z.val.im - Real.sqrt (1 - z.val.re ^ 2)) / 2⟩, by
+    have ⟨hx, hy⟩ := abs_re_le_one_of_mem_closedBall z.property
+    have habs : |z.val.im| ≤ Real.sqrt (1 - z.val.re ^ 2) := by
       rw [← Real.sqrt_sq_eq_abs]; exact Real.sqrt_le_sqrt hy
     rw [abs_le] at habs
     rw [Metric.mem_closedBall, dist_zero_right]
-    have hsq : ‖(⟨z.1.re, (z.1.im - Real.sqrt (1 - z.1.re ^ 2)) / 2⟩ : ℂ)‖ ^ 2 ≤ 1 := by
+    have hsq : ‖(⟨z.val.re, (z.val.im - Real.sqrt (1 - z.val.re ^ 2)) / 2⟩ : ℂ)‖ ^ 2 ≤ 1 := by
       rw [norm_sq_eq_re_im]
-      have hsq_im : ((z.1.im - Real.sqrt (1 - z.1.re ^ 2)) / 2) ^ 2 ≤ 1 - z.1.re ^ 2 := by
-        have h1 : ((z.1.im - Real.sqrt (1 - z.1.re ^ 2)) / 2) ^ 2 ≤
-            (Real.sqrt (1 - z.1.re ^ 2)) ^ 2 := by nlinarith
+      have hsq_im : ((z.val.im - Real.sqrt (1 - z.val.re ^ 2)) / 2) ^ 2 ≤ 1 - z.val.re ^ 2 := by
+        have h1 : ((z.val.im - Real.sqrt (1 - z.val.re ^ 2)) / 2) ^ 2 ≤
+            (Real.sqrt (1 - z.val.re ^ 2)) ^ 2 := by nlinarith
         rwa [Real.sq_sqrt (sub_nonneg.mpr hx)] at h1
       linarith
-    nlinarith [norm_nonneg (⟨z.1.re, (z.1.im - Real.sqrt (1 - z.1.re ^ 2)) / 2⟩ : ℂ)]⟩
+    nlinarith [norm_nonneg (⟨z.val.re, (z.val.im - Real.sqrt (1 - z.val.re ^ 2)) / 2⟩ : ℂ)]⟩
 
 theorem diskToLowerHalf_re (z : Metric.closedBall (0 : ℂ) 1) :
-    (diskToLowerHalf z).1.re = z.1.re := rfl
+    (diskToLowerHalf z).val.re = z.val.re := rfl
 
 theorem diskToLowerHalf_im (z : Metric.closedBall (0 : ℂ) 1) :
-    (diskToLowerHalf z).1.im = (z.1.im - Real.sqrt (1 - z.1.re ^ 2)) / 2 := rfl
+    (diskToLowerHalf z).val.im = (z.val.im - Real.sqrt (1 - z.val.re ^ 2)) / 2 := rfl
 
 theorem continuous_diskToUpperHalf : Continuous diskToUpperHalf := by
   refine Continuous.subtype_mk ?_ _
-  have hre : Continuous (fun z : Metric.closedBall (0 : ℂ) 1 ↦ z.1.re) :=
-    Complex.continuous_re.comp continuous_subtype_val
+  have hre : Continuous (fun z : Metric.closedBall (0 : ℂ) 1 ↦ z.val.re) :=
+    Complex.continuous_re.comp continuous_subtypeVal
   have him : Continuous (fun z : Metric.closedBall (0 : ℂ) 1 ↦
-      (z.1.im + Real.sqrt (1 - z.1.re ^ 2)) / 2) := by
-    have h1 : Continuous (fun z : Metric.closedBall (0 : ℂ) 1 ↦ z.1.im) :=
-      Complex.continuous_im.comp continuous_subtype_val
+      (z.val.im + Real.sqrt (1 - z.val.re ^ 2)) / 2) := by
+    have h1 : Continuous (fun z : Metric.closedBall (0 : ℂ) 1 ↦ z.val.im) :=
+      Complex.continuous_im.comp continuous_subtypeVal
     fun_prop
   exact (Complex.continuous_ofReal.comp hre |>.add
     ((Complex.continuous_ofReal.comp him).mul (continuous_const (y := Complex.I)))).congr fun z ↦ by
@@ -625,12 +626,12 @@ theorem continuous_diskToUpperHalf : Continuous diskToUpperHalf := by
 
 theorem continuous_diskToLowerHalf : Continuous diskToLowerHalf := by
   refine Continuous.subtype_mk ?_ _
-  have hre : Continuous (fun z : Metric.closedBall (0 : ℂ) 1 ↦ z.1.re) :=
-    Complex.continuous_re.comp continuous_subtype_val
+  have hre : Continuous (fun z : Metric.closedBall (0 : ℂ) 1 ↦ z.val.re) :=
+    Complex.continuous_re.comp continuous_subtypeVal
   have him : Continuous (fun z : Metric.closedBall (0 : ℂ) 1 ↦
-      (z.1.im - Real.sqrt (1 - z.1.re ^ 2)) / 2) := by
-    have h1 : Continuous (fun z : Metric.closedBall (0 : ℂ) 1 ↦ z.1.im) :=
-      Complex.continuous_im.comp continuous_subtype_val
+      (z.val.im - Real.sqrt (1 - z.val.re ^ 2)) / 2) := by
+    have h1 : Continuous (fun z : Metric.closedBall (0 : ℂ) 1 ↦ z.val.im) :=
+      Complex.continuous_im.comp continuous_subtypeVal
     fun_prop
   exact (Complex.continuous_ofReal.comp hre |>.add
     ((Complex.continuous_ofReal.comp him).mul (continuous_const (y := Complex.I)))).congr fun z ↦ by
@@ -638,132 +639,132 @@ theorem continuous_diskToLowerHalf : Continuous diskToLowerHalf := by
 
 theorem diskToUpperHalf_injective : Function.Injective diskToUpperHalf := by
   intro a b h
-  have hre : a.1.re = b.1.re := by
-    simpa [diskToUpperHalf] using congrArg (fun w : Metric.closedBall (0 : ℂ) 1 ↦ w.1.re) h
-  have him : (a.1.im + Real.sqrt (1 - a.1.re ^ 2)) / 2 =
-      (b.1.im + Real.sqrt (1 - b.1.re ^ 2)) / 2 := by
-    simpa [diskToUpperHalf] using congrArg (fun w : Metric.closedBall (0 : ℂ) 1 ↦ w.1.im) h
+  have hre : a.val.re = b.val.re := by
+    simpa [diskToUpperHalf] using congrArg (fun w : Metric.closedBall (0 : ℂ) 1 ↦ w.val.re) h
+  have him : (a.val.im + Real.sqrt (1 - a.val.re ^ 2)) / 2 =
+      (b.val.im + Real.sqrt (1 - b.val.re ^ 2)) / 2 := by
+    simpa [diskToUpperHalf] using congrArg (fun w : Metric.closedBall (0 : ℂ) 1 ↦ w.val.im) h
   rw [hre] at him
   exact Subtype.ext (Complex.ext hre (by linarith))
 
 theorem diskToLowerHalf_injective : Function.Injective diskToLowerHalf := by
   intro a b h
-  have hre : a.1.re = b.1.re := by
-    simpa [diskToLowerHalf] using congrArg (fun w : Metric.closedBall (0 : ℂ) 1 ↦ w.1.re) h
-  have him : (a.1.im - Real.sqrt (1 - a.1.re ^ 2)) / 2 =
-      (b.1.im - Real.sqrt (1 - b.1.re ^ 2)) / 2 := by
-    simpa [diskToLowerHalf] using congrArg (fun w : Metric.closedBall (0 : ℂ) 1 ↦ w.1.im) h
+  have hre : a.val.re = b.val.re := by
+    simpa [diskToLowerHalf] using congrArg (fun w : Metric.closedBall (0 : ℂ) 1 ↦ w.val.re) h
+  have him : (a.val.im - Real.sqrt (1 - a.val.re ^ 2)) / 2 =
+      (b.val.im - Real.sqrt (1 - b.val.re ^ 2)) / 2 := by
+    simpa [diskToLowerHalf] using congrArg (fun w : Metric.closedBall (0 : ℂ) 1 ↦ w.val.im) h
   rw [hre] at him
   exact Subtype.ext (Complex.ext hre (by linarith))
 
 theorem diskToUpperHalf_im_nonneg (z : Metric.closedBall (0 : ℂ) 1) :
-    0 ≤ (diskToUpperHalf z).1.im := (upperHalf_re_im_bounds z.2).1
+    0 ≤ (diskToUpperHalf z).val.im := (upperHalf_re_im_bounds z.property).1
 
 theorem diskToLowerHalf_im_nonpos (z : Metric.closedBall (0 : ℂ) 1) :
-    (diskToLowerHalf z).1.im ≤ 0 := by
-  have ⟨_, hy⟩ := abs_re_le_one_of_mem_closedBall z.2
-  have habs : |z.1.im| ≤ Real.sqrt (1 - z.1.re ^ 2) := by
+    (diskToLowerHalf z).val.im ≤ 0 := by
+  have ⟨_, hy⟩ := abs_re_le_one_of_mem_closedBall z.property
+  have habs : |z.val.im| ≤ Real.sqrt (1 - z.val.re ^ 2) := by
     rw [← Real.sqrt_sq_eq_abs]; exact Real.sqrt_le_sqrt hy
   rw [abs_le] at habs
-  change (z.1.im - Real.sqrt (1 - z.1.re ^ 2)) / 2 ≤ 0; linarith
+  change (z.val.im - Real.sqrt (1 - z.val.re ^ 2)) / 2 ≤ 0; linarith
 
 theorem diskToUpperHalf_surj_of_nonneg {w : Metric.closedBall (0 : ℂ) 1}
-    (hw : 0 ≤ w.1.im) : ∃ z, diskToUpperHalf z = w := by
-  have ⟨hx, hy⟩ := abs_re_le_one_of_mem_closedBall w.2
-  have hsq : w.1.im ≤ Real.sqrt (1 - w.1.re ^ 2) := by
+    (hw : 0 ≤ w.val.im) : ∃ z, diskToUpperHalf z = w := by
+  have ⟨hx, hy⟩ := abs_re_le_one_of_mem_closedBall w.property
+  have hsq : w.val.im ≤ Real.sqrt (1 - w.val.re ^ 2) := by
     rw [← Real.sqrt_sq hw]; exact Real.sqrt_le_sqrt hy
-  let z : ℂ := ⟨w.1.re, 2 * w.1.im - Real.sqrt (1 - w.1.re ^ 2)⟩
+  let z : ℂ := ⟨w.val.re, 2 * w.val.im - Real.sqrt (1 - w.val.re ^ 2)⟩
   have hz : z ∈ Metric.closedBall (0 : ℂ) 1 := by
     rw [Metric.mem_closedBall, dist_zero_right]
     have hnorm : ‖z‖ ^ 2 ≤ 1 := by
       rw [norm_sq_eq_re_im]
-      have him2 : (2 * w.1.im - Real.sqrt (1 - w.1.re ^ 2)) ^ 2 ≤
-          (Real.sqrt (1 - w.1.re ^ 2)) ^ 2 := by nlinarith
+      have him2 : (2 * w.val.im - Real.sqrt (1 - w.val.re ^ 2)) ^ 2 ≤
+          (Real.sqrt (1 - w.val.re ^ 2)) ^ 2 := by nlinarith
       rw [Real.sq_sqrt (sub_nonneg.mpr hx)] at him2
       linarith
     nlinarith [norm_nonneg z]
   exact ⟨⟨z, hz⟩, Subtype.ext (Complex.ext rfl (by
-    change (z.im + Real.sqrt (1 - z.re ^ 2)) / 2 = w.1.im; dsimp only [z]; ring))⟩
+    change (z.im + Real.sqrt (1 - z.re ^ 2)) / 2 = w.val.im; dsimp only [z]; ring))⟩
 
 theorem diskToLowerHalf_surj_of_nonpos {w : Metric.closedBall (0 : ℂ) 1}
-    (hw : w.1.im ≤ 0) : ∃ z, diskToLowerHalf z = w := by
-  have ⟨hx, hy⟩ := abs_re_le_one_of_mem_closedBall w.2
-  have hsq : -w.1.im ≤ Real.sqrt (1 - w.1.re ^ 2) := by
+    (hw : w.val.im ≤ 0) : ∃ z, diskToLowerHalf z = w := by
+  have ⟨hx, hy⟩ := abs_re_le_one_of_mem_closedBall w.property
+  have hsq : -w.val.im ≤ Real.sqrt (1 - w.val.re ^ 2) := by
     rw [← Real.sqrt_sq (neg_nonneg.mpr hw)]; exact Real.sqrt_le_sqrt (by simpa using hy)
-  let z : ℂ := ⟨w.1.re, 2 * w.1.im + Real.sqrt (1 - w.1.re ^ 2)⟩
+  let z : ℂ := ⟨w.val.re, 2 * w.val.im + Real.sqrt (1 - w.val.re ^ 2)⟩
   have hz : z ∈ Metric.closedBall (0 : ℂ) 1 := by
     rw [Metric.mem_closedBall, dist_zero_right]
     have hnorm : ‖z‖ ^ 2 ≤ 1 := by
       rw [norm_sq_eq_re_im]
-      have him2 : (2 * w.1.im + Real.sqrt (1 - w.1.re ^ 2)) ^ 2 ≤
-          (Real.sqrt (1 - w.1.re ^ 2)) ^ 2 := by nlinarith
+      have him2 : (2 * w.val.im + Real.sqrt (1 - w.val.re ^ 2)) ^ 2 ≤
+          (Real.sqrt (1 - w.val.re ^ 2)) ^ 2 := by nlinarith
       rw [Real.sq_sqrt (sub_nonneg.mpr hx)] at him2
       linarith
     nlinarith [norm_nonneg z]
   exact ⟨⟨z, hz⟩, Subtype.ext (Complex.ext rfl (by
-    change (z.im - Real.sqrt (1 - z.re ^ 2)) / 2 = w.1.im; dsimp only [z]; ring))⟩
+    change (z.im - Real.sqrt (1 - z.re ^ 2)) / 2 = w.val.im; dsimp only [z]; ring))⟩
 
 theorem diskToUpperHalf_eq_self_of_upper {z : Metric.closedBall (0 : ℂ) 1}
-    (hnorm : ‖z.1‖ = 1) (him : 0 ≤ z.1.im) : diskToUpperHalf z = z := by
-  have hsq : 1 - z.1.re ^ 2 = z.1.im ^ 2 := by
-    have := norm_sq_eq_re_im z.1; rw [hnorm, one_pow] at this; linarith
+    (hnorm : ‖z.val‖ = 1) (him : 0 ≤ z.val.im) : diskToUpperHalf z = z := by
+  have hsq : 1 - z.val.re ^ 2 = z.val.im ^ 2 := by
+    have := norm_sq_eq_re_im z.val; rw [hnorm, one_pow] at this; linarith
   refine Subtype.ext (Complex.ext rfl ?_)
-  change (z.1.im + Real.sqrt (1 - z.1.re ^ 2)) / 2 = z.1.im
+  change (z.val.im + Real.sqrt (1 - z.val.re ^ 2)) / 2 = z.val.im
   rw [hsq, Real.sqrt_sq him]; ring
 
 theorem diskToLowerHalf_eq_self_of_lower {z : Metric.closedBall (0 : ℂ) 1}
-    (hnorm : ‖z.1‖ = 1) (him : z.1.im ≤ 0) : diskToLowerHalf z = z := by
-  have hsq : 1 - z.1.re ^ 2 = (-z.1.im) ^ 2 := by
-    have := norm_sq_eq_re_im z.1; rw [hnorm, one_pow] at this; linarith
+    (hnorm : ‖z.val‖ = 1) (him : z.val.im ≤ 0) : diskToLowerHalf z = z := by
+  have hsq : 1 - z.val.re ^ 2 = (-z.val.im) ^ 2 := by
+    have := norm_sq_eq_re_im z.val; rw [hnorm, one_pow] at this; linarith
   refine Subtype.ext (Complex.ext rfl ?_)
-  change (z.1.im - Real.sqrt (1 - z.1.re ^ 2)) / 2 = z.1.im
+  change (z.val.im - Real.sqrt (1 - z.val.re ^ 2)) / 2 = z.val.im
   rw [hsq, Real.sqrt_sq (neg_nonneg.mpr him)]; ring
 
 theorem diskToUpperHalf_eq_re_of_lower {z : Metric.closedBall (0 : ℂ) 1}
-    (hnorm : ‖z.1‖ = 1) (him : z.1.im ≤ 0) :
-    (diskToUpperHalf z).1 = (z.1.re : ℂ) := by
-  have hsq : 1 - z.1.re ^ 2 = (-z.1.im) ^ 2 := by
-    have := norm_sq_eq_re_im z.1; rw [hnorm, one_pow] at this; linarith
+    (hnorm : ‖z.val‖ = 1) (him : z.val.im ≤ 0) :
+    (diskToUpperHalf z).val = (z.val.re : ℂ) := by
+  have hsq : 1 - z.val.re ^ 2 = (-z.val.im) ^ 2 := by
+    have := norm_sq_eq_re_im z.val; rw [hnorm, one_pow] at this; linarith
   apply Complex.ext
   · rfl
-  · change (z.1.im + Real.sqrt (1 - z.1.re ^ 2)) / 2 = 0
+  · change (z.val.im + Real.sqrt (1 - z.val.re ^ 2)) / 2 = 0
     rw [hsq, Real.sqrt_sq (neg_nonneg.mpr him)]; ring
 
 theorem diskToLowerHalf_eq_re_of_upper {z : Metric.closedBall (0 : ℂ) 1}
-    (hnorm : ‖z.1‖ = 1) (him : 0 ≤ z.1.im) :
-    (diskToLowerHalf z).1 = (z.1.re : ℂ) := by
-  have hsq : 1 - z.1.re ^ 2 = z.1.im ^ 2 := by
-    have := norm_sq_eq_re_im z.1; rw [hnorm, one_pow] at this; linarith
+    (hnorm : ‖z.val‖ = 1) (him : 0 ≤ z.val.im) :
+    (diskToLowerHalf z).val = (z.val.re : ℂ) := by
+  have hsq : 1 - z.val.re ^ 2 = z.val.im ^ 2 := by
+    have := norm_sq_eq_re_im z.val; rw [hnorm, one_pow] at this; linarith
   apply Complex.ext
   · rfl
-  · change (z.1.im - Real.sqrt (1 - z.1.re ^ 2)) / 2 = 0
+  · change (z.val.im - Real.sqrt (1 - z.val.re ^ 2)) / 2 = 0
     rw [hsq, Real.sqrt_sq him]; ring
 
 private lemma diskToLowerHalf_eq_diskToUpperHalf_iff (z₁ z₂ : Metric.closedBall (0 : ℂ) 1) :
     diskToLowerHalf z₁ = diskToUpperHalf z₂ ↔
-      ∃ t : I, z₁.1 = Complex.exp (Real.pi * Complex.I * (t : ℝ)) ∧
-        z₂.1 = Complex.exp (Real.pi * Complex.I * (2 - (t : ℝ))) := by
+      ∃ t : I, z₁.val = Complex.exp (Real.pi * Complex.I * (t : ℝ)) ∧
+        z₂.val = Complex.exp (Real.pi * Complex.I * (2 - (t : ℝ))) := by
   constructor
   · intro h
-    have hre : z₁.1.re = z₂.1.re := by
+    have hre : z₁.val.re = z₂.val.re := by
       simpa [diskToLowerHalf, diskToUpperHalf] using
-        congrArg (fun w : Metric.closedBall (0 : ℂ) 1 ↦ w.1.re) h
-    have him_eq : (diskToLowerHalf z₁).1.im = (diskToUpperHalf z₂).1.im :=
-      congrArg (fun w : Metric.closedBall (0 : ℂ) 1 ↦ w.1.im) h
+        congrArg (fun w : Metric.closedBall (0 : ℂ) 1 ↦ w.val.re) h
+    have him_eq : (diskToLowerHalf z₁).val.im = (diskToUpperHalf z₂).val.im :=
+      congrArg (fun w : Metric.closedBall (0 : ℂ) 1 ↦ w.val.im) h
     have hlo := diskToLowerHalf_im_nonpos z₁
     have hup := diskToUpperHalf_im_nonneg z₂
-    have him1_0 : (diskToLowerHalf z₁).1.im = 0 := by linarith
-    have him2_0 : (diskToUpperHalf z₂).1.im = 0 := by linarith
-    have hz1_im : z₁.1.im = Real.sqrt (1 - z₁.1.re ^ 2) := by
-      change (z₁.1.im - Real.sqrt (1 - z₁.1.re ^ 2)) / 2 = 0 at him1_0; linarith
-    have hz2_im : z₂.1.im = -Real.sqrt (1 - z₁.1.re ^ 2) := by
-      change (z₂.1.im + Real.sqrt (1 - z₂.1.re ^ 2)) / 2 = 0 at him2_0
+    have him1_0 : (diskToLowerHalf z₁).val.im = 0 := by linarith
+    have him2_0 : (diskToUpperHalf z₂).val.im = 0 := by linarith
+    have hz1_im : z₁.val.im = Real.sqrt (1 - z₁.val.re ^ 2) := by
+      change (z₁.val.im - Real.sqrt (1 - z₁.val.re ^ 2)) / 2 = 0 at him1_0; linarith
+    have hz2_im : z₂.val.im = -Real.sqrt (1 - z₁.val.re ^ 2) := by
+      change (z₂.val.im + Real.sqrt (1 - z₂.val.re ^ 2)) / 2 = 0 at him2_0
       rw [← hre] at him2_0; linarith
-    have ⟨hx1, _⟩ := abs_re_le_one_of_mem_closedBall z₁.2
-    have hx_abs : z₁.1.re ∈ Set.Icc (-1 : ℝ) 1 := by
-      have : |z₁.1.re| ≤ 1 := by rw [← sq_le_one_iff_abs_le_one]; exact hx1
+    have ⟨hx1, _⟩ := abs_re_le_one_of_mem_closedBall z₁.property
+    have hx_abs : z₁.val.re ∈ Set.Icc (-1 : ℝ) 1 := by
+      have : |z₁.val.re| ≤ 1 := by rw [← sq_le_one_iff_abs_le_one]; exact hx1
       exact abs_le.mp this
-    let θ : ℝ := Real.arccos z₁.1.re
+    let θ : ℝ := Real.arccos z₁.val.re
     have hθ_mem : θ / Real.pi ∈ I :=
       ⟨div_nonneg (Real.arccos_nonneg _) Real.pi_pos.le,
         (div_le_one Real.pi_pos).mpr (Real.arccos_le_pi _)⟩
@@ -789,13 +790,14 @@ private lemma diskToLowerHalf_eq_diskToUpperHalf_iff (z₁ z₂ : Metric.closedB
       push_cast; ring
     have harg2 : Real.pi * Complex.I * (2 - (t : ℝ)) =
         ((2 * Real.pi - Real.pi * (t : ℝ) : ℝ) : ℂ) * Complex.I := by push_cast; ring
-    have hn1 : ‖z₁.1‖ = 1 := by rw [hz1, harg1, Complex.norm_exp_ofReal_mul_I]
-    have hn2 : ‖z₂.1‖ = 1 := by rw [hz2, harg2, Complex.norm_exp_ofReal_mul_I]
+    have hn1 : ‖z₁.val‖ = 1 := by rw [hz1, harg1, Complex.norm_exp_ofReal_mul_I]
+    have hn2 : ‖z₂.val‖ = 1 := by rw [hz2, harg2, Complex.norm_exp_ofReal_mul_I]
     have hsin_nonneg : 0 ≤ Real.sin (Real.pi * (t : ℝ)) :=
-      Real.sin_nonneg_of_mem_Icc ⟨by positivity [t.2.1], by nlinarith [Real.pi_pos, t.2.2]⟩
-    have him1 : 0 ≤ z₁.1.im := by
+      Real.sin_nonneg_of_mem_Icc ⟨by positivity [t.property.1], by nlinarith [Real.pi_pos,
+          t.property.2]⟩
+    have him1 : 0 ≤ z₁.val.im := by
       rw [hz1, harg1, Complex.exp_ofReal_mul_I_im]; exact hsin_nonneg
-    have him2 : z₂.1.im ≤ 0 := by
+    have him2 : z₂.val.im ≤ 0 := by
       rw [hz2, harg2, Complex.exp_ofReal_mul_I_im, Real.sin_two_pi_sub]; linarith
     apply Subtype.ext
     rw [diskToLowerHalf_eq_re_of_upper hn1 him1, diskToUpperHalf_eq_re_of_lower hn2 him2]
@@ -850,7 +852,7 @@ theorem diskGlueMap_isQuotientMap (n₁ n₂ : ℕ) (hn₁ : 2 ≤ n₁) (hn₂ 
   refine Topology.IsQuotientMap.of_surjective_continuous ?_ ?_
   · intro y
     let w := diskAngularHomeo (((n₂ - 1 : ℕ) : ℝ) / ((n₁ + n₂ - 2 : ℕ) : ℝ)) hc_0 hc_1 y
-    by_cases hw : 0 ≤ w.1.im
+    by_cases hw : 0 ≤ w.val.im
     · obtain ⟨u, hu⟩ := diskToUpperHalf_surj_of_nonneg hw
       let z := (diskRotateHomeo n₂ 1).symm
         ((diskAngularHomeo (((n₂ - 1 : ℕ) : ℝ) / (n₂ : ℝ)) h2_0 h2_1).symm u)
@@ -876,7 +878,7 @@ theorem diskGlueMap_eq_iff (n₁ n₂ : ℕ) [NeZero n₁] [NeZero n₂] (hn₁ 
       a = b ∨
       (∃ (z₁ z₂ : Metric.closedBall (0 : ℂ) 1) (t : I),
         ((a = Sum.inl z₁ ∧ b = Sum.inr z₂) ∨ (a = Sum.inr z₂ ∧ b = Sum.inl z₁)) ∧
-        z₁.1 = diskArc n₁ 0 t ∧ z₂.1 = diskArc n₂ 0 (unitInterval.symm t)) := by
+        z₁.val = diskArc n₁ 0 t ∧ z₂.val = diskArc n₂ 0 (unitInterval.symm t)) := by
   have h1_0 : (0 : ℝ) < 1 / (n₁ : ℝ) := by positivity
   have h1_1 : (1 : ℝ) / (n₁ : ℝ) < 1 :=
     (div_lt_one (by positivity)).mpr (by exact_mod_cast (by omega : 1 < n₁))
@@ -887,21 +889,21 @@ theorem diskGlueMap_eq_iff (n₁ n₂ : ℕ) [NeZero n₁] [NeZero n₂] (hn₁ 
   have hn1R : (0 : ℝ) < (n₁ : ℝ) := Nat.cast_pos.mpr (by omega)
   have hn2R : (0 : ℝ) < (n₂ : ℝ) := Nat.cast_pos.mpr (by omega)
   have hA1 : ∀ (z₁ : Metric.closedBall (0 : ℂ) 1) (t : I),
-      (diskAngularHomeo (1 / (n₁ : ℝ)) h1_0 h1_1 z₁).1 =
+      (diskAngularHomeo (1 / (n₁ : ℝ)) h1_0 h1_1 z₁).val =
           Complex.exp (Real.pi * Complex.I * (t : ℝ)) ↔
-        z₁.1 = diskArc n₁ 0 t := by
+        z₁.val = diskArc n₁ 0 t := by
     intro z₁ t
     have h1n : (1 : ℝ) ≤ (n₁ : ℝ) := by exact_mod_cast (by omega : 1 ≤ n₁)
-    let u : I := ⟨(t : ℝ) / (n₁ : ℝ), div_nonneg t.2.1 hn1R.le,
-      (div_le_one hn1R).mpr (by linarith [t.2.2])⟩
-    have hval : (diskAngularHomeo (1 / (n₁ : ℝ)) h1_0 h1_1 (diskPolarMap (1, u))).1 =
+    let u : I := ⟨(t : ℝ) / (n₁ : ℝ), div_nonneg t.property.1 hn1R.le,
+      (div_le_one hn1R).mpr (by linarith [t.property.2])⟩
+    have hval : (diskAngularHomeo (1 / (n₁ : ℝ)) h1_0 h1_1 (diskPolarMap (1, u))).val =
         Complex.exp (Real.pi * Complex.I * (t : ℝ)) := by
       rw [diskAngularHomeo_polar]; simp only [Set.Icc.coe_one, one_smul]
-      have hle : (u : ℝ) ≤ 1 / (n₁ : ℝ) := div_le_div_of_nonneg_right t.2.2 hn1R.le
+      have hle : (u : ℝ) ≤ 1 / (n₁ : ℝ) := div_le_div_of_nonneg_right t.property.2 hn1R.le
       have hpl : plSplitFun (1 / (n₁ : ℝ)) (u : ℝ) = (t : ℝ) / 2 := by
         unfold plSplitFun; rw [ite_eq_left hle]; dsimp only [u]; field_simp [hn1R.ne']
       rw [hpl]; congr 1; push_cast; ring
-    have hpol : (diskPolarMap (1, u)).1 = diskArc n₁ 0 t := by
+    have hpol : (diskPolarMap (1, u)).val = diskArc n₁ 0 t := by
       simp only [diskPolarMap, Set.Icc.coe_one, one_smul, u, diskArc, Fin.val_zero, Nat.cast_zero]
       congr 1; push_cast; ring
     constructor
@@ -914,24 +916,24 @@ theorem diskGlueMap_eq_iff (n₁ n₂ : ℕ) [NeZero n₁] [NeZero n₂] (hn₁ 
       have heq : z₁ = diskPolarMap (1, u) := Subtype.ext (h.trans hpol.symm)
       rw [heq, hval]
   have hA2 : ∀ (z₂ : Metric.closedBall (0 : ℂ) 1) (t : I),
-      (diskAngularHomeo (((n₂ - 1 : ℕ) : ℝ) / (n₂ : ℝ)) h2_0 h2_1 (diskRotateHomeo n₂ 1 z₂)).1 =
+      (diskAngularHomeo (((n₂ - 1 : ℕ) : ℝ) / (n₂ : ℝ)) h2_0 h2_1 (diskRotateHomeo n₂ 1 z₂)).val =
           Complex.exp (Real.pi * Complex.I * (2 - (t : ℝ))) ↔
-        z₂.1 = diskArc n₂ 0 (unitInterval.symm t) := by
+        z₂.val = diskArc n₂ 0 (unitInterval.symm t) := by
     intro z₂ t
     let s : ℝ := ((n₂ - 1 : ℕ) : ℝ) + (1 - (t : ℝ))
     have hn2_sub : ((n₂ - 1 : ℕ) : ℝ) + 1 = (n₂ : ℝ) := by
       exact_mod_cast Nat.sub_add_cancel (by omega : 1 ≤ n₂)
     let u : I := ⟨s / (n₂ : ℝ),
-      div_nonneg (add_nonneg (Nat.cast_nonneg _) (sub_nonneg.mpr t.2.2)) hn2R.le,
-      (div_le_one hn2R).mpr (by dsimp only [s]; linarith [t.2.1])⟩
+      div_nonneg (add_nonneg (Nat.cast_nonneg _) (sub_nonneg.mpr t.property.2)) hn2R.le,
+      (div_le_one hn2R).mpr (by dsimp only [s]; linarith [t.property.1])⟩
     have hval : (diskAngularHomeo (((n₂ - 1 : ℕ) : ℝ) / (n₂ : ℝ)) h2_0 h2_1
-        (diskPolarMap (1, u))).1 = Complex.exp (Real.pi * Complex.I * (2 - (t : ℝ))) := by
+        (diskPolarMap (1, u))).val = Complex.exp (Real.pi * Complex.I * (2 - (t : ℝ))) := by
       rw [diskAngularHomeo_polar]; simp only [Set.Icc.coe_one, one_smul]
       have hpl : plSplitFun (((n₂ - 1 : ℕ) : ℝ) / (n₂ : ℝ)) (u : ℝ) = 1 - (t : ℝ) / 2 := by
         unfold plSplitFun; split_ifs with hle
         · have ht1 : (t : ℝ) = 1 := by
             have := (div_le_div_iff_of_pos_right hn2R).mp hle
-            dsimp only [u, s] at this; linarith [t.2.2]
+            dsimp only [u, s] at this; linarith [t.property.2]
           have hu_eq : (u : ℝ) = ((n₂ - 1 : ℕ) : ℝ) / (n₂ : ℝ) := by
             dsimp only [u, s]; rw [ht1]; ring
           have hnum_ne : ((n₂ - 1 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
@@ -943,7 +945,7 @@ theorem diskGlueMap_eq_iff (n₁ n₂ : ℕ) [NeZero n₁] [NeZero n₂] (hn₁ 
     let klast : Fin n₂ := ⟨n₂ - 1, Nat.sub_lt (by omega) Nat.one_pos⟩
     have hk_add : klast + 1 = 0 := Fin.ext <| by
       rw [fin_add_one_val hn₂, ite_eq_right (by dsimp [klast]; omega), Fin.val_zero]
-    have hpol : (diskPolarMap (1, u)).1 = diskArc n₂ klast (unitInterval.symm t) := by
+    have hpol : (diskPolarMap (1, u)).val = diskArc n₂ klast (unitInterval.symm t) := by
       simp only [diskPolarMap, Set.Icc.coe_one, one_smul, u, s, diskArc, klast,
         unitInterval.coe_symm_eq]
       congr 1; push_cast; ring
@@ -1006,7 +1008,7 @@ theorem diskGlueMap_eq_iff (n₁ n₂ : ℕ) [NeZero n₁] [NeZero n₂] (hn₁ 
 theorem diskGlueMap_inr_arc (n₁ n₂ : ℕ) (hn₁ : 2 ≤ n₁) (hn₂ : 2 ≤ n₂)
     (j : Fin (n₂ - 1)) (t : I) :
     (diskGlueMap n₁ n₂ hn₁ hn₂
-      (Sum.inr ⟨diskArc n₂ ⟨j.val + 1, by omega⟩ t, diskArc_mem_closedBall n₂ _ t⟩)).1 =
+      (Sum.inr ⟨diskArc n₂ ⟨j.val + 1, by omega⟩ t, diskArc_mem_closedBall n₂ _ t⟩)).val =
       diskArc (n₁ + n₂ - 2) ⟨j.val, by omega⟩ t := by
   have _ : NeZero n₂ := ⟨by omega⟩
   have hn2R : (0 : ℝ) < (n₂ : ℝ) := Nat.cast_pos.mpr (by omega)
@@ -1018,8 +1020,8 @@ theorem diskGlueMap_inr_arc (n₁ n₂ : ℕ) (hn₁ : 2 ≤ n₁) (hn₂ : 2 �
   dsimp only [diskGlueMap]
   have hj1_le : (j.val : ℝ) + 1 ≤ (n₂ : ℝ) := by exact_mod_cast (by omega : j.val + 1 ≤ n₂)
   let u : I := ⟨((j.val : ℝ) + (t : ℝ)) / (n₂ : ℝ),
-    div_nonneg (add_nonneg (Nat.cast_nonneg _) t.2.1) hn2R.le,
-    (div_le_one hn2R).mpr (by linarith [t.2.2])⟩
+    div_nonneg (add_nonneg (Nat.cast_nonneg _) t.property.1) hn2R.le,
+    (div_le_one hn2R).mpr (by linarith [t.property.2])⟩
   have hrot : diskRotateHomeo n₂ 1
       ⟨diskArc n₂ ⟨j.val + 1, by omega⟩ t, diskArc_mem_closedBall n₂ _ t⟩ =
       diskPolarMap (1, u) := by
@@ -1031,25 +1033,25 @@ theorem diskGlueMap_inr_arc (n₁ n₂ : ℕ) (hn₁ : 2 ≤ n₁) (hn₂ : 2 �
     simp only [diskPolarMap, Set.Icc.coe_one, one_smul, u, diskArc]; congr 1; push_cast; ring
   rw [hrot]
   let v : I := ⟨((j.val : ℝ) + (t : ℝ)) / (2 * ((n₂ - 1 : ℕ) : ℝ)),
-    div_nonneg (add_nonneg (Nat.cast_nonneg _) t.2.1) (by positivity),
+    div_nonneg (add_nonneg (Nat.cast_nonneg _) t.property.1) (by positivity),
     (div_le_one (by positivity)).mpr (by
-      have hj : (j.val : ℝ) + 1 ≤ ((n₂ - 1 : ℕ) : ℝ) := by exact_mod_cast j.2
-      linarith [t.2.2])⟩
+      have hj : (j.val : ℝ) + 1 ≤ ((n₂ - 1 : ℕ) : ℝ) := by exact_mod_cast j.isLt
+      linarith [t.property.2])⟩
   have h_ang : diskAngularHomeo (((n₂ - 1 : ℕ) : ℝ) / (n₂ : ℝ)) h2_0 h2_1 (diskPolarMap (1, u)) =
       diskPolarMap (1, v) := by
     apply Subtype.ext; rw [diskAngularHomeo_polar]
     simp only [diskPolarMap, Set.Icc.coe_one, one_smul]
-    have hj_le : (j.val : ℝ) + 1 ≤ ((n₂ - 1 : ℕ) : ℝ) := by exact_mod_cast j.2
+    have hj_le : (j.val : ℝ) + 1 ≤ ((n₂ - 1 : ℕ) : ℝ) := by exact_mod_cast j.isLt
     have hle : (u : ℝ) ≤ ((n₂ - 1 : ℕ) : ℝ) / (n₂ : ℝ) :=
-      div_le_div_of_nonneg_right (by linarith [t.2.2]) hn2R.le
+      div_le_div_of_nonneg_right (by linarith [t.property.2]) hn2R.le
     have hpl : plSplitFun (((n₂ - 1 : ℕ) : ℝ) / (n₂ : ℝ)) (u : ℝ) = (v : ℝ) := by
       unfold plSplitFun; rw [ite_eq_left hle]; dsimp only [u, v]; field_simp [hn2R.ne', hn2mR.ne']
     rw [hpl]
   rw [h_ang]
   have hv_le_half : (v : ℝ) ≤ 1 / 2 := by
     dsimp only [v]; rw [div_le_iff₀ (by positivity)]
-    have : (j.val : ℝ) + 1 ≤ ((n₂ - 1 : ℕ) : ℝ) := by exact_mod_cast j.2
-    linarith [t.2.2]
+    have : (j.val : ℝ) + 1 ≤ ((n₂ - 1 : ℕ) : ℝ) := by exact_mod_cast j.isLt
+    linarith [t.property.2]
   have hup : diskToUpperHalf (diskPolarMap (1, v)) = diskPolarMap (1, v) := by
     refine diskToUpperHalf_eq_self_of_upper ?_ ?_
     · simp only [diskPolarMap, Set.Icc.coe_one, one_smul, norm_exp_two_pi_I_mul]
@@ -1057,7 +1059,7 @@ theorem diskGlueMap_inr_arc (n₁ n₂ : ℕ) (hn₁ : 2 ≤ n₁) (hn₂ : 2 �
       have harg : 2 * ↑Real.pi * Complex.I * ((v : ℝ) : ℂ) =
           ((2 * Real.pi * (v : ℝ) : ℝ) : ℂ) * Complex.I := by push_cast; ring
       rw [harg, Complex.exp_ofReal_mul_I_im]
-      exact Real.sin_nonneg_of_mem_Icc ⟨by positivity [v.2.1], by nlinarith [Real.pi_pos]⟩
+      exact Real.sin_nonneg_of_mem_Icc ⟨by positivity [v.property.1], by nlinarith [Real.pi_pos]⟩
   rw [hup, diskAngularHomeo_symm_polar]
   simp only [Set.Icc.coe_one, one_smul, diskArc]
   have hinv : plSplitInvFun (((n₂ - 1 : ℕ) : ℝ) / ((n₁ + n₂ - 2 : ℕ) : ℝ)) (v : ℝ) =
@@ -1069,7 +1071,7 @@ theorem diskGlueMap_inr_arc (n₁ n₂ : ℕ) (hn₁ : 2 ≤ n₁) (hn₂ : 2 �
 theorem diskGlueMap_inl_arc (n₁ n₂ : ℕ) (hn₁ : 2 ≤ n₁) (hn₂ : 2 ≤ n₂)
     (j : Fin (n₁ - 1)) (t : I) :
     (diskGlueMap n₁ n₂ hn₁ hn₂
-      (Sum.inl ⟨diskArc n₁ ⟨j.val + 1, by omega⟩ t, diskArc_mem_closedBall n₁ _ t⟩)).1 =
+      (Sum.inl ⟨diskArc n₁ ⟨j.val + 1, by omega⟩ t, diskArc_mem_closedBall n₁ _ t⟩)).val =
       diskArc (n₁ + n₂ - 2) ⟨(n₂ - 1) + j.val, by omega⟩ t := by
   have hn1R : (0 : ℝ) < (n₁ : ℝ) := Nat.cast_pos.mpr (by omega)
   have hn1mR : (0 : ℝ) < ((n₁ - 1 : ℕ) : ℝ) := Nat.cast_pos.mpr (by omega)
@@ -1085,8 +1087,8 @@ theorem diskGlueMap_inl_arc (n₁ n₂ : ℕ) (hn₁ : 2 ≤ n₁) (hn₂ : 2 �
   have hj1_le : ((j.val + 1 : ℕ) : ℝ) + 1 ≤ (n₁ : ℝ) := by
     exact_mod_cast (by omega : j.val + 1 + 1 ≤ n₁)
   let u : I := ⟨(((j.val + 1 : ℕ) : ℝ) + (t : ℝ)) / (n₁ : ℝ),
-    div_nonneg (add_nonneg (Nat.cast_nonneg _) t.2.1) hn1R.le,
-    (div_le_one hn1R).mpr (by linarith [t.2.2])⟩
+    div_nonneg (add_nonneg (Nat.cast_nonneg _) t.property.1) hn1R.le,
+    (div_le_one hn1R).mpr (by linarith [t.property.2])⟩
   have hpol : (⟨diskArc n₁ ⟨j.val + 1, by omega⟩ t, diskArc_mem_closedBall n₁ _ t⟩ :
       Metric.closedBall (0 : ℂ) 1) = diskPolarMap (1, u) := by
     apply Subtype.ext; simp only [diskPolarMap, Set.Icc.coe_one, one_smul, u, diskArc]
@@ -1094,11 +1096,11 @@ theorem diskGlueMap_inl_arc (n₁ n₂ : ℕ) (hn₁ : 2 ≤ n₁) (hn₂ : 2 �
   rw [hpol]
   let v : I := ⟨1 / 2 + ((j.val : ℝ) + (t : ℝ)) / (2 * ((n₁ - 1 : ℕ) : ℝ)),
     by have : 0 ≤ ((j.val : ℝ) + (t : ℝ)) / (2 * ((n₁ - 1 : ℕ) : ℝ)) :=
-         div_nonneg (add_nonneg (Nat.cast_nonneg _) t.2.1) (by positivity)
+         div_nonneg (add_nonneg (Nat.cast_nonneg _) t.property.1) (by positivity)
        linarith,
-    by have hj : (j.val : ℝ) + 1 ≤ ((n₁ - 1 : ℕ) : ℝ) := by exact_mod_cast j.2
+    by have hj : (j.val : ℝ) + 1 ≤ ((n₁ - 1 : ℕ) : ℝ) := by exact_mod_cast j.isLt
        have hle : ((j.val : ℝ) + (t : ℝ)) / (2 * ((n₁ - 1 : ℕ) : ℝ)) ≤ 1 / 2 :=
-         (div_le_iff₀ (by positivity)).mpr (by linarith [t.2.2])
+         (div_le_iff₀ (by positivity)).mpr (by linarith [t.property.2])
        linarith⟩
   have h_ang : diskAngularHomeo (1 / (n₁ : ℝ)) h1_0 h1_1 (diskPolarMap (1, u)) =
       diskPolarMap (1, v) := by
@@ -1108,7 +1110,7 @@ theorem diskGlueMap_inl_arc (n₁ n₂ : ℕ) (hn₁ : 2 ≤ n₁) (hn₂ : 2 �
       unfold plSplitFun; split_ifs with hle
       · have hjt0 : (j.val : ℝ) + (t : ℝ) = 0 := by
           have := (div_le_div_iff_of_pos_right hn1R).mp hle
-          push_cast at this; linarith [Nat.cast_nonneg (α := ℝ) j.val, t.2.1]
+          push_cast at this; linarith [Nat.cast_nonneg (α := ℝ) j.val, t.property.1]
         have hu_eq : (u : ℝ) = 1 / (n₁ : ℝ) := by
           dsimp only [u]; push_cast; rw [show (j.val : ℝ) + 1 + (t : ℝ) = 1 by linarith]
         dsimp only [v]; rw [hu_eq, hjt0, zero_div, add_zero]; field_simp [hn1R.ne']
@@ -1120,7 +1122,7 @@ theorem diskGlueMap_inl_arc (n₁ n₂ : ℕ) (hn₁ : 2 ≤ n₁) (hn₂ : 2 �
   have hv_ge_half : 1 / 2 ≤ (v : ℝ) := by
     dsimp only [v]
     have : 0 ≤ ((j.val : ℝ) + (t : ℝ)) / (2 * ((n₁ - 1 : ℕ) : ℝ)) :=
-      div_nonneg (add_nonneg (Nat.cast_nonneg _) t.2.1) (by positivity)
+      div_nonneg (add_nonneg (Nat.cast_nonneg _) t.property.1) (by positivity)
     linarith
   have hlo : diskToLowerHalf (diskPolarMap (1, v)) = diskPolarMap (1, v) := by
     refine diskToLowerHalf_eq_self_of_lower ?_ ?_
@@ -1134,7 +1136,8 @@ theorem diskGlueMap_inl_arc (n₁ n₂ : ℕ) (hn₁ : 2 ≤ n₁) (hn₂ : 2 �
         rw [Real.sin_two_pi_sub, neg_neg]
       rw [hsub]
       have hnn : 0 ≤ Real.sin (2 * Real.pi - 2 * Real.pi * (v : ℝ)) :=
-        Real.sin_nonneg_of_mem_Icc ⟨by nlinarith [Real.pi_pos, v.2.2], by nlinarith [Real.pi_pos]⟩
+        Real.sin_nonneg_of_mem_Icc ⟨by nlinarith [Real.pi_pos, v.property.2], by nlinarith
+            [Real.pi_pos]⟩
       linarith
   rw [hlo, diskAngularHomeo_symm_polar]
   simp only [Set.Icc.coe_one, one_smul, diskArc]

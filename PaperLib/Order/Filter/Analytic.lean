@@ -38,6 +38,11 @@ $\mathbb{N}$ (in particular `Filter.hyperfilter ℕ`) is analytic.
 - `Filter.baireMeasurableSet_isMeagre_or_compl_of_flipAt`, `Ultrafilter.not_isAnalytic_of_isFree`,
   `Filter.not_isAnalytic_hyperfilter_nat`: topological $0$–$1$ law for coordinate-flip-invariant
   Baire-measurable sets in Cantor space and non-analyticity of every free ultrafilter on `ℕ`.
+
+## References
+
+* V. Kadets, M. Manskova, *Norms of partial sums operators for a basis with respect to a
+  filter*, arXiv:2509.20002 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -343,7 +348,7 @@ theorem not_isAnalytic_of_isFree {U : Ultrafilter ℕ} (hU : U.IsFree) :
       ext n
       simp only [mem_inter_iff, Set.mem_ofPred_eq, mem_compl_iff, mem_singleton_iff]
       refine and_congr_left fun hnk ↦ ?_
-      rw [PiNat.flipAt_apply_of_ne hnk]
+      rw [PiNat.coe_flipAt, TauCeti.bitFlip_apply_of_ne hnk]
     refine ⟨fun h ↦ Filter.mem_of_superset
         (hinter_eq ▸ Filter.inter_mem h hcompl_k) Set.inter_subset_left,
       fun h ↦ Filter.mem_of_superset

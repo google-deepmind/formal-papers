@@ -1,6 +1,11 @@
+/-
+Copyright (c) 2026 The PaperLib contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
 module
 
 public import PaperLib.Combinatorics.Young.DominanceKostka
+public import PaperLib.RepresentationTheory.Symmetric.TwoRowSpecht.Basic
 public import Mathlib.GroupTheory.GroupAction.SubMulAction.Combination
 public import TauCeti.GroupTheory.Perm.Partition
 public import TauCeti.RepresentationTheory.FDRep.Basic
@@ -8,27 +13,28 @@ public import TauCeti.RepresentationTheory.Symmetric.PermutationModule.Basic
 public import TauCeti.RepresentationTheory.Symmetric.Specht.Complex
 
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
-import TauCeti.GroupTheory.GroupAction.Transitive
 import TauCeti.LinearAlgebra.Charpoly.Permutation
 import TauCeti.RepresentationTheory.CharacterTable.Determined
 import TauCeti.RepresentationTheory.Induction.Permutation
+import TauCeti.RepresentationTheory.OfMulAction.Charpoly
 import TauCeti.RepresentationTheory.Rep.OfMulAction
 import TauCeti.RepresentationTheory.Symmetric.PermutationModule.YoungRule
-import TauCeti.RepresentationTheory.Symmetric.Specht.Extremes
-import TauCeti.RepresentationTheory.Symmetric.YoungSubgroup
 
 /-!
-# Two-Row Young Permutation Modules and Subset Actions
+# Two-Row Young Permutation Modules, Subset Actions, and Young's Rule
 
-This module identifies the tabloid basis and permutation representation of any two-row Young
-permutation module $M^{(n - r, r)}$ ($2r \le n$) with the permutation action of $S_n$ on
-$r$-element subsets of $\{0, \dots, n - 1\}$, and specializes Young's rule to two-row partitions:
+This module transports the canonical two-row tabloid-to-subset bijection and permutation module
+equivalence from `PaperLib.RepresentationTheory.Symmetric.TwoRowSpecht.Basic` onto Mathlib's
+`Set.powersetCard (Fin n) r` and bundled `Rep` / `FDRep` objects, and derives character,
+characteristic-polynomial, and Young's-rule splitting theorems under standard Lean axioms:
 
-1. **Tabloid bijection with $r$-element subsets**: Writing $A_{n,r} := \{x \in \mathrm{Fin}\,n \mid
-   n - r \le x\}$, the Young subgroup of $(n - r, r)$ equals $\mathrm{Stab}_{S_n}(A_{n,r})$. Since
-   $S_n$ acts transitively on `Set.powersetCard (Fin n) r`, this yields an $S_n$-equivariant
-   bijection $S_n / Y_{(n-r, r)} \simeq \binom{\mathrm{Fin}\,n}{r}$ and hence an isomorphism
-   $M^{(n - r, r)} \cong R\bigl[\binom{\mathrm{Fin}\,n}{r}\bigr]$ over every commutative ring $R$.
+1. **Tabloid bijection with `Set.powersetCard (Fin n) r`**: Transporting
+   `SymmetricGroup.lastFinset`, `SymmetricGroup.youngSubgroup_twoRow_eq_stabilizer`,
+   `SymmetricGroup.twoRowTabloidEquivFinset`, and `SymmetricGroup.twoRowPermutationModuleEquiv`
+   along `{S : Finset (Fin n) // S.card = r} ≃ Set.powersetCard (Fin n) r` yields
+   `Nat.Partition.twoRowSubset`, `Nat.Partition.twoRowTabloidEquiv`, and the bundled isomorphism
+   `Rep.permutationModuleTwoRowIso` identifying $M^{(n - r, r)}$ with
+   $R\bigl[\binom{\mathrm{Fin}\,n}{r}\bigr]$ over every commutative ring $R$.
 2. **Characteristic polynomials and characters**: Over any commutative ring $R$, the
    characteristic polynomial of $\sigma \in S_n$ on $M^{(n - r, r)}$ equals that of $\sigma$ acting
    on `Set.powersetCard (Fin n) r`. When $r = 1$ ($n \ge 2$),
@@ -49,24 +55,28 @@ $r$-element subsets of $\{0, \dots, n - 1\}$, and specializes Young's rule to tw
 
 ## Main declarations
 
-* `Nat.Partition.twoRowSubset`, `Nat.Partition.mem_twoRowSubset_iff`,
-  `Nat.Partition.val_twoRowSubset`: canonical $r$-element subset stabilized by the Young subgroup
-  of $(n - r, r)$.
+* `Nat.Partition.twoRowSubset`, `Nat.Partition.val_twoRowSubset_eq_lastFinset`,
+  `Nat.Partition.mem_twoRowSubset_iff`, `Nat.Partition.val_twoRowSubset`: canonical $r$-element
+  subset in `Set.powersetCard (Fin n) r`, transported from `SymmetricGroup.lastFinset`.
 * `Nat.Partition.youngSubgroup_twoRow_eq_stabilizer`, `Nat.Partition.twoRowTabloidEquiv`,
+  `Nat.Partition.val_twoRowTabloidEquiv_eq_twoRowTabloidEquivFinset`,
   `Nat.Partition.twoRowTabloidEquiv_mk`, `Nat.Partition.twoRowTabloidEquiv_smul`,
   `Nat.Partition.twoRowTabloidEquiv_symm_smul`, `Nat.Partition.youngSubgroup_twoRow_index`:
-  $S_n$-equivariant bijection between two-row tabloids and `Set.powersetCard (Fin n) r`.
+  $S_n$-equivariant bijection between two-row tabloids and `Set.powersetCard (Fin n) r`, factored
+  through `SymmetricGroup.twoRowTabloidEquivFinset`.
 * `Rep.permutationModuleTwoRowIso`, `Rep.permutationModuleTwoRowIso_hom_hom_single`,
-  `Rep.permutationModuleTwoRowIso_inv_hom_single`, `Rep.finrank_permutationModule_twoRow`,
-  `Rep.permutationModuleTwoRowOneIso`: ring-general permutation module isomorphisms onto subset and
-  point actions.
+  `Rep.permutationModuleTwoRowIso_inv_hom_single`,
+  `Rep.permutationModuleTwoRowIso_hom_hom_coeff`, `Rep.finrank_permutationModule_twoRow`,
+  `Rep.permutationModuleTwoRowOneIso`, `Rep.permutationModuleTwoRowOneIso_hom_hom_single`,
+  `Rep.permutationModuleTwoRowOneIso_inv_hom_single`: ring-general permutation module isomorphisms
+  onto subset and point actions, factored through `SymmetricGroup.twoRowPermutationModuleEquiv`.
 * `Representation.char_permutationModule_twoRow`,
   `Representation.char_permutationModule_twoRow_eq_sum_spechtChar`,
   `Representation.charpoly_permutationModule_twoRow`,
   `Representation.charpoly_permutationModule_twoRow_one`: two-row characters and characteristic
   polynomials.
-* `FDRep.charpoly_biprod`, `FDRep.finBiprod`, `FDRep.char_finBiprod`,
-  `FDRep.nonempty_iso_permutationModuleFDRep_twoRow_two`,
+* `FDRep.charpoly_biprod`, `FDRep.finBiprod`, `FDRep.finBiprod_zero`, `FDRep.finBiprod_succ`,
+  `FDRep.char_finBiprod`, `FDRep.nonempty_iso_permutationModuleFDRep_twoRow_two`,
   `FDRep.nonempty_iso_permutationModuleFDRep_twoRow_two_ℂ`,
   `FDRep.nonempty_iso_permutationModuleFDRep_twoRow_one_ℂ`,
   `FDRep.nonempty_iso_permutationModuleFDRep_twoRow_sum`,
@@ -76,6 +86,18 @@ $r$-element subsets of $\{0, \dots, n - 1\}$, and specializes Young's rule to tw
   characteristic polynomial factorizations over $\mathbb{Q}$ and $\mathbb{C}$.
 * `Rep.finrank_permutationModule_twoRow_five_two`,
   `FDRep.nonempty_iso_permutationModuleFDRep_five_two_ℂ`: non-vacuity and sharpness witnesses.
+
+## References
+
+* G. D. James, *The Representation Theory of the Symmetric Groups*, Lecture Notes in Mathematics
+  682, Springer-Verlag, 1978, DOI: `10.1007/bfb0067708`.
+* B. E. Sagan, *The Symmetric Group: Representations, Combinatorial Algorithms, and Symmetric
+  Functions*, 2nd ed., Graduate Texts in Mathematics 203, Springer-Verlag, 2001,
+  DOI: `10.1007/978-1-4757-6804-6`.
+* P. Diaconis, *Group Representations in Probability and Statistics*, IMS Lecture Notes–Monograph
+  Series 11, Institute of Mathematical Statistics, 1988, DOI: `10.1214/lnms/1215467407`.
+* John Cullinan, *Unisingular Specht Modules*, arXiv:2406.16558 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -86,150 +108,73 @@ open CategoryTheory
 
 namespace Nat.Partition
 
-private def tailFinEquiv (n r : ℕ) (hr : r ≤ n) :
-    {x : Fin n // n - r ≤ (x : ℕ)} ≃ Fin r where
-  toFun x := ⟨(x.1 : ℕ) - (n - r), by omega⟩
-  invFun i := ⟨⟨(n - r) + (i : ℕ), by omega⟩, by simp⟩
-  left_inv x := Subtype.ext (Fin.ext (by dsimp; have := x.2; omega))
-  right_inv i := Fin.ext (by simp)
+open scoped Pointwise SymmetricGroup
+
+private def cardFinsetEquivPowersetCard (α : Type*) (k : ℕ) :
+    {S : Finset α // S.card = k} ≃ Set.powersetCard α k where
+  toFun S := ⟨S.val, Set.powersetCard.mem_iff.mpr S.property⟩
+  invFun s := ⟨s.val, Set.powersetCard.mem_iff.mp s.property⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+private theorem cardFinsetEquivPowersetCard_smul {α : Type*} [DecidableEq α] {k : ℕ}
+    (σ : Equiv.Perm α) (S : {S : Finset α // S.card = k}) :
+    cardFinsetEquivPowersetCard α k (σ • S) = σ • cardFinsetEquivPowersetCard α k S := by
+  apply Subtype.ext
+  rw [Set.powersetCard.coe_smul]
+  ext x
+  change x ∈ S.val.map σ.toEmbedding ↔ x ∈ σ • S.val
+  simp only [Finset.mem_map, Equiv.coe_toEmbedding, Finset.mem_smul_finset, Equiv.Perm.smul_def]
 
 /-- Canonical $r$-element subset $\{x \in \mathrm{Fin}\,n \mid n - r \le x\}$ stabilized by the
-Young subgroup of $(n - r, r)$. -/
+Young subgroup of $(n - r, r)$, transported from `SymmetricGroup.lastFinset`. -/
 def twoRowSubset (n r : ℕ) (hr : r ≤ n) : Set.powersetCard (Fin n) r :=
-  ⟨Finset.univ.filter fun x : Fin n ↦ n - r ≤ (x : ℕ), by
-    rw [Set.powersetCard.mem_iff]
-    exact (Fintype.card_subtype _).symm.trans
-      ((Fintype.card_congr (tailFinEquiv n r hr)).trans (Fintype.card_fin r))⟩
+  cardFinsetEquivPowersetCard (Fin n) r (SymmetricGroup.lastFinset n r hr)
+
+/-- The underlying `Finset` of `Nat.Partition.twoRowSubset` coincides with
+`SymmetricGroup.lastFinset`. -/
+theorem val_twoRowSubset_eq_lastFinset {n r : ℕ} (hr : r ≤ n) :
+    (twoRowSubset n r hr).val = (SymmetricGroup.lastFinset n r hr).val :=
+  (rfl)
+
+/-- Underlying `Finset` of `Nat.Partition.twoRowSubset`. -/
+theorem val_twoRowSubset {n r : ℕ} (hr : r ≤ n) :
+    (twoRowSubset n r hr).val = Finset.univ.filter fun x : Fin n ↦ n - r ≤ (x : ℕ) :=
+  SymmetricGroup.lastFinset_val n r hr
 
 /-- Membership criterion in `Nat.Partition.twoRowSubset`. -/
 @[simp]
 theorem mem_twoRowSubset_iff {n r : ℕ} (hr : r ≤ n) (x : Fin n) :
     x ∈ twoRowSubset n r hr ↔ n - r ≤ (x : ℕ) := by
-  change x ∈ Finset.univ.filter (fun y : Fin n ↦ n - r ≤ (y : ℕ)) ↔ _
+  change x ∈ (twoRowSubset n r hr).val ↔ _
+  rw [val_twoRowSubset]
   simp
 
-/-- Underlying `Finset` of `Nat.Partition.twoRowSubset`. -/
-theorem val_twoRowSubset {n r : ℕ} (hr : r ≤ n) :
-    (twoRowSubset n r hr).val = Finset.univ.filter fun x : Fin n ↦ n - r ≤ (x : ℕ) :=
-  (rfl)
-
-private theorem getElem_sort_parts_twoRow {n r : ℕ} (hr : 2 * r ≤ n) (hr_pos : 0 < r)
-    (i : ℕ) (h : i < ((twoRow n r hr).parts.sort (· ≥ ·)).length) :
-    ((twoRow n r hr).parts.sort (· ≥ ·))[i] = [n - r, r].getD i 0 := by
-  have hsort := sort_parts_twoRow n r hr
-  rw [ite_eq_left hr_pos] at hsort
-  rw [← List.getD_eq_getElem _ (0 : ℕ) h, hsort]
-
-private theorem youngBlock_twoRow_eq_one_iff {n r : ℕ} (hr : 2 * r ≤ n) (hr_pos : 0 < r)
-    (x : Fin n) :
-    (TauCeti.youngBlock (twoRow n r hr) x : ℕ) = 1 ↔ n - r ≤ (x : ℕ) := by
-  have hsort := sort_parts_twoRow n r hr
-  rw [ite_eq_left hr_pos] at hsort
-  obtain ⟨⟨⟨i_val, hi_mem⟩, j⟩, rfl⟩ := (TauCeti.youngBlocksEquiv (twoRow n r hr)).surjective x
-  rw [TauCeti.youngBlock_youngBlocksEquiv]
-  have hlen : ((twoRow n r hr).parts.sort (· ≥ ·)).length = 2 := by rw [hsort]; rfl
-  have hi_lt : i_val < 2 := hlen ▸ hi_mem
-  have hy := TauCeti.youngBlocksEquiv_apply (twoRow n r hr) ⟨⟨i_val, hi_mem⟩, j⟩
-  dsimp only at hy
-  rcases i_val with _ | _ | i_val
-  · rw [Fin.sum_univ_zero, zero_add] at hy
-    have hj_lt : (j : ℕ) < n - r := by
-      refine lt_of_lt_of_eq j.2 ?_
-      rw [List.get_eq_getElem, getElem_sort_parts_twoRow hr hr_pos 0 hi_mem]
-      rfl
-    change (0 : ℕ) = 1 ↔ _
-    rw [hy]
-    constructor <;> omega
-  · rw [Fin.sum_univ_one] at hy
-    have hidx : ((twoRow n r hr).parts.sort (· ≥ ·)).get
-        (Fin.castLE (le_of_lt hi_mem) (0 : Fin (0 + 1))) = n - r := by
-      rw [List.get_eq_getElem]
-      simpa [Fin.val_castLE] using getElem_sort_parts_twoRow hr hr_pos 0 (by omega)
-    rw [hidx] at hy
-    change (1 : ℕ) = 1 ↔ _
-    rw [hy]
-    constructor <;> omega
-  · exact absurd hi_lt (by omega)
-
-open scoped Pointwise in
 /-- **The Young subgroup of `(n - r, r)` is the stabilizer of `twoRowSubset n r`.** -/
 theorem youngSubgroup_twoRow_eq_stabilizer (n r : ℕ) (hr : 2 * r ≤ n) :
     TauCeti.youngSubgroup (twoRow n r hr) =
       MulAction.stabilizer (Equiv.Perm (Fin n)) (twoRowSubset n r (by omega)) := by
+  rw [SymmetricGroup.youngSubgroup_twoRow_eq_stabilizer n r hr]
   ext σ
-  rcases Nat.eq_zero_or_pos r with rfl | hr_pos
-  · simp only [twoRow_zero, TauCeti.youngSubgroup_indiscrete, Subgroup.mem_top, true_iff,
-      MulAction.mem_stabilizer_iff]
-    ext x
-    rw [Set.powersetCard.coe_smul, Finset.mem_smul_finset]
-    constructor
-    · rintro ⟨y, hy, rfl⟩
-      have hy' : n - 0 ≤ (y : ℕ) := (mem_twoRowSubset_iff (by omega) y).mp hy
-      omega
-    · intro hx
-      have hx' : n - 0 ≤ (x : ℕ) := (mem_twoRowSubset_iff (by omega) x).mp hx
-      omega
-  · rw [TauCeti.mem_youngSubgroup_iff, MulAction.mem_stabilizer_iff, Subtype.ext_iff,
-      Set.powersetCard.coe_smul, Finset.ext_iff]
-    have hsort := sort_parts_twoRow n r hr
-    rw [ite_eq_left hr_pos] at hsort
-    have hlen : ((twoRow n r hr).parts.sort (· ≥ ·)).length = 2 := by rw [hsort]; rfl
-    constructor
-    · intro hcomp x
-      have hx_mem : x ∈ (σ • (twoRowSubset n r (by omega) : Finset (Fin n))) ↔
-          σ⁻¹ x ∈ twoRowSubset n r (by omega) := by
-        rw [Finset.mem_smul_finset]
-        constructor
-        · rintro ⟨y, hy, hyx⟩
-          have hy_eq : y = σ⁻¹ x := (Equiv.eq_symm_apply σ).mpr hyx
-          rwa [hy_eq] at hy
-        · intro h
-          exact ⟨σ⁻¹ x, h, by simp [Equiv.Perm.smul_def]⟩
-      have hmem_x : x ∈ (twoRowSubset n r (by omega) : Finset (Fin n)) ↔
-          x ∈ twoRowSubset n r (by omega) := Iff.rfl
-      rw [hx_mem, hmem_x, mem_twoRowSubset_iff, mem_twoRowSubset_iff,
-        ← youngBlock_twoRow_eq_one_iff hr hr_pos (σ⁻¹ x),
-        ← youngBlock_twoRow_eq_one_iff hr hr_pos x]
-      have hsig := congrArg (fun f ↦ f (σ⁻¹ x)) hcomp
-      simp only [Function.comp_apply] at hsig
-      rw [show σ (σ⁻¹ x) = x from by rw [← Equiv.Perm.mul_apply, mul_inv_cancel,
-        Equiv.Perm.one_apply]] at hsig
-      rw [hsig]
-    · intro hset
-      ext x
-      have hiff := hset (σ x)
-      rw [Finset.mem_smul_finset] at hiff
-      have hlhs : (∃ y ∈ (twoRowSubset n r (by omega) : Finset (Fin n)),
-          σ • y = σ x) ↔ n - r ≤ (x : ℕ) := by
-        constructor
-        · rintro ⟨y, hy, hyx⟩
-          have hy' : y = x := σ.injective (by simpa [Equiv.Perm.smul_def] using hyx)
-          subst hy'
-          exact (mem_twoRowSubset_iff (by omega) y).mp hy
-        · intro hx
-          exact ⟨x, (mem_twoRowSubset_iff (by omega) x).mpr hx, rfl⟩
-      have hrhs : σ x ∈ (twoRowSubset n r (by omega) : Finset (Fin n)) ↔
-          n - r ≤ (σ x : ℕ) := mem_twoRowSubset_iff (by omega) (σ x)
-      rw [hlhs, hrhs, ← youngBlock_twoRow_eq_one_iff hr hr_pos x,
-        ← youngBlock_twoRow_eq_one_iff hr hr_pos (σ x)] at hiff
-      have h1 : (TauCeti.youngBlock (twoRow n r hr) (σ x) : ℕ) < 2 := by
-        rw [← hlen]; exact (TauCeti.youngBlock (twoRow n r hr) (σ x)).2
-      have h2 : (TauCeti.youngBlock (twoRow n r hr) x : ℕ) < 2 := by
-        rw [← hlen]; exact (TauCeti.youngBlock (twoRow n r hr) x).2
-      dsimp only [Function.comp_apply]
-      generalize (TauCeti.youngBlock (twoRow n r hr) (σ x) : ℕ) = a at h1 hiff ⊢
-      generalize (TauCeti.youngBlock (twoRow n r hr) x : ℕ) = b at h2 hiff ⊢
-      omega
+  simp only [MulAction.mem_stabilizer_iff, twoRowSubset]
+  rw [← cardFinsetEquivPowersetCard_smul, (cardFinsetEquivPowersetCard (Fin n) r).injective.eq_iff]
 
 /-- **The two-row tabloids are the $r$-element subsets**: for $2r \le n$, left cosets of the
-Young subgroup of $(n - r, r)$ in $S_n$ biject equivariantly with `Set.powersetCard (Fin n) r`. -/
+Young subgroup of $(n - r, r)$ in $S_n$ biject equivariantly with `Set.powersetCard (Fin n) r`,
+obtained by transporting `SymmetricGroup.twoRowTabloidEquivFinset`. -/
 noncomputable def twoRowTabloidEquiv (n r : ℕ) (hr : 2 * r ≤ n) :
     (Equiv.Perm (Fin n) ⧸ TauCeti.youngSubgroup (twoRow n r hr)) ≃
       Set.powersetCard (Fin n) r :=
-  have : MulAction.IsPretransitive (Equiv.Perm (Fin n)) (Set.powersetCard (Fin n) r) :=
-    Set.powersetCard.isPretransitive
-  (Subgroup.quotientEquivOfEq (youngSubgroup_twoRow_eq_stabilizer n r hr)).trans
-    (TauCeti.quotientStabilizerEquiv (Equiv.Perm (Fin n)) (twoRowSubset n r (by omega)))
+  (SymmetricGroup.twoRowTabloidEquivFinset n r hr).trans
+    (cardFinsetEquivPowersetCard (Fin n) r)
+
+/-- `twoRowTabloidEquiv` agrees with `SymmetricGroup.twoRowTabloidEquivFinset` on underlying
+`Finset`s. -/
+theorem val_twoRowTabloidEquiv_eq_twoRowTabloidEquivFinset (n r : ℕ) (hr : 2 * r ≤ n)
+    (q : Equiv.Perm (Fin n) ⧸ TauCeti.youngSubgroup (twoRow n r hr)) :
+    (twoRowTabloidEquiv n r hr q).val =
+      (SymmetricGroup.twoRowTabloidEquivFinset n r hr q).val :=
+  (rfl)
 
 /-- Evaluating `twoRowTabloidEquiv` on the coset of `g` returns `g • twoRowSubset n r`. -/
 @[simp]
@@ -237,20 +182,17 @@ theorem twoRowTabloidEquiv_mk (n r : ℕ) (hr : 2 * r ≤ n) (g : Equiv.Perm (Fi
     twoRowTabloidEquiv n r hr
         (g : Equiv.Perm (Fin n) ⧸ TauCeti.youngSubgroup (twoRow n r hr)) =
       g • twoRowSubset n r (by omega) := by
-  have : MulAction.IsPretransitive (Equiv.Perm (Fin n)) (Set.powersetCard (Fin n) r) :=
-    Set.powersetCard.isPretransitive
-  rw [twoRowTabloidEquiv, Equiv.trans_apply, Subgroup.quotientEquivOfEq_mk]
-  exact TauCeti.quotientStabilizerEquiv_mk _ _ _
+  rw [twoRowTabloidEquiv, Equiv.trans_apply, SymmetricGroup.twoRowTabloidEquivFinset_mk,
+    cardFinsetEquivPowersetCard_smul]
+  rfl
 
 /-- `twoRowTabloidEquiv` is $S_n$-equivariant. -/
 @[simp]
 theorem twoRowTabloidEquiv_smul (n r : ℕ) (hr : 2 * r ≤ n)
     (σ : Equiv.Perm (Fin n)) (q : Equiv.Perm (Fin n) ⧸ TauCeti.youngSubgroup (twoRow n r hr)) :
     twoRowTabloidEquiv n r hr (σ • q) = σ • twoRowTabloidEquiv n r hr q := by
-  induction q using QuotientGroup.induction_on with
-  | H g =>
-    rw [MulAction.Quotient.smul_coe, smul_eq_mul, twoRowTabloidEquiv_mk, twoRowTabloidEquiv_mk,
-      mul_smul]
+  rw [twoRowTabloidEquiv, Equiv.trans_apply, SymmetricGroup.twoRowTabloidEquivFinset_smul,
+    cardFinsetEquivPowersetCard_smul, Equiv.trans_apply]
 
 /-- The inverse of `twoRowTabloidEquiv` is $S_n$-equivariant. -/
 @[simp]
@@ -272,15 +214,19 @@ end Nat.Partition
 
 namespace Rep
 
+open scoped SymmetricGroup
+
 /-- **Two-row permutation module isomorphism**: over any commutative ring $R$, for $2r \le n$,
 the Young permutation module $M^{(n - r, r)}$ is isomorphic to the permutation representation on
-`Set.powersetCard (Fin n) r`. -/
+`Set.powersetCard (Fin n) r`, factored through `SymmetricGroup.twoRowPermutationModuleEquiv`. -/
 noncomputable def permutationModuleTwoRowIso (R : Type*) [CommRing R] (n r : ℕ)
     (hr : 2 * r ≤ n) :
     TauCeti.permutationModule (R := R) (Nat.Partition.twoRow n r hr) ≅
       Rep.ofMulAction R (Equiv.Perm (Fin n)) (Set.powersetCard (Fin n) r) :=
-  TauCeti.ofMulActionIsoCongr R (Nat.Partition.twoRowTabloidEquiv n r hr)
-    (Nat.Partition.twoRowTabloidEquiv_smul n r hr)
+  Rep.mkIso
+    ((SymmetricGroup.twoRowPermutationModuleEquiv R n r hr).trans
+      (TauCeti.ofMulActionEquivCongr R (Nat.Partition.cardFinsetEquivPowersetCard (Fin n) r)
+        fun σ S ↦ Nat.Partition.cardFinsetEquivPowersetCard_smul σ S))
 
 /-- Forward action of `Rep.permutationModuleTwoRowIso` on a tabloid basis vector. -/
 @[simp]
@@ -290,8 +236,16 @@ theorem permutationModuleTwoRowIso_hom_hom_single (R : Type*) [CommRing R] (n r 
         (MonoidAlgebra.single
           (g : Equiv.Perm (Fin n) ⧸ TauCeti.youngSubgroup (Nat.Partition.twoRow n r hr)) c) =
       MonoidAlgebra.single (g • Nat.Partition.twoRowSubset n r (by omega)) c := by
-  rw [permutationModuleTwoRowIso, TauCeti.ofMulActionIsoCongr_hom_hom_single,
-    Nat.Partition.twoRowTabloidEquiv_mk]
+  rw [permutationModuleTwoRowIso, Rep.mkIso_hom_hom_apply, Representation.Equiv.toLinearMap_trans,
+    LinearMap.comp_apply]
+  change TauCeti.ofMulActionEquivCongr R (Nat.Partition.cardFinsetEquivPowersetCard (Fin n) r)
+      (fun σ S ↦ Nat.Partition.cardFinsetEquivPowersetCard_smul σ S)
+      (SymmetricGroup.twoRowPermutationModuleEquiv R n r hr
+        (MonoidAlgebra.single
+          (g : Equiv.Perm (Fin n) ⧸ TauCeti.youngSubgroup (Nat.Partition.twoRow n r hr)) c)) = _
+  rw [SymmetricGroup.twoRowPermutationModuleEquiv_single,
+    TauCeti.ofMulActionEquivCongr_apply_single]
+  exact congrArg (fun s ↦ MonoidAlgebra.single s c) (Nat.Partition.twoRowTabloidEquiv_mk n r hr g)
 
 /-- Inverse action of `Rep.permutationModuleTwoRowIso` on a subset basis vector. -/
 @[simp]
@@ -299,14 +253,53 @@ theorem permutationModuleTwoRowIso_inv_hom_single (R : Type*) [CommRing R] (n r 
     (hr : 2 * r ≤ n) (s : Set.powersetCard (Fin n) r) (c : R) :
     (permutationModuleTwoRowIso R n r hr).inv.hom (MonoidAlgebra.single s c) =
       MonoidAlgebra.single ((Nat.Partition.twoRowTabloidEquiv n r hr).symm s) c := by
-  rw [permutationModuleTwoRowIso, TauCeti.ofMulActionIsoCongr_inv_hom_single]
+  rw [permutationModuleTwoRowIso, Rep.mkIso_inv_hom_apply]
+  change (SymmetricGroup.twoRowPermutationModuleEquiv R n r hr).symm
+      ((TauCeti.ofMulActionEquivCongr R (Nat.Partition.cardFinsetEquivPowersetCard (Fin n) r)
+        fun σ S ↦ Nat.Partition.cardFinsetEquivPowersetCard_smul σ S).symm
+        (MonoidAlgebra.single s c)) = _
+  rw [TauCeti.ofMulActionEquivCongr_symm_apply_single,
+    SymmetricGroup.twoRowPermutationModuleEquiv_symm_single]
+  rfl
+
+/-- Coefficient-level agreement between `Rep.permutationModuleTwoRowIso` and
+`SymmetricGroup.twoRowPermutationModuleEquiv`. -/
+theorem permutationModuleTwoRowIso_hom_hom_coeff (R : Type*) [CommRing R] (n r : ℕ)
+    (hr : 2 * r ≤ n)
+    (v : (TauCeti.permutationModule (R := R) (Nat.Partition.twoRow n r hr)).V)
+    (s : Set.powersetCard (Fin n) r) :
+    ((permutationModuleTwoRowIso R n r hr).hom.hom v).coeff s =
+      (SymmetricGroup.twoRowPermutationModuleEquiv R n r hr v).coeff
+        ⟨s.val, Set.powersetCard.mem_iff.mp s.property⟩ := by
+  induction v using MonoidAlgebra.induction_linear with
+  | zero => simp
+  | add x y hx hy => simp [hx, hy]
+  | single q c =>
+    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
+    rw [permutationModuleTwoRowIso_hom_hom_single,
+      SymmetricGroup.twoRowPermutationModuleEquiv_single,
+      SymmetricGroup.twoRowTabloidEquivFinset_mk]
+    classical
+    simp only [MonoidAlgebra.coeff_single, Finsupp.single_apply]
+    have hiff : g • Nat.Partition.twoRowSubset n r (by omega) = s ↔
+        g • SymmetricGroup.lastFinset n r (by omega) =
+          ⟨s.val, Set.powersetCard.mem_iff.mp s.property⟩ := by
+      have h1 : g • Nat.Partition.twoRowSubset n r (by omega) =
+          Nat.Partition.cardFinsetEquivPowersetCard (Fin n) r
+            (g • SymmetricGroup.lastFinset n r (by omega)) :=
+        (Nat.Partition.cardFinsetEquivPowersetCard_smul g _).symm
+      rw [h1]
+      exact (Equiv.eq_symm_apply (Nat.Partition.cardFinsetEquivPowersetCard (Fin n) r)).symm
+    by_cases h : g • Nat.Partition.twoRowSubset n r (by omega) = s
+    · rw [ite_eq_left h.symm, ite_eq_left (hiff.mp h).symm]
+    · rw [ite_eq_right (Ne.symm h), ite_eq_right (Ne.symm (mt hiff.mpr h))]
 
 /-- Dimension of the two-row permutation module: $\dim_R M^{(n - r, r)} = \binom{n}{r}$. -/
 theorem finrank_permutationModule_twoRow (R : Type*) [CommRing R] [Nontrivial R] (n r : ℕ)
     (hr : 2 * r ≤ n) :
     Module.finrank R
-        (TauCeti.permutationModule (R := R) (Nat.Partition.twoRow n r hr)).V = n.choose r := by
-  rw [TauCeti.finrank_permutationModule_eq_index, Nat.Partition.youngSubgroup_twoRow_index]
+        (TauCeti.permutationModule (R := R) (Nat.Partition.twoRow n r hr)).V = n.choose r :=
+  SymmetricGroup.finrank_permutationModule_twoRow R n r hr
 
 private noncomputable def powersetCardOneEquiv (n : ℕ) :
     Set.powersetCard (Fin n) 1 ≃ Fin n :=
@@ -333,6 +326,53 @@ noncomputable def permutationModuleTwoRowOneIso (R : Type*) [CommRing R] {n : �
   (permutationModuleTwoRowIso R n 1 hn).trans
     (TauCeti.ofMulActionIsoCongr R (powersetCardOneEquiv n) (powersetCardOneEquiv_smul n))
 
+/-- Forward action of `Rep.permutationModuleTwoRowOneIso` on a tabloid basis vector. -/
+@[simp]
+theorem permutationModuleTwoRowOneIso_hom_hom_single (R : Type*) [CommRing R] {n : ℕ}
+    (hn : 2 ≤ n) (g : Equiv.Perm (Fin n)) (c : R) :
+    (permutationModuleTwoRowOneIso R hn).hom.hom
+        (MonoidAlgebra.single
+          (g : Equiv.Perm (Fin n) ⧸ TauCeti.youngSubgroup (Nat.Partition.twoRow n 1 hn)) c) =
+      MonoidAlgebra.single (g ⟨n - 1, by omega⟩) c := by
+  have hsub : Nat.Partition.twoRowSubset n 1 (by omega) =
+      Set.powersetCard.mulActionHom_singleton (Equiv.Perm (Fin n)) (Fin n) ⟨n - 1, by omega⟩ := by
+    apply Subtype.ext
+    ext x
+    rw [Nat.Partition.val_twoRowSubset]
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    change n - 1 ≤ (x : ℕ) ↔ x ∈ ({⟨n - 1, by omega⟩} : Finset (Fin n))
+    rw [Finset.mem_singleton, Fin.ext_iff]
+    have hx := x.isLt
+    change n - 1 ≤ (x : ℕ) ↔ (x : ℕ) = n - 1
+    omega
+  have hpe : powersetCardOneEquiv n (Nat.Partition.twoRowSubset n 1 (by omega)) =
+      ⟨n - 1, by omega⟩ := by
+    rw [hsub]
+    exact (Equiv.ofBijective _ (Set.powersetCard.mulActionHom_singleton_bijective
+      (Equiv.Perm (Fin n)) (Fin n))).symm_apply_apply ⟨n - 1, by omega⟩
+  change (TauCeti.ofMulActionIsoCongr R (powersetCardOneEquiv n)
+      (powersetCardOneEquiv_smul n)).hom.hom
+      ((permutationModuleTwoRowIso R n 1 hn).hom.hom
+        (MonoidAlgebra.single
+          (g : Equiv.Perm (Fin n) ⧸ TauCeti.youngSubgroup (Nat.Partition.twoRow n 1 hn)) c)) = _
+  rw [permutationModuleTwoRowIso_hom_hom_single, TauCeti.ofMulActionIsoCongr_hom_hom_single,
+    powersetCardOneEquiv_smul, hpe]
+  rfl
+
+/-- Inverse action of `Rep.permutationModuleTwoRowOneIso` on a point basis vector. -/
+@[simp]
+theorem permutationModuleTwoRowOneIso_inv_hom_single (R : Type*) [CommRing R] {n : ℕ}
+    (hn : 2 ≤ n) (x : Fin n) (c : R) :
+    (permutationModuleTwoRowOneIso R hn).inv.hom (MonoidAlgebra.single x c) =
+      MonoidAlgebra.single
+        ((Nat.Partition.twoRowTabloidEquiv n 1 hn).symm
+          ⟨{x}, Set.powersetCard.mem_iff.mpr (Finset.card_singleton x)⟩) c := by
+  change (permutationModuleTwoRowIso R n 1 hn).inv.hom
+      ((TauCeti.ofMulActionIsoCongr R (powersetCardOneEquiv n)
+        (powersetCardOneEquiv_smul n)).inv.hom (MonoidAlgebra.single x c)) = _
+  rw [TauCeti.ofMulActionIsoCongr_inv_hom_single, permutationModuleTwoRowIso_inv_hom_single]
+  rfl
+
 end Rep
 
 /-! ### Characters and Characteristic Polynomials of Two-Row Permutation Modules -/
@@ -354,12 +394,12 @@ $$\chi_{M^{(n - r, r)}}(\sigma) = \sum_{j = 0}^r \chi^{(n - j, j)}(\sigma).$$ -/
 theorem char_permutationModule_twoRow_eq_sum_spechtChar (k : Type*) [Field k] {n r : ℕ}
     (hr : 2 * r ≤ n) (σ : Equiv.Perm (Fin n)) :
     (TauCeti.permutationModule (R := k) (Nat.Partition.twoRow n r hr)).ρ.character σ =
-      ∑ j : Fin (r + 1), (TauCeti.spechtChar (Nat.Partition.twoRow n j.1 (by omega)) σ : k) := by
+      ∑ j : Fin (r + 1), (TauCeti.spechtChar (Nat.Partition.twoRow n j.val (by omega)) σ : k) := by
   have hq : ((Nat.card
         {q : Equiv.Perm (Fin n) ⧸ TauCeti.youngSubgroup (Nat.Partition.twoRow n r hr) //
           σ • q = q} : ℤ) : ℚ) =
       ((∑ j : Fin (r + 1),
-        TauCeti.spechtChar (Nat.Partition.twoRow n j.1 (by omega)) σ : ℤ) : ℚ) := by
+        TauCeti.spechtChar (Nat.Partition.twoRow n j.val (by omega)) σ : ℤ) : ℚ) := by
     have h1 := TauCeti.char_permutationModule (R := ℚ) (Nat.Partition.twoRow n r hr) σ
     have h2 := TauCeti.char_permutationModule_eq_sum_kostkaNumber_mul_spechtChar
       (Nat.Partition.twoRow n r hr) σ
@@ -367,8 +407,8 @@ theorem char_permutationModule_twoRow_eq_sum_spechtChar (k : Type*) [Field k] {n
         (TauCeti.kostkaNumber l (Nat.Partition.twoRow n r hr) : ℚ) *
           (TauCeti.spechtChar l σ : ℚ)) =
         ∑ j : Fin (r + 1),
-          (TauCeti.spechtChar (Nat.Partition.twoRow n j.1 (by omega)) σ : ℚ) := by
-      let f : Fin (r + 1) → n.Partition := fun j ↦ Nat.Partition.twoRow n j.1 (by omega)
+          (TauCeti.spechtChar (Nat.Partition.twoRow n j.val (by omega)) σ : ℚ) := by
+      let f : Fin (r + 1) → n.Partition := fun j ↦ Nat.Partition.twoRow n j.val (by omega)
       have hf_inj : Function.Injective f := fun j₁ j₂ hj ↦
         Fin.ext (Nat.Partition.twoRow_inj hj)
       have hzero : ∀ l ∈ (Finset.univ : Finset n.Partition),
@@ -383,7 +423,7 @@ theorem char_permutationModule_twoRow_eq_sum_spechtChar (k : Type*) [Field k] {n
       rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.image f)) hzero,
         Finset.sum_image (fun a _ b _ h ↦ hf_inj h)]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [TauCeti.kostkaNumber_twoRow_of_le hr (Nat.lt_succ_iff.mp j.2), Nat.cast_one, one_mul]
+      rw [TauCeti.kostkaNumber_twoRow_of_le hr (Nat.lt_succ_iff.mp j.isLt), Nat.cast_one, one_mul]
     rw [h1] at h2
     push_cast
     exact h2.trans hsum_part
@@ -513,6 +553,20 @@ noncomputable def finBiprod {k : Type*} {G : Type*} [Field k] [Monoid G] :
   | 0, F => F 0
   | _ + 1, F => finBiprod (fun j ↦ F j.castSucc) ⊞ F (Fin.last _)
 
+/-- Base case of `FDRep.finBiprod` for a singleton family. -/
+@[simp]
+theorem finBiprod_zero {k : Type*} {G : Type*} [Field k] [Monoid G]
+    (F : Fin 1 → FDRep k G) :
+    finBiprod F = F 0 :=
+  (rfl)
+
+/-- Inductive step of `FDRep.finBiprod` peeling off the last summand. -/
+@[simp]
+theorem finBiprod_succ {k : Type*} {G : Type*} [Field k] [Monoid G]
+    {m : ℕ} (F : Fin (m + 2) → FDRep k G) :
+    finBiprod F = (finBiprod (fun j ↦ F j.castSucc) ⊞ F (Fin.last _)) :=
+  (rfl)
+
 /-- Additivity of the character on `FDRep.finBiprod`. -/
 theorem char_finBiprod {k : Type*} {G : Type*} [Field k] [Monoid G] :
     ∀ {m : ℕ} (F : Fin (m + 1) → FDRep k G) (g : G),
@@ -578,7 +632,7 @@ $M^{(n - r, r)}$ is isomorphic to the direct sum of $S^{(n - j, j)}$ for $0 \le 
 theorem nonempty_iso_permutationModuleFDRep_twoRow_sum {n r : ℕ} (hr : 2 * r ≤ n) :
     Nonempty (TauCeti.permutationModuleFDRep (R := ℚ) (Nat.Partition.twoRow n r hr) ≅
       finBiprod fun j : Fin (r + 1) ↦
-        TauCeti.spechtModule (R := ℚ) (Nat.Partition.twoRow n j.1 (by omega))) := by
+        TauCeti.spechtModule (R := ℚ) (Nat.Partition.twoRow n j.val (by omega))) := by
   refine FDRep.nonempty_iso_of_character_eq _ _ (funext fun σ ↦ ?_)
   rw [char_finBiprod, char_permutationModuleFDRep_eq,
     Representation.char_permutationModule_twoRow_eq_sum_spechtChar ℚ hr σ]
@@ -591,7 +645,7 @@ $0 \le j \le r$. -/
 theorem nonempty_iso_permutationModuleFDRep_twoRow_sum_ℂ {n r : ℕ} (hr : 2 * r ≤ n) :
     Nonempty (TauCeti.permutationModuleFDRep (R := ℂ) (Nat.Partition.twoRow n r hr) ≅
       finBiprod fun j : Fin (r + 1) ↦
-        TauCeti.spechtModuleℂ (Nat.Partition.twoRow n j.1 (by omega))) := by
+        TauCeti.spechtModuleℂ (Nat.Partition.twoRow n j.val (by omega))) := by
   refine FDRep.nonempty_iso_of_character_eq _ _ (funext fun σ ↦ ?_)
   rw [char_finBiprod, char_permutationModuleFDRep_eq,
     Representation.char_permutationModule_twoRow_eq_sum_spechtChar ℂ hr σ]

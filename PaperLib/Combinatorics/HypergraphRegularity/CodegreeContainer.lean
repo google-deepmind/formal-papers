@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Combinatorics.HypergraphRegularity.ContainerTransference
 
+import PaperLib.Combinatorics.HypergraphRegularity.ContainerScythe
 import PaperLib.Combinatorics.ExtremalGraphTheory.TriangleContainer
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.Nat.Choose.Sum
@@ -42,8 +43,7 @@ maximum-degree
   `TauCeti.UniformHypergraph.unscaledCodegreeFunctional_four_le`
 - `TauCeti.UniformHypergraph.exists_container_family_of_unscaledCodegreeFunctional`,
   `TauCeti.UniformHypergraph.exists_container_family_four_uniform`
-- `TauCeti.UniformHypergraph.unscaledCodegreeFunctional_complete_two_fin_four`,
-  `TauCeti.UniformHypergraph.exists_nontrivial_unscaledCodegreeFunctional_witness`
+- `TauCeti.UniformHypergraph.unscaledCodegreeFunctional_complete_two_fin_four`
 -/
 
 public section
@@ -144,187 +144,61 @@ end UnscaledCodegreeFunctional
 
 section WeightedCodegreeScythe
 
-/-- A nonnegative real-weighted `r`-uniform hypergraph on `V`. -/
-@[ext]
-private structure WGraph (r : ℕ) (V : Type*) where
-  weight : Finset V → ℝ
-  weight_nonneg : ∀ e, 0 ≤ weight e
-  weight_eq_zero_of_card_ne : ∀ e, #e ≠ r → weight e = 0
-
-namespace WGraph
+namespace WeightedHypergraph
 
 variable {r : ℕ} {V : Type*}
 
-private def totalWeight [Fintype V] (w : WGraph r V) : ℝ := ∑ e : Finset V, w.weight e
-
-private def codegree [Fintype V] [DecidableEq V] (w : WGraph r V) (T : Finset V) : ℝ :=
-  ∑ e : Finset V, if T ⊆ e then w.weight e else 0
-
-private def induce [DecidableEq V] (w : WGraph r V) (U : Finset V) : WGraph r V where
-  weight e := if e ⊆ U then w.weight e else 0
-  weight_nonneg e := by split_ifs; exacts [w.weight_nonneg e, le_rfl]
-  weight_eq_zero_of_card_ne e he := by split_ifs; exacts [w.weight_eq_zero_of_card_ne e he, rfl]
-
-private def IsWeakIndep (w : WGraph r V) (I : Finset V) : Prop :=
-  ∀ e, 0 < w.weight e → ¬ e ⊆ I
-
-private noncomputable def vertexMaxCodegree [Fintype V] [DecidableEq V]
-    (w : WGraph r V) (j : ℕ) (v : V) : ℝ :=
+private noncomputable def degVertexMaxCodegree [Fintype V] [DecidableEq V]
+    (w : WeightedHypergraph r V) (j : ℕ) (v : V) : ℝ :=
   if h : (((univ : Finset V).powersetCard j).filter (v ∈ ·)).Nonempty then
     (((univ : Finset V).powersetCard j).filter (v ∈ ·)).sup' h w.codegree
   else 0
 
-private noncomputable def codegreeSum [Fintype V] [DecidableEq V]
-    (w : WGraph r V) (τ : ℝ) : ℝ :=
-  ∑ j ∈ Finset.Icc 2 r, (1 / τ ^ (j - 1)) * ∑ v : V, w.vertexMaxCodegree j v
+private noncomputable def degCodegreeSum [Fintype V] [DecidableEq V]
+    (w : WeightedHypergraph r V) (τ : ℝ) : ℝ :=
+  ∑ j ∈ Finset.Icc 2 r, (1 / τ ^ (j - 1)) * ∑ v : V, w.degVertexMaxCodegree j v
 
-private lemma card_eq_of_weight_pos {w : WGraph r V} {e : Finset V} (he : 0 < w.weight e) :
-    #e = r := by by_contra hne; linarith [w.weight_eq_zero_of_card_ne e hne]
-
-private lemma totalWeight_nonneg [Fintype V] (w : WGraph r V) : 0 ≤ w.totalWeight :=
-  sum_nonneg fun e _ ↦ w.weight_nonneg e
-
-private lemma codegree_nonneg [Fintype V] [DecidableEq V] (w : WGraph r V) (T : Finset V) :
-    0 ≤ w.codegree T := sum_nonneg fun e _ ↦ by split_ifs; exacts [w.weight_nonneg e, le_rfl]
-
-private lemma weight_le_codegree [Fintype V] [DecidableEq V] (w : WGraph r V)
-    {T e : Finset V} (hTe : T ⊆ e) : w.weight e ≤ w.codegree T :=
-  (by simp [hTe] : w.weight e = if T ⊆ e then w.weight e else 0).trans_le <|
-    single_le_sum (f := fun e' ↦ if T ⊆ e' then w.weight e' else 0)
-      (fun e' _ ↦ by split_ifs; exacts [w.weight_nonneg e', le_rfl]) (mem_univ e)
-
-private lemma vertexMaxCodegree_nonneg [Fintype V] [DecidableEq V]
-    (w : WGraph r V) (j : ℕ) (v : V) : 0 ≤ w.vertexMaxCodegree j v := by
-  dsimp only [vertexMaxCodegree]; split_ifs with h
+private lemma degVertexMaxCodegree_nonneg [Fintype V] [DecidableEq V]
+    (w : WeightedHypergraph r V) (j : ℕ) (v : V) : 0 ≤ w.degVertexMaxCodegree j v := by
+  dsimp only [degVertexMaxCodegree]; split_ifs with h
   · rcases h with ⟨T, hT⟩; exact (w.codegree_nonneg T).trans (le_sup' w.codegree hT)
   · exact le_rfl
 
-private lemma codegree_le_vertexMaxCodegree [Fintype V] [DecidableEq V]
-    (w : WGraph r V) {j : ℕ} {v : V} {T : Finset V} (hT : #T = j) (hvT : v ∈ T) :
-    w.codegree T ≤ w.vertexMaxCodegree j v := by
+private lemma codegree_le_degVertexMaxCodegree [Fintype V] [DecidableEq V]
+    (w : WeightedHypergraph r V) {j : ℕ} {v : V} {T : Finset V} (hT : #T = j) (hvT : v ∈ T) :
+    w.codegree T ≤ w.degVertexMaxCodegree j v := by
   have hmem : T ∈ ((univ : Finset V).powersetCard j).filter (v ∈ ·) :=
     mem_filter.mpr ⟨mem_powersetCard.mpr ⟨subset_univ T, hT⟩, hvT⟩
   have hne : (((univ : Finset V).powersetCard j).filter (v ∈ ·)).Nonempty := ⟨T, hmem⟩
-  simp only [vertexMaxCodegree, dite_eq_left hne]
+  simp only [degVertexMaxCodegree, dite_eq_left hne]
   exact le_sup' w.codegree hmem
 
-private lemma vertexMaxCodegree_le_of_forall [Fintype V] [DecidableEq V]
-    (w : WGraph r V) {j : ℕ} {v : V} {B : ℝ} (hB : 0 ≤ B)
+private lemma degVertexMaxCodegree_le_of_forall [Fintype V] [DecidableEq V]
+    (w : WeightedHypergraph r V) {j : ℕ} {v : V} {B : ℝ} (hB : 0 ≤ B)
     (hle : ∀ T : Finset V, #T = j → v ∈ T → w.codegree T ≤ B) :
-    w.vertexMaxCodegree j v ≤ B := by
-  dsimp only [vertexMaxCodegree]; split_ifs with h
+    w.degVertexMaxCodegree j v ≤ B := by
+  dsimp only [degVertexMaxCodegree]; split_ifs with h
   · exact sup'_le h w.codegree fun T hT ↦
       hle T (mem_powersetCard.mp (mem_filter.mp hT).1).2 (mem_filter.mp hT).2
   · exact hB
 
-private lemma sum_vertexMaxCodegree_two_le [Fintype V] [DecidableEq V]
-    (w : WGraph (r + 1) V) (hr : 1 ≤ r) {τ : ℝ} (hτ : 0 < τ) :
-    ∑ v : V, w.vertexMaxCodegree 2 v ≤ τ * w.codegreeSum τ := by
-  have hsingle : (1 / τ ^ (2 - 1)) * ∑ v : V, w.vertexMaxCodegree 2 v ≤ w.codegreeSum τ :=
-    single_le_sum (f := fun j ↦ (1 / τ ^ (j - 1)) * ∑ v : V, w.vertexMaxCodegree j v)
-      (fun j _ ↦ mul_nonneg (by positivity) (sum_nonneg fun v _ ↦ w.vertexMaxCodegree_nonneg j v))
+private lemma sum_degVertexMaxCodegree_two_le [Fintype V] [DecidableEq V]
+    (w : WeightedHypergraph (r + 1) V) (hr : 1 ≤ r) {τ : ℝ} (hτ : 0 < τ) :
+    ∑ v : V, w.degVertexMaxCodegree 2 v ≤ τ * w.degCodegreeSum τ := by
+  have hsingle : (1 / τ ^ (2 - 1)) * ∑ v : V, w.degVertexMaxCodegree 2 v ≤ w.degCodegreeSum τ :=
+    single_le_sum (f := fun j ↦ (1 / τ ^ (j - 1)) * ∑ v : V, w.degVertexMaxCodegree j v)
+      (fun j _ ↦ mul_nonneg (by positivity)
+        (sum_nonneg fun v _ ↦ w.degVertexMaxCodegree_nonneg j v))
       (mem_Icc.mpr ⟨le_rfl, by omega⟩)
   have hmul := mul_le_mul_of_nonneg_left hsingle hτ.le
-  rw [show (2 : ℕ) - 1 = 1 by rfl, pow_one, ← mul_assoc, mul_one_div_cancel hτ.ne', one_mul] at hmul
+  rw [show (2 : ℕ) - 1 = 1 by rfl, pow_one, ← mul_assoc, mul_one_div_cancel hτ.ne', one_mul]
+    at hmul
   exact hmul
 
-private lemma sum_codegree_powersetCard [Fintype V] [DecidableEq V]
-    (w : WGraph r V) (ℓ : ℕ) :
-    ∑ T ∈ (univ : Finset V).powersetCard ℓ, w.codegree T = (r.choose ℓ : ℝ) * w.totalWeight := by
-  simp only [codegree, totalWeight]; rw [sum_comm, mul_sum]
-  refine sum_congr rfl fun e _ ↦ ?_
-  by_cases her : #e = r
-  · have hfilt : ((univ : Finset V).powersetCard ℓ).filter (· ⊆ e) = e.powersetCard ℓ := by
-      ext T; simp only [mem_filter, mem_powersetCard, subset_univ, true_and, and_comm]
-    rw [← sum_filter, hfilt, sum_const, card_powersetCard, her, nsmul_eq_mul]
-  · simp [w.weight_eq_zero_of_card_ne e her]
-
-private lemma sum_codegree_singleton [Fintype V] [DecidableEq V] (w : WGraph r V) :
-    ∑ v : V, w.codegree {v} = (r : ℝ) * w.totalWeight := by
-  have hbij : ∑ v : V, w.codegree {v} = ∑ T ∈ (univ : Finset V).powersetCard 1, w.codegree T :=
-    sum_bij (fun v _ ↦ ({v} : Finset V))
-      (fun v _ ↦ mem_powersetCard.mpr ⟨subset_univ _, card_singleton v⟩)
-      (fun _ _ _ _ hEq ↦ singleton_injective hEq)
-      (fun T hT ↦
-        let ⟨v, hv⟩ := card_eq_one.mp (mem_powersetCard.mp hT).2; ⟨v, mem_univ v, hv.symm⟩)
-      fun _ _ ↦ rfl
-  rw [hbij, sum_codegree_powersetCard, Nat.choose_one_right]
-
-private lemma totalWeight_sub_induce_le_sum_codegree [Fintype V] [DecidableEq V]
-    (w : WGraph r V) (C : Finset V) :
-    w.totalWeight - (w.induce C).totalWeight ≤ ∑ v ∈ univ \ C, w.codegree {v} := by
-  have hlhs : w.totalWeight - (w.induce C).totalWeight =
-      ∑ e : Finset V, if ¬ e ⊆ C then w.weight e else 0 := by
-    rw [totalWeight, totalWeight, ← sum_sub_distrib]
-    exact sum_congr rfl fun e _ ↦ by dsimp only [induce]; split_ifs <;> ring
-  rw [hlhs, show ∑ v ∈ univ \ C, w.codegree {v} =
-      ∑ e : Finset V, ∑ v ∈ univ \ C, if v ∈ e then w.weight e else 0 by
-    simp only [codegree, singleton_subset_iff]; exact sum_comm]
-  refine sum_le_sum fun e _ ↦ ?_
-  by_cases hC : e ⊆ C
-  · simp only [hC, not_true_eq_false, ↓reduceIte]
-    exact sum_nonneg fun _ _ ↦ by split_ifs; exacts [w.weight_nonneg e, le_rfl]
-  · simp only [hC, not_false_eq_true, ↓reduceIte]
-    rcases not_subset.mp hC with ⟨v, hve, hvC⟩
-    exact (by simp [hve] : w.weight e = if v ∈ e then w.weight e else 0).trans_le <|
-      single_le_sum (f := fun u ↦ if u ∈ e then w.weight e else 0)
-        (fun _ _ ↦ by split_ifs; exacts [w.weight_nonneg e, le_rfl])
-        (mem_sdiff.mpr ⟨mem_univ v, hvC⟩)
-
-private lemma sum_codegree_le_mul_totalWeight_sub_induce [Fintype V] [DecidableEq V]
-    (w : WGraph r V) (C : Finset V) :
-    ∑ v ∈ univ \ C, w.codegree {v} ≤ (r : ℝ) * (w.totalWeight - (w.induce C).totalWeight) := by
-  have hrhs : (r : ℝ) * (w.totalWeight - (w.induce C).totalWeight) =
-      ∑ e : Finset V, if ¬ e ⊆ C then (r : ℝ) * w.weight e else 0 := by
-    rw [totalWeight, totalWeight, ← sum_sub_distrib, mul_sum]
-    exact sum_congr rfl fun e _ ↦ by dsimp only [induce]; split_ifs <;> ring
-  rw [hrhs, show ∑ v ∈ univ \ C, w.codegree {v} =
-      ∑ e : Finset V, ∑ v ∈ univ \ C, if v ∈ e then w.weight e else 0 by
-    simp only [codegree, singleton_subset_iff]; exact sum_comm]
-  refine sum_le_sum fun e _ ↦ ?_
-  by_cases hpos : 0 < w.weight e
-  · by_cases hC : e ⊆ C
-    · simp only [hC, not_true_eq_false, ↓reduceIte]
-      exact (sum_eq_zero fun v hv ↦ ite_eq_right fun hve ↦ (mem_sdiff.mp hv).2 (hC hve)).le
-    · simp only [hC, not_false_eq_true, ↓reduceIte, ← sum_filter, sum_const, nsmul_eq_mul]
-      have hcard : #((univ \ C).filter (· ∈ e)) ≤ r :=
-        w.card_eq_of_weight_pos hpos ▸ card_le_card fun _ hv ↦ (mem_filter.mp hv).2
-      exact mul_le_mul_of_nonneg_right (by exact_mod_cast hcard) hpos.le
-  · simp [le_antisymm (not_lt.mp hpos) (w.weight_nonneg e)]
-
-private def ofUniform [DecidableEq V] (H : UniformHypergraph r V) : WGraph r V where
-  weight e := if e ∈ H.edges then 1 else 0
-  weight_nonneg e := by split_ifs <;> norm_num
-  weight_eq_zero_of_card_ne e he := ite_eq_right fun hmem ↦ he (H.edge_card e hmem)
-
-private lemma totalWeight_ofUniform [Fintype V] [DecidableEq V] (H : UniformHypergraph r V) :
-    (ofUniform H).totalWeight = (#H.edges : ℝ) := by
-  simp only [totalWeight, ofUniform]
-  rw [← sum_filter, filter_mem_eq_inter, univ_inter, sum_const, nsmul_eq_mul, mul_one]
-
-private lemma totalWeight_induce_ofUniform [Fintype V] [DecidableEq V]
-    (H : UniformHypergraph r V) (U : Finset V) :
-    ((ofUniform H).induce U).totalWeight = (#(H.induce U).edges : ℝ) := by
-  have heq : (ofUniform H).induce U = ofUniform (H.induce U) := by
-    ext e; simp only [induce, ofUniform, mem_induce_edges_iff]
-    by_cases hU : e ⊆ U <;> by_cases hH : e ∈ H.edges <;> simp [hU, hH]
-  rw [heq, totalWeight_ofUniform]
-
-private lemma codegree_ofUniform [Fintype V] [DecidableEq V]
-    (H : UniformHypergraph r V) (T : Finset V) :
-    (ofUniform H).codegree T = (H.codegree T : ℝ) := by
-  simp only [codegree, ofUniform, UniformHypergraph.codegree_def]
-  have hEq : (∑ e : Finset V, if T ⊆ e then if e ∈ H.edges then (1 : ℝ) else 0 else 0) =
-      ∑ e ∈ H.edges.filter (T ⊆ ·), (1 : ℝ) := by
-    rw [sum_filter, ← sum_subset (subset_univ H.edges)]
-    · exact sum_congr rfl fun e he ↦ by by_cases hT : T ⊆ e <;> simp [he, hT]
-    · exact fun e _ he ↦ by by_cases hT : T ⊆ e <;> simp [he, hT]
-  rw [hEq, sum_const, nsmul_eq_mul, mul_one]
-
-private lemma vertexMaxCodegree_ofUniform [Fintype V] [DecidableEq V]
+private lemma degVertexMaxCodegree_ofUniform [Fintype V] [DecidableEq V]
     (H : UniformHypergraph r V) (j : ℕ) (v : V) :
-    (ofUniform H).vertexMaxCodegree j v = (H.vertexMaxCodegree j v : ℝ) := by
-  rw [vertexMaxCodegree, UniformHypergraph.vertexMaxCodegree_def]
+    (ofUniform H).degVertexMaxCodegree j v = (H.vertexMaxCodegree j v : ℝ) := by
+  rw [degVertexMaxCodegree, UniformHypergraph.vertexMaxCodegree_def]
   set S := ((univ : Finset V).powersetCard j).filter (v ∈ ·)
   split_ifs with h
   · apply le_antisymm
@@ -338,29 +212,21 @@ private lemma vertexMaxCodegree_ofUniform [Fintype V] [DecidableEq V]
       exact le_sup' (ofUniform H).codegree hT₀S
   · rw [Finset.not_nonempty_iff_eq_empty.mp h]; simp
 
-private lemma codegreeSum_ofUniform [Fintype V] [DecidableEq V]
+private lemma degCodegreeSum_ofUniform [Fintype V] [DecidableEq V]
     {H : UniformHypergraph r V} (hne : #H.edges ≠ 0) (τ : ℝ) :
-    (ofUniform H).codegreeSum τ = (#H.edges : ℝ) * H.unscaledCodegreeFunctional τ := by
+    (ofUniform H).degCodegreeSum τ = (#H.edges : ℝ) * H.unscaledCodegreeFunctional τ := by
   have hEne : (#H.edges : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hne
-  rw [codegreeSum, unscaledCodegreeFunctional_def, ← mul_assoc, mul_one_div_cancel hEne, one_mul]
+  rw [degCodegreeSum, unscaledCodegreeFunctional_def, ← mul_assoc,
+    mul_one_div_cancel hEne, one_mul]
   exact sum_congr rfl fun j _ ↦ congrArg ((1 / τ ^ (j - 1)) * ·) <|
-    sum_congr rfl fun v _ ↦ vertexMaxCodegree_ofUniform H j v
+    sum_congr rfl fun v _ ↦ degVertexMaxCodegree_ofUniform H j v
 
-private lemma isWeakIndep_ofUniform_iff [DecidableEq V]
-    (H : UniformHypergraph r V) (I : Finset V) :
-    (ofUniform H).IsWeakIndep I ↔ H.IsWeakIndep I := by
-  simp only [IsWeakIndep, ofUniform, isWeakIndep_iff]
-  refine ⟨fun h e he ↦ h e (by simp [he]), fun h e hpos ↦ ?_⟩
-  by_cases he : e ∈ H.edges
-  · exact h e he
-  · simp [he] at hpos
-
-end WGraph
+end WeightedHypergraph
 
 private def HasReplayableStep {r : ℕ} {V : Type*} [Fintype V] [DecidableEq V]
-    (w : WGraph r V) (C τ ε : ℝ) : Prop :=
+    (w : WeightedHypergraph r V) (C τ ε : ℝ) : Prop :=
   ∃ f g : Finset V → Finset V,
-    ∀ I : Finset V, w.IsWeakIndep I →
+    ∀ I : Finset V, w.IsStrongIndep I →
       f I ⊆ I ∧ (#(f I) : ℝ) ≤ C * τ * (Fintype.card V : ℝ) ∧ I ⊆ g I ∧
       (w.induce (g I)).totalWeight ≤ ε * w.totalWeight ∧
       (∀ T : Finset V, f I ⊆ T → T ⊆ I → f T = f I ∧ g T = g I)
@@ -376,25 +242,25 @@ section ScytheHelpers
 
 variable {r : ℕ} {V : Type*} [Fintype V] [DecidableEq V]
 
-private def degActWeight (w : WGraph (r + 1) V) (act : Finset (Finset V)) : ℝ :=
+private def degActWeight (w : WeightedHypergraph (r + 1) V) (act : Finset (Finset V)) : ℝ :=
   ∑ e ∈ act, w.weight e
 
-private def degActDeg (w : WGraph (r + 1) V) (act : Finset (Finset V)) (v : V) : ℝ :=
+private def degActDeg (w : WeightedHypergraph (r + 1) V) (act : Finset (Finset V)) (v : V) : ℝ :=
   ∑ e ∈ act, if v ∈ e then w.weight e else 0
 
 private def degCodegreeFn (a : Finset V → ℝ) (T : Finset V) : ℝ :=
   ∑ e : Finset V, if T ⊆ e then a e else 0
 
 private noncomputable def pickMaxActDeg (hVne : (univ : Finset V).Nonempty)
-    (w : WGraph (r + 1) V) (act : Finset (Finset V)) : V :=
+    (w : WeightedHypergraph (r + 1) V) (act : Finset (Finset V)) : V :=
   (Finset.exists_max_image univ (degActDeg w act) hVne).choose
 
-private noncomputable def degAddLink (w : WGraph (r + 1) V) (act : Finset (Finset V)) (v : V)
-    (a : Finset V → ℝ) (e' : Finset V) : ℝ :=
+private noncomputable def degAddLink (w : WeightedHypergraph (r + 1) V)
+    (act : Finset (Finset V)) (v : V) (a : Finset V → ℝ) (e' : Finset V) : ℝ :=
   a e' + if v ∉ e' ∧ insert v e' ∈ act then w.weight (insert v e') else 0
 
 private noncomputable def degScytheStep (hVne : (univ : Finset V).Nonempty)
-    (w : WGraph (r + 1) V) (D : Finset V → ℝ) (X : Finset V)
+    (w : WeightedHypergraph (r + 1) V) (D : Finset V → ℝ) (X : Finset V)
     (st : DegScytheState V) : DegScytheState V := by
   classical
   let v := pickMaxActDeg hVne w st.act
@@ -407,7 +273,7 @@ private noncomputable def degScytheStep (hVne : (univ : Finset V).Nonempty)
     ⟨st.act.filter (v ∉ ·), st.aWeight, st.S, insert v st.W, st.E2⟩
 
 private noncomputable def degScytheLoop (hVne : (univ : Finset V).Nonempty)
-    (w : WGraph (r + 1) V) (D : Finset V → ℝ) (X : Finset V) :
+    (w : WeightedHypergraph (r + 1) V) (D : Finset V → ℝ) (X : Finset V) :
     ℕ → DegScytheState V → DegScytheState V
   | 0, st => st
   | k + 1, st => by
@@ -416,7 +282,7 @@ private noncomputable def degScytheLoop (hVne : (univ : Finset V).Nonempty)
     else degScytheLoop hVne w D X k (degScytheStep hVne w D X st)
 
 private lemma degScytheLoop_S_subset (hVne : (univ : Finset V).Nonempty)
-    (w : WGraph (r + 1) V) (D : Finset V → ℝ) (X : Finset V) :
+    (w : WeightedHypergraph (r + 1) V) (D : Finset V → ℝ) (X : Finset V) :
     ∀ (k : ℕ) (st : DegScytheState V), st.S ⊆ (degScytheLoop hVne w D X k st).S
   | 0, _ => Subset.rfl
   | k + 1, st => by
@@ -428,7 +294,7 @@ private lemma degScytheLoop_S_subset (hVne : (univ : Finset V).Nonempty)
       exact hstep.trans (degScytheLoop_S_subset hVne w D X k _)
 
 private lemma degScytheLoop_congr (hVne : (univ : Finset V).Nonempty)
-    (w : WGraph (r + 1) V) (D : Finset V → ℝ) {I T : Finset V} :
+    (w : WeightedHypergraph (r + 1) V) (D : Finset V → ℝ) {I T : Finset V} :
     ∀ (k : ℕ) (st : DegScytheState V),
       (degScytheLoop hVne w D I k st).S ⊆ T → T ⊆ I →
       degScytheLoop hVne w D T k st = degScytheLoop hVne w D I k st
@@ -446,7 +312,7 @@ private lemma degScytheLoop_congr (hVne : (univ : Finset V).Nonempty)
       rw [hstepEq]; exact degScytheLoop_congr hVne w D k _ hST hTI
 
 private lemma degActDeg_pickMaxActDeg_gt (hr : 1 ≤ r) (hVne : (univ : Finset V).Nonempty)
-    {w : WGraph (r + 1) V} (hwpos : 0 < w.totalWeight)
+    {w : WeightedHypergraph (r + 1) V} (hwpos : 0 < w.totalWeight)
     {act : Finset (Finset V)} (hcard : ∀ e ∈ act, #e = r + 1)
     (hnot : ¬ 2 * degActWeight w act ≤ w.totalWeight) :
     w.totalWeight / (Fintype.card V : ℝ) < degActDeg w act (pickMaxActDeg hVne w act) := by
@@ -466,7 +332,8 @@ private lemma degActDeg_pickMaxActDeg_gt (hr : 1 ≤ r) (hVne : (univ : Finset V
   rw [div_lt_iff₀ hVpos]; nlinarith [not_le.mp hnot]
 
 private lemma degScytheLoop_halted (hr : 1 ≤ r) (hVne : (univ : Finset V).Nonempty)
-    {w : WGraph (r + 1) V} (hwpos : 0 < w.totalWeight) (D : Finset V → ℝ) (X : Finset V) :
+    {w : WeightedHypergraph (r + 1) V} (hwpos : 0 < w.totalWeight)
+    (D : Finset V → ℝ) (X : Finset V) :
     ∀ (k : ℕ) (st : DegScytheState V), (∀ e ∈ st.act, #e = r + 1) →
       2 * degActWeight w (degScytheLoop hVne w D X k st).act ≤ w.totalWeight ∨
       #(degScytheLoop hVne w D X k st).act + k ≤ #st.act
@@ -495,8 +362,8 @@ private lemma degScytheLoop_halted (hr : 1 ≤ r) (hVne : (univ : Finset V).None
       · exact Or.inl h1
       · exact Or.inr (by omega)
 
-private lemma sum_degAddLink_eq (w : WGraph (r + 1) V) (act : Finset (Finset V)) (v : V)
-    (a : Finset V → ℝ) :
+private lemma sum_degAddLink_eq (w : WeightedHypergraph (r + 1) V) (act : Finset (Finset V))
+    (v : V) (a : Finset V → ℝ) :
     ∑ e' : Finset V, degAddLink w act v a e' = (∑ e' : Finset V, a e') + degActDeg w act v := by
   simp only [degAddLink, sum_add_distrib]; congr 1
   rw [← sum_filter, degActDeg, ← sum_filter]
@@ -510,8 +377,8 @@ private lemma sum_degAddLink_eq (w : WGraph (r + 1) V) (act : Finset (Finset V))
         insert_erase hve⟩)
     fun _ _ ↦ rfl
 
-private lemma degCodegreeFn_addLink_eq (w : WGraph (r + 1) V) (act : Finset (Finset V)) (v : V)
-    (a : Finset V → ℝ) (T : Finset V) :
+private lemma degCodegreeFn_addLink_eq (w : WeightedHypergraph (r + 1) V) (act : Finset (Finset V))
+    (v : V) (a : Finset V → ℝ) (T : Finset V) :
     degCodegreeFn (degAddLink w act v a) T = degCodegreeFn a T +
       if v ∈ T then 0 else ∑ e ∈ act, if insert v T ⊆ e then w.weight e else 0 := by
   have hsplit : degCodegreeFn (degAddLink w act v a) T = degCodegreeFn a T +
@@ -546,7 +413,7 @@ private lemma degCodegreeFn_addLink_eq (w : WGraph (r + 1) V) (act : Finset (Fin
           notMem_erase v e, by rwa [insert_erase hve]⟩, insert_erase hve⟩)
       fun _ _ ↦ rfl
 
-private structure DegScytheInv (w : WGraph (r + 1) V) (supp : Finset (Finset V))
+private structure DegScytheInv (w : WeightedHypergraph (r + 1) V) (supp : Finset (Finset V))
     (τ : ℝ) (st : DegScytheState V) : Prop where
   act_sub : st.act ⊆ supp
   a_nonneg : ∀ e', 0 ≤ st.aWeight e'
@@ -554,7 +421,7 @@ private structure DegScytheInv (w : WGraph (r + 1) V) (supp : Finset (Finset V))
   act_unsat : ∀ e ∈ st.act, ∀ T ⊆ e, 1 ≤ #T → #T ≤ r →
     degCodegreeFn st.aWeight T < τ * w.codegree T
   a_codeg : ∀ ℓ : ℕ, 1 ≤ ℓ → ℓ ≤ r → ∀ T : Finset V, #T = ℓ → ∀ u ∈ T,
-    degCodegreeFn st.aWeight T ≤ τ * w.codegree T + w.vertexMaxCodegree (ℓ + 1) u
+    degCodegreeFn st.aWeight T ≤ τ * w.codegree T + w.degVertexMaxCodegree (ℓ + 1) u
   S_disj : ∀ v ∈ st.S, ∀ e ∈ st.act, v ∉ e
   S_card_le : (#st.S : ℝ) * (w.totalWeight / (Fintype.card V : ℝ)) ≤
     ∑ e' : Finset V, st.aWeight e'
@@ -565,8 +432,8 @@ private structure DegScytheInv (w : WGraph (r + 1) V) (supp : Finset (Finset V))
     (∃ u ∈ e, u ∈ st.W) ∨ e ∈ st.E2 ∨
       (∃ T ⊆ e, 1 ≤ #T ∧ #T ≤ r ∧ τ * w.codegree T ≤ degCodegreeFn st.aWeight T)
 
-private lemma degScytheInv_init {w : WGraph (r + 1) V} {supp : Finset (Finset V)} {τ : ℝ}
-    (hτ0 : 0 < τ) (hsupp : ∀ e, e ∈ supp ↔ 0 < w.weight e) :
+private lemma degScytheInv_init {w : WeightedHypergraph (r + 1) V} {supp : Finset (Finset V)}
+    {τ : ℝ} (hτ0 : 0 < τ) (hsupp : ∀ e, e ∈ supp ↔ 0 < w.weight e) :
     DegScytheInv w supp τ ⟨supp, fun _ ↦ 0, ∅, ∅, ∅⟩ where
   act_sub := Subset.rfl
   a_nonneg _ := le_rfl
@@ -576,7 +443,7 @@ private lemma degScytheInv_init {w : WGraph (r + 1) V} {supp : Finset (Finset V)
     simp only [degCodegreeFn, ite_self, sum_const_zero]; positivity
   a_codeg _ _ _ T _ u _ := by
     simp only [degCodegreeFn, ite_self, sum_const_zero]
-    exact add_nonneg (mul_nonneg hτ0.le (w.codegree_nonneg T)) (w.vertexMaxCodegree_nonneg _ u)
+    exact add_nonneg (mul_nonneg hτ0.le (w.codegree_nonneg T)) (w.degVertexMaxCodegree_nonneg _ u)
   S_disj _ hv := absurd hv (notMem_empty _)
   S_card_le := by simp
   E2_disj := disjoint_empty_left _
@@ -585,7 +452,7 @@ private lemma degScytheInv_init {w : WGraph (r + 1) V} {supp : Finset (Finset V)
   removed _ he hne := absurd he hne
 
 private lemma degScytheInv_step (hr : 1 ≤ r) (hVne : (univ : Finset V).Nonempty)
-    {w : WGraph (r + 1) V} {supp : Finset (Finset V)} {τ : ℝ}
+    {w : WeightedHypergraph (r + 1) V} {supp : Finset (Finset V)} {τ : ℝ}
     (hwpos : 0 < w.totalWeight) (hsupp : ∀ e, e ∈ supp ↔ 0 < w.weight e) (X : Finset V)
     {st : DegScytheState V} (hinv : DegScytheInv w supp τ st)
     (hnot : ¬ 2 * degActWeight w st.act ≤ w.totalWeight) :
@@ -631,11 +498,11 @@ private lemma degScytheInv_step (hr : 1 ≤ r) (hVne : (univ : Finset V).Nonempt
                     (hT ▸ h1) (hT ▸ h2)]
             rw [hz, add_zero]; exact hinv.a_codeg ℓ h1 h2 T hT u huT
           · push Not at hsat; split_ifs with hvT
-            · rw [add_zero]; linarith [w.vertexMaxCodegree_nonneg (ℓ + 1) u]
+            · rw [add_zero]; linarith [w.degVertexMaxCodegree_nonneg (ℓ + 1) u]
             · have hsum_le : (∑ e ∈ st.act, if insert v T ⊆ e then w.weight e else 0) ≤
                   w.codegree (insert v T) :=
                 sum_le_univ_sum_of_nonneg fun e ↦ by split_ifs; exacts [w.weight_nonneg e, le_rfl]
-              have hc := w.codegree_le_vertexMaxCodegree
+              have hc := w.codegree_le_degVertexMaxCodegree
                 (by rw [card_insert_of_notMem hvT, hT] : #(insert v T) = ℓ + 1)
                 (mem_insert_of_mem huT)
               linarith
@@ -684,7 +551,7 @@ private lemma degScytheInv_step (hr : 1 ≤ r) (hVne : (univ : Finset V).Nonempt
             · exact Or.inr (Or.inr hsat) }
 
 private lemma degScytheInv_loop (hr : 1 ≤ r) (hVne : (univ : Finset V).Nonempty)
-    {w : WGraph (r + 1) V} {supp : Finset (Finset V)} {τ : ℝ}
+    {w : WeightedHypergraph (r + 1) V} {supp : Finset (Finset V)} {τ : ℝ}
     (hwpos : 0 < w.totalWeight) (hsupp : ∀ e, e ∈ supp ↔ 0 < w.weight e) (X : Finset V) :
     ∀ (k : ℕ) (st : DegScytheState V), DegScytheInv w supp τ st →
       DegScytheInv w supp τ (degScytheLoop hVne w (fun T ↦ τ * w.codegree T) X k st)
@@ -696,14 +563,14 @@ private lemma degScytheInv_loop (hr : 1 ≤ r) (hVne : (univ : Finset V).Nonempt
     · exact degScytheInv_loop hr hVne hwpos hsupp X k _
         (degScytheInv_step hr hVne hwpos hsupp X hinv hhalt)
 
-private structure DegScytheIndepInv (w : WGraph (r + 1) V) (I : Finset V)
+private structure DegScytheIndepInv (w : WeightedHypergraph (r + 1) V) (I : Finset V)
     (st : DegScytheState V) : Prop where
   S_sub : st.S ⊆ I
   W_disj : Disjoint st.W I
   a_indep : ∀ e', 0 < st.aWeight e' → ¬ e' ⊆ I
 
 private lemma degScytheIndepInv_loop (hVne : (univ : Finset V).Nonempty)
-    {w : WGraph (r + 1) V} (D : Finset V → ℝ) {I : Finset V} (hI : w.IsWeakIndep I) :
+    {w : WeightedHypergraph (r + 1) V} (D : Finset V → ℝ) {I : Finset V} (hI : w.IsStrongIndep I) :
     ∀ (k : ℕ) (st : DegScytheState V), (∀ e', 0 ≤ st.aWeight e') →
       DegScytheIndepInv w I st → DegScytheIndepInv w I (degScytheLoop hVne w D I k st)
   | 0, _, _, hind => hind
@@ -740,22 +607,22 @@ private lemma sum_biUnion_le_nonneg {ι α : Type*} [DecidableEq α] {f : α →
     linarith [sum_union_inter (s₁ := g a) (s₂ := s.biUnion g) (f := f),
       sum_nonneg fun x (_ : x ∈ g a ∩ s.biUnion g) ↦ hf x]
 
-private lemma degScythe_card_S_le (hr : 1 ≤ r) {w : WGraph (r + 1) V}
+private lemma degScythe_card_S_le (hr : 1 ≤ r) {w : WeightedHypergraph (r + 1) V}
     {supp : Finset (Finset V)} {δ₀ τ : ℝ} (hδ₀1 : δ₀ ≤ 1) (hτ0 : 0 < τ)
     (hwpos : 0 < w.totalWeight) (hVpos : (0 : ℝ) < (Fintype.card V : ℝ))
-    (hcsum : w.codegreeSum τ ≤ δ₀ * w.totalWeight)
+    (hcsum : w.degCodegreeSum τ ≤ δ₀ * w.totalWeight)
     {st : DegScytheState V} (hinv : DegScytheInv w supp τ st) :
     (#st.S : ℝ) ≤ 3 * τ * (Fintype.card V : ℝ) := by
-  let aHyp : WGraph r V := ⟨st.aWeight, hinv.a_nonneg, hinv.a_card⟩
+  let aHyp : WeightedHypergraph r V := ⟨st.aWeight, hinv.a_nonneg, hinv.a_card⟩
   have hsum_deg : (r : ℝ) * aHyp.totalWeight ≤ ((r + 1 : ℕ) + δ₀) * τ * w.totalWeight := by
     rw [← aHyp.sum_codegree_singleton]
     have h1 : ∑ u : V, aHyp.codegree {u} ≤
-        ∑ u : V, (τ * w.codegree {u} + w.vertexMaxCodegree 2 u) :=
+        ∑ u : V, (τ * w.codegree {u} + w.degVertexMaxCodegree 2 u) :=
       sum_le_sum fun u _ ↦ by
-        simpa [aHyp, WGraph.codegree, degCodegreeFn] using
+        simpa [aHyp, WeightedHypergraph.codegree, degCodegreeFn] using
           hinv.a_codeg 1 le_rfl hr {u} (card_singleton u) u (mem_singleton_self u)
     rw [sum_add_distrib, ← mul_sum, w.sum_codegree_singleton] at h1
-    nlinarith [w.sum_vertexMaxCodegree_two_le hr hτ0]
+    nlinarith [w.sum_degVertexMaxCodegree_two_le hr hτ0]
   have ha_le : aHyp.totalWeight ≤ 3 * τ * w.totalWeight := by
     have hrR : (1 : ℝ) ≤ (r : ℝ) := by exact_mod_cast hr
     have h3r : ((r + 1 : ℕ) : ℝ) + δ₀ ≤ 3 * (r : ℝ) := by push_cast; linarith
@@ -767,17 +634,18 @@ private lemma degScythe_card_S_le (hr : 1 ≤ r) {w : WGraph (r + 1) V}
   exact le_of_mul_le_mul_right (by linarith : (#st.S : ℝ) * w.totalWeight ≤
     (3 * τ * (Fintype.card V : ℝ)) * w.totalWeight) hwpos
 
-private lemma degScythe_loss_bound {w : WGraph (r + 1) V} {supp : Finset (Finset V)} {τ : ℝ}
-    (hτ0 : 0 < τ) (hτ1 : τ ≤ 1) (hsupp : ∀ e, e ∈ supp ↔ 0 < w.weight e)
+private lemma degScythe_loss_bound {w : WeightedHypergraph (r + 1) V}
+    {supp : Finset (Finset V)} {τ : ℝ} (hτ0 : 0 < τ) (hτ1 : τ ≤ 1)
+    (hsupp : ∀ e, e ∈ supp ↔ 0 < w.weight e)
     {st : DegScytheState V} (hinv : DegScytheInv w supp τ st)
     (hhalt : 2 * degActWeight w st.act ≤ w.totalWeight) :
     w.totalWeight / 2 ≤
       (∑ e ∈ supp.filter (fun e ↦ ∃ u ∈ e, u ∈ st.W), w.weight e) +
       ((1 + (2 : ℝ) ^ r) / τ) * (∑ e' : Finset V, st.aWeight e') := by
   classical
-  let aHyp : WGraph r V := ⟨st.aWeight, hinv.a_nonneg, hinv.a_card⟩
+  let aHyp : WeightedHypergraph r V := ⟨st.aWeight, hinv.a_nonneg, hinv.a_card⟩
   have hsupp_sum : ∑ e ∈ supp, w.weight e = w.totalWeight := by
-    rw [WGraph.totalWeight, ← sum_subset (subset_univ supp)]
+    rw [WeightedHypergraph.totalWeight, ← sum_subset (subset_univ supp)]
     exact fun e _ henot ↦ le_antisymm (not_lt.mp (mt (hsupp e).mpr henot)) (w.weight_nonneg e)
   have hremoved_wt : w.totalWeight / 2 ≤ ∑ e ∈ supp \ st.act, w.weight e := by
     linarith [show (∑ e ∈ supp \ st.act, w.weight e) + degActWeight w st.act = w.totalWeight by
@@ -803,7 +671,8 @@ private lemma degScythe_loss_bound {w : WGraph (r + 1) V} {supp : Finset (Finset
     have h1 := sum_le_sum_of_subset_of_nonneg hcov fun e _ _ ↦ w.weight_nonneg e
     have h2 := sum_union_inter (s₁ := A₁) (s₂ := st.E2 ∪ A₃) (f := w.weight)
     have h3 := sum_union_inter (s₁ := st.E2) (s₂ := A₃) (f := w.weight)
-    have hnn1 : 0 ≤ ∑ e ∈ A₁ ∩ (st.E2 ∪ A₃), w.weight e := sum_nonneg fun e _ ↦ w.weight_nonneg e
+    have hnn1 : 0 ≤ ∑ e ∈ A₁ ∩ (st.E2 ∪ A₃), w.weight e :=
+      sum_nonneg fun e _ ↦ w.weight_nonneg e
     have hnn2 : 0 ≤ ∑ e ∈ st.E2 ∩ A₃, w.weight e := sum_nonneg fun e _ ↦ w.weight_nonneg e
     linarith
   have hterm3_ell : ∀ ℓ ∈ Icc 1 r,
@@ -830,7 +699,8 @@ private lemma degScythe_loss_bound {w : WGraph (r + 1) V} {supp : Finset (Finset
     rw [show (∑ ℓ ∈ Icc 1 r, ((r.choose ℓ : ℝ) / τ) * aHyp.totalWeight) =
         ((∑ ℓ ∈ Icc 1 r, (r.choose ℓ : ℝ)) / τ) * aHyp.totalWeight by
       simp only [div_eq_mul_inv, ← sum_mul]]
-    refine mul_le_mul_of_nonneg_right (div_le_div_of_nonneg_right ?_ hτ0.le) aHyp.totalWeight_nonneg
+    refine mul_le_mul_of_nonneg_right
+      (div_le_div_of_nonneg_right ?_ hτ0.le) aHyp.totalWeight_nonneg
     have hnat : ∑ ℓ ∈ Icc 1 r, r.choose ℓ ≤ 2 ^ r :=
       (sum_le_sum_of_subset fun ℓ hℓ ↦
         mem_range.mpr (Nat.lt_succ_of_le (mem_Icc.mp hℓ).2)).trans_eq (Nat.sum_range_choose r)
@@ -843,14 +713,14 @@ private lemma degScythe_loss_bound {w : WGraph (r + 1) V} {supp : Finset (Finset
   change w.totalWeight / 2 ≤ (∑ e ∈ A₁, w.weight e) + ((1 + (2 : ℝ) ^ r) / τ) * aHyp.totalWeight
   linarith
 
-private lemma degScythe_case1_weight {w : WGraph (r + 1) V} {supp : Finset (Finset V)}
-    (W : Finset V)
+private lemma degScythe_case1_weight {w : WeightedHypergraph (r + 1) V}
+    {supp : Finset (Finset V)} (W : Finset V)
     (hcase1 : w.totalWeight / 4 ≤ ∑ e ∈ supp.filter (fun e ↦ ∃ u ∈ e, u ∈ W), w.weight e) :
     (w.induce (univ \ W)).totalWeight ≤ (1 - 1 / 4) * w.totalWeight := by
   have hdiff : w.totalWeight - (w.induce (univ \ W)).totalWeight =
       ∑ e : Finset V, if ¬ e ⊆ univ \ W then w.weight e else 0 := by
-    rw [WGraph.totalWeight, WGraph.totalWeight, ← sum_sub_distrib]
-    exact sum_congr rfl fun e _ ↦ by dsimp only [WGraph.induce]; split_ifs <;> ring
+    rw [WeightedHypergraph.totalWeight, WeightedHypergraph.totalWeight, ← sum_sub_distrib]
+    exact sum_congr rfl fun e _ ↦ by dsimp only [WeightedHypergraph.induce]; split_ifs <;> ring
   have hle : ∑ e ∈ supp.filter (fun e ↦ ∃ u ∈ e, u ∈ W), w.weight e ≤
       w.totalWeight - (w.induce (univ \ W)).totalWeight := by
     rw [hdiff]
@@ -860,46 +730,51 @@ private lemma degScythe_case1_weight {w : WGraph (r + 1) V} {supp : Finset (Fins
     rw [ite_eq_left fun hsub ↦ (mem_sdiff.mp (hsub hue)).2 huW]
   linarith
 
-private lemma degScythe_a_codegreeSum_le {w : WGraph (r + 1) V} {supp : Finset (Finset V)}
-    {τ : ℝ} (hτ0 : 0 < τ) {st : DegScytheState V} (hinv : DegScytheInv w supp τ st) :
-    (⟨st.aWeight, hinv.a_nonneg, hinv.a_card⟩ : WGraph r V).codegreeSum τ ≤
-      2 * τ * w.codegreeSum τ := by
-  let aHyp : WGraph r V := ⟨st.aWeight, hinv.a_nonneg, hinv.a_card⟩
+private lemma degScythe_a_codegreeSum_le {w : WeightedHypergraph (r + 1) V}
+    {supp : Finset (Finset V)} {τ : ℝ} (hτ0 : 0 < τ)
+    {st : DegScytheState V} (hinv : DegScytheInv w supp τ st) :
+    (⟨st.aWeight, hinv.a_nonneg, hinv.a_card⟩ : WeightedHypergraph r V).degCodegreeSum τ ≤
+      2 * τ * w.degCodegreeSum τ := by
+  let aHyp : WeightedHypergraph r V := ⟨st.aWeight, hinv.a_nonneg, hinv.a_card⟩
   have hvm : ∀ ℓ ∈ Icc 2 r, ∀ u : V,
-      aHyp.vertexMaxCodegree ℓ u ≤
-        τ * w.vertexMaxCodegree ℓ u + w.vertexMaxCodegree (ℓ + 1) u := fun ℓ hℓ u ↦ by
+      aHyp.degVertexMaxCodegree ℓ u ≤
+        τ * w.degVertexMaxCodegree ℓ u + w.degVertexMaxCodegree (ℓ + 1) u := fun ℓ hℓ u ↦ by
     rcases mem_Icc.mp hℓ with ⟨h2, hr⟩
-    refine aHyp.vertexMaxCodegree_le_of_forall
-      (add_nonneg (mul_nonneg hτ0.le (w.vertexMaxCodegree_nonneg ℓ u))
-        (w.vertexMaxCodegree_nonneg (ℓ + 1) u)) fun T hT huT ↦ ?_
-    have hc : aHyp.codegree T ≤ τ * w.codegree T + w.vertexMaxCodegree (ℓ + 1) u :=
+    refine aHyp.degVertexMaxCodegree_le_of_forall
+      (add_nonneg (mul_nonneg hτ0.le (w.degVertexMaxCodegree_nonneg ℓ u))
+        (w.degVertexMaxCodegree_nonneg (ℓ + 1) u)) fun T hT huT ↦ ?_
+    have hc : aHyp.codegree T ≤ τ * w.codegree T + w.degVertexMaxCodegree (ℓ + 1) u :=
       hinv.a_codeg ℓ (by omega) hr T hT u huT
-    nlinarith [w.codegree_le_vertexMaxCodegree hT huT]
-  have hsplit : aHyp.codegreeSum τ ≤
-      (∑ ℓ ∈ Icc 2 r, (1 / τ ^ (ℓ - 1)) * (τ * ∑ u : V, w.vertexMaxCodegree ℓ u)) +
-      (∑ ℓ ∈ Icc 2 r, (1 / τ ^ (ℓ - 1)) * ∑ u : V, w.vertexMaxCodegree (ℓ + 1) u) := by
-    rw [WGraph.codegreeSum, ← sum_add_distrib]
+    nlinarith [w.codegree_le_degVertexMaxCodegree hT huT]
+  have hsplit : aHyp.degCodegreeSum τ ≤
+      (∑ ℓ ∈ Icc 2 r, (1 / τ ^ (ℓ - 1)) * (τ * ∑ u : V, w.degVertexMaxCodegree ℓ u)) +
+      (∑ ℓ ∈ Icc 2 r, (1 / τ ^ (ℓ - 1)) * ∑ u : V, w.degVertexMaxCodegree (ℓ + 1) u) := by
+    rw [WeightedHypergraph.degCodegreeSum, ← sum_add_distrib]
     refine sum_le_sum fun ℓ hℓ ↦ ?_
-    have hu : ∑ u : V, aHyp.vertexMaxCodegree ℓ u ≤
-        τ * (∑ u : V, w.vertexMaxCodegree ℓ u) + ∑ u : V, w.vertexMaxCodegree (ℓ + 1) u := by
+    have hu : ∑ u : V, aHyp.degVertexMaxCodegree ℓ u ≤
+        τ * (∑ u : V, w.degVertexMaxCodegree ℓ u) +
+          ∑ u : V, w.degVertexMaxCodegree (ℓ + 1) u := by
       rw [mul_sum, ← sum_add_distrib]; exact sum_le_sum fun u _ ↦ hvm ℓ hℓ u
     linarith [mul_le_mul_of_nonneg_left hu (by positivity : 0 ≤ 1 / τ ^ (ℓ - 1))]
   have hnn : ∀ j ∈ Icc 2 (r + 1),
-      0 ≤ τ * ((1 / τ ^ (j - 1)) * ∑ u : V, w.vertexMaxCodegree j u) := fun j _ ↦
+      0 ≤ τ * ((1 / τ ^ (j - 1)) * ∑ u : V, w.degVertexMaxCodegree j u) := fun j _ ↦
     mul_nonneg hτ0.le (mul_nonneg (by positivity)
-      (sum_nonneg fun u _ ↦ w.vertexMaxCodegree_nonneg j u))
-  have hterm1 : ∑ ℓ ∈ Icc 2 r, (1 / τ ^ (ℓ - 1)) * (τ * ∑ u : V, w.vertexMaxCodegree ℓ u) ≤
-      τ * w.codegreeSum τ := by
-    rw [WGraph.codegreeSum, mul_sum]
+      (sum_nonneg fun u _ ↦ w.degVertexMaxCodegree_nonneg j u))
+  have hterm1 : ∑ ℓ ∈ Icc 2 r, (1 / τ ^ (ℓ - 1)) * (τ * ∑ u : V, w.degVertexMaxCodegree ℓ u) ≤
+      τ * w.degCodegreeSum τ := by
+    rw [WeightedHypergraph.degCodegreeSum, mul_sum]
     refine (sum_le_sum fun ℓ _ ↦ le_of_eq (by ring :
-      (1 / τ ^ (ℓ - 1)) * (τ * ∑ u : V, w.vertexMaxCodegree ℓ u) =
-      τ * ((1 / τ ^ (ℓ - 1)) * ∑ u : V, w.vertexMaxCodegree ℓ u))).trans ?_
+      (1 / τ ^ (ℓ - 1)) * (τ * ∑ u : V, w.degVertexMaxCodegree ℓ u) =
+      τ * ((1 / τ ^ (ℓ - 1)) * ∑ u : V, w.degVertexMaxCodegree ℓ u))).trans ?_
     exact sum_le_sum_of_subset_of_nonneg (Icc_subset_Icc_right (Nat.le_succ r))
       fun j hj _ ↦ hnn j hj
-  have hterm2 : ∑ ℓ ∈ Icc 2 r, (1 / τ ^ (ℓ - 1)) * ∑ u : V, w.vertexMaxCodegree (ℓ + 1) u ≤
-      τ * w.codegreeSum τ := by
-    have hbij : ∑ ℓ ∈ Icc 2 r, (1 / τ ^ (ℓ - 1)) * ∑ u : V, w.vertexMaxCodegree (ℓ + 1) u =
-        ∑ j ∈ Icc 3 (r + 1), τ * ((1 / τ ^ (j - 1)) * ∑ u : V, w.vertexMaxCodegree j u) := by
+  have hterm2 :
+      ∑ ℓ ∈ Icc 2 r, (1 / τ ^ (ℓ - 1)) * ∑ u : V, w.degVertexMaxCodegree (ℓ + 1) u ≤
+        τ * w.degCodegreeSum τ := by
+    have hbij :
+        ∑ ℓ ∈ Icc 2 r, (1 / τ ^ (ℓ - 1)) * ∑ u : V, w.degVertexMaxCodegree (ℓ + 1) u =
+          ∑ j ∈ Icc 3 (r + 1),
+            τ * ((1 / τ ^ (j - 1)) * ∑ u : V, w.degVertexMaxCodegree j u) := by
       refine sum_bij (fun ℓ _ ↦ ℓ + 1)
         (fun ℓ hℓ ↦ by rcases mem_Icc.mp hℓ with ⟨h1, h2⟩; exact mem_Icc.mpr ⟨by omega, by omega⟩)
         (fun _ _ _ _ h ↦ by omega)
@@ -910,38 +785,41 @@ private lemma degScythe_a_codegreeSum_le {w : WGraph (r + 1) V} {supp : Finset (
           rw [show ℓ + 1 - 1 = ℓ by omega,
             show τ ^ ℓ = τ * τ ^ (ℓ - 1) by rw [← pow_succ', Nat.sub_add_cancel hℓ1]]
           field_simp [hτ0.ne'])
-    rw [hbij, WGraph.codegreeSum, mul_sum]
+    rw [hbij, WeightedHypergraph.degCodegreeSum, mul_sum]
     exact sum_le_sum_of_subset_of_nonneg (Icc_subset_Icc_left (by omega)) fun j hj _ ↦ hnn j hj
   linarith
 
-private lemma degScythe_case2_weight (hr : 1 ≤ r) {w : WGraph (r + 1) V}
+private lemma degScythe_case2_weight (hr : 1 ≤ r) {w : WeightedHypergraph (r + 1) V}
     {supp : Finset (Finset V)} {δ₀ δih M τ : ℝ} (hτ0 : 0 < τ) (hM : 0 < M) (hδih : 0 < δih)
-    (hδ₀_le : δ₀ ≤ δih / (2 * M)) (hcsum : w.codegreeSum τ ≤ δ₀ * w.totalWeight)
+    (hδ₀_le : δ₀ ≤ δih / (2 * M)) (hcsum : w.degCodegreeSum τ ≤ δ₀ * w.totalWeight)
     {st : DegScytheState V} (hinv : DegScytheInv w supp τ st) {C : Finset V}
     (ha_lb : τ * w.totalWeight ≤ M * ∑ e' : Finset V, st.aWeight e')
-    (ha_drop : ((⟨st.aWeight, hinv.a_nonneg, hinv.a_card⟩ : WGraph r V).induce C).totalWeight ≤
-      (1 - δih) * ∑ e' : Finset V, st.aWeight e') :
+    (ha_drop :
+      ((⟨st.aWeight, hinv.a_nonneg, hinv.a_card⟩ : WeightedHypergraph r V).induce C).totalWeight ≤
+        (1 - δih) * ∑ e' : Finset V, st.aWeight e') :
     (w.induce C).totalWeight ≤
       (1 - δih / (2 * ((r + 1 : ℕ) : ℝ) * M)) * w.totalWeight := by
-  let aHyp : WGraph r V := ⟨st.aWeight, hinv.a_nonneg, hinv.a_card⟩
+  let aHyp : WeightedHypergraph r V := ⟨st.aWeight, hinv.a_nonneg, hinv.a_card⟩
   change τ * w.totalWeight ≤ M * aHyp.totalWeight at ha_lb
   change (aHyp.induce C).totalWeight ≤ (1 - δih) * aHyp.totalWeight at ha_drop
   have h1 : δih * aHyp.totalWeight ≤ ∑ v ∈ univ \ C, aHyp.codegree {v} :=
     (by linarith : δih * aHyp.totalWeight ≤ aHyp.totalWeight - (aHyp.induce C).totalWeight)
-      |>.trans (aHyp.totalWeight_sub_induce_le_sum_codegree C)
+      |>.trans (aHyp.totalWeight_sub_induce_le_sum_codegree (fun _ _ ↦ subset_univ _) C)
   have h3 : ∑ v ∈ univ \ C, aHyp.codegree {v} ≤
       τ * (((r + 1 : ℕ) : ℝ) * (w.totalWeight - (w.induce C).totalWeight)) +
         δ₀ * τ * w.totalWeight := by
     have hstep : ∑ v ∈ univ \ C, aHyp.codegree {v} ≤
-        ∑ v ∈ univ \ C, (τ * w.codegree {v} + w.vertexMaxCodegree 2 v) :=
+        ∑ v ∈ univ \ C, (τ * w.codegree {v} + w.degVertexMaxCodegree 2 v) :=
       sum_le_sum fun v _ ↦ by
-        simpa [aHyp, WGraph.codegree, degCodegreeFn] using
+        simpa [aHyp, WeightedHypergraph.codegree, degCodegreeFn] using
           hinv.a_codeg 1 le_rfl hr {v} (card_singleton v) v (mem_singleton_self v)
     rw [sum_add_distrib, ← mul_sum] at hstep
-    have hvm : ∑ v ∈ univ \ C, w.vertexMaxCodegree 2 v ≤ δ₀ * τ * w.totalWeight := by
-      have hsub := sum_le_univ_sum_of_nonneg (s := univ \ C) fun v ↦ w.vertexMaxCodegree_nonneg 2 v
-      nlinarith [w.sum_vertexMaxCodegree_two_le hr hτ0]
-    nlinarith [w.sum_codegree_le_mul_totalWeight_sub_induce C]
+    have hvm : ∑ v ∈ univ \ C, w.degVertexMaxCodegree 2 v ≤ δ₀ * τ * w.totalWeight := by
+      have hsub := sum_le_univ_sum_of_nonneg (s := univ \ C)
+        fun v ↦ w.degVertexMaxCodegree_nonneg 2 v
+      nlinarith [w.sum_degVertexMaxCodegree_two_le hr hτ0]
+    nlinarith [w.sum_codegree_le_mul_totalWeight_sub_induce
+      (A := univ \ C) disjoint_sdiff_self_left]
   have hlb' : (δih / M) * (τ * w.totalWeight) ≤ δih * aHyp.totalWeight := by
     have h := mul_le_mul_of_nonneg_left ha_lb (by positivity : 0 ≤ δih / M)
     have hEq : (δih / M) * (M * aHyp.totalWeight) = δih * aHyp.totalWeight := by
@@ -968,8 +846,8 @@ end ScytheHelpers
 private lemma exists_weighted_codegree_step_one.{u} :
     ∃ C δ₀ δ₁ : ℝ, 0 < C ∧ 0 < δ₀ ∧ 0 < δ₁ ∧ δ₁ < 1 ∧
       ∀ {V : Type u} [Fintype V] [DecidableEq V]
-        (w : WGraph 1 V) {τ : ℝ},
-        0 < τ → τ ≤ 1 → w.codegreeSum τ ≤ δ₀ * w.totalWeight →
+        (w : WeightedHypergraph 1 V) {τ : ℝ},
+        0 < τ → τ ≤ 1 → w.degCodegreeSum τ ≤ δ₀ * w.totalWeight →
         HasReplayableStep w C τ (1 - δ₁) := by
   refine ⟨1, 1, 1 / 2, zero_lt_one, zero_lt_one, by norm_num, by norm_num,
     fun {V} _ _ w {τ} hτ0 _ _ ↦ ?_⟩
@@ -983,7 +861,7 @@ private lemma exists_weighted_codegree_step_one.{u} :
       ?_, fun _ _ _ ↦ ⟨rfl, rfl⟩⟩⟩
   have hzero : (w.induce (univ.filter fun v : V ↦ w.weight {v} = 0)).totalWeight = 0 :=
     sum_eq_zero fun e _ ↦ by
-      dsimp only [WGraph.induce]; split_ifs with hsub
+      dsimp only [WeightedHypergraph.induce]; split_ifs with hsub
       · by_cases he1 : #e = 1
         · rcases card_eq_one.mp he1 with ⟨v, rfl⟩
           exact (mem_filter.mp (hsub (mem_singleton_self v))).2
@@ -994,13 +872,13 @@ private lemma exists_weighted_codegree_step_one.{u} :
 private lemma exists_weighted_codegree_step_succ.{u} {r : ℕ} (hr : 1 ≤ r)
     (ih : ∃ C δ₀ δ₁ : ℝ, 0 < C ∧ 0 < δ₀ ∧ 0 < δ₁ ∧ δ₁ < 1 ∧
       ∀ {V : Type u} [Fintype V] [DecidableEq V]
-        (w : WGraph r V) {τ : ℝ},
-        0 < τ → τ ≤ 1 → w.codegreeSum τ ≤ δ₀ * w.totalWeight →
+        (w : WeightedHypergraph r V) {τ : ℝ},
+        0 < τ → τ ≤ 1 → w.degCodegreeSum τ ≤ δ₀ * w.totalWeight →
         HasReplayableStep w C τ (1 - δ₁)) :
     ∃ C δ₀ δ₁ : ℝ, 0 < C ∧ 0 < δ₀ ∧ 0 < δ₁ ∧ δ₁ < 1 ∧
       ∀ {V : Type u} [Fintype V] [DecidableEq V]
-        (w : WGraph (r + 1) V) {τ : ℝ},
-        0 < τ → τ ≤ 1 → w.codegreeSum τ ≤ δ₀ * w.totalWeight →
+        (w : WeightedHypergraph (r + 1) V) {τ : ℝ},
+        0 < τ → τ ≤ 1 → w.degCodegreeSum τ ≤ δ₀ * w.totalWeight →
         HasReplayableStep w C τ (1 - δ₁) := by
   obtain ⟨Cih, δ₀ih, δ₁ih, hCih, hδ₀ih, hδ₁ih, _, hIH⟩ := ih
   set M : ℝ := 4 * (1 + (2 : ℝ) ^ r)
@@ -1017,7 +895,7 @@ private lemma exists_weighted_codegree_step_succ.{u} {r : ℕ} (hr : 1 ≤ r)
   · refine ⟨fun _ ↦ ∅, fun _ ↦ univ, fun I _ ↦
       ⟨empty_subset I, by simp only [card_empty, Nat.cast_zero]; positivity, subset_univ I, ?_,
         fun _ _ _ ↦ ⟨rfl, rfl⟩⟩⟩
-    rw [show w.induce univ = w by ext e; simp [WGraph.induce], hw0, mul_zero]
+    rw [show w.induce univ = w by ext e; simp [WeightedHypergraph.induce], hw0, mul_zero]
   · have hwpos : 0 < w.totalWeight := lt_of_le_of_ne w.totalWeight_nonneg (Ne.symm hw0)
     have hVne : (univ : Finset V).Nonempty := by
       have hex : ∃ e : Finset V, 0 < w.weight e := by
@@ -1042,10 +920,10 @@ private lemma exists_weighted_codegree_step_succ.{u} {r : ℕ} (hr : 1 ≤ r)
       · have hact0 : (endSt X).act = ∅ :=
           card_eq_zero.mp (by dsimp only [endSt, init] at h2 ⊢; omega)
         rw [hact0, degActWeight, sum_empty, mul_zero]; exact w.totalWeight_nonneg
-    let aHypOf : Finset V → WGraph r V := fun X ↦
+    let aHypOf : Finset V → WeightedHypergraph r V := fun X ↦
       ⟨(endSt X).aWeight, (hinv_end X).a_nonneg, (hinv_end X).a_card⟩
-    let subFG : WGraph r V → (Finset V → Finset V) × (Finset V → Finset V) := fun a ↦
-      if hb : a.codegreeSum τ ≤ δ₀ih * a.totalWeight then
+    let subFG : WeightedHypergraph r V → (Finset V → Finset V) × (Finset V → Finset V) := fun a ↦
+      if hb : a.degCodegreeSum τ ≤ δ₀ih * a.totalWeight then
         let hfg := hIH a hτ0 hτ1 hb; (hfg.choose, hfg.choose_spec.choose)
       else (fun _ ↦ ∅, fun _ ↦ univ)
     let term1 : Finset V → ℝ := fun W ↦
@@ -1062,8 +940,8 @@ private lemma exists_weighted_codegree_step_succ.{u} {r : ℕ} (hr : 1 ≤ r)
     · refine ⟨hind.S_sub, hScard.trans (by nlinarith [hCih, hτ0, hVpos]),
         fun v hv ↦ mem_sdiff.mpr ⟨mem_univ v, fun hvW ↦ Finset.disjoint_left.mp hind.W_disj hvW hv⟩,
         by linarith [degScythe_case1_weight (endSt I).W hcase1,
-          mul_le_mul_of_nonneg_right (min_le_left (1 / 4 : ℝ) (δ₁ih / (2 * ((r + 1 : ℕ) : ℝ) * M)))
-            hwpos.le],
+          mul_le_mul_of_nonneg_right
+            (min_le_left (1 / 4 : ℝ) (δ₁ih / (2 * ((r + 1 : ℕ) : ℝ) * M))) hwpos.le],
         fun T hT1 hT2 ↦ by
           have hendEq : endSt T = endSt I := degScytheLoop_congr hVne w D #supp init hT1 hT2
           simp [hendEq, hcase1]⟩
@@ -1078,13 +956,13 @@ private lemma exists_weighted_codegree_step_succ.{u} {r : ℕ} (hr : 1 ≤ r)
         have hEq : ((1 + (2 : ℝ) ^ r) / τ) * (aHypOf I).totalWeight * (4 * τ) =
             M * (aHypOf I).totalWeight := by dsimp only [M]; field_simp [hτ0.ne']
         linarith
-      have ha_csum : (aHypOf I).codegreeSum τ ≤ δ₀ih * (aHypOf I).totalWeight := by
+      have ha_csum : (aHypOf I).degCodegreeSum τ ≤ δ₀ih * (aHypOf I).totalWeight := by
         have hδ₀_ih : δ₀ ≤ δ₀ih / (2 * M) := (min_le_right _ _).trans (min_le_left _ _)
         have h4 : 2 * M * δ₀ ≤ δ₀ih := by
           have := (le_div_iff₀ (by positivity : 0 < 2 * M)).mp hδ₀_ih
           linarith
         exact (degScythe_a_codegreeSum_le hτ0 (hinv_end I)).trans <|
-          (by nlinarith [hδ₀, ha_lb] : 2 * τ * w.codegreeSum τ ≤
+          (by nlinarith [hδ₀, ha_lb] : 2 * τ * w.degCodegreeSum τ ≤
             (2 * M * δ₀) * (aHypOf I).totalWeight).trans
             (mul_le_mul_of_nonneg_right h4 (aHypOf I).totalWeight_nonneg)
       have hsub_eq : subFG (aHypOf I) =
@@ -1112,8 +990,8 @@ private theorem exists_weighted_codegree_step.{u} :
     ∀ r : ℕ, 1 ≤ r →
       ∃ C δ₀ δ₁ : ℝ, 0 < C ∧ 0 < δ₀ ∧ 0 < δ₁ ∧ δ₁ < 1 ∧
         ∀ {V : Type u} [Fintype V] [DecidableEq V]
-          (w : WGraph r V) {τ : ℝ},
-          0 < τ → τ ≤ 1 → w.codegreeSum τ ≤ δ₀ * w.totalWeight →
+          (w : WeightedHypergraph r V) {τ : ℝ},
+          0 < τ → τ ≤ 1 → w.degCodegreeSum τ ≤ δ₀ * w.totalWeight →
           HasReplayableStep w C τ (1 - δ₁)
   | 0, hr => absurd hr (by omega)
   | 1, _ => exists_weighted_codegree_step_one.{u}
@@ -1138,12 +1016,12 @@ private lemma sum_choose_le_exp_mul_log {C τ : ℝ} (hC : 0 < C) (hτ0 : 0 < τ
       Real.log_le_log (by positivity) ((le_div_iff₀ hτ0).mpr (by linarith))
   have hfac1 : τ⁻¹ ^ k ≤ Real.exp (C * τ * Real.log (1 / τ) * (N : ℝ)) := by
     rw [show τ⁻¹ ^ k = Real.exp ((k : ℝ) * Real.log (1 / τ)) by
-      rw [one_div, Real.exp_nat_mul, Real.exp_log (inv_pos.mpr hτ0)], Real.exp_le_exp]
+      rw [one_div, Real.exp_natCast_mul, Real.exp_log (inv_pos.mpr hτ0)], Real.exp_le_exp]
     exact (mul_le_mul_of_nonneg_right (Nat.floor_le (by positivity)) (by linarith)).trans_eq
       (by ring)
   have hfac2 : (1 + τ) ^ N ≤ Real.exp (2 * τ * Real.log (1 / τ) * (N : ℝ)) :=
     ((pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp τ]) N).trans_eq
-      (Real.exp_nat_mul τ N).symm).trans (Real.exp_le_exp.mpr (by
+      (Real.exp_natCast_mul N τ).symm).trans (Real.exp_le_exp.mpr (by
         have hτN : 0 ≤ τ * (N : ℝ) := by positivity
         nlinarith))
   exact h1.trans ((mul_le_mul hfac1 hfac2 (by positivity) (by positivity)).trans_eq
@@ -1174,10 +1052,12 @@ theorem exists_container_family_of_unscaledCodegreeFunctional.{u} {r : ℕ} (hr 
   have hδ_le_w : δ ≤ δ₀w := hδ_lt.le.trans (min_le_left _ _)
   have hδ_le_drop : δ ≤ δ₁ := hδ_lt.le.trans ((min_le_right _ _).trans (min_le_left _ _))
   have hδ_le_inv : δ ≤ 1 / (C + 2) := hδ_lt.le.trans ((min_le_right _ _).trans (min_le_right _ _))
-  have hcsum_le : (WGraph.ofUniform H).codegreeSum τ ≤ δ₀w * (WGraph.ofUniform H).totalWeight := by
-    rw [WGraph.codegreeSum_ofUniform (card_pos.mpr hne).ne' τ, WGraph.totalWeight_ofUniform]
+  have hcsum_le : (WeightedHypergraph.ofUniform H).degCodegreeSum τ ≤
+      δ₀w * (WeightedHypergraph.ofUniform H).totalWeight := by
+    rw [WeightedHypergraph.degCodegreeSum_ofUniform (card_pos.mpr hne).ne' τ,
+      WeightedHypergraph.totalWeight_ofUniform]
     nlinarith [show (0 : ℝ) ≤ (#H.edges : ℝ) from Nat.cast_nonneg _]
-  obtain ⟨f, g, hfg⟩ := hstep (WGraph.ofUniform H) hτ0 (by linarith) hcsum_le
+  obtain ⟨f, g, hfg⟩ := hstep (WeightedHypergraph.ofUniform H) hτ0 (by linarith) hcsum_le
   let 𝒮 : Finset (Finset V) := (univ.filter fun I : Finset V ↦ H.IsWeakIndep I).image f
   refine ⟨𝒮.image g, ?_, ?_, ?_⟩
   · let k : ℕ := ⌊C * τ * (Fintype.card V : ℝ)⌋₊
@@ -1185,7 +1065,8 @@ theorem exists_container_family_of_unscaledCodegreeFunctional.{u} {r : ℕ} (hr 
       fun S hS ↦ by
         rcases mem_image.mp hS with ⟨I, hI, rfl⟩
         have hk := Nat.le_floor
-          (hfg I ((WGraph.isWeakIndep_ofUniform_iff H I).mpr (mem_filter.mp hI).2)).2.1
+          (hfg I ((WeightedHypergraph.isStrongIndep_ofUniform_iff H I).mpr
+            (mem_filter.mp hI).2)).2.1
         exact mem_biUnion.mpr ⟨#(f I), mem_range.mpr (Nat.lt_succ_of_le hk),
           mem_powersetCard.mpr ⟨subset_univ _, rfl⟩⟩
     have hcard_nat : #(𝒮.image g) ≤ ∑ j ∈ Finset.range (k + 1), (Fintype.card V).choose j :=
@@ -1202,16 +1083,18 @@ theorem exists_container_family_of_unscaledCodegreeFunctional.{u} {r : ℕ} (hr 
       (C + 2) * (τ * Real.log (1 / τ) * (Fintype.card V : ℝ))).trans_le <|
       (mul_le_mul_of_nonneg_right hC2_le hterm_nn).trans_eq (by ring)
   · intro I hI
-    obtain ⟨hfsub, _, hIg, _, hrep⟩ := hfg I ((WGraph.isWeakIndep_ofUniform_iff H I).mpr hI)
+    obtain ⟨hfsub, _, hIg, _, hrep⟩ :=
+      hfg I ((WeightedHypergraph.isStrongIndep_ofUniform_iff H I).mpr hI)
     exact ⟨g (f I), mem_image_of_mem g (mem_image_of_mem f (mem_filter.mpr ⟨mem_univ I, hI⟩)),
       (hrep (f I) Subset.rfl hfsub).2 ▸ hIg⟩
   · intro A hA
     rcases mem_image.mp hA with ⟨S, hS, rfl⟩
     rcases mem_image.mp hS with ⟨I, hI, rfl⟩
     obtain ⟨hfsub, _, _, hgwt, hrep⟩ :=
-      hfg I ((WGraph.isWeakIndep_ofUniform_iff H I).mpr (mem_filter.mp hI).2)
+      hfg I ((WeightedHypergraph.isStrongIndep_ofUniform_iff H I).mpr (mem_filter.mp hI).2)
     rw [(hrep (f I) Subset.rfl hfsub).2]
-    rw [WGraph.totalWeight_induce_ofUniform, WGraph.totalWeight_ofUniform] at hgwt
+    rw [WeightedHypergraph.totalWeight_induce_ofUniform,
+      WeightedHypergraph.totalWeight_ofUniform] at hgwt
     nlinarith [show (0 : ℝ) ≤ (#H.edges : ℝ) from Nat.cast_nonneg _]
 
 /-- **4-Uniform Saxton–Thomason / Morris–Saxton Codegree-Functional Container Step Theorem**:
@@ -1261,10 +1144,8 @@ theorem unscaledCodegreeFunctional_complete_two_fin_four :
   simp only [hvmax, Nat.cast_one, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one]
   norm_num
 
-/-- Non-vacuity witness for `unscaledCodegreeFunctional`: on `complete 2 (Fin 4)` at `τ = 1 / 2`,
-the unscaled codegree functional is strictly positive, equals `4 / 3`, and attains the
-maximum-codegree upper bound. -/
-theorem exists_nontrivial_unscaledCodegreeFunctional_witness :
+-- Non-vacuity witness for `unscaledCodegreeFunctional` on `complete 2 (Fin 4)` at `τ = 1 / 2`.
+example :
     0 < (complete 2 (Fin 4)).unscaledCodegreeFunctional (1 / 2) ∧
       (complete 2 (Fin 4)).unscaledCodegreeFunctional (1 / 2) = 4 / 3 ∧
       (complete 2 (Fin 4)).unscaledCodegreeFunctional (1 / 2) ≤

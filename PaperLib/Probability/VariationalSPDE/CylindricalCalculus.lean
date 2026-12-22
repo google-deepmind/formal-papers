@@ -254,7 +254,7 @@ theorem IsCylindricalHSWienerIntegral.martingale_sq_sub_energy
       (ℱ.mono (min_le_left t T))).pow 2).sub (hQ_sa t)
   have hM_int (t : ℝ≥0) : Integrable (M t) P :=
     (hI.hasContinuousSupMoment.memLp_eval (min_le_right t T)).integrable_sq.sub (hQ_int t)
-  refine ⟨Q, hQ_sa, hQ_cont, hQ_mono, hQ_zero, hQ_nn, hQ_min, hQ_ae, hM_sa, fun s t hst ↦ ?_⟩
+  refine ⟨Q, hQ_sa, hQ_cont, hQ_mono, hQ_zero, hQ_nn, hQ_min, hQ_ae, hM_sa, fun {s t} hst ↦ ?_⟩
   refine (ae_eq_condExp_of_forall_setIntegral_eq (ℱ.le s) (hM_int t)
     (fun A _ _ ↦ (hM_int s).integrableOn) (fun A hA _ ↦ ?_)
     (hM_sa s).aestronglyMeasurable).symm
@@ -631,7 +631,7 @@ theorem IsCylindricalHSWienerIntegral.integral_sSup_abs_le
       P {ω | lam < Nstar ω} ≤
         P {ω | lam ≤ Real.sqrt (Q T ω)} +
           4 * ∫⁻ ω, ENNReal.ofReal (min (Q T ω) (lam ^ 2) / lam ^ 2) ∂P := by
-    let σ : Ω → WithTop ℝ≥0 := hittingAfter Q (Set.Ici (lam ^ 2)) 0
+    let σ : Ω → WithTop ℝ≥0 := fun ω ↦ Function.hittingAfter (Q · ω) (Set.Ici (lam ^ 2)) 0
     have hσ : IsStoppingTime ℱ σ :=
       hQ_sa.adapted.isStoppingTime_hittingAfter_of_isClosed hQ_cont isClosed_Ici 0
     have hNσ_mart : Martingale (stoppedProcess N σ) ℱ P :=
@@ -655,37 +655,20 @@ theorem IsCylindricalHSWienerIntegral.integral_sSup_abs_le
     have hQσ_eq (ω : Ω) : stoppedProcess Q σ T ω = min (Q T ω) (lam ^ 2) := by
       by_cases hlt : Q T ω < lam ^ 2
       · have hnot : ¬ σ ω ≤ T := by
-          rw [isClosed_Ici.hittingAfter_le_iff (hQ_cont ω)]
+          rw [isClosed_Ici.hittingAfter_le_iff_of_isRightContinuous (hQ_cont ω).isRightContinuous]
           rintro ⟨u, hu, hmem⟩
           exact not_lt_of_ge ((hQ_mono ω hu.2).trans' hmem) hlt
         rw [stoppedProcess_eq_of_le (le_of_not_ge hnot), min_eq_left hlt.le]
       · have hge : lam ^ 2 ≤ Q T ω := le_of_not_gt hlt
         have hle : σ ω ≤ T :=
-          (isClosed_Ici.hittingAfter_le_iff (hQ_cont ω)).mpr ⟨T, ⟨zero_le, le_rfl⟩, hge⟩
+          (isClosed_Ici.hittingAfter_le_iff_of_isRightContinuous
+            (hQ_cont ω).isRightContinuous).mpr ⟨T, ⟨zero_le, le_rfl⟩, hge⟩
         obtain ⟨u, hu_eq, _, hu_mem⟩ :=
-          isClosed_Ici.exists_hittingAfter_eq (hQ_cont ω)
+          isClosed_Ici.exists_hittingAfter_eq_of_isRightContinuous (hQ_cont ω).isRightContinuous
             (ne_top_of_le_ne_top WithTop.coe_ne_top hle)
-        have hu_le : Q u ω ≤ lam ^ 2 := by
-          by_contra hgt
-          have hgt' : lam ^ 2 < Q u ω := lt_of_not_ge hgt
-          have hmem_iv : lam ^ 2 ∈ Set.Icc (Q 0 ω) (Q u ω) := by
-            rw [hQ_zero ω]; exact ⟨sq_nonneg lam, hgt'.le⟩
-          have hcont_r : ContinuousOn (fun x : ℝ ↦ Q x.toNNReal ω) (Set.Icc 0 u) :=
-            ((hQ_cont ω).comp continuous_real_toNNReal).continuousOn
-          have hmem_iv' :
-              lam ^ 2 ∈ Set.Icc (Q (0 : ℝ).toNNReal ω) (Q (u : ℝ).toNNReal ω) := by
-            simpa only [Real.toNNReal_zero, Real.toNNReal_coe] using hmem_iv
-          obtain ⟨v, hv_mem, hv_eq⟩ :=
-            intermediate_value_Icc (NNReal.coe_nonneg u) hcont_r hmem_iv'
-          have hv_hit : σ ω ≤ v.toNNReal :=
-            hittingAfter_le_of_mem zero_le (show lam ^ 2 ≤ Q v.toNNReal ω from hv_eq.ge)
-          dsimp only [σ] at hv_hit
-          rw [hu_eq, WithTop.coe_le_coe] at hv_hit
-          have hvu : v.toNNReal ≤ u := Real.toNNReal_le_iff_le_coe.mpr hv_mem.2
-          have hveq : v.toNNReal = u := le_antisymm hvu hv_hit
-          dsimp only at hv_eq
-          rw [hveq] at hv_eq
-          linarith
+        have hu_le : Q u ω ≤ lam ^ 2 :=
+          (hQ_cont ω).le_of_le_hittingAfter_Ici zero_le
+            (by rw [hQ_zero ω]; exact sq_nonneg lam) hu_eq.ge
         have hQu : Q u ω = lam ^ 2 := le_antisymm hu_le hu_mem
         rw [stoppedProcess_eq_of_ge hle, min_eq_right hge]
         dsimp only [σ]
@@ -756,7 +739,7 @@ theorem IsCylindricalHSWienerIntegral.integral_sSup_abs_le
           calc Q T ω = Real.sqrt (Q T ω) ^ 2 := (Real.sq_sqrt (hQ_nn T ω)).symm
             _ < lam ^ 2 := pow_lt_pow_left₀ h1 (Real.sqrt_nonneg _) two_ne_zero
         have hnot : ¬ σ ω ≤ T := by
-          rw [isClosed_Ici.hittingAfter_le_iff (hQ_cont ω)]
+          rw [isClosed_Ici.hittingAfter_le_iff_of_isRightContinuous (hQ_cont ω).isRightContinuous]
           rintro ⟨u, hu, hmem⟩
           exact not_lt_of_ge ((hQ_mono ω hu.2).trans' hmem) hq'
         have hT_le : (T : WithTop ℝ≥0) ≤ σ ω := le_of_not_ge hnot
@@ -1359,7 +1342,7 @@ theorem exists_isCylindricalInnerIntegral
   have hΨ_prog (n : ℕ) : IsStronglyProgressiveOn ℱ T (Ψ n) := by
     intro t ht
     have h1 : StronglyMeasurable[Subtype.instMeasurableSpace.prod (ℱ t)]
-        (fun p : Set.Iic t × Ω ↦ innerSL ℝ (clampBall (n : ℝ) (X p.1.1 p.2))) :=
+        (fun p : Set.Iic t × Ω ↦ innerSL ℝ (clampBall (n : ℝ) (X p.1.val p.2))) :=
       (innerSL ℝ).continuous.comp_stronglyMeasurable
         ((continuous_clampBall (Nat.cast_nonneg n)).comp_stronglyMeasurable
           (hX.isStronglyProgressiveOn t ht))

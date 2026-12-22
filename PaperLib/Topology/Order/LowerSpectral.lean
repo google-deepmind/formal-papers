@@ -65,6 +65,11 @@ topology, together with specializations to submodule and ideal lattices and shar
   `Topology.WithLower.not_spectralSpace_unitInterval`: sharpness on `Set.Icc (0 : ℝ) 1` showing
   that a nontrivial quasi-compact, $T_0$, sober, quasi-separated complete linear order in the lower
   topology can fail both prespectrality and spectrality when algebraicity is omitted.
+
+## References
+
+* Amartya Goswami, *Proper spaces are spectral*, arXiv:2203.10967 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -89,7 +94,7 @@ theorem IsClosed.eq_sInter_sUnion_of_closedSubbasis {X : Type*} [TopologicalSpac
     (isTopologicalBasis_of_subbasis ht).mem_nhds_iff.mp (hC.isOpen_compl.mem_nhds hxC)
   dsimp only at hGV
   have hG_type : Finite G := hGfin.to_subtype
-  choose f hf𝒮 hfcompl using fun U : G ↦ hGsub U.2
+  choose f hf𝒮 hfcompl using fun U : G ↦ hGsub U.property
   let ℱ : Set (Set X) := range f
   have hℱ_sub : ℱ ⊆ 𝒮 := by
     rintro _ ⟨U, rfl⟩
@@ -103,7 +108,7 @@ theorem IsClosed.eq_sInter_sUnion_of_closedSubbasis {X : Type*} [TopologicalSpac
     exact ⟨fun hy U hUG ↦ by
       have hyc : y ∈ (f ⟨U, hUG⟩)ᶜ := hy ⟨U, hUG⟩
       rwa [hfcompl ⟨U, hUG⟩] at hyc,
-      fun hy U ↦ show y ∈ (f U)ᶜ by rw [hfcompl U]; exact hy U.1 U.2⟩
+      fun hy U ↦ show y ∈ (f U)ᶜ by rw [hfcompl U]; exact hy U.val U.property⟩
   have hC_sub : C ⊆ ⋃₀ ℱ := compl_subset_compl.mp (hV_compl ▸ hVC)
   have hx_mem : x ∈ ⋃₀ ℱ := hx (⋃₀ ℱ) ⟨ℱ, hℱ_sub, hℱ_fin, rfl, hC_sub⟩
   exact (hV_compl ▸ hxV) hx_mem
@@ -483,17 +488,17 @@ theorem isCompact_compl_Ici_iff_isCompactElement {k : α} :
     IsCompact (Ici k)ᶜ ↔ IsCompactElement k := by
   refine ⟨fun hcomp ↦ (isCompactElement_iff_exists_le_sSup_of_le_sSup k).mpr fun A hkA ↦ ?_,
     fun hk ↦ ?_⟩
-  · have hcov : (Ici k)ᶜ ⊆ ⋃ a : A, (Ici a.1)ᶜ := fun x hx ↦ by
+  · have hcov : (Ici k)ᶜ ⊆ ⋃ a : A, (Ici a.val)ᶜ := fun x hx ↦ by
       by_contra hx_not
       rw [mem_iUnion, not_exists] at hx_not
       exact hx (hkA.trans (sSup_le fun a ha ↦ not_not.mp (hx_not ⟨a, ha⟩)))
-    obtain ⟨F, hF⟩ := hcomp.elim_finite_subcover (fun a : A ↦ (Ici a.1)ᶜ)
+    obtain ⟨F, hF⟩ := hcomp.elim_finite_subcover (fun a : A ↦ (Ici a.val)ᶜ)
       (fun _ ↦ isClosed_Ici.isOpen_compl) hcov
     classical
     refine ⟨F.image Subtype.val, ?_, ?_⟩
     · rintro _ ha
       obtain ⟨a, _, rfl⟩ := Finset.mem_image.mp ha
-      exact a.2
+      exact a.property
     · by_contra hnot
       obtain ⟨a, haF, hnot_le⟩ := mem_iUnion₂.mp (hF hnot)
       exact hnot_le (Finset.le_sup (f := id) (Finset.mem_image_of_mem Subtype.val haF))
@@ -572,7 +577,7 @@ theorem isTopologicalBasis_compactLowerBasis : IsTopologicalBasis (compactLowerB
     rw [topology_eq α, lower]
     refine le_generateFrom ?_
     rintro _ ⟨a, rfl⟩
-    have hEq : (Ici a)ᶜ = ⋃ k : {k : α // IsCompactElement k ∧ k ≤ a}, (Ici k.1)ᶜ := by
+    have hEq : (Ici a)ᶜ = ⋃ k : {k : α // IsCompactElement k ∧ k ≤ a}, (Ici k.val)ᶜ := by
       ext x
       simp only [mem_compl_iff, mem_Ici, mem_iUnion, Subtype.exists]
       refine ⟨fun hnot ↦ ?_, fun ⟨k, ⟨_, hka⟩, hnot⟩ hax ↦ hnot (hka.trans hax)⟩
@@ -580,8 +585,8 @@ theorem isTopologicalBasis_compactLowerBasis : IsTopologicalBasis (compactLowerB
       exact hnot (le_iff_forall_isCompactElement.mpr fun k hk hka ↦ hall k ⟨hk, hka⟩)
     rw [hEq]
     exact @isOpen_iUnion _ _ (generateFrom (compactLowerBasis α)) _ fun k ↦
-      GenerateOpen.basic _ ⟨{k.1}, finite_singleton k.1,
-        fun _ hx ↦ (mem_singleton_iff.mp hx) ▸ k.2.1, by simp⟩
+      GenerateOpen.basic _ ⟨{k.val}, finite_singleton k.val,
+        fun _ hx ↦ (mem_singleton_iff.mp hx) ▸ k.property.1, by simp⟩
 
 /-- Every algebraic complete lattice equipped with the lower topology is prespectral. -/
 instance (priority := 90) prespectralSpace : PrespectralSpace α :=
@@ -592,7 +597,7 @@ instance (priority := 90) prespectralSpace : PrespectralSpace α :=
 instance (priority := 90) quasiSeparatedSpace : QuasiSeparatedSpace α :=
   .of_isTopologicalBasis (b := (Subtype.val : compactLowerBasis α → Set α))
     (by simpa only [Subtype.range_coe] using isTopologicalBasis_compactLowerBasis (α := α))
-    fun U V ↦ isCompact_of_mem_compactLowerBasis (inter_mem_compactLowerBasis U.2 V.2)
+    fun U V ↦ isCompact_of_mem_compactLowerBasis (inter_mem_compactLowerBasis U.property V.property)
 
 /-- **Priestley's Lower-Topology Spectrality Theorem**: every algebraic (`IsCompactlyGenerated`)
 complete lattice equipped with the lower topology is a spectral space. -/
@@ -643,8 +648,8 @@ theorem isCompactElement_unitInterval_iff {x : Set.Icc (0 : ℝ) 1} :
     IsCompactElement x ↔ x = 0 := by
   refine ⟨fun hx ↦ ?_, ?_⟩
   · by_contra hx0
-    have hpos : (0 : ℝ) < x.1 :=
-      lt_of_le_of_ne x.2.1 (Ne.symm fun h ↦ hx0 (Subtype.ext h))
+    have hpos : (0 : ℝ) < x.val :=
+      lt_of_le_of_ne x.property.1 (Ne.symm fun h ↦ hx0 (Subtype.ext h))
     let D : Set (Set.Icc (0 : ℝ) 1) := Iio x
     have hDne : D.Nonempty := ⟨0, hpos⟩
     have hDdir : DirectedOn (· ≤ ·) D := fun a ha b hb ↦
@@ -652,11 +657,12 @@ theorem isCompactElement_unitInterval_iff {x : Set.Icc (0 : ℝ) 1} :
     have hDlub : IsLUB D x := by
       refine ⟨fun _ hy ↦ hy.le, fun u hu ↦ ?_⟩
       by_contra! hux
-      have hux_real : u.1 < x.1 := hux
+      have hux_real : u.val < x.val := hux
       let m : Set.Icc (0 : ℝ) 1 :=
-        ⟨(u.1 + x.1) / 2, by linarith [u.2.1, x.2.1], by linarith [u.2.2, x.2.2]⟩
-      have hmD : m ∈ D := show (u.1 + x.1) / 2 < x.1 by linarith
-      have hmu : (u.1 + x.1) / 2 ≤ u.1 := hu hmD
+        ⟨(u.val + x.val) / 2, by linarith [u.property.1, x.property.1], by linarith [u.property.2,
+          x.property.2]⟩
+      have hmD : m ∈ D := show (u.val + x.val) / 2 < x.val by linarith
+      have hmu : (u.val + x.val) / 2 ≤ u.val := hu hmD
       linarith
     obtain ⟨y, hyD, hxy⟩ := hx D x hDne hDdir hDlub le_rfl
     exact not_le_of_gt hyD hxy

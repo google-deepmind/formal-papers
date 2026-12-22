@@ -42,6 +42,11 @@ lattice $\mathbb{Z}^d$ (`Fin d → ℤ`).
   `Combinatorics.Grid.tendsto_inv_intL1Norm_add_one_cofinite`,
   `Combinatorics.Grid.not_isLatticePeriodic_inv_intL1Norm_add_one`: concrete examples of
   periodic, non-periodic, and decaying functions on $\mathbb{Z}^d$.
+
+## References
+
+* Bobo Hua, Wendi Xu, *Existence of ground state solutions to some Nonlinear Schr\"{o}dinger
+  equations on lattice graphs*, arXiv:2108.00711 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

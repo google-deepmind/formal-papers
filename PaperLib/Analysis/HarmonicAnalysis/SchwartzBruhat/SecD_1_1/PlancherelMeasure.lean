@@ -366,7 +366,7 @@ private theorem integral_mul_integral_inv_eq
   let F : G → PontryaginDual G → ℂ := fun t χ ↦ h t * (χ (t⁻¹ * x)⁻¹ : ℂ)
   have hF_cont : Continuous F.uncurry := by
     have heval : Continuous (fun p : G × PontryaginDual G ↦ (p.2 (p.1⁻¹ * x)⁻¹ : ℂ)) :=
-      continuous_subtype_val.comp
+      continuous_subtypeVal.comp
         ((continuous_eval (F := G →ₜ* Circle)).comp
           (continuous_snd.prodMk ((continuous_fst.inv.mul continuous_const).inv)))
     exact (hhc.comp continuous_fst).mul heval
@@ -573,11 +573,11 @@ translates `autocorrMeasure μ f` by `· * ψ⁻¹`. -/
 theorem autocorrMeasure_mul_char (μ : Measure G) [μ.IsHaarMeasure] [μ.Regular]
     {f : G → ℂ} (hfc : Continuous f) (hfs : HasCompactSupport f) (ψ : PontryaginDual G) :
     (autocorrMeasure μ
-        (hfc.mul (continuous_subtype_val.comp (map_continuous ψ)))
+        (hfc.mul (continuous_subtypeVal.comp (map_continuous ψ)))
         hfs.mul_right).toMeasure =
       (autocorrMeasure μ hfc hfs).toMeasure.map (fun χ ↦ χ * ψ⁻¹) := by
   let fψ : G → ℂ := fun g ↦ f g * (ψ g : ℂ)
-  have hfψc : Continuous fψ := hfc.mul (continuous_subtype_val.comp (map_continuous ψ))
+  have hfψc : Continuous fψ := hfc.mul (continuous_subtypeVal.comp (map_continuous ψ))
   have hfψs : HasCompactSupport fψ := hfs.mul_right
   have _ : (autocorrMeasure μ hfψc hfψs).toMeasure.InnerRegular :=
     autocorrMeasure_innerRegular μ hfψc hfψs
@@ -628,7 +628,7 @@ private theorem exists_continuous_hasCompactSupport_fourierTransform_eq_one
   let f : G → ℂ := fun g ↦ (φ g : ℂ) * star (χ₀ g : ℂ)
   have hfc : Continuous f :=
     (Complex.continuous_ofReal.comp φ.continuous).mul
-      (continuous_star.comp (continuous_subtype_val.comp (map_continuous χ₀)))
+      (continuous_star.comp (continuous_subtypeVal.comp (map_continuous χ₀)))
   have hfs : HasCompactSupport f :=
     HasCompactSupport.of_support_subset_isCompact φ.hasCompactSupport fun g hg ↦
       subset_tsupport (φ : G → ℝ) fun h0 ↦ hg (by simp [f, h0])
@@ -672,14 +672,15 @@ private theorem exists_dualCover (μ : Measure G) [μ.IsHaarMeasure] [μ.Regular
       ((continuous_fourierTransform ((hfc γ).integrable_of_hasCompactSupport (hfs γ))).norm.pow 2)
   obtain ⟨t, ht⟩ := hK.elim_finite_subcover U hU_open fun χ _ ↦ Set.mem_iUnion.mpr ⟨χ, hfpos χ⟩
   let e : Fin t.card ≃ t := (Fintype.equivFinOfCardEq (Fintype.card_coe t)).symm
-  refine ⟨⟨t.card, fun i ↦ f (e i).1, fun i ↦ hfc (e i).1, fun i ↦ hfs (e i).1, fun χ hχ ↦ ?_⟩⟩
+  refine ⟨⟨t.card, fun i ↦ f (e i).val, fun i ↦ hfc (e i).val,
+    fun i ↦ hfs (e i).val, fun χ hχ ↦ ?_⟩⟩
   obtain ⟨γ, hγt, hχU⟩ := Set.mem_iUnion₂.mp (ht hχ)
   let i₀ : Fin t.card := e.symm ⟨γ, hγt⟩
-  have hpos₀ : 0 < ‖fourierTransform μ (f (e i₀).1) χ‖ ^ 2 := by
-    have heq : (e i₀).1 = γ := congrArg Subtype.val (e.apply_symm_apply ⟨γ, hγt⟩)
+  have hpos₀ : 0 < ‖fourierTransform μ (f (e i₀).val) χ‖ ^ 2 := by
+    have heq : (e i₀).val = γ := congrArg Subtype.val (e.apply_symm_apply ⟨γ, hγt⟩)
     rwa [heq]
   exact lt_of_lt_of_le hpos₀ <| Finset.single_le_sum (f := fun i : Fin t.card ↦
-    ‖fourierTransform μ (f (e i).1) χ‖ ^ 2) (fun _ _ ↦ sq_nonneg _) (Finset.mem_univ i₀)
+    ‖fourierTransform μ (f (e i).val) χ‖ ^ 2) (fun _ _ ↦ sq_nonneg _) (Finset.mem_univ i₀)
 
 /-- Total squared Fourier weight `W(χ) = ∑ i, ‖f̂_i(χ)‖²` of a `DualCover`. -/
 private def DualCover.weight {μ : Measure G} {K : Set (PontryaginDual G)}
@@ -1335,7 +1336,7 @@ instance plancherelMeasure_isMulLeftInvariant (μ : Measure G) [μ.IsHaarMeasure
     let C' : DualCover μ (tsupport (ψγ : PontryaginDual G → ℝ)) :=
       { n := C.n
         fn := fun i g ↦ C.fn i g * (γ g : ℂ)
-        cont := fun i ↦ (C.cont i).mul (continuous_subtype_val.comp (map_continuous γ))
+        cont := fun i ↦ (C.cont i).mul (continuous_subtypeVal.comp (map_continuous γ))
         supp := fun i ↦ (C.supp i).mul_right
         pos := fun χ hχ ↦ by
           have hmem : γ * χ ∈ tsupport (ψ : PontryaginDual G → ℝ) := by
@@ -1461,7 +1462,7 @@ theorem plancherelMeasure_unique_of_eLpNorm (μ : Measure G) [μ.IsHaarMeasure] 
   have hf2 : MemLp f 2 μ := hfc.memLp_of_hasCompactSupport hfs
   have heq := hν f (hfc.integrable_of_hasCompactSupport hfs) hf2
   have hft_mem : MemLp (fourierTransform μ f) 2 ν := by
-    rw [memLp_iff, heq]
+    rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, heq]
     exact hf2.eLpNorm_lt_top
   rw [integral_norm_sq_eq_eLpNorm_toReal_sq hft_mem,
     integral_norm_sq_eq_eLpNorm_toReal_sq hf2, heq]

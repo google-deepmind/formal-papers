@@ -37,6 +37,11 @@ Probabilistic Number Theory*, GSM 163, Ch. II.5, Theorem 5.2).
   `AnalyticNumberTheory.exists_norm_selbergDelangeMu_le`,
   `AnalyticNumberTheory.exists_norm_selbergDelangeCesaroMu_le`: uniform coefficient bounds
   for `‖w‖ ≤ 1`.
+
+## References
+
+* Nicolas Robles, *Heath-Brown identities for fractional powers of $ζ$*, arXiv:2608.07198 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

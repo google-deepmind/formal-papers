@@ -48,6 +48,9 @@ boundary-trace term cannot be omitted.
   `doi:10.1007/978-3-642-10455-8`.
 * G. Ehrling, *On a type of eigenvalue problems for certain elliptic differential operators*,
   Math. Scand. 2 (1954), 267–285, `doi:10.7146/math.scand.a-10414`.
+* Eduard Feireisl, Piotr Gwiazda, Agnieszka Swierczewska-Gwiazda, *Time periodic motion of
+  temperature driven compressible fluids*, arXiv:2204.05374 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 noncomputable section
@@ -83,50 +86,24 @@ public theorem eq_zero_of_gradient_eq_zero_of_frontierTraceEuclidL_eq_zero (hd :
       ← euclideanSurfaceMeasure_univ] at hpos
     exact hpos.ne' hnull
   refine W1p.ext_value ?_
-  rw [← W1p.valueL_apply, ← W1p.valueL_apply, map_zero]
+  rw [map_zero]
   refine Lp.ext ?_
   filter_upwards [hc, Lp.coeFn_zero ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))))]
     with x hx h0
-  rw [W1p.valueL_apply, hx, hc0, h0, Pi.zero_apply]
+  rw [hx, hc0, h0, Pi.zero_apply]
 
 /-- **Rellich--Kondrachov compactness of `W^{1,2}(Ω) → L²(Ω)`**: on any bounded Lipschitz domain
-`Ω ⊆ ℝ^d` (`0 < d`), the value embedding `W1p.valueL` is a compact linear operator. -/
-private theorem isCompactOperator_w1pValueL_of_isBoundedLipschitzDomain (hd : 0 < d)
+`Ω ⊆ ℝ^d` (`0 < d`), the value embedding `W1p.value` is a compact linear operator. -/
+private theorem isCompactOperator_w1pValue_of_isBoundedLipschitzDomain (hd : 0 < d)
     (hΩ : IsBoundedLipschitzDomain (Ω : Set (EuclideanSpace ℝ (Fin d)))) :
-    IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)) := by
+    IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := 2)) := by
   obtain ⟨L, hLD, hbdd'⟩ := IsBoundedLipschitzDomain.exists_isLipschitzDomainWith_image hΩ hd
   let e : EuclideanSpace ℝ (Fin d) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (d - 1))) :=
     (euclideanSplitEquiv hd).toAffineIsometryEquiv
   let Ω' : Opens (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (d - 1)))) :=
     ⟨e '' (Ω : Set (EuclideanSpace ℝ (Fin d))), e.toHomeomorph.isOpenMap _ Ω.isOpen⟩
-  have hΩ'Ω : (Ω' : Set _) = e.symm ⁻¹' (Ω : Set (EuclideanSpace ℝ (Fin d))) :=
-    e.toEquiv.image_eq_preimage_symm _
-  have hK' : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω') (p := 2)) :=
-    W1p.isCompactOperator_valueL_of_isLipschitzDomainWith hLD hbdd'
-  have hmp : MeasurePreserving (euclideanSplitEquiv hd)
-      (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))))
-      (volume.restrict (Ω' : Set _)) := by
-    have h1 := (measurePreserving_euclideanSplitEquiv hd).restrict_preimage
-      Ω'.isOpen.measurableSet
-    have hpre : (Ω : Set (EuclideanSpace ℝ (Fin d))) =
-        (euclideanSplitEquiv hd) ⁻¹' (Ω' : Set _) :=
-      ((euclideanSplitEquiv hd).injective.preimage_image _).symm
-    rwa [hpre.symm] at h1
-  let pullL : W1p volume Ω 2 →L[ℝ] W1p volume Ω' 2 := W1p.compAffineIsometryEquivL e.symm hΩ'Ω
-  let pushLpL := (Lp.compMeasurePreservingₗᵢ (E := ℝ) (p := 2) ℝ (euclideanSplitEquiv hd)
-    hmp).toContinuousLinearMap
-  have hfactor : W1p.valueL (mu := volume) (Omega := Ω) (p := 2) =
-      pushLpL.comp ((W1p.valueL (mu := volume) (Omega := Ω') (p := 2)).comp pullL) := by
-    ext u; simp only [ContinuousLinearMap.comp_apply, W1p.valueL_apply]
-    filter_upwards [Lp.coeFn_compMeasurePreserving (W1p.value (pullL u)) hmp,
-      hmp.quasiMeasurePreserving.ae (W1p.value_compAffineIsometryEquivL_ae e.symm hΩ'Ω u)]
-      with x hx1 hx2
-    rw [show (pushLpL (W1p.value (pullL u))) x =
-        (Lp.compMeasurePreserving (euclideanSplitEquiv hd) hmp (W1p.value (pullL u))) x from rfl,
-      hx1, Function.comp_apply, hx2]
-    exact congrArg (W1p.value u) (e.symm_apply_apply x).symm
-  rw [hfactor]
-  exact (hK'.comp_clm pullL).clm_comp pushLpL
+  exact W1p.isCompactOperator_value_of_isLipschitzDomainWith_of_affineIsometryEquiv (Ω := Ω')
+    hLD hbdd' e (e.toEquiv.image_eq_preimage_symm _)
 
 /-- **Boundary-trace Poincaré inequality (norm form, Ziemer Theorem 4.4.6)**: on any preconnected
 nonempty bounded Lipschitz domain `Ω ⊆ ℝ^d` (`0 < d`), there exists `C > 0` such that every
@@ -140,13 +117,13 @@ public theorem exists_norm_w1p_le_trace_add_grad (hd : 0 < d)
   let T : W1p volume Ω 2 →L[ℝ]
       Lp ℝ 2 (euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d)))) ×
         Lp (EuclideanSpace ℝ (Fin d)) 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) :=
-    (frontierTraceEuclidL hd hΩ).prod W1p.gradientL
-  have hK := isCompactOperator_w1pValueL_of_isBoundedLipschitzDomain hd hΩ
-  have hbound : ∀ u : W1p volume Ω 2, ‖u‖ ≤ (1 : ℝ) * ‖T u‖ + ‖W1p.valueL u‖ := fun u ↦ by
+    (frontierTraceEuclidL hd hΩ).prod W1p.gradient
+  have hK := isCompactOperator_w1pValue_of_isBoundedLipschitzDomain hd hΩ
+  have hbound : ∀ u : W1p volume Ω 2, ‖u‖ ≤ (1 : ℝ) * ‖T u‖ + ‖W1p.value u‖ := fun u ↦ by
     have hgrad : ‖W1p.gradient u‖ ≤ ‖T u‖ := by
-      simpa only [T, ContinuousLinearMap.prod_apply, W1p.gradientL_apply] using
+      simpa only [T, ContinuousLinearMap.prod_apply] using
         norm_snd_le (frontierTraceEuclidL hd hΩ u, W1p.gradient u)
-    rw [one_mul, W1p.valueL_apply]
+    rw [one_mul]
     linarith [W1p.norm_le_norm_value_add_norm_gradient u]
   have hdisj : Disjoint T.ker (⊤ : Submodule ℝ (W1p volume Ω 2)) := by
     rw [Submodule.disjoint_def]
@@ -155,7 +132,7 @@ public theorem exists_norm_w1p_le_trace_add_grad (hd : 0 < d)
     have htr : frontierTraceEuclidL hd hΩ u = 0 := by
       simpa only [T, ContinuousLinearMap.prod_apply, Prod.fst_zero] using congrArg Prod.fst hu
     have hgrad : W1p.gradient u = 0 := by
-      simpa only [T, ContinuousLinearMap.prod_apply, W1p.gradientL_apply, Prod.snd_zero] using
+      simpa only [T, ContinuousLinearMap.prod_apply, Prod.snd_zero] using
         congrArg Prod.snd hu
     exact eq_zero_of_gradient_eq_zero_of_frontierTraceEuclidL_eq_zero hd hΩ hconn hne hgrad htr
   obtain ⟨c, hc, hce⟩ := T.exists_pos_mul_norm_le_of_compact_estimate (C := 1) hK hbound
@@ -164,7 +141,7 @@ public theorem exists_norm_w1p_le_trace_add_grad (hd : 0 < d)
   rw [le_inv_mul_iff₀ hc]
   have hTu : ‖T u‖ ≤ ‖frontierTraceEuclidL hd hΩ u‖ + ‖W1p.gradient u‖ := by
     rw [show T u = (frontierTraceEuclidL hd hΩ u, W1p.gradient u) by
-      simp only [T, ContinuousLinearMap.prod_apply, W1p.gradientL_apply], Prod.norm_def]
+      simp only [T, ContinuousLinearMap.prod_apply], Prod.norm_def]
     exact max_le (le_add_of_nonneg_right (norm_nonneg _)) (le_add_of_nonneg_left (norm_nonneg _))
   exact (hce u Submodule.mem_top).trans hTu
 
@@ -228,13 +205,15 @@ public theorem not_exists_norm_w1p_le_grad_ball :
         ‖u‖ ≤ C * ‖W1p.gradient u‖ := by
   rintro ⟨C, hC⟩
   let U : Opens (EuclideanSpace ℝ (Fin d)) := ⟨ball 0 1, isOpen_ball⟩
-  let u : W1p volume U 2 := constW1p (Ω := U) measure_ball_lt_top 1
+  have : IsFiniteMeasure (volume.restrict (U : Set (EuclideanSpace ℝ (Fin d)))) :=
+    ⟨by simp [U, measure_ball_lt_top]⟩
+  let u : W1p volume U 2 := W1p.const 1
   have hle : ‖u‖ ≤ 0 := by
-    have h := hC u; rwa [gradient_constW1p, norm_zero, mul_zero] at h
-  have hnorm0 : ‖u‖ ^ 2 = 0 := by rw [le_antisymm hle (norm_nonneg u), zero_pow two_ne_zero]
-  rw [norm_constW1p_sq, one_pow, one_mul] at hnorm0
-  exact (ENNReal.toReal_pos (measure_ball_pos volume 0 zero_lt_one).ne'
-    measure_ball_lt_top.ne).ne' hnorm0
+    have h := hC u; rwa [W1p.gradient_const, norm_zero, mul_zero] at h
+  have hu0 : u = 0 := norm_le_zero_iff.mp hle
+  have hne : W1p.value u ≠ 0 :=
+    W1p.value_const_ne_zero (nonempty_ball.mpr zero_lt_one) one_ne_zero
+  exact hne (by rw [hu0, map_zero])
 
 end BoundaryTracePoincare
 

@@ -34,26 +34,26 @@ multiplicative scale stabilizer subgroup `Metric.scaleStabilizer X ≤ ℝ≥0ˣ
 
 ## Source correspondence
 
-- `\label{sec:metric-scale-stabilizer}`:
+-
   `PaperLib.Metric.setEDist`, `Metric.hausdorffEDist_eq_iInf_thickening`,
   `Metric.IsMetricRealization`, `Metric.realizationEGHDist`,
   `Metric.realizationEGHDist_eq_correspondenceEGHDist`, `Metric.Scaled`, `Metric.scaleStabilizer`
-- `\label{def:set-edist-thickening}`:
+-
   `PaperLib.Metric.setEDist`, `PaperLib.Metric.setEDist_def` (re-exported from
   `PaperLib.Geometry.Metric.FermatSteiner.Basic`)
-- `\label{prop:set-edist-and-hausdorff-thickening}`:
+-
   `PaperLib.Metric.setEDist_empty_left`, `PaperLib.Metric.setEDist_empty_right`,
   `PaperLib.Metric.setEDist_comm`, `Metric.setEDist_singleton`,
   `PaperLib.Metric.le_setEDist_iff`, `PaperLib.Metric.setEDist_le_edist_of_mem`,
   `PaperLib.Metric.setEDist_mono`, `Metric.setEDist_image`, `Metric.ofReal_le_setEDist_iff`,
   `Metric.forall_lt_dist_of_ofReal_lt_setEDist`, `Metric.setEDist_eq_ofReal_sInf`,
   `Metric.ofReal_lt_setEDist_iff_sInf`, `Metric.hausdorffEDist_eq_iInf_thickening`
-- `\label{def:metric-realization-gh}`:
+-
   `Metric.IsMetricRealization`, `Metric.isMetricRealization_def`,
   `Metric.isMetricRealization_iff`, `Metric.IsMetricRealization.symm`,
   `Metric.IsMetricRealization.of_isometry`, `Metric.realizationEGHDist`,
   `Metric.realizationEGHDist_def`
-- `\label{thm:realization-bbi-correspondence}`:
+-
   `Metric.realizationEGHDist_le_of_isMetricRealization`,
   `Metric.realizationEGHDist_subtype_le_hausdorffEDist`,
   `Metric.realizationEGHDist_eq_correspondenceEGHDist`,
@@ -61,18 +61,23 @@ multiplicative scale stabilizer subgroup `Metric.scaleStabilizer X ≤ ℝ≥0ˣ
   `Metric.realizationEGHDist_comm`, `Metric.realizationEGHDist_triangle`,
   `GromovHausdorff.realizationEGHDist_eq_ofReal_ghDist`,
   `GromovHausdorff.ghDist_eq_toReal_realizationEGHDist`
-- `\label{def:scaled-space-stabilizer}`:
+-
   `Metric.Scaled`, `Metric.Scaled.equiv`, `Metric.scaleStabilizer`, `Metric.scaleStabilizer_def`,
   `Metric.mem_scaleStabilizer_iff`
-- `\label{prop:scale-stabilizer-structure}`:
+-
   `Metric.Scaled.instPseudoMetricSpace`, `Metric.Scaled.instMetricSpace`, `Metric.Scaled.dist_mk`,
   `Metric.Scaled.edist_mk`, `Metric.Scaled.oneIsometryEquiv`, `Metric.Scaled.mulIsometryEquiv`,
   `Metric.Scaled.congr`, `Metric.ediam_image_of_dist_mul`, `Metric.setEDist_image_of_dist_mul`,
   `Metric.mem_scaleStabilizer_iff_exists_equiv`, `IsometryEquiv.scaleStabilizer_eq`,
   `Metric.scaleStabilizer_ne_bot_iff_exists_one_lt`
-- `\label{thm:scale-stabilizer-benchmarks}`:
+-
   `Metric.scaleStabilizer_of_normedSpace`, `Metric.scaleStabilizer_ne_bot_of_normedSpace`,
   `Metric.scaleStabilizer_eq_bot_of_bounded_nontrivial`, `Metric.scaleStabilizer_int`
+
+## References
+
+* Ivan N. Mikhailov, *Calculating Gromov-Hausdorff distance by means of asymptotic dimension*,
+  arXiv:2505.18158 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -210,7 +215,7 @@ theorem realizationEGHDist_le_of_isMetricRealization
     rw [Set.range_comp, eY.surjective.range_eq, Set.image_univ, Subtype.range_coe]
   rw [realizationEGHDist_eq_correspondenceEGHDist, ← hrf, ← hrg]
   exact correspondenceEGHDist_le_hausdorffEDist_of_isometry
-    (isometry_subtype_coe.comp eX.isometry) (isometry_subtype_coe.comp eY.isometry)
+    (isometry_subtypeVal.comp eX.isometry) (isometry_subtypeVal.comp eY.isometry)
 
 /-- Subset realization upper bound: for any subset $A \subseteq Z$ of a metric space $Z$, the
 realization Gromov–Hausdorff distance between $A$ and $Z$ is at most
@@ -480,7 +485,7 @@ theorem scaleStabilizer_ne_bot_iff_exists_one_lt {X : Type*} [PseudoMetricSpace 
     obtain ⟨⟨c, hc⟩, hc1⟩ := Subgroup.ne_bot_iff_exists_ne_one.mp hne
     have hc1' : c ≠ 1 := fun h ↦ hc1 (Subtype.ext h)
     rcases lt_trichotomy (c : ℝ≥0) 1 with hlt | heq | hgt
-    · have hpos : (0 : ℝ≥0) < (c : ℝ≥0) := zero_lt_iff.mpr c.ne_zero
+    · have hpos : (0 : ℝ≥0) < (c : ℝ≥0) := pos_iff_ne_zero.mpr c.ne_zero
       have hinv_gt : (1 : ℝ≥0) < ((c⁻¹ : ℝ≥0ˣ) : ℝ≥0) := by
         rw [Units.val_inv_eq_inv_val]
         exact (one_lt_inv₀ hpos).mpr hlt

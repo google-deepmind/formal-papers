@@ -41,6 +41,12 @@ subordinators under standard Lean axioms.
   `ProbabilityTheory.blumenthalGetoorIndex_dirac_witness`,
   `ProbabilityTheory.inverseGaussianProcess_probReal_gt_rpow_le_witness`: sharpness and
   non-vacuity witnesses.
+
+## References
+
+* Dennis Nieman, Michel Mandjes, Liron Ravner, *Input estimation from discrete workload
+  observations in a L\'evy-driven storage system*, arXiv:2205.09980 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

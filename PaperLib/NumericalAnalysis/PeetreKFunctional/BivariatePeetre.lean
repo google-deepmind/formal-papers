@@ -41,6 +41,12 @@ remainder estimates (global $C^2$ and local Peano remainder):
   `ContinuousMap.bivariatePeetreK2Functional`.
 - `ContinuousMap.abs_sub_bivariateTaylor_le`,
   `ContinuousMap.abs_sub_bivariateTaylor_peano_le`.
+
+## References
+
+* Jaspreet Kaur, Meenu Goyal, Khursheed J. Ansari, *Fractional $\alpha$-Bernstein-Kantorovich
+  operators of order $\beta$: A new construction and approximation results*, arXiv:2409.17594
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -71,15 +77,15 @@ lemma uniqueDiffOn_unitSquare : UniqueDiffOn ℝ unitSquare :=
 def restrictUnitSquare (g : ℝ × ℝ → ℝ) (hg : ContinuousOn g unitSquare) :
     C(unitInterval × unitInterval, ℝ) :=
   ⟨fun p ↦ g (p.1, p.2),
-    hg.comp_continuous (continuous_subtype_val.prodMap continuous_subtype_val)
-      fun p ↦ ⟨p.1.2, p.2.2⟩⟩
+    hg.comp_continuous (continuous_subtypeVal.prodMap continuous_subtypeVal)
+      fun p ↦ ⟨p.1.property, p.2.property⟩⟩
 
 /-- Definitional unfolding of `ContinuousMap.restrictUnitSquare`. -/
 lemma restrictUnitSquare_def (g : ℝ × ℝ → ℝ) (hg : ContinuousOn g unitSquare) :
     restrictUnitSquare g hg =
       ⟨fun p ↦ g (p.1, p.2),
-        hg.comp_continuous (continuous_subtype_val.prodMap continuous_subtype_val)
-          fun p ↦ ⟨p.1.2, p.2.2⟩⟩ := rfl
+        hg.comp_continuous (continuous_subtypeVal.prodMap continuous_subtypeVal)
+          fun p ↦ ⟨p.1.property, p.2.property⟩⟩ := rfl
 
 /-- Pointwise evaluation of `ContinuousMap.restrictUnitSquare`. -/
 @[simp, grind =]
@@ -417,42 +423,42 @@ theorem bivariatePeetreK2Functional_le_of_contDiff
     have n0 : ‖restrictUnitSquare G hG.contDiffOn.continuousOn‖ ≤ B₀ := by
       rw [ContinuousMap.norm_le _ hB₀]
       intro p
-      simpa [Real.norm_eq_abs] using hG₀ (p.1, p.2) ⟨p.1.2, p.2.2⟩
+      simpa [Real.norm_eq_abs] using hG₀ (p.1, p.2) ⟨p.1.property, p.2.property⟩
     have nx : ‖restrictUnitSquare (bivariatePartialX G)
         (continuousOn_bivariatePartialX hG.contDiffOn)‖ ≤ B₁ := by
       rw [ContinuousMap.norm_le _ hB₁]
       intro p
       rw [restrictUnitSquare_apply, Real.norm_eq_abs,
-        (partial_eq_of_contDiff_two hG ⟨p.1.2, p.2.2⟩).1]
-      exact (hG₁ (p.1, p.2) ⟨p.1.2, p.2.2⟩).1
+        (partial_eq_of_contDiff_two hG ⟨p.1.property, p.2.property⟩).1]
+      exact (hG₁ (p.1, p.2) ⟨p.1.property, p.2.property⟩).1
     have ny : ‖restrictUnitSquare (bivariatePartialY G)
         (continuousOn_bivariatePartialY hG.contDiffOn)‖ ≤ B₁ := by
       rw [ContinuousMap.norm_le _ hB₁]
       intro p
       rw [restrictUnitSquare_apply, Real.norm_eq_abs,
-        (partial_eq_of_contDiff_two hG ⟨p.1.2, p.2.2⟩).2.1]
-      exact (hG₁ (p.1, p.2) ⟨p.1.2, p.2.2⟩).2
+        (partial_eq_of_contDiff_two hG ⟨p.1.property, p.2.property⟩).2.1]
+      exact (hG₁ (p.1, p.2) ⟨p.1.property, p.2.property⟩).2
     have nxx : ‖restrictUnitSquare (bivariatePartialXX G)
         (continuousOn_bivariatePartialXX hG.contDiffOn)‖ ≤ B₂ := by
       rw [ContinuousMap.norm_le _ hB₂]
       intro p
       rw [restrictUnitSquare_apply, Real.norm_eq_abs,
-        (partial_eq_of_contDiff_two hG ⟨p.1.2, p.2.2⟩).2.2.1]
-      exact (hG₂ (p.1, p.2) ⟨p.1.2, p.2.2⟩).1
+        (partial_eq_of_contDiff_two hG ⟨p.1.property, p.2.property⟩).2.2.1]
+      exact (hG₂ (p.1, p.2) ⟨p.1.property, p.2.property⟩).1
     have nxy : ‖restrictUnitSquare (bivariatePartialXY G)
         (continuousOn_bivariatePartialXY hG.contDiffOn)‖ ≤ B₂ := by
       rw [ContinuousMap.norm_le _ hB₂]
       intro p
       rw [restrictUnitSquare_apply, Real.norm_eq_abs,
-        (partial_eq_of_contDiff_two hG ⟨p.1.2, p.2.2⟩).2.2.2.1]
-      exact (hG₂ (p.1, p.2) ⟨p.1.2, p.2.2⟩).2.1
+        (partial_eq_of_contDiff_two hG ⟨p.1.property, p.2.property⟩).2.2.2.1]
+      exact (hG₂ (p.1, p.2) ⟨p.1.property, p.2.property⟩).2.1
     have nyy : ‖restrictUnitSquare (bivariatePartialYY G)
         (continuousOn_bivariatePartialYY hG.contDiffOn)‖ ≤ B₂ := by
       rw [ContinuousMap.norm_le _ hB₂]
       intro p
       rw [restrictUnitSquare_apply, Real.norm_eq_abs,
-        (partial_eq_of_contDiff_two hG ⟨p.1.2, p.2.2⟩).2.2.2.2]
-      exact (hG₂ (p.1, p.2) ⟨p.1.2, p.2.2⟩).2.2
+        (partial_eq_of_contDiff_two hG ⟨p.1.property, p.2.property⟩).2.2.2.2]
+      exact (hG₂ (p.1, p.2) ⟨p.1.property, p.2.property⟩).2.2
     linarith
 
 private lemma fderivWithin_unitSquare_pair (g : ℝ × ℝ → ℝ) (p : ℝ × ℝ) (dx dy : ℝ) :
@@ -510,8 +516,8 @@ private lemma abs_sub_bivariateTaylor_of_bounds {g : ℝ × ℝ → ℝ}
   let γ : ℝ → ℝ × ℝ := fun θ ↦ ((1 - θ) * (q.1 : ℝ) + θ * (p.1 : ℝ),
     (1 - θ) * (q.2 : ℝ) + θ * (p.2 : ℝ))
   have hγ_mem : ∀ θ ∈ unitInterval, γ θ ∈ unitSquare := fun θ hθ ↦
-    ⟨convex_Icc (0 : ℝ) 1 q.1.2 p.1.2 (sub_nonneg.mpr hθ.2) hθ.1 (by ring),
-     convex_Icc (0 : ℝ) 1 q.2.2 p.2.2 (sub_nonneg.mpr hθ.2) hθ.1 (by ring)⟩
+    ⟨convex_Icc (0 : ℝ) 1 q.1.property p.1.property (sub_nonneg.mpr hθ.2) hθ.1 (by ring),
+     convex_Icc (0 : ℝ) 1 q.2.property p.2.property (sub_nonneg.mpr hθ.2) hθ.1 (by ring)⟩
   have hγ_cont : ContDiff ℝ 2 γ := by fun_prop
   let φ : ℝ → ℝ := g ∘ γ
   have hφ : ContDiffOn ℝ 2 φ unitInterval := hg.comp hγ_cont.contDiffOn hγ_mem
@@ -570,25 +576,26 @@ private lemma abs_sub_bivariateTaylor_of_bounds {g : ℝ × ℝ → ℝ}
     have hdx_comp : HasDerivWithinAt (fun t ↦ dx * bivariatePartialX g (γ t))
         (dx * (dx * bivariatePartialXX g (γ θ) + dy * bivariatePartialXY g (γ θ)))
         unitInterval θ := by
-      have hc := ((hgx_diff (γ θ) (hγ_mem θ θ.2)).hasFDerivWithinAt.comp_hasDerivWithinAt
+      have hc := ((hgx_diff (γ θ) (hγ_mem θ θ.property)).hasFDerivWithinAt.comp_hasDerivWithinAt
         (θ : ℝ) (hγ_deriv θ).hasDerivWithinAt hγ_mem).const_mul dx
       rwa [fderivWithin_unitSquare_pair (bivariatePartialX g) (γ θ) dx dy] at hc
     have hdy_comp : HasDerivWithinAt (fun t ↦ dy * bivariatePartialY g (γ t))
         (dy * (dx * bivariatePartialXY g (γ θ) + dy * bivariatePartialYY g (γ θ)))
         unitInterval θ := by
-      have hc := ((hgy_diff (γ θ) (hγ_mem θ θ.2)).hasFDerivWithinAt.comp_hasDerivWithinAt
+      have hc := ((hgy_diff (γ θ) (hγ_mem θ θ.property)).hasFDerivWithinAt.comp_hasDerivWithinAt
         (θ : ℝ) (hγ_deriv θ).hasDerivWithinAt hγ_mem).const_mul dy
       rw [fderivWithin_unitSquare_pair (bivariatePartialY g) (γ θ) dx dy,
-        bivariatePartialX_def, bivariatePartialYX_eq_XY hg (hγ_mem θ θ.2)] at hc
+        bivariatePartialX_def, bivariatePartialYX_eq_XY hg (hγ_mem θ θ.property)] at hc
       exact hc
     have hsum : HasDerivWithinAt (derivWithin φ unitInterval)
         (dx ^ 2 * bivariatePartialXX g (γ θ) + 2 * dx * dy * bivariatePartialXY g (γ θ) +
           dy ^ 2 * bivariatePartialYY g (γ θ)) unitInterval θ := by
-      refine (hdx_comp.add hdy_comp).congr_of_eventuallyEq_of_mem ?_ θ.2 |>.congr_deriv (by ring)
+      refine (hdx_comp.add hdy_comp).congr_of_eventuallyEq_of_mem ?_ θ.property |>.congr_deriv
+          (by ring)
       filter_upwards [self_mem_nhdsWithin] with t ht
       exact hφ_derivWithin t ht
-    rw [hid, hsum.derivWithin (huI (θ : ℝ) θ.2)]
-    obtain ⟨bxx, bxy, byy⟩ := hB θ θ.2
+    rw [hid, hsum.derivWithin (huI (θ : ℝ) θ.property)]
+    obtain ⟨bxx, bxy, byy⟩ := hB θ θ.property
     have t1 := abs_add_le
       (dx ^ 2 * bivariatePartialXX g (γ θ) + 2 * dx * dy * bivariatePartialXY g (γ θ))
       (dy ^ 2 * bivariatePartialYY g (γ θ))
@@ -641,8 +648,8 @@ theorem abs_sub_bivariateTaylor_le {g : ℝ × ℝ → ℝ} (hg : ContDiffOn ℝ
   have hγ_mem : ∀ θ ∈ unitInterval,
       (((1 - θ) * (q.1 : ℝ) + θ * (p.1 : ℝ),
         (1 - θ) * (q.2 : ℝ) + θ * (p.2 : ℝ)) : ℝ × ℝ) ∈ unitSquare := fun θ hθ ↦
-    ⟨convex_Icc (0 : ℝ) 1 q.1.2 p.1.2 (sub_nonneg.mpr hθ.2) hθ.1 (by ring),
-     convex_Icc (0 : ℝ) 1 q.2.2 p.2.2 (sub_nonneg.mpr hθ.2) hθ.1 (by ring)⟩
+    ⟨convex_Icc (0 : ℝ) 1 q.1.property p.1.property (sub_nonneg.mpr hθ.2) hθ.1 (by ring),
+     convex_Icc (0 : ℝ) 1 q.2.property p.2.property (sub_nonneg.mpr hθ.2) hθ.1 (by ring)⟩
   have hb := abs_sub_bivariateTaylor_of_bounds hg p q
     (norm_nonneg _) (norm_nonneg _) (norm_nonneg _) fun θ hθ ↦ by
       have hr := hγ_mem θ hθ
@@ -804,7 +811,7 @@ theorem abs_sub_bivariateTaylor_peano_le {g : ℝ × ℝ → ℝ} (hg : ContDiff
     rw [bivariatePartialYY_def, fderivWithin_congr (fun _ h ↦ hRy_eq h) (hRy_eq hr)]
     erw [fderivWithin_sub (uniqueDiffOn_unitSquare r hr) (hgy_diff r hr) (hQy_diff r hr)]
     simp [← bivariatePartialYY_def, hQyy_eq hr]
-  have hq_mem : (x₀, y₀) ∈ unitSquare := ⟨q.1.2, q.2.2⟩
+  have hq_mem : (x₀, y₀) ∈ unitSquare := ⟨q.1.property, q.2.property⟩
   have hR0 : R (x₀, y₀) = 0 := by simp [R, Q, x₀, y₀]
   have hRx0 : bivariatePartialX R (x₀, y₀) = 0 := by
     rw [hRx_eq hq_mem, hQx_eq hq_mem]; simp [Qx, gx₀]
@@ -838,8 +845,8 @@ theorem abs_sub_bivariateTaylor_peano_le {g : ℝ × ℝ → ℝ} (hg : ContDiff
         let r : ℝ × ℝ := ((1 - θ) * (q.1 : ℝ) + θ * (p.1 : ℝ),
           (1 - θ) * (q.2 : ℝ) + θ * (p.2 : ℝ))
         have hr_mem : r ∈ unitSquare :=
-          ⟨convex_Icc (0 : ℝ) 1 q.1.2 p.1.2 (sub_nonneg.mpr hθ.2) hθ.1 (by ring),
-           convex_Icc (0 : ℝ) 1 q.2.2 p.2.2 (sub_nonneg.mpr hθ.2) hθ.1 (by ring)⟩
+          ⟨convex_Icc (0 : ℝ) 1 q.1.property p.1.property (sub_nonneg.mpr hθ.2) hθ.1 (by ring),
+           convex_Icc (0 : ℝ) 1 q.2.property p.2.property (sub_nonneg.mpr hθ.2) hθ.1 (by ring)⟩
         have hr_dist : dist r (x₀, y₀) < δ := by
           rw [Prod.dist_eq, Real.dist_eq, Real.dist_eq] at hdist ⊢
           have h1_le : |r.1 - x₀| ≤ |(p.1 : ℝ) - x₀| := by

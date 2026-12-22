@@ -546,10 +546,10 @@ end MatrixRing
 
 /-- Canonical `R`-algebra isomorphism `e₁ Λ(C) e₁ ≃ₐ[R] A` on the first diagonal corner. -/
 def diagFstCornerAlgEquiv : C.isIdempotentElem_diagFst.Corner ≃ₐ[R] A where
-  toFun u := u.1.tl
+  toFun u := u.val.tl
   invFun a := ⟨⟨a, 0, 0, 0⟩, (Subsemigroup.mem_corner_iff C.isIdempotentElem_diagFst).2
     ⟨by ext <;> simp, by ext <;> simp⟩⟩
-  left_inv u := Subtype.ext <| (C.diagFst_mul_mul_diagFst u.1).symm.trans <| by
+  left_inv u := Subtype.ext <| (C.diagFst_mul_mul_diagFst u.val).symm.trans <| by
     rw [C.isIdempotentElem_diagFst.mul_corner_val, C.isIdempotentElem_diagFst.corner_val_mul]
   right_inv _ := rfl
   map_mul' u v := by
@@ -557,32 +557,41 @@ def diagFstCornerAlgEquiv : C.isIdempotentElem_diagFst.Corner ≃ₐ[R] A where
     rw [MatrixRing.mul_bl, C.diagFst_bl, C.diagFst_br, smul_zero, zero_smul, add_zero] at hbl
     simp [hbl.symm]
   map_add' _ _ := rfl
-  commutes' r := by change (r • C.diagFst).tl = algebraMap R A r; simp [Algebra.smul_def]
+  map_smul' _ _ := rfl
 
 /-- Evaluation of `C.diagFstCornerAlgEquiv` extracts the top-left entry `u.1.tl`. -/
 @[simp, grind =] theorem diagFstCornerAlgEquiv_apply (u : C.isIdempotentElem_diagFst.Corner) :
-    C.diagFstCornerAlgEquiv u = u.1.tl := (rfl)
+    C.diagFstCornerAlgEquiv u = u.val.tl := (rfl)
 
 /-- Underlying block matrix of `C.diagFstCornerAlgEquiv.symm a`. -/
 @[simp, grind =] theorem val_diagFstCornerAlgEquiv_symm_apply (a : A) :
-    (C.diagFstCornerAlgEquiv.symm a).1 = ⟨a, 0, 0, 0⟩ := (rfl)
+    (C.diagFstCornerAlgEquiv.symm a).val = ⟨a, 0, 0, 0⟩ := (rfl)
 
 /-- Canonical `R`-algebra isomorphism `e₂ Λ(C) e₂ ≃ₐ[R] B` on the second diagonal corner. -/
 def diagSndCornerAlgEquiv : C.isIdempotentElem_diagSnd.Corner ≃ₐ[R] B :=
-  (AlgEquiv.ofRingEquiv (f := C.isIdempotentElem_diagSnd.cornerEquiv C.matrixRingSymmRingEquiv)
-      fun _ ↦ Subtype.ext <| by rw [IsIdempotentElem.val_cornerEquiv_apply]; rfl).trans
+  (AlgEquiv.ofCommutes
+      (C.isIdempotentElem_diagSnd.cornerEquiv C.symm.isIdempotentElem_diagFst
+        C.matrixRingSymmRingEquiv (by ext <;> rfl))
+      fun _ ↦ Subtype.ext <| by
+        change (C.isIdempotentElem_diagSnd.cornerEquiv C.symm.isIdempotentElem_diagFst
+          C.matrixRingSymmRingEquiv (by ext <;> rfl) _).val = _
+        rw [IsIdempotentElem.val_cornerEquiv_apply]
+        rfl).trans
     C.symm.diagFstCornerAlgEquiv
 
 /-- Evaluation of `C.diagSndCornerAlgEquiv` extracts the bottom-right entry `u.1.br`. -/
 @[simp, grind =] theorem diagSndCornerAlgEquiv_apply (u : C.isIdempotentElem_diagSnd.Corner) :
-    C.diagSndCornerAlgEquiv u = u.1.br :=
-  congrArg MatrixRing.tl (C.isIdempotentElem_diagSnd.val_cornerEquiv_apply
-    C.matrixRingSymmRingEquiv u)
+    C.diagSndCornerAlgEquiv u = u.val.br :=
+  congrArg MatrixRing.tl
+    (C.isIdempotentElem_diagSnd.val_cornerEquiv_apply C.symm.isIdempotentElem_diagFst
+      C.matrixRingSymmRingEquiv (by ext <;> rfl) u)
 
 /-- Underlying block matrix of `C.diagSndCornerAlgEquiv.symm b`. -/
 @[simp, grind =] theorem val_diagSndCornerAlgEquiv_symm_apply (b : B) :
-    (C.diagSndCornerAlgEquiv.symm b).1 = ⟨0, 0, 0, b⟩ :=
-  C.isIdempotentElem_diagSnd.val_cornerEquiv_symm_apply C.matrixRingSymmRingEquiv _
+    (C.diagSndCornerAlgEquiv.symm b).val = ⟨0, 0, 0, b⟩ := by
+  have h := C.isIdempotentElem_diagSnd.val_cornerEquiv_symm_apply C.symm.isIdempotentElem_diagFst
+    C.matrixRingSymmRingEquiv (by ext <;> rfl) (C.symm.diagFstCornerAlgEquiv.symm b)
+  exact h.trans rfl
 end MoritaPairing
 end MoritaMatrixRingAlgebra
 

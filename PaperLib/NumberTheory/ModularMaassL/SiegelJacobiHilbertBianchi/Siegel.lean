@@ -35,6 +35,11 @@ Develops the reusable theory of vector-valued and scalar Siegel modular and cusp
   `SiegelModular.SiegelModularForm`, `SiegelModular.SiegelCuspForm`,
   `SiegelModular.ScalarSiegelModularForm`, `SiegelModular.ScalarSiegelCuspForm`,
   `SiegelModular.hasSiegelFourierExpansion_mul_posDef`
+
+## References
+
+* Tewodros Amdeberhan, George E. Andrews, Roberto Tauraso, *Further study on MacMahon-type sums
+  of divisors*, arXiv:2409.20400 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -288,10 +293,10 @@ def siegelSymmSubmodule (I : Type*) : Submodule ℂ (I → I → ℂ) where
 
 /-- Open domain `{M ∈ Sym_I(ℂ) : Im(M) > 0}` inside `siegelSymmSubmodule I`. -/
 def siegelOpenDomain (I : Type*) : Set (siegelSymmSubmodule I) :=
-  {M | ((Matrix.of M.1).map Complex.im).PosDef}
+  {M | ((Matrix.of M.val).map Complex.im).PosDef}
 
 theorem mem_siegelOpenDomain_iff {I : Type*} (M : siegelSymmSubmodule I) :
-    M ∈ siegelOpenDomain I ↔ ((Matrix.of M.1).map Complex.im).PosDef := Iff.rfl
+    M ∈ siegelOpenDomain I ↔ ((Matrix.of M.val).map Complex.im).PosDef := Iff.rfl
 
 variable {I : Type*} [Fintype I]
 
@@ -299,11 +304,11 @@ variable {I : Type*} [Fintype I]
 noncomputable def siegelExtend {V : Type*} [Zero V]
     (F : Matrix.SiegelUpperHalfSpace I → V) (M : siegelSymmSubmodule I) : V := by
   classical
-  exact if h : M ∈ siegelOpenDomain I then F ⟨Matrix.of M.1, M.2, h⟩ else 0
+  exact if h : M ∈ siegelOpenDomain I then F ⟨Matrix.of M.val, M.property, h⟩ else 0
 
 theorem siegelExtend_apply_mem {V : Type*} [Zero V] (F : Matrix.SiegelUpperHalfSpace I → V)
     {M : siegelSymmSubmodule I} (h : M ∈ siegelOpenDomain I) :
-    siegelExtend F M = F ⟨Matrix.of M.1, M.2, h⟩ := by
+    siegelExtend F M = F ⟨Matrix.of M.val, M.property, h⟩ := by
   classical
   exact dite_eq_left h
 
@@ -675,14 +680,14 @@ omit [Fintype I] [DecidableEq I] in
 /-- Cauchy convolution `∑_{T₁ + T₂ = T} a₁(T₁) a₂(T₂)` of Siegel Fourier coefficient maps. -/
 noncomputable def siegelFourierConvolution
     (a₁ a₂ : Matrix I I ℚ → ℂ) (T : Matrix I I ℚ) : ℂ :=
-  ∑' p : {p : Matrix I I ℚ × Matrix I I ℚ // p.1 + p.2 = T}, a₁ p.1.1 * a₂ p.1.2
+  ∑' p : {p : Matrix I I ℚ × Matrix I I ℚ // p.1 + p.2 = T}, a₁ p.val.1 * a₂ p.val.2
 
 omit [Fintype I] [DecidableEq I] in
 @[simp, grind =]
 theorem siegelFourierConvolution_apply
     (a₁ a₂ : Matrix I I ℚ → ℂ) (T : Matrix I I ℚ) :
     siegelFourierConvolution a₁ a₂ T =
-      ∑' p : {p : Matrix I I ℚ × Matrix I I ℚ // p.1 + p.2 = T}, a₁ p.1.1 * a₂ p.1.2 := rfl
+      ∑' p : {p : Matrix I I ℚ × Matrix I I ℚ // p.1 + p.2 = T}, a₁ p.val.1 * a₂ p.val.2 := rfl
 
 omit [DecidableEq I] in
 /-- Cauchy convolution of absolutely convergent Siegel Fourier expansions preserves cuspidality
@@ -704,7 +709,7 @@ theorem hasSiegelFourierExpansion_mul_posDef
       siegelFourierConvolution a₁ a₂ T ≠ 0 → IsHalfIntegralPosDef T := by
     intro T hT; by_contra hnot; apply hT
     have hzero : ∀ p : {p : Matrix I I ℚ × Matrix I I ℚ // p.1 + p.2 = T},
-        a₁ p.1.1 * a₂ p.1.2 = 0 := fun ⟨⟨T₁, T₂⟩, hp⟩ ↦ by
+        a₁ p.val.1 * a₂ p.val.2 = 0 := fun ⟨⟨T₁, T₂⟩, hp⟩ ↦ by
       by_cases ha1 : a₁ T₁ = 0; · simp [ha1]
       by_cases ha2 : a₂ T₂ = 0; · simp [ha2]
       exact (hnot (hp ▸ (h₁.1 T₁ ha1).add_posDef (hpos₂ T₂ ha2))).elim
@@ -721,7 +726,7 @@ theorem hasSiegelFourierExpansion_mul_posDef
   have hprod_sum := summable_mul_of_summable_norm (hs₁ τ) (hs₂ τ)
   let eqv := Equiv.sigmaFiberEquiv (fun p : Matrix I I ℚ × Matrix I I ℚ ↦ p.1 + p.2)
   let g : (Σ T : Matrix I I ℚ, {p : Matrix I I ℚ × Matrix I I ℚ // p.1 + p.2 = T}) → ℂ :=
-    fun s ↦ f₁ s.2.1.1 * f₂ s.2.1.2
+    fun s ↦ f₁ s.2.val.1 * f₂ s.2.val.2
   have hsig_norm : Summable fun s ↦ ‖g s‖ := by
     have hcomp : (fun s ↦ ‖g s‖) = (fun p : Matrix I I ℚ × Matrix I I ℚ ↦ ‖f₁ p.1 * f₂ p.2‖) ∘
         eqv := rfl
@@ -729,9 +734,9 @@ theorem hasSiegelFourierExpansion_mul_posDef
     exact summable_norm_iff.mpr hprod_sum
   have hsig_sum : Summable g := hsig_norm.of_norm
   have hfib_sum : ∀ T, Summable fun p : {p : Matrix I I ℚ × Matrix I I ℚ // p.1 + p.2 = T} ↦
-      f₁ p.1.1 * f₂ p.1.2 := fun _ ↦ hprod_sum.subtype _
+      f₁ p.val.1 * f₂ p.val.2 := fun _ ↦ hprod_sum.subtype _
   have houter : HasSum (fun T : Matrix I I ℚ ↦
-      ∑' p : {p : Matrix I I ℚ × Matrix I I ℚ // p.1 + p.2 = T}, f₁ p.1.1 * f₂ p.1.2)
+      ∑' p : {p : Matrix I I ℚ × Matrix I I ℚ // p.1 + p.2 = T}, f₁ p.val.1 * f₂ p.val.2)
       (F₁ τ * F₂ τ) := by
     have hhas := hsig_sum.hasSum.sigma fun T ↦ (hfib_sum T).hasSum
     rwa [show ∑' s, g s = F₁ τ * F₂ τ from by

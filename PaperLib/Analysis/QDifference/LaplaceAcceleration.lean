@@ -81,7 +81,7 @@ private lemma real_mul_mem_dirOpenSector {θ ε c : ℝ} (hc : 0 < c) {x : ℂ}
   refine ⟨mul_ne_zero (Complex.ofReal_ne_zero.mpr hc.ne') hx.1, ?_⟩
   have hmul : Complex.exp (-(θ : ℂ) * Complex.I) * ((c : ℂ) * x) =
       (c : ℂ) * (Complex.exp (-(θ : ℂ) * Complex.I) * x) := by ring
-  rw [hmul, Complex.arg_real_mul _ hc]
+  rw [hmul, Complex.arg_ofReal_mul hc]
   exact hx.2
 
 /-- Positive real scaling of the directional logarithm branch:
@@ -95,7 +95,7 @@ theorem sectorLog_real_mul {θ c : ℝ} (hc : 0 < c) {x : ℂ} (hx : x ≠ 0) :
   · rw [Complex.add_im, im_sectorLog, im_sectorLog, Complex.ofReal_im, add_zero]
     have hmul : Complex.exp (-(θ : ℂ) * Complex.I) * ((c : ℂ) * x) =
         (c : ℂ) * (Complex.exp (-(θ : ℂ) * Complex.I) * x) := by ring
-    rw [hmul, Complex.arg_real_mul _ hc]
+    rw [hmul, Complex.arg_ofReal_mul hc]
 
 private lemma exp_neg_mul_I_mul_mem_slitPlane {θ ε : ℝ} (hε : ε ≤ Real.pi) {x : ℂ}
     (hx : x ∈ dirOpenSector θ ε) :
@@ -164,7 +164,7 @@ private lemma qLaplaceIntegrand_mul_pow_comp_scale
   have hu_sub : (u : ℂ) + (θ : ℂ) * Complex.I - sectorLog θ x = Z + (s : ℂ) * (a : ℂ) := by
     dsimp only [Z, u, a]; rw [hy_log]; push_cast; ring
   have hxs : x ^ s = Complex.exp ((s : ℂ) * sectorLog θ x) := by
-    rw [Complex.exp_nat_mul, exp_sectorLog θ hx]
+    rw [Complex.exp_natCast_mul, exp_sectorLog θ hx]
   have hqpow : ((q ^ (δ * ((s * (s - 1) : ℕ) : ℝ) / 2) : ℝ) : ℂ) =
       Complex.exp ((a : ℂ) * ((s : ℂ) * ((s : ℂ) - 1)) / 2) := by
     rw [Real.rpow_def_of_pos hq_pos, Complex.ofReal_exp, natCast_mul_pred]
@@ -174,7 +174,7 @@ private lemma qLaplaceIntegrand_mul_pow_comp_scale
         ((q ^ (δ * ((s * (s - 1) : ℕ) : ℝ) / 2) : ℝ) : ℂ) * x ^ s * qLaplaceKernel q δ θ y v := by
     rw [hxs, hqpow]
     dsimp only [qLaplaceKernel]
-    rw [← Complex.exp_nat_mul, ← Complex.exp_add, ← Complex.exp_add, ← Complex.exp_add]
+    rw [← Complex.exp_natCast_mul, ← Complex.exp_add, ← Complex.exp_add, ← Complex.exp_add]
     congr 1
     have hu_eq : (u : ℂ) + (θ : ℂ) * Complex.I = Z + (s : ℂ) * (a : ℂ) + sectorLog θ x := by
       linear_combination hu_sub

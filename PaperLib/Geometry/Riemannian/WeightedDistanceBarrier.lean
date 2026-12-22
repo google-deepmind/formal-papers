@@ -10,13 +10,13 @@ public import PaperLib.Geometry.DifferentialGeometry.BakryEmery
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Geometry.Manifold.Riemannian.Basic
 
-import PaperLib.Geometry.Riemannian.BarrierLaplacian
 import PaperLib.Geometry.Riemannian.BusemannFunction
 import PaperLib.Geometry.Riemannian.IndexForm
 import PaperLib.Geometry.Riemannian.SecondVariation
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Geometry.Manifold.Riemannian.ArcLength
@@ -26,10 +26,12 @@ import TauCeti.Geometry.Manifold.Riemannian.Geodesic.HopfRinow
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Laplacian
+import TauCeti.Geometry.Manifold.Riemannian.MaximumPrinciple
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Metric
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.VectorSpace
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 
 /-!
 # Calabi Smooth Distance Barriers under Bakry–Émery Ricci Lower Bounds
@@ -64,6 +66,11 @@ the sharp weighted Laplacian bound:
 * `exists_smooth_upperBarrier_dist_add_sqrt_of_bakryEmeryRicciDim_ge_on_closedBall`
 * `Geometry.Riemannian.exists_smooth_upperBarrier_dist_euclidean_witness`
 * `Geometry.Riemannian.not_exists_smooth_upperBarrier_dist_lt_euclidean`
+
+## References
+
+* Jia-Yong Wu, *Gradient estimates for a nonlinear diffusion equation on complete manifolds*,
+  arXiv:1003.2670 (2010) (source licensed under CC BY 3.0).
 -/
 
 public noncomputable section
@@ -307,6 +314,7 @@ private lemma curveVelocity_comp_affine
   rw [hL1, map_smul]
   exact congrArg (c • ·) (curveVelocity_apply (I := I) (γ := γ) (t := a + c * t)).symm
 
+omit [I.Boundaryless] in
 private lemma isGeodesicCurve_shift
     {σ : ℝ → M} (hσ : IsGeodesicCurve I σ) (t₀ : ℝ) :
     IsGeodesicCurve I (fun s : ℝ ↦ σ (t₀ + s)) := by
@@ -340,6 +348,7 @@ private lemma isGeodesicCurve_shift
   rw [alongCurve_comp (leviCivitaConnection I M) σ (curveVelocity I σ) f hf_d hγ_d hV_d,
     hf_deriv, one_smul, ← acceleration_def, (isGeodesicCurve_iff.mp hσ).2 (f s)]
 
+omit [I.Boundaryless] in
 private lemma hasDerivAt_deriv_comp_geodesic_at
     {φ : M → ℝ} (hφ : ContMDiff I 𝓘(ℝ) 2 φ) {σ : ℝ → M} (hσ : IsGeodesicCurve I σ) (t : ℝ) :
     HasDerivAt (deriv (φ ∘ σ))
@@ -400,7 +409,7 @@ private lemma contDiff_intervalIntegral_univ {V : Type*} [NormedAddCommGroup V]
     ContDiff ℝ ∞ (fun v : V ↦ ∫ t in (0 : ℝ)..r, G (v, t)) := by
   let μ : Measure (Icc (0 : ℝ) r) := Measure.comap Subtype.val volume
   have hmeas_emb : MeasurableEmbedding (Subtype.val : Icc (0 : ℝ) r → ℝ) :=
-    MeasurableEmbedding.subtype_coe measurableSet_Icc
+    MeasurableEmbedding.subtypeVal measurableSet_Icc
   have hμ_fin : IsFiniteMeasure μ := by
     refine ⟨?_⟩
     rw [Measure.comap_apply Subtype.val Subtype.val_injective
@@ -410,7 +419,7 @@ private lemma contDiff_intervalIntegral_univ {V : Type*} [NormedAddCommGroup V]
   have h1_int : Integrable (fun _ : Icc (0 : ℝ) r ↦ (1 : ℝ)) μ := integrable_const 1
   have hsm := TauCeti.contDiffOn_integral_smul_of_contDiffOn (μ := μ)
     (g := fun _ : Icc (0 : ℝ) r ↦ (1 : ℝ)) (ι := Subtype.val) (W := univ) (U := univ)
-    (n := (⊤ : ℕ∞)) h1_int continuous_subtype_val isOpen_univ hG.contDiffOn
+    (n := (⊤ : ℕ∞)) h1_int continuous_subtypeVal isOpen_univ hG.contDiffOn
     (fun _ _ _ ↦ mem_univ _)
   have hsm' : ContDiffOn ℝ ∞ (fun v : V ↦ ∫ t in (0 : ℝ)..r, G (v, t)) univ :=
     hsm.congr fun v _ ↦ by
@@ -480,7 +489,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [IsRiemannianManifold I M]
 
-omit [IsRiemannianManifold I M] in
+omit [I.Boundaryless] [IsRiemannianManifold I M] in
 private lemma weighted_calabi_integral_bound
     {p : M} {u : TangentSpace I p} {φ g : M → ℝ} (hφ : ContMDiff I 𝓘(ℝ) 2 φ)
     {m K r₀ : ℝ} (hr₀_pos : 0 < r₀) (hm : (Module.finrank ℝ E : ℝ) ≤ m)
@@ -847,11 +856,11 @@ theorem exists_smooth_upperBarrier_dist_of_bakryEmeryRicciDim_ge_on_closedBall [
     exact (hlin_sm.smul_totalSpace hP0_sm).add_sectionAlong (hχ_comp.smul_totalSpace hPorth_sm)
   have hF_sm : ContMDiff (𝓘(ℝ, TangentSpace I p × ℝ)) I ∞ F := by
     have hexp_all : ContMDiff I.tangent I ∞
-        (fun z : TangentBundle I M ↦ riemannianExp I M z.proj z.2) := by
-      have huniv : {z : TangentBundle I M | z.2 ∈ expDomain I M z.proj} = univ := by
+        (fun z : TangentBundle I M ↦ riemannianExp I M z.proj z.snd) := by
+      have huniv : {z : TangentBundle I M | z.snd ∈ expDomain I M z.proj} = univ := by
         ext z
         simp only [mem_ofPred_eq, mem_univ, iff_true]
-        exact hcomp_all z.proj ▸ mem_univ z.2
+        exact hcomp_all z.proj ▸ mem_univ z.snd
       simpa only [huniv, contMDiffOn_univ] using
         contMDiffOn_riemannianExp_tangentBundle (I := I) (M := M)
     exact hexp_all.comp hV_sm
@@ -1404,18 +1413,12 @@ theorem not_exists_smooth_upperBarrier_dist_lt_euclidean :
   have hnorm_cd : ContDiffAt ℝ ∞ normFn p := contDiffAt_norm ℝ hp_ne
   have hnorm_sm : ContMDiffAt 𝓘(ℝ, E2) 𝓘(ℝ) 2 normFn p :=
     (hnorm_cd.contMDiffAt).of_le (by simp)
-  have hdiff_sm : ContMDiffAt 𝓘(ℝ, E2) 𝓘(ℝ) 2 (g + (-1 : ℝ) • normFn) p :=
-    (hg_sm.of_le (by simp)).add (contMDiffAt_const.mul hnorm_sm)
-  have hmin : IsLocalMin (g + (-1 : ℝ) • normFn) p := by
+  have hle : normFn ≤ᶠ[𝓝 p] g := by
     filter_upwards [hg_ge] with x hx
-    change g p + (-1 : ℝ) * normFn p ≤ g x + (-1 : ℝ) * normFn x
-    have hx' : ‖x‖ ≤ g x := by simpa [dist_zero_left] using hx
-    dsimp only [normFn]
-    rw [hg_p, hnorm_p]
-    linarith
-  have hdim_e2 : Module.finrank ℝ E2 = 1 + 1 := by rw [finrank_euclideanSpace_fin]
-  have hlap_nn : 0 ≤ laplaceBeltrami 𝓘(ℝ, E2) (g + (-1 : ℝ) • normFn) p :=
-    laplaceBeltrami_nonneg_of_isLocalMin hdim_e2 hdiff_sm hmin
+    simpa [normFn, dist_zero_left] using hx
+  have hlap_le : laplaceBeltrami 𝓘(ℝ, E2) normFn p ≤ laplaceBeltrami 𝓘(ℝ, E2) g p :=
+    laplaceBeltrami_le_laplaceBeltrami_of_eventuallyLE hnorm_sm (hg_sm.of_le (by simp))
+      BoundarylessManifold.isInteriorPoint hle (by simp [normFn, hnorm_p, hg_p])
   have hgrad_diff : DifferentiableAt ℝ (∇ normFn) p :=
     (hnorm_cd.gradient_right (m := 1) (by simp)).differentiableAt one_ne_zero
   have hlap_norm : laplaceBeltrami 𝓘(ℝ, E2) normFn p = 1 := by
@@ -1424,9 +1427,6 @@ theorem not_exists_smooth_upperBarrier_dist_lt_euclidean :
     rw [hnorm_p, deriv_id', deriv_const', finrank_euclideanSpace_fin] at hcomp
     norm_num at hcomp
     exact hcomp
-  have hlin := laplaceBeltrami_add_smul_of_contMDiffAt (I := 𝓘(ℝ, E2)) hdim_e2
-    (hg_sm.of_le (by simp)) hnorm_sm (-1)
-  rw [hlin, hlap_norm] at hlap_nn
   linarith
 
 end Witnesses

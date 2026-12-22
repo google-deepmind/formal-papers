@@ -379,30 +379,30 @@ theorem IsRepresentableLatticeGroup.sInf_isPrimeLatticeIdeal_eq_bot
 /-- Subtype elements `{P // AddSubgroup.IsPrimeLatticeIdeal G P}` are prime $\ell$-ideals. -/
 instance instIsPrimeLatticeIdealSubtype
     (P : {P : AddSubgroup G // AddSubgroup.IsPrimeLatticeIdeal G P}) :
-    AddSubgroup.IsPrimeLatticeIdeal G P.1 := P.2
+    AddSubgroup.IsPrimeLatticeIdeal G P.val := P.property
 
 /-- Subtype elements `{P // AddSubgroup.IsPrimeLatticeIdeal G P}` are $\ell$-ideals. -/
 instance instIsLatticeIdealSubtypePrime
     (P : {P : AddSubgroup G // AddSubgroup.IsPrimeLatticeIdeal G P}) :
-    AddSubgroup.IsLatticeIdeal G P.1 := P.2.toIsLatticeIdeal
+    AddSubgroup.IsLatticeIdeal G P.val := P.property.toIsLatticeIdeal
 
 variable (G) in
 /-- Canonical subdirect `LatticeAddMonoidHom` from `G` into the product of totally ordered
 quotients `∀ P : {P // AddSubgroup.IsPrimeLatticeIdeal G P}, G ⧸ P.1`. -/
 def LatticeAddMonoidHom.primeSubdirectPi :
     LatticeAddMonoidHom G (∀ P : {P : AddSubgroup G // AddSubgroup.IsPrimeLatticeIdeal G P},
-      G ⧸ P.1) :=
-  LatticeAddMonoidHom.pi fun P ↦ LatticeAddMonoidHom.mkQ P.1
+      G ⧸ P.val) :=
+  LatticeAddMonoidHom.pi fun P ↦ LatticeAddMonoidHom.mkQ P.val
 
 /-- Definitional unfolding of `LatticeAddMonoidHom.primeSubdirectPi G`. -/
 lemma LatticeAddMonoidHom.primeSubdirectPi_def :
     LatticeAddMonoidHom.primeSubdirectPi G =
-      LatticeAddMonoidHom.pi fun P ↦ LatticeAddMonoidHom.mkQ P.1 := rfl
+      LatticeAddMonoidHom.pi fun P ↦ LatticeAddMonoidHom.mkQ P.val := rfl
 
 /-- Coordinate evaluation of `LatticeAddMonoidHom.primeSubdirectPi G`. -/
 @[simp, grind =] lemma LatticeAddMonoidHom.primeSubdirectPi_apply (g : G)
     (P : {P : AddSubgroup G // AddSubgroup.IsPrimeLatticeIdeal G P}) :
-    LatticeAddMonoidHom.primeSubdirectPi G g P = (g : G ⧸ P.1) := rfl
+    LatticeAddMonoidHom.primeSubdirectPi G g P = (g : G ⧸ P.val) := rfl
 
 private lemma primeSubdirectPi_injective_of_sInf_eq_bot
     (hbot : sInf {P : AddSubgroup G | AddSubgroup.IsPrimeLatticeIdeal G P} = ⊥) :
@@ -427,7 +427,7 @@ theorem isRepresentableLatticeGroup_iff_sInf_isPrimeLatticeIdeal_eq_bot :
       sInf {P : AddSubgroup G | AddSubgroup.IsPrimeLatticeIdeal G P} = ⊥ := by
   refine ⟨fun _ ↦ IsRepresentableLatticeGroup.sInf_isPrimeLatticeIdeal_eq_bot, fun hbot ↦ ?_⟩
   let _ : ∀ P : {P : AddSubgroup G // AddSubgroup.IsPrimeLatticeIdeal G P},
-      IsRepresentableLatticeGroup (G ⧸ P.1) :=
+      IsRepresentableLatticeGroup (G ⧸ P.val) :=
     fun _ ↦ IsRepresentableLatticeGroup.of_isTotal
   exact IsRepresentableLatticeGroup.of_injective (LatticeAddMonoidHom.primeSubdirectPi G)
     (primeSubdirectPi_injective_of_sInf_eq_bot hbot)
@@ -467,17 +467,17 @@ theorem isRepresentableLatticeGroup_tfae.{u} (G : Type u) [AddGroup G] [Lattice 
   tfae_have 1 → 3 := fun _ ↦ IsRepresentableLatticeGroup.sInf_isPrimeLatticeIdeal_eq_bot
   tfae_have 3 → 4 := fun hbot ↦ by
     let ι := {P : AddSubgroup G // AddSubgroup.IsPrimeLatticeIdeal G P}
-    let L : ι → Type u := fun P ↦ G ⧸ P.1
-    let instLin : ∀ j : ι, LinearOrder (L j) := fun P ↦ latticeToLinearOrder (G ⧸ P.1)
+    let L : ι → Type u := fun P ↦ G ⧸ P.val
+    let instLin : ∀ j : ι, LinearOrder (L j) := fun P ↦ latticeToLinearOrder (G ⧸ P.val)
     have hL : ∀ j : ι, @AddLeftMono (L j) _ (instLin j).toLE := fun P ↦ inferInstanceAs
-      (AddLeftMono (G ⧸ P.1))
+      (AddLeftMono (G ⧸ P.val))
     have hR : ∀ j : ι, @AddRightMono (L j) _ (instLin j).toLE := fun P ↦ inferInstanceAs
-      (AddRightMono (G ⧸ P.1))
+      (AddRightMono (G ⧸ P.val))
     let f : @LatticeAddMonoidHom G (∀ j : ι, L j) _ _ _ (@Pi.instLattice ι L fun j ↦
         (instLin j).toLattice) :=
       { toAddMonoidHom := (LatticeAddMonoidHom.primeSubdirectPi G).toAddMonoidHom
-        map_sup' := fun a b ↦ funext fun P ↦ QuotientAddGroup.mk_sup P.1 a b
-        map_inf' := fun a b ↦ funext fun P ↦ QuotientAddGroup.mk_inf P.1 a b }
+        map_sup' := fun a b ↦ funext fun P ↦ QuotientAddGroup.mk_sup P.val a b
+        map_inf' := fun a b ↦ funext fun P ↦ QuotientAddGroup.mk_inf P.val a b }
     exact ⟨ι, L, inferInstance, instLin, hL, hR, f, primeSubdirectPi_injective_of_sInf_eq_bot hbot⟩
   tfae_have 4 → 1 := by
     rintro ⟨ι, L, _, _, hL, hR, f, hf⟩

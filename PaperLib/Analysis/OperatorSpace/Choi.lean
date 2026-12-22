@@ -4,7 +4,7 @@ public import Mathlib.Analysis.CStarAlgebra.CompletelyPositiveMap
 public import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 
 import Mathlib.Analysis.CStarAlgebra.Hom
-import TauCeti.Analysis.CStarAlgebra.MatrixOrder
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 
 /-!
 # Choi's Theorem, Kraus Representations, and Matrix Dilations
@@ -471,6 +471,7 @@ def krausMap (K : ι → CStarMatrix n m ℂ) : CStarMatrix n n ℂ →CP CStarM
           rw [show W s (y, j) (p, α) = 0 by simp [W, hy], star_zero, zero_mul]
       · intro x _ hx; refine Finset.sum_eq_zero fun i _ ↦ ?_
         rw [show W s (x, i) (q, β) = 0 by simp [W, hx], mul_zero]
+    dsimp only [LinearMap.toFun_eq_coe]
     rw [hsum_eq, ← Matrix.nonneg_iff_posSemidef]
     exact Finset.sum_nonneg fun s _ ↦
       Matrix.nonneg_iff_posSemidef.mpr (hP.conjTranspose_mul_mul_same (W s))
@@ -655,7 +656,7 @@ def stinespringDilationMap (V : CStarMatrix (n × (n × m)) m ℂ) :
     let K : (n × m) → CStarMatrix n m ℂ := fun s ↦ ofMatrix fun i β ↦ V (i, s) β
     have hmap : M.map (fun X ↦ V.conjTranspose * stinespringAmplify X * V) =
         M.map (krausMap K) := by
-      ext p q α β; simp only [map_apply, krausMap_apply]
+      ext p q α β; simp only [map_apply]
       exact congrArg (fun Z ↦ Z α β) (conjTranspose_mul_stinespringAmplify_mul_eq_sum V (M p q))
     exact hmap ▸ (krausMap K).map_cstarMatrix_nonneg' k M hM
 

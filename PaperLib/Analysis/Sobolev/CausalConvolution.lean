@@ -70,6 +70,11 @@ Theory of the causal exponential convolution operator
   `MeasureTheory.realLineDampedIntegral_gaussian_forcing`,
   `MeasureTheory.hasDerivAt_exp_neg_add_eq_zero`, `MeasureTheory.not_bdd_Iic_exp_neg`,
   `MeasureTheory.not_tendsto_exp_mul_exp_neg_atBot`
+
+## References
+
+* Urs Frauenfelder, *V-shaped action functional with delay*, arXiv:2206.06735 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

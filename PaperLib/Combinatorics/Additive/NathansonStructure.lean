@@ -36,6 +36,11 @@ containing `0`.
   `(k + 1) • A = k • A + {0, A.max' _}` for every `A : Finset ℕ` with `0 ∈ A`.
 - `Finset.exists_nathanson_sumset_decomp_two_three`,
   `Finset.not_exists_nathanson_sumset_decomp_even`: non-vacuity and sharpness witnesses.
+
+## References
+
+* Salvatore Tringali, Weihao Yan, *A conjecture by Bienvenu and Geroldinger on power monoids*,
+  arXiv:2310.17713 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -185,17 +190,17 @@ private lemma apery_rep_bound {A : Finset ℕ} (h0 : 0 ∈ A) (hgcd : A.gcd id =
       omega
   have hlen_lt : l.length < a := by
     by_contra! hlen_ge
-    let f : Fin (a + 1) → Fin a := fun i ↦ ⟨(l.take i.1).sum % a, Nat.mod_lt _ ha_pos⟩
+    let f : Fin (a + 1) → Fin a := fun i ↦ ⟨(l.take i.val).sum % a, Nat.mod_lt _ ha_pos⟩
     have hcard : Fintype.card (Fin a) < Fintype.card (Fin (a + 1)) := by simp
     obtain ⟨i, j, hij_ne, hij_eq⟩ := Fintype.exists_ne_map_eq_of_card_lt f hcard
-    wlog hij : i.1 < j.1 generalizing i j
+    wlog hij : i.val < j.val generalizing i j
     · exact this j i hij_ne.symm hij_eq.symm
         (lt_of_le_of_ne (not_lt.mp hij) (fun h ↦ hij_ne (Fin.ext h).symm))
-    let l1 := l.take i.1
-    let mid := (l.drop i.1).take (j.1 - i.1)
-    let l2 := l.drop j.1
-    have hsplit1 : l.take j.1 = l1 ++ mid := by
-      have : j.1 = i.1 + (j.1 - i.1) := by omega
+    let l1 := l.take i.val
+    let mid := (l.drop i.val).take (j.val - i.val)
+    let l2 := l.drop j.val
+    have hsplit1 : l.take j.val = l1 ++ mid := by
+      have : j.val = i.val + (j.val - i.val) := by omega
       conv_lhs => rw [this, List.take_add]
     have hsplit_all : l = l1 ++ mid ++ l2 := by
       rw [← hsplit1, List.take_append_drop]
@@ -203,7 +208,7 @@ private lemma apery_rep_bound {A : Finset ℕ} (h0 : 0 ∈ A) (hgcd : A.gcd id =
       intro hnil
       have hlen_mid : mid.length = 0 := by rw [hnil, List.length_nil]
       rw [List.length_take, List.length_drop] at hlen_mid
-      have hj_le : j.1 ≤ l.length := le_trans (Nat.le_of_lt_succ j.2) hlen_ge
+      have hj_le : j.val ≤ l.length := le_trans (Nat.le_of_lt_succ j.isLt) hlen_ge
       omega
     have hmid_pos : 0 < mid.sum := by
       cases hmid_eq : mid with
@@ -215,7 +220,7 @@ private lemma apery_rep_bound {A : Finset ℕ} (h0 : 0 ∈ A) (hgcd : A.gcd id =
         have hz_pos : 0 < z := (hl_pos z hz_mem).2
         rw [List.sum_cons]
         omega
-    have hmod_take : (l.take i.1).sum % a = (l.take j.1).sum % a :=
+    have hmod_take : (l.take i.val).sum % a = (l.take j.val).sum % a :=
       congrArg Fin.val hij_eq
     have hdvd_mid : a ∣ mid.sum := by
       rw [hsplit1, List.sum_append] at hmod_take

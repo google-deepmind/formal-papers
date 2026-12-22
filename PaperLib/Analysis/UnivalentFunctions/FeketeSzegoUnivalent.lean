@@ -4,6 +4,8 @@ public import PaperLib.Analysis.UnivalentFunctions.Grunsky
 
 import PaperLib.Analysis.Complex.UnivalentDistortion.Koebe
 import PaperLib.Analysis.UnivalentFunctions.GrunskyInequality
+import Mathlib.Analysis.Analytic.Uniqueness
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.Complex.TaylorSeries
 
@@ -23,6 +25,11 @@ verifies sharpness at the Koebe function `Complex.koebeFun`.
   $f \in \mathcal{S}$.
 * `Complex.norm_iteratedDeriv_three_div_six_sub_sq_koebeFun`: $|a_3 - a_2^2| = 1$ for
   `Complex.koebeFun`.
+
+## References
+
+* Milutin Obradović, Nikola Tuneski, *Improvements of certain results of the class $\mathcal{S}$
+  of univalent functions*, arXiv:2411.13102 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

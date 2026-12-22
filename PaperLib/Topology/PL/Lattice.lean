@@ -130,7 +130,7 @@ theorem supAffine_eq_of_mem_supCell {ι : Type*} (s : Finset ι) (hs : s.Nonempt
     (f : ι → (E →ᴬ[ℝ] ℝ)) (i : s) {x : E} (hx : x ∈ s.supCell f i) :
     s.sup' hs (fun j ↦ f j x) = f i x :=
   le_antisymm (s.sup'_le hs _ fun j hj ↦ (mem_supCell_iff s f i x).mp hx j hj)
-    (s.le_sup' (fun j ↦ f j x) i.2)
+    (s.le_sup' (fun j ↦ f j x) i.property)
 
 /-- A nonempty finite supremum of continuous affine functionals `E →ᴬ[ℝ] ℝ` is globally piecewise
 affine on `Set.univ`. -/
@@ -458,16 +458,16 @@ section FinsetLatticeClosure
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
 
 private theorem attach_inf'_eq {ι : Type*} (I : Finset ι) (hI : I.Nonempty) (g : ι → ℝ) :
-    I.attach.inf' hI.attach (fun j ↦ g j.1) = I.inf' hI g :=
+    I.attach.inf' hI.attach (fun j ↦ g j.val) = I.inf' hI g :=
   le_antisymm
-    (I.le_inf' hI _ fun i hi ↦ I.attach.inf'_le (fun j ↦ g j.1) (Finset.mem_attach I ⟨i, hi⟩))
-    (I.attach.le_inf' hI.attach _ fun j _ ↦ I.inf'_le g j.2)
+    (I.le_inf' hI _ fun i hi ↦ I.attach.inf'_le (fun j ↦ g j.val) (Finset.mem_attach I ⟨i, hi⟩))
+    (I.attach.le_inf' hI.attach _ fun j _ ↦ I.inf'_le g j.property)
 
 private theorem attach_sup'_eq {ι : Type*} (I : Finset ι) (hI : I.Nonempty) (g : ι → ℝ) :
-    I.attach.sup' hI.attach (fun j ↦ g j.1) = I.sup' hI g :=
+    I.attach.sup' hI.attach (fun j ↦ g j.val) = I.sup' hI g :=
   le_antisymm
-    (I.attach.sup'_le hI.attach _ fun j _ ↦ I.le_sup' g j.2)
-    (I.sup'_le hI _ fun i hi ↦ I.attach.le_sup' (fun j ↦ g j.1) (Finset.mem_attach I ⟨i, hi⟩))
+    (I.attach.sup'_le hI.attach _ fun j _ ↦ I.le_sup' g j.property)
+    (I.sup'_le hI _ fun i hi ↦ I.attach.le_sup' (fun j ↦ g j.val) (Finset.mem_attach I ⟨i, hi⟩))
 
 /-- Pointwise infimum `z ↦ I.inf' hI (fun i ↦ f i z)` of a nonempty finite family of real-valued
 maps each piecewise affine on `V`. -/
@@ -478,8 +478,8 @@ theorem IsPiecewiseAffineOn.finsetInf' {ι : Type*} {I : Finset ι} (hI : I.None
     (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : I ↦ ℝ) j).toContinuousAffineMap
   have hmin : IsPiecewiseAffineOn (fun w : I → ℝ ↦ I.attach.inf' hI.attach fun j ↦ ev j w) univ :=
     I.attach.isPiecewiseAffineOn_infAffine hI.attach ev
-  have hΦ : IsPiecewiseAffineOn (fun z (j : I) ↦ f j.1 z) V :=
-    isPiecewiseAffineOn_pi_iff.mpr fun j ↦ hf j.1 j.2
+  have hΦ : IsPiecewiseAffineOn (fun z (j : I) ↦ f j.val z) V :=
+    isPiecewiseAffineOn_pi_iff.mpr fun j ↦ hf j.val j.property
   exact (hmin.comp hΦ (mapsTo_univ _ _)).congr fun z _ ↦
     (attach_inf'_eq I hI (fun i ↦ f i z)).symm
 
@@ -492,8 +492,8 @@ theorem IsPiecewiseAffineOn.finsetSup' {ι : Type*} {I : Finset ι} (hI : I.None
     (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : I ↦ ℝ) j).toContinuousAffineMap
   have hmax : IsPiecewiseAffineOn (fun w : I → ℝ ↦ I.attach.sup' hI.attach fun j ↦ ev j w) univ :=
     I.attach.isPiecewiseAffineOn_supAffine hI.attach ev
-  have hΦ : IsPiecewiseAffineOn (fun z (j : I) ↦ f j.1 z) V :=
-    isPiecewiseAffineOn_pi_iff.mpr fun j ↦ hf j.1 j.2
+  have hΦ : IsPiecewiseAffineOn (fun z (j : I) ↦ f j.val z) V :=
+    isPiecewiseAffineOn_pi_iff.mpr fun j ↦ hf j.val j.property
   exact (hmax.comp hΦ (mapsTo_univ _ _)).congr fun z _ ↦
     (attach_sup'_eq I hI (fun i ↦ f i z)).symm
 
@@ -506,8 +506,8 @@ theorem IsPLOn.finsetInf' {ι : Type*} {I : Finset ι} (hI : I.Nonempty)
     (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : I ↦ ℝ) j).toContinuousAffineMap
   have hmin : IsPLOn (fun w : I → ℝ ↦ I.attach.inf' hI.attach fun j ↦ ev j w) univ :=
     (I.attach.isPiecewiseAffineOn_infAffine hI.attach ev).isPLOn
-  have hΦ : IsPLOn (fun z (j : I) ↦ f j.1 z) s :=
-    isPLOn_pi_iff.mpr fun j ↦ hf j.1 j.2
+  have hΦ : IsPLOn (fun z (j : I) ↦ f j.val z) s :=
+    isPLOn_pi_iff.mpr fun j ↦ hf j.val j.property
   exact (hmin.comp hΦ (mapsTo_univ _ _)).congr fun z _ ↦
     (attach_inf'_eq I hI (fun i ↦ f i z)).symm
 
@@ -520,8 +520,8 @@ theorem IsPLOn.finsetSup' {ι : Type*} {I : Finset ι} (hI : I.Nonempty)
     (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : I ↦ ℝ) j).toContinuousAffineMap
   have hmax : IsPLOn (fun w : I → ℝ ↦ I.attach.sup' hI.attach fun j ↦ ev j w) univ :=
     I.attach.isPLOn_supAffine hI.attach ev univ
-  have hΦ : IsPLOn (fun z (j : I) ↦ f j.1 z) s :=
-    isPLOn_pi_iff.mpr fun j ↦ hf j.1 j.2
+  have hΦ : IsPLOn (fun z (j : I) ↦ f j.val z) s :=
+    isPLOn_pi_iff.mpr fun j ↦ hf j.val j.property
   exact (hmax.comp hΦ (mapsTo_univ _ _)).congr fun z _ ↦
     (attach_sup'_eq I hI (fun i ↦ f i z)).symm
 
@@ -532,10 +532,10 @@ theorem IsPLWithinAt.finsetInf' {ι : Type*} {I : Finset ι} (hI : I.Nonempty)
     IsPLWithinAt (fun z ↦ I.inf' hI fun i ↦ f i z) s x := by
   let ev : I → ((I → ℝ) →ᴬ[ℝ] ℝ) := fun j ↦
     (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : I ↦ ℝ) j).toContinuousAffineMap
-  let Φ : E → (I → ℝ) := fun z j ↦ f j.1 z
+  let Φ : E → (I → ℝ) := fun z j ↦ f j.val z
   have hmin : IsPLWithinAt (fun w : I → ℝ ↦ I.attach.inf' hI.attach fun j ↦ ev j w) univ (Φ x) :=
     (I.attach.isPiecewiseAffineOn_infAffine hI.attach ev).isPLOn.isPLWithinAt (mem_univ _)
-  have hΦ : IsPLWithinAt Φ s x := isPLWithinAt_pi_iff.mpr fun j ↦ hf j.1 j.2
+  have hΦ : IsPLWithinAt Φ s x := isPLWithinAt_pi_iff.mpr fun j ↦ hf j.val j.property
   exact (hmin.comp hΦ (mapsTo_univ _ _)).congr
     (fun z _ ↦ (attach_inf'_eq I hI (fun i ↦ f i z)).symm)
     (attach_inf'_eq I hI (fun i ↦ f i x)).symm
@@ -547,10 +547,10 @@ theorem IsPLWithinAt.finsetSup' {ι : Type*} {I : Finset ι} (hI : I.Nonempty)
     IsPLWithinAt (fun z ↦ I.sup' hI fun i ↦ f i z) s x := by
   let ev : I → ((I → ℝ) →ᴬ[ℝ] ℝ) := fun j ↦
     (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : I ↦ ℝ) j).toContinuousAffineMap
-  let Φ : E → (I → ℝ) := fun z j ↦ f j.1 z
+  let Φ : E → (I → ℝ) := fun z j ↦ f j.val z
   have hmax : IsPLWithinAt (fun w : I → ℝ ↦ I.attach.sup' hI.attach fun j ↦ ev j w) univ (Φ x) :=
     (I.attach.isPLOn_supAffine hI.attach ev univ).isPLWithinAt (mem_univ _)
-  have hΦ : IsPLWithinAt Φ s x := isPLWithinAt_pi_iff.mpr fun j ↦ hf j.1 j.2
+  have hΦ : IsPLWithinAt Φ s x := isPLWithinAt_pi_iff.mpr fun j ↦ hf j.val j.property
   exact (hmax.comp hΦ (mapsTo_univ _ _)).congr
     (fun z _ ↦ (attach_sup'_eq I hI (fun i ↦ f i z)).symm)
     (attach_sup'_eq I hI (fun i ↦ f i x)).symm
@@ -602,7 +602,7 @@ theorem exists_continuousAffineMap_eq_coe_projIcc_iff {a b : ℝ} (hab : a ≤ b
     linarith
   · rintro rfl
     refine ⟨ContinuousAffineMap.const ℝ ℝ a, fun u ↦ ?_⟩
-    exact le_antisymm (Set.projIcc a a hab u).2.2 (Set.projIcc a a hab u).2.1
+    exact le_antisymm (Set.projIcc a a hab u).property.2 (Set.projIcc a a hab u).property.1
 
 /-- Countable family of continuous affine tangent functionals on `ℝ` indexed by `ℕ`, given by `0`
 at `0` and the tangent line `x ↦ 2 * 2⁻ᵏ * x - (2⁻ᵏ)²` to `x ↦ x²` at `2⁻ᵏ` for `k + 1`. -/

@@ -41,6 +41,12 @@ non-vacuity `Fin 2` witnesses.
 * `Quadrature.lsApprox_eq_hyperinterp_finTwo_uniform`,
   `Quadrature.lsApprox_ne_hyperinterp_finTwo_asymmetric`,
   `Quadrature.bestSubspaceError_finTwo_witness`.
+
+## References
+
+* Congpei An, Alvise Sommariva, Marco Vianello, *On the role of weak Marcinkiewicz-Zygmund
+  constants in polynomial approximation by orthogonal bases*, arXiv:2601.04708 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -864,10 +870,10 @@ variable {α : Type*} [TopologicalSpace α] [CompactSpace α]
 /-- Best uniform approximation error `inf_{p ∈ W} ‖f - p‖` of `f : C(α, ℝ)` from a linear
 subspace `W : Submodule ℝ C(α, ℝ)` on a compact space `α`. -/
 noncomputable def bestSubspaceError (W : Submodule ℝ C(α, ℝ)) (f : C(α, ℝ)) : ℝ :=
-  sInf (Set.range fun p : W ↦ ‖f - p.1‖)
+  sInf (Set.range fun p : W ↦ ‖f - p.val‖)
 
 theorem bestSubspaceError_def (W : Submodule ℝ C(α, ℝ)) (f : C(α, ℝ)) :
-    bestSubspaceError W f = sInf (Set.range fun p : W ↦ ‖f - p.1‖) := rfl
+    bestSubspaceError W f = sInf (Set.range fun p : W ↦ ‖f - p.val‖) := rfl
 
 /-- The best uniform subspace approximation error is nonnegative. -/
 theorem bestSubspaceError_nonneg (W : Submodule ℝ C(α, ℝ)) (f : C(α, ℝ)) :
@@ -896,7 +902,7 @@ theorem bestSubspaceError_le_norm (W : Submodule ℝ C(α, ℝ)) (f : C(α, ℝ)
 theorem bestSubspaceError_mono {W₁ W₂ : Submodule ℝ C(α, ℝ)} (hW : W₁ ≤ W₂) (f : C(α, ℝ)) :
     bestSubspaceError W₂ f ≤ bestSubspaceError W₁ f := by
   refine le_csInf (Set.range_nonempty _) ?_
-  rintro _ ⟨p, rfl⟩; exact bestSubspaceError_le_of_mem f (hW p.2)
+  rintro _ ⟨p, rfl⟩; exact bestSubspaceError_le_of_mem f (hW p.property)
 
 /-- **Attainment of best uniform subspace approximation**: on any compact space `α`, every
 finite-dimensional subspace `W : Submodule ℝ C(α, ℝ)` contains a best uniform approximant `p`
@@ -907,20 +913,20 @@ theorem exists_bestSubspaceApproximant (W : Submodule ℝ C(α, ℝ)) [FiniteDim
   let K : Set W := Metric.closedBall 0 (2 * ‖f‖)
   have hK_compact : IsCompact K := isCompact_closedBall 0 (2 * ‖f‖)
   have hK_ne : K.Nonempty := ⟨0, Metric.mem_closedBall_self (by positivity)⟩
-  have hcont : ContinuousOn (fun v : W ↦ ‖f - v.1‖) K := by fun_prop
+  have hcont : ContinuousOn (fun v : W ↦ ‖f - v.val‖) K := by fun_prop
   obtain ⟨p₀, -, hp₀_min⟩ := hK_compact.exists_isMinOn hK_ne hcont
-  have hp₀_le_norm : ‖f - p₀.1‖ ≤ ‖f‖ := by
+  have hp₀_le_norm : ‖f - p₀.val‖ ≤ ‖f‖ := by
     have h0K : (0 : W) ∈ K := Metric.mem_closedBall_self (by positivity)
     simpa using hp₀_min h0K
-  have hp₀_all : ∀ v : W, ‖f - p₀.1‖ ≤ ‖f - v.1‖ := fun v ↦ by
+  have hp₀_all : ∀ v : W, ‖f - p₀.val‖ ≤ ‖f - v.val‖ := fun v ↦ by
     by_cases hv : v ∈ K
     · exact hp₀_min hv
-    · have hv_gt : 2 * ‖f‖ < ‖v.1‖ := by
+    · have hv_gt : 2 * ‖f‖ < ‖v.val‖ := by
         simpa [K, Metric.mem_closedBall, dist_zero_right] using hv
-      have htri : ‖v.1‖ - ‖f‖ ≤ ‖f - v.1‖ := by
-        rw [norm_sub_rev]; exact norm_sub_norm_le v.1 f
+      have htri : ‖v.val‖ - ‖f‖ ≤ ‖f - v.val‖ := by
+        rw [norm_sub_rev]; exact norm_sub_norm_le v.val f
       linarith
-  refine ⟨p₀.1, p₀.2, le_antisymm ?_ (bestSubspaceError_le_of_mem f p₀.2)⟩
+  refine ⟨p₀.val, p₀.property, le_antisymm ?_ (bestSubspaceError_le_of_mem f p₀.property)⟩
   refine le_csInf (Set.range_nonempty _) ?_
   rintro _ ⟨q, rfl⟩; exact hp₀_all q
 
@@ -987,7 +993,7 @@ theorem mem_spanContinuous_iff {ι : Type*} (Φ : ι → α → ℝ)
       ext a
       have ha := congrFun hc a
       change (c.sum fun i r ↦ r • (⟨Φ i, hΦ_cont i⟩ : C(α, ℝ))) a = p a
-      rw [Finsupp.sum, ContinuousMap.coe_sum, Finset.sum_apply]
+      rw [Finsupp.sum, FunLike.coe_sum, Finset.sum_apply]
       simpa [Finsupp.sum, Finset.sum_apply, smul_eq_mul] using ha
     exact hq_eq ▸ hq_mem
 
@@ -996,7 +1002,7 @@ private lemma finiteDimensional_of_coe_mem_span {ι : Type*} [Finite ι] {Φ : �
     {W : Submodule ℝ C(α, ℝ)} (hW : ∀ q ∈ W, (q : α → ℝ) ∈ Submodule.span ℝ (Set.range Φ)) :
     FiniteDimensional ℝ W := by
   let coeLM : W →ₗ[ℝ] Submodule.span ℝ (Set.range Φ) :=
-    { toFun := fun q ↦ ⟨(q.1 : α → ℝ), hW q.1 q.2⟩
+    { toFun := fun q ↦ ⟨(q.val : α → ℝ), hW q.val q.property⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   have hcoe_inj : Function.Injective coeLM := fun _ _ h ↦
@@ -1040,7 +1046,7 @@ theorem l2_error_sub_hyperinterp_le_bestSubspaceError_of_exact_subspace
       (1 + 1 / Real.sqrt (1 - η)) * Real.sqrt (μ.real Set.univ) * bestSubspaceError W f := by
   have : FiniteDimensional ℝ W := finiteDimensional_of_coe_mem_span hW
   obtain ⟨q, hq, hq_err⟩ := exists_bestSubspaceApproximant W f
-  let W' : Submodule ℝ (α → ℝ) := W.map (ContinuousMap.coeFnLinearMap ℝ)
+  let W' : Submodule ℝ (α → ℝ) := W.map (FunLike.coeLinearMap ℝ C(α, ℝ))
   have hW' : W' ≤ Submodule.span ℝ (Set.range Φ) := by rintro _ ⟨u, hu, rfl⟩; exact hW u hu
   have hone' : (fun _ : α ↦ (1 : ℝ)) ∈ W' := ⟨1, hone, by ext a; rfl⟩
   have hexact' : ∀ u ∈ W', ∀ v ∈ Submodule.span ℝ (Set.range Φ),

@@ -6,6 +6,7 @@ public import Mathlib.CategoryTheory.Preadditive.FreydCategory.RightFreyd
 public import Mathlib.CategoryTheory.Preadditive.SingleObj
 public import TauCeti.CategoryTheory.FinitelyPresentedFunctor.WeakKernels
 
+import Mathlib.Algebra.Category.Grp.Biproducts
 import TauCeti.CategoryTheory.FinitelyPresentedFunctor.ProjectiveDimension
 
 /-!
@@ -16,11 +17,12 @@ synthetically as the quotient `RightFreyd C` of `Arrow C` by right homotopies, w
 realized the category `mod C = (isFinitelyPresentedFunctor C).FullSubcategory` inside the abelian
 presheaf category `Cᵒᵖ ⥤ AddCommGrpCat`. This module constructs the cokernel presentation functor
 `arrowToMod C : Arrow C ⥤ (isFinitelyPresentedFunctor C).FullSubcategory`, proves that its morphism
-congruence is exact right homotopy, descends it along `RightFreyd.quotient C` to a canonical
-additive equivalence `RightFreyd.equivalenceMod C`, identifies the composite with
+congruence is exact right homotopy, descends it along `RightFreyd.quotient C` to a fully faithful
+additive functor `RightFreyd.toMod C` (which is a canonical additive equivalence
+`RightFreyd.equivalenceMod C` when `C` has finite biproducts), identifies the composite with
 `RightFreyd.functor C` as `TauCeti.modYoneda` when `C` has a zero object, and establishes the
-four-way Freyd–Auslander abelianity characterization on `RightFreyd C` when `C` is nonempty with
-binary biproducts.
+four-way Freyd–Auslander abelianity characterization on `RightFreyd C` when `C` has finite
+biproducts.
 
 ## Main declarations
 
@@ -34,8 +36,9 @@ binary biproducts.
   kernel characterization of `arrowToMod C`.
 - `CategoryTheory.Preadditive.RightFreyd.toMod`,
   `CategoryTheory.Preadditive.RightFreyd.quotientCompToModIso`,
-  `CategoryTheory.Preadditive.RightFreyd.equivalenceMod`: descent to the canonical additive
-  equivalence `RightFreyd C ≌ (isFinitelyPresentedFunctor C).FullSubcategory`.
+  `CategoryTheory.Preadditive.RightFreyd.equivalenceMod`: descent to the fully faithful additive
+  functor `toMod C` and (under `[HasFiniteBiproducts C]`) the canonical additive equivalence
+  `RightFreyd C ≌ (isFinitelyPresentedFunctor C).FullSubcategory`.
 - `CategoryTheory.Preadditive.RightFreyd.rightFunctorCompArrowToModIso`,
   `CategoryTheory.Preadditive.RightFreyd.functorCompToModIso`,
   `CategoryTheory.Preadditive.RightFreyd.functorCompEquivalenceModFunctorIso`: natural isomorphism
@@ -64,10 +67,10 @@ namespace TauCeti
 
 section WeakKernelsConverse
 
-variable {C : Type u} [Category.{v} C] [Preadditive C] [Nonempty C] [HasBinaryBiproducts C]
+variable {C : Type u} [Category.{v} C] [Preadditive C] [HasFiniteBiproducts C]
 
-/-- If `mod C = (isFinitelyPresentedFunctor C).FullSubcategory` has kernels for a nonempty
-preadditive category `C` with binary biproducts, then `C` has weak kernels: choosing an epimorphism
+/-- If `mod C = (isFinitelyPresentedFunctor C).FullSubcategory` has kernels for a preadditive
+category `C` with finite biproducts, then `C` has weak kernels: choosing an epimorphism
 `p : modYoneda.obj X ⟶ kernel (modYoneda.map g)` in `mod C` and lifting `p ≫ kernel.ι _` along the
 full and faithful embedding `modYoneda` produces a weak kernel of `g`, because representable
 functors are projective in `mod C`. -/
@@ -89,7 +92,7 @@ theorem hasWeakKernels_of_hasKernels_mod
       Projective.factorThru_comp, kernel.lift_ι]
 
 /-- If `mod C = (isFinitelyPresentedFunctor C).FullSubcategory` is an abelian category for a
-nonempty preadditive category `C` with binary biproducts, then `C` has weak kernels. -/
+preadditive category `C` with finite biproducts, then `C` has weak kernels. -/
 theorem hasWeakKernels_of_abelian_mod
     [Abelian (isFinitelyPresentedFunctor C).FullSubcategory] : HasWeakKernels C :=
   hasWeakKernels_of_hasKernels_mod
@@ -255,10 +258,12 @@ instance instFullArrowToMod : (arrowToMod C).Full where
     ext1
     simpa [θ'] using hβ
 
-/-- The cokernel presentation functor `arrowToMod C` is essentially surjective onto `mod C`. -/
-instance instEssSurjArrowToMod : (arrowToMod C).EssSurj where
+/-- When `C` has finite biproducts, the cokernel presentation functor `arrowToMod C` is essentially
+surjective onto `mod C`. -/
+instance instEssSurjArrowToMod [HasFiniteBiproducts C] : (arrowToMod C).EssSurj where
   mem_essImage F := by
-    obtain ⟨X, Y, f, p, hfp, ⟨hc⟩⟩ := isFinitelyPresentedFunctor_iff_exists_isColimit.1 F.property
+    obtain ⟨X, Y, f, p, hfp, ⟨hc⟩⟩ :=
+      isFinitelyPresentedFunctor_iff_exists_single_isColimit.1 F.property
     refine ⟨Arrow.mk f, ⟨ObjectProperty.isoMk _ ?_⟩⟩
     exact (cokernelIsCokernel (preadditiveYoneda.map f)).coconePointUniqueUpToIso hc
 
@@ -332,18 +337,24 @@ instance instFullToMod : (toMod C).Full where
     obtain ⟨f, hf⟩ := (arrowToMod C).map_surjective θ
     exact ⟨(quotient C).map f, hf⟩
 
-/-- The descended functor `toMod C` is essentially surjective. -/
+section Equivalence
+
+variable [HasFiniteBiproducts C]
+
+/-- When `C` has finite biproducts, the descended functor `toMod C` is essentially surjective. -/
 instance instEssSurjToMod : (toMod C).EssSurj where
   mem_essImage F :=
     ⟨(quotient C).obj ((arrowToMod C).objPreimage F), ⟨(arrowToMod C).objObjPreimageIso F⟩⟩
 
-/-- `toMod C : RightFreyd C ⥤ (isFinitelyPresentedFunctor C).FullSubcategory` is an equivalence of
-categories for every preadditive category `C`. -/
+/-- When `C` has finite biproducts,
+`toMod C : RightFreyd C ⥤ (isFinitelyPresentedFunctor C).FullSubcategory` is an equivalence of
+categories. -/
 instance instIsEquivalenceToMod : (toMod C).IsEquivalence where
 
 variable (C) in
 /-- The canonical additive equivalence of categories `RightFreyd C ≌ mod C` between the synthetic
-right Freyd category and the category of finitely presented contravariant additive functors. -/
+right Freyd category and the category of finitely presented contravariant additive functors when
+`C` has finite biproducts. -/
 noncomputable def equivalenceMod :
     RightFreyd C ≌ (isFinitelyPresentedFunctor C).FullSubcategory :=
   (toMod C).asEquivalence
@@ -364,6 +375,8 @@ instance instAdditiveEquivalenceModFunctor : (equivalenceMod C).functor.Additive
 /-- The quasi-inverse functor of `equivalenceMod C` is additive. -/
 instance instAdditiveEquivalenceModInverse : (equivalenceMod C).inverse.Additive :=
   inferInstance
+
+end Equivalence
 
 /-! ### Compatibility with `RightFreyd.functor` and `TauCeti.modYoneda` -/
 
@@ -461,9 +474,17 @@ theorem arrowToModπ_comp_functorCompToModIso_hom_app (Y : C) :
   rw [functorCompToModIso_hom_app]
   exact IsIso.hom_inv_id (arrowToModπ ((rightFunctor C).obj Y))
 
+end ZeroObject
+
+/-! ### Finite biproducts and the Freyd–Auslander abelianity criterion on `RightFreyd C` -/
+
+section BiproductsAndAbelian
+
+variable [HasFiniteBiproducts C]
+
 variable (C) in
 /-- Compatibility of `equivalenceMod C` with `RightFreyd.functor C` and `TauCeti.modYoneda` when
-`C` has a zero object. -/
+`C` has finite biproducts. -/
 noncomputable def functorCompEquivalenceModFunctorIso :
     functor C ⋙ (equivalenceMod C).functor ≅ modYoneda :=
   functorCompToModIso C
@@ -484,17 +505,9 @@ theorem functorCompEquivalenceModFunctorIso_inv_app (Y : C) :
       arrowToModπ ((rightFunctor C).obj Y) :=
   functorCompToModIso_inv_app Y
 
-end ZeroObject
-
-/-! ### Finite biproducts and the Freyd–Auslander abelianity criterion on `RightFreyd C` -/
-
-section BiproductsAndAbelian
-
-variable [Nonempty C] [HasBinaryBiproducts C]
-
-/-- When `C` is nonempty and has binary biproducts, `RightFreyd C` has a zero object. -/
+/-- When `C` has finite biproducts, `RightFreyd C` has a zero object. -/
 instance instHasZeroObject : HasZeroObject (RightFreyd C) := by
-  obtain ⟨Y⟩ := ‹Nonempty C›
+  obtain ⟨Y, _⟩ := HasZeroObject.zero (C := C)
   refine ⟨⟨(quotient C).obj (Arrow.mk (𝟙 Y)), ?_⟩⟩
   refine IsZero.of_full_of_faithful_of_isZero (toMod C) _ ?_
   rw [toMod_obj_quotient_obj, IsZero.iff_id_eq_zero]
@@ -506,57 +519,57 @@ instance instHasZeroObject : HasZeroObject (RightFreyd C) := by
     exact isZero_cokernel_of_epi _
   exact (IsZero.iff_id_eq_zero _).1 h0
 
-/-- When `C` is nonempty and has binary biproducts, `RightFreyd C` has all finite products. -/
+/-- When `C` has finite biproducts, `RightFreyd C` has all finite products. -/
 instance instHasFiniteProducts : HasFiniteProducts (RightFreyd C) :=
   ⟨fun _ ↦ Adjunction.hasLimitsOfShape_of_equivalence (toMod C)⟩
 
-/-- When `C` is nonempty and has binary biproducts, `RightFreyd C` has all finite coproducts. -/
+/-- When `C` has finite biproducts, `RightFreyd C` has all finite coproducts. -/
 instance instHasFiniteCoproducts : HasFiniteCoproducts (RightFreyd C) :=
   ⟨fun _ ↦ Adjunction.hasColimitsOfShape_of_equivalence (toMod C)⟩
 
-/-- When `C` is nonempty and has binary biproducts, `RightFreyd C` has binary biproducts. -/
+/-- When `C` has finite biproducts, `RightFreyd C` has binary biproducts. -/
 instance instHasBinaryBiproducts : HasBinaryBiproducts (RightFreyd C) :=
   HasBinaryBiproducts.of_hasBinaryProducts
 
-/-- When `C` is nonempty and has binary biproducts, `RightFreyd C` has all finite biproducts. -/
+/-- When `C` has finite biproducts, `RightFreyd C` has all finite biproducts. -/
 instance instHasFiniteBiproducts : HasFiniteBiproducts (RightFreyd C) :=
   HasFiniteBiproducts.of_hasFiniteProducts
 
-/-- For a nonempty preadditive category `C` with binary biproducts and weak kernels, `RightFreyd C`
-is an abelian category, transferred along the additive equivalence `toMod C`. -/
+/-- For a preadditive category `C` with finite biproducts and weak kernels, `RightFreyd C` is an
+abelian category, transferred along the additive equivalence `toMod C`. -/
 @[instance_reducible]
 noncomputable def abelian [HasWeakKernels C] : Abelian (RightFreyd C) :=
   abelianOfEquivalence (toMod C)
 
-/-- `RightFreyd C` is abelian if and only if `(isFinitelyPresentedFunctor C).FullSubcategory`
-(`mod C`) is abelian. -/
+/-- When `C` has finite biproducts, `RightFreyd C` is abelian if and only if
+`(isFinitelyPresentedFunctor C).FullSubcategory` (`mod C`) is abelian. -/
 theorem nonempty_abelian_iff_nonempty_abelian_mod :
     Nonempty (Abelian (RightFreyd C)) ↔
       Nonempty (Abelian (isFinitelyPresentedFunctor C).FullSubcategory) :=
   ⟨fun ⟨_⟩ ↦ ⟨abelianOfEquivalence (equivalenceMod C).inverse⟩,
     fun ⟨_⟩ ↦ ⟨abelianOfEquivalence (toMod C)⟩⟩
 
-/-- For a nonempty preadditive category `C` with binary biproducts, `C` has weak kernels if and only
-if `mod C` is an abelian category. -/
+/-- For a preadditive category `C` with finite biproducts, `C` has weak kernels if and only if
+`mod C` is an abelian category. -/
 theorem hasWeakKernels_iff_nonempty_abelian_mod :
     HasWeakKernels C ↔ Nonempty (Abelian (isFinitelyPresentedFunctor C).FullSubcategory) :=
   ⟨fun _ ↦ ⟨inferInstance⟩, fun ⟨_⟩ ↦ hasWeakKernels_of_abelian_mod⟩
 
-/-- For a nonempty preadditive category `C` with binary biproducts, `C` has weak kernels if and only
-if `RightFreyd C` is an abelian category. -/
+/-- For a preadditive category `C` with finite biproducts, `C` has weak kernels if and only if
+`RightFreyd C` is an abelian category. -/
 theorem hasWeakKernels_iff_nonempty_abelian :
     HasWeakKernels C ↔ Nonempty (Abelian (RightFreyd C)) :=
   hasWeakKernels_iff_nonempty_abelian_mod.trans nonempty_abelian_iff_nonempty_abelian_mod.symm
 
-/-- For a nonempty preadditive category `C` with binary biproducts, `isFinitelyPresentedFunctor C`
-is closed under kernels in `Cᵒᵖ ⥤ AddCommGrpCat` if and only if `RightFreyd C` is abelian. -/
+/-- For a preadditive category `C` with finite biproducts, `isFinitelyPresentedFunctor C` is closed
+under kernels in `Cᵒᵖ ⥤ AddCommGrpCat` if and only if `RightFreyd C` is abelian. -/
 theorem isClosedUnderKernels_iff_nonempty_abelian :
     (isFinitelyPresentedFunctor C).IsClosedUnderKernels ↔ Nonempty (Abelian (RightFreyd C)) :=
   hasWeakKernels_iff_isClosedUnderKernels.symm.trans hasWeakKernels_iff_nonempty_abelian
 
 variable (C) in
-/-- **Freyd–Auslander Abelianity Criterion for `RightFreyd C`.** For a nonempty preadditive category
-`C` with binary biproducts, the following assertions are equivalent:
+/-- **Freyd–Auslander Abelianity Criterion for `RightFreyd C`.** For a preadditive category `C`
+with finite biproducts, the following assertions are equivalent:
 1. `C` has weak kernels;
 2. `isFinitelyPresentedFunctor C` is closed under kernels in `Cᵒᵖ ⥤ AddCommGrpCat`;
 3. `(isFinitelyPresentedFunctor C).FullSubcategory` (`mod C`) is an abelian category;

@@ -478,7 +478,8 @@ theorem IsFiniteUnionOfPointsAndIntervals.exists_Ici_or_Ioi_of_isUpperSet {S : S
   let g : ∀ I, I ∈ ℐplus → Set M := fun I hIplus ↦
     Set.Ioi (Exists.choose (hray I (hℐ.mem_toFinset.mp (Finset.mem_filter.mp hIplus).1)
       (Finset.mem_filter.mp hIplus).2))
-  let ℱ : Finset (Set M) := hP.toFinset.image Set.Ici ∪ ℐplus.attach.image (fun x ↦ g x.1 x.2)
+  let ℱ : Finset (Set M) :=
+    hP.toFinset.image Set.Ici ∪ ℐplus.attach.image (fun x ↦ g x.val x.property)
   have hS_eq_ℱ : S = ⋃ R ∈ ℱ, R := by
     apply Subset.antisymm
     · intro x hx

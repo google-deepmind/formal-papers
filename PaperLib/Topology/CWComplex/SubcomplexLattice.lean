@@ -50,6 +50,11 @@ subcomplexes of classical relative and absolute CW complexes in Hausdorff ambien
 - `Topology.RelCWComplex.isCompact_iff_finite_of_isCompact_base`,
   `Topology.CWComplex.isCompact_iff_finite`, `Topology.CWComplex.compactSpace_iff_finite`:
   equivalence of compactness and cellular finiteness.
+
+## References
+
+* Faqruddin Ali Azam, Edward Richmond, *On the generating function for intervals in Young's
+  lattice*, arXiv:2107.09149 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -92,21 +97,21 @@ instance instSupSet : SupSet (Subcomplex C) where
   sSup S :=
     Subcomplex.mk' C (D ∪ ⋃ E ∈ S, (E : Set X)) (fun n ↦ ⋃ E ∈ S, E.I n)
       (fun _ i ↦ by
-        obtain ⟨E, hES, hiE⟩ := mem_iUnion₂.1 i.2
+        obtain ⟨E, hES, hiE⟩ := mem_iUnion₂.1 i.property
         exact (E.closedCell_subset_of_mem hiE).trans
           (subset_union_of_subset_right (subset_biUnion_of_mem hES) D))
       (by
         refine subset_antisymm (union_subset subset_union_left
           (iUnion_subset fun _ ↦ iUnion_subset fun j ↦ ?_))
           (union_subset subset_union_left (iUnion₂_subset fun E hES ↦ ?_))
-        · obtain ⟨E, hES, hjE⟩ := mem_iUnion₂.1 j.2
+        · obtain ⟨E, hES, hjE⟩ := mem_iUnion₂.1 j.property
           exact (E.openCell_subset_of_mem hjE).trans
             (subset_union_of_subset_right (subset_biUnion_of_mem hES) D)
         · exact E.union ▸ union_subset subset_union_left
             (iUnion_subset fun n ↦ iUnion_subset fun j ↦
               subset_union_of_subset_right
-                (subset_iUnion₂ (s := fun m (k : ↥(⋃ F ∈ S, F.I m)) ↦ openCell (C := C) m k.1)
-                  n ⟨j.1, mem_biUnion hES j.2⟩) D))
+                (subset_iUnion₂ (s := fun m (k : ↥(⋃ F ∈ S, F.I m)) ↦ openCell (C := C) m k.val)
+                  n ⟨j.val, mem_biUnion hES j.property⟩) D))
 
 /-- Arbitrary infimum `sInf S` of a family of subcomplexes, with underlying set
 `C ∩ ⋂ E ∈ S, (E : Set X)` and cell sets `⋂ E ∈ S, E.I n`. -/
@@ -119,8 +124,9 @@ instance instInfSet : InfSet (Subcomplex C) where
         refine subset_antisymm (union_subset
           (subset_inter base_subset_complex (subset_iInter₂ fun E _ ↦ E.base_subset))
           (iUnion_subset fun n ↦ iUnion_subset fun j ↦
-            subset_inter (openCell_subset_complex n j.1)
-              (subset_iInter₂ fun E hES ↦ E.openCell_subset_of_mem (mem_iInter₂.1 j.2 E hES)))) ?_
+            subset_inter (openCell_subset_complex n j.val)
+              (subset_iInter₂ fun E hES ↦
+                E.openCell_subset_of_mem (mem_iInter₂.1 j.property E hES)))) ?_
         rintro x ⟨hxC, hxS⟩
         rcases union_iUnion_openCell_eq_complex (C := C) ▸ hxC with hxD | hxC
         · exact Or.inl hxD
@@ -363,13 +369,13 @@ variable {X : Type*} [TopologicalSpace X] {C D : Set X}
 def IsCellularClosed (C : Set X) {D : Set X} [RelCWComplex C D]
     (I : ∀ n, Set (cell C n)) : Prop :=
   ∀ n, ∀ i ∈ I n,
-    cellFrontier (C := C) n i ⊆ D ∪ ⋃ (m < n) (j : I m), openCell (C := C) m j.1
+    cellFrontier (C := C) n i ⊆ D ∪ ⋃ (m < n) (j : I m), openCell (C := C) m j.val
 
 /-- Defining characterization of `RelCWComplex.IsCellularClosed`. -/
 lemma isCellularClosed_def [RelCWComplex C D] {I : ∀ n, Set (cell C n)} :
     IsCellularClosed C I ↔
       ∀ n, ∀ i ∈ I n,
-        cellFrontier (C := C) n i ⊆ D ∪ ⋃ (m < n) (j : I m), openCell (C := C) m j.1 :=
+        cellFrontier (C := C) n i ⊆ D ∪ ⋃ (m < n) (j : I m), openCell (C := C) m j.val :=
   Iff.rfl
 
 /-- Simp characterization of `RelCWComplex.IsCellularClosed` via bounded open-cell unions. -/
@@ -386,15 +392,15 @@ and only if every closed cell indexed by `I` lies in `D` together with all open 
 theorem isCellularClosed_iff_closedCell_subset [RelCWComplex C D] {I : ∀ n, Set (cell C n)} :
     IsCellularClosed C I ↔
       ∀ n, ∀ i ∈ I n,
-        closedCell (C := C) n i ⊆ D ∪ ⋃ (m : ℕ) (j : I m), openCell (C := C) m j.1 := by
+        closedCell (C := C) n i ⊆ D ∪ ⋃ (m : ℕ) (j : I m), openCell (C := C) m j.val := by
   rw [isCellularClosed_def]
   refine ⟨fun h n i hi ↦ ?_, fun h n i hi x hx ↦ ?_⟩
   · rw [← cellFrontier_union_openCell_eq_closedCell]
     refine union_subset ((h n i hi).trans (union_subset_union_right D ?_))
       (subset_union_of_subset_right
-        (subset_iUnion₂ (s := fun k (c : I k) ↦ openCell (C := C) k c.1) n ⟨i, hi⟩) D)
+        (subset_iUnion₂ (s := fun k (c : I k) ↦ openCell (C := C) k c.val) n ⟨i, hi⟩) D)
     exact iUnion₂_subset fun m _ ↦ iUnion_subset fun j ↦
-      subset_iUnion₂ (s := fun k (c : I k) ↦ openCell (C := C) k c.1) m j
+      subset_iUnion₂ (s := fun k (c : I k) ↦ openCell (C := C) k c.val) m j
   · obtain ⟨F, hF⟩ := cellFrontier_subset_finite_openCell (C := C) n i
     rcases hF hx with hxD | hxF
     · exact Or.inl hxD
@@ -430,14 +436,14 @@ theorem Subcomplex.isCellularClosed_I [T2Space X] [RelCWComplex C D] (E : Subcom
 /-- Construct a subcomplex of `(C, D)` from a cellularly closed cell-index family `I`. -/
 def Subcomplex.ofIsCellularClosed [T2Space X] [RelCWComplex C D] {I : ∀ n, Set (cell C n)}
     (hI : IsCellularClosed C I) : Subcomplex C :=
-  Subcomplex.mk' C (D ∪ ⋃ (n : ℕ) (j : I n), openCell (C := C) n j.1) I
-    (fun n i ↦ isCellularClosed_iff_closedCell_subset.1 hI n i.1 i.2) rfl
+  Subcomplex.mk' C (D ∪ ⋃ (n : ℕ) (j : I n), openCell (C := C) n j.val) I
+    (fun n i ↦ isCellularClosed_iff_closedCell_subset.1 hI n i.val i.property) rfl
 
 @[simp, norm_cast, grind =]
 lemma Subcomplex.coe_ofIsCellularClosed [T2Space X] [RelCWComplex C D] {I : ∀ n, Set (cell C n)}
     (hI : IsCellularClosed C I) :
     (Subcomplex.ofIsCellularClosed hI : Set X) =
-      D ∪ ⋃ (n : ℕ) (j : I n), openCell (C := C) n j.1 := rfl
+      D ∪ ⋃ (n : ℕ) (j : I n), openCell (C := C) n j.val := rfl
 
 @[simp, grind =, alias_in CWComplex.Subcomplex]
 lemma Subcomplex.ofIsCellularClosed_I [T2Space X] [RelCWComplex C D] {I : ∀ n, Set (cell C n)}
@@ -456,7 +462,7 @@ componentwise by inclusion. -/
 def subcomplexOrderIsoCellularClosed (C : Set X) {D : Set X} [T2Space X] [RelCWComplex C D] :
     Subcomplex C ≃o {I : ∀ n, Set (cell C n) // IsCellularClosed C I} where
   toFun E := ⟨E.I, E.isCellularClosed_I⟩
-  invFun I := Subcomplex.ofIsCellularClosed I.2
+  invFun I := Subcomplex.ofIsCellularClosed I.property
   left_inv E := Subcomplex.ofIsCellularClosed_subcomplex_I E
   right_inv _ := Subtype.ext rfl
   map_rel_iff' := Subcomplex.le_iff_I_subset.symm
@@ -468,7 +474,7 @@ lemma subcomplexOrderIsoCellularClosed_apply [T2Space X] [RelCWComplex C D] (E :
 @[simp, alias_in CWComplex]
 lemma subcomplexOrderIsoCellularClosed_symm_apply [T2Space X] [RelCWComplex C D]
     (I : {I : ∀ n, Set (cell C n) // IsCellularClosed C I}) :
-    (subcomplexOrderIsoCellularClosed C).symm I = Subcomplex.ofIsCellularClosed I.2 := rfl
+    (subcomplexOrderIsoCellularClosed C).symm I = Subcomplex.ofIsCellularClosed I.property := rfl
 
 end CellularClosed
 
@@ -495,7 +501,7 @@ lemma isCellularClosed_iff {I : ∀ n, Set (cell C n)} :
 /-- Closed-cell characterization of `IsCellularClosed` for an absolute CW complex. -/
 theorem isCellularClosed_iff_closedCell_subset {I : ∀ n, Set (cell C n)} :
     IsCellularClosed C I ↔
-      ∀ n, ∀ i ∈ I n, closedCell (C := C) n i ⊆ ⋃ (m : ℕ) (j : I m), openCell (C := C) m j.1 := by
+      ∀ n, ∀ i ∈ I n, closedCell (C := C) n i ⊆ ⋃ (m : ℕ) (j : I m), openCell (C := C) m j.val := by
   simpa only [empty_union] using RelCWComplex.isCellularClosed_iff_closedCell_subset (C := C)
 
 /-- Underlying set of `Subcomplex.ofIsCellularClosed` for an absolute CW complex. -/
@@ -503,7 +509,7 @@ theorem isCellularClosed_iff_closedCell_subset {I : ∀ n, Set (cell C n)} :
 lemma Subcomplex.coe_ofIsCellularClosed [T2Space X] {I : ∀ n, Set (cell C n)}
     (hI : IsCellularClosed C I) :
     (Subcomplex.ofIsCellularClosed hI : Set X) =
-      ⋃ (n : ℕ) (j : I n), openCell (C := C) n j.1 := empty_union _
+      ⋃ (n : ℕ) (j : I n), openCell (C := C) n j.val := empty_union _
 
 end CellularClosed
 
@@ -627,7 +633,8 @@ lemma Subcomplex.finite_of_le {F E : Subcomplex C} (h : F ≤ E) [Finite (E : Se
   rw [Subcomplex.finite_iff]
   have : _root_.Finite (Σ n, E.I n) := (Subcomplex.finite_iff E).1 inferInstance
   refine Finite.of_injective
-    (fun p : Σ n, F.I n ↦ (⟨p.1, ⟨p.2.1, Subcomplex.le_iff_I_subset.1 h p.1 p.2.2⟩⟩ : Σ n, E.I n))
+    (fun p : Σ n, F.I n ↦ (⟨p.1, ⟨p.2.val, Subcomplex.le_iff_I_subset.1 h p.1 p.2.property⟩⟩ : Σ n,
+      E.I n))
     fun ⟨_, i₁, _⟩ ⟨_, i₂, _⟩ hp ↦ ?_
   obtain ⟨rfl, hp'⟩ := Sigma.mk.inj_iff.1 hp
   obtain rfl : i₁ = i₂ := congrArg Subtype.val (eq_of_heq hp')
@@ -638,7 +645,7 @@ finite. -/
 @[alias_in CWComplex.Subcomplex]
 lemma Subcomplex.finite_bot : Finite ((⊥ : Subcomplex C) : Set X) := by
   rw [Subcomplex.finite_iff]
-  have : IsEmpty (Σ n, (⊥ : Subcomplex C).I n) := ⟨fun ⟨_, i⟩ ↦ i.2⟩
+  have : IsEmpty (Σ n, (⊥ : Subcomplex C).I n) := ⟨fun ⟨_, i⟩ ↦ i.property⟩
   infer_instance
 
 /-- Typeclass instance witnessing relative finiteness of `⊥ : Subcomplex C`. -/
@@ -654,7 +661,8 @@ lemma Subcomplex.finite_iSup {ι : Sort*} [_root_.Finite ι] (E : ι → Subcomp
     (Subcomplex.finite_iff (E k.down)).1 inferInstance
   refine Finite.of_surjective
     (fun p : Σ k : PLift ι, Σ n, (E k.down).I n ↦
-      (⟨p.2.1, ⟨p.2.2.1, by rw [Subcomplex.iSup_I]; exact mem_iUnion.2 ⟨p.1.down, p.2.2.2⟩⟩⟩ :
+      (⟨p.2.1, ⟨p.2.2.val, by rw [Subcomplex.iSup_I]; exact mem_iUnion.2 ⟨p.1.down,
+        p.2.2.property⟩⟩⟩ :
         Σ n, (⨆ k, E k).I n)) fun ⟨n, ⟨j, hj⟩⟩ ↦ ?_
   rw [Subcomplex.iSup_I] at hj
   obtain ⟨k, hjk⟩ := mem_iUnion.1 hj
@@ -686,9 +694,9 @@ instance Subcomplex.instFiniteSup (E F : Subcomplex C) [Finite (SetLike.coe E)]
 lemma Subcomplex.finite_biSup {α : Type*} (s : Finset α) (E : α → Subcomplex C)
     (hE : ∀ k ∈ s, Finite (E k : Set X)) :
     Finite ((⨆ k ∈ s, E k : Subcomplex C) : Set X) := by
-  have (k : s) : Finite (E k.1 : Set X) := hE k.1 k.2
+  have (k : s) : Finite (E k.val : Set X) := hE k.val k.property
   rw [iSup_subtype']
-  exact Subcomplex.finite_iSup (fun k : s ↦ E k.1)
+  exact Subcomplex.finite_iSup (fun k : s ↦ E k.val)
 
 /-- Every closed cell `closedCell n i` of a relative CW complex `(C, D)` in a Hausdorff space is
 contained in a relatively finite subcomplex `E : Subcomplex C` with `i ∈ E.I n`. -/
@@ -699,18 +707,18 @@ theorem exists_finite_subcomplex_closedCell (n : ℕ) (i : cell C n) :
   | ind n ih =>
     classical
     obtain ⟨F, hF⟩ := cellFrontier_subset_base_union_finite_closedCell (C := C) n i
-    choose E₀ hE₀fin hE₀mem using fun (m : Fin n) (j : F m.1) ↦ ih m.1 m.2 j.1
-    let E' : Subcomplex C := ⨆ (m : Fin n) (j : F m.1), E₀ m j
+    choose E₀ hE₀fin hE₀mem using fun (m : Fin n) (j : F m.val) ↦ ih m.val m.isLt j.val
+    let E' : Subcomplex C := ⨆ (m : Fin n) (j : F m.val), E₀ m j
     have hE'fin : Finite (E' : Set X) := by
-      have (m : Fin n) : Finite ((⨆ j : F m.1, E₀ m j : Subcomplex C) : Set X) := by
-        have (j : F m.1) : Finite (E₀ m j : Set X) := hE₀fin m j
+      have (m : Fin n) : Finite ((⨆ j : F m.val, E₀ m j : Subcomplex C) : Set X) := by
+        have (j : F m.val) : Finite (E₀ m j : Set X) := hE₀fin m j
         exact Subcomplex.finite_iSup (E₀ m)
-      exact Subcomplex.finite_iSup (fun m : Fin n ↦ ⨆ j : F m.1, E₀ m j)
+      exact Subcomplex.finite_iSup (fun m : Fin n ↦ ⨆ j : F m.val, E₀ m j)
     have hfront : cellFrontier (C := C) n i ⊆ E' := fun x hx ↦ by
       rcases hF hx with hxD | hxcell
       · exact E'.base_subset hxD
       · obtain ⟨m, hmn, j, hjF, hxj⟩ := by simpa only [mem_iUnion, exists_prop] using hxcell
-        exact (le_iSup₂ (f := fun (m : Fin n) (j : F m.1) ↦ E₀ m j) ⟨m, hmn⟩ ⟨j, hjF⟩)
+        exact (le_iSup₂ (f := fun (m : Fin n) (j : F m.val) ↦ E₀ m j) ⟨m, hmn⟩ ⟨j, hjF⟩)
           ((E₀ ⟨m, hmn⟩ ⟨j, hjF⟩).closedCell_subset_of_mem (hE₀mem ⟨m, hmn⟩ ⟨j, hjF⟩) hxj)
     let J : ∀ k, Set (cell C k) := fun k ↦ if h : k = n then insert (h ▸ i) (E'.I k) else E'.I k
     have hsubJ (k : ℕ) : E'.I k ⊆ J k := by
@@ -730,20 +738,20 @@ theorem exists_finite_subcomplex_closedCell (n : ℕ) (i : cell C n) :
               by_contra hge
               exact (disjoint_skeletonLT_openCell (Nat.cast_le.2 (Nat.le_of_not_lt hge)))
                 |>.notMem_of_mem_left (cellFrontier_subset_skeletonLT k c hx) hxm
-            exact Or.inr (mem_iUnion₂.2 ⟨m, hmk, mem_iUnion.2 ⟨⟨j.1, hsubJ m j.2⟩, hxm⟩⟩)
+            exact Or.inr (mem_iUnion₂.2 ⟨m, hmk, mem_iUnion.2 ⟨⟨j.val, hsubJ m j.property⟩, hxm⟩⟩)
         · exact ((isCellularClosed_def.1 E'.isCellularClosed_I) k c hcE').trans
             (union_subset_union_right D (iUnion₂_mono fun m _ ↦ iUnion_subset fun j ↦
-              subset_iUnion (fun q : J m ↦ openCell (C := C) m q.1) ⟨j.1, hsubJ m j.2⟩))
+              subset_iUnion (fun q : J m ↦ openCell (C := C) m q.val) ⟨j.val, hsubJ m j.property⟩))
       · exact ((isCellularClosed_def.1 E'.isCellularClosed_I) k c hc).trans
           (union_subset_union_right D (iUnion₂_mono fun m _ ↦ iUnion_subset fun j ↦
-            subset_iUnion (fun q : J m ↦ openCell (C := C) m q.1) ⟨j.1, hsubJ m j.2⟩))
+            subset_iUnion (fun q : J m ↦ openCell (C := C) m q.val) ⟨j.val, hsubJ m j.property⟩))
     refine ⟨Subcomplex.ofIsCellularClosed hJ, ?_, by simp [J]⟩
     rw [Subcomplex.finite_iff]
     have : _root_.Finite (Σ k, E'.I k) := (Subcomplex.finite_iff E').1 hE'fin
     refine Finite.of_surjective
       (fun o : Option (Σ k, E'.I k) ↦ match o with
         | none => ⟨n, ⟨i, by simp [J]⟩⟩
-        | some p => ⟨p.1, ⟨p.2.1, hsubJ p.1 p.2.2⟩⟩) fun ⟨k, ⟨c, hc⟩⟩ ↦ ?_
+        | some p => ⟨p.1, ⟨p.2.val, hsubJ p.1 p.2.property⟩⟩) fun ⟨k, ⟨c, hc⟩⟩ ↦ ?_
     simp only [Subcomplex.ofIsCellularClosed_I, J] at hc
     split_ifs at hc with hk
     · subst hk; rcases hc with rfl | hcE'; exacts [⟨none, rfl⟩, ⟨some ⟨k, ⟨c, hcE'⟩⟩, rfl⟩]
@@ -766,8 +774,8 @@ theorem Subcomplex.finite_closure_of_isCompact {K : Set X} (hK : IsCompact K) :
   let A : Set (Σ n, cell C n) := {a | (K ∩ openCell (C := C) a.1 a.2).Nonempty}
   have : _root_.Finite A :=
     (TauCeti.finite_setOf_nonempty_inter_openCell_of_isCompact (C := C) hK).to_subtype
-  let F : A → Subcomplex C := fun a ↦ Subcomplex.closure C (closedCell (C := C) a.1.1 a.1.2)
-  have (a : A) : Finite (F a : Set X) := Subcomplex.finite_closure_closedCell a.1.1 a.1.2
+  let F : A → Subcomplex C := fun a ↦ Subcomplex.closure C (closedCell (C := C) a.val.1 a.val.2)
+  have (a : A) : Finite (F a : Set X) := Subcomplex.finite_closure_closedCell a.val.1 a.val.2
   refine Subcomplex.finite_of_le (E := ⨆ a : A, F a) (Subcomplex.closure_le_iff.2 ?_)
   rintro x ⟨hxK, hxC⟩
   rcases union_iUnion_openCell_eq_complex (C := C) ▸ hxC with hxD | hxopen
@@ -876,7 +884,7 @@ theorem exists_nontrivial_isCellularClosed_unitCircle :
     have he₀ : ‖e₀‖ = 1 := by simp [e₀]
     refine ⟨⟨e₀, by simpa using he₀⟩, ⟨-e₀, by simpa using he₀⟩, fun h ↦ ?_⟩
     have hval : (e₀ : Fin 2 → ℝ) 0 = ((-e₀ : EuclideanSpace ℝ (Fin 2)) : Fin 2 → ℝ) 0 :=
-      congrArg (fun p : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦ (p.1 : Fin 2 → ℝ) 0) h
+      congrArg (fun p : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦ (p.val : Fin 2 → ℝ) 0) h
     simp [e₀] at hval
     norm_num at hval
   · intro hemp

@@ -164,7 +164,7 @@ theorem isNoetherianRing_analyticGerms_real {E : Type*} [NormedAddCommGroup E] [
       exact Ideal.mul_mem_left _ (l u)
         (Ideal.mem_map_of_mem ι (Ideal.subset_span (Finset.mem_coe.mpr hu)))
     classical
-    choose T hT_sub hT_mem using fun s : S ↦ hex s.1 s.2
+    choose T hT_sub hT_mem using fun s : S ↦ hex s.val s.property
     let U : Finset (TauCeti.analyticGerms ℝ a') := Finset.univ.biUnion T
     have hU_sub : (↑U : Set (TauCeti.analyticGerms ℝ a')) ⊆
         (I : Set (TauCeti.analyticGerms ℝ a')) := by
@@ -248,7 +248,7 @@ theorem exists_fin_generators_vanishingIdealOn {E : Type*} [NormedAddCommGroup E
     isNoetherianRing_analyticGerms_real (0 : E)
   obtain ⟨S, hS⟩ := IsNoetherian.noetherian (vanishingIdealOn G W)
   let e : Fin S.card ≃ S := (Fintype.equivFinOfCardEq (Fintype.card_coe S)).symm
-  choose F hF hFeq using fun ℓ : Fin S.card ↦ TauCeti.analyticGerms.exists_ofAnalyticAt (e ℓ).1
+  choose F hF hFeq using fun ℓ : Fin S.card ↦ TauCeti.analyticGerms.exists_ofAnalyticAt (e ℓ).val
   refine ⟨S.card, F, hF, ?_⟩
   rw [← hS]
   congr 1
@@ -256,7 +256,7 @@ theorem exists_fin_generators_vanishingIdealOn {E : Type*} [NormedAddCommGroup E
   simp only [Set.mem_range, Finset.mem_coe]
   constructor
   · rintro ⟨ℓ, rfl⟩
-    rw [hFeq ℓ]; exact (e ℓ).2
+    rw [hFeq ℓ]; exact (e ℓ).property
   · intro hφ
     refine ⟨e.symm ⟨φ, hφ⟩, ?_⟩
     rw [hFeq]; simp
@@ -335,27 +335,28 @@ private theorem det_bordered_eq_zero_of_row_comb {s n k : ℕ}
     (row : Fin k ↪ Fin s) (col : Fin k ↪ Fin n) (j : Fin n)
     (a : Fin s → ℝ) :
     (Matrix.of fun (p q : Fin (k + 1)) ↦
-      let c : Fin n := if hq : q.1 < k then col ⟨q.1, hq⟩ else j
-      if hp : p.1 < k then M (row ⟨p.1, hp⟩) c else ∑ ℓ : Fin s, a ℓ * M ℓ c).det = 0 := by
+      let c : Fin n := if hq : q.val < k then col ⟨q.val, hq⟩ else j
+      if hp : p.val < k then M (row ⟨p.val, hp⟩) c else ∑ ℓ : Fin s, a ℓ * M ℓ c).det = 0 := by
   -- Expand determinant linearly in the last row `Fin.last k`.
   let rowFun : (Fin (k + 1) → ℝ) → Matrix (Fin (k + 1)) (Fin (k + 1)) ℝ := fun r ↦
     Matrix.of fun p q ↦
-      let c : Fin n := if hq : q.1 < k then col ⟨q.1, hq⟩ else j
-      if hp : p.1 < k then M (row ⟨p.1, hp⟩) c else r q
+      let c : Fin n := if hq : q.val < k then col ⟨q.val, hq⟩ else j
+      if hp : p.val < k then M (row ⟨p.val, hp⟩) c else r q
   let baseMat : Matrix (Fin (k + 1)) (Fin (k + 1)) ℝ :=
     Matrix.of fun p q ↦
-      let c : Fin n := if hq : q.1 < k then col ⟨q.1, hq⟩ else j
-      if hp : p.1 < k then M (row ⟨p.1, hp⟩) c else 0
+      let c : Fin n := if hq : q.val < k then col ⟨q.val, hq⟩ else j
+      if hp : p.val < k then M (row ⟨p.val, hp⟩) c else 0
   have hrow_eq : ∀ r, rowFun r = baseMat.updateRow (Fin.last k) r := by
     intro r; ext p q
     by_cases hp : p = Fin.last k
     · subst hp; simp [rowFun, baseMat]
-    · have hlt : p.1 < k := Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp p.2) (fun h ↦ hp (Fin.ext h))
+    · have hlt : p.val < k :=
+      Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp p.isLt) (fun h ↦ hp (Fin.ext h))
       simp [rowFun, baseMat, hp, hlt]
   let rowVec : Fin s → Fin (k + 1) → ℝ := fun ℓ q ↦
-    M ℓ (if hq : q.1 < k then col ⟨q.1, hq⟩ else j)
+    M ℓ (if hq : q.val < k then col ⟨q.val, hq⟩ else j)
   have hlast : (fun q : Fin (k + 1) ↦
-      ∑ ℓ : Fin s, a ℓ * M ℓ (if hq : q.1 < k then col ⟨q.1, hq⟩ else j)) =
+      ∑ ℓ : Fin s, a ℓ * M ℓ (if hq : q.val < k then col ⟨q.val, hq⟩ else j)) =
       ∑ ℓ : Fin s, a ℓ • rowVec ℓ := by
     ext q; simp [rowVec, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
   -- Each single-row bordered determinant vanishes.
@@ -365,17 +366,17 @@ private theorem det_bordered_eq_zero_of_row_comb {s n k : ℕ}
     · obtain ⟨a₀, ha₀⟩ := hℓ
       refine Matrix.det_zero_of_row_eq (i := a₀.castSucc) (j := Fin.last k)
         (Fin.castSucc_lt_last a₀).ne ?_
-      ext q; simp [rowFun, rowVec, a₀.2, ha₀]
+      ext q; simp [rowFun, rowVec, a₀.isLt, ha₀]
     · by_cases hj : ∃ b₀ : Fin k, col b₀ = j
       · obtain ⟨b₀, hb₀⟩ := hj
         refine Matrix.det_zero_of_column_eq (i := b₀.castSucc) (j := Fin.last k)
           (Fin.castSucc_lt_last b₀).ne ?_
         intro p
-        by_cases hp : p.1 < k <;> simp [rowFun, rowVec, hp, b₀.2, hb₀]
+        by_cases hp : p.val < k <;> simp [rowFun, rowVec, hp, b₀.isLt, hb₀]
       · push Not at hℓ hj
         let row' : Fin (k + 1) ↪ Fin s :=
-          ⟨fun p ↦ if hp : p.1 < k then row ⟨p.1, hp⟩ else ℓ, fun p₁ p₂ heq ↦ by
-            by_cases h1 : p₁.1 < k <;> by_cases h2 : p₂.1 < k
+          ⟨fun p ↦ if hp : p.val < k then row ⟨p.val, hp⟩ else ℓ, fun p₁ p₂ heq ↦ by
+            by_cases h1 : p₁.val < k <;> by_cases h2 : p₂.val < k
             · simp only [h1, h2, ↓reduceDIte] at heq
               have := row.injective heq
               exact Fin.ext (by simpa using congrArg Fin.val this)
@@ -383,8 +384,8 @@ private theorem det_bordered_eq_zero_of_row_comb {s n k : ℕ}
             · simp only [h1, h2, ↓reduceDIte] at heq; exact (hℓ _ heq.symm).elim
             · exact Fin.ext (by omega)⟩
         let col' : Fin (k + 1) ↪ Fin n :=
-          ⟨fun q ↦ if hq : q.1 < k then col ⟨q.1, hq⟩ else j, fun q₁ q₂ heq ↦ by
-            by_cases h1 : q₁.1 < k <;> by_cases h2 : q₂.1 < k
+          ⟨fun q ↦ if hq : q.val < k then col ⟨q.val, hq⟩ else j, fun q₁ q₂ heq ↦ by
+            by_cases h1 : q₁.val < k <;> by_cases h2 : q₂.val < k
             · simp only [h1, h2, ↓reduceDIte] at heq
               have := col.injective heq
               exact Fin.ext (by simpa using congrArg Fin.val this)
@@ -393,10 +394,10 @@ private theorem det_bordered_eq_zero_of_row_comb {s n k : ℕ}
             · exact Fin.ext (by omega)⟩
         have hmat : rowFun (rowVec ℓ) = M.submatrix row' col' := by
           ext p q
-          change (if hp : p.1 < k then M (row ⟨p.1, hp⟩) _ else M ℓ _) =
-            M (if hp : p.1 < k then row ⟨p.1, hp⟩ else ℓ)
-              (if hq : q.1 < k then col ⟨q.1, hq⟩ else j)
-          by_cases hp : p.1 < k <;> by_cases hq : q.1 < k <;> simp [hp, hq]
+          change (if hp : p.val < k then M (row ⟨p.val, hp⟩) _ else M ℓ _) =
+            M (if hp : p.val < k then row ⟨p.val, hp⟩ else ℓ)
+              (if hq : q.val < k then col ⟨q.val, hq⟩ else j)
+          by_cases hp : p.val < k <;> by_cases hq : q.val < k <;> simp [hp, hq]
         rw [hmat]
         by_contra hne
         exact hmax ⟨row', col', hne⟩
@@ -423,38 +424,38 @@ private theorem bDet_eq_det_mul_partial {s n k : ℕ} (M₀ : Matrix (Fin s) (Fi
     (row : Fin k ↪ Fin s) (col : Fin k ↪ Fin n) (j : Fin n) (ℓ : Fin s) (v : Fin k → ℝ)
     (hrow : ∀ a : Fin k, M₀ (row a) j + ∑ b : Fin k, M₀ (row a) (col b) * v b = 0) :
     (Matrix.of fun (p q : Fin (k + 1)) ↦
-      let c : Fin n := if hq : q.1 < k then col ⟨q.1, hq⟩ else j
-      if hp : p.1 < k then M₀ (row ⟨p.1, hp⟩) c else M₀ ℓ c).det =
+      let c : Fin n := if hq : q.val < k then col ⟨q.val, hq⟩ else j
+      if hp : p.val < k then M₀ (row ⟨p.val, hp⟩) c else M₀ ℓ c).det =
       (M₀.submatrix row col).det * (M₀ ℓ j + ∑ b : Fin k, M₀ ℓ (col b) * v b) := by
   let M : Matrix (Fin (k + 1)) (Fin (k + 1)) ℝ :=
     Matrix.of fun p q ↦
-      let c : Fin n := if hq : q.1 < k then col ⟨q.1, hq⟩ else j
-      if hp : p.1 < k then M₀ (row ⟨p.1, hp⟩) c else M₀ ℓ c
+      let c : Fin n := if hq : q.val < k then col ⟨q.val, hq⟩ else j
+      if hp : p.val < k then M₀ (row ⟨p.val, hp⟩) c else M₀ ℓ c
   let U : Matrix (Fin (k + 1)) (Fin (k + 1)) ℝ :=
     Matrix.of fun p q ↦
-      if p = q then 1 else if hp : p.1 < k then if q = Fin.last k then v ⟨p.1, hp⟩ else 0 else 0
+      if p = q then 1 else if hp : p.val < k then if q = Fin.last k then v ⟨p.val, hp⟩ else 0 else 0
   have hU_tri : U.BlockTriangular id := by
     intro p q hlt
     have hne : p ≠ q := ne_of_gt hlt
     have hq_not_last : q ≠ Fin.last k := fun hq ↦ by
       rw [hq] at hlt; exact not_lt_of_ge (Fin.le_last p) hlt
-    by_cases hp : p.1 < k <;> simp [U, hne, hp, hq_not_last]
+    by_cases hp : p.val < k <;> simp [U, hne, hp, hq_not_last]
   have hU_det : U.det = 1 := by
     rw [Matrix.det_of_isUpperTriangular hU_tri]
     exact Finset.prod_eq_one fun p _ ↦ by simp [U]
   have hMU_det : M.det = (M * U).det := by rw [Matrix.det_mul, hU_det, mul_one]
   let eFin : Fin (k + 1) ≃ Fin k ⊕ Unit :=
-    { toFun := fun p ↦ if hp : p.1 < k then Sum.inl ⟨p.1, hp⟩ else Sum.inr ()
+    { toFun := fun p ↦ if hp : p.val < k then Sum.inl ⟨p.val, hp⟩ else Sum.inr ()
       invFun := Sum.elim Fin.castSucc (fun _ ↦ Fin.last k)
       left_inv := fun p ↦ by
-        by_cases hp : p.1 < k
+        by_cases hp : p.val < k
         · simp [hp]
-        · have hpv : p.1 = k := by have := p.2; omega
+        · have hpv : p.val = k := by have := p.isLt; omega
           simp only [hp, ↓reduceDIte, Sum.elim_inr]
           exact Fin.ext (by simp [hpv])
       right_inv := fun x ↦ by
         rcases x with a | ⟨⟩
-        · simp [a.2]
+        · simp [a.isLt]
         · simp }
   have hMU_reidx : (M * U).det = ((M * U).submatrix eFin.symm eFin.symm).det :=
     (Matrix.det_reindex_self eFin (M * U)).symm
@@ -469,36 +470,36 @@ private theorem bDet_eq_det_mul_partial {s n k : ℕ} (M₀ : Matrix (Fin s) (Fi
     · simp only [Matrix.submatrix_apply, Matrix.mul_apply, Matrix.fromBlocks_apply₁₁, eFin,
         Equiv.coe_fn_symm_mk, Sum.elim_inl]
       rw [Finset.sum_eq_single b.castSucc]
-      · simp [M, U, a.2, b.2]
+      · simp [M, U, a.isLt, b.isLt]
       · intro r _ hr
         have hb_not_last : b.castSucc ≠ Fin.last k := (Fin.castSucc_lt_last b).ne
-        by_cases hrlt : r.1 < k <;> simp [U, hr, hrlt, hb_not_last]
+        by_cases hrlt : r.val < k <;> simp [U, hr, hrlt, hb_not_last]
       · intro h; exact (h (Finset.mem_univ _)).elim
     · simp only [Matrix.submatrix_apply, Matrix.mul_apply, Matrix.fromBlocks_apply₁₂,
         Matrix.zero_apply, eFin, Equiv.coe_fn_symm_mk, Sum.elim_inl, Sum.elim_inr]
       rw [Fin.sum_univ_castSucc]
       have h1 : ∀ b : Fin k, M a.castSucc b.castSucc * U b.castSucc (Fin.last k) =
           M₀ (row a) (col b) * v b := fun b ↦ by
-        simp [M, U, a.2, b.2, (Fin.castSucc_lt_last b).ne]
+        simp [M, U, a.isLt, b.isLt, (Fin.castSucc_lt_last b).ne]
       have h2 : M a.castSucc (Fin.last k) * U (Fin.last k) (Fin.last k) = M₀ (row a) j := by
-        simp [M, U, a.2]
+        simp [M, U, a.isLt]
       simp_rw [h1, h2]
       rw [add_comm]
       exact hrow a
     · simp only [Matrix.submatrix_apply, Matrix.mul_apply, Matrix.fromBlocks_apply₂₁,
         Matrix.of_apply, eFin, Equiv.coe_fn_symm_mk, Sum.elim_inl, Sum.elim_inr]
       rw [Finset.sum_eq_single b.castSucc]
-      · simp [M, U, b.2]
+      · simp [M, U, b.isLt]
       · intro r _ hr
         have hb_not_last : b.castSucc ≠ Fin.last k := (Fin.castSucc_lt_last b).ne
-        by_cases hrlt : r.1 < k <;> simp [U, hr, hrlt, hb_not_last]
+        by_cases hrlt : r.val < k <;> simp [U, hr, hrlt, hb_not_last]
       · intro h; exact (h (Finset.mem_univ _)).elim
     · simp only [Matrix.submatrix_apply, Matrix.mul_apply, Matrix.fromBlocks_apply₂₂,
         Matrix.of_apply, eFin, Equiv.coe_fn_symm_mk, Sum.elim_inr]
       rw [Fin.sum_univ_castSucc]
       have h1 : ∀ b : Fin k, M (Fin.last k) b.castSucc * U b.castSucc (Fin.last k) =
           M₀ ℓ (col b) * v b := fun b ↦ by
-        simp [M, U, b.2, (Fin.castSucc_lt_last b).ne]
+        simp [M, U, b.isLt, (Fin.castSucc_lt_last b).ne]
       have h2 : M (Fin.last k) (Fin.last k) * U (Fin.last k) (Fin.last k) = M₀ ℓ j := by
         simp [M, U]
       simp_rw [h1, h2]
@@ -610,8 +611,8 @@ private theorem exists_regular_submanifold_pi {n s : ℕ}
   let bDet (row : Fin k ↪ Fin s) (col : Fin k ↪ Fin n) (j : Fin n) (ℓ : Fin s)
       (x : Fin n → ℝ) : ℝ :=
     (Matrix.of fun (p q : Fin (k + 1)) ↦
-      let c : Fin n := if hq : q.1 < k then col ⟨q.1, hq⟩ else j
-      if hp : p.1 < k then J x (row ⟨p.1, hp⟩) c else J x ℓ c).det
+      let c : Fin n := if hq : q.val < k then col ⟨q.val, hq⟩ else j
+      if hp : p.val < k then J x (row ⟨p.val, hp⟩) c else J x ℓ c).det
   have hbDet_an : ∀ row col j ℓ, AnalyticAt ℝ (bDet row col j ℓ) 0 := by
     intro row col j ℓ
     have hJ_an : ∀ i j', AnalyticAt ℝ (fun x ↦ J x i j') 0 := fun i j' ↦ by
@@ -619,8 +620,8 @@ private theorem exists_regular_submanifold_pi {n s : ℕ}
       exact ((ContinuousLinearMap.apply ℝ ℝ (Pi.single j' 1)).analyticAt _).comp hfd
     have heq : bDet row col j ℓ = fun x ↦ ∑ σ : Equiv.Perm (Fin (k + 1)),
         (Equiv.Perm.sign σ : ℝ) * ∏ p : Fin (k + 1),
-          (let c : Fin n := if hq : p.1 < k then col ⟨p.1, hq⟩ else j
-           if hp : (σ p).1 < k then J x (row ⟨(σ p).1, hp⟩) c else J x ℓ c) := by
+          (let c : Fin n := if hq : p.val < k then col ⟨p.val, hq⟩ else j
+           if hp : (σ p).val < k then J x (row ⟨(σ p).val, hp⟩) c else J x ℓ c) := by
       funext x
       simp [bDet, Matrix.det_apply, Units.smul_def, zsmul_eq_mul]
     rw [heq]
@@ -636,7 +637,7 @@ private theorem exists_regular_submanifold_pi {n s : ℕ}
     have hcomb := det_bordered_eq_zero_of_row_comb hmax row col j (Pi.single ℓ 1)
     convert hcomb using 2
     ext p q
-    by_cases hp : p.1 < k
+    by_cases hp : p.val < k
     · simp [hp]
     · simp [hp, Pi.single_apply]
   choose cB hcB_an hcB_eq using fun (t : (Fin k ↪ Fin s) × (Fin k ↪ Fin n) × Fin n × Fin s) ↦
@@ -676,7 +677,7 @@ private theorem exists_regular_submanifold_pi {n s : ℕ}
   let free : Fin d ↪ Fin n :=
     ⟨fun i ↦ (freeEquiv i : Fin n), fun i₁ i₂ h ↦ freeEquiv.injective (Subtype.ext h)⟩
   have hdisj : ∀ (i : Fin d) (b : Fin k), free i ≠ col b := fun i b h ↦ by
-    have hmem : (freeEquiv i : Fin n) ∈ colSetᶜ := (freeEquiv i).2
+    have hmem : (freeEquiv i : Fin n) ∈ colSetᶜ := (freeEquiv i).property
     rw [Finset.mem_compl] at hmem
     exact hmem (Finset.mem_image.mpr ⟨b, Finset.mem_univ b, h.symm⟩)
   let idxEquiv : Fin d ⊕ Fin k ≃ Fin n :=

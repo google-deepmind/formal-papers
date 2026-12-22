@@ -80,6 +80,11 @@ shifted-Bernoulli distributions and Markov kernels on `ℤ` and `ℕ`:
   `ProbabilityTheory.fract_mul_one_sub_lt_variance_symmetricZeroTwoNatMeasure`,
   `ProbabilityTheory.exists_nat_integrable_not_memLp_two_variance_lt_fract`: nontrivial attainment,
   strict-inequality, and $L^1 \setminus L^2$ hypothesis-sharpness witnesses on `ℕ`.
+
+## References
+
+* Charly Andral, Randal Douc, Hugo Marival, Christian P. Robert, *The Importance Markov Chain*,
+  arXiv:2207.08271 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

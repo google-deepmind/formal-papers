@@ -54,28 +54,33 @@ Formalization of Connelly's theorem on equilibrium stresses of planar strictly c
   `EuclideanGeometry.posSemidef_and_rank_stressMatrix_shuffledConvexPentagon`.
 
 *
-  (`\label{sec:fgr-convex-polygon-stress}`), formalizing Connelly (1982), *Rigidity and energy*,
+, formalizing Connelly (1982), *Rigidity and energy*,
   Invent. Math. 66 (1982), 11–33, Theorem 5:
-  * `\label{def:fgr-convex-boundary-edge}`: `IsConvexHullBoundaryEdge`,
+  * `IsConvexHullBoundaryEdge`,
     `isConvexHullBoundaryEdge_def`, `isConvexHullBoundaryEdge_iff`.
-  * `\label{prop:fgr-convex-boundary-equivalences}`: `isConvexHullBoundaryEdge_symm`,
+  * `isConvexHullBoundaryEdge_symm`,
     `isConvexHullBoundaryEdge_comp_equiv_iff`, `isConvexHullBoundaryEdge_iff_finRotate`,
     `injective_of_strictlyConvexPosition`, `strictlyConvexPosition_of_isStrictlyPosConvex`,
     `exists_equiv_isStrictlyPosConvex_of_strictlyConvexPosition`,
     `isConvexHullBoundaryEdge_iff_segment_subset_frontier`,
     `affineSpan_range_eq_top_of_strictlyConvexPosition`.
-  * `\label{thm:fgr-convex-polygon-stress}`:
+  *
     `posSemidef_and_rank_stressMatrix_of_strictlyConvexPosition`,
     `hasRigidEdgeDirections_of_strictlyConvexPosition`,
     `isUniversallyRigid_of_strictlyConvexPosition`,
     `isGloballyRigidIn_of_strictlyConvexPosition`, `isGloballyRigid_of_strictlyConvexPosition`.
-  * `\label{prop:fgr-convex-pentagon-witnesses}`: `convexPentagonConfig`,
+  * `convexPentagonConfig`,
     `convexPentagonMissingChordGraph`, `convexPentagonMissingChordGraph_adj`,
     `convexPentagonStress`, `isStrictlyPosConvex_convexPentagon`,
     `strictlyConvexPosition_convexPentagon`, `isEquilibriumStress_convexPentagonStress`,
     `posSemidef_and_rank_stressMatrix_convexPentagonStress`, `isUniversallyRigid_convexPentagon`,
     `isGloballyRigid_convexPentagon`, `not_posSemidef_stressMatrix_neg_convexPentagonStress`,
     `posSemidef_and_rank_stressMatrix_shuffledConvexPentagon`.
+
+## References
+
+* Bryan Chen, Robert Connelly, Anthony Nixon, Louis Theran, *Universal rigidity on the line,
+  point order*, arXiv:2104.01892 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

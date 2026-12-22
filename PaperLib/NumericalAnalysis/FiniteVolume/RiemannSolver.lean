@@ -66,6 +66,12 @@ real vector spaces (`[AddCommGroup E] [Module ℝ E]`) and `ℤ → ℝ` (zero p
   `not_monotone_and_secondOrder_of_mem_Ioo`, `hasBoundedDiscreteTV_linearStencilStep_unitStep`,
   `discreteTotalVariation_linearStencilStep_unitStep`, `isTVD_iff_nonneg_of_sum_eq_one`,
   `isTVD_iff_isMonotoneLinearStencil_of_sum_eq_one`, `godunov_tvd_order_barrier`.
+
+## References
+
+* Philippe G. LeFloch, Carlos Parés, Ernesto Pimentel-García, *A Class of Well-Balanced
+  Algorithms for Relativistic Fluids on a Schwarzschild Background*, arXiv:2011.07587 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -79,6 +79,11 @@ building on `PaperLib.Combinatorics.Ramsey.WalkRamsey.Basic` and
   `PaperLib.Digraph.tournamentPathRamseyConjecture_iff_forall_type`,
   `PaperLib.Digraph.tournamentWalkRamseyConjecture_of_tournamentPathRamseyConjecture`,
   `PaperLib.Digraph.lefmannRodlThomasConjecture_of_tournamentWalkRamseyConjecture`
+
+## References
+
+* António Girão, Freddie Illingworth, Lukas Michel, Michael Savery, Alex Scott, *Flashes and
+  rainbows in tournaments*, arXiv:2305.13422 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -361,9 +366,9 @@ theorem card_le_pow_two_mul_of_not_hasFlash {V κ : Type*} [Fintype V] {T : Digr
     have hmemC : ∀ (v : V) {a : κ}, a ∈ incidentColorSet T c v → a ∈ C := fun v {a} ha ↦
       Finset.mem_biUnion.mpr ⟨v, Finset.mem_univ v, (Set.Finite.mem_toFinset _).mpr ha⟩
     let I : V → Finset C := fun v ↦
-      Finset.univ.filter fun a : C ↦ a.1 ∈ incidentColorSet T c v
+      Finset.univ.filter fun a : C ↦ a.val ∈ incidentColorSet T c v
     let A : V → Finset (C → Fin l) := fun v ↦
-      Finset.univ.filter fun f : C → Fin l ↦ ∀ a ∈ I v, (f a).1 = flashPotential T c l a.1 v
+      Finset.univ.filter fun f : C → Fin l ↦ ∀ a ∈ I v, (f a).val = flashPotential T c l a.val v
     have hI_le : ∀ v : V, (I v).card ≤ 2 * d := by
       intro v
       have hcard_eq : (I v).card = (incidentColorSet T c v).ncard := by
@@ -383,10 +388,10 @@ theorem card_le_pow_two_mul_of_not_hasFlash {V κ : Type*} [Fintype V] {T : Digr
     have hA_card : ∀ v : V, (A v).card = l ^ (C.card - (I v).card) := by
       intro v
       let e : {f : C → Fin l // f ∈ A v} ≃ ({a : C // a ∉ I v} → Fin l) :=
-        { toFun := fun f a ↦ f.1 a.1
+        { toFun := fun f a ↦ f.val a.val
           invFun := fun g ↦
             ⟨fun a ↦ if ha : a ∈ I v then
-                ⟨flashPotential T c l a.1 v, flashPotential_lt c hl0 a.1 v⟩
+                ⟨flashPotential T c l a.val v, flashPotential_lt c hl0 a.val v⟩
               else g ⟨a, ha⟩, by
               simp only [A, Finset.mem_filter, Finset.mem_univ, true_and]
               intro a ha; simp [ha]⟩
@@ -416,18 +421,18 @@ theorem card_le_pow_two_mul_of_not_hasFlash {V κ : Type*} [Fintype V] {T : Digr
         have hau : a ∈ incidentColorSet T c u := Or.inr ⟨v, h, rfl⟩
         have hav : a ∈ incidentColorSet T c v := Or.inl ⟨u, h, rfl⟩
         let a' : C := ⟨a, hmemC u hau⟩
-        have h1 : (f a').1 = flashPotential T c l a u :=
+        have h1 : (f a').val = flashPotential T c l a u :=
           hfu a' (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hau⟩)
-        have h2 : (f a').1 = flashPotential T c l a v :=
+        have h2 : (f a').val = flashPotential T c l a v :=
           hfv a' (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hav⟩)
         exact (flashPotential_lt_of_adj hl2 hno h rfl).ne (h1.symm.trans h2)
       · let a : κ := c ⟨h⟩
         have hav : a ∈ incidentColorSet T c v := Or.inr ⟨u, h, rfl⟩
         have hau : a ∈ incidentColorSet T c u := Or.inl ⟨v, h, rfl⟩
         let a' : C := ⟨a, hmemC v hav⟩
-        have h1 : (f a').1 = flashPotential T c l a u :=
+        have h1 : (f a').val = flashPotential T c l a u :=
           hfu a' (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hau⟩)
-        have h2 : (f a').1 = flashPotential T c l a v :=
+        have h2 : (f a').val = flashPotential T c l a v :=
           hfv a' (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hav⟩)
         exact (flashPotential_lt_of_adj hl2 hno h rfl).ne (h2.symm.trans h1)
     have hsum_le : ∑ v : V, (A v).card ≤ l ^ C.card := by
@@ -485,7 +490,7 @@ theorem exists_isTournamentWalkRamsey (l k : ℕ) :
         rcases hrec with hF | hR
         · exact hnoF (HasFlash.of_induce hF)
         · obtain ⟨t, ht⟩ := (hasRainbow_iff_exists_hasRainbowEndingAt _ k).mp hR
-          exact (Finset.mem_filter.mp (hR'sub t.2)).2 (HasRainbowEndingAt.of_induce ht)
+          exact (Finset.mem_filter.mp (hR'sub t.property)).2 (HasRainbowEndingAt.of_induce ht)
       have hS_le : S.card ≤ N := by
         by_contra hlt
         obtain ⟨S', hS'sub, hS'card⟩ := Finset.exists_subset_card_eq (show N + 1 ≤ S.card by omega)
@@ -495,7 +500,7 @@ theorem exists_isTournamentWalkRamsey (l k : ℕ) :
         rcases hrec with hF | hR
         · exact hnoF (HasFlash.of_induce hF)
         · obtain ⟨s, hs⟩ := (hasRainbow_iff_exists_hasRainbowAt _ k).mp hR
-          exact (Finset.mem_filter.mp (hS'sub s.2)).2 (HasRainbowAt.of_induce hs)
+          exact (Finset.mem_filter.mp (hS'sub s.property)).2 (HasRainbowAt.of_induce hs)
       have hU_le : U.card ≤ l ^ (2 * k) := by
         let Us : Set (Fin (2 * N + l ^ (2 * k) + 1)) := (U : Set _)
         have hnoFU : ¬ HasFlash (T.induce Us) (Assignment.induce c Us) l :=
@@ -595,7 +600,7 @@ theorem isTransitiveWalkRamsey_of_erdosRadoGraph_le {n l k : ℕ}
   intro c
   have hlt : ∀ e : {e : Finset (Fin n) // e.card = 2},
       PaperLib.Finset.minPairColoring e < PaperLib.Finset.maxPairColoring e := fun e ↦ by
-    obtain ⟨u, v, huv, he⟩ := Finset.card_eq_two.mp e.2
+    obtain ⟨u, v, huv, he⟩ := Finset.card_eq_two.mp e.property
     rcases lt_or_gt_of_ne huv with hlt | hgt
     · have hp : e = PaperLib.Finset.pairTwo hlt :=
         Subtype.ext (he.trans (PaperLib.Finset.coe_pairTwo hlt).symm)
@@ -929,12 +934,12 @@ private lemma isWalkFlash_of_not_hasRainbow_two {V κ : Type*} {D : Digraph V}
 
 private lemma fin_walk_length_le_val {l : ℕ} {s t : Fin l}
     (w : TauCeti.ArrowWalk (ofLinearOrder (inferInstance : LinearOrder (Fin l))).AdjHom s t) :
-    s.1 + w.length ≤ t.1 := by
+    s.val + w.length ≤ t.val := by
   induction w with
   | nil => simp
   | @cons x y p e ih =>
-    have hxy : x.1 < y.1 := e.down
-    change s.1 + (TauCeti.ArrowWalk.length p + 1) ≤ y.1
+    have hxy : x.val < y.val := e.down
+    change s.val + (TauCeti.ArrowWalk.length p + 1) ≤ y.val
     omega
 
 private lemma le_transitiveWalkRamseyNumber_two_right (l : ℕ) :
@@ -1002,14 +1007,14 @@ private lemma lex_colorFlash_len_add_le {m l : ℕ}
     {a : Fin m} {s t : Lex (Fin m → Fin l)}
     (w : TauCeti.ArrowWalk
       (ofLinearOrder (inferInstance : LinearOrder (Lex (Fin m → Fin l)))).AdjHom s t)
-    (hw : IsWalkColorFlash c a w) : (ofLex s a).1 + w.length ≤ (ofLex t a).1 := by
+    (hw : IsWalkColorFlash c a w) : (ofLex s a).val + w.length ≤ (ofLex t a).val := by
   induction w with
   | nil => simp
   | @cons x y p e ih =>
     obtain ⟨hp, hce⟩ := (isWalkColorFlash_cons_iff c a p e).mp hw
-    have hlt : (ofLex x a).1 < (ofLex y a).1 := hce ▸ hstep e
+    have hlt : (ofLex x a).val < (ofLex y a).val := hce ▸ hstep e
     have hih := ih hp
-    change (ofLex s a).1 + (TauCeti.ArrowWalk.length p + 1) ≤ (ofLex y a).1
+    change (ofLex s a).val + (TauCeti.ArrowWalk.length p + 1) ≤ (ofLex y a).val
     omega
 
 /-- **Lefmann–Rödl–Thomas lower bound (transitive)**: `l ^ (k - 1) ≤ f(l, k)` for `1 ≤ l` and
@@ -1032,7 +1037,7 @@ theorem pow_le_transitiveWalkRamseyNumber {l k : ℕ} (hl : 1 ≤ l) (hk : 1 ≤
     obtain ⟨a, s, t, w, hlen, hw⟩ :=
       (hasFlash_iff_exists_hasColorFlash c (Or.inl (Nat.pos_of_ne_zero (by omega)))).mp hF
     have hle := lex_colorFlash_len_add_le hstep w hw
-    have : (ofLex t a).1 < l := (ofLex t a).2
+    have : (ofLex t a).val < l := (ofLex t a).isLt
     omega
   have hnoR : ¬ HasRainbow T c k := by
     rintro ⟨s, t, w, hlen, hw⟩
@@ -1056,7 +1061,7 @@ private lemma mem_walkColors_walkMapInduce_exists {V κ : Type*} {D : Digraph V}
     (c : TauCeti.Assignment D.AdjHom κ) {S : Set V} {s t : S}
     (w : TauCeti.ArrowWalk (D.induce S).AdjHom s t) {b : κ}
     (hb : b ∈ walkColors c (walkMapInduce w)) :
-    ∃ (x y : S) (h : D.Adj x.1 y.1), c ⟨h⟩ = b := by
+    ∃ (x y : S) (h : D.Adj x.val y.val), c ⟨h⟩ = b := by
   induction w with
   | nil => simp at hb
   | @cons x y p e ih =>
@@ -1115,7 +1120,7 @@ theorem hasRainbowAt_min_of_not_hasFlash_two {k n : ℕ} (hk : 1 ≤ k) (hn : 2 
     let v₁ : Fin n := ⟨1, by omega⟩
     have h01 : D.Adj v₀ v₁ := (ofLinearOrder_adj _ _ _).mpr (show v₀ < v₁ from Nat.zero_lt_one)
     let a : κ := c ⟨h01⟩
-    let W : Finset (Fin n) := Finset.univ.filter fun w : Fin n ↦ 2 ≤ w.1
+    let W : Finset (Fin n) := Finset.univ.filter fun w : Fin n ↦ 2 ≤ w.val
     have hW_card : W.card = n - 2 := by
       have hWeq : W = Finset.univ \ ({v₀, v₁} : Finset (Fin n)) := by
         ext w
@@ -1167,8 +1172,8 @@ theorem hasRainbowAt_min_of_not_hasFlash_two {k n : ℕ} (hk : 1 ≤ k) (hn : 2 
           IsWalkFlash.of_isWalkColorFlash
             ((isWalkColorFlash_cons_iff c a _ ⟨hxy⟩).mpr
               ⟨(isWalkColorFlash_singleton c a ⟨h01⟩).mpr rfl, hcxy⟩)⟩
-      · have hx2 : 2 ≤ x.1 := (Finset.mem_filter.mp (hSW hxS)).2
-        have hlt : x.1 < v₁.1 := hxy
+      · have hx2 : 2 ≤ x.val := (Finset.mem_filter.mp (hSW hxS)).2
+        have hlt : x.val < v₁.val := hxy
         simp only [v₁] at hlt; omega
       · exact hSnoa x hxS y hyS hxy hcxy
     let e : Fin U.card ≃o (U : Set (Fin n)) := U.orderIsoOfFin rfl
@@ -1183,27 +1188,28 @@ theorem hasRainbowAt_min_of_not_hasFlash_two {k n : ℕ} (hk : 1 ≤ k) (hn : 2 
     have hnoU : ¬ HasFlash DU cU 2 := fun hF ↦
       hno (HasFlash.of_induce ((Iso.hasFlash_iff φ _ 2).mp hF))
     obtain ⟨t', w', hlen', hr'⟩ := ih U.card hUcard cU hnoU
-    have hmin_eq : (φ ⟨0, Nat.lt_of_le_of_lt (Nat.zero_le _) hUcard⟩).1 = v₁ := by
+    have hmin_eq : (φ ⟨0, Nat.lt_of_le_of_lt (Nat.zero_le _) hUcard⟩).val = v₁ := by
       have hv₁U : v₁ ∈ U := Finset.mem_insert_self v₁ S
-      have hle1 : (e ⟨0, Nat.lt_of_le_of_lt (Nat.zero_le _) hUcard⟩).1 ≤ v₁ := by
+      have hle1 : (e ⟨0, Nat.lt_of_le_of_lt (Nat.zero_le _) hUcard⟩).val ≤ v₁ := by
         have h0le : (⟨0, Nat.lt_of_le_of_lt (Nat.zero_le _) hUcard⟩ : Fin U.card) ≤
             e.symm ⟨v₁, hv₁U⟩ := Nat.zero_le _
         have hmono : e ⟨0, Nat.lt_of_le_of_lt (Nat.zero_le _) hUcard⟩ ≤ ⟨v₁, hv₁U⟩ := by
           simpa [e.apply_symm_apply] using e.monotone h0le
         exact hmono
-      have hle2 : v₁ ≤ (e ⟨0, Nat.lt_of_le_of_lt (Nat.zero_le _) hUcard⟩).1 := by
-        rcases Finset.mem_insert.mp (e ⟨0, Nat.lt_of_le_of_lt (Nat.zero_le _) hUcard⟩).2 with
+      have hle2 : v₁ ≤ (e ⟨0, Nat.lt_of_le_of_lt (Nat.zero_le _) hUcard⟩).val := by
+        rcases Finset.mem_insert.mp
+            (e ⟨0, Nat.lt_of_le_of_lt (Nat.zero_le _) hUcard⟩).property with
           heq | hS
         · exact heq.symm.le
-        · have h2 : 2 ≤ (e ⟨0, Nat.lt_of_le_of_lt (Nat.zero_le _) hUcard⟩).1.1 :=
+        · have h2 : 2 ≤ (e ⟨0, Nat.lt_of_le_of_lt (Nat.zero_le _) hUcard⟩).val.val :=
             (Finset.mem_filter.mp (hSW hS)).2
-          change v₁.1 ≤ _
+          change v₁.val ≤ _
           simp only [v₁]; omega
       exact le_antisymm hle1 hle2
     let w₁ : TauCeti.ArrowWalk D.AdjHom
-        (φ ⟨0, Nat.lt_of_le_of_lt (Nat.zero_le _) hUcard⟩).1 (φ t').1 :=
+        (φ ⟨0, Nat.lt_of_le_of_lt (Nat.zero_le _) hUcard⟩).val (φ t').val :=
       walkMapInduce (walkMapIso φ w')
-    let w₂ : TauCeti.ArrowWalk D.AdjHom v₁ (φ t').1 :=
+    let w₂ : TauCeti.ArrowWalk D.AdjHom v₁ (φ t').val :=
       @Quiver.Path.cast (Fin n) ⟨D.AdjHom⟩ _ _ _ _ hmin_eq rfl w₁
     have hlen₂ : w₂.length = 1 + m := by
       rw [length_cast_eq, length_walkMapInduce, length_walkMapIso, hlen']
@@ -1215,8 +1221,8 @@ theorem hasRainbowAt_min_of_not_hasFlash_two {k n : ℕ} (hk : 1 ≤ k) (hn : 2 
       rw [walkColors_cast_eq]
       intro ha
       obtain ⟨x, y, hxy, hcxy⟩ := mem_walkColors_walkMapInduce_exists c (walkMapIso φ w') ha
-      exact hUnoa x.1 x.2 y.1 y.2 hxy hcxy
-    refine ⟨(φ t').1, ((TauCeti.ArrowWalk.nil v₀).cons ⟨h01⟩).comp w₂, ?_, ?_⟩
+      exact hUnoa x.val x.property y.val y.property hxy hcxy
+    refine ⟨(φ t').val, ((TauCeti.ArrowWalk.nil v₀).cons ⟨h01⟩).comp w₂, ?_, ?_⟩
     · rw [← length_walkColors c, walkColors_comp, walkColors_cons, walkColors_nil,
         List.length_append, length_walkColors, hlen₂]
       simp; omega

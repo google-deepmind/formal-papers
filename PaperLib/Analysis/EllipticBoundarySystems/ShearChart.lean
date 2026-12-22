@@ -8,12 +8,17 @@ module
 public import PaperLib.Analysis.EllipticBoundarySystems.BoundaryTrace
 public import PaperLib.Analysis.EllipticBoundarySystems.ElasticityInvariance
 public import PaperLib.Analysis.EllipticBoundarySystems.LameRegularity
-public import TauCeti.Analysis.Calculus.GraphFlattening
+public import TauCeti.Analysis.Calculus.GraphFlattening.Basic
+public import TauCeti.Analysis.Calculus.GraphFlattening.Direction
+public import TauCeti.Analysis.Calculus.GraphFlattening.Extension
+public import TauCeti.Analysis.Calculus.GraphFlattening.Mollification
+public import TauCeti.Analysis.Calculus.GraphFlattening.Volume
 public import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables
 
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GlobalExtension
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Frontier
+import TauCeti.Analysis.Sobolev.W1p.Locality
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
 /-!
@@ -72,40 +77,12 @@ theorem isChangeOfVariables_affineIsometryEquiv (k : ℕ)
     Wkp.IsChangeOfVariables k U V g 1
       |(g.linearIsometryEquiv.toContinuousLinearEquiv :
         EuclideanSpace ℝ (Fin d) →L[ℝ] EuclideanSpace ℝ (Fin d)).det| := by
-  let Q := g.linearIsometryEquiv.toContinuousLinearEquiv
-  have hge : (g : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d)) =
-      fun x ↦ Q x + g 0 := by
-    funext x
-    have h1 := g.map_vadd 0 x
-    simp only [vadd_eq_add] at h1
-    simpa [Q, add_comm] using h1
-  have hfd : fderiv ℝ g = fun _ ↦ (Q : EuclideanSpace ℝ (Fin d) →L[ℝ] _) := by
-    funext x
-    rw [hge, fderiv_add_const]
-    exact Q.fderiv
-  have hQ_norm : ‖(Q : EuclideanSpace ℝ (Fin d) →L[ℝ] EuclideanSpace ℝ (Fin d))‖ ≤ 1 :=
-    ContinuousLinearMap.opNorm_le_bound
-      (Q : EuclideanSpace ℝ (Fin d) →L[ℝ] EuclideanSpace ℝ (Fin d)) zero_le_one fun x ↦ by
-        change ‖g.linearIsometryEquiv x‖ ≤ 1 * ‖x‖
-        rw [one_mul]
-        exact (g.linearIsometryEquiv.norm_map x).le
-  exact
-    { contDiffOn := by
-        rw [hge]
-        exact (Q.contDiff.add contDiff_const).contDiffOn
-      differentiableOn := by
-        rw [hge]
-        exact (Q.differentiable.add_const (g 0)).differentiableOn
-      injOn := g.injective.injOn
-      mapsTo := hmaps
-      norm_iteratedFDeriv_le := fun i hi _ x _ ↦ by
-        obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hi
-        rw [← norm_iteratedFDeriv_fderiv]
-        rcases n with _ | n
-        · simpa [hfd] using hQ_norm
-        · rw [hfd, iteratedFDeriv_const_of_ne n.succ_ne_zero]; simp
-      pos := abs_pos.2 (LinearEquiv.isUnit_det' Q.toLinearEquiv).ne_zero
-      le_abs_det := fun x _ ↦ by rw [congrFun hfd x] }
+  have hdet : |(g.linearIsometryEquiv.toContinuousLinearEquiv :
+        EuclideanSpace ℝ (Fin d) →L[ℝ] EuclideanSpace ℝ (Fin d)).det| = 1 := by
+    rw [ContinuousLinearMap.det, ← LinearMap.normDet_eq_abs_det]
+    exact g.linearIsometryEquiv.toLinearIsometry.normDet_eq_one
+  rw [hdet]
+  exact (Wkp.IsChangeOfVariables.id k U).affineIsometryEquiv_comp g hmaps
 
 /-- Pointwise a.e. value formula for `pullVecAffineL`. -/
 theorem pullVecAffineL_value_ae {U V : Opens (EuclideanSpace ℝ (Fin d))}
@@ -122,7 +99,7 @@ theorem pullVecAffineL_value_ae {U V : Opens (EuclideanSpace ℝ (Fin d))}
           W1p.compAffineIsometryEquivL g hUV (u b)) =
       ∑ b : Fin d, (g.linearIsometryEquiv (EuclideanSpace.single a (1 : ℝ)) b) •
         W1p.value (W1p.compAffineIsometryEquivL g hUV (u b)) := by
-    simp only [← W1p.valueL_apply, map_sum, map_smul]
+    simp only [map_sum, map_smul]
   rw [hsum]
   have hterms : ∀ b : Fin d,
       (((g.linearIsometryEquiv (EuclideanSpace.single a (1 : ℝ)) b) •
@@ -203,14 +180,14 @@ def pullVecAffineWkp (k : ℕ) {U V : Opens (EuclideanSpace ℝ (Fin d))}
     (hmaps : MapsTo g U V) (u : SobolevHkVec V k) : SobolevHkVec U k :=
   WithLp.toLp 2 fun a : Fin d ↦
     ∑ b : Fin d, (g.linearIsometryEquiv (EuclideanSpace.single a (1 : ℝ)) b) •
-      Wkp.compL (isChangeOfVariables_affineIsometryEquiv k g hmaps) (by simp) (u b)
+      Wkp.compL (isChangeOfVariables_affineIsometryEquiv k g hmaps) (u b)
 
 @[simp] theorem pullVecAffineWkp_apply (k : ℕ) {U V : Opens (EuclideanSpace ℝ (Fin d))}
     (g : EuclideanSpace ℝ (Fin d) ≃ᵃⁱ[ℝ] EuclideanSpace ℝ (Fin d))
     (hmaps : MapsTo g U V) (u : SobolevHkVec V k) (a : Fin d) :
     pullVecAffineWkp k g hmaps u a =
       ∑ b : Fin d, (g.linearIsometryEquiv (EuclideanSpace.single a (1 : ℝ)) b) •
-        Wkp.compL (isChangeOfVariables_affineIsometryEquiv k g hmaps) (by simp) (u b) := by rfl
+        Wkp.compL (isChangeOfVariables_affineIsometryEquiv k g hmaps) (u b) := by rfl
 
 /-- Pointwise a.e. value formula for `pullVecAffineWkp`. -/
 theorem pullVecAffineWkp_value_ae (k : ℕ) {U V : Opens (EuclideanSpace ℝ (Fin d))}
@@ -224,16 +201,16 @@ theorem pullVecAffineWkp_value_ae (k : ℕ) {U V : Opens (EuclideanSpace ℝ (Fi
   rw [pullVecAffineWkp_apply]
   have hsum : Wkp.value k (∑ b : Fin d,
         (g.linearIsometryEquiv (EuclideanSpace.single a (1 : ℝ)) b) •
-          Wkp.compL (isChangeOfVariables_affineIsometryEquiv k g hmaps) (by simp) (u b)) =
+          Wkp.compL (isChangeOfVariables_affineIsometryEquiv k g hmaps) (u b)) =
       ∑ b : Fin d, (g.linearIsometryEquiv (EuclideanSpace.single a (1 : ℝ)) b) •
         Wkp.value k
-          (Wkp.compL (isChangeOfVariables_affineIsometryEquiv k g hmaps) (by simp) (u b)) := by
+          (Wkp.compL (isChangeOfVariables_affineIsometryEquiv k g hmaps) (u b)) := by
     simp only [← Wkp.valueL_apply, map_sum, map_smul]
   rw [hsum]
   have hterms : ∀ b : Fin d,
       (((g.linearIsometryEquiv (EuclideanSpace.single a (1 : ℝ)) b) •
           Wkp.value k
-            (Wkp.compL (isChangeOfVariables_affineIsometryEquiv k g hmaps) (by simp) (u b)) :
+            (Wkp.compL (isChangeOfVariables_affineIsometryEquiv k g hmaps) (u b)) :
           Lp ℝ 2 (volume.restrict (U : Set (EuclideanSpace ℝ (Fin d))))) :
         EuclideanSpace ℝ (Fin d) → ℝ)
         =ᵐ[volume.restrict (U : Set (EuclideanSpace ℝ (Fin d)))]
@@ -241,14 +218,14 @@ theorem pullVecAffineWkp_value_ae (k : ℕ) {U V : Opens (EuclideanSpace ℝ (Fi
             Wkp.value k (u b) (g y) := fun b ↦ by
     filter_upwards [Lp.coeFn_smul (g.linearIsometryEquiv (EuclideanSpace.single a 1) b)
         (Wkp.value k
-          (Wkp.compL (isChangeOfVariables_affineIsometryEquiv k g hmaps) (by simp) (u b))),
-      Wkp.value_compL_ae (isChangeOfVariables_affineIsometryEquiv k g hmaps) (by simp) (u b)]
+          (Wkp.compL (isChangeOfVariables_affineIsometryEquiv k g hmaps) (u b))),
+      Wkp.value_compL_ae (isChangeOfVariables_affineIsometryEquiv k g hmaps) (u b)]
       with y h1 h2
     simp only [h1, Pi.smul_apply, smul_eq_mul, h2]
   filter_upwards [Lp.coeFn_fun_finsetSum Finset.univ (fun b : Fin d ↦
       (g.linearIsometryEquiv (EuclideanSpace.single a 1) b) •
         Wkp.value k
-          (Wkp.compL (isChangeOfVariables_affineIsometryEquiv k g hmaps) (by simp) (u b))),
+          (Wkp.compL (isChangeOfVariables_affineIsometryEquiv k g hmaps) (u b))),
     ae_all_iff.mpr hterms] with y h1 h2
   rw [h1]
   exact Finset.sum_congr rfl fun b _ ↦ h2 b
@@ -597,12 +574,12 @@ def pullVecShearW1p (hd : 0 < d) {U V : Opens (EuclideanSpace ℝ (Fin d))}
 def pullVecWkp (k : ℕ) {U V : Opens (EuclideanSpace ℝ (Fin d))} {Φ : EuclideanSpace ℝ (Fin d) →
     EuclideanSpace ℝ (Fin d)} {L c : ℝ}
     (hΦ : Wkp.IsChangeOfVariables k U V Φ L c) (u : SobolevHkVec V k) : SobolevHkVec U k :=
-  WithLp.toLp 2 fun a : Fin d ↦ Wkp.compL hΦ (by simp) (u a)
+  WithLp.toLp 2 fun a : Fin d ↦ Wkp.compL hΦ (u a)
 
 @[simp] theorem pullVecWkp_apply (k : ℕ) {U V : Opens (EuclideanSpace ℝ (Fin d))}
     {Φ : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d)} {L c : ℝ}
     (hΦ : Wkp.IsChangeOfVariables k U V Φ L c) (u : SobolevHkVec V k) (a : Fin d) :
-    pullVecWkp k hΦ u a = Wkp.compL hΦ (by simp) (u a) := by rfl
+    pullVecWkp k hΦ u a = Wkp.compL hΦ (u a) := by rfl
 
 /-- Compatibility of `pullVecWkp` with `sobolevHkVecCastLEL` down to `H¹`. -/
 theorem sobolevHkVecCastLEL_pullVecWkp {k : ℕ} (hk : 1 ≤ k)
@@ -618,9 +595,9 @@ theorem sobolevHkVecCastLEL_pullVecWkp {k : ℕ} (hk : 1 ≤ k)
   refine PiLp.ext fun a ↦ W1p.ext_value (Lp.ext ?_)
   let ua : W1p volume V 2 := sobolevHkVecCastLEL hk u a
   have hvalL : W1p.value (sobolevHkVecCastLEL hk (pullVecWkp k hΦ u) a : W1p volume U 2) =
-      Wkp.value k (Wkp.compL hΦ (by simp) (u a)) := by
+      Wkp.value k (Wkp.compL hΦ (u a)) := by
     rw [sobolevHkVecCastLEL_apply, pullVecWkp_apply]
-    have hv := value_wkpCastLEL hk (Wkp.compL hΦ (by simp) (u a))
+    have hv := value_wkpCastLEL hk (Wkp.compL hΦ (u a))
     rwa [Wkp.value_one] at hv
   have hvalR : W1p.value ua = Wkp.value k (u a) := by
     have hua : ua = (wkpCastLEL hk (u a) : W1p volume V 2) := sobolevHkVecCastLEL_apply hk u a
@@ -631,7 +608,7 @@ theorem sobolevHkVecCastLEL_pullVecWkp {k : ℕ} (hk : 1 ≤ k)
         EuclideanSpace ℝ (Fin d) → ℝ) =ᵐ[volume.restrict (U : Set _)]
       fun x ↦ Wkp.value k (u a) (Φ x) := by
     rw [hvalL]
-    exact Wkp.value_compL_ae hΦ (by simp) (u a)
+    exact Wkp.value_compL_ae hΦ (u a)
   have hR : (W1p.value (W1p.compL (L := L) Φ (by simp) hΦ.differentiableOn hΦ.injOn hΦ.mapsTo
         (fun x hx ↦ by
           simpa only [norm_iteratedFDeriv_one] using hΦ.norm_iteratedFDeriv_le 1 le_rfl hk x hx)
@@ -1137,46 +1114,14 @@ theorem frontierTraceEuclidL_contDiffSMul_ae (hd : 0 < d)
     (frontierTraceEuclidL hd hΩ (W1p.contDiffSMul ψ hψ hM hψM hgM u) :
         EuclideanSpace ℝ (Fin d) → ℝ)
       =ᵐ[euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d)))]
-        fun x ↦ ψ x * frontierTraceEuclidL hd hΩ u x := by
-  let σ := euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d)))
-  have hB : MemLp ψ ∞ σ := by
-    refine memLp_top_of_bound hψ.continuous.aestronglyMeasurable M ?_
-    dsimp only [σ]
-    rw [euclideanSurfaceMeasure_def]
-    exact (ae_restrict_mem isClosed_frontier.measurableSet).mono fun x hx ↦
-      closure_minimal (fun y hy ↦ (Real.norm_eq_abs _).trans_le (hψM y hy))
-        (isClosed_le hψ.continuous.norm continuous_const) (frontier_subset_closure hx)
-  let T : Lp ℝ 2 σ →L[ℝ] Lp ℝ 2 σ :=
-    (ContinuousLinearMap.lsmul ℝ ℝ).holderL σ ∞ 2 2 (hB.toLp ψ)
-  have hT (f : Lp ℝ 2 σ) : T f =ᵐ[σ] fun x ↦ ψ x * f x := by
-    filter_upwards [(ContinuousLinearMap.lsmul ℝ ℝ).coeFn_holder (r := 2) (hB.toLp ψ) f,
-      hB.coeFn_toLp] with x hx hψx
-    simpa only [T, ContinuousLinearMap.holderL_apply_apply, hψx,
-      ContinuousLinearMap.lsmul_apply, smul_eq_mul] using hx
-  have heq : frontierTraceEuclidL hd hΩ (W1p.contDiffSMul ψ hψ hM hψM hgM u) =
-      T (frontierTraceEuclidL hd hΩ u) := by
-    refine (denseRange_restrictL_ofTestFunctionₗ_euclid hd hΩ).induction_on u
-      (isClosed_eq ?_ ?_) fun φ ↦ ?_
-    · exact ((frontierTraceEuclidL hd hΩ).continuous.comp
-        (W1p.contDiffSMulL ψ hψ hM hψM hgM).continuous).congr fun v ↦
-          congrArg _ (W1p.contDiffSMulL_apply hψ hM hψM hgM v)
-    · exact T.continuous.comp (frontierTraceEuclidL hd hΩ).continuous
-    have hφ : frontierTraceEuclidL hd hΩ
-        (W1p.restrictL (le_top : Ω ≤ ⊤) (W1p.ofTestFunctionₗ volume ⊤ 2 φ)) =ᵐ[σ] φ :=
-      frontierTraceEuclidL_ae_eq_of_continuousOn hd hΩ φ.continuous.continuousOn
-        (W1p.value_restrictL_ofTestFunctionₗ_ae (p := 2) le_top φ)
-    have hψφ_val : W1p.value (W1p.contDiffSMul ψ hψ hM hψM hgM
-          (W1p.restrictL (le_top : Ω ≤ ⊤) (W1p.ofTestFunctionₗ volume ⊤ 2 φ)))
-        =ᵐ[volume.restrict (Ω : Set _)] fun x ↦ ψ x * φ x := by
-      filter_upwards [W1p.value_contDiffSMul_ae hψ hM hψM hgM
-          (W1p.restrictL (le_top : Ω ≤ ⊤) (W1p.ofTestFunctionₗ volume ⊤ 2 φ)),
-        W1p.value_restrictL_ofTestFunctionₗ_ae (p := 2) le_top φ] with x h1 h2
-      rw [h1, smul_eq_mul, h2]
-    have hψφ := frontierTraceEuclidL_ae_eq_of_continuousOn hd hΩ
-      (hψ.continuous.mul φ.continuous).continuousOn hψφ_val
-    exact Lp.ext (hψφ.trans ((hT _).trans (EventuallyEq.rfl.mul hφ)).symm)
-  exact (EventuallyEq.of_eq (congrArg (fun f : Lp ℝ 2 σ ↦ (f : EuclideanSpace ℝ (Fin d) → ℝ))
-    heq)).trans (hT _)
+        fun x ↦ ψ x * frontierTraceEuclidL hd hΩ u x :=
+  W1p.apply_contDiffSMul_ae_of_denseRange (denseRange_restrictL_ofTestFunctionₗ_euclid hd hΩ)
+    (fun _ _ hf hu ↦ frontierTraceEuclidL_ae_eq_of_continuousOn hd hΩ hf hu)
+    (by
+      rw [euclideanSurfaceMeasure_def]
+      exact (ae_restrict_mem isClosed_frontier.measurableSet).mono fun _ hx ↦
+        frontier_subset_closure hx)
+    hψ hM hψM hgM u
 
 /-- Intermediate chart-coordinate open set `(shearInv C.profile) ⁻¹' W`. -/
 def chartMidOpen (hd : 0 < d) (C : BoundaryGraphChart d) (hψ : Continuous C.profile)

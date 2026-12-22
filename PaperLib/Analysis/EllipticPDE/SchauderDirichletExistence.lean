@@ -75,7 +75,7 @@ private def valueHolderL {m : ℕ} {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1)
 private lemma valueHolderL_apply {m : ℕ} {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1)
     {Ω : Set (EuclideanSpace ℝ (Fin (m + 1)))} (hΩ : IsC2AlphaDomain (Nat.succ_pos m) Ω α)
     (u : DirichletC2AlphaSpace α hΩ.isOpen) (x : Ω) :
-    valueHolderL hα hα1 hΩ u x = u x.1 :=
+    valueHolderL hα hα1 hΩ u x = u x.val :=
   holderSpaceOfHolderOnWith_apply hα _ _ _ x
 
 private def gradHolderL {m : ℕ} {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1)
@@ -100,12 +100,12 @@ private def gradHolderL {m : ℕ} {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1)
       map_add' := fun u v ↦ HolderSpace.ext fun x ↦ by
         rw [holderSpaceOfHolderOnWith_apply, HolderSpace.add_apply,
           holderSpaceOfHolderOnWith_apply, holderSpaceOfHolderOnWith_apply,
-          u.fderiv_eq x.2, v.fderiv_eq x.2, (u + v).fderiv_eq x.2,
+          u.fderiv_eq x.property, v.fderiv_eq x.property, (u + v).fderiv_eq x.property,
           DirichletC2AlphaSpace.grad_add]
         rfl
       map_smul' := fun c u ↦ HolderSpace.ext fun x ↦ by
         rw [holderSpaceOfHolderOnWith_apply, HolderSpace.smul_apply,
-          holderSpaceOfHolderOnWith_apply, u.fderiv_eq x.2, (c • u).fderiv_eq x.2,
+          holderSpaceOfHolderOnWith_apply, u.fderiv_eq x.property, (c • u).fderiv_eq x.property,
           DirichletC2AlphaSpace.grad_smul]
         rfl }
     (1 + C_hol) fun u ↦ by
@@ -116,7 +116,7 @@ private def gradHolderL {m : ℕ} {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1)
 private lemma gradHolderL_apply {m : ℕ} {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1)
     {Ω : Set (EuclideanSpace ℝ (Fin (m + 1)))} (hΩ : IsC2AlphaDomain (Nat.succ_pos m) Ω α)
     (u : DirichletC2AlphaSpace α hΩ.isOpen) (x : Ω) :
-    gradHolderL hα hα1 hΩ u x = fderiv ℝ (u : EuclideanSpace ℝ (Fin (m + 1)) → ℝ) x.1 :=
+    gradHolderL hα hα1 hΩ u x = fderiv ℝ (u : EuclideanSpace ℝ (Fin (m + 1)) → ℝ) x.val :=
   holderSpaceOfHolderOnWith_apply hα _ _ _ x
 
 private def nonDivergenceOpL {m : ℕ} {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1)
@@ -156,7 +156,7 @@ private lemma nonDivergenceOpL_apply {m : ℕ} {α : ℝ≥0} (hα : 0 < α) (h�
     (hb : (∀ x ∈ Ω, ‖b x‖ ≤ M_coeff) ∧ HolderOnWith M_coeff.toNNReal α b Ω)
     (hc : (∀ x ∈ Ω, |c x| ≤ M_coeff) ∧ HolderOnWith M_coeff.toNNReal α c Ω)
     (u : DirichletC2AlphaSpace α hΩ.isOpen) (x : Ω) :
-    nonDivergenceOpL hα hα1 hΩ ha hb hc u x = nonDivergenceOp a b c u x.1 := by
+    nonDivergenceOpL hα hα1 hΩ ha hb hc u x = nonDivergenceOp a b c u x.val := by
   simp only [nonDivergenceOpL, nonDivergenceOp_apply, add_apply, sum_apply,
     ContinuousLinearMap.comp_apply, ContinuousLinearMap.flip_apply, HolderSpace.add_apply,
     HolderSpace.sum_apply, ContinuousLinearMap.compHolder₂_apply, ContinuousLinearMap.mul_apply',
@@ -226,7 +226,7 @@ private lemma exists_homogeneous_dirichlet_solution {m : ℕ} {α : ℝ≥0} (h�
     (hc_nonpos : ∀ x ∈ Ω, c x ≤ 0)
     (g : HolderSpace α Ω ℝ) :
     ∃ u : DirichletC2AlphaSpace α hΩ.isOpen,
-      ∀ x : Ω, nonDivergenceOp a b c u x.1 = g x := by
+      ∀ x : Ω, nonDivergenceOp a b c u x.val = g x := by
   have ha₀ : ∀ i j : Fin (m + 1),
       (∀ _ ∈ Ω, |(1 : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ) i j| ≤ (1 : ℝ)) ∧
       HolderOnWith (1 : ℝ).toNNReal α
@@ -355,7 +355,7 @@ private lemma exists_homogeneous_dirichlet_solution {m : ℕ} {α : ℝ≥0} (h�
     obtain ⟨u, hu⟩ := exists_dirichlet_laplacian_solution hα hα1 hΩ f
     refine ⟨u, HolderSpace.ext fun x ↦ ?_⟩
     rw [nonDivergenceOpL_apply]
-    change nonDivergenceOp (fun _ ↦ 1) 0 0 u x.1 = f x
+    change nonDivergenceOp (fun _ ↦ 1) 0 0 u x.val = f x
     rw [nonDivergenceOp_one_zero_zero_eq_laplacian, hu x]
   obtain ⟨u, hu⟩ := method_of_continuity L₀ L₁ hC hest hsurj₀ g
   exact ⟨u, fun x ↦ by rw [← nonDivergenceOpL_apply hα hα1 hΩ ha hb hc u x, hu]⟩
@@ -436,7 +436,7 @@ theorem schauder_boundary_dirichlet_exists_aux
     (∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
         mulB.compHolder₂ (a_hol i j) (HolderSpace.compLeftL (evalPart i j) d2φ_hol)) +
       evalB.compHolder₂ dφ_hol b_hol + mulB.compHolder₂ c_hol φ_hol
-  have hLφ_eq : ∀ x : Ω, Lφ_hol x = nonDivergenceOp a b c φ x.1 := fun x ↦ by
+  have hLφ_eq : ∀ x : Ω, Lφ_hol x = nonDivergenceOp a b c φ x.val := fun x ↦ by
     simp only [Lφ_hol, mulB, evalB, a_hol, b_hol, c_hol, φ_hol, dφ_hol, d2φ_hol,
       nonDivergenceOp_apply, HolderSpace.add_apply, HolderSpace.sum_apply,
       ContinuousLinearMap.compHolder₂_apply, ContinuousLinearMap.mul_apply',

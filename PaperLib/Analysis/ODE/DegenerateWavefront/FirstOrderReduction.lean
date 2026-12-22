@@ -41,6 +41,12 @@ traveling-wave profiles to bounded continuous first-order flux solutions on `[p,
   `ODE.exists_isFirstOrderFluxSol_of_isClassicalTWOn`,
   `ODE.exists_isFirstOrderFluxSol_of_isKirchhoffTWSol`,
   `ODE.exists_isPosFirstOrderFluxSol_of_isClassicalTWOn`
+
+## References
+
+* Diego Berti, Andrea Corli, Luisa Malaguti, *Wavefronts for degenerate diffusion-convection
+  reaction equations with sign-changing diffusivity*, arXiv:2011.01034 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -10,7 +10,8 @@ import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.Topology.Algebra.InfiniteSum.Group
 import Mathlib.Topology.Order.IntermediateValue
-import TauCeti.Analysis.Complex.UpperHalfPlane.Exp
+import TauCeti.Analysis.Complex.Periodic.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Analysis.SpecialFunctions.QPochhammer
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
 
@@ -19,7 +20,13 @@ Realizes $\mathrm{sn}(z, k(\tau))$, $\mathrm{cn}(z, k(\tau))$, and $\mathrm{dn}(
 ($\tau \in \mathbb{H}$) via Mumford's theta functions (Lawden 1989, Ch. 2; Whittaker & Watson,
 Ch. 21–22): moduli $k(\tau), k'(\tau)$, quartic and derivative identities, $q$-products,
 Pythagorean and ODE laws, meromorphicity, punctured nonvanishing, surjectivity of $k(it)$ on
-$(0, 1)$, and real-axis agreement with `TauCeti.Real.jacobiSn`, `jacobiCn`, and `jacobiDn`. -/
+$(0, 1)$, and real-axis agreement with `TauCeti.Real.jacobiSn`, `jacobiCn`, and `jacobiDn`.
+
+## References
+
+* Arindam Chakraborty, *Witt type Realizations of 2-D Cayley-Klein Algebras with non-zero
+  curvatures*, arXiv:2512.00064 (2025) (source licensed under CC BY 4.0).
+-/
 public section
 open Asymptotics Complex Filter PaperLib.UpperHalfPlane Set Topology
 open scoped ModularForm Real UpperHalfPlane
@@ -86,9 +93,10 @@ private lemma tprod_theta_setup (τ : ℍ) : let s := cexp (π * Complex.I * (τ
     ‖s‖ < 1 ∧ ‖s ^ 2‖ < 1 ∧ (∏' n : ℕ, (1 + s ^ (2 * n + 1))) ≠ 0 ∧
       theta00 τ 0 = (∏' n : ℕ, (1 + s ^ (2 * n + 1))) ^ 2 * ∏' n : ℕ, (1 - (s ^ 2) ^ (n + 1)) ∧
       cexp (2 * π * Complex.I * (τ : ℂ)) = s ^ 2 := by
-  intro s; have hs := TauCeti.UpperHalfPlane.norm_exp_pi_I_lt_one τ.im_pos
+  intro s
+  have hs := TauCeti.Periodic.norm_exp_pi_mul_I_mul_lt_one_iff.mpr τ.im_pos
   have hs2 : ‖s ^ 2‖ < 1 := by rw [norm_pow]; exact pow_lt_one₀ (norm_nonneg _) hs two_ne_zero
-  have hq := TauCeti.UpperHalfPlane.exp_two_pi_I_eq_exp_pi_I_sq (τ : ℂ)
+  have hq := Complex.exp_two_pi_mul_I_mul_eq_exp_pi_mul_I_mul_sq (τ : ℂ)
   have h00 : theta00 τ 0 = (∏' n : ℕ, (1 + s ^ (2 * n + 1))) ^ 2 *
       ∏' n : ℕ, (1 - (s ^ 2) ^ (n + 1)) := by simpa only [hq] using theta00_zero_eq_tprod τ
   exact ⟨hs, hs2, fun h0 ↦ theta00_zero_ne_zero τ (by rw [h00, h0, zero_pow two_ne_zero, zero_mul]),
@@ -104,14 +112,14 @@ theorem jacobiModulus_eq_tprod (τ : ℍ) :
     simpa only [← pow_mul, mul_add, mul_one] using TauCeti.multipliable_one_add_pow hs2
   have hdiv := tprod_div_pow_four hm_even (TauCeti.multipliable_one_add_pow_odd hs) hodd_ne
   have hq2 : cexp (2 * π * Complex.I * (2 * (τ : ℂ))) = (s ^ 2) ^ 2 := by
-    rw [← hq, ← Complex.exp_nat_mul]; congr 1; push_cast; ring
+    rw [← hq, ← exp_natCast_mul]; congr 1; push_cast; ring
   have h10 : theta10 τ 0 = 2 * cexp (π * Complex.I * (τ : ℂ) / 4) *
       (∏' n : ℕ, (1 + s ^ (2 * n + 2))) ^ 2 * ∏' n : ℕ, (1 - (s ^ 2) ^ (n + 1)) := by
     rw [theta10_zero_eq_tprod, hq, hq2, ← TauCeti.tprod_one_add_pow_mul_tprod_one_sub_pow hs2]
     simp_rw [show ∀ n : ℕ, (s ^ 2) ^ (n + 1) = s ^ (2 * n + 2) from
       fun n ↦ by rw [← pow_mul, mul_add, mul_one]]; ring
   have hexp : cexp (π * Complex.I * (τ : ℂ) / 4) ^ 2 = cexp (π * Complex.I * (τ : ℂ) / 2) := by
-    rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring
+    rw [← exp_natCast_mul]; congr 1; push_cast; ring
   rw [jacobiModulus_def, h10, h00, hdiv]; dsimp only [s] at *
   field_simp [TauCeti.tprod_one_sub_pow_ne_zero hs2, hodd_ne]; rw [hexp]; ring
 

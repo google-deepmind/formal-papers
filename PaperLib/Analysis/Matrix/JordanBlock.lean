@@ -31,6 +31,12 @@ oriented circles $C(c, R)$ enclosing $\rho$ and the eigenvalues $\mu_b$ ($\rho \
 - **Explicit `2 × 2` witnesses**:
   `Matrix.inv_sub_jordanBlock_fin_two_apply_zero_one`,
   `Matrix.circleIntegral_inv_sub_smul_jordanBlock_fin_two_eq_zero`.
+
+## References
+
+* Daniel Kressner, Yuqi Liu, Jose E. Roman, Meiyue Shao, Nian Shao, *Linear convergence of
+  iterative contour integral-based eigensolvers for nonlinear eigenvalue problems*,
+  arXiv:2606.13357 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public noncomputable section
@@ -46,26 +52,26 @@ section JordanBlocks
 /-- The $k \times k$ upper-triangular Jordan block $J_k(\lambda)$ with eigenvalue $\lambda \in
 \mathbb{C}$ on the diagonal and $1$ on the first superdiagonal. -/
 def jordanBlock (lam : ℂ) (k : ℕ) : Matrix (Fin k) (Fin k) ℂ :=
-  Matrix.of fun i j ↦ if i = j then lam else if i.1 + 1 = j.1 then 1 else 0
+  Matrix.of fun i j ↦ if i = j then lam else if i.val + 1 = j.val then 1 else 0
 
 /-- Definitional unfolding of `jordanBlock`. -/
 theorem jordanBlock_def (lam : ℂ) (k : ℕ) : jordanBlock lam k =
-    Matrix.of fun i j ↦ if i = j then lam else if i.1 + 1 = j.1 then 1 else 0 := rfl
+    Matrix.of fun i j ↦ if i = j then lam else if i.val + 1 = j.val then 1 else 0 := rfl
 
 @[simp, grind =] theorem jordanBlock_apply (lam : ℂ) (k : ℕ) (i j : Fin k) :
-    jordanBlock lam k i j = if i = j then lam else if i.1 + 1 = j.1 then 1 else 0 := rfl
+    jordanBlock lam k i j = if i = j then lam else if i.val + 1 = j.val then 1 else 0 := rfl
 
 /-- Diagonal entries of `jordanBlock lam k` equal `lam`. -/
 theorem jordanBlock_apply_diag (lam : ℂ) (k : ℕ) (i : Fin k) :
     jordanBlock lam k i i = lam := by simp
 
 /-- Superdiagonal entries of `jordanBlock lam k` equal `1`. -/
-theorem jordanBlock_apply_superdiag (lam : ℂ) (k : ℕ) {i j : Fin k} (h : i.1 + 1 = j.1) :
+theorem jordanBlock_apply_superdiag (lam : ℂ) (k : ℕ) {i j : Fin k} (h : i.val + 1 = j.val) :
     jordanBlock lam k i j = 1 := by simp [show i ≠ j from fun heq ↦ by subst heq; omega, h]
 
 /-- Entries of `jordanBlock lam k` outside the diagonal and superdiagonal vanish. -/
 theorem jordanBlock_apply_of_ne (lam : ℂ) (k : ℕ) {i j : Fin k}
-    (h1 : i ≠ j) (h2 : i.1 + 1 ≠ j.1) : jordanBlock lam k i j = 0 := by simp [h1, h2]
+    (h1 : i ≠ j) (h2 : i.val + 1 ≠ j.val) : jordanBlock lam k i j = 0 := by simp [h1, h2]
 
 @[simp] theorem jordanBlock_one (lam : ℂ) : jordanBlock lam 1 = Matrix.diagonal (fun _ ↦ lam) := by
   ext i j; fin_cases i; fin_cases j; simp
@@ -74,15 +80,15 @@ theorem jordanBlock_apply_of_ne (lam : ℂ) (k : ℕ) {i j : Fin k}
 Jordan block, with $(i, j)$-entry $(\xi - \lambda)^{-(j - i + 1)}$ for $i \le j$ and $0$ for
 $i > j$. -/
 def jordanBlockResolvent (lam ξ : ℂ) (k : ℕ) : Matrix (Fin k) (Fin k) ℂ :=
-  Matrix.of fun i j ↦ if i.1 ≤ j.1 then ((ξ - lam) ^ (j.1 - i.1 + 1))⁻¹ else 0
+  Matrix.of fun i j ↦ if i.val ≤ j.val then ((ξ - lam) ^ (j.val - i.val + 1))⁻¹ else 0
 
 /-- Definitional unfolding of `jordanBlockResolvent`. -/
 theorem jordanBlockResolvent_def (lam ξ : ℂ) (k : ℕ) : jordanBlockResolvent lam ξ k =
-    Matrix.of fun i j ↦ if i.1 ≤ j.1 then ((ξ - lam) ^ (j.1 - i.1 + 1))⁻¹ else 0 := rfl
+    Matrix.of fun i j ↦ if i.val ≤ j.val then ((ξ - lam) ^ (j.val - i.val + 1))⁻¹ else 0 := rfl
 
 @[simp, grind =] theorem jordanBlockResolvent_apply (lam ξ : ℂ) (k : ℕ) (i j : Fin k) :
     jordanBlockResolvent lam ξ k i j =
-      if i.1 ≤ j.1 then ((ξ - lam) ^ (j.1 - i.1 + 1))⁻¹ else 0 := rfl
+      if i.val ≤ j.val then ((ξ - lam) ^ (j.val - i.val + 1))⁻¹ else 0 := rfl
 
 /-- For $\xi \neq \lambda$, $(\xi I_k - J_k(\lambda)) \cdot R_k(\lambda, \xi) = I_k$. -/
 theorem sub_jordanBlock_mul_jordanBlockResolvent {lam ξ : ℂ} (hξ : ξ ≠ lam) (k : ℕ) :
@@ -91,36 +97,37 @@ theorem sub_jordanBlock_mul_jordanBlockResolvent {lam ξ : ℂ} (hξ : ξ ≠ la
   have hsub : ξ - lam ≠ 0 := sub_ne_zero.mpr hξ
   ext i j; rw [Matrix.mul_apply]
   have hA (l : Fin k) : (ξ • (1 : Matrix (Fin k) (Fin k) ℂ) - jordanBlock lam k) i l =
-      if i = l then ξ - lam else if i.1 + 1 = l.1 then -1 else 0 := by
+      if i = l then ξ - lam else if i.val + 1 = l.val then -1 else 0 := by
     simp only [Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul, mul_ite,
       mul_one, mul_zero, jordanBlock_apply]; split_ifs <;> ring
   simp_rw [hA]
-  by_cases hij : j.1 < i.1
+  by_cases hij : j.val < i.val
   · rw [Matrix.one_apply_ne (fun h ↦ by subst h; omega)]
     exact Finset.sum_eq_zero fun l _ ↦ by
       split_ifs with h1 h2
-      · subst h1; simp [show ¬ i.1 ≤ j.1 by omega]
-      · simp [show ¬ l.1 ≤ j.1 by omega]
+      · subst h1; simp [show ¬ i.val ≤ j.val by omega]
+      · simp [show ¬ l.val ≤ j.val by omega]
       · simp
   · by_cases heq : i = j
     · subst heq; rw [Matrix.one_apply_eq, Finset.sum_eq_single i]
       · simp [hsub]
       · intro l _ hli; simp only [hli.symm, ↓reduceIte]
-        split_ifs with h2 <;> [simp [show ¬ l.1 ≤ i.1 by omega]; simp]
+        split_ifs with h2 <;> [simp [show ¬ l.val ≤ i.val by omega]; simp]
       · exact fun hi ↦ (hi (Finset.mem_univ i)).elim
-    · have hlt : i.1 < j.1 := lt_of_le_of_ne (Nat.not_lt.mp hij) (fun h ↦ heq (Fin.ext h))
-      let i1 : Fin k := ⟨i.1 + 1, by omega⟩
+    · have hlt : i.val < j.val := lt_of_le_of_ne (Nat.not_lt.mp hij) (fun h ↦ heq (Fin.ext h))
+      let i1 : Fin k := ⟨i.val + 1, by omega⟩
       have hi1_ne : i1 ≠ i := fun h ↦ by have := congrArg Fin.val h; simp [i1] at this
       rw [Matrix.one_apply_ne heq, ← Finset.add_sum_erase _ _ (Finset.mem_univ i),
         ← Finset.add_sum_erase _ _ (Finset.mem_erase.mpr ⟨hi1_ne, Finset.mem_univ i1⟩),
         Finset.sum_eq_zero fun l hl ↦ by
           have hl1 := (Finset.mem_erase.mp hl).1
           have hl0 := (Finset.mem_erase.mp (Finset.mem_erase.mp hl).2).1
-          simp [hl0.symm, show i.1 + 1 ≠ l.1 from fun h ↦ hl1 (Fin.ext h.symm)], add_zero]
+          simp [hl0.symm, show i.val + 1 ≠ l.val from fun h ↦ hl1 (Fin.ext h.symm)], add_zero]
       simp only [↓reduceIte, hi1_ne.symm, jordanBlockResolvent_apply, le_of_lt hlt,
         Nat.succ_le_of_lt hlt, i1]
-      rw [show j.1 - i.1 + 1 = (j.1 - (i.1 + 1) + 1) + 1 by omega, pow_succ', mul_inv, neg_one_mul]
-      field_simp [hsub, pow_ne_zero (j.1 - (i.1 + 1) + 1) hsub]; ring
+      rw [show j.val - i.val + 1 =
+        (j.val - (i.val + 1) + 1) + 1 by omega, pow_succ', mul_inv, neg_one_mul]
+      field_simp [hsub, pow_ne_zero (j.val - (i.val + 1) + 1) hsub]; ring
 
 /-- For $\xi \neq \lambda$, $R_k(\lambda, \xi) \cdot (\xi I_k - J_k(\lambda)) = I_k$. -/
 theorem jordanBlockResolvent_mul_sub_jordanBlock {lam ξ : ℂ} (hξ : ξ ≠ lam) (k : ℕ) :
@@ -159,8 +166,8 @@ corresponding `jordanBlock`. -/
 theorem jordanMatrix_apply_equiv {r m : ℕ} (μ : Fin r → ℂ) (s : Fin r → ℕ)
     (e : (Σ b : Fin r, Fin (s b)) ≃ Fin m) (b : Fin r) (p q : Fin (s b)) :
     jordanMatrix μ s e (e ⟨b, p⟩) (e ⟨b, q⟩) = jordanBlock (μ b) (s b) p q := by
-  have hval (x : Fin (s b)) : (e.symm (e ⟨b, x⟩)).2.1 = x.1 :=
-    congrArg (fun y : Σ b : Fin r, Fin (s b) ↦ y.2.1) (e.symm_apply_apply _)
+  have hval (x : Fin (s b)) : (e.symm (e ⟨b, x⟩)).2.val = x.val :=
+    congrArg (fun y : Σ b : Fin r, Fin (s b) ↦ y.2.val) (e.symm_apply_apply _)
   rw [jordanMatrix_apply]; split_ifs with h
   · simp only [jordanBlock_apply, Fin.ext_iff, Fin.val_cast, hval, e.symm_apply_apply]
   · simp [e.symm_apply_apply] at h
@@ -197,8 +204,8 @@ theorem jordanMatrixResolvent_apply_equiv {r m : ℕ} (μ : Fin r → ℂ) (s : 
     (e : (Σ b : Fin r, Fin (s b)) ≃ Fin m) (ξ : ℂ) (b : Fin r) (p q : Fin (s b)) :
     jordanMatrixResolvent μ s e ξ (e ⟨b, p⟩) (e ⟨b, q⟩) =
       jordanBlockResolvent (μ b) ξ (s b) p q := by
-  have hval (x : Fin (s b)) : (e.symm (e ⟨b, x⟩)).2.1 = x.1 :=
-    congrArg (fun y : Σ b : Fin r, Fin (s b) ↦ y.2.1) (e.symm_apply_apply _)
+  have hval (x : Fin (s b)) : (e.symm (e ⟨b, x⟩)).2.val = x.val :=
+    congrArg (fun y : Σ b : Fin r, Fin (s b) ↦ y.2.val) (e.symm_apply_apply _)
   rw [jordanMatrixResolvent_apply]; split_ifs with h
   · simp only [jordanBlockResolvent_apply, Fin.val_cast, hval, e.symm_apply_apply]
   · simp [e.symm_apply_apply] at h
@@ -333,7 +340,7 @@ theorem circleIntegral_inv_sub_smul_jordanMatrix_resolvent_apply_eq_zero {r m : 
   split_ifs
   · simp only [jordanBlockResolvent_apply, Fin.val_cast]; split_ifs
     · exact circleIntegral_inv_sub_mul_inv_sub_pow_eq_zero hρ (hμ (e.symm i).1)
-        (fun h ↦ hρ_notMem ⟨(e.symm i).1, h.symm⟩) ((e.symm j).2.1 - (e.symm i).2.1)
+        (fun h ↦ hρ_notMem ⟨(e.symm i).1, h.symm⟩) ((e.symm j).2.val - (e.symm i).2.val)
     · simp [circleIntegral]
   · simp [circleIntegral]
 

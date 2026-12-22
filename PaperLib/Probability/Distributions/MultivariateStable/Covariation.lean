@@ -69,6 +69,9 @@ spectral scale exponent, and the fractional-moment ratio for all $q \in [1, \alp
   (1978), 346–360. DOI: 10.1016/0047-259x(78)90058-1.
 - S. J. Press, *Multivariate Stable Distributions*, J. Multivariate Anal. 2 (1972), 444–462.
   DOI: 10.1016/0047-259x(72)90038-3.
+* Prashant Giri, Aleksandra Grzesiek, Wojciech Żuławiński, S. Sundar, Agnieszka Wyłomańska, *The
+  modified Yule-Walker method for multidimensional infinite-variance periodic autoregressive
+  model of order 1*, arXiv:2308.11293 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -254,31 +257,31 @@ the Euclidean unit sphere: `∫ s, ⟪u, s.1⟫ * signedPower ⟪v, s.1⟫ (α -
 def spectralCovariation (α : ℝ)
     (Γ : Measure (Metric.sphere (0 : EuclideanSpace ℝ ι) 1))
     (u v : EuclideanSpace ℝ ι) : ℝ :=
-  ∫ s, ⟪u, s.1⟫ * signedPower ⟪v, s.1⟫ (α - 1) ∂Γ
+  ∫ s, ⟪u, s.val⟫ * signedPower ⟪v, s.val⟫ (α - 1) ∂Γ
 
 /-- Definitional expansion of `PaperLib.ProbabilityTheory.spectralCovariation`. -/
 theorem spectralCovariation_def (α : ℝ)
     (Γ : Measure (Metric.sphere (0 : EuclideanSpace ℝ ι) 1))
     (u v : EuclideanSpace ℝ ι) :
-    spectralCovariation α Γ u v = ∫ s, ⟪u, s.1⟫ * signedPower ⟪v, s.1⟫ (α - 1) ∂Γ := by rfl
+    spectralCovariation α Γ u v = ∫ s, ⟪u, s.val⟫ * signedPower ⟪v, s.val⟫ (α - 1) ∂Γ := by rfl
 
 /-- For `1 ≤ α` and finite `Γ`, the spectral covariation integrand is `Γ`-integrable. -/
 theorem integrable_spectralCovariation {α : ℝ} (hα : 1 ≤ α)
     (Γ : Measure (Metric.sphere (0 : EuclideanSpace ℝ ι) 1)) [IsFiniteMeasure Γ]
     (u v : EuclideanSpace ℝ ι) :
     Integrable (fun s : Metric.sphere (0 : EuclideanSpace ℝ ι) 1 ↦
-      ⟪u, s.1⟫ * signedPower ⟪v, s.1⟫ (α - 1)) Γ := by
+      ⟪u, s.val⟫ * signedPower ⟪v, s.val⟫ (α - 1)) Γ := by
   have hmeas : AEStronglyMeasurable (fun s : Metric.sphere (0 : EuclideanSpace ℝ ι) 1 ↦
-      ⟪u, s.1⟫ * signedPower ⟪v, s.1⟫ (α - 1)) Γ :=
-    ((continuous_const.inner continuous_subtype_val).measurable.mul
+      ⟪u, s.val⟫ * signedPower ⟪v, s.val⟫ (α - 1)) Γ :=
+    ((continuous_const.inner continuous_subtypeVal).measurable.mul
       ((measurable_signedPower (α - 1)).comp
-        (continuous_const.inner continuous_subtype_val).measurable)).aestronglyMeasurable
+        (continuous_const.inner continuous_subtypeVal).measurable)).aestronglyMeasurable
   refine (integrable_const (‖u‖ * ‖v‖ ^ (α - 1))).mono' hmeas (ae_of_all Γ fun s ↦ ?_)
-  have hs1 : ‖s.1‖ = 1 := mem_sphere_zero_iff_norm.mp s.2
+  have hs1 : ‖s.val‖ = 1 := mem_sphere_zero_iff_norm.mp s.property
   rw [Real.norm_eq_abs, abs_mul]
-  exact mul_le_mul (by simpa [hs1] using abs_real_inner_le_norm u s.1)
+  exact mul_le_mul (by simpa [hs1] using abs_real_inner_le_norm u s.val)
     ((abs_signedPower_le (sub_nonneg.mpr hα) _).trans (Real.rpow_le_rpow (abs_nonneg _)
-      (by simpa [hs1] using abs_real_inner_le_norm v s.1) (sub_nonneg.mpr hα)))
+      (by simpa [hs1] using abs_real_inner_le_norm v s.val) (sub_nonneg.mpr hα)))
     (abs_nonneg _) (norm_nonneg u)
 
 /-- For `0 < α`, `spectralCovariation α Γ u u = spectralScaleExponent α Γ u`. -/
@@ -286,7 +289,7 @@ theorem spectralCovariation_self {α : ℝ} (hα : 0 < α)
     (Γ : Measure (Metric.sphere (0 : EuclideanSpace ℝ ι) 1)) (u : EuclideanSpace ℝ ι) :
     spectralCovariation α Γ u u = spectralScaleExponent α Γ u := by
   rw [spectralCovariation_def, spectralScaleExponent_def]
-  exact integral_congr_ae (ae_of_all Γ fun s ↦ mul_signedPower_sub_one hα ⟪u, s.1⟫)
+  exact integral_congr_ae (ae_of_all Γ fun s ↦ mul_signedPower_sub_one hα ⟪u, s.val⟫)
 
 /-- `spectralCovariation` vanishes when the first direction is `0`. -/
 @[simp]
@@ -444,16 +447,16 @@ variable {ι : Type*} [Fintype ι]
 private lemma integrable_abs_inner_rpow_of_finite {α : ℝ} (hα : 0 ≤ α)
     (Γ : Measure (Metric.sphere (0 : EuclideanSpace ℝ ι) 1)) [IsFiniteMeasure Γ]
     (θ : EuclideanSpace ℝ ι) :
-    Integrable (fun s : Metric.sphere (0 : EuclideanSpace ℝ ι) 1 ↦ |⟪θ, s.1⟫| ^ α) Γ := by
+    Integrable (fun s : Metric.sphere (0 : EuclideanSpace ℝ ι) 1 ↦ |⟪θ, s.val⟫| ^ α) Γ := by
   have hmeas : AEStronglyMeasurable
-      (fun s : Metric.sphere (0 : EuclideanSpace ℝ ι) 1 ↦ |⟪θ, s.1⟫| ^ α) Γ :=
-    (((continuous_const.inner continuous_subtype_val).abs).rpow_const
+      (fun s : Metric.sphere (0 : EuclideanSpace ℝ ι) 1 ↦ |⟪θ, s.val⟫| ^ α) Γ :=
+    (((continuous_const.inner continuous_subtypeVal).abs).rpow_const
       (fun _ ↦ Or.inr hα)).aestronglyMeasurable
   refine (integrable_const (‖θ‖ ^ α)).mono' hmeas (ae_of_all Γ fun s ↦ ?_)
-  have hs1 : ‖s.1‖ = 1 := mem_sphere_zero_iff_norm.mp s.2
+  have hs1 : ‖s.val‖ = 1 := mem_sphere_zero_iff_norm.mp s.property
   rw [Real.norm_of_nonneg (Real.rpow_nonneg (abs_nonneg _) _)]
   exact Real.rpow_le_rpow (abs_nonneg _)
-    (by simpa [hs1] using abs_real_inner_le_norm θ s.1) hα
+    (by simpa [hs1] using abs_real_inner_le_norm θ s.val) hα
 
 /-- Directional derivative of `θ₁ ↦ spectralScaleExponent α Γ (θ₁ • u + θ₂ • v)` at `θ₁ = 0`. -/
 theorem hasDerivAt_spectralScaleExponent_add {α : ℝ} (hα : 1 < α)
@@ -462,38 +465,38 @@ theorem hasDerivAt_spectralScaleExponent_add {α : ℝ} (hα : 1 < α)
     HasDerivAt (fun θ₁ : ℝ ↦ spectralScaleExponent α Γ (θ₁ • u + θ₂ • v))
       (α * signedPower θ₂ (α - 1) * spectralCovariation α Γ u v) 0 := by
   let F : ℝ → Metric.sphere (0 : EuclideanSpace ℝ ι) 1 → ℝ := fun θ₁ s ↦
-    |⟪θ₁ • u + θ₂ • v, s.1⟫| ^ α
+    |⟪θ₁ • u + θ₂ • v, s.val⟫| ^ α
   let F' : ℝ → Metric.sphere (0 : EuclideanSpace ℝ ι) 1 → ℝ := fun θ₁ s ↦
-    α * signedPower (θ₁ * ⟪u, s.1⟫ + θ₂ * ⟪v, s.1⟫) (α - 1) * ⟪u, s.1⟫
+    α * signedPower (θ₁ * ⟪u, s.val⟫ + θ₂ * ⟪v, s.val⟫) (α - 1) * ⟪u, s.val⟫
   let B : ℝ := α * (‖u‖ + |θ₂| * ‖v‖) ^ (α - 1) * ‖u‖
   have hα0 : 0 ≤ α := by linarith
   have hα1 : 0 ≤ α - 1 := sub_nonneg.mpr hα.le
   have h_diff : ∀ᵐ s ∂Γ, ∀ θ₁ ∈ Metric.ball (0 : ℝ) 1, HasDerivAt (F · s) (F' θ₁ s) θ₁ := by
     refine ae_of_all Γ fun s θ₁ _ ↦ ?_
-    have hi : HasDerivAt (fun t : ℝ ↦ t * ⟪u, s.1⟫ + θ₂ * ⟪v, s.1⟫) ⟪u, s.1⟫ θ₁ := by
-      simpa using ((hasDerivAt_id θ₁).mul_const ⟪u, s.1⟫).add_const (θ₂ * ⟪v, s.1⟫)
+    have hi : HasDerivAt (fun t : ℝ ↦ t * ⟪u, s.val⟫ + θ₂ * ⟪v, s.val⟫) ⟪u, s.val⟫ θ₁ := by
+      simpa using ((hasDerivAt_id θ₁).mul_const ⟪u, s.val⟫).add_const (θ₂ * ⟪v, s.val⟫)
     refine ((hasDerivAt_abs_rpow hα _).comp θ₁ hi).congr_of_eventuallyEq ?_ |>.congr_deriv
       (by dsimp [F'])
     exact Eventually.of_forall fun t ↦ by
       dsimp [F]; rw [inner_add_left, inner_smul_left, inner_smul_left, RCLike.conj_to_real,
         RCLike.conj_to_real]
   have hF_meas : ∀ᶠ θ₁ in 𝓝 (0 : ℝ), AEStronglyMeasurable (F θ₁) Γ :=
-    Eventually.of_forall fun _ ↦ (((continuous_const.inner continuous_subtype_val).abs).rpow_const
+    Eventually.of_forall fun _ ↦ (((continuous_const.inner continuous_subtypeVal).abs).rpow_const
       (fun _ ↦ Or.inr hα0)).aestronglyMeasurable
   have hF'_meas : AEStronglyMeasurable (F' 0) Γ :=
     (Measurable.mul (Measurable.const_mul ((measurable_signedPower (α - 1)).comp
       (Measurable.add (measurable_const.mul (continuous_const.inner
-        continuous_subtype_val).measurable)
-      ((continuous_const.inner continuous_subtype_val).measurable.const_mul θ₂))) α)
-      (continuous_const.inner continuous_subtype_val).measurable).aestronglyMeasurable
+        continuous_subtypeVal).measurable)
+      ((continuous_const.inner continuous_subtypeVal).measurable.const_mul θ₂))) α)
+      (continuous_const.inner continuous_subtypeVal).measurable).aestronglyMeasurable
   have h_bound : ∀ᵐ s ∂Γ, ∀ θ₁ ∈ Metric.ball (0 : ℝ) 1, ‖F' θ₁ s‖ ≤ B := by
     refine ae_of_all Γ fun s θ₁ hθ₁ ↦ ?_
-    have hs1 : ‖s.1‖ = 1 := mem_sphere_zero_iff_norm.mp s.2
+    have hs1 : ‖s.val‖ = 1 := mem_sphere_zero_iff_norm.mp s.property
     have hθ_abs : |θ₁| < 1 := by simpa [Metric.mem_ball, dist_zero_right] using hθ₁
-    have hu : |⟪u, s.1⟫| ≤ ‖u‖ := by simpa [hs1] using abs_real_inner_le_norm u s.1
-    have hv : |⟪v, s.1⟫| ≤ ‖v‖ := by simpa [hs1] using abs_real_inner_le_norm v s.1
-    have hsum : |θ₁ * ⟪u, s.1⟫ + θ₂ * ⟪v, s.1⟫| ≤ ‖u‖ + |θ₂| * ‖v‖ := by
-      calc |θ₁ * ⟪u, s.1⟫ + θ₂ * ⟪v, s.1⟫| ≤ |θ₁| * |⟪u, s.1⟫| + |θ₂| * |⟪v, s.1⟫| :=
+    have hu : |⟪u, s.val⟫| ≤ ‖u‖ := by simpa [hs1] using abs_real_inner_le_norm u s.val
+    have hv : |⟪v, s.val⟫| ≤ ‖v‖ := by simpa [hs1] using abs_real_inner_le_norm v s.val
+    have hsum : |θ₁ * ⟪u, s.val⟫ + θ₂ * ⟪v, s.val⟫| ≤ ‖u‖ + |θ₂| * ‖v‖ := by
+      calc |θ₁ * ⟪u, s.val⟫ + θ₂ * ⟪v, s.val⟫| ≤ |θ₁| * |⟪u, s.val⟫| + |θ₂| * |⟪v, s.val⟫| :=
             (abs_add_le _ _).trans (by rw [abs_mul, abs_mul])
         _ ≤ 1 * ‖u‖ + |θ₂| * ‖v‖ := by gcongr
         _ = ‖u‖ + |θ₂| * ‖v‖ := by ring

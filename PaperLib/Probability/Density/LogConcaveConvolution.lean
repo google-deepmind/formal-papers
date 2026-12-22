@@ -32,6 +32,11 @@ Analytic, tail, unimodality, and $L^1$-variation theory for 1D log-concave densi
 (`ProbabilityTheory.scaledPDF`), and Efron's theorem
 (`ProbabilityTheory.deriv_pos_condMeanConvPDF`, `ProbabilityTheory.deriv_lt_one_condMeanConvPDF`,
 `ProbabilityTheory.condExp_add_ae_eq_condMeanConvPDF`).
+
+## References
+
+* Martin Herdegen, Johannes Muhle-Karbe, Florian Stebegg, *Liquidity Provision with Adverse
+  Selection and Inventory Costs*, arXiv:2107.12094 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -107,7 +112,7 @@ private theorem isLogConcavePDF_neg {f : ℝ → ℝ} (hf : IsLogConcavePDF f) :
     by simpa only [div_neg, div_one] using hf.integrable.comp_div (by norm_num : (-1 : ℝ) ≠ 0),
     by simpa only [div_neg, div_one, abs_neg, abs_one, smul_eq_mul, one_mul] using
       (Measure.integral_comp_div f (-1)).trans (by simp [hf.integral_eq_one]),
-    hf.logConcave.comp_linearMap (-(LinearMap.id : ℝ →ₗ[ℝ] ℝ))⟩
+    hf.logConcave.comp_affineMap (-(LinearMap.id : ℝ →ₗ[ℝ] ℝ)).toAffineMap⟩
 
 open scoped Pointwise in
 private theorem integral_Ioi_eq_integral_Iic_neg (f : ℝ → ℝ) (x : ℝ) :
@@ -129,8 +134,8 @@ theorem IsLogConcavePDF.logConcave_cdf {f : ℝ → ℝ} (hf : IsLogConcavePDF f
     refine lintegral_congr fun u ↦ (le_or_gt 0 u).elim
       (fun hu ↦ by simp [Set.indicator_of_mem, sub_le_self x hu, hu])
       fun hu ↦ by simp [Set.indicator_of_notMem, show ¬x - u ≤ x by linarith, hu.not_ge]]
-  exact (hf.logConcave.comp_linearMap
-    (LinearMap.fst ℝ ℝ ℝ - LinearMap.snd ℝ ℝ ℝ)).setLIntegral_prod_right
+  exact (hf.logConcave.comp_affineMap
+    (LinearMap.fst ℝ ℝ ℝ - LinearMap.snd ℝ ℝ ℝ).toAffineMap).setLIntegral_prod_right
     (fun _ hθ₀ hθ₁ ↦ TauCeti.Real.hasPrekopaLeindler_volume hθ₀ hθ₁)
     (hf.measurable.comp (measurable_fst.sub measurable_snd)).ennreal_ofReal
     measurableSet_Ici (convex_Ici 0)
@@ -139,10 +144,11 @@ theorem IsLogConcavePDF.logConcave_cdf {f : ℝ → ℝ} (hf : IsLogConcavePDF f
 theorem IsLogConcavePDF.logConcave_survival {f : ℝ → ℝ} (hf : IsLogConcavePDF f) :
     TauCeti.LogConcave (fun x ↦ ENNReal.ofReal (∫ y in Set.Ioi x, f y)) := by
   rw [show (fun x ↦ ENNReal.ofReal (∫ y in Set.Ioi x, f y)) =
-      (fun x ↦ ENNReal.ofReal (∫ y in Set.Iic x, f (-y))) ∘ (-(LinearMap.id : ℝ →ₗ[ℝ] ℝ))
-    from funext fun x ↦ by simp only [Function.comp_apply, LinearMap.neg_apply,
-      LinearMap.id_apply, integral_Ioi_eq_integral_Iic_neg]]
-  exact (isLogConcavePDF_neg hf).logConcave_cdf.comp_linearMap _
+      (fun x ↦ ENNReal.ofReal (∫ y in Set.Iic x, f (-y))) ∘
+        (-(LinearMap.id : ℝ →ₗ[ℝ] ℝ)).toAffineMap
+    from funext fun x ↦ by simp only [Function.comp_apply, LinearMap.coe_toAffineMap,
+      LinearMap.neg_apply, LinearMap.id_apply, integral_Ioi_eq_integral_Iic_neg]]
+  exact (isLogConcavePDF_neg hf).logConcave_cdf.comp_affineMap _
 
 /-- Every `IsLogConcavePDF` satisfies global exponential decay `f x ≤ C * Real.exp (-ε * |x|)`. -/
 theorem IsLogConcavePDF.exists_exp_decay_abs {f : ℝ → ℝ} (hf : IsLogConcavePDF f) :
@@ -676,8 +682,9 @@ theorem isLogConcavePDF_pdfConv {f g : ℝ → ℝ} (hf : IsLogConcavePDF f)
     simp_rw [pdfConv_apply]; rw [integral_integral_swap hprod]
     simp_rw [integral_mul_const, integral_sub_right_eq_self f, hf.integral_eq_one, one_mul]
     exact hg.integral_eq_one
-  have hlc := ((hf.logConcave.comp_linearMap (LinearMap.fst ℝ ℝ ℝ - LinearMap.snd ℝ ℝ ℝ)).mul
-      (hg.logConcave.comp_linearMap (LinearMap.snd ℝ ℝ ℝ))).lintegral_prod_right
+  have hlc := ((hf.logConcave.comp_affineMap
+      (LinearMap.fst ℝ ℝ ℝ - LinearMap.snd ℝ ℝ ℝ).toAffineMap).mul
+      (hg.logConcave.comp_affineMap (LinearMap.snd ℝ ℝ ℝ).toAffineMap)).lintegral_prod_right
     (fun _ hθ₀ hθ₁ ↦ TauCeti.Real.hasPrekopaLeindler_volume hθ₀ hθ₁)
     ((hf.measurable.comp (measurable_fst.sub measurable_snd)).ennreal_ofReal.mul
       (hg.measurable.comp measurable_snd).ennreal_ofReal)
@@ -807,9 +814,10 @@ theorem isLogConcavePDF_scaledPDF {f : ℝ → ℝ} (hf : IsLogConcavePDF f) {c 
       simp_rw [scaledPDF_apply, integral_const_mul, Measure.integral_comp_div f c, smul_eq_mul,
         ← mul_assoc, inv_mul_cancel₀ (abs_pos.mpr hc).ne', one_mul, hf.integral_eq_one], by
       rw [show (fun y : ℝ ↦ ENNReal.ofReal (scaledPDF c f y)) = (fun _ ↦ ENNReal.ofReal |c|⁻¹) *
-        ((fun x ↦ ENNReal.ofReal (f x)) ∘ (LinearMap.lsmul ℝ ℝ c⁻¹)) from funext fun y ↦ by
+        ((fun x ↦ ENNReal.ofReal (f x)) ∘ (LinearMap.lsmul ℝ ℝ c⁻¹).toAffineMap) from
+        funext fun y ↦ by
           simp [ENNReal.ofReal_mul (inv_nonneg.mpr (abs_nonneg c)), div_eq_inv_mul]]
-      exact (TauCeti.logConcave_const _).mul (hf.logConcave.comp_linearMap _)⟩
+      exact (TauCeti.logConcave_const _).mul (hf.logConcave.comp_affineMap _)⟩
 
 /-- Law of `c * X` in terms of `scaledPDF c f` when `X` has density `f`. -/
 theorem map_smul_eq_withDensity_scaledPDF {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}

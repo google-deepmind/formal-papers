@@ -10,6 +10,7 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Probability.Moments.Variance
 import TauCeti.Probability.Distributions.Gaussian.L2
+import TauCeti.Probability.Distributions.Gaussian.MixedMoments
 import TauCeti.Probability.Distributions.Gaussian.Poincare
 
 /-!
@@ -23,6 +24,11 @@ uniformly bounded first and second partial derivatives.
 ## Main declarations
 
 * `ProbabilityTheory.chiSquare_moment_bound_l2_smooth`
+
+## References
+
+* Pierre C. Bellec, Takuya Koriyama, *Error estimation and adaptive tuning for unregularized
+  robust M-estimator*, arXiv:2312.13257 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

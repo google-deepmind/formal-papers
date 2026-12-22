@@ -50,6 +50,11 @@ sharp upper bound over the probability simplex, and Nigrini's conformity classif
   `PaperLib.ProbabilityTheory.benfordConformity_pairwise_disjoint`: Nigrini conformity ranges
   ($< 0.006$, $[0.006, 0.012)$, $[0.012, 0.015)$, $\ge 0.015$) forming a partition with concrete
   witnesses.
+
+## References
+
+* Roy Cerqueti, Marco Ventura, *Manipulation testing based on Benford's Law for discrete
+  scores*, arXiv:2607.13564 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -162,28 +167,28 @@ section BaseAndDecimalDistributions
 /-- The discrete leading-digit distribution on $\mathrm{Fin}\,(b - 1)$ for integer base
 $b \ge 2$, assigning probability $\log_b\bigl(1 + (j + 1)^{-1}\bigr)$ to digit $j + 1$. -/
 @[expose] noncomputable def benfordBaseDigitDist (b : ℕ) (j : Fin (b - 1)) : ℝ :=
-  benfordDigitProb (b : ℝ) (j.1 + 1)
+  benfordDigitProb (b : ℝ) (j.val + 1)
 
 theorem benfordBaseDigitDist_def (b : ℕ) (j : Fin (b - 1)) :
-    benfordBaseDigitDist b j = benfordDigitProb (b : ℝ) (j.1 + 1) :=
+    benfordBaseDigitDist b j = benfordDigitProb (b : ℝ) (j.val + 1) :=
   rfl
 
 @[simp, grind =]
 theorem benfordBaseDigitDist_apply (b : ℕ) (j : Fin (b - 1)) :
-    benfordBaseDigitDist b j = benfordDigitProb (b : ℝ) (j.1 + 1) :=
+    benfordBaseDigitDist b j = benfordDigitProb (b : ℝ) (j.val + 1) :=
   rfl
 
 /-- Positivity of every digit probability in `benfordBaseDigitDist b` for $b \ge 2$. -/
 theorem benfordBaseDigitDist_pos {b : ℕ} (hb : 1 < b) (j : Fin (b - 1)) :
     0 < benfordBaseDigitDist b j :=
-  benfordDigitProb_pos (by exact_mod_cast hb) (Nat.succ_pos j.1)
+  benfordDigitProb_pos (by exact_mod_cast hb) (Nat.succ_pos j.val)
 
 /-- Strict antitonicity of `benfordBaseDigitDist b` in the leading digit for $b \ge 2$. -/
 theorem benfordBaseDigitDist_strictAnti {b : ℕ} (hb : 1 < b) :
     StrictAnti (benfordBaseDigitDist b) := by
   intro i j hij
-  exact benfordDigitProb_strictAntiOn (by exact_mod_cast hb) (Nat.succ_pos i.1)
-    (Nat.succ_pos j.1) (Nat.succ_lt_succ hij)
+  exact benfordDigitProb_strictAntiOn (by exact_mod_cast hb) (Nat.succ_pos i.val)
+    (Nat.succ_pos j.val) (Nat.succ_lt_succ hij)
 
 /-- Total mass of `benfordBaseDigitDist b` equals $1$ for every integer base $b \ge 2$. -/
 theorem sum_benfordBaseDigitDist {b : ℕ} (hb : 1 < b) :
@@ -209,30 +214,30 @@ theorem isProbDist_benfordBaseDigitDist {b : ℕ} (hb : 1 < b) :
 /-- Standard base-$10$ Benford leading-digit distribution $B_1, \dots, B_9$ indexed by
 `j : Fin 9` ($B_{j+1} = \log_{10}(1 + (j + 1)^{-1})$). -/
 @[expose] noncomputable def benfordFirstDigit (j : Fin 9) : ℝ :=
-  benfordDigitProb 10 (j.1 + 1)
+  benfordDigitProb 10 (j.val + 1)
 
 theorem benfordFirstDigit_def (j : Fin 9) :
-    benfordFirstDigit j = benfordDigitProb 10 (j.1 + 1) :=
+    benfordFirstDigit j = benfordDigitProb 10 (j.val + 1) :=
   rfl
 
 @[simp, grind =]
 theorem benfordFirstDigit_apply (j : Fin 9) :
-    benfordFirstDigit j = benfordDigitProb 10 (j.1 + 1) :=
+    benfordFirstDigit j = benfordDigitProb 10 (j.val + 1) :=
   rfl
 
 /-- Explicit logarithmic formula `benfordFirstDigit j = Real.logb 10 (1 + ((j : ℝ) + 1)⁻¹)`. -/
 theorem benfordFirstDigit_eq_logb (j : Fin 9) :
-    benfordFirstDigit j = Real.logb 10 (1 + ((j.1 : ℝ) + 1)⁻¹) := by
+    benfordFirstDigit j = Real.logb 10 (1 + ((j.val : ℝ) + 1)⁻¹) := by
   simp [benfordDigitProb_apply]
 
 /-- Strict positivity of every base-$10$ Benford leading-digit probability. -/
 theorem benfordFirstDigit_pos (j : Fin 9) : 0 < benfordFirstDigit j :=
-  benfordDigitProb_pos (by norm_num) (Nat.succ_pos j.1)
+  benfordDigitProb_pos (by norm_num) (Nat.succ_pos j.val)
 
 /-- Strict antitonicity $B_1 > B_2 > \dots > B_9$ of the base-$10$ Benford distribution. -/
 theorem benfordFirstDigit_strictAnti : StrictAnti benfordFirstDigit := by
   intro i j hij
-  exact benfordDigitProb_strictAntiOn (by norm_num) (Nat.succ_pos i.1) (Nat.succ_pos j.1)
+  exact benfordDigitProb_strictAntiOn (by norm_num) (Nat.succ_pos i.val) (Nat.succ_pos j.val)
     (Nat.succ_lt_succ hij)
 
 /-- Unit sum $\sum_{j=0}^8 B_{j+1} = 1$ of the base-$10$ Benford first-digit distribution. -/
@@ -276,7 +281,7 @@ private lemma log_ten_bounds :
 /-- Lower decimal bound $B_1 = \log_{10} 2 > 0.30102999$. -/
 theorem benfordFirstDigit_zero_gt : (30102999 : ℝ) / 100000000 < benfordFirstDigit 0 := by
   rw [benfordFirstDigit_eq_logb, Real.logb]
-  have h12 : (1 + (((0 : Fin 9).1 : ℝ) + 1)⁻¹) = 2 := by norm_num
+  have h12 : (1 + (((0 : Fin 9).val : ℝ) + 1)⁻¹) = 2 := by norm_num
   rw [h12]
   obtain ⟨_, hlog10_hi⟩ := log_ten_bounds
   have hlog10_pos : 0 < Real.log 10 := Real.log_pos (by norm_num)
@@ -286,7 +291,7 @@ theorem benfordFirstDigit_zero_gt : (30102999 : ℝ) / 100000000 < benfordFirstD
 /-- Upper decimal bound $B_1 = \log_{10} 2 < 0.30103$. -/
 theorem benfordFirstDigit_zero_lt : benfordFirstDigit 0 < (30103 : ℝ) / 100000 := by
   rw [benfordFirstDigit_eq_logb, Real.logb]
-  have h12 : (1 + (((0 : Fin 9).1 : ℝ) + 1)⁻¹) = 2 := by norm_num
+  have h12 : (1 + (((0 : Fin 9).val : ℝ) + 1)⁻¹) = 2 := by norm_num
   rw [h12]
   obtain ⟨hlog10_lo, _⟩ := log_ten_bounds
   have hlog10_pos : 0 < Real.log 10 := Real.log_pos (by norm_num)
@@ -296,7 +301,7 @@ theorem benfordFirstDigit_zero_lt : benfordFirstDigit 0 < (30103 : ℝ) / 100000
 /-- Lower decimal bound $B_9 = \log_{10}(10/9) > 0.0457574$. -/
 theorem benfordFirstDigit_eight_gt : (457574 : ℝ) / 10000000 < benfordFirstDigit 8 := by
   rw [benfordFirstDigit_eq_logb]
-  have h10_9 : (1 + (((8 : Fin 9).1 : ℝ) + 1)⁻¹) = 10 / 9 := by norm_num
+  have h10_9 : (1 + (((8 : Fin 9).val : ℝ) + 1)⁻¹) = 10 / 9 := by norm_num
   rw [h10_9, Real.logb, Real.log_div (by norm_num) (by norm_num)]
   have hlog9 : Real.log 9 = 2 * Real.log 3 := by
     rw [show (9 : ℝ) = 3 ^ 2 by norm_num, Real.log_pow]
@@ -309,7 +314,7 @@ theorem benfordFirstDigit_eight_gt : (457574 : ℝ) / 10000000 < benfordFirstDig
 /-- Upper decimal bound $B_9 = \log_{10}(10/9) < 0.0457575$. -/
 theorem benfordFirstDigit_eight_lt : benfordFirstDigit 8 < (457575 : ℝ) / 10000000 := by
   rw [benfordFirstDigit_eq_logb]
-  have h10_9 : (1 + (((8 : Fin 9).1 : ℝ) + 1)⁻¹) = 10 / 9 := by norm_num
+  have h10_9 : (1 + (((8 : Fin 9).val : ℝ) + 1)⁻¹) = 10 / 9 := by norm_num
   rw [h10_9, Real.logb, Real.log_div (by norm_num) (by norm_num)]
   have hlog9 : Real.log 9 = 2 * Real.log 3 := by
     rw [show (9 : ℝ) = 3 ^ 2 by norm_num, Real.log_pow]

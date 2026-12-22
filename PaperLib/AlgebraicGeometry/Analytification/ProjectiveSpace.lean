@@ -1,8 +1,13 @@
 module
 
 public import PaperLib.AlgebraicGeometry.Analytification.Affine
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.PolynomialQuotient
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Quotient
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Ample
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.BaseChange
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Coproduct
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.ReesAlgebra
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Spreading
 public import TauCeti.Topology.ComplexProjectiveSpace.Charts
 
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ChartEquality
@@ -153,14 +158,16 @@ instance instIsProperProjectiveSpaceOver (K : Type u) [CommRing K] (n : ℕ) :
     IsProper (projectiveSpace K n ↘ Spec (.of K)) :=
   inferInstanceAs (IsProper (Proj (botHomIdeal K n).quotientGrading ↘ Spec (.of K)))
 
-private noncomputable def quotientBotSymmetricAlgEquiv {K M : Type u} [CommRing K]
+/-- Canonical algebra equivalence from `MvPolynomial ⧸ ⊥` to `SymmetricAlgebra`. -/
+noncomputable def quotientBotSymmetricAlgEquiv {K M : Type u} [CommRing K]
     [AddCommMonoid M] [Module K M] {n : ℕ} (b : Module.Basis (Fin (n + 1)) K M) :
     (MvPolynomial (Fin (n + 1)) K ⧸ (⊥ : Ideal (MvPolynomial (Fin (n + 1)) K))) ≃ₐ[K]
       SymmetricAlgebra K M :=
   (AlgEquiv.quotientBot K (MvPolynomial (Fin (n + 1)) K)).trans
     (SymmetricAlgebra.equivMvPolynomial b).symm
 
-private noncomputable def quotientBotToSymmetricGradedHom {K M : Type u} [CommRing K]
+/-- Canonical graded algebra homomorphism from `MvPolynomial ⧸ ⊥` to `SymmetricAlgebra`. -/
+noncomputable def quotientBotToSymmetricGradedHom {K M : Type u} [CommRing K]
     [AddCommMonoid M] [Module K M] {n : ℕ} (b : Module.Basis (Fin (n + 1)) K M) :
     (botHomIdeal K n).quotientGrading →+*ᵍ TauCeti.SymmetricAlgebra.homogeneousSubmodule K M where
   toRingHom := (quotientBotSymmetricAlgEquiv b).toRingHom
@@ -171,7 +178,8 @@ private noncomputable def quotientBotToSymmetricGradedHom {K M : Type u} [CommRi
       (quotientBotSymmetricAlgEquiv b (Ideal.Quotient.mk ⊥ p))).IsHomogeneous d
     simp [quotientBotSymmetricAlgEquiv, (MvPolynomial.mem_homogeneousSubmodule d p).mp hp]
 
-private noncomputable def symmetricToQuotientBotGradedHom {K M : Type u} [CommRing K]
+/-- Canonical graded algebra homomorphism from `SymmetricAlgebra` to `MvPolynomial ⧸ ⊥`. -/
+noncomputable def symmetricToQuotientBotGradedHom {K M : Type u} [CommRing K]
     [AddCommMonoid M] [Module K M] {n : ℕ} (b : Module.Basis (Fin (n + 1)) K M) :
     TauCeti.SymmetricAlgebra.homogeneousSubmodule K M →+*ᵍ (botHomIdeal K n).quotientGrading where
   toRingHom := (quotientBotSymmetricAlgEquiv b).symm.toRingHom
@@ -183,13 +191,15 @@ private noncomputable def symmetricToQuotientBotGradedHom {K M : Type u} [CommRi
     simpa [quotientBotSymmetricAlgEquiv] using
       TauCeti.GradedAlgebra.mk_mem_quotientPiece _ ⊥ hmem
 
-private theorem quotientBotGradedHom_rightInverse {K M : Type u} [CommRing K]
+/-- Right inverse identity for `quotientBotToSymmetricGradedHom`. -/
+theorem quotientBotGradedHom_rightInverse {K M : Type u} [CommRing K]
     [AddCommMonoid M] [Module K M] {n : ℕ} (b : Module.Basis (Fin (n + 1)) K M) :
     Function.RightInverse (symmetricToQuotientBotGradedHom b)
       (quotientBotToSymmetricGradedHom b) :=
   (quotientBotSymmetricAlgEquiv b).apply_symm_apply
 
-private theorem quotientBotGradedHom_leftInverse {K M : Type u} [CommRing K]
+/-- Left inverse identity for `quotientBotToSymmetricGradedHom`. -/
+theorem quotientBotGradedHom_leftInverse {K M : Type u} [CommRing K]
     [AddCommMonoid M] [Module K M] {n : ℕ} (b : Module.Basis (Fin (n + 1)) K M) :
     Function.LeftInverse (symmetricToQuotientBotGradedHom b)
       (quotientBotToSymmetricGradedHom b) :=
@@ -197,7 +207,6 @@ private theorem quotientBotGradedHom_leftInverse {K M : Type u} [CommRing K]
 
 /-- A `Fin (n + 1)`-indexed `K`-basis of a module `M` identifies `Proj (Sym_K M)` with
 `projectiveSpace K n` as schemes over `Spec K`. -/
-@[no_expose]
 noncomputable def projSymmetricAlgebraIsoProjectiveSpace {K M : Type u} [CommRing K]
     [AddCommMonoid M] [Module K M] {n : ℕ} (b : Module.Basis (Fin (n + 1)) K M) :
     Proj (TauCeti.SymmetricAlgebra.homogeneousSubmodule K M) ≅ projectiveSpace K n :=
@@ -239,17 +248,21 @@ end ProjectiveSpaceScheme
 
 section StandardCharts
 
-private noncomputable def chartAwayEquivMvPolynomial (K : Type u) [CommRing K] (n : ℕ)
+/-- Canonical algebra equivalence on the `i`-th standard chart of projective space. -/
+noncomputable def chartAwayEquivMvPolynomial (K : Type u) [CommRing K] (n : ℕ)
     (i : Fin (n + 1)) :
     Away (botHomIdeal K n).quotientGrading
       (Ideal.Quotient.mk (botHomIdeal K n).toIdeal (MvPolynomial.X i)) ≃ₐ[K]
       MvPolynomial (Fin n) K :=
   ((botHomIdeal K n).awayEquivDehomogenize i).trans
     ((Ideal.quotientEquivAlgOfEq K
-      (show (botHomIdeal K n).toIdeal.map (TauCeti.dehomogenize i) = ⊥ from Ideal.map_bot)).trans
+      (show (botHomIdeal K n).toIdeal.map
+          (RingHomClass.toRingHom (TauCeti.dehomogenize (R := K) i)) = ⊥ from
+        Ideal.map_bot)).trans
       (AlgEquiv.quotientBot K (MvPolynomial (Fin n) K)))
 
-private theorem chartAwayEquivMvPolynomial_mk (K : Type u) [CommRing K] (n : ℕ) (i : Fin (n + 1))
+/-- Evaluation of `chartAwayEquivMvPolynomial` on `Away.mk`. -/
+theorem chartAwayEquivMvPolynomial_mk (K : Type u) [CommRing K] (n : ℕ) (i : Fin (n + 1))
     {m : ℕ} {p : MvPolynomial (Fin (n + 1)) K}
     (hp : Ideal.Quotient.mk (botHomIdeal K n).toIdeal p ∈
       (botHomIdeal K n).quotientGrading (m • 1)) :
@@ -308,7 +321,6 @@ theorem opensRange_projectiveSpaceChartι (K : Type u) [CommRing K] (n : ℕ) (i
 
 /-- Dehomogenization isomorphism identifying the `i`-th standard affine chart `D₊(Zᵢ)` of
 `projectiveSpace K n` with `Spec (MvPolynomial (Fin n) K)`. -/
-@[no_expose]
 noncomputable def projectiveSpaceChartIsoSpec (K : Type u) [CommRing K] (n : ℕ)
     (i : Fin (n + 1)) :
     (projectiveSpaceBasicOpen K n i : Scheme.{u}) ≅ Spec (.of (MvPolynomial (Fin n) K)) :=
@@ -444,27 +456,31 @@ instance instNontrivialProjectiveSpaceSuccAnalytification {K : Type u} [CommRing
     [Nontrivial K] {n : ℕ} : Nontrivial ((projectiveSpace K (n + 1)).Analytification K) :=
   (projectiveSpaceChartEmbedding_injective K (n + 1) 0).nontrivial
 
-private noncomputable def quotientEvalRingHom (K : Type u) [CommRing K] (n : ℕ)
+/-- Evaluation ring homomorphism on the graded quotient at a homogeneous point. -/
+noncomputable def quotientEvalRingHom (K : Type u) [CommRing K] (n : ℕ)
     (z : Fin (n + 1) → K) :
     (MvPolynomial (Fin (n + 1)) K ⧸ (botHomIdeal K n).toIdeal) →+* K :=
   (MvPolynomial.aeval z).toRingHom.comp
     (RingEquiv.quotientBot (MvPolynomial (Fin (n + 1)) K)).toRingHom
 
-private theorem quotientEvalRingHom_mk (K : Type u) [CommRing K] (n : ℕ) (z : Fin (n + 1) → K)
+/-- Action of `quotientEvalRingHom` on a polynomial class. -/
+theorem quotientEvalRingHom_mk (K : Type u) [CommRing K] (n : ℕ) (z : Fin (n + 1) → K)
     (p : MvPolynomial (Fin (n + 1)) K) :
     quotientEvalRingHom K n z (Ideal.Quotient.mk (botHomIdeal K n).toIdeal p) =
       MvPolynomial.aeval z p := by
   change MvPolynomial.aeval z (RingEquiv.quotientBot _ (Ideal.Quotient.mk ⊥ p)) = _
   rw [RingEquiv.quotientBot_mk]
 
-private theorem isUnit_quotientEvalRingHom_self (K : Type u) [CommRing K] (n : ℕ)
+/-- Evaluating `X_i` at `insertNth i 1 w` yields a unit in the graded quotient. -/
+theorem isUnit_quotientEvalRingHom_self (K : Type u) [CommRing K] (n : ℕ)
     (i : Fin (n + 1)) (w : Fin n → K) :
     IsUnit (quotientEvalRingHom K n (Fin.insertNth (α := fun _ ↦ K) i 1 w)
       (Ideal.Quotient.mk (botHomIdeal K n).toIdeal (MvPolynomial.X i))) := by
   rw [quotientEvalRingHom_mk, MvPolynomial.aeval_X, Fin.insertNth_apply_same]
   exact isUnit_one
 
-private theorem projectiveSpaceChartEmbedding_hom (K : Type u) [CommRing K] (n : ℕ)
+/-- Underlying scheme morphism of `projectiveSpaceChartEmbedding K n i w`. -/
+theorem projectiveSpaceChartEmbedding_hom (K : Type u) [CommRing K] (n : ℕ)
     (i : Fin (n + 1)) (w : Fin n → K) :
     (projectiveSpaceChartEmbedding K n i w).hom =
       Spec.map (CommRingCat.ofHom
@@ -815,9 +831,9 @@ noncomputable def complexProjectiveSpaceAnalytificationHomeomorph (n : ℕ) :
           (Set.range (projectiveSpaceChartEmbedding ℂ n i)) := by
       rw [continuousOn_iff_continuous_domRestrict]
       refine hφ.congr fun x ↦ ?_
-      have hx : projectiveSpaceChartEmbedding ℂ n i (e.toIsEmbedding.toHomeomorph.symm x) = x.1 :=
+      have hx : projectiveSpaceChartEmbedding ℂ n i (e.toIsEmbedding.toHomeomorph.symm x) = x.val :=
         congrArg Subtype.val (e.toIsEmbedding.toHomeomorph.apply_symm_apply x)
-      change φ x = toComplexProjectiveSpace n x.1
+      change φ x = toComplexProjectiveSpace n x.val
       exact ((congrArg (toComplexProjectiveSpace n) hx).symm.trans
         (toComplexProjectiveSpace_chart n i _)).symm
     exact hcongr.continuousAt (e.isOpen_range.mem_nhds hp)

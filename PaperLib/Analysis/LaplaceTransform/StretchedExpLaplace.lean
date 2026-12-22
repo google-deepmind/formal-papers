@@ -57,6 +57,12 @@ subordinator kernels:
   `ProbabilityTheory.verticalLineIntegral_stretchedExpGeomKernel`,
   `ProbabilityTheory.integrableOn_stretchedExpGeomKernel_Ioc`,
   `ProbabilityTheory.integral_abs_stretchedExpGeomKernel_le`
+
+## References
+
+* Soura Sana, Bankim C. Mandal, *Dirichlet-Neumann Waveform Relaxation Algorithm for Time
+  Fractional Diffusion Equation in Heterogeneous Media*, arXiv:2301.12909 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -198,20 +204,11 @@ theorem cexp_laplace_stableSubDensity {α l : ℝ} {s : ℂ} (hα₀ : 0 < α) (
 private lemma re_cpow_ofReal_ge_of_re_pos {α : ℝ} (hα₀ : 0 < α) (hα₁ : α < 1)
     {s : ℂ} (hs : 0 < s.re) :
     Real.cos (α * π / 2) * ‖s‖ ^ α ≤ (s ^ (α : ℂ)).re := by
-  have hs0 : s ≠ 0 := fun h ↦ by simp [h] at hs
   have harg : |s.arg| < π / 2 := Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hs)
-  have hlog : s ^ (α : ℂ) =
-      (((‖s‖ ^ α : ℝ) : ℂ) * Complex.exp (((α * s.arg : ℝ) : ℂ) * I)) := by
-    have hlog_eq : Complex.log s = (Real.log ‖s‖ : ℂ) + (s.arg : ℂ) * I := by
-      rw [← Complex.re_add_im (Complex.log s), Complex.log_re, Complex.log_im]
-    rw [Complex.cpow_def_of_ne_zero hs0, hlog_eq, add_mul, Complex.exp_add,
-      Real.rpow_def_of_pos (norm_pos_iff.mpr hs0), Complex.ofReal_exp]
-    congr 2 <;> [congr 1; skip] <;> push_cast <;> ring
-  rw [hlog, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero,
-    Complex.exp_ofReal_mul_I_re, mul_comm (‖s‖ ^ α)]
+  rw [Complex.cpow_ofReal_re, mul_comm (‖s‖ ^ α)]
   refine mul_le_mul_of_nonneg_right ?_ (Real.rpow_nonneg (norm_nonneg s) α)
-  rw [← Real.cos_abs (α * s.arg)]
-  have hmul_abs : |α * s.arg| ≤ α * π / 2 := by rw [abs_mul, abs_of_pos hα₀]; nlinarith [harg.le]
+  rw [← Real.cos_abs (s.arg * α)]
+  have hmul_abs : |s.arg * α| ≤ α * π / 2 := by rw [abs_mul, abs_of_pos hα₀]; nlinarith [harg.le]
   exact Real.strictAntiOn_cos.antitoneOn ⟨by positivity, by nlinarith [Real.pi_pos]⟩
     ⟨by positivity, by nlinarith [Real.pi_pos]⟩ hmul_abs
 
@@ -693,7 +690,7 @@ private lemma cexp_laplace_stretchedExpGeomKernel_aux {α l₁ l₂ σ : ℝ} {s
         (Real.exp_lt_one_iff.mpr (neg_neg_iff_pos.mpr (mul_pos hl₂ (Real.rpow_pos_of_pos hs α))))
     refine ((summable_geometric_of_lt_one (by positivity) hr).mul_left
       (Real.exp (-(l₁ * s.re ^ α)))).congr fun n ↦ ?_
-    rw [mul_pow, ← Real.exp_nat_mul, mul_left_comm, ← Real.exp_add]; congr 2; ring
+    rw [mul_pow, ← Real.exp_natCast_mul, mul_left_comm, ← Real.exp_add]; congr 2; ring
   have hsum_lint : (∑' n : ℕ, ∫⁻ t in Ioi (0 : ℝ), ‖f n t‖ₑ) ≠ ⊤ := by
     simp_rw [hf_int_term, ← ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity) ha_sum]
     exact ENNReal.ofReal_ne_top
@@ -734,7 +731,7 @@ private lemma cexp_laplace_stretchedExpGeomKernel_aux {α l₁ l₂ σ : ℝ} {s
       dsimp only [f]; push_cast; ring
     rw [hpull, cexp_laplace_stableSubDensity (by linarith) (by linarith) hln hs.le,
       show ((2 * α / 2 : ℝ) : ℂ) = (α : ℂ) by norm_num]
-    dsimp only [q]; rw [mul_pow, ← Complex.exp_nat_mul, mul_left_comm, ← Complex.exp_add]
+    dsimp only [q]; rw [mul_pow, ← exp_natCast_mul, mul_left_comm, ← Complex.exp_add]
     congr 2; push_cast; ring
   simp_rw [heq_term, tsum_mul_left, tsum_geometric_of_norm_lt_one hq, div_eq_mul_inv]; dsimp [q]
 
@@ -851,7 +848,7 @@ theorem verticalLineIntegral_stretchedExpGeomKernel {α l₁ l₂ σ t a : ℝ} 
     let s : ℂ := (a : ℂ) + (y : ℂ) * I
     have hsp : F n s = ((σ : ℂ) * Complex.exp (-(l₂ : ℂ) * s ^ (α : ℂ))) ^ n *
         Complex.exp (s * (t : ℂ) - (l₁ : ℂ) * s ^ (α : ℂ)) := by
-      dsimp only [F]; rw [mul_pow, ← Complex.exp_nat_mul, mul_assoc, ← Complex.exp_add]
+      dsimp only [F]; rw [mul_pow, ← exp_natCast_mul, mul_assoc, ← Complex.exp_add]
       congr 2; push_cast; ring
     have hq_le : ‖(σ : ℂ) * Complex.exp (-(l₂ : ℂ) * s ^ (α : ℂ))‖ ≤ r :=
       (norm_exp_neg_mul_cpow_le hα₀ hα₁ hl₂ hσ ha y).2
@@ -867,7 +864,7 @@ theorem verticalLineIntegral_stretchedExpGeomKernel {α l₁ l₂ σ t a : ℝ} 
     have hq_lt := norm_exp_neg_mul_cpow_lt_one hα₀ hα₁ hl₂ hσ (s := s) (by simp [s, ha])
     have hterm : ∀ n : ℕ, F n s = Complex.exp (s * (t : ℂ) - (l₁ : ℂ) * s ^ (α : ℂ)) * q ^ n :=
       fun n ↦ by
-        dsimp only [F, q]; rw [mul_pow, ← Complex.exp_nat_mul, mul_left_comm, ← Complex.exp_add]
+        dsimp only [F, q]; rw [mul_pow, ← exp_natCast_mul, mul_left_comm, ← Complex.exp_add]
         congr 2; push_cast; ring
     change Complex.exp (s * (t : ℂ)) * (Complex.exp (-(l₁ : ℂ) * s ^ (α : ℂ)) / (1 - q)) =
       ∑' n : ℕ, F n s

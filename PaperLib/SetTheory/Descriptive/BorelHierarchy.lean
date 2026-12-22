@@ -62,6 +62,11 @@ separations on $\mathbb{R}$.
   `PaperLib.Descriptive.exists_isBoldfaceDelta0_two_and_not_isBoldfaceDelta0_one_real`: concrete
   witnesses
   and strict low-level separations on `ℝ`.
+
+## References
+
+* M. Laczkovich, *Translating measurable sets*, arXiv:2602.01190 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -401,7 +406,7 @@ theorem IsBoldfaceSigma0.biUnion {ι : Type*} {I : Set ι} (hI : I.Countable) {n
     IsBoldfaceSigma0 (n + 1) (⋃ i ∈ I, F i) := by
   rw [Set.biUnion_eq_iUnion]
   have := hI.to_subtype
-  exact IsBoldfaceSigma0.iUnion fun x ↦ hF x.1 x.2
+  exact IsBoldfaceSigma0.iUnion fun x ↦ hF x.val x.property
 
 /-- At positive levels `n + 1`, $\boldsymbol{\Pi}^0_{n + 1}$ is closed under bounded intersections
 over countable index sets. -/
@@ -410,7 +415,7 @@ theorem IsBoldfacePi0.biInter {ι : Type*} {I : Set ι} (hI : I.Countable) {n : 
     IsBoldfacePi0 (n + 1) (⋂ i ∈ I, F i) := by
   rw [Set.biInter_eq_iInter]
   have := hI.to_subtype
-  exact IsBoldfacePi0.iInter fun x ↦ hF x.1 x.2
+  exact IsBoldfacePi0.iInter fun x ↦ hF x.val x.property
 
 /-- The pointclass $\boldsymbol{\Sigma}^0_n$ is closed under binary unions at every level `n`. -/
 theorem IsBoldfaceSigma0.union {n : ℕ} {s t : Set X} (hs : IsBoldfaceSigma0 n s)

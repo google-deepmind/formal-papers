@@ -80,6 +80,11 @@ equivalent to such complexes.
     `PaperLib.TopologicalSpace.isMinimalCWSpace_complexProjectiveSpace`.
   - `PaperLib.TopologicalSpace.not_isTorsionFree_singularCohomology_realProjectiveSpace_two`,
     `PaperLib.TopologicalSpace.not_isMinimalCWSpace_realProjectiveSpace_two`.
+
+## References
+
+* Elia Saini, *Centering toric arrangements of maximal rank*, arXiv:2209.03044 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -627,17 +632,17 @@ theorem isMinimalCWComplex_sphereCWComplex {ι : Type u} [Fintype ι] {n : ℕ}
 private def unitSphereHomeomorphSphere {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (x : E) {r : ℝ} (hr : 0 < r) :
     Metric.sphere (0 : E) 1 ≃ₜ Metric.sphere x r where
-  toFun y := ⟨r • y.1 + x, by
+  toFun y := ⟨r • y.val + x, by
     rw [Metric.mem_sphere, dist_eq_norm, add_sub_cancel_right, norm_smul, Real.norm_eq_abs,
-      abs_of_pos hr, mem_sphere_zero_iff_norm.mp y.2, mul_one]⟩
-  invFun z := ⟨r⁻¹ • (z.1 - x), by
+      abs_of_pos hr, mem_sphere_zero_iff_norm.mp y.property, mul_one]⟩
+  invFun z := ⟨r⁻¹ • (z.val - x), by
     rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos hr,
-      ← dist_eq_norm, Metric.mem_sphere.mp z.2, inv_mul_cancel₀ hr.ne']⟩
+      ← dist_eq_norm, Metric.mem_sphere.mp z.property, inv_mul_cancel₀ hr.ne']⟩
   left_inv y := Subtype.ext <| by simp [hr.ne']
   right_inv z := Subtype.ext <| by simp [hr.ne']
-  continuous_toFun := ((continuous_const.smul continuous_subtype_val).add
+  continuous_toFun := ((continuous_const.smul continuous_subtypeVal).add
     continuous_const).subtype_mk _
-  continuous_invFun := (continuous_const.smul (continuous_subtype_val.sub
+  continuous_invFun := (continuous_const.smul (continuous_subtypeVal.sub
     continuous_const)).subtype_mk _
 
 /-- Every metric sphere `Metric.sphere x r` in a finite-dimensional real normed vector space `E` is
@@ -652,8 +657,8 @@ theorem isMinimalCWSpace_sphere {E : Type u} [NormedAddCommGroup E] [NormedSpace
     exact isMinimalCWSpace_of_isEmpty
   · have hsub : Subsingleton (Metric.sphere x (0 : ℝ)) :=
       ⟨fun a b ↦ Subtype.ext <|
-        (dist_eq_zero.mp (Metric.mem_sphere.mp a.2)).trans
-          (dist_eq_zero.mp (Metric.mem_sphere.mp b.2)).symm⟩
+        (dist_eq_zero.mp (Metric.mem_sphere.mp a.property)).trans
+          (dist_eq_zero.mp (Metric.mem_sphere.mp b.property)).symm⟩
     have : Unique (Metric.sphere x (0 : ℝ)) := uniqueOfSubsingleton ⟨x, by simp⟩
     exact isMinimalCWSpace_of_contractibleSpace
   · suffices hunit : IsMinimalCWSpace (Metric.sphere (0 : E) 1) from
@@ -662,8 +667,8 @@ theorem isMinimalCWSpace_sphere {E : Type u} [NormedAddCommGroup E] [NormedSpace
     · have hsubE : Subsingleton E := Module.finrank_zero_iff.mp hE
       have : IsEmpty (Metric.sphere (0 : E) 1) :=
         ⟨fun v ↦ by
-          have hv0 : v.1 = 0 := hsubE.elim v.1 0
-          have hv1 : ‖v.1‖ = 1 := mem_sphere_zero_iff_norm.mp v.2
+          have hv0 : v.val = 0 := hsubE.elim v.val 0
+          have hv1 : ‖v.val‖ = 1 := mem_sphere_zero_iff_norm.mp v.property
           rw [hv0, norm_zero] at hv1
           exact zero_ne_one hv1⟩
       exact isMinimalCWSpace_of_isEmpty

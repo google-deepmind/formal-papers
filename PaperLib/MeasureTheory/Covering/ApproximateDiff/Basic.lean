@@ -43,6 +43,12 @@ spaces and Euclidean space `EuclideanSpace ℝ (Fin n)` with values in a normed 
 * `MeasureTheory.ae_hasApproxDiffAtOn_of_eqOn`, `MeasureTheory.ae_approxDeriv_eq_of_eqOn`
 * `MeasureTheory.aestronglyMeasurable_approxDeriv`
 * `MeasureTheory.exists_isCompact_whitneyJet_of_ae_hasApproxDiffAtOn`
+
+## References
+
+* Paweł Goldstein, Zofia Grochulska, Piotr Hajłasz, *Constructing diffeomorphisms and
+  homeomorphisms with prescribed derivative*, arXiv:2312.13078 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

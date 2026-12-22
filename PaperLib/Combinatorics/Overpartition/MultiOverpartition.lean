@@ -45,6 +45,12 @@ complete unconditional modulo-`4` characterization of `oddOverpartitionCount n`.
   `Nat.Partition.oddOverpartitionSeries_mul_expand_two_rescale_neg_one_ramanujanPhi`,
   `Nat.Partition.oddOverpartitionCount_mod_four`,
   `Nat.Partition.oddOverpartitionCount_mod_four_eq_zero_iff`.
+
+## References
+
+* Manjil P. Saikia, Abhishek Sarma, James A. Sellers, *Arithmetic properties modulo powers of
+  $2$ for overpartition $k$-tuples with odd parts*, arXiv:2312.12011 (2023) (source licensed
+  under CC0 1.0).
 -/
 
 @[expose] public section
@@ -149,9 +155,9 @@ theorem OddMultiOverpartition.ext_parts {k n : ℕ} {x y : OddMultiOverpartition
 /-- `Fintype` instance on `Nat.Partition.MultiOverpartition k n`. -/
 instance instFintypeMultiOverpartition (k n : ℕ) : Fintype (MultiOverpartition k n) :=
   Fintype.ofEquiv
-    {f : Fin k → (m : Fin (n + 1)) × {x // x ∈ overpartitions m.1} // (∑ i, (f i).1.1) = n}
-    { toFun := fun f ↦ ⟨fun i ↦ (f.1 i).1.1, fun i ↦ (f.1 i).2.1,
-        fun i ↦ mem_overpartitions.mp (f.1 i).2.2, f.2⟩
+    {f : Fin k → (m : Fin (n + 1)) × {x // x ∈ overpartitions m.val} // (∑ i, (f i).1.val) = n}
+    { toFun := fun f ↦ ⟨fun i ↦ (f.val i).1.val, fun i ↦ (f.val i).2.val,
+        fun i ↦ mem_overpartitions.mp (f.val i).2.property, f.property⟩
       invFun := fun x ↦ ⟨fun i ↦ ⟨⟨x.sizes i, Nat.lt_succ_of_le ((Finset.single_le_sum
           (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)).trans_eq x.sum_sizes)⟩,
         ⟨x.parts i, mem_overpartitions.mpr (x.parts_mem i)⟩⟩, x.sum_sizes⟩
@@ -162,9 +168,9 @@ instance instFintypeMultiOverpartition (k n : ℕ) : Fintype (MultiOverpartition
 /-- `Fintype` instance on `Nat.Partition.OddMultiOverpartition k n`. -/
 instance instFintypeOddMultiOverpartition (k n : ℕ) : Fintype (OddMultiOverpartition k n) :=
   Fintype.ofEquiv
-    {f : Fin k → (m : Fin (n + 1)) × {x // x ∈ oddOverpartitions m.1} // (∑ i, (f i).1.1) = n}
-    { toFun := fun f ↦ ⟨fun i ↦ (f.1 i).1.1, fun i ↦ (f.1 i).2.1,
-        fun i ↦ mem_oddOverpartitions.mp (f.1 i).2.2, f.2⟩
+    {f : Fin k → (m : Fin (n + 1)) × {x // x ∈ oddOverpartitions m.val} // (∑ i, (f i).1.val) = n}
+    { toFun := fun f ↦ ⟨fun i ↦ (f.val i).1.val, fun i ↦ (f.val i).2.val,
+        fun i ↦ mem_oddOverpartitions.mp (f.val i).2.property, f.property⟩
       invFun := fun x ↦ ⟨fun i ↦ ⟨⟨x.sizes i, Nat.lt_succ_of_le ((Finset.single_le_sum
           (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)).trans_eq x.sum_sizes)⟩,
         ⟨x.parts i, mem_oddOverpartitions.mpr (x.parts_mem i)⟩⟩, x.sum_sizes⟩
@@ -214,7 +220,7 @@ def multiOverpartitionOneEquiv (n : ℕ) :
   toFun x := ⟨(⟨(x.parts 0).1.parts, (x.parts 0).1.parts_pos,
     (x.parts 0).1.parts_sum.trans (by simpa using x.sum_sizes)⟩, (x.parts 0).2),
     mem_overpartitions.mpr (x.parts_mem 0)⟩
-  invFun y := ⟨fun _ ↦ n, fun _ ↦ y.1, fun _ ↦ mem_overpartitions.mp y.2, by simp⟩
+  invFun y := ⟨fun _ ↦ n, fun _ ↦ y.val, fun _ ↦ mem_overpartitions.mp y.property, by simp⟩
   left_inv x := by
     have hx0 : x.sizes 0 = n := by simpa using x.sum_sizes
     refine MultiOverpartition.ext_parts (fun i ↦ ?_) (fun i ↦ ?_) (fun i ↦ ?_) <;>
@@ -222,10 +228,10 @@ def multiOverpartitionOneEquiv (n : ℕ) :
   right_inv _ := Subtype.ext (Prod.ext (Nat.Partition.ext rfl) rfl)
 
 @[simp] theorem multiOverpartitionOneEquiv_apply_parts (n : ℕ) (x : MultiOverpartition 1 n) :
-    (multiOverpartitionOneEquiv n x).1.1.parts = (x.parts 0).1.parts := rfl
+    (multiOverpartitionOneEquiv n x).val.1.parts = (x.parts 0).1.parts := rfl
 
 @[simp] theorem multiOverpartitionOneEquiv_apply_snd (n : ℕ) (x : MultiOverpartition 1 n) :
-    (multiOverpartitionOneEquiv n x).1.2 = (x.parts 0).2 := rfl
+    (multiOverpartitionOneEquiv n x).val.2 = (x.parts 0).2 := rfl
 
 @[simp] theorem multiOverpartitionOneEquiv_symm_apply_sizes (n : ℕ)
     (y : {x // x ∈ overpartitions n}) (i : Fin 1) :
@@ -233,7 +239,7 @@ def multiOverpartitionOneEquiv (n : ℕ) :
 
 @[simp] theorem multiOverpartitionOneEquiv_symm_apply_parts (n : ℕ)
     (y : {x // x ∈ overpartitions n}) (i : Fin 1) :
-    ((multiOverpartitionOneEquiv n).symm y).parts i = y.1 := rfl
+    ((multiOverpartitionOneEquiv n).symm y).parts i = y.val := rfl
 
 /-- Canonical equivalence identifying `1`-component odd overpartitions of `n` with
 `oddOverpartitions n`. -/
@@ -244,7 +250,7 @@ def oddMultiOverpartitionOneEquiv (n : ℕ) :
     mem_oddOverpartitions.mpr ⟨by simpa [odds, restricted] using
       (isOddOverpartition_iff.mp (x.parts_mem 0)).1,
       (isOddOverpartition_iff.mp (x.parts_mem 0)).2⟩⟩
-  invFun y := ⟨fun _ ↦ n, fun _ ↦ y.1, fun _ ↦ mem_oddOverpartitions.mp y.2, by simp⟩
+  invFun y := ⟨fun _ ↦ n, fun _ ↦ y.val, fun _ ↦ mem_oddOverpartitions.mp y.property, by simp⟩
   left_inv x := by
     have hx0 : x.sizes 0 = n := by simpa using x.sum_sizes
     refine OddMultiOverpartition.ext_parts (fun i ↦ ?_) (fun i ↦ ?_) (fun i ↦ ?_) <;>
@@ -252,10 +258,10 @@ def oddMultiOverpartitionOneEquiv (n : ℕ) :
   right_inv _ := Subtype.ext (Prod.ext (Nat.Partition.ext rfl) rfl)
 
 @[simp] theorem oddMultiOverpartitionOneEquiv_apply_parts (n : ℕ) (x : OddMultiOverpartition 1 n) :
-    (oddMultiOverpartitionOneEquiv n x).1.1.parts = (x.parts 0).1.parts := rfl
+    (oddMultiOverpartitionOneEquiv n x).val.1.parts = (x.parts 0).1.parts := rfl
 
 @[simp] theorem oddMultiOverpartitionOneEquiv_apply_snd (n : ℕ) (x : OddMultiOverpartition 1 n) :
-    (oddMultiOverpartitionOneEquiv n x).1.2 = (x.parts 0).2 := rfl
+    (oddMultiOverpartitionOneEquiv n x).val.2 = (x.parts 0).2 := rfl
 
 @[simp] theorem oddMultiOverpartitionOneEquiv_symm_apply_sizes (n : ℕ)
     (y : {x // x ∈ oddOverpartitions n}) (i : Fin 1) :
@@ -263,14 +269,14 @@ def oddMultiOverpartitionOneEquiv (n : ℕ) :
 
 @[simp] theorem oddMultiOverpartitionOneEquiv_symm_apply_parts (n : ℕ)
     (y : {x // x ∈ oddOverpartitions n}) (i : Fin 1) :
-    ((oddMultiOverpartitionOneEquiv n).symm y).parts i = y.1 := rfl
+    ((oddMultiOverpartitionOneEquiv n).symm y).parts i = y.val := rfl
 
 /-- Canonical inductive equivalence splitting a `(k + 1)`-component overpartition of `n` along
 `Finset.antidiagonal n` into a `k`-component overpartition and an overpartition. -/
 def multiOverpartitionSuccEquiv (k n : ℕ) :
     MultiOverpartition (k + 1) n ≃
       Σ a : Finset.antidiagonal n,
-        MultiOverpartition k a.1.1 × {x // x ∈ overpartitions a.1.2} where
+        MultiOverpartition k a.val.1 × {x // x ∈ overpartitions a.val.2} where
   toFun x :=
     ⟨⟨(∑ j : Fin k, x.sizes j.castSucc, x.sizes (Fin.last k)),
       Finset.mem_antidiagonal.mpr (by rw [← Fin.sum_univ_castSucc, x.sum_sizes])⟩,
@@ -279,38 +285,39 @@ def multiOverpartitionSuccEquiv (k n : ℕ) :
       ⟨x.parts (Fin.last k), mem_overpartitions.mpr (x.parts_mem (Fin.last k))⟩⟩
   invFun z := match z with
     | ⟨a, y, l⟩ =>
-      let sizes : Fin (k + 1) → ℕ := fun i ↦ if h : i.1 < k then y.sizes ⟨i.1, h⟩ else a.1.2
+      let sizes : Fin (k + 1) → ℕ := fun i ↦ if h : i.val < k then y.sizes ⟨i.val, h⟩ else a.val.2
       let parts : ∀ i : Fin (k + 1), Nat.Partition (sizes i) × Finset ℕ := fun i ↦
-        if h : i.1 < k then
-          (⟨(y.parts ⟨i.1, h⟩).1.parts, (y.parts ⟨i.1, h⟩).1.parts_pos,
-            (y.parts ⟨i.1, h⟩).1.parts_sum.trans (by simp [sizes, h])⟩, (y.parts ⟨i.1, h⟩).2)
+        if h : i.val < k then
+          (⟨(y.parts ⟨i.val, h⟩).1.parts, (y.parts ⟨i.val, h⟩).1.parts_pos,
+            (y.parts ⟨i.val, h⟩).1.parts_sum.trans (by simp [sizes, h])⟩, (y.parts ⟨i.val, h⟩).2)
         else
-          (⟨l.1.1.parts, l.1.1.parts_pos, l.1.1.parts_sum.trans (by simp [sizes, h])⟩, l.1.2)
+          (⟨l.val.1.parts, l.val.1.parts_pos,
+            l.val.1.parts_sum.trans (by simp [sizes, h])⟩, l.val.2)
       ⟨sizes, parts, fun i ↦ by
         dsimp only [parts]; rw [isOverpartition_iff]; split_ifs with h
-        · exact isOverpartition_iff.mp (y.parts_mem ⟨i.1, h⟩)
-        · have hlm := isOverpartition_iff.mp (mem_overpartitions.mp l.2); exact hlm,
+        · exact isOverpartition_iff.mp (y.parts_mem ⟨i.val, h⟩)
+        · have hlm := isOverpartition_iff.mp (mem_overpartitions.mp l.property); exact hlm,
         by
-          rw [Fin.sum_univ_castSucc, show (∑ j : Fin k, sizes j.castSucc) = a.1.1 from
+          rw [Fin.sum_univ_castSucc, show (∑ j : Fin k, sizes j.castSucc) = a.val.1 from
             (Finset.sum_congr rfl fun j _ ↦ by simp [sizes, j.isLt]).trans y.sum_sizes,
-            show sizes (Fin.last k) = a.1.2 by simp [sizes]]
-          exact Finset.mem_antidiagonal.mp a.2⟩
+            show sizes (Fin.last k) = a.val.2 by simp [sizes]]
+          exact Finset.mem_antidiagonal.mp a.property⟩
   left_inv x := by
     refine MultiOverpartition.ext_parts (fun i ↦ ?_) (fun i ↦ ?_) (fun i ↦ ?_) <;>
-    · dsimp only; by_cases h : i.1 < k
-      · simp [h, show (⟨i.1, h⟩ : Fin k).castSucc = i from Fin.ext rfl]
+    · dsimp only; by_cases h : i.val < k
+      · simp [h, show (⟨i.val, h⟩ : Fin k).castSucc = i from Fin.ext rfl]
       · have hil : i = Fin.last k := Fin.ext (by simp; omega); subst hil; simp
   right_inv z := by
     obtain ⟨⟨⟨m₁, m₂⟩, hm⟩, y, l⟩ := z
-    have hext : ∀ (a₁ a₂ : Finset.antidiagonal n) (y₁ : MultiOverpartition k a₁.1.1)
-        (y₂ : MultiOverpartition k a₂.1.1) (l₁ : {x // x ∈ overpartitions a₁.1.2})
-        (l₂ : {x // x ∈ overpartitions a₂.1.2}), a₁ = a₂ →
+    have hext : ∀ (a₁ a₂ : Finset.antidiagonal n) (y₁ : MultiOverpartition k a₁.val.1)
+        (y₂ : MultiOverpartition k a₂.val.1) (l₁ : {x // x ∈ overpartitions a₁.val.2})
+        (l₂ : {x // x ∈ overpartitions a₂.val.2}), a₁ = a₂ →
         (∀ i, y₁.sizes i = y₂.sizes i) →
         (∀ i, (y₁.parts i).1.parts = (y₂.parts i).1.parts) →
         (∀ i, (y₁.parts i).2 = (y₂.parts i).2) →
-        l₁.1.1.parts = l₂.1.1.parts → l₁.1.2 = l₂.1.2 →
+        l₁.val.1.parts = l₂.val.1.parts → l₁.val.2 = l₂.val.2 →
         (⟨a₁, y₁, l₁⟩ : Σ a : Finset.antidiagonal n,
-          MultiOverpartition k a.1.1 × {x // x ∈ overpartitions a.1.2}) = ⟨a₂, y₂, l₂⟩ := by
+          MultiOverpartition k a.val.1 × {x // x ∈ overpartitions a.val.2}) = ⟨a₂, y₂, l₂⟩ := by
       intro _ _ _ _ _ _ ha hs hp hS hlp hlS; subst ha
       exact congrArg (Sigma.mk _) (Prod.ext (MultiOverpartition.ext_parts hs hp hS)
         (Subtype.ext (Prod.ext (Nat.Partition.ext hlp) hlS)))
@@ -321,19 +328,19 @@ def multiOverpartitionSuccEquiv (k n : ℕ) :
       y.sum_sizes
 
 @[simp] theorem multiOverpartitionSuccEquiv_apply_fst (k n : ℕ) (x : MultiOverpartition (k + 1) n) :
-    (multiOverpartitionSuccEquiv k n x).1.1 =
+    (multiOverpartitionSuccEquiv k n x).1.val =
       (∑ j : Fin k, x.sizes j.castSucc, x.sizes (Fin.last k)) := rfl
 
 @[simp] theorem multiOverpartitionSuccEquiv_symm_apply_sizes_castSucc (k n : ℕ)
     (z : Σ a : Finset.antidiagonal n,
-      MultiOverpartition k a.1.1 × {x // x ∈ overpartitions a.1.2}) (j : Fin k) :
+      MultiOverpartition k a.val.1 × {x // x ∈ overpartitions a.val.2}) (j : Fin k) :
     ((multiOverpartitionSuccEquiv k n).symm z).sizes j.castSucc = z.2.1.sizes j := by
   dsimp [multiOverpartitionSuccEquiv]; simp [j.isLt]
 
 @[simp] theorem multiOverpartitionSuccEquiv_symm_apply_sizes_last (k n : ℕ)
     (z : Σ a : Finset.antidiagonal n,
-      MultiOverpartition k a.1.1 × {x // x ∈ overpartitions a.1.2}) :
-    ((multiOverpartitionSuccEquiv k n).symm z).sizes (Fin.last k) = z.1.1.2 := by
+      MultiOverpartition k a.val.1 × {x // x ∈ overpartitions a.val.2}) :
+    ((multiOverpartitionSuccEquiv k n).symm z).sizes (Fin.last k) = z.1.val.2 := by
   dsimp [multiOverpartitionSuccEquiv]; simp
 
 /-- Canonical inductive equivalence splitting a `(k + 1)`-component odd overpartition of `n` along
@@ -341,7 +348,7 @@ def multiOverpartitionSuccEquiv (k n : ℕ) :
 def oddMultiOverpartitionSuccEquiv (k n : ℕ) :
     OddMultiOverpartition (k + 1) n ≃
       Σ a : Finset.antidiagonal n,
-        OddMultiOverpartition k a.1.1 × {x // x ∈ oddOverpartitions a.1.2} where
+        OddMultiOverpartition k a.val.1 × {x // x ∈ oddOverpartitions a.val.2} where
   toFun x :=
     ⟨⟨(∑ j : Fin k, x.sizes j.castSucc, x.sizes (Fin.last k)),
       Finset.mem_antidiagonal.mpr (by rw [← Fin.sum_univ_castSucc, x.sum_sizes])⟩,
@@ -350,40 +357,41 @@ def oddMultiOverpartitionSuccEquiv (k n : ℕ) :
       ⟨x.parts (Fin.last k), mem_oddOverpartitions.mpr (x.parts_mem (Fin.last k))⟩⟩
   invFun z := match z with
     | ⟨a, y, l⟩ =>
-      let sizes : Fin (k + 1) → ℕ := fun i ↦ if h : i.1 < k then y.sizes ⟨i.1, h⟩ else a.1.2
+      let sizes : Fin (k + 1) → ℕ := fun i ↦ if h : i.val < k then y.sizes ⟨i.val, h⟩ else a.val.2
       let parts : ∀ i : Fin (k + 1), Nat.Partition (sizes i) × Finset ℕ := fun i ↦
-        if h : i.1 < k then
-          (⟨(y.parts ⟨i.1, h⟩).1.parts, (y.parts ⟨i.1, h⟩).1.parts_pos,
-            (y.parts ⟨i.1, h⟩).1.parts_sum.trans (by simp [sizes, h])⟩, (y.parts ⟨i.1, h⟩).2)
+        if h : i.val < k then
+          (⟨(y.parts ⟨i.val, h⟩).1.parts, (y.parts ⟨i.val, h⟩).1.parts_pos,
+            (y.parts ⟨i.val, h⟩).1.parts_sum.trans (by simp [sizes, h])⟩, (y.parts ⟨i.val, h⟩).2)
         else
-          (⟨l.1.1.parts, l.1.1.parts_pos, l.1.1.parts_sum.trans (by simp [sizes, h])⟩, l.1.2)
+          (⟨l.val.1.parts, l.val.1.parts_pos,
+            l.val.1.parts_sum.trans (by simp [sizes, h])⟩, l.val.2)
       ⟨sizes, parts, fun i ↦ by
         dsimp only [parts]; rw [isOddOverpartition_iff]; split_ifs with h
-        · have hym := isOddOverpartition_iff.mp (y.parts_mem ⟨i.1, h⟩)
+        · have hym := isOddOverpartition_iff.mp (y.parts_mem ⟨i.val, h⟩)
           exact ⟨by simpa [odds, restricted] using hym.1, hym.2⟩
-        · have hlm := isOddOverpartition_iff.mp (mem_oddOverpartitions.mp l.2)
+        · have hlm := isOddOverpartition_iff.mp (mem_oddOverpartitions.mp l.property)
           exact ⟨by simpa [odds, restricted] using hlm.1, hlm.2⟩,
         by
-          rw [Fin.sum_univ_castSucc, show (∑ j : Fin k, sizes j.castSucc) = a.1.1 from
+          rw [Fin.sum_univ_castSucc, show (∑ j : Fin k, sizes j.castSucc) = a.val.1 from
             (Finset.sum_congr rfl fun j _ ↦ by simp [sizes, j.isLt]).trans y.sum_sizes,
-            show sizes (Fin.last k) = a.1.2 by simp [sizes]]
-          exact Finset.mem_antidiagonal.mp a.2⟩
+            show sizes (Fin.last k) = a.val.2 by simp [sizes]]
+          exact Finset.mem_antidiagonal.mp a.property⟩
   left_inv x := by
     refine OddMultiOverpartition.ext_parts (fun i ↦ ?_) (fun i ↦ ?_) (fun i ↦ ?_) <;>
-    · dsimp only; by_cases h : i.1 < k
-      · simp [h, show (⟨i.1, h⟩ : Fin k).castSucc = i from Fin.ext rfl]
+    · dsimp only; by_cases h : i.val < k
+      · simp [h, show (⟨i.val, h⟩ : Fin k).castSucc = i from Fin.ext rfl]
       · have hil : i = Fin.last k := Fin.ext (by simp; omega); subst hil; simp
   right_inv z := by
     obtain ⟨⟨⟨m₁, m₂⟩, hm⟩, y, l⟩ := z
-    have hext : ∀ (a₁ a₂ : Finset.antidiagonal n) (y₁ : OddMultiOverpartition k a₁.1.1)
-        (y₂ : OddMultiOverpartition k a₂.1.1) (l₁ : {x // x ∈ oddOverpartitions a₁.1.2})
-        (l₂ : {x // x ∈ oddOverpartitions a₂.1.2}), a₁ = a₂ →
+    have hext : ∀ (a₁ a₂ : Finset.antidiagonal n) (y₁ : OddMultiOverpartition k a₁.val.1)
+        (y₂ : OddMultiOverpartition k a₂.val.1) (l₁ : {x // x ∈ oddOverpartitions a₁.val.2})
+        (l₂ : {x // x ∈ oddOverpartitions a₂.val.2}), a₁ = a₂ →
         (∀ i, y₁.sizes i = y₂.sizes i) →
         (∀ i, (y₁.parts i).1.parts = (y₂.parts i).1.parts) →
         (∀ i, (y₁.parts i).2 = (y₂.parts i).2) →
-        l₁.1.1.parts = l₂.1.1.parts → l₁.1.2 = l₂.1.2 →
-        (⟨a₁, y₁, l₁⟩ : Σ a : Finset.antidiagonal n, OddMultiOverpartition k a.1.1 ×
-          {x // x ∈ oddOverpartitions a.1.2}) = ⟨a₂, y₂, l₂⟩ := by
+        l₁.val.1.parts = l₂.val.1.parts → l₁.val.2 = l₂.val.2 →
+        (⟨a₁, y₁, l₁⟩ : Σ a : Finset.antidiagonal n, OddMultiOverpartition k a.val.1 ×
+          {x // x ∈ oddOverpartitions a.val.2}) = ⟨a₂, y₂, l₂⟩ := by
       intro _ _ _ _ _ _ ha hs hp hS hlp hlS; subst ha
       exact congrArg (Sigma.mk _) (Prod.ext (OddMultiOverpartition.ext_parts hs hp hS)
         (Subtype.ext (Prod.ext (Nat.Partition.ext hlp) hlS)))
@@ -395,19 +403,19 @@ def oddMultiOverpartitionSuccEquiv (k n : ℕ) :
 
 @[simp] theorem oddMultiOverpartitionSuccEquiv_apply_fst (k n : ℕ)
     (x : OddMultiOverpartition (k + 1) n) :
-    (oddMultiOverpartitionSuccEquiv k n x).1.1 =
+    (oddMultiOverpartitionSuccEquiv k n x).1.val =
       (∑ j : Fin k, x.sizes j.castSucc, x.sizes (Fin.last k)) := rfl
 
 @[simp] theorem oddMultiOverpartitionSuccEquiv_symm_apply_sizes_castSucc (k n : ℕ)
     (z : Σ a : Finset.antidiagonal n,
-      OddMultiOverpartition k a.1.1 × {x // x ∈ oddOverpartitions a.1.2}) (j : Fin k) :
+      OddMultiOverpartition k a.val.1 × {x // x ∈ oddOverpartitions a.val.2}) (j : Fin k) :
     ((oddMultiOverpartitionSuccEquiv k n).symm z).sizes j.castSucc = z.2.1.sizes j := by
   dsimp [oddMultiOverpartitionSuccEquiv]; simp [j.isLt]
 
 @[simp] theorem oddMultiOverpartitionSuccEquiv_symm_apply_sizes_last (k n : ℕ)
     (z : Σ a : Finset.antidiagonal n,
-      OddMultiOverpartition k a.1.1 × {x // x ∈ oddOverpartitions a.1.2}) :
-    ((oddMultiOverpartitionSuccEquiv k n).symm z).sizes (Fin.last k) = z.1.1.2 := by
+      OddMultiOverpartition k a.val.1 × {x // x ∈ oddOverpartitions a.val.2}) :
+    ((oddMultiOverpartitionSuccEquiv k n).symm z).sizes (Fin.last k) = z.1.val.2 := by
   dsimp [oddMultiOverpartitionSuccEquiv]; simp
 
 /-! ### Counting Recurrences and Exact Evaluations -/

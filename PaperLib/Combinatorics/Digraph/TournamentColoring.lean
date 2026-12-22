@@ -19,7 +19,7 @@ graph–tournament correspondence on arbitrary and finite vertex types, building
    simplification, monotonicity, converse swap, `induce` lift, and common out- and in-neighborhood
    characterizations.
 2. **Acyclic colorings and chromatic numbers**: `Digraph.IsAcyclicColoring`,
-   `Digraph.AcyclicColorable`, `Digraph.echromaticNumber : ℕ∞`, and `Digraph.chromaticNumber : ℕ`;
+   `Digraph.AcyclicColorable`, `Digraph.echromaticNumber: ℕ∞`, and `Digraph.chromaticNumber: ℕ`;
    threshold, finiteness, `induce`, `reverse`, and `Iso` APIs; the transitive-partition formula
    `Digraph.IsTournament.chromaticNumber_eq_sInf_partition`; and exact values on `IsEmpty V` (`0`),
    nonempty transitive tournaments (`1`), and `Digraph.cycTournamentFinThree` (`2`).
@@ -27,13 +27,13 @@ graph–tournament correspondence on arbitrary and finite vertex types, building
    `SimpleGraph.backedgeTournament G l` and `Digraph.backedgeGraph D l`; transitivity of
    independent sets and non-independence of cyclic triangles;
    `D.echromaticNumber ≤ G.chromaticNumber`, `G.Colorable (m * k)` when `D.AcyclicColorable k` and
-   `G.CliqueFree (m + 1)`, `G.chromaticNumber ≤ (G.cliqueNum : ℕ∞) * D.echromaticNumber`, and for
+   `G.CliqueFree (m + 1)`, `G.chromaticNumber ≤ (G.cliqueNum: ℕ∞) * D.echromaticNumber`, and for
    triangle-free `G`, `G.chromaticNumber ≤ 2 * D.echromaticNumber` and
-   `(G.chromaticNumber.toNat : ℝ) / 2 ≤ (D.chromaticNumber : ℝ)`.
+   `(G.chromaticNumber.toNat: ℝ) / 2 ≤ (D.chromaticNumber: ℝ)`.
 
-### Boundary regimes (`\label{rem:digraph_tournament_coloring_boundaries}`)
+### Boundary regimes
 All cyclic-triangle, complete-pair, `echromaticNumber`, and backedge colorability theorems hold on
-arbitrary `V : Type*`. Since `¬ D.IsLoopless` forces `D.echromaticNumber = ⊤` and
+arbitrary `V: Type*`. Since `¬ D.IsLoopless` forces `D.echromaticNumber = ⊤` and
 `ENat.toNat ⊤ = 0`, `ℕ`-valued `chromaticNumber` thresholds, induced monotonicity, and real bounds
 carry explicit `[Finite V]` and loopless/tournament guards. On `IsEmpty V`, every digraph has
 `echromaticNumber = 0` and `chromaticNumber = 0`, and `G.CliqueFree 1` (`m = 0`) forces `IsEmpty V`.
@@ -57,6 +57,11 @@ carry explicit `[Finite V]` and loopless/tournament guards. On `IsEmpty V`, ever
   `Digraph.IsTournament.colorable_backedgeGraph_of_acyclicColorable_of_cliqueFree`,
   `Digraph.IsTournament.chromaticNumber_backedgeGraph_le_cliqueNum_mul`,
   `Digraph.IsTournament.chromaticNumber_toNat_div_two_le_chromaticNumber`
+
+## References
+
+* Pierre Charbit, Stéphan Thomassé, *Dichromatic Number and Cycle Inversions*, arXiv:2401.15130
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -102,7 +107,7 @@ theorem isCyclicTriangle_induce_iff {D : Digraph V} {X : Set V} {C' : Set X} :
     (D.induce X).IsCyclicTriangle C' ↔ D.IsCyclicTriangle (Subtype.val '' C') := by
   constructor
   · rintro ⟨u, v, w, huv, hvw, huw, rfl, h1, h2, h3⟩
-    exact ⟨u.1, v.1, w.1, Subtype.val_injective.ne huv, Subtype.val_injective.ne hvw,
+    exact ⟨u.val, v.val, w.val, Subtype.val_injective.ne huv, Subtype.val_injective.ne hvw,
       Subtype.val_injective.ne huw, by simp [Set.image_insert_eq],
       induce_adj.mp h1, induce_adj.mp h2, induce_adj.mp h3⟩
   · rintro ⟨u, v, w, huv, hvw, huw, hEq, h1, h2, h3⟩
@@ -226,7 +231,8 @@ theorem IsCompletePair.induce_image {D : Digraph V} {S : Set V} {X' Y' : Set S}
 theorem IsCompletePair.induce {D : Digraph V} {X Y : Set V} (h : D.IsCompletePair X Y) (S : Set V) :
     (D.induce S).IsCompletePair (Subtype.val ⁻¹' X) (Subtype.val ⁻¹' Y) :=
   ⟨h.1.preimage Subtype.val, fun x hx y hy ↦
-    ⟨induce_adj.mpr (@h.2 x.1 hx y.1 hy).1, fun hyx ↦ (@h.2 x.1 hx y.1 hy).2 (induce_adj.mp hyx)⟩⟩
+    ⟨induce_adj.mpr (@h.2 x.val hx y.val hy).1, fun hyx ↦ (@h.2 x.val hx y.val hy).2
+        (induce_adj.mp hyx)⟩⟩
 
 /-- Digraph isomorphisms preserve and reflect complete pairs. -/
 theorem Iso.isCompletePair_iff {D : Digraph V} {E : Digraph W} (φ : D.Iso E) {X Y : Set V} :
@@ -321,12 +327,12 @@ theorem IsAcyclicColoring.comp_injective {D : Digraph V} {α β : Type*} {c : V 
 /-- Restricting an acyclic coloring to an induced subdigraph yields an acyclic coloring. -/
 theorem IsAcyclicColoring.induce {D : Digraph V} {α : Type*} {c : V → α}
     (hc : D.IsAcyclicColoring c) (S : Set V) :
-    (D.induce S).IsAcyclicColoring (fun x : S ↦ c x.1) := by
+    (D.induce S).IsAcyclicColoring (fun x : S ↦ c x.val) := by
   intro a
-  let φ : ((D.induce S).induce ((fun x : S ↦ c x.1) ⁻¹' {a})).Hom (D.induce (c ⁻¹' {a})) :=
-    ⟨fun x ↦ ⟨x.1.1, x.2⟩, fun {x y} h ↦ by
-      have h1 : (D.induce S).Adj x.1 y.1 := induce_adj.mp h
-      have h2 : D.Adj x.1.1 y.1.1 := induce_adj.mp h1; exact induce_adj.mpr h2⟩
+  let φ : ((D.induce S).induce ((fun x : S ↦ c x.val) ⁻¹' {a})).Hom (D.induce (c ⁻¹' {a})) :=
+    ⟨fun x ↦ ⟨x.val.val, x.property⟩, fun {x y} h ↦ by
+      have h1 : (D.induce S).Adj x.val y.val := induce_adj.mp h
+      have h2 : D.Adj x.val.val y.val.val := induce_adj.mp h1; exact induce_adj.mpr h2⟩
   exact φ.isAcyclic_of_codomain (hc a)
 
 /-- Pulling an acyclic coloring back along a digraph isomorphism preserves acyclicity. -/
@@ -334,7 +340,7 @@ theorem Iso.isAcyclicColoring_comp {D : Digraph V} {E : Digraph W} (φ : D.Iso E
     {c : W → α} (hc : E.IsAcyclicColoring c) : D.IsAcyclicColoring (c ∘ φ) := by
   intro a
   let ψ : (D.induce ((c ∘ φ) ⁻¹' {a})).Hom (E.induce (c ⁻¹' {a})) :=
-    ⟨fun x ↦ ⟨φ x.1, x.2⟩, fun h ↦ induce_adj.mpr (φ.map_rel_iff.mpr (induce_adj.mp h))⟩
+    ⟨fun x ↦ ⟨φ x.val, x.property⟩, fun h ↦ induce_adj.mpr (φ.map_rel_iff.mpr (induce_adj.mp h))⟩
   exact ψ.isAcyclic_of_codomain (hc a)
 
 /-- Arc reversal preserves and reflects acyclic colorings. -/
@@ -376,7 +382,7 @@ theorem AcyclicColorable.of_isEmpty [IsEmpty V] (D : Digraph V) (n : ℕ) :
 
 /-- `AcyclicColorable` is hereditary under taking induced subdigraphs. -/
 theorem AcyclicColorable.induce {D : Digraph V} {n : ℕ} (h : D.AcyclicColorable n) (S : Set V) :
-    (D.induce S).AcyclicColorable n := let ⟨c, hc⟩ := h; ⟨fun x ↦ c x.1, hc.induce S⟩
+    (D.induce S).AcyclicColorable n := let ⟨c, hc⟩ := h; ⟨fun x ↦ c x.val, hc.induce S⟩
 
 /-- Digraph isomorphisms preserve and reflect `n`-acyclic colorability. -/
 theorem Iso.acyclicColorable_iff {D : Digraph V} {E : Digraph W} (φ : D.Iso E) {n : ℕ} :
@@ -396,8 +402,8 @@ theorem acyclicColorable_of_finite [Finite V] {D : Digraph V} (hD : D.IsLoopless
     (Fintype.equivFin V).trans (finCongr Nat.card_eq_fintype_card.symm)
   refine ⟨e, fun a x hx ↦ ?_⟩
   obtain ⟨y, hxy, -⟩ := TransGen.head'_iff.mp hx
-  have hadj : D.Adj x.1 y.1 := induce_adj.mp hxy
-  exact hD.not_adj_self x.1 (e.injective (x.2.trans y.2.symm) ▸ hadj)
+  have hadj : D.Adj x.val y.val := induce_adj.mp hxy
+  exact hD.not_adj_self x.val (e.injective (x.property.trans y.property.symm) ▸ hadj)
 
 /-- Every tournament on a finite vertex type `V` is `(Nat.card V)`-acyclically colorable. -/
 theorem IsTournament.acyclicColorable_of_finite [Finite V] {D : Digraph V} (hD : D.IsTournament) :
@@ -596,7 +602,7 @@ theorem IsTournament.chromaticNumber_eq_one_of_isTrans [Nonempty V] {D : Digraph
 /-- The cyclic `3`-tournament `cycTournamentFinThree` has `echromaticNumber = 2`. -/
 theorem echromaticNumber_cycTournamentFinThree : cycTournamentFinThree.echromaticNumber = 2 := by
   have hcol2 : cycTournamentFinThree.AcyclicColorable 2 := by
-    let c : Fin 3 → Fin 2 := fun i ↦ if i.1 < 2 then 0 else 1
+    let c : Fin 3 → Fin 2 := fun i ↦ if i.val < 2 then 0 else 1
     refine ⟨c, isTournament_cycTournamentFinThree.isAcyclicColoring_iff_forall_isTrans.mpr
       fun a ↦ ⟨fun ⟨x, hx⟩ ⟨y, hy⟩ ⟨z, hz⟩ hxy hyz ↦ ?_⟩⟩
     simp only [Set.mem_preimage, Set.mem_singleton_iff, c] at hx hy hz
@@ -719,14 +725,15 @@ variable {V : Type*}
 theorem IsIndepSet.isTrans_induce_backedgeTournament {G : SimpleGraph V} {S : Set V}
     (hS : G.IsIndepSet S) (l : LinearOrder V) :
     IsTrans S ((G.backedgeTournament l).induce S).Adj := by
-  have hadj : ∀ x y : S, ((G.backedgeTournament l).induce S).Adj x y ↔ @LT.lt V l.toLT x.1 y.1 := by
+  have hadj : ∀ x y : S, ((G.backedgeTournament l).induce S).Adj x y ↔
+      @LT.lt V l.toLT x.val y.val := by
     intro x y
     rw [Digraph.induce_adj, backedgeTournament_adj]
     exact ⟨fun h ↦ h.elim And.left fun ⟨hgt, hG⟩ ↦
-        (hS x.2 y.2 (@ne_of_gt V l.toPreorder x.1 y.1 hgt) hG).elim,
-      fun hlt ↦ .inl ⟨hlt, hS x.2 y.2 (@ne_of_lt V l.toPreorder x.1 y.1 hlt)⟩⟩
+        (hS x.property y.property (@ne_of_gt V l.toPreorder x.val y.val hgt) hG).elim,
+      fun hlt ↦ .inl ⟨hlt, hS x.property y.property (@ne_of_lt V l.toPreorder x.val y.val hlt)⟩⟩
   exact ⟨fun x y z hxy hyz ↦ (hadj x z).mpr
-    (@lt_trans V l.toPreorder x.1 y.1 z.1 ((hadj x y).mp hxy) ((hadj y z).mp hyz))⟩
+    (@lt_trans V l.toPreorder x.val y.val z.val ((hadj x y).mp hxy) ((hadj y z).mp hyz))⟩
 
 /-- Every cyclic triangle `C` of `G.backedgeTournament l` contains at least one undirected edge of
 `G`. -/
@@ -794,18 +801,18 @@ private lemma colorable_induce_backedgeGraph_of_isTrans_of_cliqueFree {D : Digra
     (hcf : (D.backedgeGraph l).CliqueFree (m + 1)) :
     ((D.backedgeGraph l).induce W).Colorable m := by
   classical
-  let H : Digraph W := ⟨fun x y ↦ @LT.lt V l.toLT x.1 y.1 ∧ D.Adj y.1 x.1⟩
+  let H : Digraph W := ⟨fun x y ↦ @LT.lt V l.toLT x.val y.val ∧ D.Adj y.val x.val⟩
   have hH_trans : IsTrans W H.Adj :=
     ⟨fun x y z ⟨hxy_lt, hyx⟩ ⟨hyz_lt, hzy⟩ ↦
-      ⟨@lt_trans V l.toPreorder x.1 y.1 z.1 hxy_lt hyz_lt,
+      ⟨@lt_trans V l.toPreorder x.val y.val z.val hxy_lt hyz_lt,
         induce_adj.mp (htrans.trans z y x (induce_adj.mpr hzy) (induce_adj.mpr hyx))⟩⟩
   have hle_inc : (D.backedgeGraph l).induce W ≤ H.toSimpleGraphInclusive := by
     intro x y hxy
     rw [SimpleGraph.induce_adj, backedgeGraph_adj] at hxy
     refine ⟨fun hEq ↦ ?_, hxy.imp id id⟩
-    have hval : x.1 = y.1 := congrArg Subtype.val hEq
-    exact hxy.elim (fun h ↦ @lt_irrefl V l.toPreorder x.1 (hval ▸ h.1))
-      fun h ↦ @lt_irrefl V l.toPreorder x.1 (hval ▸ h.1)
+    have hval : x.val = y.val := congrArg Subtype.val hEq
+    exact hxy.elim (fun h ↦ @lt_irrefl V l.toPreorder x.val (hval ▸ h.1))
+      fun h ↦ @lt_irrefl V l.toPreorder x.val (hval ▸ h.1)
   refine SimpleGraph.colorable_of_le_toSimpleGraphInclusive_of_forall_isPath_length_lt hle_inc ?_
   intro u v p hp
   by_contra hge
@@ -818,7 +825,7 @@ private lemma colorable_induce_backedgeGraph_of_isTrans_of_cliqueFree {D : Digra
     rw [List.toFinset_card_of_nodup hmap_nodup, List.length_map,
       @Quiver.Path.vertices_length W ⟨H.AdjHom⟩ u v p]
   have hall_pair : ∀ {L : List W}, L.Pairwise H.Adj → ∀ ⦃x y : W⦄, x ∈ L → y ∈ L → x ≠ y →
-      (D.backedgeGraph l).Adj x.1 y.1 := by
+      (D.backedgeGraph l).Adj x.val y.val := by
     intro L hL
     induction hL with
     | nil => intro x _ hx; cases hx

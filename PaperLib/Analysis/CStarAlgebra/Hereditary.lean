@@ -35,6 +35,11 @@ $C^*$-subalgebras and closed left ideals.
   sandwich characterizations of hereditary subalgebras, hereditariness of closed ideals, corners,
   and $\overline{c A c}$, and the complete-lattice order isomorphism between hereditary
   $C^*$-subalgebras and closed left ideals.
+
+## References
+
+* David P. Blecher, Ikhan Choi, *A solution to Haagerup's problem: Normality of weights is
+  commutatively determined*, arXiv:2610.35774 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -119,31 +124,31 @@ instance instCompleteLatticeClosedLeftIdeal :
   __ := (inferInstance : PartialOrder {L : Submodule ℂ A // L.IsClosedLeftIdeal})
   top := ⟨⊤, isClosedLeftIdeal_top⟩
   bot := ⟨⊥, isClosedLeftIdeal_bot⟩
-  inf L₁ L₂ := ⟨L₁.1 ⊓ L₂.1, L₁.2.inf L₂.2⟩
-  sup L₁ L₂ := ⟨(L₁.1 ⊔ L₂.1).topologicalClosure,
-    isClosedLeftIdeal_topologicalClosure_sup L₁.2 L₂.2⟩
+  inf L₁ L₂ := ⟨L₁.val ⊓ L₂.val, L₁.property.inf L₂.property⟩
+  sup L₁ L₂ := ⟨(L₁.val ⊔ L₂.val).topologicalClosure,
+    isClosedLeftIdeal_topologicalClosure_sup L₁.property L₂.property⟩
   sInf S := ⟨sInf (Subtype.val '' S),
-    isClosedLeftIdeal_sInf (by rintro _ ⟨L, hL, rfl⟩; exact L.2)⟩
+    isClosedLeftIdeal_sInf (by rintro _ ⟨L, hL, rfl⟩; exact L.property)⟩
   sSup S := ⟨(sSup (Subtype.val '' S)).topologicalClosure,
-    isClosedLeftIdeal_topologicalClosure_sSup (by rintro _ ⟨L, hL, rfl⟩; exact L.2)⟩
-  le_top L := le_top (a := L.1)
-  bot_le L := bot_le (a := L.1)
-  inf_le_left L₁ L₂ := inf_le_left (a := L₁.1) (b := L₂.1)
-  inf_le_right L₁ L₂ := inf_le_right (a := L₁.1) (b := L₂.1)
+    isClosedLeftIdeal_topologicalClosure_sSup (by rintro _ ⟨L, hL, rfl⟩; exact L.property)⟩
+  le_top L := le_top (a := L.val)
+  bot_le L := bot_le (a := L.val)
+  inf_le_left L₁ L₂ := inf_le_left (a := L₁.val) (b := L₂.val)
+  inf_le_right L₁ L₂ := inf_le_right (a := L₁.val) (b := L₂.val)
   le_inf _ _ _ h₁ h₂ := le_inf (α := Submodule ℂ A) h₁ h₂
   le_sup_left L₁ L₂ :=
-    (le_sup_left : L₁.1 ≤ L₁.1 ⊔ L₂.1).trans (Submodule.le_topologicalClosure _)
+    (le_sup_left : L₁.val ≤ L₁.val ⊔ L₂.val).trans (Submodule.le_topologicalClosure _)
   le_sup_right L₁ L₂ :=
-    (le_sup_right : L₂.1 ≤ L₁.1 ⊔ L₂.1).trans (Submodule.le_topologicalClosure _)
+    (le_sup_right : L₂.val ≤ L₁.val ⊔ L₂.val).trans (Submodule.le_topologicalClosure _)
   sup_le _ _ L₃ h₁ h₂ :=
-    Submodule.topologicalClosure_minimal _ (sup_le (α := Submodule ℂ A) h₁ h₂) L₃.2.1
+    Submodule.topologicalClosure_minimal _ (sup_le (α := Submodule ℂ A) h₁ h₂) L₃.property.1
   isGLB_sInf S := ⟨fun _ hL ↦ sInf_le (α := Submodule ℂ A) (Set.mem_image_of_mem Subtype.val hL),
     fun _ hR ↦ le_sInf (α := Submodule ℂ A) (by rintro _ ⟨L, hL, rfl⟩; exact hR hL)⟩
   isLUB_sSup S := ⟨fun _ hL ↦
       (le_sSup (α := Submodule ℂ A) (Set.mem_image_of_mem Subtype.val hL)).trans
         (Submodule.le_topologicalClosure _),
     fun R hR ↦ Submodule.topologicalClosure_minimal _
-      (sSup_le (α := Submodule ℂ A) (by rintro _ ⟨L, hL, rfl⟩; exact hR hL)) R.2.1⟩
+      (sSup_le (α := Submodule ℂ A) (by rintro _ ⟨L, hL, rfl⟩; exact hR hL)) R.property.1⟩
 
 /-- The *symmetric core* $B(L) = L \cap L^* = \{x \in L : x^* \in L\}$ of a closed left ideal
 $L \subseteq A$, bundled as a non-unital $*$-subalgebra of $A$. -/
@@ -204,18 +209,6 @@ theorem IsHereditary.isClosed {B : NonUnitalStarSubalgebra ℂ A} (hB : B.IsHere
 /-- Order-hereditariness: if $0 \le a \le b$ with $b \in B$, then $a \in B$. -/
 theorem IsHereditary.mem_of_nonneg_of_le {B : NonUnitalStarSubalgebra ℂ A} (hB : B.IsHereditary)
     {a b : A} (hb : b ∈ B) (ha : 0 ≤ a) (hab : a ≤ b) : a ∈ B := hB.2 hb ha hab
-
-/-- The whole $C^*$-algebra $\top$ is a hereditary $C^*$-subalgebra. -/
-theorem isHereditary_top : (⊤ : NonUnitalStarSubalgebra ℂ A).IsHereditary :=
-  ⟨isClosed_univ, fun _ _ _ _ _ ↦ trivial⟩
-
-/-- The zero $*$-subalgebra $\bot$ is a hereditary $C^*$-subalgebra. -/
-theorem isHereditary_bot : (⊥ : NonUnitalStarSubalgebra ℂ A).IsHereditary := by
-  refine ⟨?_, fun _ _ hb ha hab ↦ ?_⟩
-  · rw [NonUnitalStarAlgebra.coe_bot]
-    exact isClosed_singleton
-  · rw [NonUnitalStarAlgebra.mem_bot] at hb ⊢
-    exact le_antisymm (hab.trans_eq hb) ha
 
 /-- Binary intersections of hereditary $C^*$-subalgebras are hereditary. -/
 theorem IsHereditary.inf {B₁ B₂ : NonUnitalStarSubalgebra ℂ A} (h₁ : B₁.IsHereditary)
@@ -374,8 +367,8 @@ theorem isHereditary_of_nonneg_sandwich {B : NonUnitalStarSubalgebra ℂ A}
         show ‖(sb - sb * e : B)‖ = ‖CFC.sqrt b - CFC.sqrt b * (e : A)‖ from rfl,
         hnorm_x b (ha.trans hab)]
       exact CStarAlgebra.norm_le_norm_of_le_of_nonneg
-        (hu_sa.conjugate_le_conjugate (Unitization.inr_le_inr_iff.mpr hab))
-        (hu_sa.conjugate_nonneg (Unitization.inr_nonneg_iff.mpr ha))
+        (hu_sa.conjugate_le_conjugate ((Unitization.inr_le_inr_iff ℂ).mpr hab))
+        (hu_sa.conjugate_nonneg ((Unitization.inr_nonneg_iff ℂ).mpr ha))
     have hsqrt : Tendsto (fun e : B ↦ Real.sqrt (‖(sb - sb * e : B)‖ ^ 2)) l (𝓝 0) := by
       simpa only [Real.sqrt_zero, Function.comp_def] using
         (Real.continuous_sqrt.tendsto 0).comp hsb_lim
@@ -398,7 +391,7 @@ theorem isHereditary_of_nonneg_sandwich {B : NonUnitalStarSubalgebra ℂ A}
       _ = (e : A) * a * (e : A) := by rw [CFC.sqrt_mul_sqrt_self a ha]
   refine hB_closed.mem_of_tendsto heae_lim ?_
   filter_upwards [hl.eventually_nonneg] with e he₀
-  exact hB_sand e.2 he₀ ha
+  exact hB_sand e.property he₀ ha
 
 /-- Sandwich characterization of hereditary $C^*$-subalgebras: a norm-closed $*$-subalgebra
 $B \subseteq A$ is hereditary if and only if $b_1 a b_2 \in B$ for all $b_1, b_2 \in B$ and
@@ -464,8 +457,8 @@ theorem IsHereditary.symmetricCore_associatedLeftIdeal {B : NonUnitalStarSubalge
     fun hx ↦ ⟨B.mul_mem (B.star_mem' hx) hx, B.mul_mem hx (B.star_mem' hx)⟩⟩
   let h : A := ℜ x
   let k : A := ℑ x
-  have hh_sa : IsSelfAdjoint h := (ℜ x).2
-  have hk_sa : IsSelfAdjoint k := (ℑ x).2
+  have hh_sa : IsSelfAdjoint h := (ℜ x).property
+  have hk_sa : IsSelfAdjoint k := (ℑ x).property
   have hx_eq : h + Complex.I • k = x := realPart_add_I_smul_imaginaryPart x
   have hstar_x : star x = h - Complex.I • k := by
     rw [← hx_eq, star_add, star_smul, hh_sa.star_eq, hk_sa.star_eq,
@@ -547,7 +540,7 @@ theorem associatedLeftIdeal_symmetricCore {L : Submodule ℂ A} (hL : L.IsClosed
       filter_upwards [hsq] with e he
       rw [Real.norm_of_nonneg (norm_nonneg _)]
       exact Real.le_sqrt_of_sq_le he
-    exact hL.isClosed.mem_of_tendsto hlim (Eventually.of_forall fun e ↦ hL.mul_mem x e.2.1)
+    exact hL.isClosed.mem_of_tendsto hlim (Eventually.of_forall fun e ↦ hL.mul_mem x e.property.1)
   · rw [star_mul, star_star]
     exact hL.mul_mem (star x) hx
 
@@ -565,17 +558,18 @@ $L \mapsto B(L) = L \cap L^*$. -/
 @[expose] def hereditaryClosedLeftIdealOrderIso :
     {B : NonUnitalStarSubalgebra ℂ A // B.IsHereditary} ≃o
       {L : Submodule ℂ A // L.IsClosedLeftIdeal} where
-  toFun B := ⟨B.2.associatedLeftIdeal, B.2.isClosedLeftIdeal_associatedLeftIdeal⟩
-  invFun L := ⟨L.2.symmetricCore, L.2.isHereditary_symmetricCore⟩
-  left_inv B := Subtype.ext B.2.symmetricCore_associatedLeftIdeal
-  right_inv L := Subtype.ext L.2.associatedLeftIdeal_symmetricCore
+  toFun B := ⟨B.property.associatedLeftIdeal, B.property.isClosedLeftIdeal_associatedLeftIdeal⟩
+  invFun L := ⟨L.property.symmetricCore, L.property.isHereditary_symmetricCore⟩
+  left_inv B := Subtype.ext B.property.symmetricCore_associatedLeftIdeal
+  right_inv L := Subtype.ext L.property.associatedLeftIdeal_symmetricCore
   map_rel_iff' {B₁ B₂} :=
-    ⟨fun (h : B₁.2.associatedLeftIdeal ≤ B₂.2.associatedLeftIdeal) ↦ by
-      change B₁.1 ≤ B₂.1
-      rw [← B₁.2.symmetricCore_associatedLeftIdeal, ← B₂.2.symmetricCore_associatedLeftIdeal]
+    ⟨fun (h : B₁.property.associatedLeftIdeal ≤ B₂.property.associatedLeftIdeal) ↦ by
+      change B₁.val ≤ B₂.val
+      rw [← B₁.property.symmetricCore_associatedLeftIdeal, ←
+          B₂.property.symmetricCore_associatedLeftIdeal]
       exact Submodule.IsClosedLeftIdeal.symmetricCore_mono _ _ h,
-     fun (h : B₁.1 ≤ B₂.1) ↦
-       NonUnitalStarSubalgebra.IsHereditary.associatedLeftIdeal_mono B₁.2 B₂.2 h⟩
+     fun (h : B₁.val ≤ B₂.val) ↦
+       NonUnitalStarSubalgebra.IsHereditary.associatedLeftIdeal_mono B₁.property B₂.property h⟩
 
 /-- The underlying closed left ideal of `hereditaryClosedLeftIdealOrderIso B` is
 `B.2.associatedLeftIdeal`. -/
@@ -583,7 +577,7 @@ $L \mapsto B(L) = L \cap L^*$. -/
 theorem coe_hereditaryClosedLeftIdealOrderIso_apply
     (B : {B : NonUnitalStarSubalgebra ℂ A // B.IsHereditary}) :
     ((hereditaryClosedLeftIdealOrderIso B : {L : Submodule ℂ A // L.IsClosedLeftIdeal}) :
-      Submodule ℂ A) = B.2.associatedLeftIdeal := rfl
+      Submodule ℂ A) = B.property.associatedLeftIdeal := rfl
 
 /-- The underlying hereditary $C^*$-subalgebra of `hereditaryClosedLeftIdealOrderIso.symm L` is
 `L.2.symmetricCore`. -/
@@ -592,7 +586,7 @@ theorem coe_hereditaryClosedLeftIdealOrderIso_symm_apply
     (L : {L : Submodule ℂ A // L.IsClosedLeftIdeal}) :
     ((hereditaryClosedLeftIdealOrderIso.symm L :
       {B : NonUnitalStarSubalgebra ℂ A // B.IsHereditary}) : NonUnitalStarSubalgebra ℂ A) =
-      L.2.symmetricCore := rfl
+      L.property.symmetricCore := rfl
 
 end OrderIso
 end CStarAlgebra
@@ -609,20 +603,22 @@ variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing
 instance instCompleteLatticeHereditary :
     CompleteLattice {B : NonUnitalStarSubalgebra ℂ A // B.IsHereditary} where
   __ := (inferInstance : PartialOrder {B : NonUnitalStarSubalgebra ℂ A // B.IsHereditary})
-  top := ⟨⊤, isHereditary_top⟩
-  bot := ⟨⊥, isHereditary_bot⟩
-  inf B₁ B₂ := ⟨B₁.1 ⊓ B₂.1, B₁.2.inf B₂.2⟩
+  top := ⟨⊤, isClosed_univ, fun _ _ _ _ _ ↦ trivial⟩
+  bot := ⟨⊥, by rw [NonUnitalStarAlgebra.coe_bot]; exact isClosed_singleton, fun _ _ hb ha hab ↦ by
+    rw [NonUnitalStarAlgebra.mem_bot] at hb ⊢
+    exact le_antisymm (hab.trans_eq hb) ha⟩
+  inf B₁ B₂ := ⟨B₁.val ⊓ B₂.val, B₁.property.inf B₂.property⟩
   sup B₁ B₂ := CStarAlgebra.hereditaryClosedLeftIdealOrderIso.symm
     (CStarAlgebra.hereditaryClosedLeftIdealOrderIso B₁ ⊔
       CStarAlgebra.hereditaryClosedLeftIdealOrderIso B₂)
   sInf S := ⟨sInf (Subtype.val '' S),
-    isHereditary_sInf (by rintro _ ⟨B, hB, rfl⟩; exact B.2)⟩
+    isHereditary_sInf (by rintro _ ⟨B, hB, rfl⟩; exact B.property)⟩
   sSup S := CStarAlgebra.hereditaryClosedLeftIdealOrderIso.symm
     (sSup (CStarAlgebra.hereditaryClosedLeftIdealOrderIso '' S))
-  le_top B := le_top (a := B.1)
-  bot_le B := bot_le (a := B.1)
-  inf_le_left B₁ B₂ := inf_le_left (a := B₁.1) (b := B₂.1)
-  inf_le_right B₁ B₂ := inf_le_right (a := B₁.1) (b := B₂.1)
+  le_top B := le_top (a := B.val)
+  bot_le B := bot_le (a := B.val)
+  inf_le_left B₁ B₂ := inf_le_left (a := B₁.val) (b := B₂.val)
+  inf_le_right B₁ B₂ := inf_le_right (a := B₁.val) (b := B₂.val)
   le_inf _ _ _ h₁ h₂ := le_inf (α := NonUnitalStarSubalgebra ℂ A) h₁ h₂
   le_sup_left _ _ := CStarAlgebra.hereditaryClosedLeftIdealOrderIso.le_symm_apply.mpr le_sup_left
   le_sup_right _ _ := CStarAlgebra.hereditaryClosedLeftIdealOrderIso.le_symm_apply.mpr le_sup_right
@@ -734,12 +730,12 @@ instance instRingCorner {p : A} (hp : IsStarProjection p) : Ring hp.corner where
   __ := hp.instOneCorner
   one_mul x := Subtype.ext <| by
     change p * (x : A) = x
-    calc p * (x : A) = (p * p) * (x : A) * p := by nth_rw 1 [← x.2]; noncomm_ring
-      _ = x := by rw [hp.isIdempotentElem.eq, x.2]
+    calc p * (x : A) = (p * p) * (x : A) * p := by nth_rw 1 [← x.property]; noncomm_ring
+      _ = x := by rw [hp.isIdempotentElem.eq, x.property]
   mul_one x := Subtype.ext <| by
     change (x : A) * p = x
-    calc (x : A) * p = p * (x : A) * (p * p) := by nth_rw 1 [← x.2]; noncomm_ring
-      _ = x := by rw [hp.isIdempotentElem.eq, x.2]
+    calc (x : A) * p = p * (x : A) * (p * p) := by nth_rw 1 [← x.property]; noncomm_ring
+      _ = x := by rw [hp.isIdempotentElem.eq, x.property]
 
 /-- Normed ring structure on the projection corner $p A p$. -/
 noncomputable instance instNormedRingCorner {p : A} (hp : IsStarProjection p) :

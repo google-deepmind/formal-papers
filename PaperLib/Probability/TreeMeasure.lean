@@ -77,6 +77,11 @@ finite nonempty alphabet `α`:
   `ProbabilityTheory.nonIIDTreeTransition`, `ProbabilityTheory.nonIIDTreeMeasure`,
   `ProbabilityTheory.not_indepFun_nonIIDTreeMeasure_zero_one`,
   `ProbabilityTheory.nonIIDTreeMeasure_ne_infinitePi`.
+
+## References
+
+* James Tian, *Random Frame Decompositions from Weighted Residual Flows*, arXiv:2601.00349
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -220,13 +225,14 @@ theorem disjoint_wordCylinder_of_length_eq {w₁ w₂ : List α} (hlen : w₁.le
 
 /-- Words of length `n` have pairwise disjoint word cylinders. -/
 theorem pairwise_disjoint_wordCylinder_of_length (n : ℕ) :
-    Pairwise (Disjoint on fun w : {w : List α // w.length = n} ↦ wordCylinder w.1) := by
+    Pairwise (Disjoint on fun w : {w : List α // w.length = n} ↦ wordCylinder w.val) := by
   intro w₁ w₂ hne
-  exact disjoint_wordCylinder_of_length_eq (w₁.2.trans w₂.2.symm) fun h ↦ hne (Subtype.ext h)
+  exact disjoint_wordCylinder_of_length_eq (w₁.property.trans w₂.property.symm) fun h ↦
+    hne (Subtype.ext h)
 
 /-- The word cylinders of length `n` cover the sequence space `ℕ → α`. -/
 theorem iUnion_wordCylinder_length_eq_univ (n : ℕ) :
-    (⋃ w : {w : List α // w.length = n}, wordCylinder w.1) = Set.univ := by
+    (⋃ w : {w : List α // w.length = n}, wordCylinder w.val) = Set.univ := by
   ext ω
   simp only [Set.mem_iUnion, mem_wordCylinder_iff, Set.mem_univ, iff_true]
   exact ⟨⟨prefixList n ω, length_prefixList n ω⟩, by simp⟩
@@ -246,11 +252,11 @@ theorem wordCylinder_eq_biUnion_append_singleton [Fintype α] (w : List α) :
 
 /-- `wordCylinder w` as the finite intersection of coordinate preimages. -/
 theorem wordCylinder_eq_iInter (w : List α) :
-    wordCylinder w = ⋂ k : Fin w.length, (fun ω : ℕ → α ↦ ω k.1) ⁻¹' {w[k.1]'k.2} := by
+    wordCylinder w = ⋂ k : Fin w.length, (fun ω : ℕ → α ↦ ω k.val) ⁻¹' {w[k.val]'k.isLt} := by
   ext ω
   simp only [mem_wordCylinder_iff_forall, Set.mem_iInter, Set.mem_preimage,
     Set.mem_singleton_iff]
-  exact ⟨fun h k ↦ h k.1 k.2, fun h k hk ↦ h ⟨k, hk⟩⟩
+  exact ⟨fun h k ↦ h k.val k.isLt, fun h k hk ↦ h ⟨k, hk⟩⟩
 
 /-- Over an alphabet with measurable singletons, every word cylinder is measurable for the
 product σ-algebra `MeasurableSpace.pi`. -/
@@ -258,21 +264,22 @@ product σ-algebra `MeasurableSpace.pi`. -/
 theorem measurableSet_wordCylinder [MeasurableSpace α] [MeasurableSingletonClass α]
     (w : List α) : MeasurableSet (wordCylinder w) := by
   rw [wordCylinder_eq_iInter]
-  exact MeasurableSet.iInter fun k ↦ (measurableSet_singleton _).preimage (measurable_pi_apply k.1)
+  exact MeasurableSet.iInter fun k ↦
+    (measurableSet_singleton _).preimage (measurable_pi_apply k.val)
 
 /-- Over a discrete topological alphabet, every word cylinder is open in the product topology. -/
 theorem isOpen_wordCylinder [TopologicalSpace α] [DiscreteTopology α] (w : List α) :
     IsOpen (wordCylinder w) := by
   rw [wordCylinder_eq_iInter]
   exact isOpen_iInter_of_finite fun k ↦
-    (isOpen_discrete {w[k.1]'k.2}).preimage (continuous_apply k.1)
+    (isOpen_discrete {w[k.val]'k.isLt}).preimage (continuous_apply k.val)
 
 /-- Over a `T1Space` (in particular, discrete) alphabet, every word cylinder is closed in the
 product topology. -/
 theorem isClosed_wordCylinder [TopologicalSpace α] [T1Space α] (w : List α) :
     IsClosed (wordCylinder w) := by
   rw [wordCylinder_eq_iInter]
-  exact isClosed_iInter fun k ↦ isClosed_singleton.preimage (continuous_apply k.1)
+  exact isClosed_iInter fun k ↦ isClosed_singleton.preimage (continuous_apply k.val)
 
 end WordCylinder
 
@@ -281,9 +288,9 @@ section PrefixFiltration
 /-- Canonical equivalence between length-`n` words `{w : List α // w.length = n}` and
 `Fin n → α`. -/
 def wordLengthEquivFin (α : Type*) (n : ℕ) : {w : List α // w.length = n} ≃ (Fin n → α) where
-  toFun w k := w.1[k.1]'(by rw [w.2]; exact k.2)
+  toFun w k := w.val[k.val]'(by rw [w.property]; exact k.isLt)
   invFun f := ⟨List.ofFn f, List.length_ofFn⟩
-  left_inv w := Subtype.ext (List.ext_getElem (by simp [w.2]) fun i hi _ ↦ by simp)
+  left_inv w := Subtype.ext (List.ext_getElem (by simp [w.property]) fun i hi _ ↦ by simp)
   right_inv f := funext fun k ↦ by simp
 
 /-- Canonical `Fintype` instance on fixed-length words `{w : List α // w.length = n}` when `α` is
@@ -296,19 +303,19 @@ instance instFintypeWordOfLength (α : Type*) [Fintype α] (n : ℕ) :
 `{w : List α // w.length = n} × α` obtained by splitting off the last letter. -/
 def wordLengthSuccEquiv (α : Type*) (n : ℕ) :
     {w : List α // w.length = n + 1} ≃ {w : List α // w.length = n} × α where
-  toFun w := (⟨w.1.take n, by simp [w.2]⟩, w.1[n]'(by omega))
-  invFun p := ⟨p.1.1 ++ [p.2], by simp [p.1.2]⟩
+  toFun w := (⟨w.val.take n, by simp [w.property]⟩, w.val[n]'(by omega))
+  invFun p := ⟨p.1.val ++ [p.2], by simp [p.1.property]⟩
   left_inv w := by
     ext1
-    refine List.ext_getElem (by simp [w.2]) fun i hi _ ↦ ?_
-    have hlen : (w.1.take n).length = n := by simp [w.2]
-    rcases lt_or_eq_of_le (Nat.lt_succ_iff.1 (by simpa [w.2] using hi)) with hi' | hi_eq
+    refine List.ext_getElem (by simp [w.property]) fun i hi _ ↦ ?_
+    have hlen : (w.val.take n).length = n := by simp [w.property]
+    rcases lt_or_eq_of_le (Nat.lt_succ_iff.1 (by simpa [w.property] using hi)) with hi' | hi_eq
     · rw [List.getElem_append_left (by simpa [hlen] using hi'), List.getElem_take]
     · subst hi_eq
       rw [List.getElem_append_right hlen.le]
       simp [hlen]
   right_inv p := by
-    have hlen : p.1.1.length = n := p.1.2
+    have hlen : p.1.val.length = n := p.1.property
     ext1
     · ext1
       simp [hlen]
@@ -400,11 +407,11 @@ length-`n` word cylinders. -/
 theorem measurableSet_wordPrefixFiltration_eq_biUnion {α : Type*} [Finite α] [MeasurableSpace α]
     [MeasurableSingletonClass α] {n : ℕ} {s : Set (ℕ → α)}
     (hs : MeasurableSet[wordPrefixFiltration α n] s) :
-    ∃ F : Finset {w : List α // w.length = n}, s = ⋃ w ∈ F, wordCylinder w.1 := by
+    ∃ F : Finset {w : List α // w.length = n}, s = ⋃ w ∈ F, wordCylinder w.val := by
   classical
   have := Fintype.ofFinite α
   obtain ⟨T, rfl⟩ := measurableSet_wordPrefixFiltration_iff.mp hs
-  refine ⟨Finset.univ.filter (fun w : {w : List α // w.length = n} ↦ w.1 ∈ T), ?_⟩
+  refine ⟨Finset.univ.filter (fun w : {w : List α // w.length = n} ↦ w.val ∈ T), ?_⟩
   ext ω
   simp only [Set.mem_preimage, Set.mem_iUnion, Finset.mem_filter, Finset.mem_univ, true_and,
     mem_wordCylinder_iff]
@@ -412,7 +419,7 @@ theorem measurableSet_wordPrefixFiltration_eq_biUnion {α : Type*} [Finite α] [
   · intro hω
     exact ⟨⟨prefixList n ω, length_prefixList n ω⟩, hω, by simp⟩
   · rintro ⟨w, hwT, hω⟩
-    rw [w.2] at hω
+    rw [w.property] at hω
     rwa [hω]
 
 /-- The canonical word-prefix filtration generates the full product σ-algebra
@@ -444,7 +451,7 @@ theorem wordPrefixFiltration_succ_eq_piLE (α : Type*) [MeasurableSpace α] [Cou
   refine le_antisymm (MeasurableSpace.comap_le_iff_le_map.mpr ?_) ?_
   · intro s _
     let f : (Π _ : Finset.Iic n, α) → List α := fun u ↦
-      List.ofFn (fun k : Fin (n + 1) ↦ u ⟨k.1, Finset.mem_Iic.2 (Nat.lt_succ_iff.1 k.2)⟩)
+      List.ofFn (fun k : Fin (n + 1) ↦ u ⟨k.val, Finset.mem_Iic.2 (Nat.lt_succ_iff.1 k.isLt)⟩)
     have hcomp : prefixList (α := α) (n + 1) = f ∘ Preorder.frestrictLe n := rfl
     change MeasurableSet[MeasurableSpace.comap (Preorder.frestrictLe n) MeasurableSpace.pi]
       ((prefixList (α := α) (n + 1)) ⁻¹' s)
@@ -456,8 +463,8 @@ theorem wordPrefixFiltration_succ_eq_piLE (α : Type*) [MeasurableSpace α] [Cou
     rw [MeasurableSpace.comap_comp]
     intro s hs
     rcases hs with ⟨t, _, rfl⟩
-    have hi : i.1 < n + 1 := Nat.lt_succ_iff.2 (Finset.mem_Iic.1 i.2)
-    refine ⟨{w : List α | ∃ h : i.1 < w.length, w[i.1] ∈ t}, trivial, ?_⟩
+    have hi : i.val < n + 1 := Nat.lt_succ_iff.2 (Finset.mem_Iic.1 i.property)
+    refine ⟨{w : List α | ∃ h : i.val < w.length, w[i.val] ∈ t}, trivial, ?_⟩
     ext ω
     simp only [Set.mem_preimage, Set.mem_ofPred_eq, Function.comp_apply,
       Preorder.frestrictLe_apply, length_prefixList]
@@ -487,11 +494,11 @@ variable {α : Type*}
 /-- The multiplicative tree-transition weight `∏ k < w.length, p (w.take k) w[k]` of a finite
 word `w : List α`. -/
 def wordWeight (p : List α → α → ℝ) (w : List α) : ℝ :=
-  ∏ k : Fin w.length, p (w.take k.1) (w[k.1]'k.2)
+  ∏ k : Fin w.length, p (w.take k.val) (w[k.val]'k.isLt)
 
 /-- Definitional unfolding of `ProbabilityTheory.wordWeight`. -/
 theorem wordWeight_def (p : List α → α → ℝ) (w : List α) :
-    wordWeight p w = ∏ k : Fin w.length, p (w.take k.1) (w[k.1]'k.2) := rfl
+    wordWeight p w = ∏ k : Fin w.length, p (w.take k.val) (w[k.val]'k.isLt) := rfl
 
 /-- The empty word has weight `1`. -/
 @[simp, grind =]
@@ -505,11 +512,11 @@ theorem wordWeight_append_singleton (p : List α → α → ℝ) (w : List α) (
   have hlen : (w ++ [a]).length = w.length + 1 := by simp
   rw [wordWeight_def]
   refine (Fintype.prod_equiv (finCongr hlen) _ (fun k : Fin (w.length + 1) ↦
-    p ((w ++ [a]).take k.1) ((w ++ [a])[k.1]'(by omega))) (fun k ↦ by rfl)).trans ?_
+    p ((w ++ [a]).take k.val) ((w ++ [a])[k.val]'(by omega))) (fun k ↦ by rfl)).trans ?_
   rw [Fin.prod_univ_castSucc, wordWeight_def]
   congr 1
   · refine Finset.prod_congr rfl fun k _ ↦ ?_
-    simp [List.take_append_of_le_length k.2.le, List.getElem_append_left k.2]
+    simp [List.take_append_of_le_length k.isLt.le, List.getElem_append_left k.isLt]
   · simp
 
 /-- Single-letter word weight equals `p [] a`. -/
@@ -527,24 +534,24 @@ theorem wordWeight_nonneg {p : List α → α → ℝ} (hp_nonneg : ∀ w a, 0 �
 theorem wordWeight_le_one [Fintype α] {p : List α → α → ℝ} (hp_nonneg : ∀ w a, 0 ≤ p w a)
     (hp_sum : ∀ w, ∑ a, p w a = 1) (w : List α) : wordWeight p w ≤ 1 := by
   refine Finset.prod_le_one₀ (fun k _ ↦ hp_nonneg _ _) fun k _ ↦ ?_
-  calc p (w.take k.1) (w[k.1]'k.2)
-      ≤ ∑ a : α, p (w.take k.1) a :=
+  calc p (w.take k.val) (w[k.val]'k.isLt)
+      ≤ ∑ a : α, p (w.take k.val) a :=
         Finset.single_le_sum (fun a _ ↦ hp_nonneg _ a) (Finset.mem_univ _)
     _ = 1 := hp_sum _
 
 /-- The weights of all words of fixed length `n` sum to `1`. -/
 theorem sum_wordWeight_length_eq_one [Fintype α] {p : List α → α → ℝ}
     (hp_sum : ∀ w, ∑ a, p w a = 1) (n : ℕ) :
-    ∑ w : {w : List α // w.length = n}, wordWeight p w.1 = 1 := by
+    ∑ w : {w : List α // w.length = n}, wordWeight p w.val = 1 := by
   induction n with
   | zero =>
     have huniv : (Finset.univ : Finset {w : List α // w.length = 0}) = {⟨[], rfl⟩} := by
       ext w
-      simp [Subtype.ext_iff, List.length_eq_zero_iff.mp w.2]
+      simp [Subtype.ext_iff, List.length_eq_zero_iff.mp w.property]
     rw [huniv, Finset.sum_singleton, wordWeight_nil]
   | succ n ih =>
     rw [Fintype.sum_equiv (wordLengthSuccEquiv α n) _ (fun q : {w : List α // w.length = n} × α ↦
-      wordWeight p (q.1.1 ++ [q.2])) (fun w ↦ by
+      wordWeight p (q.1.val ++ [q.2])) (fun w ↦ by
         congr 1
         exact congrArg Subtype.val ((wordLengthSuccEquiv α n).left_inv w).symm)]
     rw [Fintype.sum_prod_type]
@@ -568,12 +575,13 @@ theorem wordPMF_apply {α : Type*} [Fintype α] (q : α → ℝ) (hq_nonneg : �
 
 /-- Conversion from a trajectory prefix `u : Π _ : Finset.Iic n, α` to a list of length `n + 1`. -/
 def iicToList {α : Type*} (n : ℕ) (u : Π _ : Finset.Iic n, α) : List α :=
-  List.ofFn (fun k : Fin (n + 1) ↦ u ⟨k.1, Finset.mem_Iic.2 (Nat.lt_succ_iff.1 k.2)⟩)
+  List.ofFn (fun k : Fin (n + 1) ↦ u ⟨k.val, Finset.mem_Iic.2 (Nat.lt_succ_iff.1 k.isLt)⟩)
 
 /-- Definitional unfolding of `ProbabilityTheory.iicToList`. -/
 theorem iicToList_def {α : Type*} (n : ℕ) (u : Π _ : Finset.Iic n, α) :
     iicToList n u =
-      List.ofFn (fun k : Fin (n + 1) ↦ u ⟨k.1, Finset.mem_Iic.2 (Nat.lt_succ_iff.1 k.2)⟩) := rfl
+      List.ofFn (fun k : Fin (n + 1) ↦ u ⟨k.val, Finset.mem_Iic.2 (Nat.lt_succ_iff.1 k.isLt)⟩) :=
+        rfl
 
 /-- The list `iicToList n u` has length `n + 1`. -/
 @[simp, grind =]
@@ -698,14 +706,14 @@ theorem treePathMeasure_wordCylinder (p : List α → α → ℝ) (hp_nonneg : �
     | succ m =>
       intro w hw
       let p_pair := wordLengthSuccEquiv α (m + 1) ⟨w, hw⟩
-      let u : List α := p_pair.1.1
-      have hu : u.length = m + 1 := p_pair.1.2
+      let u : List α := p_pair.1.val
+      have hu : u.length = m + 1 := p_pair.1.property
       let a : α := p_pair.2
       have hw_eq : w = u ++ [a] :=
         congrArg Subtype.val ((wordLengthSuccEquiv α (m + 1)).left_inv ⟨w, hw⟩).symm
       rw [hw_eq]
       let u₀ : Π _ : Finset.Iic m, α := fun i ↦
-        u[i.1]'(by rw [hu]; exact Nat.lt_succ_iff.2 (Finset.mem_Iic.1 i.2))
+        u[i.val]'(by rw [hu]; exact Nat.lt_succ_iff.2 (Finset.mem_Iic.1 i.property))
       have hu₀_list : iicToList m u₀ = u := by
         rw [iicToList_def]
         refine List.ext_getElem (by simp [hu]) fun i hi _ ↦ ?_
@@ -783,7 +791,7 @@ private lemma generateFrom_range_wordCylinder_eq_pi {β : Type*} [Finite β] [Me
     refine iSup_le fun n s hs ↦ ?_
     obtain ⟨F, rfl⟩ := measurableSet_wordPrefixFiltration_eq_biUnion hs
     exact MeasurableSet.biUnion (Finset.countable_toSet F) fun w _ ↦
-      MeasurableSpace.measurableSet_generateFrom ⟨w.1, rfl⟩
+      MeasurableSpace.measurableSet_generateFrom ⟨w.val, rfl⟩
 
 /-- **Uniqueness of `treePathMeasure`**: any measure on `ℕ → α` assigning mass
 `ENNReal.ofReal (wordWeight p w)` to every `wordCylinder w` equals `treePathMeasure p`. -/
@@ -818,9 +826,9 @@ private lemma integrable_comp_prefixList [Finite α] (μ : Measure (ℕ → α))
   let M : ℝ := Finset.univ.sup'
     (Finset.univ_nonempty_iff.mpr ⟨⟨prefixList n (fun _ ↦ Classical.arbitrary α),
       length_prefixList n _⟩⟩)
-    (fun w : {w : List α // w.length = n} ↦ ‖g w.1‖)
+    (fun w : {w : List α // w.length = n} ↦ ‖g w.val‖)
   have hbdd : ∀ ω : ℕ → α, ‖g (prefixList n ω)‖ ≤ M := fun ω ↦
-    Finset.le_sup' (fun w : {w : List α // w.length = n} ↦ ‖g w.1‖)
+    Finset.le_sup' (fun w : {w : List α // w.length = n} ↦ ‖g w.val‖)
       (Finset.mem_univ ⟨prefixList n ω, length_prefixList n ω⟩)
   exact Integrable.of_bound hsm.aestronglyMeasurable M (Eventually.of_forall hbdd)
 
@@ -828,25 +836,25 @@ private lemma integrable_comp_prefixList [Finite α] (μ : Measure (ℕ → α))
 theorem integral_comp_prefixList (p : List α → α → ℝ) (hp_nonneg : ∀ w a, 0 ≤ p w a)
     (hp_sum : ∀ w, ∑ a, p w a = 1) (n : ℕ) (g : List α → ℝ) :
     ∫ ω, g (prefixList n ω) ∂(treePathMeasure p hp_nonneg hp_sum) =
-      ∑ w : {w : List α // w.length = n}, wordWeight p w.1 * g w.1 := by
+      ∑ w : {w : List α // w.length = n}, wordWeight p w.val * g w.val := by
   let μ := treePathMeasure p hp_nonneg hp_sum
   have hint : Integrable (fun ω : ℕ → α ↦ g (prefixList n ω)) μ :=
     integrable_comp_prefixList μ n (nonempty_of_sum_eq_one hp_sum) g
-  have huniv : (⋃ w ∈ (Finset.univ : Finset {w : List α // w.length = n}), wordCylinder w.1) =
+  have huniv : (⋃ w ∈ (Finset.univ : Finset {w : List α // w.length = n}), wordCylinder w.val) =
       Set.univ := by
     simpa using iUnion_wordCylinder_length_eq_univ (α := α) n
   rw [← setIntegral_univ, ← huniv, integral_biUnion_finset Finset.univ
-    (fun w _ ↦ measurableSet_wordCylinder w.1)
+    (fun w _ ↦ measurableSet_wordCylinder w.val)
     (fun w₁ _ w₂ _ hne ↦ pairwise_disjoint_wordCylinder_of_length n hne)
     (fun w _ ↦ hint.integrableOn)]
   refine Finset.sum_congr rfl fun w _ ↦ ?_
-  have hcongr : EqOn (fun ω : ℕ → α ↦ g (prefixList n ω)) (fun _ ↦ g w.1) (wordCylinder w.1) :=
+  have hcongr : EqOn (fun ω : ℕ → α ↦ g (prefixList n ω)) (fun _ ↦ g w.val) (wordCylinder w.val) :=
     fun ω hω ↦ by
       rw [mem_wordCylinder_iff] at hω
-      have hpre : prefixList n ω = w.1 := by simpa [w.2] using hω
+      have hpre : prefixList n ω = w.val := by simpa [w.property] using hω
       dsimp only
       rw [hpre]
-  rw [setIntegral_congr_fun (measurableSet_wordCylinder w.1) hcongr, setIntegral_const,
+  rw [setIntegral_congr_fun (measurableSet_wordCylinder w.val) hcongr, setIntegral_const,
     smul_eq_mul, treePathMeasure_real_wordCylinder]
 
 /-- One-step set integral of `g (prefixList (n + 1) ω)` over a length-`n` word cylinder. -/
@@ -894,21 +902,21 @@ theorem condExp_comp_prefixList_succ (p : List α → α → ℝ) (hp_nonneg : �
     ((wordPrefixFiltration α).le n) hint_f
     (fun _ _ _ ↦ hint_c.integrableOn) (fun s hs _ ↦ ?_) hsm_c.aestronglyMeasurable).symm
   obtain ⟨F, rfl⟩ := measurableSet_wordPrefixFiltration_eq_biUnion hs
-  rw [integral_biUnion_finset F (fun w _ ↦ measurableSet_wordCylinder w.1)
+  rw [integral_biUnion_finset F (fun w _ ↦ measurableSet_wordCylinder w.val)
       (fun w₁ _ w₂ _ hne ↦ pairwise_disjoint_wordCylinder_of_length n hne)
       (fun w _ ↦ hint_c.integrableOn),
-    integral_biUnion_finset F (fun w _ ↦ measurableSet_wordCylinder w.1)
+    integral_biUnion_finset F (fun w _ ↦ measurableSet_wordCylinder w.val)
       (fun w₁ _ w₂ _ hne ↦ pairwise_disjoint_wordCylinder_of_length n hne)
       (fun w _ ↦ hint_f.integrableOn)]
   refine Finset.sum_congr rfl fun w _ ↦ ?_
-  have hcongr : EqOn condFun (fun _ ↦ h w.1) (wordCylinder w.1) := fun ω hω ↦ by
+  have hcongr : EqOn condFun (fun _ ↦ h w.val) (wordCylinder w.val) := fun ω hω ↦ by
     rw [mem_wordCylinder_iff] at hω
-    have hpre : prefixList n ω = w.1 := by simpa [w.2] using hω
+    have hpre : prefixList n ω = w.val := by simpa [w.property] using hω
     dsimp only [condFun]
     rw [hpre]
-  rw [setIntegral_congr_fun (measurableSet_wordCylinder w.1) hcongr, setIntegral_const,
+  rw [setIntegral_congr_fun (measurableSet_wordCylinder w.val) hcongr, setIntegral_const,
     smul_eq_mul, treePathMeasure_real_wordCylinder,
-    setIntegral_wordCylinder_comp_prefixList_succ p hp_nonneg hp_sum w.2 g]
+    setIntegral_wordCylinder_comp_prefixList_succ p hp_nonneg hp_sum w.property g]
 
 end TreePathMeasure
 

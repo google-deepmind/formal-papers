@@ -628,14 +628,14 @@ theorem exists_mongeAmpere_shift_cover {m k : ℕ} (hk1 : 1 ≤ k) (hk2 : k ≤ 
               ∃ v : DomainCkHolderSpace (k + 2) α ⟨Ω, hΩ.isOpen⟩ ℝ,
                 (∀ x (hx : x ∈ Ω), v ⟨x, subset_closure hx⟩ = u x) ∧ ‖v‖ ≤ M_out := by
   choose rad hrad_pos S_pt hpt using fun x : closure Ω ↦
-    exists_local_mongeAmpere_patch hk1 hk2 hΩ hα1 x.2
-  have hcover : closure Ω ⊆ ⋃ x : closure Ω, ball x.1 (rad x) := fun x hx ↦
+    exists_local_mongeAmpere_patch hk1 hk2 hΩ hα1 x.property
+  have hcover : closure Ω ⊆ ⋃ x : closure Ω, ball x.val (rad x) := fun x hx ↦
     mem_iUnion.2 ⟨⟨x, hx⟩, mem_ball_self (hrad_pos ⟨x, hx⟩)⟩
   obtain ⟨s, hs_cov⟩ := hΩ.isBounded.isCompact_closure.elim_finite_subcover
-    (fun x : closure Ω ↦ ball x.1 (rad x)) (fun _ ↦ isOpen_ball) hcover
+    (fun x : closure Ω ↦ ball x.val (rad x)) (fun _ ↦ isOpen_ball) hcover
   obtain ⟨C_cov, hC_cov_pos, hpatch⟩ := exists_domainCkHolder_of_local_cover (k := k + 2) hΩ hα s
-    (fun x ↦ x.1) rad hs_cov
-  refine ⟨s × Fin (m + 1), inferInstance, fun idx ↦ S_pt idx.1.1 idx.2,
+    (fun x ↦ x.val) rad hs_cov
+  refine ⟨s × Fin (m + 1), inferInstance, fun idx ↦ S_pt idx.1.val idx.2,
     fun {lam_H Lam_H} hlam_H hLam_H B_u K_u B_d K_d B_g K_g ↦ ?_⟩
   choose B_pt K_pt hBK using fun x : closure Ω ↦
     hpt x hlam_H hLam_H B_u K_u B_d K_d B_g K_g
@@ -643,7 +643,7 @@ theorem exists_mongeAmpere_shift_cover {m k : ℕ} (hk1 : 1 ≤ k) (hk2 : k ≤ 
   let K_max : ℝ≥0 := s.sup K_pt
   let M_out : ℝ := C_cov * ((B_max : ℝ) + (K_max : ℝ)) + 1
   refine ⟨M_out, by positivity, fun {u g} hell hu hg hdet hdir ↦ ?_⟩
-  have hloc_all : ∀ x ∈ s, LocalCkHolder (k + 2) α B_max K_max u (ball x.1 (rad x) ∩ Ω) :=
+  have hloc_all : ∀ x ∈ s, LocalCkHolder (k + 2) α B_max K_max u (ball x.val (rad x) ∩ Ω) :=
     fun x hx ↦
       (hBK x hell hu hg hdet fun p ↦ hdir (⟨x, hx⟩, p)).mono Subset.rfl
         (Finset.le_sup (f := B_pt) hx) (Finset.le_sup (f := K_pt) hx)

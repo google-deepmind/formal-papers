@@ -42,6 +42,11 @@ Caccetta–Häggkvist conjecture (`Digraph.CaccettaHaggkvistConjecture`):
 - `Digraph.exists_indexedCycle_mul_lt_two_mul_card`,
   `Digraph.exists_indexedCycle_lt_two_div_of_real_le_minOutDegree`
 - `Digraph.shortCycle_fin3_witness`, `Digraph.directedCycleBlowup_three_two_and_two_one_witness`
+
+## References
+
+* Andrzej Grzesik, Vojtěch Rödl, Jan Volec, *Subgraphs with a positive minimum semidegree in
+  digraphs with large outdegree*, arXiv:2408.06015 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -258,7 +263,7 @@ theorem minOutDegree_mul_le_card_of_hom_directedCycle {W : Type*} [Fintype W] [N
       rw [hspec] at hw₀
       exact notMem_empty w₀ hw₀
     have hprev_ne : fiber (step (k₀ - 1)) ≠ ∅ := Nat.find_min hex (by omega)
-    obtain ⟨w, hw⟩ := Finset.nonempty_iff_ne_empty.mpr hprev_ne
+    obtain ⟨w, hw⟩ := Finset.ne_empty_iff_nonempty.mp hprev_ne
     have hsucc_eq : finSucc (step (k₀ - 1)) = step k₀ := by
       apply Fin.ext
       change ((i₀.val + (k₀ - 1)) % ℓ + 1) % ℓ = (i₀.val + k₀) % ℓ
@@ -373,27 +378,29 @@ private lemma card_outBall_one {V : Type*} [Fintype V] {D : Digraph V} (hD : D.I
 
 private lemma outDegree_le_induce_outBall_add_outLayer {V : Type*} [Fintype V]
     (D : Digraph V) (x : V) (m : ℕ) (u : (outBall D x m : Set V)) :
-    D.outDegree u.1 ≤ (D.induce (outBall D x m : Set V)).outDegree u + #(outLayer D x (m + 1)) := by
+    D.outDegree u.val ≤
+        (D.induce (outBall D x m : Set V)).outDegree u + #(outLayer D x (m + 1)) := by
   classical
   rw [D.outDegree_eq_card_filter, (D.induce (outBall D x m : Set V)).outDegree_eq_card_filter]
   have hbind : #(Finset.univ.filter (fun v : (outBall D x m : Set V) ↦
       (D.induce (outBall D x m : Set V)).Adj u v)) =
-      #((outBall D x m).filter (D.Adj u.1)) := by
-    refine Finset.card_bij (fun v _ ↦ v.1)
-      (fun v hv ↦ mem_filter.mpr ⟨Finset.mem_coe.mp v.2, induce_adj.mp (mem_filter.mp hv).2⟩)
+      #((outBall D x m).filter (D.Adj u.val)) := by
+    refine Finset.card_bij (fun v _ ↦ v.val)
+      (fun v hv ↦ mem_filter.mpr ⟨Finset.mem_coe.mp v.property, induce_adj.mp (mem_filter.mp hv).2⟩)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun v hv ↦ ⟨⟨v, Finset.mem_coe.mpr (mem_filter.mp hv).1⟩,
         mem_filter.mpr ⟨mem_univ _, induce_adj.mpr (mem_filter.mp hv).2⟩, rfl⟩)
   rw [hbind]
-  have hsub : Finset.univ.filter (D.Adj u.1) ⊆
-      (outBall D x m).filter (D.Adj u.1) ∪ outLayer D x (m + 1) := by
+  have hsub : Finset.univ.filter (D.Adj u.val) ⊆
+      (outBall D x m).filter (D.Adj u.val) ∪ outLayer D x (m + 1) := by
     intro v hv
-    have huv : D.Adj u.1 v := (mem_filter.mp hv).2
+    have huv : D.Adj u.val v := (mem_filter.mp hv).2
     by_cases hvm : v ∈ outBall D x m
     · exact mem_union_left _ (mem_filter.mpr ⟨hvm, huv⟩)
     · refine mem_union_right _ ?_
       change v ∈ outBall D x (m + 1) \ outBall D x m
-      exact mem_sdiff.mpr ⟨mem_outBall_succ_iff.mpr (.inr ⟨u.1, Finset.mem_coe.mp u.2, huv⟩), hvm⟩
+      exact mem_sdiff.mpr ⟨mem_outBall_succ_iff.mpr
+          (.inr ⟨u.val, Finset.mem_coe.mp u.property, huv⟩), hvm⟩
   exact (card_le_card hsub).trans (card_union_le _ _)
 
 private lemma minOutDegree_sub_card_outLayer_le_induce {V : Type*} [Fintype V]
@@ -403,7 +410,7 @@ private lemma minOutDegree_sub_card_outLayer_le_induce {V : Type*} [Fintype V]
   have : Nonempty (outBall D x m : Set V) := ⟨⟨x, Finset.mem_coe.mpr (self_mem_outBall D x m)⟩⟩
   rw [le_minOutDegree_iff]
   intro u
-  have h1 := D.minOutDegree_le u.1
+  have h1 := D.minOutDegree_le u.val
   have h2 := outDegree_le_induce_outBall_add_outLayer D x m u
   omega
 
@@ -562,7 +569,7 @@ private lemma exists_indexedCycle_of_induce_fin {n : ℕ} {D : Digraph (Fin n)} 
   have hE_deg : E.minOutDegree = (D.induce (S : Set (Fin n))).minOutDegree := iso_minOutDegree_eq φ
   obtain ⟨t, ht2, htmul, ⟨C⟩⟩ := ih (#S) hS_lt hS_pos E hE_loop (hE_deg ▸ hd')
   let C_ind := (φ.indexedCycleEquiv t).symm C
-  exact ⟨t, ht2, hE_deg ▸ htmul, ⟨⟨fun i ↦ (C_ind.vertex i).1,
+  exact ⟨t, ht2, hE_deg ▸ htmul, ⟨⟨fun i ↦ (C_ind.vertex i).val,
     Subtype.val_injective.comp C_ind.injective, fun i ↦ induce_adj.mp (C_ind.adj_step i)⟩⟩⟩
 
 private lemma exists_pair_outBall_both_of_growth {n k : ℕ} (hn : 0 < n) (D : Digraph (Fin n))

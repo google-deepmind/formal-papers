@@ -48,6 +48,11 @@ assembly, and concrete positive and negative witnesses.
   `NeuralNetwork.abs_fwdDiff_sub_pow_mul_iteratedDeriv_le`,
   `NeuralNetwork.exists_tanh_ann_approx_polynomial_Icc`,
   `NeuralNetwork.exists_tanh_ann_approx_polynomial`.
+
+## References
+
+* Yuval Zelig, Shai Dekel, *Numerical Methods For PDEs Over Manifolds Using Spectral Physics
+  Informed Neural Networks*, arXiv:2302.05322 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -51,6 +51,12 @@ accelerated proximal-point method on real inner product spaces:
   `Optimization.tendsto_tikhonovRegPoint_planarSimplexQuad`, `Optimization.planarHalfspace`,
   `Optimization.planarAnisoQuad`, `Optimization.isMinOn_planarAnisoQuad`,
   `Optimization.gulerProxSeq_planarAnisoQuad_rate`.
+
+## References
+
+* Alberto Bemporad, Tatiana Tatarenko, *Solving Monotone Linear-Quadratic Generalized Nash
+  Equilibrium Problems via Quadratic Programming*, arXiv:2608.07336 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -130,7 +136,7 @@ theorem tikhonov_norm_le {C : Set H} {ψ : H → ℝ} {ρ : ℝ} (hρ : 0 < ρ) 
 /-- If `C` is closed and `ψ` is continuous on `C`, then `{z ∈ C | IsMinOn ψ C z}` is closed. -/
 theorem isClosed_setOf_isMinOn {C : Set H} (hC : IsClosed C) {ψ : H → ℝ}
     (hψ : ContinuousOn ψ C) : IsClosed {z ∈ C | IsMinOn ψ C z} := by
-  let S : Set ↥C := ⋂ u : ↥C, {z : ↥C | ψ z.1 ≤ ψ u.1}
+  let S : Set ↥C := ⋂ u : ↥C, {z : ↥C | ψ z.val ≤ ψ u.val}
   have hS_closed : IsClosed S := isClosed_iInter fun u ↦
     isClosed_le (continuousOn_iff_continuous_domRestrict.mp hψ) continuous_const
   have hS_img : Subtype.val '' S = {z ∈ C | IsMinOn ψ C z} := by
@@ -138,7 +144,7 @@ theorem isClosed_setOf_isMinOn {C : Set H} (hC : IsClosed C) {ψ : H → ℝ}
     simp only [S, mem_image, mem_iInter, mem_ofPred_eq, IsMinOn, IsMinFilter,
       eventually_principal, Subtype.exists]
     exact ⟨fun ⟨w, hw, hf, hwx⟩ ↦ hwx ▸ ⟨hw, fun u hu ↦ hf ⟨u, hu⟩⟩,
-      fun ⟨hxC, hmin⟩ ↦ ⟨x, hxC, fun u ↦ hmin u.1 u.2, rfl⟩⟩
+      fun ⟨hxC, hmin⟩ ↦ ⟨x, hxC, fun u ↦ hmin u.val u.property, rfl⟩⟩
   rw [← hS_img]; exact (Topology.IsClosedEmbedding.subtypeVal hC).isClosedMap S hS_closed
 
 end NormedDefs

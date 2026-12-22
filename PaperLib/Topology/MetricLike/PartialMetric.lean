@@ -55,6 +55,11 @@ completeness, metric-space bridges, Matthews ball-basis topology, and separation
   `PaperLib.Metric.finThreeMetricLike`, `PaperLib.Metric.isMetricLike_finThreeMetricLike`,
   `PaperLib.Metric.not_isTopologicalBasis_metricLikeBall_finThreeMetricLike`,
   `PaperLib.Metric.not_tendsto_generateFrom_of_metricLikeConvergesTo_finThreeMetricLike`.
+
+## References
+
+* A. Hosseini, M. Mohammadzadeh Karizaki, *On the complex valued metric-like spaces*,
+  arXiv:2209.06551 (2022) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -421,7 +426,7 @@ lemma maxNonneg_apply (x y : Set.Ici (0 : ℝ)) :
 
 /-- `PaperLib.Metric.maxNonneg` is a partial metric on $[0, \infty)$. -/
 theorem isPartialMetric_maxNonneg : IsPartialMetric maxNonneg := by
-  refine ⟨fun x _ ↦ le_trans x.2 (le_max_left _ _), fun x y ↦ ?_,
+  refine ⟨fun x _ ↦ le_trans x.property (le_max_left _ _), fun x y ↦ ?_,
     fun x y ↦ ?_, fun x y ↦ max_comm _ _, fun x y z ↦ ?_⟩
   · constructor
     · intro h
@@ -492,8 +497,8 @@ theorem not_isPartialMetric_shiftedAbsMax (c : ℝ) : ¬ IsPartialMetric (shifte
 /-- Restricted to $(-\infty, c]$, `PaperLib.Metric.shiftedAbsMax c` is a partial metric for every
 $c \in \mathbb{R}$. -/
 theorem isPartialMetric_shiftedAbsMax_Iic (c : ℝ) :
-    IsPartialMetric (fun x y : Set.Iic c ↦ shiftedAbsMax c x.1 y.1) := by
-  refine ⟨fun x y ↦ (isMetricLike_shiftedAbsMax c).nonneg x.1 y.1, fun x y ↦ ?_,
+    IsPartialMetric (fun x y : Set.Iic c ↦ shiftedAbsMax c x.val y.val) := by
+  refine ⟨fun x y ↦ (isMetricLike_shiftedAbsMax c).nonneg x.val y.val, fun x y ↦ ?_,
     fun x y ↦ ?_, fun x y ↦ max_comm _ _, fun x y z ↦ ?_⟩
   · constructor
     · intro h
@@ -501,26 +506,27 @@ theorem isPartialMetric_shiftedAbsMax_Iic (c : ℝ) :
       simp
     · rintro ⟨hxx, _⟩
       simp only [shiftedAbsMax_apply, max_self] at hxx
-      rw [abs_of_nonpos (sub_nonpos.mpr x.2), abs_of_nonpos (sub_nonpos.mpr y.2)] at hxx
+      rw [abs_of_nonpos (sub_nonpos.mpr x.property),
+        abs_of_nonpos (sub_nonpos.mpr y.property)] at hxx
       exact Subtype.ext (by linarith)
   · simp only [shiftedAbsMax_apply, max_self]
     exact le_max_left _ _
   · simp only [shiftedAbsMax_apply, max_self]
-    rcases le_total |x.1 - c| |z.1 - c| with hxz | hzx
-    · have h1 : |z.1 - c| ≤ max |y.1 - c| |z.1 - c| := le_max_right _ _
-      have h2 : |y.1 - c| ≤ max |x.1 - c| |y.1 - c| := le_max_right _ _
+    rcases le_total |x.val - c| |z.val - c| with hxz | hzx
+    · have h1 : |z.val - c| ≤ max |y.val - c| |z.val - c| := le_max_right _ _
+      have h2 : |y.val - c| ≤ max |x.val - c| |y.val - c| := le_max_right _ _
       rw [max_eq_right hxz]
       linarith
-    · have h1 : |x.1 - c| ≤ max |x.1 - c| |y.1 - c| := le_max_left _ _
-      have h2 : |y.1 - c| ≤ max |y.1 - c| |z.1 - c| := le_max_left _ _
+    · have h1 : |x.val - c| ≤ max |x.val - c| |y.val - c| := le_max_left _ _
+      have h2 : |y.val - c| ≤ max |y.val - c| |z.val - c| := le_max_left _ _
       rw [max_eq_left hzx]
       linarith
 
 /-- Restricted to $[c, \infty)$, `PaperLib.Metric.shiftedAbsMax c` is a partial metric for every
 $c \in \mathbb{R}$. -/
 theorem isPartialMetric_shiftedAbsMax_Ici (c : ℝ) :
-    IsPartialMetric (fun x y : Set.Ici c ↦ shiftedAbsMax c x.1 y.1) := by
-  refine ⟨fun x y ↦ (isMetricLike_shiftedAbsMax c).nonneg x.1 y.1, fun x y ↦ ?_,
+    IsPartialMetric (fun x y : Set.Ici c ↦ shiftedAbsMax c x.val y.val) := by
+  refine ⟨fun x y ↦ (isMetricLike_shiftedAbsMax c).nonneg x.val y.val, fun x y ↦ ?_,
     fun x y ↦ ?_, fun x y ↦ max_comm _ _, fun x y z ↦ ?_⟩
   · constructor
     · intro h
@@ -528,25 +534,26 @@ theorem isPartialMetric_shiftedAbsMax_Ici (c : ℝ) :
       simp
     · rintro ⟨hxx, _⟩
       simp only [shiftedAbsMax_apply, max_self] at hxx
-      rw [abs_of_nonneg (sub_nonneg.mpr x.2), abs_of_nonneg (sub_nonneg.mpr y.2)] at hxx
+      rw [abs_of_nonneg (sub_nonneg.mpr x.property),
+        abs_of_nonneg (sub_nonneg.mpr y.property)] at hxx
       exact Subtype.ext (by linarith)
   · simp only [shiftedAbsMax_apply, max_self]
     exact le_max_left _ _
   · simp only [shiftedAbsMax_apply, max_self]
-    rcases le_total |x.1 - c| |z.1 - c| with hxz | hzx
-    · have h1 : |z.1 - c| ≤ max |y.1 - c| |z.1 - c| := le_max_right _ _
-      have h2 : |y.1 - c| ≤ max |x.1 - c| |y.1 - c| := le_max_right _ _
+    rcases le_total |x.val - c| |z.val - c| with hxz | hzx
+    · have h1 : |z.val - c| ≤ max |y.val - c| |z.val - c| := le_max_right _ _
+      have h2 : |y.val - c| ≤ max |x.val - c| |y.val - c| := le_max_right _ _
       rw [max_eq_right hxz]
       linarith
-    · have h1 : |x.1 - c| ≤ max |x.1 - c| |y.1 - c| := le_max_left _ _
-      have h2 : |y.1 - c| ≤ max |y.1 - c| |z.1 - c| := le_max_left _ _
+    · have h1 : |x.val - c| ≤ max |x.val - c| |y.val - c| := le_max_left _ _
+      have h2 : |y.val - c| ≤ max |y.val - c| |z.val - c| := le_max_left _ _
       rw [max_eq_left hzx]
       linarith
 
 /-- For every $c \in \mathbb{R}$, the partial metric `PaperLib.Metric.shiftedAbsMax c` on
 $(-\infty, c]$ admits points with $p(y, z) < p(x, x)$. -/
 theorem exists_lt_self_shiftedAbsMax_Iic (c : ℝ) :
-    ∃ x y z : Set.Iic c, shiftedAbsMax c y.1 z.1 < shiftedAbsMax c x.1 x.1 := by
+    ∃ x y z : Set.Iic c, shiftedAbsMax c y.val z.val < shiftedAbsMax c x.val x.val := by
   refine ⟨⟨c - 2, sub_le_self c zero_le_two⟩, ⟨c, le_rfl⟩, ⟨c - 1, sub_le_self c zero_le_one⟩, ?_⟩
   simp only [shiftedAbsMax_apply, sub_self, abs_zero]
   ring_nf
@@ -555,7 +562,7 @@ theorem exists_lt_self_shiftedAbsMax_Iic (c : ℝ) :
 /-- For every $c \in \mathbb{R}$, the partial metric `PaperLib.Metric.shiftedAbsMax c` on
 $[c, \infty)$ admits points with $p(y, z) < p(x, x)$. -/
 theorem exists_lt_self_shiftedAbsMax_Ici (c : ℝ) :
-    ∃ x y z : Set.Ici c, shiftedAbsMax c y.1 z.1 < shiftedAbsMax c x.1 x.1 := by
+    ∃ x y z : Set.Ici c, shiftedAbsMax c y.val z.val < shiftedAbsMax c x.val x.val := by
   refine ⟨⟨c + 2, le_add_of_nonneg_right zero_le_two⟩, ⟨c, le_rfl⟩,
     ⟨c + 1, le_add_of_nonneg_right zero_le_one⟩, ?_⟩
   simp only [shiftedAbsMax_apply, sub_self, abs_zero]
@@ -567,7 +574,7 @@ with $d(y, z) < d(x, x)$. -/
 theorem exists_lt_self_shiftedAbsMax (c : ℝ) :
     ∃ x y z : ℝ, shiftedAbsMax c y z < shiftedAbsMax c x x := by
   rcases exists_lt_self_shiftedAbsMax_Iic c with ⟨x, y, z, h⟩
-  exact ⟨x.1, y.1, z.1, h⟩
+  exact ⟨x.val, y.val, z.val, h⟩
 
 /-- A 3-point metric-like space on `Fin 3` showing that open balls need not form a topological
 basis and that sequential convergence in `generateFrom` of open balls need not agree with

@@ -676,45 +676,48 @@ theorem exists_poly_abs_sub_eval_le_of_contDiffOn (k : ℕ) :
   set E : ℝ := (K / ((n : ℝ) + 1)) ^ k * (cosHalfBound k * M)
   have hQ_pt (θ : ℝ) : ‖H θ - Q (θ : AddCircle (2 * π))‖ ≤ E :=
     (show ‖H θ - Q (θ : AddCircle (2 * π))‖ ≤ ‖HL - Q‖ by
-      simpa only [ContinuousMap.sub_apply, HL, AddCircle.liftPeriodic_coe] using
+      simpa only [sub_apply, HL, AddCircle.liftPeriodic_coe] using
         (HL - Q).norm_coe_le_norm (θ : AddCircle (2 * π))).trans <| hQ_err.le.trans <|
       (AddCircle.bestTrigError_liftPeriodic_le_norm_iteratedDeriv (T := 2 * π) k n
         hH_per hH_cd).trans (mul_le_mul_of_nonneg_left hH_iter_le (by positivity))
   set b := AddCircle.trigPolyBasis (T := 2 * π) n; set c := b.repr ⟨Q, hQ_mem⟩
-  let q : ℝ[X] := ∑ m : Finset.Icc (-(n : ℤ)) n, C (c m).re * (Chebyshev.T ℝ m.1).comp (C 2 * X - 1)
+  let q : ℝ[X] :=
+      ∑ m : Finset.Icc (-(n : ℤ)) n, C (c m).re * (Chebyshev.T ℝ m.val).comp (C 2 * X - 1)
   have hq_natDeg : q.natDegree ≤ n :=
     (natDegree_sum_le _ _).trans <| Finset.sup_le fun m _ ↦ (natDegree_C_mul_le _ _).trans <| by
       rw [natDegree_comp, natDegree_two_mul_X_sub_one, mul_one, Chebyshev.natDegree_T]
-      have hm := Finset.mem_Icc.mp m.2; omega
+      have hm := Finset.mem_Icc.mp m.property; omega
   have hq_eval (θ : ℝ) : q.eval (cosHalf θ) =
       ((Q (θ : AddCircle (2 * π)) + Q ((-θ : ℝ) : AddCircle (2 * π))) / 2).re := by
     have hQ_sum (t : ℝ) : Q (t : AddCircle (2 * π)) =
-        ∑ m : Finset.Icc (-(n : ℤ)) n, c m * fourier (T := 2 * π) m.1 (t : AddCircle (2 * π)) := by
-      simpa only [Submodule.coe_sum, Submodule.coe_smul_of_tower, ContinuousMap.coe_sum,
-        ContinuousMap.coe_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, b,
+        ∑ m : Finset.Icc (-(n : ℤ)) n, c m * AddCircle.fourier (T :=
+            2 * π) m.val (t : AddCircle (2 * π)) := by
+      simpa only [Submodule.coe_sum, Submodule.coe_smul_of_tower, FunLike.coe_sum,
+        FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, b,
         AddCircle.coe_trigPolyBasis] using (congr_arg (fun f : AddCircle.trigPolySubspace (2 * π) n
           ↦ (f : C(AddCircle (2 * π), ℂ)) (t : AddCircle (2 * π))) (b.sum_repr ⟨Q, hQ_mem⟩)).symm
     have hsum_even : ((Q (θ : AddCircle (2 * π)) + Q ((-θ : ℝ) : AddCircle (2 * π))) / 2).re =
-        ∑ m : Finset.Icc (-(n : ℤ)) n, (c m).re * Real.cos ((m.1 : ℝ) * θ) := by
+        ∑ m : Finset.Icc (-(n : ℤ)) n, (c m).re * Real.cos ((m.val : ℝ) * θ) := by
       rw [hQ_sum θ, hQ_sum (-θ), ← Finset.sum_add_distrib, Finset.sum_div, Complex.re_sum]
       refine Finset.sum_congr rfl fun m _ ↦ ?_
-      have hf (t : ℝ) : fourier (T := 2 * π) m.1 (t : AddCircle (2 * π)) =
-          Complex.exp (((m.1 : ℝ) * t : ℝ) * Complex.I) := by
-        rw [fourier_coe_apply]; congr 1; push_cast
+      have hf (t : ℝ) : AddCircle.fourier (T := 2 * π) m.val (t : AddCircle (2 * π)) =
+          Complex.exp (((m.val : ℝ) * t : ℝ) * Complex.I) := by
+        rw [AddCircle.fourier_coe_apply]; congr 1; push_cast
         field_simp [show (2 * (π : ℂ)) ≠ 0 by exact_mod_cast (by positivity : (2 * π : ℝ) ≠ 0)]
       rw [← mul_add, mul_div_assoc, hf θ, hf (-θ),
-        show (Complex.exp (((m.1 : ℝ) * θ : ℝ) * Complex.I) +
-            Complex.exp (((m.1 : ℝ) * -θ : ℝ) * Complex.I)) / 2 =
-          (Real.cos ((m.1 : ℝ) * θ) : ℂ) by
+        show (Complex.exp (((m.val : ℝ) * θ : ℝ) * Complex.I) +
+            Complex.exp (((m.val : ℝ) * -θ : ℝ) * Complex.I)) / 2 =
+          (Real.cos ((m.val : ℝ) * θ) : ℂ) by
           rw [Complex.ofReal_cos, Complex.cos,
-            show (((m.1 : ℝ) * -θ : ℝ) : ℂ) * Complex.I = -(((m.1 : ℝ) * θ : ℝ) : ℂ) * Complex.I by
+            show (((m.val : ℝ) * -θ : ℝ) : ℂ) * Complex.I =
+                -(((m.val : ℝ) * θ : ℝ) : ℂ) * Complex.I by
               push_cast; ring],
         Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, mul_zero, sub_zero]
     rw [hsum_even, show q.eval (cosHalf θ) = ∑ m : Finset.Icc (-(n : ℤ)) n,
-        (c m).re * ((Chebyshev.T ℝ m.1).comp (C 2 * X - 1)).eval (cosHalf θ) by
+        (c m).re * ((Chebyshev.T ℝ m.val).comp (C 2 * X - 1)).eval (cosHalf θ) by
       simpa only [coe_evalRingHom, eval_mul, eval_C] using
         map_sum (evalRingHom (cosHalf θ)) (fun m : Finset.Icc (-(n : ℤ)) n ↦
-          C (c m).re * (Chebyshev.T ℝ m.1).comp (C 2 * X - 1)) Finset.univ]
+          C (c m).re * (Chebyshev.T ℝ m.val).comp (C 2 * X - 1)) Finset.univ]
     exact Finset.sum_congr rfl fun m _ ↦ by
       have harg : (C (2 : ℝ) * X - 1).eval (cosHalf θ) = Real.cos θ := by simp [cosHalf]; ring
       rw [eval_comp, harg, Chebyshev.T_real_cos]

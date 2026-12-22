@@ -57,7 +57,7 @@ private def IsLocallyTrivialMap {E B : Type u} [TopologicalSpace E] [Topological
     (p : E → B) : Prop :=
   ∀ b : B, ∃ (V : Set B) (_ : IsOpen V) (_ : b ∈ V)
     (F : Type u) (_ : TopologicalSpace F) (φ : (p ⁻¹' V) ≃ₜ V × F),
-    ∀ z : p ⁻¹' V, (φ z).1.1 = p z.1
+    ∀ z : p ⁻¹' V, (φ z).1.val = p z.val
 
 private noncomputable def homeoOfIsQuotientMapInj {X Y : Type*}
     [TopologicalSpace X] [TopologicalSpace Y] {f : X → Y}
@@ -94,7 +94,7 @@ private lemma isQuotientMap_restrictPreimage_right {X Y Z : Type*}
   have hopen_sum : IsOpen (Sum.inr '' ((Subtype.val : g ⁻¹' U → Y) ''
       (U.restrictPreimage g ⁻¹' W)) : Set (X ⊕ Y)) :=
     Topology.IsOpenEmbedding.inr.isOpenMap _
-      ((hU.preimage (hq.continuous.comp continuous_inr)).isOpenMap_subtype_val _ hW)
+      ((hU.preimage (hq.continuous.comp continuous_inr)).isOpenMap_subtypeVal _ hW)
   have hpre : (U.restrictPreimage (Sum.elim f g) ⁻¹' W) =
       (Subtype.val : Sum.elim f g ⁻¹' U → X ⊕ Y) ⁻¹'
         (Sum.inr '' ((Subtype.val : g ⁻¹' U → Y) '' (U.restrictPreimage g ⁻¹' W))) := by
@@ -104,7 +104,7 @@ private lemma isQuotientMap_restrictPreimage_right {X Y Z : Type*}
         Subtype.exists, exists_and_right, exists_eq_right]
       exact ⟨fun hw ↦ ⟨h, hw⟩, fun ⟨_, hw⟩ ↦ hw⟩
   rw [hpre]
-  exact hopen_sum.preimage continuous_subtype_val
+  exact hopen_sum.preimage continuous_subtypeVal
 
 private noncomputable def collarRadialProj {n : ℕ} (w : StdSimplex ℝ (Fin (n + 2)))
     (hw : w ≠ stdSimplexBarycenter (n + 1)) : StdSimplex ℝ (Fin (n + 2)) where
@@ -143,22 +143,22 @@ private lemma collarRadialProj_of_boundary {n : ℕ} (w : StdSimplex ℝ (Fin (n
 
 private lemma continuous_collarRadialProj (n : ℕ) :
     Continuous fun w : {w : StdSimplex ℝ (Fin (n + 2)) // w ≠ stdSimplexBarycenter (n + 1)} ↦
-      collarRadialProj w.1 w.2 := by
+      collarRadialProj w.val w.property := by
   rw [(StdSimplex.isEmbedding_toFun_comp_weights ℝ (Fin (n + 2))).continuous_iff,
     continuous_pi_iff]
   intro k
   have hnum : Continuous fun w : {w : StdSimplex ℝ (Fin (n + 2)) //
-      w ≠ stdSimplexBarycenter (n + 1)} ↦ w.1.weights k - stdSimplexMinWeight w.1 :=
-    ((StdSimplex.continuous_weights_apply ℝ k).comp continuous_subtype_val).sub
-      ((continuous_stdSimplexMinWeight (n + 1)).comp continuous_subtype_val)
+      w ≠ stdSimplexBarycenter (n + 1)} ↦ w.val.weights k - stdSimplexMinWeight w.val :=
+    ((StdSimplex.continuous_weights_apply ℝ k).comp continuous_subtypeVal).sub
+      ((continuous_stdSimplexMinWeight (n + 1)).comp continuous_subtypeVal)
   have hden : Continuous fun w : {w : StdSimplex ℝ (Fin (n + 2)) //
-      w ≠ stdSimplexBarycenter (n + 1)} ↦ 1 - ((n + 2 : ℕ) : ℝ) * stdSimplexMinWeight w.1 :=
+      w ≠ stdSimplexBarycenter (n + 1)} ↦ 1 - ((n + 2 : ℕ) : ℝ) * stdSimplexMinWeight w.val :=
     continuous_const.sub (continuous_const.mul
-      ((continuous_stdSimplexMinWeight (n + 1)).comp continuous_subtype_val))
+      ((continuous_stdSimplexMinWeight (n + 1)).comp continuous_subtypeVal))
   refine hnum.div hden fun w ↦ ?_
-  have hlt : ((n + 2 : ℕ) : ℝ) * stdSimplexMinWeight w.1 < 1 :=
-    (mul_stdSimplexMinWeight_le_one w.1).lt_of_ne
-      (mt (mul_stdSimplexMinWeight_eq_one_iff w.1).1 w.2)
+  have hlt : ((n + 2 : ℕ) : ℝ) * stdSimplexMinWeight w.val < 1 :=
+    (mul_stdSimplexMinWeight_le_one w.val).lt_of_ne
+      (mt (mul_stdSimplexMinWeight_eq_one_iff w.val).1 w.property)
   exact (sub_pos.2 hlt).ne'
 
 private lemma exists_collar_retraction (n : ℕ) :
@@ -181,23 +181,23 @@ private lemma exists_collar_retraction (n : ℕ) :
     rw [heq, stdSimplexBarycenter_weights] at hk
     exact (inv_ne_zero (by positivity)) hk
   let r_std : N_Δ → Set.range (toTop.map (boundary.{u} (n + 1)).ι) := fun z ↦
-    ⟨⦋n + 1⦌.toTopHomeo.symm (collarRadialProj (⦋n + 1⦌.toTopHomeo z.1) z.2), by
-      have hbd := collarRadialProj_mem_boundary (⦋n + 1⦌.toTopHomeo z.1) z.2
+    ⟨⦋n + 1⦌.toTopHomeo.symm (collarRadialProj (⦋n + 1⦌.toTopHomeo z.val) z.property), by
+      have hbd := collarRadialProj_mem_boundary (⦋n + 1⦌.toTopHomeo z.val) z.property
       exact (mem_range_toTopHomeo_comp_boundary_ι_iff _).2 hbd⟩
   let r : N_Δ → |(∂Δ[n + 1] : SSet.{u})| := fun z ↦ μ_ce.toHomeomorph.symm (r_std z)
   have hr_cont : Continuous r :=
     μ_ce.toHomeomorph.symm.continuous.comp (Continuous.subtype_mk
       (⦋n + 1⦌.toTopHomeo.symm.continuous.comp
         ((continuous_collarRadialProj n).comp (Continuous.subtype_mk
-          (⦋n + 1⦌.toTopHomeo.continuous.comp continuous_subtype_val) fun z ↦ z.2)))
-      fun z ↦ (r_std z).2)
+          (⦋n + 1⦌.toTopHomeo.continuous.comp continuous_subtypeVal) fun z ↦ z.property)))
+      fun z ↦ (r_std z).property)
   refine ⟨hbd_ne, r, hr_cont, fun u ↦ ?_⟩
   apply μ_ce.injective
   have hbd := (mem_range_toTopHomeo_comp_boundary_ι_iff
     (⦋n + 1⦌.toTopHomeo (toTop.map (boundary.{u} (n + 1)).ι u))).1 ⟨u, by simp⟩
   have hval : toTop.map (boundary.{u} (n + 1)).ι
       (r ⟨toTop.map (boundary.{u} (n + 1)).ι u, hbd_ne u⟩) =
-      (r_std ⟨toTop.map (boundary.{u} (n + 1)).ι u, hbd_ne u⟩).1 :=
+      (r_std ⟨toTop.map (boundary.{u} (n + 1)).ι u, hbd_ne u⟩).val :=
     congrArg Subtype.val (μ_ce.toHomeomorph.apply_symm_apply
       (r_std ⟨toTop.map (boundary.{u} (n + 1)).ι u, hbd_ne u⟩))
   rw [hval]
@@ -220,10 +220,10 @@ private lemma isLocallyTrivialMap_extend_cell_zero {A M M' : SSet.{u}} {A' : A.S
     {b' : |A'.toSSet|} {V' : Set |A'.toSSet|} (hV' : IsOpen V') (hbV' : b' ∈ V')
     {F' : Type u} [htopF' : TopologicalSpace F']
     (e' : (toTop.map q' ⁻¹' V') ≃ₜ V' × F')
-    (he' : ∀ z : toTop.map q' ⁻¹' V', (e' z).1.1 = toTop.map q' z.1) :
+    (he' : ∀ z : toTop.map q' ⁻¹' V', (e' z).1.val = toTop.map q' z.val) :
     ∃ (V : Set |A|) (_ : IsOpen V) (_ : toTop.map A'.ι b' ∈ V)
       (F : Type u) (_ : TopologicalSpace F) (φ : (toTop.map q ⁻¹' V) ≃ₜ V × F),
-      ∀ z : toTop.map q ⁻¹' V, (φ z).1.1 = toTop.map q z.1 := by
+      ∀ z : toTop.map q ⁻¹' V, (φ z).1.val = toTop.map q z.val := by
   have hquotA := isQuotientMap_sumElim_of_isPushout hpo_topA
   have hempty_bd : IsEmpty |(∂Δ[0] : SSet.{u})| := by
     refine ⟨fun p ↦ ?_⟩
@@ -252,31 +252,31 @@ private lemma isLocallyTrivialMap_extend_cell_zero {A M M' : SSet.{u}} {A' : A.S
     rw [← hquotA.isCoinducing.isOpen_preimage, isOpen_sum_iff]
     exact ⟨hpreA'.symm ▸ hV', hprecell.symm ▸ isOpen_empty⟩
   let hV_homeo : (V' : Type u) ≃ₜ (V : Type u) :=
-    { toFun := fun x ↦ ⟨toTop.map A'.ι x.1, ⟨x.1, x.2, rfl⟩⟩
-      invFun := fun y ↦ ⟨hi'_ce.toHomeomorph.symm ⟨y.1, by
-          rcases y.2 with ⟨x, _, hx⟩; exact ⟨x, hx⟩⟩, by
-        rcases y.2 with ⟨x, hx, hxy⟩
-        have heqx : hi'_ce.toHomeomorph.symm ⟨y.1, ⟨x, hxy⟩⟩ = x :=
+    { toFun := fun x ↦ ⟨toTop.map A'.ι x.val, ⟨x.val, x.property, rfl⟩⟩
+      invFun := fun y ↦ ⟨hi'_ce.toHomeomorph.symm ⟨y.val, by
+          rcases y.property with ⟨x, _, hx⟩; exact ⟨x, hx⟩⟩, by
+        rcases y.property with ⟨x, hx, hxy⟩
+        have heqx : hi'_ce.toHomeomorph.symm ⟨y.val, ⟨x, hxy⟩⟩ = x :=
           hi'_ce.injective ((congrArg Subtype.val
-            (hi'_ce.toHomeomorph.apply_symm_apply ⟨y.1, ⟨x, hxy⟩⟩)).trans hxy.symm)
+            (hi'_ce.toHomeomorph.apply_symm_apply ⟨y.val, ⟨x, hxy⟩⟩)).trans hxy.symm)
         simpa [heqx] using hx⟩
       left_inv := fun x ↦ Subtype.ext (hi'_ce.injective
         (congrArg Subtype.val
-          (hi'_ce.toHomeomorph.apply_symm_apply ⟨toTop.map A'.ι x.1, ⟨x.1, rfl⟩⟩)))
+          (hi'_ce.toHomeomorph.apply_symm_apply ⟨toTop.map A'.ι x.val, ⟨x.val, rfl⟩⟩)))
       right_inv := fun y ↦ Subtype.ext (by
-        change toTop.map A'.ι (hi'_ce.toHomeomorph.symm ⟨y.1, _⟩) = y.1
-        exact congrArg Subtype.val (hi'_ce.toHomeomorph.apply_symm_apply ⟨y.1, by
-          rcases y.2 with ⟨x, _, hx⟩; exact ⟨x, hx⟩⟩))
+        change toTop.map A'.ι (hi'_ce.toHomeomorph.symm ⟨y.val, _⟩) = y.val
+        exact congrArg Subtype.val (hi'_ce.toHomeomorph.apply_symm_apply ⟨y.val, by
+          rcases y.property with ⟨x, _, hx⟩; exact ⟨x, hx⟩⟩))
       continuous_toFun := Continuous.subtype_mk
-        ((toTop.map A'.ι).hom.continuous.comp continuous_subtype_val) _
+        ((toTop.map A'.ι).hom.continuous.comp continuous_subtypeVal) _
       continuous_invFun := Continuous.subtype_mk
         (hi'_ce.toHomeomorph.symm.continuous.comp
-          (Continuous.subtype_mk continuous_subtype_val fun y ↦ by
-            rcases y.2 with ⟨x, _, hx⟩; exact ⟨x, hx⟩)) fun y ↦ by
-          rcases y.2 with ⟨x, hx, hxy⟩
-          have heqx : hi'_ce.toHomeomorph.symm ⟨y.1, ⟨x, hxy⟩⟩ = x :=
+          (Continuous.subtype_mk continuous_subtypeVal fun y ↦ by
+            rcases y.property with ⟨x, _, hx⟩; exact ⟨x, hx⟩)) fun y ↦ by
+          rcases y.property with ⟨x, hx, hxy⟩
+          have heqx : hi'_ce.toHomeomorph.symm ⟨y.val, ⟨x, hxy⟩⟩ = x :=
             hi'_ce.injective ((congrArg Subtype.val
-              (hi'_ce.toHomeomorph.apply_symm_apply ⟨y.1, ⟨x, hxy⟩⟩)).trans hxy.symm)
+              (hi'_ce.toHomeomorph.apply_symm_apply ⟨y.val, ⟨x, hxy⟩⟩)).trans hxy.symm)
           simpa [heqx] using hx }
   have hM_pre : (toTop.map i'_M) '' (toTop.map q' ⁻¹' V') = toTop.map q ⁻¹' V := by
     ext m
@@ -304,44 +304,44 @@ private lemma isLocallyTrivialMap_extend_cell_zero {A M M' : SSet.{u}} {A' : A.S
       rw [h1]
       exact hm
   let hM_homeo : (toTop.map q' ⁻¹' V' : Type u) ≃ₜ (toTop.map q ⁻¹' V : Type u) :=
-    { toFun := fun z ↦ ⟨toTop.map i'_M z.1, (Set.ext_iff.1 hM_pre _).1 ⟨z.1, z.2, rfl⟩⟩
-      invFun := fun z ↦ ⟨hi'M_ce.toHomeomorph.symm ⟨z.1, by
-          have hz := (Set.ext_iff.1 hM_pre z.1).2 z.2
+    { toFun := fun z ↦ ⟨toTop.map i'_M z.val, (Set.ext_iff.1 hM_pre _).1 ⟨z.val, z.property, rfl⟩⟩
+      invFun := fun z ↦ ⟨hi'M_ce.toHomeomorph.symm ⟨z.val, by
+          have hz := (Set.ext_iff.1 hM_pre z.val).2 z.property
           rcases hz with ⟨m', _, hm'⟩; exact ⟨m', hm'⟩⟩, by
-        have hz := (Set.ext_iff.1 hM_pre z.1).2 z.2
+        have hz := (Set.ext_iff.1 hM_pre z.val).2 z.property
         rcases hz with ⟨m', hm', hmz⟩
-        have heqm : hi'M_ce.toHomeomorph.symm ⟨z.1, ⟨m', hmz⟩⟩ = m' :=
+        have heqm : hi'M_ce.toHomeomorph.symm ⟨z.val, ⟨m', hmz⟩⟩ = m' :=
           hi'M_ce.injective ((congrArg Subtype.val
-            (hi'M_ce.toHomeomorph.apply_symm_apply ⟨z.1, ⟨m', hmz⟩⟩)).trans hmz.symm)
+            (hi'M_ce.toHomeomorph.apply_symm_apply ⟨z.val, ⟨m', hmz⟩⟩)).trans hmz.symm)
         simpa [heqm] using hm'⟩
       left_inv := fun z ↦ Subtype.ext (hi'M_ce.injective
         (congrArg Subtype.val
-          (hi'M_ce.toHomeomorph.apply_symm_apply ⟨toTop.map i'_M z.1, ⟨z.1, rfl⟩⟩)))
+          (hi'M_ce.toHomeomorph.apply_symm_apply ⟨toTop.map i'_M z.val, ⟨z.val, rfl⟩⟩)))
       right_inv := fun z ↦ Subtype.ext (by
-        change toTop.map i'_M (hi'M_ce.toHomeomorph.symm ⟨z.1, _⟩) = z.1
-        exact congrArg Subtype.val (hi'M_ce.toHomeomorph.apply_symm_apply ⟨z.1, by
-          have hz := (Set.ext_iff.1 hM_pre z.1).2 z.2
+        change toTop.map i'_M (hi'M_ce.toHomeomorph.symm ⟨z.val, _⟩) = z.val
+        exact congrArg Subtype.val (hi'M_ce.toHomeomorph.apply_symm_apply ⟨z.val, by
+          have hz := (Set.ext_iff.1 hM_pre z.val).2 z.property
           rcases hz with ⟨m', _, hm'⟩; exact ⟨m', hm'⟩⟩))
       continuous_toFun := Continuous.subtype_mk
-        ((toTop.map i'_M).hom.continuous.comp continuous_subtype_val) _
+        ((toTop.map i'_M).hom.continuous.comp continuous_subtypeVal) _
       continuous_invFun := Continuous.subtype_mk
         (hi'M_ce.toHomeomorph.symm.continuous.comp
-          (Continuous.subtype_mk continuous_subtype_val fun z ↦ by
-            have hz := (Set.ext_iff.1 hM_pre z.1).2 z.2
+          (Continuous.subtype_mk continuous_subtypeVal fun z ↦ by
+            have hz := (Set.ext_iff.1 hM_pre z.val).2 z.property
             rcases hz with ⟨m', _, hm'⟩; exact ⟨m', hm'⟩)) fun z ↦ by
-          have hz := (Set.ext_iff.1 hM_pre z.1).2 z.2
+          have hz := (Set.ext_iff.1 hM_pre z.val).2 z.property
           rcases hz with ⟨m', hm', hmz⟩
-          have heqm : hi'M_ce.toHomeomorph.symm ⟨z.1, ⟨m', hmz⟩⟩ = m' :=
+          have heqm : hi'M_ce.toHomeomorph.symm ⟨z.val, ⟨m', hmz⟩⟩ = m' :=
             hi'M_ce.injective ((congrArg Subtype.val
-              (hi'M_ce.toHomeomorph.apply_symm_apply ⟨z.1, ⟨m', hmz⟩⟩)).trans hmz.symm)
+              (hi'M_ce.toHomeomorph.apply_symm_apply ⟨z.val, ⟨m', hmz⟩⟩)).trans hmz.symm)
           simpa [heqm] using hm' }
   refine ⟨V, hVopen, ⟨b', hbV', rfl⟩, F', htopF',
     hM_homeo.symm.trans (e'.trans (hV_homeo.prodCongr (Homeomorph.refl F'))), fun z ↦ ?_⟩
   have hz' := he' (hM_homeo.symm z)
-  change toTop.map A'.ι (e' (hM_homeo.symm z)).1.1 = toTop.map q z.1
+  change toTop.map A'.ι (e' (hM_homeo.symm z)).1.val = toTop.map q z.val
   rw [hz']
-  have hw1 : toTop.map A'.ι (toTop.map q' (hM_homeo.symm z).1) =
-      toTop.map q (toTop.map i'_M (hM_homeo.symm z).1) := by
+  have hw1 : toTop.map A'.ι (toTop.map q' (hM_homeo.symm z).val) =
+      toTop.map q (toTop.map i'_M (hM_homeo.symm z).val) := by
     change (toTop.map q' ≫ toTop.map A'.ι) _ = (toTop.map i'_M ≫ toTop.map q) _
     rw [← toTop.map_comp, ← toTop.map_comp, hpbX.w]
   rw [hw1]
@@ -368,7 +368,7 @@ private lemma isLocallyTrivialMap_extend_cell_interior {d : ℕ}
     {b : |A|} (hb : b ∉ Set.range (toTop.map A'.ι)) :
     ∃ (V : Set |A|) (_ : IsOpen V) (_ : b ∈ V)
       (F : Type u) (_ : TopologicalSpace F) (φ : (toTop.map q ⁻¹' V) ≃ₜ V × F),
-      ∀ z : toTop.map q ⁻¹' V, (φ z).1.1 = toTop.map q z.1 := by
+      ∀ z : toTop.map q ⁻¹' V, (φ z).1.val = toTop.map q z.val := by
   have hquotA := isQuotientMap_sumElim_of_isPushout hpo_topA
   have hquotM := isQuotientMap_sumElim_of_isPushout hpo_topM
   let U : Set |A| := (Set.range (toTop.map A'.ι))ᶜ
@@ -405,55 +405,55 @@ private lemma isLocallyTrivialMap_extend_cell_interior {d : ℕ}
   let e_UM : (toTop.map cell_M ⁻¹' (toTop.map q ⁻¹' U)) ≃ₜ (toTop.map q ⁻¹' U) :=
     homeoOfIsQuotientMapInj hcellM_quot hcellM_inj
   let e_res : (toTop.map cell_M ⁻¹' (toTop.map q ⁻¹' U)) ≃ₜ (toTop.map cell ⁻¹' U) × F_c :=
-    { toFun := fun m ↦ (⟨(e_c m.1).2, by
-          have h1 : toTop.map cell (e_c m.1).2 = toTop.map q (toTop.map cell_M m.1) := by
+    { toFun := fun m ↦ (⟨(e_c m.val).2, by
+          have h1 : toTop.map cell (e_c m.val).2 = toTop.map q (toTop.map cell_M m.val) := by
             rw [he_c_snd]
-            change (toTop.map q_c ≫ toTop.map cell) m.1 = (toTop.map cell_M ≫ toTop.map q) m.1
+            change (toTop.map q_c ≫ toTop.map cell) m.val = (toTop.map cell_M ≫ toTop.map q) m.val
             rw [← toTop.map_comp, ← toTop.map_comp, hpbY.w]
-          change toTop.map cell (e_c m.1).2 ∈ U
-          rw [h1]; exact m.2⟩, (e_c m.1).1)
-      invFun := fun p ↦ ⟨e_c.symm (p.2, p.1.1), by
-        change toTop.map q (toTop.map cell_M (e_c.symm (p.2, p.1.1))) ∈ U
-        have h1 : toTop.map q (toTop.map cell_M (e_c.symm (p.2, p.1.1))) =
-            toTop.map cell (toTop.map q_c (e_c.symm (p.2, p.1.1))) := by
+          change toTop.map cell (e_c m.val).2 ∈ U
+          rw [h1]; exact m.property⟩, (e_c m.val).1)
+      invFun := fun p ↦ ⟨e_c.symm (p.2, p.1.val), by
+        change toTop.map q (toTop.map cell_M (e_c.symm (p.2, p.1.val))) ∈ U
+        have h1 : toTop.map q (toTop.map cell_M (e_c.symm (p.2, p.1.val))) =
+            toTop.map cell (toTop.map q_c (e_c.symm (p.2, p.1.val))) := by
           change (toTop.map cell_M ≫ toTop.map q) _ = (toTop.map q_c ≫ toTop.map cell) _
           rw [← toTop.map_comp, ← toTop.map_comp, hpbY.w]
         rw [h1, ← he_c_snd, e_c.apply_symm_apply]
-        exact p.1.2⟩
+        exact p.1.property⟩
       left_inv := fun _ ↦ Subtype.ext (by simp)
       right_inv := fun _ ↦ Prod.ext (Subtype.ext (by simp)) (by simp)
       continuous_toFun :=
-        (Continuous.subtype_mk (continuous_snd.comp (e_c.continuous.comp continuous_subtype_val))
+        (Continuous.subtype_mk (continuous_snd.comp (e_c.continuous.comp continuous_subtypeVal))
           fun m ↦ by
-            have h1 : toTop.map cell (e_c m.1).2 = toTop.map q (toTop.map cell_M m.1) := by
+            have h1 : toTop.map cell (e_c m.val).2 = toTop.map q (toTop.map cell_M m.val) := by
               rw [he_c_snd]
-              change (toTop.map q_c ≫ toTop.map cell) m.1 = (toTop.map cell_M ≫ toTop.map q) m.1
+              change (toTop.map q_c ≫ toTop.map cell) m.val = (toTop.map cell_M ≫ toTop.map q) m.val
               rw [← toTop.map_comp, ← toTop.map_comp, hpbY.w]
-            change toTop.map cell (e_c m.1).2 ∈ U
-            rw [h1]; exact m.2).prodMk
-          (continuous_fst.comp (e_c.continuous.comp continuous_subtype_val))
+            change toTop.map cell (e_c m.val).2 ∈ U
+            rw [h1]; exact m.property).prodMk
+          (continuous_fst.comp (e_c.continuous.comp continuous_subtypeVal))
       continuous_invFun := Continuous.subtype_mk (e_c.symm.continuous.comp
-        (continuous_snd.prodMk (continuous_subtype_val.comp continuous_fst))) fun p ↦ by
-          change toTop.map q (toTop.map cell_M (e_c.symm (p.2, p.1.1))) ∈ U
-          have h1 : toTop.map q (toTop.map cell_M (e_c.symm (p.2, p.1.1))) =
-              toTop.map cell (toTop.map q_c (e_c.symm (p.2, p.1.1))) := by
+        (continuous_snd.prodMk (continuous_subtypeVal.comp continuous_fst))) fun p ↦ by
+          change toTop.map q (toTop.map cell_M (e_c.symm (p.2, p.1.val))) ∈ U
+          have h1 : toTop.map q (toTop.map cell_M (e_c.symm (p.2, p.1.val))) =
+              toTop.map cell (toTop.map q_c (e_c.symm (p.2, p.1.val))) := by
             change (toTop.map cell_M ≫ toTop.map q) _ = (toTop.map q_c ≫ toTop.map cell) _
             rw [← toTop.map_comp, ← toTop.map_comp, hpbY.w]
           rw [h1, ← he_c_snd, e_c.apply_symm_apply]
-          exact p.1.2 }
+          exact p.1.property }
   let Φ : (toTop.map q ⁻¹' U) ≃ₜ U × F_c :=
     e_UM.symm.trans (e_res.trans (e_U.prodCongr (Homeomorph.refl F_c)))
   refine ⟨U, hUopen, hb, F_c, htopFc, Φ, fun z ↦ ?_⟩
-  have hstep1 : (Φ z).1.1 = toTop.map cell (e_c (e_UM.symm z).1).2 := by
-    change (e_U (e_res (e_UM.symm z)).1).1 = _
+  have hstep1 : (Φ z).1.val = toTop.map cell (e_c (e_UM.symm z).val).2 := by
+    change (e_U (e_res (e_UM.symm z)).1).val = _
     rw [homeoOfIsQuotientMapInj_apply]
     rfl
   rw [hstep1, he_c_snd]
-  have h1 : toTop.map cell (toTop.map q_c (e_UM.symm z).1) =
-      toTop.map q (toTop.map cell_M (e_UM.symm z).1) := by
+  have h1 : toTop.map cell (toTop.map q_c (e_UM.symm z).val) =
+      toTop.map q (toTop.map cell_M (e_UM.symm z).val) := by
     change (toTop.map q_c ≫ toTop.map cell) _ = (toTop.map cell_M ≫ toTop.map q) _
     rw [← toTop.map_comp, ← toTop.map_comp, hpbY.w]
-  have h2 : toTop.map cell_M (e_UM.symm z).1 = z.1 := by
+  have h2 : toTop.map cell_M (e_UM.symm z).val = z.val := by
     have ha := congrArg Subtype.val (e_UM.apply_symm_apply z)
     rwa [homeoOfIsQuotientMapInj_apply] at ha
   rw [h1, h2]
@@ -483,10 +483,10 @@ private lemma isLocallyTrivialMap_extend_cell_collar {n : ℕ}
     {b' : |A'.toSSet|} {V' : Set |A'.toSSet|} (hV' : IsOpen V') (hbV' : b' ∈ V')
     {F' : Type u} [htopF' : TopologicalSpace F']
     (e' : (toTop.map q' ⁻¹' V') ≃ₜ V' × F')
-    (he' : ∀ z : toTop.map q' ⁻¹' V', (e' z).1.1 = toTop.map q' z.1) :
+    (he' : ∀ z : toTop.map q' ⁻¹' V', (e' z).1.val = toTop.map q' z.val) :
     ∃ (V : Set |A|) (_ : IsOpen V) (_ : toTop.map A'.ι b' ∈ V)
       (F : Type u) (_ : TopologicalSpace F) (φ : (toTop.map q ⁻¹' V) ≃ₜ V × F),
-      ∀ z : toTop.map q ⁻¹' V, (φ z).1.1 = toTop.map q z.1 := by
+      ∀ z : toTop.map q ⁻¹' V, (φ z).1.val = toTop.map q z.val := by
   have hpo_topA : IsPushout (toTop.map g) (toTop.map (boundary.{u} (n + 1)).ι)
       (toTop.map A'.ι) (toTop.map cell) := hpo.map toTop
   have hquotA := isQuotientMap_sumElim_of_isPushout hpo_topA
@@ -512,7 +512,7 @@ private lemma isLocallyTrivialMap_extend_cell_collar {n : ℕ}
       ext z
       exact ⟨fun ⟨⟨_, hz⟩, hm, heq⟩ ↦ heq ▸ ⟨hz, hm⟩, fun ⟨hz, hm⟩ ↦ ⟨⟨z, hz⟩, hm, rfl⟩⟩
     rw [← himg]
-    exact hN_open.isOpenMap_subtype_val _ hopen_N
+    exact hN_open.isOpenMap_subtypeVal _ hopen_N
   have hW_bd : ∀ u : |(∂Δ[n + 1] : SSet.{u})|,
       toTop.map (boundary.{u} (n + 1)).ι u ∈ W_Δ ↔ toTop.map g u ∈ V' := fun u ↦
     ⟨fun ⟨_, hm⟩ ↦ hr_bd u ▸ hm, fun hm ↦ ⟨hbd_ne u, by rwa [hr_bd u]⟩⟩
@@ -572,10 +572,10 @@ private lemma isLocallyTrivialMap_extend_cell_collar {n : ℕ}
   let α : |M_bd| ≃ₜ {p : toTop.obj M' × toTop.obj (∂Δ[n + 1] : SSet.{u}) //
       toTop.map q' p.1 = toTop.map g p.2} :=
     TopCat.homeoOfIso (IsLimit.conePointUniqueUpToIso hpb_topCX.isLimit PB_CX)
-  have hα_fst : ∀ x : |M_bd|, (α x).1.1 = toTop.map g_M x := fun x ↦
+  have hα_fst : ∀ x : |M_bd|, (α x).val.1 = toTop.map g_M x := fun x ↦
     ConcreteCategory.congr_hom
       (IsLimit.conePointUniqueUpToIso_hom_comp hpb_topCX.isLimit PB_CX WalkingCospan.left) x
-  have hα_snd : ∀ x : |M_bd|, (α x).1.2 = toTop.map q_bd x := fun x ↦
+  have hα_snd : ∀ x : |M_bd|, (α x).val.2 = toTop.map q_bd x := fun x ↦
     ConcreteCategory.congr_hom
       (IsLimit.conePointUniqueUpToIso_hom_comp hpb_topCX.isLimit PB_CX WalkingCospan.right) x
   have hiM_ce : Topology.IsClosedEmbedding (toTop.map i_M) :=
@@ -649,14 +649,14 @@ private lemma isLocallyTrivialMap_extend_cell_collar {n : ℕ}
   -- Forward map `fwd : |q| ⁻¹' V → V × F'`.
   let fwd_M' : (toTop.map q' ⁻¹' V') → F' := fun m' ↦ (e' m').2
   let fwd_Mc : (toTop.map q_c ⁻¹' W_Δ) → F' := fun m ↦
-    (e' ⟨toTop.map g_M (toMbd ((e_c m.1).1, r ⟨toTop.map q_c m.1, m.2.1⟩)), by
-      change toTop.map q' _ ∈ V'; rw [htoMbd_q']; exact m.2.2⟩).2
+    (e' ⟨toTop.map g_M (toMbd ((e_c m.val).1, r ⟨toTop.map q_c m.val, m.property.1⟩)), by
+      change toTop.map q' _ ∈ V'; rw [htoMbd_q']; exact m.property.2⟩).2
   have hfwd_Mc_cont : Continuous fwd_Mc :=
     continuous_snd.comp (e'.continuous.comp (Continuous.subtype_mk
       ((toTop.map g_M).hom.continuous.comp (htoMbd_cont.comp
-        ((continuous_fst.comp (e_c.continuous.comp continuous_subtype_val)).prodMk
+        ((continuous_fst.comp (e_c.continuous.comp continuous_subtypeVal)).prodMk
           (hr_cont.comp (Continuous.subtype_mk
-            ((toTop.map q_c).hom.continuous.comp continuous_subtype_val) _))))) _))
+            ((toTop.map q_c).hom.continuous.comp continuous_subtypeVal) _))))) _))
   let π_M := Sum.elim (⇑(toTop.map i'_M)) (⇑(toTop.map cell_M))
   let π_MV := (toTop.map q ⁻¹' V).restrictPreimage π_M
   have hquot_MV : Topology.IsQuotientMap π_MV :=
@@ -721,9 +721,9 @@ private lemma isLocallyTrivialMap_extend_cell_collar {n : ℕ}
     rw [hquot_MV.continuous_iff]
     convert hfwd_sum_cont using 1
     exact funext hcoord_comp
-  let fwd : (toTop.map q ⁻¹' V) → V × F' := fun z ↦ (⟨toTop.map q z.1, z.2⟩, coord z)
+  let fwd : (toTop.map q ⁻¹' V) → V × F' := fun z ↦ (⟨toTop.map q z.val, z.property⟩, coord z)
   have hfwd_cont : Continuous fwd :=
-    (Continuous.subtype_mk ((toTop.map q).hom.continuous.comp continuous_subtype_val) _).prodMk
+    (Continuous.subtype_mk ((toTop.map q).hom.continuous.comp continuous_subtypeVal) _).prodMk
       hcoord_cont
   -- Backward map `bwd : V × F' → |q| ⁻¹' V`.
   let π_A := Sum.elim (⇑(toTop.map A'.ι)) (⇑(toTop.map cell))
@@ -731,41 +731,41 @@ private lemma isLocallyTrivialMap_extend_cell_collar {n : ℕ}
   have hquot_AVF : Topology.IsQuotientMap (Prod.map π_AV (id : F' → F')) :=
     isQuotientMap_prodMap_restrictPreimage_of_isProperMap hproperA hquotA.surjective V
   let bwd_A' : ↥V' × F' → toTop.map q ⁻¹' V := fun p ↦
-    ⟨toTop.map i'_M (e'.symm p).1, (Set.ext_iff.1 hpre_M_M' _).2 (e'.symm p).2⟩
+    ⟨toTop.map i'_M (e'.symm p).val, (Set.ext_iff.1 hpre_M_M' _).2 (e'.symm p).property⟩
   have hbwd_A'_cont : Continuous bwd_A' :=
     Continuous.subtype_mk ((toTop.map i'_M).hom.continuous.comp
-      (continuous_subtype_val.comp e'.symm.continuous)) _
+      (continuous_subtypeVal.comp e'.symm.continuous)) _
   let bwd_Δ_aux : ↥W_Δ × F' → |M_c| := fun p ↦
-    let u : |(∂Δ[n + 1] : SSet.{u})| := r ⟨p.1.1, p.1.2.1⟩
-    let m' : (toTop.map q' ⁻¹' V') := e'.symm (⟨toTop.map g u, p.1.2.2⟩, p.2)
-    have hq'm' : toTop.map q' m'.1 = toTop.map g u := by
+    let u : |(∂Δ[n + 1] : SSet.{u})| := r ⟨p.1.val, p.1.property.1⟩
+    let m' : (toTop.map q' ⁻¹' V') := e'.symm (⟨toTop.map g u, p.1.property.2⟩, p.2)
+    have hq'm' : toTop.map q' m'.val = toTop.map g u := by
       have := he' m'; rw [e'.apply_symm_apply] at this; exact this.symm
-    e_c.symm ((e_c (toTop.map i_M (α.symm ⟨(m'.1, u), hq'm'⟩))).1, p.1.1)
+    e_c.symm ((e_c (toTop.map i_M (α.symm ⟨(m'.val, u), hq'm'⟩))).1, p.1.val)
   have hbwd_Δ_aux_cont : Continuous bwd_Δ_aux := by
-    let u_fn : ↥W_Δ × F' → |(∂Δ[n + 1] : SSet.{u})| := fun p ↦ r ⟨p.1.1, p.1.2.1⟩
+    let u_fn : ↥W_Δ × F' → |(∂Δ[n + 1] : SSet.{u})| := fun p ↦ r ⟨p.1.val, p.1.property.1⟩
     have hu_cont : Continuous u_fn :=
-      hr_cont.comp (Continuous.subtype_mk (continuous_subtype_val.comp continuous_fst) _)
+      hr_cont.comp (Continuous.subtype_mk (continuous_subtypeVal.comp continuous_fst) _)
     let m'_fn : ↥W_Δ × F' → (toTop.map q' ⁻¹' V') :=
-      fun p ↦ e'.symm (⟨toTop.map g (u_fn p), p.1.2.2⟩, p.2)
+      fun p ↦ e'.symm (⟨toTop.map g (u_fn p), p.1.property.2⟩, p.2)
     have hm'_cont : Continuous m'_fn :=
       e'.symm.continuous.comp
         ((Continuous.subtype_mk ((toTop.map g).hom.continuous.comp hu_cont) _).prodMk
           continuous_snd)
     let mbd_fn : ↥W_Δ × F' → |M_bd| := fun p ↦
-      α.symm ⟨((m'_fn p).1, u_fn p), by
+      α.symm ⟨((m'_fn p).val, u_fn p), by
         have := he' (m'_fn p); rw [e'.apply_symm_apply] at this; exact this.symm⟩
     have hmbd_cont : Continuous mbd_fn :=
       α.symm.continuous.comp (Continuous.subtype_mk
-        ((continuous_subtype_val.comp hm'_cont).prodMk hu_cont) _)
+        ((continuous_subtypeVal.comp hm'_cont).prodMk hu_cont) _)
     exact e_c.symm.continuous.comp
       ((continuous_fst.comp (e_c.continuous.comp
         ((toTop.map i_M).hom.continuous.comp hmbd_cont))).prodMk
-        (continuous_subtype_val.comp continuous_fst))
-  have hbwd_Δ_q : ∀ p : ↥W_Δ × F', toTop.map q_c (bwd_Δ_aux p) = p.1.1 := fun p ↦ by
+        (continuous_subtypeVal.comp continuous_fst))
+  have hbwd_Δ_q : ∀ p : ↥W_Δ × F', toTop.map q_c (bwd_Δ_aux p) = p.1.val := fun p ↦ by
     dsimp [bwd_Δ_aux]; rw [← he_c_snd, e_c.apply_symm_apply]
   let bwd_Δ : ↥W_Δ × F' → toTop.map q ⁻¹' V := fun p ↦
     ⟨toTop.map cell_M (bwd_Δ_aux p), (Set.ext_iff.1 hpre_M_Mc _).2 (by
-      change toTop.map q_c (bwd_Δ_aux p) ∈ W_Δ; rw [hbwd_Δ_q]; exact p.1.2)⟩
+      change toTop.map q_c (bwd_Δ_aux p) ∈ W_Δ; rw [hbwd_Δ_q]; exact p.1.property)⟩
   have hbwd_Δ_cont : Continuous bwd_Δ :=
     Continuous.subtype_mk ((toTop.map cell_M).hom.continuous.comp hbwd_Δ_aux_cont) _
   let eSA := sumElimPreimageHomeo hpre_V_A' hpre_V_cell
@@ -792,9 +792,9 @@ private lemma isLocallyTrivialMap_extend_cell_collar {n : ℕ}
       apply Subtype.ext
       dsimp [bwd_A', bwd_Δ, bwd_Δ_aux]
       let m' : (toTop.map q' ⁻¹' V') := e'.symm (⟨x', (Set.ext_iff.1 hpre_V_A' x').1 hx'⟩, y)
-      have hq'm' : toTop.map q' m'.1 = toTop.map g u := by
+      have hq'm' : toTop.map q' m'.val = toTop.map g u := by
         rw [hgu]; have := he' m'; rw [e'.apply_symm_apply] at this; exact this.symm
-      let m_bd : |M_bd| := α.symm ⟨(m'.1, u), hq'm'⟩
+      let m_bd : |M_bd| := α.symm ⟨(m'.val, u), hq'm'⟩
       have hm_bd_eq : toTop.map i_M m_bd =
           e_c.symm ((e_c (toTop.map i_M m_bd)).1, toTop.map (boundary.{u} (n + 1)).ι u) := by
         have h2 : (e_c (toTop.map i_M m_bd)).2 = toTop.map (boundary.{u} (n + 1)).ι u := by
@@ -806,33 +806,33 @@ private lemma isLocallyTrivialMap_extend_cell_collar {n : ℕ}
             rw [← toTop.map_comp, ← toTop.map_comp, hi_M_q]
           rw [h1, ← hα_snd m_bd, α.apply_symm_apply]
         rw [← h2, Prod.mk.eta, e_c.symm_apply_apply]
-      have hgm_bd : toTop.map g_M m_bd = m'.1 := by rw [← hα_fst m_bd, α.apply_symm_apply]
+      have hgm_bd : toTop.map g_M m_bd = m'.val := by rw [← hα_fst m_bd, α.apply_symm_apply]
       have hstep : toTop.map cell_M (e_c.symm ((e_c (toTop.map i_M m_bd)).1,
-          toTop.map (boundary.{u} (n + 1)).ι u)) = toTop.map i'_M m'.1 := by
+          toTop.map (boundary.{u} (n + 1)).ι u)) = toTop.map i'_M m'.val := by
         rw [← hm_bd_eq, ← hgm_bd]
         change (toTop.map i_M ≫ toTop.map cell_M) m_bd = (toTop.map g_M ≫ toTop.map i'_M) m_bd
         rw [← toTop.map_comp, ← toTop.map_comp, hw_M]
       have hp_eq : (⟨((e'.symm (⟨toTop.map g (r ⟨toTop.map (boundary.{u} (n + 1)).ι u, hzW.1⟩),
-            hzW.2⟩, y)).1, r ⟨toTop.map (boundary.{u} (n + 1)).ι u, hzW.1⟩), by
+            hzW.2⟩, y)).val, r ⟨toTop.map (boundary.{u} (n + 1)).ι u, hzW.1⟩), by
             have := he' (e'.symm (⟨toTop.map g (r ⟨toTop.map (boundary.{u} (n + 1)).ι u, hzW.1⟩),
               hzW.2⟩, y))
             rw [e'.apply_symm_apply] at this; exact this.symm⟩ :
             {p : toTop.obj M' × toTop.obj (∂Δ[n + 1] : SSet.{u}) //
-              toTop.map q' p.1 = toTop.map g p.2}) = ⟨(m'.1, u), hq'm'⟩ := by
+              toTop.map q' p.1 = toTop.map g p.2}) = ⟨(m'.val, u), hq'm'⟩ := by
         apply Subtype.ext
         simp only [hr_eq]
-        exact Prod.ext (congrArg (fun v ↦ (e'.symm (v, y)).1) (Subtype.ext hgu)) rfl
+        exact Prod.ext (congrArg (fun v ↦ (e'.symm (v, y)).val) (Subtype.ext hgu)) rfl
       rw [← hstep]
       exact congrArg (fun p ↦ toTop.map cell_M (e_c.symm ((e_c (toTop.map i_M (α.symm p))).1,
         toTop.map (boundary.{u} (n + 1)).ι u))) hp_eq.symm
     rintro ⟨⟨x₁ | z₁, h₁⟩, y₁⟩ ⟨⟨x₂ | z₂, h₂⟩, y₂⟩ heq <;>
       (have hy : y₁ = y₂ := congrArg Prod.snd heq; subst hy)
     · have hx : x₁ = x₂ :=
-        (isClosedEmbedding_toTop_map_of_mono A'.ι).injective (congrArg (fun p ↦ p.1.1) heq)
+        (isClosedEmbedding_toTop_map_of_mono A'.ι).injective (congrArg (fun p ↦ p.1.val) heq)
       subst hx; rfl
-    · exact hcross x₁ h₁ z₂ h₂ y₁ (congrArg (fun p ↦ p.1.1) heq)
-    · exact (hcross x₂ h₂ z₁ h₁ y₁ (congrArg (fun p ↦ p.1.1) heq).symm).symm
-    · have h12 : toTop.map cell z₁ = toTop.map cell z₂ := congrArg (fun p ↦ p.1.1) heq
+    · exact hcross x₁ h₁ z₂ h₂ y₁ (congrArg (fun p ↦ p.1.val) heq)
+    · exact (hcross x₂ h₂ z₁ h₁ y₁ (congrArg (fun p ↦ p.1.val) heq).symm).symm
+    · have h12 : toTop.map cell z₁ = toTop.map cell z₂ := congrArg (fun p ↦ p.1.val) heq
       by_cases hz₁ : z₁ ∈ Set.range (toTop.map (boundary.{u} (n + 1)).ι)
       · obtain ⟨u, rfl⟩ := hz₁
         have hmem' : toTop.map A'.ι (toTop.map g u) ∈ V := (hgw u).symm ▸ h₁
@@ -865,7 +865,7 @@ private lemma isLocallyTrivialMap_extend_cell_collar {n : ℕ}
         Prod.ext (Subtype.ext hq) (hcoord_comp ⟨Sum.inl m', hm⟩)
       rw [h1, hbwd_comp]
       apply Subtype.ext
-      change toTop.map i'_M (e'.symm (⟨toTop.map q' m', _⟩, (e' ⟨m', hm'V'⟩).2)).1 =
+      change toTop.map i'_M (e'.symm (⟨toTop.map q' m', _⟩, (e' ⟨m', hm'V'⟩).2)).val =
         toTop.map i'_M m'
       have hfst : (⟨toTop.map q' m', (Set.ext_iff.1 hpre_V_A' (toTop.map q' m')).1 hqV⟩ : V') =
           (e' ⟨m', hm'V'⟩).1 := Subtype.ext (he' ⟨m', hm'V'⟩).symm
@@ -895,7 +895,7 @@ private lemma isLocallyTrivialMap_extend_cell_collar {n : ℕ}
             (he' ⟨toTop.map g_M m_bd₀, hm_bd₀_mem⟩).symm)
         rw [hfst, Prod.mk.eta, e'.symm_apply_apply]
       have hα_eq : α.symm ⟨((e'.symm (⟨toTop.map g u, hmW.2⟩,
-          (e' ⟨toTop.map g_M m_bd₀, hm_bd₀_mem⟩).2)).1, u), by
+          (e' ⟨toTop.map g_M m_bd₀, hm_bd₀_mem⟩).2)).val, u), by
             have := he' (e'.symm (⟨toTop.map g u, hmW.2⟩,
               (e' ⟨toTop.map g_M m_bd₀, hm_bd₀_mem⟩).2))
             rw [e'.apply_symm_apply] at this; exact this.symm⟩ = m_bd₀ := by
@@ -907,7 +907,7 @@ private lemma isLocallyTrivialMap_extend_cell_collar {n : ℕ}
         rw [htoMbd_iM, e_c.apply_symm_apply]
       have hstep : toTop.map cell_M (e_c.symm ((e_c (toTop.map i_M (α.symm
           ⟨((e'.symm (⟨toTop.map g u, hmW.2⟩,
-            (e' ⟨toTop.map g_M m_bd₀, hm_bd₀_mem⟩).2)).1, u), by
+            (e' ⟨toTop.map g_M m_bd₀, hm_bd₀_mem⟩).2)).val, u), by
               have := he' (e'.symm (⟨toTop.map g u, hmW.2⟩,
                 (e' ⟨toTop.map g_M m_bd₀, hm_bd₀_mem⟩).2))
               rw [e'.apply_symm_apply] at this; exact this.symm⟩))).1, toTop.map q_c m)) =
@@ -921,14 +921,14 @@ private lemma isLocallyTrivialMap_extend_cell_collar {n : ℕ}
     rcases p with ⟨⟨x' | z, h⟩, y⟩
     · have hxV' : x' ∈ V' := (Set.ext_iff.1 hpre_V_A' x').1 h
       have hsub : bwd_sum (⟨Sum.inl x', h⟩, y) =
-          π_MV ⟨Sum.inl (e'.symm (⟨x', hxV'⟩, y)).1,
-            (Set.ext_iff.1 hpre_M_M' _).2 (e'.symm (⟨x', hxV'⟩, y)).2⟩ := rfl
+          π_MV ⟨Sum.inl (e'.symm (⟨x', hxV'⟩, y)).val,
+            (Set.ext_iff.1 hpre_M_M' _).2 (e'.symm (⟨x', hxV'⟩, y)).property⟩ := rfl
       rw [hsub]
       apply Prod.ext
       · apply Subtype.ext
-        change toTop.map q (toTop.map i'_M (e'.symm (⟨x', hxV'⟩, y)).1) = toTop.map A'.ι x'
-        have h1 : toTop.map q (toTop.map i'_M (e'.symm (⟨x', hxV'⟩, y)).1) =
-            toTop.map A'.ι (toTop.map q' (e'.symm (⟨x', hxV'⟩, y)).1) := by
+        change toTop.map q (toTop.map i'_M (e'.symm (⟨x', hxV'⟩, y)).val) = toTop.map A'.ι x'
+        have h1 : toTop.map q (toTop.map i'_M (e'.symm (⟨x', hxV'⟩, y)).val) =
+            toTop.map A'.ι (toTop.map q' (e'.symm (⟨x', hxV'⟩, y)).val) := by
           change (toTop.map i'_M ≫ toTop.map q) _ = (toTop.map q' ≫ toTop.map A'.ι) _
           rw [← toTop.map_comp, ← toTop.map_comp, hpbX.w]
         rw [h1]
@@ -942,7 +942,7 @@ private lemma isLocallyTrivialMap_extend_cell_collar {n : ℕ}
     · have hzW : z ∈ W_Δ := (Set.ext_iff.1 hpre_V_cell z).1 h
       have hsub : bwd_sum (⟨Sum.inr z, h⟩, y) =
           π_MV ⟨Sum.inr (bwd_Δ_aux (⟨z, hzW⟩, y)),
-            (bwd_Δ (⟨z, hzW⟩, y)).2⟩ := rfl
+            (bwd_Δ (⟨z, hzW⟩, y)).property⟩ := rfl
       rw [hsub]
       apply Prod.ext
       · apply Subtype.ext
@@ -958,9 +958,9 @@ private lemma isLocallyTrivialMap_extend_cell_collar {n : ℕ}
         dsimp [fwd_sum, eSM, fwd_Mc]
         let u : |(∂Δ[n + 1] : SSet.{u})| := r ⟨z, hzW.1⟩
         let m' : (toTop.map q' ⁻¹' V') := e'.symm (⟨toTop.map g u, hzW.2⟩, y)
-        have hq'm' : toTop.map q' m'.1 = toTop.map g u := by
+        have hq'm' : toTop.map q' m'.val = toTop.map g u := by
           have := he' m'; rw [e'.apply_symm_apply] at this; exact this.symm
-        let m_bd : |M_bd| := α.symm ⟨(m'.1, u), hq'm'⟩
+        let m_bd : |M_bd| := α.symm ⟨(m'.val, u), hq'm'⟩
         have hbdW : toTop.map q_c (bwd_Δ_aux (⟨z, hzW⟩, y)) ∈ W_Δ := by
           rw [hbwd_Δ_q]; exact hzW
         have h1 : (e_c (bwd_Δ_aux (⟨z, hzW⟩, y))).1 =
@@ -973,13 +973,13 @@ private lemma isLocallyTrivialMap_extend_cell_collar {n : ℕ}
           rw [h1, h2]
           have hu : u = toTop.map q_bd m_bd := by rw [← hα_snd m_bd, α.apply_symm_apply]
           rw [hu, htoMbd_eq]
-        have h4 : toTop.map g_M m_bd = m'.1 := by rw [← hα_fst m_bd, α.apply_symm_apply]
+        have h4 : toTop.map g_M m_bd = m'.val := by rw [← hα_fst m_bd, α.apply_symm_apply]
         have h5 : (⟨toTop.map g_M (toMbd ((e_c (bwd_Δ_aux (⟨z, hzW⟩, y))).1,
             r ⟨toTop.map q_c (bwd_Δ_aux (⟨z, hzW⟩, y)), hbdW.1⟩)), by
               change toTop.map q' _ ∈ V'; rw [htoMbd_q']; exact hbdW.2⟩ :
             toTop.map q' ⁻¹' V') = m' := by
           apply Subtype.ext
-          change toTop.map g_M _ = m'.1
+          change toTop.map g_M _ = m'.val
           rw [h3, h4]
         change (e' ⟨toTop.map g_M (toMbd ((e_c (bwd_Δ_aux (⟨z, hzW⟩, y))).1,
             r ⟨toTop.map q_c (bwd_Δ_aux (⟨z, hzW⟩, y)), hbdW.1⟩)), _⟩).2 = y
@@ -1107,34 +1107,35 @@ private lemma isLocallyTrivialMap_toTop_of_isMinimalFibration_finite {M A : SSet
     exfalso
     obtain ⟨n, x, _, _⟩ := exists_toTopObjMk_eq b
     obtain ⟨m, _, _, y, _⟩ := A.exists_nonDegenerate x
-    exact hne ⟨N.mk y.1 y.2⟩
+    exact hne ⟨N.mk y.val y.property⟩
 
 private lemma fiber_homeo_of_trivialization {E B F : Type u}
     [TopologicalSpace E] [TopologicalSpace B] [TopologicalSpace F]
     {p : E → B} {V : Set B} (φ : (p ⁻¹' V) ≃ₜ V × F)
-    (hφ : ∀ z : p ⁻¹' V, (φ z).1.1 = p z.1) {b : B} (hb : b ∈ V) :
+    (hφ : ∀ z : p ⁻¹' V, (φ z).1.val = p z.val) {b : B} (hb : b ∈ V) :
     Nonempty ((p ⁻¹' {b}) ≃ₜ F) := by
-  have hmem : ∀ x : p ⁻¹' {b}, p x.1 ∈ V := fun x ↦
-    (Set.mem_singleton_iff.1 x.2).symm ▸ hb
-  refine ⟨{ toFun := fun x ↦ (φ ⟨x.1, hmem x⟩).2
-            invFun := fun f ↦ ⟨(φ.symm (⟨b, hb⟩, f)).1, by
-              change p (φ.symm (⟨b, hb⟩, f)).1 = b
+  have hmem : ∀ x : p ⁻¹' {b}, p x.val ∈ V := fun x ↦
+    (Set.mem_singleton_iff.1 x.property).symm ▸ hb
+  refine ⟨{ toFun := fun x ↦ (φ ⟨x.val, hmem x⟩).2
+            invFun := fun f ↦ ⟨(φ.symm (⟨b, hb⟩, f)).val, by
+              change p (φ.symm (⟨b, hb⟩, f)).val = b
               have := hφ (φ.symm (⟨b, hb⟩, f))
               rw [φ.apply_symm_apply] at this
               exact this.symm⟩
             left_inv := fun x ↦ by
               apply Subtype.ext
-              change (φ.symm (⟨b, hb⟩, (φ ⟨x.1, hmem x⟩).2)).1 = x.1
-              have h1 : (⟨b, hb⟩ : V) = (φ ⟨x.1, hmem x⟩).1 :=
-                Subtype.ext ((Set.mem_singleton_iff.1 x.2).symm.trans (hφ ⟨x.1, hmem x⟩).symm)
+              change (φ.symm (⟨b, hb⟩, (φ ⟨x.val, hmem x⟩).2)).val = x.val
+              have h1 : (⟨b, hb⟩ : V) = (φ ⟨x.val, hmem x⟩).1 :=
+                Subtype.ext ((Set.mem_singleton_iff.1 x.property).symm.trans
+                    (hφ ⟨x.val, hmem x⟩).symm)
               rw [h1, Prod.mk.eta, φ.symm_apply_apply]
             right_inv := fun f ↦ by simp
             continuous_toFun := continuous_snd.comp (φ.continuous.comp
-              (Continuous.subtype_mk continuous_subtype_val _))
+              (Continuous.subtype_mk continuous_subtypeVal _))
             continuous_invFun := Continuous.subtype_mk
-              (continuous_subtype_val.comp (φ.symm.continuous.comp
+              (continuous_subtypeVal.comp (φ.symm.continuous.comp
                 (continuous_const.prodMk continuous_id))) fun f ↦ by
-                change p (φ.symm (⟨b, hb⟩, f)).1 = b
+                change p (φ.symm (⟨b, hb⟩, f)).val = b
                 have := hφ (φ.symm (⟨b, hb⟩, f))
                 rw [φ.apply_symm_apply] at this
                 exact this.symm }⟩
@@ -1179,28 +1180,28 @@ private lemma mem_serreFibrations_of_isLocallyTrivialMap {E B : TopCat.{u}} (p :
   let p_S : (p ⁻¹' S : Type u) → (S : Type u) := S.restrictPreimage p
   have htriv_S : ∀ s : S, ∃ e : Bundle.Trivialization F₀ p_S, s ∈ e.baseSet := by
     intro s
-    obtain ⟨V, hV, hsV, F, _, φ, hφ⟩ := hloc s.1
+    obtain ⟨V, hV, hsV, F, _, φ, hφ⟩ := hloc s.val
     obtain ⟨eFs⟩ := fiber_homeo_of_trivialization φ hφ hsV
-    obtain ⟨e₀s⟩ := s.2
+    obtain ⟨e₀s⟩ := s.property
     let eF : F ≃ₜ F₀ := eFs.symm.trans e₀s.symm
     let U : Set S := (Subtype.val : S → B) ⁻¹' V
-    have hU : IsOpen U := hV.preimage continuous_subtype_val
+    have hU : IsOpen U := hV.preimage continuous_subtypeVal
     let s₀ : S := ⟨b₀, ⟨Homeomorph.refl _⟩⟩
     let z₀ : (p ⁻¹' S : Type u) := ⟨f 0, by
       change p (f 0) ∈ S; rw [← hH 0]; exact ⟨Homeomorph.refl _⟩⟩
     let φ_U : (p_S ⁻¹' U : Type u) ≃ₜ U × F₀ :=
       { toFun := fun z ↦
-          let w := φ ⟨z.1.1, z.2⟩
-          (⟨⟨w.1.1, by
-              have h1 : w.1.1 = p z.1.1 := hφ ⟨z.1.1, z.2⟩
-              rw [h1]; exact z.1.2⟩, w.1.2⟩, eF w.2)
+          let w := φ ⟨z.val.val, z.property⟩
+          (⟨⟨w.1.val, by
+              have h1 : w.1.val = p z.val.val := hφ ⟨z.val.val, z.property⟩
+              rw [h1]; exact z.val.property⟩, w.1.property⟩, eF w.2)
         invFun := fun q ↦
-          let x := φ.symm (⟨q.1.1.1, q.1.2⟩, eF.symm q.2)
-          ⟨⟨x.1, by
-            have h1 : p x.1 = q.1.1.1 := by
+          let x := φ.symm (⟨q.1.val.val, q.1.property⟩, eF.symm q.2)
+          ⟨⟨x.val, by
+            have h1 : p x.val = q.1.val.val := by
               have := hφ x; rw [φ.apply_symm_apply] at this; exact this.symm
-            change p x.1 ∈ S
-            rw [h1]; exact q.1.1.2⟩, x.2⟩
+            change p x.val ∈ S
+            rw [h1]; exact q.1.val.property⟩, x.property⟩
         left_inv := fun _ ↦ Subtype.ext (Subtype.ext (by simp))
         right_inv := fun q ↦ by
           refine Prod.ext (Subtype.ext (Subtype.ext ?_)) ?_
@@ -1210,26 +1211,26 @@ private lemma mem_serreFibrations_of_isLocallyTrivialMap {E B : TopCat.{u}} (p :
             rw [φ.apply_symm_apply, eF.apply_symm_apply]
         continuous_toFun :=
           (Continuous.subtype_mk (Continuous.subtype_mk
-            (continuous_subtype_val.comp (continuous_fst.comp (φ.continuous.comp
-              (Continuous.subtype_mk (continuous_subtype_val.comp continuous_subtype_val) _)))) _)
+            (continuous_subtypeVal.comp (continuous_fst.comp (φ.continuous.comp
+              (Continuous.subtype_mk (continuous_subtypeVal.comp continuous_subtypeVal) _)))) _)
             _).prodMk (eF.continuous.comp (continuous_snd.comp (φ.continuous.comp
-              (Continuous.subtype_mk (continuous_subtype_val.comp continuous_subtype_val) _))))
+              (Continuous.subtype_mk (continuous_subtypeVal.comp continuous_subtypeVal) _))))
         continuous_invFun := Continuous.subtype_mk (Continuous.subtype_mk
-          (continuous_subtype_val.comp (φ.symm.continuous.comp
-            ((Continuous.subtype_mk (continuous_subtype_val.comp
-              (continuous_subtype_val.comp continuous_fst)) _).prodMk
+          (continuous_subtypeVal.comp (φ.symm.continuous.comp
+            ((Continuous.subtype_mk (continuous_subtypeVal.comp
+              (continuous_subtypeVal.comp continuous_fst)) _).prodMk
               (eF.symm.continuous.comp continuous_snd)))) _) _ }
     have hpS_cont : Continuous p_S := p.hom.continuous.restrictPreimage
     let toFun : (p ⁻¹' S : Type u) → S × F₀ := fun z ↦
-      if hz : p_S z ∈ U then ((φ_U ⟨z, hz⟩).1.1, (φ_U ⟨z, hz⟩).2) else (s₀, e₀)
+      if hz : p_S z ∈ U then ((φ_U ⟨z, hz⟩).1.val, (φ_U ⟨z, hz⟩).2) else (s₀, e₀)
     let invFun : S × F₀ → (p ⁻¹' S : Type u) := fun q ↦
-      if hq : q.1 ∈ U then (φ_U.symm (⟨q.1, hq⟩, q.2)).1 else z₀
+      if hq : q.1 ∈ U then (φ_U.symm (⟨q.1, hq⟩, q.2)).val else z₀
     have htoFun : ∀ (z : p ⁻¹' S) (hz : z ∈ p_S ⁻¹' U),
-        toFun z = ((φ_U ⟨z, hz⟩).1.1, (φ_U ⟨z, hz⟩).2) := fun z hz ↦ by
+        toFun z = ((φ_U ⟨z, hz⟩).1.val, (φ_U ⟨z, hz⟩).2) := fun z hz ↦ by
       have hz' : p_S z ∈ U := hz
       simp only [toFun, dite_eq_left, hz']
     have hinvFun : ∀ (q : S × F₀) (hq : q.1 ∈ U),
-        invFun q = (φ_U.symm (⟨q.1, hq⟩, q.2)).1 := fun q hq ↦ by
+        invFun q = (φ_U.symm (⟨q.1, hq⟩, q.2)).val := fun q hq ↦ by
       simp only [invFun, dite_eq_left, hq]
     refine ⟨{ toFun := toFun
               invFun := invFun
@@ -1237,21 +1238,21 @@ private lemma mem_serreFibrations_of_isLocallyTrivialMap {E B : TopCat.{u}} (p :
               target := U ×ˢ Set.univ
               map_source' := fun z hz ↦ by
                 rw [htoFun z hz]
-                exact ⟨(φ_U ⟨z, hz⟩).1.2, trivial⟩
+                exact ⟨(φ_U ⟨z, hz⟩).1.property, trivial⟩
               map_target' := fun q hq ↦ by
                 rw [hinvFun q hq.1]
-                exact (φ_U.symm (⟨q.1, hq.1⟩, q.2)).2
+                exact (φ_U.symm (⟨q.1, hq.1⟩, q.2)).property
               left_inv' := fun z hz ↦ by
-                rw [htoFun z hz, hinvFun _ (φ_U ⟨z, hz⟩).1.2]
+                rw [htoFun z hz, hinvFun _ (φ_U ⟨z, hz⟩).1.property]
                 exact congrArg Subtype.val (φ_U.symm_apply_apply ⟨z, hz⟩)
               right_inv' := fun q hq ↦ by
-                have hmem : (φ_U.symm (⟨q.1, hq.1⟩, q.2)).1 ∈ p_S ⁻¹' U :=
-                  (φ_U.symm (⟨q.1, hq.1⟩, q.2)).2
+                have hmem : (φ_U.symm (⟨q.1, hq.1⟩, q.2)).val ∈ p_S ⁻¹' U :=
+                  (φ_U.symm (⟨q.1, hq.1⟩, q.2)).property
                 rw [hinvFun q hq.1, htoFun _ hmem]
                 have h := φ_U.apply_symm_apply (⟨q.1, hq.1⟩, q.2)
                 rw [Subtype.coe_eta]
-                have h1 : (φ_U (φ_U.symm (⟨q.1, hq.1⟩, q.2))).1.1 = q.1 :=
-                  congrArg (fun x : U × F₀ ↦ x.1.1) h
+                have h1 : (φ_U (φ_U.symm (⟨q.1, hq.1⟩, q.2))).1.val = q.1 :=
+                  congrArg (fun x : U × F₀ ↦ x.1.val) h
                 have h2 : (φ_U (φ_U.symm (⟨q.1, hq.1⟩, q.2))).2 = q.2 :=
                   congrArg Prod.snd h
                 exact Prod.ext h1 h2
@@ -1260,30 +1261,30 @@ private lemma mem_serreFibrations_of_isLocallyTrivialMap {E B : TopCat.{u}} (p :
               continuousOn_toFun := by
                 rw [continuousOn_iff_continuous_domRestrict]
                 have heq : (p_S ⁻¹' U).domRestrict toFun =
-                    fun z : p_S ⁻¹' U ↦ ((φ_U z).1.1, (φ_U z).2) := by
+                    fun z : p_S ⁻¹' U ↦ ((φ_U z).1.val, (φ_U z).2) := by
                   funext z
-                  exact htoFun z.1 z.2
+                  exact htoFun z.val z.property
                 rw [heq]
-                exact (continuous_subtype_val.comp (continuous_fst.comp φ_U.continuous)).prodMk
+                exact (continuous_subtypeVal.comp (continuous_fst.comp φ_U.continuous)).prodMk
                   (continuous_snd.comp φ_U.continuous)
               continuousOn_invFun := by
                 rw [continuousOn_iff_continuous_domRestrict]
                 let e_tgt : (U ×ˢ (Set.univ : Set F₀)) ≃ₜ U × F₀ :=
-                  { toFun := fun q ↦ (⟨q.1.1, q.2.1⟩, q.1.2)
-                    invFun := fun p ↦ ⟨(p.1.1, p.2), ⟨p.1.2, trivial⟩⟩
+                  { toFun := fun q ↦ (⟨q.val.1, q.property.1⟩, q.val.2)
+                    invFun := fun p ↦ ⟨(p.1.val, p.2), ⟨p.1.property, trivial⟩⟩
                     left_inv := fun _ ↦ rfl
                     right_inv := fun _ ↦ rfl
                     continuous_toFun :=
-                      (Continuous.subtype_mk (continuous_fst.comp continuous_subtype_val) _).prodMk
-                        (continuous_snd.comp continuous_subtype_val)
+                      (Continuous.subtype_mk (continuous_fst.comp continuous_subtypeVal) _).prodMk
+                        (continuous_snd.comp continuous_subtypeVal)
                     continuous_invFun := Continuous.subtype_mk
-                      ((continuous_subtype_val.comp continuous_fst).prodMk continuous_snd) _ }
+                      ((continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd) _ }
                 have heq : (U ×ˢ (Set.univ : Set F₀)).domRestrict invFun =
-                    fun q ↦ (φ_U.symm (e_tgt q)).1 := by
+                    fun q ↦ (φ_U.symm (e_tgt q)).val := by
                   funext q
-                  exact hinvFun q.1 q.2.1
+                  exact hinvFun q.val q.property.1
                 rw [heq]
-                exact continuous_subtype_val.comp (φ_U.symm.continuous.comp e_tgt.continuous)
+                exact continuous_subtypeVal.comp (φ_U.symm.continuous.comp e_tgt.continuous)
               baseSet := U
               open_baseSet := hU
               source_eq := rfl
@@ -1292,7 +1293,7 @@ private lemma mem_serreFibrations_of_isLocallyTrivialMap {E B : TopCat.{u}} (p :
                 change (toFun z).1 = p_S z
                 rw [htoFun z hz]
                 apply Subtype.ext
-                exact hφ ⟨z.1, hz⟩ }, hsV⟩
+                exact hφ ⟨z.val, hz⟩ }, hsV⟩
   have hHLP := TauCeti.hasHomotopyLiftingProperty_cube_of_exists_trivialization htriv_S (Fin n)
   let H_S : C(I × (Fin n → I), S) :=
     ⟨fun x ↦ ⟨H x, hH_sub ⟨x, rfl⟩⟩, Continuous.subtype_mk H.continuous fun x ↦ hH_sub ⟨x, rfl⟩⟩
@@ -1302,7 +1303,7 @@ private lemma mem_serreFibrations_of_isLocallyTrivialMap {E B : TopCat.{u}} (p :
         change p (f y) ∈ S; rw [← hH y]; exact hH_sub ⟨(0, y), rfl⟩⟩
   have hHS : ∀ y, H_S (0, y) = p_S (f_S y) := fun y ↦ Subtype.ext (hH y)
   obtain ⟨G_S, hG_S, hG_S0⟩ := hHLP f_S H_S hHS
-  refine ⟨⟨fun x ↦ (G_S x).1, continuous_subtype_val.comp G_S.continuous⟩,
+  refine ⟨⟨fun x ↦ (G_S x).val, continuous_subtypeVal.comp G_S.continuous⟩,
     funext fun x ↦ congrArg Subtype.val (congrFun hG_S x),
     fun y ↦ congrArg Subtype.val (hG_S0 y)⟩
 

@@ -32,6 +32,12 @@ solutions on $[0, L]$, proved under standard Lean axioms.
   `SturmLiouville.differentiable_expSol`, `SturmLiouville.differentiable_expDeriv`.
 * `SturmLiouville.finite_zero_set_of_isCaratheodorySol`,
   `SturmLiouville.ae_ne_zero_of_isCaratheodorySol`.
+
+## References
+
+* Sergei A. Avdonin, Kira V. Khmelnytskaya, Vladislav V. Kravchenko, *Recovery of a potential on
+  a quantum star graph from Weyl's matrix*, arXiv:2210.15536 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -1273,8 +1279,8 @@ theorem finite_zero_set_of_isCaratheodorySol {q : ℝ → ℝ} {L : ℝ} (hL : 0
     exact (hy'_L.absolutelyContinuousOnInterval_intervalIntegral' left_mem_uIcc).continuousOn
   let f := hinf.natEmbedding
   let seq : ℕ → ℝ := fun n ↦ (f n : ℝ)
-  have hseq_mem : ∀ n : ℕ, seq n ∈ Icc 0 L := fun n ↦ (f n).2.1
-  have hseq_zero : ∀ n : ℕ, y (seq n) = 0 := fun n ↦ (f n).2.2
+  have hseq_mem : ∀ n : ℕ, seq n ∈ Icc 0 L := fun n ↦ (f n).property.1
+  have hseq_zero : ∀ n : ℕ, y (seq n) = 0 := fun n ↦ (f n).property.2
   have hseq_inj : Function.Injective seq := Subtype.val_injective.comp f.injective
   obtain ⟨x₀, hx₀, φ, hφ_mono, hφ_tend⟩ := isCompact_Icc.tendsto_subseq hseq_mem
   let x_k : ℕ → ℝ := seq ∘ φ

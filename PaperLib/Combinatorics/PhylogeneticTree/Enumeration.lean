@@ -25,6 +25,11 @@ phylogenetic trees `PhylogeneticTree n` on `n + 1` leaves `{1, ..., n + 1}` and 
 - `PhylogeneticTree.card_eq_doubleFactorial`, `PhylogeneticTree.card_succ`,
   `PhylogeneticTree.card_two`, `PhylogeneticTree.card_three`: exact double-factorial enumeration
   `(2 * n - 1)‼`, recurrence `(2 * n + 1) * card (PhylogeneticTree n)`, and concrete evaluations.
+
+## References
+
+* Mathias Weller, Norbert Zeh, *When Many Trees Go to War: On Sets of Phylogenetic Trees With
+  Almost No Common Structure*, arXiv:2508.21749 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -267,7 +272,7 @@ private lemma exists_mem_filter_all_lt_of_card {P : Finset (Finset ℕ)} {S : Fi
     omega
   by_contra hQ
   rw [Finset.not_nonempty_iff_eq_empty] at hQ
-  have hex : ∀ B : P, ∃ x : Finset.Ico m (m + k), x.1 ∈ B.1 := by
+  have hex : ∀ B : P, ∃ x : Finset.Ico m (m + k), x.val ∈ B.val := by
     intro ⟨B, hBP⟩
     have hnot : ¬ (∀ x ∈ B, x < m) := fun h ↦ by
       have hmem : B ∈ P.filter (fun B ↦ ∀ x ∈ B, x < m) := Finset.mem_filter.mpr ⟨hBP, h⟩
@@ -283,11 +288,11 @@ private lemma exists_mem_filter_all_lt_of_card {P : Finset (Finset ℕ)} {S : Fi
   have hf_inj : Function.Injective f := by
     intro B₁ B₂ heq
     by_contra hne
-    have hne' : B₁.1 ≠ B₂.1 := fun h ↦ hne (Subtype.ext h)
-    have h1 : (f B₁).1 ∈ B₁.1 := (hex B₁).choose_spec
-    have h2 : (f B₂).1 ∈ B₂.1 := (hex B₂).choose_spec
+    have hne' : B₁.val ≠ B₂.val := fun h ↦ hne (Subtype.ext h)
+    have h1 : (f B₁).val ∈ B₁.val := (hex B₁).choose_spec
+    have h2 : (f B₂).val ∈ B₂.val := (hex B₂).choose_spec
     rw [← heq] at h2
-    exact Finset.disjoint_left.mp (hdisj B₁.2 B₂.2 hne') h1 h2
+    exact Finset.disjoint_left.mp (hdisj B₁.property B₂.property hne') h1 h2
   have hle : Fintype.card P ≤ Fintype.card (Finset.Ico m (m + k)) :=
     Fintype.card_le_of_injective f hf_inj
   simp only [Fintype.card_coe, hPcard, Nat.card_Ico] at hle
@@ -502,7 +507,7 @@ theorem stanleyToPairing_injective (n : ℕ) :
   intro T₁ T₂ h
   have hrun : (BinaryTreeShape.stanleyRun (n + 2) n T₁.val).1 =
       (BinaryTreeShape.stanleyRun (n + 2) n T₂.val).1 := by
-    have hp := congrArg (fun π ↦ π.1.parts) h
+    have hp := congrArg (fun π ↦ π.val.parts) h
     simpa [stanleyToPairing_parts, stanleyBlocks_def] using hp
   have hval : T₁.val = T₂.val :=
     BinaryTreeShape.stanleyRun_inj n (n + 2) T₁.isCanonical T₂.isCanonical
@@ -519,14 +524,14 @@ theorem stanleyToPairing_surjective (n : ℕ) :
   let S : Finset ℕ := Finset.Icc 1 (n + 1)
   have hS : S.card = n + 1 := by simp [S]
   have hm : ∀ x ∈ S, x < n + 2 := fun x hx ↦ by rw [Finset.mem_Icc] at hx; omega
-  have hcard : ∀ B ∈ π.1.parts, B.card = 2 := Finpartition.isPairing_iff.mp π.2
-  have hdisj : (π.1.parts : Set (Finset ℕ)).PairwiseDisjoint id :=
-    fun B₁ hB₁ B₂ hB₂ hne ↦ π.1.disjoint hB₁ hB₂ hne
-  have hU : π.1.parts.biUnion id =
+  have hcard : ∀ B ∈ π.val.parts, B.card = 2 := Finpartition.isPairing_iff.mp π.property
+  have hdisj : (π.val.parts : Set (Finset ℕ)).PairwiseDisjoint id :=
+    fun B₁ hB₁ B₂ hB₂ hne ↦ π.val.disjoint hB₁ hB₂ hne
+  have hU : π.val.parts.biUnion id =
       (if n = 0 then ∅ else S ∪ Finset.Ico (n + 2) (n + 2 + n - 1)) := by
-    have hbi : π.1.parts.biUnion id = Finset.Icc 1 (2 * n) := by
+    have hbi : π.val.parts.biUnion id = Finset.Icc 1 (2 * n) := by
       rw [← Finset.sup_eq_biUnion]
-      exact π.1.sup_parts
+      exact π.val.sup_parts
     rw [hbi]
     split_ifs with hn0
     · subst hn0
@@ -535,14 +540,14 @@ theorem stanleyToPairing_surjective (n : ℕ) :
       simp only [S, Finset.mem_union, Finset.mem_Icc, Finset.mem_Ico]
       omega
   obtain ⟨t, hc, hd, _, hfin, hrun⟩ :=
-    BinaryTreeShape.exists_stanleyRun_eq n (n + 2) S π.1.parts hS hm hcard hdisj hU
+    BinaryTreeShape.exists_stanleyRun_eq n (n + 2) S π.val.parts hS hm hcard hdisj hU
   have hperm : t.leafLabels.Perm (List.range' 1 (n + 1)) := by
     refine (List.perm_ext_iff_of_nodup hd List.nodup_range').mpr fun x ↦ ?_
     rw [← List.mem_toFinset, hfin, Finset.mem_Icc, List.mem_range'_1]
     omega
   have ht : IsPhylogeneticTree n t := (isPhylogeneticTree_iff n t).mpr ⟨hc, hperm⟩
   refine ⟨mk t ht, Subtype.ext (Finpartition.ext ?_)⟩
-  change (BinaryTreeShape.stanleyRun (n + 2) n (mk t ht).val).1 = π.1.parts
+  change (BinaryTreeShape.stanleyRun (n + 2) n (mk t ht).val).1 = π.val.parts
   rw [val_mk, hrun]
 
 /-- Stanley's coding map `PhylogeneticTree.stanleyToPairing` is bijective. -/

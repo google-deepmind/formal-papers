@@ -46,6 +46,12 @@ components:
   `Dynamics.AppendageComponent.iUnion_vertexSet_eq`, `Dynamics.complementarySubnetwork`,
   `Dynamics.SatisfiesNoCycleCondition`, `Dynamics.structuralVertexSet`,
   `Dynamics.structuralSubnetwork`
+
+## References
+
+* Xinni Lin, Fernando Antoneli, Yangyang Wang, *Automated Classification of Homeostasis
+  Structure in Input-Output Networks*, arXiv:2603.08882 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -134,7 +140,7 @@ private lemma exists_isIOPath_avoiding_of_reflTransGen {G : Digraph V} {ι o : V
   obtain ⟨P', hP'⟩ := exists_isIOPath_of_isDownstream hne' hreach
   refine ⟨P'.map Subtype.val, ⟨hP'.1.map_subtypeVal, by simpa using hP'.2⟩, fun v hv ↦ ?_⟩
   obtain ⟨x, _, rfl⟩ := List.mem_map.mp hv
-  exact x.2
+  exact x.property
 
 private lemma split_two_of_nodup {α : Type*} {P : List α} (hnd : P.Nodup) {u v : α}
     (hu : u ∈ P) (hv : v ∈ P) (hne : u ≠ v) :
@@ -405,17 +411,17 @@ noncomputable def superSimpleSeq (G : Digraph V) (ι o : V) :
   classical
   exact if h : Finite V ∧ ι ≠ o ∧ IsDownstream G ι o then
     let _ : Finite V := h.1
-    fun i ↦ (Classical.choose (exists_superSimpleList G ι o h.2.1 h.2.2))[i.1]'(by
+    fun i ↦ (Classical.choose (exists_superSimpleList G ι o h.2.1 h.2.2))[i.val]'(by
       have hlen := (Classical.choose_spec (exists_superSimpleList G ι o h.2.1 h.2.2)).2.2.1
-      exact Nat.lt_of_lt_of_eq i.2 hlen.symm)
+      exact Nat.lt_of_lt_of_eq i.isLt hlen.symm)
   else fun _ ↦ ι
 
 private lemma superSimpleSeq_eq_getElem [Finite V] {G : Digraph V} {ι o : V}
     (hne : ι ≠ o) (hdown : IsDownstream G ι o) (i : Fin (superSimpleOrderCount G ι o + 1)) :
     superSimpleSeq G ι o i =
-      (Classical.choose (exists_superSimpleList G ι o hne hdown))[i.1]'(by
+      (Classical.choose (exists_superSimpleList G ι o hne hdown))[i.val]'(by
         have hlen := (Classical.choose_spec (exists_superSimpleList G ι o hne hdown)).2.2.1
-        exact Nat.lt_of_lt_of_eq i.2 hlen.symm) := by
+        exact Nat.lt_of_lt_of_eq i.isLt hlen.symm) := by
   classical
   rw [superSimpleSeq]
   split_ifs with h
@@ -431,7 +437,7 @@ theorem superSimpleSeq_injective [Finite V] {G : Digraph V} {ι o : V}
   have hnd := (Classical.choose_spec (exists_superSimpleList G ι o hne hdown)).1
   have hlen := (Classical.choose_spec (exists_superSimpleList G ι o hne hdown)).2.2.1
   have hinj := List.nodup_iff_injective_getElem.mp hnd
-  exact Fin.ext (Fin.mk.inj (@hinj ⟨i.1, by omega⟩ ⟨j.1, by omega⟩ hij))
+  exact Fin.ext (Fin.mk.inj (@hinj ⟨i.val, by omega⟩ ⟨j.val, by omega⟩ hij))
 
 /-- The range of `superSimpleSeq` is precisely the set of super-simple nodes of `(G, ι, o)`. -/
 theorem mem_range_superSimpleSeq_iff [Finite V] {G : Digraph V} {ι o : V}
@@ -442,7 +448,7 @@ theorem mem_range_superSimpleSeq_iff [Finite V] {G : Digraph V} {ι o : V}
   constructor
   · rintro ⟨i, rfl⟩
     rw [superSimpleSeq_eq_getElem hne hdown]
-    exact ⟨i.1, _, rfl⟩
+    exact ⟨i.val, _, rfl⟩
   · rintro ⟨k, hk, rfl⟩
     refine ⟨⟨k, hspec.2.2.1 ▸ hk⟩, ?_⟩
     simp only [superSimpleSeq_eq_getElem hne hdown]
@@ -469,13 +475,13 @@ theorem superSimplePrecedes_superSimpleSeq_iff [Finite V] {G : Digraph V} {ι o 
     · obtain ⟨A, B, C, h1eq⟩ := hP₀.precedes_of_superSimplePrecedes hij
       have hlt1 := idxOf_lt_idxOf_of_append hP₀.1.1.nodup h1eq
       simp only [superSimpleSeq_eq_getElem hne hdown] at hlt1
-      have hlt2 := hidx_sub j.1 i.1 (by omega) (by omega) hji
+      have hlt2 := hidx_sub j.val i.val (by omega) (by omega) hji
       omega
   · intro hij
     rw [superSimplePrecedes_iff_idxOf]
     refine ⟨hi_ss, hj_ss, P₀, hP₀, ?_⟩
     simp only [superSimpleSeq_eq_getElem hne hdown]
-    exact hidx_sub i.1 j.1 (by omega) (by omega) hij
+    exact hidx_sub i.val j.val (by omega) (by omega) hij
 
 /-- Every `ιo`-simple path `P` visits `superSimpleSeq G ι o i` strictly before
 `superSimpleSeq G ι o j` whenever `i < j`. -/
@@ -490,7 +496,7 @@ theorem superSimpleSeq_zero [Finite V] {G : Digraph V} {ι o : V}
     (hne : ι ≠ o) (hdown : IsDownstream G ι o) :
     superSimpleSeq G ι o 0 = ι := by
   obtain ⟨k, hk⟩ := (mem_range_superSimpleSeq_iff hne hdown).mpr (isSuperSimpleNode_input hne hdown)
-  rcases Nat.eq_zero_or_pos k.1 with hk0 | hkpos
+  rcases Nat.eq_zero_or_pos k.val with hk0 | hkpos
   · exact (Fin.ext hk0 : k = 0) ▸ hk
   · exfalso
     obtain ⟨P, hP⟩ := exists_isIOPath_of_isDownstream hne hdown
@@ -740,9 +746,9 @@ theorem iUnion_simpleInterval_eq [Finite V] {G : Digraph V} {ι o : V}
       exact (isIOPath_prefix_of_precedes hP hEq).2.2.2.2 rfl
   obtain ⟨k, hkS, hkmax⟩ := Finset.exists_max_image S Fin.val ⟨0, h0_mem⟩
   simp only [S, Finset.mem_filter, Finset.mem_univ, true_and] at hkS
-  have hk_lt_q : k.1 < q := by
+  have hk_lt_q : k.val < q := by
     by_contra hge
-    have hkval : k.1 = q := by omega
+    have hkval : k.val = q := by omega
     have hkeq : k = ⟨q, Nat.lt_succ_self q⟩ := Fin.ext hkval
     have hko : superSimpleSeq G ι o k = o := hkeq ▸ superSimpleSeq_last hne hdown
     rw [hko] at hkS
@@ -753,7 +759,7 @@ theorem iUnion_simpleInterval_eq [Finite V] {G : Digraph V} {ι o : V}
     · have := idxOf_lt_idxOf_of_append hP.1.1.nodup hEq
       omega
     · exact (isIOPath_suffix_of_precedes hP hEq).2.2.2.2 rfl
-  let j : Fin q := ⟨k.1, hk_lt_q⟩
+  let j : Fin q := ⟨k.val, hk_lt_q⟩
   have hj_cast : j.castSucc = k := Fin.ext rfl
   have hnot_succ : j.succ ∉ S := fun hmem ↦ by
     have := hkmax j.succ hmem
@@ -916,7 +922,7 @@ lemma superSimpleSubnetwork_def (G : Digraph V) (ι o ρ₁ ρ₂ : V) :
 /-- Adjacency characterization for `Dynamics.superSimpleSubnetwork`. -/
 @[simp, grind =] theorem superSimpleSubnetwork_adj {G : Digraph V} {ι o ρ₁ ρ₂ : V}
     {u v : superSimpleSubnetworkVertexSet G ι o ρ₁ ρ₂} :
-    (superSimpleSubnetwork G ι o ρ₁ ρ₂).Adj u v ↔ G.Adj u.1 v.1 := Digraph.induce_adj
+    (superSimpleSubnetwork G ι o ρ₁ ρ₂).Adj u v ↔ G.Adj u.val v.val := Digraph.induce_adj
 
 end SuperSimpleOrder
 
@@ -949,7 +955,7 @@ lemma appendageSubnetwork_def (G : Digraph V) (ι o : V) :
 /-- Adjacency characterization for `Dynamics.appendageSubnetwork`. -/
 @[simp, grind =] theorem appendageSubnetwork_adj {G : Digraph V} {ι o : V}
     {u v : appendageVertexSet G ι o} :
-    (appendageSubnetwork G ι o).Adj u v ↔ G.Adj u.1 v.1 := Digraph.induce_adj
+    (appendageSubnetwork G ι o).Adj u v ↔ G.Adj u.val v.val := Digraph.induce_adj
 
 /-- Appendage path components of `(G, ι, o)`: strongly connected components of
 `appendageSubnetwork G ι o`. -/
@@ -977,8 +983,8 @@ lemma AppendageComponent.vertexSet_def {G : Digraph V} {ι o : V}
 /-- Subtype membership characterization for `Dynamics.AppendageComponent.vertexSet`. -/
 theorem AppendageComponent.coe_mem_vertexSet_iff {G : Digraph V} {ι o : V}
     {K : AppendageComponent G ι o} (v : appendageVertexSet G ι o) :
-    v.1 ∈ K.vertexSet ↔ v ∈ K.carrier :=
-  ⟨fun ⟨_, hv⟩ ↦ hv, fun hv ↦ ⟨v.2, hv⟩⟩
+    v.val ∈ K.vertexSet ↔ v ∈ K.carrier :=
+  ⟨fun ⟨_, hv⟩ ↦ hv, fun hv ↦ ⟨v.property, hv⟩⟩
 
 /-- Every vertex of `K.vertexSet` is an appendage node. -/
 theorem AppendageComponent.vertexSet_subset {G : Digraph V} {ι o : V}
@@ -989,7 +995,7 @@ theorem AppendageComponent.vertexSet_subset {G : Digraph V} {ι o : V}
 theorem AppendageComponent.vertexSet_nonempty {G : Digraph V} {ι o : V}
     (K : AppendageComponent G ι o) : K.vertexSet.Nonempty :=
   let ⟨v, hv⟩ := K.carrier_nonempty
-  ⟨v.1, v.2, hv⟩
+  ⟨v.val, v.property, hv⟩
 
 /-- Distinct appendage components have disjoint vertex sets in `V`. -/
 theorem AppendageComponent.pairwise_disjoint_vertexSet (G : Digraph V) (ι o : V) :
@@ -1017,7 +1023,7 @@ lemma complementarySubnetwork_def (G : Digraph V) (P : List V) :
 /-- Adjacency characterization for `Dynamics.complementarySubnetwork`. -/
 @[simp, grind =] theorem complementarySubnetwork_adj {G : Digraph V} {P : List V}
     {u v : {v : V // v ∉ P}} :
-    (complementarySubnetwork G P).Adj u v ↔ G.Adj u.1 v.1 := Digraph.induce_adj
+    (complementarySubnetwork G P).Adj u v ↔ G.Adj u.val v.val := Digraph.induce_adj
 
 /-- An appendage component `K` satisfies the no-cycle condition if for every `ιo`-simple path
 `P`, no directed cycle in `complementarySubnetwork G P` meets both `K` and its complement. -/
@@ -1025,7 +1031,7 @@ lemma complementarySubnetwork_def (G : Digraph V) (P : List V) :
     (K : AppendageComponent G ι o) : Prop :=
   ∀ P : List V, IsIOPath G ι o P →
     ∀ C : List {v : V // v ∉ P}, (complementarySubnetwork G P).IsDirectedCycle C →
-      (∃ x ∈ C, x.1 ∈ K.vertexSet) → (∃ y ∈ C, y.1 ∉ K.vertexSet) → False
+      (∃ x ∈ C, x.val ∈ K.vertexSet) → (∃ y ∈ C, y.val ∉ K.vertexSet) → False
 
 /-- Definitional unfolding of `Dynamics.SatisfiesNoCycleCondition`. -/
 lemma satisfiesNoCycleCondition_def (G : Digraph V) (ι o : V)
@@ -1033,7 +1039,7 @@ lemma satisfiesNoCycleCondition_def (G : Digraph V) (ι o : V)
     SatisfiesNoCycleCondition G ι o K =
       (∀ P : List V, IsIOPath G ι o P →
         ∀ C : List {v : V // v ∉ P}, (complementarySubnetwork G P).IsDirectedCycle C →
-          (∃ x ∈ C, x.1 ∈ K.vertexSet) → (∃ y ∈ C, y.1 ∉ K.vertexSet) → False) := rfl
+          (∃ x ∈ C, x.val ∈ K.vertexSet) → (∃ y ∈ C, y.val ∉ K.vertexSet) → False) := rfl
 
 /-- Characterization of `Dynamics.SatisfiesNoCycleCondition`. -/
 @[simp, grind =] theorem satisfiesNoCycleCondition_iff {G : Digraph V} {ι o : V}
@@ -1041,7 +1047,7 @@ lemma satisfiesNoCycleCondition_def (G : Digraph V) (ι o : V)
     SatisfiesNoCycleCondition G ι o K ↔
       ∀ P : List V, IsIOPath G ι o P →
         ∀ C : List {v : V // v ∉ P}, (complementarySubnetwork G P).IsDirectedCycle C →
-          (∃ x ∈ C, x.1 ∈ K.vertexSet) → (∃ y ∈ C, y.1 ∉ K.vertexSet) → False := .rfl
+          (∃ x ∈ C, x.val ∈ K.vertexSet) → (∃ y ∈ C, y.val ∉ K.vertexSet) → False := .rfl
 
 /-- The structural vertex set of `(G, ι, o)`: all simple nodes together with all appendage
 components violating the no-cycle condition. -/
@@ -1075,7 +1081,7 @@ lemma structuralSubnetwork_def (G : Digraph V) (ι o : V) :
 /-- Adjacency characterization for `Dynamics.structuralSubnetwork`. -/
 @[simp, grind =] theorem structuralSubnetwork_adj {G : Digraph V} {ι o : V}
     {u v : structuralVertexSet G ι o} :
-    (structuralSubnetwork G ι o).Adj u v ↔ G.Adj u.1 v.1 := Digraph.induce_adj
+    (structuralSubnetwork G ι o).Adj u v ↔ G.Adj u.val v.val := Digraph.induce_adj
 
 end AppendageAndStructural
 

@@ -61,6 +61,12 @@ or metrizability hypotheses:
   `not_lowerSemicontinuousAt_correspondenceSup_bergeUpperWitness`,
   `bergeLowerWitness`, `lowerHemicontinuous_bergeLowerWitness`,
   `not_upperSemicontinuousAt_correspondenceSup_bergeLowerWitness`.
+
+## References
+
+* Jiguang Yu, *A Diagnostic Framework for Implementation Risk in Bilevel Decision Problems: The
+  Ambiguity Premium and the Robustness--Efficiency Frontier*, arXiv:2605.16780 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -240,7 +246,7 @@ theorem isCompact_correspondenceArgmax_of_upperSemicontinuousOn
     IsCompact (correspondenceArgmax T f x) := by
   have hKc : CompactSpace (T x) := isCompact_iff_compactSpace.mp hK
   have hg : UpperSemicontinuous ((T x).domRestrict (f x)) :=
-    upperSemicontinuousOn_iff_restrict.mpr hf
+    upperSemicontinuous_restrict_iff.mpr hf
   have hclosed : IsClosed {q : T x | ∀ w : T x, (T x).domRestrict (f x) w ≤
       (T x).domRestrict (f x) q} := by
     have hEq : {q : T x | ∀ w : T x, (T x).domRestrict (f x) w ≤ (T x).domRestrict (f x) q} =
@@ -256,9 +262,9 @@ theorem isCompact_correspondenceArgmax_of_upperSemicontinuousOn
     · rintro ⟨⟨y', hy'T⟩, hy'max, rfl⟩
       exact ⟨hy'T, isMaxOn_iff.mpr fun w hwT ↦ hy'max ⟨w, hwT⟩⟩
     · rintro ⟨hyT, hymax⟩
-      exact ⟨⟨z, hyT⟩, fun w ↦ isMaxOn_iff.mp hymax w.1 w.2, rfl⟩
+      exact ⟨⟨z, hyT⟩, fun w ↦ isMaxOn_iff.mp hymax w.val w.property, rfl⟩
   rw [← himg]
-  exact hclosed.isCompact.image continuous_subtype_val
+  exact hclosed.isCompact.image continuous_subtypeVal
 
 /-- Specialization of `isCompact_correspondenceArgmax_of_upperSemicontinuousOn` for `ContinuousOn`.
 -/
@@ -466,7 +472,7 @@ theorem upperHemicontinuousOn_of_isCompact_of_isClosed_graph
   refine UpperHemicontinuousOn.of_forall_isOpen fun x₀ hx₀ U hUo hTx₀ ↦ ?_
   let p₀ : s := ⟨x₀, hx₀⟩
   let F : Set K := {q : K | (q : Y) ∉ U}
-  have hFc : IsCompact F := (hUo.isClosed_compl.preimage continuous_subtype_val).isCompact
+  have hFc : IsCompact F := (hUo.isClosed_compl.preimage continuous_subtypeVal).isCompact
   let W : Set (s × K) := {p : s × K | (p.2 : Y) ∈ T (p.1 : X)}ᶜ
   have hsub : ({p₀} : Set s) ×ˢ F ⊆ W := by
     rintro ⟨p, q⟩ ⟨rfl : p = p₀, hqF⟩ hqT
@@ -474,11 +480,11 @@ theorem upperHemicontinuousOn_of_isCompact_of_isClosed_graph
   obtain ⟨A, B, hAo, _, hp₀A, hFB, hAB⟩ :=
     generalized_tube_lemma isCompact_singleton hFc hclosed.isOpen_compl hsub
   have hAp₀ : A ∈ 𝓝 p₀ := hAo.mem_nhds (singleton_subset_iff.mp hp₀A)
-  rw [nhdsWithin_eq_map_subtype_coe hx₀, eventually_map]
+  rw [nhdsWithin_eq_map_subtypeVal hx₀, eventually_map]
   filter_upwards [hAp₀] with p' hp'A y hyT
   by_contra hyU
-  have hqB : (⟨y, hTK p'.1 p'.2 hyT⟩ : K) ∈ B := hFB hyU
-  have hWmem : ((p', (⟨y, hTK p'.1 p'.2 hyT⟩ : K)) : s × K) ∈ W := hAB ⟨hp'A, hqB⟩
+  have hqB : (⟨y, hTK p'.val p'.property hyT⟩ : K) ∈ B := hFB hyU
+  have hWmem : ((p', (⟨y, hTK p'.val p'.property hyT⟩ : K)) : s × K) ∈ W := hAB ⟨hp'A, hqB⟩
   exact hWmem hyT
 
 /-- Global specialization of `upperHemicontinuousOn_of_isCompact_of_isClosed_graph`: if `K ⊆ Y` is
@@ -489,7 +495,7 @@ theorem upperHemicontinuous_of_isCompact_of_isClosed_graph {T : X → Set Y} {K 
     UpperHemicontinuous T := by
   rw [← upperHemicontinuousOn_univ_iff]
   refine upperHemicontinuousOn_of_isCompact_of_isClosed_graph hK (fun x _ ↦ hTK x) ?_
-  exact hclosed.preimage (continuous_subtype_val.prodMap continuous_subtype_val)
+  exact hclosed.preimage (continuous_subtypeVal.prodMap continuous_subtypeVal)
 
 /-- **Upper Hemicontinuity of Parametric Sublevel Correspondences**: without metric or Hausdorff
 assumptions on `X` or `Y`, if `K ⊆ Y` is compact, `Function.uncurry g` is lower semicontinuous on
@@ -500,19 +506,19 @@ theorem upperHemicontinuousOn_sublevel_of_isCompact {g : X → Y → ℝ} {h : X
     (hh : UpperSemicontinuousOn h s) :
     UpperHemicontinuousOn (fun x ↦ {y ∈ K | g x y ≤ h x}) s := by
   refine upperHemicontinuousOn_of_isCompact_of_isClosed_graph hK (fun _ _ _ hy ↦ hy.1) ?_
-  have hg' : LowerSemicontinuous (fun p : s × K ↦ g p.1.1 p.2.1) := by
+  have hg' : LowerSemicontinuous (fun p : s × K ↦ g p.1.val p.2.val) := by
     rw [← lowerSemicontinuousOn_univ_iff]
-    exact hg.comp (continuous_subtype_val.prodMap continuous_subtype_val).continuousOn
-      fun p _ ↦ ⟨p.1.2, p.2.2⟩
-  have hh' : LowerSemicontinuous (fun p : s × K ↦ -h p.1.1) := by
+    exact hg.comp (continuous_subtypeVal.prodMap continuous_subtypeVal).continuousOn
+      fun p _ ↦ ⟨p.1.property, p.2.property⟩
+  have hh' : LowerSemicontinuous (fun p : s × K ↦ -h p.1.val) := by
     rw [← lowerSemicontinuousOn_univ_iff]
     exact (lowerSemicontinuousOn_neg_iff.mpr hh).comp
-      (continuous_subtype_val.comp continuous_fst).continuousOn fun p _ ↦ p.1.2
-  have hdiff : LowerSemicontinuous (fun p : s × K ↦ g p.1.1 p.2.1 + -h p.1.1) := hg'.add hh'
+      (continuous_subtypeVal.comp continuous_fst).continuousOn fun p _ ↦ p.1.property
+  have hdiff : LowerSemicontinuous (fun p : s × K ↦ g p.1.val p.2.val + -h p.1.val) := hg'.add hh'
   have hEq : {p : s × K | (p.2 : Y) ∈ {y ∈ K | g (p.1 : X) y ≤ h (p.1 : X)}} =
-      (fun p : s × K ↦ g p.1.1 p.2.1 + -h p.1.1) ⁻¹' Iic 0 := by
+      (fun p : s × K ↦ g p.1.val p.2.val + -h p.1.val) ⁻¹' Iic 0 := by
     ext p
-    simp only [mem_ofPred_eq, p.2.2, true_and, mem_preimage, mem_Iic, ← sub_eq_add_neg,
+    simp only [mem_ofPred_eq, p.2.property, true_and, mem_preimage, mem_Iic, ← sub_eq_add_neg,
       sub_nonpos]
   rw [hEq]
   exact hdiff.isClosed_preimage 0
@@ -565,7 +571,7 @@ theorem upperSemicontinuousWithinAt_correspondenceSup (hx₀ : x₀ ∈ s)
   have hlt_x₀ : ∀ y ∈ T x₀, f x₀ y < c' := fun y hy ↦
     (le_correspondenceSup_of_upperSemicontinuousOn hK₀ hfx₀ hy).trans_lt hvc'
   have hpoint : ∀ q : T x₀, ∃ A : Set X, ∃ V : Set Y,
-      A ∈ 𝓝[s] x₀ ∧ IsOpen V ∧ q.1 ∈ V ∧ ∀ x ∈ A, ∀ z ∈ V ∩ U, f x z < c' := by
+      A ∈ 𝓝[s] x₀ ∧ IsOpen V ∧ q.val ∈ V ∧ ∀ x ∈ A, ∀ z ∈ V ∩ U, f x z < c' := by
     rintro ⟨y, hy⟩
     have hev : ∀ᶠ p in 𝓝[s ×ˢ U] (x₀, y), f p.1 p.2 < c' :=
       upperSemicontinuousWithinAt_iff.mp (hf (x₀, y) ⟨hx₀, hTU x₀ hx₀ hy⟩) c' (hlt_x₀ y hy)
@@ -910,7 +916,7 @@ theorem upperHemicontinuousWithinAt_correspondenceArgmax (hx₀ : x₀ ∈ s)
   let K₀ : Set Y := T x₀ ∩ Gᶜ
   have hK₀c : IsCompact K₀ := hK₀.inter_right hGo.isClosed_compl
   have hpoint : ∀ q : K₀, ∃ V : Set Y, ∃ N : Set X,
-      IsOpen V ∧ q.1 ∈ V ∧ N ∈ 𝓝[s] x₀ ∧
+      IsOpen V ∧ q.val ∈ V ∧ N ∈ 𝓝[s] x₀ ∧
         ∀ x' ∈ N, ∀ y' ∈ T x' ∩ V, y' ∉ correspondenceArgmax T f x' := by
     rintro ⟨y, hyT, hyG⟩
     have hynotM : y ∉ correspondenceArgmax T f x₀ := fun hyM ↦ hyG (hMG hyM)

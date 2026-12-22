@@ -3,6 +3,8 @@ module
 public import
   PaperLib.Analysis.NonlinearParabolicRegularity.ParabolicContinuationProof.DomainDirichletSolver
 public import
+  PaperLib.Analysis.NonlinearParabolicRegularity.ParabolicContinuationProof.JetLocalization
+public import
   PaperLib.Analysis.PDE.NonlinearParabolicRegularity.ParabolicContinuationProof.TimeLinearStep
 
 import PaperLib.Analysis.NonlinearParabolicRegularity.ParabolicLocalization
@@ -63,11 +65,11 @@ private lemma holderSpace_ΦStep_lift' {Q U_ok : Set (EuclideanSpace ℝ (Fin n)
     ∃ fH : HolderSpace (1 / 2 : ℝ≥0) (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ,
       ∀ x ∈ closure Q, ∀ t : Icc (0 : ℝ) τ,
         fH (slabMk x t) = ΦStep F_ext (m + 1) (fun i : Fin (m + 1) ↦
-          if i.1 = 0 then bootJetOf (W 0) x t else δJet (W i.1) (slabMk x t)) := by
+          if i.val = 0 then bootJetOf (W 0) x t else δJet (W i.val) (slabMk x t)) := by
   obtain ⟨J₀, hJ₀⟩ := exists_bootJetCutH hQ hU hcl hτ (W 0)
   let J_i : Fin (m + 1) →
       HolderSpace (1 / 2 : ℝ≥0) (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) (BootJetSpace n) :=
-    fun i ↦ if i.1 = 0 then J₀ else δJetHolder (W i.1)
+    fun i ↦ if i.val = 0 then J₀ else δJetHolder (W i.val)
   let M_i : ℝ := ∑ i : Fin (m + 1), ‖J_i i‖
   let fBCF : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ →ᵇ (Fin (m + 1) → BootJetSpace n) :=
     BoundedContinuousFunction.ofNormedAddCommGroup (fun p i ↦ J_i i p)
@@ -124,12 +126,12 @@ private structure TimeSeqState
   seq : Fin (m + 1) → ParabolicC2HolderSpace (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin n)) ℝ hτ₁
   base : seq 0 = w₀
   init : ∀ j : Fin (m + 1), ∀ x ∈ closure Q,
-    seq j (slabMk x ⟨0, left_mem_Icc.mpr hτ₁.le⟩) = uCoeff F u₀ j.1 x
+    seq j (slabMk x ⟨0, left_mem_Icc.mpr hτ₁.le⟩) = uCoeff F u₀ j.val x
   succ : ∀ j : Fin m, ∀ x ∈ closure Q, ∀ t : Icc (0 : ℝ) τ₁,
     seq j.succ (slabMk x t) = timeDerivL (seq j.castSucc) (slabMk x t)
-  bc0 : ∀ j : Fin (m + 1), 1 ≤ j.1 → ∀ x ∈ frontier Q, ∀ t : Icc (0 : ℝ) τ₁,
+  bc0 : ∀ j : Fin (m + 1), 1 ≤ j.val → ∀ x ∈ frontier Q, ∀ t : Icc (0 : ℝ) τ₁,
     seq j (slabMk x t) = 0
-  pde : ∀ j : Fin (m + 1), 1 ≤ j.1 → ∀ x ∈ closure Q, ∀ t : Icc (0 : ℝ) τ₁,
+  pde : ∀ j : Fin (m + 1), 1 ≤ j.val → ∀ x ∈ closure Q, ∀ t : Icc (0 : ℝ) τ₁,
     timeDerivL (seq j) (slabMk x t) -
       (∑ i : Fin n, ∑ j' : Fin n,
           fderiv ℝ F_ext (bootJetOf (seq 0) x t) (0, 0, 0, Matrix.single i j' 1) *
@@ -139,9 +141,9 @@ private structure TimeSeqState
           fderiv ℝ F_ext (bootJetOf (seq 0) x t) (0, 0, EuclideanSpace.single i 1, 0) *
             spatialFDerivL (seq j) (slabMk x t) (EuclideanSpace.single i 1) +
         fderiv ℝ F_ext (bootJetOf (seq 0) x t) (0, 1, 0, 0) * seq j (slabMk x t)) =
-      ΦStep F_ext j.1 (fun i : Fin j.1 ↦
-        if i.1 = 0 then bootJetOf (seq 0) x t
-        else δJet (seq ⟨i.1, by omega⟩) (slabMk x t))
+      ΦStep F_ext j.val (fun i : Fin j.val ↦
+        if i.val = 0 then bootJetOf (seq 0) x t
+        else δJet (seq ⟨i.val, by omega⟩) (slabMk x t))
 
 end TimeHierarchyHelpers
 
@@ -194,7 +196,7 @@ theorem exists_time_hierarchy_of_c2alpha (hn : 0 < n)
         (matrixPartialDeriv (fun R ↦ F_ext (q.1, q.2.1, q.2.2.1, R)) q.2.2.2).toQuadraticForm' ξ ≤
           (2 * Lam₁) * ‖ξ‖ ^ 2) ∧
       (∀ x ∈ closure Q, ∀ t : Icc (0 : ℝ) τ₁,
-        w 0 (slabMk x t) = u (slabMk x ⟨t.1, t.2.1, t.2.2.trans hτ₁_le⟩)) ∧
+        w 0 (slabMk x t) = u (slabMk x ⟨t.val, t.property.1, t.property.2.trans hτ₁_le⟩)) ∧
       (∀ x ∈ closure Q, ∀ t : Icc (0 : ℝ) τ₁, bootJetOf (w 0) x t ∈ K_u) ∧
       (∀ x ∈ closure Q, ∀ t : Icc (0 : ℝ) τ₁,
         timeDerivL (w 0) (slabMk x t) = F_ext (bootJetOf (w 0) x t)) ∧
@@ -299,24 +301,26 @@ theorem exists_time_hierarchy_of_c2alpha (hn : 0 < n)
   let w₀ : ParabolicC2HolderSpace (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin n)) ℝ hτ₁ :=
     ParabolicC2HolderSpace.restrictL (hab' := hτ₁) (ha := le_rfl) (hb := hτ₁_le) u
   have hw₀_eq : ∀ x ∈ closure Q, ∀ t : Icc (0 : ℝ) τ₁,
-      w₀ (slabMk x t) = u (slabMk x ⟨t.1, t.2.1, t.2.2.trans hτ₁_le⟩) := fun x _ t ↦ by
-    simp [w₀, ParabolicC2HolderSpace.restrictL_apply]
+      w₀ (slabMk x t) = u (slabMk x ⟨t.val, t.property.1, t.property.2.trans hτ₁_le⟩) :=
+    fun x _ t ↦ by
+      simp [w₀, ParabolicC2HolderSpace.restrictL_apply]
   have hw₀_jet : ∀ x ∈ closure Q, ∀ t : Icc (0 : ℝ) τ₁,
-      bootJetOf w₀ x t = bootJetOf u x ⟨t.1, t.2.1, t.2.2.trans hτ₁_le⟩ := fun x hx t ↦ by
-    let t' : Icc (0 : ℝ) τ₀ := ⟨t.1, t.2.1, t.2.2.trans hτ₁_le⟩
-    have hgh := eqOn_grad_hess_of_eqOn_closure hQ.isOpen
-      (fun y _ ↦ (w₀.contDiff_spatialSlice t).contDiffAt.of_le (by simp))
-      (fun y _ ↦ (u.contDiff_spatialSlice t').contDiffAt.of_le (by simp))
-      (fun y hy ↦ hw₀_eq y hy t)
-    rw [bootJetOf_apply, bootJetOf_apply, jet4Of_apply, jet4Of_apply, hw₀_eq x hx t,
-      hgh.1 x hx, hgh.2 x hx]
+      bootJetOf w₀ x t = bootJetOf u x ⟨t.val, t.property.1, t.property.2.trans hτ₁_le⟩ :=
+    fun x hx t ↦ by
+      let t' : Icc (0 : ℝ) τ₀ := ⟨t.val, t.property.1, t.property.2.trans hτ₁_le⟩
+      have hgh := eqOn_grad_hess_of_eqOn_closure hQ.isOpen
+        (fun y _ ↦ (w₀.contDiff_spatialSlice t).contDiffAt.of_le (by simp))
+        (fun y _ ↦ (u.contDiff_spatialSlice t').contDiffAt.of_le (by simp))
+        (fun y hy ↦ hw₀_eq y hy t)
+      rw [bootJetOf_apply, bootJetOf_apply, jet4Of_apply, jet4Of_apply, hw₀_eq x hx t,
+        hgh.1 x hx, hgh.2 x hx]
   have hw₀_mem : ∀ x ∈ closure Q, ∀ t : Icc (0 : ℝ) τ₁, bootJetOf w₀ x t ∈ K_tube :=
     fun x hx t ↦ by rw [hw₀_jet x hx t]; exact hu_mem x hx _
   have hw₀_memV : ∀ x ∈ closure Q, ∀ t : Icc (0 : ℝ) τ₁, bootJetOf w₀ x t ∈ V_jet :=
     fun x hx t ↦ hKV_jet (hw₀_mem x hx t)
   have hw₀_pde : ∀ x ∈ closure Q, ∀ t : Icc (0 : ℝ) τ₁,
       timeDerivL w₀ (slabMk x t) = F_ext (bootJetOf w₀ x t) := fun x hx t ↦ by
-    let t' : Icc (0 : ℝ) τ₀ := ⟨t.1, t.2.1, t.2.2.trans hτ₁_le⟩
+    let t' : Icc (0 : ℝ) τ₀ := ⟨t.val, t.property.1, t.property.2.trans hτ₁_le⟩
     have hdt : timeDerivL w₀ (slabMk x t) = timeDerivL u (slabMk x t') := by
       simp [w₀, ParabolicC2HolderSpace.timeDerivL_restrictL, t']
     have hFu : F x (u (slabMk x t')) (gradient (fun y ↦ u (slabMk y t')) x)
@@ -423,10 +427,11 @@ theorem exists_time_hierarchy_of_c2alpha (hn : 0 < n)
     exists_fixed_linear_coeffs hQ hV_open hcl_V hF_cd hτ₁ w₀
   have habc_eq : ∀ x ∈ closure Q, ∀ t : Icc (0 : ℝ) τ₁,
       (∀ i j, a_w0 i j (slabMk x t) =
-          a_u i j (slabMk x ⟨t.1, t.2.1, t.2.2.trans hτ₁_le⟩)) ∧
+          a_u i j (slabMk x ⟨t.val, t.property.1, t.property.2.trans hτ₁_le⟩)) ∧
       (∀ i, b_w0 i (slabMk x t) =
-          b_u i (slabMk x ⟨t.1, t.2.1, t.2.2.trans hτ₁_le⟩)) ∧
-      c_w0 (slabMk x t) = c_u (slabMk x ⟨t.1, t.2.1, t.2.2.trans hτ₁_le⟩) := fun x hx t ↦ by
+          b_u i (slabMk x ⟨t.val, t.property.1, t.property.2.trans hτ₁_le⟩)) ∧
+      c_w0 (slabMk x t) =
+        c_u (slabMk x ⟨t.val, t.property.1, t.property.2.trans hτ₁_le⟩) := fun x hx t ↦ by
     refine ⟨fun i j ↦ ?_, fun i ↦ ?_, ?_⟩
     · rw [ha_w0 i j x hx t, ha_u i j x hx _, hw₀_jet x hx t]
     · rw [hb_w0 i x hx t, hb_u i x hx _, hw₀_jet x hx t]
@@ -483,12 +488,14 @@ theorem exists_time_hierarchy_of_c2alpha (hn : 0 < n)
       have hx_cl : x ∈ closure Q := frontier_subset_closure hx_fr
       have hx_V : x ∈ V_init := hcl_V hx_cl
       have hgrad_hess_j : ∀ j : Fin (m + 1),
-          gradient (fun y ↦ st.seq j (slabMk y t0)) x = gradient (uCoeff F u₀ j.1) x ∧
-          hessianMatrix (fun y ↦ st.seq j (slabMk y t0)) x = hessianMatrix (uCoeff F u₀ j.1) x :=
+          gradient (fun y ↦ st.seq j (slabMk y t0)) x = gradient (uCoeff F u₀ j.val) x ∧
+          hessianMatrix (fun y ↦ st.seq j (slabMk y t0)) x =
+            hessianMatrix (uCoeff F u₀ j.val) x :=
         fun j ↦ by
           have h1 := eqOn_grad_hess_of_eqOn_closure hQ.isOpen
             (fun y _ ↦ (st.seq j |>.contDiff_spatialSlice t0).contDiffAt.of_le (by simp))
-            (fun y hy ↦ (contDiffAt_uCoeff hΩ hF_sm hu₀_V hmem_Ω j.1 (hcl_V hy)).of_le (by simp))
+            (fun y hy ↦
+              (contDiffAt_uCoeff hΩ hF_sm hu₀_V hmem_Ω j.val (hcl_V hy)).of_le (by simp))
             (fun y hy ↦ st.init j y hy)
           exact ⟨h1.1 x hx_cl, h1.2 x hx_cl⟩
       have hFeq_x : F_ext =ᶠ[𝓝 (x, u₀ x, gradient u₀ x, hessianMatrix u₀ x)]
@@ -503,19 +510,19 @@ theorem exists_time_hierarchy_of_c2alpha (hn : 0 < n)
           (hgrad_hess_j 0).1, (hgrad_hess_j 0).2]
         rfl
       have hvec_eq : (fun i : Fin (m + 1) ↦
-          if i.1 = 0 then bootJetOf (W_fun 0) x t0 else δJet (W_fun i.1) (slabMk x t0)) =
-          fun i : Fin (m + 1) ↦ if i.1 = 0 then (x, u₀ x, gradient u₀ x, hessianMatrix u₀ x)
-            else (0, uCoeff F u₀ i.1 x, gradient (uCoeff F u₀ i.1) x,
-              hessianMatrix (uCoeff F u₀ i.1) x) := by
+          if i.val = 0 then bootJetOf (W_fun 0) x t0 else δJet (W_fun i.val) (slabMk x t0)) =
+          fun i : Fin (m + 1) ↦ if i.val = 0 then (x, u₀ x, gradient u₀ x, hessianMatrix u₀ x)
+            else (0, uCoeff F u₀ i.val x, gradient (uCoeff F u₀ i.val) x,
+              hessianMatrix (uCoeff F u₀ i.val) x) := by
         funext i
-        by_cases hi0 : i.1 = 0
+        by_cases hi0 : i.val = 0
         · simp only [hi0, ↓reduceIte, hW0, hJ0]
-        · have hi_le : i.1 ≤ m := by omega
-          have hW_i : W_fun i.1 = st.seq ⟨i.1, by omega⟩ := by
+        · have hi_le : i.val ≤ m := by omega
+          have hW_i : W_fun i.val = st.seq ⟨i.val, by omega⟩ := by
             simp only [W_fun, hi_le, ↓reduceDIte]
           simp only [hi0, ↓reduceIte, hW_i, δJet_slabMk]
-          rw [st.init ⟨i.1, by omega⟩ x hx_cl, (hgrad_hess_j ⟨i.1, by omega⟩).1,
-            (hgrad_hess_j ⟨i.1, by omega⟩).2]
+          rw [st.init ⟨i.val, by omega⟩ x hx_cl, (hgrad_hess_j ⟨i.val, by omega⟩).1,
+            (hgrad_hess_j ⟨i.val, by omega⟩).2]
       have hLP_val : LP (slabMk x t0) =
           - fderiv ℝ F_ext (x, u₀ x, gradient u₀ x, hessianMatrix u₀ x)
               (0, u₁ x, gradient u₁ x, hessianMatrix u₁ x) := by
@@ -553,8 +560,8 @@ theorem exists_time_hierarchy_of_c2alpha (hn : 0 < n)
                 spatialFDerivL w_next (slabMk x t) (EuclideanSpace.single i 1) +
             fderiv ℝ F_ext (bootJetOf w₀ x t) (0, 1, 0, 0) * w_next (slabMk x t)) =
           ΦStep F_ext (m + 1) (fun i : Fin (m + 1) ↦
-            if i.1 = 0 then bootJetOf w₀ x t
-            else δJet (st.seq ⟨i.1, by omega⟩) (slabMk x t)) := fun x hx t ↦ by
+            if i.val = 0 then bootJetOf w₀ x t
+            else δJet (st.seq ⟨i.val, by omega⟩) (slabMk x t)) := fun x hx t ↦ by
       have hz_p := hzpde x hx t
       have hLP_p := hLP (slabMk x t)
       have ha_eq' := (habc_eq x hx t).1
@@ -583,9 +590,9 @@ theorem exists_time_hierarchy_of_c2alpha (hn : 0 < n)
         simp only [f, HolderSpace.sub_apply]; ring
       rw [hsub_add, hf_Φ x hx t]
       congr 1; funext i
-      by_cases hi0 : i.1 = 0
+      by_cases hi0 : i.val = 0
       · simp [hi0, hW0]
-      · have hi_le : i.1 ≤ m := by omega
+      · have hi_le : i.val ≤ m := by omega
         simp [hi0, W_fun, hi_le]
     have hwn_dt : ∀ x ∈ closure Q, ∀ t : Icc (0 : ℝ) τ₁,
         w_next (slabMk x t) = timeDerivL (st.seq (Fin.last m)) (slabMk x t) := by
@@ -652,12 +659,12 @@ theorem exists_time_hierarchy_of_c2alpha (hn : 0 < n)
           convert hwn_pde x hx t using 2
           · simp
           · funext k
-            by_cases hk0 : k.1 = 0
+            by_cases hk0 : k.val = 0
             · simp only [hk0, ↓reduceIte]
-            · have hk_lt : k.1 < m + 1 := by omega
-              let k' : Fin (m + 1) := ⟨k.1, hk_lt⟩
-              have hkc : k'.castSucc = ⟨k.1, by omega⟩ := rfl
-              have hsn : seq' ⟨k.1, by omega⟩ = st.seq k' := by
+            · have hk_lt : k.val < m + 1 := by omega
+              let k' : Fin (m + 1) := ⟨k.val, hk_lt⟩
+              have hkc : k'.castSucc = ⟨k.val, by omega⟩ := rfl
+              have hsn : seq' ⟨k.val, by omega⟩ = st.seq k' := by
                 rw [← hkc]; dsimp only [seq']; rw [Fin.snoc_castSucc]
               dsimp only [seq'] at hsn
               simp only [hk0, ↓reduceIte]; rw [hsn]
@@ -669,12 +676,12 @@ theorem exists_time_hierarchy_of_c2alpha (hn : 0 < n)
           convert hi_pde using 2
           · rfl
           · funext k
-            by_cases hk0 : k.1 = 0
+            by_cases hk0 : k.val = 0
             · simp only [hk0, ↓reduceIte]
-            · have hk_lt : k.1 < m + 1 := by omega
-              let k' : Fin (m + 1) := ⟨k.1, hk_lt⟩
-              have hkc : k'.castSucc = ⟨k.1, by omega⟩ := rfl
-              have hsn : seq' ⟨k.1, by omega⟩ = st.seq k' := by
+            · have hk_lt : k.val < m + 1 := by omega
+              let k' : Fin (m + 1) := ⟨k.val, hk_lt⟩
+              have hkc : k'.castSucc = ⟨k.val, by omega⟩ := rfl
+              have hsn : seq' ⟨k.val, by omega⟩ = st.seq k' := by
                 rw [← hkc]; dsimp only [seq']; rw [Fin.snoc_castSucc]
               dsimp only [seq'] at hsn
               simp only [hk0, ↓reduceIte]; rw [hsn] }, fun j ↦ by simp [seq']⟩
@@ -707,8 +714,8 @@ theorem exists_time_hierarchy_of_c2alpha (hn : 0 < n)
   · intro x hx t
     have hw0 : w 0 = w₀ := (recState 0).base
     rw [hw0]
-    refine ⟨(x, t.1), ⟨hx, t.2⟩, ?_⟩
-    have hpr : projIcc 0 τ₁ hτ₁.le t.1 = t := projIcc_of_mem hτ₁.le t.2
+    refine ⟨(x, t.val), ⟨hx, t.property⟩, ?_⟩
+    have hpr : projIcc 0 τ₁ hτ₁.le t.val = t := projIcc_of_mem hτ₁.le t.property
     simp only [j_map, hpr, bootJetOf_apply]
   · intro x hx t
     have hw0 : w 0 = w₀ := (recState 0).base

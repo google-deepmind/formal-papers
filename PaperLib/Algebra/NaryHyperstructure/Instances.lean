@@ -48,6 +48,11 @@ commutative Krasner `(m, n)`-hyperrings:
   `Prod.nmul_eq`, `Prod.instCanonicalNaryHypergroup`, `Prod.instNarySemigroup`,
   `Prod.instCommNarySemigroup`, `Prod.instNaryMonoidWithZero`, `Prod.instCommKrasnerMnHyperring`,
   `Prod.nmulBin_eq`, `Prod.nmulPow_eq`, `Prod.iterNmul_eq`
+
+## References
+
+* Mahdi Anbarloei, *Merging N-hyperideals and J-hyperideals in one frame*, arXiv:2405.01294
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

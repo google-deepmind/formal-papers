@@ -3,6 +3,7 @@ module
 public import PaperLib.Probability.Concentration.GaussianQuadraticForm
 public import PaperLib.Probability.Concentration.HansonWright.Basic
 
+import Mathlib.Analysis.InnerProductSpace.GramMatrix
 import Mathlib.Probability.Independence.Integration
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
@@ -28,9 +29,9 @@ random variables, together with Hilbert-space weighted vector-sum squared-norm c
    `≤ exp (-t)`, trace-only envelope `v * A.trace * (1 + 2 * √t + 2 * t)`, and weak-inequality (`≤`)
    variants under strict threshold slack or positivity guards.
 4. **Hilbert-space vector-sum squared-norm corollaries**: the Gram matrix
-   `innerGramMatrix u = Matrix.of fun i j ↦ ⟪u i, u j⟫_ℝ` of a finite family `u : ι → H` in any
-   real inner product space is positive semidefinite with trace `∑ i, ‖u i‖ ^ 2` and quadratic form
-   `‖∑ i, X i ω • u i‖ ^ 2`, giving dimension-free HKZ concentration bounds for random vector sums.
+   `Matrix.gram ℝ u` of a finite family `u : ι → H` in any real inner product space is positive
+   semidefinite with trace `∑ i, ‖u i‖ ^ 2` and quadratic form `‖∑ i, X i ω • u i‖ ^ 2`, giving
+   dimension-free HKZ concentration bounds for random vector sums.
 5. **Nontrivial witnesses**: an active non-Gaussian `Fin 2` Rademacher witness on
    `EuclideanSpace ℝ (Fin 2)` and a sharpness witness at `A = 0` demonstrating why the weak
    inequality requires either strict slack or a positivity guard.
@@ -48,15 +49,18 @@ random variables, together with Hilbert-space weighted vector-sum squared-norm c
   `ProbabilityTheory.iIndepFun.measureReal_quadForm_ge_of_gt_trace_mul_le_of_hasSubgaussianMGF`,
   `ProbabilityTheory.iIndepFun.measureReal_quadForm_ge_trace_mul_le_of_hasSubgaussianMGF`.
 * Hilbert-space Gram matrix and vector-sum norm corollaries:
-  `ProbabilityTheory.innerGramMatrix`, `ProbabilityTheory.innerGramMatrix_def`,
-  `ProbabilityTheory.innerGramMatrix_apply`, `ProbabilityTheory.innerGramMatrix_posSemidef`,
-  `ProbabilityTheory.trace_innerGramMatrix`, `ProbabilityTheory.norm_sq_sum_smul_eq_quadForm`,
+  `ProbabilityTheory.trace_gram`, `ProbabilityTheory.norm_sq_sum_smul_eq_quadForm`,
   `ProbabilityTheory.iIndepFun.measureReal_norm_sq_sum_smul_gt_le_of_hasSubgaussianMGF`,
   `ProbabilityTheory.iIndepFun.measureReal_norm_sq_sum_smul_ge_of_gt_le_of_hasSubgaussianMGF`,
   `ProbabilityTheory.iIndepFun.measureReal_norm_sq_sum_smul_ge_le_of_hasSubgaussianMGF`.
 * Nontrivial non-vacuity and sharpness witnesses:
   `ProbabilityTheory.exists_nontrivial_hkz_rademacher_vector_sum_witness`,
   `ProbabilityTheory.exists_nontrivial_hkz_zero_matrix_weak_tail_counterexample`.
+
+## References
+
+* Cong Ma, Reese Pathak, Martin J. Wainwright, *Optimally tackling covariate shift in RKHS-based
+  nonparametric regression*, arXiv:2205.02986 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -118,7 +122,7 @@ private lemma sum_sq_eigenvectorUnitary_mul {A : Matrix ι ι ℝ} (hA : A.IsHer
       ∑ k : ι, a k ^ 2 := by
   let U : Matrix ι ι ℝ := hA.eigenvectorUnitary
   have hU : Uᵀ * U = 1 := by
-    have hmem := Unitary.star_mul_self_of_mem hA.eigenvectorUnitary.2
+    have hmem := Unitary.star_mul_self_of_mem hA.eigenvectorUnitary.property
     simpa [U, Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using hmem
   have hdot (k l : ι) : ∑ i : ι, U i k * U i l = if k = l then 1 else 0 := by
     have hkl := congr_fun (congr_fun hU k) l
@@ -224,8 +228,8 @@ private lemma lintegral_exp_mul_quadForm_le {X : ι → Ω → ℝ} {v : ℝ≥0
       simpa only [one_mul] using (hX i).integrable_exp_mul (coeff g i)
     have hint_sum : Integrable (fun ω ↦ Real.exp (∑ i : ι, coeff g i * X i ω)) μ := by
       simpa only [one_mul, Finset.sum_apply] using
-        hscaled_indep.integrable_exp_mul_sum_of_aemeasurable (s := Finset.univ)
-          (fun i _ ↦ hscaled_meas i) (fun i _ ↦ hscaled_int i)
+        hscaled_indep.integrable_exp_mul_fun_sum (s := Finset.univ)
+          (fun i _ ↦ hscaled_int i)
     rw [← ofReal_integral_exp hint_sum]
     refine ENNReal.ofReal_le_ofReal ?_
     have hmgf_eq :
@@ -550,59 +554,23 @@ section HilbertVectorSum
 
 variable {H ι : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 
-/-- The real Gram matrix `Matrix.of fun i j ↦ ⟪u i, u j⟫` of a family of vectors `u : ι → H` in a
-real inner product space. -/
-def innerGramMatrix (u : ι → H) : Matrix ι ι ℝ :=
-  Matrix.of fun i j ↦ ⟪u i, u j⟫
-
-/-- Definitional unfolding of `innerGramMatrix`. -/
-lemma innerGramMatrix_def (u : ι → H) :
-    innerGramMatrix u = Matrix.of fun i j ↦ ⟪u i, u j⟫ := by rfl
-
-/-- Entrywise evaluation of `innerGramMatrix`. -/
+/-- The trace of `Matrix.gram ℝ u` equals `∑ i, ‖u i‖ ^ 2`. -/
 @[simp, grind =]
-lemma innerGramMatrix_apply (u : ι → H) (i j : ι) :
-    innerGramMatrix u i j = ⟪u i, u j⟫ := by rfl
+theorem trace_gram [Fintype ι] (u : ι → H) :
+    (Matrix.gram ℝ u).trace = ∑ i : ι, ‖u i‖ ^ 2 := by
+  simp only [Matrix.trace, Matrix.diag_apply, Matrix.gram_apply, real_inner_self_eq_norm_sq]
 
-/-- The Gram matrix `innerGramMatrix u` is symmetric (`IsHermitian`). -/
-theorem innerGramMatrix_isHermitian (u : ι → H) : (innerGramMatrix u).IsHermitian := by
-  ext i j
-  simp only [Matrix.conjTranspose_apply, star_trivial, innerGramMatrix_apply]
-  exact real_inner_comm (u i) (u j)
-
-/-- The trace of `innerGramMatrix u` equals `∑ i, ‖u i‖ ^ 2`. -/
-@[simp, grind =]
-theorem trace_innerGramMatrix [Fintype ι] (u : ι → H) :
-    (innerGramMatrix u).trace = ∑ i : ι, ‖u i‖ ^ 2 := by
-  simp only [Matrix.trace, Matrix.diag_apply, innerGramMatrix_apply, real_inner_self_eq_norm_sq]
-
-/-- Squared-norm expansion of a weighted vector sum as the quadratic form of `innerGramMatrix u`:
-`‖∑ i, X i ω • u i‖ ^ 2 = quadForm (innerGramMatrix u) X ω`. -/
+/-- Squared-norm expansion of a weighted vector sum as the quadratic form of `Matrix.gram ℝ u`:
+`‖∑ i, X i ω • u i‖ ^ 2 = quadForm (Matrix.gram ℝ u) X ω`. -/
 theorem norm_sq_sum_smul_eq_quadForm {Ω : Type*} [Fintype ι] (u : ι → H) (X : ι → Ω → ℝ)
     (ω : Ω) :
-    ‖∑ i : ι, X i ω • u i‖ ^ 2 = quadForm (innerGramMatrix u) X ω := by
+    ‖∑ i : ι, X i ω • u i‖ ^ 2 = quadForm (Matrix.gram ℝ u) X ω := by
   rw [← real_inner_self_eq_norm_sq, sum_inner, quadForm_def]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [inner_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [real_inner_smul_left, real_inner_smul_right, innerGramMatrix_apply]
+  rw [real_inner_smul_left, real_inner_smul_right, Matrix.gram_apply]
   ring
-
-/-- The Gram matrix `innerGramMatrix u` of any family `u : ι → H` in a real inner product space is
-positive semidefinite. -/
-theorem innerGramMatrix_posSemidef (u : ι → H) :
-    (innerGramMatrix u).PosSemidef := by
-  refine ⟨innerGramMatrix_isHermitian u, fun x ↦ ?_⟩
-  have hform : (x.sum fun i xi ↦ x.sum fun j xj ↦ star xi * innerGramMatrix u i j * xj) =
-      ‖x.sum fun i xi ↦ xi • u i‖ ^ 2 := by
-    rw [← real_inner_self_eq_norm_sq, Finsupp.sum, Finsupp.sum, sum_inner]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [Finsupp.sum, inner_sum]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [real_inner_smul_left, real_inner_smul_right, innerGramMatrix_apply, star_trivial]
-    ring
-  rw [hform]
-  exact sq_nonneg _
 
 /-- **Hsu–Kakade–Zhang Hilbert-space vector-sum squared-norm upper-tail inequality**: for any real
 inner product space `H`, finite family `u : ι → H`, mutually independent `v`-sub-Gaussian variables
@@ -615,8 +583,8 @@ theorem iIndepFun.measureReal_norm_sq_sum_smul_gt_le_of_hasSubgaussianMGF
     μ.real {ω | (v : ℝ) * (∑ i : ι, ‖u i‖ ^ 2) * (1 + 2 * √t + 2 * t) <
         ‖∑ i : ι, X i ω • u i‖ ^ 2} ≤ Real.exp (-t) := by
   have hq := hindep.measureReal_quadForm_gt_trace_mul_le_of_hasSubgaussianMGF hX
-    (innerGramMatrix_posSemidef u) ht
-  rw [trace_innerGramMatrix] at hq
+    (Matrix.posSemidef_gram ℝ u) ht
+  rw [trace_gram] at hq
   refine (le_of_eq ?_).trans hq
   congr 1; ext ω; simp only [Set.mem_ofPred_eq, norm_sq_sum_smul_eq_quadForm]
 
@@ -630,7 +598,7 @@ theorem iIndepFun.measureReal_norm_sq_sum_smul_ge_of_gt_le_of_hasSubgaussianMGF
     (hM : (v : ℝ) * (∑ i : ι, ‖u i‖ ^ 2) * (1 + 2 * √t + 2 * t) < M) :
     μ.real {ω | M ≤ ‖∑ i : ι, X i ω • u i‖ ^ 2} ≤ Real.exp (-t) := by
   have hq := hindep.measureReal_quadForm_ge_of_gt_trace_mul_le_of_hasSubgaussianMGF hX
-    (innerGramMatrix_posSemidef u) ht (by rwa [trace_innerGramMatrix])
+    (Matrix.posSemidef_gram ℝ u) ht (by rwa [trace_gram])
   refine (le_of_eq ?_).trans hq
   congr 1; ext ω; simp only [Set.mem_ofPred_eq, norm_sq_sum_smul_eq_quadForm]
 
@@ -645,8 +613,8 @@ theorem iIndepFun.measureReal_norm_sq_sum_smul_ge_le_of_hasSubgaussianMGF
     μ.real {ω | (v : ℝ) * (∑ i : ι, ‖u i‖ ^ 2) * (1 + 2 * √t + 2 * t) ≤
         ‖∑ i : ι, X i ω • u i‖ ^ 2} ≤ Real.exp (-t) := by
   have hq := hindep.measureReal_quadForm_ge_trace_mul_le_of_hasSubgaussianMGF hX
-    (innerGramMatrix_posSemidef u) (by rwa [trace_innerGramMatrix]) ht
-  rw [trace_innerGramMatrix] at hq
+    (Matrix.posSemidef_gram ℝ u) (by rwa [trace_gram]) ht
+  rw [trace_gram] at hq
   refine (le_of_eq ?_).trans hq
   congr 1; ext ω; simp only [Set.mem_ofPred_eq, norm_sq_sum_smul_eq_quadForm]
 

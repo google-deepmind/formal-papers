@@ -313,7 +313,7 @@ theorem isTSolvable_prod_iff {H K : Type*} [Group H] [Group K] [Finite H] [Finit
     IsTSolvable T (H × K) ↔ IsTSolvable T H ∧ IsTSolvable T K := by
   let N : Subgroup (H × K) := (MonoidHom.snd H K).ker
   have eN : N ≃* H :=
-    { toFun := fun x ↦ x.1.1
+    { toFun := fun x ↦ x.val.1
       invFun := fun h ↦ ⟨(h, 1), rfl⟩
       left_inv := fun ⟨⟨_, _⟩, hx⟩ ↦ Subtype.ext (Prod.ext rfl hx.symm)
       right_inv := fun _ ↦ rfl
@@ -332,7 +332,7 @@ theorem isStrictlyTSolvable_prod_iff {H K : Type*} [Group H] [Group K] [Finite H
         (IsStrictlyTSolvable T H ∨ IsStrictlyTSolvable T K) := by
   let N : Subgroup (H × K) := (MonoidHom.snd H K).ker
   have eN : N ≃* H :=
-    { toFun := fun x ↦ x.1.1
+    { toFun := fun x ↦ x.val.1
       invFun := fun h ↦ ⟨(h, 1), rfl⟩
       left_inv := fun ⟨⟨_, _⟩, hx⟩ ↦ Subtype.ext (Prod.ext rfl hx.symm)
       right_inv := fun _ ↦ rfl
@@ -362,7 +362,7 @@ theorem isTSolvable_semidirectProduct_iff {N H : Type*} [Group N] [Group H]
   have : Finite (N ⋊[φ] H) := finite_semidirectProduct φ
   let K : Subgroup (N ⋊[φ] H) := (SemidirectProduct.rightHom (φ := φ)).ker
   have eK : K ≃* N :=
-    { toFun := fun x ↦ x.1.left
+    { toFun := fun x ↦ x.val.left
       invFun := fun n ↦ ⟨SemidirectProduct.inl n, rfl⟩
       left_inv := fun ⟨⟨_, _⟩, hx⟩ ↦ Subtype.ext (SemidirectProduct.ext rfl hx.symm)
       right_inv := fun _ ↦ rfl
@@ -416,7 +416,7 @@ of $\pi(T)$ persist in $\overline{\Gamma}(T)$. -/
 theorem IsStrictlyTSolvable.primeGraphCompl_adj [Finite G] (hG : IsStrictlyTSolvable T G)
     {u v : Monoid.primeSpectrum T}
     (hadj : (Monoid.primeGraphCompl G).Adj
-      ⟨u.1, hG.primeSpectrum_subset u.2⟩ ⟨v.1, hG.primeSpectrum_subset v.2⟩) :
+      ⟨u.val, hG.primeSpectrum_subset u.property⟩ ⟨v.val, hG.primeSpectrum_subset v.property⟩) :
     (Monoid.primeGraphCompl T).Adj u v := by
   obtain ⟨K, H, hH, ⟨e⟩⟩ := hG.exists_section_mulEquiv
   exact Group.primeGraphCompl_adj_section K H e hadj
@@ -614,28 +614,28 @@ private lemma satisfiesFrobeniusCriterion_subgroup_quaternion {n : ℕ} (hn : 2 
       have hKpos : 0 < Nat.card K := Nat.card_pos
       omega
     obtain ⟨c₀, hc₀⟩ := isCyclic_iff_exists_zpowers_eq_top.mp hKcyc
-    have hc₀_ord : orderOf c₀.1 = 2 * k := by
+    have hc₀_ord : orderOf c₀.val = 2 * k := by
       rw [Subgroup.orderOf_coe, ← Nat.card_zpowers, hc₀, Subgroup.card_top, hk_card]
-    let cH : H := ⟨c₀.1, c₀.2.1⟩
+    let cH : H := ⟨c₀.val, c₀.property.1⟩
     let xH : H := ⟨QuaternionGroup.xa j, hj⟩
     have hcH_ord : orderOf cH = 2 * k := by rw [← Subgroup.orderOf_coe, hc₀_ord]
-    have hck_ord : orderOf (c₀.1 ^ k) = 2 := by
+    have hck_ord : orderOf (c₀.val ^ k) = 2 := by
       rw [orderOf_pow, hc₀_ord, Nat.gcd_eq_right (dvd_mul_left k 2),
         Nat.mul_div_cancel _ hk_pos]
-    have hck_eq : c₀.1 ^ k = QuaternionGroup.a n :=
+    have hck_eq : c₀.val ^ k = QuaternionGroup.a n :=
       (QuaternionGroup.orderOf_eq_two_iff (by omega)).mp hck_ord
     have hxH_sq : xH ^ 2 = cH ^ k := Subtype.ext (by
-      change (QuaternionGroup.xa j) ^ 2 = c₀.1 ^ k
+      change (QuaternionGroup.xa j) ^ 2 = c₀.val ^ k
       rw [QuaternionGroup.xa_sq, hck_eq])
     have hxH_conj : xH * cH * xH⁻¹ = cH⁻¹ := Subtype.ext (by
       exact TauCeti.conj_eq_inv_of_notMem_quaternionRotations
-        (TauCeti.xa_notMem_quaternionRotations j) c₀.2.2)
+        (TauCeti.xa_notMem_quaternionRotations j) c₀.property.2)
     have hxH_notMem : xH ∉ Subgroup.zpowers cH := by
       intro hmem
       obtain ⟨m, hm⟩ := Subgroup.mem_zpowers_iff.mp hmem
-      have hval : c₀.1 ^ m = QuaternionGroup.xa j := congrArg Subtype.val hm
-      have hrot : c₀.1 ^ m ∈ TauCeti.quaternionRotations n :=
-        (TauCeti.quaternionRotations n).zpow_mem c₀.2.2 m
+      have hval : c₀.val ^ m = QuaternionGroup.xa j := congrArg Subtype.val hm
+      have hrot : c₀.val ^ m ∈ TauCeti.quaternionRotations n :=
+        (TauCeti.quaternionRotations n).zpow_mem c₀.property.2 m
       exact TauCeti.xa_notMem_quaternionRotations j (hval ▸ hrot)
     have hgen : Subgroup.closure ({cH, xH} : Set H) = ⊤ := by
       rw [eq_top_iff]
@@ -650,14 +650,14 @@ private lemma satisfiesFrobeniusCriterion_subgroup_quaternion {n : ℕ} (hn : 2 
         obtain ⟨m, hm⟩ := Subgroup.mem_zpowers_iff.mp (hc₀.symm ▸ Subgroup.mem_top (⟨y, hy⟩ : K))
         have hval : cH ^ m = ⟨y, hy.1⟩ := by
           apply Subtype.ext
-          change c₀.1 ^ m = y
+          change c₀.val ^ m = y
           exact congrArg Subtype.val hm
         exact hval ▸ zpow_mem hcH_mem m
-      rcases hval : g.1 with i | i
-      · exact hmemK g.1 ⟨g.2, hval ▸ TauCeti.a_mem_quaternionRotations i⟩
+      rcases hval : g.val with i | i
+      · exact hmemK g.val ⟨g.property, hval ▸ TauCeti.a_mem_quaternionRotations i⟩
       · have hprod : xH⁻¹ * g ∈ Subgroup.closure ({cH, xH} : Set H) := by
-          have hyK : (xH⁻¹ * g).1 ∈ K := ⟨(xH⁻¹ * g).2, by
-            change (QuaternionGroup.xa j)⁻¹ * g.1 ∈ TauCeti.quaternionRotations n
+          have hyK : (xH⁻¹ * g).val ∈ K := ⟨(xH⁻¹ * g).property, by
+            change (QuaternionGroup.xa j)⁻¹ * g.val ∈ TauCeti.quaternionRotations n
             rw [hval, show (QuaternionGroup.xa j)⁻¹ =
                 QuaternionGroup.xa ((n : ZMod (2 * n)) + j) from
               inv_eq_of_mul_eq_one_right (by
@@ -829,7 +829,8 @@ private lemma satisfiesFrobeniusCriterion_quotient_quaternion {n : ℕ} (hn : 2 
   · have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
     obtain ⟨x, hx⟩ := exists_prime_orderOf_dvd_card' (G := N) 2 h2
     have han_mem : QuaternionGroup.a (n : ZMod (2 * n)) ∈ N :=
-      (QuaternionGroup.orderOf_eq_two_iff (by omega)).mp ((Subgroup.orderOf_coe x).trans hx) ▸ x.2
+      (QuaternionGroup.orderOf_eq_two_iff (by omega)).mp
+          ((Subgroup.orderOf_coe x).trans hx) ▸ x.property
     have hker_le : (QuaternionGroup.toDihedralHom n).ker ≤ N := by
       rw [QuaternionGroup.ker_toDihedralHom, Subgroup.zpowers_le]; exact han_mem
     let M : Subgroup (DihedralGroup n) := N.map (QuaternionGroup.toDihedralHom n)

@@ -46,6 +46,11 @@ codes, and the planar Barlotti–Ball–Blokhuis–Mazzocca bound for `3`-dimens
 * `PaperLib.InformationTheory.Coding.card_le_of_finrank_eq_three_of_not_exists_pow_two`:
   Barlotti–Ball–Blokhuis–Mazzocca bound `n ≤ (s + 1) * (q + 1) - 1` for `3`-dimensional linear
   codes of defect `≤ s` when `0 < s < q - 2` and `(s + 2, q) ≠ (2 ^ e, 2 ^ h)`.
+
+## References
+
+* Tim L. Alderson, *Bounds on MLDR Codes Over ${\mathbb Z}_{p^t}$*, arXiv:2408.11107 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

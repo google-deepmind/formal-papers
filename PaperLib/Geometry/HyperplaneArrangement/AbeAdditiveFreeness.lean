@@ -46,6 +46,11 @@ its lattice-transport corollaries.
   *Math. Ann.* 373(1–2), 581–595, Theorem 1.4.
 - Abe, T. (2022), *Addition-deletion theorems for multiarrangements and hyperplane arrangements*,
   *J. Algebra* 610, 1–17.
+
+## References
+
+* Torsten Hoge, Gerhard Roehrle, *MAT-Freeness is not combinatorial*, arXiv:2512.04613 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -156,7 +161,7 @@ theorem isAdditivelyFree_prodCentral_empty_iff {K V₁ V₂ : Type*} [Field K]
       exact fun hH₁ ↦ ⟨H₁, hH₁, rfl⟩
     · intro H₁ hH₁
       simp only [G, Finset.mem_filter] at hH₁ ⊢
-      exact ⟨hH₁.1, hF.monotone (Fin.le_def.mpr (Nat.le_succ i.1)) hH₁.2⟩
+      exact ⟨hH₁.1, hF.monotone (Fin.le_def.mpr (Nat.le_succ i.val)) hH₁.2⟩
     · have hc := congrArg Finset.card (hprod i)
       rw [card_prodCentral, Finset.card_empty, add_zero, hF.card_eq] at hc
       exact hc
@@ -177,7 +182,7 @@ theorem isAdditivelyFree_prodCentral_empty_iff {K V₁ V₂ : Type*} [Field K]
       simp only [G, E₂, mem_prodCentral_iff, Finset.notMem_empty, false_and, exists_false,
         or_false] at hH ⊢
       obtain ⟨H₁, hH₁, rfl⟩ := hH
-      exact ⟨H₁, hF.monotone (Fin.le_def.mpr (Nat.le_succ i.1)) hH₁, rfl⟩
+      exact ⟨H₁, hF.monotone (Fin.le_def.mpr (Nat.le_succ i.val)) hH₁, rfl⟩
     · simp [G, E₂, hF.card_eq]
     · exact (hF.isFreeCentral_step _).prodCentral isFreeCentral_empty
 
@@ -543,7 +548,7 @@ private lemma card_flat_fourLines2 {K : Type*} [Field K] [DecidableEq (ℙ K (Du
   let f : Bool ⊕ C → Flat C := fun
     | Sum.inl false => ⊥
     | Sum.inl true => ⊤
-    | Sum.inr x => Flat.ofHyperplane C x.2
+    | Sum.inr x => Flat.ofHyperplane C x.property
   have hinj : Function.Injective f := fun a b hab ↦ by
     rcases a with ⟨_ | _⟩ | x <;> rcases b with ⟨_ | _⟩ | y
     · rfl
@@ -668,14 +673,15 @@ private lemma card_flat_gpFour3 (K : Type*) [Field K] :
   let g : Bool ⊕ (B ⊕ P2) → Flat B := fun
     | Sum.inl false => ⊥
     | Sum.inl true => ⊤
-    | Sum.inr (Sum.inl x) => Flat.ofHyperplane B x.2
-    | Sum.inr (Sum.inr s) => Flat.ofSubspace (center s.1)
-        (mem_flatFinset_iff.mpr ⟨s.1, (Finset.mem_powersetCard.mp s.2).1, rfl⟩)
-  have hrank_p2 : ∀ s : P2, (Flat.ofSubspace (center s.1)
-      (mem_flatFinset_iff.mpr ⟨s.1, (Finset.mem_powersetCard.mp s.2).1, rfl⟩)).rank = 2 :=
+    | Sum.inr (Sum.inl x) => Flat.ofHyperplane B x.property
+    | Sum.inr (Sum.inr s) => Flat.ofSubspace (center s.val)
+        (mem_flatFinset_iff.mpr ⟨s.val, (Finset.mem_powersetCard.mp s.property).1, rfl⟩)
+  have hrank_p2 : ∀ s : P2, (Flat.ofSubspace (center s.val)
+      (mem_flatFinset_iff.mpr
+        ⟨s.val, (Finset.mem_powersetCard.mp s.property).1, rfl⟩)).rank = 2 :=
     fun s ↦ by
       rw [Flat.rank_def, Flat.subspace_ofSubspace, ← rank_def]
-      exact hP2_rank s.1 s.2
+      exact hP2_rank s.val s.property
   have hinj : Function.Injective g := fun a b hab ↦ by
     rcases a with ⟨_ | _⟩ | (x | s₁) <;> rcases b with ⟨_ | _⟩ | (y | s₂) <;>
       first
@@ -683,8 +689,8 @@ private lemma card_flat_gpFour3 (K : Type*) [Field K] :
       | exact congrArg (Sum.inr ∘ Sum.inl) (Flat.ofHyperplane_injective B hab)
       | (have hsub := congrArg Flat.subspace hab
          simp only [g, Flat.subspace_ofSubspace] at hsub
-         have heq : s₁.1 = s₂.1 := by
-           rw [← hP2_loc s₁.1 s₁.2, hsub, hP2_loc s₂.1 s₂.2]
+         have heq : s₁.val = s₂.val := by
+           rw [← hP2_loc s₁.val s₁.property, hsub, hP2_loc s₂.val s₂.property]
          exact congrArg (Sum.inr ∘ Sum.inr) (Subtype.ext heq))
       | (have hr := congrArg Flat.rank hab
          simp only [g, Flat.rank_bot, Flat.rank_top, hB_rank, Flat.rank_ofHyperplane,
@@ -779,7 +785,7 @@ theorem exists_filtration_free_proper_not_isAdditivelyFree (K : Type*) [Field K]
       (F : Fin (A.card + 1) → Finset (ℙ K (Dual K (Fin 3 → K)))),
       F 0 = ∅ ∧ F (Fin.last A.card) = A ∧
         (∀ i : Fin A.card, F i.castSucc ⊆ F i.succ) ∧
-        (∀ i : Fin (A.card + 1), (F i).card = i.1) ∧
+        (∀ i : Fin (A.card + 1), (F i).card = i.val) ∧
         (∀ i : Fin (A.card + 1), i ≠ Fin.last A.card → IsFreeCentral (F i)) ∧
         ¬ IsAdditivelyFree A := by
   classical
@@ -793,14 +799,15 @@ theorem exists_filtration_free_proper_not_isAdditivelyFree (K : Type*) [Field K]
     | 2 => {coordPlane3 K 0, coordPlane3 K 1}
     | 3 => {coordPlane3 K 0, coordPlane3 K 1, coordPlane3 K 2}
     | _ => gpFour3 K
-  let F : Fin ((gpFour3 K).card + 1) → Finset (ℙ K (Dual K (Fin 3 → K))) := fun i ↦ F₀ i.1
+  let F : Fin ((gpFour3 K).card + 1) → Finset (ℙ K (Dual K (Fin 3 → K))) := fun i ↦ F₀ i.val
   have hF0 : F 0 = ∅ := rfl
   have hFlast : F (Fin.last (gpFour3 K).card) = gpFour3 K := by
     simp [F, hcard, F₀]
   have hstep : ∀ i : Fin (gpFour3 K).card, F i.castSucc ⊆ F i.succ := fun i ↦ by
-    have hi4 : i.1 < 4 := hcard ▸ i.isLt
-    change F₀ i.1 ⊆ F₀ (i.1 + 1)
-    rcases (by omega : i.1 = 0 ∨ i.1 = 1 ∨ i.1 = 2 ∨ i.1 = 3) with h | h | h | h <;> rw [h]
+    have hi4 : i.val < 4 := hcard ▸ i.isLt
+    change F₀ i.val ⊆ F₀ (i.val + 1)
+    rcases (by omega : i.val = 0 ∨ i.val = 1 ∨ i.val = 2 ∨ i.val = 3) with
+      h | h | h | h <;> rw [h]
     · simp [F₀]
     · simp [F₀]
     · intro x hx
@@ -814,10 +821,10 @@ theorem exists_filtration_free_proper_not_isAdditivelyFree (K : Type*) [Field K]
       · exact Or.inl rfl
       · exact Or.inr (Or.inl rfl)
       · exact Or.inr (Or.inr (Or.inl rfl))
-  have hFcard : ∀ i : Fin ((gpFour3 K).card + 1), (F i).card = i.1 := fun i ↦ by
-    have hi5 : i.1 < 5 := by have := i.isLt; omega
-    change (F₀ i.1).card = i.1
-    rcases (by omega : i.1 = 0 ∨ i.1 = 1 ∨ i.1 = 2 ∨ i.1 = 3 ∨ i.1 = 4) with
+  have hFcard : ∀ i : Fin ((gpFour3 K).card + 1), (F i).card = i.val := fun i ↦ by
+    have hi5 : i.val < 5 := by have := i.isLt; omega
+    change (F₀ i.val).card = i.val
+    rcases (by omega : i.val = 0 ∨ i.val = 1 ∨ i.val = 2 ∨ i.val = 3 ∨ i.val = 4) with
         h | h | h | h | h <;> rw [h]
     · rfl
     · simp [F₀]
@@ -827,10 +834,11 @@ theorem exists_filtration_free_proper_not_isAdditivelyFree (K : Type*) [Field K]
     · exact hcard
   have hFfree : ∀ i : Fin ((gpFour3 K).card + 1),
       i ≠ Fin.last (gpFour3 K).card → IsFreeCentral (F i) := fun i hi ↦ by
-    have hne4 : i.1 ≠ 4 := fun h ↦ hi (Fin.ext (by simp [h, hcard]))
-    have hi4 : i.1 < 4 := by have := i.isLt; omega
-    change IsFreeCentral (F₀ i.1)
-    rcases (by omega : i.1 = 0 ∨ i.1 = 1 ∨ i.1 = 2 ∨ i.1 = 3) with h | h | h | h <;> rw [h]
+    have hne4 : i.val ≠ 4 := fun h ↦ hi (Fin.ext (by simp [h, hcard]))
+    have hi4 : i.val < 4 := by have := i.isLt; omega
+    change IsFreeCentral (F₀ i.val)
+    rcases (by omega : i.val = 0 ∨ i.val = 1 ∨ i.val = 2 ∨ i.val = 3) with
+      h | h | h | h <;> rw [h]
     · exact isFreeCentral_empty
     · exact isFreeCentral_singleton (coordPlane3 K 0)
     · have hcard2 := hFcard i
@@ -864,19 +872,19 @@ private lemma isAdditivelyFree_of_flatOrderIso_card :
       exact hB0 ▸ isAdditivelyFree_empty
     · let x : A := ⟨H, hHA⟩
       let y : B := flatOrderIsoHyperplaneEquiv φ x
-      have hmap : mapSubarrangement φ (A.erase H) = B.erase y.1 := by
+      have hmap : mapSubarrangement φ (A.erase H) = B.erase y.val := by
         rw [mapSubarrangement_erase φ hHA A, mapSubarrangement_self]
-      let φ' : Flat (A.erase H) ≃o Flat (B.erase y.1) :=
+      let φ' : Flat (A.erase H) ≃o Flat (B.erase y.val) :=
         (flatOrderIsoSubarrangement φ (Finset.erase_subset H A)).trans
           (hmap ▸ OrderIso.refl _)
       have hlt : (A.erase H).card < m := by
         have := Finset.card_erase_lt_of_mem hHA
         omega
-      have hAF_B' : IsAdditivelyFree (B.erase y.1) := ih _ hlt rfl φ' hAF'
+      have hAF_B' : IsAdditivelyFree (B.erase y.val) := ih _ hlt rfl φ' hAF'
       have hFB : IsFreeCentral B :=
         isFreeCentral_of_flatOrderIso_of_isFreeCentral_erase φ x hFA
           hAF'.isFreeCentral hAF_B'.isFreeCentral
-      exact IsAdditivelyFree.of_erase y.2 hAF_B' hFB
+      exact IsAdditivelyFree.of_erase y.property hAF_B' hFB
 
 end AbeProof
 
@@ -941,18 +949,18 @@ theorem IsFreeFiltration.mapSubarrangement
   refine ⟨?_, ?_, fun i ↦ ?_, fun i ↦ ⟨?_, ?_⟩⟩
   · simp [hF.empty]
   · simp [Fin.cast_last, hF.last]
-  · exact mapSubarrangement_mono φ (hF.monotone (Fin.le_def.mpr (Nat.le_succ i.1)))
+  · exact mapSubarrangement_mono φ (hF.monotone (Fin.le_def.mpr (Nat.le_succ i.val)))
   · rw [card_mapSubarrangement φ (hF.subset _), hF.card_eq]
     rfl
   · let k : Fin (A.card + 1) := i.cast (congrArg (· + 1) hcard)
     have hAFk : IsAdditivelyFree (F k) := by
       let Fk : Fin ((F k).card + 1) → Finset (ℙ K₁ (Dual K₁ V₁)) := fun j ↦
-        F ⟨j.1, by have := j.isLt; have := hF.card_eq k; omega⟩
+        F ⟨j.val, by have := j.isLt; have := hF.card_eq k; omega⟩
       rw [isAdditivelyFree_iff]
       refine ⟨Fk, (isFreeFiltration_iff (F k) Fk).mpr
         ⟨hF.empty, congrArg F (Fin.ext (by simp [hF.card_eq])),
           fun j ↦ hF.step_subset
-            ⟨j.1, by have := j.isLt; have := hF.card_eq k; have := k.isLt; omega⟩,
+            ⟨j.val, by have := j.isLt; have := hF.card_eq k; have := k.isLt; omega⟩,
           fun j ↦ ⟨hF.card_eq _, hF.isFreeCentral_step _⟩⟩⟩
     exact (abe_isAdditivelyFree_of_flatOrderIso
       (flatOrderIsoSubarrangement φ (hF.subset k)) hAFk).isFreeCentral

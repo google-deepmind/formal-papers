@@ -56,6 +56,12 @@ discrete inverse estimates:
 * `NumericalAnalysis.laplacianMatrix`, `NumericalAnalysis.laplacianMatrix_isSymm`,
   `NumericalAnalysis.posSemidef_neg_laplacianMatrix`,
   `NumericalAnalysis.posDef_one_sub_smul_laplacianMatrix`.
+
+## References
+
+* Rahul Barthwal, Rahuldev Ghorai, *A structure-preserving implicit-explicit method for a
+  hyperbolic approximation of fourth-order PDEs*, arXiv:2609.05939 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -149,6 +155,14 @@ lemma gridShiftIdx_sub_add (j : Fin d → ZMod N) (α : Fin d) (s : ℤ) :
     gridShiftIdx (gridShiftIdx j α s) α (-s) = j := by
   rw [gridShiftIdx_add, add_neg_cancel, gridShiftIdx_zero]
 
+lemma gridShiftIdx_one_eq_add_single (j : Fin d → ZMod N) (α : Fin d) :
+    gridShiftIdx j α 1 = j + Pi.single α 1 := by
+  ext β; by_cases h : β = α <;> simp [gridShiftIdx, h]
+
+lemma gridShiftIdx_neg_one_eq_sub_single (j : Fin d → ZMod N) (α : Fin d) :
+    gridShiftIdx j α (-1) = j - Pi.single α 1 := by
+  ext β; by_cases h : β = α <;> simp [gridShiftIdx, h, sub_eq_add_neg]
+
 /-- Equiv on `Fin d → ZMod N` given by shifting coordinate `α` by `s : ℤ`. -/
 @[expose] def gridShiftEquiv (α : Fin d) (s : ℤ) :
     (Fin d → ZMod N) ≃ (Fin d → ZMod N) where
@@ -216,6 +230,26 @@ lemma diffBwd_add (dx : ℝ) (α : Fin d) (f g : (Fin d → ZMod N) → ℝ) (j 
 lemma diffBwd_smul (dx c : ℝ) (α : Fin d) (f : (Fin d → ZMod N) → ℝ) (j : Fin d → ZMod N) :
     diffBwd dx α (c • f) j = c * diffBwd dx α f j := by
   simp only [diffBwd_apply, Pi.smul_apply, smul_eq_mul]; ring
+
+lemma diffFwd_neg (dx : ℝ) (α : Fin d) (f : (Fin d → ZMod N) → ℝ) (j : Fin d → ZMod N) :
+    diffFwd dx α (-f) j = -diffFwd dx α f j := by
+  simp only [diffFwd_apply, Pi.neg_apply]; ring
+
+lemma diffFwd_const (dx c : ℝ) (α : Fin d) (j : Fin d → ZMod N) :
+    diffFwd (N := N) dx α (fun _ ↦ c) j = 0 := by
+  simp only [diffFwd_apply, sub_self, zero_div]
+
+lemma diffBwd_sub (dx : ℝ) (α : Fin d) (f g : (Fin d → ZMod N) → ℝ) (j : Fin d → ZMod N) :
+    diffBwd dx α (f - g) j = diffBwd dx α f j - diffBwd dx α g j := by
+  simp only [diffBwd_apply, Pi.sub_apply]; ring
+
+lemma diffBwd_neg (dx : ℝ) (α : Fin d) (f : (Fin d → ZMod N) → ℝ) (j : Fin d → ZMod N) :
+    diffBwd dx α (-f) j = -diffBwd dx α f j := by
+  simp only [diffBwd_apply, Pi.neg_apply]; ring
+
+lemma diffBwd_const (dx c : ℝ) (α : Fin d) (j : Fin d → ZMod N) :
+    diffBwd (N := N) dx α (fun _ ↦ c) j = 0 := by
+  simp only [diffBwd_apply, sub_self, zero_div]
 
 /-- Forward discrete gradient $(\nabla_h^+ f)_{\mathbf{j}} \in \mathbb{R}^d$ in
 `EuclideanSpace ℝ (Fin d)`. -/
@@ -316,6 +350,20 @@ lemma laplacian_smul (dx c : ℝ) (f : (Fin d → ZMod N) → ℝ) (j : Fin d �
   simp only [laplacian_def]
   rw [show gradFwd dx (c • f) = c • gradFwd dx f from funext (gradFwd_smul dx c f)]
   exact divBwd_smul dx c (gradFwd dx f) j
+
+lemma laplacian_sub (dx : ℝ) (f g : (Fin d → ZMod N) → ℝ) (j : Fin d → ZMod N) :
+    laplacian dx (f - g) j = laplacian dx f j - laplacian dx g j := by
+  simp only [laplacian_eq_stencil, Pi.sub_apply, ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun α _ ↦ by ring
+
+lemma laplacian_neg (dx : ℝ) (f : (Fin d → ZMod N) → ℝ) (j : Fin d → ZMod N) :
+    laplacian dx (-f) j = -laplacian dx f j := by
+  simpa only [neg_one_smul, neg_one_mul] using laplacian_smul dx (-1) f j
+
+lemma laplacian_const (dx c : ℝ) (j : Fin d → ZMod N) :
+    laplacian (d := d) (N := N) dx (fun _ ↦ c) j = 0 := by
+  simp only [laplacian_eq_stencil]
+  exact Finset.sum_eq_zero fun _ _ ↦ by ring
 
 /-- Componentwise discrete Laplacian $(\Delta_h \mathbf{v})_{\mathbf{j}}$ of a vector-valued
 grid function $\mathbf{v} : (\mathrm{Fin}\ d \to \mathrm{ZMod}\ N) \to \mathbb{R}^d$. -/
@@ -476,6 +524,15 @@ lemma abs_le_discreteLinftyNorm (f : (Fin d → ZMod N) → ℝ) (j : Fin d → 
     |f j| ≤ discreteLinftyNorm f :=
   Finset.le_sup' (fun j ↦ |f j|) (Finset.mem_univ j)
 
+lemma discreteLinftyNorm_nonneg (f : (Fin d → ZMod N) → ℝ) :
+    0 ≤ discreteLinftyNorm f :=
+  (abs_nonneg (f 0)).trans (abs_le_discreteLinftyNorm f 0)
+
+lemma discreteLinftyNorm_le_iff (f : (Fin d → ZMod N) → ℝ) (C : ℝ) :
+    discreteLinftyNorm f ≤ C ↔ ∀ j, |f j| ≤ C :=
+  ⟨fun h j ↦ (abs_le_discreteLinftyNorm f j).trans h,
+   fun h ↦ Finset.sup'_le _ _ fun j _ ↦ h j⟩
+
 end InnerAndNorms
 
 /-! ### 3. Summation by Parts and Discrete Inverse Estimates -/
@@ -546,6 +603,47 @@ theorem discreteInner_divBwd_eq_neg_gradFwd (dx : ℝ)
   have hcomm2 : discreteVecInner dx v (gradFwd dx f) = discreteVecInner dx (gradFwd dx f) v := by
     simp only [discreteVecInner_def, real_inner_comm]
   rw [hcomm1, hcomm2, discreteInner_gradFwd_eq_neg_divBwd, neg_neg]
+
+/-- Discrete conservation law: the periodic grid Laplacian sums to zero over the torus. -/
+theorem sum_laplacian (dx : ℝ) (f : (Fin d → ZMod N) → ℝ) :
+    ∑ j : Fin d → ZMod N, laplacian dx f j = 0 := by
+  simp_rw [laplacian_eq_stencil]
+  rw [Finset.sum_comm]
+  refine Finset.sum_eq_zero fun α _ ↦ ?_
+  have h1 : ∑ j : Fin d → ZMod N, f (gridShiftIdx j α 1) = ∑ j : Fin d → ZMod N, f j :=
+    Fintype.sum_equiv (gridShiftEquiv α 1) _ _ fun _ ↦ rfl
+  have h2 : ∑ j : Fin d → ZMod N, f (gridShiftIdx j α (-1)) = ∑ j : Fin d → ZMod N, f j :=
+    Fintype.sum_equiv (gridShiftEquiv α (-1)) _ _ fun _ ↦ rfl
+  simp_rw [← Finset.sum_div, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum,
+    h1, h2]
+  ring
+
+/-- General discrete summation by parts for the periodic Laplacian:
+$\langle \Delta_h f, g \rangle_\Delta =
+-\sum_{\alpha=1}^d \langle D_\alpha^+ f, D_\alpha^+ g \rangle_\Delta$. -/
+theorem discreteInner_laplacian_eq (dx : ℝ) (f g : (Fin d → ZMod N) → ℝ) :
+    discreteInner dx (laplacian dx f) g =
+      -∑ α : Fin d, discreteInner dx (diffFwd dx α f) (diffFwd dx α g) := by
+  rw [laplacian_def, discreteInner_divBwd_eq_neg_gradFwd, discreteVecInner_eq_sum_coord]
+  simp only [gradFwd_apply]
+
+/-- Symmetry of `laplacian` with respect to `discreteInner`. -/
+theorem discreteInner_laplacian_comm (dx : ℝ) (f g : (Fin d → ZMod N) → ℝ) :
+    discreteInner dx (laplacian dx f) g = discreteInner dx f (laplacian dx g) := by
+  rw [discreteInner_laplacian_eq,
+    show discreteInner dx f (laplacian dx g) = discreteInner dx (laplacian dx g) f from
+      DiscreteVariational.discreteInner_comm (dx ^ d) f (laplacian dx g),
+    discreteInner_laplacian_eq]
+  congr 1
+  exact Finset.sum_congr rfl fun α _ ↦ DiscreteVariational.discreteInner_comm (dx ^ d) _ _
+
+/-- Negative semidefiniteness of `laplacian` with respect to `discreteInner` for `0 ≤ dx`. -/
+theorem discreteInner_laplacian_self_nonpos {dx : ℝ} (hdx : 0 ≤ dx)
+    (f : (Fin d → ZMod N) → ℝ) :
+    discreteInner dx (laplacian dx f) f ≤ 0 := by
+  rw [discreteInner_laplacian_eq, neg_nonpos]
+  exact Finset.sum_nonneg fun α _ ↦
+    DiscreteVariational.discreteInner_self_nonneg (pow_nonneg hdx d) _
 
 /-- Discrete Laplacian energy identity for scalar grid functions:
 $\langle \Delta_h f, f \rangle_\Delta = -\|\nabla_h^+ f\|_{2,\Delta}^2$. -/
@@ -957,7 +1055,7 @@ theorem posDef_one_sub_laplacianMatrix_2d_two :
   ring_nf
 
 /-- Concrete 2D periodic grid instance `d = 2, N = 4, dx = 1/2`. -/
-noncomputable def witnessPeriodicGrid2D : PeriodicDiffGrid 2 4 where
+@[expose] noncomputable def witnessPeriodicGrid2D : PeriodicDiffGrid 2 4 where
   dim_pos := by decide
   npts_pos := by decide
   dx := 1 / 2

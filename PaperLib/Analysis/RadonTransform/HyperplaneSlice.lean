@@ -27,6 +27,11 @@ transform.
 - `MeasureTheory.angularFourier1D`, `MeasureTheory.angularFourierEuclidean`,
   `MeasureTheory.fourier_radonTransform`, `MeasureTheory.angularFourier1D_radonTransform`,
   `MeasureTheory.ridgeletTransform`: Fourier slice projection and continuous ridgelet factorization.
+
+## References
+
+* Sombuddha Bhattacharyya, Tuhin Mondal, Suman Kumar Sahoo, *The Momentum Light Ray Transform*,
+  arXiv:2510.18450 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -64,10 +69,10 @@ lemma orthogonalHyperplane_def (u : EuclideanSpace ℝ (Fin n)) :
 acting as the identity on ambient vectors in $\mathbb{R}^n$. -/
 noncomputable def orthogonalHyperplaneNegEquiv (u : EuclideanSpace ℝ (Fin n)) :
     ↥(orthogonalHyperplane (-u)) ≃ₗᵢ[ℝ] ↥(orthogonalHyperplane u) where
-  toFun y := ⟨y.1, orthogonalHyperplane_neg u ▸ y.2⟩
+  toFun y := ⟨y.val, orthogonalHyperplane_neg u ▸ y.property⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  invFun y := ⟨y.1, (orthogonalHyperplane_neg u).symm ▸ y.2⟩
+  invFun y := ⟨y.val, (orthogonalHyperplane_neg u).symm ▸ y.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   norm_map' _ := rfl
@@ -79,12 +84,12 @@ lemma orthogonalHyperplaneNegEquiv_def (u : EuclideanSpace ℝ (Fin n)) :
 /-- Ambient vector evaluation of `MeasureTheory.orthogonalHyperplaneNegEquiv`. -/
 @[simp, grind =] theorem orthogonalHyperplaneNegEquiv_apply (u : EuclideanSpace ℝ (Fin n))
     (y : ↥(orthogonalHyperplane (-u))) :
-    (orthogonalHyperplaneNegEquiv u y : EuclideanSpace ℝ (Fin n)) = y.1 := rfl
+    (orthogonalHyperplaneNegEquiv u y : EuclideanSpace ℝ (Fin n)) = y.val := rfl
 
 /-- Ambient vector evaluation of the inverse of `MeasureTheory.orthogonalHyperplaneNegEquiv`. -/
 @[simp, grind =] theorem orthogonalHyperplaneNegEquiv_symm_apply (u : EuclideanSpace ℝ (Fin n))
     (y : ↥(orthogonalHyperplane u)) :
-    ((orthogonalHyperplaneNegEquiv u).symm y : EuclideanSpace ℝ (Fin n)) = y.1 := rfl
+    ((orthogonalHyperplaneNegEquiv u).symm y : EuclideanSpace ℝ (Fin n)) = y.val := rfl
 
 /-- For any unit vector $u \in \mathbb{R}^n$ ($\|u\| = 1$) and $x \in \mathbb{R}^n$, the residual
 $x - \langle x, u \rangle u$ lies in $H_u$. -/
@@ -98,15 +103,15 @@ theorem sub_inner_smul_mem_orthogonalHyperplane (u : EuclideanSpace ℝ (Fin n))
 inner product $\langle s u + y, u \rangle$ recovers $s$. -/
 @[simp] theorem inner_smul_add_orthogonalHyperplane (u : EuclideanSpace ℝ (Fin n)) (hu : ‖u‖ = 1)
     (s : ℝ) (y : ↥(orthogonalHyperplane u)) :
-    ⟪s • u + y.1, u⟫_ℝ = s := by
+    ⟪s • u + y.val, u⟫_ℝ = s := by
   rw [inner_add_left, inner_smul_left, RCLike.conj_to_real, real_inner_self_eq_norm_sq, hu,
-    one_pow, mul_one, (mem_orthogonalHyperplane_iff u y.1).mp y.2, add_zero]
+    one_pow, mul_one, (mem_orthogonalHyperplane_iff u y.val).mp y.property, add_zero]
 
 /-- Isometric slice equivalence $\mathbb{R} \oplus_2 H_u \simeq_{\ell i}[\mathbb{R}] \mathbb{R}^n$
 sending $(s, y) \mapsto s u + y$ for unit $u \in \mathbb{R}^n$. -/
 noncomputable def orthogonalSliceLinearEquiv (u : EuclideanSpace ℝ (Fin n)) (hu : ‖u‖ = 1) :
     WithLp 2 (ℝ × orthogonalHyperplane u) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n) where
-  toFun sy := (WithLp.ofLp sy).1 • u + (WithLp.ofLp sy).2.1
+  toFun sy := (WithLp.ofLp sy).1 • u + (WithLp.ofLp sy).2.val
   map_add' p q := by
     simp only [WithLp.ofLp_add, Prod.fst_add, Prod.snd_add, Submodule.coe_add, add_smul]; abel
   map_smul' c p := by
@@ -120,10 +125,10 @@ noncomputable def orthogonalSliceLinearEquiv (u : EuclideanSpace ℝ (Fin n)) (h
     dsimp only; rw [inner_smul_add_orthogonalHyperplane u hu, add_sub_cancel_left]
   right_inv x := by simp
   norm_map' sy := by
-    have h_orth : ⟪(WithLp.ofLp sy).1 • u, (WithLp.ofLp sy).2.1⟫_ℝ = 0 := by
+    have h_orth : ⟪(WithLp.ofLp sy).1 • u, (WithLp.ofLp sy).2.val⟫_ℝ = 0 := by
       rw [inner_smul_left, RCLike.conj_to_real, real_inner_comm,
-        (mem_orthogonalHyperplane_iff u _).mp (WithLp.ofLp sy).2.2, mul_zero]
-    have h1 : ‖(WithLp.ofLp sy).1 • u + (WithLp.ofLp sy).2.1‖ ^ 2 =
+        (mem_orthogonalHyperplane_iff u _).mp (WithLp.ofLp sy).2.property, mul_zero]
+    have h1 : ‖(WithLp.ofLp sy).1 • u + (WithLp.ofLp sy).2.val‖ ^ 2 =
         ‖(WithLp.ofLp sy).1‖ ^ 2 + ‖(WithLp.ofLp sy).2‖ ^ 2 := by
       rw [norm_add_sq_real, h_orth, mul_zero, add_zero, norm_smul, hu, mul_one, Submodule.norm_coe]
     have h2 : ‖sy‖ ^ 2 = ‖(WithLp.ofLp sy).1‖ ^ 2 + ‖(WithLp.ofLp sy).2‖ ^ 2 := by
@@ -134,13 +139,13 @@ noncomputable def orthogonalSliceLinearEquiv (u : EuclideanSpace ℝ (Fin n)) (h
 lemma orthogonalSliceLinearEquiv_def (u : EuclideanSpace ℝ (Fin n)) (hu : ‖u‖ = 1) :
     (orthogonalSliceLinearEquiv u hu :
       WithLp 2 (ℝ × orthogonalHyperplane u) → EuclideanSpace ℝ (Fin n)) =
-      fun sy ↦ (WithLp.ofLp sy).1 • u + (WithLp.ofLp sy).2.1 := rfl
+      fun sy ↦ (WithLp.ofLp sy).1 • u + (WithLp.ofLp sy).2.val := rfl
 
 /-- Pointwise evaluation of `MeasureTheory.orthogonalSliceLinearEquiv`. -/
 @[simp, grind =]
 theorem orthogonalSliceLinearEquiv_apply (u : EuclideanSpace ℝ (Fin n)) (hu : ‖u‖ = 1)
     (sy : WithLp 2 (ℝ × orthogonalHyperplane u)) :
-    orthogonalSliceLinearEquiv u hu sy = (WithLp.ofLp sy).1 • u + (WithLp.ofLp sy).2.1 := rfl
+    orthogonalSliceLinearEquiv u hu sy = (WithLp.ofLp sy).1 • u + (WithLp.ofLp sy).2.val := rfl
 
 /-- Pointwise evaluation of the inverse of `MeasureTheory.orthogonalSliceLinearEquiv`. -/
 @[simp, grind =]
@@ -165,7 +170,7 @@ lemma orthogonalSliceEquiv_def (u : EuclideanSpace ℝ (Fin n)) (hu : ‖u‖ = 
 /-- Pointwise evaluation of `MeasureTheory.orthogonalSliceEquiv`. -/
 @[simp, grind =] theorem orthogonalSliceEquiv_apply (u : EuclideanSpace ℝ (Fin n)) (hu : ‖u‖ = 1)
     (sy : ℝ × orthogonalHyperplane u) :
-    orthogonalSliceEquiv u hu sy = sy.1 • u + sy.2.1 := rfl
+    orthogonalSliceEquiv u hu sy = sy.1 • u + sy.2.val := rfl
 
 /-- Pointwise evaluation of the inverse of `MeasureTheory.orthogonalSliceEquiv`. -/
 @[simp, grind =]
@@ -191,7 +196,7 @@ lemma orthogonalSliceMeasurableEquiv_def (u : EuclideanSpace ℝ (Fin n)) (hu : 
 @[simp, grind =]
 theorem orthogonalSliceMeasurableEquiv_apply (u : EuclideanSpace ℝ (Fin n)) (hu : ‖u‖ = 1)
     (sy : ℝ × orthogonalHyperplane u) :
-    orthogonalSliceMeasurableEquiv u hu sy = sy.1 • u + sy.2.1 := rfl
+    orthogonalSliceMeasurableEquiv u hu sy = sy.1 • u + sy.2.val := rfl
 
 /-- Pointwise evaluation of the inverse of `MeasureTheory.orthogonalSliceMeasurableEquiv`. -/
 @[simp, grind =]
@@ -222,7 +227,7 @@ $y \mapsto f(s u + y)$ is Bochner integrable on $H_u$. -/
 theorem ae_integrable_comp_orthogonalSlice {E : Type*} [NormedAddCommGroup E]
     (u : EuclideanSpace ℝ (Fin n)) (hu : ‖u‖ = 1)
     {f : EuclideanSpace ℝ (Fin n) → E} (hf : Integrable f volume) :
-    ∀ᵐ s : ℝ ∂volume, Integrable (fun y : ↥(orthogonalHyperplane u) ↦ f (s • u + y.1)) volume :=
+    ∀ᵐ s : ℝ ∂volume, Integrable (fun y : ↥(orthogonalHyperplane u) ↦ f (s • u + y.val)) volume :=
   (integrable_comp_orthogonalSliceMeasurableEquiv u hu hf).prod_right_ae
 
 /-- For any unit vector $u \in \mathbb{R}^n$ ($\|u\| = 1$) and Bochner integrable
@@ -231,7 +236,7 @@ integrable on $\mathbb{R}$. -/
 theorem integrable_comp_orthogonalSlice_left {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (u : EuclideanSpace ℝ (Fin n)) (hu : ‖u‖ = 1)
     {f : EuclideanSpace ℝ (Fin n) → E} (hf : Integrable f volume) :
-    Integrable (fun s : ℝ ↦ ∫ y : ↥(orthogonalHyperplane u), f (s • u + y.1)) volume :=
+    Integrable (fun s : ℝ ↦ ∫ y : ↥(orthogonalHyperplane u), f (s • u + y.val)) volume :=
   (integrable_comp_orthogonalSliceMeasurableEquiv u hu hf).integral_prod_left
 
 /-- For any unit vector $u \in \mathbb{R}^n$ ($\|u\| = 1$) and Bochner integrable
@@ -240,7 +245,7 @@ $f : \mathbb{R}^n \to E$, $\int_{\mathbb{R}^n} f(x)\,dx =
 theorem integral_comp_orthogonalSlice {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (u : EuclideanSpace ℝ (Fin n)) (hu : ‖u‖ = 1)
     {f : EuclideanSpace ℝ (Fin n) → E} (hf : Integrable f volume) :
-    ∫ x, f x = ∫ s : ℝ, ∫ y : ↥(orthogonalHyperplane u), f (s • u + y.1) := by
+    ∫ x, f x = ∫ s : ℝ, ∫ y : ↥(orthogonalHyperplane u), f (s • u + y.val) := by
   rw [← (measurePreserving_orthogonalSliceMeasurableEquiv u hu).integral_comp' f,
     integral_prod _ (integrable_comp_orthogonalSliceMeasurableEquiv u hu hf)]; rfl
 
@@ -248,26 +253,26 @@ theorem integral_comp_orthogonalSlice {E : Type*} [NormedAddCommGroup E] [Normed
 affine hyperplane orthogonal to $\omega \in \mathbb{R}^n$ at signed offset $s \in \mathbb{R}$. -/
 noncomputable def radonTransform (f : EuclideanSpace ℝ (Fin n) → ℂ)
     (ω : EuclideanSpace ℝ (Fin n)) (s : ℝ) : ℂ :=
-  ∫ y : ↥(orthogonalHyperplane ω), f (s • ω + y.1)
+  ∫ y : ↥(orthogonalHyperplane ω), f (s • ω + y.val)
 
 /-- Function-level unfolding of `MeasureTheory.radonTransform`. -/
 lemma radonTransform_def (f : EuclideanSpace ℝ (Fin n) → ℂ) (ω : EuclideanSpace ℝ (Fin n)) :
-    radonTransform f ω = fun s : ℝ ↦ ∫ y : ↥(orthogonalHyperplane ω), f (s • ω + y.1) := rfl
+    radonTransform f ω = fun s : ℝ ↦ ∫ y : ↥(orthogonalHyperplane ω), f (s • ω + y.val) := rfl
 
 /-- Pointwise evaluation of `MeasureTheory.radonTransform`. -/
 @[simp, grind =] theorem radonTransform_apply (f : EuclideanSpace ℝ (Fin n) → ℂ)
     (ω : EuclideanSpace ℝ (Fin n)) (s : ℝ) :
-    radonTransform f ω s = ∫ y : ↥(orthogonalHyperplane ω), f (s • ω + y.1) := rfl
+    radonTransform f ω s = ∫ y : ↥(orthogonalHyperplane ω), f (s • ω + y.val) := rfl
 
 /-- Reversing both $\omega \in \mathbb{R}^n$ and $s \in \mathbb{R}$ preserves slice integrability
 between $H_{-\omega}$ and $H_\omega$. -/
 theorem integrable_orthogonalHyperplane_neg_iff (f : EuclideanSpace ℝ (Fin n) → ℂ)
     (ω : EuclideanSpace ℝ (Fin n)) (s : ℝ) :
-    Integrable (fun y : ↥(orthogonalHyperplane (-ω)) ↦ f ((-s) • (-ω) + y.1)) volume ↔
-      Integrable (fun y : ↥(orthogonalHyperplane ω) ↦ f (s • ω + y.1)) volume := by
+    Integrable (fun y : ↥(orthogonalHyperplane (-ω)) ↦ f ((-s) • (-ω) + y.val)) volume ↔
+      Integrable (fun y : ↥(orthogonalHyperplane ω) ↦ f (s • ω + y.val)) volume := by
   let e := (orthogonalHyperplaneNegEquiv ω).toHomeomorph.toMeasurableEquiv
-  have hcongr : (fun y : ↥(orthogonalHyperplane (-ω)) ↦ f ((-s) • (-ω) + y.1)) =
-      (fun y : ↥(orthogonalHyperplane ω) ↦ f (s • ω + y.1)) ∘ e := by
+  have hcongr : (fun y : ↥(orthogonalHyperplane (-ω)) ↦ f ((-s) • (-ω) + y.val)) =
+      (fun y : ↥(orthogonalHyperplane ω) ↦ f (s • ω + y.val)) ∘ e := by
     ext y; simp [e, LinearIsometryEquiv.coe_toHomeomorph, smul_neg, neg_smul]
   rw [hcongr]
   exact (orthogonalHyperplaneNegEquiv ω).measurePreserving.integrable_comp_emb e.measurableEmbedding
@@ -279,7 +284,7 @@ theorem radonTransform_neg (f : EuclideanSpace ℝ (Fin n) → ℂ)
   let e := (orthogonalHyperplaneNegEquiv ω).toHomeomorph.toMeasurableEquiv
   have hmp : MeasurePreserving e volume volume := (orthogonalHyperplaneNegEquiv ω).measurePreserving
   rw [radonTransform_apply, radonTransform_apply,
-    ← hmp.integral_comp' (fun y : ↥(orthogonalHyperplane ω) ↦ f (s • ω + y.1))]
+    ← hmp.integral_comp' (fun y : ↥(orthogonalHyperplane ω) ↦ f (s • ω + y.val))]
   congr 1 with y; simp [e, LinearIsometryEquiv.coe_toHomeomorph, smul_neg, neg_smul]
 
 /-- The Radon transform of the identically zero function vanishes everywhere. -/
@@ -290,8 +295,8 @@ theorem radonTransform_zero (ω : EuclideanSpace ℝ (Fin n)) (s : ℝ) :
 $R(f + g)(\omega, s) = R f(\omega, s) + R g(\omega, s)$. -/
 theorem radonTransform_add {f g : EuclideanSpace ℝ (Fin n) → ℂ}
     (ω : EuclideanSpace ℝ (Fin n)) (s : ℝ)
-    (hf : Integrable (fun y : ↥(orthogonalHyperplane ω) ↦ f (s • ω + y.1)) volume)
-    (hg : Integrable (fun y : ↥(orthogonalHyperplane ω) ↦ g (s • ω + y.1)) volume) :
+    (hf : Integrable (fun y : ↥(orthogonalHyperplane ω) ↦ f (s • ω + y.val)) volume)
+    (hg : Integrable (fun y : ↥(orthogonalHyperplane ω) ↦ g (s • ω + y.val)) volume) :
     radonTransform (f + g) ω s = radonTransform f ω s + radonTransform g ω s := by
   simp only [radonTransform_apply, Pi.add_apply]; exact integral_add hf hg
 
@@ -352,7 +357,7 @@ noncomputable def orthogonalHyperplaneEquivReal (ω : EuclideanSpace ℝ (Fin 2)
       inner_perpUnit2_left, mul_zero]⟩
   map_add' a b := Subtype.ext (add_smul a b _)
   map_smul' c a := Subtype.ext (mul_smul c a _)
-  invFun y := -y.1.ofLp 0 * ω.ofLp 1 + y.1.ofLp 1 * ω.ofLp 0
+  invFun y := -y.val.ofLp 0 * ω.ofLp 1 + y.val.ofLp 1 * ω.ofLp 0
   left_inv t := by
     have h1 : ω.ofLp 0 ^ 2 + ω.ofLp 1 ^ 2 = 1 := by
       linarith [norm_sq_two ω, sq_eq_one_iff.mpr (Or.inl hω)]
@@ -361,13 +366,13 @@ noncomputable def orthogonalHyperplaneEquivReal (ω : EuclideanSpace ℝ (Fin 2)
   right_inv y := by
     have h1 : ω.ofLp 0 ^ 2 + ω.ofLp 1 ^ 2 = 1 := by
       linarith [norm_sq_two ω, sq_eq_one_iff.mpr (Or.inl hω)]
-    have hy : y.1.ofLp 0 * ω.ofLp 0 + y.1.ofLp 1 * ω.ofLp 1 = 0 := by
-      linarith [(mem_orthogonalHyperplane_iff ω y.1).mp y.2, inner_two y.1 ω]
+    have hy : y.val.ofLp 0 * ω.ofLp 0 + y.val.ofLp 1 * ω.ofLp 1 = 0 := by
+      linarith [(mem_orthogonalHyperplane_iff ω y.val).mp y.property, inner_two y.val ω]
     apply Subtype.ext; ext i; fin_cases i <;>
       simp only [Fin.isValue, Fin.zero_eta, Fin.mk_one, PiLp.smul_apply, smul_eq_mul,
         perpUnit2_ofLp_zero, perpUnit2_ofLp_one]
-    · linear_combination y.1.ofLp 0 * h1 - ω.ofLp 0 * hy
-    · linear_combination y.1.ofLp 1 * h1 - ω.ofLp 1 * hy
+    · linear_combination y.val.ofLp 0 * h1 - ω.ofLp 0 * hy
+    · linear_combination y.val.ofLp 1 * h1 - ω.ofLp 1 * hy
   norm_map' t := by dsimp; rw [norm_smul, norm_perpUnit2, hω, mul_one, Real.norm_eq_abs]
 
 /-- Definitional unfolding of `MeasureTheory.orthogonalHyperplaneEquivReal` on ambient vectors. -/
@@ -386,7 +391,7 @@ theorem orthogonalHyperplaneEquivReal_apply (ω : EuclideanSpace ℝ (Fin 2)) (h
 theorem orthogonalHyperplaneEquivReal_symm_apply (ω : EuclideanSpace ℝ (Fin 2)) (hω : ‖ω‖ = 1)
     (y : ↥(orthogonalHyperplane ω)) :
     (orthogonalHyperplaneEquivReal ω hω).symm y =
-      -y.1.ofLp 0 * ω.ofLp 1 + y.1.ofLp 1 * ω.ofLp 0 := rfl
+      -y.val.ofLp 0 * ω.ofLp 1 + y.val.ofLp 1 * ω.ofLp 0 := rfl
 
 private lemma mem_unitBall_two_add_perpUnit2_iff (ω : EuclideanSpace ℝ (Fin 2)) (hω : ‖ω‖ = 1)
     (s t : ℝ) :
@@ -459,11 +464,11 @@ integrable on $H_\omega$ iff $s \mapsto f(p \omega + s \omega^\perp)$ is integra
 $\mathbb{R}$. -/
 theorem integrable_orthogonalHyperplane_two_iff (f : EuclideanSpace ℝ (Fin 2) → ℂ)
     (ω : EuclideanSpace ℝ (Fin 2)) (hω : ‖ω‖ = 1) (p : ℝ) :
-    Integrable (fun y : ↥(orthogonalHyperplane ω) ↦ f (p • ω + y.1)) volume ↔
+    Integrable (fun y : ↥(orthogonalHyperplane ω) ↦ f (p • ω + y.val)) volume ↔
       Integrable (fun s : ℝ ↦ f (p • ω + s • perpUnit2 ω)) volume := by
   let e := (orthogonalHyperplaneEquivReal ω hω).toHomeomorph.toMeasurableEquiv
   exact ((orthogonalHyperplaneEquivReal ω hω).measurePreserving.integrable_comp_emb
-    e.measurableEmbedding (g := fun y ↦ f (p • ω + y.1))).symm
+    e.measurableEmbedding (g := fun y ↦ f (p • ω + y.val))).symm
 
 /-- Planar line-integral representation $R f(\omega, p) = \int_{\mathbb{R}} f(p \omega +
 s \omega^\perp)\,ds$ for unit $\omega \in \mathbb{R}^2$. -/
@@ -474,7 +479,7 @@ theorem radonTransform_two_eq_integral (f : EuclideanSpace ℝ (Fin 2) → ℂ)
   have hmp : MeasurePreserving e volume volume :=
     (orthogonalHyperplaneEquivReal ω hω).measurePreserving
   rw [radonTransform_apply,
-    ← hmp.integral_comp' (fun y : ↥(orthogonalHyperplane ω) ↦ f (p • ω + y.1))]
+    ← hmp.integral_comp' (fun y : ↥(orthogonalHyperplane ω) ↦ f (p • ω + y.val))]
   rfl
 
 /-- For unit $\omega \in \mathbb{R}^2$ and $|s| \le 1$, the Radon transform of the open unit-disk
@@ -605,15 +610,15 @@ theorem toSphere_volume_apply
 theorem lintegral_sphere_radonTransform_le
     {f : EuclideanSpace ℝ (Fin n) → ℂ} (hf : Integrable f volume) :
     (∫⁻ ω : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-      (∫⁻ s : ℝ, ‖radonTransform f ω.1 s‖ₑ) ∂Measure.toSphere volume) ≤
+      (∫⁻ s : ℝ, ‖radonTransform f ω.val s‖ₑ) ∂Measure.toSphere volume) ≤
       (Measure.toSphere (volume : Measure (EuclideanSpace ℝ (Fin n))) Set.univ) *
         ∫⁻ x, ‖f x‖ₑ := by
   have h_pt : ∀ ω : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-      (∫⁻ s : ℝ, ‖radonTransform f ω.1 s‖ₑ) ≤ ∫⁻ x, ‖f x‖ₑ := fun ω ↦ by
-    have hω : ‖ω.1‖ = 1 := by simp
-    rw [← ofReal_integral_norm_eq_lintegral_eNorm (integrable_radonTransform ω.1 hω hf),
+      (∫⁻ s : ℝ, ‖radonTransform f ω.val s‖ₑ) ≤ ∫⁻ x, ‖f x‖ₑ := fun ω ↦ by
+    have hω : ‖ω.val‖ = 1 := by simp
+    rw [← ofReal_integral_norm_eq_lintegral_eNorm (integrable_radonTransform ω.val hω hf),
       ← ofReal_integral_norm_eq_lintegral_eNorm hf]
-    exact ENNReal.ofReal_le_ofReal (norm_radonTransform_integral_le ω.1 hω hf)
+    exact ENNReal.ofReal_le_ofReal (norm_radonTransform_integral_le ω.val hω hf)
   refine (lintegral_mono h_pt).trans_eq ?_
   rw [lintegral_const, mul_comm]
 
@@ -622,7 +627,7 @@ $\mathbb{S}^{n-1} \times \mathbb{R}$ for $f \in L^1(\mathbb{R}^n)$. -/
 theorem lintegral_sphere_radonTransform_lt_top
     {f : EuclideanSpace ℝ (Fin n) → ℂ} (hf : Integrable f volume) :
     (∫⁻ ω : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-      (∫⁻ s : ℝ, ‖radonTransform f ω.1 s‖ₑ) ∂Measure.toSphere volume) < ⊤ :=
+      (∫⁻ s : ℝ, ‖radonTransform f ω.val s‖ₑ) ∂Measure.toSphere volume) < ⊤ :=
   (lintegral_sphere_radonTransform_le hf).trans_lt
     (ENNReal.mul_lt_top (measure_lt_top _ _) hf.hasFiniteIntegral)
 
@@ -672,13 +677,13 @@ noncomputable def dualRadonTransform
     (ρ : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1 → ℝ → ℂ)
     (x : EuclideanSpace ℝ (Fin n)) : ℂ :=
   ∫ ω : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-    ρ ω ⟪x, ω.1⟫_ℝ ∂Measure.toSphere volume
+    ρ ω ⟪x, ω.val⟫_ℝ ∂Measure.toSphere volume
 
 /-- Function-level unfolding of `MeasureTheory.dualRadonTransform`. -/
 lemma dualRadonTransform_def (ρ : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1 → ℝ → ℂ) :
     dualRadonTransform ρ = fun x : EuclideanSpace ℝ (Fin n) ↦
       ∫ ω : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-        ρ ω ⟪x, ω.1⟫_ℝ ∂Measure.toSphere volume := rfl
+        ρ ω ⟪x, ω.val⟫_ℝ ∂Measure.toSphere volume := rfl
 
 /-- Pointwise evaluation of `MeasureTheory.dualRadonTransform`. -/
 @[simp, grind =] theorem dualRadonTransform_apply
@@ -686,7 +691,7 @@ lemma dualRadonTransform_def (ρ : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)
     (x : EuclideanSpace ℝ (Fin n)) :
     dualRadonTransform ρ x =
       ∫ ω : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-        ρ ω ⟪x, ω.1⟫_ℝ ∂Measure.toSphere volume := rfl
+        ρ ω ⟪x, ω.val⟫_ℝ ∂Measure.toSphere volume := rfl
 
 /-- Spherical backprojection of the zero profile is identically zero. -/
 theorem dualRadonTransform_zero (x : EuclideanSpace ℝ (Fin n)) :
@@ -698,8 +703,8 @@ $\sigma$-integrability on $\mathbb{S}^{n-1}$. -/
 theorem dualRadonTransform_add
     {ρ₁ ρ₂ : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1 → ℝ → ℂ}
     (x : EuclideanSpace ℝ (Fin n))
-    (h₁ : Integrable (fun ω ↦ ρ₁ ω ⟪x, ω.1⟫_ℝ) (Measure.toSphere volume))
-    (h₂ : Integrable (fun ω ↦ ρ₂ ω ⟪x, ω.1⟫_ℝ) (Measure.toSphere volume)) :
+    (h₁ : Integrable (fun ω ↦ ρ₁ ω ⟪x, ω.val⟫_ℝ) (Measure.toSphere volume))
+    (h₂ : Integrable (fun ω ↦ ρ₂ ω ⟪x, ω.val⟫_ℝ) (Measure.toSphere volume)) :
     dualRadonTransform (ρ₁ + ρ₂) x = dualRadonTransform ρ₁ x + dualRadonTransform ρ₂ x := by
   simp only [dualRadonTransform_apply, Pi.add_apply]; exact integral_add h₁ h₂
 
@@ -719,7 +724,7 @@ theorem norm_dualRadonTransform_le
       M * (Measure.toSphere (volume : Measure (EuclideanSpace ℝ (Fin n))) Set.univ).toReal := by
   refine (norm_integral_le_integral_norm _).trans ((integral_mono_of_nonneg
     (.of_forall fun _ ↦ norm_nonneg _) (integrable_const M)
-    (.of_forall fun ω ↦ hM ω ⟪x, ω.1⟫_ℝ)).trans_eq ?_)
+    (.of_forall fun ω ↦ hM ω ⟪x, ω.val⟫_ℝ)).trans_eq ?_)
   rw [integral_const, Measure.real_def, smul_eq_mul, mul_comm]
 
 /-- Adjoint duality $\int_{\mathbb{R}^n} f(x) (R^* \varrho)(x)\,dx =
@@ -730,17 +735,17 @@ theorem integral_mul_dualRadonTransform
     {ρ : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1 → ℝ → ℂ}
     (hfρ : Integrable
       (fun p : EuclideanSpace ℝ (Fin n) × Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦
-        f p.1 * ρ p.2 ⟪p.1, p.2.1⟫_ℝ) (volume.prod (Measure.toSphere volume))) :
+        f p.1 * ρ p.2 ⟪p.1, p.2.val⟫_ℝ) (volume.prod (Measure.toSphere volume))) :
     ∫ x, f x * dualRadonTransform ρ x =
       ∫ ω : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-        (∫ s : ℝ, radonTransform f ω.1 s * ρ ω s) ∂Measure.toSphere volume := by
+        (∫ s : ℝ, radonTransform f ω.val s * ρ ω s) ∂Measure.toSphere volume := by
   have h_lhs : ∫ x, f x * dualRadonTransform ρ x =
       ∫ x, ∫ ω : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-        f x * ρ ω ⟪x, ω.1⟫_ℝ ∂Measure.toSphere volume := by
+        f x * ρ ω ⟪x, ω.val⟫_ℝ ∂Measure.toSphere volume := by
     congr 1 with x; rw [dualRadonTransform_apply, ← integral_const_mul]
   rw [h_lhs, ← integral_prod _ hfρ, integral_prod_symm _ hfρ]
   exact integral_congr_ae (hfρ.prod_left_ae.mono fun ω hω_int ↦
-    (integral_radonTransform_mul (g := ρ ω) ω.1 (by simp) hω_int).symm)
+    (integral_radonTransform_mul (g := ρ ω) ω.val (by simp) hω_int).symm)
 
 /-- Adjoint duality for $f \in L^1(\mathbb{R}^n)$ and jointly measurable bounded
 $\varrho \colon \mathbb{S}^{n-1} \times \mathbb{R} \to \mathbb{C}$. -/
@@ -750,14 +755,14 @@ theorem integral_mul_dualRadonTransform_of_bdd
     (hρ_meas : Measurable (Function.uncurry ρ)) {M : ℝ} (hρ_bdd : ∀ ω s, ‖ρ ω s‖ ≤ M) :
     ∫ x, f x * dualRadonTransform ρ x =
       ∫ ω : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-        (∫ s : ℝ, radonTransform f ω.1 s * ρ ω s) ∂Measure.toSphere volume := by
+        (∫ s : ℝ, radonTransform f ω.val s * ρ ω s) ∂Measure.toSphere volume := by
   apply integral_mul_dualRadonTransform
   have h_map_meas : Measurable
       (fun p : EuclideanSpace ℝ (Fin n) × Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦
-        (p.2, ⟪p.1, p.2.1⟫_ℝ)) :=
+        (p.2, ⟪p.1, p.2.val⟫_ℝ)) :=
     measurable_snd.prodMk (Continuous.measurable (by fun_prop))
   exact (hf.comp_fst _).mul_bdd (hρ_meas.comp h_map_meas).aestronglyMeasurable
-    (.of_forall fun p ↦ hρ_bdd p.2 ⟪p.1, p.2.1⟫_ℝ)
+    (.of_forall fun p ↦ hρ_bdd p.2 ⟪p.1, p.2.val⟫_ℝ)
 
 end DualRadonBackprojection
 

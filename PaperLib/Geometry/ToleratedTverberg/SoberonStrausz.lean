@@ -83,7 +83,7 @@ private lemma exists_finset_weights_of_mem_convexHull_image {E ι : Type*} [AddC
     (hp : p ∈ convexHull ℝ (f '' (s : Set ι))) :
     ∃ w : ι → ℝ, (∀ i ∈ s, 0 ≤ w i) ∧ ∑ i ∈ s, w i = 1 ∧ ∑ i ∈ s, w i • f i = p := by
   classical
-  have himg : f '' (s : Set ι) = Set.range fun x : s ↦ f x.1 := by
+  have himg : f '' (s : Set ι) = Set.range fun x : s ↦ f x.val := by
     ext y
     simp only [Set.mem_image, Finset.mem_coe, Set.mem_range, Subtype.exists]
     exact ⟨fun ⟨x, hx, hfx⟩ ↦ ⟨x, hx, hfx⟩, fun ⟨x, hx, hfx⟩ ↦ ⟨x, hx, hfx⟩⟩
@@ -95,9 +95,9 @@ private lemma exists_finset_weights_of_mem_convexHull_image {E ι : Type*} [AddC
   have hw₀1 : ∑ x : s, w₀ x = 1 := by
     change ∑ x : s, (if x ∈ t then u x else 0) = 1
     rw [Finset.sum_ite_mem, Finset.univ_inter, hu1]
-  have hw₀sum : ∑ x : s, w₀ x • f x.1 = p := by
-    rw [affineCombination_eq_linear_combination t (fun x : s ↦ f x.1) u hu1] at hcomb
-    change ∑ x : s, (if x ∈ t then u x else 0) • f x.1 = p
+  have hw₀sum : ∑ x : s, w₀ x • f x.val = p := by
+    rw [affineCombination_eq_linear_combination t (fun x : s ↦ f x.val) u hu1] at hcomb
+    change ∑ x : s, (if x ∈ t then u x else 0) • f x.val = p
     simp_rw [ite_smul, zero_smul]
     rw [Finset.sum_ite_mem, Finset.univ_inter, hcomb]
   refine ⟨fun i ↦ if hi : i ∈ s then w₀ ⟨i, hi⟩ else 0,
@@ -105,11 +105,11 @@ private lemma exists_finset_weights_of_mem_convexHull_image {E ι : Type*} [AddC
   · convert hw₀1 using 1
     rw [← Finset.sum_attach (s := s)]
     refine Finset.sum_congr rfl fun x _ ↦ ?_
-    simp [x.2]
+    simp [x.property]
   · convert hw₀sum using 1
     rw [← Finset.sum_attach (s := s)]
     refine Finset.sum_congr rfl fun x _ ↦ ?_
-    simp [x.2]
+    simp [x.property]
 
 private lemma exists_subset_card_le_dim_of_min_norm {p : ℕ} {ι : Type*}
     {s : Finset ι} {f : ι → EuclideanSpace ℝ (Fin p)} {p₀ : EuclideanSpace ℝ (Fin p)}
@@ -319,10 +319,10 @@ private lemma soberon_strausz_orbit_tolerance {p : ℕ} (hp : 1 ≤ p)
       rw [Fintype.card_coe, Finset.card_compl]
       have hmul : p * (t + 1 + 1) = p * (t + 1) + p := by ring
       omega
-    let actB : G → ιB → EuclideanSpace ℝ (Fin p) := fun g b ↦ act g b.1
+    let actB : G → ιB → EuclideanSpace ℝ (Fin p) := fun g b ↦ act g b.val
     have horbitB : ∀ b : ιB,
         (0 : EuclideanSpace ℝ (Fin p)) ∈ convexHull ℝ (Set.range fun g ↦ actB g b) :=
-      fun b ↦ horbit b.1
+      fun b ↦ horbit b.val
     have hequivB : ∀ (g : G) (sB : Finset ιB) (γB : ιB → G),
         (0 : EuclideanSpace ℝ (Fin p)) ∈
           convexHull ℝ ((fun b ↦ actB (γB b) b) '' (sB : Set ιB)) →
@@ -332,15 +332,15 @@ private lemma soberon_strausz_orbit_tolerance {p : ℕ} (hp : 1 ≤ p)
       let emb : ιB ↪ ι := ⟨Subtype.val, Subtype.val_injective⟩
       let s : Finset ι := sB.map emb
       let γ : ι → G := fun i ↦ if hi : i ∈ B then γB ⟨i, hi⟩ else 0
-      have hγB : ∀ a : ιB, γ a.1 = γB a := fun a ↦ by
-        simp only [γ, a.2, ↓reduceDIte, Subtype.coe_eta]
+      have hγB : ∀ a : ιB, γ a.val = γB a := fun a ↦ by
+        simp only [γ, a.property, ↓reduceDIte, Subtype.coe_eta]
       have himg1 : ((fun b ↦ actB (γB b) b) '' (sB : Set ιB)) =
           ((fun i ↦ act (γ i) i) '' (s : Set ι)) := by
         ext y
         simp only [Set.mem_image, Finset.mem_coe]
         constructor
         · rintro ⟨a, ha, rfl⟩
-          exact ⟨a.1, Finset.mem_map.mpr ⟨a, ha, rfl⟩, by simp only [actB, hγB a]⟩
+          exact ⟨a.val, Finset.mem_map.mpr ⟨a, ha, rfl⟩, by simp only [actB, hγB a]⟩
         · rintro ⟨i, hi, rfl⟩
           rcases Finset.mem_map.mp hi with ⟨a, ha, rfl⟩
           exact ⟨a, ha, by simp only [emb, Function.Embedding.coeFn_mk, actB, hγB a]⟩
@@ -350,7 +350,7 @@ private lemma soberon_strausz_orbit_tolerance {p : ℕ} (hp : 1 ≤ p)
         simp only [Set.mem_image, Finset.mem_coe]
         constructor
         · rintro ⟨a, ha, rfl⟩
-          exact ⟨a.1, Finset.mem_map.mpr ⟨a, ha, rfl⟩, by simp only [actB, hγB a]⟩
+          exact ⟨a.val, Finset.mem_map.mpr ⟨a, ha, rfl⟩, by simp only [actB, hγB a]⟩
         · rintro ⟨i, hi, rfl⟩
           rcases Finset.mem_map.mp hi with ⟨a, ha, rfl⟩
           exact ⟨a, ha, by simp only [emb, Function.Embedding.coeFn_mk, actB, hγB a]⟩
@@ -358,7 +358,7 @@ private lemma soberon_strausz_orbit_tolerance {p : ℕ} (hp : 1 ≤ p)
       exact hequiv g s γ (himg1 ▸ hmem)
     obtain ⟨β, hβ⟩ := soberon_strausz_orbit_tolerance hp hG t hιB_card actB horbitB hequivB
     choose h hh using fun b : ιB ↦
-      exists_inner_nonpos_of_zero_mem_convexHull_range (x₀ := p₀) (horbit b.1)
+      exists_inner_nonpos_of_zero_mem_convexHull_range (x₀ := p₀) (horbit b.val)
     let φ : ιB → G := fun b ↦ h b - β b
     have hfib : ∃ g : G, t + 2 ≤ (Finset.univ.filter fun b : ιB ↦ φ b = g).card := by
       by_contra! hall
@@ -379,12 +379,12 @@ private lemma soberon_strausz_orbit_tolerance {p : ℕ} (hp : 1 ≤ p)
       refine (Finset.sup'_lt_iff hCs_ne).mpr fun C' hC' ↦ ?_
       have hC'_card : C'.card = t + 1 := (Finset.mem_powersetCard.mp hC').2
       by_cases hCB : (C' ∩ B).card ≤ t
-      · let D : Finset ιB := Finset.univ.filter fun b : ιB ↦ b.1 ∈ C'
+      · let D : Finset ιB := Finset.univ.filter fun b : ιB ↦ b.val ∈ C'
         have hD_card : D.card ≤ t := by
           have hsub : D.image Subtype.val ⊆ C' ∩ B := by
             intro i hi
             rcases Finset.mem_image.mp hi with ⟨b, hb, rfl⟩
-            exact Finset.mem_inter.mpr ⟨(Finset.mem_filter.mp hb).2, b.2⟩
+            exact Finset.mem_inter.mpr ⟨(Finset.mem_filter.mp hb).2, b.property⟩
           have hcard_eq : (D.image Subtype.val).card = D.card :=
             Finset.card_image_of_injective D Subtype.val_injective
           exact hcard_eq ▸ (Finset.card_le_card hsub).trans hCB
@@ -393,9 +393,9 @@ private lemma soberon_strausz_orbit_tolerance {p : ℕ} (hp : 1 ≤ p)
             ((fun i ↦ act (α₁ i) i) '' ((C'ᶜ : Finset ι) : Set ι)) := by
           rintro _ ⟨b, hb, rfl⟩
           have hbD : b ∉ D := Finset.mem_compl.mp (Finset.mem_coe.mp hb)
-          have hbC' : b.1 ∉ C' := fun hc ↦ hbD (Finset.mem_filter.mpr ⟨Finset.mem_univ b, hc⟩)
-          refine ⟨b.1, Finset.mem_coe.mpr (Finset.mem_compl.mpr hbC'), ?_⟩
-          simp only [α₁, b.2, ↓reduceDIte, Subtype.coe_eta, actB]
+          have hbC' : b.val ∉ C' := fun hc ↦ hbD (Finset.mem_filter.mpr ⟨Finset.mem_univ b, hc⟩)
+          refine ⟨b.val, Finset.mem_coe.mpr (Finset.mem_compl.mpr hbC'), ?_⟩
+          simp only [α₁, b.property, ↓reduceDIte, Subtype.coe_eta, actB]
         have h0_M : (0 : EuclideanSpace ℝ (Fin p)) ∈ M α₁ C' :=
           convexHull_mono hsub_M h0_Dc
         have hle0 : ‖pMin α₁ C' hC'‖ ≤ 0 := by
@@ -424,7 +424,7 @@ private lemma soberon_strausz_orbit_tolerance {p : ℕ} (hp : 1 ≤ p)
           rw [himg_A] at hp₀_A
           exact convexHull_mono (Set.image_mono (Finset.coe_subset.mpr hA_sub_Cc)) hp₀_A
         let Fg : Finset ιB := Finset.univ.filter fun b : ιB ↦ φ b = g
-        let D : Finset ιB := Finset.univ.filter fun b : ιB ↦ b.1 ∈ C'
+        let D : Finset ιB := Finset.univ.filter fun b : ιB ↦ b.val ∈ C'
         have hD_le : D.card ≤ t + 1 := by
           have hsub : D.image Subtype.val ⊆ C' := fun i hi ↦ by
             rcases Finset.mem_image.mp hi with ⟨b, hb, rfl⟩
@@ -437,14 +437,14 @@ private lemma soberon_strausz_orbit_tolerance {p : ℕ} (hp : 1 ≤ p)
           have hFg_ge : t + 2 ≤ Fg.card := hg_card
           omega
         obtain ⟨b, hbFg, hbD⟩ := Finset.not_subset.mp hnot_sub
-        have hbC' : b.1 ∉ C' := fun hc ↦ hbD (Finset.mem_filter.mpr ⟨Finset.mem_univ b, hc⟩)
+        have hbC' : b.val ∉ C' := fun hc ↦ hbD (Finset.mem_filter.mpr ⟨Finset.mem_univ b, hc⟩)
         have hb_eq : g + β b = h b :=
           (eq_add_of_sub_eq (Finset.mem_filter.mp hbFg).2).symm
-        have hact_eq : act (α₁ b.1) b.1 = act (h b) b.1 := by
-          simp only [α₁, b.2, ↓reduceDIte, Subtype.coe_eta, hb_eq]
-        have hact_M : act (α₁ b.1) b.1 ∈ M α₁ C' :=
-          subset_convexHull ℝ _ ⟨b.1, Finset.mem_coe.mpr (Finset.mem_compl.mpr hbC'), rfl⟩
-        have hinner_le : inner ℝ p₀ (act (α₁ b.1) b.1) ≤ 0 := hact_eq ▸ hh b
+        have hact_eq : act (α₁ b.val) b.val = act (h b) b.val := by
+          simp only [α₁, b.property, ↓reduceDIte, Subtype.coe_eta, hb_eq]
+        have hact_M : act (α₁ b.val) b.val ∈ M α₁ C' :=
+          subset_convexHull ℝ _ ⟨b.val, Finset.mem_coe.mpr (Finset.mem_compl.mpr hbC'), rfl⟩
+        have hinner_le : inner ℝ p₀ (act (α₁ b.val) b.val) ≤ 0 := hact_eq ▸ hh b
         obtain ⟨q, hq_seg, hq_lt⟩ := exists_segment_norm_lt_of_inner_nonpos hp₀_ne hinner_le
         have hq_M : q ∈ M α₁ C' := (hM_conv α₁ C').segment_subset hp₀_M hact_M hq_seg
         have hle_q : ‖pMin α₁ C' hC'‖ ≤ ‖q‖ := hpMin_norm α₁ C' hC' q hq_M
@@ -455,51 +455,51 @@ private lemma soberon_strausz_orbit_tolerance {p : ℕ} (hp : 1 ≤ p)
     linarith [hPα₀_eq]
 
 private lemma sarkaria_vec_sum {r : ℕ} (hr : 2 ≤ r) (a : Fin (r - 1)) :
-    ∑ k : Fin r, (if k.1 < r - 1 then (if k.1 = a.1 then (1 : ℝ) else 0) else -1) = 0 := by
+    ∑ k : Fin r, (if k.val < r - 1 then (if k.val = a.val then (1 : ℝ) else 0) else -1) = 0 := by
   let k_last : Fin r := ⟨r - 1, by omega⟩
-  let k_a : Fin r := ⟨a.1, by omega⟩
+  let k_a : Fin r := ⟨a.val, by omega⟩
   have hka_mem : k_a ∈ Finset.univ.erase k_last := Finset.mem_erase.mpr
-    ⟨fun heq ↦ by have : a.1 = r - 1 := congrArg Fin.val heq; omega, Finset.mem_univ _⟩
+    ⟨fun heq ↦ by have : a.val = r - 1 := congrArg Fin.val heq; omega, Finset.mem_univ _⟩
   rw [← Finset.add_sum_erase _ _ (Finset.mem_univ k_last), ← Finset.add_sum_erase _ _ hka_mem]
   have hrest : ∑ k ∈ (Finset.univ.erase k_last).erase k_a,
-      (if k.1 < r - 1 then (if k.1 = a.1 then (1 : ℝ) else 0) else -1) = 0 := by
+      (if k.val < r - 1 then (if k.val = a.val then (1 : ℝ) else 0) else -1) = 0 := by
     refine Finset.sum_eq_zero fun k hk ↦ ?_
     have hne_a : k ≠ k_a := (Finset.mem_erase.mp hk).1
     have hne_last : k ≠ k_last := (Finset.mem_erase.mp (Finset.mem_of_mem_erase hk)).1
-    have hlt : k.1 < r - 1 := by
-      have := k.2; have : k.1 ≠ r - 1 := fun h ↦ hne_last (Fin.ext h); omega
-    have hne_val : k.1 ≠ a.1 := fun h ↦ hne_a (Fin.ext h)
+    have hlt : k.val < r - 1 := by
+      have := k.isLt; have : k.val ≠ r - 1 := fun h ↦ hne_last (Fin.ext h); omega
+    have hne_val : k.val ≠ a.val := fun h ↦ hne_a (Fin.ext h)
     simp [hlt, hne_val]
   rw [hrest]
-  simp [k_last, k_a, a.2]
+  simp [k_last, k_a, a.isLt]
 
 private lemma sarkaria_vec_rel {r : ℕ} (hr : 2 ≤ r) (c : Fin r → ℝ)
     (hc : ∀ a : Fin (r - 1),
-      ∑ k : Fin r, c k * (if k.1 < r - 1 then (if k.1 = a.1 then (1 : ℝ) else 0) else -1) = 0)
+      ∑ k : Fin r, c k * (if k.val < r - 1 then (if k.val = a.val then (1 : ℝ) else 0) else -1) = 0)
     (k₁ k₂ : Fin r) : c k₁ = c k₂ := by
   let k_last : Fin r := ⟨r - 1, by omega⟩
   suffices h_eq_last : ∀ k : Fin r, c k = c k_last from (h_eq_last k₁).trans (h_eq_last k₂).symm
   intro k
-  by_cases hlt : k.1 < r - 1
-  · let a : Fin (r - 1) := ⟨k.1, hlt⟩
+  by_cases hlt : k.val < r - 1
+  · let a : Fin (r - 1) := ⟨k.val, hlt⟩
     have h0 := hc a
     have hk_mem : k ∈ Finset.univ.erase k_last := Finset.mem_erase.mpr
-      ⟨fun heq ↦ by have : k.1 = r - 1 := congrArg Fin.val heq; omega, Finset.mem_univ _⟩
+      ⟨fun heq ↦ by have : k.val = r - 1 := congrArg Fin.val heq; omega, Finset.mem_univ _⟩
     rw [← Finset.add_sum_erase _ _ (Finset.mem_univ k_last),
       ← Finset.add_sum_erase _ _ hk_mem] at h0
     have hrest : ∑ j ∈ (Finset.univ.erase k_last).erase k,
-        c j * (if j.1 < r - 1 then (if j.1 = a.1 then (1 : ℝ) else 0) else -1) = 0 := by
+        c j * (if j.val < r - 1 then (if j.val = a.val then (1 : ℝ) else 0) else -1) = 0 := by
       refine Finset.sum_eq_zero fun j hj ↦ ?_
       have hne_k : j ≠ k := (Finset.mem_erase.mp hj).1
       have hne_last : j ≠ k_last := (Finset.mem_erase.mp (Finset.mem_of_mem_erase hj)).1
-      have hjlt : j.1 < r - 1 := by
-        have := j.2; have : j.1 ≠ r - 1 := fun h ↦ hne_last (Fin.ext h); omega
-      have hne_val : j.1 ≠ k.1 := fun h ↦ hne_k (Fin.ext h)
+      have hjlt : j.val < r - 1 := by
+        have := j.isLt; have : j.val ≠ r - 1 := fun h ↦ hne_last (Fin.ext h); omega
+      have hne_val : j.val ≠ k.val := fun h ↦ hne_k (Fin.ext h)
       simp [a, hjlt, hne_val]
     rw [hrest] at h0
     simp only [k_last, lt_self_iff_false, ↓reduceIte, a, hlt] at h0
     linarith
-  · exact congrArg c (Fin.ext (by change k.1 = r - 1; have := k.2; omega))
+  · exact congrArg c (Fin.ext (by change k.val = r - 1; have := k.isLt; omega))
 
 private lemma hasIndexedTolerantPartition_soberon_strausz {d r t : ℕ} [NeZero r]
     (hd : 1 ≤ d) (hr : 2 ≤ r) {ι : Type} [Fintype ι]
@@ -518,7 +518,7 @@ private lemma hasIndexedTolerantPartition_soberon_strausz {d r t : ℕ} [NeZero 
     omega
   let y : ι → Fin (d + 1) → ℝ := fun i ↦ Fin.lastCases 1 (fun j ↦ f i j)
   let v : Fin r → Fin (r - 1) → ℝ := fun k a ↦
-    if k.1 < r - 1 then (if k.1 = a.1 then (1 : ℝ) else 0) else -1
+    if k.val < r - 1 then (if k.val = a.val then (1 : ℝ) else 0) else -1
   let act : Fin r → ι → EuclideanSpace ℝ (Fin p) := fun k i ↦
     WithLp.toLp 2 (fun q : Fin p ↦ v k (finProdFinEquiv.symm q).1 * y i (finProdFinEquiv.symm q).2)
   have hact_apply : ∀ (k : Fin r) (i : ι) (a : Fin (r - 1)) (b : Fin (d + 1)),
@@ -666,7 +666,7 @@ private lemma toleratedTverbergNumber_le_soberon_strausz_of_two_le {d r : ℕ}
   have hsub : Finset.univ.map emb ⊆ X := by
     intro x hx
     rcases Finset.mem_map.mp hx with ⟨y, -, rfl⟩
-    exact y.2
+    exact y.property
   have hpart := @hasIndexedTolerantPartition_soberon_strausz d r t hr_ne hd hr X _ hcard' emb
   exact hpart.hasTolerantPartition_of_subset hr1 hsub
 

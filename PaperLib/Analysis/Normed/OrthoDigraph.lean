@@ -16,6 +16,11 @@ General digraph theory (`Digraph`) for twin quotients, left/right symmetric vert
 ortho-chains, and graphological dimension `orthoDim`, applied to the spatial, projective, and
 reduced Birkhoff--James orthogonality digraphs of a normed space (`NormedSpace`,
 `LinearIsometryEquiv`).
+
+## References
+
+* Bojan Kuzma, Sushil Singla, *Non-linear classification of finite-dimensional simple
+  C^*-algebras*, arXiv:2407.21582 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -31,7 +36,7 @@ theorem outNeighborSet_twinQuotient_mk_subset_iff (D : Digraph V) (u v : V) :
     D.twinQuotient.outNeighborSet ⟦u⟧ ⊆ D.twinQuotient.outNeighborSet ⟦v⟧ ↔
       D.outNeighborSet u ⊆ D.outNeighborSet v :=
   ⟨fun h _ hw ↦ twinQuotient_adj_mk.mp (h (twinQuotient_adj_mk.mpr hw)), fun h q hq ↦
-    Quotient.inductionOn' q (fun _ hw ↦ twinQuotient_adj_mk.mpr (h (twinQuotient_adj_mk.mp hw)))
+    Quotient.inductionOn q (fun _ hw ↦ twinQuotient_adj_mk.mpr (h (twinQuotient_adj_mk.mp hw)))
       hq⟩
 
 theorem outNeighborSet_twinQuotient_mk_eq_iff (D : Digraph V) (u v : V) :
@@ -53,7 +58,7 @@ def Iso.twinQuotient {D₁ : Digraph V} {D₂ : Digraph W} (φ : D₁.Iso D₂) 
     D₁.twinQuotient.Iso D₂.twinQuotient where
   toEquiv := Quotient.congr φ.toEquiv fun a b ↦ (φ.sameNeighbor_iff a b).symm
   map_rel_iff' := by
-    intro a b; refine Quotient.inductionOn₂' a b fun u v ↦ ?_
+    intro a b; refine Quotient.inductionOn₂ a b fun u v ↦ ?_
     change D₂.twinQuotient.Adj ⟦φ u⟧ ⟦φ v⟧ ↔ D₁.twinQuotient.Adj ⟦u⟧ ⟦v⟧
     simp only [twinQuotient_adj_mk, φ.map_rel_iff]
 
@@ -147,19 +152,20 @@ theorem IsOrthoChain.strictMono_fin {D : Digraph V} {C : Set V} (hC : D.IsOrthoC
       ∀ i j : Fin C.ncard, i < j → D.outNeighborSet (f i) ⊂ D.outNeighborSet (f j) := by
   classical
   have : Fintype C := hfin.fintype
-  let r : C → C → Prop := fun x y ↦ D.outNeighborSet x.1 ⊂ D.outNeighborSet y.1
+  let r : C → C → Prop := fun x y ↦ D.outNeighborSet x.val ⊂ D.outNeighborSet y.val
   have : IsStrictTotalOrder C r :=
     { irrefl := fun _ hx ↦ ssubset_irrefl _ hx
       trans := fun _ _ _ ↦ ssubset_trans
       trichotomous := fun x y hxy hyx ↦ by
-        by_contra hne; rcases hC.2 x.1 x.2 y.1 y.2 (Subtype.coe_injective.ne hne) with h1 | h2
+        by_contra hne
+        rcases hC.2 x.val x.property y.val y.property (Subtype.coe_injective.ne hne) with h1 | h2
         exacts [hxy h1, hyx h2] }
   have hdec : DecidableRel r := Classical.decRel r
   let instLO : LinearOrder C := linearOrderOfSTO r
   let e := Fintype.orderIsoFinOfCardEq C ((Set.ncard_def C).trans Nat.card_eq_fintype_card).symm
-  refine ⟨fun i ↦ (e i).1, Subtype.val_injective.comp e.injective, ?_, fun _ _ hij ↦
+  refine ⟨fun i ↦ (e i).val, Subtype.val_injective.comp e.injective, ?_, fun _ _ hij ↦
     e.strictMono hij⟩
-  ext v; exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).2, fun hv ↦ ⟨e.symm ⟨v, hv⟩, by simp⟩⟩
+  ext v; exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).property, fun hv ↦ ⟨e.symm ⟨v, hv⟩, by simp⟩⟩
 
 /-- Every finite nonempty ortho-chain `C` has a member with strictly largest out-neighborhood. -/
 theorem IsOrthoChain.exists_mem_maximal_outNeighborSet {D : Digraph V} {C : Set V}
@@ -168,7 +174,7 @@ theorem IsOrthoChain.exists_mem_maximal_outNeighborSet {D : Digraph V} {C : Set 
   obtain ⟨f, _, hf_range, hf_mono⟩ := hC.strictMono_fin hfin
   let last : Fin C.ncard := ⟨C.ncard - 1, Nat.sub_lt (hne.ncard_pos hfin) Nat.one_pos⟩
   refine ⟨f last, hf_range ▸ ⟨last, rfl⟩, fun x hx hxm ↦ ?_⟩; obtain ⟨i, rfl⟩ := hf_range ▸ hx
-  exact hf_mono i last (lt_of_le_of_ne (Nat.le_pred_of_lt i.2) fun h ↦ hxm (congrArg f h))
+  exact hf_mono i last (lt_of_le_of_ne (Nat.le_pred_of_lt i.isLt) fun h ↦ hxm (congrArg f h))
 
 /-- A maximal ortho-chain in `D` is an ortho-chain contained in no strictly larger one. -/
 def IsMaximalOrthoChain (D : Digraph V) (C : Set V) : Prop :=
@@ -348,7 +354,7 @@ theorem orthoDim_twinQuotient (D : Digraph V) : D.twinQuotient.orthoDim = D.orth
       (le_orthoDim_of_forall hq fun Ωbar hfin hinter ↦ ?_)
     · have hinter' : (⋂ q ∈ Quotient.mk D.sameNeighborSetoid '' Ω,
           D.twinQuotient.outNeighborSet q) = {r | D.twinQuotient.Adj r r} := by
-        ext r; refine Quotient.inductionOn' r fun y ↦ ?_
+        ext r; refine Quotient.inductionOn r fun y ↦ ?_
         have hy : y ∈ ⋂ x ∈ Ω, D.outNeighborSet x ↔ y ∈ {z | D.Adj z z} := by rw [hinter]
         simpa only [Set.mem_iInter, Set.mem_image, forall_exists_index, and_imp,
           forall_apply_eq_imp_iff₂, mem_outNeighborSet_iff, twinQuotient_adj_mk,
@@ -432,7 +438,7 @@ theorem spatialOrthoDigraph_loopSet :
 
 @[simp] theorem reducedOrthoDigraph_loopSet :
     {q : (spatialOrthoDigraph 𝕜 E).TwinClass | (reducedOrthoDigraph 𝕜 E).Adj q q} = {⟦0⟧} := by
-  ext q; refine Quotient.inductionOn' q fun x ↦ ?_
+  ext q; refine Quotient.inductionOn q fun x ↦ ?_
   simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff, reducedOrthoDigraph_adj_self_mk_iff]
   exact (reducedOrthoDigraph_mk_eq_zero_iff (𝕜 := 𝕜) x).symm
 end NormedLoopDefs
@@ -567,7 +573,7 @@ theorem spatialOrthoDigraph_biInter_outNeighborSet_eq_loops_iff_forall (Ω : Set
 private lemma mem_biInter_reduced_zero (Ω : Set (spatialOrthoDigraph 𝕜 E).TwinClass) :
     ⟦(0 : E)⟧ ∈ ⋂ q ∈ Ω, (reducedOrthoDigraph 𝕜 E).outNeighborSet q := by
   simp only [Set.mem_iInter, Digraph.mem_outNeighborSet_iff]
-  exact fun q _ ↦ Quotient.inductionOn' q fun x ↦ by simp
+  exact fun q _ ↦ Quotient.inductionOn q fun x ↦ by simp
 
 theorem reducedOrthoDigraph_biInter_outNeighborSet_eq_loops_iff
     (Ω : Set (spatialOrthoDigraph 𝕜 E).TwinClass) :
@@ -721,9 +727,10 @@ theorem exists_nonzero_scalar_equiv_of_rclike (𝕜₁ 𝕜₂ : Type*) [RCLike 
   exact ⟨ψ₁.trans ψ₂.symm⟩
 
 private lemma exists_smul_rep_eq {𝕜 E : Type*} [DivisionRing 𝕜] [AddCommGroup E] [Module 𝕜 E]
-    {x : E} (hx : x ≠ 0) : ∃ c : {c : 𝕜 // c ≠ 0}, c.1 • (Projectivization.mk 𝕜 x hx).rep = x := by
+    {x : E} (hx : x ≠ 0) :
+    ∃ c : {c : 𝕜 // c ≠ 0}, c.val • (Projectivization.mk 𝕜 x hx).rep = x := by
   obtain ⟨a, ha⟩ := Projectivization.exists_smul_eq_mk_rep 𝕜 x hx
-  exact ⟨⟨a.1⁻¹, inv_ne_zero a.ne_zero⟩, by rw [← ha, Units.smul_def, inv_smul_smul₀ a.ne_zero]⟩
+  exact ⟨⟨a.val⁻¹, inv_ne_zero a.ne_zero⟩, by rw [← ha, Units.smul_def, inv_smul_smul₀ a.ne_zero]⟩
 
 private noncomputable def nonzeroProjectiveDecomposition (𝕜 E : Type*) [DivisionRing 𝕜]
     [AddCommGroup E] [Module 𝕜 E] : E ≃ Option (ℙ 𝕜 E × {c : 𝕜 // c ≠ 0}) := by
@@ -731,24 +738,24 @@ private noncomputable def nonzeroProjectiveDecomposition (𝕜 E : Type*) [Divis
   refine
     { toFun := fun x ↦ if hx : x = 0 then none
         else some (Projectivization.mk 𝕜 x hx, Classical.choose (exists_smul_rep_eq (𝕜 := 𝕜) hx))
-      invFun := fun o ↦ match o with | none => 0 | some (p, c) => c.1 • p.rep
+      invFun := fun o ↦ match o with | none => 0 | some (p, c) => c.val • p.rep
       left_inv := fun x ↦ by
         by_cases hx : x = 0 <;> [simp [hx]; simpa [hx] using Classical.choose_spec
           (exists_smul_rep_eq (𝕜 := 𝕜) hx)]
       right_inv := fun o ↦ by
         rcases o with _ | ⟨p, c⟩
         · simp
-        · have hy : c.1 • p.rep ≠ 0 := smul_ne_zero c.2 p.rep_ne_zero
-          have hp : Projectivization.mk 𝕜 (c.1 • p.rep) hy = p :=
-            ((Projectivization.mk_eq_mk_iff' 𝕜 (c.1 • p.rep) p.rep hy p.rep_ne_zero).mpr
-              ⟨c.1, rfl⟩).trans (Projectivization.mk_rep p)
-          have hspec : (Classical.choose (exists_smul_rep_eq (𝕜 := 𝕜) hy)).1 • p.rep =
-              c.1 • p.rep := by
+        · have hy : c.val • p.rep ≠ 0 := smul_ne_zero c.property p.rep_ne_zero
+          have hp : Projectivization.mk 𝕜 (c.val • p.rep) hy = p :=
+            ((Projectivization.mk_eq_mk_iff' 𝕜 (c.val • p.rep) p.rep hy p.rep_ne_zero).mpr
+              ⟨c.val, rfl⟩).trans (Projectivization.mk_rep p)
+          have hspec : (Classical.choose (exists_smul_rep_eq (𝕜 := 𝕜) hy)).val • p.rep =
+              c.val • p.rep := by
             conv_lhs => arg 2; rw [← congrArg Projectivization.rep hp]
             exact Classical.choose_spec (exists_smul_rep_eq (𝕜 := 𝕜) hy)
           have hc : Classical.choose (exists_smul_rep_eq (𝕜 := 𝕜) hy) = c :=
             Subtype.ext (smul_left_injective 𝕜 p.rep_ne_zero hspec)
-          change (if h : c.1 • p.rep = 0 then none else some _) = some (p, c)
+          change (if h : c.val • p.rep = 0 then none else some _) = some (p, c)
           split_ifs with h0 <;> [exact absurd h0 hy; exact congrArg some (Prod.ext hp hc)] }
 
 /-- Any projective ortho-digraph isomorphism lifts to a spatial ortho-digraph isomorphism given
@@ -768,7 +775,7 @@ theorem spatialOrthoDigraph_iso_of_projectiveOrthoDigraph_iso {𝕜₁ 𝕜₂ E
   have he0 : e 0 = 0 := by simp [e, d₁, d₂, nonzeroProjectiveDecomposition]
   have he_nz : ∀ {x : E₁} (hx : x ≠ 0),
       ∃ c₂ : 𝕜₂, c₂ ≠ 0 ∧ e x = c₂ • (φ (Projectivization.mk 𝕜₁ x hx)).rep := fun {x} hx ↦ by
-    refine ⟨(ψ (Classical.choose (exists_smul_rep_eq (𝕜 := 𝕜₁) hx))).1, (ψ _).2, ?_⟩
+    refine ⟨(ψ (Classical.choose (exists_smul_rep_eq (𝕜 := 𝕜₁) hx))).val, (ψ _).property, ?_⟩
     have hd1 : d₁ x = some (Projectivization.mk 𝕜₁ x hx,
         Classical.choose (exists_smul_rep_eq (𝕜 := 𝕜₁) hx)) := by
       change (if h : x = 0 then none else some _) = some _
@@ -828,21 +835,21 @@ theorem hasInfiniteLooplessClique_spatial_iff_not_finiteDimensional :
   · rintro ⟨S, hSinf, hSloop, hSadj⟩
     have hSne : ∀ x ∈ S, x ≠ (0 : E) :=
       fun x hx ↦ (spatialOrthoDigraph_adj_self_iff x).not.mp (hSloop x hx)
-    let f : S → ℙ 𝕜 E := fun x ↦ Projectivization.mk 𝕜 x.1 (hSne x.1 x.2)
+    let f : S → ℙ 𝕜 E := fun x ↦ Projectivization.mk 𝕜 x.val (hSne x.val x.property)
     have hfinj : Function.Injective f := fun x y hxy ↦ by
       by_contra hne
-      obtain ⟨c, hc⟩ := (Projectivization.mk_eq_mk_iff' 𝕜 x.1 y.1
-        (hSne x.1 x.2) (hSne y.1 y.2)).mp hxy
-      have hc0 : c ≠ 0 := fun h0 ↦ hSne x.1 x.2 (by simp [← hc, h0])
-      have horth := hSadj x.1 x.2 y.1 y.2 (Subtype.coe_injective.ne hne)
+      obtain ⟨c, hc⟩ := (Projectivization.mk_eq_mk_iff' 𝕜 x.val y.val
+        (hSne x.val x.property) (hSne y.val y.property)).mp hxy
+      have hc0 : c ≠ 0 := fun h0 ↦ hSne x.val x.property (by simp [← hc, h0])
+      have horth := hSadj x.val x.property y.val y.property (Subtype.coe_injective.ne hne)
       rw [← hc, spatialOrthoDigraph_adj, isBirkhoffOrthogonal_smul_left_iff hc0,
         isBirkhoffOrthogonal_self_iff_eq_zero] at horth
-      exact hSne y.1 y.2 horth
+      exact hSne y.val y.property horth
     have : Infinite S := hSinf.to_subtype
     refine ⟨Set.range f, Set.infinite_range_of_injective hfinj,
       fun p _ ↦ projectiveOrthoDigraph_adj_self p, ?_⟩
     rintro _ ⟨x, rfl⟩ _ ⟨y, rfl⟩ hpq; rw [projectiveOrthoDigraph_adj_mk]
-    exact hSadj x.1 x.2 y.1 y.2 fun h ↦ hpq (congrArg f (Subtype.ext h))
+    exact hSadj x.val x.property y.val y.property fun h ↦ hpq (congrArg f (Subtype.ext h))
   · rintro ⟨S, hSinf, _, hSadj⟩
     have hinj : Function.Injective (Projectivization.rep : ℙ 𝕜 E → E) := fun p q h ↦ by
       rw [← Projectivization.mk_rep p, ← Projectivization.mk_rep q]; congr 1
@@ -865,7 +872,7 @@ private lemma finrank_le_ncard_of_forall_birkhoff {𝕜 E : Type*} [RCLike 𝕜]
     Module.finrank 𝕜 E ≤ Ω.ncard := by
   classical
   have : Fintype Ω := hfin.fintype
-  choose f hf using fun x : Ω ↦ TauCeti.dualitySet_nonempty 𝕜 x.1
+  choose f hf using fun x : Ω ↦ TauCeti.dualitySet_nonempty 𝕜 x.val
   let T : E →ₗ[𝕜] (Ω → 𝕜) :=
     { toFun := fun y x ↦ f x y, map_add' := fun _ _ ↦ by ext x; simp
       map_smul' := fun _ _ ↦ by ext x; simp }
@@ -910,8 +917,8 @@ private lemma exists_fin_birkhoff_basis_chain {𝕜 E : Type*} [RCLike 𝕜]
         (LinearMap.ker f.toLinearMap)).symm.finrank_eq
     obtain ⟨x', hx'M', hx'ne, hx'orth, hx'lt⟩ := ih M' hM'_finrank
     refine ⟨Fin.cons (u : E) x', ?_, Fin.cases hu_ne hx'ne, ?_, ?_⟩
-    · refine Fin.cases u.2 fun j ↦ ?_; obtain ⟨m, _, hm_eq⟩ := hx'M' j
-      rw [Fin.cons_succ, ← hm_eq]; exact m.2
+    · refine Fin.cases u.property fun j ↦ ?_; obtain ⟨m, _, hm_eq⟩ := hx'M' j
+      rw [Fin.cons_succ, ← hm_eq]; exact m.property
     · intro y hyM horthy
       have hyM_orth : IsBirkhoffOrthogonal 𝕜 u ⟨y, hyM⟩ := isBirkhoffOrthogonal_def.mpr fun c ↦ by
         change ‖(u : E)‖ ≤ ‖((u + c • ⟨y, hyM⟩ : M) : E)‖

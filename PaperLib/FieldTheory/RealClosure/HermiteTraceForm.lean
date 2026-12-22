@@ -124,13 +124,13 @@ theorem traceQuadForm_def :
 `weightedTraceBilin`. -/
 @[simp] theorem associated_weightedTraceQuadForm [Invertible (2 : R)] (g : A) :
     QuadraticMap.associated (R := R) (weightedTraceQuadForm R A g) = weightedTraceBilin R A g :=
-  QuadraticMap.associated_left_inverse R (weightedTraceBilin_isSymm R A g).1
+  QuadraticMap.associated_left_inverse R (weightedTraceBilin_isSymm R A g).eq
 
 /-- When `2` is invertible in `R`, the bilinear form associated to `traceQuadForm` is
 `Algebra.traceForm`. -/
 @[simp] theorem associated_traceQuadForm [Invertible (2 : R)] :
     QuadraticMap.associated (R := R) (traceQuadForm R A) = Algebra.traceForm R A :=
-  QuadraticMap.associated_left_inverse R (Algebra.traceForm_isSymm R).1
+  QuadraticMap.associated_left_inverse R (Algebra.traceForm_isSymm R).eq
 variable {R A}
 /-- Transport of `weightedTraceQuadForm` along `e : A ≃ₐ[R] B`. -/
 noncomputable def weightedTraceQuadFormCongr {B : Type*} [CommRing B] [Algebra R B] (e : A ≃ₐ[R] B)
@@ -669,12 +669,12 @@ section BeckerSerreAlgebraic
 variable {K L R : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
   [Field L] [Algebra K L] [Algebra.IsAlgebraic K L] [Field R] [Algebra K R] [IsRealClosure K R]
 private lemma isRealClosure_realClosure_of_extendingOrdering (O : extendingOrderings K L) :
-    let _ := O.1.linearOrder
-    let _ := O.1.isStrictOrderedRing
+    let _ := O.val.linearOrder
+    let _ := O.val.isStrictOrderedRing
     IsRealClosure K (RealClosure L) := by
-  let _ := O.1.linearOrder; have := O.1.isStrictOrderedRing
+  let _ := O.val.linearOrder; have := O.val.isStrictOrderedRing
   have hmono : Monotone (algebraMap K L) := (monotone_iff_map_nonneg (algebraMap K L)).mpr
-    fun c hc ↦ O.1.linearOrder_nonneg_iff.mpr (O.2 c hc)
+    fun c hc ↦ O.val.linearOrder_nonneg_iff.mpr (O.property c hc)
   exact { isRealClosed := inferInstance
           isAlgebraic := Algebra.IsAlgebraic.trans K L (RealClosure L)
           isSquare_algebraMap_of_nonneg := fun {c} hc ↦ by
@@ -693,7 +693,7 @@ private lemma isRealClosure_realClosure_of_extendingOrdering (O : extendingOrder
     rw [σ.commutes, ← map_zero (algebraMap K R)]
     exact (IsRealClosure.algebraMap_strictMono (K := K) (R := R)).monotone hc
   let ofOrd (O : extendingOrderings K L) : L →ₐ[K] R := by
-    let _ := O.1.linearOrder; have := O.1.isStrictOrderedRing
+    let _ := O.val.linearOrder; have := O.val.isStrictOrderedRing
     have := isRealClosure_realClosure_of_extendingOrdering O
     exact (IsRealClosure.equiv K (RealClosure L) R).toAlgHom.comp
       (IsScalarTower.toAlgHom K L (RealClosure L))
@@ -703,10 +703,10 @@ private lemma isRealClosure_realClosure_of_extendingOrdering (O : extendingOrder
       have : IsRealClosed R := IsRealClosure.toIsRealClosed K
       let := IsRealClosed.linearOrder R; have := IsRealClosed.isStrictOrderedRing R
       set O := toOrd σ
-      let _ := O.1.linearOrder; have := O.1.isStrictOrderedRing
+      let _ := O.val.linearOrder; have := O.val.isStrictOrderedRing
       have := isRealClosure_realClosure_of_extendingOrdering O
       have hσ_mono : Monotone σ.toRingHom := (monotone_iff_map_nonneg σ.toRingHom).mpr
-        fun x hx ↦ mem_ofRingHom_iff.mp (O.1.linearOrder_nonneg_iff.mp hx)
+        fun x hx ↦ mem_ofRingHom_iff.mp (O.val.linearOrder_nonneg_iff.mp hx)
       let liftσ := IsRealClosure.liftRingHom (K := L) (R := RealClosure L) (L := R) σ.toRingHom
         (fun x hx ↦ IsSquare.of_nonneg (by simpa only [map_zero] using hσ_mono hx))
       let liftσAlg : RealClosure L →ₐ[K] R :=
@@ -722,10 +722,10 @@ private lemma isRealClosure_realClosure_of_extendingOrdering (O : extendingOrder
     right_inv := fun O ↦ by
       have : IsRealClosed R := IsRealClosure.toIsRealClosed K
       let := IsRealClosed.linearOrder R; have := IsRealClosed.isStrictOrderedRing R
-      let _ := O.1.linearOrder; have := O.1.isStrictOrderedRing
+      let _ := O.val.linearOrder; have := O.val.isStrictOrderedRing
       have := isRealClosure_realClosure_of_extendingOrdering O
-      apply Subtype.ext; ext x; change x ∈ ofRingHom (ofOrd O).toRingHom ↔ x ∈ O.1
-      rw [mem_ofRingHom_iff, ← O.1.linearOrder_nonneg_iff]
+      apply Subtype.ext; ext x; change x ∈ ofRingHom (ofOrd O).toRingHom ↔ x ∈ O.val
+      rw [mem_ofRingHom_iff, ← O.val.linearOrder_nonneg_iff]
       change 0 ≤ (IsRealClosure.equiv K (RealClosure L) R) (algebraMap L (RealClosure L) x) ↔ 0 ≤ x
       let ψ := (IsRealClosure.equiv K (RealClosure L) R).toRingEquiv.toRingHom
       have hcomp : StrictMono (fun y : L ↦
@@ -753,14 +753,15 @@ private lemma isRealClosure_realClosure_of_extendingOrdering (O : extendingOrder
 
 /-- Under `(algHomEquivExtendingOrderings).symm O`, squares in `R` pull back to `O`. -/
 @[simp] theorem isSquare_algHomEquivExtendingOrderings_symm_apply (O : extendingOrderings K L)
-    (x : L) : IsSquare ((algHomEquivExtendingOrderings (R := R)).symm O x) ↔ x ∈ O.1 := by
+    (x : L) : IsSquare ((algHomEquivExtendingOrderings (R := R)).symm O x) ↔ x ∈ O.val := by
   rw [← mem_algHomEquivExtendingOrderings_iff, Equiv.apply_symm_apply]
 
 /-- When `R` carries a compatible strict linear order, pulling back along
 `(algHomEquivExtendingOrderings).symm O` recovers `O`. -/
 @[simp] theorem ofRingHom_algHomEquivExtendingOrderings_symm_apply [LinearOrder R]
     [IsStrictOrderedRing R] (O : extendingOrderings K L) :
-    ofRingHom (((algHomEquivExtendingOrderings (R := R)).symm O : L →ₐ[K] R) : L →+* R) = O.1 := by
+    ofRingHom (((algHomEquivExtendingOrderings (R :=
+        R)).symm O : L →ₐ[K] R) : L →+* R) = O.val := by
   rw [← coe_algHomEquivExtendingOrderings_of_linearOrder, Equiv.apply_symm_apply]
 
 variable (R) in

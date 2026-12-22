@@ -6,6 +6,7 @@ public import Mathlib.Algebra.Ring.Int.Parity
 public import Mathlib.Data.Set.Insert
 
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Data.Rat.Cast.Order
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
@@ -39,6 +40,11 @@ conjugation symmetries, and tensor products reaching critical Calabi–Yau centr
 * `Superconformal.totalN2CentralCharge`, `totalN2CentralCharge_eq`,
   `sum_inv_level_add_two_eq_one_iff`, `totalN2CentralCharge_eq_nine_iff_sum_inv`,
   `sum_field_weight_ge_half_sum_charge`: tensor-product central charge and BPS bounds.
+
+## References
+
+* Alexander Belavin, Sergej Parkhomenko, *Conformal bootstrap and Heterotic string Gepner
+  models*, arXiv:2406.15144 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -35,6 +35,12 @@ cuspidal curve witnesses (`Geometry.unitCircle_witness`, `Geometry.singularAstro
   `Geometry.isDegreeAtMostTwoSupportFun_iff_add_deriv_deriv`
 * `Geometry.unitCircle_witness`, `Geometry.singularAstroid_witness`,
   `Geometry.non_legendre_and_degree_three_witnesses`
+
+## References
+
+* Yunlong Yang, Yanwen Zhao, Jianbo Fang, Yanlong Zhang, *On length-preserving and
+  area-preserving inverse curvature flow of planar curves with singularities*, arXiv:2404.11872
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -70,23 +70,23 @@ $g_{1, 0} = 0$. -/
 @[expose]
 def upperTriangularSubgroup (R : Type*) [CommRing R] :
     Subgroup (GeneralLinearGroup (Fin 2) R) where
-  carrier := {g | g.1 1 0 = 0}
+  carrier := {g | g.val 1 0 = 0}
   one_mem' := rfl
   mul_mem' {a b} ha hb := by
     simp only [Set.mem_ofPred_eq, Units.val_mul, Matrix.mul_apply, Fin.sum_univ_two] at ha hb ⊢
     rw [ha, hb, zero_mul, mul_zero, add_zero]
   inv_mem' {a} ha := by
-    have hmul : (a⁻¹.1 * a.1) 1 0 = 0 := by
-      have h1 : a⁻¹.1 * a.1 = 1 := Units.inv_mul a
+    have hmul : (a⁻¹.val * a.val) 1 0 = 0 := by
+      have h1 : a⁻¹.val * a.val = 1 := Units.inv_mul a
       rw [h1]
       rfl
     rw [Matrix.mul_apply, Fin.sum_univ_two, ha, mul_zero, add_zero] at hmul
-    have hdet : IsUnit (a.1 0 0 * a.1 1 1) := by
-      have hd : a.1.det = a.1 0 0 * a.1 1 1 := by
+    have hdet : IsUnit (a.val 0 0 * a.val 1 1) := by
+      have hd : a.val.det = a.val 0 0 * a.val 1 1 := by
         rw [Matrix.det_fin_two, ha, mul_zero, sub_zero]
       rw [← hd]
       exact a.det.isUnit
-    have hu00 : IsUnit (a.1 0 0) := isUnit_of_mul_isUnit_left hdet
+    have hu00 : IsUnit (a.val 0 0) := isUnit_of_mul_isUnit_left hdet
     exact hu00.mul_left_eq_zero.mp hmul
 
 variable {R : Type*} [CommRing R]
@@ -94,21 +94,21 @@ variable {R : Type*} [CommRing R]
 /-- The underlying carrier set of `Matrix.GeneralLinearGroup.upperTriangularSubgroup` over $R$ is
 $\{g \in \mathrm{GL}_2(R) \mid g_{1, 0} = 0\}$. -/
 lemma upperTriangularSubgroup_def :
-    (upperTriangularSubgroup R : Set (GeneralLinearGroup (Fin 2) R)) = {g | g.1 1 0 = 0} :=
+    (upperTriangularSubgroup R : Set (GeneralLinearGroup (Fin 2) R)) = {g | g.val 1 0 = 0} :=
   rfl
 
 /-- Membership in `Matrix.GeneralLinearGroup.upperTriangularSubgroup` over $R$ is equivalent to
 vanishing of the $(1, 0)$ entry. -/
 @[simp, grind =]
 lemma mem_upperTriangularSubgroup_iff {g : GeneralLinearGroup (Fin 2) R} :
-    g ∈ upperTriangularSubgroup R ↔ g.1 1 0 = 0 :=
+    g ∈ upperTriangularSubgroup R ↔ g.val 1 0 = 0 :=
   Iff.rfl
 
 /-- An element $g \in \mathrm{GL}_2(R)$ belongs to
 `Matrix.GeneralLinearGroup.upperTriangularSubgroup` over $R$ if and only if its underlying matrix
 is upper triangular (`Matrix.IsUpperTriangular`). -/
 lemma mem_upperTriangularSubgroup_iff_isUpperTriangular (g : GeneralLinearGroup (Fin 2) R) :
-    g ∈ upperTriangularSubgroup R ↔ g.1.IsUpperTriangular := by
+    g ∈ upperTriangularSubgroup R ↔ g.val.IsUpperTriangular := by
   rw [mem_upperTriangularSubgroup_iff]
   constructor
   · intro h i j hij
@@ -124,16 +124,16 @@ lemma mem_upperTriangularSubgroup_iff_isUpperTriangular (g : GeneralLinearGroup 
 $g \in G$ maps $v$ to a scalar multiple of $v$. -/
 @[expose]
 def IsInvariantLine (G : Subgroup (GeneralLinearGroup (Fin 2) R)) (v : Fin 2 → R) : Prop :=
-  v ≠ 0 ∧ ∀ g ∈ G, ∃ c : R, g.1.mulVec v = c • v
+  v ≠ 0 ∧ ∀ g ∈ G, ∃ c : R, g.val.mulVec v = c • v
 
 /-- Definitional equality unfolding `Matrix.GeneralLinearGroup.IsInvariantLine`. -/
 lemma isInvariantLine_def (G : Subgroup (GeneralLinearGroup (Fin 2) R)) (v : Fin 2 → R) :
-    IsInvariantLine G v = (v ≠ 0 ∧ ∀ g ∈ G, ∃ c : R, g.1.mulVec v = c • v) :=
+    IsInvariantLine G v = (v ≠ 0 ∧ ∀ g ∈ G, ∃ c : R, g.val.mulVec v = c • v) :=
   rfl
 
 /-- Logical characterization of `Matrix.GeneralLinearGroup.IsInvariantLine`. -/
 lemma isInvariantLine_iff {G : Subgroup (GeneralLinearGroup (Fin 2) R)} {v : Fin 2 → R} :
-    IsInvariantLine G v ↔ v ≠ 0 ∧ ∀ g ∈ G, ∃ c : R, g.1.mulVec v = c • v :=
+    IsInvariantLine G v ↔ v ≠ 0 ∧ ∀ g ∈ G, ∃ c : R, g.val.mulVec v = c • v :=
   Iff.rfl
 
 /-- A subgroup $G \le \mathrm{GL}_2(R)$ is reducible if it admits a $G$-invariant line in $R^2$. -/
@@ -177,7 +177,7 @@ lemma not_isInvariantLine_zero (G : Subgroup (GeneralLinearGroup (Fin 2) R)) :
 an invariant line for `Matrix.GeneralLinearGroup.upperTriangularSubgroup` over $R$. -/
 lemma isInvariantLine_upperTriangularSubgroup [Nontrivial R] :
     IsInvariantLine (upperTriangularSubgroup R) ![1, 0] := by
-  refine ⟨fun h ↦ one_ne_zero (congr_fun h 0), fun g hg ↦ ⟨g.1 0 0, ?_⟩⟩
+  refine ⟨fun h ↦ one_ne_zero (congr_fun h 0), fun g hg ↦ ⟨g.val 0 0, ?_⟩⟩
   rw [mem_upperTriangularSubgroup_iff] at hg
   ext i
   fin_cases i
@@ -280,7 +280,7 @@ theorem isReducibleGL2Subgroup_iff_exists_invariant_span
     IsReducibleGL2Subgroup H ↔
       ∃ v : Fin 2 → R, v ≠ 0 ∧
         ∀ g ∈ H, ∀ w ∈ Submodule.span R ({v} : Set (Fin 2 → R)),
-          g.1.mulVec w ∈ Submodule.span R ({v} : Set (Fin 2 → R)) := by
+          g.val.mulVec w ∈ Submodule.span R ({v} : Set (Fin 2 → R)) := by
   refine ⟨fun ⟨v, hv_ne, hv⟩ ↦ ⟨v, hv_ne, fun g hg w hw ↦ ?_⟩,
     fun ⟨v, hv_ne, hspan⟩ ↦ ⟨v, hv_ne, fun g hg ↦ ?_⟩⟩
   · rw [Submodule.mem_span_singleton] at hw ⊢
@@ -288,7 +288,7 @@ theorem isReducibleGL2Subgroup_iff_exists_invariant_span
     obtain ⟨c, hc⟩ := hv g hg
     refine ⟨a * c, ?_⟩
     rw [Matrix.mulVec_smul, hc, smul_smul]
-  · have hmem : g.1.mulVec v ∈ Submodule.span R ({v} : Set (Fin 2 → R)) :=
+  · have hmem : g.val.mulVec v ∈ Submodule.span R ({v} : Set (Fin 2 → R)) :=
       hspan g hg v (Submodule.subset_span (Set.mem_singleton v))
     rw [Submodule.mem_span_singleton] at hmem
     rcases hmem with ⟨c, hc⟩
@@ -303,7 +303,7 @@ variable {K : Type*} [Field K]
 /-- Given a nonzero vector $v \in K^2$ over a field $K$, there exists an invertible matrix
 $C \in \mathrm{GL}_2(K)$ whose first column $C e_0$ equals $v$. -/
 lemma exists_gl2_mulVec_e0_eq {v : Fin 2 → K} (hv : v ≠ 0) :
-    ∃ C : GeneralLinearGroup (Fin 2) K, C.1.mulVec ![1, 0] = v := by
+    ∃ C : GeneralLinearGroup (Fin 2) K, C.val.mulVec ![1, 0] = v := by
   by_cases hv0 : v 0 ≠ 0
   · let M : Matrix (Fin 2) (Fin 2) K :=
       Matrix.of fun | 0, 0 => v 0 | 0, 1 => 0 | 1, 0 => v 1 | 1, 1 => 1
@@ -346,36 +346,36 @@ theorem isReducibleGL2Subgroup_iff_exists_conj_upperTriangular
     refine ⟨C, fun g hg ↦ ?_⟩
     obtain ⟨c, hc⟩ := hv g hg
     rw [mem_upperTriangularSubgroup_iff]
-    have hmul : (C⁻¹ * g * C).1.mulVec ![1, 0] = c • ![1, 0] := by
+    have hmul : (C⁻¹ * g * C).val.mulVec ![1, 0] = c • ![1, 0] := by
       calc
-        (C⁻¹ * g * C).1.mulVec ![1, 0] =
-            C⁻¹.1.mulVec (g.1.mulVec (C.1.mulVec ![1, 0])) := by
+        (C⁻¹ * g * C).val.mulVec ![1, 0] =
+            C⁻¹.val.mulVec (g.val.mulVec (C.val.mulVec ![1, 0])) := by
           simp only [Units.val_mul, Matrix.mulVec_mulVec, Matrix.mul_assoc]
-        _ = C⁻¹.1.mulVec (c • C.1.mulVec ![1, 0]) := by rw [hCv, hc]
-        _ = c • (C⁻¹ * C).1.mulVec ![1, 0] := by
+        _ = C⁻¹.val.mulVec (c • C.val.mulVec ![1, 0]) := by rw [hCv, hc]
+        _ = c • (C⁻¹ * C).val.mulVec ![1, 0] := by
           rw [Matrix.mulVec_smul, Units.val_mul, Matrix.mulVec_mulVec]
         _ = c • ![1, 0] := by rw [inv_mul_cancel, Units.val_one, Matrix.one_mulVec]
     simpa [Matrix.mulVec, dotProduct, Fin.sum_univ_two] using congr_fun hmul 1
-  · refine ⟨C.1.mulVec ![1, 0], ?_, fun g hg ↦ ?_⟩
+  · refine ⟨C.val.mulVec ![1, 0], ?_, fun g hg ↦ ?_⟩
     · intro h0
-      have h1 : ((C⁻¹ * C).1.mulVec ![1, 0]) 0 = 0 := by
+      have h1 : ((C⁻¹ * C).val.mulVec ![1, 0]) 0 = 0 := by
         rw [Units.val_mul, ← Matrix.mulVec_mulVec, h0, Matrix.mulVec_zero, Pi.zero_apply]
       rw [inv_mul_cancel, Units.val_one, Matrix.one_mulVec] at h1
       exact one_ne_zero h1
     · let B : GeneralLinearGroup (Fin 2) K := C⁻¹ * g * C
-      have hB : B.1 1 0 = 0 := hC g hg
-      refine ⟨B.1 0 0, ?_⟩
-      have hB_vec : B.1.mulVec ![1, 0] = B.1 0 0 • ![1, 0] := by
+      have hB : B.val 1 0 = 0 := hC g hg
+      refine ⟨B.val 0 0, ?_⟩
+      have hB_vec : B.val.mulVec ![1, 0] = B.val 0 0 • ![1, 0] := by
         ext i
         fin_cases i
         · simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
         · simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two, hB]
       calc
-        g.1.mulVec (C.1.mulVec ![1, 0]) = ((C * B).1).mulVec ![1, 0] := by
+        g.val.mulVec (C.val.mulVec ![1, 0]) = ((C * B).val).mulVec ![1, 0] := by
           have hCB : C * B = g * C := by simp only [B, ← mul_assoc, mul_inv_cancel, one_mul]
           rw [hCB, Units.val_mul, Matrix.mulVec_mulVec]
-        _ = C.1.mulVec (B.1.mulVec ![1, 0]) := by rw [Units.val_mul, Matrix.mulVec_mulVec]
-        _ = B.1 0 0 • C.1.mulVec ![1, 0] := by rw [hB_vec, Matrix.mulVec_smul]
+        _ = C.val.mulVec (B.val.mulVec ![1, 0]) := by rw [Units.val_mul, Matrix.mulVec_mulVec]
+        _ = B.val 0 0 • C.val.mulVec ![1, 0] := by rw [hB_vec, Matrix.mulVec_smul]
 
 end FieldConjugation
 

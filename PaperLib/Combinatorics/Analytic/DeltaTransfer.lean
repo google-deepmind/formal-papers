@@ -54,7 +54,7 @@ private lemma exp_half_le_one_add {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1) :
     (sub_nonneg.mpr hx1) hx0 (sub_add_cancel 1 x)
   have hexp_half : Real.exp (1 / 2 : ℝ) < 2 := by
     have hsq : Real.exp (1 / 2 : ℝ) ^ 2 < 2 ^ 2 := by
-      rw [← Real.exp_nat_mul]; norm_num; linarith [Real.exp_one_lt_d9]
+      rw [← Real.exp_natCast_mul]; norm_num; linarith [Real.exp_one_lt_d9]
     nlinarith [Real.exp_pos (1 / 2 : ℝ)]
   simp only [smul_eq_mul, mul_zero, zero_add, Real.exp_zero, mul_one] at hconv
   rw [show x / 2 = x * (1 / 2 : ℝ) by ring]
@@ -89,7 +89,7 @@ private lemma rpow_neg_radial_decay {n : ℕ} (hn : 3 ≤ n) {M θ r : ℝ}
             pow_le_pow_left₀ h1mn_pos2
               (by rw [add_comm (1 : ℝ)]; exact Real.add_one_le_exp _) n
         _ = Real.exp ((n : ℝ) / ((n : ℝ) - 1)) := by
-            rw [← Real.exp_nat_mul]; congr 1; ring
+            rw [← Real.exp_natCast_mul]; congr 1; ring
         _ ≤ Real.exp 2 := by gcongr; rw [div_le_iff₀ (by linarith)]; linarith
     have htheta_exp : 1 ≤ Real.exp (1 / 2) * Real.exp (-(M / 2) * (n : ℝ) * |θ|) := by
       rw [← Real.exp_add]; refine Real.one_le_exp ?_
@@ -109,7 +109,7 @@ private lemma rpow_neg_radial_decay {n : ℕ} (hn : 3 ≤ n) {M θ r : ℝ}
     have hpow_exp : (r ^ n)⁻¹ ≤ Real.exp (1 / 2) * Real.exp (-(M / 2) * (n : ℝ) * |θ|) := by
       rw [← inv_pow]
       calc (r⁻¹) ^ n ≤ (Real.exp (-(x / 2))) ^ n := pow_le_pow_left₀ (by positivity) hr_inv_exp n
-        _ = Real.exp (-((n : ℝ) * x / 2)) := by rw [← Real.exp_nat_mul]; congr 1; ring
+        _ = Real.exp (-((n : ℝ) * x / 2)) := by rw [← Real.exp_natCast_mul]; congr 1; ring
         _ = Real.exp (1 / 2) * Real.exp (-(M / 2) * (n : ℝ) * |θ|) := by
             rw [← Real.exp_add]; congr 1; dsimp only [x]
             have : (n : ℝ) * (1 / (n : ℝ)) = 1 := mul_one_div_cancel hn_pos.ne'
@@ -699,7 +699,7 @@ private lemma deltaDomain_quantitative_one
         htend.congr' (Eventually.of_forall fun n ↦ by
           congr 1
           rw [neg_mul, Real.exp_neg, show Real.log r₁ * (n : ℝ) = (n : ℝ) * Real.log r₁ by ring,
-            Real.exp_nat_mul, Real.exp_log (zero_lt_one.trans hr₁1)])
+            Real.exp_natCast_mul, Real.exp_log (zero_lt_one.trans hr₁1)])
       simpa only [mul_zero] using tendsto_const_nhds.mul hcongr
     filter_upwards [eventually_ge_atTop 1, htend'.eventually (gt_mem_nhds hε)] with n hn hlt
     have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr hn
@@ -1029,7 +1029,7 @@ private lemma hasFPowerSeriesOnBall_of_hasSum_ball
       rw [← ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_lt_ofReal_iff hR] at hr'
       exact hr'
     have hs := hsum (r' : ℂ)
-      (by simpa [Complex.norm_real, Real.norm_of_nonneg r'.2] using hr'_lt)
+      (by simpa [Complex.norm_real, Real.norm_of_nonneg r'.val_nonneg] using hr'_lt)
     have hbd : Tendsto (fun n : ℕ ↦ ‖c n * (r' : ℂ) ^ n‖) atTop (𝓝 0) :=
       tendsto_zero_iff_norm_tendsto_zero.mp hs.summable.tendsto_atTop_zero
     obtain ⟨N, hN⟩ := (Metric.tendsto_atTop.mp hbd) 1 zero_lt_one
@@ -1044,7 +1044,7 @@ private lemma hasFPowerSeriesOnBall_of_hasSum_ball
       · have := hN n (by omega)
         rw [Real.dist_eq, sub_zero, abs_of_nonneg (norm_nonneg _)] at this
         exact this.le.trans (le_max_left _ _)
-    simpa [norm_mul, norm_pow, Complex.norm_real, Real.norm_of_nonneg r'.2] using hle
+    simpa [norm_mul, norm_pow, Complex.norm_real, Real.norm_of_nonneg r'.val_nonneg] using hle
   · have hy_lt : ‖y‖ < R := by
       rw [Metric.mem_eball, edist_zero_right, ← ofReal_norm, ENNReal.ofReal_lt_ofReal_iff hR] at hy
       exact hy

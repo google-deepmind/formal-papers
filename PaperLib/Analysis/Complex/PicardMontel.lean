@@ -48,6 +48,11 @@ normality:
   `Complex.exists_eq_polynomial_eval_of_omits_two_exterior`: Great Picard theorem at infinity.
 * `Complex.not_isNormalFamilyOn_exp_nat_mul`,
   `Complex.exists_polynomial_omits_two_exterior`: base-case and sharpness witnesses.
+
+## References
+
+* Dinesh Kumar, Soumyajeet Das, *Results on Dynamics of Bungee set of Composite Entire Functions
+  in the Eremenko-Lyubich Class*, arXiv:2405.11217 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

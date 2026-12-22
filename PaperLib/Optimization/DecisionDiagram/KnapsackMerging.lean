@@ -43,6 +43,12 @@ compilation for `0`–`1` knapsack inequalities `g ⬝ᵥ y ≤ h`:
   `Optimization.isRestrictedFor_compileDistanceMerged_greedy_knapsack`,
   `Optimization.not_isRestrictedFor_minMerged_knapsack_two`,
   `Optimization.not_isRelaxedFor_maxMerged_knapsack_two`.
+
+## References
+
+* Merve Bodur, Timothy C. Y. Chan, Ian Yihang Zhu, *Network Flow Models for Robust Binary
+  Optimization with Selective Adaptability*, arXiv:2403.19471 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -321,7 +327,7 @@ theorem solutionSet_knapsackRecursiveFormulation {n : ℕ} {g : Fin n → ℝ} (
     have hLeLast : R.stateAt b i.succ ≤ R.stateAt b (Fin.last n) := by
       rw [stateAt_knapsackRecursiveFormulation, stateAt_knapsackRecursiveFormulation]
       refine Finset.sum_le_sum_of_subset_of_nonneg (fun j hj ↦ ?_) fun j _ _ ↦
-        mul_nonneg (hg j) ((isBinaryVec_bitsToRealVec b j).nonneg)
+        mul_nonneg (hg j) (by rcases isBinaryVec_bitsToRealVec b j with h | h <;> linarith)
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢; exact j.castSucc_lt_last
     rw [stateAt_last_knapsackRecursiveFormulation] at hLeLast
     exact hLeLast.trans hDot

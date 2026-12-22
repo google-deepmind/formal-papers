@@ -39,6 +39,11 @@ the Pirashvili--Richter functor homology theorems (`pirashviliRichterFasIso` and
   `CategoryTheory.pirashviliRichterBasedRightModuleIso`: Pirashvili--Richter modules `b` and `b̄`.
 * `CategoryTheory.pirashviliRichterFasIso`, `CategoryTheory.pirashviliRichterGammaIso`: Pirashvili--
   Richter functor homology isomorphisms `[PR02, 1.3]`.
+
+## References
+
+* Daniel Graves, *Pirashvili--Richter-type theorems for the reflexive and dihedral homology
+  theories*, arXiv:2401.12884 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -15,7 +15,7 @@ This module proves multidimensional periodic harmonic-analysis results on the un
 `[0, 1)^d ⊆ Fin d → ℝ` under standard Lean axioms:
 
 1. **Multidimensional torus Turán `L²` lemma** (`PaperLib.turan_l2_multi_dim`): for any finite set
-   of integer frequencies `S : Finset (Fin d → ℤ)`, coefficients `c : (Fin d → ℤ) → ℂ`, and
+   of integer frequencies `S: Finset (Fin d → ℤ)`, coefficients `c: (Fin d → ℤ) → ℂ`, and
    measurable subset `E ⊆ [0, 1)^d` of positive Lebesgue measure `0 < volume E`,
    `∫ x in [0, 1)^d, ‖P x‖ ^ 2 ≤ (128 / (volume E).toReal) ^ (2 * S.card) * ∫ x in E, ‖P x‖ ^ 2`,
    where `P x = ∑ k ∈ S, c k * exp (2πi ⟨k, x⟩)`.
@@ -25,7 +25,7 @@ This module proves multidimensional periodic harmonic-analysis results on the un
    bad slice set `{x | (volume E).toReal / 2 ≤ ρ x}ᶜ` via Chebyshev, and averages the
    one-dimensional Turán `L²` lemma (`PaperLib.turan_l2_one_dim`) along the `v`-flow.
    The half-measure corollary `PaperLib.turan_l2_multi_dim_of_half_le` specializes the bound to
-   `(2 : ℝ) ^ (16 * S.card)` when `(1 / 2 : ℝ≥0∞) ≤ volume E`.
+   `(2: ℝ) ^ (16 * S.card)` when `(1 / 2: ℝ≥0∞) ≤ volume E`.
 2. **Multidimensional Parseval identity on `[0, 1)^d`**
    (`PaperLib.hasSum_sq_fourierCoeff_unitCube` and `PaperLib.integral_unitCube_trigPoly_sq`):
    transferred from `UnitAddTorus.hasSum_sq_mFourierCoeff` on `UnitAddTorus (Fin d)`.
@@ -38,7 +38,7 @@ This module proves multidimensional periodic harmonic-analysis results on the un
 ## Main declarations
 
 * `PaperLib.NazarovJaming.unitCube`: the half-open unit cube
-  `Set.pi Set.univ (fun _ : Fin d ↦ Set.Ico 0 1)`.
+  `Set.pi Set.univ (fun _: Fin d ↦ Set.Ico 0 1)`.
 * `PaperLib.measurableSet_unitCube`: measurability of `unitCube d`.
 * `PaperLib.NazarovJaming.volume_unitCube`: `volume (unitCube d) = 1`.
 * `PaperLib.NazarovJaming.mem_unitCube`: coordinatewise membership equivalence for `unitCube d`.
@@ -53,14 +53,14 @@ This module proves multidimensional periodic harmonic-analysis results on the un
 * `PaperLib.integral_unitCube_trigPoly_sq`: exact `L²` norm formula for finite multivariate
   trigonometric polynomials on `[0, 1)^d`.
 
-* `\label{def:fourier-nazarov-jaming-unit-cube}`: `PaperLib.NazarovJaming.unitCube`,
+* `PaperLib.NazarovJaming.unitCube`,
   `PaperLib.measurableSet_unitCube`, `PaperLib.NazarovJaming.volume_unitCube`,
   `PaperLib.NazarovJaming.mem_unitCube`, `PaperLib.iUnion_translate_unitCube`,
   `PaperLib.pairwise_disjoint_translate_unitCube`, `PaperLib.lintegral_unitCube_tsum_translate`,
   `PaperLib.integral_eq_unitCube_sum`.
-* `\label{thm:fourier-nazarov-jaming-turan-multid}`: `PaperLib.turan_l2_multi_dim`.
-* `\label{cor:fourier-nazarov-jaming-turan-multid-half}`: `PaperLib.turan_l2_multi_dim_of_half_le`.
-* `\label{lem:fourier-nazarov-jaming-parseval-unit-cube}`:
+* `PaperLib.turan_l2_multi_dim`.
+* `PaperLib.turan_l2_multi_dim_of_half_le`.
+*
   `PaperLib.hasSum_sq_fourierCoeff_unitCube`, `PaperLib.integral_unitCube_trigPoly_sq`.
 -/
 
@@ -144,7 +144,7 @@ private lemma unitCube_ae_eq_Ioc (d : ℕ) :
 private lemma mFourier_eq_exp_sum {d : ℕ} (k : Fin d → ℤ) (x : Fin d → ℝ) :
     UnitAddTorus.mFourier k (fun i ↦ (x i : UnitAddCircle)) =
       Complex.exp (2 * Real.pi * Complex.I * ∑ i : Fin d, (k i : ℂ) * (x i : ℂ)) := by
-  simp only [UnitAddTorus.mFourier, ContinuousMap.coe_mk, fourier_coe_apply]
+  simp only [UnitAddTorus.mFourier, ContinuousMap.coe_mk, AddCircle.fourier_coe_apply]
   rw [Finset.mul_sum, Complex.exp_sum]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
   congr 1
@@ -253,36 +253,38 @@ private lemma baseQ_dot_ne_zero {d : ℕ} {R : ℕ} (hR : 1 ≤ R) (k : Fin d �
 private lemma mFourier_add_flow {d : ℕ} (k v : Fin d → ℤ) (x : UnitAddTorus (Fin d))
     (t : UnitAddCircle) :
     UnitAddTorus.mFourier k (x + fun i ↦ v i • t) =
-      UnitAddTorus.mFourier k x * fourier (∑ i : Fin d, k i * v i) t := by
+      UnitAddTorus.mFourier k x * AddCircle.fourier (∑ i : Fin d, k i * v i) t := by
   simp only [UnitAddTorus.mFourier, ContinuousMap.coe_mk, Pi.add_apply]
   have hterm : ∀ i : Fin d,
-      fourier (k i) (x i + v i • t) = fourier (k i) (x i) * fourier (k i * v i) t := by
+      AddCircle.fourier (k i) (x i + v i • t) =
+        AddCircle.fourier (k i) (x i) * AddCircle.fourier (k i * v i) t := by
     intro i
-    simp only [fourier_apply, smul_add, AddCircle.toCircle_add, mul_smul]
+    simp only [AddCircle.fourier_apply, smul_add, AddCircle.toCircle_add, mul_smul]
     rfl
   simp_rw [hterm, Finset.prod_mul_distrib]
   congr 1
   have hprod : ∀ (s : Finset (Fin d)),
-      ∏ i ∈ s, fourier (k i * v i) t = fourier (∑ i ∈ s, k i * v i) t := by
+      ∏ i ∈ s, AddCircle.fourier (k i * v i) t =
+        AddCircle.fourier (∑ i ∈ s, k i * v i) t := by
     intro s
     classical
     induction s using Finset.induction_on with
     | empty => simp
     | insert a s ha ih =>
-      rw [Finset.prod_insert ha, Finset.sum_insert ha, ih, fourier_add]
+      rw [Finset.prod_insert ha, Finset.sum_insert ha, ih, AddCircle.fourier_add]
   exact hprod Finset.univ
 
 private lemma integral_fourier_ne_zero (m : ℤ) (hm : m ≠ 0) :
-    ∫ t : UnitAddCircle, fourier m t = 0 := by
-  have h := (orthonormal_iff_ite.mp (orthonormal_fourier (T := (1 : ℝ)))) 0 m
-  simp only [ContinuousMap.inner_toLp, fourier_zero, map_one, mul_one,
+    ∫ t : UnitAddCircle, AddCircle.fourier m t = 0 := by
+  have h := (orthonormal_iff_ite.mp (AddCircle.orthonormal_fourier (T := (1 : ℝ)))) 0 m
+  simp only [ContinuousMap.inner_toLp, AddCircle.fourier_zero, map_one, mul_one,
     eq_false_intro hm.symm, ite_false] at h
   exact h
 
 private lemma fourier_coe_eq_exp (m : ℤ) (t : ℝ) :
-    fourier (T := (1 : ℝ)) m (t : UnitAddCircle) =
+    AddCircle.fourier (T := (1 : ℝ)) m (t : UnitAddCircle) =
       Complex.exp (2 * Real.pi * Complex.I * (m : ℂ) * (t : ℂ)) := by
-  rw [fourier_coe_apply]
+  rw [AddCircle.fourier_coe_apply]
   congr 1
   push_cast
   ring
@@ -457,7 +459,7 @@ private lemma turan_l2_unitAddTorus {d : ℕ} {S : Finset (Fin d → ℤ)} (c : 
       _ = ∑ k ∈ S, ‖c k‖ := by
         refine Finset.sum_congr rfl fun k _ ↦ ?_
         have h1 : ‖UnitAddTorus.mFourier k x‖ = 1 := by
-          simp [UnitAddTorus.mFourier, fourier_apply]
+          simp [UnitAddTorus.mFourier]
         rw [norm_mul, h1, mul_one]
   set μE : ℝ := (volume E).toReal
   have hμE_pos : 0 < μE := ENNReal.toReal_pos hE_vol.ne' (measure_ne_top volume E)
@@ -555,7 +557,7 @@ private lemma turan_l2_unitAddTorus {d : ℕ} {S : Finset (Fin d → ℤ)} (c : 
           integral_fourier_ne_zero _ hdot_ne, mul_zero]
       have hrhs : ∫ y : UnitAddTorus (Fin d), UnitAddTorus.mFourier k y = 0 := by
         have h := (orthonormal_iff_ite.mp (UnitAddTorus.orthonormal_mFourier (d := Fin d))) 0 k
-        simp only [ContinuousMap.inner_toLp, UnitAddTorus.mFourier_zero, ContinuousMap.one_apply,
+        simp only [ContinuousMap.inner_toLp, UnitAddTorus.mFourier_zero, one_apply,
           map_one, mul_one, eq_false_intro (Ne.symm hk0), ite_false] at h
         exact h
       rw [hlhs, hrhs]
@@ -906,15 +908,15 @@ theorem turan_l2_multi_dim {d : ℕ} {S : Finset (Fin d → ℤ)} (c : (Fin d �
     rw [hEq]
     exact MeasurableSet.univ_pi fun _ ↦ measurableSet_Ioc
   set eqv := UnitAddTorus.measurableEquivPiIoc (0 : Fin d → ℝ)
-  set E' : Set (UnitAddTorus (Fin d)) := eqv ⁻¹' {y | y.1 ∈ E}
+  set E' : Set (UnitAddTorus (Fin d)) := eqv ⁻¹' {y | y.val ∈ E}
   have hE'_meas : MeasurableSet E' :=
-    (hE_meas.preimage measurable_subtype_coe).preimage eqv.measurable
+    (hE_meas.preimage measurable_subtypeVal).preimage eqv.measurable
   have hIoc_eq : ∀ x : Fin d → ℝ, x ∈ IocCube →
       ((fun i ↦ (x i : UnitAddCircle)) ∈ E' ↔ x ∈ E) := by
     intro x hx
     have hx' : ∀ i : Fin d, x i ∈ Set.Ioc ((0 : Fin d → ℝ) i) ((0 : Fin d → ℝ) i + 1) := by
       simpa [IocCube] using hx
-    change (eqv (eqv.symm ⟨x, hx'⟩)).1 ∈ E ↔ x ∈ E
+    change (eqv (eqv.symm ⟨x, hx'⟩)).val ∈ E ↔ x ∈ E
     simp
   have hE'_vol : volume E' = volume E := by
     have h1 := UnitAddTorus.lintegral_preimage (d := Fin d)
@@ -1061,7 +1063,7 @@ theorem hasSum_sq_fourierCoeff_unitCube {d : ℕ} {f : (Fin d → ℝ) → ℂ}
       (∫ x in unitCube d, ‖f x‖ ^ 2) := by
   set IocCube : Set (Fin d → ℝ) := {x : Fin d → ℝ | ∀ i : Fin d, x i ∈ Set.Ioc (0 : ℝ) 1}
   set eqv := UnitAddTorus.measurableEquivPiIoc (0 : Fin d → ℝ)
-  set F : UnitAddTorus (Fin d) → ℂ := fun t ↦ f (eqv t).1
+  set F : UnitAddTorus (Fin d) → ℂ := fun t ↦ f (eqv t).val
   have hIoc_meas : MeasurableSet IocCube := by
     have hEq : IocCube = Set.pi Set.univ fun _ : Fin d ↦ Set.Ioc (0 : ℝ) 1 := by
       ext y; simp [IocCube]
@@ -1075,17 +1077,17 @@ theorem hasSum_sq_fourierCoeff_unitCube {d : ℕ} {f : (Fin d → ℝ) → ℂ}
       {x : Fin d → ℝ | ∀ i, x i ∈ Set.Ioc ((0 : Fin d → ℝ) i) ((0 : Fin d → ℝ) i + 1)}
     have hIoc_eq : S_set = IocCube := by
       simp [S_set, IocCube]
-    have hsub : MemLp (fun y : S_set ↦ f y.1) 2
+    have hsub : MemLp (fun y : S_set ↦ f y.val) 2
         (Measure.comap (Subtype.val : S_set → Fin d → ℝ) volume) := by
       have hmap : Measure.map (Subtype.val : S_set → Fin d → ℝ)
             (Measure.comap (Subtype.val : S_set → Fin d → ℝ) (volume : Measure (Fin d → ℝ))) =
           volume.restrict IocCube := by
-        rw [map_comap_subtype_coe (hIoc_eq ▸ hIoc_meas) volume, hIoc_eq]
+        rw [map_comap_subtypeVal (hIoc_eq ▸ hIoc_meas) volume, hIoc_eq]
       exact (memLp_map_measure_iff
         (μ := Measure.comap (Subtype.val : S_set → Fin d → ℝ) volume)
         (f := (Subtype.val : S_set → Fin d → ℝ)) (g := f)
         (hmap ▸ hf_Ioc.aestronglyMeasurable)
-        measurable_subtype_coe.aemeasurable).mp (hmap ▸ hf_Ioc)
+        measurable_subtypeVal.aemeasurable).mp (hmap ▸ hf_Ioc)
     exact hsub.comp_measurePreserving hmp
   set Flp : Lp ℂ 2 (volume : Measure (UnitAddTorus (Fin d))) := hF_memLp.toLp F
   have hpars := UnitAddTorus.hasSum_sq_mFourierCoeff Flp
@@ -1093,7 +1095,7 @@ theorem hasSum_sq_fourierCoeff_unitCube {d : ℕ} {f : (Fin d → ℝ) → ℂ}
     intro x hx
     have hx' : ∀ i : Fin d, x i ∈ Set.Ioc ((0 : Fin d → ℝ) i) ((0 : Fin d → ℝ) i + 1) := by
       simpa [IocCube] using hx
-    change f (eqv (eqv.symm ⟨x, hx'⟩)).1 = f x
+    change f (eqv (eqv.symm ⟨x, hx'⟩)).val = f x
     simp
   have hcoeff : ∀ k : Fin d → ℤ,
       UnitAddTorus.mFourierCoeff Flp k =

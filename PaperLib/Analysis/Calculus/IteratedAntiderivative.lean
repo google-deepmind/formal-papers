@@ -48,6 +48,9 @@ standard Lean axioms.
   University Press, 1972, doi:10.1515/9781400883899.
 * H. Whitney, "Analytic extensions of differentiable functions defined in closed sets",
   *Trans. Amer. Math. Soc.* **36** (1934), 63–89, doi:10.1090/s0002-9947-1934-1501735-3.
+* Carlos R. Handy, Daniel Vrinceanu, Rahul Gupta, *A Moments' Analysis of Quasi-Exactly Solvable
+  Systems: A New Perspective on the Sextic Anharmonic and Bender-Dunne Potentials*,
+  arXiv:1402.5868 (2014) (source licensed under CC BY 3.0).
 
 ## Tags
 
@@ -78,7 +81,7 @@ private lemma pow_mul_exp_neg_le (q : ℕ) {b : ℝ} (hb : 0 < b) {t : ℝ} (ht 
             ≤ (Real.exp (b * t / (m + 1 : ℕ))) ^ (m + 1) :=
                 pow_le_pow_left₀ hu_nonneg hu_exp (m + 1)
         _ = Real.exp ((m + 1 : ℕ) * (b * t / (m + 1 : ℕ))) :=
-            (Real.exp_nat_mul _ (m + 1)).symm
+            (exp_natCast_mul (m + 1) _).symm
         _ = Real.exp (b * t) := by
             rw [mul_div_cancel₀ _ hm_pos.ne']
     calc

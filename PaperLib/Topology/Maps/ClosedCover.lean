@@ -138,7 +138,7 @@ theorem ContinuousOn.biUnion_of_isClosed {ι : Type*} {I : Set ι} {s : ι → S
   have : Finite I := hI.to_subtype
   rw [biUnion_eq_iUnion]
   exact (locallyFinite_of_finite fun i : I ↦ s i).continuousOn_iUnion
-    (fun i ↦ hs i i.2) (fun i ↦ hf i i.2)
+    (fun i ↦ hs i i.property) (fun i ↦ hf i i.property)
 
 /-- For a finite index set `I` and closed subsets `s i` (`i ∈ I`), `f : X → Y` is continuous on
 `⋃ i ∈ I, s i` if and only if `f` is continuous on `s i` for every `i ∈ I`. -/

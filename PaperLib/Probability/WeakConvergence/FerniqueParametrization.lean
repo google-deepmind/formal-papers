@@ -50,6 +50,11 @@ sharpness witnesses:
   `MeasureTheory.ProbabilityMeasure.not_continuous_ferniqueParametrization_half_dirac`,
   `MeasureTheory.ProbabilityMeasure.exists_modified_ferniqueParametrization_not_forall_tendsto`:
   base-case specialization and sharpness witnesses.
+
+## References
+
+* Adam Jakubowski, *The Riesz representation in submetric spaces and its probabilistic aspects*,
+  arXiv:2610.35661 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -151,8 +156,8 @@ theorem IsFerniqueParametrization.comp_projIcc {Y : Type*} [TopologicalSpace Y] 
   have hproj_map :
       (volume.restrict (Icc (0 : ℝ) 1)).map (Set.projIcc 0 1 zero_le_one) =
         (volume : Measure unitInterval) := by
-    rw [← unitInterval.measurePreserving_coe.map_eq,
-      Measure.map_map hproj_meas measurable_subtype_coe]
+    rw [← unitInterval.measurePreserving_subtypeVal.map_eq,
+      Measure.map_map hproj_meas measurable_subtypeVal]
     have hcomp : Set.projIcc (0 : ℝ) 1 zero_le_one ∘ ((↑) : unitInterval → ℝ) = id := by
       ext ω
       exact congrArg Subtype.val (Set.projIcc_val zero_le_one ω)
@@ -161,8 +166,8 @@ theorem IsFerniqueParametrization.comp_projIcc {Y : Type*} [TopologicalSpace Y] 
   · change (volume.restrict (Icc (0 : ℝ) 1)).map
       (Φ ν ∘ Set.projIcc 0 1 zero_le_one) = (ν : Measure Y)
     rw [← Measure.map_map (hΦ.measurable ν) hproj_meas, hproj_map, hΦ.map_eq ν]
-  · rw [hΦ.tendsto_iff_ae_tendsto νs ν₀, ← unitInterval.measurePreserving_coe.map_eq,
-      unitInterval.measurableEmbedding_coe.ae_map_iff]
+  · rw [hΦ.tendsto_iff_ae_tendsto νs ν₀, ← unitInterval.measurePreserving_subtypeVal.map_eq,
+      unitInterval.measurableEmbedding_subtypeVal.ae_map_iff]
     refine Filter.eventually_congr (Eventually.of_forall fun ω ↦ ?_)
     simp only [Set.projIcc_val zero_le_one]
 
@@ -194,8 +199,8 @@ private noncomputable def randRad (r : RandParam) (k j : ℕ) : ℝ :=
 
 private lemma randRad_mem (r : RandParam) (k j : ℕ) :
     randRad r k j ∈ Icc ((1 / 2 : ℝ) ^ (k + 2)) ((1 / 2 : ℝ) ^ (k + 1)) := by
-  have hr0 : 0 ≤ (r (k, j) : ℝ) := (r (k, j)).2.1
-  have hr1 : (r (k, j) : ℝ) ≤ 1 := (r (k, j)).2.2
+  have hr0 : 0 ≤ (r (k, j) : ℝ) := (r (k, j)).property.1
+  have hr1 : (r (k, j) : ℝ) ≤ 1 := (r (k, j)).property.2
   have hpow : (0 : ℝ) < (1 / 2 : ℝ) ^ (k + 2) := by positivity
   refine ⟨?_, ?_⟩
   · dsimp [randRad]
@@ -207,7 +212,7 @@ private lemma randRad_mem (r : RandParam) (k j : ℕ) :
 private lemma measurable_randRad (k j : ℕ) : Measurable (fun r : RandParam ↦ randRad r k j) := by
   unfold randRad
   exact measurable_const.mul
-    (measurable_const.add (measurable_subtype_coe.comp (measurable_pi_apply (k, j))))
+    (measurable_const.add (measurable_subtypeVal.comp (measurable_pi_apply (k, j))))
 
 private noncomputable def randBasePart {Y : Type*} [PseudoMetricSpace Y] (a : ℕ → Y)
     (r : RandParam) (k : ℕ) : ℕ → Set Y :=
@@ -365,7 +370,7 @@ private lemma ae_null_sphere_randParam {Y : Type*} [PseudoMetricSpace Y] [Measur
       (continuous_dist.comp (continuous_snd.prodMk continuous_const)).measurable
     have hr : Measurable (fun p : unitInterval × Y ↦
         (1 / 2 : ℝ) ^ (k + 2) * (1 + (p.1 : ℝ))) :=
-      measurable_const.mul (measurable_const.add (measurable_subtype_coe.comp measurable_fst))
+      measurable_const.mul (measurable_const.add (measurable_subtypeVal.comp measurable_fst))
     exact measurableSet_eq_fun hd hr
   have hprod_zero : ((volume : Measure unitInterval).prod ν₀) S = 0 := by
     rw [Measure.prod_apply_symm hS_meas]
@@ -637,7 +642,7 @@ private lemma nonempty_randCell_of_mem_fernSubInt {Y : Type*} [PseudoMetricSpace
     {t : ℝ} (ht : t ∈ fernSubInt a r ν k α) : (randCell a r k α).Nonempty := by
   have hlt : fernLeft a r ν k α < fernRight a r ν k α := ht.1.trans_lt ht.2
   rw [fernRight, lt_add_iff_pos_right] at hlt
-  exact nonempty_iff_ne_empty.2 fun hemp ↦ by simp [hemp] at hlt
+  exact ne_empty_iff_nonempty.1 fun hemp ↦ by simp [hemp] at hlt
 
 private lemma volume_unitInterval_preimage_fernSubInt {Y : Type*} [PseudoMetricSpace Y]
     [MeasurableSpace Y] [OpensMeasurableSpace Y] {a : ℕ → Y} (ha : DenseRange a)
@@ -649,7 +654,7 @@ private lemma volume_unitInterval_preimage_fernSubInt {Y : Type*} [PseudoMetricS
   have hmeas : MeasurableSet (fernSubInt a r ν k α) := measurableSet_Ico
   have hmp : (volume : Measure unitInterval) {u : unitInterval | (u : ℝ) ∈ fernSubInt a r ν k α} =
       (volume.restrict (Icc (0 : ℝ) 1)) (fernSubInt a r ν k α) :=
-    unitInterval.measurePreserving_coe.measure_preimage hmeas.nullMeasurableSet
+    unitInterval.measurePreserving_subtypeVal.measure_preimage hmeas.nullMeasurableSet
   rw [hmp, Measure.restrict_apply hmeas, inter_eq_left.2 hsub, fernSubInt, Real.volume_Ico,
     fernRight, add_sub_cancel_left, measureReal_def, ENNReal.ofReal_toReal (measure_ne_top ν _)]
 
@@ -696,7 +701,7 @@ private lemma measurable_fernApprox_prod {Y : Type*} [PseudoMetricSpace Y] [Meas
     have hR : Measurable (fun p : RandParam × unitInterval ↦ fernRight a p.1 ν k α) :=
       (measurable_fernRight a ν k α).comp measurable_fst
     have hU : Measurable (fun p : RandParam × unitInterval ↦ (p.2 : ℝ)) :=
-      measurable_subtype_coe.comp measurable_snd
+      measurable_subtypeVal.comp measurable_snd
     exact (measurableSet_le hL hU).inter (measurableSet_lt hU hR)
   have hpre :
       (fun p : RandParam × unitInterval ↦ fernApprox a p.1 x₀ ν k (p.2 : ℝ)) ⁻¹' s =
@@ -714,7 +719,7 @@ private lemma measurable_fernApprox_prod {Y : Type*} [PseudoMetricSpace Y] [Meas
       · exact hs
       · exact False.elim ((hp1 ▸ hnot) (fernSubInt_subset_Ico ha p.1 ν k α hα))
     · have ht : (p.2 : ℝ) ∈ Ico (0 : ℝ) 1 :=
-        ⟨(p.2).2.1, lt_of_le_of_ne (p.2).2.2 hp1⟩
+        ⟨(p.2).property.1, lt_of_le_of_ne (p.2).property.2 hp1⟩
       obtain ⟨α, hα⟩ := mem_iUnion.1 ((iUnion_fernSubInt ha p.1 ν k).symm ▸ ht)
       rw [mem_preimage, fernApprox_of_mem ha p.1 x₀ ν hα]
       simp only [mem_union, mem_inter_iff, Set.mem_ofPred_eq, hp1, false_and, false_or, mem_iUnion]
@@ -726,7 +731,7 @@ private lemma measurable_fernApprox_prod {Y : Type*} [PseudoMetricSpace Y] [Meas
       rwa [← heq]
   rw [hpre]
   have h1 : MeasurableSet {p : RandParam × unitInterval | (p.2 : ℝ) = 1} :=
-    measurableSet_eq_fun (measurable_subtype_coe.comp measurable_snd) measurable_const
+    measurableSet_eq_fun (measurable_subtypeVal.comp measurable_snd) measurable_const
   exact (h1.inter (.const _)).union
     (MeasurableSet.iUnion fun α ↦ (hmem_meas α).inter (.const _))
 
@@ -867,7 +872,7 @@ private lemma map_fernApprox_eq_map_fernSpaceApprox {Y : Type*} [PseudoMetricSpa
       · split_ifs at hα with hrep
         · exact False.elim (hnot (hu1 ▸ fernSubInt_subset_Ico ha r ν k α hα))
         · simp at hα
-    · have ht : (u : ℝ) ∈ Ico (0 : ℝ) 1 := ⟨u.2.1, lt_of_le_of_ne u.2.2 hu1⟩
+    · have ht : (u : ℝ) ∈ Ico (0 : ℝ) 1 := ⟨u.property.1, lt_of_le_of_ne u.property.2 hu1⟩
       obtain ⟨α, hα⟩ := mem_iUnion.1 ((iUnion_fernSubInt ha r ν k).symm ▸ ht)
       rw [mem_preimage, fernApprox_of_mem ha r x₀ ν hα]
       simp only [mem_union, mem_inter_iff, Set.mem_ofPred_eq, hu1, false_and, false_or, mem_iUnion]
@@ -915,7 +920,7 @@ private lemma map_fernApprox_eq_map_fernSpaceApprox {Y : Type*} [PseudoMetricSpa
         {u : unitInterval | (u : ℝ) ∈ fernSubInt a r ν k α}
       else ∅) := by
     split_ifs
-    · exact measurableSet_preimage measurable_subtype_coe
+    · exact measurableSet_preimage measurable_subtypeVal
         (by rw [fernSubInt]; exact measurableSet_Ico)
     · exact .empty
   have hd_ν : Pairwise (Disjoint on fun α : Fin k → ℕ ↦
@@ -1250,7 +1255,7 @@ theorem exists_ferniqueParametrization
           measure_singleton _
         have hend_null : (volume : Measure unitInterval)
             (Subtype.val ⁻¹' fernEndpointSet a r (ν₀ : Measure Y)) = 0 := by
-          rw [unitInterval.measurePreserving_coe.measure_preimage
+          rw [unitInterval.measurePreserving_subtypeVal.measure_preimage
             (countable_fernEndpointSet a r (ν₀ : Measure Y)).measurableSet.nullMeasurableSet,
             Measure.restrict_apply
               (countable_fernEndpointSet a r (ν₀ : Measure Y)).measurableSet]
@@ -1258,7 +1263,7 @@ theorem exists_ferniqueParametrization
             ((countable_fernEndpointSet a r (ν₀ : Measure Y)).measure_zero _)
         filter_upwards [compl_mem_ae_iff.2 h1_null, compl_mem_ae_iff.2 hend_null] with u hu1 huN
         have hu_ico : (u : ℝ) ∈ Ico (0 : ℝ) 1 :=
-          ⟨u.2.1, lt_of_le_of_ne u.2.2 fun heq ↦ hu1 (Subtype.ext heq)⟩
+          ⟨u.property.1, lt_of_le_of_ne u.property.2 fun heq ↦ hu1 (Subtype.ext heq)⟩
         exact (continuousAt_fernMap_of_null_frontier ha r x₀ ν₀ hr hu_ico huN).tendsto.comp hνs
       exact (ae_map_iff hψ_meas.aemeasurable hm_set).1 (hψ_map.symm ▸ hae_prod)
     · intro hae
@@ -1338,8 +1343,8 @@ theorem not_exists_continuous_realization_half_dirac :
   set a : ℝ := max 0 ((ω₀ : ℝ) - r / 2)
   set b : ℝ := min 1 ((ω₀ : ℝ) + r / 2)
   have hab : a < b := by
-    have h0 : (0 : ℝ) ≤ (ω₀ : ℝ) := ω₀.2.1
-    have h1 : (ω₀ : ℝ) ≤ 1 := ω₀.2.2
+    have h0 : (0 : ℝ) ≤ (ω₀ : ℝ) := ω₀.property.1
+    have h1 : (ω₀ : ℝ) ≤ 1 := ω₀.property.2
     simp only [a, b, lt_min_iff, max_lt_iff]
     exact ⟨⟨by norm_num, by linarith⟩, ⟨by linarith, by linarith⟩⟩
   have hsub_pre : Subtype.val ⁻¹' Ioo a b ⊆ f ⁻¹' Ioo (0 : ℝ) 1 := by
@@ -1351,7 +1356,8 @@ theorem not_exists_continuous_realization_half_dirac :
     exact ⟨by linarith, by linarith⟩
   have hpos : 0 < (volume : Measure unitInterval) (f ⁻¹' Ioo (0 : ℝ) 1) := by
     refine lt_of_lt_of_le ?_ (measure_mono hsub_pre)
-    rw [unitInterval.measurePreserving_coe.measure_preimage measurableSet_Ioo.nullMeasurableSet,
+    rw [unitInterval.measurePreserving_subtypeVal.measure_preimage
+      measurableSet_Ioo.nullMeasurableSet,
       Measure.restrict_apply measurableSet_Ioo,
       inter_eq_left.2
         (Ioo_subset_Icc_self.trans (Icc_subset_Icc (le_max_left _ _) (min_le_left _ _))),

@@ -54,6 +54,12 @@ Tseng 2001, *Journal of Optimization Theory and Applications* 109(3), 475–494)
   `Optimization.isCoordMaximizer_of_mapClusterPt_mem`,
   `Optimization.exists_isCoordMaximizer_subseq_tendsto`.
 - `Optimization.twoBlockQuad_convergence_witness`, `Optimization.threeBlockSharpness_witness`.
+
+## References
+
+* Mary Chriselda Antony Oliver, Emmanuel Hartman, Tom Needham, *Conic Formulations of Transport
+  Metrics for Unbalanced Measure Networks and Hypernetworks*, arXiv:2508.10888 (2026) (source
+  licensed under CC0 1.0).
 -/
 
 public section

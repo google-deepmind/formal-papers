@@ -55,6 +55,12 @@ moments, and trajectories act directly on `ι → ℝ` with no wrapper types or 
   `Optimization.exists_adamParams_not_isAdmissible`,
   `Optimization.adamStep_default_fin2_nontrivial`,
   `Optimization.exists_adamRollout_step_gt_lr_of_beta_ne`.
+
+## References
+
+* Mingxing Weng, Zhiping Mao, Jie Shen, *Deep collocation method: A framework for solving PDEs
+  using neural networks with error control*, arXiv:2502.17203 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

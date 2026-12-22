@@ -28,6 +28,11 @@ preconnectedness and the intermediate value theorem, and constructs a `1`-Lipsch
   `LipschitzFree ℝ (0 : ℝ)` satisfies `PaperLib.NormedSpace.HasDaugavetProperty`.
 * `NormedSpace.hasDaugavetProperty_lipschitzFree_punit`: subsingleton witness showing that
   `LipschitzFree PUnit PUnit.unit` satisfies `PaperLib.NormedSpace.HasDaugavetProperty`.
+
+## References
+
+* Jaan Kristjan Kaasik, *A note on attaining diameter two properties in Lipschitz-free spaces*,
+  arXiv:2604.05569 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -409,8 +414,8 @@ theorem IsLengthSpace.hasDaugavetProperty_lipschitzFree {M : Type*} [MetricSpace
   have hmem : r ∈ Icc (ψ (tx : ℝ)) (ψ 1) := by
     rw [hψ_a, hψ_b]
     exact ⟨hr_pos.le, hr_lt_R.le.trans htx_v₀⟩
-  obtain ⟨tz_real, htz_icc, htz_eq⟩ := intermediate_value_Icc tx.2.2 hψ_cont hmem
-  let tz : I := ⟨tz_real, tx.2.1.trans htz_icc.1, htz_icc.2⟩
+  obtain ⟨tz_real, htz_icc, htz_eq⟩ := intermediate_value_Icc tx.property.2 hψ_cont hmem
+  let tz : I := ⟨tz_real, tx.property.1.trans htz_icc.1, htz_icc.2⟩
   have htz_ext : γ.extend tz_real = γ tz := γ.extend_extends' tz
   let u : M := γ tx
   let z : M := γ tz
@@ -523,15 +528,15 @@ theorem IsLengthSpace.hasDaugavetProperty_lipschitzFree {M : Type*} [MetricSpace
     exact ⟨by have := hupper b hb a ha; rw [dist_comm b a] at this; linarith, hupper a ha b hb⟩
   let T_set : Set M := (T : Set M)
   have hp₀T_set : p₀ ∈ T_set := hp₀T
-  let g₀ : T_set → ℝ := fun p ↦ gVal p.1
+  let g₀ : T_set → ℝ := fun p ↦ gVal p.val
   have hg₀_lip : Metric.IsLipschitz g₀ :=
     Metric.isLipschitz_iff_exists_real.mpr ⟨1, zero_le_one, fun a b ↦ by
       rw [one_mul, Real.dist_eq, Subtype.dist_eq]
-      exact hgVal_lip a.1 a.2 b.1 b.2⟩
+      exact hgVal_lip a.val a.property b.val b.property⟩
   have hg₀_semi : Metric.lipschitzSeminorm g₀ ≤ 1 :=
     Metric.lipschitzSeminorm_le_of_forall zero_le_one fun a b ↦ by
       rw [one_mul, Real.dist_eq, Subtype.dist_eq]
-      exact hgVal_lip a.1 a.2 b.1 b.2
+      exact hgVal_lip a.val a.property b.val b.property
   have hg₀_base : g₀ ⟨p₀, hp₀T_set⟩ = 0 := by
     change gVal p₀ = 0
     rw [hgVal_S₀ p₀ hp₀S₀, h₀.map_basepoint, mul_zero]

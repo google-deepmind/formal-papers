@@ -50,6 +50,11 @@ characterizations for $I - \alpha C C^\dagger$, and non-vacuity and sharpness wi
   `projFirst2`, `isCoerciveCLM_projFirst2_comp_adjoint`,
   `norm_one_sub_two_smul_id_comp_adjoint_eq_one`,
   `one_lt_norm_one_sub_smul_id_comp_adjoint_of_notMem`.
+
+## References
+
+* Samir Adly, Ba Khiet Le, *New General Fixed-Point Approach to Compute the Resolvent of
+  Composite Operators*, arXiv:2502.01664 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

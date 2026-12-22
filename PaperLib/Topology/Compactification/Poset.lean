@@ -470,7 +470,7 @@ theorem isDenseEmbedding_piDiagonalClosure [Nonempty ι] (F : ι → HausdorffCo
     IsDenseEmbedding (piDiagonalClosure F) := by
   obtain ⟨i₀⟩ := ‹Nonempty ι›
   have hpr : Continuous (fun z : closure (Set.range (piDiagonal F)) ↦ (z : ∀ i, F i) i₀) :=
-    (continuous_apply i₀).comp continuous_subtype_val
+    (continuous_apply i₀).comp continuous_subtypeVal
   have hemb : IsEmbedding (piDiagonalClosure F) :=
     IsEmbedding.of_comp (continuous_piDiagonalClosure F) hpr (F i₀).isDenseEmbedding_emb.isEmbedding
   exact { hemb with dense := denseRange_piDiagonalClosure F }
@@ -490,11 +490,11 @@ def piSup [Nonempty ι] (F : ι → HausdorffCompactification X) : HausdorffComp
 factor. -/
 def piSupProjHom [Nonempty ι] (F : ι → HausdorffCompactification X) (i : ι) :
     (piSup F).Hom (F i) :=
-  ⟨⟨fun z : closure (Set.range (piDiagonal F)) ↦ z.1 i,
-    (continuous_apply i).comp continuous_subtype_val⟩, fun _ ↦ rfl⟩
+  ⟨⟨fun z : closure (Set.range (piDiagonal F)) ↦ z.val i,
+    (continuous_apply i).comp continuous_subtypeVal⟩, fun _ ↦ rfl⟩
 
 @[simp, grind =] theorem piSupProjHom_apply [Nonempty ι] (F : ι → HausdorffCompactification X)
-    (i : ι) (z : closure (Set.range (piDiagonal F))) : piSupProjHom F i z = z.1 i := rfl
+    (i : ι) (z : closure (Set.range (piDiagonal F))) : piSupProjHom F i z = z.val i := rfl
 
 /-- The diagonal supremum `piSup F` dominates each factor `F i`. -/
 theorem le_piSup [Nonempty ι] (F : ι → HausdorffCompactification X) (i : ι) : F i ≤ piSup F :=
@@ -524,7 +524,7 @@ def piSupLiftHom [Nonempty ι] {F : ι → HausdorffCompactification X}
 
 @[simp, grind =] theorem coe_piSupLiftHom_apply [Nonempty ι] {F : ι → HausdorffCompactification X}
     {W : HausdorffCompactification X} (q : ∀ i : ι, W.Hom (F i)) (w : W) (i : ι) :
-    (piSupLiftHom q w).1 i = q i w := rfl
+    (piSupLiftHom q w).val i = q i w := rfl
 
 /-- `piSup F` is the least upper bound of `F` in the dominance preorder: `piSup F ≤ W` if and only
 if `F i ≤ W` for every `i : ι`. -/
@@ -564,11 +564,11 @@ theorem exists_isLUB_of_nonempty {S : Set (CompactificationClass X)} (hS : S.Non
     ∃ c : CompactificationClass X, IsLUB S c := by
   have : Nonempty S := hS.to_subtype
   have : Nonempty (Shrink.{u} S) := ⟨equivShrink S ⟨hS.some, hS.some_mem⟩⟩
-  let F : Shrink.{u} S → HausdorffCompactification X := fun j ↦ ((equivShrink S).symm j).1.out
+  let F : Shrink.{u} S → HausdorffCompactification X := fun j ↦ ((equivShrink S).symm j).val.out
   refine ⟨mk (.piSup F), ?_⟩
   have hrange : Set.range (fun j : Shrink.{u} S ↦ mk (F j)) = S := by
     ext c; simp only [F, mem_range, mk_out]
-    exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ ((equivShrink S).symm j).2,
+    exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ ((equivShrink S).symm j).property,
       fun hc ↦ ⟨equivShrink S ⟨c, hc⟩, by simp⟩⟩
   simpa only [hrange] using isLUB_range_mk_piSup F
 
@@ -848,7 +848,7 @@ noncomputable def HausdorffCompactification.endComponentsHomeomorphFreudenthalRe
 
 @[simp, grind =] theorem HausdorffCompactification.endComponentsHomeomorphFreudenthalRemainder_coe
     (e : TauCeti.EndComponents X) :
-    (HausdorffCompactification.endComponentsHomeomorphFreudenthalRemainder e).1 =
+    (HausdorffCompactification.endComponentsHomeomorphFreudenthalRemainder e).val =
       FreudenthalEndSpace.inr e := rfl
 
 /-- Compactness of the Freudenthal remainder `(freudenthal X).remainder`. -/
@@ -919,8 +919,8 @@ private lemma not_exists_continuous_ereal_comp_eq_sinIcc :
   have hb : Tendsto (fun n : ℕ ↦ ((2 * Real.pi * (n : ℝ) + Real.pi / 2 : ℝ) : EReal))
       atTop (𝓝 ⊤) := EReal.tendsto_coe_atTop.comp
     ((tendsto_natCast_atTop_atTop.const_mul_atTop (by positivity)).atTop_add tendsto_const_nhds)
-  have hFa := ((continuous_subtype_val.comp hF_cont).continuousAt.tendsto).comp ha
-  have hFb := ((continuous_subtype_val.comp hF_cont).continuousAt.tendsto).comp hb
+  have hFa := ((continuous_subtypeVal.comp hF_cont).continuousAt.tendsto).comp ha
+  have hFb := ((continuous_subtypeVal.comp hF_cont).continuousAt.tendsto).comp hb
   have hFa0 : ((Subtype.val ∘ F) ∘ fun n : ℕ ↦ ((2 * Real.pi * (n : ℝ) : ℝ) : EReal)) =
       fun _ ↦ 0 := by
     ext n; simp only [comp_apply, hF_ext]

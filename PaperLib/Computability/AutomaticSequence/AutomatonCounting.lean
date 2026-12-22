@@ -79,6 +79,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   `doi:10.1142/s0129054112400448`.
 - J. Shallit, *The Logical Approach to Automatic Sequences*, Cambridge University Press, 2022,
   `isbn:978-1-108-74524-6`, `doi:10.1017/9781108775267`.
+* Shuo Li, *A note on the Lie complexity and beyond*, arXiv:2207.05859 (2022) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 
@@ -254,11 +256,12 @@ private lemma exists_fg_submodule_imp_all_words_lsd {k : ℕ} {f : ℕ → ℤ}
   -- Step 1: Extract finite generators `b` of `M`, `f`-coordinates `v`, and transition rows `row`.
   obtain ⟨M, ⟨S, hS⟩, hfM, hclosed⟩ := hM
   let d : ℕ := S.card
-  let b : Fin d → ℕ → ℤ := fun i ↦ (S.equivFin.symm i).1
+  let b : Fin d → ℕ → ℤ := fun i ↦ (S.equivFin.symm i).val
   have hrange_b : Set.range b = (S : Set (ℕ → ℤ)) := by
     ext g
     simp only [Set.mem_range, Finset.mem_coe]
-    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (S.equivFin.symm i).2, fun hg ↦ ⟨S.equivFin ⟨g, hg⟩, by simp [b]⟩⟩
+    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸
+        (S.equivFin.symm i).property, fun hg ↦ ⟨S.equivFin ⟨g, hg⟩, by simp [b]⟩⟩
   have hspan_b : Submodule.span ℤ (Set.range b) = M := by rw [hrange_b, hS]
   have hb_mem : ∀ i : Fin d, b i ∈ M := fun i ↦ hspan_b ▸ Submodule.subset_span ⟨i, rfl⟩
   obtain ⟨v, hv⟩ := (Submodule.mem_span_range_iff_exists_fun ℤ).mp (hspan_b ▸ hfM)
@@ -623,8 +626,8 @@ private def dfaSnocPrefixEquiv {k m : ℕ} {σ : Type*} (M : DFA (Fin (m + 1) �
       {x : List (Fin m → Fin k) // x.length = y.length ∧ M.eval (zipSnoc x y) = q} where
   toFun := fun ⟨f, hf⟩ ↦ ⟨List.ofFn f, List.length_ofFn, hf⟩
   invFun := fun ⟨x, hxlen, hx⟩ ↦
-    ⟨fun j ↦ x[j.1]'(by rw [hxlen]; exact j.2), by
-      have hof : List.ofFn (fun j : Fin y.length ↦ x[j.1]'(by rw [hxlen]; exact j.2)) = x := by
+    ⟨fun j ↦ x[j.val]'(by rw [hxlen]; exact j.isLt), by
+      have hof : List.ofFn (fun j : Fin y.length ↦ x[j.val]'(by rw [hxlen]; exact j.isLt)) = x := by
         apply List.ext_getElem (by simp [hxlen]); intro j _ _; simp
       rw [hof]; exact hx⟩
   left_inv := fun ⟨_, _⟩ ↦ by ext i; simp
@@ -667,9 +670,11 @@ theorem isKRegular_ncard_of_dfa_snoc {k m : ℕ} (hk : 2 ≤ k) {σ : Type*} [Fi
     {x : List (Fin m → Fin k) // x.length = L ∧ M.eval (zipSnoc x y) = q}
   let B : σ → Type _ := fun q ↦ {u : Fin m → ℕ // u ∈ tailTupleSet k m hk M q}
   have hA_fin : ∀ q : σ, Finite (A q) := fun q ↦
-    Finite.of_injective (fun a : A q ↦ (fun j : Fin L ↦ a.1[j.1]'(by rw [a.2.1]; exact j.2)))
-      fun a₁ a₂ h ↦ Subtype.ext <| List.ext_getElem (a₁.2.1.trans a₂.2.1.symm) fun j hj₁ _ ↦
-        congrFun h ⟨j, a₁.2.1 ▸ hj₁⟩
+    Finite.of_injective (fun a : A q ↦
+        (fun j : Fin L ↦ a.val[j.val]'(by rw [a.property.1]; exact j.isLt)))
+      fun a₁ a₂ h ↦ Subtype.ext <| List.ext_getElem
+          (a₁.property.1.trans a₂.property.1.symm) fun j hj₁ _ ↦
+        congrFun h ⟨j, a₁.property.1 ▸ hj₁⟩
   have hAB_fin : ∀ q : σ, Finite (A q × B q) := fun q ↦ by
     by_cases hq : q ∈ Set.range M.eval
     · have hB_fin : Finite (B q) :=
@@ -732,7 +737,7 @@ theorem isKRegular_ncard_of_dfa_snoc {k m : ℕ} (hk : 2 ≤ k) {σ : Type*} [Fi
         refine Sigma.ext hq' ?_
         have hpair : ∀ (q₁ q₂ : σ), q₁ = q₂ →
             ∀ (a₁ : A q₁) (b₁ : B q₁) (a₂ : A q₂) (b₂ : B q₂),
-              a₁.1 = a₂.1 → b₁.1 = b₂.1 →
+              a₁.val = a₂.val → b₁.val = b₂.val →
               (⟨a₁, b₁⟩ : A q₁ × B q₁) ≍ (⟨a₂, b₂⟩ : A q₂ × B q₂) := by
           rintro _ _ rfl ⟨_, _, _⟩ ⟨_, _⟩ ⟨_, _, _⟩ ⟨_, _⟩ rfl rfl; rfl
         exact hpair _ q hq' _ _ ⟨x, hxlen, hxq⟩ ⟨t, hm⟩ hx' hdiv }

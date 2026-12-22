@@ -46,6 +46,11 @@ matrix rings and algebras containing a system of matrix units `e : I → I → A
 * `PaperLib.Matrix.not_exists_central_splitting_of_normalizedRank_map_zmod_two`: unital
   rank-doubling map `M₂(ZMod 2) →ₗ[ZMod 2] M₄(ZMod 2)` preserving normalized rank and idempotents
   that cannot admit a multiplicative/anti-multiplicative central splitting.
+
+## References
+
+* Oksana Bezushchak, *Normalized Rank- and Determinant-Preserving Mappings of Locally Matrix
+  Algebras*, arXiv:2601.06950 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -904,7 +909,7 @@ theorem exists_central_splitting_of_isJordanRingHom {F n B : Type*} [CommRing F]
       e₁ * e₂ = 0 ∧ e₂ * e₁ = 0 ∧ e₁ + e₂ = 1 ∧
       (∀ A : Matrix n n F, e₁ * φ A = φ A * e₁) ∧
       (∀ A : Matrix n n F, e₂ * φ A = φ A * e₂) ∧
-      (∀ A : Matrix n n F, φ A = (φ₁ A).1 + (φ₂ A).unop.1) := by
+      (∀ A : Matrix n n F, φ A = (φ₁ A).val + (φ₂ A).unop.val) := by
   by_cases hn : 2 ≤ Fintype.card n
   · have he := Matrix.isMatrixUnits_single (I := n) (R := F)
     obtain ⟨e₁, e₂, he₁, he₂, h12, h21, hsum, hc1, hc2, hmul, hanti⟩ :=
@@ -1133,7 +1138,7 @@ theorem exists_isJordanRingHom_split_non_trivial_rat :
       IsJordanRingHom φ ∧
       e₁ ≠ 0 ∧ e₂ ≠ 0 ∧ e₁ * e₂ = 0 ∧ e₂ * e₁ = 0 ∧ e₁ + e₂ = 1 ∧
       (∀ A, e₁ * φ A = φ A * e₁) ∧ (∀ A, e₂ * φ A = φ A * e₂) ∧
-      (∀ A, φ A = (φ₁ A).1 + (φ₂ A).unop.1) := by
+      (∀ A, φ A = (φ₁ A).val + (φ₂ A).unop.val) := by
   have h1 : splitRatMap 1 = 1 := by
     ext i j <;> simp [splitRatMap_apply]
   have hJ : IsJordanRingHom splitRatMap := by
@@ -1174,7 +1179,7 @@ theorem not_exists_central_splitting_of_normalizedRank_map_zmod_two :
             (φ₁ : Matrix (Fin 2) (Fin 2) (ZMod 2) →ₐ[ZMod 2] he₁.Corner)
             (φ₂ : Matrix (Fin 2) (Fin 2) (ZMod 2) →ₐ[ZMod 2] (he₂.Corner)ᵐᵒᵖ),
             e₁ * e₂ = 0 ∧ e₂ * e₁ = 0 ∧ e₁ + e₂ = 1 ∧
-            (∀ A, φ A = (φ₁ A).1 + (φ₂ A).unop.1) := by
+            (∀ A, φ A = (φ₁ A).val + (φ₂ A).unop.val) := by
   obtain ⟨φ, h1, hrank, hnotJ⟩ := Matrix.exists_normalizedRank_map_not_isJordanRingHom_zmod_two
   refine ⟨φ, h1, hrank, fun P hP ↦
       Matrix.maps_idempotent_of_rank_map φ h1 (fun A ↦ by
@@ -1182,19 +1187,21 @@ theorem not_exists_central_splitting_of_normalizedRank_map_zmod_two :
   rintro ⟨e₁, e₂, he₁, he₂, φ₁, φ₂, h12, h21, hsum, hdecomp⟩
   apply hnotJ
   refine IsJordanRingHom.of_isCancelAdd h1 φ.map_add fun A B ↦ ?_
-  have hc1 : ∀ X Y : Matrix (Fin 2) (Fin 2) (ZMod 2), (φ₁ X).1 * (φ₂ Y).unop.1 = 0 := fun X Y ↦ by
+  have hc1 : ∀ X Y : Matrix (Fin 2) (Fin 2) (ZMod 2), (φ₁ X).val * (φ₂ Y).unop.val = 0 :=
+    fun X Y ↦ by
     have hX := he₁.corner_val_mul (φ₁ X)
     have hY := he₂.mul_corner_val (φ₂ Y).unop
-    calc (φ₁ X).1 * (φ₂ Y).unop.1
-        = ((φ₁ X).1 * e₁) * (e₂ * (φ₂ Y).unop.1) := by rw [hX, hY]
-      _ = (φ₁ X).1 * (e₁ * e₂) * (φ₂ Y).unop.1 := by simp only [mul_assoc]
+    calc (φ₁ X).val * (φ₂ Y).unop.val
+        = ((φ₁ X).val * e₁) * (e₂ * (φ₂ Y).unop.val) := by rw [hX, hY]
+      _ = (φ₁ X).val * (e₁ * e₂) * (φ₂ Y).unop.val := by simp only [mul_assoc]
       _ = 0 := by rw [h12, mul_zero, zero_mul]
-  have hc2 : ∀ X Y : Matrix (Fin 2) (Fin 2) (ZMod 2), (φ₂ X).unop.1 * (φ₁ Y).1 = 0 := fun X Y ↦ by
+  have hc2 : ∀ X Y : Matrix (Fin 2) (Fin 2) (ZMod 2), (φ₂ X).unop.val * (φ₁ Y).val = 0 :=
+    fun X Y ↦ by
     have hX := he₂.corner_val_mul (φ₂ X).unop
     have hY := he₁.mul_corner_val (φ₁ Y)
-    calc (φ₂ X).unop.1 * (φ₁ Y).1
-        = ((φ₂ X).unop.1 * e₂) * (e₁ * (φ₁ Y).1) := by rw [hX, hY]
-      _ = (φ₂ X).unop.1 * (e₂ * e₁) * (φ₁ Y).1 := by simp only [mul_assoc]
+    calc (φ₂ X).unop.val * (φ₁ Y).val
+        = ((φ₂ X).unop.val * e₂) * (e₁ * (φ₁ Y).val) := by rw [hX, hY]
+      _ = (φ₂ X).unop.val * (e₂ * e₁) * (φ₁ Y).val := by simp only [mul_assoc]
       _ = 0 := by rw [h21, mul_zero, zero_mul]
   rw [hdecomp (A * B * A), hdecomp A, hdecomp B]
   simp only [map_mul, MulOpposite.unop_mul, IsIdempotentElem.Corner.val_mul, add_mul, mul_add]

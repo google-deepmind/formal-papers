@@ -45,6 +45,12 @@ chains `Fin (N + 1) → ℝ` with forward transition rates `kPlus`, backward tra
   `NumericalAnalysis.nonneg_of_chainAdvDiffOp_add_eq_zero`,
   `NumericalAnalysis.sum_abs_sub_le_of_chainAdvDiffOp_res`,
   `NumericalAnalysis.chainAdvDiffOp_witness_real`.
+
+## References
+
+* Eleonora Agostinelli, Keith L. Chambers, Helen M. Byrne, Mohit P. Dalwadi, *A multiscale
+  discrete-to-continuum framework for structured population models*, arXiv:2603.15217 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

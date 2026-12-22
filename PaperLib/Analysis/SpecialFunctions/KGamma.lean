@@ -28,6 +28,11 @@ to Euler's Gamma function and rising Pochhammer polynomials:
 * `Real.kPochhammer`, `Real.kPochhammer_def`, `Real.kPochhammer_zero`, `Real.kPochhammer_one`,
   `Real.kPochhammer_neg_one`, `Real.kPochhammer_natCast_eq_pow_mul_ascPochhammer`: the Pochhammer
   $k$-symbol and its reduction to rising Pochhammer polynomials.
+
+## References
+
+* Aaron Hendrickson, Claude F. Leibovici, *Exact and approximate solutions to the minimum of
+  $1+x+\cdots+x^{2n}$*, arXiv:2105.00135 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -63,6 +63,11 @@ For $m \ge 5$, $V_m(K)$ is faithful and irreducible (even on $\mathfrak{A}_m$), 
   `Equiv.Perm.ker_fullyDeletedAction_zmod2_five`,
   `Equiv.Perm.finrank_range_sub_id_swap_zmod2_five`,
   `Equiv.Perm.finrank_range_sub_id_double_swap_zmod2_five`: concrete $\mathbb{F}_2$ witnesses.
+
+## References
+
+* Coen del Valle, Nick Gill, Pablo Spiga, *On the maximum relational complexity of affine
+  groups*, arXiv:2610.20077 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -197,9 +202,9 @@ theorem rootVec_coe (a b : Fin m) :
 /-- Linear endomorphism of $U_m(K)$ induced by $\sigma \in \mathfrak{S}_m$. -/
 def permZeroSumMap (σ : Equiv.Perm (Fin m)) :
     zeroSumSubmodule K m →ₗ[K] zeroSumSubmodule K m where
-  toFun u := ⟨permActionEquiv K m σ u.1, permActionEquiv_mem_zeroSumSubmodule K m σ u.2⟩
-  map_add' u v := Subtype.ext (map_add (permActionEquiv K m σ) u.1 v.1)
-  map_smul' c u := Subtype.ext (map_smul (permActionEquiv K m σ) c u.1)
+  toFun u := ⟨permActionEquiv K m σ u.val, permActionEquiv_mem_zeroSumSubmodule K m σ u.property⟩
+  map_add' u v := Subtype.ext (map_add (permActionEquiv K m σ) u.val v.val)
+  map_smul' c u := Subtype.ext (map_smul (permActionEquiv K m σ) c u.val)
 
 /-- Linear endomorphism of $V_m(K)$ induced by $\sigma \in \mathfrak{S}_m$. -/
 def permFullyDeletedMap (σ : Equiv.Perm (Fin m)) :
@@ -211,8 +216,8 @@ def permFullyDeletedMap (σ : Equiv.Perm (Fin m)) :
 theorem permFullyDeletedMap_apply_toFullyDeleted (σ : Equiv.Perm (Fin m))
     (u : zeroSumSubmodule K m) :
     permFullyDeletedMap K m σ (toFullyDeleted K m u) =
-      toFullyDeleted K m ⟨permActionEquiv K m σ u.1,
-        permActionEquiv_mem_zeroSumSubmodule K m σ u.2⟩ := rfl
+      toFullyDeleted K m ⟨permActionEquiv K m σ u.val,
+        permActionEquiv_mem_zeroSumSubmodule K m σ u.property⟩ := rfl
 
 /-- Induced $\mathfrak{S}_m$-representation on $V_m(K)$. -/
 def fullyDeletedAction :
@@ -252,8 +257,8 @@ def fullyDeletedAction :
 @[simp, grind =]
 theorem fullyDeletedAction_mk (σ : Equiv.Perm (Fin m)) (u : zeroSumSubmodule K m) :
     fullyDeletedAction K m σ (toFullyDeleted K m u) =
-      toFullyDeleted K m ⟨permActionEquiv K m σ u.1,
-        permActionEquiv_mem_zeroSumSubmodule K m σ u.2⟩ := by
+      toFullyDeleted K m ⟨permActionEquiv K m σ u.val,
+        permActionEquiv_mem_zeroSumSubmodule K m σ u.property⟩ := by
   change permFullyDeletedMap K m σ (toFullyDeleted K m u) = _
   exact permFullyDeletedMap_apply_toFullyDeleted K m σ u
 
@@ -307,8 +312,8 @@ private theorem finrank_diagInZeroSum_of_cast_ne_zero (hm : (m : K) ≠ 0) :
   have hbot : diagInZeroSum K m = ⊥ := by
     rw [Submodule.eq_bot_iff]; intro u hu
     obtain ⟨c, hc⟩ := (mem_diagSubmodule_iff K m).mp hu
-    have hc' : ∀ i : Fin m, u.1 i = c := hc
-    have hcm : (m : K) * c = 0 := by simpa [hc'] using (mem_zeroSumSubmodule_iff K m).mp u.2
+    have hc' : ∀ i : Fin m, u.val i = c := hc
+    have hcm : (m : K) * c = 0 := by simpa [hc'] using (mem_zeroSumSubmodule_iff K m).mp u.property
     have hc0 : c = 0 := (mul_eq_zero.mp hcm).resolve_left hm
     apply Subtype.ext; ext i; rw [hc' i, hc0]; rfl
   rw [hbot, finrank_bot]
@@ -407,8 +412,9 @@ theorem ker_fullyDeletedAction_eq_bot_of_cast_ne_zero (hm : 3 ≤ m) (hchar : (m
       toFullyDeleted K m (rootVec K m i j) := by rw [MonoidHom.mem_ker] at hσ; rw [hσ]; rfl
   rw [fullyDeletedAction_rootVec, ← sub_eq_zero, ← map_sub, toFullyDeleted_eq_zero_iff] at hact
   obtain ⟨c, hc⟩ := (mem_diagSubmodule_iff K m).mp hact
-  have hsum := (mem_zeroSumSubmodule_iff K m).mp (rootVec K m (σ i) (σ j) - rootVec K m i j).2
-  have hc' : ∀ t : Fin m, (rootVec K m (σ i) (σ j) - rootVec K m i j).1 t = c := hc
+  have hsum := (mem_zeroSumSubmodule_iff K m).mp (rootVec K m (σ i) (σ j) -
+    rootVec K m i j).property
+  have hc' : ∀ t : Fin m, (rootVec K m (σ i) (σ j) - rootVec K m i j).val t = c := hc
   have hcm : (m : K) * c = 0 := by simpa [hc'] using hsum
   have hc0 : c = 0 := (mul_eq_zero.mp hcm).resolve_left hchar
   exact sub_eq_zero.mp (funext fun t ↦ (hc' t).trans hc0)
@@ -440,7 +446,7 @@ variable (K : Type*) [CommRing K] (m : ℕ)
 
 /-- Dot product restricted to $U_m(K)$. -/
 def zeroSumDotBilin : LinearMap.BilinForm K (zeroSumSubmodule K m) :=
-  LinearMap.mk₂ K (fun u v ↦ ∑ i : Fin m, u.1 i * v.1 i)
+  LinearMap.mk₂ K (fun u v ↦ ∑ i : Fin m, u.val i * v.val i)
     (fun _ _ _ ↦ by simp [add_mul, Finset.sum_add_distrib])
     (fun _ _ _ ↦ by simp [mul_assoc, Finset.mul_sum])
     (fun _ _ _ ↦ by simp [mul_add, Finset.sum_add_distrib])
@@ -451,19 +457,19 @@ def fullyDeletedForm : LinearMap.BilinForm K (FullyDeletedModule K m) :=
   (zeroSumDotBilin K m).liftQ₂ (diagInZeroSum K m) (diagInZeroSum K m)
     (fun u hu ↦ by
       rw [LinearMap.mem_ker]; ext v; obtain ⟨c, hc⟩ := (mem_diagSubmodule_iff K m).mp hu
-      have hc' : ∀ i : Fin m, u.1 i = c := hc
-      change ∑ i : Fin m, u.1 i * v.1 i = 0
-      simp only [hc', ← Finset.mul_sum, (mem_zeroSumSubmodule_iff K m).mp v.2, mul_zero])
+      have hc' : ∀ i : Fin m, u.val i = c := hc
+      change ∑ i : Fin m, u.val i * v.val i = 0
+      simp only [hc', ← Finset.mul_sum, (mem_zeroSumSubmodule_iff K m).mp v.property, mul_zero])
     (fun u hu ↦ by
       rw [LinearMap.mem_ker]; ext v; obtain ⟨c, hc⟩ := (mem_diagSubmodule_iff K m).mp hu
-      have hc' : ∀ i : Fin m, u.1 i = c := hc
-      change ∑ i : Fin m, v.1 i * u.1 i = 0
-      simp only [hc', ← Finset.sum_mul, (mem_zeroSumSubmodule_iff K m).mp v.2, zero_mul])
+      have hc' : ∀ i : Fin m, u.val i = c := hc
+      change ∑ i : Fin m, v.val i * u.val i = 0
+      simp only [hc', ← Finset.sum_mul, (mem_zeroSumSubmodule_iff K m).mp v.property, zero_mul])
 
 @[simp, grind =]
 theorem fullyDeletedForm_mk (u v : zeroSumSubmodule K m) :
     fullyDeletedForm K m (toFullyDeleted K m u) (toFullyDeleted K m v) =
-      ∑ i : Fin m, u.1 i * v.1 i := rfl
+      ∑ i : Fin m, u.val i * v.val i := rfl
 
 /-- `fullyDeletedForm K m` is symmetric over any commutative ring $K$. -/
 theorem fullyDeletedForm_isSymm : (fullyDeletedForm K m).IsSymm := by
@@ -480,19 +486,19 @@ theorem fullyDeletedForm_invariant (σ : Equiv.Perm (Fin m)) (x y : FullyDeleted
   obtain ⟨u, rfl⟩ := toFullyDeleted_surjective K m x
   obtain ⟨v, rfl⟩ := toFullyDeleted_surjective K m y
   rw [fullyDeletedAction_mk, fullyDeletedAction_mk, fullyDeletedForm_mk, fullyDeletedForm_mk]
-  exact Equiv.sum_comp σ.symm (fun i ↦ u.1 i * v.1 i)
+  exact Equiv.sum_comp σ.symm (fun i ↦ u.val i * v.val i)
 
 theorem fullyDeletedForm_rootVec_mk (a b : Fin m) (u : zeroSumSubmodule K m) :
     fullyDeletedForm K m (toFullyDeleted K m (rootVec K m a b)) (toFullyDeleted K m u) =
-      u.1 a - u.1 b := by
+      u.val a - u.val b := by
   rw [fullyDeletedForm_mk]; simp [rootVec_coe, Pi.single_apply, sub_mul, Finset.sum_sub_distrib]
 
 /-- In characteristic $2$, `fullyDeletedForm K m` is alternating on $V_m(K)$. -/
 theorem fullyDeletedForm_isAlt [CharP K 2] : (fullyDeletedForm K m).IsAlt := by
   intro x; obtain ⟨u, rfl⟩ := toFullyDeleted_surjective K m x; rw [fullyDeletedForm_mk]
-  have hsq : (∑ i : Fin m, u.1 i * u.1 i) = (∑ i : Fin m, u.1 i) ^ 2 := by
+  have hsq : (∑ i : Fin m, u.val i * u.val i) = (∑ i : Fin m, u.val i) ^ 2 := by
     rw [CharTwo.sum_sq]; exact Finset.sum_congr rfl fun _ _ ↦ (sq _).symm
-  rw [hsq, (mem_zeroSumSubmodule_iff K m).mp u.2, zero_pow two_ne_zero]
+  rw [hsq, (mem_zeroSumSubmodule_iff K m).mp u.property, zero_pow two_ne_zero]
 
 end BilinearForm
 
@@ -508,7 +514,7 @@ theorem fullyDeletedForm_nondegenerate : (fullyDeletedForm K m).Nondegenerate :=
   rw [toFullyDeleted_eq_zero_iff, mem_diagSubmodule_iff]
   rcases Nat.eq_zero_or_pos m with rfl | hpos
   · exact ⟨0, fun i ↦ Fin.elim0 i⟩
-  · refine ⟨u.1 ⟨0, hpos⟩, fun i ↦ sub_eq_zero.mp ?_⟩
+  · refine ⟨u.val ⟨0, hpos⟩, fun i ↦ sub_eq_zero.mp ?_⟩
     have h0 := hx (toFullyDeleted K m (rootVec K m i ⟨0, hpos⟩))
     rwa [(fullyDeletedForm_isSymm K m).eq, fullyDeletedForm_rootVec_mk] at h0
 
@@ -574,8 +580,8 @@ private theorem mem_ker_permActionEquiv_sub_id_iff (σ : Equiv.Perm (Fin m)) (v 
 private noncomputable def kerPermSubIdEquivOrbits (σ : Equiv.Perm (Fin m)) :
     LinearMap.ker ((permActionEquiv K m σ).toLinearMap - LinearMap.id) ≃ₗ[K]
       (Quotient (Equiv.Perm.SameCycle.setoid σ) → K) where
-  toFun v := Quotient.lift v.1 fun _ _ h ↦
-    eq_of_sameCycle_of_apply_eq ((mem_ker_permActionEquiv_sub_id_iff σ v.1).mp v.2) h
+  toFun v := Quotient.lift v.val fun _ _ h ↦
+    eq_of_sameCycle_of_apply_eq ((mem_ker_permActionEquiv_sub_id_iff σ v.val).mp v.property) h
   map_add' _ _ := funext fun q ↦ Quotient.inductionOn q fun _ ↦ rfl
   map_smul' _ _ := funext fun q ↦ Quotient.inductionOn q fun _ ↦ rfl
   invFun f := ⟨fun i ↦ f (Quotient.mk (Equiv.Perm.SameCycle.setoid σ) i),
@@ -614,8 +620,8 @@ theorem finrank_range_sub_id_fullyDeletedAction_le (σ : Equiv.Perm (Fin m)) :
   have hsub : LinearMap.range ((fullyDeletedAction K m σ).toLinearMap - LinearMap.id) ≤
       LinearMap.range f := by
     rintro _ ⟨x, rfl⟩; obtain ⟨u, rfl⟩ := toFullyDeleted_surjective K m x
-    refine ⟨⟨T_P u.1, ⟨u.1, rfl⟩⟩, ?_⟩
-    change toFullyDeleted K m ⟨permActionEquiv K m σ u.1 - u.1, _⟩ =
+    refine ⟨⟨T_P u.val, ⟨u.val, rfl⟩⟩, ?_⟩
+    change toFullyDeleted K m ⟨permActionEquiv K m σ u.val - u.val, _⟩ =
       fullyDeletedAction K m σ (toFullyDeleted K m u) - toFullyDeleted K m u
     rw [fullyDeletedAction_mk, ← map_sub]; rfl
   exact (Submodule.finrank_mono hsub).trans (LinearMap.finrank_range_le f)
@@ -639,14 +645,14 @@ private theorem finrank_range_quot_permSubId_le (σ : Equiv.Perm (Fin m)) :
       let s : K := ∑ i : Fin m, v i
       let u : zeroSumSubmodule K m := ⟨v - s • e₀, by
         rw [mem_zeroSumSubmodule_iff]; simp [s, e₀, Finset.sum_sub_distrib, ← Finset.mul_sum]⟩
-      have h1 : q ⟨T_P u.1, ⟨u.1, rfl⟩⟩ = T_V (toFullyDeleted K m u) := by
-        change toFullyDeleted K m ⟨permActionEquiv K m σ u.1 - u.1, _⟩ =
+      have h1 : q ⟨T_P u.val, ⟨u.val, rfl⟩⟩ = T_V (toFullyDeleted K m u) := by
+        change toFullyDeleted K m ⟨permActionEquiv K m σ u.val - u.val, _⟩ =
           fullyDeletedAction K m σ (toFullyDeleted K m u) - toFullyDeleted K m u
         rw [fullyDeletedAction_mk, ← map_sub]; rfl
       have hdecomp : q ⟨T_P v, ⟨v, rfl⟩⟩ = T_V (toFullyDeleted K m u) + s • w₀ := by
         rw [← h1, ← map_smul, ← map_add]; congr 1; apply Subtype.ext
-        change T_P v = T_P u.1 + s • T_P e₀
-        rw [← map_smul, ← map_add, show u.1 + s • e₀ = v by simp [u]]
+        change T_P v = T_P u.val + s • T_P e₀
+        rw [← map_smul, ← map_add, show u.val + s • e₀ = v by simp [u]]
       rw [hdecomp]
       exact Submodule.add_mem_sup ⟨toFullyDeleted K m u, rfl⟩
         (Submodule.smul_mem _ s (Submodule.subset_span (Set.mem_singleton w₀)))
@@ -664,7 +670,7 @@ private theorem finrank_range_sub_id_perm_le_add_two (σ : Equiv.Perm (Fin m)) :
   let q := (toFullyDeleted K m).comp (Submodule.inclusion (range_permSubId_le_zeroSum (K := K) σ))
   have hker_finrank : Module.finrank K (LinearMap.ker q) ≤ 1 := by
     let g : LinearMap.ker q →ₗ[K] diagSubmodule K m :=
-      { toFun := fun w ↦ ⟨w.1.1, (toFullyDeleted_eq_zero_iff K m _).mp w.2⟩
+      { toFun := fun w ↦ ⟨w.val.val, (toFullyDeleted_eq_zero_iff K m _).mp w.property⟩
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl }
     have hginj : Function.Injective g := fun _ _ h ↦ by
@@ -808,21 +814,21 @@ theorem finrank_range_sub_id_fullyDeletedAction_of_isThreeCycle (hm : 5 ≤ m)
     rw [finrank_range_sub_id_permActionEquiv] at hle
     have hcard := σ.orbitCount_eq_card_parts_partition
     have hparts : σ.partition.parts = {3} + Multiset.replicate (m - 3) 1 := by
-      rw [Equiv.Perm.parts_partition, hσ.cycleType, hσ.card_support, Fintype.card_fin]
+      rw [Equiv.Perm.parts_partition, hσ.cycleType, hσ.card_supportFinset, Fintype.card_fin]
     rw [hparts, Multiset.card_add, Multiset.card_singleton, Multiset.card_replicate] at hcard; omega
-  obtain ⟨a, ha⟩ : σ.support.Nonempty :=
-    Finset.nonempty_iff_ne_empty.mpr (Equiv.Perm.support_eq_empty_iff.not.mpr hσ.ne_one)
+  obtain ⟨a, ha⟩ : σ.supportFinset.Nonempty :=
+    Finset.ne_empty_iff_nonempty.mp (supportFinset_eq_empty_iff.not.mpr hσ.ne_one)
   let b := σ a; let c := σ b
-  have hsupp : σ.support = {a, b, c} := (hσ.support_eq_iff_mem_support).mpr ha
-  have hab : a ≠ b := (Equiv.Perm.mem_support.mp ha).symm
+  have hsupp : σ.supportFinset = {a, b, c} := (hσ.supportFinset_eq_iff_mem_supportFinset).mpr ha
+  have hab : a ≠ b := (mem_supportFinset_iff.mp ha).symm
   have hbc : b ≠ c := fun h ↦ hab (σ.injective h)
   have hac : a ≠ c := fun h ↦ by
-    have hcard3 := hσ.card_support; rw [hsupp, ← h] at hcard3
+    have hcard3 := hσ.card_supportFinset; rw [hsupp, ← h] at hcard3
     have heq : ({a, b, a} : Finset (Fin m)) = {a, b} := by ext x; simp; tauto
     rw [heq] at hcard3; have := Finset.card_le_two (a := a) (b := b); omega
   obtain ⟨t, hta, htb, htc, _⟩ := exists_notMem_quad hm a b c a
   have hσt : σ t = t := by
-    by_contra h; have hmem : t ∈ σ.support := Equiv.Perm.mem_support.mpr h
+    by_contra h; have hmem : t ∈ σ.supportFinset := mem_supportFinset_iff.mpr h
     rw [hsupp] at hmem; simp only [Finset.mem_insert, Finset.mem_singleton] at hmem
     rcases hmem with rfl | rfl | rfl <;> contradiction
   have hli := rootVec_linearIndependent_two_of_ne (K := K) hbc.symm hac.symm hbc.symm hab.symm hab
@@ -892,16 +898,16 @@ private theorem isThreeCycle_or_double_swap_of_sub_orbitCount_eq_two
     have hprod : τ₁ * τ₂ = σ := prod_of_cycleFactorsFinset_eq_pair hne hcf
     have hcyc1 : τ₁.IsCycle := (Equiv.Perm.mem_cycleFactorsFinset_iff.mp (by rw [hcf]; simp)).1
     have hcyc2 : τ₂.IsCycle := (Equiv.Perm.mem_cycleFactorsFinset_iff.mp (by rw [hcf]; simp)).1
-    have hlen : τ₁.support.card = 2 ∧ τ₂.support.card = 2 := by
+    have hlen : τ₁.supportFinset.card = 2 ∧ τ₂.supportFinset.card = 2 := by
       have hct' := hdisj.cycleType_mul; rw [hprod, hct, hcyc1.cycleType, hcyc2.cycleType] at hct'
       have hsum := congrArg Multiset.sum hct'
       simp only [Multiset.sum_pair, Multiset.sum_add, Multiset.sum_singleton] at hsum
-      have := hcyc1.two_le_card_support; have := hcyc2.two_le_card_support; omega
-    obtain ⟨a, b, hab, rfl⟩ := Equiv.Perm.card_support_eq_two.mp hlen.1
-    obtain ⟨c, d, hcd, rfl⟩ := Equiv.Perm.card_support_eq_two.mp hlen.2
-    have hd' : _root_.Disjoint (Equiv.swap a b).support (Equiv.swap c d).support :=
-      Equiv.Perm.disjoint_iff_disjoint_support.mp hdisj
-    rw [Equiv.Perm.support_swap hab, Equiv.Perm.support_swap hcd] at hd'
+      have := hcyc1.two_le_card_supportFinset; have := hcyc2.two_le_card_supportFinset; omega
+    obtain ⟨a, b, hab, rfl⟩ := card_supportFinset_eq_two.mp hlen.1
+    obtain ⟨c, d, hcd, rfl⟩ := card_supportFinset_eq_two.mp hlen.2
+    have hd' : _root_.Disjoint (Equiv.swap a b).supportFinset (Equiv.swap c d).supportFinset :=
+      disjoint_iff_disjoint_supportFinset.mp hdisj
+    rw [supportFinset_swap hab, supportFinset_swap hcd] at hd'
     simp only [Finset.disjoint_insert_left, Finset.disjoint_singleton_left, Finset.mem_insert,
       Finset.mem_singleton, not_or] at hd'
     exact ⟨a, b, c, d, hab, hd'.1.1, hd'.1.2, hd'.2.1, hd'.2.2, hcd, hprod.symm⟩
@@ -918,23 +924,23 @@ private theorem isSwap_of_sub_orbitCount_eq_one {σ : Equiv.Perm (Fin m)}
 
 private theorem cycle_card_cast_eq_zero_of_ones_mem {σ : Equiv.Perm (Fin m)} {v : Fin m → K}
     (hv : permActionEquiv K m σ v - v = fun _ ↦ (1 : K)) :
-    (∀ i : Fin m, σ i ≠ i) ∧ ∀ c ∈ σ.cycleFactorsFinset, (c.support.card : K) = 0 := by
+    (∀ i : Fin m, σ i ≠ i) ∧ ∀ c ∈ σ.cycleFactorsFinset, (c.supportFinset.card : K) = 0 := by
   refine ⟨fun i hi ↦ ?_, fun c hc ↦ ?_⟩
   · have hvi := congrFun hv i
     simp only [Pi.sub_apply, permActionEquiv_apply, (Equiv.symm_apply_eq σ).mpr hi.symm,
       sub_self] at hvi; exact one_ne_zero hvi.symm
   · have hact := (Equiv.Perm.mem_cycleFactorsFinset_iff.mp hc).2
-    have hbij : ∑ i ∈ c.support, v (σ.symm i) = ∑ i ∈ c.support, v i :=
+    have hbij : ∑ i ∈ c.supportFinset, v (σ.symm i) = ∑ i ∈ c.supportFinset, v i :=
       Finset.sum_bij (fun i _ ↦ σ.symm i)
         (fun i hi ↦ by
-          have hci : c.symm i ∈ c.support := Equiv.Perm.mem_support.mpr fun h0 ↦
-            Equiv.Perm.mem_support.mp hi (by simpa using congrArg c h0)
+          have hci : c.symm i ∈ c.supportFinset := mem_supportFinset_iff.mpr fun h0 ↦
+            mem_supportFinset_iff.mp hi (by simpa using congrArg c h0)
           rwa [show σ.symm i = c.symm i from σ.injective
             (by rw [Equiv.apply_symm_apply, ← hact (c.symm i) hci, Equiv.apply_symm_apply])])
         (fun _ _ _ _ h ↦ σ.symm.injective h)
-        (fun j hj ↦ ⟨σ j, by rw [← hact j hj]; exact Equiv.Perm.apply_mem_support.mpr hj, by simp⟩)
+        (fun j hj ↦ ⟨σ j, by rw [← hact j hj]; exact apply_mem_supportFinset.mpr hj, by simp⟩)
         (fun _ _ ↦ rfl)
-    have hsum1 : ∑ i ∈ c.support, (1 : K) = ∑ i ∈ c.support, (v (σ.symm i) - v i) :=
+    have hsum1 : ∑ i ∈ c.supportFinset, (1 : K) = ∑ i ∈ c.supportFinset, (v (σ.symm i) - v i) :=
       Finset.sum_congr rfl fun i _ ↦ (congrFun hv i).symm
     rw [Finset.sum_const, nsmul_eq_mul, mul_one, Finset.sum_sub_distrib, hbij, sub_self] at hsum1
     exact hsum1
@@ -1014,12 +1020,12 @@ private theorem two_le_finrank_range_sub_id_of_sub_orbitCount_eq_three (hm : 5 �
     have hker_bot : LinearMap.ker q = ⊥ := by
       rw [Submodule.eq_bot_iff]; intro w hw
       obtain ⟨c, hc⟩ := (mem_diagSubmodule_iff K m).mp ((toFullyDeleted_eq_zero_iff K m _).mp hw)
-      have hc' : ∀ i : Fin m, w.1 i = c := hc
+      have hc' : ∀ i : Fin m, w.val i = c := hc
       by_cases hc0 : c = 0
       · apply Subtype.ext; ext i; rw [hc' i, hc0]; rfl
       · exfalso; apply hnot
-        have hmem := Submodule.smul_mem (LinearMap.range T_P) c⁻¹ w.2
-        have heq : c⁻¹ • w.1 = fun _ : Fin m ↦ (1 : K) :=
+        have hmem := Submodule.smul_mem (LinearMap.range T_P) c⁻¹ w.property
+        have heq : c⁻¹ • w.val = fun _ : Fin m ↦ (1 : K) :=
           funext fun i ↦ by simp [hc' i, inv_mul_cancel₀ hc0]
         rwa [heq] at hmem
     have hdim_q : Module.finrank K (LinearMap.range q) = Module.finrank K (LinearMap.range T_P) :=
@@ -1028,7 +1034,7 @@ private theorem two_le_finrank_range_sub_id_of_sub_orbitCount_eq_three (hm : 5 �
   obtain ⟨v, hv⟩ := h1_mem
   obtain ⟨hnofix, hcyc_zero⟩ :=
     cycle_card_cast_eq_zero_of_ones_mem (hv : permActionEquiv _ _ _ _ - _ = _)
-  have hsupp_univ : σ.support = Finset.univ := by ext i; simp [Equiv.Perm.mem_support, hnofix i]
+  have hsupp_univ : σ.supportFinset = Finset.univ := by ext i; simp [hnofix i]
   have hsum_m : σ.cycleType.sum = m := by
     rw [Equiv.Perm.sum_cycleType, hsupp_univ, Finset.card_univ, Fintype.card_fin]
   have hdiff : σ.cycleType.sum - σ.cycleType.card = 3 := (cycleType_diff_eq σ).trans h
@@ -1041,17 +1047,17 @@ private theorem two_le_finrank_range_sub_id_of_sub_orbitCount_eq_three (hm : 5 �
     obtain ⟨c₁, c₂, hne, hcf⟩ := Finset.card_eq_two.mp hcf2
     have hc1m : c₁ ∈ σ.cycleFactorsFinset := by rw [hcf]; simp
     have hc2m : c₂ ∈ σ.cycleFactorsFinset := by rw [hcf]; simp
-    have hc10 : (c₁.support.card : K) = 0 := hcyc_zero c₁ hc1m
-    have hc20 : (c₂.support.card : K) = 0 := hcyc_zero c₂ hc2m
+    have hc10 : (c₁.supportFinset.card : K) = 0 := hcyc_zero c₁ hc1m
+    have hc20 : (c₂.supportFinset.card : K) = 0 := hcyc_zero c₂ hc2m
     have hdisj := σ.cycleFactorsFinset_pairwise_disjoint hc1m hc2m hne
-    have hsum5 : c₁.support.card + c₂.support.card = 5 := by
-      rw [← hdisj.card_support_mul, prod_of_cycleFactorsFinset_eq_pair hne hcf, hsupp_univ,
+    have hsum5 : c₁.supportFinset.card + c₂.supportFinset.card = 5 := by
+      rw [← hdisj.card_supportFinset_mul, prod_of_cycleFactorsFinset_eq_pair hne hcf, hsupp_univ,
         Finset.card_univ, Fintype.card_fin]
-    have := (Equiv.Perm.mem_cycleFactorsFinset_iff.mp hc1m).1.two_le_card_support
-    have := (Equiv.Perm.mem_cycleFactorsFinset_iff.mp hc2m).1.two_le_card_support
+    have := (Equiv.Perm.mem_cycleFactorsFinset_iff.mp hc1m).1.two_le_card_supportFinset
+    have := (Equiv.Perm.mem_cycleFactorsFinset_iff.mp hc2m).1.two_le_card_supportFinset
     have h23 : (2 : K) = 0 ∧ (3 : K) = 0 := by
-      rcases (by omega : (c₁.support.card = 2 ∧ c₂.support.card = 3) ∨
-          (c₁.support.card = 3 ∧ c₂.support.card = 2)) with ⟨h1, h2⟩ | ⟨h1, h2⟩
+      rcases (by omega : (c₁.supportFinset.card = 2 ∧ c₂.supportFinset.card = 3) ∨
+          (c₁.supportFinset.card = 3 ∧ c₂.supportFinset.card = 2)) with ⟨h1, h2⟩ | ⟨h1, h2⟩
       · exact ⟨by simpa [h1] using hc10, by simpa [h2] using hc20⟩
       · exact ⟨by simpa [h2] using hc20, by simpa [h1] using hc10⟩
     exact one_ne_zero (by rw [show (1 : K) = 3 - 2 by norm_num, h23.1, h23.2, sub_self])
@@ -1067,27 +1073,28 @@ private theorem two_le_finrank_range_sub_id_of_sub_orbitCount_eq_three (hm : 5 �
     have hd13 := σ.cycleFactorsFinset_pairwise_disjoint hc1m hc3m h13
     have hd23 := σ.cycleFactorsFinset_pairwise_disjoint hc2m hc3m h23
     have hprod : c₁ * (c₂ * c₃) = σ := prod_of_cycleFactorsFinset_eq_triple h12 h13 h23 hcf
-    have hsum6 : c₁.support.card + c₂.support.card + c₃.support.card = 6 := by
-      have := (hd12.mul_right hd13).card_support_mul
-      rw [hd23.card_support_mul, hprod, hsupp_univ, Finset.card_univ, Fintype.card_fin] at this
+    have hsum6 : c₁.supportFinset.card + c₂.supportFinset.card + c₃.supportFinset.card = 6 := by
+      have := (hd12.mul_right hd13).card_supportFinset_mul
+      rw [hd23.card_supportFinset_mul, hprod, hsupp_univ, Finset.card_univ,
+        Fintype.card_fin] at this
       omega
-    have := (Equiv.Perm.mem_cycleFactorsFinset_iff.mp hc1m).1.two_le_card_support
-    have := (Equiv.Perm.mem_cycleFactorsFinset_iff.mp hc2m).1.two_le_card_support
-    have := (Equiv.Perm.mem_cycleFactorsFinset_iff.mp hc3m).1.two_le_card_support
-    have hlen1 : c₁.support.card = 2 := by omega
+    have := (Equiv.Perm.mem_cycleFactorsFinset_iff.mp hc1m).1.two_le_card_supportFinset
+    have := (Equiv.Perm.mem_cycleFactorsFinset_iff.mp hc2m).1.two_le_card_supportFinset
+    have := (Equiv.Perm.mem_cycleFactorsFinset_iff.mp hc3m).1.two_le_card_supportFinset
+    have hlen1 : c₁.supportFinset.card = 2 := by omega
     have h2K : (2 : K) = 0 := by simpa [hlen1] using hcyc_zero c₁ hc1m
-    obtain ⟨a, b, hab, rfl⟩ := Equiv.Perm.card_support_eq_two.mp hlen1
-    obtain ⟨c, d, hcd, rfl⟩ := Equiv.Perm.card_support_eq_two.mp (by omega : c₂.support.card = 2)
-    obtain ⟨e, f, hef, rfl⟩ := Equiv.Perm.card_support_eq_two.mp (by omega : c₃.support.card = 2)
-    have h12' : _root_.Disjoint (Equiv.swap a b).support (Equiv.swap c d).support :=
-      Equiv.Perm.disjoint_iff_disjoint_support.mp hd12
-    have h13' : _root_.Disjoint (Equiv.swap a b).support (Equiv.swap e f).support :=
-      Equiv.Perm.disjoint_iff_disjoint_support.mp hd13
-    have h23' : _root_.Disjoint (Equiv.swap c d).support (Equiv.swap e f).support :=
-      Equiv.Perm.disjoint_iff_disjoint_support.mp hd23
-    rw [Equiv.Perm.support_swap hab, Equiv.Perm.support_swap hcd] at h12'
-    rw [Equiv.Perm.support_swap hab, Equiv.Perm.support_swap hef] at h13'
-    rw [Equiv.Perm.support_swap hcd, Equiv.Perm.support_swap hef] at h23'
+    obtain ⟨a, b, hab, rfl⟩ := card_supportFinset_eq_two.mp hlen1
+    obtain ⟨c, d, hcd, rfl⟩ := card_supportFinset_eq_two.mp (by omega : c₂.supportFinset.card = 2)
+    obtain ⟨e, f, hef, rfl⟩ := card_supportFinset_eq_two.mp (by omega : c₃.supportFinset.card = 2)
+    have h12' : _root_.Disjoint (Equiv.swap a b).supportFinset (Equiv.swap c d).supportFinset :=
+      disjoint_iff_disjoint_supportFinset.mp hd12
+    have h13' : _root_.Disjoint (Equiv.swap a b).supportFinset (Equiv.swap e f).supportFinset :=
+      disjoint_iff_disjoint_supportFinset.mp hd13
+    have h23' : _root_.Disjoint (Equiv.swap c d).supportFinset (Equiv.swap e f).supportFinset :=
+      disjoint_iff_disjoint_supportFinset.mp hd23
+    rw [supportFinset_swap hab, supportFinset_swap hcd] at h12'
+    rw [supportFinset_swap hab, supportFinset_swap hef] at h13'
+    rw [supportFinset_swap hcd, supportFinset_swap hef] at h23'
     simp only [Finset.disjoint_insert_left, Finset.disjoint_singleton_left, Finset.mem_insert,
       Finset.mem_singleton, not_or] at h12' h13' h23'
     rw [← hprod] at hlt
@@ -1141,24 +1148,24 @@ private theorem rootVec_span_eq_top (hm : 1 ≤ m) :
       ∃ a b : Fin m, x = toFullyDeleted K m (rootVec K m a b)} = ⊤ := by
   rw [eq_top_iff]; intro x _; obtain ⟨u, rfl⟩ := toFullyDeleted_surjective K m x
   let i₀ : Fin m := ⟨0, hm⟩
-  have hu : u = ∑ i : Fin m, u.1 i • rootVec K m i i₀ := by
+  have hu : u = ∑ i : Fin m, u.val i • rootVec K m i i₀ := by
     apply Subtype.ext; ext j
     simp only [Submodule.coe_sum, Submodule.coe_smul, rootVec_coe, Finset.sum_apply,
       Pi.smul_apply, Pi.sub_apply, smul_eq_mul, Pi.single_apply, mul_sub]
     rw [Finset.sum_sub_distrib]
-    have h1 : ∑ i : Fin m, u.1 i * (if j = i then (1 : K) else 0) = u.1 j := by simp
-    have h2 : ∑ i : Fin m, u.1 i * (if j = i₀ then (1 : K) else 0) = 0 := by
-      rw [← Finset.sum_mul, (mem_zeroSumSubmodule_iff K m).mp u.2, zero_mul]
+    have h1 : ∑ i : Fin m, u.val i * (if j = i then (1 : K) else 0) = u.val j := by simp
+    have h2 : ∑ i : Fin m, u.val i * (if j = i₀ then (1 : K) else 0) = 0 := by
+      rw [← Finset.sum_mul, (mem_zeroSumSubmodule_iff K m).mp u.property, zero_mul]
     rw [h1, h2, sub_zero]
   rw [hu, map_sum]; refine Submodule.sum_mem _ fun i _ ↦ ?_
   rw [map_smul]; exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, i₀, rfl⟩)
 
 private theorem exists_ne_pair_of_ne_zero (hm : 1 ≤ m) {u : zeroSumSubmodule K m}
-    (hx0 : toFullyDeleted K m u ≠ 0) : ∃ a b : Fin m, u.1 a ≠ u.1 b ∧ a ≠ b := by
-  have hex : ∃ a b : Fin m, u.1 a ≠ u.1 b := by
+    (hx0 : toFullyDeleted K m u ≠ 0) : ∃ a b : Fin m, u.val a ≠ u.val b ∧ a ≠ b := by
+  have hex : ∃ a b : Fin m, u.val a ≠ u.val b := by
     by_contra! hall
     exact hx0 ((toFullyDeleted_eq_zero_iff K m u).mpr
-      ((mem_diagSubmodule_iff K m).mpr ⟨u.1 ⟨0, hm⟩, fun i ↦ hall i ⟨0, hm⟩⟩))
+      ((mem_diagSubmodule_iff K m).mpr ⟨u.val ⟨0, hm⟩, fun i ↦ hall i ⟨0, hm⟩⟩))
   obtain ⟨a, b, hab_val⟩ := hex
   exact ⟨a, b, hab_val, fun h ↦ hab_val (h ▸ rfl)⟩
 
@@ -1217,7 +1224,7 @@ theorem eq_bot_or_top_of_invariant_fullyDeletedAction (hm : 3 ≤ m)
       W.sub_mem hxW (hinv (Equiv.swap a b) ⟨_, hxW, rfl⟩)
     rw [fullyDeletedAction_swap_apply, sub_sub_cancel, fullyDeletedForm_rootVec_mk] at hsub
     have hroot : toFullyDeleted K m (rootVec K m a b) ∈ W := by
-      have hsmul := W.smul_mem (u.1 a - u.1 b)⁻¹ hsub
+      have hsmul := W.smul_mem (u.val a - u.val b)⁻¹ hsub
       rwa [smul_smul, inv_mul_cancel₀ (sub_ne_zero.mpr hab_val), one_smul] at hsmul
     have hall : ∀ c d : Fin m, toFullyDeleted K m (rootVec K m c d) ∈ W := by
       intro c d; rcases eq_or_ne c d with rfl | hcd
@@ -1232,8 +1239,9 @@ theorem eq_bot_or_top_of_invariant_fullyDeletedAction (hm : 3 ≤ m)
 private theorem permSub_mem_of_invariant {W : Submodule K (FullyDeletedModule K m)}
     {σ : Equiv.Perm (Fin m)} (hσ : W.map (fullyDeletedAction K m σ).toLinearMap ≤ W)
     {u : zeroSumSubmodule K m} (hu : toFullyDeleted K m u ∈ W) :
-    toFullyDeleted K m ⟨permActionEquiv K m σ u.1 - u.1,
-      (zeroSumSubmodule K m).sub_mem (permActionEquiv_mem_zeroSumSubmodule K m σ u.2) u.2⟩ ∈ W := by
+    toFullyDeleted K m ⟨permActionEquiv K m σ u.val - u.val,
+      (zeroSumSubmodule K m).sub_mem
+        (permActionEquiv_mem_zeroSumSubmodule K m σ u.property) u.property⟩ ∈ W := by
   have h1 := W.sub_mem (hσ ⟨_, hu, rfl⟩) hu
   rwa [LinearEquiv.coe_toLinearMap, fullyDeletedAction_mk, ← map_sub] at h1
 
@@ -1261,35 +1269,38 @@ theorem eq_bot_or_top_of_invariant_fullyDeletedAction_alternating (hm : 5 ≤ m)
     have hτ₁ := Equiv.Perm.mul_mem_alternatingGroup_of_isSwap ⟨a, b, hab, rfl⟩ ⟨c, d, hcd, rfl⟩
     have hτ₂ := Equiv.Perm.mul_mem_alternatingGroup_of_isSwap ⟨a, e, hae, rfl⟩ ⟨a, b, hab, rfl⟩
     have hτ₃ := Equiv.Perm.mul_mem_alternatingGroup_of_isSwap ⟨a, e, hae, rfl⟩ ⟨a, c, hac, rfl⟩
-    let v : zeroSumSubmodule K m := ⟨permActionEquiv K m τ₁ u.1 - u.1,
-      (zeroSumSubmodule K m).sub_mem (permActionEquiv_mem_zeroSumSubmodule K m τ₁ u.2) u.2⟩
-    let w : zeroSumSubmodule K m := ⟨permActionEquiv K m τ₂ v.1 - v.1,
-      (zeroSumSubmodule K m).sub_mem (permActionEquiv_mem_zeroSumSubmodule K m τ₂ v.2) v.2⟩
-    let z : zeroSumSubmodule K m := ⟨permActionEquiv K m τ₃ w.1 - w.1,
-      (zeroSumSubmodule K m).sub_mem (permActionEquiv_mem_zeroSumSubmodule K m τ₃ w.2) w.2⟩
+    let v : zeroSumSubmodule K m := ⟨permActionEquiv K m τ₁ u.val - u.val,
+      (zeroSumSubmodule K m).sub_mem
+        (permActionEquiv_mem_zeroSumSubmodule K m τ₁ u.property) u.property⟩
+    let w : zeroSumSubmodule K m := ⟨permActionEquiv K m τ₂ v.val - v.val,
+      (zeroSumSubmodule K m).sub_mem
+        (permActionEquiv_mem_zeroSumSubmodule K m τ₂ v.property) v.property⟩
+    let z : zeroSumSubmodule K m := ⟨permActionEquiv K m τ₃ w.val - w.val,
+      (zeroSumSubmodule K m).sub_mem
+        (permActionEquiv_mem_zeroSumSubmodule K m τ₃ w.property) w.property⟩
     have hzW : toFullyDeleted K m z ∈ W := permSub_mem_of_invariant (hinv τ₃ hτ₃)
       (permSub_mem_of_invariant (hinv τ₂ hτ₂) (permSub_mem_of_invariant (hinv τ₁ hτ₁) hxW))
-    have hz_eq : z = (u.1 a - u.1 b) • rootVec K m c e := by
+    have hz_eq : z = (u.val a - u.val b) • rootVec K m c e := by
       have hτ₁s : ∀ i : Fin m, τ₁.symm i = Equiv.swap c d (Equiv.swap a b i) := fun _ ↦ rfl
       have hτ₂s : ∀ i : Fin m, τ₂.symm i = Equiv.swap a b (Equiv.swap a e i) := fun _ ↦ rfl
       have hτ₃s : ∀ i : Fin m, τ₃.symm i = Equiv.swap a c (Equiv.swap a e i) := fun _ ↦ rfl
-      have hva : v.1 a = u.1 b - u.1 a := by
+      have hva : v.val a = u.val b - u.val a := by
         simp [v, permActionEquiv_apply, hτ₁s, Equiv.swap_apply_left,
           Equiv.swap_apply_of_ne_of_ne hbc hbd]
-      have hvb : v.1 b = u.1 a - u.1 b := by
+      have hvb : v.val b = u.val a - u.val b := by
         simp [v, permActionEquiv_apply, hτ₁s, Equiv.swap_apply_right,
           Equiv.swap_apply_of_ne_of_ne hac had]
-      have hve : v.1 e = 0 := by
+      have hve : v.val e = 0 := by
         simp [v, permActionEquiv_apply, hτ₁s, Equiv.swap_apply_of_ne_of_ne hea heb,
           Equiv.swap_apply_of_ne_of_ne hec hed]
-      have hwa : w.1 a = u.1 a - u.1 b := by
+      have hwa : w.val a = u.val a - u.val b := by
         have h2a : τ₂.symm a = e := by
           simp [hτ₂s, Equiv.swap_apply_left, Equiv.swap_apply_of_ne_of_ne hea heb]
         simp [w, permActionEquiv_apply, h2a, hve, hva]
-      have hwe : w.1 e = u.1 a - u.1 b := by
+      have hwe : w.val e = u.val a - u.val b := by
         have h2e : τ₂.symm e = b := by simp [hτ₂s, Equiv.swap_apply_right, Equiv.swap_apply_left]
         simp [w, permActionEquiv_apply, h2e, hvb, hve]
-      have hwc : w.1 c = 0 := by
+      have hwc : w.val c = 0 := by
         have h2c : τ₂.symm c = c := by
           simp [hτ₂s, Equiv.swap_apply_of_ne_of_ne hca hce, Equiv.swap_apply_of_ne_of_ne hca hcb]
         simp [w, permActionEquiv_apply, h2c]
@@ -1313,7 +1324,7 @@ theorem eq_bot_or_top_of_invariant_fullyDeletedAction_alternating (hm : 5 ≤ m)
             simp [z, permActionEquiv_apply, h3i, hic, hie]
     have hroot : toFullyDeleted K m (rootVec K m c e) ∈ W := by
       rw [hz_eq, map_smul] at hzW
-      have hsmul := W.smul_mem (u.1 a - u.1 b)⁻¹ hzW
+      have hsmul := W.smul_mem (u.val a - u.val b)⁻¹ hzW
       rwa [smul_smul, inv_mul_cancel₀ (sub_ne_zero.mpr hab_val), one_smul] at hsmul
     exact eq_top_of_rootVec_mem_of_alternating (by omega) hinv hce hroot
 
@@ -1337,19 +1348,19 @@ theorem double_swap_mem_ker_fullyDeletedAction_zmod2_four :
       (toFullyDeleted (ZMod 2) 4 u) = toFullyDeleted (ZMod 2) 4 u
   rw [fullyDeletedAction_mk, ← sub_eq_zero, ← map_sub, toFullyDeleted_eq_zero_iff,
     mem_diagSubmodule_iff]
-  have hsum : (u.1 0 + u.1 1) + (u.1 2 + u.1 3) = 0 := by
-    simpa [Fin.sum_univ_four, add_assoc] using (mem_zeroSumSubmodule_iff (ZMod 2) 4).mp u.2
+  have hsum : (u.val 0 + u.val 1) + (u.val 2 + u.val 3) = 0 := by
+    simpa [Fin.sum_univ_four, add_assoc] using (mem_zeroSumSubmodule_iff (ZMod 2) 4).mp u.property
   have h2 : ∀ a : ZMod 2, a + a = 0 := CharTwo.add_self_eq_zero
   have hneg : ∀ a : ZMod 2, -a = a := CharTwo.neg_eq
-  have h0123 : u.1 2 + u.1 3 = u.1 0 + u.1 1 := by
-    have h2' := congrArg (· + (u.1 0 + u.1 1)) hsum
+  have h0123 : u.val 2 + u.val 3 = u.val 0 + u.val 1 := by
+    have h2' := congrArg (· + (u.val 0 + u.val 1)) hsum
     simp only [zero_add] at h2'
-    rwa [add_comm (u.1 0 + u.1 1) (u.1 2 + u.1 3), add_assoc, h2, add_zero] at h2'
-  refine ⟨u.1 0 + u.1 1, fun i ↦ ?_⟩; fin_cases i
-  · change u.1 1 - u.1 0 = u.1 0 + u.1 1; rw [sub_eq_add_neg, hneg, add_comm]
-  · change u.1 0 - u.1 1 = u.1 0 + u.1 1; rw [sub_eq_add_neg, hneg]
-  · change u.1 3 - u.1 2 = u.1 0 + u.1 1; rw [sub_eq_add_neg, hneg, add_comm, h0123]
-  · change u.1 2 - u.1 3 = u.1 0 + u.1 1; rw [sub_eq_add_neg, hneg, h0123]
+    rwa [add_comm (u.val 0 + u.val 1) (u.val 2 + u.val 3), add_assoc, h2, add_zero] at h2'
+  refine ⟨u.val 0 + u.val 1, fun i ↦ ?_⟩; fin_cases i
+  · change u.val 1 - u.val 0 = u.val 0 + u.val 1; rw [sub_eq_add_neg, hneg, add_comm]
+  · change u.val 0 - u.val 1 = u.val 0 + u.val 1; rw [sub_eq_add_neg, hneg]
+  · change u.val 3 - u.val 2 = u.val 0 + u.val 1; rw [sub_eq_add_neg, hneg, add_comm, h0123]
+  · change u.val 2 - u.val 3 = u.val 0 + u.val 1; rw [sub_eq_add_neg, hneg, h0123]
 
 /-- At $m = 5$ over $\mathbb{F}_2$, $\dim_{\mathbb{F}_2} V_5(\mathbb{F}_2) = 4$. -/
 theorem finrank_fullyDeletedModule_zmod2_five :

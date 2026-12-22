@@ -45,6 +45,11 @@ Langevin integral equation, and the conditional moments of `discreteOU2DKernel`.
   `ProbabilityTheory.integral_cent_sq_discreteOU2DKernel`,
   `ProbabilityTheory.integral_cent_cross_discreteOU2DKernel`,
   `ProbabilityTheory.integral_cent_pow_four_discreteOU2DKernel`.
+
+## References
+
+* Nayef Shkeir, Tobias Grafke, *Optimal scaling and curvature correction for constrained MCMC on
+  spheres*, arXiv:2610.17946 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

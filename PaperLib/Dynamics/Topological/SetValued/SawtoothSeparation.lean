@@ -63,6 +63,11 @@ chaos of its generalized inverse limit $\sigma : \varprojlim F \to \varprojlim F
 - All results are proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`,
   `Quot.sound`), matching the informal specification.
 - Namespaces `Dynamics` and `SetValuedMap` are preserved intact for downstream compatibility.
+
+## References
+
+* Yingcui Zhao, Lidong Wang, Nan Wang, *Devaney Chaos on a Set-valued Map and Its Inverse
+  Limit*, arXiv:2210.13719 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -172,14 +177,14 @@ lemma coe_sawtoothThreeIcc_iterate (n : ℕ) (x : Icc (0 : ℝ) 1) :
 /-- `Dynamics.sawtoothThreeIcc` is continuous on `Set.Icc (0 : ℝ) 1`. -/
 @[continuity, fun_prop]
 theorem continuous_sawtoothThreeIcc : Continuous sawtoothThreeIcc :=
-  Continuous.subtype_mk (continuous_sawtoothThree.comp continuous_subtype_val) _
+  Continuous.subtype_mk (continuous_sawtoothThree.comp continuous_subtypeVal) _
 
 /-- Surjectivity of `Dynamics.sawtoothThreeIcc` on `Set.Icc (0 : ℝ) 1`. -/
 theorem surjective_sawtoothThreeIcc : Function.Surjective sawtoothThreeIcc := fun y ↦ by
-  refine ⟨⟨y.1 / 3, by linarith [y.2.1], by linarith [y.2.2]⟩, ?_⟩
+  refine ⟨⟨y.val / 3, by linarith [y.property.1], by linarith [y.property.2]⟩, ?_⟩
   ext
   simp only [coe_sawtoothThreeIcc]
-  rw [sawtoothThree_of_le_third (by linarith [y.2.2])]
+  rw [sawtoothThree_of_le_third (by linarith [y.property.2])]
   ring
 
 /-- **Ternary sawtooth iterate formula**: for every `n : ℕ`, `k < 3 ^ n`, and `t ∈ [0, 1]`,
@@ -268,20 +273,20 @@ private lemma abs_sub_min_floor_le_one_ternary {q : ℝ} {M : ℕ} (hM : 1 ≤ M
 
 private lemma ternary_cell_subset_ball {x₀ : Icc (0 : ℝ) 1} {n : ℕ} {ε : ℝ}
     (h2_div : 2 / (3 : ℝ) ^ n < ε) :
-    let k : ℕ := min (3 ^ n - 1) ⌊x₀.1 * (3 : ℝ) ^ n⌋₊
+    let k : ℕ := min (3 ^ n - 1) ⌊x₀.val * (3 : ℝ) ^ n⌋₊
     ∀ y : Icc (0 : ℝ) 1,
-      y.1 ∈ Icc ((k : ℝ) / (3 : ℝ) ^ n) (((k : ℝ) + 1) / (3 : ℝ) ^ n) →
+      y.val ∈ Icc ((k : ℝ) / (3 : ℝ) ^ n) (((k : ℝ) + 1) / (3 : ℝ) ^ n) →
       y ∈ Metric.ball x₀ ε := by
   intro k y hy
   have hpow_pos : (0 : ℝ) < (3 : ℝ) ^ n := by positivity
   have hM : 1 ≤ 3 ^ n := Nat.one_le_pow n 3 (by decide)
-  have hk_diff := abs_sub_min_floor_le_one_ternary hM (mul_nonneg x₀.2.1 hpow_pos.le)
-    (by rw [Nat.cast_pow, Nat.cast_ofNat]; nlinarith [x₀.2.2])
+  have hk_diff := abs_sub_min_floor_le_one_ternary hM (mul_nonneg x₀.property.1 hpow_pos.le)
+    (by rw [Nat.cast_pow, Nat.cast_ofNat]; nlinarith [x₀.property.2])
   have h1 := (abs_le.mp hk_diff).1
   have h2 := (abs_le.mp hk_diff).2
   have h3 := (div_le_iff₀ hpow_pos).mp hy.1
   have h4 := (le_div_iff₀ hpow_pos).mp hy.2
-  have hdiff_mul : |(y.1 - x₀.1) * (3 : ℝ) ^ n| ≤ 2 := abs_le.mpr ⟨by linarith, by linarith⟩
+  have hdiff_mul : |(y.val - x₀.val) * (3 : ℝ) ^ n| ≤ 2 := abs_le.mpr ⟨by linarith, by linarith⟩
   rw [abs_mul, abs_of_pos hpow_pos] at hdiff_mul
   rw [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq]
   exact ((le_div_iff₀ hpow_pos).mpr hdiff_mul).trans_lt h2_div
@@ -290,11 +295,11 @@ private lemma exists_ternary_cell_subset {U : Set (Icc (0 : ℝ) 1)}
     (hUo : IsOpen U) (hUne : U.Nonempty) :
     ∃ n k : ℕ, 1 ≤ n ∧ k < 3 ^ n ∧
       ∀ y : Icc (0 : ℝ) 1,
-        y.1 ∈ Icc ((k : ℝ) / (3 : ℝ) ^ n) (((k : ℝ) + 1) / (3 : ℝ) ^ n) → y ∈ U := by
+        y.val ∈ Icc ((k : ℝ) / (3 : ℝ) ^ n) (((k : ℝ) + 1) / (3 : ℝ) ^ n) → y ∈ U := by
   obtain ⟨x₀, hx₀U⟩ := hUne
   obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hUo x₀ hx₀U
   obtain ⟨n, hn, h2_div⟩ := exists_ternary_scale_lt hε
-  let k : ℕ := min (3 ^ n - 1) ⌊x₀.1 * (3 : ℝ) ^ n⌋₊
+  let k : ℕ := min (3 ^ n - 1) ⌊x₀.val * (3 : ℝ) ^ n⌋₊
   have hk_lt : k < 3 ^ n := by
     have hM : 1 ≤ 3 ^ n := Nat.one_le_pow n 3 (by decide)
     dsimp [k]
@@ -309,10 +314,11 @@ theorem exists_sawtoothThreeIcc_iterate_image_eq_univ {U : Set (Icc (0 : ℝ) 1)
   obtain ⟨n, k, hn, hk_lt, hcell⟩ := exists_ternary_cell_subset hUo hUne
   have hpow_pos : (0 : ℝ) < (3 : ℝ) ^ n := by positivity
   refine ⟨n, hn, Set.eq_univ_of_forall fun z ↦ ?_⟩
-  let t : ℝ := if Even k then z.1 else 1 - z.1
+  let t : ℝ := if Even k then z.val else 1 - z.val
   have ht_mem : t ∈ Icc (0 : ℝ) 1 := by
     dsimp [t]
-    split_ifs <;> exact ⟨by linarith [z.2.1, z.2.2], by linarith [z.2.1, z.2.2]⟩
+    split_ifs <;> exact ⟨by linarith [z.property.1, z.property.2], by linarith [z.property.1,
+        z.property.2]⟩
   let y_val : ℝ := ((k : ℝ) + t) / (3 : ℝ) ^ n
   have hy_Icc : y_val ∈ Icc (0 : ℝ) 1 := by
     have hk_le : (k : ℝ) + 1 ≤ (3 : ℝ) ^ n := by exact_mod_cast hk_lt
@@ -320,7 +326,7 @@ theorem exists_sawtoothThreeIcc_iterate_image_eq_univ {U : Set (Icc (0 : ℝ) 1)
     refine ⟨div_nonneg (add_nonneg hk_nn ht_mem.1) hpow_pos.le,
       (div_le_one hpow_pos).mpr (by linarith [ht_mem.2, hk_le])⟩
   let y : Icc (0 : ℝ) 1 := ⟨y_val, hy_Icc⟩
-  have hy_cell : y.1 ∈ Icc ((k : ℝ) / (3 : ℝ) ^ n) (((k : ℝ) + 1) / (3 : ℝ) ^ n) :=
+  have hy_cell : y.val ∈ Icc ((k : ℝ) / (3 : ℝ) ^ n) (((k : ℝ) + 1) / (3 : ℝ) ^ n) :=
     ⟨div_le_div_of_nonneg_right (by linarith [ht_mem.1]) hpow_pos.le,
       div_le_div_of_nonneg_right (by linarith [ht_mem.2]) hpow_pos.le⟩
   refine ⟨y, hcell y hy_cell, ?_⟩
@@ -356,7 +362,7 @@ theorem dense_periodicPts_sawtoothThreeIcc :
     have hp_Icc : p_val ∈ Icc (0 : ℝ) 1 :=
       ⟨div_nonneg (Nat.cast_nonneg k) hsub_pos.le, (div_le_one hsub_pos).mpr (by linarith)⟩
     let p : Icc (0 : ℝ) 1 := ⟨p_val, hp_Icc⟩
-    have hp_cell : p.1 ∈ Icc ((k : ℝ) / (3 : ℝ) ^ n) (((k : ℝ) + 1) / (3 : ℝ) ^ n) := by
+    have hp_cell : p.val ∈ Icc ((k : ℝ) / (3 : ℝ) ^ n) (((k : ℝ) + 1) / (3 : ℝ) ^ n) := by
       refine ⟨div_le_div_of_nonneg_left (Nat.cast_nonneg k) hsub_pos (by linarith), ?_⟩
       rw [div_le_div_iff₀ hsub_pos hpow_pos]
       nlinarith
@@ -364,7 +370,7 @@ theorem dense_periodicPts_sawtoothThreeIcc :
     rw [Function.IsPeriodicPt, Function.IsFixedPt]
     ext
     rw [coe_sawtoothThreeIcc_iterate]
-    have harg : p.1 = ((k : ℝ) + p_val) / (3 : ℝ) ^ n := by
+    have harg : p.val = ((k : ℝ) + p_val) / (3 : ℝ) ^ n := by
       dsimp [p, p_val]
       field_simp
       ring
@@ -377,7 +383,7 @@ theorem dense_periodicPts_sawtoothThreeIcc :
     let t : ℝ := 1 - p_val
     have ht_Icc : t ∈ Icc (0 : ℝ) 1 := ⟨by linarith [hp_Icc.2], by linarith [hp_Icc.1]⟩
     let p : Icc (0 : ℝ) 1 := ⟨p_val, hp_Icc⟩
-    have hp_cell : p.1 ∈ Icc ((k : ℝ) / (3 : ℝ) ^ n) (((k : ℝ) + 1) / (3 : ℝ) ^ n) := by
+    have hp_cell : p.val ∈ Icc ((k : ℝ) / (3 : ℝ) ^ n) (((k : ℝ) + 1) / (3 : ℝ) ^ n) := by
       refine ⟨?_, div_le_div_of_nonneg_left (by positivity) hpow_pos (by linarith)⟩
       rw [div_le_div_iff₀ hpow_pos hadd_pos]
       nlinarith
@@ -385,7 +391,7 @@ theorem dense_periodicPts_sawtoothThreeIcc :
     rw [Function.IsPeriodicPt, Function.IsFixedPt]
     ext
     rw [coe_sawtoothThreeIcc_iterate]
-    have harg : p.1 = ((k : ℝ) + t) / (3 : ℝ) ^ n := by
+    have harg : p.val = ((k : ℝ) + t) / (3 : ℝ) ^ n := by
       dsimp [p, t, p_val]
       field_simp
       ring
@@ -483,7 +489,7 @@ lemma coe_sawtoothThreePerturbIcc (x : Icc (0 : ℝ) 1) :
 /-- `Dynamics.sawtoothThreePerturbIcc` is continuous on `Set.Icc (0 : ℝ) 1`. -/
 @[continuity, fun_prop]
 theorem continuous_sawtoothThreePerturbIcc : Continuous sawtoothThreePerturbIcc :=
-  Continuous.subtype_mk (continuous_sawtoothThreePerturb.comp continuous_subtype_val) _
+  Continuous.subtype_mk (continuous_sawtoothThreePerturb.comp continuous_subtypeVal) _
 
 end Dynamics
 
@@ -597,9 +603,9 @@ theorem not_isPositivelyTransitive_shift_sawtoothPairIcc :
   let U₀ : Set (Icc (0 : ℝ) 1) := Subtype.val ⁻¹' Iio (1 / 4 : ℝ)
   let V₀ : Set (Icc (0 : ℝ) 1) := Subtype.val ⁻¹' Ioo (1 / 3 : ℝ) (2 / 3 : ℝ)
   let V₁ : Set (Icc (0 : ℝ) 1) := Subtype.val ⁻¹' Iio (1 / 20 : ℝ)
-  have hU₀_open : IsOpen U₀ := isOpen_Iio.preimage continuous_subtype_val
-  have hV₀_open : IsOpen V₀ := isOpen_Ioo.preimage continuous_subtype_val
-  have hV₁_open : IsOpen V₁ := isOpen_Iio.preimage continuous_subtype_val
+  have hU₀_open : IsOpen U₀ := isOpen_Iio.preimage continuous_subtypeVal
+  have hV₀_open : IsOpen V₀ := isOpen_Ioo.preimage continuous_subtypeVal
+  have hV₁_open : IsOpen V₁ := isOpen_Iio.preimage continuous_subtypeVal
   let Ucyl : Set (InverseLimit sawtoothPairIcc) :=
     InverseLimit.proj (F := sawtoothPairIcc) 0 ⁻¹' U₀
   let Vcyl : Set (InverseLimit sawtoothPairIcc) :=
@@ -633,21 +639,21 @@ theorem not_isPositivelyTransitive_shift_sawtoothPairIcc :
   -- Step 2: Any thread `x ∈ Ucyl` hitting `Vcyl` at time `n` satisfies `x n = halfPt`.
   obtain ⟨n, _, y, ⟨x, hxU, hxy⟩, hyV⟩ :=
     htr Ucyl Vcyl hUcyl_open hUcyl_ne hVcyl_open hVcyl_ne
-  have hxn_V₀ : (x n).1 ∈ Ioo (1 / 3 : ℝ) (2 / 3 : ℝ) := by
-    have hy0 : (y 0).1 ∈ Ioo (1 / 3 : ℝ) (2 / 3 : ℝ) := hyV.1
+  have hxn_V₀ : (x n).val ∈ Ioo (1 / 3 : ℝ) (2 / 3 : ℝ) := by
+    have hy0 : (y 0).val ∈ Ioo (1 / 3 : ℝ) (2 / 3 : ℝ) := hyV.1
     rwa [← hxy, shift_iterate_apply, zero_add] at hy0
-  have hxn1_V₁ : (x (n + 1)).1 < 1 / 20 := by
-    have hy1 : (y 1).1 < 1 / 20 := hyV.2
+  have hxn1_V₁ : (x (n + 1)).val < 1 / 20 := by
+    have hy1 : (y 1).val < 1 / 20 := hyV.2
     rwa [← hxy, shift_iterate_apply, Nat.add_comm 1 n] at hy1
   have hxn_half : x n = halfPt := by
     have hmem : x n ∈ sawtoothPairIcc (x (n + 1)) := x.coherent n
     rcases hmem with hf_eq | hg_eq
     · exfalso
-      have hval : (x n).1 = Dynamics.sawtoothThree (x (n + 1)).1 := by
+      have hval : (x n).val = Dynamics.sawtoothThree (x (n + 1)).val := by
         simpa using congrArg Subtype.val hf_eq
       rw [Dynamics.sawtoothThree_of_le_third (by linarith)] at hval
       linarith [hxn_V₀.1]
-    · have hval : (x n).1 = Dynamics.sawtoothThreePerturb (x (n + 1)).1 := by
+    · have hval : (x n).val = Dynamics.sawtoothThreePerturb (x (n + 1)).val := by
         have hg' : x n = Dynamics.sawtoothThreePerturbIcc (x (n + 1)) :=
           Set.mem_singleton_iff.mp hg_eq
         simpa using congrArg Subtype.val hg'
@@ -669,7 +675,7 @@ theorem not_isPositivelyTransitive_shift_sawtoothPairIcc :
         have hsub0' : n - k = 0 := by omega
         rwa [hsub0, ← hsub0']
   have hx0_half : x 0 = halfPt := by simpa using hback_half n
-  have hx0_lt : (x 0).1 < 1 / 4 := hxU
+  have hx0_lt : (x 0).val < 1 / 4 := hxU
   rw [hx0_half] at hx0_lt
   norm_num [halfPt] at hx0_lt
 

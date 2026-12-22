@@ -69,6 +69,11 @@ theorem:
   `UnconditionalSchauderBasis.IsUniversal`, `UnconditionalSchauderBasis.isUniversal_def`,
   `UnconditionalSchauderBasis.isUniversal_iff`,
   `UnconditionalSchauderBasis.not_isPermutativelyEquivalent_of_forall_subseq_copy_or_saturated`.
+
+## References
+
+* Piotr Borodulin-Nadzieja, Barnabás Farkas, Sebastian Jachimek, Anna Pelczar-Barwacz, *The zoo
+  of combinatorial Banach spaces*, arXiv:2404.01733 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -303,7 +308,7 @@ theorem IsSaturatedBy.submodule (hX : IsSaturatedBy 𝕜 Y X) {M : Submodule �
   intro N hN_cl hN_inf
   let N' : Submodule 𝕜 X := N.map M.subtype
   have hN'_cl : IsClosed (N' : Set X) := hM_cl.isClosedEmbedding_subtypeVal.isClosedMap _ hN_cl
-  let f : N →L[𝕜] N' := (M.subtypeL.comp N.subtypeL).codRestrict N' fun x ↦ ⟨x.1, x.2, rfl⟩
+  let f : N →L[𝕜] N' := (M.subtypeL.comp N.subtypeL).codRestrict N' fun x ↦ ⟨x.val, x.property, rfl⟩
   let hequiv : N ≃ₗᵢ[𝕜] N' :=
     { LinearEquiv.ofBijective f.toLinearMap
         ⟨fun x y h ↦ Subtype.ext (Subtype.ext (congrArg (fun z : N' ↦ (z : X)) h)),
@@ -320,10 +325,11 @@ private lemma isSaturatedBy_of_equiv {A B A' B' : Type*}
     IsSaturatedBy 𝕜 A' B' := by
   intro M' hM'_cl hM'_inf
   let M : Submodule 𝕜 B := M'.comap eB.toLinearMap
-  let eMM' : M ≃L[𝕜] M' := ContinuousLinearEquiv.equivOfInverse
-    ((eB.toContinuousLinearMap.comp M.subtypeL).codRestrict M' fun x ↦ x.2)
+  let eMM' : M ≃L[𝕜] M' := ContinuousLinearEquiv.ofContinuousLinearMap
+    ((eB.toContinuousLinearMap.comp M.subtypeL).codRestrict M' fun x ↦ x.property)
     ((eB.symm.toContinuousLinearMap.comp M'.subtypeL).codRestrict M fun y ↦ by simp [M])
-    (fun x ↦ Subtype.ext (eB.symm_apply_apply x.1)) (fun y ↦ Subtype.ext (eB.apply_symm_apply y.1))
+    (ContinuousLinearMap.ext fun y ↦ Subtype.ext (eB.apply_symm_apply y.val))
+    (ContinuousLinearMap.ext fun x ↦ Subtype.ext (eB.symm_apply_apply x.val))
   exact (ContainsCopy.congr eA eMM').1 <| hAB M (hM'_cl.preimage eB.continuous) fun _ ↦
     hM'_inf (Module.Finite.equiv (eMM'.toLinearEquiv : M ≃ₗ[𝕜] M'))
 
@@ -385,7 +391,7 @@ theorem IsSaturatedBy.not_containsCopy_of_lp_one_zeroAtInfty {𝕜 X : Type*} [R
     (ContainsCopy.congr (ContinuousLinearEquiv.refl 𝕜 ℓ^1(ℕ, 𝕜)) eM).1 (hsat M hM_cl hM_inf)
   have hfin : Module.Finite 𝕜 (⊤ : Submodule 𝕜 ℓ^1(ℕ, 𝕜)) :=
     lp.moduleFinite_of_closed_of_embed_zeroAtInfty ENNReal.one_ne_top isClosed_univ
-      (S.comp (⊤ : Submodule 𝕜 ℓ^1(ℕ, 𝕜)).subtypeL) hc fun x ↦ by simpa using hS x.1
+      (S.comp (⊤ : Submodule 𝕜 ℓ^1(ℕ, 𝕜)).subtypeL) hc fun x ↦ by simpa using hS x.val
   exact not_moduleFinite_of_infinite_basis
     (lp.unconditionalBasis (ι := ℕ) (𝕜 := 𝕜) ENNReal.one_ne_top)
     (Module.Finite.equiv (Submodule.topEquiv (R := 𝕜) (M := ℓ^1(ℕ, 𝕜))))
@@ -569,9 +575,9 @@ theorem exists_subseq_block_equiv_of_tendsto_weak {𝕜 X : Type*} [RCLike 𝕜]
       δ / 2 ≤ ‖b.proj (Finset.Ico st.2 p.2) (x p.1)‖ } :=
     ⟨((hstep k st.1 st.2).choose, (hstep k st.1 st.2).choose_spec.choose),
       (hstep k st.1 st.2).choose_spec.choose_spec⟩
-  let state : ℕ → ℕ × ℕ := Nat.rec (0, 0) fun k st ↦ (step k st).1
+  let state : ℕ → ℕ × ℕ := Nat.rec (0, 0) fun k st ↦ (step k st).val
   let φ : ℕ → ℕ := fun k ↦ (state (k + 1)).1; let m : ℕ → ℕ := fun k ↦ (state k).2
-  have hstep_spec (k : ℕ) := (step k (state k)).2
+  have hstep_spec (k : ℕ) := (step k (state k)).property
   have hφ_mono : StrictMono φ := strictMono_nat_of_lt_succ fun k ↦ (hstep_spec (k + 1)).1
   have hm_mono : ∀ k, m k < m (k + 1) := fun k ↦ (hstep_spec k).2.1
   let z : ℕ → X := fun k ↦ b.proj (Finset.Ico (m k) (m (k + 1))) (x (φ k))
@@ -606,7 +612,8 @@ theorem exists_subseq_block_equiv_of_tendsto_weak {𝕜 X : Type*} [RCLike 𝕜]
     Subtype.ext (hbz_coe k)
   rw [← hbz_k]
   simp only [e, GeneralSchauderBasis.coe_ambientSmallPerturbationEquiv_apply,
-    GeneralSchauderBasis.ambientPerturbationMap_apply_basis _ _ _ hs, Function.comp_apply]
+    GeneralSchauderBasis.ambientPerturbationMap_apply_basis _ _ _
+      (bz.summable_coord_smulRight _ hs), Function.comp_apply]
 
 private lemma c0_equiv_of_z_bounds {𝕜 X : Type*} [RCLike 𝕜]
     [NormedAddCommGroup X] [NormedSpace 𝕜 X] [CompleteSpace X]
@@ -934,7 +941,7 @@ private lemma image_iteratedDerivedSet_subtype_subset.{u} {K : Type u} [Topologi
       relDerivedSet_apply, relDerivedSet_apply]
     rintro _ ⟨x, ⟨hx1, hx2⟩, rfl⟩
     have hder : ((↑) : A → K) x ∈ derivedSet (((↑) : A → K) '' ((Set.univ : Set A)ᵈ[γ])) :=
-      continuous_subtype_val.image_derivedSet (A := (Set.univ : Set A)ᵈ[γ])
+      continuous_subtypeVal.image_derivedSet (A := (Set.univ : Set A)ᵈ[γ])
         (Subtype.val_injective) ⟨x, hx1, rfl⟩
     exact ⟨derivedSet_mono _ _ ih hder, ih ⟨x, hx2, rfl⟩⟩
   | limit γ hγ ih =>
@@ -994,7 +1001,7 @@ private lemma containsCopy_zeroAtInfty_of_almost_disjoint {K : Type*} [Topologic
         simp [ZeroAtInftyContinuousMap.single_apply, hn]
       simpa [hu_n, Real.norm_eq_abs] using ZeroAtInftyContinuousMap.norm_coe_le_norm u n
     refine (ContinuousMap.norm_le _ (by positivity)).2 fun p ↦ ?_
-    rw [Real.norm_eq_abs, ContinuousMap.coe_sum, Finset.sum_apply]
+    rw [Real.norm_eq_abs, FunLike.coe_sum, Finset.sum_apply]
     have hpoint : ∑ n ∈ A, |a n * f n p| ≤ (5 / 4 : ℝ) * ‖u‖ := by
       by_cases hex : ∃ n ∈ A, (1 / 2 : ℝ) ^ (n + 3) ≤ |f n p|
       · obtain ⟨n₀, hn₀A, hn₀⟩ := hex
@@ -1033,7 +1040,7 @@ private lemma containsCopy_zeroAtInfty_of_almost_disjoint {K : Type*} [Topologic
             (pow_zero _)
         have heval : (∑ j ∈ A, a j • f j) xn =
             a n * f n xn + ∑ j ∈ A.erase n, a j * f j xn := by
-          rw [ContinuousMap.coe_sum, Finset.sum_apply, ← Finset.add_sum_erase _ _ hn]; simp
+          rw [FunLike.coe_sum, Finset.sum_apply, ← Finset.add_sum_erase _ _ hn]; simp
         have h1 : |a n * f n xn| ≤ |(∑ j ∈ A, a j • f j) xn| +
             |∑ j ∈ A.erase n, a j * f j xn| := by
           have : a n * f n xn = (∑ j ∈ A, a j • f j) xn -
@@ -1100,27 +1107,27 @@ private lemma isSaturatedBy_zeroAtInfty_of_iteratedDerivedSet_eq_empty.{u} (α :
   | limit γ hγ ih =>
     intro K _ _ _ hK
     rw [iteratedDerivedSet_limit hγ] at hK
-    have hcl : ∀ β : Set.Iio γ, IsClosed ((Set.univ : Set K)ᵈ[β.1]) :=
-      fun β ↦ isClosed_iteratedDerivedSet isClosed_univ β.1
-    have hdisj : Disjoint (Set.univ : Set K) (⋂ β : Set.Iio γ, (Set.univ : Set K)ᵈ[β.1]) := by
-      have hInt : (⋂ β : Set.Iio γ, (Set.univ : Set K)ᵈ[β.1]) = ∅ := by
+    have hcl : ∀ β : Set.Iio γ, IsClosed ((Set.univ : Set K)ᵈ[β.val]) :=
+      fun β ↦ isClosed_iteratedDerivedSet isClosed_univ β.val
+    have hdisj : Disjoint (Set.univ : Set K) (⋂ β : Set.Iio γ, (Set.univ : Set K)ᵈ[β.val]) := by
+      have hInt : (⋂ β : Set.Iio γ, (Set.univ : Set K)ᵈ[β.val]) = ∅ := by
         simpa [Set.iInter_subtype] using hK
       rw [hInt]; exact Set.disjoint_empty _
     obtain ⟨s, hs⟩ := isCompact_univ.elim_finite_subfamily_closed
-      (fun β : Set.Iio γ ↦ (Set.univ : Set K)ᵈ[β.1]) hcl hdisj
+      (fun β : Set.Iio γ ↦ (Set.univ : Set K)ᵈ[β.val]) hcl hdisj
     rcases s.eq_empty_or_nonempty with rfl | hsne
     · simp only [Finset.notMem_empty, Set.iInter_of_empty, Set.iInter_univ] at hs
       have h0eq : (Set.univ : Set K) = ∅ := disjoint_self.1 hs
       exact ih 0 hγ.bot_lt K (by rwa [iteratedDerivedSet_zero])
     · let β₀ : Set.Iio γ := s.max' hsne
-      have hβ₀_eq : (Set.univ : Set K)ᵈ[β₀.1] = ∅ := by
+      have hβ₀_eq : (Set.univ : Set K)ᵈ[β₀.val] = ∅ := by
         rw [Set.eq_empty_iff_forall_notMem]
         intro x hx
         exact Set.disjoint_left.1 hs (Set.mem_univ x) <|
           Set.mem_iInter₂.2 fun β hβ ↦
             iteratedDerivedSet_antitone (Set.univ : Set K)
               (Finset.le_max' s β hβ) hx
-      exact ih β₀.1 β₀.2 K hβ₀_eq
+      exact ih β₀.val β₀.property K hβ₀_eq
   | add_one γ ih =>
     intro K _ _ _ hK M hM_cl hM_inf
     classical
@@ -1134,7 +1141,7 @@ private lemma isSaturatedBy_zeroAtInfty_of_iteratedDerivedSet_eq_empty.{u} (α :
     have hMF_inf : ¬ Module.Finite ℝ M_F := by
       intro hfin
       let res : M →ₗ[ℝ] (F → ℝ) :=
-        { toFun := fun g p ↦ g.1 p.1, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+        { toFun := fun g p ↦ g.val p.val, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
       have : Finite F := hF_fin.to_subtype
       have hker_eq : LinearMap.ker res = M_F.comap M.subtype := by
         ext ⟨g, hg⟩
@@ -1144,7 +1151,7 @@ private lemma isSaturatedBy_zeroAtInfty_of_iteratedDerivedSet_eq_empty.{u} (α :
       have hker_fin : Module.Finite ℝ (LinearMap.ker res) := by
         rw [hker_eq]
         let eKer : M_F.comap M.subtype ≃ₗ[ℝ] M_F :=
-          { toFun := fun ⟨x, hx⟩ ↦ ⟨x.1, hx⟩, invFun := fun ⟨x, hx⟩ ↦ ⟨⟨x, hx.1⟩, hx⟩,
+          { toFun := fun ⟨x, hx⟩ ↦ ⟨x.val, hx⟩, invFun := fun ⟨x, hx⟩ ↦ ⟨⟨x, hx.1⟩, hx⟩,
             left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl,
             map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
         exact Module.Finite.equiv eKer.symm
@@ -1155,22 +1162,23 @@ private lemma isSaturatedBy_zeroAtInfty_of_iteratedDerivedSet_eq_empty.{u} (α :
       exact hM_inf (Module.Finite.of_exact (LinearMap.exact_subtype_ker_map res.rangeRestrict)
         fun ⟨_, x, hx⟩ ↦ ⟨x, Subtype.ext hx⟩)
     by_cases hcase : ∃ (U : Set K), IsOpen U ∧ F ⊆ U ∧
-        ∃ c > 0, ∀ g : M_F, ∃ p ∈ Uᶜ, c * ‖g‖ ≤ |g.1 p|
+        ∃ c > 0, ∀ g : M_F, ∃ p ∈ Uᶜ, c * ‖g‖ ≤ |g.val p|
     · obtain ⟨U, hUo, hFU, c, hc, hlow⟩ := hcase
       have : CompactSpace (Uᶜ : Set K) := isCompact_iff_compactSpace.1 hUo.isClosed_compl.isCompact
       have hUc_der : (Set.univ : Set (Uᶜ : Set K))ᵈ[γ] = ∅ := by
         rw [Set.eq_empty_iff_forall_notMem]
-        exact fun x hx ↦ x.2 (hFU (image_iteratedDerivedSet_subtype_subset Uᶜ γ ⟨x, hx, rfl⟩))
+        exact fun x hx ↦ x.property (hFU
+            (image_iteratedDerivedSet_subtype_subset Uᶜ γ ⟨x, hx, rfl⟩))
       let resCLM : M_F →L[ℝ] C((Uᶜ : Set K), ℝ) :=
         LinearMap.mkContinuous
-          { toFun := fun g ↦ g.1.restrict Uᶜ
+          { toFun := fun g ↦ g.val.restrict Uᶜ
             map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
           1 fun g ↦ by
             rw [one_mul]
-            exact (ContinuousMap.norm_le _ (norm_nonneg g)).2 fun p ↦ g.1.norm_coe_le_norm p.1
+            exact (ContinuousMap.norm_le _ (norm_nonneg g)).2 fun p ↦ g.val.norm_coe_le_norm p.val
       have hres_low (g : M_F) : c * ‖g‖ ≤ ‖resCLM g‖ := by
         obtain ⟨p, hp, hle⟩ := hlow g
-        have hcoe : |g.1 p| ≤ ‖resCLM g‖ := by
+        have hcoe : |g.val p| ≤ ‖resCLM g‖ := by
           have h := (resCLM g).norm_coe_le_norm ⟨p, hp⟩
           rw [Real.norm_eq_abs] at h
           exact h
@@ -1219,27 +1227,27 @@ private lemma isSaturatedBy_zeroAtInfty_of_iteratedDerivedSet_eq_empty.{u} (α :
           exact ⟨g, hgMF, hgnorm, fun p hp ↦ (hne ▸ hp : p ∈ (∅ : Set K)).elim⟩
       let step (n : ℕ) (st : { U : Set K // IsOpen U ∧ F ⊆ U }) :
           { p : C(K, ℝ) × { U : Set K // IsOpen U ∧ F ⊆ U } //
-            p.1 ∈ M_F ∧ ‖p.1‖ = 1 ∧ (∀ q ∈ st.1ᶜ, |p.1 q| < (1 / 2 : ℝ) ^ (n + 3)) ∧
-            p.2.1 = st.1 ∩ { q : K | |p.1 q| < (1 / 2 : ℝ) ^ (n + 3) } } :=
-        let h := hstep st.1 st.2.1 st.2.2 ((1 / 2 : ℝ) ^ (n + 3)) (by positivity)
+            p.1 ∈ M_F ∧ ‖p.1‖ = 1 ∧ (∀ q ∈ st.valᶜ, |p.1 q| < (1 / 2 : ℝ) ^ (n + 3)) ∧
+            p.2.val = st.val ∩ { q : K | |p.1 q| < (1 / 2 : ℝ) ^ (n + 3) } } :=
+        let h := hstep st.val st.property.1 st.property.2 ((1 / 2 : ℝ) ^ (n + 3)) (by positivity)
         let fn := h.choose; let hfn := h.choose_spec
-        let Unext : Set K := st.1 ∩ { q : K | |fn q| < (1 / 2 : ℝ) ^ (n + 3) }
-        ⟨(fn, ⟨Unext, st.2.1.inter (isOpen_lt fn.continuous.abs continuous_const), fun p hp ↦
-          ⟨st.2.2 hp, by change |fn p| < _; rw [hfn.1.2 p hp, abs_zero]; positivity⟩⟩),
+        let Unext : Set K := st.val ∩ { q : K | |fn q| < (1 / 2 : ℝ) ^ (n + 3) }
+        ⟨(fn, ⟨Unext, st.property.1.inter (isOpen_lt fn.continuous.abs continuous_const), fun p hp ↦
+          ⟨st.property.2 hp, by change |fn p| < _; rw [hfn.1.2 p hp, abs_zero]; positivity⟩⟩),
           hfn.1, hfn.2.1, hfn.2.2, rfl⟩
       let state : ℕ → { U : Set K // IsOpen U ∧ F ⊆ U } :=
-        Nat.rec ⟨Set.univ, isOpen_univ, Set.subset_univ _⟩ fun n st ↦ (step n st).1.2
-      let f : ℕ → C(K, ℝ) := fun n ↦ (step n (state n)).1.1
+        Nat.rec ⟨Set.univ, isOpen_univ, Set.subset_univ _⟩ fun n st ↦ (step n st).val.2
+      let f : ℕ → C(K, ℝ) := fun n ↦ (step n (state n)).val.1
       have hspec (n : ℕ) : f n ∈ M_F ∧ ‖f n‖ = 1 ∧
-          (∀ q ∈ (state n).1ᶜ, |f n q| < (1 / 2 : ℝ) ^ (n + 3)) ∧
-          (state (n + 1)).1 = (state n).1 ∩ { q : K | |f n q| < (1 / 2 : ℝ) ^ (n + 3) } :=
-        (step n (state n)).2
-      have hstate_anti : Antitone (fun n ↦ (state n).1) :=
+          (∀ q ∈ (state n).valᶜ, |f n q| < (1 / 2 : ℝ) ^ (n + 3)) ∧
+          (state (n + 1)).val = (state n).val ∩ { q : K | |f n q| < (1 / 2 : ℝ) ^ (n + 3) } :=
+        (step n (state n)).property
+      have hstate_anti : Antitone (fun n ↦ (state n).val) :=
         antitone_nat_of_succ_le fun n ↦ by rw [(hspec n).2.2.2]; exact Set.inter_subset_left
       have hdisj : ∀ (p : K) (j n : ℕ), j < n →
           (1 / 2 : ℝ) ^ (j + 3) ≤ |f j p| → |f n p| < (1 / 2 : ℝ) ^ (n + 3) := by
         intro p j n hjn hj
-        have hp_not_j1 : p ∉ (state (j + 1)).1 := by
+        have hp_not_j1 : p ∉ (state (j + 1)).val := by
           rw [(hspec j).2.2.2]; exact fun hmem ↦ hmem.2.not_ge hj
         exact (hspec n).2.2.1 p fun hmem ↦ hp_not_j1 (hstate_anti (Nat.succ_le_of_lt hjn) hmem)
       exact containsCopy_zeroAtInfty_of_almost_disjoint hM_cl f
@@ -1253,12 +1261,12 @@ theorem isSaturatedBy_zeroAtInfty_of_countable_compact.{u} (K : Type u) [Topolog
   have hP_empty : perfectKernel (Set.univ : Set K) = ∅ := by
     by_contra hne
     have hP_ne : (perfectKernel (Set.univ : Set K)).Nonempty :=
-      Set.nonempty_iff_ne_empty.2 hne
+      Set.ne_empty_iff_nonempty.1 hne
     have hP_perf : Perfect (perfectKernel (Set.univ : Set K)) :=
       perfect_perfectKernel isClosed_univ
     obtain ⟨x, hxP, U, hUo, hUP⟩ :=
-      exists_isolated_in_compact_countable hP_perf.closed.isCompact hP_ne (Set.to_countable _)
-    have hacc := hP_perf.acc x hxP
+      exists_isolated_in_compact_countable hP_perf.isClosed.isCompact hP_ne (Set.to_countable _)
+    have hacc := hP_perf.preperfect x hxP
     rw [accPt_iff_nhds] at hacc
     obtain ⟨y, ⟨hyU, hyP⟩, hyx⟩ := hacc U (hUo.mem_nhds (by
       have hsub : {x} ⊆ U ∩ perfectKernel (Set.univ : Set K) := hUP ▸ Subset.rfl
@@ -1369,7 +1377,7 @@ theorem not_isPermutativelyEquivalent_of_forall_subseq_copy_or_saturated.{u}
   have hrange_eq : Set.range (b ∘ π.symm ∘ ψ) = Set.range (b ∘ φ) := by
     ext x; constructor
     · rintro ⟨k, rfl⟩; exact ⟨eH.symm ⟨(π.symm ∘ ψ) k, ⟨k, rfl⟩⟩, by simp [φ]⟩
-    · rintro ⟨n, rfl⟩; obtain ⟨k, hk⟩ := (eH n).2
+    · rintro ⟨n, rfl⟩; obtain ⟨k, hk⟩ := (eH n).property
       exact ⟨k, congrArg b hk⟩
   have hspan_map : (Submodule.span 𝕜 (Set.range (b ∘ π.symm ∘ ψ))).map S.toLinearMap =
       Submodule.span 𝕜 (Set.range (u ∘ ψ)) := by
@@ -1388,16 +1396,16 @@ theorem not_isPermutativelyEquivalent_of_forall_subseq_copy_or_saturated.{u}
       · rintro ⟨_, ⟨x, hx, rfl⟩, rfl⟩; simpa using hx
     rw [hcl1, himg]
     exact (S.symm.toHomeomorph.image_closure _).symm
-  have hmem_Mb (y : M_u) : S.symm y.1 ∈ M_b := by
-    rw [← SetLike.mem_coe, hcl_map]; exact ⟨y.1, y.2, rfl⟩
-  have hmem_Mu (x : M_b) : S x.1 ∈ M_u := by
-    have hx : x.1 ∈ S.symm '' (M_u : Set U) := by rw [← hcl_map]; exact x.2
+  have hmem_Mb (y : M_u) : S.symm y.val ∈ M_b := by
+    rw [← SetLike.mem_coe, hcl_map]; exact ⟨y.val, y.property, rfl⟩
+  have hmem_Mu (x : M_b) : S x.val ∈ M_u := by
+    have hx : x.val ∈ S.symm '' (M_u : Set U) := by rw [← hcl_map]; exact x.property
     obtain ⟨y, hy, hyx⟩ := hx; simpa [← hyx] using hy
-  let e_b_u : M_b ≃L[𝕜] M_u := ContinuousLinearEquiv.equivOfInverse
+  let e_b_u : M_b ≃L[𝕜] M_u := ContinuousLinearEquiv.ofContinuousLinearMap
     ((S.toContinuousLinearMap.comp M_b.subtypeL).codRestrict M_u hmem_Mu)
     ((S.symm.toContinuousLinearMap.comp M_u.subtypeL).codRestrict M_b hmem_Mb)
-    (fun x ↦ Subtype.ext (S.symm_apply_apply x.1))
-    (fun y ↦ Subtype.ext (S.apply_symm_apply y.1))
+    (ContinuousLinearMap.ext fun y ↦ Subtype.ext (S.apply_symm_apply y.val))
+    (ContinuousLinearMap.ext fun x ↦ Subtype.ext (S.symm_apply_apply x.val))
   let e_l2_Mb : ℓ^2(ℕ, 𝕜) ≃L[𝕜] M_b := T.trans e_b_u.symm
   have hl2_l1_not : ¬ NormedSpace.ContainsCopy 𝕜 ℓ^1(ℕ, 𝕜) ℓ^2(ℕ, 𝕜) := by
     intro hcopy

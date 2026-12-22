@@ -53,6 +53,12 @@ $\min_{x \in \mathbb{R}_{\ge 0}^n} \frac{1}{2} \|A x - b\|_2^2$, developed on to
   `NNLS.primalObj_mrnsdStep_lt`, `NNLS.primalObj_mrnsdStep_le`,
   `NNLS.primalObj_mrnsdStep_lt_of_pos`, `NNLS.antitone_primalObj_mrnsdIter`.
 - Concrete `Fin 2` witnesses: `NNLS.mrnsdStep_interior_fin_two`, `NNLS.mrnsdStep_clamped_fin_two`.
+
+## References
+
+* Elizabeth Newman, Jack Michael Solomon, Matthias Chung, *Image reconstructions using sparse
+  dictionary representations and implicit, non-negative mappings*, arXiv:2312.03180 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -371,18 +377,18 @@ theorem add_smul_mem_nonnegOrthant_iff {x s : EuclideanSpace ℝ n}
 /-- Extended-real boundary step bound `⨅ j : {j : n // s_j < 0}, ENNReal.ofReal (-x_j / s_j)` in
 `ℝ≥0∞` (taking value `⊤` when `s_j ≥ 0` for all `j : n`). -/
 noncomputable def mrnsdBoundaryBound (x s : EuclideanSpace ℝ n) : ℝ≥0∞ :=
-  ⨅ j : {j : n // s.ofLp j < 0}, ENNReal.ofReal (-x.ofLp j.1 / s.ofLp j.1)
+  ⨅ j : {j : n // s.ofLp j < 0}, ENNReal.ofReal (-x.ofLp j.val / s.ofLp j.val)
 
 lemma mrnsdBoundaryBound_def (x s : EuclideanSpace ℝ n) :
     mrnsdBoundaryBound x s =
-      ⨅ j : {j : n // s.ofLp j < 0}, ENNReal.ofReal (-x.ofLp j.1 / s.ofLp j.1) := rfl
+      ⨅ j : {j : n // s.ofLp j < 0}, ENNReal.ofReal (-x.ofLp j.val / s.ofLp j.val) := rfl
 
 /-- When no coordinate of `s` is negative, `mrnsdBoundaryBound x s = ⊤`. -/
 theorem mrnsdBoundaryBound_eq_top_of_forall_nonneg {x s : EuclideanSpace ℝ n}
     (hs : ∀ j : n, 0 ≤ s.ofLp j) :
     mrnsdBoundaryBound x s = ⊤ := by
   rw [mrnsdBoundaryBound_def]
-  have hemp : IsEmpty {j : n // s.ofLp j < 0} := ⟨fun j ↦ (not_lt.mpr (hs j.1)) j.2⟩
+  have hemp : IsEmpty {j : n // s.ofLp j < 0} := ⟨fun j ↦ (not_lt.mpr (hs j.val)) j.property⟩
   exact iInf_of_empty _
 
 /-- For `x ∈ ProperCone.nonnegOrthant n` and `0 ≤ α`, `ENNReal.ofReal α ≤ mrnsdBoundaryBound x s`
@@ -569,7 +575,7 @@ theorem mrnsdStepSize_eq_min_inf'_of_nonempty {A : Matrix m n ℝ}
     · obtain ⟨j₁, hj₁N, hj₁_eq⟩ :=
         Finset.exists_mem_eq_inf' ⟨j₀, hj₀N⟩ (fun j ↦ -x.ofLp j / s.ofLp j)
       have hle := iInf_le
-        (fun j : {j : n // s.ofLp j < 0} ↦ ENNReal.ofReal (-x.ofLp j.1 / s.ofLp j.1))
+        (fun j : {j : n // s.ofLp j < 0} ↦ ENNReal.ofReal (-x.ofLp j.val / s.ofLp j.val))
         ⟨j₁, (hN j₁).mp hj₁N⟩
       simpa [mrnsdBoundaryBound_def, β, hj₁_eq] using hle
     · rw [mrnsdBoundaryBound_def, le_iInf_iff]; rintro ⟨j, hsj⟩
@@ -816,7 +822,7 @@ theorem mrnsdStep_clamped_fin_two :
     refine le_antisymm ?_ (le_iInf fun ⟨j, hj⟩ ↦ ?_)
     · have hle := iInf_le
         (fun j : {j : Fin 2 // (!₂[2, -2] : EuclideanSpace ℝ (Fin 2)).ofLp j < 0} ↦
-          ENNReal.ofReal (-x.ofLp j.1 / (!₂[2, -2] : EuclideanSpace ℝ (Fin 2)).ofLp j.1))
+          ENNReal.ofReal (-x.ofLp j.val / (!₂[2, -2] : EuclideanSpace ℝ (Fin 2)).ofLp j.val))
         ⟨1, by norm_num⟩
       simpa [x] using hle
     · fin_cases j

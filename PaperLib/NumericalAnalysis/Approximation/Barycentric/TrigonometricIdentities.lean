@@ -24,6 +24,11 @@ formulas on shifted equispaced grids $\phi_k = \phi_0 + \pi k / m$.
 * `Trigonometric.sin_mul_sum_neg_one_pow_mul_cot_of_even`,
   `Trigonometric.sin_mul_sum_neg_one_pow_mul_sin_inv_of_odd`: exact barycentric denominator
   identities.
+
+## References
+
+* Michael Chiwere, Grady B. Wright, *Barycentric interpolation formulas for the sphere and the
+  disk*, arXiv:2410.05439 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

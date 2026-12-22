@@ -35,6 +35,12 @@ extending `Mathlib.Analysis.Matrix.PosDef`, `TauCeti.Analysis.Matrix.Frobenius`,
   `Matrix.finTwo_posDef_loewner_and_midpoint_witness`,
   `Matrix.finTwo_log_re_det_one_add_sharpness_witness`, and
   `Matrix.finTwo_rank_one_unit_diag_witness`.
+
+## References
+
+* Ahmet M. Elbir, Abdulkadir Celik, Asmaa Abdallah, Ahmed M. Eltawil, *Boosting Spectral
+  Efficiency via Spatial Path Index Modulation in RIS-Aided mMIMO*, arXiv:2603.12619 (2026)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -137,8 +143,8 @@ private theorem PosDef.exists_hermitian_congruence_eq_one {A : Matrix m m 𝕜} 
   let D : Matrix m m 𝕜 := diagonal fun i ↦ (d i : 𝕜)
   let S : Matrix m m 𝕜 := U * D * Uᴴ
   let p : ℝ := ∏ i : m, d i
-  have hUU : U * Uᴴ = 1 := Unitary.mul_star_self_of_mem hA.1.eigenvectorUnitary.2
-  have hU'U : Uᴴ * U = 1 := Unitary.star_mul_self_of_mem hA.1.eigenvectorUnitary.2
+  have hUU : U * Uᴴ = 1 := Unitary.mul_star_self_of_mem hA.1.eigenvectorUnitary.property
+  have hU'U : Uᴴ * U = 1 := Unitary.star_mul_self_of_mem hA.1.eigenvectorUnitary.property
   have hD_herm : Dᴴ = D := by
     ext i j
     simp only [D, diagonal_conjTranspose, diagonal_apply]
@@ -354,10 +360,11 @@ section RankOneCorrelation
 /-- Every positive-semidefinite matrix `Θ : Matrix m m 𝕜` of rank at most `1` with unit diagonal
 entries (`∀ i, Θ i i = 1`) factors as `Matrix.vecMulVec u (star u)` for a unit-modulus vector
 `u`. -/
-theorem PosSemidef.exists_unit_norm_vecMulVec_of_rank_le_one {𝕜 m : Type*} [RCLike 𝕜] [Fintype m]
+theorem PosSemidef.exists_unit_norm_vecMulVec_of_rank_le_one {𝕜 m : Type*} [RCLike 𝕜] [Finite m]
     {Θ : Matrix m m 𝕜} (hΘ : Θ.PosSemidef) (hrk : Θ.rank ≤ 1) (hdiag : ∀ i, Θ i i = 1) :
     ∃ u : m → 𝕜, (∀ i, ‖u i‖ = 1) ∧ Θ = Matrix.vecMulVec u (star u) := by
   classical
+  let _ : Fintype m := Fintype.ofFinite m
   cases isEmpty_or_nonempty m with
   | inl hempty =>
     refine ⟨isEmptyElim, fun i ↦ isEmptyElim i, ?_⟩
@@ -378,7 +385,7 @@ theorem PosSemidef.exists_unit_norm_vecMulVec_of_rank_le_one {𝕜 m : Type*} [R
     have hspan_eq : LinearMap.range Θ.mulVecLin = Submodule.span 𝕜 {v₀} := by
       refine (Submodule.eq_of_le_of_finrank_le
         (Submodule.span_le.mpr (Set.singleton_subset_iff.mpr hv₀_mem)) ?_).symm
-      rw [finrank_span_singleton hv₀_ne]
+      rw [finrank_span_singleton hv₀_ne, finrank_range_mulVecLin]
       exact hrk
     have hfac : Θ = Matrix.vecMulVec u (star u) := by
       ext i j

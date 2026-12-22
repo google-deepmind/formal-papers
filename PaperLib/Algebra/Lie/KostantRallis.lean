@@ -87,6 +87,11 @@ pairs `(L, L^σ)`, building directly on `PaperLib.Geometry.Lie.SymmetricPair`
   `LieAlgebra.SpecialLinear.kostantRallis_sl_fin_three_witness`,
   `LieAlgebra.SpecialLinear.not_isIsotropic_fixed_sl_fin_two_witness`,
   `LieAlgebra.SpecialLinear.exists_not_isInvolutive_sl_fin_two`.
+
+## References
+
+* Michel Brion, Shin-young Kim, Nicolas Perrin, *Minimal rational curves on complete symmetric
+  varieties*, arXiv:2303.03013 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -112,7 +117,8 @@ theorem lie_mem_antiFixedSubmodule_of_mem_antiFixedSubmodule_of_mem_fixedSubalge
 /-- The isotropy action of `σ.toLieHom.fixedSubalgebra` on `σ.antiFixedSubmodule` by Lie bracket. -/
 instance instLieRingModuleFixedSubalgebraAntiFixedSubmodule (σ : L ≃ₗ⁅R⁆ L) :
     LieRingModule σ.toLieHom.fixedSubalgebra σ.antiFixedSubmodule where
-  bracket x y := ⟨⁅(x : L), (y : L)⁆, lie_mem_antiFixedSubmodule_of_mem_fixedSubalgebra x.2 y.2⟩
+  bracket x y := ⟨⁅(x : L),
+      (y : L)⁆, lie_mem_antiFixedSubmodule_of_mem_fixedSubalgebra x.property y.property⟩
   add_lie x y z := Subtype.ext (add_lie (x : L) (y : L) (z : L))
   lie_add x y z := Subtype.ext (lie_add (x : L) (y : L) (z : L))
   leibniz_lie x y z := Subtype.ext (leibniz_lie (x : L) (y : L) (z : L))
@@ -158,15 +164,15 @@ noncomputable def IsInvolutive.quotientEquivProdOfStable {σ : L ≃ₗ⁅R⁆ L
       (S.comap σ.toLieHom.fixedSubalgebra.toSubmodule.subtype).prod
         (S.comap σ.antiFixedSubmodule.subtype) := by
     ext ⟨u, v⟩
-    simp only [Submodule.mem_comap, LinearEquiv.coe_coe, Submodule.mem_prod,
+    simp only [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, Submodule.mem_prod,
       Submodule.coe_subtype, eL, Submodule.coe_prodEquivOfIsCompl']
     refine ⟨fun huv ↦ ?_, fun ⟨hu, hv⟩ ↦ S.add_mem hu hv⟩
     have hfix : (u : L) = σ.fixedProj h2 ((u : L) + (v : L)) := by
-      rw [map_add, σ.fixedProj_apply_of_mem_fixedSubalgebra h2 u.2,
-        σ.fixedProj_apply_of_mem_antiFixedSubmodule h2 v.2, add_zero]
+      rw [map_add, σ.fixedProj_apply_of_mem_fixedSubalgebra h2 u.property,
+        σ.fixedProj_apply_of_mem_antiFixedSubmodule h2 v.property, add_zero]
     have hneg : (v : L) = σ.antiFixedProj h2 ((u : L) + (v : L)) := by
-      rw [map_add, σ.antiFixedProj_apply_of_mem_fixedSubalgebra h2 u.2,
-        σ.antiFixedProj_apply_of_mem_antiFixedSubmodule h2 v.2, zero_add]
+      rw [map_add, σ.antiFixedProj_apply_of_mem_fixedSubalgebra h2 u.property,
+        σ.antiFixedProj_apply_of_mem_antiFixedSubmodule h2 v.property, zero_add]
     exact ⟨hfix ▸ S.smul_mem _ (S.add_mem huv (hS _ huv)),
       hneg ▸ S.smul_mem _ (S.sub_mem huv (hS _ huv))⟩
   have hmap : S.map (eL.symm : L →ₗ[R] _) =
@@ -247,8 +253,8 @@ theorem nondegenerate_restrict_antiFixedSubmodule {σ : L ≃ₗ⁅R⁆ L} (hσ 
   have horth : B.orthogonal σ.toLieHom.fixedSubalgebra.toSubmodule = σ.antiFixedSubmodule :=
     hσ.orthogonal_fixedSubalgebra h2 hBσ hBnd.2
   rw [← horth]
-  exact B.nondegenerate_restrict_orthogonal_of_isCompl hBrefl hBnd
-    (horth.symm ▸ hσ.isCompl_fixedSubalgebra_antiFixedSubmodule h2)
+  exact B.nondegenerate_restrict_orthogonal_of_sup_eq_top hBrefl hBnd.2
+    (horth.symm ▸ (hσ.isCompl_fixedSubalgebra_antiFixedSubmodule h2).sup_eq_top)
 
 end BilinNondegeneracy
 
@@ -618,7 +624,8 @@ theorem richardson_antiFixedSubmodule_inf_range_ad {σ : L ≃ₗ⁅K⁆ L} (hσ
     change ⁅m, σ.fixedProj h2u x⁆ = ⁅m, x⁆
     rw [hsplit, hneg0, add_zero]
   · rintro _ ⟨x, rfl⟩
-    exact ⟨lie_mem_antiFixedSubmodule_of_mem_antiFixedSubmodule_of_mem_fixedSubalgebra hm x.2,
+    exact ⟨lie_mem_antiFixedSubmodule_of_mem_antiFixedSubmodule_of_mem_fixedSubalgebra hm
+        x.property,
       (x : L), rfl⟩
 
 /-- **Richardson Tangent Openness Lemma (projective / modulo `K • m` form)**: when `m ∈ 𝔤^{-σ}`,
@@ -874,26 +881,21 @@ variable (n R : Type*) [Fintype n] [DecidableEq n] [CommRing R]
 
 /-- The negative-transpose involution `X ↦ -Xᵀ` restricted to `sl n R`. -/
 def negTransposeSl : sl n R ≃ₗ⁅R⁆ sl n R :=
-  (TauCeti.negTransposeLieEquiv n R).ofSubalgebras (sl n R) (sl n R) <| by
-    ext X
-    simp only [LieSubalgebra.mem_map_submodule, Submodule.mem_map_equiv]
-    change Matrix.trace ((TauCeti.negTransposeLieEquiv n R).symm X) = 0 ↔ Matrix.trace X = 0
-    rw [TauCeti.negTransposeLieEquiv_symm, TauCeti.negTransposeLieEquiv_apply, Matrix.trace_neg,
-      Matrix.trace_transpose, neg_eq_zero]
+  (sl n R).restrictNegTranspose fun X hX ↦ by
+    rwa [mem_sl_iff, Matrix.trace_transpose, ← mem_sl_iff]
 
 @[simp, grind =]
 theorem coe_negTransposeSl (X : sl n R) :
-    (negTransposeSl n R X : Matrix n n R) = -Matrix.transpose (X : Matrix n n R) := by
-  rw [negTransposeSl, LieEquiv.ofSubalgebras_apply, TauCeti.negTransposeLieEquiv_apply]
+    (negTransposeSl n R X : Matrix n n R) = -Matrix.transpose (X : Matrix n n R) :=
+  LieSubalgebra.coe_restrictNegTranspose_apply (sl n R) _ X
 
 /-- `negTransposeSl` is involutive on `sl n R`. -/
-theorem isInvolutive_negTransposeSl : (negTransposeSl n R).IsInvolutive := fun X ↦ by
-  apply Subtype.ext
-  simp
+theorem isInvolutive_negTransposeSl : (negTransposeSl n R).IsInvolutive :=
+  LieSubalgebra.restrictNegTranspose_involutive (sl n R) _
 
 @[simp]
 theorem symm_negTransposeSl : (negTransposeSl n R).symm = negTransposeSl n R :=
-  (isInvolutive_negTransposeSl n R).symm_eq
+  LieSubalgebra.restrictNegTranspose_symm (sl n R) _
 
 /-- The trace bilinear form `B(X, Y) = tr(X * Y)` restricted to `sl n R`. -/
 def traceBilinFormSl : LinearMap.BilinForm R (sl n R) :=
@@ -915,7 +917,7 @@ theorem isSymm_traceBilinFormSl : (traceBilinFormSl n R).IsSymm :=
 
 /-- `traceBilinFormSl` is Lie-invariant. -/
 theorem lieInvariant_traceBilinFormSl : (traceBilinFormSl n R).lieInvariant (sl n R) :=
-  fun X Y Z ↦ TauCeti.traceBilinForm_lieInvariant R n X.1 Y.1 Z.1
+  fun X Y Z ↦ TauCeti.traceBilinForm_lieInvariant R n X.val Y.val Z.val
 
 /-- `traceBilinFormSl` is invariant under `negTransposeSl`. -/
 theorem traceBilinFormSl_negTranspose (X Y : sl n R) :
@@ -939,7 +941,7 @@ theorem nondegenerate_traceBilinFormSl [Invertible (Fintype.card n : R)] :
     rw [← TauCeti.derivedSeries_one_toLieSubalgebra_eq_sl R n]
     exact hW
   have hX1 : ((X : Matrix n n R) * (r • (1 : Matrix n n R))).trace = 0 := by
-    rw [Matrix.mul_smul, Matrix.mul_one, Matrix.trace_smul, mem_sl_iff.mp X.2, smul_zero]
+    rw [Matrix.mul_smul, Matrix.mul_one, Matrix.trace_smul, mem_sl_iff.mp X.property, smul_zero]
   have hXW : ((X : Matrix n n R) * W).trace = 0 := by
     simpa [traceBilinFormSl_apply] using hX ⟨W, hWsl⟩
   simp only [TauCeti.traceBilinForm_apply, mul_add, Matrix.trace_add, hX1, hXW, add_zero]
@@ -1115,7 +1117,7 @@ theorem exists_not_isInvolutive_sl_fin_two :
     ext i j; fin_cases i <;> fin_cases j <;> simp [D, Dinv, Matrix.mul_apply, Fin.sum_univ_two]
   let conj (A B : Matrix (Fin 2) (Fin 2) ℚ) (hBA : B * A = 1) (X : sl (Fin 2) ℚ) : sl (Fin 2) ℚ :=
     ⟨A * (X : Matrix (Fin 2) (Fin 2) ℚ) * B, by
-      rw [mem_sl_iff, Matrix.trace_mul_cycle, hBA, Matrix.one_mul, mem_sl_iff.mp X.2]⟩
+      rw [mem_sl_iff, Matrix.trace_mul_cycle, hBA, Matrix.one_mul, mem_sl_iff.mp X.property]⟩
   let σ : sl (Fin 2) ℚ ≃ₗ⁅ℚ⁆ sl (Fin 2) ℚ :=
     { toFun := conj D Dinv hDD'
       invFun := conj Dinv D hDD

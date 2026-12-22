@@ -3,7 +3,11 @@ module
 public import PaperLib.NumericalAnalysis.FiniteElement.StiffnessMatrix.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
 
-import TauCeti.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Inertia
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.PosSemidef
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Quotient
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Rank
 
 /-!
 # Quasi-Newton BFGS Updates and Powell Damping
@@ -37,6 +41,11 @@ $\eta$-damped BFGS safeguard over arbitrary finite index types `Î¹` (`[Fintype Î
   `Optimization.exists_finTwo_dampedBfgs_eigenvalue_decay_witness`,
   `Optimization.exists_finTwo_strictly_damped_witness`,
   `Optimization.powellDampingTheta_one_eq_zero_witness`.
+
+## References
+
+* Anugrah Jo Joshy, John T. Hwang, *OpenSQP: A Reconfigurable Open-Source SQP Algorithm in
+  Python for Nonlinear Optimization*, arXiv:2512.05392 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -45,6 +45,12 @@ normal subgroup extension theorem
   `Group.witness_supersolvableSaturatedFormation_quaternionGroup_two`,
   `Group.witness_supersolvableSaturatedFormation_perm_fin_three`,
   `Group.witness_solvable_not_supersolvable_alternatingGroup_fin_four`.
+
+## References
+
+* Zhenya Liu, Wenbin Guo, *The permutability of $\sigma_i$-sylowizers of some
+  $\sigma_i$-subgroups in finite groups*, arXiv:2301.02337 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -431,25 +437,28 @@ private lemma step_pow_pred_mem_of_prime_quotient {H : Type*} [Group H] [Finite 
   have : A.Normal := Subgroup.normal_subgroupOf; let K : Subgroup ↥B := A.subgroupOf B
   let conjB : H →* MulAut ↥B :=
     { toFun := fun w ↦
-        { toFun := fun u ↦ ⟨MulAut.conjNormal w u.1, ‹B₀.Normal›.conj_mem u.1.1 u.2 w⟩
-          invFun := fun u ↦ ⟨MulAut.conjNormal w⁻¹ u.1, ‹B₀.Normal›.conj_mem u.1.1 u.2 w⁻¹⟩
-          left_inv := fun u ↦ Subtype.ext ((MulAut.conjNormal w).symm_apply_apply u.1)
-          right_inv := fun u ↦ Subtype.ext ((MulAut.conjNormal w).apply_symm_apply u.1)
+        { toFun := fun u ↦ ⟨MulAut.conjNormal w u.val, ‹B₀.Normal›.conj_mem u.val.val u.property w⟩
+          invFun := fun u ↦ ⟨MulAut.conjNormal w⁻¹ u.val, ‹B₀.Normal›.conj_mem u.val.val
+              u.property w⁻¹⟩
+          left_inv := fun u ↦ Subtype.ext ((MulAut.conjNormal w).symm_apply_apply u.val)
+          right_inv := fun u ↦ Subtype.ext ((MulAut.conjNormal w).apply_symm_apply u.val)
           map_mul' := fun _ _ ↦ Subtype.ext (map_mul (MulAut.conjNormal w) _ _) }
       map_one' := by ext; simp
       map_mul' := fun _ _ ↦ by ext; simp }
   have hK_map : ∀ w : H, K.map (conjB w) = K := fun w ↦ by
     ext u; simp only [Subgroup.mem_map]
-    refine ⟨fun ⟨v, hv, huv⟩ ↦ huv ▸ ‹A₀.Normal›.conj_mem v.1.1 hv w,
-      fun hu ↦ ⟨(conjB w).symm u, ‹A₀.Normal›.conj_mem u.1.1 hu w⁻¹, (conjB w).apply_symm_apply u⟩⟩
+    refine ⟨fun ⟨v, hv, huv⟩ ↦ huv ▸ ‹A₀.Normal›.conj_mem v.val.val hv w,
+      fun hu ↦ ⟨(conjB w).symm u, ‹A₀.Normal›.conj_mem u.val.val hu w⁻¹,
+          (conjB w).apply_symm_apply u⟩⟩
   let ρ : H →* MulAut (↥B ⧸ K) :=
     { toFun := fun w ↦ QuotientGroup.congr K K (conjB w) (hK_map w)
       map_one' := by ext q; obtain ⟨u, rfl⟩ := QuotientGroup.mk_surjective q; simp
       map_mul' := fun _ _ ↦ by ext q; obtain ⟨u, rfl⟩ := QuotientGroup.mk_surjective q; simp }
   let subHom : ↥B →* ↥B₀ :=
-    { toFun := fun u ↦ ⟨u.1.1, u.2⟩, map_one' := rfl, map_mul' := fun _ _ ↦ rfl }
+    { toFun := fun u ↦ ⟨u.val.val, u.property⟩, map_one' := rfl, map_mul' := fun _ _ ↦ rfl }
   let ψ : ↥B →* ↥B₀ ⧸ A₀.subgroupOf B₀ := (QuotientGroup.mk' _).comp subHom
-  have hψ_ker : ψ.ker = K := by ext u; exact QuotientGroup.eq_one_iff (⟨u.1.1, u.2⟩ : ↥B₀)
+  have hψ_ker : ψ.ker = K := by
+      ext u; exact QuotientGroup.eq_one_iff (⟨u.val.val, u.property⟩ : ↥B₀)
   let ι : (↥B ⧸ K) →* ↥B₀ ⧸ A₀.subgroupOf B₀ :=
     (QuotientGroup.kerLift ψ).comp (QuotientGroup.quotientMulEquivOfEq hψ_ker.symm).toMonoidHom
   have hdvd_q : Nat.card (↥B ⧸ K) ∣ Nat.card (↥B₀ ⧸ A₀.subgroupOf B₀) :=
@@ -676,7 +685,7 @@ private lemma isCyclic_of_minimalNormal_scalar_action {K : Type*} [Group K]
       rw [hw0, hu_eq1, map_one]; rfl
     · right; rw [eq_top_iff]; intro w _
       let u : N := eV.symm (Multiplicative.ofAdd w)
-      have huL : (u : K) ∈ L := by rw [hself]; exact u.2
+      have huL : (u : K) ∈ L := by rw [hself]; exact u.property
       obtain ⟨v, hvW, hvu⟩ := Subgroup.mem_map.mp huL
       have hvu_eq : v = u := N.subtype_injective hvu
       have hw_eq : w = (eV v).toAdd := by simp [hvu_eq, u]
@@ -687,7 +696,7 @@ private lemma isCyclic_of_minimalNormal_scalar_action {K : Type*} [Group K]
     | succ m ih => rw [pow_succ', map_mul, toAdd_mul, ih, succ_nsmul']
   obtain ⟨x, hx1⟩ := Subgroup.ne_bot_iff_exists_ne_one.mp hN_min.ne_bot
   let Z : Subgroup K := Subgroup.zpowers (x : K)
-  have hZN : Z ≤ N := Subgroup.zpowers_le.mpr x.2
+  have hZN : Z ≤ N := Subgroup.zpowers_le.mpr x.property
   have hZ_ne : Z ≠ ⊥ := Subgroup.zpowers_ne_bot.mpr fun h ↦ hx1 (Subtype.ext h)
   have hZ_norm : Z.Normal := ⟨fun y hy g ↦ by
     obtain ⟨m, rfl⟩ := Subgroup.mem_zpowers_iff.mp hy

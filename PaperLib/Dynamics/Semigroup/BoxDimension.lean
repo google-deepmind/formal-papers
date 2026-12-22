@@ -32,6 +32,11 @@ and real upper box-counting (Minkowski) dimensions (`Metric.eUpperBoxDim`,
   `Metric.not_hasFiniteUpperBoxDim_closedBall_lp_top`: Hölder image scaling, product subadditivity,
   closed-interval bounds and evaluation on `[a, b] ⊆ ℝ`, and non-tautology witness on
   `ℓ^∞(ℕ, ℝ)`.
+
+## References
+
+* Enhui Shi, Hui Xu, *A dynamical argument for a Ramsey property*, arXiv:2104.02358 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -112,7 +117,7 @@ private lemma exists_hasDiamCover_of_totallyBounded {K : Set E} (hK : TotallyBou
   rcases exists_finite_isCover_of_totallyBounded (Real.toNNReal_pos.mpr (half_pos hr)).ne' hK with
     ⟨N, _, hNf, hN_cov⟩
   let e := hNf.toFinset.equivFin
-  refine ⟨hNf.toFinset.card, fun i ↦ closedBall (e.symm i).1 (r / 2).toNNReal, fun x hx ↦ ?_,
+  refine ⟨hNf.toFinset.card, fun i ↦ closedBall (e.symm i).val (r / 2).toNNReal, fun x hx ↦ ?_,
     fun _ ↦ ⟨isBounded_closedBall, (diam_closedBall (NNReal.coe_nonneg _)).trans
       (by rw [Real.coe_toNNReal _ (half_pos hr).le]; linarith)⟩⟩
   rcases mem_iUnion₂.mp (hN_cov.subset_iUnion_closedBall hx) with ⟨y, hyN, hxy⟩
@@ -181,7 +186,7 @@ theorem natCast_diamCoveringNumber_two_mul_le_externalCoveringNumber (ε : ℝ�
   rcases C.finite_or_infinite with hCf | hCi
   · rw [hCf.encard_eq_coe_toFinset_card, Nat.cast_le]
     let e := hCf.toFinset.equivFin
-    refine diamCoveringNumber_le_of_hasDiamCover ⟨fun i ↦ closedBall (e.symm i).1 ε,
+    refine diamCoveringNumber_le_of_hasDiamCover ⟨fun i ↦ closedBall (e.symm i).val ε,
       fun x hx ↦ ?_, fun _ ↦ ⟨isBounded_closedBall, diam_closedBall ε.coe_nonneg⟩⟩
     rcases mem_iUnion₂.mp (hC_cov.subset_iUnion_closedBall hx) with ⟨y, hyC, hxy⟩
     exact mem_iUnion.mpr ⟨e ⟨y, hCf.mem_toFinset.mpr hyC⟩, by simpa using hxy⟩
@@ -204,7 +209,7 @@ theorem coveringNumber_le_natCast_diamCoveringNumber {ε : ℝ≥0} {K : Set E}
     have hiS : i ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ i, ⟨x, hxi, hx⟩⟩
     exact mem_iUnion₂.mpr ⟨f i hiS, ⟨i, hiS, rfl⟩, mem_closedBall.mpr
       ((dist_le_diam_of_mem (hU_diam i).1 hxi (hpt i hiS).some_mem.1).trans (hU_diam i).2)⟩
-  have hC_img : C = ↑(S.attach.image fun i ↦ f i.1 i.2) := by ext y; simp [C]
+  have hC_img : C = ↑(S.attach.image fun i ↦ f i.val i.property) := by ext y; simp [C]
   have hC_sub : C ⊆ K := fun _ ⟨i, hi, hfy⟩ ↦ hfy ▸ (hpt i hi).some_mem.2
   refine (hC_cov.coveringNumber_le_encard hC_sub).trans ?_
   rw [hC_img, Set.encard_coe_eq_coe_finsetCard, Nat.cast_le]
@@ -807,7 +812,7 @@ private lemma hasDiamCover_Icc_of_pos (a b : ℝ) {r : ℝ} (hr : 0 < r) :
   · rw [Icc_eq_empty_of_lt hba]
     exact ⟨fun _ ↦ ∅, empty_subset _, fun _ ↦ ⟨isBounded_empty, by simp [hr.le]⟩⟩
   · let m := ⌊(b - a) / r⌋₊ + 1
-    refine ⟨fun i : Fin m ↦ Icc (a + (i.1 : ℝ) * r) (a + ((i.1 : ℝ) + 1) * r),
+    refine ⟨fun i : Fin m ↦ Icc (a + (i.val : ℝ) * r) (a + ((i.val : ℝ) + 1) * r),
       fun x hx ↦ ?_, fun i ↦ ⟨isBounded_Icc _ _, by rw [Real.diam_Icc (by linarith)]; linarith⟩⟩
     let k : ℕ := ⌊(x - a) / r⌋₊
     have hk_lt : k < m := Nat.lt_succ_of_le
@@ -827,23 +832,23 @@ private lemma sub_le_mul_of_hasDiamCover_Icc {a b r : ℝ} (hab : a < b) (hr : 0
     let δ : ℝ := (b - a) / n
     have hδ_gt : r < δ := (lt_div_iff₀ hn_real).mpr (by linarith)
     have hδ_pos : 0 < δ := hr.trans hδ_gt
-    let f : Fin (n + 1) → ℝ := fun j ↦ a + (j.1 : ℝ) * δ
+    let f : Fin (n + 1) → ℝ := fun j ↦ a + (j.val : ℝ) * δ
     have hf_mem : ∀ j, f j ∈ ⋃ i, U i := fun j ↦ hU_cov <| by
-      have hj_le : (j.1 : ℝ) ≤ n := by exact_mod_cast Nat.le_of_lt_succ j.2
-      refine ⟨by dsimp [f]; linarith [mul_nonneg (Nat.cast_nonneg j.1) hδ_pos.le], ?_⟩
-      calc a + (j.1 : ℝ) * δ ≤ a + (n : ℝ) * δ := by gcongr
+      have hj_le : (j.val : ℝ) ≤ n := by exact_mod_cast Nat.le_of_lt_succ j.isLt
+      refine ⟨by dsimp [f]; linarith [mul_nonneg (Nat.cast_nonneg j.val) hδ_pos.le], ?_⟩
+      calc a + (j.val : ℝ) * δ ≤ a + (n : ℝ) * δ := by gcongr
         _ = b := by dsimp [δ]; field_simp [hn_real.ne']; ring
     choose g hg using fun j ↦ mem_iUnion.mp (hf_mem j)
     obtain ⟨j₁, j₂, hne, hgeq⟩ := Fintype.exists_ne_map_eq_of_card_lt g (by simp)
     have hdist_le : dist (f j₁) (f j₂) ≤ r :=
       (dist_le_diam_of_mem (hU_diam (g j₁)).1 (hg j₁) (hgeq ▸ hg j₂)).trans (hU_diam (g j₁)).2
-    have hij_int : (1 : ℤ) ≤ |(j₁.1 : ℤ) - (j₂.1 : ℤ)| :=
+    have hij_int : (1 : ℤ) ≤ |(j₁.val : ℤ) - (j₂.val : ℤ)| :=
       Int.one_le_abs (sub_ne_zero.mpr fun h ↦ hne (Fin.ext (Int.ofNat.inj h)))
-    have hij_ge : (1 : ℝ) ≤ |(j₁.1 : ℝ) - (j₂.1 : ℝ)| := by exact_mod_cast hij_int
+    have hij_ge : (1 : ℝ) ≤ |(j₁.val : ℝ) - (j₂.val : ℝ)| := by exact_mod_cast hij_int
     have hdist_ge : δ ≤ dist (f j₁) (f j₂) := by
       dsimp [f]
-      rw [Real.dist_eq, show a + (j₁.1 : ℝ) * δ - (a + (j₂.1 : ℝ) * δ) =
-        ((j₁.1 : ℝ) - (j₂.1 : ℝ)) * δ by ring, abs_mul, abs_of_pos hδ_pos]
+      rw [Real.dist_eq, show a + (j₁.val : ℝ) * δ - (a + (j₂.val : ℝ) * δ) =
+        ((j₁.val : ℝ) - (j₂.val : ℝ)) * δ by ring, abs_mul, abs_of_pos hδ_pos]
       nlinarith
     linarith
 
@@ -919,15 +924,15 @@ theorem not_hasFiniteUpperBoxDim_closedBall_lp_top :
     rw [mem_closedBall_zero_iff, lp.norm_single ENNReal.zero_lt_top]; simp
   choose c hc_mem hc_ball using fun n ↦ mem_iUnion₂.mp (hcov (he_mem n))
   obtain ⟨k₁, k₂, hne, hceq⟩ := Fintype.exists_ne_map_eq_of_card_lt
-    (fun k : Fin (htf.toFinset.card + 1) ↦ (⟨c k.1, htf.mem_toFinset.mpr (hc_mem k.1)⟩ :
+    (fun k : Fin (htf.toFinset.card + 1) ↦ (⟨c k.val, htf.mem_toFinset.mpr (hc_mem k.val)⟩ :
       htf.toFinset)) (by simp)
-  have hc12 : c k₁.1 = c k₂.1 := congr_arg Subtype.val hceq
-  have hdist_ge : (1 : ℝ) ≤ dist (e k₁.1) (e k₂.1) := by
+  have hc12 : c k₁.val = c k₂.val := congr_arg Subtype.val hceq
+  have hdist_ge : (1 : ℝ) ≤ dist (e k₁.val) (e k₂.val) := by
     rw [dist_eq_norm]
-    simpa [e, lp.single_apply, show k₁.1 ≠ k₂.1 from fun h ↦ hne (Fin.ext h)] using
-      lp.norm_apply_le_norm ENNReal.top_ne_zero (e k₁.1 - e k₂.1) k₁.1
-  linarith [dist_triangle_right (e k₁.1) (e k₂.1) (c k₁.1),
-    mem_ball.mp (hc_ball k₁.1), hc12 ▸ mem_ball.mp (hc_ball k₂.1)]
+    simpa [e, lp.single_apply, show k₁.val ≠ k₂.val from fun h ↦ hne (Fin.ext h)] using
+      lp.norm_apply_le_norm ENNReal.top_ne_zero (e k₁.val - e k₂.val) k₁.val
+  linarith [dist_triangle_right (e k₁.val) (e k₂.val) (c k₁.val),
+    mem_ball.mp (hc_ball k₁.val), hc12 ▸ mem_ball.mp (hc_ball k₂.val)]
 
 end ExamplesAndWitnesses
 

@@ -26,6 +26,11 @@ of subword order.
   `Subword.normalEmbeddingCount`: Björner's normal subword embeddings.
 - `Subword.mu_eq_neg_one_pow_mul_normalEmbeddingCount`: Björner's subword Möbius formula
   $\mu_R(u, w) = (-1)^{|w| - |u|} \mathrm{NE}(u, w)$ over any ring $R$.
+
+## References
+
+* Pranjal Jain, Shuo Li, *On the Partial Sum of Subword-Counting Sequences*, arXiv:2411.09819
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -382,7 +387,7 @@ variable {α : Type*}
 def equivFinsetSubtype (u w : Subword α) :
     SubwordEmbedding u w ≃ {S : Finset (Fin w.length) // w.extract S = u} where
   toFun e := ⟨e.img, Subword.extract_img e⟩
-  invFun S := (w.extractEmb S.1).castLeft S.2
+  invFun S := (w.extractEmb S.val).castLeft S.property
   left_inv e := Subword.castLeft_extractEmb_img e
   right_inv := fun ⟨_, hS⟩ ↦ by ext1; dsimp only; subst hS; simp
 
@@ -391,7 +396,7 @@ def equivFinsetSubtype (u w : Subword α) :
 
 @[simp] lemma equivFinsetSubtype_symm_apply (u w : Subword α)
     (S : {S : Finset (Fin w.length) // w.extract S = u}) :
-    (equivFinsetSubtype u w).symm S = (w.extractEmb S.1).castLeft S.2 := rfl
+    (equivFinsetSubtype u w).symm S = (w.extractEmb S.val).castLeft S.property := rfl
 
 /-- Computable `Fintype` instance on `SubwordEmbedding u w` when $\alpha$ has decidable equality. -/
 instance instFintype [DecidableEq α] (u w : Subword α) : Fintype (SubwordEmbedding u w) where

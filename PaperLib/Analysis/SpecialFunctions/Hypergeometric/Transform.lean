@@ -6,6 +6,7 @@ public import Mathlib.Analysis.SpecialFunctions.Sqrt
 
 import PaperLib.Analysis.SpecialFunctions.Hypergeometric.ComplexSummation
 import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Gauss
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
@@ -65,6 +66,11 @@ contiguous relations for Gauss's ordinary hypergeometric function `₂F₁(a, b;
   `Real.ordinaryHypergeometric_pfaff_Ioo_witness`,
   `Hypergeometric.ordinaryHypergeometric_contiguous_lower_witness_real`,
   `Hypergeometric.ordinaryHypergeometric_contiguous_lower_witness_complex`.
+
+## References
+
+* Cetin Hakimoglu-Brown, *On a $_2F_1\big(\frac{1}{4}\big)$-identity due to Gosper*,
+  arXiv:2604.04799 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

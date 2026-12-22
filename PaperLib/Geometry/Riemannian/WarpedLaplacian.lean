@@ -269,9 +269,10 @@ theorem IsWarpedProduct.hessian_comp_fst (h : IsWarpedProduct I J N f)
       simpa only [one_add_one_eq_two] using
         contMDiffAt_mgradient (I := I) (n := 1) (by simpa only [one_add_one_eq_two] using hφ)
     ).mdifferentiableAt one_ne_zero
-  rw [hessian_def, hgrad_eq, h.inner_eq,
+  rw [ModelWithCorners.hessian_eq_inner_leviCivitaConnection_mgradient, hgrad_eq, h.inner_eq,
     h.tangentSpaceProdEquiv_leviCivitaConnection_prodVectorField_zero hf hG u]
-  simp only [inner_smul_left, RCLike.conj_to_real, hessian_def, ← inner_mgradient]
+  simp only [inner_smul_left, RCLike.conj_to_real,
+    ModelWithCorners.hessian_eq_inner_leviCivitaConnection_mgradient, ← inner_mgradient]
   have hdiv (a b : ℝ) : f p.1 ^ 2 * (a / f p.1 * b) = f p.1 * a * b := by
     rcases eq_or_ne (f p.1) 0 with h0 | h0
     · simp [h0]

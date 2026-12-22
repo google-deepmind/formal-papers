@@ -32,6 +32,11 @@ finTraceNotMemLast ℒ`, and ratio-monotonicity transfer from the critical thres
   on `Fin 4` attaining `weightedTInterMax 4 2 (1 / 2) = 5 / 16`.
 - `Finset.exists_ak_phase_transition_fin_five`: concrete `[Nontrivial]` phase-transition witness
   on `Fin 5` separating `p = 1 / 3` (`akShiftIdx 3 3 = 1`) from `p = 1 / 5` (`akShiftIdx 5 3 = 0`).
+
+## References
+
+* Peter Frankl, Andrey Kupavskii, *Intersection problems and a correlation inequality for
+  integer sequences*, arXiv:2408.08221 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -475,14 +480,14 @@ private lemma pBiasedMeasure_trace_split {m : ℕ} (p : ℝ)
           ext z
           rcases eq_or_lt_of_le (Fin.le_last z) with rfl | hlt
           · simp [hlast]
-          · have hz : ∃ i : Fin m, Fin.castSucc i = z := ⟨⟨z.1, hlt⟩, Fin.ext rfl⟩
+          · have hz : ∃ i : Fin m, Fin.castSucc i = z := ⟨⟨z.val, hlt⟩, Fin.ext rfl⟩
             rcases hz with ⟨i, rfl⟩
             simp
         · simp only [hlast, ↓reduceIte, Sum.elim_inl]
           ext z
           rcases eq_or_lt_of_le (Fin.le_last z) with rfl | hlt
           · simp [hlast]
-          · have hz : ∃ i : Fin m, Fin.castSucc i = z := ⟨⟨z.1, hlt⟩, Fin.ext rfl⟩
+          · have hz : ∃ i : Fin m, Fin.castSucc i = z := ⟨⟨z.val, hlt⟩, Fin.ext rfl⟩
             rcases hz with ⟨i, rfl⟩
             simp⟩
   rw [BooleanFunction.pBiasedMeasure_def, BooleanFunction.pBiasedMeasure_def,
@@ -731,7 +736,7 @@ private lemma not_nonempty_diff_of_one_or_odd {m t : ℕ} {p : ℝ}
   classical
   set D := finTraceMemLast ℒ \ finTraceNotMemLast ℒ
   by_contra hDne
-  have hDnon : D.Nonempty := nonempty_iff_ne_empty.mpr hDne
+  have hDnon : D.Nonempty := ne_empty_iff_nonempty.mp hDne
   have hm_pos : 0 < m := by omega
   let P : Finset (Fin m) → Prop :=
     if t = 1 then fun B ↦ 2 * #B < m ∨ (2 * #B = m ∧ (⟨0, hm_pos⟩ : Fin m) ∉ B)
@@ -1087,7 +1092,7 @@ private lemma filmus_regime_small_p {m t : ℕ} {p : ℝ}
             by_contra hne
             rw [not_nonempty_iff_eq_empty] at hne
             have hDpos := pBiasedMeasure_pos_of_nonempty hp0 (by linarith)
-              (nonempty_iff_ne_empty.mpr hD_empty)
+              (ne_empty_iff_nonempty.mp hD_empty)
             rw [← hsumD, hne, hDeq, coe_empty, BooleanFunction.pBiasedMeasure_empty, add_zero]
               at hDpos
             linarith
@@ -1098,7 +1103,7 @@ private lemma filmus_regime_small_p {m t : ℕ} {p : ℝ}
           rw [← hsumD] at hbound
           nlinarith
         · have hpos_eq := pBiasedMeasure_pos_of_nonempty hp0 (by linarith)
-            (nonempty_iff_ne_empty.mpr hDeq)
+            (ne_empty_iff_nonempty.mp hDeq)
           have hnonneg_lr :
               0 ≤ BooleanFunction.pBiasedMeasure p
                 ((Dlt ∪ Dgt : Finset (Finset (Fin m))) : Set (Finset (Fin m))) :=
@@ -1137,7 +1142,7 @@ private lemma filmus_regime_small_p {m t : ℕ} {p : ℝ}
       have hlr_empty : Dlt₀ ∪ Dgt₀ = ∅ := by
         by_contra hne
         have hpos_lr := pBiasedMeasure_pos_of_nonempty hp₀_pos (by linarith)
-          (nonempty_iff_ne_empty.mpr hne)
+          (ne_empty_iff_nonempty.mp hne)
         nlinarith
       have hDlt_empty : Dlt₀ = ∅ := subset_empty.mp (subset_union_left.trans hlr_empty.le)
       have hDgt_empty : Dgt₀ = ∅ := subset_empty.mp (subset_union_right.trans hlr_empty.le)

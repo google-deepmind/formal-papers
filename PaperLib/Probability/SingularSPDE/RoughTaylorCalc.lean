@@ -147,18 +147,18 @@ theorem isLipGamma_comp_clm {E F G : Type*} [NormedAddCommGroup E] [NormedSpace 
 /-- Augmented path $z(t) = (x(t), y(t)) \in \mathbb{R}^{d + e}$. -/
 def augPath {d e : ℕ} (x : ℝ → Fin d → ℝ) (y : ℝ → Fin e → ℝ) :
     ℝ → Fin (d + e) → ℝ :=
-  fun t α ↦ if h : α.1 < d then x t ⟨α.1, h⟩ else y t ⟨α.1 - d, by omega⟩
+  fun t α ↦ if h : α.val < d then x t ⟨α.val, h⟩ else y t ⟨α.val - d, by omega⟩
 
 @[simp]
 lemma augPath_apply_lt {d e : ℕ} (x : ℝ → Fin d → ℝ) (y : ℝ → Fin e → ℝ) (t : ℝ)
-    {α : Fin (d + e)} (h : α.1 < d) :
-    augPath x y t α = x t ⟨α.1, h⟩ := by
+    {α : Fin (d + e)} (h : α.val < d) :
+    augPath x y t α = x t ⟨α.val, h⟩ := by
   simp only [augPath, h, ↓reduceDIte]
 
 @[simp]
 lemma augPath_apply_ge {d e : ℕ} (x : ℝ → Fin d → ℝ) (y : ℝ → Fin e → ℝ) (t : ℝ)
-    {α : Fin (d + e)} (h : ¬ α.1 < d) :
-    augPath x y t α = y t ⟨α.1 - d, by omega⟩ := by
+    {α : Fin (d + e)} (h : ¬ α.val < d) :
+    augPath x y t α = y t ⟨α.val - d, by omega⟩ := by
   simp only [augPath, h, ↓reduceDIte]
 
 theorem contDiff_augPath {d e : ℕ} {x : ℝ → Fin d → ℝ} {y : ℝ → Fin e → ℝ}
@@ -166,22 +166,22 @@ theorem contDiff_augPath {d e : ℕ} {x : ℝ → Fin d → ℝ} {y : ℝ → Fi
     ContDiff ℝ 1 (augPath x y) := by
   rw [contDiff_pi]
   intro α
-  by_cases h : α.1 < d
-  · have heq : (fun t ↦ augPath x y t α) = fun t ↦ x t ⟨α.1, h⟩ :=
+  by_cases h : α.val < d
+  · have heq : (fun t ↦ augPath x y t α) = fun t ↦ x t ⟨α.val, h⟩ :=
       funext fun t ↦ augPath_apply_lt x y t h
-    rw [heq]; exact (contDiff_pi.mp hx) ⟨α.1, h⟩
-  · have heq : (fun t ↦ augPath x y t α) = fun t ↦ y t ⟨α.1 - d, by omega⟩ :=
+    rw [heq]; exact (contDiff_pi.mp hx) ⟨α.val, h⟩
+  · have heq : (fun t ↦ augPath x y t α) = fun t ↦ y t ⟨α.val - d, by omega⟩ :=
       funext fun t ↦ augPath_apply_ge x y t h
-    rw [heq]; exact (contDiff_pi.mp hy) ⟨α.1 - d, by omega⟩
+    rw [heq]; exact (contDiff_pi.mp hy) ⟨α.val - d, by omega⟩
 
 /-- Augmented scalar vector-field matrix $F(\alpha, \beta)(y)$ for $\mathrm{d}z_\alpha =
 \sum_\beta F(\alpha, \beta)(y)\,\mathrm{d}x_\beta$. -/
 def vfMat {d e : ℕ} (V : (Fin e → ℝ) → (Fin d → ℝ) →L[ℝ] (Fin e → ℝ))
     (α : Fin (d + e)) (β : Fin d) : (Fin e → ℝ) → ℝ :=
-  if h : α.1 < d then
-    fun _ ↦ if α.1 = β.1 then 1 else 0
+  if h : α.val < d then
+    fun _ ↦ if α.val = β.val then 1 else 0
   else
-    fun y ↦ V y (Pi.single β (1 : ℝ)) ⟨α.1 - d, by omega⟩
+    fun y ↦ V y (Pi.single β (1 : ℝ)) ⟨α.val - d, by omega⟩
 
 theorem isLipGamma_vfMat {d e : ℕ} {γ M : ℝ}
     {V : (Fin e → ℝ) → (Fin d → ℝ) →L[ℝ] (Fin e → ℝ)}
@@ -192,14 +192,14 @@ theorem isLipGamma_vfMat {d e : ℕ} {γ M : ℝ}
   · exact isLipGamma_const hV.1 (1 : ℝ) (by simp)
   · exact isLipGamma_const hV.1 (0 : ℝ) (by simp)
   · let L : ((Fin d → ℝ) →L[ℝ] (Fin e → ℝ)) →L[ℝ] ℝ :=
-      (ContinuousLinearMap.proj (R := ℝ) ⟨α.1 - d, by omega⟩).comp
+      (ContinuousLinearMap.proj (R := ℝ) ⟨α.val - d, by omega⟩).comp
         (ContinuousLinearMap.apply ℝ (Fin e → ℝ) (Pi.single β (1 : ℝ)))
     have hL : ‖L‖ ≤ 1 := by
       refine ContinuousLinearMap.opNorm_le_bound L zero_le_one fun T ↦ ?_
       rw [one_mul]
-      have h1 : ‖L T‖ = ‖T (Pi.single β (1 : ℝ)) ⟨α.1 - d, by omega⟩‖ := rfl
+      have h1 : ‖L T‖ = ‖T (Pi.single β (1 : ℝ)) ⟨α.val - d, by omega⟩‖ := rfl
       rw [h1]
-      have h2 := (norm_le_pi_norm (T (Pi.single β (1 : ℝ))) ⟨α.1 - d, by omega⟩).trans
+      have h2 := (norm_le_pi_norm (T (Pi.single β (1 : ℝ))) ⟨α.val - d, by omega⟩).trans
         (T.le_opNorm (Pi.single β (1 : ℝ)))
       have h3 : ‖(Pi.single β (1 : ℝ) : Fin d → ℝ)‖ ≤ 1 := by
         refine (pi_norm_le_iff_of_nonneg zero_le_one).mpr fun j ↦ ?_
@@ -223,27 +223,28 @@ theorem deriv_augPath {d e : ℕ} {V : (Fin e → ℝ) → (Fin d → ℝ) →L[
     have := (ContinuousLinearMap.proj (R := ℝ) α).hasFDerivAt.comp_hasDerivAt t hda.hasDerivAt
     exact this.deriv.symm
   rw [hproj]
-  by_cases h : α.1 < d
-  · have heq : (fun s ↦ augPath x y s α) = fun s ↦ x s ⟨α.1, h⟩ :=
+  by_cases h : α.val < d
+  · have heq : (fun s ↦ augPath x y s α) = fun s ↦ x s ⟨α.val, h⟩ :=
       funext fun s ↦ augPath_apply_lt x y s h
     rw [heq]
-    have hxproj : deriv (fun s ↦ x s ⟨α.1, h⟩) t = deriv x t ⟨α.1, h⟩ := by
-      have := (ContinuousLinearMap.proj (R := ℝ) ⟨α.1, h⟩).hasFDerivAt.comp_hasDerivAt t
+    have hxproj : deriv (fun s ↦ x s ⟨α.val, h⟩) t = deriv x t ⟨α.val, h⟩ := by
+      have := (ContinuousLinearMap.proj (R := ℝ) ⟨α.val, h⟩).hasFDerivAt.comp_hasDerivAt t
         hdx.hasDerivAt
       exact this.deriv
     rw [hxproj]
-    rw [Finset.sum_eq_single ⟨α.1, h⟩]
+    rw [Finset.sum_eq_single ⟨α.val, h⟩]
     · simp [vfMat, h]
     · intro β _ hne
-      have hne' : α.1 ≠ β.1 := fun heq' ↦ hne (Fin.ext heq'.symm)
+      have hne' : α.val ≠ β.val := fun heq' ↦ hne (Fin.ext heq'.symm)
       simp [vfMat, h, hne']
     · exact fun hm ↦ absurd (Finset.mem_univ _) hm
-  · have heq : (fun s ↦ augPath x y s α) = fun s ↦ y s ⟨α.1 - d, by omega⟩ :=
+  · have heq : (fun s ↦ augPath x y s α) = fun s ↦ y s ⟨α.val - d, by omega⟩ :=
       funext fun s ↦ augPath_apply_ge x y s h
     rw [heq]
-    have hyproj : deriv (fun s ↦ y s ⟨α.1 - d, by omega⟩) t =
-        deriv y t ⟨α.1 - d, by omega⟩ := by
-      have := (ContinuousLinearMap.proj (R := ℝ) ⟨α.1 - d, by omega⟩).hasFDerivAt.comp_hasDerivAt t
+    have hyproj : deriv (fun s ↦ y s ⟨α.val - d, by omega⟩) t =
+        deriv y t ⟨α.val - d, by omega⟩ := by
+      have := (ContinuousLinearMap.proj (R :=
+          ℝ) ⟨α.val - d, by omega⟩).hasFDerivAt.comp_hasDerivAt t
         hdy.hasDerivAt
       exact this.deriv
     rw [hyproj, hode]
@@ -352,12 +353,12 @@ private theorem iteratedFDeriv_swap_adj :
         intro r
         dsimp only [Function.comp_apply]
         congr 1
-        by_cases hr1 : r.1 = j
+        by_cases hr1 : r.val = j
         · have hr1' : r = ⟨j, by omega⟩ := Fin.ext hr1
           rw [hr1']
           have hsucc : (⟨j, by omega⟩ : Fin (n + 1)).succ = ⟨j + 1, by omega⟩ := rfl
           rw [hsucc, Equiv.swap_apply_left, Equiv.swap_apply_left]; rfl
-        · by_cases hr2 : r.1 = j + 1
+        · by_cases hr2 : r.val = j + 1
           · have hr2' : r = ⟨j + 1, by omega⟩ := Fin.ext hr2
             rw [hr2']
             have hsucc : (⟨j + 1, by omega⟩ : Fin (n + 1)).succ = ⟨j + 2, hj⟩ := rfl
@@ -388,17 +389,17 @@ private theorem iteratedFDeriv_swap_adj :
       rw [hfun]
 
 private theorem iteratedFDeriv_swap_lt {k : ℕ} {f : E → F} (hf : ContDiff ℝ k f) (x : E) :
-    ∀ (d : ℕ) (a b : Fin k), a.1 < b.1 → b.1 - a.1 = d → ∀ m : Fin k → E,
+    ∀ (d : ℕ) (a b : Fin k), a.val < b.val → b.val - a.val = d → ∀ m : Fin k → E,
       iteratedFDeriv ℝ k f x (m ∘ Equiv.swap a b) = iteratedFDeriv ℝ k f x m
   | 0, a, b, hlt, hd, _ => by omega
   | 1, a, b, hlt, hd, m => by
-      have ha1 : a.1 + 1 < k := lt_of_le_of_lt (by omega : a.1 + 1 ≤ b.1) b.2
-      have hb : b = ⟨a.1 + 1, ha1⟩ := Fin.ext (by dsimp only; omega)
+      have ha1 : a.val + 1 < k := lt_of_le_of_lt (by omega : a.val + 1 ≤ b.val) b.isLt
+      have hb : b = ⟨a.val + 1, ha1⟩ := Fin.ext (by dsimp only; omega)
       rw [hb]
-      exact iteratedFDeriv_swap_adj hf x m a.1 ha1
+      exact iteratedFDeriv_swap_adj hf x m a.val ha1
   | d + 2, a, b, hlt, hd, m => by
-      have ha1 : a.1 + 1 < k := lt_of_le_of_lt (by omega : a.1 + 1 ≤ b.1) b.2
-      let c : Fin k := ⟨a.1 + 1, ha1⟩
+      have ha1 : a.val + 1 < k := lt_of_le_of_lt (by omega : a.val + 1 ≤ b.val) b.isLt
+      let c : Fin k := ⟨a.val + 1, ha1⟩
       have hca : c ≠ a := fun h ↦ by have := congrArg Fin.val h; dsimp [c] at this; omega
       have hcb : c ≠ b := fun h ↦ by have := congrArg Fin.val h; dsimp [c] at this; omega
       have hba : b ≠ a := fun h ↦ by have := congrArg Fin.val h; omega
@@ -420,9 +421,9 @@ private theorem iteratedFDeriv_swap_lt {k : ℕ} {f : E → F} (hf : ContDiff �
       have hmul_comp : ∀ (σ τ : Equiv.Perm (Fin k)) (g : Fin k → E),
           g ∘ ⇑(σ * τ) = (g ∘ ⇑σ) ∘ ⇑τ := fun _ _ _ ↦ rfl
       rw [hcomp, hmul_comp, hmul_comp]
-      rw [iteratedFDeriv_swap_adj hf x _ a.1 ha1,
+      rw [iteratedFDeriv_swap_adj hf x _ a.val ha1,
         iteratedFDeriv_swap_lt hf x (d + 1) c b (by dsimp [c]; omega) (by dsimp [c]; omega),
-        iteratedFDeriv_swap_adj hf x _ a.1 ha1]
+        iteratedFDeriv_swap_adj hf x _ a.val ha1]
 
 /-- **Total permutation symmetry of `iteratedFDeriv`**: for `ContDiff ℝ k f`, the $k$-th Fréchet
 derivative is invariant under arbitrary permutations of its $k$ arguments. -/
@@ -435,9 +436,9 @@ theorem iteratedFDeriv_comp_perm {k : ℕ} {f : E → F} (hf : ContDiff ℝ k f)
       have hswap : ∀ g : Fin k → E,
           iteratedFDeriv ℝ k f x (g ∘ Equiv.swap a b) = iteratedFDeriv ℝ k f x g := fun g ↦ by
         rcases lt_or_gt_of_ne hab with hlt | hgt
-        · exact iteratedFDeriv_swap_lt hf x (b.1 - a.1) a b hlt rfl g
+        · exact iteratedFDeriv_swap_lt hf x (b.val - a.val) a b hlt rfl g
         · rw [Equiv.swap_comm]
-          exact iteratedFDeriv_swap_lt hf x (a.1 - b.1) b a hgt rfl g
+          exact iteratedFDeriv_swap_lt hf x (a.val - b.val) b a hgt rfl g
       change iteratedFDeriv ℝ k f x ((m ∘ ⇑(Equiv.swap a b)) ∘ ⇑τ) = iteratedFDeriv ℝ k f x m
       rw [ih (m ∘ ⇑(Equiv.swap a b)), hswap m]
 
@@ -450,11 +451,11 @@ theorem iteratedFDeriv_eval_const {a : ℕ} {f : E → F} (c : Fin a → E) :
   | 0, _, y, m => by
       simp only [iteratedFDeriv_zero_apply]
       have hcast : ∀ (n₁ n₂ : ℕ) (h : n₁ = n₂) (u : Fin n₁ → E) (v : Fin n₂ → E),
-          (∀ i : Fin n₁, u i = v ⟨i.1, h ▸ i.2⟩) →
+          (∀ i : Fin n₁, u i = v ⟨i.val, h ▸ i.isLt⟩) →
           iteratedFDeriv ℝ n₁ f y u = iteratedFDeriv ℝ n₂ f y v := by
         rintro n₁ _ rfl u v h; congr 1; exact funext h
       refine hcast a (0 + a) (Nat.zero_add a).symm c (Fin.append m c) fun i ↦ ?_
-      have harg : (⟨i.1, (Nat.zero_add a).symm ▸ i.2⟩ : Fin (0 + a)) = Fin.natAdd 0 i :=
+      have harg : (⟨i.val, (Nat.zero_add a).symm ▸ i.isLt⟩ : Fin (0 + a)) = Fin.natAdd 0 i :=
         Fin.ext (by simp)
       rw [harg, Fin.append_right]
   | b + 1, hf, y, m => by
@@ -475,24 +476,24 @@ theorem iteratedFDeriv_eval_const {a : ℕ} {f : E → F} (c : Fin a → E) :
         hf.of_le (by norm_cast; omega)
       rw [fderiv_iteratedFDeriv_apply_const hf']
       have hcast : ∀ (n₁ n₂ : ℕ) (h : n₁ = n₂) (u : Fin n₁ → E) (v : Fin n₂ → E),
-          (∀ i : Fin n₁, u i = v ⟨i.1, h ▸ i.2⟩) →
+          (∀ i : Fin n₁, u i = v ⟨i.val, h ▸ i.isLt⟩) →
           iteratedFDeriv ℝ n₁ f y u = iteratedFDeriv ℝ n₂ f y v := by
         rintro n₁ _ rfl u v h; congr 1; exact funext h
       refine hcast (b + a + 1) (b + 1 + a) (by omega) _ _ fun i ↦ ?_
       refine Fin.cases ?_ (fun i' ↦ ?_) i
-      · rw [Fin.cons_zero, show (⟨(0 : Fin (b + a + 1)).1, _⟩ : Fin (b + 1 + a)) =
+      · rw [Fin.cons_zero, show (⟨(0 : Fin (b + a + 1)).val, _⟩ : Fin (b + 1 + a)) =
             Fin.castAdd a (0 : Fin (b + 1)) from Fin.ext rfl, Fin.append_left]
       · rw [Fin.cons_succ]
-        by_cases hi : i'.1 < b
-        · have hL : i' = Fin.castAdd a ⟨i'.1, hi⟩ := Fin.ext rfl
-          have hR : (⟨i'.succ.1, by omega⟩ : Fin (b + 1 + a)) =
-              Fin.castAdd a ⟨i'.1 + 1, by omega⟩ := Fin.ext rfl
+        by_cases hi : i'.val < b
+        · have hL : i' = Fin.castAdd a ⟨i'.val, hi⟩ := Fin.ext rfl
+          have hR : (⟨i'.succ.val, by omega⟩ : Fin (b + 1 + a)) =
+              Fin.castAdd a ⟨i'.val + 1, by omega⟩ := Fin.ext rfl
           rw [hR, Fin.append_left]
           conv_lhs => rw [hL, Fin.append_left]
           rfl
-        · have hL : i' = Fin.natAdd b ⟨i'.1 - b, by omega⟩ := Fin.ext (by dsimp; omega)
-          have hR : (⟨i'.succ.1, by omega⟩ : Fin (b + 1 + a)) =
-              Fin.natAdd (b + 1) ⟨i'.1 - b, by omega⟩ := Fin.ext (by dsimp; omega)
+        · have hL : i' = Fin.natAdd b ⟨i'.val - b, by omega⟩ := Fin.ext (by dsimp; omega)
+          have hR : (⟨i'.succ.val, by omega⟩ : Fin (b + 1 + a)) =
+              Fin.natAdd (b + 1) ⟨i'.val - b, by omega⟩ := Fin.ext (by dsimp; omega)
           rw [hR, Fin.append_right]
           conv_lhs => rw [hL, Fin.append_right]
 
@@ -509,8 +510,8 @@ theorem iteratedFDeriv_fderiv_apply {r : ℕ} {f : E → F} (hf : ContDiff ℝ (
   let σ : Equiv.Perm (Fin (r + 1)) := Fin.cycleRange (Fin.last r)
   have hcomp : Fin.append m (fun _ : Fin 1 ↦ h) = (Fin.cons h m) ∘ σ := by
     funext i
-    by_cases hi : i.1 < r
-    · let i' : Fin r := ⟨i.1, hi⟩
+    by_cases hi : i.val < r
+    · let i' : Fin r := ⟨i.val, hi⟩
       have hi_eq : i = i'.castSucc := Fin.ext rfl
       have hlt : i < Fin.last r := hi_eq ▸ Fin.castSucc_lt_last i'
       have hσ : σ i = i'.succ := by
@@ -519,7 +520,7 @@ theorem iteratedFDeriv_fderiv_apply {r : ℕ} {f : E → F} (hf : ContDiff ℝ (
         exact Fin.ext (by rw [Fin.val_add_one_of_lt hlt]; rfl)
       rw [Function.comp_apply, hσ, Fin.cons_succ, hi_eq,
         show i'.castSucc = Fin.castAdd 1 i' from Fin.ext rfl, Fin.append_left]
-    · have hi_eq : i = Fin.last r := Fin.ext (by have := i.2; simp; omega)
+    · have hi_eq : i = Fin.last r := Fin.ext (by have := i.isLt; simp; omega)
       subst hi_eq
       have hσ : σ (Fin.last r) = 0 := Fin.cycleRange_self (Fin.last r)
       have hlast : Fin.last r = Fin.natAdd r (0 : Fin 1) := Fin.ext (by simp)
@@ -532,7 +533,7 @@ theorem iteratedFDeriv_add_self_eq_sum {f : E → ℝ} :
       ((k ! : ℝ)⁻¹) * iteratedFDeriv ℝ k f y (fun _ ↦ v + w) =
         ∑ a ∈ Finset.range (k + 1),
           ((a ! : ℝ)⁻¹ * ((k - a) ! : ℝ)⁻¹) *
-            iteratedFDeriv ℝ k f y (fun i : Fin k ↦ if i.1 < a then v else w)
+            iteratedFDeriv ℝ k f y (fun i : Fin k ↦ if i.val < a then v else w)
   | 0, _, y, v, w => by simp
   | k + 1, hf, y, v, w => by
       have hfk : ContDiff ℝ k f :=
@@ -562,7 +563,7 @@ theorem iteratedFDeriv_add_self_eq_sum {f : E → ℝ} :
           ∑ a ∈ Finset.range (k + 1),
             ((a ! : ℝ)⁻¹ * ((k - a) ! : ℝ)⁻¹) *
               iteratedFDeriv ℝ (k + 1) f y
-                (fun i : Fin (k + 1) ↦ if i.1 < a + 1 then v else w) := by
+                (fun i : Fin (k + 1) ↦ if i.val < a + 1 then v else w) := by
         rw [hihv]
         refine Finset.sum_congr rfl fun a _ ↦ ?_
         rw [iteratedFDeriv_fderiv_apply hf v y]
@@ -572,14 +573,14 @@ theorem iteratedFDeriv_add_self_eq_sum {f : E → ℝ} :
           ∑ a ∈ Finset.range (k + 1),
             ((a ! : ℝ)⁻¹ * ((k - a) ! : ℝ)⁻¹) *
               iteratedFDeriv ℝ (k + 1) f y
-                (fun i : Fin (k + 1) ↦ if i.1 < a then v else w) := by
+                (fun i : Fin (k + 1) ↦ if i.val < a then v else w) := by
         rw [hihw]
         refine Finset.sum_congr rfl fun a ha ↦ ?_
         rw [iteratedFDeriv_fderiv_apply hf w y]
         congr 1
         let σ : Equiv.Perm (Fin (k + 1)) := (Fin.cycleRange (Fin.last k)).symm
-        have hperm : Fin.cons w (fun i : Fin k ↦ if i.1 < a then v else w) =
-            (fun i : Fin (k + 1) ↦ if i.1 < a then v else w) ∘ σ := by
+        have hperm : Fin.cons w (fun i : Fin k ↦ if i.val < a then v else w) =
+            (fun i : Fin (k + 1) ↦ if i.val < a then v else w) ∘ σ := by
           funext i
           refine Fin.cases ?_ (fun i' ↦ ?_) i
           · have hσ0 : σ 0 = Fin.last k := by
@@ -605,7 +606,7 @@ theorem iteratedFDeriv_add_self_eq_sum {f : E → ℝ} :
         ring
       rw [hcomb, hsum_v, hsum_w]
       let T : ℕ → ℝ := fun a ↦
-        iteratedFDeriv ℝ (k + 1) f y (fun i : Fin (k + 1) ↦ if i.1 < a then v else w)
+        iteratedFDeriv ℝ (k + 1) f y (fun i : Fin (k + 1) ↦ if i.val < a then v else w)
       change (((k + 1 : ℕ) : ℝ)⁻¹) *
           ((∑ a ∈ Finset.range (k + 1), ((a ! : ℝ)⁻¹ * ((k - a) ! : ℝ)⁻¹) * T (a + 1)) +
            (∑ a ∈ Finset.range (k + 1), ((a ! : ℝ)⁻¹ * ((k - a) ! : ℝ)⁻¹) * T a)) =

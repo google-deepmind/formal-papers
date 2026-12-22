@@ -66,6 +66,11 @@ Boolean hypercube $\{0, 1\}^n$:
   `PaperLib.BooleanCube.CubeOrientation.IsCombedOn`,
   `PaperLib.BooleanCube.CubeOrientation.IsDecomposable`: subcube sinks, unique sink orientations,
   and combed/decomposable orientations.
+
+## References
+
+* Yann Disser, Nils Mosis, *An unconditional lower bound for the active-set method on the
+  hypercube*, arXiv:2502.18019 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -285,12 +290,12 @@ hypercube vertex set `hypercubeVertices (Fin n)`. -/
 @[expose]
 noncomputable def euclidVertexEquiv (n : ℕ) : (Fin n → Bool) ≃ hypercubeVertices (Fin n) where
   toFun v := ⟨euclidVertex v, euclidVertex_mem_hypercubeVertices v⟩
-  invFun x := Classical.choose (mem_hypercubeVertices_iff_exists_euclidVertex.mp x.2)
+  invFun x := Classical.choose (mem_hypercubeVertices_iff_exists_euclidVertex.mp x.property)
   left_inv v := euclidVertex_injective
     (Classical.choose_spec (mem_hypercubeVertices_iff_exists_euclidVertex.mp
       (euclidVertex_mem_hypercubeVertices v)))
   right_inv x := Subtype.ext
-    (Classical.choose_spec (mem_hypercubeVertices_iff_exists_euclidVertex.mp x.2))
+    (Classical.choose_spec (mem_hypercubeVertices_iff_exists_euclidVertex.mp x.property))
 
 private lemma update_false_flipBit {n : ℕ} (v : Fin n → Bool) (i : Fin n) :
     Function.update (flipBit v i) i false = Function.update v i false := by
@@ -455,7 +460,7 @@ instance instDecidablePredMem {n : ℕ} (S : Subcube n) : DecidablePred (· ∈ 
 /-- The type of subcubes `Subcube n` is finite. -/
 instance instFintype (n : ℕ) : Fintype (Subcube n) :=
   Fintype.ofEquiv {p : Finset (Fin n) × (Fin n → Bool) // ∀ i ∈ p.1, p.2 i = false}
-    ⟨fun p ↦ ⟨p.1.1, p.1.2, p.2⟩, fun S ↦ ⟨(S.free, S.fixedVal), S.fixedVal_of_mem⟩,
+    ⟨fun p ↦ ⟨p.val.1, p.val.2, p.property⟩, fun S ↦ ⟨(S.free, S.fixedVal), S.fixedVal_of_mem⟩,
       fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 /-- The canonical base vertex `S.fixedVal` belongs to `S`. -/

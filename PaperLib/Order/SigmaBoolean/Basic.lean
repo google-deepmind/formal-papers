@@ -41,6 +41,12 @@ $\mathbf{2}^{\mathbb{N}}$.
   `not_isBaireNullSet_of_isOpen_nonempty`: basic and Baire null-sets and their meagreness.
 - `exists_nontrivial_sigmaBooleanAlgebra`, `exists_nontrivial_isSigmaStoneSpace`,
   `not_isSigmaStoneSpace_cantor`: nontrivial positive and separation witnesses.
+
+## References
+
+* Nick Bezhanishvili, Jim de Groot, Lawrence S. Moss, *Modal Measurable Logics via a Modal
+  Loomis-Sikorski Representation Theorem*, arXiv:2606.31862 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -325,7 +331,7 @@ def comp (g : SigmaBooleanHom B C) (f : SigmaBooleanHom A B) : SigmaBooleanHom A
 /-- Upgrade an order isomorphism `A ≃o B` between $\sigma$-Boolean algebras to a bundled
 `SigmaBooleanHom`. -/
 def ofOrderIso (e : A ≃o B) : SigmaBooleanHom A B where
-  toBoundedLatticeHom := (e : BoundedLatticeHom A B)
+  toBoundedLatticeHom := e.toBoundedLatticeHom
   map_csup' := e.map_csup
 
 @[simp, grind =] lemma coe_ofOrderIso (e : A ≃o B) : ⇑(ofOrderIso e) = e := rfl
@@ -586,14 +592,14 @@ theorem BooleanAlgebra.exists_isUltrafilter_mem_of_ne_bot_of_countable_joins
       obtain ⟨n, hn⟩ := hex
       exact ⟨d ⊓ s k n, inf_le_left, hn, Or.inr ⟨n, inf_le_right⟩⟩
   let stepFn : ℕ → {d : B // d ≠ ⊥} → {d : B // d ≠ ⊥} := fun k d ↦
-    let h := hstep k d.1 d.2
+    let h := hstep k d.val d.property
     ⟨h.choose, h.choose_spec.2.1⟩
   let dseq : ℕ → {d : B // d ≠ ⊥} := Nat.rec ⟨a, ha⟩ stepFn
-  have hd_anti : Antitone (fun k ↦ (dseq k).1) := by
+  have hd_anti : Antitone (fun k ↦ (dseq k).val) := by
     refine antitone_nat_of_succ_le fun k ↦ ?_
-    exact (hstep k (dseq k).1 (dseq k).2).choose_spec.1
+    exact (hstep k (dseq k).val (dseq k).property).choose_spec.1
   let F₀ : Order.PFilter B := Order.IsPFilter.toPFilter <|
-    Order.IsPFilter.of_def (F := {x : B | ∃ k : ℕ, (dseq k).1 ≤ x})
+    Order.IsPFilter.of_def (F := {x : B | ∃ k : ℕ, (dseq k).val ≤ x})
       ⟨⊤, 0, @le_top B _ _⟩
       (fun x ⟨k₁, hx⟩ y ⟨k₂, hy⟩ ↦
         ⟨x ⊓ y, ⟨max k₁ k₂, le_inf
@@ -603,11 +609,11 @@ theorem BooleanAlgebra.exists_isUltrafilter_mem_of_ne_bot_of_countable_joins
   have hdisj : Disjoint (F₀ : Set B) (Order.Ideal.principal (⊥ : B) : Set B) := by
     rw [Set.disjoint_left]
     rintro x ⟨k, hkx⟩ hxbot
-    exact (dseq k).2 (le_bot_iff.mp (hkx.trans (Order.Ideal.mem_principal.mp hxbot)))
+    exact (dseq k).property (le_bot_iff.mp (hkx.trans (Order.Ideal.mem_principal.mp hxbot)))
   obtain ⟨U₀, hU₀, hF₀U, -⟩ := DistribLattice.prime_filter_of_disjoint_filter_ideal hdisj
   refine ⟨⟨U₀, hU₀⟩, hF₀U ⟨0, le_rfl⟩, fun k huk ↦ ?_⟩
-  have hmem_succ : (dseq (k + 1)).1 ∈ (⟨U₀, hU₀⟩ : StoneSpectrum B) := hF₀U ⟨k + 1, le_rfl⟩
-  rcases (hstep k (dseq k).1 (dseq k).2).choose_spec.2.2 with hcompl | ⟨n, hn⟩
+  have hmem_succ : (dseq (k + 1)).val ∈ (⟨U₀, hU₀⟩ : StoneSpectrum B) := hF₀U ⟨k + 1, le_rfl⟩
+  rcases (hstep k (dseq k).val (dseq k).property).choose_spec.2.2 with hcompl | ⟨n, hn⟩
   · have huc_mem : (u k)ᶜ ∈ (⟨U₀, hU₀⟩ : StoneSpectrum B) :=
       StoneSpectrum.mem_of_le hcompl hmem_succ
     exact False.elim ((StoneSpectrum.compl_mem_iff.mp huc_mem) huk)
@@ -770,7 +776,8 @@ def IsSigmaContinuous {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 
 /-- The identity map on any $\sigma$-Stone space is $\sigma$-continuous. -/
 theorem isSigmaContinuous_id {X : Type*} [TopologicalSpace X] [IsSigmaStoneSpace X] :
-    IsSigmaContinuous (ContinuousMap.id X) := fun _ ↦ rfl
+    IsSigmaContinuous (ContinuousMap.id X) := fun _ ↦ by
+  simp only [TopologicalSpace.Clopens.comap_id]
 
 /-- Composition of $\sigma$-continuous maps between $\sigma$-Stone spaces is $\sigma$-continuous. -/
 theorem IsSigmaContinuous.comp {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y]
@@ -778,8 +785,8 @@ theorem IsSigmaContinuous.comp {X Y Z : Type*} [TopologicalSpace X] [Topological
     {g : C(Y, Z)} {f : C(X, Y)} (hg : IsSigmaContinuous g) (hf : IsSigmaContinuous f) :
     IsSigmaContinuous (g.comp f) := by
   intro a
-  rw [TopologicalSpace.Clopens.comap_comp, BoundedLatticeHom.comp_apply, hg, hf]
-  rfl
+  rw [TopologicalSpace.Clopens.comap_comp, hg, hf]
+  simp only [TopologicalSpace.Clopens.comap_comp]
 
 /-- Contravariant morphism duality for $\sigma$-Boolean algebras and $\sigma$-Stone spaces:
 `StoneSpectrum.comap h` is $\sigma$-continuous if and only if `h` preserves countable joins. -/

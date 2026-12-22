@@ -55,6 +55,11 @@ This module develops the foundations of categories enriched over a commutative u
 * `CategoryTheory.QuantaleEnriched.Upset`, `CategoryTheory.QuantaleEnriched.coYonedaV`,
   `CategoryTheory.QuantaleEnriched.isbellUpper`, `CategoryTheory.QuantaleEnriched.isbellLower`,
   `CategoryTheory.QuantaleEnriched.isbellAdjunction`
+
+## References
+
+* Adriana Balan, Alexander Kurz, *An equational approach to enriched distributivity*,
+  arXiv:2112.13290 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

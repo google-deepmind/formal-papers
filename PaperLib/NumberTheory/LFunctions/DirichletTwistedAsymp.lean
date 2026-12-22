@@ -3,6 +3,8 @@ module
 public import PaperLib.NumberTheory.DirichletCharacter.PrimitiveCount
 public import PaperLib.NumberTheory.LFunctions.DirichletTwistedBounds
 
+import TauCeti.NumberTheory.DirichletCharacter.Conductor
+
 /-!
 # Twisted Second Moment Asymptotic for Primitive Dirichlet $L$-Functions
 
@@ -19,6 +21,11 @@ twisted by short Dirichlet polynomials of length `L ≤ q ^ (1 / 10)`.
 * `DirichletCharacter.primitiveFinset_three_nonempty`,
   `DirichletCharacter.exists_twisted_second_moment_witness_three`: explicit instances at modulus
   `q = 3` and polynomial length `L = 1`.
+
+## References
+
+* Peng Gao, *Lower bounds for negative moments of Dirichlet $L$-functions to a fixed modulus*,
+  arXiv:2412.02080 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -27,14 +34,6 @@ open Complex Real Filter Set Finset MeasureTheory AnalyticNumberTheory
 open scoped ComplexConjugate Topology
 
 namespace DirichletCharacter
-
-private lemma isPrimitive_of_ne_one_of_prime {R : Type*} [CommMonoidWithZero R] {p : ℕ}
-    (hp : p.Prime) {χ : DirichletCharacter R p} (hne : χ ≠ 1) : χ.IsPrimitive := by
-  have : NeZero p := ⟨hp.ne_zero⟩
-  rw [DirichletCharacter.IsPrimitive]
-  rcases hp.eq_one_or_self_of_dvd _ χ.conductor_dvd_level with h1 | hp'
-  · exact absurd (eq_one_iff_conductor_eq_one.mpr h1) hne
-  · exact hp'
 
 private lemma norm_char_mul_inv_le_one {q : ℕ} (χ : DirichletCharacter ℂ q) (a b : ℕ) :
     ‖χ (a : ZMod q) * χ⁻¹ (b : ZMod q)‖ ≤ 1 := by

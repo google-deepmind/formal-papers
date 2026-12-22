@@ -71,6 +71,8 @@ This module develops the bundled carrier `Order.FiniteLowerSet P` of finite orde
   `doi:10.1007/978-3-0348-0018-1`
 - Richard P. Stanley, *Enumerative Combinatorics, Volume 1*, 2nd ed., Cambridge Studies in
   Advanced Mathematics 49, Cambridge University Press, 2012, ISBN `978-1-107-60262-5`
+* Dale R. Worley, *An extension of Birkhoff's representation theorem to infinite distributive
+  lattices*, arXiv:2303.04267 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -197,7 +199,7 @@ instance instInhabited : Inhabited (FiniteLowerSet P) := ⟨⊥⟩
   SetLike.coe_injective.eq_iff' coe_bot
 
 @[simp] theorem coe_nonempty {I : FiniteLowerSet P} : (I : Set P).Nonempty ↔ I ≠ ⊥ :=
-  Set.nonempty_iff_ne_empty.trans coe_eq_empty.not
+  Set.ne_empty_iff_nonempty.symm.trans coe_eq_empty.not
 
 /-- Commutation of `toLowerSet` with finite joins (`Finset.sup`). -/
 @[simp] theorem toLowerSet_finsetSup {ι : Type*} (s : Finset ι) (f : ι → FiniteLowerSet P) :
@@ -238,7 +240,7 @@ instance instWellFoundedLT : WellFoundedLT (FiniteLowerSet P) :=
 def orderIsoSubtype (P : Type*) [LE P] :
     FiniteLowerSet P ≃o {I : LowerSet P // (I : Set P).Finite} where
   toFun I := ⟨I.toLowerSet, I.finite'⟩
-  invFun I := ⟨I.1, I.2⟩
+  invFun I := ⟨I.val, I.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
@@ -246,19 +248,19 @@ def orderIsoSubtype (P : Type*) [LE P] :
 /-- Definitional unfolding of `FiniteLowerSet.orderIsoSubtype`. -/
 theorem orderIsoSubtype_def (P : Type*) [LE P] :
     orderIsoSubtype P =
-      ⟨⟨fun I ↦ ⟨I.toLowerSet, I.finite'⟩, fun I ↦ ⟨I.1, I.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩,
+      ⟨⟨fun I ↦ ⟨I.toLowerSet, I.finite'⟩, fun I ↦ ⟨I.val, I.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩,
         Iff.rfl⟩ := by rfl
 
 @[simp, grind =] theorem coe_orderIsoSubtype_apply (I : FiniteLowerSet P) :
-    (orderIsoSubtype P I).1 = I.toLowerSet := by rfl
+    (orderIsoSubtype P I).val = I.toLowerSet := by rfl
 
 @[simp, grind =] theorem toLowerSet_orderIsoSubtype_symm_apply
     (I : {I : LowerSet P // (I : Set P).Finite}) :
-    ((orderIsoSubtype P).symm I).toLowerSet = I.1 := by rfl
+    ((orderIsoSubtype P).symm I).toLowerSet = I.val := by rfl
 
 @[simp, grind =] theorem mem_orderIsoSubtype_symm_iff
     {I : {I : LowerSet P // (I : Set P).Finite}} {x : P} :
-    x ∈ (orderIsoSubtype P).symm I ↔ x ∈ I.1 := by rfl
+    x ∈ (orderIsoSubtype P).symm I ↔ x ∈ I.val := by rfl
 
 /-- When $P$ is finite, `FiniteLowerSet P` is canonically order-isomorphic to `LowerSet P`. -/
 def orderIsoLowerSetOfFinite (P : Type*) [LE P] [Finite P] :
@@ -474,7 +476,7 @@ theorem supIrredFiniteLowerSetOrderIso_def (P : Type*) [PartialOrder P]
 
 @[simp, grind =] theorem coe_supIrredFiniteLowerSetOrderIso_apply {P : Type*} [PartialOrder P]
     [LocallyFiniteOrderBot P] (p : P) :
-    (supIrredFiniteLowerSetOrderIso P p).1 = Iic p := by rfl
+    (supIrredFiniteLowerSetOrderIso P p).val = Iic p := by rfl
 
 @[simp, grind =] theorem supIrredFiniteLowerSetOrderIso_symm_Iic {P : Type*} [PartialOrder P]
     [LocallyFiniteOrderBot P] (p : P) :

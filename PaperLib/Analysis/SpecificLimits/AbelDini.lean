@@ -51,6 +51,11 @@ far exceed `(r + 1) / (x 0) ^ (1 / r)`, as shown by `x n = 1 / 100` at `α = 2, 
   `Real.summable_one_div_sum_range_succ_sq`, `Real.summable_harmonic_div_sum_rpow_iff`:
   corollaries for `x n = 1` (recovering the `p`-series threshold) and `x n = 1 / (n + 1)` (the
   harmonic partial sums).
+
+## References
+
+* Melvyn B. Nathanson, *Landau's converse to H\" older's inequality*, arXiv:2404.00843 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

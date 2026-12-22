@@ -30,7 +30,7 @@ dyadic block bound in `PaperLib.NumberTheory.MoebiusAsymptotics.SawtoothApproxim
    `ArithmeticFunction.tendsto_sum_Icc_moebius_coprime_div`).
 3. **Fourier limit identification**: computes the Fourier coefficients of the partial sums via
    divisor-sum Möbius cancellation, passes to the uniform limit, and applies
-   `ContinuousMap.eq_zero_of_forall_fourierCoeff_eq_zero` to prove
+   `ContinuousMap.eq_zero_iff_forall_fourierCoeff_eq_zero` to prove
    `Real.tendstoUniformly_moebius_div_periodicBernoulli_one`,
    `Real.tendsto_sum_Icc_moebius_div_periodicBernoulli_one`, and concrete evaluation witnesses at
    $\theta = 0$ and $\theta = 1/4$.
@@ -49,6 +49,11 @@ dyadic block bound in `PaperLib.NumberTheory.MoebiusAsymptotics.SawtoothApproxim
 
 - Davenport (1937), *On some infinite series involving arithmetical functions (II)*,
   Quart. J. Math. Oxford Ser. 8, 313–320.
+
+## References
+
+* Joel L. Schiff, *The Arithmetic Fourier Transform*, arXiv:2012.06963 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -780,7 +785,7 @@ private lemma integral_periodicBernoulli_one_mul_exp {k : ℕ} (hk : 1 ≤ k) (m
         = (Real.periodicBernoulli 1 u : ℂ) * (z ^ j *
             Complex.exp (-2 * Real.pi * Complex.I * (m : ℝ) * (u : ℂ) / (k : ℂ))) := by
           refine congrArg ((Real.periodicBernoulli 1 u : ℂ) * ·) ?_
-          rw [← Complex.exp_nat_mul, ← Complex.exp_add]
+          rw [← Complex.exp_natCast_mul, ← Complex.exp_add]
           congr 1; push_cast; field_simp; ring
       _ = z ^ j * ((Real.periodicBernoulli 1 u : ℂ) *
             Complex.exp (-2 * Real.pi * Complex.I * (m : ℝ) * (u : ℂ) / (k : ℂ))) := by ring
@@ -859,7 +864,7 @@ private lemma integral_periodicBernoulli_one_mul_exp {k : ℕ} (hk : 1 ≤ k) (m
       exact hdvd ⟨-n, by linarith⟩
     have hzk : z ^ k = 1 := by
       dsimp only [z]
-      rw [← Complex.exp_nat_mul,
+      rw [← Complex.exp_natCast_mul,
         show (k : ℂ) * (-2 * (Real.pi : ℂ) * Complex.I * (m : ℝ) / (k : ℂ)) =
           (-m : ℤ) * (2 * Real.pi * Complex.I) by push_cast; field_simp,
         Complex.exp_int_mul_two_pi_mul_I]
@@ -882,24 +887,24 @@ private lemma davenportLimit_eq_neg_sin_div_pi (θ : ℝ) :
   let F : C(AddCircle (1 : ℝ), ℂ) :=
     ⟨AddCircle.liftIco (1 : ℝ) 0 diffC,
       AddCircle.liftIco_zero_continuous hdiff_per hdiff_cont.continuousOn⟩
-  have hF_coeff : ∀ m : ℤ, fourierCoeff (⇑F) m = 0 := by
+  have hF_coeff : ∀ m : ℤ, AddCircle.fourierCoeff (⇑F) m = 0 := by
     intro m
     let limC : ℝ → ℂ := Complex.ofReal ∘ davenportLimit
     let tgtC : ℝ → ℂ := fun t ↦ (target t : ℂ)
     have hcoeff_formula : ∀ g : ℝ → ℂ,
-        fourierCoeff (AddCircle.liftIco (1 : ℝ) 0 g) m =
+        AddCircle.fourierCoeff (AddCircle.liftIco (1 : ℝ) 0 g) m =
           ∫ t in (0 : ℝ)..1, g t * Complex.exp (-2 * Real.pi * Complex.I * (m : ℝ) * (t : ℂ)) := by
       intro g
-      rw [fourierCoeff_liftIco_eq, fourierCoeffOn_eq_integral]
+      rw [AddCircle.fourierCoeff_liftIco_eq, AddCircle.fourierCoeffOn_eq_integral]
       simp only [zero_add, sub_zero, one_div, inv_one, one_smul]
       refine intervalIntegral.integral_congr fun t _ ↦ ?_
-      rw [smul_eq_mul, mul_comm, fourier_coe_apply]
+      rw [smul_eq_mul, mul_comm, AddCircle.fourier_coe_apply]
       congr 2
       norm_num
-    have hF_eq : fourierCoeff (⇑F) m =
-        fourierCoeff (AddCircle.liftIco (1 : ℝ) 0 limC) m -
-          fourierCoeff (AddCircle.liftIco (1 : ℝ) 0 tgtC) m := by
-      change fourierCoeff (AddCircle.liftIco (1 : ℝ) 0 diffC) m = _
+    have hF_eq : AddCircle.fourierCoeff (⇑F) m =
+        AddCircle.fourierCoeff (AddCircle.liftIco (1 : ℝ) 0 limC) m -
+          AddCircle.fourierCoeff (AddCircle.liftIco (1 : ℝ) 0 tgtC) m := by
+      change AddCircle.fourierCoeff (AddCircle.liftIco (1 : ℝ) 0 diffC) m = _
       rw [hcoeff_formula, hcoeff_formula, hcoeff_formula]
       have hint1 : IntervalIntegrable
           (fun t : ℝ ↦ limC t * Complex.exp (-2 * Real.pi * Complex.I * (m : ℝ) * (t : ℂ)))
@@ -920,7 +925,7 @@ private lemma davenportLimit_eq_neg_sin_div_pi (θ : ℝ) :
       rw [Complex.ofReal_sub, sub_mul]
     rw [hF_eq, sub_eq_zero]
     have htgt_coeff :
-        fourierCoeff (AddCircle.liftIco (1 : ℝ) 0 tgtC) m =
+        AddCircle.fourierCoeff (AddCircle.liftIco (1 : ℝ) 0 tgtC) m =
           if m = 1 then Complex.I / (2 * Real.pi)
           else if m = -1 then -Complex.I / (2 * Real.pi)
           else 0 := by
@@ -989,8 +994,9 @@ private lemma davenportLimit_eq_neg_sin_div_pi (θ : ℝ) :
           ring
     have hlim_tendsto :
         Tendsto (fun N : ℕ ↦
-            fourierCoeff (AddCircle.liftIco (1 : ℝ) 0 (fun t ↦ (davenportPartialSum N t : ℂ))) m)
-          Filter.atTop (𝓝 (fourierCoeff (AddCircle.liftIco (1 : ℝ) 0 limC) m)) := by
+            AddCircle.fourierCoeff (AddCircle.liftIco (1 : ℝ) 0 (fun t ↦
+                (davenportPartialSum N t : ℂ))) m)
+          Filter.atTop (𝓝 (AddCircle.fourierCoeff (AddCircle.liftIco (1 : ℝ) 0 limC) m)) := by
       rw [Metric.tendsto_atTop]
       intro ε hε
       obtain ⟨N₀, hN₀⟩ := Filter.eventually_atTop.mp
@@ -1036,7 +1042,8 @@ private lemma davenportLimit_eq_neg_sin_div_pi (θ : ℝ) :
       rw [sub_zero, abs_one, mul_one] at hint_le
       linarith
     have hev_coeff : ∀ᶠ N : ℕ in Filter.atTop,
-        fourierCoeff (AddCircle.liftIco (1 : ℝ) 0 (fun t ↦ (davenportPartialSum N t : ℂ))) m =
+        AddCircle.fourierCoeff (AddCircle.liftIco (1 : ℝ) 0 (fun t ↦
+            (davenportPartialSum N t : ℂ))) m =
           if m = 1 then Complex.I / (2 * Real.pi)
           else if m = -1 then -Complex.I / (2 * Real.pi)
           else 0 := by
@@ -1143,7 +1150,7 @@ private lemma davenportLimit_eq_neg_sin_div_pi (θ : ℝ) :
     rw [htgt_coeff]
     exact tendsto_nhds_unique hlim_tendsto
       (tendsto_const_nhds.congr' (hev_coeff.mono fun _ h ↦ h.symm))
-  have hF0 : F = 0 := ContinuousMap.eq_zero_of_forall_fourierCoeff_eq_zero F hF_coeff
+  have hF0 : F = 0 := (ContinuousMap.eq_zero_iff_forall_fourierCoeff_eq_zero F).mpr hF_coeff
   have hunit : ∀ t ∈ Set.Ico (0 : ℝ) 1, davenportLimit t = target t := by
     intro t ht
     have h0 : F (t : AddCircle (1 : ℝ)) = 0 := by rw [hF0]; rfl

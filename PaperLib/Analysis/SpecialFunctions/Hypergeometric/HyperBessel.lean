@@ -60,6 +60,11 @@ exponential function and the classical Bessel function of the first kind:
 * `Hypergeometric.normHyperBessel_finZero`, `Hypergeometric.hyperBessel_finZero`,
   `Hypergeometric.rpow_mul_normHyperBessel_finOne`, `Hypergeometric.normHyperBessel_finOne`,
   `Hypergeometric.hyperBessel_finOne`.
+
+## References
+
+* R B Paris, *Asymptotics of some integrals involving modified Bessel and hyper-Bessel
+  functions*, arXiv:2102.02663 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

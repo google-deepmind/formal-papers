@@ -38,6 +38,11 @@ arbitrary commutative rings and finite prime fields, building on Euler's pentago
   `Nat.Partition.partitionSeries` and its $(p, r)$-dissections.
 * `Nat.Partition.ramanujan_mod_five_seven_sharpness`: sharpness witness $p(4) = 5$ and
   $p(5) = 7$.
+
+## References
+
+* James A. Sellers, *Elementary Proofs and Generalizations of Recent Congruences of Thejitha and
+  Fathima*, arXiv:2510.01572 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -54,6 +54,11 @@ separated boundary conditions
   `ODE.weightedSLPruferPhase_pos_of_mem_Ioc`,
   `ODE.finite_setOf_mem_Ioo_weightedSLBoundarySol_eq_zero`,
   `ODE.ncard_setOf_mem_Ioo_weightedSLBoundarySol_eq_zero`.
+
+## References
+
+* Yuri Ashrafyan, Dominik L. Michels, *On Ambarzumyan-type Inverse Problems of Vibrating String
+  Equations*, arXiv:2008.13035 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -29,6 +29,11 @@ Derives the scale-free ratio form of the Gaussian chi-square moment inequality (
 * `ProbabilityTheory.integrable_chiSquare_moment_ratio`
 * `ProbabilityTheory.chiSquare_moment_bound_ratio`
 * `ProbabilityTheory.chiSquare_moment_bound_ratio_softClip_witness`
+
+## References
+
+* Pierre C. Bellec, Takuya Koriyama, *Error estimation and adaptive tuning for unregularized
+  robust M-estimator*, arXiv:2312.13257 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -125,12 +130,12 @@ private lemma countable_zero_and_deriv_ne_zero {Y : Type*} [NormedAddCommGroup Y
       subst hst
       exact ⟨⟨ha2, hb1⟩, hφ0, hdiff, hne⟩
   choose q hq_mem hq_eq using h_isol
-  let g : S → ℚ × ℚ := fun t ↦ q t.1 t.2
+  let g : S → ℚ × ℚ := fun t ↦ q t.val t.property
   have hinj : Function.Injective g := by
     intro t₁ t₂ h₁₂
     have hm : (t₂ : ℝ) ∈ Ioo ((g t₁).1 : ℝ) ((g t₁).2 : ℝ) ∩ S := by
-      rw [h₁₂]; exact ⟨hq_mem t₂.1 t₂.2, t₂.2⟩
-    rw [hq_eq t₁.1 t₁.2, mem_singleton_iff] at hm
+      rw [h₁₂]; exact ⟨hq_mem t₂.val t₂.property, t₂.property⟩
+    rw [hq_eq t₁.val t₁.property, mem_singleton_iff] at hm
     exact Subtype.ext hm.symm
   exact hinj.countable
 

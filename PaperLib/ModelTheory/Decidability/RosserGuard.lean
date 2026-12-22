@@ -43,6 +43,11 @@ function and predicate representability.
   `FirstOrder.StrictArithmetic.exists_functional_rep₂_robinsonQLt_of_computable₂`,
   `FirstOrder.StrictArithmetic.exists_strong_rep₃_robinsonQLt_of_computablePred`,
   `FirstOrder.StrictArithmetic.provable_strong_rep_of_computablePred`.
+
+## References
+
+* Saeed Salehi, *A Reunion of Gödel, Tarski, Carnap, and Rosser* (`A Reunion of Godel, Tarski,
+  Carnap, and Rosser`)*, arXiv:2210.04502 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

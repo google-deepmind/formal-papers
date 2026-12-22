@@ -59,6 +59,12 @@ from `FirstOrder.Language.ring` to `FirstOrder.Language.addDvd` under standard L
   `FirstOrder.AddDvd.empty_posExistDefinable₂_sq_iff_empty_posExistDefinable₃_mul`,
   `FirstOrder.AddDvd.posExistDefinable_addDvd_of_ring`,
   `FirstOrder.AddDvd.posExistDefinable₁_addDvd_of_ring`.
+
+## References
+
+* Natalia Hormazábal, Carlos Martínez-Ranero, *The Diophantine problem for addition and
+  divisibility for rings of $S$-integers of quadratic imaginary extensions of $\mathbb{Q}$*,
+  arXiv:2510.15758 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

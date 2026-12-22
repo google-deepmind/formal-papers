@@ -28,6 +28,11 @@ constructions of the pseudo-arc.
 - `Metric.isCrooked_id_two`, `Metric.not_isCrooked_id_one_half`,
   `Metric.not_isCrooked_id_one_third`, `Metric.not_isCrooked_id_of_le_half`:
   crookedness witnesses and threshold sharpness for the identity map on `unitInterval`.
+
+## References
+
+* Alejandro Illanes, Benjamin Vejnar, *The hyperspace of non-blockers of singletons, all the
+  possible examples*, arXiv:2212.07077 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -384,13 +389,13 @@ private def IsCrookedWalk3 (w : List ℕ) : Prop :=
 private lemma isCrookedWalk3_reverse {w : List ℕ} (hw : IsCrookedWalk3 w) :
     IsCrookedWalk3 w.reverse := by
   intro i j hij h3
-  have hi_rev : i.1 < w.length := by simpa only [List.length_reverse] using i.isLt
-  have hj_rev : j.1 < w.length := by simpa only [List.length_reverse] using j.isLt
-  have hi_lt : w.length - 1 - j.1 < w.length := by omega
-  have hj_lt : w.length - 1 - i.1 < w.length := by omega
-  let i' : Fin w.length := ⟨w.length - 1 - j.1, hi_lt⟩
-  let j' : Fin w.length := ⟨w.length - 1 - i.1, hj_lt⟩
-  have hij' : i' ≤ j' := by change i'.1 ≤ j'.1; exact Nat.sub_le_sub_left hij _
+  have hi_rev : i.val < w.length := by simpa only [List.length_reverse] using i.isLt
+  have hj_rev : j.val < w.length := by simpa only [List.length_reverse] using j.isLt
+  have hi_lt : w.length - 1 - j.val < w.length := by omega
+  have hj_lt : w.length - 1 - i.val < w.length := by omega
+  let i' : Fin w.length := ⟨w.length - 1 - j.val, hi_lt⟩
+  let j' : Fin w.length := ⟨w.length - 1 - i.val, hj_lt⟩
+  have hij' : i' ≤ j' := by change i'.val ≤ j'.val; exact Nat.sub_le_sub_left hij _
   have hwi : w.reverse[i] = w[j'] := by
     simp only [Fin.getElem_fin, j']
     rw [List.getElem_reverse]
@@ -399,43 +404,43 @@ private lemma isCrookedWalk3_reverse {w : List ℕ} (hw : IsCrookedWalk3 w) :
     rw [List.getElem_reverse]
   rw [hwi, hwj, natAbs_sub_comm] at h3
   obtain ⟨r, s, hir, hrs, hsj, hr, hs⟩ := hw hij' h3
-  have hr_rev : w.length - 1 - s.1 < w.reverse.length := by rw [List.length_reverse]; omega
-  have hs_rev : w.length - 1 - r.1 < w.reverse.length := by rw [List.length_reverse]; omega
-  let r' : Fin w.reverse.length := ⟨w.length - 1 - s.1, hr_rev⟩
-  let s' : Fin w.reverse.length := ⟨w.length - 1 - r.1, hs_rev⟩
+  have hr_rev : w.length - 1 - s.val < w.reverse.length := by rw [List.length_reverse]; omega
+  have hs_rev : w.length - 1 - r.val < w.reverse.length := by rw [List.length_reverse]; omega
+  let r' : Fin w.reverse.length := ⟨w.length - 1 - s.val, hr_rev⟩
+  let s' : Fin w.reverse.length := ⟨w.length - 1 - r.val, hs_rev⟩
   refine ⟨r', s', ?_, ?_, ?_, ?_, ?_⟩
-  · change i.1 ≤ w.length - 1 - s.1
+  · change i.val ≤ w.length - 1 - s.val
     have hs1 := s.isLt
-    change s.1 ≤ j'.1 at hsj
+    change s.val ≤ j'.val at hsj
     dsimp only [j'] at hsj
     omega
-  · change w.length - 1 - s.1 ≤ w.length - 1 - r.1
+  · change w.length - 1 - s.val ≤ w.length - 1 - r.val
     exact Nat.sub_le_sub_left hrs _
-  · change w.length - 1 - r.1 ≤ j.1
+  · change w.length - 1 - r.val ≤ j.val
     have hr1 := r.isLt
-    change i'.1 ≤ r.1 at hir
+    change i'.val ≤ r.val at hir
     dsimp only [i'] at hir
     omega
   · rw [hwj]
     have hwr : w.reverse[r'] = w[s] := by
       simp only [Fin.getElem_fin, r']
       rw [List.getElem_reverse]
-      have : w.length - 1 - (w.length - 1 - s.1) = s.1 := by have := s.isLt; omega
+      have : w.length - 1 - (w.length - 1 - s.val) = s.val := by have := s.isLt; omega
       simp only [this]
     rw [hwr]; exact hs
   · rw [hwi]
     have hws : w.reverse[s'] = w[r] := by
       simp only [Fin.getElem_fin, s']
       rw [List.getElem_reverse]
-      have : w.length - 1 - (w.length - 1 - r.1) = r.1 := by have := r.isLt; omega
+      have : w.length - 1 - (w.length - 1 - r.val) = r.val := by have := r.isLt; omega
       simp only [this]
     rw [hws]; exact hr
 
 private lemma isCrookedWalk3_map_add {w : List ℕ} (hw : IsCrookedWalk3 w) (c : ℕ) :
     IsCrookedWalk3 (w.map (· + c)) := by
   intro i j hij h3
-  let i' : Fin w.length := ⟨i.1, by simpa [List.length_map] using i.isLt⟩
-  let j' : Fin w.length := ⟨j.1, by simpa [List.length_map] using j.isLt⟩
+  let i' : Fin w.length := ⟨i.val, by simpa [List.length_map] using i.isLt⟩
+  let j' : Fin w.length := ⟨j.val, by simpa [List.length_map] using j.isLt⟩
   have hmap_i : (w.map (· + c))[i] = w[i'] + c := by simp [Fin.getElem_fin, i']
   have hmap_j : (w.map (· + c))[j] = w[j'] + c := by simp [Fin.getElem_fin, j']
   rw [hmap_i, hmap_j] at h3
@@ -444,8 +449,8 @@ private lemma isCrookedWalk3_map_add {w : List ℕ} (hw : IsCrookedWalk3 w) (c :
       push_cast; ring
     rwa [this] at h3
   obtain ⟨r, s, hir, hrs, hsj, hr, hs⟩ := hw (i := i') (j := j') hij h3'
-  let r' : Fin (w.map (· + c)).length := ⟨r.1, by simp [List.length_map, r.isLt]⟩
-  let s' : Fin (w.map (· + c)).length := ⟨s.1, by simp [List.length_map, s.isLt]⟩
+  let r' : Fin (w.map (· + c)).length := ⟨r.val, by simp [List.length_map, r.isLt]⟩
+  let s' : Fin (w.map (· + c)).length := ⟨s.val, by simp [List.length_map, s.isLt]⟩
   refine ⟨r', s', hir, hrs, hsj, ?_, ?_⟩
   · have hmap_r : (w.map (· + c))[r'] = w[r] + c := by simp [Fin.getElem_fin, r']
     rw [hmap_r, hmap_j]
@@ -461,8 +466,8 @@ private lemma isCrookedWalk3_map_add {w : List ℕ} (hw : IsCrookedWalk3 w) (c :
 private lemma crookedWalk_isCrooked_aux : ∀ n : ℕ, IsCrookedWalk3 (crookedWalk n)
   | 0 => by
     intro i j hij h3
-    have hi : i.1 = 0 := by have := i.isLt; simp at this; omega
-    have hj : j.1 = 0 := by have := j.isLt; simp at this; omega
+    have hi : i.val = 0 := by have := i.isLt; simp at this; omega
+    have hj : j.val = 0 := by have := j.isLt; simp at this; omega
     simp only [Fin.getElem_fin, hi, hj, sub_self] at h3
     omega
   | 1 => by
@@ -585,166 +590,166 @@ private lemma crookedWalk_isCrooked_aux : ∀ n : ℕ, IsCrookedWalk3 (crookedWa
         simpa only [add_zero] using h_inC_add (k := 0) (by omega)
       rw [h0]
       simp only [C, List.getElem_map, crookedWalk_getElem_zero (n + 2)]
-    change 3 ≤ Int.natAbs ((w[i.1]'i.isLt : ℤ) - (w[j.1]'j.isLt : ℤ)) at h3
-    have hi_le_j : i.1 ≤ j.1 := hij
-    have hj_lt : j.1 < w.length := j.isLt
-    have hi_lt : i.1 < w.length := i.isLt
-    have hi_sum : i.1 < A.length + B.length + C.length := Nat.lt_of_lt_of_eq hi_lt hw_len
-    have hj_sum : j.1 < A.length + B.length + C.length := Nat.lt_of_lt_of_eq hj_lt hw_len
+    change 3 ≤ Int.natAbs ((w[i.val]'i.isLt : ℤ) - (w[j.val]'j.isLt : ℤ)) at h3
+    have hi_le_j : i.val ≤ j.val := hij
+    have hj_lt : j.val < w.length := j.isLt
+    have hi_lt : i.val < w.length := i.isLt
+    have hi_sum : i.val < A.length + B.length + C.length := Nat.lt_of_lt_of_eq hi_lt hw_len
+    have hj_sum : j.val < A.length + B.length + C.length := Nat.lt_of_lt_of_eq hj_lt hw_len
     have liftFin : ∀ {r s : ℕ} (hr : r < w.length) (hs : s < w.length),
-        i.1 ≤ r → r ≤ s → s ≤ j.1 →
-        Int.natAbs ((w[r]'hr : ℤ) - (w[j.1]'hj_lt : ℤ)) ≤ 1 →
-        Int.natAbs ((w[s]'hs : ℤ) - (w[i.1]'hi_lt : ℤ)) ≤ 1 →
+        i.val ≤ r → r ≤ s → s ≤ j.val →
+        Int.natAbs ((w[r]'hr : ℤ) - (w[j.val]'hj_lt : ℤ)) ≤ 1 →
+        Int.natAbs ((w[s]'hs : ℤ) - (w[i.val]'hi_lt : ℤ)) ≤ 1 →
         ∃ r' s' : Fin w.length, i ≤ r' ∧ r' ≤ s' ∧ s' ≤ j ∧
           Int.natAbs ((w[r'] : ℤ) - (w[j] : ℤ)) ≤ 1 ∧
           Int.natAbs ((w[s'] : ℤ) - (w[i] : ℤ)) ≤ 1 := by
       intro r s hr hs hir hrs hsj hr_bd hs_bd
       exact ⟨⟨r, hr⟩, ⟨s, hs⟩, hir, hrs, hsj, hr_bd, hs_bd⟩
-    by_cases hjA : j.1 < A.length
+    by_cases hjA : j.val < A.length
     · -- Case (A, A)
-      have hiA : i.1 < A.length := by omega
+      have hiA : i.val < A.length := by omega
       rw [h_inA hiA, h_inA hjA] at h3
-      let iA : Fin A.length := ⟨i.1, hiA⟩
-      let jA : Fin A.length := ⟨j.1, hjA⟩
+      let iA : Fin A.length := ⟨i.val, hiA⟩
+      let jA : Fin A.length := ⟨j.val, hjA⟩
       obtain ⟨r, s, hir, hrs, hsj, hr, hs⟩ := hAcrook (i := iA) (j := jA) hi_le_j h3
-      have hrw : r.1 < w.length := by rw [hw_len]; omega
-      have hsw : s.1 < w.length := by rw [hw_len]; omega
+      have hrw : r.val < w.length := by rw [hw_len]; omega
+      have hsw : s.val < w.length := by rw [hw_len]; omega
       refine liftFin hrw hsw hir hrs hsj ?_ ?_
       · rw [h_inA r.isLt, h_inA hjA]; exact hr
       · rw [h_inA s.isLt, h_inA hiA]; exact hs
-    · by_cases hiAB : A.length ≤ i.1
-      · by_cases hjB : j.1 < A.length + B.length
+    · by_cases hiAB : A.length ≤ i.val
+      · by_cases hjB : j.val < A.length + B.length
         · -- Case (B, B)
-          have hiB : i.1 < A.length + B.length := by omega
+          have hiB : i.val < A.length + B.length := by omega
           rw [h_inB hiAB hiB, h_inB (by omega) hjB] at h3
-          let iB : Fin B.length := ⟨i.1 - A.length, by omega⟩
-          let jB : Fin B.length := ⟨j.1 - A.length, by omega⟩
+          let iB : Fin B.length := ⟨i.val - A.length, by omega⟩
+          let jB : Fin B.length := ⟨j.val - A.length, by omega⟩
           obtain ⟨r, s, hir, hrs, hsj, hr, hs⟩ :=
-            hBcrook (i := iB) (j := jB) (by change i.1 - A.length ≤ j.1 - A.length; omega) h3
-          change i.1 - A.length ≤ r.1 at hir
-          change s.1 ≤ j.1 - A.length at hsj
-          have hrw : A.length + r.1 < w.length := by rw [hw_len]; omega
-          have hsw : A.length + s.1 < w.length := by rw [hw_len]; omega
+            hBcrook (i := iB) (j := jB) (by change i.val - A.length ≤ j.val - A.length; omega) h3
+          change i.val - A.length ≤ r.val at hir
+          change s.val ≤ j.val - A.length at hsj
+          have hrw : A.length + r.val < w.length := by rw [hw_len]; omega
+          have hsw : A.length + s.val < w.length := by rw [hw_len]; omega
           refine liftFin hrw hsw (by omega) (by omega) (by omega) ?_ ?_
           · rw [h_inB_add r.isLt, h_inB (by omega) hjB]; exact hr
           · rw [h_inB_add s.isLt, h_inB hiAB hiB]; exact hs
-        · by_cases hiC : A.length + B.length ≤ i.1
+        · by_cases hiC : A.length + B.length ≤ i.val
           · -- Case (C, C)
             rw [h_inC hiC hi_lt, h_inC (by omega) hj_lt] at h3
-            let iC : Fin C.length := ⟨i.1 - (A.length + B.length), by omega⟩
-            let jC : Fin C.length := ⟨j.1 - (A.length + B.length), by omega⟩
+            let iC : Fin C.length := ⟨i.val - (A.length + B.length), by omega⟩
+            let jC : Fin C.length := ⟨j.val - (A.length + B.length), by omega⟩
             obtain ⟨r, s, hir, hrs, hsj, hr, hs⟩ :=
               hCcrook (i := iC) (j := jC)
-                (by change i.1 - (A.length + B.length) ≤ j.1 - (A.length + B.length); omega) h3
-            change i.1 - (A.length + B.length) ≤ r.1 at hir
-            change s.1 ≤ j.1 - (A.length + B.length) at hsj
-            have hrw : A.length + B.length + r.1 < w.length := by rw [hw_len]; omega
-            have hsw : A.length + B.length + s.1 < w.length := by rw [hw_len]; omega
+                (by change i.val - (A.length + B.length) ≤ j.val - (A.length + B.length); omega) h3
+            change i.val - (A.length + B.length) ≤ r.val at hir
+            change s.val ≤ j.val - (A.length + B.length) at hsj
+            have hrw : A.length + B.length + r.val < w.length := by rw [hw_len]; omega
+            have hsw : A.length + B.length + s.val < w.length := by rw [hw_len]; omega
             refine liftFin hrw hsw (by omega) (by omega) (by omega) ?_ ?_
             · rw [h_inC_add r.isLt, h_inC (by omega) hj_lt]; exact hr
             · rw [h_inC_add s.isLt, h_inC hiC hi_lt]; exact hs
           · -- Case (B, C)
-            have hiB : i.1 < A.length + B.length := by omega
-            have hjC : A.length + B.length ≤ j.1 := by omega
-            have hwi_ge : 1 ≤ w[i.1]'hi_lt := by rw [h_inB hiAB hiB]; exact hB_ge (by omega)
-            have hwj_ge : 1 ≤ w[j.1]'hj_lt := by rw [h_inC hjC hj_lt]; exact hC_ge (by omega)
-            rcases le_total (w[i.1]'hi_lt) (w[j.1]'hj_lt) with hle | hle
+            have hiB : i.val < A.length + B.length := by omega
+            have hjC : A.length + B.length ≤ j.val := by omega
+            have hwi_ge : 1 ≤ w[i.val]'hi_lt := by rw [h_inB hiAB hiB]; exact hB_ge (by omega)
+            have hwj_ge : 1 ≤ w[j.val]'hj_lt := by rw [h_inC hjC hj_lt]; exact hC_ge (by omega)
+            rcases le_total (w[i.val]'hi_lt) (w[j.val]'hj_lt) with hle | hle
             · obtain ⟨k, hk, hqk, hkj, hwk⟩ := list_discrete_ivt hw_ne hw_step hjC hj_lt
-                (v := w[i.1]'hi_lt) (Or.inl ⟨by rw [hC_first]; exact hwi_ge, hle⟩)
+                (v := w[i.val]'hi_lt) (Or.inl ⟨by rw [hC_first]; exact hwi_ge, hle⟩)
               have hk_sum : k < A.length + B.length + C.length := Nat.lt_of_lt_of_eq hk hw_len
               have hkC : k - (A.length + B.length) < C.length := by omega
-              have hjC' : j.1 - (A.length + B.length) < C.length := by omega
+              have hjC' : j.val - (A.length + B.length) < C.length := by omega
               let kC : Fin C.length := ⟨k - (A.length + B.length), hkC⟩
-              let jC : Fin C.length := ⟨j.1 - (A.length + B.length), hjC'⟩
+              let jC : Fin C.length := ⟨j.val - (A.length + B.length), hjC'⟩
               have h3' : 3 ≤ Int.natAbs ((C[kC] : ℤ) - (C[jC] : ℤ)) := by
                 change 3 ≤ Int.natAbs ((C[k - (A.length + B.length)]'hkC : ℤ) -
-                  (C[j.1 - (A.length + B.length)]'hjC' : ℤ))
+                  (C[j.val - (A.length + B.length)]'hjC' : ℤ))
                 rw [← h_inC hqk hk, ← h_inC hjC hj_lt, hwk]; exact h3
               obtain ⟨r, s, hkr, hrs, hsj, hr, hs⟩ :=
                 hCcrook (i := kC) (j := jC)
-                  (by change k - (A.length + B.length) ≤ j.1 - (A.length + B.length); omega) h3'
-              change k - (A.length + B.length) ≤ r.1 at hkr
-              change s.1 ≤ j.1 - (A.length + B.length) at hsj
-              have hrw : A.length + B.length + r.1 < w.length := by rw [hw_len]; omega
-              have hsw : A.length + B.length + s.1 < w.length := by rw [hw_len]; omega
+                  (by change k - (A.length + B.length) ≤ j.val - (A.length + B.length); omega) h3'
+              change k - (A.length + B.length) ≤ r.val at hkr
+              change s.val ≤ j.val - (A.length + B.length) at hsj
+              have hrw : A.length + B.length + r.val < w.length := by rw [hw_len]; omega
+              have hsw : A.length + B.length + s.val < w.length := by rw [hw_len]; omega
               refine liftFin hrw hsw (by omega) (by omega) (by omega) ?_ ?_
               · rw [h_inC_add r.isLt, h_inC hjC hj_lt]; exact hr
               · rw [h_inC_add s.isLt, ← hwk, h_inC hqk hk]; exact hs
-            · have hip : i.1 ≤ A.length + B.length - 1 := by omega
+            · have hip : i.val ≤ A.length + B.length - 1 := by omega
               have hplast : A.length + B.length - 1 < w.length := by rw [hw_len]; omega
               obtain ⟨k, hk, hik, hkp, hwk⟩ := list_discrete_ivt hw_ne hw_step hip hplast
-                (v := w[j.1]'hj_lt) (Or.inr ⟨by rw [hB_last]; exact hwj_ge, hle⟩)
-              have hiB' : i.1 - A.length < B.length := by omega
+                (v := w[j.val]'hj_lt) (Or.inr ⟨by rw [hB_last]; exact hwj_ge, hle⟩)
+              have hiB' : i.val - A.length < B.length := by omega
               have hkB' : k - A.length < B.length := by omega
-              let iB : Fin B.length := ⟨i.1 - A.length, hiB'⟩
+              let iB : Fin B.length := ⟨i.val - A.length, hiB'⟩
               let kB : Fin B.length := ⟨k - A.length, hkB'⟩
               have h3' : 3 ≤ Int.natAbs ((B[iB] : ℤ) - (B[kB] : ℤ)) := by
-                change 3 ≤ Int.natAbs ((B[i.1 - A.length]'hiB' : ℤ) -
+                change 3 ≤ Int.natAbs ((B[i.val - A.length]'hiB' : ℤ) -
                   (B[k - A.length]'hkB' : ℤ))
                 rw [← h_inB hiAB hiB, ← h_inB (by omega) (by omega), hwk]; exact h3
               obtain ⟨r, s, hir, hrs, hsk, hr, hs⟩ :=
-                hBcrook (i := iB) (j := kB) (by change i.1 - A.length ≤ k - A.length; omega) h3'
-              change i.1 - A.length ≤ r.1 at hir
-              change s.1 ≤ k - A.length at hsk
-              have hrw : A.length + r.1 < w.length := by rw [hw_len]; omega
-              have hsw : A.length + s.1 < w.length := by rw [hw_len]; omega
+                hBcrook (i := iB) (j := kB) (by change i.val - A.length ≤ k - A.length; omega) h3'
+              change i.val - A.length ≤ r.val at hir
+              change s.val ≤ k - A.length at hsk
+              have hrw : A.length + r.val < w.length := by rw [hw_len]; omega
+              have hsw : A.length + s.val < w.length := by rw [hw_len]; omega
               refine liftFin hrw hsw (by omega) (by omega) (by omega) ?_ ?_
               · rw [h_inB_add r.isLt, ← hwk, h_inB (by omega) (by omega)]; exact hr
               · rw [h_inB_add s.isLt, h_inB hiAB hiB]; exact hs
       · -- Now i < A.length and A.length ≤ j
-        have hiA : i.1 < A.length := by omega
-        have hjgeA : A.length ≤ j.1 := by omega
-        by_cases hjB : j.1 < A.length + B.length
+        have hiA : i.val < A.length := by omega
+        have hjgeA : A.length ≤ j.val := by omega
+        by_cases hjB : j.val < A.length + B.length
         · -- Case (A, B)
-          have hwi_le : w[i.1]'hi_lt ≤ n + 2 := by rw [h_inA hiA]; exact hA_le hiA
-          have hwj_le : w[j.1]'hj_lt ≤ n + 2 := by rw [h_inB hjgeA hjB]; exact hB_le (by omega)
-          rcases le_total (w[i.1]'hi_lt) (w[j.1]'hj_lt) with hle | hle
-          · have hip : i.1 ≤ A.length - 1 := by omega
+          have hwi_le : w[i.val]'hi_lt ≤ n + 2 := by rw [h_inA hiA]; exact hA_le hiA
+          have hwj_le : w[j.val]'hj_lt ≤ n + 2 := by rw [h_inB hjgeA hjB]; exact hB_le (by omega)
+          rcases le_total (w[i.val]'hi_lt) (w[j.val]'hj_lt) with hle | hle
+          · have hip : i.val ≤ A.length - 1 := by omega
             have hAlast_lt : A.length - 1 < w.length := by rw [hw_len]; omega
             obtain ⟨k, hk, hik, hkp, hwk⟩ := list_discrete_ivt hw_ne hw_step hip hAlast_lt
-              (v := w[j.1]'hj_lt) (Or.inl ⟨hle, by rw [hA_last]; exact hwj_le⟩)
+              (v := w[j.val]'hj_lt) (Or.inl ⟨hle, by rw [hA_last]; exact hwj_le⟩)
             have hkA : k < A.length := by omega
-            let iA : Fin A.length := ⟨i.1, hiA⟩
+            let iA : Fin A.length := ⟨i.val, hiA⟩
             let kA : Fin A.length := ⟨k, hkA⟩
             have h3' : 3 ≤ Int.natAbs ((A[iA] : ℤ) - (A[kA] : ℤ)) := by
-              change 3 ≤ Int.natAbs ((A[i.1]'hiA : ℤ) - (A[k]'hkA : ℤ))
+              change 3 ≤ Int.natAbs ((A[i.val]'hiA : ℤ) - (A[k]'hkA : ℤ))
               rw [← h_inA hiA, ← h_inA hkA, hwk]; exact h3
             obtain ⟨r, s, hir, hrs, hsk, hr, hs⟩ := hAcrook (i := iA) (j := kA) hik h3'
-            have hrw : r.1 < w.length := by rw [hw_len]; omega
-            have hsw : s.1 < w.length := by rw [hw_len]; omega
+            have hrw : r.val < w.length := by rw [hw_len]; omega
+            have hsw : s.val < w.length := by rw [hw_len]; omega
             refine liftFin hrw hsw hir hrs (by omega) ?_ ?_
             · rw [h_inA r.isLt, ← hwk, h_inA hkA]; exact hr
             · rw [h_inA s.isLt, h_inA hiA]; exact hs
-          · have hjB_w : j.1 < w.length := hj_lt
+          · have hjB_w : j.val < w.length := hj_lt
             obtain ⟨k, hk, hAk, hkj, hwk⟩ := list_discrete_ivt hw_ne hw_step hjgeA hjB_w
-              (v := w[i.1]'hi_lt) (Or.inr ⟨hle, by rw [hB_first]; exact hwi_le⟩)
+              (v := w[i.val]'hi_lt) (Or.inr ⟨hle, by rw [hB_first]; exact hwi_le⟩)
             have hkB : k - A.length < B.length := by omega
-            have hjB' : j.1 - A.length < B.length := by omega
+            have hjB' : j.val - A.length < B.length := by omega
             let kB : Fin B.length := ⟨k - A.length, hkB⟩
-            let jB : Fin B.length := ⟨j.1 - A.length, hjB'⟩
+            let jB : Fin B.length := ⟨j.val - A.length, hjB'⟩
             have h3' : 3 ≤ Int.natAbs ((B[kB] : ℤ) - (B[jB] : ℤ)) := by
               change 3 ≤ Int.natAbs ((B[k - A.length]'hkB : ℤ) -
-                (B[j.1 - A.length]'hjB' : ℤ))
+                (B[j.val - A.length]'hjB' : ℤ))
               rw [← h_inB hAk (by omega), ← h_inB hjgeA hjB, hwk]; exact h3
             obtain ⟨r, s, hkr, hrs, hsj, hr, hs⟩ :=
-              hBcrook (i := kB) (j := jB) (by change k - A.length ≤ j.1 - A.length; omega) h3'
-            change k - A.length ≤ r.1 at hkr
-            change s.1 ≤ j.1 - A.length at hsj
-            have hrw : A.length + r.1 < w.length := by rw [hw_len]; omega
-            have hsw : A.length + s.1 < w.length := by rw [hw_len]; omega
+              hBcrook (i := kB) (j := jB) (by change k - A.length ≤ j.val - A.length; omega) h3'
+            change k - A.length ≤ r.val at hkr
+            change s.val ≤ j.val - A.length at hsj
+            have hrw : A.length + r.val < w.length := by rw [hw_len]; omega
+            have hsw : A.length + s.val < w.length := by rw [hw_len]; omega
             refine liftFin hrw hsw (by omega) (by omega) (by omega) ?_ ?_
             · rw [h_inB_add r.isLt, h_inB hjgeA hjB]; exact hr
             · rw [h_inB_add s.isLt, ← hwk, h_inB hAk (by omega)]; exact hs
         · -- Case (A, C)
-          have hjC : A.length + B.length ≤ j.1 := by omega
-          have hwi_le : w[i.1]'hi_lt ≤ n + 2 := by rw [h_inA hiA]; exact hA_le hiA
-          have hwj_ge : 1 ≤ w[j.1]'hj_lt := by rw [h_inC hjC hj_lt]; exact hC_ge (by omega)
-          have hwj_le : w[j.1]'hj_lt ≤ n + 3 := by rw [h_inC hjC hj_lt]; exact hC_le (by omega)
-          rcases le_total (w[i.1]'hi_lt) (w[j.1]'hj_lt) with hle | hle
-          · have hwij : w[i.1]'hi_lt + 3 ≤ w[j.1]'hj_lt := by omega
-            let vj := min (w[j.1]'hj_lt) (n + 2)
-            let vi := max (w[i.1]'hi_lt) 1
-            have hip : i.1 ≤ A.length - 1 := by omega
+          have hjC : A.length + B.length ≤ j.val := by omega
+          have hwi_le : w[i.val]'hi_lt ≤ n + 2 := by rw [h_inA hiA]; exact hA_le hiA
+          have hwj_ge : 1 ≤ w[j.val]'hj_lt := by rw [h_inC hjC hj_lt]; exact hC_ge (by omega)
+          have hwj_le : w[j.val]'hj_lt ≤ n + 3 := by rw [h_inC hjC hj_lt]; exact hC_le (by omega)
+          rcases le_total (w[i.val]'hi_lt) (w[j.val]'hj_lt) with hle | hle
+          · have hwij : w[i.val]'hi_lt + 3 ≤ w[j.val]'hj_lt := by omega
+            let vj := min (w[j.val]'hj_lt) (n + 2)
+            let vi := max (w[i.val]'hi_lt) 1
+            have hip : i.val ≤ A.length - 1 := by omega
             have hAlast_lt : A.length - 1 < w.length := by rw [hw_len]; omega
             obtain ⟨r, hr_len, hir, hrp, hwr⟩ := list_discrete_ivt hw_ne hw_step hip hAlast_lt
               (v := vj) (Or.inl ⟨by omega, by rw [hA_last]; omega⟩)
@@ -755,14 +760,14 @@ private lemma crookedWalk_isCrooked_aux : ∀ n : ℕ, IsCrookedWalk3 (crookedWa
             refine liftFin hr_len hs_len hir (by omega) (by omega) ?_ ?_
             · rw [hwr]; dsimp [vj]; omega
             · rw [hws]; dsimp [vi]; omega
-          · have hwij : w[j.1]'hj_lt + 3 ≤ w[i.1]'hi_lt := by omega
+          · have hwij : w[j.val]'hj_lt + 3 ≤ w[i.val]'hi_lt := by omega
             have hp1p2 : A.length ≤ A.length + B.length - 1 := by omega
             have hplast : A.length + B.length - 1 < w.length := by rw [hw_len]; omega
             obtain ⟨k₂, hk₂, hp1k₂, hk₂p₂, hwk₂⟩ := list_discrete_ivt hw_ne hw_step hp1p2
-              hplast (v := w[j.1]'hj_lt)
+              hplast (v := w[j.val]'hj_lt)
               (Or.inr ⟨by rw [hB_last]; exact hwj_ge, by rw [hB_first]; omega⟩)
             obtain ⟨k₁, hk₁, hp1k₁, hk₁k₂, hwk₁⟩ := list_discrete_ivt hw_ne hw_step hp1k₂
-              hk₂ (v := w[i.1]'hi_lt)
+              hk₂ (v := w[i.val]'hi_lt)
               (Or.inr ⟨by rw [hwk₂]; exact hle, by rw [hB_first]; exact hwi_le⟩)
             have hk1B : k₁ - A.length < B.length := by omega
             have hk2B : k₂ - A.length < B.length := by omega
@@ -774,10 +779,10 @@ private lemma crookedWalk_isCrooked_aux : ∀ n : ℕ, IsCrookedWalk3 (crookedWa
               rw [← h_inB hp1k₁ (by omega), ← h_inB (by omega) (by omega), hwk₁, hwk₂]; exact h3
             obtain ⟨r, s, hk₁r, hrs, hsk₂, hr, hs⟩ :=
               hBcrook (i := k₁B) (j := k₂B) (by change k₁ - A.length ≤ k₂ - A.length; omega) h3'
-            change k₁ - A.length ≤ r.1 at hk₁r
-            change s.1 ≤ k₂ - A.length at hsk₂
-            have hrw : A.length + r.1 < w.length := by rw [hw_len]; omega
-            have hsw : A.length + s.1 < w.length := by rw [hw_len]; omega
+            change k₁ - A.length ≤ r.val at hk₁r
+            change s.val ≤ k₂ - A.length at hsk₂
+            have hrw : A.length + r.val < w.length := by rw [hw_len]; omega
+            have hsw : A.length + s.val < w.length := by rw [hw_len]; omega
             refine liftFin hrw hsw (by omega) (by omega) (by omega) ?_ ?_
             · rw [h_inB_add r.isLt, ← hwk₂, h_inB (by omega) (by omega)]; exact hr
             · rw [h_inB_add s.isLt, ← hwk₁, h_inB hp1k₁ (by omega)]; exact hs
@@ -817,14 +822,14 @@ private lemma isCrookedWalk_of_three {w : List ℕ} (hw_ne : w ≠ [])
     · refine ⟨i, i, le_rfl, le_rfl, hij, hd1, ?_⟩
       simp only [sub_self, Int.natAbs_zero]
       decide
-    · let a := w[i.1]'i.isLt
-      let b := w[j.1]'j.isLt
+    · let a := w[i.val]'i.isLt
+      let b := w[j.val]'j.isLt
       have hd2 : Int.natAbs ((a : ℤ) - (b : ℤ)) = 2 := by
         change Int.natAbs ((w[i] : ℤ) - (w[j] : ℤ)) = 2; omega
       let v : ℕ := min a b + 1
       have hv : (a ≤ v ∧ v ≤ b) ∨ (b ≤ v ∧ v ≤ a) := by dsimp only [v]; omega
       obtain ⟨m, hm, him, hmj, hwm⟩ :=
-        list_discrete_ivt hw_ne hstep (i := i.1) (j := j.1) hij j.isLt hv
+        list_discrete_ivt hw_ne hstep (i := i.val) (j := j.val) hij j.isLt hv
       refine ⟨⟨m, hm⟩, ⟨m, hm⟩, him, le_rfl, hmj, ?_, ?_⟩
       · change Int.natAbs ((w[m]'hm : ℤ) - (b : ℤ)) ≤ 1; rw [hwm]; dsimp only [v]; omega
       · change Int.natAbs ((w[m]'hm : ℤ) - (a : ℤ)) ≤ 1; rw [hwm]; dsimp only [v]; omega
@@ -843,7 +848,7 @@ theorem crookedWalk_isCrooked {n i j : ℕ} (hij : i ≤ j) (hj : j < (crookedWa
         ((crookedWalk n)[i]'(by omega) : ℤ)) ≤ 1 := by
   obtain ⟨r, s, hir, hrs, hsj, hr, hs⟩ :=
     isCrookedWalk_crookedWalk n (i := ⟨i, by omega⟩) (j := ⟨j, hj⟩) hij
-  exact ⟨r.1, s.1, r.isLt, s.isLt, hir, hrs, hsj, hr, hs⟩
+  exact ⟨r.val, s.val, r.isLt, s.isLt, hir, hrs, hsj, hr, hs⟩
 
 /-- Negative witness: the monotone walk `[0, 1, 2, 3]` is not `1`-crooked. -/
 theorem not_isCrookedWalk_zero_to_three : ¬ IsCrookedWalk [0, 1, 2, 3] := by
@@ -952,9 +957,9 @@ noncomputable def plInterp (w : List ℕ) (N : ℕ) (t : ℝ) : ℝ :=
   else
     (w[0]'(List.length_pos_of_ne_nil hw) : ℝ) / N +
       ∑ k : Fin (w.length - 1),
-        (((w[k.1 + 1]'(by have := k.isLt; omega) : ℝ) -
-          (w[k.1]'(by have := k.isLt; omega) : ℝ)) / N) *
-          max 0 (min 1 (((w.length - 1 : ℕ) : ℝ) * t - k.1))
+        (((w[k.val + 1]'(by have := k.isLt; omega) : ℝ) -
+          (w[k.val]'(by have := k.isLt; omega) : ℝ)) / N) *
+          max 0 (min 1 (((w.length - 1 : ℕ) : ℝ) * t - k.val))
 
 lemma plInterp_def (w : List ℕ) (N : ℕ) (t : ℝ) :
     plInterp w N t =
@@ -962,9 +967,9 @@ lemma plInterp_def (w : List ℕ) (N : ℕ) (t : ℝ) :
       else
         (w[0]'(List.length_pos_of_ne_nil hw) : ℝ) / N +
           ∑ k : Fin (w.length - 1),
-            (((w[k.1 + 1]'(by have := k.isLt; omega) : ℝ) -
-              (w[k.1]'(by have := k.isLt; omega) : ℝ)) / N) *
-              max 0 (min 1 (((w.length - 1 : ℕ) : ℝ) * t - k.1))) := rfl
+            (((w[k.val + 1]'(by have := k.isLt; omega) : ℝ) -
+              (w[k.val]'(by have := k.isLt; omega) : ℝ)) / N) *
+              max 0 (min 1 (((w.length - 1 : ℕ) : ℝ) * t - k.val))) := rfl
 
 private lemma continuous_sum_fin {ι : Type*} (s : Finset ι) (g : ι → ℝ → ℝ)
     (hg : ∀ k ∈ s, Continuous (g k)) : Continuous (fun t => ∑ k ∈ s, g k t) := by
@@ -987,22 +992,22 @@ lemma continuous_plInterp (w : List ℕ) (N : ℕ) : Continuous (plInterp w N) :
 
 private lemma sum_fin_lt_telescope (L : ℕ) (f : ℕ → ℝ) :
     ∀ m : ℕ, m ≤ L →
-      (∑ k : Fin L, (if k.1 < m then f (k.1 + 1) - f k.1 else 0)) = f m - f 0
+      (∑ k : Fin L, (if k.val < m then f (k.val + 1) - f k.val else 0)) = f m - f 0
   | 0, _ => by simp
   | m + 1, hm => by
     have ih := sum_fin_lt_telescope L f m (Nat.le_of_succ_le hm)
     have hsplit : ∀ k : Fin L,
-        (if k.1 < m + 1 then f (k.1 + 1) - f k.1 else 0) =
-          (if k.1 < m then f (k.1 + 1) - f k.1 else 0) +
+        (if k.val < m + 1 then f (k.val + 1) - f k.val else 0) =
+          (if k.val < m then f (k.val + 1) - f k.val else 0) +
             (if k = ⟨m, hm⟩ then f (m + 1) - f m else 0) := by
       intro k
-      by_cases hkm : k.1 < m
+      by_cases hkm : k.val < m
       · have hkne : k ≠ ⟨m, hm⟩ := fun h => by subst h; exact (lt_irrefl m) hkm
-        have hkm1 : k.1 < m + 1 := Nat.lt_succ_of_lt hkm
+        have hkm1 : k.val < m + 1 := Nat.lt_succ_of_lt hkm
         simp [hkm, hkm1, hkne]
       · by_cases hkeq : k = ⟨m, hm⟩
         · subst hkeq; simp
-        · have hkm1 : ¬ k.1 < m + 1 := fun hlt => hkeq (Fin.ext (by dsimp; omega))
+        · have hkm1 : ¬ k.val < m + 1 := fun hlt => hkeq (Fin.ext (by dsimp; omega))
           simp [hkm, hkm1, hkeq]
     simp_rw [hsplit, Finset.sum_add_distrib, ih, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
     ring
@@ -1025,24 +1030,24 @@ private lemma plInterp_segment {w : List ℕ} (hw_ne : w ≠ []) (hL : 2 ≤ w.l
   have hf_eq : ∀ {k} (hk : k < w.length), f k = (w[k]'hk : ℝ) / N := fun hk => by
     dsimp only [f]; rw [List.getElem?_eq_getElem hk, Option.getD_some]
   have hfk : ∀ k : Fin L,
-      ((w[k.1 + 1]'(by have := k.isLt; omega) : ℝ) -
-        (w[k.1]'(by have := k.isLt; omega) : ℝ)) / N = f (k.1 + 1) - f k.1 := by
+      ((w[k.val + 1]'(by have := k.isLt; omega) : ℝ) -
+        (w[k.val]'(by have := k.isLt; omega) : ℝ)) / N = f (k.val + 1) - f k.val := by
     intro k
-    have hk1 : k.1 < w.length := by have := k.isLt; omega
-    have hk2 : k.1 + 1 < w.length := by have := k.isLt; omega
+    have hk1 : k.val < w.length := by have := k.isLt; omega
+    have hk2 : k.val + 1 < w.length := by have := k.isLt; omega
     rw [hf_eq hk1, hf_eq hk2, sub_div]
   have hterm : ∀ k : Fin L,
-      (((w[k.1 + 1]'(by have := k.isLt; omega) : ℝ) -
-        (w[k.1]'(by have := k.isLt; omega) : ℝ)) / N) *
-          max 0 (min 1 ((L : ℝ) * t - k.1)) =
-        (if k.1 < j then f (k.1 + 1) - f k.1 else 0) +
+      (((w[k.val + 1]'(by have := k.isLt; omega) : ℝ) -
+        (w[k.val]'(by have := k.isLt; omega) : ℝ)) / N) *
+          max 0 (min 1 ((L : ℝ) * t - k.val)) =
+        (if k.val < j then f (k.val + 1) - f k.val else 0) +
           (if k = ⟨j, hj⟩ then ((L : ℝ) * t - j) * (f (j + 1) - f j) else 0) := by
     intro k
     rw [hfk k]
-    by_cases hkj : k.1 < j
+    by_cases hkj : k.val < j
     · have hkne : k ≠ ⟨j, hj⟩ := fun h => by subst h; exact (lt_irrefl j) hkj
-      have hge1 : 1 ≤ (L : ℝ) * t - k.1 := by
-        have hkj' : (k.1 : ℝ) + 1 ≤ j := by exact_mod_cast hkj
+      have hge1 : 1 ≤ (L : ℝ) * t - k.val := by
+        have hkj' : (k.val : ℝ) + 1 ≤ j := by exact_mod_cast hkj
         linarith
       rw [min_eq_left hge1, max_eq_right zero_le_one]
       simp [hkj, hkne]
@@ -1051,11 +1056,11 @@ private lemma plInterp_segment {w : List ℕ} (hw_ne : w ≠ []) (hL : 2 ≤ w.l
         rw [min_eq_right hu2, max_eq_right hu1]
         simp
         ring
-      · have hjk : j + 1 ≤ k.1 := by
-          have hkval : k.1 ≠ j := fun h => hkeq (Fin.ext h)
+      · have hjk : j + 1 ≤ k.val := by
+          have hkval : k.val ≠ j := fun h => hkeq (Fin.ext h)
           omega
-        have hle0 : (L : ℝ) * t - k.1 ≤ 0 := by
-          have hjk' : (j : ℝ) + 1 ≤ k.1 := by exact_mod_cast hjk
+        have hle0 : (L : ℝ) * t - k.val ≤ 0 := by
+          have hjk' : (j : ℝ) + 1 ≤ k.val := by exact_mod_cast hjk
           linarith
         rw [min_eq_right (hle0.trans zero_le_one), max_eq_left hle0]
         simp [hkj, hkeq]
@@ -1066,9 +1071,9 @@ private lemma plInterp_segment {w : List ℕ} (hw_ne : w ≠ []) (hL : 2 ≤ w.l
   rw [dite_eq_right_of_eq_false (eq_false hw_ne)]
   change (w[0]'(List.length_pos_of_ne_nil hw_ne) : ℝ) / N +
       ∑ k : Fin L,
-        (((w[k.1 + 1]'(by have := k.isLt; omega) : ℝ) -
-          (w[k.1]'(by have := k.isLt; omega) : ℝ)) / N) *
-          max 0 (min 1 ((L : ℝ) * t - k.1)) =
+        (((w[k.val + 1]'(by have := k.isLt; omega) : ℝ) -
+          (w[k.val]'(by have := k.isLt; omega) : ℝ)) / N) *
+          max 0 (min 1 ((L : ℝ) * t - k.val)) =
     (1 - ((L : ℝ) * t - j)) * ((w[j]'(by omega) : ℝ) / N) +
       ((L : ℝ) * t - j) * ((w[j + 1]'(by omega) : ℝ) / N)
   simp_rw [hterm, Finset.sum_add_distrib, sum_fin_lt_telescope L f j hj.le,
@@ -1146,7 +1151,7 @@ lemma plInterp_mem_unitInterval {w : List ℕ} (hw_ne : w ≠ []) (hL : 2 ≤ w.
 with values in `{0, …, N}`. -/
 noncomputable def plWalkMap (w : List ℕ) (N : ℕ) (hw_ne : w ≠ []) (hL : 2 ≤ w.length)
     (hN : 1 ≤ N) (hbd : ∀ x ∈ w, x ≤ N) : unitInterval → unitInterval :=
-  fun t => ⟨plInterp w N t, plInterp_mem_unitInterval hw_ne hL hN hbd t.2⟩
+  fun t => ⟨plInterp w N t, plInterp_mem_unitInterval hw_ne hL hN hbd t.property⟩
 
 @[simp]
 lemma coe_plWalkMap (w : List ℕ) (N : ℕ) (hw_ne : w ≠ []) (hL : 2 ≤ w.length)
@@ -1158,7 +1163,7 @@ lemma coe_plWalkMap (w : List ℕ) (N : ℕ) (hw_ne : w ≠ []) (hL : 2 ≤ w.le
 lemma continuous_plWalkMap (w : List ℕ) (N : ℕ) (hw_ne : w ≠ []) (hL : 2 ≤ w.length)
     (hN : 1 ≤ N) (hbd : ∀ x ∈ w, x ≤ N) :
     Continuous (plWalkMap w N hw_ne hL hN hbd) :=
-  Continuous.subtype_mk ((continuous_plInterp w N).comp continuous_subtype_val) _
+  Continuous.subtype_mk ((continuous_plInterp w N).comp continuous_subtypeVal) _
 
 /-- Value of `plWalkMap` at `0` when `w[0] = 0`. -/
 lemma plWalkMap_zero {w : List ℕ} {N : ℕ} (hw_ne : w ≠ []) (hL : 2 ≤ w.length)
@@ -1200,7 +1205,7 @@ theorem surjective_plWalkMap {w : List ℕ} {N : ℕ} (hw_ne : w ≠ []) (hL : 2
     simpa [coe_plWalkMap] using congrArg Subtype.val (plWalkMap_zero hw_ne hL hN hbd hw0)
   have h1 : plInterp w N 1 = 1 := by
     simpa [coe_plWalkMap] using congrArg Subtype.val (plWalkMap_one hw_ne hL hN hbd hwlast)
-  have hy : (y : ℝ) ∈ Set.Icc (plInterp w N 0) (plInterp w N 1) := by rw [h0, h1]; exact y.2
+  have hy : (y : ℝ) ∈ Set.Icc (plInterp w N 0) (plInterp w N 1) := by rw [h0, h1]; exact y.property
   obtain ⟨t, ht, hft⟩ :=
     intermediate_value_Icc zero_le_one (continuous_plInterp w N).continuousOn hy
   exact ⟨⟨t, ht⟩, Subtype.ext hft⟩
@@ -1257,8 +1262,8 @@ theorem isCrooked_plWalkMap {w : List ℕ} (hw_ne : w ≠ []) (hL : 2 ≤ w.leng
   have hLpos : (0 : ℝ) < (L : ℝ) := Nat.cast_pos.mpr hL1
   let i := min (Nat.floor ((L : ℝ) * a)) (L - 1)
   let j := min (Nat.floor ((L : ℝ) * b)) (L - 1)
-  obtain ⟨hi_lt, hia1, hia2⟩ := exists_grid_interval L hL1 a.2.1 a.2.2
-  obtain ⟨hj_lt, hjb1, hjb2⟩ := exists_grid_interval L hL1 b.2.1 b.2.2
+  obtain ⟨hi_lt, hia1, hia2⟩ := exists_grid_interval L hL1 a.property.1 a.property.2
+  obtain ⟨hj_lt, hjb1, hjb2⟩ := exists_grid_interval L hL1 b.property.1 b.property.2
   change i < L at hi_lt
   change (i : ℝ) / (L : ℝ) ≤ (a : ℝ) at hia1
   change (a : ℝ) ≤ ((i + 1 : ℕ) : ℝ) / (L : ℝ) at hia2
@@ -1292,16 +1297,16 @@ theorem isCrooked_plWalkMap {w : List ℕ} (hw_ne : w ≠ []) (hL : 2 ≤ w.leng
     have hbd2 : |plInterp w N b - (w[j₀] : ℝ) / N| ≤ 1 / (N : ℝ) := hfb1
     obtain ⟨r, s, hir, hrs, hsj, hr, hs⟩ :=
       hcrook (i := i₀) (j := j₀) (by change i + 1 ≤ j; omega)
-    change i + 1 ≤ r.1 at hir
-    change s.1 ≤ j at hsj
-    have hr_le : r.1 ≤ L := by have := r.isLt; omega
-    have hs_le : s.1 ≤ L := by have := s.isLt; omega
-    let c : unitInterval := ⟨(r.1 : ℝ) / (L : ℝ),
+    change i + 1 ≤ r.val at hir
+    change s.val ≤ j at hsj
+    have hr_le : r.val ≤ L := by have := r.isLt; omega
+    have hs_le : s.val ≤ L := by have := s.isLt; omega
+    let c : unitInterval := ⟨(r.val : ℝ) / (L : ℝ),
       div_nonneg (Nat.cast_nonneg _) hLpos.le, (div_le_one hLpos).mpr (by exact_mod_cast hr_le)⟩
-    let d : unitInterval := ⟨(s.1 : ℝ) / (L : ℝ),
+    let d : unitInterval := ⟨(s.val : ℝ) / (L : ℝ),
       div_nonneg (Nat.cast_nonneg _) hLpos.le, (div_le_one hLpos).mpr (by exact_mod_cast hs_le)⟩
     refine ⟨c, d, hia2.trans (div_le_div_of_nonneg_right (by exact_mod_cast hir) hLpos.le),
-      div_le_div_of_nonneg_right (by exact_mod_cast (hrs : r.1 ≤ s.1)) hLpos.le,
+      div_le_div_of_nonneg_right (by exact_mod_cast (hrs : r.val ≤ s.val)) hLpos.le,
       (div_le_div_of_nonneg_right (by exact_mod_cast hsj) hLpos.le).trans hjb1, ?_, ?_⟩
     · simp only [coe_plWalkMap]
       rw [plInterp_grid hw_ne hL N hr_le]
@@ -1426,7 +1431,7 @@ theorem isCrooked_id_two : IsCrooked id 2 := by
     have hab' : (a : ℝ) ≤ (b : ℝ) := hab
     have hbd : |(a : ℝ) - (b : ℝ)| ≤ 1 := by
       rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr hab')]
-      linarith [a.2.1, b.2.2]
+      linarith [a.property.1, b.property.2]
     linarith
   · simp only [id_eq, sub_self, abs_zero]; norm_num
 

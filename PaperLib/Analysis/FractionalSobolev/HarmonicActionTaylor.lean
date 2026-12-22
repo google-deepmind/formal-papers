@@ -5,7 +5,10 @@ public import PaperLib.Analysis.FractionalSobolev.HarmonicLinearizedCoercivity
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Complex Harmonic NLS Action: Phase Geometry, Second-Order Expansion, and Directional Derivatives
@@ -23,7 +26,7 @@ stability strictly under standard Lean axioms (`[propext, Classical.choice, Quot
   (doi:10.1016/0022-1236(87)90044-9).
 
 *
-  (`\label{thm:hat-second-order}`).
+.
 -/
 
 public section

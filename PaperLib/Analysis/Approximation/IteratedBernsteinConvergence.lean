@@ -42,6 +42,12 @@ compact intervals $[a, b]$.
   `Approximation.gonska_zhou_iteratedBernstein`,
   `Approximation.gonska_zhou_iteratedBernstein_rpow`: the Gonska--Zhou theorem on $[0, 1]$ and its
   scale-invariant corollaries on $[a, b]$.
+
+## References
+
+* Luisa Fermo, Domenico Mezzanotte, Donatella Occorsio, *A product integration rule on
+  equispaced nodes for highly oscillating integrals*, arXiv:2207.08881 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

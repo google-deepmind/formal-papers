@@ -1002,7 +1002,7 @@ theorem IsStandardBrownianVec.continuousOn_fderiv_and_hessian_apply_integral_pat
   let S : Set (ℝ × Euc(d)) := Ici (0 : ℝ) ×ˢ univ
   have hcont_dΦ : ∀ (a : Ω) (p₀ : S), ContinuousAt (fun p : S ↦
       fderiv ℝ (fun z ↦ pathwiseFlow φ₁
-        (fun s ↦ Matrix.toEuclideanLin B (W s a)) z p.1.1) p.1.2) p₀ := by
+        (fun s ↦ Matrix.toEuclideanLin B (W s a)) z p.val.1) p.val.2) p₀ := by
     intro a ⟨⟨t₀, x₀⟩, ht₀, _⟩
     have hBw : Continuous (fun s ↦ Matrix.toEuclideanLin B (W s a)) :=
       (Matrix.toEuclideanLin B).continuous_of_finiteDimensional.comp (hW.continuous_path a)
@@ -1054,7 +1054,7 @@ theorem IsStandardBrownianVec.continuousOn_fderiv_and_hessian_apply_integral_pat
     exact (dist_triangle _ _ _).trans_lt (by linarith [hδx hxd])
   have hcont_d2Φ : ∀ (a : Ω) (p₀ : S), ContinuousAt (fun p : S ↦
       fderiv ℝ (fderiv ℝ (fun z ↦ pathwiseFlow φ₁
-        (fun s ↦ Matrix.toEuclideanLin B (W s a)) z p.1.1)) p.1.2) p₀ := by
+        (fun s ↦ Matrix.toEuclideanLin B (W s a)) z p.val.1)) p.val.2) p₀ := by
     intro a ⟨⟨t₀, x₀⟩, ht₀, _⟩
     have hBw : Continuous (fun s ↦ Matrix.toEuclideanLin B (W s a)) :=
       (Matrix.toEuclideanLin B).continuous_of_finiteDimensional.comp (hW.continuous_path a)
@@ -1187,7 +1187,7 @@ theorem IsStandardBrownianVec.continuousOn_fderiv_and_hessian_apply_integral_pat
     rintro ⟨⟨t₀, x₀⟩, ht₀, _⟩
     have hfun_eq : S.domRestrict (fun p : ℝ × Euc(d) ↦ fderiv ℝ (v p.1) p.2 u) =
         fun p : S ↦ ∫ a, fderiv ℝ (fun z ↦ φ₀ (pathwiseFlow φ₁
-          (fun s ↦ Matrix.toEuclideanLin B (W s a)) z p.1.1)) p.1.2 u ∂P := by
+          (fun s ↦ Matrix.toEuclideanLin B (W s a)) z p.val.1)) p.val.2 u ∂P := by
       funext ⟨⟨t, x⟩, ht, _⟩
       have hfd := (hW.hasFDerivAt_integral_pathwiseFlow hφ₀_c1 hφ₀_bd hM₁ hφ₀_d1 hφ₁_lip hφ₁_c1
         B ht x).fderiv
@@ -1218,7 +1218,7 @@ theorem IsStandardBrownianVec.continuousOn_fderiv_and_hessian_apply_integral_pat
         (ContinuousLinearMap.apply ℝ ℝ u).continuous.comp_aestronglyMeasurable
           (hW.aestronglyMeasurable_fderiv_comp_pathwiseFlow hφ₀_c1 hφ₁_lip hφ₁_c1 B x ht))
       ?_ (integrable_const _) (.of_forall fun a ↦ ?_)
-    · filter_upwards [(continuous_fst.comp continuous_subtype_val).continuousAt.eventually
+    · filter_upwards [(continuous_fst.comp continuous_subtypeVal).continuousAt.eventually
           (Iio_mem_nhds (lt_add_one t₀))] with ⟨⟨t, x⟩, ht, _⟩ htt₁
       refine .of_forall fun a ↦ ?_
       have hBw : Continuous (fun s ↦ Matrix.toEuclideanLin B (W s a)) :=
@@ -1237,21 +1237,21 @@ theorem IsStandardBrownianVec.continuousOn_fderiv_and_hessian_apply_integral_pat
     · have hBw : Continuous (fun s ↦ Matrix.toEuclideanLin B (W s a)) :=
         (Matrix.toEuclideanLin B).continuous_of_finiteDimensional.comp (hW.continuous_path a)
       have hcont_Φ : Continuous (fun p : S ↦
-          pathwiseFlow φ₁ (fun s ↦ Matrix.toEuclideanLin B (W s a)) p.1.2 p.1.1) :=
+          pathwiseFlow φ₁ (fun s ↦ Matrix.toEuclideanLin B (W s a)) p.val.2 p.val.1) :=
         (continuous_uncurry_pathwiseFlow hφ₁_lip hBw).comp
-          ((continuous_snd.comp continuous_subtype_val).prodMk
-            (continuous_fst.comp continuous_subtype_val))
+          ((continuous_snd.comp continuous_subtypeVal).prodMk
+            (continuous_fst.comp continuous_subtypeVal))
       have heq_f : ∀ p : S,
           fderiv ℝ (fun z ↦ φ₀ (pathwiseFlow φ₁
-            (fun s ↦ Matrix.toEuclideanLin B (W s a)) z p.1.1)) p.1.2 u =
-          fderiv ℝ φ₀ (pathwiseFlow φ₁ (fun s ↦ Matrix.toEuclideanLin B (W s a)) p.1.2 p.1.1)
+            (fun s ↦ Matrix.toEuclideanLin B (W s a)) z p.val.1)) p.val.2 u =
+          fderiv ℝ φ₀ (pathwiseFlow φ₁ (fun s ↦ Matrix.toEuclideanLin B (W s a)) p.val.2 p.val.1)
             (fderiv ℝ (fun z ↦ pathwiseFlow φ₁
-              (fun s ↦ Matrix.toEuclideanLin B (W s a)) z p.1.1) p.1.2 u) := fun p ↦ by
+              (fun s ↦ Matrix.toEuclideanLin B (W s a)) z p.val.1) p.val.2 u) := fun p ↦ by
         change fderiv ℝ (φ₀ ∘ fun z ↦ pathwiseFlow φ₁
-          (fun s ↦ Matrix.toEuclideanLin B (W s a)) z p.1.1) p.1.2 u = _
-        rw [fderiv_comp p.1.2 (hφ₀_c1.differentiable one_ne_zero _)
-          ((contDiff_pathwiseFlow_left (n := 0) hφ₁_lip hφ₁_c1 hBw p.1.1).differentiable
-            one_ne_zero p.1.2), ContinuousLinearMap.comp_apply]
+          (fun s ↦ Matrix.toEuclideanLin B (W s a)) z p.val.1) p.val.2 u = _
+        rw [fderiv_comp p.val.2 (hφ₀_c1.differentiable one_ne_zero _)
+          ((contDiff_pathwiseFlow_left (n := 0) hφ₁_lip hφ₁_c1 hBw p.val.1).differentiable
+            one_ne_zero p.val.2), ContinuousLinearMap.comp_apply]
       rw [funext heq_f]
       exact (isBoundedBilinearMap_apply (𝕜 := ℝ) (E := Euc(d))
         (F := ℝ)).continuous.continuousAt.comp
@@ -1264,7 +1264,7 @@ theorem IsStandardBrownianVec.continuousOn_fderiv_and_hessian_apply_integral_pat
       (ContinuousLinearMap.apply ℝ ℝ w).comp (ContinuousLinearMap.apply ℝ (Euc(d) →L[ℝ] ℝ) u)
     have hfun_eq : S.domRestrict (fun p : ℝ × Euc(d) ↦ fderiv ℝ (fderiv ℝ (v p.1)) p.2 u w) =
         fun p : S ↦ ∫ a, fderiv ℝ (fderiv ℝ (fun z ↦ φ₀ (pathwiseFlow φ₁
-          (fun s ↦ Matrix.toEuclideanLin B (W s a)) z p.1.1))) p.1.2 u w ∂P := by
+          (fun s ↦ Matrix.toEuclideanLin B (W s a)) z p.val.1))) p.val.2 u w ∂P := by
       funext ⟨⟨t, x⟩, ht, _⟩
       have hfd2 := ((hW.hasFDerivAt_fderiv_and_contDiff_two_integral_pathwiseFlow hφ₀_c2 hφ₀_bd
         hM₁ hM₂ hφ₀_d1 hφ₀_d2 hφ₁_lip hφ₁_c2 hL₂ hφ₁_d2 B ht).1 x).fderiv
@@ -1288,7 +1288,7 @@ theorem IsStandardBrownianVec.continuousOn_fderiv_and_hessian_apply_integral_pat
         ev.continuous.comp_aestronglyMeasurable
           (hW.aestronglyMeasurable_fderiv_fderiv_comp_pathwiseFlow hφ₀_c2 hφ₁_lip hφ₁_c2 B x ht))
       ?_ (integrable_const _) (.of_forall fun a ↦ ?_)
-    · filter_upwards [(continuous_fst.comp continuous_subtype_val).continuousAt.eventually
+    · filter_upwards [(continuous_fst.comp continuous_subtypeVal).continuousAt.eventually
           (Iio_mem_nhds (lt_add_one t₀))] with ⟨⟨t, x⟩, ht, _⟩ htt₁
       refine .of_forall fun a ↦ ?_
       exact ((ContinuousLinearMap.le_opNorm _ w).trans
@@ -1299,26 +1299,26 @@ theorem IsStandardBrownianVec.continuousOn_fderiv_and_hessian_apply_integral_pat
     · have hBw : Continuous (fun s ↦ Matrix.toEuclideanLin B (W s a)) :=
         (Matrix.toEuclideanLin B).continuous_of_finiteDimensional.comp (hW.continuous_path a)
       have hcont_Φ : Continuous (fun p : S ↦
-          pathwiseFlow φ₁ (fun s ↦ Matrix.toEuclideanLin B (W s a)) p.1.2 p.1.1) :=
+          pathwiseFlow φ₁ (fun s ↦ Matrix.toEuclideanLin B (W s a)) p.val.2 p.val.1) :=
         (continuous_uncurry_pathwiseFlow hφ₁_lip hBw).comp
-          ((continuous_snd.comp continuous_subtype_val).prodMk
-            (continuous_fst.comp continuous_subtype_val))
+          ((continuous_snd.comp continuous_subtypeVal).prodMk
+            (continuous_fst.comp continuous_subtypeVal))
       have heq_f2 : ∀ p : S,
           fderiv ℝ (fderiv ℝ (fun z ↦ φ₀ (pathwiseFlow φ₁
-            (fun s ↦ Matrix.toEuclideanLin B (W s a)) z p.1.1))) p.1.2 u w =
+            (fun s ↦ Matrix.toEuclideanLin B (W s a)) z p.val.1))) p.val.2 u w =
           fderiv ℝ (fderiv ℝ φ₀)
-              (pathwiseFlow φ₁ (fun s ↦ Matrix.toEuclideanLin B (W s a)) p.1.2 p.1.1)
+              (pathwiseFlow φ₁ (fun s ↦ Matrix.toEuclideanLin B (W s a)) p.val.2 p.val.1)
               (fderiv ℝ (fun z ↦ pathwiseFlow φ₁
-                (fun s ↦ Matrix.toEuclideanLin B (W s a)) z p.1.1) p.1.2 u)
+                (fun s ↦ Matrix.toEuclideanLin B (W s a)) z p.val.1) p.val.2 u)
               (fderiv ℝ (fun z ↦ pathwiseFlow φ₁
-                (fun s ↦ Matrix.toEuclideanLin B (W s a)) z p.1.1) p.1.2 w) +
-          fderiv ℝ φ₀ (pathwiseFlow φ₁ (fun s ↦ Matrix.toEuclideanLin B (W s a)) p.1.2 p.1.1)
+                (fun s ↦ Matrix.toEuclideanLin B (W s a)) z p.val.1) p.val.2 w) +
+          fderiv ℝ φ₀ (pathwiseFlow φ₁ (fun s ↦ Matrix.toEuclideanLin B (W s a)) p.val.2 p.val.1)
               (fderiv ℝ (fderiv ℝ (fun z ↦ pathwiseFlow φ₁
-                (fun s ↦ Matrix.toEuclideanLin B (W s a)) z p.1.1)) p.1.2 u w) := fun p ↦
+                (fun s ↦ Matrix.toEuclideanLin B (W s a)) z p.val.1)) p.val.2 u w) := fun p ↦
         fderiv_fderiv_comp_apply (g := φ₀)
-          (f := fun z ↦ pathwiseFlow φ₁ (fun s ↦ Matrix.toEuclideanLin B (W s a)) z p.1.1)
-          (x := p.1.2) hφ₀_c2.contDiffAt
-          (contDiff_pathwiseFlow_left (n := 1) hφ₁_lip hφ₁_c2 hBw p.1.1).contDiffAt u w
+          (f := fun z ↦ pathwiseFlow φ₁ (fun s ↦ Matrix.toEuclideanLin B (W s a)) z p.val.1)
+          (x := p.val.2) hφ₀_c2.contDiffAt
+          (contDiff_pathwiseFlow_left (n := 1) hφ₁_lip hφ₁_c2 hBw p.val.1).contDiffAt u w
       rw [funext heq_f2]
       let hp0 : S := ⟨⟨t₀, x₀⟩, ht₀, trivial⟩
       have hcu := (ContinuousLinearMap.apply ℝ (Euc(d)) u).continuous.continuousAt.comp
@@ -1331,20 +1331,20 @@ theorem IsStandardBrownianVec.continuousOn_fderiv_and_hessian_apply_integral_pat
         (F := Euc(d) →L[ℝ] ℝ)).continuous.continuousAt.comp (hcd2φ.prodMk hcu)
       have ht1 : ContinuousAt (fun p : S ↦
           fderiv ℝ (fderiv ℝ φ₀)
-            (pathwiseFlow φ₁ (fun s ↦ Matrix.toEuclideanLin B (W s a)) p.1.2 p.1.1)
+            (pathwiseFlow φ₁ (fun s ↦ Matrix.toEuclideanLin B (W s a)) p.val.2 p.val.1)
             (fderiv ℝ (fun z ↦ pathwiseFlow φ₁
-              (fun s ↦ Matrix.toEuclideanLin B (W s a)) z p.1.1) p.1.2 u)
+              (fun s ↦ Matrix.toEuclideanLin B (W s a)) z p.val.1) p.val.2 u)
             (fderiv ℝ (fun z ↦ pathwiseFlow φ₁
-              (fun s ↦ Matrix.toEuclideanLin B (W s a)) z p.1.1) p.1.2 w)) hp0 :=
+              (fun s ↦ Matrix.toEuclideanLin B (W s a)) z p.val.1) p.val.2 w)) hp0 :=
         (isBoundedBilinearMap_apply (𝕜 := ℝ) (E := Euc(d))
           (F := ℝ)).continuous.continuousAt.comp (ht1_lin.prodMk hcw)
       have hcd2uw := (((ContinuousLinearMap.apply ℝ (Euc(d)) w).comp
         (ContinuousLinearMap.apply ℝ (Euc(d) →L[ℝ] Euc(d)) u)).continuous.continuousAt).comp
         (hcont_d2Φ a hp0)
       have ht2 : ContinuousAt (fun p : S ↦
-          fderiv ℝ φ₀ (pathwiseFlow φ₁ (fun s ↦ Matrix.toEuclideanLin B (W s a)) p.1.2 p.1.1)
+          fderiv ℝ φ₀ (pathwiseFlow φ₁ (fun s ↦ Matrix.toEuclideanLin B (W s a)) p.val.2 p.val.1)
             (fderiv ℝ (fderiv ℝ (fun z ↦ pathwiseFlow φ₁
-              (fun s ↦ Matrix.toEuclideanLin B (W s a)) z p.1.1)) p.1.2 u w)) hp0 :=
+              (fun s ↦ Matrix.toEuclideanLin B (W s a)) z p.val.1)) p.val.2 u w)) hp0 :=
         (isBoundedBilinearMap_apply (𝕜 := ℝ) (E := Euc(d))
           (F := ℝ)).continuous.continuousAt.comp
           ((((hφ₀_c1.continuous_fderiv one_ne_zero).comp hcont_Φ).continuousAt).prodMk hcd2uw)

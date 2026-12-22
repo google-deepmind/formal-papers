@@ -6,6 +6,7 @@ public import PaperLib.Analysis.Nevanlinna.WeightedDeficiency
 import PaperLib.Analysis.MeromorphicDifference.Valiron
 import Mathlib.Analysis.Complex.ValueDistribution.FirstMainTheorem
 import Mathlib.Analysis.Meromorphic.NormalForm
+import Mathlib.Analysis.Meromorphic.RCLike
 import Mathlib.Analysis.SpecialFunctions.Log.PosLog
 
 /-!
@@ -37,6 +38,11 @@ and local pole/zero order estimates underlying Nevanlinna uniqueness theory on `
 * `ValueDistribution.meromorphicOrderAt_hyperbolicLogDerivDiff_pos_of_simple_one`,
   `ValueDistribution.poleMultiplicity_hyperbolicLogDerivDiff_le_one`,
   `ValueDistribution.logCounting_hyperbolicLogDerivDiff_top_le`
+
+## References
+
+* Molla Basir Ahamed, *On uniqueness of two meromorphic functions sharing three sets with finite
+  weights*, arXiv:2005.05780 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

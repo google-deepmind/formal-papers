@@ -56,6 +56,11 @@ This module develops four reusable matrix and spectral tools inside `namespace M
   `Matrix.exists_orthogonal_diagonalize_commute`.
 * `Matrix.sum_rowSelect_adjugate_fin_three_witness`,
   `Matrix.esymm_min_div_esymm_fin_three_witness`.
+
+## References
+
+* Gil Goldshlager, Jiang Hu, Lin Lin, *A Sketch-and-Project Analysis of Subsampled Natural
+  Gradient Algorithms*, arXiv:2508.21022 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -224,17 +229,17 @@ private lemma strictMono_fin_eq_id {m : ℕ} (f : Fin m → Fin m) (hf : StrictM
     ∀ r : Fin m, f r = r := by
   intro r
   refine le_antisymm ?_ (hf.id_le r)
-  obtain ⟨d, hd⟩ : ∃ d : ℕ, m - 1 - r.1 = d := ⟨_, rfl⟩
+  obtain ⟨d, hd⟩ : ∃ d : ℕ, m - 1 - r.val = d := ⟨_, rfl⟩
   induction d generalizing r with
   | zero =>
-    have hr : r.1 = m - 1 := by omega
+    have hr : r.val = m - 1 := by omega
     have hlt := (f r).isLt
     exact Fin.mk_le_mk.mpr (by omega)
   | succ d ih =>
-    have hr_lt : r.1 + 1 < m := by omega
-    let r' : Fin m := ⟨r.1 + 1, hr_lt⟩
-    have hrr' : r < r' := Fin.mk_lt_mk.mpr (Nat.lt_succ_self r.1)
-    have hsub : m - 1 - r'.1 = d := by
+    have hr_lt : r.val + 1 < m := by omega
+    let r' : Fin m := ⟨r.val + 1, hr_lt⟩
+    have hrr' : r < r' := Fin.mk_lt_mk.mpr (Nat.lt_succ_self r.val)
+    have hsub : m - 1 - r'.val = d := by
       dsimp only [r']
       omega
     have hfr' : f r' ≤ r' := ih r' hsub
@@ -381,11 +386,11 @@ theorem coeff_adjugate_X_smul_one_add_map_C {m k : ℕ} {R : Type*} [CommRing R]
         A.map Polynomial.C).adjugate a b).coeff (m - k) =
       ∑ S ∈ ((Finset.univ : Finset (Fin m)).powersetCard k).attach,
         ((rowSelect (R := R)
-            (S.1.orderEmbOfFin (Finset.mem_powersetCard.mp S.2).2).toEmbedding)ᵀ *
-          (A.submatrix (S.1.orderEmbOfFin (Finset.mem_powersetCard.mp S.2).2)
-            (S.1.orderEmbOfFin (Finset.mem_powersetCard.mp S.2).2)).adjugate *
+            (S.val.orderEmbOfFin (Finset.mem_powersetCard.mp S.property).2).toEmbedding)ᵀ *
+          (A.submatrix (S.val.orderEmbOfFin (Finset.mem_powersetCard.mp S.property).2)
+            (S.val.orderEmbOfFin (Finset.mem_powersetCard.mp S.property).2)).adjugate *
           rowSelect (R := R)
-            (S.1.orderEmbOfFin (Finset.mem_powersetCard.mp S.2).2).toEmbedding) a b := by
+            (S.val.orderEmbOfFin (Finset.mem_powersetCard.mp S.property).2).toEmbedding) a b := by
   let AY : Matrix (Fin m) (Fin m) R[X] :=
     A.map Polynomial.C + (Polynomial.X : R[X]) • Matrix.single b a (1 : R[X])
   have hdetY :
@@ -426,8 +431,8 @@ theorem coeff_adjugate_X_smul_one_add_map_C {m k : ℕ} {R : Type*} [CommRing R]
   rw [← hcoeffY, ← Finset.sum_attach ((Finset.univ : Finset (Fin m)).powersetCard k),
     coeff_finset_sum]
   refine Finset.sum_congr rfl fun S _ ↦ ?_
-  have hS : S.1.card = k := (Finset.mem_powersetCard.mp S.2).2
-  let σ : Fin k ↪o Fin m := S.1.orderEmbOfFin hS
+  have hS : S.val.card = k := (Finset.mem_powersetCard.mp S.property).2
+  let σ : Fin k ↪o Fin m := S.val.orderEmbOfFin hS
   rw [submatrix_val_eq_submatrix_orderEmbOfFin AY hS]
   have hsubAY : AY.submatrix σ σ =
       (A.submatrix σ σ).map Polynomial.C +
@@ -500,11 +505,11 @@ theorem sum_rowSelect_adjugate_submatrix_eq_orthogonal_spectral {m k : ℕ}
     (hk1 : 1 ≤ k) (hkm : k ≤ m) :
     (∑ S ∈ ((Finset.univ : Finset (Fin m)).powersetCard k).attach,
       (rowSelect (R := ℝ)
-          (S.1.orderEmbOfFin (Finset.mem_powersetCard.mp S.2).2).toEmbedding)ᵀ *
-        (M.submatrix (S.1.orderEmbOfFin (Finset.mem_powersetCard.mp S.2).2)
-          (S.1.orderEmbOfFin (Finset.mem_powersetCard.mp S.2).2)).adjugate *
+          (S.val.orderEmbOfFin (Finset.mem_powersetCard.mp S.property).2).toEmbedding)ᵀ *
+        (M.submatrix (S.val.orderEmbOfFin (Finset.mem_powersetCard.mp S.property).2)
+          (S.val.orderEmbOfFin (Finset.mem_powersetCard.mp S.property).2)).adjugate *
         rowSelect (R := ℝ)
-          (S.1.orderEmbOfFin (Finset.mem_powersetCard.mp S.2).2).toEmbedding) =
+          (S.val.orderEmbOfFin (Finset.mem_powersetCard.mp S.property).2).toEmbedding) =
       U * diagonal (fun i ↦ ((Finset.univ.erase i).val.map q).esymm (k - 1)) * Uᵀ := by
   let UX : Matrix (Fin m) (Fin m) ℝ[X] := U.map Polynomial.C
   let dX : Fin m → ℝ[X] := fun i ↦ Polynomial.X + Polynomial.C (q i)
@@ -560,11 +565,11 @@ theorem sum_rowSelect_adjugate_submatrix_eq_spectral {m k : ℕ}
     {M : Matrix (Fin m) (Fin m) ℝ} (hM : M.IsHermitian) (hk1 : 1 ≤ k) (hkm : k ≤ m) :
     (∑ S ∈ ((Finset.univ : Finset (Fin m)).powersetCard k).attach,
       (rowSelect (R := ℝ)
-          (S.1.orderEmbOfFin (Finset.mem_powersetCard.mp S.2).2).toEmbedding)ᵀ *
-        (M.submatrix (S.1.orderEmbOfFin (Finset.mem_powersetCard.mp S.2).2)
-          (S.1.orderEmbOfFin (Finset.mem_powersetCard.mp S.2).2)).adjugate *
+          (S.val.orderEmbOfFin (Finset.mem_powersetCard.mp S.property).2).toEmbedding)ᵀ *
+        (M.submatrix (S.val.orderEmbOfFin (Finset.mem_powersetCard.mp S.property).2)
+          (S.val.orderEmbOfFin (Finset.mem_powersetCard.mp S.property).2)).adjugate *
         rowSelect (R := ℝ)
-          (S.1.orderEmbOfFin (Finset.mem_powersetCard.mp S.2).2).toEmbedding) =
+          (S.val.orderEmbOfFin (Finset.mem_powersetCard.mp S.property).2).toEmbedding) =
       (hM.eigenvectorUnitary : Matrix (Fin m) (Fin m) ℝ) *
         diagonal (fun i ↦ ((Finset.univ.erase i).val.map hM.eigenvalues).esymm (k - 1)) *
         (hM.eigenvectorUnitary : Matrix (Fin m) (Fin m) ℝ)ᵀ := by
@@ -775,15 +780,15 @@ theorem esymm_min_div_esymm_ge_block_ratio {n ℓ k : ℕ} (hℓ : 1 ≤ ℓ) (h
     {x : Fin n → ℝ} (hx_pos : ∀ i, 0 < x i) :
     ((k - ℓ : ℕ) : ℝ) /
         (((k - ℓ - 1 : ℕ) : ℝ) +
-          ∑ i ∈ (Finset.univ : Finset (Fin n)).filter (fun i : Fin n ↦ ℓ ≤ i.1),
+          ∑ i ∈ (Finset.univ : Finset (Fin n)).filter (fun i : Fin n ↦ ℓ ≤ i.val),
             x i / x ⟨n - 1, by omega⟩) ≤
       x ⟨n - 1, by omega⟩ *
         ((Finset.univ.erase ⟨n - 1, by omega⟩).val.map x).esymm (k - 1) /
         (Finset.univ.val.map x).esymm k := by
   let last : Fin n := ⟨n - 1, by omega⟩
-  let B : Finset (Fin n) := (Finset.univ : Finset (Fin n)).filter (fun i : Fin n ↦ ℓ ≤ i.1)
+  let B : Finset (Fin n) := (Finset.univ : Finset (Fin n)).filter (fun i : Fin n ↦ ℓ ≤ i.val)
   let B' : Finset (Fin n) :=
-    (Finset.univ : Finset (Fin n)).filter (fun i : Fin n ↦ ℓ ≤ i.1 ∧ i ≠ last)
+    (Finset.univ : Finset (Fin n)).filter (fun i : Fin n ↦ ℓ ≤ i.val ∧ i ≠ last)
   have hℓn : ℓ ≤ n - 1 := by omega
   have hlast_B : last ∈ B := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hℓn⟩
   have hlast_nB' : last ∉ B' := fun h ↦ (Finset.mem_filter.mp h).2.2 rfl
@@ -863,19 +868,19 @@ theorem esymm_min_div_esymm_ge_block_ratio {n ℓ k : ℕ} (hℓ : 1 ≤ ℓ) (h
     refine le_trans (Finset.sum_le_sum fun S hS ↦ ?_) (hbij ▸ hsub_le)
     rw [Finset.mem_powersetCard] at hS
     rcases hS with ⟨hSsub, hScard⟩
-    let A : Finset (Fin n) := (Finset.univ : Finset (Fin n)).filter (fun i : Fin n ↦ i.1 < ℓ)
+    let A : Finset (Fin n) := (Finset.univ : Finset (Fin n)).filter (fun i : Fin n ↦ i.val < ℓ)
     have hA_card : A.card ≤ ℓ := by
       let emb : Fin ℓ ↪ Fin n :=
-        ⟨fun i ↦ ⟨i.1, by omega⟩, fun a b h ↦ Fin.ext (Fin.mk.inj h)⟩
+        ⟨fun i ↦ ⟨i.val, by omega⟩, fun a b h ↦ Fin.ext (Fin.mk.inj h)⟩
       have hsub : A ⊆ Finset.univ.map emb := by
         intro i hi
         rw [Finset.mem_filter] at hi
-        exact Finset.mem_map.mpr ⟨⟨i.1, hi.2⟩, Finset.mem_univ _, Fin.ext rfl⟩
+        exact Finset.mem_map.mpr ⟨⟨i.val, hi.2⟩, Finset.mem_univ _, Fin.ext rfl⟩
       exact (Finset.card_le_card hsub).trans (by simp)
     have hS_part : S ⊆ (S ∩ A) ∪ (S ∩ B') := by
       intro i hiS
       have hi_ne : i ≠ last := (Finset.mem_erase.mp (hSsub hiS)).1
-      by_cases hil : i.1 < ℓ
+      by_cases hil : i.val < ℓ
       · exact Finset.mem_union_left _ (Finset.mem_inter.mpr ⟨hiS,
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, hil⟩⟩)
       · exact Finset.mem_union_right _ (Finset.mem_inter.mpr ⟨hiS,
@@ -1131,7 +1136,7 @@ theorem exists_orthogonal_diagonalize_commute {m : ℕ}
   let e0 : Fin m ≃ Fin (Module.finrank ℝ E) := Fintype.equivFinOfCardEq (by simp [E])
   let b1 : OrthonormalBasis (Fin m) ℝ E := b0.reindex e0.symm
   let χ : Fin m → (Bool → ℝ) := fun j ↦
-    (hVJ.subordinateOrthonormalBasisIndex rfl (e0 j) hOJ).1
+    (hVJ.subordinateOrthonormalBasisIndex rfl (e0 j) hOJ).val
   have hb1_eig : ∀ (c : Bool) (j : Fin m), T c (b1 j) = χ j c • b1 j := by
     intro c j
     have hmem := hVJ.subordinateOrthonormalBasis_subordinate rfl (e0 j) hOJ
@@ -1169,16 +1174,13 @@ theorem exists_orthogonal_diagonalize_commute {m : ℕ}
       ext i j
       rw [LinearMap.toMatrix_apply, OrthonormalBasis.coe_toBasis,
         OrthonormalBasis.reindex_apply, Equiv.symm_symm, hb1_eig c (σ j), map_smul,
-        Finsupp.smul_apply, smul_eq_mul]
-      have hre : (b.toBasis.repr (b1 (σ j))) i = if j = i then 1 else 0 := by
+        smul_apply, smul_eq_mul]
+      have hre : (b.toBasis.repr (b1 (σ j))) i = if i = j then 1 else 0 := by
         have hbj : (b.toBasis j : E) = b1 (σ j) := by
           simp [b]
         rw [← hbj, b.toBasis.repr_self, Finsupp.single_apply]
       rw [hre, Matrix.diagonal_apply]
-      by_cases hij : j = i
-      · subst hij; simp
-      · have hji : i ≠ j := fun h ↦ hij h.symm
-        simp [hij, hji]
+      split_ifs with h <;> simp [h]
     calc M
         = (U * Uᵀ) * M * (U * Uᵀ) := by rw [hUUT, Matrix.one_mul, Matrix.mul_one]
       _ = U * (Uᵀ * M * U) * Uᵀ := by simp only [Matrix.mul_assoc]
@@ -1196,11 +1198,11 @@ theorem sum_rowSelect_adjugate_fin_three_witness :
     let M : Matrix (Fin 3) (Fin 3) ℝ := Matrix.diagonal ![1, 2, 3]
     (∑ S ∈ ((Finset.univ : Finset (Fin 3)).powersetCard 2).attach,
       (rowSelect (R := ℝ)
-          (S.1.orderEmbOfFin (Finset.mem_powersetCard.mp S.2).2).toEmbedding)ᵀ *
-        (M.submatrix (S.1.orderEmbOfFin (Finset.mem_powersetCard.mp S.2).2)
-          (S.1.orderEmbOfFin (Finset.mem_powersetCard.mp S.2).2)).adjugate *
+          (S.val.orderEmbOfFin (Finset.mem_powersetCard.mp S.property).2).toEmbedding)ᵀ *
+        (M.submatrix (S.val.orderEmbOfFin (Finset.mem_powersetCard.mp S.property).2)
+          (S.val.orderEmbOfFin (Finset.mem_powersetCard.mp S.property).2)).adjugate *
         rowSelect (R := ℝ)
-          (S.1.orderEmbOfFin (Finset.mem_powersetCard.mp S.2).2).toEmbedding) =
+          (S.val.orderEmbOfFin (Finset.mem_powersetCard.mp S.property).2).toEmbedding) =
       Matrix.diagonal ![5, 4, 3] := by
   intro M
   have hspec : M = (1 : Matrix (Fin 3) (Fin 3) ℝ) * Matrix.diagonal ![1, 2, 3] *
@@ -1219,7 +1221,7 @@ theorem esymm_min_div_esymm_fin_three_witness :
     let x : Fin 3 → ℝ := ![4, 2, 1]
     ((2 - 1 : ℕ) : ℝ) /
         (((2 - 1 - 1 : ℕ) : ℝ) +
-          ∑ i ∈ (Finset.univ : Finset (Fin 3)).filter (fun i : Fin 3 ↦ 1 ≤ i.1),
+          ∑ i ∈ (Finset.univ : Finset (Fin 3)).filter (fun i : Fin 3 ↦ 1 ≤ i.val),
             x i / x ⟨3 - 1, by norm_num⟩) ≤
       x ⟨3 - 1, by norm_num⟩ *
         ((Finset.univ.erase ⟨3 - 1, by norm_num⟩).val.map x).esymm (2 - 1) /

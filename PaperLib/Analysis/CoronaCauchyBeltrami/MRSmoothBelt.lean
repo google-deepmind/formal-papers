@@ -195,8 +195,7 @@ private theorem exists_local_stoilow_factorization {k : ℝ} (hk1 : k < 1)
   have hα0 : (0 : ℝ≥0) < (1 / 2 : ℝ≥0) := by norm_num
   have hα1 : (1 / 2 : ℝ≥0) < 1 := by norm_num
   obtain ⟨δ, hδ_pos, _, hsolve⟩ :=
-    TauCeti.exists_conjWirtingerDeriv_eq_mul_wirtingerDeriv hα0 hα1 (0 : ℂ)
-      (by norm_num : (0 : ℝ) ≤ 1)
+    TauCeti.exists_conjWirtingerDeriv_eq_mul_wirtingerDeriv hα0 hα1 (0 : ℂ) 1
   let χ : ContDiffBump (0 : ℂ) := ⟨1 / 2, 1, by norm_num, by norm_num⟩
   have hχ_supp : tsupport (χ : ℂ → ℝ) ⊆ closedBall (0 : ℂ) 1 := by
     rw [χ.tsupport_eq]
@@ -220,15 +219,11 @@ private theorem exists_local_stoilow_factorization {k : ℝ} (hk1 : k < 1)
   have hψ₁_cd0 : ContDiffAt ℝ 1 ψ₁ 0 :=
     hψ₁_cd_ball.contDiffAt (isOpen_ball.mem_nhds (mem_ball_self (by positivity)))
   let Sinv : ℂ ≃L[ℝ] ℂ :=
-    (ContinuousLinearEquiv.equivOfInverse
+    (ContinuousLinearEquiv.ofContinuousLinearMap
       ((ε⁻¹ : ℝ) • ContinuousLinearMap.id ℝ ℂ)
       ((ε : ℝ) • ContinuousLinearMap.id ℝ ℂ)
-      (fun x ↦ by
-        simp [Complex.real_smul, ← mul_assoc,
-          mul_inv_cancel₀ (Complex.ofReal_ne_zero.2 hε_pos.ne')])
-      (fun x ↦ by
-        simp [Complex.real_smul, ← mul_assoc,
-          inv_mul_cancel₀ (Complex.ofReal_ne_zero.2 hε_pos.ne')])).trans Lψ
+      (by simp [smul_smul, mul_inv_cancel₀ hε_pos.ne'])
+      (by simp [smul_smul, inv_mul_cancel₀ hε_pos.ne'])).trans Lψ
   have hψ₁_fd0 : HasFDerivAt ψ₁ (Sinv : ℂ →L[ℝ] ℂ) 0 := by
     have h1 : HasFDerivAt (fun ζ : ℂ ↦ ε⁻¹ • ζ)
         ((ε⁻¹ : ℝ) • ContinuousLinearMap.id ℝ ℂ) 0 :=
@@ -982,14 +977,15 @@ private theorem homeomorph_and_jacobian_pos_of_smoothBeltrami {k R : ℝ} (hk1 :
       rw [mem_compl_iff, not_not, mem_iUnion₂] at hx_notK
       obtain ⟨z, hz, hxU⟩ := hx_notK
       exact ⟨z, hz, hxU⟩
-    choose g hg using fun z : F₀ ↦ (hex_uniq z.1 z.2).exists
+    choose g hg using fun z : F₀ ↦ (hex_uniq z.val z.property).exists
     have hg_bij : Function.Bijective (fun z : F₀ ↦ (⟨g z, (hg z).2⟩ : f ⁻¹' {y})) := by
       constructor
       · intro z₁ z₂ hgez
         have heq : g z₁ = g z₂ := congrArg Subtype.val hgez
         by_contra hne
-        have hne' : z₁.1 ≠ z₂.1 := fun h ↦ hne (Subtype.ext h)
-        exact Set.disjoint_left.1 (hdisj z₁.1 z₁.2 z₂.1 z₂.2 hne') (hg z₁).1 (heq ▸ (hg z₂).1)
+        have hne' : z₁.val ≠ z₂.val := fun h ↦ hne (Subtype.ext h)
+        exact Set.disjoint_left.1 (hdisj z₁.val z₁.property z₂.val z₂.property hne') (hg z₁).1
+            (heq ▸ (hg z₂).1)
       · rintro ⟨x, hx⟩
         obtain ⟨z, hzF₀, hxU⟩ := hmaps x hx
         refine ⟨⟨z, hzF₀⟩, Subtype.ext ?_⟩
@@ -1029,7 +1025,7 @@ private theorem homeomorph_and_jacobian_pos_of_smoothBeltrami {k R : ℝ} (hk1 :
   -- Step 7: Rule out critical points using `TauCeti.not_injOn_of_deriv_eq_zero`.
   have hC_empty : C = ∅ := by
     by_contra hne
-    obtain ⟨z₀, hz₀C⟩ := Set.nonempty_iff_ne_empty.2 hne
+    obtain ⟨z₀, hz₀C⟩ := Set.ne_empty_iff_nonempty.1 hne
     obtain ⟨e, F, hz₀e, hF_diff, hfF, he_prop⟩ :=
       exists_local_stoilow_factorization hk1 hf_cd hμ_cd hμ_b hbelt z₀
     have ⟨_, hJe₀, hJf₀⟩ := he_prop z₀ hz₀e

@@ -45,6 +45,11 @@ matrix and prime reduced cycle classes in
   `SimpleGraph.det_one_sub_smul_hashimotoMatrix_completeGraph_fin_three`,
   `SimpleGraph.coeff_iharaZetaSeries_completeGraph_fin_three`: explicit witnesses on `K_2`
   and `K_3`.
+
+## References
+
+* Yusuke Ide, Takashi Komatsu, Norio Konno, Iwao Sato, *Metzler/Zeta Correspondence*,
+  arXiv:2205.00457 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -704,8 +709,8 @@ private lemma one_le_card_dart_of_primeReducedCycleClass
     (c : G.PrimeReducedCycleClass) : 1 ≤ Fintype.card G.Dart := by
   induction c using Quotient.ind with
   | _ p =>
-    have : NeZero p.1.1 := ⟨Nat.ne_of_gt p.1.2⟩
-    exact Fintype.card_pos_iff.mpr ⟨p.2.1.dart 0⟩
+    have : NeZero p.1.val := ⟨Nat.ne_of_gt p.1.property⟩
+    exact Fintype.card_pos_iff.mpr ⟨p.2.val.dart 0⟩
 
 omit [DecidableEq V] in
 private lemma norm_pow_length_lt_one {u : ℂ}
@@ -796,22 +801,22 @@ private lemma finite_primeReducedCycleClass_length (hfin : Finite V) (n : ℕ) :
     Finite.of_injective (fun d : G.Dart ↦ (d.fst, d.snd)) fun _ _ h ↦ Dart.ext _ _ h
   refine Finite.of_injective
     (fun c : { c : G.PrimeReducedCycleClass // c.length = n } ↦ fun i : Fin n ↦
-      have hlen : (Quotient.out c.1).1.1 = n :=
-        (congrArg PrimeReducedCycleClass.length (Quotient.out_eq c.1)).trans c.2
-      @ClosedReducedDartWalk.dart _ _ _ ⟨Nat.ne_of_gt (Quotient.out c.1).1.2⟩
-        (Quotient.out c.1).2.1 ⟨i.1, Nat.lt_of_lt_of_eq i.2 hlen.symm⟩) ?_
-  intro a b h; apply Subtype.ext; rw [← Quotient.out_eq a.1, ← Quotient.out_eq b.1]
-  have hlena : (Quotient.out a.1).1.1 = n :=
-    (congrArg PrimeReducedCycleClass.length (Quotient.out_eq a.1)).trans a.2
-  have hlenb : (Quotient.out b.1).1.1 = n :=
-    (congrArg PrimeReducedCycleClass.length (Quotient.out_eq b.1)).trans b.2
+      have hlen : (Quotient.out c.val).1.val = n :=
+        (congrArg PrimeReducedCycleClass.length (Quotient.out_eq c.val)).trans c.property
+      @ClosedReducedDartWalk.dart _ _ _ ⟨Nat.ne_of_gt (Quotient.out c.val).1.property⟩
+        (Quotient.out c.val).2.val ⟨i.val, Nat.lt_of_lt_of_eq i.isLt hlen.symm⟩) ?_
+  intro a b h; apply Subtype.ext; rw [← Quotient.out_eq a.val, ← Quotient.out_eq b.val]
+  have hlena : (Quotient.out a.val).1.val = n :=
+    (congrArg PrimeReducedCycleClass.length (Quotient.out_eq a.val)).trans a.property
+  have hlenb : (Quotient.out b.val).1.val = n :=
+    (congrArg PrimeReducedCycleClass.length (Quotient.out_eq b.val)).trans b.property
   apply Quotient.sound
-  refine ⟨Subtype.ext (hlena.trans hlenb.symm), ⟨0, (Quotient.out a.1).1.2⟩, fun i ↦ ?_⟩
-  have hi := congrFun h ⟨i.1, Nat.lt_of_lt_of_eq i.2 hlena⟩
-  have h0 : i + ⟨0, (Quotient.out a.1).1.2⟩ = i :=
-    Fin.ext (by simp [Fin.val_add, Nat.mod_eq_of_lt i.2])
-  have hcast : (⟨i.1, Nat.lt_of_lt_of_eq (Nat.lt_of_lt_of_eq i.2 hlena) hlenb.symm⟩ :
-      Fin (Quotient.out b.1).1.1) = Fin.cast (hlena.trans hlenb.symm) i := rfl
+  refine ⟨Subtype.ext (hlena.trans hlenb.symm), ⟨0, (Quotient.out a.val).1.property⟩, fun i ↦ ?_⟩
+  have hi := congrFun h ⟨i.val, Nat.lt_of_lt_of_eq i.isLt hlena⟩
+  have h0 : i + ⟨0, (Quotient.out a.val).1.property⟩ = i :=
+    Fin.ext (by simp [Fin.val_add, Nat.mod_eq_of_lt i.isLt])
+  have hcast : (⟨i.val, Nat.lt_of_lt_of_eq (Nat.lt_of_lt_of_eq i.isLt hlena) hlenb.symm⟩ :
+      Fin (Quotient.out b.val).1.val) = Fin.cast (hlena.trans hlenb.symm) i := rfl
   simpa [h0, hcast] using hi
 
 omit [DecidableEq V] in
@@ -827,13 +832,13 @@ theorem summable_norm_primeReducedCycleClass {u : ℂ}
     fun k ↦ @Fintype.ofFinite _ (hfin_k k)
   let equiv :
       G.PrimeReducedCycleClass ≃ Σ n : ℕ, { c : G.PrimeReducedCycleClass // c.length = n } :=
-    { toFun := fun c ↦ ⟨c.length, ⟨c, rfl⟩⟩, invFun := fun p ↦ p.2.1
+    { toFun := fun c ↦ ⟨c.length, ⟨c, rfl⟩⟩, invFun := fun p ↦ p.2.val
       left_inv := fun _ ↦ rfl, right_inv := fun ⟨n, ⟨c, hc⟩⟩ ↦ by subst hc; rfl }
   refine (equiv.summable_iff (f := fun p : Σ n : ℕ,
-      { c : G.PrimeReducedCycleClass // c.length = n } ↦ ‖u ^ p.2.1.length‖)).mpr ?_
+      { c : G.PrimeReducedCycleClass // c.length = n } ↦ ‖u ^ p.2.val.length‖)).mpr ?_
   refine (summable_sigma_of_nonneg (fun _ ↦ norm_nonneg _)).mpr ⟨fun k ↦ ?_, ?_⟩
   · exact (@hasSum_fintype _ _ _ _ (hft_k k)
-      (fun c : { c : G.PrimeReducedCycleClass // c.length = k } ↦ ‖u ^ c.1.length‖)).summable
+      (fun c : { c : G.PrimeReducedCycleClass // c.length = k } ↦ ‖u ^ c.val.length‖)).summable
   refine (summable_geometric_of_lt_one (mul_nonneg (Nat.cast_nonneg _) (norm_nonneg _))
     (by linarith)).of_nonneg_of_le (fun _ ↦ tsum_nonneg fun _ ↦ norm_nonneg _) fun n ↦ ?_
   have _ : Fintype { c : G.PrimeReducedCycleClass // c.length = n } := hft_k n
@@ -843,10 +848,10 @@ theorem summable_norm_primeReducedCycleClass {u : ℂ}
       ⟨fun ⟨c, hc⟩ ↦ Nat.ne_of_gt c.length_pos hc⟩
     simp
   · calc
-      ∑ c : { c : G.PrimeReducedCycleClass // c.length = n }, ‖u ^ c.1.length‖
+      ∑ c : { c : G.PrimeReducedCycleClass // c.length = n }, ‖u ^ c.val.length‖
           = (G.primeReducedCycleCount n : ℝ) * ‖u‖ ^ n := by
             simp_rw [fun c : { c : G.PrimeReducedCycleClass // c.length = n } ↦
-              show ‖u ^ c.1.length‖ = ‖u‖ ^ n by rw [c.2, norm_pow]]
+              show ‖u ^ c.val.length‖ = ‖u‖ ^ n by rw [c.property, norm_pow]]
             rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← Nat.card_eq_fintype_card,
               ← primeReducedCycleCount_def]
       _ ≤ ((Fintype.card G.Dart : ℝ) * ‖u‖) ^ n := by
@@ -905,7 +910,7 @@ private lemma tsum_log_primeReducedCycleClass_eq {u : ℂ}
             rw [tsum_mul_left, tsum_geometric_of_lt_one (norm_nonneg u) hu1, mul_comm]
   have hfiber : ∀ n : ℕ,
       HasSum (fun p : { p : G.PrimeReducedCycleClass × ℕ // p.1.length * (p.2 + 1) = n } ↦
-        f2 p.1) (term n) := by
+        f2 p.val) (term n) := by
     intro n; rcases Nat.eq_zero_or_pos n with rfl | hn
     · have hemp : IsEmpty { p : G.PrimeReducedCycleClass × ℕ // p.1.length * (p.2 + 1) = 0 } :=
         ⟨fun ⟨⟨c, k⟩, hk⟩ ↦ Nat.ne_of_gt (Nat.mul_pos c.length_pos (Nat.succ_pos k)) hk⟩
@@ -914,7 +919,7 @@ private lemma tsum_log_primeReducedCycleClass_eq {u : ℂ}
       let equiv_fib :
           { p : G.PrimeReducedCycleClass × ℕ // p.1.length * (p.2 + 1) = n } ≃
             Σ d : { d : ℕ // d ∈ n.divisors },
-              { c : G.PrimeReducedCycleClass // c.length = d.1 } :=
+              { c : G.PrimeReducedCycleClass // c.length = d.val } :=
         { toFun := fun ⟨⟨c, k⟩, hk⟩ ↦
             ⟨⟨c.length, Nat.mem_divisors.mpr ⟨⟨k + 1, hk.symm⟩, hn0⟩⟩, ⟨c, rfl⟩⟩
           invFun := fun ⟨⟨d, hd⟩, ⟨c, hc⟩⟩ ↦
@@ -930,37 +935,38 @@ private lemma tsum_log_primeReducedCycleClass_eq {u : ℂ}
           right_inv := fun ⟨⟨d, hd⟩, ⟨c, hc⟩⟩ ↦ by dsimp only at hc; subst hc; rfl }
       have hfin_sum := hasSum_fintype
         (fun q : Σ d : { d : ℕ // d ∈ n.divisors },
-          { c : G.PrimeReducedCycleClass // c.length = d.1 } ↦ f2 (equiv_fib.symm q).1)
+          { c : G.PrimeReducedCycleClass // c.length = d.val } ↦ f2 (equiv_fib.symm q).val)
       suffices hsum_eq :
           (∑ q : Σ d : { d : ℕ // d ∈ n.divisors },
-            { c : G.PrimeReducedCycleClass // c.length = d.1 }, f2 (equiv_fib.symm q).1) =
+            { c : G.PrimeReducedCycleClass // c.length = d.val }, f2 (equiv_fib.symm q).val) =
             term n by
         rw [hsum_eq] at hfin_sum; simpa [Function.comp_def] using equiv_fib.hasSum_iff.mpr hfin_sum
       simp only [term, hn0, ↓reduceIte, f2]
       rw [G.trace_hashimotoMatrix_pow_eq_sum_divisors ℂ n, Finset.sum_div, Finset.sum_mul,
         Fintype.sum_sigma, ← Finset.sum_coe_sort n.divisors]
       refine Finset.sum_congr rfl fun d _ ↦ ?_
-      have hd_pos : 0 < d.1 := Nat.pos_of_mem_divisors d.2
-      have hdvd : d.1 ∣ n := Nat.dvd_of_mem_divisors d.2
-      have hq_pos : 0 < n / d.1 := Nat.div_pos (Nat.le_of_dvd hn hdvd) hd_pos
-      have hq_cast : ((n / d.1 - 1 : ℕ) : ℂ) + 1 = ((n / d.1 : ℕ) : ℂ) := by
+      have hd_pos : 0 < d.val := Nat.pos_of_mem_divisors d.property
+      have hdvd : d.val ∣ n := Nat.dvd_of_mem_divisors d.property
+      have hq_pos : 0 < n / d.val := Nat.div_pos (Nat.le_of_dvd hn hdvd) hd_pos
+      have hq_cast : ((n / d.val - 1 : ℕ) : ℂ) + 1 = ((n / d.val : ℕ) : ℂ) := by
         exact_mod_cast Nat.sub_add_cancel hq_pos
-      have hconst : ∀ c : { c : G.PrimeReducedCycleClass // c.length = d.1 },
-          (u ^ (equiv_fib.symm ⟨d, c⟩).1.1.length) ^ ((equiv_fib.symm ⟨d, c⟩).1.2 + 1) /
-            (((equiv_fib.symm ⟨d, c⟩).1.2 : ℂ) + 1) =
-          u ^ n / ((n / d.1 : ℕ) : ℂ) := fun c ↦ by
-        simp only [equiv_fib, Equiv.coe_fn_symm_mk, c.2, Nat.sub_add_cancel hq_pos, ← pow_mul,
+      have hconst : ∀ c : { c : G.PrimeReducedCycleClass // c.length = d.val },
+          (u ^ (equiv_fib.symm ⟨d, c⟩).val.1.length) ^ ((equiv_fib.symm ⟨d, c⟩).val.2 + 1) /
+            (((equiv_fib.symm ⟨d, c⟩).val.2 : ℂ) + 1) =
+          u ^ n / ((n / d.val : ℕ) : ℂ) := fun c ↦ by
+        simp only [equiv_fib, Equiv.coe_fn_symm_mk, c.property, Nat.sub_add_cancel hq_pos, ←
+            pow_mul,
           Nat.mul_div_cancel' hdvd, hq_cast]
       simp_rw [hconst, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
         ← Nat.card_eq_fintype_card, ← primeReducedCycleCount_def]
-      have hmul : (d.1 : ℂ) * ((n / d.1 : ℕ) : ℂ) = (n : ℂ) := by
+      have hmul : (d.val : ℂ) * ((n / d.val : ℕ) : ℂ) = (n : ℂ) := by
         exact_mod_cast Nat.mul_div_cancel' hdvd
       rw [← hmul, div_mul_eq_div_div,
         mul_div_cancel_left₀ _ (Nat.cast_ne_zero.mpr (Nat.ne_of_gt hd_pos))]
       ring
   let equiv_all : (Σ n : ℕ, { p : G.PrimeReducedCycleClass × ℕ //
       p.1.length * (p.2 + 1) = n }) ≃ (G.PrimeReducedCycleClass × ℕ) :=
-    { toFun := fun ⟨_, p⟩ ↦ p.1, invFun := fun p ↦ ⟨p.1.length * (p.2 + 1), ⟨p, rfl⟩⟩
+    { toFun := fun ⟨_, p⟩ ↦ p.val, invFun := fun p ↦ ⟨p.1.length * (p.2 + 1), ⟨p, rfl⟩⟩
       left_inv := fun ⟨_, ⟨_, rfl⟩⟩ ↦ rfl, right_inv := fun _ ↦ rfl }
   have hterm_hasSum := HasSum.sigma
     ((equiv_all.hasSum_iff).mpr (Summable.of_norm hf2_norm).hasSum) hfiber
@@ -1083,14 +1089,14 @@ private lemma hasSum_antidiagonal_of_hasSum_prod {f g : ℕ → ℂ} {s t : ℂ}
     (h : HasSum (fun x : ℕ × ℕ ↦ f x.1 * g x.2) (s * t)) :
     HasSum (fun m : ℕ ↦ ∑ x ∈ Finset.antidiagonal m, f x.1 * g x.2) (s * t) := by
   let equiv_anti : (Σ m : ℕ, { x : ℕ × ℕ // x.1 + x.2 = m }) ≃ ℕ × ℕ :=
-    { toFun := fun ⟨_, x⟩ ↦ x.1, invFun := fun x ↦ ⟨x.1 + x.2, ⟨x, rfl⟩⟩
+    { toFun := fun ⟨_, x⟩ ↦ x.val, invFun := fun x ↦ ⟨x.1 + x.2, ⟨x, rfl⟩⟩
       left_inv := fun ⟨_, ⟨_, rfl⟩⟩ ↦ rfl, right_inv := fun _ ↦ rfl }
   refine HasSum.sigma ((equiv_anti.hasSum_iff).mpr h) fun m ↦ ?_
   let equiv_fib : { x : ℕ × ℕ // x.1 + x.2 = m } ≃ Finset.antidiagonal m :=
-    { toFun := fun x ↦ ⟨x.1, Finset.mem_antidiagonal.mpr x.2⟩
-      invFun := fun x ↦ ⟨x.1, Finset.mem_antidiagonal.mp x.2⟩
+    { toFun := fun x ↦ ⟨x.val, Finset.mem_antidiagonal.mpr x.property⟩
+      invFun := fun x ↦ ⟨x.val, Finset.mem_antidiagonal.mp x.property⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
-  have hfin := hasSum_fintype (fun x : Finset.antidiagonal m ↦ f x.1.1 * g x.1.2)
+  have hfin := hasSum_fintype (fun x : Finset.antidiagonal m ↦ f x.val.1 * g x.val.2)
   rw [Finset.sum_coe_sort (Finset.antidiagonal m) (fun x ↦ f x.1 * g x.2)] at hfin
   exact equiv_fib.hasSum_iff.mpr hfin
 
@@ -1348,11 +1354,11 @@ theorem isEmpty_primeReducedCycleClass_completeGraph_fin_two :
     IsEmpty (⊤ : SimpleGraph (Fin 2)).PrimeReducedCycleClass := by
   refine ⟨fun c ↦ ?_⟩; induction c using Quotient.ind with
   | _ p =>
-    have : NeZero p.1.1 := ⟨Nat.ne_of_gt p.1.2⟩
-    exact (isEmpty_closedReducedDartWalk_completeGraph_fin_two p.1.1).false p.2.1
+    have : NeZero p.1.val := ⟨Nat.ne_of_gt p.1.property⟩
+    exact (isEmpty_closedReducedDartWalk_completeGraph_fin_two p.1.val).false p.2.val
 
 /-- The Hashimoto matrix of `K_2` (`⊤ : SimpleGraph (Fin 2)`) vanishes identically. -/
-theorem hashimotoMatrix_completeGraph_fin_two (R : Type*) [Ring R] :
+theorem _root_.PaperLib.SimpleGraph.hashimotoMatrix_completeGraph_fin_two (R : Type*) [Ring R] :
     (⊤ : SimpleGraph (Fin 2)).hashimotoMatrix R = 0 := by
   ext e f; simp only [hashimotoMatrix_apply, Matrix.zero_apply, ite_eq_right_iff]
   rintro ⟨hsf, hne⟩; exact absurd (Dart.ext _ _ (Prod.ext hsf.symm
@@ -1361,7 +1367,8 @@ theorem hashimotoMatrix_completeGraph_fin_two (R : Type*) [Ring R] :
 /-- For `K_2` (`⊤ : SimpleGraph (Fin 2)`), `det(I - u T) = 1` over every commutative ring `R`. -/
 theorem det_one_sub_smul_hashimotoMatrix_completeGraph_fin_two (R : Type*) [CommRing R] (u : R) :
     (1 - u • (⊤ : SimpleGraph (Fin 2)).hashimotoMatrix R).det = 1 := by
-  rw [hashimotoMatrix_completeGraph_fin_two, smul_zero, sub_zero, Matrix.det_one]
+  rw [PaperLib.SimpleGraph.hashimotoMatrix_completeGraph_fin_two, smul_zero, sub_zero,
+    Matrix.det_one]
 
 /-- The Ihara–Selberg zeta series of `K_2` (`⊤ : SimpleGraph (Fin 2)`) is `1` over every
 commutative ring `R`. -/
@@ -1369,7 +1376,7 @@ theorem iharaZetaSeries_completeGraph_fin_two (R : Type*) [CommRing R] :
     (⊤ : SimpleGraph (Fin 2)).iharaZetaSeries R = 1 := by
   have hcnt0 : ∀ d : ℕ, (⊤ : SimpleGraph (Fin 2)).primeReducedCycleCount d = 0 := fun d ↦ by
     have : IsEmpty { c : (⊤ : SimpleGraph (Fin 2)).PrimeReducedCycleClass // c.length = d } :=
-      ⟨fun c ↦ isEmpty_primeReducedCycleClass_completeGraph_fin_two.false c.1⟩
+      ⟨fun c ↦ isEmpty_primeReducedCycleClass_completeGraph_fin_two.false c.val⟩
     rw [primeReducedCycleCount_def]; simp
   ext n; rw [coeff_iharaZetaSeries, iharaZetaCoeff, PowerSeries.coeff_one]
   simp_rw [hcnt0, pow_zero, Finset.prod_const_one]; rcases n with _ | n <;> simp
@@ -1417,10 +1424,11 @@ theorem primeReducedCycleCount_completeGraph_fin_three (n : ℕ) :
       refine ⟨fun ⟨c, hc⟩ ↦ ?_⟩; have hlen3 := c.three_le_length
       induction c using Quotient.ind with
       | _ p =>
-        change p.1.1 = n at hc; change 3 ≤ p.1.1 at hlen3; subst hc; have : NeZero p.1.1 :=
-          ⟨Nat.ne_of_gt p.1.2⟩
-        have hval := congrArg Fin.val (p.2.2 (3 : Fin p.1.1) (hstep3 p.1.1 p.2.1))
-        change 3 % p.1.1 = 0 at hval; rw [Nat.mod_eq_of_lt (by omega : 3 < p.1.1)] at hval; omega
+        change p.1.val = n at hc; change 3 ≤ p.1.val at hlen3; subst hc; have : NeZero p.1.val :=
+          ⟨Nat.ne_of_gt p.1.property⟩
+        have hval := congrArg Fin.val (p.2.property (3 : Fin p.1.val) (hstep3 p.1.val p.2.val))
+        change 3 % p.1.val =
+            0 at hval; rw [Nat.mod_eq_of_lt (by omega : 3 < p.1.val)] at hval; omega
     rw [primeReducedCycleCount_def]; simp
 
 /-- For `K_3` (`⊤ : SimpleGraph (Fin 3)`), `det(I - u T) = (1 - u ^ 3) ^ 2` over every

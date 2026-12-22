@@ -32,7 +32,12 @@ Frostman measure of exponent `s - ε`.
 
 All declarations rely strictly on standard Lean axioms (`propext`, `Classical.choice`,
 `Quot.sound`).
--/
+
+## References
+
+* Mumtaz Hussain, Bixuan Li, Nikita Shulga, *Metrical properties of the product of partial
+  quotients with geometric mean in continued fractions*, arXiv:2309.00353 (2023) (source
+  licensed under CC BY 4.0). -/
 
 public section
 
@@ -43,9 +48,7 @@ open GenContFract
 namespace PaperLib.GenContFract
 
 private def prodStageStart (m : ℕ) (n : ℕ → ℕ) : ℕ → ℕ
-  | 0 => 0
-  | k + 1 => n k + m
-
+  | 0 => 0 | k + 1 => n k + m
 private structure ProdLowerCfg where
   (m : ℕ) (hm : 1 ≤ m) (M : ℕ) (hM : 2 ≤ M) (N : ℕ) (hN : 2 ≤ N) (B : ℝ) (hB : 1 < B)
   (s : ℝ) (hs_half : 1 / 2 < s) (hs1 : s < 1) (ε : ℝ) (hε : 0 < ε) (hε_lt : ε < s)
@@ -63,7 +66,6 @@ private abbrev st (cfg : ProdLowerCfg) (k : ℕ) : ℕ := prodStageStart cfg.m c
 private noncomputable abbrev cF (cfg : ProdLowerCfg) : ℝ := hwxFactor cfg.m cfg.s
 private noncomputable abbrev cB (cfg : ProdLowerCfg) (j : ℕ) : ℝ := hwxBeta cfg.m cfg.s j
 private noncomputable abbrev cD (cfg : ProdLowerCfg) (j : ℕ) : ℝ := hwxDelta cfg.m cfg.s j
-
 private lemma ProdLowerCfg.hs0 (cfg : ProdLowerCfg) : 0 < cfg.s := by linarith [cfg.hs_half]
 private lemma ProdLowerCfg.hB_pos (cfg : ProdLowerCfg) : 0 < cfg.B := zero_lt_one.trans cfg.hB
 private lemma ProdLowerCfg.hgamma_pos (cfg : ProdLowerCfg) : 0 < cF cfg - (2 * cfg.s - 1) :=
@@ -102,10 +104,8 @@ private lemma n_strictMono (cfg : ProdLowerCfg) : StrictMono cfg.n :=
     have := cfg.hm; have := cfg.hN; omega
 private lemma two_le_n (cfg : ProdLowerCfg) (k : ℕ) : 2 ≤ cfg.n k := by
   have := cfg.hn_ge k; have := cfg.hN; omega
-
 private def cumSteps (cfg : ProdLowerCfg) : ℕ → ℕ
-  | 0 => 0
-  | k + 1 => cumSteps cfg k + (stageR cfg k + cfg.m)
+  | 0 => 0 | k + 1 => cumSteps cfg k + (stageR cfg k + cfg.m)
 private lemma cumSteps_strictMono (cfg : ProdLowerCfg) : StrictMono (cumSteps cfg) :=
   strictMono_nat_of_lt_succ fun k ↦ by
     have := one_le_stageR cfg k; have := cfg.hm; change cumSteps cfg k < cumSteps cfg k + _; omega
@@ -132,7 +132,7 @@ private lemma stepStage_eq_iff (cfg : ProdLowerCfg) {t k : ℕ} :
   · have := (cumSteps_strictMono cfg).monotone (by omega : k + 1 ≤ stepStage cfg t); omega
 private lemma stepDecomp (cfg : ProdLowerCfg) (t : ℕ) :
     (∃ k u, u < stageR cfg k ∧ t = cumSteps cfg k + u) ∨
-      (∃ k, ∃ j : Fin cfg.m, t = cumSteps cfg k + stageR cfg k + j.1) := by
+      (∃ k, ∃ j : Fin cfg.m, t = cumSteps cfg k + stageR cfg k + j.val) := by
   obtain ⟨hlo, hhi⟩ := stepStage_spec cfg t
   change t < cumSteps cfg (stepStage cfg t) + (stageR cfg (stepStage cfg t) + cfg.m) at hhi
   by_cases hu : t - cumSteps cfg (stepStage cfg t) < stageR cfg (stepStage cfg t)
@@ -154,14 +154,14 @@ private lemma stepStage_block (cfg : ProdLowerCfg) {k u : ℕ} (hu : u < stageR 
     stepStage cfg (cumSteps cfg k + u) = k :=
   (stepStage_eq_iff cfg).mpr ⟨Nat.le_add_right _ _, by simp only [cumSteps]; omega⟩
 private lemma stepStage_large (cfg : ProdLowerCfg) (k : ℕ) (j : Fin cfg.m) :
-    stepStage cfg (cumSteps cfg k + stageR cfg k + j.1) = k :=
+    stepStage cfg (cumSteps cfg k + stageR cfg k + j.val) = k :=
   (stepStage_eq_iff cfg).mpr ⟨by omega, by simp only [cumSteps]; omega⟩
 private lemma stepKind_block (cfg : ProdLowerCfg) {k u : ℕ} (hu : u < stageR cfg k) :
     stepKind cfg (cumSteps cfg k + u) = .block := by
   simp only [stepKind, stepStage_block cfg hu, Nat.add_sub_cancel_left, hu, ↓reduceDIte]
 private lemma stepKind_large (cfg : ProdLowerCfg) (k : ℕ) (j : Fin cfg.m) :
-    stepKind cfg (cumSteps cfg k + stageR cfg k + j.1) = .large k j := by
-  have hnot : ¬ (cumSteps cfg k + stageR cfg k + j.1 - cumSteps cfg k < stageR cfg k) := by omega
+    stepKind cfg (cumSteps cfg k + stageR cfg k + j.val) = .large k j := by
+  have hnot : ¬ (cumSteps cfg k + stageR cfg k + j.val - cumSteps cfg k < stageR cfg k) := by omega
   simp only [stepKind, stepStage_large cfg k j, hnot, ↓reduceDIte]
   congr 1; exact Fin.ext (by dsimp only; omega)
 private lemma stepIdx_block (cfg : ProdLowerCfg) {k u : ℕ} (hu : u < stageR cfg k) :
@@ -171,8 +171,8 @@ private lemma stepIdx_cumSteps (cfg : ProdLowerCfg) (k : ℕ) :
     stepIdx cfg (cumSteps cfg k) = st cfg k := by
   simpa using stepIdx_block cfg (u := 0) (one_le_stageR cfg k)
 private lemma stepIdx_large (cfg : ProdLowerCfg) (k : ℕ) (j : Fin cfg.m) :
-    stepIdx cfg (cumSteps cfg k + stageR cfg k + j.1) = cfg.n k + j.1 := by
-  have hnot : ¬ (cumSteps cfg k + stageR cfg k + j.1 - cumSteps cfg k < stageR cfg k) := by omega
+    stepIdx cfg (cumSteps cfg k + stageR cfg k + j.val) = cfg.n k + j.val := by
+  have hnot : ¬ (cumSteps cfg k + stageR cfg k + j.val - cumSteps cfg k < stageR cfg k) := by omega
   simp only [stepIdx, stepStage_large cfg k j, hnot, ↓reduceIte]; omega
 private lemma stepIdx_zero (cfg : ProdLowerCfg) : stepIdx cfg 0 = 0 := by
   simpa [cumSteps, st, prodStageStart] using stepIdx_cumSteps cfg 0
@@ -185,17 +185,17 @@ private lemma stepIdx_strictMono (cfg : ProdLowerCfg) : StrictMono (stepIdx cfg)
         have : (u + 1) * cfg.N = u * cfg.N + cfg.N := by ring
         have := cfg.hN; omega
       · rw [show cumSteps cfg k + u + 1 = cumSteps cfg k + stageR cfg k +
-          (⟨0, cfg.hm⟩ : Fin cfg.m).1 by dsimp only; omega, stepIdx_large cfg k ⟨0, cfg.hm⟩]
+          (⟨0, cfg.hm⟩ : Fin cfg.m).val by dsimp only; omega, stepIdx_large cfg k ⟨0, cfg.hm⟩]
         have := stageR_mul_le cfg k; have := cfg.hN
         have : stageR cfg k * cfg.N = u * cfg.N + cfg.N := by
           rw [show stageR cfg k = u + 1 by omega]; ring
         dsimp only; omega
     · rw [stepIdx_large cfg k j]
-      by_cases hj1 : j.1 + 1 < cfg.m
-      · rw [show cumSteps cfg k + stageR cfg k + j.1 + 1 = cumSteps cfg k + stageR cfg k +
-          (⟨j.1 + 1, hj1⟩ : Fin cfg.m).1 from rfl, stepIdx_large cfg k ⟨j.1 + 1, hj1⟩]
+      by_cases hj1 : j.val + 1 < cfg.m
+      · rw [show cumSteps cfg k + stageR cfg k + j.val + 1 = cumSteps cfg k + stageR cfg k +
+          (⟨j.val + 1, hj1⟩ : Fin cfg.m).val from rfl, stepIdx_large cfg k ⟨j.val + 1, hj1⟩]
         dsimp only; omega
-      · rw [show cumSteps cfg k + stageR cfg k + j.1 + 1 = cumSteps cfg (k + 1) by
+      · rw [show cumSteps cfg k + stageR cfg k + j.val + 1 = cumSteps cfg (k + 1) by
           simp only [cumSteps]; omega, stepIdx_cumSteps]; simp only [st, prodStageStart]; omega
 private lemma le_stepIdx (cfg : ProdLowerCfg) (t : ℕ) : t ≤ stepIdx cfg t :=
   (stepIdx_strictMono cfg).id_le t
@@ -203,17 +203,17 @@ private lemma le_stepIdx (cfg : ProdLowerCfg) (t : ℕ) : t ≤ stepIdx cfg t :=
 /-! ### Large-Digit Scales, Step Outcomes, and Product Measure -/
 
 private noncomputable def largeL (cfg : ProdLowerCfg) (k : ℕ) (j : Fin cfg.m) : ℕ :=
-  Nat.ceil (cfg.B ^ ((cfg.n k : ℝ) * cD cfg (j.1 + 1)))
+  Nat.ceil (cfg.B ^ ((cfg.n k : ℝ) * cD cfg (j.val + 1)))
 private lemma two_le_largeL (cfg : ProdLowerCfg) (k : ℕ) (j : Fin cfg.m) : 2 ≤ largeL cfg k j := by
-  have hδ : 0 < cD cfg (j.1 + 1) := hwxDelta_pos cfg.hm cfg.hs0 cfg.hs1 (by omega)
+  have hδ : 0 < cD cfg (j.val + 1) := hwxDelta_pos cfg.hm cfg.hs0 cfg.hs1 (by omega)
   have hn : (0 : ℝ) < cfg.n k := Nat.cast_pos.mpr (lt_of_lt_of_le (by norm_num) (two_le_n cfg k))
   exact Nat.succ_le_of_lt (by
     exact_mod_cast (Real.one_lt_rpow cfg.hB (mul_pos hn hδ)).trans_le (Nat.le_ceil _))
 private lemma pow_le_largeL (cfg : ProdLowerCfg) (k : ℕ) (j : Fin cfg.m) :
-    cfg.B ^ ((cfg.n k : ℝ) * cD cfg (j.1 + 1)) ≤ (largeL cfg k j : ℝ) := Nat.le_ceil _
+    cfg.B ^ ((cfg.n k : ℝ) * cD cfg (j.val + 1)) ≤ (largeL cfg k j : ℝ) := Nat.le_ceil _
 private lemma largeL_le_two_mul_pow (cfg : ProdLowerCfg) (k : ℕ) (j : Fin cfg.m) :
-    (largeL cfg k j : ℝ) ≤ 2 * cfg.B ^ ((cfg.n k : ℝ) * cD cfg (j.1 + 1)) := by
-  have hδ := hwxDelta_pos cfg.hm cfg.hs0 cfg.hs1 (k := j.1 + 1) (by omega)
+    (largeL cfg k j : ℝ) ≤ 2 * cfg.B ^ ((cfg.n k : ℝ) * cD cfg (j.val + 1)) := by
+  have hδ := hwxDelta_pos cfg.hm cfg.hs0 cfg.hs1 (k := j.val + 1) (by omega)
   have hge1 := Real.one_le_rpow cfg.hB.le (mul_nonneg (Nat.cast_nonneg (cfg.n k)) hδ.le)
   have hlt := Nat.ceil_lt_add_one (zero_le_one.trans hge1); dsimp only [largeL]; linarith
 
@@ -236,10 +236,11 @@ private noncomputable instance instDiscTopStepOutcomeKind (cfg : ProdLowerCfg)
     (k : StepKind cfg.m) : DiscreteTopology (StepOutcomeKind cfg k) := ⟨rfl⟩
 
 private def blockDen (cfg : ProdLowerCfg) (w : Fin cfg.N → Icc (1 : ℕ) cfg.M) : ℕ :=
-  cfDenSeq (fun j ↦ if h : 1 ≤ j ∧ j ≤ cfg.N then (w ⟨j - 1, by omega⟩).1 else 1) cfg.N
+  cfDenSeq (fun j ↦ if h : 1 ≤ j ∧ j ≤ cfg.N then (w ⟨j - 1, by omega⟩).val else 1) cfg.N
 private lemma blockDen_pos (cfg : ProdLowerCfg) (w : Fin cfg.N → Icc (1 : ℕ) cfg.M) :
     0 < blockDen cfg w :=
-  cfDenSeq_pos fun _ hj1 hjN ↦ by simp only [hj1, hjN, and_self, ↓reduceDIte]; exact (w _).2.1
+  cfDenSeq_pos fun _ hj1 hjN ↦ by
+    simp only [hj1, hjN, and_self, ↓reduceDIte]; exact (w _).property.1
 private noncomputable def blockWeight (cfg : ProdLowerCfg)
     (w : Fin cfg.N → Icc (1 : ℕ) cfg.M) : ℝ :=
   (blockDen cfg w : ℝ) ^ (-2 * cfg.s) * cfg.B ^ (-hwxFactor cfg.m cfg.s * (cfg.N : ℝ))
@@ -354,7 +355,7 @@ private noncomputable def readBlock (cfg : ProdLowerCfg) (α : ∀ t, StepOutcom
   castOutcome (stepKind_block cfg hu) (α (cumSteps cfg k + u))
 private noncomputable def readLarge (cfg : ProdLowerCfg) (α : ∀ t, StepOutcome cfg t)
     (k : ℕ) (j : Fin cfg.m) : Fin (largeL cfg k j) :=
-  castOutcome (stepKind_large cfg k j) (α (cumSteps cfg k + stageR cfg k + j.1))
+  castOutcome (stepKind_large cfg k j) (α (cumSteps cfg k + stageR cfg k + j.val))
 
 private noncomputable def cantorSeq (cfg : ProdLowerCfg) (α : ∀ t, StepOutcome cfg t) (j : ℕ) : ℕ :=
   if hj : 1 ≤ j then
@@ -364,33 +365,34 @@ private noncomputable def cantorSeq (cfg : ProdLowerCfg) (α : ∀ t, StepOutcom
       have hi : (j - st cfg (digitStage cfg j) - 1) % cfg.N < cfg.N :=
         Nat.mod_lt _ (by have := cfg.hN; omega)
       (readBlock cfg α (digitStage cfg j) ((j - st cfg (digitStage cfg j) - 1) / cfg.N) hu
-        ⟨(j - st cfg (digitStage cfg j) - 1) % cfg.N, hi⟩).1
+        ⟨(j - st cfg (digitStage cfg j) - 1) % cfg.N, hi⟩).val
     else if h2 : j ≤ cfg.n (digitStage cfg j) then 2
     else
       have hjm : j - cfg.n (digitStage cfg j) - 1 < cfg.m := by
         have hhi : j ≤ cfg.n (digitStage cfg j) + cfg.m := (digitStage_spec cfg hj).2; omega
       2 * largeL cfg (digitStage cfg j) ⟨j - cfg.n (digitStage cfg j) - 1, hjm⟩ +
-        2 * (readLarge cfg α (digitStage cfg j) ⟨j - cfg.n (digitStage cfg j) - 1, hjm⟩).1
+        2 * (readLarge cfg α (digitStage cfg j) ⟨j - cfg.n (digitStage cfg j) - 1, hjm⟩).val
   else 0
 private lemma cantorSeq_block (cfg : ProdLowerCfg) (α : ∀ t, StepOutcome cfg t)
     {k u : ℕ} (hu : u < stageR cfg k) (i : Fin cfg.N) :
-    cantorSeq cfg α (st cfg k + u * cfg.N + i.1 + 1) = (readBlock cfg α k u hu i).1 := by
-  set j := st cfg k + u * cfg.N + i.1 + 1; have hj1 : 1 ≤ j := by omega
+    cantorSeq cfg α (st cfg k + u * cfg.N + i.val + 1) = (readBlock cfg α k u hu i).val := by
+  set j := st cfg k + u * cfg.N + i.val + 1; have hj1 : 1 ≤ j := by omega
   have hrm := stageR_mul_le cfg k
   have hmul : (u + 1) * cfg.N ≤ stageR cfg k * cfg.N := Nat.mul_le_mul_right cfg.N (by omega)
   have hring : (u + 1) * cfg.N = u * cfg.N + cfg.N := by ring
   have hle_blk : j ≤ st cfg k + stageR cfg k * cfg.N := by omega
   have hds : digitStage cfg j = k :=
     (digitStage_eq_iff cfg hj1).mpr ⟨by omega, by change j ≤ cfg.n k + cfg.m; omega⟩
-  have hoff : j - st cfg k - 1 = i.1 + cfg.N * u := by
+  have hoff : j - st cfg k - 1 = i.val + cfg.N * u := by
     have : u * cfg.N = cfg.N * u := mul_comm _ _; omega
   have hdiv : (j - st cfg k - 1) / cfg.N = u := by
-    rw [hoff, Nat.add_mul_div_left _ _ (by have := cfg.hN; omega), Nat.div_eq_of_lt i.2, zero_add]
-  have hmod : (j - st cfg k - 1) % cfg.N = i.1 := by
-    rw [hoff, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt i.2]
+    rw [hoff, Nat.add_mul_div_left _ _ (by have := cfg.hN; omega), Nat.div_eq_of_lt i.isLt,
+      zero_add]
+  have hmod : (j - st cfg k - 1) % cfg.N = i.val := by
+    rw [hoff, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt i.isLt]
   have hfn : ∀ (k' : ℕ) (_ : k' = k) (u' : ℕ) (hu' : u' < stageR cfg k') (_ : u' = u)
-      (i' : Fin cfg.N) (_ : i' = i), (readBlock cfg α k' u' hu' i').1 =
-      (readBlock cfg α k u hu i).1 := by rintro _ rfl _ _ rfl _ rfl; rfl
+      (i' : Fin cfg.N) (_ : i' = i), (readBlock cfg α k' u' hu' i').val =
+      (readBlock cfg α k u hu i).val := by rintro _ rfl _ _ rfl _ rfl; rfl
   simp only [cantorSeq, hj1, ↓reduceDIte]; split_ifs with h1 h2
   · exact hfn _ hds _ _ (by rw [hds, hdiv]) _ (Fin.ext (by dsimp only; rw [hds, hmod]))
   · exact absurd (hds ▸ hle_blk) h1
@@ -400,8 +402,8 @@ private lemma cantorSeq_block_le (cfg : ProdLowerCfg) (α : ∀ t, StepOutcome c
     (hlo : st cfg k + u * cfg.N < j) (hhi : j ≤ st cfg k + u * cfg.N + cfg.N) :
     cantorSeq cfg α j ≤ cfg.M := by
   have hjeq : j = st cfg k + u * cfg.N +
-      (⟨j - (st cfg k + u * cfg.N) - 1, by omega⟩ : Fin cfg.N).1 + 1 := by dsimp only; omega
-  rw [hjeq, cantorSeq_block cfg α hu]; exact (readBlock cfg α k u hu _).2.2
+      (⟨j - (st cfg k + u * cfg.N) - 1, by omega⟩ : Fin cfg.N).val + 1 := by dsimp only; omega
+  rw [hjeq, cantorSeq_block cfg α hu]; exact (readBlock cfg α k u hu _).property.2
 private lemma cantorSeq_pad (cfg : ProdLowerCfg) (α : ∀ t, StepOutcome cfg t) {k j : ℕ}
     (hlo : st cfg k + stageR cfg k * cfg.N < j) (hhi : j ≤ cfg.n k) :
     cantorSeq cfg α j = 2 := by
@@ -412,16 +414,16 @@ private lemma cantorSeq_pad (cfg : ProdLowerCfg) (α : ∀ t, StepOutcome cfg t)
   simp only [cantorSeq, hj1, hds, hnot, hhi, ↓reduceDIte]
 private lemma cantorSeq_large (cfg : ProdLowerCfg) (α : ∀ t, StepOutcome cfg t)
     (k : ℕ) (i : Fin cfg.m) :
-    cantorSeq cfg α (cfg.n k + i.1 + 1) = 2 * largeL cfg k i + 2 * (readLarge cfg α k i).1 := by
-  set j := cfg.n k + i.1 + 1; have hj1 : 1 ≤ j := by omega
+    cantorSeq cfg α (cfg.n k + i.val + 1) = 2 * largeL cfg k i + 2 * (readLarge cfg α k i).val := by
+  set j := cfg.n k + i.val + 1; have hj1 : 1 ≤ j := by omega
   have hrm := stageR_mul_le cfg k
   have hds : digitStage cfg j = k :=
     (digitStage_eq_iff cfg hj1).mpr ⟨by omega, by change j ≤ cfg.n k + cfg.m; omega⟩
   have hnot1 : ¬ (j ≤ st cfg k + stageR cfg k * cfg.N) := by omega
   have hnot2 : ¬ (j ≤ cfg.n k) := by omega
   have hfn : ∀ (k' : ℕ) (_ : k' = k) (i' : Fin cfg.m) (_ : i' = i),
-      2 * largeL cfg k' i' + 2 * (readLarge cfg α k' i').1 =
-        2 * largeL cfg k i + 2 * (readLarge cfg α k i).1 := by rintro _ rfl _ rfl; rfl
+      2 * largeL cfg k' i' + 2 * (readLarge cfg α k' i').val =
+        2 * largeL cfg k i + 2 * (readLarge cfg α k i).val := by rintro _ rfl _ rfl; rfl
   simp only [cantorSeq, hj1, ↓reduceDIte]; split_ifs with h1 h2
   · exact absurd (hds ▸ h1) hnot1
   · exact absurd (hds ▸ h2) hnot2
@@ -429,21 +431,22 @@ private lemma cantorSeq_large (cfg : ProdLowerCfg) (α : ∀ t, StepOutcome cfg 
 private lemma one_le_cantorSeq (cfg : ProdLowerCfg) (α : ∀ t, StepOutcome cfg t)
     {j : ℕ} (hj : 1 ≤ j) : 1 ≤ cantorSeq cfg α j := by
   simp only [cantorSeq, hj, ↓reduceDIte]; split_ifs with h1 h2
-  · exact (readBlock cfg α _ _ _ _).2.1
+  · exact (readBlock cfg α _ _ _ _).property.1
   · norm_num
   · have := two_le_largeL cfg (digitStage cfg j) ⟨j - cfg.n (digitStage cfg j) - 1, by
       have hhi : j ≤ cfg.n (digitStage cfg j) + cfg.m := (digitStage_spec cfg hj).2; omega⟩; omega
 private lemma cantorSeq_dichotomy (cfg : ProdLowerCfg) {j : ℕ} (hj : 1 ≤ j) :
     (∀ α, cantorSeq cfg α j ≤ cfg.M) ∨ (∀ α, 2 ≤ cantorSeq cfg α j) := by
   by_cases h1 : j ≤ st cfg (digitStage cfg j) + stageR cfg (digitStage cfg j) * cfg.N
-  · left; intro α; simp only [cantorSeq, hj, h1, ↓reduceDIte]; exact (readBlock cfg α _ _ _ _).2.2
+  · left; intro α; simp only [cantorSeq, hj, h1, ↓reduceDIte]
+    exact (readBlock cfg α _ _ _ _).property.2
   · by_cases h2 : j ≤ cfg.n (digitStage cfg j)
     · left; intro α; rw [cantorSeq_pad cfg α (by omega) h2]; exact cfg.hM
     · right; intro α
       have hhi : j ≤ cfg.n (digitStage cfg j) + cfg.m := (digitStage_spec cfg hj).2
       have hjm : j - cfg.n (digitStage cfg j) - 1 < cfg.m := by omega
       have hjeq : j = cfg.n (digitStage cfg j) +
-          (⟨j - cfg.n (digitStage cfg j) - 1, hjm⟩ : Fin cfg.m).1 + 1 := by dsimp only; omega
+          (⟨j - cfg.n (digitStage cfg j) - 1, hjm⟩ : Fin cfg.m).val + 1 := by dsimp only; omega
       rw [hjeq, cantorSeq_large cfg α (digitStage cfg j)]
       have := two_le_largeL cfg (digitStage cfg j) ⟨j - cfg.n (digitStage cfg j) - 1, hjm⟩; omega
 private lemma cantorSeq_eq_of_prefix (cfg : ProdLowerCfg) {α β : ∀ t, StepOutcome cfg t}
@@ -578,37 +581,38 @@ private lemma cantorEmbed_sep_digit (cfg : ProdLowerCfg) {α β : ∀ t, StepOut
     (abs_sub_infEvalInt_ge ha1 hb1 hpre (by positivity) ht_diff)
 
 private lemma cantorEmbed_sep_large (cfg : ProdLowerCfg) {α β : ∀ t, StepOutcome cfg t}
-    {k : ℕ} {j : Fin cfg.m} (hpre : ∀ u < cumSteps cfg k + stageR cfg k + j.1, α u = β u)
-    (hlt : (readLarge cfg α k j).1 < (readLarge cfg β k j).1) :
-    (((readLarge cfg β k j).1 : ℝ) - (readLarge cfg α k j).1) /
-        (64 * (largeL cfg k j : ℝ) ^ 2 * (cfDenSeq (cantorSeq cfg α) (cfg.n k + j.1) : ℝ) ^ 2) ≤
+    {k : ℕ} {j : Fin cfg.m} (hpre : ∀ u < cumSteps cfg k + stageR cfg k + j.val, α u = β u)
+    (hlt : (readLarge cfg α k j).val < (readLarge cfg β k j).val) :
+    (((readLarge cfg β k j).val : ℝ) - (readLarge cfg α k j).val) /
+        (64 * (largeL cfg k j : ℝ) ^ 2 * (cfDenSeq (cantorSeq cfg α) (cfg.n k + j.val) : ℝ) ^ 2) ≤
       |cantorEmbed cfg α - cantorEmbed cfg β| := by
-  let p := cfg.n k + j.1; let a := cantorSeq cfg α; let b := cantorSeq cfg β
+  let p := cfg.n k + j.val; let a := cantorSeq cfg α; let b := cantorSeq cfg β
   have ha1 : ∀ i, 1 ≤ i → 1 ≤ a i := fun _ hi ↦ one_le_cantorSeq cfg α hi
   have hb1 : ∀ i, 1 ≤ i → 1 ≤ b i := fun _ hi ↦ one_le_cantorSeq cfg β hi
   have ha_eq : ∀ i, 1 ≤ i → i ≤ p → a i = b i := fun _ hi1 hip ↦
     cantorSeq_eq_of_prefix cfg hpre hi1 (by simpa [stepIdx_large cfg k j] using hip)
   have ht₁_lo := inv_add_one_lt_infEvalInt_zero (a := fun i ↦ a (p + i)) fun _ hi ↦ ha1 _ (by omega)
   have ht₂_hi := infEvalInt_zero_lt_inv (a := fun i ↦ b (p + i)) fun _ hi ↦ hb1 _ (by omega)
-  have ha_val : a (p + 1) = 2 * largeL cfg k j + 2 * (readLarge cfg α k j).1 := cantorSeq_large ..
-  have hb_val : b (p + 1) = 2 * largeL cfg k j + 2 * (readLarge cfg β k j).1 := cantorSeq_large ..
+  have ha_val : a (p + 1) = 2 * largeL cfg k j + 2 * (readLarge cfg α k j).val := cantorSeq_large ..
+  have hb_val : b (p + 1) = 2 * largeL cfg k j + 2 * (readLarge cfg β k j).val := cantorSeq_large ..
   have ha_bd : (a (p + 1) : ℝ) + 1 ≤ 4 * (largeL cfg k j : ℝ) := by
-    have := (readLarge cfg α k j).2; exact_mod_cast (by omega : a (p + 1) + 1 ≤ 4 * largeL cfg k j)
+    have := (readLarge cfg α k j).isLt
+    exact_mod_cast (by omega : a (p + 1) + 1 ≤ 4 * largeL cfg k j)
   have hb_bd : (b (p + 1) : ℝ) ≤ 4 * (largeL cfg k j : ℝ) := by
-    have := (readLarge cfg β k j).2; exact_mod_cast (by omega : b (p + 1) ≤ 4 * largeL cfg k j)
-  have hd_ge1 : (1 : ℝ) ≤ ((readLarge cfg β k j).1 : ℝ) - (readLarge cfg α k j).1 := by
-    have : (1 : ℝ) ≤ (((readLarge cfg β k j).1 - (readLarge cfg α k j).1 : ℕ) : ℝ) := by
+    have := (readLarge cfg β k j).isLt; exact_mod_cast (by omega : b (p + 1) ≤ 4 * largeL cfg k j)
+  have hd_ge1 : (1 : ℝ) ≤ ((readLarge cfg β k j).val : ℝ) - (readLarge cfg α k j).val := by
+    have : (1 : ℝ) ≤ (((readLarge cfg β k j).val - (readLarge cfg α k j).val : ℕ) : ℝ) := by
       exact_mod_cast (by omega : 1 ≤ _)
     rwa [Nat.cast_sub hlt.le] at this
-  have hnum_ge : ((readLarge cfg β k j).1 : ℝ) - (readLarge cfg α k j).1 ≤
+  have hnum_ge : ((readLarge cfg β k j).val : ℝ) - (readLarge cfg α k j).val ≤
       (b (p + 1) : ℝ) - ((a (p + 1) : ℝ) + 1) := by
     have : (b (p + 1) : ℝ) - (a (p + 1) : ℝ) =
-        2 * (((readLarge cfg β k j).1 : ℝ) - (readLarge cfg α k j).1) := by
+        2 * (((readLarge cfg β k j).val : ℝ) - (readLarge cfg α k j).val) := by
       rw [ha_val, hb_val]; push_cast; ring
     linarith
   have ha_p : (0 : ℝ) < (a (p + 1) : ℝ) + 1 := by positivity
   have hb_p : (0 : ℝ) < (b (p + 1) : ℝ) := Nat.cast_pos.mpr (hb1 _ (by omega))
-  have ht_diff : (((readLarge cfg β k j).1 : ℝ) - (readLarge cfg α k j).1) /
+  have ht_diff : (((readLarge cfg β k j).val : ℝ) - (readLarge cfg α k j).val) /
       (16 * (largeL cfg k j : ℝ) ^ 2) ≤
       infEvalInt 0 (fun i ↦ a (p + i)) - infEvalInt 0 (fun i ↦ b (p + i)) := by
     have h1 := (div_le_div_of_nonneg_left (by linarith) (mul_pos ha_p hb_p) (by nlinarith :
@@ -698,10 +702,10 @@ private lemma stepGap_sep_ne (cfg : ProdLowerCfg) {α β : ∀ t, StepOutcome cf
   rcases stepDecomp cfg t with ⟨k, u, hu, rfl⟩ | ⟨k, j, rfl⟩
   · set t₁ := cumSteps cfg k + u
     have hex_i : ∃ i : ℕ, ∃ hi : i < cfg.N,
-        (readBlock cfg α k u hu ⟨i, hi⟩).1 ≠ (readBlock cfg β k u hu ⟨i, hi⟩).1 := by
+        (readBlock cfg α k u hu ⟨i, hi⟩).val ≠ (readBlock cfg β k u hu ⟨i, hi⟩).val := by
       by_contra hno; push Not at hno
       exact hne (castOutcome_injective (stepKind_block cfg hu)
-        (funext fun i ↦ Subtype.ext (hno i.1 i.2)))
+        (funext fun i ↦ Subtype.ext (hno i.val i.isLt)))
     let i₀ : ℕ := Nat.find hex_i; have hi₀_lt : i₀ < cfg.N := (Nat.find_spec hex_i).1
     let p := st cfg k + u * cfg.N + i₀
     have hp_eq : ∀ j, 1 ≤ j → j ≤ p → cantorSeq cfg α j = cantorSeq cfg β j := fun j hj1 hjp ↦ by
@@ -711,7 +715,7 @@ private lemma stepGap_sep_ne (cfg : ProdLowerCfg) {α β : ∀ t, StepOutcome cf
         have hmin := Nat.find_min hex_i (by omega : j - (st cfg k + u * cfg.N) - 1 < i₀)
         push Not at hmin
         have hjeq : j = st cfg k + u * cfg.N +
-            (⟨j - (st cfg k + u * cfg.N) - 1, by omega⟩ : Fin cfg.N).1 + 1 := by dsimp only; omega
+            (⟨j - (st cfg k + u * cfg.N) - 1, by omega⟩ : Fin cfg.N).val + 1 := by dsimp only; omega
         rw [hjeq, cantorSeq_block cfg α hu, cantorSeq_block cfg β hu]; exact hmin (by omega)
     have hq_le : cfDenSeq (cantorSeq cfg α) p ≤
         (cfg.M + 1) ^ cfg.N * cfDenSeq (cantorSeq cfg α) (stepIdx cfg t₁) := by
@@ -739,7 +743,7 @@ private lemma stepGap_sep_ne (cfg : ProdLowerCfg) {α β : ∀ t, StepOutcome cf
             (((cfg.M : ℝ) + 1) ^ (2 * cfg.N) * denR cfg α (stepIdx cfg t₁) ^ 2)) := by gcongr
         _ = 4 * ((cfg.M : ℝ) + 1) ^ (2 * cfg.N + 3) * denR cfg α (stepIdx cfg t₁) ^ 2 := by ring
     have hne_p : cantorSeq cfg α (p + 1) ≠ cantorSeq cfg β (p + 1) := by
-      rw [show p + 1 = st cfg k + u * cfg.N + (⟨i₀, hi₀_lt⟩ : Fin cfg.N).1 + 1 from rfl,
+      rw [show p + 1 = st cfg k + u * cfg.N + (⟨i₀, hi₀_lt⟩ : Fin cfg.N).val + 1 from rfl,
         cantorSeq_block cfg α hu, cantorSeq_block cfg β hu]; exact (Nat.find_spec hex_i).2
     rw [Real.dist_eq]
     rcases lt_or_gt_of_ne hne_p with hlt | hgt
@@ -747,17 +751,17 @@ private lemma stepGap_sep_ne (cfg : ProdLowerCfg) {α β : ∀ t, StepOutcome cf
     · have hsep_sym := cantorEmbed_sep_digit cfg (fun j hj1 hjp ↦ (hp_eq j hj1 hjp).symm) hgt
       rw [cfDenSeq_congr fun j hj1 hjp ↦ (hp_eq j hj1 hjp).symm] at hsep_sym
       rw [abs_sub_comm]; exact hsep_p.trans ((le_of_eq (by ring)).trans hsep_sym)
-  · have hlg_ne : (readLarge cfg α k j).1 ≠ (readLarge cfg β k j).1 := fun h ↦
+  · have hlg_ne : (readLarge cfg α k j).val ≠ (readLarge cfg β k j).val := fun h ↦
       hne (castOutcome_injective (stepKind_large cfg k j) (Fin.ext h))
     dsimp only [stepGap]; rw [stepKind_large cfg k j, stepIdx_large cfg k j, Real.dist_eq]
-    have hq_eq : denR cfg β (cfg.n k + j.1) = denR cfg α (cfg.n k + j.1) := by
+    have hq_eq : denR cfg β (cfg.n k + j.val) = denR cfg α (cfg.n k + j.val) := by
       exact_mod_cast cfDenSeq_congr fun i hi1 hip ↦
         (cantorSeq_eq_of_prefix cfg hpre hi1 (by simpa [stepIdx_large cfg k j] using hip)).symm
-    wlog hlt : (readLarge cfg α k j).1 < (readLarge cfg β k j).1 generalizing α β
+    wlog hlt : (readLarge cfg α k j).val < (readLarge cfg β k j).val generalizing α β
     · rw [abs_sub_comm, ← hq_eq]
       exact this (fun v hv ↦ (hpre v hv).symm) hne.symm hlg_ne.symm hq_eq.symm (by omega)
-    have h1 : (1 : ℝ) ≤ ((readLarge cfg β k j).1 : ℝ) - (readLarge cfg α k j).1 := by
-      have : (1 : ℝ) ≤ (((readLarge cfg β k j).1 - (readLarge cfg α k j).1 : ℕ) : ℝ) := by
+    have h1 : (1 : ℝ) ≤ ((readLarge cfg β k j).val : ℝ) - (readLarge cfg α k j).val := by
+      have : (1 : ℝ) ≤ (((readLarge cfg β k j).val - (readLarge cfg α k j).val : ℕ) : ℝ) := by
         exact_mod_cast (by omega : 1 ≤ _)
       rwa [Nat.cast_sub hlt.le] at this
     exact (div_le_div_of_nonneg_right h1 (by positivity)).trans (cantorEmbed_sep_large cfg hpre hlt)
@@ -779,7 +783,7 @@ private lemma stepGap_prev_le (cfg : ProdLowerCfg) (α : ∀ t, StepOutcome cfg 
         exact cantorSeq_block_le cfg α hu (by omega) (by omega)
       · have hu_eq : u + 1 = stageR cfg k := by omega
         have hidx_s : stepIdx cfg (t₁ + 1) = cfg.n k := by
-          rw [show t₁ + 1 = cumSteps cfg k + stageR cfg k + (⟨0, cfg.hm⟩ : Fin cfg.m).1 by
+          rw [show t₁ + 1 = cumSteps cfg k + stageR cfg k + (⟨0, cfg.hm⟩ : Fin cfg.m).val by
             dsimp only; omega]; simpa using stepIdx_large cfg k ⟨0, cfg.hm⟩
         have hge := stageR_mul_ge cfg k
         have hring : stageR cfg k * cfg.N = u * cfg.N + cfg.N := by rw [← hu_eq]; ring
@@ -800,19 +804,20 @@ private lemma stepGap_prev_le (cfg : ProdLowerCfg) (α : ∀ t, StepOutcome cfg 
     rw [mul_pow, ← pow_mul, show 2 * cfg.N * 2 = 4 * cfg.N by ring] at hq_sq
     refine (stepGap_le_inv_sq cfg α t₁).trans ?_
     rw [div_le_div_iff₀ (sq_pos_of_pos hqt_pos) (sq_pos_of_pos hq_pos), one_mul]; exact hq_sq
-  · set t₁ := cumSteps cfg k + stageR cfg k + j.1
-    have hidx_s : stepIdx cfg (t₁ + 1) = cfg.n k + j.1 + 1 := by
-      by_cases hj1 : j.1 + 1 < cfg.m
-      · rw [show t₁ + 1 = cumSteps cfg k + stageR cfg k + (⟨j.1 + 1, hj1⟩ : Fin cfg.m).1 from rfl,
-          stepIdx_large cfg k ⟨j.1 + 1, hj1⟩]; dsimp only; omega
+  · set t₁ := cumSteps cfg k + stageR cfg k + j.val
+    have hidx_s : stepIdx cfg (t₁ + 1) = cfg.n k + j.val + 1 := by
+      by_cases hj1 : j.val + 1 < cfg.m
+      · rw [show t₁ + 1 = cumSteps cfg k + stageR cfg k +
+            (⟨j.val + 1, hj1⟩ : Fin cfg.m).val from rfl,
+          stepIdx_large cfg k ⟨j.val + 1, hj1⟩]; dsimp only; omega
       · rw [show t₁ + 1 = cumSteps cfg (k + 1) by simp only [t₁, cumSteps]; omega,
           stepIdx_cumSteps]; simp only [st, prodStageStart]; omega
     have hq_sq := pow_le_pow_left₀ (Nat.cast_nonneg _) (by
-      have ha : cantorSeq cfg α (cfg.n k + j.1 + 1) + 1 ≤ 4 * largeL cfg k j := by
-        rw [cantorSeq_large cfg α k j]; have := (readLarge cfg α k j).2; omega
+      have ha : cantorSeq cfg α (cfg.n k + j.val + 1) + 1 ≤ 4 * largeL cfg k j := by
+        rw [cantorSeq_large cfg α k j]; have := (readLarge cfg α k j).isLt; omega
       exact_mod_cast (by
         rw [hidx_s, stepIdx_large cfg k j]
-        exact (cfDenSeq_succ_le_mul (cantorSeq cfg α) (cfg.n k + j.1)
+        exact (cfDenSeq_succ_le_mul (cantorSeq cfg α) (cfg.n k + j.val)
           fun _ hi _ ↦ one_le_cantorSeq cfg α hi).trans (Nat.mul_le_mul_right _ ha) :
         cfDenSeq (cantorSeq cfg α) (stepIdx cfg (t₁ + 1)) ≤
           4 * largeL cfg k j * cfDenSeq (cantorSeq cfg α) (stepIdx cfg t₁)) :
@@ -863,7 +868,7 @@ private lemma block_chain_bound (cfg : ProdLowerCfg) (α : ∀ t, StepOutcome cf
             blockDen cfg (readBlock cfg α k u hu_lt) := cfDenSeq_congr fun j hj1 hjN ↦ by
           simp only [hj1, hjN, and_self, ↓reduceDIte]
           rw [show st cfg k + u * cfg.N + j =
-              st cfg k + u * cfg.N + (⟨j - 1, by omega⟩ : Fin cfg.N).1 + 1 by dsimp only; omega,
+              st cfg k + u * cfg.N + (⟨j - 1, by omega⟩ : Fin cfg.N).val + 1 by dsimp only; omega,
             cantorSeq_block cfg α hu_lt]
         rwa [hcongr] at h1
       have h1 := Real.rpow_le_rpow (Nat.cast_nonneg _) (by dsimp only [q₁, q₀, d]; exact_mod_cast
@@ -927,7 +932,7 @@ private lemma large_chain_bound (cfg : ProdLowerCfg) (α : ∀ t, StepOutcome cf
     have hq_rpow : denR cfg α (cfg.n k + (j + 1)) ^ (2 * cfg.s) ≤
         (4 * L) ^ (2 * cfg.s) * denR cfg α (cfg.n k + j) ^ (2 * cfg.s) := by
       have ha : cantorSeq cfg α (cfg.n k + j + 1) + 1 ≤ 4 * largeL cfg k jf := by
-        rw [cantorSeq_large cfg α k jf]; have := (readLarge cfg α k jf).2; omega
+        rw [cantorSeq_large cfg α k jf]; have := (readLarge cfg α k jf).isLt; omega
       have h1 := Real.rpow_le_rpow (Nat.cast_nonneg _) (by
         dsimp only [L]; rw [show cfg.n k + (j + 1) = cfg.n k + j + 1 by omega]
         exact_mod_cast (cfDenSeq_succ_le_mul (cantorSeq cfg α) (cfg.n k + j)
@@ -1078,13 +1083,13 @@ private lemma stagePhi_block_le_one (cfg : ProdLowerCfg) (α : ∀ t, StepOutcom
 
 private lemma stagePhi_large_mul_le (cfg : ProdLowerCfg) (α : ∀ t, StepOutcome cfg t)
     (k : ℕ) (j : Fin cfg.m) :
-    stagePhi cfg α (cumSteps cfg k + stageR cfg k + j.1) * (largeL cfg k j : ℝ) ^ cfg.s ≤
-      4 * denR cfg α (stepIdx cfg (cumSteps cfg k + stageR cfg k + j.1)) ^ (2 * cfg.ε) := by
-  set t₁ := cumSteps cfg k + stageR cfg k + j.1
-  set E₁ := ((2 * cfg.s - 1) * cB cfg j.1 - cF cfg) * (cfg.n k : ℝ)
-  set E₂ := cfg.s * cD cfg (j.1 + 1) * (cfg.n k : ℝ)
+    stagePhi cfg α (cumSteps cfg k + stageR cfg k + j.val) * (largeL cfg k j : ℝ) ^ cfg.s ≤
+      4 * denR cfg α (stepIdx cfg (cumSteps cfg k + stageR cfg k + j.val)) ^ (2 * cfg.ε) := by
+  set t₁ := cumSteps cfg k + stageR cfg k + j.val
+  set E₁ := ((2 * cfg.s - 1) * cB cfg j.val - cF cfg) * (cfg.n k : ℝ)
+  set E₂ := cfg.s * cD cfg (j.val + 1) * (cfg.n k : ℝ)
   set K := (9 : ℝ) ^ cfg.N * (32 : ℝ) ^ cfg.m * cfg.B ^ (((st cfg k + cfg.N : ℕ) : ℝ) * cF cfg)
-  have hrel := stagePhi_large_rel cfg α k j.1 j.2.le; rw [← stepIdx_large cfg k j] at hrel
+  have hrel := stagePhi_large_rel cfg α k j.val j.isLt.le; rw [← stepIdx_large cfg k j] at hrel
   have hB_nn1 := Real.rpow_nonneg cfg.hB_pos.le (((st cfg k + cfg.N : ℕ) : ℝ) * cF cfg)
   have hB_nn2 := Real.rpow_nonneg cfg.hB_pos.le E₁
   have hrel' : stagePhi cfg α t₁ ≤ ((4 : ℝ) ^ cfg.s) ^ stageR cfg k * K * cfg.B ^ E₁ := by
@@ -1094,13 +1099,13 @@ private lemma stagePhi_large_mul_le (cfg : ProdLowerCfg) (α : ∀ t, StepOutcom
   have hLs : (largeL cfg k j : ℝ) ^ cfg.s ≤ 2 * cfg.B ^ E₂ := by
     have h1 := Real.rpow_le_rpow (Nat.cast_nonneg _) (largeL_le_two_mul_pow cfg k j) cfg.hs0.le
     rw [Real.mul_rpow (by norm_num) (Real.rpow_nonneg cfg.hB_pos.le _), ← Real.rpow_mul
-      cfg.hB_pos.le, show (cfg.n k : ℝ) * cD cfg (j.1 + 1) * cfg.s = E₂ by dsimp only [E₂]; ring]
+      cfg.hB_pos.le, show (cfg.n k : ℝ) * cD cfg (j.val + 1) * cfg.s = E₂ by dsimp only [E₂]; ring]
       at h1
     exact h1.trans (mul_le_mul_of_nonneg_right ((Real.rpow_le_rpow_of_exponent_le (x := (2 : ℝ))
       (z := (1 : ℝ)) (by norm_num) cfg.hs1.le).trans_eq (by norm_num))
       (Real.rpow_nonneg cfg.hB_pos.le _))
   have hexp0 : E₁ + E₂ = 0 := by
-    have hbal := hwxBeta_balance cfg.m cfg.hs0.ne' (by omega : 1 ≤ j.1 + 1)
+    have hbal := hwxBeta_balance cfg.m cfg.hs0.ne' (by omega : 1 ≤ j.val + 1)
     simp only [Nat.add_sub_cancel] at hbal
     dsimp only [E₁, E₂, cB, cD, cF]; rw [hwxDelta_def, Nat.add_sub_cancel]
     linear_combination (cfg.n k : ℝ) * hbal
@@ -1114,18 +1119,18 @@ private lemma stagePhi_large_mul_le (cfg : ProdLowerCfg) (α : ∀ t, StepOutcom
   have h2n_le : (2 : ℝ) ^ (cfg.ε * (cfg.n k : ℝ)) ≤
       4 * denR cfg α (stepIdx cfg t₁) ^ (2 * cfg.ε) := by
     rw [stepIdx_large cfg k j]
-    have hq_ge : (2 : ℝ) ^ ((cfg.n k + j.1 - 1) / 2) ≤ denR cfg α (cfg.n k + j.1) := by
+    have hq_ge : (2 : ℝ) ^ ((cfg.n k + j.val - 1) / 2) ≤ denR cfg α (cfg.n k + j.val) := by
       exact_mod_cast two_pow_div_two_le_cfDenSeq fun _ hi _ ↦ one_le_cantorSeq cfg α hi
     have hpow := Real.rpow_le_rpow (by positivity) hq_ge (by linarith [cfg.hε] : 0 ≤ 2 * cfg.ε)
     rw [← Real.rpow_natCast (2 : ℝ), ← Real.rpow_mul (by norm_num)] at hpow
-    have : (cfg.n k : ℝ) ≤ 2 * (((cfg.n k + j.1 - 1) / 2 : ℕ) : ℝ) + 2 := by
-      exact_mod_cast (by omega : cfg.n k ≤ 2 * ((cfg.n k + j.1 - 1) / 2) + 2)
+    have : (cfg.n k : ℝ) ≤ 2 * (((cfg.n k + j.val - 1) / 2 : ℕ) : ℝ) + 2 := by
+      exact_mod_cast (by omega : cfg.n k ≤ 2 * ((cfg.n k + j.val - 1) / 2) + 2)
     calc (2 : ℝ) ^ (cfg.ε * (cfg.n k : ℝ))
-        ≤ (2 : ℝ) ^ (2 + (((cfg.n k + j.1 - 1) / 2 : ℕ) : ℝ) * (2 * cfg.ε)) :=
+        ≤ (2 : ℝ) ^ (2 + (((cfg.n k + j.val - 1) / 2 : ℕ) : ℝ) * (2 * cfg.ε)) :=
           Real.rpow_le_rpow_of_exponent_le (by norm_num) (by nlinarith [cfg.hε, cfg.hε_lt, cfg.hs1])
-      _ = 4 * (2 : ℝ) ^ ((((cfg.n k + j.1 - 1) / 2 : ℕ) : ℝ) * (2 * cfg.ε)) := by
+      _ = 4 * (2 : ℝ) ^ ((((cfg.n k + j.val - 1) / 2 : ℕ) : ℝ) * (2 * cfg.ε)) := by
           rw [Real.rpow_add (by norm_num)]; norm_num
-      _ ≤ 4 * denR cfg α (cfg.n k + j.1) ^ (2 * cfg.ε) := by gcongr
+      _ ≤ 4 * denR cfg α (cfg.n k + j.val) ^ (2 * cfg.ε) := by gcongr
   have hB_cancel : cfg.B ^ E₁ * cfg.B ^ E₂ = 1 := by
     rw [← Real.rpow_add cfg.hB_pos, hexp0, Real.rpow_zero]
   have hK2 : 2 * K ≤ (2 : ℝ) ^ (cfg.ε / 2 * (cfg.n k : ℝ)) := by
@@ -1249,7 +1254,7 @@ private lemma cantor_frostman_dimH (cfg : ProdLowerCfg) :
         Real.rpow_le_rpow_of_exponent_ge hr_pos hr_le1 (by linarith [cfg.hε])
       exact (hprod_le.trans hq_inv).trans ((mul_le_mul_of_nonneg_left hr_pow (by positivity)).trans
         (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity)))
-    · set t₁ := cumSteps cfg k + stageR cfg k + j.1
+    · set t₁ := cumSteps cfg k + stageR cfg k + j.val
       let J : Finset (StepOutcome cfg t₁) := Finset.univ.filter fun v ↦ ∃ β ∈ B₂, β t₁ = v
       have hcov : B₂ ⊆ ⋃ v ∈ J, {β | (∀ w < t₁, β w = α₀ w) ∧ β t₁ = v} := fun β hβ ↦
         Set.mem_iUnion₂.mpr ⟨β t₁, Finset.mem_filter.mpr ⟨Finset.mem_univ _, β, hβ, rfl⟩,
@@ -1276,7 +1281,7 @@ private lemma cantor_frostman_dimH (cfg : ProdLowerCfg) :
       have hJ_le_r : (J.card : ℝ) ≤ 512 * L ^ 2 * Q ^ 2 * (r : ℝ) := by
         have hJ_ne : J.Nonempty := ⟨α₀ t₁, Finset.mem_filter.mpr ⟨Finset.mem_univ _, α₀,
           by rw [Set.mem_preimage, Metric.mem_closedBall, dist_self]; positivity, rfl⟩⟩
-        let toVal : StepOutcome cfg t₁ → ℕ := fun v ↦ (castOutcome (stepKind_large cfg k j) v).1
+        let toVal : StepOutcome cfg t₁ → ℕ := fun v ↦ (castOutcome (stepKind_large cfg k j) v).val
         have htoVal_inj : Injective toVal := fun _ _ h ↦
           castOutcome_injective (stepKind_large cfg k j) (Fin.ext h)
         let S := J.image toVal; have hS_ne : S.Nonempty := hJ_ne.image _
@@ -1294,10 +1299,10 @@ private lemma cantor_frostman_dimH (cfg : ProdLowerCfg) :
           · rw [heq, Nat.sub_self, Nat.cast_zero]; positivity
           · have hpre12 : ∀ w < t₁, β₁ w = β₂ w := fun w hw ↦
               (hagree β₁ hβ₁ w hw).trans (hagree β₂ hβ₂ w hw).symm
-            have hrl1 : (readLarge cfg β₁ k j).1 = S.min' hS_ne := by rw [← hv₁s, ← hβ₁t]; rfl
-            have hrl2 : (readLarge cfg β₂ k j).1 = S.max' hS_ne := by rw [← hv₂s, ← hβ₂t]; rfl
+            have hrl1 : (readLarge cfg β₁ k j).val = S.min' hS_ne := by rw [← hv₁s, ← hβ₁t]; rfl
+            have hrl2 : (readLarge cfg β₂ k j).val = S.max' hS_ne := by rw [← hv₂s, ← hβ₂t]; rfl
             have hsep := cantorEmbed_sep_large cfg hpre12 (by rw [hrl1, hrl2]; exact hlt)
-            have hq_eq : cfDenSeq (cantorSeq cfg β₁) (cfg.n k + j.1) =
+            have hq_eq : cfDenSeq (cantorSeq cfg β₁) (cfg.n k + j.val) =
                 cfDenSeq (cantorSeq cfg α₀) (stepIdx cfg t₁) := by
               rw [stepIdx_large cfg k j]
               exact cfDenSeq_congr fun i hi1 hip ↦ cantorSeq_eq_of_prefix cfg (hagree β₁ hβ₁)
@@ -1395,10 +1400,10 @@ private lemma cantorEmbed_subset (cfg : ProdLowerCfg) {S : Set ℕ} (hnS : ∀ k
   have hi1 := (Finset.mem_Icc.mp hi).1; have him := (Finset.mem_Icc.mp hi).2
   dsimp only [cantorEmbed]; rw [cfDigit_infEvalInt_zero hpos (by omega)]
   let jf : Fin cfg.m := ⟨i - 1, by omega⟩
-  rw [show cfg.n N₀ + i = cfg.n N₀ + jf.1 + 1 by dsimp only [jf]; omega, cantorSeq_large]
-  have h1 := pow_le_largeL cfg N₀ jf; rw [show jf.1 + 1 = i by dsimp only [jf]; omega] at h1
+  rw [show cfg.n N₀ + i = cfg.n N₀ + jf.val + 1 by dsimp only [jf]; omega, cantorSeq_large]
+  have h1 := pow_le_largeL cfg N₀ jf; rw [show jf.val + 1 = i by dsimp only [jf]; omega] at h1
   exact h1.trans (by exact_mod_cast (by omega : largeL cfg N₀ jf ≤
-    2 * largeL cfg N₀ jf + 2 * (readLarge cfg α N₀ jf).1))
+    2 * largeL cfg N₀ jf + 2 * (readLarge cfg α N₀ jf).val))
 
 private lemma tendsto_rpow_linear_atTop {b c : ℝ} (hb : 1 < b) (hc : 0 < c) :
     Tendsto (fun n : ℕ ↦ b ^ (c * (n : ℝ))) atTop atTop :=

@@ -391,13 +391,13 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- The affine segment `t ↦ (1 - t) • x₀ + t • x₁` in `C(Set.Icc (0 : ℝ) 1, E)`. -/
 def mountainPassSegment (x₀ x₁ : E) : C(Icc (0 : ℝ) 1, E) where
   toFun t := (1 - (t : ℝ)) • x₀ + (t : ℝ) • x₁
-  continuous_toFun := ((continuous_const.sub continuous_subtype_val).smul continuous_const).add
-    (continuous_subtype_val.smul continuous_const)
+  continuous_toFun := ((continuous_const.sub continuous_subtypeVal).smul continuous_const).add
+    (continuous_subtypeVal.smul continuous_const)
 
 theorem mountainPassSegment_def (x₀ x₁ : E) : mountainPassSegment x₀ x₁ =
     ⟨fun t : Icc (0 : ℝ) 1 ↦ (1 - (t : ℝ)) • x₀ + (t : ℝ) • x₁,
-      ((continuous_const.sub continuous_subtype_val).smul continuous_const).add
-        (continuous_subtype_val.smul continuous_const)⟩ := rfl
+      ((continuous_const.sub continuous_subtypeVal).smul continuous_const).add
+        (continuous_subtypeVal.smul continuous_const)⟩ := rfl
 
 @[simp, grind =] theorem mountainPassSegment_apply (x₀ x₁ : E) (t : Icc (0 : ℝ) 1) :
     mountainPassSegment x₀ x₁ t = (1 - (t : ℝ)) • x₀ + (t : ℝ) • x₁ := rfl
@@ -508,7 +508,7 @@ private lemma exists_high_slice_small_grad_of_ekeland {φ : H → ℝ} (hφ : Co
   have hv₁ : v ⟨1, by simp⟩ = 0 := hη_end_zero (by rw [hγ_mem.2]; exact le_max_right _ _)
   let F : C(Icc (0 : ℝ) 1 × Icc (0 : ℝ) 1, H) := ⟨fun p ↦ grad (γ p.1 - (p.2 : ℝ) • v p.1),
     hgrad_cont.comp ((γ.continuous.comp continuous_fst).sub
-      ((continuous_subtype_val.comp continuous_snd).smul (hv_cont.comp continuous_fst)))⟩
+      ((continuous_subtypeVal.comp continuous_snd).smul (hv_cont.comp continuous_fst)))⟩
   let M : ℝ := max 1 ‖F‖
   have hM_pos : 0 < M := zero_lt_one.trans_le (le_max_left _ _)
   obtain ⟨η_uc, hη_uc, huc⟩ := F.uniform_continuity (δ / 2) (half_pos hδ)
@@ -782,7 +782,7 @@ theorem mountainPassLevel_doubleWellPotential :
     fun _ hx ↦ one_le_doubleWellPotential_of_norm_sub_eq_one hx)
   refine (mountainPassLevel_le_sweepoutSup_segment contDiff_doubleWellPotential.continuous
     doubleWellLeft doubleWellRight).trans (sweepoutSup_le fun t ↦ ?_)
-  have ht₀ : 0 ≤ (t : ℝ) := t.2.1; have ht₁ : (t : ℝ) ≤ 1 := t.2.2
+  have ht₀ : 0 ≤ (t : ℝ) := t.property.1; have ht₁ : (t : ℝ) ≤ 1 := t.property.2
   have hcoord₀ : (mountainPassSegment doubleWellLeft doubleWellRight t) 0 = 2 * (t : ℝ) - 1 := by
     simp [mountainPassSegment_apply]; ring
   have hcoord₁ : (mountainPassSegment doubleWellLeft doubleWellRight t) 1 = 0 := by

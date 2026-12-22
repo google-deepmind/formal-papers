@@ -26,6 +26,12 @@ Develops Lemma 3.2 of Ma–Minda (1992) on `Metric.ball (0 : ℂ) 1` under stand
    `Complex.IsMaMindaConvex.norm_eq_iff_rotation`)**:
    attaining any distortion or growth bound at a nonzero interior point forces `f` to be a rotation
    of `maMindaConvexExtremal Φ`.
+
+## References
+
+* Molla Basir Ahamed, Taimur Rahman, *Bohr inequality and Bohr-Rogosinski inequality for
+  $K$-Quasiconformal harmonic mappings*, arXiv:2508.00012 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section

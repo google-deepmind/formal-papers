@@ -36,6 +36,11 @@ positive and sharpness witnesses under standard Lean axioms.
 * `ProbabilityTheory.esseen_rademacher_one_dim_smallBall_le`,
   `ProbabilityTheory.not_esseen_multivariate_real_of_const`: concrete 1D Rademacher positive
   witness and constant-vector sharpness witness.
+
+## References
+
+* Marcus Michelen, Xuan-Truong Vu, *Almost sure behavior of the zeros of iterated derivatives of
+  random polynomials*, arXiv:2307.06788 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -323,7 +328,7 @@ private lemma vecCharFun_sum_range {d : ℕ} {Ω : Type*} [MeasurableSpace Ω]
   have hg_meas : Measurable g := by fun_prop
   have hprod : (fun ω ↦ Complex.exp (Complex.I *
         ((∑ i : Fin d, t i * ∑ m ∈ Finset.range n, X m ω i : ℝ) : ℂ))) =
-      fun ω ↦ ∏ m : Fin n, g (X m.1 ω) := by
+      fun ω ↦ ∏ m : Fin n, g (X m.val ω) := by
     ext ω
     have hsum : ∑ i : Fin d, t i * ∑ m ∈ Finset.range n, X m ω i =
         ∑ m ∈ Finset.range n, ∑ i : Fin d, t i * X m ω i := by
@@ -333,9 +338,9 @@ private lemma vecCharFun_sum_range {d : ℕ} {Ω : Type*} [MeasurableSpace Ω]
   change ∫ ω, Complex.exp (Complex.I *
       ((∑ i : Fin d, t i * ∑ m ∈ Finset.range n, X m ω i : ℝ) : ℂ)) ∂P = _
   rw [hprod, (hindep.precomp Fin.val_injective).integral_fun_prod_comp
-    (fun m ↦ (hmeas m.1).aemeasurable) (fun _ ↦ hg_meas.aestronglyMeasurable)]
-  have hid : ∀ m : Fin n, ∫ ω, g (X m.1 ω) ∂P = vecCharFun P (X 0) t := fun m ↦
-    ((hident m.1).comp hg_meas).integral_eq
+    (fun m ↦ (hmeas m.val).aemeasurable) (fun _ ↦ hg_meas.aestronglyMeasurable)]
+  have hid : ∀ m : Fin n, ∫ ω, g (X m.val ω) ∂P = vecCharFun P (X 0) t := fun m ↦
+    ((hident m.val).comp hg_meas).integral_eq
   simp_rw [hid, Finset.prod_const, Finset.card_fin]
 
 private lemma integral_fejerProdKernel_sub_eq {d : ℕ} {Ω : Type*} [MeasurableSpace Ω]
@@ -591,7 +596,7 @@ private lemma exists_fin_basis_of_span_eq_top {d : ℕ} {S : Set (Fin d → ℝ)
     rw [hb_span_top, finrank_top, Module.finrank_fin_fun, Set.toFinset_card] at h1
     exact h1.symm
   let e : Fin d ≃ b := (Fintype.equivFinOfCardEq hcard).symm
-  refine ⟨fun k ↦ (e k).1, ?_, fun k ↦ hbS (e k).2⟩
+  refine ⟨fun k ↦ (e k).val, ?_, fun k ↦ hbS (e k).property⟩
   exact hb_li.comp e e.injective
 
 private lemma exists_gram_coercivity {d : ℕ} {w : Fin d → (Fin d → ℝ)}
@@ -987,7 +992,7 @@ theorem esseen_multivariate_real_smallBall_le {d : ℕ} {Ω : Type*} [Measurable
           _ ≤ (Real.exp (-c₁ * ∑ i : Fin d, (t i) ^ 2)) ^ n :=
             pow_le_pow_left₀ (sq_nonneg _) hnorm_sq_le n
           _ = Real.exp ((n : ℝ) * (-c₁ * ∑ i : Fin d, (t i) ^ 2)) := by
-            rw [← Real.exp_nat_mul]
+            rw [← exp_natCast_mul]
           _ = Real.exp (2 * (-((c₁ / 2) * (n : ℝ)) * ∑ i : Fin d, (t i) ^ 2)) := by
             congr 1; ring
           _ = (Real.exp (-((c₁ / 2) * (n : ℝ)) * ∑ i : Fin d, (t i) ^ 2)) ^ 2 := by

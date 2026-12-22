@@ -26,6 +26,11 @@ differential tables.
 - `BooleanFunction.even_differentialCount`, `BooleanFunction.even_differentialUniformity`: every
   nonzero-input differential count and the differential uniformity of any vectorial Boolean
   function over `ZMod 2` are even.
+
+## References
+
+* Björn Kriepke, Gohar Kyureghyan, *There are siblings of $χ$ which are permutations for $n$
+  even*, arXiv:2509.24839 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -200,7 +205,7 @@ private lemma even_card_of_involutive {α : Type*} (s : Finset α) (f : α → �
   | H s ih =>
     by_cases hempty : s = ∅
     · subst hempty; simp
-    · obtain ⟨x, hx⟩ := Finset.nonempty_iff_ne_empty.mpr hempty
+    · obtain ⟨x, hx⟩ := Finset.ne_empty_iff_nonempty.mp hempty
       set t := (s.erase x).erase (f x)
       have ht_ssub : t ⊂ s := by
         rw [Finset.ssubset_iff_of_subset

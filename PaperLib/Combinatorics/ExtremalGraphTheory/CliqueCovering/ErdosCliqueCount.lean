@@ -55,6 +55,8 @@ and concrete sharpness and counterexample witnesses.
   doi:10.1007/bf02760024.
 * B. Bollobás, *Modern Graph Theory*, Graduate Texts in Mathematics **184**, Springer, 1998,
   doi:10.1007/978-1-4612-0619-4.
+* Yihan Chen, Jialin He, Tianying Xie, *On the $4$-clique cover number of graphs*,
+  arXiv:2506.10478 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -219,7 +221,7 @@ theorem elemSymm_lt_balance {m : ℕ} (c : Fin m → ℕ) {i j : Fin m}
   rw [elemSymm_balance_succ_succ_eq c hij u]
   exact Nat.lt_add_of_pos_right (Nat.mul_pos hdiff_pos heu_pos)
 
-private lemma sum_turanProfile_eq (n m : ℕ) (hm : 0 < m) : ∑ i : Fin m, (n + i.1) / m = n := by
+private lemma sum_turanProfile_eq (n m : ℕ) (hm : 0 < m) : ∑ i : Fin m, (n + i.val) / m = n := by
   induction n with
   | zero => exact Finset.sum_eq_zero fun i _ ↦ by simp [Nat.div_eq_of_lt i.isLt]
   | succ n ih =>
@@ -234,11 +236,11 @@ private lemma sum_turanProfile_eq (n m : ℕ) (hm : 0 < m) : ∑ i : Fin m, (n +
       ∀ i ∈ Finset.range m', (n + 1 + i) / (m' + 1) = (n + (i + 1)) / (m' + 1))]; omega
 
 private lemma turanProfile_equitable (n m : ℕ) :
-    ∀ i j : Fin m, (n + i.1) / m ≤ (n + j.1) / m + 1 := fun i j ↦ by
+    ∀ i j : Fin m, (n + i.val) / m ≤ (n + j.val) / m + 1 := fun i j ↦ by
   rcases Nat.eq_zero_or_pos m with rfl | hm
   · exact Fin.elim0 i
-  · calc (n + i.1) / m ≤ (n + j.1 + m) / m := Nat.div_le_div_right (by have := i.isLt; omega)
-      _ = (n + j.1) / m + 1 := Nat.add_div_right (n + j.1) hm
+  · calc (n + i.val) / m ≤ (n + j.val + m) / m := Nat.div_le_div_right (by have := i.isLt; omega)
+      _ = (n + j.val) / m + 1 := Nat.add_div_right (n + j.val) hm
 
 private lemma exists_perm_eq_of_equitable {m n : ℕ} (c d : Fin m → ℕ)
     (hc : ∑ i : Fin m, c i = n) (hd : ∑ i : Fin m, d i = n)
@@ -273,11 +275,11 @@ private lemma exists_perm_eq_of_equitable {m n : ℕ} (c d : Fin m → ℕ)
     (Equiv.sumCompl (· ∈ Ac)).symm.trans ((e₁.sumCongr e₂).trans (Equiv.sumCompl (· ∈ Ad)))
   refine ⟨e, fun i ↦ ?_⟩
   by_cases hi : i ∈ Ac
-  · have hei : e i = (e₁ ⟨i, hi⟩).1 := by simp [e, Equiv.sumCompl_symm_apply_of_pos hi]
-    have hmem : e i ∈ Ad := hei ▸ (e₁ ⟨i, hi⟩).2
+  · have hei : e i = (e₁ ⟨i, hi⟩).val := by simp [e, Equiv.sumCompl_symm_apply_of_pos hi]
+    have hmem : e i ∈ Ad := hei ▸ (e₁ ⟨i, hi⟩).property
     rw [(Finset.mem_filter.mp hi).2, (Finset.mem_filter.mp hmem).2]
-  · have hei : e i = (e₂ ⟨i, hi⟩).1 := by simp [e, Equiv.sumCompl_symm_apply_of_neg hi]
-    have hnmem : e i ∉ Ad := hei ▸ (e₂ ⟨i, hi⟩).2
+  · have hei : e i = (e₂ ⟨i, hi⟩).val := by simp [e, Equiv.sumCompl_symm_apply_of_neg hi]
+    have hnmem : e i ∉ Ad := hei ▸ (e₂ ⟨i, hi⟩).property
     rw [(hc_val i).resolve_right fun h ↦ hi (Finset.mem_filter.mpr ⟨Finset.mem_univ i, h⟩),
       (hd_val (e i)).resolve_right fun h ↦
         hnmem (Finset.mem_filter.mpr ⟨Finset.mem_univ (e i), h⟩)]
@@ -304,14 +306,14 @@ private lemma elemSymm_le_turanProfile_aux {m n : ℕ} :
     ∀ S : ℕ, ∀ c : Fin m → ℕ, ∑ i : Fin m, c i = n → (∑ i : Fin m, c i ^ 2) = S →
       ∀ t : ℕ,
         ∑ K ∈ (Finset.univ : Finset (Fin m)).powersetCard t, ∏ i ∈ K, c i ≤
-          ∑ K ∈ (Finset.univ : Finset (Fin m)).powersetCard t, ∏ i ∈ K, ((n + i.1) / m) := by
+          ∑ K ∈ (Finset.univ : Finset (Fin m)).powersetCard t, ∏ i ∈ K, ((n + i.val) / m) := by
   intro S; induction S using Nat.strong_induction_on with
   | ind S ih =>
     intro c hc hS t
     rcases Nat.eq_zero_or_pos m with rfl | hm
-    · rw [show c = fun i ↦ (n + i.1) / 0 from funext fun i ↦ Fin.elim0 i]
+    · rw [show c = fun i ↦ (n + i.val) / 0 from funext fun i ↦ Fin.elim0 i]
     by_cases heq : ∀ i j : Fin m, c i ≤ c j + 1
-    · exact (elemSymm_eq_of_equitable c (fun i ↦ (n + i.1) / m) hc
+    · exact (elemSymm_eq_of_equitable c (fun i ↦ (n + i.val) / m) hc
         (sum_turanProfile_eq n m hm) heq (turanProfile_equitable n m) t).le
     · push Not at heq; obtain ⟨j, i, hij⟩ := heq; have hij' : c i + 2 ≤ c j := by omega
       obtain ⟨hne, _, _, hcongr⟩ := balance_pair_stats c hij'
@@ -337,7 +339,7 @@ sum at most that of the balanced Turán profile `i ↦ (n + i.1) / m`. -/
 theorem elemSymm_le_turanProfile {m n : ℕ} (c : Fin m → ℕ)
     (hc : ∑ i : Fin m, c i = n) (t : ℕ) :
     ∑ S ∈ (Finset.univ : Finset (Fin m)).powersetCard t, ∏ i ∈ S, c i ≤
-      ∑ S ∈ (Finset.univ : Finset (Fin m)).powersetCard t, ∏ i ∈ S, ((n + i.1) / m) :=
+      ∑ S ∈ (Finset.univ : Finset (Fin m)).powersetCard t, ∏ i ∈ S, ((n + i.val) / m) :=
   elemSymm_le_turanProfile_aux (∑ i : Fin m, c i ^ 2) c hc rfl t
 
 private lemma elemSymm_le_choose_mul_pow_aux {ι : Type*} (s : Finset ι)
@@ -437,7 +439,7 @@ section TuranCliqueCount
 `SimpleGraph.comap (fun v : Fin n ↦ (⟨v.1 % m, Nat.mod_lt v.1 hm⟩ : Fin m)) ⊤`. -/
 theorem turanGraph_eq_comap_top (n m : ℕ) (hm : 0 < m) :
     turanGraph n m =
-      SimpleGraph.comap (fun v : Fin n ↦ (⟨v.1 % m, Nat.mod_lt v.1 hm⟩ : Fin m)) ⊤ := by
+      SimpleGraph.comap (fun v : Fin n ↦ (⟨v.val % m, Nat.mod_lt v.val hm⟩ : Fin m)) ⊤ := by
   ext u v; simp [turanGraph_adj, Fin.ext_iff]
 
 private lemma card_cliqueFinset_eq_of_eq {V : Type*} [Fintype V] [DecidableEq V]
@@ -451,38 +453,38 @@ private lemma card_cliqueFinset_zero {V : Type*} [Fintype V] [DecidableEq V]
   rw [hset, Finset.card_singleton]
 
 private lemma fiberCard_mod_eq (n m : ℕ) (hm : 0 < m) (i : Fin m) :
-    fiberCard (fun v : Fin n ↦ (⟨v.1 % m, Nat.mod_lt v.1 hm⟩ : Fin m)) i =
-      (n + (m - 1 - i.1)) / m := by
-  let p : Fin n → Fin m := fun v ↦ ⟨v.1 % m, Nat.mod_lt v.1 hm⟩
-  change (fiberFinset p i).card = (n + (m - 1 - i.1)) / m
-  have hcard : (fiberFinset p i).card = (Finset.range ((n + (m - 1 - i.1)) / m)).card := by
-    symm; refine Finset.card_bij (fun k hk ↦ ⟨k * m + i.1, ?_⟩) ?_ ?_ ?_
+    fiberCard (fun v : Fin n ↦ (⟨v.val % m, Nat.mod_lt v.val hm⟩ : Fin m)) i =
+      (n + (m - 1 - i.val)) / m := by
+  let p : Fin n → Fin m := fun v ↦ ⟨v.val % m, Nat.mod_lt v.val hm⟩
+  change (fiberFinset p i).card = (n + (m - 1 - i.val)) / m
+  have hcard : (fiberFinset p i).card = (Finset.range ((n + (m - 1 - i.val)) / m)).card := by
+    symm; refine Finset.card_bij (fun k hk ↦ ⟨k * m + i.val, ?_⟩) ?_ ?_ ?_
     · rw [Finset.mem_range] at hk
-      have hkm : (k + 1) * m ≤ n + (m - 1 - i.1) := (Nat.le_div_iff_mul_le hm).mp hk
-      have : i.1 ≤ m - 1 := Nat.le_pred_of_lt i.isLt
+      have hkm : (k + 1) * m ≤ n + (m - 1 - i.val) := (Nat.le_div_iff_mul_le hm).mp hk
+      have : i.val ≤ m - 1 := Nat.le_pred_of_lt i.isLt
       have hmul : k * m + m = (k + 1) * m := by ring
       omega
     · intro k _; rw [mem_fiberFinset_iff]; ext; simp only [p]
       rw [Nat.add_mod, Nat.mul_mod_left, zero_add, Nat.mod_mod, Nat.mod_eq_of_lt i.isLt]
     · intro k₁ _ k₂ _ hEq
-      have hval : k₁ * m + i.1 = k₂ * m + i.1 := by
+      have hval : k₁ * m + i.val = k₂ * m + i.val := by
         simpa only [Fin.val_mk] using congrArg Fin.val hEq
       exact mul_right_cancel₀ hm.ne' (by omega)
     · intro v hv; rw [mem_fiberFinset_iff] at hv
-      have hmod : v.1 % m = i.1 := congrArg Fin.val hv
-      have hdiv : (v.1 / m) * m + i.1 = v.1 := by
-        have hdm := Nat.div_add_mod v.1 m; rw [mul_comm, hmod] at hdm; exact hdm
-      refine ⟨v.1 / m, Finset.mem_range.mpr ?_, ?_⟩
-      · change v.1 / m + 1 ≤ (n + (m - 1 - i.1)) / m; rw [Nat.le_div_iff_mul_le hm]
+      have hmod : v.val % m = i.val := congrArg Fin.val hv
+      have hdiv : (v.val / m) * m + i.val = v.val := by
+        have hdm := Nat.div_add_mod v.val m; rw [mul_comm, hmod] at hdm; exact hdm
+      refine ⟨v.val / m, Finset.mem_range.mpr ?_, ?_⟩
+      · change v.val / m + 1 ≤ (n + (m - 1 - i.val)) / m; rw [Nat.le_div_iff_mul_le hm]
         have := v.isLt; have := Nat.le_pred_of_lt i.isLt
-        have hmul : (v.1 / m + 1) * m = (v.1 / m) * m + m := by ring
+        have hmul : (v.val / m + 1) * m = (v.val / m) * m + m := by ring
         omega
       · ext; exact hdiv
   rw [hcard, Finset.card_range]
 
 private def revFinEquiv (m : ℕ) : Fin m ≃ Fin m where
-  toFun i := ⟨m - 1 - i.1, by omega⟩
-  invFun i := ⟨m - 1 - i.1, by omega⟩
+  toFun i := ⟨m - 1 - i.val, by omega⟩
+  invFun i := ⟨m - 1 - i.val, by omega⟩
   left_inv i := by ext; simp only; omega
   right_inv i := by ext; simp only; omega
 
@@ -490,24 +492,24 @@ private def revFinEquiv (m : ℕ) : Fin m ≃ Fin m where
 (`0 < m`). -/
 theorem card_cliqueFinset_turanGraph {n m : ℕ} (hm : 0 < m) (t : ℕ) :
     #((turanGraph n m).cliqueFinset t) =
-      ∑ S ∈ (Finset.univ : Finset (Fin m)).powersetCard t, ∏ i ∈ S, ((n + i.1) / m) := by
+      ∑ S ∈ (Finset.univ : Finset (Fin m)).powersetCard t, ∏ i ∈ S, ((n + i.val) / m) := by
   classical
-  let p : Fin n → Fin m := fun v ↦ ⟨v.1 % m, Nat.mod_lt v.1 hm⟩
+  let p : Fin n → Fin m := fun v ↦ ⟨v.val % m, Nat.mod_lt v.val hm⟩
   rw [card_cliqueFinset_eq_of_eq (turanGraph_eq_comap_top n m hm) t,
     card_cliqueFinset_comap_top p t]
-  simp_rw [show ∀ i : Fin m, fiberCard p i = (n + (revFinEquiv m i).1) / m
+  simp_rw [show ∀ i : Fin m, fiberCard p i = (n + (revFinEquiv m i).val) / m
     from fun i ↦ fiberCard_mod_eq n m hm i]
-  exact sum_powersetCard_prod_equiv (revFinEquiv m) t (fun i ↦ (n + i.1) / m)
+  exact sum_powersetCard_prod_equiv (revFinEquiv m) t (fun i ↦ (n + i.val) / m)
 
 /-- Real Maclaurin upper bound on the number of `t`-cliques in `turanGraph n m` (`0 < m`). -/
 theorem card_cliqueFinset_turanGraph_le_choose_mul_pow {n m : ℕ} (hm : 0 < m) (t : ℕ) :
     (#((turanGraph n m).cliqueFinset t) : ℝ) ≤ (m.choose t : ℝ) * ((n : ℝ) / m) ^ t := by
   rw [card_cliqueFinset_turanGraph hm t]; push_cast
-  have hsum : ∑ i ∈ (Finset.univ : Finset (Fin m)), (((n + i.1) / m : ℕ) : ℝ) = (n : ℝ) := by
+  have hsum : ∑ i ∈ (Finset.univ : Finset (Fin m)), (((n + i.val) / m : ℕ) : ℝ) = (n : ℝ) := by
     exact_mod_cast sum_turanProfile_eq n m hm
   have hmac := elemSymm_le_choose_mul_pow (Finset.univ : Finset (Fin m))
     (by simpa only [Finset.card_univ, Fintype.card_fin] using hm)
-    (fun i : Fin m ↦ (((n + i.1) / m : ℕ) : ℝ)) (fun i _ ↦ Nat.cast_nonneg _) t
+    (fun i : Fin m ↦ (((n + i.val) / m : ℕ) : ℝ)) (fun i _ ↦ Nat.cast_nonneg _) t
   simpa only [Finset.card_univ, Fintype.card_fin, hsum] using hmac
 
 /-- Closed form for the number of triangles (`3`-cliques) in `turanGraph n 3`. -/
@@ -533,13 +535,13 @@ theorem card_cliqueFinset_turanGraph_four (n : ℕ) :
 `t ≤ n`. -/
 theorem card_cliqueFinset_turanGraph_pos {n m t : ℕ} (hm : 0 < m) (htm : t ≤ m) (htn : t ≤ n) :
     0 < #((turanGraph n m).cliqueFinset t) := by
-  let K : Finset (Fin n) := Finset.univ.filter (fun v ↦ v.1 < t)
+  let K : Finset (Fin n) := Finset.univ.filter (fun v ↦ v.val < t)
   have hK_card : K.card = t := by
     rw [← Fintype.card_fin t, ← Finset.card_univ]; symm
-    refine Finset.card_bij (fun i _ ↦ (⟨i.1, lt_of_lt_of_le i.isLt htn⟩ : Fin n)) ?_ ?_ ?_
+    refine Finset.card_bij (fun i _ ↦ (⟨i.val, lt_of_lt_of_le i.isLt htn⟩ : Fin n)) ?_ ?_ ?_
     · intro i _; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.isLt⟩
     · intro _ _ _ _ hEq; have h := congrArg Fin.val hEq; dsimp only at h; exact Fin.ext h
-    · intro v hv; exact ⟨⟨v.1, (Finset.mem_filter.mp hv).2⟩, Finset.mem_univ _, by ext; rfl⟩
+    · intro v hv; exact ⟨⟨v.val, (Finset.mem_filter.mp hv).2⟩, Finset.mem_univ _, by ext; rfl⟩
   have hK_mem : K ∈ (turanGraph n m).cliqueFinset t := by
     rw [mem_cliqueFinset_iff, isNClique_iff]
     refine ⟨fun u hu v hv huv ↦ ?_, hK_card⟩
@@ -555,10 +557,10 @@ holds if and only if `c` is equitable (`∀ i j, c i ≤ c j + 1`). -/
 theorem elemSymm_eq_turanProfile_iff {m n t : ℕ} (c : Fin m → ℕ)
     (hc : ∑ i : Fin m, c i = n) (ht : 2 ≤ t) (htn : t ≤ n) (htm : t ≤ m) :
     ∑ S ∈ (Finset.univ : Finset (Fin m)).powersetCard t, ∏ i ∈ S, c i =
-        ∑ S ∈ (Finset.univ : Finset (Fin m)).powersetCard t, ∏ i ∈ S, ((n + i.1) / m) ↔
+        ∑ S ∈ (Finset.univ : Finset (Fin m)).powersetCard t, ∏ i ∈ S, ((n + i.val) / m) ↔
       ∀ i j : Fin m, c i ≤ c j + 1 := by
   have hm : 0 < m := by omega
-  refine ⟨fun heq ↦ ?_, fun heq ↦ elemSymm_eq_of_equitable c (fun i ↦ (n + i.1) / m) hc
+  refine ⟨fun heq ↦ ?_, fun heq ↦ elemSymm_eq_of_equitable c (fun i ↦ (n + i.val) / m) hc
     (sum_turanProfile_eq n m hm) heq (turanProfile_equitable n m) t⟩
   by_contra! hnot; obtain ⟨j, i, hij⟩ := hnot; have hij' : c i + 2 ≤ c j := by omega
   have hpos : 0 < ∑ S ∈ (Finset.univ : Finset (Fin m)).powersetCard t, ∏ k ∈ S, c k := by
@@ -634,7 +636,7 @@ private lemma comap_top_iso_turanGraph_of_equitable {V : Type*} [Fintype V]
     (heq : ∀ i j : Fin m, fiberCard p i ≤ fiberCard p j + 1) :
     Nonempty (SimpleGraph.comap p ⊤ ≃g turanGraph n m) := by
   classical
-  let q : Fin n → Fin m := fun v ↦ ⟨v.1 % m, Nat.mod_lt v.1 hm⟩
+  let q : Fin n → Fin m := fun v ↦ ⟨v.val % m, Nat.mod_lt v.val hm⟩
   have hsum_p : ∑ i : Fin m, fiberCard p i = n := by rw [sum_fiberCard_eq, hn]
   have hsum_q : ∑ i : Fin m, fiberCard q i = n := by rw [sum_fiberCard_eq, Fintype.card_fin]
   have hq_eq : ∀ i j : Fin m, fiberCard q i ≤ fiberCard q j + 1 := fun i j ↦ by
@@ -647,12 +649,12 @@ private lemma comap_top_iso_turanGraph_of_equitable {V : Type*} [Fintype V]
       (by simpa only [Fintype.card_coe, ← fiberCard_def] using (hfib_eq i).symm)
   let eV : V ≃ (Σ i : Fin m, fiberFinset p i) :=
     { toFun := fun v ↦ ⟨p v, v, mem_fiberFinset_iff.mpr rfl⟩
-      invFun := fun x ↦ x.2.1
+      invFun := fun x ↦ x.2.val
       left_inv := fun _ ↦ rfl
       right_inv := fun ⟨i, ⟨v, hv⟩⟩ ↦ by
         have hpv : p v = i := mem_fiberFinset_iff.mp hv; subst hpv; rfl }
   let eW : (Σ i : Fin m, fiberFinset q (eIdx i)) ≃ Fin n :=
-    { toFun := fun x ↦ x.2.1
+    { toFun := fun x ↦ x.2.val
       invFun := fun w ↦ ⟨eIdx.symm (q w), w, by rw [mem_fiberFinset_iff, eIdx.apply_symm_apply]⟩
       left_inv := fun ⟨i, ⟨w, hw⟩⟩ ↦ by
         have hsym : eIdx.symm (q w) = i := by
@@ -661,7 +663,7 @@ private lemma comap_top_iso_turanGraph_of_equitable {V : Type*} [Fintype V]
       right_inv := fun _ ↦ rfl }
   let eTot : V ≃ Fin n := eV.trans ((Equiv.sigmaCongrRight fibEquiv).trans eW)
   have hpart_map : ∀ v : V, q (eTot v) = eIdx (p v) := fun v ↦
-    mem_fiberFinset_iff.mp (fibEquiv (p v) ⟨v, by simp⟩).2
+    mem_fiberFinset_iff.mp (fibEquiv (p v) ⟨v, by simp⟩).property
   refine ⟨⟨eTot, fun {u v} ↦ ?_⟩⟩
   rw [turanGraph_eq_comap_top n m hm]
   change (q (eTot u) ≠ q (eTot v)) ↔ (p u ≠ p v)
@@ -759,21 +761,21 @@ private lemma comap_top_vcc_u_eq_erase {V : Type*} [Fintype V] [DecidableEq V]
     H.vertexCliqueCount t u =
       ∑ S ∈ (Finset.univ.erase (q u)).powersetCard (t - 1), ∏ i ∈ S, fiberCard q i := by
   classical
-  let pu : (H.neighborSet u) → Fin m := fun x ↦ q x.1
+  let pu : (H.neighborSet u) → Fin m := fun x ↦ q x.val
   have hu_ind : H.induce (H.neighborSet u) = SimpleGraph.comap pu ⊤ := by
     ext ⟨x, _⟩ ⟨y, _⟩; change H.Adj x y ↔ q x ≠ q y; rw [hH, comap_adj, top_adj]
   have hNu_iff : ∀ x : V, x ∈ H.neighborSet u ↔ q x ≠ q u := fun x ↦ by
     rw [mem_neighborSet, hH, comap_adj, top_adj]; exact ne_comm
   have hpu_fiber : ∀ i : Fin m, i ≠ q u → fiberCard pu i = fiberCard q i := fun i hi ↦ by
     rw [fiberCard_def, fiberCard_def]
-    refine Finset.card_bij (fun x _ ↦ x.1)
+    refine Finset.card_bij (fun x _ ↦ x.val)
       (fun x hx ↦ mem_fiberFinset_iff.mpr ((mem_fiberFinset_iff (p := pu)).mp hx))
       (fun _ _ _ _ hEq ↦ Subtype.ext hEq) fun x hx ↦ ?_
     have hqx : q x = i := mem_fiberFinset_iff.mp hx
     exact ⟨⟨x, (hNu_iff x).mpr (hqx ▸ hi)⟩, mem_fiberFinset_iff.mpr hqx, rfl⟩
   have hpu_fiber_qu : fiberCard pu (q u) = 0 := by
     rw [fiberCard_def, Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
-    intro x hx; exact (hNu_iff x.1).mp x.2 ((mem_fiberFinset_iff (p := pu)).mp hx)
+    intro x hx; exact (hNu_iff x.val).mp x.property ((mem_fiberFinset_iff (p := pu)).mp hx)
   rw [vertexCliqueCount_eq_card_cliqueFinset_induce H ht u,
     card_cliqueFinset_eq_of_eq hu_ind (t - 1),
     card_cliqueFinset_comap_top_subset pu (fun i hi ↦ by
@@ -805,7 +807,7 @@ private lemma zykovSymmetrize_neighborSet_v_eq {V : Type*} [Fintype V] [Decidabl
     rcases Finset.mem_insert.mp hzuW with rfl | hzW
     · exact hnadj ((mem_neighborFinset G v z).mp hz).symm
     · exact hNv_disj_W z hz hzW
-  let pv : (G.neighborSet v) → Fin (k - 1) := fun x ↦ q x.1
+  let pv : (G.neighborSet v) → Fin (k - 1) := fun x ↦ q x.val
   have hv_ind : G.induce (G.neighborSet v) = SimpleGraph.comap pv ⊤ := by
     ext ⟨x, hx⟩ ⟨y, hy⟩
     have hxW := hNv_disj_W x ((mem_neighborFinset G v x).mpr hx)
@@ -815,7 +817,7 @@ private lemma zykovSymmetrize_neighborSet_v_eq {V : Type*} [Fintype V] [Decidabl
   have hv_cf : (SimpleGraph.comap pv ⊤).CliqueFree (k - 1) := by
     rw [← hv_ind]; intro K hK
     have hK_ins := ((isNClique_induce_iff (G.neighborSet v) K (k - 1)).mp hK).insert
-      fun b hb ↦ by obtain ⟨w, _, rfl⟩ := Finset.mem_map.mp hb; exact w.2
+      fun b hb ↦ by obtain ⟨w, _, rfl⟩ := Finset.mem_map.mp hb; exact w.property
     rw [show k - 1 + 1 = k by omega] at hK_ins; exact hcf _ hK_ins
   let I : Finset (Fin (k - 1)) := Finset.univ.filter (fun i ↦ 0 < fiberCard pv i)
   have hI_card : I.card ≤ k - 2 := by
@@ -844,7 +846,7 @@ private lemma zykovSymmetrize_neighborSet_v_eq {V : Type*} [Fintype V] [Decidabl
         fiberFinset q i₀ \ insert u W := fun x hx ↦ by
       obtain ⟨y, hy, rfl⟩ := Finset.mem_map.mp hx
       exact Finset.mem_sdiff.mpr ⟨mem_fiberFinset_iff.mpr ((mem_fiberFinset_iff (p := pv)).mp hy),
-        Finset.disjoint_left.mp hNv_disj_ins ((mem_neighborFinset G v y.1).mpr y.2)⟩
+        Finset.disjoint_left.mp hNv_disj_ins ((mem_neighborFinset G v y.val).mpr y.property)⟩
     have hle : fiberCard pv i₀ ≤ fiberCard q i₀ - (insert u W).card := by
       rw [fiberCard_def, ← Finset.card_map (.subtype (· ∈ G.neighborSet v))]
       calc ((fiberFinset pv i₀).map (.subtype (· ∈ G.neighborSet v))).card
@@ -925,7 +927,7 @@ private lemma zykovSymmetrize_neighborSet_v_eq {V : Type*} [Fintype V] [Decidabl
     have heq_fib := Finset.eq_of_subset_of_card_le hsub_fib hcard_eq.ge
     obtain ⟨y, _, hyx⟩ := Finset.mem_map.mp
       (heq_fib ▸ (mem_fiberFinset_iff.mpr rfl : x ∈ fiberFinset q j))
-    exact hyx ▸ y.2
+    exact hyx ▸ y.property
 
 private lemma eq_zykovSymmetrize_of_card_cliqueFinset_eq {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {W : Finset V} {v u : V}
@@ -937,13 +939,14 @@ private lemma eq_zykovSymmetrize_of_card_cliqueFinset_eq {V : Type*} [Fintype V]
     G = G.zykovSymmetrize W u := by
   classical
   obtain ⟨e⟩ := hiso; have hm : 0 < k - 1 := by omega
-  let q : V → Fin (k - 1) := fun x ↦ ⟨(e x).1 % (k - 1), Nat.mod_lt _ hm⟩
+  let q : V → Fin (k - 1) := fun x ↦ ⟨(e x).val % (k - 1), Nat.mod_lt _ hm⟩
   have hG'_comap : G.zykovSymmetrize W u = SimpleGraph.comap q ⊤ := by
     ext x y
     have hmap := e.map_rel_iff (a := x) (b := y); rw [turanGraph_adj] at hmap
     rw [← hmap, comap_adj, top_adj]; simp [q, Fin.ext_iff]
-  have hq_fiber : ∀ i : Fin (k - 1), fiberCard q i = (n + (k - 1 - 1 - i.1)) / (k - 1) := fun i ↦ by
-    let p₀ : Fin n → Fin (k - 1) := fun w ↦ ⟨w.1 % (k - 1), Nat.mod_lt _ hm⟩
+  have hq_fiber : ∀ i : Fin (k - 1), fiberCard q i = (n + (k - 1 - 1 - i.val)) / (k - 1) :=
+      fun i ↦ by
+    let p₀ : Fin n → Fin (k - 1) := fun w ↦ ⟨w.val % (k - 1), Nat.mod_lt _ hm⟩
     have hcard : fiberCard q i = fiberCard p₀ i := by
       rw [fiberCard_def, fiberCard_def]
       refine Finset.card_bij (fun x _ ↦ e x)
@@ -956,7 +959,8 @@ private lemma eq_zykovSymmetrize_of_card_cliqueFinset_eq {V : Type*} [Fintype V]
     rw [hq_fiber i]; exact Nat.div_pos (by omega) hm
   have hq_eq : ∀ i j : Fin (k - 1), fiberCard q i ≤ fiberCard q j + 1 := fun i j ↦ by
     rw [hq_fiber i, hq_fiber j]
-    exact turanProfile_equitable n (k - 1) ⟨k - 1 - 1 - i.1, by omega⟩ ⟨k - 1 - 1 - j.1, by omega⟩
+    exact turanProfile_equitable n (k - 1) ⟨k - 1 - 1 - i.val, by omega⟩ ⟨k - 1 - 1 -
+        j.val, by omega⟩
   have hNu_disj : ∀ z ∈ G.neighborSet u, z ∉ W := fun z hz hzW ↦
     hnadj (((hW.adj_iff hzW u).mp (G.adj_symm hz)).symm)
   have hNu_eq : (G.zykovSymmetrize W u).neighborSet u = G.neighborSet u := by

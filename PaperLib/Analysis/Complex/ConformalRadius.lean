@@ -60,6 +60,11 @@ witnesses.
   `Complex.infDist_half_compl_ball_one`, `Complex.conformalRadius_zero_univ`,
   `Complex.conformalRadius_image_koebeFun`, `Complex.infDist_image_koebeFun`: non-vacuity and
   sharpness witnesses.
+
+## References
+
+* Morris Ang, Xin Sun, Pu Yu, Zijie Zhuang, *Boundary touching probability and nested-path
+  exponent for non-simple CLE*, arXiv:2401.15904 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

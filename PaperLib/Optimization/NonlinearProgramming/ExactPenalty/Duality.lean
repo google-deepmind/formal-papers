@@ -102,6 +102,11 @@ penalized by a nonnegative residual functional $\sigma : Y \to \mathbb{R}$:
   `PaperLib.Optimization.isLeastExactPenaltyParam_half_sq_id_abs_zero`,
   `PaperLib.Optimization.not_exists_isPosLeastExactPenaltyParam_half_sq_id_abs`,
   `PaperLib.Optimization.exists_isMinOn_penaltyLagrangian_sigma_lt_sigma_of_eq`.
+
+## References
+
+* Regina S. Burachik, C. Yalçın Kaya, Xuemei Liu, *A Primal--Dual Penalty Algorithm and Optimal
+  Control of the Double Integrator*, arXiv:2606.06756 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

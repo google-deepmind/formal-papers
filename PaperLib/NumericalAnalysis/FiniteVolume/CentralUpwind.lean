@@ -4,6 +4,7 @@ public import PaperLib.NumericalAnalysis.FiniteVolume.RiemannSolver
 public import PaperLib.NumericalAnalysis.FiniteVolume.SlopeLimiter
 public import PaperLib.NumericalAnalysis.TimeIntegration.RungeKutta
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Tactic.Module
 
 /-!
@@ -12,13 +13,13 @@ import Mathlib.Tactic.Module
 Reusable high-resolution finite-volume infrastructure directly on `ℝ`, `ℤ → ℝ`, and `Fin m → ℝ`
 (zero proxy structs):
 
-1. **Three-argument `minmod3` limiter** (`\label{def:gen-minmod-muscl}`):
+1. **Three-argument `minmod3` limiter**:
    `minmod3 a b c = minmod (minmod a b) c`, piecewise sign-matching characterization
    (`minmod3_eq_ite`), symmetries (`minmod3_comm_left`, `minmod3_comm_right`), idempotence, zeros,
    oddness, positive homogeneity, contraction bounds (`abs_minmod3_le`, `abs_minmod3_le_left`,
    `abs_minmod3_le_mid`, `abs_minmod3_le_right`), sign/one-sided bounds, and concrete witnesses.
 2. **Generalized $\theta$-minmod slope and MUSCL reconstruction**
-   (`\label{def:gen-minmod-muscl}`, `\label{thm:gen-minmod-muscl}`): `genMinmodSlope`,
+: `genMinmodSlope`,
    `genMinmodInterp`, `genMusclLeftPlus`, `genMusclRightMinus`, reduction at $\theta = 1$ to
    `minmodSlope` / `musclLeftPlus` / `musclRightMinus`, cell-edge evaluation, exact cell-integral
    conservation (`intervalIntegral_genMinmodInterp_cell`), constant/affine exactness
@@ -26,12 +27,12 @@ Reusable high-resolution finite-volume infrastructure directly on `ℝ`, `ℤ �
    (`genMusclLeftPlus_mem_Icc`, `genMusclRightMinus_mem_Icc`), nonnegativity preservation, and the
    sharpness counterexample for $\theta > 2$ (`exists_genMusclRightMinus_gt_max_of_two_lt`).
 3. **Componentwise and local-characteristic reconstruction on `Fin m → ℝ`**
-   (`\label{def:char-minmod}`, `\label{thm:char-minmod}`): `piMinmod`, `piGenMinmodSlope`,
+: `piMinmod`, `piGenMinmodSlope`,
    `piGenMusclLeftPlus`, `piGenMusclRightMinus`, `charMusclLeftPlus`, `charMusclRightMinus`,
    midpoint conservation (`charMuscl_midpoint_eq`), and exactness on constant and affine vector
    states (`charMuscl_const`, `charMuscl_affine`).
 4. **Kurganov–Lin (2007) central-upwind numerical flux and SSP-RK3 semi-discrete conservation**
-   (`\label{def:cu-flux}`, `\label{thm:cu-flux-properties}`): built-in anti-diffusion
+: built-in anti-diffusion
    `cuAntiDiffusion`, central-upwind flux `cuFlux`, semi-discrete finite-volume right-hand side
    `cuSemiDiscreteRhs`, HLL decomposition `cuFlux_eq_hllStarFlux_sub`, consistency `cuFlux_self`,
    sonic-boundary limits (`cuFlux_zero_left`, `cuFlux_zero_right`), exact reflection anti-symmetry
@@ -65,6 +66,12 @@ Reusable high-resolution finite-volume infrastructure directly on `ℝ`, `ℤ �
   `cuFlux_zero_left`, `cuFlux_zero_right`, `cuFlux_reverse`, `abs_cuAntiDiffusion_le_half`,
   `sum_Icc_cuSemiDiscreteRhs`, `sum_Icc_cuSemiDiscreteRhs_eq_zero_of_flux_eq`,
   `shuOsherRK3_cuSemiDiscrete_sum_eq`.
+
+## References
+
+* Shaoshuai Chu, Alexander Kurganov, Saeed Mohammadian, Zuduo Zheng, *Central-Upwind Scheme for
+  the Phase-Transition Traffic Flow Model*, arXiv:2504.12153 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

@@ -68,6 +68,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   J. Combin. Theory Ser. A **20** (1976), 336–356, doi:10.1016/0097-3165(76)90028-5.
 - [R. P. Stanley, *Enumerative Combinatorics, Volume 1*][stanley2012], 2nd ed., Cambridge Studies
   in Advanced Mathematics **49**, Cambridge University Press (2012), ISBN 978-1-107-60262-5.
+* Anina Gruica, Antonio Petrillo, Ferdinando Zullo, *The Generalized Random Access Problem for
+  Linear Codes*, arXiv:2608.20152 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -425,13 +427,13 @@ theorem sum_Icc_neg_one_pow_mul_qBinom {F V R : Type*} [DivisionRing F] [Finite 
           qBinom (Nat.card F) m d := by
       rw [← natCard_le_and_le_and_finrank_eq hUW d, Nat.card_eq_fintype_card,
         ← Fintype.card_coe]
-      refine Fintype.card_congr ⟨fun T ↦ ⟨T.1, ?_⟩, fun b ↦ ⟨b.1, ?_⟩,
+      refine Fintype.card_congr ⟨fun T ↦ ⟨T.val, ?_⟩, fun b ↦ ⟨b.val, ?_⟩,
         fun _ ↦ rfl, fun _ ↦ rfl⟩
-      · have hT := Finset.mem_filter.mp T.2
+      · have hT := Finset.mem_filter.mp T.property
         have hIcc := Finset.mem_Icc.mp hT.1
-        have hUT : Module.finrank F U ≤ Module.finrank F T.1 := Submodule.finrank_mono hIcc.1
+        have hUT : Module.finrank F U ≤ Module.finrank F T.val := Submodule.finrank_mono hIcc.1
         exact ⟨hIcc.1, hIcc.2, by omega⟩
-      · obtain ⟨hb1, hb2, hb3⟩ := b.2
+      · obtain ⟨hb1, hb2, hb3⟩ := b.property
         exact Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨hb1, hb2⟩, by omega⟩
     have hcast :
         ((qBinom (Nat.card F) m d : ℕ) : R) = qBinom (Nat.card F : R) m d := by
@@ -542,14 +544,14 @@ private lemma card_filter_mem_projectivization {F V : Type*} [DivisionRing F] [F
   let e : { x : Projectivization F V // x ∈ T.projectivization } ≃
       { H : Submodule F V // H ≤ T ∧ Module.finrank F H = 1 } :=
     { toFun := fun x ↦
-        ⟨x.1.submodule, (Submodule.mem_projectivization_iff_submodule_le T x.1).mp x.2,
-          x.1.finrank_submodule⟩
+        ⟨x.val.submodule, (Submodule.mem_projectivization_iff_submodule_le T x.val).mp x.property,
+          x.val.finrank_submodule⟩
       invFun := fun H ↦
-        ⟨Projectivization.mk'' H.1 H.2.2,
+        ⟨Projectivization.mk'' H.val H.property.2,
           (Submodule.mem_projectivization_iff_submodule_le T _).mpr
-            (by rw [Projectivization.submodule_mk'']; exact H.2.1)⟩
-      left_inv := fun x ↦ Subtype.ext (Projectivization.mk''_submodule x.1)
-      right_inv := fun H ↦ Subtype.ext (Projectivization.submodule_mk'' H.1 H.2.2) }
+            (by rw [Projectivization.submodule_mk'']; exact H.property.1)⟩
+      left_inv := fun x ↦ Subtype.ext (Projectivization.mk''_submodule x.val)
+      right_inv := fun H ↦ Subtype.ext (Projectivization.submodule_mk'' H.val H.property.2) }
   rw [Fintype.card_congr e, Fintype.card_subtype, Submodule.card_le_and_finrank_eq T 1]
 
 /-- Over a finite division ring $F$ of cardinality $q = |F|$, the number of points in the

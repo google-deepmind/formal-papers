@@ -25,6 +25,11 @@ Kohnert diagrams.
 - `KeyPolynomial.isKohnertPlacement_of_swap_pair`,
   `KeyPolynomial.isKohnertPlacement_of_move_and_swap`: reusable placement-preserving
   transformations for crystal operators and adjacent row swaps.
+
+## References
+
+* Neil J. Y. Fan, Yao Li, *On the Ehrhart Polynomial of Schubert Matroids*, arXiv:2110.11549
+  (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

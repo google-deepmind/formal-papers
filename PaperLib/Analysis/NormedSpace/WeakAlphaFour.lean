@@ -14,7 +14,10 @@ import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.Normed.Operator.Norming
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Strong Fréchet–Urysohn ($\alpha_4$) Property of Weakly Compact Sets and Dual Null Sequences
@@ -40,6 +43,11 @@ spaces.
   space admits a weak-$*$ null sequence of unit functionals in `StrongDual ℝ E`.
 - `StrongDual.not_exists_seq_norm_one_tendsto_zero_real`: sharpness witness showing infinite
   dimensionality cannot be dropped on `ℝ`.
+
+## References
+
+* Armando W. Gutiérrez, Olavi Nevanlinna, *Subinvariant metric functionals for nonexpansive
+  mappings*, arXiv:2407.04234 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -83,7 +91,8 @@ theorem exists_seq_inclusionInDoubleDualWeak_eq_of_antitone
     let U : Set (WeakDual 𝕜 (StrongDual 𝕜 E)) :=
       ⋂ f ∈ p.2 ∪ t p.1, {ψ | ‖ψ f - φ f‖ < 1 / ((n : ℝ) + 1)}
     have hU : IsOpen U := isOpen_biInter_finset fun f _ ↦
-      isOpen_lt ((WeakDual.eval_continuous f).sub continuous_const).norm continuous_const
+      isOpen_lt ((WeakDual.continuous_eval continuous_id f).sub continuous_const).norm
+        continuous_const
     have hφU : φ ∈ U := by
       simp only [U, mem_iInter, mem_ofPred_eq, sub_self, norm_zero]
       intro f _
@@ -109,7 +118,7 @@ theorem exists_seq_inclusionInDoubleDualWeak_eq_of_antitone
       have hf' : f ∈ (p m).2 := hmono₂ hm
         (by simpa only [hp] using Finset.mem_union_right (p n).2 hf)
       exact (happly m (p m) f (Finset.mem_union_left _ hf')).le
-    have h₁ := ((WeakBilin.eval_continuous (topDualPairing 𝕜 E).flip f).tendsto
+    have h₁ := ((LinearMap.IsWeak.continuous_eval (WeakSpace.pairing 𝕜 E) f).tendsto
       (toWeakSpace 𝕜 E x)).comp hlim
     have h₂ := happrox.comp hσ.tendsto_atTop
     have hdiff : f x - Φ f = 0 := tendsto_nhds_unique (h₁.sub_const (Φ f)) h₂
@@ -209,8 +218,8 @@ theorem exists_norm_eq_one_apply_eq_one
     TauCeti.isCompact_toWeakSpace_closedBall href 0 1
   have hKne : (toWeakSpace ℝ E '' closedBall (0 : E) 1).Nonempty :=
     ⟨toWeakSpace ℝ E 0, 0, mem_closedBall_self zero_le_one, rfl⟩
-  let g : WeakSpace ℝ E → ℝ := WeakBilin.eval (topDualPairing ℝ E).flip f
-  have hg_cont : Continuous g := WeakBilin.eval_continuous (topDualPairing ℝ E).flip f
+  let g : WeakSpace ℝ E → ℝ := LinearMap.IsWeak.eval (WeakSpace.pairing ℝ E) f
+  have hg_cont : Continuous g := LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ E) f
   obtain ⟨_, ⟨u, hu_ball, rfl⟩, hmax⟩ := hK.exists_isMaxOn hKne hg_cont.continuousOn
   have hu_le : ‖u‖ ≤ 1 := mem_closedBall_zero_iff.1 hu_ball
   have hfu_bound : ∀ x ∈ closedBall (0 : E) 1, f x ≤ f u := fun x hx ↦

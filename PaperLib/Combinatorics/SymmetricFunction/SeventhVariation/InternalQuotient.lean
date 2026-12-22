@@ -69,6 +69,11 @@ flag product $\pi(V) = \prod_{i=0}^{n-1} \pi(V_i \sslash V_{i+1})$.
   the nonzero vector product $\pi(U)$, line formula, top-elementary formula, complement product for
   $\pi(V \sslash U)$, and descending-chain product decomposition, together with concrete witnesses
   over $\mathbb{F}_2$.
+
+## References
+
+* Darij Grinberg, *The V/L recursion for Macdonald's 7th Variation Schur polynomials*,
+  arXiv:2605.26775 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -226,8 +231,8 @@ section ExpansionHelpers
 
 private lemma staircase_succ_succAbove (n : ℕ) (i : Fin (n + 1)) (s : Fin n) :
     staircase (n + 1) (i.succAbove s) =
-      (YoungDiagram.rectangle i.val 1).rowLen s.val + staircase n s := by
-  rw [YoungDiagram.rowLen_rectangle, staircase_def, staircase_def]
+      (YoungDiagram.rect i.val 1).rowLen s.val + staircase n s := by
+  rw [YoungDiagram.rowLen_rect, staircase_def, staircase_def]
   have hs : s.val < n := s.isLt
   by_cases hsi : s.castSucc < i
   · have hlt : s.val < i.val := Fin.lt_def.mp hsi
@@ -308,14 +313,14 @@ private lemma subspacePoly_universalVarSubspace_eq_sum (F : Type*) [Field F] [Fi
     intro i
     have hmat : N.submatrix Fin.succ i.succAbove =
         Polynomial.C.mapMatrix (Matrix.of fun r s : Fin n ↦
-          MvPolynomial.X r ^ (Nat.card F ^ ((YoungDiagram.rectangle i.val 1).rowLen s.val +
+          MvPolynomial.X r ^ (Nat.card F ^ ((YoungDiagram.rect i.val 1).rowLen s.val +
             staircase n s))) := by
       ext r s; simp [N, M, e, finSuccEquiv_X_succ, staircase_succ_succAbove]
     rw [hmat, ← RingHom.map_det, ← qAlternant_def, ← mvQAlternant_def]
-    have hcol : (YoungDiagram.rectangle i.val 1).colLen 0 ≤ n :=
-      (YoungDiagram.colLen_zero_rectangle_le i.val 1).trans (Nat.le_of_lt_succ i.isLt)
+    have hcol : (YoungDiagram.rect i.val 1).colLen 0 ≤ n :=
+      (YoungDiagram.le_rect_iff.mp le_rfl).1.trans (Nat.le_of_lt_succ i.isLt)
     rw [← mvSeventhSchur_mul_staircase F n hcol]
-    have hEW : seventhE F W i.val = mvSeventhSchur F n (YoungDiagram.rectangle i.val 1) := by
+    have hEW : seventhE F W i.val = mvSeventhSchur F n (YoungDiagram.rect i.val 1) := by
       rw [seventhE_def, ite_eq_left (Int.natCast_nonneg i.val), Int.toNat_natCast,
         seventhSchur_eq_aeval_basis F bW]
       have haeval : MvPolynomial.aeval (fun j : Fin n ↦ (bW j : S)) = AlgHom.id F S := by
@@ -514,7 +519,7 @@ theorem eval_subspacePoly_eq_zero_iff [IsDomain A] (U : Submodule F A) [Module.F
   rw [eval_subspacePoly_eq_prod, Finset.prod_eq_zero_iff] at h
   obtain ⟨u, -, hu⟩ := h
   rw [eq_neg_of_add_eq_zero_left hu]
-  exact U.neg_mem u.2
+  exact U.neg_mem u.property
 
 /-- Over an integral domain `A`, the kernel of `subspaceEvalLinearMap F U` is equal to `U`. -/
 @[simp, grind =]
@@ -648,7 +653,7 @@ private lemma prod_coset_fiber_eq {F A M : Type*} [Field F] [CommRing A] [Algebr
   classical
   symm
   refine Finset.prod_nbij'
-    (fun u : U ↦ (⟨(v₀ : A) + (u : A), add_mem v₀.2 (hUV u.2)⟩ : V))
+    (fun u : U ↦ (⟨(v₀ : A) + (u : A), add_mem v₀.property (hUV u.property)⟩ : V))
     (fun v : V ↦ if hv : (v : A) - (v₀ : A) ∈ U then ⟨(v : A) - (v₀ : A), hv⟩ else 0)
     (fun u _ ↦ ?_) (fun _ _ ↦ Finset.mem_univ _) (fun u _ ↦ ?_) (fun v hv ↦ ?_) (fun _ _ ↦ rfl)
   · simp [Submodule.Quotient.eq, Submodule.submoduleOf]
@@ -736,46 +741,48 @@ noncomputable def internalQuotientSubmoduleOrderIso {U V : Submodule F A} [Modul
     (hUV : U ≤ V) :
     {W : Submodule F A // U ≤ W ∧ W ≤ V} ≃o
       {Q : Submodule F A // Q ≤ internalQuotient F V U} :=
-  { toFun := fun W ↦ ⟨internalQuotient F W.1 U, internalQuotient_mono_left F W.2.2⟩
+  { toFun := fun W ↦ ⟨internalQuotient F W.val U, internalQuotient_mono_left F W.property.2⟩
     invFun := fun Q ↦
-      ⟨Q.1.comap (subspaceEvalLinearMap F U),
-        ⟨fun u hu ↦ by simp [eval_subspacePoly_mem F U hu, Q.1.zero_mem],
+      ⟨Q.val.comap (subspaceEvalLinearMap F U),
+        ⟨fun u hu ↦ by simp [eval_subspacePoly_mem F U hu, Q.val.zero_mem],
          calc
-           Q.1.comap (subspaceEvalLinearMap F U)
+           Q.val.comap (subspaceEvalLinearMap F U)
                ≤ (internalQuotient F V U).comap (subspaceEvalLinearMap F U) :=
-                 Submodule.comap_mono Q.2
+                 Submodule.comap_mono Q.property
            _ = V := comap_subspaceEvalLinearMap_internalQuotient F hUV⟩⟩
-    left_inv := fun W ↦ Subtype.ext (comap_subspaceEvalLinearMap_internalQuotient F W.2.1)
+    left_inv := fun W ↦ Subtype.ext (comap_subspaceEvalLinearMap_internalQuotient F W.property.1)
     right_inv := fun Q ↦ Subtype.ext <| by
-      change internalQuotient F (Q.1.comap (subspaceEvalLinearMap F U)) U = Q.1
+      change internalQuotient F (Q.val.comap (subspaceEvalLinearMap F U)) U = Q.val
       rw [internalQuotient_def, Submodule.map_comap_eq, inf_eq_right]
       rintro x hx
-      obtain ⟨v, _, rfl⟩ := Q.2 hx
+      obtain ⟨v, _, rfl⟩ := Q.property hx
       exact ⟨v, rfl⟩
-    map_rel_iff' := @fun W₁ W₂ ↦ internalQuotient_le_internalQuotient_iff F W₁.2.1 W₂.2.1 }
+    map_rel_iff' := @fun W₁ W₂ ↦
+      internalQuotient_le_internalQuotient_iff F W₁.property.1 W₂.property.1 }
 
 @[simp, grind =]
 theorem coe_internalQuotientSubmoduleOrderIso_apply {U V : Submodule F A} [Module.Finite F U]
     (hUV : U ≤ V) (W : {W : Submodule F A // U ≤ W ∧ W ≤ V}) :
     ((internalQuotientSubmoduleOrderIso F hUV W) : Submodule F A) =
-      internalQuotient F W.1 U := rfl
+      internalQuotient F W.val U := rfl
 
 @[simp, grind =]
 theorem coe_internalQuotientSubmoduleOrderIso_symm_apply {U V : Submodule F A} [Module.Finite F U]
     (hUV : U ≤ V) (Q : {Q : Submodule F A // Q ≤ internalQuotient F V U}) :
     (((internalQuotientSubmoduleOrderIso F hUV).symm Q) : Submodule F A) =
-      Q.1.comap (subspaceEvalLinearMap F U) := rfl
+      Q.val.comap (subspaceEvalLinearMap F U) := rfl
 
 /-- Any submodule `W ≤ V` of a finite-dimensional $F$-subspace `V` is finite-dimensional over `F`,
 and under `internalQuotientSubmoduleOrderIso` its `finrank` decreases by `Module.finrank F U`. -/
 theorem finrank_internalQuotientSubmoduleOrderIso {U V : Submodule F A} [Module.Finite F U]
     [Module.Finite F V] (hUV : U ≤ V) (W : {W : Submodule F A // U ≤ W ∧ W ≤ V}) :
     Module.finrank F ((internalQuotientSubmoduleOrderIso F hUV W) : Submodule F A) =
-      Module.finrank F W.1 - Module.finrank F U := by
-  have hfinW : Module.Finite F W.1 :=
-    Module.Finite.of_injective (Submodule.inclusion W.2.2) (Submodule.inclusion_injective W.2.2)
+      Module.finrank F W.val - Module.finrank F U := by
+  have hfinW : Module.Finite F W.val :=
+    Module.Finite.of_injective (Submodule.inclusion W.property.2)
+      (Submodule.inclusion_injective W.property.2)
   rw [coe_internalQuotientSubmoduleOrderIso_apply]
-  exact finrank_internalQuotient F W.2.1
+  exact finrank_internalQuotient F W.property.1
 
 /-- Composition law for subspace polynomials over an integral domain `A`: when `U ≤ V`,
 $f_V(t) = f_{V \sslash U}(f_U(t))$ in $A[t]$. -/
@@ -870,11 +877,11 @@ variable (F : Type*) [Field F] {A : Type*} [CommRing A] [Algebra F A]
 /-- The product $\pi(U) = \prod_{u \in U \setminus \{0\}} u \in A$ of all nonzero vectors in a
 finite-dimensional $F$-subspace $U \subseteq A$. -/
 noncomputable def nonzeroProd (U : Submodule F A) : A :=
-  ∏ᶠ u : {u : U // u ≠ 0}, (u.1 : A)
+  ∏ᶠ u : {u : U // u ≠ 0}, (u.val : A)
 
 /-- Definitional expansion of `SeventhVariation.nonzeroProd`. -/
 theorem nonzeroProd_def (U : Submodule F A) :
-    nonzeroProd F U = ∏ᶠ u : {u : U // u ≠ 0}, (u.1 : A) := rfl
+    nonzeroProd F U = ∏ᶠ u : {u : U // u ≠ 0}, (u.val : A) := rfl
 
 private lemma nonzeroProd_congr {U₁ U₂ : Submodule F A}
     (h : U₁ = U₂) : nonzeroProd F U₁ = nonzeroProd F U₂ := by
@@ -920,14 +927,14 @@ theorem map_nonzeroProd {B : Type*} [CommRing B] [Algebra F B] (ψ : A →ₐ[F]
     LinearEquiv.ofBijective (ψ.toLinearMap.submoduleMap U)
       ⟨LinearMap.submoduleMap_injective_of_injOn hψ, LinearMap.submoduleMap_surjective _ _⟩
   let eNe : {u : U // u ≠ 0} ≃ {w : U.map ψ.toLinearMap // w ≠ 0} :=
-    { toFun := fun u ↦ ⟨e u.1, e.map_ne_zero_iff.mpr u.2⟩
-      invFun := fun w ↦ ⟨e.symm w.1, e.symm.map_ne_zero_iff.mpr w.2⟩
-      left_inv := fun u ↦ Subtype.ext (e.symm_apply_apply u.1)
-      right_inv := fun w ↦ Subtype.ext (e.apply_symm_apply w.1) }
+    { toFun := fun u ↦ ⟨e u.val, e.map_ne_zero_iff.mpr u.property⟩
+      invFun := fun w ↦ ⟨e.symm w.val, e.symm.map_ne_zero_iff.mpr w.property⟩
+      left_inv := fun u ↦ Subtype.ext (e.symm_apply_apply u.val)
+      right_inv := fun w ↦ Subtype.ext (e.apply_symm_apply w.val) }
   rw [nonzeroProd_def, nonzeroProd_def, finprod_eq_prod_of_fintype, finprod_eq_prod_of_fintype,
     map_prod]
   exact Fintype.prod_equiv eNe _ _ fun u ↦
-    (LinearMap.submoduleMap_coe_apply ψ.toLinearMap u.1).symm
+    (LinearMap.submoduleMap_coe_apply ψ.toLinearMap u.val).symm
 
 /-- For every nonzero element $v \in A$, the product of nonzero vectors in the line
 $\mathrm{span}_F(v)$ equals $-v^{|F| - 1}$. -/
@@ -947,7 +954,7 @@ theorem nonzeroProd_span_singleton {v : A} (hv : v ≠ 0) :
     refine ⟨fun u₁ u₂ h ↦ ?_, fun ⟨⟨x, hxL⟩, hx0⟩ ↦ ?_⟩
     · have hsub : ((u₁ : F) - (u₂ : F)) • v = 0 := by
         rw [sub_smul, sub_eq_zero]
-        exact congrArg (fun z : {u : L // u ≠ 0} ↦ (z.1 : A)) h
+        exact congrArg (fun z : {u : L // u ≠ 0} ↦ (z.val : A)) h
       by_contra hne
       exact hsmul_ne _ (sub_ne_zero.mpr (Units.ext_iff.not.mp hne)) hsub
     · obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hxL
@@ -1097,12 +1104,12 @@ theorem nonzeroProd_eq_nonzeroProd_internalQuotient_mul {U V : Submodule F A} [M
       · exact h.2
   have hprod₂ : (∏ v ∈ S₂, (v : A)) = ∏ u ∈ (Finset.univ : Finset U).erase 0, (u : A) := by
     symm
-    refine Finset.prod_nbij' (fun u : U ↦ (⟨(u : A), hUV u.2⟩ : V))
+    refine Finset.prod_nbij' (fun u : U ↦ (⟨(u : A), hUV u.property⟩ : V))
       (fun v : V ↦ if hv : (v : A) ∈ U then ⟨(v : A), hv⟩ else 0)
       (fun u hu ↦ ?_) (fun v hv ↦ ?_) (fun u _ ↦ by ext; simp) (fun v hv ↦ ?_) (fun _ _ ↦ rfl)
     · simp only [Finset.mem_erase, Finset.mem_univ, and_true, true_and, S₂,
         Finset.mem_filter] at hu ⊢
-      exact ⟨u.2, fun h0 ↦ hu (Subtype.ext (congrArg (fun x : V ↦ (x : A)) h0))⟩
+      exact ⟨u.property, fun h0 ↦ hu (Subtype.ext (congrArg (fun x : V ↦ (x : A)) h0))⟩
     · simp only [S₂, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_erase,
         and_true] at hv ⊢
       rw [dite_eq_left hv.1]

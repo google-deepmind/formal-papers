@@ -471,7 +471,7 @@ theorem strong_pass_chain_prob {N : ℕ} {Ω : Type*} [MeasurableSpace Ω]
     rw [mem_localLawDomain_iff, hre_ch, him_ch]
     dsimp only [η_ch]
     have hk_le : ((k : ℕ) : ℝ) / (M_ch : ℝ) ≤ 1 :=
-      (div_le_one hMch_pos).mpr (by exact_mod_cast Nat.le_of_lt_succ k.2)
+      (div_le_one hMch_pos).mpr (by exact_mod_cast Nat.le_of_lt_succ k.isLt)
     have hdiff_nn : 0 ≤ τ⁻¹ - z.im := sub_nonneg.mpr hz_dom.2.2
     have hfrac_nn : 0 ≤ ((k : ℕ) : ℝ) / (M_ch : ℝ) := by positivity
     have hprod_le : ((k : ℕ) : ℝ) / (M_ch : ℝ) * (τ⁻¹ - z.im) ≤ τ⁻¹ - z.im :=

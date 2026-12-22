@@ -44,6 +44,11 @@ $\mathbb{Z}^{(\mathbb{N})} \hookrightarrow F$.
   `ThompsonGroupFReal.finsuppLift_injective`, `ThompsonGroupFReal.freeAbelianLift`,
   `ThompsonGroupFReal.freeAbelianLift_injective`, `ThompsonGroupFReal.freeAbelianMulEquiv`,
   and the corresponding `ThompsonGroupF.ThompsonFInfinitePresented.*` declarations
+
+## References
+
+* Jerzy Dydak, *Splitting of homotopy idempotents revisited*, arXiv:2408.02785 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -57,83 +62,85 @@ namespace ThompsonGroupF
 private noncomputable def shiftIooAux
     (g : Set.Ioo (0 : ℝ) 1 ≃o Set.Ioo (0 : ℝ) 1) (t : Set.Ioo (0 : ℝ) 1) :
     Set.Ioo (0 : ℝ) 1 :=
-  if h : t.1 ≤ 1 / 2 then t else
-    ⟨(1 + (g ⟨2 * t.1 - 1, Set.mem_Ioo.mpr ⟨by linarith [not_le.mp h],
-      by linarith [t.2.2]⟩⟩).1) / 2,
+  if h : t.val ≤ 1 / 2 then t else
+    ⟨(1 + (g ⟨2 * t.val - 1, Set.mem_Ioo.mpr ⟨by linarith [not_le.mp h],
+      by linarith [t.property.2]⟩⟩).val) / 2,
       Set.mem_Ioo.mpr
-        ⟨by linarith [(g ⟨2 * t.1 - 1, Set.mem_Ioo.mpr ⟨by linarith [not_le.mp h],
-            by linarith [t.2.2]⟩⟩).2.1],
-         by linarith [(g ⟨2 * t.1 - 1, Set.mem_Ioo.mpr ⟨by linarith [not_le.mp h],
-            by linarith [t.2.2]⟩⟩).2.2]⟩⟩
+        ⟨by linarith [(g ⟨2 * t.val - 1, Set.mem_Ioo.mpr ⟨by linarith [not_le.mp h],
+            by linarith [t.property.2]⟩⟩).property.1],
+         by linarith [(g ⟨2 * t.val - 1, Set.mem_Ioo.mpr ⟨by linarith [not_le.mp h],
+            by linarith [t.property.2]⟩⟩).property.2]⟩⟩
 
 private theorem shiftIooAux_of_le (g : Set.Ioo (0 : ℝ) 1 ≃o Set.Ioo (0 : ℝ) 1)
-    {t : Set.Ioo (0 : ℝ) 1} (ht : t.1 ≤ 1 / 2) : shiftIooAux g t = t :=
+    {t : Set.Ioo (0 : ℝ) 1} (ht : t.val ≤ 1 / 2) : shiftIooAux g t = t :=
   dite_eq_left_iff.mpr fun h ↦ absurd ht h
 
 private theorem shiftIooAux_of_gt (g : Set.Ioo (0 : ℝ) 1 ≃o Set.Ioo (0 : ℝ) 1)
-    {t : Set.Ioo (0 : ℝ) 1} (u : Set.Ioo (0 : ℝ) 1) (hu : 2 * t.1 - 1 = u.1) :
+    {t : Set.Ioo (0 : ℝ) 1} (u : Set.Ioo (0 : ℝ) 1) (hu : 2 * t.val - 1 = u.val) :
     (shiftIooAux g t : ℝ) = (1 + (g u : ℝ)) / 2 := by
-  have ht : ¬ t.1 ≤ 1 / 2 := by linarith [u.2.1]
+  have ht : ¬ t.val ≤ 1 / 2 := by linarith [u.property.1]
   dsimp only [shiftIooAux]; split_ifs with h
   · exact absurd h ht
   · exact congrArg (fun v ↦ (1 + (g v : ℝ)) / 2) (Subtype.ext hu)
 
 private theorem shiftIooAux_left_inv (g : Set.Ioo (0 : ℝ) 1 ≃o Set.Ioo (0 : ℝ) 1)
     (t : Set.Ioo (0 : ℝ) 1) : shiftIooAux g.symm (shiftIooAux g t) = t := by
-  by_cases ht : t.1 ≤ 1 / 2
+  by_cases ht : t.val ≤ 1 / 2
   · rw [shiftIooAux_of_le g ht, shiftIooAux_of_le g.symm ht]
-  · let u : Set.Ioo (0 : ℝ) 1 := ⟨2 * t.1 - 1, ⟨by linarith [not_le.mp ht], by linarith [t.2.2]⟩⟩
+  · let u : Set.Ioo (0 : ℝ) 1 :=
+      ⟨2 * t.val - 1, ⟨by linarith [not_le.mp ht], by linarith [t.property.2]⟩⟩
     have hgt : (shiftIooAux g t : ℝ) = (1 + (g u : ℝ)) / 2 := shiftIooAux_of_gt g u rfl
     ext; rw [shiftIooAux_of_gt g.symm (g u) (by rw [hgt]; ring), g.symm_apply_apply]
     dsimp only [u]; ring
 
 private theorem shiftIooAux_strictMono (g : Set.Ioo (0 : ℝ) 1 ≃o Set.Ioo (0 : ℝ) 1) :
     StrictMono (shiftIooAux g) := by
-  intro a b hab; by_cases ha : a.1 ≤ 1 / 2 <;> by_cases hb : b.1 ≤ 1 / 2
+  intro a b hab; by_cases ha : a.val ≤ 1 / 2 <;> by_cases hb : b.val ≤ 1 / 2
   · rwa [shiftIooAux_of_le g ha, shiftIooAux_of_le g hb]
   · let ub : Set.Ioo (0 : ℝ) 1 :=
-      ⟨2 * b.1 - 1, ⟨by linarith [not_le.mp hb], by linarith [b.2.2]⟩⟩
-    rw [shiftIooAux_of_le g ha]; change a.1 < (shiftIooAux g b).1
-    rw [shiftIooAux_of_gt g ub rfl]; linarith [(g ub).2.1]
-  · exfalso; exact ha (le_of_lt (lt_of_lt_of_le (show a.1 < b.1 from hab) hb))
+      ⟨2 * b.val - 1, ⟨by linarith [not_le.mp hb], by linarith [b.property.2]⟩⟩
+    rw [shiftIooAux_of_le g ha]; change a.val < (shiftIooAux g b).val
+    rw [shiftIooAux_of_gt g ub rfl]; linarith [(g ub).property.1]
+  · exfalso; exact ha (le_of_lt (lt_of_lt_of_le (show a.val < b.val from hab) hb))
   · let ua : Set.Ioo (0 : ℝ) 1 :=
-      ⟨2 * a.1 - 1, ⟨by linarith [not_le.mp ha], by linarith [a.2.2]⟩⟩
+      ⟨2 * a.val - 1, ⟨by linarith [not_le.mp ha], by linarith [a.property.2]⟩⟩
     let ub : Set.Ioo (0 : ℝ) 1 :=
-      ⟨2 * b.1 - 1, ⟨by linarith [not_le.mp hb], by linarith [b.2.2]⟩⟩
-    change (shiftIooAux g a).1 < (shiftIooAux g b).1
+      ⟨2 * b.val - 1, ⟨by linarith [not_le.mp hb], by linarith [b.property.2]⟩⟩
+    change (shiftIooAux g a).val < (shiftIooAux g b).val
     rw [shiftIooAux_of_gt g ua rfl, shiftIooAux_of_gt g ub rfl]
-    have hlt : ua < ub := by change 2 * a.1 - 1 < 2 * b.1 - 1; linarith [show a.1 < b.1 from hab]
+    have hlt : ua < ub := by
+        change 2 * a.val - 1 < 2 * b.val - 1; linarith [show a.val < b.val from hab]
     linarith [show (g ua : ℝ) < (g ub : ℝ) from g.strictMono hlt]
 
 /-- Canonical shift endomorphism on `Set.Ioo (0 : ℝ) 1 ≃o Set.Ioo (0 : ℝ) 1`, fixing
 `(0, 1/2]` pointwise and acting as a rescaled copy of `g` on `(1/2, 1)`. -/
 noncomputable def thompsonShiftIoo (g : Set.Ioo (0 : ℝ) 1 ≃o Set.Ioo (0 : ℝ) 1) :
     Set.Ioo (0 : ℝ) 1 ≃o Set.Ioo (0 : ℝ) 1 where
-  toFun t := if h : t.1 ≤ 1 / 2 then t else
-    ⟨(1 + (g ⟨2 * t.1 - 1, Set.mem_Ioo.mpr ⟨by linarith [not_le.mp h],
-      by linarith [t.2.2]⟩⟩).1) / 2,
+  toFun t := if h : t.val ≤ 1 / 2 then t else
+    ⟨(1 + (g ⟨2 * t.val - 1, Set.mem_Ioo.mpr ⟨by linarith [not_le.mp h],
+      by linarith [t.property.2]⟩⟩).val) / 2,
       Set.mem_Ioo.mpr
-        ⟨by linarith [(g ⟨2 * t.1 - 1, Set.mem_Ioo.mpr ⟨by linarith [not_le.mp h],
-            by linarith [t.2.2]⟩⟩).2.1],
-         by linarith [(g ⟨2 * t.1 - 1, Set.mem_Ioo.mpr ⟨by linarith [not_le.mp h],
-            by linarith [t.2.2]⟩⟩).2.2]⟩⟩
-  invFun t := if h : t.1 ≤ 1 / 2 then t else
-    ⟨(1 + (g.symm ⟨2 * t.1 - 1, Set.mem_Ioo.mpr ⟨by linarith [not_le.mp h],
-      by linarith [t.2.2]⟩⟩).1) / 2,
+        ⟨by linarith [(g ⟨2 * t.val - 1, Set.mem_Ioo.mpr ⟨by linarith [not_le.mp h],
+            by linarith [t.property.2]⟩⟩).property.1],
+         by linarith [(g ⟨2 * t.val - 1, Set.mem_Ioo.mpr ⟨by linarith [not_le.mp h],
+            by linarith [t.property.2]⟩⟩).property.2]⟩⟩
+  invFun t := if h : t.val ≤ 1 / 2 then t else
+    ⟨(1 + (g.symm ⟨2 * t.val - 1, Set.mem_Ioo.mpr ⟨by linarith [not_le.mp h],
+      by linarith [t.property.2]⟩⟩).val) / 2,
       Set.mem_Ioo.mpr
-        ⟨by linarith [(g.symm ⟨2 * t.1 - 1, Set.mem_Ioo.mpr ⟨by linarith [not_le.mp h],
-            by linarith [t.2.2]⟩⟩).2.1],
-         by linarith [(g.symm ⟨2 * t.1 - 1, Set.mem_Ioo.mpr ⟨by linarith [not_le.mp h],
-            by linarith [t.2.2]⟩⟩).2.2]⟩⟩
+        ⟨by linarith [(g.symm ⟨2 * t.val - 1, Set.mem_Ioo.mpr ⟨by linarith [not_le.mp h],
+            by linarith [t.property.2]⟩⟩).property.1],
+         by linarith [(g.symm ⟨2 * t.val - 1, Set.mem_Ioo.mpr ⟨by linarith [not_le.mp h],
+            by linarith [t.property.2]⟩⟩).property.2]⟩⟩
   left_inv t := by exact shiftIooAux_left_inv g t
   right_inv t := by exact shiftIooAux_left_inv g.symm t
   map_rel_iff' := by exact (shiftIooAux_strictMono g).le_iff_le
 
 theorem thompsonShiftIoo_apply_of_le (g : Set.Ioo (0 : ℝ) 1 ≃o Set.Ioo (0 : ℝ) 1)
-    {t : Set.Ioo (0 : ℝ) 1} (ht : t.1 ≤ 1 / 2) : thompsonShiftIoo g t = t :=
+    {t : Set.Ioo (0 : ℝ) 1} (ht : t.val ≤ 1 / 2) : thompsonShiftIoo g t = t :=
   shiftIooAux_of_le g ht
 theorem thompsonShiftIoo_apply_of_gt (g : Set.Ioo (0 : ℝ) 1 ≃o Set.Ioo (0 : ℝ) 1)
-    {t : Set.Ioo (0 : ℝ) 1} (u : Set.Ioo (0 : ℝ) 1) (hu : 2 * t.1 - 1 = u.1) :
+    {t : Set.Ioo (0 : ℝ) 1} (u : Set.Ioo (0 : ℝ) 1) (hu : 2 * t.val - 1 = u.val) :
     (thompsonShiftIoo g t : ℝ) = (1 + (g u : ℝ)) / 2 :=
   shiftIooAux_of_gt g u hu
 
@@ -143,15 +150,17 @@ noncomputable def thompsonShiftIooHom :
     (Set.Ioo (0 : ℝ) 1 ≃o Set.Ioo (0 : ℝ) 1) →* (Set.Ioo (0 : ℝ) 1 ≃o Set.Ioo (0 : ℝ) 1) where
   toFun := thompsonShiftIoo
   map_one' := by
-    ext t; by_cases ht : t.1 ≤ 1 / 2
+    ext t; by_cases ht : t.val ≤ 1 / 2
     · rw [thompsonShiftIoo_apply_of_le _ ht]; rfl
-    · let u : Set.Ioo (0 : ℝ) 1 := ⟨2 * t.1 - 1, ⟨by linarith [not_le.mp ht], by linarith [t.2.2]⟩⟩
-      rw [thompsonShiftIoo_apply_of_gt _ u rfl]; change (1 + (2 * t.1 - 1)) / 2 = t.1; ring
+    · let u : Set.Ioo (0 : ℝ) 1 :=
+        ⟨2 * t.val - 1, ⟨by linarith [not_le.mp ht], by linarith [t.property.2]⟩⟩
+      rw [thompsonShiftIoo_apply_of_gt _ u rfl]; change (1 + (2 * t.val - 1)) / 2 = t.val; ring
   map_mul' f g := by
-    ext t; rw [RelIso.mul_apply]; by_cases ht : t.1 ≤ 1 / 2
+    ext t; rw [RelIso.mul_apply]; by_cases ht : t.val ≤ 1 / 2
     · rw [thompsonShiftIoo_apply_of_le (f * g) ht, thompsonShiftIoo_apply_of_le g ht,
         thompsonShiftIoo_apply_of_le f ht]
-    · let u : Set.Ioo (0 : ℝ) 1 := ⟨2 * t.1 - 1, ⟨by linarith [not_le.mp ht], by linarith [t.2.2]⟩⟩
+    · let u : Set.Ioo (0 : ℝ) 1 :=
+        ⟨2 * t.val - 1, ⟨by linarith [not_le.mp ht], by linarith [t.property.2]⟩⟩
       have hg : (thompsonShiftIoo g t : ℝ) = (1 + (g u : ℝ)) / 2 :=
         thompsonShiftIoo_apply_of_gt g u rfl
       rw [thompsonShiftIoo_apply_of_gt (f * g) u rfl,
@@ -161,32 +170,34 @@ noncomputable def thompsonShiftIooHom :
     thompsonShiftIooHom g = thompsonShiftIoo g := rfl
 theorem thompsonShiftIooHom_injective : Function.Injective thompsonShiftIooHom := by
   intro f g h; ext u
-  let t : Set.Ioo (0 : ℝ) 1 := ⟨(1 + u.1) / 2, ⟨by linarith [u.2.1], by linarith [u.2.2]⟩⟩
+  let t : Set.Ioo (0 : ℝ) 1 :=
+      ⟨(1 + u.val) / 2, ⟨by linarith [u.property.1], by linarith [u.property.2]⟩⟩
   have hu := congrArg (fun k ↦ (k t : ℝ)) h; dsimp only [thompsonShiftIooHom_apply] at hu
   rw [thompsonShiftIoo_apply_of_gt f u (by dsimp [t]; ring),
     thompsonShiftIoo_apply_of_gt g u (by dsimp [t]; ring)] at hu; linarith
 
 private theorem val_thompsonSigmaUnit_apply (x : Set.Ioo (0 : ℝ) 1) :
     (thompsonSigmaUnit x : ℝ) =
-      if x.1 ≤ 1 / 2 then x.1 / 2
-      else if x.1 ≤ 3 / 4 then x.1 - 1 / 4 else 2 * x.1 - 1 := rfl
+      if x.val ≤ 1 / 2 then x.val / 2
+      else if x.val ≤ 3 / 4 then x.val - 1 / 4 else 2 * x.val - 1 := rfl
 private theorem val_thompsonSigmaUnit_symm_apply (x : Set.Ioo (0 : ℝ) 1) :
     (thompsonSigmaUnit.symm x : ℝ) =
-      if x.1 ≤ 1 / 4 then 2 * x.1
-      else if x.1 ≤ 1 / 2 then x.1 + 1 / 4 else (x.1 + 1) / 2 := rfl
+      if x.val ≤ 1 / 4 then 2 * x.val
+      else if x.val ≤ 1 / 2 then x.val + 1 / 4 else (x.val + 1) / 2 := rfl
 private theorem val_thompsonTauUnit_apply (x : Set.Ioo (0 : ℝ) 1) :
     (thompsonTauUnit x : ℝ) =
-      if x.1 ≤ 1 / 2 then x.1
-      else if x.1 ≤ 3 / 4 then x.1 / 2 + 1 / 4
-      else if x.1 ≤ 7 / 8 then x.1 - 1 / 8 else 2 * x.1 - 1 := rfl
+      if x.val ≤ 1 / 2 then x.val
+      else if x.val ≤ 3 / 4 then x.val / 2 + 1 / 4
+      else if x.val ≤ 7 / 8 then x.val - 1 / 8 else 2 * x.val - 1 := rfl
 
 theorem thompsonShiftIoo_sigmaUnit :
     thompsonShiftIooHom thompsonSigmaUnit = thompsonTauUnit := by
   ext t; dsimp only [thompsonShiftIooHom_apply]
-  by_cases ht : t.1 ≤ 1 / 2
+  by_cases ht : t.val ≤ 1 / 2
   · rw [thompsonShiftIoo_apply_of_le _ ht, val_thompsonTauUnit_apply,
       ite_eq_left_iff.mpr fun h ↦ absurd ht h]
-  · let u : Set.Ioo (0 : ℝ) 1 := ⟨2 * t.1 - 1, ⟨by linarith [not_le.mp ht], by linarith [t.2.2]⟩⟩
+  · let u : Set.Ioo (0 : ℝ) 1 :=
+      ⟨2 * t.val - 1, ⟨by linarith [not_le.mp ht], by linarith [t.property.2]⟩⟩
     rw [thompsonShiftIoo_apply_of_gt _ u rfl, val_thompsonSigmaUnit_apply,
       val_thompsonTauUnit_apply]; dsimp only [u]; split_ifs <;> linarith
 
@@ -195,22 +206,23 @@ theorem thompsonShiftIoo_tauUnit :
       thompsonSigmaUnit⁻¹ * thompsonTauUnit * thompsonSigmaUnit := by
   ext t; dsimp only [thompsonShiftIooHom_apply]; rw [RelIso.mul_apply, RelIso.mul_apply]
   change _ = (thompsonSigmaUnit.symm (thompsonTauUnit (thompsonSigmaUnit t)) : ℝ)
-  by_cases h12 : t.1 ≤ 1 / 2
+  by_cases h12 : t.val ≤ 1 / 2
   · rw [thompsonShiftIoo_apply_of_le _ h12]
-    have hs : (thompsonSigmaUnit t : ℝ) = t.1 / 2 := by
+    have hs : (thompsonSigmaUnit t : ℝ) = t.val / 2 := by
       rw [val_thompsonSigmaUnit_apply]; split_ifs; linarith
-    have ht' : (thompsonTauUnit (thompsonSigmaUnit t) : ℝ) = t.1 / 2 := by
+    have ht' : (thompsonTauUnit (thompsonSigmaUnit t) : ℝ) = t.val / 2 := by
       rw [val_thompsonTauUnit_apply, hs]; split_ifs <;> linarith
     rw [val_thompsonSigmaUnit_symm_apply, ht']; split_ifs <;> linarith
-  · let u : Set.Ioo (0 : ℝ) 1 := ⟨2 * t.1 - 1, ⟨by linarith [not_le.mp h12], by linarith [t.2.2]⟩⟩
+  · let u : Set.Ioo (0 : ℝ) 1 :=
+      ⟨2 * t.val - 1, ⟨by linarith [not_le.mp h12], by linarith [t.property.2]⟩⟩
     rw [thompsonShiftIoo_apply_of_gt _ u rfl, val_thompsonTauUnit_apply]
-    by_cases h34 : t.1 ≤ 3 / 4
-    · have hs : (thompsonSigmaUnit t : ℝ) = t.1 - 1 / 4 := by
+    by_cases h34 : t.val ≤ 3 / 4
+    · have hs : (thompsonSigmaUnit t : ℝ) = t.val - 1 / 4 := by
         rw [val_thompsonSigmaUnit_apply]; split_ifs; linarith
-      have ht' : (thompsonTauUnit (thompsonSigmaUnit t) : ℝ) = t.1 - 1 / 4 := by
+      have ht' : (thompsonTauUnit (thompsonSigmaUnit t) : ℝ) = t.val - 1 / 4 := by
         rw [val_thompsonTauUnit_apply, hs]; split_ifs <;> linarith
       rw [val_thompsonSigmaUnit_symm_apply, ht']; dsimp only [u]; split_ifs <;> linarith
-    · have hs : (thompsonSigmaUnit t : ℝ) = 2 * t.1 - 1 := by
+    · have hs : (thompsonSigmaUnit t : ℝ) = 2 * t.val - 1 := by
         rw [val_thompsonSigmaUnit_apply]; split_ifs; linarith
       rw [val_thompsonSigmaUnit_symm_apply, val_thompsonTauUnit_apply, hs]
       dsimp only [u]; split_ifs <;> linarith
@@ -238,12 +250,12 @@ theorem thompsonShiftIoo_mem {g : Set.Ioo (0 : ℝ) 1 ≃o Set.Ioo (0 : ℝ) 1}
     (hg : g ∈ ThompsonGroupFUnit) : thompsonShiftIooHom g ∈ ThompsonGroupFUnit := by
   have hmem : ∀ y : ThompsonGroupFUnit,
       y ∈ Subgroup.closure ({sigma, tau} : Set ThompsonGroupFUnit) →
-      thompsonShiftIooHom y.1 ∈ ThompsonGroupFUnit := fun y hy ↦ by
+      thompsonShiftIooHom y.val ∈ ThompsonGroupFUnit := fun y hy ↦ by
     induction hy using Subgroup.closure_induction with
     | mem z hz =>
       rcases hz with rfl | rfl
-      · rw [coe_sigma, thompsonShiftIoo_sigmaUnit]; exact tau.2
-      · rw [coe_tau, thompsonShiftIoo_tauUnit]; exact (sigma⁻¹ * tau * sigma).2
+      · rw [coe_sigma, thompsonShiftIoo_sigmaUnit]; exact tau.property
+      · rw [coe_tau, thompsonShiftIoo_tauUnit]; exact (sigma⁻¹ * tau * sigma).property
     | one => rw [OneMemClass.coe_one, map_one]; exact one_mem _
     | mul _ _ _ _ hy₁ hy₂ => rw [Subgroup.coe_mul, map_mul]; exact mul_mem hy₁ hy₂
     | inv _ _ hy₁ => rw [InvMemClass.coe_inv, map_inv]; exact inv_mem hy₁
@@ -252,12 +264,12 @@ theorem thompsonShiftIoo_mem {g : Set.Ioo (0 : ℝ) 1 ≃o Set.Ioo (0 : ℝ) 1}
 /-- Canonical shift endomorphism of `ThompsonGroupFUnit`, mapping `σ ↦ τ` and
 `τ ↦ σ⁻¹ τ σ`. -/
 noncomputable def shift : ThompsonGroupFUnit →* ThompsonGroupFUnit where
-  toFun g := ⟨thompsonShiftIooHom g.1, thompsonShiftIoo_mem g.2⟩
+  toFun g := ⟨thompsonShiftIooHom g.val, thompsonShiftIoo_mem g.property⟩
   map_one' := Subtype.ext (map_one _)
   map_mul' _ _ := Subtype.ext (map_mul _ _ _)
 
 @[simp, grind =] theorem coe_shift (g : ThompsonGroupFUnit) :
-    (shift g : Set.Ioo (0 : ℝ) 1 ≃o Set.Ioo (0 : ℝ) 1) = thompsonShiftIooHom g.1 := rfl
+    (shift g : Set.Ioo (0 : ℝ) 1 ≃o Set.Ioo (0 : ℝ) 1) = thompsonShiftIooHom g.val := rfl
 @[simp, grind =] theorem shift_sigma : shift sigma = tau :=
   Subtype.ext (by rw [coe_shift, coe_sigma, thompsonShiftIoo_sigmaUnit]; rfl)
 @[simp, grind =] theorem shift_tau : shift tau = sigma⁻¹ * tau * sigma :=
@@ -839,7 +851,7 @@ private theorem freydHeller_L4_aux :
     ∀ L : ℕ, ∀ u v : List ℕ, u.length + v.length ≤ L →
       u.Pairwise (· ≤ ·) → v.Pairwise (· ≤ ·) → wordProd u * (wordProd v)⁻¹ ≠ 1 →
       ∃ (i : Fin 2) (n : ℤ) (b : ThompsonFInfinitePresented),
-        n ≠ 0 ∧ IsConj (of i.1 ^ n * (shift^[i.1 + 1]) b) (wordProd u * (wordProd v)⁻¹) := by
+        n ≠ 0 ∧ IsConj (of i.val ^ n * (shift^[i.val + 1]) b) (wordProd u * (wordProd v)⁻¹) := by
   intro L; induction L using Nat.strong_induction_on with
   | ind L ih =>
     intro u v hlen hu hv hne
@@ -848,25 +860,26 @@ private theorem freydHeller_L4_aux :
     obtain ⟨m, hm_mem, hmu, hmv⟩ := exists_min_of_sorted_ne_nil u v hu hv hne_nil
     have handle_le_one : ∀ (i : Fin 2) (u₀ v₀ : List ℕ),
         u₀.length + v₀.length ≤ L → u₀.Pairwise (· ≤ ·) → v₀.Pairwise (· ≤ ·) →
-        (i.1 ∈ u₀ ∨ i.1 ∈ v₀) → (∀ a ∈ u₀, i.1 ≤ a) → (∀ b ∈ v₀, i.1 ≤ b) →
+        (i.val ∈ u₀ ∨ i.val ∈ v₀) → (∀ a ∈ u₀, i.val ≤ a) → (∀ b ∈ v₀, i.val ≤ b) →
         wordProd u₀ * (wordProd v₀)⁻¹ ≠ 1 →
         ∃ (i' : Fin 2) (n' : ℤ) (b' : ThompsonFInfinitePresented),
-          n' ≠ 0 ∧ IsConj (of i'.1 ^ n' * (shift^[i'.1 + 1]) b')
+          n' ≠ 0 ∧ IsConj (of i'.val ^ n' * (shift^[i'.val + 1]) b')
             (wordProd u₀ * (wordProd v₀)⁻¹) := by
       intro i u₀ v₀ hlen₀ hu₀ hv₀ hi_mem hiu hiv hne₀
-      obtain ⟨p, u', rfl, hpu', hgt_u'⟩ := splitSortedMin i.1 u₀ hu₀ hiu
-      obtain ⟨q, v', rfl, hpv', hgt_v'⟩ := splitSortedMin i.1 v₀ hv₀ hiv
+      obtain ⟨p, u', rfl, hpu', hgt_u'⟩ := splitSortedMin i.val u₀ hu₀ hiu
+      obtain ⟨q, v', rfl, hpv', hgt_v'⟩ := splitSortedMin i.val v₀ hv₀ hiv
       have hpq : p ≠ 0 ∨ q ≠ 0 := by
         rcases hi_mem with h | h <;> rw [List.mem_append, List.mem_replicate] at h
-        · exact h.elim (fun h1 ↦ Or.inl h1.1) fun h1 ↦ absurd (hgt_u' i.1 h1) (by omega)
-        · exact h.elim (fun h1 ↦ Or.inr h1.1) fun h1 ↦ absurd (hgt_v' i.1 h1) (by omega)
-      let b₀ := wordProd (u'.map (· - (i.1 + 1))) * (wordProd (v'.map (· - (i.1 + 1))))⁻¹
-      have hb₀ : (shift^[i.1 + 1]) b₀ = wordProd u' * (wordProd v')⁻¹ := by
+        · exact h.elim (fun h1 ↦ Or.inl h1.1) fun h1 ↦ absurd (hgt_u' i.val h1) (by omega)
+        · exact h.elim (fun h1 ↦ Or.inr h1.1) fun h1 ↦ absurd (hgt_v' i.val h1) (by omega)
+      let b₀ := wordProd (u'.map (· - (i.val + 1))) * (wordProd (v'.map (· - (i.val + 1))))⁻¹
+      have hb₀ : (shift^[i.val + 1]) b₀ = wordProd u' * (wordProd v')⁻¹ := by
         dsimp only [b₀]; rw [shift_iterate_mul, shift_iterate_inv,
-          wordProd_map_sub_add (i.1 + 1) u' hgt_u', wordProd_map_sub_add (i.1 + 1) v' hgt_v']
-      have hconj_step : IsConj (of i.1 ^ ((p : ℤ) - (q : ℤ)) * (shift^[i.1 + 1]) b₀)
-          (wordProd (List.replicate p i.1 ++ u') * (wordProd (List.replicate q i.1 ++ v'))⁻¹) := by
-        rw [hb₀]; refine isConj_iff.mpr ⟨of i.1 ^ (q : ℤ), ?_⟩
+          wordProd_map_sub_add (i.val + 1) u' hgt_u', wordProd_map_sub_add (i.val + 1) v' hgt_v']
+      have hconj_step : IsConj (of i.val ^ ((p : ℤ) - (q : ℤ)) * (shift^[i.val + 1]) b₀)
+          (wordProd (List.replicate p i.val ++ u') * (wordProd
+              (List.replicate q i.val ++ v'))⁻¹) := by
+        rw [hb₀]; refine isConj_iff.mpr ⟨of i.val ^ (q : ℤ), ?_⟩
         rw [wordProd_append, wordProd_append, wordProd_replicate, wordProd_replicate,
           mul_inv_rev, zpow_sub, zpow_natCast, zpow_natCast]; group
       by_cases hneq : (p : ℤ) - (q : ℤ) ≠ 0
@@ -874,8 +887,8 @@ private theorem freydHeller_L4_aux :
       · have hp_eq_q : p = q := by omega
         have hp_pos : 1 ≤ p := by omega
         have hconj_rem : IsConj (wordProd u' * (wordProd v')⁻¹)
-            (wordProd (List.replicate p i.1 ++ u') *
-              (wordProd (List.replicate q i.1 ++ v'))⁻¹) := by
+            (wordProd (List.replicate p i.val ++ u') *
+              (wordProd (List.replicate q i.val ++ v'))⁻¹) := by
           simpa [show (p : ℤ) - (q : ℤ) = 0 by omega, hb₀] using hconj_step
         have hne' : wordProd u' * (wordProd v')⁻¹ ≠ 1 := fun h1 ↦
           hne₀ (by rwa [h1, isConj_one_right] at hconj_rem)
@@ -917,14 +930,14 @@ private theorem freydHeller_L4_aux :
 conjugate to `of i.1 ^ n * (shift^[i.1 + 1]) b` for some `i : Fin 2`, `n ≠ 0`, and `b`. -/
 theorem freydHeller_L4 {x : ThompsonFInfinitePresented} (hx : x ≠ 1) :
     ∃ (i : Fin 2) (n : ℤ) (b : ThompsonFInfinitePresented),
-      n ≠ 0 ∧ IsConj (of i.1 ^ n * (shift^[i.1 + 1]) b) x := by
+      n ≠ 0 ∧ IsConj (of i.val ^ n * (shift^[i.val + 1]) b) x := by
   obtain ⟨u, v, hu, hv, rfl⟩ := exists_wordProd_mul_inv_sorted x
   exact freydHeller_L4_aux (u.length + v.length) u v le_rfl hu hv hx
 
 /-- Symmetric form of **Freyd–Heller Lemma L4** in `ThompsonFInfinitePresented`. -/
 theorem freydHeller_L4_symm {x : ThompsonFInfinitePresented} (hx : x ≠ 1) :
     ∃ (i : Fin 2) (n : ℤ) (b : ThompsonFInfinitePresented),
-      n ≠ 0 ∧ IsConj x (of i.1 ^ n * (shift^[i.1 + 1]) b) :=
+      n ≠ 0 ∧ IsConj x (of i.val ^ n * (shift^[i.val + 1]) b) :=
   let ⟨i, n, b, hn, hc⟩ := freydHeller_L4 hx; ⟨i, n, b, hn, hc.symm⟩
 
 end ThompsonFInfinitePresented
@@ -945,13 +958,13 @@ private theorem subgroup_mul_comm_of_commute {G : Type*} [Group G] (f : ℕ → 
     | one => exact Commute.one_left _
     | mul _ _ _ _ h₁ h₂ => exact h₁.mul_left h₂
     | inv _ _ h => exact h.inv_left
-  have h2 : ∀ z ∈ Subgroup.closure (Set.range f), Commute x.1 z := fun z hz ↦ by
+  have h2 : ∀ z ∈ Subgroup.closure (Set.range f), Commute x.val z := fun z hz ↦ by
     induction hz using Subgroup.closure_induction with
-    | mem g hg => rcases hg with ⟨j, rfl⟩; exact h1 x.1 x.2 j
+    | mem g hg => rcases hg with ⟨j, rfl⟩; exact h1 x.val x.property j
     | one => exact Commute.one_right _
     | mul _ _ _ _ h₁ h₂ => exact h₁.mul_right h₂
     | inv _ _ h => exact h.inv_right
-  exact Subtype.ext (h2 y.1 y.2).eq
+  exact Subtype.ext (h2 y.val y.property).eq
 
 end ThompsonGroupF
 
@@ -961,14 +974,15 @@ namespace ThompsonGroupFReal
 conjugate to `gamma i ^ n * (shift^[i.1 + 1]) b` for some `i : Fin 2`, `n ≠ 0`, and `b ∈ F_ℝ`. -/
 theorem freydHeller_L4 {x : ThompsonGroupFReal} (hx : x ≠ 1) :
     ∃ (i : Fin 2) (n : ℤ) (b : ThompsonGroupFReal),
-      n ≠ 0 ∧ IsConj (gamma i ^ n * (shift^[i.1 + 1]) b) x := by
+      n ≠ 0 ∧ IsConj (gamma i ^ n * (shift^[i.val + 1]) b) x := by
   have hx' : thompsonFInfinitePresentedMulEquivReal.symm x ≠ 1 :=
     fun h ↦ hx (by simpa using congrArg thompsonFInfinitePresentedMulEquivReal h)
   obtain ⟨i, n, b, hn, hconj⟩ := ThompsonFInfinitePresented.freydHeller_L4 hx'
   refine ⟨i, n, thompsonFInfinitePresentedMulEquivReal b, hn, ?_⟩
   have hmap := thompsonFInfinitePresentedMulEquivReal.toMonoidHom.map_isConj hconj
   have hsh := monoidHom_iterate_apply thompsonFInfinitePresentedMulEquivReal
-    ThompsonFInfinitePresented.shift shift thompsonFInfinitePresentedMulEquivReal_shift (i.1 + 1) b
+    ThompsonFInfinitePresented.shift shift thompsonFInfinitePresentedMulEquivReal_shift (i.val +
+        1) b
   simp only [map_mul, map_zpow, MulEquiv.coe_toMonoidHom,
     thompsonFInfinitePresentedMulEquivReal_of, MulEquiv.apply_symm_apply] at hmap
   rwa [hsh] at hmap
@@ -976,7 +990,7 @@ theorem freydHeller_L4 {x : ThompsonGroupFReal} (hx : x ≠ 1) :
 /-- Symmetric form of **Freyd–Heller Lemma L4** in `ThompsonGroupFReal`. -/
 theorem freydHeller_L4_symm {x : ThompsonGroupFReal} (hx : x ≠ 1) :
     ∃ (i : Fin 2) (n : ℤ) (b : ThompsonGroupFReal),
-      n ≠ 0 ∧ IsConj x (gamma i ^ n * (shift^[i.1 + 1]) b) :=
+      n ≠ 0 ∧ IsConj x (gamma i ^ n * (shift^[i.val + 1]) b) :=
   let ⟨i, n, b, hn, hc⟩ := freydHeller_L4 hx; ⟨i, n, b, hn, hc.symm⟩
 
 end ThompsonGroupFReal
@@ -986,14 +1000,15 @@ namespace ThompsonGroupFUnit
 /-- **Freyd–Heller Lemma L4** in `ThompsonGroupFUnit`. -/
 theorem freydHeller_L4 {x : ThompsonGroupFUnit} (hx : x ≠ 1) :
     ∃ (i : Fin 2) (n : ℤ) (b : ThompsonGroupFUnit),
-      n ≠ 0 ∧ IsConj (gamma i ^ n * (shift^[i.1 + 1]) b) x := by
+      n ≠ 0 ∧ IsConj (gamma i ^ n * (shift^[i.val + 1]) b) x := by
   have hx' : thompsonFInfinitePresentedMulEquivUnit.symm x ≠ 1 :=
     fun h ↦ hx (by simpa using congrArg thompsonFInfinitePresentedMulEquivUnit h)
   obtain ⟨i, n, b, hn, hconj⟩ := ThompsonFInfinitePresented.freydHeller_L4 hx'
   refine ⟨i, n, thompsonFInfinitePresentedMulEquivUnit b, hn, ?_⟩
   have hmap := thompsonFInfinitePresentedMulEquivUnit.toMonoidHom.map_isConj hconj
   have hsh := monoidHom_iterate_apply thompsonFInfinitePresentedMulEquivUnit
-    ThompsonFInfinitePresented.shift shift thompsonFInfinitePresentedMulEquivUnit_shift (i.1 + 1) b
+    ThompsonFInfinitePresented.shift shift thompsonFInfinitePresentedMulEquivUnit_shift (i.val +
+        1) b
   simp only [map_mul, map_zpow, MulEquiv.coe_toMonoidHom,
     thompsonFInfinitePresentedMulEquivUnit_of, MulEquiv.apply_symm_apply] at hmap
   rwa [hsh] at hmap
@@ -1192,7 +1207,7 @@ private theorem prod_erase_fix_testPt (m : ℕ →₀ ℤ) (j : ℕ) :
   refine Finset.prod_induction _ (fun (y : freeAbelianSubgroup) ↦
       ((y : ThompsonGroupFReal) : ℝ ≃o ℝ) (3 * (j : ℝ)) = 3 * (j : ℝ))
     (fun a b ha hb ↦ by
-      rw [show ((a * b : freeAbelianSubgroup) : ThompsonGroupFReal) = a.1 * b.1 from rfl,
+      rw [show ((a * b : freeAbelianSubgroup) : ThompsonGroupFReal) = a.val * b.val from rfl,
         Subgroup.coe_mul, RelIso.mul_apply, hb, ha])
     rfl fun i hi ↦ ?_
   have hij : i ≠ j := fun h' ↦ by
@@ -1222,52 +1237,52 @@ theorem finsuppLift_injective : Function.Injective finsuppLift := by
   exact congrArg Multiplicative.ofAdd hm_eq
 
 /-- Additive homomorphism `FreeAbelianGroup ℕ →+ Additive freeAbelianSubgroup` sending
-`FreeAbelianGroup.of i ↦ freeAbelianGen i`. -/
-noncomputable def freeAbelianLiftAdd : FreeAbelianGroup ℕ →+ Additive freeAbelianSubgroup :=
-  FreeAbelianGroup.lift fun i ↦
+`FreeAddCommGroup.of i ↦ freeAbelianGen i`. -/
+noncomputable def freeAbelianLiftAdd : FreeAddCommGroup ℕ →+ Additive freeAbelianSubgroup :=
+  FreeAddCommGroup.lift fun i ↦
     Additive.ofMul ⟨freeAbelianGen i, freeAbelianGen_mem_freeAbelianSubgroup i⟩
 
 /-- Multiplicative homomorphism `Multiplicative (FreeAbelianGroup ℕ) →* ThompsonGroupFReal`
-sending `Multiplicative.ofAdd (FreeAbelianGroup.of i) ↦ freeAbelianGen i`. -/
-noncomputable def freeAbelianLift : Multiplicative (FreeAbelianGroup ℕ) →* ThompsonGroupFReal :=
+sending `Multiplicative.ofAdd (FreeAddCommGroup.of i) ↦ freeAbelianGen i`. -/
+noncomputable def freeAbelianLift : Multiplicative (FreeAddCommGroup ℕ) →* ThompsonGroupFReal :=
   freeAbelianSubgroup.subtype.comp (AddMonoidHom.toMultiplicativeLeft freeAbelianLiftAdd)
 
 @[simp, grind =] theorem freeAbelianLift_of (i : ℕ) :
-    freeAbelianLift (Multiplicative.ofAdd (FreeAbelianGroup.of i)) = freeAbelianGen i := by
+    freeAbelianLift (Multiplicative.ofAdd (FreeAddCommGroup.of i)) = freeAbelianGen i := by
   simp [freeAbelianLift, freeAbelianLiftAdd]
 
-theorem freeAbelianLift_eq_finsuppLift (a : Multiplicative (FreeAbelianGroup ℕ)) :
+theorem freeAbelianLift_eq_finsuppLift (a : Multiplicative (FreeAddCommGroup ℕ)) :
     freeAbelianLift a =
-      finsuppLift (Multiplicative.ofAdd (FreeAbelianGroup.equivFinsupp ℕ a.toAdd)) := by
+      finsuppLift (Multiplicative.ofAdd (FreeAddCommGroup.equivFinsupp ℕ a.toAdd)) := by
   induction a using Multiplicative.rec with | _ a =>
-  induction a using FreeAbelianGroup.induction_on with
+  induction a using FreeAddCommGroup.induction_on with
   | zero => simp
-  | of i => simp [FreeAbelianGroup.equivFinsupp_apply]
+  | of i => simp [FreeAddCommGroup.equivFinsupp_apply]
   | neg i _ =>
-    change freeAbelianLift ((Multiplicative.ofAdd (FreeAbelianGroup.of i))⁻¹) =
+    change freeAbelianLift ((Multiplicative.ofAdd (FreeAddCommGroup.of i))⁻¹) =
       finsuppLift (Multiplicative.ofAdd
-        ((FreeAbelianGroup.equivFinsupp ℕ) (-FreeAbelianGroup.of i)))
-    have h2 : (FreeAbelianGroup.equivFinsupp ℕ) (-FreeAbelianGroup.of i) =
-        -(Finsupp.single i (1 : ℤ)) := by simp [FreeAbelianGroup.equivFinsupp_apply]
+        ((FreeAddCommGroup.equivFinsupp ℕ) (-FreeAddCommGroup.of i)))
+    have h2 : (FreeAddCommGroup.equivFinsupp ℕ) (-FreeAddCommGroup.of i) =
+        -(Finsupp.single i (1 : ℤ)) := by simp [FreeAddCommGroup.equivFinsupp_apply]
     have h3 : (Multiplicative.ofAdd (-(Finsupp.single i (1 : ℤ)))) =
         (Multiplicative.ofAdd (Finsupp.single i (1 : ℤ)))⁻¹ := rfl
     rw [h2, h3, map_inv, map_inv, freeAbelianLift_of, finsuppLift_single, zpow_one]
   | add x y hx hy =>
     have h1 : Multiplicative.ofAdd (x + y) = Multiplicative.ofAdd x * Multiplicative.ofAdd y := rfl
-    have h2 : (FreeAbelianGroup.equivFinsupp ℕ) (x + y) =
-        FreeAbelianGroup.equivFinsupp ℕ x + FreeAbelianGroup.equivFinsupp ℕ y := map_add _ _ _
-    have h3 : (Multiplicative.ofAdd (FreeAbelianGroup.equivFinsupp ℕ x +
-        FreeAbelianGroup.equivFinsupp ℕ y)) =
-        Multiplicative.ofAdd (FreeAbelianGroup.equivFinsupp ℕ x) *
-          Multiplicative.ofAdd (FreeAbelianGroup.equivFinsupp ℕ y) := rfl
+    have h2 : (FreeAddCommGroup.equivFinsupp ℕ) (x + y) =
+        FreeAddCommGroup.equivFinsupp ℕ x + FreeAddCommGroup.equivFinsupp ℕ y := map_add _ _ _
+    have h3 : (Multiplicative.ofAdd (FreeAddCommGroup.equivFinsupp ℕ x +
+        FreeAddCommGroup.equivFinsupp ℕ y)) =
+        Multiplicative.ofAdd (FreeAddCommGroup.equivFinsupp ℕ x) *
+          Multiplicative.ofAdd (FreeAddCommGroup.equivFinsupp ℕ y) := rfl
     change freeAbelianLift (Multiplicative.ofAdd (x + y)) =
-      finsuppLift (Multiplicative.ofAdd ((FreeAbelianGroup.equivFinsupp ℕ) (x + y)))
+      finsuppLift (Multiplicative.ofAdd ((FreeAddCommGroup.equivFinsupp ℕ) (x + y)))
     rw [h1, h2, h3, map_mul, map_mul]
     exact congrArg₂ (· * ·) hx hy
 
 theorem freeAbelianLift_injective : Function.Injective freeAbelianLift := fun a b h ↦ by
   rw [freeAbelianLift_eq_finsuppLift, freeAbelianLift_eq_finsuppLift] at h
-  exact (FreeAbelianGroup.equivFinsupp ℕ).injective
+  exact (FreeAddCommGroup.equivFinsupp ℕ).injective
     (congrArg Multiplicative.toAdd (finsuppLift_injective h))
 theorem freeAbelianLiftAdd_injective : Function.Injective freeAbelianLiftAdd := fun a b h ↦
   freeAbelianLift_injective (by
@@ -1277,7 +1292,7 @@ theorem freeAbelianLiftAdd_injective : Function.Injective freeAbelianLiftAdd := 
 
 /-- Explicit group isomorphism `Multiplicative (FreeAbelianGroup ℕ) ≃* freeAbelianSubgroup`. -/
 noncomputable def freeAbelianMulEquiv :
-    Multiplicative (FreeAbelianGroup ℕ) ≃* freeAbelianSubgroup :=
+    Multiplicative (FreeAddCommGroup ℕ) ≃* freeAbelianSubgroup :=
   MulEquiv.ofBijective (AddMonoidHom.toMultiplicativeLeft freeAbelianLiftAdd) ⟨
     fun _ _ h ↦ freeAbelianLiftAdd_injective (congrArg Additive.ofMul h),
     fun x ↦ by
@@ -1288,7 +1303,7 @@ noncomputable def freeAbelianMulEquiv :
         induction hy using Subgroup.closure_induction with
         | mem _ hmem =>
           rcases hmem with ⟨i, rfl⟩
-          exact ⟨Multiplicative.ofAdd (FreeAbelianGroup.of i), by simp [freeAbelianLiftAdd]⟩
+          exact ⟨Multiplicative.ofAdd (FreeAddCommGroup.of i), by simp [freeAbelianLiftAdd]⟩
         | one => exact ⟨1, by simp⟩
         | mul _ _ _ _ ha hb =>
           rcases ha with ⟨a, ha⟩; rcases hb with ⟨b, hb⟩
@@ -1351,29 +1366,29 @@ theorem finsuppLift_injective : Function.Injective finsuppLift := fun a b h ↦
     (by rw [← gammaHom_finsuppLift, ← gammaHom_finsuppLift, h])
 
 /-- Additive homomorphism `FreeAbelianGroup ℕ →+ Additive freeAbelianSubgroup`. -/
-noncomputable def freeAbelianLiftAdd : FreeAbelianGroup ℕ →+ Additive freeAbelianSubgroup :=
-  FreeAbelianGroup.lift fun i ↦
+noncomputable def freeAbelianLiftAdd : FreeAddCommGroup ℕ →+ Additive freeAbelianSubgroup :=
+  FreeAddCommGroup.lift fun i ↦
     Additive.ofMul ⟨freeAbelianGen i, freeAbelianGen_mem_freeAbelianSubgroup i⟩
 
 /-- Multiplicative homomorphism
 `Multiplicative (FreeAbelianGroup ℕ) →* ThompsonFInfinitePresented`. -/
 noncomputable def freeAbelianLift :
-    Multiplicative (FreeAbelianGroup ℕ) →* ThompsonFInfinitePresented :=
+    Multiplicative (FreeAddCommGroup ℕ) →* ThompsonFInfinitePresented :=
   freeAbelianSubgroup.subtype.comp (AddMonoidHom.toMultiplicativeLeft freeAbelianLiftAdd)
 
 @[simp, grind =] theorem freeAbelianLift_of (i : ℕ) :
-    freeAbelianLift (Multiplicative.ofAdd (FreeAbelianGroup.of i)) = freeAbelianGen i := by
+    freeAbelianLift (Multiplicative.ofAdd (FreeAddCommGroup.of i)) = freeAbelianGen i := by
   simp [freeAbelianLift, freeAbelianLiftAdd]
 
-theorem gammaHom_freeAbelianLift (a : Multiplicative (FreeAbelianGroup ℕ)) :
+theorem gammaHom_freeAbelianLift (a : Multiplicative (FreeAddCommGroup ℕ)) :
     gammaHom (freeAbelianLift a) = ThompsonGroupFReal.freeAbelianLift a := by
   induction a using Multiplicative.rec with | _ a =>
-  induction a using FreeAbelianGroup.induction_on with
+  induction a using FreeAddCommGroup.induction_on with
   | zero => simp
   | of i => simp
   | neg i _ =>
-    have hneg : Multiplicative.ofAdd (-FreeAbelianGroup.of i) =
-        (Multiplicative.ofAdd (FreeAbelianGroup.of i))⁻¹ := rfl
+    have hneg : Multiplicative.ofAdd (-FreeAddCommGroup.of i) =
+        (Multiplicative.ofAdd (FreeAddCommGroup.of i))⁻¹ := rfl
     rw [hneg, map_inv, map_inv, map_inv, freeAbelianLift_of,
       ThompsonGroupFReal.freeAbelianLift_of, gammaHom_freeAbelianGen]
   | add x y hx hy =>
@@ -1404,9 +1419,9 @@ theorem freeAbelianGen_ne_one (i : ℕ) : freeAbelianGen i ≠ 1 := fun h ↦ by
   have hev := (freeAbelianGen_zpow_apply_testPt_eq_iff i 1).mp (by rw [zpow_one, h]; rfl)
   omega
 theorem freeAbelianGen_injective : Function.Injective freeAbelianGen := fun i j h ↦
-  FreeAbelianGroup.of_injective (congrArg Multiplicative.toAdd (freeAbelianLift_injective
-    (by simpa using h : freeAbelianLift (Multiplicative.ofAdd (FreeAbelianGroup.of i)) =
-      freeAbelianLift (Multiplicative.ofAdd (FreeAbelianGroup.of j)))))
+  FreeAddCommGroup.of_injective (congrArg Multiplicative.toAdd (freeAbelianLift_injective
+    (by simpa using h : freeAbelianLift (Multiplicative.ofAdd (FreeAddCommGroup.of i)) =
+      freeAbelianLift (Multiplicative.ofAdd (FreeAddCommGroup.of j)))))
 
 theorem sigma_notMem_range_shift : sigma ∉ MonoidHom.range shift := by
   rintro ⟨g, hg⟩

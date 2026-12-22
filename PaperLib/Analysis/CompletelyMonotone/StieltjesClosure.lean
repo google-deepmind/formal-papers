@@ -50,6 +50,11 @@ the classical structural closure properties from Chapters 2, 6, and 7 of Schilli
   `TauCeti.IsCompleteBernsteinFunction.isStieltjesFunction_const_sub_of_tendsto_atTop`.
 - **Positivity of continuous Laplace densities**:
   `CompletelyMonotone.nonneg_of_realLaplaceTransform_isCompletelyMonotoneOnIoi`.
+
+## References
+
+* K. Górska, A. Horzela, *Non-Debye relaxations: two types of memories and their Stieltjes
+  character*, arXiv:2104.04973 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

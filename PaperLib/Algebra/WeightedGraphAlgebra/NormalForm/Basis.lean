@@ -108,29 +108,29 @@ private noncomputable def actLetterSingle {spec : ∀ u : V, IsRegularVertex u �
               match l, l', hforb with
               | .arrow (a := a₁) (b := _) e i, .ghost (a := _) (b := _) f j, hforb =>
                 let hu : IsRegularVertex a₁ := isRegularVertex_of_forb_arrow_ghost hforb
-                (@ite _ (i.1 = j.1) (Classical.propDecidable _) (Finsupp.single q 1) 0) -
+                (@ite _ (i.val = j.val) (Classical.propDecidable _) (Finsupp.single q 1) 0) -
                   ∑ x ∈ starFinset hu,
                     @dite _ (x = spec a₁ hu) (Classical.propDecidable _)
                       (fun _ ↦ 0)
                       (fun hxne ↦
-                        if hi : i.1 < (w x.2 : ℕ) then
-                          if hj : j.1 < (w x.2 : ℕ) then
-                            prependProtectedLin (k := k) (.arrow x.2 ⟨i.1, hi⟩)
-                              (isRightProtected_arrow_of_ne_spec spec x.2 ⟨i.1, hi⟩
+                        if hi : i.val < (w x.2 : ℕ) then
+                          if hj : j.val < (w x.2 : ℕ) then
+                            prependProtectedLin (k := k) (.arrow x.2 ⟨i.val, hi⟩)
+                              (isRightProtected_arrow_of_ne_spec spec x.2 ⟨i.val, hi⟩
                                 fun _ ↦ hxne)
-                              (actLetterSingle (.ghost x.2 ⟨j.1, hj⟩) q)
+                              (actLetterSingle (.ghost x.2 ⟨j.val, hj⟩) q)
                           else 0
                         else 0)
               | .ghost (a := _) (b := _) e _, .arrow (a := _) (b := _) f _, _ =>
                 (@ite _ (DLetter.arrow e ⟨0, (w e).pos⟩ = DLetter.arrow f ⟨0, (w f).pos⟩)
                     (Classical.propDecidable _) (Finsupp.single q 1) 0) -
                   ∑ r : Fin (min (w e : ℕ) (w f : ℕ)),
-                    if hr : 1 ≤ r.1 then
+                    if hr : 1 ≤ r.val then
                       prependProtectedLin (k := k)
-                        (.ghost e ⟨r.1, lt_of_lt_of_le r.2 (min_le_left _ _)⟩)
+                        (.ghost e ⟨r.val, lt_of_lt_of_le r.isLt (min_le_left _ _)⟩)
                         (isRightProtected_ghost_of_pos spec e hr)
                         (actLetterSingle
-                          (.arrow f ⟨r.1, lt_of_lt_of_le r.2 (min_le_right _ _)⟩) q)
+                          (.arrow f ⟨r.val, lt_of_lt_of_le r.isLt (min_le_right _ _)⟩) q)
                     else 0
               | .arrow _ _, .arrow _ _, hforb =>
                 False.elim (not_isForbiddenPair_arrow_arrow spec _ _ _ _ hforb)
@@ -194,10 +194,10 @@ private theorem actLetterSingle_cons_spec_arrow_ghost {spec : ∀ u : V, IsRegul
           @dite _ (x = spec u hu) (Classical.propDecidable _)
             (fun _ ↦ 0)
             (fun _ ↦
-              if hi : i.1 < (w x.2 : ℕ) then
-                if hj : j.1 < (w x.2 : ℕ) then
-                  actLetterLin (k := k) (.arrow x.2 ⟨i.1, hi⟩)
-                    (actLetterLin (k := k) (.ghost x.2 ⟨j.1, hj⟩) (Finsupp.single q 1))
+              if hi : i.val < (w x.2 : ℕ) then
+                if hj : j.val < (w x.2 : ℕ) then
+                  actLetterLin (k := k) (.arrow x.2 ⟨i.val, hi⟩)
+                    (actLetterLin (k := k) (.ghost x.2 ⟨j.val, hj⟩) (Finsupp.single q 1))
                 else 0
               else 0) := by
   have hmatch : (DLetter.arrow (w := w) (spec u hu).2 i).tgt =
@@ -216,7 +216,7 @@ private theorem actLetterSingle_cons_spec_arrow_ghost {spec : ∀ u : V, IsRegul
   congr 1
   · by_cases hij : i = j
     · subst hij; simp
-    · have hij' : i.1 ≠ j.1 := fun h ↦ hij (Fin.ext h)
+    · have hij' : i.val ≠ j.val := fun h ↦ hij (Fin.ext h)
       simp only [hij, hij', ↓reduceIte]
   · refine Finset.sum_congr rfl fun x _ ↦ ?_
     by_cases hx : x = spec u hu
@@ -236,11 +236,11 @@ private theorem actLetterSingle_cons_ghost_arrow_zero {spec : ∀ u : V, IsRegul
         (NodPath.cons (.arrow y.2 ⟨0, (w y.2).pos⟩) q hq hforb) =
       (@ite _ (x = y) (Classical.propDecidable _) (Finsupp.single q 1) 0) -
         ∑ r : Fin (min (w x.2 : ℕ) (w y.2 : ℕ)),
-          if 1 ≤ r.1 then
+          if 1 ≤ r.val then
             actLetterLin (k := k)
-              (.ghost x.2 ⟨r.1, lt_of_lt_of_le r.2 (min_le_left _ _)⟩)
+              (.ghost x.2 ⟨r.val, lt_of_lt_of_le r.isLt (min_le_left _ _)⟩)
               (actLetterLin (k := k)
-                (.arrow y.2 ⟨r.1, lt_of_lt_of_le r.2 (min_le_right _ _)⟩)
+                (.arrow y.2 ⟨r.val, lt_of_lt_of_le r.isLt (min_le_right _ _)⟩)
                 (Finsupp.single q 1))
           else 0 := by
   have hmatch : (DLetter.ghost (w := w) x.2 ⟨0, (w x.2).pos⟩).tgt =
@@ -321,7 +321,7 @@ private theorem actVertexLin_comp_actLetterLin {spec : ∀ u : V, IsRegularVerte
               · refine Finset.sum_congr rfl fun x _ ↦ ?_
                 split_ifs with hx hi hj
                 all_goals try exact map_zero _
-                exact prependProtectedLin_mem_support_src (.arrow x.2 ⟨i'.1, hi⟩) _ _
+                exact prependProtectedLin_mem_support_src (.arrow x.2 ⟨i'.val, hi⟩) _ _
             · rcases hbad with ⟨_, _, _, _, _, _, _, _, hbad, _⟩; cases hbad
         | ghost e i =>
           cases l' with
@@ -370,8 +370,8 @@ private theorem ck1_single_of_not_forb {spec : ∀ u : V, IsRegularVertex u → 
     (hforb : ∀ hne : p.val.letters ≠ [],
       ¬ IsForbiddenPair spec (.arrow y.2 ⟨0, (w y.2).pos⟩) (p.val.letters.head hne)) :
     (∑ i : Fin (min (w x.2 : ℕ) (w y.2 : ℕ)),
-      actLetterLin (k := k) (.ghost x.2 ⟨i.1, lt_of_lt_of_le i.2 (min_le_left _ _)⟩)
-        (actLetterLin (k := k) (.arrow y.2 ⟨i.1, lt_of_lt_of_le i.2 (min_le_right _ _)⟩)
+      actLetterLin (k := k) (.ghost x.2 ⟨i.val, lt_of_lt_of_le i.isLt (min_le_left _ _)⟩)
+        (actLetterLin (k := k) (.arrow y.2 ⟨i.val, lt_of_lt_of_le i.isLt (min_le_right _ _)⟩)
           (Finsupp.single p 1))) =
       @ite _ (x = y) (Classical.propDecidable _)
         (actVertexLin (k := k) x.1 (Finsupp.single p 1)) 0 := by
@@ -385,9 +385,10 @@ private theorem ck1_single_of_not_forb {spec : ∀ u : V, IsRegularVertex u → 
         (actLetterLin (k := k) (.arrow y.2 ⟨0, (w y.2).pos⟩) (Finsupp.single p 1)) =
         (@ite _ (x = y) (Classical.propDecidable _) (Finsupp.single p 1) 0) -
           ∑ r : Fin (min (w x.2 : ℕ) (w y.2 : ℕ)),
-            if 1 ≤ r.1 then
-              actLetterLin (k := k) (.ghost x.2 ⟨r.1, lt_of_lt_of_le r.2 (min_le_left _ _)⟩)
-                (actLetterLin (k := k) (.arrow y.2 ⟨r.1, lt_of_lt_of_le r.2 (min_le_right _ _)⟩)
+            if 1 ≤ r.val then
+              actLetterLin (k := k) (.ghost x.2 ⟨r.val, lt_of_lt_of_le r.isLt (min_le_left _ _)⟩)
+                (actLetterLin (k :=
+                    k) (.arrow y.2 ⟨r.val, lt_of_lt_of_le r.isLt (min_le_right _ _)⟩)
                   (Finsupp.single p 1))
             else 0 := by
       have hm : (DLetter.arrow (w := w) y.2 ⟨0, (w y.2).pos⟩).tgt = p.val.src := hmatch
@@ -395,19 +396,19 @@ private theorem ck1_single_of_not_forb {spec : ∀ u : V, IsRegularVertex u → 
       exact actLetterSingle_cons_ghost_arrow_zero x y p hmatch hforb
     have hrest :
         (∑ r : Fin (min (w x.2 : ℕ) (w y.2 : ℕ)),
-          if 1 ≤ r.1 then
-            actLetterLin (k := k) (.ghost x.2 ⟨r.1, lt_of_lt_of_le r.2 (min_le_left _ _)⟩)
-              (actLetterLin (k := k) (.arrow y.2 ⟨r.1, lt_of_lt_of_le r.2 (min_le_right _ _)⟩)
+          if 1 ≤ r.val then
+            actLetterLin (k := k) (.ghost x.2 ⟨r.val, lt_of_lt_of_le r.isLt (min_le_left _ _)⟩)
+              (actLetterLin (k := k) (.arrow y.2 ⟨r.val, lt_of_lt_of_le r.isLt (min_le_right _ _)⟩)
                 (Finsupp.single p 1))
           else 0) =
         ∑ r ∈ Finset.univ.erase i₀,
-          actLetterLin (k := k) (.ghost x.2 ⟨r.1, lt_of_lt_of_le r.2 (min_le_left _ _)⟩)
-            (actLetterLin (k := k) (.arrow y.2 ⟨r.1, lt_of_lt_of_le r.2 (min_le_right _ _)⟩)
+          actLetterLin (k := k) (.ghost x.2 ⟨r.val, lt_of_lt_of_le r.isLt (min_le_left _ _)⟩)
+            (actLetterLin (k := k) (.arrow y.2 ⟨r.val, lt_of_lt_of_le r.isLt (min_le_right _ _)⟩)
               (Finsupp.single p 1)) := by
       rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i₀)]
       simp only [i₀, Nat.not_le.mpr Nat.zero_lt_one, ↓reduceIte, zero_add]
       refine Finset.sum_congr rfl fun r hr ↦ ?_
-      have hne0 : r.1 ≠ 0 := fun h ↦ (Finset.mem_erase.mp hr).1 (Fin.ext h)
+      have hne0 : r.val ≠ 0 := fun h ↦ (Finset.mem_erase.mp hr).1 (Fin.ext h)
       simp [Nat.one_le_iff_ne_zero.mpr hne0]
     change actLetterLin (k := k) (.ghost x.2 ⟨0, (w x.2).pos⟩)
         (actLetterLin (k := k) (.arrow y.2 ⟨0, (w y.2).pos⟩) (Finsupp.single p 1)) + _ = _
@@ -416,10 +417,10 @@ private theorem ck1_single_of_not_forb {spec : ∀ u : V, IsRegularVertex u → 
     · subst hxy; rw [actVertexLin_single]; simp [hmatch]
     · rfl
   · have hzero : ∀ i : Fin (min (w x.2 : ℕ) (w y.2 : ℕ)),
-        actLetterLin (k := k) (.ghost x.2 ⟨i.1, lt_of_lt_of_le i.2 (min_le_left _ _)⟩)
-          (actLetterLin (k := k) (.arrow y.2 ⟨i.1, lt_of_lt_of_le i.2 (min_le_right _ _)⟩)
+        actLetterLin (k := k) (.ghost x.2 ⟨i.val, lt_of_lt_of_le i.isLt (min_le_left _ _)⟩)
+          (actLetterLin (k := k) (.arrow y.2 ⟨i.val, lt_of_lt_of_le i.isLt (min_le_right _ _)⟩)
             (Finsupp.single p 1)) = 0 := fun i ↦ by
-      have hm : (DLetter.arrow (w := w) y.2 ⟨i.1, lt_of_lt_of_le i.2 (min_le_right _ _)⟩).tgt ≠
+      have hm : (DLetter.arrow (w := w) y.2 ⟨i.val, lt_of_lt_of_le i.isLt (min_le_right _ _)⟩).tgt ≠
           p.val.src := hmatch
       rw [actLetterLin_single, actLetterSingle_of_ne hm, map_zero]
     rw [Finset.sum_eq_zero fun i _ ↦ hzero i]
@@ -431,8 +432,8 @@ private theorem ck1_of_ne_spec {spec : ∀ u : V, IsRegularVertex u → Star u}
     {u : V} (x y : Star u) (hy : ∀ hu : IsRegularVertex u, y ≠ spec u hu)
     (m : NodPath V w spec →₀ k) :
     (∑ i : Fin (min (w x.2 : ℕ) (w y.2 : ℕ)),
-      actLetterLin (k := k) (.ghost x.2 ⟨i.1, lt_of_lt_of_le i.2 (min_le_left _ _)⟩)
-        (actLetterLin (k := k) (.arrow y.2 ⟨i.1, lt_of_lt_of_le i.2 (min_le_right _ _)⟩) m)) =
+      actLetterLin (k := k) (.ghost x.2 ⟨i.val, lt_of_lt_of_le i.isLt (min_le_left _ _)⟩)
+        (actLetterLin (k := k) (.arrow y.2 ⟨i.val, lt_of_lt_of_le i.isLt (min_le_right _ _)⟩) m)) =
       @ite _ (x = y) (Classical.propDecidable _) (actVertexLin (k := k) x.1 m) 0 := by
   induction m using Finsupp.induction_linear with
   | zero => simp
@@ -463,9 +464,9 @@ private theorem act_ck1 {spec : ∀ u : V, IsRegularVertex u → Star u}
     {u : V} (x y : Star u) :
     (∑ i : Fin (min (w x.2 : ℕ) (w y.2 : ℕ)),
       actLetterLin (k := k) (spec := spec)
-        (.ghost x.2 ⟨i.1, lt_of_lt_of_le i.2 (min_le_left _ _)⟩) *
+        (.ghost x.2 ⟨i.val, lt_of_lt_of_le i.isLt (min_le_left _ _)⟩) *
       actLetterLin (k := k) (spec := spec)
-        (.arrow y.2 ⟨i.1, lt_of_lt_of_le i.2 (min_le_right _ _)⟩)) =
+        (.arrow y.2 ⟨i.val, lt_of_lt_of_le i.isLt (min_le_right _ _)⟩)) =
       @ite _ (x = y) (Classical.propDecidable _) (actVertexLin x.1) 0 := by
   classical
   apply end_ext
@@ -502,25 +503,26 @@ private theorem act_ck1 {spec : ∀ u : V, IsRegularVertex u → Star u}
         have hfin := (isRegularVertex_iff_nonempty_star.mp hu').2
         exact @le_vertexWeight_of_finite_star V _ w u x.1 hfin x.2
       have hstep : ∀ i : Fin (min (w x.2 : ℕ) (w (spec u hu').2 : ℕ)),
-          actLetterLin (k := k) (.ghost x.2 ⟨i.1, lt_of_lt_of_le i.2 (min_le_left _ _)⟩)
+          actLetterLin (k := k) (.ghost x.2 ⟨i.val, lt_of_lt_of_le i.isLt (min_le_left _ _)⟩)
             (actLetterLin (k := k) (.arrow (spec u hu').2
-              ⟨i.1, lt_of_lt_of_le i.2 (min_le_right _ _)⟩) (Finsupp.single p 1)) =
-          (@ite _ (i.1 = j.1) (Classical.propDecidable _)
-            (actLetterLin (k := k) (.ghost x.2 ⟨i.1, lt_of_lt_of_le i.2 (min_le_left _ _)⟩)
+              ⟨i.val, lt_of_lt_of_le i.isLt (min_le_right _ _)⟩) (Finsupp.single p 1)) =
+          (@ite _ (i.val = j.val) (Classical.propDecidable _)
+            (actLetterLin (k := k) (.ghost x.2 ⟨i.val, lt_of_lt_of_le i.isLt (min_le_left _ _)⟩)
               (Finsupp.single q 1)) 0) -
           ∑ z ∈ starFinset hu',
             @dite _ (z = spec u hu') (Classical.propDecidable _) (fun _ ↦ 0) (fun _ ↦
-              if hi : i.1 < (w z.2 : ℕ) then
-                if hj : j.1 < (w z.2 : ℕ) then
-                  actLetterLin (k := k) (.ghost x.2 ⟨i.1, lt_of_lt_of_le i.2 (min_le_left _ _)⟩)
-                    (actLetterLin (k := k) (.arrow z.2 ⟨i.1, hi⟩)
-                      (actLetterLin (k := k) (.ghost z.2 ⟨j.1, hj⟩) (Finsupp.single q 1)))
+              if hi : i.val < (w z.2 : ℕ) then
+                if hj : j.val < (w z.2 : ℕ) then
+                  actLetterLin (k :=
+                      k) (.ghost x.2 ⟨i.val, lt_of_lt_of_le i.isLt (min_le_left _ _)⟩)
+                    (actLetterLin (k := k) (.arrow z.2 ⟨i.val, hi⟩)
+                      (actLetterLin (k := k) (.ghost z.2 ⟨j.val, hj⟩) (Finsupp.single q 1)))
                 else 0
               else 0) := fun i ↦ by
         rw [hp_eq, actLetterLin_single,
           actLetterSingle_cons_spec_arrow_ghost hu' _ j q hqsrc hqforb, map_sub, map_sum]
         congr 1
-        · have hij : (⟨i.1, lt_of_lt_of_le i.2 (min_le_right _ _)⟩ = j) ↔ i.1 = j.1 :=
+        · have hij : (⟨i.val, lt_of_lt_of_le i.isLt (min_le_right _ _)⟩ = j) ↔ i.val = j.val :=
             Fin.ext_iff
           simp only [hij]; split_ifs <;> simp
         · refine Finset.sum_congr rfl fun z _ ↦ ?_
@@ -529,91 +531,96 @@ private theorem act_ck1 {spec : ∀ u : V, IsRegularVertex u → Star u}
       simp_rw [hstep]
       rw [Finset.sum_sub_distrib, Finset.sum_comm]
       have hT1 : (∑ i : Fin (min (w x.2 : ℕ) (w (spec u hu').2 : ℕ)),
-          @ite _ (i.1 = j.1) (Classical.propDecidable _)
-            (actLetterLin (k := k) (.ghost x.2 ⟨i.1, lt_of_lt_of_le i.2 (min_le_left _ _)⟩)
+          @ite _ (i.val = j.val) (Classical.propDecidable _)
+            (actLetterLin (k := k) (.ghost x.2 ⟨i.val, lt_of_lt_of_le i.isLt (min_le_left _ _)⟩)
               (Finsupp.single q 1)) 0) =
-          if hj : j.1 < (w x.2 : ℕ) then
-            actLetterLin (k := k) (.ghost x.2 ⟨j.1, hj⟩) (Finsupp.single q 1)
+          if hj : j.val < (w x.2 : ℕ) then
+            actLetterLin (k := k) (.ghost x.2 ⟨j.val, hj⟩) (Finsupp.single q 1)
           else 0 := by
-        by_cases hj : j.1 < (w x.2 : ℕ)
+        by_cases hj : j.val < (w x.2 : ℕ)
         · simp only [hj, ↓reduceDIte]
-          let i_j : Fin (min (w x.2 : ℕ) (w (spec u hu').2 : ℕ)) := ⟨j.1, lt_min hj j.2⟩
+          let i_j : Fin (min (w x.2 : ℕ) (w (spec u hu').2 : ℕ)) := ⟨j.val, lt_min hj j.isLt⟩
           rw [Finset.sum_eq_single i_j]
           · simp [i_j]
           · intro i _ hne_ij
-            have : i.1 ≠ j.1 := fun h ↦ hne_ij (Fin.ext h)
+            have : i.val ≠ j.val := fun h ↦ hne_ij (Fin.ext h)
             simp [this]
           · exact fun h ↦ absurd (Finset.mem_univ _) h
         · simp only [hj, ↓reduceDIte]
           refine Finset.sum_eq_zero fun i _ ↦ ?_
-          have : i.1 ≠ j.1 := fun h ↦ hj (h ▸ lt_of_lt_of_le i.2 (min_le_left _ _))
+          have : i.val ≠ j.val := fun h ↦ hj (h ▸ lt_of_lt_of_le i.isLt (min_le_left _ _))
           simp [this]
       have hT2 : (∑ z ∈ starFinset hu',
           ∑ i : Fin (min (w x.2 : ℕ) (w (spec u hu').2 : ℕ)),
             @dite _ (z = spec u hu') (Classical.propDecidable _) (fun _ ↦ 0) (fun _ ↦
-              if hi : i.1 < (w z.2 : ℕ) then
-                if hj : j.1 < (w z.2 : ℕ) then
-                  actLetterLin (k := k) (.ghost x.2 ⟨i.1, lt_of_lt_of_le i.2 (min_le_left _ _)⟩)
-                    (actLetterLin (k := k) (.arrow z.2 ⟨i.1, hi⟩)
-                      (actLetterLin (k := k) (.ghost z.2 ⟨j.1, hj⟩) (Finsupp.single q 1)))
+              if hi : i.val < (w z.2 : ℕ) then
+                if hj : j.val < (w z.2 : ℕ) then
+                  actLetterLin (k :=
+                      k) (.ghost x.2 ⟨i.val, lt_of_lt_of_le i.isLt (min_le_left _ _)⟩)
+                    (actLetterLin (k := k) (.arrow z.2 ⟨i.val, hi⟩)
+                      (actLetterLin (k := k) (.ghost z.2 ⟨j.val, hj⟩) (Finsupp.single q 1)))
                 else 0
               else 0)) =
           if x = spec u hu' then 0
-          else if hj : j.1 < (w x.2 : ℕ) then
-            actLetterLin (k := k) (.ghost x.2 ⟨j.1, hj⟩) (Finsupp.single q 1)
+          else if hj : j.val < (w x.2 : ℕ) then
+            actLetterLin (k := k) (.ghost x.2 ⟨j.val, hj⟩) (Finsupp.single q 1)
           else 0 := by
         have hinner : ∀ z ∈ starFinset hu',
             (∑ i : Fin (min (w x.2 : ℕ) (w (spec u hu').2 : ℕ)),
               @dite _ (z = spec u hu') (Classical.propDecidable _) (fun _ ↦ 0) (fun _ ↦
-                if hi : i.1 < (w z.2 : ℕ) then
-                  if hj : j.1 < (w z.2 : ℕ) then
-                    actLetterLin (k := k) (.ghost x.2 ⟨i.1, lt_of_lt_of_le i.2 (min_le_left _ _)⟩)
-                      (actLetterLin (k := k) (.arrow z.2 ⟨i.1, hi⟩)
-                        (actLetterLin (k := k) (.ghost z.2 ⟨j.1, hj⟩) (Finsupp.single q 1)))
+                if hi : i.val < (w z.2 : ℕ) then
+                  if hj : j.val < (w z.2 : ℕ) then
+                    actLetterLin (k :=
+                        k) (.ghost x.2 ⟨i.val, lt_of_lt_of_le i.isLt (min_le_left _ _)⟩)
+                      (actLetterLin (k := k) (.arrow z.2 ⟨i.val, hi⟩)
+                        (actLetterLin (k := k) (.ghost z.2 ⟨j.val, hj⟩) (Finsupp.single q 1)))
                   else 0
                 else 0)) =
             @ite _ (z = x) (Classical.propDecidable _)
               (@ite _ (z = spec u hu') (Classical.propDecidable _) 0
-                (if hj : j.1 < (w z.2 : ℕ) then
-                  actLetterLin (k := k) (.ghost z.2 ⟨j.1, hj⟩) (Finsupp.single q 1)
+                (if hj : j.val < (w z.2 : ℕ) then
+                  actLetterLin (k := k) (.ghost z.2 ⟨j.val, hj⟩) (Finsupp.single q 1)
                 else 0)) 0 := fun z _ ↦ by
           by_cases hz : z = spec u hu'
           · simp [hz]
           · simp only [hz, ↓reduceDIte, ↓reduceIte]
-            by_cases hjz : j.1 < (w z.2 : ℕ)
+            by_cases hjz : j.val < (w z.2 : ℕ)
             · simp only [hjz, ↓reduceDIte]
               have hbij : (∑ i : Fin (min (w x.2 : ℕ) (w (spec u hu').2 : ℕ)),
-                  if hi : i.1 < (w z.2 : ℕ) then
-                    actLetterLin (k := k) (.ghost x.2 ⟨i.1, lt_of_lt_of_le i.2 (min_le_left _ _)⟩)
-                      (actLetterLin (k := k) (.arrow z.2 ⟨i.1, hi⟩)
-                        (actLetterLin (k := k) (.ghost z.2 ⟨j.1, hjz⟩) (Finsupp.single q 1)))
+                  if hi : i.val < (w z.2 : ℕ) then
+                    actLetterLin (k :=
+                        k) (.ghost x.2 ⟨i.val, lt_of_lt_of_le i.isLt (min_le_left _ _)⟩)
+                      (actLetterLin (k := k) (.arrow z.2 ⟨i.val, hi⟩)
+                        (actLetterLin (k := k) (.ghost z.2 ⟨j.val, hjz⟩) (Finsupp.single q 1)))
                   else 0) =
                   ∑ i : Fin (min (w x.2 : ℕ) (w z.2 : ℕ)),
-                    actLetterLin (k := k) (.ghost x.2 ⟨i.1, lt_of_lt_of_le i.2 (min_le_left _ _)⟩)
+                    actLetterLin (k :=
+                        k) (.ghost x.2 ⟨i.val, lt_of_lt_of_le i.isLt (min_le_left _ _)⟩)
                       (actLetterLin (k := k)
-                        (.arrow z.2 ⟨i.1, lt_of_lt_of_le i.2 (min_le_right _ _)⟩)
-                        (actLetterLin (k := k) (.ghost z.2 ⟨j.1, hjz⟩) (Finsupp.single q 1))) := by
+                        (.arrow z.2 ⟨i.val, lt_of_lt_of_le i.isLt (min_le_right _ _)⟩)
+                        (actLetterLin (k :=
+                            k) (.ghost z.2 ⟨j.val, hjz⟩) (Finsupp.single q 1))) := by
                 rw [← Finset.sum_subset (Finset.filter_subset
-                  (fun i : Fin (min (w x.2 : ℕ) (w (spec u hu').2 : ℕ)) ↦ i.1 < (w z.2 : ℕ))
+                  (fun i : Fin (min (w x.2 : ℕ) (w (spec u hu').2 : ℕ)) ↦ i.val < (w z.2 : ℕ))
                   Finset.univ) (fun i _ hi ↦ by
                     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
                     simp [hi])]
                 refine Finset.sum_bij
-                  (fun i hi ↦ ⟨i.1, lt_min (lt_of_lt_of_le i.2 (min_le_left _ _))
+                  (fun i hi ↦ ⟨i.val, lt_min (lt_of_lt_of_le i.isLt (min_le_left _ _))
                     (Finset.mem_filter.mp hi).2⟩)
                   (fun _ _ ↦ Finset.mem_univ _)
                   (fun _ _ _ _ h ↦ Fin.ext (by simpa using congrArg Fin.val h))
-                  (fun r _ ↦ ⟨⟨r.1, lt_min (lt_of_lt_of_le r.2 (min_le_left _ _))
-                    (lt_of_lt_of_le (lt_of_lt_of_le r.2 (min_le_left _ _)) hwx_le)⟩,
+                  (fun r _ ↦ ⟨⟨r.val, lt_min (lt_of_lt_of_le r.isLt (min_le_left _ _))
+                    (lt_of_lt_of_le (lt_of_lt_of_le r.isLt (min_le_left _ _)) hwx_le)⟩,
                     Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-                      lt_of_lt_of_le r.2 (min_le_right _ _)⟩, rfl⟩)
+                      lt_of_lt_of_le r.isLt (min_le_right _ _)⟩, rfl⟩)
                   fun i hi ↦ by simp [(Finset.mem_filter.mp hi).2]
               rw [hbij, ck1_of_ne_spec x z (fun _ ↦ hz)]
               by_cases hxz : z = x
               · subst hxz
                 have hsrc := DFunLike.congr_fun
                   (actVertexLin_comp_actLetterLin (k := k) (spec := spec)
-                    (.ghost z.2 ⟨j.1, hjz⟩)) (Finsupp.single q 1)
+                    (.ghost z.2 ⟨j.val, hjz⟩)) (Finsupp.single q 1)
                 simpa using hsrc
               · have hne' : x ≠ z := fun h ↦ hxz h.symm
                 simp [hxz, hne']
@@ -625,16 +632,17 @@ private theorem act_ck1 {spec : ∀ u : V, IsRegularVertex u → Star u}
       rw [hT1, hT2]
       by_cases hx : x = spec u hu'
       · subst hx
-        simp only [↓reduceIte, j.2, ↓reduceDIte, sub_zero]
+        simp only [↓reduceIte, j.isLt, ↓reduceDIte, sub_zero]
         rw [actLetterLin_single, actLetterSingle_of_not_forb hqsrc hqforb, ← hp_eq,
           actVertexLin_single]
         simp [hmatch]
       · simp [hx]
     · have hzero : ∀ i : Fin (min (w x.2 : ℕ) (w y.2 : ℕ)),
-          actLetterLin (k := k) (.ghost x.2 ⟨i.1, lt_of_lt_of_le i.2 (min_le_left _ _)⟩)
-            (actLetterLin (k := k) (.arrow y.2 ⟨i.1, lt_of_lt_of_le i.2 (min_le_right _ _)⟩)
+          actLetterLin (k := k) (.ghost x.2 ⟨i.val, lt_of_lt_of_le i.isLt (min_le_left _ _)⟩)
+            (actLetterLin (k := k) (.arrow y.2 ⟨i.val, lt_of_lt_of_le i.isLt (min_le_right _ _)⟩)
               (Finsupp.single p 1)) = 0 := fun i ↦ by
-        have hm : (DLetter.arrow (w := w) y.2 ⟨i.1, lt_of_lt_of_le i.2 (min_le_right _ _)⟩).tgt ≠
+        have hm : (DLetter.arrow (w :=
+            w) y.2 ⟨i.val, lt_of_lt_of_le i.isLt (min_le_right _ _)⟩).tgt ≠
             p.val.src := hmatch
         rw [actLetterLin_single, actLetterSingle_of_ne hm, map_zero]
       simp only [mul_apply_eq_comp]
@@ -648,36 +656,36 @@ private theorem act_ck1 {spec : ∀ u : V, IsRegularVertex u → Star u}
 private theorem ck2_single_of_not_forb {spec : ∀ u : V, IsRegularVertex u → Star u}
     (hspec : ∀ u (hu : IsRegularVertex u), (w (spec u hu).2 : ℕ) = vertexWeight w u)
     {u : V} (hu : IsRegularVertex u) (i j : Fin (vertexWeight w u)) (p : NodPath V w spec)
-    (hforb : ∀ (x : Star u) (hj : j.1 < (w x.2 : ℕ)) (hne : p.val.letters ≠ []),
-      ¬ IsForbiddenPair spec (.ghost x.2 ⟨j.1, hj⟩) (p.val.letters.head hne)) :
+    (hforb : ∀ (x : Star u) (hj : j.val < (w x.2 : ℕ)) (hne : p.val.letters ≠ []),
+      ¬ IsForbiddenPair spec (.ghost x.2 ⟨j.val, hj⟩) (p.val.letters.head hne)) :
     (∑ x ∈ starFinset hu,
-      (if hi : i.1 < (w x.2 : ℕ) then actLetterLin (k := k) (.arrow x.2 ⟨i.1, hi⟩) else 0)
-        ((if hj : j.1 < (w x.2 : ℕ) then actLetterLin (k := k) (.ghost x.2 ⟨j.1, hj⟩) else 0)
+      (if hi : i.val < (w x.2 : ℕ) then actLetterLin (k := k) (.arrow x.2 ⟨i.val, hi⟩) else 0)
+        ((if hj : j.val < (w x.2 : ℕ) then actLetterLin (k := k) (.ghost x.2 ⟨j.val, hj⟩) else 0)
           (Finsupp.single p 1))) =
       if i = j then actVertexLin (k := k) u (Finsupp.single p 1) else 0 := by
   classical
   by_cases hmatch : u = p.val.src
   · let e := spec u hu
-    have hi_e : i.1 < (w e.2 : ℕ) := (hspec u hu).symm ▸ i.2
-    have hj_e : j.1 < (w e.2 : ℕ) := (hspec u hu).symm ▸ j.2
+    have hi_e : i.val < (w e.2 : ℕ) := (hspec u hu).symm ▸ i.isLt
+    have hj_e : j.val < (w e.2 : ℕ) := (hspec u hu).symm ▸ j.isLt
     rw [← Finset.add_sum_erase _ _ (mem_starFinset hu e)]
     simp only [hi_e, hj_e, ↓reduceDIte]
-    have he : actLetterLin (k := k) (.arrow e.2 ⟨i.1, hi_e⟩)
-        (actLetterLin (k := k) (.ghost e.2 ⟨j.1, hj_e⟩) (Finsupp.single p 1)) =
+    have he : actLetterLin (k := k) (.arrow e.2 ⟨i.val, hi_e⟩)
+        (actLetterLin (k := k) (.ghost e.2 ⟨j.val, hj_e⟩) (Finsupp.single p 1)) =
         (if i = j then Finsupp.single p 1 else 0) -
           ∑ x ∈ starFinset hu,
             @dite _ (x = e) (Classical.propDecidable _) (fun _ ↦ 0) (fun _ ↦
-              if hi : i.1 < (w x.2 : ℕ) then
-                if hj : j.1 < (w x.2 : ℕ) then
-                  actLetterLin (k := k) (.arrow x.2 ⟨i.1, hi⟩)
-                    (actLetterLin (k := k) (.ghost x.2 ⟨j.1, hj⟩) (Finsupp.single p 1))
+              if hi : i.val < (w x.2 : ℕ) then
+                if hj : j.val < (w x.2 : ℕ) then
+                  actLetterLin (k := k) (.arrow x.2 ⟨i.val, hi⟩)
+                    (actLetterLin (k := k) (.ghost x.2 ⟨j.val, hj⟩) (Finsupp.single p 1))
                 else 0
               else 0) := by
-      have hm : (DLetter.ghost (w := w) e.2 ⟨j.1, hj_e⟩).tgt = p.val.src := hmatch
+      have hm : (DLetter.ghost (w := w) e.2 ⟨j.val, hj_e⟩).tgt = p.val.src := hmatch
       rw [actLetterLin_single, actLetterSingle_of_not_forb hm (hforb e hj_e), actLetterLin_single]
-      have h := actLetterSingle_cons_spec_arrow_ghost (k := k) hu ⟨i.1, hi_e⟩ ⟨j.1, hj_e⟩ p hm
+      have h := actLetterSingle_cons_spec_arrow_ghost (k := k) hu ⟨i.val, hi_e⟩ ⟨j.val, hj_e⟩ p hm
         (hforb e hj_e)
-      have hij : (⟨i.1, hi_e⟩ = (⟨j.1, hj_e⟩ : Fin (w e.2 : ℕ))) ↔ i = j := by
+      have hij : (⟨i.val, hi_e⟩ = (⟨j.val, hj_e⟩ : Fin (w e.2 : ℕ))) ↔ i = j := by
         simp [Fin.ext_iff]
       rw [h]
       congr 1
@@ -685,15 +693,16 @@ private theorem ck2_single_of_not_forb {spec : ∀ u : V, IsRegularVertex u → 
     have hrest :
         (∑ x ∈ starFinset hu,
           @dite _ (x = e) (Classical.propDecidable _) (fun _ ↦ 0) (fun _ ↦
-            if hi : i.1 < (w x.2 : ℕ) then
-              if hj : j.1 < (w x.2 : ℕ) then
-                actLetterLin (k := k) (.arrow x.2 ⟨i.1, hi⟩)
-                  (actLetterLin (k := k) (.ghost x.2 ⟨j.1, hj⟩) (Finsupp.single p 1))
+            if hi : i.val < (w x.2 : ℕ) then
+              if hj : j.val < (w x.2 : ℕ) then
+                actLetterLin (k := k) (.arrow x.2 ⟨i.val, hi⟩)
+                  (actLetterLin (k := k) (.ghost x.2 ⟨j.val, hj⟩) (Finsupp.single p 1))
               else 0
             else 0)) =
         ∑ x ∈ (starFinset hu).erase e,
-          (if hi : i.1 < (w x.2 : ℕ) then actLetterLin (k := k) (.arrow x.2 ⟨i.1, hi⟩) else 0)
-            ((if hj : j.1 < (w x.2 : ℕ) then actLetterLin (k := k) (.ghost x.2 ⟨j.1, hj⟩) else 0)
+          (if hi : i.val < (w x.2 : ℕ) then actLetterLin (k := k) (.arrow x.2 ⟨i.val, hi⟩) else 0)
+            ((if hj : j.val < (w x.2 : ℕ) then actLetterLin (k :=
+                k) (.ghost x.2 ⟨j.val, hj⟩) else 0)
               (Finsupp.single p 1)) := by
       rw [← Finset.add_sum_erase _ _ (mem_starFinset hu e)]
       simp only [↓reduceDIte, zero_add]
@@ -706,17 +715,17 @@ private theorem ck2_single_of_not_forb {spec : ∀ u : V, IsRegularVertex u → 
   · rw [Finset.sum_eq_zero fun x _ ↦ ?_]
     · simp [actVertexLin_single, hmatch]
     · split_ifs with hi hj
-      · have hm : (DLetter.ghost (w := w) x.2 ⟨j.1, hj⟩).tgt ≠ p.val.src := hmatch
+      · have hm : (DLetter.ghost (w := w) x.2 ⟨j.val, hj⟩).tgt ≠ p.val.src := hmatch
         rw [actLetterLin_single, actLetterSingle_of_ne hm, map_zero]
       all_goals simp
 
 private theorem ck2_of_j_pos {spec : ∀ u : V, IsRegularVertex u → Star u}
     (hspec : ∀ u (hu : IsRegularVertex u), (w (spec u hu).2 : ℕ) = vertexWeight w u)
-    {u : V} (hu : IsRegularVertex u) (i j : Fin (vertexWeight w u)) (hj : 1 ≤ j.1)
+    {u : V} (hu : IsRegularVertex u) (i j : Fin (vertexWeight w u)) (hj : 1 ≤ j.val)
     (m : NodPath V w spec →₀ k) :
     (∑ x ∈ starFinset hu,
-      (if hi : i.1 < (w x.2 : ℕ) then actLetterLin (k := k) (.arrow x.2 ⟨i.1, hi⟩) else 0)
-        ((if hjx : j.1 < (w x.2 : ℕ) then actLetterLin (k := k) (.ghost x.2 ⟨j.1, hjx⟩) else 0)
+      (if hi : i.val < (w x.2 : ℕ) then actLetterLin (k := k) (.arrow x.2 ⟨i.val, hi⟩) else 0)
+        ((if hjx : j.val < (w x.2 : ℕ) then actLetterLin (k := k) (.ghost x.2 ⟨j.val, hjx⟩) else 0)
           m)) =
       if i = j then actVertexLin (k := k) u m else 0 := by
   induction m using Finsupp.induction_linear with
@@ -736,9 +745,11 @@ private theorem act_ck2 {spec : ∀ u : V, IsRegularVertex u → Star u}
     (hspec : ∀ u (hu : IsRegularVertex u), (w (spec u hu).2 : ℕ) = vertexWeight w u)
     {u : V} (hu : IsRegularVertex u) (i j : Fin (vertexWeight w u)) :
     (∑ x ∈ starFinset hu,
-      (if hi : i.1 < (w x.2 : ℕ) then actLetterLin (k := k) (spec := spec) (.arrow x.2 ⟨i.1, hi⟩)
+      (if hi : i.val < (w x.2 : ℕ) then actLetterLin (k := k) (spec :=
+          spec) (.arrow x.2 ⟨i.val, hi⟩)
         else 0) *
-      (if hj : j.1 < (w x.2 : ℕ) then actLetterLin (k := k) (spec := spec) (.ghost x.2 ⟨j.1, hj⟩)
+      (if hj : j.val < (w x.2 : ℕ) then actLetterLin (k := k) (spec :=
+          spec) (.ghost x.2 ⟨j.val, hj⟩)
         else 0)) =
       if i = j then actVertexLin u else 0 := by
   classical
@@ -749,8 +760,8 @@ private theorem act_ck2 {spec : ∀ u : V, IsRegularVertex u → Star u}
       if i = j then actVertexLin (k := k) (spec := spec) u (Finsupp.single p 1) else 0 := by
     split_ifs <;> rfl
   rw [hrhs]
-  by_cases hcond : ∀ (x : Star u) (hj : j.1 < (w x.2 : ℕ)) (hne : p.val.letters ≠ []),
-      ¬ IsForbiddenPair spec (.ghost x.2 ⟨j.1, hj⟩) (p.val.letters.head hne)
+  by_cases hcond : ∀ (x : Star u) (hj : j.val < (w x.2 : ℕ)) (hne : p.val.letters ≠ []),
+      ¬ IsForbiddenPair spec (.ghost x.2 ⟨j.val, hj⟩) (p.val.letters.head hne)
   · simpa only [mul_apply_eq_comp] using ck2_single_of_not_forb hspec hu i j p hcond
   · push Not at hcond
     rcases hcond with ⟨x₀, hj₀, hne, hforb⟩
@@ -758,8 +769,8 @@ private theorem act_ck2 {spec : ∀ u : V, IsRegularVertex u → Star u}
     · rcases (isForbiddenPair_iff spec _ _).mp hforb with
           hbad | ⟨_, _, a₂, b₂, _, f, _, j', h₁, h₂, hj0, hj'0⟩
       · rcases hbad with ⟨_, _, _, _, hbad, _⟩; cases hbad
-      · have hj0' : j.1 = 0 := by
-          have : (DLetter.ghost x₀.2 ⟨j.1, hj₀⟩) = DLetter.ghost _ _ := h₁
+      · have hj0' : j.val = 0 := by
+          have : (DLetter.ghost x₀.2 ⟨j.val, hj₀⟩) = DLetter.ghost _ _ := h₁
           cases this; exact hj0
         have ha₂ : a₂ = u := by
           have hp_src : (p.val.letters.head hne).src = p.val.src := by
@@ -789,33 +800,35 @@ private theorem act_ck2 {spec : ∀ u : V, IsRegularVertex u → Star u}
         have hwy_le : (w y.2 : ℕ) ≤ vertexWeight w u :=
           @le_vertexWeight_of_finite_star V _ w u y.1 hfin y.2
         have hstep : ∀ x ∈ starFinset hu,
-            (if hi : i.1 < (w x.2 : ℕ) then actLetterLin (k := k) (.arrow x.2 ⟨i.1, hi⟩) else 0)
-              ((if hj : j.1 < (w x.2 : ℕ) then actLetterLin (k := k) (.ghost x.2 ⟨j.1, hj⟩) else 0)
+            (if hi : i.val < (w x.2 : ℕ) then actLetterLin (k := k) (.arrow x.2 ⟨i.val, hi⟩) else 0)
+              ((if hj : j.val < (w x.2 : ℕ) then actLetterLin (k :=
+                  k) (.ghost x.2 ⟨j.val, hj⟩) else 0)
                 (Finsupp.single p 1)) =
             (@ite _ (x = y) (Classical.propDecidable _)
-              (if hi : i.1 < (w x.2 : ℕ) then
-                actLetterLin (k := k) (.arrow x.2 ⟨i.1, hi⟩) (Finsupp.single q 1)
+              (if hi : i.val < (w x.2 : ℕ) then
+                actLetterLin (k := k) (.arrow x.2 ⟨i.val, hi⟩) (Finsupp.single q 1)
               else 0) 0) -
             ∑ r : Fin (w y.2 : ℕ),
-              if 1 ≤ r.1 then
-                (if hi : i.1 < (w x.2 : ℕ) then
-                  actLetterLin (k := k) (.arrow x.2 ⟨i.1, hi⟩) else 0)
-                  ((if hrx : r.1 < (w x.2 : ℕ) then
-                    actLetterLin (k := k) (.ghost x.2 ⟨r.1, hrx⟩) else 0)
+              if 1 ≤ r.val then
+                (if hi : i.val < (w x.2 : ℕ) then
+                  actLetterLin (k := k) (.arrow x.2 ⟨i.val, hi⟩) else 0)
+                  ((if hrx : r.val < (w x.2 : ℕ) then
+                    actLetterLin (k := k) (.ghost x.2 ⟨r.val, hrx⟩) else 0)
                     (actLetterLin (k := k) (.arrow y.2 r) (Finsupp.single q 1)))
               else 0 := fun x _ ↦ by
-          have hjx : j.1 < (w x.2 : ℕ) := by rw [hj0']; exact (w x.2).pos
+          have hjx : j.val < (w x.2 : ℕ) := by rw [hj0']; exact (w x.2).pos
           simp only [hjx, ↓reduceDIte]
-          have hgx : actLetterLin (k := k) (.ghost x.2 ⟨j.1, hjx⟩) (Finsupp.single p 1) =
+          have hgx : actLetterLin (k := k) (.ghost x.2 ⟨j.val, hjx⟩) (Finsupp.single p 1) =
               (@ite _ (x = y) (Classical.propDecidable _) (Finsupp.single q 1) 0) -
                 ∑ r : Fin (min (w x.2 : ℕ) (w y.2 : ℕ)),
-                  if 1 ≤ r.1 then
-                    actLetterLin (k := k) (.ghost x.2 ⟨r.1, lt_of_lt_of_le r.2 (min_le_left _ _)⟩)
+                  if 1 ≤ r.val then
+                    actLetterLin (k :=
+                        k) (.ghost x.2 ⟨r.val, lt_of_lt_of_le r.isLt (min_le_left _ _)⟩)
                       (actLetterLin (k := k)
-                        (.arrow y.2 ⟨r.1, lt_of_lt_of_le r.2 (min_le_right _ _)⟩)
+                        (.arrow y.2 ⟨r.val, lt_of_lt_of_le r.isLt (min_le_right _ _)⟩)
                         (Finsupp.single q 1))
                   else 0 := by
-            have hjeq : (⟨j.1, hjx⟩ : Fin (w x.2 : ℕ)) = ⟨0, (w x.2).pos⟩ := Fin.ext hj0'
+            have hjeq : (⟨j.val, hjx⟩ : Fin (w x.2 : ℕ)) = ⟨0, (w x.2).pos⟩ := Fin.ext hj0'
             rw [hjeq, hp_eq, actLetterLin_single]
             exact actLetterSingle_cons_ghost_arrow_zero x y q hqsrc hqforb
           rw [hgx, map_sub]
@@ -823,29 +836,29 @@ private theorem act_ck2 {spec : ∀ u : V, IsRegularVertex u → Star u}
           · split_ifs <;> simp
           · rw [map_sum]
             rw [← Finset.sum_subset (Finset.filter_subset
-              (fun r : Fin (w y.2 : ℕ) ↦ r.1 < (w x.2 : ℕ)) Finset.univ) (fun r _ hr ↦ by
+              (fun r : Fin (w y.2 : ℕ) ↦ r.val < (w x.2 : ℕ)) Finset.univ) (fun r _ hr ↦ by
                 simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hr
                 simp [hr])]
             refine Finset.sum_bij
-              (fun r _ ↦ ⟨r.1, lt_of_lt_of_le r.2 (min_le_right _ _)⟩)
+              (fun r _ ↦ ⟨r.val, lt_of_lt_of_le r.isLt (min_le_right _ _)⟩)
               (fun r _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-                lt_of_lt_of_le r.2 (min_le_left _ _)⟩)
+                lt_of_lt_of_le r.isLt (min_le_left _ _)⟩)
               (fun _ _ _ _ h ↦ Fin.ext (by simpa using congrArg Fin.val h))
-              (fun r hr ↦ ⟨⟨r.1, lt_min (Finset.mem_filter.mp hr).2 r.2⟩,
+              (fun r hr ↦ ⟨⟨r.val, lt_min (Finset.mem_filter.mp hr).2 r.isLt⟩,
                 Finset.mem_univ _, rfl⟩)
               fun r _ ↦ ?_
-            have hrx : r.1 < (w x.2 : ℕ) := lt_of_lt_of_le r.2 (min_le_left _ _)
+            have hrx : r.val < (w x.2 : ℕ) := lt_of_lt_of_le r.isLt (min_le_left _ _)
             simp only [hrx, ↓reduceDIte]
             split_ifs <;> simp
         simp only [mul_apply_eq_comp]
         rw [Finset.sum_congr rfl hstep, Finset.sum_sub_distrib, Finset.sum_comm]
         have hU1 : (∑ x ∈ starFinset hu,
             @ite _ (x = y) (Classical.propDecidable _)
-              (if hi : i.1 < (w x.2 : ℕ) then
-                actLetterLin (k := k) (.arrow x.2 ⟨i.1, hi⟩) (Finsupp.single q 1)
+              (if hi : i.val < (w x.2 : ℕ) then
+                actLetterLin (k := k) (.arrow x.2 ⟨i.val, hi⟩) (Finsupp.single q 1)
               else 0) 0) =
-            if hi : i.1 < (w y.2 : ℕ) then
-              actLetterLin (k := k) (.arrow y.2 ⟨i.1, hi⟩) (Finsupp.single q 1)
+            if hi : i.val < (w y.2 : ℕ) then
+              actLetterLin (k := k) (.arrow y.2 ⟨i.val, hi⟩) (Finsupp.single q 1)
             else 0 := by
           rw [Finset.sum_eq_single y]
           · simp
@@ -853,37 +866,37 @@ private theorem act_ck2 {spec : ∀ u : V, IsRegularVertex u → Star u}
           · exact fun h ↦ absurd (mem_starFinset hu y) h
         have hU2 : (∑ r : Fin (w y.2 : ℕ),
             ∑ x ∈ starFinset hu,
-              if 1 ≤ r.1 then
-                (if hi : i.1 < (w x.2 : ℕ) then
-                  actLetterLin (k := k) (.arrow x.2 ⟨i.1, hi⟩) else 0)
-                  ((if hrx : r.1 < (w x.2 : ℕ) then
-                    actLetterLin (k := k) (.ghost x.2 ⟨r.1, hrx⟩) else 0)
+              if 1 ≤ r.val then
+                (if hi : i.val < (w x.2 : ℕ) then
+                  actLetterLin (k := k) (.arrow x.2 ⟨i.val, hi⟩) else 0)
+                  ((if hrx : r.val < (w x.2 : ℕ) then
+                    actLetterLin (k := k) (.ghost x.2 ⟨r.val, hrx⟩) else 0)
                     (actLetterLin (k := k) (.arrow y.2 r) (Finsupp.single q 1)))
               else 0) =
-            if 1 ≤ i.1 then
-              if hi : i.1 < (w y.2 : ℕ) then
-                actLetterLin (k := k) (.arrow y.2 ⟨i.1, hi⟩) (Finsupp.single q 1)
+            if 1 ≤ i.val then
+              if hi : i.val < (w y.2 : ℕ) then
+                actLetterLin (k := k) (.arrow y.2 ⟨i.val, hi⟩) (Finsupp.single q 1)
               else 0
             else 0 := by
           have hinner : ∀ r : Fin (w y.2 : ℕ),
               (∑ x ∈ starFinset hu,
-                if 1 ≤ r.1 then
-                  (if hi : i.1 < (w x.2 : ℕ) then
-                    actLetterLin (k := k) (.arrow x.2 ⟨i.1, hi⟩) else 0)
-                    ((if hrx : r.1 < (w x.2 : ℕ) then
-                      actLetterLin (k := k) (.ghost x.2 ⟨r.1, hrx⟩) else 0)
+                if 1 ≤ r.val then
+                  (if hi : i.val < (w x.2 : ℕ) then
+                    actLetterLin (k := k) (.arrow x.2 ⟨i.val, hi⟩) else 0)
+                    ((if hrx : r.val < (w x.2 : ℕ) then
+                      actLetterLin (k := k) (.ghost x.2 ⟨r.val, hrx⟩) else 0)
                       (actLetterLin (k := k) (.arrow y.2 r) (Finsupp.single q 1)))
                 else 0) =
-              if 1 ≤ r.1 then
-                if i.1 = r.1 then
+              if 1 ≤ r.val then
+                if i.val = r.val then
                   actLetterLin (k := k) (.arrow y.2 r) (Finsupp.single q 1)
                 else 0
               else 0 := fun r ↦ by
-            by_cases hr : 1 ≤ r.1
+            by_cases hr : 1 ≤ r.val
             · simp only [hr, ↓reduceIte]
-              let r' : Fin (vertexWeight w u) := ⟨r.1, lt_of_lt_of_le r.2 hwy_le⟩
+              let r' : Fin (vertexWeight w u) := ⟨r.val, lt_of_lt_of_le r.isLt hwy_le⟩
               rw [ck2_of_j_pos hspec hu i r' hr]
-              have hir : (i = r') ↔ i.1 = r.1 := Fin.ext_iff
+              have hir : (i = r') ↔ i.val = r.val := Fin.ext_iff
               simp only [hir]
               split_ifs
               · have hsrc := DFunLike.congr_fun
@@ -893,19 +906,19 @@ private theorem act_ck2 {spec : ∀ u : V, IsRegularVertex u → Star u}
               · rfl
             · simp [hr]
           rw [Finset.sum_congr rfl fun r _ ↦ hinner r]
-          by_cases h1 : 1 ≤ i.1
+          by_cases h1 : 1 ≤ i.val
           · simp only [h1, ↓reduceIte]
-            by_cases hi : i.1 < (w y.2 : ℕ)
+            by_cases hi : i.val < (w y.2 : ℕ)
             · simp only [hi, ↓reduceDIte]
-              rw [Finset.sum_eq_single (⟨i.1, hi⟩ : Fin (w y.2 : ℕ))]
+              rw [Finset.sum_eq_single (⟨i.val, hi⟩ : Fin (w y.2 : ℕ))]
               · simp [h1]
               · intro r _ hne_ri
-                have : i.1 ≠ r.1 := fun h ↦ hne_ri (Fin.ext h.symm)
+                have : i.val ≠ r.val := fun h ↦ hne_ri (Fin.ext h.symm)
                 simp [this]
               · exact fun h ↦ absurd (Finset.mem_univ _) h
             · simp only [hi, ↓reduceDIte]
               refine Finset.sum_eq_zero fun r _ ↦ ?_
-              have : i.1 ≠ r.1 := fun h ↦ hi (h ▸ r.2)
+              have : i.val ≠ r.val := fun h ↦ hi (h ▸ r.isLt)
               simp [this]
           · simp only [h1, ↓reduceIte]
             refine Finset.sum_eq_zero fun r _ ↦ ?_
@@ -914,11 +927,11 @@ private theorem act_ck2 {spec : ∀ u : V, IsRegularVertex u → Star u}
             · rfl
             · rfl
         rw [hU1, hU2]
-        by_cases hi0 : i.1 = 0
+        by_cases hi0 : i.val = 0
         · have hij : i = j := Fin.ext (hi0.trans hj0'.symm)
-          have h1 : ¬ (1 ≤ i.1) := by omega
-          have hi : i.1 < (w y.2 : ℕ) := by rw [hi0]; exact (w y.2).pos
-          have hieq : (⟨i.1, hi⟩ : Fin (w y.2 : ℕ)) = ⟨0, (w y.2).pos⟩ := Fin.ext hi0
+          have h1 : ¬ (1 ≤ i.val) := by omega
+          have hi : i.val < (w y.2 : ℕ) := by rw [hi0]; exact (w y.2).pos
+          have hieq : (⟨i.val, hi⟩ : Fin (w y.2 : ℕ)) = ⟨0, (w y.2).pos⟩ := Fin.ext hi0
           simp only [h1, ↓reduceIte, hi, ↓reduceDIte, sub_zero, hieq]
           rw [hij]
           simp only [↓reduceIte]
@@ -926,13 +939,13 @@ private theorem act_ck2 {spec : ∀ u : V, IsRegularVertex u → Star u}
             actVertexLin_single]
           simp only [hmatch, ↓reduceIte]
         · have hij : i ≠ j := fun h ↦ hi0 ((congrArg Fin.val h).trans hj0')
-          have h1 : 1 ≤ i.1 := Nat.one_le_iff_ne_zero.mpr hi0
+          have h1 : 1 ≤ i.val := Nat.one_le_iff_ne_zero.mpr hi0
           simp [hij, h1]
     · simp only [mul_apply_eq_comp]
       rw [Finset.sum_eq_zero fun x _ ↦ ?_]
       · simp [actVertexLin_single, hmatch]
       · split_ifs with hi hj
-        · have hm : (DLetter.ghost (w := w) x.2 ⟨j.1, hj⟩).tgt ≠ p.val.src := hmatch
+        · have hm : (DLetter.ghost (w := w) x.2 ⟨j.val, hj⟩).tgt ≠ p.val.src := hmatch
           rw [actLetterLin_single, actLetterSingle_of_ne hm, map_zero]
         all_goals simp
 
@@ -1108,20 +1121,21 @@ private theorem evalNodPathLin_actLetterSingle {spec : ∀ u : V, IsRegularVerte
               · cases h₁; cases h₂
                 have hw : (w (spec a hu').2 : ℕ) = vertexWeight w a := hspec a hu'
                 have hck := WeightedLeavittPathAlgebra.sum_arrow_mul_ghost (k := k) (w := w) hu'
-                  ⟨i'.1, hw ▸ i'.2⟩ ⟨j'.1, hw ▸ j'.2⟩
+                  ⟨i'.val, hw ▸ i'.isLt⟩ ⟨j'.val, hw ▸ j'.isLt⟩
                 change (∑ x ∈ starFinset hu', _) = _ at hck
                 rw [← Finset.add_sum_erase _ _ (mem_starFinset hu' (spec a hu'))] at hck
-                simp only [i'.2, j'.2, ↓reduceDIte] at hck
+                simp only [i'.isLt, j'.isLt, ↓reduceDIte] at hck
                 have hspeceq : WeightedLeavittPathAlgebra.arrow (k := k) (spec a hu').2 i' *
                     WeightedLeavittPathAlgebra.ghost (spec a hu').2 j' =
-                    (if i'.1 = j'.1 then WeightedLeavittPathAlgebra.vertex a else 0) -
+                    (if i'.val = j'.val then WeightedLeavittPathAlgebra.vertex a else 0) -
                     ∑ x ∈ (starFinset hu').erase (spec a hu'),
-                      (if hi : i'.1 < (w x.2 : ℕ) then
-                        WeightedLeavittPathAlgebra.arrow x.2 ⟨i'.1, hi⟩ else 0) *
-                      (if hj : j'.1 < (w x.2 : ℕ) then
-                        WeightedLeavittPathAlgebra.ghost x.2 ⟨j'.1, hj⟩ else 0) := by
-                  have hij : (⟨i'.1, hw ▸ i'.2⟩ = (⟨j'.1, hw ▸ j'.2⟩ : Fin (vertexWeight w a))) ↔
-                      i'.1 = j'.1 := Fin.ext_iff
+                      (if hi : i'.val < (w x.2 : ℕ) then
+                        WeightedLeavittPathAlgebra.arrow x.2 ⟨i'.val, hi⟩ else 0) *
+                      (if hj : j'.val < (w x.2 : ℕ) then
+                        WeightedLeavittPathAlgebra.ghost x.2 ⟨j'.val, hj⟩ else 0) := by
+                  have hij : (⟨i'.val, hw ▸ i'.isLt⟩ =
+                      (⟨j'.val, hw ▸ j'.isLt⟩ : Fin (vertexWeight w a))) ↔
+                      i'.val = j'.val := Fin.ext_iff
                   simp only [hij] at hck
                   exact eq_sub_of_add_eq hck
                 rw [map_sub, map_sum, hpeval, ← mul_assoc, DLetter.eval_arrow, DLetter.eval_ghost,
@@ -1164,9 +1178,9 @@ private theorem evalNodPathLin_actLetterSingle {spec : ∀ u : V, IsRegularVerte
                   (if x = y then WeightedLeavittPathAlgebra.vertex b₁ else 0) -
                   ∑ r ∈ Finset.univ.erase r₀,
                     WeightedLeavittPathAlgebra.ghost (k := k) e
-                      ⟨r.1, lt_of_lt_of_le r.2 (min_le_left _ _)⟩ *
+                      ⟨r.val, lt_of_lt_of_le r.isLt (min_le_left _ _)⟩ *
                     WeightedLeavittPathAlgebra.arrow f
-                      ⟨r.1, lt_of_lt_of_le r.2 (min_le_right _ _)⟩ :=
+                      ⟨r.val, lt_of_lt_of_le r.isLt (min_le_right _ _)⟩ :=
                 eq_sub_of_add_eq hck
               rw [map_sub, map_sum, hpeval, ← mul_assoc, DLetter.eval_ghost, DLetter.eval_arrow,
                 h0eq, sub_mul, Finset.sum_mul]
@@ -1188,8 +1202,8 @@ private theorem evalNodPathLin_actLetterSingle {spec : ∀ u : V, IsRegularVerte
               · rw [← Finset.add_sum_erase _ _ (Finset.mem_univ r₀)]
                 simp only [r₀, Nat.not_le.mpr Nat.zero_lt_one, ↓reduceDIte, map_zero, zero_add]
                 refine Finset.sum_congr rfl fun r hr ↦ ?_
-                have hne0 : r.1 ≠ 0 := fun h ↦ (Finset.mem_erase.mp hr).1 (Fin.ext h)
-                have hge1 : 1 ≤ r.1 := Nat.one_le_iff_ne_zero.mpr hne0
+                have hne0 : r.val ≠ 0 := fun h ↦ (Finset.mem_erase.mp hr).1 (Fin.ext h)
+                have hge1 : 1 ≤ r.val := Nat.one_le_iff_ne_zero.mpr hne0
                 simp only [hge1, ↓reduceDIte]
                 rw [evalNodPathLin_prependProtectedLin, ih _ hlt _ _ rfl, DLetter.eval_ghost,
                   DLetter.eval_arrow, mul_assoc]
@@ -1279,7 +1293,7 @@ theorem linearIndependent_eval_nodPath (spec : ∀ u : V, IsRegularVertex u → 
   have hrep := congrArg (fun x ↦
     WeightedLeavittPathAlgebra.leftRegularRep k V w spec hspec x
       (Finsupp.single (NodPath.vertex p.val.tgt) 1) p) hf
-  rw [map_zero, LinearMap.zero_apply, Finsupp.coe_zero, Pi.zero_apply] at hrep
+  rw [map_zero, LinearMap.zero_apply, FunLike.coe_zero, Pi.zero_apply] at hrep
   rw [Finsupp.linearCombination_apply, Finsupp.sum, map_sum, LinearMap.sum_apply] at hrep
   rw [show (∑ d ∈ f.support,
       (WeightedLeavittPathAlgebra.leftRegularRep k V w spec hspec (f d • d.val.eval k))
@@ -1287,12 +1301,12 @@ theorem linearIndependent_eval_nodPath (spec : ∀ u : V, IsRegularVertex u → 
       ∑ d ∈ f.support,
         (WeightedLeavittPathAlgebra.leftRegularRep k V w spec hspec (f d • d.val.eval k))
           (Finsupp.single (NodPath.vertex p.val.tgt) 1) p from
-    map_sum (Finsupp.applyAddHom p) _ _] at hrep
+    map_sum (FunLike.evalAddMonoidHom (NodPath V w spec →₀ k) p) _ _] at hrep
   have hterm : ∀ q ∈ f.support,
       (WeightedLeavittPathAlgebra.leftRegularRep k V w spec hspec (f q • q.val.eval k)
         (Finsupp.single (NodPath.vertex p.val.tgt) 1)) p =
       if q = p then f p else 0 := fun q _ ↦ by
-    rw [map_smul, LinearMap.smul_apply, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]
+    rw [map_smul, LinearMap.smul_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
     by_cases htgt : q.val.tgt = p.val.tgt
     · rw [← htgt, WeightedLeavittPathAlgebra.leftRegularRep_eval_single_vertex]
       by_cases hqp : q = p

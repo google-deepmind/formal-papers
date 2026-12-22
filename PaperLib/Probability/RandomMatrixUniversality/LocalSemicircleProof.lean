@@ -39,7 +39,7 @@ private lemma wignerProdHyp_of_isAsymptoticWignerMatrix {N : ℕ} {Ω : Type*} [
     {c₁ c₂ c₃ ϑ B : ℝ} (hN : 1 ≤ N)
     (hW : IsAsymptoticWignerMatrix H P c₁ c₂ c₃)
     (htail : ∀ i j : Fin N, HasSubexpTail (fun ω ↦ ((Real.sqrt N : ℝ) : ℂ) * H ω i j) P ϑ B) :
-    WignerProdHyp N c₁ c₂ c₃ ϑ B (fun p : UpperIdx N ↦ P.map fun ω ↦ H ω p.1.1 p.1.2) := by
+    WignerProdHyp N c₁ c₂ c₃ ϑ B (fun p : UpperIdx N ↦ P.map fun ω ↦ H ω p.val.1 p.val.2) := by
   have ⟨hc₁, hc₁₂, hc₃, _, _, _, _, _, hrow, hlo, hhi⟩ :=
     (isAsymptoticWignerMatrix_def H P c₁ c₂ c₃).mp hW
   have ⟨hϑ, hB, _⟩ := (hasSubexpTail_def _ P ϑ B).mp (htail ⟨0, by omega⟩ ⟨0, by omega⟩)
@@ -306,7 +306,7 @@ theorem erdos_schlein_yau_local_semicircle_law_proof
     have hN_eta' : 4 * η₀ ≤ (N : ℝ) ^ 2 := by
       simpa only [Real.rpow_two] using hN_eta N (by omega)
     have hN_3' : (3 : ℝ) ≤ (N : ℝ) ^ (δ / 2) := hN_3 N (by omega)
-    let μ : UpperIdx N → Measure ℂ := fun p ↦ (P N).map fun ω ↦ H N ω p.1.1 p.1.2
+    let μ : UpperIdx N → Measure ℂ := fun p ↦ (P N).map fun ω ↦ H N ω p.val.1 p.val.2
     let _ : ∀ p, IsProbabilityMeasure (μ p) :=
       (wignerProdMeasure_marginal_stats hN1 (hW N hN1) (htail N hN1)).1
     have hWP : WignerProdHyp N c₁ c₂ c₃ ϑ B μ :=
@@ -326,7 +326,7 @@ theorem erdos_schlein_yau_local_semicircle_law_proof
     have hmeas_H : ∀ i j : Fin N, Measurable fun ω ↦ H N ω i j :=
       ((isAsymptoticWignerMatrix_def (H N) (P N) c₁ c₂ c₃).mp (hW N hN1)).2.2.2.2.1
     have hmeas_proj : Measurable (upperProj (H N)) :=
-      measurable_pi_iff.mpr fun p ↦ by simpa only [upperProj_def] using hmeas_H p.1.1 p.1.2
+      measurable_pi_iff.mpr fun p ↦ by simpa only [upperProj_def] using hmeas_H p.val.1 p.val.2
     have hP_pre : (P N).real (upperProj (H N) ⁻¹' E_grid) ≤ C * (N : ℝ) ^ (-D) := by
       have hmap : (P N).map (upperProj (H N)) = Measure.pi μ :=
         (map_upperProj_eq_wignerProdMeasure (hW N hN1)).trans (wignerProdMeasure_def _ _)
@@ -381,7 +381,8 @@ theorem erdos_schlein_yau_local_semicircle_law_proof
       have hspec : z ∉ spectrum ℂ (H N ω) := hA.notMem_spectrum_of_im_ne_zero hz_pos.ne'
       have htr : resolventTransform ((H N ω).spectralMeasure hA : Measure ℝ) z =
           (N : ℂ)⁻¹ * ∑ i : Fin N, (H N ω - z • 1)⁻¹ i i := by
-        rw [Matrix.resolventTransform_spectralMeasure _ hA hspec, Fintype.card_fin]
+        rw [Matrix.resolventTransform_spectralMeasure _ hA hspec,
+          Matrix.normalizedResolventTrace_def, Fintype.card_fin]
         rfl
       rw [htr]
       exact ⟨hsnap.1, fun i j ↦ by simpa only [localScale_def] using hsnap.2 i j⟩

@@ -44,6 +44,12 @@ negative kernel benchmarks.
   `NonlocalPropagation.not_isSymmetricLevyKernel_abs_rpow_neg_three`: Gaussian and fractional ($0
   < s < 1$)
   benchmarks alongside non-examples.
+
+## References
+
+* Emeric Bouin, Jérôme Coville, Xi Zhang, *Acceleration or finite speed propagation in
+  integro-differential equations with logarithmic Allee effect*, arXiv:2412.06505 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

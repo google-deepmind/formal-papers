@@ -29,6 +29,11 @@ together with their basic reformulations, implications, and `LinearIsometryEquiv
 * `LinearIsometryEquiv.hasMazurIntersectionProperty_iff`,
   `LinearIsometryEquiv.hasUniformMazurIntersectionProperty_iff`, and
   `LinearIsometryEquiv.hasHyperplaneMazurIntersectionProperty_iff`: linear isometric invariance.
+
+## References
+
+* Deepak Gothwal, *More on the (Uniform) Mazur Intersection Property*, arXiv:2404.11970 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -75,7 +80,7 @@ private lemma exists_strongDual_norm_eq_one_le {E : Type*} [SeminormedAddCommGro
     set s : ℝ := (u / ‖f₀‖ + r) / 2
     have hlt_div : u / ‖f₀‖ < r := (div_lt_iff₀ hf₀_pos).mpr hlt
     have hs_lt : s < r := by dsimp [s]; linarith
-    have hle := StrongDual.re_apply_add_mul_norm_le (f := f₀) (x := 0) (by positivity)
+    have hle := (StrongDual.re_apply_add_mul_norm_le_iff (f := f₀) (x := 0) (by positivity)).mpr
       fun y hy ↦ (hf₀ball y (closedBall_subset_ball hs_lt hy)).le
     simp only [map_zero, zero_add] at hle
     have hlt2 : u < s * ‖f₀‖ := (div_lt_iff₀ hf₀_pos).mp (by dsimp [s]; linarith)

@@ -4,6 +4,7 @@ public import PaperLib.Analysis.NonlinearParabolicRegularity.SmoothDomain
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 
 import TauCeti.Analysis.Calculus.DerivativeTest
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 import TauCeti.Analysis.PDE.MaximumPrinciple.AleksandrovBakelmanPucci.Basic
 
@@ -72,7 +73,7 @@ private lemma mem_parabolicUpperContactSet_iff_gradient {v : EuclideanSpace ℝ 
         v y s ≤ v z.1 z.2 + ⟪gradient (fun w ↦ v w z.2) z.1, y - z.1⟫ := by
   refine ⟨fun ⟨hx, ht, p, hp⟩ ↦ ⟨hx, ht, ?_⟩, fun ⟨hx, ht, h⟩ ↦ ⟨hx, ht, _, h⟩⟩
   have hp_eq : p = gradient (fun w ↦ v w z.2) z.1 :=
-    eq_gradient_of_forall_le (isOpen_ball.mem_nhds hx) (hdiff z.1 hx z.2 ht)
+    TauCeti.eq_gradient_of_forall_le (isOpen_ball.mem_nhds hx) (hdiff z.1 hx z.2 ht)
       (fun y hy ↦ hp y (ball_subset_closedBall hy) z.2 ⟨ht.1.le, le_rfl⟩)
   rwa [← hp_eq]
 
@@ -294,7 +295,7 @@ private lemma cyl_subset_image_parabolicNormalMap {v : EuclideanSpace ℝ (Fin n
     ((hv (xbar, tbar) ⟨hxbar_cb, ht₁_lt_tbar.le, htbar_Ioc.2⟩).comp xbar
       (contDiffAt_id.prodMk contDiffAt_const)).differentiableAt (by simp)
   have hgrad_eq : gradient (fun y ↦ v y tbar) xbar = p :=
-    (eq_gradient_of_forall_le (isOpen_ball.mem_nhds hxbar_ball) hdiff_xbar
+    (TauCeti.eq_gradient_of_forall_le (isOpen_ball.mem_nhds hxbar_ball) hdiff_xbar
       (fun y hy ↦ hsupp y (ball_subset_closedBall hy) tbar ⟨ht₁_lt_tbar.le, le_rfl⟩)).symm
   have hv_pos : 0 < v xbar tbar := by
     have hcs : -⟪p, xbar - x₀⟫ ≤ R * ‖p‖ := by
@@ -583,7 +584,7 @@ theorem parabolic_abp_measure {v : EuclideanSpace ℝ (Fin n) → ℝ → ℝ}
     have hm1 : MeasurableSet (Q ∩ {z | 0 < v z.1 z.2}) := by
       have hsub : MeasurableSet (Q.domRestrict (uncurry v) ⁻¹' Ioi 0) :=
         (continuousOn_iff_continuous_domRestrict.1 hcont_v).measurable isOpen_Ioi.measurableSet
-      have himg := (MeasurableEmbedding.subtype_coe hmeas_Q).measurableSet_image.2 hsub
+      have himg := (MeasurableEmbedding.subtypeVal hmeas_Q).measurableSet_image.2 hsub
       convert himg using 1
       ext z
       exact ⟨fun ⟨h1, h2⟩ ↦ ⟨⟨z, h1⟩, h2, rfl⟩, fun ⟨⟨_, h1⟩, h2, rfl⟩ ↦ ⟨h1, h2⟩⟩
@@ -593,7 +594,7 @@ theorem parabolic_abp_measure {v : EuclideanSpace ℝ (Fin n) → ℝ → ℝ}
               (fun z : EuclideanSpace ℝ (Fin n) × ℝ ↦ ‖gradient (fun y ↦ v y z.2) z.1‖) ⁻¹'
             Iio (M / (4 * R))) :=
         (continuousOn_iff_continuous_domRestrict.1 hcont_g).measurable isOpen_Iio.measurableSet
-      have himg := (MeasurableEmbedding.subtype_coe hmeas_Q).measurableSet_image.2 hsub
+      have himg := (MeasurableEmbedding.subtypeVal hmeas_Q).measurableSet_image.2 hsub
       convert himg using 1
       ext z
       exact ⟨fun ⟨h1, h2⟩ ↦ ⟨⟨z, h1⟩, h2, rfl⟩, fun ⟨⟨_, h1⟩, h2, rfl⟩ ↦ ⟨h1, h2⟩⟩

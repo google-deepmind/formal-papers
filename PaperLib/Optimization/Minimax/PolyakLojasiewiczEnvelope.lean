@@ -7,8 +7,11 @@ module
 public import PaperLib.Optimization.Minimax.DanskinEnvelope
 public import TauCeti.Dynamics.Flow.OfLipschitz
 
-import PaperLib.Analysis.ODE.LyapunovComparison
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Sqrt
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Analysis.ODE.Gronwall
 
 /-!
 # Polyak–Łojasiewicz Quadratic Growth, Bounded-Range Rigidity, and Danskin Envelope Smoothness
@@ -47,6 +50,12 @@ maximizers.
   `Optimization.hasLipschitzGrad_sSup_range_of_pl`.
 * **Non-vacuity and sharpness witnesses**:
   `Optimization.plDanskinNonconcave_fin2_witness`, `Optimization.plDanskinSharpness_fin2_witness`.
+
+## References
+
+* Thinh T. Doan, *Convergence Rates of Two-Time-Scale Gradient Descent-Ascent Dynamics for
+  Solving Nonconvex Min-Max Problems*, arXiv:2112.09579 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -109,10 +118,10 @@ theorem sub_le_exp_mul_flowOfLipschitz_of_isPolyakLojasiewicz {K : ℝ≥0}
   have hle : ∀ s ∈ Ici (0 : ℝ),
       -‖dg (TauCeti.flowOfLipschitz (-dg) hv s x)‖ ^ 2 ≤ -(2 * μ) * φ s :=
     fun s _ ↦ by linarith [hpl.two_mul_sub_le_norm_sq (TauCeti.flowOfLipschitz (-dg) hv s x)]
-  have hgron := ODE.le_mul_exp_of_hasDerivWithinAt_le_neg_mul hcont
+  have hgron := TauCeti.le_mul_exp_of_hasDerivWithinAt_le_neg_mul hcont
     (fun s _ ↦ (hφ_deriv s).hasDerivWithinAt) hle ht
   have hφ0 : φ 0 = g x - gStar := by simp [φ]
-  rwa [hφ0, sub_zero, mul_comm, show -(2 * μ) * t = -2 * μ * t by ring] at hgron
+  rwa [hφ0, sub_zero, mul_comm, show -(2 * μ * t) = -2 * μ * t by ring] at hgron
 
 /-- **Gradient-flow convergence, attainment, and quadratic growth** under smooth PŁ: the orbit
 `t ↦ TauCeti.flowOfLipschitz (-dg) hv t x` converges as `t → ∞` to a global minimizer `xStar` with

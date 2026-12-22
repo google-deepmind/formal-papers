@@ -47,6 +47,11 @@ Gödel codes of first-order terms (`FirstOrder.Language.encodeTerm`) and bounded
   `FirstOrder.Language.formulaTable_impCode`, `FirstOrder.Language.formulaTable_allCode`,
   `FirstOrder.Language.isTableCode_formulaTable`, `FirstOrder.Language.primrec_formulaTable`:
   effective bounded-formula satisfaction table compiler.
+
+## References
+
+* Alexander Rybalov, *On the Diophantine problem related to power circuits*, arXiv:2601.00835
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

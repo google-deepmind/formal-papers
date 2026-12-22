@@ -26,6 +26,11 @@ exactness in `MonCat`, and automatic Schreier exactness in the group case.
   `MonCat.SchreierSplitExt.isIso_of_hom`, `MonCat.SchreierSplitExt.toSplitShortExact`,
   `MonCat.SchreierSplitExt.cokernelIsColimit`, `MonCat.SchreierSplitExt.ofIsUnitSplitShortExact`,
   `MonCat.SchreierSplitExt.ofGroupSplitShortExact`.
+
+## References
+
+* Célia Borlido, *On semidirect products of quantale enriched monoids*, arXiv:2405.06844 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -72,10 +77,10 @@ def kerObj {Z Y : MonCat.{u}} (p : Z ⟶ Y) : MonCat.{u} := of (kerSubmonoid p)
 /-- The canonical kernel inclusion morphism `kerObj p ⟶ Z` in `MonCat`. -/
 def kerι {Z Y : MonCat.{u}} (p : Z ⟶ Y) : kerObj p ⟶ Z := ofHom (kerSubmonoid p).subtype
 
-@[simp] lemma kerι_apply {Z Y : MonCat.{u}} (p : Z ⟶ Y) (x : kerObj p) : kerι p x = x.1 := rfl
+@[simp] lemma kerι_apply {Z Y : MonCat.{u}} (p : Z ⟶ Y) (x : kerObj p) : kerι p x = x.val := rfl
 
 @[reassoc (attr := simp)] lemma kerι_comp {Z Y : MonCat.{u}} (p : Z ⟶ Y) : kerι p ≫ p = 0 := by
-  ext x; simp only [coe_comp, Function.comp_apply, kerι_apply, zero_apply]; exact x.2
+  ext x; simp only [coe_comp, Function.comp_apply, kerι_apply, zero_apply]; exact x.property
 
 /-- The canonical `KernelFork p` formed by `kerι p`. -/
 noncomputable def kerKernelFork {Z Y : MonCat.{u}} (p : Z ⟶ Y) : KernelFork p :=
@@ -105,9 +110,9 @@ theorem isKernel_iff {X Z Y : MonCat.{u}} (k : X ⟶ Z) (p : Z ⟶ Y) (w : k ≫
         rw [map_pow, map_pow, hx]
       simpa only [mkPow, hom_ofHom, MonoidHom.coe_mk, OneHom.coe_mk, toAdd_ofAdd, pow_one] using
         ConcreteCategory.congr_hom ((cancel_mono k).mp heq) (ULift.up (Multiplicative.ofAdd 1))
-    · let l := (KernelFork.IsLimit.lift' hk (kerι p) (kerι_comp p)).1
+    · let l := (KernelFork.IsLimit.lift' hk (kerι p) (kerι_comp p)).val
       exact ⟨l ⟨z, hz⟩, ConcreteCategory.congr_hom
-        (KernelFork.IsLimit.lift' hk (kerι p) (kerι_comp p)).2 ⟨z, hz⟩⟩
+        (KernelFork.IsLimit.lift' hk (kerι p) (kerι_comp p)).property ⟨z, hz⟩⟩
     · subst hx
       simpa only [coe_comp, Function.comp_apply, zero_apply] using ConcreteCategory.congr_hom w x
   · rintro ⟨hinj, hmem⟩
@@ -153,12 +158,12 @@ theorem isSchreierPoint_iff_ker {Z Y : MonCat.{u}} (p : Z ⟶ Y) (s : Y ⟶ Z) :
   constructor
   · rintro ⟨hsec, hq⟩; exact ⟨hsec, hq (kerι p) (kerι_comp p) (kerIsLimit p)⟩
   · rintro ⟨hsec, ⟨q₀, hq₀, hq₀_uniq⟩⟩; refine ⟨hsec, fun {X} k w hk ↦ ?_⟩
-    let f : kerObj p ⟶ X := (KernelFork.IsLimit.lift' hk (kerι p) (kerι_comp p)).1
+    let f : kerObj p ⟶ X := (KernelFork.IsLimit.lift' hk (kerι p) (kerι_comp p)).val
     have hf : ∀ a, k (f a) = kerι p a :=
-      ConcreteCategory.congr_hom (KernelFork.IsLimit.lift' hk (kerι p) (kerι_comp p)).2
-    let g : X ⟶ kerObj p := (KernelFork.IsLimit.lift' (kerIsLimit p) k w).1
+      ConcreteCategory.congr_hom (KernelFork.IsLimit.lift' hk (kerι p) (kerι_comp p)).property
+    let g : X ⟶ kerObj p := (KernelFork.IsLimit.lift' (kerIsLimit p) k w).val
     have hg : ∀ a, kerι p (g a) = k a :=
-      ConcreteCategory.congr_hom (KernelFork.IsLimit.lift' (kerIsLimit p) k w).2
+      ConcreteCategory.congr_hom (KernelFork.IsLimit.lift' (kerIsLimit p) k w).property
     have hgf : g ≫ f = 𝟙 X := Fork.IsLimit.hom_ext hk (by
       ext a; simp only [KernelFork.ι_ofι, coe_comp, Function.comp_apply, coe_id, id_eq, hf, hg])
     have hgf_apply : ∀ a, f (g a) = a := ConcreteCategory.congr_hom hgf
@@ -255,12 +260,13 @@ lemma s_mul_k (E : SchreierSplitExt X Y) (y : Y) (x : X) :
 /-- The projection and section `(E.p, E.s)` of any `SchreierSplitExt` form a Schreier point. -/
 lemma isSchreierPoint (E : SchreierSplitExt X Y) : IsSchreierPoint E.p E.s := by
   rw [isSchreierPoint_iff_ker]; refine ⟨E.sec, ?_⟩
-  let g : X ⟶ kerObj E.p := (KernelFork.IsLimit.lift' (kerIsLimit E.p) E.k E.w).1
+  let g : X ⟶ kerObj E.p := (KernelFork.IsLimit.lift' (kerIsLimit E.p) E.k E.w).val
   have hg : ∀ a, kerι E.p (g a) = E.k a :=
-    ConcreteCategory.congr_hom (KernelFork.IsLimit.lift' (kerIsLimit E.p) E.k E.w).2
-  let f : kerObj E.p ⟶ X := (KernelFork.IsLimit.lift' E.isKernel (kerι E.p) (kerι_comp E.p)).1
+    ConcreteCategory.congr_hom (KernelFork.IsLimit.lift' (kerIsLimit E.p) E.k E.w).property
+  let f : kerObj E.p ⟶ X := (KernelFork.IsLimit.lift' E.isKernel (kerι E.p) (kerι_comp E.p)).val
   have hf : ∀ a, E.k (f a) = kerι E.p a :=
-    ConcreteCategory.congr_hom (KernelFork.IsLimit.lift' E.isKernel (kerι E.p) (kerι_comp E.p)).2
+    ConcreteCategory.congr_hom (KernelFork.IsLimit.lift' E.isKernel (kerι E.p)
+        (kerι_comp E.p)).property
   have hfg : f ≫ g = 𝟙 (kerObj E.p) := Fork.IsLimit.hom_ext (kerIsLimit E.p) (by
     ext a; simp only [kerKernelFork, KernelFork.ι_ofι, coe_comp, Function.comp_apply, coe_id,
       id_eq, hg, hf])
@@ -319,14 +325,14 @@ noncomputable def ofIsUnitSplitShortExact (S : SplitShortExact MonCat.{u})
       let u : S.A → S.Aˣ := fun z ↦ (hZ (S.s (S.f z))).unit
       have hu_val : ∀ z : S.A, (u z : S.A) = S.s (S.f z) := fun _ ↦ rfl
       have hk_iff := (isKernel_iff S.k S.f S.w).mp ⟨S.isKernel⟩
-      have hex : ∀ z : S.A, ∃ x : S.K, S.k x = z * (u z)⁻¹.1 := fun z ↦ by
+      have hex : ∀ z : S.A, ∃ x : S.K, S.k x = z * (u z)⁻¹.val := fun z ↦ by
         refine (hk_iff.2 _).mp ?_
         have hpu : S.f (u z : S.A) = S.f z := ConcreteCategory.congr_hom S.sec (S.f z)
         rw [map_mul S.f.hom, ← hpu, ← map_mul S.f.hom, Units.mul_inv (u z), map_one]
       refine ⟨fun z ↦ (hex z).choose, fun z ↦ ?_, fun q' hq' ↦ ?_⟩
       · rw [(hex z).choose_spec, mul_assoc, ← hu_val z, Units.inv_mul (u z), mul_one]
       · ext z; apply hk_iff.1
-        have hmul := congrArg (· * (u z)⁻¹.1) (hq' z); dsimp only at hmul
+        have hmul := congrArg (· * (u z)⁻¹.val) (hq' z); dsimp only at hmul
         rw [← hu_val z, mul_assoc, Units.mul_inv (u z), mul_one] at hmul
         exact hmul.symm.trans (hex z).choose_spec.symm }
 

@@ -56,12 +56,12 @@ top of `PaperLib.Statistics.InferentialModel.Basic`:
 
 ## Source correspondence
 
-- `\label{def:im_validity_and_plausibility_region}` — `ProbabilityTheory.IsCalibratedIM`,
+- — `ProbabilityTheory.IsCalibratedIM`,
   `ProbabilityTheory.isCalibratedIM_iff`, `ProbabilityTheory.plausibilityRegion`,
   `ProbabilityTheory.mem_plausibilityRegion_iff`, `ProbabilityTheory.plausibilityRegion_anti`,
   `ProbabilityTheory.IsConfidenceRegion`, `ProbabilityTheory.isConfidenceRegion_iff`,
   `ProbabilityTheory.exists_isConfidenceRegion`, `ProbabilityTheory.exists_not_isConfidenceRegion`
-- `\label{thm:im_validity_sublevel_and_closed}` —
+- —
   `ProbabilityTheory.measureReal_aux_belief_sublevelPRS_ge_le`,
   `ProbabilityTheory.measureReal_belief_sublevelPRS_ge_le`,
   `ProbabilityTheory.isCalibratedIM_sublevelPRS`,
@@ -69,12 +69,17 @@ top of `PaperLib.Statistics.InferentialModel.Basic`:
   `ProbabilityTheory.measureReal_belief_ge_le_of_isClosed`,
   `ProbabilityTheory.isCalibratedIM_of_isClosed`,
   `ProbabilityTheory.exists_isCalibratedIM`, `ProbabilityTheory.exists_not_isCalibratedIM`
-- `\label{thm:plausibility_coverage_and_post_selection}` —
+- —
   `ProbabilityTheory.IsCalibratedIM.measureReal_plausibility_le`,
   `ProbabilityTheory.IsCalibratedIM.measureReal_mem_plausibilityRegion_ge`,
   `ProbabilityTheory.IsCalibratedIM.isConfidenceRegion_plausibilityRegion`,
   `ProbabilityTheory.mem_plausibilityRegion_subset_proj_image`,
   `ProbabilityTheory.IsCalibratedIM.measureReal_proj_mem_image_plausibilityRegion_ge`
+
+## References
+
+* Anthony C. Davison, Nancy Reid, *The Tangent Exponential Model*, arXiv:2106.10496 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -377,21 +382,21 @@ theorem measureReal_aux_belief_ge_le_of_isClosed {Ω Sample Param Aux : Type*}
     have hlt1 : 1 - α - δ < 1 := by linarith [hα.1, hδ_pos]
     simpa using hlt1
   have : Nonempty ℱ := hℱ_ne.to_subtype
-  obtain ⟨k, hk⟩ := eq_closed_inter_nat (fun F : ℱ ↦ (F : Set Aux)) (fun F ↦ hclosed F F.2.1)
+  obtain ⟨k, hk⟩ := eq_closed_inter_nat (fun F : ℱ ↦ (F : Set Aux)) (fun F ↦ hclosed F F.property.1)
   let G : ℕ → Set Aux := fun N ↦ ⋂ m ≤ N, (k m : Set Aux)
   have hG_mem_ℱ : ∀ N : ℕ, G N ∈ ℱ := fun N ↦ by
     induction N with
     | zero =>
       have hG0 : G 0 = (k 0 : Set Aux) := by ext u; simp [G]
-      rw [hG0]; exact (k 0).2
+      rw [hG0]; exact (k 0).property
     | succ N ih =>
       have hGN : G (N + 1) = G N ∩ (k (N + 1) : Set Aux) := by
         ext u; simp only [G, mem_iInter, mem_inter_iff, Nat.le_succ_iff]
         exact ⟨fun h ↦ ⟨fun m hm ↦ h m (Or.inl hm), h (N + 1) (Or.inr rfl)⟩,
           fun ⟨h1, h2⟩ m hm ↦ hm.elim (h1 m) (fun heq ↦ heq ▸ h2)⟩
-      rcases hS.isNestedFamily_support (G N) ih.1 (k (N + 1)) (k (N + 1)).2.1 with h1 | h2
+      rcases hS.isNestedFamily_support (G N) ih.1 (k (N + 1)) (k (N + 1)).property.1 with h1 | h2
       · rw [hGN, inter_eq_left.mpr h1]; exact ih
-      · rw [hGN, inter_eq_right.mpr h2]; exact (k (N + 1)).2
+      · rw [hGN, inter_eq_right.mpr h2]; exact (k (N + 1)).property
   have hG_anti : Antitone G :=
     fun _ _ hmn _ hu ↦ mem_iInter₂.mpr fun i hi ↦ mem_iInter₂.mp hu i (hi.trans hmn)
   let C₀ : Set Aux := ⋂ F : ℱ, (F : Set Aux)
@@ -413,7 +418,8 @@ theorem measureReal_aux_belief_ge_le_of_isClosed {Ω Sample Param Aux : Type*}
         hlt_bel
     exact hθ (mem_aEvent_iff.mp (hFA (mem_iInter.mp huC₀ ⟨F, hF_supp, hF_gt⟩)) (haΘ θ u))
   have hprob_compl : P_U.real C₀ᶜ ≤ α + δ := by
-    rw [probReal_compl_eq_one_sub (isClosed_iInter fun F : ℱ ↦ hclosed F F.2.1).measurableSet]
+    rw [probReal_compl_eq_one_sub (isClosed_iInter fun F : ℱ ↦
+      hclosed F F.property.1).measurableSet]
     linarith
   exact lt_of_le_of_lt ((measureReal_mono hsub_compl).trans hprob_compl) (by linarith)
 

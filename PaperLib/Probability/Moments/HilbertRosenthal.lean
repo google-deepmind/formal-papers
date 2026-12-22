@@ -67,6 +67,11 @@ centered random variables taking values in an arbitrary real Hilbert space `H`, 
   `ProbabilityTheory.eLpNorm_le_hilbert_rosenthal_of_tendsto_eLpNorm`,
   `ProbabilityTheory.eLpNorm_le_hilbert_rosenthal_of_tendsto_ae`.
 - `ProbabilityTheory.exists_nontrivial_hilbert_rosenthal_witness`.
+
+## References
+
+* Annika Lang, Andrea Papini, Verena Schwarz, *Approximation of the Lévy-driven stochastic heat
+  equation on the sphere*, arXiv:2507.05005 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -162,13 +167,14 @@ theorem iIndepFun.indepFun_finsetSum_of_aestronglyMeasurable
     rcases Finset.mem_insert.mp hi with rfl | his
     · exact hXk
     · exact hX i his
-  let Y : t → Ω → H := fun i ↦ (hXt i.1 i.2).mk (X i.1)
-  have hY_sm : ∀ i : t, StronglyMeasurable (Y i) := fun i ↦ (hXt i.1 i.2).stronglyMeasurable_mk
-  have hY_ae : ∀ i : t, X i.1 =ᵐ[P] Y i := fun i ↦ (hXt i.1 i.2).ae_eq_mk
+  let Y : t → Ω → H := fun i ↦ (hXt i.val i.property).mk (X i.val)
+  have hY_sm : ∀ i : t, StronglyMeasurable (Y i) :=
+    fun i ↦ (hXt i.val i.property).stronglyMeasurable_mk
+  have hY_ae : ∀ i : t, X i.val =ᵐ[P] Y i := fun i ↦ (hXt i.val i.property).ae_eq_mk
   have h_indep_Y : iIndepFun Y P := (h_indep.precomp Subtype.val_injective).congr hY_ae
   let m : t → MeasurableSpace Ω := fun i ↦ MeasurableSpace.comap (Y i) inferInstance
   have hm_le : ∀ i : t, m i ≤ mΩ := fun i ↦ (hY_sm i).measurable.comap_le
-  let S' : Set t := {i | i.1 ∈ s}
+  let S' : Set t := {i | i.val ∈ s}
   let T' : Set t := {⟨k, Finset.mem_insert_self k s⟩}
   have hST' : Disjoint S' T' := Set.disjoint_left.mpr fun i hiS hiT ↦ by
     simp only [S', T', Set.mem_ofPred_eq, Set.mem_singleton_iff] at hiS hiT
@@ -180,25 +186,27 @@ theorem iIndepFun.indepFun_finsetSum_of_aestronglyMeasurable
   have hind_k : Indep (⨆ i ∈ S', m i) (m k₀) P :=
     indep_of_indep_of_le_right hind_sup (le_biSup m (rfl : k₀ ∈ T'))
   let mS : MeasurableSpace Ω := ⨆ i ∈ S', m i
-  have hY_sm_mS : ∀ j : s, StronglyMeasurable[mS] (Y ⟨j.1, Finset.mem_insert_of_mem j.2⟩) := by
+  have hY_sm_mS : ∀ j : s, StronglyMeasurable[mS] (Y ⟨j.val,
+    Finset.mem_insert_of_mem j.property⟩) := by
     intro j
-    let j' : t := ⟨j.1, Finset.mem_insert_of_mem j.2⟩
+    let j' : t := ⟨j.val, Finset.mem_insert_of_mem j.property⟩
     have hmeas : Measurable[mS] (Y j') :=
-      Measurable.mono (Measurable.of_comap_le le_rfl) (le_biSup m (j.2 : j' ∈ S')) le_rfl
+      Measurable.mono (Measurable.of_comap_le le_rfl) (le_biSup m (j.property : j' ∈ S')) le_rfl
     exact stronglyMeasurable_iff_measurable_separable.2 ⟨hmeas, (hY_sm j').isSeparable_range⟩
   have hsum_sm :
-      StronglyMeasurable[mS] (fun ω ↦ ∑ j : s, Y ⟨j.1, Finset.mem_insert_of_mem j.2⟩ ω) :=
+      StronglyMeasurable[mS] (fun ω ↦ ∑ j : s, Y ⟨j.val, Finset.mem_insert_of_mem j.property⟩ ω) :=
     finset_stronglyMeasurable_sum Finset.univ fun j _ ↦ hY_sm_mS j
-  have hsum_meas : Measurable[mS] (fun ω ↦ ∑ j : s, Y ⟨j.1, Finset.mem_insert_of_mem j.2⟩ ω) :=
+  have hsum_meas : Measurable[mS] (fun ω ↦ ∑ j : s, Y ⟨j.val,
+    Finset.mem_insert_of_mem j.property⟩ ω) :=
     hsum_sm.measurable
   have hind_sum_Y :
-      IndepFun (fun ω ↦ ∑ j : s, Y ⟨j.1, Finset.mem_insert_of_mem j.2⟩ ω) (Y k₀) P :=
+      IndepFun (fun ω ↦ ∑ j : s, Y ⟨j.val, Finset.mem_insert_of_mem j.property⟩ ω) (Y k₀) P :=
     indep_of_indep_of_le_left hind_k hsum_meas.comap_le
   have hsum_ae :
-      (fun ω ↦ ∑ j : s, Y ⟨j.1, Finset.mem_insert_of_mem j.2⟩ ω) =ᵐ[P]
+      (fun ω ↦ ∑ j : s, Y ⟨j.val, Finset.mem_insert_of_mem j.property⟩ ω) =ᵐ[P]
         fun ω ↦ ∑ i ∈ s, X i ω := by
-    have h_all : ∀ᵐ ω ∂P, ∀ j : s, Y ⟨j.1, Finset.mem_insert_of_mem j.2⟩ ω = X j.1 ω :=
-      ae_all_iff.mpr fun j ↦ (hY_ae ⟨j.1, Finset.mem_insert_of_mem j.2⟩).symm
+    have h_all : ∀ᵐ ω ∂P, ∀ j : s, Y ⟨j.val, Finset.mem_insert_of_mem j.property⟩ ω = X j.val ω :=
+      ae_all_iff.mpr fun j ↦ (hY_ae ⟨j.val, Finset.mem_insert_of_mem j.property⟩).symm
     filter_upwards [h_all] with ω hω
     rw [← Finset.sum_attach s (fun i ↦ X i ω)]
     exact Finset.sum_congr rfl fun j _ ↦ hω j
@@ -1004,7 +1012,7 @@ private lemma exists_monotone_tendsto_finset_atTop {ι : Type*} [Countable ι] :
   have hs_mono : Monotone s := monotone_nat_of_le_succ fun n ↦ by
     rw [hs_succ]; exact hstep_sub n (s n)
   refine ⟨s, hs_mono, Filter.tendsto_atTop_atTop.mpr fun t ↦ ?_⟩
-  choose f hf using fun i : t ↦ he (some i.1)
+  choose f hf using fun i : t ↦ he (some i.val)
   refine ⟨t.attach.sup (fun i ↦ f i + 1), fun n hn i hi ↦ ?_⟩
   have hlt : f ⟨i, hi⟩ + 1 ≤ n := (Finset.le_sup (Finset.mem_attach t ⟨i, hi⟩)).trans hn
   have hmem : i ∈ s (f ⟨i, hi⟩ + 1) := by
@@ -1241,7 +1249,8 @@ theorem exists_nontrivial_hilbert_rosenthal_witness :
     have hp0 : ENNReal.ofReal p ≠ 0 := by simp [show 0 < p by linarith]
     have h2le : (2 : ℝ≥0∞) ≤ ENNReal.ofReal p := by simpa using ENNReal.ofReal_le_ofReal hp
     have hLp : ∀ i : Fin 2, MemLp (X i) (ENNReal.ofReal p) P := fun i ↦ by
-      rw [memLp_iff, heLp_q (ENNReal.ofReal p) hp0 i]; exact ENNReal.one_lt_top
+      rw [memLp_iff_eLpNorm_of_ne_zero hp0, heLp_q (ENNReal.ofReal p) hp0 i]
+      exact ENNReal.one_lt_top
     have hpos : 0 < eLpNorm (fun ω ↦ ∑ i, X i ω) (ENNReal.ofReal p) P := by
       refine lt_of_lt_of_le ?_ (eLpNorm_le_eLpNorm_of_exponent_le (μ := P) h2le)
       rw [hindep.eLpNorm_sum_two_eq_hilbert (s := Finset.univ)

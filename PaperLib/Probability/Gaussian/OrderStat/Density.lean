@@ -3,14 +3,14 @@ module
 public import PaperLib.Probability.Gaussian.OrderStat.Defs
 public import PaperLib.Probability.Gaussian.OrderStat.TieBreaking
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
+public import Mathlib.Probability.Density
 public import TauCeti.Probability.Distributions.Gaussian.Basic
 
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 import Mathlib.Probability.Independence.Basic
-import TauCeti.Probability.Distributions.Gaussian.PDF
 
 /-!
 # Gaussian Order-Statistic Density Factorization via Residual Projection
@@ -37,6 +37,12 @@ unit marginal variances and arbitrary correlation structure (possibly singular c
    exact `withDensity` presentation and Radon–Nikodym density of `kTildeMax k (X p.1) p.2`,
    absolute continuity of the laws of both `kTildeMax` and `Statistics.descOrderStat` with
    respect to Lebesgue measure, and atomlessness of `Statistics.descOrderStat (X ω) k`.
+
+## References
+
+* Damian Kozbur, *Dimension-Free Anticoncentration Bounds for Gaussian Order Statistics with
+  Discussion of Applications to Multiple Testing*, arXiv:2107.10766 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -330,8 +336,8 @@ private lemma measurableSet_mem_randomArgmaxSet (k : ℕ) (t : OrderStatTieSpace
     MeasurableSet {x : ι → ℝ | j ∈ randomArgmaxSet k x t} := by
   classical
   let f : Finset (Finset ι) → Finset ι := fun M ↦
-    let S : Finset {B : Finset ι // #B = k} := Finset.univ.filter fun B ↦ B.1 ∈ M
-    if hS : S.Nonempty then (permArgmin S hS t.subsetPerm).1 else ∅
+    let S : Finset {B : Finset ι // #B = k} := Finset.univ.filter fun B ↦ B.val ∈ M
+    if hS : S.Nonempty then (permArgmin S hS t.subsetPerm).val else ∅
   have hrand : ∀ x : ι → ℝ, randomArgmaxSet k x t = f (kSubsetArgmax k x) := fun x ↦ by
     rw [randomArgmaxSet_def]
   have heq : {x : ι → ℝ | j ∈ randomArgmaxSet k x t} =
@@ -587,9 +593,8 @@ theorem hasPDF_kTildeMax [Nonempty ι] {P : Measure Ω} {X : Ω → ι → ℝ} 
   have hf_meas : Measurable (fun p : Ω × OrderStatTieSpace ι k ↦ kTildeMax k (X p.1) p.2) :=
     (measurable_kTildeMax k).comp ((hXm.comp measurable_fst).prodMk measurable_snd)
   have := hX.isProbabilityMeasure
-  refine TauCeti.Probability.hasPDF_of_hasLaw_withDensity ?_
-    ⟨hf_meas.aemeasurable, map_kTildeMax_eq_withDensity hk hkp hX hXm hvar⟩
-  exact (measurable_kTildeMaxDensity P X k).ennreal_ofReal.aemeasurable
+  exact HasLaw.hasPDF ⟨hf_meas.aemeasurable, map_kTildeMax_eq_withDensity hk hkp hX hXm hvar⟩
+    (measurable_kTildeMaxDensity P X k).ennreal_ofReal.aemeasurable
 
 /-- The Radon–Nikodym density of `kTildeMax k (X p.1) p.2` agrees a.e. with
 `ENNReal.ofReal ∘ kTildeMaxDensity P X k`. -/
@@ -601,9 +606,8 @@ theorem pdf_kTildeMax_ae_eq [Nonempty ι] {P : Measure Ω} {X : Ω → ι → �
   have hf_meas : Measurable (fun p : Ω × OrderStatTieSpace ι k ↦ kTildeMax k (X p.1) p.2) :=
     (measurable_kTildeMax k).comp ((hXm.comp measurable_fst).prodMk measurable_snd)
   have := hX.isProbabilityMeasure
-  refine TauCeti.Probability.pdf_eq_of_hasLaw_withDensity ?_
-    ⟨hf_meas.aemeasurable, map_kTildeMax_eq_withDensity hk hkp hX hXm hvar⟩
-  exact (measurable_kTildeMaxDensity P X k).ennreal_ofReal.aemeasurable
+  exact HasLaw.pdf_eq ⟨hf_meas.aemeasurable, map_kTildeMax_eq_withDensity hk hkp hX hXm hvar⟩
+    (measurable_kTildeMaxDensity P X k).ennreal_ofReal.aemeasurable
 
 /-- The law of `kTildeMax k (X p.1) p.2` is absolutely continuous with respect to Lebesgue
 measure. -/

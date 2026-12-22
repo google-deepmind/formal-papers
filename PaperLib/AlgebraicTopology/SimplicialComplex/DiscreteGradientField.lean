@@ -48,6 +48,11 @@ types `ι : Type*`:
   `AbstractSimplicialComplex.isCriticalFace_gradientFieldOfMorse_iff`,
   `AbstractSimplicialComplex.gradientFieldOfMorse_dimDiscreteMorse`,
   `AbstractSimplicialComplex.exists_isDiscreteMorse_of_discreteGradientField`.
+
+## References
+
+* Chong Zheng, *Connecting Discrete Morse Functions via Birth-Death Transitions*,
+  arXiv:2508.15736 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -63,34 +68,34 @@ variable {ι : Type*}
 /-- The set of codimension-one cofaces `τ` of `σ` satisfying `f τ ≤ f σ`. -/
 def cofaceBadSet (K : AbstractSimplicialComplex ι) (f : TauCeti.SetLike.Face K → ℝ)
     (σ : TauCeti.SetLike.Face K) : Set (TauCeti.SetLike.Face K) :=
-  {τ | σ.1 ⊂ τ.1 ∧ τ.1.card = σ.1.card + 1 ∧ f τ ≤ f σ}
+  {τ | σ.val ⊂ τ.val ∧ τ.val.card = σ.val.card + 1 ∧ f τ ≤ f σ}
 
 /-- Definitional unfolding of `AbstractSimplicialComplex.cofaceBadSet`. -/
 theorem cofaceBadSet_def (K : AbstractSimplicialComplex ι) (f : TauCeti.SetLike.Face K → ℝ)
     (σ : TauCeti.SetLike.Face K) :
-    K.cofaceBadSet f σ = {τ | σ.1 ⊂ τ.1 ∧ τ.1.card = σ.1.card + 1 ∧ f τ ≤ f σ} := by rfl
+    K.cofaceBadSet f σ = {τ | σ.val ⊂ τ.val ∧ τ.val.card = σ.val.card + 1 ∧ f τ ≤ f σ} := by rfl
 
 /-- Membership characterization for `AbstractSimplicialComplex.cofaceBadSet`. -/
 @[simp, grind =]
 theorem mem_cofaceBadSet_iff {K : AbstractSimplicialComplex ι} {f : TauCeti.SetLike.Face K → ℝ}
     {σ τ : TauCeti.SetLike.Face K} :
-    τ ∈ K.cofaceBadSet f σ ↔ σ.1 ⊂ τ.1 ∧ τ.1.card = σ.1.card + 1 ∧ f τ ≤ f σ := Iff.rfl
+    τ ∈ K.cofaceBadSet f σ ↔ σ.val ⊂ τ.val ∧ τ.val.card = σ.val.card + 1 ∧ f τ ≤ f σ := Iff.rfl
 
 /-- The set of codimension-one faces `ν` of `σ` satisfying `f σ ≤ f ν`. -/
 def faceBadSet (K : AbstractSimplicialComplex ι) (f : TauCeti.SetLike.Face K → ℝ)
     (σ : TauCeti.SetLike.Face K) : Set (TauCeti.SetLike.Face K) :=
-  {ν | ν.1 ⊂ σ.1 ∧ σ.1.card = ν.1.card + 1 ∧ f σ ≤ f ν}
+  {ν | ν.val ⊂ σ.val ∧ σ.val.card = ν.val.card + 1 ∧ f σ ≤ f ν}
 
 /-- Definitional unfolding of `AbstractSimplicialComplex.faceBadSet`. -/
 theorem faceBadSet_def (K : AbstractSimplicialComplex ι) (f : TauCeti.SetLike.Face K → ℝ)
     (σ : TauCeti.SetLike.Face K) :
-    K.faceBadSet f σ = {ν | ν.1 ⊂ σ.1 ∧ σ.1.card = ν.1.card + 1 ∧ f σ ≤ f ν} := by rfl
+    K.faceBadSet f σ = {ν | ν.val ⊂ σ.val ∧ σ.val.card = ν.val.card + 1 ∧ f σ ≤ f ν} := by rfl
 
 /-- Membership characterization for `AbstractSimplicialComplex.faceBadSet`. -/
 @[simp, grind =]
 theorem mem_faceBadSet_iff {K : AbstractSimplicialComplex ι} {f : TauCeti.SetLike.Face K → ℝ}
     {σ ν : TauCeti.SetLike.Face K} :
-    ν ∈ K.faceBadSet f σ ↔ ν.1 ⊂ σ.1 ∧ σ.1.card = ν.1.card + 1 ∧ f σ ≤ f ν := Iff.rfl
+    ν ∈ K.faceBadSet f σ ↔ ν.val ⊂ σ.val ∧ σ.val.card = ν.val.card + 1 ∧ f σ ≤ f ν := Iff.rfl
 
 /-- `τ` is a bad coface of `σ` if and only if `σ` is a bad face of `τ`. -/
 theorem mem_cofaceBadSet_iff_mem_faceBadSet {K : AbstractSimplicialComplex ι}
@@ -135,22 +140,22 @@ theorem cofaceBadSet_eq_empty_or_faceBadSet_eq_empty {K : AbstractSimplicialComp
     K.cofaceBadSet f σ = ∅ ∨ K.faceBadSet f σ = ∅ := by
   classical
   by_contra hne
-  rw [not_or, ← Ne, ← Ne, ← Set.nonempty_iff_ne_empty, ← Set.nonempty_iff_ne_empty] at hne
+  rw [not_or, ← Ne, ← Ne, Set.ne_empty_iff_nonempty, Set.ne_empty_iff_nonempty] at hne
   obtain ⟨⟨τ, hτ⟩, ⟨ν, hν⟩⟩ := hne
   have hτ' := mem_cofaceBadSet_iff.mp hτ
   have hν' := mem_faceBadSet_iff.mp hν
   obtain ⟨b, hbτ, hbσ⟩ := Finset.exists_of_ssubset hτ'.1
-  have hbν : b ∉ ν.1 := fun h ↦ hbσ (hν'.1.subset h)
-  let σ' : TauCeti.SetLike.Face K := ⟨insert b ν.1, K.isRelLowerSet_faces.mem_of_le τ.2
+  have hbν : b ∉ ν.val := fun h ↦ hbσ (hν'.1.subset h)
+  let σ' : TauCeti.SetLike.Face K := ⟨insert b ν.val, K.isRelLowerSet_faces.mem_of_le τ.property
     (Finset.insert_subset_iff.mpr ⟨hbτ, hν'.1.subset.trans hτ'.1.subset⟩)
-    (Finset.insert_nonempty b ν.1)⟩
+    (Finset.insert_nonempty b ν.val)⟩
   have hσ'ne : σ' ≠ σ := fun h ↦ hbσ (by
-    have hmem : b ∈ σ'.1 := Finset.mem_insert_self b ν.1
+    have hmem : b ∈ σ'.val := Finset.mem_insert_self b ν.val
     rwa [congrArg Subtype.val h] at hmem)
-  have hσ'card : σ'.1.card = ν.1.card + 1 := Finset.card_insert_of_notMem hbν
-  have hνσ' : ν.1 ⊂ σ'.1 := Finset.ssubset_iff_subset_ne.mpr
-    ⟨Finset.subset_insert b ν.1, fun h ↦ hbν (h ▸ Finset.mem_insert_self b ν.1)⟩
-  have hσ'τ : σ'.1 ⊂ τ.1 := Finset.ssubset_iff_subset_ne.mpr
+  have hσ'card : σ'.val.card = ν.val.card + 1 := Finset.card_insert_of_notMem hbν
+  have hνσ' : ν.val ⊂ σ'.val := Finset.ssubset_iff_subset_ne.mpr
+    ⟨Finset.subset_insert b ν.val, fun h ↦ hbν (h ▸ Finset.mem_insert_self b ν.val)⟩
+  have hσ'τ : σ'.val ⊂ τ.val := Finset.ssubset_iff_subset_ne.mpr
     ⟨Finset.insert_subset_iff.mpr ⟨hbτ, hν'.1.subset.trans hτ'.1.subset⟩, fun h ↦ by
       have hcard := congrArg Finset.card h; omega⟩
   have hlt1 : f ν < f σ' := by
@@ -184,28 +189,28 @@ theorem isMorseCritical_iff {K : AbstractSimplicialComplex ι} {f : TauCeti.SetL
 theorem isMorseCritical_iff_forall {K : AbstractSimplicialComplex ι}
     {f : TauCeti.SetLike.Face K → ℝ} {σ : TauCeti.SetLike.Face K} :
     K.IsMorseCritical f σ ↔
-      (∀ τ, σ.1 ⊂ τ.1 → τ.1.card = σ.1.card + 1 → f σ < f τ) ∧
-      (∀ ν, ν.1 ⊂ σ.1 → σ.1.card = ν.1.card + 1 → f ν < f σ) := by
+      (∀ τ, σ.val ⊂ τ.val → τ.val.card = σ.val.card + 1 → f σ < f τ) ∧
+      (∀ ν, ν.val ⊂ σ.val → σ.val.card = ν.val.card + 1 → f ν < f σ) := by
   rw [isMorseCritical_iff, Set.eq_empty_iff_forall_notMem, Set.eq_empty_iff_forall_notMem]
   simp only [mem_cofaceBadSet_iff, mem_faceBadSet_iff, not_and, not_le]
 
 /-- The `q`-dimensional critical cells of `K` with respect to `f`. -/
 abbrev criticalCells (K : AbstractSimplicialComplex ι) (f : TauCeti.SetLike.Face K → ℝ)
     (q : ℕ) :=
-  {c : K.RealizationCell q // K.IsMorseCritical f c.1}
+  {c : K.RealizationCell q // K.IsMorseCritical f c.val}
 
 /-- The canonical dimension discrete Morse function `σ ↦ |σ| - 1` on `K`. -/
 def dimDiscreteMorse (K : AbstractSimplicialComplex ι) : TauCeti.SetLike.Face K → ℝ :=
-  fun σ ↦ (σ.1.card : ℝ) - 1
+  fun σ ↦ (σ.val.card : ℝ) - 1
 
 /-- Definitional unfolding of `AbstractSimplicialComplex.dimDiscreteMorse`. -/
 theorem dimDiscreteMorse_def (K : AbstractSimplicialComplex ι) :
-    K.dimDiscreteMorse = fun σ ↦ (σ.1.card : ℝ) - 1 := by rfl
+    K.dimDiscreteMorse = fun σ ↦ (σ.val.card : ℝ) - 1 := by rfl
 
 /-- Evaluation of `AbstractSimplicialComplex.dimDiscreteMorse` on a face `σ`. -/
 @[simp, grind =]
 theorem dimDiscreteMorse_apply (K : AbstractSimplicialComplex ι) (σ : TauCeti.SetLike.Face K) :
-    K.dimDiscreteMorse σ = (σ.1.card : ℝ) - 1 := by rfl
+    K.dimDiscreteMorse σ = (σ.val.card : ℝ) - 1 := by rfl
 
 /-- Every face has empty bad coface set for `K.dimDiscreteMorse`. -/
 theorem cofaceBadSet_dimDiscreteMorse (K : AbstractSimplicialComplex ι)
@@ -215,7 +220,7 @@ theorem cofaceBadSet_dimDiscreteMorse (K : AbstractSimplicialComplex ι)
   intro τ hτ
   obtain ⟨-, hcard, hle⟩ := mem_cofaceBadSet_iff.mp hτ
   rw [dimDiscreteMorse_apply, dimDiscreteMorse_apply, sub_le_sub_iff_right] at hle
-  have hnat : τ.1.card ≤ σ.1.card := Nat.cast_le.mp hle
+  have hnat : τ.val.card ≤ σ.val.card := Nat.cast_le.mp hle
   omega
 
 /-- Every face has empty bad face set for `K.dimDiscreteMorse`. -/
@@ -226,7 +231,7 @@ theorem faceBadSet_dimDiscreteMorse (K : AbstractSimplicialComplex ι)
   intro ν hν
   obtain ⟨-, hcard, hle⟩ := mem_faceBadSet_iff.mp hν
   rw [dimDiscreteMorse_apply, dimDiscreteMorse_apply, sub_le_sub_iff_right] at hle
-  have hnat : σ.1.card ≤ ν.1.card := Nat.cast_le.mp hle
+  have hnat : σ.val.card ≤ ν.val.card := Nat.cast_le.mp hle
   omega
 
 /-- Every face of `K` is critical for `K.dimDiscreteMorse`. -/
@@ -274,13 +279,13 @@ structure PrimitiveVectorField (K : AbstractSimplicialComplex ι) where
   /-- The higher-dimensional face in the paired codimension-one relation. -/
   upper : TauCeti.SetLike.Face K
   /-- Inclusion of the lower face inside the upper face. -/
-  subset : lower.1 ⊆ upper.1
+  subset : lower.val ⊆ upper.val
   /-- Codimension-one cardinality constraint `|upper| = |lower| + 1`. -/
-  card_eq : upper.1.card = lower.1.card + 1
+  card_eq : upper.val.card = lower.val.card + 1
 
 /-- The lower face of a primitive vector field is a proper subset of its upper face. -/
 theorem PrimitiveVectorField.lower_ssubset_upper {K : AbstractSimplicialComplex ι}
-    (p : K.PrimitiveVectorField) : p.lower.1 ⊂ p.upper.1 :=
+    (p : K.PrimitiveVectorField) : p.lower.val ⊂ p.upper.val :=
   Finset.ssubset_iff_subset_ne.mpr ⟨p.subset, fun h ↦ by
     have hcard := congrArg Finset.card h; have := p.card_eq; omega⟩
 
@@ -291,7 +296,7 @@ theorem PrimitiveVectorField.lower_ne_upper {K : AbstractSimplicialComplex ι}
 
 /-- The cardinality of `p.lower` is strictly smaller than that of `p.upper`. -/
 theorem PrimitiveVectorField.card_lt {K : AbstractSimplicialComplex ι}
-    (p : K.PrimitiveVectorField) : p.lower.1.card < p.upper.1.card := by
+    (p : K.PrimitiveVectorField) : p.lower.val.card < p.upper.val.card := by
   have := p.card_eq; omega
 
 /-- A set `V` of primitive vector fields on `K` is a **matching** if distinct pairs in `V` are
@@ -372,14 +377,15 @@ def hasseGradientDigraph (K : AbstractSimplicialComplex ι) (V : Set K.Primitive
     Digraph (TauCeti.SetLike.Face K) where
   Adj x y :=
     (∃ p ∈ V, p.lower = x ∧ p.upper = y) ∨
-    (y.1 ⊆ x.1 ∧ x.1.card = y.1.card + 1 ∧ ¬ (∃ p ∈ V, p.lower = y ∧ p.upper = x))
+    (y.val ⊆ x.val ∧ x.val.card = y.val.card + 1 ∧ ¬ (∃ p ∈ V, p.lower = y ∧ p.upper = x))
 
 /-- Definitional unfolding of `AbstractSimplicialComplex.hasseGradientDigraph`. -/
 theorem hasseGradientDigraph_def (K : AbstractSimplicialComplex ι)
     (V : Set K.PrimitiveVectorField) :
     K.hasseGradientDigraph V =
       ⟨fun x y ↦ (∃ p ∈ V, p.lower = x ∧ p.upper = y) ∨
-        (y.1 ⊆ x.1 ∧ x.1.card = y.1.card + 1 ∧ ¬ (∃ p ∈ V, p.lower = y ∧ p.upper = x))⟩ := by
+        (y.val ⊆ x.val ∧ x.val.card = y.val.card + 1 ∧ ¬ (∃ p ∈ V, p.lower = y ∧
+            p.upper = x))⟩ := by
   rfl
 
 /-- Adjacency characterization for `AbstractSimplicialComplex.hasseGradientDigraph`. -/
@@ -388,7 +394,7 @@ theorem hasseGradientDigraph_adj {K : AbstractSimplicialComplex ι}
     {V : Set K.PrimitiveVectorField} {x y : TauCeti.SetLike.Face K} :
     (K.hasseGradientDigraph V).Adj x y ↔
       (∃ p ∈ V, p.lower = x ∧ p.upper = y) ∨
-      (y.1 ⊆ x.1 ∧ x.1.card = y.1.card + 1 ∧ ¬ (∃ p ∈ V, p.lower = y ∧ p.upper = x)) :=
+      (y.val ⊆ x.val ∧ x.val.card = y.val.card + 1 ∧ ¬ (∃ p ∈ V, p.lower = y ∧ p.upper = x)) :=
   Iff.rfl
 
 /-- Every pair `p ∈ V` contributes an upward arc `p.lower → p.upper`. -/
@@ -400,7 +406,7 @@ theorem hasseGradientDigraph_adj_of_mem {K : AbstractSimplicialComplex ι}
 /-- Every unpaired codimension-one inclusion contributes a downward arc. -/
 theorem hasseGradientDigraph_adj_down {K : AbstractSimplicialComplex ι}
     {V : Set K.PrimitiveVectorField} {x y : TauCeti.SetLike.Face K}
-    (hsub : y.1 ⊆ x.1) (hcard : x.1.card = y.1.card + 1)
+    (hsub : y.val ⊆ x.val) (hcard : x.val.card = y.val.card + 1)
     (hnot : ¬ ∃ p ∈ V, p.lower = y ∧ p.upper = x) :
     (K.hasseGradientDigraph V).Adj x y :=
   Or.inr ⟨hsub, hcard, hnot⟩
@@ -418,7 +424,7 @@ section WalkAlternation
 
 private lemma countP_eq_card_filter_fin {α : Type*} :
     ∀ (l : List α) (p : α → Bool),
-      l.countP p = (Finset.univ.filter fun i : Fin l.length ↦ p l[i.1] = true).card
+      l.countP p = (Finset.univ.filter fun i : Fin l.length ↦ p l[i.val] = true).card
   | [], _ => by simp
   | a :: as, p => by
     rw [Finset.card_filter, List.countP_cons]
@@ -492,8 +498,8 @@ private lemma arrowWalk_hasse_card_balance {K : AbstractSimplicialComplex ι}
     {V : Set K.PrimitiveVectorField} :
     ∀ {u v : TauCeti.SetLike.Face K}
       (w : TauCeti.ArrowWalk (K.hasseGradientDigraph V).AdjHom u v),
-      v.1.card + w.arrows.countP (fun a ↦ !decide (a.1.1.card < a.2.1.1.card)) =
-        u.1.card + w.arrows.countP (fun a ↦ decide (a.1.1.card < a.2.1.1.card))
+      v.val.card + w.arrows.countP (fun a ↦ !decide (a.1.val.card < a.2.1.val.card)) =
+        u.val.card + w.arrows.countP (fun a ↦ decide (a.1.val.card < a.2.1.val.card))
   | _, _, .nil _ => by simp [TauCeti.ArrowWalk.arrows_nil]
   | _, _, .cons (t := t) (x := x) q e => by
     have ih := arrowWalk_hasse_card_balance q
@@ -503,7 +509,7 @@ private lemma arrowWalk_hasse_card_balance {K : AbstractSimplicialComplex ι}
     · have := p.card_eq
       simp only [p.card_lt, decide_true, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
       omega
-    · have hnot : ¬ (t.1.card < x.1.card) := by omega
+    · have hnot : ¬ (t.val.card < x.val.card) := by omega
       simp only [hnot, decide_false, Bool.false_eq_true, Bool.not_false, ↓reduceIte]
       omega
 
@@ -527,7 +533,7 @@ private lemma arrows_length_liftArrowWalk {α : Type*} {D₁ D₂ : Digraph α} 
     exact congrArg Nat.succ (arrows_length_liftArrowWalk q _)
 
 private def cycNext {n : ℕ} (hn : 0 < n) (i : Fin n) : Fin n :=
-  ⟨if i.1 + 1 < n then i.1 + 1 else 0, by split_ifs <;> omega⟩
+  ⟨if i.val + 1 < n then i.val + 1 else 0, by split_ifs <;> omega⟩
 
 private lemma cycNext_injective {n : ℕ} (hn : 0 < n) : Function.Injective (cycNext hn) := by
   intro i j hij
@@ -538,10 +544,10 @@ private lemma cycNext_injective {n : ℕ} (hn : 0 < n) : Function.Injective (cyc
 private lemma hasse_adj_up_or_down {K : AbstractSimplicialComplex ι}
     {V : Set K.PrimitiveVectorField} {x y : TauCeti.SetLike.Face K}
     (h : (K.hasseGradientDigraph V).Adj x y) :
-    (decide (x.1.card < y.1.card) = true ∧ y.1.card = x.1.card + 1 ∧
+    (decide (x.val.card < y.val.card) = true ∧ y.val.card = x.val.card + 1 ∧
       ∃ p ∈ V, p.lower = x ∧ p.upper = y) ∨
-    (decide (x.1.card < y.1.card) = false ∧ x.1.card = y.1.card + 1 ∧
-      y.1 ⊆ x.1 ∧ ¬ ∃ p ∈ V, p.lower = y ∧ p.upper = x) := by
+    (decide (x.val.card < y.val.card) = false ∧ x.val.card = y.val.card + 1 ∧
+      y.val ⊆ x.val ∧ ¬ ∃ p ∈ V, p.lower = y ∧ p.upper = x) := by
   rcases h with ⟨p, hp, rfl, rfl⟩ | ⟨hsub, hcard, hnot⟩
   · left
     exact ⟨decide_eq_true p.card_lt, p.card_eq, p, hp, rfl, rfl⟩
@@ -552,48 +558,48 @@ private lemma matching_closedWalk_alternates {K : AbstractSimplicialComplex ι}
     {V : Set K.PrimitiveVectorField} (hV : K.IsMatching V)
     {s : TauCeti.SetLike.Face K}
     (c : TauCeti.ArrowWalk (K.hasseGradientDigraph V).AdjHom s s) (hn : 0 < c.arrows.length) :
-    (∀ i : Fin c.arrows.length, c.arrows[i.1].2.1 = c.arrows[(cycNext hn i).1].1) ∧
+    (∀ i : Fin c.arrows.length, c.arrows[i.val].2.1 = c.arrows[(cycNext hn i).val].1) ∧
     (∀ i : Fin c.arrows.length,
-      decide (c.arrows[i.1].1.1.card < c.arrows[i.1].2.1.1.card) = false →
+      decide (c.arrows[i.val].1.val.card < c.arrows[i.val].2.1.val.card) = false →
         ∃ j : Fin c.arrows.length, cycNext hn j = i ∧
-          decide (c.arrows[j.1].1.1.card < c.arrows[j.1].2.1.1.card) = true) ∧
+          decide (c.arrows[j.val].1.val.card < c.arrows[j.val].2.1.val.card) = true) ∧
     (∀ i : Fin c.arrows.length,
-      decide (c.arrows[(cycNext hn i).1].1.1.card < c.arrows[(cycNext hn i).1].2.1.1.card) =
-        !decide (c.arrows[i.1].1.1.card < c.arrows[i.1].2.1.1.card)) := by
+      decide (c.arrows[(cycNext hn i).val].1.val.card < c.arrows[(cycNext hn i).val].2.1.val.card) =
+        !decide (c.arrows[i.val].1.val.card < c.arrows[i.val].2.1.val.card)) := by
   obtain ⟨hv0, hvend, hget⟩ := arrowWalk_arrows_getElem_vertices c
   let isUp : Fin c.arrows.length → Bool :=
-    fun i ↦ decide (c.arrows[i.1].1.1.card < c.arrows[i.1].2.1.1.card)
+    fun i ↦ decide (c.arrows[i.val].1.val.card < c.arrows[i.val].2.1.val.card)
   have hnext_edge : ∀ i : Fin c.arrows.length,
-      c.arrows[i.1].2.1 = c.arrows[(cycNext hn i).1].1 := by
+      c.arrows[i.val].2.1 = c.arrows[(cycNext hn i).val].1 := by
     intro i
-    obtain ⟨-, htgt⟩ := hget i.1 i.2
-    obtain ⟨hsrc, -⟩ := hget (cycNext hn i).1 (cycNext hn i).2
+    obtain ⟨-, htgt⟩ := hget i.val i.isLt
+    obtain ⟨hsrc, -⟩ := hget (cycNext hn i).val (cycNext hn i).isLt
     rw [htgt, hsrc]
     dsimp [cycNext]
     split_ifs with hlt
     · rfl
-    · have hi : i.1 + 1 = c.arrows.length := by omega
+    · have hi : i.val + 1 = c.arrows.length := by omega
       simp only [hi]
       exact hvend.trans hv0.symm
   have hno_uu : ∀ i : Fin c.arrows.length, isUp i = true → isUp (cycNext hn i) = false := by
     intro i hi
-    rcases hasse_adj_up_or_down c.arrows[i.1].2.2.down with
+    rcases hasse_adj_up_or_down c.arrows[i.val].2.2.down with
       ⟨_, _, p, hp, _, hpup⟩ | ⟨hfalse, _⟩
-    · rcases hasse_adj_up_or_down c.arrows[(cycNext hn i).1].2.2.down with
+    · rcases hasse_adj_up_or_down c.arrows[(cycNext hn i).val].2.2.down with
         ⟨_, _, q, hq, hqlow, _⟩ | ⟨hfalse, _⟩
       · exfalso
         exact hV.lower_ne_upper hq hp (hqlow.trans ((hnext_edge i).symm.trans hpup.symm))
       · exact hfalse
     · exfalso; exact Bool.false_ne_true (hfalse.symm.trans hi)
   have hbal := arrowWalk_hasse_card_balance c
-  have hcnt : c.arrows.countP (fun a ↦ !decide (a.1.1.card < a.2.1.1.card)) =
-      c.arrows.countP (fun a ↦ decide (a.1.1.card < a.2.1.1.card)) := by omega
+  have hcnt : c.arrows.countP (fun a ↦ !decide (a.1.val.card < a.2.1.val.card)) =
+      c.arrows.countP (fun a ↦ decide (a.1.val.card < a.2.1.val.card)) := by omega
   have hcard_eq : (Finset.univ.filter fun i : Fin c.arrows.length ↦ isUp i = true).card =
       (Finset.univ.filter fun i : Fin c.arrows.length ↦ isUp i = false).card := by
-    have h1 := countP_eq_card_filter_fin c.arrows (fun a ↦ decide (a.1.1.card < a.2.1.1.card))
-    have h2 := countP_eq_card_filter_fin c.arrows (fun a ↦ !decide (a.1.1.card < a.2.1.1.card))
+    have h1 := countP_eq_card_filter_fin c.arrows (fun a ↦ decide (a.1.val.card < a.2.1.val.card))
+    have h2 := countP_eq_card_filter_fin c.arrows (fun a ↦ !decide (a.1.val.card < a.2.1.val.card))
     simp only [Bool.not_eq_true'] at h2
-    change c.arrows.countP (fun a ↦ decide (a.1.1.card < a.2.1.1.card)) = _ at h1
+    change c.arrows.countP (fun a ↦ decide (a.1.val.card < a.2.1.val.card)) = _ at h1
     rw [← h1, ← h2, hcnt]
   have hinj := cycNext_injective hn
   have himg : (Finset.univ.filter fun i : Fin c.arrows.length ↦ isUp i = true).image (cycNext hn) =
@@ -637,13 +643,13 @@ theorem isAcyclic_hasseGradientDigraph_of_subset {K : AbstractSimplicialComplex 
     intro a ha
     obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp ha
     let idx : Fin c.arrows.length := ⟨i, hi⟩
-    rcases hasse_adj_up_or_down c.arrows[idx.1].2.2.down with
+    rcases hasse_adj_up_or_down c.arrows[idx.val].2.2.down with
       ⟨_, _, p, hp, hlow, hup⟩ | ⟨hfalse, hcard, hsub_f, hnot⟩
     · exact Or.inl ⟨p, hsub hp, hlow, hup⟩
     · obtain ⟨j, hj, hju⟩ := hpred idx hfalse
-      have hj_eq : c.arrows[j.1].2.1 = c.arrows[idx.1].1 :=
-        (hnext_edge j).trans (congrArg (fun x : Fin c.arrows.length ↦ c.arrows[x.1].1) hj)
-      rcases hasse_adj_up_or_down c.arrows[j.1].2.2.down with
+      have hj_eq : c.arrows[j.val].2.1 = c.arrows[idx.val].1 :=
+        (hnext_edge j).trans (congrArg (fun x : Fin c.arrows.length ↦ c.arrows[x.val].1) hj)
+      rcases hasse_adj_up_or_down c.arrows[j.val].2.2.down with
         ⟨_, _, p, hp, _, hpup⟩ | ⟨hjf, _⟩
       · refine Or.inr ⟨hsub_f, hcard, fun ⟨q, hq, hqlow, hqup⟩ ↦ ?_⟩
         have hqp : q = p := hV₂.eq_of_upper_eq hq (hsub hp)
@@ -665,7 +671,7 @@ theorem isAcyclic_hasseGradientDigraph_iff {K : AbstractSimplicialComplex ι}
     (K.hasseGradientDigraph V).IsAcyclic ↔
       ¬ ∃ (d : ℕ) (v : TauCeti.SetLike.Face K)
         (c : TauCeti.ArrowWalk (K.hasseGradientDigraph V).AdjHom v v),
-        c.IsCycle ∧ ∀ u ∈ c.vertices, u.1.card = d ∨ u.1.card = d + 1 := by
+        c.IsCycle ∧ ∀ u ∈ c.vertices, u.val.card = d ∨ u.val.card = d + 1 := by
   constructor
   · rintro h ⟨_, v, c, hc, -⟩
     have hpos := (TauCeti.ArrowWalk.isCycle_def c).mp hc |>.1
@@ -679,22 +685,22 @@ theorem isAcyclic_hasseGradientDigraph_iff {K : AbstractSimplicialComplex ι}
     obtain ⟨hv0, -, hget⟩ := arrowWalk_arrows_getElem_vertices c
     obtain ⟨-, -, halt⟩ := matching_closedWalk_alternates hV c hn
     let isUp : Fin c.arrows.length → Bool :=
-      fun i ↦ decide (c.arrows[i.1].1.1.card < c.arrows[i.1].2.1.1.card)
-    let d : ℕ := if isUp ⟨0, hn⟩ then v.1.card else v.1.card - 1
+      fun i ↦ decide (c.arrows[i.val].1.val.card < c.arrows[i.val].2.1.val.card)
+    let d : ℕ := if isUp ⟨0, hn⟩ then v.val.card else v.val.card - 1
     have hv0_src : c.arrows[0].1 = v := (hget 0 hn).1.trans hv0
-    have hposv : isUp ⟨0, hn⟩ = false → 0 < v.1.card := fun h0 ↦ by
+    have hposv : isUp ⟨0, hn⟩ = false → 0 < v.val.card := fun h0 ↦ by
       rcases hasse_adj_up_or_down c.arrows[0].2.2.down with ⟨ht, _⟩ | ⟨_, hcard0, _⟩
       · exact False.elim (Bool.false_ne_true (h0.symm.trans ht))
-      · have hc0 : c.arrows[0].1.1.card = v.1.card := congrArg (fun x ↦ x.1.card) hv0_src
+      · have hc0 : c.arrows[0].1.val.card = v.val.card := congrArg (fun x ↦ x.val.card) hv0_src
         omega
     have hind : ∀ (k : ℕ) (hk : k < c.arrows.length),
-        (c.arrows[k].1.1.card = d ∧ isUp ⟨k, hk⟩ = true) ∨
-        (c.arrows[k].1.1.card = d + 1 ∧ isUp ⟨k, hk⟩ = false) := by
+        (c.arrows[k].1.val.card = d ∧ isUp ⟨k, hk⟩ = true) ∨
+        (c.arrows[k].1.val.card = d + 1 ∧ isUp ⟨k, hk⟩ = false) := by
       intro k
       induction k with
       | zero =>
         intro hk
-        have hc0 : c.arrows[0].1.1.card = v.1.card := congrArg (fun x ↦ x.1.card) hv0_src
+        have hc0 : c.arrows[0].1.val.card = v.val.card := congrArg (fun x ↦ x.val.card) hv0_src
         cases h0 : isUp ⟨0, hn⟩
         · right
           have hpv := hposv h0
@@ -714,8 +720,8 @@ theorem isAcyclic_hasseGradientDigraph_iff {K : AbstractSimplicialComplex ι}
           rwa [hcyc] at ha
         have hsrc_eq : c.arrows[k + 1].1 = c.arrows[k].2.1 := by
           rw [(hget (k + 1) hk).1, (hget k hk0).2]
-        have hcard_eq : c.arrows[k + 1].1.1.card = c.arrows[k].2.1.1.card :=
-          congrArg (fun x ↦ x.1.card) hsrc_eq
+        have hcard_eq : c.arrows[k + 1].1.val.card = c.arrows[k].2.1.val.card :=
+          congrArg (fun x ↦ x.val.card) hsrc_eq
         rcases ih hk0 with ⟨hcd, hku⟩ | ⟨hcd1, hkd⟩
         · right
           rcases hasse_adj_up_or_down c.arrows[k].2.2.down with ⟨_, hup_c, _⟩ | ⟨hf, _⟩
@@ -780,17 +786,17 @@ theorem discreteGradientField_lt_iff {K : AbstractSimplicialComplex ι}
 theorem isAcyclic_hasseGradientDigraph_empty (K : AbstractSimplicialComplex ι) :
     (K.hasseGradientDigraph ∅).IsAcyclic := by
   have hdrop : ∀ {x y : TauCeti.SetLike.Face K},
-      (K.hasseGradientDigraph ∅).Adj x y → y.1.card < x.1.card := fun {x y} hxy ↦ by
+      (K.hasseGradientDigraph ∅).Adj x y → y.val.card < x.val.card := fun {x y} hxy ↦ by
     rcases hxy with ⟨p, hp, -⟩ | ⟨-, hcard, -⟩
     · exact (Set.notMem_empty p hp).elim
     · omega
   have htrans : ∀ {x y : TauCeti.SetLike.Face K},
-      Relation.TransGen (K.hasseGradientDigraph ∅).Adj x y → y.1.card < x.1.card := by
+      Relation.TransGen (K.hasseGradientDigraph ∅).Adj x y → y.val.card < x.val.card := by
     intro x y hxy
     induction hxy with
     | single h => exact hdrop h
     | tail _ h ih => exact (hdrop h).trans ih
-  exact fun v hv ↦ lt_irrefl v.1.card (htrans hv)
+  exact fun v hv ↦ lt_irrefl v.val.card (htrans hv)
 
 /-- Order-bottom instance on `K.DiscreteGradientField` given by the empty gradient field. -/
 instance instOrderBotDiscreteGradientField (K : AbstractSimplicialComplex ι) :
@@ -809,24 +815,24 @@ theorem isAcyclic_hasseGradientDigraph_singleton (K : AbstractSimplicialComplex 
     (K.hasseGradientDigraph {p}).IsAcyclic := by
   classical
   let rank : TauCeti.SetLike.Face K → ℕ := fun σ ↦
-    if σ = p.upper then 2 * p.lower.1.card + 1
-    else if σ = p.lower then 2 * p.lower.1.card + 2
-    else if σ.1.card ≤ p.lower.1.card then 2 * σ.1.card
-    else 2 * σ.1.card + 2
-  have hr_up : rank p.upper = 2 * p.lower.1.card + 1 := ite_eq_left_iff.mpr fun h ↦ (h rfl).elim
-  have hr_low : rank p.lower = 2 * p.lower.1.card + 2 := by
+    if σ = p.upper then 2 * p.lower.val.card + 1
+    else if σ = p.lower then 2 * p.lower.val.card + 2
+    else if σ.val.card ≤ p.lower.val.card then 2 * σ.val.card
+    else 2 * σ.val.card + 2
+  have hr_up : rank p.upper = 2 * p.lower.val.card + 1 := ite_eq_left_iff.mpr fun h ↦ (h rfl).elim
+  have hr_low : rank p.lower = 2 * p.lower.val.card + 2 := by
     dsimp only [rank]
     rw [ite_eq_right_iff.mpr fun h ↦ p.lower_ne_upper.elim h,
       ite_eq_left_iff.mpr fun h ↦ (h rfl).elim]
   have hr_other : ∀ {σ : TauCeti.SetLike.Face K}, σ ≠ p.upper → σ ≠ p.lower →
-      rank σ = if σ.1.card ≤ p.lower.1.card then 2 * σ.1.card else 2 * σ.1.card + 2 := by
+      rank σ = if σ.val.card ≤ p.lower.val.card then 2 * σ.val.card else 2 * σ.val.card + 2 := by
     intro σ h1 h2
     dsimp only [rank]
     rw [ite_eq_right_iff.mpr fun h ↦ (h1 h).elim, ite_eq_right_iff.mpr fun h ↦ (h2 h).elim]
   have hdrop : ∀ {x y : TauCeti.SetLike.Face K},
       (K.hasseGradientDigraph {p}).Adj x y → rank y < rank x := by
     intro x y hxy
-    have hcard_up : p.upper.1.card = p.lower.1.card + 1 := p.card_eq
+    have hcard_up : p.upper.val.card = p.lower.val.card + 1 := p.card_eq
     rcases hxy with ⟨q, hq, hlow, hup⟩ | ⟨-, hcard, hnot⟩
     · obtain rfl := Set.mem_singleton_iff.mp hq
       rw [← hlow, ← hup, hr_up, hr_low]; omega
@@ -1026,7 +1032,7 @@ theorem isAcyclic_hasseGradientDigraph_gradientPairs (K : AbstractSimplicialComp
     (K.hasseGradientDigraph (K.gradientPairs f)).IsAcyclic := by
   have hstep : ∀ {x y : TauCeti.SetLike.Face K},
       (K.hasseGradientDigraph (K.gradientPairs f)).Adj x y →
-        f y < f x ∨ (f y = f x ∧ x.1.card < y.1.card) := by
+        f y < f x ∨ (f y = f x ∧ x.val.card < y.val.card) := by
     intro x y hxy
     rcases hxy with ⟨p, hp, rfl, rfl⟩ | ⟨hsub, hcard, hnot⟩
     · rw [mem_gradientPairs_iff] at hp
@@ -1034,7 +1040,7 @@ theorem isAcyclic_hasseGradientDigraph_gradientPairs (K : AbstractSimplicialComp
     · exact Or.inl (lt_of_not_ge fun hle ↦ hnot ⟨⟨y, x, hsub, hcard⟩, hle, rfl, rfl⟩)
   have htrans : ∀ {x y : TauCeti.SetLike.Face K},
       Relation.TransGen (K.hasseGradientDigraph (K.gradientPairs f)).Adj x y →
-        f y < f x ∨ (f y = f x ∧ x.1.card < y.1.card) := by
+        f y < f x ∨ (f y = f x ∧ x.val.card < y.val.card) := by
     intro x y hxy
     induction hxy with
     | single h => exact hstep h
@@ -1047,7 +1053,7 @@ theorem isAcyclic_hasseGradientDigraph_gradientPairs (K : AbstractSimplicialComp
   intro v hv
   rcases htrans hv with hlt | ⟨-, hcard⟩
   · exact lt_irrefl (f v) hlt
-  · exact lt_irrefl v.1.card hcard
+  · exact lt_irrefl v.val.card hcard
 
 /-- The discrete gradient vector field associated to a discrete Morse function `f`. -/
 def gradientFieldOfMorse (K : AbstractSimplicialComplex ι) {f : TauCeti.SetLike.Face K → ℝ}
@@ -1086,7 +1092,7 @@ theorem gradientFieldOfMorse_dimDiscreteMorse (K : AbstractSimplicialComplex ι)
   ext p
   simp only [gradientFieldOfMorse_pairs, mem_gradientPairs_iff, dimDiscreteMorse_apply,
     bot_pairs, Set.mem_empty_iff_false, iff_false, not_le]
-  have hlt : (p.lower.1.card : ℝ) < (p.upper.1.card : ℝ) := Nat.cast_lt.mpr p.card_lt
+  have hlt : (p.lower.val.card : ℝ) < (p.upper.val.card : ℝ) := Nat.cast_lt.mpr p.card_lt
   linarith
 
 /-- **Forman's realization theorem**: on any finite abstract simplicial complex `K`, every
@@ -1137,7 +1143,7 @@ theorem exists_nontrivial_discreteMorse_fin_two :
       (hf : (⊤ : AbstractSimplicialComplex (Fin 2)).IsDiscreteMorse f),
       (⊤ : AbstractSimplicialComplex (Fin 2)).gradientFieldOfMorse hf ≠ ⊥ ∧
       (∀ σ : TauCeti.SetLike.Face (⊤ : AbstractSimplicialComplex (Fin 2)),
-        (⊤ : AbstractSimplicialComplex (Fin 2)).IsMorseCritical f σ ↔ σ.1 = {1}) := by
+        (⊤ : AbstractSimplicialComplex (Fin 2)).IsMorseCritical f σ ↔ σ.val = {1}) := by
   let v₀ : TauCeti.SetLike.Face (⊤ : AbstractSimplicialComplex (Fin 2)) :=
     ⟨{0}, (⊤ : AbstractSimplicialComplex (Fin 2)).singleton_mem 0⟩
   let e₀₁ : TauCeti.SetLike.Face (⊤ : AbstractSimplicialComplex (Fin 2)) :=
@@ -1155,22 +1161,22 @@ theorem exists_nontrivial_discreteMorse_fin_two :
     constructor
     · intro h
       have hp := h p (Set.mem_singleton p)
-      have hne : σ.1.Nonempty :=
-        ((⊤ : AbstractSimplicialComplex (Fin 2)).isRelLowerSet_faces σ.2).1
-      by_cases h0 : (0 : Fin 2) ∈ σ.1 <;> by_cases h1 : (1 : Fin 2) ∈ σ.1
+      have hne : σ.val.Nonempty :=
+        ((⊤ : AbstractSimplicialComplex (Fin 2)).isRelLowerSet_faces σ.property).1
+      by_cases h0 : (0 : Fin 2) ∈ σ.val <;> by_cases h1 : (1 : Fin 2) ∈ σ.val
       · exfalso; exact hp.2 (Subtype.ext (by
-          change σ.1 = ({0, 1} : Finset (Fin 2)); ext x; fin_cases x <;> simp [h0, h1]))
+          change σ.val = ({0, 1} : Finset (Fin 2)); ext x; fin_cases x <;> simp [h0, h1]))
       · exfalso; exact hp.1 (Subtype.ext (by
-          change σ.1 = ({0} : Finset (Fin 2)); ext x; fin_cases x <;> simp [h0, h1]))
+          change σ.val = ({0} : Finset (Fin 2)); ext x; fin_cases x <;> simp [h0, h1]))
       · ext x; fin_cases x <;> simp [h0, h1]
       · exfalso; obtain ⟨x, hx⟩ := hne; fin_cases x <;> contradiction
     · intro hσ1 q hq
       obtain rfl := Set.mem_singleton_iff.mp hq
       refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-      · have hval : σ.1 = ({0} : Finset (Fin 2)) := congrArg Subtype.val h
+      · have hval : σ.val = ({0} : Finset (Fin 2)) := congrArg Subtype.val h
         rw [hσ1] at hval
         exact (by decide : ({1} : Finset (Fin 2)) ≠ {0}) hval
-      · have hval : σ.1 = ({0, 1} : Finset (Fin 2)) := congrArg Subtype.val h
+      · have hval : σ.val = ({0, 1} : Finset (Fin 2)) := congrArg Subtype.val h
         rw [hσ1] at hval
         exact (by decide : ({1} : Finset (Fin 2)) ≠ {0, 1}) hval
 

@@ -7,7 +7,10 @@ module
 
 public import PaperLib.Geometry.Manifold.LieAlgebroid.Morphism
 
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorBundle.Tensoriality
 
@@ -465,11 +468,13 @@ theorem IsSubalgebraSubmodule.bracket_mem {A : FAlgebroid I F V}
 theorem IsSubalgebraSubmodule.transposed {A : FAlgebroid I F V}
     {S : Submodule C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯} (hS : A.IsSubalgebraSubmodule S)
     (hA : A.IsTransposed) (X Y Z : S) :
-    (⟨(2 : ℝ) • A.mul Z.1 (A.bracket X.1 Y.1),
-        S.smul_of_tower_mem (2 : ℝ) (hS.mul_mem Z.2 (hS.bracket_mem X.2 Y.2))⟩ : S) =
-      ⟨A.bracket (A.mul Z.1 X.1) Y.1 + A.bracket X.1 (A.mul Z.1 Y.1),
-        S.add_mem (hS.bracket_mem (hS.mul_mem Z.2 X.2) Y.2)
-          (hS.bracket_mem X.2 (hS.mul_mem Z.2 Y.2))⟩ := Subtype.ext (hA X.1 Y.1 Z.1)
+    (⟨(2 : ℝ) • A.mul Z.val (A.bracket X.val Y.val),
+        S.smul_of_tower_mem (2 : ℝ)
+          (hS.mul_mem Z.property (hS.bracket_mem X.property Y.property))⟩ : S) =
+      ⟨A.bracket (A.mul Z.val X.val) Y.val + A.bracket X.val (A.mul Z.val Y.val),
+        S.add_mem (hS.bracket_mem (hS.mul_mem Z.property X.property) Y.property)
+          (hS.bracket_mem X.property (hS.mul_mem Z.property Y.property))⟩ :=
+  Subtype.ext (hA X.val Y.val Z.val)
 end Core
 
 private theorem two_smul_defect_eq_of_transposed

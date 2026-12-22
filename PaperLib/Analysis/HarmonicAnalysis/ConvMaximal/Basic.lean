@@ -63,6 +63,11 @@ Hardy–Littlewood maximal operator `TauCeti.maximalFunction` and its signed cou
   `lowerSemicontinuous_eSignedConvMaximal`).
 * Sublinearity of signed maximal operators (`eSignedConvMaximal_add_le`,
   `signedConvMaximal_sub_le`, `neg_signedConvMaximal_neg_sub_le_sub`).
+
+## References
+
+* Emanuel Carneiro, Julian Weigt, *On the variation and asymptotics of maximal functions*,
+  arXiv:2610.18544 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -283,11 +288,11 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace
 and measure `μ`:
 `eConvMaximal μ φ f x = ⨆ t > 0, ∫⁻ y, ‖f y‖ₑ * ENNReal.ofReal (convDilate φ t (x - y)) ∂μ`. -/
 noncomputable def eConvMaximal (μ : Measure E) (φ : E → ℝ) (f : E → ℝ) (x : E) : ℝ≥0∞ :=
-  ⨆ t : {t : ℝ // 0 < t}, ∫⁻ y, ‖f y‖ₑ * ENNReal.ofReal (convDilate φ t.1 (x - y)) ∂μ
+  ⨆ t : {t : ℝ // 0 < t}, ∫⁻ y, ‖f y‖ₑ * ENNReal.ofReal (convDilate φ t.val (x - y)) ∂μ
 
 theorem eConvMaximal_def (μ : Measure E) (φ : E → ℝ) (f : E → ℝ) (x : E) :
     eConvMaximal μ φ f x =
-      ⨆ t : {t : ℝ // 0 < t}, ∫⁻ y, ‖f y‖ₑ * ENNReal.ofReal (convDilate φ t.1 (x - y)) ∂μ := by
+      ⨆ t : {t : ℝ // 0 < t}, ∫⁻ y, ‖f y‖ₑ * ENNReal.ofReal (convDilate φ t.val (x - y)) ∂μ := by
   rfl
 
 /-- The real-valued convolution-type maximal operator, obtained by projecting `eConvMaximal` via
@@ -301,11 +306,11 @@ theorem convMaximal_def (μ : Measure E) (φ : E → ℝ) (f : E → ℝ) (x : E
 /-- The extended-real signed convolution-type maximal operator (without absolute value inside):
 `eSignedConvMaximal μ φ g x = ⨆ t > 0, ((∫ y, g y * convDilate φ t (x - y) ∂μ : ℝ) : EReal)`. -/
 noncomputable def eSignedConvMaximal (μ : Measure E) (φ : E → ℝ) (g : E → ℝ) (x : E) : EReal :=
-  ⨆ t : {t : ℝ // 0 < t}, ((∫ y, g y * convDilate φ t.1 (x - y) ∂μ : ℝ) : EReal)
+  ⨆ t : {t : ℝ // 0 < t}, ((∫ y, g y * convDilate φ t.val (x - y) ∂μ : ℝ) : EReal)
 
 theorem eSignedConvMaximal_def (μ : Measure E) (φ : E → ℝ) (g : E → ℝ) (x : E) :
     eSignedConvMaximal μ φ g x =
-      ⨆ t : {t : ℝ // 0 < t}, ((∫ y, g y * convDilate φ t.1 (x - y) ∂μ : ℝ) : EReal) := by
+      ⨆ t : {t : ℝ // 0 < t}, ((∫ y, g y * convDilate φ t.val (x - y) ∂μ : ℝ) : EReal) := by
   rfl
 
 /-- The real-valued signed convolution-type maximal operator, obtained by projecting
@@ -325,11 +330,11 @@ variable {E : Type*} [PseudoMetricSpace E] [MeasurableSpace E]
 /-- The extended-real centered signed Hardy–Littlewood maximal operator:
 `eSignedMaximal μ g x = ⨆ r > 0, ((⨍ y in ball x r, g y ∂μ : ℝ) : EReal)`. -/
 noncomputable def eSignedMaximal (μ : Measure E) (g : E → ℝ) (x : E) : EReal :=
-  ⨆ r : {r : ℝ // 0 < r}, ((⨍ y in ball x r.1, g y ∂μ : ℝ) : EReal)
+  ⨆ r : {r : ℝ // 0 < r}, ((⨍ y in ball x r.val, g y ∂μ : ℝ) : EReal)
 
 theorem eSignedMaximal_def (μ : Measure E) (g : E → ℝ) (x : E) :
     eSignedMaximal μ g x =
-      ⨆ r : {r : ℝ // 0 < r}, ((⨍ y in ball x r.1, g y ∂μ : ℝ) : EReal) := by
+      ⨆ r : {r : ℝ // 0 < r}, ((⨍ y in ball x r.val, g y ∂μ : ℝ) : EReal) := by
   rfl
 
 /-- The real-valued centered signed Hardy–Littlewood maximal operator, obtained by projecting
@@ -343,7 +348,7 @@ theorem signedMaximal_def (μ : Measure E) (g : E → ℝ) (x : E) :
 /-- Every positive-radius ball average is bounded above by `eSignedMaximal`. -/
 theorem setAverage_le_eSignedMaximal {μ : Measure E} {g : E → ℝ} {x : E} {r : ℝ} (hr : 0 < r) :
     ((⨍ y in ball x r, g y ∂μ : ℝ) : EReal) ≤ eSignedMaximal μ g x :=
-  le_iSup (fun s : {s : ℝ // 0 < s} ↦ ((⨍ y in ball x s.1, g y ∂μ : ℝ) : EReal)) ⟨r, hr⟩
+  le_iSup (fun s : {s : ℝ // 0 < s} ↦ ((⨍ y in ball x s.val, g y ∂μ : ℝ) : EReal)) ⟨r, hr⟩
 
 /-- Upper bound elimination rule for `eSignedMaximal`. -/
 theorem eSignedMaximal_le {μ : Measure E} {g : E → ℝ} {x : E} {b : EReal}
@@ -371,7 +376,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace
 theorem lintegral_mul_convDilate_le_eConvMaximal (ht : 0 < t) :
     ∫⁻ y, ‖f y‖ₑ * ENNReal.ofReal (convDilate φ t (x - y)) ∂μ ≤ eConvMaximal μ φ f x :=
   le_iSup (fun s : {s : ℝ // 0 < s} ↦
-    ∫⁻ y, ‖f y‖ₑ * ENNReal.ofReal (convDilate φ s.1 (x - y)) ∂μ) ⟨t, ht⟩
+    ∫⁻ y, ‖f y‖ₑ * ENNReal.ofReal (convDilate φ s.val (x - y)) ∂μ) ⟨t, ht⟩
 
 /-- Upper bound elimination rule for `eConvMaximal`. -/
 theorem eConvMaximal_le (h : ∀ t > 0,
@@ -390,7 +395,7 @@ theorem lt_eConvMaximal_iff :
 theorem integral_mul_convDilate_le_eSignedConvMaximal (ht : 0 < t) :
     ((∫ y, g y * convDilate φ t (x - y) ∂μ : ℝ) : EReal) ≤ eSignedConvMaximal μ φ g x :=
   le_iSup (fun s : {s : ℝ // 0 < s} ↦
-    ((∫ y, g y * convDilate φ s.1 (x - y) ∂μ : ℝ) : EReal)) ⟨t, ht⟩
+    ((∫ y, g y * convDilate φ s.val (x - y) ∂μ : ℝ) : EReal)) ⟨t, ht⟩
 
 /-- Upper bound elimination rule for `eSignedConvMaximal`. -/
 theorem eSignedConvMaximal_le (h : ∀ t > 0,
@@ -820,7 +825,7 @@ theorem lowerSemicontinuous_eConvMaximal {φ : E → ℝ} (hφ_nn : ∀ y, 0 ≤
     (hφ_int : Integrable φ μ) {f : E → ℝ} (hf : AEMeasurable f μ) :
     LowerSemicontinuous (eConvMaximal μ φ f) := by
   rw [show eConvMaximal μ φ f = fun x ↦ ⨆ t : {t : ℝ // 0 < t},
-      ∫⁻ y, ‖f y‖ₑ * ENNReal.ofReal (convDilate φ t.1 (x - y)) ∂μ from rfl]
+      ∫⁻ y, ‖f y‖ₑ * ENNReal.ofReal (convDilate φ t.val (x - y)) ∂μ from rfl]
   refine lowerSemicontinuous_iSup fun ⟨t, ht⟩ ↦ ?_
   -- Truncate `|f|` from below by `min |f| n` and use monotone convergence to write each fixed-scale
   -- lintegral as a supremum of continuous functions.
@@ -878,7 +883,7 @@ theorem lowerSemicontinuous_eSignedConvMaximal {φ : E → ℝ} (hφ_int : Integ
     (hg_bdd : ∀ᵐ y ∂μ, ‖g y‖ ≤ C) :
     LowerSemicontinuous (eSignedConvMaximal μ φ g) := by
   rw [show eSignedConvMaximal μ φ g = fun x ↦ ⨆ t : {t : ℝ // 0 < t},
-      ((∫ y, g y * convDilate φ t.1 (x - y) ∂μ : ℝ) : EReal) from rfl]
+      ((∫ y, g y * convDilate φ t.val (x - y) ∂μ : ℝ) : EReal) from rfl]
   refine lowerSemicontinuous_iSup fun ⟨t, ht⟩ ↦ ?_
   have hcont : Continuous fun x : E ↦ ∫ y, g y * convDilate φ t (x - y) ∂μ :=
     continuous_integral_mul_sub (integrable_convDilate hφ_int ht) hg_meas hC hg_bdd

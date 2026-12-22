@@ -38,6 +38,11 @@ witnesses.
   `NumberField.TwoPowerCyclotomic.twoPowModTwoMk_four_twoPowS_one_ne_zero`,
   `NumberField.TwoPowerCyclotomic.twoPowModTwoMk_four_twoPowR_one_ne_zero`,
   `NumberField.TwoPowerCyclotomic.twoPowD_three_one_mul_neg_one_add_twoPowS`.
+
+## References
+
+* Rifkhat Zh. Aleeev, Olga V. Mitina, Aleksandra D. Godova, *Units of integral group rings of
+  cyclic $2$-groups*, arXiv:2109.00717 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -160,7 +165,7 @@ lemma twoPowT_def (n : ℕ) (j : ℤ) : twoPowT n j = 1 + twoPowS n j + twoPowS 
     realTwoPowEmbedding n (twoPowS n j) = 2 * Real.cos (2 * Real.pi * (j : ℝ) / (2 ^ n : ℝ)) := by
   apply Complex.ofReal_injective
   rw [ofReal_realTwoPowEmbedding, coe_twoPowS, map_add, map_zpow₀, map_zpow₀,
-    twoPowComplexEmbedding_zeta, ← Complex.exp_int_mul, ← Complex.exp_int_mul]
+    twoPowComplexEmbedding_zeta, ← exp_intCast_mul, ← exp_intCast_mul]
   have harg (k : ℤ) : (k : ℂ) * (2 * (Real.pi : ℂ) * Complex.I / (2 ^ n : ℕ)) =
       ((2 * Real.pi * (k : ℝ) / (2 ^ n : ℝ) : ℝ) : ℂ) * Complex.I := by push_cast; ring
   rw [harg j, harg (-j), Complex.exp_ofReal_mul_I, Complex.exp_ofReal_mul_I]
@@ -231,7 +236,8 @@ theorem realTwoPowEmbedding_twoPowR_eq_cos_add_sin {n : ℕ} (hn : 2 ≤ n) (j :
       (twoPowS n j : realCyclotomicFieldTwoPow n) : realCyclotomicFieldTwoPow n) :
         CyclotomicField (2 ^ n) ℚ) = _
   rw [AlgEquiv.restrictNormalHom_apply, coe_twoPowS, coe_twoPowS, map_add, map_zpow₀, map_zpow₀,
-    gal_twoPowZeta_eq, MulEquiv.apply_symm_apply, ← zpow_natCast, ← zpow_mul, ← zpow_mul, mul_neg]
+    galEquivZMod_apply_of_pow_eq (2 ^ n) (CyclotomicField (2 ^ n) ℚ) _ (twoPowZeta_pow_two_pow n),
+    MulEquiv.apply_symm_apply, ← zpow_natCast, ← zpow_mul, ← zpow_mul, mul_neg]
 
 @[simp, grind =] theorem restrictNormalHom_galEquivZMod_symm_twoPowS (n : ℕ)
     (a : (ZMod (2 ^ n))ˣ) (j : ℤ) :

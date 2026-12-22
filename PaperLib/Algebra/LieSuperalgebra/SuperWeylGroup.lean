@@ -28,6 +28,11 @@ homomorphism from the corresponding Coxeter group.
   `LieSuperalgebra.isLiftable_of_involutions`, `LieSuperalgebra.coxeterGroupQuotient`,
   `LieSuperalgebra.coxeterGroupQuotient_surjective`.
 - `LieSuperalgebra.orderOf_perm_dvd_of_iterate_eq`, `LieSuperalgebra.orderOf_perm_eq_of_witnesses`.
+
+## References
+
+* Yuhui Shen, Zhiyang Tan, *Coxeter Graphs for Super Weyl Groups of Exceptional Classical Lie
+  Superalgebras*, arXiv:2603.28312 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

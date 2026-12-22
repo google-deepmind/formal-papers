@@ -4,6 +4,7 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.LinearAlgebra.Dimension.Basic
 
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Complex.TaylorSeries
 import Mathlib.Analysis.Normed.Module.HahnBanach
@@ -41,6 +42,12 @@ unit vector on the sphere $\partial B_X(0, 1)$.
 - `Complex.unitNormingSet`, `Complex.unitNormingSet_nonempty`, `Complex.convex_unitNormingSet`,
   `Complex.exists_mem_sphere_multilinear_diag_eq_zero`,
   `Complex.exists_mem_sphere_homogeneousTerm_eq_zero`.
+
+## References
+
+* Vasudevarao Allu, Raju Biswas, Rajib Mandal, Hiroshi Yanagihara, *Bohr phenomenon for certain
+  integral operators and transforms in complex Banach spaces*, arXiv:2603.16369 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -473,7 +480,7 @@ private theorem differentiableOn_analyticAt_of_completeSpace {F : X → Y} {s : 
         (k + 1 : ℝ) ^ k / (k.factorial : ℝ) ≤ Real.exp (k + 1) :=
           Real.pow_div_factorial_le_exp (x := (k + 1 : ℝ)) (by positivity) k
         _ = Real.exp k * Real.exp 1 := Real.exp_add k 1
-        _ = (Real.exp 1) ^ k * Real.exp 1 := by rw [← Real.exp_nat_mul, mul_one]
+        _ = (Real.exp 1) ^ k * Real.exp 1 := by rw [← Real.exp_natCast_mul, mul_one]
         _ = Real.exp 1 * (Real.exp 1) ^ k := mul_comm _ _
     have hexp_div : (k + 1 : ℝ) ^ k / ((k.factorial : ℝ) * (Real.exp 1) ^ k) ≤ Real.exp 1 := by
       have he_pow : 0 < (Real.exp 1) ^ k := pow_pos (Real.exp_pos 1) k
@@ -1036,7 +1043,8 @@ theorem exists_mem_sphere_multilinear_diag_eq_zero_of_linearIndependent {m : ℕ
     have hQ_coeff : Q.coeff m = u (fun _ : Fin m ↦ e₁) := by
       rw [← Polynomial.lcoeff_apply, map_sum]
       simp only [Polynomial.lcoeff_apply, Polynomial.coeff_monomial_apply]
-      have hcard : ∀ S : Finset (Fin m), S.card = m ↔ S = Finset.univ := fun S ↦ by
+      have hcard : ∀ S : Finset (Fin m), m = S.card ↔ S = Finset.univ := fun S ↦ by
+        rw [eq_comm]
         simpa using Finset.card_eq_iff_eq_univ S
       simp_rw [hcard]
       rw [Finset.sum_ite_eq' Finset.univ]

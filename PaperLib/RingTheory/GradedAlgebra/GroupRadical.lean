@@ -22,6 +22,7 @@ import Mathlib.RingTheory.Artinian.Ring
 import Mathlib.RingTheory.Jacobson.Radical
 import Mathlib.RingTheory.SimpleModule.Basic
 import Mathlib.Tactic.NoncommRing
+import TauCeti.RingTheory.GradedAlgebra.Basic
 
 /-!
 # Group-Graded Radicals, Nilpotent Idempotent Lifting, and Graded Division Algebras
@@ -47,7 +48,7 @@ Reusable Layer 3 foundations for noncommutative group-graded rings and finite-di
 - `Algebra.regularTraceFormKer`, `Algebra.trace_lmul_of_isIdempotentElem`,
   `Algebra.eq_zero_of_trace_lmul_eq_zero`, `Algebra.regularTraceFormKer_eq_jacobson`,
   `Algebra.regularTraceForm_ker_eq_jacobson`.
-- `GradedAlgebra.projLinearMap`, `GradedAlgebra.trace_lmul_eq_zero_of_mem_graded_ne_zero`,
+- `GradedAlgebra.trace_lmul_eq_zero_of_mem_graded_ne_zero`,
   `GradedAlgebra.isHomogeneous_regularTraceFormKer`,
   `GradedAlgebra.isHomogeneous_jacobson_of_charZero_or_finrank_lt_char`.
 - `Ideal.isTwoSided_span_commutators`,
@@ -296,7 +297,13 @@ instance instIsTwoSidedRegularTraceFormKer : (regularTraceFormKer K A).IsTwoSide
 end RegularTraceKerDef
 
 section RegularTraceRadical
-variable {K A : Type*} [Field K] [Ring A] [Algebra K A] [FiniteDimensional K A]
+variable {K A : Type*} [Field K] [Ring A] [Algebra K A]
+
+/-- Over any field, `Ring.jacobson A` lies in the kernel of the regular trace form. -/
+theorem jacobson_le_regularTraceFormKer : Ring.jacobson A ≤ regularTraceFormKer K A :=
+  fun _ hx y ↦ TauCeti.regularTraceForm_eq_zero_of_mem_jacobson hx y
+
+variable [FiniteDimensional K A]
 
 /-- For an idempotent element `e` of a finite-dimensional `K`-algebra `A`, the trace of left
 multiplication by `e` equals the `K`-dimension of its range cast into `K`. -/
@@ -316,10 +323,6 @@ theorem eq_zero_of_trace_lmul_eq_zero
       Nat.eq_zero_of_dvd_of_lt (ringChar.dvd htr) (lt_of_le_of_lt (Submodule.finrank_le _) hp)
   have hmem : e ∈ LinearMap.range (Algebra.lmul K A e) := ⟨1, by simp⟩
   rwa [Submodule.finrank_eq_zero.mp hrank, Submodule.mem_bot] at hmem
-
-/-- Over any field, `Ring.jacobson A` lies in the kernel of the regular trace form. -/
-theorem jacobson_le_regularTraceFormKer : Ring.jacobson A ≤ regularTraceFormKer K A :=
-  fun _ hx y ↦ TauCeti.regularTraceForm_eq_zero_of_mem_jacobson hx y
 
 /-- **Characterization of the Jacobson radical via the regular trace form.**
 If `CharZero K ∨ Module.finrank K A < ringChar K`, then `regularTraceFormKer K A = Ring.jacobson A`.
@@ -366,30 +369,6 @@ end Algebra
 
 namespace GradedAlgebra
 
-section ProjLinearMap
-variable {ι K A : Type*} [DecidableEq ι] [AddMonoid ι] [CommSemiring K] [Semiring A] [Algebra K A]
-
-/-- The `K`-linear projection `A →ₗ[K] A` onto the homogeneous component `𝒜 i`. -/
-def projLinearMap (𝒜 : ι → Submodule K A) [GradedAlgebra 𝒜] (i : ι) : Module.End K A :=
-  (𝒜 i).subtype.comp
-    ((DirectSum.component K ι (fun j ↦ 𝒜 j) i).comp (DirectSum.decomposeLinearEquiv 𝒜).toLinearMap)
-
-@[simp] theorem projLinearMap_apply (𝒜 : ι → Submodule K A) [GradedAlgebra 𝒜] (i : ι) (x : A) :
-    projLinearMap 𝒜 i x = (DirectSum.decompose 𝒜 x i : A) := rfl
-
-theorem projLinearMap_of_mem_same (𝒜 : ι → Submodule K A) [GradedAlgebra 𝒜]
-    {i : ι} {x : A} (hx : x ∈ 𝒜 i) : projLinearMap 𝒜 i x = x := by
-  simp [DirectSum.decompose_of_mem_same 𝒜 hx]
-
-theorem projLinearMap_of_mem_ne (𝒜 : ι → Submodule K A) [GradedAlgebra 𝒜]
-    {i j : ι} {x : A} (hx : x ∈ 𝒜 i) (hij : i ≠ j) : projLinearMap 𝒜 j x = 0 := by
-  simp [DirectSum.decompose_of_mem_ne 𝒜 hx hij]
-
-theorem projLinearMap_mul_self (𝒜 : ι → Submodule K A) [GradedAlgebra 𝒜] (i : ι) :
-    projLinearMap 𝒜 i * projLinearMap 𝒜 i = projLinearMap 𝒜 i :=
-  LinearMap.ext fun _ ↦ projLinearMap_of_mem_same 𝒜 (SetLike.coe_mem _)
-end ProjLinearMap
-
 section TraceAndJacobson
 variable {ι K A : Type*} [DecidableEq ι] [Field K] [Ring A] [Algebra K A]
 
@@ -402,22 +381,26 @@ theorem trace_lmul_eq_zero_of_mem_graded_ne_zero [AddMonoid ι] [IsRightCancelAd
   classical
   let b := Module.finBasis K A
   let S : Finset ι := Finset.univ.biUnion fun j ↦ (DirectSum.decompose 𝒜 (b j)).support
-  have hsum_id : ∑ i ∈ S, projLinearMap 𝒜 i = (1 : Module.End K A) := b.ext fun j ↦ by
-    simp only [LinearMap.sum_apply, one_apply_eq_self, projLinearMap_apply]
+  have hsum_id : ∑ i ∈ S, proj 𝒜 i = (1 : Module.End K A) := b.ext fun j ↦ by
+    simp only [LinearMap.sum_apply, one_apply_eq_self, proj_apply]
     have hsub := Finset.subset_biUnion_of_mem
       (fun k ↦ (DirectSum.decompose 𝒜 (b k)).support) (Finset.mem_univ j)
     rw [← Finset.sum_subset hsub fun i _ hi ↦ by rw [DFinsupp.notMem_support_iff.mp hi]; rfl]
     exact DirectSum.sum_support_decompose 𝒜 (b j)
+  have hproj_idem (i : ι) : proj 𝒜 i * proj 𝒜 i = proj 𝒜 i :=
+    LinearMap.ext fun x ↦
+      TauCeti.GradedAlgebra.proj_of_mem_same (TauCeti.GradedAlgebra.proj_mem 𝒜 i x)
   rw [← one_mul (Algebra.lmul K A a), ← hsum_id, Finset.sum_mul, map_sum]
   refine Finset.sum_eq_zero fun i _ ↦ ?_
-  calc LinearMap.trace K A (projLinearMap 𝒜 i * Algebra.lmul K A a)
-      = LinearMap.trace K A (projLinearMap 𝒜 i * (projLinearMap 𝒜 i * Algebra.lmul K A a)) := by
-        rw [← mul_assoc, projLinearMap_mul_self]
-    _ = LinearMap.trace K A (projLinearMap 𝒜 i * Algebra.lmul K A a * projLinearMap 𝒜 i) :=
-        LinearMap.trace_mul_comm K (projLinearMap 𝒜 i) (projLinearMap 𝒜 i * Algebra.lmul K A a)
+  calc LinearMap.trace K A (proj 𝒜 i * Algebra.lmul K A a)
+      = LinearMap.trace K A (proj 𝒜 i * (proj 𝒜 i * Algebra.lmul K A a)) := by
+        rw [← mul_assoc, hproj_idem]
+    _ = LinearMap.trace K A (proj 𝒜 i * Algebra.lmul K A a * proj 𝒜 i) :=
+        LinearMap.trace_mul_comm K (proj 𝒜 i) (proj 𝒜 i * Algebra.lmul K A a)
     _ = LinearMap.trace K A 0 := congrArg (LinearMap.trace K A) <| LinearMap.ext fun x ↦ by
-        change projLinearMap 𝒜 i (a * projLinearMap 𝒜 i x) = 0
-        exact projLinearMap_of_mem_ne 𝒜 (SetLike.mul_mem_graded ha (SetLike.coe_mem _))
+        change proj 𝒜 i (a * proj 𝒜 i x) = 0
+        exact TauCeti.GradedAlgebra.proj_of_mem_ne
+          (SetLike.mul_mem_graded ha (TauCeti.GradedAlgebra.proj_mem 𝒜 i x))
           fun h ↦ hg (add_right_cancel (h.trans (zero_add i).symm))
     _ = 0 := map_zero _
 
@@ -506,21 +489,21 @@ theorem isHomogeneous_commutatorSubmodule_of_addCommMonoid
   classical
   intro d c hc
   let f : A →ₗ[K] (A ⧸ TauCeti.commutatorSubmodule K A) :=
-    (TauCeti.commutatorSubmodule K A).mkQ.comp (projLinearMap 𝒜 d)
+    (TauCeti.commutatorSubmodule K A).mkQ.comp (proj 𝒜 d)
   have hle : TauCeti.commutatorSubmodule K A ≤ LinearMap.ker f := by
     rw [TauCeti.commutatorSubmodule_le_ker_iff]
     intro x y
     rw [← sub_eq_zero, ← map_sub]
-    change (TauCeti.commutatorSubmodule K A).mkQ (projLinearMap 𝒜 d (x * y - y * x)) = 0
+    change (TauCeti.commutatorSubmodule K A).mkQ (proj 𝒜 d (x * y - y * x)) = 0
     rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, commutator_eq_sum_graded 𝒜 x y, map_sum]
     refine Submodule.sum_mem _ fun i _ ↦ ?_; rw [map_sum]
     refine Submodule.sum_mem _ fun j _ ↦ ?_
     have hmem := commutator_mem_graded 𝒜
       (SetLike.coe_mem (DirectSum.decompose 𝒜 x i)) (SetLike.coe_mem (DirectSum.decompose 𝒜 y j))
     by_cases hij : i + j = d
-    · subst hij; rw [projLinearMap_of_mem_same 𝒜 hmem]
+    · subst hij; rw [TauCeti.GradedAlgebra.proj_of_mem_same hmem]
       exact TauCeti.mul_sub_mul_mem_commutatorSubmodule K A _ _
-    · rw [projLinearMap_of_mem_ne 𝒜 hmem hij]; exact Submodule.zero_mem _
+    · rw [TauCeti.GradedAlgebra.proj_of_mem_ne hmem hij]; exact Submodule.zero_mem _
   exact (Submodule.Quotient.mk_eq_zero _).mp (LinearMap.mem_ker.mp (hle hc))
 
 /-- For any `AddCommMonoid`-graded `K`-algebra `A`, the two-sided commutator ideal is homogeneous.
@@ -566,7 +549,7 @@ theorem twistedSubgroupGrading_ofMul (h : H) :
 theorem twistedSubgroupGrading_eq_bot_of_notMem {g : Additive G} (hg : Additive.toMul g ∉ H) :
     twistedSubgroupGrading K H σ g = ⊥ :=
   eq_bot_iff.mpr <| iSup₂_le fun h hh ↦
-    False.elim (hg ((by rw [← hh]; rfl : Additive.toMul g = h) ▸ h.2))
+    False.elim (hg ((by rw [← hh]; rfl : Additive.toMul g = h) ▸ h.property))
 
 theorem of_mem_twistedSubgroupGrading (h : H) :
     (of h : twistedMonoidAlgebra K H σ) ∈
@@ -624,7 +607,7 @@ noncomputable instance instDecompositionTwistedSubgroupGrading [DecidableEq G] :
         simp only [DirectSum.coeAddMonoidHom_of, hrepr]
         rw [Finsupp.sum_single_index (hterm0 h)]; rfl
       · have hz0 : z = 0 := Subtype.ext <| (Submodule.mem_bot K).mp <|
-          twistedSubgroupGrading_eq_bot_of_notMem K H σ hg ▸ z.2
+          twistedSubgroupGrading_eq_bot_of_notMem K H σ hg ▸ z.property
         subst hz0; simp
     | add _ _ hy₁ hy₂ =>
       simp only [map_add]
@@ -728,9 +711,9 @@ theorem eq_bot_or_eq_top_of_isHomogeneous_ideal (hdiv : IsGradedDivision 𝒜)
 /-- Left multiplication by a homogeneous unit `u ∈ 𝒜 g` gives `𝒜 0 ≃ₗ[K] 𝒜 g`. -/
 def linearEquivGradeZeroOfUnit {g : Additive G} (u : Aˣ) (hu : (u : A) ∈ 𝒜 g) :
     𝒜 0 ≃ₗ[K] 𝒜 g where
-  toFun x := ⟨(u : A) * x, by simpa only [add_zero] using SetLike.mul_mem_graded hu x.2⟩
+  toFun x := ⟨(u : A) * x, by simpa only [add_zero] using SetLike.mul_mem_graded hu x.property⟩
   invFun y := ⟨((u⁻¹ : Aˣ) : A) * y, by
-    simpa only [neg_add_cancel] using SetLike.mul_mem_graded (u.val_inv_mem_graded hu) y.2⟩
+    simpa only [neg_add_cancel] using SetLike.mul_mem_graded (u.val_inv_mem_graded hu) y.property⟩
   map_add' _ _ := Subtype.ext (mul_add _ _ _)
   map_smul' c x := Subtype.ext (mul_smul_comm c (u : A) (x : A))
   left_inv _ := Subtype.ext (by simp)
@@ -781,7 +764,7 @@ theorem exists_twistedGradedAlgEquiv_of_family (hdiv : IsGradedDivision 𝒜)
       ∀ g : hdiv.supportSubgroup 𝒜, e (u g) = of g := by
   let H := hdiv.supportSubgroup 𝒜
   have hfin1 : ∀ g : H, Module.finrank K (𝒜 (Additive.ofMul (g : G))) = 1 :=
-    fun g ↦ by rw [finrank_eq_finrank_zero_of_ne_bot 𝒜 hdiv g.2, h0]
+    fun g ↦ by rw [finrank_eq_finrank_zero_of_ne_bot 𝒜 hdiv g.property, h0]
   have hscalar : ∀ g h : H, ∃ c : Kˣ, (c : K) • u (g * h) = u g * u h := fun g h ↦ by
     have hmul_ne : u g * u h ≠ 0 := fun hz ↦
       hune h ((hdiv.isUnit_of_mem_ne_zero (humem g) (hune g)).mul_right_eq_zero.mp hz)
@@ -828,12 +811,12 @@ theorem exists_twistedGradedAlgEquiv_of_family (hdiv : IsGradedDivision 𝒜)
       have hr : b.repr y = 0 := Finsupp.ext hcoeff; rw [hdecomp, hr, Finsupp.sum_zero_index]
     intro g
     by_cases hg : g ∈ (b.repr y).support
-    · have hproj := congrArg (projLinearMap 𝒜 (Additive.ofMul (g : G))) hsum
+    · have hproj := congrArg (proj 𝒜 (Additive.ofMul (g : G))) hsum
       rw [map_zero, Finsupp.sum, map_sum, Finset.sum_eq_single g (fun h _ hne ↦
-          projLinearMap_of_mem_ne 𝒜 (Submodule.smul_mem _ _ (humem h))
+          TauCeti.GradedAlgebra.proj_of_mem_ne (Submodule.smul_mem _ _ (humem h))
             fun heq ↦ hne (Subtype.ext (Additive.ofMul.injective heq)))
         (fun hnot ↦ absurd hg hnot),
-        projLinearMap_of_mem_same 𝒜 (Submodule.smul_mem _ _ (humem g))] at hproj
+        TauCeti.GradedAlgebra.proj_of_mem_same (Submodule.smul_mem _ _ (humem g))] at hproj
       exact (smul_eq_zero.mp hproj).resolve_right (hune g)
     · exact Finsupp.notMem_support_iff.mp hg
   have hφ_surj : Function.Surjective φ := fun a ↦ by
@@ -869,7 +852,7 @@ theorem exists_twistedGradedAlgEquiv (hdiv : IsGradedDivision 𝒜)
   have := hdiv.nontrivial
   let H := hdiv.supportSubgroup 𝒜
   have hpick : ∀ g : H, ∃ x : A, x ∈ 𝒜 (Additive.ofMul (g : G)) ∧ x ≠ 0 :=
-    fun g ↦ (Submodule.ne_bot_iff _).mp g.2
+    fun g ↦ (Submodule.ne_bot_iff _).mp g.property
   let u : H → A := fun g ↦ if g = 1 then 1 else (hpick g).choose
   obtain ⟨σ, hfs, e, _⟩ := exists_twistedGradedAlgEquiv_of_family 𝒜 hdiv h0 u
     (ite_eq_left_iff.mpr fun h ↦ absurd rfl h)
@@ -1128,13 +1111,13 @@ instance instDecompositionRatProdDiagGrading : DirectSum.Decomposition ratProdDi
       simp only [ratProdDecomposeHom, AddMonoidHom.coe_mk, ZeroHom.coe_mk,
         DirectSum.coeAddMonoidHom_of]
       rcases zmod2_cases g with rfl | rfl
-      · have hz := mem_ratProdDiagGrading_zero.mp z.2
-        rw [show (⟨((z.1.1 - z.1.2) / 2, -(z.1.1 - z.1.2) / 2),
+      · have hz := mem_ratProdDiagGrading_zero.mp z.property
+        rw [show (⟨((z.val.1 - z.val.2) / 2, -(z.val.1 - z.val.2) / 2),
             mem_ratProdDiagGrading_one.mpr (by ring)⟩ : ratProdDiagGrading z2₁) = 0 from
             Subtype.ext (Prod.ext (by simp [hz]) (by simp [hz])), map_zero, add_zero]
         exact congrArg _ (Subtype.ext (Prod.ext (by dsimp; linarith) (by dsimp; linarith)))
-      · have hz := mem_ratProdDiagGrading_one.mp z.2
-        rw [show (⟨((z.1.1 + z.1.2) / 2, (z.1.1 + z.1.2) / 2),
+      · have hz := mem_ratProdDiagGrading_one.mp z.property
+        rw [show (⟨((z.val.1 + z.val.2) / 2, (z.val.1 + z.val.2) / 2),
             mem_ratProdDiagGrading_zero.mpr rfl⟩ : ratProdDiagGrading 0) = 0 from
             Subtype.ext (Prod.ext (by dsimp; linarith) (by dsimp; linarith)), map_zero, zero_add]
         exact congrArg _ (Subtype.ext (Prod.ext (by dsimp; linarith) (by dsimp; linarith)))

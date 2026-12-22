@@ -362,7 +362,7 @@ private lemma coordinateDeriv_singleton_adjSlice
     · simp only [← neg_smul, ← Complex.coe_smul (E := V →L[ℂ] W), smul_smul]
       congr 1; push_cast; ring
   have hchar_cont : Continuous (fun z : CoordinateSpace n ↦ (𝐞 (-⟪z, θ⟫) : ℂ)) :=
-    (Real.continuous_fourierChar.comp (continuous_id.inner continuous_const).neg).subtype_val
+    (Real.continuous_fourierChar.comp (continuous_id.inner continuous_const).neg).subtypeVal
   have hint1 : Integrable (fun z ↦
       (-(2 * π * Complex.I)) •
         ((𝐞 (-⟪z, θ⟫) : ℂ) • ((z j * φ z) • a.coefficient (z + c, ξ - s • θ)))) := by

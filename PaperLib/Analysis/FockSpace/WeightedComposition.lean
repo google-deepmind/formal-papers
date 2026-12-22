@@ -54,6 +54,11 @@ of $C$-symmetric weighted composition operators and their affine-exponential eig
   `Complex.fockAffineEigenvec_apply`, `Complex.fockAffineEigenvec_ne_zero`,
   `Complex.fockWeightedComp_fockAffineEigenvec`,
   `Complex.exists_nontrivial_fockConj_and_isCSymmetric_weightedComp`.
+
+## References
+
+* Aakriti Sharma, *Commutants of complex symmetric weighted composition operators on Fock
+  space*, arXiv:2606.25544 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public noncomputable section
@@ -340,7 +345,7 @@ private lemma isFockWeightedCompSymbol_affine_exp_of_norm_lt_one {α : ℝ} [hα
   have hh_norm : ‖h (A * z + B)‖ ^ 2 ≤ ‖h‖ ^ 2 * Real.exp (α * ‖A * z + B‖ ^ 2) := by
     have hle := h.norm_apply_le (A * z + B)
     have hsq := pow_le_pow_left₀ (norm_nonneg _) hle 2
-    rw [mul_pow, ← Real.exp_nat_mul, Nat.cast_ofNat] at hsq
+    rw [mul_pow, ← Real.exp_natCast_mul, Nat.cast_ofNat] at hsq
     calc ‖h (A * z + B)‖ ^ 2
         ≤ Real.exp (2 * (α / 2 * ‖A * z + B‖ ^ 2)) * ‖h‖ ^ 2 := hsq
       _ = ‖h‖ ^ 2 * Real.exp (α * ‖A * z + B‖ ^ 2) := by ring_nf
@@ -351,7 +356,7 @@ private lemma isFockWeightedCompSymbol_affine_exp_of_norm_lt_one {α : ℝ} [hα
     have hsq := pow_le_pow_left₀ (norm_nonneg _) htr 2
     nlinarith
   have hexp_D : ‖Complex.exp (D * z)‖ ^ 2 ≤ Real.exp (2 * ‖D‖ * ‖z‖) := by
-    rw [Complex.norm_exp, ← Real.exp_nat_mul, Nat.cast_ofNat, Real.exp_le_exp]
+    rw [Complex.norm_exp, ← Real.exp_natCast_mul, Nat.cast_ofNat, Real.exp_le_exp]
     have hre : (D * z).re ≤ ‖D‖ * ‖z‖ := (Complex.re_le_norm (D * z)).trans (by rw [norm_mul])
     linarith
   have hR_young : Real.exp (R * ‖z‖) ≤
@@ -396,7 +401,7 @@ private lemma norm_exp_mul_eq_of_norm_eq_one {α : ℝ} {A B D z : ℂ} (hA : �
     ‖Complex.exp (D * z)‖ ^ 2 * Real.exp (-α * ‖z‖ ^ 2) =
       Real.exp (α * ‖B‖ ^ 2) * Real.exp (-α * ‖A * z + B‖ ^ 2) := by
   have hD' : D = -((α : ℂ) * A * conj B) := eq_neg_of_add_eq_zero_left hD
-  rw [Complex.norm_exp, ← Real.exp_nat_mul, Nat.cast_ofNat, ← Real.exp_add, ← Real.exp_add]
+  rw [Complex.norm_exp, ← Real.exp_natCast_mul, Nat.cast_ofNat, ← Real.exp_add, ← Real.exp_add]
   congr 1
   have hAz : ‖A * z‖ ^ 2 = ‖z‖ ^ 2 := by rw [norm_mul, hA, one_mul]
   have hre_AzB : ‖A * z + B‖ ^ 2 = ‖z‖ ^ 2 + ‖B‖ ^ 2 + 2 * (A * z * conj B).re := by
@@ -667,7 +672,7 @@ private lemma fockConj_integrand_eq {α : ℝ} [Fact (0 < α)] {a b c : ℂ}
     rw [mul_assoc]
     simp [Complex.mul_re]
   rw [norm_mul, norm_mul, Complex.norm_exp, RingHomIsometric.norm_map, mul_pow, mul_pow,
-    ← Real.exp_nat_mul, Nat.cast_ofNat, hre_bz, hnorm_conj, hAzB]
+    ← Real.exp_natCast_mul, Nat.cast_ofNat, hre_bz, hnorm_conj, hAzB]
   have hexp_eq :
       Real.exp (-α * ‖z‖ ^ 2) * (‖c‖ ^ 2 * Real.exp (2 * (α * (b * z).re))) =
         (‖c‖ ^ 2 * Real.exp (α * ‖b‖ ^ 2)) *
@@ -1143,7 +1148,7 @@ theorem exists_nontrivial_fockConj_and_isCSymmetric_weightedComp :
   have hp : IsFockConjParams 1 a b c := by
     refine ⟨by simp [a], by simp [a, b], ?_⟩
     rw [Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le, norm_one, one_pow, mul_one,
-      ← Real.exp_nat_mul, Nat.cast_ofNat, ← Real.exp_add]
+      ← Real.exp_natCast_mul, Nat.cast_ofNat, ← Real.exp_add]
     norm_num
   let ψ : ℂ → ℂ := fun z ↦ 1 * Complex.exp (-(1 / 2 : ℂ) * z)
   let φ : ℂ → ℂ := fun z ↦ (1 / 2 : ℂ) * z + 1

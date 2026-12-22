@@ -10,7 +10,7 @@ public import PaperLib.Analysis.StokesBoundaryIntegral.OutwardNormal
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.Gradient
-import TauCeti.Analysis.Calculus.ImplicitFunctionTheorem
+import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 
 /-!
 # Regular Sublevel Normals, Tangent-Aligned Charts, and $C^2$ Normal Chord Bounds
@@ -40,6 +40,12 @@ balls as well as uniform $C^2$ quadratic normal chord and Lipschitz normal bound
   `TauCeti.PDE.domainOutwardUnitNormal_sublevel`, `TauCeti.PDE.isBoundedCkHolderDomain_sublevel`.
 * `TauCeti.PDE.IsBoundedCkHolderDomain.exists_tangent_aligned_chart`,
   `TauCeti.PDE.IsBoundedCkHolderDomain.exists_normal_chord_and_lipschitz_bound`.
+
+## References
+
+* J. Thomas Beale, Christina Jones, Jillian Reale, Svetlana Tlupova, *A Novel Regularization for
+  Higher Accuracy in the Solution of 3D Stokes Flow*, arXiv:2108.13330 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -258,7 +264,7 @@ private lemma exists_aligned_boundaryGraphChart_of_sublevel (hd : 2 ≤ d) (hk :
     obtain ⟨B, hB⟩ := (hψ_cpt.iteratedFDeriv m).exists_bound_of_continuous
       (hψ_cd.continuous_iteratedFDeriv (by exact_mod_cast hm))
     exact ⟨max B 0, le_max_right _ _, fun ξ ↦ (hB ξ).trans (le_max_left _ _)⟩
-  choose B_fn hB_nn hB_le using fun m : Fin (k + 1) ↦ hbd_each m.1 (Nat.lt_succ_iff.mp m.isLt)
+  choose B_fn hB_nn hB_le using fun m : Fin (k + 1) ↦ hbd_each m.val (Nat.lt_succ_iff.mp m.isLt)
   let M : ℝ := (Finset.univ.sup' Finset.univ_nonempty B_fn) + 1
   have hM_ge1 : 1 ≤ M := by
     have h0 : 0 ≤ Finset.univ.sup' Finset.univ_nonempty B_fn :=
@@ -512,16 +518,16 @@ theorem isBoundedCkHolderDomain_sublevel (hd : 2 ≤ d) (hk : 1 ≤ k) (hφ : Co
     hbdd.isCompact_closure.of_isClosed_subset isClosed_frontier frontier_subset_closure
   -- Note `exists_aligned_boundaryGraphChart_of_sublevel` already gives bounded `k`-derivatives!
   have hpt : ∀ z : frontier Ω₀, ∃ (C : BoundaryGraphChart d) (r_z M_z : ℝ),
-      C.center = z.1 ∧ 0 < r_z ∧ 0 < M_z ∧ C.profile 0 = 0 ∧ ContDiff ℝ k C.profile ∧
+      C.center = z.val ∧ 0 < r_z ∧ 0 < M_z ∧ C.profile 0 = 0 ∧ ContDiff ℝ k C.profile ∧
         (∀ m ≤ k, ∀ y', ‖iteratedFDeriv ℝ m C.profile y'‖ ≤ M_z) ∧
         C.MatchesCylinder r_z M_z Ω₀ := fun z ↦ by
-    have hz0 : φ z.1 = 0 := mem_ofPred_eq.mp ((Set.ext_iff.mp hfr_eq z.1).mp z.2)
+    have hz0 : φ z.val = 0 := mem_ofPred_eq.mp ((Set.ext_iff.mp hfr_eq z.val).mp z.property)
     have hΩU : Ω₀ ∩ univ = {w ∈ univ | φ w < 0} := by ext w; simp [Ω₀]
     have hfrU : frontier Ω₀ ∩ univ = {w ∈ univ | φ w = 0} := by rw [hfr_eq]; ext w; simp
     obtain ⟨Q, r₁, M₁, ψ, hr₁, hM₁, hψ_cd, hψ0, _, _, _, hψ_bd, _, hmatch⟩ :=
       exists_aligned_boundaryGraphChart_of_sublevel hd hk isOpen_univ hφ.contDiffOn hΩU hfrU
-        (mem_univ z.1) hz0 (hreg z.1 hz0)
-    exact ⟨{ center := z.1, rotation := Q, profile := ψ }, r₁, M₁, rfl, hr₁, hM₁,
+        (mem_univ z.val) hz0 (hreg z.val hz0)
+    exact ⟨{ center := z.val, rotation := Q, profile := ψ }, r₁, M₁, rfl, hr₁, hM₁,
       hψ0, hψ_cd, hψ_bd, hmatch⟩
   choose C_fn r_fn M_fn hC_cent hr_pos hM_pos hC_0 hC_cd hC_bd hC_match using hpt
   let δ_fn : frontier Ω₀ → ℝ := fun z ↦ min (r_fn z / 2)
@@ -529,7 +535,7 @@ theorem isBoundedCkHolderDomain_sublevel (hd : 2 ≤ d) (hk : 1 ≤ k) (hφ : Co
   have hδ_pos : ∀ z, 0 < δ_fn z := fun z ↦
     lt_min (half_pos (hr_pos z)) (div_pos (by linarith [hr_pos z, mul_pos (hM_pos z) (hr_pos z)])
       (by linarith [hM_pos z]))
-  obtain ⟨t, ht_cov⟩ := hK.elim_finite_subcover (fun z : frontier Ω₀ ↦ ball z.1 (δ_fn z))
+  obtain ⟨t, ht_cov⟩ := hK.elim_finite_subcover (fun z : frontier Ω₀ ↦ ball z.val (δ_fn z))
     (fun _ ↦ isOpen_ball) (fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, mem_ball_self (hδ_pos ⟨x, hx⟩)⟩)
   have hfr_ne : (frontier Ω₀).Nonempty := by
     by_contra hempty

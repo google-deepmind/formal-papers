@@ -38,6 +38,11 @@ and Euclidean spectral operator-norm domination (Ledoit and Wolf 2004).
   `Matrix.scaledFrobeniusInner_vecMulVec_right`, `Matrix.scaledFrobeniusNormSq_le_l2_opNorm_sq`,
   `Matrix.abs_scaledFrobeniusInner_vecMulVec_le`:
   rank-one `vecMulVec` evaluation and spectral operator-norm bounds.
+
+## References
+
+* Javier Enrique Aguilar, Paul-Christian Bürkner, *Dependency-Aware Shrinkage Priors for High
+  Dimensional Regression*, arXiv:2505.10715 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

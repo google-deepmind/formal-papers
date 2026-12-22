@@ -56,6 +56,11 @@ Exercise 2), using only standard Lean axioms:
   `Nat.sum_Icc_card_divisors_four`, `Nat.sum_Icc_card_divisors_hyperbola_four`,
   `Nat.sum_Icc_card_divisors_div_four`, `Nat.sum_hyperbolaFinset_inv_four`: concrete evaluation
   witnesses at $t = 4$.
+
+## References
+
+* Pat Devlin, Paulina Trifonova, *Combinatorial games played randomly: Chomp and nim*,
+  arXiv:2401.16670 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

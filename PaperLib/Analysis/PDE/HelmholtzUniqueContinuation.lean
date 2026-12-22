@@ -94,7 +94,8 @@ lifting, Weyl's lemma, and analytic continuation:
   (1960), 81–91 (`doi:10.1090/s0002-9947-1960-0113030-3`).
 * N. Garofalo and F.-H. Lin, *Unique continuation for elliptic operators: A geometric-variational
   approach*, Comm. Pure Appl. Math. **40** (1987), 347–366 (`doi:10.1002/cpa.3160400305`).
--/
+* Chunlong Sun, Zhidong Zhang, *Uniqueness and numerical inversion in the time-domain
+  fluorescence diffuse optical tomography*, arXiv:2112.10077 (2021) (CC BY 4.0). -/
 
 public section
 
@@ -1190,7 +1191,7 @@ private lemma isWeakHelmholtzOn_boundary_of_weightedRobin_eigenpair {m : ℕ}
     (mem_w1p0Submodule_iff_euclideanFrontierTraceL_eq_zero hΩ w).mpr hw_tr
   let w_ext : W1p volume ⊤ 2 :=
     (W1p0.extendByZeroL (le_top : Ω ≤ ⊤) ⟨w, hw_mem⟩ :
-      w1p0Submodule volume (⊤ : Opens (EuclideanSpace ℝ (Fin m))) 2).1
+      w1p0Submodule volume (⊤ : Opens (EuclideanSpace ℝ (Fin m))) 2).val
   have hw_val := W1p.value_extendByZeroL_contDiffSMul_ae le_top hχ_cd hM0 hχM hχgradM Φ hw_mem
   have hw_grad := W1p.gradient_extendByZeroL_contDiffSMul_ae le_top hχ_cd hM0 hχM hχgradM Φ hw_mem
   simp only [Opens.coe_top, Measure.restrict_univ] at hw_val hw_grad
@@ -1342,8 +1343,7 @@ theorem eq_zero_of_weightedRobin_eigenpair_trace_zero_open {m : ℕ}
   have hΦ_zero_Ω : W1p.value Φ =ᵐ[volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin m)))] 0 :=
     ae_eq_zero_of_isWeakHelmholtzOn_of_ae_zero_open hconn inter_subset_right hV_int_ne hΩ_wh
       hΦ_zero_int
-  have hzero_val : W1p.value (0 : W1p volume Ω 2) = 0 := by
-    rw [← W1p.valueL_apply, map_zero]
+  have hzero_val : W1p.value (0 : W1p volume Ω 2) = 0 := map_zero W1p.value
   exact W1p.ext_value (Lp.ext (hΦ_zero_Ω.trans (by
     rw [hzero_val]
     exact (Lp.coeFn_zero ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin m))))).symm)))

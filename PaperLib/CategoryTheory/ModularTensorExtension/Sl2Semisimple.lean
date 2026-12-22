@@ -209,7 +209,7 @@ private noncomputable def biproductGroupByAlcove {k : ℕ} (hk : 1 ≤ k) {ι : 
     Equiv.sigmaCongrRight fun j ↦ (Fintype.equivFin {i : ι // idx i = j}).symm
   let e : (Σ j : sl2Alcove k, Fin (Fintype.card {i : ι // idx i = j})) ≃ ι := e2.trans e1
   have hobj : ∀ p : Σ j : sl2Alcove k, Fin (Fintype.card {i : ι // idx i = j}),
-      jwObj k hk (idx (e p)) = jwObj k hk p.1 := fun p ↦ congrArg (jwObj k hk) (e2 p).2.2
+      jwObj k hk (idx (e p)) = jwObj k hk p.1 := fun p ↦ congrArg (jwObj k hk) (e2 p).2.property
   exact (biproductReindexIso e (fun i ↦ jwObj k hk (idx i))).symm ≪≫
     biproduct.mapIso (fun p ↦ eqToIso (hobj p)) ≪≫
     (biproductSigmaIso (fun j (_ : Fin (Fintype.card {i : ι // idx i = j})) ↦ jwObj k hk j)).symm
@@ -292,9 +292,9 @@ private lemma jwMatHom_surjective {k : ℕ} (hk : 1 ≤ k) (j : sl2Alcove k) {m 
 private lemma split_matrix_idempotent {m : ℕ} (E : Matrix (Fin m) (Fin m) ℂ) (hE : E * E = E) :
     ∃ (r : ℕ) (S : Matrix (Fin m) (Fin r) ℂ) (R : Matrix (Fin r) (Fin m) ℂ),
       S * R = E ∧ R * S = 1 := by
-  let φ : (Fin m → ℂ) →ₗ[ℂ] (Fin m → ℂ) := Matrix.toLin' E
+  let φ : (Fin m → ℂ) →ₗ[ℂ] (Fin m → ℂ) := Matrix.mulVecLin E
   have hφ : φ.comp φ = φ := by
-    rw [← Matrix.toLin'_mul, hE]
+    rw [← Matrix.mulVecLin_mul, hE]
   let r : ℕ := Module.finrank ℂ (LinearMap.range φ)
   let b : Module.Basis (Fin r) ℂ (LinearMap.range φ) := Module.finBasis ℂ (LinearMap.range φ)
   let Slin : (Fin r → ℂ) →ₗ[ℂ] (Fin m → ℂ) :=
@@ -304,26 +304,26 @@ private lemma split_matrix_idempotent {m : ℕ} (E : Matrix (Fin m) (Fin m) ℂ)
   have hSR_lin : Slin.comp Rlin = φ := by
     apply LinearMap.ext
     intro v
-    change (b.equivFun.symm (b.equivFun (φ.rangeRestrict v))).1 = φ v
+    change (b.equivFun.symm (b.equivFun (φ.rangeRestrict v))).val = φ v
     rw [LinearEquiv.symm_apply_apply]
     rfl
   have hRS_lin : Rlin.comp Slin = LinearMap.id := by
     apply LinearMap.ext
     intro w
     let y : LinearMap.range φ := b.equivFun.symm w
-    have hy : φ y.1 = y.1 := by
-      rcases y.2 with ⟨u, hu⟩
+    have hy : φ y.val = y.val := by
+      rcases y.property with ⟨u, hu⟩
       rw [← hu]
       exact LinearMap.congr_fun hφ u
-    have hy' : φ.rangeRestrict y.1 = y := Subtype.ext hy
-    change b.equivFun (φ.rangeRestrict y.1) = w
+    have hy' : φ.rangeRestrict y.val = y := Subtype.ext hy
+    change b.equivFun (φ.rangeRestrict y.val) = w
     rw [hy', LinearEquiv.apply_symm_apply]
-  refine ⟨r, Matrix.toLin'.symm Slin, Matrix.toLin'.symm Rlin, ?_, ?_⟩
-  · apply Matrix.toLin'.injective
-    rw [Matrix.toLin'_mul, LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply, hSR_lin]
-  · apply Matrix.toLin'.injective
-    rw [Matrix.toLin'_mul, LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply, hRS_lin,
-      Matrix.toLin'_one]
+  refine ⟨r, LinearMap.toMatrix' Slin, LinearMap.toMatrix' Rlin, ?_, ?_⟩
+  · apply Matrix.mulVecLin_injective
+    rw [Matrix.mulVecLin_mul, LinearMap.mulVecLin_toMatrix', LinearMap.mulVecLin_toMatrix', hSR_lin]
+  · apply Matrix.mulVecLin_injective
+    rw [Matrix.mulVecLin_mul, LinearMap.mulVecLin_toMatrix', LinearMap.mulVecLin_toMatrix', hRS_lin,
+      Matrix.mulVecLin_one]
 
 private lemma hom_jwPower_eq_zero {k : ℕ} (hk : 1 ≤ k) {i j : sl2Alcove k} (hij : i ≠ j)
     {m n : ℕ} (f : jwPower k hk i m ⟶ jwPower k hk j n) : f = 0 := by
@@ -341,15 +341,15 @@ end BiproductHelpers
 private lemma exists_jw_biproduct_tensor_one {k : ℕ} (hk : 1 ≤ k) (j : sl2Alcove k) :
     ∃ (κ : Type) (_ : Fintype κ) (idx : κ → sl2Alcove k),
       Nonempty (jwObj k hk j ⊗ jwObj k hk ⟨1, by omega⟩ ≅ ⨁ fun a ↦ jwObj k hk (idx a)) := by
-  by_cases hj0 : j.1 = 0
+  by_cases hj0 : j.val = 0
   · have hj : j = 0 := Fin.ext hj0
     subst hj
     refine ⟨Unit, inferInstance, fun _ ↦ ⟨1, by omega⟩, ⟨?_⟩⟩
     exact tensorIso (jwObjZeroIso k hk) (Iso.refl _) ≪≫ λ_ _ ≪≫
       (biproductUniqueIso (fun _ : Unit ↦ jwObj k hk ⟨1, by omega⟩)).symm
-  · by_cases hjk : j.1 < k
-    · let m := j.1 - 1
-      have hm1 : m + 1 = j.1 := by omega
+  · by_cases hjk : j.val < k
+    · let m := j.val - 1
+      have hm1 : m + 1 = j.val := by omega
       have hm2 : m + 2 ≤ k := by omega
       have hj : j = ⟨m + 1, by omega⟩ := Fin.ext hm1.symm
       refine ⟨Bool, inferInstance, fun b ↦ cond b ⟨m, by omega⟩ ⟨m + 2, by omega⟩, ⟨?_⟩⟩
@@ -359,7 +359,7 @@ private lemma exists_jw_biproduct_tensor_one {k : ℕ} (hk : 1 ≤ k) (j : sl2Al
       refine e0 ≪≫ jwTensorOneIso hk hm2 ≪≫ biprodToBiproductIso _ _ ≪≫
         biproduct.mapIso fun b ↦ ?_
       cases b <;> exact Iso.refl _
-    · have hj : j = ⟨k, by omega⟩ := Fin.ext (by have := j.2; dsimp only; omega)
+    · have hj : j = ⟨k, by omega⟩ := Fin.ext (by have := j.isLt; dsimp only; omega)
       refine ⟨Unit, inferInstance, fun _ ↦ ⟨k - 1, by omega⟩, ⟨?_⟩⟩
       exact eqToIso (congrArg (fun x ↦ jwObj k hk x ⊗ jwObj k hk ⟨1, by omega⟩) hj) ≪≫
         jwTensorOneTopIso hk ≪≫
@@ -813,7 +813,8 @@ theorem sl2Ribbon (k : ℕ) (hk : 1 ≤ k) :
   let _ := sl2Abelian k hk
   let _ := sl2FiniteSemisimple k hk
   let _ := sl2SimpleUnit k hk
-  exact TauCeti.ribbonCategory_of_sphericalCategory (hfin := fun X _ ↦ sl2FinDimEnd k hk X) ℂ
+  exact TauCeti.ribbonCategory_of_sphericalCategory (R := ℂ)
+    (fun S _ ↦ let _ := sl2FinDimEnd k hk S; (TauCeti.bijective_algebraMap_end_of_simple ℂ S).2)
 
 /-- Scalar multiples of `𝟙 (𝟙_ (Sl2TL k))` evaluate to their scalar under `endAlgEquivOfSimple`. -/
 theorem endAlgEquivOfSimple_unit_smul (k : ℕ) (hk : 1 ≤ k) (c : ℂ) :
@@ -856,10 +857,10 @@ theorem simpleMultiplicities_tensor_right {k : ℕ} (hk : 1 ≤ k) (X Y : Sl2TL 
   let _ : ∀ i : ι, Simple (jwObj k hk (idx i)) := fun i ↦ simple_jwObj hk _
   have hXY : TauCeti.simpleMultiplicities (X ⊗ Y) (jwSimpleEquiv k hk c) =
       ∑ i : ι, TauCeti.simpleMultiplicities (jwObj k hk (idx i) ⊗ Y) (jwSimpleEquiv k hk c) := by
-    rw [TauCeti.simpleMultiplicities_eq_of_iso_biproduct _ eXY, Finsupp.finsetSum_apply,
+    rw [TauCeti.simpleMultiplicities_eq_of_iso_biproduct _ eXY, sum_apply,
       Fintype.sum_sigma]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [TauCeti.simpleMultiplicities_eq_of_iso_biproduct _ (eY i), Finsupp.finsetSum_apply]
+    rw [TauCeti.simpleMultiplicities_eq_of_iso_biproduct _ (eY i), sum_apply]
   dsimp only
   rw [hXY, ← Finset.sum_fiberwise_of_maps_to (s := (Finset.univ : Finset ι))
     (t := (Finset.univ : Finset (sl2Alcove k))) (g := idx) (fun _ _ ↦ Finset.mem_univ _)]

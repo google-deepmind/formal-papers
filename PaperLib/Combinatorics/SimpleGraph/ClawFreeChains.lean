@@ -282,50 +282,53 @@ theorem exists_iso_diamondNecklace_of_forall_isDiamondUnit {V : Type*} [Fintype 
   classical
   let P := {x : V // G.IsClawFreePortal x}
   have hother_ex : ∀ x : P, ∃ y : P,
-      y.1 ∈ (G.triangleEdgeSubgraph.connectedComponentMk x.1).supp ∧
-      y.1 ≠ x.1 ∧ ¬ G.Adj x.1 y.1 := fun x ↦ by
+      y.val ∈ (G.triangleEdgeSubgraph.connectedComponentMk x.val).supp ∧
+      y.val ≠ x.val ∧ ¬ G.Adj x.val y.val := fun x ↦ by
     obtain ⟨y, _, _, hxy, _, _, _, _, _, hC, hnxy, _, _, _, _, _, hyp, _⟩ :=
-      diamondUnit_portal_data hcf hreg (hD _) (self_mem_supp x.1) x.2
+      diamondUnit_portal_data hcf hreg (hD _) (self_mem_supp x.val) x.property
     exact ⟨⟨y, hyp⟩, by rw [hC]; simp, hxy.symm, hnxy⟩
   let other : P → P := fun x ↦ Classical.choose (hother_ex x)
-  have hother_spec : ∀ x : P, (other x).1 ∈ (G.triangleEdgeSubgraph.connectedComponentMk x.1).supp ∧
-      (other x).1 ≠ x.1 ∧ ¬ G.Adj x.1 (other x).1 := fun x ↦ Classical.choose_spec (hother_ex x)
-  have hother_comp : ∀ x : P, G.triangleEdgeSubgraph.connectedComponentMk (other x).1 =
-      G.triangleEdgeSubgraph.connectedComponentMk x.1 := fun x ↦ mem_supp_eq (hother_spec x).1
+  have hother_spec : ∀ x : P, (other x).val ∈
+      (G.triangleEdgeSubgraph.connectedComponentMk x.val).supp ∧
+      (other x).val ≠ x.val ∧ ¬ G.Adj x.val (other x).val :=
+          fun x ↦ Classical.choose_spec (hother_ex x)
+  have hother_comp : ∀ x : P, G.triangleEdgeSubgraph.connectedComponentMk (other x).val =
+      G.triangleEdgeSubgraph.connectedComponentMk x.val := fun x ↦ mem_supp_eq (hother_spec x).1
   have hother_uniq : ∀ x y : P,
-      y.1 ∈ (G.triangleEdgeSubgraph.connectedComponentMk x.1).supp → y ≠ x → y = other x := by
+      y.val ∈ (G.triangleEdgeSubgraph.connectedComponentMk x.val).supp → y ≠ x → y = other x := by
     intro x y hyC hne
     obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hport⟩ :=
-      diamondUnit_portal_data hcf hreg (hD _) (self_mem_supp x.1) x.2
-    have h1 := ((hport y.1 hyC).mp y.2).resolve_left (fun h ↦ hne (Subtype.ext h))
-    have h2 := ((hport (other x).1 (hother_spec x).1).mp (other x).2).resolve_left
+      diamondUnit_portal_data hcf hreg (hD _) (self_mem_supp x.val) x.property
+    have h1 := ((hport y.val hyC).mp y.property).resolve_left (fun h ↦ hne (Subtype.ext h))
+    have h2 := ((hport (other x).val (hother_spec x).1).mp (other x).property).resolve_left
       (hother_spec x).2.1
     exact Subtype.ext (h1.trans h2.symm)
   have hother_invol : Function.Involutive other := fun x ↦
-    (hother_uniq (other x) x (by rw [hother_comp x]; exact self_mem_supp x.1)
+    (hother_uniq (other x) x (by rw [hother_comp x]; exact self_mem_supp x.val)
       (fun h ↦ (hother_spec x).2.1 (congrArg Subtype.val h).symm)).symm
   have hext_ex : ∀ x : P, ∃ y : P,
-      y.1 ∉ (G.triangleEdgeSubgraph.connectedComponentMk x.1).supp ∧ G.Adj x.1 y.1 := fun x ↦ by
-    obtain ⟨y, ⟨hy1, hy2⟩, _⟩ := existsUnique_ext_of_diamond hcf hreg (hD _) x.2
+      y.val ∉ (G.triangleEdgeSubgraph.connectedComponentMk x.val).supp ∧ G.Adj x.val y.val :=
+          fun x ↦ by
+    obtain ⟨y, ⟨hy1, hy2⟩, _⟩ := existsUnique_ext_of_diamond hcf hreg (hD _) x.property
     exact ⟨⟨y, (externalNeighbor_isClawFreePortal hy1 hy2).1⟩, hy1, hy2⟩
   let ext : P → P := fun x ↦ Classical.choose (hext_ex x)
-  have hext_spec : ∀ x : P, (ext x).1 ∉ (G.triangleEdgeSubgraph.connectedComponentMk x.1).supp ∧
-      G.Adj x.1 (ext x).1 := fun x ↦ Classical.choose_spec (hext_ex x)
+  have hext_spec : ∀ x : P, (ext x).val ∉ (G.triangleEdgeSubgraph.connectedComponentMk x.val).supp ∧
+      G.Adj x.val (ext x).val := fun x ↦ Classical.choose_spec (hext_ex x)
   have hext_uniq : ∀ x : P, ∀ y : V,
-      y ∉ (G.triangleEdgeSubgraph.connectedComponentMk x.1).supp → G.Adj x.1 y →
-        y = (ext x).1 := by
+      y ∉ (G.triangleEdgeSubgraph.connectedComponentMk x.val).supp → G.Adj x.val y →
+        y = (ext x).val := by
     intro x y hy1 hy2
-    obtain ⟨_, _, huniq⟩ := existsUnique_ext_of_diamond hcf hreg (hD _) x.2
-    exact (huniq y ⟨hy1, hy2⟩).trans (huniq (ext x).1 (hext_spec x)).symm
+    obtain ⟨_, _, huniq⟩ := existsUnique_ext_of_diamond hcf hreg (hD _) x.property
+    exact (huniq y ⟨hy1, hy2⟩).trans (huniq (ext x).val (hext_spec x)).symm
   have hext_invol : Function.Involutive ext := fun x ↦
-    Subtype.ext (hext_uniq (ext x) x.1
+    Subtype.ext (hext_uniq (ext x) x.val
       (externalNeighbor_isClawFreePortal (hext_spec x).1 (hext_spec x).2).2
       (hext_spec x).2.symm).symm
   let step : P → P := other ∘ ext
   have hstep_inj : Function.Injective step := hother_invol.injective.comp hext_invol.injective
   have hother_ne : ∀ x : P, other x ≠ x := fun x h ↦ (hother_spec x).2.1 (congrArg Subtype.val h)
   have hext_ne : ∀ x : P, ext x ≠ x := fun x h ↦
-    (hext_spec x).1 (by rw [congrArg Subtype.val h]; exact self_mem_supp x.1)
+    (hext_spec x).1 (by rw [congrArg Subtype.val h]; exact self_mem_supp x.val)
   obtain ⟨v₀⟩ := hconn.nonempty
   obtain ⟨p₀, q₀, a₀, b₀, hpq₀, hpa₀, hpb₀, hqa₀, hqb₀, hab₀, hC₀, hnpq₀,
     hpa₀', hpb₀', hqa₀', hqb₀', hab₀'⟩ :=
@@ -344,18 +347,18 @@ theorem exists_iso_diamondNecklace_of_forall_isDiamondUnit {V : Type*} [Fintype 
       have := congrArg other hmper; simpa [step, hother_invol _] using this
     exact (hext_spec x₀).1 (by rw [congrArg Subtype.val h1]; exact (hother_spec x₀).1)
   have hcomp_inj : Function.Injective
-      (fun i : Fin m ↦ G.triangleEdgeSubgraph.connectedComponentMk (step^[i.val] x₀).1) := by
+      (fun i : Fin m ↦ G.triangleEdgeSubgraph.connectedComponentMk (step^[i.val] x₀).val) := by
     intro i j hij
     by_contra hne
     suffices ∀ a b : Fin m, a.val < b.val →
-        G.triangleEdgeSubgraph.connectedComponentMk (step^[a.val] x₀).1 ≠
-        G.triangleEdgeSubgraph.connectedComponentMk (step^[b.val] x₀).1 by
+        G.triangleEdgeSubgraph.connectedComponentMk (step^[a.val] x₀).val ≠
+        G.triangleEdgeSubgraph.connectedComponentMk (step^[b.val] x₀).val by
       rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
       · exact this i j hlt hij
       · exact this j i hgt hij.symm
     intro a b hab hce
-    have hmem : (step^[b.val] x₀).1 ∈
-        (G.triangleEdgeSubgraph.connectedComponentMk (step^[a.val] x₀).1).supp := by
+    have hmem : (step^[b.val] x₀).val ∈
+        (G.triangleEdgeSubgraph.connectedComponentMk (step^[a.val] x₀).val).supp := by
       rw [ConnectedComponent.mem_supp_iff]; exact hce.symm
     have heq_other : step^[b.val] x₀ = other (step^[a.val] x₀) :=
       hother_uniq _ _ hmem (hmdist a.val b.val hab b.isLt).symm
@@ -372,16 +375,16 @@ theorem exists_iso_diamondNecklace_of_forall_isDiamondUnit {V : Type*} [Fintype 
       _ = step^[n % m + n / m * m] x₀ := (Function.iterate_add_apply _ _ _ _).symm
       _ = step^[n] x₀ := by rw [add_comm, mul_comm, Nat.div_add_mod]
   let U : Set V := ⋃ i : Fin m,
-    (G.triangleEdgeSubgraph.connectedComponentMk (step^[i.val] x₀).1).supp
+    (G.triangleEdgeSubgraph.connectedComponentMk (step^[i.val] x₀).val).supp
   have hU_closed : ∀ u ∈ U, ∀ w, G.Adj u w → w ∈ U := by
     intro u hu w huw
     obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hu
-    by_cases hw : w ∈ (G.triangleEdgeSubgraph.connectedComponentMk (step^[i.val] x₀).1).supp
+    by_cases hw : w ∈ (G.triangleEdgeSubgraph.connectedComponentMk (step^[i.val] x₀).val).supp
     · exact Set.mem_iUnion.mpr ⟨i, hw⟩
     · have hucomp := mem_supp_eq hi
       have hup : G.IsClawFreePortal u :=
         isClawFreePortal_iff.mpr ⟨w, by rw [hucomp]; exact hw, huw⟩
-      have hw_ext : w = (ext ⟨u, hup⟩).1 := hext_uniq ⟨u, hup⟩ w (by rw [hucomp]; exact hw) huw
+      have hw_ext : w = (ext ⟨u, hup⟩).val := hext_uniq ⟨u, hup⟩ w (by rw [hucomp]; exact hw) huw
       by_cases h1 : (⟨u, hup⟩ : P) = step^[i.val] x₀
       · rw [hw_ext, h1]
         refine Set.mem_iUnion.mpr ⟨⟨(i.val + 1) % m, Nat.mod_lt _ hmpos⟩, ?_⟩
@@ -404,10 +407,10 @@ theorem exists_iso_diamondNecklace_of_forall_isDiamondUnit {V : Type*} [Fintype 
           rw [← hjstep]; change ext (other (other (ext _))) = _; rw [hother_invol, hext_invol]
         rw [heq]; exact Set.mem_iUnion.mpr ⟨j, self_mem_supp _⟩
   have hU_all : ∀ v : V, v ∈ U := fun v ↦
-    let ⟨p⟩ := hconn x₀.1 v
-    walk_stays_in_closed_set hU_closed p (Set.mem_iUnion.mpr ⟨⟨0, hmpos⟩, self_mem_supp x₀.1⟩)
+    let ⟨p⟩ := hconn x₀.val v
+    walk_stays_in_closed_set hU_closed p (Set.mem_iUnion.mpr ⟨⟨0, hmpos⟩, self_mem_supp x₀.val⟩)
   have hcomp_surj : Function.Surjective
-      (fun i : Fin m ↦ G.triangleEdgeSubgraph.connectedComponentMk (step^[i.val] x₀).1) := by
+      (fun i : Fin m ↦ G.triangleEdgeSubgraph.connectedComponentMk (step^[i.val] x₀).val) := by
     intro C
     obtain ⟨v, hv⟩ := C.nonempty_supp
     obtain ⟨i, hi⟩ := Set.mem_iUnion.mp (hU_all v)
@@ -418,45 +421,47 @@ theorem exists_iso_diamondNecklace_of_forall_isDiamondUnit {V : Type*} [Fintype 
   rw [hcard_eq]
   refine ⟨hm2, ?_⟩
   have hdata : ∀ i : Fin m, ∃ a b : V,
-      (step^[i.val] x₀).1 ≠ (other (step^[i.val] x₀)).1 ∧
-      (step^[i.val] x₀).1 ≠ a ∧ (step^[i.val] x₀).1 ≠ b ∧
-      (other (step^[i.val] x₀)).1 ≠ a ∧ (other (step^[i.val] x₀)).1 ≠ b ∧ a ≠ b ∧
-      (G.triangleEdgeSubgraph.connectedComponentMk (step^[i.val] x₀).1).supp =
-        {(step^[i.val] x₀).1, (other (step^[i.val] x₀)).1, a, b} ∧
-      ¬ G.Adj (step^[i.val] x₀).1 (other (step^[i.val] x₀)).1 ∧
-      G.Adj (step^[i.val] x₀).1 a ∧ G.Adj (step^[i.val] x₀).1 b ∧
-      G.Adj (other (step^[i.val] x₀)).1 a ∧ G.Adj (other (step^[i.val] x₀)).1 b ∧ G.Adj a b := by
+      (step^[i.val] x₀).val ≠ (other (step^[i.val] x₀)).val ∧
+      (step^[i.val] x₀).val ≠ a ∧ (step^[i.val] x₀).val ≠ b ∧
+      (other (step^[i.val] x₀)).val ≠ a ∧ (other (step^[i.val] x₀)).val ≠ b ∧ a ≠ b ∧
+      (G.triangleEdgeSubgraph.connectedComponentMk (step^[i.val] x₀).val).supp =
+        {(step^[i.val] x₀).val, (other (step^[i.val] x₀)).val, a, b} ∧
+      ¬ G.Adj (step^[i.val] x₀).val (other (step^[i.val] x₀)).val ∧
+      G.Adj (step^[i.val] x₀).val a ∧ G.Adj (step^[i.val] x₀).val b ∧
+      G.Adj (other (step^[i.val] x₀)).val a ∧ G.Adj (other (step^[i.val] x₀)).val b ∧
+          G.Adj a b := by
     intro i
     obtain ⟨y, a, b, hxy, hxa, hxb, hya, hyb, hab, hC, hnxy, hxa', hxb', hya', hyb', hab',
-      hyp, _⟩ := diamondUnit_portal_data hcf hreg (hD _) (self_mem_supp _) (step^[i.val] x₀).2
-    have hy_eq : y = (other (step^[i.val] x₀)).1 := congrArg Subtype.val
+      hyp, _⟩ := diamondUnit_portal_data hcf hreg (hD _) (self_mem_supp _)
+          (step^[i.val] x₀).property
+    have hy_eq : y = (other (step^[i.val] x₀)).val := congrArg Subtype.val
       (hother_uniq _ ⟨y, hyp⟩ (by rw [hC]; simp) (fun h ↦ hxy (congrArg Subtype.val h).symm))
     rw [hy_eq] at hxy hya hyb hC hnxy hya' hyb'
     exact ⟨a, b, hxy, hxa, hxb, hya, hyb, hab, hC, hnxy, hxa', hxb', hya', hyb', hab'⟩
   let aV : Fin m → V := fun i ↦ Classical.choose (hdata i)
   let bV : Fin m → V := fun i ↦ Classical.choose (Classical.choose_spec (hdata i))
   have hspecV : ∀ i : Fin m,
-      (step^[i.val] x₀).1 ≠ (other (step^[i.val] x₀)).1 ∧
-      (step^[i.val] x₀).1 ≠ aV i ∧ (step^[i.val] x₀).1 ≠ bV i ∧
-      (other (step^[i.val] x₀)).1 ≠ aV i ∧ (other (step^[i.val] x₀)).1 ≠ bV i ∧ aV i ≠ bV i ∧
-      (G.triangleEdgeSubgraph.connectedComponentMk (step^[i.val] x₀).1).supp =
-        {(step^[i.val] x₀).1, (other (step^[i.val] x₀)).1, aV i, bV i} ∧
-      ¬ G.Adj (step^[i.val] x₀).1 (other (step^[i.val] x₀)).1 ∧
-      G.Adj (step^[i.val] x₀).1 (aV i) ∧ G.Adj (step^[i.val] x₀).1 (bV i) ∧
-      G.Adj (other (step^[i.val] x₀)).1 (aV i) ∧ G.Adj (other (step^[i.val] x₀)).1 (bV i) ∧
+      (step^[i.val] x₀).val ≠ (other (step^[i.val] x₀)).val ∧
+      (step^[i.val] x₀).val ≠ aV i ∧ (step^[i.val] x₀).val ≠ bV i ∧
+      (other (step^[i.val] x₀)).val ≠ aV i ∧ (other (step^[i.val] x₀)).val ≠ bV i ∧ aV i ≠ bV i ∧
+      (G.triangleEdgeSubgraph.connectedComponentMk (step^[i.val] x₀).val).supp =
+        {(step^[i.val] x₀).val, (other (step^[i.val] x₀)).val, aV i, bV i} ∧
+      ¬ G.Adj (step^[i.val] x₀).val (other (step^[i.val] x₀)).val ∧
+      G.Adj (step^[i.val] x₀).val (aV i) ∧ G.Adj (step^[i.val] x₀).val (bV i) ∧
+      G.Adj (other (step^[i.val] x₀)).val (aV i) ∧ G.Adj (other (step^[i.val] x₀)).val (bV i) ∧
       G.Adj (aV i) (bV i) :=
     fun i ↦ Classical.choose_spec (Classical.choose_spec (hdata i))
   let φ : Fin m × Fin 4 → V := fun ⟨i, t⟩ ↦
     match t with
-    | 0 => (step^[i.val] x₀).1
-    | 1 => (other (step^[i.val] x₀)).1
+    | 0 => (step^[i.val] x₀).val
+    | 1 => (other (step^[i.val] x₀)).val
     | 2 => aV i
     | 3 => bV i
   have hφ_mem : ∀ u : Fin m × Fin 4,
-      φ u ∈ (G.triangleEdgeSubgraph.connectedComponentMk (step^[u.1.val] x₀).1).supp := by
+      φ u ∈ (G.triangleEdgeSubgraph.connectedComponentMk (step^[u.1.val] x₀).val).supp := by
     rintro ⟨i, t⟩; rw [(hspecV i).2.2.2.2.2.2.1]; fin_cases t <;> simp [φ]
   have hφ_comp : ∀ u : Fin m × Fin 4, G.triangleEdgeSubgraph.connectedComponentMk (φ u) =
-      G.triangleEdgeSubgraph.connectedComponentMk (step^[u.1.val] x₀).1 :=
+      G.triangleEdgeSubgraph.connectedComponentMk (step^[u.1.val] x₀).val :=
         fun u ↦ mem_supp_eq (hφ_mem u)
   have hφ_bij : Function.Bijective φ := by
     refine ⟨fun ⟨i, s⟩ ⟨j, t⟩ heq ↦ ?_, fun v ↦ ?_⟩
@@ -478,9 +483,9 @@ theorem exists_iso_diamondNecklace_of_forall_isDiamondUnit {V : Type*} [Fintype 
       · exact ⟨(i, 2), rfl⟩
       · exact ⟨(i, 3), rfl⟩
   have hext_step : ∀ i : Fin m,
-      (ext (step^[i.val] x₀)).1 = (other (step^[(i.val + 1) % m] x₀)).1 := fun i ↦ by
+      (ext (step^[i.val] x₀)).val = (other (step^[(i.val + 1) % m] x₀)).val := fun i ↦ by
     rw [hmod (i.val + 1), Function.iterate_succ_apply']
-    change (ext (step^[i.val] x₀)).1 = (other (other (ext (step^[i.val] x₀)))).1
+    change (ext (step^[i.val] x₀)).val = (other (other (ext (step^[i.val] x₀)))).val
     rw [hother_invol]
   have hφ_adj : ∀ u v : Fin m × Fin 4, G.Adj (φ u) (φ v) ↔ (diamondNecklace m).Adj u v := by
     rintro ⟨i, s⟩ ⟨j, t⟩
@@ -488,27 +493,27 @@ theorem exists_iso_diamondNecklace_of_forall_isDiamondUnit {V : Type*} [Fintype 
     by_cases hij : i = j
     · subst hij
       obtain ⟨h01, h02, h03, h12, h13, h23, _, hn01, h02', h03', h12', h13', h23'⟩ := hspecV i
-      have hn10 : ¬ G.Adj (other (step^[i.val] x₀)).1 (step^[i.val] x₀).1 := fun h ↦ hn01 h.symm
+      have hn10 : ¬ G.Adj (other (step^[i.val] x₀)).val (step^[i.val] x₀).val := fun h ↦ hn01 h.symm
       fin_cases s <;> fin_cases t <;>
         simp [φ, hn01, hn10, h02', h02'.symm, h03', h03'.symm,
           h12', h12'.symm, h13', h13'.symm, h23', h23'.symm]
     · have hnot : φ (j, t) ∉
-          (G.triangleEdgeSubgraph.connectedComponentMk (step^[i.val] x₀).1).supp :=
+          (G.triangleEdgeSubgraph.connectedComponentMk (step^[i.val] x₀).val).supp :=
         fun hmem ↦ hij (hcomp_inj ((hφ_comp (j, t)).symm.trans (mem_supp_eq hmem))).symm
       obtain ⟨h01, h02, h03, h12, h13, h23, hCi, hn01, h02', h03', h12', h13', h23'⟩ := hspecV i
       have hds := diamondUnit_portals_spec hcf hreg h01 h02 h03 h12 h13 h23 hCi hn01
         h02' h03' h12' h13' h23'
       have hna : ¬ G.Adj (aV i) (φ (j, t)) := fun hadj ↦ by
         have hmem :
-            φ (j, t) ∈ ({(step^[i.val] x₀).1, (other (step^[i.val] x₀)).1, bV i} : Set V) :=
+            φ (j, t) ∈ ({(step^[i.val] x₀).val, (other (step^[i.val] x₀)).val, bV i} : Set V) :=
           hds.1 ▸ hadj
         exact hnot (by rw [hCi]; rcases hmem with h | h | h <;> rw [h] <;> simp)
       have hnb : ¬ G.Adj (bV i) (φ (j, t)) := fun hadj ↦ by
         have hmem :
-            φ (j, t) ∈ ({(step^[i.val] x₀).1, (other (step^[i.val] x₀)).1, aV i} : Set V) :=
+            φ (j, t) ∈ ({(step^[i.val] x₀).val, (other (step^[i.val] x₀)).val, aV i} : Set V) :=
           hds.2.1 ▸ hadj
         exact hnot (by rw [hCi]; rcases hmem with h | h | h <;> rw [h] <;> simp)
-      have h0_iff : G.Adj (step^[i.val] x₀).1 (φ (j, t)) ↔ t = 1 ∧ j.val = (i.val + 1) % m := by
+      have h0_iff : G.Adj (step^[i.val] x₀).val (φ (j, t)) ↔ t = 1 ∧ j.val = (i.val + 1) % m := by
         constructor
         · intro hadj
           have h1 := hext_uniq (step^[i.val] x₀) (φ (j, t)) hnot hadj
@@ -518,17 +523,17 @@ theorem exists_iso_diamondNecklace_of_forall_isDiamondUnit {V : Type*} [Fintype 
           exact ⟨congrArg Prod.snd hpair, congrArg Fin.val (congrArg Prod.fst hpair)⟩
         · rintro ⟨rfl, hjval⟩
           rw [show j = ⟨(i.val + 1) % m, Nat.mod_lt _ hmpos⟩ from Fin.ext hjval]
-          change G.Adj (step^[i.val] x₀).1 (other (step^[(i.val + 1) % m] x₀)).1
+          change G.Adj (step^[i.val] x₀).val (other (step^[(i.val + 1) % m] x₀)).val
           rw [← hext_step i]; exact (hext_spec _).2
-      have h1_iff : G.Adj (other (step^[i.val] x₀)).1 (φ (j, t)) ↔
+      have h1_iff : G.Adj (other (step^[i.val] x₀)).val (φ (j, t)) ↔
           t = 0 ∧ i.val = (j.val + 1) % m := by
         constructor
         · intro hadj
-          have hnot' : (other (step^[i.val] x₀)).1 ∉
-              (G.triangleEdgeSubgraph.connectedComponentMk (step^[j.val] x₀).1).supp := fun hmem ↦
+          have hnot' : (other (step^[i.val] x₀)).val ∉
+              (G.triangleEdgeSubgraph.connectedComponentMk (step^[j.val] x₀).val).supp := fun hmem ↦
             hij (hcomp_inj ((hφ_comp (i, 1)).symm.trans (mem_supp_eq hmem)))
           have hportj : G.IsClawFreePortal (φ (j, t)) := isClawFreePortal_iff.mpr
-            ⟨(other (step^[i.val] x₀)).1, by rw [hφ_comp (j, t)]; exact hnot', hadj.symm⟩
+            ⟨(other (step^[i.val] x₀)).val, by rw [hφ_comp (j, t)]; exact hnot', hadj.symm⟩
           have hxt :=
             hext_uniq ⟨φ (j, t), hportj⟩ _ (by rw [hφ_comp (j, t)]; exact hnot') hadj.symm
           by_cases hc : (⟨φ (j, t), hportj⟩ : P) = step^[j.val] x₀
@@ -568,7 +573,7 @@ theorem exists_iso_diamondNecklace_of_forall_isDiamondUnit {V : Type*} [Fintype 
               (step^[i.val] x₀) d h12
         · rintro ⟨rfl, hival⟩
           rw [show i = ⟨(j.val + 1) % m, Nat.mod_lt _ hmpos⟩ from Fin.ext hival]
-          change G.Adj (other (step^[(j.val + 1) % m] x₀)).1 (step^[j.val] x₀).1
+          change G.Adj (other (step^[(j.val + 1) % m] x₀)).val (step^[j.val] x₀).val
           rw [← hext_step j]; exact (hext_spec _).2.symm
       fin_cases s
       · simpa [hij] using h0_iff
@@ -1101,20 +1106,20 @@ theorem exists_nonCut_triangleUnit_or_looping_diamondChain {V : Type*} [Fintype 
     rw [Nat.even_iff] at heven
     omega
   let H : SimpleGraph Tri :=
-    { Adj T₁ T₂ := T₁ ≠ T₂ ∧ ∃ w : G.triangleUnitGraph.Walk T₁.1 T₂.1,
-        ∀ C ∈ w.support, C ≠ T₁.1 → C ≠ T₂.1 → G.IsDiamondUnit C.supp
+    { Adj T₁ T₂ := T₁ ≠ T₂ ∧ ∃ w : G.triangleUnitGraph.Walk T₁.val T₂.val,
+        ∀ C ∈ w.support, C ≠ T₁.val → C ≠ T₂.val → G.IsDiamondUnit C.supp
       symm := ⟨fun T₁ T₂ ⟨hne, w, hw⟩ ↦ ⟨hne.symm, w.reverse, fun C hC h1 h2 ↦
         hw C (by simpa [Walk.support_reverse] using hC) h2 h1⟩⟩
       loopless := ⟨fun _ ⟨hne, _⟩ ↦ hne rfl⟩ }
   have hH_conn : H.Connected := by
     have hreach_of_walk : ∀ n : ℕ, ∀ A B : Tri,
-        ∀ w : G.triangleUnitGraph.Walk A.1 B.1, w.length ≤ n → H.Reachable A B := by
+        ∀ w : G.triangleUnitGraph.Walk A.val B.val, w.length ≤ n → H.Reachable A B := by
       intro n
       induction n with
       | zero =>
         intro A B w hw
-        generalize ha : A.1 = a at w
-        generalize hb : B.1 = b at w
+        generalize ha : A.val = a at w
+        generalize hb : B.val = b at w
         cases w with
         | nil =>
           have hAB : A = B := Subtype.ext (ha.trans hb.symm)
@@ -1124,7 +1129,7 @@ theorem exists_nonCut_triangleUnit_or_looping_diamondChain {V : Type*} [Fintype 
         intro A B w hw
         by_cases hAB : A = B
         · rw [hAB]
-        · by_cases hint : ∀ C ∈ w.support, C ≠ A.1 → C ≠ B.1 → G.IsDiamondUnit C.supp
+        · by_cases hint : ∀ C ∈ w.support, C ≠ A.val → C ≠ B.val → G.IsDiamondUnit C.supp
           · exact SimpleGraph.Adj.reachable ⟨hAB, w, hint⟩
           · push Not at hint
             obtain ⟨C, hCw, hCA, hCB, hnotD⟩ := hint
@@ -1144,46 +1149,46 @@ theorem exists_nonCut_triangleUnit_or_looping_diamondChain {V : Type*} [Fintype 
             exact (ih A ⟨C, hCT⟩ (w.takeUntil C hCw) (by omega)).trans
               (ih ⟨C, hCT⟩ B (w.dropUntil C hCw) (by omega))
     refine { nonempty := ⟨⟨T₁, hT₁⟩⟩, preconnected := fun A B ↦ ?_ }
-    obtain ⟨w⟩ := connected_triangleUnitGraph hconn A.1 B.1
+    obtain ⟨w⟩ := connected_triangleUnitGraph hconn A.val B.val
     exact hreach_of_walk w.length A B w le_rfl
   obtain ⟨T, hT_noncut⟩ := exists_nonCutVertex_of_connected hH_conn hcard_tri
-  by_cases hT_conn : (G.triangleUnitGraph.induce {C | C ≠ T.1}).Connected
-  · exact Or.inl ⟨T.1, T.2, hT_conn⟩
+  by_cases hT_conn : (G.triangleUnitGraph.induce {C | C ≠ T.val}).Connected
+  · exact Or.inl ⟨T.val, T.property, hT_conn⟩
   · right
     obtain ⟨⟨T₀, hT₀_ne⟩⟩ := hT_noncut.nonempty
-    have hT₀_ne1 : T₀.1 ≠ T.1 := fun h ↦ hT₀_ne (Subtype.ext h)
-    let UGraph := G.triangleUnitGraph.induce {C | C ≠ T.1}
+    have hT₀_ne1 : T₀.val ≠ T.val := fun h ↦ hT₀_ne (Subtype.ext h)
+    let UGraph := G.triangleUnitGraph.induce {C | C ≠ T.val}
     have hTri_lift : ∀ {A B : {S : Tri | S ≠ T}},
         (H.induce {S | S ≠ T}).Walk A B →
-        UGraph.Reachable ⟨A.1.1, fun h ↦ A.2 (Subtype.ext h)⟩
-          ⟨B.1.1, fun h ↦ B.2 (Subtype.ext h)⟩ := by
+        UGraph.Reachable ⟨A.val.val, fun h ↦ A.property (Subtype.ext h)⟩
+          ⟨B.val.val, fun h ↦ B.property (Subtype.ext h)⟩ := by
       intro A B p
       induction p with
       | nil => exact Reachable.rfl
       | @cons A B _ hAB _ ih =>
         obtain ⟨_, w, hw⟩ := hAB
-        have hA_ne : A.1.1 ≠ T.1 := fun h ↦ A.2 (Subtype.ext h)
-        have hB_ne : B.1.1 ≠ T.1 := fun h ↦ B.2 (Subtype.ext h)
-        have h_avoid : ∀ X ∈ w.support, X ≠ T.1 := by
+        have hA_ne : A.val.val ≠ T.val := fun h ↦ A.property (Subtype.ext h)
+        have hB_ne : B.val.val ≠ T.val := fun h ↦ B.property (Subtype.ext h)
+        have h_avoid : ∀ X ∈ w.support, X ≠ T.val := by
           intro X hXw hXT
-          by_cases hXA : X = A.1.1
+          by_cases hXA : X = A.val.val
           · exact hA_ne (hXA.symm.trans hXT)
-          · by_cases hXB : X = B.1.1
+          · by_cases hXB : X = B.val.val
             · exact hB_ne (hXB.symm.trans hXT)
-            · exact not_isTriangleUnit_and_isDiamondUnit ⟨T.2, hXT ▸ hw X hXw hXA hXB⟩
+            · exact not_isTriangleUnit_and_isDiamondUnit ⟨T.property, hXT ▸ hw X hXw hXA hXB⟩
         exact (walk_lift_induce w h_avoid).trans ih
     have hTri_reach : ∀ S : Tri, (hST : S ≠ T) →
-        UGraph.Reachable ⟨T₀.1, hT₀_ne1⟩ ⟨S.1, fun h ↦ hST (Subtype.ext h)⟩ := by
+        UGraph.Reachable ⟨T₀.val, hT₀_ne1⟩ ⟨S.val, fun h ↦ hST (Subtype.ext h)⟩ := by
       intro S hST
       obtain ⟨p⟩ := hT_noncut ⟨T₀, hT₀_ne⟩ ⟨S, hST⟩
       exact hTri_lift p
-    have hex_unreach : ∃ (D₀ : G.triangleEdgeSubgraph.ConnectedComponent) (hD₀_ne : D₀ ≠ T.1),
-        ¬ UGraph.Reachable ⟨T₀.1, hT₀_ne1⟩ ⟨D₀, hD₀_ne⟩ := by
+    have hex_unreach : ∃ (D₀ : G.triangleEdgeSubgraph.ConnectedComponent) (hD₀_ne : D₀ ≠ T.val),
+        ¬ UGraph.Reachable ⟨T₀.val, hT₀_ne1⟩ ⟨D₀, hD₀_ne⟩ := by
       by_contra hall
       push Not at hall
       apply hT_conn
-      exact { nonempty := ⟨⟨T₀.1, hT₀_ne1⟩⟩
-              preconnected := fun a b ↦ (hall a.1 a.2).symm.trans (hall b.1 b.2) }
+      exact { nonempty := ⟨⟨T₀.val, hT₀_ne1⟩⟩
+              preconnected := fun a b ↦ (hall a.val a.property).symm.trans (hall b.val b.property) }
     obtain ⟨D₀, hD₀_ne, hD₀_unreach⟩ := hex_unreach
     have hD₀ : G.IsDiamondUnit D₀.supp := by
       refine (connectedComponent_triangleEdgeSubgraph_isTriangleUnit_or_isDiamondUnit
@@ -1192,8 +1197,8 @@ theorem exists_nonCut_triangleUnit_or_looping_diamondChain {V : Type*} [Fintype 
     obtain ⟨E, p, q, Ta, Tb, xa, xb, hE_ne, hE_nodup, hD₀_mem, hE_dia, hTa, hTb, hTa_not, hTb_not,
       hxa, hxb, hxa_ne_xb, hpq, ⟨hpos, hadj_a, hadj_b⟩, hstep, hbd⟩ :=
       exists_maximal_diamondChain_of_diamond hconn hcf hreg hneK4 D₀ hD₀ ⟨T₁, hT₁⟩
-    have hE_ne_T : ∀ C ∈ E, C ≠ T.1 := fun C hCE hCT ↦
-      not_isTriangleUnit_and_isDiamondUnit ⟨T.2, hCT ▸ hE_dia C hCE⟩
+    have hE_ne_T : ∀ C ∈ E, C ≠ T.val := fun C hCE hCT ↦
+      not_isTriangleUnit_and_isDiamondUnit ⟨T.property, hCT ▸ hE_dia C hCE⟩
     have hE_reach : ∀ (k : ℕ) (hk : k < E.length),
         UGraph.Reachable ⟨E[0]'hpos, hE_ne_T _ (List.getElem_mem hpos)⟩
           ⟨E[k]'hk, hE_ne_T _ (List.getElem_mem hk)⟩ := by
@@ -1219,17 +1224,17 @@ theorem exists_nonCut_triangleUnit_or_looping_diamondChain {V : Type*} [Fintype 
       have h := hE_reach k₀ hk₀
       convert h using 2
       exact hEk₀.symm
-    have hTa_eq : Ta = T.1 := by
+    have hTa_eq : Ta = T.val := by
       by_contra hTa_ne
-      have h1 : UGraph.Reachable ⟨T₀.1, hT₀_ne1⟩ ⟨Ta, hTa_ne⟩ :=
+      have h1 : UGraph.Reachable ⟨T₀.val, hT₀_ne1⟩ ⟨Ta, hTa_ne⟩ :=
         hTri_reach ⟨Ta, hTa⟩ (fun h ↦ hTa_ne (congrArg Subtype.val h))
       have hne_a : Ta ≠ E[0]'hpos := fun h ↦ hTa_not (h ▸ List.getElem_mem hpos)
       have hadj_Ta : UGraph.Adj ⟨Ta, hTa_ne⟩ ⟨E[0]'hpos, hE_ne_T _ (List.getElem_mem hpos)⟩ :=
         triangleUnitGraph_adj.mpr ⟨hne_a, xa, hxa, p ⟨0, hpos⟩, (hpq ⟨0, hpos⟩).1, hadj_a.symm⟩
       exact hD₀_unreach ((h1.trans hadj_Ta.reachable).trans hE0_to_D0)
-    have hTb_eq : Tb = T.1 := by
+    have hTb_eq : Tb = T.val := by
       by_contra hTb_ne
-      have h1 : UGraph.Reachable ⟨T₀.1, hT₀_ne1⟩ ⟨Tb, hTb_ne⟩ :=
+      have h1 : UGraph.Reachable ⟨T₀.val, hT₀_ne1⟩ ⟨Tb, hTb_ne⟩ :=
         hTri_reach ⟨Tb, hTb⟩ (fun h ↦ hTb_ne (congrArg Subtype.val h))
       have hlast : E.length - 1 < E.length := Nat.sub_lt hpos (by omega)
       have hne_b : Tb ≠ E[E.length - 1]'hlast := fun h ↦ hTb_not (h ▸ List.getElem_mem hlast)
@@ -1240,20 +1245,20 @@ theorem exists_nonCut_triangleUnit_or_looping_diamondChain {V : Type*} [Fintype 
       exact hD₀_unreach
         (((h1.trans hadj_Tb.reachable).trans (hE_reach (E.length - 1) hlast).symm).trans hE0_to_D0)
     have hind_conn : (G.triangleUnitGraph.induce {C | C ∉ E}).Connected := by
-      refine { nonempty := ⟨⟨T.1, hTa_eq ▸ hTa_not⟩⟩, preconnected := ?_ }
+      refine { nonempty := ⟨⟨T.val, hTa_eq ▸ hTa_not⟩⟩, preconnected := ?_ }
       rintro ⟨A, hA⟩ ⟨B, hB⟩
       obtain ⟨w₀⟩ := connected_triangleUnitGraph hconn A B
-      let w : G.triangleUnitGraph.Walk A B := w₀.toPath.1
+      let w : G.triangleUnitGraph.Walk A B := w₀.toPath.val
       have hw_avoid : ∀ C ∈ w.support, C ∉ E :=
-        not_mem_support_of_isPath_of_boundary_singleton (b := T.1) (S := {C | C ∈ E})
-          w₀.toPath.2 hA hB (fun X hXE Y hYnot hadj _ ↦ by
+        not_mem_support_of_isPath_of_boundary_singleton (b := T.val) (S := {C | C ∈ E})
+          w₀.toPath.property hA hB (fun X hXE Y hYnot hadj _ ↦ by
             obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp hXE
             rcases hbd ⟨j, hj⟩ Y hadj with hYE | rfl | rfl
             · exact absurd hYE hYnot
             · exact hTa_eq
             · exact hTb_eq)
       exact walk_lift_induce w hw_avoid
-    exact ⟨E, p, q, T.1, xa, xb, hE_ne, hE_nodup, hE_dia, T.2, hTa_eq ▸ hTa_not,
+    exact ⟨E, p, q, T.val, xa, xb, hE_ne, hE_nodup, hE_dia, T.property, hTa_eq ▸ hTa_not,
       hTa_eq ▸ hxa, hTb_eq ▸ hxb, hxa_ne_xb, hpq, ⟨hpos, hadj_a, hadj_b⟩, hstep, hind_conn⟩
 
 end DiamondChains

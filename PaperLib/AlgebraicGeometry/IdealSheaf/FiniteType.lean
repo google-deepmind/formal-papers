@@ -6,6 +6,7 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Module
 
 import Mathlib.Algebra.DualNumber
+import Mathlib.RingTheory.Finiteness.Nakayama
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.FinitePresentation
 import TauCeti.AlgebraicGeometry.IdealSheaf.Sequence
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.FiniteType
@@ -68,10 +69,10 @@ variable {X Y : Scheme.{u}}
 private noncomputable def sectionsLinearEquiv (I : X.IdealSheafData) (U : X.Opens) :
     Γ(I.sheaf, U) ≃ₗ[Γ(X, U)] I.sections U where
   toFun t := ⟨Scheme.Modules.Hom.app I.sheafι U t, I.sheafι_app_mem U t⟩
-  invFun s := I.sectionMk s.1 s.2
+  invFun s := I.sectionMk s.val s.property
   left_inv t := I.sheafι_app_injective U
     (I.sheafι_app_sectionMk (Scheme.Modules.Hom.app I.sheafι U t) (I.sheafι_app_mem U t))
-  right_inv s := Subtype.ext (I.sheafι_app_sectionMk s.1 s.2)
+  right_inv s := Subtype.ext (I.sheafι_app_sectionMk s.val s.property)
   map_add' s t := Subtype.ext (map_add _ s t)
   map_smul' r t := Subtype.ext (Scheme.Modules.Hom.app_smul I.sheafι r t)
 
@@ -81,11 +82,11 @@ theorem isFiniteType_sheaf_iff_forall_fg (I : X.IdealSheafData) :
     I.sheaf.IsFiniteType ↔ ∀ U : X.affineOpens, (I.ideal U).FG := by
   rw [Scheme.Modules.isFiniteType_iff_finite_sections]
   refine ⟨fun h U ↦ ?_, fun h U hU ↦ ?_⟩
-  · have hfin : Module.Finite Γ(X, U.1) Γ(I.sheaf, U.1) := h U.1 U.2
-    have hsec : Module.Finite Γ(X, U.1) (I.sections U.1) :=
-      Module.Finite.equiv (sectionsLinearEquiv I U.1)
-    have hfg : Submodule.FG (I.sections U.1) :=
-      (Module.Finite.iff_fg (N := I.sections U.1)).mp hsec
+  · have hfin : Module.Finite Γ(X, U.val) Γ(I.sheaf, U.val) := h U.val U.property
+    have hsec : Module.Finite Γ(X, U.val) (I.sections U.val) :=
+      Module.Finite.equiv (sectionsLinearEquiv I U.val)
+    have hfg : Submodule.FG (I.sections U.val) :=
+      (Module.Finite.iff_fg (N := I.sections U.val)).mp hsec
     rwa [I.sections_eq_ideal U] at hfg
   · have hfg : Submodule.FG (I.sections U) := by
       rw [I.sections_eq_ideal ⟨U, hU⟩]
@@ -104,7 +105,7 @@ theorem isFiniteType_sheaf_iff_locallyOfFinitePresentation (I : X.IdealSheafData
 /-- Viewed as an `𝒪_X`-module, an ideal sheaf `I` on `X` is of finite type if and only if every
 point `x : X` belongs to an affine open `U ⊆ X` on which `I.ideal U` is finitely generated. -/
 theorem isFiniteType_sheaf_iff_forall_exists_fg (I : X.IdealSheafData) :
-    I.sheaf.IsFiniteType ↔ ∀ x : X, ∃ U : X.affineOpens, x ∈ U.1 ∧ (I.ideal U).FG := by
+    I.sheaf.IsFiniteType ↔ ∀ x : X, ∃ U : X.affineOpens, x ∈ U.val ∧ (I.ideal U).FG := by
   rw [isFiniteType_sheaf_iff_locallyOfFinitePresentation,
     IsClosedImmersion.locallyOfFinitePresentation_iff_exists_fg, I.ker_subschemeι]
 
@@ -117,7 +118,7 @@ theorem isFiniteType_sheaf_tfae (I : X.IdealSheafData) :
       [I.sheaf.IsFiniteType,
         LocallyOfFinitePresentation I.subschemeι,
         ∀ U : X.affineOpens, (I.ideal U).FG,
-        ∀ x : X, ∃ U : X.affineOpens, x ∈ U.1 ∧ (I.ideal U).FG] := by
+        ∀ x : X, ∃ U : X.affineOpens, x ∈ U.val ∧ (I.ideal U).FG] := by
   tfae_have 1 ↔ 2 := isFiniteType_sheaf_iff_locallyOfFinitePresentation I
   tfae_have 1 ↔ 3 := isFiniteType_sheaf_iff_forall_fg I
   tfae_have 1 ↔ 4 := isFiniteType_sheaf_iff_forall_exists_fg I
@@ -224,32 +225,32 @@ instance isFiniteType_sheaf_of_isLocallyNoetherian [IsLocallyNoetherian X]
 
 private lemma isOpenImmersion_subschemeι_morphismRestrict_iff (I : X.IdealSheafData)
     (U : X.affineOpens) :
-    IsOpenImmersion (I.subschemeι ∣_ U.1) ↔
+    IsOpenImmersion (I.subschemeι ∣_ U.val) ↔
       ∃ e : Γ(X, U), IsIdempotentElem e ∧ I.ideal U = Ideal.span {e} := by
-  have : IsAffine U.1.toScheme := U.2
-  have : IsAffine (I.subschemeι ⁻¹ᵁ U.1).toScheme := U.2.preimage I.subschemeι
-  let f := I.subschemeι ∣_ U.1
+  have : IsAffine U.val.toScheme := U.property
+  have : IsAffine (I.subschemeι ⁻¹ᵁ U.val).toScheme := U.property.preimage I.subschemeι
+  let f := I.subschemeι ∣_ U.val
   have hsurj : Function.Surjective f.appTop.hom :=
     (IsClosedImmersion.isAffine_surjective_of_isAffine f).2
   rw [MorphismProperty.arrow_mk_iso_iff @IsOpenImmersion (arrowIsoSpecΓOfIsAffine f),
     isOpenImmersion_SpecMap_iff_of_surjective f.appTop hsurj]
   let W : X.affineOpens :=
-    ⟨U.1.ι ''ᵁ ⊤, (isAffineOpen_top U.1.toScheme).image_of_isOpenImmersion _⟩
+    ⟨U.val.ι ''ᵁ ⊤, (isAffineOpen_top U.val.toScheme).image_of_isOpenImmersion _⟩
   have hker : RingHom.ker f.appTop.hom = I.ideal W := by
-    change RingHom.ker ((I.subschemeι ∣_ U.1).appTop).hom = I.ideal W
+    change RingHom.ker ((I.subschemeι ∣_ U.val).appTop).hom = I.ideal W
     rw [morphismRestrict_appTop]
-    change RingHom.ker ((I.subschemeι.app W.1 ≫
+    change RingHom.ker ((I.subschemeι.app W.val ≫
       I.subscheme.presheaf.map
-        (eqToHom (image_morphismRestrict_preimage I.subschemeι U.1 ⊤)).op).hom) = I.ideal W
+        (eqToHom (image_morphismRestrict_preimage I.subschemeι U.val ⊤)).op).hom) = I.ideal W
     rw [CommRingCat.hom_comp, RingHom.ker_comp_of_injective _
       (ConcreteCategory.bijective_of_isIso _).1]
     exact I.ker_subschemeι_app W
   rw [hker]
-  let φ : Γ(X, U) ≃+* Γ(U.1.toScheme, ⊤) := U.1.topIso.symm.commRingCatIsoToRingEquiv
+  let φ : Γ(X, U) ≃+* Γ(U.val.toScheme, ⊤) := U.val.topIso.symm.commRingCatIsoToRingEquiv
   have hmap : (I.ideal U).map φ.toRingHom = I.ideal W := by
-    change (I.ideal U).map U.1.topIso.inv.hom = I.ideal W
+    change (I.ideal U).map U.val.topIso.inv.hom = I.ideal W
     rw [Scheme.Opens.topIso_inv]
-    exact I.map_ideal (U := W) (V := U) U.1.ι_image_top.le
+    exact I.map_ideal (U := W) (V := U) U.val.ι_image_top.le
   constructor
   · rintro ⟨e, he, hW⟩
     refine ⟨φ.symm e, he.map φ.symm.toRingHom, ?_⟩
@@ -266,12 +267,12 @@ a scheme `X`, the closed immersion `I.subschemeι : V(I) ⟶ X` is an open immer
 theorem isOpenImmersion_subschemeι_iff (I : X.IdealSheafData) :
     IsOpenImmersion I.subschemeι ↔ I.sheaf.IsFiniteType ∧ I ^ 2 = I := by
   rw [IsZariskiLocalAtTarget.iff_of_iSup_eq_top (P := @IsOpenImmersion)
-    (fun U : X.affineOpens ↦ U.1) (iSup_affineOpens_eq_top X)]
+    (fun U : X.affineOpens ↦ U.val) (iSup_affineOpens_eq_top X)]
   constructor
   · intro h
     have hopen : IsOpenImmersion I.subschemeι :=
       (IsZariskiLocalAtTarget.iff_of_iSup_eq_top (P := @IsOpenImmersion)
-        (fun U : X.affineOpens ↦ U.1) (iSup_affineOpens_eq_top X)).mpr h
+        (fun U : X.affineOpens ↦ U.val) (iSup_affineOpens_eq_top X)).mpr h
     refine ⟨(isFiniteType_sheaf_iff_locallyOfFinitePresentation I).mpr inferInstance, ?_⟩
     ext U : 2
     obtain ⟨e, he, hU⟩ := (isOpenImmersion_subschemeι_morphismRestrict_iff I U).mp (h U)
@@ -300,13 +301,13 @@ theorem isOpenImmersion_subschemeι_iff_locallyOfFinitePresentation (I : X.Ideal
 theorem quasiCompact_compl_ι_of_isFiniteType_sheaf (I : X.IdealSheafData)
     [I.sheaf.IsFiniteType] : QuasiCompact (Scheme.Opens.ι I.support.compl) := by
   let j := Scheme.Opens.ι I.support.compl
-  have key (U : X.affineOpens) : IsCompact (j ⁻¹ᵁ U.1 : Set I.support.compl) := by
-    let hU : IsAffineOpen U.1 := U.2
+  have key (U : X.affineOpens) : IsCompact (j ⁻¹ᵁ U.val : Set I.support.compl) := by
+    let hU : IsAffineOpen U.val := U.property
     rw [j.isOpenEmbedding.isInducing.isCompact_iff]
     obtain ⟨s, hs⟩ := fg_ideal_of_isFiniteType_sheaf I U
-    have himg : j '' (j ⁻¹ᵁ U.1 : Set I.support.compl) =
+    have himg : j '' (j ⁻¹ᵁ U.val : Set I.support.compl) =
         ⋃ f ∈ s, (X.basicOpen f : Set X) := by
-      change j '' (j ⁻¹' (U.1 : Set X)) = ⋃ f ∈ s, (X.basicOpen f : Set X)
+      change j '' (j ⁻¹' (U.val : Set X)) = ⋃ f ∈ s, (X.basicOpen f : Set X)
       rw [Set.image_preimage_eq_inter_range, Scheme.Opens.range_ι]
       ext x
       simp only [SetLike.mem_coe, Closeds.coe_compl, Set.mem_compl_iff, Set.mem_inter_iff,
@@ -318,7 +319,7 @@ theorem quasiCompact_compl_ι_of_isFiniteType_sheaf (I : X.IdealSheafData)
         push Not at hx
         exact hx
       · rintro ⟨f, hfs, hxf⟩
-        have hxU : x ∈ U.1 := X.basicOpen_le f hxf
+        have hxU : x ∈ U.val := X.basicOpen_le f hxf
         refine ⟨hxU, fun hx ↦ ?_⟩
         rw [I.mem_support_iff_of_mem (U := U) hxU, ← hs, X.zeroLocus_span,
           X.mem_zeroLocus_iff] at hx
@@ -569,8 +570,8 @@ theorem not_isFiniteType_sheaf_pi_zmod_two_iSup_single :
   have hJ_bdd : J ≤ bddIdeal := by
     refine iSup_le fun n ↦ (Submodule.span_singleton_le_iff_mem _ _).mpr ⟨n + 1, fun k hk ↦ ?_⟩
     exact Pi.single_eq_of_ne (by omega) 1
-  have hs_bdd : ∀ f : s, ∃ M : ℕ, ∀ k, M ≤ k → f.1 k = 0 :=
-    fun f ↦ hJ_bdd (hs ▸ Ideal.subset_span f.2)
+  have hs_bdd : ∀ f : s, ∃ M : ℕ, ∀ k, M ≤ k → f.val k = 0 :=
+    fun f ↦ hJ_bdd (hs ▸ Ideal.subset_span f.property)
   choose M hM using hs_bdd
   let N : ℕ := s.attach.sup M
   have hs_ker : (s : Set (ℕ → ZMod 2)) ⊆ RingHom.ker (Pi.evalRingHom (fun _ : ℕ ↦ ZMod 2) N) := by

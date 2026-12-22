@@ -224,51 +224,51 @@ private lemma ae_infinite_birkhoffSum_abs_lt_of_measurable {X : Type*} [Measurab
   have hj_mem (i : Fin H.card) : j i ∈ H := Finset.orderEmbOfFin_mem H rfl i
   have hj_lt_N (i : Fin H.card) : j i < N := Finset.mem_range.mp (Finset.mem_filter.mp (hj_mem i)).1
   have hj_in_E (i : Fin H.card) : T^[j i] x ∈ E M := (Finset.mem_filter.mp (hj_mem i)).2
-  have ha_lt (a : Fin K) : a.1 * M < H.card := by
-    have haK : a.1 + 1 ≤ K := a.isLt
+  have ha_lt (a : Fin K) : a.val * M < H.card := by
+    have haK : a.val + 1 ≤ K := a.isLt
     calc
-      a.1 * M < (a.1 + 1) * M := by nlinarith [hM_pos]
+      a.val * M < (a.val + 1) * M := by nlinarith [hM_pos]
       _ ≤ K * M := Nat.mul_le_mul_right M haK
       _ ≤ H.card := Nat.div_mul_le_self H.card M
-  let y : Fin K → ℝ := fun a ↦ birkhoffSum T g (j ⟨a.1 * M, ha_lt a⟩) x
+  let y : Fin K → ℝ := fun a ↦ birkhoffSum T g (j ⟨a.val * M, ha_lt a⟩) x
   have hy_sep : ∀ a b : Fin K, a ≠ b → ε ≤ |y b - y a| := by
     intro a b hab
     wlog hlt : a < b generalizing a b
     · have hgt : b < a := lt_of_le_of_ne (not_lt.mp hlt) hab.symm
       rw [abs_sub_comm]
       exact this b a hab.symm hgt
-    have hu : a.1 * M ≤ b.1 * M := Nat.mul_le_mul_right M hlt.le
-    have hsub_idx : M ≤ b.1 * M - a.1 * M := by
-      have : 1 ≤ b.1 - a.1 := Nat.sub_pos_of_lt hlt
+    have hu : a.val * M ≤ b.val * M := Nat.mul_le_mul_right M hlt.le
+    have hsub_idx : M ≤ b.val * M - a.val * M := by
+      have : 1 ≤ b.val - a.val := Nat.sub_pos_of_lt hlt
       calc
         M = 1 * M := (one_mul M).symm
-        _ ≤ (b.1 - a.1) * M := Nat.mul_le_mul_right M this
-        _ = b.1 * M - a.1 * M := Nat.sub_mul b.1 a.1 M
-    have hsub_j : M ≤ j ⟨b.1 * M, ha_lt b⟩ - j ⟨a.1 * M, ha_lt a⟩ :=
+        _ ≤ (b.val - a.val) * M := Nat.mul_le_mul_right M this
+        _ = b.val * M - a.val * M := Nat.sub_mul b.val a.val M
+    have hsub_j : M ≤ j ⟨b.val * M, ha_lt b⟩ - j ⟨a.val * M, ha_lt a⟩ :=
       hsub_idx.trans (strictMono_orderEmb_sub j hu (ha_lt b))
-    have hle_j : j ⟨a.1 * M, ha_lt a⟩ ≤ j ⟨b.1 * M, ha_lt b⟩ := by
-      have hle_fin : (⟨a.1 * M, ha_lt a⟩ : Fin H.card) ≤ ⟨b.1 * M, ha_lt b⟩ :=
+    have hle_j : j ⟨a.val * M, ha_lt a⟩ ≤ j ⟨b.val * M, ha_lt b⟩ := by
+      have hle_fin : (⟨a.val * M, ha_lt a⟩ : Fin H.card) ≤ ⟨b.val * M, ha_lt b⟩ :=
         Fin.mk_le_mk.mpr hu
       exact j.monotone hle_fin
     have hcocycle :
         y b - y a =
-          birkhoffSum T g (j ⟨b.1 * M, ha_lt b⟩ - j ⟨a.1 * M, ha_lt a⟩)
-            (T^[j ⟨a.1 * M, ha_lt a⟩] x) := by
-      have hadd := birkhoffSum_add_right_apply T g (j ⟨a.1 * M, ha_lt a⟩)
-        (j ⟨b.1 * M, ha_lt b⟩ - j ⟨a.1 * M, ha_lt a⟩) x
+          birkhoffSum T g (j ⟨b.val * M, ha_lt b⟩ - j ⟨a.val * M, ha_lt a⟩)
+            (T^[j ⟨a.val * M, ha_lt a⟩] x) := by
+      have hadd := birkhoffSum_add_right_apply T g (j ⟨a.val * M, ha_lt a⟩)
+        (j ⟨b.val * M, ha_lt b⟩ - j ⟨a.val * M, ha_lt a⟩) x
       rw [Nat.add_sub_cancel' hle_j] at hadd
       dsimp only [y]
       linarith
     rw [hcocycle]
-    exact hj_in_E ⟨a.1 * M, ha_lt a⟩ _ hsub_j
+    exact hj_in_E ⟨a.val * M, ha_lt a⟩ _ hsub_j
   let R : ℝ := η * (N : ℝ) + C
   have hR_nonneg : 0 ≤ R := by positivity
   have hy_bdd : ∀ a : Fin K, |y a| ≤ R := by
     intro a
-    have h1 := hS_bdd (j ⟨a.1 * M, ha_lt a⟩)
-    have h2 : (j ⟨a.1 * M, ha_lt a⟩ : ℝ) ≤ (N : ℝ) := by
-      exact_mod_cast (hj_lt_N ⟨a.1 * M, ha_lt a⟩).le
-    have h3 : η * (j ⟨a.1 * M, ha_lt a⟩ : ℝ) + C ≤ η * (N : ℝ) + C := by gcongr
+    have h1 := hS_bdd (j ⟨a.val * M, ha_lt a⟩)
+    have h2 : (j ⟨a.val * M, ha_lt a⟩ : ℝ) ≤ (N : ℝ) := by
+      exact_mod_cast (hj_lt_N ⟨a.val * M, ha_lt a⟩).le
+    have h3 : η * (j ⟨a.val * M, ha_lt a⟩ : ℝ) + C ≤ η * (N : ℝ) + C := by gcongr
     exact h1.trans h3
   have hcard_bdd : ((K : ℝ) - 1) * ε ≤ 2 * R := separated_card_bound hε hR_nonneg y hy_sep hy_bdd
   have hH_lt_K1M : H.card < (K + 1) * M := by

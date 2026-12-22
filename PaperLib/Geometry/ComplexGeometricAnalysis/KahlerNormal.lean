@@ -7,6 +7,7 @@ module
 
 public import PaperLib.Geometry.ComplexGeometricAnalysis.KahlerLaplacian
 public import PaperLib.Geometry.ComplexGeometricAnalysis.AubinYauWirt
+import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Geometry.Manifold.Riemannian.MaximumPrinciple
 
 /-!
@@ -118,47 +119,15 @@ lemma cauchy_schwarz_aubinYau {ι : Type*} [Fintype ι] {μ : ι → ℝ}
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
-lemma contDiffAt_matrix_det_at {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {A : E → Matrix ι ι ℂ} {z : E} {n : WithTop ℕ∞}
-    (hA : ∀ i j, ContDiffAt ℝ n (fun w ↦ A w i j) z) :
-    ContDiffAt ℝ n (fun w ↦ (A w).det) z := by
-  have heq : (fun w ↦ (A w).det) =
-      fun w ↦ ∑ σ : Equiv.Perm ι, (Equiv.Perm.sign σ : ℂ) * ∏ a : ι, A w (σ a) a := by
-    funext w; rw [Matrix.det_apply]
-    exact Finset.sum_congr rfl fun σ _ ↦ by rw [Units.smul_def, zsmul_eq_mul]
-  rw [heq]
-  have hprod (σ : Equiv.Perm ι) (s : Finset ι) :
-      ContDiffAt ℝ n (fun w ↦ ∏ a ∈ s, A w (σ a) a) z := by
-    induction s using Finset.cons_induction with
-    | empty => simpa using contDiffAt_const
-    | cons a t ha ih =>
-      have hst : (fun w ↦ ∏ x ∈ Finset.cons a t ha, A w (σ x) x) =
-          fun w ↦ A w (σ a) a * ∏ x ∈ t, A w (σ x) x := funext fun w ↦ Finset.prod_cons ha
-      rw [hst]; exact (hA (σ a) a).mul ih
-  exact ContDiffAt.sum fun σ _ ↦ contDiffAt_const.mul (hprod σ Finset.univ)
-
 lemma contDiffAt_matrix_inv_entry_at {ι : Type*} [Fintype ι] [DecidableEq ι]
     {A : E → Matrix ι ι ℂ} {z : E} {n : WithTop ℕ∞}
     (hA : ∀ i j, ContDiffAt ℝ n (fun w ↦ A w i j) z)
     (hdet : (A z).det ≠ 0) (i j : ι) :
     ContDiffAt ℝ n (fun w ↦ (A w)⁻¹ i j) z := by
-  have hadj : ContDiffAt ℝ n (fun w ↦ (A w).adjugate i j) z := by
-    have heq : (fun w ↦ (A w).adjugate i j) =
-        fun w ↦ ((A w).updateRow j (Pi.single i (1 : ℂ))).det := by
-      funext w; exact Matrix.adjugate_apply (A w) i j
-    rw [heq]
-    refine contDiffAt_matrix_det_at fun r c ↦ ?_
-    by_cases hr : r = j
-    · subst hr
-      have hrow : (fun w ↦ (A w).updateRow r (Pi.single i (1 : ℂ)) r c) =
-          fun _ ↦ (Pi.single i (1 : ℂ) : ι → ℂ) c :=
-        funext fun w ↦ by simp [Matrix.updateRow_self]
-      rw [hrow]; exact contDiffAt_const
-    · have hrow : (fun w ↦ (A w).updateRow j (Pi.single i (1 : ℂ)) r c) = fun w ↦ A w r c :=
-        funext fun w ↦ by simp [Matrix.updateRow_ne hr]
-      rw [hrow]; exact hA r c
+  have hadj : ContDiffAt ℝ n (fun w ↦ (A w).adjugate i j) z :=
+    ContDiffAt.matrix_adjugate hA i j
   have hinv_det : ContDiffAt ℝ n (fun w ↦ ((A w).det)⁻¹) z :=
-    (contDiffAt_matrix_det_at hA).inv hdet
+    (ContDiffAt.matrix_det hA).inv hdet
   have heq : (fun w ↦ (A w)⁻¹ i j) = fun w ↦ ((A w).det)⁻¹ * (A w).adjugate i j := by
     funext w; rw [Matrix.inv_def, Matrix.smul_apply, smul_eq_mul]; congr 1
     simp [Ring.inverse_eq_inv']
@@ -282,26 +251,26 @@ lemma hasFDerivAt_holoNormalMap {ι : Type*} [Fintype ι] [DecidableEq ι]
         ContinuousLinearMap.smulRight_apply, add_apply,
         smul_apply, smul_eq_mul, hL, Basis.repr_self, Finsupp.single_apply]
       have h1 (p q s : ι) :
-          (c p q s * b'.repr w p * (if α = q then 1 else 0) +
-            c p q s * b'.repr w q * (if α = p then 1 else 0)) • b' s =
-          (c p q s * b'.repr w p * (if α = q then 1 else 0)) • b' s +
-            (c p q s * b'.repr w q * (if α = p then 1 else 0)) • b' s := add_smul _ _ _
+          (c p q s * b'.repr w p * (if q = α then 1 else 0) +
+            c p q s * b'.repr w q * (if p = α then 1 else 0)) • b' s =
+          (c p q s * b'.repr w p * (if q = α then 1 else 0)) • b' s +
+            (c p q s * b'.repr w q * (if p = α then 1 else 0)) • b' s := add_smul _ _ _
       simp_rw [h1, Finset.sum_add_distrib]
       have hA : ∑ p : ι, ∑ q : ι, ∑ s : ι,
-            (c p q s * b'.repr w p * (if α = q then 1 else 0)) • b' s =
+            (c p q s * b'.repr w p * (if q = α then 1 else 0)) • b' s =
           ∑ s : ι, (∑ p : ι, c p α s * b'.repr w p) • b' s := by
         rw [Finset.sum_comm]
         have hswap : ∑ q : ι, ∑ p : ι, ∑ s : ι,
-              (c p q s * b'.repr w p * (if α = q then 1 else 0)) • b' s =
+              (c p q s * b'.repr w p * (if q = α then 1 else 0)) • b' s =
             ∑ p : ι, ∑ s : ι, (c p α s * b'.repr w p) • b' s := by
           rw [Finset.sum_eq_single α]
           · simp
-          · intro q _ hq; simp [hq.symm]
+          · intro q _ hq; simp [hq]
           · intro h; exact (h (Finset.mem_univ α)).elim
         rw [hswap, Finset.sum_comm]
         exact Finset.sum_congr rfl fun s _ ↦ Finset.sum_smul.symm
       have hB : ∑ p : ι, ∑ q : ι, ∑ s : ι,
-            (c p q s * b'.repr w q * (if α = p then 1 else 0)) • b' s =
+            (c p q s * b'.repr w q * (if p = α then 1 else 0)) • b' s =
           ∑ s : ι, (∑ q : ι, c q α s * b'.repr w q) • b' s := by
         rw [Finset.sum_eq_single α]
         · simp only [↓reduceIte, mul_one]
@@ -310,7 +279,7 @@ lemma hasFDerivAt_holoNormalMap {ι : Type*} [Fintype ι] [DecidableEq ι]
           rw [← Finset.sum_smul]
           congr 1
           exact Finset.sum_congr rfl fun q _ ↦ by rw [hc_symm α q s]
-        · intro p _ hp; simp [hp.symm]
+        · intro p _ hp; simp [hp]
         · intro h; exact (h (Finset.mem_univ α)).elim
       rw [hA, hB, ← Finset.sum_add_distrib]
       exact Finset.sum_congr rfl fun s _ ↦ by rw [← add_smul, two_mul]
@@ -318,10 +287,7 @@ lemma hasFDerivAt_holoNormalMap {ι : Type*} [Fintype ι] [DecidableEq ι]
     simp only [D, sub_apply, ContinuousLinearMap.id_apply, smul_apply, hsum_eval, map_sub, map_smul,
       map_sum, Basis.coord_apply, smul_eq_mul, Basis.repr_self, Finsupp.single_apply,
       holoNormalJac, Matrix.of_apply, Matrix.one_apply]
-    simp only [mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
-    have hdelta : (if α = r then (1 : ℂ) else 0) = if r = α then 1 else 0 := by
-      by_cases h : r = α <;> simp [h, eq_comm]
-    rw [hdelta]
+    simp only [mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
     ring
 
 lemma wirtingerDel_holoNormalJac {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -335,7 +301,7 @@ lemma wirtingerDel_holoNormalJac {ι : Type*} [Fintype ι] [DecidableEq ι]
     wirtingerDel_const, wirtingerDel_clm_complex]
   simp only [L, FunLike.coe_sum, Finset.sum_apply, smul_apply,
     LinearMap.coe_toContinuousLinearMap', Basis.coord_apply, Basis.repr_self, Finsupp.single_apply,
-    smul_eq_mul, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte,
+    smul_eq_mul, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte,
     zero_sub]
 
 lemma wirtingerDelBar_holoNormalJac {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -692,7 +658,7 @@ lemma kahlerLaplacian_nonpos_of_isLocalMax {τ : SmoothTwoForm 𝓘(ℝ, E) M}
   let _ : IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (fun y : M ↦ TangentSpace 𝓘(ℝ, E) y) :=
     Bundle.instIsContMDiffRiemannianBundle g
   rw [hτ.kahlerLaplacian_eq_laplaceBeltrami u x]
-  exact laplaceBeltrami_nonpos_of_isLocalMax hu hmax
+  exact laplaceBeltrami_nonpos_of_isLocalMax hu BoundarylessManifold.isInteriorPoint hmax
 
 lemma kahlerLaplacian_sub_const_mul {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E)
     {u v : M → ℝ} {x : M} (A : ℝ)

@@ -94,7 +94,7 @@ theorem composition_of_regular_park (S : Society α β) (hsimple : IsSimpleGraph
   have hV_Gstar_union_G₂ : V(N_star.G) ∪ V(N₂.G) = V(H₂.G) := by
     refine subset_antisymm (union_subset hGstar_le_H₂.vertexSet_mono hN₂_le_H₂.vertexSet_mono) ?_
     intro v hvH₂
-    let x := (P_pres.Γ.iso.vertexEquiv ⟨v, hvH₂⟩).1
+    let x := (P_pres.Γ.iso.vertexEquiv ⟨v, hvH₂⟩).val
     have hxv : graphDrawingVertexSet P_pres.Γ v = {x} :=
         graphDrawingVertexSet_eq_singleton P_pres.Γ hvH₂
     by_cases hx_wd : x ∈ wallDisc P_pres
@@ -103,7 +103,7 @@ theorem composition_of_regular_park (S : Society α β) (hsimple : IsSimpleGraph
       exact ⟨hvH₂, by rw [hxv, singleton_subset_iff]; exact hx_wd⟩
     · right
       change v ∈ outerParkVerts P_pres
-      have hx_V : x ∈ P_pres.Γ.drawing.V := (P_pres.Γ.iso.vertexEquiv ⟨v, hvH₂⟩).2
+      have hx_V : x ∈ P_pres.Γ.drawing.V := (P_pres.Γ.iso.vertexEquiv ⟨v, hvH₂⟩).property
       have hx_U : x ∈ P_pres.Γ.drawing.U := P_pres.Γ.drawing.V_subset_U hx_V
       have hx_Δ : x ∈ P_pres.Δ := (P_pres.U_subset hx_U).1
       exact ⟨hvH₂, by rw [hxv, singleton_subset_iff]; exact Or.inr ⟨hx_Δ, hx_wd⟩⟩

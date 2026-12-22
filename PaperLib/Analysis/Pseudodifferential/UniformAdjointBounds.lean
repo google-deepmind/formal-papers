@@ -885,7 +885,9 @@ theorem exists_norm_sobolevMap_zero_le (n : ℕ)
     intro u
     have hTu : T (u.toLp 2 volume) = (a.quantizeUniformCLM ha u).toLp 2 volume := by
       apply Lp.ext
-      filter_upwards [hT_eq u, (a.quantizeUniformCLM ha u).coeFn_toLp 2 volume] with x hx₁ hx₂
+      filter_upwards
+        [hT_eq u, (a.quantizeUniformCLM ha u).coeFn_toLp (p := 2) (by norm_num) volume]
+        with x hx₁ hx₂
       rw [hx₁, hx₂, a.quantizeUniformCLM_apply ha u x]
     have hLu : L (SchwartzMap.toBesselPotentialSpaceCLM 0 2 u) =
         SchwartzMap.toBesselPotentialSpaceCLM ((0 : ℝ) - 0) 2 (a.quantizeUniformCLM ha u) := by
@@ -1087,7 +1089,7 @@ theorem exists_abs_re_inner_I_smul_sobolevMap_le (n : ℕ) :
     obtain ⟨C₁, -, hC₁⟩ := a.exists_bound_coefficient_slice x
     have hneg : quantizeSchwartzValue (-a.coefficient) φ x =
         -quantizeSchwartzValue a.coefficient φ x := by
-      simpa using quantizeSchwartzValue_smul_left (-1 : ℂ) a.coefficient φ x
+      simp
     have hadd := quantizeSchwartzValue_add_left
       (a := (Symbol.uniformAdjoint a ha).coefficient) (b := -a.coefficient)
       ((Symbol.uniformAdjoint a ha).continuous_coefficient_slice x).aestronglyMeasurable hC₂
@@ -1111,13 +1113,17 @@ theorem exists_abs_re_inner_I_smul_sobolevMap_le (n : ℕ) :
           (φ.toLp 2 volume : CoordinateSpace n → ℂ) x⟫_ℂ) =
         ∫ x, ⟪quantizeSchwartzValue a.coefficient φ x, φ x⟫_ℂ := by
       refine integral_congr_ae ?_
-      filter_upwards [w₁.coeFn_toLp 2 volume, φ.coeFn_toLp 2 volume] with x hx₁ hx₂
+      filter_upwards
+        [w₁.coeFn_toLp (p := 2) (by norm_num) volume, φ.coeFn_toLp (p := 2) (by norm_num) volume]
+        with x hx₁ hx₂
       rw [hx₁, hx₂, Symbol.quantizeUniformCLM_apply]
     have hR : (∫ x, ⟪(φ.toLp 2 volume : CoordinateSpace n → ℂ) x,
           (w₂.toLp 2 volume : CoordinateSpace n → ℂ) x⟫_ℂ) =
         ∫ x, ⟪φ x, quantizeSchwartzValue (Symbol.uniformAdjoint a ha).coefficient φ x⟫_ℂ := by
       refine integral_congr_ae ?_
-      filter_upwards [φ.coeFn_toLp 2 volume, w₂.coeFn_toLp 2 volume] with x hx₁ hx₂
+      filter_upwards
+        [φ.coeFn_toLp (p := 2) (by norm_num) volume, w₂.coeFn_toLp (p := 2) (by norm_num) volume]
+        with x hx₁ hx₂
       rw [hx₁, hx₂, Symbol.quantizeUniformCLM_apply]
     rw [hL, hR]
     exact Symbol.integral_inner_quantizeSchwartzValue_uniformAdjoint a ha φ φ

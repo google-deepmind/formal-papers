@@ -39,6 +39,12 @@ semiconjugacy, and proves that ergodicity of `(T, μ)` lifts to ergodicity of
   `bilateralExtensionMeasure hT`.
 - Nontrivial positive and negative witnesses on `Bool`: `ergodic_bilateralShift_const_dirac`,
   `not_ergodic_bilateralShift_id_uniformBool`.
+
+## References
+
+* Damla Buldağ, Bhishan Jacelon, Dominik Kwietniak, *Even the vague specification property
+  implies density of ergodic measures*, arXiv:2501.17820 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -73,29 +79,29 @@ abbrev BilateralExtension (T : X → X) : Type _ :=
 
 /-- The left shift `x ↦ (k ↦ x (k + 1))` on `BilateralExtension T`. -/
 @[expose] def bilateralShift (T : X → X) (x : BilateralExtension T) : BilateralExtension T :=
-  ⟨fun k ↦ x.1 (k + 1), fun k ↦ x.2 (k + 1)⟩
+  ⟨fun k ↦ x.val (k + 1), fun k ↦ x.property (k + 1)⟩
 
 /-- Definitional unfolding of `bilateralShift`. -/
 theorem bilateralShift_def (T : X → X) (x : BilateralExtension T) :
-    bilateralShift T x = ⟨fun k ↦ x.1 (k + 1), fun k ↦ x.2 (k + 1)⟩ := rfl
+    bilateralShift T x = ⟨fun k ↦ x.val (k + 1), fun k ↦ x.property (k + 1)⟩ := rfl
 
 @[simp, grind =]
 theorem bilateralShift_apply_val (T : X → X) (x : BilateralExtension T) (k : ℤ) :
-    (bilateralShift T x).1 k = x.1 (k + 1) := rfl
+    (bilateralShift T x).val k = x.val (k + 1) := rfl
 
 /-- The right shift `x ↦ (k ↦ x (k - 1))` on `BilateralExtension T`, inverse to
 `bilateralShift T`. -/
 @[expose] def bilateralShiftInv (T : X → X) (x : BilateralExtension T) : BilateralExtension T :=
-  ⟨fun k ↦ x.1 (k - 1), fun k ↦ by simpa [sub_add_cancel] using x.2 (k - 1)⟩
+  ⟨fun k ↦ x.val (k - 1), fun k ↦ by simpa [sub_add_cancel] using x.property (k - 1)⟩
 
 /-- Definitional unfolding of `bilateralShiftInv`. -/
 theorem bilateralShiftInv_def (T : X → X) (x : BilateralExtension T) :
     bilateralShiftInv T x =
-      ⟨fun k ↦ x.1 (k - 1), fun k ↦ by simpa [sub_add_cancel] using x.2 (k - 1)⟩ := rfl
+      ⟨fun k ↦ x.val (k - 1), fun k ↦ by simpa [sub_add_cancel] using x.property (k - 1)⟩ := rfl
 
 @[simp, grind =]
 theorem bilateralShiftInv_apply_val (T : X → X) (x : BilateralExtension T) (k : ℤ) :
-    (bilateralShiftInv T x).1 k = x.1 (k - 1) := rfl
+    (bilateralShiftInv T x).val k = x.val (k - 1) := rfl
 
 /-- The bilateral shift as an equivalence `BilateralExtension T ≃ BilateralExtension T`. -/
 @[expose] def bilateralShiftEquiv (T : X → X) : BilateralExtension T ≃ BilateralExtension T where
@@ -129,43 +135,43 @@ theorem bilateralShiftInv_bilateralShift (T : X → X) (x : BilateralExtension T
 /-- Forward iterates of `bilateralShift T` translate coordinates by `+ n`. -/
 @[simp, grind =]
 theorem bilateralShift_iterate_val (T : X → X) (n : ℕ) (x : BilateralExtension T) (k : ℤ) :
-    ((bilateralShift T)^[n] x).1 k = x.1 (k + n) := by
+    ((bilateralShift T)^[n] x).val k = x.val (k + n) := by
   induction n generalizing k with
   | zero => simp
   | succ n ih =>
     rw [iterate_succ_apply', bilateralShift_apply_val, ih]
-    exact congrArg x.1 (by omega)
+    exact congrArg x.val (by omega)
 
 /-- Backward iterates of `bilateralShiftInv T` translate coordinates by `- n`. -/
 @[simp, grind =]
 theorem bilateralShiftInv_iterate_val (T : X → X) (n : ℕ) (x : BilateralExtension T) (k : ℤ) :
-    ((bilateralShiftInv T)^[n] x).1 k = x.1 (k - n) := by
+    ((bilateralShiftInv T)^[n] x).val k = x.val (k - n) := by
   induction n generalizing k with
   | zero => simp
   | succ n ih =>
     rw [iterate_succ_apply', bilateralShiftInv_apply_val, ih]
-    exact congrArg x.1 (by omega)
+    exact congrArg x.val (by omega)
 
 /-- Forward iterates of `T` advance coordinates along a two-sided orbit. -/
 theorem bilateralExtension_iterate_val {T : X → X} (x : BilateralExtension T) (k : ℤ) (n : ℕ) :
-    T^[n] (x.1 k) = x.1 (k + n) := by
+    T^[n] (x.val k) = x.val (k + n) := by
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [iterate_succ_apply', ih, x.2 (k + n)]
-    exact congrArg x.1 (by omega)
+    rw [iterate_succ_apply', ih, x.property (k + n)]
+    exact congrArg x.val (by omega)
 
 /-- The coordinate-`k` projection `BilateralExtension T → X`. -/
 @[expose] def bilateralProj (T : X → X) (k : ℤ) (x : BilateralExtension T) : X :=
-  x.1 k
+  x.val k
 
 /-- Definitional unfolding of `bilateralProj`. -/
 theorem bilateralProj_def (T : X → X) (k : ℤ) (x : BilateralExtension T) :
-    bilateralProj T k x = x.1 k := rfl
+    bilateralProj T k x = x.val k := rfl
 
 @[simp, grind =]
 theorem bilateralProj_apply (T : X → X) (k : ℤ) (x : BilateralExtension T) :
-    bilateralProj T k x = x.1 k := rfl
+    bilateralProj T k x = x.val k := rfl
 
 /-- Evaluating `bilateralProj T k` on a shifted orbit shifts the coordinate index by `+ 1`. -/
 theorem bilateralProj_bilateralShift (T : X → X) (k : ℤ) (x : BilateralExtension T) :
@@ -178,7 +184,7 @@ theorem bilateralProj_bilateralShiftInv (T : X → X) (k : ℤ) (x : BilateralEx
 /-- **Factor semiconjugacy.** Each coordinate projection intertwines `bilateralShift T` with `T`. -/
 theorem bilateralProj_semiconj (T : X → X) (k : ℤ) :
     Semiconj (bilateralProj T k) (bilateralShift T) T :=
-  fun x ↦ (x.2 k).symm
+  fun x ↦ (x.property k).symm
 
 /-- Iterated factor semiconjugacy between `(bilateralShift T)^[n]` and `T^[n]`. -/
 theorem bilateralProj_semiconj_iterate (T : X → X) (k : ℤ) (n : ℕ) :
@@ -190,7 +196,7 @@ theorem bilateralProj_eq_iterate_of_le {T : X → X} {j k : ℤ} (hjk : j ≤ k)
     (x : BilateralExtension T) :
     bilateralProj T k x = T^[(k - j).toNat] (bilateralProj T j x) := by
   rw [bilateralProj_apply, bilateralProj_apply, bilateralExtension_iterate_val]
-  exact congrArg x.1 (by omega)
+  exact congrArg x.val (by omega)
 
 end Carrier
 
@@ -203,7 +209,7 @@ variable {X : Type*} [MeasurableSpace X]
 /-- Each coordinate projection `bilateralProj T k` is measurable. -/
 @[fun_prop]
 theorem measurable_bilateralProj (T : X → X) (k : ℤ) : Measurable (bilateralProj T k) :=
-  (measurable_pi_apply k).comp measurable_subtype_coe
+  (measurable_pi_apply k).comp measurable_subtypeVal
 
 /-- The left shift `bilateralShift T` is measurable. -/
 @[fun_prop]
@@ -310,12 +316,12 @@ variable {X : Type*} [MeasurableSpace X] [StandardBorelSpace X]
 /-- Embedding of a single point `x : X` into a finite backward-indexed trajectory
 `j ↦ T^[n - j] x` on `Finset.Iic n`. -/
 private def backwardPrefixMap (T : X → X) (n : ℕ) (x : X) : ∀ _ : Finset.Iic n, X :=
-  fun j ↦ T^[n - j.1] x
+  fun j ↦ T^[n - j.val] x
 
 omit [StandardBorelSpace X] in
 private lemma measurable_backwardPrefixMap {T : X → X} (hT : Measurable T) (n : ℕ) :
     Measurable (backwardPrefixMap T n) :=
-  Measurable.of_eval fun j ↦ hT.iterate (n - j.1)
+  Measurable.of_eval fun j ↦ hT.iterate (n - j.val)
 
 /-- The coherent prefix probability law on `∀ i : Finset.Iic n, X` induced by a `T`-invariant
 measure `μ` on `X`. -/
@@ -335,8 +341,8 @@ private lemma backwardPrefixMeasure_coherent {T : X → X} {μ : Measure X}
       backwardPrefixMap T n ∘ T := by
     ext x j
     simp only [Function.comp_apply, frestrictLe₂_apply, backwardPrefixMap]
-    have hj : j.1 ≤ n := Finset.mem_Iic.mp j.2
-    have hsub : n + 1 - j.1 = (n - j.1) + 1 := by omega
+    have hj : j.val ≤ n := Finset.mem_Iic.mp j.property
+    have hsub : n + 1 - j.val = (n - j.val) + 1 := by omega
     rw [hsub, iterate_succ_apply]
   rw [hcomp, ← Measure.map_map (measurable_backwardPrefixMap hT.measurable n) hT.measurable,
     hT.map_eq]
@@ -411,33 +417,33 @@ private lemma backwardPathMeasure_backwardOrbitSet {T : X → X} {μ : Measure X
 private def backwardOrbitToBilateral (T : X → X) (y : backwardOrbitSet T) :
     BilateralExtension T :=
   ⟨fun k ↦ match k with
-      | Int.ofNat n => T^[n] (y.1 0)
-      | Int.negSucc m => y.1 (m + 1),
+      | Int.ofNat n => T^[n] (y.val 0)
+      | Int.negSucc m => y.val (m + 1),
     fun k ↦ by
       cases k with
       | ofNat n =>
-        change T (T^[n] (y.1 0)) = T^[n + 1] (y.1 0)
+        change T (T^[n] (y.val 0)) = T^[n + 1] (y.val 0)
         rw [iterate_succ_apply']
       | negSucc m =>
         cases m with
         | zero =>
-          change T (y.1 1) = T^[0] (y.1 0)
-          simpa using y.2 0
+          change T (y.val 1) = T^[0] (y.val 0)
+          simpa using y.property 0
         | succ m =>
           have hstep : Int.negSucc (m + 1) + 1 = Int.negSucc m := by omega
           rw [hstep]
-          exact y.2 (m + 1)⟩
+          exact y.property (m + 1)⟩
 
 omit [StandardBorelSpace X] in
 private lemma measurable_backwardOrbitToBilateral {T : X → X} (hT : Measurable T) :
     Measurable (backwardOrbitToBilateral T) := by
   refine Measurable.subtype_mk (Measurable.of_eval (f := fun y : backwardOrbitSet T ↦
-    (backwardOrbitToBilateral T y).1) fun k ↦ ?_)
+    (backwardOrbitToBilateral T y).val) fun k ↦ ?_)
   cases k with
   | ofNat n =>
-    exact (hT.iterate n).comp ((measurable_pi_apply 0).comp measurable_subtype_coe)
+    exact (hT.iterate n).comp ((measurable_pi_apply 0).comp measurable_subtypeVal)
   | negSucc m =>
-    exact (measurable_pi_apply (m + 1)).comp measurable_subtype_coe
+    exact (measurable_pi_apply (m + 1)).comp measurable_subtypeVal
 
 /-- **Rokhlin's natural extension probability measure.** Given a measure-preserving map `T : X → X`
 on a standard Borel probability space `(X, μ)`, `bilateralExtensionMeasure hT` is the unique
@@ -456,7 +462,7 @@ instance isProbabilityMeasure_bilateralExtensionMeasure {T : X → X} {μ : Meas
     Measure.map_apply (measurable_backwardOrbitToBilateral hT.measurable) MeasurableSet.univ,
     preimage_univ,
     Measure.comap_apply _ Subtype.val_injective
-      (fun s hs ↦ (MeasurableEmbedding.subtype_coe
+      (fun s hs ↦ (MeasurableEmbedding.subtypeVal
         (measurableSet_backwardOrbitSet hT.measurable)).measurableSet_image.mpr hs)
       _ MeasurableSet.univ,
     Subtype.coe_image_univ, backwardPathMeasure_backwardOrbitSet hT]
@@ -475,15 +481,15 @@ private lemma map_bilateralProj_neg_nat {T : X → X} {μ : Measure X} [IsProbab
     | succ m => rfl
   rw [bilateralExtensionMeasure,
     Measure.map_map (measurable_bilateralProj T (-(n : ℤ))) hmeas_b,
-    hproj_eq, ← Measure.map_map (measurable_pi_apply n) measurable_subtype_coe]
+    hproj_eq, ← Measure.map_map (measurable_pi_apply n) measurable_subtypeVal]
   have hcomap : ((backwardPathMeasure hT).comap
       (Subtype.val : backwardOrbitSet T → ℕ → X)).map Subtype.val =
       (backwardPathMeasure hT).restrict (backwardOrbitSet T) := by
     ext s hs
-    rw [Measure.map_apply measurable_subtype_coe hs,
+    rw [Measure.map_apply measurable_subtypeVal hs,
       Measure.comap_apply _ Subtype.val_injective
-        (fun t ht ↦ (MeasurableEmbedding.subtype_coe hmeas_o).measurableSet_image.mpr ht)
-        _ (measurable_subtype_coe hs),
+        (fun t ht ↦ (MeasurableEmbedding.subtypeVal hmeas_o).measurableSet_image.mpr ht)
+        _ (measurable_subtypeVal hs),
       Subtype.image_preimage_coe, Measure.restrict_apply hs, inter_comm]
   have hrestrict : (backwardPathMeasure hT).restrict (backwardOrbitSet T) =
       backwardPathMeasure hT :=

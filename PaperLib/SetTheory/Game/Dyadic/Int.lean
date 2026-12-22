@@ -1,7 +1,6 @@
 module
 
 public import PaperLib.SetTheory.Game.Surreal
-public import Mathlib.Tactic.Inclusion.Extension.IntervalDyadicReal.Init
 
 import Mathlib.Data.Int.Cast.Lemmas
 import Mathlib.SetTheory.Ordinal.Arithmetic
@@ -29,9 +28,14 @@ characterizations, and additive equivalence.
   `SetTheory.PGame.intToPGame_le_iff`, `SetTheory.PGame.intToPGame_lt_iff`,
   `SetTheory.PGame.intToPGame_equiv_iff`, `SetTheory.PGame.intToPGame_add_equiv`: canonical
   integer pre-games and their ordered additive group equivalence.
+
+## References
+
+* Alexander Clow, Neil McKay, *Ordinal Sums of Numbers*, arXiv:2305.16516 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
-@[expose] public noncomputable section
+public noncomputable section
 
 universe u
 
@@ -39,7 +43,7 @@ namespace SetTheory.PGame
 
 /-- The canonical pre-game representative of a natural number `n`, defined recursively by
 `0 ↦ 0` and `n + 1 ↦ {natToPGame n | }`. -/
-def natToPGame : ℕ → PGame.{u}
+@[expose] def natToPGame : ℕ → PGame.{u}
   | 0 => 0
   | n + 1 => mk PUnit PEmpty (fun _ ↦ natToPGame n) PEmpty.elim
 
@@ -125,14 +129,14 @@ theorem natToPGame_equiv_toPGame (n : ℕ) :
       exact (ih.lt_congr (Equiv.refl _)).mpr
         (Ordinal.toPGame_lt_iff.mpr (Nat.cast_lt.mpr (Nat.lt_succ_self n)))
     · rw [Ordinal.toPGame_moveLeft']
-      have hi : (Ordinal.toLeftMovesToPGame ((n + 1 : ℕ) : Ordinal.{u}) i).1 <
+      have hi : (Ordinal.toLeftMovesToPGame ((n + 1 : ℕ) : Ordinal.{u}) i).val <
           (n : Ordinal.{u}) + 1 := by
         simpa only [Nat.cast_add, Nat.cast_one] using
-          Set.mem_Iio.mp (Ordinal.toLeftMovesToPGame ((n + 1 : ℕ) : Ordinal.{u}) i).2
-      have hle : (Ordinal.toLeftMovesToPGame ((n + 1 : ℕ) : Ordinal.{u}) i).1 ≤
+          Set.mem_Iio.mp (Ordinal.toLeftMovesToPGame ((n + 1 : ℕ) : Ordinal.{u}) i).property
+      have hle : (Ordinal.toLeftMovesToPGame ((n + 1 : ℕ) : Ordinal.{u}) i).val ≤
           (n : Ordinal.{u}) :=
         Order.lt_add_one_iff.mp hi
-      have hle_pg : (Ordinal.toLeftMovesToPGame ((n + 1 : ℕ) : Ordinal.{u}) i).1.toPGame ≤
+      have hle_pg : (Ordinal.toLeftMovesToPGame ((n + 1 : ℕ) : Ordinal.{u}) i).val.toPGame ≤
           natToPGame n :=
         (Ordinal.toPGame_le_iff.mpr hle).trans ih.ge
       have hlt_pg : (natToPGame n : PGame.{u}) < natToPGame (n + 1) := by
@@ -216,7 +220,7 @@ theorem natToPGame_add_equiv (m n : ℕ) :
 
 /-- The canonical pre-game representative of an integer `a : ℤ`, mapping `Int.ofNat n` to
 `natToPGame n` and `Int.negSucc n` to `-(natToPGame (n + 1))`. -/
-def intToPGame : ℤ → PGame.{u}
+@[expose] def intToPGame : ℤ → PGame.{u}
   | Int.ofNat n => natToPGame n
   | Int.negSucc n => -(natToPGame (n + 1))
 

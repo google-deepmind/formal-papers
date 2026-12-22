@@ -69,15 +69,6 @@ theorem evalNegOne_apply (p : R[T;T⁻¹]) :
     (r • p).evalNegOne = r * p.evalNegOne := by rw [smul_eq_C_mul, map_mul, evalNegOne_C]
 end EvalNegOne
 
-/-- Every unit of `ℤ[T;T⁻¹]` has the form `C η * T k` with `η ∈ {1, -1}` and `k : ℤ`. -/
-theorem isUnit_iff_exists_zpow {u : ℤ[T;T⁻¹]} :
-    IsUnit u ↔ ∃ (η : ℤ) (k : ℤ), (η = 1 ∨ η = -1) ∧ u = C η * T k := by
-  rw [isUnit_iff_exists_eq_T_or_neg_T]
-  exact ⟨fun ⟨k, h⟩ ↦ h.elim (fun hk ↦ ⟨1, k, .inl rfl, by simp [hk]⟩)
-      (fun hk ↦ ⟨-1, k, .inr rfl, by simp [hk]⟩),
-    fun ⟨η, k, hη, hu⟩ ↦ hη.elim (fun h1 ↦ ⟨k, .inl (by simp [hu, h1])⟩)
-      (fun h2 ↦ ⟨k, .inr (by simp [hu, h2])⟩)⟩
-
 /-- Modulo `2`, evaluating `g : ℤ[T;T⁻¹]` at `T = -1` agrees with evaluating it at `T = 1`. -/
 theorem cast_zmod_two_evalNegOne (g : ℤ[T;T⁻¹]) :
     (g.evalNegOne : ZMod 2) = (g.evalOne : ZMod 2) := by
@@ -119,7 +110,8 @@ theorem normalizeAlexanderLaurent_unit_mul {u g : ℤ[T;T⁻¹]} (hu : IsUnit u)
     (hg : g.evalOne = 1 ∨ g.evalOne = -1) :
     normalizeAlexanderLaurent (u * g) = normalizeAlexanderLaurent g := by
   have hg0 : g ≠ 0 := by rintro rfl; rcases hg with h | h <;> simp at h
-  obtain ⟨η, k, hη, rfl⟩ := isUnit_iff_exists_zpow.mp hu
+  obtain ⟨η, hη, k, rfl⟩ := isUnit_iff.mp hu
+  rw [Int.isUnit_iff] at hη
   have hcg : C η * g ≠ 0 := by rcases hη with rfl | rfl <;> simpa using hg0
   have hmin_c : minExp (C η * g) = minExp g := by
     rcases hη with rfl | rfl <;> simp [minExp_def, maxExp_def]
@@ -163,12 +155,13 @@ theorem span_singleton_normalizeAlexanderLaurent {g : ℤ[T;T⁻¹]}
     (hg : g.evalOne = 1 ∨ g.evalOne = -1) :
     Ideal.span {normalizeAlexanderLaurent g} = Ideal.span {g} :=
   Ideal.span_singleton_eq_span_singleton.mpr
-    (associated_unit_mul_left g _ (isUnit_iff_exists_zpow.mpr ⟨g.evalOne, _, hg, rfl⟩))
+    (associated_unit_mul_left g _ (isUnit_iff.mpr ⟨g.evalOne, Int.isUnit_iff.mpr hg, _, rfl⟩))
 
 /-- `normalizeAlexanderLaurent` is idempotent whenever `g.evalOne ∈ {1, -1}`. -/
 theorem normalizeAlexanderLaurent_idem {g : ℤ[T;T⁻¹]} (hg : g.evalOne = 1 ∨ g.evalOne = -1) :
     normalizeAlexanderLaurent (normalizeAlexanderLaurent g) = normalizeAlexanderLaurent g :=
-  normalizeAlexanderLaurent_unit_mul (isUnit_iff_exists_zpow.mpr ⟨g.evalOne, _, hg, rfl⟩) hg
+  normalizeAlexanderLaurent_unit_mul
+    (isUnit_iff.mpr ⟨g.evalOne, Int.isUnit_iff.mpr hg, _, rfl⟩) hg
 
 /-- Principal ideals `(g₁) = (g₂)` with `g₁.evalOne ∈ {1, -1}` have equal normalized generators. -/
 theorem normalizeAlexanderLaurent_eq_of_span_singleton_eq {g₁ g₂ : ℤ[T;T⁻¹]}
@@ -338,11 +331,11 @@ private theorem exists_cotreePrefixWinding {n : ℕ} (D : OrientedPDCode n) (hn 
     simp only [g, hμne, ↓reduceIte, e'.symm_apply_apply]; cases D.orientation h <;> simp
 
 private theorem two_mul_orbitCount_add_card_support {d : ℕ} (σ : Perm (Fin d))
-    (hσ : Function.Involutive σ) : 2 * orbitCount σ + σ.support.card = 2 * d := by
+    (hσ : Function.Involutive σ) : 2 * orbitCount σ + σ.supportFinset.card = 2 * d := by
   have hsq : σ ^ 2 = 1 := Equiv.ext fun x ↦ by simp [sq, hσ x]
   have hct := σ.cycleType_of_pow_prime_eq_one hsq
   have hsum := σ.sum_cycleType; rw [hct, Multiset.sum_replicate, smul_eq_mul] at hsum
-  have hle : σ.support.card ≤ d := by simpa using σ.support.card_le_univ
+  have hle : σ.supportFinset.card ≤ d := by simpa using σ.supportFinset.card_le_univ
   rw [σ.orbitCount_eq_card_parts_partition, σ.card_parts_partition, hct, Multiset.card_replicate,
     Fintype.card_fin]; omega
 
@@ -377,13 +370,14 @@ private theorem eq_zero_of_cotree_eq_zero {n : ℕ} (D : OrientedPDCode n)
   have horb_sum : orbitCount c.matching + orbitCount τ = 6 * n := by
     have hm := two_mul_orbitCount_add_card_support c.matching c.involutive_matching
     have ht := two_mul_orbitCount_add_card_support τ hτ_inv
-    have hiff (x : Fin (4 * n)) : x ∈ τ.support ↔ x ∉ c.matching.support := by
-      rw [mem_support, mem_support, not_not, hτ_apply]; split_ifs with hx
+    have hiff (x : Fin (4 * n)) : x ∈ τ.supportFinset ↔ x ∉ c.matching.supportFinset := by
+      rw [mem_supportFinset_iff, mem_supportFinset_iff, not_not, hτ_apply]; split_ifs with hx
       · exact ⟨fun _ ↦ hx, fun _ ↦ D.edgePair.prop.apply_ne x⟩
       · exact ⟨fun h ↦ absurd rfl h, fun h ↦ absurd h hx⟩
-    have hsupp : c.matching.support.card + τ.support.card = 4 * n := by
-      rw [show τ.support = Finset.univ \ c.matching.support by ext x; simp [hiff], add_comm]
-      simpa using Finset.card_sdiff_add_card_eq_card (Finset.subset_univ c.matching.support)
+    have hsupp : c.matching.supportFinset.card + τ.supportFinset.card = 4 * n := by
+      rw [show τ.supportFinset =
+          Finset.univ \ c.matching.supportFinset by ext x; simp [hiff], add_comm]
+      simpa using Finset.card_sdiff_add_card_eq_card (Finset.subset_univ c.matching.supportFinset)
     omega
   have horb_cm : orbitCount c.matching = 3 * n - 1 := by
     have h := c.orbitCount_matching
@@ -629,7 +623,9 @@ theorem foxCrossingVec_def {n : ℕ} (D : PDCode n) (i : Fin n) : D.foxCrossingV
 @[expose] noncomputable def foxColoringMatrix {n : ℕ} (D : PDCode n) (e₀ : D.Edge) (v₀ : Fin n) :
     Matrix (Fin (2 * n - 1)) (Fin (2 * n - 1)) ℤ :=
   (Matrix.of fun (r : {i : Fin n // i ≠ v₀} ⊕ Fin n) (c : {e : D.Edge // e ≠ e₀}) ↦
-    match r with | .inl i => D.foxCrossingVec i.1 c.1 | .inr i => D.foxOverVec i c.1).submatrix
+    match r with
+    | .inl i => D.foxCrossingVec i.val c.val
+    | .inr i => D.foxOverVec i c.val).submatrix
       (reducedRowEquiv v₀).symm (D.reducedEdgeEquiv e₀).symm
 /-- **Unoriented Fox determinant** of `D : PDCode n`: `|(foxColoringMatrix (edge 0) 0).det|` for
 `1 ≤ n`, and `if D.componentCount = 1 then 1 else 0` for `n = 0`. -/
@@ -843,8 +839,8 @@ private theorem exists_isUnit_alexander_row_redundancy_vec (hn : 1 ≤ n)
 private noncomputable def reducedAlexanderRaw (e₀ : D.toPDCode.Edge) (v₀ : Fin n) :
     Matrix ({i : Fin n // i ≠ v₀} ⊕ Fin n) {e : D.toPDCode.Edge // e ≠ e₀} ℤ[T;T⁻¹] :=
   Matrix.of fun r c ↦ match r with
-    | .inl i => D.underRelationVec i.1 c.1
-    | .inr i => D.overRelationVec i c.1
+    | .inl i => D.underRelationVec i.val c.val
+    | .inr i => D.overRelationVec i c.val
 
 /-- Square `(2 * n - 1) × (2 * n - 1)` **reduced Alexander matrix** of `D : OrientedPDCode n`
 obtained by killing base edge `e₀` and dropping under-crossing relation `v₀`. -/
@@ -875,16 +871,16 @@ private theorem exists_reducedEdgePresentation
   let er := PDCode.reducedRowEquiv v₀
   let K := Fin (2 * n - 1)
   let res : (D.toPDCode.Edge → ℤ[T;T⁻¹]) →ₗ[ℤ[T;T⁻¹]] (K → ℤ[T;T⁻¹]) :=
-    { toFun := fun w k ↦ w (ec.symm k).1, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+    { toFun := fun w k ↦ w (ec.symm k).val, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   let π : (K → ℤ[T;T⁻¹]) →ₗ[ℤ[T;T⁻¹]] D.ReducedAlexanderModule :=
-    Fintype.linearCombination ℤ[T;T⁻¹] (fun k : K ↦ redEdgeGen (ec.symm k).1)
+    Fintype.linearCombination ℤ[T;T⁻¹] (fun k : K ↦ redEdgeGen (ec.symm k).val)
   have hres_single (e : D.toPDCode.Edge) :
       res (Pi.single e 1) = if he : e = e₀ then 0 else Pi.single (ec ⟨e, he⟩) 1 := by
     funext k; split_ifs with he
-    · subst he; exact Pi.single_eq_of_ne (ec.symm k).2 1
+    · subst he; exact Pi.single_eq_of_ne (ec.symm k).property 1
     · by_cases hk : k = ec ⟨e, he⟩
       · subst hk; simp [res]
-      · have hne : (ec.symm k).1 ≠ e := fun h ↦ hk <|
+      · have hne : (ec.symm k).val ≠ e := fun h ↦ hk <|
           (ec.apply_symm_apply k).symm.trans (congrArg ec (Subtype.ext h : ec.symm k = ⟨e, he⟩))
         simp [res, Pi.single_eq_of_ne hne, Pi.single_eq_of_ne hk]
   have hπ_single (e : D.toPDCode.Edge) : π (res (Pi.single e 1)) = redEdgeGen e := by
@@ -899,7 +895,7 @@ private theorem exists_reducedEdgePresentation
     · exact Fin.elim0 (hc0 ▸ k)
   let Rsub := LinearMap.range (D.reducedAlexanderMatrix e₀ v₀).transpose.mulVecLin
   have hcol_mem (r : {i : Fin n // i ≠ v₀} ⊕ Fin n) :
-      res (match r with | .inl i => D.underRelationVec i.1 | .inr i => D.overRelationVec i) ∈
+      res (match r with | .inl i => D.underRelationVec i.val | .inr i => D.overRelationVec i) ∈
         Rsub := by
     dsimp only [Rsub]; rw [Matrix.range_mulVecLin]
     refine Submodule.subset_span ⟨er r, funext fun k ↦ ?_⟩
@@ -970,10 +966,10 @@ private theorem exists_reducedEdgePresentation
     obtain ⟨ψ, hψ, -⟩ := D.existsUnique_reducedAlexanderLift g₀ vLift (fun _ ↦ by simp [vLift])
       hcross (by simp [vLift, g₀, hh₀, qEdge, hres_single])
     have hcomp : ψ.comp π = Rsub.mkQ := by
-      ext k; obtain ⟨h, hh⟩ := D.toPDCode.edge_surjective (ec.symm k).1
-      have hrg : redEdgeGen (ec.symm k).1 = D.reducedAlexanderGenerator g₀ (.inl h) := by
+      ext k; obtain ⟨h, hh⟩ := D.toPDCode.edge_surjective (ec.symm k).val
+      have hrg : redEdgeGen (ec.symm k).val = D.reducedAlexanderGenerator g₀ (.inl h) := by
         rw [← hh]; rfl
-      simp [π, hrg, hψ, vLift, hh, qEdge, hres_single, (ec.symm k).2]
+      simp [π, hrg, hψ, vLift, hh, qEdge, hres_single, (ec.symm k).property]
     intro x hx; change x ∈ Rsub
     rw [← Submodule.ker_mkQ Rsub, ← hcomp, LinearMap.mem_ker, LinearMap.comp_apply,
       LinearMap.mem_ker.mp hx, map_zero]
@@ -981,13 +977,13 @@ private theorem exists_reducedEdgePresentation
     rintro _ ⟨k, rfl⟩
     have hcol : (D.reducedAlexanderMatrix e₀ v₀).transpose.col k =
         res (match er.symm k with
-          | .inl i => D.underRelationVec i.1 | .inr i => D.overRelationVec i) := by
+          | .inl i => D.underRelationVec i.val | .inr i => D.overRelationVec i) := by
       funext j; simp only [Matrix.col_apply, Matrix.transpose_apply, reducedAlexanderMatrix,
         Matrix.submatrix_apply]; rcases er.symm k with i | i <;> rfl
     rw [SetLike.mem_coe, LinearMap.mem_ker, hcol]
     rcases er.symm k with i | i
     · simp only [underRelationVec, map_sub, map_smul, hπ_single]
-      have hrel := D.reducedAlexanderGenerator_crossing_add_two g₀ i.1 (D.underIncomingSlot i.1)
+      have hrel := D.reducedAlexanderGenerator_crossing_add_two g₀ i.val (D.underIncomingSlot i.val)
       rw [D.alexanderWeight_underIncomingSlot] at hrel
       exact sub_eq_zero.mpr (sub_eq_iff_eq_add.mpr (by simpa [redEdgeGen, PDCode.edge, add_comm]
         using hrel))
@@ -1042,7 +1038,7 @@ theorem evalOne_det_reducedAlexanderMatrix_eq_one_or_neg_one
   let ec := D.toPDCode.reducedEdgeEquiv e₀
   let x : D.toPDCode.Edge → ZMod p := fun e ↦ if he : e = e₀ then 0 else v (ec ⟨e, he⟩)
   let ev : (D.toPDCode.Edge → ℤ[T;T⁻¹]) →+ ZMod p :=
-    { toFun := fun w ↦ ∑ k : Fin (2 * n - 1), φp (w (ec.symm k).1) * v k
+    { toFun := fun w ↦ ∑ k : Fin (2 * n - 1), φp (w (ec.symm k).val) * v k
       map_zero' := by simp
       map_add' := fun a b ↦ by simp [add_mul, Finset.sum_add_distrib] }
   have hev_smul (r : ℤ[T;T⁻¹]) (w : D.toPDCode.Edge → ℤ[T;T⁻¹]) : ev (r • w) = φp r * ev w := by
@@ -1051,10 +1047,10 @@ theorem evalOne_det_reducedAlexanderMatrix_eq_one_or_neg_one
     by_cases he : e = e₀
     · subst he; simp only [ev, AddMonoidHom.coe_mk, ZeroHom.coe_mk, x, ↓reduceDIte]
       exact Finset.sum_eq_zero fun k _ ↦ by
-        rw [Pi.single_eq_of_ne (ec.symm k).2, map_zero, zero_mul]
+        rw [Pi.single_eq_of_ne (ec.symm k).property, map_zero, zero_mul]
     · rw [show x e = v (ec ⟨e, he⟩) by simp [x, he]]
       refine (Fintype.sum_eq_single (ec ⟨e, he⟩) fun k hk ↦ ?_).trans (by simp)
-      have hne : (ec.symm k).1 ≠ e := fun h ↦ hk <|
+      have hne : (ec.symm k).val ≠ e := fun h ↦ hk <|
         (ec.apply_symm_apply k).symm.trans (congrArg ec (Subtype.ext h : ec.symm k = ⟨e, he⟩))
       simp [Pi.single_eq_of_ne hne]
   have hev_over (i : Fin n) : ev (D.overRelationVec i) =
@@ -1066,7 +1062,8 @@ theorem evalOne_det_reducedAlexanderMatrix_eq_one_or_neg_one
         x (D.toPDCode.edge (D.crossing i (D.underIncomingSlot i))) := by
     simp [underRelationVec, map_sub, hev_smul, hev_single, φp]
   have hrow0 (r : {i : Fin n // i ≠ v₀} ⊕ Fin n) :
-      ev (match r with | .inl i => D.underRelationVec i.1 | .inr i => D.overRelationVec i) = 0 := by
+      ev (match r with | .inl i => D.underRelationVec i.val | .inr i => D.overRelationVec i) =
+          0 := by
     have hr := congrFun hv0 (PDCode.reducedRowEquiv v₀ r)
     simp only [Matrix.mulVec, dotProduct, Matrix.map_apply, reducedAlexanderMatrix,
       Matrix.submatrix_apply, Equiv.symm_apply_apply, Pi.zero_apply] at hr
@@ -1129,8 +1126,8 @@ theorem evalOne_det_reducedAlexanderMatrix_eq_one_or_neg_one
     · rw [hsc_eq (Quotient.exact h1).symm, hh₀]; simp [x]
     · rw [hsc_eq (Quotient.exact h2).symm, PDCode.edge_edgePair, hh₀]; simp [x]
   apply hv_ne; ext k
-  obtain ⟨h, hh⟩ := D.toPDCode.edge_surjective (ec.symm k).1
-  have hk := hall_zero h; rw [hh] at hk; simpa [x, (ec.symm k).2] using hk
+  obtain ⟨h, hh⟩ := D.toPDCode.edge_surjective (ec.symm k).val
+  have hk := hall_zero h; rw [hh] at hk; simpa [x, (ec.symm k).property] using hk
 
 /-- Evaluating `(D.reducedAlexanderMatrix e₀ v₀).det` at `T = -1` matches
 `|(D.toPDCode.foxColoringMatrix e₀ v₀).det|`. -/
@@ -1145,15 +1142,15 @@ theorem natAbs_evalNegOne_det_reducedAlexanderMatrix_eq_natAbs_det_foxColoringMa
   let A : Matrix R C ℤ := (D.reducedAlexanderRaw e₀ v₀).map evalNegOne
   let F : Matrix R C ℤ := Matrix.of fun r c ↦
     match r with
-    | .inl i => D.toPDCode.foxCrossingVec i.1 c.1
-    | .inr i => D.toPDCode.foxOverVec i c.1
-  let B : Matrix {i : Fin n // i ≠ v₀} (Fin n) ℤ := Matrix.of fun i j ↦ if i.1 = j then 1 else 0
+    | .inl i => D.toPDCode.foxCrossingVec i.val c.val
+    | .inr i => D.toPDCode.foxOverVec i c.val
+  let B : Matrix {i : Fin n // i ≠ v₀} (Fin n) ℤ := Matrix.of fun i j ↦ if i.val = j then 1 else 0
   let S : Matrix R R ℤ := Matrix.fromBlocks 1 B 0 1
   have hS_det : (S.submatrix er.symm er.symm).det = 1 := by
     rw [Matrix.det_submatrix_equiv_self, Matrix.det_fromBlocks_zero₂₁, Matrix.det_one,
       Matrix.det_one, mul_one]
   let d : R → ℤ := fun r ↦ match r with
-    | .inl i => if D.overPair i.1 then 1 else -1
+    | .inl i => if D.overPair i.val then 1 else -1
     | .inr i => if D.overPair i then (if D.underIncomingSlot i = 0 then 1 else -1)
         else (if D.underIncomingSlot i = 3 then 1 else -1)
   have hd_unit (r : R) : (d r).natAbs = 1 := by
@@ -1161,19 +1158,19 @@ theorem natAbs_evalNegOne_det_reducedAlexanderMatrix_eq_natAbs_det_foxColoringMa
   have hT_neg (i : Fin n) : evalNegOne (T (D.crossingSign i)) = -1 := by
     rcases D.crossingSign_eq_one_or_neg_one i with h | h <;> rw [h, evalNegOne_T] <;> norm_num
   have hev_s (h : Fin (4 * n)) (c : C) :
-      evalNegOne ((Pi.single (M := fun _ ↦ ℤ[T;T⁻¹]) (D.toPDCode.edge h) 1) c.1) =
-        (Pi.single (M := fun _ ↦ ℤ) (D.toPDCode.edge h) 1) c.1 := by
-    by_cases he : c.1 = D.toPDCode.edge h <;> simp [he]
+      evalNegOne ((Pi.single (M := fun _ ↦ ℤ[T;T⁻¹]) (D.toPDCode.edge h) 1) c.val) =
+        (Pi.single (M := fun _ ↦ ℤ) (D.toPDCode.edge h) 1) c.val := by
+    by_cases he : c.val = D.toPDCode.edge h <;> simp [he]
   have hSA : S * A = Matrix.diagonal d * F := by
     ext (i | i) c
-    · rw [show (S * A) (.inl i) c = A (.inl i) c + A (.inr i.1) c by
+    · rw [show (S * A) (.inl i) c = A (.inl i) c + A (.inr i.val) c by
         simp [S, B, Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply], Matrix.diagonal_mul]
       dsimp [A, F, reducedAlexanderRaw, d]
       simp only [underRelationVec, overRelationVec, PDCode.foxCrossingVec, Pi.sub_apply,
         Pi.add_apply, Pi.smul_apply, smul_eq_mul, map_sub, map_mul, map_one, hT_neg, hev_s]
-      have hq := D.isOver_underIncomingSlot i.1
-      generalize D.underIncomingSlot i.1 = q at hq ⊢
-      fin_cases q <;> cases hb : D.overPair i.1 <;> simp_all [PDCode.isOver_def] <;> ring
+      have hq := D.isOver_underIncomingSlot i.val
+      generalize D.underIncomingSlot i.val = q at hq ⊢
+      fin_cases q <;> cases hb : D.overPair i.val <;> simp_all [PDCode.isOver_def] <;> ring
     · rw [show (S * A) (.inr i) c = A (.inr i) c by
         simp [S, Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply], Matrix.diagonal_mul]
       dsimp [A, F, reducedAlexanderRaw, d]
@@ -1214,9 +1211,10 @@ theorem natAbs_evalNegOne_det_reducedAlexanderMatrix_eq_foxDeterminant
     rw [← D.elementaryIdeal_one_eq_span_det_reducedAlexanderMatrix hplanar hconn hc0,
       ← D.elementaryIdeal_one_eq_span_det_reducedAlexanderMatrix hplanar hconn hc0]
   obtain ⟨u, hu⟩ := Ideal.span_singleton_eq_span_singleton.mp hspan
-  obtain ⟨η, k, hη, hu_eq⟩ := isUnit_iff_exists_zpow.mp u.isUnit
+  obtain ⟨η, hη, k, hu_eq⟩ := isUnit_iff.mp u.isUnit
+  rw [Int.isUnit_iff] at hη
   have hu_abs : ((u : ℤ[T;T⁻¹]).evalNegOne).natAbs = 1 := by
-    rw [hu_eq, map_mul, evalNegOne_C, evalNegOne_T, Int.natAbs_mul,
+    rw [← hu_eq, map_mul, evalNegOne_C, evalNegOne_T, Int.natAbs_mul,
       show η.natAbs = 1 by rcases hη with rfl | rfl <;> rfl,
       Int.natAbs_eq_iff.mpr (Int.isUnit_iff.mp ((-1 : ℤˣ) ^ k).isUnit)]
   have heq_abs : ((D.reducedAlexanderMatrix e₀ v₀).det.evalNegOne).natAbs =

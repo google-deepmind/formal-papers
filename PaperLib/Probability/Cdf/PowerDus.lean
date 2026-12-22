@@ -45,6 +45,11 @@ This module develops the DUS (`u ↦ (exp u - 1) / (exp 1 - 1)`) and Power Gener
   `ProbabilityTheory.survivalFun_pgdusTransform`, `ProbabilityTheory.hazardRate_pgdusTransform`:
   PGDUS measure transform and distributional functionals.
 * `ProbabilityTheory.pgdusTransform_eq_withDensity`: Lebesgue density pushforward theorem.
+
+## References
+
+* P Gauthami, V M Chacko, *On a new PGDUS transformed model using Inverse Weibull distribution*,
+  arXiv:2504.12307 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

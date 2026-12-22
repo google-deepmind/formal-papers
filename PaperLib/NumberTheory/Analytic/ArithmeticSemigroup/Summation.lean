@@ -41,6 +41,11 @@ Chebyshev functions on arithmetic semigroups following J. Knopfmacher,
   `NumberTheory.ArithmeticSemigroup.SatisfiesAxiomA.summable_norm_cpow_neg`,
   `NumberTheory.ArithmeticSemigroup.SatisfiesAxiomA.exists_differentiableOn_semigroupZeta_sub`:
   semigroup zeta series, absolute convergence, and meromorphic continuation
+
+## References
+
+* Giovanna De Lauri, Dan Fretwell, Jack Ye, *On smooth elements in arithmetic semigroups*,
+  arXiv:2609.29748 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -242,8 +247,8 @@ theorem vonMangoldt_one : A.vonMangoldt 1 = 0 := by
   linarith [one_lt_pow₀ (A.one_lt_norm_prime hp) (by omega : k ≠ 0)]
 
 private def primePowSigmaElem (g : G)
-    (x : (p : (A.factorization g).support) × Fin (A.primeExponent g p.1)) : G :=
-  (x.1.1 : G) ^ (x.2.1 + 1)
+    (x : (p : (A.factorization g).support) × Fin (A.primeExponent g p.val)) : G :=
+  (x.1.val : G) ^ (x.2.val + 1)
 
 /-- **Logarithmic divisor sum identity**: for every `g : G`, summing `Λ_G(d)` over all `d ∣ g`
 (taken inside `A.elemFinset (A.norm g)`) equals `log |g|`. -/
@@ -257,20 +262,20 @@ theorem sum_vonMangoldt_dvd_eq_log_norm (g : G) [DecidablePred (· ∣ g)] :
     have hp_eq : p₁ = p₂ := by
       by_contra hne
       have h1 := congrArg (fun z ↦ A.primeExponent z p₁) heq
-      rw [A.primeExponent_pow, A.primeExponent_pow, A.primeExponent_single p₁.2,
-        A.primeExponent_single p₂.2] at h1
+      rw [A.primeExponent_pow, A.primeExponent_pow, A.primeExponent_single p₁.property,
+        A.primeExponent_single p₂.property] at h1
       simp only [↓reduceIte, mul_one, Ne.symm hne, mul_zero] at h1
       omega
     subst hp_eq
     have h1 := congrArg (fun z ↦ A.primeExponent z p₁) heq
-    rw [A.primeExponent_pow, A.primeExponent_pow, A.primeExponent_single p₁.2] at h1
+    rw [A.primeExponent_pow, A.primeExponent_pow, A.primeExponent_single p₁.property] at h1
     simp only [↓reduceIte, mul_one] at h1
     have hk_eq : k₁ = k₂ := by
       change k₁ + 1 = k₂ + 1 at h1
       omega
     subst hk_eq
     rfl
-  let img := (Finset.univ : Finset ((p : s) × Fin (A.primeExponent g p.1))).image
+  let img := (Finset.univ : Finset ((p : s) × Fin (A.primeExponent g p.val))).image
     (primePowSigmaElem A g)
   have hsub : img ⊆ (A.elemFinset (A.norm g)).filter (· ∣ g) := by
     intro d hd
@@ -279,12 +284,12 @@ theorem sum_vonMangoldt_dvd_eq_log_norm (g : G) [DecidablePred (· ∣ g)] :
       rw [A.dvd_iff_forall_primeExponent_le]
       intro q
       dsimp only [primePowSigmaElem]
-      rw [A.primeExponent_pow, A.primeExponent_single x.1.1.2]
+      rw [A.primeExponent_pow, A.primeExponent_single x.1.val.property]
       split_ifs with heq
       · subst heq
         simp only [mul_one]
-        have hlt : x.2.1 < A.primeExponent g x.1.1 := x.2.2
-        change x.2.1 + 1 ≤ A.primeExponent g x.1.1
+        have hlt : x.2.val < A.primeExponent g x.1.val := x.2.isLt
+        change x.2.val + 1 ≤ A.primeExponent g x.1.val
         omega
       · simp
     rcases hdvd with ⟨c, hgc⟩
@@ -315,12 +320,12 @@ theorem sum_vonMangoldt_dvd_eq_log_norm (g : G) [DecidablePred (· ∣ g)] :
   rw [hfilt, ← Finset.sum_subset hsub hzero, Finset.sum_image (fun _ _ _ _ h ↦ he_inj h),
     Fintype.sum_sigma]
   have hinner : ∀ p : s,
-      (∑ k : Fin (A.primeExponent g p.1), A.vonMangoldt (primePowSigmaElem A g ⟨p, k⟩)) =
-        (A.primeExponent g p.1 : ℝ) * Real.log (A.norm (p.1 : G)) := by
+      (∑ k : Fin (A.primeExponent g p.val), A.vonMangoldt (primePowSigmaElem A g ⟨p, k⟩)) =
+        (A.primeExponent g p.val : ℝ) * Real.log (A.norm (p.val : G)) := by
     intro p
-    have hterm : ∀ k : Fin (A.primeExponent g p.1),
-        A.vonMangoldt (primePowSigmaElem A g ⟨p, k⟩) = Real.log (A.norm (p.1 : G)) := fun k ↦
-      A.vonMangoldt_prime_pow p.1.2 (Nat.succ_pos k.1)
+    have hterm : ∀ k : Fin (A.primeExponent g p.val),
+        A.vonMangoldt (primePowSigmaElem A g ⟨p, k⟩) = Real.log (A.norm (p.val : G)) := fun k ↦
+      A.vonMangoldt_prime_pow p.val.property (Nat.succ_pos k.val)
     simp [hterm]
   simp_rw [hinner]
   rw [Finset.sum_coe_sort s
@@ -625,8 +630,8 @@ private lemma dyadicShellIndex_bounds (A : ArithmeticSemigroup G) (g : G) :
 private lemma dyadicShell_tsum_le (A : ArithmeticSemigroup G)
     {C₀ δ σ : ℝ} (hδ : 0 < δ) (hδσ : δ < σ)
     (hbound : ∀ t ≥ 1, (A.elemCount t : ℝ) ≤ C₀ * t ^ δ) (n : ℕ) :
-    Summable (fun x : {g : G // dyadicShellIndex A g = n} ↦ (A.norm x.1) ^ (-σ)) ∧
-      ∑' x : {g : G // dyadicShellIndex A g = n}, (A.norm x.1) ^ (-σ) ≤
+    Summable (fun x : {g : G // dyadicShellIndex A g = n} ↦ (A.norm x.val) ^ (-σ)) ∧
+      ∑' x : {g : G // dyadicShellIndex A g = n}, (A.norm x.val) ^ (-σ) ≤
         C₀ * Real.exp (δ * Real.log 2) * (Real.exp ((δ - σ) * Real.log 2)) ^ n := by
   classical
   have hlog2 : 0 < Real.log 2 := Real.log_pos one_lt_two
@@ -648,7 +653,7 @@ private lemma dyadicShell_tsum_le (A : ArithmeticSemigroup G)
       A.elemCount (Real.exp (((n : ℝ) + 1) * Real.log 2)) := by
     rw [ArithmeticSemigroup.elemCount_def, ← Fintype.card_coe]
     exact Fintype.card_le_of_injective
-      (fun x ↦ ⟨x.1, (Finset.mem_filter.mp ((hshell_mem x.1).mpr x.2)).1⟩)
+      (fun x ↦ ⟨x.val, (Finset.mem_filter.mp ((hshell_mem x.val).mpr x.property)).1⟩)
       (fun a b h ↦ Subtype.ext (Subtype.mk.inj h))
   have hge1 : 1 ≤ Real.exp (((n : ℝ) + 1) * Real.log 2) := Real.one_le_exp (by positivity)
   have hcard : (Fintype.card {g : G // dyadicShellIndex A g = n} : ℝ) ≤
@@ -661,14 +666,14 @@ private lemma dyadicShell_tsum_le (A : ArithmeticSemigroup G)
           rw [mul_assoc C₀, ← Real.exp_add]; congr 2; ring
   have hσ0 : 0 < σ := hδ.trans hδσ
   have hterm_le : ∀ x : {g : G // dyadicShellIndex A g = n},
-      (A.norm x.1) ^ (-σ) ≤ Real.exp (-σ * Real.log 2 * n) := by
+      (A.norm x.val) ^ (-σ) ≤ Real.exp (-σ * Real.log 2 * n) := by
     intro x
-    have hlow := (dyadicShellIndex_bounds A x.1).1
-    rw [x.2] at hlow
-    calc (A.norm x.1) ^ (-σ) ≤ (Real.exp ((n : ℝ) * Real.log 2)) ^ (-σ) :=
+    have hlow := (dyadicShellIndex_bounds A x.val).1
+    rw [x.property] at hlow
+    calc (A.norm x.val) ^ (-σ) ≤ (Real.exp ((n : ℝ) * Real.log 2)) ^ (-σ) :=
           Real.rpow_le_rpow_of_nonpos (Real.exp_pos _) hlow (by linarith)
       _ = Real.exp (-σ * Real.log 2 * n) := by rw [← Real.exp_mul]; congr 1; ring
-  calc ∑ x : {g : G // dyadicShellIndex A g = n}, (A.norm x.1) ^ (-σ)
+  calc ∑ x : {g : G // dyadicShellIndex A g = n}, (A.norm x.val) ^ (-σ)
       ≤ ∑ _x : {g : G // dyadicShellIndex A g = n}, Real.exp (-σ * Real.log 2 * n) :=
         Finset.sum_le_sum fun x _ ↦ hterm_le x
     _ = (Fintype.card {g : G // dyadicShellIndex A g = n} : ℝ) *
@@ -677,7 +682,7 @@ private lemma dyadicShell_tsum_le (A : ArithmeticSemigroup G)
     _ ≤ (C₀ * Real.exp (δ * Real.log 2) * Real.exp (δ * Real.log 2 * n)) *
           Real.exp (-σ * Real.log 2 * n) := by gcongr
     _ = C₀ * Real.exp (δ * Real.log 2) * (Real.exp ((δ - σ) * Real.log 2)) ^ n := by
-        rw [← Real.exp_nat_mul, mul_assoc (C₀ * Real.exp (δ * Real.log 2)), ← Real.exp_add]
+        rw [← Real.exp_natCast_mul, mul_assoc (C₀ * Real.exp (δ * Real.log 2)), ← Real.exp_add]
         congr 2; ring
 
 private lemma summable_rpow_neg_of_elemCount_le (A : ArithmeticSemigroup G)
@@ -693,14 +698,14 @@ private lemma summable_rpow_neg_of_elemCount_le (A : ArithmeticSemigroup G)
       C₀ * Real.exp (δ * Real.log 2) * (Real.exp ((δ - σ) * Real.log 2)) ^ n :=
     (summable_geometric_of_lt_one hq0 hq1).mul_left _
   have hfiber : ∀ n : ℕ,
-      Summable (fun x : {g : G // dyadicShellIndex A g = n} ↦ (A.norm x.1) ^ (-σ)) ∧
-        ∑' x : {g : G // dyadicShellIndex A g = n}, (A.norm x.1) ^ (-σ) ≤
+      Summable (fun x : {g : G // dyadicShellIndex A g = n} ↦ (A.norm x.val) ^ (-σ)) ∧
+        ∑' x : {g : G // dyadicShellIndex A g = n}, (A.norm x.val) ^ (-σ) ≤
           C₀ * Real.exp (δ * Real.log 2) * (Real.exp ((δ - σ) * Real.log 2)) ^ n :=
     dyadicShell_tsum_le A hδ hδσ hbound
   have hsum_shells : Summable fun n : ℕ ↦
-      ∑' x : {g : G // dyadicShellIndex A g = n}, (A.norm x.1) ^ (-σ) :=
+      ∑' x : {g : G // dyadicShellIndex A g = n}, (A.norm x.val) ^ (-σ) :=
     hgeom.of_nonneg_of_le
-      (fun n ↦ tsum_nonneg fun x ↦ Real.rpow_nonneg (A.norm_pos x.1).le _)
+      (fun n ↦ tsum_nonneg fun x ↦ Real.rpow_nonneg (A.norm_pos x.val).le _)
       (fun n ↦ (hfiber n).2)
   exact (summable_partition
     (s := fun n : ℕ ↦ {g : G | dyadicShellIndex A g = n})

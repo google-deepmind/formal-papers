@@ -38,6 +38,12 @@ axioms:
   `Optimization.Bilevel.integral_norm_neumannHypergradEst_sub_sq_le`,
   `Optimization.Bilevel.integral_norm_neumannHypergradEst_sub_le`.
 * `Optimization.Bilevel.exists_stochastic_bilevel_neumann_witness`.
+
+## References
+
+* Peiwen Qiu, Yining Li, Zhuqing Liu, Prashant Khanduri, Jia Liu, et al., *DIAMOND: Taming
+  Sample and Communication Complexities in Decentralized Bilevel Optimization*, arXiv:2212.02376
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

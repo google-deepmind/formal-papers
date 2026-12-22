@@ -31,6 +31,11 @@ component-merging laws and bounds on `H.spanningSub`.
   and exact single-hyperedge component-merging identities and inequalities.
 - `Hypergraph.exists_isConnected_and_not_isConnected`: `[Nontrivial]` positive and negative
   connectedness witnesses on `Fin 3`.
+
+## References
+
+* Adam Sanitt, John Talbot, *The density Tur\'an problem for hypergraphs*, arXiv:2108.13709
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -96,20 +101,21 @@ theorem VertReachable.trans {H : Hypergraph V} {u v w : V} (huv : H.VertReachabl
 /-- Adjacent vertices in `H` are reachable from one another in `H`. -/
 theorem VertReachable.of_adj {H : Hypergraph V} {u v : V} (hadj : H.Adj u v) :
     H.VertReachable u v := by
-  obtain ⟨e, he, hu, hv⟩ := hadj
-  exact ⟨H.mem_vertexSet_of_mem_edgeSet he hu, H.mem_vertexSet_of_mem_edgeSet he hv,
-    .single ⟨e, he, hu, hv⟩⟩
+  have ⟨_, e, he, hu, hv⟩ := hadj
+  exact ⟨H.mem_vertexSet_of_mem_edgeSet he hu, H.mem_vertexSet_of_mem_edgeSet he hv, .single hadj⟩
 
 /-- Any two vertices belonging to a common hyperedge `e ∈ E(H)` are reachable from one another. -/
 theorem VertReachable.of_mem_edgeSet {H : Hypergraph V} {e : Set V} (he : e ∈ E(H))
-    {u v : V} (hu : u ∈ e) (hv : v ∈ e) : H.VertReachable u v :=
-  VertReachable.of_adj ⟨e, he, hu, hv⟩
+    {u v : V} (hu : u ∈ e) (hv : v ∈ e) : H.VertReachable u v := by
+  by_cases huv : u = v
+  · subst huv; exact VertReachable.refl (H.mem_vertexSet_of_mem_edgeSet he hu)
+  · exact VertReachable.of_adj ⟨huv, e, he, hu, hv⟩
 
 private lemma reflTransGen_adj_of_subset {H₁ H₂ : Hypergraph V} (hE : E(H₁) ⊆ E(H₂)) {u v : V}
     (hrel : Relation.ReflTransGen H₁.Adj u v) : Relation.ReflTransGen H₂.Adj u v := by
   induction hrel with
   | refl => exact .refl
-  | tail _ ha ih => obtain ⟨e, he, hx, hy⟩ := ha; exact ih.tail ⟨e, hE he, hx, hy⟩
+  | tail _ ha ih => obtain ⟨hne, e, he, hx, hy⟩ := ha; exact ih.tail ⟨hne, e, hE he, hx, hy⟩
 
 /-- Vertex reachability is monotone under subhypergraph inclusion. -/
 theorem VertReachable.of_isSubhypergraph {H₁ H₂ : Hypergraph V} (hsub : H₁.IsSubhypergraph H₂)
@@ -129,7 +135,7 @@ theorem primalGraph_induce_reachable_iff {H : Hypergraph V} {u v : V(H)} :
   rw [SimpleGraph.reachable_iff_reflTransGen]
   refine ⟨fun h ↦ ?_, ?_⟩
   · induction h with
-    | refl => exact VertReachable.refl u.2
+    | refl => exact VertReachable.refl u.property
     | tail _ hadj ih =>
       exact ih.trans (VertReachable.of_adj (primalGraph_adj.mp (SimpleGraph.induce_adj.mp hadj)).2)
   · rintro ⟨-, -, h⟩
@@ -139,13 +145,10 @@ theorem primalGraph_induce_reachable_iff {H : Hypergraph V} {u v : V(H)} :
       induction hrel with
       | refl => exact .refl
       | @tail z w _ hadj ih =>
-        rcases hadj with ⟨e, he, hz, hw⟩
-        have hzV : z ∈ V(H) := H.mem_vertexSet_of_mem_edgeSet he hz
-        by_cases hzw : z = w
-        · subst hzw; exact ih hzV
-        · exact (ih hzV).tail
-            (SimpleGraph.induce_adj.mpr (primalGraph_adj.mpr ⟨hzw, e, he, hz, hw⟩))
-    exact key u.2 v.2 h
+        have ⟨hzw, e, he, hz, _⟩ := hadj
+        exact (ih (H.mem_vertexSet_of_mem_edgeSet he hz)).tail
+          (SimpleGraph.induce_adj.mpr (primalGraph_adj.mpr ⟨hzw, hadj⟩))
+    exact key u.property v.property h
 
 /-- Vertex reachability in `H` holds if and only if `u` and `v` lie in `V(H)` and are reachable in
 `H.primalGraph.induce V(H)`. -/
@@ -278,7 +281,7 @@ theorem trivialOn_componentOf {s : Set V} {u : V} (hu : u ∈ s) :
   refine ⟨fun ⟨_, _, hr⟩ ↦ ?_, ?_⟩
   · cases hr with
     | refl => rfl
-    | tail _ hadj => obtain ⟨_, he, -⟩ := hadj; simp at he
+    | tail _ hadj => obtain ⟨_, _, he, -⟩ := hadj; simp at he
   · rintro rfl; exact ⟨hu, hu, .refl⟩
 
 /-- The connected components of `trivialOn s` are the singletons `{u}` for `u ∈ s`. -/
@@ -321,7 +324,7 @@ theorem isConnected_iff_componentCount_eq_one (H : Hypergraph V) :
       exact ⟨fun hv ↦ H.componentOf_subset_vertexSet u₀ hv,
         fun hv ↦ mem_componentOf_iff.mpr (hreach hu₀ hv)⟩
   · rintro ⟨C, hC⟩
-    have hne : V(H).Nonempty := Set.nonempty_iff_ne_empty.mpr fun hemp ↦
+    have hne : V(H).Nonempty := Set.ne_empty_iff_nonempty.mp fun hemp ↦
       (Set.singleton_nonempty C).ne_empty (hC.symm.trans (components_eq_empty_iff.mpr hemp))
     refine ⟨hne, fun u hu v hv ↦ ?_⟩
     have huC : H.componentOf u = C :=
@@ -347,15 +350,16 @@ theorem componentCount_spanningSub_empty (H : Hypergraph V) :
 
 private lemma spanningSub_union_singleton_adj_iff {H : Hypergraph V} {S : Set (Set V)}
     {e : Set V} (he : e ∈ E(H)) {x y : V} :
-    (H.spanningSub (S ∪ {e})).Adj x y ↔ (H.spanningSub S).Adj x y ∨ (x ∈ e ∧ y ∈ e) := by
+    (H.spanningSub (S ∪ {e})).Adj x y ↔
+      (H.spanningSub S).Adj x y ∨ (x ≠ y ∧ x ∈ e ∧ y ∈ e) := by
   simp only [Adj, mem_spanningSub_edgeSet_iff, Set.mem_union, Set.mem_singleton_iff]
   refine ⟨?_, ?_⟩
-  · rintro ⟨f, ⟨hfS | rfl, hfE⟩, hx, hy⟩
-    · exact Or.inl ⟨f, ⟨hfS, hfE⟩, hx, hy⟩
-    · exact Or.inr ⟨hx, hy⟩
-  · rintro (⟨f, hf, hx, hy⟩ | ⟨hx, hy⟩)
-    · exact ⟨f, ⟨Or.inl hf.1, hf.2⟩, hx, hy⟩
-    · exact ⟨e, ⟨Or.inr rfl, he⟩, hx, hy⟩
+  · rintro ⟨hxy, f, ⟨hfS | rfl, hfE⟩, hx, hy⟩
+    · exact Or.inl ⟨hxy, f, ⟨hfS, hfE⟩, hx, hy⟩
+    · exact Or.inr ⟨hxy, hx, hy⟩
+  · rintro (⟨hxy, f, hf, hx, hy⟩ | ⟨hxy, hx, hy⟩)
+    · exact ⟨hxy, f, ⟨Or.inl hf.1, hf.2⟩, hx, hy⟩
+    · exact ⟨hxy, e, ⟨Or.inr rfl, he⟩, hx, hy⟩
 
 private lemma spanningSub_union_singleton_vertReachable_iff {H : Hypergraph V} {S : Set (Set V)}
     {e : Set V} (he : e ∈ E(H)) {u v : V} :
@@ -374,7 +378,7 @@ private lemma spanningSub_union_singleton_vertReachable_iff {H : Hypergraph V} {
     induction hrel with
     | refl => exact Or.inl (VertReachable.refl huS)
     | @tail x y _ hadj ih =>
-      rcases (spanningSub_union_singleton_adj_iff he).mp hadj with hG | ⟨hxe, hye⟩
+      rcases (spanningSub_union_singleton_adj_iff he).mp hadj with hG | ⟨_, hxe, hye⟩
       · have hxy : (H.spanningSub S).VertReachable x y := VertReachable.of_adj hG
         rcases ih with hux | ⟨hmu, w, hw, hxw⟩
         · exact Or.inl (hux.trans hxy)
@@ -575,9 +579,9 @@ private lemma componentCount_spanningSub_union_empty (H : Hypergraph V) (T : Set
     (H.spanningSub (T ∪ {∅})).componentCount = (H.spanningSub T).componentCount := by
   have hadj : (H.spanningSub (T ∪ {∅})).Adj = (H.spanningSub T).Adj := by
     ext x y; simp only [Adj, mem_spanningSub_edgeSet_iff, Set.mem_union, Set.mem_singleton_iff]
-    refine ⟨?_, fun ⟨f, hf, hx, hy⟩ ↦ ⟨f, ⟨Or.inl hf.1, hf.2⟩, hx, hy⟩⟩
-    rintro ⟨f, ⟨hfT | rfl, hfE⟩, hx, hy⟩
-    · exact ⟨f, ⟨hfT, hfE⟩, hx, hy⟩
+    refine ⟨?_, fun ⟨hxy, f, hf, hx, hy⟩ ↦ ⟨hxy, f, ⟨Or.inl hf.1, hf.2⟩, hx, hy⟩⟩
+    rintro ⟨hxy, f, ⟨hfT | rfl, hfE⟩, hx, hy⟩
+    · exact ⟨hxy, f, ⟨hfT, hfE⟩, hx, hy⟩
     · simp at hx
   have hcomp : (H.spanningSub (T ∪ {∅})).components = (H.spanningSub T).components := by
     ext C; simp only [mem_components_iff, spanningSub_vertexSet]
@@ -663,7 +667,7 @@ theorem exists_vertReachable_and_not_vertReachable_fin_three :
     induction hr with
     | refl => exact hx
     | tail _ hadj _ =>
-      obtain ⟨e, he, -, hy⟩ := hadj
+      obtain ⟨_, e, he, -, hy⟩ := hadj
       have heq : e = {0, 1} := he
       exact heq ▸ hy
   have h2 : (2 : Fin 3) ∈ ({0, 1} : Set (Fin 3)) := hmem hrel (by simp)

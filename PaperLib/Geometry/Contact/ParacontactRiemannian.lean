@@ -258,7 +258,7 @@ variable [FiniteDimensional ℝ V]
 
 private def eigenTripleEquiv (S : ParacontactStructure V) :
     (ℝ × S.plusEigen × S.minusEigen) ≃ₗ[ℝ] V where
-  toFun p := p.1 • S.ξ + p.2.1.1 + p.2.2.1
+  toFun p := p.1 • S.ξ + p.2.1.val + p.2.2.val
   invFun w := (S.η w,
     ⟨(1 / 2 : ℝ) • (S.horizProj w + S.φ w), (S.mem_plusEigen).mpr ⟨by simp, by
       rw [map_smul, map_add, S.φ_horizProj, S.φ_apply_φ, S.horizProj_apply]; module⟩⟩,
@@ -269,10 +269,10 @@ private def eigenTripleEquiv (S : ParacontactStructure V) :
     simp only [Prod.smul_fst, Prod.smul_snd, Submodule.coe_smul_of_tower, smul_eq_mul,
       RingHom.id_apply]; module
   left_inv := fun ⟨c, u, v⟩ ↦ by
-    rcases (S.mem_plusEigen).mp u.2 with ⟨huη, huφ⟩
-    rcases (S.mem_minusEigen).mp v.2 with ⟨hvη, hvφ⟩
-    have hη : S.η (c • S.ξ + u.1 + v.1) = c := by simp [huη, hvη]
-    have hφ : S.φ (c • S.ξ + u.1 + v.1) = u.1 - v.1 := by
+    rcases (S.mem_plusEigen).mp u.property with ⟨huη, huφ⟩
+    rcases (S.mem_minusEigen).mp v.property with ⟨hvη, hvφ⟩
+    have hη : S.η (c • S.ξ + u.val + v.val) = c := by simp [huη, hvη]
+    have hφ : S.φ (c • S.ξ + u.val + v.val) = u.val - v.val := by
       rw [map_add, map_add, map_smul, S.φ_ξ, smul_zero, zero_add, huφ, hvφ, sub_eq_add_neg]
     refine Prod.ext hη (Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)) <;>
       · dsimp only; rw [S.horizProj_apply, hη, hφ]; module
@@ -299,7 +299,7 @@ theorem trace_φ_eq_finrank_sub (S : ParacontactStructure V) :
   have h0 : ∑ u : Unit, c.repr (S.φ (c (Sum.inl u))) (Sum.inl u) = 0 := by
     refine Finset.sum_eq_zero fun u _ ↦ ?_
     have hcu : c (Sum.inl u) = S.ξ := by simp [c, e, b0, eigenTripleEquiv]
-    rw [hcu, S.φ_ξ, map_zero, Finsupp.coe_zero, Pi.zero_apply]
+    rw [hcu, S.φ_ξ, map_zero, FunLike.coe_zero, Pi.zero_apply]
   have hp : ∑ i : Fin (Module.finrank ℝ S.plusEigen),
       c.repr (S.φ (c (Sum.inr (Sum.inl i)))) (Sum.inr (Sum.inl i)) =
       (Module.finrank ℝ S.plusEigen : ℝ) := by
@@ -307,7 +307,7 @@ theorem trace_φ_eq_finrank_sub (S : ParacontactStructure V) :
         c.repr (S.φ (c (Sum.inr (Sum.inl i)))) (Sum.inr (Sum.inl i)) = 1 := by
       have hφ : S.φ (c (Sum.inr (Sum.inl i))) = c (Sum.inr (Sum.inl i)) := by
         have hmem : c (Sum.inr (Sum.inl i)) = (bp i : V) := by simp [c, e, eigenTripleEquiv]
-        rw [hmem]; exact ((S.mem_plusEigen).mp (bp i).2).2
+        rw [hmem]; exact ((S.mem_plusEigen).mp (bp i).property).2
       rw [hφ, c.repr_self, Finsupp.single_eq_same]
     simp [hterm]
   have hm : ∑ j : Fin (Module.finrank ℝ S.minusEigen),
@@ -317,8 +317,8 @@ theorem trace_φ_eq_finrank_sub (S : ParacontactStructure V) :
         c.repr (S.φ (c (Sum.inr (Sum.inr j)))) (Sum.inr (Sum.inr j)) = -1 := by
       have hφ : S.φ (c (Sum.inr (Sum.inr j))) = -c (Sum.inr (Sum.inr j)) := by
         have hmem : c (Sum.inr (Sum.inr j)) = (bm j : V) := by simp [c, e, eigenTripleEquiv]
-        rw [hmem]; exact ((S.mem_minusEigen).mp (bm j).2).2
-      rw [hφ, map_neg, Finsupp.coe_neg, Pi.neg_apply, c.repr_self, Finsupp.single_eq_same]
+        rw [hmem]; exact ((S.mem_minusEigen).mp (bm j).property).2
+      rw [hφ, map_neg, FunLike.coe_neg, Pi.neg_apply, c.repr_self, Finsupp.single_eq_same]
     simp [hterm]
   rw [h0, hp, hm]; ring
 
@@ -346,7 +346,7 @@ theorem isParacomplex_ofOrthonormalBasis3 (b : Module.Basis (Fin 3) ℝ V) :
   rw [isParacomplex_def, LinearMap.trace_eq_matrix_trace ℝ b]
   simp only [Matrix.trace, Matrix.diag_apply, LinearMap.toMatrix_apply, Fin.sum_univ_three,
     ofOrthonormalBasis3_φ_zero, ofOrthonormalBasis3_φ_one, ofOrthonormalBasis3_φ_two,
-    map_zero, Finsupp.coe_zero, Pi.zero_apply, Module.Basis.repr_self, Finsupp.single_apply]
+    map_zero, FunLike.coe_zero, Pi.zero_apply, Module.Basis.repr_self, Finsupp.single_apply]
   norm_num
 
 namespace IsRiemannianCompatible
@@ -525,7 +525,7 @@ theorem mdifferentiableAt_η_apply {Y : Π x : M, TangentSpace I x} {x : M}
     (hY : MDiffAt (T% Y) x) : MDiffAt (fun y ↦ S.η y (Y y)) x := by
   rw [show (fun y ↦ S.η y (Y y)) = fun y ↦ S.metric y (S.ξ y) (Y y) from
     funext fun y ↦ (S.metric_ξ_apply y (Y y)).symm]
-  exact S.metric.mdifferentiableAt_apply (S.mdifferentiableAt_ξ x) hY
+  exact S.metric.mdifferentiableAt_apply (by simp) (S.mdifferentiableAt_ξ x) hY
 
 /-! ### 3. Levi-Civita Connection, Fundamental Tensor `F`, `∇η`, and `dη` -/
 
@@ -1434,7 +1434,7 @@ theorem nonParacomplexWitness3_trace_eq_two :
   rw [LinearMap.trace_eq_matrix_trace ℝ stdBasis3]
   simp only [Matrix.trace, Matrix.diag_apply, LinearMap.toMatrix_apply, Fin.sum_univ_three,
     nonParacomplexWitness3, Module.Basis.constr_basis, Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.cons_val, map_zero, Finsupp.coe_zero, Pi.zero_apply, Module.Basis.repr_self,
+    Matrix.cons_val, map_zero, FunLike.coe_zero, Pi.zero_apply, Module.Basis.repr_self,
     Finsupp.single_eq_same]
   norm_num
 

@@ -48,6 +48,11 @@ theorems for the free Poisson algebra `FreePoissonAlgebra R X` over an arbitrary
   `Poisson.EnvelopingAlgebra.linearIndependent_hamWord`,
   `Poisson.EnvelopingAlgebra.freePoissonOneEquiv`: Poincare-Birkhoff-Witt basis for
   `FreePoissonAlgebra R X` and isomorphism `U(P_R({*})) ≃ₐ[R] R[X_0, X_1]`.
+
+## References
+
+* Ivan Shestakov, Zerui Zhang, *An Anick type wild automorphism of free Poisson algebras*,
+  arXiv:2407.04919 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -711,7 +716,7 @@ private lemma pbwBracketOp_comm_pbwDeriv_iota {R X : Type*} [CommRing R]
   simp only [LieHom.comp_apply, LieHom.id_apply] at hval
   have hu : u ∈ S := by
     rw [← hval]
-    exact (liftS u).2
+    exact (liftS u).property
   exact hu v
 
 private noncomputable def pbwJacobiError {R X : Type*} [CommRing R]
@@ -892,7 +897,7 @@ private noncomputable def pbwActionHom (R : Type*) (X : Type*) [CommRing R] :
         { toFun := fun a ↦ pbwBracketOp a + (pbwDeriv R X a).restrictScalars R
           map_add' := fun a b ↦ LinearMap.ext fun v ↦ Finsupp.ext fun w ↦ by
             simp only [pbwBracketOp, Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_apply,
-              map_add, LinearMap.add_apply, Finsupp.add_apply, LinearMap.restrictScalars_apply]
+              map_add, LinearMap.add_apply, add_apply, LinearMap.restrictScalars_apply]
             abel
           map_smul' := fun r a ↦ LinearMap.ext fun v ↦ Finsupp.ext fun w ↦ by
             simp [pbwBracketOp] }
@@ -904,7 +909,7 @@ private noncomputable def pbwActionHom (R : Type*) (X : Type*) [CommRing R] :
               pbwBracketOp a (pbwBracketOp b v) - pbwBracketOp b (pbwBracketOp a v) := by
           ext w
           simp only [pbwBracketOp, Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_apply,
-            Finsupp.sub_apply]
+            sub_apply]
           rw [(FreePoissonAlgebra.isPoissonBracket_bracket R X).leibniz_bracket a b (v w)]
           abel
         simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.sub_apply]

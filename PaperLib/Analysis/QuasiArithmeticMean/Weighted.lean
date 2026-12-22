@@ -44,6 +44,11 @@ nondegenerate real interval `I ⊆ ℝ`:
 * `MeasureTheory.isWeightedQuasiMeanFamily_of_generator`
 * `MeasureTheory.weightedPowerMean`, `MeasureTheory.weightedPowerMean_def`,
   `MeasureTheory.weightedPowerMean_isWeightedQuasiMeanFamily_witness`
+
+## References
+
+* Daniel Lazarev, *A Structural Characterization of Entropy Functionals*, arXiv:2608.13917
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -59,6 +59,8 @@ domains under standard Lean axioms:
 
 * P. Buser, *Geometry and spectra of compact Riemann surfaces*, Progress in Mathematics, vol. 106,
   Birkhäuser Boston, 1992, Theorem 8.2.1.
+* Kei Funano, *A note on the distribution of Neumann eigenvalues of the Laplacian on a Euclidean
+  convex domain*, arXiv:2603.16135 (2026) (source licensed under CC BY 4.0).
 -/
 
 open scoped Topology InnerProductSpace NNReal ENNReal
@@ -134,7 +136,7 @@ theorem IsMeasurePartition.pairwiseDisjoint {n m : ℕ}
   by_contra hne_emp
   have hne : ((Ωi i : Set (EuclideanSpace ℝ (Fin n))) ∩
       (Ωi j : Set (EuclideanSpace ℝ (Fin n)))).Nonempty :=
-    Set.nonempty_iff_ne_empty.mpr hne_emp
+    Set.ne_empty_iff_nonempty.mp hne_emp
   have hpos : 0 < volume ((Ωi i : Set (EuclideanSpace ℝ (Fin n))) ∩
       (Ωi j : Set (EuclideanSpace ℝ (Fin n)))) :=
     ((Ωi i).isOpen.inter (Ωi j).isOpen).measure_pos volume hne
@@ -331,8 +333,8 @@ theorem neumannEigenvalue_one_eq_zero_of_not_isPreconnected {n : ℕ}
     rw [Fin.sum_univ_two] at hc
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at hc
     have hval0 : c 0 • W1p.value e₁ + c 1 • W1p.value e₂ = 0 := by
-      have h := congr_arg (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)) hc
-      simpa only [map_add, map_smul, map_zero, W1p.valueL_apply] using h
+      have h := congr_arg (W1p.value (mu := volume) (Omega := Ω) (p := 2)) hc
+      simpa only [map_add, map_smul, map_zero] using h
     have hae0 : ∀ᵐ x ∂volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin n))),
         c 0 * S₁.indicator (fun _ ↦ (1 : ℝ)) x + c 1 * S₂.indicator (fun _ ↦ (1 : ℝ)) x = 0 := by
       have hsum_ae : (c 0 • W1p.value e₁ + c 1 • W1p.value e₂ :
@@ -394,8 +396,7 @@ theorem neumannEigenvalue_one_eq_zero_of_not_isPreconnected {n : ℕ}
     rw [Fin.sum_univ_two]
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
     have hg0 : W1p.gradient (c 0 • e₁ + c 1 • e₂) = 0 := by
-      rw [← W1p.gradientL_apply, map_add, map_smul, map_smul, W1p.gradientL_apply,
-        W1p.gradientL_apply, gradient_clopenIndicatorW1p, gradient_clopenIndicatorW1p,
+      rw [map_add, map_smul, map_smul, gradient_clopenIndicatorW1p, gradient_clopenIndicatorW1p,
         smul_zero, smul_zero, add_zero]
     rw [hg0, norm_zero, zero_pow two_ne_zero, zero_mul]
   exact le_antisymm hle0 (neumannEigenvalue_nonneg Ω 1)
@@ -408,7 +409,7 @@ theorem neumannEigenvalue_one_mul_norm_value_sq_le_of_integral_eq_zero {n : ℕ}
     (hne : (Ω : Set (EuclideanSpace ℝ (Fin n))).Nonempty)
     (hfin : MeasureTheory.volume (Ω : Set (EuclideanSpace ℝ (Fin n))) < ⊤)
     (hK : IsCompactOperator
-      (TauCeti.W1p.valueL (mu := MeasureTheory.volume) (Omega := Ω) (p := 2)))
+      (TauCeti.W1p.value (mu := MeasureTheory.volume) (Omega := Ω) (p := 2)))
     (u : TauCeti.W1p MeasureTheory.volume Ω 2)
     (hmean : ∫ x in (Ω : Set (EuclideanSpace ℝ (Fin n))), TauCeti.W1p.value u x = 0) :
     TauCeti.PDE.neumannEigenvalue Ω 1 * ‖TauCeti.W1p.value u‖ ^ 2 ≤
@@ -454,11 +455,11 @@ theorem buser_finsetInf_le_neumannEigenvalue {n m k : ℕ} (hn : 1 ≤ n) (hmk :
     (hne : (Ω : Set (EuclideanSpace ℝ (Fin n))).Nonempty)
     (hfin : MeasureTheory.volume (Ω : Set (EuclideanSpace ℝ (Fin n))) < ⊤)
     (hK : IsCompactOperator
-      (TauCeti.W1p.valueL (mu := MeasureTheory.volume) (Omega := Ω) (p := 2)))
+      (TauCeti.W1p.value (mu := MeasureTheory.volume) (Omega := Ω) (p := 2)))
     {Ωi : Fin m → TopologicalSpace.Opens (EuclideanSpace ℝ (Fin n))}
     (hpart : IsMeasurePartition Ω Ωi)
     (hKi : ∀ i, IsCompactOperator
-      (TauCeti.W1p.valueL (mu := MeasureTheory.volume) (Omega := Ωi i) (p := 2))) :
+      (TauCeti.W1p.value (mu := MeasureTheory.volume) (Omega := Ωi i) (p := 2))) :
     Finset.univ.inf' (Finset.univ_nonempty_iff.mpr ⟨⟨0, hpart.1⟩⟩)
       (fun i ↦ TauCeti.PDE.neumannEigenvalue (Ωi i) 1) ≤
     TauCeti.PDE.neumannEigenvalue Ω k := by
@@ -470,7 +471,7 @@ theorem buser_finsetInf_le_neumannEigenvalue {n m k : ℕ} (hn : 1 ≤ n) (hmk :
   let M : (Fin (m + 1) → ℝ) →ₗ[ℝ] (Fin m → ℝ) :=
     LinearMap.pi fun i : Fin m ↦
       ∑ j : Fin (m + 1),
-        (∫ x in (Ωi i : Set (EuclideanSpace ℝ (Fin n))), W1p.value (eigvec j.1) x) •
+        (∫ x in (Ωi i : Set (EuclideanSpace ℝ (Fin n))), W1p.value (eigvec j.val) x) •
           LinearMap.proj j
   have hlt_dim : Module.finrank ℝ (Fin m → ℝ) < Module.finrank ℝ (Fin (m + 1) → ℝ) := by
     rw [Module.finrank_pi, Module.finrank_pi, Fintype.card_fin, Fintype.card_fin]
@@ -478,20 +479,20 @@ theorem buser_finsetInf_le_neumannEigenvalue {n m k : ℕ} (hn : 1 ≤ n) (hmk :
   have hker_ne : LinearMap.ker M ≠ ⊥ := LinearMap.ker_ne_bot_of_finrank_lt hlt_dim
   obtain ⟨c, hc_ker, hc_ne⟩ := (Submodule.ne_bot_iff _).mp hker_ne
   have hMc : M c = 0 := LinearMap.mem_ker.mp hc_ker
-  let u : W1p volume Ω 2 := ∑ j : Fin (m + 1), c j • eigvec j.1
-  have hvu : W1p.value u = ∑ j : Fin (m + 1), c j • basis j.1 := by
-    rw [← W1p.valueL_apply]
+  let u : W1p volume Ω 2 := ∑ j : Fin (m + 1), c j • eigvec j.val
+  have hvu : W1p.value u = ∑ j : Fin (m + 1), c j • basis j.val := by
     dsimp only [u]
     rw [map_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [map_smul, W1p.valueL_apply, hval j.1]
+    rw [map_smul, hval j.val]
   have hortho_sum : ∀ j₁ : Fin (m + 1),
-      ∑ j₂ : Fin (m + 1), ⟪basis j₁.1, c j₂ • basis j₂.1⟫_ℝ = c j₁ := by
+      ∑ j₂ : Fin (m + 1), ⟪basis j₁.val, c j₂ • basis j₂.val⟫_ℝ = c j₁ := by
     intro j₁
     rw [Finset.sum_eq_single j₁]
-    · rw [inner_smul_right, real_inner_self_eq_norm_sq, basis.orthonormal.1 j₁.1, one_pow, mul_one]
+    · rw [inner_smul_right, real_inner_self_eq_norm_sq, basis.orthonormal.1 j₁.val, one_pow,
+        mul_one]
     · intro j₂ _ hj₂
-      have hval_ne : j₂.1 ≠ j₁.1 := fun heq ↦ hj₂ (Fin.ext heq)
+      have hval_ne : j₂.val ≠ j₁.val := fun heq ↦ hj₂ (Fin.ext heq)
       rw [inner_smul_right, basis.orthonormal.2 hval_ne.symm, mul_zero]
     · intro hnot
       exact absurd (Finset.mem_univ j₁) hnot
@@ -507,36 +508,36 @@ theorem buser_finsetInf_le_neumannEigenvalue {n m k : ℕ} (hn : 1 ≤ n) (hmk :
   have hgrad_u : ‖W1p.gradient u‖ ^ 2 ≤ neumannEigenvalue Ω k * ‖W1p.value u‖ ^ 2 := by
     have hbilin_u : ∀ v : W1p volume Ω 2,
         neumannDirichletBilin Ω u v =
-          ∑ j : Fin (m + 1), c j * neumannDirichletBilin Ω (eigvec j.1) v := by
+          ∑ j : Fin (m + 1), c j * neumannDirichletBilin Ω (eigvec j.val) v := by
       intro v
       dsimp only [u]
       rw [map_sum, LinearMap.sum_apply]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       rw [map_smul, LinearMap.smul_apply, smul_eq_mul]
     have hgrad_eq : ‖W1p.gradient u‖ ^ 2 =
-        ∑ j : Fin (m + 1), neumannEigenvalue Ω j.1 * c j ^ 2 := by
+        ∑ j : Fin (m + 1), neumannEigenvalue Ω j.val * c j ^ 2 := by
       rw [← neumannDirichletBilin_self Ω u, hbilin_u u]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [heig_μ j.1 u, hμ j.1, neumannL2Bilin_apply, hval j.1, hvu, inner_sum, hortho_sum j]
+      rw [heig_μ j.val u, hμ j.val, neumannL2Bilin_apply, hval j.val, hvu, inner_sum, hortho_sum j]
       ring
     rw [hgrad_eq, hnorm_u, Finset.mul_sum]
     refine Finset.sum_le_sum fun j _ ↦ ?_
-    exact mul_le_mul_of_nonneg_right (hmono (by omega : j.1 ≤ k)) (sq_nonneg (c j))
+    exact mul_le_mul_of_nonneg_right (hmono (by omega : j.val ≤ k)) (sq_nonneg (c j))
   set μ_min : ℝ := Finset.univ.inf' (Finset.univ_nonempty_iff.mpr ⟨⟨0, hpart.1⟩⟩)
     (fun i ↦ neumannEigenvalue (Ωi i) 1)
   have hvu_sum_ae : (W1p.value u :
       Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin n))))) =ᵐ[
         volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin n)))]
-      fun x ↦ ∑ j : Fin (m + 1), c j * W1p.value (eigvec j.1) x := by
-    have hvu_eig : W1p.value u = ∑ j : Fin (m + 1), c j • W1p.value (eigvec j.1) := by
+      fun x ↦ ∑ j : Fin (m + 1), c j * W1p.value (eigvec j.val) x := by
+    have hvu_eig : W1p.value u = ∑ j : Fin (m + 1), c j • W1p.value (eigvec j.val) := by
       rw [hvu]
-      refine Finset.sum_congr rfl fun j _ ↦ by rw [hval j.1]
+      refine Finset.sum_congr rfl fun j _ ↦ by rw [hval j.val]
     have hlp_sum : ∀ (s : Finset (Fin (m + 1))),
-        ((∑ j ∈ s, c j • W1p.value (eigvec j.1) :
+        ((∑ j ∈ s, c j • W1p.value (eigvec j.val) :
             Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin n))))) :
           EuclideanSpace ℝ (Fin n) → ℝ) =ᵐ[
             volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin n)))]
-        fun x ↦ ∑ j ∈ s, c j * W1p.value (eigvec j.1) x := by
+        fun x ↦ ∑ j ∈ s, c j * W1p.value (eigvec j.val) x := by
       intro s
       classical
       induction s using Finset.induction_on with
@@ -547,9 +548,9 @@ theorem buser_finsetInf_le_neumannEigenvalue {n m k : ℕ} (hn : 1 ≤ n) (hmk :
         rw [hx, Pi.zero_apply, Finset.sum_empty]
       | @insert a s ha ih =>
         rw [Finset.sum_insert ha]
-        filter_upwards [Lp.coeFn_add (c a • W1p.value (eigvec a.1))
-            (∑ j ∈ s, c j • W1p.value (eigvec j.1)),
-          Lp.coeFn_smul (c a) (W1p.value (eigvec a.1)), ih] with x hadd hsm hsum
+        filter_upwards [Lp.coeFn_add (c a • W1p.value (eigvec a.val))
+            (∑ j ∈ s, c j • W1p.value (eigvec j.val)),
+          Lp.coeFn_smul (c a) (W1p.value (eigvec a.val)), ih] with x hadd hsm hsum
         rw [hadd, Pi.add_apply, hsm, Pi.smul_apply, smul_eq_mul, hsum, Finset.sum_insert ha]
     rw [hvu_eig]
     exact hlp_sum Finset.univ
@@ -564,13 +565,13 @@ theorem buser_finsetInf_le_neumannEigenvalue {n m k : ℕ} (hn : 1 ≤ n) (hmk :
     let u_i : W1p volume (Ωi i) 2 := W1p.restrictL (hpart.2.2.1 i) u
     have hmean_i : ∫ x in (Ωi i : Set (EuclideanSpace ℝ (Fin n))), W1p.value u_i x = 0 := by
       have hae_i : W1p.value u_i =ᵐ[volume.restrict (Ωi i : Set (EuclideanSpace ℝ (Fin n)))]
-          fun x ↦ ∑ j : Fin (m + 1), c j * W1p.value (eigvec j.1) x :=
+          fun x ↦ ∑ j : Fin (m + 1), c j * W1p.value (eigvec j.val) x :=
         (W1p.value_restrictL_ae (hpart.2.2.1 i) u).trans
           (ae_mono (Measure.restrict_mono hsub_i le_rfl) hvu_sum_ae)
       have hint_j : ∀ j : Fin (m + 1),
-          Integrable (fun x ↦ c j * W1p.value (eigvec j.1) x)
+          Integrable (fun x ↦ c j * W1p.value (eigvec j.val) x)
             (volume.restrict (Ωi i : Set (EuclideanSpace ℝ (Fin n)))) := fun j ↦
-        (((Lp.memLp (W1p.value (eigvec j.1))).integrable one_le_two).mono_measure
+        (((Lp.memLp (W1p.value (eigvec j.val))).integrable one_le_two).mono_measure
           (Measure.restrict_mono hsub_i le_rfl)).const_mul (c j)
       rw [integral_congr_ae hae_i, integral_finsetSum Finset.univ fun j _ ↦ hint_j j]
       have hMc_i : M c i = 0 := congr_fun hMc i
@@ -578,9 +579,10 @@ theorem buser_finsetInf_le_neumannEigenvalue {n m k : ℕ} (hn : 1 ≤ n) (hmk :
       simp only [LinearMap.pi_apply, LinearMap.sum_apply, LinearMap.smul_apply,
         LinearMap.proj_apply, smul_eq_mul] at hMc_i
       calc ∑ j : Fin (m + 1), ∫ x in (Ωi i : Set (EuclideanSpace ℝ (Fin n))),
-              c j * W1p.value (eigvec j.1) x
+              c j * W1p.value (eigvec j.val) x
           = ∑ j : Fin (m + 1),
-              (∫ x in (Ωi i : Set (EuclideanSpace ℝ (Fin n))), W1p.value (eigvec j.1) x) * c j := by
+              (∫ x in (Ωi i : Set (EuclideanSpace ℝ (Fin n))), W1p.value
+                  (eigvec j.val) x) * c j := by
             refine Finset.sum_congr rfl fun j _ ↦ ?_
             rw [integral_const_mul, mul_comm]
         _ = 0 := hMc_i
@@ -628,11 +630,11 @@ theorem buser_exists_le_neumannEigenvalue {n m k : ℕ} (hn : 1 ≤ n) (hmk : m 
     (hne : (Ω : Set (EuclideanSpace ℝ (Fin n))).Nonempty)
     (hfin : MeasureTheory.volume (Ω : Set (EuclideanSpace ℝ (Fin n))) < ⊤)
     (hK : IsCompactOperator
-      (TauCeti.W1p.valueL (mu := MeasureTheory.volume) (Omega := Ω) (p := 2)))
+      (TauCeti.W1p.value (mu := MeasureTheory.volume) (Omega := Ω) (p := 2)))
     {Ωi : Fin m → TopologicalSpace.Opens (EuclideanSpace ℝ (Fin n))}
     (hpart : IsMeasurePartition Ω Ωi)
     (hKi : ∀ i, IsCompactOperator
-      (TauCeti.W1p.valueL (mu := MeasureTheory.volume) (Omega := Ωi i) (p := 2))) :
+      (TauCeti.W1p.value (mu := MeasureTheory.volume) (Omega := Ωi i) (p := 2))) :
     ∃ i : Fin m,
       TauCeti.PDE.neumannEigenvalue (Ωi i) 1 ≤ TauCeti.PDE.neumannEigenvalue Ω k := by
   have hinf := buser_finsetInf_le_neumannEigenvalue hn hmk hne hfin hK hpart hKi
@@ -656,9 +658,9 @@ theorem neumannEigenvalue_prodOpen_le_left {n₁ n₂ : ℕ} (hn₁ : 1 ≤ n₁
     (hne₂ : (Ω₂ : Set (EuclideanSpace ℝ (Fin n₂))).Nonempty)
     (hfin₂ : MeasureTheory.volume (Ω₂ : Set (EuclideanSpace ℝ (Fin n₂))) < ⊤)
     (hK₁ : IsCompactOperator
-      (TauCeti.W1p.valueL (mu := MeasureTheory.volume) (Omega := Ω₁) (p := 2)))
+      (TauCeti.W1p.value (mu := MeasureTheory.volume) (Omega := Ω₁) (p := 2)))
     (hK₂ : IsCompactOperator
-      (TauCeti.W1p.valueL (mu := MeasureTheory.volume) (Omega := Ω₂) (p := 2)))
+      (TauCeti.W1p.value (mu := MeasureTheory.volume) (Omega := Ω₂) (p := 2)))
     (k : ℕ) :
     TauCeti.PDE.neumannEigenvalue (TauCeti.PDE.prodOpen Ω₁ Ω₂) k ≤
       TauCeti.PDE.neumannEigenvalue Ω₁ k := by
@@ -690,9 +692,9 @@ theorem neumannEigenvalue_prodOpen_le_right {n₁ n₂ : ℕ} (hn₁ : 1 ≤ n�
     (hne₂ : (Ω₂ : Set (EuclideanSpace ℝ (Fin n₂))).Nonempty)
     (hfin₁ : MeasureTheory.volume (Ω₁ : Set (EuclideanSpace ℝ (Fin n₁))) < ⊤)
     (hK₁ : IsCompactOperator
-      (TauCeti.W1p.valueL (mu := MeasureTheory.volume) (Omega := Ω₁) (p := 2)))
+      (TauCeti.W1p.value (mu := MeasureTheory.volume) (Omega := Ω₁) (p := 2)))
     (hK₂ : IsCompactOperator
-      (TauCeti.W1p.valueL (mu := MeasureTheory.volume) (Omega := Ω₂) (p := 2)))
+      (TauCeti.W1p.value (mu := MeasureTheory.volume) (Omega := Ω₂) (p := 2)))
     (k : ℕ) :
     TauCeti.PDE.neumannEigenvalue (TauCeti.PDE.prodOpen Ω₁ Ω₂) k ≤
       TauCeti.PDE.neumannEigenvalue Ω₂ k := by

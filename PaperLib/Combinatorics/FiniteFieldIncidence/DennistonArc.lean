@@ -3,7 +3,8 @@ module
 public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.RingTheory.Trace.Basic
 
-import PaperLib.FieldTheory.Finite.SubfieldLattice
+import Mathlib.Algebra.GroupWithZero.Units.Equiv
+import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.FieldTheory.Finite.Trace
 import Mathlib.LinearAlgebra.Projectivization.Cardinality
 
@@ -139,7 +140,7 @@ variable (F) in
 /-- Every finite field `F` of characteristic `2` contains an element `θ` of absolute trace `1`. -/
 theorem exists_trace_eq_one_zmod_two [Algebra (ZMod 2) F] :
     ∃ θ : F, Algebra.trace (ZMod 2) F θ = 1 :=
-  FiniteField.trace_surjective (K := ZMod 2) (L := F) 1
+  Algebra.trace_surjective (ZMod 2) F 1
 
 /-- Over a finite field `F` of characteristic `2`, if `Algebra.trace (ZMod 2) F θ = 1`, then the
 binary quadratic form `dennistonQuadForm θ` is anisotropic: `R_θ(p) = 0 ↔ p = 0`. -/
@@ -187,8 +188,8 @@ theorem natCard_dennistonQuadForm_fiber [Algebra (ZMod 2) F] {θ : F}
     (hθ : Algebra.trace (ZMod 2) F θ = 1) {lam : F} (hlam : lam ≠ 0) :
     Nat.card {p : F × F | dennistonQuadForm θ p = lam} = Nat.card F + 1 := by
   let f : {p : F × F | dennistonQuadForm θ p = lam} → ℙ F (F × F) :=
-    fun p ↦ Projectivization.mk F p.1 (fun hp0 ↦ hlam (by
-      have hp : dennistonQuadForm θ p.1 = lam := p.2
+    fun p ↦ Projectivization.mk F p.val (fun hp0 ↦ hlam (by
+      have hp : dennistonQuadForm θ p.val = lam := p.property
       rw [hp0, dennistonQuadForm_zero] at hp
       exact hp.symm))
   have hf_bij : Function.Bijective f := by
@@ -270,8 +271,12 @@ theorem natCard_dennistonAffineSet [Finite F] [Algebra (ZMod 2) F] {θ : F}
   let _ : Fintype A := Fintype.ofFinite A
   have heq : (dennistonAffineSet θ A : Type _) ≃
       Σ a : A, {p : F × F | dennistonQuadForm θ p = (a : F)} :=
-    { toFun := fun p ↦ ⟨⟨dennistonQuadForm θ p.1, p.2⟩, ⟨p.1, rfl⟩⟩
-      invFun := fun ⟨a, p⟩ ↦ ⟨p.1, by change dennistonQuadForm θ p.1 ∈ A; rw [p.2]; exact a.2⟩
+    { toFun := fun p ↦ ⟨⟨dennistonQuadForm θ p.val, p.property⟩, ⟨p.val, rfl⟩⟩
+      invFun := fun ⟨a, p⟩ ↦
+        ⟨p.val, by
+          change dennistonQuadForm θ p.val ∈ A
+          rw [p.property]
+          exact a.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun ⟨⟨a, ha⟩, ⟨p, hp⟩⟩ ↦ by
         refine Sigma.ext (Subtype.ext hp) ?_
@@ -391,13 +396,13 @@ theorem natCard_affineLine_inter_dennistonAffineSet [Finite F] [Algebra (ZMod 2)
       ({u + t • v | t : F} ∩ dennistonAffineSet θ A : Set (F × F)) ≃
         {t : F | dennistonQuadForm θ (u + t • v) ∈ A} :=
     { toFun := fun p ↦
-        ⟨Classical.choose p.2.1, by
-          have ht := Classical.choose_spec p.2.1
-          change dennistonQuadForm θ (u + Classical.choose p.2.1 • v) ∈ A
+        ⟨Classical.choose p.property.1, by
+          have ht := Classical.choose_spec p.property.1
+          change dennistonQuadForm θ (u + Classical.choose p.property.1 • v) ∈ A
           rw [ht]
-          exact p.2.2⟩
+          exact p.property.2⟩
       invFun := fun ⟨t, ht⟩ ↦ ⟨u + t • v, ⟨⟨t, rfl⟩, ht⟩⟩
-      left_inv := fun p ↦ Subtype.ext (Classical.choose_spec p.2.1)
+      left_inv := fun p ↦ Subtype.ext (Classical.choose_spec p.property.1)
       right_inv := fun ⟨t, _⟩ ↦
         Subtype.ext <| hparam_inj <|
           Classical.choose_spec (⟨t, rfl⟩ : ∃ s : F, u + s • v = u + t • v) }
@@ -484,16 +489,16 @@ theorem natCard_affineLine_inter_dennistonAffineSet [Finite F] [Algebra (ZMod 2)
         simp only [Set.mem_ofPred_eq, hT_eval, S_V, V]
         exact ⟨fun h ↦ ⟨⟨t, rfl⟩, h⟩, fun h ↦ h.2⟩
       rw [hset]
-      have hfiber : ∀ y : S_V, {t : F // T t = y.1} ≃ LinearMap.ker T := fun y ↦
-        let t₀ : F := Classical.choose y.2.1
-        have ht₀ : T t₀ = y.1 := Classical.choose_spec y.2.1
+      have hfiber : ∀ y : S_V, {t : F // T t = y.val} ≃ LinearMap.ker T := fun y ↦
+        let t₀ : F := Classical.choose y.property.1
+        have ht₀ : T t₀ = y.val := Classical.choose_spec y.property.1
         { toFun := fun ⟨t, ht⟩ ↦ ⟨t - t₀, by rw [LinearMap.mem_ker, map_sub, ht, ht₀, sub_self]⟩
           invFun := fun ⟨z, hz⟩ ↦ ⟨z + t₀, by rw [map_add, LinearMap.mem_ker.mp hz, zero_add, ht₀]⟩
           left_inv := fun ⟨t, _⟩ ↦ Subtype.ext (sub_add_cancel t t₀)
           right_inv := fun ⟨z, _⟩ ↦ Subtype.ext (add_sub_cancel_right z t₀) }
-      have hsigma : {t : F | T t ∈ S_V} ≃ Σ y : S_V, {t : F // T t = y.1} :=
+      have hsigma : {t : F | T t ∈ S_V} ≃ Σ y : S_V, {t : F // T t = y.val} :=
         { toFun := fun ⟨t, ht⟩ ↦ ⟨⟨T t, ht⟩, ⟨t, rfl⟩⟩
-          invFun := fun ⟨y, ⟨t, ht⟩⟩ ↦ ⟨t, by change T t ∈ S_V; rw [ht]; exact y.2⟩
+          invFun := fun ⟨y, ⟨t, ht⟩⟩ ↦ ⟨t, by change T t ∈ S_V; rw [ht]; exact y.property⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun ⟨⟨y, hy⟩, ⟨t, ht⟩⟩ ↦ by
             refine Sigma.ext (Subtype.ext ht) ?_
@@ -502,7 +507,7 @@ theorem natCard_affineLine_inter_dennistonAffineSet [Finite F] [Algebra (ZMod 2)
             rfl }
       rw [Nat.card_congr hsigma, Nat.card_eq_fintype_card, Fintype.card_sigma]
       simp_rw [← Nat.card_eq_fintype_card]
-      have hconst : ∀ y : S_V, Nat.card {t : F // T t = y.1} = 2 := fun y ↦ by
+      have hconst : ∀ y : S_V, Nat.card {t : F // T t = y.val} = 2 := fun y ↦ by
         rw [Nat.card_congr (hfiber y), hker_card]
       simp_rw [hconst]
       rw [Finset.sum_const, Finset.card_univ, smul_eq_mul, ← Nat.card_eq_fintype_card, mul_comm]
@@ -521,7 +526,7 @@ theorem natCard_affineLine_inter_dennistonAffineSet [Finite F] [Algebra (ZMod 2)
       exact Set.mem_insert 0 _
     · -- If `¬ A ≤ V`, pick `a₀ ∈ A \ V`. Since `dim(F ⧸ V) = 1`, `γ` and `a₀` lie in the same
       -- nonzero coset of `V`, so `a₀ + γ ∈ V` and `S_V ≃ A ⊓ V` has cardinality `|A| / 2`.
-      rw [IsConcreteLE.not_le_iff_exists] at hAV
+      rw [not_le_iff_exists_mem_notMem] at hAV
       obtain ⟨a₀, ha₀A, ha₀V⟩ := hAV
       have hsame_coset : a₀ + γ ∈ V := by
         have hq_a0 : Submodule.Quotient.mk (p := V) a₀ ≠ 0 := by
@@ -684,29 +689,29 @@ theorem mem_dennistonLift_iff [Algebra (ZMod 2) F] (θ : F) (A : Submodule (ZMod
 /-- Canonical bijection between `dennistonLift θ A` and `dennistonAffineSet θ A`. -/
 def dennistonLiftEquivAffineSet [Algebra (ZMod 2) F] (θ : F) (A : Submodule (ZMod 2) F) :
     dennistonLift θ A ≃ dennistonAffineSet θ A where
-  toFun v := ⟨(v.1 0, v.1 1), v.2.2⟩
-  invFun p := ⟨![p.1.1, p.1.2, 1], ⟨rfl, p.2⟩⟩
+  toFun v := ⟨(v.val 0, v.val 1), v.property.2⟩
+  invFun p := ⟨![p.val.1, p.val.2, 1], ⟨rfl, p.property⟩⟩
   left_inv v := Subtype.ext <| funext fun i ↦ by
-    fin_cases i <;> first | rfl | exact v.2.1.symm
+    fin_cases i <;> first | rfl | exact v.property.1.symm
   right_inv _ := Subtype.ext (Prod.ext rfl rfl)
 
 theorem dennistonLiftEquivAffineSet_def [Algebra (ZMod 2) F] (θ : F) (A : Submodule (ZMod 2) F) :
     dennistonLiftEquivAffineSet θ A =
-      { toFun := fun v ↦ ⟨(v.1 0, v.1 1), v.2.2⟩
-        invFun := fun p ↦ ⟨![p.1.1, p.1.2, 1], ⟨rfl, p.2⟩⟩
+      { toFun := fun v ↦ ⟨(v.val 0, v.val 1), v.property.2⟩
+        invFun := fun p ↦ ⟨![p.val.1, p.val.2, 1], ⟨rfl, p.property⟩⟩
         left_inv := fun v ↦ Subtype.ext <| funext fun i ↦ by
-          fin_cases i <;> first | rfl | exact v.2.1.symm
+          fin_cases i <;> first | rfl | exact v.property.1.symm
         right_inv := fun _ ↦ Subtype.ext (Prod.ext rfl rfl) } := rfl
 
 @[simp, grind =]
 theorem dennistonLiftEquivAffineSet_apply [Algebra (ZMod 2) F] (θ : F) (A : Submodule (ZMod 2) F)
     (v : dennistonLift θ A) :
-    (dennistonLiftEquivAffineSet θ A v : F × F) = (v.1 0, v.1 1) := rfl
+    (dennistonLiftEquivAffineSet θ A v : F × F) = (v.val 0, v.val 1) := rfl
 
 @[simp, grind =]
 theorem dennistonLiftEquivAffineSet_symm_apply [Algebra (ZMod 2) F] (θ : F)
     (A : Submodule (ZMod 2) F) (p : dennistonAffineSet θ A) :
-    ((dennistonLiftEquivAffineSet θ A).symm p : Fin 3 → F) = ![p.1.1, p.1.2, 1] := rfl
+    ((dennistonLiftEquivAffineSet θ A).symm p : Fin 3 → F) = ![p.val.1, p.val.2, 1] := rfl
 
 /-- Cardinality of the affine lift `dennistonLift θ A`:
 `Nat.card (dennistonLift θ A) = (Nat.card A - 1) * Nat.card F + Nat.card A`. -/

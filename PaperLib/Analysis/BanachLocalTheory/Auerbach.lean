@@ -52,6 +52,12 @@ yields an ambient Auerbach system and a continuous linear retraction `P : X →L
 - `TauCeti.exists_isAuerbach_euclideanSpace_fin_two`,
   `TauCeti.exists_not_isAuerbach_euclideanSpace_fin_two`: positive and negative non-vacuity
   witnesses on `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Arindam Chakraborty, *Bi-orthogonal spinors associated to T -pseudo-Hermitian Rashba
+  Hamiltonian : Time reversal in Clifford Algebra Cl3(R) and Pseudo-Supersymmetry*,
+  arXiv:2304.08097 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -202,7 +208,7 @@ theorem isAuerbach_iff {b : Module.Basis ι 𝕜 E} :
   classical
   rw [isAuerbach_def, TauCeti.isAuerbachSystem_iff]
   refine and_congr_right fun _ ↦ and_iff_left fun i j ↦ ?_
-  simp [Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply, eq_comm]
+  simp [Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply]
 
 namespace IsAuerbach
 
@@ -459,7 +465,7 @@ theorem exists_isIdempotentElem_range_eq_norm_le_finrank (M : Submodule 𝕜 X)
   · ext x
     simp only [LinearMap.mem_range, ContinuousLinearMap.coe_coe, Q, ContinuousLinearMap.comp_apply,
       Submodule.subtypeL_apply]
-    exact ⟨fun ⟨y, hy⟩ ↦ hy ▸ (P y).2, fun hx ↦ ⟨x, congrArg Subtype.val (hP ⟨x, hx⟩)⟩⟩
+    exact ⟨fun ⟨y, hy⟩ ↦ hy ▸ (P y).property, fun hx ↦ ⟨x, congrArg Subtype.val (hP ⟨x, hx⟩)⟩⟩
   · calc ‖Q‖ ≤ ‖M.subtypeL‖ * ‖P‖ := ContinuousLinearMap.opNorm_comp_le _ _
       _ ≤ 1 * ‖P‖ := by
         gcongr

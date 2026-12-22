@@ -60,6 +60,11 @@ This module develops matrix linear algebra over Cockle's split quaternion algebr
 * `Matrix.splitQuatBenIsraelIter`, `Matrix.splitQuatToReal_splitQuatBenIsraelIter`,
   `Matrix.tendsto_splitQuatBenIsraelIter_pinv`,
   `Matrix.tendsto_splitQuatFrobNorm_splitQuatBenIsraelIter_sub_pinv`.
+
+## References
+
+* Salman Ahmadi-Asl, Abbas Moradi, Yang Zhang, *Split Quaternion Toolbox: A MATLAB
+  Implementation*, arXiv:2610.39904 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1240,7 +1245,7 @@ submatrix `I × J`. -/
 
 /-- **Exact split-quaternion CUR recovery**: if `splitQuatToReal (A.submatrix I J)` has the same
 rank as `splitQuatToReal A`, then `splitQuatCurApprox A I J = A`. -/
-theorem splitQuatCurApprox_eq_self_of_rank_eq [Fintype n] [Fintype p] [Fintype q]
+theorem splitQuatCurApprox_eq_self_of_rank_eq [Finite n] [Fintype p] [Fintype q]
     (A : Matrix m n (SplitQuaternion ℝ)) (I : p → m) (J : q → n)
     (hrank : (splitQuatToReal (A.submatrix I J)).rank = (splitQuatToReal A).rank) :
     splitQuatCurApprox A I J = A := by

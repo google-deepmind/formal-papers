@@ -36,6 +36,11 @@ Structural equivalences for finite set partitions `Finpartition s` on a `Finset 
   `Finpartition.restrict_insertIntoBlock`
 - `Finpartition.peelEquiv`, `Finpartition.peelEquiv_inl`, `Finpartition.peelEquiv_inr`,
   `Finpartition.sum_peelEquiv`
+
+## References
+
+* Yongjiang Wu, Lihua Feng, *Random partition for Tokushige's $r$-wise intersecting conjecture*,
+  arXiv:2606.31075 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -72,16 +77,16 @@ def extendBlockEquiv {s D : Finset α} (hDs : D ⊆ s) (hD : D.Nonempty) :
     Finpartition (s \ D) ≃ {P : Finpartition s // D ∈ P.parts} where
   toFun Q := ⟨Q.extend hD.ne_empty Finset.sdiff_disjoint (Finset.sdiff_union_of_subset hDs),
     by rw [extend_parts]; exact Finset.mem_insert_self D Q.parts⟩
-  invFun P := P.1.restrict Finset.sdiff_subset
+  invFun P := P.val.restrict Finset.sdiff_subset
   left_inv Q := Finpartition.restrict_extend Q hD.ne_empty Finset.sdiff_disjoint
-    (Finset.sdiff_union_of_subset hDs) Finset.sdiff_subset
+    (Finset.sdiff_union_of_subset hDs)
   right_inv P := Subtype.ext <| Finpartition.ext <| by
-    rw [extend_parts, parts_restrict_sdiff_of_mem P.2, Finset.insert_erase P.2]
+    rw [extend_parts, parts_restrict_sdiff_of_mem P.property, Finset.insert_erase P.property]
 
 /-- Unfolding characterization of the forward map of `Finpartition.extendBlockEquiv`. -/
 theorem extendBlockEquiv_def {s D : Finset α} (hDs : D ⊆ s) (hD : D.Nonempty)
     (Q : Finpartition (s \ D)) :
-    (extendBlockEquiv hDs hD Q).1 =
+    (extendBlockEquiv hDs hD Q).val =
       Q.extend hD.ne_empty Finset.sdiff_disjoint (Finset.sdiff_union_of_subset hDs) := by
   rfl
 
@@ -89,14 +94,14 @@ theorem extendBlockEquiv_def {s D : Finset α} (hDs : D ⊆ s) (hD : D.Nonempty)
 @[simp, grind =]
 theorem parts_extendBlockEquiv {s D : Finset α} (hDs : D ⊆ s) (hD : D.Nonempty)
     (Q : Finpartition (s \ D)) :
-    (extendBlockEquiv hDs hD Q).1.parts = insert D Q.parts := by
+    (extendBlockEquiv hDs hD Q).val.parts = insert D Q.parts := by
   rfl
 
 /-- Adjoining `D` via `Finpartition.extendBlockEquiv` increases the block count by `1`. -/
 @[grind =]
 theorem card_parts_extendBlockEquiv {s D : Finset α} (hDs : D ⊆ s) (hD : D.Nonempty)
     (Q : Finpartition (s \ D)) :
-    #(extendBlockEquiv hDs hD Q).1.parts = #Q.parts + 1 := by
+    #(extendBlockEquiv hDs hD Q).val.parts = #Q.parts + 1 := by
   rw [extendBlockEquiv_def]
   exact card_extend Q D s
 
@@ -104,7 +109,7 @@ theorem card_parts_extendBlockEquiv {s D : Finset α} (hDs : D ⊆ s) (hD : D.No
 @[simp, grind =]
 theorem extendBlockEquiv_symm_apply {s D : Finset α} (hDs : D ⊆ s) (hD : D.Nonempty)
     (P : {P : Finpartition s // D ∈ P.parts}) :
-    (extendBlockEquiv hDs hD).symm P = P.1.restrict Finset.sdiff_subset := by
+    (extendBlockEquiv hDs hD).symm P = P.val.restrict Finset.sdiff_subset := by
   rfl
 
 end BlockEquiv
@@ -116,13 +121,13 @@ variable {α : Type*} [DecidableEq α]
 /-- Adjoining a fresh element `x ∉ s` as a singleton block `{x}` to a partition `Q` of `s`. -/
 def extendSingleton {s : Finset α} {x : α} (hx : x ∉ s) (Q : Finpartition s) :
     Finpartition (insert x s) :=
-  Q.extend (Finset.singleton_ne_empty x) (Finset.disjoint_singleton_right.2 hx)
+  Q.extend (Finset.singleton_nonempty x).ne_empty (Finset.disjoint_singleton_right.2 hx)
     (by rw [Finset.union_comm, Finset.singleton_union])
 
 /-- Unfolding characterization of `Finpartition.extendSingleton`. -/
 theorem extendSingleton_def {s : Finset α} {x : α} (hx : x ∉ s) (Q : Finpartition s) :
     extendSingleton hx Q =
-      Q.extend (Finset.singleton_ne_empty x) (Finset.disjoint_singleton_right.2 hx)
+      Q.extend (Finset.singleton_nonempty x).ne_empty (Finset.disjoint_singleton_right.2 hx)
         (by rw [Finset.union_comm, Finset.singleton_union]) := by
   rfl
 
@@ -150,9 +155,9 @@ theorem singleton_mem_extendSingleton {s : Finset α} {x : α} (hx : x ∉ s) (Q
 theorem restrict_extendSingleton {s : Finset α} {x : α} (hx : x ∉ s) (Q : Finpartition s) :
     (extendSingleton hx Q).restrict (Finset.subset_insert x s) = Q := by
   rw [extendSingleton_def]
-  exact Finpartition.restrict_extend Q (Finset.singleton_ne_empty x)
+  exact Finpartition.restrict_extend Q (Finset.singleton_nonempty x).ne_empty
     (Finset.disjoint_singleton_right.2 hx)
-    (by rw [Finset.union_comm, Finset.singleton_union]) (Finset.subset_insert x s)
+    (by rw [Finset.union_comm, Finset.singleton_union])
 
 /-- Inserting a fresh element `x ∉ s` into an existing block `C ∈ Q.parts` of a finite partition
 `Q` of `s`. -/
@@ -174,7 +179,7 @@ def insertIntoBlock {s : Finset α} {x : α} (hx : x ∉ s) (Q : Finpartition s)
   bot_notMem := by
     rw [Finset.mem_insert]
     rintro (h | h)
-    exacts [Finset.insert_ne_empty x C h.symm, Q.bot_notMem (Finset.mem_of_mem_erase h)]
+    exacts [(Finset.insert_nonempty x C).ne_empty h.symm, Q.bot_notMem (Finset.mem_of_mem_erase h)]
 
 /-- Unfolding characterization of `Finpartition.insertIntoBlock`. -/
 theorem insertIntoBlock_def {s : Finset α} {x : α} (hx : x ∉ s) (Q : Finpartition s)
@@ -284,7 +289,7 @@ private def peelEquivInv {s : Finset α} {x : α} (P : Finpartition (insert x s)
       exact Finset.mem_insert_self _ _⟩⟩
 
 private lemma sigma_parts_ext {s : Finset α} {Q₁ Q₂ : Finpartition s}
-    {C₁ : Q₁.parts} {C₂ : Q₂.parts} (hQ : Q₁ = Q₂) (hC : C₁.1 = C₂.1) :
+    {C₁ : Q₁.parts} {C₂ : Q₂.parts} (hQ : Q₁ = Q₂) (hC : C₁.val = C₂.val) :
     (⟨Q₁, C₁⟩ : Σ Q : Finpartition s, Q.parts) = ⟨Q₂, C₂⟩ := by
   cases hQ
   exact congrArg (Sigma.mk Q₁) (Subtype.ext hC)
@@ -351,7 +356,7 @@ theorem peelEquiv_inl {s : Finset α} {x : α} (hx : x ∉ s) (Q : Finpartition 
 `Finpartition.insertIntoBlock hx Q C.1 C.2`. -/
 @[simp, grind =]
 theorem peelEquiv_inr {s : Finset α} {x : α} (hx : x ∉ s) (Q : Finpartition s) (C : Q.parts) :
-    peelEquiv hx (.inr ⟨Q, C⟩) = insertIntoBlock hx Q C.1 C.2 := by
+    peelEquiv hx (.inr ⟨Q, C⟩) = insertIntoBlock hx Q C.val C.property := by
   rfl
 
 /-- Splitting a finite sum over `Finpartition (insert x s)` along `Finpartition.peelEquiv` when
@@ -360,7 +365,7 @@ theorem sum_peelEquiv {M : Type*} [AddCommMonoid M] {s : Finset α} {x : α} (hx
     (g : Finpartition (insert x s) → M) :
     (∑ P : Finpartition (insert x s), g P) =
       (∑ Q : Finpartition s, g (extendSingleton hx Q)) +
-        ∑ Q : Finpartition s, ∑ C : Q.parts, g (insertIntoBlock hx Q C.1 C.2) := by
+        ∑ Q : Finpartition s, ∑ C : Q.parts, g (insertIntoBlock hx Q C.val C.property) := by
   rw [← (peelEquiv hx).sum_comp, ← Finset.univ_disjSum_univ, Finset.sum_disjSum,
     ← Finset.univ_sigma_univ, Finset.sum_sigma]
   simp

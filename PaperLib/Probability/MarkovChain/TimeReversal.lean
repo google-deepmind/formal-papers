@@ -304,7 +304,7 @@ private lemma markovChainLaw_map_pair_apply_singleton [MeasurableSingletonClass 
     ((markovChainLaw π κ).map fun ω ↦ (ω 0, ω 1)) {(x, y)} = π {x} * κ x {y} := by
   let w : Fin 2 → S := ![x, y]
   have hmap : (fun ω : ℕ → S ↦ (ω 0, ω 1)) =
-      (fun u : Fin 2 → S ↦ (u 0, u 1)) ∘ (fun ω (i : Fin 2) ↦ ω i.1) := rfl
+      (fun u : Fin 2 → S ↦ (u 0, u 1)) ∘ (fun ω (i : Fin 2) ↦ ω i.val) := rfl
   rw [hmap, ← Measure.map_map (by fun_prop) (by fun_prop),
     Measure.map_apply (by fun_prop) (measurableSet_singleton (x, y))]
   have hpre : (fun u : Fin 2 → S ↦ (u 0, u 1)) ⁻¹' {(x, y)} = {w} := by
@@ -323,9 +323,9 @@ probability of observing `(w N, ..., w 0)` under `markovChainLaw π (κ.timeReve
 theorem Invariant.markovChainLaw_map_prefix_apply_singleton_eq_timeReversed {κ : Kernel S S}
     [IsMarkovKernel κ] {π : Measure S} [SigmaFinite π] (hπ : κ.Invariant π) (N : ℕ)
     (w : Fin (N + 1) → S) :
-    ((markovChainLaw π κ).map fun ω (i : Fin (N + 1)) ↦ ω i.1) {w} =
+    ((markovChainLaw π κ).map fun ω (i : Fin (N + 1)) ↦ ω i.val) {w} =
       ((@markovChainLaw S _ π (κ.timeReversed π) hπ.isMarkovKernel_timeReversed).map
-        fun ω (i : Fin (N + 1)) ↦ ω i.1) {revPrefix N w} := by
+        fun ω (i : Fin (N + 1)) ↦ ω i.val) {revPrefix N w} := by
   have := hπ.isMarkovKernel_timeReversed
   rw [markovChainLaw_map_prefix_apply_singleton, markovChainLaw_map_prefix_apply_singleton]
   simpa [revPrefix_apply, Fin.rev_zero] using
@@ -336,9 +336,9 @@ theorem Invariant.markovChainLaw_map_prefix_apply_singleton_eq_timeReversed {κ 
 `markovChainLaw π (κ.timeReversed π)`. -/
 theorem Invariant.markovChainLaw_map_prefix_map_revPrefix_eq {κ : Kernel S S} [IsMarkovKernel κ]
     {π : Measure S} [SigmaFinite π] (hπ : κ.Invariant π) (N : ℕ) :
-    ((markovChainLaw π κ).map fun ω (i : Fin (N + 1)) ↦ ω i.1).map (revPrefix N) =
+    ((markovChainLaw π κ).map fun ω (i : Fin (N + 1)) ↦ ω i.val).map (revPrefix N) =
       (@markovChainLaw S _ π (κ.timeReversed π) hπ.isMarkovKernel_timeReversed).map
-        fun ω (i : Fin (N + 1)) ↦ ω i.1 := by
+        fun ω (i : Fin (N + 1)) ↦ ω i.val := by
   refine Measure.ext_of_singleton fun w ↦ ?_
   rw [Measure.map_apply (measurable_revPrefix N) (measurableSet_singleton w)]
   have hpre : revPrefix N ⁻¹' ({w} : Set (Fin (N + 1) → S)) = {revPrefix N w} := by
@@ -355,10 +355,10 @@ all `(N + 1)`-step prefix laws, reversal symmetry at horizon `N = 1`, and symmet
 joint law `(ω 0, ω 1)`. -/
 theorem tfae_isReversible_revPrefix (κ : Kernel S S) [IsMarkovKernel κ] (π : Measure S) :
     [ κ.IsReversible π,
-      ∀ N : ℕ, ((markovChainLaw π κ).map fun ω (i : Fin (N + 1)) ↦ ω i.1).map (revPrefix N) =
-        (markovChainLaw π κ).map fun ω (i : Fin (N + 1)) ↦ ω i.1,
-      ((markovChainLaw π κ).map fun ω (i : Fin 2) ↦ ω i.1).map (revPrefix 1) =
-        (markovChainLaw π κ).map fun ω (i : Fin 2) ↦ ω i.1,
+      ∀ N : ℕ, ((markovChainLaw π κ).map fun ω (i : Fin (N + 1)) ↦ ω i.val).map (revPrefix N) =
+        (markovChainLaw π κ).map fun ω (i : Fin (N + 1)) ↦ ω i.val,
+      ((markovChainLaw π κ).map fun ω (i : Fin 2) ↦ ω i.val).map (revPrefix 1) =
+        (markovChainLaw π κ).map fun ω (i : Fin 2) ↦ ω i.val,
       (markovChainLaw π κ).map (fun ω ↦ (ω 1, ω 0)) =
         (markovChainLaw π κ).map (fun ω ↦ (ω 0, ω 1)) ].TFAE := by
   tfae_have 1 → 2 := fun hrev N ↦ by
@@ -374,9 +374,9 @@ theorem tfae_isReversible_revPrefix (κ : Kernel S S) [IsMarkovKernel κ] (π : 
   tfae_have 2 → 3 := fun h ↦ h 1
   tfae_have 3 → 4 := fun h ↦ by
     have hcomp1 : (fun ω : ℕ → S ↦ (ω 1, ω 0)) =
-        (fun u : Fin 2 → S ↦ (u 0, u 1)) ∘ revPrefix 1 ∘ (fun ω (i : Fin 2) ↦ ω i.1) := rfl
+        (fun u : Fin 2 → S ↦ (u 0, u 1)) ∘ revPrefix 1 ∘ (fun ω (i : Fin 2) ↦ ω i.val) := rfl
     have hcomp2 : (fun ω : ℕ → S ↦ (ω 0, ω 1)) =
-        (fun u : Fin 2 → S ↦ (u 0, u 1)) ∘ (fun ω (i : Fin 2) ↦ ω i.1) := rfl
+        (fun u : Fin 2 → S ↦ (u 0, u 1)) ∘ (fun ω (i : Fin 2) ↦ ω i.val) := rfl
     rw [hcomp1, ← Measure.map_map (by fun_prop) (by fun_prop),
       ← Measure.map_map (by fun_prop) (by fun_prop), h,
       Measure.map_map (by fun_prop) (by fun_prop), ← hcomp2]
@@ -403,14 +403,14 @@ theorem Invariant.isReversible_iff_markovChainLaw_timeReversed_eq {κ : Kernel S
         markovChainLaw π κ := by
   have := hπ.isMarkovKernel_timeReversed
   have h12 : κ.IsReversible π ↔
-      ∀ N : ℕ, ((markovChainLaw π κ).map fun ω (i : Fin (N + 1)) ↦ ω i.1).map (revPrefix N) =
-        (markovChainLaw π κ).map fun ω (i : Fin (N + 1)) ↦ ω i.1 :=
+      ∀ N : ℕ, ((markovChainLaw π κ).map fun ω (i : Fin (N + 1)) ↦ ω i.val).map (revPrefix N) =
+        (markovChainLaw π κ).map fun ω (i : Fin (N + 1)) ↦ ω i.val :=
     (tfae_isReversible_revPrefix κ π).out 1 2
   refine ⟨fun hrev ↦ ?_, fun heq ↦ h12.mpr fun N ↦ ?_⟩
   · refine (measure_eq_of_prefixProj_map_eq (μ := markovChainLaw π κ) fun n ↦ ?_).symm
     have hc : prefixProj S n =
         (fun (w : Fin (n + 1) → S) (i : Fin n) ↦ w i.castSucc) ∘
-          (fun ω (i : Fin (n + 1)) ↦ ω i.1) := by funext ω i; rfl
+          (fun ω (i : Fin (n + 1)) ↦ ω i.val) := by funext ω i; rfl
     rw [hc, ← Measure.map_map (by fun_prop) (by fun_prop),
       ← Measure.map_map (by fun_prop) (by fun_prop),
       ← hπ.markovChainLaw_map_prefix_map_revPrefix_eq n, h12.mp hrev n]

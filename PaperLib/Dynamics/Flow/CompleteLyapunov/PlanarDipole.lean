@@ -89,6 +89,11 @@ Euclidean spaces under standard Lean axioms:
   `ODE.not_exists_isCompleteLyapunovOn_planarDipoleField`
 * `ODE.mem_chainRecurrentSetOn_smul_planarDipoleField_of_ne_zero`,
   `ODE.chainRecurrentSetOn_smul_planarDipoleField_eq_univ_of_isCompleteOn`
+
+## References
+
+* Peter Giesl, Sigurdur Hafstein, Stefan Suhr, *Existence of complete Lyapunov functions with
+  prescribed orbital derivative*, arXiv:2107.00634 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

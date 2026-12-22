@@ -58,6 +58,12 @@ extreme-point linear programming attainment:
 - `LinearProgramming.exists_coupled_lp_extremePoint_and_interior_witness_fin2`,
   `LinearProgramming.exists_not_isLineFreeMatrix_empty_extremePoints_fin2`,
   `LinearProgramming.exists_not_bddAbove_no_max_fin2`.
+
+## References
+
+* Elisabeth Halser, Elisabeth Finhold, Neele Leithäuser, Tobias Seidel, Karl-Heinz Küfer,
+  *Multicriteria Adjustable Regret Robust Optimization for Building Energy Supply Design*,
+  arXiv:2407.17833 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

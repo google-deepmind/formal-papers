@@ -165,8 +165,9 @@ variable (R : Type*) [CommRing R] {ι : Type*}
 
 /-- The kernel of `coordProj R S` is `coordVarIdeal R Sᶜ`. -/
 @[simp, grind =] theorem ker_coordProj (S : Set ι) :
-    RingHom.ker (coordProj R S) = coordVarIdeal R Sᶜ := by
-  ext f; rw [RingHom.mem_ker, mem_coordVarIdeal_iff]
+    RingHom.ker (coordProj R S : _root_.MvPolynomial ι R →+* _root_.MvPolynomial ↥S R) =
+      coordVarIdeal R Sᶜ := by
+  ext f; rw [RingHom.mem_ker, AlgHom.coe_toRingHom, mem_coordVarIdeal_iff]
   refine ⟨fun hf m hm ↦ ?_, fun hf ↦ ?_⟩
   · by_contra! hzero
     have hsub : (m.support : Set ι) ⊆ Set.range (Subtype.val : ↥S → ι) := by
@@ -200,7 +201,7 @@ noncomputable def quotientCoordVarIdealComplAlgEquiv (S : Set ι) :
     ((Ideal.Quotient.mkₐ R (coordVarIdeal R Sᶜ)).comp (rename Subtype.val))
     (algHom_ext fun i ↦ by
       simp only [AlgHom.comp_apply, AlgHom.id_apply, rename_X, Ideal.Quotient.mkₐ_eq_mk]
-      rw [liftₐ_mk_eq R, coordProj_X_mem R i.2])
+      rw [liftₐ_mk_eq R, coordProj_X_mem R i.property])
     (Ideal.Quotient.algHom_ext R <| algHom_ext fun i ↦ by
       simp only [AlgHom.comp_apply, AlgHom.id_apply, Ideal.Quotient.mkₐ_eq_mk]; rw [liftₐ_mk_eq R]
       by_cases hi : i ∈ S
@@ -236,7 +237,7 @@ lemma quotientCoordVarIdealComplAlgEquiv_def (S : Set ι) :
 `X i.1`. -/
 @[grind =] lemma quotientCoordVarIdealComplAlgEquiv_symm_X (S : Set ι) (i : ↥S) :
     (quotientCoordVarIdealComplAlgEquiv R S).symm (X i) =
-      Ideal.Quotient.mk (coordVarIdeal R Sᶜ) (X i.1) := by simp
+      Ideal.Quotient.mk (coordVarIdeal R Sᶜ) (X i.val) := by simp
 
 /-- For `S ∈ F`, `coordProj R S` vanishes on `stanleyReisnerIdeal R F`. -/
 lemma coordProj_eq_zero_of_mem_stanleyReisnerIdeal {F : LowerSet (Set ι)} {S : Set ι}
@@ -291,14 +292,16 @@ theorem stanleyReisnerToFace_surjective {F : LowerSet (Set ι)} {S : Set ι} (hS
 /-- The kernel of `stanleyReisnerToFace R hS` is the image of `coordVarIdeal R Sᶜ` in
 `StanleyReisnerRing R F`. -/
 theorem ker_stanleyReisnerToFace {F : LowerSet (Set ι)} {S : Set ι} (hS : S ∈ F) :
-    RingHom.ker (stanleyReisnerToFace R hS) =
-      Ideal.map (stanleyReisnerMk R F) (coordVarIdeal R Sᶜ) := by
+    RingHom.ker (stanleyReisnerToFace R hS : StanleyReisnerRing R F →+* _root_.MvPolynomial ↥S R) =
+      Ideal.map (stanleyReisnerMk R F : _root_.MvPolynomial ι R →+* StanleyReisnerRing R F)
+        (coordVarIdeal R Sᶜ) := by
   refine le_antisymm (fun x hx ↦ ?_) (Ideal.map_le_iff_le_comap.mpr fun p hp ↦ ?_)
   · obtain ⟨p, rfl⟩ := stanleyReisnerMk_surjective R F x
-    rw [RingHom.mem_ker, stanleyReisnerToFace_mk, ← RingHom.mem_ker, ker_coordProj] at hx
+    rw [RingHom.mem_ker, AlgHom.coe_toRingHom, stanleyReisnerToFace_mk,
+      ← AlgHom.coe_toRingHom (coordProj R S), ← RingHom.mem_ker, ker_coordProj] at hx
     exact Ideal.mem_map_of_mem _ hx
-  · rwa [Ideal.mem_comap, RingHom.mem_ker, stanleyReisnerToFace_mk, ← RingHom.mem_ker,
-      ker_coordProj]
+  · simp only [Ideal.mem_comap, RingHom.mem_ker, AlgHom.coe_toRingHom, stanleyReisnerToFace_mk]
+    rwa [← AlgHom.coe_toRingHom (coordProj R S), ← RingHom.mem_ker, ker_coordProj]
 
 /-- For `hFG : F ≤ G` and `S ∈ F`, composing `stanleyReisnerToFace R hS` with
 `stanleyReisnerFactor R hFG` gives `stanleyReisnerToFace R (hFG hS)`. -/

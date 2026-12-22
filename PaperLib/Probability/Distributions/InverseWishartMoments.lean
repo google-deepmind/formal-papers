@@ -53,6 +53,12 @@ family `TauCeti.Probability.inverseWishartMeasure ν S` on
   `HasLaw.not_integrable_trace_sq_inv_mul_transpose_matrixNormal_zero_one`,
   `HasLaw.not_integrable_sq_trace_inv_mul_transpose_matrixNormal_zero_one`,
   `inverseWishartMoments_fin_two_six_witness`.
+
+## References
+
+* Karthik Duraisamy, *Finite Sample Analysis and Bounds of Generalization Error of Gradient
+  Descent in In-Context Linear Regression*, arXiv:2405.02462 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -427,10 +433,10 @@ private theorem inv_coe_lowerTriangleGram_apply_last_castSucc {q : ℕ}
         (Fin.last q) j₀.castSucc =
       -(x ⟨(Fin.last q, Fin.last q), le_rfl⟩ ^ 2)⁻¹ *
         ∑ k : Fin q, x ⟨(Fin.last q, k.castSucc), Fin.le_last _⟩ *
-          (TauCeti.lowerTriangleMatrix q (fun ij ↦ x ⟨(ij.1.1.castSucc, ij.1.2.castSucc),
-            Fin.castSucc_le_castSucc_iff.2 ij.2⟩))⁻¹ k j₀ := by
+          (TauCeti.lowerTriangleMatrix q (fun ij ↦ x ⟨(ij.val.1.castSucc, ij.val.2.castSucc),
+            Fin.castSucc_le_castSucc_iff.2 ij.property⟩))⁻¹ k j₀ := by
   set x₀ : TauCeti.lowerTriangle q → ℝ := fun ij ↦
-    x ⟨(ij.1.1.castSucc, ij.1.2.castSucc), Fin.castSucc_le_castSucc_iff.2 ij.2⟩
+    x ⟨(ij.val.1.castSucc, ij.val.2.castSucc), Fin.castSucc_le_castSucc_iff.2 ij.property⟩
   set L := TauCeti.lowerTriangleMatrix (q + 1) x with hLdef
   set L₀ := TauCeti.lowerTriangleMatrix q x₀ with hL₀def
   have htri : L.IsLowerTriangular := TauCeti.isLowerTriangular_lowerTriangleMatrix x
@@ -500,22 +506,23 @@ private theorem inv_coe_lowerTriangleGram_apply_last_castSucc {q : ℕ}
 private def choleskySplitEmbedding (q : ℕ) :
     (TauCeti.lowerTriangle q ⊕ Fin q ⊕ Unit) ↪ TauCeti.lowerTriangle (q + 1) where
   toFun
-    | Sum.inl ij => ⟨(ij.1.1.castSucc, ij.1.2.castSucc), Fin.castSucc_le_castSucc_iff.2 ij.2⟩
+    | Sum.inl ij => ⟨(ij.val.1.castSucc, ij.val.2.castSucc),
+      Fin.castSucc_le_castSucc_iff.2 ij.property⟩
     | Sum.inr (Sum.inl k) => ⟨(Fin.last q, k.castSucc), Fin.le_last _⟩
     | Sum.inr (Sum.inr ()) => ⟨(Fin.last q, Fin.last q), le_rfl⟩
   inj' a b hab := by
     rcases a with ij₁ | (k₁ | ⟨⟩) <;> rcases b with ij₂ | (k₂ | ⟨⟩)
     · exact congrArg Sum.inl (Subtype.ext (Prod.ext
-        (Fin.castSucc_inj.1 (congrArg (fun z : TauCeti.lowerTriangle (q + 1) ↦ z.1.1) hab))
-        (Fin.castSucc_inj.1 (congrArg (fun z : TauCeti.lowerTriangle (q + 1) ↦ z.1.2) hab))))
-    · exact absurd (congrArg (·.1.1) hab) (Fin.castSucc_ne_last _)
-    · exact absurd (congrArg (·.1.1) hab) (Fin.castSucc_ne_last _)
-    · exact absurd (congrArg (·.1.1) hab) (Fin.castSucc_ne_last _).symm
+        (Fin.castSucc_inj.1 (congrArg (fun z : TauCeti.lowerTriangle (q + 1) ↦ z.val.1) hab))
+        (Fin.castSucc_inj.1 (congrArg (fun z : TauCeti.lowerTriangle (q + 1) ↦ z.val.2) hab))))
+    · exact absurd (congrArg (·.val.1) hab) (Fin.castSucc_ne_last _)
+    · exact absurd (congrArg (·.val.1) hab) (Fin.castSucc_ne_last _)
+    · exact absurd (congrArg (·.val.1) hab) (Fin.castSucc_ne_last _).symm
     · exact congrArg (Sum.inr ∘ Sum.inl)
-        (Fin.castSucc_inj.1 (congrArg (fun z : TauCeti.lowerTriangle (q + 1) ↦ z.1.2) hab))
-    · exact absurd (congrArg (·.1.2) hab) (Fin.castSucc_ne_last _)
-    · exact absurd (congrArg (·.1.1) hab) (Fin.castSucc_ne_last _).symm
-    · exact absurd (congrArg (·.1.2) hab) (Fin.castSucc_ne_last _).symm
+        (Fin.castSucc_inj.1 (congrArg (fun z : TauCeti.lowerTriangle (q + 1) ↦ z.val.2) hab))
+    · exact absurd (congrArg (·.val.2) hab) (Fin.castSucc_ne_last _)
+    · exact absurd (congrArg (·.val.1) hab) (Fin.castSucc_ne_last _).symm
+    · exact absurd (congrArg (·.val.2) hab) (Fin.castSucc_ne_last _).symm
     · rfl
 
 private theorem measurePreserving_choleskySplit {q : ℕ} {ν : ℝ}
@@ -523,7 +530,7 @@ private theorem measurePreserving_choleskySplit {q : ℕ} {ν : ℝ}
     MeasurePreserving
       (fun x : TauCeti.lowerTriangle (q + 1) → ℝ ↦
         (fun ij : TauCeti.lowerTriangle q ↦
-            x ⟨(ij.1.1.castSucc, ij.1.2.castSucc), Fin.castSucc_le_castSucc_iff.2 ij.2⟩,
+            x ⟨(ij.val.1.castSucc, ij.val.2.castSucc), Fin.castSucc_le_castSucc_iff.2 ij.property⟩,
           fun k : Fin q ↦ x ⟨(Fin.last q, k.castSucc), Fin.le_last _⟩,
           x ⟨(Fin.last q, Fin.last q), le_rfl⟩))
       (Measure.pi (TauCeti.Probability.bartlettCoordinateMeasure (p := q + 1) ν))
@@ -551,9 +558,9 @@ private theorem measurePreserving_choleskySplit {q : ℕ} {ν : ℝ}
       TauCeti.Probability.bartlettCoordinateMeasure (p := q) ν := by
     funext ij
     have hinl : choleskySplitEmbedding q (Sum.inl ij) =
-        ⟨(ij.1.1.castSucc, ij.1.2.castSucc), Fin.castSucc_le_castSucc_iff.2 ij.2⟩ := rfl
+        ⟨(ij.val.1.castSucc, ij.val.2.castSucc), Fin.castSucc_le_castSucc_iff.2 ij.property⟩ := rfl
     rw [hinl]
-    by_cases h : ij.1.1 = ij.1.2
+    by_cases h : ij.val.1 = ij.val.2
     · rw [TauCeti.Probability.bartlettCoordinateMeasure_of_eq ν (congrArg Fin.castSucc h),
         TauCeti.Probability.bartlettCoordinateMeasure_of_eq ν h]
       simp [Fin.val_castSucc]
@@ -680,7 +687,8 @@ private theorem integral_sum_sq_last_offDiag_iw_one {q : ℕ} {ν : ℝ}
       (hL₀.eval_matrix (i := k) (j := j₀))
   set Φ : (TauCeti.lowerTriangle (q + 1) → ℝ) →
       (TauCeti.lowerTriangle q → ℝ) × (Fin q → ℝ) × ℝ := fun x ↦
-    (fun ij ↦ x ⟨(ij.1.1.castSucc, ij.1.2.castSucc), Fin.castSucc_le_castSucc_iff.2 ij.2⟩,
+    (fun ij ↦ x ⟨(ij.val.1.castSucc, ij.val.2.castSucc),
+      Fin.castSucc_le_castSucc_iff.2 ij.property⟩,
       fun k ↦ x ⟨(Fin.last q, k.castSucc), Fin.le_last _⟩, x ⟨(Fin.last q, Fin.last q), le_rfl⟩)
   have hΦ : MeasurePreserving Φ μ (μ₀.prod (μv.prod μt)) :=
     measurePreserving_choleskySplit hν_valid
@@ -769,7 +777,7 @@ private theorem integral_sum_sq_last_offDiag_iw_one {q : ℕ} {ν : ℝ}
   have htr₀ := integral_trace_inverseWishartMeasure_one (p := q) hν_q
   rw [hIW₀, integral_map
     (TauCeti.measurable_symmetricInv.comp (TauCeti.measurable_lowerTriangleGram _)).aemeasurable
-    (continuous_subtype_val.matrix_trace.measurable.aestronglyMeasurable)] at htr₀
+    (continuous_subtypeVal.matrix_trace.measurable.aestronglyMeasurable)] at htr₀
   change (∫ x₀, ((TauCeti.symmetricInv ∘ TauCeti.lowerTriangleGram q) x₀ :
     Matrix (Fin q) (Fin q) ℝ).trace ∂μ₀) * _ = _
   rw [htr₀, show ν - (q : ℝ) - 1 = ν - ((q + 1 : ℕ) : ℝ) by push_cast; ring]
@@ -992,7 +1000,7 @@ private theorem exists_spectral_congruence_factor {p : ℕ} {S : Matrix (Fin p) 
     simpa [Matrix.conjTranspose_eq_transpose_of_trivial] using
       Matrix.isHermitian_conjTranspose_mul_self M₀
   let Uu := hA.eigenvectorUnitary
-  set U : Matrix (Fin p) (Fin p) ℝ := Uu.1
+  set U : Matrix (Fin p) (Fin p) ℝ := Uu.val
   set lam : Fin p → ℝ := hA.eigenvalues
   have hUUt : U * Uᵀ = 1 := by
     simpa [U, Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using
@@ -1080,7 +1088,7 @@ theorem integral_trace_sq_inverseWishartMeasure {p : ℕ} {ν : ℝ} {S : Matrix
     (f := fun B : SymMat p ↦
       ((B : Matrix (Fin p) (Fin p) ℝ) * (B : Matrix (Fin p) (Fin p) ℝ)).trace)
     (Matrix.GeneralLinearGroup.symmetricCongruence C).continuous.measurable.aemeasurable
-    (continuous_subtype_val.mul continuous_subtype_val).matrix_trace.measurable.aestronglyMeasurable
+    (continuous_subtypeVal.mul continuous_subtypeVal).matrix_trace.measurable.aestronglyMeasurable
   rw [iw_eq_map_congr hCCt, hm]
   simp_rw [htr2]
   rw [integral_finsetSum _ fun i _ ↦
@@ -1123,7 +1131,7 @@ theorem integral_sq_trace_inverseWishartMeasure {p : ℕ} {ν : ℝ} {S : Matrix
     (φ := Matrix.GeneralLinearGroup.symmetricCongruence C)
     (f := fun B : SymMat p ↦ ((B : Matrix (Fin p) (Fin p) ℝ).trace) ^ 2)
     (Matrix.GeneralLinearGroup.symmetricCongruence C).continuous.measurable.aemeasurable
-    (continuous_subtype_val.matrix_trace.pow 2).measurable.aestronglyMeasurable
+    (continuous_subtypeVal.matrix_trace.pow 2).measurable.aestronglyMeasurable
   rw [iw_eq_map_congr hCCt, hm]
   have hexp : (fun B : SymMat p ↦
         ((Matrix.GeneralLinearGroup.symmetricCongruence C B :
@@ -1267,7 +1275,7 @@ theorem HasLaw.integral_trace_inv_mul_transpose_matrixNormal_zero_one
   have hIW := hasLaw_symmetricInvSampleGram_matrixNormal_zero_one hX (by omega)
   simp_rw [← coe_symmetricInvSampleGram]
   exact (hIW.integral_comp (f := fun B : SymMat p ↦ (B : Matrix (Fin p) (Fin p) ℝ).trace)
-    (continuous_subtype_val.matrix_trace.measurable.aestronglyMeasurable)).trans
+    (continuous_subtypeVal.matrix_trace.measurable.aestronglyMeasurable)).trans
     (integral_trace_inverseWishartMeasure_one (by exact_mod_cast hN))
 
 /-- **Expected trace of `((X * Xᵀ)⁻¹) ^ 2` for a standard matrix-normal matrix.** When `X` has law
@@ -1284,8 +1292,8 @@ theorem HasLaw.integral_trace_sq_inv_mul_transpose_matrixNormal_zero_one
   simp_rw [← coe_symmetricInvSampleGram]
   exact (hIW.integral_comp (f := fun B : SymMat p ↦
       ((B : Matrix (Fin p) (Fin p) ℝ) * (B : Matrix (Fin p) (Fin p) ℝ)).trace)
-    ((continuous_subtype_val.mul
-      continuous_subtype_val).matrix_trace.measurable.aestronglyMeasurable)).trans
+    ((continuous_subtypeVal.mul
+      continuous_subtypeVal).matrix_trace.measurable.aestronglyMeasurable)).trans
     (integral_trace_sq_inverseWishartMeasure_one (by exact_mod_cast hN))
 
 /-- **Expected squared trace `(((X * Xᵀ)⁻¹).trace) ^ 2` for a standard matrix-normal matrix.**
@@ -1301,7 +1309,7 @@ theorem HasLaw.integral_sq_trace_inv_mul_transpose_matrixNormal_zero_one
   have hIW := hasLaw_symmetricInvSampleGram_matrixNormal_zero_one hX (by omega)
   simp_rw [← coe_symmetricInvSampleGram]
   exact (hIW.integral_comp (f := fun B : SymMat p ↦ ((B : Matrix (Fin p) (Fin p) ℝ).trace) ^ 2)
-    ((continuous_subtype_val.matrix_trace.pow 2).measurable.aestronglyMeasurable)).trans
+    ((continuous_subtypeVal.matrix_trace.pow 2).measurable.aestronglyMeasurable)).trans
     (integral_sq_trace_inverseWishartMeasure_one (by exact_mod_cast hN))
 
 /-- **Non-integrability of `((X * Xᵀ)⁻¹).trace` at `p ≤ N ≤ p + 1`.** For `0 < p` and `X` with law
@@ -1320,7 +1328,7 @@ theorem HasLaw.not_integrable_trace_inv_mul_transpose_matrixNormal_zero_one
     (by exact_mod_cast hN) ?_
   rw [← hIW.map_eq]
   exact (integrable_map_measure
-    (continuous_subtype_val.matrix_trace.measurable.aestronglyMeasurable)
+    (continuous_subtypeVal.matrix_trace.measurable.aestronglyMeasurable)
     hIW.aemeasurable).2 hint
 
 /-- **Non-integrability of `(((X * Xᵀ)⁻¹) ^ 2).trace` at `p ≤ N ≤ p + 3`.** For `0 < p` and `X`
@@ -1339,8 +1347,8 @@ theorem HasLaw.not_integrable_trace_sq_inv_mul_transpose_matrixNormal_zero_one
     (by exact_mod_cast hN) ?_
   rw [← hIW.map_eq]
   exact (integrable_map_measure
-    ((continuous_subtype_val.mul
-      continuous_subtype_val).matrix_trace.measurable.aestronglyMeasurable)
+    ((continuous_subtypeVal.mul
+      continuous_subtypeVal).matrix_trace.measurable.aestronglyMeasurable)
     hIW.aemeasurable).2 hint
 
 /-- **Non-integrability of `(((X * Xᵀ)⁻¹).trace) ^ 2` at `p ≤ N ≤ p + 3`.** For `0 < p` and `X`
@@ -1359,7 +1367,7 @@ theorem HasLaw.not_integrable_sq_trace_inv_mul_transpose_matrixNormal_zero_one
     (by exact_mod_cast hN) ?_
   rw [← hIW.map_eq]
   exact (integrable_map_measure
-    ((continuous_subtype_val.matrix_trace.pow 2).measurable.aestronglyMeasurable)
+    ((continuous_subtypeVal.matrix_trace.pow 2).measurable.aestronglyMeasurable)
     hIW.aemeasurable).2 hint
 
 /-- **Concrete witness at dimension `p = 2` and degree `ν = 6`.** Under the `2 × 2` standard

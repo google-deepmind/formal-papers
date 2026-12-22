@@ -44,6 +44,12 @@ exclusivity of the three regimes, and concrete witnesses in `L¹(ℝ¹)` realizi
 * `MeasureTheory.lionsTightWitness`, `MeasureTheory.lionsVanishingWitness`, and
   `MeasureTheory.lionsDichotomyWitness`: explicit `L¹(ℝ¹)` sequences realizing tightness,
   vanishing, and dichotomy respectively.
+
+## References
+
+* Shanfa Lai, Guolin Qin, Weicheng Zhan, *Existence and Stability of the Lamb Dipoles for the
+  Quasi-Geostrophic Shallow-Water Equations*, arXiv:2206.02174 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

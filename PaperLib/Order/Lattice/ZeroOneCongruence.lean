@@ -288,23 +288,23 @@ lemma dualOrderIso_symm_apply_rel (c : LatticeCon L) (x y : Lᵒᵈ) :
 /-- The restriction $\theta \cap S^2$ of a lattice congruence `c : LatticeCon L` to a sublattice
 `S : Sublattice L`. -/
 def restrict (S : Sublattice L) (c : LatticeCon L) : LatticeCon S where
-  r x y := c x.1 y.1
-  iseqv := ⟨fun x ↦ c.refl x.1, fun h ↦ c.symm h, fun h₁ h₂ ↦ c.trans h₁ h₂⟩
+  r x y := c x.val y.val
+  iseqv := ⟨fun x ↦ c.refl x.val, fun h ↦ c.symm h, fun h₁ h₂ ↦ c.trans h₁ h₂⟩
   inf h₁ h₂ := c.inf h₁ h₂
   sup h₁ h₂ := c.sup h₁ h₂
 
 /-- Definitional unfolding of `LatticeCon.restrict` on a sublattice `S`. -/
 lemma restrict_def (S : Sublattice L) (c : LatticeCon L) :
     c.restrict S =
-      { r := fun x y ↦ c x.1 y.1
-        iseqv := ⟨fun x ↦ c.refl x.1, fun h ↦ c.symm h, fun h₁ h₂ ↦ c.trans h₁ h₂⟩
+      { r := fun x y ↦ c x.val y.val
+        iseqv := ⟨fun x ↦ c.refl x.val, fun h ↦ c.symm h, fun h₁ h₂ ↦ c.trans h₁ h₂⟩
         inf := fun h₁ h₂ ↦ c.inf h₁ h₂
         sup := fun h₁ h₂ ↦ c.sup h₁ h₂ } := rfl
 
 /-- Relational characterization of `LatticeCon.restrict`. -/
 @[simp, grind =]
 lemma restrict_rel (S : Sublattice L) (c : LatticeCon L) (x y : S) :
-    c.restrict S x y ↔ c x.1 y.1 := Iff.rfl
+    c.restrict S x y ↔ c x.val y.val := Iff.rfl
 
 end LatticeCon
 
@@ -459,7 +459,7 @@ lemma IsZeroOneCon.sup [BoundedOrder L] {c₁ c₂ : LatticeCon L} (hc₁ : c₁
 /-- Supremum of a set of $0$-congruences in `{c : LatticeCon L // c.IsZeroCon}`. -/
 instance instSupSetSubtypeIsZeroCon [OrderBot L] :
     SupSet {c : LatticeCon L // c.IsZeroCon} where
-  sSup S := ⟨sSup (Subtype.val '' S), IsZeroCon.sSup (by rintro _ ⟨c, _, rfl⟩; exact c.2)⟩
+  sSup S := ⟨sSup (Subtype.val '' S), IsZeroCon.sSup (by rintro _ ⟨c, _, rfl⟩; exact c.property)⟩
 
 /-- The complete lattice structure on `{c : LatticeCon L // c.IsZeroCon}` ($\mathrm{Con}_0(L)$). -/
 instance instCompleteLatticeSubtypeIsZeroCon [OrderBot L] :
@@ -471,7 +471,7 @@ instance instCompleteLatticeSubtypeIsZeroCon [OrderBot L] :
 /-- Supremum of a set of $1$-congruences in `{c : LatticeCon L // c.IsOneCon}`. -/
 instance instSupSetSubtypeIsOneCon [OrderTop L] :
     SupSet {c : LatticeCon L // c.IsOneCon} where
-  sSup S := ⟨sSup (Subtype.val '' S), IsOneCon.sSup (by rintro _ ⟨c, _, rfl⟩; exact c.2)⟩
+  sSup S := ⟨sSup (Subtype.val '' S), IsOneCon.sSup (by rintro _ ⟨c, _, rfl⟩; exact c.property)⟩
 
 /-- The complete lattice structure on `{c : LatticeCon L // c.IsOneCon}` ($\mathrm{Con}_1(L)$). -/
 instance instCompleteLatticeSubtypeIsOneCon [OrderTop L] :
@@ -483,7 +483,7 @@ instance instCompleteLatticeSubtypeIsOneCon [OrderTop L] :
 /-- Supremum of a set of $01$-congruences in `{c : LatticeCon L // c.IsZeroOneCon}`. -/
 instance instSupSetSubtypeIsZeroOneCon [BoundedOrder L] :
     SupSet {c : LatticeCon L // c.IsZeroOneCon} where
-  sSup S := ⟨sSup (Subtype.val '' S), IsZeroOneCon.sSup (by rintro _ ⟨c, _, rfl⟩; exact c.2)⟩
+  sSup S := ⟨sSup (Subtype.val '' S), IsZeroOneCon.sSup (by rintro _ ⟨c, _, rfl⟩; exact c.property)⟩
 
 /-- The complete lattice structure on `{c : LatticeCon L // c.IsZeroOneCon}`
 ($\mathrm{Con}_{01}(L)$). -/
@@ -714,58 +714,58 @@ private instance : Nontrivial finEvenUnivSublattice :=
     exact Set.empty_ne_univ this⟩⟩
 
 private lemma finEvenUniv_inter_finite_iff (a b : finEvenUnivSublattice) :
-    (a ⊓ b).1.Finite ↔ a.1.Finite ∨ b.1.Finite := by
+    (a ⊓ b).val.Finite ↔ a.val.Finite ∨ b.val.Finite := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.elim (fun ha ↦ ha.subset Set.inter_subset_left)
     (fun hb ↦ hb.subset Set.inter_subset_right)⟩
   by_contra! hab
-  rcases a.2 with ha | ⟨hae, _⟩ | ha
+  rcases a.property with ha | ⟨hae, _⟩ | ha
   · exact hab.1 ha
-  · rcases b.2 with hb | ⟨hbe, _⟩ | hb
+  · rcases b.property with hb | ⟨hbe, _⟩ | hb
     · exact hab.2 hb
     · exact evenNatSet_infinite (h.subset (Set.subset_inter hae hbe))
     · exact evenNatSet_infinite (h.subset (Set.subset_inter hae (hb ▸ Set.subset_univ _)))
-  · rcases b.2 with hb | ⟨hbe, _⟩ | hb
+  · rcases b.property with hb | ⟨hbe, _⟩ | hb
     · exact hab.2 hb
     · exact evenNatSet_infinite (h.subset (Set.subset_inter (ha ▸ Set.subset_univ _) hbe))
     · exact evenNatSet_infinite (h.subset (Set.subset_inter (ha ▸ Set.subset_univ _)
         (hb ▸ Set.subset_univ _)))
 
 private lemma finEvenUniv_union_eq_univ_iff (a b : finEvenUnivSublattice) :
-    (a ⊔ b).1 = Set.univ ↔ a.1 = Set.univ ∨ b.1 = Set.univ := by
+    (a ⊔ b).val = Set.univ ↔ a.val = Set.univ ∨ b.val = Set.univ := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.elim
-    (fun ha ↦ by change a.1 ∪ b.1 = Set.univ; rw [ha, Set.univ_union])
-    (fun hb ↦ by change a.1 ∪ b.1 = Set.univ; rw [hb, Set.union_univ])⟩
+    (fun ha ↦ by change a.val ∪ b.val = Set.univ; rw [ha, Set.univ_union])
+    (fun hb ↦ by change a.val ∪ b.val = Set.univ; rw [hb, Set.union_univ])⟩
   by_contra! hab
-  have ha : (a.1 \ evenNatSet).Finite := by
-    rcases a.2 with h1 | ⟨_, h2⟩ | h3
+  have ha : (a.val \ evenNatSet).Finite := by
+    rcases a.property with h1 | ⟨_, h2⟩ | h3
     · exact h1.sdiff
     · exact h2
     · exact absurd h3 hab.1
-  have hb : (b.1 \ evenNatSet).Finite := by
-    rcases b.2 with h1 | ⟨_, h2⟩ | h3
+  have hb : (b.val \ evenNatSet).Finite := by
+    rcases b.property with h1 | ⟨_, h2⟩ | h3
     · exact h1.sdiff
     · exact h2
     · exact absurd h3 hab.2
-  have hunion : ((a ⊔ b).1 \ evenNatSet).Finite := by
-    change ((a.1 ∪ b.1) \ evenNatSet).Finite
+  have hunion : ((a ⊔ b).val \ evenNatSet).Finite := by
+    change ((a.val ∪ b.val) \ evenNatSet).Finite
     rw [Set.union_sdiff_distrib]
     exact ha.union hb
   exact compl_evenNatSet_infinite (h ▸ hunion)
 
 private def finEvenUnivFinCon : LatticeCon finEvenUnivSublattice where
-  r a b := a.1.Finite ↔ b.1.Finite
+  r a b := a.val.Finite ↔ b.val.Finite
   iseqv := ⟨fun _ ↦ Iff.rfl, fun h ↦ h.symm, fun h₁ h₂ ↦ h₁.trans h₂⟩
   inf {w x y z} h₁ h₂ := by
     rw [finEvenUniv_inter_finite_iff, finEvenUniv_inter_finite_iff, h₁, h₂]
   sup {w x y z} h₁ h₂ := by
-    change (w.1 ∪ y.1).Finite ↔ (x.1 ∪ z.1).Finite
+    change (w.val ∪ y.val).Finite ↔ (x.val ∪ z.val).Finite
     rw [Set.finite_union, Set.finite_union, h₁, h₂]
 
 private def finEvenUnivTopCon : LatticeCon finEvenUnivSublattice where
-  r a b := a.1 = Set.univ ↔ b.1 = Set.univ
+  r a b := a.val = Set.univ ↔ b.val = Set.univ
   iseqv := ⟨fun _ ↦ Iff.rfl, fun h ↦ h.symm, fun h₁ h₂ ↦ h₁.trans h₂⟩
   inf {w x y z} h₁ h₂ := by
-    change w.1 ⊓ y.1 = ⊤ ↔ x.1 ⊓ z.1 = ⊤
+    change w.val ⊓ y.val = ⊤ ↔ x.val ⊓ z.val = ⊤
     rw [inf_eq_top_iff, inf_eq_top_iff]
     exact and_congr h₁ h₂
   sup {w x y z} h₁ h₂ := by
@@ -790,23 +790,23 @@ theorem exists_trivial_isZeroCon_not_isZeroRegular :
     · intro hna
       by_contra hnb
       have hb0 : b ⊓ s = ⊥ := Subtype.ext <| by
-        change b.1 ∩ {n} = ∅
+        change b.val ∩ {n} = ∅
         ext k; simp only [Set.mem_inter_iff, Set.mem_singleton_iff, Set.mem_empty_iff_false,
           iff_false, not_and]
         rintro hkb rfl; exact hnb hkb
       have ha0 : a ⊓ s = ⊥ := hc (a ⊓ s) (hb0 ▸ c.symm hcs)
-      have hmem : n ∈ (a ⊓ s).1 := ⟨hna, Set.mem_singleton n⟩
+      have hmem : n ∈ (a ⊓ s).val := ⟨hna, Set.mem_singleton n⟩
       rw [ha0] at hmem
       exact hmem
     · intro hnb
       by_contra hna
       have ha0 : a ⊓ s = ⊥ := Subtype.ext <| by
-        change a.1 ∩ {n} = ∅
+        change a.val ∩ {n} = ∅
         ext k; simp only [Set.mem_inter_iff, Set.mem_singleton_iff, Set.mem_empty_iff_false,
           iff_false, not_and]
         rintro hka rfl; exact hna hka
       have hb0 : b ⊓ s = ⊥ := hc (b ⊓ s) (ha0 ▸ hcs)
-      have hmem : n ∈ (b ⊓ s).1 := ⟨hnb, Set.mem_singleton n⟩
+      have hmem : n ∈ (b ⊓ s).val := ⟨hnb, Set.mem_singleton n⟩
       rw [hb0] at hmem
       exact hmem
   · intro hreg
@@ -814,8 +814,8 @@ theorem exists_trivial_isZeroCon_not_isZeroRegular :
     let c₂ : LatticeCon finEvenUnivSublattice := finEvenUnivFinCon
     have h0 : ∀ x : finEvenUnivSublattice, c₁ ⊥ x ↔ c₂ ⊥ x := fun x ↦ by
       refine ⟨fun h ↦ h.1, fun h ↦ ⟨h, ?_⟩⟩
-      change ((∅ : Set ℕ) = Set.univ ↔ x.1 = Set.univ)
-      have hxf : x.1.Finite := h.mp Set.finite_empty
+      change ((∅ : Set ℕ) = Set.univ ↔ x.val = Set.univ)
+      have hxf : x.val.Finite := h.mp Set.finite_empty
       exact ⟨fun he ↦ absurd he Set.empty_ne_univ,
         fun hx ↦ absurd (hx ▸ hxf) Set.infinite_univ⟩
     have heq : c₁ = c₂ := hreg c₁ c₂ h0

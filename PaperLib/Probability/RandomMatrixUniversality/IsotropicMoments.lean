@@ -79,16 +79,16 @@ private lemma integrable_finset_prod_of_iIndepFun {Ω ι : Type*} [MeasurableSpa
       have hdisj : Disjoint ({a} : Finset ι) s := Finset.disjoint_singleton_left.mpr ha
       have hind_sub := hindep.indepFun_finset ({a} : Finset ι) s hdisj hmeas
       let φ₁ : (({a} : Finset ι) → ℂ) → ℂ := fun u ↦ g a (u ⟨a, Finset.mem_singleton_self a⟩)
-      let φ₂ : (s → ℂ) → ℂ := fun u ↦ ∏ i : s, g i.1 (u i)
+      let φ₂ : (s → ℂ) → ℂ := fun u ↦ ∏ i : s, g i.val (u i)
       have hφ₁ : Measurable φ₁ :=
         (hg a (Finset.mem_insert_self a s)).comp (measurable_pi_apply _)
       have hφ₂ : Measurable φ₂ :=
         Finset.measurable_prod _ fun i _ ↦
-          (hg i.1 (Finset.mem_insert_of_mem i.2)).comp (measurable_pi_apply _)
+          (hg i.val (Finset.mem_insert_of_mem i.property)).comp (measurable_pi_apply _)
       have hind_mul : IndepFun (fun ω ↦ g a (X a ω)) (fun ω ↦ ∏ i ∈ s, g i (X i ω)) P := by
         have h := hind_sub.comp hφ₁ hφ₂
-        have heq₁ : φ₁ ∘ (fun ω (i : ({a} : Finset ι)) ↦ X i.1 ω) = fun ω ↦ g a (X a ω) := rfl
-        have heq₂ : φ₂ ∘ (fun ω (i : s) ↦ X i.1 ω) = fun ω ↦ ∏ i ∈ s, g i (X i ω) :=
+        have heq₁ : φ₁ ∘ (fun ω (i : ({a} : Finset ι)) ↦ X i.val ω) = fun ω ↦ g a (X a ω) := rfl
+        have heq₂ : φ₂ ∘ (fun ω (i : s) ↦ X i.val ω) = fun ω ↦ ∏ i ∈ s, g i (X i ω) :=
           funext fun ω ↦ Finset.prod_coe_sort s fun i ↦ g i (X i ω)
         rwa [heq₁, heq₂] at h
       exact hind_mul.integrable_mul (hint a (Finset.mem_insert_self a s))
@@ -187,11 +187,11 @@ private lemma norm_integral_prod_isoMaybeConj_le {Ω ι : Type*} [MeasurableSpac
 private lemma sum_isoCanon_fiber_le {ι : Type*} [Fintype ι] [DecidableEq ι] {n : ℕ}
     (φ : Fin n → Fin n) (F : (Fin n → ι) → ℝ)
     (G : ((Finset.univ.image φ) → ι) → ℝ) (hG_nn : ∀ g, 0 ≤ G g)
-    (hFG : ∀ f : Fin n → ι, isoCanon f = φ → F f = G (fun r ↦ f r.1)) :
+    (hFG : ∀ f : Fin n → ι, isoCanon f = φ → F f = G (fun r ↦ f r.val)) :
     ∑ f ∈ Finset.univ.filter (fun f : Fin n → ι ↦ isoCanon f = φ), F f ≤
       ∑ g : (Finset.univ.image φ) → ι, G g := by
   let Sφ := Finset.univ.filter (fun f : Fin n → ι ↦ isoCanon f = φ)
-  let restrict : (Fin n → ι) → ((Finset.univ.image φ) → ι) := fun f r ↦ f r.1
+  let restrict : (Fin n → ι) → ((Finset.univ.image φ) → ι) := fun f r ↦ f r.val
   have hinj : Set.InjOn restrict Sφ := by
     intro f₁ hf₁ f₂ hf₂ hEq
     have hc₁ : isoCanon f₁ = φ := (Finset.mem_filter.mp hf₁).2
@@ -289,36 +289,36 @@ private lemma sum_prod_norm_block_le {N : ℕ} {α : Type*}
 private def packQuadLinEquiv (N r L : ℕ) :
     ((Fin r → Fin N × Fin N) × (Fin L → Fin N)) ≃ (Fin (2 * r + L) → Fin N) where
   toFun fg t :=
-    if h : t.1 < 2 * r then
-      if t.1 % 2 = 0 then (fg.1 ⟨t.1 / 2, by omega⟩).1 else (fg.1 ⟨t.1 / 2, by omega⟩).2
-    else fg.2 ⟨t.1 - 2 * r, by omega⟩
+    if h : t.val < 2 * r then
+      if t.val % 2 = 0 then (fg.1 ⟨t.val / 2, by omega⟩).1 else (fg.1 ⟨t.val / 2, by omega⟩).2
+    else fg.2 ⟨t.val - 2 * r, by omega⟩
   invFun f :=
-    (fun s ↦ (f ⟨2 * s.1, by omega⟩, f ⟨2 * s.1 + 1, by omega⟩),
-     fun j ↦ f ⟨2 * r + j.1, by omega⟩)
+    (fun s ↦ (f ⟨2 * s.val, by omega⟩, f ⟨2 * s.val + 1, by omega⟩),
+     fun j ↦ f ⟨2 * r + j.val, by omega⟩)
   left_inv := by
     rintro ⟨f₁, f₂⟩
     refine Prod.ext (funext fun s ↦ Prod.ext ?_ ?_) (funext fun j ↦ ?_)
-    · have h1 : 2 * s.1 < 2 * r := by omega
-      have h2 : (2 * s.1) % 2 = 0 := by omega
-      have h3 : (2 * s.1) / 2 = s.1 := by omega
+    · have h1 : 2 * s.val < 2 * r := by omega
+      have h2 : (2 * s.val) % 2 = 0 := by omega
+      have h3 : (2 * s.val) / 2 = s.val := by omega
       simp [h1, h2, h3]
-    · have h1 : 2 * s.1 + 1 < 2 * r := by omega
-      have h3 : (2 * s.1 + 1) / 2 = s.1 := by omega
+    · have h1 : 2 * s.val + 1 < 2 * r := by omega
+      have h3 : (2 * s.val + 1) / 2 = s.val := by omega
       simp [h1, h3]
-    · have h1 : ¬ (2 * r + j.1 < 2 * r) := by omega
-      have h2 : 2 * r + j.1 - 2 * r = j.1 := by omega
+    · have h1 : ¬ (2 * r + j.val < 2 * r) := by omega
+      have h2 : 2 * r + j.val - 2 * r = j.val := by omega
       simp [h1, h2]
   right_inv := by
     intro f
     funext t
-    by_cases h : t.1 < 2 * r
-    · by_cases hev : t.1 % 2 = 0
-      · have heq : (⟨2 * (t.1 / 2), by omega⟩ : Fin (2 * r + L)) = t := Fin.ext (by dsimp; omega)
+    by_cases h : t.val < 2 * r
+    · by_cases hev : t.val % 2 = 0
+      · have heq : (⟨2 * (t.val / 2), by omega⟩ : Fin (2 * r + L)) = t := Fin.ext (by dsimp; omega)
         simp [h, hev, heq]
-      · have heq : (⟨2 * (t.1 / 2) + 1, by omega⟩ : Fin (2 * r + L)) = t :=
+      · have heq : (⟨2 * (t.val / 2) + 1, by omega⟩ : Fin (2 * r + L)) = t :=
           Fin.ext (by dsimp; omega)
         simp [h, hev, heq]
-    · have heq : (⟨2 * r + (t.1 - 2 * r), by omega⟩ : Fin (2 * r + L)) = t :=
+    · have heq : (⟨2 * r + (t.val - 2 * r), by omega⟩ : Fin (2 * r + L)) = t :=
         Fin.ext (by dsimp; omega)
       simp [h, heq]
 
@@ -329,19 +329,19 @@ private lemma quad_prod_mul_lin_prod_eq_sum {N r k : ℕ}
     (∏ s : Fin r, ∑ a : Fin N, ∑ b : Fin N, B s a b * (x a * star (x b))) *
       (∏ j : Fin (2 * k + 1), ∑ m : Fin N, w j m * isoMaybeConj (sgn j) (x m)) =
     ∑ f : Fin (2 * r + (2 * k + 1)) → Fin N,
-      ((∏ s : Fin r, B s (f ⟨2 * s.1, by omega⟩) (f ⟨2 * s.1 + 1, by omega⟩)) *
-       (∏ j : Fin (2 * k + 1), w j (f ⟨2 * r + j.1, by omega⟩))) *
+      ((∏ s : Fin r, B s (f ⟨2 * s.val, by omega⟩) (f ⟨2 * s.val + 1, by omega⟩)) *
+       (∏ j : Fin (2 * k + 1), w j (f ⟨2 * r + j.val, by omega⟩))) *
       ∏ t : Fin (2 * r + (2 * k + 1)),
-        isoMaybeConj (if h : t.1 < 2 * r then decide (t.1 % 2 = 1)
-          else sgn ⟨t.1 - 2 * r, by omega⟩) (x (f t)) := by
+        isoMaybeConj (if h : t.val < 2 * r then decide (t.val % 2 = 1)
+          else sgn ⟨t.val - 2 * r, by omega⟩) (x (f t)) := by
   let L : ℕ := 2 * k + 1
   let n : ℕ := 2 * r + L
   let sgnAll : Fin n → Bool := fun t ↦
-    if h : t.1 < 2 * r then decide (t.1 % 2 = 1) else sgn ⟨t.1 - 2 * r, by omega⟩
+    if h : t.val < 2 * r then decide (t.val % 2 = 1) else sgn ⟨t.val - 2 * r, by omega⟩
   let coeffB (f : Fin n → Fin N) : ℂ :=
-    ∏ s : Fin r, B s (f ⟨2 * s.1, by omega⟩) (f ⟨2 * s.1 + 1, by omega⟩)
+    ∏ s : Fin r, B s (f ⟨2 * s.val, by omega⟩) (f ⟨2 * s.val + 1, by omega⟩)
   let coeffW (f : Fin n → Fin N) : ℂ :=
-    ∏ j : Fin L, w j (f ⟨2 * r + j.1, by omega⟩)
+    ∏ j : Fin L, w j (f ⟨2 * r + j.val, by omega⟩)
   change (∏ s : Fin r, ∑ a : Fin N, ∑ b : Fin N, B s a b * (x a * star (x b))) *
       (∏ j : Fin L, ∑ m : Fin N, w j m * isoMaybeConj (sgn j) (x m)) =
     ∑ f : Fin n → Fin N,
@@ -367,18 +367,18 @@ private lemma quad_prod_mul_lin_prod_eq_sum {N r k : ℕ}
     ((∏ j : Fin L, w j (p.2 j)) * (∏ j : Fin L, isoMaybeConj (sgn j) (x (p.2 j)))))]
   refine Fintype.sum_equiv (packQuadLinEquiv N r L) _ _ fun ⟨f₁, f₂⟩ ↦ ?_
   set f : Fin n → Fin N := packQuadLinEquiv N r L (f₁, f₂)
-  have hf1 (s : Fin r) : f ⟨2 * s.1, by omega⟩ = (f₁ s).1 := by
-    have h1 : 2 * s.1 < 2 * r := by omega
-    have h2 : (2 * s.1) % 2 = 0 := by omega
-    have h3 : (2 * s.1) / 2 = s.1 := by omega
+  have hf1 (s : Fin r) : f ⟨2 * s.val, by omega⟩ = (f₁ s).1 := by
+    have h1 : 2 * s.val < 2 * r := by omega
+    have h2 : (2 * s.val) % 2 = 0 := by omega
+    have h3 : (2 * s.val) / 2 = s.val := by omega
     simp [f, packQuadLinEquiv, h1, h2, h3]
-  have hf2 (s : Fin r) : f ⟨2 * s.1 + 1, by omega⟩ = (f₁ s).2 := by
-    have h1 : 2 * s.1 + 1 < 2 * r := by omega
-    have h3 : (2 * s.1 + 1) / 2 = s.1 := by omega
+  have hf2 (s : Fin r) : f ⟨2 * s.val + 1, by omega⟩ = (f₁ s).2 := by
+    have h1 : 2 * s.val + 1 < 2 * r := by omega
+    have h3 : (2 * s.val + 1) / 2 = s.val := by omega
     simp [f, packQuadLinEquiv, h1, h3]
-  have hf3 (j : Fin L) : f ⟨2 * r + j.1, by omega⟩ = f₂ j := by
-    have h1 : ¬ (2 * r + j.1 < 2 * r) := by omega
-    have h2 : 2 * r + j.1 - 2 * r = j.1 := by omega
+  have hf3 (j : Fin L) : f ⟨2 * r + j.val, by omega⟩ = f₂ j := by
+    have h1 : ¬ (2 * r + j.val < 2 * r) := by omega
+    have h2 : 2 * r + j.val - 2 * r = j.val := by omega
     simp [f, packQuadLinEquiv, h1, h2]
   have hB_eq : coeffB f = ∏ s : Fin r, B s (f₁ s).1 (f₁ s).2 :=
     Finset.prod_congr rfl fun s _ ↦ by rw [hf1 s, hf2 s]
@@ -387,71 +387,71 @@ private lemma quad_prod_mul_lin_prod_eq_sum {N r k : ℕ}
   have hX_eq : (∏ t : Fin n, isoMaybeConj (sgnAll t) (x (f t))) =
       (∏ s : Fin r, x (f₁ s).1 * star (x (f₁ s).2)) *
       (∏ j : Fin L, isoMaybeConj (sgn j) (x (f₂ j))) := by
-    rw [← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun t : Fin n ↦ t.1 < 2 * r)]
+    rw [← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun t : Fin n ↦ t.val < 2 * r)]
     congr 1
-    · have hsplit : (Finset.univ.filter fun t : Fin n ↦ t.1 < 2 * r) =
-          (Finset.univ.filter fun t : Fin n ↦ t.1 < 2 * r ∧ t.1 % 2 = 0) ∪
-          (Finset.univ.filter fun t : Fin n ↦ t.1 < 2 * r ∧ t.1 % 2 ≠ 0) := by
+    · have hsplit : (Finset.univ.filter fun t : Fin n ↦ t.val < 2 * r) =
+          (Finset.univ.filter fun t : Fin n ↦ t.val < 2 * r ∧ t.val % 2 = 0) ∪
+          (Finset.univ.filter fun t : Fin n ↦ t.val < 2 * r ∧ t.val % 2 ≠ 0) := by
         ext t; simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
         tauto
       have hdisj : Disjoint
-          (Finset.univ.filter fun t : Fin n ↦ t.1 < 2 * r ∧ t.1 % 2 = 0)
-          (Finset.univ.filter fun t : Fin n ↦ t.1 < 2 * r ∧ t.1 % 2 ≠ 0) :=
+          (Finset.univ.filter fun t : Fin n ↦ t.val < 2 * r ∧ t.val % 2 = 0)
+          (Finset.univ.filter fun t : Fin n ↦ t.val < 2 * r ∧ t.val % 2 ≠ 0) :=
         Finset.disjoint_filter.mpr fun t _ h₁ h₂ ↦ h₂.2 h₁.2
       rw [hsplit, Finset.prod_union hdisj, Finset.prod_mul_distrib]
       congr 1
-      · refine Finset.prod_bij (fun (t : Fin n) ht ↦ (⟨t.1 / 2, by
+      · refine Finset.prod_bij (fun (t : Fin n) ht ↦ (⟨t.val / 2, by
             have := (Finset.mem_filter.mp ht).2.1; omega⟩ : Fin r))
           (fun _ _ ↦ Finset.mem_univ _)
           (fun a ha b hb h ↦ by
             have ha' := (Finset.mem_filter.mp ha).2
             have hb' := (Finset.mem_filter.mp hb).2
-            have hval : a.1 / 2 = b.1 / 2 := congr_arg Fin.val h
+            have hval : a.val / 2 = b.val / 2 := congr_arg Fin.val h
             exact Fin.ext (by omega))
-          (fun s _ ↦ ⟨⟨2 * s.1, by omega⟩,
+          (fun s _ ↦ ⟨⟨2 * s.val, by omega⟩,
             Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp; omega, by dsimp; omega⟩,
             Fin.ext (by dsimp; omega)⟩)
           fun t ht ↦ by
             have ht' := (Finset.mem_filter.mp ht).2
-            have hne : t.1 % 2 ≠ 1 := by omega
-            have h2 : (⟨2 * (t.1 / 2), by omega⟩ : Fin n) = t := Fin.ext (by dsimp; omega)
-            have hft : f t = (f₁ ⟨t.1 / 2, by omega⟩).1 := by
-              have h := hf1 ⟨t.1 / 2, by omega⟩; rwa [h2] at h
+            have hne : t.val % 2 ≠ 1 := by omega
+            have h2 : (⟨2 * (t.val / 2), by omega⟩ : Fin n) = t := Fin.ext (by dsimp; omega)
+            have hft : f t = (f₁ ⟨t.val / 2, by omega⟩).1 := by
+              have h := hf1 ⟨t.val / 2, by omega⟩; rwa [h2] at h
             simp [sgnAll, ht'.1, hne, isoMaybeConj, hft]
-      · refine Finset.prod_bij (fun (t : Fin n) ht ↦ (⟨t.1 / 2, by
+      · refine Finset.prod_bij (fun (t : Fin n) ht ↦ (⟨t.val / 2, by
             have := (Finset.mem_filter.mp ht).2.1; omega⟩ : Fin r))
           (fun _ _ ↦ Finset.mem_univ _)
           (fun a ha b hb h ↦ by
             have ha' := (Finset.mem_filter.mp ha).2
             have hb' := (Finset.mem_filter.mp hb).2
-            have hval : a.1 / 2 = b.1 / 2 := congr_arg Fin.val h
+            have hval : a.val / 2 = b.val / 2 := congr_arg Fin.val h
             exact Fin.ext (by omega))
-          (fun s _ ↦ ⟨⟨2 * s.1 + 1, by omega⟩,
+          (fun s _ ↦ ⟨⟨2 * s.val + 1, by omega⟩,
             Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp; omega, by dsimp; omega⟩,
             Fin.ext (by dsimp; omega)⟩)
           fun t ht ↦ by
             have ht' := (Finset.mem_filter.mp ht).2
-            have h1 : t.1 % 2 = 1 := by omega
-            have h2 : (⟨2 * (t.1 / 2) + 1, by omega⟩ : Fin n) = t := Fin.ext (by dsimp; omega)
-            have hft : f t = (f₁ ⟨t.1 / 2, by omega⟩).2 := by
-              have h := hf2 ⟨t.1 / 2, by omega⟩; rwa [h2] at h
+            have h1 : t.val % 2 = 1 := by omega
+            have h2 : (⟨2 * (t.val / 2) + 1, by omega⟩ : Fin n) = t := Fin.ext (by dsimp; omega)
+            have hft : f t = (f₁ ⟨t.val / 2, by omega⟩).2 := by
+              have h := hf2 ⟨t.val / 2, by omega⟩; rwa [h2] at h
             simp [sgnAll, ht'.1, h1, isoMaybeConj, hft]
-    · refine Finset.prod_bij (fun (t : Fin n) ht ↦ (⟨t.1 - 2 * r, by
+    · refine Finset.prod_bij (fun (t : Fin n) ht ↦ (⟨t.val - 2 * r, by
           have := (Finset.mem_filter.mp ht).2; omega⟩ : Fin L))
         (fun _ _ ↦ Finset.mem_univ _)
         (fun a ha b hb h ↦ by
           have ha' := (Finset.mem_filter.mp ha).2
           have hb' := (Finset.mem_filter.mp hb).2
-          have hval : a.1 - 2 * r = b.1 - 2 * r := congr_arg Fin.val h
+          have hval : a.val - 2 * r = b.val - 2 * r := congr_arg Fin.val h
           exact Fin.ext (by omega))
-        (fun j _ ↦ ⟨⟨2 * r + j.1, by omega⟩,
+        (fun j _ ↦ ⟨⟨2 * r + j.val, by omega⟩,
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp; omega⟩,
           Fin.ext (by dsimp; omega)⟩)
         fun t ht ↦ by
-          have ht' : ¬ t.1 < 2 * r := (Finset.mem_filter.mp ht).2
-          have h2 : (⟨2 * r + (t.1 - 2 * r), by omega⟩ : Fin n) = t := Fin.ext (by dsimp; omega)
-          have hft : f t = f₂ ⟨t.1 - 2 * r, by omega⟩ := by
-            have h := hf3 ⟨t.1 - 2 * r, by omega⟩; rwa [h2] at h
+          have ht' : ¬ t.val < 2 * r := (Finset.mem_filter.mp ht).2
+          have h2 : (⟨2 * r + (t.val - 2 * r), by omega⟩ : Fin n) = t := Fin.ext (by dsimp; omega)
+          have hft : f t = f₂ ⟨t.val - 2 * r, by omega⟩ := by
+            have h := hf3 ⟨t.val - 2 * r, by omega⟩; rwa [h2] at h
           simp [sgnAll, ht', hft]
   rw [hB_eq, hW_eq, hX_eq]; ring
 
@@ -498,11 +498,11 @@ theorem norm_integral_quad_prod_mul_lin_prod_le {Ω : Type*} [MeasurableSpace Ω
   have hsqrtN_pos : 0 < Real.sqrt N := Real.sqrt_pos.mpr hN_pos
   have hΦ_nn : 0 ≤ Φ := (inv_nonneg.mpr hsqrtN_pos.le).trans hΦ_lo
   let sgnAll : Fin n → Bool := fun t ↦
-    if h : t.1 < 2 * r then decide (t.1 % 2 = 1) else sgn ⟨t.1 - 2 * r, by omega⟩
+    if h : t.val < 2 * r then decide (t.val % 2 = 1) else sgn ⟨t.val - 2 * r, by omega⟩
   let coeffB (f : Fin n → Fin N) : ℂ :=
-    ∏ s : Fin r, B s (f ⟨2 * s.1, by omega⟩) (f ⟨2 * s.1 + 1, by omega⟩)
+    ∏ s : Fin r, B s (f ⟨2 * s.val, by omega⟩) (f ⟨2 * s.val + 1, by omega⟩)
   let coeffW (f : Fin n → Fin N) : ℂ :=
-    ∏ j : Fin L, w j (f ⟨2 * r + j.1, by omega⟩)
+    ∏ j : Fin L, w j (f ⟨2 * r + j.val, by omega⟩)
   have hexpand (ω : Ω) :
       (∏ s : Fin r, ∑ a : Fin N, ∑ b : Fin N, B s a b * (X a ω * star (X b ω))) *
         (∏ j : Fin (2 * k + 1), ∑ m : Fin N, w j m * isoMaybeConj (sgn j) (X m ω)) =
@@ -534,7 +534,7 @@ theorem norm_integral_quad_prod_mul_lin_prod_le {Ω : Type*} [MeasurableSpace Ω
           rw [norm_mul, norm_mul]
           have hBf : ‖coeffB f‖ ≤ C_B ^ r := by
             rw [norm_prod]
-            calc ∏ s : Fin r, ‖B s (f ⟨2 * s.1, by omega⟩) (f ⟨2 * s.1 + 1, by omega⟩)‖
+            calc ∏ s : Fin r, ‖B s (f ⟨2 * s.val, by omega⟩) (f ⟨2 * s.val + 1, by omega⟩)‖
                 ≤ ∏ _s : Fin r, C_B :=
                   Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun s _ ↦ hB s _ _
               _ = C_B ^ r := by rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
@@ -579,15 +579,15 @@ theorem norm_integral_quad_prod_mul_lin_prod_le {Ω : Type*} [MeasurableSpace Ω
         ∑ f ∈ Finset.univ.filter (fun f : Fin n → Fin N ↦ isoCanon f = φ), ‖coeffW f‖ ≤
         C_B ^ r * C_w ^ L * K ^ n * (Real.sqrt N)⁻¹ * Φ ^ (k + 1) := by
     let R : Finset (Fin n) := Finset.univ.image φ
-    let Bblk (ν : R) : Finset (Fin n) := Finset.univ.filter fun t : Fin n ↦ φ t = ν.1
+    let Bblk (ν : R) : Finset (Fin n) := Finset.univ.filter fun t : Fin n ↦ φ t = ν.val
     let Lblk (ν : R) : Finset (Fin L) := Finset.univ.filter fun j : Fin L ↦
-      φ ⟨2 * r + j.1, by omega⟩ = ν.1
+      φ ⟨2 * r + j.val, by omega⟩ = ν.val
     have hfiber_le :
         ∑ f ∈ Finset.univ.filter (fun f : Fin n → Fin N ↦ isoCanon f = φ), ‖coeffW f‖ ≤
         ∏ ν : R, ∑ x : Fin N, ∏ j ∈ Lblk ν, ‖w j x‖ := by
       have hstep1 := sum_isoCanon_fiber_le φ (fun f ↦ ‖coeffW f‖)
         (fun g : R → Fin N ↦ ∏ j : Fin L,
-          ‖w j (g ⟨φ ⟨2 * r + j.1, by omega⟩, Finset.mem_image_of_mem φ (Finset.mem_univ _)⟩)‖)
+          ‖w j (g ⟨φ ⟨2 * r + j.val, by omega⟩, Finset.mem_image_of_mem φ (Finset.mem_univ _)⟩)‖)
         (fun _ ↦ Finset.prod_nonneg fun _ _ ↦ norm_nonneg _)
         fun f hcf ↦ by
           dsimp only [coeffW]
@@ -595,24 +595,26 @@ theorem norm_integral_quad_prod_mul_lin_prod_le {Ω : Type*} [MeasurableSpace Ω
           refine Finset.prod_congr rfl fun j _ ↦ ?_
           congr 2
           rw [← hcf]
-          exact (isoCanon_apply_eq f ⟨2 * r + j.1, by omega⟩).symm
+          exact (isoCanon_apply_eq f ⟨2 * r + j.val, by omega⟩).symm
       refine hstep1.trans_eq ?_
       have hreorg (g : R → Fin N) :
           (∏ j : Fin L,
-            ‖w j (g ⟨φ ⟨2 * r + j.1, by omega⟩, Finset.mem_image_of_mem φ (Finset.mem_univ _)⟩)‖) =
+            ‖w j (g ⟨φ ⟨2 * r +
+                j.val, by omega⟩, Finset.mem_image_of_mem φ (Finset.mem_univ _)⟩)‖) =
           ∏ ν : R, ∏ j ∈ Lblk ν, ‖w j (g ν)‖ := by
         rw [← Finset.prod_fiberwise_of_maps_to
-          (g := fun j : Fin L ↦ (⟨φ ⟨2 * r + j.1, by omega⟩,
+          (g := fun j : Fin L ↦ (⟨φ ⟨2 * r + j.val, by omega⟩,
             Finset.mem_image_of_mem φ (Finset.mem_univ _)⟩ : R))
           (t := Finset.univ) (fun _ _ ↦ Finset.mem_univ _)]
         refine Finset.prod_congr rfl fun ν _ ↦ ?_
         have hfilt : (Finset.univ.filter fun j : Fin L ↦
-            (⟨φ ⟨2 * r + j.1, by omega⟩, Finset.mem_image_of_mem φ (Finset.mem_univ _)⟩ : R) = ν) =
+            (⟨φ ⟨2 * r + j.val, by omega⟩, Finset.mem_image_of_mem φ (Finset.mem_univ _)⟩ : R) =
+                ν) =
             Lblk ν := by
           ext j; simp [Lblk, Subtype.ext_iff]
         rw [hfilt]
         exact Finset.prod_congr rfl fun j hj ↦ by
-          have heq : (⟨φ ⟨2 * r + j.1, by omega⟩,
+          have heq : (⟨φ ⟨2 * r + j.val, by omega⟩,
               Finset.mem_image_of_mem φ (Finset.mem_univ _)⟩ : R) = ν :=
             Subtype.ext (Finset.mem_filter.mp hj).2
           rw [heq]
@@ -620,11 +622,11 @@ theorem norm_integral_quad_prod_mul_lin_prod_le {Ω : Type*} [MeasurableSpace Ω
       exact (Fintype.prod_sum fun (ν : R) (x : Fin N) ↦ ∏ j ∈ Lblk ν, ‖w j x‖).symm
     have hsum_L : ∑ ν : R, (Lblk ν).card = L := by
       have h := Finset.card_eq_sum_card_fiberwise
-        (f := fun j : Fin L ↦ (⟨φ ⟨2 * r + j.1, by omega⟩,
+        (f := fun j : Fin L ↦ (⟨φ ⟨2 * r + j.val, by omega⟩,
           Finset.mem_image_of_mem φ (Finset.mem_univ _)⟩ : R))
         (s := Finset.univ) (t := Finset.univ) (fun _ _ ↦ Finset.mem_univ _)
       have h2 : ∑ ν : R, (Finset.univ.filter fun j : Fin L ↦
-          (⟨φ ⟨2 * r + j.1, by omega⟩,
+          (⟨φ ⟨2 * r + j.val, by omega⟩,
             Finset.mem_image_of_mem φ (Finset.mem_univ _)⟩ : R) = ν).card =
           ∑ ν : R, (Lblk ν).card :=
         Finset.sum_congr rfl fun ν _ ↦ by
@@ -646,12 +648,12 @@ theorem norm_integral_quad_prod_mul_lin_prod_le {Ω : Type*} [MeasurableSpace Ω
               Fintype.card_coe, Finset.prod_pow_eq_pow_sum]
     -- Combinatorial exponent accounting: `2 * R.card < n` and `(n - 2 * R.card - 1) + E_Φ ≥ k + 1`
     have hB_ge2 (ν : R) : 2 ≤ (Bblk ν).card := by
-      obtain ⟨t, _, ht⟩ := Finset.mem_image.mp ν.2
+      obtain ⟨t, _, ht⟩ := Finset.mem_image.mp ν.property
       have heq : Bblk ν = Finset.univ.filter fun s : Fin n ↦ φ s = φ t := by
         ext s; simp [Bblk, ht]
       rw [heq]; exact hgood t
     have hL_le_B (ν : R) : (Lblk ν).card ≤ (Bblk ν).card := by
-      refine Finset.card_le_card_of_injOn (fun j : Fin L ↦ (⟨2 * r + j.1, by omega⟩ : Fin n))
+      refine Finset.card_le_card_of_injOn (fun j : Fin L ↦ (⟨2 * r + j.val, by omega⟩ : Fin n))
         (fun j hj ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hj).2⟩)
         fun a _ b _ h ↦ Fin.ext (by have := congr_arg Fin.val h; dsimp at this; omega)
     have hsum_B : ∑ ν : R, (Bblk ν).card = n := by

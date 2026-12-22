@@ -603,11 +603,11 @@ theorem eq_zero_of_angularMode_eq_zero {v : EuclideanSpace ℝ (Fin 2) → ℂ} 
   have hper : Function.Periodic (fun φ : ℝ ↦ v (polarPt r φ)) (2 * π) :=
     fun φ ↦ by simp [polarPt_add_two_pi]
   let F : C(AddCircle (2 * π), ℂ) := ⟨hper.lift, continuous_coinduced_dom.mpr hcont⟩
-  have hfc : ∀ n : ℤ, fourierCoeff F n = 0 := fun n ↦ by
-    rw [fourierCoeff_eq_intervalIntegral F n 0, zero_add, one_div]
-    have hsmul : ∀ φ : ℝ, @fourier (2 * π) (-n) φ • F φ =
+  have hfc : ∀ n : ℤ, AddCircle.fourierCoeff F n = 0 := fun n ↦ by
+    rw [AddCircle.fourierCoeff_eq_intervalIntegral F n 0, zero_add, one_div]
+    have hsmul : ∀ φ : ℝ, @AddCircle.fourier (2 * π) (-n) φ • F φ =
         v (polarPt r φ) * Complex.exp (-Complex.I * (n : ℂ) * (φ : ℂ)) := fun φ ↦ by
-      rw [smul_eq_mul, fourier_coe_apply]
+      rw [smul_eq_mul, AddCircle.fourier_coe_apply]
       dsimp only [F, ContinuousMap.coe_mk]
       rw [Function.Periodic.lift_coe]
       have harg : 2 * π * Complex.I * ((-n : ℤ) : ℂ) * (φ : ℂ) / ((2 * π : ℝ) : ℂ) =
@@ -617,10 +617,11 @@ theorem eq_zero_of_angularMode_eq_zero {v : EuclideanSpace ℝ (Fin 2) → ℂ} 
       rw [harg, mul_comm]
     simp_rw [hsmul, Complex.real_smul]; push_cast
     simpa [angularMode_def] using hzero n
-  have hsum : HasSum (fun n : ℤ ↦ fourierCoeff F n • fourier n (θ : AddCircle (2 * π)))
+  have hsum : HasSum (fun n : ℤ ↦ AddCircle.fourierCoeff F n • AddCircle.fourier n (θ : AddCircle
+      (2 * π)))
       (F (θ : AddCircle (2 * π))) :=
-    has_pointwise_sum_fourier_series_of_summable
-      (by rw [show fourierCoeff F = 0 from funext hfc]; exact summable_zero)
+    AddCircle.hasSum_fourier_series_apply_of_summable
+      (by rw [show AddCircle.fourierCoeff F = 0 from funext hfc]; exact summable_zero)
       (θ : AddCircle (2 * π))
   simp_rw [hfc, zero_smul] at hsum
   have hval := hsum.unique hasSum_zero

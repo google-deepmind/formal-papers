@@ -63,6 +63,9 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   978-3-88538-006-1.
 - K. Kunen and J. E. Vaughan (eds.), *Handbook of Set-Theoretic Topology*, North-Holland,
   Amsterdam, 1984, ISBN 978-0-444-86580-9.
+* J. L. J. Fuentes-Maguiña, A. H. Tomita, *Comfort's question on powers in $\mathbb Q
+  ^{(2^\mathfrak c)}$ and a Wallace semigroup whose cube is countably compact*, arXiv:2210.08688
+  (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -305,7 +308,7 @@ theorem Cardinal.mk_isFree_ultrafilter_nat :
     (Cardinal.mk_subtype_le _).trans_eq htotal
   refine le_antisymm hle ?_
   have hprin_le : #{p : Ultrafilter ℕ // ¬ p.IsFree} ≤ ℵ₀ := by
-    have hsub : ∀ p : {p : Ultrafilter ℕ // ¬ p.IsFree}, ∃ n : ℕ, p.1 = pure n := by
+    have hsub : ∀ p : {p : Ultrafilter ℕ // ¬ p.IsFree}, ∃ n : ℕ, p.val = pure n := by
       rintro ⟨p, hp⟩
       rw [Ultrafilter.isFree_iff_notMem_of_finite] at hp
       push Not at hp
@@ -369,9 +372,9 @@ theorem countablyCompactSpace_pi_iff_exists_pCompactSpace.{u, v}
       exact hcc.isCountablyCompact_univ.image hπ_cont
     by_contra hnone
     push Not at hnone
-    have hfail : ∀ p : I, ∃ f : ℕ → X, ∀ y : X, ¬ Filter.Tendsto f p.1 (𝓝 y) := by
+    have hfail : ∀ p : I, ∃ f : ℕ → X, ∀ y : X, ¬ Filter.Tendsto f p.val (𝓝 y) := by
       intro p
-      have hnp : ¬ PCompactSpace p.1 X := hnone p.1 p.2
+      have hnp : ¬ PCompactSpace p.val X := hnone p.val p.property
       rw [pCompactSpace_iff] at hnp
       push Not at hnp
       exact hnp

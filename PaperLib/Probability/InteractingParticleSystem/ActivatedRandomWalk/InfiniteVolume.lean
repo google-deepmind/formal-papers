@@ -53,6 +53,11 @@ ergodic initial laws of every nonnegative density, and the ARW critical density
   `fixatesLocally_ae_of_density_zero`, `arwCriticalDensity`, `arwCriticalDensity_def`,
   `arwCriticalDensity_nonneg`, `arwCriticalDensity_le_of_forall_staysActive`,
   `staysActive_ae_of_arwCriticalDensity_lt`, `exists_nontrivial_arw_infiniteVolume_witness`.
+
+## References
+
+* Yiping Hu, *Active Phase for Activated Random Walk on $\mathbb Z^2$*, arXiv:2203.14406 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -496,9 +501,9 @@ private lemma measurable_iSup_enat {Ω : Type*} [MeasurableSpace Ω] {f : ℕ �
         | top => simp
         | coe r => simp only [ENat.natCast_inj, ENat.natCast_le_natCast]; omega
       rw [heq]; exact (hle k).diff (hle (k + 1))
-  rw [show (fun ω ↦ ⨆ n, f n ω) ⁻¹' s = ⋃ a : {a // a ∈ s}, {ω | (⨆ n, f n ω) = a.1} by
+  rw [show (fun ω ↦ ⨆ n, f n ω) ⁻¹' s = ⋃ a : {a // a ∈ s}, {ω | (⨆ n, f n ω) = a.val} by
     ext ω; simp]
-  exact MeasurableSet.iUnion fun a ↦ hsing a.1
+  exact MeasurableSet.iUnion fun a ↦ hsing a.val
 
 /-- Joint measurability of `infiniteFlatOdometer` on `((Fin d → ℤ) → ℕ) × ARWStack`. -/
 @[fun_prop] theorem measurable_infiniteFlatOdometer (x : Fin d → ℤ) :
@@ -709,7 +714,7 @@ private lemma lattice_step_connected {P : (Fin d → ℤ) → Prop}
     (hstep : ∀ x y, y ∈ latticeNeighbors d x → P x → P y) {x : Fin d → ℤ} (hx : P x)
     (y : Fin d → ℤ) : P y := by
   have hcoord : ∀ (k : ℕ), k ≤ d → ∀ (z : Fin d → ℤ),
-      (∀ i : Fin d, k ≤ i.1 → z i = x i) → P z := by
+      (∀ i : Fin d, k ≤ i.val → z i = x i) → P z := by
     intro k; induction k with
     | zero => intro _ z hz; exact (funext fun i ↦ hz i (Nat.zero_le _) : z = x) ▸ hx
     | succ k ih =>
@@ -718,7 +723,7 @@ private lemma lattice_step_connected {P : (Fin d → ℤ) → Prop}
       have hw : P w := ih (Nat.le_of_succ_le hk) w fun i hi ↦ by
         by_cases hEq : i = i₀
         · subst hEq; simp [w]
-        · have hne : i.1 ≠ k := fun h ↦ hEq (Fin.ext h)
+        · have hne : i.val ≠ k := fun h ↦ hEq (Fin.ext h)
           simp only [w, Function.update_of_ne hEq]; exact hz i (by omega)
       have hshift (n : ℕ) (b : Bool) :
           P (w + n • PaperLib.ProbabilityTheory.latticeSignedBasis d (i₀, b)) := by
@@ -750,7 +755,7 @@ private lemma lattice_step_connected {P : (Fin d → ℤ) → Prop}
           · subst hEq
             simp only [w, Function.update_self, ↓reduceIte, Bool.false_eq_true, hnn]; ring
           · simp [w, hEq]) ▸ hshift (x i₀ - z i₀).toNat false
-  exact hcoord d le_rfl y fun i hi ↦ absurd i.2 (not_lt.mpr hi)
+  exact hcoord d le_rfl y fun i hi ↦ absurd i.isLt (not_lt.mpr hi)
 
 /-- Under unbounded nearest-neighbor step counts, `StaysActive` holds iff at least one site has
 infinite movement odometer. -/

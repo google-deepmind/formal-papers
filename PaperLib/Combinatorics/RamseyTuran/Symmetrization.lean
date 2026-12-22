@@ -50,6 +50,11 @@ canonical Mathlib `SimpleGraph` and `SimpleGraph.Subgraph` carriers.
   `SimpleGraph.cycleGraph_five_genZykovSymm_witness`,
   `SimpleGraph.not_cliqueFree_three_genZykovSymm_edge_fin_three`,
   `SimpleGraph.indepNum_lt_genZykovSymm_cycleGraph_five_full`.
+
+## References
+
+* Tomasz Łuczak, Joanna Polcyn, Christian Reiher, *On the Ramsey-Turán density of triangles*,
+  arXiv:2001.11474 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -156,15 +161,16 @@ unique incident edge in `M`. -/
 noncomputable def Subgraph.IsBipartiteMatchingBetween.vertsInterLeftEquivEdgeSet
     {M : G.Subgraph} {R S : Set V} (hM : M.IsBipartiteMatchingBetween R S) :
     ↥(M.verts ∩ R) ≃ ↥M.edgeSet := by
-  refine Equiv.ofBijective (fun x ↦ hM.isMatching.toEdge ⟨x.1, x.2.1⟩) ⟨?_, ?_⟩
+  refine Equiv.ofBijective (fun x ↦ hM.isMatching.toEdge ⟨x.val, x.property.1⟩) ⟨?_, ?_⟩
   · intro x y heq
-    obtain ⟨vx, hvx, -⟩ := hM.isMatching x.2.1
-    obtain ⟨vy, hvy, -⟩ := hM.isMatching y.2.1
+    obtain ⟨vx, hvx, -⟩ := hM.isMatching x.property.1
+    obtain ⟨vy, hvy, -⟩ := hM.isMatching y.property.1
     dsimp only at heq
     rw [hM.isMatching.toEdge_eq_of_adj hvx, hM.isMatching.toEdge_eq_of_adj hvy] at heq
     rcases Sym2.eq_iff.mp (congrArg Subtype.val heq) with ⟨hxy, -⟩ | ⟨-, hyv⟩
     · exact Subtype.ext hxy
-    · exact absurd (hyv ▸ hM.mem_right_of_adj x.2.2 hvx) (Set.disjoint_left.mp hM.disjoint y.2.2)
+    · exact absurd (hyv ▸ hM.mem_right_of_adj x.property.2 hvx)
+        (Set.disjoint_left.mp hM.disjoint y.property.2)
   · rintro ⟨e, he⟩
     induction e using Sym2.ind with
     | _ u v =>
@@ -328,11 +334,11 @@ theorem isMatchableInto_iff_forall_ncard_le [Finite V] {A B : Set V} :
     rintro _ ⟨x, hxS, rfl⟩
     exact ⟨hfB (hSA hxS), Set.mem_biUnion hxS (hfadj x (hSA hxS))⟩
   · intro hHall
-    let t : ↥A → Finset V := fun x ↦ (B ∩ G.neighborSet x.1).toFinset
+    let t : ↥A → Finset V := fun x ↦ (B ∩ G.neighborSet x.val).toFinset
     have ht : ∀ s : Finset ↥A, s.card ≤ (s.biUnion t).card := by
       intro s
       let S : Set V := Subtype.val '' (s : Set ↥A)
-      have hSA : S ⊆ A := by rintro _ ⟨x, _, rfl⟩; exact x.2
+      have hSA : S ⊆ A := by rintro _ ⟨x, _, rfl⟩; exact x.property
       have hScard : S.ncard = s.card := by
         rw [Set.ncard_image_of_injective _ Subtype.val_injective, Set.ncard_coe_finset]
       have hU : ((s.biUnion t : Finset V) : Set V) = B ∩ ⋃ x ∈ S, G.neighborSet x := by
@@ -341,7 +347,7 @@ theorem isMatchableInto_iff_forall_ncard_le [Finite V] {A B : Set V} :
           Set.mem_toFinset, t, S, Set.mem_image]
         constructor
         · rintro ⟨x, hx, hyB, hyN⟩
-          exact ⟨hyB, x.1, ⟨x, hx, rfl⟩, hyN⟩
+          exact ⟨hyB, x.val, ⟨x, hx, rfl⟩, hyN⟩
         · rintro ⟨hyB, _, ⟨x, hx, rfl⟩, hyN⟩
           exact ⟨x, hx, hyB, hyN⟩
       rw [← hScard, ← Set.ncard_coe_finset (s.biUnion t), hU]
@@ -988,7 +994,7 @@ theorem card_edgeFinset_genZykovSymm_add_sum_degree {V : Type*} [Fintype V] [Dec
     induction e using Sym2.ind with | _ x y =>
       rw [Sym2.map_mk] at heq
       rcases Sym2.eq_iff.mp heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      exacts [⟨x.2, y.2, he⟩, ⟨y.2, x.2, he.symm⟩]
+      exacts [⟨x.property, y.property, he⟩, ⟨y.property, x.property, he.symm⟩]
   have hG_part : G.edgeFinset = (G₀.edgeFinset ∪ G_cut.edgeFinset) ∪ E_BB := by
     ext e
     induction e using Sym2.ind with | _ u v =>
@@ -1185,7 +1191,7 @@ theorem indepNum_genZykovSymm_eq_of_union {V : Type*} [Finite V] {G : SimpleGrap
       (hMB.verts_subset hv).elim (fun hvAB hvA ↦ hvAB (Or.inl hvA)) (fun hvB ↦ hB_sub hvB)
     let M_H : H.Subgraph :=
       { verts := Subtype.val ⁻¹' M.verts
-        Adj := fun x y ↦ M.Adj x.1 y.1
+        Adj := fun x y ↦ M.Adj x.val y.val
         adj_sub := fun h ↦ M.adj_sub h
         edge_vert := fun h ↦ h.fst_mem
         symm := ⟨fun _ _ h ↦ h.symm⟩ }
@@ -1193,7 +1199,7 @@ theorem indepNum_genZykovSymm_eq_of_union {V : Type*} [Finite V] {G : SimpleGrap
       refine ⟨disjoint_compl_left, ?_, fun x _ ↦ (em (x ∈ (B_H : Set W))).symm, ?_⟩
       · intro x hx
         obtain ⟨v, hxv, hv_uniq⟩ := hMB.isMatching hx
-        exact ⟨⟨v, hM_verts_sub hxv.snd_mem⟩, hxv, fun y hy ↦ Subtype.ext (hv_uniq y.1 hy)⟩
+        exact ⟨⟨v, hM_verts_sub hxv.snd_mem⟩, hxv, fun y hy ↦ Subtype.ext (hv_uniq y.val hy)⟩
       · intro x y hxy
         rcases hMB.mem_of_adj hxy with ⟨hxAB, hyB⟩ | ⟨hxB, hyAB⟩
         · exact Or.inl ⟨fun hxBH ↦ hxAB (Or.inr (Finset.mem_subtype.mp hxBH)),
@@ -1224,12 +1230,12 @@ theorem indepNum_genZykovSymm_eq_of_union {V : Type*} [Finite V] {G : SimpleGrap
         refine ⟨hdisj_AB_B, ?_, ?_, ?_⟩
         · rintro _ ⟨x, hx, rfl⟩
           obtain ⟨y, hxy, hy_uniq⟩ := hNH.isMatching hx
-          refine ⟨y.1, ⟨x.2, y.2, hxy⟩, ?_⟩
+          refine ⟨y.val, ⟨x.property, y.property, hxy⟩, ?_⟩
           rintro v ⟨_, hv, hxv⟩
           exact congrArg Subtype.val (hy_uniq ⟨v, hv⟩ hxv)
         · rintro _ ⟨x, hx, rfl⟩
           rcases hNH.verts_subset hx with hxBc | hxB
-          · exact Or.inl fun h ↦ h.elim x.2 fun hB' ↦ hxBc (Finset.mem_subtype.mpr hB')
+          · exact Or.inl fun h ↦ h.elim x.property fun hB' ↦ hxBc (Finset.mem_subtype.mpr hB')
           · exact Or.inr (Finset.mem_subtype.mp hxB)
         · rintro u v ⟨hu, hv, huv⟩
           rcases hNH.mem_of_adj huv with ⟨huBc, hvB⟩ | ⟨huB, hvBc⟩

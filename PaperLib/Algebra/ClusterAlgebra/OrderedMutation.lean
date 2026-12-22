@@ -1,6 +1,7 @@
 module
 
-public import TauCeti.Algebra.Cluster.ExchangeMatrix.Mutation
+public import TauCeti.Algebra.Cluster.ExchangeMatrix.Mutation.Basic
+public import TauCeti.Algebra.Cluster.ExchangeMatrix.Mutation.Class
 public import Mathlib.Topology.Instances.Matrix
 public import Mathlib.Topology.Order.Basic
 
@@ -48,6 +49,11 @@ topological rings.
   `Matrix.continuous_orderedMatrixAtWord`.
 - `rem:ca-ordered-mutation-sharpness`:
   `Matrix.exists_matrix_fin_two_orderedMatrixMutation_ne_neg`.
+
+## References
+
+* Roger Casals, Kenton Ke, *Boundedness criteria for real quivers of rank 3*, arXiv:2505.16955
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

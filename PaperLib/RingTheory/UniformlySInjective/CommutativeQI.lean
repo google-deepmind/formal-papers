@@ -36,6 +36,8 @@ idempotents—shows that a commutative ring is a left `QI`-ring if and only if i
   *Proc. Amer. Math. Soc.* 33(2), 235--240.
 - C. Faith (1967), *Lectures on Injective Modules and Quotient Rings*,
   Lecture Notes in Math. 49, Springer.
+* Mohammad Adarbeh, Mohammad Saleh, *Uniformly S-pseudo-injective modules*, arXiv:2509.05843
+  (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -120,7 +122,7 @@ theorem Ring.IsQIRing.not_exists_isOrthogonalIdempotentSeq {R : Type u} [CommRin
       map_add' := fun a b ↦ funext fun n ↦ map_add (Ideal.Quotient.mk (𝔪 n)) a b
       map_smul' := fun r a ↦ funext fun n ↦ by rw [smul_eq_mul, map_mul, Algebra.smul_def]; rfl }
   let J : Ideal R := Ideal.span (Set.range e)
-  have hmem : ∀ x : J, ψ x.1 ∈ LinearMap.range Φ := by
+  have hmem : ∀ x : J, ψ x.val ∈ LinearMap.range Φ := by
     intro ⟨x, hx⟩
     change x ∈ (LinearMap.range Φ).comap ψ at *
     induction hx using Submodule.span_induction with

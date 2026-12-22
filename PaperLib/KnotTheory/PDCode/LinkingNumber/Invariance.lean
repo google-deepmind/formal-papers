@@ -243,7 +243,8 @@ private theorem overLinkingNumber_adjoinKink (D : OrientedPDCode n) (o b : Bool)
   have hinl (x : Fin (4 * n)) : E.componentOfHalfEdge (halfEdgeSuccEquiv n (.inl x)) =
       β (C.componentOfHalfEdge x) := hEdge_eq_map (D := C) (E := E) β
     (fun y ↦ halfEdgeSuccEquiv n (.inl y)) (fun _ ↦ by simp [C, E]) (fun _ ↦ by simp [C, E])
-    (fun z ↦ D.adjoinKinkComponentEquiv_componentOfOutgoing o b ⟨z.val, by simpa [C] using z.2⟩) x
+    (fun z ↦ D.adjoinKinkComponentEquiv_componentOfOutgoing o b ⟨z.val, by simpa [C] using
+        z.property⟩) x
   have hinr (s : Fin 4) : E.componentOfHalfEdge (halfEdgeSuccEquiv n (.inr s)) =
       β (Sum.inr (Fin.cast (by simp) (Fin.last D.crossinglessComponentCount))) := by
     rw [← Equiv.symm_apply_eq]; cases ho : E.orientation (halfEdgeSuccEquiv n (.inr s))

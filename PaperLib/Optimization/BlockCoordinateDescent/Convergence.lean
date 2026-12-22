@@ -53,6 +53,12 @@ product constraints $\prod_{i=0}^m X_i$ in finite-dimensional real normed spaces
   `Optimization.neg_partialFDeriv_add_fderiv_mem_limitingNormalCone_of_clusterPt_of_uniqueAt`,
   `Optimization.neg_partialFDeriv_mem_limitingNormalCone_of_clusterPt`,
   `Optimization.neg_partialFDeriv_add_fderiv_mem_limitingNormalCone_of_clusterPt`.
+
+## References
+
+* Maryam Bagherian, Albert Hung, Ivo Dinov, Joshua Welch, *Coupled Tensor-Tensor Completion
+  Method with Applications in Drug Repurposing*, arXiv:2609.03190 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -70,16 +76,16 @@ variable {m : ℕ} {E : Fin (m + 1) → Type*}
 /-- The Gauss–Seidel intermediate vector combining the updated first `r` coordinates of `xNext`
 with the remaining coordinates of `xCur`. -/
 def bcdPrefix (xCur xNext : ∀ i, E i) (r : ℕ) : ∀ i, E i :=
-  fun i ↦ if i.1 < r then xNext i else xCur i
+  fun i ↦ if i.val < r then xNext i else xCur i
 
 /-- Definitional equality unfolding `Optimization.bcdPrefix`. -/
 theorem bcdPrefix_def (xCur xNext : ∀ i, E i) (r : ℕ) :
-    bcdPrefix xCur xNext r = fun i ↦ if i.1 < r then xNext i else xCur i := rfl
+    bcdPrefix xCur xNext r = fun i ↦ if i.val < r then xNext i else xCur i := rfl
 
 /-- Coordinatewise evaluation of `Optimization.bcdPrefix`. -/
 @[simp, grind =]
 theorem bcdPrefix_apply (xCur xNext : ∀ i, E i) (r : ℕ) (i : Fin (m + 1)) :
-    bcdPrefix xCur xNext r i = if i.1 < r then xNext i else xCur i := rfl
+    bcdPrefix xCur xNext r i = if i.val < r then xNext i else xCur i := rfl
 
 /-- At `r = 0`, `Optimization.bcdPrefix` reduces to `xCur`. -/
 @[simp]
@@ -89,7 +95,7 @@ theorem bcdPrefix_zero (xCur xNext : ∀ i, E i) : bcdPrefix xCur xNext 0 = xCur
 /-- Once `m + 1 ≤ r`, `Optimization.bcdPrefix` equals `xNext`. -/
 theorem bcdPrefix_of_le (xCur xNext : ∀ i, E i) {r : ℕ} (hr : m + 1 ≤ r) :
     bcdPrefix xCur xNext r = xNext := by
-  ext i; simp [lt_of_lt_of_le i.2 hr]
+  ext i; simp [lt_of_lt_of_le i.isLt hr]
 
 /-- At `r = m + 1`, `Optimization.bcdPrefix` equals `xNext`. -/
 @[simp]
@@ -97,29 +103,29 @@ theorem bcdPrefix_succ (xCur xNext : ∀ i, E i) : bcdPrefix xCur xNext (m + 1) 
   bcdPrefix_of_le xCur xNext le_rfl
 
 /-- Evaluating `Optimization.bcdPrefix` on a coordinate `i` with `i.1 < r` returns `xNext i`. -/
-theorem bcdPrefix_apply_of_lt (xCur xNext : ∀ i, E i) {r : ℕ} {i : Fin (m + 1)} (hi : i.1 < r) :
+theorem bcdPrefix_apply_of_lt (xCur xNext : ∀ i, E i) {r : ℕ} {i : Fin (m + 1)} (hi : i.val < r) :
     bcdPrefix xCur xNext r i = xNext i := by simp [hi]
 
 /-- Evaluating `Optimization.bcdPrefix` on a coordinate `i` with `r ≤ i.1` returns `xCur i`. -/
-theorem bcdPrefix_apply_of_le (xCur xNext : ∀ i, E i) {r : ℕ} {i : Fin (m + 1)} (hi : r ≤ i.1) :
+theorem bcdPrefix_apply_of_le (xCur xNext : ∀ i, E i) {r : ℕ} {i : Fin (m + 1)} (hi : r ≤ i.val) :
     bcdPrefix xCur xNext r i = xCur i := by simp [not_lt.2 hi]
 
 /-- Updating coordinate `i` of `bcdPrefix xCur xNext i.1` with `xNext i` advances the prefix to
 `i.1 + 1`. -/
 @[simp]
 theorem update_bcdPrefix (xCur xNext : ∀ i, E i) (i : Fin (m + 1)) :
-    Function.update (bcdPrefix xCur xNext i.1) i (xNext i) =
-      bcdPrefix xCur xNext (i.1 + 1) := by
+    Function.update (bcdPrefix xCur xNext i.val) i (xNext i) =
+      bcdPrefix xCur xNext (i.val + 1) := by
   ext j
   by_cases hji : j = i
   · subst hji; simp
-  · have hval : j.1 ≠ i.1 := fun h ↦ hji (Fin.ext h)
-    have hlt : j.1 < i.1 + 1 ↔ j.1 < i.1 := by omega
+  · have hval : j.val ≠ i.val := fun h ↦ hji (Fin.ext h)
+    have hlt : j.val < i.val + 1 ↔ j.val < i.val := by omega
     simp [hji, hlt]
 
 /-- Updating coordinate `i` of `bcdPrefix xCur xNext i.1` with `xCur i` leaves it unchanged. -/
 theorem update_bcdPrefix_self (xCur xNext : ∀ i, E i) (i : Fin (m + 1)) :
-    Function.update (bcdPrefix xCur xNext i.1) i (xCur i) = bcdPrefix xCur xNext i.1 := by
+    Function.update (bcdPrefix xCur xNext i.val) i (xCur i) = bcdPrefix xCur xNext i.val := by
   ext j
   by_cases hji : j = i
   · subst hji; simp
@@ -129,7 +135,7 @@ theorem update_bcdPrefix_self (xCur xNext : ∀ i, E i) (i : Fin (m + 1)) :
 theorem bcdPrefix_mem_pi {X : ∀ i, Set (E i)} {xCur xNext : ∀ i, E i}
     (hCur : xCur ∈ Set.pi Set.univ X) (hNext : xNext ∈ Set.pi Set.univ X) (r : ℕ) :
     bcdPrefix xCur xNext r ∈ Set.pi Set.univ X := fun i _ ↦ by
-  by_cases hi : i.1 < r
+  by_cases hi : i.val < r
   · simpa only [bcdPrefix_apply_of_lt _ _ hi] using hNext i (mem_univ i)
   · simpa only [bcdPrefix_apply_of_le _ _ (not_lt.1 hi)] using hCur i (mem_univ i)
 
@@ -141,7 +147,7 @@ def IsCyclicBCDSeq (X : ∀ i, Set (E i)) (Φ : (∀ i, E i) → EReal)
   x 0 ∈ Set.pi Set.univ X ∧
     (∀ k, x (k + 1) ∈ Set.pi Set.univ X) ∧
     (∀ k (i : Fin (m + 1)),
-      IsMinOn (fun y ↦ Φ (Function.update (bcdPrefix (x k) (x (k + 1)) i.1) i y))
+      IsMinOn (fun y ↦ Φ (Function.update (bcdPrefix (x k) (x (k + 1)) i.val) i y))
         (X i) (x (k + 1) i))
 
 /-- Definitional equality unfolding `Optimization.IsCyclicBCDSeq`. -/
@@ -149,7 +155,7 @@ theorem isCyclicBCDSeq_def (X : ∀ i, Set (E i)) (Φ : (∀ i, E i) → EReal) 
     IsCyclicBCDSeq X Φ x =
       (x 0 ∈ Set.pi Set.univ X ∧ (∀ k, x (k + 1) ∈ Set.pi Set.univ X) ∧
         (∀ k (i : Fin (m + 1)),
-          IsMinOn (fun y ↦ Φ (Function.update (bcdPrefix (x k) (x (k + 1)) i.1) i y))
+          IsMinOn (fun y ↦ Φ (Function.update (bcdPrefix (x k) (x (k + 1)) i.val) i y))
             (X i) (x (k + 1) i))) := rfl
 
 /-- Logical characterization of `Optimization.IsCyclicBCDSeq`. -/
@@ -158,7 +164,7 @@ theorem isCyclicBCDSeq_iff {X : ∀ i, Set (E i)} {Φ : (∀ i, E i) → EReal} 
     IsCyclicBCDSeq X Φ x ↔
       x 0 ∈ Set.pi Set.univ X ∧ (∀ k, x (k + 1) ∈ Set.pi Set.univ X) ∧
         (∀ k (i : Fin (m + 1)),
-          IsMinOn (fun y ↦ Φ (Function.update (bcdPrefix (x k) (x (k + 1)) i.1) i y))
+          IsMinOn (fun y ↦ Φ (Function.update (bcdPrefix (x k) (x (k + 1)) i.val) i y))
             (X i) (x (k + 1) i)) := Iff.rfl
 
 /-- Every iterate of a cyclic BCD sequence belongs to `Set.pi Set.univ X`. -/
@@ -174,7 +180,7 @@ theorem IsCyclicBCDSeq.mem_coord {X : ∀ i, Set (E i)} {Φ : (∀ i, E i) → E
 /-- Every block step of a cyclic BCD sequence minimizes the corresponding slice objective. -/
 theorem IsCyclicBCDSeq.isMinOn_step {X : ∀ i, Set (E i)} {Φ : (∀ i, E i) → EReal}
     {x : ℕ → ∀ i, E i} (hx : IsCyclicBCDSeq X Φ x) (k : ℕ) (i : Fin (m + 1)) :
-    IsMinOn (fun y ↦ Φ (Function.update (bcdPrefix (x k) (x (k + 1)) i.1) i y))
+    IsMinOn (fun y ↦ Φ (Function.update (bcdPrefix (x k) (x (k + 1)) i.val) i y))
       (X i) (x (k + 1) i) := hx.2.2 k i
 
 /-- A functional `Φ` *has unique block minimizers at `xStar`* on `X` if for every block `i`,
@@ -270,7 +276,7 @@ section Helpers
 private lemma phi_prefix_step_le {m : ℕ} {E : Fin (m + 1) → Type*} {X : ∀ i, Set (E i)}
     {Φ : (∀ i, E i) → EReal} {x : ℕ → ∀ i, E i} (hx : IsCyclicBCDSeq X Φ x)
     (k : ℕ) (i : Fin (m + 1)) :
-    Φ (bcdPrefix (x k) (x (k + 1)) (i.1 + 1)) ≤ Φ (bcdPrefix (x k) (x (k + 1)) i.1) := by
+    Φ (bcdPrefix (x k) (x (k + 1)) (i.val + 1)) ≤ Φ (bcdPrefix (x k) (x (k + 1)) i.val) := by
   have hmin := hx.isMinOn_step k i
   rw [isMinOn_iff] at hmin
   have hle := hmin (x k i) (hx.mem_coord k i)
@@ -589,20 +595,20 @@ private lemma bcd_subseq_base_facts {m : ℕ} {E : Fin (m + 1) → Type*}
     refine eventually_atTop.2 ⟨N, fun k hk ↦ ?_⟩
     let p : ℕ := ψ k - 1
     have hp_succ : p + 1 = ψ k := Nat.sub_add_cancel (hψ_pos k)
-    let w : ∀ j, E j := bcdPrefix (x p) (x (ψ k)) i.1
+    let w : ∀ j, E j := bcdPrefix (x p) (x (ψ k)) i.val
     have hw_step : Φ (Function.update w i (x (ψ k) i)) ≤ Φ (Function.update w i (xStar i)) := by
       have hmin := hx_bcd.isMinOn_step p i
       rw [isMinOn_iff] at hmin
       simpa only [w, hp_succ] using hmin (xStar i) (hxStar_pi i (mem_univ i))
     have hLw_top : Φ (Function.update w i (x (ψ k) i)) ≠ ⊤ := by
-      have hupd : Function.update w i (x (ψ k) i) = bcdPrefix (x p) (x (p + 1)) (i.1 + 1) := by
+      have hupd : Function.update w i (x (ψ k) i) = bcdPrefix (x p) (x (p + 1)) (i.val + 1) := by
         simpa only [w, hp_succ] using update_bcdPrefix (x p) (x (p + 1)) i
       rw [hupd]
-      exact ((phi_prefix_between hx_bcd p i.2).2.trans_lt
+      exact ((phi_prefix_between hx_bcd p i.isLt).2.trans_lt
         (lt_top_iff_ne_top.2 (hΦ_fin p).2)).ne
     have hdiff_g := add_toReal_le_of_update_le hg_bot hLw_top (hg_xStar_top i) hw_step
     have hw_mem_K : ∀ j, w j ∈ Kcoord j := fun j ↦ by
-      by_cases hj : j.1 < i.1
+      by_cases hj : j.val < i.val
       · simpa only [w, bcdPrefix_apply_of_lt _ _ hj] using hx_mem_K (ψ k) j
       · simpa only [w, bcdPrefix_apply_of_le _ _ (not_lt.1 hj)] using hx_mem_K p j
     have hupd_mem_K : ∀ a ∈ Kcoord i, Function.update w i a ∈ Kprod := fun a ha j _ ↦ by
@@ -644,7 +650,7 @@ private lemma isMinOn_block_of_prefix_tendsto {m : ℕ} {E : Fin (m + 1) → Typ
       (𝓝 ((f xStar : EReal) + ∑ i, g i (xStar i)).toReal))
     {ψ : ℕ → ℕ} (hψ_top : Tendsto ψ atTop atTop)
     {w : ℕ → ∀ i, E i} {i : Fin (m + 1)}
-    (hw_eq : ∀ k, w k = bcdPrefix (x (ψ k)) (x (ψ k + 1)) i.1)
+    (hw_eq : ∀ k, w k = bcdPrefix (x (ψ k)) (x (ψ k + 1)) i.val)
     (hw_coord_lim : ∀ j ≠ i, Tendsto (fun k ↦ w k j) atTop (𝓝 (xStar j)))
     (hg_w_lim : ∀ j ≠ i, Tendsto (fun k ↦ (g j (w k j)).toReal) atTop
       (𝓝 (g j (xStar j)).toReal)) :
@@ -654,8 +660,8 @@ private lemma isMinOn_block_of_prefix_tendsto {m : ℕ} {E : Fin (m + 1) → Typ
   have hg_xStar_top : ∀ j, g j (xStar j) ≠ ⊤ :=
     (separable_components_finite_of_ne_top hg_bot hΦ_xStar_top).1
   have hw_top : ∀ k (j : Fin (m + 1)), g j (w k j) ≠ ⊤ := fun k j ↦ by
-    have hlt_top : Φ (bcdPrefix (x (ψ k)) (x (ψ k + 1)) i.1) ≠ ⊤ :=
-      ((phi_prefix_between hx_bcd (ψ k) (Nat.le_of_lt i.2)).2.trans_lt
+    have hlt_top : Φ (bcdPrefix (x (ψ k)) (x (ψ k + 1)) i.val) ≠ ⊤ :=
+      ((phi_prefix_between hx_bcd (ψ k) (Nat.le_of_lt i.isLt)).2.trans_lt
         (lt_top_iff_ne_top.2 (hΦ_fin (ψ k)).2)).ne
     rw [← hw_eq k] at hlt_top
     exact (separable_components_finite_of_ne_top hg_bot hlt_top).1 j
@@ -669,7 +675,7 @@ private lemma isMinOn_block_of_prefix_tendsto {m : ℕ} {E : Fin (m + 1) → Typ
     rw [hsum, EReal.coe_add_top]
     exact le_top
   have hLHS_lim := tendsto_phi_prefix_toReal hg_bot hΦ_fin hx_bcd hΦ_lim hψ_top
-    (i.2 : i.1 + 1 ≤ m + 1)
+    (i.isLt : i.val + 1 ≤ m + 1)
   have hupd_lim : Tendsto (fun k ↦ Function.update (w k) i y) atTop
       (𝓝 (Function.update xStar i y)) := by
     rw [tendsto_pi_nhds]
@@ -700,7 +706,7 @@ private lemma isMinOn_block_of_prefix_tendsto {m : ℕ} {E : Fin (m + 1) → Typ
     have hle := hmin y hyXi
     rw [← hw_eq k] at hle
     have hupd_eq : Function.update (w k) i (x (ψ k + 1) i) =
-        bcdPrefix (x (ψ k)) (x (ψ k + 1)) (i.1 + 1) := by
+        bcdPrefix (x (ψ k)) (x (ψ k + 1)) (i.val + 1) := by
       rw [hw_eq k, update_bcdPrefix]
     dsimp only [Nat.succ_eq_add_one]
     rw [← hupd_eq]
@@ -748,7 +754,7 @@ theorem isBlockwiseMinOn_of_tendsto_subseq_isCyclicBCDSeq_of_uniqueAt {m : ℕ}
     rw [Metric.mem_closedBall, dist_zero_right] at hk ⊢
     exact (norm_le_pi_norm (x k) i).trans hk
   have hind : ∀ r : ℕ, r ≤ m + 1 →
-      (∀ j : Fin (m + 1), j.1 < r →
+      (∀ j : Fin (m + 1), j.val < r →
         Tendsto (fun k ↦ x (ψ k + 1) j) atTop (𝓝 (xStar j)) ∧
         Tendsto (fun k ↦ (g j (x (ψ k + 1) j)).toReal) atTop (𝓝 (g j (xStar j)).toReal) ∧
         IsMinOn (fun y ↦ Φ (Function.update xStar j y)) (X j) (xStar j)) := by
@@ -759,11 +765,11 @@ theorem isBlockwiseMinOn_of_tendsto_subseq_isCyclicBCDSeq_of_uniqueAt {m : ℕ}
       intro hr
       have ih' := ih (Nat.le_of_succ_le hr)
       let i : Fin (m + 1) := ⟨r, hr⟩
-      let w : ℕ → ∀ j, E j := fun k ↦ bcdPrefix (x (ψ k)) (x (ψ k + 1)) i.1
+      let w : ℕ → ∀ j, E j := fun k ↦ bcdPrefix (x (ψ k)) (x (ψ k + 1)) i.val
       have hw_coord : ∀ j : Fin (m + 1),
           Tendsto (fun k ↦ w k j) atTop (𝓝 (xStar j)) ∧
           Tendsto (fun k ↦ (g j (w k j)).toReal) atTop (𝓝 (g j (xStar j)).toReal) := fun j ↦ by
-        by_cases hj : j.1 < r
+        by_cases hj : j.val < r
         · have hij := ih' j hj
           have hcongr : ∀ k, w k j = x (ψ k + 1) j := fun k ↦ bcdPrefix_apply_of_lt _ _ hj
           exact ⟨hij.1.congr fun k ↦ (hcongr k).symm, hij.2.1.congr fun k ↦ by rw [hcongr k]⟩
@@ -779,12 +785,12 @@ theorem isBlockwiseMinOn_of_tendsto_subseq_isCyclicBCDSeq_of_uniqueAt {m : ℕ}
           (fun k ↦ subset_closure ⟨ψ k + 1, rfl⟩) fun σ yBar hσ_mono hσ_lim ↦ ?_
         have hyBar_Xi : yBar ∈ X i := (hX_closed i).mem_of_tendsto hσ_lim
           (Eventually.of_forall fun k ↦ hx_bcd.mem_coord (ψ (σ k) + 1) i)
-        have hupd_lim : Tendsto (fun k ↦ bcdPrefix (x (ψ (σ k))) (x (ψ (σ k) + 1)) (i.1 + 1))
+        have hupd_lim : Tendsto (fun k ↦ bcdPrefix (x (ψ (σ k))) (x (ψ (σ k) + 1)) (i.val + 1))
             atTop (𝓝 (Function.update xStar i yBar)) :=
           ((hw_lim.comp hσ_mono.tendsto_atTop).update i hσ_lim).congr fun k ↦
             update_bcdPrefix (x (ψ (σ k))) (x (ψ (σ k) + 1)) i
         have hval_lim := tendsto_phi_prefix_toReal hg_bot hΦ_fin hx_bcd hΦ_full_lim
-          (hψ_top.comp hσ_mono.tendsto_atTop) (i.2 : i.1 + 1 ≤ m + 1)
+          (hψ_top.comp hσ_mono.tendsto_atTop) (i.isLt : i.val + 1 ≤ m + 1)
         have hle_star : Φ (Function.update xStar i yBar) ≤ Φ xStar := by
           by_contra hgt
           push Not at hgt
@@ -799,10 +805,10 @@ theorem isBlockwiseMinOn_of_tendsto_subseq_isCyclicBCDSeq_of_uniqueAt {m : ℕ}
             rw [hr_eq, EReal.coe_lt_coe_iff] at ht1
             exact ht1
           obtain ⟨k, hkl, hkv⟩ := (hev_lsc.and (hval_lim.eventually (Iio_mem_nhds hlt_t))).exists
-          have htop_mid : Φ (bcdPrefix (x (ψ (σ k))) (x (ψ (σ k) + 1)) (i.1 + 1)) ≠ ⊤ :=
-            ((phi_prefix_between hx_bcd (ψ (σ k)) (i.2 : i.1 + 1 ≤ m + 1)).2.trans_lt
+          have htop_mid : Φ (bcdPrefix (x (ψ (σ k))) (x (ψ (σ k) + 1)) (i.val + 1)) ≠ ⊤ :=
+            ((phi_prefix_between hx_bcd (ψ (σ k)) (i.isLt : i.val + 1 ≤ m + 1)).2.trans_lt
               (lt_top_iff_ne_top.2 (hΦ_fin (ψ (σ k))).2)).ne
-          change (t : EReal) < Φ (bcdPrefix (x (ψ (σ k))) (x (ψ (σ k) + 1)) (i.1 + 1)) at hkl
+          change (t : EReal) < Φ (bcdPrefix (x (ψ (σ k))) (x (ψ (σ k) + 1)) (i.val + 1)) at hkl
           rw [← EReal.coe_toReal htop_mid (separable_ne_bot f g hg_bot _),
             EReal.coe_lt_coe_iff] at hkl
           dsimp only [Φ] at hkl
@@ -816,8 +822,8 @@ theorem isBlockwiseMinOn_of_tendsto_subseq_isCyclicBCDSeq_of_uniqueAt {m : ℕ}
       have hgi_lim : Tendsto (fun k ↦ (g i (x (ψ k + 1) i)).toReal) atTop
           (𝓝 (g i (xStar i)).toReal) := by
         have hLHS_lim := tendsto_phi_prefix_toReal hg_bot hΦ_fin hx_bcd hΦ_full_lim hψ_top
-          (i.2 : i.1 + 1 ≤ m + 1)
-        have hupd_full : Tendsto (fun k ↦ bcdPrefix (x (ψ k)) (x (ψ k + 1)) (i.1 + 1))
+          (i.isLt : i.val + 1 ≤ m + 1)
+        have hupd_full : Tendsto (fun k ↦ bcdPrefix (x (ψ k)) (x (ψ k + 1)) (i.val + 1))
             atTop (𝓝 xStar) := by
           have hcomp := hw_lim.update i hv_lim
           rw [Function.update_eq_self] at hcomp
@@ -829,16 +835,16 @@ theorem isBlockwiseMinOn_of_tendsto_subseq_isCyclicBCDSeq_of_uniqueAt {m : ℕ}
           rw [(separable_components_finite_of_ne_top hg_bot hΦ_xStar_top).2,
             ← Finset.add_sum_erase _ _ (Finset.mem_univ i)]
           ring
-        have hk_eq : ∀ k, (Φ (bcdPrefix (x (ψ k)) (x (ψ k + 1)) (i.1 + 1))).toReal -
-            f (bcdPrefix (x (ψ k)) (x (ψ k + 1)) (i.1 + 1)) -
+        have hk_eq : ∀ k, (Φ (bcdPrefix (x (ψ k)) (x (ψ k + 1)) (i.val + 1))).toReal -
+            f (bcdPrefix (x (ψ k)) (x (ψ k + 1)) (i.val + 1)) -
             ∑ j ∈ Finset.univ.erase i, (g j (w k j)).toReal = (g i (x (ψ k + 1) i)).toReal := by
           intro k
-          have htop_mid : Φ (bcdPrefix (x (ψ k)) (x (ψ k + 1)) (i.1 + 1)) ≠ ⊤ :=
-            ((phi_prefix_between hx_bcd (ψ k) (i.2 : i.1 + 1 ≤ m + 1)).2.trans_lt
+          have htop_mid : Φ (bcdPrefix (x (ψ k)) (x (ψ k + 1)) (i.val + 1)) ≠ ⊤ :=
+            ((phi_prefix_between hx_bcd (ψ k) (i.isLt : i.val + 1 ≤ m + 1)).2.trans_lt
               (lt_top_iff_ne_top.2 (hΦ_fin (ψ k)).2)).ne
           have hfin := (separable_components_finite_of_ne_top hg_bot htop_mid).2
           have hupd_eq := (update_bcdPrefix (x (ψ k)) (x (ψ k + 1)) i).symm
-          have hsum_split : ∑ j, (g j (bcdPrefix (x (ψ k)) (x (ψ k + 1)) (i.1 + 1) j)).toReal =
+          have hsum_split : ∑ j, (g j (bcdPrefix (x (ψ k)) (x (ψ k + 1)) (i.val + 1) j)).toReal =
               (g i (x (ψ k + 1) i)).toReal +
                 ∑ j ∈ Finset.univ.erase i, (g j (w k j)).toReal := by
             rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), hupd_eq, Function.update_self]
@@ -854,7 +860,7 @@ theorem isBlockwiseMinOn_of_tendsto_subseq_isCyclicBCDSeq_of_uniqueAt {m : ℕ}
       · obtain rfl : j = i := Fin.ext heq; exact ⟨hv_lim, hgi_lim, hmin_i⟩
   refine ⟨hxStar_pi, lt_top_iff_ne_top.2 hΦ_xStar_top, hΦ_xStar_bot, ?_⟩
   rw [isBlockwiseMinOn_iff_isMinOn_update]
-  exact ⟨hxStar_pi, fun i ↦ (hind (m + 1) le_rfl i i.2).2.2⟩
+  exact ⟨hxStar_pi, fun i ↦ (hind (m + 1) le_rfl i i.isLt).2.2⟩
 
 /-- **Subsequence convergence of cyclic block coordinate descent**: along any convergent
 subsequence `x (φ k) → xStar` of a bounded cyclic BCD sequence with unique block minimizers for

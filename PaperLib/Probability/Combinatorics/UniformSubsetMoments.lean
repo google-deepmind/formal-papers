@@ -5,7 +5,11 @@ public import Mathlib.Data.Finset.Powerset
 public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
-import TauCeti.Probability.Distributions.Uniform.Finite
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Hoeffding
+import TauCeti.Probability.Distributions.Uniform.Finite.Inclusion
+import TauCeti.Probability.Distributions.Uniform.Finite.Moments
+import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 
 /-!
 # Combinatorial Incidence Counts and Matrix Moments for Uniform Subset Sampling
@@ -13,6 +17,12 @@ import TauCeti.Probability.Distributions.Uniform.Finite
 This module provides first- and second-order element inclusion counts on `Finset.powersetCard`
 together with diagonal projection matrices `ProbabilityTheory.diagProjMatrix` and their first-
 and second-order matrix moments under `ProbabilityTheory.uniformSubsetMeasure U q`.
+
+## References
+
+* Atish Agarwala, Jeffrey Pennington, *High dimensional analysis reveals conservative sharpening
+  and a stochastic edge of stability*, arXiv:2404.19261 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section

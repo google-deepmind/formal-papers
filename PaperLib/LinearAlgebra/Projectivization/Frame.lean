@@ -147,16 +147,17 @@ private lemma linearIndependent_of_subsingleton {w : κ → V} [Subsingleton κ]
 
 /-- $f : \iota \to \mathbb{P}_K(V)$ has $m$-general position if $\le m$-subsets are independent. -/
 def InGeneralPosition (m : ℕ) (f : ι → ℙ K V) : Prop :=
-  ∀ s : Finset ι, s.card ≤ m → Independent (fun i : s ↦ f i.1)
+  ∀ s : Finset ι, s.card ≤ m → Independent (fun i : s ↦ f i.val)
 
 /-- Explicit unfolding of `InGeneralPosition`. -/
 theorem inGeneralPosition_def (m : ℕ) (f : ι → ℙ K V) :
-    InGeneralPosition m f = ∀ s : Finset ι, s.card ≤ m → Independent (fun i : s ↦ f i.1) := rfl
+    InGeneralPosition m f = ∀ s : Finset ι, s.card ≤ m → Independent (fun i : s ↦ f i.val) := rfl
 
 /-- Characterization of `InGeneralPosition` by projective independence of every subset of size
 at most $m$. -/
 @[grind =] theorem inGeneralPosition_iff {m : ℕ} {f : ι → ℙ K V} :
-    InGeneralPosition m f ↔ ∀ s : Finset ι, s.card ≤ m → Independent (fun i : s ↦ f i.1) := Iff.rfl
+    InGeneralPosition m f ↔ ∀ s : Finset ι, s.card ≤ m → Independent (fun i : s ↦ f i.val) :=
+      Iff.rfl
 
 /-- Every family of projective points is in $0$-general position. -/
 @[simp] theorem inGeneralPosition_zero (f : ι → ℙ K V) : InGeneralPosition 0 f := fun s hs ↦ by
@@ -168,7 +169,7 @@ at most $m$. -/
   intro s hs
   have : Subsingleton s :=
     ⟨fun ⟨a, ha⟩ ⟨b, hb⟩ ↦ Subtype.ext (Finset.card_le_one_iff.mp hs ha hb)⟩
-  exact independent_iff.mpr (linearIndependent_of_subsingleton fun k ↦ rep_ne_zero (f k.1))
+  exact independent_iff.mpr (linearIndependent_of_subsingleton fun k ↦ rep_ne_zero (f k.val))
 
 /-- A family of projective points is in $2$-general position if and only if it is injective. -/
 theorem inGeneralPosition_two_iff_injective {f : ι → ℙ K V} :
@@ -190,7 +191,7 @@ theorem inGeneralPosition_two_iff_injective {f : ι → ℙ K V} :
     · rw [independent_iff]
       obtain ⟨a, b, hab, rfl⟩ := Finset.card_eq_two.mp (by omega : s.card = 2)
       have hpair := linearIndependent_pair_iff_ne.mpr fun h ↦ hab (hinj h)
-      let e : ({a, b} : Finset ι) → Fin 2 := fun x ↦ if x.1 = a then 0 else 1
+      let e : ({a, b} : Finset ι) → Fin 2 := fun x ↦ if x.val = a then 0 else 1
       have he : Function.Injective e := by
         rintro ⟨x, hx⟩ ⟨y, hy⟩ hxy; apply Subtype.ext
         simp only [Finset.mem_insert, Finset.mem_singleton] at hx hy
@@ -261,7 +262,7 @@ theorem InGeneralPosition.comp_injective {m : ℕ} {f : ι → ℙ K V}
     InGeneralPosition m (f ∘ h) := fun s hs ↦
   let emb : Function.Embedding κ ι := ⟨h, hh⟩
   (hf (s.map emb) (by simpa using hs)).comp_injective
-    (h := fun x : s ↦ ⟨h x.1, Finset.mem_map_of_mem emb x.2⟩)
+    (h := fun x : s ↦ ⟨h x.val, Finset.mem_map_of_mem emb x.property⟩)
     (fun x y hxy ↦ Subtype.ext (hh (congrArg Subtype.val hxy)))
 
 /-- Pre-composition with $\kappa \hookrightarrow \iota$ preserves `InGeneralPosition`. -/
@@ -349,7 +350,7 @@ instance instFaithfulSMulMatrixProjGenLinGroup {ι : Type*} [Fintype ι] [Decida
           (by simpa [hr] using hc (Pi.single i₀ 1))
       have hm : m₂⁻¹ * m₁ = Matrix.GeneralLinearGroup.scalar ι (Units.mk0 c hc₀) := by
         apply Units.ext; ext i j
-        have hj : ((m₂⁻¹ * m₁).1.mulVec (Pi.single j 1)) i = (c • (Pi.single j 1 : ι → K)) i :=
+        have hj : ((m₂⁻¹ * m₁).val.mulVec (Pi.single j 1)) i = (c • (Pi.single j 1 : ι → K)) i :=
           congrFun (hc (Pi.single j 1)) i
         simp only [Matrix.mulVec_single_one, Matrix.col_apply, Pi.smul_apply, Pi.single_apply,
           smul_eq_mul, mul_ite, mul_one, mul_zero] at hj
@@ -559,26 +560,26 @@ theorem IsProjectiveFrame.projGenLinGroup_smul {f : ι → ℙ K V}
 /-- Deleting any index $i_0 \in \iota$ from a frame lift yields a linearly independent family. -/
 theorem IsFrameLift.linearIndependent_deleted {f : ι → ℙ K V} {v : ι → V}
     (hv : IsFrameLift f v) (i₀ : ι) :
-    LinearIndependent K (fun j : {j : ι // j ≠ i₀} ↦ v j.1) := by
+    LinearIndependent K (fun j : {j : ι // j ≠ i₀} ↦ v j.val) := by
   classical
   rw [Fintype.linearIndependent_iff]; intro g hg j
   let c : ι → K := fun i ↦ if hi : i ≠ i₀ then g ⟨i, hi⟩ else 0
   have hc : ∑ i, c i • v i = 0 := by
     rw [Fintype.sum_eq_add_sum_subtype_ne (fun i ↦ c i • v i) i₀]
     have hc0 : c i₀ = 0 := by simp [c]
-    have hsub : (∑ k : {k : ι // k ≠ i₀}, c k.1 • v k.1) =
-        ∑ k : {k : ι // k ≠ i₀}, g k • v k.1 :=
-      Finset.sum_congr rfl fun k _ ↦ by rw [show c k.1 = g k from dite_eq_left k.2]
+    have hsub : (∑ k : {k : ι // k ≠ i₀}, c k.val • v k.val) =
+        ∑ k : {k : ι // k ≠ i₀}, g k • v k.val :=
+      Finset.sum_congr rfl fun k _ ↦ by rw [show c k.val = g k from dite_eq_left k.property]
     rw [hc0, zero_smul, zero_add, hsub, hg]
   obtain ⟨a, ha⟩ := (hv.sum_smul_eq_zero_iff c).mp hc
   have ha0 : a = 0 := by simpa [c] using (ha i₀).symm
-  have hj : c j.1 = a := ha j.1
-  rwa [show c j.1 = g j from dite_eq_left j.2, ha0] at hj
+  have hj : c j.val = a := ha j.val
+  rwa [show c j.val = g j from dite_eq_left j.property, ha0] at hj
 
 /-- Deleting any index $i_0 \in \iota$ from a frame lift preserves the full $K$-span of $V$. -/
 theorem IsFrameLift.span_deleted_eq_top {f : ι → ℙ K V} {v : ι → V}
     (hv : IsFrameLift f v) (i₀ : ι) :
-    Submodule.span K (Set.range fun j : {j : ι // j ≠ i₀} ↦ v j.1) = ⊤ := by
+    Submodule.span K (Set.range fun j : {j : ι // j ≠ i₀} ↦ v j.val) = ⊤ := by
   classical
   rw [eq_top_iff, ← hv.span_eq_top, Submodule.span_le]; rintro _ ⟨i, rfl⟩
   by_cases hi : i = i₀
@@ -596,7 +597,7 @@ noncomputable def IsFrameLift.deletedBasis {f : ι → ℙ K V} {v : ι → V}
 /-- Evaluation of the deleted basis `hv.deletedBasis i₀` returns `v j.1`. -/
 @[simp, grind =] theorem IsFrameLift.deletedBasis_apply {f : ι → ℙ K V} {v : ι → V}
     (hv : IsFrameLift f v) (i₀ : ι) (j : {j : ι // j ≠ i₀}) :
-    hv.deletedBasis i₀ j = v j.1 :=
+    hv.deletedBasis i₀ j = v j.val :=
   Module.Basis.mk_apply (hv.linearIndependent_deleted i₀) (hv.span_deleted_eq_top i₀).ge j
 
 /-- If $\mathbb{P}_K(V)$ admits a projective frame on $\iota$, then $V$ is finite-dimensional. -/
@@ -618,11 +619,11 @@ theorem IsProjectiveFrame.finrank_add_one_eq_card {f : ι → ℙ K V} (hf : IsP
 
 /-- Deleting any index $i_0 \in \iota$ from a projective frame yields an independent subfamily. -/
 theorem IsProjectiveFrame.independent_deleted {f : ι → ℙ K V}
-    (hf : IsProjectiveFrame f) (i₀ : ι) : Independent (fun j : {j : ι // j ≠ i₀} ↦ f j.1) := by
+    (hf : IsProjectiveFrame f) (i₀ : ι) : Independent (fun j : {j : ι // j ≠ i₀} ↦ f j.val) := by
   rcases hf with ⟨_, v, hv⟩
-  convert Independent.mk (fun j : {j : ι // j ≠ i₀} ↦ v j.1)
-    (fun j ↦ hv.ne_zero j.1) (hv.linearIndependent_deleted i₀) using 1
-  ext j; exact (hv.mk_eq j.1).symm
+  convert Independent.mk (fun j : {j : ι // j ≠ i₀} ↦ v j.val)
+    (fun j ↦ hv.ne_zero j.val) (hv.linearIndependent_deleted i₀) using 1
+  ext j; exact (hv.mk_eq j.val).symm
 
 /-- Every projective frame on a finite type $\iota$ is in $(|\iota| - 1)$-general position. -/
 theorem IsProjectiveFrame.inGeneralPosition {f : ι → ℙ K V} (hf : IsProjectiveFrame f) :
@@ -634,8 +635,8 @@ theorem IsProjectiveFrame.inGeneralPosition {f : ι → ℙ K V} (hf : IsProject
     Finset.ssubset_iff_subset_ne.mpr ⟨Finset.subset_univ s, fun h ↦ by simp [h] at hlt⟩
   obtain ⟨i₀, _, hi₀s⟩ := Finset.exists_of_ssubset hsub
   exact (hf.independent_deleted i₀).comp_injective
-    (h := fun x : s ↦ ⟨x.1, fun h ↦ hi₀s (h ▸ x.2)⟩)
-    (fun x y hxy ↦ Subtype.ext (congrArg (fun z : {j : ι // j ≠ i₀} ↦ z.1) hxy))
+    (h := fun x : s ↦ ⟨x.val, fun h ↦ hi₀s (h ▸ x.property)⟩)
+    (fun x y hxy ↦ Subtype.ext (congrArg (fun z : {j : ι // j ≠ i₀} ↦ z.val) hxy))
 
 /-- Every projective frame on $\mathbb{P}_K(V)$ is in $(\dim_K V)$-general position. -/
 theorem IsProjectiveFrame.inGeneralPosition_finrank {f : ι → ℙ K V} (hf : IsProjectiveFrame f) :
@@ -688,21 +689,21 @@ theorem isFrameLift_frameVecOfDeletedBasis (hcard : 2 ≤ Fintype.card ι)
   classical
   refine ⟨⟨fun i ↦ frameVecOfDeletedBasis_ne_zero hcard i₀ b i, fun _ ↦ rfl⟩, ?_, ?_⟩
   · rw [eq_top_iff, ← b.span_eq, Submodule.span_le]; rintro _ ⟨j, rfl⟩
-    exact Submodule.subset_span ⟨j.1, by simp [j.2]⟩
+    exact Submodule.subset_span ⟨j.val, by simp [j.property]⟩
   · intro c
     have hrew : ∑ i, c i • frameVecOfDeletedBasis i₀ b i =
-        ∑ j : {j : ι // j ≠ i₀}, (c j.1 - c i₀) • b j := by
+        ∑ j : {j : ι // j ≠ i₀}, (c j.val - c i₀) • b j := by
       rw [Fintype.sum_eq_add_sum_subtype_ne (fun i ↦ c i • frameVecOfDeletedBasis i₀ b i) i₀]
       have h0 : frameVecOfDeletedBasis i₀ b i₀ = -∑ j : {j : ι // j ≠ i₀}, b j := by
         simp [frameVecOfDeletedBasis]
-      have h1 : (∑ j : {j : ι // j ≠ i₀}, c j.1 • frameVecOfDeletedBasis i₀ b j.1) =
-          ∑ j : {j : ι // j ≠ i₀}, c j.1 • b j :=
-        Finset.sum_congr rfl fun j _ ↦ by simp [j.2]
+      have h1 : (∑ j : {j : ι // j ≠ i₀}, c j.val • frameVecOfDeletedBasis i₀ b j.val) =
+          ∑ j : {j : ι // j ≠ i₀}, c j.val • b j :=
+        Finset.sum_congr rfl fun j _ ↦ by simp [j.property]
       rw [h0, h1, smul_neg, Finset.smul_sum, add_comm, ← sub_eq_add_neg, ← Finset.sum_sub_distrib]
-      exact Finset.sum_congr rfl fun j _ ↦ (sub_smul (c j.1) (c i₀) (b j)).symm
+      exact Finset.sum_congr rfl fun j _ ↦ (sub_smul (c j.val) (c i₀) (b j)).symm
     rw [hrew]
     refine ⟨fun h0 ↦ ?_, fun ⟨a, ha⟩ ↦ by simp [ha]⟩
-    have hj := Fintype.linearIndependent_iff.mp b.linearIndependent (fun j ↦ c j.1 - c i₀) h0
+    have hj := Fintype.linearIndependent_iff.mp b.linearIndependent (fun j ↦ c j.val - c i₀) h0
     refine ⟨c i₀, fun i ↦ ?_⟩
     by_cases hi : i = i₀
     · subst hi; rfl
@@ -722,8 +723,8 @@ variable (K) in
 theorem isFrameLift_stdFrameVec (n : ℕ) :
     IsFrameLift (stdProjectiveFrame K n) (stdFrameVec K n) := by
   let e : Fin (n + 1) ≃ {j : Fin (n + 2) // j ≠ Fin.last (n + 1)} :=
-    ⟨fun k ↦ ⟨k.castSucc, Fin.castSucc_ne_last k⟩, fun j ↦ j.1.castPred j.2,
-      fun _ ↦ Fin.castPred_castSucc, fun j ↦ Subtype.ext (Fin.castSucc_castPred j.1 j.2)⟩
+    ⟨fun k ↦ ⟨k.castSucc, Fin.castSucc_ne_last k⟩, fun j ↦ j.val.castPred j.property,
+      fun _ ↦ Fin.castPred_castSucc, fun j ↦ Subtype.ext (Fin.castSucc_castPred j.val j.property)⟩
   let b : Module.Basis {j : Fin (n + 2) // j ≠ Fin.last (n + 1)} K (Fin (n + 1) → K) :=
     (Pi.basisFun K (Fin (n + 1))).reindex e
   have heq : frameVecOfDeletedBasis (Fin.last (n + 1)) b = stdFrameVec K n := by

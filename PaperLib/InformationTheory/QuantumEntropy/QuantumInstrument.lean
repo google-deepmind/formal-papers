@@ -38,6 +38,12 @@ a joint unitary evolution, and a sharp ancilla pointer observable.
   `QuantumInformation.IsMeasurementModel.isCompatibleInstrument_measurementModelInstrument`,
   `QuantumInformation.IsCompatibleInstrument.exists_isMeasurementModel_eq`,
   `QuantumInformation.IsCompatibleInstrument.exists_isMeasurementModel_trace_eq`.
+
+## References
+
+* Arindam Mitra, Gautam Sharma, Sibasish Ghosh, *Information leak and incompatibility of
+  physical context: A modified approach*, arXiv:2102.07732 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -629,7 +635,7 @@ theorem IsCompatibleInstrument.exists_isMeasurementModel_eq {n Ω : Type*}
         Subtype.ext (Prod.ext hp (hp₁'.trans hp₂'.symm))
       simp [hp, hsub]
     · have hsub : (⟨p₁, hp₁⟩ : S_idx) ≠ ⟨p₂, hp₂⟩ :=
-        fun h ↦ hp (congrArg (fun x : S_idx ↦ x.1.1) h)
+        fun h ↦ hp (congrArg (fun x : S_idx ↦ x.val.1) h)
       simp [hp, hsub]
   obtain ⟨b, hb⟩ :=
     hv.exists_orthonormalBasis_extension_of_card_eq (finrank_euclideanSpace (𝕜 := ℂ))

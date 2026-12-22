@@ -58,6 +58,8 @@ strictly less than `k`, proved under standard Lean axioms:
 * S. B. Seidman, *Network structure and minimum degree*, Social Networks 5 (1983), 269–287.
 * D. W. Matula and L. L. Beck, *Smallest-last ordering and clustering and graph coloring
   algorithms*, J. Assoc. Comput. Mach. 30 (1983), 417–427.
+* Xiamiao Zhao, Yichen Wang, Mei Lu, *A generalization of Erdős-Hajnal problem on paths with
+  equal-degree endpoints*, arXiv:2605.03825 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -202,23 +204,23 @@ theorem kCore_def (G : SimpleGraph V) [Fintype V] [DecidableRel G.Adj] (k : ℕ)
 /-- Adjacency characterization in `G.kCore k`. -/
 @[simp]
 theorem kCore_adj {G : SimpleGraph V} [Fintype V] [DecidableRel G.Adj] {k : ℕ}
-    {u v : G.kCoreVerts k} : (G.kCore k).Adj u v ↔ G.Adj u.1 v.1 :=
+    {u v : G.kCoreVerts k} : (G.kCore k).Adj u v ↔ G.Adj u.val v.val :=
   Iff.rfl
 
 /-- Decidable adjacency instance for `G.kCore k`. -/
 instance instDecidableRelKCoreAdj (G : SimpleGraph V) [Fintype V] [DecidableRel G.Adj]
     (k : ℕ) : DecidableRel (G.kCore k).Adj :=
-  fun u v ↦ inferInstanceAs (Decidable (G.Adj u.1 v.1))
+  fun u v ↦ inferInstanceAs (Decidable (G.Adj u.val v.val))
 
 /-- The degree of a vertex `v` in `G.kCore k` equals `#((G.kCoreVerts k).filter (G.Adj v.1))`. -/
 theorem degree_kCore_eq (G : SimpleGraph V) [Fintype V] [DecidableRel G.Adj] (k : ℕ)
     (v : G.kCoreVerts k) [Fintype ↑((G.kCore k).neighborSet v)] :
-    (G.kCore k).degree v = #((G.kCoreVerts k).filter (G.Adj v.1)) := by
+    (G.kCore k).degree v = #((G.kCoreVerts k).filter (G.Adj v.val)) := by
   classical
   rw [← card_neighborFinset_eq_degree]
-  refine Finset.card_bij (fun w _ ↦ w.1) (fun w hw ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h) ?_
+  refine Finset.card_bij (fun w _ ↦ w.val) (fun w hw ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h) ?_
   · rw [mem_neighborFinset, kCore_adj] at hw
-    exact Finset.mem_filter.mpr ⟨w.2, hw⟩
+    exact Finset.mem_filter.mpr ⟨w.property, hw⟩
   · intro w hw
     rcases Finset.mem_filter.mp hw with ⟨hwmem, hadj⟩
     exact ⟨⟨w, hwmem⟩, (mem_neighborFinset _ _ _).mpr hadj, rfl⟩
@@ -228,7 +230,7 @@ theorem le_degree_kCore (G : SimpleGraph V) [Fintype V] [DecidableRel G.Adj] (k 
     (v : G.kCoreVerts k) [Fintype ↑((G.kCore k).neighborSet v)] :
     k ≤ (G.kCore k).degree v := by
   rw [G.degree_kCore_eq k v]
-  exact G.le_card_filter_adj_kCoreVerts k v.1 v.2
+  exact G.le_card_filter_adj_kCoreVerts k v.val v.property
 
 /-- When `G.kCoreVerts k` is nonempty, `G.kCore k` has minimum degree at least `k`. -/
 theorem le_minDegree_kCore (G : SimpleGraph V) [Fintype V] [DecidableRel G.Adj] (k : ℕ)
@@ -283,7 +285,7 @@ private lemma card_sdiff_incidentEdgeFinset_kCoreStep_le (G : SimpleGraph V) [Fi
         ⟨Finset.mem_univ v, hvnot⟩, hve⟩)
     have hvnotS' : v ∉ S' := (Finset.mem_sdiff.mp hvS').2
     induction e with
-    | h a b =>
+    | mk a b =>
       rw [mem_edgeFinset, mem_edgeSet] at heG
       rcases Sym2.mem_iff.mp hve with rfl | rfl
       · have hbS : b ∈ S := by
@@ -470,7 +472,7 @@ theorem kCoreVerts_completeGraph_fin_four_three :
 theorem kCoreVerts_completeGraph_fin_four_four :
     (completeGraph (Fin 4)).kCoreVerts 4 = ∅ := by
   by_contra hne
-  obtain ⟨v, hv⟩ := Finset.nonempty_iff_ne_empty.mpr hne
+  obtain ⟨v, hv⟩ := Finset.ne_empty_iff_nonempty.mp hne
   have hle := (completeGraph (Fin 4)).le_card_filter_adj_kCoreVerts 4 v hv
   have hcard : #((completeGraph (Fin 4)).kCoreVerts 4 |>.filter
       ((completeGraph (Fin 4)).Adj v)) ≤ 3 := by

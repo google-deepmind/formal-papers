@@ -44,6 +44,11 @@ bilateral Airy Laplace transform `∫ t, exp (α * t) * airyAi t = exp (α ^ 3 /
   shifted Airy exponential closed form, and its Macdonald `K_{1/3}` representation.
 * `Real.integrable_gaussAiry`, `Real.integral_gaussAiry`, `Real.integral_exp_mul_airyAi`:
   normalization of `gaussAiry · a 1` and the bilateral Airy Laplace transform.
+
+## References
+
+* Khalfa Douak, Pascal Maroni, *On a new class of 2-orthogonal polynomials, II : The integral
+  representations*, arXiv:2212.11949 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

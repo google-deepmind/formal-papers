@@ -819,15 +819,15 @@ theorem cayleyMengerFaceMinor_mul_eq_cofactor_sq_add (T : Affine.Simplex ℝ P 3
       (Matrix.trailingSubmatrix A (by decide : 2 ≤ 5)).det =
         2 * dist (T.points i) (T.points j) ^ 2 := by
     rw [Matrix.det_fin_three]
-    have h0 : e ⟨2 + (0 : Fin 3).1, by omega⟩ = i.castSucc := by
+    have h0 : e ⟨2 + (0 : Fin 3).val, by omega⟩ = i.castSucc := by
       change cayleyMengerReindexEquiv eg (2 : Fin 4).castSucc = i.castSucc
       rw [cayleyMengerReindexEquiv_castSucc]
       rfl
-    have h1 : e ⟨2 + (1 : Fin 3).1, by omega⟩ = j.castSucc := by
+    have h1 : e ⟨2 + (1 : Fin 3).val, by omega⟩ = j.castSucc := by
       change cayleyMengerReindexEquiv eg (3 : Fin 4).castSucc = j.castSucc
       rw [cayleyMengerReindexEquiv_castSucc]
       rfl
-    have h2 : e ⟨2 + (2 : Fin 3).1, by omega⟩ = Fin.last 4 := by
+    have h2 : e ⟨2 + (2 : Fin 3).val, by omega⟩ = Fin.last 4 := by
       change cayleyMengerReindexEquiv eg (Fin.last 4) = Fin.last 4
       rw [cayleyMengerReindexEquiv_last]
     simp only [Matrix.trailingSubmatrix_apply, A, Matrix.submatrix_apply, h0, h1, h2,

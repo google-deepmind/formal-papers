@@ -36,6 +36,11 @@ representative blocks, and type-$B$ Stirling numbers of the second kind $S^B(n, 
 - `Combinatorics.TypeBPartition.stirlingB`: the type-$B$ Stirling number of the second kind
   $S^B(n, k)$, defined as `#{P : TypeBPartition n | P.numNonZeroBlocks = k}`, with base cases
   and upper-triangular vanishing.
+
+## References
+
+* Eli Bagno, David Garber, *Type-B analogue of Bell numbers using Rota's Umbral calculus
+  approach*, arXiv:2406.16393 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -246,7 +251,7 @@ lemma nonZeroBlocks_def (P : TypeBPartition n) :
 /-- Every block in a type-$B$ partition is nonempty. -/
 lemma nonempty_of_mem_parts (P : TypeBPartition n) {B : Finset ℤ} (hB : B ∈ P.partition.parts) :
     B.Nonempty :=
-  Finset.nonempty_iff_ne_empty.mpr fun h ↦ by
+  Finset.ne_empty_iff_nonempty.mp fun h ↦ by
     have hbot : (⊥ : Finset ℤ) ∈ P.partition.parts := by
       rw [Finset.bot_eq_empty, ← h]
       exact hB

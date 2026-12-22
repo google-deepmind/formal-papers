@@ -19,6 +19,12 @@ For finite-dimensional matrix algebras `Matrix m m 𝕜` over `[RCLike 𝕜]` (`
 develops the convex geometry of isospectral and spectrally majorized Hermitian ensembles, the
 Gross–Oliveira–Kohn (GOK) ensemble variational principle for trace pairings, and the Schur-concavity
 of von Neumann entropy under spectral majorization.
+
+## References
+
+* Julia Liebert, Federico Castillo, Jean-Philippe Labbé, Tomasz Maciazek, Christian Schilling,
+  *Solving one-body ensemble N-representability problems with spin*, arXiv:2412.01805 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -105,7 +111,7 @@ theorem isoSpectralHermitianSet_subset_majorizedHermitianSet (w : Fin (Fintype.c
 omit [Fintype m] in
 private lemma isHermitian_diagonal_ofReal_local (d : m → ℝ) :
     (diagonal fun i ↦ (d i : 𝕜)).IsHermitian :=
-  isHermitian_diagonal_of_self_adjoint _ (by ext i; simp [RCLike.star_def])
+  isHermitian_diagonal_of_self_adjoint _ (by ext i; simp)
 
 private lemma eigenvalues₀_congr_local {A B : Matrix m m 𝕜} (h : A = B)
     (hA : A.IsHermitian) (hB : B.IsHermitian) : hA.eigenvalues₀ = hB.eigenvalues₀ := by
@@ -128,7 +134,7 @@ private lemma eigenvalues₀_diagonal_eq_decSort (d : m → ℝ) :
     split_ifs <;> simp
   exact LinearMap.IsSymmetric.eigenvalues_eq_of_eigenbasis
     (isSymmetric_toEuclideanLin_iff.mpr (isHermitian_diagonal_ofReal_local d))
-    finrank_euclideanSpace b (TauCeti.decSort_antitone (d ∘ e)) hb
+    finrank_euclideanSpace b.toBasis (TauCeti.decSort_antitone (d ∘ e)) hb
 
 private lemma eigenvalues₀_unitary_conj {A B Q : Matrix m m 𝕜} (hA : A.IsHermitian)
     (hB : B.IsHermitian) (hQ : Q ∈ unitaryGroup m 𝕜) (hconj : A = Q * B * star Q) :
@@ -177,7 +183,7 @@ theorem mem_isoSpectralHermitianSet_iff_exists_unitaryGroup {Γ : Matrix m m �
       rw [mem_unitaryGroup_iff]; ext i j
       simp [P, Matrix.mul_apply, Matrix.star_apply, Matrix.one_apply, eq_comm]
     have hP_entry (a b : m) : P a b = if π a = b then (1 : 𝕜) else 0 := by simp [P, eq_comm]
-    refine ⟨hΓ.eigenvectorUnitary * P, Submonoid.mul_mem _ hΓ.eigenvectorUnitary.2 hP, ?_⟩
+    refine ⟨hΓ.eigenvectorUnitary * P, Submonoid.mul_mem _ hΓ.eigenvectorUnitary.property hP, ?_⟩
     have hdiag : diagonal (fun i ↦ (hΓ.eigenvalues i : 𝕜)) =
         P * diagonal (fun i ↦ (w (e.symm i) : 𝕜)) * star P := by
       ext i j
@@ -202,7 +208,7 @@ theorem mem_isoSpectralHermitianSet_iff_exists_unitaryGroup {Γ : Matrix m m �
 /-- `Matrix.isoSpectralHermitianSet 𝕜 m w` is always nonempty. -/
 theorem isoSpectralHermitianSet_nonempty (w : Fin (Fintype.card m) → ℝ) :
     (isoSpectralHermitianSet 𝕜 m w).Nonempty :=
-  ⟨_, unitary_conj_diagonal_mem_isoSpectral (1 : unitaryGroup m 𝕜).2 w⟩
+  ⟨_, unitary_conj_diagonal_mem_isoSpectral (1 : unitaryGroup m 𝕜).property w⟩
 
 /-- `Matrix.majorizedHermitianSet 𝕜 m w` is always nonempty. -/
 theorem majorizedHermitianSet_nonempty (w : Fin (Fintype.card m) → ℝ) :
@@ -273,7 +279,7 @@ theorem IsHermitian.prefixSum_eigenvalues₀_smul_add_le {A B : Matrix m m 𝕜}
     exact Finset.sum_bij (fun i _ ↦ Fin.castLE (min_le_right k _) i)
       (fun i _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.isLt⟩)
       (fun _ _ _ _ h ↦ Fin.castLE_injective _ h)
-      (fun j hj ↦ ⟨⟨j.1, (Finset.mem_filter.mp hj).2⟩, Finset.mem_univ _, rfl⟩) (fun _ _ ↦ rfl)
+      (fun j hj ↦ ⟨⟨j.val, (Finset.mem_filter.mp hj).2⟩, Finset.mem_univ _, rfl⟩) (fun _ _ ↦ rfl)
   have hsplit_smul (M : Matrix m m 𝕜) (c : ℝ) (i : Fin r) :
       RCLike.re ⟪(c • M).toEuclideanLin (u i), u i⟫_𝕜 =
         c * RCLike.re ⟪M.toEuclideanLin (u i), u i⟫_𝕜 := by
@@ -361,7 +367,7 @@ theorem convexHull_isoSpectralHermitianSet_eq (w : Fin (Fintype.card m) → ℝ)
       isoSpectralHermitianSet 𝕜 m w := by
     rintro _ ⟨_, ⟨σ, rfl⟩, rfl⟩
     simpa only [L, LinearMap.coe_mk, AddHom.coe_mk, isoSpectralHermitianSet_comp_perm] using
-      unitary_conj_diagonal_mem_isoSpectral hΓ.eigenvectorUnitary.2 (w ∘ σ)
+      unitary_conj_diagonal_mem_isoSpectral hΓ.eigenvectorUnitary.property (w ∘ σ)
   rw [← hL_eig]
   exact convexHull_mono hL_image (L.image_convexHull _ ▸ Set.mem_image_of_mem L
     (TauCeti.majorizedBy_iff_mem_convexHull_perm.mp hmaj))
@@ -407,7 +413,8 @@ private lemma re_trace_mul_eq_sum_eigenvalues₀_mulVec {H Γ : Matrix m m 𝕜}
   have hQ : (of fun i j ↦ ‖⟪hH.eigenvectorBasis i, hΓ.eigenvectorBasis j⟫_𝕜‖ ^ 2) ∈
       doublyStochastic ℝ m := by
     have h := of_norm_sq_mem_doublyStochastic
-      (Submonoid.mul_mem _ (Unitary.star_mem hH.eigenvectorUnitary.2) hΓ.eigenvectorUnitary.2)
+      (Submonoid.mul_mem _
+          (Unitary.star_mem hH.eigenvectorUnitary.property) hΓ.eigenvectorUnitary.property)
     simpa only [U, hH.star_eigenvectorUnitary_mul_eigenvectorUnitary_apply hΓ] using h
   refine ⟨(of fun i j ↦ ‖⟪hH.eigenvectorBasis i, hΓ.eigenvectorBasis j⟫_𝕜‖ ^ 2).reindex
     e.symm e.symm, reindex_mem_doublyStochastic hQ, ?_⟩
@@ -476,7 +483,7 @@ private lemma exists_mem_isoSpectral_trace_eq_of_perm {H : Matrix m m 𝕜} (hH 
   let Γ : Matrix m m 𝕜 :=
     U₀ * diagonal (fun i ↦ ((TauCeti.decSort w (σ (e.symm i)) : ℝ) : 𝕜)) * star U₀
   refine ⟨Γ, ?_, ?_⟩
-  · have hmem := unitary_conj_diagonal_mem_isoSpectral hH.eigenvectorUnitary.2
+  · have hmem := unitary_conj_diagonal_mem_isoSpectral hH.eigenvectorUnitary.property
       (TauCeti.decSort w ∘ σ)
     simpa only [Γ, Function.comp_apply, isoSpectralHermitianSet_comp_perm,
       mem_isoSpectralHermitianSet_iff, TauCeti.decSort_decSort] using hmem
@@ -657,18 +664,18 @@ section Witnesses
 
 private lemma eigenvalues₀_diagonal_fin_two_pair (a b : ℝ) (hab : b ≤ a) :
     (isHermitian_diagonal_ofReal_local (𝕜 := ℂ)
-      (fun i : Fin 2 ↦ if i.1 = 0 then a else b)).eigenvalues₀ =
-      fun i : Fin (Fintype.card (Fin 2)) ↦ if i.1 = 0 then a else b := by
+      (fun i : Fin 2 ↦ if i.val = 0 then a else b)).eigenvalues₀ =
+      fun i : Fin (Fintype.card (Fin 2)) ↦ if i.val = 0 then a else b := by
   rw [eigenvalues₀_diagonal_eq_decSort]
   let e := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card (Fin 2)))
   let c := finCongr (Fintype.card_fin 2)
-  have hcomp : (fun i : Fin 2 ↦ if i.1 = 0 then a else b) ∘ e =
-      (fun i : Fin (Fintype.card (Fin 2)) ↦ if i.1 = 0 then a else b) ∘ (e.trans c.symm) := by
+  have hcomp : (fun i : Fin 2 ↦ if i.val = 0 then a else b) ∘ e =
+      (fun i : Fin (Fintype.card (Fin 2)) ↦ if i.val = 0 then a else b) ∘ (e.trans c.symm) := by
     ext i; dsimp only [c]; simp only [Function.comp_apply, Equiv.trans_apply, finCongr_symm,
       finCongr_apply, Fin.val_cast]
   rw [hcomp, TauCeti.decSort_comp_perm]
   exact TauCeti.decSort_eq_self_of_antitone fun i j hij ↦ by
-    by_cases hi : i.1 = 0 <;> by_cases hj : j.1 = 0 <;> simp_all
+    by_cases hi : i.val = 0 <;> by_cases hj : j.val = 0 <;> simp_all
 
 /-- **Non-commuting two-level Pauli-X witness**: for `w = (3 / 4, 1 / 4)` and the Pauli-X
 Hamiltonian `H` on `Fin 2` over `ℂ`, the GOK infimum over both `isoSpectralHermitianSet` and
@@ -690,8 +697,8 @@ theorem exists_ensembleVariational_witness_fin_two :
         -(1 / 2 : ℝ) ∧
       Γ_w.vonNeumannEntropy < Γ₁.vonNeumannEntropy := by
   let H : Matrix (Fin 2) (Fin 2) ℂ := Matrix.of fun i j ↦ if i = j then 0 else 1
-  let w : Fin (Fintype.card (Fin 2)) → ℝ := fun i ↦ if i.1 = 0 then 3 / 4 else 1 / 4
-  let d₁ : Fin 2 → ℝ := fun i ↦ if i.1 = 0 then 5 / 8 else 3 / 8
+  let w : Fin (Fintype.card (Fin 2)) → ℝ := fun i ↦ if i.val = 0 then 3 / 4 else 1 / 4
+  let d₁ : Fin 2 → ℝ := fun i ↦ if i.val = 0 then 5 / 8 else 3 / 8
   let Γ₁ : Matrix (Fin 2) (Fin 2) ℂ := diagonal fun i ↦ (d₁ i : ℂ)
   let Γ_w : Matrix (Fin 2) (Fin 2) ℂ := diagonal fun i ↦ (w i : ℂ)
   let i0 : Fin (Fintype.card (Fin 2)) := ⟨0, Fintype.card_pos⟩
@@ -730,7 +737,7 @@ theorem exists_ensembleVariational_witness_fin_two :
     simpa only [mul_comm] using hsum_val
   have hΓ₁_herm : Γ₁.IsHermitian := isHermitian_diagonal_ofReal_local _
   have hΓ₁_eig : hΓ₁_herm.eigenvalues₀ =
-      fun i : Fin (Fintype.card (Fin 2)) ↦ if i.1 = 0 then 5 / 8 else 3 / 8 :=
+      fun i : Fin (Fintype.card (Fin 2)) ↦ if i.val = 0 then 5 / 8 else 3 / 8 :=
     eigenvalues₀_diagonal_fin_two_pair (5 / 8) (3 / 8) (by norm_num)
   have hΓ₁_maj : Γ₁ ∈ majorizedHermitianSet ℂ (Fin 2) w := by
     refine ⟨hΓ₁_herm, TauCeti.majorizedBy_iff_mem_convexHull_perm.mpr ?_⟩

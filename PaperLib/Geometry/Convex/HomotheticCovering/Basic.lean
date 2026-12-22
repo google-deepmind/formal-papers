@@ -26,6 +26,11 @@ $\gamma_m(K) = 1$ for $1 \le m \le \dim E$.
   `Convex.exists_isHomotheticCover_coveringFunctional`, `Convex.isLeast_setOf_isHomotheticCover`,
   `Convex.one_le_of_isHomotheticCover_of_le_finrank`,
   `Convex.coveringFunctional_eq_one_of_le_finrank`.
+
+## References
+
+* Antal Joós, *Covering the Crosspolytope with Crosspolytopes*, arXiv:2305.00569 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -122,11 +127,11 @@ theorem exists_isHomotheticCover_iff_exists_fin (K : Set E) (m : ℕ) (lam : ℝ
   · rcases X.eq_empty_or_nonempty with rfl | ⟨x₀, hx₀⟩
     · exact ⟨fun _ ↦ 0, fun y hy ↦ by simpa using hcov hy⟩
     · let e : Fin X.card ≃ X := X.equivFin.symm
-      let u : Fin m → E := fun i ↦ if hi : i.1 < X.card then (e ⟨i.1, hi⟩ : E) else x₀
+      let u : Fin m → E := fun i ↦ if hi : i.val < X.card then (e ⟨i.val, hi⟩ : E) else x₀
       refine ⟨u, fun y hy ↦ ?_⟩; obtain ⟨x, hxX, hyx⟩ := mem_iUnion₂.mp (hcov hy)
-      let j : Fin X.card := e.symm ⟨x, hxX⟩; let i : Fin m := ⟨j.1, j.2.trans_le hcard⟩
+      let j : Fin X.card := e.symm ⟨x, hxX⟩; let i : Fin m := ⟨j.val, j.isLt.trans_le hcard⟩
       have hui : u i = x := by
-        simp only [u, i, j.2, ↓reduceDIte, Fin.eta]
+        simp only [u, i, j.isLt, ↓reduceDIte, Fin.eta]
         exact congr_arg Subtype.val (e.apply_symm_apply ⟨x, hxX⟩)
       exact mem_iUnion.mpr ⟨i, hui ▸ hyx⟩
   · refine ⟨Finset.univ.image u, hlam, Finset.card_image_le.trans (by simp), fun y hy ↦ ?_⟩
@@ -418,27 +423,29 @@ theorem coveringFunctional_pos [Nontrivial E] {K : Set E} (hK : IsConvexBody K) 
   obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp isOpen_interior p hp
   obtain ⟨v, hv⟩ := exists_ne (0 : E)
   have hv_pos : 0 < ‖v‖ := norm_pos_iff.mpr hv
-  let pt : Fin (m + 1) → E := fun k ↦ p + (ε / (2 * (k.1 + 1 : ℝ) * ‖v‖)) • v
+  let pt : Fin (m + 1) → E := fun k ↦ p + (ε / (2 * (k.val + 1 : ℝ) * ‖v‖)) • v
   have hpt_mem : ∀ k : Fin (m + 1), pt k ∈ K := fun k ↦ interior_subset <| hball <| by
-    have hk_ge : (1 : ℝ) ≤ (k.1 : ℝ) + 1 := by linarith [(Nat.cast_nonneg k.1 : (0 : ℝ) ≤ k.1)]
-    have hc_pos : 0 < ε / (2 * (k.1 + 1 : ℝ) * ‖v‖) := by positivity
+    have hk_ge : (1 : ℝ) ≤ (k.val : ℝ) + 1 := by
+        linarith [(Nat.cast_nonneg k.val : (0 : ℝ) ≤ k.val)]
+    have hc_pos : 0 < ε / (2 * (k.val + 1 : ℝ) * ‖v‖) := by positivity
     rw [Metric.mem_ball, dist_self_add_left, norm_smul, Real.norm_of_nonneg hc_pos.le,
-      show ε / (2 * (k.1 + 1 : ℝ) * ‖v‖) * ‖v‖ = ε / (2 * (k.1 + 1 : ℝ)) by
+      show ε / (2 * (k.val + 1 : ℝ) * ‖v‖) * ‖v‖ = ε / (2 * (k.val + 1 : ℝ)) by
         field_simp [hv_pos.ne']]
-    exact (by gcongr : ε / (2 * (k.1 + 1 : ℝ)) ≤ ε / (2 * 1)).trans_lt (by linarith)
+    exact (by gcongr : ε / (2 * (k.val + 1 : ℝ)) ≤ ε / (2 * 1)).trans_lt (by linarith)
   choose idx hidx using fun k : Fin (m + 1) ↦ mem_iUnion.mp (hcov (hpt_mem k))
   have hidx_eq : ∀ k : Fin (m + 1), u (idx k) = pt k := fun k ↦ by
     obtain ⟨_, -, heq⟩ := mem_homotheticTranslate_iff.mp (hidx k); simpa using heq
   have hidx_inj : Function.Injective idx := fun a b hab ↦ by
     have hpt_eq : pt a = pt b := by rw [← hidx_eq a, hab, hidx_eq b]
-    have hsmul_eq : (ε / (2 * (a.1 + 1 : ℝ) * ‖v‖) - ε / (2 * (b.1 + 1 : ℝ) * ‖v‖)) • v = 0 := by
+    have hsmul_eq : (ε / (2 * (a.val + 1 : ℝ) * ‖v‖) - ε / (2 * (b.val + 1 : ℝ) * ‖v‖)) • v =
+        0 := by
       rw [sub_smul]; exact sub_eq_zero.mpr (add_left_cancel hpt_eq)
-    have hc_eq : ε / (2 * (a.1 + 1 : ℝ) * ‖v‖) = ε / (2 * (b.1 + 1 : ℝ) * ‖v‖) :=
+    have hc_eq : ε / (2 * (a.val + 1 : ℝ) * ‖v‖) = ε / (2 * (b.val + 1 : ℝ) * ‖v‖) :=
       sub_eq_zero.mp ((smul_eq_zero.mp hsmul_eq).resolve_right hv)
-    have hmul_eq : ε * (2 * (b.1 + 1 : ℝ) * ‖v‖) = ε * (2 * (a.1 + 1 : ℝ) * ‖v‖) :=
+    have hmul_eq : ε * (2 * (b.val + 1 : ℝ) * ‖v‖) = ε * (2 * (a.val + 1 : ℝ) * ‖v‖) :=
       (div_eq_div_iff (by positivity) (by positivity)).mp hc_eq
     have h2 := mul_right_cancel₀ hv_pos.ne' (mul_left_cancel₀ hε.ne' hmul_eq)
-    exact Fin.ext (Nat.cast_injective (by linarith : (a.1 : ℝ) = b.1))
+    exact Fin.ext (Nat.cast_injective (by linarith : (a.val : ℝ) = b.val))
   have hcard : m + 1 ≤ m := by simpa using Fintype.card_le_of_injective idx hidx_inj
   omega
 

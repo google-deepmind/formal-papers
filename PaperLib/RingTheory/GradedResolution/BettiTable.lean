@@ -143,54 +143,21 @@ theorem IsShiftLinear.isGeneratedInDegree {d₀ : ℤ} (hr : r.IsShiftLinear d�
   rintro _ ⟨z, hz, rfl⟩
   simpa using r.isHomogeneous_π.map_mem hz
 
-/-- Shifting the internal grading of the resolved module and every resolving term of `r` by `c : ℤ`
-produces a graded projective resolution of `G.shift c` with the same differentials and
-augmentation. -/
-abbrev shiftGrading (r : GradedProjectiveResolution.{uk, uA, uM, w} 𝒜 G) (c : ℤ) :
-    GradedProjectiveResolution.{uk, uA, uM, w} 𝒜 (G.shift c) where
-  X n := r.X n
-  grading n := (r.grading n).shift c
-  gradedSMul n := ⟨fun {_ _} _ _ ha hx ↦ by
-    rw [InternalGrading.shift_piece] at hx ⊢
-    simpa only [vadd_eq_add, add_assoc] using
-      SetLike.GradedSMul.smul_mem (B := (r.grading n).piece) ha hx⟩
-  projective n := r.projective n
-  d n := r.d n
-  π := r.π
-  isHomogeneous_d n := LinearMap.isHomogeneous_def.mpr fun p x hx ↦ by
-    rw [InternalGrading.shift_piece] at hx ⊢
-    simpa only [zero_add, add_zero] using (r.isHomogeneous_d n).map_mem hx
-  isHomogeneous_π := LinearMap.isHomogeneous_def.mpr fun p x hx ↦ by
-    rw [InternalGrading.shift_piece] at hx ⊢
-    simpa only [zero_add, add_zero] using r.isHomogeneous_π.map_mem hx
-  surjective_π := r.surjective_π
-  exact_d_π := r.exact_d_π
-  exact_d_d n := r.exact_d_d n
-
 omit [GradedAlgebra 𝒜] in
 /-- Shifting the internal grading by `c` translates `d`-linearity to `(d + c)`-linearity. -/
 @[simp]
-theorem isShiftLinear_shiftGrading_iff (r : GradedProjectiveResolution.{uk, uA, uM, w} 𝒜 G)
+theorem isShiftLinear_shift_iff (r : GradedProjectiveResolution.{uk, uA, uM, w} 𝒜 G)
     (c d : ℤ) :
-    (r.shiftGrading c).IsShiftLinear d ↔ r.IsShiftLinear (d + c) := by
-  simp only [isShiftLinear_iff, shiftGrading, InternalGrading.isGeneratedInDegree_shift_iff,
-    add_right_comm]
+    (r.shift c).IsShiftLinear d ↔ r.IsShiftLinear (d + c) := by
+  simp only [isShiftLinear_iff, InternalGrading.isGeneratedInDegree_shift_iff, add_right_comm]
 
 omit [GradedAlgebra 𝒜] in
 /-- Shifting the internal grading of `r` by `d₀` yields a linear resolution if and only if `r` is
 `d₀`-linear. -/
 @[simp]
-theorem isLinear_shiftGrading_iff (r : GradedProjectiveResolution.{uk, uA, uM, w} 𝒜 G) (d₀ : ℤ) :
-    (r.shiftGrading d₀).IsLinear ↔ r.IsShiftLinear d₀ := by
-  rw [← isShiftLinear_zero_iff, isShiftLinear_shiftGrading_iff, zero_add]
-
-omit [GradedAlgebra 𝒜] in
-/-- Shifting the internal grading of a graded projective resolution preserves and reflects
-minimality. -/
-@[simp]
-theorem isMinimal_shiftGrading_iff (r : GradedProjectiveResolution.{uk, uA, uM, w} 𝒜 G) (c : ℤ) :
-    (r.shiftGrading c).IsMinimal ↔ r.IsMinimal := by
-  rw [isMinimal_iff, isMinimal_iff]
+theorem isLinear_shift_iff (r : GradedProjectiveResolution.{uk, uA, uM, w} 𝒜 G) (d₀ : ℤ) :
+    (r.shift d₀).IsLinear ↔ r.IsShiftLinear d₀ := by
+  rw [← isShiftLinear_zero_iff, isShiftLinear_shift_iff, zero_add]
 
 end Basic
 
@@ -579,7 +546,8 @@ theorem bettiTableEntry_add (P Q : Series) (r : ℤ) (i : ℕ) :
 @[simp]
 theorem bettiTableEntry_single (m a r : ℤ) (i : ℕ) (c : ℕ) :
     bettiTableEntry (single (m, a) c) r i = if m = i ∧ a = (i : ℤ) + r then c else 0 := by
-  simp [bettiTableEntry_def, coeff_single, Finsupp.single_apply]
+  simp only [bettiTableEntry_def, coeff_single, Finsupp.single_apply, Prod.mk.injEq]
+  exact if_congr (and_congr eq_comm eq_comm) rfl rfl
 
 /-- `bettiTableEntry P r i` is the `(i, r)` coefficient of the inverse-sheared series
 `bettiShearEquiv.symm P`. -/
@@ -645,7 +613,7 @@ theorem IsSupportedOnStrand.add {P Q : Series} {d₀ : ℤ}
     IsSupportedOnStrand (P + Q) d₀ := by
   rw [isSupportedOnStrand_iff] at hP hQ ⊢
   intro m a hne
-  rw [coeff_add, Finsupp.add_apply, ne_eq, Nat.add_eq_zero_iff, not_and_or] at hne
+  rw [coeff_add, add_apply, ne_eq, Nat.add_eq_zero_iff, not_and_or] at hne
   rcases hne with hneP | hneQ
   · exact hP m a (by simpa using hneP)
   · exact hQ m a (by simpa using hneQ)
@@ -777,16 +745,16 @@ theorem regularity_add (P Q : Series) :
   apply le_antisymm
   · rw [regularity_le_iff]
     intro m a hne
-    rw [coeff_add, Finsupp.add_apply, ne_eq, Nat.add_eq_zero_iff, not_and_or] at hne
+    rw [coeff_add, add_apply, ne_eq, Nat.add_eq_zero_iff, not_and_or] at hne
     rcases hne with hP | hQ
     · exact (le_regularity_of_coeff_ne_zero (by simpa using hP)).trans (le_max_left _ _)
     · exact (le_regularity_of_coeff_ne_zero (by simpa using hQ)).trans (le_max_right _ _)
   · exact max_le
       (regularity_le_iff.mpr fun m a hP ↦ le_regularity_of_coeff_ne_zero (by
-        rw [coeff_add, Finsupp.add_apply]
+        rw [coeff_add, add_apply]
         omega))
       (regularity_le_iff.mpr fun m a hQ ↦ le_regularity_of_coeff_ne_zero (by
-        rw [coeff_add, Finsupp.add_apply]
+        rw [coeff_add, add_apply]
         omega))
 
 /-- **Künneth additivity of syzygetic regularity**: `regularity (P * Q) = regularity P +

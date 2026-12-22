@@ -43,6 +43,12 @@ Frobenius inner product (`Matrix.Norms.Frobenius`):
 * `Matrix.isDualNormPair_spectralNorm_nuclearNorm` through
   `Matrix.isDualNormPair_maxRowL1Norm_rowLInfL1Norm`,
   `Matrix.isDualNormPair_rmsVecNorm_sqrtCard_l2`.
+
+## References
+
+* Thomas Pethick, Wanyun Xie, Kimon Antonakopoulos, Zhenyu Zhu, Antonio Silveti-Falls, et al.,
+  *Training Deep Learning Models with Norm-Constrained LMOs*, arXiv:2502.07529 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

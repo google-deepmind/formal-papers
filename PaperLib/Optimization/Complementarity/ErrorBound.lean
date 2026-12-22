@@ -70,6 +70,12 @@ axioms:
   `Complementarity.not_exists_l2_error_bound_zero_const_one`,
   `Complementarity.not_exists_mangasarian_ren_l2_error_bound_zero_const_one`,
   `Complementarity.lcpSolutionSet_neg_one_const_neg_one_eq_empty`.
+
+## References
+
+* Jelena Diakonikolas, Chenghui Li, Swati Padmanabhan, Chaobing Song, *A Fast Scale-Invariant
+  Algorithm for Non-negative Least Squares with Non-negative Data*, arXiv:2203.03808 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

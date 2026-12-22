@@ -2,7 +2,11 @@ module
 
 public import PaperLib.Analysis.SeveralComplexVariables.Plurisubharmonic.Basic
 public import PaperLib.Geometry.Complex.KahlerPotential
-public import TauCeti.Analysis.Complex.LeviForm
+public import TauCeti.Analysis.Complex.LeviForm.Basic
+public import TauCeti.Analysis.Complex.LeviForm.Laplacian
+public import TauCeti.Analysis.Complex.LeviForm.MaximumPrinciple
+public import TauCeti.Analysis.Complex.LeviForm.MeanValue
+public import TauCeti.Analysis.Complex.LeviForm.RealTrace
 
 import PaperLib.Analysis.SeveralComplexVariables.LeviCriterion
 import Mathlib.Analysis.InnerProductSpace.Calculus
@@ -472,12 +476,12 @@ theorem isManifoldPluriharmonic_complexPlaneRe :
     IsManifoldPluriharmonic ℂ complexPlaneRe := by
   rw [isManifoldPluriharmonic_iff]
   have hfn : (complexPlaneRe : ℂ → ℝ) = Complex.reCLM := rfl
-  let Θ : ℂ → ℂ [⋀^Fin 1]→L[ℝ] ℝ := (realHalfDC ℂ complexPlaneRe).1
+  let Θ : ℂ → ℂ [⋀^Fin 1]→L[ℝ] ℝ := (realHalfDC ℂ complexPlaneRe).val
   have hdΘ : Differentiable ℝ Θ :=
     (isSmoothForm_modelSpace_iff.1 (realHalfDC ℂ complexPlaneRe).isSmoothForm).differentiable
       (by simp)
   have hη (z : ℂ) (v : TangentSpace 𝓘(ℝ, ℂ) z) :
-      (realHalfDC ℂ complexPlaneRe).1 z ![v] =
+      (realHalfDC ℂ complexPlaneRe).val z ![v] =
         (2⁻¹ : ℝ) * (NormedSpace.fromTangentSpace z v).im := by
     rw [realHalfDC_apply, mvfderiv_eq_fderiv_apply, hfn]
     have hvI : (SmoothAlmostComplexStructure.ofComplexManifold ℂ ℂ z v : ℂ) =
@@ -496,7 +500,7 @@ theorem isManifoldPluriharmonic_complexPlaneRe :
       ext i
       fin_cases i
       exact (NormedSpace.fromTangentSpace_symm_apply (𝕜 := ℝ) y u).symm
-    change (realHalfDC ℂ complexPlaneRe).1 y (fun _ ↦ u) = _
+    change (realHalfDC ℂ complexPlaneRe).val y (fun _ ↦ u) = _
     rw [hv, hη, (NormedSpace.fromTangentSpace (𝕜 := ℝ) y).apply_symm_apply]
   have hΘ_eq : Θ = fun _ ↦ Θ 0 := by
     funext y
@@ -510,10 +514,10 @@ theorem isManifoldPluriharmonic_complexPlaneRe :
   have hvec : ![w 0, w 1] = (![u₀, u₁] : Fin 2 → TangentSpace 𝓘(ℝ, ℂ) z) := by
     ext i
     fin_cases i <;> exact (NormedSpace.fromTangentSpace_apply (𝕜 := ℝ) z _).symm
-  have hzero : (0 : SmoothTwoForm 𝓘(ℝ, ℂ) ℂ).1 z w = 0 := rfl
+  have hzero : (0 : SmoothTwoForm 𝓘(ℝ, ℂ) ℂ).val z w = 0 := rfl
   rw [hzero, hw, coe_realIDelDelBar, hvec]
   refine ((congrArg (fun A : ℂ [⋀^Fin 2]→L[ℝ] ℝ ↦ A ![u₀, u₁])
-    (mextDeriv_eq_extDeriv (realHalfDC ℂ complexPlaneRe).1 z)).trans
+    (mextDeriv_eq_extDeriv (realHalfDC ℂ complexPlaneRe).val z)).trans
     (extDeriv_apply_pair_of_differentiableAt (hdΘ z) u₀ u₁)).trans ?_
   have hc1 : (fun y : ℂ ↦ Θ y fun _ ↦ u₁) = Function.const ℂ (Θ 0 fun _ ↦ u₁) := by
     funext y; exact congrArg (fun F : ℂ → ℂ [⋀^Fin 1]→L[ℝ] ℝ ↦ F y fun _ ↦ u₁) hΘ_eq
@@ -822,7 +826,7 @@ theorem memLp_ball_norm_rpow_neg_two_mul {R a : ℝ} {p : ℝ≥0∞} (hR : 0 < 
   have hm : AEStronglyMeasurable (fun z : ℂ ↦ ‖z‖ ^ (-2 * a))
       (volume.restrict (ball (0 : ℂ) R)) :=
     (measurable_norm.pow_const _).aestronglyMeasurable
-  rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp0 hptop hm]
+  rw [memLp_iff_lintegral_rpow_eNorm_lt_top hp0 hptop hm]
   have hcongr : ∀ z : ℂ, ‖‖z‖ ^ (-2 * a)‖ₑ ^ p.toReal =
       ENNReal.ofReal (‖z‖ ^ (-2 * (p.toReal * a))) := fun z ↦ by
     have hnn : 0 ≤ ‖z‖ ^ (-2 * a) := Real.rpow_nonneg (norm_nonneg z) _

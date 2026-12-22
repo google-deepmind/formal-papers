@@ -45,6 +45,11 @@ an explicit two-point metric sharpness counterexample when $a_n = o(b_n)$ fails.
   `ProbabilityTheory.not_tendsto_credible_prob_without_isLittleO_witness`: metric-ball credible
   diameter and frequentist coverage bounds, sequential consistency under $a_n = o(b_n)$, and
   sharpness of $a_n = o(b_n)$.
+
+## References
+
+* B. J. K. Kleijn, J. van Waaij, *Asymptotic uncertainty quantification for communities in
+  sparse planted bi-section models*, arXiv:1810.09533 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

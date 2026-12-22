@@ -49,6 +49,11 @@ formula, and planar benchmarks on `EuclideanSpace ℝ (Fin 2)`.
 - `TauCeti.finite_zeros_of_hasFDerivAt`, `TauCeti.brouwerDegree_eq_sum_sign_det`,
   `TauCeti.brouwerDegree_eq_sign_det_of_unique`, `TauCeti.brouwerDegree_neg_ball_fin_two`,
   `TauCeti.brouwerDegree_planarReflection_ball`.
+
+## References
+
+* Kaizhe Chen, Heng Zhang, *Existence results for Tzitzéica equation via topological degree
+  method on graphs*, arXiv:2505.19704 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -66,7 +71,7 @@ section TypeZeroHelpers
 /-- Bundled continuous map obtained by restricting `g : X → Y` to an open subset `U : Opens X`. -/
 private abbrev opensRestrict {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
     (U : Opens X) {g : X → Y} (hg : ContinuousOn g U) : C(U, Y) :=
-  ⟨fun x ↦ g x.1, hg.comp_continuous continuous_subtype_val fun x ↦ x.2⟩
+  ⟨fun x ↦ g x.val, hg.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩
 
 private lemma continuousOn_conj_image {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
     (ψ : X ≃ₜ Y) {Ω : Set X} {f : X → X} (hf : ContinuousOn f Ω) :
@@ -90,14 +95,16 @@ private abbrev cleImageOpens {E F : Type*} [SeminormedAddCommGroup E] [NormedSpa
 
 private abbrev imageHomeomorphOpens {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
     (ψ : X ≃ₜ Y) (Ω : Set X) (hU : IsOpen (ψ '' Ω)) : Ω ≃ₜ (⟨ψ '' Ω, hU⟩ : Opens Y) where
-  toFun x := ⟨ψ x.1, ⟨x.1, x.2, rfl⟩⟩
-  invFun y := ⟨ψ.symm y.1, by rcases y.2 with ⟨x, hx, hxy⟩; rwa [← hxy, ψ.symm_apply_apply]⟩
-  left_inv x := Subtype.ext (ψ.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (ψ.apply_symm_apply y.1)
-  continuous_toFun := (ψ.continuous.comp continuous_subtype_val).subtype_mk fun x ↦ ⟨x.1, x.2, rfl⟩
-  continuous_invFun := (ψ.symm.continuous.comp continuous_subtype_val).subtype_mk fun y ↦ by
-    rcases y.2 with ⟨x, hx, hxy⟩
-    change ψ.symm y.1 ∈ Ω
+  toFun x := ⟨ψ x.val, ⟨x.val, x.property, rfl⟩⟩
+  invFun y := ⟨ψ.symm y.val, by rcases y.property with ⟨x, hx, hxy⟩; rwa [← hxy,
+    ψ.symm_apply_apply]⟩
+  left_inv x := Subtype.ext (ψ.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (ψ.apply_symm_apply y.val)
+  continuous_toFun :=
+    (ψ.continuous.comp continuous_subtypeVal).subtype_mk fun x ↦ ⟨x.val, x.property, rfl⟩
+  continuous_invFun := (ψ.symm.continuous.comp continuous_subtypeVal).subtype_mk fun y ↦ by
+    rcases y.property with ⟨x, hx, hxy⟩
+    change ψ.symm y.val ∈ Ω
     rwa [← hxy, ψ.symm_apply_apply]
 
 /-- If `j : M₁ → M₂` is an open embedding and `A₂ ⊆ M₂` is a compact subset contained in
@@ -175,22 +182,25 @@ theorem localDegree_comap_homeomorph {M₁ M₂ N₁ N₂ : Type}
   · have hc₁ : IsCompact (g₁ ⁻¹' {q}) := hiff.2 hc₂
     rw [(oM.comap ψ₁.isOpenEmbedding).localDegree_eq_iff (oN.comap ψ₂.isOpenEmbedding) hd hd g₁ hc₁]
     have hm := oM.localHomologyMap_fundamentalClassOn_preimage_singleton oN hd g₂ hc₂
-    have hψ₂_pre : (ψ₂ : C(N₁, N₂)) ⁻¹' {ψ₂ q} = {q} := by ext z; simp [ψ₂.injective.eq_iff]
-    have hψ₂_iso := isIso_localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (ψ₂ : C(N₁, N₂))
+    have hψ₂_pre : ψ₂.toContinuousMap ⁻¹' {ψ₂ q} = {q} := by ext z; simp
+    have hψ₂_iso := isIso_localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) ψ₂.toContinuousMap
       ψ₂.isOpenEmbedding hψ₂_pre isClosed_singleton (singleton_subset_iff.2 ⟨q, rfl⟩) d
     refine ((ConcreteCategory.isIso_iff_bijective _).1 hψ₂_iso).1 ?_
-    have hoN : localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (ψ₂ : C(N₁, N₂))
+    have hoN : localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) ψ₂.toContinuousMap
         hψ₂_pre.subset d ((oN.comap ψ₂.isOpenEmbedding) q).val = (oN (ψ₂ q)).val := by
       rw [HomologicalOrientation.comap_apply]
-      convert ψ₂.isOpenEmbedding.localHomologyMap_localOrientationEquiv_symm q (oN (ψ₂ q))
+      have hψ₂_eq : ψ₂.toContinuousMap = ⟨ψ₂, ψ₂.isOpenEmbedding.continuous⟩ :=
+        ContinuousMap.ext fun _ ↦ rfl
+      rw [localHomologyMap_congr _ hψ₂_eq hψ₂_pre.subset d]
+      exact ψ₂.isOpenEmbedding.localHomologyMap_localOrientationEquiv_symm q (oN (ψ₂ q))
         hψ₂_pre.subset
     rw [map_zsmul, hoN, ← hm, ← ConcreteCategory.comp_apply, localHomologyMap_comp]
-    have hcomp₁ : (ψ₂ : C(N₁, N₂)).comp g₁ = g₂.comp (ψ₁ : C(M₁, M₂)) := ContinuousMap.ext hcomm
+    have hcomp₁ : ψ₂.toContinuousMap.comp g₁ = g₂.comp ψ₁.toContinuousMap := ContinuousMap.ext hcomm
     rw [localHomologyMap_congr _ hcomp₁ _ d,
-      ← localHomologyMap_comp _ (ψ₁ : C(M₁, M₂)) g₂ hpre.symm.subset subset_rfl d,
+      ← localHomologyMap_comp _ ψ₁.toContinuousMap g₂ hpre.symm.subset subset_rfl d,
       ConcreteCategory.comp_apply]
     congr 1
-    exact localHomologyMap_fundamentalClassOn_comap_eq hd oM (ψ₁ : C(M₁, M₂)) ψ₁.isOpenEmbedding
+    exact localHomologyMap_fundamentalClassOn_comap_eq hd oM ψ₁.toContinuousMap ψ₁.isOpenEmbedding
       hpre.symm hc₁ hc₂ fun y _ ↦ ⟨ψ₁.symm y, ψ₁.apply_symm_apply y⟩
   · rw [HomologicalOrientation.localDegree_of_not_isCompact _ _ hd g₁ (mt hiff.1 hc₂),
       HomologicalOrientation.localDegree_of_not_isCompact _ _ hd g₂ hc₂]
@@ -202,7 +212,7 @@ pullback `o.comap U.isOpenEmbedding'` to `U`. -/
 def openDegreeWith (hd : finrank ℝ V = d) (o : HomologicalOrientation V V d)
     (U : Opens V) (g : V → V) (hg : ContinuousOn g U) (q : V) : ℤ :=
   (o.comap U.isOpenEmbedding').localDegree o hd
-    ⟨fun x : U ↦ g x.1, hg.comp_continuous continuous_subtype_val fun x ↦ x.2⟩ q
+    ⟨fun x : U ↦ g x.val, hg.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩ q
 
 /-- Explicit formula for `TauCeti.openDegreeWith` in terms of
 `TauCeti.HomologicalOrientation.localDegree`. -/
@@ -210,7 +220,7 @@ theorem openDegreeWith_def (hd : finrank ℝ V = d) (o : HomologicalOrientation 
     (U : Opens V) (g : V → V) (hg : ContinuousOn g U) (q : V) :
     openDegreeWith hd o U g hg q =
       (o.comap U.isOpenEmbedding').localDegree o hd
-        ⟨fun x : U ↦ g x.1, hg.comp_continuous continuous_subtype_val fun x ↦ x.2⟩ q := by
+        ⟨fun x : U ↦ g x.val, hg.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩ q := by
   rfl
 
 private lemma openDegreeWith_congr (hd : finrank ℝ V = d) (o : HomologicalOrientation V V d)
@@ -226,7 +236,7 @@ private lemma openDegreeWith_congr (hd : finrank ℝ V = d) (o : HomologicalOrie
   rw [openDegreeWith_def, openDegreeWith_def]
   congr 1
   ext x
-  exact hg x.2
+  exact hg x.property
 
 /-- **Orientation independence**: `TauCeti.openDegreeWith` is independent of the choice of
 homological orientation on `V` in degree `d = Module.finrank ℝ V`. -/
@@ -344,10 +354,10 @@ theorem brouwerDegree_def (f : E → E) (Ω : Set E) (p : E) {d : ℕ}
         (fun h ↦
           let U : Opens (EuclideanSpace ℝ (Fin d)) := ⟨L '' Ω, L.toHomeomorph.isOpen_image.2 h.1⟩
           (o.comap U.isOpenEmbedding').localDegree o (finrank_euclideanSpace_fin (𝕜 := ℝ) (n := d))
-            ⟨fun y : U ↦ L (f (L.symm y.1)),
+            ⟨fun y : U ↦ L (f (L.symm y.val)),
               L.continuous.comp <| h.2.comp_continuous
-                (L.symm.continuous.comp continuous_subtype_val) fun y ↦ by
-                  rcases y.2 with ⟨x, hx, hxy⟩
+                (L.symm.continuous.comp continuous_subtypeVal) fun y ↦ by
+                  rcases y.property with ⟨x, hx, hxy⟩
                   rwa [← hxy, L.symm_apply_apply]⟩
             (L p))
         (fun _ ↦ 0) := by
@@ -391,8 +401,8 @@ theorem brouwerDegree_euclideanSpace_eq_localDegree {d : ℕ}
     brouwerDegree f Ω p =
       (o.comap (⟨Ω, hΩ⟩ : Opens (EuclideanSpace ℝ (Fin d))).isOpenEmbedding').localDegree o
         (finrank_euclideanSpace_fin (𝕜 := ℝ) (n := d))
-        ⟨fun x : (⟨Ω, hΩ⟩ : Opens (EuclideanSpace ℝ (Fin d))) ↦ f x.1,
-          hf.comp_continuous continuous_subtype_val fun x ↦ x.2⟩
+        ⟨fun x : (⟨Ω, hΩ⟩ : Opens (EuclideanSpace ℝ (Fin d))) ↦ f x.val,
+          hf.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩
         p := by
   rw [brouwerDegree_eq_openDegreeWith hΩ hf p (ContinuousLinearEquiv.refl ℝ _) o]
   exact openDegreeWith_congr _ o (image_id Ω) _ hf (fun _ _ ↦ rfl) rfl
@@ -528,7 +538,7 @@ theorem isCompact_zeros_of_notMem_image_frontier {f : E → E} {Ω : Set E} {p :
   have hc_sub : IsCompact (((closure Ω).domRestrict f) ⁻¹' {p}) :=
     (isClosed_singleton.preimage hf.domRestrict).isCompact
   have hc_cl : IsCompact {x ∈ closure Ω | f x = p} := by
-    convert hc_sub.image continuous_subtype_val using 1
+    convert hc_sub.image continuous_subtypeVal using 1
     ext x; simp [and_comm]
   rwa [zeros_eq_closure_zeros_of_notMem_image_frontier hΩ hp]
 
@@ -552,7 +562,7 @@ theorem brouwerDegree_eq_zero_of_forall_ne {f : E → E} {Ω : Set E} {p : E}
     refine HomologicalOrientation.localDegree_eq_zero_of_notMem_range _ _ _
       (finrank_euclideanSpace_fin (𝕜 := ℝ) (n := finrank ℝ E)) _ ?_
     rintro ⟨y, hfy⟩
-    rcases y.2 with ⟨x, hx, hxy⟩
+    rcases y.property with ⟨x, hx, hxy⟩
     simp only [ContinuousMap.coe_mk, Function.comp_apply, ← hxy,
       ContinuousLinearEquiv.symm_apply_apply, EmbeddingLike.apply_eq_iff_eq] at hfy
     exact hne x hx hfy
@@ -584,20 +594,20 @@ theorem brouwerDegree_id_of_mem {Ω : Set E} {p : E} (hΩ : IsOpen Ω) (hp : p �
   let U := cleImageOpens L hΩ
   have hLp : L p ∈ U := ⟨p, hp, rfl⟩
   rw [brouwerDegree_eq_openDegreeWith hΩ continuousOn_id p L o, openDegreeWith_def]
-  have hmap : (⟨fun x : U ↦ (L ∘ id ∘ L.symm) x.1,
-      (continuousOn_conj_cle L continuousOn_id).comp_continuous continuous_subtype_val
-        fun x ↦ x.2⟩ : C(U, EuclideanSpace ℝ (Fin (finrank ℝ E)))) =
-      ⟨Subtype.val, continuous_subtype_val⟩ := by
+  have hmap : (⟨fun x : U ↦ (L ∘ id ∘ L.symm) x.val,
+      (continuousOn_conj_cle L continuousOn_id).comp_continuous continuous_subtypeVal
+        fun x ↦ x.property⟩ : C(U, EuclideanSpace ℝ (Fin (finrank ℝ E)))) =
+      ⟨Subtype.val, continuous_subtypeVal⟩ := by
     ext y; simp
   rw [hmap]
-  have hpre : (⟨Subtype.val, continuous_subtype_val⟩ :
+  have hpre : (⟨Subtype.val, continuous_subtypeVal⟩ :
       C(U, EuclideanSpace ℝ (Fin (finrank ℝ E)))) ⁻¹' {L p} = {⟨L p, hLp⟩} := by
     ext y; simp [Subtype.ext_iff]
-  have hfib : IsCompact ((⟨Subtype.val, continuous_subtype_val⟩ :
+  have hfib : IsCompact ((⟨Subtype.val, continuous_subtypeVal⟩ :
       C(U, EuclideanSpace ℝ (Fin (finrank ℝ E)))) ⁻¹' {L p}) :=
     hpre ▸ isCompact_singleton
   rw [HomologicalOrientation.localDegree_eq_iff _ o hd hd _ hfib, one_smul]
-  have hfc := localHomologyMap_fundamentalClassOn_comap hd o ⟨Subtype.val, continuous_subtype_val⟩
+  have hfc := localHomologyMap_fundamentalClassOn_comap hd o ⟨Subtype.val, continuous_subtypeVal⟩
     U.isOpenEmbedding' (isCompact_singleton (x := L p))
     (singleton_subset_iff.2 ⟨⟨L p, hLp⟩, rfl⟩)
   exact hfc.trans (o.fundamentalClassOn_singleton hd (L p) isCompact_singleton)
@@ -681,7 +691,7 @@ private lemma brouwerDegree_subset_of_isCompact_zeros {f : E → E} {Ω₁ Ω₂
     ext y
     constructor
     · rintro ⟨z, hz, rfl⟩
-      rcases z.2 with ⟨x, hx, hxy⟩
+      rcases z.property with ⟨x, hx, hxy⟩
       simp only [g₂, opensRestrict, ContinuousMap.coe_mk, mem_preimage, Function.comp_apply, ← hxy,
         ContinuousLinearEquiv.symm_apply_apply, mem_singleton_iff,
         EmbeddingLike.apply_eq_iff_eq] at hz
@@ -690,11 +700,11 @@ private lemma brouwerDegree_subset_of_isCompact_zeros {f : E → E} {Ω₁ Ω₂
       exact ⟨⟨L x, ⟨x, hx, rfl⟩⟩, by simp [g₂, opensRestrict, hfx], rfl⟩
   have hrange : g₂ ⁻¹' {L p} ⊆ range ι := by
     rintro z hz
-    rcases z.2 with ⟨x, hx, hxy⟩
+    rcases z.property with ⟨x, hx, hxy⟩
     simp only [g₂, opensRestrict, ContinuousMap.coe_mk, mem_preimage, Function.comp_apply, ← hxy,
       ContinuousLinearEquiv.symm_apply_apply, mem_singleton_iff,
       EmbeddingLike.apply_eq_iff_eq] at hz
-    exact ⟨⟨z.1, ⟨x, hzeros x hx hz, hxy⟩⟩, Subtype.ext rfl⟩
+    exact ⟨⟨z.val, ⟨x, hzeros x hx hz, hxy⟩⟩, Subtype.ext rfl⟩
   have hcomap : (o.comap U₂.isOpenEmbedding').comap hι = o.comap U₁.isOpenEmbedding' := by
     rw [HomologicalOrientation.comap_comap]
   have hc₁ : IsCompact (g₁ ⁻¹' {L p}) :=
@@ -790,18 +800,18 @@ theorem brouwerDegree_eq_of_homotopyOn {H : ℝ × E → E} {Ω : Set E} {p : E}
     brouwerDegree_eq_openDegreeWith hΩ hf₁ p L o, openDegreeWith_def, openDegreeWith_def]
   let C : Set M_d := L '' closure Ω
   have : CompactSpace C := isCompact_iff_compactSpace.1 (hbdd.isCompact_closure.image L.continuous)
-  let H_bar : unitInterval × C → M_d := fun tz ↦ L (H (tz.1.1, L.symm tz.2.1))
+  let H_bar : unitInterval × C → M_d := fun tz ↦ L (H (tz.1.val, L.symm tz.2.val))
   have hH_bar_cont : Continuous H_bar := by
     refine L.continuous.comp (hH.comp_continuous
-      ((continuous_subtype_val.comp continuous_fst).prodMk
-        (L.symm.continuous.comp (continuous_subtype_val.comp continuous_snd))) ?_)
+      ((continuous_subtypeVal.comp continuous_fst).prodMk
+        (L.symm.continuous.comp (continuous_subtypeVal.comp continuous_snd))) ?_)
     rintro ⟨t, ⟨_, x, hx, rfl⟩⟩
-    exact ⟨t.2, by simpa using hx⟩
+    exact ⟨t.property, by simpa using hx⟩
   let K_prod : Set (unitInterval × C) := H_bar ⁻¹' {L p}
   have hK_prod : IsCompact K_prod := (isClosed_singleton.preimage hH_bar_cont).isCompact
   let A_amb : Set M_d := (Subtype.val ∘ Prod.snd) '' K_prod
   have hA_amb_compact : IsCompact A_amb :=
-    hK_prod.image (continuous_subtype_val.comp continuous_snd)
+    hK_prod.image (continuous_subtypeVal.comp continuous_snd)
   have hA_amb_sub : A_amb ⊆ range (Subtype.val : U → M_d) := by
     rw [Subtype.range_coe]
     rintro _ ⟨⟨t, ⟨_, x, hxcl, rfl⟩⟩, hHx, rfl⟩
@@ -809,7 +819,7 @@ theorem brouwerDegree_eq_of_homotopyOn {H : ℝ × E → E} {Ω : Set E} {p : E}
       ContinuousLinearEquiv.symm_apply_apply, EmbeddingLike.apply_eq_iff_eq] at hHx
     refine ⟨x, ?_, rfl⟩
     by_contra hxΩ
-    exact hne t.1 t.2 x (hΩ.frontier_eq ▸ ⟨hxcl, hxΩ⟩) hHx
+    exact hne t.val t.property x (hΩ.frontier_eq ▸ ⟨hxcl, hxΩ⟩) hHx
   let A : Set U := Subtype.val ⁻¹' A_amb
   have hA : IsCompact A :=
     isCompact_preimage_of_isOpenEmbedding_subset_range U.isOpenEmbedding' hA_amb_compact hA_amb_sub
@@ -817,12 +827,12 @@ theorem brouwerDegree_eq_of_homotopyOn {H : ℝ × E → E} {Ω : Set E} {p : E}
   let g₁ := opensRestrict U (continuousOn_conj_cle L hf₁)
   have hg₀ : g₀ ⁻¹' {L p} ⊆ A := by
     rintro y hy
-    rcases y.2 with ⟨x, hx, hxy⟩
-    exact ⟨((0 : unitInterval), ⟨y.1, x, subset_closure hx, hxy⟩), hy, rfl⟩
+    rcases y.property with ⟨x, hx, hxy⟩
+    exact ⟨((0 : unitInterval), ⟨y.val, x, subset_closure hx, hxy⟩), hy, rfl⟩
   have hg₁ : g₁ ⁻¹' {L p} ⊆ A := by
     rintro y hy
-    rcases y.2 with ⟨x, hx, hxy⟩
-    exact ⟨((1 : unitInterval), ⟨y.1, x, subset_closure hx, hxy⟩), hy, rfl⟩
+    rcases y.property with ⟨x, hx, hxy⟩
+    exact ⟨((1 : unitInterval), ⟨y.val, x, subset_closure hx, hxy⟩), hy, rfl⟩
   have hdeg (g : C(U, M_d)) (hg : g ⁻¹' {L p} ⊆ A) :
       localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) g hg (finrank ℝ E)
         (oU.fundamentalClassOn hd hA) = oU.localDegree o hd g (L p) • (o (L p)).val := by
@@ -832,21 +842,21 @@ theorem brouwerDegree_eq_of_homotopyOn {H : ℝ × E → E} {Ω : Set E} {p : E}
       ← oU.localHomologyRestriction_fundamentalClassOn_of_subset hd hA hc hg,
       ← ModuleCat.comp_apply, localHomologyRestriction_comp_localHomologyMap]
   let F : g₀.Homotopy g₁ :=
-    { toFun := fun ty ↦ L (H (ty.1.1, L.symm ty.2.1))
+    { toFun := fun ty ↦ L (H (ty.1.val, L.symm ty.2.val))
       continuous_toFun := L.continuous.comp (hH.comp_continuous
-        ((continuous_subtype_val.comp continuous_fst).prodMk
-          (L.symm.continuous.comp (continuous_subtype_val.comp continuous_snd)))
+        ((continuous_subtypeVal.comp continuous_fst).prodMk
+          (L.symm.continuous.comp (continuous_subtypeVal.comp continuous_snd)))
         fun ⟨t, y⟩ ↦ by
-          rcases y.2 with ⟨x, hx, hxy⟩
-          exact ⟨t.2, by simpa [← hxy] using subset_closure hx⟩)
+          rcases y.property with ⟨x, hx, hxy⟩
+          exact ⟨t.property, by simpa [← hxy] using subset_closure hx⟩)
       map_zero_left := fun _ ↦ rfl
       map_one_left := fun _ ↦ rfl }
   have hmap : localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) g₀ hg₀ (finrank ℝ E) =
       localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) g₁ hg₁ (finrank ℝ E) :=
     localHomologyMap_eq_of_homotopy (ModuleCat.of ℤ (ULift.{0} ℤ)) F
       (fun t y hyA hFty ↦ by
-        rcases y.2 with ⟨x, hx, hxy⟩
-        exact hyA ⟨(t, ⟨y.1, x, subset_closure hx, hxy⟩), hFty, rfl⟩)
+        rcases y.property with ⟨x, hx, hxy⟩
+        exact hyA ⟨(t, ⟨y.val, x, subset_closure hx, hxy⟩), hFty, rfl⟩)
       hg₀ hg₁ (finrank ℝ E)
   have h := hdeg g₀ hg₀
   rw [hmap, hdeg g₁ hg₁] at h
@@ -914,37 +924,38 @@ Fréchet derivative `g'`. -/
 private lemma localIndex_open_restrict_eq_sign_det {V : Type} [NormedAddCommGroup V]
     [NormedSpace ℝ V] [FiniteDimensional ℝ V] {d : ℕ} (hd : finrank ℝ V = d)
     (o : HomologicalOrientation V V d) (U : Opens V) {g : V → V} (hg : ContinuousOn g U)
-    {g' : V →L[ℝ] V} {z : U} (hderiv : HasFDerivAt g g' z.1) (hdet : g'.det ≠ 0) :
+    {g' : V →L[ℝ] V} {z : U} (hderiv : HasFDerivAt g g' z.val) (hdet : g'.det ≠ 0) :
     (o.comap U.isOpenEmbedding').localIndex o (opensRestrict U hg) z = SignType.sign g'.det := by
-  have hev := hderiv.eventually_ne (c := g z.1)
+  have hev := hderiv.eventually_ne (c := g z.val)
     ⟨_, (g'.toContinuousLinearEquivOfDetNeZero hdet).antilipschitzWith⟩
   obtain ⟨W₀, hW₀, hW₀o, hzW₀⟩ := _root_.eventually_nhds_iff.1 (eventually_nhdsWithin_iff.1 hev)
   let W : Set V := W₀ ∩ U
   have hWo : IsOpen W := hW₀o.inter U.isOpen
-  have hzW : z.1 ∈ W := ⟨hzW₀, z.2⟩
+  have hzW : z.val ∈ W := ⟨hzW₀, z.property⟩
   have hWU : W ⊆ U := inter_subset_right
-  have hW_iso : ∀ w ∈ W, g w = g z.1 → w = z.1 :=
+  have hW_iso : ∀ w ∈ W, g w = g z.val → w = z.val :=
     fun w hw hgw ↦ by_contra fun hne ↦ hW₀ w hw.1 hne hgw
   let W_U : Set U := Subtype.val ⁻¹' W
-  have hW_Uo : IsOpen W_U := hWo.preimage continuous_subtype_val
+  have hW_Uo : IsOpen W_U := hWo.preimage continuous_subtypeVal
   have hzW_U : z ∈ W_U := hzW
-  have hW_U_iso : ∀ w ∈ W_U, opensRestrict U hg w = g z.1 → w = z :=
-    fun w hw hgw ↦ Subtype.ext (hW_iso w.1 hw hgw)
+  have hW_U_iso : ∀ w ∈ W_U, opensRestrict U hg w = g z.val → w = z :=
+    fun w hw hgw ↦ Subtype.ext (hW_iso w.val hw hgw)
   rw [(o.comap U.isOpenEmbedding').localIndex_eq_iff o hd _ rfl hW_Uo hzW_U hW_U_iso]
   let eW : W_U ≃ₜ W :=
-    { toFun := fun w ↦ ⟨w.1.1, w.2⟩
-      invFun := fun w ↦ ⟨⟨w.1, hWU w.2⟩, w.2⟩
+    { toFun := fun w ↦ ⟨w.val.val, w.property⟩
+      invFun := fun w ↦ ⟨⟨w.val, hWU w.property⟩, w.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
-      continuous_toFun := (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _
-      continuous_invFun := ((continuous_subtype_val.subtype_mk _).subtype_mk _) }
+      continuous_toFun := (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _
+      continuous_invFun := ((continuous_subtypeVal.subtype_mk _).subtype_mk _) }
   have hcomp_emb : U.isOpenEmbedding'.comp hW_Uo.isOpenEmbedding_subtypeVal =
       hWo.isOpenEmbedding_subtypeVal.comp eW.isOpenEmbedding := rfl
   have horient : eW.isOpenEmbedding.localOrientationEquiv ⟨z, hzW_U⟩ d
       ((hW_Uo.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z, hzW_U⟩ d).symm
         ((o.comap U.isOpenEmbedding') z)) =
-      (hWo.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z.1, hzW⟩ d).symm (o z.1) := by
-    change _ = (hWo.isOpenEmbedding_subtypeVal.localOrientationEquiv (eW ⟨z, hzW_U⟩) d).symm (o z.1)
+      (hWo.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z.val, hzW⟩ d).symm (o z.val) := by
+    change _ = (hWo.isOpenEmbedding_subtypeVal.localOrientationEquiv (eW ⟨z,
+      hzW_U⟩) d).symm (o z.val)
     apply (hWo.isOpenEmbedding_subtypeVal.localOrientationEquiv (eW ⟨z, hzW_U⟩) d).injective
     rw [Equiv.apply_symm_apply, ← Equiv.trans_apply,
       IsOpenEmbedding.localOrientationEquiv_trans eW.isOpenEmbedding
@@ -958,38 +969,41 @@ private lemma localIndex_open_restrict_eq_sign_det {V : Type} [NormedAddCommGrou
       ((o.comap U.isOpenEmbedding') z)).val =
       (localHomologyIsoOfIsOpenEmbedding (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
         eW.isOpenEmbedding ⟨z, hzW_U⟩ d).inv
-        ((hWo.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z.1, hzW⟩ d).symm (o z.1)).val := by
+        ((hWo.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z.val,
+          hzW⟩ d).symm (o z.val)).val := by
     rw [← horient, ← IsOpenEmbedding.coe_localOrientationEquiv_symm, Equiv.symm_apply_apply]
-  have hτ := o.localIndex_addRight hd (g z.1 - z.1) z.1
-  rw [o.localIndex_eq_iff o hd _ (y := g z.1) (add_sub_cancel z.1 (g z.1)) hWo hzW
-    (fun w _ hgw ↦ by simpa using congrArg (· - (g z.1 - z.1)) hgw)] at hτ
+  have hτ := o.localIndex_addRight hd (g z.val - z.val) z.val
+  rw [o.localIndex_eq_iff o hd _ (y := g z.val) (add_sub_cancel z.val (g z.val)) hWo hzW
+    (fun w _ hgw ↦ by simpa using congrArg (· - (g z.val - z.val)) hgw)] at hτ
   have hderiv_map := localHomologyMap_domRestrict_eq_sign_det_smul_of_hasFDerivAt
     (ModuleCat.of ℤ (ULift.{0} ℤ)) (hWo.mem_nhds hzW) (hg.mono hWU) hderiv hdet hW_iso d
-  have he2 : ContinuousMap.restrict W (ContinuousMap.addRight (g z.1 - z.1)) =
-      ⟨fun y : W ↦ g z.1 + (y - z.1), by fun_prop⟩ :=
+  have he2 : ContinuousMap.restrict W (ContinuousMap.addRight (g z.val - z.val)) =
+      ⟨fun y : W ↦ g z.val + (y - z.val), by fun_prop⟩ :=
     ContinuousMap.ext fun y ↦ by
       simp only [ContinuousMap.restrict_apply, ContinuousMap.coe_addRight, ContinuousMap.coe_mk]
       abel
   simp only [he2] at hτ
   rw [horient']
-  have hsub_W_U : ((opensRestrict U hg).restrict W_U) ⁻¹' {g z.1} ⊆ {⟨z, hzW_U⟩} :=
-    fun w hw ↦ mem_singleton_iff.2 (Subtype.ext (hW_U_iso w.1 w.2
+  have hsub_W_U : ((opensRestrict U hg).restrict W_U) ⁻¹' {g z.val} ⊆ {⟨z, hzW_U⟩} :=
+    fun w hw ↦ mem_singleton_iff.2 (Subtype.ext (hW_U_iso w.val w.property
       (mem_singleton_iff.1 (by rwa [mem_preimage, ContinuousMap.restrict_apply] at hw))))
-  have hw_sub : (⟨W.domRestrict g, (hg.mono hWU).domRestrict⟩ : C(W, V)) ⁻¹' {g z.1} ⊆
-      {⟨z.1, hzW⟩} := fun w hw ↦ mem_singleton_iff.2 (Subtype.ext (hW_iso w.1 w.2
+  have hw_sub : (⟨W.domRestrict g, (hg.mono hWU).domRestrict⟩ : C(W, V)) ⁻¹' {g z.val} ⊆
+      {⟨z.val, hzW⟩} := fun w hw ↦ mem_singleton_iff.2 (Subtype.ext (hW_iso w.val w.property
         (mem_singleton_iff.1 (mem_preimage.1 hw))))
   have hlhs : localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) ((opensRestrict U hg).restrict W_U)
       hsub_W_U d
       ((localHomologyIsoOfIsOpenEmbedding (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
         eW.isOpenEmbedding ⟨z, hzW_U⟩ d).inv
-        ((hWo.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z.1, hzW⟩ d).symm (o z.1)).val) =
+        ((hWo.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z.val,
+          hzW⟩ d).symm (o z.val)).val) =
       localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ))
         (⟨W.domRestrict g, (hg.mono hWU).domRestrict⟩ : C(W, V)) hw_sub d
-        ((hWo.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z.1, hzW⟩ d).symm (o z.1)).val := by
+        ((hWo.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z.val,
+          hzW⟩ d).symm (o z.val)).val := by
     let jW : C(W_U, W) := ⟨eW, eW.isOpenEmbedding.continuous⟩
-    have hpre_eW : jW ⁻¹' {⟨z.1, hzW⟩} ⊆ {⟨z, hzW_U⟩} := fun w hw ↦ by
-      have hw0 : eW w = ⟨z.1, hzW⟩ := mem_singleton_iff.1 (mem_preimage.1 hw)
-      have hw1 : w.1.1 = z.1 := congrArg (Subtype.val : W → V) hw0
+    have hpre_eW : jW ⁻¹' {⟨z.val, hzW⟩} ⊆ {⟨z, hzW_U⟩} := fun w hw ↦ by
+      have hw0 : eW w = ⟨z.val, hzW⟩ := mem_singleton_iff.1 (mem_preimage.1 hw)
+      have hw1 : w.val.val = z.val := congrArg (Subtype.val : W → V) hw0
       exact Subtype.ext (Subtype.ext hw1)
     have hg_fac : (opensRestrict U hg).restrict W_U =
         (⟨W.domRestrict g, (hg.mono hWU).domRestrict⟩ : C(W, V)).comp jW :=
@@ -1045,17 +1059,18 @@ theorem brouwerDegree_eq_sum_sign_det {f : E → E} {f' : E → E →L[ℝ] E} {
   let g_U := opensRestrict U (continuousOn_conj_cle L hfΩ)
   rw [brouwerDegree_eq_openDegreeWith hΩ hfΩ p L o, openDegreeWith_def]
   have hfinE := finite_zeros_of_hasFDerivAt hΩ hbdd hf hp hderiv hdet
-  have hmemU (z : U) : g_U z = L p ↔ f (L.symm z.1) = p := by
+  have hmemU (z : U) : g_U z = L p ↔ f (L.symm z.val) = p := by
     simp [g_U, opensRestrict, L.injective.eq_iff]
-  have hzΩ (z : U) : L.symm z.1 ∈ Ω := by
-    rcases z.2 with ⟨x, hx, hxy⟩
+  have hzΩ (z : U) : L.symm z.val ∈ Ω := by
+    rcases z.property with ⟨x, hx, hxy⟩
     rwa [← hxy, L.symm_apply_apply]
   have hfinU : (g_U ⁻¹' {L p}).Finite := by
-    refine (hfinE.preimage (f := fun z : U ↦ L.symm z.1) (fun z₁ _ z₂ _ hz ↦ Subtype.ext ?_)).subset
+    refine (hfinE.preimage (f :=
+      fun z : U ↦ L.symm z.val) (fun z₁ _ z₂ _ hz ↦ Subtype.ext ?_)).subset
       fun z hz ↦ ⟨hzΩ z, (hmemU z).1 hz⟩
     simpa using congrArg L hz
   rw [(o.comap U.isOpenEmbedding').localDegree_eq_sum_localIndex o hd hd g_U hfinU]
-  refine Finset.sum_bij (fun (z : U) _ ↦ L.symm z.1) ?_ ?_ ?_ ?_
+  refine Finset.sum_bij (fun (z : U) _ ↦ L.symm z.val) ?_ ?_ ?_ ?_
   · intro z hz
     rw [Finite.mem_toFinset] at hz ⊢
     exact ⟨hzΩ z, (hmemU z).1 hz⟩
@@ -1068,16 +1083,16 @@ theorem brouwerDegree_eq_sum_sign_det {f : E → E} {f' : E → E →L[ℝ] E} {
     simpa using hx.2
   · intro z hz
     rw [Finite.mem_toFinset] at hz
-    have hfz : f (L.symm z.1) = p := (hmemU z).1 hz
-    have hxz : L.symm z.1 ∈ Ω := hzΩ z
+    have hfz : f (L.symm z.val) = p := (hmemU z).1 hz
+    have hxz : L.symm z.val ∈ Ω := hzΩ z
     let g' : M_d →L[ℝ] M_d :=
-      (L : E →L[ℝ] M_d).comp ((f' (L.symm z.1)).comp (L.symm : M_d →L[ℝ] E))
-    have hg'_deriv : HasFDerivAt (L ∘ f ∘ L.symm) g' z.1 :=
-      L.hasFDerivAt.comp z.1 ((hderiv (L.symm z.1) hxz hfz).comp z.1 L.symm.hasFDerivAt)
-    have hg'_det : g'.det = (f' (L.symm z.1)).det :=
-      LinearMap.det_conj (f' (L.symm z.1)).toLinearMap L.toLinearEquiv
+      (L : E →L[ℝ] M_d).comp ((f' (L.symm z.val)).comp (L.symm : M_d →L[ℝ] E))
+    have hg'_deriv : HasFDerivAt (L ∘ f ∘ L.symm) g' z.val :=
+      L.hasFDerivAt.comp z.val ((hderiv (L.symm z.val) hxz hfz).comp z.val L.symm.hasFDerivAt)
+    have hg'_det : g'.det = (f' (L.symm z.val)).det :=
+      LinearMap.det_conj (f' (L.symm z.val)).toLinearMap L.toLinearEquiv
     have hidx := localIndex_open_restrict_eq_sign_det hd o U
-      (continuousOn_conj_cle L hfΩ) hg'_deriv (hg'_det ▸ hdet (L.symm z.1) hxz hfz)
+      (continuousOn_conj_cle L hfΩ) hg'_deriv (hg'_det ▸ hdet (L.symm z.val) hxz hfz)
     rwa [hg'_det] at hidx
 
 /-- **Single regular zero formula**: if `x₀ ∈ Ω` is a zero of `f x = p`, is the unique solution of

@@ -703,13 +703,13 @@ theorem isNilmanifoldLattice_circleIntSubgroup :
       realMulMetricSpace.toUniformSpace.toTopologicalSpace 1 circleIntSubgroup := by
   have hhomeoSub : ↥circleIntSubgroup ≃ₜ AddSubgroup.zmultiples (1 : ℝ) :=
     { toFun := fun x ↦
-        ⟨Multiplicative.toAdd x.1, circleIntSubgroup_eq_toSubgroup_zmultiples.le x.2⟩
+        ⟨Multiplicative.toAdd x.val, circleIntSubgroup_eq_toSubgroup_zmultiples.le x.property⟩
       invFun := fun y ↦
-        ⟨Multiplicative.ofAdd y.1, circleIntSubgroup_eq_toSubgroup_zmultiples.ge y.2⟩
+        ⟨Multiplicative.ofAdd y.val, circleIntSubgroup_eq_toSubgroup_zmultiples.ge y.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
-      continuous_toFun := (continuous_toAdd.comp continuous_subtype_val).subtype_mk _
-      continuous_invFun := (continuous_ofAdd.comp continuous_subtype_val).subtype_mk _ }
+      continuous_toFun := (continuous_toAdd.comp continuous_subtypeVal).subtype_mk _
+      continuous_invFun := (continuous_ofAdd.comp continuous_subtypeVal).subtype_mk _ }
   have hhomeoQuot : Multiplicative ℝ ⧸ circleIntSubgroup ≃ₜ
       ℝ ⧸ AddSubgroup.zmultiples (1 : ℝ) :=
     Homeomorph.Quotient.congr
@@ -736,7 +736,7 @@ noncomputable def circleExpObs (x : Multiplicative ℝ ⧸ circleIntSubgroup) : 
       rw [show 2 * (Real.pi : ℂ) * Complex.I * (((Multiplicative.toAdd a : ℝ) : ℂ) + (n : ℂ)) =
           2 * (Real.pi : ℂ) * Complex.I * ((Multiplicative.toAdd a : ℝ) : ℂ) +
             (n : ℂ) * (2 * (Real.pi : ℂ) * Complex.I) by ring,
-        Complex.exp_add, Complex.exp_int_mul, Complex.exp_two_pi_mul_I, one_zpow, mul_one])
+        Complex.exp_add, Complex.exp_intCast_mul, Complex.exp_two_pi_mul_I, one_zpow, mul_one])
 
 /-- Definitional unfolding of `QuotientGroup.circleExpObs`. -/
 lemma circleExpObs_def (x : Multiplicative ℝ ⧸ circleIntSubgroup) :
@@ -751,7 +751,8 @@ lemma circleExpObs_def (x : Multiplicative ℝ ⧸ circleIntSubgroup) :
         rw [show 2 * (Real.pi : ℂ) * Complex.I * (((Multiplicative.toAdd a : ℝ) : ℂ) + (n : ℂ)) =
             2 * (Real.pi : ℂ) * Complex.I * ((Multiplicative.toAdd a : ℝ) : ℂ) +
               (n : ℂ) * (2 * (Real.pi : ℂ) * Complex.I) by ring,
-          Complex.exp_add, Complex.exp_int_mul, Complex.exp_two_pi_mul_I, one_zpow, mul_one]) := rfl
+          Complex.exp_add, Complex.exp_intCast_mul, Complex.exp_two_pi_mul_I,
+          one_zpow, mul_one]) := rfl
 
 /-- Evaluation of `QuotientGroup.circleExpObs` on a coset representative `a : Multiplicative ℝ`. -/
 @[simp, grind =] lemma circleExpObs_mk (a : Multiplicative ℝ) :
@@ -776,20 +777,8 @@ theorem norm_circleExpObs_le_one (x : Multiplicative ℝ ⧸ circleIntSubgroup) 
 /-- Chord-length estimate $\|e^{it} - 1\| \le |t|$ for all $t \in \mathbb{R}$. -/
 theorem _root_.Complex.norm_exp_I_mul_sub_one_le (t : ℝ) :
     ‖Complex.exp ((t : ℂ) * Complex.I) - 1‖ ≤ |t| := by
-  refine (sq_le_sq₀ (norm_nonneg _) (abs_nonneg t)).mp ?_
-  have hnorm_sq : ‖Complex.exp ((t : ℂ) * Complex.I) - 1‖ ^ 2 =
-      (Real.cos t - 1) ^ 2 + (Real.sin t) ^ 2 := by
-    rw [Complex.sq_norm, Complex.normSq_apply, Complex.exp_mul_I]
-    simp [Complex.sub_re, Complex.sub_im, Complex.cos_ofReal_re, Complex.sin_ofReal_re,
-      Complex.cos_ofReal_im, Complex.sin_ofReal_im, sq]
-  have hcos := Real.cos_two_mul (t / 2)
-  rw [show 2 * (t / 2) = t by ring] at hcos
-  have htrig : (Real.cos t - 1) ^ 2 + (Real.sin t) ^ 2 = 4 * Real.sin (t / 2) ^ 2 := by
-    nlinarith [Real.sin_sq_add_cos_sq t, Real.sin_sq_add_cos_sq (t / 2)]
-  have hsin : Real.sin (t / 2) ^ 2 ≤ (t / 2) ^ 2 := by
-    simpa [sq_abs] using
-      (sq_le_sq₀ (abs_nonneg _) (abs_nonneg _)).mpr (@Real.abs_sin_le_abs (t / 2))
-  rw [hnorm_sq, htrig, sq_abs]; linarith
+  rw [mul_comm, ← Real.norm_eq_abs]
+  exact Real.norm_exp_I_mul_ofReal_sub_one_le
 
 /-- $1$-Lipschitz regularity of `circleExpObs` with respect to the homogeneous coset metric on
 $\mathrm{Multiplicative}\,\mathbb{R} / \mathbb{Z}$. -/
@@ -811,13 +800,13 @@ theorem dist_circleExpObs_le_cosetDist (x y : Multiplicative ℝ ⧸ circleIntSu
   rw [show Complex.exp (2 * Real.pi * Complex.I * (u : ℂ)) -
         Complex.exp (2 * Real.pi * Complex.I * (v : ℂ)) =
       Complex.exp (2 * Real.pi * Complex.I * (v : ℂ)) *
-        (Complex.exp (((2 * Real.pi * (u - v) : ℝ) : ℂ) * Complex.I) - 1) by
+        (Complex.exp (Complex.I * ((2 * Real.pi * (u - v) : ℝ) : ℂ)) - 1) by
       rw [mul_sub, mul_one, ← Complex.exp_add]; congr 2; push_cast; ring,
     norm_mul,
     show 2 * (Real.pi : ℂ) * Complex.I * (v : ℂ) = (((2 * Real.pi * v : ℝ) : ℂ) * Complex.I) by
       push_cast; ring, Complex.norm_exp_ofReal_mul_I, one_mul]
-  have hlip := Complex.norm_exp_I_mul_sub_one_le (2 * Real.pi * (u - v))
-  rw [abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 * Real.pi)] at hlip
+  have hlip := Real.norm_exp_I_mul_ofReal_sub_one_le (x := 2 * Real.pi * (u - v))
+  rw [Real.norm_eq_abs, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 * Real.pi)] at hlip
   have hpi := Real.pi_pos
   exact (mul_le_mul_of_nonneg_left hlip (by positivity)).trans <| by
     rw [← mul_assoc]

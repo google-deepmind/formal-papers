@@ -39,6 +39,11 @@ manifolds equipped with a smooth symmetric nondegenerate metric.
 - `TauCeti.Manifold.ContMDiffNondegenerateMetric.AreConjugateConnections` curvature lemmas:
   `apply_curvatureOperator_add_eq_zero`, `apply_curvatureTensor_add_eq_zero`,
   `forall_curvatureOperator_eq_zero_iff`, and `forall_curvatureTensor_eq_zero_iff`.
+
+## References
+
+* Taiji Marugame, *The Bonnet theorem for statistical manifolds*, arXiv:2103.10102 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -370,7 +375,7 @@ theorem areConjugateConnections_conjugateConnection
     g.AreConjugateConnections cov (g.conjugateConnection cov) := by
   intro x Y Z hY hZ v
   rw [g.conjugateConnection_apply, map_add, g.apply_conjugateDiffOneForm,
-    cov.derivBilinearTensor_apply (fun _ _ ↦ g.mdifferentiableAt_apply) hY hZ]; ring
+    cov.derivBilinearTensor_apply (fun _ _ ↦ g.mdifferentiableAt_apply (by simp)) hY hZ]; ring
 
 /-- **Uniqueness of the conjugate connection** on vector fields differentiable at `x`. -/
 theorem AreConjugateConnections.apply_eq_conjugateConnection
@@ -393,7 +398,7 @@ private theorem derivBilinearTensor_addOneForm
     (cov.addOneForm A).derivBilinearTensor g x y z v =
       cov.derivBilinearTensor g x y z v - g x (A x y v) z - g x y (A x z v) := by
   have hb : ∀ ⦃σ τ : Π y : M, TangentSpace I y⦄, MDiffAt (T% σ) x → MDiffAt (T% τ) x →
-      MDiffAt (fun w ↦ g w (σ w) (τ w)) x := fun _ _ ↦ g.mdifferentiableAt_apply
+      MDiffAt (fun w ↦ g w (σ w) (τ w)) x := fun _ _ ↦ g.mdifferentiableAt_apply (by simp)
   rw [(cov.addOneForm A).derivBilinearTensor_apply_eq_extend hb,
     cov.derivBilinearTensor_apply_eq_extend hb]
   simp only [CovariantDerivative.addOneForm_apply, add_apply, extend_apply_self, map_add]; ring
@@ -409,7 +414,7 @@ theorem derivBilinearTensor_affineCombination
       f x * cov.derivBilinearTensor g x y z v +
         (1 - f x) * cov'.derivBilinearTensor g x y z v := by
   have hb : ∀ ⦃σ τ : Π y : M, TangentSpace I y⦄, MDiffAt (T% σ) x → MDiffAt (T% τ) x →
-      MDiffAt (fun w ↦ g w (σ w) (τ w)) x := fun _ _ ↦ g.mdifferentiableAt_apply
+      MDiffAt (fun w ↦ g w (σ w) (τ w)) x := fun _ _ ↦ g.mdifferentiableAt_apply (by simp)
   rw [(cov.affineCombination cov' f).derivBilinearTensor_apply_eq_extend hb,
     cov.derivBilinearTensor_apply_eq_extend hb, cov'.derivBilinearTensor_apply_eq_extend hb]
   simp only [CovariantDerivative.affineCombination_toFun, Pi.add_apply, Pi.smul_apply',
@@ -520,7 +525,7 @@ instance instContMDiffCovariantDerivativeConjugateConnection [T2Space M]
         (Filter.Eventually.of_forall fun z ↦ ?_)⟩
       simp only [Bundle.Trivial.eq_trivialization, Bundle.Trivial.trivialization_apply]
       change g z (Y z) (cov Z z (X z)) + cov.derivBilinearTensor g z (Y z) (Z z) (X z) = _
-      rw [cov.derivBilinearTensor_apply (fun _ _ ↦ g.mdifferentiableAt_apply)
+      rw [cov.derivBilinearTensor_apply (fun _ _ ↦ g.mdifferentiableAt_apply (by simp))
         (hY.mdifferentiable (by simp) z) (hZ'.mdifferentiable (by simp) z)]; ring
     refine (g.contMDiff_sharp le_rfl hΦ).congr fun y ↦ congrArg (TotalSpace.mk' E y) ?_
     exact (g.eq_sharp_iff y (g.conjugateConnection cov Z y (X y))
@@ -556,8 +561,8 @@ theorem AreConjugateConnections.apply_curvatureOperator_add_eq_zero
     have hVf : (fun y ↦ mvfderiv I (fun z ↦ g z (Z z) (W z)) y (V y)) =
         fun y ↦ g y (cov Z y (V y)) (W y) + g y (Z y) (covDual W y (V y)) :=
       funext fun y ↦ h (hZd y) (hWd y) (V y)
-    rw [hVf, mvfderiv_fun_add (g.mdifferentiableAt_apply hVZ (hWd x))
-      (g.mdifferentiableAt_apply (hZd x) hVW), add_apply,
+    rw [hVf, mvfderiv_fun_add (g.mdifferentiableAt_apply (by simp) hVZ (hWd x))
+      (g.mdifferentiableAt_apply (by simp) (hZd x) hVW), add_apply,
       h hVZ (hWd x) (U x), h (hZd x) hVW (U x)]
   have hcomm := mvfderiv_mlieBracket hf.contMDiffAt (by simp)
     (hX.mdifferentiable (by simp) x) (hY.mdifferentiable (by simp) x)

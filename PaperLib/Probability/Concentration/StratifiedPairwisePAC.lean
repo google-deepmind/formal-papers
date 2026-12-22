@@ -26,6 +26,11 @@ Uniform generalization bounds for stratified multi-class pairwise empirical risk
   `ProbabilityTheory.abs_empiricalPairwiseClassifierRisk_sub_le`
 * `ProbabilityTheory.measureReal_forall_abs_empiricalPairwiseClassifierRisk_sub_le_ge`,
   `ProbabilityTheory.measureReal_sSup_abs_empiricalPairwiseClassifierRisk_sub_le_ge`
+
+## References
+
+* Jesse Friedbaum, Sudarshan Adiga, Ravi Tandon, *Fine-Grained Uncertainty Quantification via
+  Collisions*, arXiv:2411.12127 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -81,10 +86,10 @@ theorem exists_internal_isSupNet_card_le_of_supCoveringNumber_le {β : Type*} {S
   obtain ⟨𝒩, h𝒩_net, h𝒩_card⟩ := exists_isSupNet_card_le_of_supCoveringNumber_le hM hcov
   rw [isSupNet_iff] at h𝒩_net
   let 𝒩_act : Finset (β → ℝ) := 𝒩.filter fun g ↦ ∃ h ∈ 𝒱, ∀ z ∈ S, |h z - g z| ≤ η
-  let 𝒩' : Finset (β → ℝ) := 𝒩_act.attach.image fun g ↦ (Finset.mem_filter.mp g.2).2.choose
+  let 𝒩' : Finset (β → ℝ) := 𝒩_act.attach.image fun g ↦ (Finset.mem_filter.mp g.property).2.choose
   refine ⟨𝒩', fun w hw ↦ ?_, isSupNet_iff.mpr fun f hf ↦ ?_, ?_⟩
   · obtain ⟨g, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hw)
-    exact (Finset.mem_filter.mp g.2).2.choose_spec.1
+    exact (Finset.mem_filter.mp g.property).2.choose_spec.1
   · obtain ⟨g, hg_mem, hfg⟩ := h𝒩_net f hf
     have hg_act : g ∈ 𝒩_act := Finset.mem_filter.mpr ⟨hg_mem, f, hf, hfg⟩
     refine ⟨(Finset.mem_filter.mp hg_act).2.choose,

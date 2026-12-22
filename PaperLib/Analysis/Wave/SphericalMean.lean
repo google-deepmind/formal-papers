@@ -255,7 +255,7 @@ theorem contDiff_sphericalMean {k : ℕ∞} {f : E → F} (hf : ContDiff ℝ k f
       ((contDiff_fst.comp contDiff_fst).smul contDiff_snd))).contDiffOn
   have hint := contDiffOn_integral_smul_of_contDiffOn (n := k) (μ := (volume : Measure E).toSphere)
     (g := fun _ ↦ (1 : ℝ)) (ι := (Subtype.val : sphere (0 : E) 1 → E))
-    (integrable_const (1 : ℝ)) continuous_subtype_val isOpen_univ hF (U := univ)
+    (integrable_const (1 : ℝ)) continuous_subtypeVal isOpen_univ hF (U := univ)
     (fun _ _ _ ↦ mem_univ _)
   convert (contDiff_const (c := ((volume : Measure E).toSphere.real univ)⁻¹)).smul
     (contDiffOn_univ.mp hint) using 1
@@ -274,7 +274,7 @@ theorem hasDerivAt_sphericalMean {f : E → F} (hf : ContDiff ℝ 1 f) (r : ℝ)
     (hf.comp (contDiff_const.add (contDiff_fst.smul contDiff_snd))).contDiffOn
   have hfd := hasFDerivAt_integral_smul_of_contDiffOn (μ := (volume : Measure E).toSphere)
     (g := fun _ ↦ (1 : ℝ)) (ι := (Subtype.val : sphere (0 : E) 1 → E))
-    (integrable_const (1 : ℝ)) continuous_subtype_val isOpen_univ hF (x₀ := r) (fun _ ↦ mem_univ _)
+    (integrable_const (1 : ℝ)) continuous_subtypeVal isOpen_univ hF (x₀ := r) (fun _ ↦ mem_univ _)
   have hderiv : HasDerivAt (fun s ↦ sphericalMean f s x)
       ((((volume : Measure E).toSphere.real univ)⁻¹ •
         ∫ θ : sphere (0 : E) 1, (1 : ℝ) •
@@ -292,7 +292,7 @@ theorem hasDerivAt_sphericalMean {f : E → F} (hf : ContDiff ℝ 1 f) (r : ℝ)
       (volume : Measure E).toSphere := by
     simpa only [one_smul] using integrable_smul_of_continuousOn
       (μ := (volume : Measure E).toSphere) (g := fun _ ↦ (1 : ℝ)) (ι := Subtype.val)
-      (integrable_const (1 : ℝ)) continuous_subtype_val hDcont (x := r) (fun _ ↦ mem_univ _)
+      (integrable_const (1 : ℝ)) continuous_subtypeVal hDcont (x := r) (fun _ ↦ mem_univ _)
   rw [ContinuousLinearMap.integral_apply hint (1 : ℝ)]
   refine integral_congr_ae (ae_of_all _ fun θ ↦ ?_)
   have hslice : HasDerivAt (fun s ↦ f (x + s • (θ : E)))
@@ -339,11 +339,11 @@ theorem laplacian_sphericalMean [CompleteSpace F] {f : E → F} (hf : ContDiff �
     contDiffOn_univ.mp (contDiffOn_integral_smul_of_contDiffOn (n := 2)
       (μ := (volume : Measure E).toSphere) (g := fun _ ↦ (1 : ℝ))
       (ι := (Subtype.val : sphere (0 : E) 1 → E)) (integrable_const (1 : ℝ))
-      continuous_subtype_val isOpen_univ hF (U := univ) (fun _ _ _ ↦ mem_univ _))
+      continuous_subtypeVal isOpen_univ hF (U := univ) (fun _ _ _ ↦ mem_univ _))
   rw [hfun, laplacian_smul _ hint_c2.contDiffAt,
     laplacian_integral_smul_of_contDiffOn (μ := (volume : Measure E).toSphere)
       (g := fun _ ↦ (1 : ℝ)) (ι := (Subtype.val : sphere (0 : E) 1 → E))
-      (integrable_const (1 : ℝ)) continuous_subtype_val isOpen_univ hF (fun _ ↦ mem_univ _),
+      (integrable_const (1 : ℝ)) continuous_subtypeVal isOpen_univ hF (fun _ ↦ mem_univ _),
     sphericalMean_eq_integral]
   simp only [one_smul, laplacian_comp_add_right]
 
@@ -401,7 +401,7 @@ private lemma integral_deriv_smul_pow_mul_deriv_sphericalMean_zero {f : E → F}
     (contDiff_const.mul (contDiff_id.pow (d - 1))).mul (contDiff_infty_iff_deriv.mp hφ).2
   have hψs : tsupport ψ ⊆ Ioo 0 R :=
     tsupport_mul_subset_right.trans (tsupport_deriv_subset.trans hφs)
-  obtain ⟨R', hR'0, hR'R, ρ, hρ, hρ0, -, hψρ⟩ := exists_contDiff_eq_pow_mul_deriv d hR hψ hψs
+  obtain ⟨R', hR'0, hR'R, ρ, hρ, hρ0, -, hψρ, -⟩ := exists_contDiff_eq_pow_mul_deriv d hR hψ hψs
   have hσ : ContDiff ℝ ∞ (deriv ρ) := (contDiff_infty_iff_deriv.mp hρ).2
   have hρφ : ∀ s, 0 < s → ρ (s ^ 2) = φ s := by
     have hdiff : ∀ s ∈ Ioi (0 : ℝ), HasDerivAt (fun t ↦ ρ (t ^ 2) - φ t) 0 s := fun s hs ↦ by
@@ -438,7 +438,7 @@ private lemma integral_deriv_smul_pow_mul_deriv_sphericalMean_zero {f : E → F}
   have hχ : (χ : E → ℝ) = fun y ↦ ρ (‖y‖ ^ 2) := rfl
   have hΔχ : Δ (χ : E → ℝ) = fun y ↦ 4 * ‖y‖ ^ 2 * deriv (deriv ρ) (‖y‖ ^ 2) +
       2 * (d : ℝ) * deriv ρ (‖y‖ ^ 2) := funext fun y ↦ by
-    rw [hχ, (hρ.of_le (by simp)).laplacian_comp_norm_sq]
+    rw [hχ, (hρ.contDiffAt.of_le (by norm_num)).laplacian_comp_norm_sq]
   have hgreen := hf.contDiffOn.integral_laplacian_smul_eq_integral_smul_laplacian
     (μ := (volume : Measure E)) χ
   have hΔχ_int : Integrable (fun y ↦ Δ (χ : E → ℝ) y • f y) (volume : Measure E) :=
@@ -713,7 +713,7 @@ theorem sphericalMean_norm_sq {E : Type*} [NormedAddCommGroup E] [InnerProductSp
   have hi2 : Integrable (fun θ : sphere (0 : E) 1 ↦ (2 * r) * ⟪x, (θ : E)⟫_ℝ)
       (volume : Measure E).toSphere :=
     (continuous_const.mul
-      (continuous_const.inner continuous_subtype_val)).integrable_of_hasCompactSupport
+      (continuous_const.inner continuous_subtypeVal)).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)
   have : NeZero (volume : Measure E).toSphere := ⟨(volume : Measure E).toSphere_ne_zero⟩
   rw [sphericalMean_def]; simp_rw [hlin]

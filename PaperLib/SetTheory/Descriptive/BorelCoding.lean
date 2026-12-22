@@ -750,11 +750,11 @@ theorem isProjectivePi_one_borelCodePi11 [PerfectlyNormalSpace X] :
 $\boldsymbol{\Delta}^1_1(\mathrm{borelCodeSet} \times X)$. -/
 theorem isProjectiveDelta_one_borelCode_restrict [PerfectlyNormalSpace X] :
     IsProjectiveDelta 1
-      ((fun p : borelCodeSet × X ↦ (p.1.1, p.2)) ⁻¹' borelCodeSigma11 X) := by
-  have hcont : Continuous (fun p : borelCodeSet × X ↦ (p.1.1, p.2)) :=
-    (continuous_subtype_val.comp continuous_fst).prodMk continuous_snd
-  have heq : (fun p : borelCodeSet × X ↦ (p.1.1, p.2)) ⁻¹' borelCodeSigma11 X =
-      (fun p : borelCodeSet × X ↦ (p.1.1, p.2)) ⁻¹' borelCodePi11 X := by
+      ((fun p : borelCodeSet × X ↦ (p.1.val, p.2)) ⁻¹' borelCodeSigma11 X) := by
+  have hcont : Continuous (fun p : borelCodeSet × X ↦ (p.1.val, p.2)) :=
+    (continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd
+  have heq : (fun p : borelCodeSet × X ↦ (p.1.val, p.2)) ⁻¹' borelCodeSigma11 X =
+      (fun p : borelCodeSet × X ↦ (p.1.val, p.2)) ⁻¹' borelCodePi11 X := by
     ext ⟨⟨d, hd⟩, x⟩
     exact mem_borelCodeSigma11_iff_mem_borelCodePi11 hd
   rw [isProjectiveDelta_iff]

@@ -37,6 +37,11 @@ variables (`ProbabilityTheory.MemOrliczPsi 1`) on arbitrary probability spaces:
 - `ProbabilityTheory.rademacher_subexponential_moments_witness`,
   `ProbabilityTheory.rademacher_complex_directional_witness`,
   `ProbabilityTheory.pareto_not_memOrliczPsi_one_witness`
+
+## References
+
+* Rohit Agrawal, *Finite-Sample Concentration of the Multinomial in Relative Entropy*,
+  arXiv:1904.02291 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section

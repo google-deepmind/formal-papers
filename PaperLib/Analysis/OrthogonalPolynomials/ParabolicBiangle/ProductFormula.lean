@@ -8,6 +8,7 @@ import PaperLib.Analysis.OrthogonalPolynomials.ParabolicBiangle.RadialMoments
 import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # Koornwinder–Schwartz Four-Variable Product Formula on the Parabolic Biangle
@@ -35,6 +36,8 @@ standard Lean axioms.
 * T. H. Koornwinder and A. L. Schwartz, *Product formulas and associated hypergroups for orthogonal
   polynomials on the simplex and on a parabolic biangle*, Constructive Approximation 13 (1997),
   537–567.
+* Yuan Xu, *Fourier orthogonal series on a paraboloid*, arXiv:2108.00247 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -101,7 +104,7 @@ private lemma integral_parabolicPolarMeasure2_cos_comp {b : ℝ} (hb : 0 < b) (g
     (ae_restrict_mem measurableSet_Ioo).mono fun ψ hψ ↦
       mul_nonneg hc.le (Real.rpow_nonneg (Real.sin_pos_of_pos_of_lt_pi hψ.1 hψ.2).le _)
   rw [parabolicPolarMeasure2_def, ite_eq_left_iff.mpr (fun h ↦ absurd hb h),
-    TauCeti.Probability.integral_withDensity_ofReal (by dsimp only [ρ]; fun_prop) hρ_nn]
+    TauCeti.MeasureTheory.integral_withDensity_ofReal (by dsimp only [ρ]; fun_prop) hρ_nn]
   have hsub := integral_image_eq_integral_abs_deriv_smul (f := Real.cos)
     (f' := fun ψ : ℝ ↦ -Real.sin ψ) measurableSet_Ioo
     (fun ψ _ ↦ (Real.hasDerivAt_cos ψ).hasDerivWithinAt)
@@ -588,7 +591,7 @@ private lemma integral_parabolicPolar12_eq_disk {b : ℝ} (hb : 0 < b)
     (ae_restrict_mem measurableSet_Ioo).mono fun ψ hψ ↦
       mul_nonneg hc1.le (Real.rpow_nonneg (Real.sin_pos_of_pos_of_lt_pi hψ.1 hψ.2).le _)
   rw [parabolicPolarMeasure1_def,
-    TauCeti.Probability.integral_withDensity_ofReal (by dsimp only [ρ₁]; fun_prop) hρ₁_nn]
+    TauCeti.MeasureTheory.integral_withDensity_ofReal (by dsimp only [ρ₁]; fun_prop) hρ₁_nn]
   let D : Set (ℝ × ℝ) := {u : ℝ × ℝ | u.1 ^ 2 + u.2 ^ 2 < 1}
   have hD_open : IsOpen D :=
     isOpen_lt ((continuous_fst.pow 2).add (continuous_snd.pow 2)) continuous_const
@@ -678,7 +681,7 @@ private lemma integral_parabolicPolar12_zero_eq_circle {G : ℝ × ℝ → ℝ} 
       mul_nonneg (gegenbauerWeightConst_pos (by norm_num)).le
         (Real.rpow_nonneg (Real.sin_pos_of_pos_of_lt_pi hψ.1 hψ.2).le _)
   rw [parabolicPolarMeasure1_def,
-    TauCeti.Probability.integral_withDensity_ofReal (by fun_prop) hρ_nn]
+    TauCeti.MeasureTheory.integral_withDensity_ofReal (by fun_prop) hρ_nn]
   have hrew : (∫ ψ₁ in Set.Ioo (0 : ℝ) Real.pi,
       (GW 0 * (Real.sin ψ₁) ^ (2 * (0 : ℝ))) •
         ((1 / 2 : ℝ) * (G (Real.cos ψ₁, Real.sin ψ₁) + G (Real.cos (-ψ₁), Real.sin (-ψ₁))))) =
@@ -817,8 +820,8 @@ private lemma integral_parabolicPolarMeasure2_pi_sub (b : ℝ) (f : ℝ → ℝ)
     have hρ_nn : 0 ≤ᵐ[volume.restrict (Set.Ioo (0 : ℝ) Real.pi)] ρ :=
       (ae_restrict_mem measurableSet_Ioo).mono fun ψ hψ ↦
         mul_nonneg hc.le (Real.rpow_nonneg (Real.sin_pos_of_pos_of_lt_pi hψ.1 hψ.2).le _)
-    rw [TauCeti.Probability.integral_withDensity_ofReal (by dsimp only [ρ]; fun_prop) hρ_nn,
-      TauCeti.Probability.integral_withDensity_ofReal (by dsimp only [ρ]; fun_prop) hρ_nn,
+    rw [TauCeti.MeasureTheory.integral_withDensity_ofReal (by dsimp only [ρ]; fun_prop) hρ_nn,
+      TauCeti.MeasureTheory.integral_withDensity_ofReal (by dsimp only [ρ]; fun_prop) hρ_nn,
       ← integral_Ioc_eq_integral_Ioo, ← integral_Ioc_eq_integral_Ioo,
       ← intervalIntegral.integral_of_le Real.pi_pos.le,
       ← intervalIntegral.integral_of_le Real.pi_pos.le]
@@ -1162,7 +1165,8 @@ theorem koornwinder_schwartz_product_formula
       parabolicBasisFun_eq_mul_harmonicBinom a b k n
         (parabolicProductMap_mem_parabolicBiangle hp.1 hp.2 hω))
   let IntS : Set S :=
-    {q : S | (q.1.1.1 ^ 2 < q.1.1.2 ∧ q.1.1.2 < 1) ∧ (q.1.2.1 ^ 2 < q.1.2.2 ∧ q.1.2.2 < 1)}
+    {q : S | (q.val.1.1 ^ 2 < q.val.1.2 ∧ q.val.1.2 < 1) ∧ (q.val.2.1 ^ 2 < q.val.2.2 ∧
+        q.val.2.2 < 1)}
   have hEq_sub : Set.EqOn (S.domRestrict LHS) (S.domRestrict RHS) IntS :=
     fun q hq ↦ koornwinder_schwartz_product_formula_interior hb hba hq.1 hq.2
   have hmem_clos : (⟨(x, y), ⟨hx, hy⟩⟩ : S) ∈ closure IntS := by

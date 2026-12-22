@@ -29,6 +29,12 @@ a discontinuous separating witness, and threshold sharpness counterexamples.
 - `hardyRogersDiscontinuousMap`, `exists_nontrivial_isHardyRogersContraction`,
   `not_isHardyRogersContraction_id`, `not_isHardyRogersContraction_one_sub`:
   discontinuous non-Kannan witness and boundary sharpness counterexamples on $\mathbb{R}$.
+
+## References
+
+* Anton Badev, Martin Pavlov, Boyan Zlatanov, *Equilibrium in the Canonical Stackelberg Triopoly
+  via Response Functions and Fixed Point Theory*, arXiv:2604.26487 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

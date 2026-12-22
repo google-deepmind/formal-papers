@@ -82,6 +82,8 @@ realization leading to the coupled Kolář–Ali trace map and its classical mea
   Phys. Rev. A **42** (1990), 7112–7124, DOI `10.1103/physreva.42.7112`.
 * M. Kolář and M. K. Ali, *Trace maps of general substitutional sequences*, Phys. Rev. B **42**
   (1990), 1062–1067, DOI `10.1103/physrevb.42.1062`.
+* Bryn Davies, Lorenzo Morini, *Super band gaps and periodic approximants of generalised
+  Fibonacci tilings*, arXiv:2302.10063 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

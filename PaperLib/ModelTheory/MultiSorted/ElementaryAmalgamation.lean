@@ -49,14 +49,14 @@ when it preserves and reflects all `L`-formulas with parameters in `A`. -/
 def IsPartialElementary (L : MSLanguage.{u, v, w} S) {M : S → Type w₁} {N : S → Type w₂}
     [L.MSStructure M] [L.MSStructure N] {A : ∀ s, Set (M s)} (f : ∀ s, ↥(A s) → N s) : Prop :=
   ∀ {Δ : List S} (φ : L.MSFormula (BVar Δ)) (v : ∀ s, BVar Δ s → ↥(A s)),
-    φ.Realize (M := M) (fun s u ↦ (v s u).1) ↔ φ.Realize (M := N) (fun s u ↦ f s (v s u))
+    φ.Realize (M := M) (fun s u ↦ (v s u).val) ↔ φ.Realize (M := N) (fun s u ↦ f s (v s u))
 
 /-- Definitional unfolding of `IsPartialElementary`. -/
 lemma isPartialElementary_def {M : S → Type w₁} {N : S → Type w₂}
     [L.MSStructure M] [L.MSStructure N] {A : ∀ s, Set (M s)} (f : ∀ s, ↥(A s) → N s) :
     IsPartialElementary L f ↔
       ∀ {Δ : List S} (φ : L.MSFormula (BVar Δ)) (v : ∀ s, BVar Δ s → ↥(A s)),
-        φ.Realize (M := M) (fun s u ↦ (v s u).1) ↔ φ.Realize (M := N) (fun s u ↦ f s (v s u)) :=
+        φ.Realize (M := M) (fun s u ↦ (v s u).val) ↔ φ.Realize (M := N) (fun s u ↦ f s (v s u)) :=
   Iff.rfl
 
 /-- Characterization of `IsPartialElementary` via preservation and reflection of formulas over
@@ -65,7 +65,7 @@ finite sort contexts. -/
     [L.MSStructure M] [L.MSStructure N] {A : ∀ s, Set (M s)} {f : ∀ s, ↥(A s) → N s} :
     IsPartialElementary L f ↔
       ∀ {Δ : List S} (φ : L.MSFormula (BVar Δ)) (v : ∀ s, BVar Δ s → ↥(A s)),
-        φ.Realize (M := M) (fun s u ↦ (v s u).1) ↔ φ.Realize (M := N) (fun s u ↦ f s (v s u)) :=
+        φ.Realize (M := M) (fun s u ↦ (v s u).val) ↔ φ.Realize (M := N) (fun s u ↦ f s (v s u)) :=
   Iff.rfl
 
 /-- Every partial elementary map preserves and reflects all `L`-bounded formulas over arbitrary
@@ -74,11 +74,11 @@ theorem IsPartialElementary.map_boundedFormula {M : S → Type w₁} {N : S → 
     [L.MSStructure M] [L.MSStructure N] {A : ∀ s, Set (M s)} {f : ∀ s, ↥(A s) → N s}
     (hf : IsPartialElementary L f) {α : S → Type z₁} {Γ : List S}
     (φ : L.MSBoundedFormula α Γ) (v : ∀ s, α s → ↥(A s)) (xs : ∀ ⦃r⦄, BVar Γ r → ↥(A r)) :
-    φ.Realize (M := M) (fun s a ↦ (v s a).1) (fun ⦃_⦄ u ↦ (xs u).1) ↔
+    φ.Realize (M := M) (fun s a ↦ (v s a).val) (fun ⦃_⦄ u ↦ (xs u).val) ↔
       φ.Realize (M := N) (fun s a ↦ f s (v s a)) (fun ⦃s⦄ u ↦ f s (xs u)) := by
   let ψ : L.MSFormula (fun s ↦ α s ⊕ BVar Γ s) := φ.mapVars (fun ⦃_⦄ x ↦ Sum.inl x)
-  have h1 : ψ.Realize (M := M) (fun s ↦ Sum.elim (fun a ↦ (v s a).1) (fun u ↦ (xs u).1)) ↔
-      φ.Realize (M := M) (fun s a ↦ (v s a).1) (fun ⦃s⦄ u ↦ (xs u).1) := by
+  have h1 : ψ.Realize (M := M) (fun s ↦ Sum.elim (fun a ↦ (v s a).val) (fun u ↦ (xs u).val)) ↔
+      φ.Realize (M := M) (fun s a ↦ (v s a).val) (fun ⦃s⦄ u ↦ (xs u).val) := by
     simp [ψ, MSFormula.realize_iff]
   have h2 : ψ.Realize (M := N) (fun s ↦ Sum.elim (fun a ↦ f s (v s a)) (fun u ↦ f s (xs u))) ↔
       φ.Realize (M := N) (fun s a ↦ f s (v s a)) (fun ⦃s⦄ u ↦ f s (xs u)) := by
@@ -87,8 +87,8 @@ theorem IsPartialElementary.map_boundedFormula {M : S → Type w₁} {N : S → 
   obtain ⟨Δ, g, ψ₀, hψ₀⟩ := MSBoundedFormula.exists_bvar_relabelFree ψ
   rw [MSFormula.realize_iff, MSFormula.realize_iff, hψ₀,
     MSBoundedFormula.realize_relabelFree, MSBoundedFormula.realize_relabelFree]
-  have hM : (fun s u ↦ Sum.elim (fun a ↦ (v s a).1) (fun w ↦ (xs w).1) (g u)) =
-      fun s u ↦ (Sum.elim (v s) (@xs s) (g u)).1 := by
+  have hM : (fun s u ↦ Sum.elim (fun a ↦ (v s a).val) (fun w ↦ (xs w).val) (g u)) =
+      fun s u ↦ (Sum.elim (v s) (@xs s) (g u)).val := by
     funext s u; cases g u <;> rfl
   have hN : (fun s u ↦ Sum.elim (fun a ↦ f s (v s a)) (fun w ↦ f s (xs w)) (g u)) =
       fun s u ↦ f s (Sum.elim (v s) (@xs s) (g u)) := by
@@ -120,10 +120,10 @@ theorem isPartialElementary_of_elementary_amalgamation
     [L.MSStructure M] [L.MSStructure N] [L.MSStructure N']
     {A : ∀ s, Set (M s)} {f : ∀ s, ↥(A s) → N s}
     (j : N ↪ₑ[L] N') (f' : M ↪ₑ[L] N')
-    (hcomm : ∀ s (x : ↥(A s)), f' s x.1 = j s (f s x)) :
+    (hcomm : ∀ s (x : ↥(A s)), f' s x.val = j s (f s x)) :
     IsPartialElementary L f := by
   intro Δ φ v
-  rw [← f'.map_formula φ (fun s u ↦ (v s u).1), ← j.map_formula φ (fun s u ↦ f s (v s u))]
+  rw [← f'.map_formula φ (fun s u ↦ (v s u).val), ← j.map_formula φ (fun s u ↦ f s (v s u))]
   exact Eq.to_iff (congrArg φ.Realize (funext fun s ↦ funext fun u ↦ hcomm s (v s u)))
 
 private def pairSwapNat (n : ℕ) : ℕ :=
@@ -151,7 +151,7 @@ theorem exists_isPartialElementary :
     ∃ (S : Type w) (_ : Nontrivial S) (L : MSLanguage.{u, v, w} S)
       (M : S → Type w₁) (_ : ∀ s, Nontrivial (M s)) (inst : L.MSStructure M)
       (A : ∀ s, Set (M s)) (f : ∀ s, ↥(A s) → M s)
-      (_ : ∃ (s : S) (a : ↥(A s)), f s a ≠ a.1),
+      (_ : ∃ (s : S) (a : ↥(A s)), f s a ≠ a.val),
       @IsPartialElementary S L M M inst inst A f := by
   let S₀ := ULift.{w} ℕ
   let L₀ := binaryRelLang.{u, v, w} S₀
@@ -172,8 +172,8 @@ theorem exists_isPartialElementary :
           rw [pairSwapNat_div_two, pairSwapNat_div_two]
         · rfl }
   let A₀ : ∀ s, Set (M₀ s) := fun _ ↦ { x | x.down < 2 }
-  let f₀ : ∀ s, ↥(A₀ s) → M₀ s := fun s a ↦ swapEquiv s a.1
-  have hne : ∃ (s : S₀) (a : ↥(A₀ s)), f₀ s a ≠ a.1 :=
+  let f₀ : ∀ s, ↥(A₀ s) → M₀ s := fun s a ↦ swapEquiv s a.val
+  have hne : ∃ (s : S₀) (a : ↥(A₀ s)), f₀ s a ≠ a.val :=
     ⟨ULift.up 0, ⟨ULift.up 0, by simp [A₀]⟩, fun h ↦ by cases ULift.up.inj h⟩
   exact ⟨S₀, nontrivial_ulift_nat, L₀, M₀, fun _ ↦ nontrivial_ulift_nat,
     instBinRelPairBlock S₀, A₀, f₀, hne,
@@ -268,8 +268,8 @@ private noncomputable def skolemWitnessSet {M : S → Type w₁} [L.MSStructure 
     (X : ∀ s, Set (M s)) (s₀ : S) : Set (M s₀) :=
   Set.range fun p : { q : Σ (Δ : List S) (_ : L.MSBoundedFormula (BVar Δ) [s₀]),
         (∀ r, BVar Δ r → ↥(X r)) //
-      ∃ b : M s₀, q.2.1.Realize (fun r u ↦ (q.2.2 r u).1) (BVar.cons b BVar.elimNil) } ↦
-    Classical.choose p.2
+      ∃ b : M s₀, q.2.1.Realize (fun r u ↦ (q.2.2 r u).val) (BVar.cons b BVar.elimNil) } ↦
+    Classical.choose p.property
 
 private noncomputable def skolemNext {M : S → Type w₁} [L.MSStructure M]
     (X : ∀ s, Set (M s)) : L.Substructure M :=
@@ -322,26 +322,26 @@ theorem exists_elementarySubstructure_le_small
         exact Set.mem_iUnion.mpr ⟨N + 1, (skolemNext (L := L) (seq N)).fun_mem fn xs hxsN⟩ }
   let E : L.ElementarySubstructure M := ElementarySubstructure.ofExists A_lim
     fun s₀ {Δ} φ v ⟨b, hb⟩ ↦ by
-      have hv_mem : ∀ p : Σ r, BVar Δ r, ∃ n : ℕ, (v p.1 p.2).1 ∈ seq n p.1 :=
-        fun p ↦ Set.mem_iUnion.mp (v p.1 p.2).2
+      have hv_mem : ∀ p : Σ r, BVar Δ r, ∃ n : ℕ, (v p.1 p.2).val ∈ seq n p.1 :=
+        fun p ↦ Set.mem_iUnion.mp (v p.1 p.2).property
       choose ns hns using hv_mem
       let N := (Finset.univ : Finset (Fin Δ.length)).sup (fun i ↦ ns (BVar.finToSigma Δ i))
-      have hvN : ∀ r (u : BVar Δ r), (v r u).1 ∈ seq N r := fun r u ↦ by
+      have hvN : ∀ r (u : BVar Δ r), (v r u).val ∈ seq N r := fun r u ↦ by
         have heq := (BVar.sigmaEquivFin Δ).left_inv ⟨r, u⟩
         have hle : ns ⟨r, u⟩ ≤ N := by
           rw [← heq]
           exact Finset.le_sup (f := fun i ↦ ns (BVar.finToSigma Δ i))
             (Finset.mem_univ (BVar.sigmaToFin ⟨r, u⟩))
         exact hmono hle r (hns ⟨r, u⟩)
-      let vN : ∀ r, BVar Δ r → ↥(seq N r) := fun r u ↦ ⟨(v r u).1, hvN r u⟩
-      have hexN : ∃ b' : M s₀, φ.Realize (fun r u ↦ (vN r u).1) (BVar.cons b' BVar.elimNil) :=
+      let vN : ∀ r, BVar Δ r → ↥(seq N r) := fun r u ↦ ⟨(v r u).val, hvN r u⟩
+      have hexN : ∃ b' : M s₀, φ.Realize (fun r u ↦ (vN r u).val) (BVar.cons b' BVar.elimNil) :=
         ⟨b, hb⟩
       let q_wit := (⟨⟨Δ, φ, vN⟩, hexN⟩ :
         { q : Σ (Δ' : List S) (_ : L.MSBoundedFormula (BVar Δ') [s₀]),
             (∀ r, BVar Δ' r → ↥(seq N r)) //
-          ∃ b' : M s₀, q.2.1.Realize (fun r u ↦ (q.2.2 r u).1) (BVar.cons b' BVar.elimNil) })
-      refine ⟨Classical.choose q_wit.2, Set.mem_iUnion.mpr ⟨N + 1,
-        Substructure.le_closure _ s₀ (Or.inr ⟨q_wit, rfl⟩)⟩, Classical.choose_spec q_wit.2⟩
+          ∃ b' : M s₀, q.2.1.Realize (fun r u ↦ (q.2.2 r u).val) (BVar.cons b' BVar.elimNil) })
+      refine ⟨Classical.choose q_wit.property, Set.mem_iUnion.mpr ⟨N + 1,
+        Substructure.le_closure _ s₀ (Or.inr ⟨q_wit, rfl⟩)⟩, Classical.choose_spec q_wit.property⟩
   refine ⟨E, fun s x hx ↦ Set.mem_iUnion.mpr ⟨0, hx⟩, fun s ↦ ?_⟩
   have : ∀ n : ℕ, Small.{max u v w z₃} ↥(seq n s) := fun n ↦ hsmall_seq n s
   exact @small_iUnion.{max u v w z₃} _ _ _ (fun n ↦ seq n s) this
@@ -506,7 +506,7 @@ noncomputable def amalgBaseTheory
     (LHom.mapConstants L fun _ x ↦ (Sum.inr x : β _)).onTheory (elementaryDiagram L M) ∪
     { χ | ∃ (s : S) (a : ↥(A s)),
         χ = MSBoundedFormula.equal
-          (conTerm (L := L) (α := β) (Sum.inr a.1))
+          (conTerm (L := L) (α := β) (Sum.inr a.val))
           (conTerm (L := L) (α := β) (Sum.inl (f s a))) }
 
 /-- Definitional unfolding of `amalgBaseTheory`. -/
@@ -518,7 +518,7 @@ lemma amalgBaseTheory_def
         (LHom.mapConstants L fun _ x ↦ (Sum.inr x : N _ ⊕ M _)).onTheory (elementaryDiagram L M) ∪
         { χ | ∃ (s : S) (a : ↥(A s)),
             χ = MSBoundedFormula.equal
-              (conTerm (L := L) (α := fun s ↦ N s ⊕ M s) (Sum.inr a.1))
+              (conTerm (L := L) (α := fun s ↦ N s ⊕ M s) (Sum.inr a.val))
               (conTerm (L := L) (α := fun s ↦ N s ⊕ M s) (Sum.inl (f s a))) }) := rfl
 
 /-- Membership characterization for `amalgBaseTheory`. -/
@@ -533,7 +533,7 @@ lemma amalgBaseTheory_def
           (elementaryDiagram L M)) ∨
       ∃ (s : S) (a : ↥(A s)),
         χ = MSBoundedFormula.equal
-          (conTerm (L := L) (α := fun s ↦ N s ⊕ M s) (Sum.inr a.1))
+          (conTerm (L := L) (α := fun s ↦ N s ⊕ M s) (Sum.inr a.val))
           (conTerm (L := L) (α := fun s ↦ N s ⊕ M s) (Sum.inl (f s a))) := Iff.rfl
 
 /-- Any model `N'` of `amalgBaseTheory f` yields elementary embeddings `j : N ↪ₑ[L] N'` and
@@ -549,7 +549,7 @@ theorem extract_amalg_embeddings_of_models
       (f' : @ElementaryEmbedding S L M N' _ inst'),
       (∀ s y, j s y = @constantMap S L[[fun s ↦ N s ⊕ M s]] N' inst'β s (con (Sum.inl y))) ∧
       (∀ s x, f' s x = @constantMap S L[[fun s ↦ N s ⊕ M s]] N' inst'β s (con (Sum.inr x))) ∧
-      (∀ s (a : ↥(A s)), f' s a.1 = j s (f s a)) := by
+      (∀ s (a : ↥(A s)), f' s a.val = j s (f s a)) := by
   let β : S → Type (max w₁ w₂) := fun s ↦ N s ⊕ M s
   let inlMap : L[[N]] →ᴸ L[[β]] := LHom.mapConstants L fun _ y ↦ Sum.inl y
   let inrMap : L[[M]] →ᴸ L[[β]] := LHom.mapConstants L fun _ x ↦ Sum.inr x
@@ -594,8 +594,8 @@ private lemma exists_bvar_partition_lists
       (a₂ : ∀ r, BVar Δ₂ r → ↥(A r))
       (idxMap : ∀ ⦃r⦄, BVar Δ₀ r → BVar Δ₂ r ⊕ BVar Δ₁ r),
       (∀ r (u : BVar Δ₀ r),
-        Sum.elim (fun u₂ ↦ (a₂ r u₂).1) (fun u₁ ↦ (m₁_sub r u₁).1) (idxMap u) = @g₀ r u) ∧
-      (∀ q ∈ extraOut, ∃ u₁ : BVar Δ₁ q.1, (m₁_sub q.1 u₁).1 = q.2.1) ∧
+        Sum.elim (fun u₂ ↦ (a₂ r u₂).val) (fun u₁ ↦ (m₁_sub r u₁).val) (idxMap u) = @g₀ r u) ∧
+      (∀ q ∈ extraOut, ∃ u₁ : BVar Δ₁ q.1, (m₁_sub q.1 u₁).val = q.2.val) ∧
       (∀ p ∈ extraIn, ∃ u₂ : BVar Δ₂ p.1, a₂ p.1 u₂ = p.2) := by
   classical
   let l₁_sub : List (Σ r, { x : M r // x ∉ A r }) :=
@@ -609,8 +609,8 @@ private lemma exists_bvar_partition_lists
   let m₁_sub : ∀ r, BVar Δ₁ r → { x : M r // x ∉ A r } := fun _ u ↦ BVar.listToVal l₁_sub u
   let a₂ : ∀ r, BVar Δ₂ r → ↥(A r) := fun _ u ↦ BVar.listToVal l₂_A u
   have hmap_u : ∀ r (u : BVar Δ₀ r),
-      (∃ u₁ : BVar Δ₁ r, (m₁_sub r u₁).1 = @g₀ r u) ∨
-        (∃ u₂ : BVar Δ₂ r, (a₂ r u₂).1 = @g₀ r u) := by
+      (∃ u₁ : BVar Δ₁ r, (m₁_sub r u₁).val = @g₀ r u) ∨
+        (∃ u₂ : BVar Δ₂ r, (a₂ r u₂).val = @g₀ r u) := by
     intro r u
     by_cases hmem : @g₀ r u ∈ A r
     · obtain ⟨u₂, hu₂⟩ := BVar.mem_exists_listToVal l₂_A ⟨r, ⟨@g₀ r u, hmem⟩⟩
@@ -622,7 +622,7 @@ private lemma exists_bvar_partition_lists
           ⟨⟨⟨r, u⟩, BVar.mem_sigmaList _⟩, List.mem_attach _ _, by simp [hmem]⟩))
       exact Or.inl ⟨u₁, congrArg Subtype.val hu₁⟩
   let idxMap : ∀ ⦃r⦄, BVar Δ₀ r → BVar Δ₂ r ⊕ BVar Δ₁ r := fun {r} u ↦
-    if h₂ : ∃ u₂ : BVar Δ₂ r, (a₂ r u₂).1 = @g₀ r u then Sum.inl h₂.choose
+    if h₂ : ∃ u₂ : BVar Δ₂ r, (a₂ r u₂).val = @g₀ r u then Sum.inl h₂.choose
     else Sum.inr ((hmap_u r u).resolve_right h₂).choose
   refine ⟨Δ₁, Δ₂, m₁_sub, a₂, idxMap, fun r u ↦ ?_, fun q hq ↦ ?_, fun p hp ↦ ?_⟩
   · dsimp [idxMap]; split_ifs with h₂
@@ -640,12 +640,12 @@ private lemma exists_amalg_step_partition
     ∃ (Δ₁ Δ₂ : List S) (m₁_sub : ∀ r, BVar Δ₁ r → { x : M r // x ∉ A r })
       (a₂ : ∀ r, BVar Δ₂ r → ↥(A r))
       (θ₀ : L.MSBoundedFormula (BVar Δ₂) Δ₁),
-      θ₀.Realize (M := M) (fun r u₂ ↦ (a₂ r u₂).1) (fun ⦃r⦄ u₁ ↦ (m₁_sub r u₁).1) ∧
-      (∀ q ∈ extraOut, ∃ u₁ : BVar Δ₁ q.1, (m₁_sub q.1 u₁).1 = q.2.1) ∧
+      θ₀.Realize (M := M) (fun r u₂ ↦ (a₂ r u₂).val) (fun ⦃r⦄ u₁ ↦ (m₁_sub r u₁).val) ∧
+      (∀ q ∈ extraOut, ∃ u₁ : BVar Δ₁ q.1, (m₁_sub q.1 u₁).val = q.2.val) ∧
       (∀ (n₁ : ∀ r, BVar Δ₁ r → N r) (valM : ∀ r, M r → N r),
         θ₀.Realize (M := N) (fun r u₂ ↦ f r (a₂ r u₂)) (fun ⦃r⦄ u₁ ↦ n₁ r u₁) →
         (∀ r (w : BVar (Δ₁ ++ Δ₂) r),
-          valM r (BVar.appendVals (fun r' u ↦ (m₁_sub r' u).1) (fun r' u ↦ (a₂ r' u).1) r w) =
+          valM r (BVar.appendVals (fun r' u ↦ (m₁_sub r' u).val) (fun r' u ↦ (a₂ r' u).val) r w) =
             BVar.appendVals n₁ (fun r' u ↦ f r' (a₂ r' u)) r w) →
         ∀ χ ∈ F, χ ∈ amalgBaseTheory (L := L) f →
           @MSSentence.Realize S L[[fun s ↦ N s ⊕ M s]] N
@@ -657,16 +657,16 @@ private lemma exists_amalg_step_partition
   let eqLinks : Set L[[β]].MSSentence :=
     { χ | ∃ (s : S) (a : ↥(A s)),
         χ = MSBoundedFormula.equal
-          (conTerm (L := L) (α := β) (Sum.inr a.1))
+          (conTerm (L := L) (α := β) (Sum.inr a.val))
           (conTerm (L := L) (α := β) (Sum.inl (f s a))) }
   let F_M : Finset L[[β]].MSSentence := F.filter (· ∈ inrMap.onTheory (elementaryDiagram L M))
   let F_eq : Finset L[[β]].MSSentence := F.filter (· ∈ eqLinks)
-  choose σf hσf_in hσf_eq using fun χ : ↥F_M ↦ (Finset.mem_filter.mp χ.2).2
+  choose σf hσf_in hσf_eq using fun χ : ↥F_M ↦ (Finset.mem_filter.mp χ.property).2
   have hce : ∀ χ : ↥F_eq, ∃ p : Σ s : S, ↥(A s),
-      χ.1 = MSBoundedFormula.equal
-        (conTerm (L := L) (α := β) (Sum.inr p.2.1))
+      χ.val = MSBoundedFormula.equal
+        (conTerm (L := L) (α := β) (Sum.inr p.2.val))
         (conTerm (L := L) (α := β) (Sum.inl (f p.1 p.2))) :=
-    fun χ ↦ let ⟨s, a, ha⟩ := (Finset.mem_filter.mp χ.2).2; ⟨⟨s, a⟩, ha⟩
+    fun χ ↦ let ⟨s, a, ha⟩ := (Finset.mem_filter.mp χ.property).2; ⟨⟨s, a⟩, ha⟩
   choose pf hpf_eq using hce
   let σ_conj : L[[M]].MSSentence := MSBoundedFormula.listInf (F_M.attach.toList.map σf)
   have hσ_M : @MSSentence.Realize S L[[M]] M (selfExpansion L M) σ_conj := by
@@ -681,8 +681,8 @@ private lemma exists_amalg_step_partition
     rwa [MSFormula.realize_iff, hψ₀_eq, MSBoundedFormula.realize_relabelFree] at hφ_M
   obtain ⟨Δ₁, Δ₂, m₁_sub, a₂, idxMap, hidx_eval, hextra, hin⟩ :=
     exists_bvar_partition_lists g₀ extraOut (F_eq.attach.toList.map pf)
-  let m₁ : ∀ r, BVar Δ₁ r → M r := fun r u ↦ (m₁_sub r u).1
-  let k_all : ∀ r, BVar (Δ₁ ++ Δ₂) r → M r := BVar.appendVals m₁ (fun r u₂ ↦ (a₂ r u₂).1)
+  let m₁ : ∀ r, BVar Δ₁ r → M r := fun r u ↦ (m₁_sub r u).val
+  let k_all : ∀ r, BVar (Δ₁ ++ Δ₂) r → M r := BVar.appendVals m₁ (fun r u₂ ↦ (a₂ r u₂).val)
   let ψ_bd : L.MSBoundedFormula (BVar Δ₂) Δ₁ :=
     ψ₀.mapVars fun ⦃_⦄ x ↦ x.elim (fun u ↦ idxMap u) fun u ↦ nomatch u
   let ker_bd : L.MSBoundedFormula (BVar Δ₂) Δ₁ :=
@@ -691,7 +691,7 @@ private lemma exists_amalg_step_partition
       | Sum.inl u₁ => Sum.inr u₁
       | Sum.inr u₂ => Sum.inl u₂
   let θ₀ : L.MSBoundedFormula (BVar Δ₂) Δ₁ := ψ_bd ⊓ ker_bd
-  have hθ₀_M : θ₀.Realize (M := M) (fun r u₂ ↦ (a₂ r u₂).1) (fun ⦃r⦄ u₁ ↦ m₁ r u₁) := by
+  have hθ₀_M : θ₀.Realize (M := M) (fun r u₂ ↦ (a₂ r u₂).val) (fun ⦃r⦄ u₁ ↦ m₁ r u₁) := by
     refine MSBoundedFormula.realize_inf.mpr ⟨?_, realize_bvarEqKernel_splitAppend m₁ _⟩
     dsimp [ψ_bd]; rw [MSBoundedFormula.realize_mapVars]
     refine Eq.mp (congrArg₂ ψ₀.Realize ?_ (funext fun _ ↦ funext fun u ↦ nomatch u)) hψ₀_M
@@ -755,12 +755,12 @@ theorem exists_amalg_step_formula
     ∃ (Δ₁ Δ₂ : List S) (m₁ : ∀ r, BVar Δ₁ r → { x : M r // x ∉ A r })
       (a₂ : ∀ r, BVar Δ₂ r → ↥(A r))
       (θ₀ : L.MSBoundedFormula (BVar Δ₂) Δ₁),
-      θ₀.Realize (M := M) (fun r u₂ ↦ (a₂ r u₂).1) (fun ⦃r⦄ u₁ ↦ (m₁ r u₁).1) ∧
-      (∀ q ∈ extraOut, ∃ u₁ : BVar Δ₁ q.1, (m₁ q.1 u₁).1 = q.2.1) ∧
+      θ₀.Realize (M := M) (fun r u₂ ↦ (a₂ r u₂).val) (fun ⦃r⦄ u₁ ↦ (m₁ r u₁).val) ∧
+      (∀ q ∈ extraOut, ∃ u₁ : BVar Δ₁ q.1, (m₁ q.1 u₁).val = q.2.val) ∧
       (∀ n₁ : (∀ r, BVar Δ₁ r → N r),
         θ₀.Realize (M := N) (fun r u₂ ↦ f r (a₂ r u₂)) (fun ⦃r⦄ u₁ ↦ n₁ r u₁) →
         ∃ valM : ∀ r, M r → N r,
-          (∀ r (u₁ : BVar Δ₁ r), valM r (m₁ r u₁).1 = n₁ r u₁) ∧
+          (∀ r (u₁ : BVar Δ₁ r), valM r (m₁ r u₁).val = n₁ r u₁) ∧
           (∀ χ ∈ F, χ ∈ amalgBaseTheory (L := L) f →
             @MSSentence.Realize S L[[fun s ↦ N s ⊕ M s]] N
               (MSStructure.withConstants (L := L) (fun r ↦ Sum.elim id (valM r))) χ)) := by
@@ -768,14 +768,14 @@ theorem exists_amalg_step_formula
   obtain ⟨Δ₁, Δ₂, m₁_sub, a₂, θ₀, hθ₀_M, hextra, hsatF⟩ :=
     exists_amalg_step_partition f F extraOut
   let k_all : ∀ r, BVar (Δ₁ ++ Δ₂) r → M r :=
-    BVar.appendVals (fun r u ↦ (m₁_sub r u).1) (fun r u ↦ (a₂ r u).1)
+    BVar.appendVals (fun r u ↦ (m₁_sub r u).val) (fun r u ↦ (a₂ r u).val)
   let ker_bd : L.MSBoundedFormula (BVar Δ₂) Δ₁ :=
     (MSBoundedFormula.bvarEqKernel (L := L) k_all).mapVars fun ⦃_⦄ x ↦ x.elim Empty.elim fun w ↦
       match BVar.splitAppend (Δ₁ := Δ₁) (Δ₂ := Δ₂) w with
       | Sum.inl u₁ => Sum.inr u₁
       | Sum.inr u₂ => Sum.inl u₂
   have hker_M :
-      ker_bd.Realize (M := M) (fun r u₂ ↦ (a₂ r u₂).1) (fun ⦃r⦄ u₁ ↦ (m₁_sub r u₁).1) :=
+      ker_bd.Realize (M := M) (fun r u₂ ↦ (a₂ r u₂).val) (fun ⦃r⦄ u₁ ↦ (m₁_sub r u₁).val) :=
     realize_bvarEqKernel_splitAppend _ _
   refine ⟨Δ₁, Δ₂, m₁_sub, a₂, θ₀ ⊓ ker_bd, MSBoundedFormula.realize_inf.mpr ⟨hθ₀_M, hker_M⟩,
     hextra, fun n₁ hn₁ ↦ ?_⟩
@@ -792,7 +792,7 @@ theorem exists_amalg_step_formula
     dsimp only [valM]; rw [dite_eq_left_of_eq_true (eq_true hex)]
     exact hker_N hex.choose w hex.choose_spec
   refine ⟨valM, fun r u₁ ↦ ?_, hsatF n₁ valM hn₁_θ hvalM_k⟩
-  have hk_eq : k_all r (BVar.inlAppend u₁) = (m₁_sub r u₁).1 := by simp [k_all]
+  have hk_eq : k_all r (BVar.inlAppend u₁) = (m₁_sub r u₁).val := by simp [k_all]
   rw [← hk_eq, hvalM_k]; simp [n_all]
 
 /-- **Elementary Amalgamation Theorem**: if `A : ∀ s, Set (M s)` is a
@@ -806,7 +806,7 @@ theorem exists_elementary_amalgamation
     ∃ (N' : S → Type (max u v w w₁ w₂)) (inst' : L.MSStructure N')
       (j : @ElementaryEmbedding S L N N' _ inst')
       (f' : @ElementaryEmbedding S L M N' _ inst'),
-      ∀ s (a : ↥(A s)), f' s a.1 = j s (f s a) := by
+      ∀ s (a : ↥(A s)), f' s a.val = j s (f s a) := by
   classical
   let β : S → Type (max w₁ w₂) := fun s ↦ N s ⊕ M s
   have hsat : (amalgBaseTheory (L := L) f).IsSatisfiable := by
@@ -815,9 +815,9 @@ theorem exists_elementary_amalgamation
     obtain ⟨Δ₁, Δ₂, m₁, a₂, θ₀, hθ₀_M, _, hbuild⟩ := exists_amalg_step_formula f hf F []
     let θ_s : L.MSBoundedFormula (BVar Δ₂) (Δ₁ ++ []) :=
       θ₀.mapVars fun ⦃_⦄ x ↦ x.elim Sum.inl (fun u ↦ Sum.inr (BVar.inlAppend u))
-    have hθ_ex_M : (θ_s.exs Δ₁).Realize (M := M) (fun r u₂ ↦ (a₂ r u₂).1) BVar.elimNil := by
+    have hθ_ex_M : (θ_s.exs Δ₁).Realize (M := M) (fun r u₂ ↦ (a₂ r u₂).val) BVar.elimNil := by
       rw [MSBoundedFormula.realize_exs]
-      refine ⟨fun r u ↦ (m₁ r u).1, ?_⟩
+      refine ⟨fun r u ↦ (m₁ r u).val, ?_⟩
       rw [MSBoundedFormula.realize_mapVars]
       refine Eq.mp (congrArg₂ θ₀.Realize (funext fun _ ↦ funext fun _ ↦ rfl) ?_) hθ₀_M
       funext r u; simp
@@ -846,7 +846,7 @@ theorem Substructure.exists_elementary_amalgamation
     ∃ (N' : S → Type (max u v w w₁ w₂)) (inst' : L.MSStructure N')
       (j : @ElementaryEmbedding S L N N' _ inst')
       (f' : @ElementaryEmbedding S L M N' _ inst'),
-      ∀ s (a : A.Carrier s), f' s a.1 = j s (f s a) :=
+      ∀ s (a : A.Carrier s), f' s a.val = j s (f s a) :=
   MSLanguage.exists_elementary_amalgamation hf
 
 

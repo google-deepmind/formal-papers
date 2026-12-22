@@ -21,6 +21,12 @@ ordered Yang--Baxter leg products, and complex differentiability of subchain mon
 ## Formalization notes
 
 None.
+
+## References
+
+* Parameshwar R. Pasnoori, *Quantum Knizhnik-Zamolodchikov Equations and Integrability of
+  Quantum Field Theories with Time-dependent Interaction Strength*, arXiv:2510.14764 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -472,31 +478,33 @@ lemma rLegProd_ybe_slide {N : ℕ} {j k : Fin N} (c : ℂ) (hjk : j ≠ k) (ms :
 
 /-- Interval splitting of `(List.finRange N).take k.1` and `.drop (j.1 + 1)` when `j < k`. -/
 lemma finRange_split_lt {N : ℕ} {j k : Fin N} (hlt : j < k) :
-    (List.finRange N).take k.1 = (List.finRange N).take j.1 ++
-      j :: ((List.finRange N).take k.1).drop (j.1 + 1) ∧
-    (List.finRange N).drop (j.1 + 1) =
-      ((List.finRange N).take k.1).drop (j.1 + 1) ++ k :: (List.finRange N).drop (k.1 + 1) := by
-  have hk_len : ((List.finRange N).take k.1).length = k.1 := by simp [k.isLt.le]
-  have h1 : (List.finRange N).take k.1 = (List.finRange N).take j.1 ++
-      j :: ((List.finRange N).take k.1).drop (j.1 + 1) := by
-    have ht := (List.take_append_drop j.1 ((List.finRange N).take k.1)).symm
-    have htl : ((List.finRange N).take k.1).take j.1 = (List.finRange N).take j.1 := by
+    (List.finRange N).take k.val = (List.finRange N).take j.val ++
+      j :: ((List.finRange N).take k.val).drop (j.val + 1) ∧
+    (List.finRange N).drop (j.val + 1) =
+      ((List.finRange N).take k.val).drop (j.val + 1) ++ k :: (List.finRange N).drop (k.val +
+          1) := by
+  have hk_len : ((List.finRange N).take k.val).length = k.val := by simp [k.isLt.le]
+  have h1 : (List.finRange N).take k.val = (List.finRange N).take j.val ++
+      j :: ((List.finRange N).take k.val).drop (j.val + 1) := by
+    have ht := (List.take_append_drop j.val ((List.finRange N).take k.val)).symm
+    have htl : ((List.finRange N).take k.val).take j.val = (List.finRange N).take j.val := by
       rw [List.take_take, Nat.min_eq_left hlt.le]
-    have hdl : ((List.finRange N).take k.1).drop j.1 =
-        j :: ((List.finRange N).take k.1).drop (j.1 + 1) := by
+    have hdl : ((List.finRange N).take k.val).drop j.val =
+        j :: ((List.finRange N).take k.val).drop (j.val + 1) := by
       rw [List.drop_eq_getElem_cons (by rw [hk_len]; exact hlt)]
       congr 1; simp [List.getElem_take, List.getElem_finRange]
     rw [← htl, ← hdl]; exact ht
-  have h2 : (List.finRange N).drop (j.1 + 1) =
-      ((List.finRange N).take k.1).drop (j.1 + 1) ++ k :: (List.finRange N).drop (k.1 + 1) := by
+  have h2 : (List.finRange N).drop (j.val + 1) =
+      ((List.finRange N).take k.val).drop (j.val + 1) ++ k :: (List.finRange N).drop (k.val +
+          1) := by
     have hfr : List.finRange N =
-      (List.finRange N).take k.1 ++ k :: (List.finRange N).drop (k.1 + 1) := by
-      have ht := (List.take_append_drop k.1 (List.finRange N)).symm
-      have hdk : (List.finRange N).drop k.1 = k :: (List.finRange N).drop (k.1 + 1) := by
+      (List.finRange N).take k.val ++ k :: (List.finRange N).drop (k.val + 1) := by
+      have ht := (List.take_append_drop k.val (List.finRange N)).symm
+      have hdk : (List.finRange N).drop k.val = k :: (List.finRange N).drop (k.val + 1) := by
         simpa [List.getElem_finRange] using
-          List.drop_eq_getElem_cons (i := k.1) (l := List.finRange N) (by simp)
+          List.drop_eq_getElem_cons (i := k.val) (l := List.finRange N) (by simp)
       rwa [hdk] at ht
-    have hdrop := congrArg (List.drop (j.1 + 1)) hfr
+    have hdrop := congrArg (List.drop (j.val + 1)) hfr
     rw [List.drop_append, hk_len, Nat.sub_eq_zero_of_le (Nat.succ_le_of_lt hlt)] at hdrop
     simpa using hdrop
   exact ⟨h1, h2⟩

@@ -62,6 +62,11 @@ identities, and the Berezin integral representation of matrix determinants:
 - `ExteriorAlgebra.berezinPairInt_prod_one_sub_eq_det`, `ExteriorAlgebra.nilpotentExp`,
   `ExteriorAlgebra.berezinPairInt_nilpotentExp_neg_sum_eq_det`,
   `ExteriorAlgebra.berezinPairInt_exp_neg_sum_eq_det`
+
+## References
+
+* Sri Tata, *Rank-$N$ Dimer Models on Surfaces*, arXiv:2408.12066 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -673,15 +678,15 @@ factors extracts `r - 1` diagonal pair factors times the boundary factor
 theorem prod_blowupChain_grassmann (b : Module.Basis (κ ⊕ κ) R V) {r : ℕ} (hr : 1 ≤ r)
     (wb ww : Fin r → κ) (εEven : Fin (r - 1) → R) (εOdd : Fin r → R) :
     (List.ofFn fun k : Fin (r - 1) ↦
-      (-εEven k) • (grassmannConjGen b (wb ⟨k.1, by omega⟩) *
-        grassmannGen b (ww ⟨k.1 + 1, by omega⟩))).prod *
+      (-εEven k) • (grassmannConjGen b (wb ⟨k.val, by omega⟩) *
+        grassmannGen b (ww ⟨k.val + 1, by omega⟩))).prod *
       (List.ofFn fun k : Fin r ↦
         εOdd k • (grassmannConjGen b (ww k) * grassmannGen b (wb k))).prod =
       ((-1 : R) ^ (r - 1) * (∏ k : Fin (r - 1), εEven k) * (∏ k : Fin r, εOdd k)) •
         ((List.ofFn fun k : Fin (r - 1) ↦
-          (grassmannGen b (wb ⟨k.1, by omega⟩) * grassmannConjGen b (wb ⟨k.1, by omega⟩)) *
-          (grassmannGen b (ww ⟨k.1 + 1, by omega⟩) *
-            grassmannConjGen b (ww ⟨k.1 + 1, by omega⟩))).prod *
+          (grassmannGen b (wb ⟨k.val, by omega⟩) * grassmannConjGen b (wb ⟨k.val, by omega⟩)) *
+          (grassmannGen b (ww ⟨k.val + 1, by omega⟩) *
+            grassmannConjGen b (ww ⟨k.val + 1, by omega⟩))).prod *
           (grassmannConjGen b (ww ⟨0, hr⟩) * grassmannGen b (wb ⟨r - 1, by omega⟩))) := by
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : r ≠ 0)
   exact blowupChain_grassmann_aux b n wb ww εEven εOdd
@@ -716,7 +721,7 @@ theorem prod_alternatingCycle_grassmann (b : Module.Basis (κ ⊕ κ) R V) {m : 
     (wb ww : Fin m → κ) (εEven εOdd : Fin m → R) :
     (List.ofFn fun k : Fin m ↦
       ((-εEven k) • (grassmannConjGen b (wb k) *
-        grassmannGen b (ww ⟨(k.1 + 1) % m, Nat.mod_lt _ hm⟩))) *
+        grassmannGen b (ww ⟨(k.val + 1) % m, Nat.mod_lt _ hm⟩))) *
       (εOdd k • (grassmannConjGen b (ww k) * grassmannGen b (wb k)))).prod =
       ((-1 : R) ^ (m + 1) * ∏ k : Fin m, εEven k * εOdd k) •
         (List.ofFn fun k : Fin m ↦
@@ -725,7 +730,7 @@ theorem prod_alternatingCycle_grassmann (b : Module.Basis (κ ⊕ κ) R V) {m : 
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : m ≠ 0)
   let f : Fin (n + 1) → ExteriorAlgebra R V := fun k ↦
     (-εEven k) • (grassmannConjGen b (wb k) *
-      grassmannGen b (ww ⟨(k.1 + 1) % (n + 1), Nat.mod_lt _ hm⟩))
+      grassmannGen b (ww ⟨(k.val + 1) % (n + 1), Nat.mod_lt _ hm⟩))
   let g : Fin (n + 1) → ExteriorAlgebra R V := fun k ↦
     εOdd k • (grassmannConjGen b (ww k) * grassmannGen b (wb k))
   have hsplit : (List.ofFn fun k : Fin (n + 1) ↦ f k * g k).prod =
@@ -741,7 +746,7 @@ theorem prod_alternatingCycle_grassmann (b : Module.Basis (κ ⊕ κ) R V) {m : 
     rw [list_ofFn_split_last n f]
     refine congrArg (· * f (Fin.last n))
       (congrArg List.prod (congrArg List.ofFn (funext fun k ↦ ?_)))
-    have hidx : (⟨(k.1 + 1) % (n + 1), Nat.mod_lt _ hm⟩ : Fin (n + 1)) = k.succ := by
+    have hidx : (⟨(k.val + 1) % (n + 1), Nat.mod_lt _ hm⟩ : Fin (n + 1)) = k.succ := by
       ext; exact Nat.mod_eq_of_lt (by omega)
     dsimp [f, εEven']; rw [hidx]
   have hcomm_f : Commute (f (Fin.last n)) (List.ofFn g).prod :=
@@ -1018,7 +1023,7 @@ theorem berezinPairInt_prod_one_sub_eq_det [Fintype κ] [DecidableEq κ]
     have hcommC : (↑(Finset.univ : Finset κ) : Set κ).Pairwise fun i₁ i₂ ↦
         Commute ((∑ o : Option κ, termC i₁ o : C) : ExteriorAlgebra R V)
           ((∑ o : Option κ, termC i₂ o : C) : ExteriorAlgebra R V) :=
-      fun i₁ _ i₂ _ _ ↦ commute_of_mem_center (∑ o : Option κ, termC i₁ o).2 _
+      fun i₁ _ i₂ _ _ ↦ commute_of_mem_center (∑ o : Option κ, termC i₁ o).property _
     rw [coe_finset_prod_center Finset.univ (fun i ↦ ∑ o : Option κ, termC i o) hcommC]
     refine Finset.noncommProd_congr rfl (fun i _ ↦ ?_) houter
     rw [noncommProd_row_one_sub]
@@ -1110,7 +1115,7 @@ theorem berezinPairInt_prod_one_sub_eq_det [Fintype κ] [DecidableEq κ]
       refine berezinPairInt_eq_zero_of_inl b i₀ ?_
       have hcommC : (↑(Finset.univ : Finset κ) : Set κ).Pairwise fun i j ↦
           Commute (termC i (g i) : ExteriorAlgebra R V) (termC j (g j)) :=
-        fun i _ j _ _ ↦ commute_of_mem_center (termC i (g i)).2 _
+        fun i _ j _ _ ↦ commute_of_mem_center (termC i (g i)).property _
       rw [coe_finset_prod_center Finset.univ (fun i ↦ termC i (g i)) hcommC]
       have hinl_term : ∀ i : κ,
           berezinVarInt b (Sum.inl i₀) (termC i (g i) : ExteriorAlgebra R V) = 0 := fun i ↦ by

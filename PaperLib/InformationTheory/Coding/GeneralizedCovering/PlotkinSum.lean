@@ -110,6 +110,8 @@ Plotkin structure of binary Reed–Muller codes, proved unconditionally under st
   Library, North-Holland, Amsterdam, 1997, doi:10.1016/S0924-6509(97)X8001-8.
 * W. C. Huffman and V. Pless, *Fundamentals of Error-Correcting Codes*, Cambridge University
   Press, Cambridge, 2003, ISBN 978-0-521-78280-7.
+* Dor Elimelech, Hengjia Wei, Moshe Schwartz, *On the Generalized Covering Radii of Reed-Muller
+  Codes*, arXiv:2107.09902 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -416,9 +418,10 @@ theorem top_plotkinSum_top :
 def plotkinSumEquivProd (C₁ C₂ : Submodule R (ι → A)) :
     plotkinSum C₁ C₂ ≃ₗ[R] C₁ × C₂ where
   toFun w :=
-    (⟨fun i ↦ w.1 (.inl i), (mem_plotkinSum_iff.mp w.2).1⟩,
-      ⟨fun i ↦ w.1 (.inr i) - w.1 (.inl i), (mem_plotkinSum_iff.mp w.2).2⟩)
-  invFun p := ⟨Sum.elim p.1.1 (p.1.1 + p.2.1), sumElim_mem_plotkinSum p.1.2 p.2.2⟩
+    (⟨fun i ↦ w.val (.inl i), (mem_plotkinSum_iff.mp w.property).1⟩,
+      ⟨fun i ↦ w.val (.inr i) - w.val (.inl i), (mem_plotkinSum_iff.mp w.property).2⟩)
+  invFun p := ⟨Sum.elim p.1.val (p.1.val +
+      p.2.val), sumElim_mem_plotkinSum p.1.property p.2.property⟩
   map_add' w₁ w₂ := by
     ext i <;> simp [add_sub_add_comm]
   map_smul' r w := by
@@ -537,7 +540,7 @@ theorem map_signedEquiv_euclideanDual_plotkinSum (C₁ C₂ : Submodule R (ι �
     exact neg_eq_iff_eq_neg.mp h
   have hinr (i : ι) : f.symm z (.inr i) = z (.inl i) := by
     have h := congrFun (f.apply_symm_apply z) (.inl i)
-    simpa [f, TauCeti.signedEquiv_apply] using h
+    simp [f, TauCeti.signedEquiv_apply]
   have hcomb : (fun i ↦ f.symm z (.inl i) + f.symm z (.inr i)) =
       -(fun i ↦ z (.inr i) - z (.inl i)) := by
     funext i
@@ -555,24 +558,24 @@ theorem map_signedEquiv_euclideanDual_plotkinSum (C₁ C₂ : Submodule R (ι �
 def euclideanDualPlotkinSumEquiv (C₁ C₂ : Submodule R (ι → R)) :
     (plotkinSum C₁ C₂).euclideanDual ≃ₗ[R] plotkinSum C₂.euclideanDual C₁.euclideanDual where
   toFun w :=
-    ⟨Sum.elim (fun i ↦ w.1 (.inr i)) (fun i ↦ -w.1 (.inl i)), by
-      obtain ⟨h₁, h₂⟩ := mem_euclideanDual_plotkinSum_iff.mp w.2
+    ⟨Sum.elim (fun i ↦ w.val (.inr i)) (fun i ↦ -w.val (.inl i)), by
+      obtain ⟨h₁, h₂⟩ := mem_euclideanDual_plotkinSum_iff.mp w.property
       rw [sumElim_mem_plotkinSum_iff]
       refine ⟨h₂, ?_⟩
-      have hneg : ((fun i ↦ -w.1 (.inl i)) - fun i ↦ w.1 (.inr i)) =
-          -(fun i ↦ w.1 (.inl i) + w.1 (.inr i)) := by
+      have hneg : ((fun i ↦ -w.val (.inl i)) - fun i ↦ w.val (.inr i)) =
+          -(fun i ↦ w.val (.inl i) + w.val (.inr i)) := by
         funext i
         simp [sub_eq_add_neg, add_comm]
       rw [hneg, neg_mem_iff]
       exact h₁⟩
   invFun z :=
-    ⟨Sum.elim (fun i ↦ -z.1 (.inr i)) (fun i ↦ z.1 (.inl i)), by
-      obtain ⟨h₂, h₁⟩ := mem_plotkinSum_iff.mp z.2
+    ⟨Sum.elim (fun i ↦ -z.val (.inr i)) (fun i ↦ z.val (.inl i)), by
+      obtain ⟨h₂, h₁⟩ := mem_plotkinSum_iff.mp z.property
       rw [mem_euclideanDual_plotkinSum_iff]
       simp only [Sum.elim_inl, Sum.elim_inr]
       refine ⟨?_, h₂⟩
-      have hneg : (fun i ↦ -z.1 (.inr i) + z.1 (.inl i)) =
-          -(fun i ↦ z.1 (.inr i) - z.1 (.inl i)) := by
+      have hneg : (fun i ↦ -z.val (.inr i) + z.val (.inl i)) =
+          -(fun i ↦ z.val (.inr i) - z.val (.inl i)) := by
         funext i
         rw [Pi.neg_apply]
         ring
@@ -582,7 +585,7 @@ def euclideanDualPlotkinSumEquiv (C₁ C₂ : Submodule R (ι → R)) :
     ext x
     cases x with
     | inl i => rfl
-    | inr i => exact neg_add (w₁.1 (.inl i)) (w₂.1 (.inl i))
+    | inr i => exact neg_add (w₁.val (.inl i)) (w₂.val (.inl i))
   map_smul' r w := by
     ext x
     cases x <;> simp
@@ -976,14 +979,14 @@ section BinaryIndexing
 first block at `0, ..., 2 ^ m - 1` and the second block at `2 ^ m, ..., 2 ^ (m + 1) - 1`. -/
 def splitFinTwoPowEquiv (m : ℕ) : Fin (2 ^ m) ⊕ Fin (2 ^ m) ≃ Fin (2 ^ (m + 1)) where
   toFun
-    | .inl k => ⟨k.val, lt_of_lt_of_le k.2 (Nat.pow_le_pow_right (by omega) (Nat.le_succ m))⟩
+    | .inl k => ⟨k.val, lt_of_lt_of_le k.isLt (Nat.pow_le_pow_right (by omega) (Nat.le_succ m))⟩
     | .inr k => ⟨2 ^ m + k.val, by rw [pow_succ, mul_two]; omega⟩
   invFun k :=
     if hk : k.val < 2 ^ m then .inl ⟨k.val, hk⟩
     else .inr ⟨k.val - 2 ^ m, by rw [pow_succ, mul_two] at *; omega⟩
   left_inv z := by
     cases z with
-    | inl k => simp [k.2]
+    | inl k => simp [k.isLt]
     | inr k =>
       have hnot : ¬ (2 ^ m + k.val < 2 ^ m) := by omega
       simp [hnot]
@@ -996,7 +999,7 @@ def splitFinTwoPowEquiv (m : ℕ) : Fin (2 ^ m) ⊕ Fin (2 ^ m) ≃ Fin (2 ^ (m 
 @[simp]
 theorem splitFinTwoPowEquiv_apply_inl (m : ℕ) (k : Fin (2 ^ m)) :
     splitFinTwoPowEquiv m (.inl k) =
-      ⟨k.val, lt_of_lt_of_le k.2 (Nat.pow_le_pow_right (by omega) (Nat.le_succ m))⟩ :=
+      ⟨k.val, lt_of_lt_of_le k.isLt (Nat.pow_le_pow_right (by omega) (Nat.le_succ m))⟩ :=
   (rfl)
 
 /-- Right injection evaluation of `splitFinTwoPowEquiv m`. -/
@@ -1085,7 +1088,7 @@ private lemma binaryExpand_split_inl (m : ℕ) (k : Fin (2 ^ m)) :
     binaryExpand (m + 1) (splitFinTwoPowEquiv m (.inl k)) = Fin.cons 0 (binaryExpand m k) := by
   ext j
   refine Fin.cases ?_ (fun i ↦ ?_) j
-  · simp [binaryExpand, Nat.div_eq_of_lt k.2]
+  · simp [binaryExpand, Nat.div_eq_of_lt k.isLt]
   · simp only [binaryExpand, splitFinTwoPowEquiv_apply_inl, Fin.val_succ, Fin.cons_succ]
     have hexp : (m + 1) - 1 - (i.val + 1) = m - 1 - i.val := by omega
     rw [hexp]
@@ -1098,7 +1101,7 @@ private lemma binaryExpand_split_inr (m : ℕ) (k : Fin (2 ^ m)) :
       add_tsub_cancel_right, Fin.cons_zero]
     have hdiv : (2 ^ m + k.val) / 2 ^ m = 1 := by
       rw [Nat.add_div_of_dvd_right (dvd_refl _), Nat.div_self (by positivity),
-        Nat.div_eq_of_lt k.2, add_zero]
+        Nat.div_eq_of_lt k.isLt, add_zero]
     rw [hdiv, Nat.cast_one]
   · simp only [binaryExpand, splitFinTwoPowEquiv_apply_inr, Fin.val_succ, Fin.cons_succ]
     set d := m - 1 - i.val

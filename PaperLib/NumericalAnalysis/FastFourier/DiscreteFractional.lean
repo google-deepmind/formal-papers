@@ -41,6 +41,11 @@ evaluations of length $M$ to cyclic convolutions of length $2M$ via `ZMod.cyclic
 * `FastFourier.frft_eq_chirp_sum`, `FastFourier.frft_eq_chirp_mul_cyclicConv`,
   `FastFourier.frft_eq_chirp_mul_invDFT_dft`.
 * `FastFourier.frft_fin2_witness`, `FastFourier.frft_fin2_eval`.
+
+## References
+
+* A. H. Nzokem, *Enhanced Fractional Fourier Transform (FRFT) scheme based on closed
+  Newton-Cotes rules*, arXiv:2311.16379 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -185,7 +190,7 @@ end FRFT
 section DFTBridge
 
 private lemma zmodFinEquiv_apply {n : ℕ} [NeZero n] (j : Fin n) :
-    (ZMod.finEquiv n).toEquiv j = (j.1 : ZMod n) := by
+    (ZMod.finEquiv n).toEquiv j = (j.val : ZMod n) := by
   cases n with
   | zero => exact absurd rfl (NeZero.ne 0)
   | succ m => exact (Fin.cast_val_eq_self j).symm
@@ -194,14 +199,14 @@ private lemma zmodFinEquiv_apply {n : ℕ} [NeZero n] (j : Fin n) :
 specializes to Mathlib's `ZMod.dft`. -/
 theorem frft_one_div_eq_dft {M : ℕ} [NeZero M] {E : Type*} [AddCommGroup E] [Module ℂ E]
     (x : ZMod M → E) (k : Fin M) :
-    frft (fun j : Fin M ↦ x (j.1 : ZMod M)) (k.1 : ℂ) (1 / (M : ℂ)) =
-      ZMod.dft x (k.1 : ZMod M) := by
+    frft (fun j : Fin M ↦ x (j.val : ZMod M)) (k.val : ℂ) (1 / (M : ℂ)) =
+      ZMod.dft x (k.val : ZMod M) := by
   rw [frft_apply, ZMod.dft_apply]
   refine Fintype.sum_equiv (ZMod.finEquiv M).toEquiv _ _ fun j ↦ ?_
   rw [zmodFinEquiv_apply]
   congr 1
-  have hcast : -((j.1 : ZMod M) * (k.1 : ZMod M)) =
-      (((-(j.1 * k.1 : ℕ) : ℤ) : ℤ) : ZMod M) := by
+  have hcast : -((j.val : ZMod M) * (k.val : ZMod M)) =
+      (((-(j.val * k.val : ℕ) : ℤ) : ℤ) : ZMod M) := by
     push_cast
     rfl
   rw [hcast, ZMod.stdAddChar_coe]
@@ -213,14 +218,14 @@ theorem frft_one_div_eq_dft {M : ℕ} [NeZero M] {E : Type*} [AddCommGroup E] [M
 `FastFourier.frft` by $M^{-1}$ recovers Mathlib's inverse DFT `ZMod.dft.symm`. -/
 theorem frft_neg_one_div_eq_invDFT {M : ℕ} [NeZero M] {E : Type*} [AddCommGroup E] [Module ℂ E]
     (x : ZMod M → E) (k : Fin M) :
-    (M : ℂ)⁻¹ • frft (fun j : Fin M ↦ x (j.1 : ZMod M)) (k.1 : ℂ) (-1 / (M : ℂ)) =
-      ZMod.dft.symm x (k.1 : ZMod M) := by
+    (M : ℂ)⁻¹ • frft (fun j : Fin M ↦ x (j.val : ZMod M)) (k.val : ℂ) (-1 / (M : ℂ)) =
+      ZMod.dft.symm x (k.val : ZMod M) := by
   rw [frft_apply, ZMod.invDFT_apply]
   congr 1
   refine Fintype.sum_equiv (ZMod.finEquiv M).toEquiv _ _ fun j ↦ ?_
   rw [zmodFinEquiv_apply]
   congr 1
-  have hcast : (j.1 : ZMod M) * (k.1 : ZMod M) = (((j.1 * k.1 : ℕ) : ℤ) : ZMod M) := by
+  have hcast : (j.val : ZMod M) * (k.val : ZMod M) = (((j.val * k.val : ℕ) : ℤ) : ZMod M) := by
     push_cast
     rfl
   rw [hcast, ZMod.stdAddChar_coe]
@@ -361,8 +366,8 @@ theorem frft_eq_chirp_mul_cyclicConv {M : ℕ} [NeZero M] (x : Fin M → ℂ)
             frftKernel M s δ ((k : ZMod (2 * M)) - (ℓ : ZMod (2 * M))) := by
     rw [← Fintype.sum_equiv (ZMod.finEquiv (2 * M)).toEquiv
       (fun ℓ : Fin (2 * M) ↦
-        frftInput x δ (ℓ.1 : ZMod (2 * M)) *
-          frftKernel M s δ ((k : ZMod (2 * M)) - (ℓ.1 : ZMod (2 * M))))
+        frftInput x δ (ℓ.val : ZMod (2 * M)) *
+          frftKernel M s δ ((k : ZMod (2 * M)) - (ℓ.val : ZMod (2 * M))))
       (fun t : ZMod (2 * M) ↦
         frftInput x δ t * frftKernel M s δ ((k : ZMod (2 * M)) - t))
       (fun ℓ ↦ by rw [zmodFinEquiv_apply])]
@@ -380,8 +385,8 @@ theorem frft_eq_chirp_mul_cyclicConv {M : ℕ} [NeZero M] (x : Fin M → ℂ)
     frftInput x δ (ℓ : ZMod (2 * M)) *
       frftKernel M s δ ((k : ZMod (2 * M)) - (ℓ : ZMod (2 * M)))) M]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  have hjlt : j.1 < M := j.2
-  have hj2 : j.1 < 2 * M := by omega
+  have hjlt : j.val < M := j.isLt
+  have hj2 : j.val < 2 * M := by omega
   rw [frftInput_apply, ZMod.val_natCast, Nat.mod_eq_of_lt hj2]
   simp only [hjlt, ↓reduceDIte]
   rw [frftKernel_sub_natCast s δ hk hjlt]

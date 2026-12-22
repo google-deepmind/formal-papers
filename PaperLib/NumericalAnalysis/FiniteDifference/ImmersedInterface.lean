@@ -93,6 +93,8 @@ One-dimensional Immersed Interface Method (IIM) infrastructure on `ℝ → ℝ`:
 * Z. Li and K. Ito, *The Immersed Interface Method: Numerical Solutions of PDEs Involving
   Interfaces and Irregular Domains*, Frontiers in Applied Mathematics, Vol. 33, SIAM,
   Philadelphia, PA, 2006, doi:10.1137/1.9780898717464, ISBN 978-0-89871-609-2.
+* Ryan H. Vogt, Sarah Strikwerda, *Solving Bang-Bang Problems Using The Immersed Interface
+  Method and Integer Programming*, arXiv:2104.08649 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 

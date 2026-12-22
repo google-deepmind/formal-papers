@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Complex.Basic
 
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.AbsMax
 
 /-!
@@ -47,6 +48,11 @@ and closed unit polydiscs in `ι → ℂ`.
   `Complex.shilovBoundary_closedBall_eq_pi_sphere`,
   `Complex.shilovBoundary_closedBall_fin_two_ne_sphere`: concrete witnesses on the empty set, the
   closed unit disc in `Fin 1 → ℂ`, and closed unit polydiscs in `ι → ℂ`.
+
+## References
+
+* Soumyadip Dey, Rajeev Gupta, Surjit Kumar, *von Neumann Inequality for a class of Doubly
+  Contractive Weighted Shifts*, arXiv:2604.06978 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -158,24 +164,24 @@ private lemma isAnalyticBoundary_sInter_of_isChain {ι : Type*} {X : Set (ι →
   have hsubX : ⋂₀ c ⊆ X := (sInter_subset_of_mem hK₁).trans (hc_sub hK₁).2.1
   refine ⟨hX.of_isClosed_subset hclosed hsubX, hsubX, fun U f hU hXU hf z hz ↦ ?_⟩
   have : Nonempty c := ⟨⟨K₁, hK₁⟩⟩
-  let E : c → Set (ι → ℂ) := fun K ↦ K.1 ∩ (fun v ↦ ‖f v‖) ⁻¹' Ici ‖f z‖
+  let E : c → Set (ι → ℂ) := fun K ↦ K.val ∩ (fun v ↦ ‖f v‖) ⁻¹' Ici ‖f z‖
   have hE_closed : ∀ K : c, IsClosed (E K) := by
     intro K
-    have hcont : ContinuousOn (fun v ↦ ‖f v‖) K.1 :=
-      (hf.continuousOn.mono ((hc_sub K.2).2.1.trans hXU)).norm
-    exact hcont.preimage_isClosed_of_isClosed (hc_sub K.2).1.isClosed isClosed_Ici
+    have hcont : ContinuousOn (fun v ↦ ‖f v‖) K.val :=
+      (hf.continuousOn.mono ((hc_sub K.property).2.1.trans hXU)).norm
+    exact hcont.preimage_isClosed_of_isClosed (hc_sub K.property).1.isClosed isClosed_Ici
   have hE_compact : ∀ K : c, IsCompact (E K) := fun K ↦
-    (hc_sub K.2).1.of_isClosed_subset (hE_closed K) inter_subset_left
+    (hc_sub K.property).1.of_isClosed_subset (hE_closed K) inter_subset_left
   have hdir : Directed (· ⊇ ·) E := by
     intro A B
     rcases eq_or_ne A B with rfl | hne
     · exact ⟨A, Subset.rfl, Subset.rfl⟩
-    · rcases hc_chain A.2 B.2 (Subtype.coe_ne_coe.mpr hne) with hAB | hBA
+    · rcases hc_chain A.property B.property (Subtype.coe_ne_coe.mpr hne) with hAB | hBA
       · exact ⟨A, Subset.rfl, fun _ hv ↦ ⟨hAB hv.1, hv.2⟩⟩
       · exact ⟨B, fun _ hv ↦ ⟨hBA hv.1, hv.2⟩, Subset.rfl⟩
   have hne_E : ∀ K : c, (E K).Nonempty := by
     intro K
-    obtain ⟨v, hvK, hfv⟩ := (hc_sub K.2).2.2 U f hU hXU hf z hz
+    obtain ⟨v, hvK, hfv⟩ := (hc_sub K.property).2.2 U f hU hXU hf z hz
     exact ⟨v, hvK, hfv⟩
   obtain ⟨v, hv⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed
     E hdir hne_E hE_compact hE_closed
@@ -427,7 +433,7 @@ private lemma HasShrinkingPeaks.exists_mem_inter_of_forall_isAnalyticBoundary {�
   let n := Fintype.card ι
   let σ : Fin n ≃ ι := (Fintype.equivFin ι).symm
   have hind : ∀ m : ℕ, m ≤ n → ∃ (P : Set (ι → ℂ)) (p : ι → ℂ),
-      P ⊆ P₀ ∧ (∀ z ∈ P, ∀ w ∈ P, ∀ j : Fin n, j.1 < m → z (σ j) = w (σ j)) ∧
+      P ⊆ P₀ ∧ (∀ z ∈ P, ∀ w ∈ P, ∀ j : Fin n, j.val < m → z (σ j) = w (σ j)) ∧
       HasShrinkingPeaks X U P p := by
     intro m
     induction m with
@@ -450,7 +456,7 @@ private lemma HasShrinkingPeaks.exists_mem_inter_of_forall_isAnalyticBoundary {�
   have hy_eq : y = y₀ := by
     ext i
     obtain ⟨j, rfl⟩ := σ.surjective i
-    exact hagree_n y hyPn y₀ hy₀Pn j j.2
+    exact hagree_n y hyPn y₀ hy₀Pn j j.isLt
   subst hy_eq
   exact ⟨y, hPnP₀ hyPn, hy₀K₀, hyK⟩
 

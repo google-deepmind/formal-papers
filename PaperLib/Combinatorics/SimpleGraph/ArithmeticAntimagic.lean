@@ -63,6 +63,11 @@ conjectures** (*Pearls in Graph Theory*, Academic Press, pp. 108–109) together
   `SimpleGraph.isArithmeticAntimagic_cycleGraph_three`, `SimpleGraph.isAntimagic_pathGraph_four`,
   `SimpleGraph.not_isArithmeticAntimagic_pathGraph_four`,
   `SimpleGraph.exists_isAntimagic_not_isArithmeticAntimagic`.
+
+## References
+
+* Wei-Tian Li, Po-Wen Yang, *Constructing the antimagic labelings for double stars union paths
+  on three vertices*, arXiv:2503.15296 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -280,7 +285,7 @@ private lemma one_le_inducedWeight_of_adj {V : Type*} {G : SimpleGraph V} [Finit
     {f : G.EdgeLabeling ℕ} (hf : G.IsBijectiveEdgeLabeling f) {v w : V} (hvw : G.Adj v w) :
     1 ≤ G.inducedWeight f v := by
   let e : G.edgeSet := ⟨s(v, w), G.mem_edgeSet.mpr hvw⟩
-  have hmem : e ∈ (Set.toFinite {e : G.edgeSet | e.1 ∈ G.incidenceSet v}).toFinset := by
+  have hmem : e ∈ (Set.toFinite {e : G.edgeSet | e.val ∈ G.incidenceSet v}).toFinset := by
     simp [e, G.mem_incidenceSet, hvw]
   exact (hf.one_le e).trans
     (by rw [inducedWeight_def]; exact Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) hmem)
@@ -539,13 +544,14 @@ private lemma inducedWeight_pathGraph_succ {n : ℕ} (hn : 1 ≤ n)
       · have := congrArg Fin.val h'; simp only [u₁, u₂] at this; omega
       · have := congrArg Fin.val h'; simp only [u₂] at this; omega
     have hset : (Set.toFinite {e : (pathGraph (n + 1)).edgeSet |
-        e.1 ∈ (pathGraph (n + 1)).incidenceSet v}).toFinset = {e1, e2} := by
+        e.val ∈ (pathGraph (n + 1)).incidenceSet v}).toFinset = {e1, e2} := by
       ext e
       simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, Finset.mem_insert,
         Finset.mem_singleton]
       refine ⟨fun he ↦ ?_, fun he ↦ ?_⟩
       · obtain ⟨w, hw⟩ := Sym2.mem_iff_exists.mp he.2
-        have hvw : (pathGraph (n + 1)).Adj v w := (pathGraph (n + 1)).mem_edgeSet.mp (hw ▸ e.2)
+        have hvw : (pathGraph (n + 1)).Adj v w :=
+            (pathGraph (n + 1)).mem_edgeSet.mp (hw ▸ e.property)
         rcases pathGraph_adj.mp hvw with hvw' | hvw'
         · exact Or.inr (Subtype.ext (hw.trans (by congr 1; exact Fin.ext (by simp [u₂]; omega))))
         · exact Or.inl (Subtype.ext (hw.trans (by congr 1; exact Fin.ext (by simp [u₁]; omega))))
@@ -837,21 +843,21 @@ private lemma inducedWeight_oddCycleLabeling {k : ℕ} (hk : 1 ≤ k) (v : Fin (
       have := v.isLt; split_ifs at hval <;> omega
     · exact cycleGraph_odd_not_both hk (sub_add_cancel v 1).symm ha
   have hset : (Set.toFinite {e : (cycleGraph (2 * k + 1)).edgeSet |
-      e.1 ∈ (cycleGraph (2 * k + 1)).incidenceSet v}).toFinset = {e1, e2} := by
+      e.val ∈ (cycleGraph (2 * k + 1)).incidenceSet v}).toFinset = {e1, e2} := by
     ext e
     simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, Finset.mem_insert,
       Finset.mem_singleton]
     refine ⟨fun he ↦ ?_, fun he ↦ ?_⟩
     · obtain ⟨w, hw⟩ := Sym2.mem_iff_exists.mp he.2
       have hvw : (cycleGraph (2 * k + 1)).Adj v w :=
-        (cycleGraph (2 * k + 1)).mem_edgeSet.mp (hw ▸ e.2)
+        (cycleGraph (2 * k + 1)).mem_edgeSet.mp (hw ▸ e.property)
       rcases (cycleGraph_odd_adj_iff hk).mp hvw with hvw' | hvw'
       · have hw' : w = v - 1 := by rw [hvw', add_sub_cancel_right]
         exact Or.inl (Subtype.ext (hw.trans (by rw [hw', Sym2.eq_swap])))
       · exact Or.inr (Subtype.ext (hw.trans (by rw [hvw'])))
     · rcases he with rfl | rfl
-      · exact ⟨e1.2, Sym2.mem_mk_right (v - 1) v⟩
-      · exact ⟨e2.2, Sym2.mem_mk_left v (v + 1)⟩
+      · exact ⟨e1.property, Sym2.mem_mk_right (v - 1) v⟩
+      · exact ⟨e2.property, Sym2.mem_mk_left v (v + 1)⟩
   rw [hset, Finset.sum_pair
     (f := (oddCycleLabeling hk : (cycleGraph (2 * k + 1)).edgeSet → ℕ)) he12]
   change oddCycleLabeling hk e1 + oddCycleLabeling hk e2 = k + 2 + v.val

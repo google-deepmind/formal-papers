@@ -53,6 +53,12 @@ Adámek and Rosický that `CardinalPureSubcategory C κ` is an accessible catego
   `CategoryTheory.instIsAccessibleCardinalPureInclusion`: when `C` is `κ`-accessible,
   `CardinalPureSubcategory C κ` is an accessible category and `cardinalPureInclusion C κ` is an
   accessible functor.
+
+## References
+
+* Sean Cox, Jonathan Feigert, Mark Kamsma, Marcos Mazari-Armida, Jiří Rosický, *Cofibrant
+  generation of pure monomorphisms in presheaf categories*, arXiv:2506.20278 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -97,12 +103,12 @@ morphism in `C` is an isomorphism. -/
 theorem CardinalPureSubcategory.isIso_iff {C : Type u} [Category.{v} C]
     {κ : Cardinal.{w}} [Fact κ.IsRegular]
     {X Y : CardinalPureSubcategory C κ} (f : X ⟶ Y) :
-    IsIso f ↔ IsIso f.1 := by
+    IsIso f ↔ IsIso f.hom := by
   constructor
   · intro _
     exact inferInstanceAs (IsIso ((cardinalPureInclusion C κ).map f))
   · intro _
-    let e : X ≅ Y := WideSubcategory.isoMk (asIso f.1) f.2 inferInstance
+    let e : X ≅ Y := WideSubcategory.isoMk (asIso f.hom) f.property inferInstance
     exact ⟨e.inv, e.hom_inv_id, e.inv_hom_id⟩
 
 /-- The inclusion functor `cardinalPureInclusion C κ` reflects isomorphisms. -/
@@ -277,14 +283,14 @@ instance instIsStableUnderCoproductsIsCardinalPureAleph0
       have _ := isStableUnderCoproductsOfShape_of_finite (C := C) (κ := Cardinal.aleph0.{w}) S
       dsimp [liftToFinset, natF]
       exact MorphismProperty.colimitsOfShape_le _
-        (.mk' (Discrete.functor fun x : S ↦ X₁ x.1.as) (Discrete.functor fun x : S ↦ X₂ x.1.as)
-          (Cocone.mk (∐ fun x : S ↦ X₁ x.1.as)
-            (Discrete.natTrans fun ⟨x⟩ ↦ Sigma.ι (fun y : S ↦ X₁ y.1.as) x))
-          (Cocone.mk (∐ fun x : S ↦ X₂ x.1.as)
-            (Discrete.natTrans fun ⟨x⟩ ↦ Sigma.ι (fun y : S ↦ X₂ y.1.as) x))
+        (.mk' (Discrete.functor fun x : S ↦ X₁ x.val.as) (Discrete.functor fun x : S ↦ X₂ x.val.as)
+          (Cocone.mk (∐ fun x : S ↦ X₁ x.val.as)
+            (Discrete.natTrans fun ⟨x⟩ ↦ Sigma.ι (fun y : S ↦ X₁ y.val.as) x))
+          (Cocone.mk (∐ fun x : S ↦ X₂ x.val.as)
+            (Discrete.natTrans fun ⟨x⟩ ↦ Sigma.ι (fun y : S ↦ X₂ y.val.as) x))
           (coproductIsCoproduct _) (coproductIsCoproduct _)
-          (Discrete.natTrans fun ⟨x⟩ ↦ f x.1.as) (fun ⟨x⟩ ↦ hf x.1.as)
-          (Limits.Sigma.map fun x : S ↦ f x.1.as) (fun ⟨x⟩ ↦ by simp))
+          (Discrete.natTrans fun ⟨x⟩ ↦ f x.val.as) (fun ⟨x⟩ ↦ hf x.val.as)
+          (Limits.Sigma.map fun x : S ↦ f x.val.as) (fun ⟨x⟩ ↦ by simp))
     exact MorphismProperty.colimitsOfShape_le _
       (.mk' (liftToFinsetObj (Discrete.functor X₁)) (liftToFinsetObj (Discrete.functor X₂))
         (finiteSubcoproductsCocone X₁) (finiteSubcoproductsCocone X₂)
@@ -331,7 +337,7 @@ theorem isCardinalPure_ι_app_of_isColimit
     (essentiallySmall_congr (StructuredArrow.toUnder j (𝟭 J)).asEquivalence).1 inferInstance
   let α : (Functor.const (Under j)).obj (D.obj j).obj ⟶
       Under.forget j ⋙ D ⋙ cardinalPureInclusion C κ :=
-    { app u := (D.map u.hom).1
+    { app u := (D.map u.hom).hom
       naturality _ _ g := by
         dsimp
         rw [Category.id_comp, ← WideSubcategory.comp_def, ← D.map_comp, Under.w] }
@@ -341,7 +347,8 @@ theorem isCardinalPure_ι_app_of_isColimit
     (.mk' ((Functor.const (Under j)).obj (D.obj j).obj)
       (Under.forget j ⋙ D ⋙ cardinalPureInclusion C κ)
       (Cocone.mk (D.obj j).obj (𝟙 _)) (c.whisker (Under.forget j))
-      (isColimitConstCocone (Under j) (D.obj j).obj) hc' α (fun u ↦ (D.map u.hom).2) (c.ι.app j)
+      (isColimitConstCocone (Under j) (D.obj j).obj) hc' α (fun u ↦ (D.map u.hom).property)
+        (c.ι.app j)
       (fun u ↦ (Category.id_comp (c.ι.app j)).trans (c.w u.hom).symm))
 
 /-- Given an essentially `w`-small `κ`-filtered diagram `D : J ⥤ CardinalPureSubcategory C κ`, a
@@ -378,7 +385,7 @@ theorem CardinalPureSubcategory.liftCocone_pt
 @[simp]
 theorem CardinalPureSubcategory.liftCocone_ι_app_hom
     {c : Cocone (D ⋙ cardinalPureInclusion C κ)} (hc : IsColimit c) (j : J) :
-    ((CardinalPureSubcategory.liftCocone hc).ι.app j).1 = c.ι.app j := rfl
+    ((CardinalPureSubcategory.liftCocone hc).ι.app j).hom = c.ι.app j := rfl
 
 /-- The lifted cocone `CardinalPureSubcategory.liftCocone hc` is a colimit cocone in
 `CardinalPureSubcategory C κ`. -/
@@ -387,17 +394,17 @@ noncomputable def CardinalPureSubcategory.isColimitLiftCocone
     IsColimit (CardinalPureSubcategory.liftCocone hc) where
   desc s :=
     ⟨hc.desc ((cardinalPureInclusion C κ).mapCocone s),
-      isCardinalPure_desc_of_isColimit hc _ (fun j ↦ (s.ι.app j).2)⟩
+      isCardinalPure_desc_of_isColimit hc _ (fun j ↦ (s.ι.app j).property)⟩
   fac s j := WideSubcategory.hom_ext _ (hc.fac ((cardinalPureInclusion C κ).mapCocone s) j)
   uniq s m hm :=
-    WideSubcategory.hom_ext _ (hc.uniq ((cardinalPureInclusion C κ).mapCocone s) m.1
+    WideSubcategory.hom_ext _ (hc.uniq ((cardinalPureInclusion C κ).mapCocone s) m.hom
       (fun j ↦ congrArg InducedWideCategory.Hom.hom (hm j)))
 
 /-- Underlying mediating morphism of `CardinalPureSubcategory.isColimitLiftCocone hc`. -/
 @[simp]
 theorem CardinalPureSubcategory.isColimitLiftCocone_desc_hom
     {c : Cocone (D ⋙ cardinalPureInclusion C κ)} (hc : IsColimit c) (s : Cocone D) :
-    ((CardinalPureSubcategory.isColimitLiftCocone hc).desc s).1 =
+    ((CardinalPureSubcategory.isColimitLiftCocone hc).desc s).hom =
       hc.desc ((cardinalPureInclusion C κ).mapCocone s) := rfl
 
 end CoconeLemmas
@@ -425,11 +432,11 @@ instance instReflectsColimitsOfShapeCardinalPureInclusion
     { reflects ht :=
         ⟨{ desc s :=
              ⟨ht.desc ((cardinalPureInclusion C κ).mapCocone s),
-               isCardinalPure_desc_of_isColimit ht _ (fun j ↦ (s.ι.app j).2)⟩
+               isCardinalPure_desc_of_isColimit ht _ (fun j ↦ (s.ι.app j).property)⟩
            fac s j :=
              WideSubcategory.hom_ext _ (ht.fac ((cardinalPureInclusion C κ).mapCocone s) j)
            uniq s m hm :=
-             WideSubcategory.hom_ext _ (ht.uniq ((cardinalPureInclusion C κ).mapCocone s) m.1
+             WideSubcategory.hom_ext _ (ht.uniq ((cardinalPureInclusion C κ).mapCocone s) m.hom
                (fun j ↦ congrArg InducedWideCategory.Hom.hom (hm j))) }⟩ }
 
 /-- `cardinalPureInclusion C κ` preserves colimits of shape `J` whenever `J` is essentially
@@ -511,13 +518,13 @@ theorem isCardinalPresentable_of_cardinalPureSubcategory
   have hc' : IsColimit ((cardinalPureInclusion C κ).mapCocone c) :=
     isColimitOfPreserves (cardinalPureInclusion C κ) hc
   refine ⟨fun g ↦ ?_, fun j f₁ f₂ hf ↦ ?_⟩
-  · obtain ⟨j, f₀, hf₀⟩ := IsCardinalPresentable.exists_hom_of_isColimit μ hc' g.1
+  · obtain ⟨j, f₀, hf₀⟩ := IsCardinalPresentable.exists_hom_of_isColimit μ hc' g.hom
     have hf₀_pure : IsCardinalPure κ f₀ := by
       have hcomp : IsCardinalPure κ (f₀ ≫ ((cardinalPureInclusion C κ).mapCocone c).ι.app j) :=
-        hf₀.symm ▸ g.2
+        hf₀.symm ▸ g.property
       exact IsCardinalPure.of_postcomp κ f₀ (((cardinalPureInclusion C κ).mapCocone c).ι.app j)
     exact ⟨j, ⟨f₀, hf₀_pure⟩, WideSubcategory.hom_ext _ hf₀⟩
-  · obtain ⟨j', a, ha⟩ := IsCardinalPresentable.exists_eq_of_isColimit' μ hc' f₁.1 f₂.1
+  · obtain ⟨j', a, ha⟩ := IsCardinalPresentable.exists_eq_of_isColimit' μ hc' f₁.hom f₂.hom
       (congrArg InducedWideCategory.Hom.hom hf)
     exact ⟨j', a, WideSubcategory.hom_ext _ ha⟩
 
@@ -552,13 +559,14 @@ private lemma isCardinalPresentable_colimit_subset
     (p : (isCardinalPresentable C κ).ColimitOfShape J X)
     (A : Subtype (Cardinal.SharplyLT.IsCardinalFilteredAndHasCardinalLT κ μ J)) :
     IsCardinalPresentable (colimit κ μ p A) μ := by
-  have _ (k : A.val) : IsCardinalPresentable ((A.val.mono_coe.functor ⋙ p.diag).obj k) μ :=
-    have _ : IsCardinalPresentable (p.diag.obj k.1) κ := p.prop_diag_obj k.1
-    isCardinalPresentable_of_le (p.diag.obj k.1) hκμ
+  have _ (k : A.val)
+    : IsCardinalPresentable ((A.val.subtypeVal_monotone.functor ⋙ p.diag).obj k) μ :=
+    have _ : IsCardinalPresentable (p.diag.obj k.val) κ := p.prop_diag_obj k.val
+    isCardinalPresentable_of_le (p.diag.obj k.val) hκμ
   have hA_arrow : HasCardinalLT (Arrow A.val) μ :=
     (hasCardinalLT_arrow_iff_of_isThin A.val μ (Cardinal.IsRegular.aleph0_le Fact.out)).2 A.prop.2
   exact isCardinalPresentable_of_isColimit _
-    (Limits.colimit.isColimit (A.val.mono_coe.functor ⋙ p.diag)) μ hA_arrow
+    (Limits.colimit.isColimit (A.val.subtypeVal_monotone.functor ⋙ p.diag)) μ hA_arrow
 
 open Cardinal.SharplyLT.IsCardinalFilteredAndHasCardinalLT in
 private lemma hasCardinalLT_hom_colimit
@@ -574,19 +582,19 @@ private lemma hasCardinalLT_hom_colimit
     rw [← isCardinalPresentable_iff, hgObj]
     exact (ObjectProperty.ofObj gObj).le_isoClosure _ ⟨i₁⟩
   have _ : IsCardinalFiltered A.val κ := A.prop.1
-  have hdom (a : A.val) : HasCardinalLT (gObj i₁ ⟶ p.diag.obj a.1) μ := by
-    obtain ⟨_, ⟨i₂⟩, ⟨e⟩⟩ : (ObjectProperty.ofObj gObj).isoClosure (p.diag.obj a.1) :=
-      hgObj ▸ p.prop_diag_obj a.1
+  have hdom (a : A.val) : HasCardinalLT (gObj i₁ ⟶ p.diag.obj a.val) μ := by
+    obtain ⟨_, ⟨i₂⟩, ⟨e⟩⟩ : (ObjectProperty.ofObj gObj).isoClosure (p.diag.obj a.val) :=
+      hgObj ▸ p.prop_diag_obj a.val
     have hinj : HasCardinalLT (gObj i₁ ⟶ gObj i₂) μ :=
       hT₀.of_injective (fun f ↦ ⟨i₁, i₂, f⟩) fun _ _ h ↦ by cases h; rfl
-    let eqv : (gObj i₁ ⟶ p.diag.obj a.1) ≃ (gObj i₁ ⟶ gObj i₂) :=
+    let eqv : (gObj i₁ ⟶ p.diag.obj a.val) ≃ (gObj i₁ ⟶ gObj i₂) :=
       { toFun f := f ≫ e.hom, invFun f := f ≫ e.inv,
         left_inv f := by simp, right_inv f := by simp }
     exact (hasCardinalLT_iff_of_equiv eqv μ).2 hinj
   refine (hasCardinalLT_sigma _ μ A.prop.2 hdom).of_surjective
-    (fun x ↦ x.2 ≫ colimit.ι κ μ p A x.1.1 x.1.2) fun l ↦ ?_
+    (fun x ↦ x.2 ≫ colimit.ι κ μ p A x.1.val x.1.property) fun l ↦ ?_
   obtain ⟨a, f₀, hf₀⟩ := IsCardinalPresentable.exists_hom_of_isColimit κ
-    (Limits.colimit.isColimit (A.val.mono_coe.functor ⋙ p.diag)) l
+    (Limits.colimit.isColimit (A.val.subtypeVal_monotone.functor ⋙ p.diag)) l
   exact ⟨⟨a, f₀⟩, hf₀⟩
 
 open Cardinal.SharplyLT.IsCardinalFilteredAndHasCardinalLT in
@@ -613,13 +621,13 @@ private lemma exists_witness_of_commSq_π
   have _ := isFiltered_of_isCardinalFiltered J κ
   obtain ⟨j₁, r₁, hr₁⟩ := IsCardinalPresentable.exists_hom_of_isColimit κ p.isColimit r
   obtain ⟨a, l₁₀, hl₁₀⟩ := IsCardinalPresentable.exists_hom_of_isColimit κ
-    (Limits.colimit.isColimit (B.val.mono_coe.functor ⋙ p.diag)) l
-  let l₁ : gObj i₁ ⟶ p.diag.obj a.1 := l₁₀
-  have hl₁ : l₁ ≫ colimit.ι κ μ p B a.1 a.2 = l := hl₁₀
+    (Limits.colimit.isColimit (B.val.subtypeVal_monotone.functor ⋙ p.diag)) l
+  let l₁ : gObj i₁ ⟶ p.diag.obj a.val := l₁₀
+  have hl₁ : l₁ ≫ colimit.ι κ μ p B a.val a.property = l := hl₁₀
   have hr₁' : r₁ ≫ p.ι.app j₁ = r := hr₁
-  let j₂ : J := IsFiltered.max j₁ a.1
-  have hj₁₂ : j₁ ≤ j₂ := leOfHom (IsFiltered.leftToMax j₁ a.1)
-  have ha₂ : a.1 ≤ j₂ := leOfHom (IsFiltered.rightToMax j₁ a.1)
+  let j₂ : J := IsFiltered.max j₁ a.val
+  have hj₁₂ : j₁ ≤ j₂ := leOfHom (IsFiltered.leftToMax j₁ a.val)
+  have ha₂ : a.val ≤ j₂ := leOfHom (IsFiltered.rightToMax j₁ a.val)
   let r₂ : gObj i₂ ⟶ p.diag.obj j₂ := r₁ ≫ p.diag.map (homOfLE hj₁₂)
   let l₂ : gObj i₁ ⟶ p.diag.obj j₂ := l₁ ≫ p.diag.map (homOfLE ha₂)
   have heq : (t ≫ r₂) ≫ p.ι.app j₂ = l₂ ≫ p.ι.app j₂ := by
@@ -628,27 +636,27 @@ private lemma exists_witness_of_commSq_π
         simp [r₂, Category.assoc]
       _ = t ≫ r := by rw [p.w, hr₁']
       _ = l ≫ colimit.π κ μ p B := sq.w
-      _ = l₁ ≫ p.ι.app a.1 := by rw [← hl₁, Category.assoc, colimit.ι_π]
+      _ = l₁ ≫ p.ι.app a.val := by rw [← hl₁, Category.assoc, colimit.ι_π]
       _ = l₂ ≫ p.ι.app j₂ := by simp [l₂, Category.assoc, p.w]
   obtain ⟨j₃, u, hu⟩ := IsCardinalPresentable.exists_eq_of_isColimit' κ p.isColimit
     (t ≫ r₂) l₂ heq
-  have ha₃ : a.1 ≤ j₃ := ha₂.trans (leOfHom u)
+  have ha₃ : a.val ≤ j₃ := ha₂.trans (leOfHom u)
   refine ⟨j₃, fun A hBA hj₃ ↦ ⟨(r₂ ≫ p.diag.map u) ≫ colimit.ι κ μ p A j₃ hj₃, ?_⟩⟩
   have hcomp : p.diag.map (homOfLE ha₂) ≫ p.diag.map u = p.diag.map (homOfLE ha₃) := by
     rw [← p.diag.map_comp]
     rfl
   have hι_w : p.diag.map (homOfLE ha₃) ≫ colimit.ι κ μ p A j₃ hj₃ =
-      colimit.ι κ μ p A a.1 (hBA a.2) :=
-    Limits.colimit.w (A.val.mono_coe.functor ⋙ p.diag)
-      (j' := ⟨a.1, hBA a.2⟩) (j := ⟨j₃, hj₃⟩) (homOfLE ha₃)
+      colimit.ι κ μ p A a.val (hBA a.property) :=
+    Limits.colimit.w (A.val.subtypeVal_monotone.functor ⋙ p.diag)
+      (j' := ⟨a.val, hBA a.property⟩) (j := ⟨j₃, hj₃⟩) (homOfLE ha₃)
   calc
     t ≫ (r₂ ≫ p.diag.map u) ≫ colimit.ι κ μ p A j₃ hj₃
       = ((t ≫ r₂) ≫ p.diag.map u) ≫ colimit.ι κ μ p A j₃ hj₃ := by simp [Category.assoc]
     _ = l₁ ≫ (p.diag.map (homOfLE ha₂) ≫ p.diag.map u) ≫ colimit.ι κ μ p A j₃ hj₃ := by
       rw [hu]; simp [l₂, Category.assoc]
-    _ = l₁ ≫ colimit.ι κ μ p A a.1 (hBA a.2) := by rw [hcomp, hι_w]
+    _ = l₁ ≫ colimit.ι κ μ p A a.val (hBA a.property) := by rw [hcomp, hι_w]
     _ = l ≫ colimit.map κ μ p hBA := by
-      rw [← colimit.ι_map κ μ p hBA a.1 a.2, ← Category.assoc, hl₁]
+      rw [← colimit.ι_map κ μ p hBA a.val a.property, ← Category.assoc, hl₁]
 
 open Cardinal.SharplyLT.IsCardinalFilteredAndHasCardinalLT in
 private lemma exists_cofinal_isCardinalPure
@@ -680,7 +688,7 @@ private lemma exists_cofinal_isCardinalPure
         ∀ (i₁ i₂ : ι) (t : gObj i₁ ⟶ gObj i₂) (l : gObj i₁ ⟶ colimit κ μ p B),
           (∃ (r : gObj i₂ ⟶ X), CommSq t l r (colimit.π κ μ p B)) →
             ∃ (ρ : gObj i₂ ⟶ colimit κ μ p C'), t ≫ ρ = l ≫ colimit.map κ μ p hBC' := by
-    choose jw hjw using fun (s : Sq B) ↦ exists_witness_of_commSq_π hgObj p B s.2
+    choose jw hjw using fun (s : Sq B) ↦ exists_witness_of_commSq_π hgObj p B s.property
     have hS : HasCardinalLT (B.val ∪ Set.range jw : Set J) μ :=
       hasCardinalLT_union hμ_inf B.prop.2
         ((hSq_lt B).of_surjective _ Set.rangeFactorization_surjective)
@@ -693,13 +701,15 @@ private lemma exists_cofinal_isCardinalPure
   have hord_lt : HasCardinalLT κ.ord.ToType μ := by
     simpa [hasCardinalLT_iff_cardinal_mk_lt] using hκμ.lt
   have hU_lt (α : κ.ord.ToType) (rec : ∀ β < α, I) :
-      HasCardinalLT (A₀.val ∪ ⋃ (β : { γ : κ.ord.ToType // γ < α }), (rec β.1 β.2).val : Set J)
+      HasCardinalLT (A₀.val ∪ ⋃ (β : { γ : κ.ord.ToType // γ < α }),
+        (rec β.val β.property).val : Set J)
         μ :=
     hasCardinalLT_union hμ_inf A₀.prop.2
       (hasCardinalLT_iUnion _ (hord_lt.of_injective Subtype.val Subtype.val_injective)
-        fun β ↦ (rec β.1 β.2).prop.2)
+        fun β ↦ (rec β.val β.property).prop.2)
   let preStage (α : κ.ord.ToType) (rec : ∀ β < α, I) : I :=
-    enlarge (A₀.val ∪ ⋃ (β : { γ : κ.ord.ToType // γ < α }), (rec β.1 β.2).val) (hU_lt α rec)
+    enlarge (A₀.val ∪ ⋃ (β : { γ : κ.ord.ToType // γ < α }),
+      (rec β.val β.property).val) (hU_lt α rec)
   let chain : κ.ord.ToType → I := WellFoundedLT.fix fun α rec ↦ step (preStage α rec)
   let B (α : κ.ord.ToType) : I := preStage α fun β _ ↦ chain β
   have hchain_eq (α : κ.ord.ToType) : chain α = step (B α) := WellFoundedLT.fix_eq _ α
@@ -718,14 +728,14 @@ private lemma exists_cofinal_isCardinalPure
   have hAstar_filt : IsCardinalFiltered AstarSet κ := by
     refine isCardinalFiltered_preorder AstarSet κ fun K f hK ↦ ?_
     rw [← hasCardinalLT_iff_cardinal_mk_lt] at hK
-    choose αk hαk using fun (k : K) ↦ Set.mem_iUnion.1 (f k).2
+    choose αk hαk using fun (k : K) ↦ Set.mem_iUnion.1 (f k).property
     let αtop : κ.ord.ToType := IsCardinalFiltered.max αk hK
-    have hmem_top (k : K) : (f k).1 ∈ (chain αtop).val :=
+    have hmem_top (k : K) : (f k).val ∈ (chain αtop).val :=
       hchain_mono (leOfHom (IsCardinalFiltered.toMax αk hK k)) (hαk k)
     have _ : IsCardinalFiltered (chain αtop).val κ := (chain αtop).prop.1
-    let g : K → (chain αtop).val := fun k ↦ ⟨(f k).1, hmem_top k⟩
-    exact ⟨⟨(IsCardinalFiltered.max g hK).1,
-        Set.subset_iUnion (fun α ↦ (chain α).val) αtop (IsCardinalFiltered.max g hK).2⟩,
+    let g : K → (chain αtop).val := fun k ↦ ⟨(f k).val, hmem_top k⟩
+    exact ⟨⟨(IsCardinalFiltered.max g hK).val,
+        Set.subset_iUnion (fun α ↦ (chain α).val) αtop (IsCardinalFiltered.max g hK).property⟩,
       fun k ↦ leOfHom (IsCardinalFiltered.toMax g hK k)⟩
   let Astar : Subtype (Cardinal.SharplyLT.IsCardinalFilteredAndHasCardinalLT κ μ J) :=
     ⟨AstarSet, hAstar_filt, hasCardinalLT_iUnion _ hord_lt fun α ↦ (chain α).prop.2⟩
@@ -744,17 +754,17 @@ private lemma exists_cofinal_isCardinalPure
   have _ : HasColimitsOfShape Astar.val C :=
     HasCardinalFilteredColimits.hasColimitsOfShape C κ Astar.val
   obtain ⟨a, l₀, hl₀⟩ := IsCardinalPresentable.exists_hom_of_isColimit κ
-    (Limits.colimit.isColimit (Astar.val.mono_coe.functor ⋙ p.diag)) l
-  obtain ⟨α, hα⟩ := Set.mem_iUnion.1 a.2
+    (Limits.colimit.isColimit (Astar.val.subtypeVal_monotone.functor ⋙ p.diag)) l
+  obtain ⟨α, hα⟩ := Set.mem_iUnion.1 a.property
   have _ : NoMaxOrder κ.ord.ToType :=
     Cardinal.noMaxOrder (Cardinal.IsRegular.aleph0_le Fact.out)
   let β : κ.ord.ToType := Order.succ α
-  have ha_B : a.1 ∈ (B β).val := hlt_le (Order.lt_succ_of_not_isMax (not_isMax α)) hα
+  have ha_B : a.val ∈ (B β).val := hlt_le (Order.lt_succ_of_not_isMax (not_isMax α)) hα
   let lβ : gObj i₁ ⟶ colimit κ μ p (B β) :=
-    (l₀ : gObj i₁ ⟶ p.diag.obj a.1) ≫ colimit.ι κ μ p (B β) a.1 ha_B
+    (l₀ : gObj i₁ ⟶ p.diag.obj a.val) ≫ colimit.ι κ μ p (B β) a.val ha_B
   have hlβ_map : lβ ≫ colimit.map κ μ p (hB_le_Astar β) = l := by
     dsimp [lβ]
-    rw [Category.assoc, colimit.ι_map κ μ p (hB_le_Astar β) a.1 ha_B]
+    rw [Category.assoc, colimit.ι_map κ μ p (hB_le_Astar β) a.val ha_B]
     exact hl₀
   have hsq_β : CommSq t lβ r (colimit.π κ μ p (B β)) :=
     ⟨by rw [sq.w, ← hlβ_map, Category.assoc, colimit.map_π κ μ p (hB_le_Astar β)]⟩
@@ -822,49 +832,49 @@ theorem isAccessibleCategory_cardinalPureSubcategory
   have _ : IsCardinalFiltered I μ :=
     isCardinalFiltered_subtype hκμ.exists_isCardinalFiltered_set
   let I_pure : Set I := { A : I | IsCardinalPure κ (colimit.π κ μ p A) }
-  have hcof (A₀ : I) : ∃ (A : I_pure), A₀ ≤ A.1 := by
+  have hcof (A₀ : I) : ∃ (A : I_pure), A₀ ≤ A.val := by
     obtain ⟨A, hA₀, hApure⟩ :=
       CardinalPureSubcategory.exists_cofinal_isCardinalPure hκμ hgObj hT₀ p A₀
     exact ⟨⟨A, hApure⟩, hA₀⟩
   have hI_pure_filt : IsCardinalFiltered I_pure μ := by
     refine isCardinalFiltered_preorder I_pure μ fun K s hK ↦ ?_
     rw [← hasCardinalLT_iff_cardinal_mk_lt] at hK
-    obtain ⟨A, hA⟩ := hcof (IsCardinalFiltered.max (fun k ↦ (s k).1) hK)
-    exact ⟨A, fun k ↦ (leOfHom (IsCardinalFiltered.toMax (fun k' ↦ (s k').1) hK k)).trans hA⟩
+    obtain ⟨A, hA⟩ := hcof (IsCardinalFiltered.max (fun k ↦ (s k).val) hK)
+    exact ⟨A, fun k ↦ (leOfHom (IsCardinalFiltered.toMax (fun k' ↦ (s k').val) hK k)).trans hA⟩
   have _ : IsFiltered I_pure := isFiltered_of_isCardinalFiltered I_pure μ
   have _ : IsDirectedOrder I_pure := IsFiltered.isDirectedOrder I_pure
-  have _ : I_pure.mono_coe.functor.Final := (Monotone.final_functor_iff _).2 hcof
+  have _ : I_pure.subtypeVal_monotone.functor.Final := (Monotone.final_functor_iff _).2 hcof
   have hmap_pure {A₁ A₂ : I_pure} (h : A₁ ≤ A₂) :
       IsCardinalPure κ (colimit.map κ μ p h) := by
-    have _ : IsCardinalPure κ (colimit.map κ μ p h ≫ colimit.π κ μ p A₂.1) := by
+    have _ : IsCardinalPure κ (colimit.map κ μ p h ≫ colimit.π κ μ p A₂.val) := by
       rw [colimit.map_π κ μ p h]
-      exact A₁.2
-    exact IsCardinalPure.of_postcomp κ (colimit.map κ μ p h) (colimit.π κ μ p A₂.1)
+      exact A₁.property
+    exact IsCardinalPure.of_postcomp κ (colimit.map κ μ p h) (colimit.π κ μ p A₂.val)
   let D_pure : I_pure ⥤ CardinalPureSubcategory C κ :=
-    { obj A := { obj := colimit κ μ p A.1 }
+    { obj A := { obj := colimit κ μ p A.val }
       map f := ⟨colimit.map κ μ p (leOfHom f), hmap_pure (leOfHom f)⟩
       map_id _ := by ext; simp
       map_comp _ _ := by ext; simp }
   let t_pure : Cocone D_pure :=
     { pt := W
       ι :=
-        { app A := ⟨colimit.π κ μ p A.1, A.2⟩
+        { app A := ⟨colimit.π κ μ p A.val, A.property⟩
           naturality _ _ _ := by ext; simp [D_pure] } }
-  have hc_pure_C : IsColimit ((cocone κ μ p).whisker I_pure.mono_coe.functor) :=
-    (Functor.Final.isColimitWhiskerEquiv I_pure.mono_coe.functor (cocone κ μ p)).symm
+  have hc_pure_C : IsColimit ((cocone κ μ p).whisker I_pure.subtypeVal_monotone.functor) :=
+    (Functor.Final.isColimitWhiskerEquiv I_pure.subtypeVal_monotone.functor (cocone κ μ p)).symm
       (isColimit κ μ p)
   have hc_map : IsColimit ((cardinalPureInclusion C κ).mapCocone t_pure) :=
     IsColimit.ofIsoColimit hc_pure_C
-      (Cocone.ext (Iso.refl W.obj) fun A ↦ Category.comp_id (colimit.π κ μ p A.1))
+      (Cocone.ext (Iso.refl W.obj) fun A ↦ Category.comp_id (colimit.π κ μ p A.val))
   have _ : IsCardinalFiltered I_pure κ := IsCardinalFiltered.of_le I_pure hκμ.le
   refine ⟨I_pure, inferInstance, hI_pure_filt,
     ⟨{ diag := D_pure
        ι := t_pure.ι
        isColimit := isColimitOfReflects (cardinalPureInclusion C κ) hc_map
        prop_diag_obj A := by
-         have _ : IsCardinalPresentable (colimit κ μ p A.1) μ :=
-           CardinalPureSubcategory.isCardinalPresentable_colimit_subset hκμ.le p A.1
-         exact hG_of_presentable (colimit κ μ p A.1) }⟩⟩
+         have _ : IsCardinalPresentable (colimit κ μ p A.val) μ :=
+           CardinalPureSubcategory.isCardinalPresentable_colimit_subset hκμ.le p A.val
+         exact hG_of_presentable (colimit κ μ p A.val) }⟩⟩
 
 /-- When `C` is `κ`-accessible, `CardinalPureSubcategory C κ` is an accessible category. -/
 instance instIsAccessibleCategoryCardinalPureSubcategory

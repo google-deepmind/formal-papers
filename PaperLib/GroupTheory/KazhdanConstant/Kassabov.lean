@@ -50,6 +50,11 @@ sharpness witnesses:
 * `Equiv.Perm.isExpander_cayleyMultigraph_fin_two`
 * `Equiv.Perm.not_exists_pos_kazhdanConstant_of_lt_two`
 * `Equiv.Perm.not_exists_pos_isExpander_swap_finRotate`
+
+## References
+
+* Sean Eberhard, Luca Sabatini, *Expanding groups with large diameter*, arXiv:2602.13582 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -476,7 +481,7 @@ private theorem four_mul_natAbs_spechtChar_le_of_isCycle {N k D q : ℕ}
     {μ : N.Partition}
     (hrow : (YoungDiagram.ofPartition μ).rowLen 0 ≤ N - D)
     (hcol : (YoungDiagram.ofPartition μ).colLen 0 ≤ N - D)
-    {g : Equiv.Perm (Fin N)} (hg_cyc : g.IsCycle) (hg_supp : g.support.card = k) :
+    {g : Equiv.Perm (Fin N)} (hg_cyc : g.IsCycle) (hg_supp : g.supportFinset.card = k) :
     4 * (TauCeti.spechtChar μ g).natAbs ≤ TauCeti.standardCount (YoungDiagram.ofPartition μ) :=
   PaperLib.Equiv.Perm.natAbs_spechtChar_mul_le_of_isCycle hrow hcol hg_cyc hg_supp
     (fun _ _ _ _ hab hw hkw ha hτb hra hrb ↦
@@ -748,10 +753,10 @@ private theorem exists_expanding_generators_cube_power {r' : ℕ} (hr' : 100 ≤
             (ContRepresentation.isUnitary_iff_norm_map _).mpr fun σ x ↦ hπ.norm_map (φ_Ω σ) x
           obtain ⟨s, hs_mem, hs_disp⟩ := exists_mem_finset_disp_of_subgroup_disp hε_ASL_pos
             (hScube_kaz c) π_Ω hπ_Ω_unit hg_mem hg_disp
-          have hs_T : φ_Ω s.1 ∈ T := Finset.mem_union_left _
-            (Finset.mem_map.mpr ⟨s.1, Finset.mem_biUnion.mpr ⟨c, Finset.mem_univ c,
+          have hs_T : φ_Ω s.val ∈ T := Finset.mem_union_left _
+            (Finset.mem_map.mpr ⟨s.val, Finset.mem_biUnion.mpr ⟨c, Finset.mem_univ c,
               Finset.mem_image_of_mem Subtype.val hs_mem⟩, rfl⟩)
-          refine ⟨φ_Ω s.1, hs_T, ?_⟩
+          refine ⟨φ_Ω s.val, hs_T, ?_⟩
           have hle_pt : ε_pt ≤ ε_ASL * ((1 / 26 : ℝ) / 2) := by
             dsimp only [ε_pt]
             linarith
@@ -780,7 +785,7 @@ private theorem exists_expanding_generators_cube_power {r' : ℕ} (hr' : 100 ≤
                 ((YoungDiagram.ofPartition μ).colLen 0)
               dsimp only [D]
               omega
-            have hg_cyc_type : g_cyc.IsCycle ∧ g_cyc.support.card = k := by
+            have hg_cyc_type : g_cyc.IsCycle ∧ g_cyc.supportFinset.card = k := by
               refine Equiv.Perm.cycleType_eq_singleton_iff.mp ?_
               change (e_Ω.permCongr ((finRotate k).viaFintypeEmbedding x₀)).cycleType = {k}
               rw [Equiv.Perm.cycleType_permCongr, Equiv.Perm.viaFintypeEmbedding,
@@ -949,7 +954,7 @@ private theorem exists_expanding_generators_cube_power {r' : ℕ} (hr' : 100 ≤
               linarith
             let L10 : List (Fin 6) := [0, 1, 2, 3, 4, 5, 0, 1, 2, 3]
             let SubWalk := ∀ s : Fin L10.length, cubeCoordSubgroup (aslSubgroup r) (L10.get s)
-            let γOf (w : SubWalk) : Equiv.Perm Ω := (List.ofFn fun s ↦ (w s).1).reverse.prod
+            let γOf (w : SubWalk) : Equiv.Perm Ω := (List.ofFn fun s ↦ (w s).val).reverse.prod
             let avg_walk : U := ((Fintype.card SubWalk : ℂ)⁻¹) •
               ∑ w : SubWalk, π_Ω (γOf w * cycOfEmb x₀ * (γOf w)⁻¹) u
             have havg_walk_eq : avg_walk =
@@ -1120,10 +1125,10 @@ private theorem exists_expanding_generators_cube_power {r' : ℕ} (hr' : 100 ≤
                   refine (norm_add_le _ _).trans ?_
                   rw [hπ_Ω_unit.norm_map]
                   linarith
-              have hsum10 : (1 / 6 : ℝ) ≤ ∑ s : Fin L10.length, ‖π_Ω (w s).1 u - u‖ := by
-                have ht := hγ_big.trans (hlist_tri (List.ofFn fun s ↦ (w s).1).reverse)
+              have hsum10 : (1 / 6 : ℝ) ≤ ∑ s : Fin L10.length, ‖π_Ω (w s).val u - u‖ := by
+                have ht := hγ_big.trans (hlist_tri (List.ofFn fun s ↦ (w s).val).reverse)
                 rwa [List.map_reverse, List.sum_reverse, List.map_ofFn, List.sum_ofFn] at ht
-              have hex_s : ∃ s : Fin L10.length, (1 / 60 : ℝ) ≤ ‖π_Ω (w s).1 u - u‖ := by
+              have hex_s : ∃ s : Fin L10.length, (1 / 60 : ℝ) ≤ ‖π_Ω (w s).val u - u‖ := by
                 by_contra! hall_s
                 have hlen10 : L10.length = 10 := rfl
                 have hs_ne : (Finset.univ : Finset (Fin L10.length)).Nonempty :=
@@ -1135,11 +1140,11 @@ private theorem exists_expanding_generators_cube_power {r' : ℕ} (hr' : 100 ≤
                 linarith
               obtain ⟨s₀, hs₀_disp⟩ := hex_s
               obtain ⟨gen_s, hgen_mem, hgen_disp⟩ := exists_mem_finset_disp_of_subgroup_disp
-                hε_ASL_pos (hScube_kaz (L10.get s₀)) π_Ω hπ_Ω_unit (w s₀).2 hs₀_disp
-              have hs_T : φ_Ω gen_s.1 ∈ T := Finset.mem_union_left _
-                (Finset.mem_map.mpr ⟨gen_s.1, Finset.mem_biUnion.mpr ⟨L10.get s₀,
+                hε_ASL_pos (hScube_kaz (L10.get s₀)) π_Ω hπ_Ω_unit (w s₀).property hs₀_disp
+              have hs_T : φ_Ω gen_s.val ∈ T := Finset.mem_union_left _
+                (Finset.mem_map.mpr ⟨gen_s.val, Finset.mem_biUnion.mpr ⟨L10.get s₀,
                   Finset.mem_univ _, Finset.mem_image_of_mem Subtype.val hgen_mem⟩, rfl⟩)
-              refine ⟨φ_Ω gen_s.1, hs_T, ?_⟩
+              refine ⟨φ_Ω gen_s.val, hs_T, ?_⟩
               have heq_pt : ε_pt = ε_ASL * ((1 / 60 : ℝ) / 2) := by
                 dsimp only [ε_pt]
                 ring
@@ -1205,7 +1210,7 @@ theorem exists_expanding_cayleyMultigraph :
             (T : Set (Equiv.Perm (Fin n)))).IsExpander ε := by
   obtain ⟨L, ε₀, hε₀, hkass⟩ := kassabov_exists_expanding_generators
   obtain ⟨T₂, hT₂_card, _, hT₂_kaz⟩ := hkass 2 le_rfl
-  have hT₂_ne : T₂.Nonempty := Finset.nonempty_iff_ne_empty.mpr fun hemp ↦ by
+  have hT₂_ne : T₂.Nonempty := Finset.ne_empty_iff_nonempty.mp fun hemp ↦ by
     subst hemp
     simp only [Finset.coe_empty, Group.kazhdanConstant_empty] at hT₂_kaz
     linarith
@@ -1215,7 +1220,7 @@ theorem exists_expanding_cayleyMultigraph :
   refine ⟨L, ε, hε_pos, fun n hn ↦ ?_⟩
   obtain ⟨T, hT_card, hT_gen, hT_kaz⟩ := hkass n hn
   have hT_ne : (T : Set (Equiv.Perm (Fin n))).Nonempty :=
-    Set.nonempty_iff_ne_empty.mpr fun hemp ↦ by
+    Set.ne_empty_iff_nonempty.mp fun hemp ↦ by
       rw [hemp, Group.kazhdanConstant_empty] at hT_kaz
       linarith
   have hT_pos : 0 < (T.card : ℝ) :=
@@ -1291,7 +1296,7 @@ theorem exists_expanding_cayleyMultigraph_of_finite :
           (Group.cayleyMultigraph (Equiv.Perm α) (T : Set (Equiv.Perm α))).IsExpander ε := by
   obtain ⟨L, ε₀, hε₀, hgen_fin⟩ := exists_expanding_generators_of_finite
   obtain ⟨T₂, hT₂_card, _, hT₂_kaz⟩ := hgen_fin (ULift (Fin 2)) (by simp)
-  have hT₂_ne : T₂.Nonempty := Finset.nonempty_iff_ne_empty.mpr fun hemp ↦ by
+  have hT₂_ne : T₂.Nonempty := Finset.ne_empty_iff_nonempty.mp fun hemp ↦ by
     subst hemp
     simp only [Finset.coe_empty, Group.kazhdanConstant_empty] at hT₂_kaz
     linarith
@@ -1300,7 +1305,7 @@ theorem exists_expanding_cayleyMultigraph_of_finite :
   refine ⟨L, ε, by positivity, fun α _ hcard ↦ ?_⟩
   obtain ⟨T, hT_card, hT_gen, hT_kaz⟩ := hgen_fin α hcard
   have hT_ne : (T : Set (Equiv.Perm α)).Nonempty :=
-    Set.nonempty_iff_ne_empty.mpr fun hemp ↦ by
+    Set.ne_empty_iff_nonempty.mp fun hemp ↦ by
       rw [hemp, Group.kazhdanConstant_empty] at hT_kaz
       linarith
   have hT_pos : 0 < (T.card : ℝ) :=

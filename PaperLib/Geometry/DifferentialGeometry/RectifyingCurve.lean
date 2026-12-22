@@ -61,10 +61,10 @@ of rectifying curves in oriented Euclidean $3$-space `EuclideanSpace ℝ (Fin 3)
 
 ## Source correspondence
 
-- `\label{sec:rectifying_curves}`: `InnerProductGeometry.IsFrenetCurveOn`,
+- `InnerProductGeometry.IsFrenetCurveOn`,
   `InnerProductGeometry.IsRectifyingCurveOn`,
   `InnerProductGeometry.isRectifyingCurveOn_Ioo_iff_norm_sq_eq`
-- `\label{def:unit_speed_frenet_and_rectifying}`: `InnerProductGeometry.IsFrenetCurveOn`,
+- `InnerProductGeometry.IsFrenetCurveOn`,
   `InnerProductGeometry.isFrenetCurveOn_def`, `InnerProductGeometry.isFrenetCurveOn_iff`,
   `InnerProductGeometry.IsFrenetCurveOn.mono`, `InnerProductGeometry.IsRectifyingCurveOn`,
   `InnerProductGeometry.isRectifyingCurveOn_def`, `InnerProductGeometry.isRectifyingCurveOn_iff`,
@@ -74,7 +74,7 @@ of rectifying curves in oriented Euclidean $3$-space `EuclideanSpace ℝ (Fin 3)
   `InnerProductGeometry.rectifyingBinormalCoord`,
   `InnerProductGeometry.rectifyingBinormalCoord_def`,
   `InnerProductGeometry.rectifyingBinormalCoord_const`
-- `\label{prop:unit_speed_frenet_and_rectifying_coords}`:
+-
   `InnerProductGeometry.IsFrenetCurveOn.norm_deriv`,
   `InnerProductGeometry.IsFrenetCurveOn.deriv_ne_zero`,
   `InnerProductGeometry.IsFrenetCurveOn.curveNormalAccel_ne_zero`,
@@ -86,11 +86,11 @@ of rectifying curves in oriented Euclidean $3$-space `EuclideanSpace ℝ (Fin 3)
   `InnerProductGeometry.cross3_deriv_deriv_of_unitSpeed`,
   `InnerProductGeometry.eq_rectifyingTangentCoord_smul_add_rectifyingBinormalCoord`,
   `InnerProductGeometry.isRectifyingCurveOn_iff_inner_principalNormal_eq_zero`
-- `\label{thm:chen_rectifying_curve_characterization}`:
+-
   `InnerProductGeometry.isRectifyingCurveOn_Ioo_iff_norm_sq_eq`,
   `InnerProductGeometry.not_isRectifyingCurveOn_add_const`,
   `InnerProductGeometry.exists_not_isRectifyingCurveOn_add_const`
-- `\label{prop:rectifying_curve_witnesses}`:
+-
   `InnerProductGeometry.cylindricalRectifyingCurve`,
   `InnerProductGeometry.cylindricalRectifyingCurve_def`,
   `InnerProductGeometry.cylindricalRectifyingCurve_apply_zero`,
@@ -103,6 +103,11 @@ of rectifying curves in oriented Euclidean $3$-space `EuclideanSpace ℝ (Fin 3)
   `InnerProductGeometry.not_isRectifyingCurveOn_circularHelix_zero`,
   `InnerProductGeometry.exists_isRectifyingCurveOn_frenet`,
   `InnerProductGeometry.exists_not_isRectifyingCurveOn_frenet`
+
+## References
+
+* Absos Ali Shaikh, Pinaki Ranjan Ghosh, *Rectifying curves on a smooth surface immersed in the
+  euclidean space*, arXiv:1808.03270 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -33,6 +33,12 @@ Gamma-normalized Gegenbauer-to-Jacobi bridge and shifted-weight `L²` norm again
   bridge and exact `L²` squared norm of `gegenbauerPoly ℝ lam n` against
   `(1 - t ^ 2) ^ (lam - 3 / 2)` for `1 / 2 < lam`.
 * `Polynomial.not_intervalIntegrable_one_sub_sq_inv`: sharpness at `α = 0` / `lam = 1 / 2`.
+
+## References
+
+* C. Quesne, *Comment on `Exact solution of the position-dependent effective mass and angular
+  frequency Schr\"odinger equation: harmonic oscillator model with quantized confinement
+  parameter'*, arXiv:2105.02707 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

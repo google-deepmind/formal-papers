@@ -86,6 +86,8 @@ coordinate embeddings, forgetful functors, isomorphisms, and arbitrary Cartesian
   2008, doi:10.2991/978-94-91216-35-0, ISBN 978-94-91216-35-0.
 - N. Bourbaki, *Elements of Mathematics. General Topology. Part 1*, Hermann / Addison-Wesley,
   1966.
+* Wolfgang Herfort, Karl H. Hofmann, Francesco G. Russo, *A short note on coproducts of abelian
+  pro-Lie groups*, arXiv:2304.11544 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -447,19 +449,19 @@ variable {A B : Type u} [Group A] [TopologicalSpace A] [IsTopologicalGroup A]
 /-- Build an isomorphism in `PaperLib.TopGrpCat` from a `ContinuousMulEquiv`. -/
 def ContinuousMulEquiv.toTopGrpCatIso (e : A ≃ₜ* B) :
     TopGrpCat.of A ≅ TopGrpCat.of B where
-  hom := TopGrpCat.ofHom e
-  inv := TopGrpCat.ofHom e.symm
+  hom := TopGrpCat.ofHom e.toContinuousMonoidHom
+  inv := TopGrpCat.ofHom e.symm.toContinuousMonoidHom
   hom_inv_id := TopGrpCat.hom_ext <| _root_.ContinuousMonoidHom.ext e.symm_apply_apply
   inv_hom_id := TopGrpCat.hom_ext <| _root_.ContinuousMonoidHom.ext e.apply_symm_apply
 
 @[simp]
 theorem ContinuousMulEquiv.toTopGrpCatIso_hom (e : A ≃ₜ* B) :
-    (ContinuousMulEquiv.toTopGrpCatIso e).hom = TopGrpCat.ofHom (e : A →ₜ* B) := by
+    (ContinuousMulEquiv.toTopGrpCatIso e).hom = TopGrpCat.ofHom e.toContinuousMonoidHom := by
   rfl
 
 @[simp]
 theorem ContinuousMulEquiv.toTopGrpCatIso_inv (e : A ≃ₜ* B) :
-    (ContinuousMulEquiv.toTopGrpCatIso e).inv = TopGrpCat.ofHom (e.symm : B →ₜ* A) := by
+    (ContinuousMulEquiv.toTopGrpCatIso e).inv = TopGrpCat.ofHom e.symm.toContinuousMonoidHom := by
   rfl
 
 end TopGrpIso
@@ -817,21 +819,21 @@ variable {A B : Type u} [Group A] [TopologicalSpace A] [IsTopologicalGroup A] [I
 /-- Build an isomorphism in `PaperLib.AbProLieGrpCat` from a `ContinuousMulEquiv`. -/
 def ContinuousMulEquiv.toAbProLieGrpCatIso (e : A ≃ₜ* B) :
     AbProLieGrpCat.of A hA ≅ AbProLieGrpCat.of B hB where
-  hom := AbProLieGrpCat.ofHom e
-  inv := AbProLieGrpCat.ofHom e.symm
+  hom := AbProLieGrpCat.ofHom e.toContinuousMonoidHom
+  inv := AbProLieGrpCat.ofHom e.symm.toContinuousMonoidHom
   hom_inv_id := AbProLieGrpCat.hom_ext <| _root_.ContinuousMonoidHom.ext e.symm_apply_apply
   inv_hom_id := AbProLieGrpCat.hom_ext <| _root_.ContinuousMonoidHom.ext e.apply_symm_apply
 
 @[simp]
 theorem ContinuousMulEquiv.toAbProLieGrpCatIso_hom (e : A ≃ₜ* B) :
     (ContinuousMulEquiv.toAbProLieGrpCatIso (hA := hA) (hB := hB) e).hom =
-      AbProLieGrpCat.ofHom (hA := hA) (hB := hB) (e : A →ₜ* B) := by
+      AbProLieGrpCat.ofHom (hA := hA) (hB := hB) e.toContinuousMonoidHom := by
   rfl
 
 @[simp]
 theorem ContinuousMulEquiv.toAbProLieGrpCatIso_inv (e : A ≃ₜ* B) :
     (ContinuousMulEquiv.toAbProLieGrpCatIso (hA := hA) (hB := hB) e).inv =
-      AbProLieGrpCat.ofHom (hA := hB) (hB := hA) (e.symm : B →ₜ* A) := by
+      AbProLieGrpCat.ofHom (hA := hB) (hB := hA) e.symm.toContinuousMonoidHom := by
   rfl
 
 end AbProLieIso

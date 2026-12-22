@@ -33,6 +33,11 @@ standard Lean axioms.
   `Digraph.IsModularPartition.isStrongModule_biUnion_iff`
 * `SimpleGraph.isModule_toDigraph`, `SimpleGraph.isPrimeDigraph_toDigraph`,
   `SimpleGraph.isModularPartition_toDigraph`, `SimpleGraph.modularQuotient_toDigraph`
+
+## References
+
+* Henning Koehler, *Modular decomposition of transitive graphs and transitively orienting their
+  complements*, arXiv:1710.04333 (2017) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -159,7 +164,7 @@ theorem IsModule.isModule_image_iff_induce (hM : D.IsModule M) (S : Set M) :
   by_cases hxM : x ∈ M
   · simpa only [induce_adj] using
       hS (fun hmem : (⟨x, hxM⟩ : M) ∈ S ↦ hx ⟨⟨x, hxM⟩, hmem, rfl⟩) hu' hv'
-  · exact hM hxM u'.2 v'.2
+  · exact hM hxM u'.property v'.property
 
 theorem IsModule.isModule_subset_iff (hM : D.IsModule M) (hNM : N ⊆ M) :
     D.IsModule N ↔ (D.induce M).IsModule (Subtype.val ⁻¹' N) := by

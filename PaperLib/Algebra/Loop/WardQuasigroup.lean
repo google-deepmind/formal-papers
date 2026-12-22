@@ -32,6 +32,11 @@ Foundational theory of unipotent, paramedial, left modular, and Ward quasigroups
 - `Quasigroup.IsWard.isMedial_iff_isLeftModular`, `Quasigroup.IsWard.isMedial_iff_comm`:
   subtractive (abelian Ward) quasigroup equivalence with mediality and left modularity, plus
   nontrivial medial and non-medial Ward quasigroup witnesses.
+
+## References
+
+* Wieslaw A. Dudek, Robert A. R. Monzo, *Biquasigroups linear over a group*, arXiv:2105.05505
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

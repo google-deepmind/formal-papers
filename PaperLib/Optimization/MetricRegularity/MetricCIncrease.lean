@@ -35,6 +35,11 @@ perturbation stability:
 - `VariationalAnalysis.exactSurjectionBound`,
   `VariationalAnalysis.exactSurjectionBound_pos_iff_surjective`,
   `VariationalAnalysis.exactSurjectionBound_eq_iInf_sphere_adjoint`.
+
+## References
+
+* Amos Uderzo, *Marginal Analysis of Convex Optimization Problems with Set-Valued Inclusion
+  Constraints*, arXiv:2412.04155 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

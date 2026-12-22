@@ -108,6 +108,8 @@ vector spaces and `p`-normed / `p`-Banach spaces:
   DOI `10.1016/j.jfa.2019.108354`.
 * N. J. Kalton, N. T. Peck, and J. W. Roberts, *An F-space Sampler*, Cambridge Univ. Press, 1984,
   DOI `10.1017/cbo9780511662447`.
+* Marek Cúth, Tomáš Raunig, *Canonical embedding of Lipschitz-free $p$-spaces*, arXiv:2311.02920
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -383,7 +385,7 @@ theorem pConvexHull_eq_empty {A : Set X} : pConvexHull p A = ∅ ↔ A = ∅ :=
 
 @[simp]
 theorem pConvexHull_nonempty_iff {A : Set X} : (pConvexHull p A).Nonempty ↔ A.Nonempty := by
-  rw [Set.nonempty_iff_ne_empty, Set.nonempty_iff_ne_empty, not_iff_not, pConvexHull_eq_empty]
+  rw [← Set.ne_empty_iff_nonempty, ← Set.ne_empty_iff_nonempty, not_iff_not, pConvexHull_eq_empty]
 
 /-- At `p = 1`, `pConvexHull 1 A` coincides with Mathlib's `convexHull ℝ A`. -/
 theorem pConvexHull_one_eq_convexHull (A : Set X) : pConvexHull 1 A = convexHull ℝ A :=
@@ -490,11 +492,11 @@ theorem mem_pConvexHull_iff_exists_finset {A : Set X} (hp : 0 < p) {w : X} :
     · rw [← hsum]
       exact Finset.sum_bij (fun k hk ↦ ⟨k, Finset.mem_range.mp hk⟩)
         (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Fin.ext_iff.mp h)
-        (fun i _ ↦ ⟨i.1, Finset.mem_range.mpr i.2, Fin.eta i i.2⟩)
+        (fun i _ ↦ ⟨i.val, Finset.mem_range.mpr i.isLt, Fin.eta i i.isLt⟩)
         (fun k hk ↦ by simp [Finset.mem_range.mp hk])
     · exact Finset.sum_bij (fun k hk ↦ ⟨k, Finset.mem_range.mp hk⟩)
         (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Fin.ext_iff.mp h)
-        (fun i _ ↦ ⟨i.1, Finset.mem_range.mpr i.2, Fin.eta i i.2⟩)
+        (fun i _ ↦ ⟨i.val, Finset.mem_range.mpr i.isLt, Fin.eta i i.isLt⟩)
         (fun k hk ↦ by simp [Finset.mem_range.mp hk])
   · rintro ⟨s, c, v, hv, hc, hsum, rfl⟩
     exact (isPConvex_pConvexHull p A).sum_smul_mem hp
@@ -959,7 +961,7 @@ theorem exists_linearIndependent_of_mem_pConvexHull_of_norm_eq_one
   let e : Fin N ≃ F := Equiv.ofBijective
     (fun i : Fin N ↦ (⟨v i, Finset.mem_map.mpr ⟨i, Finset.mem_univ i, rfl⟩⟩ : F))
     ⟨fun _ _ h ↦ hv_inj (Subtype.ext_iff.mp h),
-      fun u ↦ let ⟨i, _, hi⟩ := Finset.mem_map.mp u.2; ⟨i, Subtype.ext hi⟩⟩
+      fun u ↦ let ⟨i, _, hi⟩ := Finset.mem_map.mp u.property; ⟨i, Subtype.ext hi⟩⟩
   have he_val : ∀ i : Fin N, ((e i : F) : X) = v i := fun _ ↦ rfl
   have hval_eq : (Subtype.val : F → X) = v ∘ e.symm := by
     ext u; change (u : X) = v (e.symm u)
@@ -1083,23 +1085,23 @@ theorem exists_basis_norm_rpow_eq_sum
     have hb_val : ∀ i, b i = ((e.symm i : B) : X) := fun i ↦ by
       dsimp only [b]; rw [Module.Basis.reindex_apply]
       exact Module.Basis.extendLe_apply_self hli_on hFZ hZspan (e.symm i)
-    let emb : F → Fin (Module.finrank ℝ X) := fun v ↦ e ⟨v.1, hFB v.2⟩
+    let emb : F → Fin (Module.finrank ℝ X) := fun v ↦ e ⟨v.val, hFB v.property⟩
     have hemb_inj : Function.Injective emb := fun v₁ v₂ h ↦ by
-      have h' : (⟨v₁.1, hFB v₁.2⟩ : B) = ⟨v₂.1, hFB v₂.2⟩ := e.injective h
+      have h' : (⟨v₁.val, hFB v₁.property⟩ : B) = ⟨v₂.val, hFB v₂.property⟩ := e.injective h
       exact Subtype.ext (congrArg (Subtype.val : B → X) h')
-    have hemb_symm : ∀ v : F, ((e.symm (emb v) : B) : X) = v.1 := fun v ↦ by
+    have hemb_symm : ∀ v : F, ((e.symm (emb v) : B) : X) = v.val := fun v ↦ by
       dsimp only [emb]; rw [e.symm_apply_apply]
     have ha_emb : ∀ v : F, a (emb v) = ‖x‖ * c v := fun v ↦ by
       dsimp only [a]
-      have hmem : ((e.symm (emb v) : B) : X) ∈ F := by rw [hemb_symm v]; exact v.2
+      have hmem : ((e.symm (emb v) : B) : X) ∈ F := by rw [hemb_symm v]; exact v.property
       simp only [hmem, ↓reduceDIte]
       congr 2; exact Subtype.ext (hemb_symm v)
     have ha_outside : ∀ i, i ∉ Finset.univ.image emb → a i = 0 := fun i hi ↦ by
       dsimp only [a]; split_ifs with hmem
       · exfalso
-        refine hi (Finset.mem_image.mpr ⟨⟨(e.symm i : B).1, hmem⟩, Finset.mem_univ _, ?_⟩)
+        refine hi (Finset.mem_image.mpr ⟨⟨(e.symm i : B).val, hmem⟩, Finset.mem_univ _, ?_⟩)
         dsimp only [emb]
-        have hsub_eq : (⟨(e.symm i : B).1, hFB hmem⟩ : B) = e.symm i := rfl
+        have hsub_eq : (⟨(e.symm i : B).val, hFB hmem⟩ : B) = e.symm i := rfl
         rw [hsub_eq, e.apply_symm_apply]
       · rfl
     refine ⟨b, a, hb_in_Z, ?_, ?_⟩

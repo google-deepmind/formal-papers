@@ -38,6 +38,11 @@ nontrivial vertex-type and straight-line planar butterfly witnesses.
 * **Witnesses**: `SimpleGraph.nontrivial_onePointUnionPair_top_fin2`,
   `SimpleGraph.nontrivial_onePointUnionPower_three_top_fin2`,
   `SimpleGraph.exists_isStraightLinePlanar_onePointUnionPair_nontrivial`.
+
+## References
+
+* Arun J Manattu, Athira Vinay, Aparna Lakshmanan S, *On a conjecture about the strong odd
+  chromatic number of planar graphs*, arXiv:2602.03259 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -146,7 +151,7 @@ noncomputable def onePointUnionVertexEquiv [Nonempty ι] (x : ∀ i, V i) :
           rcases (onePointUnionSetoid_r_mk x i j u v).mp h with ⟨rfl, he⟩ | ⟨rfl, rfl⟩
           · obtain rfl := eq_of_heq he; rfl
           · simp)
-      invFun := fun | none => onePointUnionCenter x | some ⟨i, v⟩ => onePointUnionMk x i v.1
+      invFun := fun | none => onePointUnionCenter x | some ⟨i, v⟩ => onePointUnionMk x i v.val
       left_inv := fun u ↦ Quotient.inductionOn u fun ⟨i, v⟩ ↦ by
         by_cases hv : v = x i
         · simp only [Quotient.lift_mk, hv, ↓reduceDIte]
@@ -172,7 +177,7 @@ noncomputable def onePointUnionVertexEquiv [Nonempty ι] (x : ∀ i, V i) :
 
 @[simp, grind =] lemma onePointUnionVertexEquiv_symm_some [Nonempty ι] (x : ∀ i, V i)
     (p : Σ i, {v : V i // v ≠ x i}) :
-    (onePointUnionVertexEquiv x).symm (some p) = onePointUnionMk x p.1 p.2.1 := rfl
+    (onePointUnionVertexEquiv x).symm (some p) = onePointUnionMk x p.1 p.2.val := rfl
 
 /-- Finite vertex-count identity `|V(I_x(G_i))| + |ι| = 1 + ∑ i, |V_i|`. -/
 theorem card_onePointUnionVertex [Nonempty ι] [Fintype ι] [∀ i, Fintype (V i)]
@@ -418,9 +423,9 @@ variable {V₁ V₂ : Type*}
 def onePointUnionPairIso (G₁ : SimpleGraph V₁) (G₂ : SimpleGraph V₂) (x₁ : V₁) (x₂ : V₂) :
     (G₁.induce ({x₁} : Set V₁)) ≃g (G₂.induce ({x₂} : Set V₂)) where
   toFun _ := ⟨x₂, rfl⟩; invFun _ := ⟨x₁, rfl⟩
-  left_inv u := Subtype.ext u.2.symm; right_inv v := Subtype.ext v.2.symm
+  left_inv u := Subtype.ext u.property.symm; right_inv v := Subtype.ext v.property.symm
   map_rel_iff' {u v} := ⟨fun h ↦ False.elim (G₂.loopless.irrefl _ h),
-    fun h ↦ False.elim (G₁.ne_of_adj h (u.2.trans v.2.symm))⟩
+    fun h ↦ False.elim (G₁.ne_of_adj h (u.property.trans v.property.symm))⟩
 
 @[simp, grind =] lemma onePointUnionPairIso_apply (G₁ : SimpleGraph V₁) (G₂ : SimpleGraph V₂)
     (x₁ : V₁) (x₂ : V₂) (u : ({x₁} : Set V₁)) :

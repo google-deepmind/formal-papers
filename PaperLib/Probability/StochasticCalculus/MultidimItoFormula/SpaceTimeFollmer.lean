@@ -35,6 +35,12 @@ deterministic pathwise multidimensional space-time Itô formula:
   `ProbabilityTheory.exists_isSpaceTimeC12_not_contDiff2`.
 * `ProbabilityTheory.tendsto_weighted_covarSum_of_hasPathwiseQuadVarAlong`,
   `ProbabilityTheory.tendsto_spacetime_foellmer_ito_multidim`.
+
+## References
+
+* Bangyan Liao, Chenglei Yu, Yuchen Yang, Chuanrui Wang, Zhisheng Song, et al., *Path Integral
+  Value Matching for Linear Quadratic Stochastic Optimal Control*, arXiv:2608.10777 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

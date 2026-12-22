@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.MeasureTheory.Integral.CircleIntegral
 
 import Mathlib.Analysis.Complex.CauchyIntegral
@@ -64,6 +65,12 @@ This module develops the complex-analytic theory of Faber series on planar conti
   `Complex.hasUniformFaberSeries_exp_closedBall`,
   `Complex.not_hasUniformFaberSeries_indicator_zero`: explicit exponential and non-tautology
   witnesses.
+
+## References
+
+* Fernando V. Ravelo, Pedro S. Peixoto, Martin Schreiber, *An explicit exponential time
+  integrator based on Faber polynomials and its application to seismic wave modelling*,
+  arXiv:2211.00084 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

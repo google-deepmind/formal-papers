@@ -26,9 +26,14 @@ ordering and domain-sharpness witnesses.
   the Hoorfar--Qi two-parameter telescoping series identity.
 - `Real.rogersDilogarithm_special_chain`, `Real.not_strictMono_rogersDilogarithm_beyond_one`:
   positivity/ordering and domain-sharpness witnesses.
+
+## References
+
+* Chance Sanford, *A Dilogarithm Series and a Generalization of a Theorem of Bridgeman*,
+  arXiv:2410.21619 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Set
 open scoped Topology

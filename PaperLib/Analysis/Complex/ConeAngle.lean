@@ -63,6 +63,11 @@ inner product space geometry lemmas:
   `Complex.ne_zero_and_angle_fin_le_two_arctan_of_rightAngle`
 * `Complex.ne_zero_and_angle_le_two_arctan_add_two_arcsin_of_rightAngle`,
   `Complex.ne_zero_and_angle_fin_le_two_arctan_add_two_arcsin_of_rightAngle`
+
+## References
+
+* Alexander Barvinok, *Approximating permanents and hafnians*, arXiv:1601.07518 (2017) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

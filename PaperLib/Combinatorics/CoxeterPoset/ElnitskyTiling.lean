@@ -28,6 +28,8 @@ systems `cs : CoxeterSystem M W` (Elnitsky 1997; Björner–Brenti 2005):
 * S. Elnitsky, *Rhombic tilings of polygons and classes of reduced words in Coxeter groups*,
   J. Combin. Theory Ser. A 77(2) (1997), 193–221.
 * A. Björner and F. Brenti, *Combinatorics of Coxeter Groups*, Springer GTM 231 (2005).
+* Robert Nicolaides, Peter Rowley, *The Bruhat Order of a Finite Coxeter Group and Elnitsky
+  Tilings*, arXiv:2407.07975 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

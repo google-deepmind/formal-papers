@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Combinatorics.Grid.ArchimedeanGrid.Defs
+public import PaperLib.Combinatorics.Grid.HexagonalLattice
 public import PaperLib.Combinatorics.Grid.TriangularLattice
 public import PaperLib.Combinatorics.SimpleGraph.IdentifyingCode.Basic
 
@@ -15,9 +16,12 @@ neighborhood identities, and `ℤ × ℤ`-periodic models:
 1. **Triangular grid ($3^6$, `SimpleGraph.triangularLatticeGraph`)**: unit steps
    `PaperLib.SimpleGraph.triangularStep`, embedding `PaperLib.SimpleGraph.triangularLatticeEmbed`,
    $60^\circ$ rotation, vertex-transitivity, and twin-freeness.
-2. **Hexagonal grid ($6^3$, `PaperLib.SimpleGraph.hexagonalGrid`)**: induced on `(a + b) % 3 ≠ 0`,
-   unit-distance embedding, cyclic neighbors, $3$-regularity, triangle-freeness, connectedness,
-   vertex- and dihedral dart-transitivity, twin-freeness, and periodic model.
+2. **Hexagonal grid ($6^3$, `PaperLib.SimpleGraph.hexagonalGrid`)**: factored onto
+   `SimpleGraph.hexagonalLatticeGraph` on `Combinatorics.Grid.hexagonalVertSet` via
+   `PaperLib.SimpleGraph.hexagonalVertexEquiv` and
+   `PaperLib.SimpleGraph.hexagonalGridIsoHexagonalLatticeGraph`, with unit-distance embedding,
+   cyclic neighbors, $3$-regularity, triangle-freeness, connectedness, vertex- and dihedral
+   dart-transitivity, twin-freeness, and periodic model.
 3. **Trihexagonal grid ($3.6.3.6$, `PaperLib.SimpleGraph.trihexagonalGrid`)**: induced on
    `a % 2 = 0 ∨ b % 2 = 0`, unit-distance embedding, cyclic neighbors, $4$-regularity, opposite
    triangles, connectedness, vertex- and dihedral dart-transitivity, twin-freeness, and periodic
@@ -31,7 +35,9 @@ neighborhood identities, and `ℤ × ℤ`-periodic models:
 * $3^6$: `PaperLib.SimpleGraph.triangularStep`, `PaperLib.SimpleGraph.triangularStepIndex`,
   `PaperLib.SimpleGraph.triangularLatticeEmbed`, `PaperLib.SimpleGraph.triangularLatticeRot60`,
   `PaperLib.SimpleGraph.triangularLatticeRot60Iso`.
-* $6^3$: `PaperLib.SimpleGraph.HexagonalVertex`, `PaperLib.SimpleGraph.hexagonalGrid`,
+* $6^3$: `PaperLib.SimpleGraph.HexagonalVertex`, `PaperLib.SimpleGraph.hexagonalVertexEquiv`,
+  `PaperLib.SimpleGraph.hexagonalGrid`,
+  `PaperLib.SimpleGraph.hexagonalGridIsoHexagonalLatticeGraph`,
   `PaperLib.SimpleGraph.hexagonalEmbed`, `PaperLib.SimpleGraph.hexagonalCyclicNeighbors`,
   `PaperLib.SimpleGraph.hexagonalShiftIso`, `PaperLib.SimpleGraph.hexagonalPeriodicEquiv`.
 * $3.6.3.6$: `PaperLib.SimpleGraph.TrihexagonalVertex`, `PaperLib.SimpleGraph.trihexagonalGrid`,
@@ -84,6 +90,8 @@ neighborhood identities, and `ℤ × ℤ`-periodic models:
 * R. Shrock and S.-H. Tsai, *Phys. Rev. E* 56 (1997), 4111–4124 (DOI: 10.1103/physreve.56.4111).
 * J. Matoušek, *Lectures on Discrete Geometry*, Springer, 2002 (DOI: 10.1007/978-1-4613-0039-7).
 * P. McMullen, *Geometric Regular Polytopes*, Cambridge, 2020 (DOI: 10.1017/9781108778992).
+* Rudini M. Sampaio, *Identifying codes of Archimedean grids*, arXiv:2610.32192 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -120,7 +128,7 @@ private lemma truncationAutPerm_trans {W : Type*} {H : _root_.SimpleGraph W} {d 
       truncationAutPerm c ψ (φ w) (truncationAutPerm c φ w a) := by
   apply (c (ψ (φ w))).injective; apply Subtype.ext
   have h1 := truncationAutPerm_apply c (φ.trans ψ) w a
-  change (c (ψ (φ w)) (truncationAutPerm c (φ.trans ψ) w a)).1 = ψ (φ (c w a).1) at h1
+  change (c (ψ (φ w)) (truncationAutPerm c (φ.trans ψ) w a)).val = ψ (φ (c w a).val) at h1
   rw [h1, truncationAutPerm_apply, truncationAutPerm_apply]
 
 private lemma truncationAutPerm_symm_eq {W : Type*} {H : _root_.SimpleGraph W} {d : ℕ}
@@ -332,8 +340,8 @@ private lemma triangularLatticeEmbed_triangularStep_eq_regularUnitPolygon (i : F
         ω ^ k := fun k ↦ by
     have harg : (((2 * Real.pi / 6 * (k : ℝ)) : ℝ) : ℂ) * _root_.Complex.I =
         (k : ℕ) * (((Real.pi / 3 : ℝ) : ℂ) * _root_.Complex.I) := by push_cast; ring
-    rw [harg, _root_.Complex.exp_nat_mul, hexp1]
-  rw [hinv, one_mul, hexp_pow i.1]
+    rw [harg, Complex.exp_natCast_mul, hexp1]
+  rw [hinv, one_mul, hexp_pow i.val]
   fin_cases i <;> dsimp
   · apply _root_.Complex.ext <;> simp [triangularStep]
   · exact _root_.Complex.ext (by simp [triangularStep, ω]; norm_num) (by simp [triangularStep, ω])
@@ -373,9 +381,25 @@ section HexagonalGrid
   deriving DecidableEq
 /-- `(1, 0)` witnesses nonemptiness of `PaperLib.SimpleGraph.HexagonalVertex`. -/
 instance instNonemptyHexagonalVertex : Nonempty HexagonalVertex := ⟨⟨(1, 0), by decide⟩⟩
-/-- The hexagonal (honeycomb) Archimedean grid $6^3$, induced on `(coords.1 + coords.2) % 3 ≠ 0`. -/
+/-- Canonical equivalence between `PaperLib.SimpleGraph.HexagonalVertex` and
+`Combinatorics.Grid.hexagonalVertSet`. -/
+@[expose] def hexagonalVertexEquiv : HexagonalVertex ≃ hexagonalVertSet where
+  toFun v := ⟨v.coords, v.mod_ne⟩
+  invFun v := ⟨v.val, v.property⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+/-- Forward coordinate evaluation of `PaperLib.SimpleGraph.hexagonalVertexEquiv`. -/
+@[simp, grind =]
+theorem hexagonalVertexEquiv_apply_coe (v : HexagonalVertex) :
+    (hexagonalVertexEquiv v).val = v.coords := rfl
+/-- Inverse coordinate evaluation of `PaperLib.SimpleGraph.hexagonalVertexEquiv`. -/
+@[simp, grind =]
+theorem hexagonalVertexEquiv_symm_apply_coords (v : hexagonalVertSet) :
+    (hexagonalVertexEquiv.symm v).coords = v.val := rfl
+/-- The hexagonal (honeycomb) Archimedean grid $6^3$, factored onto
+`SimpleGraph.hexagonalLatticeGraph` via `PaperLib.SimpleGraph.hexagonalVertexEquiv`. -/
 @[expose] def hexagonalGrid : _root_.SimpleGraph HexagonalVertex :=
-  triangularLatticeGraph.comap HexagonalVertex.coords
+  hexagonalLatticeGraph.comap hexagonalVertexEquiv
 /-- Definitional unfolding of `PaperLib.SimpleGraph.hexagonalGrid`. -/
 theorem hexagonalGrid_def :
     hexagonalGrid = triangularLatticeGraph.comap HexagonalVertex.coords := rfl
@@ -385,6 +409,20 @@ theorem hexagonalGrid_adj {u v : HexagonalVertex} :
 /-- Decidable adjacency relation on `PaperLib.SimpleGraph.hexagonalGrid`. -/
 instance instDecidableRelHexagonalGridAdj : DecidableRel hexagonalGrid.Adj :=
   fun u v ↦ inferInstanceAs (Decidable (triangularLatticeGraph.Adj u.coords v.coords))
+/-- Canonical graph isomorphism between `PaperLib.SimpleGraph.hexagonalGrid` and
+`SimpleGraph.hexagonalLatticeGraph`. -/
+@[expose] def hexagonalGridIsoHexagonalLatticeGraph :
+    hexagonalGrid ≃g hexagonalLatticeGraph where
+  toEquiv := hexagonalVertexEquiv
+  map_rel_iff' := Iff.rfl
+/-- Forward evaluation of `PaperLib.SimpleGraph.hexagonalGridIsoHexagonalLatticeGraph`. -/
+@[simp, grind =]
+theorem hexagonalGridIsoHexagonalLatticeGraph_apply (v : HexagonalVertex) :
+    hexagonalGridIsoHexagonalLatticeGraph v = hexagonalVertexEquiv v := rfl
+/-- Inverse evaluation of `PaperLib.SimpleGraph.hexagonalGridIsoHexagonalLatticeGraph`. -/
+@[simp, grind =]
+theorem hexagonalGridIsoHexagonalLatticeGraph_symm_apply (v : hexagonalVertSet) :
+    hexagonalGridIsoHexagonalLatticeGraph.symm v = hexagonalVertexEquiv.symm v := rfl
 
 /-- Euclidean placement of `PaperLib.SimpleGraph.HexagonalVertex` in `ℂ`. -/
 @[expose] noncomputable def hexagonalEmbed : HexagonalVertex ↪ ℂ :=
@@ -407,10 +445,8 @@ theorem isFaithfulUnitDistEmbedding_hexagonalGrid :
 private lemma hexagonal_step_exists {w : HexagonalVertex} {m : Fin 6}
     (hm : ((w.coords + triangularStep m).1 + (w.coords + triangularStep m).2) % 3 ≠ 0) :
     ∃ k : Fin 3, m = if (w.coords.1 + w.coords.2) % 3 = 1 then
-      ⟨2 * k.1, by omega⟩ else ⟨2 * k.1 + 1, by omega⟩ := by
-  have hr : (w.coords.1 + w.coords.2) % 3 = 1 ∨ (w.coords.1 + w.coords.2) % 3 = 2 := by
-    have := w.mod_ne; omega
-  rcases hr with h | h <;> fin_cases m <;>
+      ⟨2 * k.val, by omega⟩ else ⟨2 * k.val + 1, by omega⟩ := by
+  rcases emod_three_eq_one_or_two_of_mem_hexagonalVertSet w.mod_ne with h | h <;> fin_cases m <;>
     simp only [triangularStep, Prod.fst_add, Prod.snd_add] at hm <;>
     first | omega | (simp only [h, ↓reduceIte, show ¬(2 : ℤ) = 1 by decide]; decide)
 
@@ -420,12 +456,12 @@ vertex `w : HexagonalVertex`. -/
     Fin 3 ≃ hexagonalGrid.neighborSet w where
   toFun k :=
     ⟨⟨w.coords + triangularStep (if (w.coords.1 + w.coords.2) % 3 = 1 then
-        ⟨2 * k.1, by omega⟩ else ⟨2 * k.1 + 1, by omega⟩), by
+        ⟨2 * k.val, by omega⟩ else ⟨2 * k.val + 1, by omega⟩), by
       have _hw := w.mod_ne
       by_cases h1 : (w.coords.1 + w.coords.2) % 3 = 1 <;>
         fin_cases k <;> simp [h1, triangularStep] <;> omega⟩,
       triangularLatticeGraph_adj_add_triangularStep w.coords _⟩
-  invFun u := ⟨(triangularStepIndex (u.1.coords - w.coords)).1 / 2, by omega⟩
+  invFun u := ⟨(triangularStepIndex (u.val.coords - w.coords)).val / 2, by omega⟩
   left_inv k := by by_cases h1 : (w.coords.1 + w.coords.2) % 3 = 1 <;> fin_cases k <;> simp [h1]
   right_inv u := by
     rcases u with ⟨u_val, hu_adj⟩
@@ -434,45 +470,43 @@ vertex `w : HexagonalVertex`. -/
     obtain ⟨k, rfl⟩ := hexagonal_step_exists (hm ▸ u_val.mod_ne)
     apply Subtype.ext; apply HexagonalVertex.ext; dsimp only
     have hsub : u_val.coords - w.coords = triangularStep
-        (if (w.coords.1 + w.coords.2) % 3 = 1 then ⟨2 * k.1, by omega⟩
-          else ⟨2 * k.1 + 1, by omega⟩) := by rw [hm, add_sub_cancel_left]
+        (if (w.coords.1 + w.coords.2) % 3 = 1 then ⟨2 * k.val, by omega⟩
+          else ⟨2 * k.val + 1, by omega⟩) := by rw [hm, add_sub_cancel_left]
     simp only [hsub, triangularStepIndex_triangularStep]
     by_cases h1 : (w.coords.1 + w.coords.2) % 3 = 1 <;> fin_cases k <;> simp [h1, hm]
 @[simp, grind =]
 theorem hexagonalCyclicNeighbors_apply_coe (w : HexagonalVertex) (k : Fin 3) :
-    (hexagonalCyclicNeighbors w k).1.coords = w.coords + triangularStep
-      (if (w.coords.1 + w.coords.2) % 3 = 1 then ⟨2 * k.1, by omega⟩
-        else ⟨2 * k.1 + 1, by omega⟩) := rfl
+    (hexagonalCyclicNeighbors w k).val.coords = w.coords + triangularStep
+      (if (w.coords.1 + w.coords.2) % 3 = 1 then ⟨2 * k.val, by omega⟩
+        else ⟨2 * k.val + 1, by omega⟩) := rfl
 /-- Local finiteness of `PaperLib.SimpleGraph.hexagonalGrid`, witnessed by
 `hexagonalCyclicNeighbors`. -/
 instance instLocallyFiniteHexagonalGrid : hexagonalGrid.LocallyFinite :=
   fun w ↦ Fintype.ofEquiv (Fin 3) (hexagonalCyclicNeighbors w)
 /-- Every vertex of `PaperLib.SimpleGraph.hexagonalGrid` has degree `3`. -/
 @[simp]
-theorem hexagonalGrid_degree (w : HexagonalVertex) : hexagonalGrid.degree w = 3 := by
-  rw [← card_neighborSet_eq_degree]
-  exact (Fintype.card_congr (hexagonalCyclicNeighbors w)).symm.trans (Fintype.card_fin 3)
+theorem hexagonalGrid_degree (w : HexagonalVertex) : hexagonalGrid.degree w = 3 :=
+  (hexagonalGridIsoHexagonalLatticeGraph.degree_eq w).symm.trans (hexagonalLatticeGraph_degree _)
 /-- The hexagonal grid `PaperLib.SimpleGraph.hexagonalGrid` is cubic ($3$-regular). -/
 theorem isRegularOfDegree_hexagonalGrid : hexagonalGrid.IsRegularOfDegree 3 := hexagonalGrid_degree
 
 /-- Every edge of `PaperLib.SimpleGraph.hexagonalGrid` joins opposite residue classes modulo `3`. -/
 theorem hexagonalGrid_mod_ne_of_adj {u v : HexagonalVertex} (h : hexagonalGrid.Adj u v) :
     (u.coords.1 + u.coords.2) % 3 ≠ (v.coords.1 + v.coords.2) % 3 := by
-  obtain ⟨m, hm⟩ := triangularLatticeGraph_adj_iff_exists_triangularStep.mp (hexagonalGrid_adj.mp h)
-  rw [hm]; fin_cases m <;> simp [triangularStep] <;> omega
+  rcases isBipartiteWith_hexagonalLatticeGraph.mem_of_adj
+      (hexagonalGridIsoHexagonalLatticeGraph.map_rel_iff.mpr h) with ⟨hu, hv⟩ | ⟨hu, hv⟩ <;>
+    simp_all
 
 /-- The hexagonal grid `PaperLib.SimpleGraph.hexagonalGrid` is triangle-free (`CliqueFree 3`). -/
 theorem cliqueFree_hexagonalGrid : hexagonalGrid.CliqueFree 3 := by
   intro t ht
-  let color : HexagonalVertex → Fin 2 := fun v ↦ if (v.coords.1 + v.coords.2) % 3 = 1 then 0 else 1
-  have hinj : Set.InjOn color (t : Set HexagonalVertex) := fun u hu v hv hc ↦ by
-    by_contra huv
-    have hne := hexagonalGrid_mod_ne_of_adj (ht.isClique hu hv huv)
-    have hu0 := u.mod_ne; have hv0 := v.mod_ne; dsimp only [color] at hc
-    by_cases h1 : (u.coords.1 + u.coords.2) % 3 = 1 <;>
-      by_cases h2 : (v.coords.1 + v.coords.2) % 3 = 1 <;> simp_all; omega
-  have hcard := Finset.card_le_card_of_injOn color (fun _ _ ↦ Finset.mem_univ _) hinj
-  have ht3 := ht.card_eq; simp only [Finset.card_univ, Fintype.card_fin] at hcard; omega
+  refine cliqueFree_three_hexagonalLatticeGraph
+    (t.map hexagonalGridIsoHexagonalLatticeGraph.toEquiv.toEmbedding) ⟨?_, by simp [ht.card_eq]⟩
+  intro u hu v hv huv
+  rcases Finset.mem_map.mp hu with ⟨u', hu', rfl⟩
+  rcases Finset.mem_map.mp hv with ⟨v', hv', rfl⟩
+  exact hexagonalGridIsoHexagonalLatticeGraph.map_rel_iff.mpr
+    (ht.isClique hu' hv' (fun h ↦ huv (congrArg _ h)))
 
 /-- Around every deleted center `h : ℤ × ℤ` with `(h.1 + h.2) % 3 = 0`, all six unit-step neighbors
 belong to `PaperLib.SimpleGraph.HexagonalVertex` and embed to a regular unit-side hexagon in
@@ -486,28 +520,13 @@ theorem isRegularUnitPolygon_hexagonalCenter {h : ℤ × ℤ} (hh : (h.1 + h.2) 
     by simpa using isRegularUnitPolygon_triangularStep h⟩
 
 /-- Sublattice shift `p ↦ p + (d.1, 3 * d.2 - d.1)` as an automorphism of `hexagonalGrid`. -/
-@[expose] def hexagonalShiftIso (d : ℤ × ℤ) : hexagonalGrid ≃g hexagonalGrid where
-  toFun v := ⟨v.coords + (d.1, 3 * d.2 - d.1), by
-    have := v.mod_ne; dsimp only [Prod.fst_add, Prod.snd_add]; omega⟩
-  invFun v := ⟨v.coords - (d.1, 3 * d.2 - d.1), by
-    have := v.mod_ne; dsimp only [Prod.fst_sub, Prod.snd_sub]; omega⟩
-  left_inv v := HexagonalVertex.ext (add_sub_cancel_right v.coords _)
-  right_inv v := HexagonalVertex.ext (sub_add_cancel v.coords _)
-  map_rel_iff' := by
-    simp only [Equiv.coe_fn_mk, hexagonalGrid_adj, triangularLatticeGraph_adj,
-      triangularDist_add_right, implies_true]
+@[expose] def hexagonalShiftIso (d : ℤ × ℤ) : hexagonalGrid ≃g hexagonalGrid :=
+  (hexagonalGridIsoHexagonalLatticeGraph.trans
+    (_root_.SimpleGraph.hexagonalTranslateIso (d.1, 3 * d.2 - d.1) (by omega))).trans
+    hexagonalGridIsoHexagonalLatticeGraph.symm
 @[simp, grind =]
 theorem hexagonalShiftIso_apply_coe (d : ℤ × ℤ) (v : HexagonalVertex) :
     (hexagonalShiftIso d v).coords = v.coords + (d.1, 3 * d.2 - d.1) := rfl
-
-private def hexagonalNegIso : hexagonalGrid ≃g hexagonalGrid where
-  toFun v := ⟨-v.coords, by have := v.mod_ne; dsimp only [Prod.fst_neg, Prod.snd_neg]; omega⟩
-  invFun v := ⟨-v.coords, by have := v.mod_ne; dsimp only [Prod.fst_neg, Prod.snd_neg]; omega⟩
-  left_inv v := HexagonalVertex.ext (neg_neg v.coords)
-  right_inv v := HexagonalVertex.ext (neg_neg v.coords)
-  map_rel_iff' := by
-    simp only [Equiv.coe_fn_mk, hexagonalGrid_adj, triangularLatticeGraph_adj, triangularDist_neg,
-      implies_true]
 
 private def hexagonalRot120AtIso (c : HexagonalVertex) : hexagonalGrid ≃g hexagonalGrid where
   toFun v := ⟨triangularLatticeRot60 (triangularLatticeRot60 (v.coords - c.coords)) + c.coords, by
@@ -528,12 +547,12 @@ private def hexagonalRot120AtIso (c : HexagonalVertex) : hexagonalGrid ≃g hexa
       sub_sub_sub_cancel_right]
 
 private lemma hexagonalRot120AtIso_cyclicNeighbor (c : HexagonalVertex) (k : Fin 3) :
-    hexagonalRot120AtIso c (hexagonalCyclicNeighbors c k).1 =
-      (hexagonalCyclicNeighbors c (k + 1)).1 := by
+    hexagonalRot120AtIso c (hexagonalCyclicNeighbors c k).val =
+      (hexagonalCyclicNeighbors c (k + 1)).val := by
   apply HexagonalVertex.ext
   change triangularLatticeRot60 (triangularLatticeRot60
-      ((hexagonalCyclicNeighbors c k).1.coords - c.coords)) + c.coords =
-    (hexagonalCyclicNeighbors c (k + 1)).1.coords
+      ((hexagonalCyclicNeighbors c k).val.coords - c.coords)) + c.coords =
+    (hexagonalCyclicNeighbors c (k + 1)).val.coords
   rw [hexagonalCyclicNeighbors_apply_coe, hexagonalCyclicNeighbors_apply_coe, add_sub_cancel_left]
   by_cases h1 : (c.coords.1 + c.coords.2) % 3 = 1 <;> fin_cases k
   all_goals
@@ -543,7 +562,7 @@ private lemma hexagonalRot120AtIso_cyclicNeighbor (c : HexagonalVertex) (k : Fin
 /-- Periodic model equivalence `((ℤ × ℤ) × Fin 2) ≃ HexagonalVertex` sending `((a, b), k)` to
 `⟨(a, 3 * b + (if k.1 = 0 then 1 else 2) - a), _⟩`. -/
 @[expose] def hexagonalPeriodicEquiv : ((ℤ × ℤ) × Fin 2) ≃ HexagonalVertex where
-  toFun x := ⟨(x.1.1, 3 * x.1.2 + (if x.2.1 = 0 then 1 else 2) - x.1.1), by
+  toFun x := ⟨(x.1.1, 3 * x.1.2 + (if x.2.val = 0 then 1 else 2) - x.1.1), by
     rcases x with ⟨⟨a, b⟩, k⟩; fin_cases k <;> dsimp <;> omega⟩
   invFun v := ((v.coords.1, (v.coords.1 + v.coords.2) / 3),
     if (v.coords.1 + v.coords.2) % 3 = 1 then 0 else 1)
@@ -557,7 +576,7 @@ private lemma hexagonalRot120AtIso_cyclicNeighbor (c : HexagonalVertex) (k : Fin
 @[simp, grind =]
 theorem hexagonalPeriodicEquiv_apply_coe (x : (ℤ × ℤ) × Fin 2) :
     (hexagonalPeriodicEquiv x).coords =
-      (x.1.1, 3 * x.1.2 + (if x.2.1 = 0 then 1 else 2) - x.1.1) := rfl
+      (x.1.1, 3 * x.1.2 + (if x.2.val = 0 then 1 else 2) - x.1.1) := rfl
 /-- Shifting `(a, b)` by `d` in `hexagonalPeriodicEquiv` corresponds to `hexagonalShiftIso d`. -/
 @[simp]
 theorem hexagonalPeriodicEquiv_add (p d : ℤ × ℤ) (k : Fin 2) :
@@ -572,20 +591,22 @@ theorem isVertexTransitive_hexagonalGrid : hexagonalGrid.IsVertexTransitive := b
   · exact ⟨hexagonalShiftIso (v.coords.1 - u.coords.1,
       (v.coords.1 + v.coords.2 - (u.coords.1 + u.coords.2)) / 3),
       HexagonalVertex.ext (Prod.ext (by simp) (by simp; omega))⟩
-  · exact ⟨hexagonalNegIso.trans (hexagonalShiftIso (v.coords.1 + u.coords.1,
-      (v.coords.1 + v.coords.2 + u.coords.1 + u.coords.2) / 3)),
-      HexagonalVertex.ext (Prod.ext (by simp [hexagonalNegIso]) (by simp [hexagonalNegIso]; omega))⟩
+  · exact ⟨((hexagonalGridIsoHexagonalLatticeGraph.trans _root_.SimpleGraph.hexagonalNegIso).trans
+      hexagonalGridIsoHexagonalLatticeGraph.symm).trans
+      (hexagonalShiftIso (v.coords.1 + u.coords.1,
+        (v.coords.1 + v.coords.2 + u.coords.1 + u.coords.2) / 3)),
+      HexagonalVertex.ext (Prod.ext (by simp) (by simp; omega))⟩
 
 private lemma exists_hexagonalRot_cyclicNeighbor (c : HexagonalVertex) (k₁ k₂ : Fin 3) :
     ∃ α : hexagonalGrid ≃g hexagonalGrid,
-      α c = c ∧ α (hexagonalCyclicNeighbors c k₁).1 = (hexagonalCyclicNeighbors c k₂).1 := by
+      α c = c ∧ α (hexagonalCyclicNeighbors c k₁).val = (hexagonalCyclicNeighbors c k₂).val := by
   let rot := hexagonalRot120AtIso c
   have h0 : rot c = c :=
     HexagonalVertex.ext (by ext <;> simp [rot, hexagonalRot120AtIso, triangularLatticeRot60_def])
   have h1 := hexagonalRot120AtIso_cyclicNeighbor c
   have h2 : ∀ j : Fin 3, (rot.trans rot) c = c ∧
-      (rot.trans rot) (hexagonalCyclicNeighbors c j).1 =
-        (hexagonalCyclicNeighbors c (j + 1 + 1)).1 := fun j ↦
+      (rot.trans rot) (hexagonalCyclicNeighbors c j).val =
+        (hexagonalCyclicNeighbors c (j + 1 + 1)).val := fun j ↦
     ⟨by change rot (rot c) = c; rw [h0, h0], by change rot (rot _) = _; rw [h1, h1]⟩
   fin_cases k₁ <;> fin_cases k₂ <;> dsimp <;>
     first | exact ⟨Iso.refl, rfl, rfl⟩ | exact ⟨rot, h0, h1 _⟩ | exact ⟨rot.trans rot, h2 _⟩
@@ -593,19 +614,19 @@ private lemma exists_hexagonalRot_cyclicNeighbor (c : HexagonalVertex) (k₁ k�
 /-- Dart-transitivity of `PaperLib.SimpleGraph.hexagonalGrid`. -/
 theorem exists_hexagonalAut_map_neighbor (w₁ w₂ : HexagonalVertex)
     (u₁ : hexagonalGrid.neighborSet w₁) (u₂ : hexagonalGrid.neighborSet w₂) :
-    ∃ φ : hexagonalGrid ≃g hexagonalGrid, φ w₁ = w₂ ∧ φ u₁.1 = u₂.1 := by
-  obtain ⟨ψ, hψ⟩ := isVertexTransitive_hexagonalGrid w₁ w₂
-  have hmem : ψ u₁.1 ∈ hexagonalGrid.neighborSet w₂ := by
-    rw [mem_neighborSet, ← hψ]; exact ψ.map_adj_iff.mpr u₁.2
-  let k₁ : Fin 3 := (hexagonalCyclicNeighbors w₂).symm ⟨ψ u₁.1, hmem⟩
+    ∃ φ : hexagonalGrid ≃g hexagonalGrid, φ w₁ = w₂ ∧ φ u₁.val = u₂.val := by
+  obtain ⟨ψ, hψ⟩ := isVertexTransitive_iff.mp isVertexTransitive_hexagonalGrid w₁ w₂
+  have hmem : ψ u₁.val ∈ hexagonalGrid.neighborSet w₂ := by
+    rw [mem_neighborSet, ← hψ]; exact ψ.map_adj_iff.mpr u₁.property
+  let k₁ : Fin 3 := (hexagonalCyclicNeighbors w₂).symm ⟨ψ u₁.val, hmem⟩
   let k₂ : Fin 3 := (hexagonalCyclicNeighbors w₂).symm u₂
-  have hk₁ : (hexagonalCyclicNeighbors w₂ k₁).1 = ψ u₁.1 :=
-    congrArg Subtype.val ((hexagonalCyclicNeighbors w₂).apply_symm_apply ⟨ψ u₁.1, hmem⟩)
-  have hk₂ : (hexagonalCyclicNeighbors w₂ k₂).1 = u₂.1 :=
+  have hk₁ : (hexagonalCyclicNeighbors w₂ k₁).val = ψ u₁.val :=
+    congrArg Subtype.val ((hexagonalCyclicNeighbors w₂).apply_symm_apply ⟨ψ u₁.val, hmem⟩)
+  have hk₂ : (hexagonalCyclicNeighbors w₂ k₂).val = u₂.val :=
     congrArg Subtype.val ((hexagonalCyclicNeighbors w₂).apply_symm_apply u₂)
   obtain ⟨α, hα_c, hα_k⟩ := exists_hexagonalRot_cyclicNeighbor w₂ k₁ k₂
   refine ⟨ψ.trans α, by change α (ψ w₁) = w₂; rw [hψ, hα_c], ?_⟩
-  change α (ψ u₁.1) = u₂.1; rw [← hk₁, hα_k, hk₂]
+  change α (ψ u₁.val) = u₂.val; rw [← hk₁, hα_k, hk₂]
 
 /-- Dihedral dart-transitivity of `PaperLib.SimpleGraph.hexagonalGrid` wrt
 `hexagonalCyclicNeighbors`. -/
@@ -623,40 +644,15 @@ theorem exists_hexagonalAut_truncationAutPerm (x y : HexagonalVertex × Fin 3) :
   have hp := truncationAutPerm_apply hexagonalCyclicNeighbors φ x.1 x.2; rwa [h1, h2] at hp
 
 /-- The hexagonal grid `PaperLib.SimpleGraph.hexagonalGrid` is connected. -/
-theorem connected_hexagonalGrid : hexagonalGrid.Connected := by
-  have hstep_k : ∀ p : ℤ × ℤ,
-      hexagonalGrid.Adj (hexagonalPeriodicEquiv (p, 0)) (hexagonalPeriodicEquiv (p, 1)) := fun p ↦
-    comap_adj_of_sub HexagonalVertex.coords (d := (0, -1))
-      (by ext <;> (dsimp [hexagonalPeriodicEquiv]; ring)) (by decide)
-  have hstep_a : ∀ a b : ℤ, hexagonalGrid.Reachable (hexagonalPeriodicEquiv ((a, b), 0))
-      (hexagonalPeriodicEquiv ((a + 1, b), 0)) := fun a b ↦
-    let mid : HexagonalVertex := ⟨(a + 1, 3 * b + 1 - a), by omega⟩
-    (comap_adj_of_sub HexagonalVertex.coords (v := mid) (d := (-1, 0))
-      (by ext <;> (dsimp [hexagonalPeriodicEquiv, mid]; ring)) (by decide)).reachable.trans
-      (comap_adj_of_sub HexagonalVertex.coords (u := mid) (d := (0, 1))
-        (by ext <;> (dsimp [hexagonalPeriodicEquiv, mid]; ring)) (by decide)).reachable
-  have hstep_b : ∀ a b : ℤ, hexagonalGrid.Reachable (hexagonalPeriodicEquiv ((a, b), 0))
-      (hexagonalPeriodicEquiv ((a, b + 1), 0)) := fun a b ↦
-    (hstep_k (a, b)).reachable.trans ((comap_adj_of_sub HexagonalVertex.coords (d := (-1, -1))
-      (by ext <;> (dsimp [hexagonalPeriodicEquiv]; ring)) (by decide)).reachable.trans
-      (hstep_a a (b + 1)).symm)
-  have hreach0 : ∀ v : HexagonalVertex,
-      hexagonalGrid.Reachable (hexagonalPeriodicEquiv ((0, 0), 0)) v := fun v ↦ by
-    obtain ⟨⟨⟨a, b⟩, k⟩, rfl⟩ := hexagonalPeriodicEquiv.surjective v
-    have hab := (reachable_int_of_step (fun x ↦ hexagonalPeriodicEquiv ((x, 0), 0))
-      (fun x ↦ hstep_a x 0) a).trans
-      (reachable_int_of_step (fun y ↦ hexagonalPeriodicEquiv ((a, y), 0)) (hstep_b a) b)
-    fin_cases k
-    · exact hab
-    · exact hab.trans (hstep_k (a, b)).reachable
-  exact ⟨fun u v ↦ (hreach0 u).symm.trans (hreach0 v)⟩
+theorem connected_hexagonalGrid : hexagonalGrid.Connected :=
+  hexagonalGridIsoHexagonalLatticeGraph.symm.connected_iff.mp connected_hexagonalLatticeGraph
 
 /-- The hexagonal grid `PaperLib.SimpleGraph.hexagonalGrid` is twin-free. -/
 theorem isClosedTwinFree_hexagonalGrid : hexagonalGrid.IsClosedTwinFree := by
   refine isClosedTwinFree_of_exists_adj_not_adj fun u v huv ↦ ?_
   let k : Fin 3 := (hexagonalCyclicNeighbors u).symm ⟨v, huv⟩
-  let w : HexagonalVertex := (hexagonalCyclicNeighbors u (k + 1)).1
-  have huw : hexagonalGrid.Adj u w := (hexagonalCyclicNeighbors u (k + 1)).2
+  let w : HexagonalVertex := (hexagonalCyclicNeighbors u (k + 1)).val
+  have huw : hexagonalGrid.Adj u w := (hexagonalCyclicNeighbors u (k + 1)).property
   refine ⟨w, huw, fun heq ↦ ?_, fun hvw ↦ ?_⟩
   · have hk := congrArg Subtype.val ((hexagonalCyclicNeighbors u).apply_symm_apply ⟨v, huv⟩)
     exact (by decide : ∀ c : Fin 3, c + 1 ≠ c) k
@@ -743,22 +739,22 @@ private lemma trihexagonal_step_exists {w : TrihexagonalVertex} {m : Fin 6}
       · have hy : w.coords.2 % 2 = 0 := hw.resolve_left hx; fin_cases a <;>
           simp [trihexagonalMissingStep, hx, hy, trihexagonalOffset, triangularStep] <;> omega⟩,
       triangularLatticeGraph_adj_add_triangularStep w.coords _⟩
-  invFun u := match triangularStepIndex (u.1.coords - w.coords) - trihexagonalMissingStep w with
+  invFun u := match triangularStepIndex (u.val.coords - w.coords) - trihexagonalMissingStep w with
     | 0 | 1 => 0 | 2 | 3 => 1 | 4 => 2 | 5 => 3
   left_inv a := by
     dsimp only; rw [add_sub_cancel_left, triangularStepIndex_triangularStep, add_sub_cancel_left]
     fin_cases a <;> rfl
   right_inv u := by
     obtain ⟨m, hm⟩ :=
-      triangularLatticeGraph_adj_iff_exists_triangularStep.mp (trihexagonalGrid_adj.mp u.2)
-    obtain ⟨a, rfl⟩ := trihexagonal_step_exists (hm ▸ u.1.even_coord)
+      triangularLatticeGraph_adj_iff_exists_triangularStep.mp (trihexagonalGrid_adj.mp u.property)
+    obtain ⟨a, rfl⟩ := trihexagonal_step_exists (hm ▸ u.val.even_coord)
     apply Subtype.ext; apply TrihexagonalVertex.ext; dsimp only
-    rw [show u.1.coords - w.coords = _ from hm ▸ add_sub_cancel_left w.coords _,
+    rw [show u.val.coords - w.coords = _ from hm ▸ add_sub_cancel_left w.coords _,
       triangularStepIndex_triangularStep, add_sub_cancel_left, hm]
     fin_cases a <;> rfl
 @[simp, grind =]
 theorem trihexagonalCyclicNeighbors_apply_coe (w : TrihexagonalVertex) (a : Fin 4) :
-    (trihexagonalCyclicNeighbors w a).1.coords =
+    (trihexagonalCyclicNeighbors w a).val.coords =
       w.coords + triangularStep (trihexagonalMissingStep w + trihexagonalOffset a) := rfl
 /-- Local finiteness of `PaperLib.SimpleGraph.trihexagonalGrid`, witnessed by
 `trihexagonalCyclicNeighbors`. -/
@@ -776,8 +772,8 @@ theorem isRegularOfDegree_trihexagonalGrid : trihexagonalGrid.IsRegularOfDegree 
 /-- Opposite-triangle neighborhood partition in `PaperLib.SimpleGraph.trihexagonalGrid`: among the
 four counterclockwise neighbors of `w`, `{0, 1}` and `{2, 3}` are the unique adjacent pairs. -/
 theorem adj_trihexagonalCyclicNeighbors_iff (w : TrihexagonalVertex) (a b : Fin 4) :
-    trihexagonalGrid.Adj (trihexagonalCyclicNeighbors w a).1
-      (trihexagonalCyclicNeighbors w b).1 ↔
+    trihexagonalGrid.Adj (trihexagonalCyclicNeighbors w a).val
+      (trihexagonalCyclicNeighbors w b).val ↔
       (a = 0 ∧ b = 1) ∨ (a = 1 ∧ b = 0) ∨ (a = 2 ∧ b = 3) ∨ (a = 3 ∧ b = 2) := by
   rw [trihexagonalGrid_adj, triangularLatticeGraph_adj, triangularDist_def,
     trihexagonalCyclicNeighbors_apply_coe, trihexagonalCyclicNeighbors_apply_coe,
@@ -852,8 +848,8 @@ private lemma isTrihexagonalDihedral_symm {φ : trihexagonalGrid ≃g trihexagon
   rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply] at h; exact h.symm
 private lemma truncationAutPerm_trihexagonal_eq {φ : trihexagonalGrid ≃g trihexagonalGrid}
     {w : TrihexagonalVertex} {a b : Fin 4}
-    (h : (φ (trihexagonalCyclicNeighbors w a).1).coords =
-      (trihexagonalCyclicNeighbors (φ w) b).1.coords) :
+    (h : (φ (trihexagonalCyclicNeighbors w a).val).coords =
+      (trihexagonalCyclicNeighbors (φ w) b).val.coords) :
     truncationAutPerm trihexagonalCyclicNeighbors φ w a = b :=
   (trihexagonalCyclicNeighbors (φ w)).injective (Subtype.ext (TrihexagonalVertex.ext
     ((congrArg TrihexagonalVertex.coords
@@ -875,8 +871,8 @@ private lemma isTrihexagonalDihedral_shift (d : ℤ × ℤ) :
 private lemma truncationAutPerm_trihexagonalNegIso (w : TrihexagonalVertex) (a : Fin 4) :
     truncationAutPerm trihexagonalCyclicNeighbors trihexagonalNegIso w a = a + 2 :=
   truncationAutPerm_trihexagonal_eq (by
-    change -(trihexagonalCyclicNeighbors w a).1.coords =
-      (trihexagonalCyclicNeighbors (trihexagonalNegIso w) (a + 2)).1.coords
+    change -(trihexagonalCyclicNeighbors w a).val.coords =
+      (trihexagonalCyclicNeighbors (trihexagonalNegIso w) (a + 2)).val.coords
     rw [trihexagonalCyclicNeighbors_apply_coe, trihexagonalCyclicNeighbors_apply_coe, neg_add,
       neg_triangularStep]
     have hm : trihexagonalMissingStep (trihexagonalNegIso w) = trihexagonalMissingStep w := by
@@ -891,8 +887,8 @@ private lemma truncationAutPerm_trihexagonalNegIso (w : TrihexagonalVertex) (a :
 private lemma truncationAutPerm_trihexagonalSwapIso (w : TrihexagonalVertex) (a : Fin 4) :
     truncationAutPerm trihexagonalCyclicNeighbors trihexagonalSwapIso w a = 3 - a :=
   truncationAutPerm_trihexagonal_eq (by
-    change (trihexagonalCyclicNeighbors w a).1.coords.swap =
-      (trihexagonalCyclicNeighbors (trihexagonalSwapIso w) (3 - a)).1.coords
+    change (trihexagonalCyclicNeighbors w a).val.coords.swap =
+      (trihexagonalCyclicNeighbors (trihexagonalSwapIso w) (3 - a)).val.coords
     rw [trihexagonalCyclicNeighbors_apply_coe, trihexagonalCyclicNeighbors_apply_coe,
       Prod.swap_add, swap_triangularStep]
     have hm : 2 - trihexagonalMissingStep w = trihexagonalMissingStep (trihexagonalSwapIso w) := by
@@ -916,10 +912,10 @@ private lemma isTrihexagonalDihedral_rot60 : IsTrihexagonalDihedral trihexagonal
   have hperm : ∀ c : Fin 4, truncationAutPerm trihexagonalCyclicNeighbors trihexagonalRot60Iso w c =
       if w.coords.1 % 2 = 0 then c else c + 2 := fun c ↦
     truncationAutPerm_trihexagonal_eq (by
-      change (1 + (trihexagonalCyclicNeighbors w c).1.coords.1 -
-          (trihexagonalCyclicNeighbors w c).1.coords.2,
-          (trihexagonalCyclicNeighbors w c).1.coords.1) =
-        (trihexagonalCyclicNeighbors (trihexagonalRot60Iso w) _).1.coords
+      change (1 + (trihexagonalCyclicNeighbors w c).val.coords.1 -
+          (trihexagonalCyclicNeighbors w c).val.coords.2,
+          (trihexagonalCyclicNeighbors w c).val.coords.1) =
+        (trihexagonalCyclicNeighbors (trihexagonalRot60Iso w) _).val.coords
       rw [trihexagonalCyclicNeighbors_apply_coe, trihexagonalCyclicNeighbors_apply_coe, hrot_step]
       change _ = (1 + w.coords.1 - w.coords.2, w.coords.1) + _
       by_cases hx : w.coords.1 % 2 = 0
@@ -1153,21 +1149,21 @@ theorem snubHexagonalCenter_def (v : SnubHexagonalVertex) :
 `PaperLib.SimpleGraph.snubHexagonalGrid`, starting immediately counterclockwise after
 `snubHexagonalCenter v`. -/
 @[expose] def snubHexagonalNeighbor (v : SnubHexagonalVertex) (i : Fin 5) : SnubHexagonalVertex :=
-  ⟨v.coords + triangularStep (snubHexagonalCenterIndex v + ⟨i.1 + 1, by omega⟩), by
+  ⟨v.coords + triangularStep (snubHexagonalCenterIndex v + ⟨i.val + 1, by omega⟩), by
     rw [ne_eq, snubHexagonalCenterIndex_eq_iff]; intro heq
-    have hi : (⟨i.1 + 1, by omega⟩ : Fin 6) = 0 := add_left_cancel (heq.trans (add_zero _).symm)
+    have hi : (⟨i.val + 1, by omega⟩ : Fin 6) = 0 := add_left_cancel (heq.trans (add_zero _).symm)
     fin_cases i <;> simp at hi⟩
 @[simp, grind =]
 theorem snubHexagonalNeighbor_apply_coe (v : SnubHexagonalVertex) (i : Fin 5) :
     (snubHexagonalNeighbor v i).coords =
-      v.coords + triangularStep (snubHexagonalCenterIndex v + ⟨i.1 + 1, by omega⟩) := rfl
+      v.coords + triangularStep (snubHexagonalCenterIndex v + ⟨i.val + 1, by omega⟩) := rfl
 /-- The five counterclockwise neighbors of `v` in `PaperLib.SimpleGraph.snubHexagonalGrid` are
 pairwise distinct. -/
 theorem snubHexagonalNeighbor_injective (v : SnubHexagonalVertex) :
     Function.Injective (snubHexagonalNeighbor v) := fun i j hij ↦ by
-  have hfin : (⟨i.1 + 1, by omega⟩ : Fin 6) = ⟨j.1 + 1, by omega⟩ := add_left_cancel
+  have hfin : (⟨i.val + 1, by omega⟩ : Fin 6) = ⟨j.val + 1, by omega⟩ := add_left_cancel
     (triangularStep_injective (add_left_cancel (congrArg SnubHexagonalVertex.coords hij)))
-  have hval : i.1 + 1 = j.1 + 1 := congrArg Fin.val hfin
+  have hval : i.val + 1 = j.val + 1 := congrArg Fin.val hfin
   exact Fin.ext (by omega)
 
 /-- Two vertices `v, w : SnubHexagonalVertex` are adjacent in
@@ -1181,11 +1177,11 @@ theorem adj_snubHexagonal_iff_exists_neighbor {v w : SnubHexagonalVertex} :
     have hne : n ≠ snubHexagonalCenterIndex v := fun heq ↦ by
       have h0 := (snubHexagonalCenterIndex_eq_iff v n).mpr heq; rw [← hn] at h0; exact w.mod_ne h0
     let d : Fin 6 := n - snubHexagonalCenterIndex v
-    have hd_pos : 1 ≤ d.1 := Nat.pos_of_ne_zero (Fin.val_ne_of_ne (sub_ne_zero.mpr hne))
-    let i : Fin 5 := ⟨d.1 - 1, by omega⟩
+    have hd_pos : 1 ≤ d.val := Nat.pos_of_ne_zero (Fin.val_ne_of_ne (sub_ne_zero.mpr hne))
+    let i : Fin 5 := ⟨d.val - 1, by omega⟩
     refine ⟨i, SnubHexagonalVertex.ext ?_⟩
     rw [snubHexagonalNeighbor_apply_coe, hn]; congr 2
-    rw [show (⟨i.1 + 1, by omega⟩ : Fin 6) = d from Fin.ext (by dsimp [i]; omega)]
+    rw [show (⟨i.val + 1, by omega⟩ : Fin 6) = d from Fin.ext (by dsimp [i]; omega)]
     exact (add_sub_cancel _ _).symm
   · subst hi; rw [snubHexagonalGrid_adj, snubHexagonalNeighbor_apply_coe]
     exact triangularLatticeGraph_adj_add_triangularStep v.coords _
@@ -1196,17 +1192,17 @@ theorem adj_snubHexagonal_iff_exists_neighbor {v w : SnubHexagonalVertex} :
     Fin 5 ≃ snubHexagonalGrid.neighborSet v where
   toFun i := ⟨snubHexagonalNeighbor v i, adj_snubHexagonal_iff_exists_neighbor.mpr ⟨i, rfl⟩⟩
   invFun w :=
-    ⟨(triangularStepIndex (w.1.coords - v.coords) - snubHexagonalCenterIndex v).1 - 1, by omega⟩
+    ⟨(triangularStepIndex (w.val.coords - v.coords) - snubHexagonalCenterIndex v).val - 1, by omega⟩
   left_inv i := by
     apply Fin.ext; dsimp only [snubHexagonalNeighbor_apply_coe]
     rw [add_sub_cancel_left, triangularStepIndex_triangularStep, add_sub_cancel_left]
-    change (i.1 + 1) - 1 = i.1; omega
+    change (i.val + 1) - 1 = i.val; omega
   right_inv w := by
     rcases w with ⟨w_val, hw⟩; obtain ⟨i, rfl⟩ := adj_snubHexagonal_iff_exists_neighbor.mp hw
     apply Subtype.ext; dsimp only; congr 1; apply Fin.ext
     dsimp only [snubHexagonalNeighbor_apply_coe]
     rw [add_sub_cancel_left, triangularStepIndex_triangularStep, add_sub_cancel_left]
-    change (i.1 + 1) - 1 = i.1; omega
+    change (i.val + 1) - 1 = i.val; omega
 /-- Local finiteness of `PaperLib.SimpleGraph.snubHexagonalGrid`, witnessed by
 `snubHexagonalNeighborEquiv`. -/
 instance instLocallyFiniteSnubHexagonalGrid : snubHexagonalGrid.LocallyFinite :=
@@ -1224,7 +1220,7 @@ theorem isRegularOfDegree_snubHexagonalGrid : snubHexagonalGrid.IsRegularOfDegre
 `snubHexagonalNeighbor v j` are adjacent iff `i.1 + 1 = j.1 ∨ j.1 + 1 = i.1`. -/
 theorem adj_snubHexagonalNeighbor_iff (v : SnubHexagonalVertex) (i j : Fin 5) :
     snubHexagonalGrid.Adj (snubHexagonalNeighbor v i) (snubHexagonalNeighbor v j) ↔
-      i.1 + 1 = j.1 ∨ j.1 + 1 = i.1 := by
+      i.val + 1 = j.val ∨ j.val + 1 = i.val := by
   rw [snubHexagonalGrid_adj, triangularLatticeGraph_adj, triangularDist_def,
     snubHexagonalNeighbor_apply_coe, snubHexagonalNeighbor_apply_coe, add_sub_add_left_eq_sub,
     triangularNorm_sub_triangularStep_eq_one_iff, add_sub_add_left_eq_sub,
@@ -1379,10 +1375,11 @@ theorem exists_snubHexagonalAut_preserving_neighbor (u v : SnubHexagonalVertex) 
     ∃ e : snubHexagonalGrid ≃g snubHexagonalGrid, e u = v ∧
         ∀ w (i : Fin 5), e (snubHexagonalNeighbor w i) = snubHexagonalNeighbor (e w) i := by
   let k : Fin 6 := snubHexagonalCenterIndex v - snubHexagonalCenterIndex u
-  let u' : SnubHexagonalVertex := snubHexagonalRotPow k.1 u
+  let u' : SnubHexagonalVertex := snubHexagonalRotPow k.val u
   have hcenter : snubHexagonalCenterIndex u' = snubHexagonalCenterIndex v := by
     dsimp only [u']; rw [snubHexagonalCenterIndex_rotPow,
-      show (⟨k.1 % 6, Nat.mod_lt k.1 (by decide)⟩ : Fin 6) = k from Fin.ext (Nat.mod_eq_of_lt k.2)]
+      show (⟨k.val % 6, Nat.mod_lt k.val (by decide)⟩ : Fin 6) =
+          k from Fin.ext (Nat.mod_eq_of_lt k.isLt)]
     exact add_sub_cancel _ _
   have hdiff_mod : (2 * (v.coords.1 - u'.coords.1) + (v.coords.2 - u'.coords.2)) % 7 = 0 := by
     have hu' := snubHexagonalCenterIndex_spec u'; have hv := snubHexagonalCenterIndex_spec v
@@ -1391,9 +1388,9 @@ theorem exists_snubHexagonalAut_preserving_neighbor (u v : SnubHexagonalVertex) 
     (v.coords.1 - u'.coords.1, (2 * (v.coords.1 - u'.coords.1) + (v.coords.2 - u'.coords.2)) / 7)
   have hshift : snubHexagonalShiftIso d u' = v :=
     SnubHexagonalVertex.ext (Prod.ext (by simp [d]) (by simp [d]; omega))
-  refine ⟨(snubHexagonalRotPow k.1).trans (snubHexagonalShiftIso d), hshift, fun w i ↦ ?_⟩
-  change snubHexagonalShiftIso d (snubHexagonalRotPow k.1 (snubHexagonalNeighbor w i)) =
-    snubHexagonalNeighbor (snubHexagonalShiftIso d (snubHexagonalRotPow k.1 w)) i
+  refine ⟨(snubHexagonalRotPow k.val).trans (snubHexagonalShiftIso d), hshift, fun w i ↦ ?_⟩
+  change snubHexagonalShiftIso d (snubHexagonalRotPow k.val (snubHexagonalNeighbor w i)) =
+    snubHexagonalNeighbor (snubHexagonalShiftIso d (snubHexagonalRotPow k.val w)) i
   rw [snubHexagonalRotPow_preserves_neighbor, snubHexagonalShiftIso_preserves_neighbor]
 
 /-- The snub hexagonal grid `PaperLib.SimpleGraph.snubHexagonalGrid` is vertex-transitive. -/
@@ -1449,7 +1446,7 @@ theorem connected_snubHexagonalGrid : snubHexagonalGrid.Connected := ⟨fun u v 
 theorem isClosedTwinFree_snubHexagonalGrid : snubHexagonalGrid.IsClosedTwinFree := by
   refine isClosedTwinFree_of_exists_adj_not_adj fun u v huv ↦ ?_
   obtain ⟨i, rfl⟩ := adj_snubHexagonal_iff_exists_neighbor.mp huv
-  let j : Fin 5 := if i.1 ≤ 2 then 4 else 0
+  let j : Fin 5 := if i.val ≤ 2 then 4 else 0
   refine ⟨snubHexagonalNeighbor u j, adj_snubHexagonal_iff_exists_neighbor.mpr ⟨j, rfl⟩,
     (snubHexagonalNeighbor_injective u).ne (by fin_cases i <;> decide), ?_⟩
   rw [adj_snubHexagonalNeighbor_iff]; fin_cases i <;> decide
@@ -1457,17 +1454,18 @@ theorem isClosedTwinFree_snubHexagonalGrid : snubHexagonalGrid.IsClosedTwinFree 
 /-- Periodic model equivalence `((ℤ × ℤ) × Fin 6) ≃ SnubHexagonalVertex` sending
 `((a, b), k) ↦ ⟨(a, 7 * b - 2 * a + (k.1 + 1)), _⟩`. -/
 @[expose] def snubHexagonalPeriodicEquiv : ((ℤ × ℤ) × Fin 6) ≃ SnubHexagonalVertex where
-  toFun x := ⟨(x.1.1, 7 * x.1.2 - 2 * x.1.1 + ((x.2.1 : ℤ) + 1)), by have := x.2.2; dsimp; omega⟩
+  toFun x := ⟨(x.1.1, 7 * x.1.2 - 2 * x.1.1 + ((x.2.val : ℤ) + 1)), by
+    have := x.2.isLt; dsimp; omega⟩
   invFun v := ((v.coords.1, (2 * v.coords.1 + v.coords.2) / 7),
     ⟨((2 * v.coords.1 + v.coords.2) % 7 - 1).toNat, by have := v.mod_ne; omega⟩)
   left_inv x := by
-    rcases x with ⟨⟨a, b⟩, k⟩; have := k.2
+    rcases x with ⟨⟨a, b⟩, k⟩; have := k.isLt
     exact Prod.ext (Prod.ext rfl (by dsimp; omega)) (Fin.ext (by dsimp; omega))
   right_inv v := by have := v.mod_ne; exact SnubHexagonalVertex.ext (Prod.ext rfl (by dsimp; omega))
 @[simp, grind =]
 theorem snubHexagonalPeriodicEquiv_apply_coe (x : (ℤ × ℤ) × Fin 6) :
     (snubHexagonalPeriodicEquiv x).coords =
-      (x.1.1, 7 * x.1.2 - 2 * x.1.1 + ((x.2.1 : ℤ) + 1)) := rfl
+      (x.1.1, 7 * x.1.2 - 2 * x.1.1 + ((x.2.val : ℤ) + 1)) := rfl
 /-- Shifting `(a, b)` by `d` in `snubHexagonalPeriodicEquiv` corresponds to
 `snubHexagonalShiftIso d`. -/
 @[simp]

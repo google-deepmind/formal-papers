@@ -445,19 +445,21 @@ $W^{1,q}(\mathrm{euclideanSplitOpens}\, \Omega)$ induced by `euclideanSplitEquiv
 def w1pEuclideanSplitEquivL (hm : 0 < m) (Ω : Opens (EuclideanSpace ℝ (Fin m)))
     (q : ℝ≥0∞) [Fact (1 ≤ q)] :
     W1p volume Ω q ≃L[ℝ] W1p volume (euclideanSplitOpens hm Ω) q :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (W1p.compAffineIsometryEquivL
       (euclideanSplitEquiv hm).toAffineIsometryEquiv.symm
       (euclideanSplitOpens_eq_preimage hm Ω))
     (W1p.compAffineIsometryEquivL
       (euclideanSplitEquiv hm).toAffineIsometryEquiv
       (euclideanSplitOpens_preimage_eq hm Ω))
-    (fun u ↦ W1p.compAffineIsometryEquivL_symm_compAffineIsometryEquivL
-      (euclideanSplitEquiv hm).toAffineIsometryEquiv.symm
-      (euclideanSplitOpens_eq_preimage hm Ω) (euclideanSplitOpens_preimage_eq hm Ω) u)
-    (fun v ↦ W1p.compAffineIsometryEquivL_symm_compAffineIsometryEquivL
-      (euclideanSplitEquiv hm).toAffineIsometryEquiv
-      (euclideanSplitOpens_preimage_eq hm Ω) (euclideanSplitOpens_eq_preimage hm Ω) v)
+    (ContinuousLinearMap.ext fun v ↦
+      W1p.compAffineIsometryEquivL_symm_compAffineIsometryEquivL
+        (euclideanSplitEquiv hm).toAffineIsometryEquiv
+        (euclideanSplitOpens_preimage_eq hm Ω) (euclideanSplitOpens_eq_preimage hm Ω) v)
+    (ContinuousLinearMap.ext fun u ↦
+      W1p.compAffineIsometryEquivL_symm_compAffineIsometryEquivL
+        (euclideanSplitEquiv hm).toAffineIsometryEquiv.symm
+        (euclideanSplitOpens_eq_preimage hm Ω) (euclideanSplitOpens_preimage_eq hm Ω) u)
 
 /-- Forward action of `w1pEuclideanSplitEquivL`. -/
 @[grind =]
@@ -539,45 +541,22 @@ private theorem coeFn_lpSurfaceSplitEquiv_symm (hm : 0 < m)
     (measurePreserving_euclideanSplitEquiv_surface hm Ω)
     (Eventually.of_forall (euclideanSplitEquiv hm).symm_apply_apply) f
 
-/-- **Rellich--Kondrachov compactness** of `W1p.valueL : W^{1,q}(Ω) →L[ℝ] L^q(Ω)` on bounded
+/-- **Rellich--Kondrachov compactness** of `W1p.value : W^{1,q}(Ω) →L[ℝ] L^q(Ω)` on bounded
 Lipschitz domains for all $1 \le q \le \infty$. -/
 theorem isCompactOperator_valueL_of_isBoundedLipschitzDomain {q : ℝ≥0∞} [Fact (1 ≤ q)]
     {Ω : Opens (EuclideanSpace ℝ (Fin m))}
     (hΩ : IsBoundedLipschitzDomain (Ω : Set (EuclideanSpace ℝ (Fin m)))) :
-    IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := q)) := by
+    IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := q)) := by
   have hd : 0 < m := dim_pos_of_isBoundedLipschitzDomain hΩ
   obtain ⟨L, hLD, hbdd⟩ := IsBoundedLipschitzDomain.exists_isLipschitzDomainWith_image hΩ hd
   rw [← coe_euclideanSplitOpens hd Ω] at hLD hbdd
-  have hK' : IsCompactOperator
-      (W1p.valueL (mu := volume) (Omega := euclideanSplitOpens hd Ω) (p := q)) :=
-    W1p.isCompactOperator_valueL_of_isLipschitzDomainWith hLD hbdd
-  let pullL := (w1pEuclideanSplitEquivL hd Ω q).toContinuousLinearMap
-  let pushL := (lpInteriorSplitEquiv hd Ω q).symm.toLinearIsometry.toContinuousLinearMap
-  have hfac : W1p.valueL (mu := volume) (Omega := Ω) (p := q) =
-      pushL.comp ((W1p.valueL (mu := volume)
-        (Omega := euclideanSplitOpens hd Ω) (p := q)).comp pullL) := by
-    ext1 u; apply Lp.ext
-    have hmp := measurePreserving_euclideanSplitEquiv_restrict hd Ω
-    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, W1p.valueL_apply,
-      W1p.valueL_apply]
-    have hpush : pushL (W1p.value (pullL u)) =
-        (lpInteriorSplitEquiv hd Ω q).symm (W1p.value (pullL u)) := rfl
-    rw [hpush]
-    filter_upwards [coeFn_lpInteriorSplitEquiv_symm hd Ω q (W1p.value (pullL u)),
-      hmp.quasiMeasurePreserving.ae (W1p.value_compAffineIsometryEquivL_ae
-        (euclideanSplitEquiv hd).toAffineIsometryEquiv.symm
-        (euclideanSplitOpens_eq_preimage hd Ω) u)] with x hx1 hx2
-    rw [hx1, Function.comp_apply]
-    dsimp only [pullL, ContinuousLinearEquiv.coe_coe]
-    rw [w1pEuclideanSplitEquivL_apply, hx2]
-    exact congrArg (W1p.value u) ((euclideanSplitEquiv hd).symm_apply_apply x).symm
-  rw [hfac]
-  exact (hK'.comp_clm pullL).clm_comp pushL
+  exact W1p.isCompactOperator_value_of_isLipschitzDomainWith_of_affineIsometryEquiv hLD hbdd
+    (euclideanSplitEquiv hd).toAffineIsometryEquiv (euclideanSplitOpens_eq_preimage hd Ω)
 
 private def pullbackTestFunction {E F : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
     (e : E ≃ₗᵢ[ℝ] F) (φ' : 𝓓((⊤ : Opens F), ℝ)) : 𝓓((⊤ : Opens E), ℝ) :=
-  e.toContinuousLinearEquiv.symm.transportTestFunction
+  e.toContinuousLinearEquiv.symm.transportTestFunction ℝ
     (V := (⊤ : Opens F)) (Ω := (⊤ : Opens E)) (mapsTo_univ _ _) φ'
 
 private theorem pullbackTestFunction_apply {E F : Type*}
@@ -657,8 +636,9 @@ private theorem exists_subcriticalInteriorEmbeddingL {N : ℕ} {p r : ℝ}
     rw [hfinrank]
     exact inv_ofReal_lt_inv_ofReal_add_inv_natCast (zero_lt_one.trans hp) hpN
       (zero_lt_one.trans_le hr) hr_sub
-  obtain ⟨S', hK', hS'⟩ := W1p.exists_isCompactOperator_of_isLipschitzDomainWith
-    (p := ENNReal.ofReal p) (q := ENNReal.ofReal r) ENNReal.ofReal_ne_top hgain hLD hbdd
+  obtain ⟨S', hK', hS'⟩ := W1p.exists_isCompactOperator_of_isLipschitzDomain
+    (mu := volume) (p := ENNReal.ofReal p) (q := ENNReal.ofReal r) ENNReal.ofReal_ne_top hgain
+    hLD.isLipschitzDomain hbdd
   let pullL := (w1pEuclideanSplitEquivL hd Ω (ENNReal.ofReal p)).toContinuousLinearMap
   let pushL :=
     (lpInteriorSplitEquiv hd Ω (ENNReal.ofReal r)).symm.toLinearIsometry.toContinuousLinearMap
@@ -754,7 +734,7 @@ theorem constOneW1p_ne_zero (hb : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin m
     rw [Measure.restrict_apply_univ]; exact Ω.isOpen.measure_pos volume hne
   have hae : (fun _ : EuclideanSpace ℝ (Fin m) ↦ (1 : ℝ)) =ᵐ[volume.restrict (Ω : Set _)]
       (fun _ ↦ (0 : ℝ)) := (value_constOneW1p_ae Ω hb).symm.trans <| by
-    rw [h0, ← W1p.valueL_apply, map_zero]; exact Lp.coeFn_zero ℝ 2 _
+    rw [h0, map_zero]; exact Lp.coeFn_zero ℝ 2 _
   exact hpos.ne' (le_antisymm ((measure_mono (fun _ _ ↦ one_ne_zero)).trans_eq (ae_iff.mp hae))
     zero_le)
 

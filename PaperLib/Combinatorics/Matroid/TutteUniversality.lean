@@ -21,9 +21,8 @@ witnesses on uniform matroids.
   specializations and Whitney duality identities.
 - `Matroid.charPoly_eq_deleteElem_of_isCircuit_pair`,
   `Matroid.charPoly_restrict_eq_of_forall_isCircuit_pair`: parallel-element reduction of `charPoly`.
-- `Matroid.unif_two_four_enumerative_witness`, `Matroid.unif_three_four_enumerative_witness`,
-  `Matroid.unif_three_four_dual_witness`, `Matroid.unif_zero_one_vs_one_one_witness`:
-  non-degenerate and boundary separation witnesses.
+- `Matroid.unif_three_four_tuttePoly`, `Matroid.unif_one_four_tuttePoly`: closed-form Tutte
+  polynomials on `U_{3,4}` and `U_{1,4}`.
 -/
 
 public section
@@ -630,7 +629,7 @@ theorem IsTutteGrothendieckInvariant.of_disjointSum {x y : R}
       refine ext_indep rfl fun I hI ↦ ?_
       rw [restrict_ground_eq] at hI
       rw [restrict_indep_iff, loopyOn_indep_iff, and_iff_left hI]
-      exact ⟨fun hI' ↦ by_contra fun hne ↦ let ⟨z, hz⟩ := nonempty_iff_ne_empty.mpr hne
+      exact ⟨fun hI' ↦ by_contra fun hne ↦ let ⟨z, hz⟩ := ne_empty_iff_nonempty.mp hne
         he.not_indep_of_mem (mem_singleton_iff.mp (hI hz) ▸ hz) hI',
         fun hI' ↦ hI'.symm ▸ M.empty_indep⟩
     exact of_disjointSum_step hiso hsum he.isSeparator_singleton hres
@@ -980,7 +979,7 @@ end ParallelCharPoly
 section Witnesses
 
 /-- Concrete enumerative witness on `U_{2,4}` (`unif 2 4`). -/
-theorem unif_two_four_enumerative_witness :
+private theorem unif_two_four_enumerative_witness :
     (unif 2 4).baseCount = 6 ∧ (unif 2 4).totalIndepCount = 11 ∧
       (unif 2 4).spanningCount = 11 ∧ 2 ^ (unif 2 4).E.ncard = 16 :=
   ⟨Nat.cast_injective (R := ℤ) (by simpa [baseCount_eq_aeval_one_one_tuttePoly] using
@@ -1008,7 +1007,7 @@ theorem unif_one_four_tuttePoly : (unif 1 4).tuttePoly =
     Finset.sum_pair (by decide : (2 : ℕ) ≠ 3), Finset.sum_singleton]; norm_num; ring
 
 /-- Concrete enumerative witness on `U_{3,4}` (`unif 3 4`). -/
-theorem unif_three_four_enumerative_witness :
+private theorem unif_three_four_enumerative_witness :
     (unif 3 4).baseCount = 4 ∧ (unif 3 4).totalIndepCount = 15 ∧
       (unif 3 4).spanningCount = 5 ∧ 2 ^ (unif 3 4).E.ncard = 16 :=
   ⟨Nat.cast_injective (R := ℤ) (by
@@ -1020,7 +1019,7 @@ theorem unif_three_four_enumerative_witness :
    by simp [unif_ground]⟩
 
 /-- Whitney duality witness comparing `U_{3,4}` and `U_{1,4}`. -/
-theorem unif_three_four_dual_witness :
+private theorem unif_three_four_dual_witness :
     (unif 1 4).tuttePoly = MvPolynomial.rename (Equiv.swap (0 : Fin 2) 1) (unif 3 4).tuttePoly ∧
       (unif 1 4).totalIndepCount = (unif 3 4).spanningCount ∧ (unif 1 4).totalIndepCount = 5 := by
   have hd : (unif 3 4)✶ = unif 1 4 := unif_dual_eq (k := 3) (n := 4) (by omega)
@@ -1029,7 +1028,7 @@ theorem unif_three_four_dual_witness :
   exact ⟨by rw [← hd, dual_tuttePoly], h2, h2.trans unif_three_four_enumerative_witness.2.2.1⟩
 
 /-- Loop vs. coloop separation witness (`U_{0,1}` vs. `U_{1,1}`). -/
-theorem unif_zero_one_vs_one_one_witness :
+private theorem unif_zero_one_vs_one_one_witness :
     (unif 0 1).tuttePoly = MvPolynomial.X 1 ∧ (unif 1 1).tuttePoly = MvPolynomial.X 0 ∧
       (unif 0 1).charPoly = 0 ∧ (unif 1 1).charPoly = Polynomial.X - 1 ∧
       (unif 0 1).totalIndepCount = 1 ∧ (unif 1 1).totalIndepCount = 2 ∧

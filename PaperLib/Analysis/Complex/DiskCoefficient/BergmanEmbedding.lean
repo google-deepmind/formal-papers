@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Polynomial.Eval.Defs
 
 import PaperLib.Analysis.Complex.DiskCoefficient.Basic
 import Mathlib.Algebra.Order.Chebyshev
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Complex.TaylorSeries
@@ -40,6 +41,11 @@ $\|P\|_{A^{2r}} \le \|P\|_{H^r}$ for all $r \ge 1$.
 * `Complex.DiskBergmanSpace.norm_sum_monomial_four_le_hardy_two`,
   `Complex.DiskBergmanSpace.norm_sum_monomial_two_mul_le_hardy`:
   `Finset ℕ` monomial-sum corollaries for `∑ k ∈ s, a k • monomial ... k`.
+
+## References
+
+* Mostafa Hassanlou, Hamid Vaezi, *Weighted composition operators on weak vector-valued weighted
+  Bergman spaces and Hardy spaces*, arXiv:1211.6399 (2012) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -415,7 +421,7 @@ theorem norm_ofPoly_four_le_hardy_two (P : Polynomial ℂ) :
     dsimp only [R]
     rw [Polynomial.finsetSum_coeff]
     simp_rw [Polynomial.coeff_monomial_apply]
-    rw [Finset.sum_ite_eq']
+    rw [Finset.sum_ite_eq]
     split_ifs with hk
     · rfl
     · rw [Polynomial.notMem_support_iff.mp hk, norm_zero, sq, mul_zero]

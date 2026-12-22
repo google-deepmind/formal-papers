@@ -859,7 +859,7 @@ private def whitneySet (G : Set ℂ) : Set (ℕ × ℤ × ℤ) :=
   {q | dyadicSquareThree q ⊆ G ∧ (0 < q.1 → ¬ dyadicSquareThree (dyadicParent q) ⊆ G)}
 
 private lemma subset_iUnion_whitneySet {G : Set ℂ} (hG : IsOpen G) :
-    G ⊆ ⋃ q : whitneySet G, dyadicSquare q.1 := by
+    G ⊆ ⋃ q : whitneySet G, dyadicSquare q.val := by
   classical
   intro z hz
   obtain ⟨r, hr_pos, hr_sub⟩ := Metric.isOpen_iff.mp hG z hz
@@ -911,16 +911,16 @@ private lemma subset_iUnion_whitneySet {G : Set ℂ} (hG : IsOpen G) :
 
 /-- Every point `w ∈ ℂ` belongs to at most `36` doubled Whitney squares `2 D(q)`. -/
 private lemma tsum_indicator_dyadicSquareTwo_le (G : Set ℂ) (φ : ℂ → ℝ≥0∞) (w : ℂ) :
-    ∑' q : whitneySet G, (dyadicSquareTwo q.1).indicator φ w ≤
+    ∑' q : whitneySet G, (dyadicSquareTwo q.val).indicator φ w ≤
       36 * G.indicator φ w := by
   classical
-  by_cases hne : ∃ q : whitneySet G, w ∈ dyadicSquareTwo q.1
+  by_cases hne : ∃ q : whitneySet G, w ∈ dyadicSquareTwo q.val
   · have hwG : w ∈ G := by
       obtain ⟨q, hq⟩ := hne
-      exact q.2.1 (closedSquare_mono (by linarith [dyadicSide_pos q.1.1]) hq)
-    have hex_k : ∃ k : ℕ, ∃ q : whitneySet G, q.1.1 = k ∧ w ∈ dyadicSquareTwo q.1 := by
+      exact q.property.1 (closedSquare_mono (by linarith [dyadicSide_pos q.val.1]) hq)
+    have hex_k : ∃ k : ℕ, ∃ q : whitneySet G, q.val.1 = k ∧ w ∈ dyadicSquareTwo q.val := by
       obtain ⟨q, hq⟩ := hne
-      exact ⟨q.1.1, q, rfl, hq⟩
+      exact ⟨q.val.1, q, rfl, hq⟩
     let k₀ : ℕ := Nat.find hex_k
     obtain ⟨q₀, hq₀_k, hq₀_w⟩ := Nat.find_spec hex_k
     let box (k : ℕ) : Finset (ℕ × ℤ × ℤ) :=
@@ -945,40 +945,40 @@ private lemma tsum_indicator_dyadicSquareTwo_le (G : Set ℂ) (φ : ℂ → ℝ�
             exact Nat.mul_le_mul (h3 _) (h3 _)
         _ = 36 := by simp
     have hsupp : Function.support
-        (fun q : whitneySet G ↦ (dyadicSquareTwo q.1).indicator φ w) ⊆
+        (fun q : whitneySet G ↦ (dyadicSquareTwo q.val).indicator φ w) ⊆
         (F : Set (whitneySet G)) := by
       intro q hq_supp
-      have hwq : w ∈ dyadicSquareTwo q.1 := by
+      have hwq : w ∈ dyadicSquareTwo q.val := by
         by_contra hnot
         exact hq_supp (indicator_of_notMem hnot φ)
-      have hk_lo : k₀ ≤ q.1.1 := Nat.find_min' hex_k ⟨q, rfl, hwq⟩
-      have hk_hi : q.1.1 < k₀ + 4 := by
+      have hk_lo : k₀ ≤ q.val.1 := Nat.find_min' hex_k ⟨q, rfl, hwq⟩
+      have hk_hi : q.val.1 < k₀ + 4 := by
         by_contra hge
         push Not at hge
         have hpar_sub :=
           dyadicSquareThree_parent_subset_of_add_four hq₀_w hwq (hq₀_k.symm ▸ hge)
-        exact q.2.2 (by omega) (hpar_sub.trans q₀.2.1)
+        exact q.property.2 (by omega) (hpar_sub.trans q₀.property.1)
       rw [Finset.mem_coe, Finset.mem_subtype]
-      refine Finset.mem_biUnion.mpr ⟨q.1.1, Finset.mem_Ico.mpr ⟨hk_lo, hk_hi⟩, ?_⟩
+      refine Finset.mem_biUnion.mpr ⟨q.val.1, Finset.mem_Ico.mpr ⟨hk_lo, hk_hi⟩, ?_⟩
       dsimp only [box]
       simp only [Finset.mem_product, Finset.mem_singleton, Finset.mem_insert]
-      have hsk_pos : 0 < dyadicSide q.1.1 := dyadicSide_pos q.1.1
+      have hsk_pos : 0 < dyadicSide q.val.1 := dyadicSide_pos q.val.1
       simp only [dyadicSquareTwo, closedSquare, dyadicCenter, mem_closedComplexRect_iff, mem_Icc,
         add_re, ofReal_re, mul_re, I_re, mul_zero, ofReal_im, I_im, mul_one, sub_zero, add_zero,
         add_im, mul_im, zero_add] at hwq
       have hbound_int : ∀ (x : ℝ) (j : ℤ),
-          ((j : ℝ) + 1 / 2) * dyadicSide q.1.1 - dyadicSide q.1.1 ≤ x →
-          x ≤ ((j : ℝ) + 1 / 2) * dyadicSide q.1.1 + dyadicSide q.1.1 →
-          j = ⌊x / dyadicSide q.1.1 - 3 / 2⌋ ∨
-          j = ⌊x / dyadicSide q.1.1 - 3 / 2⌋ + 1 ∨
-          j = ⌊x / dyadicSide q.1.1 - 3 / 2⌋ + 2 := by
+          ((j : ℝ) + 1 / 2) * dyadicSide q.val.1 - dyadicSide q.val.1 ≤ x →
+          x ≤ ((j : ℝ) + 1 / 2) * dyadicSide q.val.1 + dyadicSide q.val.1 →
+          j = ⌊x / dyadicSide q.val.1 - 3 / 2⌋ ∨
+          j = ⌊x / dyadicSide q.val.1 - 3 / 2⌋ + 1 ∨
+          j = ⌊x / dyadicSide q.val.1 - 3 / 2⌋ + 2 := by
         intro x j h1 h2
-        let u : ℝ := x / dyadicSide q.1.1 - 3 / 2
+        let u : ℝ := x / dyadicSide q.val.1 - 3 / 2
         have hj1 : u ≤ (j : ℝ) := by
           dsimp only [u]
           rw [sub_le_iff_le_add, div_le_iff₀ hsk_pos]; linarith
         have hj2 : (j : ℝ) ≤ u + 2 := by
-          have hdiv : (j : ℝ) ≤ x / dyadicSide q.1.1 + 1 / 2 := by
+          have hdiv : (j : ℝ) ≤ x / dyadicSide q.val.1 + 1 / 2 := by
             rw [← sub_le_iff_le_add, le_div_iff₀ hsk_pos]; linarith
           dsimp only [u]; linarith
         have hfl_le : (⌊u⌋ : ℝ) ≤ (j : ℝ) := (Int.floor_le u).trans hj1
@@ -989,18 +989,18 @@ private lemma tsum_indicator_dyadicSquareTwo_le (G : Set ℂ) (φ : ℂ → ℝ�
         have h2' : j < ⌊u⌋ + 3 := by exact_mod_cast hfl_gt
         dsimp only [u] at h1' h2'
         omega
-      exact ⟨trivial, hbound_int w.re q.1.2.1 hwq.1.1 hwq.1.2,
-        hbound_int w.im q.1.2.2 hwq.2.1 hwq.2.2⟩
+      exact ⟨trivial, hbound_int w.re q.val.2.1 hwq.1.1 hwq.1.2,
+        hbound_int w.im q.val.2.2 hwq.2.1 hwq.2.2⟩
     rw [tsum_eq_sum (s := F) fun q hq ↦ by
       by_contra hne0
       exact hq (hsupp hne0)]
     rw [indicator_of_mem hwG]
-    calc ∑ q ∈ F, (dyadicSquareTwo q.1).indicator φ w
+    calc ∑ q ∈ F, (dyadicSquareTwo q.val).indicator φ w
         ≤ ∑ _q ∈ F, φ w := Finset.sum_le_sum fun q _ ↦ indicator_le_self _ _ w
       _ = (F.card : ℝ≥0∞) * φ w := by simp
       _ ≤ 36 * φ w := by gcongr; exact_mod_cast hF_card
   · push Not at hne
-    have hzero : ∀ q : whitneySet G, (dyadicSquareTwo q.1).indicator φ w = 0 := fun q ↦
+    have hzero : ∀ q : whitneySet G, (dyadicSquareTwo q.val).indicator φ w = 0 := fun q ↦
       indicator_of_notMem (hne q) φ
     simp [hzero]
 
@@ -1017,19 +1017,19 @@ private lemma volume_image_le_of_isOpen {f : ℂ ≃ₜ ℂ}
   have hφ_meas : Measurable φ := ((measurable_fderiv ℝ f).norm.pow_const 2).ennreal_ofReal
   have hdyad_meas (q : ℕ × ℤ × ℤ) : MeasurableSet (dyadicSquareTwo q) :=
     (isCompact_closedSquare _ _).measurableSet
-  have hcov : f '' E ⊆ ⋃ q : whitneySet G, f '' dyadicSquare q.1 := by
+  have hcov : f '' E ⊆ ⋃ q : whitneySet G, f '' dyadicSquare q.val := by
     calc f '' E ⊆ f '' G := image_mono hEG
-      _ ⊆ f '' ⋃ q : whitneySet G, dyadicSquare q.1 :=
+      _ ⊆ f '' ⋃ q : whitneySet G, dyadicSquare q.val :=
           image_mono (subset_iUnion_whitneySet hG)
-      _ = ⋃ q : whitneySet G, f '' dyadicSquare q.1 := image_iUnion
+      _ = ⋃ q : whitneySet G, f '' dyadicSquare q.val := image_iUnion
   have htsum_eq :
-      ∑' q : whitneySet G, ∫⁻ z, (dyadicSquareTwo q.1).indicator φ z ∂volume =
-      ∫⁻ z, ∑' q : whitneySet G, (dyadicSquareTwo q.1).indicator φ z ∂volume :=
+      ∑' q : whitneySet G, ∫⁻ z, (dyadicSquareTwo q.val).indicator φ z ∂volume =
+      ∫⁻ z, ∑' q : whitneySet G, (dyadicSquareTwo q.val).indicator φ z ∂volume :=
     (lintegral_tsum (f := fun (q : whitneySet G) (z : ℂ) ↦
-      (dyadicSquareTwo q.1).indicator φ z)
-      (fun q ↦ (hφ_meas.indicator (hdyad_meas q.1)).aemeasurable)).symm
+      (dyadicSquareTwo q.val).indicator φ z)
+      (fun q ↦ (hφ_meas.indicator (hdyad_meas q.val)).aemeasurable)).symm
   have hmono_int :
-      ∫⁻ z, ∑' q : whitneySet G, (dyadicSquareTwo q.1).indicator φ z ∂volume ≤
+      ∫⁻ z, ∑' q : whitneySet G, (dyadicSquareTwo q.val).indicator φ z ∂volume ≤
       ∫⁻ z, 36 * G.indicator φ z ∂volume :=
     lintegral_mono fun z ↦ tsum_indicator_dyadicSquareTwo_le G φ z
   have hconst_int :
@@ -1037,20 +1037,20 @@ private lemma volume_image_le_of_isOpen {f : ℂ ≃ₜ ℂ}
     rw [lintegral_const_mul _ (hφ_meas.indicator hG.measurableSet),
       lintegral_indicator hG.measurableSet]
   calc volume (f '' E)
-      ≤ volume (⋃ q : whitneySet G, f '' dyadicSquare q.1) := measure_mono hcov
-    _ ≤ ∑' q : whitneySet G, volume (f '' dyadicSquare q.1) := measure_iUnion_le _
+      ≤ volume (⋃ q : whitneySet G, f '' dyadicSquare q.val) := measure_mono hcov
+    _ ≤ ∑' q : whitneySet G, volume (f '' dyadicSquare q.val) := measure_iUnion_le _
     _ ≤ ∑' q : whitneySet G,
           ENNReal.ofReal (256 * Real.pi) *
-            ∫⁻ z in dyadicSquareTwo q.1, φ z ∂volume :=
+            ∫⁻ z in dyadicSquareTwo q.val, φ z ∂volume :=
         tsum_le_tsum fun q ↦ volume_image_closedSquare_half_le hacl hloc hdiff
-          (dyadicCenter q.1) (dyadicSide_pos q.1.1)
+          (dyadicCenter q.val) (dyadicSide_pos q.val.1)
     _ = ENNReal.ofReal (256 * Real.pi) *
-          ∑' q : whitneySet G, ∫⁻ z, (dyadicSquareTwo q.1).indicator φ z ∂volume := by
+          ∑' q : whitneySet G, ∫⁻ z, (dyadicSquareTwo q.val).indicator φ z ∂volume := by
         rw [ENNReal.tsum_mul_left]
         congr 1
-        exact tsum_congr fun q ↦ (lintegral_indicator (hdyad_meas q.1) φ).symm
+        exact tsum_congr fun q ↦ (lintegral_indicator (hdyad_meas q.val) φ).symm
     _ = ENNReal.ofReal (256 * Real.pi) *
-          ∫⁻ z, ∑' q : whitneySet G, (dyadicSquareTwo q.1).indicator φ z ∂volume := by
+          ∫⁻ z, ∑' q : whitneySet G, (dyadicSquareTwo q.val).indicator φ z ∂volume := by
         rw [htsum_eq]
     _ ≤ ENNReal.ofReal (256 * Real.pi) * ∫⁻ z, 36 * G.indicator φ z ∂volume :=
         mul_le_mul_of_nonneg_left hmono_int zero_le

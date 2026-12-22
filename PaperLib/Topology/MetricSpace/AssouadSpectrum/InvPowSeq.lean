@@ -51,7 +51,7 @@ private lemma externalCoveringNumber_union_le {X : Type*} [PseudoMetricSpace X] 
     have : Nonempty { s : Set X // IsCover r W s } := ⟨C', hC'_cov⟩
     obtain ⟨C, hC⟩ :=
       ENat.exists_eq_iInf (fun C : { s : Set X // IsCover r W s } ↦ (C : Set X).encard)
-    exact ⟨C, C.2, by rw [hC]; simp_rw [iInf_subtype]; rfl⟩
+    exact ⟨C, C.property, by rw [hC]; simp_rw [iInf_subtype]; rfl⟩
   obtain ⟨C₁, hC₁, hc₁⟩ := hex hU
   obtain ⟨C₂, hC₂, hc₂⟩ := hex hV
   have hcov : IsCover r (U ∪ V) (C₁ ∪ C₂) := by

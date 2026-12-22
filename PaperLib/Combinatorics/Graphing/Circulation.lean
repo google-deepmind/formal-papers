@@ -25,6 +25,11 @@ Borel spaces, following Lovász (*Flows on measurable spaces*, GAFA 2021) and Ku
 * `SimpleGraph.Graphing.isCirculation_iff_integral_mul_gradPotential_eq_zero`,
   `SimpleGraph.Graphing.mem_circulationSubspace_iff_inner_eq_zero`: Lovász's
   potential-vs-circulation criterion.
+
+## References
+
+* Gábor Kun, László Márton Tóth, *Graphings with few circulations*, arXiv:2512.17071 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -703,10 +708,10 @@ private lemma integral_unnormEdgeMeasure_mul_gradPotential (G : Graphing J) {f :
   rw [hgrad_eq, integral_sub hint2 hint1, hswap, hdisint]
   ring
 
-/-- **Lovász's potential-vs-circulation criterion** (`\label{lem:potential_vs_circulation}`):
+/-- **Lovász's potential-vs-circulation criterion**:
 an integrable, a.e. antisymmetric edge function `f` is a circulation on `G` if and only if
 `f` is orthogonal to `gradPotential h` in `L^2(G.edgeMeasure)` for every bounded measurable
-potential `h : J → ℝ`. -/
+potential `h: J → ℝ`. -/
 theorem isCirculation_iff_integral_mul_gradPotential_eq_zero (G : Graphing J) {f : J × J → ℝ}
     (hf_meas : AEStronglyMeasurable f G.edgeMeasure) (hf_int : Integrable f G.edgeMeasure)
     (hf_anti : ∀ᵐ p ∂G.edgeMeasure, f p.swap = -f p) :

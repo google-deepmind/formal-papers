@@ -51,15 +51,15 @@ private lemma finrank_map_mkQ_eq {K V : Type*} [Field K] [AddCommGroup V] [Modul
       ext y; simp [f, Submodule.mem_map]
     have hker : finrank K (LinearMap.ker f) = finrank K (U ⊓ W : Submodule K V) := by
       refine LinearEquiv.finrank_eq
-        { toFun := fun x ↦ ⟨x.1.1, by
-            have hx := x.2
+        { toFun := fun x ↦ ⟨x.val.val, by
+            have hx := x.property
             simp only [LinearMap.mem_ker, f, LinearMap.comp_apply, Submodule.coe_subtype,
               Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at hx
-            exact ⟨hx, x.1.2⟩⟩
-          invFun := fun y ↦ ⟨⟨y.1, y.2.2⟩, by
+            exact ⟨hx, x.val.property⟩⟩
+          invFun := fun y ↦ ⟨⟨y.val, y.property.2⟩, by
             simp only [LinearMap.mem_ker, f, LinearMap.comp_apply, Submodule.coe_subtype,
               Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-            exact y.2.1⟩
+            exact y.property.1⟩
           map_add' := fun _ _ ↦ rfl
           map_smul' := fun _ _ ↦ rfl
           left_inv := fun _ ↦ rfl
@@ -73,8 +73,8 @@ private lemma finrank_map_mkQ_eq {K V : Type*} [Field K] [AddCommGroup V] [Modul
 private lemma linearIndependent_of_split_quotient {K V ι : Type*} [Field K] [AddCommGroup V]
     [Module K V] (U : Submodule K V) (J : Finset ι) (v : ι → V)
     (hJ_mem : ∀ i ∈ J, v i ∈ U)
-    (hJ_li : LinearIndependent K (fun i : {i // i ∈ J} ↦ v i.1))
-    (hJc_li : LinearIndependent K (fun i : {i // i ∉ J} ↦ U.mkQ (v i.1))) :
+    (hJ_li : LinearIndependent K (fun i : {i // i ∈ J} ↦ v i.val))
+    (hJc_li : LinearIndependent K (fun i : {i // i ∉ J} ↦ U.mkQ (v i.val))) :
     LinearIndependent K v := by
   classical
   rw [linearIndependent_iff']
@@ -91,14 +91,14 @@ private lemma linearIndependent_of_split_quotient {K V ι : Type*} [Field K] [Ad
   have hc_out : ∀ j ∈ s, j ∉ J → c j = 0 := by
     intro j hjs hjJ
     let t : Finset {x // x ∉ J} := (s.filter (fun x ↦ x ∉ J)).attach.image fun x ↦
-      ⟨x.1, ((Finset.mem_filter (s := s) (p := fun y ↦ y ∉ J)).mp x.2).2⟩
-    have hsum_t : ∑ x ∈ t, c x.1 • U.mkQ (v x.1) = 0 := by
+      ⟨x.val, ((Finset.mem_filter (s := s) (p := fun y ↦ y ∉ J)).mp x.property).2⟩
+    have hsum_t : ∑ x ∈ t, c x.val • U.mkQ (v x.val) = 0 := by
       rw [← hq]
-      refine Finset.sum_bij (fun x _ ↦ x.1)
+      refine Finset.sum_bij (fun x _ ↦ x.val)
         (fun x hx ↦ by
           obtain ⟨y, _, hy⟩ := Finset.mem_image.mp hx
-          have : y.1 = x.1 := congrArg Subtype.val hy
-          exact this ▸ y.2)
+          have : y.val = x.val := congrArg Subtype.val hy
+          exact this ▸ y.property)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun y hy ↦ ⟨⟨y, (Finset.mem_filter.mp hy).2⟩,
           Finset.mem_image.mpr ⟨⟨y, hy⟩, Finset.mem_attach _ _, rfl⟩, rfl⟩)
@@ -106,7 +106,7 @@ private lemma linearIndependent_of_split_quotient {K V ι : Type*} [Field K] [Ad
     have hmem_t : (⟨j, hjJ⟩ : {x // x ∉ J}) ∈ t :=
       Finset.mem_image.mpr
         ⟨⟨j, Finset.mem_filter.mpr ⟨hjs, hjJ⟩⟩, Finset.mem_attach _ _, rfl⟩
-    exact (linearIndependent_iff'.mp hJc_li) t (fun x ↦ c x.1) hsum_t ⟨j, hjJ⟩ hmem_t
+    exact (linearIndependent_iff'.mp hJc_li) t (fun x ↦ c x.val) hsum_t ⟨j, hjJ⟩ hmem_t
   by_cases hiJ : i ∈ J
   · have hsum_in : ∑ j ∈ s.filter (· ∈ J), c j • v j = 0 := by
       rw [← Finset.sum_filter_add_sum_filter_not s (· ∈ J)] at hsum
@@ -115,14 +115,14 @@ private lemma linearIndependent_of_split_quotient {K V ι : Type*} [Field K] [Ad
           rw [hc_out j (Finset.mem_filter.mp hj).1 (Finset.mem_filter.mp hj).2, zero_smul]
       rwa [hzero, add_zero] at hsum
     let t : Finset {x // x ∈ J} := (s.filter (fun x ↦ x ∈ J)).attach.image fun x ↦
-      ⟨x.1, ((Finset.mem_filter (s := s) (p := fun y ↦ y ∈ J)).mp x.2).2⟩
-    have hsum_t : ∑ x ∈ t, c x.1 • v x.1 = 0 := by
+      ⟨x.val, ((Finset.mem_filter (s := s) (p := fun y ↦ y ∈ J)).mp x.property).2⟩
+    have hsum_t : ∑ x ∈ t, c x.val • v x.val = 0 := by
       rw [← hsum_in]
-      refine Finset.sum_bij (fun x _ ↦ x.1)
+      refine Finset.sum_bij (fun x _ ↦ x.val)
         (fun x hx ↦ by
           obtain ⟨y, _, hy⟩ := Finset.mem_image.mp hx
-          have : y.1 = x.1 := congrArg Subtype.val hy
-          exact this ▸ y.2)
+          have : y.val = x.val := congrArg Subtype.val hy
+          exact this ▸ y.property)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun y hy ↦ ⟨⟨y, (Finset.mem_filter.mp hy).2⟩,
           Finset.mem_image.mpr ⟨⟨y, hy⟩, Finset.mem_attach _ _, rfl⟩, rfl⟩)
@@ -130,7 +130,7 @@ private lemma linearIndependent_of_split_quotient {K V ι : Type*} [Field K] [Ad
     have hmem_t : (⟨i, hiJ⟩ : {x // x ∈ J}) ∈ t :=
       Finset.mem_image.mpr
         ⟨⟨i, Finset.mem_filter.mpr ⟨his, hiJ⟩⟩, Finset.mem_attach _ _, rfl⟩
-    exact (linearIndependent_iff'.mp hJ_li) t (fun x ↦ c x.1) hsum_t ⟨i, hiJ⟩ hmem_t
+    exact (linearIndependent_iff'.mp hJ_li) t (fun x ↦ c x.val) hsum_t ⟨i, hiJ⟩ hmem_t
   · exact hc_out i his hiJ
 
 private lemma rado_transversal_nat (m : ℕ) :
@@ -154,21 +154,21 @@ private lemma rado_transversal_nat (m : ℕ) :
       let eJ : Fin J.card ≃ {i : Fin (m' + 1) // i ∈ J} :=
         (Fintype.equivFinOfCardEq (Fintype.card_coe J)).symm
       have hRadoJ : ∀ I : Finset (Fin J.card),
-          I.card ≤ finrank K ↥(⨆ k ∈ I, Submodule.span K (S (eJ k).1)) := fun I ↦ by
-        let I' : Finset (Fin (m' + 1)) := I.image fun k ↦ (eJ k).1
+          I.card ≤ finrank K ↥(⨆ k ∈ I, Submodule.span K (S (eJ k).val)) := fun I ↦ by
+        let I' : Finset (Fin (m' + 1)) := I.image fun k ↦ (eJ k).val
         have hcard : I'.card = I.card :=
           Finset.card_image_of_injective I fun a b hab ↦ eJ.injective (Subtype.ext hab)
-        have hsup : (⨆ k ∈ I, Submodule.span K (S (eJ k).1)) =
+        have hsup : (⨆ k ∈ I, Submodule.span K (S (eJ k).val)) =
             ⨆ i ∈ I', Submodule.span K (S i) := by
           apply le_antisymm
           · exact iSup₂_le fun k hk ↦
-              le_iSup₂_of_le (eJ k).1 (Finset.mem_image_of_mem _ hk) le_rfl
+              le_iSup₂_of_le (eJ k).val (Finset.mem_image_of_mem _ hk) le_rfl
           · exact iSup₂_le fun i hi ↦ by
               obtain ⟨k, hk, rfl⟩ := Finset.mem_image.mp hi
               exact le_iSup₂_of_le k hk le_rfl
         rw [hsup, ← hcard]
         exact hRado I'
-      obtain ⟨vJ, hvJ_mem, hvJ_li⟩ := ih J.card hJ_lt (fun k ↦ S (eJ k).1) hRadoJ
+      obtain ⟨vJ, hvJ_mem, hvJ_li⟩ := ih J.card hJ_lt (fun k ↦ S (eJ k).val) hRadoJ
       let U : Submodule K V := ⨆ i ∈ J, Submodule.span K (S i)
       let Jc : Finset (Fin (m' + 1)) := Finset.univ \ J
       have hJc_lt : Jc.card < m' + 1 := by
@@ -182,20 +182,20 @@ private lemma rado_transversal_nat (m : ℕ) :
           rw [Fintype.card_subtype]
           congr 1; ext i; simp [Jc])).symm
       have hRadoJc : ∀ I : Finset (Fin Jc.card),
-          I.card ≤ finrank K ↥(⨆ k ∈ I, Submodule.span K (U.mkQ '' S (eJc k).1)) := fun I ↦ by
-        let I' : Finset (Fin (m' + 1)) := I.image fun k ↦ (eJc k).1
+          I.card ≤ finrank K ↥(⨆ k ∈ I, Submodule.span K (U.mkQ '' S (eJc k).val)) := fun I ↦ by
+        let I' : Finset (Fin (m' + 1)) := I.image fun k ↦ (eJc k).val
         have hcard : I'.card = I.card :=
           Finset.card_image_of_injective I fun a b hab ↦ eJc.injective (Subtype.ext hab)
         have hdisj : Disjoint J I' := Finset.disjoint_right.mpr fun i hi ↦ by
           obtain ⟨k, _, rfl⟩ := Finset.mem_image.mp hi
-          exact (eJc k).2
+          exact (eJc k).property
         let W : Submodule K V := ⨆ i ∈ I', Submodule.span K (S i)
-        have hmap : (⨆ k ∈ I, Submodule.span K (U.mkQ '' S (eJc k).1)) = W.map U.mkQ := by
+        have hmap : (⨆ k ∈ I, Submodule.span K (U.mkQ '' S (eJc k).val)) = W.map U.mkQ := by
           simp_rw [← Submodule.map_span]
           rw [Submodule.map_iSup]
           apply le_antisymm
           · exact iSup₂_le fun k hk ↦
-              le_iSup_of_le (eJc k).1 (by
+              le_iSup_of_le (eJc k).val (by
                 rw [Submodule.map_iSup]
                 exact le_iSup_of_le (Finset.mem_image_of_mem _ hk) le_rfl)
           · refine iSup_le fun i ↦ ?_
@@ -219,7 +219,7 @@ private lemma rado_transversal_nat (m : ℕ) :
         rw [Finset.card_union_of_disjoint hdisj, hcard] at hR
         rw [hmap]; omega
       obtain ⟨wJc, hwJc_mem, hwJc_li⟩ :=
-        ih Jc.card hJc_lt (fun k ↦ U.mkQ '' S (eJc k).1) hRadoJc
+        ih Jc.card hJc_lt (fun k ↦ U.mkQ '' S (eJc k).val) hRadoJc
       choose uJc huJc_mem huJc_eq using hwJc_mem
       let v : Fin (m' + 1) → V := fun i ↦
         if hi : i ∈ J then vJ (eJ.symm ⟨i, hi⟩) else uJc (eJc.symm ⟨i, hi⟩)
@@ -237,13 +237,13 @@ private lemma rado_transversal_nat (m : ℕ) :
         refine hle (Submodule.subset_span ?_)
         have h := hvJ_mem (eJ.symm ⟨i, hi⟩)
         simpa using h
-      · have hcomp : (fun x : {i // i ∈ J} ↦ v x.1) = vJ ∘ eJ.symm :=
-          funext fun x ↦ by simp [v, x.2]
+      · have hcomp : (fun x : {i // i ∈ J} ↦ v x.val) = vJ ∘ eJ.symm :=
+          funext fun x ↦ by simp [v, x.property]
         rw [hcomp]
         exact hvJ_li.comp eJ.symm eJ.symm.injective
-      · have hcomp : (fun x : {i // i ∉ J} ↦ U.mkQ (v x.1)) = wJc ∘ eJc.symm :=
+      · have hcomp : (fun x : {i // i ∉ J} ↦ U.mkQ (v x.val)) = wJc ∘ eJc.symm :=
           funext fun x ↦ by
-            simp only [v, x.2, dite_false, Function.comp_apply]
+            simp only [v, x.property, dite_false, Function.comp_apply]
             exact huJc_eq (eJc.symm x)
         rw [hcomp]
         exact hwJc_li.comp eJc.symm eJc.symm.injective
@@ -297,19 +297,19 @@ private lemma rado_transversal_nat (m : ℕ) :
         exact Submodule.subset_span (Set.mem_singleton v₀)
       · rw [linearIndependent_iff']
         intro s c hsum x hx
-        have hx0 : x.1 = 0 := Finset.mem_singleton.mp x.2
+        have hx0 : x.val = 0 := Finset.mem_singleton.mp x.property
         have hs : s = {x} := Finset.eq_singleton_iff_unique_mem.mpr ⟨hx, fun y _ ↦
-          Subtype.ext ((Finset.mem_singleton.mp y.2).trans hx0.symm)⟩
+          Subtype.ext ((Finset.mem_singleton.mp y.property).trans hx0.symm)⟩
         rw [hs, Finset.sum_singleton, hx0] at hsum
         exact (smul_eq_zero.mp hsum).resolve_right hv₀_ne
       · let e : {i : Fin (m' + 1) // i ∉ ({0} : Finset (Fin (m' + 1)))} ≃ Fin m' :=
-          { toFun := fun x ↦ x.1.pred (by simpa using x.2)
+          { toFun := fun x ↦ x.val.pred (by simpa using x.property)
             invFun := fun k ↦ ⟨k.succ, by simp⟩
-            left_inv := fun x ↦ Subtype.ext (Fin.succ_pred x.1 (by simpa using x.2))
+            left_inv := fun x ↦ Subtype.ext (Fin.succ_pred x.val (by simpa using x.property))
             right_inv := fun k ↦ Fin.pred_succ k }
         have hcomp : (fun x : {i : Fin (m' + 1) // i ∉ ({0} : Finset (Fin (m' + 1)))} ↦
-            U.mkQ (v x.1)) = w ∘ e := funext fun x ↦ by
-          have hne : x.1 ≠ 0 := by simpa using x.2
+            U.mkQ (v x.val)) = w ∘ e := funext fun x ↦ by
+          have hne : x.val ≠ 0 := by simpa using x.property
           obtain ⟨k, hk⟩ := Fin.eq_succ_of_ne_zero hne
           have he : e x = k := by simp [e, hk]
           simp only [Function.comp_apply, he, hk, v, Fin.cons_succ]
@@ -624,10 +624,10 @@ private lemma volumeReal_subspace_box_bound {n : ℕ} (U : Submodule ℝ (Euclid
     · simp only [v, Sum.elim_inl, Sum.inl.injEq]
       exact (orthonormal_iff_ite.mp bU.orthonormal) i i'
     · simp only [v, Sum.elim_inl, Sum.elim_inr, reduceCtorEq, ite_false]
-      exact (bUperp j').2 (bU i).1 (bU i).2
+      exact (bUperp j').property (bU i).val (bU i).property
     · simp only [v, Sum.elim_inr, Sum.elim_inl, reduceCtorEq, ite_false]
       rw [real_inner_comm]
-      exact (bUperp j).2 (bU i').1 (bU i').2
+      exact (bUperp j).property (bU i').val (bU i').property
     · simp only [v, Sum.elim_inr, Sum.inr.injEq]
       exact (orthonormal_iff_ite.mp bUperp.orthonormal) j j'
   have hcard : Fintype.card (Fin d ⊕ Fin d') = finrank ℝ E := by
@@ -656,7 +656,7 @@ private lemma volumeReal_subspace_box_bound {n : ℕ} (U : Submodule ℝ (Euclid
       change -(t * R) ≤ ⟪(bU i : E), x⟫ ∧ ⟪(bU i : E), x⟫ ≤ t * R
       have hproj : ⟪(bU i : E), x⟫ = ⟪(bU i : E), U.starProjection x⟫ := by
         have hsub_mem := U.sub_starProjection_mem_orthogonal x
-        have h0 : ⟪(bU i : E), x - U.starProjection x⟫ = 0 := hsub_mem (bU i).1 (bU i).2
+        have h0 : ⟪(bU i : E), x - U.starProjection x⟫ = 0 := hsub_mem (bU i).val (bU i).property
         rw [inner_sub_right] at h0; linarith
       rw [hproj]
       have hcs := abs_real_inner_le_norm (bU i : E) (U.starProjection x)
@@ -670,7 +670,7 @@ private lemma volumeReal_subspace_box_bound {n : ℕ} (U : Submodule ℝ (Euclid
       have hproj : ⟪(bUperp j : E), x⟫ = ⟪(bUperp j : E), Uᗮ.starProjection x⟫ := by
         have hsub_mem := Uᗮ.sub_starProjection_mem_orthogonal x
         have h0 : ⟪(bUperp j : E), x - Uᗮ.starProjection x⟫ = 0 :=
-          hsub_mem (bUperp j).1 (bUperp j).2
+          hsub_mem (bUperp j).val (bUperp j).property
         rw [inner_sub_right] at h0; linarith
       rw [hproj]
       have hcs := abs_real_inner_le_norm (bUperp j : E) (Uᗮ.starProjection x)

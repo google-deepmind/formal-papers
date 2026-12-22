@@ -80,6 +80,8 @@ determinant expansions over commutative `ℚ`-algebras:
   XIV, doi:10.1007/978-1-4613-0041-0, ISBN 978-0-387-95385-4.
 * R. A. Horn and C. R. Johnson, *Matrix Analysis* (2013), Cambridge University Press, Ch. 1 & Ch. 2,
   ISBN 978-0-521-54823-6.
+* Kate Howell, Rongwei Yang, *The Characteristic Polynomial of Projections*, arXiv:2306.12613
+  (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 

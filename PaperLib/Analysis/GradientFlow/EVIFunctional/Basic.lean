@@ -12,6 +12,7 @@ public import TauCeti.Analysis.GradientFlow.GeodesicConvex
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
 
 /-!

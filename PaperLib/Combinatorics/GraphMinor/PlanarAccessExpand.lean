@@ -40,7 +40,7 @@ variable {V : Type u}
 /-- Concrete single-edge contraction `G / s(x, y)` on the vertex subtype `{v : V // v ≠ y}`,
 identifying `y` into `x`. -/
 def contractEdgeSubtype (G : SimpleGraph V) (x y : V) : SimpleGraph {v : V // v ≠ y} where
-  Adj u v := u ≠ v ∧ (G.Adj u.1 v.1 ∨ (u.1 = x ∧ G.Adj y v.1) ∨ (v.1 = x ∧ G.Adj u.1 y))
+  Adj u v := u ≠ v ∧ (G.Adj u.val v.val ∨ (u.val = x ∧ G.Adj y v.val) ∨ (v.val = x ∧ G.Adj u.val y))
   symm := ⟨fun u v h ↦ by
     rcases h with ⟨hne, h | ⟨hu, hy⟩ | ⟨hv, hu⟩⟩
     · exact ⟨hne.symm, Or.inl h.symm⟩
@@ -53,15 +53,15 @@ def contractEdgeSubtype (G : SimpleGraph V) (x y : V) : SimpleGraph {v : V // v 
 noncomputable def contractVertexIso {G : SimpleGraph V} {x y : V} (hxy : G.Adj x y) :
     contractEdgeSubtype G x y ≃g G.contractEdge s(x, y) := by
   classical
-  let f : {v : V // v ≠ y} → Quotient (edgeSetoid s(x, y)) := fun v ↦ contractProj s(x, y) v.1
+  let f : {v : V // v ≠ y} → Quotient (edgeSetoid s(x, y)) := fun v ↦ contractProj s(x, y) v.val
   have hbij : Function.Bijective f := by
     constructor
     · intro u v huv
       rcases contractProj_eq_iff.mp huv with heq | hpair
       · exact Subtype.ext heq
       · rcases Sym2.eq_iff.mp hpair with ⟨_, h2⟩ | ⟨h1, _⟩
-        · exact (v.2 h2).elim
-        · exact (u.2 h1).elim
+        · exact (v.property h2).elim
+        · exact (u.property h1).elim
     · intro c
       obtain ⟨w, rfl⟩ := Quotient.exists_rep c
       by_cases hw : w = y
@@ -75,13 +75,13 @@ noncomputable def contractVertexIso {G : SimpleGraph V} {x y : V} (hxy : G.Adj x
         change (G.contractEdge s(x, y)).Adj (f u) (f v) ↔ (contractEdgeSubtype G x y).Adj u v
         rw [contractEdge_adj_iff]
         have hproj : ∀ (a : V) (w : {v : V // v ≠ y}),
-            contractProj s(x, y) a = f w ↔ a = w.1 ∨ (w.1 = x ∧ a = y) := by
+            contractProj s(x, y) a = f w ↔ a = w.val ∨ (w.val = x ∧ a = y) := by
           intro a w
           rw [contractProj_eq_iff, Sym2.eq_iff]
           constructor
           · rintro (rfl | ⟨rfl, h2⟩ | ⟨rfl, rfl⟩)
             · exact Or.inl rfl
-            · exact (w.2 h2).elim
+            · exact (w.property h2).elim
             · exact Or.inr ⟨rfl, rfl⟩
           · rintro (rfl | ⟨hw, rfl⟩)
             · exact Or.inl rfl
@@ -96,10 +96,10 @@ noncomputable def contractVertexIso {G : SimpleGraph V} {x y : V} (hxy : G.Adj x
           · rw [hay, hbv] at hab; exact Or.inr (Or.inl ⟨hu, hab⟩)
           · exact (hne (congrArg f (Subtype.ext (hu.trans hv.symm)))).elim
         · rintro ⟨hne, h | ⟨hu, hy⟩ | ⟨hv, hu⟩⟩
-          · exact ⟨fun h ↦ hne (hbij.1 h), u.1, v.1, h, rfl, rfl⟩
-          · exact ⟨fun h ↦ hne (hbij.1 h), y, v.1, hy,
+          · exact ⟨fun h ↦ hne (hbij.1 h), u.val, v.val, h, rfl, rfl⟩
+          · exact ⟨fun h ↦ hne (hbij.1 h), y, v.val, hy,
               (hproj y u).mpr (Or.inr ⟨hu, rfl⟩), rfl⟩
-          · exact ⟨fun h ↦ hne (hbij.1 h), u.1, y, hu,
+          · exact ⟨fun h ↦ hne (hbij.1 h), u.val, y, hu,
               rfl, (hproj y v).mpr (Or.inr ⟨hv, rfl⟩)⟩ }
 
 /-- `contractEdgeSubtype G x y` is a minor of `G` whenever `G.Adj x y`. -/
@@ -237,13 +237,13 @@ noncomputable def expandDartIncl {x y : V} {H' : SimpleGraph {v : V // v ≠ y}}
   let z : {v : V // v ≠ y} := ⟨x, hxy⟩
   intro d
   by_cases h1 : d.fst = z ∧ d.snd ∉ S_x
-  · exact ⟨(y, d.snd.1),
-      Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, d.snd.2, by simpa [h1.1] using d.adj, h1.2⟩)))⟩
+  · exact ⟨(y, d.snd.val),
+      Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, d.snd.property, by simpa [h1.1] using d.adj, h1.2⟩)))⟩
   · by_cases h2 : d.snd = z ∧ d.fst ∉ S_x
-    · exact ⟨(d.fst.1, y), Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, d.fst.2,
+    · exact ⟨(d.fst.val, y), Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, d.fst.property,
         by simpa [h2.1] using d.adj.symm, h2.2⟩)))⟩
-    · refine ⟨(d.fst.1, d.snd.1),
-        Or.inr (Or.inr (Or.inl ⟨d.fst.2, d.snd.2, d.adj, ?_, ?_⟩))⟩
+    · refine ⟨(d.fst.val, d.snd.val),
+        Or.inr (Or.inr (Or.inl ⟨d.fst.property, d.snd.property, d.adj, ?_, ?_⟩))⟩
       · intro hfx
         have hfz : d.fst = z := Subtype.ext hfx
         by_contra hns
@@ -255,7 +255,7 @@ noncomputable def expandDartIncl {x y : V} {H' : SimpleGraph {v : V // v ≠ y}}
 
 lemma expandDartIncl_toProd_of_fst {x y : V} {H' : SimpleGraph {v : V // v ≠ y}} (hxy : x ≠ y)
     (S_x : Set {v : V // v ≠ y}) {d : H'.Dart} (h1 : d.fst = ⟨x, hxy⟩) (h2 : d.snd ∉ S_x) :
-    (expandDartIncl hxy S_x d).toProd = (y, d.snd.1) := by
+    (expandDartIncl hxy S_x d).toProd = (y, d.snd.val) := by
   classical
   unfold expandDartIncl
   split_ifs with hc1
@@ -265,7 +265,7 @@ lemma expandDartIncl_toProd_of_fst {x y : V} {H' : SimpleGraph {v : V // v ≠ y
 
 lemma expandDartIncl_toProd_of_snd {x y : V} {H' : SimpleGraph {v : V // v ≠ y}} (hxy : x ≠ y)
     (S_x : Set {v : V // v ≠ y}) {d : H'.Dart} (h1 : d.snd = ⟨x, hxy⟩) (h2 : d.fst ∉ S_x) :
-    (expandDartIncl hxy S_x d).toProd = (d.fst.1, y) := by
+    (expandDartIncl hxy S_x d).toProd = (d.fst.val, y) := by
   classical
   unfold expandDartIncl
   split_ifs with hc1 hc2
@@ -277,7 +277,7 @@ lemma expandDartIncl_toProd_of_other {x y : V} {H' : SimpleGraph {v : V // v ≠
     (S_x : Set {v : V // v ≠ y}) {d : H'.Dart}
     (h1 : ¬ (d.fst = ⟨x, hxy⟩ ∧ d.snd ∉ S_x))
     (h2 : ¬ (d.snd = ⟨x, hxy⟩ ∧ d.fst ∉ S_x)) :
-    (expandDartIncl hxy S_x d).toProd = (d.fst.1, d.snd.1) := by
+    (expandDartIncl hxy S_x d).toProd = (d.fst.val, d.snd.val) := by
   classical
   unfold expandDartIncl
   split_ifs
@@ -308,7 +308,7 @@ lemma expandDartIncl_injective {x y : V} {H' : SimpleGraph {v : V // v ≠ y}} (
   have hs : (expandDartIncl hxy S_x d₁).snd = (expandDartIncl hxy S_x d₂).snd :=
     congrArg (fun d ↦ d.snd) heq
   have hrec_fst : ∀ d : H'.Dart,
-      d.fst.1 = if (expandDartIncl hxy S_x d).fst = y then x else
+      d.fst.val = if (expandDartIncl hxy S_x d).fst = y then x else
         (expandDartIncl hxy S_x d).fst := by
     intro d
     by_cases h1 : d.fst = ⟨x, hxy⟩ ∧ d.snd ∉ S_x
@@ -316,11 +316,11 @@ lemma expandDartIncl_injective {x y : V} {H' : SimpleGraph {v : V // v ≠ y}} (
       simp [congrArg Subtype.val h1.1]
     · by_cases h2 : d.snd = ⟨x, hxy⟩ ∧ d.fst ∉ S_x
       · rw [expandDartIncl_toProd_of_snd hxy S_x h2.1 h2.2]
-        simp [d.fst.2]
+        simp [d.fst.property]
       · rw [expandDartIncl_toProd_of_other hxy S_x h1 h2]
-        simp [d.fst.2]
+        simp [d.fst.property]
   have hrec_snd : ∀ d : H'.Dart,
-      d.snd.1 = if (expandDartIncl hxy S_x d).snd = y then x else
+      d.snd.val = if (expandDartIncl hxy S_x d).snd = y then x else
         (expandDartIncl hxy S_x d).snd := by
     intro d
     have h := hrec_fst d.symm
@@ -371,7 +371,7 @@ lemma compl_range_expandDartIncl {x y : V} {H' : SimpleGraph {v : V // v ≠ y}}
         · rw [expandDartIncl_toProd_of_snd hxy S_x h2.1 h2.2] at hp
           exact H'.ne_of_adj d'.adj ((Subtype.ext (congrArg Prod.fst hp)).trans h2.1.symm)
         · rw [expandDartIncl_toProd_of_other hxy S_x h1 h2] at hp
-          exact d'.snd.2 (congrArg Prod.snd hp)
+          exact d'.snd.property (congrArg Prod.snd hp)
     · have hp : (expandDartIncl hxy S_x d').toProd = (y, x) := congrArg Dart.toProd hd'
       by_cases h1 : d'.fst = z ∧ d'.snd ∉ S_x
       · rw [expandDartIncl_toProd_of_fst hxy S_x h1.1 h1.2] at hp
@@ -380,7 +380,7 @@ lemma compl_range_expandDartIncl {x y : V} {H' : SimpleGraph {v : V // v ≠ y}}
         · rw [expandDartIncl_toProd_of_snd hxy S_x h2.1 h2.2] at hp
           exact hxy (congrArg Prod.snd hp).symm
         · rw [expandDartIncl_toProd_of_other hxy S_x h1 h2] at hp
-          exact d'.fst.2 (congrArg Prod.fst hp)
+          exact d'.fst.property (congrArg Prod.fst hp)
 
 lemma not_mem_range_expandDartIncl_xy {x y : V} {H' : SimpleGraph {v : V // v ≠ y}}
     (hxy : x ≠ y) (S_x : Set {v : V // v ≠ y}) :
@@ -463,9 +463,9 @@ noncomputable def expandVertexMap {x y : V} {H' : SimpleGraph {v : V // v ≠ y}
     intro w hw hnot
     change (expandDartIncl hxy S_x w).toProd.1 = y
     rw [expandDartIncl_toProd_of_fst hxy S_x hw hnot]
-  have hι_fst_ne : ∀ w : H'.Dart, w.fst ≠ z → (ι w).fst = w.fst.1 := by
+  have hι_fst_ne : ∀ w : H'.Dart, w.fst ≠ z → (ι w).fst = w.fst.val := by
     intro w hw
-    change (expandDartIncl hxy S_x w).toProd.1 = w.fst.1
+    change (expandDartIncl hxy S_x w).toProd.1 = w.fst.val
     by_cases h2 : w.snd = z ∧ w.fst ∉ S_x
     · rw [expandDartIncl_toProd_of_snd hxy S_x h2.1 h2.2]
     · rw [expandDartIncl_toProd_of_other hxy S_x (fun hc ↦ hw hc.1) h2]
@@ -643,7 +643,7 @@ noncomputable def expandVertexMap {x y : V} {H' : SimpleGraph {v : V // v ≠ y}
           · obtain ⟨w, rfl⟩ := hd
             have hwz : w.fst = z := by
               by_contra hne_z
-              exact w.fst.2 ((hι_fst_ne w hne_z).symm.trans hdy)
+              exact w.fst.property ((hι_fst_ne w hne_z).symm.trans hdy)
             have hnot : w.snd ∉ S_x := by
               intro hmem
               exact hxy ((hι_fst_z_in w hwz hmem).symm.trans hdy)
@@ -881,27 +881,27 @@ theorem RotationMap.IsSpherical.expandVertex {x y : V} {H' : SimpleGraph {v : V 
   -- Prove G₀.Connected from H'.Connected
   have hconn0 : G₀.Connected := by
     have hxy_r : G₀.Reachable x y := Adj.reachable (Or.inl ⟨rfl, rfl⟩)
-    have hstep : ∀ a b : {v : V // v ≠ y}, H'.Adj a b → G₀.Reachable a.1 b.1 := by
+    have hstep : ∀ a b : {v : V // v ≠ y}, H'.Adj a b → G₀.Reachable a.val b.val := by
       intro a b hab
-      by_cases ha : a.1 = x
+      by_cases ha : a.val = x
       · by_cases hb_mem : b ∈ S_x
-        · exact Adj.reachable (Or.inr (Or.inr (Or.inl ⟨a.2, b.2, hab, fun _ ↦ hb_mem,
+        · exact Adj.reachable (Or.inr (Or.inr (Or.inl ⟨a.property, b.property, hab, fun _ ↦ hb_mem,
             fun hbx ↦ (H'.ne_of_adj hab (Subtype.ext (ha.trans hbx.symm))).elim⟩)))
         · have haz : a = ⟨x, hxy⟩ := Subtype.ext ha
           rw [ha]
           exact hxy_r.trans (Adj.reachable (Or.inr (Or.inr (Or.inr (Or.inl
-            ⟨rfl, b.2, haz ▸ hab, hb_mem⟩)))))
-      · by_cases hb : b.1 = x
+            ⟨rfl, b.property, haz ▸ hab, hb_mem⟩)))))
+      · by_cases hb : b.val = x
         · by_cases ha_mem : a ∈ S_x
-          · exact Adj.reachable (Or.inr (Or.inr (Or.inl ⟨a.2, b.2, hab,
+          · exact Adj.reachable (Or.inr (Or.inr (Or.inl ⟨a.property, b.property, hab,
               fun hax ↦ (ha hax).elim, fun _ ↦ ha_mem⟩)))
           · have hbz : b = ⟨x, hxy⟩ := Subtype.ext hb
             rw [hb]
             exact (Adj.reachable (Or.inr (Or.inr (Or.inr (Or.inr
-              ⟨rfl, a.2, (hbz ▸ hab).symm, ha_mem⟩))))).trans hxy_r.symm
-        · exact Adj.reachable (Or.inr (Or.inr (Or.inl ⟨a.2, b.2, hab,
+              ⟨rfl, a.property, (hbz ▸ hab).symm, ha_mem⟩))))).trans hxy_r.symm
+        · exact Adj.reachable (Or.inr (Or.inr (Or.inl ⟨a.property, b.property, hab,
             fun hax ↦ (ha hax).elim, fun hbx ↦ (hb hbx).elim⟩)))
-    have hreach_sub : ∀ a b : {v : V // v ≠ y}, G₀.Reachable a.1 b.1 := by
+    have hreach_sub : ∀ a b : {v : V // v ≠ y}, G₀.Reachable a.val b.val := by
       intro a b
       obtain ⟨p⟩ := hconn a b
       induction p with
@@ -1082,23 +1082,23 @@ noncomputable def suppressDartIncl {G : SimpleGraph V} {w u v : V}
     (contractEdgeSubtype G v w).Dart → G.Dart := by
   classical
   intro d
-  by_cases h1 : d.fst.1 = u ∧ d.snd.1 = v
+  by_cases h1 : d.fst.val = u ∧ d.snd.val = v
   · exact ⟨(u, w), hu.symm⟩
-  · by_cases h2 : d.fst.1 = v ∧ d.snd.1 = u
+  · by_cases h2 : d.fst.val = v ∧ d.snd.val = u
     · exact ⟨(v, w), hv.symm⟩
-    · refine ⟨(d.fst.1, d.snd.1), ?_⟩
+    · refine ⟨(d.fst.val, d.snd.val), ?_⟩
       rcases d.adj.2 with hadj | ⟨hfv, hws⟩ | ⟨hsv, hwf⟩
       · exact hadj
-      · rcases hdeg d.snd.1 hws with hs | hs
+      · rcases hdeg d.snd.val hws with hs | hs
         · exact (h2 ⟨hfv, hs⟩).elim
         · exact (d.adj.1 (Subtype.ext (hfv.trans hs.symm))).elim
-      · rcases hdeg d.fst.1 hwf.symm with hf | hf
+      · rcases hdeg d.fst.val hwf.symm with hf | hf
         · exact (h1 ⟨hf, hsv⟩).elim
         · exact (d.adj.1 (Subtype.ext (hf.trans hsv.symm))).elim
 
 lemma suppressDartIncl_toProd_uv {G : SimpleGraph V} {w u v : V}
     (hu : G.Adj w u) (hv : G.Adj w v) (hdeg : ∀ x, G.Adj w x → x = u ∨ x = v)
-    {d : (contractEdgeSubtype G v w).Dart} (h1 : d.fst.1 = u) (h2 : d.snd.1 = v) :
+    {d : (contractEdgeSubtype G v w).Dart} (h1 : d.fst.val = u) (h2 : d.snd.val = v) :
     (suppressDartIncl hu hv hdeg d).toProd = (u, w) := by
   classical
   unfold suppressDartIncl
@@ -1110,7 +1110,7 @@ lemma suppressDartIncl_toProd_uv {G : SimpleGraph V} {w u v : V}
 lemma suppressDartIncl_toProd_vu {G : SimpleGraph V} {w u v : V}
     (hu : G.Adj w u) (hv : G.Adj w v) (huv_ne : u ≠ v)
     (hdeg : ∀ x, G.Adj w x → x = u ∨ x = v)
-    {d : (contractEdgeSubtype G v w).Dart} (h1 : d.fst.1 = v) (h2 : d.snd.1 = u) :
+    {d : (contractEdgeSubtype G v w).Dart} (h1 : d.fst.val = v) (h2 : d.snd.val = u) :
     (suppressDartIncl hu hv hdeg d).toProd = (v, w) := by
   classical
   unfold suppressDartIncl
@@ -1122,8 +1122,8 @@ lemma suppressDartIncl_toProd_vu {G : SimpleGraph V} {w u v : V}
 lemma suppressDartIncl_toProd_other {G : SimpleGraph V} {w u v : V}
     (hu : G.Adj w u) (hv : G.Adj w v) (hdeg : ∀ x, G.Adj w x → x = u ∨ x = v)
     {d : (contractEdgeSubtype G v w).Dart}
-    (h1 : ¬ (d.fst.1 = u ∧ d.snd.1 = v)) (h2 : ¬ (d.fst.1 = v ∧ d.snd.1 = u)) :
-    (suppressDartIncl hu hv hdeg d).toProd = (d.fst.1, d.snd.1) := by
+    (h1 : ¬ (d.fst.val = u ∧ d.snd.val = v)) (h2 : ¬ (d.fst.val = v ∧ d.snd.val = u)) :
+    (suppressDartIncl hu hv hdeg d).toProd = (d.fst.val, d.snd.val) := by
   classical
   unfold suppressDartIncl
   split_ifs
@@ -1132,7 +1132,7 @@ lemma suppressDartIncl_toProd_other {G : SimpleGraph V} {w u v : V}
 lemma suppressDartIncl_fst {G : SimpleGraph V} {w u v : V}
     (hu : G.Adj w u) (hv : G.Adj w v)
     (hdeg : ∀ x, G.Adj w x → x = u ∨ x = v) (d : (contractEdgeSubtype G v w).Dart) :
-    (suppressDartIncl hu hv hdeg d).fst = d.fst.1 := by
+    (suppressDartIncl hu hv hdeg d).fst = d.fst.val := by
   classical
   unfold suppressDartIncl
   split_ifs with h1 h2
@@ -1152,17 +1152,17 @@ lemma suppressDartIncl_injective {G : SimpleGraph V} {w u v : V}
   have hs : (suppressDartIncl hu hv hdeg d₁).snd =
       (suppressDartIncl hu hv hdeg d₂).snd := congrArg (fun d ↦ d.snd) heq
   have hrec_snd : ∀ d : (contractEdgeSubtype G v w).Dart,
-      d.snd.1 = if (suppressDartIncl hu hv hdeg d).snd = w then
-        (if d.fst.1 = u then v else u) else (suppressDartIncl hu hv hdeg d).snd := by
+      d.snd.val = if (suppressDartIncl hu hv hdeg d).snd = w then
+        (if d.fst.val = u then v else u) else (suppressDartIncl hu hv hdeg d).snd := by
     intro d
-    by_cases h1 : d.fst.1 = u ∧ d.snd.1 = v
+    by_cases h1 : d.fst.val = u ∧ d.snd.val = v
     · rw [suppressDartIncl_toProd_uv hu hv hdeg h1.1 h1.2]
       simp [h1.1, h1.2]
-    · by_cases h2 : d.fst.1 = v ∧ d.snd.1 = u
+    · by_cases h2 : d.fst.val = v ∧ d.snd.val = u
       · rw [suppressDartIncl_toProd_vu hu hv huv_ne hdeg h2.1 h2.2]
         simp [h2.1, h2.2, huv_ne.symm]
       · rw [suppressDartIncl_toProd_other hu hv hdeg h1 h2]
-        simp [d.snd.2]
+        simp [d.snd.property]
   have hsnd : d₁.snd = d₂.snd := by
     apply Subtype.ext
     rw [hrec_snd d₁, hrec_snd d₂, hs, congrArg Subtype.val hf]
@@ -1209,9 +1209,9 @@ lemma compl_range_suppressDartIncl {G : SimpleGraph V} {w u v : V}
           (fun hc ↦ huv_nadj (by have h1 : d.fst = v := hc.1; have h2 : d.snd = u := hc.2
                                  exact (h1 ▸ h2 ▸ d.adj).symm))
   · rintro (rfl | rfl) ⟨d', hd'⟩
-    · exact d'.fst.2
+    · exact d'.fst.property
         ((suppressDartIncl_fst hu hv hdeg d').symm.trans (congrArg (fun d ↦ d.fst) hd'))
-    · exact d'.fst.2
+    · exact d'.fst.property
         ((suppressDartIncl_fst hu hv hdeg d').symm.trans (congrArg (fun d ↦ d.fst) hd'))
 
 /-- Suppressing a degree-2 vertex `w` with non-adjacent neighbors `u ≠ v` yields a rotation map
@@ -1246,7 +1246,7 @@ noncomputable def suppressVertexMap {G : SimpleGraph V} (M : RotationMap G) {w u
     eψ.symm.permCongr (M.rot.subtypePerm hrot_range)
   have hρ'_eq : ∀ d, ψ (ρ' d) = M.rot (ψ d) := by
     intro d
-    change (eψ (eψ.symm ⟨M.rot (eψ d).1, (hrot_range _).mpr (eψ d).2⟩)).1 = M.rot (ψ d)
+    change (eψ (eψ.symm ⟨M.rot (eψ d).val, (hrot_range _).mpr (eψ d).property⟩)).val = M.rot (ψ d)
     simp [eψ]
   have hρ'_zpow : ∀ (k : ℤ) d, ψ ((ρ' ^ k) d) = (M.rot ^ k) (ψ d) := by
     intro k
@@ -1267,8 +1267,8 @@ noncomputable def suppressVertexMap {G : SimpleGraph V} (M : RotationMap G) {w u
     { rot := ρ'
       fst_rot := fun d ↦ by
         apply Subtype.ext
-        have h1 : (ψ (ρ' d)).fst = (ρ' d).fst.1 := suppressDartIncl_fst hu hv hdeg (ρ' d)
-        have h2 : (ψ d).fst = d.fst.1 := suppressDartIncl_fst hu hv hdeg d
+        have h1 : (ψ (ρ' d)).fst = (ρ' d).fst.val := suppressDartIncl_fst hu hv hdeg (ρ' d)
+        have h2 : (ψ d).fst = d.fst.val := suppressDartIncl_fst hu hv hdeg d
         rw [← h1, hρ'_eq, M.fst_rot, h2]
       sameCycle_rot := fun {d₁ d₂} hfst ↦ by
         have h1 : (ψ d₁).fst = (ψ d₂).fst := by
@@ -1287,7 +1287,7 @@ lemma suppressVertexMap_rot_spec {G : SimpleGraph V} (M : RotationMap G) {w u v 
   have hsub : ∀ y : Set.range (suppressDartIncl hu hv hdeg),
       suppressDartIncl hu hv hdeg
         ((Equiv.ofInjective (suppressDartIncl hu hv hdeg)
-          (suppressDartIncl_injective hu hv huv_ne hdeg)).symm y) = y.1 := fun y ↦
+          (suppressDartIncl_injective hu hv huv_ne hdeg)).symm y) = y.val := fun y ↦
     congrArg Subtype.val ((Equiv.ofInjective _ _).apply_symm_apply y)
   rw [hsub]
   rfl
@@ -1358,11 +1358,11 @@ theorem RotationMap.IsSpherical.suppressVertex {G : SimpleGraph V} [Finite V]
       have h1 : M.rot (ψ x) ≠ d_wu := fun h ↦ by
         have := congrArg (fun d ↦ d.fst) h
         rw [M.fst_rot, suppressDartIncl_fst] at this
-        exact x.fst.2 this
+        exact x.fst.property this
       have h2 : M.rot (ψ x) ≠ d_wv := fun h ↦ by
         have := congrArg (fun d ↦ d.fst) h
         rw [M.fst_rot, suppressDartIncl_fst] at this
-        exact x.fst.2 this
+        exact x.fst.property this
       rw [Equiv.swap_apply_of_ne_of_ne h1 h2]
     · rw [extendPerm_apply_not_mem _ _ _ hd]
       have hd' : d ∈ (Set.range ψ)ᶜ := hd
@@ -1386,10 +1386,10 @@ theorem RotationMap.IsSpherical.suppressVertex {G : SimpleGraph V} [Finite V]
     Dart.ext _ _ (suppressDartIncl_toProd_vu hu hv huv_ne hdeg rfl rfl)
   have hψ_symm : ∀ x : G'.Dart, x ≠ d_uv → x ≠ d_vu → (ψ x).symm = ψ x.symm := by
     intro x h1 h2
-    have hx1 : ¬ (x.fst.1 = u ∧ x.snd.1 = v) := by
+    have hx1 : ¬ (x.fst.val = u ∧ x.snd.val = v) := by
       rintro ⟨hf, hs⟩
       exact h1 (Dart.ext _ _ (Prod.ext (Subtype.ext hf) (Subtype.ext hs)))
-    have hx2 : ¬ (x.fst.1 = v ∧ x.snd.1 = u) := by
+    have hx2 : ¬ (x.fst.val = v ∧ x.snd.val = u) := by
       rintro ⟨hf, hs⟩
       exact h2 (Dart.ext _ _ (Prod.ext (Subtype.ext hf) (Subtype.ext hs)))
     apply Dart.ext

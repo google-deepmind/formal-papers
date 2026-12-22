@@ -57,6 +57,11 @@ the `Γ₀(H)` potential up to an additive real constant, proved under standard 
 - H. H. Bauschke and P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*, 2nd ed., Springer, 2017, Sections 22.1–22.2 (Definition 22.1, Theorem 22.18,
   Corollary 22.19, and Corollary 22.23).
+
+## References
+
+* Masahiro Yukawa, *Continuous Relaxation of Discontinuous Shrinkage Operator: Proximal
+  Inclusion and Conversion*, arXiv:2409.05316 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

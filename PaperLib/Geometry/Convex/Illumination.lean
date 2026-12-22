@@ -543,9 +543,9 @@ private lemma exists_radius_exteriorPointIlluminates_of_frontier_subset_iUnion_v
         exact ⟨by rw [Real.dist_eq, sub_zero, abs_lt]; exact hs, hw⟩
       have hfr_comp : IsCompact (frontier K) := hK_comp.of_isClosed_subset isClosed_frontier
         (by simpa [hK_comp.isClosed.closure_eq] using frontier_subset_closure (s := K))
-      choose idx delta hdelta_pos hdelta_prop using fun z : frontier K ↦ hdelta z.1 z.2
+      choose idx delta hdelta_pos hdelta_prop using fun z : frontier K ↦ hdelta z.val z.property
       obtain ⟨S, hS_cov⟩ := hfr_comp.elim_finite_subcover
-        (fun z : frontier K ↦ Metric.ball z.1 (delta z)) (fun _ ↦ Metric.isOpen_ball)
+        (fun z : frontier K ↦ Metric.ball z.val (delta z)) (fun _ ↦ Metric.isOpen_ball)
         (fun z hz ↦ mem_iUnion.mpr ⟨⟨z, hz⟩, Metric.mem_ball_self (hdelta_pos ⟨z, hz⟩)⟩)
       have hS_ne : S.Nonempty := by
         by_contra h; rw [Finset.not_nonempty_iff_eq_empty] at h
@@ -690,7 +690,7 @@ theorem boltyanski_martini_soltan_tfae {K : Set E} (hK_conv : Convex ℝ K) (hK_
         frontier_nonempty_of_isCompact_nonempty hK_comp (hK_int.mono interior_subset)
       obtain ⟨p, hp, _⟩ := hP_ext.2 x hx; exact ⟨p, hp⟩
     let U : {q : E × ℝ // q.1 ∈ P ∧ 0 < q.2} → Set E :=
-      fun q ↦ {w : E | w + q.1.2 • (w - q.1.1) ∈ interior K}
+      fun q ↦ {w : E | w + q.val.2 • (w - q.val.1) ∈ interior K}
     obtain ⟨S, hS_cov⟩ := hK_comp.elim_finite_subcover U
       (fun _ ↦ isOpen_interior.preimage
         (continuous_id.add (continuous_const.smul (continuous_id.sub continuous_const))))
@@ -708,23 +708,24 @@ theorem boltyanski_martini_soltan_tfae {K : Set E} (hK_conv : Convex ℝ K) (hK_
     have hS_ne : S.Nonempty := by
       by_contra h; rw [Finset.not_nonempty_iff_eq_empty] at h
       obtain ⟨z, hz⟩ := hK_int.mono interior_subset; simpa [h] using hS_cov hz
-    let t₀ : ℝ := S.inf' hS_ne (fun q ↦ q.1.2)
-    have ht₀_pos : 0 < t₀ := (Finset.lt_inf'_iff hS_ne).mpr fun q _ ↦ q.2.2
+    let t₀ : ℝ := S.inf' hS_ne (fun q ↦ q.val.2)
+    have ht₀_pos : 0 < t₀ := (Finset.lt_inf'_iff hS_ne).mpr fun q _ ↦ q.property.2
     let lam : ℝ := 1 / (1 + t₀)
     refine ⟨lam, ⟨by positivity, (div_lt_one (by linarith)).mpr (by linarith)⟩,
       P.image (fun p ↦ (1 - lam) • p), Finset.card_image_le.trans hP_card, fun z hz ↦ ?_⟩
     obtain ⟨q, hqS, hzq⟩ := mem_iUnion₂.mp (hS_cov hz)
-    have hz_t0 : z + t₀ • (z - q.1.1) ∈ interior K := by
+    have hz_t0 : z + t₀ • (z - q.val.1) ∈ interior K := by
       have hseg := hK_conv.add_smul_sub_mem_interior hz hzq
-        ⟨div_pos ht₀_pos q.2.2, (div_le_one q.2.2).mpr (Finset.inf'_le (fun q ↦ q.1.2) hqS)⟩
-      rwa [show z + (t₀ / q.1.2) • ((z + q.1.2 • (z - q.1.1)) - z) = z + t₀ • (z - q.1.1) by
-        rw [add_sub_cancel_left, smul_smul, div_mul_cancel₀ _ q.2.2.ne']] at hseg
-    refine mem_iUnion₂.mpr ⟨(1 - lam) • q.1.1, Finset.mem_image_of_mem _ q.2.1,
-      lam • (z + t₀ • (z - q.1.1)), ⟨_, interior_subset hz_t0, rfl⟩, ?_⟩
+        ⟨div_pos ht₀_pos q.property.2,
+          (div_le_one q.property.2).mpr (Finset.inf'_le (fun q ↦ q.val.2) hqS)⟩
+      rwa [show z + (t₀ / q.val.2) • ((z + q.val.2 • (z - q.val.1)) - z) = z + t₀ • (z - q.val.1) by
+        rw [add_sub_cancel_left, smul_smul, div_mul_cancel₀ _ q.property.2.ne']] at hseg
+    refine mem_iUnion₂.mpr ⟨(1 - lam) • q.val.1, Finset.mem_image_of_mem _ q.property.1,
+      lam • (z + t₀ • (z - q.val.1)), ⟨_, interior_subset hz_t0, rfl⟩, ?_⟩
     have h1t : 1 + t₀ ≠ 0 := by linarith
-    change (1 - lam) • q.1.1 + lam • (z + t₀ • (z - q.1.1)) = z
+    change (1 - lam) • q.val.1 + lam • (z + t₀ • (z - q.val.1)) = z
     rw [show 1 - lam = lam * t₀ by simp only [lam]; field_simp [h1t]; ring]
-    calc (lam * t₀) • q.1.1 + lam • (z + t₀ • (z - q.1.1)) = (lam + lam * t₀) • z := by module
+    calc (lam * t₀) • q.val.1 + lam • (z + t₀ • (z - q.val.1)) = (lam + lam * t₀) • z := by module
       _ = z := by rw [show lam + lam * t₀ = 1 by simp only [lam]; field_simp [h1t], one_smul]
   tfae_have 3 → 4 := fun ⟨lam, hlam, X, hX_card, hcov⟩ ↦
     ⟨X.card, fun _ ↦ lam, fun i ↦ (X.equivFin.symm i : E), hX_card, fun _ ↦ hlam, fun z hz ↦ by
@@ -750,7 +751,7 @@ theorem boltyanski_martini_soltan_tfae {K : Set E} (hK_conv : Convex ℝ K) (hK_
       exact mem_iUnion.mpr ⟨⟨v, Finset.mem_erase.mpr ⟨hv0, hvX⟩⟩, hzv⟩
     obtain ⟨R₀, _, hR⟩ :=
       exists_radius_exteriorPointIlluminates_of_frontier_subset_iUnion_vadd_interior
-        hK_comp (fun v : Y ↦ (Finset.mem_erase.mp v.2).1) hY_cov
+        hK_comp (fun v : Y ↦ (Finset.mem_erase.mp v.property).1) hY_cov
     let P : Finset E := Y.image (fun v ↦ R₀ • v)
     have hP_coe : (P : Set E) = Set.range (fun v : Y ↦ R₀ • (v : E)) := by
       ext y; simp [P, Set.mem_smul_set]

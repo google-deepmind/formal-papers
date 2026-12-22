@@ -37,6 +37,12 @@ exact characterization of the annihilator of `1 - X` over integral domains.
      satisfying `u * adjoinRootSumOne R n = adjoinRootEvalOneHom R n u • adjoinRootSumOne R n`,
      and generating `ker (1 - root)` over integral domains (`Matrix.one_sub_root_mul_eq_zero_iff`).
    - `Matrix.one_sub_root_sharpness_finOne_finTwo`: sharpness witness comparing `n = 1` and `n = 2`.
+
+## References
+
+* Viktor A. Byzov, Igor A. Pushkarev, *On an infinite sequence of strongly regular digraphs with
+  parameters $(9(2n+3), 3(2n+3), 2n+4, 2n+1, 2n+4)$*, arXiv:2603.07707 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -176,7 +182,7 @@ section QuotientIso
 
 private lemma subalgebra_coe_sum {R A ι : Type*} [CommRing R] [Ring A] [Algebra R A]
     (S : Subalgebra R A) (s : Finset ι) (f : ι → S) :
-    (∑ i ∈ s, f i : S).1 = ∑ i ∈ s, (f i).1 := by
+    (∑ i ∈ s, f i : S).val = ∑ i ∈ s, (f i).val := by
   classical
   induction s using Finset.induction_on with
   | empty => simp
@@ -264,11 +270,11 @@ noncomputable def adjoinRootEquivRowCirculant (R : Type*) [CommRing R] (n : ℕ)
     rw [subalgebra_coe_sum]
     exact (rowCirculant_eq_sum_single a).symm
   { toFun := toHom
-    invFun := fun M ↦ AdjoinRoot.mk P (circulantPoly (M.1 0))
+    invFun := fun M ↦ AdjoinRoot.mk P (circulantPoly (M.val 0))
     left_inv := fun u ↦ by
       obtain ⟨a, rfl⟩ := adjoinRoot_exists_circulantPoly u
       change AdjoinRoot.mk P
-        (circulantPoly ((toHom (AdjoinRoot.mk P (circulantPoly a))).1 0)) = _
+        (circulantPoly ((toHom (AdjoinRoot.mk P (circulantPoly a))).val 0)) = _
       rw [hto_poly a]
       congr 1
       congr 1
@@ -281,15 +287,15 @@ noncomputable def adjoinRootEquivRowCirculant (R : Type*) [CommRing R] (n : ℕ)
       rw [ha0, hto_poly a]
     map_mul' := toHom.map_mul
     map_add' := toHom.map_add
-    commutes' := toHom.commutes }
+    map_smul' := map_smul toHom }
 
 /-- `Matrix.adjoinRootEquivRowCirculant` sends the quotient generator `X` to the cyclic shift
 matrix `rowCirculant (Pi.single 1 1)`. -/
 @[simp]
 theorem adjoinRootEquivRowCirculant_root (R : Type*) [CommRing R] (n : ℕ) [NeZero n] :
-    (adjoinRootEquivRowCirculant R n (AdjoinRoot.root (Polynomial.X ^ n - 1 : R[X]))).1 =
+    (adjoinRootEquivRowCirculant R n (AdjoinRoot.root (Polynomial.X ^ n - 1 : R[X]))).val =
       rowCirculant (Pi.single (1 : Fin n) (1 : R)) := by
-  have h : (adjoinRootEquivRowCirculant R n (AdjoinRoot.root (Polynomial.X ^ n - 1 : R[X]))).1 =
+  have h : (adjoinRootEquivRowCirculant R n (AdjoinRoot.root (Polynomial.X ^ n - 1 : R[X]))).val =
       (AdjoinRoot.liftAlgHom (Polynomial.X ^ n - 1 : R[X])
         (Algebra.ofId R (rowCirculantSubalgebra R n))
         ⟨rowCirculant (Pi.single (1 : Fin n) (1 : R)), rowCirculant_mem_rowCirculantSubalgebra _⟩
@@ -301,7 +307,7 @@ theorem adjoinRootEquivRowCirculant_root (R : Type*) [CommRing R] (n : ℕ) [NeZ
             Subtype.ext rowCirculant_single_one_pow_card
           simp only [Polynomial.eval₂_sub, Polynomial.eval₂_X_pow, Polynomial.eval₂_one]
           rw [hpow, sub_self])
-        (AdjoinRoot.root (Polynomial.X ^ n - 1 : R[X]))).1 := rfl
+        (AdjoinRoot.root (Polynomial.X ^ n - 1 : R[X]))).val := rfl
   rw [h, AdjoinRoot.liftAlgHom_root]
 
 /-- `Matrix.adjoinRootEquivRowCirculant` sends `AdjoinRoot.mk _ (circulantPoly a)` to
@@ -310,25 +316,25 @@ theorem adjoinRootEquivRowCirculant_root (R : Type*) [CommRing R] (n : ℕ) [NeZ
 theorem adjoinRootEquivRowCirculant_mk_circulantPoly (R : Type*) [CommRing R] (n : ℕ) [NeZero n]
     (a : Fin n → R) :
     (adjoinRootEquivRowCirculant R n
-      (AdjoinRoot.mk (Polynomial.X ^ n - 1 : R[X]) (circulantPoly a))).1 = rowCirculant a := by
+      (AdjoinRoot.mk (Polynomial.X ^ n - 1 : R[X]) (circulantPoly a))).val = rowCirculant a := by
   rw [circulantPoly_def, map_sum, map_sum]
   have hterm : ∀ j : Fin n,
       (adjoinRootEquivRowCirculant R n
         (AdjoinRoot.mk (Polynomial.X ^ n - 1 : R[X])
-          (Polynomial.C (a j) * Polynomial.X ^ (j : ℕ)))).1 =
+          (Polynomial.C (a j) * Polynomial.X ^ (j : ℕ)))).val =
         a j • rowCirculant (Pi.single j (1 : R)) := by
     intro j
     rw [map_mul, AdjoinRoot.mk_C]
     change ((adjoinRootEquivRowCirculant R n)
       (algebraMap R (AdjoinRoot (Polynomial.X ^ n - 1 : R[X])) (a j) *
-        AdjoinRoot.mk _ (Polynomial.X ^ (j : ℕ)))).1 = _
+        AdjoinRoot.mk _ (Polynomial.X ^ (j : ℕ)))).val = _
     rw [← Algebra.smul_def, map_smul, map_pow, AdjoinRoot.mk_X, map_pow, Subalgebra.coe_smul,
       Subalgebra.coe_pow, adjoinRootEquivRowCirculant_root, rowCirculant_single_one_pow]
     have hof : Fin.ofNat n (j : ℕ) = j := Fin.ext (Nat.mod_eq_of_lt j.isLt)
     rw [hof]
   have hsum : (∑ j : Fin n, (adjoinRootEquivRowCirculant R n
       (AdjoinRoot.mk (Polynomial.X ^ n - 1 : R[X])
-        (Polynomial.C (a j) * Polynomial.X ^ (j : ℕ)))).1) = rowCirculant a := by
+        (Polynomial.C (a j) * Polynomial.X ^ (j : ℕ)))).val) = rowCirculant a := by
     simp_rw [hterm]
     exact (rowCirculant_eq_sum_single a).symm
   rw [subalgebra_coe_sum]
@@ -380,7 +386,7 @@ theorem adjoinRootSumOne_def (R : Type*) [CommRing R] (n : ℕ) :
 @[simp]
 theorem adjoinRootEquivRowCirculant_adjoinRootSumOne (R : Type*) [CommRing R] (n : ℕ)
     [NeZero n] :
-    (adjoinRootEquivRowCirculant R n (adjoinRootSumOne R n)).1 =
+    (adjoinRootEquivRowCirculant R n (adjoinRootSumOne R n)).val =
       Matrix.of (fun _ _ : Fin n ↦ (1 : R)) := by
   rw [adjoinRootSumOne_def, adjoinRootEquivRowCirculant_mk_circulantPoly, rowCirculant_const_one]
 

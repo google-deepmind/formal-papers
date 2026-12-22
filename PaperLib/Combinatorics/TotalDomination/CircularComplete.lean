@@ -30,6 +30,11 @@ vertices `u` and `v` are adjacent iff $d \le |u - v| \le n - d$.
   `SimpleGraph.not_circularCompleteGraph_nine_three_adj_witness`,
   `SimpleGraph.hasNoIsolatedVertices_circularCompleteGraph_six_two`: concrete positive and
   negative witnesses.
+
+## References
+
+* Maryam Atapour, Nasrin Soltankhah, *On total dominating sets in graphs*, arXiv:0810.4667
+  (2008) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section

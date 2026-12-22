@@ -467,18 +467,18 @@ private def airySpatialDilateCLM {s : ℝ} (hs : 0 < s) : AiryFormSpace →L[ℝ
 /-- Spatial dilation operator `S_s : AiryFormSpace ≃L[ℝ] AiryFormSpace` (`s > 0`), given by
 `(S_s f)(y) = f(y / s)`. -/
 def airySpatialDilate {s : ℝ} (hs : 0 < s) : AiryFormSpace ≃L[ℝ] AiryFormSpace :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (airySpatialDilateCLM hs) (airySpatialDilateCLM (inv_pos.mpr hs))
-    (fun f ↦ airyFormSpace_ext_deriv (by
-      dsimp only [airySpatialDilateCLM]; simp only [LinearMap.mkContinuous_apply,
-        LinearMap.coe_mk, AddHom.coe_mk, airyDeriv_mkAiryFormSpace, map_smul, inv_inv,
-        smul_smul, mul_inv_cancel₀ hs.ne', one_smul]
-      exact airyL2Dilate_inv_mul_self hs (airyDeriv f)))
-    (fun f ↦ airyFormSpace_ext_deriv (by
-      dsimp only [airySpatialDilateCLM]; simp only [LinearMap.mkContinuous_apply,
-        LinearMap.coe_mk, AddHom.coe_mk, airyDeriv_mkAiryFormSpace, map_smul, inv_inv,
-        smul_smul, inv_mul_cancel₀ hs.ne', one_smul]
+    (ContinuousLinearMap.ext fun f ↦ airyFormSpace_ext_deriv (by
+      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+        airySpatialDilateCLM, LinearMap.mkContinuous_apply, LinearMap.coe_mk, AddHom.coe_mk,
+        airyDeriv_mkAiryFormSpace, map_smul, inv_inv, smul_smul, inv_mul_cancel₀ hs.ne', one_smul]
       simpa only [inv_inv] using airyL2Dilate_inv_mul_self (inv_pos.mpr hs) (airyDeriv f)))
+    (ContinuousLinearMap.ext fun f ↦ airyFormSpace_ext_deriv (by
+      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+        airySpatialDilateCLM, LinearMap.mkContinuous_apply, LinearMap.coe_mk, AddHom.coe_mk,
+        airyDeriv_mkAiryFormSpace, map_smul, inv_inv, smul_smul, mul_inv_cancel₀ hs.ne', one_smul]
+      exact airyL2Dilate_inv_mul_self hs (airyDeriv f)))
 
 private lemma airyDeriv_airySpatialDilate {s : ℝ} (hs : 0 < s) (f : AiryFormSpace) :
     airyDeriv (airySpatialDilate hs f) = s⁻¹ • airyL2Dilate hs (airyDeriv f) := by

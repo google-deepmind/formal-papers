@@ -27,6 +27,11 @@ Swish-GLU structured pruning witness.
   `NeuralNetwork.gluForward_zeroCols_zeroRows_of_mul_diagonal_eq_zero`,
   `NeuralNetwork.gluForward_pruneCols_pruneRows`.
 - **Concrete witness**: `NeuralNetwork.swishGluForward_prune_fin_three_to_two_witness`.
+
+## References
+
+* Hanyu Hu, Xiaoming Yuan, *SPAP: Structured Pruning via Alternating Optimization and Penalty
+  Methods*, arXiv:2505.03373 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

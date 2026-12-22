@@ -26,6 +26,12 @@ completely under standard Lean axioms.
 * `PaperLib.FiniteField.exists_isMFree_and_isGFree_of_small_base_large_finrank`: existence for
   `Nat.card F ≤ 24`, `nCut (Nat.card F) ≤ Module.finrank F E`, and `Nat.card E ≤ 10 ^ 22` via the
   three-prime multiplicative sieve.
+
+## References
+
+* Shikhamoni Nath, Arpan Chandra Mazumder, Dhiren Kumar Basnet, *Primitive normal pairs with
+  prescribed traces over finite fields*, arXiv:2405.19068 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -96,7 +102,7 @@ private lemma primes18_length : primes18.length = 18 := by decide
 
 private lemma primes18_le_61 (i : ℕ) (hi : i < 18) :
     primes18[i]'(by rw [primes18_length]; exact hi) ≤ 61 :=
-  (by decide : ∀ j : Fin 18, primes18[j.1] ≤ 61) ⟨i, hi⟩
+  (by decide : ∀ j : Fin 18, primes18[j.val] ≤ 61) ⟨i, hi⟩
 
 private lemma mem_primes18_of_prime_le_61 :
     ∀ x ∈ Finset.range 62, Nat.Prime x → x ∈ primes18 := by decide
@@ -104,26 +110,26 @@ private lemma mem_primes18_of_prime_le_61 :
 private lemma primes18_pairwise_lt : primes18.Pairwise (· < ·) := by decide
 
 private lemma primes18_gap_not_prime (j : Fin 17) (m : ℕ)
-    (hm1 : primes18[j.1]'(by rw [primes18_length]; omega) < m)
-    (hm2 : m < primes18[j.1 + 1]'(by rw [primes18_length]; omega)) : ¬ Nat.Prime m := by
+    (hm1 : primes18[j.val]'(by rw [primes18_length]; omega) < m)
+    (hm2 : m < primes18[j.val + 1]'(by rw [primes18_length]; omega)) : ¬ Nat.Prime m := by
   intro hm_pr
   have hm62 : m < 62 :=
-    Nat.lt_succ_of_le (lt_of_lt_of_le hm2 (primes18_le_61 (j.1 + 1) (by omega))).le
+    Nat.lt_succ_of_le (lt_of_lt_of_le hm2 (primes18_le_61 (j.val + 1) (by omega))).le
   obtain ⟨r, hr, hreq⟩ := List.getElem_of_mem
     (mem_primes18_of_prime_le_61 m (Finset.mem_range.mpr hm62) hm_pr)
   rw [← hreq] at hm1 hm2
   have hpw := List.pairwise_iff_getElem.mp primes18_pairwise_lt
-  have hjr : j.1 < r := by
+  have hjr : j.val < r := by
     by_contra hle; push Not at hle
     rcases eq_or_lt_of_le hle with rfl | hlt
     · omega
-    · have := hpw r j.1 hr (by rw [primes18_length]; omega) hlt; omega
-  have hrj1 : r < j.1 + 1 := by
+    · have := hpw r j.val hr (by rw [primes18_length]; omega) hlt; omega
+  have hrj1 : r < j.val + 1 := by
     by_contra hle; push Not at hle
     rcases eq_or_lt_of_le hle with h | hlt
-    · have heq : primes18[j.1 + 1]'(by rw [primes18_length]; omega) = primes18[r]'hr := by congr 1
+    · have heq : primes18[j.val + 1]'(by rw [primes18_length]; omega) = primes18[r]'hr := by congr 1
       rw [← heq] at hm2; exact Nat.lt_irrefl _ hm2
-    · have := hpw (j.1 + 1) r (by rw [primes18_length]; omega) hr hlt; omega
+    · have := hpw (j.val + 1) r (by rw [primes18_length]; omega) hr hlt; omega
   omega
 
 private def primes3To16 : List ℕ := (primes18.drop 3).take 14
@@ -765,7 +771,7 @@ private lemma small_base_three_prime_sieve_bound {N : ℕ} (hN1 : 1 ≤ N) (hN :
     rw [hSP0, hδ1, zero_mul, add_zero, one_mul, div_one]
     have _hnn : 0 ≤ 104 / ((1679 : ℝ) / 5000) := by norm_num
     linarith [hA_le8]
-  · have hP_pos : 1 ≤ P.card := Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hP_empty)
+  · have hP_pos : 1 ≤ P.card := Finset.card_pos.mpr (Finset.ne_empty_iff_nonempty.mp hP_empty)
     have hSP_eq : S_P = (P.card : ℝ) - (1 - δ) := by
       simp only [S_P, δ, Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul, mul_one]; ring
     have hdiv_eq : (δ * (A - 1) + S_P * A) / δ = (2 * A - 1) + (((P.card : ℝ) - 1) * A) / δ := by

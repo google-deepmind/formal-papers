@@ -58,6 +58,12 @@ and concrete witnesses on `TauCeti.heisenberg ℚ`, `LieAlgebra.SpecialLinear.sl
   `LieAlgebra.isNontrivialHomLieStructure_slFinTwoNegOneDeriv`,
   `LieAlgebra.slFinTwoProjE01`, `LieAlgebra.not_isHomLieStructure_slFinTwoProjE01`,
   `LieAlgebra.sharpness_one_dim_rat`.
+
+## References
+
+* Yang Yang, Xiaomin Tang, Abror Khudoyberdiyev, *Transposed Poisson structures on Schrodinger
+  algebra in (n+1)-dimensional space-time*, arXiv:2303.08180 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

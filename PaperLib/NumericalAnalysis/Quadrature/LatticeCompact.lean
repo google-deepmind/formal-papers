@@ -28,6 +28,11 @@ stability bound for functions in $C_c^m(\mathbb{R}^d)$ ($d \le m$).
 - `Quadrature.latticeSum_abs_le_of_contDiff_hasCompactSupport`: discrete $\ell^1(\mathbb{Z}^d)$
   lattice-trace bound `∑' k, εᵈ |f(x + k ε)| ≤ ∑_{r=0}^d C(d, r) εʳ ∫ ‖Dʳ f‖` for
   $f \in C_c^d(\mathbb{R}^d)$.
+
+## References
+
+* Rafael Bailo, Julie Binard, Pierre Degond, Pascal Noble, *A Particle method for stationary
+  transport equations*, arXiv:2511.08774 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

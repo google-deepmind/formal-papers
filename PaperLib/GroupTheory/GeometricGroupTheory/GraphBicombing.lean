@@ -459,12 +459,12 @@ private lemma finite_walks_of_length [LocallyFinite X] :
       cases p with | nil => rfl | cons _ _ => simp at hp
     · refine Set.finite_empty.subset fun p hp ↦ (hxy (Walk.eq_of_length_eq_zero hp)).elim
   | n + 1, x, y => by
-    let S : Set (Σ w : X.neighborSet x, { q : X.Walk w.1 y // q.length = n }) := Set.univ
+    let S : Set (Σ w : X.neighborSet x, { q : X.Walk w.val y // q.length = n }) := Set.univ
     have hfinS : S.Finite := by
-      let _ : ∀ w : X.neighborSet x, Finite { q : X.Walk w.1 y // q.length = n } :=
-        fun w ↦ (finite_walks_of_length n w.1 y).to_subtype
+      let _ : ∀ w : X.neighborSet x, Finite { q : X.Walk w.val y // q.length = n } :=
+        fun w ↦ (finite_walks_of_length n w.val y).to_subtype
       exact Set.finite_univ
-    refine (hfinS.image fun s ↦ Walk.cons s.1.2 s.2.1).subset fun p hp ↦ ?_
+    refine (hfinS.image fun s ↦ Walk.cons s.1.property s.2.val).subset fun p hp ↦ ?_
     cases p with
     | nil => simp at hp
     | @cons _ w _ hadj q =>
@@ -503,12 +503,12 @@ theorem isAntisymmetricBicombing_geodesicAvgBicombing :
   classical
   intro x y
   let revEquiv : X.geodesicWalkSet y x ≃ X.geodesicWalkSet x y :=
-    { toFun := fun p ↦ ⟨p.1.reverse, (X.mem_geodesicWalkSet_iff).mpr
-        (by rw [Walk.length_reverse, SimpleGraph.dist_comm]; exact p.2)⟩
-      invFun := fun p ↦ ⟨p.1.reverse, (X.mem_geodesicWalkSet_iff).mpr
-        (by rw [Walk.length_reverse, SimpleGraph.dist_comm]; exact p.2)⟩
-      left_inv := fun p ↦ Subtype.ext (Walk.reverse_reverse p.1)
-      right_inv := fun p ↦ Subtype.ext (Walk.reverse_reverse p.1) }
+    { toFun := fun p ↦ ⟨p.val.reverse, (X.mem_geodesicWalkSet_iff).mpr
+        (by rw [Walk.length_reverse, SimpleGraph.dist_comm]; exact p.property)⟩
+      invFun := fun p ↦ ⟨p.val.reverse, (X.mem_geodesicWalkSet_iff).mpr
+        (by rw [Walk.length_reverse, SimpleGraph.dist_comm]; exact p.property)⟩
+      left_inv := fun p ↦ Subtype.ext (Walk.reverse_reverse p.val)
+      right_inv := fun p ↦ Subtype.ext (Walk.reverse_reverse p.val) }
   by_cases hxy : (X.geodesicWalkSet x y).Finite
   · have hyx : (X.geodesicWalkSet y x).Finite := by
       have : Finite (X.geodesicWalkSet x y) := hxy.to_subtype
@@ -516,19 +516,19 @@ theorem isAntisymmetricBicombing_geodesicAvgBicombing :
       exact Set.toFinite _
     rw [geodesicAvgBicombing_of_finite hxy, geodesicAvgBicombing_of_finite hyx, ← smul_neg]
     let eFin : hyx.toFinset ≃ hxy.toFinset :=
-      { toFun := fun p ↦ ⟨p.1.reverse, hxy.mem_toFinset.mpr
+      { toFun := fun p ↦ ⟨p.val.reverse, hxy.mem_toFinset.mpr
           ((X.mem_geodesicWalkSet_iff).mpr (by
-            rw [Walk.length_reverse, SimpleGraph.dist_comm]; exact hyx.mem_toFinset.mp p.2))⟩
-        invFun := fun p ↦ ⟨p.1.reverse, hyx.mem_toFinset.mpr
+            rw [Walk.length_reverse, SimpleGraph.dist_comm]; exact hyx.mem_toFinset.mp p.property))⟩
+        invFun := fun p ↦ ⟨p.val.reverse, hyx.mem_toFinset.mpr
           ((X.mem_geodesicWalkSet_iff).mpr (by
-            rw [Walk.length_reverse, SimpleGraph.dist_comm]; exact hxy.mem_toFinset.mp p.2))⟩
-        left_inv := fun p ↦ Subtype.ext (Walk.reverse_reverse p.1)
-        right_inv := fun p ↦ Subtype.ext (Walk.reverse_reverse p.1) }
+            rw [Walk.length_reverse, SimpleGraph.dist_comm]; exact hxy.mem_toFinset.mp p.property))⟩
+        left_inv := fun p ↦ Subtype.ext (Walk.reverse_reverse p.val)
+        right_inv := fun p ↦ Subtype.ext (Walk.reverse_reverse p.val) }
     have hcard : hyx.toFinset.card = hxy.toFinset.card := by simpa using Fintype.card_congr eFin
     rw [hcard, ← Finset.sum_neg_distrib]; congr 1
-    exact Finset.sum_bij (fun p _ ↦ p.reverse) (fun p hp ↦ (eFin.symm ⟨p, hp⟩).2)
+    exact Finset.sum_bij (fun p _ ↦ p.reverse) (fun p hp ↦ (eFin.symm ⟨p, hp⟩).property)
       (fun p₁ _ p₂ _ h ↦ by simpa [Walk.reverse_reverse] using congrArg Walk.reverse h)
-      (fun q hq ↦ ⟨q.reverse, (eFin ⟨q, hq⟩).2, Walk.reverse_reverse q⟩)
+      (fun q hq ↦ ⟨q.reverse, (eFin ⟨q, hq⟩).property, Walk.reverse_reverse q⟩)
       (fun p _ ↦ by simp [RatOneChain.walkChain_reverse])
   · have hyx : ¬ (X.geodesicWalkSet y x).Finite := fun hyx ↦ hxy (by
       have : Finite (X.geodesicWalkSet y x) := hyx.to_subtype
@@ -552,15 +552,15 @@ theorem isEquivariantBicombing_geodesicAvgBicombing :
   classical
   intro f x y
   let mapEquiv : X.geodesicWalkSet x y ≃ X.geodesicWalkSet (f x) (f y) :=
-    { toFun := fun p ↦ ⟨p.1.map f.toHom, (X.mem_geodesicWalkSet_iff).mpr
-        (by rw [Walk.length_map, f.dist_eq]; exact p.2)⟩
-      invFun := fun p ↦ ⟨(p.1.map f.symm.toHom).copy (f.symm_apply_apply x)
+    { toFun := fun p ↦ ⟨p.val.map f.toHom, (X.mem_geodesicWalkSet_iff).mpr
+        (by rw [Walk.length_map, f.dist_eq]; exact p.property)⟩
+      invFun := fun p ↦ ⟨(p.val.map f.symm.toHom).copy (f.symm_apply_apply x)
         (f.symm_apply_apply y), (X.mem_geodesicWalkSet_iff).mpr
-        (by rw [Walk.length_copy, Walk.length_map, ← f.dist_eq]; exact p.2)⟩
-      left_inv := fun p ↦ Subtype.ext (walk_map_symm_map f p.1)
+        (by rw [Walk.length_copy, Walk.length_map, ← f.dist_eq]; exact p.property)⟩
+      left_inv := fun p ↦ Subtype.ext (walk_map_symm_map f p.val)
       right_inv := fun p ↦ Subtype.ext (by
-        change (Walk.copy _ _ _).map f.toHom = p.1
-        rw [Walk.map_copy]; exact walk_map_symm_map f.symm p.1) }
+        change (Walk.copy _ _ _).map f.toHom = p.val
+        rw [Walk.map_copy]; exact walk_map_symm_map f.symm p.val) }
   change RatOneChain.smulChain f (X.geodesicAvgBicombing x y) = X.geodesicAvgBicombing (f x) (f y)
   by_cases hxy : (X.geodesicWalkSet x y).Finite
   · have hfxy : (X.geodesicWalkSet (f x) (f y)).Finite := by
@@ -572,20 +572,20 @@ theorem isEquivariantBicombing_geodesicAvgBicombing :
     rw [hiso, geodesicAvgBicombing_of_finite hxy, geodesicAvgBicombing_of_finite hfxy,
       RatOneChain.mapIso_smul, RatOneChain.mapIso_sum]
     let eFin : hxy.toFinset ≃ hfxy.toFinset :=
-      { toFun := fun p ↦ ⟨p.1.map f.toHom, hfxy.mem_toFinset.mpr
-          ((mapEquiv ⟨p.1, hxy.mem_toFinset.mp p.2⟩).2)⟩
-        invFun := fun q ↦ ⟨(q.1.map f.symm.toHom).copy (f.symm_apply_apply x)
+      { toFun := fun p ↦ ⟨p.val.map f.toHom, hfxy.mem_toFinset.mpr
+          ((mapEquiv ⟨p.val, hxy.mem_toFinset.mp p.property⟩).property)⟩
+        invFun := fun q ↦ ⟨(q.val.map f.symm.toHom).copy (f.symm_apply_apply x)
           (f.symm_apply_apply y), hxy.mem_toFinset.mpr
-          ((mapEquiv.symm ⟨q.1, hfxy.mem_toFinset.mp q.2⟩).2)⟩
-        left_inv := fun p ↦ Subtype.ext (walk_map_symm_map f p.1)
+          ((mapEquiv.symm ⟨q.val, hfxy.mem_toFinset.mp q.property⟩).property)⟩
+        left_inv := fun p ↦ Subtype.ext (walk_map_symm_map f p.val)
         right_inv := fun q ↦ Subtype.ext (by
-          change (Walk.copy _ _ _).map f.toHom = q.1
-          rw [Walk.map_copy]; exact walk_map_symm_map f.symm q.1) }
+          change (Walk.copy _ _ _).map f.toHom = q.val
+          rw [Walk.map_copy]; exact walk_map_symm_map f.symm q.val) }
     have hcard : hxy.toFinset.card = hfxy.toFinset.card := by simpa using Fintype.card_congr eFin
     rw [hcard]; congr 1
-    exact Finset.sum_bij (fun p hp ↦ (eFin ⟨p, hp⟩).1) (fun p hp ↦ (eFin ⟨p, hp⟩).2)
+    exact Finset.sum_bij (fun p hp ↦ (eFin ⟨p, hp⟩).val) (fun p hp ↦ (eFin ⟨p, hp⟩).property)
       (fun p₁ hp₁ p₂ hp₂ h ↦ congrArg Subtype.val (eFin.injective (Subtype.ext h)))
-      (fun q hq ↦ ⟨(eFin.symm ⟨q, hq⟩).1, (eFin.symm ⟨q, hq⟩).2,
+      (fun q hq ↦ ⟨(eFin.symm ⟨q, hq⟩).val, (eFin.symm ⟨q, hq⟩).property,
         congrArg Subtype.val (eFin.apply_symm_apply ⟨q, hq⟩)⟩)
       (fun p _ ↦ RatOneChain.mapIso_walkChain f p)
   · have hfxy : ¬ (X.geodesicWalkSet (f x) (f y)).Finite := fun hfxy ↦ hxy (by
@@ -656,19 +656,19 @@ theorem IsTree.boundary_injective (hT : X.IsTree) :
     rcases (dart_edge_eq_iff d d_v).mp hde with h | h
     · exact h
     · subst h; exact (RatOneChain.symm_notMem_orientedSupport hd_v_or hd).elim
-  let evalAt : (V →₀ ℚ) →ₗ[ℚ] ℚ := Finsupp.lapply v
+  let evalAt : (V →₀ ℚ) →ₗ[ℚ] ℚ := FunLike.evalLinearMap ℚ (V →₀ ℚ) v
   have hbd_sum : evalAt (RatOneChain.boundary a) =
       evalAt (a.posCoeff d_v • (Finsupp.single d_v.snd 1 - Finsupp.single d_v.fst 1)) := by
     rw [RatOneChain.boundary_eq_sum_orientedSupport, map_sum]
     refine Finset.sum_eq_single d_v (fun d hd hne_dv ↦ ?_) (fun hnot ↦ (hnot hd_v_or).elim)
     have hnv : ¬ (v = d.fst ∨ v = d.snd) := fun hv' ↦ hne_dv (huniq d hd hv')
-    push Not at hnv; rw [Finsupp.lapply_apply]
+    push Not at hnv; rw [FunLike.evalLinearMap_apply]
     simp [Finsupp.single_eq_of_ne hnv.2, Finsupp.single_eq_of_ne hnv.1]
   have hpos_dv : 0 < a.posCoeff d_v := by
     rw [RatOneChain.posCoeff_eq_signedCoeff_of_mem_orientedSupport hd_v_or]
     exact RatOneChain.mem_orientedSupport_iff.mp hd_v_or
-  rw [ha, map_zero, Finsupp.lapply_apply] at hbd_sum
-  simp only [Finsupp.coe_smul, Finsupp.coe_sub, Pi.smul_apply, Pi.sub_apply, smul_eq_mul] at hbd_sum
+  rw [ha, map_zero, FunLike.evalLinearMap_apply] at hbd_sum
+  simp only [FunLike.coe_smul, FunLike.coe_sub, Pi.smul_apply, Pi.sub_apply, smul_eq_mul] at hbd_sum
   rcases hv_in with rfl | rfl
   · rw [Finsupp.single_eq_of_ne d_v.fst_ne_snd, Finsupp.single_eq_same] at hbd_sum; linarith
   · rw [Finsupp.single_eq_same, Finsupp.single_eq_of_ne d_v.snd_ne_fst] at hbd_sum; linarith
@@ -1299,18 +1299,18 @@ theorem Connected.exists_isometric_ray [Infinite V] [LocallyFinite X] (hconn : X
       ∀ i j : ℕ, (X.dist (r i) (r j) : ℝ) = Dist.dist i j := by
   let step : { v : V // hasUnboundedGeodesicExt X o v } →
       { v : V // hasUnboundedGeodesicExt X o v } :=
-    fun s ↦ ⟨(exists_step_hasUnboundedGeodesicExt hconn s.2).choose,
-      (exists_step_hasUnboundedGeodesicExt hconn s.2).choose_spec.2.2⟩
+    fun s ↦ ⟨(exists_step_hasUnboundedGeodesicExt hconn s.property).choose,
+      (exists_step_hasUnboundedGeodesicExt hconn s.property).choose_spec.2.2⟩
   let seq : ℕ → { v : V // hasUnboundedGeodesicExt X o v } :=
     Nat.rec ⟨o, hasUnboundedGeodesicExt_root hconn o⟩ fun _ s ↦ step s
-  let r : ℕ → V := fun n ↦ (seq n).1
+  let r : ℕ → V := fun n ↦ (seq n).val
   have hadj : ∀ n : ℕ, X.Adj (r n) (r (n + 1)) := fun n ↦
-    (exists_step_hasUnboundedGeodesicExt hconn (seq n).2).choose_spec.1
+    (exists_step_hasUnboundedGeodesicExt hconn (seq n).property).choose_spec.1
   have hdist_o : ∀ n : ℕ, X.dist o (r n) = n := by
     intro n; induction n with
     | zero => exact X.dist_self
     | succ n ih =>
-      have h := (exists_step_hasUnboundedGeodesicExt hconn (seq n).2).choose_spec.2.1
+      have h := (exists_step_hasUnboundedGeodesicExt hconn (seq n).property).choose_spec.2.1
       change X.dist o (r (n + 1)) = X.dist o (r n) + 1 at h; rw [h, ih]
   have hdist_le : ∀ i k : ℕ, X.dist (r i) (r (i + k)) ≤ k := by
     intro i k; induction k with

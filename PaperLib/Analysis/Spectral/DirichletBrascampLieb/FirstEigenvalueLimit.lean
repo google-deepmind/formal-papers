@@ -40,6 +40,11 @@ deduces the Brascamp--Lieb Minkowski concavity theorem
 * `Spectral.brascampLieb_firstDirichletEigenvalue`: Brascamp--Lieb Minkowski concavity
   `λ_1(t K + (1 - t) L)^(-1/2) ≥ t λ_1(K)^(-1/2) + (1 - t) λ_1(L)^(-1/2)` on convex bodies in
   `ℝ^N` (`N ≥ 1`).
+
+## References
+
+* Trí Minh Lê, Khai-Hoan Nguyen-Dang, *Impossibility of a nontrivial Brunn--Minkowski inequality
+  for higher Dirichlet eigenvalue*, arXiv:2607.04418 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -57,8 +62,8 @@ section SpectralDecayRate
 
 private lemma laplacian_symm {d : ℕ} (Ω : Opens (EuclideanSpace ℝ (Fin d))) :
     ∀ u v : W1p0 volume Ω 2,
-      energyFormH1 (fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℝ)) 0 0 u.1 v.1 =
-        energyFormH1 (fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℝ)) 0 0 v.1 u.1 := by
+      energyFormH1 (fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℝ)) 0 0 u.val v.val =
+        energyFormH1 (fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℝ)) 0 0 v.val u.val := by
   intro u v
   rw [energyFormH1_one_zero_zero_eq_inner, energyFormH1_one_zero_zero_eq_inner, real_inner_comm]
 
@@ -66,25 +71,25 @@ private lemma cfc_trotterWeight_shiftedDirichletResolvent_eigen
     {d : ℕ} (Ω : Opens (EuclideanSpace ℝ (Fin d)))
     {T κ : ℝ} (hT : 0 < T) (hκ : 0 < κ) {u : W1p0 volume Ω 2}
     (heq : ∀ v : W1p0 volume Ω 2,
-      ⟪W1p.gradient u.1, W1p.gradient v.1⟫_ℝ = κ * ⟪W1p.value u.1, W1p.value v.1⟫_ℝ) :
-    cfc (trotterWeight T) (shiftedDirichletResolvent Ω) (W1p.value u.1) =
-      Real.exp (-T * κ) • W1p.value u.1 := by
+      ⟪W1p.gradient u.val, W1p.gradient v.val⟫_ℝ = κ * ⟪W1p.value u.val, W1p.value v.val⟫_ℝ) :
+    cfc (trotterWeight T) (shiftedDirichletResolvent Ω) (W1p.value u.val) =
+      Real.exp (-T * κ) • W1p.value u.val := by
   let f : Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) :=
-    (κ + 1) • W1p.value u.1
+    (κ + 1) • W1p.value u.val
   have hu_weak : IsWeakSolutionDirichlet
       (fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℝ)) 0 (fun _ ↦ (1 : ℝ)) f u := by
     rw [isWeakSolutionDirichlet_iff]
     intro v
-    refine (energyFormH1_id_zero_one_eq u.1 v.1).trans ?_
-    have h1 : ⟪W1p.gradient u.1, W1p.gradient v.1⟫_ℝ + ⟪W1p.value u.1, W1p.value v.1⟫_ℝ =
-        (κ + 1) * ⟪W1p.value u.1, W1p.value v.1⟫_ℝ := by
+    refine (energyFormH1_id_zero_one_eq u.val v.val).trans ?_
+    have h1 : ⟪W1p.gradient u.val, W1p.gradient v.val⟫_ℝ + ⟪W1p.value u.val, W1p.value v.val⟫_ℝ =
+        (κ + 1) * ⟪W1p.value u.val, W1p.value v.val⟫_ℝ := by
       rw [heq v]
       ring
     refine h1.trans ?_
-    refine (congrArg ((κ + 1) * ·) (W1p.inner_value_eq_setIntegral u.1 v.1)).trans ?_
+    refine (congrArg ((κ + 1) * ·) (W1p.inner_value_eq_setIntegral u.val v.val)).trans ?_
     refine (MeasureTheory.integral_const_mul _ _).symm.trans (integral_congr_ae ?_)
-    filter_upwards [Lp.coeFn_smul (κ + 1) (W1p.value u.1)] with x hx
-    have hfx : f x = (κ + 1) * W1p.value u.1 x := by
+    filter_upwards [Lp.coeFn_smul (κ + 1) (W1p.value u.val)] with x hx
+    have hfx : f x = (κ + 1) * W1p.value u.val x := by
       simpa [f, smul_eq_mul] using hx
     rw [hfx, mul_assoc]
   have hu_eq : u = weakSolutionDirichlet (memLp_energyIntegrand_id_zero_one Ω)
@@ -94,11 +99,11 @@ private lemma cfc_trotterWeight_shiftedDirichletResolvent_eigen
     convert hu_weak using 1
     funext _
     exact Matrix.ext fun i j ↦ by simp [Matrix.one_apply]
-  have hres_smul : shiftedDirichletResolvent Ω ((κ + 1) • W1p.value u.1) = W1p.value u.1 := by
-    change shiftedDirichletResolvent Ω f = W1p.value u.1
+  have hres_smul : shiftedDirichletResolvent Ω ((κ + 1) • W1p.value u.val) = W1p.value u.val := by
+    change shiftedDirichletResolvent Ω f = W1p.value u.val
     rw [shiftedDirichletResolvent_apply, hu_eq]
   have hκ1 : κ + 1 ≠ 0 := by linarith
-  have hres : shiftedDirichletResolvent Ω (W1p.value u.1) = (κ + 1)⁻¹ • W1p.value u.1 := by
+  have hres : shiftedDirichletResolvent Ω (W1p.value u.val) = (κ + 1)⁻¹ • W1p.value u.val := by
     have h1 := congrArg (fun z ↦ (κ + 1)⁻¹ • z) hres_smul
     rw [map_smul, smul_smul, inv_mul_cancel₀ hκ1, one_smul] at h1
     exact h1
@@ -156,7 +161,7 @@ theorem trotter_form_le_norm_sq_mul_exp
     (fun g ↦ Real.exp (-T * kappa g))
     (Real.exp (-T * dirichletVariationalEigenvalue Ω 1)) (fun g ↦ ?_) (fun g ↦ ?_)
     (oneLp hBdd.measure_lt_top)
-  · have hbg : basis g = W1p.value (u g).1 := by
+  · have hbg : basis g = W1p.value (u g).val := by
       rw [hval g]
       exact congrFun hbasis g
     rw [hbg]
@@ -218,10 +223,10 @@ private lemma norm_sq_gradient_posPart_add_neg_ae
       volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))]
       fun x ↦ ‖W1p.gradient u₁ x‖ ^ 2 := by
   intro hp2
-  rw [W1p.gradient_add (W1p.posPart hp2 u₁) (W1p.posPart hp2 (-u₁))]
+  rw [map_add W1p.gradient (W1p.posPart hp2 u₁) (W1p.posPart hp2 (-u₁))]
   have hgrad_neg : (W1p.gradient (-u₁) : _ → EuclideanSpace ℝ (Fin d)) =ᵐ[
       volume.restrict (Ω : Set _)] fun x ↦ -(W1p.gradient u₁ x) := by
-    rw [W1p.gradient_neg]
+    rw [map_neg W1p.gradient u₁]
     exact Lp.coeFn_neg (W1p.gradient u₁)
   filter_upwards [Lp.coeFn_add (W1p.gradient (W1p.posPart hp2 u₁))
       (W1p.gradient (W1p.posPart hp2 (-u₁))),
@@ -255,25 +260,25 @@ private lemma norm_sq_gradient_posPart_add_neg_ae
 private lemma abs_mem_w1p0_energy_eq
     {d : ℕ} (Ω : Opens (EuclideanSpace ℝ (Fin d))) (u₁ : W1p0 volume Ω 2) :
     ∃ uAbs : W1p0 volume Ω 2,
-      (0 ≤ᵐ[volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))] W1p.value uAbs.1) ∧
+      (0 ≤ᵐ[volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))] W1p.value uAbs.val) ∧
       dirichletL2NormSq uAbs = dirichletL2NormSq u₁ ∧
       dirichletEnergy uAbs = dirichletEnergy u₁ := by
   have hp2 : (2 : ℝ≥0∞) ≠ ∞ := by norm_num
   let uPos : W1p0 volume Ω 2 :=
-    ⟨W1p.posPart hp2 u₁.1, W1p.posPart_mem_w1p0Submodule hp2 u₁.2⟩
+    ⟨W1p.posPart hp2 u₁.val, W1p.posPart_mem_w1p0Submodule hp2 u₁.property⟩
   let uNeg : W1p0 volume Ω 2 :=
-    ⟨W1p.posPart hp2 (-u₁.1), W1p.posPart_mem_w1p0Submodule hp2 (Submodule.neg_mem _ u₁.2)⟩
+    ⟨W1p.posPart hp2 (-u₁.val), W1p.posPart_mem_w1p0Submodule hp2 (Submodule.neg_mem _ u₁.property)⟩
   let uAbs : W1p0 volume Ω 2 := uPos + uNeg
-  have hcoe : uAbs.1 = W1p.posPart hp2 u₁.1 + W1p.posPart hp2 (-u₁.1) := rfl
-  have hval_abs : (W1p.value uAbs.1 : _ → ℝ) =ᵐ[volume.restrict (Ω : Set _)]
-      fun x ↦ |W1p.value u₁.1 x| := by
+  have hcoe : uAbs.val = W1p.posPart hp2 u₁.val + W1p.posPart hp2 (-u₁.val) := rfl
+  have hval_abs : (W1p.value uAbs.val : _ → ℝ) =ᵐ[volume.restrict (Ω : Set _)]
+      fun x ↦ |W1p.value u₁.val x| := by
     rw [hcoe]
-    exact value_posPart_add_neg_ae Ω u₁.1
-  have hgrad_abs_sq : (fun x ↦ ‖W1p.gradient uAbs.1 x‖ ^ 2) =ᵐ[volume.restrict
+    exact value_posPart_add_neg_ae Ω u₁.val
+  have hgrad_abs_sq : (fun x ↦ ‖W1p.gradient uAbs.val x‖ ^ 2) =ᵐ[volume.restrict
       (Ω : Set (EuclideanSpace ℝ (Fin d)))]
-      fun x ↦ ‖W1p.gradient u₁.1 x‖ ^ 2 := by
+      fun x ↦ ‖W1p.gradient u₁.val x‖ ^ 2 := by
     rw [hcoe]
-    exact norm_sq_gradient_posPart_add_neg_ae Ω u₁.1
+    exact norm_sq_gradient_posPart_add_neg_ae Ω u₁.val
   refine ⟨uAbs, hval_abs.mono fun x hx ↦ hx.symm ▸ abs_nonneg _, ?_, ?_⟩
   · rw [dirichletL2NormSq_eq_setIntegral, dirichletL2NormSq_eq_setIntegral]
     refine integral_congr_ae (hval_abs.mono fun x hx ↦ ?_)
@@ -308,8 +313,8 @@ private lemma firstEigenfunction_of_rayleigh_eq
     {d : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin d))} {u : W1p0 volume Ω 2}
     (hQ0 : dirichletEnergy u - dirichletVariationalEigenvalue Ω 1 * dirichletL2NormSq u = 0) :
     ∀ v : W1p0 volume Ω 2,
-      ⟪W1p.gradient u.1, W1p.gradient v.1⟫_ℝ =
-        dirichletVariationalEigenvalue Ω 1 * ⟪W1p.value u.1, W1p.value v.1⟫_ℝ := by
+      ⟪W1p.gradient u.val, W1p.gradient v.val⟫_ℝ =
+        dirichletVariationalEigenvalue Ω 1 * ⟪W1p.value u.val, W1p.value v.val⟫_ℝ := by
   intro v
   let B : ℝ := dirichletBilin u v - dirichletVariationalEigenvalue Ω 1 * dirichletL2Inner u v
   let q : ℝ := dirichletEnergy v - dirichletVariationalEigenvalue Ω 1 * dirichletL2NormSq v
@@ -350,10 +355,10 @@ private lemma exists_nonneg_firstEigenfunction_of_isCoercive
       (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))))
     (hcoercive0 : IsCoercive (energyFormH1L0 hcoeff0)) :
     ∃ u : W1p0 volume Ω 2, u ≠ 0 ∧
-      (0 ≤ᵐ[volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))] W1p.value u.1) ∧
+      (0 ≤ᵐ[volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))] W1p.value u.val) ∧
       ∀ v : W1p0 volume Ω 2,
-        ⟪W1p.gradient u.1, W1p.gradient v.1⟫_ℝ =
-          dirichletVariationalEigenvalue Ω 1 * ⟪W1p.value u.1, W1p.value v.1⟫_ℝ := by
+        ⟪W1p.gradient u.val, W1p.gradient v.val⟫_ℝ =
+          dirichletVariationalEigenvalue Ω 1 * ⟪W1p.value u.val, W1p.value v.val⟫_ℝ := by
   refine Exists.elim ((isDirichletEigenvalue_iff _).1
     (isDirichletEigenvalue_first hcoeff0 hcoercive0 hBdd (laplacian_symm Ω) hNe))
     fun u₁ ⟨hu₁_ne, hu₁_eq⟩ ↦ ?_
@@ -377,10 +382,10 @@ private lemma exists_nonneg_firstEigenfunction
     (hNe : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).Nonempty)
     (hBdd : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) :
     ∃ u : W1p0 volume Ω 2, u ≠ 0 ∧
-      (0 ≤ᵐ[volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))] W1p.value u.1) ∧
+      (0 ≤ᵐ[volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))] W1p.value u.val) ∧
       ∀ v : W1p0 volume Ω 2,
-        ⟪W1p.gradient u.1, W1p.gradient v.1⟫_ℝ =
-          dirichletVariationalEigenvalue Ω 1 * ⟪W1p.value u.1, W1p.value v.1⟫_ℝ :=
+        ⟪W1p.gradient u.val, W1p.gradient v.val⟫_ℝ =
+          dirichletVariationalEigenvalue Ω 1 * ⟪W1p.value u.val, W1p.value v.val⟫_ℝ :=
   Exists.elim (exists_isCoercive_laplacian_of_isBounded hBdd)
     (exists_nonneg_firstEigenfunction_of_isCoercive hNe hBdd)
 
@@ -436,7 +441,7 @@ theorem exists_pos_mul_exp_le_trotter_form
             (oneLp hBdd.measure_lt_top)⟫_ℝ := by
   obtain ⟨u, hu_ne, hu_nn, hu_eq⟩ := exists_nonneg_firstEigenfunction hNe hBdd
   let one := oneLp hBdd.measure_lt_top
-  let w := W1p.value u.1
+  let w := W1p.value u.val
   have hw_pos_sq : 0 < ‖w‖ ^ 2 := by
     rw [← dirichletL2NormSq_def]
     exact dirichletL2NormSq_pos_iff.2 hu_ne

@@ -42,6 +42,11 @@ every non-initial branch point avoids the negative real principal-argument slit.
 - `Hyperelliptic.exists_anchoredSqrt_collar_and_sign`: uniform `±1` branch comparison between
   `anchoredSqrt c r w₀ w` and `spiralSqrt (c w) (r w)` across all separating collars near `w₀`
   (with sign `+1` whenever `c w₀ ∈ Complex.slitPlane`).
+
+## References
+
+* Robert Xin Dong, *Boundary asymptotics of the relative Bergman kernel metric for curves*,
+  arXiv:2005.11826 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -203,7 +208,7 @@ private lemma bridgeCutSqrt_sq {g : ℕ} {r₀ r_w : Fin (2 * g + 1) → ℂ}
   have hcut_sq := cutSqrt_sq_of_notMem_spiralSeg hr₀ ⟨2 * m.val, by omega⟩ hx_seg
   have hc0 : (⟨2 * m.val, by omega⟩ : Fin (2 * g)).castSucc = ⟨2 * m.val, by omega⟩ := rfl
   have hs0 : (⟨2 * m.val, by omega⟩ : Fin (2 * g)).succ = ⟨2 * m.val + 1, by omega⟩ := rfl
-  rw [hc0, hs0, cutSqrt_def, mul_pow, ← Complex.exp_nat_mul,
+  rw [hc0, hs0, cutSqrt_def, mul_pow, ← exp_natCast_mul,
     show (2 : ℕ) * ((1 / 2 : ℂ) * cutLog (spiralSeg r₀ ⟨2 * m.val, by omega⟩)
       (spiralSegDeriv r₀ ⟨2 * m.val, by omega⟩) x) =
       cutLog (spiralSeg r₀ ⟨2 * m.val, by omega⟩)
@@ -215,7 +220,7 @@ private lemma bridgeCutSqrt_sq {g : ℕ} {r₀ r_w : Fin (2 * g + 1) → ℂ}
     rw [hcut_sq]
     field_simp [hx_r1]
   unfold bridgeCutSqrt bridgeCutLog
-  rw [mul_pow, ← Complex.exp_nat_mul,
+  rw [mul_pow, ← exp_natCast_mul,
     show (2 : ℕ) * ((1 / 2 : ℂ) *
       (Complex.log ((x - r_w ⟨2 * m.val, by omega⟩) / (x - r₀ ⟨2 * m.val, by omega⟩)) +
         cutLog (spiralSeg r₀ ⟨2 * m.val, by omega⟩)

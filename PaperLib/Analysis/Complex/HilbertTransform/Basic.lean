@@ -34,6 +34,12 @@ smooth functions:
   `Complex.hilbertTransformPV_real_im_eq_zero`, `Complex.hilbertTransformPV_re_pos_of_even_antitone`
 * `Complex.contDiff_hilbertTransformPV_param`, `Complex.contDiff_hilbertTransformPV`
 * `Complex.exists_hilbertTransformPV_ne_zero`
+
+## References
+
+* Yoshimasa Matsuno, *Multiphase solutions and their reductions for a nonlocal nonlinear
+  Schr\"odinger equation with focusing nonlinearity*, arXiv:2302.05108 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

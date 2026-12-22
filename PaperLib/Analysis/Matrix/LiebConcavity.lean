@@ -40,19 +40,19 @@ Lieb's concavity theorem; finite-sum and Bochner-integral Jensen corollaries; an
 
 ## Source correspondence
 
-- `\label{thm:an-matrix-trace-exp}`: `convexOn_re_trace_exp`, `convexOn_trace_exp_real`,
+- `convexOn_re_trace_exp`, `convexOn_trace_exp_real`,
   `convexOn_trace_exp_isSymm_real`, `convexOn_trace_exp_sub_one_real`, `re_trace_exp_le_of_le`,
   `trace_exp_le_of_le_real`.
-- `\label{thm:an-matrix-log-exp-order}`: `one_add_le_exp_of_isHermitian`, `monotoneOn_cfc_log`,
+- `one_add_le_exp_of_isHermitian`, `monotoneOn_cfc_log`,
   `cfc_log_le_cfc_log_of_le`, `exp_smul_le_one_add_add_sq_of_isHermitian`,
   `exp_smul_le_one_add_add_sq`.
-- `\label{thm:an-matrix-joint-convex-entropy}`: `convexOn_re_relativeEntropy_posDef`,
+- `convexOn_re_relativeEntropy_posDef`,
   `jointConvex_re_relativeEntropy_posDef`, `jointConvex_relativeEntropy_posDef`.
-- `\label{thm:an-matrix-lieb-concavity}`: `concaveOn_re_trace_exp_add_cfc_log`,
+- `concaveOn_re_trace_exp_add_cfc_log`,
   `concaveOn_trace_exp_add_cfc_log_real`, `finset_sum_weight_re_trace_exp_add_cfc_log_le`,
   `finset_sum_weight_re_trace_exp_add_le`, `finset_sum_weight_trace_exp_add_le`,
   `integral_exp_mem_Icc_real`, `posDef_integral_exp_real`, `integral_trace_exp_add_le_real`.
-- `\label{rem:an-matrix-lieb-witnesses}`: `lieb_concavity_witness_fin_two`,
+- `lieb_concavity_witness_fin_two`,
   `exp_smul_le_witness_fin_two`, `not_exp_smul_le_of_mul_ge_three_fin_two`,
   `not_exp_le_exp_of_le_fin_two`.
 -/

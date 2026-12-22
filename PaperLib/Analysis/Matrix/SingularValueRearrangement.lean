@@ -6,6 +6,8 @@ public import Mathlib.Analysis.Matrix.Order
 import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.SingularValues
+import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Matrix.Sqrt
 
 /-!
@@ -30,8 +32,7 @@ separation, and sharpness witnesses.
   `Real.monotoneOn_of_differentiableOn_Ici_mul_deriv`,
   `Real.convexOn_comp_exp_of_differentiableOn_Ici_mul_deriv`: Yue's monotonicity and exponential
   convexity criteria from monotonicity of `x ↦ x * deriv f x`.
-- `Matrix.singularValues_toEuclideanLin_conjTranspose`,
-  `Matrix.singularValues_toEuclideanLin_transpose`, `Matrix.isLogMajorizedBy_singularValues_mul`,
+- `Matrix.isLogMajorizedBy_singularValues_mul`,
   `Matrix.sum_map_singularValues_mul_le`, `Matrix.sum_map_singularValues_mul_conjTranspose_le`,
   `Matrix.sum_map_singularValues_mul_transpose_le`,
   `Matrix.sum_card_singularValues_mul_conjTranspose_le`,
@@ -52,6 +53,12 @@ separation, and sharpness witnesses.
   `Matrix.exists_log_det_one_add_mul_transpose_lt_fin_two`,
   `Matrix.exists_not_sum_map_singularValues_mul_le_fin_two`: concrete `Fin 2` attainment, strict
   separation, and hypothesis-sharpness witnesses.
+
+## References
+
+* Keyi Wu, Peng Chen, Omar Ghattas, *An efficient method for goal-oriented linear Bayesian
+  optimal experimental design: Application to optimal sensor placement*, arXiv:2102.06627 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -174,18 +181,6 @@ end Real
 namespace Matrix
 
 section SingularValueRearrangement
-
-/-- Taking the conjugate transpose of a matrix leaves all singular values unchanged. -/
-theorem singularValues_toEuclideanLin_conjTranspose {𝕜 α β : Type*} [RCLike 𝕜]
-    [Fintype α] [DecidableEq α] [Fintype β] [DecidableEq β] (A : Matrix α β 𝕜) :
-    (toEuclideanLin Aᴴ).singularValues = (toEuclideanLin A).singularValues := by
-  rw [toEuclideanLin_conjTranspose_eq_adjoint, LinearMap.singularValues_adjoint]
-
-/-- Taking the transpose of a real matrix leaves all singular values unchanged. -/
-theorem singularValues_toEuclideanLin_transpose {α β : Type*}
-    [Fintype α] [DecidableEq α] [Fintype β] [DecidableEq β] (A : Matrix α β ℝ) :
-    (toEuclideanLin Aᵀ).singularValues = (toEuclideanLin A).singularValues := by
-  rw [← conjTranspose_eq_transpose_of_trivial, singularValues_toEuclideanLin_conjTranspose]
 
 /-- The singular values of a matrix product `A * B` are log-majorized by the entrywise product of
 the singular values of `A` and `B` up to any truncation length `N`. -/
@@ -363,14 +358,6 @@ private lemma sum_fin_eq_sum_fin_of_le {p N : ℕ} (hpN : p ≤ N) (g : ℕ → 
   exact (Finset.sum_subset (Finset.range_mono hpN) fun i _ hni ↦
     hg i (not_lt.mp (Finset.mem_range.not.mp hni))).symm
 
-private lemma singularValues_eq_zero_of_min_le {𝕜 α β : Type*} [RCLike 𝕜]
-    [Fintype α] [Fintype β] [DecidableEq β]
-    (X : Matrix α β 𝕜) {i : ℕ} (hi : min (Fintype.card α) (Fintype.card β) ≤ i) :
-    (toEuclideanLin X).singularValues i = 0 := by
-  rcases min_le_iff.mp hi with h | h
-  · exact LinearMap.singularValues_of_finrank_le_right _ (by rwa [finrank_euclideanSpace])
-  · exact LinearMap.singularValues_of_finrank_le _ (by rwa [finrank_euclideanSpace])
-
 /-- Determinant identity `(1 + X * Xᵀ).det = ∏ i : Fin (card α), (1 + σ_i(X)^2)` for any real
 rectangular matrix `X`. -/
 theorem det_one_add_mul_transpose_eq_prod_singularValues {α β : Type*}
@@ -422,7 +409,7 @@ theorem log_det_one_add_mul_transpose_eq_sum_singularValues_min {α β : Type*}
   rw [log_det_one_add_mul_transpose_eq_sum_singularValues]
   exact sum_fin_eq_sum_fin_of_le (min_le_left _ _)
     (fun i ↦ Real.log (1 + (toEuclideanLin X).singularValues i ^ 2)) fun i hi ↦ by
-      rw [singularValues_eq_zero_of_min_le X hi]
+      rw [singularValues_toEuclideanLin_eq_zero_of_min_le X hi]
       simp
 
 /-- Log-determinant singular-value identity over `Fin (Fintype.card β)`. -/
@@ -433,7 +420,7 @@ theorem log_det_one_add_mul_transpose_eq_sum_singularValues_right {α β : Type*
   rw [log_det_one_add_mul_transpose_eq_sum_singularValues_min]
   exact (sum_fin_eq_sum_fin_of_le (min_le_right _ _)
     (fun i ↦ Real.log (1 + (toEuclideanLin X).singularValues i ^ 2)) fun i hi ↦ by
-      rw [singularValues_eq_zero_of_min_le X hi]
+      rw [singularValues_toEuclideanLin_eq_zero_of_min_le X hi]
       simp).symm
 
 private lemma log_one_add_sq_differentiableOn :
@@ -475,7 +462,7 @@ private lemma log_det_one_add_mul_transpose_le_of_min_le {α β : Type*}
     rw [log_det_one_add_mul_transpose_eq_sum_singularValues_min]
     exact (sum_fin_eq_sum_fin_of_le hN
       (fun i ↦ Real.log (1 + (toEuclideanLin X).singularValues i ^ 2)) fun i hi ↦ by
-        rw [singularValues_eq_zero_of_min_le X hi]
+        rw [singularValues_toEuclideanLin_eq_zero_of_min_le X hi]
         simp).symm
   rw [hXX, hlog_eq]
   have hrearr := sum_map_singularValues_mul_le A (CFC.sqrt B) N

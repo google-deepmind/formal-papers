@@ -35,6 +35,11 @@ permutation polynomials (`MvPolynomial.IsLocalPermutation`):
 - `MvPolynomial.totalDegree_le_one_of_isLocalPermutation`
 - `MvPolynomial.totalDegree_le_of_isLocalPermutation`
 - `MvPolynomial.isLocalPermutation_X_pow_card`, `MvPolynomial.totalDegree_X_pow_card`
+
+## References
+
+* Neranga Fernando, Bhitali Kousik, *A further study of polynomial $g_{n,q}$ over finite
+  fields*, arXiv:2606.01037 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -135,7 +140,7 @@ private def optionRemoveEquiv {σ : Type*} [DecidableEq σ] (i : σ) :
     Option {j : σ // j ≠ i} ≃ σ where
   toFun o := o.elim i Subtype.val
   invFun j := if h : j = i then none else some ⟨j, h⟩
-  left_inv o := by cases o with | none => simp | some j => simp [j.2]
+  left_inv o := by cases o with | none => simp | some j => simp [j.property]
   right_inv j := by
     dsimp only
     split_ifs with h
@@ -168,19 +173,19 @@ private lemma degreeOf_coeff_optionEquivLeft_le {σ F : Type*} [DecidableEq σ] 
     (f : MvPolynomial σ F) (i : σ) (d : ℕ) (j : {k : σ // k ≠ i}) :
     ((MvPolynomial.optionEquivLeft F {k : σ // k ≠ i}
       (MvPolynomial.rename (optionRemoveEquiv i).symm f)).coeff d).degreeOf j ≤
-      f.degreeOf j.1 := by
+      f.degreeOf j.val := by
   rw [MvPolynomial.degreeOf_le_iff]
   intro m hm
   rw [MvPolynomial.mem_support_coeff_optionEquivLeft,
     MvPolynomial.support_rename_of_injective (optionRemoveEquiv i).symm.injective,
     Finset.mem_image] at hm
   obtain ⟨d', hd', hd'_eq⟩ := hm
-  have hle := MvPolynomial.monomial_le_degreeOf j.1 hd'
-  have hdj : d' j.1 = m j := by
-    calc d' j.1
-        = (d'.mapDomain (optionRemoveEquiv i).symm) ((optionRemoveEquiv i).symm j.1) :=
-          (Finsupp.mapDomain_apply_of_injective (optionRemoveEquiv i).symm.injective d' j.1).symm
-      _ = (m.optionElim d) (some j) := by rw [hd'_eq, optionRemoveEquiv_symm_ne j.2]
+  have hle := MvPolynomial.monomial_le_degreeOf j.val hd'
+  have hdj : d' j.val = m j := by
+    calc d' j.val
+        = (d'.mapDomain (optionRemoveEquiv i).symm) ((optionRemoveEquiv i).symm j.val) :=
+          (Finsupp.mapDomain_apply_of_injective (optionRemoveEquiv i).symm.injective d' j.val).symm
+      _ = (m.optionElim d) (some j) := by rw [hd'_eq, optionRemoveEquiv_symm_ne j.property]
       _ = m j := Finsupp.optionElim_apply_some d m j
   rwa [hdj] at hle
 
@@ -212,9 +217,9 @@ private lemma comapDomain_mem_support_coeff_optionEquivLeft {σ F : Type*} [Deci
         optionRemoveEquiv_symm_self i]
       simp [hdk]
     | some j =>
-      rw [← optionRemoveEquiv_symm_ne j.2,
-        Finsupp.mapDomain_apply_of_injective (optionRemoveEquiv i).symm.injective d j.1,
-        optionRemoveEquiv_symm_ne j.2]
+      rw [← optionRemoveEquiv_symm_ne j.property,
+        Finsupp.mapDomain_apply_of_injective (optionRemoveEquiv i).symm.injective d j.val,
+        optionRemoveEquiv_symm_ne j.property]
       simp [m]
   rw [MvPolynomial.mem_support_coeff_optionEquivLeft, hm_eq]
   change d.mapDomain (optionRemoveEquiv i).symm ∈
@@ -237,7 +242,7 @@ theorem degreeOf_le_card_sub_two {σ F : Type*} [Field F] [Fintype F]
     (natDegree_optionEquivLeft_rename_le f i).trans_lt (hred i)
   have hcoeff0 : P.coeff (q - 1) = 0 := by
     refine eq_zero_of_degreeOf_lt_of_eval_eq_zero (fun j ↦
-      (degreeOf_coeff_optionEquivLeft_le f i (q - 1) j).trans_lt (hred j.1)) fun b ↦ ?_
+      (degreeOf_coeff_optionEquivLeft_le f i (q - 1) j).trans_lt (hred j.val)) fun b ↦ ?_
     let a : σ → F := fun k ↦ Option.elim ((optionRemoveEquiv i).symm k) 0 b
     let Q : F[X] := P.map (MvPolynomial.eval b)
     have hQ_deg : Q.degree < (Polynomial.X ^ q - Polynomial.X : F[X]).degree := by
@@ -367,7 +372,7 @@ theorem totalDegree_le_one_of_isLocalPermutation {σ F : Type*} [Field F] [Finty
     (natDegree_optionEquivLeft_rename_le f i₁).trans (hdeg1 i₁)
   have hU_td : U.totalDegree = 0 := by
     refine totalDegree_eq_zero_of_degreeOf_le_one_of_eval_ne_zero
-      (fun j ↦ (degreeOf_coeff_optionEquivLeft_le f i₁ 1 j).trans (hdeg1 j.1)) fun b ↦ ?_
+      (fun j ↦ (degreeOf_coeff_optionEquivLeft_le f i₁ 1 j).trans (hdeg1 j.val)) fun b ↦ ?_
     intro hb0
     let a : σ → F := fun k ↦ Option.elim ((optionRemoveEquiv i₁).symm k) 0 b
     let Q : F[X] := P.map (MvPolynomial.eval b)

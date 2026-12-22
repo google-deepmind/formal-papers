@@ -54,6 +54,11 @@ on finite simple graphs:
 * `SimpleGraph.card_edgeFinset_add_four_le_of_four_le_girth`,
   `SimpleGraph.euler_girth_le_graphGenus`, `SimpleGraph.quadrilateralDistance_nonneg`,
   `SimpleGraph.graphGenus_eq_euler_girth_iff`, `SimpleGraph.quadrilateralDistance_eq_zero_iff`.
+
+## References
+
+* Christian Millichap, Fabian Salinas, *Embedding Grid Graphs on Surfaces*, arXiv:2104.12270
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -217,10 +222,10 @@ private lemma rotationPolygonalComplex_outgoing_bijective {V : Type u} [Finite V
     subst hf
     have hper1 : i₁.val < Function.minimalPeriod (rotationFacePerm G ρ)
         (rotationFaceBaseDart G ρ (eF f₁)) := by
-      rw [← natCard_rotationFaceFiber_eq_minimalPeriod G ρ (eF f₁)]; exact i₁.2
+      rw [← natCard_rotationFaceFiber_eq_minimalPeriod G ρ (eF f₁)]; exact i₁.isLt
     have hper2 : i₂.val < Function.minimalPeriod (rotationFacePerm G ρ)
         (rotationFaceBaseDart G ρ (eF f₁)) := by
-      rw [← natCard_rotationFaceFiber_eq_minimalPeriod G ρ (eF f₁)]; exact i₂.2
+      rw [← natCard_rotationFaceFiber_eq_minimalPeriod G ρ (eF f₁)]; exact i₂.isLt
     rw [Perm.coe_pow, Perm.coe_pow] at heq
     have hi : i₁ = i₂ := Fin.ext (Function.iterate_injOn_Iio_minimalPeriod hper1 hper2 heq)
     subst hi
@@ -260,11 +265,12 @@ noncomputable def IsGraphRotation.toSurfaceEmbedding {V : Type u} [Finite V]
     refine ⟨inferInstanceAs (Finite ({c : C.Corner // C.cornerVertex c = v} × Bool)),
       ?_, .inl fun e _ ↦ ?_⟩
     · have hstep : ∀ a : (C.vertexLink v).V,
-          Nonempty ((C.vertexLink v).Path a ⟨ρ a.1, (hρ.fst_apply a.1).trans a.2⟩) := fun a ↦ by
-        obtain ⟨c, hc⟩ := hbij.2 a.1
+          Nonempty ((C.vertexLink v).Path a ⟨ρ a.val, (hρ.fst_apply a.val).trans a.property⟩) :=
+              fun a ↦ by
+        obtain ⟨c, hc⟩ := hbij.2 a.val
         have hcv : C.cornerVertex c = v :=
-          (C.src_outgoing c).symm.trans ((congrArg (fun x : G.Dart ↦ x.fst) hc).trans a.2)
-        have hrot_eq : C.graph.rev (C.incoming c) = ρ a.1 := by
+          (C.src_outgoing c).symm.trans ((congrArg (fun x : G.Dart ↦ x.fst) hc).trans a.property)
+        have hrot_eq : C.graph.rev (C.incoming c) = ρ a.val := by
           have hstepC : C.outgoing c = rotationFacePerm G ρ (C.incoming c) := by
             rw [PolygonalComplex.outgoing_def C c, PolygonalComplex.incoming_def C c]
             have h := rotationPolygonalComplex_side_finRotate hρ c.1
@@ -272,10 +278,10 @@ noncomputable def IsGraphRotation.toSurfaceEmbedding {V : Type u} [Finite V]
             rwa [(finRotate (C.sides c.1)).apply_symm_apply] at h
           rw [hc] at hstepC
           let d_in : G.Dart := C.incoming c
-          have hstepC' : (a.1 : G.Dart) = rotationFacePerm G ρ d_in := hstepC
+          have hstepC' : (a.val : G.Dart) = rotationFacePerm G ρ d_in := hstepC
           rw [rotationFacePerm_apply] at hstepC'
           have hρ_apply := congrArg ρ hstepC'
-          change ρ a.1 = ρ (ρ.symm d_in.symm) at hρ_apply
+          change ρ a.val = ρ (ρ.symm d_in.symm) at hρ_apply
           rw [Equiv.apply_symm_apply] at hρ_apply
           exact hρ_apply.symm
         exact C.nonempty_vertexLink_path ⟨c, hcv⟩ hc.symm hrot_eq.symm
@@ -288,18 +294,18 @@ noncomputable def IsGraphRotation.toSurfaceEmbedding {V : Type u} [Finite V]
         rintro x y _ rfl h; exact h
       have hpow : ∀ (n : ℕ) (a : (C.vertexLink v).V),
           Nonempty ((C.vertexLink v).Path a
-            ⟨(ρ ^ n) a.1, ((hρ _ _).mp (hsc_pow n a.1)).trans a.2⟩) := fun n ↦ by
+            ⟨(ρ ^ n) a.val, ((hρ _ _).mp (hsc_pow n a.val)).trans a.property⟩) := fun n ↦ by
         induction n with
         | zero => intro a; exact ⟨.nil⟩
         | succ k ih =>
           intro a
           let v1 : (C.vertexLink v).V :=
-            ⟨(ρ ^ k) a.1, ((hρ _ _).mp (hsc_pow k a.1)).trans a.2⟩
-          let v2 : (C.vertexLink v).V := ⟨ρ v1.1, (hρ.fst_apply v1.1).trans v1.2⟩
+            ⟨(ρ ^ k) a.val, ((hρ _ _).mp (hsc_pow k a.val)).trans a.property⟩
+          let v2 : (C.vertexLink v).V := ⟨ρ v1.val, (hρ.fst_apply v1.val).trans v1.property⟩
           let v3 : (C.vertexLink v).V :=
-            ⟨(ρ ^ (k + 1)) a.1, ((hρ _ _).mp (hsc_pow (k + 1) a.1)).trans a.2⟩
+            ⟨(ρ ^ (k + 1)) a.val, ((hρ _ _).mp (hsc_pow (k + 1) a.val)).trans a.property⟩
           have hv23 : v2 = v3 := Subtype.ext (by
-            let d_a : G.Dart := a.1
+            let d_a : G.Dart := a.val
             change ρ ((ρ ^ k) d_a) = (ρ ^ (k + 1)) d_a
             rw [pow_succ', Perm.mul_apply])
           obtain ⟨p₁⟩ := ih a
@@ -310,7 +316,7 @@ noncomputable def IsGraphRotation.toSurfaceEmbedding {V : Type u} [Finite V]
       refine (C.vertexLink v).connected_iff.mpr
         ⟨⟨a₀⟩, (C.vertexLink v).preconnected_of_forall_nonempty_path a₀ fun b ↦ ?_⟩
       have _ : Finite G.Dart := Finite.of_injective Dart.toProd Dart.toProd_injective
-      obtain ⟨n, hn⟩ := exists_nat_pow_eq_of_sameCycle' ρ ((hρ a₀.1 b.1).mpr b.2.symm)
+      obtain ⟨n, hn⟩ := exists_nat_pow_eq_of_sameCycle' ρ ((hρ a₀.val b.val).mpr b.property.symm)
       exact hcomp (Subtype.ext hn) (hpow n a₀)
     · rw [PolygonalComplex.linkDegree_eq_sideCount_rev_add_sideCount C e]
       exact congrArg₂ (· + ·) (hsc (C.graph.rev e)) (hsc e)
@@ -514,7 +520,7 @@ private lemma rotationGenus_permCongr_iso {V : Type u} {W : Type v} [Finite V] [
     rw [← hmap]
     exact (Nat.card_congr (TauCeti.MulAction.orbitRelQuotientCongr
       (eD.permCongrHom.subgroupMap H₁) eD fun g x ↦ by
-        change eD (g.1 x) = (eD.permCongr g.1) (eD x)
+        change eD (g.val x) = (eD.permCongr g.val) (eD x)
         simp [Equiv.permCongr_apply])).symm
   omega
 
@@ -545,9 +551,9 @@ theorem two_mul_maxGraphGenus_le_betti {V : Type u} [Fintype V] {G : SimpleGraph
   rcases subsingleton_or_nontrivial V with hsub | hnontriv
   · have hempty : IsEmpty G.Dart := ⟨fun d ↦ d.fst_ne_snd (Subsingleton.elim _ _)⟩
     have hq : ∀ σ : Perm G.Dart, Nat.card (Quotient (SameCycle.setoid σ)) = 0 := fun _ ↦
-      Nat.card_eq_zero.mpr (Or.inl ⟨fun q ↦ Quotient.inductionOn' q fun d ↦ hempty.elim d⟩)
+      Nat.card_eq_zero.mpr (Or.inl ⟨fun q ↦ Quotient.inductionOn q fun d ↦ hempty.elim d⟩)
     have hc : Nat.card (orbitRel.Quotient (Subgroup.closure {ρ, dartSymmPerm G}) G.Dart) = 0 :=
-      Nat.card_eq_zero.mpr (Or.inl ⟨fun q ↦ Quotient.inductionOn' q fun d ↦ hempty.elim d⟩)
+      Nat.card_eq_zero.mpr (Or.inl ⟨fun q ↦ Quotient.inductionOn q fun d ↦ hempty.elim d⟩)
     have hχ : dartEulerChar ρ (dartSymmPerm G) = 0 := by
       rw [dartEulerChar_eq_sum_sub_card, orbitCount_def, orbitCount_def, orbitCount_def,
         hq, hq, hq, Fintype.card_eq_zero]
@@ -643,7 +649,7 @@ private lemma cliqueFree_three_of_four_le_girth {V : Type u} {G : SimpleGraph V}
   classical
   intro s hs
   obtain ⟨a, b, c, hab_ne, hac_ne, hbc_ne, hs_eq⟩ := Finset.card_eq_three.mp hs.card_eq
-  have hadj : ∀ x ∈ s, ∀ y ∈ s, x ≠ y → G.Adj x y := fun _ hx _ hy hxy ↦ hs.1 hx hy hxy
+  have hadj : ∀ x ∈ s, ∀ y ∈ s, x ≠ y → G.Adj x y := fun _ hx _ hy hxy ↦ hs.isClique hx hy hxy
   have hab : G.Adj a b := hadj a (hs_eq ▸ by simp) b (hs_eq ▸ by simp) hab_ne
   have hbc : G.Adj b c := hadj b (hs_eq ▸ by simp) c (hs_eq ▸ by simp) hbc_ne
   have hca : G.Adj c a := hadj c (hs_eq ▸ by simp) a (hs_eq ▸ by simp) hac_ne.symm

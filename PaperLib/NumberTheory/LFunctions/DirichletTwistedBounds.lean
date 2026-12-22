@@ -16,6 +16,11 @@ for the twisted second moment asymptotic in
 * `DirichletCharacter.diag_tsum_eq`: diagonal rescaling into a one-dimensional `d`-sum.
 * `DirichletCharacter.tsum_norm_secondMomentWeight_div_sqrt_le`: full parity-offset bound.
 * `DirichletCharacter.tsum_qdiv_T_le`: tail bound for `q ∣ n₁` or `q ∣ n₂`.
+
+## References
+
+* Peng Gao, *Lower bounds for negative moments of Dirichlet $L$-functions to a fixed modulus*,
+  arXiv:2412.02080 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

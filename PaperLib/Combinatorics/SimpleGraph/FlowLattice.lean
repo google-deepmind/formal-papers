@@ -41,6 +41,11 @@ by zero and flow submodules for subgraphs $H \le G$.
   `SimpleGraph.subgraphFlowSubmodule_le_flowSpace`, `SimpleGraph.mem_subgraphFlowSubmodule_iff`:
   extension by zero of edge 1-chains from a subgraph $H \le G$ and the resulting flow submodule
   of $\mathcal{F}(G)$.
+
+## References
+
+* Joe Boninger, Joshua Evan Greene, *Special Alternating Knots are Band Prime*, arXiv:2310.19648
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -59,7 +64,7 @@ variable {V : Type*} [Fintype V] [LinearOrder V] (G : SimpleGraph V) [DecidableR
 an integer 1-chain $f : E(G) \to \mathbb{Z}$ (with each edge $\{a, b\}$ oriented from $\min(a, b)$
 to $\max(a, b)$) to $(\partial_1 f)(v) = \sum_{e \in E(G)} \partial_1(e)_v \, f(e)$. -/
 def signedBoundary : (G.edgeFinset → ℤ) →ₗ[ℤ] (V → ℤ) where
-  toFun f v := ∑ e : G.edgeFinset, vertexIncidenceSign v e.1 * f e
+  toFun f v := ∑ e : G.edgeFinset, vertexIncidenceSign v e.val * f e
   map_add' f g := by
     ext v
     simp only [Pi.add_apply, mul_add, Finset.sum_add_distrib]
@@ -69,11 +74,11 @@ def signedBoundary : (G.edgeFinset → ℤ) →ₗ[ℤ] (V → ℤ) where
     refine Finset.sum_congr rfl fun e _ ↦ by ring
 
 lemma signedBoundary_def (f : G.edgeFinset → ℤ) (v : V) :
-    G.signedBoundary f v = ∑ e : G.edgeFinset, vertexIncidenceSign v e.1 * f e := rfl
+    G.signedBoundary f v = ∑ e : G.edgeFinset, vertexIncidenceSign v e.val * f e := rfl
 
 @[simp, grind =]
 lemma signedBoundary_apply (f : G.edgeFinset → ℤ) (v : V) :
-    G.signedBoundary f v = ∑ e : G.edgeFinset, vertexIncidenceSign v e.1 * f e := rfl
+    G.signedBoundary f v = ∑ e : G.edgeFinset, vertexIncidenceSign v e.val * f e := rfl
 
 /-- The *integral flow space* (first cellular cycle group) $\mathcal{F}(G) = \ker \partial_1 \le
 \mathbb{Z}^{E(G)}$ of a finite simple graph $G$. -/
@@ -87,7 +92,7 @@ lemma mem_flowSpace_iff (f : G.edgeFinset → ℤ) :
     f ∈ G.flowSpace ↔ G.signedBoundary f = 0 := Iff.rfl
 
 lemma mem_flowSpace_iff_forall_sum_eq_zero (f : G.edgeFinset → ℤ) :
-    f ∈ G.flowSpace ↔ ∀ v : V, ∑ e : G.edgeFinset, vertexIncidenceSign v e.1 * f e = 0 := by
+    f ∈ G.flowSpace ↔ ∀ v : V, ∑ e : G.edgeFinset, vertexIncidenceSign v e.val * f e = 0 := by
   simp [mem_flowSpace_iff, funext_iff]
 
 /-- Standard Euclidean `ℤ`-bilinear dot-product pairing on edge 1-chains $\mathbb{Z}^{E(G)}$:
@@ -143,12 +148,12 @@ variable {G}
 /-- Restricting `cycleSignedBoundary γ` to `G.edgeFinset` yields an integer flow in
 `G.flowSpace`. -/
 theorem SimpleCycle.mem_flowSpace_cycleSignedBoundary (γ : SimpleCycle G) :
-    (fun e : G.edgeFinset ↦ cycleSignedBoundary γ e.1) ∈ G.flowSpace := by
+    (fun e : G.edgeFinset ↦ cycleSignedBoundary γ e.val) ∈ G.flowSpace := by
   rw [G.mem_flowSpace_iff_forall_sum_eq_zero]
   intro v
   have hsub : γ.edges ⊆ G.edgeFinset := fun e he ↦
     G.mem_edgeFinset.mpr (γ.edges_subset_edgeSet he)
-  have hsum : (∑ e : G.edgeFinset, vertexIncidenceSign v e.1 * cycleSignedBoundary γ e.1) =
+  have hsum : (∑ e : G.edgeFinset, vertexIncidenceSign v e.val * cycleSignedBoundary γ e.val) =
       ∑ e ∈ G.edgeFinset, vertexIncidenceSign v e * cycleSignedBoundary γ e :=
     Finset.sum_attach G.edgeFinset (fun e ↦ vertexIncidenceSign v e * cycleSignedBoundary γ e)
   rw [hsum]
@@ -157,37 +162,37 @@ theorem SimpleCycle.mem_flowSpace_cycleSignedBoundary (γ : SimpleCycle G) :
 /-- Canonical integer flow vector $c_\gamma \in \mathbb{Z}^{E(G)}$ of an unoriented simple cycle
 $\gamma$, taking values in $\{-1, 0, +1\}$. -/
 noncomputable def SimpleCycle.toFlow (γ : SimpleCycle G) : G.edgeFinset → ℤ :=
-  fun e ↦ cycleSignedBoundary γ e.1
+  fun e ↦ cycleSignedBoundary γ e.val
 
 lemma SimpleCycle.toFlow_def (γ : SimpleCycle G) (e : G.edgeFinset) :
-    γ.toFlow e = cycleSignedBoundary γ e.1 := rfl
+    γ.toFlow e = cycleSignedBoundary γ e.val := rfl
 
 @[simp, grind =]
 lemma SimpleCycle.toFlow_apply (γ : SimpleCycle G) (e : G.edgeFinset) :
-    γ.toFlow e = cycleSignedBoundary γ e.1 := rfl
+    γ.toFlow e = cycleSignedBoundary γ e.val := rfl
 
 lemma SimpleCycle.toFlow_mem_flowSpace (γ : SimpleCycle G) : γ.toFlow ∈ G.flowSpace :=
   γ.mem_flowSpace_cycleSignedBoundary
 
 lemma SimpleCycle.abs_toFlow_le_one (γ : SimpleCycle G) (e : G.edgeFinset) :
     |γ.toFlow e| ≤ 1 :=
-  abs_cycleSignedBoundary_le_one γ e.1
+  abs_cycleSignedBoundary_le_one γ e.val
 
 @[grind =]
 lemma SimpleCycle.toFlow_ne_zero_iff (γ : SimpleCycle G) (e : G.edgeFinset) :
-    γ.toFlow e ≠ 0 ↔ e.1 ∈ γ.edges :=
-  cycleSignedBoundary_ne_zero_iff γ e.1
+    γ.toFlow e ≠ 0 ↔ e.val ∈ γ.edges :=
+  cycleSignedBoundary_ne_zero_iff γ e.val
 
 lemma SimpleCycle.toFlow_eq_zero_iff (γ : SimpleCycle G) (e : G.edgeFinset) :
-    γ.toFlow e = 0 ↔ e.1 ∉ γ.edges :=
+    γ.toFlow e = 0 ↔ e.val ∉ γ.edges :=
   not_ne_iff.symm.trans (γ.toFlow_ne_zero_iff e).not
 
 lemma SimpleCycle.toFlow_mul_self (γ : SimpleCycle G) (e : G.edgeFinset) :
-    γ.toFlow e * γ.toFlow e = if e.1 ∈ γ.edges then 1 else 0 := by
+    γ.toFlow e * γ.toFlow e = if e.val ∈ γ.edges then 1 else 0 := by
   classical
   rw [toFlow_apply, cycleSignedBoundary_mul_eq]
-  by_cases he : e.1 ∈ γ.edges
-  · have hal : AreAlignedInCycle γ e.1 e.1 := (areAlignedInCycle_self_iff γ e.1).mpr he
+  by_cases he : e.val ∈ γ.edges
+  · have hal : AreAlignedInCycle γ e.val e.val := (areAlignedInCycle_self_iff γ e.val).mpr he
     simp only [he, and_self, ite_true, hal]
   · simp [he]
 
@@ -198,7 +203,7 @@ lemma SimpleCycle.edgeBilin_toFlow_self (γ : SimpleCycle G) :
     G.mem_edgeFinset.mpr (γ.edges_subset_edgeSet he)
   rw [edgeBilin_apply]
   simp_rw [γ.toFlow_mul_self]
-  have hsum : (∑ e : G.edgeFinset, if e.1 ∈ γ.edges then (1 : ℤ) else 0) =
+  have hsum : (∑ e : G.edgeFinset, if e.val ∈ γ.edges then (1 : ℤ) else 0) =
       ∑ e ∈ G.edgeFinset, if e ∈ γ.edges then (1 : ℤ) else 0 :=
     Finset.sum_attach G.edgeFinset (fun e ↦ if e ∈ γ.edges then (1 : ℤ) else 0)
   rw [hsum, Finset.sum_boole, Finset.filter_mem_eq_inter, Finset.inter_eq_right.mpr hsub,
@@ -244,18 +249,18 @@ private lemma no_degree_one_in_flowSupportGraph {f : G.edgeFinset → ℤ} (hf :
   push Not at hno
   rcases hvw with ⟨he₀, hfe₀⟩
   have hv_sum := (G.mem_flowSpace_iff_forall_sum_eq_zero f).mp hf v
-  have hsingle : (∑ e : G.edgeFinset, vertexIncidenceSign v e.1 * f e) =
+  have hsingle : (∑ e : G.edgeFinset, vertexIncidenceSign v e.val * f e) =
       vertexIncidenceSign v s(v, w) * f ⟨s(v, w), he₀⟩ := by
     refine Finset.sum_eq_single (⟨s(v, w), he₀⟩ : G.edgeFinset) (fun e _ hne ↦ ?_)
       (fun habs ↦ (habs (Finset.mem_univ _)).elim)
-    by_cases hve : v ∈ e.1
+    by_cases hve : v ∈ e.val
     · obtain ⟨u, he_eq⟩ := Sym2.mem_iff_exists.mp hve
       have huw : u ≠ w := fun hu ↦ hne (Subtype.ext (he_eq.trans (hu ▸ rfl)))
       have hfu : f e = 0 := by
         by_contra hfu_ne
-        have he_sub : (⟨s(v, u), he_eq ▸ e.2⟩ : G.edgeFinset) = e := Subtype.ext he_eq.symm
+        have he_sub : (⟨s(v, u), he_eq ▸ e.property⟩ : G.edgeFinset) = e := Subtype.ext he_eq.symm
         have hadj : (G.flowSupportGraph f).Adj v u :=
-          ⟨he_eq ▸ e.2, fun h0 ↦ hfu_ne (he_sub ▸ h0)⟩
+          ⟨he_eq ▸ e.property, fun h0 ↦ hfu_ne (he_sub ▸ h0)⟩
         exact hno u huw hadj
       rw [hfu, mul_zero]
     · rw [vertexIncidenceSign_of_notMem hve, zero_mul]
@@ -395,7 +400,7 @@ theorem mem_span_toFlow_of_mem_flowSpace {f : G.edgeFinset → ℤ} (hf : f ∈ 
     have hc : c.IsCycle :=
       hc_sup.map (f := Hom.ofLE (flowSupportGraph_le g)) Function.injective_id
     let γ : SimpleCycle G := SimpleCycle.ofWalk c hc
-    have hγ_supp : ∀ e : G.edgeFinset, e.1 ∈ γ.edges → g e ≠ 0 := by
+    have hγ_supp : ∀ e : G.edgeFinset, e.val ∈ γ.edges → g e ≠ 0 := by
       intro e heγ
       rw [SimpleCycle.mem_edges_ofWalk_iff] at heγ
       simp only [c, Walk.edges_map, List.mem_map] at heγ
@@ -435,7 +440,7 @@ theorem mem_span_toFlow_of_mem_flowSpace {f : G.edgeFinset → ℤ} (hf : f ∈ 
         refine Finset.mem_filter.mpr ⟨Finset.mem_univ e, ?_⟩
         intro hge0
         apply hg'e
-        by_cases heγ : e.1 ∈ γ.edges
+        by_cases heγ : e.val ∈ γ.edges
         · exact (hγ_supp e heγ hge0).elim
         · have hγ0 : γ.toFlow e = 0 := (γ.toFlow_eq_zero_iff e).mpr heγ
           simp only [g', Pi.sub_apply, Pi.smul_apply, smul_eq_mul, hge0, hγ0, mul_zero, sub_zero]
@@ -487,7 +492,7 @@ lemma isOrthogonalFlowSplit_iff (L₀ L₁ : Submodule ℤ (G.edgeFinset → ℤ
     G.IsOrthogonalFlowSplit L₀ L₁ ↔
       L₀ ≤ G.flowSpace ∧ L₁ ≤ G.flowSpace ∧ L₀ ⊔ L₁ = G.flowSpace ∧
         ∀ ⦃x₀⦄, x₀ ∈ L₀ → ∀ ⦃x₁⦄, x₁ ∈ L₁ → G.edgeBilin x₀ x₁ = 0 :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4⟩, fun ⟨h1, h2, h3, h4⟩ ↦ ⟨h1, h2, h3, h4⟩⟩
+  ⟨fun h ↦ ⟨h.le_left, h.le_right, h.sup_eq, h.ortho⟩, fun ⟨h1, h2, h3, h4⟩ ↦ ⟨h1, h2, h3, h4⟩⟩
 
 lemma IsOrthogonalFlowSplit.symm {L₀ L₁ : Submodule ℤ (G.edgeFinset → ℤ)}
     (h : G.IsOrthogonalFlowSplit L₀ L₁) : G.IsOrthogonalFlowSplit L₁ L₀ where
@@ -522,8 +527,8 @@ private lemma int_eq_zero_or_eq_zero_of_sq_eq {a b : ℤ}
 cycle $\gamma$ vanishes identically. -/
 lemma eq_zero_of_mem_flowSpace_of_ssubset_cycle_edges {f : G.edgeFinset → ℤ}
     (hf : f ∈ G.flowSpace) {γ : SimpleCycle G}
-    (hsupp : ∀ e : G.edgeFinset, f e ≠ 0 → e.1 ∈ γ.edges)
-    {e₀ : G.edgeFinset} (he₀_γ : e₀.1 ∈ γ.edges) (hfe₀ : f e₀ = 0) : f = 0 := by
+    (hsupp : ∀ e : G.edgeFinset, f e ≠ 0 → e.val ∈ γ.edges)
+    {e₀ : G.edgeFinset} (he₀_γ : e₀.val ∈ γ.edges) (hfe₀ : f e₀ = 0) : f = 0 := by
   classical
   by_contra hne
   have hex : ∃ e : G.edgeFinset, f e ≠ 0 := by
@@ -539,7 +544,7 @@ lemma eq_zero_of_mem_flowSpace_of_ssubset_cycle_edges {f : G.edgeFinset → ℤ}
   have hc : c.IsCycle :=
     hc_sup.map (f := Hom.ofLE (flowSupportGraph_le f)) Function.injective_id
   let γ' : SimpleCycle G := SimpleCycle.ofWalk c hc
-  have hγ'_sub : γ'.edges ⊆ γ.edges.erase e₀.1 := by
+  have hγ'_sub : γ'.edges ⊆ γ.edges.erase e₀.val := by
     intro e he'
     rw [Finset.mem_erase]
     have hmem_c : e ∈ c.edges := (SimpleCycle.mem_edges_ofWalk_iff c hc e).mp he'
@@ -556,10 +561,10 @@ lemma eq_zero_of_mem_flowSpace_of_ssubset_cycle_edges {f : G.edgeFinset → ℤ}
         have hsub : (⟨s(a, b), hab⟩ : G.edgeFinset) = e₀ := Subtype.ext heq
         exact hsub ▸ hfe₀), hsupp ⟨s(a, b), hab⟩ hfab⟩
   obtain ⟨u₀, c₀, hc₀, rfl⟩ := γ.exists_ofWalk_eq
-  have he₀_c₀ : e₀.1 ∈ c₀.edges := (SimpleCycle.mem_edges_ofWalk_iff c₀ hc₀ e₀.1).mp he₀_γ
+  have he₀_c₀ : e₀.val ∈ c₀.edges := (SimpleCycle.mem_edges_ofWalk_iff c₀ hc₀ e₀.val).mp he₀_γ
   -- Rotate `c₀` so `e₀.1` is its first edge (either directly or after reversing `c₀`):
   have hex_rot : ∃ (x y : V) (hxy : G.Adj x y) (q : G.Walk y x),
-      q.IsPath ∧ s(x, y) = e₀.1 ∧ ∀ e ∈ (SimpleCycle.ofWalk c₀ hc₀).edges.erase e₀.1,
+      q.IsPath ∧ s(x, y) = e₀.val ∧ ∀ e ∈ (SimpleCycle.ofWalk c₀ hc₀).edges.erase e₀.val,
         e ∈ q.edges := by
     obtain ⟨d, hd_mem, hd_edge⟩ := List.mem_map.mp (Walk.edges_eq_map_darts c₀ ▸ he₀_c₀)
     have hfst : d.fst ∈ c₀.support := c₀.dart_fst_mem_support_of_mem_darts hd_mem
@@ -570,7 +575,7 @@ lemma eq_zero_of_mem_flowSpace_of_ssubset_cycle_edges {f : G.edgeFinset → ℤ}
     | nil => exact (hc_rot.ne_nil hrot).elim
     | @cons _ y _ hxy q =>
       rcases (Walk.cons_isCycle_iff q hxy).mp (hrot ▸ hc_rot) with ⟨hq_path, _⟩
-      by_cases hfirst : s(d.fst, y) = e₀.1
+      by_cases hfirst : s(d.fst, y) = e₀.val
       · refine ⟨d.fst, y, hxy, q, hq_path, hfirst, fun e he ↦ ?_⟩
         rcases Finset.mem_erase.mp he with ⟨hne_e₀, he_mem⟩
         have hrot_cycle : SimpleCycle.ofWalk c_rot hc_rot = SimpleCycle.ofWalk c₀ hc₀ :=
@@ -595,11 +600,11 @@ lemma eq_zero_of_mem_flowSpace_of_ssubset_cycle_edges {f : G.edgeFinset → ℤ}
             simpa using this
           simp [this] at hd_in_q
         | @cons _ z _ hxz r =>
-          have hd_last : s(d.fst, z) = e₀.1 := by
-            have he_q : e₀.1 ∈ q.edges := by
+          have hd_last : s(d.fst, z) = e₀.val := by
+            have he_q : e₀.val ∈ q.edges := by
               rw [← hd_edge, Walk.edges_eq_map_darts]
               exact List.mem_map_of_mem hd_in_q
-            have he_qrev : e₀.1 ∈ (Walk.cons hxz r).edges := by
+            have he_qrev : e₀.val ∈ (Walk.cons hxz r).edges := by
               rw [← hq_rev, Walk.edges_reverse, List.mem_reverse]
               exact he_q
             have hqrev_path : (Walk.cons hxz r).IsPath := hq_rev ▸ hq_path.reverse
@@ -708,18 +713,18 @@ theorem IsOrthogonalFlowSplit.toFlow_mem_or_mem {L₀ L₁ : Submodule ℤ (G.ed
     linarith
   have hdisj : ∀ e : G.edgeFinset, x₀ e = 0 ∨ x₁ e = 0 := fun e ↦
     int_eq_zero_or_eq_zero_of_sq_eq (hpt_eq e)
-  have hsupp₀ : ∀ e : G.edgeFinset, x₀ e ≠ 0 → e.1 ∈ γ.edges := by
+  have hsupp₀ : ∀ e : G.edgeFinset, x₀ e ≠ 0 → e.val ∈ γ.edges := by
     intro e hx₀e
     have hx₁e : x₁ e = 0 := (hdisj e).resolve_left hx₀e
     have hγe : γ.toFlow e ≠ 0 := by
       rw [← hx_sum, Pi.add_apply, hx₁e, add_zero]
       exact hx₀e
     exact (γ.toFlow_ne_zero_iff e).mp hγe
-  by_cases hall₀ : ∀ e : G.edgeFinset, e.1 ∈ γ.edges → x₀ e ≠ 0
+  by_cases hall₀ : ∀ e : G.edgeFinset, e.val ∈ γ.edges → x₀ e ≠ 0
   · left
     have hx₁_zero : x₁ = 0 := by
       ext e
-      by_cases heγ : e.1 ∈ γ.edges
+      by_cases heγ : e.val ∈ γ.edges
       · exact (hdisj e).resolve_left (hall₀ e heγ)
       · have hγ0 : γ.toFlow e = 0 := (γ.toFlow_eq_zero_iff e).mpr heγ
         have hx₀0 : x₀ e = 0 := by_contra fun hne ↦ heγ (hsupp₀ e hne)
@@ -748,17 +753,17 @@ variable {V : Type*} [Fintype V] [LinearOrder V] {G : SimpleGraph V} [DecidableR
 of $H$ and $0$ outside $E(H)$. -/
 def extendFlowOfLE {H : SimpleGraph V} [DecidableRel H.Adj] (_hHG : H ≤ G) :
     (H.edgeFinset → ℤ) →ₗ[ℤ] (G.edgeFinset → ℤ) where
-  toFun f e := if he : e.1 ∈ H.edgeFinset then f ⟨e.1, he⟩ else 0
+  toFun f e := if he : e.val ∈ H.edgeFinset then f ⟨e.val, he⟩ else 0
   map_add' f g := by
     ext e
-    by_cases he : e.1 ∈ H.edgeFinset
+    by_cases he : e.val ∈ H.edgeFinset
     · simp only [Pi.add_apply]
       rw [dite_eq_left he, dite_eq_left he, dite_eq_left he]
     · simp only [Pi.add_apply]
       rw [dite_eq_right he, dite_eq_right he, dite_eq_right he, add_zero]
   map_smul' c f := by
     ext e
-    by_cases he : e.1 ∈ H.edgeFinset
+    by_cases he : e.val ∈ H.edgeFinset
     · simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
       rw [dite_eq_left he, dite_eq_left he]
     · simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
@@ -766,13 +771,13 @@ def extendFlowOfLE {H : SimpleGraph V} [DecidableRel H.Adj] (_hHG : H ≤ G) :
 
 @[simp, grind =]
 lemma extendFlowOfLE_apply_of_mem {H : SimpleGraph V} [DecidableRel H.Adj] (hHG : H ≤ G)
-    (f : H.edgeFinset → ℤ) {e : G.edgeFinset} (he : e.1 ∈ H.edgeFinset) :
-    extendFlowOfLE hHG f e = f ⟨e.1, he⟩ :=
+    (f : H.edgeFinset → ℤ) {e : G.edgeFinset} (he : e.val ∈ H.edgeFinset) :
+    extendFlowOfLE hHG f e = f ⟨e.val, he⟩ :=
   dite_eq_left he
 
 @[simp, grind =]
 lemma extendFlowOfLE_apply_of_notMem {H : SimpleGraph V} [DecidableRel H.Adj] (hHG : H ≤ G)
-    (f : H.edgeFinset → ℤ) {e : G.edgeFinset} (he : e.1 ∉ H.edgeFinset) :
+    (f : H.edgeFinset → ℤ) {e : G.edgeFinset} (he : e.val ∉ H.edgeFinset) :
     extendFlowOfLE hHG f e = 0 :=
   dite_eq_right he
 
@@ -788,10 +793,10 @@ lemma extendFlowOfLE_injective {H : SimpleGraph V} [DecidableRel H.Adj] (hHG : H
 
 private lemma sum_extendFlow_eq {H : SimpleGraph V} [DecidableRel H.Adj] (hHG : H ≤ G)
     (φ : Sym2 V → ℤ → ℤ) (hzero : ∀ e, φ e 0 = 0) (f : H.edgeFinset → ℤ) :
-    (∑ e : G.edgeFinset, φ e.1 (extendFlowOfLE hHG f e)) = ∑ e : H.edgeFinset, φ e.1 (f e) := by
+    (∑ e : G.edgeFinset, φ e.val (extendFlowOfLE hHG f e)) = ∑ e : H.edgeFinset, φ e.val (f e) := by
   have hsub : H.edgeFinset ⊆ G.edgeFinset := fun e he ↦
     G.mem_edgeFinset.mpr (edgeSet_mono hHG (H.mem_edgeFinset.mp he))
-  have h1 : (∑ e : G.edgeFinset, φ e.1 (extendFlowOfLE hHG f e)) =
+  have h1 : (∑ e : G.edgeFinset, φ e.val (extendFlowOfLE hHG f e)) =
       ∑ e ∈ G.edgeFinset, φ e (if he : e ∈ H.edgeFinset then f ⟨e, he⟩ else 0) :=
     Finset.sum_attach G.edgeFinset
       (fun e ↦ φ e (if he : e ∈ H.edgeFinset then f ⟨e, he⟩ else 0))
@@ -799,11 +804,11 @@ private lemma sum_extendFlow_eq {H : SimpleGraph V} [DecidableRel H.Adj] (hHG : 
       ∑ e ∈ H.edgeFinset, φ e (if he : e ∈ H.edgeFinset then f ⟨e, he⟩ else 0) :=
     (Finset.sum_subset hsub fun e _ heH ↦ by rw [dite_eq_right heH, hzero]).symm
   have h3 : (∑ e ∈ H.edgeFinset, φ e (if he : e ∈ H.edgeFinset then f ⟨e, he⟩ else 0)) =
-      ∑ e : H.edgeFinset, φ e.1 (f e) := by
+      ∑ e : H.edgeFinset, φ e.val (f e) := by
     rw [← Finset.sum_attach H.edgeFinset
       (fun e ↦ φ e (if he : e ∈ H.edgeFinset then f ⟨e, he⟩ else 0))]
     refine Finset.sum_congr rfl fun e _ ↦ ?_
-    rw [dite_eq_left e.2]
+    rw [dite_eq_left e.property]
   exact h1.trans (h2.trans h3)
 
 lemma extendFlowOfLE_mem_flowSpace {H : SimpleGraph V} [DecidableRel H.Adj] (hHG : H ≤ G)
@@ -843,18 +848,18 @@ lemma edgeBilin_extendFlowOfLE {H : SimpleGraph V} [DecidableRel H.Adj] (hHG : H
       (fun e ↦ (if he : e ∈ H.edgeFinset then f ⟨e, he⟩ else 0) *
         (if he : e ∈ H.edgeFinset then g ⟨e, he⟩ else 0))]
     refine Finset.sum_congr rfl fun e _ ↦ ?_
-    rw [dite_eq_left e.2, dite_eq_left e.2]
+    rw [dite_eq_left e.property, dite_eq_left e.property]
   exact h1.trans (h2.trans h3)
 
 private lemma exists_extendFlowOfLE_eq_of_support_subset {H : SimpleGraph V} [DecidableRel H.Adj]
     (hHG : H ≤ G) {f : G.edgeFinset → ℤ} (hf : f ∈ G.flowSpace)
-    (hsupp : ∀ e : G.edgeFinset, f e ≠ 0 → e.1 ∈ H.edgeFinset) :
+    (hsupp : ∀ e : G.edgeFinset, f e ≠ 0 → e.val ∈ H.edgeFinset) :
     ∃ g ∈ H.flowSpace, extendFlowOfLE hHG g = f := by
   let g : H.edgeFinset → ℤ := fun e ↦
-    f ⟨e.1, G.mem_edgeFinset.mpr (edgeSet_mono hHG (H.mem_edgeFinset.mp e.2))⟩
+    f ⟨e.val, G.mem_edgeFinset.mpr (edgeSet_mono hHG (H.mem_edgeFinset.mp e.property))⟩
   have hExt : extendFlowOfLE hHG g = f := by
     ext e
-    by_cases he : e.1 ∈ H.edgeFinset
+    by_cases he : e.val ∈ H.edgeFinset
     · rw [extendFlowOfLE_apply_of_mem hHG g he]
     · rw [extendFlowOfLE_apply_of_notMem hHG g he]
       by_contra hne
@@ -880,7 +885,7 @@ lemma subgraphFlowSubmodule_le_flowSpace {H : SimpleGraph V} [DecidableRel H.Adj
 lemma mem_subgraphFlowSubmodule_iff {H : SimpleGraph V} [DecidableRel H.Adj] (hHG : H ≤ G)
     {f : G.edgeFinset → ℤ} :
     f ∈ G.subgraphFlowSubmodule H hHG ↔
-      f ∈ G.flowSpace ∧ ∀ e : G.edgeFinset, f e ≠ 0 → e.1 ∈ H.edgeFinset := by
+      f ∈ G.flowSpace ∧ ∀ e : G.edgeFinset, f e ≠ 0 → e.val ∈ H.edgeFinset := by
   constructor
   · rintro ⟨g, hg, rfl⟩
     refine ⟨extendFlowOfLE_mem_flowSpace hHG hg, fun e he ↦ ?_⟩

@@ -36,6 +36,12 @@ bridge substitution).
   `LCRNetwork.parallel`, `LCRNetwork.HasImpedance.parallel`, `LCRNetwork.wheatstoneSubst`,
   `LCRNetwork.HasImpedance.wheatstoneSubst`, `LCRNetwork.specialWheatstone`,
   `LCRNetwork.HasImpedance.specialWheatstone`: LCR network combinators and impedance laws.
+
+## References
+
+* Andrew Mackay, *Representation of arbitrary rational functions and polynomials by non-Foster
+  resistor-capacitor-inductor networks*, arXiv:2609.06047 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

@@ -61,6 +61,8 @@ $(-a b, -a c)_2 = 1$ at the dyadic place without casework modulo $8$.
   University Press, 2008, `doi:10.1093/oso/9780199219858.001.0001`.
 * T. Y. Lam, *Introduction to Quadratic Forms over Fields*, Graduate Studies in Mathematics 67,
   American Mathematical Society, 2004, `doi:10.1090/gsm/067`.
+* Ashish Gupta, Sugata Mandal, *Constant rank subspaces of alternating bilinear forms from
+  Galois Theory*, arXiv:2310.03340 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -239,47 +241,47 @@ private lemma isSquare_neg_mul_zmod_of_diagTernary_eq_zero {a b c X Y Z : ℤ}
   have hana : a.natAbs ≠ 0 := Int.natAbs_ne_zero.mpr ha0
   have hsq_abs : Squarefree a.natAbs := Int.squarefree_natAbs.mpr ha
   let e := ZMod.equivPi a.natAbs hana
-  have hp_sq (p : a.natAbs.primeFactors) : IsSquare ((-(b * c) : ℤ) : ZMod p.1) := by
-    have hp : p.1.Prime := Nat.prime_of_mem_primeFactors p.2
-    have : Fact p.1.Prime := ⟨hp⟩
-    have hpa : (p.1 : ℤ) ∣ a := Int.natCast_dvd.mpr (Nat.dvd_of_mem_primeFactors p.2)
-    have hpb : ¬ (p.1 : ℤ) ∣ b := not_dvd_of_isCoprime_of_dvd hp hab hpa
-    have ha_mod : (a : ZMod p.1) = 0 := (ZMod.intCast_zmod_eq_zero_iff_dvd a p.1).mpr hpa
-    have hb_mod : (b : ZMod p.1) ≠ 0 := mt (ZMod.intCast_zmod_eq_zero_iff_dvd b p.1).mp hpb
-    have hZ_mod : (Z : ZMod p.1) ≠ 0 := by
+  have hp_sq (p : a.natAbs.primeFactors) : IsSquare ((-(b * c) : ℤ) : ZMod p.val) := by
+    have hp : p.val.Prime := Nat.prime_of_mem_primeFactors p.property
+    have : Fact p.val.Prime := ⟨hp⟩
+    have hpa : (p.val : ℤ) ∣ a := Int.natCast_dvd.mpr (Nat.dvd_of_mem_primeFactors p.property)
+    have hpb : ¬ (p.val : ℤ) ∣ b := not_dvd_of_isCoprime_of_dvd hp hab hpa
+    have ha_mod : (a : ZMod p.val) = 0 := (ZMod.intCast_zmod_eq_zero_iff_dvd a p.val).mpr hpa
+    have hb_mod : (b : ZMod p.val) ≠ 0 := mt (ZMod.intCast_zmod_eq_zero_iff_dvd b p.val).mp hpb
+    have hZ_mod : (Z : ZMod p.val) ≠ 0 := by
       intro hZ0
-      have hpZ : (p.1 : ℤ) ∣ Z := (ZMod.intCast_zmod_eq_zero_iff_dvd Z p.1).mp hZ0
-      have hcast := congrArg (fun t : ℤ ↦ (t : ZMod p.1)) heq
+      have hpZ : (p.val : ℤ) ∣ Z := (ZMod.intCast_zmod_eq_zero_iff_dvd Z p.val).mp hZ0
+      have hcast := congrArg (fun t : ℤ ↦ (t : ZMod p.val)) heq
       push_cast at hcast
       rw [ha_mod, hZ0] at hcast
-      have hby : (b : ZMod p.1) * (Y : ZMod p.1) ^ 2 = 0 := by simpa using hcast
-      have hY0 : (Y : ZMod p.1) = 0 :=
+      have hby : (b : ZMod p.val) * (Y : ZMod p.val) ^ 2 = 0 := by simpa using hcast
+      have hY0 : (Y : ZMod p.val) = 0 :=
         sq_eq_zero_iff.mp ((mul_eq_zero.mp hby).resolve_left hb_mod)
-      have hpY : (p.1 : ℤ) ∣ Y := (ZMod.intCast_zmod_eq_zero_iff_dvd Y p.1).mp hY0
-      have hpY2 : (p.1 : ℤ) * (p.1 : ℤ) ∣ Y ^ 2 := by simpa [pow_two] using mul_dvd_mul hpY hpY
-      have hpZ2 : (p.1 : ℤ) * (p.1 : ℤ) ∣ Z ^ 2 := by simpa [pow_two] using mul_dvd_mul hpZ hpZ
-      have hpp : (p.1 : ℤ) * (p.1 : ℤ) ∣ a * X ^ 2 := by
+      have hpY : (p.val : ℤ) ∣ Y := (ZMod.intCast_zmod_eq_zero_iff_dvd Y p.val).mp hY0
+      have hpY2 : (p.val : ℤ) * (p.val : ℤ) ∣ Y ^ 2 := by simpa [pow_two] using mul_dvd_mul hpY hpY
+      have hpZ2 : (p.val : ℤ) * (p.val : ℤ) ∣ Z ^ 2 := by simpa [pow_two] using mul_dvd_mul hpZ hpZ
+      have hpp : (p.val : ℤ) * (p.val : ℤ) ∣ a * X ^ 2 := by
         have haX : a * X ^ 2 = -(b * Y ^ 2 + c * Z ^ 2) := by linarith
         rw [haX]
         exact dvd_neg.mpr (dvd_add (dvd_mul_of_dvd_right hpY2) (dvd_mul_of_dvd_right hpZ2))
-      have hpX2 : (p.1 : ℤ) ∣ X ^ 2 := ha.dvd_of_squarefree_of_mul_dvd_mul_right hpp
-      have hpX : (p.1 : ℤ) ∣ X := (Nat.prime_iff_prime_int.mp hp).dvd_of_dvd_pow hpX2
-      exact hcop p.1 hp ⟨hpX, hpY, hpZ⟩
-    have hcast := congrArg (fun t : ℤ ↦ (t : ZMod p.1)) heq
+      have hpX2 : (p.val : ℤ) ∣ X ^ 2 := ha.dvd_of_squarefree_of_mul_dvd_mul_right hpp
+      have hpX : (p.val : ℤ) ∣ X := (Nat.prime_iff_prime_int.mp hp).dvd_of_dvd_pow hpX2
+      exact hcop p.val hp ⟨hpX, hpY, hpZ⟩
+    have hcast := congrArg (fun t : ℤ ↦ (t : ZMod p.val)) heq
     push_cast at hcast
     rw [ha_mod, zero_mul, zero_add] at hcast
-    refine ⟨(b : ZMod p.1) * (Y : ZMod p.1) * (Z : ZMod p.1)⁻¹, ?_⟩
+    refine ⟨(b : ZMod p.val) * (Y : ZMod p.val) * (Z : ZMod p.val)⁻¹, ?_⟩
     push_cast
-    have _ : (Z : ZMod p.1) ^ 2 ≠ 0 := pow_ne_zero 2 hZ_mod
+    have _ : (Z : ZMod p.val) ^ 2 ≠ 0 := pow_ne_zero 2 hZ_mod
     field_simp
     linear_combination -hcast
   have hcomp (p : a.natAbs.primeFactors) :
       IsSquare (e ((-(b * c) : ℤ) : ZMod a.natAbs) p) := by
-    have hp : p.1.Prime := Nat.prime_of_mem_primeFactors p.2
-    have hpa_nat : p.1 ∣ a.natAbs := Nat.dvd_of_mem_primeFactors p.2
-    have hfac : a.natAbs.factorization p.1 = 1 :=
+    have hp : p.val.Prime := Nat.prime_of_mem_primeFactors p.property
+    have hpa_nat : p.val ∣ a.natAbs := Nat.dvd_of_mem_primeFactors p.property
+    have hfac : a.natAbs.factorization p.val = 1 :=
       Nat.factorization_eq_one_of_squarefree hsq_abs hp hpa_nat
-    let φ : ZMod (p.1 ^ a.natAbs.factorization p.1) ≃+* ZMod p.1 :=
+    let φ : ZMod (p.val ^ a.natAbs.factorization p.val) ≃+* ZMod p.val :=
       ZMod.ringEquivCongr (by rw [hfac, pow_one])
     rw [ZMod.equivPi_apply, map_intCast]
     obtain ⟨s, hs⟩ := hp_sq p
@@ -519,21 +521,22 @@ theorem exists_nontrivial_diagTernary_eq_zero_iff {a b c : ℤ} (hsq : Squarefre
         (Units.map (algebraMap ℚ ℝ).toMonoidHom v₁) = 1 := by
       let φR : ℚ →+* ℝ := algebraMap ℚ ℝ
       let w : {w : InfinitePlace ℚ // w.IsReal} := ⟨Rat.infinitePlace, Rat.isReal_infinitePlace⟩
-      let _ : Algebra ℚ ℝ := (InfinitePlace.embedding_of_isReal w.2).toAlgebra
+      let _ : Algebra ℚ ℝ := (InfinitePlace.embedding_of_isReal w.property).toAlgebra
       have hreal_w : ¬ (Q.atRealPlace w).Anisotropic :=
         QuadraticForm.not_anisotropic_atRealPlace_of_exists_pos_neg hpos_neg w
       let he := QuadraticForm.atRealPlaceWeightedSumSquares w ![(a : ℚ), (b : ℚ), (c : ℚ)]
       have hw : ¬ (weightedSumSquares ℝ (fun i ↦
-          InfinitePlace.embedding_of_isReal w.2 (![(a : ℚ), (b : ℚ), (c : ℚ)] i))).Anisotropic := by
+          InfinitePlace.embedding_of_isReal w.property (![(a : ℚ), (b : ℚ),
+              (c : ℚ)] i))).Anisotropic := by
         obtain ⟨x, hx0, hxeq⟩ := (not_anisotropic_iff_exists _).mp hreal_w
         refine (not_anisotropic_iff_exists _).mpr
           ⟨he x, fun hzero ↦ hx0 (he.injective (by rw [map_zero]; exact hzero)), ?_⟩
         have hmap := he.map_app x
         rwa [hxeq] at hmap
       have hhs := (QuadraticForm.not_anisotropic_weightedSumSquares_ternary_iff_hilbertSymbol
-        (InfinitePlace.embedding_of_isReal w.2) ha0 hb0 hc0).mp hw
+        (InfinitePlace.embedding_of_isReal w.property) ha0 hb0 hc0).mp hw
       have hmap (u : ℚˣ) :
-          Units.map (InfinitePlace.embedding_of_isReal w.2).toMonoidHom u =
+          Units.map (InfinitePlace.embedding_of_isReal w.property).toMonoidHom u =
             Units.map φR.toMonoidHom u := by
         ext
         simp [φR, eq_ratCast]
@@ -541,14 +544,14 @@ theorem exists_nontrivial_diagTernary_eq_zero_iff {a b c : ℤ} (hsq : Squarefre
       exact hhs
     -- Step 2b: Odd-prime Hilbert symbols `(-a b, -a c)_ℓ = 1` and dyadic deduction.
     have hhs_odd (ℓ : Nat.Primes) (hℓ : ℓ ≠ ⟨2, Nat.prime_two⟩) :
-        TauCeti.hilbertSymbol (Units.map (algebraMap ℚ ℚ_[ℓ.1]).toMonoidHom u₁)
-          (Units.map (algebraMap ℚ ℚ_[ℓ.1]).toMonoidHom v₁) = 1 := by
-      have : Fact ℓ.1.Prime := ⟨ℓ.2⟩
+        TauCeti.hilbertSymbol (Units.map (algebraMap ℚ ℚ_[ℓ.val]).toMonoidHom u₁)
+          (Units.map (algebraMap ℚ ℚ_[ℓ.val]).toMonoidHom v₁) = 1 := by
+      have : Fact ℓ.val.Prime := ⟨ℓ.property⟩
       exact QuadraticForm.hilbertSymbol_padic_odd_eq_one
         (fun h2 ↦ hℓ (Subtype.ext h2)) hsq hmod_a hmod_b hmod_c hu₁_eq hv₁_eq
     have hhs_all (ℓ : Nat.Primes) :
-        TauCeti.hilbertSymbol (Units.map (algebraMap ℚ ℚ_[ℓ.1]).toMonoidHom u₁)
-          (Units.map (algebraMap ℚ ℚ_[ℓ.1]).toMonoidHom v₁) = 1 := by
+        TauCeti.hilbertSymbol (Units.map (algebraMap ℚ ℚ_[ℓ.val]).toMonoidHom u₁)
+          (Units.map (algebraMap ℚ ℚ_[ℓ.val]).toMonoidHom v₁) = 1 := by
       by_cases hℓ : ℓ = ⟨2, Nat.prime_two⟩
       · subst hℓ
         have hprod := TauCeti.finprod_hilbertSymbol_padic_mul_hilbertSymbol_real_eq_one u₁ v₁
@@ -557,21 +560,21 @@ theorem exists_nontrivial_diagTernary_eq_zero_iff {a b c : ℤ} (hsq : Squarefre
       · exact hhs_odd ℓ hℓ
     -- Step 2c: Transfer Hilbert symbols to every finite and real completion of `ℚ`.
     refine (QuadraticForm.isLocallyIsotropic_iff Q).mpr ⟨fun v ↦ ?_, fun w ↦ by
-      let _ : Algebra ℚ ℝ := (InfinitePlace.embedding_of_isReal w.2).toAlgebra
+      let _ : Algebra ℚ ℝ := (InfinitePlace.embedding_of_isReal w.property).toAlgebra
       exact QuadraticForm.not_anisotropic_atRealPlace_of_exists_pos_neg hpos_neg w⟩
     obtain ⟨ℓ, rfl⟩ := Rat.HeightOneSpectrum.primesEquiv.symm.surjective v
     let K := ((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm ℓ).adicCompletion ℚ
     let _ : Algebra ℚ K := HeightOneSpectrum.instAlgebraAdicCompletion (𝓞 ℚ) ℚ _
-    have : Fact ℓ.1.Prime := ⟨ℓ.2⟩
+    have : Fact ℓ.val.Prime := ⟨ℓ.property⟩
     have hchar : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ K).injective
     let _ : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
-    let e : K ≃+* ℚ_[ℓ.1] := (Padic.adicCompletionEquiv (𝓞 ℚ) ℓ).symm.toAlgEquiv.toRingEquiv
+    let e : K ≃+* ℚ_[ℓ.val] := (Padic.adicCompletionEquiv (𝓞 ℚ) ℓ).symm.toAlgEquiv.toRingEquiv
     have hhs_K : TauCeti.hilbertSymbol (Units.map (algebraMap ℚ K).toMonoidHom u₁)
         (Units.map (algebraMap ℚ K).toMonoidHom v₁) = 1 := by
       rw [← hilbertSymbol_units_map_ringEquiv e]
       have hmap (u : ℚˣ) :
-          Units.map (e : K →* ℚ_[ℓ.1]) (Units.map (algebraMap ℚ K).toMonoidHom u) =
-            Units.map (algebraMap ℚ ℚ_[ℓ.1]).toMonoidHom u := by
+          Units.map (e : K →* ℚ_[ℓ.val]) (Units.map (algebraMap ℚ K).toMonoidHom u) =
+            Units.map (algebraMap ℚ ℚ_[ℓ.val]).toMonoidHom u := by
         ext
         simp [e, eq_ratCast]
       rw [hmap u₁, hmap v₁]

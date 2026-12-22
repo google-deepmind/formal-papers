@@ -354,10 +354,10 @@ $\sum_{i=0}^n \alpha_i x_i \in \Delta(s)$. -/
 noncomputable def barycentricEquiv (s : Affine.Simplex ℝ V n) :
     {α : Fin (n + 1) → ℝ // (∀ i, 0 ≤ α i) ∧ ∑ i, α i = 1} ≃ s.closedSimplex :=
   Equiv.ofBijective
-    (fun α ↦ ⟨∑ i, α.1 i • s.points i,
-      s.mem_closedSimplex_iff.mpr ⟨α.1, α.2.1, α.2.2, rfl⟩⟩)
+    (fun α ↦ ⟨∑ i, α.val i • s.points i,
+      s.mem_closedSimplex_iff.mpr ⟨α.val, α.property.1, α.property.2, rfl⟩⟩)
     ⟨fun α β h ↦ Subtype.ext <|
-      s.barycentric_coords_injective α.2.2 β.2.2 (Subtype.ext_iff.mp h),
+      s.barycentric_coords_injective α.property.2 β.property.2 (Subtype.ext_iff.mp h),
       fun ⟨y, hy⟩ ↦ by
         obtain ⟨α, hα0, hα1, hαy⟩ := s.mem_closedSimplex_iff.mp hy
         exact ⟨⟨α, hα0, hα1⟩, Subtype.ext hαy⟩⟩
@@ -367,7 +367,8 @@ noncomputable def barycentricEquiv (s : Affine.Simplex ℝ V n) :
 theorem barycentricEquiv_def (s : Affine.Simplex ℝ V n)
     (α : {α : Fin (n + 1) → ℝ // (∀ i, 0 ≤ α i) ∧ ∑ i, α i = 1}) :
     s.barycentricEquiv α =
-      ⟨∑ i, α.1 i • s.points i, s.mem_closedSimplex_iff.mpr ⟨α.1, α.2.1, α.2.2, rfl⟩⟩ :=
+      ⟨∑ i, α.val i • s.points i, s.mem_closedSimplex_iff.mpr ⟨α.val, α.property.1, α.property.2,
+        rfl⟩⟩ :=
   rfl
 
 /-- Applying `Affine.Simplex.barycentricEquiv` to barycentric weights $\alpha$ yields the convex
@@ -375,21 +376,21 @@ combination $\sum_{i=0}^n \alpha_i x_i$. -/
 @[simp, grind =]
 theorem barycentricEquiv_apply_coe (s : Affine.Simplex ℝ V n)
     (α : {α : Fin (n + 1) → ℝ // (∀ i, 0 ≤ α i) ∧ ∑ i, α i = 1}) :
-    (s.barycentricEquiv α : V) = ∑ i, α.1 i • s.points i :=
+    (s.barycentricEquiv α : V) = ∑ i, α.val i • s.points i :=
   rfl
 
 /-- Reconstructing $y \in \Delta(s)$ from its inverse barycentric weights under
 `Affine.Simplex.barycentricEquiv` recovers $y$. -/
 @[simp]
 theorem sum_barycentricEquiv_symm_smul (s : Affine.Simplex ℝ V n) (y : s.closedSimplex) :
-    ∑ i, (s.barycentricEquiv.symm y).1 i • s.points i = (y : V) :=
+    ∑ i, (s.barycentricEquiv.symm y).val i • s.points i = (y : V) :=
   congrArg Subtype.val (s.barycentricEquiv.apply_symm_apply y)
 
 /-- The inverse barycentric map sends $y \in \Delta(s)$ to $\alpha$ if and only if
 $\sum_{i=0}^n \alpha_i x_i = y$. -/
 theorem barycentricEquiv_symm_apply_eq_iff (s : Affine.Simplex ℝ V n) (y : s.closedSimplex)
     (α : {α : Fin (n + 1) → ℝ // (∀ i, 0 ≤ α i) ∧ ∑ i, α i = 1}) :
-    s.barycentricEquiv.symm y = α ↔ ∑ i, α.1 i • s.points i = (y : V) := by
+    s.barycentricEquiv.symm y = α ↔ ∑ i, α.val i • s.points i = (y : V) := by
   rw [Equiv.symm_apply_eq, Subtype.ext_iff, barycentricEquiv_apply_coe, eq_comm]
 
 /-- Let $V$ be a real vector space, $s$ be an $n$-simplex in $V$, and
@@ -547,6 +548,6 @@ theorem bot_lt_top_fin_three :
     (⊥ : Finpartition (Finset.univ : Finset (Fin 3))) < ⊤ := by
   refine lt_of_le_of_ne bot_le fun h ↦ ?_
   have hparts := congrArg (fun P ↦ P.parts.card) h
-  simp [parts_bot, parts_top_univ] at hparts
+  simp [parts_bot] at hparts
 
 end Finpartition

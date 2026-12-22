@@ -41,6 +41,12 @@ universal (dominant) vertices.
   `SimpleGraph.Iso.induceComplJoinTopUnitOfIsUniversal`,
   `SimpleGraph.graphicalBell_of_isUniversal`, `SimpleGraph.graphicalTwoBell_of_isUniversal`,
   `SimpleGraph.avgColorCount_of_isUniversal`.
+
+## References
+
+* Alain Hertz, Hadrien Mélot, Sébastien Bonte, Gauvain Devillez, *Lower Bounds and properties
+  for the average number of colors in the non-equivalent colorings of a graph*, arXiv:2104.14172
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -49,7 +55,7 @@ namespace SimpleGraph
 
 private theorem part_nonempty' {V : Type*} {G : SimpleGraph V} {P : G.Partition} {s : Set V}
     (hs : s ∈ P.parts) : s.Nonempty :=
-  Set.nonempty_iff_ne_empty.2 fun h ↦ P.isPartition.1 (h ▸ hs)
+  Set.ne_empty_iff_nonempty.1 fun h ↦ P.isPartition.1 (h ▸ hs)
 
 namespace Partition
 
@@ -223,26 +229,26 @@ theorem card_parts_joinProdEquiv_symm [Finite V] [Finite W] (P : G.Partition) (Q
     (Set.toFinite ((joinProdEquiv G H).symm (P, Q)).parts).fintype
   let f : P.parts ⊕ Q.parts → ((joinProdEquiv G H).symm (P, Q)).parts :=
     Sum.elim
-      (fun s ↦ ⟨Sum.inl '' s.1, Or.inl ⟨s.1, s.2, rfl⟩⟩)
-      (fun t ↦ ⟨Sum.inr '' t.1, Or.inr ⟨t.1, t.2, rfl⟩⟩)
+      (fun s ↦ ⟨Sum.inl '' s.val, Or.inl ⟨s.val, s.property, rfl⟩⟩)
+      (fun t ↦ ⟨Sum.inr '' t.val, Or.inr ⟨t.val, t.property, rfl⟩⟩)
   have hbij : Function.Bijective f := by
     refine ⟨?_, fun b ↦ ?_⟩
     · rintro (s₁ | t₁) (s₂ | t₂) h
       · exact congrArg Sum.inl (Subtype.ext (Set.image_injective.2 Sum.inl_injective
           (Subtype.mk.inj h)))
-      · obtain ⟨v, hv⟩ := part_nonempty' s₁.2
-        have hmem : (Sum.inl v : V ⊕ W) ∈ Sum.inl '' s₁.1 := ⟨v, hv, rfl⟩
+      · obtain ⟨v, hv⟩ := part_nonempty' s₁.property
+        have hmem : (Sum.inl v : V ⊕ W) ∈ Sum.inl '' s₁.val := ⟨v, hv, rfl⟩
         rw [Subtype.mk.inj h] at hmem
         obtain ⟨w, _, hw⟩ := hmem
         exact False.elim (Sum.inr_ne_inl hw)
-      · obtain ⟨v, hv⟩ := part_nonempty' s₂.2
-        have hmem : (Sum.inl v : V ⊕ W) ∈ Sum.inl '' s₂.1 := ⟨v, hv, rfl⟩
+      · obtain ⟨v, hv⟩ := part_nonempty' s₂.property
+        have hmem : (Sum.inl v : V ⊕ W) ∈ Sum.inl '' s₂.val := ⟨v, hv, rfl⟩
         rw [← Subtype.mk.inj h] at hmem
         obtain ⟨w, _, hw⟩ := hmem
         exact False.elim (Sum.inr_ne_inl hw)
       · exact congrArg Sum.inr (Subtype.ext (Set.image_injective.2 Sum.inr_injective
           (Subtype.mk.inj h)))
-    · rcases b.2 with ⟨s, hs, heq⟩ | ⟨t, ht, heq⟩
+    · rcases b.property with ⟨s, hs, heq⟩ | ⟨t, ht, heq⟩
       · exact ⟨Sum.inl ⟨s, hs⟩, Subtype.ext heq⟩
       · exact ⟨Sum.inr ⟨t, ht⟩, Subtype.ext heq⟩
   rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card,
@@ -274,13 +280,13 @@ theorem colorPartitionCount_join [Finite V] [Finite W] (k : ℕ) :
   let e := Partition.joinProdEquiv G H
   let invMap :
       (Σ i : Fin (k + 1),
-        {P : G.Partition // Nat.card P.parts = i.1} ×
-          {Q : H.Partition // Nat.card Q.parts = k - i.1}) →
+        {P : G.Partition // Nat.card P.parts = i.val} ×
+          {Q : H.Partition // Nat.card Q.parts = k - i.val}) →
       {R : (G.join H).Partition // Nat.card R.parts = k} :=
     fun ⟨i, P, Q⟩ ↦
-      ⟨e.symm (P.1, Q.1), by
+      ⟨e.symm (P.val, Q.val), by
         have hlt := i.isLt
-        rw [Partition.card_parts_joinProdEquiv_symm, P.2, Q.2]
+        rw [Partition.card_parts_joinProdEquiv_symm, P.property, Q.property]
         omega⟩
   have hbij : Function.Bijective invMap := by
     refine ⟨?_, fun ⟨R, hR⟩ ↦ ?_⟩
@@ -292,7 +298,7 @@ theorem colorPartitionCount_join [Finite V] [Finite W] (k : ℕ) :
     · have hc : Nat.card (e R).1.parts + Nat.card (e R).2.parts = k :=
         (Partition.card_parts_joinProdEquiv G H R).symm.trans hR
       let i : Fin (k + 1) := ⟨Nat.card (e R).1.parts, by omega⟩
-      have hi : i.1 = Nat.card (e R).1.parts := rfl
+      have hi : i.val = Nat.card (e R).1.parts := rfl
       refine ⟨⟨i, ⟨(e R).1, rfl⟩, ⟨(e R).2, by rw [hi]; omega⟩⟩,
         Subtype.ext (e.symm_apply_apply R)⟩
   have hequiv := Equiv.ofBijective invMap hbij

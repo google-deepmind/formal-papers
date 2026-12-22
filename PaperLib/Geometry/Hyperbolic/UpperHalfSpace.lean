@@ -74,6 +74,9 @@ model `TauCeti.UpperHalfSpace E` of real hyperbolic space and its Riemannian pro
   DOI `10.1007/978-3-642-58158-8`.
 * A. F. Beardon, *The Geometry of Discrete Groups*, Springer (1983),
   DOI `10.1007/978-1-4612-1146-4`.
+* Benjamin Barrett, David Hume, Larry Guth, Elia Portnoy, *Thick embeddings of graphs into
+  symmetric spaces via coarse geometry*, arXiv:2112.05305 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -116,7 +119,7 @@ theorem isEmbedding_coe :
 
 /-- The inclusion `UpperHalfSpace.coe` into `WithLp 2 (E × ℝ)` is continuous. -/
 theorem continuous_coe : Continuous (coe : TauCeti.UpperHalfSpace E → WithLp 2 (E × ℝ)) :=
-  continuous_subtype_val
+  continuous_subtypeVal
 
 /-- The height projection `UpperHalfSpace.height` is continuous. -/
 theorem continuous_height : Continuous (height : TauCeti.UpperHalfSpace E → ℝ) :=

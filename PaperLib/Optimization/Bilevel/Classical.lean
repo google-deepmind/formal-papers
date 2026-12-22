@@ -60,6 +60,11 @@ with upper and lower constraint index types `ιU` and `ιL`, proved under standa
   `Optimization.Bilevel.mixedIntInducibleRegion_subset_upperRelax`,
   `Optimization.Bilevel.sInf_upperRelax_le_sInf_mixedInt`,
   `Optimization.Bilevel.exists_lowerRelax_invalid_lowerBound`.
+
+## References
+
+* Dhaval Pujara, Ankur Sinha, *A Review of Bilevel Optimization: Methods, Emerging Applications,
+  and Recent Advancements*, arXiv:2511.03448 (2025) (source licensed under CC BY 4.0).
 -/
 
 open Set

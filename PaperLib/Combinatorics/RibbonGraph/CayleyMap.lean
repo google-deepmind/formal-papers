@@ -41,6 +41,11 @@ and provides concrete nontrivial positive and negative reflexibility witnesses:
   `PaperLib.RibbonGraph.not_isReflexible_chiralTorusMap`,
   `PaperLib.RibbonGraph.exists_nontrivial_ribbonGraph_isRegular_isReflexible_and_chiral`:
   20-dart regular chiral toroidal map witness and separation theorem.
+
+## References
+
+* Darius W. Young, *A note on the reflexibility of regular maps with automorphism group
+  PGL(2,q)*, arXiv:2608.18756 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -117,9 +122,9 @@ private theorem isCancelSMul_closure_mulRight {G : Type u} [Group G] (s t : G) :
       · rcases hρ with rfl | rfl <;> simp [mul_assoc]
       · apply ρ.injective; rw [Equiv.Perm.inv_def, ρ.apply_symm_apply, h, ρ.apply_symm_apply]
     apply Subtype.ext; ext y
-    have hf' := hmul f.1 f.2 (y * x⁻¹) x
-    have hg' := hmul g.1 g.2 (y * x⁻¹) x
-    have hfg' : f.1 x = g.1 x := hfg
+    have hf' := hmul f.val f.property (y * x⁻¹) x
+    have hg' := hmul g.val g.property (y * x⁻¹) x
+    have hfg' : f.val x = g.val x := hfg
     rw [inv_mul_cancel_right] at hf' hg'
     rw [hf', hg', hfg']
 
@@ -533,11 +538,13 @@ theorem frob5Inv_sq : frob5Inv ^ 2 = 1 := by
 @[simp] theorem card_frob5Group : Fintype.card frob5Group = 20 := by
   let e : frob5Group ≃ {a : Fin 5 // a ≠ 0} × Fin 5 :=
     { toFun := fun σ ↦
-        (⟨σ.1 1 - σ.1 0, fun h ↦ absurd (σ.1.injective (sub_eq_zero.mp h)) (by decide)⟩, σ.1 0)
-      invFun := fun p ↦ ⟨frob5PermOf p.1.1 p.2 p.1.2, fun x ↦ by
-        change p.1.1 * x + p.2 = ((p.1.1 * 1 + p.2) - (p.1.1 * 0 + p.2)) * x + (p.1.1 * 0 + p.2)
+        (⟨σ.val 1 - σ.val 0, fun h ↦ absurd (σ.val.injective (sub_eq_zero.mp h))
+            (by decide)⟩, σ.val 0)
+      invFun := fun p ↦ ⟨frob5PermOf p.1.val p.2 p.1.property, fun x ↦ by
+        change p.1.val * x + p.2 =
+            ((p.1.val * 1 + p.2) - (p.1.val * 0 + p.2)) * x + (p.1.val * 0 + p.2)
         ring⟩
-      left_inv := fun σ ↦ Subtype.ext <| Equiv.ext fun x ↦ (σ.2 x).symm
+      left_inv := fun σ ↦ Subtype.ext <| Equiv.ext fun x ↦ (σ.property x).symm
       right_inv := fun p ↦ by
         refine Prod.ext (Subtype.ext ?_) ?_
         · simp only [frob5PermOf, Equiv.coe_fn_mk]; ring
@@ -552,15 +559,15 @@ private theorem closure_frob5_eq_top : Subgroup.closure {frob5Rot, frob5Inv} = �
     mul_mem (mul_mem (mul_mem (Subgroup.subset_closure (by simp))
       (Subgroup.subset_closure (by simp))) (inv_mem (Subgroup.subset_closure (by simp))))
       (Subgroup.subset_closure (by simp))
-  have hu_apply : ∀ (k : ℕ) (x : Fin 5), (u ^ k).1 x = x + (k : Fin 5) := fun k x ↦ by
-    have hu1 : ∀ y : Fin 5, u.1 y = y + 1 := by decide
+  have hu_apply : ∀ (k : ℕ) (x : Fin 5), (u ^ k).val x = x + (k : Fin 5) := fun k x ↦ by
+    have hu1 : ∀ y : Fin 5, u.val y = y + 1 := by decide
     induction k generalizing x with
     | zero => simp
     | succ k ih =>
       rw [pow_succ', Subgroup.coe_mul, Equiv.Perm.mul_apply, hu1, ih, Nat.cast_add, Nat.cast_one]
       ring
-  have hs_apply : ∀ (k : ℕ) (x : Fin 5), (frob5Rot ^ k).1 x = (2 : Fin 5) ^ k * x := fun k x ↦ by
-    have hs1 : ∀ y : Fin 5, frob5Rot.1 y = 2 * y := by decide
+  have hs_apply : ∀ (k : ℕ) (x : Fin 5), (frob5Rot ^ k).val x = (2 : Fin 5) ^ k * x := fun k x ↦ by
+    have hs1 : ∀ y : Fin 5, frob5Rot.val y = 2 * y := by decide
     induction k generalizing x with
     | zero => simp
     | succ k ih =>
@@ -568,12 +575,12 @@ private theorem closure_frob5_eq_top : Subgroup.closure {frob5Rot, frob5Inv} = �
   have ha_pow : ∀ a : Fin 5, a ≠ 0 → ∃ k : Fin 4, (2 : Fin 5) ^ k.val = a := by decide
   rw [eq_top_iff]
   intro σ _
-  have ha : σ.1 1 - σ.1 0 ≠ 0 := fun h ↦ absurd (σ.1.injective (sub_eq_zero.mp h)) (by decide)
-  obtain ⟨k, hk⟩ := ha_pow (σ.1 1 - σ.1 0) ha
-  have heq : σ = u ^ (σ.1 0).val * frob5Rot ^ k.val := by
+  have ha : σ.val 1 - σ.val 0 ≠ 0 := fun h ↦ absurd (σ.val.injective (sub_eq_zero.mp h)) (by decide)
+  obtain ⟨k, hk⟩ := ha_pow (σ.val 1 - σ.val 0) ha
+  have heq : σ = u ^ (σ.val 0).val * frob5Rot ^ k.val := by
     apply Subtype.ext; ext x
-    rw [σ.2 x, Subgroup.coe_mul, Equiv.Perm.mul_apply, hu_apply, hs_apply, hk]
-    have hcast : ((σ.1 0).val : Fin 5) = σ.1 0 := Fin.cast_val_eq_self _
+    rw [σ.property x, Subgroup.coe_mul, Equiv.Perm.mul_apply, hu_apply, hs_apply, hk]
+    have hcast : ((σ.val 0).val : Fin 5) = σ.val 0 := Fin.cast_val_eq_self _
     rw [hcast]
   rw [heq]
   exact mul_mem (pow_mem hu_mem _) (pow_mem (Subgroup.subset_closure (by simp)) _)
@@ -599,13 +606,13 @@ theorem chiralTorusMap_def :
 private theorem orderOf_frob5Rot : orderOf frob5Rot = 4 := by
   refine orderOf_eq_iff (by omega) |>.mpr ⟨by apply Subtype.ext; ext x; revert x; decide,
     fun m hm0 hm4 h ↦ ?_⟩
-  have hx := congrArg (fun g : frob5Group ↦ g.1 1) h
+  have hx := congrArg (fun g : frob5Group ↦ g.val 1) h
   interval_cases m <;> revert hx <;> decide
 
 private theorem orderOf_frob5Inv_mul_frob5Rot_inv : orderOf (frob5Inv * frob5Rot⁻¹) = 4 := by
   refine orderOf_eq_iff (by omega) |>.mpr ⟨by apply Subtype.ext; ext x; revert x; decide,
     fun m hm0 hm4 h ↦ ?_⟩
-  have hx := congrArg (fun g : frob5Group ↦ g.1 0) h
+  have hx := congrArg (fun g : frob5Group ↦ g.val 0) h
   interval_cases m <;> revert hx <;> decide
 
 /-- `chiralTorusMap` has `5` vertices. -/
@@ -691,7 +698,7 @@ theorem not_isReflexible_chiralTorusMap :
   have hrhs : ψ (frob5Rot * u * frob5Rot⁻¹) = u ^ 3 := by
     rw [hrel1, map_pow, hψu, inv_pow]
     exact inv_eq_of_mul_eq_one_left (by rw [← pow_add]; exact hpow5)
-  exact (fun h ↦ by have hx := congrArg (fun g : frob5Group ↦ g.1 0) h; revert hx; decide)
+  exact (fun h ↦ by have hx := congrArg (fun g : frob5Group ↦ g.val 0) h; revert hx; decide)
     (hlhs.symm.trans hrhs)
 
 /-- Non-vacuity and sharpness witness: there exist nontrivial regular reflexible maps and

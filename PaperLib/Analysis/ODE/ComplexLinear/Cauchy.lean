@@ -3,6 +3,8 @@ module
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Exp
 
+import Mathlib.Analysis.Calculus.DSlope
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.SmoothSeries
 import Mathlib.Analysis.ODE.Gronwall
@@ -74,6 +76,8 @@ factorization for holomorphic linear ordinary differential equations on open set
   DOI: `10.1007/978-1-4612-1506-6`.
 - V. I. Arnold, *Geometrical Methods in the Theory of Ordinary Differential Equations*, Springer,
   1988. DOI: `10.1007/978-1-4612-1037-5`.
+* Changyu Zhou, *Kovalevskaya exponents of the Riccati hierarchy*, arXiv:2511.16994 (2025)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -663,35 +667,35 @@ equation `ψ^{(n)}(z) + ∑ j : Fin n, a j z * ψ^{(j)}(z) = 0`, having `1` on t
 rows `i.1 + 1 < n` and `-a j z` across the final row `i.1 + 1 = n`. -/
 def companionMatrix (n : ℕ) (a : Fin n → ℂ → ℂ) (z : ℂ) : Matrix (Fin n) (Fin n) ℂ :=
   Matrix.of fun i j ↦
-    if i.1 + 1 < n then (if j.1 = i.1 + 1 then 1 else 0) else -a j z
+    if i.val + 1 < n then (if j.val = i.val + 1 then 1 else 0) else -a j z
 
 /-- Definitional unfolding of `PaperLib.ODE.companionMatrix`. -/
 theorem companionMatrix_def (n : ℕ) (a : Fin n → ℂ → ℂ) (z : ℂ) :
     companionMatrix n a z = Matrix.of fun i j ↦
-      if i.1 + 1 < n then (if j.1 = i.1 + 1 then 1 else 0) else -a j z := by rfl
+      if i.val + 1 < n then (if j.val = i.val + 1 then 1 else 0) else -a j z := by rfl
 
 @[simp, grind =]
 theorem companionMatrix_apply (n : ℕ) (a : Fin n → ℂ → ℂ) (z : ℂ) (i j : Fin n) :
     companionMatrix n a z i j =
-      if i.1 + 1 < n then (if j.1 = i.1 + 1 then 1 else 0) else -a j z := by rfl
+      if i.val + 1 < n then (if j.val = i.val + 1 then 1 else 0) else -a j z := by rfl
 
 /-- On sub-top rows `i.1 + 1 < n`, multiplying `PaperLib.ODE.companionMatrix n a z` by `v` shifts
 to `v ⟨i.1 + 1, hi⟩`. -/
 theorem companionMatrix_mulVec_apply_of_lt {n : ℕ} (a : Fin n → ℂ → ℂ) (z : ℂ)
-    (v : Fin n → ℂ) {i : Fin n} (hi : i.1 + 1 < n) :
-    (companionMatrix n a z *ᵥ v) i = v ⟨i.1 + 1, hi⟩ := by
+    (v : Fin n → ℂ) {i : Fin n} (hi : i.val + 1 < n) :
+    (companionMatrix n a z *ᵥ v) i = v ⟨i.val + 1, hi⟩ := by
   simp only [Matrix.mulVec, dotProduct, companionMatrix_apply, hi, ↓reduceIte]
-  rw [Finset.sum_eq_single ⟨i.1 + 1, hi⟩]
+  rw [Finset.sum_eq_single ⟨i.val + 1, hi⟩]
   · simp
   · intro j _ hj
-    have hj_ne : j.1 ≠ i.1 + 1 := fun h ↦ hj (Fin.ext h)
+    have hj_ne : j.val ≠ i.val + 1 := fun h ↦ hj (Fin.ext h)
     simp [hj_ne]
   · intro h; exact (h (Finset.mem_univ _)).elim
 
 /-- On the final row `¬ (i.1 + 1 < n)`, multiplying `PaperLib.ODE.companionMatrix n a z` by `v`
 evaluates `-∑ j : Fin n, a j z * v j`. -/
 theorem companionMatrix_mulVec_apply_of_not_lt {n : ℕ} (a : Fin n → ℂ → ℂ) (z : ℂ)
-    (v : Fin n → ℂ) {i : Fin n} (hi : ¬ (i.1 + 1 < n)) :
+    (v : Fin n → ℂ) {i : Fin n} (hi : ¬ (i.val + 1 < n)) :
     (companionMatrix n a z *ᵥ v) i = -∑ j : Fin n, a j z * v j := by
   simp [Matrix.mulVec, dotProduct, companionMatrix_apply, hi, Finset.sum_neg_distrib]
 
@@ -707,17 +711,17 @@ private lemma analyticOnNhd_iteratedDeriv {U : Set ℂ} {ψ : ℂ → ℂ} (hψ 
 `z ↦ (fun j : Fin n ↦ iteratedDeriv j.1 ψ z)` solves the companion linear system on `U`. -/
 theorem hasDerivAt_jet_of_scalar_linear_ode {n : ℕ} {U : Set ℂ} {a : Fin n → ℂ → ℂ}
     {ψ : ℂ → ℂ} (hψ : AnalyticOnNhd ℂ ψ U)
-    (heq : ∀ z ∈ U, iteratedDeriv n ψ z + ∑ j : Fin n, a j z * iteratedDeriv j.1 ψ z = 0) :
+    (heq : ∀ z ∈ U, iteratedDeriv n ψ z + ∑ j : Fin n, a j z * iteratedDeriv j.val ψ z = 0) :
     ∀ z ∈ U, ∀ i : Fin n,
-      HasDerivAt (fun w ↦ iteratedDeriv i.1 ψ w)
-        ((companionMatrix n a z *ᵥ fun j : Fin n ↦ iteratedDeriv j.1 ψ z) i) z := by
+      HasDerivAt (fun w ↦ iteratedDeriv i.val ψ w)
+        ((companionMatrix n a z *ᵥ fun j : Fin n ↦ iteratedDeriv j.val ψ z) i) z := by
   intro z hz i
-  have hd : HasDerivAt (iteratedDeriv i.1 ψ) (iteratedDeriv (i.1 + 1) ψ z) z := by
+  have hd : HasDerivAt (iteratedDeriv i.val ψ) (iteratedDeriv (i.val + 1) ψ z) z := by
     rw [iteratedDeriv_succ]
-    exact ((analyticOnNhd_iteratedDeriv hψ i.1) z hz).differentiableAt.hasDerivAt
-  by_cases hi : i.1 + 1 < n
+    exact ((analyticOnNhd_iteratedDeriv hψ i.val) z hz).differentiableAt.hasDerivAt
+  by_cases hi : i.val + 1 < n
   · rwa [companionMatrix_mulVec_apply_of_lt a z _ hi]
-  · have hin : i.1 + 1 = n := by omega
+  · have hin : i.val + 1 = n := by omega
     rw [hin] at hd
     rw [companionMatrix_mulVec_apply_of_not_lt a z _ hi]
     rwa [eq_neg_of_add_eq_zero_left (heq z hz)] at hd
@@ -729,12 +733,12 @@ theorem exists_analyticOnNhd_ball_scalar_linear_ode {n : ℕ} (hn : 1 ≤ n)
     (ha : ∀ j : Fin n, AnalyticOnNhd ℂ (a j) U) {z₀ : ℂ} (hz₀ : z₀ ∈ U) (v₀ : Fin n → ℂ) :
     ∃ δ > 0, ball z₀ δ ⊆ U ∧ ∃ ψ : ℂ → ℂ,
       AnalyticOnNhd ℂ ψ (ball z₀ δ) ∧
-      (∀ j : Fin n, iteratedDeriv j.1 ψ z₀ = v₀ j) ∧
+      (∀ j : Fin n, iteratedDeriv j.val ψ z₀ = v₀ j) ∧
       ∀ z ∈ ball z₀ δ,
-        iteratedDeriv n ψ z + ∑ j : Fin n, a j z * iteratedDeriv j.1 ψ z = 0 := by
+        iteratedDeriv n ψ z + ∑ j : Fin n, a j z * iteratedDeriv j.val ψ z = 0 := by
   have hcomp_ana : ∀ i j : Fin n, AnalyticOnNhd ℂ (fun z ↦ companionMatrix n a z i j) U := by
     intro i j
-    by_cases hi : i.1 + 1 < n
+    by_cases hi : i.val + 1 < n
     · simp only [companionMatrix_apply, hi, ↓reduceIte]; exact analyticOnNhd_const
     · simp only [companionMatrix_apply, hi, ↓reduceIte]; exact (ha j).neg
   obtain ⟨δ, hδ_pos, hδ_sub, y, hy₀, hy_ana, hy_deriv⟩ :=
@@ -752,19 +756,19 @@ theorem exists_analyticOnNhd_ball_scalar_linear_ode {n : ℕ} (hn : 1 ≤ n)
       rw [iteratedDeriv_succ, hev.deriv_eq, (hy_deriv z hz ⟨k, hk'⟩).deriv,
         companionMatrix_mulVec_apply_of_lt a z (y z) hk]
   refine ⟨δ, hδ_pos, hδ_sub, ψ, hy_ana ⟨0, hn⟩,
-    fun j ↦ by rw [hjet j.1 j.2 z₀ (mem_ball_self hδ_pos), hy₀], ?_⟩
+    fun j ↦ by rw [hjet j.val j.isLt z₀ (mem_ball_self hδ_pos), hy₀], ?_⟩
   intro z hz
   let m : ℕ := n - 1
   have hm_lt : m < n := Nat.sub_lt hn zero_lt_one
   have hm_succ : m + 1 = n := Nat.sub_add_cancel hn
   have hev : iteratedDeriv m ψ =ᶠ[𝓝 z] fun w ↦ y w ⟨m, hm_lt⟩ :=
     Filter.eventually_of_mem (isOpen_ball.mem_nhds hz) fun w hw ↦ hjet m hm_lt w hw
-  have hnot_lt : ¬ ((⟨m, hm_lt⟩ : Fin n).1 + 1 < n) := by simp [hm_succ]
-  have hm_eq : iteratedDeriv (m + 1) ψ z = -∑ j : Fin n, a j z * iteratedDeriv j.1 ψ z := by
+  have hnot_lt : ¬ ((⟨m, hm_lt⟩ : Fin n).val + 1 < n) := by simp [hm_succ]
+  have hm_eq : iteratedDeriv (m + 1) ψ z = -∑ j : Fin n, a j z * iteratedDeriv j.val ψ z := by
     rw [iteratedDeriv_succ, hev.deriv_eq, (hy_deriv z hz ⟨m, hm_lt⟩).deriv,
       companionMatrix_mulVec_apply_of_not_lt a z (y z) hnot_lt]
     congr 1
-    exact Finset.sum_congr rfl fun j _ ↦ by rw [hjet j.1 j.2 z hz]
+    exact Finset.sum_congr rfl fun j _ ↦ by rw [hjet j.val j.isLt z hz]
   rw [hm_succ] at hm_eq
   rw [hm_eq, neg_add_cancel]
 
@@ -773,8 +777,8 @@ coefficients `a j` are complex-analytic at `z₀`. -/
 theorem exists_analyticAt_scalar_linear_ode {n : ℕ} (hn : 1 ≤ n)
     {a : Fin n → ℂ → ℂ} {z₀ : ℂ} (ha : ∀ j : Fin n, AnalyticAt ℂ (a j) z₀) (v₀ : Fin n → ℂ) :
     ∃ ψ : ℂ → ℂ, AnalyticAt ℂ ψ z₀ ∧
-      (∀ j : Fin n, iteratedDeriv j.1 ψ z₀ = v₀ j) ∧
-      ∀ᶠ z in 𝓝 z₀, iteratedDeriv n ψ z + ∑ j : Fin n, a j z * iteratedDeriv j.1 ψ z = 0 := by
+      (∀ j : Fin n, iteratedDeriv j.val ψ z₀ = v₀ j) ∧
+      ∀ᶠ z in 𝓝 z₀, iteratedDeriv n ψ z + ∑ j : Fin n, a j z * iteratedDeriv j.val ψ z = 0 := by
   have hne : (Finset.univ : Finset (Fin n)).Nonempty := ⟨⟨0, hn⟩, Finset.mem_univ _⟩
   choose r hr_pos hr_ana using fun j : Fin n ↦ (ha j).exists_ball_analyticOnNhd
   let R : ℝ := Finset.inf' Finset.univ hne r
@@ -794,10 +798,10 @@ theorem eqOn_ball_of_scalar_linear_ode {n : ℕ} {z₀ : ℂ} {δ : ℝ} (hδ : 
     (hψ₁ : AnalyticOnNhd ℂ ψ₁ (ball z₀ δ))
     (hψ₂ : AnalyticOnNhd ℂ ψ₂ (ball z₀ δ))
     (heq₁ : ∀ z ∈ ball z₀ δ,
-      iteratedDeriv n ψ₁ z + ∑ j : Fin n, a j z * iteratedDeriv j.1 ψ₁ z = 0)
+      iteratedDeriv n ψ₁ z + ∑ j : Fin n, a j z * iteratedDeriv j.val ψ₁ z = 0)
     (heq₂ : ∀ z ∈ ball z₀ δ,
-      iteratedDeriv n ψ₂ z + ∑ j : Fin n, a j z * iteratedDeriv j.1 ψ₂ z = 0)
-    (h0 : ∀ j : Fin n, iteratedDeriv j.1 ψ₁ z₀ = iteratedDeriv j.1 ψ₂ z₀) :
+      iteratedDeriv n ψ₂ z + ∑ j : Fin n, a j z * iteratedDeriv j.val ψ₂ z = 0)
+    (h0 : ∀ j : Fin n, iteratedDeriv j.val ψ₁ z₀ = iteratedDeriv j.val ψ₂ z₀) :
     EqOn ψ₁ ψ₂ (ball z₀ δ) := by
   cases n with
   | zero =>
@@ -809,7 +813,7 @@ theorem eqOn_ball_of_scalar_linear_ode {n : ℕ} {z₀ : ℂ} {δ : ℝ} (hδ : 
     have hcomp_cont : ∀ i j : Fin (m + 1),
         ContinuousOn (fun z ↦ companionMatrix (m + 1) a z i j) (ball z₀ δ) := by
       intro i j
-      by_cases hi : i.1 + 1 < m + 1
+      by_cases hi : i.val + 1 < m + 1
       · simp only [companionMatrix_apply, hi, ↓reduceIte]; exact continuousOn_const
       · simp only [companionMatrix_apply, hi, ↓reduceIte]; exact (ha j).neg
     have heq_jet := eqOn_ball_of_complex_linear_system hδ hcomp_cont
@@ -823,10 +827,10 @@ theorem eventuallyEq_of_scalar_linear_ode {n : ℕ} {z₀ : ℂ}
     {a : Fin n → ℂ → ℂ} (ha : ∀ j : Fin n, ContinuousAt (a j) z₀)
     {ψ₁ ψ₂ : ℂ → ℂ} (hψ₁ : AnalyticAt ℂ ψ₁ z₀) (hψ₂ : AnalyticAt ℂ ψ₂ z₀)
     (heq₁ : ∀ᶠ z in 𝓝 z₀,
-      iteratedDeriv n ψ₁ z + ∑ j : Fin n, a j z * iteratedDeriv j.1 ψ₁ z = 0)
+      iteratedDeriv n ψ₁ z + ∑ j : Fin n, a j z * iteratedDeriv j.val ψ₁ z = 0)
     (heq₂ : ∀ᶠ z in 𝓝 z₀,
-      iteratedDeriv n ψ₂ z + ∑ j : Fin n, a j z * iteratedDeriv j.1 ψ₂ z = 0)
-    (h0 : ∀ j : Fin n, iteratedDeriv j.1 ψ₁ z₀ = iteratedDeriv j.1 ψ₂ z₀) :
+      iteratedDeriv n ψ₂ z + ∑ j : Fin n, a j z * iteratedDeriv j.val ψ₂ z = 0)
+    (h0 : ∀ j : Fin n, iteratedDeriv j.val ψ₁ z₀ = iteratedDeriv j.val ψ₂ z₀) :
     ψ₁ =ᶠ[𝓝 z₀] ψ₂ := by
   cases n with
   | zero =>
@@ -850,7 +854,7 @@ theorem eventuallyEq_of_scalar_linear_ode {n : ℕ} {z₀ : ℂ}
     have hcomp_cont : ∀ i j : Fin (m + 1),
         ContinuousAt (fun z ↦ companionMatrix (m + 1) a z i j) z₀ := by
       intro i j
-      by_cases hi : i.1 + 1 < m + 1
+      by_cases hi : i.val + 1 < m + 1
       · simp only [companionMatrix_apply, hi, ↓reduceIte]; exact continuousAt_const
       · simp only [companionMatrix_apply, hi, ↓reduceIte]; exact (ha j).neg
     have hnhds : ball z₀ r ∈ 𝓝 z₀ := isOpen_ball.mem_nhds (mem_ball_self hr_pos)

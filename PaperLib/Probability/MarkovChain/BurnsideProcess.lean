@@ -58,6 +58,12 @@ sampling `y` uniformly from the fixed-point set `X^g`. This module formalizes:
 * `ProbabilityTheory.burnsideSwapSubgroup`, `ProbabilityTheory.burnsideMatrix_swap_witness`,
   `ProbabilityTheory.burnsideOrbitMatrix_swap_witness`,
   `ProbabilityTheory.not_isReversibleMeasure_burnsideMatrix_swap_uniformDist`.
+
+## References
+
+* Laurent Bartholdi, Persi Diaconis, *An algorithm for uniform generation of unlabeled trees
+  (P\'olya trees), with an extension of Cayley's formula*, arXiv:2411.17613 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -297,7 +303,7 @@ theorem isProbDist_orbitUniformDist [Fintype X] [Nonempty X] :
       ∑ p : (Σ ω : MulAction.orbitRel.Quotient G X, ω.orbit), g p := by
     refine Fintype.sum_equiv (MulAction.selfEquivSigmaOrbits' G X) _ g fun x ↦ ?_
     set p := (MulAction.selfEquivSigmaOrbits' G X) x
-    have hy : (MulAction.selfEquivSigmaOrbits' G X).symm p ∈ p.1.orbit := p.2.2
+    have hy : (MulAction.selfEquivSigmaOrbits' G X).symm p ∈ p.1.orbit := p.2.property
     have hEq : MulAction.orbit G ((MulAction.selfEquivSigmaOrbits' G X).symm p) = p.1.orbit := by
       rw [MulAction.orbitRel.Quotient.orbit_eq_orbit_out _ Quotient.out_eq']
       rw [MulAction.orbitRel.Quotient.orbit_eq_orbit_out _ Quotient.out_eq'] at hy
@@ -697,7 +703,7 @@ instance : Nontrivial burnsideSwapSubgroup :=
     ⟨⟨Equiv.swap 0 1, Subgroup.mem_zpowers _⟩, by
       intro h
       have h0 : (1 : Equiv.Perm (Fin 3)) 0 = Equiv.swap (0 : Fin 3) 1 0 :=
-        congrArg (fun p : burnsideSwapSubgroup ↦ p.1 0) h
+        congrArg (fun p : burnsideSwapSubgroup ↦ p.val 0) h
       simp at h0⟩⟩
 
 noncomputable instance : Fintype burnsideSwapSubgroup := Fintype.ofFinite _
@@ -709,7 +715,7 @@ private lemma burnsideSwapSubgroup_eq_pair :
     (Finset.univ : Finset burnsideSwapSubgroup) =
       {1, ⟨Equiv.swap 0 1, Subgroup.mem_zpowers _⟩} := by
   ext g
-  have hmem : g.1 ∈ Subgroup.zpowers (Equiv.swap (0 : Fin 3) 1) := g.2
+  have hmem : g.val ∈ Subgroup.zpowers (Equiv.swap (0 : Fin 3) 1) := g.property
   rw [Subgroup.mem_zpowers_iff] at hmem
   obtain ⟨k, hk⟩ := hmem
   have hsq : Equiv.swap (0 : Fin 3) 1 * Equiv.swap 0 1 = 1 := Equiv.swap_mul_self 0 1
@@ -824,7 +830,7 @@ theorem not_isReversibleMeasure_burnsideMatrix_swap_uniformDist :
     rw [← Finset.card_univ, burnsideSwapSubgroup_eq_pair, Finset.card_pair]
     intro h
     have h0 : (1 : Equiv.Perm (Fin 3)) 0 = Equiv.swap (0 : Fin 3) 1 0 :=
-      congrArg (fun p : burnsideSwapSubgroup ↦ p.1 0) h
+      congrArg (fun p : burnsideSwapSubgroup ↦ p.val 0) h
     simp at h0
   have hS0 : Fintype.card (MulAction.stabilizer burnsideSwapSubgroup (0 : Fin 3)) = 1 := by
     have hos :=

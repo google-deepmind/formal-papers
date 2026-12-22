@@ -861,7 +861,7 @@ theorem satisfiesGradedPoly_embedNeutral_iff [SetLike.GradedMonoid 𝒜] {f : Fr
       by_cases hg : g = 1
       · subst hg
         simp only [v, ↓reduceIte, ofMul_one]
-        exact (v₀ x).2
+        exact (v₀ x).property
       · simp [v, hg]
     have hcomp : (gradeZeroValAlgHom (𝒜 := 𝒜)).comp (FreeAlgebra.lift R v₀) =
         FreeAlgebra.lift R (fun x ↦ v (x, (1 : G))) := by
@@ -899,7 +899,7 @@ theorem satisfiesGradedPoly_sumOverFinset_iff [DecidableEq G] [GradedAlgebra �
       have hbot : 𝒜 (Additive.ofMul (Additive.toMul i)) ≠ ⊥ := by
         intro hbot
         rw [ofMul_toMul] at hbot
-        exact hne ((Submodule.eq_bot_iff _).mp hbot _ (DirectSum.decompose 𝒜 (v x) i).2)
+        exact hne ((Submodule.eq_bot_iff _).mp hbot _ (DirectSum.decompose 𝒜 (v x) i).property)
       exact Finset.mem_image.mpr ⟨Additive.toMul i, hS _ hbot, ofMul_toMul i⟩
     calc
       ∑ g ∈ S, vG (x, g)
@@ -1109,7 +1109,7 @@ theorem exists_isGradedValuation_neutral_and_var [Monoid G] {k : Y → X}
     rintro (_ | y)
     · exact ha
     · simp only [idx, val, ofMul_one]
-      exact (v₀ y).2
+      exact (v₀ y).property
   obtain ⟨v, hv, hveq⟩ := exists_isGradedValuation_of_injective hidx val hval
   exact ⟨v, hv, fun y ↦ hveq (some y), hveq none⟩
 
@@ -1164,7 +1164,7 @@ theorem satisfiesGradedPoly_lift_pair_rename_neutral_ι_iff [Monoid G] [SetLike.
     exact DFunLike.congr_fun hcomp P
   constructor
   · intro hsat v₀ a
-    obtain ⟨v, hv, hvk, hvn⟩ := exists_isGradedValuation_neutral_and_var hk hn v₀ a.2
+    obtain ⟨v, hv, hvk, hvn⟩ := exists_isGradedValuation_neutral_and_var hk hn v₀ a.property
     have h0 := hsat v hv
     rw [heval v hv] at h0
     have hv₀ : (fun y ↦ (⟨v (k y, 1), by

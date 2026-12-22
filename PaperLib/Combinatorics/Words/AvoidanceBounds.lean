@@ -41,6 +41,11 @@ over an arbitrary finite alphabet `α`.
   `List.maxAvoidsWordCount_le_rubinchikShur`:
   the Rubinchik–Shur exponential upper bound on `avoidsWordCount α u n` and its extremal maximum
   `maxAvoidsWordCount α k n`, together with concrete binary witnesses over `Fin 2`.
+
+## References
+
+* Shay Golan, Arseny M. Shur, *Expected Density of Random Minimizers*, arXiv:2410.16968 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

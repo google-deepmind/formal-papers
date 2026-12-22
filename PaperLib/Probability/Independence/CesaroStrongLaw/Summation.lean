@@ -1218,8 +1218,8 @@ private lemma integral_prod_Ico_eq_prod_integral_of_iIndepFun
   let s : Finset ℕ := Finset.Ico k n
   have h := (hW_indep.precomp (Subtype.val_injective (p := fun j ↦ j ∈ s)))
     |>.integral_fun_prod_eq_prod_integral fun i : s ↦
-      hW_meas i.1 (Finset.mem_range.mpr ((Finset.mem_Ico.mp i.2).2.trans_le hn))
-  simpa only [show (fun ω ↦ ∏ i : s, W i.1 ω) = fun ω ↦ ∏ j ∈ s, W j ω from
+      hW_meas i.val (Finset.mem_range.mpr ((Finset.mem_Ico.mp i.property).2.trans_le hn))
+  simpa only [show (fun ω ↦ ∏ i : s, W i.val ω) = fun ω ↦ ∏ j ∈ s, W j ω from
       funext fun ω ↦ Finset.prod_coe_sort s (fun j ↦ W j ω),
     Finset.prod_coe_sort s (fun j ↦ ∫ ω, W j ω ∂μ)] using h
 

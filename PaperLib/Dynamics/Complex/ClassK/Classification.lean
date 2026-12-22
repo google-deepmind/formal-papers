@@ -65,6 +65,11 @@ Global iteration theory of class $\mathbb{K}$ meromorphic maps on the Riemann sp
   `Dynamics.IsSiegelDisk.conservative_innerRadialMap`,
   `Dynamics.isInnerFunction_hyperbolicBlaschke_and_fixedPt_one`,
   `Dynamics.not_conservative_innerRadialMap_hyperbolicBlaschke`
+
+## References
+
+* Anna Jové, *Periodic boundary points for simply connected Fatou components of transcendental
+  maps*, arXiv:2404.11094 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -388,7 +393,7 @@ theorem not_conservative_innerRadialMap_hyperbolicBlaschke :
   have hS_pos : Complex.unitCircleMeasure S ≠ 0 := by
     rw [← Complex.map_toCircle_volume_eq_unitCircleMeasure]
     have hcont_tc : Continuous (fun t : UnitAddCircle ↦ (AddCircle.toCircle t : ℂ)) :=
-      continuous_subtype_val.comp (AddCircle.continuous_toCircle (T := 1))
+      continuous_subtypeVal.comp (AddCircle.continuous_toCircle (T := 1))
     rw [Measure.map_apply hcont_tc.measurable hS_meas]
     let U : Set UnitAddCircle :=
       (fun t : UnitAddCircle ↦ (AddCircle.toCircle t : ℂ)) ⁻¹'

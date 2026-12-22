@@ -43,6 +43,11 @@ probability density `p : ℝ → ℝ`:
   `ProbabilityTheory.steinKernel_gaussianPDFReal`, `ProbabilityTheory.steinKernel_affine`
 * `ProbabilityTheory.steinKernel_gaussianPDFReal_zero_one_witness`,
   `ProbabilityTheory.steinKernel_gaussianPDFReal_affine_witness`
+
+## References
+
+* Nguyen Tien Dung, *Rates of Fisher information convergence in the central limit theorem for
+  nonlinear statistics*, arXiv:2205.14446 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

@@ -79,6 +79,9 @@ unconditionally under standard Lean axioms:
 - A. Gilyén, Y. Su, G. H. Low, and N. Wiebe, *Quantum singular value transformation and beyond:
   exponential improvements for quantum matrix arithmetics*, Proc. 51st ACM STOC (2019), 193–204,
   doi:10.1145/3313276.3316366.
+* Alessandro Andrea Zecchi, Claudio Sanavio, Luca Cappelli, Simona Perotto, Alessandro Roggero,
+  et al., *Block encoding of sparse matrices with a periodic diagonal structure*,
+  arXiv:2602.10589 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

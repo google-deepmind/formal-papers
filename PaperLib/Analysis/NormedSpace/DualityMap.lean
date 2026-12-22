@@ -1,7 +1,8 @@
 module
 
 public import PaperLib.Analysis.NormedSpace.Smoothness
-public import Mathlib.Analysis.Convex.Uniform
+public import Mathlib.Analysis.Convex.Uniform.Function
+public import Mathlib.Analysis.Convex.Uniform.Space
 public import Mathlib.Analysis.InnerProductSpace.Dual
 public import Mathlib.Analysis.Normed.Module.WeakDual
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
@@ -626,7 +627,7 @@ theorem continuous_toWeakDual_dualityMapP {p : ℝ} (hp : 1 < p) :
     simpa [Metric.mem_closedBall, dist_zero_right] using hcl
   have hgeval : (WeakDual.toStrongDual g) x = ‖x‖ ^ p := by
     have hmap_eval : MapClusterPt (g x) (𝓝 x) (fun y : E ↦ φ y x) :=
-      hg.continuousAt_comp (WeakDual.eval_continuous x).continuousAt
+      hg.continuousAt_comp (WeakDual.continuous_eval continuous_id x).continuousAt
     have htend : Tendsto (fun y : E ↦ φ y x) (𝓝 x) (𝓝 (‖x‖ ^ p)) := by
       have hterm1 : Tendsto (fun y : E ↦ ‖y‖ ^ p) (𝓝 x) (𝓝 (‖x‖ ^ p)) :=
         (continuous_norm.rpow_const fun _ ↦ Or.inr (by linarith)).tendsto x
@@ -658,7 +659,7 @@ theorem continuous_toWeakDual_dualityMapP {p : ℝ} (hp : 1 < p) :
 `1 < p`. -/
 theorem continuous_dualityMapP_eval {p : ℝ} (hp : 1 < p) (y : E) :
     Continuous (fun x : E ↦ dualityMapP p x y) :=
-  (WeakDual.eval_continuous y).comp (continuous_toWeakDual_dualityMapP hp)
+  WeakDual.continuous_eval (continuous_toWeakDual_dualityMapP hp) y
 
 end GateauxAndDemicontinuity
 

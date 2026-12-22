@@ -3,7 +3,10 @@ module
 public import PaperLib.Analysis.SequenceSpace.BanachLimit
 public import PaperLib.GroupTheory.Amenable.Coamenable
 public import TauCeti.Analysis.Normed.Lp.Dual
-public import TauCeti.Topology.Algebra.Module.WeakSpace
+public import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+public import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+public import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+public import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 import Mathlib.Analysis.Normed.Group.Tannery
 import TauCeti.Analysis.Normed.Lp.Basic
@@ -45,6 +48,11 @@ $(\ell^\infty)^*$ together with its bi-limited and weak-compactness consequences
   - `PaperLib.ZeroAtInftyContinuousMap.not_isCompact_closure_toWeakSpace_toLpInfty_closedBall`:
     `toLpInfty ℝ '' closedBall (0 : C₀(ℕ, ℝ)) 1` does not have weakly compact closure in
     `ℓ^∞(ℕ, ℝ)`.
+
+## References
+
+* Safak Alpay, Svetlana Gorokhova, Eduard Emelyanov, *Limitedly L-weakly compact operators*,
+  arXiv:2306.16338 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -107,45 +115,100 @@ noncomputable def lpConditionallyCompleteLattice :
     (fun h ↦ -⟨fun i ↦ sSup ((fun f : lp (fun _ : ι ↦ ℝ) p ↦ f i) '' (-S)),
       memℓp_csSup_real h.1 h.2⟩)
     (fun _ ↦ 0)
-  isLUB_csSup S hne hbdd := by
-    have hd : (@dite (lp (fun _ : ι ↦ ℝ) p) (S.Nonempty ∧ BddAbove S)
-        (Classical.propDecidable _)
-        (fun h ↦ ⟨fun i ↦ sSup ((fun f : lp (fun _ : ι ↦ ℝ) p ↦ f i) '' S),
-          memℓp_csSup_real h.1 h.2⟩)
-        (fun _ ↦ 0)) =
-        ⟨fun i ↦ sSup ((fun f : lp (fun _ : ι ↦ ℝ) p ↦ f i) '' S),
-          memℓp_csSup_real hne hbdd⟩ :=
-      dite_eq_left_of_eq_true (eq_true ⟨hne, hbdd⟩)
-    rw [hd]
-    refine ⟨fun f hf i ↦ le_csSup ⟨hbdd.some i, by
-        rintro _ ⟨g, hg, rfl⟩; exact hbdd.some_mem hg i⟩ ⟨f, hf, rfl⟩,
-      fun w hw i ↦ csSup_le (hne.image _) (by rintro _ ⟨f, hf, rfl⟩; exact hw hf i)⟩
-  isGLB_csInf S hne hbdd := by
+  isLUB_sSup_of_isLUB S a ha := by
+    rcases S.eq_empty_or_nonempty with rfl | hne
+    · have hd : (@dite (lp (fun _ : ι ↦ ℝ) p) ((∅ : Set _).Nonempty ∧ BddAbove (∅ : Set _))
+          (Classical.propDecidable _)
+          (fun h ↦ ⟨fun i ↦ sSup ((fun f : lp (fun _ : ι ↦ ℝ) p ↦ f i) '' ∅),
+            memℓp_csSup_real h.1 h.2⟩)
+          (fun _ ↦ 0)) = 0 :=
+        dite_eq_right fun h ↦ absurd h.1 Set.not_nonempty_empty
+      rw [hd]
+      suffices (0 : lp (fun _ : ι ↦ ℝ) p) = a from this ▸ ha
+      classical
+      ext i
+      have hle : a ≤ a - lp.single p i (1 : ℝ) := ha.2 fun _ h ↦ h.elim
+      have hle_i := hle i
+      simp only [FunLike.coe_sub, Pi.sub_apply, lp.single_apply, Pi.single_eq_same] at hle_i
+      linarith
+    · have hbdd : BddAbove S := ha.bddAbove
+      have hd : (@dite (lp (fun _ : ι ↦ ℝ) p) (S.Nonempty ∧ BddAbove S)
+          (Classical.propDecidable _)
+          (fun h ↦ ⟨fun i ↦ sSup ((fun f : lp (fun _ : ι ↦ ℝ) p ↦ f i) '' S),
+            memℓp_csSup_real h.1 h.2⟩)
+          (fun _ ↦ 0)) =
+          ⟨fun i ↦ sSup ((fun f : lp (fun _ : ι ↦ ℝ) p ↦ f i) '' S),
+            memℓp_csSup_real hne hbdd⟩ :=
+        dite_eq_left_of_eq_true (eq_true ⟨hne, hbdd⟩)
+      rw [hd]
+      refine ⟨fun f hf i ↦ le_csSup ⟨hbdd.some i, by
+          rintro _ ⟨g, hg, rfl⟩; exact hbdd.some_mem hg i⟩ ⟨f, hf, rfl⟩,
+        fun w hw i ↦ csSup_le (hne.image _) (by rintro _ ⟨f, hf, rfl⟩; exact hw hf i)⟩
+  isGLB_sInf_of_isGLB S a ha := by
+    rcases S.eq_empty_or_nonempty with rfl | hne
+    · have hd : (@dite (lp (fun _ : ι ↦ ℝ) p) ((-(∅ : Set _)).Nonempty ∧ BddAbove (-(∅ : Set _)))
+          (Classical.propDecidable _)
+          (fun h ↦ -⟨fun i ↦ sSup ((fun f : lp (fun _ : ι ↦ ℝ) p ↦ f i) '' (-(∅ : Set _))),
+            memℓp_csSup_real h.1 h.2⟩)
+          (fun _ ↦ 0)) = 0 :=
+        dite_eq_right fun h ↦ absurd h.1 (by simp)
+      rw [hd]
+      suffices (0 : lp (fun _ : ι ↦ ℝ) p) = a from this ▸ ha
+      classical
+      ext i
+      have hle : a + lp.single p i (1 : ℝ) ≤ a := ha.2 fun _ h ↦ h.elim
+      have hle_i := hle i
+      simp only [FunLike.coe_add, Pi.add_apply, lp.single_apply, Pi.single_eq_same] at hle_i
+      linarith
+    · obtain ⟨L, hL⟩ := ha.bddBelow
+      have hneg_bdd : BddAbove (-S) := ⟨-L, fun _ hf ↦ by
+        rw [Set.mem_neg] at hf
+        simpa only [neg_neg] using neg_le_neg (hL hf)⟩
+      have hd : (@dite (lp (fun _ : ι ↦ ℝ) p) ((-S).Nonempty ∧ BddAbove (-S))
+          (Classical.propDecidable _)
+          (fun h ↦ -⟨fun i ↦ sSup ((fun f : lp (fun _ : ι ↦ ℝ) p ↦ f i) '' (-S)),
+            memℓp_csSup_real h.1 h.2⟩)
+          (fun _ ↦ 0)) =
+          -⟨fun i ↦ sSup ((fun f : lp (fun _ : ι ↦ ℝ) p ↦ f i) '' (-S)),
+            memℓp_csSup_real hne.neg hneg_bdd⟩ :=
+        dite_eq_left_of_eq_true (eq_true ⟨hne.neg, hneg_bdd⟩)
+      rw [hd]
+      have hLUB : IsLUB (-S) ⟨fun i ↦ sSup ((fun f : lp (fun _ : ι ↦ ℝ) p ↦ f i) '' (-S)),
+          memℓp_csSup_real hne.neg hneg_bdd⟩ :=
+        ⟨fun f hf i ↦ le_csSup ⟨(-L) i, by
+            rintro _ ⟨g, hg, rfl⟩
+            rw [Set.mem_neg] at hg
+            simpa only [FunLike.coe_neg, Pi.neg_apply, neg_neg] using neg_le_neg (hL hg i)⟩
+            ⟨f, hf, rfl⟩,
+          fun w hw i ↦ csSup_le (hne.neg.image _) (by rintro _ ⟨f, hf, rfl⟩; exact hw hf i)⟩
+      exact ⟨fun _ hf ↦ neg_le.mp (hLUB.1 (Set.neg_mem_neg.mpr hf)),
+        fun _ hw ↦ le_neg.mpr <| hLUB.2 fun _ hf ↦ by
+          rw [Set.mem_neg] at hf
+          simpa only [neg_neg] using neg_le_neg (hw hf)⟩
+  exists_isLUB_of_nonempty_bddAbove S hne hbdd :=
+    ⟨⟨fun i ↦ sSup ((fun f : lp (fun _ : ι ↦ ℝ) p ↦ f i) '' S), memℓp_csSup_real hne hbdd⟩,
+      ⟨fun f hf i ↦ le_csSup ⟨hbdd.some i, by
+          rintro _ ⟨g, hg, rfl⟩; exact hbdd.some_mem hg i⟩ ⟨f, hf, rfl⟩,
+        fun w hw i ↦ csSup_le (hne.image _) (by rintro _ ⟨f, hf, rfl⟩; exact hw hf i)⟩⟩
+  exists_isGLB_of_nonempty_bddBelow S hne hbdd := by
     obtain ⟨L, hL⟩ := hbdd
     have hneg_bdd : BddAbove (-S) := ⟨-L, fun _ hf ↦ by
       rw [Set.mem_neg] at hf
       simpa only [neg_neg] using neg_le_neg (hL hf)⟩
-    have hd : (@dite (lp (fun _ : ι ↦ ℝ) p) ((-S).Nonempty ∧ BddAbove (-S))
-        (Classical.propDecidable _)
-        (fun h ↦ -⟨fun i ↦ sSup ((fun f : lp (fun _ : ι ↦ ℝ) p ↦ f i) '' (-S)),
-          memℓp_csSup_real h.1 h.2⟩)
-        (fun _ ↦ 0)) =
-        -⟨fun i ↦ sSup ((fun f : lp (fun _ : ι ↦ ℝ) p ↦ f i) '' (-S)),
-          memℓp_csSup_real hne.neg hneg_bdd⟩ :=
-      dite_eq_left_of_eq_true (eq_true ⟨hne.neg, hneg_bdd⟩)
-    rw [hd]
     have hLUB : IsLUB (-S) ⟨fun i ↦ sSup ((fun f : lp (fun _ : ι ↦ ℝ) p ↦ f i) '' (-S)),
         memℓp_csSup_real hne.neg hneg_bdd⟩ :=
       ⟨fun f hf i ↦ le_csSup ⟨(-L) i, by
           rintro _ ⟨g, hg, rfl⟩
           rw [Set.mem_neg] at hg
-          simpa only [lp.coeFn_neg, Pi.neg_apply, neg_neg] using neg_le_neg (hL hg i)⟩
+          simpa only [FunLike.coe_neg, Pi.neg_apply, neg_neg] using neg_le_neg (hL hg i)⟩
           ⟨f, hf, rfl⟩,
         fun w hw i ↦ csSup_le (hne.neg.image _) (by rintro _ ⟨f, hf, rfl⟩; exact hw hf i)⟩
-    exact ⟨fun _ hf ↦ neg_le.mp (hLUB.1 (Set.neg_mem_neg.mpr hf)),
-      fun _ hw ↦ le_neg.mpr <| hLUB.2 fun _ hf ↦ by
-        rw [Set.mem_neg] at hf
-        simpa only [neg_neg] using neg_le_neg (hw hf)⟩
+    exact ⟨-⟨fun i ↦ sSup ((fun f : lp (fun _ : ι ↦ ℝ) p ↦ f i) '' (-S)),
+        memℓp_csSup_real hne.neg hneg_bdd⟩,
+      ⟨fun _ hf ↦ neg_le.mp (hLUB.1 (Set.neg_mem_neg.mpr hf)),
+        fun _ hw ↦ le_neg.mpr <| hLUB.2 fun _ hf ↦ by
+          rw [Set.mem_neg] at hf
+          simpa only [neg_neg] using neg_le_neg (hw hf)⟩⟩
 
 /-- Scoped Dedekind-complete (`ConditionallyCompleteLattice`) instance on `lp (fun _ : ι ↦ ℝ) p`
 for `1 ≤ p` (activate via `open scoped lp`). -/
@@ -451,11 +514,11 @@ theorem phillips_lemma (φ : ℕ → StrongDual ℝ (lp (fun _ : ℕ ↦ ℝ) �
       (le_max_left _ _), hn_head, hn_big, hm'_tail⟩
   let next : ℕ × ℕ → { t : ℕ × ℕ // True } := fun p ↦
     ⟨((hstep p.1 p.2).choose, (hstep p.1 p.2).choose_spec.choose), trivial⟩
-  have hnext_spec (p : ℕ × ℕ) : StepProp p.1 p.2 (next p).1.1 (next p).1.2 :=
+  have hnext_spec (p : ℕ × ℕ) : StepProp p.1 p.2 (next p).val.1 (next p).val.2 :=
     (hstep p.1 p.2).choose_spec.choose_spec
-  let recState : ℕ → ℕ × ℕ := Nat.rec (0, 0) fun _ p ↦ ((next p).1.2, (next p).1.1 + 1)
+  let recState : ℕ → ℕ × ℕ := Nat.rec (0, 0) fun _ p ↦ ((next p).val.2, (next p).val.1 + 1)
   let m : ℕ → ℕ := fun k ↦ (recState k).1
-  let n : ℕ → ℕ := fun k ↦ (next (recState k)).1.1
+  let n : ℕ → ℕ := fun k ↦ (next (recState k)).val.1
   have hm0 : m 0 = 0 := rfl
   have hm : ∀ k, m k < m (k + 1) := fun k ↦ (hnext_spec (recState k)).2.1
   have hn_strict : StrictMono n := strictMono_nat_of_lt_succ fun k ↦ by
@@ -490,15 +553,15 @@ theorem phillips_lemma (φ : ℕ → StrongDual ℝ (lp (fun _ : ℕ ↦ ℝ) �
     ∑ i ∈ Finset.Ico (m k) (m (k + 1)),
       (if 0 ≤ φ (n k) (lp.single ∞ i 1) then (1 : ℝ) else -1) • lp.single ∞ i 1
   have hb_supp (k i : ℕ) (hi : i ∉ Finset.Ico (m k) (m (k + 1))) : b k i = 0 := by
-    simp only [b, coeFn_sum, Finset.sum_apply, coeFn_smul, Pi.smul_apply, lp.single_apply,
-      Pi.single_apply, smul_eq_mul]
+    simp only [b, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
+      lp.single_apply, Pi.single_apply, smul_eq_mul]
     refine Finset.sum_eq_zero fun j hj ↦ ?_
     have hij : i ≠ j := fun h ↦ hi (h ▸ hj)
     simp [hij]
   have hb_le (k : ℕ) : ‖b k‖ ≤ 1 := by
     refine norm_le_of_forall_le zero_le_one fun i ↦ ?_
-    simp only [b, coeFn_sum, Finset.sum_apply, coeFn_smul, Pi.smul_apply, lp.single_apply,
-      Pi.single_apply, smul_eq_mul]
+    simp only [b, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
+      lp.single_apply, Pi.single_apply, smul_eq_mul]
     by_cases hi : i ∈ Finset.Ico (m k) (m (k + 1))
     · rw [Finset.sum_eq_single i (fun j _ hji ↦ by simp [hji.symm]) (fun h ↦ (h hi).elim)]
       simp only [↓reduceIte, mul_one, Real.norm_eq_abs]
@@ -549,27 +612,30 @@ theorem phillips_lemma (φ : ℕ → StrongDual ℝ (lp (fun _ : ℕ ↦ ℝ) �
         split_ifs
         · exact (norm_apply_le_norm ENNReal.top_ne_zero _ i).trans (hb_le _)
         · simp⟩⟩
+  have hw_apply (A : Set ℕ) (i : ℕ) :
+      w A i = if blockOf hm0 hm i ∈ A then b (blockOf hm0 hm i) i else 0 := rfl
   have hw_union {A B : Set ℕ} (hAB : Disjoint A B) : w (A ∪ B) = w A + w B := by
     ext i
-    simp only [w, coeFn_add, Pi.add_apply, Set.mem_union]
+    simp only [hw_apply, FunLike.coe_add, Pi.add_apply, Set.mem_union]
     by_cases hA : blockOf hm0 hm i ∈ A
     · simp [hA, Set.disjoint_left.1 hAB hA]
     · by_cases hB : blockOf hm0 hm i ∈ B <;> simp [hA, hB]
   have hw_single (k : ℕ) : w {k} = b k := by
     ext i
-    simp only [w, Set.mem_singleton_iff]
+    simp only [hw_apply, Set.mem_singleton_iff]
     split_ifs with h
     · rw [h]
     · exact (hb_supp k i fun hi ↦ h (blockOf_eq_of_mem_Ico hm0 hm hi)).symm
   have hw_finset (s : Finset ℕ) : w (s : Set ℕ) = ∑ j ∈ s, b j := by
     ext i
-    simp only [w, Finset.mem_coe, coeFn_sum, Finset.sum_apply]
+    simp only [hw_apply, Finset.mem_coe, FunLike.coe_sum, Finset.sum_apply]
     exact (sum_block_eq_ite hm0 hm hb_supp s i).symm
   have hnorm_sum_w (s : Finset (ℕ → Bool)) (B : (ℕ → Bool) → Set ℕ) (σ : (ℕ → Bool) → ℝ)
       (hdisj : (s : Set (ℕ → Bool)).PairwiseDisjoint B) (hσ : ∀ r ∈ s, |σ r| ≤ 1) :
       ‖∑ r ∈ s, σ r • w (B r)‖ ≤ 1 := by
     refine norm_le_of_forall_le zero_le_one fun i ↦ ?_
-    simp only [coeFn_sum, Finset.sum_apply, coeFn_smul, Pi.smul_apply, smul_eq_mul, w]
+    simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
+      hw_apply]
     by_cases hex : ∃ r ∈ s, blockOf hm0 hm i ∈ B r
     · obtain ⟨r₀, hr₀, hBr₀⟩ := hex
       rw [Finset.sum_eq_single r₀ (fun r hr hne ↦ by
@@ -791,7 +857,7 @@ theorem not_isCompact_closure_toWeakSpace_toLpInfty_closedBall :
       have hiσ : i < σ k := lt_of_lt_of_le hk (hσ.id_le k)
       simp [s, lp.evalCLM_apply, toLpInfty_apply, hiσ]
     exact tendsto_nhds_unique hcoord (tendsto_const_nhds.congr' (hev.mono fun _ h ↦ h.symm))
-  have hy_eq : y = (SequenceSpace.cConstOne ℝ).1 := by
+  have hy_eq : y = (SequenceSpace.cConstOne ℝ).val := by
     ext i
     rw [hy_one i, SequenceSpace.cConstOne_apply]
   obtain ⟨Λ, hΛ_ext, -⟩ :=

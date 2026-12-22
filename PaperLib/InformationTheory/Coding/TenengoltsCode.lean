@@ -60,6 +60,11 @@ All results are proved unconditionally under standard Lean axioms.
 * `Coding.tenengoltsCode_three_three_witness`,
   `Coding.tenengolts_sum_constraint_sharpness_witness`,
   `Coding.tenengolts_vt_constraint_sharpness_witness`: concrete codeword and sharpness witnesses.
+
+## References
+
+* Wentu Song, Kui Cai, Tony Q. S. Quek, *New Construction of $q$-ary Codes Correcting a Burst of
+  at most $t$ Deletions*, arXiv:2401.05859 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

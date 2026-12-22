@@ -32,6 +32,11 @@ Krasner $(m, n)$-hyperrings (`CommKrasnerMNHyperring`):
   compatibility.
 - `MNHyperideal.pi`, `MNHyperideal.mem_pi`, `MNHyperideal.rad_pi`: indexed product hyperideals and
   finite-index radical compatibility.
+
+## References
+
+* Mahdi Anbarloei, *On weakly S-primary hyyperideals*, arXiv:2408.01758 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

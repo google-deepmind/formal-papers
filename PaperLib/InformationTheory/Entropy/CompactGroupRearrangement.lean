@@ -52,6 +52,9 @@ inequalities on compact connected abelian groups.
   DOI: `10.1109/TIT.2014.2338852`.
 - A. Baernstein II, *Symmetrization in Analysis*, New Mathematical Monographs **36**, Cambridge
   University Press, Cambridge, 2019, DOI: `10.1017/9781139020244`.
+* Sharang M. Sriramu, Lampros Gavalakis, Ioannis Kontoyiannis, Aaron B. Wagner, *Polarization on
+  Bounded Euclidean Spaces and More General Compact Groups*, arXiv:2610.32760 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -507,10 +510,10 @@ theorem setConvMeasure_symmCircleArc_eq {a b : ℝ}
     setConvMeasure (symmCircleArc a) (symmCircleArc b) θ =
       max (max 0 (a + b - 1)) (min (min a b) ((a + b) / 2 - ‖θ‖)) := by
   have : Fact (0 < (1 : ℝ)) := ⟨by norm_num⟩
-  set y : ℝ := (AddCircle.equivIoc (1 : ℝ) (-1 / 2) θ).1
+  set y : ℝ := (AddCircle.equivIoc (1 : ℝ) (-1 / 2) θ).val
   have hy_mem : y ∈ Ioc (-1 / 2 : ℝ) (1 / 2) := by
     simpa [show (-1 / 2 : ℝ) + 1 =
-      1 / 2 by norm_num] using (AddCircle.equivIoc (1 : ℝ) (-1 / 2) θ).2
+      1 / 2 by norm_num] using (AddCircle.equivIoc (1 : ℝ) (-1 / 2) θ).property
   have hy_coe : (y : AddCircle (1 : ℝ)) = θ :=
     (AddCircle.equivIoc (1 : ℝ) (-1 / 2)).symm_apply_apply θ
   have hnorm : ‖θ‖ = |y| := by

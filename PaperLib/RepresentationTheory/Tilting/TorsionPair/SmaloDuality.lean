@@ -650,7 +650,7 @@ private lemma ker_le_ker_of_indecomposable_projective {P T S : ModuleCat.{u} Λ}
     have hmul : e * (uE.inv : Module.End Λ P) = 1 := by rw [← huE]; exact uE.mul_inv
     have hx : x = e (uE.inv x) := (LinearMap.congr_fun hmul x).symm
     rw [hx]
-    exact (u (uE.inv x)).2
+    exact (u (uE.inv x)).property
   have h1e_not_unit : ¬ IsUnit (1 - e) := by
     rintro ⟨uE, huE⟩
     apply hg
@@ -660,9 +660,9 @@ private lemma ker_le_ker_of_indecomposable_projective {P T S : ModuleCat.{u} Λ}
     have hmul : (1 - e) * (uE.inv : Module.End Λ P) = 1 := by rw [← huE]; exact uE.mul_inv
     have hx : x = (1 - e) (uE.inv x) := (LinearMap.congr_fun hmul x).symm
     rw [hx]
-    change g.hom (uE.inv x - (u (uE.inv x)).1) = 0
+    change g.hom (uE.inv x - (u (uE.inv x)).val) = 0
     rw [map_sub]
-    have hux : g.hom (u (uE.inv x)).1 = g.hom (uE.inv x) := LinearMap.congr_fun hu (uE.inv x)
+    have hux : g.hom (u (uE.inv x)).val = g.hom (uE.inv x) := LinearMap.congr_fun hu (uE.inv x)
     rw [hux, sub_self]
   rcases IsLocalRing.isUnit_or_isUnit_of_add_one (add_sub_cancel e 1) with h1 | h2
   · exact he_not_unit h1
@@ -704,12 +704,12 @@ private lemma exists_simple_submodule (X : ModuleCat.{u} Λ) [FiniteDimensional 
       exact Nat.find_min' hne ⟨L', hL'ne, rfl⟩
     have hS_fin : FiniteDimensional k (S.restrictScalars k) := inferInstance
     have hL'le : L'.restrictScalars k ≤ S.restrictScalars k := by
-      rintro _ ⟨x, _, rfl⟩; exact x.2
+      rintro _ ⟨x, _, rfl⟩; exact x.property
     have hEq : L'.restrictScalars k = S.restrictScalars k :=
       Submodule.eq_of_le_of_finrank_le hL'le hfin1
     rw [eq_top_iff]
     intro x _
-    have hx : (x : X) ∈ L' := (SetLike.ext_iff.mp hEq (x : X)).mpr x.2
+    have hx : (x : X) ∈ L' := (SetLike.ext_iff.mp hEq (x : X)).mpr x.property
     obtain ⟨y, hyL, hyx⟩ := hx
     have hxy : y = x := Subtype.ext hyx
     exact hxy ▸ hyL
@@ -759,7 +759,7 @@ private lemma exists_extend_of_isExtOneSplit_cokernel {P T Y : ModuleCat.{u} Λ}
   have hp_ker : K ≤ LinearMap.ker p_raw := by
     rintro _ ⟨x, rfl⟩
     rw [LinearMap.mem_ker]
-    simp [p_raw, (Submodule.Quotient.mk_eq_zero _).mpr x.2]
+    simp [p_raw, (Submodule.Quotient.mk_eq_zero _).mpr x.property]
   let p : E ⟶ ModuleCat.of Λ (T ⧸ LinearMap.range f.hom) := ModuleCat.ofHom (K.liftQ p_raw hp_ker)
   have hip : i ≫ p = 0 := by
     apply ModuleCat.hom_ext; ext y; change (LinearMap.range f.hom).mkQ (0 : T) = 0; exact map_zero _
@@ -768,7 +768,7 @@ private lemma exists_extend_of_isExtOneSplit_cokernel {P T Y : ModuleCat.{u} Λ}
     rw [ModuleCat.mono_iff_injective, injective_iff_map_eq_zero]
     intro y hy
     obtain ⟨x, hx⟩ := (Submodule.Quotient.mk_eq_zero K).mp hy
-    have hx2 : -x.1 = 0 := by simpa using congrArg Prod.snd hx
+    have hx2 : -x.val = 0 := by simpa using congrArg Prod.snd hx
     have hx0 : x = 0 := Subtype.ext (neg_eq_zero.mp hx2)
     have hx1 : h x = y := by simpa using congrArg Prod.fst hx
     rw [hx0, map_zero] at hx1
@@ -799,26 +799,27 @@ private lemma exists_extend_of_isExtOneSplit_cokernel {P T Y : ModuleCat.{u} Λ}
     exact sub_self _
   obtain ⟨hExt, hhExt⟩ := hS.exact.lift' diff hdiffp
   refine ⟨hExt, LinearMap.ext fun x ↦ ?_⟩
-  have h1 : i.hom (hExt.hom x.1) = diff.hom x.1 := ConcreteCategory.congr_hom hhExt x.1
-  have hmk0' : (LinearMap.range f.hom).mkQ x.1 = 0 := (Submodule.Quotient.mk_eq_zero _).mpr x.2
-  have h2 : diff.hom x.1 = Submodule.Quotient.mk ((0 : Y), x.1) := by
-    change Submodule.Quotient.mk ((0 : Y), x.1) - s.hom ((LinearMap.range f.hom).mkQ x.1) = _
+  have h1 : i.hom (hExt.hom x.val) = diff.hom x.val := ConcreteCategory.congr_hom hhExt x.val
+  have hmk0' : (LinearMap.range f.hom).mkQ x.val = 0 :=
+      (Submodule.Quotient.mk_eq_zero _).mpr x.property
+  have h2 : diff.hom x.val = Submodule.Quotient.mk ((0 : Y), x.val) := by
+    change Submodule.Quotient.mk ((0 : Y), x.val) - s.hom ((LinearMap.range f.hom).mkQ x.val) = _
     rw [hmk0', map_zero, sub_zero]
-  have h3 : Submodule.Quotient.mk ((0 : Y), x.1) = i.hom (h x) := by
-    change Submodule.Quotient.mk ((0 : Y), x.1) = Submodule.Quotient.mk (h x, (0 : T))
+  have h3 : Submodule.Quotient.mk ((0 : Y), x.val) = i.hom (h x) := by
+    change Submodule.Quotient.mk ((0 : Y), x.val) = Submodule.Quotient.mk (h x, (0 : T))
     rw [Submodule.Quotient.eq]
     refine ⟨-x, ?_⟩
     ext <;> simp
   exact (ModuleCat.mono_iff_injective i).mp hmono (h1.trans (h2.trans h3))
 
 /-- Given `N ≃ₗ[Λᵐᵒᵖ] AuslanderReitenTranspose q`, `finDimDualLeft k N` is isomorphic to
-`ModuleCat.of Λ (AuslanderReitenTranslate k q)` in `ModuleCat Λ`. -/
+`ModuleCat.of Λ (AuslanderReitenTranslate k k q)` in `ModuleCat Λ`. -/
 private noncomputable def finDimDualLeftTransposeIso
     {P₀ P₁ : Type u} [AddCommGroup P₀] [Module Λ P₀]
     [AddCommGroup P₁] [Module Λ P₁]
     (q : P₁ →ₗ[Λ] P₀) (N : ModuleCat.{u} Λᵐᵒᵖ)
     (eN : N ≃ₗ[Λᵐᵒᵖ] AuslanderReitenTranspose q) :
-    finDimDualLeft k N ≅ ModuleCat.of Λ (AuslanderReitenTranslate k q) := by
+    finDimDualLeft k N ≅ ModuleCat.of Λ (AuslanderReitenTranslate k k q) := by
   let eTr : N ≃ₗ[k] AuslanderReitenTranspose q :=
     { toFun := eN
       invFun := eN.symm
@@ -828,9 +829,10 @@ private noncomputable def finDimDualLeftTransposeIso
       map_smul' := fun c x ↦ by
         change eN ((algebraMap k Λᵐᵒᵖ c) • x) = c • eN x
         rw [eN.map_smul, algebraMap_smul] }
-  let eDual : finDimDualLeft k N ≃ₗ[k] AuslanderReitenTranslate k q :=
-    (finDimDualLeftEquiv k N).trans (LinearEquiv.dualMap eTr.symm)
-  let eΛ : finDimDualLeft k N ≃ₗ[Λ] AuslanderReitenTranslate k q :=
+  let eDual : finDimDualLeft k N ≃ₗ[k] AuslanderReitenTranslate k k q :=
+    ((finDimDualLeftEquiv k N).trans (LinearEquiv.dualMap eTr.symm)).trans
+      (MatlisDual.equivLinearMap k k (AuslanderReitenTranspose q)).symm
+  let eΛ : finDimDualLeft k N ≃ₗ[Λ] AuslanderReitenTranslate k k q :=
     { toFun := eDual
       invFun := eDual.symm
       left_inv := eDual.left_inv
@@ -838,22 +840,23 @@ private noncomputable def finDimDualLeftTransposeIso
       map_add' := eDual.map_add'
       map_smul' := fun a φ ↦ by
         ext t
-        rw [AuslanderReitenTranslate.smul_apply]
+        rw [MatlisDual.smul_apply]
+        simp only [eDual, LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply]
         change finDimDualLeftEquiv k N (a • φ) (eN.symm t) =
           finDimDualLeftEquiv k N φ (eN.symm (MulOpposite.op a • t))
         rw [finDimDualLeftEquiv_smul, eN.symm.map_smul] }
   exact eΛ.toModuleIso
 
 /-- Given `U ≃ₗ[Λ] P₀ ⧸ range q` with finitely generated projectives `P₀, P₁`, the `k`-dual
-`finDimDual k U` is isomorphic to `ModuleCat.of Λᵐᵒᵖ (AuslanderReitenTranslate k (q.lcomp Λᵐᵒᵖ Λ))`
-in `ModuleCat Λᵐᵒᵖ`. -/
+`finDimDual k U` is isomorphic to
+`ModuleCat.of Λᵐᵒᵖ (AuslanderReitenTranslate k k (q.lcomp Λᵐᵒᵖ Λ))` in `ModuleCat Λᵐᵒᵖ`. -/
 private noncomputable def finDimDualCokernelIsoDoubleTranslate
     {P₀ P₁ : Type u} [AddCommGroup P₀] [Module Λ P₀] [Module.Finite Λ P₀] [Module.Projective Λ P₀]
     [AddCommGroup P₁] [Module Λ P₁] [Module.Finite Λ P₁] [Module.Projective Λ P₁]
     (q : P₁ →ₗ[Λ] P₀) (U : ModuleCat.{u} Λ)
     (eU : U ≃ₗ[Λ] (P₀ ⧸ LinearMap.range q)) :
     finDimDual k U ≅
-      ModuleCat.of Λᵐᵒᵖ (AuslanderReitenTranslate k (q.lcomp Λᵐᵒᵖ Λ)) := by
+      ModuleCat.of Λᵐᵒᵖ (AuslanderReitenTranslate k k (q.lcomp Λᵐᵒᵖ Λ)) := by
   let e2 := doubleTransposeCokernelEquiv Λ q
   let e2k : AuslanderReitenTranspose (q.lcomp Λᵐᵒᵖ Λ) ≃ₗ[k] U :=
     { toFun := fun z ↦ eU.symm (e2 z)
@@ -870,9 +873,10 @@ private noncomputable def finDimDualCokernelIsoDoubleTranslate
         rw [← eU.symm.map_smul, ← h1]
         congr 2
         rw [algebraMap_smul] }
-  let eDual : finDimDual k U ≃ₗ[k] AuslanderReitenTranslate k (q.lcomp Λᵐᵒᵖ Λ) :=
-    (finDimDualEquiv k U).trans (LinearEquiv.dualMap e2k)
-  let eOp : finDimDual k U ≃ₗ[Λᵐᵒᵖ] AuslanderReitenTranslate k (q.lcomp Λᵐᵒᵖ Λ) :=
+  let eDual : finDimDual k U ≃ₗ[k] AuslanderReitenTranslate k k (q.lcomp Λᵐᵒᵖ Λ) :=
+    ((finDimDualEquiv k U).trans (LinearEquiv.dualMap e2k)).trans
+      (MatlisDual.equivLinearMap k k (AuslanderReitenTranspose (q.lcomp Λᵐᵒᵖ Λ))).symm
+  let eOp : finDimDual k U ≃ₗ[Λᵐᵒᵖ] AuslanderReitenTranslate k k (q.lcomp Λᵐᵒᵖ Λ) :=
     { toFun := eDual
       invFun := eDual.symm
       left_inv := eDual.left_inv
@@ -880,7 +884,8 @@ private noncomputable def finDimDualCokernelIsoDoubleTranslate
       map_add' := eDual.map_add'
       map_smul' := fun a φ ↦ by
         ext z
-        rw [AuslanderReitenTranslate.smul_apply]
+        rw [MatlisDual.smul_apply]
+        simp only [eDual, LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply]
         change finDimDualEquiv k U (a • φ) (eU.symm (e2 z)) =
           finDimDualEquiv k U φ (eU.symm (e2 (MulOpposite.op a • z)))
         rw [finDimDualEquiv_smul]
@@ -915,10 +920,10 @@ private lemma mem_W_of_surj_and_subsingleton
     {X : ModuleCat.{u} Λ} [FiniteDimensional k X]
     (hsurj : Function.Surjective (p.lcomp k X))
     (hsubP : Subsingleton
-      (biproduct (fun t : {t : Fin m // IsZero (T t)} ↦ P t.1) ⟶ X)) :
+      (biproduct (fun t : {t : Fin m // IsZero (T t)} ↦ P t.val) ⟶ X)) :
     W X := by
   classical
-  let Psupp : ModuleCat.{u} Λ := biproduct (fun t : {t : Fin m // IsZero (T t)} ↦ P t.1)
+  let Psupp : ModuleCat.{u} Λ := biproduct (fun t : {t : Fin m // IsZero (T t)} ↦ P t.val)
   have hpair : IsFinDimTorsionPair k Λ W (W.rightOrthogonal ⊓ finDimProp k Λ) :=
     (isFinDimTorsionClass_iff_rightOrthogonal (k := k) (Λ := Λ) W).mp ⟨V, hWV⟩
   have : W.IsClosedUnderIsomorphisms := hWV.2.2.1
@@ -942,8 +947,8 @@ private lemma mem_W_of_surj_and_subsingleton
   have hX3_subP : Subsingleton (Psupp ⟶ S.X₃) := ⟨fun a b ↦ by
     have : Projective Psupp := ⟨fun {E Z} u e _ ↦ by
       have hcomp : ∀ t : {t : Fin m // IsZero (T t)},
-          ∃ v : P t.1 ⟶ E, v ≫ e = biproduct.ι _ t ≫ u :=
-        fun t ↦ have := hPproj t.1; ⟨Projective.factorThru _ e, Projective.factorThru_comp _ e⟩
+          ∃ v : P t.val ⟶ E, v ≫ e = biproduct.ι _ t ≫ u :=
+        fun t ↦ have := hPproj t.val; ⟨Projective.factorThru _ e, Projective.factorThru_comp _ e⟩
       choose v hv using hcomp
       exact ⟨biproduct.desc v, biproduct.hom_ext' _ _ fun t ↦ by
         rw [← Category.assoc, biproduct.ι_desc, hv t]⟩⟩
@@ -979,9 +984,9 @@ private lemma mem_W_of_surj_and_subsingleton
     let g : P t ⟶ ModuleCat.of Λ L := biproduct.ι P t ≫ ψ
     have hT_nz : ¬ IsZero (T t) := fun hT0 ↦ by
       let ιP : P t ⟶ Psupp :=
-        biproduct.ι (fun s : {s : Fin m // IsZero (T s)} ↦ P s.1) ⟨t, hT0⟩
+        biproduct.ι (fun s : {s : Fin m // IsZero (T s)} ↦ P s.val) ⟨t, hT0⟩
       let πP : Psupp ⟶ P t :=
-        biproduct.π (fun s : {s : Fin m // IsZero (T s)} ↦ P s.1) ⟨t, hT0⟩
+        biproduct.π (fun s : {s : Fin m // IsZero (T s)} ↦ P s.val) ⟨t, hT0⟩
       have h1 : g ≫ ModuleCat.ofHom L.subtype = 0 := by
         have := ιP ≫= hX3_subP.elim (πP ≫ g ≫ ModuleCat.ofHom L.subtype) 0
         simpa [ιP, πP, Category.assoc] using this
@@ -997,20 +1002,21 @@ private lemma mem_W_of_surj_and_subsingleton
       have := hPfin t; have := hPproj t
       ker_le_ker_of_indecomposable_projective (k := k) (hPind t) hLsimp hft_ne ht
     let h_raw : LinearMap.range (f t).hom →ₗ[Λ] S.X₃ :=
-      { toFun := fun z ↦ L.subtype (g.hom (Classical.choose z.2))
+      { toFun := fun z ↦ L.subtype (g.hom (Classical.choose z.property))
         map_add' := fun z₁ z₂ ↦ by
-          have hd : Classical.choose (z₁ + z₂).2 -
-              (Classical.choose z₁.2 + Classical.choose z₂.2) ∈ LinearMap.ker (f t).hom := by
-            rw [LinearMap.mem_ker, map_sub, map_add, Classical.choose_spec (z₁ + z₂).2,
-              Classical.choose_spec z₁.2, Classical.choose_spec z₂.2]
+          have hd : Classical.choose (z₁ + z₂).property -
+              (Classical.choose z₁.property +
+                  Classical.choose z₂.property) ∈ LinearMap.ker (f t).hom := by
+            rw [LinearMap.mem_ker, map_sub, map_add, Classical.choose_spec (z₁ + z₂).property,
+              Classical.choose_spec z₁.property, Classical.choose_spec z₂.property]
             exact sub_self _
           have hg := hker hd; rw [LinearMap.mem_ker, map_sub, map_add, sub_eq_zero] at hg
           rw [hg, map_add]
         map_smul' := fun a z ↦ by
-          have hd : Classical.choose (a • z).2 - a • Classical.choose z.2 ∈
+          have hd : Classical.choose (a • z).property - a • Classical.choose z.property ∈
               LinearMap.ker (f t).hom := by
-            rw [LinearMap.mem_ker, map_sub, map_smul, Classical.choose_spec (a • z).2,
-              Classical.choose_spec z.2]
+            rw [LinearMap.mem_ker, map_sub, map_smul, Classical.choose_spec (a • z).property,
+              Classical.choose_spec z.property]
             exact sub_self _
           have hg := hker hd; rw [LinearMap.mem_ker, map_sub, map_smul, sub_eq_zero] at hg
           rw [hg, map_smul]; rfl }
@@ -1024,8 +1030,8 @@ private lemma mem_W_of_surj_and_subsingleton
     apply ht; apply ModuleCat.hom_ext; apply LinearMap.ext; intro x
     have hx : L.subtype (g.hom x) = 0 := by
       let z : LinearMap.range (f t).hom := ⟨(f t).hom x, ⟨x, rfl⟩⟩
-      have hd : Classical.choose z.2 - x ∈ LinearMap.ker (f t).hom := by
-        rw [LinearMap.mem_ker, map_sub, Classical.choose_spec z.2, sub_self]
+      have hd : Classical.choose z.property - x ∈ LinearMap.ker (f t).hom := by
+        rw [LinearMap.mem_ker, map_sub, Classical.choose_spec z.property, sub_self]
       have hg := hker hd; rw [LinearMap.mem_ker, map_sub, sub_eq_zero] at hg
       have h1 := LinearMap.congr_fun hhExt z; rw [hExt0] at h1; simpa [h_raw, hg] using h1.symm
     exact L.injective_subtype (by simpa [g] using hx)
@@ -1075,10 +1081,10 @@ private lemma isFinDimTorsionClass_fac_of_finDimDualLeft_orth
   have hNU0 : Subsingleton (N ⟶ finDimDual k U) :=
     ⟨fun _ _ ↦ (homFinDimDualLeftEquiv k U N).symm.injective (hUN0.elim _ _)⟩
   let eTr2 : finDimDual k U ≅
-      ModuleCat.of Λᵐᵒᵖ (AuslanderReitenTranslate k (q.lcomp Λᵐᵒᵖ Λ)) :=
+      ModuleCat.of Λᵐᵒᵖ (AuslanderReitenTranslate k k (q.lcomp Λᵐᵒᵖ Λ)) :=
     finDimDualCokernelIsoDoubleTranslate (k := k) q U eU_q
   have hNTr2 : Subsingleton
-      (N ⟶ ModuleCat.of Λᵐᵒᵖ (AuslanderReitenTranslate k (q.lcomp Λᵐᵒᵖ Λ))) :=
+      (N ⟶ ModuleCat.of Λᵐᵒᵖ (AuslanderReitenTranslate k k (q.lcomp Λᵐᵒᵖ Λ))) :=
     ⟨fun a b ↦ by simpa [Category.assoc] using hNU0.elim (a ≫ eTr2.inv) (b ≫ eTr2.inv) =≫ eTr2.hom⟩
   have hqdual_surj : Function.Surjective ((q.lcomp Λᵐᵒᵖ Λ).lcomp k N) := by
     have hdual : Subsingleton (Module.Dual k ((Module.Dual Λ P₀ →ₗ[Λᵐᵒᵖ] N) ⧸
@@ -1177,7 +1183,7 @@ private lemma smalo_duality_main
     (eU_pres : ModuleCat.of Λ (P₀ ⧸ LinearMap.range p) ≅ U)
     (eU_cok : U ≅ biproduct T ⊞ biproduct (fun t ↦ cokernel (f t)))
     (Psupp : ModuleCat.{u} Λ)
-    (ePsupp : Psupp ≅ biproduct (fun t : {t : Fin m // IsZero (T t)} ↦ P t.1))
+    (ePsupp : Psupp ≅ biproduct (fun t : {t : Fin m // IsZero (T t)} ↦ P t.val))
     [Module.Finite Λ Psupp] [Module.Projective Λ Psupp]
     (hPsupp_orth : ∀ Y : ModuleCat.{u} Λ, W Y → Subsingleton (Psupp ⟶ Y))
     (N : ModuleCat.{u} Λᵐᵒᵖ)
@@ -1207,14 +1213,14 @@ private lemma smalo_duality_main
           change eN_tr ((algebraMap k Λᵐᵒᵖ c) • x) = c • eN_tr x
           rw [eN_tr.map_smul, algebraMap_smul] }
     exact eNk.symm.finiteDimensional
-  let eN : finDimDualLeft k N ≅ ModuleCat.of Λ (AuslanderReitenTranslate k q) :=
+  let eN : finDimDualLeft k N ≅ ModuleCat.of Λ (AuslanderReitenTranslate k k q) :=
     finDimDualLeftTransposeIso (k := k) q N eN_tr
   have hHomN_iff : ∀ X : ModuleCat.{u} Λ, FiniteDimensional k X →
       (Subsingleton (X ⟶ finDimDualLeft k N) ↔
         Function.Surjective (p.lcomp k X) ∧ Subsingleton (Psupp ⟶ X)) := fun X _hXfin ↦ by
     rw [← q_surj_iff_p_surj_and_subsingleton (k := k) p Psupp X]
     have h1 : Subsingleton (X ⟶ finDimDualLeft k N) ↔
-        Subsingleton (X →ₗ[Λ] AuslanderReitenTranslate k q) :=
+        Subsingleton (X →ₗ[Λ] AuslanderReitenTranslate k k q) :=
       ⟨fun _ ↦ ⟨fun a b ↦ congrArg ModuleCat.Hom.hom (by
           simpa [Category.assoc] using Subsingleton.elim (ModuleCat.ofHom a ≫ eN.inv)
             (ModuleCat.ofHom b ≫ eN.inv) =≫ eN.hom)⟩,
@@ -1222,7 +1228,7 @@ private lemma smalo_duality_main
           have h3 : a ≫ eN.hom = b ≫ eN.hom :=
             ModuleCat.hom_ext (Subsingleton.elim (a ≫ eN.hom).hom (b ≫ eN.hom).hom)
           simpa [Category.assoc] using h3 =≫ eN.inv⟩⟩
-    have h1' : Subsingleton (X →ₗ[Λ] AuslanderReitenTranslate k q) ↔
+    have h1' : Subsingleton (X →ₗ[Λ] AuslanderReitenTranslate k k q) ↔
         Subsingleton (Module.Dual k (((P₁ × Psupp) →ₗ[Λ] X) ⧸ LinearMap.range (q.lcomp k X))) :=
       (LinearMap.auslanderReitenHomCokernelDualEquiv
         (k := k) (E := k) (N := X) q).toEquiv.subsingleton_congr.symm
@@ -1264,7 +1270,7 @@ private lemma smalo_duality_main
       obtain ⟨φ, hφ⟩ := exists_dual_ne_zero (k := k) hne
       exact hφ (by rw [hdual.elim φ 0]; rfl)
     · have hsubP' : Subsingleton
-          (biproduct (fun t : {t : Fin m // IsZero (T t)} ↦ P t.1) ⟶ X) :=
+          (biproduct (fun t : {t : Fin m // IsZero (T t)} ↦ P t.val) ⟶ X) :=
         ⟨fun a b ↦ by
           simpa [Category.assoc] using ePsupp.inv ≫= hsubP.elim (ePsupp.hom ≫ a) (ePsupp.hom ≫ b)⟩
       exact mem_W_of_surj_and_subsingleton (k := k) f hPfin hPproj hPind eΛ hWV hWT hmin
@@ -1306,15 +1312,16 @@ theorem exists_dual_torsionFree_eq_fac {M : ModuleCat.{u} Λ} [FiniteDimensional
     exact isExtOneSplit_of_iso eU.symm (Iso.refl Y) (isExtOneSplit_biproduct _ Y fun
       | true => isExtOneSplit_biproduct T Y fun t ↦ hTsplit t Y hWY
       | false => isExtOneSplit_biproduct _ Y fun t ↦ hCokSplit t Y hWY)
-  let Psupp : ModuleCat.{u} Λ := biproduct (fun t : {t : Fin m // IsZero (T t)} ↦ P t.1)
+  let Psupp : ModuleCat.{u} Λ := biproduct (fun t : {t : Fin m // IsZero (T t)} ↦ P t.val)
   have : FiniteDimensional k Psupp := (finDimProp_iff k Λ Psupp).mp (prop_biproduct_finite
-    (fun t : {t : Fin m // IsZero (T t)} ↦ P t.1) fun t ↦ (finDimProp_iff k Λ _).mpr (hPfin t.1))
+    (fun t : {t : Fin m // IsZero (T t)} ↦ P t.val) fun t ↦ (finDimProp_iff k Λ _).mpr
+        (hPfin t.val))
   have hPsupp_projObj : Projective Psupp := by
     refine ⟨fun {E Z} u e _ ↦ ?_⟩
     have hcomp : ∀ t : {t : Fin m // IsZero (T t)},
-        ∃ v : P t.1 ⟶ E,
-          v ≫ e = biproduct.ι (fun s : {s : Fin m // IsZero (T s)} ↦ P s.1) t ≫ u :=
-      fun t ↦ have := hPproj t.1; ⟨Projective.factorThru _ e, Projective.factorThru_comp _ e⟩
+        ∃ v : P t.val ⟶ E,
+          v ≫ e = biproduct.ι (fun s : {s : Fin m // IsZero (T s)} ↦ P s.val) t ≫ u :=
+      fun t ↦ have := hPproj t.val; ⟨Projective.factorThru _ e, Projective.factorThru_comp _ e⟩
     choose v hv using hcomp
     exact ⟨biproduct.desc v, biproduct.hom_ext' _ _ fun t ↦ by
       rw [← Category.assoc, biproduct.ι_desc, hv t]⟩
@@ -1322,13 +1329,14 @@ theorem exists_dual_torsionFree_eq_fac {M : ModuleCat.{u} Λ} [FiniteDimensional
   have : Module.Finite Λ Psupp := Module.Finite.of_restrictScalars_finite k Λ Psupp
   have hPsupp_orth : ∀ Y : ModuleCat.{u} Λ, W Y → Subsingleton (Psupp ⟶ Y) := fun Y hWY ↦
     ⟨fun a b ↦ biproduct.hom_ext' _ _ fun t ↦ by
-      let ιt : P t.1 ⟶ Psupp := biproduct.ι (fun s : {s : Fin m // IsZero (T s)} ↦ P s.1) t
-      obtain ⟨ha, hha⟩ := happrox t.1 Y hWY (ιt ≫ a)
-      obtain ⟨hb, hhb⟩ := happrox t.1 Y hWY (ιt ≫ b)
-      exact hha.symm.trans ((congrArg (f t.1 ≫ ·) (t.2.eq_of_src ha hb)).trans hhb)⟩
+      let ιt : P t.val ⟶ Psupp := biproduct.ι (fun s : {s : Fin m // IsZero (T s)} ↦ P s.val) t
+      obtain ⟨ha, hha⟩ := happrox t.val Y hWY (ιt ≫ a)
+      obtain ⟨hb, hhb⟩ := happrox t.val Y hWY (ιt ≫ b)
+      exact hha.symm.trans ((congrArg (f t.val ≫ ·) (t.property.eq_of_src ha hb)).trans hhb)⟩
   have : IsArtinianRing Λ := IsArtinianRing.of_finite k Λ
   have : IsNoetherianRing Λ := IsNoetherianRing.of_finite k Λ
   let : Module.Finite Λ U := Module.Finite.of_restrictScalars_finite k Λ U
+  have : Module.FinitePresentation Λ U := Module.finitePresentation_of_finite Λ U
   obtain ⟨pres, hpres⟩ := FiniteProjectivePresentation.exists_isMinimal (M := U)
   let : Module.Finite Λ pres.P₀ := pres.finite₀
   let : Module.Projective Λ pres.P₀ := pres.projective₀

@@ -8,8 +8,10 @@ public import TauCeti.Analysis.Complex.Conformal.Biholomorph
 public import TauCeti.Analysis.Contour.Winding.Number.Basic
 
 import Mathlib.Analysis.Convex.Contractible
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Analysis.Complex.Conformal.ImageSimplyConnected
 import TauCeti.Analysis.Complex.Conformal.Inverse.Function
+import TauCeti.Analysis.Contour.LogDerivFTC
 import TauCeti.Analysis.Contour.Winding.Integer
 import TauCeti.Analysis.Contour.Winding.Number.Circle.Basic
 import TauCeti.Analysis.Contour.Winding.Number.Concat
@@ -69,6 +71,11 @@ $f(\overline{\mathbb{D}})$ and frontier $f(\partial \mathbb{D})$.
   `Complex.differentiableOn_invFunOn_windingInterior`,
   `Complex.conformalAt_invFunOn_windingInterior`: argument-principle univalence and interior domain
   theory.
+
+## References
+
+* Rahim Kargar, Hesam Mahzoon, *Notes on the starlike log--harmonic mappings of order alpha*,
+  arXiv:1711.00896 (2017) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -192,8 +199,10 @@ theorem re_unitCircleWindingNumber_eq_integral
 theorem exists_int_unitCircleWindingNumber
     (hγ : TauCeti.IsPiecewiseC1On (fun t : ℝ ↦ f (Complex.exp ((t : ℂ) * I))) (-Real.pi) Real.pi)
     (hw : w ∉ f '' Metric.sphere (0 : ℂ) 1) :
-    ∃ n : ℤ, unitCircleWindingNumber f w = n :=
-  hγ.exists_int_windingNumber (congrArg f exp_neg_pi_mul_I_eq_exp_pi_mul_I)
+    ∃ n : ℤ, unitCircleWindingNumber f w = n := by
+  obtain ⟨P, hP, hdiff⟩ := hγ.exists_countable_differentiableAt
+  exact TauCeti.Contour.exists_int_windingNumber_of_closed
+    (congrArg f exp_neg_pi_mul_I_eq_exp_pi_mul_I) hP hγ.continuousOn hdiff
     (fun t _ ↦ avoid_exp_mul_I_of_notMem_image_sphere hw t)
 
 private lemma unitCircleWindingNumber_eq_windingNumber_zero_two_pi
@@ -585,8 +594,9 @@ theorem unitCircleWindingNumber_eq_finsum_analyticOrderNatAt {f : ℂ → ℂ} {
     simpa only [g, Function.comp_def, ← sub_eq_add_neg, sub_self] using
       (TauCeti.Contour.windingNumber_translate (γ := fun t : ℝ ↦ f (circleMap 0 1 t))
         (a := 0) (b := 2 * Real.pi) (z₀ := w) (-w)).symm
-  have hbridge := TauCeti.Contour.windingNumber_comp_eq_integral_logDeriv (a := 0) (b := 2 * π)
-    (TauCeti.IsPiecewiseC1On.of_contDiffOn ((contDiff_circleMap (0 : ℂ) 1).of_le le_top).contDiffOn)
+  have hbridge :=
+    (((contDiff_circleMap (0 : ℂ) 1).of_le le_top).contDiffOn.absolutelyContinuousOnInterval
+      (a := 0) (b := 2 * π)).windingNumber_comp_eq_integral_logDeriv
     (fun t _ ↦ hg _ (Metric.sphere_subset_closedBall (circleMap_mem_sphere 0 zero_le_one t)))
     (fun t _ ↦ hg_sph _ (circleMap_mem_sphere 0 zero_le_one t))
   have hdiv := TauCeti.Contour.argumentPrinciple_divisor (c := (0 : ℂ)) (R := 1) zero_le_one
@@ -663,7 +673,7 @@ theorem interior_image_sphere_eq_empty {f : ℂ → ℂ}
     MeasureTheory.addHaar_image_eq_zero_of_differentiableOn_of_addHaar_eq_zero volume hf
       (Measure.addHaar_sphere volume (0 : ℂ) 1)
   by_contra hne
-  obtain ⟨w, hw⟩ := Set.nonempty_iff_ne_empty.mpr hne
+  obtain ⟨w, hw⟩ := Set.ne_empty_iff_nonempty.mp hne
   obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp isOpen_interior w hw
   exact (Metric.measure_ball_pos volume w hr).not_ge
     ((measure_mono (hball.trans interior_subset)).trans hzero.le)

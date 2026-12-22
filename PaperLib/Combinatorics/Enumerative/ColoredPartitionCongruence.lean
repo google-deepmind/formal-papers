@@ -39,6 +39,11 @@ modulo $5$ and $7$ for $p(n)$, and derives congruences modulo $3$ and $9$ for $p
   `PowerSeries.dissect_three_two_weightedPartitionSeries_three_mod_nine`,
   `Combinatorics.weightedPartitionCount_const_three_mod_nine`:
   congruences for $p_{-3}(n)$ modulo $3$ and $9$.
+
+## References
+
+* James A. Sellers, Roberto Tauraso, *Arithmetic properties of MacMahon-type sums of divisors*,
+  arXiv:2411.11404 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

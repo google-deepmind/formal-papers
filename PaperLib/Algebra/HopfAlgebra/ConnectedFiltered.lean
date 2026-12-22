@@ -148,7 +148,7 @@ theorem isConnectedFiltration_iff (F : ℕ → Submodule R B) :
         Coalgebra.comul (R := R) x ∈
           ∑ pq ∈ Finset.antidiagonal n,
             LinearMap.range (_root_.TensorProduct.map (F pq.1).subtype (F pq.2).subtype)) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5, h.6⟩,
+  ⟨fun h ↦ ⟨h.mono, h.exhaustive, h.zero_le_range, h.one_mem_zero, h.mul_mem, h.comul_mem⟩,
    fun ⟨h1, h2, h3, h4, h5, h6⟩ ↦ ⟨h1, h2, h3, h4, h5, h6⟩⟩
 
 /-- In a connected filtered `R`-bialgebra, the supremum of all filtration stages is `⊤`. -/
@@ -254,7 +254,7 @@ theorem IsConnectedGraded.isConnectedFiltration (ℬ : ℕ → Submodule R B) [G
       refine sum_mem fun i hi ↦ ?_
       have hi_le : i < N + 1 := Nat.lt_succ_of_le (Finset.le_sup (f := id) hi)
       exact le_sum_submodule_of_mem (Finset.range (N + 1)) ℬ (Finset.mem_range.mpr hi_le)
-        (DirectSum.decompose ℬ x i).2
+        (DirectSum.decompose ℬ x i).property
     rwa [DirectSum.sum_support_decompose ℬ x] at hsum
   · have hmulp : ∀ i ∈ Finset.range (p + 1), ∀ u ∈ ℬ i, ∀ j ∈ Finset.range (q + 1), ∀ v ∈ ℬ j,
         u * v ∈ F (p + q) := by
@@ -392,19 +392,19 @@ theorem map_augEnd_comul_mem_augFiltration (F : ℕ → Submodule R B) [IsConnec
       rcases pq with ⟨p, q⟩
       cases p with
       | zero =>
-        rw [augEnd_eq_zero_of_mem_zero F u.2, _root_.TensorProduct.zero_tmul]
+        rw [augEnd_eq_zero_of_mem_zero F u.property, _root_.TensorProduct.zero_tmul]
         exact zero_mem target
       | succ p' =>
         cases q with
         | zero =>
-          rw [augEnd_eq_zero_of_mem_zero F v.2, _root_.TensorProduct.tmul_zero]
+          rw [augEnd_eq_zero_of_mem_zero F v.property, _root_.TensorProduct.tmul_zero]
           exact zero_mem target
         | succ q' =>
           refine le_sum_submodule_of_mem posSet term (i := (p' + 1, q' + 1)) ?_ ?_
           · simp only [posSet, Finset.mem_filter, Finset.mem_antidiagonal] at hpq ⊢
             omega
-          · exact ⟨⟨augEnd R B u.1, augEnd_mem_augFiltration F u.2⟩ ⊗ₜ[R]
-              ⟨augEnd R B v.1, augEnd_mem_augFiltration F v.2⟩, rfl⟩
+          · exact ⟨⟨augEnd R B u.val, augEnd_mem_augFiltration F u.property⟩ ⊗ₜ[R]
+              ⟨augEnd R B v.val, augEnd_mem_augFiltration F v.property⟩, rfl⟩
     | add z₁ z₂ hz₁ hz₂ =>
       rw [map_add, map_add]
       exact add_mem hz₁ hz₂
@@ -517,7 +517,7 @@ theorem augEndConvPow_eq_zero_of_mem_filtration (F : ℕ → Submodule R B)
       | tmul u v =>
         simp only [g, LinearMap.comp_apply, _root_.TensorProduct.map_tmul,
           Submodule.subtype_apply, LinearMap.id_apply, LinearMap.mul'_apply]
-        have hv : v.1 ∈ F pq.2 := (mem_augFiltration_iff.mp v.2).1
+        have hv : v.val ∈ F pq.2 := (mem_augFiltration_iff.mp v.property).1
         rw [ih pq.2 (by omega) (by omega) hv, mul_zero]
       | add z₁ z₂ hz₁ hz₂ => rw [map_add, map_add, hz₁, hz₂, add_zero]
 

@@ -93,6 +93,8 @@ $0$ at $n = 0$ by convention):
   Springer-Verlag, New York, 1982, doi:10.1007/978-1-4757-1779-2.
 - Gérald Tenenbaum, *Introduction to Analytic and Probabilistic Number Theory*,
   American Mathematical Society, Providence, RI, 2015, doi:10.1090/gsm/163.
+* Udvas Acharjee, N. Uday Kiran, *Some Generalizations of Totient Function with Elementary
+  Symmetric Sums*, arXiv:2511.19502 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1000,10 +1002,10 @@ theorem sysUnionRootCount_eq_sum_sysZeroCount {σ : Type*} [Fintype σ]
   rw [hie, ← Finset.sum_attach (F.powerset.filter Finset.Nonempty)
     (fun G ↦ (-1 : ℤ) ^ (G.card + 1) * (sysZeroCount G r : ℤ))]
   refine Finset.sum_congr rfl fun G _ ↦ ?_
-  have hGne : G.1.Nonempty := (Finset.mem_filter.mp G.2).2
-  have hinf : G.1.inf' hGne A =
+  have hGne : G.val.Nonempty := (Finset.mem_filter.mp G.property).2
+  have hinf : G.val.inf' hGne A =
       (Finset.univ : Finset (σ → ZMod r)).filter fun x ↦
-        ∀ f ∈ G.1, f.eval₂ (Int.castRingHom (ZMod r)) x = 0 := by
+        ∀ f ∈ G.val, f.eval₂ (Int.castRingHom (ZMod r)) x = 0 := by
     ext x
     simp [A]
   rw [hinf, ← sysZeroCount_eq_card_zmod]
@@ -1021,7 +1023,7 @@ private lemma sum_powerset_nonempty_neg_one_pow {α : Type*} {F : Finset α}
     congr 1
     refine Finset.sum_congr (Finset.ext fun G ↦ ?_) fun _ _ ↦ rfl
     simp only [Finset.mem_erase, Finset.mem_powerset, Finset.mem_filter,
-      Finset.nonempty_iff_ne_empty, and_comm]
+      Finset.ne_empty_iff_nonempty, and_comm]
   have hsum0 := Finset.sum_powerset_neg_one_pow_card_of_nonempty hF
   rw [hsum0, Finset.card_empty, pow_zero] at hsplit
   have hneg :
@@ -1140,9 +1142,9 @@ theorem sysWeakTotient_prime_pow_eq_sum_sysStrongTotient {σ : Type*} [Fintype �
         (fun G ↦ (-1 : ℤ) ^ (G.card + 1) *
           ((p : ℤ) ^ Fintype.card σ - (sysUnionRootCount G p : ℤ)))]
       refine Finset.sum_congr rfl fun G _ ↦ ?_
-      have hGne : G.1.Nonempty := (Finset.mem_filter.mp G.2).2
-      rw [hcomp_inf G.1 hGne, Finset.card_compl, Fintype.card_fun, ZMod.card,
-        ← sysUnionRootCount_eq_card_zmod, Nat.cast_sub (sysUnionRootCount_le G.1 p),
+      have hGne : G.val.Nonempty := (Finset.mem_filter.mp G.property).2
+      rw [hcomp_inf G.val hGne, Finset.card_compl, Fintype.card_fun, ZMod.card,
+        ← sysUnionRootCount_eq_card_zmod, Nat.cast_sub (sysUnionRootCount_le G.val p),
         Nat.cast_pow]
     have hsplit_sum :
         ∑ G ∈ F.powerset with G.Nonempty,

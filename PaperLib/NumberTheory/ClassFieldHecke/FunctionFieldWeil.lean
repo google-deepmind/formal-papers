@@ -420,9 +420,9 @@ private lemma card_degreeClass_eq_le_classNumber {k F : Type*} [Field k] [Field 
     let e : {c : (Place.orderSystem hF).ClassGroup // Divisor.degreeClass hF c = m} ≃
         ↥(Divisor.degreeClass hF).ker :=
       { toFun := fun c ↦
-          ⟨c.1 - c₀, by rw [AddMonoidHom.mem_ker, map_sub, c.2, hc₀, sub_self]⟩
+          ⟨c.val - c₀, by rw [AddMonoidHom.mem_ker, map_sub, c.property, hc₀, sub_self]⟩
         invFun := fun z ↦
-          ⟨z.1 + c₀, by rw [map_add, AddMonoidHom.mem_ker.mp z.2, zero_add, hc₀]⟩
+          ⟨z.val + c₀, by rw [map_add, AddMonoidHom.mem_ker.mp z.property, zero_add, hc₀]⟩
         left_inv := fun c ↦ Subtype.ext (sub_add_cancel _ _)
         right_inv := fun z ↦ Subtype.ext (add_sub_cancel_right _ _) }
     rw [Divisor.classNumber_def, Nat.card_congr e]
@@ -528,7 +528,7 @@ theorem exists_divisor_degree_one {Fq F : Type*} [Field Fq] [Finite Fq] [Field F
       (push φ D).coeff Q =
         if φ (Q.restrict Fq F) = Q then D.coeff (Q.restrict Fq F) else 0 := by
     change (Finsupp.sum D fun P c ↦ c • AlgebraicGeometry.WeilDivisor.ofPoint (φ P)) Q = _
-    rw [Finsupp.sum, Finsupp.finsetSum_apply]
+    rw [Finsupp.sum, sum_apply]
     split_ifs with hQ
     · rw [Finset.sum_eq_single (Q.restrict Fq F)]
       · change (D (Q.restrict Fq F) •
@@ -587,13 +587,13 @@ theorem exists_divisor_degree_one {Fq F : Type*} [Field Fq] [Finite Fq] [Field F
       ⟨(Place.orderSystem hF).divisorClass ((t : ℤ) • Dδ), by
         rw [Divisor.degreeClass_divisorClass, Divisor.degree_zsmul, hDδ]; push_cast; ring⟩
     rw [finsum_eq_sum_of_fintype] at hpart
-    have hterm : q ^ Divisor.classDim hF c₀.1 - 1 ≤
+    have hterm : q ^ Divisor.classDim hF c₀.val - 1 ≤
         (q - 1) * Divisor.effectiveDivisorCount Fq F (t * δ) := by
       rw [hpart]
       exact Finset.single_le_sum (f := fun c : {c : (Place.orderSystem hF).ClassGroup //
-          Divisor.degreeClass hF c = ((t * δ : ℕ) : ℤ)} ↦ q ^ Divisor.classDim hF c.1 - 1)
+          Divisor.degreeClass hF c = ((t * δ : ℕ) : ℤ)} ↦ q ^ Divisor.classDim hF c.val - 1)
         (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ c₀)
-    have hdim : t * δ + 1 - g ≤ Divisor.classDim hF c₀.1 := by
+    have hdim : t * δ + 1 - g ≤ Divisor.classDim hF c₀.val := by
       change t * δ + 1 - g ≤
         Divisor.classDim hF ((Place.orderSystem hF).divisorClass ((t : ℤ) • Dδ))
       rw [Divisor.classDim_divisorClass]
@@ -627,15 +627,15 @@ theorem exists_divisor_degree_one {Fq F : Type*} [Field Fq] [Finite Fq] [Field F
     rw [hcardk', finsum_eq_sum_of_fintype] at hpart
     have hbound : ∑ c : {c : (Place.orderSystem hF').ClassGroup //
           Divisor.degreeClass hF' c = (m : ℤ)},
-        ((q ^ ℓ) ^ Divisor.classDim hF' c.1 - 1) ≤
+        ((q ^ ℓ) ^ Divisor.classDim hF' c.val - 1) ≤
         Divisor.classNumber hF' * (q ^ ℓ) ^ (m + 1) := by
       have hle_each : ∀ c : {c : (Place.orderSystem hF').ClassGroup //
           Divisor.degreeClass hF' c = (m : ℤ)},
-          (q ^ ℓ) ^ Divisor.classDim hF' c.1 - 1 ≤ (q ^ ℓ) ^ (m + 1) := fun c ↦ by
-        obtain ⟨D, hD⟩ := (Place.orderSystem hF').divisorClass_surjective c.1
+          (q ^ ℓ) ^ Divisor.classDim hF' c.val - 1 ≤ (q ^ ℓ) ^ (m + 1) := fun c ↦ by
+        obtain ⟨D, hD⟩ := (Place.orderSystem hF').divisorClass_surjective c.val
         have hDdeg : Divisor.degree D = (m : ℤ) := by
-          rw [← Divisor.degreeClass_divisorClass hF' D, hD, c.2]
-        have hdim_eq : Divisor.classDim hF' c.1 = m + 1 - g := by
+          rw [← Divisor.degreeClass_divisorClass hF' D, hD, c.property]
+        have hdim_eq : Divisor.classDim hF' c.val = m + 1 - g := by
           rw [← hD, Divisor.classDim_divisorClass]
           have hRR := Divisor.dim_eq_degree_add_one_sub_genus_of_two_mul_genus_sub_one_le_degree
             hF' hex' (D := D) (by rw [hgen', hDdeg]; omega)
@@ -645,7 +645,7 @@ theorem exists_divisor_degree_one {Fq F : Type*} [Field Fq] [Finite Fq] [Field F
         exact (Nat.sub_le _ 1).trans
           (Nat.pow_le_pow_right (Nat.one_le_pow _ _ (by omega)) (by omega))
       calc ∑ c : {c : (Place.orderSystem hF').ClassGroup //
-              Divisor.degreeClass hF' c = (m : ℤ)}, ((q ^ ℓ) ^ Divisor.classDim hF' c.1 - 1)
+              Divisor.degreeClass hF' c = (m : ℤ)}, ((q ^ ℓ) ^ Divisor.classDim hF' c.val - 1)
           ≤ ∑ _c : {c : (Place.orderSystem hF').ClassGroup //
               Divisor.degreeClass hF' c = (m : ℤ)}, (q ^ ℓ) ^ (m + 1) :=
             Finset.sum_le_sum fun c _ ↦ hle_each c
@@ -668,63 +668,63 @@ theorem exists_divisor_degree_one {Fq F : Type*} [Field Fq] [Finite Fq] [Field F
   have hℓm : ℓ * m = (2 * K + N) * δ := by
     simp only [m, hs]; ring
   let Dom := Σ j : Fin (N + 1),
-    ↥(Divisor.effectiveDivisorsOfDegree Fq F ((K + j.1) * δ)) ×
-    ↥(Divisor.effectiveDivisorsOfDegree Fq F ((K + N - j.1) * δ))
+    ↥(Divisor.effectiveDivisorsOfDegree Fq F ((K + j.val) * δ)) ×
+    ↥(Divisor.effectiveDivisorsOfDegree Fq F ((K + N - j.val) * δ))
   let Fmap : Dom → ↥(Divisor.effectiveDivisorsOfDegree k' F' m) := fun ⟨j, D₁, D₂⟩ ↦
-    ⟨push φ₀ D₁.1 + push φ₁ D₂.1, by
+    ⟨push φ₀ D₁.val + push φ₁ D₂.val, by
       rw [Divisor.mem_effectiveDivisorsOfDegree_iff]
-      refine ⟨add_nonneg (hpush_nonneg φ₀ hφ₀ D₁.2.1)
-        (hpush_nonneg φ₁ hφ₁ D₂.2.1), ?_⟩
+      refine ⟨add_nonneg (hpush_nonneg φ₀ hφ₀ D₁.property.1)
+        (hpush_nonneg φ₁ hφ₁ D₂.property.1), ?_⟩
       refine mul_left_cancel₀ (by exact_mod_cast (show ℓ ≠ 0 by omega) : (ℓ : ℤ) ≠ 0) ?_
-      rw [map_add, mul_add, hpush_deg φ₀ hφ₀ D₁.1, hpush_deg φ₁ hφ₁ D₂.1,
-        D₁.2.2, D₂.2.2]
-      have hj : j.1 ≤ N := Nat.lt_succ_iff.mp j.2
-      have hnat : (K + j.1) * δ + (K + N - j.1) * δ = ℓ * m := by
+      rw [map_add, mul_add, hpush_deg φ₀ hφ₀ D₁.val, hpush_deg φ₁ hφ₁ D₂.val,
+        D₁.property.2, D₂.property.2]
+      have hj : j.val ≤ N := Nat.lt_succ_iff.mp j.isLt
+      have hnat : (K + j.val) * δ + (K + N - j.val) * δ = ℓ * m := by
         rw [hℓm, ← Nat.add_mul]; congr 1; omega
       exact_mod_cast hnat⟩
   have hFmap_inj : Function.Injective Fmap := by
     rintro ⟨j₁, D₁, E₁⟩ ⟨j₂, D₂, E₂⟩ heq
     have hval := congrArg Subtype.val heq
     dsimp only [Fmap] at hval
-    have hD : D₁.1 = D₂.1 := by
+    have hD : D₁.val = D₂.val := by
       ext P
       have hc := congrArg (fun D : Divisor k' F' ↦ D.coeff (φ₀ P)) hval
       simp only [AlgebraicGeometry.WeilDivisor.coeff_add, hpush_coeff φ₀ hφ₀,
         hpush_coeff φ₁ hφ₁, hφ₀, ite_true, ite_eq_right (hφne P).symm, add_zero] at hc
       exact hc
-    have hE : E₁.1 = E₂.1 := by
+    have hE : E₁.val = E₂.val := by
       ext P
       have hc := congrArg (fun D : Divisor k' F' ↦ D.coeff (φ₁ P)) hval
       simp only [AlgebraicGeometry.WeilDivisor.coeff_add, hpush_coeff φ₀ hφ₀,
         hpush_coeff φ₁ hφ₁, hφ₁, ite_true, ite_eq_right (hφne P), zero_add] at hc
       exact hc
     have hj_eq : j₁ = j₂ := by
-      have hd1 := D₁.2.2
-      have hd2 := D₂.2.2
+      have hd1 := D₁.property.2
+      have hd2 := D₂.property.2
       rw [hD] at hd1
-      have hdeg_eq : (K + j₁.1) * δ = (K + j₂.1) * δ := by exact_mod_cast hd1.symm.trans hd2
-      have hk_eq : K + j₁.1 = K + j₂.1 := Nat.eq_of_mul_eq_mul_right hδ_pos hdeg_eq
+      have hdeg_eq : (K + j₁.val) * δ = (K + j₂.val) * δ := by exact_mod_cast hd1.symm.trans hd2
+      have hk_eq : K + j₁.val = K + j₂.val := Nat.eq_of_mul_eq_mul_right hδ_pos hdeg_eq
       exact Fin.ext (by omega)
     subst hj_eq
     exact congrArg (Sigma.mk j₁) (Prod.ext (Subtype.ext hD) (Subtype.ext hE))
   have _ : Finite ↥(Divisor.effectiveDivisorsOfDegree k' F' m) :=
     (Divisor.finite_effectiveDivisorsOfDegree hF' m).to_subtype
   have _ : ∀ j : Fin (N + 1),
-      Finite ↥(Divisor.effectiveDivisorsOfDegree Fq F ((K + j.1) * δ)) := fun j ↦
+      Finite ↥(Divisor.effectiveDivisorsOfDegree Fq F ((K + j.val) * δ)) := fun j ↦
     (Divisor.finite_effectiveDivisorsOfDegree hF _).to_subtype
   have _ : ∀ j : Fin (N + 1),
-      Finite ↥(Divisor.effectiveDivisorsOfDegree Fq F ((K + N - j.1) * δ)) := fun j ↦
+      Finite ↥(Divisor.effectiveDivisorsOfDegree Fq F ((K + N - j.val) * δ)) := fun j ↦
     (Divisor.finite_effectiveDivisorsOfDegree hF _).to_subtype
   have hcard_le : Nat.card Dom ≤ Divisor.effectiveDivisorCount k' F' m := by
     rw [Divisor.effectiveDivisorCount_def]
     exact Nat.card_le_card_of_injective Fmap hFmap_inj
   have hdom_card : Nat.card Dom = ∑ j : Fin (N + 1),
-      Divisor.effectiveDivisorCount Fq F ((K + j.1) * δ) *
-      Divisor.effectiveDivisorCount Fq F ((K + N - j.1) * δ) := by
+      Divisor.effectiveDivisorCount Fq F ((K + j.val) * δ) *
+      Divisor.effectiveDivisorCount Fq F ((K + N - j.val) * δ) := by
     let _ (j : Fin (N + 1)) :=
-      Fintype.ofFinite ↥(Divisor.effectiveDivisorsOfDegree Fq F ((K + j.1) * δ))
+      Fintype.ofFinite ↥(Divisor.effectiveDivisorsOfDegree Fq F ((K + j.val) * δ))
     let _ (j : Fin (N + 1)) :=
-      Fintype.ofFinite ↥(Divisor.effectiveDivisorsOfDegree Fq F ((K + N - j.1) * δ))
+      Fintype.ofFinite ↥(Divisor.effectiveDivisorsOfDegree Fq F ((K + N - j.val) * δ))
     let _ : Fintype Dom := inferInstance
     rw [Nat.card_eq_fintype_card]
     dsimp only [Dom]
@@ -738,23 +738,23 @@ theorem exists_divisor_degree_one {Fq F : Type*} [Field Fq] [Finite Fq] [Field F
         = ∑ _j : Fin (N + 1), q ^ (ℓ * m - 2 * g - 2) := by
           rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
       _ ≤ ∑ j : Fin (N + 1),
-          Divisor.effectiveDivisorCount Fq F ((K + j.1) * δ) *
-          Divisor.effectiveDivisorCount Fq F ((K + N - j.1) * δ) := by
+          Divisor.effectiveDivisorCount Fq F ((K + j.val) * δ) *
+          Divisor.effectiveDivisorCount Fq F ((K + N - j.val) * δ) := by
         refine Finset.sum_le_sum fun j _ ↦ ?_
-        have hj : j.1 ≤ N := Nat.lt_succ_iff.mp j.2
-        have h1 := hlow (K + j.1) (by omega)
-        have h2 := hlow (K + N - j.1) (by omega)
-        have hexp : ((K + j.1) * δ - g - 1) + ((K + N - j.1) * δ - g - 1) =
+        have hj : j.val ≤ N := Nat.lt_succ_iff.mp j.isLt
+        have h1 := hlow (K + j.val) (by omega)
+        have h2 := hlow (K + N - j.val) (by omega)
+        have hexp : ((K + j.val) * δ - g - 1) + ((K + N - j.val) * δ - g - 1) =
             ℓ * m - 2 * g - 2 := by
-          have ha : g + 1 ≤ (K + j.1) * δ := by
-            have := Nat.le_mul_of_pos_right (K + j.1) hδ_pos; omega
-          have hb : g + 1 ≤ (K + N - j.1) * δ := by
-            have := Nat.le_mul_of_pos_right (K + N - j.1) hδ_pos; omega
-          have hsum_ab : (K + j.1) * δ + (K + N - j.1) * δ = ℓ * m := by
+          have ha : g + 1 ≤ (K + j.val) * δ := by
+            have := Nat.le_mul_of_pos_right (K + j.val) hδ_pos; omega
+          have hb : g + 1 ≤ (K + N - j.val) * δ := by
+            have := Nat.le_mul_of_pos_right (K + N - j.val) hδ_pos; omega
+          have hsum_ab : (K + j.val) * δ + (K + N - j.val) * δ = ℓ * m := by
             rw [hℓm, ← Nat.add_mul]; congr 1; omega
           omega
         calc q ^ (ℓ * m - 2 * g - 2)
-            = q ^ ((K + j.1) * δ - g - 1) * q ^ ((K + N - j.1) * δ - g - 1) := by
+            = q ^ ((K + j.val) * δ - g - 1) * q ^ ((K + N - j.val) * δ - g - 1) := by
               rw [← pow_add, hexp]
           _ ≤ _ := Nat.mul_le_mul h1 h2
   have hm_ge : 2 * g ≤ m := by

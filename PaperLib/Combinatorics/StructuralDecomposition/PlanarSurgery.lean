@@ -73,11 +73,11 @@ lemma isSimpleCycle_map_val_of_induce {G : SimpleGraph V} {D : Set V} {C : List 
   rcases hC with ⟨hnodup, hlen, hadj⟩
   refine ⟨hnodup.map Subtype.val_injective, by simpa using hlen, fun i hi ↦ ?_⟩
   have hi' : i < C.length := by simpa using hi
-  have h : G.Adj (C[i]'hi').1 (C[(i + 1) % C.length]'(Nat.mod_lt _ (by omega))).1 := hadj i hi'
+  have h : G.Adj (C[i]'hi').val (C[(i + 1) % C.length]'(Nat.mod_lt _ (by omega))).val := hadj i hi'
   simpa only [List.getElem_map, List.length_map] using h
 
 lemma cycleEdgeSet_map_val_iff {D : Set V} {C : List D} {x y : D} :
-    s(x.1, y.1) ∈ cycleEdgeSet (C.map Subtype.val) ↔ s(x, y) ∈ cycleEdgeSet C := by
+    s(x.val, y.val) ∈ cycleEdgeSet (C.map Subtype.val) ↔ s(x, y) ∈ cycleEdgeSet C := by
   constructor
   · rintro ⟨i, hi, heq⟩
     have hi' : i < C.length := by simpa using hi
@@ -102,13 +102,13 @@ lemma cycleCurve_induce_eq {G : SimpleGraph V} {ν : V → ℂ}
   simp only [mem_cycleCurve_iff]
   constructor
   · rintro ⟨u, v, huv, he, hz⟩
-    exact ⟨u.1, v.1, huv, cycleEdgeSet_map_val_iff.mpr he, hz⟩
+    exact ⟨u.val, v.val, huv, cycleEdgeSet_map_val_iff.mpr he, hz⟩
   · rintro ⟨u, v, huv, he, hz⟩
     obtain ⟨i, hi, heq⟩ := he
     have hi' : i < C.length := by simpa using hi
     let a : D := C[i]
     let b : D := C[(i + 1) % C.length]'(Nat.mod_lt _ (by omega))
-    have hab_eq : s(u, v) = s(a.1, b.1) := by
+    have hab_eq : s(u, v) = s(a.val, b.val) := by
       simpa only [List.length_map, List.getElem_map] using heq
     rcases Sym2.eq_iff.mp hab_eq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · exact ⟨a, b, huv, ⟨i, hi', rfl⟩, hz⟩
@@ -122,9 +122,9 @@ theorem block_outerCycle [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
     (h : IsOuterCycleDrawing G ν γ C) {D : Set V} (hD2 : (G.induce D).IsVertexConnected 2) :
     ∃ C_D : List D,
       IsOuterCycleDrawing (G.induce D) (ν ∘ Subtype.val) (fun _ _ huv ↦ γ huv) C_D ∧
-      (∀ x : D, x.1 ∈ C → x ∈ C_D) ∧
-      (∀ x y : D, s(x.1, y.1) ∈ cycleEdgeSet C → s(x, y) ∈ cycleEdgeSet C_D) ∧
-      (∀ (x : D) (y : V), G.Adj x.1 y →
+      (∀ x : D, x.val ∈ C → x ∈ C_D) ∧
+      (∀ x y : D, s(x.val, y.val) ∈ cycleEdgeSet C → s(x, y) ∈ cycleEdgeSet C_D) ∧
+      (∀ (x : D) (y : V), G.Adj x.val y →
         ν y ∈ jordanOutside (cycleCurve ν γ (C_D.map Subtype.val)) → x ∈ C_D) := by
   let f : Copy (G.induce D) G :=
     ⟨⟨Subtype.val, fun h ↦ h⟩, Subtype.val_injective⟩
@@ -137,23 +137,23 @@ theorem block_outerCycle [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
       cycleCurve ν γ (C_D.map Subtype.val) := cycleCurve_induce_eq C_D
   refine ⟨C_D, hOCD, ?_, ?_, ?_⟩
   · intro x hxC
-    have hfh : ν x.1 ∈ filledHull (cycleCurve ν γ (C_D.map Subtype.val)) :=
+    have hfh : ν x.val ∈ filledHull (cycleCurve ν γ (C_D.map Subtype.val)) :=
       hcurve ▸ hOCD.vertex_mem_filledHull x
-    have hmem : x.1 ∈ C_D.map Subtype.val :=
+    have hmem : x.val ∈ C_D.map Subtype.val :=
       h.mem_cycle_of_mem_parentCycle_of_mem_filledHull hCD_G hxC hfh
     rw [List.mem_map] at hmem
     obtain ⟨y, hy, hyx⟩ := hmem
     exact Subtype.ext hyx ▸ hy
   · intro x y heC
-    have hxy : G.Adj x.1 y.1 := h.cycle.adj_of_mem_cycleEdgeSet heC
+    have hxy : G.Adj x.val y.val := h.cycle.adj_of_mem_cycleEdgeSet heC
     have hsub : range (γ hxy) ⊆ filledHull (cycleCurve ν γ (C_D.map Subtype.val)) :=
       hcurve ▸ hOCD.edge_subset_filledHull (u := x) (v := y) hxy
     exact cycleEdgeSet_map_val_iff.mp
       (h.edge_mem_cycle_of_mem_parentCycle hCD_G hxy heC hsub)
   · intro x y hxy hy_out
-    have hfh : ν x.1 ∈ filledHull (cycleCurve ν γ (C_D.map Subtype.val)) :=
+    have hfh : ν x.val ∈ filledHull (cycleCurve ν γ (C_D.map Subtype.val)) :=
       hcurve ▸ hOCD.vertex_mem_filledHull x
-    have hmem : x.1 ∈ C_D.map Subtype.val :=
+    have hmem : x.val ∈ C_D.map Subtype.val :=
       IsPlanarDrawing.mem_cycle_of_adj_jordanOutside h.drawing hCD_G hxy hfh hy_out
     rw [List.mem_map] at hmem
     obtain ⟨z, hz, hzx⟩ := hmem
@@ -170,7 +170,7 @@ variable {V : Type*}
 private lemma image_Ioo_symm_eq {a b : ℂ} {p : _root_.Path a b} (hp : Injective p) :
     p.symm '' Ioo (0 : I) 1 = p '' Ioo (0 : I) 1 := by
   have h1 := _root_.Path.range_sdiff_endpoints_eq_image_Ioo
-    ((_root_.Path.injective_symm_iff p).mpr hp)
+    (_root_.Path.injective_symm_iff.mpr hp)
   have h2 := _root_.Path.range_sdiff_endpoints_eq_image_Ioo hp
   rw [← h1, ← h2, _root_.Path.symm_range, pair_comm]
 
@@ -184,7 +184,7 @@ theorem degTwoReduce_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
     ∃ (hu : u ≠ v) (hx : x ≠ v) (C' : List ({w : V | w ≠ v} : Set V))
       (γ' : ∀ ⦃a b : ({w : V | w ≠ v} : Set V)⦄,
         (addEdge (G.induce {w : V | w ≠ v}) ⟨u, hu⟩ ⟨x, hx⟩).Adj a b →
-          _root_.Path (ν a.1) (ν b.1)),
+          _root_.Path (ν a.val) (ν b.val)),
       IsOuterCycleDrawing (addEdge (G.induce {w : V | w ≠ v}) ⟨u, hu⟩ ⟨x, hx⟩)
         (ν ∘ Subtype.val) γ' C' ∧
       C'.map Subtype.val = x :: rest ∧
@@ -227,8 +227,8 @@ theorem degTwoReduce_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
   have hα_ioo : α '' Ioo (0 : I) 1 =
       (γ huv '' Ioo (0 : I) 1) ∪ {ν v} ∪ (γ hvx '' Ioo (0 : I) 1) :=
     h.drawing.image_Ioo_trans_of_ne huv hvx hux_ne
-  let γ' : ∀ ⦃a b : V'⦄, G'.Adj a b → _root_.Path (ν a.1) (ν b.1) := fun a b hab ↦
-    if hG : G.Adj a.1 b.1 then γ hG
+  let γ' : ∀ ⦃a b : V'⦄, G'.Adj a b → _root_.Path (ν a.val) (ν b.val) := fun a b hab ↦
+    if hG : G.Adj a.val b.val then γ hG
     else if ha : a = u' ∧ b = x' then
       ha.1.symm ▸ ha.2.symm ▸ α
     else
@@ -239,10 +239,10 @@ theorem degTwoReduce_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
           · exact (ha ⟨h1, h2⟩).elim
           · exact ⟨h1, h2⟩
       hba.1.symm ▸ hba.2.symm ▸ α.symm
-  have hγ'_old : ∀ ⦃a b : V'⦄ (hab : G'.Adj a b) (hG : G.Adj a.1 b.1),
+  have hγ'_old : ∀ ⦃a b : V'⦄ (hab : G'.Adj a b) (hG : G.Adj a.val b.val),
       γ' hab = γ hG := fun a b hab hG ↦ by simp only [γ', hG, ↓reduceDIte]
   have hγ'_new_range : ∀ ⦃a b : V'⦄ (hab : G'.Adj a b),
-      ¬ G.Adj a.1 b.1 → range (γ' hab) = range α := fun a b hab hG ↦ by
+      ¬ G.Adj a.val b.val → range (γ' hab) = range α := fun a b hab hG ↦ by
     simp only [γ', hG, ↓reduceDIte]
     split_ifs with ha
     · rcases ha with ⟨rfl, rfl⟩; rfl
@@ -252,7 +252,7 @@ theorem degTwoReduce_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
         · exact (ha ⟨h1, h2⟩).elim
         · subst h1; subst h2; exact _root_.Path.symm_range α
   have hγ'_new_ioo : ∀ ⦃a b : V'⦄ (hab : G'.Adj a b),
-      ¬ G.Adj a.1 b.1 → γ' hab '' Ioo (0 : I) 1 = α '' Ioo (0 : I) 1 := fun a b hab hG ↦ by
+      ¬ G.Adj a.val b.val → γ' hab '' Ioo (0 : I) 1 = α '' Ioo (0 : I) 1 := fun a b hab hG ↦ by
     simp only [γ', hG, ↓reduceDIte]
     split_ifs with ha
     · rcases ha with ⟨rfl, rfl⟩; rfl
@@ -265,7 +265,7 @@ theorem degTwoReduce_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
     rw [isPlanarDrawing_iff]
     refine ⟨h.drawing.injective_vertex.comp Subtype.val_injective, ?_, ?_, ?_, ?_⟩
     · intro a b hab
-      by_cases hG : G.Adj a.1 b.1
+      by_cases hG : G.Adj a.val b.val
       · rw [hγ'_old hab hG]; exact h.drawing.injective_arc hG
       · simp only [γ', hG, ↓reduceDIte]
         split_ifs with ha
@@ -274,51 +274,51 @@ theorem degTwoReduce_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
           · exact (hG h1).elim
           · rcases Sym2.eq_iff.mp heq with ⟨h1, h2⟩ | ⟨h1, h2⟩
             · exact (ha ⟨h1, h2⟩).elim
-            · subst h1; subst h2; exact (_root_.Path.injective_symm_iff α).mpr hα_inj
+            · subst h1; subst h2; exact _root_.Path.injective_symm_iff.mpr hα_inj
     · intro a b hab
-      by_cases hG : G.Adj a.1 b.1
+      by_cases hG : G.Adj a.val b.val
       · rw [hγ'_old hab.symm hG.symm, hγ'_old hab hG]; exact h.drawing.range_symm hG
       · rw [hγ'_new_range hab.symm (fun hba ↦ hG hba.symm), hγ'_new_range hab hG]
     · intro a b hab w
-      by_cases hG : G.Adj a.1 b.1
-      · rw [hγ'_old hab hG]; exact h.drawing.vertex_notMem_image_Ioo hG w.1
+      by_cases hG : G.Adj a.val b.val
+      · rw [hγ'_old hab hG]; exact h.drawing.vertex_notMem_image_Ioo hG w.val
       · rw [hγ'_new_ioo hab hG, hα_ioo]
         rintro ((h1 | h2) | h3)
-        · exact h.drawing.vertex_notMem_image_Ioo huv w.1 h1
-        · exact w.2 (h.drawing.injective_vertex (mem_singleton_iff.mp h2))
-        · exact h.drawing.vertex_notMem_image_Ioo hvx w.1 h3
+        · exact h.drawing.vertex_notMem_image_Ioo huv w.val h1
+        · exact w.property (h.drawing.injective_vertex (mem_singleton_iff.mp h2))
+        · exact h.drawing.vertex_notMem_image_Ioo hvx w.val h3
     · intro a b c d hab hcd hne
-      by_cases hG1 : G.Adj a.1 b.1
+      by_cases hG1 : G.Adj a.val b.val
       · rw [hγ'_old hab hG1]
-        by_cases hG2 : G.Adj c.1 d.1
+        by_cases hG2 : G.Adj c.val d.val
         · rw [hγ'_old hcd hG2]
           refine h.drawing.disjoint_image_Ioo hG1 hG2 fun heq ↦ hne ?_
           rcases Sym2.eq_iff.mp heq with ⟨h1, h2⟩ | ⟨h1, h2⟩
           · rw [Subtype.ext h1, Subtype.ext h2]
           · rw [Subtype.ext h1, Subtype.ext h2, Sym2.eq_swap]
         · rw [hγ'_new_ioo hcd hG2, hα_ioo]
-          have hne1 : s(a.1, b.1) ≠ s(u, v) := fun heq ↦ by
+          have hne1 : s(a.val, b.val) ≠ s(u, v) := fun heq ↦ by
             rcases Sym2.eq_iff.mp heq with ⟨-, h2⟩ | ⟨h1, -⟩
-            · exact b.2 h2
-            · exact a.2 h1
-          have hne2 : s(a.1, b.1) ≠ s(v, x) := fun heq ↦ by
+            · exact b.property h2
+            · exact a.property h1
+          have hne2 : s(a.val, b.val) ≠ s(v, x) := fun heq ↦ by
             rcases Sym2.eq_iff.mp heq with ⟨h1, -⟩ | ⟨-, h2⟩
-            · exact a.2 h1
-            · exact b.2 h2
+            · exact a.property h1
+            · exact b.property h2
           exact ((h.drawing.disjoint_image_Ioo hG1 huv hne1).union_right
             (disjoint_singleton_right.mpr (h.drawing.vertex_notMem_image_Ioo hG1 v))).union_right
             (h.drawing.disjoint_image_Ioo hG1 hvx hne2)
       · rw [hγ'_new_ioo hab hG1, hα_ioo]
-        by_cases hG2 : G.Adj c.1 d.1
+        by_cases hG2 : G.Adj c.val d.val
         · rw [hγ'_old hcd hG2]
-          have hne1 : s(u, v) ≠ s(c.1, d.1) := fun heq ↦ by
+          have hne1 : s(u, v) ≠ s(c.val, d.val) := fun heq ↦ by
             rcases Sym2.eq_iff.mp heq with ⟨-, h2⟩ | ⟨-, h2⟩
-            · exact d.2 h2.symm
-            · exact c.2 h2.symm
-          have hne2 : s(v, x) ≠ s(c.1, d.1) := fun heq ↦ by
+            · exact d.property h2.symm
+            · exact c.property h2.symm
+          have hne2 : s(v, x) ≠ s(c.val, d.val) := fun heq ↦ by
             rcases Sym2.eq_iff.mp heq with ⟨h1, -⟩ | ⟨h1, -⟩
-            · exact c.2 h1.symm
-            · exact d.2 h1.symm
+            · exact c.property h1.symm
+            · exact d.property h1.symm
           exact ((h.drawing.disjoint_image_Ioo huv hG2 hne1).union_left
             (disjoint_singleton_left.mpr (h.drawing.vertex_notMem_image_Ioo hG2 v))).union_left
             (h.drawing.disjoint_image_Ioo hvx hG2 hne2)
@@ -334,7 +334,7 @@ theorem degTwoReduce_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
     simp [C']
   have hC'_len : C'.length = rest.length + 1 := by
     have := congrArg List.length hC'_map; simpa using this
-  have hC'_get : ∀ (i : ℕ) (hi : i < C'.length), (C'[i]'hi).1 = (x :: rest)[i]'(by
+  have hC'_get : ∀ (i : ℕ) (hi : i < C'.length), (C'[i]'hi).val = (x :: rest)[i]'(by
       simpa [hC'_len] using hi) := fun i hi ↦ by
     have h1 := congrArg (fun L ↦ L[i]?) hC'_map
     simp only [List.getElem?_map, List.getElem?_eq_getElem hi,
@@ -360,7 +360,7 @@ theorem degTwoReduce_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
       have hmod : (i + 1) % C'.length = i + 1 := Nat.mod_eq_of_lt hi1
       simp only [hmod]
       apply le_addEdge
-      change G.Adj (C'[i]'hi).1 (C'[i + 1]'hi1).1
+      change G.Adj (C'[i]'hi).val (C'[i + 1]'hi1).val
       rw [hC'_get i hi, hC'_get (i + 1) hi1]
       have hC_i : i + 1 < C.length := by omega
       have hC_adj := h.cycle.2.2 (i + 1) hC_i
@@ -377,7 +377,7 @@ theorem degTwoReduce_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
     simp only [mem_cycleCurve_iff]
     constructor
     · rintro ⟨a, b, hab, he, hz⟩
-      by_cases hG : G.Adj a.1 b.1
+      by_cases hG : G.Adj a.val b.val
       · rw [hγ'_old hab hG] at hz
         obtain ⟨i, hi, heq⟩ := he
         by_cases hlast_i : i = C'.length - 1
@@ -392,12 +392,12 @@ theorem degTwoReduce_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
         · have hi1 : i + 1 < C'.length := by omega
           have hmod : (i + 1) % C'.length = i + 1 := Nat.mod_eq_of_lt hi1
           simp only [hmod] at heq
-          refine ⟨a.1, b.1, hG, ⟨i + 1, by omega, ?_⟩, hz⟩
+          refine ⟨a.val, b.val, hG, ⟨i + 1, by omega, ?_⟩, hz⟩
           have hC_mod : (i + 1 + 1) % C.length = i + 2 := Nat.mod_eq_of_lt (by omega)
           simp only [hC_mod]
-          have h1 : C[i + 1]'(by omega) = (C'[i]'hi).1 := by
+          have h1 : C[i + 1]'(by omega) = (C'[i]'hi).val := by
             rw [hC'_get i hi]; simp [hC_eq]
-          have h2 : C[i + 2]'(by omega) = (C'[i + 1]'hi1).1 := by
+          have h2 : C[i + 2]'(by omega) = (C'[i + 1]'hi1).val := by
             rw [hC'_get (i + 1) hi1]; simp [hC_eq]
           rw [h1, h2]
           rcases Sym2.eq_iff.mp heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
@@ -446,12 +446,12 @@ theorem degTwoReduce_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
           have hj1 : i - 1 + 1 < C'.length := by omega
           have hmodC : (i + 1) % C.length = i + 1 := Nat.mod_eq_of_lt (by omega)
           simp only [hmodC] at heq
-          have hci : C[i]'hi = (C'[i - 1]'hj).1 := by
+          have hci : C[i]'hi = (C'[i - 1]'hj).val := by
             rw [hC'_get (i - 1) hj]
             cases i with
             | zero => exact (hi0 rfl).elim
             | succ k => simp only [hC_eq, Nat.add_sub_cancel, List.getElem_cons_succ]
-          have hci1 : C[i + 1]'(by omega) = (C'[i - 1 + 1]'hj1).1 := by
+          have hci1 : C[i + 1]'(by omega) = (C'[i - 1 + 1]'hj1).val := by
             rw [hC'_get (i - 1 + 1) hj1]
             cases i with
             | zero => exact (hi0 rfl).elim
@@ -459,7 +459,7 @@ theorem degTwoReduce_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
           rw [hci, hci1] at heq
           let p1 : V' := C'[i - 1]'hj
           let p2 : V' := C'[i - 1 + 1]'hj1
-          have hp_adj : G.Adj p1.1 p2.1 := by
+          have hp_adj : G.Adj p1.val p2.val := by
             rcases Sym2.eq_iff.mp heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
             · exact hab
             · exact hab.symm
@@ -474,9 +474,9 @@ theorem degTwoReduce_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
             · rwa [h.drawing.range_symm] at hz
   refine ⟨hu_ne, hx_ne, C', γ', ⟨hdraw', hC'_cyc, fun w ↦ ?_, fun a b hab ↦ ?_⟩,
     hC'_map, hux_mem_C'⟩
-  · rw [hcurve_eq]; exact h.vertex_mem_filledHull w.1
+  · rw [hcurve_eq]; exact h.vertex_mem_filledHull w.val
   · rw [hcurve_eq]
-    by_cases hG : G.Adj a.1 b.1
+    by_cases hG : G.Adj a.val b.val
     · rw [hγ'_old hab hG]; exact h.edge_subset_filledHull hG
     · rw [hγ'_new_range hab hG, _root_.Path.trans_range]
       exact union_subset (h.edge_subset_filledHull huv) (h.edge_subset_filledHull hvx)
@@ -522,7 +522,7 @@ private lemma isSimpleCycle_of_path_addEdge {G : SimpleGraph V} {L : Set V}
       C_L.map Subtype.val = pL.support ∧
       IsSimpleCycle (addEdge (G.induce L) ⟨a, haL⟩ ⟨b, hbL⟩) C_L ∧
       s((⟨a, haL⟩ : L), ⟨b, hbL⟩) ∈ cycleEdgeSet C_L ∧
-      (∀ e : Sym2 V, (∃ x y : L, s(x, y) ∈ cycleEdgeSet C_L ∧ e = s(x.1, y.1)) ↔
+      (∀ e : Sym2 V, (∃ x y : L, s(x, y) ∈ cycleEdgeSet C_L ∧ e = s(x.val, y.val)) ↔
         e ∈ pL.edges ∨ e = s(a, b)) := by
   let a' : L := ⟨a, haL⟩
   let b' : L := ⟨b, hbL⟩
@@ -533,7 +533,7 @@ private lemma isSimpleCycle_of_path_addEdge {G : SimpleGraph V} {L : Set V}
   have hlen : C_L.length = pL.support.length := by
     have := congrArg List.length hmap; simpa using this
   have hget : ∀ (i : ℕ) (hi : i < C_L.length),
-      (C_L[i]'hi).1 = pL.support[i]'(hlen ▸ hi) := fun i hi ↦ by
+      (C_L[i]'hi).val = pL.support[i]'(hlen ▸ hi) := fun i hi ↦ by
     have h1 := congrArg (fun M ↦ M[i]?) hmap
     simp only [List.getElem?_map, List.getElem?_eq_getElem hi,
       List.getElem?_eq_getElem (hlen ▸ hi), Option.map_some, Option.some.injEq] at h1
@@ -561,7 +561,7 @@ private lemma isSimpleCycle_of_path_addEdge {G : SimpleGraph V} {L : Set V}
       have hmod : (i + 1) % C_L.length = i + 1 := Nat.mod_eq_of_lt hi1
       simp only [hmod]
       apply le_addEdge
-      change G.Adj (C_L[i]'hi).1 (C_L[i + 1]'hi1).1
+      change G.Adj (C_L[i]'hi).val (C_L[i + 1]'hi1).val
       rw [hget i hi, hget (i + 1) hi1]
       exact hch i (by omega)
   have hab_mem : s(a', b') ∈ cycleEdgeSet C_L := by
@@ -570,7 +570,7 @@ private lemma isSimpleCycle_of_path_addEdge {G : SimpleGraph V} {L : Set V}
       rw [Nat.sub_add_cancel (by omega), Nat.mod_self]
     simp only [hmod, hlast, h0, Sym2.eq_swap]
   have hedges : ∀ e : Sym2 V,
-      (∃ x y : L, s(x, y) ∈ cycleEdgeSet C_L ∧ e = s(x.1, y.1)) ↔
+      (∃ x y : L, s(x, y) ∈ cycleEdgeSet C_L ∧ e = s(x.val, y.val)) ↔
         e ∈ pL.edges ∨ e = s(a, b) := fun e ↦ by
     constructor
     · rintro ⟨x, y, ⟨i, hi, heq⟩, rfl⟩
@@ -585,7 +585,7 @@ private lemma isSimpleCycle_of_path_addEdge {G : SimpleGraph V} {L : Set V}
       · have hi1 : i + 1 < C_L.length := by omega
         have hmod : (i + 1) % C_L.length = i + 1 := Nat.mod_eq_of_lt hi1
         simp only [hmod] at heq
-        have he_eq : s(x.1, y.1) =
+        have he_eq : s(x.val, y.val) =
             s(pL.support[i]'(hlen ▸ hi), pL.support[i + 1]'(by omega)) := by
           rw [← hget i hi, ← hget (i + 1) hi1]
           rcases Sym2.eq_iff.mp heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
@@ -634,7 +634,7 @@ theorem twoCutSplit_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
         ∃ q : G.Walk x w, ∀ z ∈ q.support, z ∈ L ∧ z ≠ a ∧ z ≠ b) :
     ∃ (C_L : List L)
       (γL : ∀ ⦃u v : L⦄,
-        (addEdge (G.induce L) ⟨a, haL⟩ ⟨b, hbL⟩).Adj u v → _root_.Path (ν u.1) (ν v.1)),
+        (addEdge (G.induce L) ⟨a, haL⟩ ⟨b, hbL⟩).Adj u v → _root_.Path (ν u.val) (ν v.val)),
       IsOuterCycleDrawing (addEdge (G.induce L) ⟨a, haL⟩ ⟨b, hbL⟩)
         (ν ∘ Subtype.val) γL C_L ∧
       C_L.map Subtype.val = pL.support ∧
@@ -650,9 +650,9 @@ theorem twoCutSplit_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
   by_cases hadj : G.Adj a b
   · -- Case 1: `G.Adj a b`, so `G_L = G.induce L` and no new edge arc is needed.
     have hG_L_eq : G_L = G.induce L := addEdge_eq_self_of_adj hadj
-    have hG_L_adj : ∀ ⦃u v : L⦄, G_L.Adj u v → G.Adj u.1 v.1 := fun _ _ huv ↦
+    have hG_L_adj : ∀ ⦃u v : L⦄, G_L.Adj u v → G.Adj u.val v.val := fun _ _ huv ↦
       (hG_L_eq ▸ huv : (G.induce L).Adj _ _)
-    let γL : ∀ ⦃u v : L⦄, G_L.Adj u v → _root_.Path (ν u.1) (ν v.1) :=
+    let γL : ∀ ⦃u v : L⦄, G_L.Adj u v → _root_.Path (ν u.val) (ν v.val) :=
       fun _ _ huv ↦ γ (hG_L_adj huv)
     have hdrawL : G_L.IsPlanarDrawing (ν ∘ Subtype.val) γL := by
       let f : Copy G_L G :=
@@ -665,16 +665,16 @@ theorem twoCutSplit_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
       simp only [mem_cycleCurve_iff]
       constructor
       · rintro ⟨u, v, huv, he, hz⟩
-        exact ⟨u.1, v.1, hG_L_adj huv, hCL_map ▸ cycleEdgeSet_map_val_iff.mpr he, hz⟩
+        exact ⟨u.val, v.val, hG_L_adj huv, hCL_map ▸ cycleEdgeSet_map_val_iff.mpr he, hz⟩
       · rintro ⟨u, v, huv, he, hz⟩
         obtain ⟨i, hi, heq⟩ := he
         have hi' : i < C_L.length := by
           have := congrArg List.length hCL_map; simp only [List.length_map] at this; omega
         let x : L := C_L[i]'hi'
         let y : L := C_L[(i + 1) % C_L.length]'(Nat.mod_lt _ (by omega))
-        have hxy_eq : s(u, v) = s(x.1, y.1) := by
+        have hxy_eq : s(u, v) = s(x.val, y.val) := by
           simpa only [← hCL_map, List.length_map, List.getElem_map] using heq
-        have hGxy : G.Adj x.1 y.1 := by
+        have hGxy : G.Adj x.val y.val := by
           rcases Sym2.eq_iff.mp hxy_eq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
           · exact huv
           · exact huv.symm
@@ -715,7 +715,7 @@ theorem twoCutSplit_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
           exact ⟨u, v, huv, hmem_pL, hz⟩
       refine ⟨C_L, γL, ⟨hdrawL, hCL_cyc, fun x ↦ ?_, fun u v huv ↦ ?_⟩,
         hCL_map, hab_mem⟩
-      · rw [hCL_curve, hcurve_eq]; exact h.vertex_mem_filledHull x.1
+      · rw [hCL_curve, hcurve_eq]; exact h.vertex_mem_filledHull x.val
       · rw [hCL_curve, hcurve_eq]; exact h.edge_subset_filledHull (hG_L_adj huv)
     · -- Subcase 1b: `s(a, b) ∉ cycleEdgeSet C`, so `γ hadj` is a crosscut of `C`.
       have hpR_len : 3 ≤ pR.support.length := by
@@ -858,44 +858,44 @@ theorem twoCutSplit_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
           exact (hpR_inter z hzR hzL).elim hza hzb
         exact IsPlanarDrawing.mem_jordanOutside_of_walk_avoiding h.drawing hCR_G
           q.reverse hw_out hq_avoid
-      have hv_fh : ∀ x : L, ν x.1 ∈ filledHull (cycleCurve ν γ pL.support) := fun x ↦ by
-        by_cases hxa : x.1 = a
+      have hv_fh : ∀ x : L, ν x.val ∈ filledHull (cycleCurve ν γ pL.support) := fun x ↦ by
+        by_cases hxa : x.val = a
         · rw [hxa]; exact subset_filledHull (hCL_G.vertex_mem_cycleCurve pL.start_mem_support)
-        · by_cases hxb : x.1 = b
+        · by_cases hxb : x.val = b
           · rw [hxb]; exact subset_filledHull (hCL_G.vertex_mem_cycleCurve pL.end_mem_support)
-          · have hmem : ν x.1 ∈ filledHull (cycleCurve ν γ pL.support) ∪
+          · have hmem : ν x.val ∈ filledHull (cycleCurve ν γ pL.support) ∪
                 filledHull (cycleCurve ν γ pR.support) :=
-              hfh_union ▸ h.vertex_mem_filledHull x.1
-            exact hmem.resolve_right (mem_jordanOutside_iff.mp (hL_out_CR x.1 x.2 hxa hxb))
+              hfh_union ▸ h.vertex_mem_filledHull x.val
+            exact hmem.resolve_right (mem_jordanOutside_iff.mp (hL_out_CR x.val x.property hxa hxb))
       refine ⟨C_L, γL, ⟨hdrawL, hCL_cyc, fun x ↦ hCL_curve ▸ hv_fh x,
         fun u v huv ↦ ?_⟩, hCL_map, hab_mem⟩
       rw [hCL_curve]
-      have hGuv : G.Adj u.1 v.1 := hG_L_adj huv
-      by_cases heCL : s(u.1, v.1) ∈ cycleEdgeSet pL.support
+      have hGuv : G.Adj u.val v.val := hG_L_adj huv
+      by_cases heCL : s(u.val, v.val) ∈ cycleEdgeSet pL.support
       · exact (edge_range_subset_cycleCurve hGuv heCL).trans subset_filledHull
-      · have hnot_ab : ¬ (u.1 = a ∧ v.1 = b) ∧ ¬ (u.1 = b ∧ v.1 = a) := by
+      · have hnot_ab : ¬ (u.val = a ∧ v.val = b) ∧ ¬ (u.val = b ∧ v.val = a) := by
           have hmem_ab : s(a, b) ∈ cycleEdgeSet pL.support := by
             rw [← hCL_map]; exact cycleEdgeSet_map_val_iff.mpr hab_mem
           constructor
           · rintro ⟨rfl, rfl⟩; exact heCL hmem_ab
           · rintro ⟨rfl, rfl⟩; exact heCL (Sym2.eq_swap ▸ hmem_ab)
-        have h_one_int : (u.1 ≠ a ∧ u.1 ≠ b) ∨ (v.1 ≠ a ∧ v.1 ≠ b) := by
+        have h_one_int : (u.val ≠ a ∧ u.val ≠ b) ∨ (v.val ≠ a ∧ v.val ≠ b) := by
           by_contra hnot
           push Not at hnot
-          have hu_ne_v : u.1 ≠ v.1 := hGuv.ne
-          by_cases hua : u.1 = a
-          · by_cases hva : v.1 = a
+          have hu_ne_v : u.val ≠ v.val := hGuv.ne
+          by_cases hua : u.val = a
+          · by_cases hva : v.val = a
             · exact hu_ne_v (hua.trans hva.symm)
             · exact hnot_ab.1 ⟨hua, hnot.2 hva⟩
-          · have hub : u.1 = b := hnot.1 hua
-            by_cases hva : v.1 = a
+          · have hub : u.val = b := hnot.1 hua
+            by_cases hva : v.val = a
             · exact hnot_ab.2 ⟨hub, hva⟩
             · exact hu_ne_v (hub.trans (hnot.2 hva).symm)
-        have hhe_not_CR : s(u.1, v.1) ∉ cycleEdgeSet pR.support := fun hmem ↦ by
+        have hhe_not_CR : s(u.val, v.val) ∉ cycleEdgeSet pR.support := fun hmem ↦ by
           have hm := mem_of_mem_cycleEdgeSet hmem
           rcases h_one_int with ⟨hua, hub⟩ | ⟨hva, hvb⟩
-          · exact (hpR_inter u.1 hm.1 u.2).elim hua hub
-          · exact (hpR_inter v.1 hm.2 v.2).elim hva hvb
+          · exact (hpR_inter u.val hm.1 u.property).elim hua hub
+          · exact (hpR_inter v.val hm.2 v.property).elim hva hvb
         have hJCR := IsPlanarDrawing.isJordanCurve_cycleCurve h.drawing hCR_G
         have hdisj := IsPlanarDrawing.disjoint_image_Ioo_cycleCurve h.drawing hGuv hhe_not_CR
         have hconn : IsPreconnected (γ hGuv '' Ioo (0 : I) 1) :=
@@ -906,19 +906,20 @@ theorem twoCutSplit_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
           rcases hJCR.subset_jordanInside_or_jordanOutside hconn hdisj with hin | hout
           · exfalso
             rcases h_one_int with ⟨hua, hub⟩ | ⟨hva, hvb⟩
-            · have hcl : ν u.1 ∈ filledHull (cycleCurve ν γ pR.support) := by
+            · have hcl : ν u.val ∈ filledHull (cycleCurve ν γ pR.support) := by
                 rw [← hJCR.closure_jordanInside]
                 exact closure_mono hin
                   ((γ hGuv).closure_image_Ioo ▸ (γ hGuv).source_mem_range)
-              exact mem_jordanOutside_iff.mp (hL_out_CR u.1 u.2 hua hub) hcl
-            · have hcl : ν v.1 ∈ filledHull (cycleCurve ν γ pR.support) := by
+              exact mem_jordanOutside_iff.mp (hL_out_CR u.val u.property hua hub) hcl
+            · have hcl : ν v.val ∈ filledHull (cycleCurve ν γ pR.support) := by
                 rw [← hJCR.closure_jordanInside]
                 exact closure_mono hin
                   ((γ hGuv).closure_image_Ioo ▸ (γ hGuv).target_mem_range)
-              exact mem_jordanOutside_iff.mp (hL_out_CR v.1 v.2 hva hvb) hcl
+              exact mem_jordanOutside_iff.mp (hL_out_CR v.val v.property hva hvb) hcl
           · exact hout
         rintro _ ⟨t, rfl⟩
-        rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (a := (0 : I)) (b := 1) t.2 with rfl | rfl | ht
+        rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (a := (0 : I)) (b :=
+            1) t.property with rfl | rfl | ht
         · rw [(γ hGuv).source]; exact hv_fh u
         · rw [(γ hGuv).target]; exact hv_fh v
         · have hmem : γ hGuv t ∈ filledHull (cycleCurve ν γ pL.support) ∪
@@ -928,8 +929,8 @@ theorem twoCutSplit_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
   · -- Case 2: `¬ G.Adj a b`, draw the virtual edge `ab` along `walkPath γ pR`.
     let α : _root_.Path (ν a) (ν b) := walkPath γ pR
     have hα_inj : Injective α := h.drawing.injective_walkPath hpR hab
-    let γL : ∀ ⦃u v : L⦄, G_L.Adj u v → _root_.Path (ν u.1) (ν v.1) := fun u v huv ↦
-      if hG : G.Adj u.1 v.1 then γ hG
+    let γL : ∀ ⦃u v : L⦄, G_L.Adj u v → _root_.Path (ν u.val) (ν v.val) := fun u v huv ↦
+      if hG : G.Adj u.val v.val then γ hG
       else if hu : u = a' ∧ v = b' then
         hu.1.symm ▸ hu.2.symm ▸ α
       else
@@ -940,10 +941,10 @@ theorem twoCutSplit_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
             · exact (hu ⟨h1, h2⟩).elim
             · exact ⟨h1, h2⟩
         hba.1.symm ▸ hba.2.symm ▸ α.symm
-    have hγL_old : ∀ ⦃u v : L⦄ (huv : G_L.Adj u v) (hG : G.Adj u.1 v.1),
+    have hγL_old : ∀ ⦃u v : L⦄ (huv : G_L.Adj u v) (hG : G.Adj u.val v.val),
         γL huv = γ hG := fun u v huv hG ↦ by simp only [γL, hG, ↓reduceDIte]
     have hγL_new_range : ∀ ⦃u v : L⦄ (huv : G_L.Adj u v),
-        ¬ G.Adj u.1 v.1 → range (γL huv) = range α := fun u v huv hG ↦ by
+        ¬ G.Adj u.val v.val → range (γL huv) = range α := fun u v huv hG ↦ by
       simp only [γL, hG, ↓reduceDIte]
       split_ifs with hu
       · rcases hu with ⟨rfl, rfl⟩; rfl
@@ -953,7 +954,7 @@ theorem twoCutSplit_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
           · exact (hu ⟨h1, h2⟩).elim
           · subst h1; subst h2; exact _root_.Path.symm_range α
     have hγL_new_ioo : ∀ ⦃u v : L⦄ (huv : G_L.Adj u v),
-        ¬ G.Adj u.1 v.1 → γL huv '' Ioo (0 : I) 1 = α '' Ioo (0 : I) 1 := fun u v huv hG ↦ by
+        ¬ G.Adj u.val v.val → γL huv '' Ioo (0 : I) 1 = α '' Ioo (0 : I) 1 := fun u v huv hG ↦ by
       simp only [γL, hG, ↓reduceDIte]
       split_ifs with hu
       · rcases hu with ⟨rfl, rfl⟩; rfl
@@ -966,7 +967,7 @@ theorem twoCutSplit_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
       rw [isPlanarDrawing_iff]
       refine ⟨h.drawing.injective_vertex.comp Subtype.val_injective, ?_, ?_, ?_, ?_⟩
       · intro u v huv
-        by_cases hG : G.Adj u.1 v.1
+        by_cases hG : G.Adj u.val v.val
         · rw [hγL_old huv hG]; exact h.drawing.injective_arc hG
         · simp only [γL, hG, ↓reduceDIte]
           split_ifs with hu
@@ -975,23 +976,23 @@ theorem twoCutSplit_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
             · exact (hG h1).elim
             · rcases Sym2.eq_iff.mp heq with ⟨h1, h2⟩ | ⟨h1, h2⟩
               · exact (hu ⟨h1, h2⟩).elim
-              · subst h1; subst h2; exact (_root_.Path.injective_symm_iff α).mpr hα_inj
+              · subst h1; subst h2; exact _root_.Path.injective_symm_iff.mpr hα_inj
       · intro u v huv
-        by_cases hG : G.Adj u.1 v.1
+        by_cases hG : G.Adj u.val v.val
         · rw [hγL_old huv.symm hG.symm, hγL_old huv hG]; exact h.drawing.range_symm hG
         · rw [hγL_new_range huv.symm (fun hvu ↦ hG hvu.symm), hγL_new_range huv hG]
       · intro u v huv w
-        by_cases hG : G.Adj u.1 v.1
-        · rw [hγL_old huv hG]; exact h.drawing.vertex_notMem_image_Ioo hG w.1
+        by_cases hG : G.Adj u.val v.val
+        · rw [hγL_old huv hG]; exact h.drawing.vertex_notMem_image_Ioo hG w.val
         · rw [hγL_new_ioo huv hG, h.drawing.mem_walkPath_image_Ioo_iff hpR hab]
           rintro (⟨z, hzR, hza, hzb, hEq⟩ | ⟨p, q, hpq, _, hioo⟩)
-          · have hzw : w.1 = z := h.drawing.injective_vertex hEq
-            exact (hpR_inter z hzR (hzw ▸ w.2)).elim hza hzb
-          · exact h.drawing.vertex_notMem_image_Ioo hpq w.1 hioo
+          · have hzw : w.val = z := h.drawing.injective_vertex hEq
+            exact (hpR_inter z hzR (hzw ▸ w.property)).elim hza hzb
+          · exact h.drawing.vertex_notMem_image_Ioo hpq w.val hioo
       · intro u v c d huv hcd hne
-        by_cases hG1 : G.Adj u.1 v.1
+        by_cases hG1 : G.Adj u.val v.val
         · rw [hγL_old huv hG1]
-          by_cases hG2 : G.Adj c.1 d.1
+          by_cases hG2 : G.Adj c.val d.val
           · rw [hγL_old hcd hG2]
             refine h.drawing.disjoint_image_Ioo hG1 hG2 fun heq ↦ hne ?_
             rcases Sym2.eq_iff.mp heq with ⟨h1, h2⟩ | ⟨h1, h2⟩
@@ -1002,17 +1003,17 @@ theorem twoCutSplit_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
             rw [h.drawing.mem_walkPath_image_Ioo_iff hpR hab] at hz2
             rcases hz2 with ⟨w, _, -, -, rfl⟩ | ⟨p, q, hpq, heR, hioo⟩
             · exact h.drawing.vertex_notMem_image_Ioo hG1 w hz1
-            · have hne_uv_pq : s(u.1, v.1) ≠ s(p, q) := fun heq ↦ by
+            · have hne_uv_pq : s(u.val, v.val) ≠ s(p, q) := fun heq ↦ by
                 have hp_mem : p ∈ pR.support := pR.fst_mem_support_of_mem_edges heR
                 have hq_mem : q ∈ pR.support := pR.snd_mem_support_of_mem_edges heR
                 have hpL' : p ∈ L := by
                   rcases Sym2.eq_iff.mp heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-                  · exact u.2
-                  · exact v.2
+                  · exact u.property
+                  · exact v.property
                 have hqL' : q ∈ L := by
                   rcases Sym2.eq_iff.mp heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-                  · exact v.2
-                  · exact u.2
+                  · exact v.property
+                  · exact u.property
                 have hne_pq : p ≠ q := hpq.ne
                 rcases hpR_inter p hp_mem hpL' with rfl | rfl <;>
                   rcases hpR_inter q hq_mem hqL' with rfl | rfl
@@ -1022,23 +1023,23 @@ theorem twoCutSplit_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
                 · exact hne_pq rfl
               exact disjoint_left.mp (h.drawing.disjoint_image_Ioo hG1 hpq hne_uv_pq) hz1 hioo
         · rw [hγL_new_ioo huv hG1]
-          by_cases hG2 : G.Adj c.1 d.1
+          by_cases hG2 : G.Adj c.val d.val
           · rw [hγL_old hcd hG2]
             refine disjoint_left.mpr fun z hz1 hz2 ↦ ?_
             rw [h.drawing.mem_walkPath_image_Ioo_iff hpR hab] at hz1
             rcases hz1 with ⟨w, _, -, -, rfl⟩ | ⟨p, q, hpq, heR, hioo⟩
             · exact h.drawing.vertex_notMem_image_Ioo hG2 w hz2
-            · have hne_pq_cd : s(p, q) ≠ s(c.1, d.1) := fun heq ↦ by
+            · have hne_pq_cd : s(p, q) ≠ s(c.val, d.val) := fun heq ↦ by
                 have hp_mem : p ∈ pR.support := pR.fst_mem_support_of_mem_edges heR
                 have hq_mem : q ∈ pR.support := pR.snd_mem_support_of_mem_edges heR
                 have hpL' : p ∈ L := by
                   rcases Sym2.eq_iff.mp heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-                  · exact c.2
-                  · exact d.2
+                  · exact c.property
+                  · exact d.property
                 have hqL' : q ∈ L := by
                   rcases Sym2.eq_iff.mp heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-                  · exact d.2
-                  · exact c.2
+                  · exact d.property
+                  · exact c.property
                 have hne_pq : p ≠ q := hpq.ne
                 rcases hpR_inter p hp_mem hpL' with rfl | rfl <;>
                   rcases hpR_inter q hq_mem hqL' with rfl | rfl
@@ -1059,13 +1060,13 @@ theorem twoCutSplit_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
       simp only [mem_cycleCurve_iff, mem_union]
       constructor
       · rintro ⟨u, v, huv, he, hz⟩
-        by_cases hG : G.Adj u.1 v.1
+        by_cases hG : G.Adj u.val v.val
         · rw [hγL_old huv hG] at hz
-          have hmem : s(u.1, v.1) ∈ pL.edges ∨ s(u.1, v.1) = s(a, b) :=
+          have hmem : s(u.val, v.val) ∈ pL.edges ∨ s(u.val, v.val) = s(a, b) :=
             (hCL_edges _).mp ⟨u, v, he, rfl⟩
           rcases hmem with hpl | heq
           · exact Or.inl ((mem_range_walkPath_iff_edges h.drawing pL).mpr
-              (Or.inr ⟨u.1, v.1, hG, hpl, hz⟩))
+              (Or.inr ⟨u.val, v.val, hG, hpl, hz⟩))
           · exfalso
             rcases Sym2.eq_iff.mp heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
             · exact hadj hG
@@ -1081,7 +1082,7 @@ theorem twoCutSplit_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
             rw [hγL_new_range hab_adj hadj]
             exact α.source_mem_range
           · obtain ⟨x, y, hxy, heq⟩ := (hCL_edges s(u, v)).mpr (Or.inl heL)
-            have hGxy : G.Adj x.1 y.1 := by
+            have hGxy : G.Adj x.val y.val := by
               rcases Sym2.eq_iff.mp heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
               · exact huv
               · exact huv.symm
@@ -1097,9 +1098,9 @@ theorem twoCutSplit_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
           rw [hγL_new_range hab_adj hadj]
           exact hzR
     refine ⟨C_L, γL, ⟨hdrawL, hCL_cyc, fun x ↦ ?_, fun u v huv ↦ ?_⟩, hCL_map, hab_mem⟩
-    · rw [hcurve_eq]; exact h.vertex_mem_filledHull x.1
+    · rw [hcurve_eq]; exact h.vertex_mem_filledHull x.val
     · rw [hcurve_eq]
-      by_cases hG : G.Adj u.1 v.1
+      by_cases hG : G.Adj u.val v.val
       · rw [hγL_old huv hG]; exact h.edge_subset_filledHull hG
       · rw [hγL_new_range huv hG]; exact h.walkPath_range_subset_filledHull pR
 

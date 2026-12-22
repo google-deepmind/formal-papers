@@ -40,6 +40,11 @@ side `α`, without spatial Lipschitz hypotheses:
 - `ODE.exists_hasDerivWithinAt_Ici_between_of_backward_witness`
 - `ODE.exists_hasDerivWithinAt_Ici_between_of_forward_witness`
 - `ODE.not_exists_hasDerivAt_Ici_between_without_bound`
+
+## References
+
+* Martin Herdegen, Johannes Muhle-Karbe, Florian Stebegg, *Liquidity Provision with Adverse
+  Selection and Inventory Costs*, arXiv:2107.12094 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -231,8 +236,8 @@ theorem exists_hasDerivWithinAt_Icc_between_of_backward
       (∀ x ∈ Icc a b, HasDerivWithinAt φ (α x (φ x)) (Icc a b) x) ∧
       (∀ x ∈ Ioo a b, HasDerivAt φ (α x (φ x)) x) := by
   let pProj : ℝ → ℝ := fun x ↦ (projIcc a b hab x : ℝ)
-  have hpProj_cont : Continuous pProj := continuous_subtype_val.comp continuous_projIcc
-  have hpProj_mem : ∀ x, pProj x ∈ Icc a b := fun x ↦ (projIcc a b hab x).2
+  have hpProj_cont : Continuous pProj := continuous_subtypeVal.comp continuous_projIcc
+  have hpProj_mem : ∀ x, pProj x ∈ Icc a b := fun x ↦ (projIcc a b hab x).property
   have hvπ_cont : Continuous (fun x ↦ v (pProj x)) :=
     hv_cont.comp_continuous hpProj_cont hpProj_mem
   have hwπ_cont : Continuous (fun x ↦ w (pProj x)) :=
@@ -455,19 +460,19 @@ private lemma exists_global_Ici_limit_of_Icc_solutions
   have hφext_eq : ∀ {n k x}, k ≤ n → x ∈ I k → φext n x = φseq n x := fun hkn hx ↦ by
     dsimp only [φext]
     rw [min_eq_left (hx.2.trans (by gcongr))]
-  have hφext_cont : ∀ k n : ℕ, Continuous (fun x : I k ↦ φext n x.1) := fun k n ↦
-    (hφ_cont n).comp_continuous (continuous_subtype_val.min continuous_const)
-      fun x ↦ hmin_mem n x.2
-  let F : ∀ k : ℕ, ℕ → C(I k, ℝ) := fun k n ↦ ⟨fun x ↦ φext n x.1, hφext_cont k n⟩
+  have hφext_cont : ∀ k n : ℕ, Continuous (fun x : I k ↦ φext n x.val) := fun k n ↦
+    (hφ_cont n).comp_continuous (continuous_subtypeVal.min continuous_const)
+      fun x ↦ hmin_mem n x.property
+  let F : ∀ k : ℕ, ℕ → C(I k, ℝ) := fun k n ↦ ⟨fun x ↦ φext n x.val, hφext_cont k n⟩
   have hEqui : ∀ k : ℕ, Equicontinuous (fun n ↦ ⇑(F k n)) := fun k ↦ by
     let Lhat : ℝ≥0 := max (L k) (Finset.sup (Finset.range k) L)
     have hLhat_ge : ∀ n : ℕ, n < k → L n ≤ Lhat :=
       fun n hn ↦ le_trans (Finset.le_sup (Finset.mem_range.mpr hn)) (le_max_right _ _)
     have hFlip : ∀ n : ℕ, LipschitzWith Lhat (⇑(F k n)) := fun n ↦
       LipschitzWith.of_dist_le_mul fun x₁ x₂ ↦ by
-        change |φext n x₁.1 - φext n x₂.1| ≤ (Lhat : ℝ) * dist x₁ x₂
+        change |φext n x₁.val - φext n x₂.val| ≤ (Lhat : ℝ) * dist x₁ x₂
         by_cases hkn : k ≤ n
-        · rw [hφext_eq hkn x₁.2, hφext_eq hkn x₂.2]
+        · rw [hφext_eq hkn x₁.property, hφext_eq hkn x₂.property]
           refine ((convex_Icc a (a + k)).lipschitzOnWith_of_nnNorm_hasDerivWithin_le
             (fun x hx ↦ (hφ_deriv n x ⟨hx.1, hx.2.trans (by gcongr)⟩).mono
               (Icc_subset_Icc_right (by gcongr)))
@@ -475,13 +480,13 @@ private lemma exists_global_Ici_limit_of_Icc_solutions
               rw [← NNReal.coe_le_coe, coe_nnNorm]
               exact hL_bound k x hx (φseq n x)
                 (hφ_btw n x ⟨hx.1, hx.2.trans (by gcongr)⟩))).dist_le_mul
-            x₁.1 x₁.2 x₂.1 x₂.2 |>.trans
+            x₁.val x₁.property x₂.val x₂.property |>.trans
             (mul_le_mul_of_nonneg_right (NNReal.coe_le_coe.mpr (le_max_left _ _)) dist_nonneg)
-        · calc |φseq n (min x₁.1 (a + n)) - φseq n (min x₂.1 (a + n))|
-            _ ≤ (L n : ℝ) * |min x₁.1 (a + n) - min x₂.1 (a + n)| :=
-              (hφ_lip n).dist_le_mul _ (hmin_mem n x₁.2) _ (hmin_mem n x₂.2)
-            _ ≤ (L n : ℝ) * |x₁.1 - x₂.1| :=
-              mul_le_mul_of_nonneg_left (abs_min_sub_min_le x₁.1 x₂.1 (a + n)) (L n).coe_nonneg
+        · calc |φseq n (min x₁.val (a + n)) - φseq n (min x₂.val (a + n))|
+            _ ≤ (L n : ℝ) * |min x₁.val (a + n) - min x₂.val (a + n)| :=
+              (hφ_lip n).dist_le_mul _ (hmin_mem n x₁.property) _ (hmin_mem n x₂.property)
+            _ ≤ (L n : ℝ) * |x₁.val - x₂.val| :=
+              mul_le_mul_of_nonneg_left (abs_min_sub_min_le x₁.val x₂.val (a + n)) (L n).coe_nonneg
             _ = (L n : ℝ) * dist x₁ x₂ := by rw [Subtype.dist_eq, Real.dist_eq]
             _ ≤ (Lhat : ℝ) * dist x₁ x₂ :=
               mul_le_mul_of_nonneg_right
@@ -493,8 +498,8 @@ private lemma exists_global_Ici_limit_of_Icc_solutions
     obtain ⟨xm, -, hxm⟩ := isCompact_Icc.exists_isMinOn hI_ne (hv_cont.mono fun _ hx ↦ hx.1)
     obtain ⟨xM, -, hxM⟩ := isCompact_Icc.exists_isMaxOn hI_ne (hw_cont.mono fun _ hx ↦ hx.1)
     refine ⟨Icc (v xm) (w xM), isCompact_Icc, fun n ↦ ?_⟩
-    have hm_n : min x.1 (a + n) ∈ I n := hmin_mem n x.2
-    have hm_k : min x.1 (a + n) ∈ I k := ⟨hm_n.1, (min_le_left _ _).trans x.2.2⟩
+    have hm_n : min x.val (a + n) ∈ I n := hmin_mem n x.property
+    have hm_k : min x.val (a + n) ∈ I k := ⟨hm_n.1, (min_le_left _ _).trans x.property.2⟩
     exact ⟨(hxm hm_k).trans (hφ_btw n _ hm_n).1, (hφ_btw n _ hm_n).2.trans (hxM hm_k)⟩
   have hKseq : ∀ k : ℕ, IsSeqCompact (closure (range (F k))) := fun k ↦
     (ArzelaAscoli.isCompact_closure_range_of_equicontinuous (hEqui k) (hPtCpt k)).isSeqCompact

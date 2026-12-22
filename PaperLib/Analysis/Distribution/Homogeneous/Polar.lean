@@ -13,7 +13,6 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.Analysis.Calculus.IteratedFDeriv.DirectionList
 import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
 import TauCeti.Analysis.Distribution.Constancy.Basic
-import TauCeti.Analysis.Distribution.Constancy.Line
 import TauCeti.Analysis.Distribution.Order
 import TauCeti.Analysis.Distribution.Support
 import TauCeti.Analysis.Distribution.TestFunction.Integral
@@ -47,6 +46,11 @@ law.
   `TestFunction.sphereRadialAverageComplexCLM`, `TestFunction.sphereRadialAverage`,
   `TestFunction.sphereRadialAverage_dilateCLM`: smooth radial-bump polar test/averaging
   machinery and its positive dilation scaling law.
+
+## References
+
+* Ricardo Estrada, Kevin Kellinsky-Gonzalez, *Distributional point values and delta sequences*,
+  arXiv:2102.13641 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -317,7 +321,7 @@ theorem eq_zero_of_dsupport_subset_zero_of_eulerOp_eq_zero (S : 𝓓'((⊤ : Ope
       simpa [smul_smul, hpos.ne'] using
         congrArg (((k : ℝ) + (Module.finrank ℝ E : ℝ))⁻¹ • ·) hEφ
   ext φ
-  exact (hdesc (N + 1) le_rfl φ fun i hi ↦ by simp at hi).trans (zero_apply φ).symm
+  rw [hdesc (N + 1) le_rfl φ fun i hi ↦ by simp at hi, zero_apply]
 
 /-- **Vanishing of point-supported degree-zero homogeneous distributions**: on a nontrivial
 finite-dimensional real normed space `E`, any distribution `S : 𝓓'((⊤ : Opens E), F)` with
@@ -445,39 +449,43 @@ theorem isOpenCone_Iio : IsOpenCone (⟨Iio (0 : ℝ), isOpen_Iio⟩ : Opens ℝ
 private lemma eulerOp_real_eq_smulLeftCLM_lineDerivOp {Ω : Opens ℝ}
     {F : Type*} [AddCommGroup F] [Module ℝ F] [TopologicalSpace F] [IsTopologicalAddGroup F]
     [ContinuousSMul ℝ F] (T : 𝓓'(Ω, F)) :
-    eulerOp T = smulLeftCLM contDiff_id (∂_{(1 : ℝ)} T) := by
+    eulerOp T = smulLeftCLM Ω F ⊤ id (∂_{(1 : ℝ)} T) := by
   have h := eulerOp_eq_sum_basis (Module.Basis.singleton Unit ℝ) T
   simp only [Finset.univ_unique, PUnit.default_eq_unit, Finset.sum_singleton,
     Module.Basis.singleton_apply] at h
   rw [h]
   ext φ
-  simp only [smulLeftCLM_apply]
-  congr 2
+  simp only [smulLeftCLM_apply_apply]
+  congr 1
   ext x
+  rw [TestFunction.smulLeftCLM_apply_apply (ContinuousLinearMap.contDiff _),
+    TestFunction.smulLeftCLM_apply_apply contDiff_id]
   simp
 
 private lemma lineDerivOp_eq_zero_of_isPosHomogeneous_zero_on_halfLine
     {Ω : Opens ℝ} (h0 : (0 : ℝ) ∉ Ω) (hΩ : IsOpenCone Ω)
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    (U : 𝓓'(Ω, F)) (hU : IsPosHomogeneous hΩ 0 U) :
-    ∂_{(1 : ℝ)} U = 0 := by
-  have hE : eulerOp U = 0 := by
-    simpa using (isPosHomogeneous_iff_eulerOp_eq_smul hΩ 0 U).1 hU
-  rw [eulerOp_real_eq_smulLeftCLM_lineDerivOp] at hE
-  ext φ
-  have hinv : ContDiffOn ℝ ∞ (fun x : ℝ ↦ x⁻¹) (Ω : Set ℝ) := fun x hx ↦
-    (contDiffAt_inv ℝ fun h ↦ h0 (h ▸ hx)).contDiffWithinAt
-  obtain ⟨ψ, hψ⟩ := TestFunction.exists_coe_eq_smul_of_contDiffOn hinv φ
-  have hmul : TestFunction.smulLeftCLM contDiff_id ψ = φ := by
-    ext x
-    rw [TestFunction.smulLeftCLM_apply, hψ]
-    change x * (x⁻¹ * φ x) = φ x
-    by_cases hx : x ∈ Ω
-    · exact mul_inv_cancel_left₀ (fun h ↦ h0 (h ▸ hx)) (φ x)
-    · simp [φ.zero_on_compl hx]
-  have h0' := congrArg (fun S : 𝓓'(Ω, F) ↦ S ψ) hE
-  rw [smulLeftCLM_apply, hmul, zero_apply] at h0'
-  exact h0'
+    (U : 𝓓'(Ω, F)) (hU : IsPosHomogeneous hΩ 0 U) (v : ℝ) :
+    ∂_{v} U = 0 := by
+  have h1 : ∂_{(1 : ℝ)} U = 0 := by
+    have hE : eulerOp U = 0 := by
+      simpa using (isPosHomogeneous_iff_eulerOp_eq_smul hΩ 0 U).1 hU
+    rw [eulerOp_real_eq_smulLeftCLM_lineDerivOp] at hE
+    ext φ
+    have hinv : ContDiffOn ℝ ∞ (fun x : ℝ ↦ x⁻¹) (Ω : Set ℝ) := fun x hx ↦
+      (contDiffAt_inv ℝ fun h ↦ h0 (h ▸ hx)).contDiffWithinAt
+    obtain ⟨ψ, hψ⟩ := TestFunction.exists_coe_eq_smul_of_contDiffOn hinv φ
+    have hmul : TestFunction.smulLeftCLM Ω ℝ ⊤ id ψ = φ := by
+      ext x
+      rw [TestFunction.smulLeftCLM_apply_apply contDiff_id, hψ]
+      change x * (x⁻¹ * φ x) = φ x
+      by_cases hx : x ∈ Ω
+      · exact mul_inv_cancel_left₀ (fun h ↦ h0 (h ▸ hx)) (φ x)
+      · simp [φ.zero_on_compl hx]
+    have h0' := congrArg (fun S : 𝓓'(Ω, F) ↦ S ψ) hE
+    rw [smulLeftCLM_apply_apply, hmul, zero_apply] at h0'
+    exact h0'
+  rw [show v = v • (1 : ℝ) by simp, LineDerivLeftSMul.lineDerivOp_left_smul, h1, smul_zero]
 
 /-- A Banach-valued degree-zero positively homogeneous distribution on `(0, ∞)` is integration
 against a unique constant. -/
@@ -486,7 +494,7 @@ theorem existsUnique_eq_ofFun_const_on_Ioi_of_isPosHomogeneous_zero
     (U : 𝓓'(⟨Ioi (0 : ℝ), isOpen_Ioi⟩, F))
     (hU : IsPosHomogeneous isOpenCone_Ioi 0 U) :
     ∃! c : F, U = ofFun ⟨Ioi (0 : ℝ), isOpen_Ioi⟩ (fun _ ↦ c) volume ⊤ :=
-  existsUnique_eq_ofFun_const_of_lineDerivOp_eq_zero U isConnected_Ioi
+  existsUnique_eq_ofFun_const_of_forall_lineDerivOp_eq_zero U volume isConnected_Ioi
     (lineDerivOp_eq_zero_of_isPosHomogeneous_zero_on_halfLine (by simp) isOpenCone_Ioi U hU)
 
 /-- A Banach-valued degree-zero positively homogeneous distribution on `(-∞, 0)` is integration
@@ -496,7 +504,7 @@ theorem existsUnique_eq_ofFun_const_on_Iio_of_isPosHomogeneous_zero
     (U : 𝓓'(⟨Iio (0 : ℝ), isOpen_Iio⟩, F))
     (hU : IsPosHomogeneous isOpenCone_Iio 0 U) :
     ∃! c : F, U = ofFun ⟨Iio (0 : ℝ), isOpen_Iio⟩ (fun _ ↦ c) volume ⊤ :=
-  existsUnique_eq_ofFun_const_of_lineDerivOp_eq_zero U isConnected_Iio
+  existsUnique_eq_ofFun_const_of_forall_lineDerivOp_eq_zero U volume isConnected_Iio
     (lineDerivOp_eq_zero_of_isPosHomogeneous_zero_on_halfLine (by simp) isOpenCone_Iio U hU)
 
 private lemma isVanishingOn_halfLine_of_sub_eq_const
@@ -818,7 +826,7 @@ private lemma sphereRadialAverage_smooth_and_eq (ψ : 𝓓((⊤ : Opens E), ℂ)
         ⟨‖ξ‖⁻¹ • ξ, radialProj_mem_sphere hξ⟩
       change (sphereCutoff E ξ : ℂ) * (∫ r in Ioi (0 : ℝ),
           (r ^ (Module.finrank ℝ E - 1) : ℝ) • ψ (r • radialProj ξ)) = _
-      rw [show radialProj ξ = (⟨‖ξ‖⁻¹ • ξ, radialProj_mem_sphere hξ⟩ : Metric.sphere (0 : E) 1).1
+      rw [show radialProj ξ = (⟨‖ξ‖⁻¹ • ξ, radialProj_mem_sphere hξ⟩ : Metric.sphere (0 : E) 1).val
         from rfl, hsub, ← intervalIntegral.integral_const_mul]; rfl
   rw [heq]
   have hu_joint : ContDiff ℝ ∞ (Function.uncurry u) := contDiff_radialKernel ψ

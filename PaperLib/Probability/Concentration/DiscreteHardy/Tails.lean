@@ -58,6 +58,8 @@ under standard Lean axioms.
   Fields **5** (1999), 319--330.
 * B. Muckenhoupt, *Hardy's inequality with weights*, Studia Math. **44** (1972), 31--38,
   doi:10.4064/sm-44-1-31-38.
+* Bartłomiej Polaczyk, *$P$-log-Sobolev inequalities on $\mathbb{N}$*, arXiv:2309.01263 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -173,8 +175,8 @@ fully supported probability measure $\mu$ on $\mathbb{N}$. -/
 theorem one_add_inv_muckenhouptMicloConst_le_iInf_tail_ratio {μ : Measure ℕ}
     [IsProbabilityMeasure μ] (hsupp : ∀ k, μ {k} ≠ 0) :
     1 + (muckenhouptMicloConst μ)⁻¹ ≤
-      ⨅ k : {k : ℕ // 1 ≤ k}, μ (Set.Ici (k.1 - 1)) / μ (Set.Ici k.1) :=
-  le_iInf fun k ↦ one_add_inv_muckenhouptMicloConst_le_tail_ratio hsupp k.2
+      ⨅ k : {k : ℕ // 1 ≤ k}, μ (Set.Ici (k.val - 1)) / μ (Set.Ici k.val) :=
+  le_iInf fun k ↦ one_add_inv_muckenhouptMicloConst_le_tail_ratio hsupp k.property
 
 /-- Real-valued tail-to-atom bound
 $\mu_{\mathbb{R}}([k, \infty)) / \mu_{\mathbb{R}}(\{k\}) \le 1 + C_\mu.\mathrm{toReal}$ when

@@ -69,6 +69,11 @@ Lean axioms:
   `SimpleGraph.isVertexPlacementCopWin_pathGraph_three`,
   `SimpleGraph.not_isVertexPlacementCopWin_completeGraph`,
   `SimpleGraph.not_isVertexPlacementCopWin_completeGraph_fin3`.
+
+## References
+
+* Isolde Adler, Eva Fluck, *Monotonicity of the cops and robber game for bounded depth
+  treewidth*, arXiv:2402.09139 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

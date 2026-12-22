@@ -90,6 +90,9 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   Birkhäuser, Cham, 2015, doi:10.1007/978-3-319-20828-2.
 * C. Villani, *Topics in Optimal Transportation*, Graduate Studies in Mathematics **58**,
   American Mathematical Society, Providence, RI, 2003, doi:10.1090/gsm/058.
+* Takuo Matsubara, Peiwen Jiang, Minh-Ngoc Tran, Wilson Ye Chen, *Wasserstein Exponential
+  Smoothing for Distributional Time Series Forecasting*, arXiv:2606.05560 (2026) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -338,7 +341,7 @@ theorem isKantorovichOptimalTransportMap_mongeTransport1D (μ ν : TauCeti.Wasse
       (fun z : ℝ × ℝ ↦ ENNReal.ofReal (‖z.1 - z.2‖ ^ 2 / 2))
       (TauCeti.graphPlan T m₀) m₀ m₁ := by
     rw [hgraph]
-    refine ⟨hopt_q.1, ?_⟩
+    refine ⟨hopt_q.toIsCoupling, ?_⟩
     have h_opt_le : ∀ π' : Measure (ℝ × ℝ), TauCeti.IsCoupling π' m₀ m₁ →
         ∫⁻ z, ENNReal.ofReal (‖z.1 - z.2‖ ^ 2 / 2) ∂(m₀.quantileCoupling m₁) ≤
           ∫⁻ z, ENNReal.ofReal (‖z.1 - z.2‖ ^ 2 / 2) ∂π' := fun π' hπ' ↦ by
@@ -347,7 +350,7 @@ theorem isKantorovichOptimalTransportMap_mongeTransport1D (μ ν : TauCeti.Wasse
     rw [TauCeti.transportCost_def]
     exact le_antisymm
       (le_iInf₂ fun π' hπ' ↦ h_opt_le π' hπ')
-      (iInf₂_le (m₀.quantileCoupling m₁) hopt_q.1)
+      (iInf₂_le (m₀.quantileCoupling m₁) hopt_q.toIsCoupling)
   exact (TauCeti.isKantorovichOptimalTransportMap_iff_isOptimalCoupling_graphPlan
     hT_law hc_meas.aemeasurable).2 hopt_cost
 
@@ -716,54 +719,27 @@ private lemma aestronglyMeasurable_uncurry_quantile {Ω : Type*} [MeasurableSpac
     AEStronglyMeasurable
       (Function.uncurry fun ω q ↦ ((ν ω : ProbabilityMeasure ℝ) : Measure ℝ).quantile q)
       (P.prod (unitIntervalMeasure.restrict A)) := by
-  classical
   have hp2 : (2 : ℝ≥0∞) ≠ ∞ := ENNReal.ofNat_ne_top
   have : BorelSpace (TauCeti.WassersteinSpace 2 ℝ) := TauCeti.WassersteinSpace.borelSpace hp2
   obtain ⟨ν₀, hν₀_meas, hν₀_ae⟩ := hν
   let Q₀ : Ω × ℝ → ℝ := fun p ↦
-    if hp : p ∈ Prod.snd ⁻¹' Ioo (0 : ℝ) 1 then
-      ((ν₀ p.1 : ProbabilityMeasure ℝ) : Measure ℝ).quantile (⟨p.2, hp⟩ : Ioo (0 : ℝ) 1)
-    else 0
-  have hQ₀_meas : Measurable Q₀ := by
-    have hsub_meas : Measurable (fun p : (Prod.snd ⁻¹' Ioo (0 : ℝ) 1 : Set (Ω × ℝ)) ↦
-        ((ν₀ p.1.1 : ProbabilityMeasure ℝ) : Measure ℝ).quantile
-          (⟨p.1.2, p.2⟩ : Ioo (0 : ℝ) 1)) := by
-      have hpair : Measurable (fun p : (Prod.snd ⁻¹' Ioo (0 : ℝ) 1 : Set (Ω × ℝ)) ↦
-          ((ν₀ p.1.1 : ProbabilityMeasure ℝ), (⟨p.1.2, p.2⟩ : Ioo (0 : ℝ) 1))) :=
-        (TauCeti.WassersteinSpace.measurable_toProbabilityMeasure.comp
-          (hν₀_meas.comp (measurable_fst.comp measurable_subtype_coe))).prodMk
-          (measurable_snd.comp measurable_subtype_coe |>.subtype_mk)
-      exact Measure.measurable_quantile_probabilityMeasure.comp hpair
-    exact Measurable.dite hsub_meas measurable_const (measurable_snd measurableSet_Ioo)
+    ((ν₀ p.1 : ProbabilityMeasure ℝ) : Measure ℝ).quantile p.2
+  have hQ₀_meas : Measurable Q₀ :=
+    Measure.measurable_uncurry_quantile_probabilityMeasure.comp
+      ((TauCeti.WassersteinSpace.measurable_toProbabilityMeasure.comp
+        (hν₀_meas.comp measurable_fst)).prodMk measurable_snd)
   refine ⟨Q₀, hQ₀_meas.stronglyMeasurable, ?_⟩
   obtain ⟨s, hs_sub, _hs_meas, hs_null⟩ := exists_measurable_superset_of_null hν₀_ae
-  have h2 : ∀ᵐ q ∂(unitIntervalMeasure.restrict A), q ∈ Ioo (0 : ℝ) 1 :=
-    ae_restrict_of_ae (ae_restrict_mem measurableSet_Ioo)
   have h_bad1 : (P.prod (unitIntervalMeasure.restrict A)) (s ×ˢ univ) = 0 := by
     rw [Measure.prod_prod, hs_null, zero_mul]
-  have h_bad2 : (P.prod (unitIntervalMeasure.restrict A)) (univ ×ˢ (Ioo (0 : ℝ) 1)ᶜ) = 0 := by
-    rw [Measure.prod_prod]
-    have h2' : unitIntervalMeasure.restrict A (Ioo (0 : ℝ) 1)ᶜ = 0 := ae_iff.1 h2
-    rw [h2', mul_zero]
-  have h_good : ∀ᵐ p ∂(P.prod (unitIntervalMeasure.restrict A)),
-      p.1 ∉ s ∧ p.2 ∈ Ioo (0 : ℝ) 1 := by
-    have h1' : ∀ᵐ p ∂(P.prod (unitIntervalMeasure.restrict A)), p ∉ s ×ˢ (univ : Set ℝ) :=
-      compl_mem_ae_iff.2 h_bad1
-    have h2' : ∀ᵐ p ∂(P.prod (unitIntervalMeasure.restrict A)),
-        p ∉ (univ : Set Ω) ×ˢ (Ioo (0 : ℝ) 1)ᶜ :=
-      compl_mem_ae_iff.2 h_bad2
-    filter_upwards [h1', h2'] with p hp1 hp2
-    simp only [mem_prod, mem_univ, and_true, mem_compl_iff, not_not, true_and] at hp1 hp2
-    exact ⟨hp1, hp2⟩
-  filter_upwards [h_good] with p ⟨hp1, hp2⟩
+  have h_good : ∀ᵐ p ∂(P.prod (unitIntervalMeasure.restrict A)), p.1 ∉ s := by
+    filter_upwards [compl_mem_ae_iff.2 h_bad1] with p hp
+    simpa [mem_prod] using hp
+  filter_upwards [h_good] with p hp
   have hω : ν p.1 = ν₀ p.1 := by
     by_contra hne
-    exact hp1 (hs_sub hne)
-  symm
-  dsimp only [Q₀, Function.uncurry]
-  split_ifs with h
-  · simp only [hω]
-  · exact False.elim (h hp2)
+    exact hp (hs_sub hne)
+  simp only [Q₀, Function.uncurry, hω]
 
 private lemma integrable_uncurry_quantile {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω)
     {ν : Ω → TauCeti.WassersteinSpace 2 ℝ} (hν : AEMeasurable ν P)
@@ -827,7 +803,7 @@ theorem integral_quantileLp_eq_of_ae_integral_quantile_eq {Ω : Type*} [Measurab
     rw [← hsum]
     exact (quantileLp_sub_memLp P hν hint).add (memLp_const x₀)
   have hX_int : Integrable X P := hX_memLp.integrable one_le_two
-  refine Lp.ext (Lp.ae_eq_of_forall_setIntegral_eq (∫ ω, X ω ∂P) x₀ two_ne_zero ENNReal.ofNat_ne_top
+  refine Lp.ext (Lp.ae_eq_of_forall_setIntegral_eq (∫ ω, X ω ∂P) x₀ ENNReal.ofNat_ne_top
     (fun _ _ _ ↦ (Lp.memLp _).integrable one_le_two |>.integrableOn)
     (fun _ _ _ ↦ (Lp.memLp _).integrable one_le_two |>.integrableOn)
     fun A hA _ ↦ ?_)

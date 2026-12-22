@@ -344,14 +344,9 @@ namespace CharTwo
 
 section Involution
 
-private lemma neg_eq_self_of_charTwo (R : Type*) {M : Type*} [Ring R] [CharP R 2]
-    [AddCommGroup M] [Module R M] (x : M) : -x = x := by
-  rw [neg_eq_iff_add_eq_zero]
-  exact TauCeti.add_self_eq_zero_of_charTwo R x
-
 private lemma sub_eq_add_of_charTwo (R : Type*) {M : Type*} [Ring R] [CharP R 2]
     [AddCommGroup M] [Module R M] (x y : M) : x - y = x + y := by
-  rw [sub_eq_add_neg, neg_eq_self_of_charTwo R]
+  rw [sub_eq_add_neg, TauCeti.neg_eq_self_of_charTwo R]
 
 /-- Over a ring of characteristic `2`, `τ - 1 = τ + 1` in `Module.End R M`. -/
 theorem endo_sub_one_eq_add_one {R M : Type*} [Ring R] [CharP R 2] [AddCommGroup M] [Module R M]
@@ -466,10 +461,7 @@ theorem setOf_sq_add_mul_eq {S : Type*} [CommRing S] [NoZeroDivisors S] [CharP S
     {x : S | x ^ 2 + t * x = s} = {a, a + t} := by
   ext x
   simp only [Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
-  refine ⟨fun hx ↦ TauCeti.eq_or_eq_add_of_sq_add_mul_eq_of_charTwo ha hx, ?_⟩
-  rintro (rfl | rfl)
-  · exact ha
-  · exact add_sq_add_mul_eq ha
+  exact TauCeti.sq_add_mul_eq_iff_of_charTwo ha
 
 end Quadratics
 

@@ -40,6 +40,11 @@ arbitrary-cardinality finite-summand matroid intersection theorem.
   `Matroid.disjointSigma_hasIntersectionProperty_of_finite_nearlyFinitary`: the Bowler–Carmesin
   intersection theorem for direct sums of finite matroids against nearly (co)finitary matroids on
   arbitrary ground sets, together with non-vacuity and strict separation witnesses.
+
+## References
+
+* Attila Joó, *Proof of Nash-Williams' Intersection Conjecture for countable matroids*,
+  arXiv:1912.13253 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -176,16 +181,16 @@ theorem isDirectSumOfFiniteRank_iff_exists_disjointSigma :
       ∃ (ι : Type u) (F : ι → Matroid α) (hdj : Pairwise (Disjoint on fun i ↦ (F i).E)),
         (∀ i, (F i).RankFinite) ∧ M = Matroid.disjointSigma F hdj := by
   refine ⟨fun ⟨𝒮, hpd, hU, hsep, hind⟩ ↦ ?_, ?_⟩
-  · let F : ↥𝒮 → Matroid α := fun S ↦ M ↾ S.1
+  · let F : ↥𝒮 → Matroid α := fun S ↦ M ↾ S.val
     have hdj : Pairwise (Disjoint on fun S : ↥𝒮 ↦ (F S).E) := by
       intro S T hST
       rw [Function.onFun]
       simpa only [F, restrict_ground_eq, Function.onFun, id_eq] using
-        hpd S.2 T.2 (Subtype.coe_ne_coe.mpr hST)
+        hpd S.property T.property (Subtype.coe_ne_coe.mpr hST)
     have hU' : ⋃ S : ↥𝒮, (F S).E = M.E := by
       simpa only [F, restrict_ground_eq, ← sUnion_eq_iUnion] using hU
     have hE : M.E = (Matroid.disjointSigma F hdj).E := by rw [disjointSigma_ground_eq, hU']
-    refine ⟨↥𝒮, F, hdj, fun S ↦ (hsep S.1 S.2).2, ext_indep hE fun I hIE ↦ ?_⟩
+    refine ⟨↥𝒮, F, hdj, fun S ↦ (hsep S.val S.property).2, ext_indep hE fun I hIE ↦ ?_⟩
     rw [hind I, disjointSigma_indep_iff, hU', and_iff_right hIE, and_iff_left hIE]
     simp only [F, restrict_ground_eq, Subtype.forall]
   · rintro ⟨ι, F, hdj, hrf, rfl⟩
@@ -440,16 +445,16 @@ theorem isDirectSumOfFinite_iff_exists_disjointSigma :
       ∃ (ι : Type u) (F : ι → Matroid α) (hdj : Pairwise (Disjoint on fun i ↦ (F i).E)),
         (∀ i, (F i).Finite) ∧ M = Matroid.disjointSigma F hdj := by
   refine ⟨fun ⟨𝒮, hpd, hU, hsep, hind⟩ ↦ ?_, ?_⟩
-  · let F : ↥𝒮 → Matroid α := fun S ↦ M ↾ S.1
+  · let F : ↥𝒮 → Matroid α := fun S ↦ M ↾ S.val
     have hdj : Pairwise (Disjoint on fun S : ↥𝒮 ↦ (F S).E) := by
       intro S T hST
       rw [Function.onFun]
       simpa only [F, restrict_ground_eq, Function.onFun, id_eq] using
-        hpd S.2 T.2 (Subtype.coe_ne_coe.mpr hST)
+        hpd S.property T.property (Subtype.coe_ne_coe.mpr hST)
     have hU' : ⋃ S : ↥𝒮, (F S).E = M.E := by
       simpa only [F, restrict_ground_eq, ← sUnion_eq_iUnion] using hU
     have hE : M.E = (Matroid.disjointSigma F hdj).E := by rw [disjointSigma_ground_eq, hU']
-    refine ⟨↥𝒮, F, hdj, fun S ↦ ⟨by simpa [F] using (hsep S.1 S.2).2⟩,
+    refine ⟨↥𝒮, F, hdj, fun S ↦ ⟨by simpa [F] using (hsep S.val S.property).2⟩,
       ext_indep hE fun I hIE ↦ ?_⟩
     rw [hind I, disjointSigma_indep_iff, hU', and_iff_right hIE, and_iff_left hIE]
     simp only [F, restrict_ground_eq, Subtype.forall]
@@ -492,7 +497,7 @@ theorem IsDirectSumOfFinite.cofinitary (h : M.IsDirectSumOfFinite) : M.Cofinitar
 
 /-- Every free matroid `freeOn E` is a direct sum of single-element finite matroids. -/
 theorem isDirectSumOfFinite_freeOn (E : Set α) : (freeOn E).IsDirectSumOfFinite := by
-  let F : ↥E → Matroid α := fun x ↦ freeOn {x.1}
+  let F : ↥E → Matroid α := fun x ↦ freeOn {x.val}
   have hdj : Pairwise (Disjoint on fun x : ↥E ↦ (F x).E) := by
     intro x y hxy
     rw [Function.onFun]

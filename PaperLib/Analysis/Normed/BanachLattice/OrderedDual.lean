@@ -152,11 +152,11 @@ instance instIsOrderedModule : IsOrderedModule ℝ (OrderedDual X) where
 /-- The dual positive wedge `{φ : OrderedDual X | 0 ≤ φ}` is always norm-closed. -/
 theorem isClosed_nonneg : IsClosed {φ : OrderedDual X | 0 ≤ φ} := by
   have heq : {φ : OrderedDual X | 0 ≤ φ} =
-      ⋂ x : {x : X // 0 ≤ x}, (fun φ : OrderedDual X ↦ ofOrderedDual φ x.1) ⁻¹' Ici 0 := by
+      ⋂ x : {x : X // 0 ≤ x}, (fun φ : OrderedDual X ↦ ofOrderedDual φ x.val) ⁻¹' Ici 0 := by
     ext φ; simp
   rw [heq]
   exact isClosed_iInter fun x ↦ isClosed_Ici.preimage <|
-    (ContinuousLinearMap.apply ℝ ℝ x.1).continuous.comp ofOrderedDual.continuous
+    (ContinuousLinearMap.apply ℝ ℝ x.val).continuous.comp ofOrderedDual.continuous
 
 /-- `OrderClosedTopology (OrderedDual X)` always holds since the dual wedge is norm-closed. -/
 instance instOrderClosedTopology : OrderClosedTopology (OrderedDual X) :=
@@ -403,10 +403,10 @@ theorem exists_positive_decomp_orderedDual_of_isNormalCone {X : Type*}
     linarith
   let diag : Submodule ℝ (X × X) := LinearMap.range (LinearMap.prod LinearMap.id LinearMap.id)
   let f₀ : diag →ₗ[ℝ] ℝ :=
-    { toFun := fun p ↦ OrderedDual.ofOrderedDual φ p.1.1
+    { toFun := fun p ↦ OrderedDual.ofOrderedDual φ p.val.1
       map_add' := fun _ _ ↦ map_add _ _ _
       map_smul' := fun _ _ ↦ map_smul _ _ _ }
-  have hf₀_le : ∀ p : diag, f₀ p ≤ N p.1 := fun ⟨⟨x, y⟩, w, hw⟩ ↦ by
+  have hf₀_le : ∀ p : diag, f₀ p ≤ N p.val := fun ⟨⟨x, y⟩, w, hw⟩ ↦ by
     obtain rfl : w = x := congrArg Prod.fst hw
     obtain rfl : w = y := congrArg Prod.snd hw
     change OrderedDual.ofOrderedDual φ w ≤ L * sInf (S (w, w))

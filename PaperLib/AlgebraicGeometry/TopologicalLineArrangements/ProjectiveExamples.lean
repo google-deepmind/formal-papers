@@ -34,6 +34,11 @@ pencils, simple non-pencil arrangements, near-pencils, and non-arrangements.
 - `LineArrangement.exists_real_isPencil`, `LineArrangement.exists_real_isSimple_not_isPencil`,
   `LineArrangement.exists_real_nearPencil`, `LineArrangement.exists_real_not_isLineArrangement`:
   separation witnesses in `ℙ ℝ (Fin 3 → ℝ)` constructed via `Projectivization.orthogonalLine`.
+
+## References
+
+* Lamar Chidiac, Winfried Hochstättler, *Independent Hyperplanes in Oriented Paving Matroids*,
+  arXiv:2101.12290 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

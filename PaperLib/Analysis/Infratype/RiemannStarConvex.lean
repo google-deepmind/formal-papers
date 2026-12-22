@@ -24,6 +24,11 @@ Using `PaperLib.RiemannSum.measurablePartitionSeq` and
 
 - `PaperLib.RiemannSum.exists_starConvex_limitSet_of_separableSpace`
 - `PaperLib.RiemannSum.nonempty_limitSet_of_separableSpace`
+
+## References
+
+* Denys Slobodianiuk, *The set of limits of Riemann integral sums of a multifunction and Banach
+  space geometry*, arXiv:2308.03178 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -61,10 +66,10 @@ private lemma pairwise_disjoint_pts_Ioo (P : TaggedPartition) :
   intro t ht₁ ht₂
   rcases lt_or_gt_of_ne hne with h | h
   · have hle : P.pts i₁.succ ≤ P.pts i₂.castSucc :=
-      P.strictMono.monotone (by change i₁.1 + 1 ≤ i₂.1; exact h)
+      P.strictMono.monotone (by change i₁.val + 1 ≤ i₂.val; exact h)
     linarith [ht₁.2, ht₂.1]
   · have hle : P.pts i₂.succ ≤ P.pts i₁.castSucc :=
-      P.strictMono.monotone (by change i₂.1 + 1 ≤ i₁.1; exact h)
+      P.strictMono.monotone (by change i₂.val + 1 ≤ i₁.val; exact h)
     linarith [ht₂.2, ht₁.1]
 
 private lemma volume_Ioo_eq_ofReal {a b : ℝ} (hab : a ≤ b) :
@@ -331,19 +336,19 @@ private lemma Icc_subset_iUnion_Ioo_union_pts (Q : TaggedPartition) :
     let j₀ := m.max' ⟨0, hm0⟩
     have hj₀_le : Q.pts j₀ ≤ t := (Finset.mem_filter.1 (Finset.max'_mem m ⟨0, hm0⟩)).2
     have hj₀_lt_t : Q.pts j₀ < t := lt_of_le_of_ne hj₀_le fun h ↦ hmem ⟨j₀, h⟩
-    have hj₀_lt : j₀.1 < Q.size := by
+    have hj₀_lt : j₀.val < Q.size := by
       by_contra hge
       have hlast : j₀ = Fin.last Q.size := by
-        have := j₀.2
+        have := j₀.isLt
         ext; simp [Fin.val_last]; omega
       rw [hlast, Q.pts_last] at hj₀_lt_t
       linarith [ht.2]
-    let i : Fin Q.size := ⟨j₀.1, hj₀_lt⟩
+    let i : Fin Q.size := ⟨j₀.val, hj₀_lt⟩
     refine Set.mem_iUnion.2 ⟨i, (Fin.ext rfl : i.castSucc = j₀) ▸ hj₀_lt_t, ?_⟩
     by_contra hnot
     push Not at hnot
     have hi_le := Finset.le_max' m i.succ (Finset.mem_filter.2 ⟨Finset.mem_univ _, hnot⟩)
-    change j₀.1 + 1 ≤ j₀.1 at hi_le
+    change j₀.val + 1 ≤ j₀.val at hi_le
     omega
 
 private lemma exists_partition_approx_of_covering {E : Type*} [NormedAddCommGroup E]
@@ -456,7 +461,7 @@ private lemma exists_partition_approx_of_covering {E : Type*} [NormedAddCommGrou
     · obtain ⟨k, -, rfl⟩ := Finset.mem_image.1 hsQ
       have h1 : i.castSucc < k := Q.strictMono.lt_iff_lt.1 ((hu_ge i).trans_lt hs_Ioo.1)
       have h2 : k < i.succ := Q.strictMono.lt_iff_lt.1 (hs_Ioo.2.trans_le (hv_le i))
-      change i.1 < k.1 at h1; change k.1 < i.1 + 1 at h2; omega
+      change i.val < k.val at h1; change k.val < i.val + 1 at h2; omega
     · obtain ⟨i', -, hi'⟩ := Finset.mem_biUnion.1 hsuv
       simp only [Finset.mem_insert, Finset.mem_singleton] at hi'
       have hs_in : s ∈ Set.Icc (Q.pts i'.castSucc) (Q.pts i'.succ) := by
@@ -470,10 +475,10 @@ private lemma exists_partition_approx_of_covering {E : Type*} [NormedAddCommGrou
           ⟨(hu_ge i).trans_lt hs_Ioo.1, hs_Ioo.2.trans_le (hv_le i)⟩
         rcases lt_or_gt_of_ne hi_eq with hlt | hlt
         · have hle : Q.pts i'.succ ≤ Q.pts i.castSucc :=
-            Q.strictMono.monotone (by change i'.1 + 1 ≤ i.1; exact hlt)
+            Q.strictMono.monotone (by change i'.val + 1 ≤ i.val; exact hlt)
           linarith [hs_in.2, hs_Q.1]
         · have hle : Q.pts i.succ ≤ Q.pts i'.castSucc :=
-            Q.strictMono.monotone (by change i.1 + 1 ≤ i'.1; exact hlt)
+            Q.strictMono.monotone (by change i.val + 1 ≤ i'.val; exact hlt)
           linarith [hs_in.1, hs_Q.2]
   have hi_unique_uv : ∀ (i₁ i₂ : Fin Q.size), u i₁ < v i₁ → u i₁ = u i₂ → v i₁ = v i₂ →
       i₁ = i₂ := by
@@ -481,10 +486,10 @@ private lemma exists_partition_approx_of_covering {E : Type*} [NormedAddCommGrou
     by_contra hne
     rcases lt_or_gt_of_ne hne with h | h
     · have hle : Q.pts i₁.succ ≤ Q.pts i₂.castSucc :=
-        Q.strictMono.monotone (by change i₁.1 + 1 ≤ i₂.1; exact h)
+        Q.strictMono.monotone (by change i₁.val + 1 ≤ i₂.val; exact h)
       linarith [hv_le i₁, hu_ge i₂]
     · have hle : Q.pts i₂.succ ≤ Q.pts i₁.castSucc :=
-        Q.strictMono.monotone (by change i₂.1 + 1 ≤ i₁.1; exact h)
+        Q.strictMono.monotone (by change i₂.val + 1 ≤ i₁.val; exact h)
       linarith [hv_le i₂, hu_ge i₁]
   let isMid : Fin Q.size → Fin P.size → Prop :=
     fun i r ↦ P.pts r.castSucc = u i ∧ P.pts r.succ = v i
@@ -572,10 +577,10 @@ private lemma exists_partition_approx_of_covering {E : Type*} [NormedAddCommGrou
         by_contra hne
         rcases lt_or_gt_of_ne hne with h | h
         · have hle : Q.pts i'.succ ≤ Q.pts i.castSucc :=
-            Q.strictMono.monotone (by change i'.1 + 1 ≤ i.1; exact h)
+            Q.strictMono.monotone (by change i'.val + 1 ≤ i.val; exact h)
           linarith [hv_le i']
         · have hle : Q.pts i.succ ≤ Q.pts i'.castSucc :=
-            Q.strictMono.monotone (by change i.1 + 1 ≤ i'.1; exact h)
+            Q.strictMono.monotone (by change i.val + 1 ≤ i'.val; exact h)
           linarith [hu_ge i']
       subst hi'_eq
       exact hr_nmid ⟨hi'₁, hi'₂⟩
@@ -607,27 +612,28 @@ private lemma exists_partition_approx_of_covering {E : Type*} [NormedAddCommGrou
       exact ⟨α, hαF, hi, hsub⟩
   have hBadSplit_card : BadSplit.card ≤ cov.S_W.card := by
     let pickS : BadSplit → cov.S_W := fun i ↦
-      ⟨(Finset.mem_filter.1 i.2).2.2.choose, (Finset.mem_filter.1 i.2).2.2.choose_spec.1⟩
+      ⟨(Finset.mem_filter.1 i.property).2.2.choose,
+          (Finset.mem_filter.1 i.property).2.2.choose_spec.1⟩
     have hinj : Function.Injective pickS := by
       intro i₁ i₂ heq
-      have h1 := (Finset.mem_filter.1 i₁.2).2.2.choose_spec.2
-      have h2 := (Finset.mem_filter.1 i₂.2).2.2.choose_spec.2
-      have hval : (pickS i₁).1 = (pickS i₂).1 := congrArg Subtype.val heq
+      have h1 := (Finset.mem_filter.1 i₁.property).2.2.choose_spec.2
+      have h2 := (Finset.mem_filter.1 i₂.property).2.2.choose_spec.2
+      have hval : (pickS i₁).val = (pickS i₂).val := congrArg Subtype.val heq
       dsimp [pickS] at hval
-      change (Finset.mem_filter.1 i₁.2).2.2.choose ∈
-        Set.Ioo (Q.pts i₁.1.castSucc) (Q.pts i₁.1.succ) at h1
-      change (Finset.mem_filter.1 i₂.2).2.2.choose ∈
-        Set.Ioo (Q.pts i₂.1.castSucc) (Q.pts i₂.1.succ) at h2
+      change (Finset.mem_filter.1 i₁.property).2.2.choose ∈
+        Set.Ioo (Q.pts i₁.val.castSucc) (Q.pts i₁.val.succ) at h1
+      change (Finset.mem_filter.1 i₂.property).2.2.choose ∈
+        Set.Ioo (Q.pts i₂.val.castSucc) (Q.pts i₂.val.succ) at h2
       rw [hval] at h1
       ext
       by_contra hne
-      have hne' : i₁.1 ≠ i₂.1 := fun h ↦ hne (congrArg Fin.val h)
+      have hne' : i₁.val ≠ i₂.val := fun h ↦ hne (congrArg Fin.val h)
       rcases lt_or_gt_of_ne hne' with hlt | hlt
-      · have hle : Q.pts i₁.1.succ ≤ Q.pts i₂.1.castSucc :=
-          Q.strictMono.monotone (by change i₁.1.1 + 1 ≤ i₂.1.1; exact hlt)
+      · have hle : Q.pts i₁.val.succ ≤ Q.pts i₂.val.castSucc :=
+          Q.strictMono.monotone (by change i₁.val.val + 1 ≤ i₂.val.val; exact hlt)
         linarith [h1.2, h2.1]
-      · have hle : Q.pts i₂.1.succ ≤ Q.pts i₁.1.castSucc :=
-          Q.strictMono.monotone (by change i₂.1.1 + 1 ≤ i₁.1.1; exact hlt)
+      · have hle : Q.pts i₂.val.succ ≤ Q.pts i₁.val.castSucc :=
+          Q.strictMono.monotone (by change i₂.val.val + 1 ≤ i₁.val.val; exact hlt)
         linarith [h2.2, h1.1]
     simpa using Fintype.card_le_of_injective pickS hinj
   have hBadSplit_len : ∑ i ∈ BadSplit, (Q.pts i.succ - Q.pts i.castSucc) ≤
@@ -1213,20 +1219,20 @@ private lemma exists_uniform_partition_mesh_lt {δ : ℝ} (hδ : 0 < δ) :
   refine ⟨{
     size := N + 1
     size_pos := Nat.succ_pos N
-    pts := fun j ↦ (j.1 : ℝ) / ((N : ℝ) + 1)
+    pts := fun j ↦ (j.val : ℝ) / ((N : ℝ) + 1)
     pts_zero := by simp
     pts_last := by
       rw [Fin.val_last]
       push_cast
       exact div_self (by positivity)
     strictMono := fun i j hij ↦ div_lt_div_of_pos_right (Nat.cast_lt.2 hij) (by positivity)
-    tag := fun i ↦ (i.1 : ℝ) / ((N : ℝ) + 1)
+    tag := fun i ↦ (i.val : ℝ) / ((N : ℝ) + 1)
     tag_mem := fun i ↦ ⟨le_rfl,
       div_le_div_of_nonneg_right (Nat.cast_le.2 i.castSucc_lt_succ.le) (by positivity)⟩ }, ?_⟩
   rw [TaggedPartition.mesh_lt_iff]
   intro i
-  change ((i.succ.1 : ℝ) / ((N : ℝ) + 1)) - ((i.castSucc.1 : ℝ) / ((N : ℝ) + 1)) < δ
-  have hlen : ((i.succ.1 : ℝ) / ((N : ℝ) + 1)) - ((i.castSucc.1 : ℝ) / ((N : ℝ) + 1)) =
+  change ((i.succ.val : ℝ) / ((N : ℝ) + 1)) - ((i.castSucc.val : ℝ) / ((N : ℝ) + 1)) < δ
+  have hlen : ((i.succ.val : ℝ) / ((N : ℝ) + 1)) - ((i.castSucc.val : ℝ) / ((N : ℝ) + 1)) =
       1 / ((N : ℝ) + 1) := by
     simp only [Fin.val_succ, Fin.val_castSucc, Nat.cast_add, Nat.cast_one]
     ring

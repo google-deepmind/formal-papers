@@ -16,7 +16,7 @@ import TauCeti.CategoryTheory.Monoidal.Preadditive
 # Bicharacter-Twisted Graded Braidings and Koszul Superobjects
 
 Multiplying the untwisted graded braiding on each summand `X i ⊗ Y j` in an `R`-linear braided
-monoidal category `C` by a multiplicative bicharacter `β : I → I → Rˣ` yields a coherent
+monoidal category `C` by a multiplicative bicharacter `β: I → I → Rˣ` yields a coherent
 braided monoidal structure on `I`-graded objects (`PaperLib.CategoryTheory.GradedObject`),
 symmetric when `C` is symmetric and `β` is skew-involutive (`β i j * β j i = 1`). Specializing to
 `I = ZMod 2`, `R = ℤ`, and `Superalgebra.koszulSign` equips parity-graded objects in any
@@ -68,13 +68,13 @@ standard Lean axioms.
 - `PaperLib.CategoryTheory.GradedObject.Monoidal.twistedBraiding_koszulSign_single_one_ne_braiding`,
   `PaperLib.Superalgebra.not_isCommMonObj_untwisted_exteriorProd`,
   `PaperLib.Superalgebra.isCommMonObj_super_and_not_untwisted_exteriorProd_int`: `[Nontrivial]`
-  and `(2 : R) ≠ 0` separation witnesses against the untwisted grading.
+  and `(2: R) ≠ 0` separation witnesses against the untwisted grading.
 
 ## Implementation notes
 
-- `\label{thm:csg-koszul-monoidal}`: coherence, symmetry, internal commutative monoids, and
+- coherence, symmetry, internal commutative monoids, and
   bicharacter separation witnesses.
-- `\label{csg-kb:prop:module-bridge}`: `ModuleCat R` graded-algebra equivalence
+- `ModuleCat R` graded-algebra equivalence
   `isCommMonObj_gradedAlgebraSuperObj_iff_isSuperCommutative` and odd/exterior separation witnesses.
 - `BicharacterGradedObject` and `SuperGradedObject` reuse Day convolution on `GradedObject` via
   `@[expose]` type synonyms and typeclass instances so morphisms, tensors, and braidings remain
@@ -93,6 +93,8 @@ standard Lean axioms.
   Springer, `doi:10.1007/bfb0070929`.
 - V. S. Varadarajan (2004), *Supersymmetry for Mathematicians: An Introduction*, Courant Lecture
   Notes in Mathematics 11, American Mathematical Society, `doi:10.1090/cln/011`.
+* Valiollah Khalili, *Double derivations of $n-$Hom-Lie color algebras*, arXiv:2110.05844 (2021)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -921,7 +923,7 @@ abbrev gradedAlgebraUntwistedObj : GradedObject (ZMod 2) (ModuleCat.{u} R) :=
 `A`. -/
 @[simp]
 lemma coe_gradedAlgebraPiece_eqToHom {i j : ZMod 2} (h : i = j) (x : ModuleCat.of R ↥(𝒜 i)) :
-    Subtype.val (eqToHom (congrArg (fun k ↦ ModuleCat.of R ↥(𝒜 k)) h) x) = x.1 := by
+    Subtype.val (eqToHom (congrArg (fun k ↦ ModuleCat.of R ↥(𝒜 k)) h) x) = x.val := by
   subst h; rfl
 
 private lemma coe_zsmul_piece {i : ZMod 2} (n : ℤ) (x : ↥(𝒜 i)) :
@@ -959,23 +961,23 @@ theorem gradedAlgebraSuperMul_def (i j : ZMod 2) :
 @[simp, grind =]
 lemma coe_gradedAlgebraSuperMul_tmul (i j : ZMod 2)
     (x : gradedAlgebraPiece 𝒜 i) (y : gradedAlgebraPiece 𝒜 j) :
-    Subtype.val (gradedAlgebraSuperMul 𝒜 i j (x ⊗ₜ[R] y)) = x.1 * y.1 := rfl
+    Subtype.val (gradedAlgebraSuperMul 𝒜 i j (x ⊗ₜ[R] y)) = x.val * y.val := rfl
 
 private lemma coe_braiding_gradedAlgebraSuperMul (i j : ZMod 2)
     (x : gradedAlgebraPiece 𝒜 i) (y : gradedAlgebraPiece 𝒜 j) :
     Subtype.val (((β_ (gradedAlgebraPiece 𝒜 i) (gradedAlgebraPiece 𝒜 j)).hom ≫
-        gradedAlgebraSuperMul 𝒜 j i).hom (x ⊗ₜ[R] y)) = y.1 * x.1 := by
+        gradedAlgebraSuperMul 𝒜 j i).hom (x ⊗ₜ[R] y)) = y.val * x.val := by
   change Subtype.val (gradedAlgebraSuperMul 𝒜 j i
-    ((β_ (gradedAlgebraPiece 𝒜 i) (gradedAlgebraPiece 𝒜 j)).hom (x ⊗ₜ[R] y))) = y.1 * x.1
+    ((β_ (gradedAlgebraPiece 𝒜 i) (gradedAlgebraPiece 𝒜 j)).hom (x ⊗ₜ[R] y))) = y.val * x.val
   rw [ModuleCat.MonoidalCategory.braiding_hom_apply, coe_gradedAlgebraSuperMul_tmul]
 
 private lemma coe_gradedAlgebraSuperMul_eqToHom (i j : ZMod 2)
     (x : gradedAlgebraPiece 𝒜 i) (y : gradedAlgebraPiece 𝒜 j) :
     Subtype.val ((gradedAlgebraSuperMul 𝒜 i j ≫
         eqToHom (congrArg (gradedAlgebraPiece 𝒜) (add_comm i j))).hom (x ⊗ₜ[R] y)) =
-      x.1 * y.1 := by
+      x.val * y.val := by
   change Subtype.val (eqToHom (congrArg (gradedAlgebraPiece 𝒜) (add_comm i j))
-    (gradedAlgebraSuperMul 𝒜 i j (x ⊗ₜ[R] y))) = x.1 * y.1
+    (gradedAlgebraSuperMul 𝒜 i j (x ⊗ₜ[R] y))) = x.val * y.val
   rw [coe_gradedAlgebraPiece_eqToHom 𝒜 (add_comm i j), coe_gradedAlgebraSuperMul_tmul]
 
 /-- Left unit coherence for `gradedAlgebraSuperOne 𝒜` and `gradedAlgebraSuperMul 𝒜`. -/
@@ -1055,7 +1057,7 @@ theorem isCommMonObj_gradedAlgebraSuperObj_iff_isSuperCommutative :
         eqToHom (congrArg (gradedAlgebraPiece 𝒜) (add_comm i j))).hom) (x ⊗ₜ[R] y))
     rw [ModuleCat.hom_zsmul, LinearMap.smul_apply, coe_zsmul_piece,
       coe_braiding_gradedAlgebraSuperMul, coe_gradedAlgebraSuperMul_eqToHom, ← Units.smul_def]
-    exact (hcomm i j x.1 y.1 x.2 y.2).symm
+    exact (hcomm i j x.val y.val x.property y.property).symm
 
 /-- Every supercommutative `ZMod 2`-graded `R`-algebra `(A, 𝒜)` is canonically a commutative
 monoid object in `SuperGradedObject (ModuleCat R)`. -/
@@ -1109,7 +1111,7 @@ theorem isCommMonObj_gradedAlgebraUntwistedObj_iff :
   refine ⟨fun hcomm i j a b ha hb ↦ ?_, fun hcomm i j ↦
     ModuleCat.MonoidalCategory.tensor_ext fun x y ↦ Subtype.ext
       ((coe_braiding_gradedAlgebraSuperMul 𝒜 i j x y).trans
-        ((hcomm i j x.1 y.1 x.2 y.2).symm.trans
+        ((hcomm i j x.val y.val x.property y.property).symm.trans
           (coe_gradedAlgebraSuperMul_eqToHom 𝒜 i j x y).symm))⟩
   have hij := congrArg (fun f :
       gradedAlgebraPiece 𝒜 i ⊗ gradedAlgebraPiece 𝒜 j ⟶

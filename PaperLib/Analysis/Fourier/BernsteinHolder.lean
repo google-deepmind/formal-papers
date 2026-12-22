@@ -48,6 +48,11 @@ This module establishes three foundational results in periodic Fourier analysis 
 * `AddCircle.holderWith_two_add_re_fourier_one`,
   `AddCircle.hasSum_cos_two_add_re_fourier_one_cpow`: nontrivial witness combining Hölder power
   composition, Bernstein's theorem, and even cosine series.
+
+## References
+
+* Michael Montoro, *The Hlawka Zeta Function as a Respectable Object*, arXiv:1810.00382 (2018)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -231,8 +236,8 @@ private lemma dyadicBlock_sum_le {T : ℝ} [hT : Fact (0 < T)] {f : AddCircle T 
     have hsub : (gMap : AddCircle T → ℂ) = (fun t ↦ f (t + h)) + -f := by
       ext t; simp [gMap, g, sub_eq_add_neg]
     have hneg : fourierCoeff (-f) n = -fourierCoeff f n := by
-      simpa using fourierCoeff.const_smul f (-1 : ℂ) n
-    rw [hsub, congrFun (fourierCoeff.add h1 h2.neg) n, Pi.add_apply, hneg,
+      simpa using fourierCoeff_const_smul f (-1 : ℂ) n
+    rw [hsub, congrFun (fourierCoeff_add h1 h2.neg) n, Pi.add_apply, hneg,
       fourierCoeff_comp_add_right, smul_eq_mul, ← sub_eq_add_neg, sub_one_mul]
   have hG_l2 : ∑' n : ℤ, ‖fourierCoeff G n‖ ^ 2 ≤ (C * x ^ α) ^ 2 := by
     rw [tsum_sq_fourierCoeff G]
@@ -440,7 +445,7 @@ theorem hasSum_fourier_of_holder {T : ℝ} [Fact (0 < T)] {f : AddCircle T → �
     (hα : 1 / 2 < α) (hH : ∀ x y : AddCircle T, ‖f x - f y‖ ≤ C * dist x y ^ α)
     (t : AddCircle T) :
     HasSum (fun n : ℤ ↦ fourierCoeff f n • fourier n t) (f t) :=
-  has_pointwise_sum_fourier_series_of_summable
+  hasSum_fourier_series_apply_of_summable
     (f := ⟨f, continuous_of_norm_sub_le_mul_dist_rpow (by linarith) hH⟩)
     (((hasAbsSummableFourier_iff f).1 (hasAbsSummableFourier_of_holder hα hH)).of_norm) t
 
@@ -545,7 +550,7 @@ theorem hasSum_cos_of_even_of_hasAbsSummableFourier
       (f (t : AddCircle (2 * Real.pi))) := by
   let g : ℤ → ℂ := fun n ↦ fourierCoeff f n * fourier n (t : AddCircle (2 * π))
   have hg_sum : HasSum g (f (t : AddCircle (2 * π))) := by
-    have hpt := has_pointwise_sum_fourier_series_of_summable (f := ⟨f, hf⟩)
+    have hpt := hasSum_fourier_series_apply_of_summable (f := ⟨f, hf⟩)
       ((hasAbsSummableFourier_iff f).1 habs).of_norm (t : AddCircle (2 * π))
     simpa [g, smul_eq_mul] using hpt
   have hg_summable : Summable g := hg_sum.summable

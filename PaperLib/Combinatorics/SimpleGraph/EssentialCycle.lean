@@ -92,21 +92,21 @@ theorem IsVertexConnected.le_encard_neighborSet (h : G.IsVertexConnected k) (v :
     refine ⟨fun a b ↦ ?_⟩
     have hnot : ∀ x : ↑((G.neighborSet v)ᶜ : Set V),
         (G.induce (G.neighborSet v)ᶜ).Reachable ⟨v, G.loopless.irrefl v⟩ x →
-        x.1 = v := by
+        x.val = v := by
       intro x ⟨p⟩
       suffices ∀ {a b : ↑((G.neighborSet v)ᶜ : Set V)},
-          (G.induce (G.neighborSet v)ᶜ).Walk a b → a.1 = v → b.1 = v from
+          (G.induce (G.neighborSet v)ᶜ).Walk a b → a.val = v → b.val = v from
         this p rfl
       intro a b q
       cases q with
       | nil => exact id
       | @cons _ y _ hay _ =>
         intro ha
-        have hadj : G.Adj a.1 y.1 := hay
+        have hadj : G.Adj a.val y.val := hay
         rw [ha] at hadj
-        exact absurd hadj y.2
-    have hav : a.1 = v := hnot a (hpre ⟨v, G.loopless.irrefl v⟩ a)
-    have hbv : b.1 = v := hnot b (hpre ⟨v, G.loopless.irrefl v⟩ b)
+        exact absurd hadj y.property
+    have hav : a.val = v := hnot a (hpre ⟨v, G.loopless.irrefl v⟩ a)
+    have hbv : b.val = v := hnot b (hpre ⟨v, G.loopless.irrefl v⟩ b)
     exact Subtype.ext (hav.trans hbv.symm)
 
 /-- In a `1`-vertex-connected graph, no edge belonging to a cycle is `1`-essential. -/
@@ -679,19 +679,19 @@ theorem isEssentialEdge_top_fin_four :
   have hstay : ∀ {a b : ↑(({2, 3} : Set (Fin 4))ᶜ)},
       (((⊤ : SimpleGraph (Fin 4)).deleteEdges {s(0, 1)}).induce
         ({2, 3} : Set (Fin 4))ᶜ).Walk a b →
-      a.1 = 0 → b.1 = 0 := by
+      a.val = 0 → b.val = 0 := by
     intro a b q
     induction q with
     | nil => exact id
     | @cons x y z hxy _ ih =>
       intro hx
-      have hy01 : y.1 = 0 ∨ y.1 = 1 := by
-        have := y.2
+      have hy01 : y.val = 0 ∨ y.val = 1 := by
+        have := y.property
         fin_cases y <;> simp_all
       rcases hy01 with hy0 | hy1
       · exact ih hy0
       · exfalso
-        have h' : (⊤ : SimpleGraph (Fin 4)).Adj x.1 y.1 ∧ s(x.1, y.1) ≠ s(0, 1) := by
+        have h' : (⊤ : SimpleGraph (Fin 4)).Adj x.val y.val ∧ s(x.val, y.val) ≠ s(0, 1) := by
           simpa using hxy
         exact h'.2 (by rw [hx, hy1])
   exact (by decide : (1 : Fin 4) ≠ 0) (hstay p rfl)
@@ -750,7 +750,7 @@ theorem isEssentialEdge_cycleGraph_four :
   obtain ⟨p⟩ := hpre ⟨1, by decide⟩ ⟨0, by decide⟩
   have hstay : ∀ {a b : ↑(({2} : Set (Fin 4))ᶜ)},
       (((cycleGraph 4).deleteEdges {s(0, 1)}).induce ({2} : Set (Fin 4))ᶜ).Walk a b →
-      a.1 = 1 → b.1 = 1 := by
+      a.val = 1 → b.val = 1 := by
     intro a b q
     induction q with
     | nil => exact id

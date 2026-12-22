@@ -41,6 +41,11 @@ nonvanishing on vertex projections can be omitted.
 - `DirectedGraph.exists_noninjective_non_gauge_equivariant_singleLoopGraph`,
   `DirectedGraph.exists_noninjective_gauge_equivariant_twoVertexEdgelessGraph`: sharpness
   counterexamples for both hypotheses of the gauge-invariant uniqueness theorem.
+
+## References
+
+* Kevin Aguyar Brix, Pete Gautam, *On strong shift equivalence for row-finite graphs and
+  C*-algebras*, arXiv:2212.05481 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -90,8 +95,9 @@ private lemma pathElem_mul_star_eq_sum_snoc {E : DirectedGraph.{u}} (hE : E.IsRo
     {μ ν : E.Path} (hsrc : μ.source = ν.source) (hns : ¬ E.IsSource μ.source) :
     E.pathElem μ * star (E.pathElem ν) =
       ∑ e ∈ (E.inFinset hE μ.source).attach,
-        E.pathElem (μ.snoc e.1 (mem_inFinset_iff.mp e.2).symm) *
-          star (E.pathElem (ν.snoc e.1 (hsrc.symm.trans (mem_inFinset_iff.mp e.2).symm))) := by
+        E.pathElem (μ.snoc e.val (mem_inFinset_iff.mp e.property).symm) *
+          star (E.pathElem (ν.snoc e.val (hsrc.symm.trans
+              (mem_inFinset_iff.mp e.property).symm))) := by
   have hck := E.isCuntzKriegerFamily_p_s hE
   calc E.pathElem μ * star (E.pathElem ν)
       = (E.pathElem μ * E.p μ.source) * star (E.pathElem ν) := by rw [E.pathElem_mul_p_source hE μ]
@@ -236,7 +242,7 @@ theorem star_pathElem_mul_pathElem_eq_zero_of_mem_cutPaths {E : DirectedGraph.{u
 
 private noncomputable def vertexMatrixMap {E : DirectedGraph.{u}} (Q : Finset E.Path)
     (A : CStarMatrix Q Q ℂ) : E.CStarAlgebra :=
-  ∑ μ : Q, ∑ ν : Q, (A μ ν) • (E.pathElem μ.1 * star (E.pathElem ν.1))
+  ∑ μ : Q, ∑ ν : Q, (A μ ν) • (E.pathElem μ.val * star (E.pathElem ν.val))
 
 private lemma vertexMatrixMap_zero {E : DirectedGraph.{u}} (Q : Finset E.Path) :
     vertexMatrixMap Q 0 = 0 := by simp [vertexMatrixMap]
@@ -260,46 +266,49 @@ private lemma vertexMatrixMap_star {E : DirectedGraph.{u}} (Q : Finset E.Path)
 private lemma star_pathElem_mul_of_prefixFree {E : DirectedGraph.{u}} (hE : E.IsRowFinite)
     {F : Finset E.Vertex} {P : E.Vertex → Finset E.Path}
     (hpf : ∀ ⦃v⦄, v ∈ F → ∀ ⦃μ⦄, μ ∈ P v → ∀ ⦃w⦄, w ∈ F → ∀ ⦃α⦄, α ∈ P w → μ.IsPrefix α → μ = α)
-    {v w : F} {μ : P v.1} {α : P w.1} (hne : μ.1 ≠ α.1) :
-    star (E.pathElem μ.1) * E.pathElem α.1 = 0 :=
+    {v w : F} {μ : P v.val} {α : P w.val} (hne : μ.val ≠ α.val) :
+    star (E.pathElem μ.val) * E.pathElem α.val = 0 :=
   E.star_pathElem_mul_pathElem_eq_zero_of_not_isPrefix hE
-    (fun h ↦ hne (hpf v.2 μ.2 w.2 α.2 h)) (fun h ↦ hne (hpf w.2 α.2 v.2 μ.2 h).symm)
+    (fun h ↦ hne (hpf v.property μ.property w.property α.property h)) (fun h ↦ hne
+        (hpf w.property α.property v.property μ.property h).symm)
 
 private lemma spanProd_mul_eq_zero_of_ne {E : DirectedGraph.{u}} (hE : E.IsRowFinite)
     {F : Finset E.Vertex} {P : E.Vertex → Finset E.Path}
     (hpf : ∀ ⦃v⦄, v ∈ F → ∀ ⦃μ⦄, μ ∈ P v → ∀ ⦃w⦄, w ∈ F → ∀ ⦃α⦄, α ∈ P w → μ.IsPrefix α → μ = α)
-    {v w : F} (μ : P v.1) {ν : P v.1} {α : P w.1} (β : P w.1) (hne : ν.1 ≠ α.1) :
-    (E.pathElem μ.1 * star (E.pathElem ν.1)) * (E.pathElem α.1 * star (E.pathElem β.1)) = 0 := by
-  calc (E.pathElem μ.1 * star (E.pathElem ν.1)) * (E.pathElem α.1 * star (E.pathElem β.1))
-      = E.pathElem μ.1 * (star (E.pathElem ν.1) * E.pathElem α.1) *
-          star (E.pathElem β.1) := by noncomm_ring
+    {v w : F} (μ : P v.val) {ν : P v.val} {α : P w.val} (β : P w.val) (hne : ν.val ≠ α.val) :
+    (E.pathElem μ.val * star (E.pathElem ν.val)) * (E.pathElem α.val * star
+        (E.pathElem β.val)) = 0 := by
+  calc (E.pathElem μ.val * star (E.pathElem ν.val)) * (E.pathElem α.val * star (E.pathElem β.val))
+      = E.pathElem μ.val * (star (E.pathElem ν.val) * E.pathElem α.val) *
+          star (E.pathElem β.val) := by noncomm_ring
     _ = 0 := by rw [star_pathElem_mul_of_prefixFree hE hpf hne, mul_zero, zero_mul]
 
 private lemma spanProd_mul_self {E : DirectedGraph.{u}} (hE : E.IsRowFinite)
     {F : Finset E.Vertex} {P : E.Vertex → Finset E.Path}
-    (hsrc : ∀ v ∈ F, ∀ μ ∈ P v, μ.source = v) {v : F} (μ ν β : P v.1) :
-    (E.pathElem μ.1 * star (E.pathElem ν.1)) * (E.pathElem ν.1 * star (E.pathElem β.1)) =
-      E.pathElem μ.1 * star (E.pathElem β.1) := by
-  have hνμ : ν.1.source = μ.1.source := (hsrc v.1 v.2 ν.1 ν.2).trans (hsrc v.1 v.2 μ.1 μ.2).symm
-  calc (E.pathElem μ.1 * star (E.pathElem ν.1)) * (E.pathElem ν.1 * star (E.pathElem β.1))
-      = (E.pathElem μ.1 * (star (E.pathElem ν.1) * E.pathElem ν.1)) *
-          star (E.pathElem β.1) := by noncomm_ring
-    _ = (E.pathElem μ.1 * E.p μ.1.source) * star (E.pathElem β.1) := by
-        rw [E.star_pathElem_mul_pathElem_self hE ν.1, hνμ]
-    _ = E.pathElem μ.1 * star (E.pathElem β.1) := by rw [E.pathElem_mul_p_source hE μ.1]
+    (hsrc : ∀ v ∈ F, ∀ μ ∈ P v, μ.source = v) {v : F} (μ ν β : P v.val) :
+    (E.pathElem μ.val * star (E.pathElem ν.val)) * (E.pathElem ν.val * star (E.pathElem β.val)) =
+      E.pathElem μ.val * star (E.pathElem β.val) := by
+  have hνμ : ν.val.source = μ.val.source :=
+      (hsrc v.val v.property ν.val ν.property).trans (hsrc v.val v.property μ.val μ.property).symm
+  calc (E.pathElem μ.val * star (E.pathElem ν.val)) * (E.pathElem ν.val * star (E.pathElem β.val))
+      = (E.pathElem μ.val * (star (E.pathElem ν.val) * E.pathElem ν.val)) *
+          star (E.pathElem β.val) := by noncomm_ring
+    _ = (E.pathElem μ.val * E.p μ.val.source) * star (E.pathElem β.val) := by
+        rw [E.star_pathElem_mul_pathElem_self hE ν.val, hνμ]
+    _ = E.pathElem μ.val * star (E.pathElem β.val) := by rw [E.pathElem_mul_p_source hE μ.val]
 
 private lemma vertexMatrixMap_mul_of_ne {E : DirectedGraph.{u}} (hE : E.IsRowFinite)
     {F : Finset E.Vertex} {P : E.Vertex → Finset E.Path} (hsrc : ∀ v ∈ F, ∀ μ ∈ P v, μ.source = v)
     (hpf : ∀ ⦃v⦄, v ∈ F → ∀ ⦃μ⦄, μ ∈ P v → ∀ ⦃w⦄, w ∈ F → ∀ ⦃α⦄, α ∈ P w → μ.IsPrefix α → μ = α)
-    {v w : F} (hvw : v ≠ w) (A : CStarMatrix (P v.1) (P v.1) ℂ)
-    (B : CStarMatrix (P w.1) (P w.1) ℂ) :
-    vertexMatrixMap (P v.1) A * vertexMatrixMap (P w.1) B = 0 := by
+    {v w : F} (hvw : v ≠ w) (A : CStarMatrix (P v.val) (P v.val) ℂ)
+    (B : CStarMatrix (P w.val) (P w.val) ℂ) :
+    vertexMatrixMap (P v.val) A * vertexMatrixMap (P w.val) B = 0 := by
   rw [vertexMatrixMap, vertexMatrixMap, Finset.sum_mul]; refine Finset.sum_eq_zero fun μ _ ↦ ?_
   rw [Finset.sum_mul]; refine Finset.sum_eq_zero fun ν _ ↦ ?_
   rw [Finset.mul_sum]; refine Finset.sum_eq_zero fun α _ ↦ ?_
   rw [Finset.mul_sum]; refine Finset.sum_eq_zero fun β _ ↦ ?_
-  have hne : ν.1 ≠ α.1 := fun h ↦ hvw <| Subtype.ext <| by
-    rw [← hsrc v.1 v.2 ν.1 ν.2, h, hsrc w.1 w.2 α.1 α.2]
+  have hne : ν.val ≠ α.val := fun h ↦ hvw <| Subtype.ext <| by
+    rw [← hsrc v.val v.property ν.val ν.property, h, hsrc w.val w.property α.val α.property]
   rw [smul_mul_assoc, mul_smul_comm, smul_smul, spanProd_mul_eq_zero_of_ne hE hpf μ β hne,
     smul_zero]
 
@@ -308,15 +317,16 @@ private lemma vertexMatrixMap_mul_self {E : DirectedGraph.{u}} (hE : E.IsRowFini
     (hsrc : ∀ v ∈ F, ∀ μ ∈ P v, μ.source = v)
     (hpf : ∀ ⦃v⦄, v ∈ F → ∀ ⦃μ⦄, μ ∈ P v → ∀ ⦃w⦄, w ∈ F → ∀ ⦃α⦄, α ∈ P w →
       μ.IsPrefix α → μ = α)
-    (v : F) (A B : CStarMatrix (P v.1) (P v.1) ℂ) :
-    vertexMatrixMap (P v.1) A * vertexMatrixMap (P v.1) B = vertexMatrixMap (P v.1) (A * B) := by
+    (v : F) (A B : CStarMatrix (P v.val) (P v.val) ℂ) :
+    vertexMatrixMap (P v.val) A * vertexMatrixMap (P v.val) B =
+        vertexMatrixMap (P v.val) (A * B) := by
   rw [vertexMatrixMap, vertexMatrixMap, vertexMatrixMap, Finset.sum_mul]
   refine Finset.sum_congr rfl fun μ _ ↦ ?_
   rw [Finset.sum_mul]
-  have hinner : ∀ ν : P v.1,
-      ((A μ ν) • (E.pathElem μ.1 * star (E.pathElem ν.1))) *
-        (∑ α : P v.1, ∑ β : P v.1, (B α β) • (E.pathElem α.1 * star (E.pathElem β.1))) =
-        ∑ β : P v.1, (A μ ν * B ν β) • (E.pathElem μ.1 * star (E.pathElem β.1)) := fun ν ↦ by
+  have hinner : ∀ ν : P v.val,
+      ((A μ ν) • (E.pathElem μ.val * star (E.pathElem ν.val))) *
+        (∑ α : P v.val, ∑ β : P v.val, (B α β) • (E.pathElem α.val * star (E.pathElem β.val))) =
+        ∑ β : P v.val, (A μ ν * B ν β) • (E.pathElem μ.val * star (E.pathElem β.val)) := fun ν ↦ by
     rw [Finset.mul_sum, Finset.sum_eq_single ν]
     · rw [Finset.mul_sum]
       exact Finset.sum_congr rfl fun β _ ↦ by
@@ -324,7 +334,7 @@ private lemma vertexMatrixMap_mul_self {E : DirectedGraph.{u}} (hE : E.IsRowFini
     · intro α _ hαν
       rw [Finset.mul_sum]
       refine Finset.sum_eq_zero fun β _ ↦ ?_
-      have hne : ν.1 ≠ α.1 := fun h ↦ hαν (Subtype.ext h.symm)
+      have hne : ν.val ≠ α.val := fun h ↦ hαν (Subtype.ext h.symm)
       rw [smul_mul_assoc, mul_smul_comm, smul_smul, spanProd_mul_eq_zero_of_ne hE hpf μ β hne,
         smul_zero]
     · intro hmem; exact absurd (Finset.mem_univ ν) hmem
@@ -336,8 +346,8 @@ private noncomputable def prefixFreeMatrixHom {E : DirectedGraph.{u}} (hE : E.Is
     (hsrc : ∀ v ∈ F, ∀ μ ∈ P v, μ.source = v)
     (hpf : ∀ ⦃v⦄, v ∈ F → ∀ ⦃μ⦄, μ ∈ P v → ∀ ⦃w⦄, w ∈ F → ∀ ⦃α⦄, α ∈ P w →
       μ.IsPrefix α → μ = α) :
-    (∀ v : F, CStarMatrix (P v.1) (P v.1) ℂ) →⋆ₙₐ[ℂ] E.CStarAlgebra where
-  toFun M := ∑ v : F, vertexMatrixMap (P v.1) (M v)
+    (∀ v : F, CStarMatrix (P v.val) (P v.val) ℂ) →⋆ₙₐ[ℂ] E.CStarAlgebra where
+  toFun M := ∑ v : F, vertexMatrixMap (P v.val) (M v)
   map_zero' := by simp [vertexMatrixMap_zero]
   map_add' M N := by simp [vertexMatrixMap_add, Finset.sum_add_distrib]
   map_smul' c M := by simp [vertexMatrixMap_smul, Finset.smul_sum]
@@ -358,34 +368,35 @@ private lemma star_pathElem_mul_prefixFreeMatrixHom_mul_pathElem {E : DirectedGr
     (hsrc : ∀ v ∈ F, ∀ μ ∈ P v, μ.source = v)
     (hpf : ∀ ⦃v⦄, v ∈ F → ∀ ⦃μ⦄, μ ∈ P v → ∀ ⦃w⦄, w ∈ F → ∀ ⦃α⦄, α ∈ P w →
       μ.IsPrefix α → μ = α)
-    (M : ∀ v : F, CStarMatrix (P v.1) (P v.1) ℂ) (v₀ : F) (μ₀ ν₀ : P v₀.1) :
-    star (E.pathElem μ₀.1) * prefixFreeMatrixHom hE F P hsrc hpf M * E.pathElem ν₀.1 =
-      (M v₀ μ₀ ν₀) • E.p v₀.1 := by
-  change star (E.pathElem μ₀.1) * (∑ v : F, vertexMatrixMap (P v.1) (M v)) * E.pathElem ν₀.1 = _
+    (M : ∀ v : F, CStarMatrix (P v.val) (P v.val) ℂ) (v₀ : F) (μ₀ ν₀ : P v₀.val) :
+    star (E.pathElem μ₀.val) * prefixFreeMatrixHom hE F P hsrc hpf M * E.pathElem ν₀.val =
+      (M v₀ μ₀ ν₀) • E.p v₀.val := by
+  change star (E.pathElem μ₀.val) * (∑ v : F, vertexMatrixMap (P v.val)
+      (M v)) * E.pathElem ν₀.val = _
   rw [Finset.mul_sum, Finset.sum_mul, Finset.sum_eq_single v₀]
   · simp only [vertexMatrixMap, Finset.mul_sum, Finset.sum_mul]
     rw [Finset.sum_eq_single μ₀]
     · rw [Finset.sum_eq_single ν₀]
       · rw [mul_smul_comm, smul_mul_assoc, star_mul_spanProd_mul_reassoc,
-          E.star_pathElem_mul_pathElem_self hE μ₀.1, E.star_pathElem_mul_pathElem_self hE ν₀.1,
-          hsrc v₀.1 v₀.2 μ₀.1 μ₀.2, hsrc v₀.1 v₀.2 ν₀.1 ν₀.2,
-          (E.isStarProjection_p v₀.1).isIdempotentElem.eq]
+          E.star_pathElem_mul_pathElem_self hE μ₀.val, E.star_pathElem_mul_pathElem_self hE ν₀.val,
+          hsrc v₀.val v₀.property μ₀.val μ₀.property, hsrc v₀.val v₀.property ν₀.val ν₀.property,
+          (E.isStarProjection_p v₀.val).isIdempotentElem.eq]
       · intro ν _ hν
-        have hne : ν.1 ≠ ν₀.1 := fun h ↦ hν (Subtype.ext h)
+        have hne : ν.val ≠ ν₀.val := fun h ↦ hν (Subtype.ext h)
         rw [mul_smul_comm, smul_mul_assoc, star_mul_spanProd_mul_reassoc,
           star_pathElem_mul_of_prefixFree hE hpf hne, mul_zero, smul_zero]
       · intro hmem; exact absurd (Finset.mem_univ ν₀) hmem
     · intro μ _ hμ
       refine Finset.sum_eq_zero fun ν _ ↦ ?_
-      have hne : μ₀.1 ≠ μ.1 := fun h ↦ hμ (Subtype.ext h.symm)
+      have hne : μ₀.val ≠ μ.val := fun h ↦ hμ (Subtype.ext h.symm)
       rw [mul_smul_comm, smul_mul_assoc, star_mul_spanProd_mul_reassoc,
         star_pathElem_mul_of_prefixFree hE hpf hne, zero_mul, smul_zero]
     · intro hmem; exact absurd (Finset.mem_univ μ₀) hmem
   · intro v _ hvv₀
     simp only [vertexMatrixMap, Finset.mul_sum, Finset.sum_mul]
     refine Finset.sum_eq_zero fun μ _ ↦ Finset.sum_eq_zero fun ν _ ↦ ?_
-    have hne : μ₀.1 ≠ μ.1 := fun h ↦ hvv₀ <| Subtype.ext <| by
-      rw [← hsrc v.1 v.2 μ.1 μ.2, ← h, hsrc v₀.1 v₀.2 μ₀.1 μ₀.2]
+    have hne : μ₀.val ≠ μ.val := fun h ↦ hvv₀ <| Subtype.ext <| by
+      rw [← hsrc v.val v.property μ.val μ.property, ← h, hsrc v₀.val v₀.property μ₀.val μ₀.property]
     rw [mul_smul_comm, smul_mul_assoc, star_mul_spanProd_mul_reassoc,
       star_pathElem_mul_of_prefixFree hE hpf hne, zero_mul, smul_zero]
   · intro hmem; exact absurd (Finset.mem_univ v₀) hmem
@@ -397,27 +408,27 @@ private lemma comp_prefixFreeMatrixHom_injective {E : DirectedGraph.{u}} (hE : E
     (hφ : ∀ v ∈ F, φ (E.p v) ≠ 0) :
     Function.Injective (φ.comp (prefixFreeMatrixHom hE F P hsrc hpf)) := by
   rw [injective_iff_map_eq_zero]; intro M hM0; funext v₀; ext μ₀ ν₀
-  have hcomp : φ (star (E.pathElem μ₀.1) *
-      prefixFreeMatrixHom hE F P hsrc hpf M * E.pathElem ν₀.1) = 0 := by
+  have hcomp : φ (star (E.pathElem μ₀.val) *
+      prefixFreeMatrixHom hE F P hsrc hpf M * E.pathElem ν₀.val) = 0 := by
     rw [map_mul, map_mul]
-    change φ (star (E.pathElem μ₀.1)) *
-      (φ.comp (prefixFreeMatrixHom hE F P hsrc hpf) M) * φ (E.pathElem ν₀.1) = 0
+    change φ (star (E.pathElem μ₀.val)) *
+      (φ.comp (prefixFreeMatrixHom hE F P hsrc hpf) M) * φ (E.pathElem ν₀.val) = 0
     rw [hM0, mul_zero, zero_mul]
   rw [star_pathElem_mul_prefixFreeMatrixHom_mul_pathElem hE hsrc hpf M v₀ μ₀ ν₀,
     map_smul, smul_eq_zero] at hcomp
-  exact hcomp.resolve_right (hφ v₀.1 v₀.2)
+  exact hcomp.resolve_right (hφ v₀.val v₀.property)
 
 private lemma pathElem_mul_star_mem_range_prefixFreeMatrixHom {E : DirectedGraph.{u}}
     (hE : E.IsRowFinite) {F : Finset E.Vertex} {P : E.Vertex → Finset E.Path}
     (hsrc : ∀ v ∈ F, ∀ μ ∈ P v, μ.source = v)
     (hpf : ∀ ⦃v⦄, v ∈ F → ∀ ⦃μ⦄, μ ∈ P v → ∀ ⦃w⦄, w ∈ F → ∀ ⦃α⦄, α ∈ P w → μ.IsPrefix α → μ = α)
-    (v₀ : F) (μ₀ ν₀ : P v₀.1) :
-    E.pathElem μ₀.1 * star (E.pathElem ν₀.1) ∈ (prefixFreeMatrixHom hE F P hsrc hpf).range := by
+    (v₀ : F) (μ₀ ν₀ : P v₀.val) :
+    E.pathElem μ₀.val * star (E.pathElem ν₀.val) ∈ (prefixFreeMatrixHom hE F P hsrc hpf).range := by
   classical
-  let M : ∀ v : F, CStarMatrix (P v.1) (P v.1) ℂ :=
+  let M : ∀ v : F, CStarMatrix (P v.val) (P v.val) ℂ :=
     Pi.single v₀ (CStarMatrix.ofMatrix (Matrix.single μ₀ ν₀ 1))
   refine ⟨M, ?_⟩
-  change ∑ v : F, vertexMatrixMap (P v.1) (M v) = _
+  change ∑ v : F, vertexMatrixMap (P v.val) (M v) = _
   rw [Finset.sum_eq_single v₀]
   · simp only [M, Pi.single_eq_same, vertexMatrixMap, CStarMatrix.ofMatrix_apply,
       Matrix.single_apply]
@@ -469,8 +480,9 @@ private lemma exists_cutSpan_of_length_eq {E : DirectedGraph.{u}} (hE : E.IsRowF
       have hns : ¬ E.IsSource μ.source := fun hs ↦ hterm (Or.inr ⟨hlt, hs⟩)
       have hstep : ∀ e : {x : E.Edge // x ∈ E.inFinset hE μ.source},
           ∃ S : Finset E.Path, (↑S : Set E.Path) ⊆ E.cutPaths N ∧
-            E.pathElem (μ.snoc e.1 (mem_inFinset_iff.mp e.2).symm) *
-              star (E.pathElem (ν.snoc e.1 (hsrc.symm.trans (mem_inFinset_iff.mp e.2).symm))) ∈
+            E.pathElem (μ.snoc e.val (mem_inFinset_iff.mp e.property).symm) *
+              star (E.pathElem (ν.snoc e.val (hsrc.symm.trans
+                  (mem_inFinset_iff.mp e.property).symm))) ∈
               cutSpan E S := fun e ↦
         ih (by simp [hlen]) (by rw [Path.length_snoc]; omega)
           (by rw [Path.length_snoc]; omega) (by simp)
@@ -658,7 +670,7 @@ instance instNonemptySourcePathFinset {E : DirectedGraph.{u}} [Finite E.Vertex] 
 private noncomputable def acyclicMatrixHom {E : DirectedGraph.{u}} [Finite E.Vertex]
     [Finite E.Edge] (hN : ∃ N : ℕ, ∀ μ : E.Path, μ.length ≤ N) :
     (∀ v : E.sourceFinset,
-      CStarMatrix (E.sourcePathFinset hN v.1) (E.sourcePathFinset hN v.1) ℂ) →⋆ₙₐ[ℂ]
+      CStarMatrix (E.sourcePathFinset hN v.val) (E.sourcePathFinset hN v.val) ℂ) →⋆ₙₐ[ℂ]
       E.CStarAlgebra :=
   prefixFreeMatrixHom isRowFinite_of_finite E.sourceFinset (E.sourcePathFinset hN)
     (fun _ _ _ hμ ↦ mem_sourcePathFinset_iff.mp hμ)
@@ -698,7 +710,7 @@ $C^*$-algebras. -/
 noncomputable def acyclicMatrixEquiv {E : DirectedGraph.{u}} [Finite E.Vertex] [Finite E.Edge]
     (hN : ∃ N : ℕ, ∀ μ : E.Path, μ.length ≤ N) :
     (∀ v : E.sourceFinset,
-      CStarMatrix (E.sourcePathFinset hN v.1) (E.sourcePathFinset hN v.1) ℂ) ≃⋆ₐ[ℂ]
+      CStarMatrix (E.sourcePathFinset hN v.val) (E.sourcePathFinset hN v.val) ℂ) ≃⋆ₐ[ℂ]
       E.CStarAlgebra :=
   StarAlgEquiv.ofBijective (acyclicMatrixHom hN) <| by
     refine ⟨?_, ?_⟩
@@ -718,11 +730,11 @@ noncomputable def acyclicMatrixEquiv {E : DirectedGraph.{u}} [Finite E.Vertex] [
 theorem acyclicMatrixEquiv_apply {E : DirectedGraph.{u}} [Finite E.Vertex] [Finite E.Edge]
     (hN : ∃ N : ℕ, ∀ μ : E.Path, μ.length ≤ N)
     (M : ∀ v : E.sourceFinset,
-      CStarMatrix (E.sourcePathFinset hN v.1) (E.sourcePathFinset hN v.1) ℂ) :
+      CStarMatrix (E.sourcePathFinset hN v.val) (E.sourcePathFinset hN v.val) ℂ) :
     E.acyclicMatrixEquiv hN M =
-      ∑ v : E.sourceFinset, ∑ μ : E.sourcePathFinset hN v.1,
-        ∑ ν : E.sourcePathFinset hN v.1,
-          (M v μ ν) • (E.pathElem μ.1 * star (E.pathElem ν.1)) := by rfl
+      ∑ v : E.sourceFinset, ∑ μ : E.sourcePathFinset hN v.val,
+        ∑ ν : E.sourcePathFinset hN v.val,
+          (M v μ ν) • (E.pathElem μ.val * star (E.pathElem ν.val)) := by rfl
 
 /-- Entry extraction for the inverse of `acyclicMatrixEquiv`: for any `x : E.CStarAlgebra`,
 `v : E.sourceFinset`, and `μ, ν : E.sourcePathFinset hN v.1`,
@@ -730,9 +742,9 @@ theorem acyclicMatrixEquiv_apply {E : DirectedGraph.{u}} [Finite E.Vertex] [Fini
 -/
 theorem acyclicMatrixEquiv_symm_entry_smul_p {E : DirectedGraph.{u}} [Finite E.Vertex]
     [Finite E.Edge] (hN : ∃ N : ℕ, ∀ μ : E.Path, μ.length ≤ N) (x : E.CStarAlgebra)
-    (v : E.sourceFinset) (μ ν : E.sourcePathFinset hN v.1) :
-    ((E.acyclicMatrixEquiv hN).symm x v μ ν) • E.p v.1 =
-      star (E.pathElem μ.1) * x * E.pathElem ν.1 := by
+    (v : E.sourceFinset) (μ ν : E.sourcePathFinset hN v.val) :
+    ((E.acyclicMatrixEquiv hN).symm x v μ ν) • E.p v.val =
+      star (E.pathElem μ.val) * x * E.pathElem ν.val := by
   let M := (E.acyclicMatrixEquiv hN).symm x
   have hM : acyclicMatrixHom hN M = x := (E.acyclicMatrixEquiv hN).apply_symm_apply x
   nth_rw 2 [← hM]
@@ -789,11 +801,11 @@ noncomputable def acyclicSingleSourceMatrixEquiv {E : DirectedGraph.{u}}
     change v₀ ∈ {v : E.Vertex | E.IsSource v}; rw [hsrc, Set.mem_singleton_iff])
   let u₀ : E.sourceFinset := ⟨v₀, hv₀⟩
   have hu₀ : ∀ u : E.sourceFinset, u = u₀ := fun u ↦ Subtype.ext <| by
-    have hu : u.1 ∈ {v : E.Vertex | E.IsSource v} := mem_sourceFinset_iff.mp u.2
+    have hu : u.val ∈ {v : E.Vertex | E.IsSource v} := mem_sourceFinset_iff.mp u.property
     rwa [hsrc, Set.mem_singleton_iff] at hu
   exact (E.acyclicMatrixEquiv hN).symm.trans ((piUniqueStarAlgEquiv
-    (fun u : E.sourceFinset ↦ CStarMatrix (E.sourcePathFinset hN u.1)
-      (E.sourcePathFinset hN u.1) ℂ) u₀ hu₀).trans
+    (fun u : E.sourceFinset ↦ CStarMatrix (E.sourcePathFinset hN u.val)
+      (E.sourcePathFinset hN u.val) ℂ) u₀ hu₀).trans
     (CStarMatrix.reindexₐ ℂ ℂ ((Equiv.subtypeEquivRight fun μ ↦ mem_sourcePathFinset_iff).trans e)))
 
 /-- Two-source finite acyclic matrix decomposition: if `E` is a finite directed graph with bounded
@@ -815,12 +827,12 @@ noncomputable def acyclicTwoSourceMatrixEquiv {E : DirectedGraph.{u}}
   let u₂ : E.sourceFinset := ⟨v₂, hv₂⟩
   have hu_ne : u₁ ≠ u₂ := fun h ↦ hne (congrArg Subtype.val h)
   have hu_all : ∀ u : E.sourceFinset, u = u₁ ∨ u = u₂ := fun u ↦ by
-    have hu : u.1 ∈ {v : E.Vertex | E.IsSource v} := mem_sourceFinset_iff.mp u.2
+    have hu : u.val ∈ {v : E.Vertex | E.IsSource v} := mem_sourceFinset_iff.mp u.property
     rw [hsrc, Set.mem_insert_iff, Set.mem_singleton_iff] at hu
     exact hu.imp Subtype.ext Subtype.ext
   exact (E.acyclicMatrixEquiv hN).symm.trans ((piPairStarAlgEquiv
-    (fun u : E.sourceFinset ↦ CStarMatrix (E.sourcePathFinset hN u.1)
-      (E.sourcePathFinset hN u.1) ℂ) hu_ne hu_all).trans (prodCongrStarAlgEquiv
+    (fun u : E.sourceFinset ↦ CStarMatrix (E.sourcePathFinset hN u.val)
+      (E.sourcePathFinset hN u.val) ℂ) hu_ne hu_all).trans (prodCongrStarAlgEquiv
     (CStarMatrix.reindexₐ ℂ ℂ ((Equiv.subtypeEquivRight fun _ ↦ mem_sourcePathFinset_iff).trans e₁))
     (CStarMatrix.reindexₐ ℂ ℂ
       ((Equiv.subtypeEquivRight fun _ ↦ mem_sourcePathFinset_iff).trans e₂))))

@@ -48,6 +48,9 @@ antiderivative of `u ↦ |u 0|`.
   doi:10.1007/978-1-4757-3828-5.
 * M. Fabian, P. Habala, P. Hájek, V. Montesinos, and V. Zizler, *Banach Space Theory*, Springer,
   2010, doi:10.1007/978-1-4419-7515-7.
+* Jochen Schmid, Miltiadis Poursanidis, *Approximate solutions of convex semi-infinite
+  optimization problems in finitely many iterations*, arXiv:2105.08417 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -179,8 +182,8 @@ private lemma contDiff_iterAntideriv_pos {δ : ℝ} (hδ : 0 < δ) :
     exact h0.of_le (WithTop.coe_le_coe.mpr le_top)
   | succ k ih =>
     rw [Nat.cast_add, Nat.cast_one, contDiff_succ_iff_hasFDerivAt]
-    refine ⟨fun t ↦ ContinuousLinearMap.smulRightL ℝ ℝ ℝ 1 (iterAntideriv δ k t),
-      (ContinuousLinearMap.smulRightL ℝ ℝ ℝ 1).contDiff.comp ih, fun t ↦ ?_⟩
+    refine ⟨fun t ↦ ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ ℝ 1 (iterAntideriv δ k t),
+      (ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ ℝ 1).contDiff.comp ih, fun t ↦ ?_⟩
     convert (hasDerivAt_iterAntideriv δ k t).hasFDerivAt using 1
     ext; simp
 
@@ -191,8 +194,8 @@ private lemma contDiff_iterAntideriv_zero :
   | zero => exact contDiff_zero.mpr (continuous_iterAntideriv 0 0)
   | succ k ih =>
     rw [Nat.cast_add, Nat.cast_one, contDiff_succ_iff_hasFDerivAt]
-    refine ⟨fun t ↦ ContinuousLinearMap.smulRightL ℝ ℝ ℝ 1 (iterAntideriv 0 k t),
-      (ContinuousLinearMap.smulRightL ℝ ℝ ℝ 1).contDiff.comp ih, fun t ↦ ?_⟩
+    refine ⟨fun t ↦ ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ ℝ 1 (iterAntideriv 0 k t),
+      (ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ ℝ 1).contDiff.comp ih, fun t ↦ ?_⟩
     convert (hasDerivAt_iterAntideriv 0 k t).hasFDerivAt using 1
     ext; simp
 
@@ -309,7 +312,7 @@ private lemma cSuccApproxSeq_mem_closedBall (m : ℕ) {R : ℝ} (hR : 3 ≤ R) (
   have hδ1 : (n + 1 : ℝ)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by linarith)
   have hnorm_deriv : ∀ j ≤ m + 1, ∀ u : symmUnitInterval,
       ‖(cSuccApproxSeq m n).derivWithin j u‖ =
-        |c| * |iteratedDeriv j (iterAntideriv ((n + 1 : ℝ)⁻¹) m) (u.1 0)| :=
+        |c| * |iteratedDeriv j (iterAntideriv ((n + 1 : ℝ)⁻¹) m) (u.val 0)| :=
     fun j hj u ↦ by
       dsimp only [cSuccApproxSeq]
       rw [derivWithin_mkOfContDiff hj]
@@ -318,7 +321,7 @@ private lemma cSuccApproxSeq_mem_closedBall (m : ℕ) {R : ℝ} (hR : 3 ≤ R) (
           (fun t : ℝ ↦ c * iterAntideriv ((n + 1 : ℝ)⁻¹) m t) ∘ euclidFinOneEquiv := rfl
       rw [hcomp, euclidFinOneEquiv.norm_iteratedFDeriv_comp_right,
         norm_iteratedFDeriv_eq_norm_iteratedDeriv]
-      change ‖iteratedDeriv j (c • iterAntideriv ((n + 1 : ℝ)⁻¹) m) (u.1 0)‖ = _
+      change ‖iteratedDeriv j (c • iterAntideriv ((n + 1 : ℝ)⁻¹) m) (u.val 0)‖ = _
       rw [iteratedDeriv_const_smul_field, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs]
   have hsqrt2 : Real.sqrt 2 < 2 := Real.sqrt_lt' (by norm_num) |>.mpr (by norm_num)
   by_cases hm0 : m = 0
@@ -330,8 +333,8 @@ private lemma cSuccApproxSeq_mem_closedBall (m : ℕ) {R : ℝ} (hR : 3 ≤ R) (
         (by simp [Finset.sum_range_succ])
       rw [hnorm_deriv j hj u, hc1, abs_one, one_mul]
       rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hj with rfl | rfl
-      · simpa using abs_iterAntideriv_le_sqrt_two hδ1 0 (u.1 0) u.2
-      · simpa using abs_deriv_iterAntideriv_zero_le_one hδ0 (u.1 0)
+      · simpa using abs_iterAntideriv_le_sqrt_two hδ1 0 (u.val 0) u.property
+      · simpa using abs_deriv_iterAntideriv_zero_le_one hδ0 (u.val 0)
     linarith
   · have hcm : c = (m + 2 : ℝ)⁻¹ := by simp [c, cSuccApproxScale, hm0]
     have hbound : ‖cSuccApproxSeq m n‖ ≤ ∑ _j ∈ Finset.range (m + 2), c * Real.sqrt 2 := by
@@ -340,9 +343,9 @@ private lemma cSuccApproxSeq_mem_closedBall (m : ℕ) {R : ℝ} (hR : 3 ≤ R) (
       refine mul_le_mul_of_nonneg_left ?_ hc_pos.le
       rcases lt_or_eq_of_le hj with hj_lt | rfl
       · rw [iteratedDeriv_iterAntideriv _ j m (Nat.lt_succ_iff.mp hj_lt)]
-        exact abs_iterAntideriv_le_sqrt_two hδ1 _ (u.1 0) u.2
+        exact abs_iterAntideriv_le_sqrt_two hδ1 _ (u.val 0) u.property
       · rw [iteratedDeriv_succ, iteratedDeriv_iterAntideriv _ m m le_rfl, Nat.sub_self]
-        exact (abs_deriv_iterAntideriv_zero_le_one hδ0 (u.1 0)).trans
+        exact (abs_deriv_iterAntideriv_zero_le_one hδ0 (u.val 0)).trans
           (Real.one_le_sqrt.mpr (by norm_num))
     have hsum : (∑ _j ∈ Finset.range (m + 2), c * Real.sqrt 2) = Real.sqrt 2 := by
       simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul, hcm, Nat.cast_add,
@@ -366,12 +369,12 @@ private lemma tendsto_cSuccApproxSeq (m : ℕ) :
     rw [derivWithin_sub hj, ofLeCLM_apply, derivWithin_ofLe,
       derivWithin_mkOfContDiff (hj.trans (Nat.le_succ m)), derivWithin_mkOfContDiff hj]
     have heq : iteratedFDeriv ℝ j (fun x : EuclideanSpace ℝ (Fin 1) ↦
-          c * iterAntideriv ((n + 1 : ℝ)⁻¹) m (x 0)) u.1 -
+          c * iterAntideriv ((n + 1 : ℝ)⁻¹) m (x 0)) u.val -
         iteratedFDeriv ℝ j (fun x : EuclideanSpace ℝ (Fin 1) ↦
-          c * iterAntideriv 0 m (x 0)) u.1 =
+          c * iterAntideriv 0 m (x 0)) u.val =
         iteratedFDeriv ℝ j (fun x : EuclideanSpace ℝ (Fin 1) ↦
           (c * iterAntideriv ((n + 1 : ℝ)⁻¹) m (x 0) -
-            c * iterAntideriv 0 m (x 0))) u.1 := by
+            c * iterAntideriv 0 m (x 0))) u.val := by
       have h1 : ContDiff ℝ j (fun x : EuclideanSpace ℝ (Fin 1) ↦
           c * iterAntideriv ((n + 1 : ℝ)⁻¹) m (x 0)) :=
         (contDiff_const.mul ((contDiff_iterAntideriv_pos (by positivity) m).comp
@@ -393,7 +396,7 @@ private lemma tendsto_cSuccApproxSeq (m : ℕ) :
     rw [hcomp, euclidFinOneEquiv.norm_iteratedFDeriv_comp_right,
       norm_iteratedFDeriv_eq_norm_iteratedDeriv]
     change ‖iteratedDeriv j (c • (iterAntideriv ((n + 1 : ℝ)⁻¹) m -
-        iterAntideriv 0 m)) (u.1 0)‖ ≤ _
+        iterAntideriv 0 m)) (u.val 0)‖ ≤ _
     rw [iteratedDeriv_const_smul_field, norm_smul, Real.norm_eq_abs, abs_of_pos hc_pos,
       iteratedDeriv_sub
         ((contDiff_iterAntideriv_pos (by positivity) m).of_le
@@ -402,7 +405,7 @@ private lemma tendsto_cSuccApproxSeq (m : ℕ) :
       iteratedDeriv_iterAntideriv _ j m hj, iteratedDeriv_iterAntideriv _ j m hj,
       Real.norm_eq_abs]
     exact mul_le_mul_of_nonneg_left
-      (abs_iterAntideriv_sub_le (by positivity) (m - j) (u.1 0) u.2) hc_pos.le
+      (abs_iterAntideriv_sub_le (by positivity) (m - j) (u.val 0) u.property) hc_pos.le
   have hsqrt_tend : Tendsto (fun n : ℕ ↦ (m + 1 : ℝ) * c * Real.sqrt ((n + 1 : ℝ)⁻¹))
       atTop (𝓝 0) := by
     have hinv : Tendsto (fun n : ℕ ↦ ((n + 1 : ℝ)⁻¹)) atTop (𝓝 0) :=

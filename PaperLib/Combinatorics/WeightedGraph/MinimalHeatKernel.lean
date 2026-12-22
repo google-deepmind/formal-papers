@@ -70,9 +70,11 @@ and strict-exhaustion benchmarks on $K_2$.
   2006, 69–81.
 - M. Keller, D. Lenz, and R. K. Wojciechowski, *Graphs and Discrete Dirichlet Spaces*,
   Grundlehren der mathematischen Wissenschaften 358, Springer, 2021, Chapters 1 and 7.
+* Christian Rose, *Gaussian upper heat kernel bounds and Faber-Krahn inequalities on graphs*,
+  arXiv:2410.11715 (2024) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped InnerProductSpace
 
@@ -87,7 +89,7 @@ variable {X : Type*}
 /-- The minimal (Dirichlet) heat kernel
 $p_t(x, y) = \sup_{U \in \mathcal{P}_{\mathrm{fin}}(X)} p_t^U(x, y)$ on $(X, b, m)$, defined as
 the supremum of the finite-domain Dirichlet heat kernels over all finite subsets $U \subseteq X$. -/
-noncomputable def minimalHeatKernel (b : X → X → ℝ) (m : X → ℝ) (t : ℝ) (x y : X) : ℝ :=
+@[expose] noncomputable def minimalHeatKernel (b : X → X → ℝ) (m : X → ℝ) (t : ℝ) (x y : X) : ℝ :=
   sSup (Set.range fun U : Finset X ↦ dirichletHeatKernel b m U t x y)
 
 lemma minimalHeatKernel_def (b : X → X → ℝ) (m : X → ℝ) (t : ℝ) (x y : X) :
@@ -345,7 +347,8 @@ variable {X : Type*}
 
 /-- The minimal heat semigroup $(P_t f)(x) = \sum_{y \in X} m(y)\,p_t(x, y)\,f(y)$ acting on
 functions $f : X \to \mathbb{R}$. -/
-noncomputable def minimalHeatApply (b : X → X → ℝ) (m : X → ℝ) (t : ℝ) (f : X → ℝ) (x : X) : ℝ :=
+@[expose] noncomputable def minimalHeatApply
+    (b : X → X → ℝ) (m : X → ℝ) (t : ℝ) (f : X → ℝ) (x : X) : ℝ :=
   ∑' y, m y * minimalHeatKernel b m t x y * f y
 
 lemma minimalHeatApply_def (b : X → X → ℝ) (m : X → ℝ) (t : ℝ) (f : X → ℝ) (x : X) :
@@ -609,51 +612,6 @@ theorem tendsto_dirichletHeatApply_atTop {b : X → X → ℝ} (hb : IsGraphWeig
   exact (tendsto_dirichletHeatApply_atTop_of_nonneg hb hm ht (fun _ ↦ le_max_right _ _)
     hsumPos x).sub
     (tendsto_dirichletHeatApply_atTop_of_nonneg hb hm ht (fun _ ↦ le_max_right _ _) hsumNeg x)
-
-private lemma sum_mul_dirichletHeatApply_sq_le {b : X → X → ℝ} (hb : IsGraphWeight b)
-    {m : X → ℝ} (hm : ∀ x, 0 < m x) (U : Finset X) {t : ℝ} (ht : 0 ≤ t) (f : X → ℝ) :
-    ∑ x ∈ U, m x * (dirichletHeatApply b m U t f x) ^ 2 ≤
-      Real.exp (-(2 * dirichletEigenvalue b m (U : Set X) * t)) *
-        ∑ x ∈ U, m x * (f x) ^ 2 := by
-  let u : EuclideanSpace ℝ U :=
-    (WithLp.linearEquiv 2 ℝ (U → ℝ)).symm fun z ↦ Real.sqrt (m z.1) * f z.1
-  have hu_apply : ∀ z : U, u z = Real.sqrt (m z.1) * f z.1 := fun _ ↦ rfl
-  have hu_norm : ‖u‖ ^ 2 = ∑ z ∈ U, m z * (f z) ^ 2 := by
-    rw [EuclideanSpace.real_norm_sq_eq, ← Finset.sum_attach U]
-    refine Finset.sum_congr rfl fun z _ ↦ ?_
-    rw [hu_apply z, mul_pow, Real.sq_sqrt (le_of_lt (hm z.1))]
-  have hexp_apply : ∀ x : U,
-      dirichletHeatApply b m U t f x.1 =
-        (Real.sqrt (m x.1))⁻¹ *
-          (NormedSpace.exp ((-t) • dirichletSymmOp b m U) u x) := by
-    intro x
-    rw [dirichletHeatApply_def, ← Finset.sum_attach U, ← sum_smul_euclideanUnit u, map_sum,
-      ← inner_euclideanUnit_left x (∑ z : U, _), inner_sum, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun z _ ↦ ?_
-    rw [dirichletHeatKernel_of_mem t x.2 z.2, map_smul, inner_smul_right, hu_apply z,
-      Real.sqrt_mul (le_of_lt (hm x.1))]
-    have hsqz : Real.sqrt (m z.1) * Real.sqrt (m z.1) = m z.1 :=
-      Real.mul_self_sqrt (le_of_lt (hm z.1))
-    field_simp [(Real.sqrt_pos.mpr (hm x.1)).ne', (Real.sqrt_pos.mpr (hm z.1)).ne']
-    rw [sq, hsqz]
-  have hsum_lhs : ∑ x ∈ U, m x * (dirichletHeatApply b m U t f x) ^ 2 =
-      ‖NormedSpace.exp ((-t) • dirichletSymmOp b m U) u‖ ^ 2 := by
-    rw [EuclideanSpace.real_norm_sq_eq, ← Finset.sum_attach U]
-    refine Finset.sum_congr rfl fun x _ ↦ ?_
-    rw [hexp_apply x, mul_pow, inv_pow,
-      Real.sq_sqrt (le_of_lt (hm x.1)), mul_inv_cancel_left₀ (hm x.1).ne']
-  have hnorm := norm_exp_neg_smul_dirichletSymmOp_le hb hm U ht u
-  have hsq : ‖NormedSpace.exp ((-t) • dirichletSymmOp b m U) u‖ ^ 2 ≤
-      (Real.exp (-(dirichletEigenvalue b m (U : Set X) * t)) * ‖u‖) ^ 2 :=
-    pow_le_pow_left₀ (norm_nonneg _) hnorm 2
-  have hexp_sq : (Real.exp (-(dirichletEigenvalue b m (U : Set X) * t))) ^ 2 =
-      Real.exp (-(2 * dirichletEigenvalue b m (U : Set X) * t)) := by
-    rw [sq, ← Real.exp_add]; congr 1; ring
-  rw [hsum_lhs, ← hu_norm]
-  calc ‖NormedSpace.exp ((-t) • dirichletSymmOp b m U) u‖ ^ 2
-      ≤ (Real.exp (-(dirichletEigenvalue b m (U : Set X) * t)) * ‖u‖) ^ 2 := hsq
-    _ = Real.exp (-(2 * dirichletEigenvalue b m (U : Set X) * t)) * ‖u‖ ^ 2 := by
-        rw [mul_pow, hexp_sq]
 
 private lemma sum_mul_minimalHeatApply_sq_le_aux {b : X → X → ℝ} (hb : IsGraphWeight b)
     {m : X → ℝ} (hm : ∀ x, 0 < m x) {t : ℝ} (ht : 0 ≤ t) {f : X → ℝ}
@@ -1082,7 +1040,7 @@ theorem minimalHeatKernel_gt_dirichletHeatKernel_fin2 {t : ℝ} (ht : 0 < t) :
   have hexp_lt : Real.exp (-t) < 1 := Real.exp_lt_one_iff.mpr (by linarith)
   have hexp2_lt : Real.exp (-2 * t) < 1 := Real.exp_lt_one_iff.mpr (by linarith)
   have hexp_sq : Real.exp (-2 * t) = (Real.exp (-t)) ^ 2 := by
-    rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+    rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
   refine ⟨?_, ?_⟩
   · change dirichletHeatKernel b m ({0} : Finset (Fin 2)) t 0 0 < minimalHeatKernel b m t 0 0
     rw [hsingle00, h00, hexp_sq]

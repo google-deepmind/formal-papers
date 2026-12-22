@@ -77,6 +77,11 @@ modular Horadam sequences `horadam 0 1 a b` and $K$-Fibonacci sequences `kFib K`
   theorem.
 
 Concrete non-vacuity checks are included at the end of the file as `example` blocks.
+
+## References
+
+* Brennan Benfield, Oliver Lippard, *Connecting Zeros in Pisano Periods to Prime Factors of
+  $K$-Fibonacci Numbers*, arXiv:2407.20048 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -920,7 +925,7 @@ section Examples
 private lemma pisanoRank_eq_of_bounds {a b : ℤ} {m k : ℕ} (hm : 1 ≤ m)
     (hb : Nat.Coprime b.natAbs m) (hk : 1 ≤ k)
     (h0 : (horadam (0 : ℤ) 1 a b k : ZMod m) = 0)
-    (hneq : ∀ j : Fin k, 1 ≤ j.1 → (horadam (0 : ℤ) 1 a b j.1 : ZMod m) ≠ 0) :
+    (hneq : ∀ j : Fin k, 1 ≤ j.val → (horadam (0 : ℤ) 1 a b j.val : ZMod m) ≠ 0) :
     pisanoRank a b m = k := by
   refine le_antisymm (pisanoRank_le_of_eq_zero hm hb hk h0) ?_
   by_contra! hlt

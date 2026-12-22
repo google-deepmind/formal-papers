@@ -6,6 +6,7 @@ module
 
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.InnerProductSpace.Harmonic.Basic
+public import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On
 public import TauCeti.Analysis.Contour.Cycle.Basic
 public import TauCeti.Topology.FilledHull
 
@@ -16,11 +17,15 @@ import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.ArcFTC
+import TauCeti.Analysis.Contour.Curve.Integrability
 import TauCeti.Analysis.Contour.Cycle.HomologyCauchy
 import TauCeti.Analysis.Contour.Cycle.Winding
 import TauCeti.Analysis.Contour.Primitive
 import TauCeti.Analysis.Contour.Winding.Number.Circle.Basic
+import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import TauCeti.Order.Interval.Finite
 
 /-!
@@ -60,6 +65,11 @@ real-valued harmonic functions on finitely connected planar domains, under stand
   `Complex.exists_analyticOnNhd_re_add_log_norm_eq`,
   `Complex.exists_analyticOnNhd_re_eq_of_harmonicOnNhd_of_filledHull_subset`,
   `Complex.exists_not_re_analyticOnNhd_annulus`.
+
+## References
+
+* Yuji Nakatsukasa, Lloyd N. Trefethen, *Applications of AAA rational approximation*,
+  arXiv:2510.16237 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -170,58 +180,36 @@ end ComplexPartial
 
 section Periods
 
+private theorem intervalIntegral_harmonicComplexPartial_re_eq_sub_of_ac
+    {u : ℂ → ℝ} {Ω : Set ℂ} (hu : HarmonicOnNhd u Ω)
+    {γ : ℝ → ℂ} {a b : ℝ} (hγ : AbsolutelyContinuousOnInterval γ a b)
+    (hγΩ : MapsTo γ (uIcc a b) Ω) :
+    (∫ t in a..b, deriv γ t • harmonicComplexPartial u (γ t)).re = u (γ b) - u (γ a) := by
+  have hint : IntervalIntegrable (fun t ↦ deriv γ t • harmonicComplexPartial u (γ t))
+      volume a b :=
+    hγ.intervalIntegrable_deriv_smul_comp_of_mapsTo (continuousOn_harmonicComplexPartial hu) hγΩ
+  have huγ : AbsolutelyContinuousOnInterval (u ∘ γ) a b := by
+    refine hγ.comp_of_contDiffAt ?_
+    rintro _ ⟨t, ht, rfl⟩
+    exact (hu (γ t) (hγΩ ht)).1.of_le one_le_two
+  rw [← Complex.reCLM_apply, ← Complex.reCLM.intervalIntegral_comp_comm hint]
+  refine huγ.integral_eq_sub_of_ae_hasDerivAt ?_
+  filter_upwards [hγ.boundedVariationOn.ae_differentiableAt_of_mem_uIcc] with t ht hmem
+  have htI := Set.uIoc_subset_uIcc hmem
+  have hudiff : DifferentiableAt ℝ u (γ t) :=
+    (hu (γ t) (hγΩ htI)).1.differentiableAt two_ne_zero
+  have hcomp := hudiff.hasFDerivAt.comp_hasDerivAt t (ht htI).hasDerivAt
+  rw [fderiv_real_apply_eq_re_mul_harmonicComplexPartial u (γ t) (deriv γ t)] at hcomp
+  simpa only [Complex.reCLM_apply, smul_eq_mul] using hcomp
+
 /-- Along a piecewise-`C¹` curve `γ` on `[[a, b]]` lying in an open harmonic domain `Ω` of `u`,
 the real part of the contour integral of `Complex.harmonicComplexPartial u` equals
 `u (γ b) - u (γ a)`. -/
 theorem intervalIntegral_harmonicComplexPartial_re_eq_sub {u : ℂ → ℝ} {Ω : Set ℂ}
     (hu : HarmonicOnNhd u Ω) {γ : ℝ → ℂ} {a b : ℝ} (hγ : IsPiecewiseC1On γ a b)
     (hγΩ : MapsTo γ (uIcc a b) Ω) :
-    (∫ t in a..b, deriv γ t • harmonicComplexPartial u (γ t)).re = u (γ b) - u (γ a) := by
-  have hint_c : IntervalIntegrable (fun t ↦ deriv γ t • harmonicComplexPartial u (γ t))
-      volume a b :=
-    hγ.intervalIntegrable_deriv_smul_comp_of_mapsTo (continuousOn_harmonicComplexPartial hu) hγΩ
-  have aux : ∀ c d : ℝ, c ≤ d → uIcc c d ⊆ uIcc a b →
-      (∫ t in c..d, deriv γ t • harmonicComplexPartial u (γ t)).re = u (γ d) - u (γ c) := by
-    intro c d hcd hsub
-    obtain ⟨p, -, hC1⟩ := hγ.exists_breakpoints
-    have hsub' : Icc c d ⊆ uIcc a b := (uIcc_of_le hcd) ▸ hsub
-    refine Icc_induction_of_disjoint_Ioo (p := p)
-      (Q := fun c' d' ↦
-        (∫ t in c'..d', deriv γ t • harmonicComplexPartial u (γ t)).re = u (γ d') - u (γ c'))
-      (fun c' d' hc'd' hc'd'sub hdisj ↦ ?_) (fun c' m d' hc'm hm'd' hc'd'sub h1 h2 ↦ ?_)
-      hcd hsub'
-    · have hc'd'_uIcc : uIcc c' d' ⊆ uIcc a b := (uIcc_of_le hc'd').symm ▸ hc'd'sub
-      have hint_piece : IntervalIntegrable (fun t ↦ deriv γ t • harmonicComplexPartial u (γ t))
-          volume c' d' :=
-        hint_c.mono_set hc'd'_uIcc
-      rw [← Complex.reCLM_apply, ← Complex.reCLM.intervalIntegral_comp_comm hint_piece]
-      apply intervalIntegral.integral_eq_sub_of_hasDeriv_right
-      · exact hu.continuousOn.comp (hγ.continuousOn.mono hc'd'_uIcc)
-          (fun t ht ↦ hγΩ (hc'd'_uIcc ht))
-      · intro t ht
-        rw [min_eq_left hc'd', max_eq_right hc'd'] at ht
-        have hγdiff : DifferentiableAt ℝ γ t :=
-          ((hC1 c' d' hc'd'sub hdisj).differentiableOn one_ne_zero).differentiableAt
-            (Icc_mem_nhds ht.1 ht.2)
-        have htu : γ t ∈ Ω := hγΩ (hc'd'sub ⟨ht.1.le, ht.2.le⟩)
-        have hudiff : DifferentiableAt ℝ u (γ t) := (hu (γ t) htu).1.differentiableAt two_ne_zero
-        have hcomp := hudiff.hasFDerivAt.comp_hasDerivAt t hγdiff.hasDerivAt
-        rw [fderiv_real_apply_eq_re_mul_harmonicComplexPartial u (γ t) (deriv γ t)] at hcomp
-        exact hcomp.hasDerivWithinAt
-      · exact ⟨Complex.reCLM.integrable_comp hint_piece.1,
-          Complex.reCLM.integrable_comp hint_piece.2⟩
-    · have hcm_sub : uIcc c' m ⊆ uIcc a b :=
-        (uIcc_of_le hc'm).symm ▸ (Icc_subset_Icc_right hm'd').trans hc'd'sub
-      have hmd_sub : uIcc m d' ⊆ uIcc a b :=
-        (uIcc_of_le hm'd').symm ▸ (Icc_subset_Icc_left hc'm).trans hc'd'sub
-      rw [← intervalIntegral.integral_add_adjacent_intervals
-        (hint_c.mono_set hcm_sub) (hint_c.mono_set hmd_sub), Complex.add_re, h1, h2]
-      ring
-  rcases le_total a b with hab | hba
-  · exact aux a b hab Subset.rfl
-  · rw [intervalIntegral.integral_symm b a, Complex.neg_re,
-      aux b a hba (uIcc_comm b a ▸ Subset.rfl)]
-    ring
+    (∫ t in a..b, deriv γ t • harmonicComplexPartial u (γ t)).re = u (γ b) - u (γ a) :=
+  intervalIntegral_harmonicComplexPartial_re_eq_sub_of_ac hu hγ.absolutelyContinuousOnInterval hγΩ
 
 /-- Along a closed piecewise-`C¹` curve in `Ω`, the contour integral of
 `Complex.harmonicComplexPartial u` has zero real part. -/
@@ -241,8 +229,8 @@ theorem cycleIntegral_harmonicComplexPartial_re_eq_zero {u : ℂ → ℝ} {Ω : 
   rw [zsmul_eq_mul, Complex.mul_re, Complex.intCast_re, Complex.intCast_im, zero_mul, sub_zero]
   have hγΩ : MapsTo γ (uIcc γ.a γ.b) Ω := fun t ht ↦
     Cycle.isIn_iff.mp hC (Cycle.mem_trace_iff.mpr ⟨γ, hγ, t, ht, rfl⟩)
-  rw [intervalIntegral_harmonicComplexPartial_re_eq_zero hu γ.isPiecewiseC1On hγΩ
-    γ.source_eq_target, mul_zero]
+  rw [intervalIntegral_harmonicComplexPartial_re_eq_sub_of_ac hu γ.absolutelyContinuousOnInterval
+    hγΩ, γ.source_eq_target, sub_self, mul_zero]
 
 /-- Normalized imaginary period `Re ((2πi)⁻¹ ∫_C (∂u/∂x - i ∂u/∂y) dz)` of a function `u`
 along a contour cycle `C`. -/
@@ -483,16 +471,16 @@ theorem exists_fluxWeights_harmonicPeriod_eq {u : ℂ → ℝ} {Ω : Set ℂ} {N
       Cycle.integral (fun z ↦ harmonicComplexPartial u z - ∑ j : Fin N, (c j : ℂ) / (z - a j))
         C = 0 := by
   classical
-  let W : cycleSubgroup Ω → Fin N → ℚ := fun C j ↦ (windingInt (a j) C.1 : ℚ)
+  let W : cycleSubgroup Ω → Fin N → ℚ := fun C j ↦ (windingInt (a j) C.val : ℚ)
   let S : Submodule ℚ (Fin N → ℚ) := Submodule.span ℚ (Set.range W)
   obtain ⟨b, hb_mem, hb_span, hb_indep⟩ := Submodule.exists_fun_fin_finrank_span_eq ℚ (Set.range W)
   let d : ℕ := Module.finrank ℚ S
   choose C_basis hC_basis using hb_mem
   let B : Module.Basis (Fin d) ℚ (Submodule.span ℚ (Set.range b)) := Module.Basis.span hb_indep
   let φ₀ : Submodule.span ℚ (Set.range b) →ₗ[ℚ] ℝ :=
-    B.constr ℚ fun i ↦ harmonicPeriod u (C_basis i).1
+    B.constr ℚ fun i ↦ harmonicPeriod u (C_basis i).val
   obtain ⟨φ, hφ_ext⟩ := LinearMap.exists_extend φ₀
-  have hφ_basis : ∀ i : Fin d, φ (W (C_basis i)) = harmonicPeriod u (C_basis i).1 := fun i ↦ by
+  have hφ_basis : ∀ i : Fin d, φ (W (C_basis i)) = harmonicPeriod u (C_basis i).val := fun i ↦ by
     have hBi : (B i : Fin N → ℚ) = W (C_basis i) := by
       rw [Module.Basis.coe_span_apply, hC_basis i]
     have hval := DFunLike.congr_fun hφ_ext (B i)
@@ -530,24 +518,24 @@ theorem exists_fluxWeights_harmonicPeriod_eq {u : ℂ → ℝ} {Ω : Set ℂ} {N
     field_simp [hden_ne]
   let S_sub : cycleSubgroup Ω := ∑ i : Fin d, k i • C_basis i
   let C'_sub : cycleSubgroup Ω := (D : ℤ) • C_sub - S_sub
-  have hS_coe : S_sub.1 = ∑ i : Fin d, k i • (C_basis i).1 := by
+  have hS_coe : S_sub.val = ∑ i : Fin d, k i • (C_basis i).val := by
     simp [S_sub]
-  have hC'_coe : C'_sub.1 = (D : ℤ) • C - S_sub.1 := by
+  have hC'_coe : C'_sub.val = (D : ℤ) • C - S_sub.val := by
     simp [C'_sub, C_sub]
   have haC : ∀ j : Fin N, a j ∉ Cycle.trace C := fun j h ↦ ha j (Cycle.isIn_iff.mp hC h)
-  have hwind_C' : ∀ j : Fin N, Cycle.windingNumber (a j) C'_sub.1 = 0 := fun j ↦ by
-    have haC_basis : ∀ i : Fin d, a j ∉ Cycle.trace (C_basis i).1 := fun i h ↦
-      ha j (Cycle.isIn_iff.mp (C_basis i).2 h)
+  have hwind_C' : ∀ j : Fin N, Cycle.windingNumber (a j) C'_sub.val = 0 := fun j ↦ by
+    have haC_basis : ∀ i : Fin d, a j ∉ Cycle.trace (C_basis i).val := fun i h ↦
+      ha j (Cycle.isIn_iff.mp (C_basis i).property h)
     have haDC : a j ∉ Cycle.trace ((D : ℤ) • C) := by
       rw [Cycle.trace_zsmul C (Int.natCast_ne_zero.mpr hD_pos.ne')]
       exact haC j
-    have haS : a j ∉ Cycle.trace S_sub.1 := fun h ↦ ha j (Cycle.isIn_iff.mp S_sub.2 h)
-    have h_basis_avoid : ∀ i ∈ Finset.univ, a j ∉ Cycle.trace (k i • (C_basis i).1) := fun i _ h ↦
-      ha j (Cycle.isIn_iff.mp ((C_basis i).2.zsmul (k i)) h)
-    have hw_int : windingInt (a j) C'_sub.1 = 0 := by
+    have haS : a j ∉ Cycle.trace S_sub.val := fun h ↦ ha j (Cycle.isIn_iff.mp S_sub.property h)
+    have h_basis_avoid : ∀ i ∈ Finset.univ, a j ∉ Cycle.trace (k i • (C_basis i).val) := fun i _ h ↦
+      ha j (Cycle.isIn_iff.mp ((C_basis i).property.zsmul (k i)) h)
+    have hw_int : windingInt (a j) C'_sub.val = 0 := by
       apply Int.cast_injective (α := ℚ)
       rw [hC'_coe, windingInt_sub haDC haS, windingInt_zsmul (haC j), hS_coe,
-        windingInt_sum Finset.univ (fun i ↦ k i • (C_basis i).1) h_basis_avoid]
+        windingInt_sum Finset.univ (fun i ↦ k i • (C_basis i).val) h_basis_avoid]
       simp_rw [fun i ↦ windingInt_zsmul (haC_basis i) (k i)]
       push_cast
       simp_rw [hk_eq]
@@ -555,37 +543,39 @@ theorem exists_fluxWeights_harmonicPeriod_eq {u : ℂ → ℝ} {Ω : Set ℂ} {N
       simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, W, C_sub] at hj
       rw [hj, Finset.mul_sum]
       simp only [mul_assoc, sub_self]
-    have haC' : a j ∉ Cycle.trace C'_sub.1 := fun h ↦ ha j (Cycle.isIn_iff.mp C'_sub.2 h)
+    have haC' : a j ∉ Cycle.trace C'_sub.val := fun h ↦ ha j (Cycle.isIn_iff.mp C'_sub.property h)
     rw [← windingInt_cast_eq haC', hw_int, Int.cast_zero]
-  have hnull : Cycle.IsNullHomologous C'_sub.1 Ω :=
-    isNullHomologous_of_forall_windingNumber_eq_zero hcomp C'_sub.2 hwind_C'
-  have hint_zero : Cycle.integral (harmonicComplexPartial u) C'_sub.1 = 0 :=
-    Cycle.homologyCauchyTheorem hΩ C'_sub.2 (differentiableOn_harmonicComplexPartial hu) hnull
-  have hper_zero : harmonicPeriod u C'_sub.1 = 0 := by
+  have hnull : Cycle.IsNullHomologous C'_sub.val Ω :=
+    isNullHomologous_of_forall_windingNumber_eq_zero hcomp C'_sub.property hwind_C'
+  have hint_zero : Cycle.integral (harmonicComplexPartial u) C'_sub.val = 0 :=
+    Cycle.homologyCauchyTheorem hΩ C'_sub.property
+      (differentiableOn_harmonicComplexPartial hu) hnull
+  have hper_zero : harmonicPeriod u C'_sub.val = 0 := by
     simp [harmonicPeriod, hint_zero]
   have hper_eq : harmonicPeriod u C = ∑ j : Fin N, c j * (Cycle.windingNumber (a j) C).re := by
     rw [hC'_coe, harmonicPeriod_sub, harmonicPeriod_zsmul, hS_coe, harmonicPeriod_sum] at hper_zero
     simp_rw [harmonicPeriod_zsmul] at hper_zero
     push_cast at hper_zero
     have hD_per : (D : ℝ) * harmonicPeriod u C =
-        ∑ i : Fin d, (k i : ℝ) * harmonicPeriod u (C_basis i).1 := by
+        ∑ i : Fin d, (k i : ℝ) * harmonicPeriod u (C_basis i).val := by
       linarith
     have hq_real : ∀ i : Fin d, (k i : ℝ) / (D : ℝ) = (q i : ℝ) := fun i ↦ by
       have hcast := congrArg (fun r : ℚ ↦ (r : ℝ)) (hk_eq i)
       push_cast at hcast
       rw [hcast, mul_div_cancel_left₀ _ hD_ne]
-    have hper_q : harmonicPeriod u C = ∑ i : Fin d, (q i : ℝ) * harmonicPeriod u (C_basis i).1 := by
+    have hper_q : harmonicPeriod u C =
+      ∑ i : Fin d, (q i : ℝ) * harmonicPeriod u (C_basis i).val := by
       calc harmonicPeriod u C = ((D : ℝ) * harmonicPeriod u C) / (D : ℝ) := by
             rw [mul_div_cancel_left₀ _ hD_ne]
-        _ = (∑ i : Fin d, (k i : ℝ) * harmonicPeriod u (C_basis i).1) / (D : ℝ) := by
+        _ = (∑ i : Fin d, (k i : ℝ) * harmonicPeriod u (C_basis i).val) / (D : ℝ) := by
             rw [hD_per]
-        _ = ∑ i : Fin d, ((k i : ℝ) / (D : ℝ)) * harmonicPeriod u (C_basis i).1 := by
+        _ = ∑ i : Fin d, ((k i : ℝ) / (D : ℝ)) * harmonicPeriod u (C_basis i).val := by
             rw [Finset.sum_div]
             refine Finset.sum_congr rfl fun i _ ↦ by ring
-        _ = ∑ i : Fin d, (q i : ℝ) * harmonicPeriod u (C_basis i).1 := by
+        _ = ∑ i : Fin d, (q i : ℝ) * harmonicPeriod u (C_basis i).val := by
             refine Finset.sum_congr rfl fun i _ ↦ by rw [hq_real i]
     rw [hper_q]
-    calc ∑ i : Fin d, (q i : ℝ) * harmonicPeriod u (C_basis i).1
+    calc ∑ i : Fin d, (q i : ℝ) * harmonicPeriod u (C_basis i).val
         = ∑ i : Fin d, (q i : ℝ) * φ (W (C_basis i)) := by
             refine Finset.sum_congr rfl fun i _ ↦ by rw [hφ_basis i]
       _ = φ (∑ i : Fin d, q i • W (C_basis i)) := by
@@ -629,9 +619,11 @@ theorem exists_analyticOnNhd_re_add_log_norm_eq
   have hex : Complex.IsExactOn g Ω := by
     refine TauCeti.Contour.isExactOn_of_forall_closed_integral_eq_zero hΩ hg_diff.continuousOn
       fun γ a₀ b₀ hγ hγΩ hclosed ↦ ?_
-    let C : Cycle := FreeAbelianGroup.of (PiecewiseC1ClosedCurve.of γ hγ hclosed)
-    have hC_in : Cycle.IsIn C Ω := (Cycle.isIn_of_raw_iff γ hγ hclosed Ω).mpr hγΩ
-    rw [← Cycle.integral_of_raw γ hγ hclosed g]
+    let C : Cycle := FreeAddCommGroup.of
+      (AbsolutelyContinuousClosedCurve.of γ hγ.absolutelyContinuousOnInterval hclosed)
+    have hC_in : Cycle.IsIn C Ω :=
+      (Cycle.isIn_of_raw_iff γ hγ.absolutelyContinuousOnInterval hclosed Ω).mpr hγΩ
+    rw [← Cycle.integral_of_raw γ hγ.absolutelyContinuousOnInterval hclosed g]
     exact (hc C hC_in).2
   obtain ⟨F, hF⟩ := hex
   let h : ℂ → ℝ := fun z ↦ u z - (F z).re - ∑ j : Fin N, c j * Real.log ‖z - a j‖

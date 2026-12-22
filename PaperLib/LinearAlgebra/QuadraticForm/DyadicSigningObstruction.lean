@@ -21,6 +21,11 @@ monochromatic rectangle parity cycles, and proves
   Fin 16` are injective and `Matrix.dyadicIntercalateMatrix u v` is consistently signed, then it is
   isotopic via permutations `p, q : Equiv.Perm (Fin 10)` and `σ : Equiv.Perm (Fin 16)` to
   `Matrix.yiuIntercalateMatrix`.
+
+## References
+
+* Jun Zhu, *On a Conjecture of D. B. Shapiro*, arXiv:2606.10391 (2026) (source licensed under
+  CC0 1.0).
 -/
 
 public section
@@ -205,17 +210,17 @@ private lemma dyadicIsotopic_trans {S₁ T₁ S₂ T₂ S₃ T₃ : Finset (Fin 
     fun u₁ v₁ u₃ v₃ hu₁ hv₁ hu₃ hv₃ hu₁S hv₁T hu₃S hv₃T ↦ ?_⟩
   let eS : Fin 10 ≃ S₂ := (Fin.castOrderIso h₁.2.2.1.symm).toEquiv.trans S₂.equivFin.symm
   let eT : Fin 10 ≃ T₂ := (Fin.castOrderIso h₁.2.2.2.1.symm).toEquiv.trans T₂.equivFin.symm
-  let u₂ : Fin 10 → Fin 16 := fun i ↦ (eS i).1
-  let v₂ : Fin 10 → Fin 16 := fun j ↦ (eT j).1
+  let u₂ : Fin 10 → Fin 16 := fun i ↦ (eS i).val
+  let v₂ : Fin 10 → Fin 16 := fun j ↦ (eT j).val
   have hu₂ : Function.Injective u₂ := Subtype.val_injective.comp eS.injective
   have hv₂ : Function.Injective v₂ := Subtype.val_injective.comp eT.injective
   have hu₂S : Finset.univ.image u₂ = S₂ := by
     refine Finset.eq_of_subset_of_card_le (fun x hx ↦ ?_) ?_
-    · rcases Finset.mem_image.mp hx with ⟨i, _, rfl⟩; exact (eS i).2
+    · rcases Finset.mem_image.mp hx with ⟨i, _, rfl⟩; exact (eS i).property
     · rw [Finset.card_image_of_injective _ hu₂, Finset.card_univ, Fintype.card_fin, h₁.2.2.1]
   have hv₂T : Finset.univ.image v₂ = T₂ := by
     refine Finset.eq_of_subset_of_card_le (fun x hx ↦ ?_) ?_
-    · rcases Finset.mem_image.mp hx with ⟨j, _, rfl⟩; exact (eT j).2
+    · rcases Finset.mem_image.mp hx with ⟨j, _, rfl⟩; exact (eT j).property
     · rw [Finset.card_image_of_injective _ hv₂, Finset.card_univ, Fintype.card_fin, h₁.2.2.2.1]
   obtain ⟨p₁, q₁, σ₁, hM₁⟩ := h₁.2.2.2.2 u₁ v₁ u₂ v₂ hu₁ hv₁ hu₂ hv₂ hu₁S hv₁T hu₂S hv₂T
   obtain ⟨p₂, q₂, σ₂, hM₂⟩ := h₂.2.2.2.2 u₂ v₂ u₃ v₃ hu₂ hv₂ hu₃ hv₃ hu₂S hv₂T hu₃S hv₃T

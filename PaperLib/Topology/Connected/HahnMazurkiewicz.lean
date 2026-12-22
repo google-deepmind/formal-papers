@@ -68,6 +68,11 @@ Specifically, we prove:
   `TopologicalSpace.exists_compact_connected_not_locallyConnected_not_surjective_unitInterval`,
   `TopologicalSpace.not_exists_continuous_surjective_unitInterval_bool`,
   `TopologicalSpace.not_exists_continuous_surjective_unitInterval_real`.
+
+## References
+
+* Yuto Nakajima, Takayuki Watanabe, *On the topology of the limit sets of non-autonomous
+  iterated function systems*, arXiv:2510.23255 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -86,13 +91,13 @@ theorem locallyPathConnectedSpace_unitInterval : LocallyPathConnectedSpace unitI
   obtain ⟨u, hu_nhds, hus⟩ := (mem_nhds_subtype unitInterval x s).mp hs
   obtain ⟨r, hr, hru⟩ := Metric.mem_nhds_iff.mp hu_nhds
   refine ⟨(↑) ⁻¹' Metric.ball (x : ℝ) r, ⟨?_, ?_⟩, (preimage_mono hru).trans hus⟩
-  · exact continuousAt_subtype_val.preimage_mem_nhds (Metric.ball_mem_nhds (x : ℝ) hr)
+  · exact continuousAt_subtypeVal.preimage_mem_nhds (Metric.ball_mem_nhds (x : ℝ) hr)
   · rw [← Subtype.preimage_coe_self_inter]
     refine IsPathConnected.preimage_coe ?_ inter_subset_left
     have hconv_ball : Convex ℝ (Metric.ball (x : ℝ) r) :=
       Real.ball_eq_Ioo (x : ℝ) r ▸ convex_Ioo ((x : ℝ) - r) ((x : ℝ) + r)
     exact ((convex_Icc (0 : ℝ) 1).inter hconv_ball).isPathConnected
-      ⟨(x : ℝ), x.2, Metric.mem_ball_self hr⟩
+      ⟨(x : ℝ), x.property, Metric.mem_ball_self hr⟩
 
 /-- The closed unit interval `[0, 1] ⊆ ℝ` (`unitInterval`) is locally connected. -/
 theorem locallyConnectedSpace_unitInterval : LocallyConnectedSpace unitInterval := by
@@ -261,7 +266,7 @@ private lemma HasChainCover.trans {X : Type*} [MetricSpace X] {U₀ : Set X} {η
         cover := fun x hx ↦ by
           rcases hx with hx₁ | hx₂
           · obtain ⟨j, hj⟩ := mem_iUnion.mp (h₁.cover hx₁)
-            exact mem_iUnion.mpr ⟨⟨j, by omega⟩, by simp [C, j.2, hj]⟩
+            exact mem_iUnion.mpr ⟨⟨j, by omega⟩, by simp [C, j.isLt, hj]⟩
           · obtain ⟨j, hj⟩ := mem_iUnion.mp (h₂.cover hx₂)
             refine mem_iUnion.mpr ⟨⟨r₁ + j, by omega⟩, ?_⟩
             have hnlt : ¬ (r₁ + (j : ℕ) < r₁) := by omega
@@ -353,7 +358,7 @@ private lemma exists_hasChainCover {X : Type*} [MetricSpace X] [CompactSpace X]
   classical
   have hblob : ∀ y : U₀, ∃ G D : Set X,
       IsOpen G ∧ (y : X) ∈ G ∧ G ⊆ D ∧ HasChainCover U₀ η y y D :=
-    fun y ↦ exists_local_compact_blob hU_open hη y.2
+    fun y ↦ exists_local_compact_blob hU_open hη y.property
   choose G_sub D_sub hG_open hyG hGD hD_chain using hblob
   let G : X → Set X := fun y ↦ if hy : y ∈ U₀ then G_sub ⟨y, hy⟩ else ∅
   let D : X → Set X := fun y ↦ if hy : y ∈ U₀ then D_sub ⟨y, hy⟩ else ∅
@@ -436,7 +441,8 @@ private lemma IsChainCover.pad {X : Type*} [MetricSpace X] {U₀ : Set X} {η : 
           simp [ChainTuple.pad, h, hnle]
       cover := fun x hx ↦ by
         obtain ⟨j, hj⟩ := mem_iUnion.mp (hC.cover hx)
-        exact mem_iUnion.mpr ⟨⟨j, lt_of_lt_of_le j.2 hrR⟩, by simp [ChainTuple.pad, j.2, hj]⟩ }
+        exact mem_iUnion.mpr ⟨⟨j, lt_of_lt_of_le j.isLt hrR⟩, by simp [ChainTuple.pad, j.isLt,
+            hj]⟩ }
 
 private structure IsLevelTuple {X : Type*} [MetricSpace X] (K₀ : Set X) (x₀ x₁ : X)
     {M : ℕ} (C : ChainTuple X M) : Prop where
@@ -482,7 +488,7 @@ private structure RefinedBundle {X : Type*} [MetricSpace X] {K₀ : Set X} {x₀
   M_eq : next.M = prev.M * R
   closure_sub_prev : ∀ m : Fin next.M,
     closure (next.tuple.U m) ⊆
-      prev.tuple.U ⟨(m : ℕ) / R, Nat.div_lt_of_lt_mul (by rw [mul_comm, ← M_eq]; exact m.2)⟩
+      prev.tuple.U ⟨(m : ℕ) / R, Nat.div_lt_of_lt_mul (by rw [mul_comm, ← M_eq]; exact m.isLt)⟩
   diam_lt : ∀ m : Fin next.M, Metric.diam (closure (next.tuple.U m)) < η
 
 private lemma flattenPts_snd_mem {X : Type*} [MetricSpace X] {K₀ : Set X} {x₀ x₁ : X}
@@ -497,10 +503,10 @@ private lemma flattenPts_snd_mem {X : Type*} [MetricSpace X] {K₀ : Set X} {x�
     (if hi : (m.succ : ℕ) < prev.M * R then
       (P ⟨(m.succ : ℕ) / R, hdiv_lt m.succ hi⟩).pts
         ⟨(m.succ : ℕ) % R, lt_trans (hmod_lt m.succ) (Nat.lt_succ_self R)⟩
-    else x₁) ∈ (P ⟨(m : ℕ) / R, hdiv_lt m m.2⟩).K ⟨(m : ℕ) % R, hmod_lt m⟩ := by
+    else x₁) ∈ (P ⟨(m : ℕ) / R, hdiv_lt m m.isLt⟩).K ⟨(m : ℕ) % R, hmod_lt m⟩ := by
   intro hdiv_lt hmod_lt
   have hv := prev.valid
-  let k : Fin prev.M := ⟨(m : ℕ) / R, hdiv_lt m m.2⟩
+  let k : Fin prev.M := ⟨(m : ℕ) / R, hdiv_lt m m.isLt⟩
   let j : Fin R := ⟨(m : ℕ) % R, hmod_lt m⟩
   have hm_decomp : (m : ℕ) = (k : ℕ) * R + (j : ℕ) := by
     dsimp [k, j]; rw [mul_comm ((m : ℕ) / R) R, Nat.div_add_mod]
@@ -510,7 +516,7 @@ private lemma flattenPts_snd_mem {X : Type*} [MetricSpace X] {K₀ : Set X} {x�
         (m : ℕ) + 1 = (k : ℕ) * R + ((j : ℕ) + 1) := by omega
         _ < (k : ℕ) * R + R := Nat.add_lt_add_left hj _
         _ = ((k : ℕ) + 1) * R := by ring
-        _ ≤ prev.M * R := Nat.mul_le_mul_right R k.2
+        _ ≤ prev.M * R := Nat.mul_le_mul_right R k.isLt
     have hdiv_eq : ((m : ℕ) + 1) / R = (k : ℕ) := by
       rw [hm_decomp, add_assoc, mul_comm (k : ℕ) R,
         Nat.mul_add_div hR, Nat.div_eq_of_lt hj, add_zero]
@@ -523,7 +529,7 @@ private lemma flattenPts_snd_mem {X : Type*} [MetricSpace X] {K₀ : Set X} {x�
           j.succ := by ext; simp [j, hmod_eq]
     simp only [Fin.val_succ, hsucc_lt, ↓reduceDIte, hk_eq, hj_eq]
     exact (hP k).snd_mem j
-  · have hj_eq_R : (j : ℕ) + 1 = R := by have := j.2; omega
+  · have hj_eq_R : (j : ℕ) + 1 = R := by have := j.isLt; omega
     have hm_succ : (m : ℕ) + 1 = ((k : ℕ) + 1) * R := by
       calc
         (m : ℕ) + 1 = (k : ℕ) * R + ((j : ℕ) + 1) := by omega
@@ -551,7 +557,7 @@ private lemma flattenPts_snd_mem {X : Type*} [MetricSpace X] {K₀ : Set X} {x�
       simp only [Fin.val_succ, hsucc_lt, ↓reduceDIte, hk_next, hj_zero]
       rw [(hP ⟨(k : ℕ) + 1, hk_lt⟩).pts_zero]
       rfl
-    · have hk_eq : (k : ℕ) + 1 = prev.M := by have := k.2; omega
+    · have hk_eq : (k : ℕ) + 1 = prev.M := by have := k.isLt; omega
       have hnlt : ¬ ((m : ℕ) + 1 < prev.M * R) := by simp [hm_succ, hk_eq]
       simp only [Fin.val_succ, hnlt, ↓reduceDIte]
       have hk_succ_last : k.succ = Fin.last prev.M := by ext; simp [hk_eq]
@@ -583,8 +589,8 @@ private noncomputable def refineLevelBundle {X : Type*} [MetricSpace X] [Compact
     Nat.div_lt_of_lt_mul (by simpa [M', mul_comm] using hm)
   have hmod_lt : ∀ m : ℕ, m % R < R := fun m ↦ Nat.mod_lt m hR
   let T : ChainTuple X M' :=
-    { U := fun m ↦ (P ⟨m / R, hdiv_lt m m.2⟩).U ⟨m % R, hmod_lt m⟩
-      K := fun m ↦ (P ⟨m / R, hdiv_lt m m.2⟩).K ⟨m % R, hmod_lt m⟩
+    { U := fun m ↦ (P ⟨m / R, hdiv_lt m m.isLt⟩).U ⟨m % R, hmod_lt m⟩
+      K := fun m ↦ (P ⟨m / R, hdiv_lt m m.isLt⟩).K ⟨m % R, hmod_lt m⟩
       pts := fun i ↦ if hi : (i : ℕ) < M' then
           (P ⟨i / R, hdiv_lt i hi⟩).pts ⟨i % R, lt_trans (hmod_lt i) (Nat.lt_succ_self R)⟩
         else x₁ }
@@ -611,22 +617,22 @@ private noncomputable def refineLevelBundle {X : Type*} [MetricSpace X] [Compact
               isCompact_K := fun m ↦ (hP _).isCompact_K _
               K_sub_U := fun m ↦ (hP _).K_sub_U _
               fst_mem := fun m ↦ by
-                have hm : (m : ℕ) < M' := m.2
-                simpa [T, hm] using (hP ⟨m / R, hdiv_lt m m.2⟩).fst_mem ⟨m % R, hmod_lt m⟩
+                have hm : (m : ℕ) < M' := m.isLt
+                simpa [T, hm] using (hP ⟨m / R, hdiv_lt m m.isLt⟩).fst_mem ⟨m % R, hmod_lt m⟩
               snd_mem := fun m ↦ flattenPts_snd_mem hR P hP m
               cover := fun x hx ↦ by
                 obtain ⟨k, hxk⟩ := mem_iUnion.mp (hv.cover hx)
                 obtain ⟨j, hxj⟩ := mem_iUnion.mp ((hP k).cover hxk)
                 have hm_lt : (k : ℕ) * R + (j : ℕ) < M' := by
                   calc
-                    (k : ℕ) * R + (j : ℕ) < (k : ℕ) * R + R := Nat.add_lt_add_left j.2 _
+                    (k : ℕ) * R + (j : ℕ) < (k : ℕ) * R + R := Nat.add_lt_add_left j.isLt _
                     _ = ((k : ℕ) + 1) * R := by ring
-                    _ ≤ prev.M * R := Nat.mul_le_mul_right R (Nat.succ_le_of_lt k.2)
+                    _ ≤ prev.M * R := Nat.mul_le_mul_right R (Nat.succ_le_of_lt k.isLt)
                 refine mem_iUnion.mpr ⟨⟨(k : ℕ) * R + (j : ℕ), hm_lt⟩, ?_⟩
                 have hdiv_eq : ((k : ℕ) * R + (j : ℕ)) / R = (k : ℕ) := by
-                  rw [mul_comm, Nat.mul_add_div hR, Nat.div_eq_of_lt j.2, add_zero]
+                  rw [mul_comm, Nat.mul_add_div hR, Nat.div_eq_of_lt j.isLt, add_zero]
                 have hmod_eq : ((k : ℕ) * R + (j : ℕ)) % R = (j : ℕ) := by
-                  rw [mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt j.2]
+                  rw [mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt j.isLt]
                 have hk_eq : (⟨((k : ℕ) * R + (j : ℕ)) / R, hdiv_lt _ hm_lt⟩ : Fin prev.M) = k := by
                   ext; exact hdiv_eq
                 have hj_eq : (⟨((k : ℕ) * R + (j : ℕ)) % R, hmod_lt _⟩ : Fin R) = j := by
@@ -634,8 +640,8 @@ private noncomputable def refineLevelBundle {X : Type*} [MetricSpace X] [Compact
                 dsimp only [T]
                 rw [hk_eq, hj_eq]
                 exact hxj } }
-      closure_sub_prev := fun m ↦ (hP ⟨m / R, hdiv_lt m m.2⟩).closure_sub ⟨m % R, hmod_lt m⟩
-      diam_lt := fun m ↦ (hP ⟨m / R, hdiv_lt m m.2⟩).diam_lt ⟨m % R, hmod_lt m⟩ }
+      closure_sub_prev := fun m ↦ (hP ⟨m / R, hdiv_lt m m.isLt⟩).closure_sub ⟨m % R, hmod_lt m⟩
+      diam_lt := fun m ↦ (hP ⟨m / R, hdiv_lt m m.isLt⟩).diam_lt ⟨m % R, hmod_lt m⟩ }
 
 /-! #### Equal-mesh index arithmetic on `unitInterval` -/
 
@@ -662,18 +668,18 @@ private lemma rawIdx_of_lt_one {M : ℕ} (hM : 1 ≤ M) {t : unitInterval} (ht :
   have hmul_lt : (t : ℝ) * (M : ℝ) < (M : ℝ) := by
     simpa using mul_lt_mul_of_pos_right ht hM_pos
   have hfloor_lt : ⌊(t : ℝ) * (M : ℝ)⌋₊ < M :=
-    (Nat.floor_lt (mul_nonneg t.2.1 hM_pos.le)).mpr hmul_lt
+    (Nat.floor_lt (mul_nonneg t.property.1 hM_pos.le)).mpr hmul_lt
   exact min_eq_right (Nat.le_sub_one_of_lt hfloor_lt)
 
 private lemma rawIdx_mul_div {M R : ℕ} (hM : 1 ≤ M) (hR : 1 ≤ R) (t : unitInterval) :
     rawIdx (M * R) t / R = rawIdx M t := by
-  rcases lt_or_eq_of_le t.2.2 with ht | ht
+  rcases lt_or_eq_of_le t.property.2 with ht | ht
   · rw [rawIdx_of_lt_one (Nat.mul_pos hM hR) ht, rawIdx_of_lt_one hM ht, Nat.cast_mul]
     let m : ℕ := ⌊(t : ℝ) * ((M : ℝ) * (R : ℝ))⌋₊
     let k : ℕ := m / R
     have hR_pos : (0 : ℝ) < R := Nat.cast_pos.mpr hR
     have hnonneg : 0 ≤ (t : ℝ) * ((M : ℝ) * (R : ℝ)) :=
-      mul_nonneg t.2.1 (mul_nonneg (Nat.cast_nonneg M) (Nat.cast_nonneg R))
+      mul_nonneg t.property.1 (mul_nonneg (Nat.cast_nonneg M) (Nat.cast_nonneg R))
     have hm_le : (m : ℝ) ≤ (t : ℝ) * (M : ℝ) * (R : ℝ) := by
       rw [mul_assoc]; exact Nat.floor_le hnonneg
     have hlt_m1 : (t : ℝ) * (M : ℝ) * (R : ℝ) < (m : ℝ) + 1 := by
@@ -689,7 +695,8 @@ private lemma rawIdx_mul_div {M R : ℕ} (hM : 1 ≤ M) (hR : 1 ≤ R) (t : unit
     have hlt_k1 : (t : ℝ) * (M : ℝ) < (k : ℝ) + 1 := by
       have h₂ : (m : ℝ) + 1 ≤ ((k : ℕ) + 1 : ℝ) * (R : ℝ) := by exact_mod_cast hm1_le
       exact lt_of_mul_lt_mul_right (hlt_m1.trans_le h₂) hR_pos.le
-    exact ((Nat.floor_eq_iff (mul_nonneg t.2.1 (Nat.cast_nonneg M))).mpr ⟨hk_le, hlt_k1⟩).symm
+    exact ((Nat.floor_eq_iff (mul_nonneg t.property.1
+        (Nat.cast_nonneg M))).mpr ⟨hk_le, hlt_k1⟩).symm
   · have ht1 : t = 1 := Subtype.ext ht
     subst ht1
     rw [rawIdx_one (Nat.mul_pos hM hR), rawIdx_one hM]
@@ -705,11 +712,11 @@ private lemma rawIdx_mul_div {M R : ℕ} (hM : 1 ≤ M) (hR : 1 ≤ R) (t : unit
 private lemma cast_rawIdx_le_mul {M : ℕ} (t : unitInterval) :
     (rawIdx M t : ℝ) ≤ (t : ℝ) * (M : ℝ) :=
   (Nat.cast_le.mpr (min_le_right _ _)).trans
-    (Nat.floor_le (mul_nonneg t.2.1 (Nat.cast_nonneg M)))
+    (Nat.floor_le (mul_nonneg t.property.1 (Nat.cast_nonneg M)))
 
 private lemma mul_le_cast_rawIdx_add_one {M : ℕ} (hM : 1 ≤ M) (t : unitInterval) :
     (t : ℝ) * (M : ℝ) ≤ (rawIdx M t : ℝ) + 1 := by
-  rcases lt_or_eq_of_le t.2.2 with ht | ht
+  rcases lt_or_eq_of_le t.property.2 with ht | ht
   · rw [rawIdx_of_lt_one hM ht]
     exact (Nat.lt_floor_add_one _).le
   · have ht1 : t = 1 := Subtype.ext ht
@@ -918,7 +925,7 @@ theorem exists_continuous_unitInterval_subset_of_isOpen_isConnected {X : Type*} 
     obtain ⟨k, hxk⟩ := mem_iUnion.mp ((L (n + 1)).valid.cover hxK)
     let M₁ : ℕ := (L (n + 1)).M
     have hM₁_pos : (0 : ℝ) < M₁ := Nat.cast_pos.mpr (L (n + 1)).valid.hM
-    have hk_lt : ((k : ℕ) : ℝ) < (M₁ : ℝ) := Nat.cast_lt.mpr k.2
+    have hk_lt : ((k : ℕ) : ℝ) < (M₁ : ℝ) := Nat.cast_lt.mpr k.isLt
     let s : unitInterval := ⟨(k : ℝ) / (M₁ : ℝ),
       div_nonneg (Nat.cast_nonneg k) hM₁_pos.le, (div_le_one hM₁_pos).mpr hk_lt.le⟩
     have hs_idx : meshIdx (L (n + 1)).valid.hM s = k := by
@@ -1069,7 +1076,7 @@ theorem exists_continuous_surjective_unitInterval_connectedComponent {X : Type*}
   have : ConnectedSpace C := Subtype.connectedSpace isConnected_connectedComponent
   have : LocallyConnectedSpace C := locallyConnectedSpace_connectedComponent x
   obtain ⟨g, hg_cont, hg_surj⟩ := exists_continuous_surjective_unitInterval C
-  refine ⟨Subtype.val ∘ g, continuous_subtype_val.comp hg_cont, ?_⟩
+  refine ⟨Subtype.val ∘ g, continuous_subtypeVal.comp hg_cont, ?_⟩
   rw [range_comp, hg_surj.range_eq, image_univ, Subtype.range_coe_subtype, ofPred_mem_eq]
 
 end PathConnectednessAndComponents
@@ -1168,8 +1175,8 @@ private lemma not_locallyConnectedSpace_harmonicCombSet :
     ¬ LocallyConnectedSpace harmonicCombSet := by
   intro hloc
   let p₀ : harmonicCombSet := ⟨((0 : ℝ), (1 : ℝ)), zero_one_mem_harmonicCombSet⟩
-  let U : Set harmonicCombSet := {p | (1 / 2 : ℝ) < p.1.2}
-  have hU_open : IsOpen U := isOpen_lt continuous_const (continuous_snd.comp continuous_subtype_val)
+  let U : Set harmonicCombSet := {p | (1 / 2 : ℝ) < p.val.2}
+  have hU_open : IsOpen U := isOpen_lt continuous_const (continuous_snd.comp continuous_subtypeVal)
   have hp₀U : p₀ ∈ U := by change (1 / 2 : ℝ) < 1; norm_num
   obtain ⟨V, hVU, hV_open, hp₀V, hV_conn⟩ :=
     locallyConnectedSpace_iff_subsets_isOpen_isConnected.mp hloc p₀ U (hU_open.mem_nhds hp₀U)
@@ -1186,21 +1193,21 @@ private lemma not_locallyConnectedSpace_harmonicCombSet :
   have hc₁ : (1 : ℝ) / ((n : ℝ) + 2) < c := by dsimp [c]; linarith
   have hc₂ : c < (1 : ℝ) / ((n : ℝ) + 1) := by dsimp [c]; linarith
   have hc_pos : 0 < c := lt_trans (by positivity) hc₁
-  let A : Set harmonicCombSet := {p | p.1.1 < c}
-  let B : Set harmonicCombSet := {p | c < p.1.1}
-  have hA_open : IsOpen A := isOpen_lt (continuous_fst.comp continuous_subtype_val) continuous_const
-  have hB_open : IsOpen B := isOpen_lt continuous_const (continuous_fst.comp continuous_subtype_val)
+  let A : Set harmonicCombSet := {p | p.val.1 < c}
+  let B : Set harmonicCombSet := {p | c < p.val.1}
+  have hA_open : IsOpen A := isOpen_lt (continuous_fst.comp continuous_subtypeVal) continuous_const
+  have hB_open : IsOpen B := isOpen_lt continuous_const (continuous_fst.comp continuous_subtypeVal)
   have hV_cov : V ⊆ A ∪ B := fun p hpV ↦ by
-    rcases lt_trichotomy p.1.1 c with hlt | heq | hgt
+    rcases lt_trichotomy p.val.1 c with hlt | heq | hgt
     · exact Or.inl hlt
     · exfalso
-      have hy_pos : 0 < p.1.2 := lt_trans (by norm_num) (hVU hpV)
-      exact harmonicCombSet_disjoint_gap n p.2 hy_pos (heq ▸ hc₁) (heq ▸ hc₂)
+      have hy_pos : 0 < p.val.2 := lt_trans (by norm_num) (hVU hpV)
+      exact harmonicCombSet_disjoint_gap n p.property hy_pos (heq ▸ hc₁) (heq ▸ hc₂)
     · exact Or.inr hgt
   obtain ⟨z, -, hzA, hzB⟩ := hV_conn.isPreconnected A B hA_open hB_open hV_cov
     ⟨p₀, hp₀V, hc_pos⟩ ⟨seq n, hnV, hc₂⟩
-  have hzA' : z.1.1 < c := hzA
-  have hzB' : c < z.1.1 := hzB
+  have hzA' : z.val.1 < c := hzA
+  have hzB' : c < z.val.1 := hzB
   exact lt_asymm hzA' hzB'
 
 /-- **Sharpness of `LocallyConnectedSpace`**: there exists a nontrivial compact connected metric

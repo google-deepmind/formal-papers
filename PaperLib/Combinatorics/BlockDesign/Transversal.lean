@@ -46,6 +46,11 @@ nonexistence of $\mathrm{TD}_1(5, 3)$ on `ZMod 15`.
   `BlockDesign.exists_isTransversalDesign_three_three_one`,
   `BlockDesign.not_exists_isTransversalDesign_five_three_one`: finite-field affine realizations and
   concrete positive and negative witnesses.
+
+## References
+
+* S. Karthik, Peter J. Cameron, Krishnan Paramasivam, *On modular balanced partition designs*,
+  arXiv:2607.18087 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

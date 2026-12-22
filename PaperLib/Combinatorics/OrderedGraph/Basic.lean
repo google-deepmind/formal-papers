@@ -142,7 +142,7 @@ def induce (G : SimpleGraph V) (s : Set V) : OrderedCopy (G.induce s) G where
 
 @[simp]
 theorem induce_apply (G : SimpleGraph V) (s : Set V) (a : s) :
-    induce G s a = a.1 := rfl
+    induce G s a = a.val := rfl
 
 /-- The canonical ordered copy from `G` to `G.map e.toEquiv` induced by an order isomorphism `e`. -/
 def mapOrderIso {V' : Type*} [Preorder V'] (G : SimpleGraph V) (e : V ≃o V') :
@@ -836,7 +836,7 @@ theorem reverseOrderedGraph_pathGraph (n : ℕ) :
 /-- Explicit embedding of `Fin (n - 1)` onto the edges of `pathGraph n`, sending `i` to
 `{i, i + 1}`. -/
 def pathGraphEdgeEmb (n : ℕ) : Fin (n - 1) ↪ Sym2 (Fin n) where
-  toFun i := s(⟨i.1, by omega⟩, ⟨i.1 + 1, by omega⟩)
+  toFun i := s(⟨i.val, by omega⟩, ⟨i.val + 1, by omega⟩)
   inj' i j hij := by
     rw [Sym2.eq_iff] at hij
     rcases hij with ⟨h₁, _⟩ | ⟨h₁, h₂⟩
@@ -845,7 +845,7 @@ def pathGraphEdgeEmb (n : ℕ) : Fin (n - 1) ↪ Sym2 (Fin n) where
 
 @[simp]
 theorem pathGraphEdgeEmb_apply (n : ℕ) (i : Fin (n - 1)) :
-    pathGraphEdgeEmb n i = s(⟨i.1, by omega⟩, ⟨i.1 + 1, by omega⟩) := rfl
+    pathGraphEdgeEmb n i = s(⟨i.val, by omega⟩, ⟨i.val + 1, by omega⟩) := rfl
 
 /-- The edge finset of `pathGraph n` is the image of `Fin (n - 1)` under `pathGraphEdgeEmb n`. -/
 theorem edgeFinset_pathGraph (n : ℕ) :
@@ -855,8 +855,8 @@ theorem edgeFinset_pathGraph (n : ℕ) :
   | _ u v =>
     simp only [mem_edgeFinset, mem_edgeSet, pathGraph_adj, Finset.mem_map, Finset.mem_univ,
       true_and, pathGraphEdgeEmb_apply, Sym2.eq_iff, Fin.ext_iff]
-    refine ⟨fun h ↦ h.elim (fun h ↦ ⟨⟨u.1, by omega⟩, Or.inl ⟨rfl, h⟩⟩)
-      (fun h ↦ ⟨⟨v.1, by omega⟩, Or.inr ⟨rfl, h⟩⟩), fun ⟨_, hi⟩ ↦ ?_⟩
+    refine ⟨fun h ↦ h.elim (fun h ↦ ⟨⟨u.val, by omega⟩, Or.inl ⟨rfl, h⟩⟩)
+      (fun h ↦ ⟨⟨v.val, by omega⟩, Or.inr ⟨rfl, h⟩⟩), fun ⟨_, hi⟩ ↦ ?_⟩
     rcases hi with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ <;> omega
 
 /-- The path graph `pathGraph n` has exactly `n - 1` edges. -/
@@ -872,8 +872,8 @@ theorem isOrderedContained_pathGraph_iff {V : Type*} [Preorder V] {k : ℕ} {G :
   refine ⟨fun ⟨φ⟩ ↦ ⟨φ, φ.strictMono, fun i hi ↦ φ.map_adj (pathGraph_adj_succ i hi)⟩,
     fun ⟨f, hf, hadj⟩ ↦ ⟨OrderedCopy.ofStrictMono f hf fun {u v} huv ↦ ?_⟩⟩
   rcases pathGraph_adj.mp huv with h | h
-  · rw [show v = ⟨u.1 + 1, by omega⟩ from Fin.ext h.symm]; exact hadj u.1 (by omega)
-  · rw [show u = ⟨v.1 + 1, by omega⟩ from Fin.ext h.symm]; exact (hadj v.1 (by omega)).symm
+  · rw [show v = ⟨u.val + 1, by omega⟩ from Fin.ext h.symm]; exact hadj u.val (by omega)
+  · rw [show u = ⟨v.val + 1, by omega⟩ from Fin.ext h.symm]; exact (hadj v.val (by omega)).symm
 
 /-- The left neighborhood of `i` in `pathGraph k` is `∅` when `i = 0` and `{i - 1}` otherwise. -/
 theorem leftNeighborFinset_pathGraph {k : ℕ} (i : Fin k) :

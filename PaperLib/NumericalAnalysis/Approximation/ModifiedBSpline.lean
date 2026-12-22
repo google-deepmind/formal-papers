@@ -43,6 +43,12 @@ Develops the boundary-modified cubic B-splines $\tilde{C}_j(a, h, s)$ of Babu, H
   `BSpline.modifiedCubicCollocMatrix_centrosymmetric`,
   `BSpline.modifiedCubicDerivMatrix_skewCentrosymmetric`.
 * `BSpline.exists_modifiedCubic_rep_of_natDegree_le_three`.
+
+## References
+
+* Nizamudheen V, Riyasudheen TK, Noufal Asharaf, Shefeeq T, *Modified Cubic B-spline Based
+  Differential Quadrature Methods for Time-fractional Black-Scholes Equation*, arXiv:2508.06780
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -59,112 +65,112 @@ Babu, Han, and Asharaf (2022), eliminating the external splines $C_{-1}$ and $C_
 fourth-order boundary modifications at $j \in \{0, 1, 2, 3\}$ and
 $j \in \{M - 3, M - 2, M - 1, M\}$. -/
 noncomputable def modifiedCubic (M : ℕ) (a h : ℝ) (j : Fin (M + 1)) (s : ℝ) : ℝ :=
-  if j.1 = 0 then cardinalCubic a h 0 s + 4 * cardinalCubic a h (-1) s
-  else if j.1 = 1 then
+  if j.val = 0 then cardinalCubic a h 0 s + 4 * cardinalCubic a h (-1) s
+  else if j.val = 1 then
     cardinalCubic a h 1 s - (7 / 2 : ℝ) * cardinalCubic a h (-1) s +
       (5 / 8 : ℝ) * cardinalCubic a h 0 s
-  else if j.1 = 2 then
+  else if j.val = 2 then
     cardinalCubic a h 2 s + (88 / 37 : ℝ) * cardinalCubic a h (-1) s -
       (21 / 37 : ℝ) * cardinalCubic a h 0 s - (4 / 37 : ℝ) * cardinalCubic a h 1 s
-  else if j.1 = 3 then
+  else if j.val = 3 then
     cardinalCubic a h 3 s - cardinalCubic a h (-1) s +
       (1 / 4 : ℝ) * cardinalCubic a h 0 s - (1 / 4 : ℝ) * cardinalCubic a h 2 s
-  else if j.1 = M - 3 then
+  else if j.val = M - 3 then
     cardinalCubic a h ((M : ℤ) - 3) s - cardinalCubic a h ((M : ℤ) + 1) s +
       (1 / 4 : ℝ) * cardinalCubic a h (M : ℤ) s -
       (1 / 4 : ℝ) * cardinalCubic a h ((M : ℤ) - 2) s
-  else if j.1 = M - 2 then
+  else if j.val = M - 2 then
     cardinalCubic a h ((M : ℤ) - 2) s + (88 / 37 : ℝ) * cardinalCubic a h ((M : ℤ) + 1) s -
       (21 / 37 : ℝ) * cardinalCubic a h (M : ℤ) s -
       (4 / 37 : ℝ) * cardinalCubic a h ((M : ℤ) - 1) s
-  else if j.1 = M - 1 then
+  else if j.val = M - 1 then
     cardinalCubic a h ((M : ℤ) - 1) s - (7 / 2 : ℝ) * cardinalCubic a h ((M : ℤ) + 1) s +
       (5 / 8 : ℝ) * cardinalCubic a h (M : ℤ) s
-  else if j.1 = M then
+  else if j.val = M then
     cardinalCubic a h (M : ℤ) s + 4 * cardinalCubic a h ((M : ℤ) + 1) s
-  else cardinalCubic a h (j.1 : ℤ) s
+  else cardinalCubic a h (j.val : ℤ) s
 
 /-- Unapplied definitional equality for `BSpline.modifiedCubic`. -/
 theorem modifiedCubic_def (M : ℕ) (a h : ℝ) (j : Fin (M + 1)) :
     modifiedCubic M a h j = fun s ↦
-      if j.1 = 0 then cardinalCubic a h 0 s + 4 * cardinalCubic a h (-1) s
-      else if j.1 = 1 then
+      if j.val = 0 then cardinalCubic a h 0 s + 4 * cardinalCubic a h (-1) s
+      else if j.val = 1 then
         cardinalCubic a h 1 s - (7 / 2 : ℝ) * cardinalCubic a h (-1) s +
           (5 / 8 : ℝ) * cardinalCubic a h 0 s
-      else if j.1 = 2 then
+      else if j.val = 2 then
         cardinalCubic a h 2 s + (88 / 37 : ℝ) * cardinalCubic a h (-1) s -
           (21 / 37 : ℝ) * cardinalCubic a h 0 s - (4 / 37 : ℝ) * cardinalCubic a h 1 s
-      else if j.1 = 3 then
+      else if j.val = 3 then
         cardinalCubic a h 3 s - cardinalCubic a h (-1) s +
           (1 / 4 : ℝ) * cardinalCubic a h 0 s - (1 / 4 : ℝ) * cardinalCubic a h 2 s
-      else if j.1 = M - 3 then
+      else if j.val = M - 3 then
         cardinalCubic a h ((M : ℤ) - 3) s - cardinalCubic a h ((M : ℤ) + 1) s +
           (1 / 4 : ℝ) * cardinalCubic a h (M : ℤ) s -
           (1 / 4 : ℝ) * cardinalCubic a h ((M : ℤ) - 2) s
-      else if j.1 = M - 2 then
+      else if j.val = M - 2 then
         cardinalCubic a h ((M : ℤ) - 2) s + (88 / 37 : ℝ) * cardinalCubic a h ((M : ℤ) + 1) s -
           (21 / 37 : ℝ) * cardinalCubic a h (M : ℤ) s -
           (4 / 37 : ℝ) * cardinalCubic a h ((M : ℤ) - 1) s
-      else if j.1 = M - 1 then
+      else if j.val = M - 1 then
         cardinalCubic a h ((M : ℤ) - 1) s - (7 / 2 : ℝ) * cardinalCubic a h ((M : ℤ) + 1) s +
           (5 / 8 : ℝ) * cardinalCubic a h (M : ℤ) s
-      else if j.1 = M then
+      else if j.val = M then
         cardinalCubic a h (M : ℤ) s + 4 * cardinalCubic a h ((M : ℤ) + 1) s
-      else cardinalCubic a h (j.1 : ℤ) s := by
+      else cardinalCubic a h (j.val : ℤ) s := by
   delta modifiedCubic
   rfl
 
 /-- Applied definitional equality for `BSpline.modifiedCubic`. -/
 theorem modifiedCubic_apply (M : ℕ) (a h : ℝ) (j : Fin (M + 1)) (s : ℝ) :
     modifiedCubic M a h j s =
-      if j.1 = 0 then cardinalCubic a h 0 s + 4 * cardinalCubic a h (-1) s
-      else if j.1 = 1 then
+      if j.val = 0 then cardinalCubic a h 0 s + 4 * cardinalCubic a h (-1) s
+      else if j.val = 1 then
         cardinalCubic a h 1 s - (7 / 2 : ℝ) * cardinalCubic a h (-1) s +
           (5 / 8 : ℝ) * cardinalCubic a h 0 s
-      else if j.1 = 2 then
+      else if j.val = 2 then
         cardinalCubic a h 2 s + (88 / 37 : ℝ) * cardinalCubic a h (-1) s -
           (21 / 37 : ℝ) * cardinalCubic a h 0 s - (4 / 37 : ℝ) * cardinalCubic a h 1 s
-      else if j.1 = 3 then
+      else if j.val = 3 then
         cardinalCubic a h 3 s - cardinalCubic a h (-1) s +
           (1 / 4 : ℝ) * cardinalCubic a h 0 s - (1 / 4 : ℝ) * cardinalCubic a h 2 s
-      else if j.1 = M - 3 then
+      else if j.val = M - 3 then
         cardinalCubic a h ((M : ℤ) - 3) s - cardinalCubic a h ((M : ℤ) + 1) s +
           (1 / 4 : ℝ) * cardinalCubic a h (M : ℤ) s -
           (1 / 4 : ℝ) * cardinalCubic a h ((M : ℤ) - 2) s
-      else if j.1 = M - 2 then
+      else if j.val = M - 2 then
         cardinalCubic a h ((M : ℤ) - 2) s + (88 / 37 : ℝ) * cardinalCubic a h ((M : ℤ) + 1) s -
           (21 / 37 : ℝ) * cardinalCubic a h (M : ℤ) s -
           (4 / 37 : ℝ) * cardinalCubic a h ((M : ℤ) - 1) s
-      else if j.1 = M - 1 then
+      else if j.val = M - 1 then
         cardinalCubic a h ((M : ℤ) - 1) s - (7 / 2 : ℝ) * cardinalCubic a h ((M : ℤ) + 1) s +
           (5 / 8 : ℝ) * cardinalCubic a h (M : ℤ) s
-      else if j.1 = M then
+      else if j.val = M then
         cardinalCubic a h (M : ℤ) s + 4 * cardinalCubic a h ((M : ℤ) + 1) s
-      else cardinalCubic a h (j.1 : ℤ) s := by
+      else cardinalCubic a h (j.val : ℤ) s := by
   delta modifiedCubic
   rfl
 
 /-- Branch formula for $\tilde{C}_0$. -/
-theorem modifiedCubic_zero {M : ℕ} (a h : ℝ) {j : Fin (M + 1)} (hj : j.1 = 0) (s : ℝ) :
+theorem modifiedCubic_zero {M : ℕ} (a h : ℝ) {j : Fin (M + 1)} (hj : j.val = 0) (s : ℝ) :
     modifiedCubic M a h j s = cardinalCubic a h 0 s + 4 * cardinalCubic a h (-1) s := by
   rw [modifiedCubic_apply]; simp [hj]
 
 /-- Branch formula for $\tilde{C}_1$. -/
-theorem modifiedCubic_one {M : ℕ} (a h : ℝ) {j : Fin (M + 1)} (hj : j.1 = 1) (s : ℝ) :
+theorem modifiedCubic_one {M : ℕ} (a h : ℝ) {j : Fin (M + 1)} (hj : j.val = 1) (s : ℝ) :
     modifiedCubic M a h j s =
       cardinalCubic a h 1 s - (7 / 2 : ℝ) * cardinalCubic a h (-1) s +
         (5 / 8 : ℝ) * cardinalCubic a h 0 s := by
   rw [modifiedCubic_apply]; simp [hj]
 
 /-- Branch formula for $\tilde{C}_2$. -/
-theorem modifiedCubic_two {M : ℕ} (a h : ℝ) {j : Fin (M + 1)} (hj : j.1 = 2) (s : ℝ) :
+theorem modifiedCubic_two {M : ℕ} (a h : ℝ) {j : Fin (M + 1)} (hj : j.val = 2) (s : ℝ) :
     modifiedCubic M a h j s =
       cardinalCubic a h 2 s + (88 / 37 : ℝ) * cardinalCubic a h (-1) s -
         (21 / 37 : ℝ) * cardinalCubic a h 0 s - (4 / 37 : ℝ) * cardinalCubic a h 1 s := by
   rw [modifiedCubic_apply]; simp [hj]
 
 /-- Branch formula for $\tilde{C}_3$. -/
-theorem modifiedCubic_three {M : ℕ} (a h : ℝ) {j : Fin (M + 1)} (hj : j.1 = 3) (s : ℝ) :
+theorem modifiedCubic_three {M : ℕ} (a h : ℝ) {j : Fin (M + 1)} (hj : j.val = 3) (s : ℝ) :
     modifiedCubic M a h j s =
       cardinalCubic a h 3 s - cardinalCubic a h (-1) s +
         (1 / 4 : ℝ) * cardinalCubic a h 0 s - (1 / 4 : ℝ) * cardinalCubic a h 2 s := by
@@ -172,16 +178,16 @@ theorem modifiedCubic_three {M : ℕ} (a h : ℝ) {j : Fin (M + 1)} (hj : j.1 = 
 
 /-- Interior branch formula $\tilde{C}_j = C_j$ for $4 \le j \le M - 4$. -/
 theorem modifiedCubic_interior {M : ℕ} (a h : ℝ) {j : Fin (M + 1)}
-    (hjlo : 4 ≤ j.1) (hjhi : j.1 ≤ M - 4) (s : ℝ) :
-    modifiedCubic M a h j s = cardinalCubic a h (j.1 : ℤ) s := by
+    (hjlo : 4 ≤ j.val) (hjhi : j.val ≤ M - 4) (s : ℝ) :
+    modifiedCubic M a h j s = cardinalCubic a h (j.val : ℤ) s := by
   rw [modifiedCubic_apply]
-  simp [show j.1 ≠ 0 by omega, show j.1 ≠ 1 by omega, show j.1 ≠ 2 by omega,
-    show j.1 ≠ 3 by omega, show j.1 ≠ M - 3 by omega, show j.1 ≠ M - 2 by omega,
-    show j.1 ≠ M - 1 by omega, show j.1 ≠ M by omega]
+  simp [show j.val ≠ 0 by omega, show j.val ≠ 1 by omega, show j.val ≠ 2 by omega,
+    show j.val ≠ 3 by omega, show j.val ≠ M - 3 by omega, show j.val ≠ M - 2 by omega,
+    show j.val ≠ M - 1 by omega, show j.val ≠ M by omega]
 
 /-- Branch formula for $\tilde{C}_{M - 3}$ ($7 \le M$). -/
 theorem modifiedCubic_sub_three {M : ℕ} (hM : 7 ≤ M) (a h : ℝ) {j : Fin (M + 1)}
-    (hj : j.1 = M - 3) (s : ℝ) :
+    (hj : j.val = M - 3) (s : ℝ) :
     modifiedCubic M a h j s =
       cardinalCubic a h ((M : ℤ) - 3) s - cardinalCubic a h ((M : ℤ) + 1) s +
         (1 / 4 : ℝ) * cardinalCubic a h (M : ℤ) s -
@@ -192,7 +198,7 @@ theorem modifiedCubic_sub_three {M : ℕ} (hM : 7 ≤ M) (a h : ℝ) {j : Fin (M
 
 /-- Branch formula for $\tilde{C}_{M - 2}$ ($7 \le M$). -/
 theorem modifiedCubic_sub_two {M : ℕ} (hM : 7 ≤ M) (a h : ℝ) {j : Fin (M + 1)}
-    (hj : j.1 = M - 2) (s : ℝ) :
+    (hj : j.val = M - 2) (s : ℝ) :
     modifiedCubic M a h j s =
       cardinalCubic a h ((M : ℤ) - 2) s + (88 / 37 : ℝ) * cardinalCubic a h ((M : ℤ) + 1) s -
         (21 / 37 : ℝ) * cardinalCubic a h (M : ℤ) s -
@@ -203,7 +209,7 @@ theorem modifiedCubic_sub_two {M : ℕ} (hM : 7 ≤ M) (a h : ℝ) {j : Fin (M +
 
 /-- Branch formula for $\tilde{C}_{M - 1}$ ($7 \le M$). -/
 theorem modifiedCubic_sub_one {M : ℕ} (hM : 7 ≤ M) (a h : ℝ) {j : Fin (M + 1)}
-    (hj : j.1 = M - 1) (s : ℝ) :
+    (hj : j.val = M - 1) (s : ℝ) :
     modifiedCubic M a h j s =
       cardinalCubic a h ((M : ℤ) - 1) s - (7 / 2 : ℝ) * cardinalCubic a h ((M : ℤ) + 1) s +
         (5 / 8 : ℝ) * cardinalCubic a h (M : ℤ) s := by
@@ -214,7 +220,7 @@ theorem modifiedCubic_sub_one {M : ℕ} (hM : 7 ≤ M) (a h : ℝ) {j : Fin (M +
 
 /-- Branch formula for $\tilde{C}_M$ ($7 \le M$). -/
 theorem modifiedCubic_last {M : ℕ} (hM : 7 ≤ M) (a h : ℝ) {j : Fin (M + 1)}
-    (hj : j.1 = M) (s : ℝ) :
+    (hj : j.val = M) (s : ℝ) :
     modifiedCubic M a h j s =
       cardinalCubic a h (M : ℤ) s + 4 * cardinalCubic a h ((M : ℤ) + 1) s := by
   rw [modifiedCubic_apply]
@@ -242,58 +248,58 @@ theorem contDiff_modifiedCubic {M : ℕ} (a h : ℝ) (j : Fin (M + 1)) :
   · exact ((hc ((M : ℤ) - 1)).sub (contDiff_const.mul (hc ((M : ℤ) + 1)))).add
       (contDiff_const.mul (hc (M : ℤ)))
   · exact (hc (M : ℤ)).add (contDiff_const.mul (hc ((M : ℤ) + 1)))
-  · exact hc (j.1 : ℤ)
+  · exact hc (j.val : ℤ)
 
 /-- The dimensionless collocation matrix $\mathbf{A}_M$ with entries
 $(\mathbf{A}_M)_{j, i} = \tilde{C}_j(0, 1, i)$. -/
 noncomputable def modifiedCubicCollocMatrix (M : ℕ) : Matrix (Fin (M + 1)) (Fin (M + 1)) ℝ :=
-  Matrix.of fun j i ↦ modifiedCubic M 0 1 j (i.1 : ℝ)
+  Matrix.of fun j i ↦ modifiedCubic M 0 1 j (i.val : ℝ)
 
 /-- Unapplied definitional equality for `BSpline.modifiedCubicCollocMatrix`. -/
 theorem modifiedCubicCollocMatrix_def (M : ℕ) :
-    modifiedCubicCollocMatrix M = Matrix.of fun j i ↦ modifiedCubic M 0 1 j (i.1 : ℝ) := by
+    modifiedCubicCollocMatrix M = Matrix.of fun j i ↦ modifiedCubic M 0 1 j (i.val : ℝ) := by
   delta modifiedCubicCollocMatrix
   rfl
 
 /-- Applied definitional equality for `BSpline.modifiedCubicCollocMatrix`. -/
 @[simp]
 theorem modifiedCubicCollocMatrix_apply (M : ℕ) (j i : Fin (M + 1)) :
-    modifiedCubicCollocMatrix M j i = modifiedCubic M 0 1 j (i.1 : ℝ) := by
+    modifiedCubicCollocMatrix M j i = modifiedCubic M 0 1 j (i.val : ℝ) := by
   delta modifiedCubicCollocMatrix
   rfl
 
 /-- The dimensionless first-derivative matrix $\mathbf{B}_M$ with entries
 $(\mathbf{B}_M)_{j, i} = \tilde{C}_j'(0, 1, i)$. -/
 noncomputable def modifiedCubicDerivMatrix (M : ℕ) : Matrix (Fin (M + 1)) (Fin (M + 1)) ℝ :=
-  Matrix.of fun j i ↦ deriv (modifiedCubic M 0 1 j) (i.1 : ℝ)
+  Matrix.of fun j i ↦ deriv (modifiedCubic M 0 1 j) (i.val : ℝ)
 
 /-- Unapplied definitional equality for `BSpline.modifiedCubicDerivMatrix`. -/
 theorem modifiedCubicDerivMatrix_def (M : ℕ) :
-    modifiedCubicDerivMatrix M = Matrix.of fun j i ↦ deriv (modifiedCubic M 0 1 j) (i.1 : ℝ) := by
+    modifiedCubicDerivMatrix M = Matrix.of fun j i ↦ deriv (modifiedCubic M 0 1 j) (i.val : ℝ) := by
   delta modifiedCubicDerivMatrix
   rfl
 
 /-- Applied definitional equality for `BSpline.modifiedCubicDerivMatrix`. -/
 @[simp]
 theorem modifiedCubicDerivMatrix_apply (M : ℕ) (j i : Fin (M + 1)) :
-    modifiedCubicDerivMatrix M j i = deriv (modifiedCubic M 0 1 j) (i.1 : ℝ) := by
+    modifiedCubicDerivMatrix M j i = deriv (modifiedCubic M 0 1 j) (i.val : ℝ) := by
   delta modifiedCubicDerivMatrix
   rfl
 
 /-- Grid invariance $\tilde{C}_j(a, h, a + i h) = (\mathbf{A}_M)_{j, i}$ for all $h > 0$. -/
 theorem modifiedCubic_node_eq {M : ℕ} {a h : ℝ} (hh : 0 < h) (j i : Fin (M + 1)) :
-    modifiedCubic M a h j (a + (i.1 : ℝ) * h) = modifiedCubicCollocMatrix M j i := by
-  have hcard : ∀ k : ℤ, cardinalCubic a h k (a + (i.1 : ℝ) * h) =
-      cardinalCubic 0 1 k (i.1 : ℝ) := by
+    modifiedCubic M a h j (a + (i.val : ℝ) * h) = modifiedCubicCollocMatrix M j i := by
+  have hcard : ∀ k : ℤ, cardinalCubic a h k (a + (i.val : ℝ) * h) =
+      cardinalCubic 0 1 k (i.val : ℝ) := by
     intro k
-    rw [cardinalCubic_affine a h k (a + (i.1 : ℝ) * h), cardinalCubic_affine 0 1 k (i.1 : ℝ)]
+    rw [cardinalCubic_affine a h k (a + (i.val : ℝ) * h), cardinalCubic_affine 0 1 k (i.val : ℝ)]
     congr 1; field_simp [hh.ne']; ring
   rw [modifiedCubicCollocMatrix_apply, modifiedCubic_apply, modifiedCubic_apply]
   simp_rw [hcard]
 
 /-- Grid scaling $h\,\tilde{C}_j'(a, h, a + i h) = (\mathbf{B}_M)_{j, i}$ for all $h > 0$. -/
 theorem deriv_modifiedCubic_node_eq {M : ℕ} {a h : ℝ} (hh : 0 < h) (j i : Fin (M + 1)) :
-    h * deriv (modifiedCubic M a h j) (a + (i.1 : ℝ) * h) = modifiedCubicDerivMatrix M j i := by
+    h * deriv (modifiedCubic M a h j) (a + (i.val : ℝ) * h) = modifiedCubicDerivMatrix M j i := by
   have hfun : modifiedCubic M a h j = fun s ↦ modifiedCubic M 0 1 j ((s - a) / h) := by
     ext s
     have hcard : ∀ k : ℤ, cardinalCubic a h k s = cardinalCubic 0 1 k ((s - a) / h) := by
@@ -304,68 +310,68 @@ theorem deriv_modifiedCubic_node_eq {M : ℕ} {a h : ℝ} (hh : 0 < h) (j i : Fi
     simp_rw [hcard]
   rw [hfun]
   have hd_ref : HasDerivAt (modifiedCubic M 0 1 j)
-      (deriv (modifiedCubic M 0 1 j) (i.1 : ℝ)) (i.1 : ℝ) :=
+      (deriv (modifiedCubic M 0 1 j) (i.val : ℝ)) (i.val : ℝ) :=
     ((contDiff_modifiedCubic 0 1 j).differentiable (by decide) _).hasDerivAt
-  have hd_aff : HasDerivAt (fun s ↦ (s - a) / h) (1 / h) (a + (i.1 : ℝ) * h) := by
-    simpa [div_eq_mul_inv] using ((hasDerivAt_id (a + (i.1 : ℝ) * h)).sub_const a).div_const h
-  have heval : (a + (i.1 : ℝ) * h - a) / h = (i.1 : ℝ) := by field_simp [hh.ne']; ring
+  have hd_aff : HasDerivAt (fun s ↦ (s - a) / h) (1 / h) (a + (i.val : ℝ) * h) := by
+    simpa [div_eq_mul_inv] using ((hasDerivAt_id (a + (i.val : ℝ) * h)).sub_const a).div_const h
+  have heval : (a + (i.val : ℝ) * h - a) / h = (i.val : ℝ) := by field_simp [hh.ne']; ring
   have hcomp : HasDerivAt (fun s ↦ modifiedCubic M 0 1 j ((s - a) / h))
-      (deriv (modifiedCubic M 0 1 j) (i.1 : ℝ) * (1 / h)) (a + (i.1 : ℝ) * h) := by
+      (deriv (modifiedCubic M 0 1 j) (i.val : ℝ) * (1 / h)) (a + (i.val : ℝ) * h) := by
     have hd_ref' : HasDerivAt (modifiedCubic M 0 1 j)
-        (deriv (modifiedCubic M 0 1 j) (i.1 : ℝ)) ((a + (i.1 : ℝ) * h - a) / h) :=
+        (deriv (modifiedCubic M 0 1 j) (i.val : ℝ)) ((a + (i.val : ℝ) * h - a) / h) :=
       heval.symm ▸ hd_ref
-    exact hd_ref'.comp (a + (i.1 : ℝ) * h) hd_aff
+    exact hd_ref'.comp (a + (i.val : ℝ) * h) hd_aff
   rw [hcomp.deriv, modifiedCubicDerivMatrix_apply]
   field_simp [hh.ne']
 
 private lemma modifiedCubic_rev_eq {M : ℕ} (hM : 7 ≤ M) (j : Fin (M + 1)) (x : ℝ) :
     modifiedCubic M 0 1 j.rev ((M : ℝ) - x) = modifiedCubic M 0 1 j x := by
-  have hrev_val : j.rev.1 = M - j.1 := by have h1 := Fin.val_rev j; omega
+  have hrev_val : j.rev.val = M - j.val := by have h1 := Fin.val_rev j; omega
   have href : ∀ k : ℤ, cardinalCubic 0 1 ((M : ℤ) - k) ((M : ℝ) - x) =
       cardinalCubic 0 1 k x := fun k ↦ by simpa using cardinalCubic_reflect 0 1 M k x
   have href' : ∀ k : ℤ, cardinalCubic 0 1 k ((M : ℝ) - x) =
       cardinalCubic 0 1 ((M : ℤ) - k) x := fun k ↦ by
     simpa [sub_sub_cancel] using href ((M : ℤ) - k)
-  by_cases hj0 : j.1 = 0
+  by_cases hj0 : j.val = 0
   · rw [modifiedCubic_last hM 0 1 (by omega), modifiedCubic_zero 0 1 hj0]
     have h1 := href 0; have h2 := href (-1)
     simp only [sub_zero, sub_neg_eq_add] at h1 h2; rw [h1, h2]
-  by_cases hj1 : j.1 = 1
+  by_cases hj1 : j.val = 1
   · rw [modifiedCubic_sub_one hM 0 1 (by omega), modifiedCubic_one 0 1 hj1]
     have h1 := href 1; have h2 := href (-1); have h3 := href 0
     simp only [sub_neg_eq_add, sub_zero] at h1 h2 h3; rw [h1, h2, h3]
-  by_cases hj2 : j.1 = 2
+  by_cases hj2 : j.val = 2
   · rw [modifiedCubic_sub_two hM 0 1 (by omega), modifiedCubic_two 0 1 hj2]
     have h1 := href 2; have h2 := href (-1); have h3 := href 0; have h4 := href 1
     simp only [sub_neg_eq_add, sub_zero] at h1 h2 h3 h4; rw [h1, h2, h3, h4]
-  by_cases hj3 : j.1 = 3
+  by_cases hj3 : j.val = 3
   · rw [modifiedCubic_sub_three hM 0 1 (by omega), modifiedCubic_three 0 1 hj3]
     have h1 := href 3; have h2 := href (-1); have h3 := href 0; have h4 := href 2
     simp only [sub_neg_eq_add, sub_zero] at h1 h2 h3 h4; rw [h1, h2, h3, h4]
-  by_cases hjm3 : j.1 = M - 3
+  by_cases hjm3 : j.val = M - 3
   · rw [modifiedCubic_three 0 1 (by omega), modifiedCubic_sub_three hM 0 1 hjm3]
     have h1 := href' 3; have h2 := href' (-1); have h3 := href' 0; have h4 := href' 2
     simp only [sub_neg_eq_add, sub_zero] at h1 h2 h3 h4; rw [h1, h2, h3, h4]
-  by_cases hjm2 : j.1 = M - 2
+  by_cases hjm2 : j.val = M - 2
   · rw [modifiedCubic_two 0 1 (by omega), modifiedCubic_sub_two hM 0 1 hjm2]
     have h1 := href' 2; have h2 := href' (-1); have h3 := href' 0; have h4 := href' 1
     simp only [sub_neg_eq_add, sub_zero] at h1 h2 h3 h4; rw [h1, h2, h3, h4]
-  by_cases hjm1 : j.1 = M - 1
+  by_cases hjm1 : j.val = M - 1
   · rw [modifiedCubic_one 0 1 (by omega), modifiedCubic_sub_one hM 0 1 hjm1]
     have h1 := href' 1; have h2 := href' (-1); have h3 := href' 0
     simp only [sub_neg_eq_add, sub_zero] at h1 h2 h3; rw [h1, h2, h3]
-  by_cases hjm0 : j.1 = M
+  by_cases hjm0 : j.val = M
   · rw [modifiedCubic_zero 0 1 (by omega), modifiedCubic_last hM 0 1 hjm0]
     have h1 := href' 0; have h2 := href' (-1)
     simp only [sub_zero, sub_neg_eq_add] at h1 h2; rw [h1, h2]
-  have hj_lo : 4 ≤ j.1 := by omega
-  have hj_hi : j.1 ≤ M - 4 := by omega
-  have hjr_lo : 4 ≤ j.rev.1 := by omega
-  have hjr_hi : j.rev.1 ≤ M - 4 := by omega
+  have hj_lo : 4 ≤ j.val := by omega
+  have hj_hi : j.val ≤ M - 4 := by omega
+  have hjr_lo : 4 ≤ j.rev.val := by omega
+  have hjr_hi : j.rev.val ≤ M - 4 := by omega
   rw [modifiedCubic_interior 0 1 hjr_lo hjr_hi, modifiedCubic_interior 0 1 hj_lo hj_hi]
-  have hcast : (j.rev.1 : ℤ) = (M : ℤ) - (j.1 : ℤ) := by omega
+  have hcast : (j.rev.val : ℤ) = (M : ℤ) - (j.val : ℤ) := by omega
   rw [hcast]
-  exact href (j.1 : ℤ)
+  exact href (j.val : ℤ)
 
 /-- Centrosymmetry of the collocation matrix $\mathbf{A}_M$ for all $M \ge 7$. -/
 theorem modifiedCubicCollocMatrix_isCentrosymmetric {M : ℕ} (hM : 7 ≤ M) :
@@ -373,11 +379,11 @@ theorem modifiedCubicCollocMatrix_isCentrosymmetric {M : ℕ} (hM : 7 ≤ M) :
   rw [Matrix.isCentrosymmetric_def]
   intro j i
   rw [modifiedCubicCollocMatrix_apply, modifiedCubicCollocMatrix_apply]
-  have hi_nat : i.rev.1 = M - i.1 := by have h1 := Fin.val_rev i; omega
-  have hi : (i.rev.1 : ℝ) = (M : ℝ) - (i.1 : ℝ) := by
-    rw [hi_nat, Nat.cast_sub (Nat.le_of_lt_succ i.2)]
+  have hi_nat : i.rev.val = M - i.val := by have h1 := Fin.val_rev i; omega
+  have hi : (i.rev.val : ℝ) = (M : ℝ) - (i.val : ℝ) := by
+    rw [hi_nat, Nat.cast_sub (Nat.le_of_lt_succ i.isLt)]
   rw [hi]
-  exact (modifiedCubic_rev_eq hM j (i.1 : ℝ)).symm
+  exact (modifiedCubic_rev_eq hM j (i.val : ℝ)).symm
 
 /-- Reversal-conjugation centrosymmetry $J \mathbf{A}_M J = \mathbf{A}_M$ for all $M \ge 7$. -/
 theorem modifiedCubicCollocMatrix_centrosymmetric {M : ℕ} (hM : 7 ≤ M) :
@@ -395,21 +401,21 @@ theorem modifiedCubicDerivMatrix_skewCentrosymmetric {M : ℕ} (hM : 7 ≤ M) :
   ext j i
   rw [PaperLib.Matrix.reversal_mul_mul_reversal, Matrix.submatrix_apply, Matrix.neg_apply,
     modifiedCubicDerivMatrix_apply, modifiedCubicDerivMatrix_apply]
-  have hi_nat : i.rev.1 = M - i.1 := by have h1 := Fin.val_rev i; omega
-  have hi : (i.rev.1 : ℝ) = (M : ℝ) - (i.1 : ℝ) := by
-    rw [hi_nat, Nat.cast_sub (Nat.le_of_lt_succ i.2)]
+  have hi_nat : i.rev.val = M - i.val := by have h1 := Fin.val_rev i; omega
+  have hi : (i.rev.val : ℝ) = (M : ℝ) - (i.val : ℝ) := by
+    rw [hi_nat, Nat.cast_sub (Nat.le_of_lt_succ i.isLt)]
   rw [hi]
   have hfun : modifiedCubic M 0 1 j = modifiedCubic M 0 1 j.rev ∘ HSub.hSub (M : ℝ) :=
     funext fun x ↦ (modifiedCubic_rev_eq hM j x).symm
   rw [hfun]
   have hd_rev : HasDerivAt (modifiedCubic M 0 1 j.rev)
-      (deriv (modifiedCubic M 0 1 j.rev) ((M : ℝ) - (i.1 : ℝ))) ((M : ℝ) - (i.1 : ℝ)) :=
+      (deriv (modifiedCubic M 0 1 j.rev) ((M : ℝ) - (i.val : ℝ))) ((M : ℝ) - (i.val : ℝ)) :=
     ((contDiff_modifiedCubic 0 1 j.rev).differentiable (by decide) _).hasDerivAt
-  have hd_sub : HasDerivAt (HSub.hSub (M : ℝ)) (-1) (i.1 : ℝ) := by
-    convert (hasDerivAt_const (i.1 : ℝ) (M : ℝ)).sub (hasDerivAt_id (i.1 : ℝ)) using 1
+  have hd_sub : HasDerivAt (HSub.hSub (M : ℝ)) (-1) (i.val : ℝ) := by
+    convert (hasDerivAt_const (i.val : ℝ) (M : ℝ)).sub (hasDerivAt_id (i.val : ℝ)) using 1
     · funext x; simp
     · norm_num
-  have hcomp := hd_rev.comp (i.1 : ℝ) hd_sub
+  have hcomp := hd_rev.comp (i.val : ℝ) hd_sub
   rw [hcomp.deriv]; ring
 
 /-! ### 2. Cubic Polynomial Reproduction on $[a, a + M h]$ -/
@@ -426,16 +432,16 @@ private lemma modifiedCubic_recombine {M : ℕ} (hM : 7 ≤ M) (a h : ℝ) (c : 
     (hR : c ((M : ℤ) + 1) = 4 * c (M : ℤ) - 6 * c ((M : ℤ) - 1) +
       4 * c ((M : ℤ) - 2) - c ((M : ℤ) - 3)) (s : ℝ) :
     let d : Fin (M + 1) → ℝ := fun j ↦
-      if j.1 = 0 then c 0 - (5 / 8 : ℝ) * c 1 + (1 / 2 : ℝ) * c 2 - (1 / 8 : ℝ) * c 3
-      else if j.1 = 1 then c 1 + (4 / 37 : ℝ) * c 2 + (1 / 37 : ℝ) * c 3
-      else if j.1 = 2 then c 2 + (1 / 4 : ℝ) * c 3
-      else if j.1 = M - 2 then c ((M : ℤ) - 2) + (1 / 4 : ℝ) * c ((M : ℤ) - 3)
-      else if j.1 = M - 1 then
+      if j.val = 0 then c 0 - (5 / 8 : ℝ) * c 1 + (1 / 2 : ℝ) * c 2 - (1 / 8 : ℝ) * c 3
+      else if j.val = 1 then c 1 + (4 / 37 : ℝ) * c 2 + (1 / 37 : ℝ) * c 3
+      else if j.val = 2 then c 2 + (1 / 4 : ℝ) * c 3
+      else if j.val = M - 2 then c ((M : ℤ) - 2) + (1 / 4 : ℝ) * c ((M : ℤ) - 3)
+      else if j.val = M - 1 then
         c ((M : ℤ) - 1) + (4 / 37 : ℝ) * c ((M : ℤ) - 2) + (1 / 37 : ℝ) * c ((M : ℤ) - 3)
-      else if j.1 = M then
+      else if j.val = M then
         c (M : ℤ) - (5 / 8 : ℝ) * c ((M : ℤ) - 1) + (1 / 2 : ℝ) * c ((M : ℤ) - 2) -
           (1 / 8 : ℝ) * c ((M : ℤ) - 3)
-      else c (j.1 : ℤ)
+      else c (j.val : ℤ)
     ∑ j : Fin (M + 1), d j * modifiedCubic M a h j s =
       ∑ k ∈ Finset.Icc (-1 : ℤ) ((M : ℤ) + 1), c k * cardinalCubic a h k s := by
   intro d
@@ -488,7 +494,7 @@ private lemma modifiedCubic_recombine {M : ℕ} (hM : 7 ≤ M) (a h : ℝ) (c : 
     let S_L : Finset (Fin (M + 1)) := {⟨0, by omega⟩, ⟨1, by omega⟩, ⟨2, by omega⟩, ⟨3, by omega⟩}
     let S_R : Finset (Fin (M + 1)) :=
       {⟨M - 3, by omega⟩, ⟨M - 2, by omega⟩, ⟨M - 1, by omega⟩, ⟨M, by omega⟩}
-    let S_I : Finset (Fin (M + 1)) := Finset.univ.filter fun j ↦ 4 ≤ j.1 ∧ j.1 ≤ M - 4
+    let S_I : Finset (Fin (M + 1)) := Finset.univ.filter fun j ↦ 4 ≤ j.val ∧ j.val ≤ M - 4
     have huniv : (Finset.univ : Finset (Fin (M + 1))) = S_L ∪ S_I ∪ S_R := by
       ext j
       simp only [Finset.mem_univ, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton,
@@ -517,7 +523,7 @@ private lemma modifiedCubic_recombine {M : ℕ} (hM : 7 ≤ M) (a h : ℝ) (c : 
         ring
       have hSI : ∑ j ∈ S_I, d j * modifiedCubic M a h j s =
           ∑ k ∈ Finset.Icc (4 : ℤ) ((M : ℤ) - 4), c k * cardinalCubic a h k s := by
-        refine Finset.sum_bij (fun j _ ↦ (j.1 : ℤ))
+        refine Finset.sum_bij (fun j _ ↦ (j.val : ℤ))
           (fun j hj ↦ by
             simp only [S_I, Finset.mem_filter, Finset.mem_univ, true_and] at hj
             rw [Finset.mem_Icc]; omega)
@@ -529,9 +535,10 @@ private lemma modifiedCubic_recombine {M : ℕ} (hM : 7 ≤ M) (a h : ℝ) (c : 
             simp only [S_I, Finset.mem_filter, Finset.mem_univ, true_and]; omega)
           (fun j hj ↦ ?_)
         simp only [S_I, Finset.mem_filter, Finset.mem_univ, true_and] at hj
-        have hd_j : d j = c (j.1 : ℤ) := by
-          dsimp [d]; simp [show j.1 ≠ 0 by omega, show j.1 ≠ 1 by omega, show j.1 ≠ 2 by omega,
-            show j.1 ≠ M - 2 by omega, show j.1 ≠ M - 1 by omega, show j.1 ≠ M by omega]
+        have hd_j : d j = c (j.val : ℤ) := by
+          dsimp [d]; simp [show j.val ≠ 0 by omega, show j.val ≠ 1 by omega, show j.val ≠ 2 by
+              omega,
+            show j.val ≠ M - 2 by omega, show j.val ≠ M - 1 by omega, show j.val ≠ M by omega]
         rw [hd_j, modifiedCubic_interior a h hj.1 hj.2]
       rw [hSL, hSR, hSI]
     · rw [Finset.disjoint_left]; intro j hj1 hj2
@@ -599,16 +606,16 @@ theorem exists_modifiedCubic_rep_of_natDegree_le_three {M : ℕ} (hM : 7 ≤ M) 
     linarith
   let c : ℤ → ℝ := fun k ↦ Q.eval (k : ℝ)
   refine ⟨fun j ↦
-    if j.1 = 0 then c 0 - (5 / 8 : ℝ) * c 1 + (1 / 2 : ℝ) * c 2 - (1 / 8 : ℝ) * c 3
-    else if j.1 = 1 then c 1 + (4 / 37 : ℝ) * c 2 + (1 / 37 : ℝ) * c 3
-    else if j.1 = 2 then c 2 + (1 / 4 : ℝ) * c 3
-    else if j.1 = M - 2 then c ((M : ℤ) - 2) + (1 / 4 : ℝ) * c ((M : ℤ) - 3)
-    else if j.1 = M - 1 then
+    if j.val = 0 then c 0 - (5 / 8 : ℝ) * c 1 + (1 / 2 : ℝ) * c 2 - (1 / 8 : ℝ) * c 3
+    else if j.val = 1 then c 1 + (4 / 37 : ℝ) * c 2 + (1 / 37 : ℝ) * c 3
+    else if j.val = 2 then c 2 + (1 / 4 : ℝ) * c 3
+    else if j.val = M - 2 then c ((M : ℤ) - 2) + (1 / 4 : ℝ) * c ((M : ℤ) - 3)
+    else if j.val = M - 1 then
       c ((M : ℤ) - 1) + (4 / 37 : ℝ) * c ((M : ℤ) - 2) + (1 / 37 : ℝ) * c ((M : ℤ) - 3)
-    else if j.1 = M then
+    else if j.val = M then
       c (M : ℤ) - (5 / 8 : ℝ) * c ((M : ℤ) - 1) + (1 / 2 : ℝ) * c ((M : ℤ) - 2) -
         (1 / 8 : ℝ) * c ((M : ℤ) - 3)
-    else c (j.1 : ℤ), fun s hs ↦ ?_⟩
+    else c (j.val : ℤ), fun s hs ↦ ?_⟩
   rw [modifiedCubic_recombine hM a h c hL hR s, hrep s hs]
 
 end BSpline

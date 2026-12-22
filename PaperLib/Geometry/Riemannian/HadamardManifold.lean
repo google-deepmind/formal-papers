@@ -8,13 +8,18 @@ module
 public import PaperLib.Geometry.Riemannian.GeodesicLog
 public import PaperLib.Geometry.Metric.Busemann
 public import PaperLib.Geometry.Metric.Hadamard
-public import TauCeti.AlgebraicTopology.UniversalCover.Classification.Pointed
+public import TauCeti.AlgebraicTopology.UniversalCover.Classification.Pointed.Basic
+public import TauCeti.AlgebraicTopology.UniversalCover.Classification.Pointed.Equivalence
 public import TauCeti.Geometry.Manifold.Immersion.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.HopfRinow
 public import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Comparison
 
 import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.Convex.Contractible
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Covering.Criterion
+import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Completeness
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Euclidean
 import TauCeti.Geometry.Manifold.Topology
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.VectorSpace
@@ -24,16 +29,16 @@ import TauCeti.Topology.Covering.Homeomorph
 # Hadamard Manifolds, the Cartan–Hadamard Theorem, and $\mathrm{CAT}(0)$ Comparison
 
 This module develops Hadamard manifolds—complete, simply connected, boundaryless smooth Riemannian
-manifolds of nonpositive sectional curvature—together with the Cartan–Hadamard diffeomorphism
-theorem, the $\mathrm{CAT}(0)$ comparison structure, geodesic rays, scaled Busemann functions,
-Stewart's inequality in $\mathrm{CAT}(0)$ spaces, and the three-point Busemann comparison bound:
+manifolds of nonpositive sectional curvature—building on `TauCeti`'s geodesic completeness, Jacobi
+comparison, and Riemannian covering criterion to establish the Cartan–Hadamard theorem, the
+$\mathrm{CAT}(0)$ comparison structure, geodesic rays, scaled Busemann functions, Stewart's
+inequality in $\mathrm{CAT}(0)$ spaces, and the three-point Busemann comparison bound:
 
 1. **Hadamard manifolds and model spaces**: `RiemannianGeometry.IsHadamardManifold`, its
    definitional equivalences (`RiemannianGeometry.isHadamardManifold_def`,
    `RiemannianGeometry.isHadamardManifold_iff`), and the Euclidean space instantiation
    `RiemannianGeometry.isHadamardManifold_model_space`.
-2. **Cartan–Hadamard theorem and $\mathrm{CAT}(0)$ comparison**: global exponential completeness
-   (`RiemannianGeometry.IsHadamardManifold.expDomain_eq_univ`), local diffeomorphism property
+2. **Cartan–Hadamard theorem and $\mathrm{CAT}(0)$ comparison**: local diffeomorphism property
    (`RiemannianGeometry.IsHadamardManifold.isLocalDiffeomorph_riemannianExp`), topological covering
    property (`RiemannianGeometry.IsHadamardManifold.isCoveringMap_riemannianExp`), global
    bijectivity (`RiemannianGeometry.IsHadamardManifold.bijective_riemannianExp`), global normal
@@ -62,8 +67,7 @@ Stewart's inequality in $\mathrm{CAT}(0)$ spaces, and the three-point Busemann c
 - `RiemannianGeometry.IsHadamardManifold`, `RiemannianGeometry.isHadamardManifold_def`,
   `RiemannianGeometry.isHadamardManifold_iff`,
   `RiemannianGeometry.isHadamardManifold_model_space`.
-- `RiemannianGeometry.IsHadamardManifold.expDomain_eq_univ`,
-  `RiemannianGeometry.IsHadamardManifold.isLocalDiffeomorph_riemannianExp`,
+- `RiemannianGeometry.IsHadamardManifold.isLocalDiffeomorph_riemannianExp`,
   `RiemannianGeometry.IsHadamardManifold.isCoveringMap_riemannianExp`,
   `RiemannianGeometry.IsHadamardManifold.bijective_riemannianExp`,
   `RiemannianGeometry.IsHadamardManifold.isNormalDomain_univ`,
@@ -83,6 +87,12 @@ Stewart's inequality in $\mathrm{CAT}(0)$ spaces, and the three-point Busemann c
   `RiemannianGeometry.busemannRay_geodesicRay_le_dist_sub`,
   `TauCeti.IsCATZeroSpace.stewart_ineq`,
   `RiemannianGeometry.IsHadamardManifold.dist_sq_le_add_two_scaledBusemann`.
+
+## References
+
+* Zhanyuan Cai, Emre Sahinoglu, Shahin Shahrampour, *Curvature-Independent Regret Bounds for
+  Distributed Online Optimization on Hadamard Manifolds*, arXiv:2609.13646 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -173,684 +183,34 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [IsRiemannianManifold I M]
 
-/-- On a Hadamard manifold, the exponential map at every point `p : M` is defined on all of
-`TangentSpace I p`. -/
-theorem IsHadamardManifold.expDomain_eq_univ (hM : IsHadamardManifold I M) (p : M) :
-    expDomain I M p = Set.univ :=
-  ((tfae_expDomain_eq_univ p).out 1 3).mpr hM.complete
-
 /-- On a Hadamard manifold, `riemannianExp I M p` is a smooth local diffeomorphism at every
 tangent vector. -/
 theorem IsHadamardManifold.isLocalDiffeomorph_riemannianExp
     (hM : IsHadamardManifold I M) (p : M) :
     IsLocalDiffeomorph 𝓘(ℝ, TangentSpace I p) I ∞ (riemannianExp I M p) := by
-  have hexp : expDomain I M p = Set.univ := hM.expDomain_eq_univ p
-  have hsmooth : ContMDiffOn 𝓘(ℝ, TangentSpace I p) I ∞ (riemannianExp I M p) Set.univ := by
-    rw [← hexp]
-    exact contMDiffOn_riemannianExp p
-  have hdim : Module.finrank ℝ (TangentSpace I p) = Module.finrank ℝ E :=
-    TauCeti.finrank_tangentSpace p
+  have := hM.complete
+  have hdom : expDomain I M p = Set.univ := expDomain_eq_univ_of_completeSpace p
   intro v
-  refine TauCeti.isLocalDiffeomorphAt_of_injective_mfderiv hsmooth isOpen_univ (mem_univ v)
-    BoundarylessManifold.isInteriorPoint (by simp) ?_ hdim
-  rw [injective_iff_map_eq_zero]
-  intro w hw
-  have hnorm := norm_le_norm_mfderiv_riemannianExp_of_sectionalCurvature_nonpos
-    (hexp ▸ mem_univ v)
-    (fun _ _ u z huz ↦ hM.sectionalCurvature_nonpos _ u z huz) w
-  rw [hw, norm_zero] at hnorm
-  exact norm_le_zero_iff.mp hnorm
+  refine TauCeti.isLocalDiffeomorphAt_of_injective_mfderiv
+    (contMDiffOn_riemannianExp p) (isOpen_expDomain p) (hdom ▸ mem_univ v)
+    (BoundarylessManifold.isInteriorPoint (I := 𝓘(ℝ, TangentSpace I p))) (by simp) ?_ rfl
+  exact (injective_iff_map_eq_zero _).mpr fun w hw ↦
+    norm_eq_zero.mp <| le_antisymm
+      ((norm_le_norm_mfderiv_riemannianExp_of_sectionalCurvature_nonpos (hdom ▸ mem_univ v)
+        (fun _ _ u z huz ↦ hM.sectionalCurvature_nonpos _ u z huz) w).trans
+        (by rw [hw, norm_zero]))
+      (norm_nonneg w)
 
-/-- Differential velocity bound for a local inverse lift of a smooth curve along
-`riemannianExp I M p` under nonpositive sectional curvature. -/
-private theorem norm_deriv_localInverse_comp_le (hM : IsHadamardManifold I M) (p : M)
-    {γ : ℝ → M} (hγ : ContMDiff 𝓘(ℝ, ℝ) I ∞ γ) (v : TangentSpace I p) {t : ℝ}
-    (ht : γ t ∈ (hM.isLocalDiffeomorph_riemannianExp p v).localInverse.source) :
-    ‖deriv ((hM.isLocalDiffeomorph_riemannianExp p v).localInverse ∘ γ) t‖ ≤
-      ‖curveVelocity I γ t‖ := by
-  let f := riemannianExp I M p
-  let hf := hM.isLocalDiffeomorph_riemannianExp p v
-  let φ := hf.localInverse
-  have hφγ_md : ContMDiffAt 𝓘(ℝ, ℝ) 𝓘(ℝ, TangentSpace I p) ∞ (φ ∘ γ) t :=
-    (hf.contMDiffOn_localInverse.contMDiffAt (hf.localInverse_open_source.mem_nhds ht)).comp t
-      (hγ t)
-  have hφγ_diff : DifferentiableAt ℝ (φ ∘ γ) t :=
-    (contMDiffAt_iff_contDiffAt.mp hφγ_md).differentiableAt (by simp)
-  have hf_md : MDifferentiableAt 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) (φ (γ t)) :=
-    (hM.isLocalDiffeomorph_riemannianExp p (φ (γ t))).mdifferentiableAt (by simp)
-  have hev : (riemannianExp I M p) ∘ (φ ∘ γ) =ᶠ[𝓝 t] γ := by
-    filter_upwards [(hγ.continuous.continuousAt).preimage_mem_nhds
-      (hf.localInverse_open_source.mem_nhds ht)] with s hs
-    exact hf.localInverse_right_inv hs
-  have hchain : curveVelocity I γ t =
-      mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) (φ (γ t)) (deriv (φ ∘ γ) t) :=
-    hev.curveVelocity_eq.symm.trans (hf_md.curveVelocity_comp_mfderiv hφγ_diff.hasDerivAt)
-  calc ‖deriv (φ ∘ γ) t‖
-      ≤ ‖mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) (φ (γ t)) (deriv (φ ∘ γ) t)‖ :=
-        norm_le_norm_mfderiv_riemannianExp_of_sectionalCurvature_nonpos
-          (v := φ (γ t)) (hM.expDomain_eq_univ p ▸ mem_univ _)
-          (fun _ _ u z huz ↦ hM.sectionalCurvature_nonpos _ u z huz) _
-    _ = ‖curveVelocity I γ t‖ :=
-        (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp
-          (by rw [← hchain, hf.localInverse_right_inv ht])
-
-/-- Any continuous lift `c` on `Icc 0 T` of a smooth curve `γ` with speed `≤ C` along
-`riemannianExp I M p` is `C`-Lipschitz on `Icc 0 T`. -/
-private theorem lipschitzOn_lift_Icc (hM : IsHadamardManifold I M) (p : M)
-    {γ : ℝ → M} (hγ : ContMDiff 𝓘(ℝ, ℝ) I ∞ γ) {C : ℝ}
-    (hvel : ∀ t : ℝ, ‖curveVelocity I γ t‖ ≤ C) {T : ℝ} (hT : 0 ≤ T)
-    {c : ℝ → TangentSpace I p} (hc : ContinuousOn c (Icc 0 T))
-    (hfc : ∀ t ∈ Icc (0 : ℝ) T, riemannianExp I M p (c t) = γ t) :
-    ∀ s₁ ∈ Icc (0 : ℝ) T, ∀ s₂ ∈ Icc (0 : ℝ) T, ‖c s₂ - c s₁‖ ≤ C * |s₂ - s₁| := by
-  rcases hT.eq_or_lt with rfl | _
-  · intro s₁ hs₁ s₂ hs₂
-    have h1 : s₁ = 0 := le_antisymm hs₁.2 hs₁.1
-    have h2 : s₂ = 0 := le_antisymm hs₂.2 hs₂.1
-    simp [h1, h2]
-  let f := riemannianExp I M p
-  have hf_lh : IsLocalHomeomorph f := (hM.isLocalDiffeomorph_riemannianExp p).isLocalHomeomorph
-  have hderiv : ∀ t ∈ Icc (0 : ℝ) T,
-      HasDerivWithinAt c (deriv ((hM.isLocalDiffeomorph_riemannianExp p (c t)).localInverse ∘ γ) t)
-        (Icc 0 T) t ∧
-      ‖deriv ((hM.isLocalDiffeomorph_riemannianExp p (c t)).localInverse ∘ γ) t‖ ≤ C := by
-    intro t ht
-    let hf := hM.isLocalDiffeomorph_riemannianExp p (c t)
-    let φ := hf.localInverse
-    have hγt : γ t ∈ φ.source := by
-      rw [← hfc t ht]; exact hf.localInverse_mem_source
-    have hφγ_md : ContMDiffAt 𝓘(ℝ, ℝ) 𝓘(ℝ, TangentSpace I p) ∞ (φ ∘ γ) t :=
-      (hf.contMDiffOn_localInverse.contMDiffAt (hf.localInverse_open_source.mem_nhds hγt)).comp t
-        (hγ t)
-    have hφγ_diff : DifferentiableAt ℝ (φ ∘ γ) t :=
-      (contMDiffAt_iff_contDiffAt.mp hφγ_md).differentiableAt (by simp)
-    have hct_eq : c t = φ (γ t) := by
-      rw [← hfc t ht]
-      exact (hf.localInverse_left_inv hf.localInverse_mem_target).symm
-    have hnhds_γ : γ ⁻¹' φ.source ∈ 𝓝 t :=
-      hγ.continuous.continuousAt.preimage_mem_nhds (hf.localInverse_open_source.mem_nhds hγt)
-    obtain ⟨δ, hδpos, hδ⟩ := Metric.mem_nhds_iff.mp hnhds_γ
-    let J := Icc (0 : ℝ) T ∩ Metric.ball t δ
-    have hJ_conn : IsPreconnected J :=
-      (convex_Icc (0 : ℝ) T |>.inter (convex_ball t δ)).isPreconnected
-    have hJ_cont : ContinuousOn (φ ∘ γ) J :=
-      hf.contMDiffOn_localInverse.continuousOn.comp hγ.continuous.continuousOn
-        fun s hs ↦ hδ hs.2
-    have hJ_eq : EqOn c (φ ∘ γ) J := by
-      refine (T2Space.isSeparatedMap f).eqOn_of_comp_eqOn hf_lh.isLocallyInjective hJ_conn
-        (hc.mono inter_subset_left) hJ_cont ?_
-        ⟨ht, Metric.mem_ball_self hδpos⟩ hct_eq
-      intro s hs
-      exact (hfc s hs.1).trans (hf.localInverse_right_inv (hδ hs.2)).symm
-    have hJ_nhds : J ∈ 𝓝[Icc (0 : ℝ) T] t :=
-      inter_mem_nhdsWithin (Icc 0 T) (Metric.ball_mem_nhds t hδpos)
-    refine ⟨?_, (norm_deriv_localInverse_comp_le hM p hγ (c t) hγt).trans (hvel t)⟩
-    exact hφγ_diff.hasDerivAt.hasDerivWithinAt.congr_of_eventuallyEq
-      (Filter.eventuallyEq_of_mem hJ_nhds hJ_eq) hct_eq
-  let w : ℝ → TangentSpace I p := fun t ↦
-    deriv ((hM.isLocalDiffeomorph_riemannianExp p (c t)).localInverse ∘ γ) t
-  intro s₁ hs₁ s₂ hs₂
-  simpa only [Real.norm_eq_abs] using
-    (convex_Icc (0 : ℝ) T).norm_image_sub_le_of_norm_hasDerivWithin_le
-      (fun t ht ↦ (hderiv t ht).1) (fun t ht ↦ (hderiv t ht).2) hs₁ hs₂
-
-/-- Global path lifting on `[0, 1]` along `riemannianExp I M p` for any smooth curve in `M` with
-uniformly bounded speed. -/
-private theorem exists_lift_of_norm_curveVelocity_le (hM : IsHadamardManifold I M) (p : M)
-    {γ : ℝ → M} (hγ : ContMDiff 𝓘(ℝ, ℝ) I ∞ γ) {C : ℝ} (hC : 0 ≤ C)
-    (hvel : ∀ t : ℝ, ‖curveVelocity I γ t‖ ≤ C) (v₀ : TangentSpace I p)
-    (hv₀ : riemannianExp I M p v₀ = γ 0) :
-    ∃ c : ℝ → TangentSpace I p,
-      ContinuousOn c (Icc 0 1) ∧ c 0 = v₀ ∧
-      ∀ t ∈ Icc (0 : ℝ) 1, riemannianExp I M p (c t) = γ t := by
-  let f := riemannianExp I M p
-  have hf_lh : IsLocalHomeomorph f := (hM.isLocalDiffeomorph_riemannianExp p).isLocalHomeomorph
-  let S : Set (Icc (0 : ℝ) 1) :=
-    {T | ∃ c : ℝ → TangentSpace I p, ContinuousOn c (Icc 0 T.1) ∧ c 0 = v₀ ∧
-      ∀ t ∈ Icc (0 : ℝ) T.1, f (c t) = γ t}
-  have hS0 : ⟨0, left_mem_Icc.mpr zero_le_one⟩ ∈ S := by
-    refine ⟨fun _ ↦ v₀, continuousOn_const, rfl, fun t ht ↦ ?_⟩
-    have ht0 : t = 0 := le_antisymm ht.2 ht.1
-    subst ht0
-    exact hv₀
-  have hS_open : IsOpen S := by
-    rw [isOpen_iff_mem_nhds]
-    rintro T ⟨c, hc_cont, hc0, hfc⟩
-    let hf := hM.isLocalDiffeomorph_riemannianExp p (c T.1)
-    let φ := hf.localInverse
-    have hγT : γ T.1 ∈ φ.source := by
-      rw [← hfc T.1 ⟨T.2.1, le_rfl⟩]
-      exact hf.localInverse_mem_source
-    have hnhds : γ ⁻¹' φ.source ∈ 𝓝 T.1 :=
-      hγ.continuous.continuousAt.preimage_mem_nhds (hf.localInverse_open_source.mem_nhds hγT)
-    obtain ⟨δ, hδpos, hδ⟩ := Metric.mem_nhds_iff.mp hnhds
-    refine Metric.mem_nhds_iff.mpr ⟨δ, hδpos, fun T' hT' ↦ ?_⟩
-    by_cases hle : T'.1 ≤ T.1
-    · exact ⟨c, hc_cont.mono (Icc_subset_Icc_right hle), hc0,
-        fun t ht ↦ hfc t ⟨ht.1, ht.2.trans hle⟩⟩
-    push Not at hle
-    let c' : ℝ → TangentSpace I p := fun t ↦ if t ≤ T.1 then c t else φ (γ t)
-    have hcT_eq : c T.1 = φ (γ T.1) := by
-      rw [← hfc T.1 ⟨T.2.1, le_rfl⟩]
-      exact (hf.localInverse_left_inv hf.localInverse_mem_target).symm
-    have hφγ_cont : ContinuousOn (φ ∘ γ) (Icc T.1 T'.1) := by
-      refine hf.contMDiffOn_localInverse.continuousOn.comp hγ.continuous.continuousOn fun t ht ↦ ?_
-      refine hδ (Metric.mem_ball.mpr ?_)
-      rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr ht.1)]
-      have hdist : |T'.1 - T.1| < δ := by simpa [Subtype.dist_eq, Real.dist_eq] using hT'
-      rw [abs_of_pos (sub_pos.mpr hle)] at hdist
-      linarith [ht.2]
-    have hc'_left : EqOn c' c (Icc 0 T.1) := fun t ht ↦ ite_eq_left_iff.mpr fun h ↦ absurd ht.2 h
-    have hc'_right : EqOn c' (φ ∘ γ) (Icc T.1 T'.1) := by
-      intro t ht
-      rcases ht.1.eq_or_lt with hteq | hlt
-      · subst hteq; simpa [c'] using hcT_eq
-      · exact ite_eq_right_iff.mpr fun h ↦ absurd h (not_le.mpr hlt)
-    have hunion : Icc (0 : ℝ) T'.1 = Icc 0 T.1 ∪ Icc T.1 T'.1 :=
-      (Icc_union_Icc_eq_Icc T.2.1 hle.le).symm
-    have hc'_cont : ContinuousOn c' (Icc 0 T'.1) := by
-      rw [hunion]
-      exact (hc_cont.congr hc'_left).union_of_isClosed (hφγ_cont.congr hc'_right)
-        isClosed_Icc isClosed_Icc
-    refine ⟨c', hc'_cont, by simpa [c', T.2.1] using hc0, fun t ht ↦ ?_⟩
-    by_cases htT : t ≤ T.1
-    · have hval : c' t = c t := ite_eq_left_iff.mpr fun h ↦ absurd htT h
-      rw [hval]
-      exact hfc t ⟨ht.1, htT⟩
-    · have hval : c' t = φ (γ t) := ite_eq_right_iff.mpr fun h ↦ absurd h htT
-      rw [hval]
-      refine hf.localInverse_right_inv (hδ (Metric.mem_ball.mpr ?_))
-      rw [Real.dist_eq, abs_of_pos (sub_pos.mpr (not_le.mp htT))]
-      have hdist : |T'.1 - T.1| < δ := by simpa [Subtype.dist_eq, Real.dist_eq] using hT'
-      rw [abs_of_pos (sub_pos.mpr hle)] at hdist
-      linarith [ht.2]
-  have hS_closed : IsClosed S := by
-    rw [← isSeqClosed_iff_isClosed]
-    intro u T hu hlim
-    by_cases hex : ∃ n, T.1 ≤ (u n).1
-    · obtain ⟨n, hn⟩ := hex
-      obtain ⟨c, hc_cont, hc0, hfc⟩ := hu n
-      exact ⟨c, hc_cont.mono (Icc_subset_Icc_right hn), hc0,
-        fun t ht ↦ hfc t ⟨ht.1, ht.2.trans hn⟩⟩
-    push Not at hex
-    have hTpos : 0 < T.1 := (u 0).2.1.trans_lt (hex 0)
-    choose c hc_cont hc0 hfc using hu
-    have hlimR : Tendsto (fun n ↦ (u n).1) atTop (𝓝 T.1) :=
-      continuous_subtype_val.continuousAt.tendsto.comp hlim
-    have hagree : ∀ m n : ℕ, ∀ t ∈ Icc (0 : ℝ) (min (u m).1 (u n).1), c m t = c n t := by
-      intro m n
-      refine (T2Space.isSeparatedMap f).eqOn_of_comp_eqOn hf_lh.isLocallyInjective
-        isPreconnected_Icc
-        ((hc_cont m).mono (Icc_subset_Icc_right (min_le_left _ _)))
-        ((hc_cont n).mono (Icc_subset_Icc_right (min_le_right _ _)))
-        (fun t ht ↦ (hfc m t ⟨ht.1, ht.2.trans (min_le_left _ _)⟩).trans
-          (hfc n t ⟨ht.1, ht.2.trans (min_le_right _ _)⟩).symm)
-        ⟨le_rfl, le_min (u m).2.1 (u n).2.1⟩ ((hc0 m).trans (hc0 n).symm)
-    have hex_idx : ∀ t ∈ Ico (0 : ℝ) T.1, ∃ n : ℕ, t < (u n).1 := fun t ht ↦
-      ((tendsto_order.mp hlimR).1 t ht.2).exists
-    let idx (t : Ico (0 : ℝ) T.1) : ℕ := (hex_idx t.1 t.2).choose
-    have hidx_lt (t : Ico (0 : ℝ) T.1) : t.1 < (u (idx t)).1 := (hex_idx t.1 t.2).choose_spec
-    let c_open (t : Ico (0 : ℝ) T.1) : TangentSpace I p := c (idx t) t.1
-    have hopen_lip : ∀ s₁ s₂ : Ico (0 : ℝ) T.1,
-        ‖c_open s₂ - c_open s₁‖ ≤ C * |s₂.1 - s₁.1| := by
-      intro s₁ s₂
-      obtain ⟨m, hm⟩ := ((tendsto_order.mp hlimR).1 (max (u (idx s₁)).1 (u (idx s₂)).1)
-        (max_lt (hex _) (hex _))).exists
-      have hm1 : (u (idx s₁)).1 ≤ (u m).1 := (le_max_left _ _).trans hm.le
-      have hm2 : (u (idx s₂)).1 ≤ (u m).1 := (le_max_right _ _).trans hm.le
-      have e1 : c_open s₁ = c m s₁.1 :=
-        hagree (idx s₁) m s₁.1 ⟨s₁.2.1, le_min (hidx_lt s₁).le ((hidx_lt s₁).le.trans hm1)⟩
-      have e2 : c_open s₂ = c m s₂.1 :=
-        hagree (idx s₂) m s₂.1 ⟨s₂.2.1, le_min (hidx_lt s₂).le ((hidx_lt s₂).le.trans hm2)⟩
-      rw [e1, e2]
-      exact lipschitzOn_lift_Icc hM p hγ hvel (u m).2.1 (hc_cont m) (hfc m)
-        s₁.1 ⟨s₁.2.1, (hidx_lt s₁).le.trans hm1⟩ s₂.1 ⟨s₂.2.1, (hidx_lt s₂).le.trans hm2⟩
-    let seq : ℕ → Ico (0 : ℝ) T.1 := fun k ↦
-      ⟨T.1 - T.1 / ((k : ℝ) + 2), by
-        have hk : (0 : ℝ) < (k : ℝ) + 2 := by positivity
-        have hdiv : T.1 / ((k : ℝ) + 2) ≤ T.1 := div_le_self hTpos.le (by linarith)
-        exact sub_nonneg.mpr hdiv,
-        sub_lt_self T.1 (div_pos hTpos (by positivity))⟩
-    have hseq_lim : Tendsto (fun k ↦ (seq k).1) atTop (𝓝 T.1) := by
-      have h0 : Tendsto (fun k : ℕ ↦ T.1 / ((k : ℝ) + 2)) atTop (𝓝 0) :=
-        tendsto_const_nhds.div_atTop
-          (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
-      simpa using tendsto_const_nhds.sub h0
-    have hcauchy : CauchySeq (fun k ↦ c_open (seq k)) := by
-      rw [Metric.cauchySeq_iff]
-      intro ε hε
-      obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.mp hseq_lim.cauchySeq
-        (ε / (C + 1)) (div_pos hε (by linarith))
-      refine ⟨N, fun j hj k hk ↦ ?_⟩
-      rw [dist_eq_norm]
-      have hjk := hN j hj k hk
-      rw [Real.dist_eq] at hjk
-      calc ‖c_open (seq j) - c_open (seq k)‖
-          ≤ C * |(seq j).1 - (seq k).1| := hopen_lip (seq k) (seq j)
-        _ ≤ (C + 1) * |(seq j).1 - (seq k).1| :=
-            mul_le_mul_of_nonneg_right (by linarith) (abs_nonneg _)
-        _ < (C + 1) * (ε / (C + 1)) :=
-            mul_lt_mul_of_pos_left hjk (by linarith)
-        _ = ε := mul_div_cancel₀ _ (by linarith)
-    obtain ⟨v_T, hv_T⟩ := cauchySeq_tendsto_of_complete hcauchy
-    let c' : ℝ → TangentSpace I p := fun t ↦
-      if ht : t < T.1 then (if h0 : 0 ≤ t then c_open ⟨t, h0, ht⟩ else v₀) else v_T
-    have hc'_lip : ∀ s ∈ Icc (0 : ℝ) T.1, ∀ t ∈ Icc (0 : ℝ) T.1,
-        ‖c' t - c' s‖ ≤ C * |t - s| := by
-      have h_to_T : ∀ s : Ico (0 : ℝ) T.1, ‖v_T - c_open s‖ ≤ C * (T.1 - s.1) := by
-        intro s
-        have hlim1 : Tendsto (fun k ↦ ‖c_open (seq k) - c_open s‖) atTop
-            (𝓝 ‖v_T - c_open s‖) :=
-          (hv_T.sub tendsto_const_nhds).norm
-        have hlim2 : Tendsto (fun k ↦ C * |(seq k).1 - s.1|) atTop (𝓝 (C * |T.1 - s.1|)) :=
-          tendsto_const_nhds.mul (hseq_lim.sub tendsto_const_nhds).abs
-        rw [abs_of_pos (sub_pos.mpr s.2.2)] at hlim2
-        exact le_of_tendsto_of_tendsto hlim1 hlim2
-          (Eventually.of_forall fun k ↦ hopen_lip s (seq k))
-      intro s hs t ht
-      rcases hs.2.eq_or_lt with hseq | hslt <;> rcases ht.2.eq_or_lt with hteq | htlt
-      · subst hseq hteq; simp
-      · subst hseq
-        have hs_eq : c' T.1 = v_T := dite_eq_right_iff.mpr fun h ↦ absurd h (lt_irrefl _)
-        have ht_eq : c' t = c_open ⟨t, ht.1, htlt⟩ := by
-          simp only [c', htlt, ht.1, ↓reduceDIte]
-        rw [hs_eq, ht_eq, norm_sub_rev, abs_of_neg (sub_neg.mpr htlt), neg_sub]
-        exact h_to_T ⟨t, ht.1, htlt⟩
-      · subst hteq
-        have hs_eq : c' s = c_open ⟨s, hs.1, hslt⟩ := by
-          simp only [c', hslt, hs.1, ↓reduceDIte]
-        have ht_eq : c' T.1 = v_T := dite_eq_right_iff.mpr fun h ↦ absurd h (lt_irrefl _)
-        rw [hs_eq, ht_eq, abs_of_pos (sub_pos.mpr hslt)]
-        exact h_to_T ⟨s, hs.1, hslt⟩
-      · have hs_eq : c' s = c_open ⟨s, hs.1, hslt⟩ := by
-          simp only [c', hslt, hs.1, ↓reduceDIte]
-        have ht_eq : c' t = c_open ⟨t, ht.1, htlt⟩ := by
-          simp only [c', htlt, ht.1, ↓reduceDIte]
-        rw [hs_eq, ht_eq]
-        exact hopen_lip ⟨s, hs.1, hslt⟩ ⟨t, ht.1, htlt⟩
-    have hc'_cont : ContinuousOn c' (Icc 0 T.1) := by
-      rw [Metric.continuousOn_iff]
-      intro s hs ε hε
-      refine ⟨ε / (C + 1), div_pos hε (by linarith), fun t ht hts ↦ ?_⟩
-      rw [dist_eq_norm]
-      rw [Real.dist_eq] at hts
-      calc ‖c' t - c' s‖ ≤ C * |t - s| := hc'_lip s hs t ht
-        _ ≤ (C + 1) * |t - s| := mul_le_mul_of_nonneg_right (by linarith) (abs_nonneg _)
-        _ < (C + 1) * (ε / (C + 1)) := mul_lt_mul_of_pos_left hts (by linarith)
-        _ = ε := mul_div_cancel₀ _ (by linarith)
-    refine ⟨c', hc'_cont, ?_, fun t ht ↦ ?_⟩
-    · simp only [c', hTpos, le_rfl, ↓reduceDIte]
-      exact (hagree (idx ⟨0, le_rfl, hTpos⟩) 0 0
-        ⟨le_rfl, le_min (u _).2.1 (u 0).2.1⟩).trans (hc0 0)
-    · rcases ht.2.eq_or_lt with hteq | htlt
-      · subst hteq
-        have hval : c' T.1 = v_T := dite_eq_right_iff.mpr fun h ↦ absurd h (lt_irrefl _)
-        rw [hval]
-        have hflim : Tendsto (fun k ↦ f (c_open (seq k))) atTop (𝓝 (f v_T)) :=
-          (hf_lh.continuous.continuousAt).tendsto.comp hv_T
-        have hglim : Tendsto (fun k ↦ γ (seq k).1) atTop (𝓝 (γ T.1)) :=
-          hγ.continuous.continuousAt.tendsto.comp hseq_lim
-        have heq_seq : (fun k ↦ f (c_open (seq k))) = (fun k ↦ γ (seq k).1) := funext fun k ↦
-          hfc (idx (seq k)) (seq k).1 ⟨(seq k).2.1, (hidx_lt (seq k)).le⟩
-        rw [heq_seq] at hflim
-        exact tendsto_nhds_unique hflim hglim
-      · simp only [c', htlt, ht.1, ↓reduceDIte]
-        exact hfc (idx ⟨t, ht.1, htlt⟩) t ⟨ht.1, (hidx_lt ⟨t, ht.1, htlt⟩).le⟩
-  have hsub : Set.univ ⊆ S :=
-    isPreconnected_univ.subset_isClopen ⟨hS_closed, hS_open⟩
-      ⟨⟨0, left_mem_Icc.mpr zero_le_one⟩, mem_univ _, hS0⟩
-  exact hsub (mem_univ (⟨1, right_mem_Icc.mpr zero_le_one⟩ : Icc (0 : ℝ) 1))
-
-/-- Radial geodesic lifting along `riemannianExp I M p` starting at any tangent vector `v₀`. -/
-private theorem exists_lift_radialGeodesic (hM : IsHadamardManifold I M) (p q : M)
-    (u : TangentSpace I q) (v₀ : TangentSpace I p) (hv₀ : riemannianExp I M p v₀ = q) :
-    ∃ c : ℝ → TangentSpace I p,
-      ContinuousOn c (Icc 0 1) ∧ c 0 = v₀ ∧
-      ∀ t ∈ Icc (0 : ℝ) 1, riemannianExp I M p (c t) = riemannianExp I M q (t • u) := by
-  have := hM.complete
-  let γ : ℝ → M := maximalGeodesic I M q u
-  have hγ_from : IsGeodesicCurveOnFrom I γ univ q u :=
-    isGeodesicCurveOnFrom_maximalGeodesic_univ q u
-  have hγ_geo : IsGeodesicCurve I γ := isGeodesicCurveOn_univ.mp hγ_from.isGeodesicCurveOn
-  have hγ0 : γ 0 = q := maximalGeodesic_zero q u
-  have hvel0 : ‖curveVelocity I γ 0‖ = ‖u‖ := by
-    have hsq := inner_curveVelocity_maximalGeodesic_self (I := I) (p := q) (v := u)
-      zero_mem_geodesicInterval
-    exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp
-      (by simpa only [real_inner_self_eq_norm_sq] using hsq)
-  have hvel : ∀ t : ℝ, ‖curveVelocity I γ t‖ ≤ ‖u‖ := fun t ↦ by
-    rw [hγ_geo.norm_curveVelocity_eq t 0, hvel0]
-  obtain ⟨c, hc_cont, hc0, hfc⟩ := exists_lift_of_norm_curveVelocity_le hM p hγ_geo.contMDiff_infty
-    (norm_nonneg u) hvel v₀ (hv₀.trans hγ0.symm)
-  exact ⟨c, hc_cont, hc0, fun t ht ↦ (hfc t ht).trans (riemannianExp_smul q u t).symm⟩
-
-/-- Reversed radial geodesic lifting along `riemannianExp I M p` from `riemannianExp I M q u` back
-to `q`. -/
-private theorem exists_lift_radialGeodesic_rev (hM : IsHadamardManifold I M) (p q : M)
-    (u : TangentSpace I q) (v₁ : TangentSpace I p)
-    (hv₁ : riemannianExp I M p v₁ = riemannianExp I M q u) :
-    ∃ c : ℝ → TangentSpace I p,
-      ContinuousOn c (Icc 0 1) ∧ c 0 = v₁ ∧
-      ∀ t ∈ Icc (0 : ℝ) 1, riemannianExp I M p (c t) = riemannianExp I M q ((1 - t) • u) := by
-  have := hM.complete
-  let γ₀ : ℝ → M := maximalGeodesic I M q u
-  have hγ₀_geo : IsGeodesicCurve I γ₀ :=
-    isGeodesicCurveOn_univ.mp (isGeodesicCurveOnFrom_maximalGeodesic_univ q u).isGeodesicCurveOn
-  let φ : ℝ → ℝ := fun t ↦ (-1 : ℝ) * t + 1
-  let γ : ℝ → M := γ₀ ∘ φ
-  have hγ_geo : IsGeodesicCurve I γ := hγ₀_geo.comp_affine (-1) 1
-  have hγ_eq : ∀ t : ℝ, γ t = riemannianExp I M q ((1 - t) • u) := fun t ↦ by
-    dsimp only [γ, φ, γ₀, Function.comp_apply]
-    rw [← riemannianExp_smul]
-    congr 2; ring
-  have hvel0 : ‖curveVelocity I γ 0‖ = ‖u‖ := by
-    have hφ0 : HasDerivAt φ (-1) 0 := by
-      simpa only [φ, add_zero] using
-        (hasDerivAt_const_mul (-1 : ℝ) (x := (0 : ℝ))).add_const (1 : ℝ)
-    have hdiff1 : MDifferentiableAt 𝓘(ℝ, ℝ) I γ₀ (φ 0) :=
-      hγ₀_geo.contMDiff_infty.contMDiffAt.mdifferentiableAt (by simp)
-    have hsq := inner_curveVelocity_maximalGeodesic_self (I := I) (p := q) (v := u)
-      zero_mem_geodesicInterval
-    have hvel₀0 : ‖curveVelocity I γ₀ 0‖ = ‖u‖ :=
-      (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp
-        (by simpa only [real_inner_self_eq_norm_sq] using hsq)
-    change ‖curveVelocity I (γ₀ ∘ φ) 0‖ = ‖u‖
-    rw [curveVelocity_comp hφ0 hdiff1, neg_one_smul, norm_neg,
-      hγ₀_geo.norm_curveVelocity_eq (φ 0) 0, hvel₀0]
-  have hvel : ∀ t : ℝ, ‖curveVelocity I γ t‖ ≤ ‖u‖ := fun t ↦ by
-    rw [hγ_geo.norm_curveVelocity_eq t 0, hvel0]
-  obtain ⟨c, hc_cont, hc0, hfc⟩ := exists_lift_of_norm_curveVelocity_le hM p hγ_geo.contMDiff_infty
-    (norm_nonneg u) hvel v₁ (by rw [hv₁, hγ_eq 0, sub_zero, one_smul])
-  exact ⟨c, hc_cont, hc0, fun t ht ↦ (hfc t ht).trans (hγ_eq t)⟩
-
-/-- On a Hadamard manifold, `riemannianExp I M p : TangentSpace I p → M` is a topological
-covering map. -/
-theorem IsHadamardManifold.isCoveringMap_riemannianExp (hM : IsHadamardManifold I M) (p : M) :
+/-- **Cartan–Hadamard covering theorem**: on a Hadamard manifold `M`, the Riemannian exponential
+map `riemannianExp I M p : TangentSpace I p → M` at every basepoint `p` is a covering map. -/
+theorem IsHadamardManifold.isCoveringMap_riemannianExp
+    (hM : IsHadamardManifold I M) (p : M) :
     IsCoveringMap (riemannianExp I M p) := by
-  intro q
-  let f := riemannianExp I M p
-  have hf_loc := hM.isLocalDiffeomorph_riemannianExp p
-  have hf_lh : IsLocalHomeomorph f := hf_loc.isLocalHomeomorph
-  obtain ⟨r, _, hball⟩ := exists_isNormalDomain_ball (I := I) q
-  let U : Set M := riemannianExp I M q '' Metric.ball 0 r
-  have hU_open : IsOpen U := hball.isOpen_image
-  have hqU : q ∈ U := hball.self_mem_image
-  let logU (y : U) : TangentSpace I q := riemannianLog I M q (Metric.ball 0 r) y.1
-  have hlogU_cont : Continuous logU :=
-    hball.continuousOn_riemannianLog.comp_continuous continuous_subtype_val fun y ↦ y.2
-  let H (y : U) (t : ℝ) : M := riemannianExp I M q (t • logU y)
-  have hH_cont : Continuous (fun z : U × ℝ ↦ H z.1 z.2) := by
-    have hexp_cont : Continuous (riemannianExp I M q) :=
-      (hM.isLocalDiffeomorph_riemannianExp q).isLocalHomeomorph.continuous
-    exact hexp_cont.comp (continuous_snd.smul (hlogU_cont.comp continuous_fst))
-  choose liftAt hlift_cont hlift_zero hlift_proj using
-    fun (v₀ : f ⁻¹' {q}) (y : U) ↦ exists_lift_radialGeodesic hM p q (logU y) v₀.1 v₀.2
-  let sec (v₀ : f ⁻¹' {q}) (y : U) : TangentSpace I p := liftAt v₀ y 1
-  have hsec_f (v₀ : f ⁻¹' {q}) (y : U) : f (sec v₀ y) = y.1 :=
-    (hlift_proj v₀ y 1 ⟨zero_le_one, le_rfl⟩).trans <| by
-      simpa only [H, one_smul] using riemannianExp_riemannianLog y.2
-  have hex_fiber (v : TangentSpace I p) (hv : f v ∈ U) :
-      ∃ v₀ : f ⁻¹' {q}, sec v₀ ⟨f v, hv⟩ = v := by
-    let y : U := ⟨f v, hv⟩
-    obtain ⟨c_rev, hcrev_cont, hcrev0, hcrev_proj⟩ :=
-      exists_lift_radialGeodesic_rev hM p q (logU y) v (riemannianExp_riemannianLog hv).symm
-    have hv₀_mem : c_rev 1 ∈ f ⁻¹' {q} :=
-      (hcrev_proj 1 ⟨zero_le_one, le_rfl⟩).trans (by simp)
-    let v₀ : f ⁻¹' {q} := ⟨c_rev 1, hv₀_mem⟩
-    refine ⟨v₀, ?_⟩
-    let c_fwd : ℝ → TangentSpace I p := fun t ↦ c_rev (1 - t)
-    have hcfwd_cont : ContinuousOn c_fwd (Icc 0 1) :=
-      hcrev_cont.comp (continuous_const.sub continuous_id).continuousOn
-        fun t ht ↦ ⟨sub_nonneg.mpr ht.2, sub_le_self _ ht.1⟩
-    have heq_on : EqOn (liftAt v₀ y) c_fwd (Icc 0 1) := by
-      refine (T2Space.isSeparatedMap f).eqOn_of_comp_eqOn hf_lh.isLocallyInjective
-        isPreconnected_Icc (hlift_cont v₀ y) hcfwd_cont (fun t ht ↦ ?_)
-        ⟨le_rfl, zero_le_one⟩ ((hlift_zero v₀ y).trans (by simp [c_fwd, v₀]))
-      have ht' : 1 - t ∈ Icc (0 : ℝ) 1 := ⟨sub_nonneg.mpr ht.2, sub_le_self _ ht.1⟩
-      exact (hlift_proj v₀ y t ht).trans <| by
-        simpa [H, c_fwd, sub_sub_cancel] using (hcrev_proj (1 - t) ht').symm
-    exact (heq_on ⟨zero_le_one, le_rfl⟩).trans (by simp [c_fwd, hcrev0])
-  by_cases hF : (f ⁻¹' {q}).Nonempty
-  · have : Nonempty (f ⁻¹' {q}) := hF.to_subtype
-    have : DiscreteTopology (f ⁻¹' {q}) :=
-      (hf_lh.isLocallyInjective.isDiscrete_preimage_singleton q).to_subtype
-    have hsec_local (v₀ : f ⁻¹' {q}) (y₁ : U) : ∀ᶠ y in 𝓝 y₁,
-        sec v₀ y = (hf_loc (sec v₀ y₁)).localInverse y.1 := by
-      let T (w : TangentSpace I p) : Set (TangentSpace I p) :=
-        (hf_loc w).localInverse.target ∩ f ⁻¹' (hf_loc w).localInverse.source
-      have hT_open (w : TangentSpace I p) : IsOpen (T w) :=
-        (hf_loc w).localInverse.open_target.inter
-          (hf_lh.continuous.isOpen_preimage _ (hf_loc w).localInverse_open_source)
-      have hT_mem (w : TangentSpace I p) : w ∈ T w :=
-        ⟨(hf_loc w).localInverse_mem_target, (hf_loc w).localInverse_mem_source⟩
-      let K : Set (Icc (0 : ℝ) 1) :=
-        {t | ∀ᶠ y in 𝓝 y₁,
-          liftAt v₀ y t.1 = (hf_loc (liftAt v₀ y₁ t.1)).localInverse (H y t.1)}
-      have hstep : ∀ (t₀ t_star t₁ : Icc (0 : ℝ) 1), t₀ ∈ K →
-          (∀ s ∈ uIcc t₀.1 t₁.1, liftAt v₀ y₁ s ∈ T (liftAt v₀ y₁ t_star.1)) →
-          t₁ ∈ K := by
-        intro t₀ t_star t₁ ht₀ hsub_tgt
-        let φ₀ := (hf_loc (liftAt v₀ y₁ t₀.1)).localInverse
-        let φs := (hf_loc (liftAt v₀ y₁ t_star.1)).localInverse
-        let φ₁ := (hf_loc (liftAt v₀ y₁ t₁.1)).localInverse
-        have h_eq_y₁ : ∀ s ∈ uIcc t₀.1 t₁.1, φs (H y₁ s) = liftAt v₀ y₁ s := by
-          intro s hs
-          have hs01 : s ∈ Icc (0 : ℝ) 1 := uIcc_subset_Icc t₀.2 t₁.2 hs
-          dsimp only [H]
-          rw [← hlift_proj v₀ y₁ s hs01]
-          exact (hf_loc (liftAt v₀ y₁ t_star.1)).localInverse_left_inv (hsub_tgt s hs).1
-        have h_in_src : ∀ s ∈ uIcc t₀.1 t₁.1, H y₁ s ∈ φs.source := by
-          intro s hs
-          have hs01 : s ∈ Icc (0 : ℝ) 1 := uIcc_subset_Icc t₀.2 t₁.2 hs
-          dsimp only [H]
-          rw [← hlift_proj v₀ y₁ s hs01]
-          exact (hsub_tgt s hs).2
-        obtain ⟨W, V, hW_open, _, hy₁W, huV, hWV⟩ := generalized_tube_lemma isCompact_singleton
-          isCompact_uIcc
-          ((hf_loc (liftAt v₀ y₁ t_star.1)).localInverse_open_source.preimage hH_cont)
-          (by rintro ⟨y, s⟩ ⟨hy, hs⟩; obtain rfl : y = y₁ := hy; exact h_in_src s hs)
-        have huV' : uIcc t₀.1 t₁.1 ⊆ V := huV
-        obtain ⟨O₀, hO₀_open, hv₀_O₀, hO₀_inj⟩ := hf_lh.isLocallyInjective (liftAt v₀ y₁ t₀.1)
-        obtain ⟨O₁, hO₁_open, hv₁_O₁, hO₁_inj⟩ := hf_lh.isLocallyInjective (liftAt v₀ y₁ t₁.1)
-        have hHt₀ : ContinuousAt (fun y : U ↦ H y t₀.1) y₁ :=
-          (hH_cont.comp (Continuous.prodMk_left t₀.1)).continuousAt
-        have hHt₁ : ContinuousAt (fun y : U ↦ H y t₁.1) y₁ :=
-          (hH_cont.comp (Continuous.prodMk_left t₁.1)).continuousAt
-        have hφ₀_src : H y₁ t₀.1 ∈ φ₀.source := by
-          dsimp only [H]
-          rw [← hlift_proj v₀ y₁ t₀.1 t₀.2]
-          exact (hf_loc (liftAt v₀ y₁ t₀.1)).localInverse_mem_source
-        have hφ₁_src : H y₁ t₁.1 ∈ φ₁.source := by
-          dsimp only [H]
-          rw [← hlift_proj v₀ y₁ t₁.1 t₁.2]
-          exact (hf_loc (liftAt v₀ y₁ t₁.1)).localInverse_mem_source
-        have hφ₀_cont : ContinuousAt (fun y : U ↦ φ₀ (H y t₀.1)) y₁ :=
-          ContinuousAt.comp
-            ((hf_loc (liftAt v₀ y₁ t₀.1)).contMDiffOn_localInverse.continuousOn.continuousAt
-              ((hf_loc (liftAt v₀ y₁ t₀.1)).localInverse_open_source.mem_nhds hφ₀_src)) hHt₀
-        have hφs₀_cont : ContinuousAt (fun y : U ↦ φs (H y t₀.1)) y₁ :=
-          ContinuousAt.comp
-            ((hf_loc (liftAt v₀ y₁ t_star.1)).contMDiffOn_localInverse.continuousOn.continuousAt
-              ((hf_loc (liftAt v₀ y₁ t_star.1)).localInverse_open_source.mem_nhds
-                (h_in_src t₀.1 left_mem_uIcc))) hHt₀
-        have hφs₁_cont : ContinuousAt (fun y : U ↦ φs (H y t₁.1)) y₁ :=
-          ContinuousAt.comp
-            ((hf_loc (liftAt v₀ y₁ t_star.1)).contMDiffOn_localInverse.continuousOn.continuousAt
-              ((hf_loc (liftAt v₀ y₁ t_star.1)).localInverse_open_source.mem_nhds
-                (h_in_src t₁.1 right_mem_uIcc))) hHt₁
-        have hφ₁_cont : ContinuousAt (fun y : U ↦ φ₁ (H y t₁.1)) y₁ :=
-          ContinuousAt.comp
-            ((hf_loc (liftAt v₀ y₁ t₁.1)).contMDiffOn_localInverse.continuousOn.continuousAt
-              ((hf_loc (liftAt v₀ y₁ t₁.1)).localInverse_open_source.mem_nhds hφ₁_src)) hHt₁
-        have hφ₀_val : φ₀ (H y₁ t₀.1) = liftAt v₀ y₁ t₀.1 := by
-          dsimp only [H]
-          rw [← hlift_proj v₀ y₁ t₀.1 t₀.2]
-          exact (hf_loc (liftAt v₀ y₁ t₀.1)).localInverse_left_inv
-            (hf_loc (liftAt v₀ y₁ t₀.1)).localInverse_mem_target
-        have hφ₁_val : φ₁ (H y₁ t₁.1) = liftAt v₀ y₁ t₁.1 := by
-          dsimp only [H]
-          rw [← hlift_proj v₀ y₁ t₁.1 t₁.2]
-          exact (hf_loc (liftAt v₀ y₁ t₁.1)).localInverse_left_inv
-            (hf_loc (liftAt v₀ y₁ t₁.1)).localInverse_mem_target
-        filter_upwards [ht₀, hW_open.mem_nhds (hy₁W rfl),
-          hHt₀.preimage_mem_nhds
-            ((hf_loc (liftAt v₀ y₁ t₀.1)).localInverse_open_source.mem_nhds hφ₀_src),
-          hHt₁.preimage_mem_nhds
-            ((hf_loc (liftAt v₀ y₁ t₁.1)).localInverse_open_source.mem_nhds hφ₁_src),
-          hφ₀_cont.preimage_mem_nhds (hO₀_open.mem_nhds (by simpa [hφ₀_val] using hv₀_O₀)),
-          hφs₀_cont.preimage_mem_nhds
-            (hO₀_open.mem_nhds (by simpa [h_eq_y₁ t₀.1 left_mem_uIcc] using hv₀_O₀)),
-          hφs₁_cont.preimage_mem_nhds
-            (hO₁_open.mem_nhds (by simpa [h_eq_y₁ t₁.1 right_mem_uIcc] using hv₁_O₁)),
-          hφ₁_cont.preimage_mem_nhds (hO₁_open.mem_nhds (by simpa [hφ₁_val] using hv₁_O₁))]
-          with y hy_t₀ hyW hy_src0 hy_src1 hyO₀a hyO₀b hyO₁a hyO₁b
-        have hWV' : ∀ y ∈ W, ∀ s ∈ uIcc t₀.1 t₁.1, H y s ∈ φs.source := by
-          intro y hy s hs
-          exact hWV (Set.mk_mem_prod hy (huV' hs))
-        have h_start : liftAt v₀ y t₀.1 = φs (H y t₀.1) := by
-          refine hy_t₀.trans (hO₀_inj hyO₀a hyO₀b ?_)
-          dsimp only [f]
-          exact ((hf_loc (liftAt v₀ y₁ t₀.1)).localInverse_right_inv hy_src0).trans
-            ((hf_loc (liftAt v₀ y₁ t_star.1)).localInverse_right_inv
-              (hWV' y hyW t₀.1 left_mem_uIcc)).symm
-        have h_seg : EqOn (liftAt v₀ y) (fun s ↦ φs (H y s)) (uIcc t₀.1 t₁.1) := by
-          refine (T2Space.isSeparatedMap f).eqOn_of_comp_eqOn hf_lh.isLocallyInjective
-            isPreconnected_uIcc
-            ((hlift_cont v₀ y).mono (uIcc_subset_Icc t₀.2 t₁.2))
-            ((hf_loc (liftAt v₀ y₁ t_star.1)).contMDiffOn_localInverse.continuousOn.comp
-              (hH_cont.comp (Continuous.prodMk_right y)).continuousOn
-              fun s hs ↦ hWV' y hyW s hs)
-            (fun s hs ↦ ?_)
-            left_mem_uIcc h_start
-          dsimp only [f, Function.comp_apply, H]
-          exact (hlift_proj v₀ y s (uIcc_subset_Icc t₀.2 t₁.2 hs)).trans
-            ((hf_loc (liftAt v₀ y₁ t_star.1)).localInverse_right_inv
-              (hWV' y hyW s hs)).symm
-        refine (h_seg right_mem_uIcc).trans (hO₁_inj hyO₁a hyO₁b ?_)
-        dsimp only [f]
-        exact ((hf_loc (liftAt v₀ y₁ t_star.1)).localInverse_right_inv
-          (hWV' y hyW t₁.1 right_mem_uIcc)).trans
-          ((hf_loc (liftAt v₀ y₁ t₁.1)).localInverse_right_inv hy_src1).symm
-      have hK0 : ⟨0, left_mem_Icc.mpr zero_le_one⟩ ∈ K := by
-        filter_upwards with y
-        have h0 : liftAt v₀ y 0 = v₀.1 := hlift_zero v₀ y
-        have hy0 : liftAt v₀ y₁ 0 = v₀.1 := hlift_zero v₀ y₁
-        have hH0 : H y 0 = f v₀.1 := by
-          dsimp only [H]
-          rw [zero_smul, riemannianExp_zero]
-          exact v₀.2.symm
-        rw [h0, hy0, hH0]
-        exact ((hf_loc v₀.1).localInverse_left_inv (hf_loc v₀.1).localInverse_mem_target).symm
-      have hK_open : IsOpen K := by
-        rw [isOpen_iff_mem_nhds]
-        intro t₀ ht₀
-        have hcont_t₀ : ContinuousWithinAt (liftAt v₀ y₁) (Icc 0 1) t₀.1 :=
-          hlift_cont v₀ y₁ t₀.1 t₀.2
-        obtain ⟨δ, hδpos, hδ⟩ := Metric.mem_nhdsWithin_iff.mp
-          (hcont_t₀ ((hT_open (liftAt v₀ y₁ t₀.1)).mem_nhds (hT_mem (liftAt v₀ y₁ t₀.1))))
-        refine Metric.mem_nhds_iff.mpr ⟨δ, hδpos, fun t₁ ht₁ ↦ hstep t₀ t₀ t₁ ht₀ fun s hs ↦ ?_⟩
-        refine hδ ⟨Metric.mem_ball.mpr ?_, uIcc_subset_Icc t₀.2 t₁.2 hs⟩
-        have hd : |t₁.1 - t₀.1| < δ := by simpa [Subtype.dist_eq, Real.dist_eq] using ht₁
-        obtain ⟨hd1, hd2⟩ := abs_lt.mp hd
-        rw [Real.dist_eq]
-        rcases le_total t₀.1 t₁.1 with hle | hle
-        · rw [uIcc_of_le hle] at hs
-          exact abs_lt.mpr ⟨by linarith [hs.1], by linarith [hs.2]⟩
-        · rw [uIcc_of_ge hle] at hs
-          exact abs_lt.mpr ⟨by linarith [hs.1], by linarith [hs.2]⟩
-      have hK_closed : IsClosed K := by
-        rw [isClosed_iff_clusterPt]
-        intro t₁ ht₁
-        have hcont_t₁ : ContinuousWithinAt (liftAt v₀ y₁) (Icc 0 1) t₁.1 :=
-          hlift_cont v₀ y₁ t₁.1 t₁.2
-        obtain ⟨δ, hδpos, hδ⟩ := Metric.mem_nhdsWithin_iff.mp
-          (hcont_t₁ ((hT_open (liftAt v₀ y₁ t₁.1)).mem_nhds (hT_mem (liftAt v₀ y₁ t₁.1))))
-        obtain ⟨t₀, ht₀_ball, ht₀K⟩ := ht₁.neBot.nonempty_of_mem
-          (Filter.inter_mem_inf (Metric.ball_mem_nhds t₁ hδpos) (Filter.mem_principal_self K))
-        refine hstep t₀ t₁ t₁ ht₀K fun s hs ↦ ?_
-        refine hδ ⟨Metric.mem_ball.mpr ?_, uIcc_subset_Icc t₀.2 t₁.2 hs⟩
-        have hd : |t₀.1 - t₁.1| < δ := by simpa [Subtype.dist_eq, Real.dist_eq] using ht₀_ball
-        obtain ⟨hd1, hd2⟩ := abs_lt.mp hd
-        rw [Real.dist_eq]
-        rcases le_total t₀.1 t₁.1 with hle | hle
-        · rw [uIcc_of_le hle] at hs
-          exact abs_lt.mpr ⟨by linarith [hs.1], by linarith [hs.2]⟩
-        · rw [uIcc_of_ge hle] at hs
-          exact abs_lt.mpr ⟨by linarith [hs.1], by linarith [hs.2]⟩
-      have hsubK : Set.univ ⊆ K :=
-        isPreconnected_univ.subset_isClopen ⟨hK_closed, hK_open⟩
-          ⟨⟨0, left_mem_Icc.mpr zero_le_one⟩, mem_univ _, hK0⟩
-      have h1K : (⟨1, right_mem_Icc.mpr zero_le_one⟩ : Icc (0 : ℝ) 1) ∈ K :=
-        hsubK (mem_univ _)
-      filter_upwards [h1K] with y hy
-      have hy1 := hy
-      dsimp only [sec, H] at hy1
-      rw [one_smul, riemannianExp_riemannianLog y.2] at hy1
-      exact hy1
-    have hsec_cont (v₀ : f ⁻¹' {q}) : Continuous (sec v₀) := by
-      rw [continuous_iff_continuousAt]
-      intro y₁
-      let φ₁ := (hf_loc (sec v₀ y₁)).localInverse
-      have hy₁_src : y₁.1 ∈ φ₁.source := by
-        rw [← hsec_f v₀ y₁]
-        exact (hf_loc (sec v₀ y₁)).localInverse_mem_source
-      have hcont_rhs : ContinuousAt (fun y : U ↦ φ₁ y.1) y₁ :=
-        ((hf_loc (sec v₀ y₁)).contMDiffOn_localInverse.continuousOn.continuousAt
-          ((hf_loc (sec v₀ y₁)).localInverse_open_source.mem_nhds hy₁_src)).comp
-          continuous_subtype_val.continuousAt
-      exact hcont_rhs.congr (EventuallyEq.symm (hsec_local v₀ y₁))
-    have hsec_open_range (v₀ : f ⁻¹' {q}) : IsOpen (range (sec v₀)) := by
-      rw [isOpen_iff_mem_nhds]
-      rintro _ ⟨y₁, rfl⟩
-      let φ₁ := (hf_loc (sec v₀ y₁)).localInverse.toOpenPartialHomeomorph
-      obtain ⟨W, hW_nhds, hW_eq⟩ := (hsec_local v₀ y₁).exists_mem
-      obtain ⟨W', hW'W, hW'_open, hy₁W'⟩ := _root_.mem_nhds_iff.mp hW_nhds
-      have hy₁_src : y₁.1 ∈ φ₁.source := by
-        rw [← hsec_f v₀ y₁]
-        exact (hf_loc (sec v₀ y₁)).localInverse_mem_source
-      refine mem_of_superset ((φ₁.isOpen_image_of_subset_source
-        ((hU_open.isOpenMap_subtype_val W' hW'_open).inter φ₁.open_source)
-        inter_subset_right).mem_nhds
-        ⟨y₁.1, ⟨⟨y₁, hy₁W', rfl⟩, hy₁_src⟩, (hW_eq y₁ (hW'W hy₁W')).symm⟩) ?_
-      rintro _ ⟨_, ⟨⟨y, hyW', rfl⟩, _⟩, rfl⟩
-      exact ⟨y, hW_eq y (hW'W hyW')⟩
-    have : Nonempty (M → TangentSpace I p) := ⟨fun _ ↦ hF.some⟩
-    refine (IsEvenlyCovered.of_trivialization
-      (t := hU_open.trivializationDiscrete (fun v₀ : f ⁻¹' {q} ↦ range (sec v₀)) U
-        (fun v₀ W hWU ↦
-          ⟨fun hW ↦ (hf_lh.continuous.isOpen_preimage W hW).inter (hsec_open_range v₀),
-           fun hW ↦ ?_⟩)
-        (fun v₀ ↦ ?_)
-        (fun v₀ y hy ↦ ⟨sec v₀ ⟨y, hy⟩, ⟨⟨y, hy⟩, rfl⟩, hsec_f v₀ ⟨y, hy⟩⟩)
-        (fun v₁ v₂ hne ↦ disjoint_left.mpr ?_)
-        (fun v hv ↦ by
-          obtain ⟨v₀, hv₀⟩ := hex_fiber v hv
-          exact mem_iUnion.mpr ⟨v₀, ⟨f v, hv⟩, hv₀⟩))
-      hqU).to_isEvenlyCovered_preimage
-    · convert hU_open.isOpenMap_subtype_val _ (hW.preimage (hsec_cont v₀))
-      ext y
-      exact ⟨fun hyW ↦ ⟨⟨y, hWU hyW⟩, ⟨by simpa [hsec_f v₀] using hyW, ⟨_, rfl⟩⟩, rfl⟩,
-        by rintro ⟨z, ⟨hzW, _⟩, rfl⟩; rwa [mem_preimage, hsec_f v₀ z] at hzW⟩
-    · rintro _ ⟨y₁, rfl⟩ _ ⟨y₂, rfl⟩ hfeq
-      rw [Subtype.ext ((hsec_f v₀ y₁).symm.trans (hfeq.trans (hsec_f v₀ y₂)))]
-    · rintro _ ⟨y₁, rfl⟩ ⟨y₂, h_eq⟩
-      obtain rfl : y₁ = y₂ := Subtype.ext ((hsec_f v₁ y₁).symm.trans (h_eq ▸ hsec_f v₂ y₂))
-      have hrev : EqOn (fun t ↦ liftAt v₁ y₁ (1 - t)) (fun t ↦ liftAt v₂ y₁ (1 - t)) (Icc 0 1) := by
-        refine (T2Space.isSeparatedMap f).eqOn_of_comp_eqOn hf_lh.isLocallyInjective
-          isPreconnected_Icc
-          ((hlift_cont v₁ y₁).comp (continuous_const.sub continuous_id).continuousOn
-            fun t ht ↦ ⟨sub_nonneg.mpr ht.2, sub_le_self _ ht.1⟩)
-          ((hlift_cont v₂ y₁).comp (continuous_const.sub continuous_id).continuousOn
-            fun t ht ↦ ⟨sub_nonneg.mpr ht.2, sub_le_self _ ht.1⟩)
-          (fun t ht ↦ by
-            have ht' : 1 - t ∈ Icc (0 : ℝ) 1 := ⟨sub_nonneg.mpr ht.2, sub_le_self _ ht.1⟩
-            exact (hlift_proj v₁ y₁ (1 - t) ht').trans (hlift_proj v₂ y₁ (1 - t) ht').symm)
-          ⟨le_rfl, zero_le_one⟩ (by simpa [sec] using h_eq.symm)
-      have h0 := hrev ⟨zero_le_one, le_rfl⟩
-      simp only [sub_self, hlift_zero] at h0
-      exact hne (Subtype.ext h0)
-  · have : IsEmpty (f ⁻¹' {q}) := isEmpty_coe_sort.mpr (not_nonempty_iff_eq_empty.mp hF)
-    exact IsEvenlyCovered.of_preimage_eq_empty _ (hU_open.mem_nhds hqU)
-      (eq_empty_of_forall_notMem fun v hv ↦ let ⟨v₀, _⟩ := hex_fiber v hv; hF ⟨v₀.1, v₀.2⟩)
+  have := hM.complete
+  have hdom : expDomain I M p = Set.univ := expDomain_eq_univ_of_completeSpace p
+  exact isCoveringMap_of_norm_le_norm_mfderiv (hM.isLocalDiffeomorph_riemannianExp p) fun v w ↦
+    norm_le_norm_mfderiv_riemannianExp_of_sectionalCurvature_nonpos
+      (hdom ▸ mem_univ v) (fun _ _ u z huz ↦ hM.sectionalCurvature_nonpos _ u z huz) w
 
 /-- **Cartan–Hadamard bijectivity theorem**: on a Hadamard manifold `M`, the Riemannian exponential
 map `riemannianExp I M p : TangentSpace I p → M` at every basepoint `p` is bijective. -/
@@ -874,7 +234,8 @@ theorem IsHadamardManifold.isNormalDomain_univ (hM : IsHadamardManifold I M) (p 
   zero_mem := mem_univ 0
   starConvex := starConvex_univ 0
   subset_expDomain := fun v _ ↦ by
-    rw [hM.expDomain_eq_univ p]
+    have := hM.complete
+    rw [expDomain_eq_univ_of_completeSpace p]
     exact mem_univ v
   injOn := (hM.bijective_riemannianExp p).injective.injOn
   isLocalDiffeomorphOn := fun ⟨v, _⟩ ↦ hM.isLocalDiffeomorph_riemannianExp p v
@@ -883,9 +244,10 @@ theorem IsHadamardManifold.isNormalDomain_univ (hM : IsHadamardManifold I M) (p 
 geodesic. -/
 theorem IsHadamardManifold.hasUniqueMinGeodesic (hM : IsHadamardManifold I M) (x y : M) :
     HasUniqueMinGeodesic I x y := by
+  have := hM.complete
   rw [hasUniqueMinGeodesic_def]
   obtain ⟨v, hv_exp, hv_norm⟩ :=
-    exists_riemannianExp_eq_and_norm_eq_dist (hM.expDomain_eq_univ x) y
+    exists_riemannianExp_eq_and_norm_eq_dist (expDomain_eq_univ_of_completeSpace (I := I) x) y
   exact ⟨v, ⟨hv_exp, hv_norm⟩, fun w ⟨hw_exp, _⟩ ↦
     (hM.bijective_riemannianExp x).injective (hw_exp.trans hv_exp.symm)⟩
 
@@ -908,6 +270,7 @@ theorem IsHadamardManifold.norm_minGeodesicLog_sub_le_dist
     (hM : IsHadamardManifold I M) (p x y : M) :
     ‖minGeodesicLog I p x - minGeodesicLog I p y‖ ≤ dist x y := by
   have := hM.complete
+  have hdom : expDomain I M p = Set.univ := expDomain_eq_univ_of_completeSpace p
   let Φ : Diffeomorph 𝓘(ℝ, TangentSpace I p) I (TangentSpace I p) M ∞ :=
     (hM.isLocalDiffeomorph_riemannianExp p).diffeomorphOfBijective
       (hM.bijective_riemannianExp p)
@@ -953,7 +316,7 @@ theorem IsHadamardManifold.norm_minGeodesicLog_sub_le_dist
     calc ‖deriv c t‖
         ≤ ‖mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) (c t) (deriv c t)‖ :=
           norm_le_norm_mfderiv_riemannianExp_of_sectionalCurvature_nonpos
-            (v := c t) (hM.expDomain_eq_univ p ▸ mem_univ _)
+            (v := c t) (hdom ▸ mem_univ _)
             (fun _ _ u z huz ↦ hM.sectionalCurvature_nonpos _ u z huz) _
       _ = ‖curveVelocity I γ t‖ :=
           (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp
@@ -1007,7 +370,7 @@ theorem IsHadamardManifold.toIsCATZeroSpace (hM : IsHadamardManifold I M) :
   · subst hxy
     have hγt : γ t = x := Eq.symm (by simpa [dist_self] using hγ.dist_source_apply ht)
     simp only [p, hγt, dist_self]
-    ring
+    ring_nf
     exact le_rfl
   let ξ := minGeodesicLog I x y
   let a := minGeodesicLog I x p

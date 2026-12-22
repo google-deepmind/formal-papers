@@ -15,6 +15,11 @@ This module proves the main-term asymptotic limits for `sonoS1Main` and `sonoS2A
 
 - `tendsto_sqfreeTotientSum_wTrick_div`
 - `tendsto_sonoS1Main_div`, `tendsto_sonoS2AMain_div`
+
+## References
+
+* Genheng Zhao, *A note on large clusters of $E_2$-numbers*, arXiv:2609.35548 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

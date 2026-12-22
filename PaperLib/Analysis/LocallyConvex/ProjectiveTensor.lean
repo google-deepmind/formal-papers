@@ -122,7 +122,7 @@ theorem apply_lift_le_mul_projectiveTensor {G : Type*} [AddCommGroup G] [Module 
     have hbound : ∀ (u : p.Pre) (v : q.Pre), r (f (u ⊗ₜ[𝕜] v)) ≤ C * (‖u‖ * ‖v‖) := fun u v ↦ by
       have hu : p (p.ofPre u) = ‖u‖ := by rw [← norm_toPre, toPre_ofPre]
       have hv : q (q.ofPre v) = ‖v‖ := by rw [← norm_toPre, toPre_ofPre]
-      simpa only [f, LinearMap.comp_apply, LinearEquiv.coe_coe, TensorProduct.congr_tmul,
+      simpa only [f, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.congr_tmul,
         TensorProduct.lift.tmul, hu, hv, mul_assoc] using hB (p.ofPre u) (q.ofPre v)
     have hres := TensorProduct.apply_le_mul_projectiveSeminorm (p := r) (f := f) hC hbound
       (TensorProduct.congr p.toPre q.toPre z)
@@ -523,12 +523,12 @@ variable (𝕜 E F) in
 noncomputable def seminormFamily :
     SeminormFamily 𝕜 (ProjectiveTensor 𝕜 E F)
       ({p : Seminorm 𝕜 E // Continuous p} × {q : Seminorm 𝕜 F // Continuous q}) :=
-  fun pq ↦ seminorm pq.1.1 pq.2.1
+  fun pq ↦ seminorm pq.1.val pq.2.val
 
 @[simp] theorem seminormFamily_apply
     (pq : {p : Seminorm 𝕜 E // Continuous p} × {q : Seminorm 𝕜 F // Continuous q})
     (u : ProjectiveTensor 𝕜 E F) :
-    seminormFamily 𝕜 E F pq u = (pq.1.1.projectiveTensor pq.2.1) u.toTensorProduct := rfl
+    seminormFamily 𝕜 E F pq u = (pq.1.val.projectiveTensor pq.2.val) u.toTensorProduct := rfl
 
 /-- The locally convex projective topology on `ProjectiveTensor 𝕜 E F`. -/
 noncomputable instance instTopologicalSpace : TopologicalSpace (ProjectiveTensor 𝕜 E F) :=

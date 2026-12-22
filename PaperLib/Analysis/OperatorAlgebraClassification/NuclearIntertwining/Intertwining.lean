@@ -82,7 +82,7 @@ asymptotic seminorm `⨅ n : {n : ℕ // m ≤ n}, ‖α m n.1 n.2 a‖`, and ha
 @[expose] def IsInductiveLimitCocone (α : ∀ m n, m ≤ n → (A m →⋆ₙₐ[ℂ] A n))
     (μ : ∀ n, A n →⋆ₙₐ[ℂ] A_inf) : Prop :=
   (∀ ⦃m n : ℕ⦄ (h : m ≤ n) (a : A m), μ n (α m n h a) = μ m a) ∧
-    (∀ (m : ℕ) (a : A m), ‖μ m a‖ = ⨅ n : {n : ℕ // m ≤ n}, ‖α m n.1 n.2 a‖) ∧
+    (∀ (m : ℕ) (a : A m), ‖μ m a‖ = ⨅ n : {n : ℕ // m ≤ n}, ‖α m n.val n.property a‖) ∧
     Dense (⋃ m : ℕ, Set.range (μ m))
 
 /-- Characterization of `PaperLib.CStarAlgebra.IsInductiveLimitCocone` by compatibility, asymptotic
@@ -90,7 +90,7 @@ seminorm, and dense union. -/
 @[grind =] theorem isInductiveLimitCocone_iff {α : ∀ m n, m ≤ n → (A m →⋆ₙₐ[ℂ] A n)}
     {μ : ∀ n, A n →⋆ₙₐ[ℂ] A_inf} : IsInductiveLimitCocone α μ ↔
       (∀ ⦃m n : ℕ⦄ (h : m ≤ n) (a : A m), μ n (α m n h a) = μ m a) ∧
-        (∀ (m : ℕ) (a : A m), ‖μ m a‖ = ⨅ n : {n : ℕ // m ≤ n}, ‖α m n.1 n.2 a‖) ∧
+        (∀ (m : ℕ) (a : A m), ‖μ m a‖ = ⨅ n : {n : ℕ // m ≤ n}, ‖α m n.val n.property a‖) ∧
         Dense (⋃ m : ℕ, Set.range (μ m)) := Iff.rfl
 
 /-- Automatic isometric criterion: if every stage $*$-homomorphism `μ n : A n →⋆ₙₐ[ℂ] A_inf` is
@@ -102,8 +102,8 @@ theorem IsInductiveLimitCocone.of_injective {α : ∀ m n, m ≤ n → (A m →�
     (hinj : ∀ n : ℕ, Function.Injective (μ n))
     (hdense : Dense (⋃ m : ℕ, Set.range (μ m))) : IsInductiveLimitCocone α μ := by
   refine ⟨hcompat, fun m a ↦ ?_, hdense⟩
-  have hconst (n : {n : ℕ // m ≤ n}) : ‖α m n.1 n.2 a‖ = ‖μ m a‖ := by
-    rw [← NonUnitalStarAlgHom.norm_map (μ n.1) (hinj n.1), hcompat n.2 a]
+  have hconst (n : {n : ℕ // m ≤ n}) : ‖α m n.val n.property a‖ = ‖μ m a‖ := by
+    rw [← NonUnitalStarAlgHom.norm_map (μ n.val) (hinj n.val), hcompat n.property a]
   have hne : Nonempty {n : ℕ // m ≤ n} := ⟨⟨m, le_rfl⟩⟩
   simp_rw [hconst, ciInf_const]
 
@@ -115,10 +115,11 @@ private lemma isInductiveLimitCocone_shift {α : ∀ m n, m ≤ n → (A m →�
     Dense.mono (fun _ hx ↦ ?_) hμ.2.2⟩
   · rw [hμ.2.1 (m + 1) a]
     exact (Equiv.iInf_congr
-      { toFun n := ⟨n.1 + 1, Nat.succ_le_succ n.2⟩
-        invFun n := ⟨n.1 - 1, Nat.le_sub_one_of_lt n.2⟩
+      { toFun n := ⟨n.val + 1, Nat.succ_le_succ n.property⟩
+        invFun n := ⟨n.val - 1, Nat.le_sub_one_of_lt n.property⟩
         left_inv _ := Subtype.ext rfl
-        right_inv n := Subtype.ext (Nat.sub_add_cancel (Nat.one_le_of_lt n.2)) } fun _ ↦ rfl).symm
+        right_inv n :=
+          Subtype.ext (Nat.sub_add_cancel (Nat.one_le_of_lt n.property)) } fun _ ↦ rfl).symm
   · rcases Set.mem_iUnion.mp hx with ⟨m, a, rfl⟩
     exact Set.mem_iUnion.mpr ⟨m, α m (m + 1) (Nat.le_succ m) a, hμ.1 (Nat.le_succ m) a⟩
 
@@ -167,7 +168,7 @@ theorem stageApprox_of_dense_iUnion_image {α : ∀ m n, m ≤ n → (A m →⋆
   have hmr : m ≤ r := le_max_left m n
   have hnr : n ≤ r := le_max_right m n
   let x' : A r := α n r hnr y
-  have hnorm : ⨅ k : {k : ℕ // r ≤ k}, ‖α r k.1 k.2 (α m r hmr a - x')‖ < δ := by
+  have hnorm : ⨅ k : {k : ℕ // r ≤ k}, ‖α r k.val k.property (α m r hmr a - x')‖ < δ := by
     rw [← hμ.2.1 r (α m r hmr a - x'), map_sub, hμ.1 hmr a, hμ.1 hnr y, ← dist_eq_norm, dist_comm]
     exact (Metric.mem_ball.mp hzm).trans (half_lt_self hδ)
   have hne : Nonempty {k : ℕ // r ≤ k} := ⟨⟨r, le_rfl⟩⟩
@@ -357,9 +358,10 @@ theorem exists_tendsto_elliottForwardSeq (hν : IsInductiveLimitCocone β ν)
       ∃ (k : ℕ) (hmk : m ≤ k) (x : A k), x ∈ F k ∧ ‖α m k hmk a - x‖ < δ)
     (m : ℕ) (a : A m) :
     ∃ y : B_inf,
-      Tendsto (fun n : {n : ℕ // m ≤ n} ↦ ν n.1 (φ n.1 (α m n.1 n.2 a))) atTop (𝓝 y) := by
+      Tendsto (fun n : {n : ℕ // m ≤
+        n} ↦ ν n.val (φ n.val (α m n.val n.property a))) atTop (𝓝 y) := by
   obtain ⟨y, hy⟩ := cauchySeq_tendsto_of_complete (cauchySeq_elliottForwardSeq hν hE hF m a)
-  exact ⟨y, (tendsto_comp_val_Ici_atTop.mpr hy).congr fun n ↦ by simp [n.2]⟩
+  exact ⟨y, (tendsto_comp_val_Ici_atTop.mpr hy).congr fun n ↦ by simp [n.property]⟩
 end ForwardCauchy
 
 section BackwardCauchy
@@ -430,9 +432,10 @@ theorem exists_tendsto_elliottBackwardSeq (hμ : IsInductiveLimitCocone α μ)
       ∃ (k : ℕ) (hmk : m ≤ k) (y : B k), y ∈ G k ∧ ‖β m k hmk b - y‖ < δ)
     (m : ℕ) (b : B m) :
     ∃ x : A_inf,
-      Tendsto (fun n : {n : ℕ // m ≤ n} ↦ μ (n.1 + 1) (ψ n.1 (β m n.1 n.2 b))) atTop (𝓝 x) := by
+      Tendsto (fun n : {n : ℕ // m ≤
+        n} ↦ μ (n.val + 1) (ψ n.val (β m n.val n.property b))) atTop (𝓝 x) := by
   obtain ⟨x, hx⟩ := cauchySeq_tendsto_of_complete (cauchySeq_elliottBackwardSeq hμ hE hG m b)
-  exact ⟨x, (tendsto_comp_val_Ici_atTop.mpr hx).congr fun n ↦ by simp [n.2]⟩
+  exact ⟨x, (tendsto_comp_val_Ici_atTop.mpr hx).congr fun n ↦ by simp [n.property]⟩
 end BackwardCauchy
 
 section OneSidedHom
@@ -466,11 +469,12 @@ private lemma norm_elliottForwardLim_le
   rw [hμ.2.1 m a]
   have hne : Nonempty {r : ℕ // m ≤ r} := ⟨⟨m, le_rfl⟩⟩
   refine le_ciInf fun r ↦ le_of_tendsto (tendsto_elliottForwardLim hν hE hF m a).norm
-    (eventually_atTop.mpr ⟨r.1, fun n hnr ↦ ?_⟩)
-  simp only [r.2.trans hnr, elliottForwardSeq_of_le, ← DirectedSystem.map_map' α r.2 hnr a]
+    (eventually_atTop.mpr ⟨r.val, fun n hnr ↦ ?_⟩)
+  simp only [r.property.trans hnr, elliottForwardSeq_of_le,
+    ← DirectedSystem.map_map' α r.property hnr a]
   exact (NonUnitalStarAlgHom.norm_apply_le (ν n) _).trans <|
     (NonUnitalStarAlgHom.norm_apply_le (φ n) _).trans
-      (NonUnitalStarAlgHom.norm_apply_le (α r.1 n hnr) _)
+      (NonUnitalStarAlgHom.norm_apply_le (α r.val n hnr) _)
 
 private lemma elliottForwardLim_map_sub
     (hν : IsInductiveLimitCocone β ν) (hE : IsElliottIntertwining α β φ ψ F G ε)
@@ -498,8 +502,8 @@ private lemma exists_elliottForwardHom
   have hdense : Dense S := hμ.2.2
   have hmemS (m : ℕ) (a : A m) : μ m a ∈ S := Set.mem_iUnion.mpr ⟨m, a, rfl⟩
   let f₀ : S → B_inf := fun x ↦
-    elliottForwardLim α φ ν (Set.mem_iUnion.mp x.2).choose
-      (Set.mem_iUnion.mp x.2).choose_spec.choose
+    elliottForwardLim α φ ν (Set.mem_iUnion.mp x.property).choose
+      (Set.mem_iUnion.mp x.property).choose_spec.choose
   have hcongr {m₁ m₂ : ℕ} {a₁ : A m₁} {a₂ : A m₂} (heq : μ m₁ a₁ = μ m₂ a₂) :
       elliottForwardLim α φ ν m₁ a₁ = elliottForwardLim α φ ν m₂ a₂ := by
     rw [← sub_eq_zero, ← elliottForwardLim_map_sub hν hE hF a₁ a₂]
@@ -509,7 +513,8 @@ private lemma exists_elliottForwardHom
   have hf₀_eq (m : ℕ) (a : A m) : f₀ ⟨μ m a, hmemS m a⟩ = elliottForwardLim α φ ν m a :=
     hcongr (Set.mem_iUnion.mp (hmemS m a)).choose_spec.choose_spec
   have hf₀_lip : LipschitzWith 1 f₀ := LipschitzWith.of_dist_le_mul fun x₁ x₂ ↦ by
-    obtain ⟨m₁, a₁, hx₁⟩ := Set.mem_iUnion.mp x₁.2; obtain ⟨m₂, a₂, hx₂⟩ := Set.mem_iUnion.mp x₂.2
+    obtain ⟨m₁, a₁, hx₁⟩ := Set.mem_iUnion.mp x₁.property; obtain ⟨m₂, a₂, hx₂⟩ :=
+      Set.mem_iUnion.mp x₂.property
     rw [show x₁ = ⟨μ m₁ a₁, hmemS m₁ a₁⟩ from Subtype.ext hx₁.symm,
       show x₂ = ⟨μ m₂ a₂, hmemS m₂ a₂⟩ from Subtype.ext hx₂.symm, hf₀_eq, hf₀_eq, dist_eq_norm,
       ← elliottForwardLim_map_sub hν hE hF a₁ a₂]
@@ -520,7 +525,7 @@ private lemma exists_elliottForwardHom
   have hΦ_cont : Continuous Φ :=
     (hdense.uniformContinuous_extend hf₀_lip.uniformContinuous).continuous
   have hΦ_stage (m : ℕ) (a : A m) : Φ (μ m a) = elliottForwardLim α φ ν m a := by
-    change hdense.extend f₀ (⟨μ m a, hmemS m a⟩ : S).1 = _
+    change hdense.extend f₀ (⟨μ m a, hmemS m a⟩ : S).val = _
     rw [hdense.extend_of_ind hf₀_lip.uniformContinuous, hf₀_eq]
   have hbin (opA : A_inf → A_inf → A_inf) (opB : B_inf → B_inf → B_inf)
       (hcontA : Continuous (Function.uncurry opA)) (hcontB : Continuous (Function.uncurry opB))
@@ -696,11 +701,11 @@ theorem tendsto_elliottIntertwiningEquiv_apply
     (hG : ∀ m (b : B m) (δ : ℝ), 0 < δ →
       ∃ (k : ℕ) (hmk : m ≤ k) (y : B k), y ∈ G k ∧ ‖β m k hmk b - y‖ < δ)
     (m : ℕ) (a : A m) :
-    Tendsto (fun n : {n : ℕ // m ≤ n} ↦ ν n.1 (φ n.1 (α m n.1 n.2 a))) atTop
+    Tendsto (fun n : {n : ℕ // m ≤ n} ↦ ν n.val (φ n.val (α m n.val n.property a))) atTop
       (𝓝 (elliottIntertwiningEquiv hμ hν hE hF hG (μ m a))) :=
   (tendsto_comp_val_Ici_atTop.mpr
     ((exists_elliottIntertwiningEquiv hμ hν hE hF hG).choose_spec.1 m a)).congr fun n ↦ by
-    simp [n.2]
+    simp [n.property]
 
 /-- Inverse stage-limit characterization of `elliottIntertwiningEquiv.symm`:
 `Φ⁻¹ (ν_m b) = lim_{n → ∞} μ_{n+1} (ψ_n (β_{m, n} b))`. -/
@@ -712,11 +717,11 @@ theorem tendsto_elliottIntertwiningEquiv_symm_apply
     (hG : ∀ m (b : B m) (δ : ℝ), 0 < δ →
       ∃ (k : ℕ) (hmk : m ≤ k) (y : B k), y ∈ G k ∧ ‖β m k hmk b - y‖ < δ)
     (m : ℕ) (b : B m) :
-    Tendsto (fun n : {n : ℕ // m ≤ n} ↦ μ (n.1 + 1) (ψ n.1 (β m n.1 n.2 b))) atTop
+    Tendsto (fun n : {n : ℕ // m ≤ n} ↦ μ (n.val + 1) (ψ n.val (β m n.val n.property b))) atTop
       (𝓝 ((elliottIntertwiningEquiv hμ hν hE hF hG).symm (ν m b))) :=
   (tendsto_comp_val_Ici_atTop.mpr
     ((exists_elliottIntertwiningEquiv hμ hν hE hF hG).choose_spec.2 m b)).congr fun n ↦ by
-    simp [n.2]
+    simp [n.property]
 
 /-- `elliottIntertwiningEquiv` is an isometry. -/
 theorem isometry_elliottIntertwiningEquiv
@@ -740,14 +745,16 @@ theorem elliottIntertwiningEquiv_unique
       ∃ (k : ℕ) (hmk : m ≤ k) (y : B k), y ∈ G k ∧ ‖β m k hmk b - y‖ < δ)
     {g : A_inf → B_inf} (hg_cont : Continuous g)
     (hg_stage : ∀ (m : ℕ) (a : A m),
-      Tendsto (fun n : {n : ℕ // m ≤ n} ↦ ν n.1 (φ n.1 (α m n.1 n.2 a))) atTop (𝓝 (g (μ m a)))) :
+      Tendsto (fun n : {n : ℕ // m ≤
+        n} ↦ ν n.val (φ n.val (α m n.val n.property a))) atTop (𝓝 (g (μ m a)))) :
     g = elliottIntertwiningEquiv hμ hν hE hF hG := by
   refine Continuous.ext_on hμ.2.2 hg_cont
     (StarAlgEquiv.isometry (elliottIntertwiningEquiv hμ hν hE hF hG)).continuous fun _ hx₀ ↦ ?_
   obtain ⟨m, a, rfl⟩ := Set.mem_iUnion.mp hx₀
   have hne : Nonempty {n : ℕ // m ≤ n} := ⟨⟨m, le_rfl⟩⟩
   have hdir : IsDirected {n : ℕ // m ≤ n} (· ≤ ·) :=
-    ⟨fun i j ↦ ⟨⟨max i.1 j.1, i.2.trans (le_max_left _ _)⟩, le_max_left _ _, le_max_right _ _⟩⟩
+    ⟨fun i j ↦ ⟨⟨max i.val j.val, i.property.trans (le_max_left _ _)⟩, le_max_left _ _,
+      le_max_right _ _⟩⟩
   exact tendsto_nhds_unique (hg_stage m a)
     (tendsto_elliottIntertwiningEquiv_apply hμ hν hE hF hG m a)
 

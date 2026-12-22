@@ -1,9 +1,9 @@
 module
 
-public import PaperLib.Probability.Moments.CarlemanWeakConvergence
 public import PaperLib.Probability.Moments.MultivariateCumulant.Basic
 
 import Mathlib.Analysis.Normed.Lp.lpSpace
+import Mathlib.Analysis.Real.Cardinality
 import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousMap
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
@@ -11,6 +11,7 @@ import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Analysis.LocallyConvex.WeakDual.Basic
 import TauCeti.Analysis.Normed.Module.Dual.KreinSmulian
 import TauCeti.Analysis.Normed.Module.WeakDual.Metric
+import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
 # Converse Cumulant-to-Gaussianity Theorems and Banach-Space Gaussianity Bridge
@@ -19,11 +20,11 @@ Establishes the converse cumulant-to-Gaussianity theorems across univariate rand
 finite random vectors, stochastic processes, and real Banach-space-valued random variables without
 second-countability hypotheses on the ambient Banach space:
 
-1. **Carleman moment determinacy of `gaussianReal` and 1D cumulant converse**: proves
-   `isMomentDeterminate_gaussianReal` via the factorial-MGF bound and Carleman's criterion, and
-   deduces `hasGaussianLaw_of_forall_three_le_diagCumulant_eq_zero` (together with the `MemLp`
-   characterization `hasGaussianLaw_iff_forall_three_le_diagCumulant_eq_zero`) from centering,
-   the moment–cumulant expansion, and `tendsto_integral_pow_gaussianReal_of_cumulants`.
+1. **1D cumulant converse**: deduces `hasGaussianLaw_of_forall_three_le_diagCumulant_eq_zero`
+   (together with the `MemLp` characterization
+   `hasGaussianLaw_iff_forall_three_le_diagCumulant_eq_zero`) from centering, the moment–cumulant
+   expansion, `tendsto_integral_pow_gaussianReal_of_cumulants`, and moment determinacy of
+   `gaussianReal` (`TauCeti.Probability.isMomentDeterminate_gaussianReal`).
 2. **Multivariate & process cumulant converse**: characterizes finite jointly Gaussian vectors
    (`hasGaussianLaw_of_forall_three_le_jointCumulant_eq_zero`) and Gaussian stochastic processes
    (`isGaussianProcess_of_forall_three_le_jointCumulant_eq_zero`,
@@ -44,8 +45,7 @@ second-countability hypotheses on the ambient Banach space:
 
 ## Main declarations
 
-* `PaperLib.ProbabilityTheory.isMomentDeterminate_gaussianReal`,
-  `PaperLib.ProbabilityTheory.hasGaussianLaw_of_forall_three_le_diagCumulant_eq_zero`,
+* `PaperLib.ProbabilityTheory.hasGaussianLaw_of_forall_three_le_diagCumulant_eq_zero`,
   `PaperLib.ProbabilityTheory.hasGaussianLaw_iff_forall_three_le_diagCumulant_eq_zero`.
 * `PaperLib.ProbabilityTheory.hasGaussianLaw_of_forall_three_le_jointCumulant_eq_zero`,
   `PaperLib.ProbabilityTheory.hasGaussianLaw_iff_forall_three_le_jointCumulant_eq_zero`,
@@ -67,6 +67,9 @@ second-countability hypotheses on the ambient Banach space:
   `doi:10.1111/j.1467-842x.1983.tb00391.x`.
 * G. Peccati and M. S. Taqqu, *Wiener Chaos: Moments, Cumulants and Diagrams*, Springer, 2011,
   `doi:10.1007/978-88-470-1679-8`.
+* Tadashi Matsumoto, T. J. Sullivan, *Images of Gaussian and other stochastic processes under
+  closed, densely-defined, unbounded linear operators*, arXiv:2305.03594 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -76,17 +79,9 @@ open scoped ENNReal NNReal Topology
 
 namespace PaperLib.ProbabilityTheory
 
-/-! ### 1. Moment-Determinacy of `gaussianReal` and 1D Cumulant-to-Gaussianity -/
+/-! ### 1. 1D Cumulant-to-Gaussianity Converse -/
 
 section UnivariateConverse
-
-private lemma nat_factorial_le_pow (k : ℕ) : k.factorial ≤ k ^ k := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-      rw [Nat.factorial_succ, pow_succ']
-      exact Nat.mul_le_mul_left (k + 1)
-        (ih.trans (Nat.pow_le_pow_left (Nat.le_succ k) k))
 
 private lemma integrable_pow_of_memLp_nat {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     [IsFiniteMeasure P] {X : Ω → ℝ} {k : ℕ} (hX : MemLp X k P) :
@@ -104,7 +99,7 @@ private lemma memLp_nat_of_forall_integrable_pow {Ω : Type*} [MeasurableSpace �
     MemLp X k P := by
   rcases eq_or_ne k 0 with rfl | hk
   · rw [Nat.cast_zero]
-    exact memLp_zero_iff_aestronglyMeasurable.mpr hX.aestronglyMeasurable
+    exact memLp_zero_iff.mpr ⟨hX.aestronglyMeasurable, measure_lt_top P _⟩
   · refine (memLp_norm_rpow_iff hX.aestronglyMeasurable (Nat.cast_ne_zero.mpr hk)
       (ENNReal.natCast_ne_top k)).mp ?_
     rw [ENNReal.div_self (Nat.cast_ne_zero.mpr hk) (ENNReal.natCast_ne_top k),
@@ -121,66 +116,6 @@ private lemma memLp_nat_of_forall_integrable_pow {Ω : Type*} [MeasurableSpace �
     · have hle2 : |X ω| ^ k ≤ |X ω| ^ (2 * k) := pow_le_pow_right₀ hgt.le (by omega)
       rw [(even_two_mul k).pow_abs (X ω)] at hle2
       linarith
-
-/-- Every real Gaussian probability law `gaussianReal m v` (`m : ℝ`, `v : ℝ≥0`, including `v = 0`)
-is moment-determinate. -/
-theorem isMomentDeterminate_gaussianReal (m : ℝ) (v : ℝ≥0) :
-    IsMomentDeterminate ⟨gaussianReal m v, inferInstance⟩ := by
-  have hint : ∀ k : ℕ, Integrable (fun x : ℝ ↦ x ^ k) (gaussianReal m v) :=
-    integrable_pow_of_zero_mem_interior_integrableExpSet
-      (HasGaussianLaw.zero_mem_interior_integrableExpSet
-        (IsGaussian.hasGaussianLaw_id (μ := gaussianReal m v)))
-  let C : ℝ := mgf id (gaussianReal m v) 1 + mgf id (gaussianReal m v) (-1)
-  have hC_pos : 0 < C := by
-    dsimp only [C]
-    rw [mgf_id_gaussianReal]
-    positivity
-  refine isMomentDeterminate_of_carleman hint ?_
-  refine satisfiesCarlemanSeries_of_le_two_mul_pow (m := fun k ↦ ∫ x : ℝ, x ^ k ∂gaussianReal m v)
-    (A := C + 1) (by positivity) fun n hn ↦ ?_
-  refine ⟨integral_nonneg fun x ↦ by rw [pow_mul]; exact pow_nonneg (sq_nonneg x) n, ?_⟩
-  have hpt : ∀ x : ℝ, x ^ (2 * n) ≤
-      ((2 * n).factorial : ℝ) * (Real.exp (1 * x) + Real.exp ((-1) * x)) := fun x ↦ by
-    have hexp_abs : Real.exp |x| ≤ Real.exp (1 * x) + Real.exp ((-1) * x) := by
-      rcases le_total 0 x with hx | hx
-      · rw [abs_of_nonneg hx, one_mul]
-        linarith [Real.exp_pos ((-1) * x)]
-      · rw [abs_of_nonpos hx, neg_one_mul]
-        linarith [Real.exp_pos (1 * x)]
-    have hpow : |x| ^ (2 * n) / ((2 * n).factorial : ℝ) ≤ Real.exp |x| :=
-      Real.pow_div_factorial_le_exp |x| (abs_nonneg x) (2 * n)
-    have hfac_pos : (0 : ℝ) < ((2 * n).factorial : ℝ) :=
-      Nat.cast_pos.mpr (Nat.factorial_pos (2 * n))
-    rw [← (even_two_mul n).pow_abs x]
-    calc |x| ^ (2 * n) ≤ ((2 * n).factorial : ℝ) * Real.exp |x| :=
-          ((div_le_iff₀ hfac_pos).mp hpow).trans_eq (mul_comm _ _)
-      _ ≤ ((2 * n).factorial : ℝ) * (Real.exp (1 * x) + Real.exp ((-1) * x)) :=
-          mul_le_mul_of_nonneg_left hexp_abs hfac_pos.le
-  have hint_exp : Integrable (fun x : ℝ ↦ Real.exp (1 * x) + Real.exp ((-1) * x))
-      (gaussianReal m v) :=
-    (integrable_exp_mul_gaussianReal 1).add (integrable_exp_mul_gaussianReal (-1))
-  have hint_le : ∫ x : ℝ, x ^ (2 * n) ∂gaussianReal m v ≤ ((2 * n).factorial : ℝ) * C := by
-    calc ∫ x : ℝ, x ^ (2 * n) ∂gaussianReal m v
-        ≤ ∫ x : ℝ, ((2 * n).factorial : ℝ) * (Real.exp (1 * x) + Real.exp ((-1) * x))
-            ∂gaussianReal m v :=
-          integral_mono (hint (2 * n)) (hint_exp.const_mul _) hpt
-      _ = ((2 * n).factorial : ℝ) * C := by
-          rw [integral_const_mul,
-            integral_add (integrable_exp_mul_gaussianReal 1) (integrable_exp_mul_gaussianReal (-1))]
-          rfl
-  have hfac_le : ((2 * n).factorial : ℝ) ≤ ((2 * n : ℕ) : ℝ) ^ (2 * n) := by
-    exact_mod_cast nat_factorial_le_pow (2 * n)
-  have hC_le : C ≤ (C + 1) ^ (2 * n) := by
-    have h1 : C ≤ C + 1 := by linarith
-    have hpow : (C + 1) ^ 1 ≤ (C + 1) ^ (2 * n) :=
-      pow_le_pow_right₀ (by linarith) (by omega)
-    exact h1.trans (by simpa using hpow)
-  calc ∫ x : ℝ, x ^ (2 * n) ∂gaussianReal m v
-      ≤ ((2 * n).factorial : ℝ) * C := hint_le
-    _ ≤ ((2 * n : ℕ) : ℝ) ^ (2 * n) * (C + 1) ^ (2 * n) :=
-        mul_le_mul hfac_le hC_le hC_pos.le (by positivity)
-    _ = ((C + 1) * (2 * (n : ℝ))) ^ (2 * n) := by
-        rw [mul_pow]; push_cast; ring
 
 /-- **Univariate cumulant converse**: on a probability space, if `X : Ω → ℝ` is `AEMeasurable`, has
 finite polynomial moments of all orders `k : ℕ`, and satisfies `diagCumulant r X P = 0` for all
@@ -222,19 +157,13 @@ theorem hasGaussianLaw_of_forall_three_le_diagCumulant_eq_zero {Ω : Type*} [Mea
         (tendsto_const_nhds : Tendsto (fun _ : Unit ↦ (0 : ℝ)) (pure ()) (𝓝 0)))
       n
     exact tendsto_nhds_unique tendsto_const_nhds htend
-  have hmapY_prob : IsProbabilityMeasure (P.map Y) :=
-    (Measure.isProbabilityMeasure_map_iff hY_meas).mpr inferInstance
-  have hmapY_eq_prob :
-      (⟨P.map Y, hmapY_prob⟩ : ProbabilityMeasure ℝ) = ⟨gaussianReal 0 v, inferInstance⟩ := by
-    refine (isMomentDeterminate_gaussianReal 0 v).eq_of_forall_integral_pow_eq fun k ↦ ?_
-    have hk_map : Integrable (fun x : ℝ ↦ x ^ k) (P.map Y) :=
-      (integrable_map_measure (continuous_pow k).aestronglyMeasurable hY_meas).mpr (hY_int k)
-    change Integrable (fun x : ℝ ↦ x ^ k) (P.map Y) ∧
-      ∫ x : ℝ, x ^ k ∂(P.map Y) = ∫ x : ℝ, x ^ k ∂gaussianReal 0 v
-    refine ⟨hk_map, ?_⟩
-    rw [integral_map hY_meas (continuous_pow k).aestronglyMeasurable]
-    exact hY_mom k
-  have hmapY_eq : P.map Y = gaussianReal 0 v := congrArg Subtype.val hmapY_eq_prob
+  have hmapY_eq : P.map Y = gaussianReal 0 v :=
+    (TauCeti.Probability.isMomentDeterminate_gaussianReal 0 v).eq_of_forall_integral_pow_eq
+      (fun k ↦ (integrable_map_measure (continuous_pow k).aestronglyMeasurable hY_meas).mpr
+        (hY_int k))
+      (fun k ↦ by
+        rw [integral_map hY_meas (continuous_pow k).aestronglyMeasurable]
+        exact hY_mom k)
   have hmapX_eq : P.map X = gaussianReal m v := by
     have hcomp : X = (· + m) ∘ Y := by ext ω; simp [Y]
     rw [hcomp, ← AEMeasurable.map_map_of_aemeasurable (by fun_prop) hY_meas,
@@ -288,7 +217,7 @@ theorem hasGaussianLaw_of_forall_three_le_jointCumulant_eq_zero {ι Ω : Type*} 
     rw [show Z = fun ω ↦ ∑ i ∈ Finset.univ, c i * X i ω from rfl,
       diagCumulant_sum r Finset.univ c X fun i _ ↦ hX_mem i r]
     exact Finset.sum_eq_zero fun idx _ ↦ by
-      rw [hcum r hr (fun k ↦ (idx k).1), mul_zero]
+      rw [hcum r hr (fun k ↦ (idx k).val), mul_zero]
   have hZ_gauss : HasGaussianLaw Z P :=
     hasGaussianLaw_of_forall_three_le_diagCumulant_eq_zero hZ_meas
       (fun k ↦ integrable_pow_of_memLp_nat (hZ_mem k)) hZ_cum
@@ -320,8 +249,8 @@ theorem isGaussianProcess_of_forall_three_le_jointCumulant_eq_zero {T Ω : Type*
     IsGaussianProcess X P where
   hasGaussianLaw I :=
     hasGaussianLaw_of_forall_three_le_jointCumulant_eq_zero (ι := I)
-      (fun i ↦ hX i.1) (fun i k ↦ hX_mem i.1 k)
-      (fun r hr idx ↦ hcum r hr fun k ↦ (idx k).1)
+      (fun i ↦ hX i.val) (fun i k ↦ hX_mem i.val k)
+      (fun r hr idx ↦ hcum r hr fun k ↦ (idx k).val)
 
 /-- **Cumulant characterization of Gaussian stochastic processes**: under `AEMeasurable (X t) P` and
 `MemLp (X t) k P` for all `t : T` and `k : ℕ`, `X` is a Gaussian process under `P` if and only if
@@ -439,7 +368,8 @@ theorem hasGaussianLaw_of_tendsto_ae {Ω : Type*} [MeasurableSpace Ω] {P : Meas
     refine hmul.congr' (Eventually.of_forall fun n ↦ ?_) |>.trans ?_
     · field_simp [ht0_sq]
     · simp only [vLim]; ring_nf; rfl
-  have hvLim_nn : 0 ≤ vLim := ge_of_tendsto hv_tend (Eventually.of_forall fun n ↦ (v n).2)
+  have hvLim_nn : 0 ≤ vLim :=
+    ge_of_tendsto hv_tend (Eventually.of_forall fun n ↦ (v n).val_nonneg)
   let v₀ : ℝ≥0 := ⟨vLim, hvLim_nn⟩
   let g : ℝ → ℂ := fun t ↦ Complex.exp (((v₀ : ℝ) : ℂ) * t ^ 2 / 2) * φ t
   have hg_cont : Continuous g := by fun_prop
@@ -602,7 +532,7 @@ private lemma weakDual_isClosed_of_isSeqClosed_closedBall {U₀ : Type*}
       (((↑) : B → WeakDual ℝ U₀) ⁻¹' (V : Set (WeakDual ℝ U₀))) =
       (V : Set (WeakDual ℝ U₀)) ∩ B := by
     ext L
-    exact ⟨fun ⟨x, hxV, hxL⟩ ↦ hxL ▸ ⟨hxV, x.2⟩, fun ⟨hV, hB⟩ ↦ ⟨⟨L, hB⟩, hV, rfl⟩⟩
+    exact ⟨fun ⟨x, hxV, hxL⟩ ↦ hxL ▸ ⟨hxV, x.property⟩, fun ⟨hV, hB⟩ ↦ ⟨⟨L, hB⟩, hV, rfl⟩⟩
   have hVB_closed : IsClosed ((V : Set (WeakDual ℝ U₀)) ∩ B) := by
     rw [← himg]
     exact hB_closed.isClosedEmbedding_subtypeVal.isClosedMap _ hSB_closed
@@ -669,7 +599,7 @@ private lemma exists_separable_subspace_hasGaussianLaw {Ω U ι : Type*} [Measur
     refine ⟨le_rfl, fun L hL ↦ ?_⟩
     rw [Finsupp.mem_span_range_iff_exists_finsupp] at hL
     obtain ⟨c, rfl⟩ := hL
-    let M : (c.support → ℝ) →L[ℝ] ℝ := ∑ i : c.support, c i.1 • ContinuousLinearMap.proj i
+    let M : (c.support → ℝ) →L[ℝ] ℝ := ∑ i : c.support, c i.val • ContinuousLinearMap.proj i
     have hM_gauss : HasGaussianLaw (M ∘ fun ω ↦ c.support.restrict (fun i ↦ F i (u ω))) P :=
       (hgp.hasGaussianLaw c.support).map M
     refine hM_gauss.congr ?_
@@ -712,8 +642,7 @@ private lemma exists_separable_subspace_hasGaussianLaw {Ω U ι : Type*} [Measur
     intro Lseq Llim hLseq hLlim
     have hLlim_pt : ∀ x : U₀,
         Tendsto (fun n ↦ (Lseq n : WeakDual ℝ U₀) x) atTop (𝓝 ((Llim : WeakDual ℝ U₀) x)) :=
-      fun x ↦ ((WeakDual.eval_continuous x).continuousAt.tendsto.comp
-        continuous_subtype_val.continuousAt.tendsto).comp hLlim
+      fun x ↦ (WeakDual.continuous_eval continuous_subtypeVal x).continuousAt.tendsto.comp hLlim
     let V' : Submodule ℝ (WeakDual ℝ U₀) := V ⊔ Submodule.span ℝ {(Llim : WeakDual ℝ U₀)}
     have hV'_mem : V' ∈ 𝒮 := by
       refine ⟨hV_mem.1.trans le_sup_left, fun M hM ↦ ?_⟩
@@ -855,7 +784,7 @@ private theorem exists_cumulant_gaussian_converse_witness :
     fun p ↦ ⟨fun t : unitInterval ↦ p.1 + (t : ℝ) * p.2, by fun_prop⟩
   have hu_cont : Continuous u := by
     have h1 : (u : ℝ × ℝ → C(unitInterval, ℝ)) =
-        fun p ↦ p.1 • 1 + p.2 • ⟨Subtype.val, continuous_subtype_val⟩ := by
+        fun p ↦ p.1 • 1 + p.2 • ⟨Subtype.val, continuous_subtypeVal⟩ := by
       ext p t; simp [u, mul_comm]
     rw [h1]
     exact (continuous_fst.smul continuous_const).add (continuous_snd.smul continuous_const)
@@ -923,7 +852,7 @@ private theorem exists_nonseparable_lp_gaussian_witness :
           lp.norm_apply_le_norm (by norm_num : (2 : ℝ≥0∞) ≠ 0) (e t - e s) t
         have heval : (e t - e s) t = 1 := by
           dsimp only [e]
-          rw [lp.coeFn_sub, Pi.sub_apply, lp.coeFn_single, lp.coeFn_single,
+          rw [FunLike.coe_sub, Pi.sub_apply, lp.coeFn_single, lp.coeFn_single,
             Pi.single_eq_same, Pi.single_eq_of_ne hne, sub_zero]
         simpa [heval] using h1
       have hdt := Metric.mem_ball.mp (hd_mem t).1
@@ -943,25 +872,25 @@ private theorem exists_nonseparable_lp_gaussian_witness :
   have hu_meas : AEStronglyMeasurable u P := hu_cont.aestronglyMeasurable
   let F : ℝ → StrongDual ℝ U := fun t ↦ lp.evalCLM ℝ (fun _ : ℝ ↦ ℝ) 2 t
   have hF_sep : ∀ x : U, (∀ t, F t x = 0) → x = 0 := fun x hx ↦
-    Subtype.ext (funext fun t ↦ hx t)
+    lp.ext (funext fun t ↦ hx t)
   have hgp_u : IsGaussianProcess (fun t x ↦ F t (u x)) P := by
     refine ⟨fun I ↦ ?_⟩
     let L : ℝ →L[ℝ] (I → ℝ) := ContinuousLinearMap.pi fun t : I ↦
-      if t.1 = 0 then ContinuousLinearMap.id ℝ ℝ else 0
+      if t.val = 0 then ContinuousLinearMap.id ℝ ℝ else 0
     have hcomp : (fun x ↦ I.restrict (fun t ↦ F t (u x))) = L ∘ id := by
       ext x t
       simp only [Finset.restrict_def, Function.comp_apply, id_eq, L, ContinuousLinearMap.pi_apply]
       have heval_u (r : ℝ) : F r (u x) = x * (Pi.single (0 : ℝ) (1 : ℝ) : ℝ → ℝ) r := by
         change (lp.evalₗ (fun _ : ℝ ↦ ℝ) 2 r) (x • lp.single 2 (0 : ℝ) 1) = _
-        rw [lp.evalₗ_apply, lp.coeFn_smul, Pi.smul_apply, lp.coeFn_single, smul_eq_mul]
+        rw [lp.evalₗ_apply, FunLike.coe_smul, Pi.smul_apply, lp.coeFn_single, smul_eq_mul]
       rw [heval_u]
-      by_cases ht : t.1 = 0
+      by_cases ht : t.val = 0
       · simp [ht]
       · simp [ht]
     rw [hcomp]
     exact (IsGaussian.hasGaussianLaw_id (μ := P)).map L
   refine ⟨⟨⟨0, lp.single 2 (0 : ℝ) 1, fun h ↦ by
-      have h0 := congrArg (fun x : U ↦ x 0) h
+      have h0 := congrArg (fun x : lp (fun _ : ℝ ↦ ℝ) 2 ↦ x 0) h
       simp at h0⟩⟩,
     hnot_sc,
     hasGaussianLaw_of_isGaussianProcess_of_aestronglyMeasurable hu_meas hF_sep hgp_u,

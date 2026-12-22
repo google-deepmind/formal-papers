@@ -39,6 +39,8 @@ cross-shifts, and internal difference sets `D₀, D₁ ⊆ {1, ..., (m - 1) / 2}
 
 * B. Alspach and H. Gavlas, *Cycle decompositions of $K_n$ and $K_n - I$*, J. Combin. Theory
   Ser. B **81** (2001), no. 1, 77–99.
+* Jehyun Lee, Melissa Keranen, *Uniformly resolvable decompositions of $K_v$ into $1$-factors
+  and odd $n$-star factors*, arXiv:2504.15148 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -469,8 +471,8 @@ private lemma exists_unused_zmod {m k : ℕ} [NeZero m] (U : Finset (ZMod m))
     rw [Finset.card_sdiff_of_subset (Finset.subset_univ U), Finset.card_univ, ZMod.card]; omega
   obtain ⟨S, hSsub, hScard⟩ := Finset.exists_subset_card_eq hcompl
   let e : Fin k ≃ S := (Fintype.equivOfCardEq (by simp [hScard])).symm
-  exact ⟨fun i ↦ (e i).1, fun _ _ h ↦ e.injective (Subtype.ext h),
-    fun i ↦ (Finset.mem_sdiff.1 (hSsub (e i).2)).2⟩
+  exact ⟨fun i ↦ (e i).val, fun _ _ h ↦ e.injective (Subtype.ext h),
+    fun i ↦ (Finset.mem_sdiff.1 (hSsub (e i).property)).2⟩
 
 private lemma exists_strictMono_seq (D : Finset ℕ) :
     ∃ d : ℕ → ℕ, (∀ i < D.card, d i ∈ D) ∧ (∀ x ∈ D, ∃ i < D.card, d i = x) ∧
@@ -961,9 +963,9 @@ private lemma twoBlockStarter_core {H : Type*} {m s a : ℕ} [NeZero m]
   obtain ⟨d, hd_mem, hd_surj, hd_mono⟩ := exists_strictMono_seq D₀
   obtain ⟨e, he_mem, he_surj, he_mono⟩ := exists_strictMono_seq D₁
   let eH : Fin s ≃ S := (Fintype.equivOfCardEq (by simp [hS])).symm
-  let h : Fin s → H := fun i ↦ (eH i).1
+  let h : Fin s → H := fun i ↦ (eH i).val
   have hh_inj : Function.Injective h := fun _ _ hij ↦ eH.injective (Subtype.ext hij)
-  have hh_mem : ∀ i, h i ∈ S := fun i ↦ (eH i).2
+  have hh_mem : ∀ i, h i ∈ S := fun i ↦ (eH i).property
   have hh_surj : ∀ x ∈ S, ∃ i : Fin s, h i = x := fun x hx ↦ ⟨eH.symm ⟨x, hx⟩, by simp [h]⟩
   have hbr : tbBr a = 0 ∨ tbBr a = 1 := by dsimp [tbBr]; split_ifs <;> omega
   let k : ℕ := (s - 1 - tbBr a) / 2; let M : ℕ := b₀ + a + b₁ + 1 + 2 * tbBr a

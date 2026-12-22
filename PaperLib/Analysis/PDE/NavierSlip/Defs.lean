@@ -38,6 +38,11 @@ boundary conditions (standard Lean axioms).
   `NavierSlip.IsHorizPeriodic.fderiv`
 * `NavierSlip.IsGlobalPeriodicNavierSlipSolution`,
   `NavierSlip.isGlobalPeriodicNavierSlipSolution_zero`
+
+## References
+
+* Tien-Tai Nguyen, *A nonlinear instability result to the Navier-Stokes equations with Navier
+  slip boundary conditions*, arXiv:2512.23946 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -636,7 +641,7 @@ def IsGlobalPeriodicNavierSlipSolution (L μ : ℝ) (Ξ : ℝ × ℝ)
   (∃ U_open : Set (EuclideanSpace ℝ (Fin 2)), IsOpen U_open ∧ closedChannelStrip ⊆ U_open ∧
     ContDiffOn ℝ 2 u (Set.Ioi (0 : ℝ) ×ˢ U_open) ∧
     ContDiffOn ℝ 1 q (Set.Ioi (0 : ℝ) ×ˢ U_open)) ∧
-  (∃ hH2 : ∀ t : Set.Ici (0 : ℝ), IsInChannelH2 (fun x ↦ u (t.1, x)),
+  (∃ hH2 : ∀ t : Set.Ici (0 : ℝ), IsInChannelH2 (fun x ↦ u (t.val, x)),
     Continuous (fun t : Set.Ici (0 : ℝ) ↦ cellH2Vec L (hH2 t)))
 
 theorem isGlobalPeriodicNavierSlipSolution_def (L μ : ℝ) (Ξ : ℝ × ℝ)
@@ -651,7 +656,7 @@ theorem isGlobalPeriodicNavierSlipSolution_def (L μ : ℝ) (Ξ : ℝ × ℝ)
       (∃ U_open : Set (EuclideanSpace ℝ (Fin 2)), IsOpen U_open ∧ closedChannelStrip ⊆ U_open ∧
         ContDiffOn ℝ 2 u (Set.Ioi (0 : ℝ) ×ˢ U_open) ∧
         ContDiffOn ℝ 1 q (Set.Ioi (0 : ℝ) ×ˢ U_open)) ∧
-      (∃ hH2 : ∀ t : Set.Ici (0 : ℝ), IsInChannelH2 (fun x ↦ u (t.1, x)),
+      (∃ hH2 : ∀ t : Set.Ici (0 : ℝ), IsInChannelH2 (fun x ↦ u (t.val, x)),
         Continuous (fun t : Set.Ici (0 : ℝ) ↦ cellH2Vec L (hH2 t)))) := by
   unfold IsGlobalPeriodicNavierSlipSolution; rfl
 
@@ -668,7 +673,7 @@ theorem isGlobalPeriodicNavierSlipSolution_iff {L μ : ℝ} {Ξ : ℝ × ℝ}
       (∃ U_open : Set (EuclideanSpace ℝ (Fin 2)), IsOpen U_open ∧ closedChannelStrip ⊆ U_open ∧
         ContDiffOn ℝ 2 u (Set.Ioi (0 : ℝ) ×ˢ U_open) ∧
         ContDiffOn ℝ 1 q (Set.Ioi (0 : ℝ) ×ˢ U_open)) ∧
-      (∃ hH2 : ∀ t : Set.Ici (0 : ℝ), IsInChannelH2 (fun x ↦ u (t.1, x)),
+      (∃ hH2 : ∀ t : Set.Ici (0 : ℝ), IsInChannelH2 (fun x ↦ u (t.val, x)),
         Continuous (fun t : Set.Ici (0 : ℝ) ↦ cellH2Vec L (hH2 t))) := by
   unfold IsGlobalPeriodicNavierSlipSolution; rfl
 
@@ -683,7 +688,7 @@ theorem isGlobalPeriodicNavierSlipSolution_zero (L μ : ℝ) (Ξ : ℝ × ℝ) :
       differentiableAt_const 0, differentiableAt_const 0, by simp, by simp⟩⟩,
     fun _ _ _ _ ↦ rfl, ⟨Set.univ, isOpen_univ, subset_univ _, contDiffOn_const, contDiffOn_const⟩,
     ?_⟩
-  · have h2 : Δ (fun _ : E2 ↦ (0 : E2)) x = 0 := by simp [laplacian_eq_traceL]
+  · have h2 : Δ (fun _ : E2 ↦ (0 : E2)) x = 0 := by simp
     have h3 : ∇ (fun _ : E2 ↦ (0 : ℝ)) x = 0 := by simp [gradient]
     change deriv (fun _ : ℝ ↦ (0 : E2)) t + directionalConvection 0 0 x -
         μ • Δ (fun _ : E2 ↦ (0 : E2)) x + ∇ (fun _ : E2 ↦ (0 : ℝ)) x = 0

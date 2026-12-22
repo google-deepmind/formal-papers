@@ -37,6 +37,12 @@ finite-carrier sharpness and canonical examples `(ℕ, ∅)`, `(ℚ, <)`, and `(
   `PaperLib.FirstOrder.Language.exists_smulInvariantMeasure_rat_order`,
   `PaperLib.FirstOrder.Language.intSuccStructure`,
   `PaperLib.FirstOrder.Language.not_exists_smulInvariantMeasure_int_succ`
+
+## References
+
+* Clinton Conley, Colin Jahel, Aristotelis Panagiotopoulos, *Quasi-invariant measures
+  concentrating on countable structures*, arXiv:2408.07454 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -146,7 +152,7 @@ theorem measurableEmbedding_toGraphSpace [MeasurableSpace V] [DiscreteMeasurable
   rw [heq]
   exact ((measurableEquivRelationalConfiguration (L := L.graphLanguage)
       (V := V)).symm.measurableEmbedding).comp
-    ((MeasurableEmbedding.subtype_coe measurableSet_funcGraphSet).comp
+    ((MeasurableEmbedding.subtypeVal measurableSet_funcGraphSet).comp
       (measurableEquivFuncGraphSet (L := L) (V := V)).measurableEmbedding)
 
 end StructureSpace
@@ -249,17 +255,17 @@ theorem cloneSampleMeasure_map_perm {V : Type w} (σ : _root_.Equiv.Perm V) :
   exact Measure.infinitePi_map_piCongrLeft (fun _ : V ↦ CloneCode.measure) σ
 
 private theorem coinMeasure_agree_block (K m : ℕ) (u : Fin m → Bool) :
-    CloneCode.coinMeasure {c : ℕ → Bool | ∀ j : Fin m, c (K + j.1) = u j} =
+    CloneCode.coinMeasure {c : ℕ → Bool | ∀ j : Fin m, c (K + j.val) = u j} =
       (2⁻¹ : ℝ≥0∞) ^ m := by
   classical
-  let f : Fin m → ℕ := fun j ↦ K + j.1
+  let f : Fin m → ℕ := fun j ↦ K + j.val
   have hf_inj : Function.Injective f := fun i j h ↦ Fin.ext (by dsimp [f] at h; omega)
   let S : Finset ℕ := Finset.univ.image f
   have hS_card : S.card = m := by
     rw [Finset.card_image_of_injective _ hf_inj, Finset.card_fin]
   let t : ℕ → Set Bool := fun n ↦
     if h : ∃ j : Fin m, f j = n then {u h.choose} else Set.univ
-  have heq : {c : ℕ → Bool | ∀ j : Fin m, c (K + j.1) = u j} = (S : Set ℕ).pi t := by
+  have heq : {c : ℕ → Bool | ∀ j : Fin m, c (K + j.val) = u j} = (S : Set ℕ).pi t := by
     ext c; simp only [Set.mem_ofPred_eq, Set.mem_pi, Finset.mem_coe, S, Finset.mem_image,
       Finset.mem_univ, true_and]
     refine ⟨fun h n ⟨j, hj⟩ ↦ ?_, fun h j ↦ ?_⟩
@@ -298,24 +304,25 @@ private theorem coinMeasure_agree_block (K m : ℕ) (u : Fin m → Bool) :
 
 private theorem cloneSampleMeasure_coin_agree_block {V : Type w} {x y : V} (hxy : x ≠ y)
     (K m : ℕ) :
-    cloneSampleMeasure V {ω | ∀ j : Fin m, (ω x).coin (K + j.1) = (ω y).coin (K + j.1)} =
+    cloneSampleMeasure V {ω | ∀ j : Fin m, (ω x).coin (K + j.val) = (ω y).coin (K + j.val)} =
       (2⁻¹ : ℝ≥0∞) ^ m := by
-  let A (u : Fin m → Bool) : Set CloneCode := {ξ : CloneCode | ∀ j : Fin m, ξ.coin (K + j.1) = u j}
+  let A (u : Fin m → Bool) : Set CloneCode :=
+      {ξ : CloneCode | ∀ j : Fin m, ξ.coin (K + j.val) = u j}
   have hA : ∀ u, MeasurableSet (A u) := fun u ↦ by
-    have hAeq : A u = ⋂ j : Fin m, (fun ξ : CloneCode ↦ ξ.coin (K + j.1)) ⁻¹' {u j} := by
+    have hAeq : A u = ⋂ j : Fin m, (fun ξ : CloneCode ↦ ξ.coin (K + j.val)) ⁻¹' {u j} := by
       ext ξ; simp [A]
     rw [hAeq]
     exact MeasurableSet.iInter fun j ↦
-      (CloneCode.measurable_coin_apply (K + j.1)) (MeasurableSet.singleton (u j))
+      (CloneCode.measurable_coin_apply (K + j.val)) (MeasurableSet.singleton (u j))
   let S : (Fin m → Bool) → Set (V → CloneCode) := fun u ↦
     (fun ω ↦ (ω x, ω y)) ⁻¹' (A u ×ˢ A u)
   have hmeas_xy : Measurable (fun ω : V → CloneCode ↦ (ω x, ω y)) :=
     (measurable_pi_apply x).prodMk (measurable_pi_apply y)
   have hS_meas : ∀ u, MeasurableSet (S u) := fun u ↦ ((hA u).prod (hA u)).preimage hmeas_xy
-  have hcov : {ω : V → CloneCode | ∀ j : Fin m, (ω x).coin (K + j.1) = (ω y).coin (K + j.1)} =
+  have hcov : {ω : V → CloneCode | ∀ j : Fin m, (ω x).coin (K + j.val) = (ω y).coin (K + j.val)} =
       ⋃ u : Fin m → Bool, S u := by
     ext ω; simp only [S, A, mem_iUnion, mem_preimage, mem_prod, mem_ofPred_eq]
-    exact ⟨fun h ↦ ⟨fun j ↦ (ω x).coin (K + j.1), fun _ ↦ rfl, fun j ↦ (h j).symm⟩,
+    exact ⟨fun h ↦ ⟨fun j ↦ (ω x).coin (K + j.val), fun _ ↦ rfl, fun j ↦ (h j).symm⟩,
       fun ⟨u, hx, hy⟩ j ↦ (hx j).trans (hy j).symm⟩
   have hdisj : Pairwise fun u₁ u₂ ↦ Disjoint (S u₁) (S u₂) :=
     fun u₁ u₂ hne ↦ Set.disjoint_left.mpr fun ω h₁ h₂ ↦
@@ -327,13 +334,13 @@ private theorem cloneSampleMeasure_coin_agree_block {V : Type w} {x y : V} (hxy 
     dsimp only [S, cloneSampleMeasure]
     rw [← Measure.map_apply hmeas_xy ((hA u).prod (hA u)), hmap, Measure.prod_prod]
     have hcoin : CloneCode.measure (A u) = (2⁻¹ : ℝ≥0∞) ^ m := by
-      have hcA : MeasurableSet {c : ℕ → Bool | ∀ j : Fin m, c (K + j.1) = u j} := by
-        have hce : {c : ℕ → Bool | ∀ j : Fin m, c (K + j.1) = u j} =
-            ⋂ j : Fin m, (fun c : ℕ → Bool ↦ c (K + j.1)) ⁻¹' {u j} := by
+      have hcA : MeasurableSet {c : ℕ → Bool | ∀ j : Fin m, c (K + j.val) = u j} := by
+        have hce : {c : ℕ → Bool | ∀ j : Fin m, c (K + j.val) = u j} =
+            ⋂ j : Fin m, (fun c : ℕ → Bool ↦ c (K + j.val)) ⁻¹' {u j} := by
           ext c; simp
         rw [hce]
         exact MeasurableSet.iInter fun j ↦
-          (measurable_pi_apply (K + j.1)) (MeasurableSet.singleton (u j))
+          (measurable_pi_apply (K + j.val)) (MeasurableSet.singleton (u j))
       rw [← coinMeasure_agree_block K m u, ← CloneCode.measure_map_coin,
         Measure.map_apply CloneCode.measurable_coin hcA]
       rfl
@@ -350,7 +357,7 @@ private theorem cloneSampleMeasure_coin_agree_tail_null {V : Type w} {x y : V} (
       cloneSampleMeasure V {ω | ∀ N : ℕ, K ≤ N → (ω x).coin N = (ω y).coin N} ≤
         (2⁻¹ : ℝ≥0∞) ^ m := fun m ↦ by
     rw [← cloneSampleMeasure_coin_agree_block hxy K m]
-    exact measure_mono fun ω hω j ↦ hω (K + j.1) (Nat.le_add_right K j.1)
+    exact measure_mono fun ω hω j ↦ hω (K + j.val) (Nat.le_add_right K j.val)
   have htend : Tendsto (fun m : ℕ ↦ (2⁻¹ : ℝ≥0∞) ^ m) atTop (𝓝 0) :=
     ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num)
   exact le_bot_iff.mp
@@ -362,7 +369,7 @@ theorem cloneSampleMeasure_coinSeparated {V : Type w} [Countable V] :
   rw [← prob_compl_eq_zero_iff measurableSet_coinSeparated]
   have hsub : {ω : V → CloneCode | CoinSeparated ω}ᶜ ⊆
       ⋃ (p : {p : V × V // p.1 ≠ p.2}) (a : ℕ) (b : ℕ),
-        {ω | ∀ N : ℕ, max a b + 1 ≤ N → (ω p.1.1).coin N = (ω p.1.2).coin N} := by
+        {ω | ∀ N : ℕ, max a b + 1 ≤ N → (ω p.val.1).coin N = (ω p.val.2).coin N} := by
     intro ω hω
     simp only [mem_compl_iff, mem_ofPred_eq, coinSeparated_iff, not_forall, not_exists, not_and,
       Classical.not_not] at hω
@@ -371,7 +378,7 @@ theorem cloneSampleMeasure_coinSeparated {V : Type w} [Countable V] :
       mem_iUnion.mpr ⟨(ω y).arrival, hN⟩⟩⟩
   refine measure_mono_null hsub (measure_iUnion_null fun p ↦ measure_iUnion_null fun a ↦
     measure_iUnion_null fun b ↦ ?_)
-  exact cloneSampleMeasure_coin_agree_tail_null p.2 (max a b + 1)
+  exact cloneSampleMeasure_coin_agree_tail_null p.property (max a b + 1)
 
 private theorem cloneSampleMeasure_compl_arrival_slot_null {V : Type w} [Infinite V] (S : Set V)
     (hS : S.Finite) (N idx : ℕ) :
@@ -424,15 +431,15 @@ theorem cloneSampleMeasure_goodSample {L : Language.{u, v}} {V : Type w} [L.Stru
   have hsub : {ω : V → CloneCode | GoodSample hno ω}ᶜ =
       {ω | CoinSeparated ω}ᶜ ∪
         ⋃ (r : ℕ) (x : {x : Fin (injOrbitEnumeration V r).1 → V // Function.Injective x}),
-          {ω | MenuHit hno r x.1 ω}ᶜ := by
+          {ω | MenuHit hno r x.val ω}ᶜ := by
     ext ω
     simp only [mem_compl_iff, mem_union, mem_iUnion, mem_ofPred_eq, goodSample_iff, not_and_or,
       not_forall, Subtype.exists]
   rw [hsub]
   refine measure_union_null ((prob_compl_eq_zero_iff measurableSet_coinSeparated).mpr
     cloneSampleMeasure_coinSeparated) (measure_iUnion_null fun r ↦ measure_iUnion_null fun x ↦
-      (prob_compl_eq_zero_iff (measurableSet_menuHit hno r x.1)).mpr
-        (cloneSampleMeasure_menuHit hno r x.1))
+      (prob_compl_eq_zero_iff (measurableSet_menuHit hno r x.val)).mpr
+        (cloneSampleMeasure_menuHit hno r x.val))
 
 end SampleMeasure
 
@@ -590,7 +597,7 @@ theorem hasNoAlgebraicity_of_exists_smulInvariantMeasure_isoClass
   have _ : ∀ m, Countable (L'.Relations m) :=
     @instCountableOrbitLanguageRelations L V M.toStructure _ _
   have hemb : MeasurableEmbedding (Subtype.val : M.isoClass → StructureSpace L V) :=
-    MeasurableEmbedding.subtype_coe (StructureSpace.measurableSet_isoClass M)
+    MeasurableEmbedding.subtypeVal (StructureSpace.measurableSet_isoClass M)
   let μN : Measure M.isoClass := μ.comap Subtype.val
   have hμN_univ : μN Set.univ = 1 := by
     dsimp only [μN]
@@ -623,35 +630,35 @@ theorem hasNoAlgebraicity_of_exists_smulInvariantMeasure_isoClass
   have hM'_P : M'.relEval P a = true := by
     rw [← StructureSpace.toStructure_relMap, capturesQFType_iff.mp hP a]
   have hcov : (Set.univ : Set M'.isoClass) =
-      ⋃ c : Fin n → V, {N' : M'.isoClass | N'.1.relEval P c = true} := by
+      ⋃ c : Fin n → V, {N' : M'.isoClass | N'.val.relEval P c = true} := by
     ext N'
     simp only [mem_univ, mem_iUnion, mem_ofPred_eq, true_iff]
-    have hN'orb : N'.1 ∈ _root_.MulAction.orbit (_root_.Equiv.Perm V) M' :=
-      StructureSpace.isoClass_eq_orbit M' ▸ N'.2
+    have hN'orb : N'.val ∈ _root_.MulAction.orbit (_root_.Equiv.Perm V) M' :=
+      StructureSpace.isoClass_eq_orbit M' ▸ N'.property
     obtain ⟨τ, hτ⟩ := _root_.MulAction.mem_orbit_iff.mp hN'orb
     refine ⟨τ ∘ a, ?_⟩
     rw [← hτ, StructureSpace.relEval_smul]
     simpa [Function.comp_def] using hM'_P
   have hex_c : ∃ c : Fin n → V,
-      0 < μX {N' : M'.isoClass | N'.1.relEval P c = true} := by
+      0 < μX {N' : M'.isoClass | N'.val.relEval P c = true} := by
     by_contra hnone
     push Not at hnone
     have hzero : ∀ c : Fin n → V,
-        μX {N' : M'.isoClass | N'.1.relEval P c = true} = 0 :=
+        μX {N' : M'.isoClass | N'.val.relEval P c = true} = 0 :=
       fun c ↦ le_bot_iff.mp (hnone c)
     have h0 : μX (Set.univ : Set M'.isoClass) = 0 := by
       rw [hcov]; exact measure_iUnion_null hzero
     rw [hμX_univ] at h0
     exact one_ne_zero h0
   rcases hex_c with ⟨c, hc_pos⟩
-  let E : Set M'.isoClass := {N' : M'.isoClass | N'.1.relEval P c = true}
+  let E : Set M'.isoClass := {N' : M'.isoClass | N'.val.relEval P c = true}
   have hE_meas : MeasurableSet E :=
-    (StructureSpace.measurableSet_setOf_relEval P c true).preimage measurable_subtype_coe
+    (StructureSpace.measurableSet_setOf_relEval P c true).preimage measurable_subtypeVal
   have hE_y_meas : ∀ y : V,
-      MeasurableSet (E ∩ {N' : M'.isoClass | N'.1.relEval R (Fin.snoc c y) = true}) :=
+      MeasurableSet (E ∩ {N' : M'.isoClass | N'.val.relEval R (Fin.snoc c y) = true}) :=
     fun y ↦ hE_meas.inter
       ((StructureSpace.measurableSet_setOf_relEval R (Fin.snoc c y) true).preimage
-        measurable_subtype_coe)
+        measurable_subtypeVal)
   have hb_acl' : b ∈ @tupleAutAcl L' V M'.toStructure n a := by
     rwa [StructureSpace.tupleAutAcl_orbitCompletion M a]
   rw [mem_tupleAutAcl_iff, mem_autAcl_iff] at hb_acl'
@@ -664,18 +671,18 @@ theorem hasNoAlgebraicity_of_exists_smulInvariantMeasure_isoClass
     have hbi : b = a i := σ.injective (hσ.trans (hi.symm.trans hfix.symm))
     exact hb_not ⟨i, hbi.symm⟩
   have hfiber (N' : M'.isoClass) (hN' : N' ∈ E) :
-      ∃ η : _root_.Equiv.Perm V, η • M' = N'.1 ∧ (η : V → V) ∘ a = c ∧
-        {y : V | N'.1.relEval R (Fin.snoc c y) = true} = η '' (O : Set V) := by
-    have hN'orb : N'.1 ∈ _root_.MulAction.orbit (_root_.Equiv.Perm V) M' :=
-      StructureSpace.isoClass_eq_orbit M' ▸ N'.2
+      ∃ η : _root_.Equiv.Perm V, η • M' = N'.val ∧ (η : V → V) ∘ a = c ∧
+        {y : V | N'.val.relEval R (Fin.snoc c y) = true} = η '' (O : Set V) := by
+    have hN'orb : N'.val ∈ _root_.MulAction.orbit (_root_.Equiv.Perm V) M' :=
+      StructureSpace.isoClass_eq_orbit M' ▸ N'.property
     obtain ⟨τ, hτ⟩ := _root_.MulAction.mem_orbit_iff.mp hN'orb
     have hτP : M'.relEval P (τ.symm ∘ c) = true := by
-      have hN'P : N'.1.relEval P c = true := hN'
+      have hN'P : N'.val.relEval P c = true := hN'
       rwa [← hτ, StructureSpace.relEval_smul] at hN'P
     have hqf : SameQFType L' a (τ.symm ∘ c) := (capturesQFType_iff.mp hP _).mp hτP
     obtain ⟨ρ, hρ⟩ := (isUltrahomogeneous_iff_sameQFType.mp hRUH.1 a (τ.symm ∘ c)).mp hqf
     let η : _root_.Equiv.Perm V := τ * ρ.toEquiv
-    have hηM : η • M' = N'.1 := by
+    have hηM : η • M' = N'.val := by
       have hρM : ρ.toEquiv • M' = M' :=
         StructureSpace.smul_eq_self_iff_exists_aut.mpr ⟨ρ, rfl⟩
       rw [mul_smul, hρM, hτ]
@@ -713,88 +720,88 @@ theorem hasNoAlgebraicity_of_exists_smulInvariantMeasure_isoClass
       exact (isUltrahomogeneous_iff_sameQFType.mp hRUH.1 _ _).mpr ⟨σ, hσeq⟩
   have hpt : ∀ N' : M'.isoClass,
       ∑' y : ↥(Set.range c)ᶜ,
-        ((E ∩ {N'' : M'.isoClass | N''.1.relEval R (Fin.snoc c y.1) = true}).indicator
+        ((E ∩ {N'' : M'.isoClass | N''.val.relEval R (Fin.snoc c y.val) = true}).indicator
           (fun _ ↦ (1 : ℝ≥0∞)) N') =
         (O.card : ℝ≥0∞) * (E.indicator (fun _ ↦ (1 : ℝ≥0∞)) N') := fun N' ↦ by
     classical
     by_cases hN' : N' ∈ E
     · obtain ⟨η, -, hηa, hfib⟩ := hfiber N' hN'
       rw [Set.indicator_of_mem hN', mul_one]
-      let f : O → ↥(Set.range c)ᶜ := fun w ↦ ⟨η w.1, fun ⟨i, hi⟩ ↦
-        hdisjO w.1 w.2 ⟨i, η.injective ((congrFun hηa i).trans hi)⟩⟩
+      let f : O → ↥(Set.range c)ᶜ := fun w ↦ ⟨η w.val, fun ⟨i, hi⟩ ↦
+        hdisjO w.val w.property ⟨i, η.injective ((congrFun hηa i).trans hi)⟩⟩
       have hf_inj : Function.Injective f := fun _ _ h ↦
         Subtype.ext (η.injective (congrArg Subtype.val h))
       let s : Finset ↥(Set.range c)ᶜ := Finset.univ.image f
       rw [tsum_eq_sum (s := s)]
       · have hconst_sum : ∑ y ∈ s,
-            (E ∩ {N'' : M'.isoClass | N''.1.relEval R (Fin.snoc c y.1) = true}).indicator
+            (E ∩ {N'' : M'.isoClass | N''.val.relEval R (Fin.snoc c y.val) = true}).indicator
               (fun _ ↦ (1 : ℝ≥0∞)) N' = ∑ _ ∈ s, (1 : ℝ≥0∞) :=
           Finset.sum_congr rfl fun y hy ↦ by
             dsimp only [s] at hy
             obtain ⟨w, -, rfl⟩ := Finset.mem_image.mp hy
-            have hmem_fib : (f w).1 ∈ {z : V | N'.1.relEval R (Fin.snoc c z) = true} := by
-              rw [hfib]; exact ⟨w.1, w.2, rfl⟩
+            have hmem_fib : (f w).val ∈ {z : V | N'.val.relEval R (Fin.snoc c z) = true} := by
+              rw [hfib]; exact ⟨w.val, w.property, rfl⟩
             exact Set.indicator_of_mem
-              (s := E ∩ {N'' : M'.isoClass | N''.1.relEval R (Fin.snoc c (f w).1) = true})
+              (s := E ∩ {N'' : M'.isoClass | N''.val.relEval R (Fin.snoc c (f w).val) = true})
               ⟨hN', hmem_fib⟩ _
         rw [hconst_sum, Finset.sum_const, Finset.card_image_of_injective _ hf_inj,
           Finset.card_univ, Fintype.card_coe, nsmul_eq_mul, mul_one]
       · intro y hy
         by_contra hne
-        have hy_mem : N' ∈ E ∩ {N'' : M'.isoClass | N''.1.relEval R (Fin.snoc c y.1) = true} :=
+        have hy_mem : N' ∈ E ∩ {N'' : M'.isoClass | N''.val.relEval R (Fin.snoc c y.val) = true} :=
           by_contra fun hnot ↦ hne (Set.indicator_of_notMem hnot _)
-        have hyR : y.1 ∈ {z : V | N'.1.relEval R (Fin.snoc c z) = true} := hy_mem.2
+        have hyR : y.val ∈ {z : V | N'.val.relEval R (Fin.snoc c z) = true} := hy_mem.2
         rw [hfib] at hyR
         rcases hyR with ⟨w, hwO, hwy⟩
         exact hy (Finset.mem_image.mpr ⟨(⟨w, hwO⟩ : O), Finset.mem_univ _, Subtype.ext hwy⟩)
     · rw [Set.indicator_of_notMem hN', mul_zero]
       have hzero : ∀ y : ↥(Set.range c)ᶜ,
-          (E ∩ {N'' : M'.isoClass | N''.1.relEval R (Fin.snoc c y.1) = true}).indicator
+          (E ∩ {N'' : M'.isoClass | N''.val.relEval R (Fin.snoc c y.val) = true}).indicator
             (fun _ ↦ (1 : ℝ≥0∞)) N' = 0 := fun y ↦
         Set.indicator_of_notMem
-          (s := E ∩ {N'' : M'.isoClass | N''.1.relEval R (Fin.snoc c y.1) = true})
+          (s := E ∩ {N'' : M'.isoClass | N''.val.relEval R (Fin.snoc c y.val) = true})
           (fun h ↦ hN' h.1) _
       simp only [hzero, tsum_zero]
   obtain ⟨y₁₀, hy₁₀⟩ := (Set.finite_range c).infinite_compl.nonempty
   let y₁ : ↥(Set.range c)ᶜ := ⟨y₁₀, hy₁₀⟩
   have hconst : ∀ y : ↥(Set.range c)ᶜ,
-      μX (E ∩ {N' : M'.isoClass | N'.1.relEval R (Fin.snoc c y.1) = true}) =
-        μX (E ∩ {N' : M'.isoClass | N'.1.relEval R (Fin.snoc c y₁.1) = true}) := by
+      μX (E ∩ {N' : M'.isoClass | N'.val.relEval R (Fin.snoc c y.val) = true}) =
+        μX (E ∩ {N' : M'.isoClass | N'.val.relEval R (Fin.snoc c y₁.val) = true}) := by
     intro y
     classical
-    let σ : _root_.Equiv.Perm V := _root_.Equiv.swap y.1 y₁.1
+    let σ : _root_.Equiv.Perm V := _root_.Equiv.swap y.val y₁.val
     have hσc : (σ : V → V) ∘ c = c := funext fun i ↦
-      _root_.Equiv.swap_apply_of_ne_of_ne (fun h ↦ y.2 ⟨i, h⟩) (fun h ↦ y₁.2 ⟨i, h⟩)
-    have hσ_snoc : (σ : V → V) ∘ Fin.snoc c y.1 = Fin.snoc c y₁.1 := funext <| Fin.lastCases
+      _root_.Equiv.swap_apply_of_ne_of_ne (fun h ↦ y.property ⟨i, h⟩) (fun h ↦ y₁.property ⟨i, h⟩)
+    have hσ_snoc : (σ : V → V) ∘ Fin.snoc c y.val = Fin.snoc c y₁.val := funext <| Fin.lastCases
       (by simp [σ]) fun i ↦ by simpa using congrFun hσc i
     have hpre : (σ • · : M'.isoClass → M'.isoClass) ⁻¹'
-        (E ∩ {N' : M'.isoClass | N'.1.relEval R (Fin.snoc c y.1) = true}) =
-        (E ∩ {N' : M'.isoClass | N'.1.relEval R (Fin.snoc c y₁.1) = true}) := by
+        (E ∩ {N' : M'.isoClass | N'.val.relEval R (Fin.snoc c y.val) = true}) =
+        (E ∩ {N' : M'.isoClass | N'.val.relEval R (Fin.snoc c y₁.val) = true}) := by
       ext N'
       simp only [mem_preimage, mem_inter_iff, mem_ofPred_eq, E,
         StructureSpace.coe_smul_isoClass, StructureSpace.relEval_smul]
-      have hσinv : σ.symm = σ := _root_.Equiv.symm_swap y.1 y₁.1
+      have hσinv : σ.symm = σ := _root_.Equiv.symm_swap y.val y₁.val
       rw [hσinv, show (σ : V → V) ∘ c = c from hσc, hσ_snoc]
     rw [← hpre, measure_preimage_smul]
   have hint :
       ∑' y : ↥(Set.range c)ᶜ,
-        μX (E ∩ {N' : M'.isoClass | N'.1.relEval R (Fin.snoc c y.1) = true}) =
+        μX (E ∩ {N' : M'.isoClass | N'.val.relEval R (Fin.snoc c y.val) = true}) =
         (O.card : ℝ≥0∞) * μX E := by
     have hts : ∫⁻ N', ∑' y : ↥(Set.range c)ᶜ,
-        ((E ∩ {N'' : M'.isoClass | N''.1.relEval R (Fin.snoc c y.1) = true}).indicator
+        ((E ∩ {N'' : M'.isoClass | N''.val.relEval R (Fin.snoc c y.val) = true}).indicator
           (fun _ ↦ (1 : ℝ≥0∞)) N') ∂μX =
         ∫⁻ N', (O.card : ℝ≥0∞) * (E.indicator (fun _ ↦ (1 : ℝ≥0∞)) N') ∂μX :=
       lintegral_congr hpt
     rw [lintegral_tsum
         (f := fun (y : ↥(Set.range c)ᶜ) (N'' : M'.isoClass) ↦
-          (E ∩ {N'' : M'.isoClass | N''.1.relEval R (Fin.snoc c y.1) = true}).indicator
+          (E ∩ {N'' : M'.isoClass | N''.val.relEval R (Fin.snoc c y.val) = true}).indicator
             (fun _ ↦ (1 : ℝ≥0∞)) N'')
-        (fun y ↦ (measurable_const.indicator (hE_y_meas y.1)).aemeasurable),
+        (fun y ↦ (measurable_const.indicator (hE_y_meas y.val)).aemeasurable),
       lintegral_const_mul _ (measurable_const.indicator hE_meas)] at hts
     simp_rw [lintegral_indicator (hE_y_meas _), lintegral_indicator hE_meas,
       setLIntegral_const, one_mul] at hts
     exact hts
-  let q := μX (E ∩ {N' : M'.isoClass | N'.1.relEval R (Fin.snoc c y₁.1) = true})
+  let q := μX (E ∩ {N' : M'.isoClass | N'.val.relEval R (Fin.snoc c y₁.val) = true})
   have hts_q : ∑' _ : ↥(Set.range c)ᶜ, q = (O.card : ℝ≥0∞) * μX E := by
     dsimp only [q]
     rw [tsum_congr fun y ↦ (hconst y).symm]
@@ -811,9 +818,9 @@ theorem hasNoAlgebraicity_of_exists_smulInvariantMeasure_isoClass
       ENNReal.mul_lt_top (ENNReal.natCast_lt_top _) (measure_lt_top μX E)
     exact hlt.ne hts_q.symm
 
-/-- **Ackerman–Freer–Patel Characterization (`\label{thm:la-ackerman-freer-patel}`):**
+/-- **Ackerman–Freer–Patel Characterization:**
 over a countably infinite carrier `V` in a countable first-order vocabulary `L`, a structure
-`M : StructureSpace L V` admits an `Equiv.Perm V`-invariant Borel probability measure
+`M: StructureSpace L V` admits an `Equiv.Perm V`-invariant Borel probability measure
 concentrated on its isomorphism orbit `M.isoClass` iff `M.toStructure` has no algebraicity. -/
 theorem exists_smulInvariantMeasure_isoClass_iff
     [Countable V] [Infinite V] [MeasurableSpace V] [DiscreteMeasurableSpace V]
@@ -846,8 +853,8 @@ end MainTheorem
 
 section FiniteAndExamples
 
-/-- Finite-carrier sharpness (`\label{rem:la-finite-and-examples}`): on every nonempty finite
-carrier `V`, every structure `M : StructureSpace L V` admits an `Equiv.Perm V`-invariant Borel
+/-- Finite-carrier sharpness: on every nonempty finite
+carrier `V`, every structure `M: StructureSpace L V` admits an `Equiv.Perm V`-invariant Borel
 probability measure on `M.isoClass` even though `HasNoAlgebraicity` fails. -/
 theorem exists_smulInvariantMeasure_isoClass_of_finite {L : Language.{u, v}} {V : Type w}
     [Finite V] [Nonempty V] [MeasurableSpace V] [DiscreteMeasurableSpace V]
@@ -951,7 +958,7 @@ private def shiftAut_intSucc (k : ℤ) :
       change x 1 + k = x 0 + k + 1 ↔ x 1 = x 0 + 1
       omega
 
-/-- Negative witness (`\label{rem:la-finite-and-examples}`): the integer successor structure
+/-- Negative witness: the integer successor structure
 `(ℤ, S)` satisfies `autAcl ∅ = ∅` yet `autAcl {0} = Set.univ`, and hence admits no
 `_root_.Equiv.Perm ℤ`-invariant Borel probability measure concentrated on its isomorphism orbit. -/
 theorem not_exists_smulInvariantMeasure_int_succ :

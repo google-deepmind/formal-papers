@@ -57,6 +57,11 @@ product Cantor spaces under standard Lean axioms, building on
   `Descriptive.not_borelReducible_eZeroNat_eZeroFin`,
   `Descriptive.borelStrictlyReducible_eZero_eZeroNat`,
   `Descriptive.borelStrictlyReducible_eZeroFin_eZeroNat`
+
+## References
+
+* Assaf Shani, *Generic dichotomy for homomorphisms for $E_0^\mathbb{N}$*, arXiv:2408.01261
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -291,11 +296,11 @@ theorem not_isRegularBorel_bot_fin_three : ¬ (⊥ : Setoid (Fin 3)).IsRegularBo
     ⟨measurable_of_countable f, fun _ _ h ↦ congrArg f h⟩
   obtain ⟨y, hred⟩ := hreg (⊥ : Setoid Bool) isBorel_bot hstrict hf
   obtain ⟨g, -, hg⟩ := borelReducible_iff.mp hred
-  have hsurj : Surjective (fun i : Fin 3 ↦ (g i).1) :=
+  have hsurj : Surjective (fun i : Fin 3 ↦ (g i).val) :=
     Finite.surjective_of_injective fun i j hij ↦ (hg i j).mpr hij
   obtain ⟨i₀, hi₀⟩ := hsurj 0; obtain ⟨i₂, hi₂⟩ := hsurj 2
-  have hy₀ : f 0 = y := by simpa [hi₀] using (g i₀).2
-  have hy₂ : f 2 = y := by simpa [hi₂] using (g i₂).2
+  have hy₀ : f 0 = y := by simpa [hi₀] using (g i₀).property
+  have hy₂ : f 2 = y := by simpa [hi₂] using (g i₂).property
   have h02 : f 0 = f 2 := hy₀.trans hy₂.symm; revert h02; decide
 
 /-- Three-class equality `(⊥ : Setoid (Fin 3))` is not prime among Borel equivalence relations. -/
@@ -466,10 +471,11 @@ lemma finSuppBitFlip_def (X Y : Type*) :
 /-- For countable `X` and `Y`, `finSuppBitFlip X Y` is countable. -/
 instance instCountableFinSuppBitFlip (X Y : Type*) [Countable X] [Countable Y] :
     Countable (finSuppBitFlip X Y) := by
-  have hfin : ∀ γ : finSuppBitFlip X Y, {p : Y × X | γ.1 p.1 p.2 = true}.Finite := fun γ ↦ by
-    refine (γ.2.biUnion fun y _ ↦ (finite_singleton y).prod (γ.1 y).finite_support).subset ?_
-    rintro ⟨y, x⟩ (hx : γ.1 y x = true)
-    have hy : γ.1 y ≠ 1 := fun h1 ↦ by
+  have hfin : ∀ γ : finSuppBitFlip X Y, {p : Y × X | γ.val p.1 p.2 = true}.Finite := fun γ ↦ by
+    refine (γ.property.biUnion fun y _ ↦ (finite_singleton y).prod
+        (γ.val y).finite_support).subset ?_
+    rintro ⟨y, x⟩ (hx : γ.val y x = true)
+    have hy : γ.val y ≠ 1 := fun h1 ↦ by
       have hfalse : (1 : BitFlip X) x = true := h1 ▸ hx
       simp at hfalse
     exact mem_biUnion hy ⟨rfl, hx⟩
@@ -477,7 +483,7 @@ instance instCountableFinSuppBitFlip (X Y : Type*) [Countable X] [Countable Y] :
   dsimp at hEq; ext y x
   have hp : (y, x) ∈ (hfin γ₁).toFinset ↔ (y, x) ∈ (hfin γ₂).toFinset := by rw [hEq]
   simp only [Finite.mem_toFinset, mem_ofPred_eq] at hp
-  cases h₁ : γ₁.1 y x <;> cases h₂ : γ₂.1 y x <;> simp_all
+  cases h₁ : γ₁.val y x <;> cases h₂ : γ₂.val y x <;> simp_all
 
 /-- Every `finSuppBitFlip X Y`-orbit in `Y → X → Bool` is dense, for arbitrary `X` and `Y`. -/
 theorem dense_orbit_finSuppBitFlip {X Y : Type*} (u : Y → X → Bool) :
@@ -527,7 +533,7 @@ instance instIsTopologicallyTransitivePiBitFlip (X Y : Type*) :
     obtain ⟨γ, _, ⟨u, hu, rfl⟩, hzV⟩ :=
       MulAction.IsTopologicallyTransitive.exists_smul_inter (M := finSuppBitFlip X Y)
         hUo hUne hVo hVne
-    exact ⟨γ.1, γ.1 • u, ⟨u, hu, rfl⟩, hzV⟩
+    exact ⟨γ.val, γ.val • u, ⟨u, hu, rfl⟩, hzV⟩
 
 /-- Topological transitivity of `BitFlip X` on `X → Bool` for every type `X`. -/
 instance instIsTopologicallyTransitiveBitFlip (X : Type*) :
@@ -575,12 +581,12 @@ lemma eZeroNat_def : eZeroNat = eZeroPow ℕ := rfl
     eZeroNat x y ↔ ∀ i : ℕ, TauCeti.eZero (x i) (y i) := Iff.rfl
 
 /-- Prefix projection `Descriptive.eZeroProj k : (ℕ → ℕ → Bool) → (Fin k → ℕ → Bool)`. -/
-def eZeroProj (k : ℕ) (x : ℕ → ℕ → Bool) (i : Fin k) : ℕ → Bool := x i.1
+def eZeroProj (k : ℕ) (x : ℕ → ℕ → Bool) (i : Fin k) : ℕ → Bool := x i.val
 
-lemma eZeroProj_def (k : ℕ) : eZeroProj k = fun x i ↦ x i.1 := rfl
+lemma eZeroProj_def (k : ℕ) : eZeroProj k = fun x i ↦ x i.val := rfl
 
 @[simp, grind =] lemma eZeroProj_apply (k : ℕ) (x : ℕ → ℕ → Bool) (i : Fin k) :
-    eZeroProj k x i = x i.1 := rfl
+    eZeroProj k x i = x i.val := rfl
 
 /-- The orbit equivalence relation of `BitFlip ℕ` on `ℕ → Bool` equals `TauCeti.eZero`. -/
 theorem orbitRel_bitFlip_nat_eq_eZero :
@@ -626,30 +632,31 @@ theorem analyticSet_eZeroNat :
 
 /-- Continuity of the prefix projection `Descriptive.eZeroProj k`. -/
 @[fun_prop] theorem continuous_eZeroProj (k : ℕ) : Continuous (eZeroProj k) :=
-  continuous_pi fun i ↦ continuous_apply i.1
+  continuous_pi fun i ↦ continuous_apply i.val
 
 /-- Measurability of the prefix projection `Descriptive.eZeroProj k`. -/
 @[fun_prop] theorem measurable_eZeroProj (k : ℕ) : Measurable (eZeroProj k) :=
-  Measurable.of_eval fun i ↦ measurable_pi_apply i.1
+  Measurable.of_eval fun i ↦ measurable_pi_apply i.val
 
 /-- For every `k : ℕ`, `Descriptive.eZeroProj k` is a Borel homomorphism `eZeroNat → eZeroFin k`. -/
 theorem isBorelHom_eZeroProj (k : ℕ) : eZeroNat.IsBorelHom (eZeroFin k) (eZeroProj k) :=
-  ⟨measurable_eZeroProj k, fun _ _ h i ↦ h i.1⟩
+  ⟨measurable_eZeroProj k, fun _ _ h i ↦ h i.val⟩
 
 /-- Coordinate-interleaving homeomorphism `(Fin k → ℕ → Bool) ≃ₜ (ℕ → Bool)` for `0 < k`, sending
 `u` to `fun m ↦ u ⟨m % k, Nat.mod_lt m hk⟩ (m / k)` with inverse `fun z i n ↦ z (k * n + i.1)`. -/
 def eZeroFinHomeomorph {k : ℕ} (hk : 0 < k) : (Fin k → ℕ → Bool) ≃ₜ (ℕ → Bool) where
   toFun u m := u ⟨m % k, Nat.mod_lt m hk⟩ (m / k)
-  invFun z i n := z (k * n + i.1)
+  invFun z i n := z (k * n + i.val)
   left_inv u := funext fun i ↦ funext fun n ↦ by
-    have hmod : (k * n + i.1) % k = i.1 := by rw [Nat.mul_add_mod, Nat.mod_eq_of_lt i.2]
-    have hdiv : (k * n + i.1) / k = n := by rw [Nat.mul_add_div hk, Nat.div_eq_of_lt i.2, add_zero]
+    have hmod : (k * n + i.val) % k = i.val := by rw [Nat.mul_add_mod, Nat.mod_eq_of_lt i.isLt]
+    have hdiv : (k * n + i.val) / k = n := by
+        rw [Nat.mul_add_div hk, Nat.div_eq_of_lt i.isLt, add_zero]
     simp only [hdiv]; exact congrArg (fun j : Fin k ↦ u j n) (Fin.ext hmod)
   right_inv z := funext fun m ↦ congrArg z (Nat.div_add_mod m k)
   continuous_toFun := continuous_pi fun m ↦
     (continuous_apply (m / k)).comp (continuous_apply (⟨m % k, Nat.mod_lt m hk⟩ : Fin k))
   continuous_invFun :=
-    continuous_pi fun i ↦ continuous_pi fun n ↦ continuous_apply (k * n + i.1)
+    continuous_pi fun i ↦ continuous_pi fun n ↦ continuous_apply (k * n + i.val)
 
 lemma eZeroFinHomeomorph_def {k : ℕ} (hk : 0 < k) :
     (eZeroFinHomeomorph hk : (Fin k → ℕ → Bool) → ℕ → Bool) =
@@ -661,7 +668,7 @@ lemma eZeroFinHomeomorph_def {k : ℕ} (hk : 0 < k) :
 
 @[simp, grind =] lemma eZeroFinHomeomorph_symm_apply {k : ℕ} (hk : 0 < k)
     (z : ℕ → Bool) (i : Fin k) (n : ℕ) :
-    (eZeroFinHomeomorph hk).symm z i n = z (k * n + i.1) := rfl
+    (eZeroFinHomeomorph hk).symm z i n = z (k * n + i.val) := rfl
 
 /-- Coordinate interleaving `eZeroFinHomeomorph hk` reduces `eZeroFin k` to `TauCeti.eZero`. -/
 theorem eZero_eZeroFinHomeomorph_iff {k : ℕ} (hk : 0 < k) {u v : Fin k → ℕ → Bool} :
@@ -671,11 +678,11 @@ theorem eZero_eZeroFinHomeomorph_iff {k : ℕ} (hk : 0 < k) {u v : Fin k → ℕ
     rw [TauCeti.eZero_iff, eventually_atTop] at h ⊢
     obtain ⟨M, hM⟩ := h
     refine ⟨M, fun n hn ↦ ?_⟩
-    have hm : M ≤ k * n + i.1 :=
+    have hm : M ≤ k * n + i.val :=
       hn.trans ((Nat.le_mul_of_pos_left n hk).trans (Nat.le_add_right _ _))
     have hleft := congrFun (congrFun ((eZeroFinHomeomorph hk).symm_apply_apply u) i) n
     have hright := congrFun (congrFun ((eZeroFinHomeomorph hk).symm_apply_apply v) i) n
-    exact hleft.symm.trans ((hM (k * n + i.1) hm).trans hright)
+    exact hleft.symm.trans ((hM (k * n + i.val) hm).trans hright)
   · intro h
     obtain ⟨N, hN⟩ := eventually_atTop.mp (eventually_all.mpr fun i ↦ TauCeti.eZero_iff.mp (h i))
     refine TauCeti.eZero_iff.mpr (eventually_atTop.mpr ⟨k * N, fun m hm ↦ ?_⟩)
@@ -711,7 +718,7 @@ theorem borelReducible_eZeroFin_eZeroNat (k : ℕ) : (eZeroFin k).BorelReducible
     · exact continuous_apply (⟨m, h⟩ : Fin k)
     · exact continuous_const
   refine Setoid.borelReducible_iff.mpr ⟨pad, hcont.measurable, fun u v ↦ ⟨fun h m ↦ ?_, fun h i ↦
-    by simpa [pad, i.2] using h i.1⟩⟩
+    by simpa [pad, i.isLt] using h i.val⟩⟩
   dsimp [pad]; split_ifs with hm
   · exact h ⟨m, hm⟩
   · exact TauCeti.eZero.refl _
@@ -719,8 +726,8 @@ theorem borelReducible_eZeroFin_eZeroNat (k : ℕ) : (eZeroFin k).BorelReducible
 private def splitPiHomeomorph (α : Type*) [TopologicalSpace α] (k : ℕ) :
     ((Fin k → α) × (ℕ → α)) ≃ₜ (ℕ → α) where
   toFun p m := if h : m < k then p.1 ⟨m, h⟩ else p.2 (m - k)
-  invFun x := (fun i ↦ x i.1, fun n ↦ x (k + n))
-  left_inv := fun ⟨a, b⟩ ↦ Prod.ext (funext fun i ↦ dite_eq_left i.2) (funext fun n ↦ by
+  invFun x := (fun i ↦ x i.val, fun n ↦ x (k + n))
+  left_inv := fun ⟨a, b⟩ ↦ Prod.ext (funext fun i ↦ dite_eq_left i.isLt) (funext fun n ↦ by
     dsimp; rw [dite_eq_right (by omega)]; exact congrArg b (by omega))
   right_inv x := funext fun m ↦ by dsimp; split_ifs with hm <;> [rfl; exact congrArg x (by omega)]
   continuous_toFun := continuous_pi fun m ↦ by
@@ -728,7 +735,7 @@ private def splitPiHomeomorph (α : Type*) [TopologicalSpace α] (k : ℕ) :
     · exact (continuous_apply (⟨m, hm⟩ : Fin k)).comp continuous_fst
     · exact (continuous_apply (m - k)).comp continuous_snd
   continuous_invFun :=
-    (continuous_pi fun i ↦ continuous_apply i.1).prodMk
+    (continuous_pi fun i ↦ continuous_apply i.val).prodMk
       (continuous_pi fun n ↦ continuous_apply (k + n))
 
 private lemma splitPiHomeomorph_apply_lt {α : Type*} [TopologicalSpace α] {k m : ℕ} (hm : m < k)
@@ -779,23 +786,24 @@ private lemma exists_cylinder_stabilization_of_continuousOn
     exact Eventually.of_forall fun g ↦ inter_mem hC_res
       (tendsto_residual_of_isOpenMap (continuous_const_smul g) (isOpenMap_smul g) hC_res)
   have : Nonempty Z₀ := (dense_of_mem_residual hZ₀_res).nonempty.to_subtype
-  let F : ℕ → Set Z₀ := fun N ↦ {p : Z₀ | ∀ j ≥ N, r p.1.1 j = r (p.1.2 • p.1.1) j}
+  let F : ℕ → Set Z₀ := fun N ↦ {p : Z₀ | ∀ j ≥ N, r p.val.1 j = r (p.val.2 • p.val.1) j}
   have hF_closed : ∀ N : ℕ, IsClosed (F N) := fun N ↦ by
-    have hc₁ : Continuous (fun p : Z₀ ↦ r p.1.1) :=
-      hr_cont.comp_continuous (continuous_fst.comp continuous_subtype_val) fun p ↦ p.2.1
-    have hc₂ : Continuous (fun p : Z₀ ↦ r (p.1.2 • p.1.1)) :=
-      hr_cont.comp_continuous (hact_cont.comp continuous_subtype_val) fun p ↦ p.2.2
-    have heq : F N = ⋂ (j : ℕ) (_ : N ≤ j), {p : Z₀ | r p.1.1 j = r (p.1.2 • p.1.1) j} := by
+    have hc₁ : Continuous (fun p : Z₀ ↦ r p.val.1) :=
+      hr_cont.comp_continuous (continuous_fst.comp continuous_subtypeVal) fun p ↦ p.property.1
+    have hc₂ : Continuous (fun p : Z₀ ↦ r (p.val.2 • p.val.1)) :=
+      hr_cont.comp_continuous (hact_cont.comp continuous_subtypeVal) fun p ↦ p.property.2
+    have heq : F N = ⋂ (j : ℕ) (_ : N ≤ j), {p : Z₀ | r p.val.1 j = r (p.val.2 • p.val.1) j} := by
       ext p; simp [F]
     rw [heq]
     exact isClosed_iInter fun j ↦ isClosed_iInter fun _ ↦
       isClosed_eq ((continuous_apply j).comp hc₁) ((continuous_apply j).comp hc₂)
   have hF_cover : (⋃ N : ℕ, F N) = univ := by
     ext p; simp only [mem_iUnion, mem_univ, iff_true, F]
-    have horb : (MulAction.orbitRel G X) (p.1.2 • p.1.1) p.1.1 := MulAction.mem_orbit p.1.1 p.1.2
+    have horb : (MulAction.orbitRel G X) (p.val.2 • p.val.1) p.val.1 :=
+        MulAction.mem_orbit p.val.1 p.val.2
     rw [orbitRel_pi_bitFlip_eq_eZeroPow] at horb
     exact eventually_atTop.mp
-      (TauCeti.eZero_iff.mp ((hr_rel p.1.1 (p.1.2 • p.1.1)).mp ((eZeroPow ℕ).symm horb)))
+      (TauCeti.eZero_iff.mp ((hr_rel p.val.1 (p.val.2 • p.val.1)).mp ((eZeroPow ℕ).symm horb)))
   have hex_int : ∃ N : ℕ, (interior (F N)).Nonempty := by
     by_contra! hemp
     have hd : Dense (⋂ N : ℕ, (F N)ᶜ) := BaireSpace.baire_property (fun N ↦ (F N)ᶜ)
@@ -805,11 +813,11 @@ private lemma exists_cylinder_stabilization_of_continuousOn
     exact (by rwa [← compl_iUnion, hF_cover, compl_univ] at hp : p ∈ (∅ : Set Z₀))
   obtain ⟨N, p₀, hp₀⟩ := hex_int
   obtain ⟨O, hO_open, hO_eq⟩ := isOpen_induced_iff.mp (isOpen_interior (s := F N))
-  have hp₀O : p₀.1 ∈ O := by change p₀ ∈ Subtype.val ⁻¹' O; rw [hO_eq]; exact hp₀
+  have hp₀O : p₀.val ∈ O := by change p₀ ∈ Subtype.val ⁻¹' O; rw [hO_eq]; exact hp₀
   obtain ⟨U_X, U_G, hUX_open, hUG_open, hx₀U, hg₀U, hprodO⟩ :=
-    isOpen_prod_iff.mp hO_open p₀.1.1 p₀.1.2 hp₀O
-  obtain ⟨I_X, V_coord, hVX, hVX_sub⟩ := isOpen_pi_iff.mp hUX_open p₀.1.1 hx₀U
-  obtain ⟨I_G, W_coord, hWG, hWG_sub⟩ := isOpen_pi_iff.mp hUG_open p₀.1.2 hg₀U
+    isOpen_prod_iff.mp hO_open p₀.val.1 p₀.val.2 hp₀O
+  obtain ⟨I_X, V_coord, hVX, hVX_sub⟩ := isOpen_pi_iff.mp hUX_open p₀.val.1 hx₀U
+  obtain ⟨I_G, W_coord, hWG, hWG_sub⟩ := isOpen_pi_iff.mp hUG_open p₀.val.2 hg₀U
   let k : ℕ := (I_X ∪ I_G).sup id + 1
   have hk_IX : ∀ m ∈ I_X, m < k := fun m hm ↦
     Nat.lt_succ_of_le (Finset.le_sup (f := id) (Finset.mem_union_left I_G hm))
@@ -817,14 +825,14 @@ private lemma exists_cylinder_stabilization_of_continuousOn
     Nat.lt_succ_of_le (Finset.le_sup (f := id) (Finset.mem_union_right I_X hm))
   let eX := splitPiHomeomorph (ℕ → Bool) k
   let eG := splitPiHomeomorph (BitFlip ℕ) k
-  let g₀_lt : Fin k → BitFlip ℕ := fun i ↦ p₀.1.2 i.1
-  let V_lt : Set (Fin k → ℕ → Bool) := {a | ∀ i : Fin k, i.1 ∈ I_X → a i ∈ V_coord i.1}
+  let g₀_lt : Fin k → BitFlip ℕ := fun i ↦ p₀.val.2 i.val
+  let V_lt : Set (Fin k → ℕ → Bool) := {a | ∀ i : Fin k, i.val ∈ I_X → a i ∈ V_coord i.val}
   have hV_lt_open : IsOpen V_lt := by
-    have heq : V_lt = ⋂ (i : Fin k) (_ : i.1 ∈ I_X), (fun a : Fin k → ℕ → Bool ↦ a i) ⁻¹'
-        V_coord i.1 := by ext a; simp [V_lt]
+    have heq : V_lt = ⋂ (i : Fin k) (_ : i.val ∈ I_X), (fun a : Fin k → ℕ → Bool ↦ a i) ⁻¹'
+        V_coord i.val := by ext a; simp [V_lt]
     rw [heq]
     exact isOpen_iInter_of_finite fun i ↦ isOpen_iInter_of_finite fun hi ↦
-      (hVX i.1 hi).1.preimage (continuous_apply i)
+      (hVX i.val hi).1.preimage (continuous_apply i)
   have hsec_res : {a : Fin k → ℕ → Bool | {b : X | eX (a, b) ∈ C} ∈ residual X} ∈
       residual (Fin k → ℕ → Bool) :=
     TauCeti.eventually_eventually_left_of_mem_residual
@@ -832,7 +840,7 @@ private lemma exists_cylinder_stabilization_of_continuousOn
   obtain ⟨a, haV, ha_res, ha'_res⟩ :=
     (dense_of_mem_residual (inter_mem hsec_res (tendsto_residual_of_isOpenMap
       (continuous_const_smul g₀_lt) (isOpenMap_smul g₀_lt) hsec_res))).inter_open_nonempty
-      V_lt hV_lt_open ⟨fun i ↦ p₀.1.1 i.1, fun i hi ↦ (hVX i.1 hi).2⟩
+      V_lt hV_lt_open ⟨fun i ↦ p₀.val.1 i.val, fun i hi ↦ (hVX i.val hi).2⟩
   refine ⟨N, k, g₀_lt, a, ha_res, ha'_res, fun b h hbC hgbC j hj ↦ ?_⟩
   have hact := smul_splitPiHomeomorph k g₀_lt h a b
   have hxU : eX (a, b) ∈ U_X := hVX_sub fun m hm ↦ by
@@ -878,7 +886,7 @@ theorem not_borelReducible_eZeroNat_eZero : ¬ eZeroNat.BorelReducible TauCeti.e
     have hδb_base := hC_inv_sub (hC_inv_smul hb δ)
     have h₁ : r (eX (a, b)) j = r (eX (a', b)) j := by
       simpa [eX, a'] using hstab b 1 hb_base.1 (by simpa [a'] using hb_base.2) j hj
-    exact (hstab b δ.1 hb_base.1 hδb_base.2 j hj).symm.trans h₁
+    exact (hstab b δ.val hb_base.1 hδb_base.2 j hj).symm.trans h₁
   have hconst : ∀ j : ℕ, N ≤ j → ∃ c : Bool,
       {b : X | b ∈ C_inv ∧ r (eX (a', b)) j = c} ∈ residual X := fun j hj ↦ by
     let B : Set X := {b : X | b ∈ C_inv ∧ r (eX (a', b)) j = true}

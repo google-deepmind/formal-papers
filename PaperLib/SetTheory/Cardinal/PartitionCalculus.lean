@@ -258,16 +258,16 @@ variable {X α : Type*}
 /-- Given `c : {s : Finset X // s.card = n} → α`, `H : Set X` is *`c`-monochromatic* if some `i : α`
 satisfies `c s = i` whenever `(s.1 : Set X) ⊆ H`. -/
 def IsMonochromatic (n : ℕ) (c : {s : Finset X // s.card = n} → α) (H : Set X) : Prop :=
-  ∃ i : α, ∀ s : {s : Finset X // s.card = n}, (s.1 : Set X) ⊆ H → c s = i
+  ∃ i : α, ∀ s : {s : Finset X // s.card = n}, (s.val : Set X) ⊆ H → c s = i
 
 theorem isMonochromatic_def (n : ℕ) (c : {s : Finset X // s.card = n} → α) (H : Set X) :
     IsMonochromatic n c H =
-      ∃ i : α, ∀ s : {s : Finset X // s.card = n}, (s.1 : Set X) ⊆ H → c s = i := by rfl
+      ∃ i : α, ∀ s : {s : Finset X // s.card = n}, (s.val : Set X) ⊆ H → c s = i := by rfl
 
 @[simp, grind =]
 theorem isMonochromatic_iff {n : ℕ} {c : {s : Finset X // s.card = n} → α} {H : Set X} :
     IsMonochromatic n c H ↔
-      ∃ i : α, ∀ s : {s : Finset X // s.card = n}, (s.1 : Set X) ⊆ H → c s = i := by rfl
+      ∃ i : α, ∀ s : {s : Finset X // s.card = n}, (s.val : Set X) ⊆ H → c s = i := by rfl
 
 /-- Monochromaticity is downward closed under subset inclusion. -/
 @[gcongr] theorem IsMonochromatic.mono {n : ℕ} {c : {s : Finset X // s.card = n} → α} {H H' : Set X}
@@ -278,21 +278,21 @@ theorem isMonochromatic_iff {n : ℕ} {c : {s : Finset X // s.card = n} → α} 
 /-- Transporting monochromaticity forward along an injective embedding `e : Y ↪ X`. -/
 theorem IsMonochromatic.image_embedding {Y : Type*} {n : ℕ}
     {c : {s : Finset X // s.card = n} → α} (e : Y ↪ X) {H : Set Y}
-    (hH : IsMonochromatic n (fun s ↦ c ⟨s.1.map e, by rw [Finset.card_map, s.2]⟩) H) :
+    (hH : IsMonochromatic n (fun s ↦ c ⟨s.val.map e, by rw [Finset.card_map, s.property]⟩) H) :
     IsMonochromatic n c (e '' H) := by
   obtain ⟨i, hi⟩ := hH
   refine ⟨i, fun s hs ↦ ?_⟩
-  choose g hgH hge using fun x : s.1 ↦ hs x.2
+  choose g hgH hge using fun x : s.val ↦ hs x.property
   have hg_inj : Injective g := fun x₁ x₂ h ↦ Subtype.ext (by rw [← hge x₁, ← hge x₂, h])
-  let t : Finset Y := s.1.attach.map ⟨g, hg_inj⟩
-  have hmap : t.map e = s.1 := by
+  let t : Finset Y := s.val.attach.map ⟨g, hg_inj⟩
+  have hmap : t.map e = s.val := by
     ext x
     refine ⟨fun hx ↦ ?_, fun hx ↦ Finset.mem_map.mpr
       ⟨g ⟨x, hx⟩, Finset.mem_map.mpr ⟨⟨x, hx⟩, Finset.mem_attach _ _, rfl⟩, hge ⟨x, hx⟩⟩⟩
     obtain ⟨y, hy, rfl⟩ := Finset.mem_map.mp hx
     obtain ⟨a, -, rfl⟩ := Finset.mem_map.mp hy
-    change e (g a) ∈ s.1; rw [hge a]; exact a.2
-  have ht_card : t.card = n := by rw [← Finset.card_map e, hmap, s.2]
+    change e (g a) ∈ s.val; rw [hge a]; exact a.property
+  have ht_card : t.card = n := by rw [← Finset.card_map e, hmap, s.property]
   have ht_sub : (t : Set Y) ⊆ H := fun y hy ↦ by
     obtain ⟨a, -, rfl⟩ := Finset.mem_map.mp (Finset.mem_coe.mp hy)
     exact hgH a
@@ -304,7 +304,7 @@ theorem IsMonochromatic.image_embedding {Y : Type*} {n : ℕ}
 theorem isMonochromatic_zero (c : {s : Finset X // s.card = 0} → α) (H : Set X) :
     IsMonochromatic 0 c H := by
   refine ⟨c ⟨∅, Finset.card_empty⟩, fun s _ ↦ ?_⟩
-  exact congrArg c (Subtype.ext (Finset.card_eq_zero.mp s.2))
+  exact congrArg c (Subtype.ext (Finset.card_eq_zero.mp s.property))
 
 /-- Concrete positive witness for `Set.IsMonochromatic` on `ℕ`. -/
 theorem isMonochromatic_const_nat (n : ℕ) (i : Fin 2) (H : Set ℕ) :
@@ -320,7 +320,7 @@ theorem exists_nontrivial_nat_isMonochromatic :
 /-- Concrete negative witness for `Set.IsMonochromatic` on `ℕ`. -/
 theorem not_isMonochromatic_zero_mem_univ_nat :
     ¬ IsMonochromatic 1
-      (fun s : {s : Finset ℕ // s.card = 1} ↦ if (0 : ℕ) ∈ s.1 then (0 : Fin 2) else 1)
+      (fun s : {s : Finset ℕ // s.card = 1} ↦ if (0 : ℕ) ∈ s.val then (0 : Fin 2) else 1)
       (univ : Set ℕ) := by
   rintro ⟨i, hi⟩
   have h0 := hi ⟨{0}, Finset.card_singleton 0⟩ (subset_univ _)
@@ -332,7 +332,7 @@ theorem not_isMonochromatic_zero_mem_univ_nat :
 theorem exists_nontrivial_nat_not_isMonochromatic :
     ∃ (c : {s : Finset ℕ // s.card = 1} → Fin 2) (H : Set ℕ),
       Nontrivial ℕ ∧ Nontrivial (Fin 2) ∧ H.Nontrivial ∧ ¬ IsMonochromatic 1 c H :=
-  ⟨fun s ↦ if (0 : ℕ) ∈ s.1 then 0 else 1, univ, inferInstance, inferInstance,
+  ⟨fun s ↦ if (0 : ℕ) ∈ s.val then 0 else 1, univ, inferInstance, inferInstance,
     ⟨0, trivial, 1, trivial, by decide⟩, not_isMonochromatic_zero_mem_univ_nat⟩
 
 /-- Given a unary set mapping `h : X → Set X`, a subset `H : Set X` is *pairwise `h`-free* if
@@ -479,7 +479,7 @@ theorem partitionArrow_one {κ : Cardinal.{u}} (hκ : ℵ₀ ≤ κ) (k : ℕ) :
       (Cardinal.isRegular_cof (Cardinal.isSuccLimit_ord hX_inf)).aleph0_le
   obtain ⟨a, ha⟩ := Cardinal.infinite_pigeonhole f hX_inf h_cof
   refine ⟨f ⁻¹' {a}, ha.trans hX, a.down, fun s hs ↦ ?_⟩
-  obtain ⟨x, hx⟩ := Finset.card_eq_one.mp s.2
+  obtain ⟨x, hx⟩ := Finset.card_eq_one.mp s.property
   have hx_mem : x ∈ f ⁻¹' {a} := hs (hx ▸ Finset.mem_singleton_self x)
   have hs_eq : s = ⟨{x}, Finset.card_singleton x⟩ := Subtype.ext hx
   exact hs_eq ▸ congrArg ULift.down (Set.mem_preimage.mp hx_mem)
@@ -499,7 +499,7 @@ theorem PartitionArrow.mono_left {κ κ' lam : Cardinal.{u}} {n k : ℕ}
   obtain ⟨Y, hY⟩ := Cardinal.le_mk_iff_exists_set.mp (hκ.trans_eq hX.symm)
   let e : Y ↪ X := Embedding.subtype (· ∈ Y)
   obtain ⟨HY, hHYcard, hHYmono⟩ :=
-    h Y hY (fun s ↦ c ⟨s.1.map e, by rw [Finset.card_map, s.2]⟩)
+    h Y hY (fun s ↦ c ⟨s.val.map e, by rw [Finset.card_map, s.property]⟩)
   refine ⟨e '' HY, ?_, hHYmono.image_embedding e⟩
   rw [Cardinal.mk_image_eq_of_injOn _ _ e.injective.injOn, hHYcard]
 
@@ -517,7 +517,7 @@ theorem PartitionArrow.mono_colors {κ lam : Cardinal.{u}} {n k k' : ℕ}
   intro X hX c
   obtain ⟨H, hHcard, i, hi⟩ := h X hX (fun s ↦ Fin.castLE hk (c s))
   refine ⟨H, hHcard, ?_⟩
-  by_cases hne : ∃ s₀ : {s : Finset X // s.card = n}, (s₀.1 : Set X) ⊆ H
+  by_cases hne : ∃ s₀ : {s : Finset X // s.card = n}, (s₀.val : Set X) ⊆ H
   · obtain ⟨s₀, hs₀⟩ := hne
     exact ⟨c s₀, fun s hs ↦ Fin.castLE_injective hk ((hi s hs).trans (hi s₀ hs₀).symm)⟩
   · exact ⟨⟨0, hk'⟩, fun s hs ↦ False.elim (hne ⟨s, hs⟩)⟩
@@ -659,8 +659,8 @@ theorem Set.exists_strictMono_isMonochromatic_range {α : Type*} [Finite α] {n 
     else a₀
   obtain ⟨a, g, hg, hmono⟩ := Set.exists_strictMono_tuple_color c_tuple
   refine ⟨g, hg, a, fun s hs ↦ ?_⟩
-  let u : Fin n ↪o ℕ := s.1.orderEmbOfFin s.2
-  choose v hv using fun j : Fin n ↦ hs (Finset.orderEmbOfFin_mem s.1 s.2 j)
+  let u : Fin n ↪o ℕ := s.val.orderEmbOfFin s.property
+  choose v hv using fun j : Fin n ↦ hs (Finset.orderEmbOfFin_mem s.val s.property j)
   have hgv : g ∘ v = u := funext hv
   have hv_mono : StrictMono v :=
     fun i j hij ↦ hg.lt_iff_lt.mp (by rw [hv i, hv j]; exact u.strictMono hij)
@@ -669,7 +669,7 @@ theorem Set.exists_strictMono_isMonochromatic_range {α : Type*} [Finite α] {n 
   have hu_strict : StrictMono (u : Fin n → ℕ) := u.strictMono
   have hc_tuple : c_tuple u = c s := by
     simp only [c_tuple, hu_strict, ↓reduceDIte]
-    exact congrArg c (Subtype.ext (Finset.map_orderEmbOfFin_univ s.1 s.2))
+    exact congrArg c (Subtype.ext (Finset.map_orderEmbOfFin_univ s.val s.property))
   exact hc_tuple ▸ h_eq
 
 /-- **Infinite Ramsey Cardinal Partition Relation (`ℵ₀ → (ℵ₀)^n_k`)**: for all `n, k : ℕ`,
@@ -681,7 +681,7 @@ theorem Cardinal.partitionArrow_aleph0.{u} (n k : ℕ) :
     rw [hX, Cardinal.mk_uLift, Cardinal.mk_nat, Cardinal.lift_aleph0]
   let e : ℕ ≃ X := Equiv.ulift.symm.trans (Cardinal.eq.mp h_eq).some.symm
   let cℕ : {s : Finset ℕ // s.card = n} → Fin k := fun s ↦
-    c ⟨s.1.map e.toEmbedding, by rw [Finset.card_map, s.2]⟩
+    c ⟨s.val.map e.toEmbedding, by rw [Finset.card_map, s.property]⟩
   obtain ⟨g, hg, hmono⟩ := Set.exists_strictMono_isMonochromatic_range cℕ
   refine ⟨e.toEmbedding '' Set.range g, ?_, hmono.image_embedding e.toEmbedding⟩
   have hrange :
@@ -724,15 +724,15 @@ private noncomputable def unaryForwardFreeSeq {α : Type u} [LinearOrder α] [We
     [IsRegularCardinalOrder α] (hreg : (#α).IsRegular) (h : α → Set α)
     (hhcard : ∀ x : α, #(h x) < #α) : α → α :=
   WellFoundedLT.fix fun x recVal ↦
-    (exists_notMem_unaryForbidden hreg hhcard x fun y ↦ recVal y.1 y.2).choose
+    (exists_notMem_unaryForbidden hreg hhcard x fun y ↦ recVal y.val y.property).choose
 
 private lemma unaryForwardFreeSeq_notMem {α : Type u} [LinearOrder α] [WellFoundedLT α]
     [IsRegularCardinalOrder α] (hreg : (#α).IsRegular) (h : α → Set α)
     (hhcard : ∀ x : α, #(h x) < #α) (x : α) :
     unaryForwardFreeSeq hreg h hhcard x ∉
       ⋃ y : Iio x,
-        Iic (unaryForwardFreeSeq hreg h hhcard y.1) ∪
-          h (unaryForwardFreeSeq hreg h hhcard y.1) := by
+        Iic (unaryForwardFreeSeq hreg h hhcard y.val) ∪
+          h (unaryForwardFreeSeq hreg h hhcard y.val) := by
   unfold unaryForwardFreeSeq; rw [WellFoundedLT.fix_eq]
   exact (exists_notMem_unaryForbidden hreg hhcard x _).choose_spec
 
@@ -775,29 +775,29 @@ private lemma exists_isPairwiseFreeFor_of_subset_Iio_of_le_nat {α : Type u} [Li
     · push Not at hsmall
       obtain ⟨a, ha⟩ := hsmall
       let e : α ≃o h_dual a := Order.enum (h_dual a) (isCofinal_of_card_le hreg ha)
-      let h' : α → Set α := fun x ↦ {y : α | (e y).1 ∈ h (e x).1}
+      let h' : α → Set α := fun x ↦ {y : α | (e y).val ∈ h (e x).val}
       have ha_notMem : a ∉ h_dual a := fun haa ↦ lt_irrefl a (hsub a haa)
       have hcard' : ∀ x : α, #(h' x) ≤ (m : Cardinal.{u}) := fun x ↦ by
-        let φ : Option (h' x) → h (e x).1 :=
-          fun o ↦ o.elim ⟨a, (e x).2⟩ fun y ↦ ⟨(e y.1).1, y.2⟩
+        let φ : Option (h' x) → h (e x).val :=
+          fun o ↦ o.elim ⟨a, (e x).property⟩ fun y ↦ ⟨(e y.val).val, y.property⟩
         have hφ_inj : Injective φ := by
           rintro (_ | y₁) (_ | y₂) heq
           · rfl
-          · have hmem : (e y₂.1).1 ∈ h_dual a := (e y₂.1).2
+          · have hmem : (e y₂.val).val ∈ h_dual a := (e y₂.val).property
             rw [← Subtype.mk.inj heq] at hmem; exact False.elim (ha_notMem hmem)
-          · have hmem : (e y₁.1).1 ∈ h_dual a := (e y₁.1).2
+          · have hmem : (e y₁.val).val ∈ h_dual a := (e y₁.val).property
             rw [Subtype.mk.inj heq] at hmem; exact False.elim (ha_notMem hmem)
           · exact congrArg some (Subtype.ext (e.injective (Subtype.ext (Subtype.mk.inj heq))))
         have hle : #(h' x) + 1 ≤ ((m + 1 : ℕ) : Cardinal.{u}) :=
-          mk_option (α := h' x) ▸ (mk_le_of_injective hφ_inj).trans (hcard (e x).1)
+          mk_option (α := h' x) ▸ (mk_le_of_injective hφ_inj).trans (hcard (e x).val)
         obtain ⟨k, hkx⟩ := lt_aleph0.mp ((le_self_add.trans hle).trans_lt natCast_lt_aleph0)
         rw [hkx] at hle ⊢
         have hkm : ((k + 1 : ℕ) : Cardinal.{u}) ≤ ((m + 1 : ℕ) : Cardinal.{u}) := by
           simpa [Nat.cast_add] using hle
         exact Nat.cast_le.mpr (Nat.le_of_succ_le_succ (Nat.cast_le.mp hkm))
       obtain ⟨Y₀, hY₀card, hY₀free⟩ := exists_isPairwiseFreeFor_of_subset_Iio_of_le_nat hreg m
-        (fun x y hy ↦ e.lt_iff_lt.mp (hsub (e x).1 hy)) hcard'
-      let emb : α → α := fun x ↦ (e x).1
+        (fun x y hy ↦ e.lt_iff_lt.mp (hsub (e x).val hy)) hcard'
+      let emb : α → α := fun x ↦ (e x).val
       refine ⟨emb '' Y₀, (mk_image_eq fun _ _ hxy ↦ e.injective (Subtype.ext hxy)).trans hY₀card,
         ?_⟩
       rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ hne hmem
@@ -819,16 +819,17 @@ private lemma isStationary_cof_Iio_eq {α : Type u} [LinearOrder α] [WellFounde
     ⟨fun y hy ↦ hy.le, fun u hu ↦ le_of_not_gt fun hux ↦
       let ⟨⟨y, hy⟩, hvy⟩ := exists_gt (⟨u, hux⟩ : Iio x₀)
       not_lt_of_ge (hu hy) hvy⟩
-  have hflub : IsLUB (f '' Iio x₀) (f x₀) := hf.leftOrdContinuous ⟨hne.some.1, hne.some.2⟩ hlub
-  have hmap : StrictMono (fun y : Iio x₀ ↦ (⟨f y.1, hf.strictMono y.2⟩ : Iio (f x₀))) :=
+  have hflub : IsLUB (f '' Iio x₀) (f x₀) :=
+      hf.leftOrdContinuous ⟨hne.some.val, hne.some.property⟩ hlub
+  have hmap : StrictMono (fun y : Iio x₀ ↦ (⟨f y.val, hf.strictMono y.property⟩ : Iio (f x₀))) :=
     fun _ _ hab ↦ hf.strictMono hab
   have hcof :
-      IsCofinal (range fun y : Iio x₀ ↦ (⟨f y.1, hf.strictMono y.2⟩ : Iio (f x₀))) :=
+      IsCofinal (range fun y : Iio x₀ ↦ (⟨f y.val, hf.strictMono y.property⟩ : Iio (f x₀))) :=
     fun ⟨z, hz⟩ ↦
       let ⟨_, ⟨y, hy, rfl⟩, hzy, _⟩ := hflub.exists_between hz
       ⟨⟨f y, hf.strictMono hy⟩, ⟨⟨y, hy⟩, rfl⟩, hzy.le⟩
   exact ⟨f x₀, (Order.cof_congr_of_strictMono hmap hcof).symm.trans hcof₀,
-    (Order.enum C hC.isCofinal x₀).2⟩
+    (Order.enum C hC.isCofinal x₀).property⟩
 
 /-- **Lázár–Hajnal Unary Set Mapping Theorem (Pairwise-Free Form)**: if `κ` is regular, `μ < κ`,
 `#E = κ`, and `#(h u) < μ` for every `u ∈ E`, then there exists `H ⊆ E` with `#H = κ` and
@@ -840,24 +841,25 @@ theorem exists_isPairwiseFreeFor_of_isRegular {X : Type u} {E : Set X} {μ κ : 
   obtain ⟨_, _, hord⟩ := exists_ord_eq_type_lt E
   have hregE : (#E).IsRegular := hE.symm ▸ hκ
   have : IsRegularCardinalOrder E := ⟨by rw [← hord, ← hregE.cof_ord, hord, cof_type]⟩
-  let hE_map : E → Set E := fun u ↦ {v : E | v.1 ∈ h u.1}
+  let hE_map : E → Set E := fun u ↦ {v : E | v.val ∈ h u.val}
   have hhE_card : ∀ u : E, #(hE_map u) < μ := fun u ↦
-    (mk_le_of_injective (f := fun v : hE_map u ↦ (⟨v.1.1, v.2⟩ : h u.1))
-      fun _ _ hab ↦ Subtype.ext (Subtype.ext (Subtype.mk.inj hab))).trans_lt (hhcard u.2)
+    (mk_le_of_injective (f := fun v : hE_map u ↦ (⟨v.val.val, v.property⟩ : h u.val))
+      fun _ _ hab ↦ Subtype.ext (Subtype.ext (Subtype.mk.inj hab))).trans_lt (hhcard u.property)
   let c : E → μ.ord.ToType := fun u ↦ ToType.mk ⟨(#(hE_map u)).ord, ord_lt_ord.mpr (hhE_card u)⟩
   have hc_lt : #(μ.ord.ToType) < (#E).ord.cof := by
     rw [hregE.cof_ord, hE, mk_toType, card_ord]; exact hμκ
   obtain ⟨o₀, hfiber⟩ := infinite_pigeonhole c (hE.symm ▸ hκ.aleph0_le) hc_lt
-  let ν : Cardinal.{u} := (ToType.toOrd o₀).1.card
-  have hνμ : ν < μ := lt_ord.mp (ToType.toOrd o₀).2
+  let ν : Cardinal.{u} := (ToType.toOrd o₀).val.card
+  have hνμ : ν < μ := lt_ord.mp (ToType.toOrd o₀).property
   let e : E ≃o (c ⁻¹' {o₀}) := Order.enum (c ⁻¹' {o₀}) (isCofinal_of_card_le hregE hfiber.symm.le)
-  let hS₀_map : E → Set E := fun x ↦ {y : E | (e y).1 ∈ hE_map (e x).1}
+  let hS₀_map : E → Set E := fun x ↦ {y : E | (e y).val ∈ hE_map (e x).val}
   have hhS₀_card : ∀ x : E, #(hS₀_map x) ≤ ν := fun x ↦ by
-    have hinj : Injective (fun y : hS₀_map x ↦ (⟨(e y.1).1, y.2⟩ : hE_map (e x).1)) :=
+    have hinj : Injective (fun y : hS₀_map x ↦ (⟨(e y.val).val, y.property⟩ : hE_map (e x).val)) :=
       fun _ _ hab ↦ Subtype.ext (e.injective (Subtype.ext (Subtype.mk.inj hab)))
-    have hord_eq : (#(hE_map (e x).1)).ord = (ToType.toOrd o₀).1 :=
-      congrArg Subtype.val (ToType.mk.symm_apply_eq.mpr ((e x).2 : c (e x).1 = o₀).symm).symm
-    have hcard_eq : #(hE_map (e x).1) = ν := by rw [← card_ord #(hE_map (e x).1), hord_eq]
+    have hord_eq : (#(hE_map (e x).val)).ord = (ToType.toOrd o₀).val :=
+      congrArg Subtype.val (ToType.mk.symm_apply_eq.mpr ((e x).property : c (e x).val =
+          o₀).symm).symm
+    have hcard_eq : #(hE_map (e x).val) = ν := by rw [← card_ord #(hE_map (e x).val), hord_eq]
     exact (mk_le_of_injective hinj).trans hcard_eq.le
   have hμltE : μ < #E := hE.symm ▸ hμκ
   obtain ⟨g, hstrict, hfwd⟩ :=
@@ -865,7 +867,7 @@ theorem exists_isPairwiseFreeFor_of_isRegular {X : Type u} {E : Set X} {μ κ : 
   let h' : E → Set E := fun x ↦ {y : E | y < x ∧ g y ∈ hS₀_map (g x)}
   have hsub : ∀ x : E, h' x ⊆ Iio x := fun _ _ hy ↦ hy.1
   have hcard' : ∀ x : E, #(h' x) ≤ ν := fun x ↦
-    (mk_le_of_injective (f := fun y : h' x ↦ (⟨g y.1, y.2.2⟩ : hS₀_map (g x)))
+    (mk_le_of_injective (f := fun y : h' x ↦ (⟨g y.val, y.property.2⟩ : hS₀_map (g x)))
       fun _ _ hab ↦ Subtype.ext (hstrict.injective (congrArg Subtype.val hab))).trans
       (hhS₀_card (g x))
   have hY_exists : ∃ Y : Set E, #Y = #E ∧ IsPairwiseFreeFor h' Y := by
@@ -880,9 +882,9 @@ theorem exists_isPairwiseFreeFor_of_isRegular {X : Type u} {E : Set X} {μ κ : 
       choose b_reg hb_reg using (fun x : E ↦ if hx : x ∈ S then by
           have hc : #(h' x) < Order.cof (Iio x) :=
             (show Order.cof (Iio x) = θ from hx) ▸ Order.lt_succ_iff.mpr (hcard' x)
-          have hncof : ¬ IsCofinal {y : Iio x | y.1 ∈ h' x} := fun hcof ↦
+          have hncof : ¬ IsCofinal {y : Iio x | y.val ∈ h' x} := fun hcof ↦
             not_lt_of_ge ((Order.cof_le hcof).trans (mk_le_of_injective
-              (f := fun z : {y : Iio x | y.1 ∈ h' x} ↦ (⟨z.1.1, z.2⟩ : h' x))
+              (f := fun z : {y : Iio x | y.val ∈ h' x} ↦ (⟨z.val.val, z.property⟩ : h' x))
               fun _ _ heq ↦ Subtype.ext (Subtype.ext (Subtype.mk.inj heq)))) hc
           unfold IsCofinal at hncof; push Not at hncof; obtain ⟨⟨b, hbx⟩, hb⟩ := hncof
           exact ⟨b, fun _ ↦ ⟨hbx, fun z hz ↦ le_of_not_gt fun hbz ↦
@@ -910,10 +912,10 @@ theorem exists_isPairwiseFreeFor_of_isRegular {X : Type u} {E : Set X} {μ κ : 
       · exact hne rfl
       · exact not_lt_of_ge (((hb_reg x hx.1.1).2 hmem).trans_eq hx.1.2) hy.2
   obtain ⟨Y, hYcard, hYfree⟩ := hY_exists
-  let f_emb : E → X := fun x ↦ (e (g x)).1.1
+  let f_emb : E → X := fun x ↦ (e (g x)).val.val
   have hf_inj : Injective f_emb :=
     fun _ _ hab ↦ hstrict.injective (e.injective (Subtype.ext (Subtype.ext hab)))
-  refine ⟨f_emb '' Y, fun _ ⟨x, _, hEq⟩ ↦ hEq ▸ (e (g x)).1.2,
+  refine ⟨f_emb '' Y, fun _ ⟨x, _, hEq⟩ ↦ hEq ▸ (e (g x)).val.property,
     (mk_image_eq hf_inj).trans (hYcard.trans hE), ?_⟩
   rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ hne hmem
   have hxy : x ≠ y := fun h ↦ hne (congrArg f_emb h)

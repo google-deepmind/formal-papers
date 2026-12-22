@@ -1,7 +1,8 @@
 module
 
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
-public import TauCeti.Analysis.InnerProductSpace.Projection.Gap
+public import TauCeti.Analysis.InnerProductSpace.Projection.Gap.Basic
+public import TauCeti.Analysis.InnerProductSpace.Projection.Gap.Distance
 
 /-!
 # Subspace Inf–Sup Observability, Data-Weak Variational Projections, and Mass-Matrix Filtering
@@ -205,7 +206,7 @@ theorem subspaceInfSup_eq_zero_of_finrank_lt [FiniteDimensional 𝕜 V] [FiniteD
     rw [← W.coe_orthogonalProjectionOnto_apply]
     exact congrArg Subtype.val (LinearMap.mem_ker.1 hv_ker)
   refine le_antisymm ?_ (subspaceInfSup_nonneg V W)
-  have hco := subspaceInfSup_mul_norm_le V W v.2
+  have hco := subspaceInfSup_mul_norm_le V W v.property
   rw [hproj, norm_zero] at hco
   exact nonpos_of_mul_nonpos_left hco (norm_pos_iff.mpr fun h ↦ hv_ne (Subtype.ext h))
 
@@ -224,7 +225,7 @@ theorem subspaceInfSup_pos_iff_disjoint_orthogonal [FiniteDimensional 𝕜 V] (h
     have : ‖(u : E)‖ = 1 := by simpa [S] using huS
     rw [h0, norm_zero] at this; exact zero_ne_one this
   have hgu_pos : 0 < g u := norm_pos_iff.mpr fun h0 ↦
-    hu_ne (disjoint_def.1 hdisj u.1 u.2 ((starProjection_apply_eq_zero_iff W).1 h0))
+    hu_ne (disjoint_def.1 hdisj u.val u.property ((starProjection_apply_eq_zero_iff W).1 h0))
   refine hgu_pos.trans_le ((le_subspaceInfSup_iff V W hV).2 fun v hv ↦ ?_)
   by_cases hv0 : v = 0
   · simp [hv0]

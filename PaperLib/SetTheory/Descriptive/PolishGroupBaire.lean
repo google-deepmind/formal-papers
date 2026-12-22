@@ -2,12 +2,13 @@ module
 
 public import PaperLib.ModelTheory.Infinitary.VaughtTransform
 public import PaperLib.SetTheory.Descriptive.SuslinBaire
-public import PaperLib.Topology.Baire.Pettis
 public import PaperLib.Topology.Baire.TransfiniteBorel
-public import Mathlib.Topology.Instances.CantorSet
 
 import PaperLib.SetTheory.Descriptive.UniversalProjective
+import PaperLib.Topology.Baire.Pettis
+import Mathlib.SetTheory.Cardinal.Aleph
 import Mathlib.Topology.Baire.CompleteMetrizable
+import Mathlib.Topology.Instances.CantorSet
 import TauCeti.SetTheory.Descriptive.PerfectSet
 
 /-!
@@ -195,8 +196,8 @@ sets in $\bigcup_{1 \le \xi < \omega_1} \mathbf{\Pi}^0_\xi(X)$. -/
 theorem measurableSet_iff_exists_lt_omega_one_isBorelPi [MeasurableSpace X] [BorelSpace X]
     {A : Set X} :
     MeasurableSet A ↔ ∃ ξ < Ordinal.omega 1, 1 ≤ ξ ∧ IsBorelPi ξ A := by
-  rw [← MeasurableSet.compl_iff, measurableSet_iff_exists_lt_omega_one_isBorelSigma]
-  rfl
+  rw [TopologicalSpace.measurableSet_iff_exists_lt_omega_one_isBorelPi]
+  exact ⟨fun ⟨ξ, h1, hω, h⟩ ↦ ⟨ξ, hω, h1, h⟩, fun ⟨ξ, hω, h1, h⟩ ↦ ⟨ξ, h1, hω, h⟩⟩
 
 end TransfiniteBorel
 
@@ -204,23 +205,13 @@ end TransfiniteBorel
 
 section UniversalBorel
 
-private lemma countable_Ico_one_of_lt_omega_one {ξ : Ordinal.{0}} (hξ : ξ < Ordinal.omega 1) :
-    Countable {η : Ordinal.{0} | 1 ≤ η ∧ η < ξ} := by
-  have hcard : ξ.card ≤ ℵ₀ := by
-    rw [← Cardinal.ord_aleph] at hξ
-    exact Cardinal.lt_aleph_one_iff.mp (Cardinal.lt_ord.mp hξ)
-  have hsub : (Set.Iio ξ).Countable := by
-    rw [← Cardinal.le_aleph0_iff_set_countable, Ordinal.cardinalMk_Iio]
-    simpa using Cardinal.lift_le.{1, 0}.mpr hcard
-  have hsub' : ({η : Ordinal.{0} | 1 ≤ η ∧ η < ξ} : Set Ordinal.{0}).Countable :=
-    hsub.mono fun _ h ↦ h.2
-  exact hsub'.to_subtype
-
 private noncomputable def borelLevelEnum (ξ : Ordinal.{0}) : ℕ → Ordinal.{0} := by
   classical
   exact if h : 1 < ξ ∧ ξ < Ordinal.omega 1 then
     have hne : Nonempty {η : Ordinal.{0} | 1 ≤ η ∧ η < ξ} := ⟨⟨1, le_rfl, h.1⟩⟩
-    have hc : Countable {η : Ordinal.{0} | 1 ≤ η ∧ η < ξ} := countable_Ico_one_of_lt_omega_one h.2
+    have hc : Countable {η : Ordinal.{0} | 1 ≤ η ∧ η < ξ} :=
+      ((Cardinal.countable_Iio_of_lt_omega_one h.2).mono
+        fun (_ : Ordinal.{0}) ↦ And.right).to_subtype
     fun k ↦ (exists_surjective_nat {η : Ordinal.{0} | 1 ≤ η ∧ η < ξ}).choose (Nat.unpair k).1
   else
     fun _ ↦ 1
@@ -230,16 +221,20 @@ private lemma borelLevelEnum_mem {ξ : Ordinal.{0}} (h1 : 1 < ξ) (hω : ξ < Or
     1 ≤ borelLevelEnum ξ k ∧ borelLevelEnum ξ k < ξ := by
   classical
   have : Nonempty {η : Ordinal.{0} | 1 ≤ η ∧ η < ξ} := ⟨⟨1, le_rfl, h1⟩⟩
-  have : Countable {η : Ordinal.{0} | 1 ≤ η ∧ η < ξ} := countable_Ico_one_of_lt_omega_one hω
+  have : Countable {η : Ordinal.{0} | 1 ≤ η ∧ η < ξ} :=
+    ((Cardinal.countable_Iio_of_lt_omega_one hω).mono
+      fun (_ : Ordinal.{0}) ↦ And.right).to_subtype
   simp only [borelLevelEnum, h1, hω, and_self, ↓reduceDIte]
-  exact ((exists_surjective_nat {η : Ordinal.{0} | 1 ≤ η ∧ η < ξ}).choose (Nat.unpair k).1).2
+  exact ((exists_surjective_nat {η : Ordinal.{0} | 1 ≤ η ∧ η < ξ}).choose (Nat.unpair k).1).property
 
 private lemma borelLevelEnum_surj_pair {ξ : Ordinal.{0}} (h1 : 1 < ξ) (hω : ξ < Ordinal.omega 1)
     {β : Ordinal.{0}} (hβ1 : 1 ≤ β) (hβξ : β < ξ) (m : ℕ) :
     ∃ k : ℕ, borelLevelEnum ξ k = β ∧ (Nat.unpair k).2 = m := by
   classical
   have : Nonempty {η : Ordinal.{0} | 1 ≤ η ∧ η < ξ} := ⟨⟨1, le_rfl, h1⟩⟩
-  have : Countable {η : Ordinal.{0} | 1 ≤ η ∧ η < ξ} := countable_Ico_one_of_lt_omega_one hω
+  have : Countable {η : Ordinal.{0} | 1 ≤ η ∧ η < ξ} :=
+    ((Cardinal.countable_Iio_of_lt_omega_one hω).mono
+      fun (_ : Ordinal.{0}) ↦ And.right).to_subtype
   have hspec := (exists_surjective_nat {η : Ordinal.{0} | 1 ≤ η ∧ η < ξ}).choose_spec
   obtain ⟨j, hj⟩ := hspec ⟨β, hβ1, hβξ⟩
   refine ⟨Nat.pair j m, ?_, by simp [Nat.unpair_pair]⟩

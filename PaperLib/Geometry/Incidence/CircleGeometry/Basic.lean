@@ -1,6 +1,9 @@
 module
 
 public import PaperLib.Geometry.Incidence.CircleGeometry.Defs
+public import PaperLib.Combinatorics.Configuration.AffinePlane
+
+import Mathlib.Tactic.FinCases
 
 /-!
 # Derived Affine Planes of Circle Geometries
@@ -9,8 +12,7 @@ This module constructs the residue of any circle geometry at a point $p$
 (`CircleGeometry.DerivedPoint`, `CircleGeometry.DerivedLine`, `CircleGeometry.derivedLineSet`,
 `CircleGeometry.instMembershipDerived`), proves that it is a combinatorial affine plane
 (`Configuration.AffinePlane`) functorial under circle geometry isomorphisms (`Configuration.Iso`),
-and records concrete parallelism and order-$2$ witnesses on the residue of
-`CircleGeometry.mobiusOrderTwo`.
+and establishes a concrete order-$2$ witness on the residue of `CircleGeometry.mobiusOrderTwo`.
 
 ## Main declarations
 
@@ -20,45 +22,48 @@ and records concrete parallelism and order-$2$ witnesses on the residue of
   `CircleGeometry.exists_three_noncollinear_derived`, `CircleGeometry.affinePlane_derived`,
   `CircleGeometry.IsIso.derivedIso`: residue affine plane structure (`Configuration.AffinePlane`)
   and induced incidence isomorphisms (`Configuration.Iso`).
-* `CircleGeometry.parallel_mobiusOrderTwo_derived_witness`,
-  `CircleGeometry.not_parallel_mobiusOrderTwo_derived_witness`,
-  `CircleGeometry.affineOrder_mobiusOrderTwo_derived`: concrete parallelism and order-$2$ witnesses
-  on the residue of `CircleGeometry.mobiusOrderTwo`.
+* `CircleGeometry.affineOrder_mobiusOrderTwo_derived`: concrete order-$2$ residue witness.
+
+## References
+
+* Christoph Capellaro, *Design of Ciphers based on the Geometric Structure of the M\"obius
+  Plane*, arXiv:2102.10321 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 section DerivedAffinePlanes
 namespace CircleGeometry
 variable {ρ : ℕ} {P C : Type*} (CG : CircleGeometry ρ P C)
 /-- Points of the residue of $\mathcal{G}$ at $p \in P$: points not parallel to $p$. -/
-def DerivedPoint (p : P) : Type _ := { q : P // ¬ CG.Parallel p q }
+@[expose] def DerivedPoint (p : P) : Type _ := { q : P // ¬ CG.Parallel p q }
 
 lemma derivedPoint_def (p : P) : CG.DerivedPoint p = { q : P // ¬ CG.Parallel p q } := rfl
 
 /-- Lines of the residue of $\mathcal{G}$ at $p \in P$: parallel classes avoiding $p$ or circles
 through $p$. -/
-def DerivedLine (p : P) : Type _ :=
-  (Σ i : Fin ρ, { s : CG.ParallelClass i // p ∉ s.1 }) ⊕ { c : C // p ∈ CG.circleSet c }
+@[expose] def DerivedLine (p : P) : Type _ :=
+  (Σ i : Fin ρ, { s : CG.ParallelClass i // p ∉ s.val }) ⊕ { c : C // p ∈ CG.circleSet c }
 
 lemma derivedLine_def (p : P) : CG.DerivedLine p =
-    ((Σ i : Fin ρ, { s : CG.ParallelClass i // p ∉ s.1 }) ⊕ { c : C // p ∈ CG.circleSet c }) := rfl
+    ((Σ i : Fin ρ, { s : CG.ParallelClass i // p ∉ s.val }) ⊕ { c : C // p ∈ CG.circleSet c }) :=
+        rfl
 
 /-- Inherited point-line incidence in the residue of $\mathcal{G}$ at $p \in P$. -/
-def derivedLineSet (p : P) : CG.DerivedLine p → Set (CG.DerivedPoint p)
-  | Sum.inl ⟨_, s⟩ => { q | q.1 ∈ s.1.1 }
-  | Sum.inr c => { q | q.1 ∈ CG.circleSet c.1 }
+@[expose] def derivedLineSet (p : P) : CG.DerivedLine p → Set (CG.DerivedPoint p)
+  | Sum.inl ⟨_, s⟩ => { q | q.val ∈ s.val.val }
+  | Sum.inr c => { q | q.val ∈ CG.circleSet c.val }
 
 lemma derivedLineSet_def (p : P) (m : CG.DerivedLine p) : CG.derivedLineSet p m = match m with
-    | Sum.inl ⟨_, s⟩ => { q | q.1 ∈ s.1.1 }
-    | Sum.inr c => { q | q.1 ∈ CG.circleSet c.1 } := rfl
+    | Sum.inl ⟨_, s⟩ => { q | q.val ∈ s.val.val }
+    | Sum.inr c => { q | q.val ∈ CG.circleSet c.val } := rfl
 
 @[simp, grind =] lemma mem_derivedLineSet_inl {p : P} {i : Fin ρ}
-    {s : { s : CG.ParallelClass i // p ∉ s.1 }} {q : CG.DerivedPoint p} :
-    q ∈ CG.derivedLineSet p (Sum.inl ⟨i, s⟩) ↔ q.1 ∈ s.1.1 := Iff.rfl
+    {s : { s : CG.ParallelClass i // p ∉ s.val }} {q : CG.DerivedPoint p} :
+    q ∈ CG.derivedLineSet p (Sum.inl ⟨i, s⟩) ↔ q.val ∈ s.val.val := Iff.rfl
 
 @[simp, grind =] lemma mem_derivedLineSet_inr {p : P} {c : { c : C // p ∈ CG.circleSet c }}
-    {q : CG.DerivedPoint p} : q ∈ CG.derivedLineSet p (Sum.inr c) ↔ q.1 ∈ CG.circleSet c.1 :=
+    {q : CG.DerivedPoint p} : q ∈ CG.derivedLineSet p (Sum.inr c) ↔ q.val ∈ CG.circleSet c.val :=
   Iff.rfl
 
 /-- Canonical incidence membership on the residue affine plane of a circle geometry at $p$. -/
@@ -81,87 +86,95 @@ lemma IsCircleGeometry.eq_index_of_rel_of_ne (hCG : CG.IsCircleGeometry) {i j : 
 
 /-- Two distinct parallel derived points at $p$ lie on a unique derived line. -/
 lemma existsUnique_derivedLine_of_parallel (hCG : CG.IsCircleGeometry) {p : P}
-    {q₁ q₂ : CG.DerivedPoint p} (hne : q₁ ≠ q₂) (hpar : CG.Parallel q₁.1 q₂.1) :
+    {q₁ q₂ : CG.DerivedPoint p} (hne : q₁ ≠ q₂) (hpar : CG.Parallel q₁.val q₂.val) :
     ∃! m : CG.DerivedLine p, q₁ ∈ CG.derivedLineSet p m ∧ q₂ ∈ CG.derivedLineSet p m := by
-  have hne1 : q₁.1 ≠ q₂.1 := fun h ↦ hne (Subtype.ext h)
+  have hne1 : q₁.val ≠ q₂.val := fun h ↦ hne (Subtype.ext h)
   rcases CG.parallel_iff.mp hpar with h | ⟨i, hi⟩
   · exact (hne1 h).elim
-  have hp_not : p ∉ (CG.mkParallelClass i q₁.1).1 :=
-    fun hp ↦ q₁.2 (CG.parallel_iff.mpr (Or.inr ⟨i, hCG.rel_symm (CG.mem_parallelClassOf_iff.mp
+  have hp_not : p ∉ (CG.mkParallelClass i q₁.val).val :=
+    fun hp ↦ q₁.property (CG.parallel_iff.mpr (Or.inr ⟨i, hCG.rel_symm
+        (CG.mem_parallelClassOf_iff.mp
       (by rwa [CG.coe_mkParallelClass] at hp))⟩))
-  refine ⟨Sum.inl ⟨i, ⟨CG.mkParallelClass i q₁.1, hp_not⟩⟩,
-    ⟨hCG.mem_parallelClassOf_self i q₁.1, hi⟩, ?_⟩
+  refine ⟨Sum.inl ⟨i, ⟨CG.mkParallelClass i q₁.val, hp_not⟩⟩,
+    ⟨hCG.mem_parallelClassOf_self i q₁.val, hi⟩, ?_⟩
   rintro (⟨j, ⟨s, hps⟩⟩ | ⟨c, _⟩) ⟨hq₁, hq₂⟩
   · rw [mem_derivedLineSet_inl] at hq₁ hq₂
     have hs_eq := hCG.eq_mkParallelClass_of_mem hq₁
-    have hj : CG.Rel j q₁.1 q₂.1 := by
+    have hj : CG.Rel j q₁.val q₂.val := by
       rw [hs_eq, coe_mkParallelClass, mem_parallelClassOf_iff] at hq₂; exact hq₂
     obtain rfl : i = j := hCG.eq_index_of_rel_of_ne hne1 hi hj
-    have hsub : (⟨s, hps⟩ : { s : CG.ParallelClass i // p ∉ s.1 }) =
-        ⟨CG.mkParallelClass i q₁.1, hp_not⟩ := Subtype.ext hs_eq
+    have hsub : (⟨s, hps⟩ : { s : CG.ParallelClass i // p ∉ s.val }) =
+        ⟨CG.mkParallelClass i q₁.val, hp_not⟩ := Subtype.ext hs_eq
     exact congrArg Sum.inl (Sigma.ext rfl (heq_of_eq hsub))
   · exact (hCG.not_parallel_of_mem_circleSet hq₁ hq₂ hne1
       (CG.parallel_iff.mpr (Or.inr ⟨i, hi⟩))).elim
 
 /-- Two non-parallel derived points at $p$ lie on a unique derived line. -/
 lemma existsUnique_derivedLine_of_not_parallel (hCG : CG.IsCircleGeometry) {p : P}
-    {q₁ q₂ : CG.DerivedPoint p} (hnp : ¬ CG.Parallel q₁.1 q₂.1) :
+    {q₁ q₂ : CG.DerivedPoint p} (hnp : ¬ CG.Parallel q₁.val q₂.val) :
     ∃! m : CG.DerivedLine p, q₁ ∈ CG.derivedLineSet p m ∧ q₂ ∈ CG.derivedLineSet p m := by
-  refine ⟨Sum.inr ⟨CG.circleOfThree hCG q₁.2 q₂.2 hnp,
-      CG.first_mem_circleOfThree hCG q₁.2 q₂.2 hnp⟩,
-    ⟨CG.second_mem_circleOfThree hCG q₁.2 q₂.2 hnp,
-     CG.third_mem_circleOfThree hCG q₁.2 q₂.2 hnp⟩, ?_⟩
+  refine ⟨Sum.inr ⟨CG.circleOfThree hCG q₁.property q₂.property hnp,
+      CG.first_mem_circleOfThree hCG q₁.property q₂.property hnp⟩,
+    ⟨CG.second_mem_circleOfThree hCG q₁.property q₂.property hnp,
+     CG.third_mem_circleOfThree hCG q₁.property q₂.property hnp⟩, ?_⟩
   rintro (⟨i, ⟨s, _⟩⟩ | ⟨c, hc⟩) ⟨hq₁, hq₂⟩
   · rw [mem_derivedLineSet_inl] at hq₁ hq₂
     rw [hCG.eq_mkParallelClass_of_mem hq₁, coe_mkParallelClass, mem_parallelClassOf_iff] at hq₂
     exact (hnp (CG.parallel_iff.mpr (Or.inr ⟨i, hq₂⟩))).elim
-  · exact congrArg Sum.inr (Subtype.ext (CG.eq_circleOfThree_of_mem hCG q₁.2 q₂.2 hnp hc hq₁ hq₂))
+  · exact congrArg Sum.inr (Subtype.ext
+      (CG.eq_circleOfThree_of_mem hCG q₁.property q₂.property hnp hc hq₁ hq₂))
 
 /-- Any two distinct points of `CircleGeometry.DerivedPoint` lie on a unique derived line. -/
 theorem existsUnique_derivedLine (hCG : CG.IsCircleGeometry) {p : P} {q₁ q₂ : CG.DerivedPoint p}
     (hne : q₁ ≠ q₂) :
     ∃! m : CG.DerivedLine p, q₁ ∈ CG.derivedLineSet p m ∧ q₂ ∈ CG.derivedLineSet p m := by
-  classical exact if h : CG.Parallel q₁.1 q₂.1 then existsUnique_derivedLine_of_parallel hCG hne h
-    else existsUnique_derivedLine_of_not_parallel hCG h
+  classical
+  exact if h : CG.Parallel q₁.val q₂.val then
+    existsUnique_derivedLine_of_parallel hCG hne h
+  else
+    existsUnique_derivedLine_of_not_parallel hCG h
 
 /-- Every circle-type derived line meets every parallel-class-type derived line at $p$. -/
 lemma derivedLineSet_inr_inter_inl_nonempty (hCG : CG.IsCircleGeometry) {p : P}
-    (c : { c : C // p ∈ CG.circleSet c }) (i : Fin ρ) (s : { s : CG.ParallelClass i // p ∉ s.1 }) :
+    (c : { c : C // p ∈ CG.circleSet c }) (i : Fin ρ)
+        (s : { s : CG.ParallelClass i // p ∉ s.val }) :
     (CG.derivedLineSet p (Sum.inr c) ∩ CG.derivedLineSet p (Sum.inl ⟨i, s⟩)).Nonempty := by
-  let r := CG.circleClassInter hCG c.1 i s.1
-  have hrc := CG.circleClassInter_mem_circleSet hCG c.1 i s.1
-  have hrs := CG.circleClassInter_mem_class hCG c.1 i s.1
-  exact ⟨⟨r, hCG.not_parallel_of_mem_circleSet c.2 hrc fun h ↦ s.2 (Set.mem_of_eq_of_mem h hrs)⟩,
+  let r := CG.circleClassInter hCG c.val i s.val
+  have hrc := CG.circleClassInter_mem_circleSet hCG c.val i s.val
+  have hrs := CG.circleClassInter_mem_class hCG c.val i s.val
+  exact ⟨⟨r, hCG.not_parallel_of_mem_circleSet c.property hrc fun h ↦ s.property
+      (Set.mem_of_eq_of_mem h hrs)⟩,
     hrc, hrs⟩
 
 /-- Two parallel-class-type derived lines of distinct indices $i \neq j$ meet in the residue at
 $p$. -/
 lemma derivedLineSet_inl_inter_inl_nonempty_of_ne (hCG : CG.IsCircleGeometry) {p : P}
-    {i j : Fin ρ} (hij : i ≠ j) (s₁ : { s : CG.ParallelClass i // p ∉ s.1 })
-    (s₂ : { s : CG.ParallelClass j // p ∉ s.1 }) :
+    {i j : Fin ρ} (hij : i ≠ j) (s₁ : { s : CG.ParallelClass i // p ∉ s.val })
+    (s₂ : { s : CG.ParallelClass j // p ∉ s.val }) :
     (CG.derivedLineSet p (Sum.inl ⟨i, s₁⟩) ∩
       CG.derivedLineSet p (Sum.inl ⟨j, s₂⟩)).Nonempty := by
-  let r := CG.classInter hCG hij s₁.1 s₂.1
-  have hr₁ : r ∈ s₁.1.1 := CG.classInter_mem_left hCG hij s₁.1 s₂.1
-  have hr₂ : r ∈ s₂.1.1 := CG.classInter_mem_right hCG hij s₁.1 s₂.1
-  refine ⟨⟨r, CG.not_parallel_iff.mpr ⟨fun h ↦ s₁.2 (Set.mem_of_eq_of_mem h hr₁), fun k hkr ↦ ?_⟩⟩,
+  let r := CG.classInter hCG hij s₁.val s₂.val
+  have hr₁ : r ∈ s₁.val.val := CG.classInter_mem_left hCG hij s₁.val s₂.val
+  have hr₂ : r ∈ s₂.val.val := CG.classInter_mem_right hCG hij s₁.val s₂.val
+  refine ⟨⟨r, CG.not_parallel_iff.mpr ⟨fun h ↦ s₁.property
+      (Set.mem_of_eq_of_mem h hr₁), fun k hkr ↦ ?_⟩⟩,
     hr₁, hr₂⟩
-  have hij' : i.1 ≠ j.1 := fun h ↦ hij (Fin.ext h)
+  have hij' : i.val ≠ j.val := fun h ↦ hij (Fin.ext h)
   have hρ := hCG.rho_le_two
-  rcases (by omega : k.1 = i.1 ∨ k.1 = j.1).imp Fin.ext Fin.ext with rfl | rfl
-  · exact s₁.2 (hCG.mem_parallelClass_of_rel hr₁ (hCG.rel_symm hkr))
-  · exact s₂.2 (hCG.mem_parallelClass_of_rel hr₂ (hCG.rel_symm hkr))
+  rcases (by omega : k.val = i.val ∨ k.val = j.val).imp Fin.ext Fin.ext with rfl | rfl
+  · exact s₁.property (hCG.mem_parallelClass_of_rel hr₁ (hCG.rel_symm hkr))
+  · exact s₂.property (hCG.mem_parallelClass_of_rel hr₂ (hCG.rel_symm hkr))
 
 /-- Two circle-type derived lines at $p$ are disjoint iff their underlying circles meet solely at
 $p$. -/
 lemma derivedLineSet_inr_inter_inr_eq_empty_iff (hCG : CG.IsCircleGeometry) {p : P}
     (c₁ c₂ : { c : C // p ∈ CG.circleSet c }) :
     CG.derivedLineSet p (Sum.inr c₁) ∩ CG.derivedLineSet p (Sum.inr c₂) = ∅ ↔
-      CG.circleSet c₁.1 ∩ CG.circleSet c₂.1 = {p} :=
+      CG.circleSet c₁.val ∩ CG.circleSet c₂.val = {p} :=
   ⟨fun h ↦ Set.ext fun r ↦ ⟨fun ⟨hr₁, hr₂⟩ ↦ by_contra fun hrp ↦
       Set.eq_empty_iff_forall_notMem.mp h
-        ⟨r, hCG.not_parallel_of_mem_circleSet c₁.2 hr₁ (Ne.symm hrp)⟩ ⟨hr₁, hr₂⟩,
-    by rintro rfl; exact ⟨c₁.2, c₂.2⟩⟩,
+        ⟨r, hCG.not_parallel_of_mem_circleSet c₁.property hr₁ (Ne.symm hrp)⟩ ⟨hr₁, hr₂⟩,
+    by rintro rfl; exact ⟨c₁.property, c₂.property⟩⟩,
    fun h ↦ Set.eq_empty_iff_forall_notMem.mpr fun ⟨r, hnc⟩ ⟨hr₁, hr₂⟩ ↦
       hnc (Set.mem_singleton_iff.mp ((Set.ext_iff.mp h r).mp ⟨hr₁, hr₂⟩) ▸ CG.parallel_self p)⟩
 
@@ -171,31 +184,33 @@ theorem existsUnique_parallel_derivedLine (hCG : CG.IsCircleGeometry) {p : P}
     ∃! m' : CG.DerivedLine p, q ∈ CG.derivedLineSet p m' ∧
       CG.derivedLineSet p m' ∩ CG.derivedLineSet p m = ∅ := by
   rcases m with ⟨i, s⟩ | c
-  · have hp_not : p ∉ (CG.mkParallelClass i q.1).1 := fun hp ↦
-      q.2 (CG.parallel_iff.mpr (Or.inr ⟨i, hCG.rel_symm (by simpa using hp)⟩))
-    refine ⟨Sum.inl ⟨i, ⟨CG.mkParallelClass i q.1, hp_not⟩⟩,
-      ⟨by simp [hCG.mem_parallelClassOf_self i q.1], ?_⟩, ?_⟩
+  · have hp_not : p ∉ (CG.mkParallelClass i q.val).val := fun hp ↦
+      q.property (CG.parallel_iff.mpr (Or.inr ⟨i, hCG.rel_symm (by simpa using hp)⟩))
+    refine ⟨Sum.inl ⟨i, ⟨CG.mkParallelClass i q.val, hp_not⟩⟩,
+      ⟨by simp [hCG.mem_parallelClassOf_self i q.val], ?_⟩, ?_⟩
     · rw [Set.eq_empty_iff_forall_notMem]; rintro r ⟨hr₁, hr₂⟩
       rw [mem_derivedLineSet_inl] at hq hr₁ hr₂
-      have hne : CG.mkParallelClass i q.1 ≠ s.1 := fun h ↦
-        hq (congrArg Subtype.val h ▸ by simp [hCG.mem_parallelClassOf_self i q.1])
-      exact Set.eq_empty_iff_forall_notMem.mp (hCG.parallelClass_disjoint_of_ne hne) r.1 ⟨hr₁, hr₂⟩
+      have hne : CG.mkParallelClass i q.val ≠ s.val := fun h ↦
+        hq (congrArg Subtype.val h ▸ by simp [hCG.mem_parallelClassOf_self i q.val])
+      exact Set.eq_empty_iff_forall_notMem.mp
+          (hCG.parallelClass_disjoint_of_ne hne) r.val ⟨hr₁, hr₂⟩
     · rintro (⟨j, s'⟩ | c') ⟨hq', hdisj⟩
       · by_cases hij : j = i
         · subst hij
-          have hsub : s' = ⟨CG.mkParallelClass j q.1, hp_not⟩ :=
+          have hsub : s' = ⟨CG.mkParallelClass j q.val, hp_not⟩ :=
             Subtype.ext (hCG.eq_mkParallelClass_of_mem hq')
           exact congrArg Sum.inl (Sigma.ext rfl (heq_of_eq hsub))
         · exact ((derivedLineSet_inl_inter_inl_nonempty_of_ne hCG hij s' s).ne_empty hdisj).elim
       · exact ((derivedLineSet_inr_inter_inl_nonempty hCG c' i s).ne_empty hdisj).elim
-  · have htan := CG.tangentAt_iff.mp (CG.tangentAt_tangentCircle hCG c.2 q.2 hq)
-    refine ⟨Sum.inr ⟨CG.tangentCircle hCG c.2 q.2 hq, htan.1⟩,
-      ⟨CG.other_mem_tangentCircle hCG c.2 q.2 hq,
+  · have htan := CG.tangentAt_iff.mp (CG.tangentAt_tangentCircle hCG c.property q.property hq)
+    refine ⟨Sum.inr ⟨CG.tangentCircle hCG c.property q.property hq, htan.1⟩,
+      ⟨CG.other_mem_tangentCircle hCG c.property q.property hq,
        (derivedLineSet_inr_inter_inr_eq_empty_iff hCG _ c).mpr htan.2.2⟩, ?_⟩
     rintro (⟨i, s'⟩ | ⟨c', hc'⟩) ⟨hq', hdisj⟩
     · exact ((derivedLineSet_inr_inter_inl_nonempty hCG c i s').ne_empty
         (Set.inter_comm _ _ ▸ hdisj)).elim
-    · exact congrArg Sum.inr (Subtype.ext (CG.eq_tangentCircle_of_mem hCG c.2 q.2 hq hc' hq'
+    · exact congrArg Sum.inr (Subtype.ext
+        (CG.eq_tangentCircle_of_mem hCG c.property q.property hq hc' hq'
         ((derivedLineSet_inr_inter_inr_eq_empty_iff hCG _ _).mp hdisj)))
 
 /-- Every point in a circle geometry lies on at least one circle. -/
@@ -330,7 +345,7 @@ section DerivedIso
 variable {P₂ C₂ : Type*} {CG₂ : CircleGeometry ρ P₂ C₂} {f : CG.Iso CG₂} (hf : CG.IsIso CG₂ f)
 /-- Incidence isomorphism between residue affine planes induced by an isomorphism of circle
 geometries. -/
-def IsIso.derivedIso (p : P) :
+@[expose] def IsIso.derivedIso (p : P) :
     Configuration.Iso (CG.DerivedPoint p) (CG.DerivedLine p)
       (CG₂.DerivedPoint (f.pointEquiv p)) (CG₂.DerivedLine (f.pointEquiv p)) where
   pointEquiv := f.pointEquiv.subtypeEquiv fun _ ↦ not_congr hf.parallel_pointEquiv_iff.symm
@@ -339,8 +354,8 @@ def IsIso.derivedIso (p : P) :
       not_congr (hf.mem_parallelClassEquiv_iff i s p).symm)
     (f.circleEquiv.subtypeEquiv fun c ↦ (hf.mem_circleSet_iff p c).symm)
   mem_iff' {q m} := m.casesOn
-    (fun ⟨i, s⟩ ↦ hf.mem_parallelClassEquiv_iff i s.1 q.1)
-    (fun c ↦ hf.mem_circleSet_iff q.1 c.1)
+    (fun ⟨i, s⟩ ↦ hf.mem_parallelClassEquiv_iff i s.val q.val)
+    (fun c ↦ hf.mem_circleSet_iff q.val c.val)
 
 lemma IsIso.derivedIso_def (p : P) : hf.derivedIso p =
     ⟨f.pointEquiv.subtypeEquiv fun _ ↦ not_congr hf.parallel_pointEquiv_iff.symm,
@@ -351,23 +366,24 @@ lemma IsIso.derivedIso_def (p : P) : hf.derivedIso p =
       (hf.derivedIso p).mem_iff'⟩ := rfl
 
 @[simp, grind =] lemma IsIso.derivedIso_pointEquiv_apply (p : P) (q : CG.DerivedPoint p) :
-    ((hf.derivedIso p).pointEquiv q).1 = f.pointEquiv q.1 := rfl
+    ((hf.derivedIso p).pointEquiv q).val = f.pointEquiv q.val := rfl
 
 @[simp, grind =] lemma IsIso.derivedIso_lineEquiv_inl_apply (p : P) (i : Fin ρ)
-    (s : { s : CG.ParallelClass i // p ∉ s.1 }) :
+    (s : { s : CG.ParallelClass i // p ∉ s.val }) :
     (hf.derivedIso p).lineEquiv (Sum.inl ⟨i, s⟩) =
-      Sum.inl ⟨f.relEquiv i, ⟨hf.parallelClassEquiv i s.1,
-        (not_congr (hf.mem_parallelClassEquiv_iff i s.1 p).symm).mp s.2⟩⟩ := rfl
+      Sum.inl ⟨f.relEquiv i, ⟨hf.parallelClassEquiv i s.val,
+        (not_congr (hf.mem_parallelClassEquiv_iff i s.val p).symm).mp s.property⟩⟩ := rfl
 
 @[simp, grind =] lemma IsIso.derivedIso_lineEquiv_inr_apply (p : P)
     (c : { c : C // p ∈ CG.circleSet c }) :
     (hf.derivedIso p).lineEquiv (Sum.inr c) =
-      Sum.inr ⟨f.circleEquiv c.1, (hf.mem_circleSet_iff p c.1).mpr c.2⟩ := rfl
+      Sum.inr ⟨f.circleEquiv c.val, (hf.mem_circleSet_iff p c.val).mpr c.property⟩ := rfl
 end DerivedIso
 
+section MobiusOrderTwoDerivedWitnesses
 /-- Distinct-line positive witness for `Configuration.Parallel` on the residue of
 `CircleGeometry.mobiusOrderTwo`. -/
-theorem parallel_mobiusOrderTwo_derived_witness :
+example :
     Configuration.Parallel (mobiusOrderTwo.DerivedPoint 0) (L := mobiusOrderTwo.DerivedLine 0)
       (Sum.inr ⟨⟨{0, 1, 2}, by decide⟩, by simp⟩)
       (Sum.inr ⟨⟨{0, 3, 4}, by decide⟩, by simp⟩) := by
@@ -379,13 +395,13 @@ theorem parallel_mobiusOrderTwo_derived_witness :
 
 /-- Negative witness for `Configuration.Parallel` on the residue of
 `CircleGeometry.mobiusOrderTwo`. -/
-theorem not_parallel_mobiusOrderTwo_derived_witness :
+example :
     ¬ Configuration.Parallel (mobiusOrderTwo.DerivedPoint 0) (L := mobiusOrderTwo.DerivedLine 0)
       (Sum.inr ⟨⟨{0, 1, 2}, by decide⟩, by simp⟩)
       (Sum.inr ⟨⟨{0, 1, 3}, by decide⟩, by simp⟩) := by
   rintro (heq | hdisj)
   · injection heq with h1
-    have h2 : ({0, 1, 2} : Finset (Fin 5)) = {0, 1, 3} := congrArg (fun x ↦ x.1.1) h1
+    have h2 : ({0, 1, 2} : Finset (Fin 5)) = {0, 1, 3} := congrArg (fun x ↦ x.val.val) h1
     exact absurd h2 (by decide)
   · let q₁ : mobiusOrderTwo.DerivedPoint 0 := ⟨1, by simp [parallel_zero_iff]⟩
     exact hdisj q₁ ⟨(by decide : (1 : Fin 5) ∈ ({0, 1, 2} : Finset _)),
@@ -406,7 +422,7 @@ theorem affineOrder_mobiusOrderTwo_derived :
         ⟨q₁, (by decide : (1 : Fin 5) ∈ ({0, 1, 2} : Finset _))⟩
       else
         ⟨q₂, (by decide : (2 : Fin 5) ∈ ({0, 1, 2} : Finset _))⟩
-      invFun := fun q ↦ q.1.1 == 1
+      invFun := fun q ↦ q.val.val == 1
       left_inv := fun b ↦ by cases b <;> decide
       right_inv := fun ⟨q, hxm⟩ ↦ by
         obtain ⟨x, hx⟩ := q
@@ -424,5 +440,6 @@ theorem affineOrder_mobiusOrderTwo_derived :
     Configuration.AffinePlane.finite_direction_of_finite_pointsOn (l₀ := m₀) inferInstance
   rw [Configuration.AffinePlane.order_eq_pointCount m₀, Configuration.pointCount]
   exact (Nat.card_congr e.symm).trans (Nat.card_eq_fintype_card.trans Fintype.card_bool)
+end MobiusOrderTwoDerivedWitnesses
 end CircleGeometry
 end DerivedAffinePlanes

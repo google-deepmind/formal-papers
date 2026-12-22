@@ -586,10 +586,10 @@ theorem exists_dominant_oscillatory_asymptotic {E : Type*} [NormedAddCommGroup E
   let β : Fin k → ℝ := fun i ↦ (e i : ℂ).im
   let w : Fin k → E := fun i ↦
     ((ν.factorial : ℂ)⁻¹) • (((A - (e i : ℂ) • (1 : E →L[ℂ] E)) ^ ν) (f (e i : ℂ)))
-  have he_sα : ∀ i : Fin k, (e i : ℂ) ∈ sα := fun i ↦ (Finset.mem_filter.mp (e i).2).1
+  have he_sα : ∀ i : Fin k, (e i : ℂ) ∈ sα := fun i ↦ (Finset.mem_filter.mp (e i).property).1
   have he_s : ∀ i : Fin k, (e i : ℂ) ∈ s := fun i ↦ (Finset.mem_filter.mp (he_sα i)).1
   have he_re : ∀ i : Fin k, (e i : ℂ).re = α := fun i ↦ (Finset.mem_filter.mp (he_sα i)).2
-  have he_d : ∀ i : Fin k, d (e i : ℂ) = ν := fun i ↦ (Finset.mem_filter.mp (e i).2).2
+  have he_d : ∀ i : Fin k, d (e i : ℂ) = ν := fun i ↦ (Finset.mem_filter.mp (e i).property).2
   have hβ_inj : Function.Injective β := fun i j hij ↦
     e.injective (Subtype.ext (Complex.ext (by rw [he_re i, he_re j]) hij))
   have hw_ne : ∀ i : Fin k, w i ≠ 0 := fun i ↦
@@ -692,7 +692,7 @@ theorem exists_nat_tendsto_exp_I_mul_one {k : ℕ} (θ : Fin k → ℝ) :
       simpa [div_eq_mul_inv] using hlim_2.mul hlim_i.inv
     have hcoe : Tendsto (fun r ↦ ((f (φ (2 * r + 2)) i / f (φ r) i : Circle) : ℂ)) atTop (𝓝 1) := by
       rw [← Circle.coe_one]
-      exact continuous_subtype_val.continuousAt.tendsto.comp hdiv
+      exact continuous_subtypeVal.continuousAt.tendsto.comp hdiv
     refine hcoe.congr fun r ↦ ?_
     have hle : φ r ≤ φ (2 * r + 2) := hφ.monotone (by omega)
     have hEq : f (φ (2 * r + 2)) i / f (φ r) i =
@@ -791,7 +791,7 @@ private lemma sum_profile_step_eq {k : ℕ} (β : Fin k → ℝ) (w : Fin k → 
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Finset.sum_smul]
   refine Finset.sum_congr rfl fun m _ ↦ ?_
-  rw [← Complex.exp_nat_mul]
+  rw [← Complex.exp_natCast_mul]
   congr 2
   push_cast
   ring
@@ -913,7 +913,7 @@ theorem exists_zero_freq_and_mem_cone_of_profile_mem_cone {k : ℕ} (β : Fin k 
         set z : ℂ := Complex.exp (Complex.I * (β i : ℂ) * (τ : ℂ))
         have hzpow : ∀ r, z ^ (N r) =
             Complex.exp (Complex.I * (N r : ℂ) * ((β i * τ : ℝ) : ℂ)) := fun r ↦ by
-          rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring
+          rw [← Complex.exp_natCast_mul]; congr 1; push_cast; ring
         have hfrac : Tendsto (fun r ↦ (z ^ (N r) - 1) / (z - 1)) atTop (𝓝 0) := by
           simpa [hzpow] using ((hN_lim i).sub_const (1 : ℂ)).div_const (z - 1)
         have hlim_z : Tendsto (fun r ↦ ((z ^ (N r) - 1) / (z - 1)) • w i) atTop (𝓝 0) := by

@@ -7,6 +7,7 @@ public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Derivation.Basic
+public import TauCeti.RingTheory.Derivation.Localization
 
 import Mathlib.Algebra.MvPolynomial.Equiv
 import Mathlib.Algebra.MvPolynomial.Funext
@@ -20,6 +21,8 @@ import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.RingTheory.Nullstellensatz
 import Mathlib.RingTheory.Polynomial.Basic
 import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Rank
+import TauCeti.RingTheory.Derivation.TrivSqZeroExt
 
 /-!
 # Algebraic Thom–Sard Transversality, Derivation Extension, and Matrix Rank-Drop Strata
@@ -31,11 +34,11 @@ codimension computation for matrix rank-drop strata.
 First, for a field `K` of characteristic zero and a field extension `L / F / K` finitely generated
 over `F` (`IntermediateField.adjoin F s = ⊤` with `s.Finite`), every `K`-derivation
 `D : Derivation K F F` extends to a `K`-derivation `D' : Derivation K L L`. The proof proceeds
-by induction on adjoining a single generator `α` using a dual-number lift
-`E →ₐ[K] TrivSqZeroExt L L`: in the transcendental case the polynomial extension with `D(X) = 0`
-lifts to the fraction field via `IsLocalization.liftAlgHom`, while in the algebraic case
-separability in characteristic zero yields `q'(α) ≠ 0` for `q = minpoly E α`, allowing a lift
-along `AdjoinRoot q ≃ₐ[E] E(α)`.
+by induction on adjoining a single generator `α` using `TauCeti.derivationToTrivSqZeroExtEquivLift`
+and `Derivation.extendOfIsLocalization`: in the transcendental case the polynomial extension with
+`D(X) = 0` extends to the fraction field via `Derivation.extendOfIsLocalization`, while in the
+algebraic case separability in characteristic zero yields `q'(α) ≠ 0` for `q = minpoly E α`,
+allowing a lift along `AdjoinRoot q ≃ₐ[E] E(α)`.
 
 Second, over an algebraically closed field `K` of characteristic zero, given a polynomial system
 `Φ : ν → MvPolynomial (σ ⊕ τ) K` and open-locus polynomial `g : MvPolynomial (σ ⊕ τ) K` such that
@@ -58,8 +61,8 @@ cannot be dropped.
 
 ## Main declarations
 
-- `Derivation.extendLocalization`, `Derivation.extendFractionRing`: extends a `K`-derivation across
-  a localization or to a fraction field.
+- `Derivation.extendLocalization`: extends a `K`-derivation across a localization (delegating to
+  `Derivation.extendOfIsLocalization`).
 - `Derivation.extend_of_adjoin_finite_eq_top`: characteristic-zero extension of
   `D : Derivation K F F` to `D' : Derivation K L L` for any finitely generated extension `L / F`.
 - `MvPolynomial.verticalCriticalIdeal`, `MvPolynomial.exists_ne_zero_verticalJacobian_rank_eq`,
@@ -91,110 +94,22 @@ section DerivationExtension
 
 namespace Derivation
 
-section DualNumberBridge
-
-variable {K A B : Type*} [CommRing K] [CommRing A] [CommRing B]
-  [Algebra K A] [Algebra K B] [Algebra A B] [IsScalarTower K A B]
-
-/-- Turn a `K`-derivation `D : Derivation K A B` into a `K`-algebra homomorphism
-`A →ₐ[K] TrivSqZeroExt B B` lifting `algebraMap A B`. -/
-noncomputable def toTrivSqZeroExt (D : Derivation K A B) : A →ₐ[K] TrivSqZeroExt B B where
-  toFun a := TrivSqZeroExt.inl (algebraMap A B a) + TrivSqZeroExt.inr (D a)
-  map_one' := by simp
-  map_mul' a b := by
-    apply TrivSqZeroExt.ext
-    · simp
-    · simp only [map_mul, D.leibniz, TrivSqZeroExt.snd_add, TrivSqZeroExt.snd_inl,
-        TrivSqZeroExt.snd_inr, zero_add, TrivSqZeroExt.snd_mul, TrivSqZeroExt.fst_add,
-        TrivSqZeroExt.fst_inl, TrivSqZeroExt.fst_inr, add_zero, smul_eq_mul, Algebra.smul_def,
-        op_smul_eq_mul]
-      ring
-  map_zero' := by simp
-  map_add' a b := by apply TrivSqZeroExt.ext <;> simp
-  commutes' r := by
-    rw [TrivSqZeroExt.algebraMap_eq_inl', ← IsScalarTower.algebraMap_apply K A B]
-    simp
-
-@[simp] theorem fst_toTrivSqZeroExt (D : Derivation K A B) (a : A) :
-    (D.toTrivSqZeroExt a).fst = algebraMap A B a := by simp [toTrivSqZeroExt]
-
-@[simp] theorem snd_toTrivSqZeroExt (D : Derivation K A B) (a : A) :
-    (D.toTrivSqZeroExt a).snd = D a := by simp [toTrivSqZeroExt]
-
-/-- Extract a `K`-derivation `Derivation K A B` from a `K`-algebra homomorphism
-`f : A →ₐ[K] TrivSqZeroExt B B` whose first component is `algebraMap A B`. -/
-noncomputable def ofTrivSqZeroExt (f : A →ₐ[K] TrivSqZeroExt B B)
-    (hf : ∀ a, (f a).fst = algebraMap A B a) : Derivation K A B where
-  toFun a := (f a).snd
-  map_add' a b := by simp
-  map_smul' r a := by
-    rw [Algebra.smul_def, map_mul, AlgHom.commutes, TrivSqZeroExt.algebraMap_eq_inl',
-      TrivSqZeroExt.snd_mul, TrivSqZeroExt.fst_inl, TrivSqZeroExt.snd_inl, smul_zero, add_zero,
-      RingHom.id_apply, smul_eq_mul, Algebra.smul_def]
-  map_one_eq_zero' := by simp
-  leibniz' a b := by
-    change (f (a * b)).snd = a • (f b).snd + b • (f a).snd
-    rw [map_mul, TrivSqZeroExt.snd_mul, hf a, hf b]
-    simp only [smul_eq_mul, op_smul_eq_mul, Algebra.smul_def]
-    ring
-
-omit [IsScalarTower K A B] in
-@[simp] theorem ofTrivSqZeroExt_apply (f : A →ₐ[K] TrivSqZeroExt B B)
-    (hf : ∀ a, (f a).fst = algebraMap A B a) (a : A) : ofTrivSqZeroExt f hf a = (f a).snd := rfl
-
-end DualNumberBridge
-
 /-- Extend a `K`-derivation `D : Derivation K A B` across a localization `IsLocalization M S`
 when every `m ∈ M` maps to a unit in `B`. -/
 noncomputable def extendLocalization {K A S B : Type*} [CommRing K] [CommRing A] [CommRing S]
     [CommRing B] [Algebra K A] [Algebra K S] [Algebra K B] [Algebra A S] [Algebra A B]
     [Algebra S B] [IsScalarTower K A S] [IsScalarTower K A B]
     [IsScalarTower A S B] (M : Submonoid A) [IsLocalization M S]
-    (hM : ∀ y : M, IsUnit (algebraMap A B y)) (D : Derivation K A B) : Derivation K S B :=
-  ofTrivSqZeroExt
-    (IsLocalization.liftAlgHom (M := M) (f := D.toTrivSqZeroExt) fun y ↦ by
-      rw [TrivSqZeroExt.isUnit_iff_isUnit_fst, fst_toTrivSqZeroExt]; exact hM y)
-    fun s ↦ by
-      obtain ⟨a, y, rfl⟩ := IsLocalization.exists_mk'_eq M s
-      let φ : S →ₐ[K] TrivSqZeroExt B B :=
-        IsLocalization.liftAlgHom (M := M) (f := D.toTrivSqZeroExt) fun y ↦ by
-          rw [TrivSqZeroExt.isUnit_iff_isUnit_fst, fst_toTrivSqZeroExt]; exact hM y
-      have hmul : (φ (IsLocalization.mk' S a y * algebraMap A S y)).fst =
-          (φ (IsLocalization.mk' S a y) * φ (algebraMap A S y)).fst :=
-        congr_arg TrivSqZeroExt.fst (map_mul φ (IsLocalization.mk' S a y) (algebraMap A S y))
-      rw [IsLocalization.mk'_spec S a y, TrivSqZeroExt.fst_mul] at hmul
-      have hφa : (φ (algebraMap A S a)).fst = algebraMap A B a := by
-        simp [φ]
-      have hφy : (φ (algebraMap A S y)).fst = algebraMap A B y := by
-        simp [φ]
-      rw [hφa, hφy] at hmul
-      have hmul' : algebraMap S B (IsLocalization.mk' S a y) * algebraMap A B y =
-          algebraMap A B a := by
-        rw [IsScalarTower.algebraMap_apply A S B, ← map_mul, IsLocalization.mk'_spec S a y,
-          ← IsScalarTower.algebraMap_apply A S B]
-      exact (hM y).mul_right_cancel (hmul.symm.trans hmul'.symm)
+    (_hM : ∀ y : M, IsUnit (algebraMap A B y)) (D : Derivation K A B) : Derivation K S B :=
+  D.extendOfIsLocalization M
 
 @[simp] theorem extendLocalization_algebraMap {K A S B : Type*} [CommRing K] [CommRing A]
     [CommRing S] [CommRing B] [Algebra K A] [Algebra K S] [Algebra K B] [Algebra A S] [Algebra A B]
     [Algebra S B] [IsScalarTower K A S] [IsScalarTower K A B]
     [IsScalarTower A S B] (M : Submonoid A) [IsLocalization M S]
     (hM : ∀ y : M, IsUnit (algebraMap A B y)) (D : Derivation K A B) (a : A) :
-    extendLocalization M hM D (algebraMap A S a) = D a := by
-  rw [extendLocalization, ofTrivSqZeroExt_apply, IsLocalization.liftAlgHom_apply,
-    IsLocalization.lift_eq]
-  exact snd_toTrivSqZeroExt D a
-
-/-- Extend a `K`-derivation `D : Derivation K A A` on a commutative ring `A` to `FractionRing A`. -/
-noncomputable def extendFractionRing {K A : Type*} [CommRing K] [CommRing A]
-    [Algebra K A] (D : Derivation K A A) : Derivation K (FractionRing A) (FractionRing A) :=
-  extendLocalization (nonZeroDivisors A) (fun y ↦ IsLocalization.map_units (FractionRing A) y)
-    ((Algebra.linearMap A (FractionRing A)).compDer D)
-
-@[simp] theorem extendFractionRing_algebraMap {K A : Type*} [CommRing K] [CommRing A]
-    [Algebra K A] (D : Derivation K A A) (a : A) :
-    extendFractionRing D (algebraMap A (FractionRing A) a) =
-      algebraMap A (FractionRing A) (D a) := by
-  rw [extendFractionRing, extendLocalization_algebraMap]; rfl
+    extendLocalization M hM D (algebraMap A S a) = D a :=
+  D.extendOfIsLocalization_algebraMap M a
 
 private theorem exists_extend_adjoin_simple {K E L : Type*} [Field K] [CharZero K] [Field E]
     [Field L] [Algebra K E] [Algebra K L] [Algebra E L] [IsScalarTower K E L]
@@ -202,10 +117,13 @@ private theorem exists_extend_adjoin_simple {K E L : Type*} [Field K] [CharZero 
     ∃ D' : Derivation K E⟮α⟯ E⟮α⟯,
       ∀ x : E, D' (algebraMap E E⟮α⟯ x) = algebraMap E E⟮α⟯ (D x) := by
   let D_E : Derivation K E E⟮α⟯ := (Algebra.linearMap E E⟮α⟯).compDer D
-  let g_E : E →ₐ[K] TrivSqZeroExt E⟮α⟯ E⟮α⟯ := D_E.toTrivSqZeroExt
+  let g_E : E →ₐ[K] TrivSqZeroExt E⟮α⟯ E⟮α⟯ :=
+    (TauCeti.derivationToTrivSqZeroExtEquivLift K E E⟮α⟯ D_E : E →ₐ[K] TrivSqZeroExt E⟮α⟯ E⟮α⟯)
   let α_gen : E⟮α⟯ := IntermediateField.AdjoinSimple.gen E α
-  have hfst_g : ∀ c : E, (g_E c).fst = algebraMap E E⟮α⟯ c := fun c ↦ fst_toTrivSqZeroExt D_E c
-  have hsnd_g : ∀ c : E, (g_E c).snd = algebraMap E E⟮α⟯ (D c) := fun c ↦ snd_toTrivSqZeroExt D_E c
+  have hfst_g : ∀ c : E, (g_E c).fst = algebraMap E E⟮α⟯ c := fun c ↦
+    TauCeti.derivationToTrivSqZeroExtEquivLift_apply_fst D_E c
+  have hsnd_g : ∀ c : E, (g_E c).snd = algebraMap E E⟮α⟯ (D c) := fun c ↦
+    TauCeti.derivationToTrivSqZeroExtEquivLift_apply_snd D_E c
   have hfst_eval : ∀ (β : E⟮α⟯) (p : E[X]),
       (Polynomial.eval₂AlgHom g_E (TrivSqZeroExt.inl α_gen + TrivSqZeroExt.inr β)
         (fun _ ↦ Commute.all _ _) p).fst = Polynomial.aeval α_gen p := by
@@ -301,13 +219,15 @@ private theorem exists_extend_adjoin_simple {K E L : Type*} [Field K] [CharZero 
           have hC : e (AdjoinRoot.of q c) = algebraMap E E⟮α⟯ c := e.commutes c
           rw [hC, IntermediateField.adjoinRootEquivAdjoin_apply_root]
       rw [hcomp, he p]; exact hfst_eval β p
-    refine ⟨ofTrivSqZeroExt φ hφ_fst, fun x ↦ ?_⟩
+    refine ⟨(TauCeti.derivationToTrivSqZeroExtEquivLift K E⟮α⟯ E⟮α⟯).symm
+      ⟨φ, AlgHom.ext hφ_fst⟩, fun x ↦ ?_⟩
     have hmap : e.symm (algebraMap E E⟮α⟯ x) = AdjoinRoot.of q x := by
       rw [AlgEquiv.symm_apply_eq]; exact (e.commutes x).symm
     have hval : φ (algebraMap E E⟮α⟯ x) = ψ_poly (Polynomial.C x) := by
       change ψ_adjoin (e.symm (algebraMap E E⟮α⟯ x)) = ψ_poly (Polynomial.C x)
       rw [hmap]; rfl
-    rw [ofTrivSqZeroExt_apply, hval, Polynomial.eval₂AlgHom_apply, Polynomial.eval₂_C]
+    rw [TauCeti.derivationToTrivSqZeroExtEquivLift_symm_apply, hval,
+      Polynomial.eval₂AlgHom_apply, Polynomial.eval₂_C]
     exact hsnd_g x
   · have htrans : Transcendental E α := fun h ↦ halg h.isIntegral
     let ψ_poly : E[X] →ₐ[K] TrivSqZeroExt E⟮α⟯ E⟮α⟯ :=
@@ -345,15 +265,16 @@ private theorem exists_extend_adjoin_simple {K E L : Type*} [Field K] [CharZero 
       have hL1 := (Polynomial.aeval_algHom_apply E⟮α⟯.val α_gen p).symm
       have hL2 := (Polynomial.aeval_algHom_apply A.val α_A p).symm
       exact hL1.trans hL2.symm
-    refine ⟨extendLocalization (nonZeroDivisors A) (fun y ↦ IsLocalization.map_units E⟮α⟯ y)
-      (ofTrivSqZeroExt ψ_A hψ_A_fst), fun x ↦ ?_⟩
+    refine ⟨((TauCeti.derivationToTrivSqZeroExtEquivLift K A E⟮α⟯).symm
+      ⟨ψ_A, AlgHom.ext hψ_A_fst⟩).extendOfIsLocalization (nonZeroDivisors A), fun x ↦ ?_⟩
     have hx : algebraMap E E⟮α⟯ x = algebraMap A E⟮α⟯ (algebraMap E A x) := rfl
-    rw [hx, extendLocalization_algebraMap]
+    rw [hx, Derivation.extendOfIsLocalization_algebraMap]
     have hC : e_poly.symm (algebraMap E A x) = Polynomial.C x := by
       rw [AlgEquiv.symm_apply_eq]; exact (e_poly.commutes x).symm
     have hval : ψ_A (algebraMap E A x) = ψ_poly (Polynomial.C x) := by
       change ψ_poly (e_poly.symm (algebraMap E A x)) = ψ_poly (Polynomial.C x); rw [hC]
-    rw [ofTrivSqZeroExt_apply, hval, Polynomial.eval₂AlgHom_apply, Polynomial.eval₂_C]
+    rw [TauCeti.derivationToTrivSqZeroExtEquivLift_symm_apply, hval,
+      Polynomial.eval₂AlgHom_apply, Polynomial.eval₂_C]
     exact hsnd_g x
 
 private def transportDerivation {K F E₁ E₂ : Type*} [CommRing K] [CommRing F] [CommRing E₁]
@@ -413,13 +334,13 @@ theorem extend_of_adjoin_finite_eq_top {K F L : Type*} [Field K] [CharZero K] [F
           z ∈ IntermediateField.adjoin F ((insert a t : Finset L) : Set L) := fun z ↦ by
         rw [← heq]; rfl
       let e : E⟮a⟯ ≃ₐ[F] IntermediateField.adjoin F ((insert a t : Finset L) : Set L) :=
-        { toFun := fun z ↦ ⟨z.1, (hmem_iff z.1).mp z.2⟩
-          invFun := fun z ↦ ⟨z.1, (hmem_iff z.1).mpr z.2⟩
+        { toFun := fun z ↦ ⟨z.val, (hmem_iff z.val).mp z.property⟩
+          invFun := fun z ↦ ⟨z.val, (hmem_iff z.val).mpr z.property⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl
           map_mul' := fun _ _ ↦ rfl
           map_add' := fun _ _ ↦ rfl
-          commutes' := fun _ ↦ rfl }
+          map_smul' := fun _ _ ↦ rfl }
       refine ⟨transportDerivation e D_ext, fun x ↦ ?_⟩
       change e (D_ext (e.symm (algebraMap F _ x))) = algebraMap F _ (D x)
       have h1 : e.symm (algebraMap F _ x) = algebraMap E E⟮a⟯ (algebraMap F E x) := rfl
@@ -514,7 +435,7 @@ theorem verticalCriticalIdeal_def {K σ τ ν : Type*} [CommRing K] [Fintype ν]
           (Matrix.of fun i j : ν ↦ pderiv (Sum.inl (γ j)) (Φ i)).det) := rfl
 
 private lemma mem_zeroLocus_verticalCriticalIdeal_iff {K σ τ ν : Type*} [Field K]
-    [Fintype σ] [Fintype ν] (Φ : ν → MvPolynomial (σ ⊕ τ) K) (x : σ → K) (a : τ → K) :
+    [Finite σ] [Fintype ν] (Φ : ν → MvPolynomial (σ ⊕ τ) K) (x : σ → K) (a : τ → K) :
     Sum.elim x a ∈ zeroLocus K (verticalCriticalIdeal Φ) ↔
       (∀ i, eval (Sum.elim x a) (Φ i) = 0) ∧
         (verticalJacobian Φ x a).rank < Fintype.card ν := by
@@ -564,10 +485,10 @@ private lemma mem_zeroLocus_verticalCriticalIdeal_iff {K σ τ ν : Type*} [Fiel
           (by simpa [RingHom.map_det, RingHom.mapMatrix_apply, Matrix.map] using hrank γ)
     simpa [mem_vanishingIdeal_singleton_iff, aeval_eq_eval] using hle hp
 
-variable {K σ τ ν : Type*} [Field K] [IsAlgClosed K] [CharZero K]
-  [Fintype σ] [Fintype τ] [Fintype ν]
+variable {K σ τ ν : Type*} [Field K] [IsAlgClosed K] [CharZero K] [Finite τ] [Fintype ν]
 
-private lemma comap_rename_inr_ne_bot_of_minimalPrime (Φ : ν → MvPolynomial (σ ⊕ τ) K)
+private lemma comap_rename_inr_ne_bot_of_minimalPrime [Finite σ]
+    (Φ : ν → MvPolynomial (σ ⊕ τ) K)
     (g : MvPolynomial (σ ⊕ τ) K)
     (hsmooth : ∀ (x : σ → K) (a : τ → K), eval (Sum.elim x a) g ≠ 0 →
       (∀ i, eval (Sum.elim x a) (Φ i) = 0) → IsJacobianSmoothAt Φ (Sum.elim x a))
@@ -575,6 +496,8 @@ private lemma comap_rename_inr_ne_bot_of_minimalPrime (Φ : ν → MvPolynomial 
     (hI : verticalCriticalIdeal Φ ≤ P) (hg : g ∉ P) :
     P.comap (rename Sum.inr : MvPolynomial τ K →ₐ[K] MvPolynomial (σ ⊕ τ) K).toRingHom ≠ ⊥ := by
   classical
+  let _ := Fintype.ofFinite σ
+  let _ := Fintype.ofFinite τ
   intro hbot
   let R := MvPolynomial (σ ⊕ τ) K
   let A := MvPolynomial τ K
@@ -631,9 +554,12 @@ private lemma comap_rename_inr_ne_bot_of_minimalPrime (Φ : ν → MvPolynomial 
   have hexD : ∀ k : τ, ∃ D_k : Derivation K L L,
       ∀ a : A, D_k (algebraMap F L (algebraMap A F a)) =
         algebraMap F L (algebraMap A F (pderiv k a)) := fun k ↦ by
-    obtain ⟨D_L, hD_L⟩ := Derivation.extend_of_adjoin_finite_eq_top
-      (Derivation.extendFractionRing (pderiv k)) (Set.finite_range _) hgen_top
-    exact ⟨D_L, fun a ↦ by rw [hD_L, Derivation.extendFractionRing_algebraMap]⟩
+    let D_F : Derivation K F F :=
+      ((Algebra.linearMap A F).compDer (pderiv k)).extendOfIsLocalization (nonZeroDivisors A)
+    obtain ⟨D_L, hD_L⟩ :=
+      Derivation.extend_of_adjoin_finite_eq_top D_F (Set.finite_range _) hgen_top
+    exact ⟨D_L, fun a ↦ by
+      rw [hD_L, Derivation.extendOfIsLocalization_algebraMap]; rfl⟩
   choose D_L hD_L using hexD
   let φ_L : R →ₐ[K] L := (IsScalarTower.toAlgHom K Q L).comp (Ideal.Quotient.mkₐ K P)
   have hD_inr : ∀ k k' : τ, D_L k (φ_L (X (Sum.inr k'))) = if k' = k then 1 else 0 := by
@@ -729,9 +655,9 @@ private lemma comap_rename_inr_ne_bot_of_minimalPrime (Φ : ν → MvPolynomial 
     simp only [map_add, map_mul, map_sum, hterm_ev, ← Finset.mul_sum] at heval0
     exact eq_neg_of_add_eq_zero_left
       (mul_left_cancel₀ hsk_ne (by rw [mul_add, mul_zero]; exact heval0))
-  have hrange_le : LinearMap.range (TauCeti.jacobiMatrixAt Φ (Sum.elim x a)).mulVecLin ≤
-      LinearMap.range (verticalJacobian Φ x a).mulVecLin := by
-    rw [Matrix.range_mulVecLin, Matrix.range_mulVecLin, Submodule.span_le]
+  have hrange_le : Submodule.span K (Set.range (TauCeti.jacobiMatrixAt Φ (Sum.elim x a)).col) ≤
+      Submodule.span K (Set.range (verticalJacobian Φ x a).col) := by
+    rw [Submodule.span_le]
     rintro _ ⟨u, rfl⟩
     cases u with
     | inl j =>
@@ -747,7 +673,9 @@ private lemma comap_rename_inr_ne_bot_of_minimalPrime (Φ : ν → MvPolynomial 
       rw [hcol_eq]
       exact Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, rfl⟩)
   have hrank_le : (TauCeti.jacobiMatrixAt Φ (Sum.elim x a)).rank ≤
-      (verticalJacobian Φ x a).rank := Submodule.finrank_mono hrange_le
+      (verticalJacobian Φ x a).rank := by
+    rw [← Matrix.finrank_span_range_col, ← Matrix.finrank_span_range_col]
+    exact Submodule.finrank_mono hrange_le
   have hfull : (TauCeti.jacobiMatrixAt Φ (Sum.elim x a)).rank = Fintype.card ν :=
     (hsmooth x a hg_ne hΦ_zero).2
   omega
@@ -759,7 +687,7 @@ in the open locus `D(g)`. Then there exists a nonzero base polynomial `h : MvPol
 that for every base parameter `a : τ → K` with `eval a h ≠ 0` and every `x : σ → K` with
 `eval (Sum.elim x a) g ≠ 0` and `∀ i, eval (Sum.elim x a) (Φ i) = 0`, the vertical Jacobian has
 full row rank `(verticalJacobian Φ x a).rank = Fintype.card ν`. -/
-theorem exists_ne_zero_verticalJacobian_rank_eq (Φ : ν → MvPolynomial (σ ⊕ τ) K)
+theorem exists_ne_zero_verticalJacobian_rank_eq [Finite σ] (Φ : ν → MvPolynomial (σ ⊕ τ) K)
     (g : MvPolynomial (σ ⊕ τ) K)
     (hsmooth : ∀ (x : σ → K) (a : τ → K), eval (Sum.elim x a) g ≠ 0 →
       (∀ i, eval (Sum.elim x a) (Φ i) = 0) → IsJacobianSmoothAt Φ (Sum.elim x a)) :
@@ -781,8 +709,8 @@ theorem exists_ne_zero_verticalJacobian_rank_eq (Φ : ν → MvPolynomial (σ �
       (comap_rename_inr_ne_bot_of_minimalPrime Φ g hsmooth hP_min.1.2 hgP)
     exact ⟨hP, hhP_ne, hhP_mem⟩
   choose hP hhP_ne hhP_mem using hex_hP
-  let h : MvPolynomial τ K := ∏ P ∈ S_min.attach, hP P.1 P.2
-  refine ⟨h, Finset.prod_ne_zero_iff.mpr fun P _ ↦ hhP_ne P.1 P.2, fun a ha x hxg hΦ ↦ ?_⟩
+  let h : MvPolynomial τ K := ∏ P ∈ S_min.attach, hP P.val P.property
+  refine ⟨h, Finset.prod_ne_zero_iff.mpr fun P _ ↦ hhP_ne P.val P.property, fun a ha x hxg hΦ ↦ ?_⟩
   refine le_antisymm (verticalJacobian Φ x a).rank_le_card_height (not_lt.mp fun hlt ↦ ?_)
   have hcrit : Sum.elim x a ∈ zeroLocus K I :=
     (mem_zeroLocus_verticalCriticalIdeal_iff Φ x a).mpr ⟨hΦ, hlt⟩
@@ -803,7 +731,7 @@ theorem exists_ne_zero_verticalJacobian_rank_eq (Φ : ν → MvPolynomial (σ �
 /-- Equivalent formulation of `MvPolynomial.exists_ne_zero_verticalJacobian_rank_eq` in terms of
 `MvPolynomial.IsJacobianSmoothAt` of the base-specialized polynomial system
 `fun i ↦ aeval (Sum.elim X (C ∘ a)) (Φ i)`. -/
-theorem exists_ne_zero_isJacobianSmoothAt_aeval (Φ : ν → MvPolynomial (σ ⊕ τ) K)
+theorem exists_ne_zero_isJacobianSmoothAt_aeval [Finite σ] (Φ : ν → MvPolynomial (σ ⊕ τ) K)
     (g : MvPolynomial (σ ⊕ τ) K)
     (hsmooth : ∀ (x : σ → K) (a : τ → K), eval (Sum.elim x a) g ≠ 0 →
       (∀ i, eval (Sum.elim x a) (Φ i) = 0) → IsJacobianSmoothAt Φ (Sum.elim x a)) :
@@ -822,7 +750,7 @@ theorem exists_ne_zero_isJacobianSmoothAt_aeval (Φ : ν → MvPolynomial (σ �
   exact ⟨fun i ↦ by rw [eval_aeval_sumElim_X_C]; exact hΦ i, H a ha x hxg hΦ⟩
 
 /-- Global (`g = 1`) specialization of `MvPolynomial.exists_ne_zero_verticalJacobian_rank_eq`. -/
-theorem exists_ne_zero_verticalJacobian_rank_eq_one (Φ : ν → MvPolynomial (σ ⊕ τ) K)
+theorem exists_ne_zero_verticalJacobian_rank_eq_one [Finite σ] (Φ : ν → MvPolynomial (σ ⊕ τ) K)
     (hsmooth : ∀ (x : σ → K) (a : τ → K),
       (∀ i, eval (Sum.elim x a) (Φ i) = 0) → IsJacobianSmoothAt Φ (Sum.elim x a)) :
     ∃ h : MvPolynomial τ K, h ≠ 0 ∧
@@ -836,7 +764,7 @@ theorem exists_ne_zero_verticalJacobian_rank_eq_one (Φ : ν → MvPolynomial (�
 /-- **Overdetermined Generic Emptiness Corollary**: If `Fintype.card σ < Fintype.card ν` and `Φ` is
 Jacobian-smooth on `D(g) ∩ V(Φ)`, then for generic base parameters `a` (`eval a h ≠ 0`) the fiber
 `D(g(·, a)) ∩ V(Φ(·, a))` is empty. -/
-theorem exists_ne_zero_not_common_zero_of_card_lt (Φ : ν → MvPolynomial (σ ⊕ τ) K)
+theorem exists_ne_zero_not_common_zero_of_card_lt [Fintype σ] (Φ : ν → MvPolynomial (σ ⊕ τ) K)
     (g : MvPolynomial (σ ⊕ τ) K) (hcard : Fintype.card σ < Fintype.card ν)
     (hsmooth : ∀ (x : σ → K) (a : τ → K), eval (Sum.elim x a) g ≠ 0 →
       (∀ i, eval (Sum.elim x a) (Φ i) = 0) → IsJacobianSmoothAt Φ (Sum.elim x a)) :
@@ -854,7 +782,7 @@ theorem exists_ne_zero_not_common_zero_of_card_lt (Φ : ν → MvPolynomial (σ 
 /-- **Finite-System Simultaneous Transversality Corollary**: Given finitely many smooth parametric
 systems `(Φ α, g α)` indexed by `α : ι`, a single nonzero base polynomial `h : MvPolynomial τ K`
 simultaneously certifies vertical smoothness for all `α`. -/
-theorem exists_ne_zero_forall_verticalJacobian_rank_eq {ι : Type*} [Finite ι]
+theorem exists_ne_zero_forall_verticalJacobian_rank_eq [Finite σ] {ι : Type*} [Finite ι]
     {ν_fam : ι → Type*} [∀ α, Fintype (ν_fam α)]
     (Φ : ∀ α, ν_fam α → MvPolynomial (σ ⊕ τ) K) (g : ι → MvPolynomial (σ ⊕ τ) K)
     (hsmooth : ∀ α (x : σ → K) (a : τ → K), eval (Sum.elim x a) (g α) ≠ 0 →
@@ -977,64 +905,22 @@ theorem card_complRow_prod_complCol (r_emb : Fin ρ ↪ Fin a) (c_emb : Fin ρ �
 noncomputable def borderedMinorPoly (R : Type*) [CommRing R] (r_emb : Fin ρ ↪ Fin a)
     (c_emb : Fin ρ ↪ Fin b) (p : ComplRow r_emb × ComplCol c_emb) :
     MvPolynomial (Fin a × Fin b) R :=
-  ((genericMatrix R a b).submatrix (Sum.elim r_emb (fun _ : Unit ↦ p.1.1))
-    (Sum.elim c_emb (fun _ : Unit ↦ p.2.1))).det
+  ((genericMatrix R a b).submatrix (Sum.elim r_emb (fun _ : Unit ↦ p.1.val))
+    (Sum.elim c_emb (fun _ : Unit ↦ p.2.val))).det
 
 theorem borderedMinorPoly_def (R : Type*) [CommRing R] (r_emb : Fin ρ ↪ Fin a)
     (c_emb : Fin ρ ↪ Fin b) (p : ComplRow r_emb × ComplCol c_emb) :
     borderedMinorPoly R r_emb c_emb p =
-      ((genericMatrix R a b).submatrix (Sum.elim r_emb (fun _ : Unit ↦ p.1.1))
-        (Sum.elim c_emb (fun _ : Unit ↦ p.2.1))).det := rfl
+      ((genericMatrix R a b).submatrix (Sum.elim r_emb (fun _ : Unit ↦ p.1.val))
+        (Sum.elim c_emb (fun _ : Unit ↦ p.2.val))).det := rfl
 
 @[simp] theorem eval_borderedMinorPoly {R : Type*} [CommRing R] (r_emb : Fin ρ ↪ Fin a)
     (c_emb : Fin ρ ↪ Fin b) (p : ComplRow r_emb × ComplCol c_emb) (M : Matrix (Fin a) (Fin b) R) :
     eval (Function.uncurry M) (borderedMinorPoly R r_emb c_emb p) =
-      (M.submatrix (Sum.elim r_emb (fun _ : Unit ↦ p.1.1))
-        (Sum.elim c_emb (fun _ : Unit ↦ p.2.1))).det := by
+      (M.submatrix (Sum.elim r_emb (fun _ : Unit ↦ p.1.val))
+        (Sum.elim c_emb (fun _ : Unit ↦ p.2.val))).det := by
   rw [borderedMinorPoly_def, RingHom.map_det]; congr 1
   ext u v; cases u <;> cases v <;> simp [Function.uncurry]
-
-private lemma rank_fromBlocks_diag_eq_iff {m₁ m₂ n₂ : Type*} [Fintype m₁] [DecidableEq m₁]
-    [Fintype n₂] (A : Matrix m₁ m₁ K) (S : Matrix m₂ n₂ K) (hA : A.det ≠ 0) :
-    (Matrix.fromBlocks A (0 : Matrix m₁ n₂ K) (0 : Matrix m₂ m₁ K) S).rank = Fintype.card m₁ ↔
-      S = 0 := by
-  classical
-  constructor
-  · intro hr; by_contra hS
-    obtain ⟨i, j, hij⟩ : ∃ i j, S i j ≠ 0 := by by_contra! hall; exact hS (Matrix.ext hall)
-    have hdet_ne : (Matrix.fromBlocks A (0 : Matrix m₁ Unit K) (0 : Matrix Unit m₁ K)
-        (Matrix.of fun _ _ ↦ S i j)).det ≠ 0 := by
-      rw [Matrix.det_fromBlocks_zero₁₂, Matrix.det_unique (A := Matrix.of fun _ _ : Unit ↦ S i j)]
-      exact mul_ne_zero hA (by simpa using hij)
-    let fR : m₁ ⊕ Unit ↪ m₁ ⊕ m₂ :=
-      ⟨Sum.map id (fun _ ↦ i), Sum.map_injective.mpr ⟨Function.injective_id, fun _ _ _ ↦ rfl⟩⟩
-    let fC : m₁ ⊕ Unit ↪ m₁ ⊕ n₂ :=
-      ⟨Sum.map id (fun _ ↦ j), Sum.map_injective.mpr ⟨Function.injective_id, fun _ _ _ ↦ rfl⟩⟩
-    have hsub_eq : (Matrix.fromBlocks A 0 0 S).submatrix fR fC =
-        Matrix.fromBlocks A (0 : Matrix m₁ Unit K) (0 : Matrix Unit m₁ K)
-          (Matrix.of fun _ _ ↦ S i j) := by ext u v; cases u <;> cases v <;> rfl
-    have hle_r : Fintype.card (m₁ ⊕ Unit) ≤ (Matrix.fromBlocks A 0 0 S).rank :=
-      (Matrix.rank_of_det_ne_zero (hsub_eq.symm ▸ hdet_ne)).symm.trans_le
-        (Matrix.rank_submatrix_le _ fR fC)
-    simp at hle_r; omega
-  · intro hS; rw [hS]
-    let Z := Matrix.fromBlocks A (0 : Matrix m₁ n₂ K) (0 : Matrix m₂ m₁ K) (0 : Matrix m₂ n₂ K)
-    refine le_antisymm ?_ ?_
-    · have hspan : LinearMap.range Z.mulVecLin ≤
-          Submodule.span K (Set.range fun j : m₁ ↦ Z.col (Sum.inl j)) := by
-        rw [Matrix.range_mulVecLin, Submodule.span_le]; rintro _ ⟨u, rfl⟩
-        cases u with
-        | inl j => exact Submodule.subset_span ⟨j, rfl⟩
-        | inr j =>
-          have hcol0 : Z.col (Sum.inr j) = 0 := by ext u; cases u <;> rfl
-          rw [hcol0]; exact Submodule.zero_mem _
-      have : Module.Finite K (Submodule.span K (Set.range fun j : m₁ ↦ Z.col (Sum.inl j))) :=
-        Module.Finite.span_of_finite K (Set.finite_range _)
-      have hcard : Module.finrank K (Submodule.span K (Set.range fun j : m₁ ↦ Z.col (Sum.inl j))) ≤
-          Fintype.card m₁ := finrank_range_le_card (fun j : m₁ ↦ Z.col (Sum.inl j))
-      exact (Submodule.finrank_mono hspan).trans hcard
-    · calc Fintype.card m₁ = A.rank := (Matrix.rank_of_det_ne_zero hA).symm
-        _ ≤ Z.rank := Matrix.rank_submatrix_le Z Sum.inl Sum.inl
 
 /-- **Bordered-Minor Rank-Drop Criterion**: At any matrix `M : Matrix (Fin a) (Fin b) K` whose
 `ρ × ρ` pivot submatrix `(r_emb, c_emb)` is nonsingular, `M.rank = ρ` holds if and only if all
@@ -1080,25 +966,20 @@ theorem rank_eq_iff_eval_borderedMinorPoly_eq_zero (r_emb : Fin ρ ↪ Fin a) (c
   have hS_entry : ∀ (i : ComplRow r_emb) (j : ComplCol c_emb),
       eval (Function.uncurry M) (borderedMinorPoly K r_emb c_emb (i, j)) = A.det * S i j := by
     intro i j; rw [eval_borderedMinorPoly]
-    have hsub : M.submatrix (Sum.elim r_emb (fun _ : Unit ↦ i.1))
-        (Sum.elim c_emb (fun _ : Unit ↦ j.1)) =
+    have hsub : M.submatrix (Sum.elim r_emb (fun _ : Unit ↦ i.val))
+        (Sum.elim c_emb (fun _ : Unit ↦ j.val)) =
         Matrix.fromBlocks A (Matrix.of fun k _ ↦ B k j) (Matrix.of fun _ l ↦ C i l)
           (Matrix.of fun _ _ ↦ D i j) := by ext u v; cases u <;> cases v <;> rfl
     rw [hsub, Matrix.det_fromBlocks₁₁]; congr 1
     rw [Matrix.det_unique]; simp only [S, Matrix.sub_apply, Matrix.mul_apply, Matrix.of_apply]
-  have hU1 : IsUnit (Matrix.fromBlocks (1 : Matrix (Fin ρ) (Fin ρ) K) 0 (C * ⅟A)
-      (1 : Matrix (ComplRow r_emb) (ComplRow r_emb) K)).det := by
-    rw [Matrix.det_fromBlocks_zero₁₂, Matrix.det_one, Matrix.det_one, one_mul]; exact isUnit_one
-  have hU2 : IsUnit (Matrix.fromBlocks (1 : Matrix (Fin ρ) (Fin ρ) K) (⅟A * B) 0
-      (1 : Matrix (ComplCol c_emb) (ComplCol c_emb) K)).det := by
-    rw [Matrix.det_fromBlocks_zero₂₁, Matrix.det_one, Matrix.det_one, one_mul]; exact isUnit_one
-  have hrank_eq : M.rank = (Matrix.fromBlocks A 0 0 S).rank := by
-    rw [← Matrix.rank_submatrix M eR eC, hblock, Matrix.fromBlocks_eq_of_invertible₁₁ A B C D,
-      Matrix.rank_mul_eq_left_of_isUnit_det _ _ hU2,
-      Matrix.rank_mul_eq_right_of_isUnit_det _ _ hU1]
+  have hrank_eq : M.rank = ρ + S.rank := by
+    rw [← Matrix.rank_submatrix M eR eC, hblock,
+      Matrix.rank_fromBlocks_eq_add_rank_sub A (G := ⅟A)
+        (by rw [mul_invOf_self, Matrix.one_mul])
+        (by rw [Matrix.mul_assoc, invOf_mul_self, Matrix.mul_one]),
+      Matrix.rank_of_det_ne_zero hA_det, Fintype.card_fin]
   have hiff_S : M.rank = ρ ↔ S = 0 := by
-    rw [hrank_eq]
-    simpa only [Fintype.card_fin] using rank_fromBlocks_diag_eq_iff A S hA_det
+    rw [hrank_eq, Nat.add_eq_left, Matrix.rank_eq_zero_iff]
   rw [hiff_S, ← Matrix.ext_iff]
   simp only [hS_entry, mul_eq_zero, hA_det, false_or, Prod.forall, Matrix.zero_apply]
 
@@ -1119,17 +1000,17 @@ theorem rank_le_iff_eval_borderedMinorPoly_eq_zero (r_emb : Fin ρ ↪ Fin a) (c
 `(i', j')`: equals `pivotMinorPoly` if `(i', j') = (i, j)` and `0` otherwise. -/
 theorem pderiv_borderedMinorPoly_compl {R : Type*} [CommRing R] (r_emb : Fin ρ ↪ Fin a)
     (c_emb : Fin ρ ↪ Fin b) (p q : ComplRow r_emb × ComplCol c_emb) :
-    pderiv (q.1.1, q.2.1) (borderedMinorPoly R r_emb c_emb p) =
+    pderiv (q.1.val, q.2.val) (borderedMinorPoly R r_emb c_emb p) =
       if p = q then pivotMinorPoly R r_emb c_emb else 0 := by
   classical
   let M_p : Matrix (Fin ρ ⊕ Unit) (Fin ρ ⊕ Unit) (MvPolynomial (Fin a × Fin b) R) :=
-    (genericMatrix R a b).submatrix (Sum.elim r_emb (fun _ : Unit ↦ p.1.1))
-      (Sum.elim c_emb (fun _ : Unit ↦ p.2.1))
+    (genericMatrix R a b).submatrix (Sum.elim r_emb (fun _ : Unit ↦ p.1.val))
+      (Sum.elim c_emb (fun _ : Unit ↦ p.2.val))
   rw [borderedMinorPoly_def]
-  change pderiv (q.1.1, q.2.1) M_p.det = if p = q then pivotMinorPoly R r_emb c_emb else 0
+  change pderiv (q.1.val, q.2.val) M_p.det = if p = q then pivotMinorPoly R r_emb c_emb else 0
   rw [Matrix.det_apply, map_sum]
   have hterm : ∀ σ : Equiv.Perm (Fin ρ ⊕ Unit),
-      pderiv (q.1.1, q.2.1) (Equiv.Perm.sign σ • ∏ u, M_p (σ u) u) =
+      pderiv (q.1.val, q.2.val) (Equiv.Perm.sign σ • ∏ u, M_p (σ u) u) =
         if p = q ∧ σ (Sum.inr ()) = Sum.inr () then
           Equiv.Perm.sign σ • ∏ k : Fin ρ, M_p (σ (Sum.inl k)) (Sum.inl k)
         else 0 := by
@@ -1140,37 +1021,38 @@ theorem pderiv_borderedMinorPoly_compl {R : Type*} [CommRing R] (r_emb : Fin ρ 
       rw [Fintype.prod_sum_type]; congr 1
       exact Fintype.prod_unique (fun u : Unit ↦ M_p (σ (Sum.inr u)) (Sum.inr u))
     rw [hprod, Derivation.leibniz, smul_eq_mul, smul_eq_mul]
-    have hleft0 : pderiv (q.1.1, q.2.1) (∏ k : Fin ρ, M_p (σ (Sum.inl k)) (Sum.inl k)) = 0 := by
-      have hfactor : ∀ k : Fin ρ, pderiv (q.1.1, q.2.1) (M_p (σ (Sum.inl k)) (Sum.inl k)) = 0 := by
+    have hleft0 : pderiv (q.1.val, q.2.val) (∏ k : Fin ρ, M_p (σ (Sum.inl k)) (Sum.inl k)) = 0 := by
+      have hfactor : ∀ k : Fin ρ, pderiv (q.1.val, q.2.val) (M_p (σ (Sum.inl k)) (Sum.inl k)) =
+          0 := by
         intro k
-        change pderiv (q.1.1, q.2.1)
-          (X (Sum.elim r_emb (fun _ : Unit ↦ p.1.1) (σ (Sum.inl k)), c_emb k)) = 0
-        exact pderiv_X_of_ne (fun h ↦ q.2.2 ⟨k, congrArg Prod.snd h⟩)
+        change pderiv (q.1.val, q.2.val)
+          (X (Sum.elim r_emb (fun _ : Unit ↦ p.1.val) (σ (Sum.inl k)), c_emb k)) = 0
+        exact pderiv_X_of_ne (fun h ↦ q.2.property ⟨k, congrArg Prod.snd h⟩)
       clear hprod
       induction (Finset.univ : Finset (Fin ρ)) using Finset.induction_on with
       | empty => simp
       | @insert k s hks ih => rw [Finset.prod_insert hks, Derivation.leibniz, hfactor k, ih]; simp
     rw [hleft0, mul_zero, add_zero]
-    have hright : pderiv (q.1.1, q.2.1) (M_p (σ (Sum.inr ())) (Sum.inr ())) =
+    have hright : pderiv (q.1.val, q.2.val) (M_p (σ (Sum.inr ())) (Sum.inr ())) =
         if p = q ∧ σ (Sum.inr ()) = Sum.inr () then 1 else 0 := by
-      change pderiv (q.1.1, q.2.1)
-        (X (Sum.elim r_emb (fun _ : Unit ↦ p.1.1) (σ (Sum.inr ())), p.2.1)) = _
+      change pderiv (q.1.val, q.2.val)
+        (X (Sum.elim r_emb (fun _ : Unit ↦ p.1.val) (σ (Sum.inr ())), p.2.val)) = _
       rw [pderiv_X, Pi.single_apply]
-      have hiff : ((q.1.1, q.2.1) =
-          (Sum.elim r_emb (fun _ : Unit ↦ p.1.1) (σ (Sum.inr ())), p.2.1)) ↔
+      have hiff : ((q.1.val, q.2.val) =
+          (Sum.elim r_emb (fun _ : Unit ↦ p.1.val) (σ (Sum.inr ())), p.2.val)) ↔
           p = q ∧ σ (Sum.inr ()) = Sum.inr () := by
         constructor
         · intro h
           cases hσ : σ (Sum.inr ()) with
-          | inl k => exact (q.1.2 ⟨k, by simpa [hσ] using (congrArg Prod.fst h).symm⟩).elim
+          | inl k => exact (q.1.property ⟨k, by simpa [hσ] using (congrArg Prod.fst h).symm⟩).elim
           | inr u =>
             refine ⟨Prod.ext (Subtype.ext (by simpa [hσ] using (congrArg Prod.fst h).symm))
               (Subtype.ext (congrArg Prod.snd h).symm), by simp⟩
         · rintro ⟨rfl, hσ⟩; rw [hσ]; rfl
       by_cases hcond : p = q ∧ σ (Sum.inr ()) = Sum.inr ()
       · simp [hcond, hiff.mpr hcond]
-      · have hne : ¬ ((Sum.elim r_emb (fun _ : Unit ↦ p.1.1) (σ (Sum.inr ())), p.2.1) =
-            (q.1.1, q.2.1)) := fun heq ↦ hcond (hiff.mp heq.symm)
+      · have hne : ¬ ((Sum.elim r_emb (fun _ : Unit ↦ p.1.val) (σ (Sum.inr ())), p.2.val) =
+            (q.1.val, q.2.val)) := fun heq ↦ hcond (hiff.mp heq.symm)
         rw [ite_eq_right_iff.mpr fun heq ↦ (hne heq).elim,
           ite_eq_right_iff.mpr fun hc ↦ (hcond hc).elim]
     rw [hright]; split_ifs <;> simp
@@ -1236,14 +1118,14 @@ theorem isJacobianSmoothAt_borderedMinorPoly (r_emb : Fin ρ ↪ Fin a) (c_emb :
   let J := TauCeti.jacobiMatrixAt (borderedMinorPoly K r_emb c_emb) (Function.uncurry M)
   refine le_antisymm J.rank_le_card_height ?_
   let colEmb : ComplRow r_emb × ComplCol c_emb ↪ Fin a × Fin b :=
-    ⟨fun q ↦ (q.1.1, q.2.1), fun _ _ h ↦
+    ⟨fun q ↦ (q.1.val, q.2.val), fun _ _ h ↦
       Prod.ext (Subtype.ext (congrArg Prod.fst h)) (Subtype.ext (congrArg Prod.snd h))⟩
   have hsub : J.submatrix id colEmb =
       eval (Function.uncurry M) (pivotMinorPoly K r_emb c_emb) • (1 : Matrix _ _ K) := by
     ext p q
     rw [Matrix.submatrix_apply, id_eq, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul]
     have hJ : J p (colEmb q) =
-        eval (Function.uncurry M) (pderiv (q.1.1, q.2.1) (borderedMinorPoly K r_emb c_emb p)) :=
+        eval (Function.uncurry M) (pderiv (q.1.val, q.2.val) (borderedMinorPoly K r_emb c_emb p)) :=
       TauCeti.jacobiMatrixAt_apply (borderedMinorPoly K r_emb c_emb) (Function.uncurry M) p
         (colEmb q)
     rw [hJ, pderiv_borderedMinorPoly_compl]

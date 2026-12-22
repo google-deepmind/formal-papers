@@ -636,11 +636,11 @@ theorem indep_shiftedBrownian_stoppedMeasurableSpace (hW : IsFilteredPreBrownian
       let idx : I → Fin (m + 1) := fun u ↦
         (Set.mem_range.mp (by
           rw [J.range_orderEmbOfFin hm]
-          exact Finset.mem_insert_of_mem u.2)).choose
+          exact Finset.mem_insert_of_mem u.property)).choose
       have hidx (u : I) : e (idx u) = u :=
         (Set.mem_range.mp (by
           rw [J.range_orderEmbOfFin hm]
-          exact Finset.mem_insert_of_mem u.2)).choose_spec
+          exact Finset.mem_insert_of_mem u.property)).choose_spec
       let L : (Fin m → ℝ) → (I → ℝ) := fun x u ↦
         ∑ i : Fin m, if i.castSucc < idx u then x i else 0
       have hL_meas : Measurable L :=
@@ -691,24 +691,26 @@ theorem indep_shiftedBrownian_stoppedMeasurableSpace (hW : IsFilteredPreBrownian
     · dsimp only
       have h1 : (fun ω (u : I₁) ↦ shiftedBrownian W τ u ω) =
           (fun x : (I₁ ∪ I₂ : Finset ℝ≥0) → ℝ ↦
-            fun u : I₁ ↦ x ⟨u.1, Finset.mem_union_left I₂ u.2⟩) ∘
+            fun u : I₁ ↦ x ⟨u.val, Finset.mem_union_left I₂ u.property⟩) ∘
             (fun ω (u : (I₁ ∪ I₂ : Finset ℝ≥0)) ↦ shiftedBrownian W τ u ω) := rfl
       rw [h1, ← MeasurableSpace.comap_comp]
       have hm1 : Measurable (fun (x : (I₁ ∪ I₂ : Finset ℝ≥0) → ℝ) (u : I₁) ↦
-          x ⟨u.1, Finset.mem_union_left I₂ u.2⟩) :=
+          x ⟨u.val, Finset.mem_union_left I₂ u.property⟩) :=
         measurable_pi_iff.mpr fun u : I₁ ↦
-          measurable_pi_apply (⟨u.1, Finset.mem_union_left I₂ u.2⟩ : (I₁ ∪ I₂ : Finset ℝ≥0))
+          measurable_pi_apply (⟨u.val, Finset.mem_union_left I₂ u.property⟩ :
+              (I₁ ∪ I₂ : Finset ℝ≥0))
       exact MeasurableSpace.comap_mono hm1.comap_le
     · dsimp only
       have h2 : (fun ω (u : I₂) ↦ shiftedBrownian W τ u ω) =
           (fun x : (I₁ ∪ I₂ : Finset ℝ≥0) → ℝ ↦
-            fun u : I₂ ↦ x ⟨u.1, Finset.mem_union_right I₁ u.2⟩) ∘
+            fun u : I₂ ↦ x ⟨u.val, Finset.mem_union_right I₁ u.property⟩) ∘
             (fun ω (u : (I₁ ∪ I₂ : Finset ℝ≥0)) ↦ shiftedBrownian W τ u ω) := rfl
       rw [h2, ← MeasurableSpace.comap_comp]
       have hm2 : Measurable (fun (x : (I₁ ∪ I₂ : Finset ℝ≥0) → ℝ) (u : I₂) ↦
-          x ⟨u.1, Finset.mem_union_right I₁ u.2⟩) :=
+          x ⟨u.val, Finset.mem_union_right I₁ u.property⟩) :=
         measurable_pi_iff.mpr fun u : I₂ ↦
-          measurable_pi_apply (⟨u.1, Finset.mem_union_right I₁ u.2⟩ : (I₁ ∪ I₂ : Finset ℝ≥0))
+          measurable_pi_apply (⟨u.val, Finset.mem_union_right I₁ u.property⟩ :
+              (I₁ ∪ I₂ : Finset ℝ≥0))
       exact MeasurableSpace.comap_mono hm2.comap_le
 
 end StrongMarkov

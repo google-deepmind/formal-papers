@@ -56,6 +56,11 @@ standard Lean axioms:
   `ExteriorAlgebra.dualOp_mem_exteriorPower_of_degree`,
   `ExteriorAlgebra.dualOp_mem_exteriorPower_add`,
   `ExteriorAlgebra.dualOp_mem_integerGrading`.
+
+## References
+
+* Kentaro Mikami, Tadayoshi Mizutani, Hajime Sato, *Poisson-like cohomologies associated with
+  some Lie superalgebras*, arXiv:2306.17409 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -249,21 +254,6 @@ end InteriorAndPairing
 section BasisPairingAndDualOp
 
 variable {R V ι : Type*} [CommRing R] [AddCommGroup V] [Module R V]
-
-private lemma list_prod_map_ι_mem_exteriorPower {W : Type*} [AddCommGroup W] [Module R W] :
-    ∀ (l : List W), (l.map (ExteriorAlgebra.ι R)).prod ∈ ⋀[R]^l.length W
-  | [] => by simp
-  | w :: ws => by
-    simp only [List.map_cons, List.prod_cons, List.length_cons]
-    exact TauCeti.ExteriorAlgebra.ι_mul_mem_exteriorPower w
-      (list_prod_map_ι_mem_exteriorPower ws)
-
-private lemma basis_mem_exteriorPower {W : Type*} [AddCommGroup W] [Module R W] [LinearOrder ι]
-    (b : Module.Basis ι R W) (s : Finset ι) :
-    b.ExteriorAlgebra s ∈ ⋀[R]^s.card W := by
-  rw [b.exteriorAlgebra_eq_prod_map_sort]
-  have hmem := list_prod_map_ι_mem_exteriorPower (R := R) ((s.sort (· ≤ ·)).map b)
-  rwa [List.length_map, s.length_sort (· ≤ ·)] at hmem
 
 private lemma dualBasis_coord_eq_eval [Finite ι] [DecidableEq ι] (b : Module.Basis ι R V)
     (i : ι) :

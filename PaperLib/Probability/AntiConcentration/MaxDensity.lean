@@ -23,7 +23,6 @@ import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import Mathlib.Probability.Independence.CharacteristicFunction
 import TauCeti.Analysis.Bochner.CharFun.Inversion
 import TauCeti.MeasureTheory.Integral.LayerCake
-import TauCeti.Probability.Density
 import TauCeti.Probability.Distributions.Affine
 /-!
 # Maximum of Density, Rogozin's Convolution Theorem, and Ball's Linear-Form Bounds
@@ -31,6 +30,11 @@ Defines `MeasureTheory.Measure.maxDensity` and `ProbabilityTheory.maxDensity` (`
 proves Rogozin's convolution theorem (B. A. Rogozin, *Theory Probab. Appl.* 32 (1987), 48–56),
 Hensley's variance-density bound (D. Hensley, *Proc. Amer. Math. Soc.* 73 (1979), 95–100), and
 Ball's linear-form bounds (K. Ball, *Proc. Amer. Math. Soc.* 97 (1986), 465–473).
+
+## References
+
+* Sergey Bobkov, Gennadiy Chistyakov, Friedrich Götze, *Richter's local limit theorem, its
+  refinement, and related results*, arXiv:2208.09534 (2022) (source licensed under CC BY 4.0).
 -/
 public section
 noncomputable section
@@ -190,9 +194,9 @@ theorem maxDensity_le_ofReal_iff {X : Ω → ℝ} {P : Measure Ω} {M : ℝ} : m
 theorem maxDensity_withDensity_ofReal_le {X : Ω → ℝ} {P : Measure Ω} {ρ : ℝ → ℝ} (hρ : AEMeasurable
     ρ volume) (hX : HasLaw X (volume.withDensity fun x ↦ ENNReal.ofReal (ρ x)) P) {M : ℝ} (hM : ∀ᵐ x
     ∂volume, ρ x ≤ M) : maxDensity X P ≤ ENNReal.ofReal M := by
-  have := TauCeti.Probability.hasPDF_of_hasLaw_withDensity hρ.ennreal_ofReal hX
+  have := hX.hasPDF hρ.ennreal_ofReal
   exact (maxDensity_of_hasPDF X P).trans_le <| (eLpNormEssSup_congr_ae
-    (TauCeti.Probability.pdf_eq_of_hasLaw_withDensity hρ.ennreal_ofReal hX)).trans_le <|
+    (hX.pdf_eq hρ.ennreal_ofReal)).trans_le <|
     eLpNormEssSup_le_of_ae_eNorm_bound (hM.mono fun _ hx ↦ by simpa using ofReal_le_ofReal hx)
 
 private lemma maxDensity_affine_le {X : Ω → ℝ} {P : Measure Ω} (b : ℝ) {a : ℝ} (ha : a ≠ 0) :
@@ -752,7 +756,7 @@ theorem one_le_maxDensity_linearForm_uniform {ι Ω : Type*} [Fintype ι] [Measu
       IndepFun.variance_sum (fun i _ ↦ hmem_Z i) fun i _ j _ hij ↦ hZ_indep.indepFun hij]
     have hterm : ∀ i, variance (Z i) P = a i ^ 2 * (1 / 12) := fun i ↦ by
       rw [variance_const_mul, ← variance_id_map (hη_law i).aemeasurable, (hη_law i).map_eq,
-        TauCeti.Probability.variance_id_uniformMeasure zero_lt_one]; ring
+        TauCeti.Probability.variance_id_uniformMeasure zero_le_one]; ring
     simp_rw [hterm, ← Finset.sum_mul, ha, one_mul]
   have hlb := le_maxDensity_of_variance_pos (X := fun ω ↦ ∑ i, Z i ω) ((show (fun ω ↦ ∑ i, Z i ω) =
     ∑ i, Z i by ext; simp) ▸ memLp_finsetSum' .univ fun i _ ↦ hmem_Z i) (by rw [hvar]; norm_num)

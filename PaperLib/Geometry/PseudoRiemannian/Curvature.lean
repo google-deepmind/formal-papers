@@ -94,7 +94,7 @@ theorem eq_metricOp_iff {g : LinearMap.BilinForm K V} (hnd : g.Nondegenerate)
     (B : LinearMap.BilinForm K V) (L : V →ₗ[K] V) :
     L = g.metricOp hnd B ↔ ∀ u v, g (L u) v = B u v := by
   refine ⟨fun h u v ↦ h ▸ apply_metricOp_apply g hnd B u v, fun h ↦ ?_⟩
-  ext u; rw [metricOp_def, LinearMap.comp_apply, LinearEquiv.coe_coe]
+  ext u; rw [metricOp_def, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   exact (eq_metricSharp_iff hnd (L u) (B u)).2 (h u)
 @[simp] theorem metricOp_self : g.metricOp hnd g = LinearMap.id :=
   ((eq_metricOp_iff hnd g LinearMap.id).2 fun _ _ ↦ rfl).symm
@@ -127,7 +127,7 @@ theorem metricOp_congr {W : Type*} [AddCommGroup W] [Module K W] [FiniteDimensio
   refine ((eq_metricOp_iff (hnd.congr e) (B.congr e) (e.conj (g.metricOp hnd B))).2
     fun u v ↦ ?_).symm
   simp only [congr_apply, LinearEquiv.conj_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply, apply_metricOp_apply]
+    LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply, apply_metricOp_apply]
 
 /-- The **basis-free metric trace** `tr_g(B) = tr(metricOp g hnd B)` of a bilinear form `B` with
 respect to a nondegenerate bilinear form `g` on a finite-dimensional space `V`. -/
@@ -239,7 +239,7 @@ theorem metricTrace_isometry {W : Type*} [AddCommGroup W] [Module K W] [FiniteDi
   have hg' : g' = g.congr e := by
     ext u v; rw [congr_apply, ← he (e.symm u) (e.symm v), e.apply_symm_apply, e.apply_symm_apply]
   have hB' : B' = (B'.comp e.toLinearMap e.toLinearMap).congr e := by
-    ext u v; simp only [congr_apply, comp_apply, LinearEquiv.coe_coe, e.apply_symm_apply]
+    ext u v; simp only [congr_apply, comp_apply, LinearEquiv.coe_toLinearMap, e.apply_symm_apply]
   subst hg'; conv_lhs => rw [hB']
   exact metricTrace_congr g hnd (B'.comp e.toLinearMap e.toLinearMap) e
 
@@ -346,8 +346,8 @@ theorem IsMetricCompatible.mvfderiv_mvfderiv_eq [ContMDiffCovariantDerivative co
     funext fun y ↦ hcov.mvfderiv_eq (hσ.mdifferentiable (by simp) y)
       (hτ.mdifferentiable (by simp) y) (Y y)
   rw [hmetric, mvfderiv_fun_add
-    (g.mdifferentiableAt_apply hYσ (hτ.mdifferentiable (by simp) x))
-    (g.mdifferentiableAt_apply (hσ.mdifferentiable (by simp) x) hYτ), add_apply,
+    (g.mdifferentiableAt_apply (by simp) hYσ (hτ.mdifferentiable (by simp) x))
+    (g.mdifferentiableAt_apply (by simp) (hσ.mdifferentiable (by simp) x) hYτ), add_apply,
     hcov.mvfderiv_eq hYσ (hτ.mdifferentiable (by simp) x) (X x),
     hcov.mvfderiv_eq (hσ.mdifferentiable (by simp) x) hYτ (X x)]
 
@@ -647,7 +647,7 @@ theorem IsMetricCompatible.derivBilinearTensor_eq_apply_hom
       MDiffAt (fun y ↦ B y (σ y) (τ y)) x := fun σ τ hσ hτ ↦ by
     have hfun : (fun y ↦ B y (σ y) (τ y)) = fun y ↦ g y (Q y (σ y)) (τ y) :=
       funext fun y ↦ hBQ y (σ y) (τ y)
-    rw [hfun]; exact g.mdifferentiableAt_apply (hQ.clm_bundle_apply hσ) hτ
+    rw [hfun]; exact g.mdifferentiableAt_apply (by simp) (hQ.clm_bundle_apply hσ) hτ
   have hpair : (fun y ↦ B y (extend E v y) (extend E z y)) =
       fun y ↦ g y (Q y (extend E v y)) (extend E z y) := funext fun y ↦ hBQ y _ _
   rw [cov.derivBilinearTensor_apply_eq_extend hBdiff, hpair,
@@ -1020,7 +1020,7 @@ theorem curvatureTensor_mulInvariantVectorField
       mulInvariantVectorField (nablaAlg a c) := funext (hnabla a c)
   have hbr : mlieBracket I (mulInvariantVectorField a) (mulInvariantVectorField b) =
       mulInvariantVectorField ⁅a, b⁆ := by
-    rw [GroupLieAlgebra.bracket_def]; exact (mulInvariantVector_mlieBracket a b).symm
+    rw [GroupLieAlgebra.bracket_def]; exact (mulInvariantVectorField_mlieBracket a b).symm
   rw [cov.curvatureTensor_apply x (contMDiff_mulInvariantVectorField_infty a)
       (contMDiff_mulInvariantVectorField_infty b) (contMDiff_mulInvariantVectorField_infty c),
     curvatureOperator_apply, hbc, hac, hbr, hnabla a (nablaAlg b c) x, hnabla b (nablaAlg a c) x,
@@ -1041,7 +1041,7 @@ theorem ricciTensor_mulInvariantVectorField_eq_trace
     ext v
     obtain ⟨c, rfl⟩ : ∃ c : GroupLieAlgebra I G, e c = v := ⟨e.symm v, e.apply_symm_apply v⟩
     simp only [LinearMap.flip_apply, LinearEquiv.conj_apply, LinearMap.comp_apply,
-      LinearEquiv.coe_coe, e.symm_apply_apply]
+      LinearEquiv.coe_toLinearMap, e.symm_apply_apply]
     exact curvatureTensor_mulInvariantVectorField nablaAlg hnabla c a b x
   rw [cov.ricciTensor_apply, hconj, LinearMap.trace_conj']
 
@@ -1449,7 +1449,7 @@ theorem minkowskiMetric3_parallelBilin_witnesses :
       rw [hf]
       have hp : MDiffAt (fun y : EuclideanSpace ℝ (Fin 3) ↦ projE3 0 y) x0 :=
         ((projE3 0).contDiff (n := ∞)).contMDiff.mdifferentiableAt (by simp)
-      exact hp.mul (minkowskiMetric3.mdifferentiableAt_apply hσ hτ)
+      exact hp.mul (minkowskiMetric3.mdifferentiableAt_apply (by simp) hσ hτ)
     have hs0 : MDiffAt (T% s0) x0 :=
       ((contMDiff_vectorSpace_iff_contDiff (n := ∞)).2 contDiff_const).mdifferentiableAt (by simp)
     have hval := cov0.derivBilinearTensor_apply hBdiff hs0 hs0 e0; rw [h0] at hval

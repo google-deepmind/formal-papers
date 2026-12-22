@@ -60,6 +60,11 @@ base-case and sharpness results under standard Lean axioms:
   `AlgebraicGroup.isSemisimplePoint_mu2NegOnePoint`,
   `AlgebraicGroup.not_exists_torus_quotientPointsSubgroup_mem_mu2NegOnePoint`: `μ₂` sharpness
   counterexample.
+
+## References
+
+* Ruyong Feng, *Inverse problem in difference Galois theory*, arXiv:2611.11397 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -42,6 +42,11 @@ two-sided ideals, combinatorial quiver degrees, and cyclic McKay quivers.
   `Quiver.HasNoIsolatedVertex`, `TauCeti.CyclicMcKayQuiver`, `TauCeti.isRegular_cyclicMcKayQuiver`,
   `TauCeti.isBalanced_cyclicMcKayQuiver`, `TauCeti.isStronglyConnected_cyclicMcKayQuiver_iff`:
   quiver degree invariants and cyclic McKay quivers.
+
+## References
+
+* José Luis Cisneros-Molina, Meral Tosun, *McKay quivers of small finite subgroups of
+  $GL(2,\mathbb{C})$*, arXiv:2507.23171 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -440,7 +445,7 @@ theorem opAlgEquiv_symm_mem_grade {n : ℕ} {x : (pathAlgebra k Q)ᵐᵒᵖ}
   have hx' := (mem_opGrade_iff k Q).1 hx
   rw [grade_eq_span_range] at hx'
   have h : ∀ y ∈ Submodule.span k (Set.range fun p : {p : Quiver.TotalPath Q // p.2.2.length = n} ↦
-      (ofPath p.1 : pathAlgebra k Q)), (opAlgEquiv k Q).symm (op y) ∈ grade k Qᵒᵖ n := by
+      (ofPath p.val : pathAlgebra k Q)), (opAlgEquiv k Q).symm (op y) ∈ grade k Qᵒᵖ n := by
     intro y hy
     induction hy using Submodule.span_induction with
     | mem y hy =>
@@ -1265,14 +1270,14 @@ theorem arrow_def (i : ZMod n) (a : ι) :
 
 /-- Outgoing arrows from any vertex `u` of `CyclicMcKayQuiver n w` are in bijection with `ι`. -/
 def starEquiv (u : CyclicMcKayQuiver n w) : Quiver.Star u ≃ ι where
-  toFun s := s.2.1
+  toFun s := s.2.val
   invFun a := ⟨mk (u.val + w a), ⟨a, rfl⟩⟩
   left_inv := by rintro ⟨⟨v⟩, a, h⟩; dsimp only at h; subst h; rfl
   right_inv _ := rfl
 
 /-- Incoming arrows into any vertex `v` of `CyclicMcKayQuiver n w` are in bijection with `ι`. -/
 def costarEquiv (v : CyclicMcKayQuiver n w) : Quiver.Costar v ≃ ι where
-  toFun c := c.2.1
+  toFun c := c.2.val
   invFun a := ⟨mk (v.val - w a), ⟨a, sub_add_cancel v.val (w a)⟩⟩
   left_inv := by
     rintro ⟨⟨u⟩, a, h⟩; have hu : u = v.val - w a := eq_sub_of_add_eq h; subst hu; rfl

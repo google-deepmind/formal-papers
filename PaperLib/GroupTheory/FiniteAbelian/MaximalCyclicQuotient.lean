@@ -3,7 +3,9 @@ module
 public import PaperLib.GroupTheory.Torsion.PrimaryDecomposition
 
 import PaperLib.GroupTheory.FiniteAbelian.PrimaryUlm
-import TauCeti.GroupTheory.Torsion
+import TauCeti.Algebra.Group.Primary.Basic
+import TauCeti.GroupTheory.Torsion.Basic
+import TauCeti.GroupTheory.Torsion.Decomposition
 
 /-!
 # Isomorphic Subgroup Counts, Maximal-Order Cyclic Quotients, and Bounded-Exponent Torsion
@@ -145,8 +147,8 @@ theorem zmodPowSubgroupCount_pos_iff [Finite G] (n M : ℕ) :
 
 private lemma areCoprimeAddTorsion_addSubgroup_left
     (hGH : AreCoprimeAddTorsion G H) (K : AddSubgroup G) : AreCoprimeAddTorsion K H :=
-  ⟨fun x ↦ AddSubmonoid.isOfFinAddOrder_coe.mp (hGH.1 x.1), hGH.2.1, fun x y ↦ by
-    simpa only [AddSubgroup.addOrderOf_coe] using hGH.2.2 x.1 y⟩
+  ⟨fun x ↦ AddSubmonoid.isOfFinAddOrder_coe.mp (hGH.1 x.val), hGH.2.1, fun x y ↦ by
+    simpa only [AddSubgroup.addOrderOf_coe] using hGH.2.2 x.val y⟩
 
 /-- **Coprime direct-product multiplicativity**: under `AreCoprimeAddTorsion` between $G_1, G_2$
 and crosswise between $G_1, H_2$ and $G_2, H_1$, isomorphic subgroup counts factor across direct
@@ -178,28 +180,29 @@ theorem isoSubgroupCount_prod_of_areCoprime {G₁ G₂ H₁ H₂ : Type*} [AddCo
 
 private noncomputable def primaryComponentDirectSumEquivOfSubset (A : Type*) [AddCommGroup A]
     [Finite A] {S : Finset ℕ} (hS : ∀ p ∈ S, p.Prime) (hsub : (Nat.card A).primeFactors ⊆ S) :
-    (⨁ p : S, primaryComponent A p.1) ≃+ A := by
+    (⨁ p : S, primaryComponent A p.val) ≃+ A := by
   classical
-  let toF : (⨁ p : S, primaryComponent A p.1) →+
-      ⨁ p : (Nat.card A).primeFactors, primaryComponent A p.1 :=
-    DirectSum.toAddMonoid fun p ↦ if hp : p.1 ∈ (Nat.card A).primeFactors then
-      DirectSum.of (fun q : (Nat.card A).primeFactors ↦ primaryComponent A q.1) ⟨p.1, hp⟩ else 0
-  let invF : (⨁ p : (Nat.card A).primeFactors, primaryComponent A p.1) →+
-      ⨁ p : S, primaryComponent A p.1 :=
-    DirectSum.toAddMonoid fun q ↦ DirectSum.of (fun p : S ↦ primaryComponent A p.1) ⟨q.1, hsub q.2⟩
+  let toF : (⨁ p : S, primaryComponent A p.val) →+
+      ⨁ p : (Nat.card A).primeFactors, primaryComponent A p.val :=
+    DirectSum.toAddMonoid fun p ↦ if hp : p.val ∈ (Nat.card A).primeFactors then
+      DirectSum.of (fun q : (Nat.card A).primeFactors ↦ primaryComponent A q.val) ⟨p.val, hp⟩ else 0
+  let invF : (⨁ p : (Nat.card A).primeFactors, primaryComponent A p.val) →+
+      ⨁ p : S, primaryComponent A p.val :=
+    DirectSum.toAddMonoid fun q ↦ DirectSum.of
+        (fun p : S ↦ primaryComponent A p.val) ⟨q.val, hsub q.property⟩
   have hL : invF.comp toF = AddMonoidHom.id _ := DirectSum.addHom_ext fun p a ↦ by
     simp only [AddMonoidHom.comp_apply, AddMonoidHom.id_apply, toF, invF, DirectSum.toAddMonoid_of]
     split_ifs with hp
     · rw [DirectSum.toAddMonoid_of]
-    · have hbot := primaryComponent_eq_bot_of_not_dvd (G := A) (hS p.1 p.2) fun hdvd ↦
-        hp (Nat.mem_primeFactors.mpr ⟨hS p.1 p.2, hdvd, Nat.card_pos.ne'⟩)
-      have ha0 : a = 0 := Subtype.ext (AddSubgroup.mem_bot.mp (hbot ▸ a.2))
+    · have hbot := primaryComponent_eq_bot_of_not_dvd (G := A) (hS p.val p.property) fun hdvd ↦
+        hp (Nat.mem_primeFactors.mpr ⟨hS p.val p.property, hdvd, Nat.card_pos.ne'⟩)
+      have ha0 : a = 0 := Subtype.ext (AddSubgroup.mem_bot.mp (hbot ▸ a.property))
       rw [AddMonoidHom.zero_apply, map_zero, ha0, map_zero]
   have hR : toF.comp invF = AddMonoidHom.id _ := DirectSum.addHom_ext fun q a ↦ by
     simp only [AddMonoidHom.comp_apply, AddMonoidHom.id_apply, toF, invF, DirectSum.toAddMonoid_of]
     split_ifs with hp
     · rfl
-    · exact (hp q.2).elim
+    · exact (hp q.property).elim
   exact AddEquiv.trans
     { toFun := toF, invFun := invF, map_add' := toF.map_add,
       left_inv := DFunLike.congr_fun hL, right_inv := DFunLike.congr_fun hR }
@@ -214,7 +217,7 @@ private noncomputable def directSumSubgroupEquiv {ι : Type*} [DecidableEq ι] {
     (DirectSum.map_injective (f := fun i ↦ (H i).subtype)).mpr fun i ↦ (H i).subtype_injective
   have hrange : f.range = hA.directSumAddSubgroupOrderIso.symm H := by
     ext x; rw [AddMonoidHom.mem_range, hA.mem_directSumAddSubgroupOrderIso_symm_iff]
-    refine ⟨fun ⟨y, hy⟩ i ↦ by rw [← hy, DirectSum.map_apply]; exact (y i).2, fun hx ↦
+    refine ⟨fun ⟨y, hy⟩ i ↦ by rw [← hy, DirectSum.map_apply]; exact (y i).property, fun hx ↦
       ⟨∑ i ∈ x.support, DirectSum.of (fun j ↦ H j) i ⟨x i, hx i⟩, by
         rw [map_sum]; conv_rhs => rw [← DFinsupp.sum_single (f := x)]
         exact Finset.sum_congr rfl fun i _ ↦
@@ -251,24 +254,24 @@ theorem isoSubgroupCount_eq_prod_primaryComponent [Finite G] [Finite H] :
         (Nat.primeFactors_mono (dvd_mul_left _ _) hne)).symm, isoSubgroupCount_def]
   have hpair := isPairwiseCoprimeAddTorsion_primaryComponent G (I := (S : Set ℕ)) (fun p ↦ hS p)
   let o := hpair.directSumAddSubgroupOrderIso
-  have hiff (K : ∀ p : S, AddSubgroup (primaryComponent G p.1)) :
-      Nonempty (↥(o.symm K) ≃+ (⨁ p : S, primaryComponent H p.1)) ↔
-        ∀ p : S, Nonempty (K p ≃+ primaryComponent H p.1) := by
+  have hiff (K : ∀ p : S, AddSubgroup (primaryComponent G p.val)) :
+      Nonempty (↥(o.symm K) ≃+ (⨁ p : S, primaryComponent H p.val)) ↔
+        ∀ p : S, Nonempty (K p ≃+ primaryComponent H p.val) := by
     let eK := directSumSubgroupEquiv hpair K
-    let eDS := directSumAddEquiv (A := fun p : S ↦ K p) (B := fun p : S ↦ primaryComponent H p.1)
+    let eDS := directSumAddEquiv (A := fun p : S ↦ K p) (B := fun p : S ↦ primaryComponent H p.val)
       fun p q hpq ↦ areCoprimeAddTorsion_addSubgroup_left
-        (areCoprimeAddTorsion_primaryComponent (hS p.1 p.2) (hS q.1 q.2)
+        (areCoprimeAddTorsion_primaryComponent (hS p.val p.property) (hS q.val q.property)
           (Subtype.ext_iff.not.mp hpq)) (K p)
     exact ⟨fun ⟨e⟩ p ↦ ⟨eDS (eK.symm.trans e) p⟩, fun h ↦ ⟨eK.trans (eDS.symm fun p ↦ (h p).some)⟩⟩
-  rw [Nat.card_congr (show {L : AddSubgroup (⨁ p : S, primaryComponent G p.1) //
-        Nonempty (L ≃+ ⨁ p : S, primaryComponent H p.1)} ≃
-        ∀ p : S, {Kp : AddSubgroup (primaryComponent G p.1) //
-          Nonempty (Kp ≃+ primaryComponent H p.1)} from
+  rw [Nat.card_congr (show {L : AddSubgroup (⨁ p : S, primaryComponent G p.val) //
+        Nonempty (L ≃+ ⨁ p : S, primaryComponent H p.val)} ≃
+        ∀ p : S, {Kp : AddSubgroup (primaryComponent G p.val) //
+          Nonempty (Kp ≃+ primaryComponent H p.val)} from
       { toFun := fun ⟨L, hL⟩ p ↦ ⟨o L p, (hiff _).mp (by rwa [o.symm_apply_apply]) p⟩
-        invFun := fun f ↦ ⟨o.symm (fun p ↦ (f p).1), (hiff _).mpr fun p ↦ (f p).2⟩
+        invFun := fun f ↦ ⟨o.symm (fun p ↦ (f p).val), (hiff _).mpr fun p ↦ (f p).property⟩
         left_inv := fun ⟨L, _⟩ ↦ Subtype.ext (o.symm_apply_apply L)
         right_inv := fun f ↦ funext fun p ↦ Subtype.ext <|
-          congrFun (o.apply_symm_apply fun q ↦ (f q).1) p }), Nat.card_pi]
+          congrFun (o.apply_symm_apply fun q ↦ (f q).val) p }), Nat.card_pi]
   simp_rw [← isoSubgroupCount_def]
   exact Finset.prod_coe_sort S fun p ↦
     isoSubgroupCount (primaryComponent G p) (primaryComponent H p)
@@ -286,12 +289,12 @@ private noncomputable def primaryComponentZModEquiv {p n : ℕ} (hp : p.Prime) (
 private def primaryComponentPiEquiv {ι : Type*} [Finite ι] (A : ι → Type*)
     [∀ i, AddCommGroup (A i)] (p : ℕ) :
     primaryComponent (∀ i, A i) p ≃+ ∀ i, primaryComponent (A i) p where
-  toFun x i := ⟨x.1 i, (mem_primaryComponent.mp x.2).elim fun k hk ↦
+  toFun x i := ⟨x.val i, (mem_primaryComponent.mp x.property).elim fun k hk ↦
     mem_primaryComponent.mpr ⟨k, congrFun hk i⟩⟩
-  invFun f := ⟨fun i ↦ (f i).1, by
+  invFun f := ⟨fun i ↦ (f i).val, by
     classical
     let _ := Fintype.ofFinite ι
-    choose k hk using fun i ↦ mem_primaryComponent.mp (f i).2
+    choose k hk using fun i ↦ mem_primaryComponent.mp (f i).property
     refine mem_primaryComponent.mpr ⟨Finset.univ.sup k, funext fun i ↦ ?_⟩
     obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le (Finset.le_sup (f := k) (Finset.mem_univ i))
     simp only [Pi.smul_apply, Pi.zero_apply]
@@ -440,15 +443,16 @@ private lemma exists_isCompl_of_isAddPGroup {G : Type*} [AddCommGroup G] [Finite
 
 private lemma exponent_directSum_primaryComponent (G : Type*) [AddCommGroup G] [Finite G] :
     AddMonoid.exponent G =
-      ∏ p : (Nat.card G).primeFactors, AddMonoid.exponent (primaryComponent G p.1) := by
+      ∏ p : (Nat.card G).primeFactors, AddMonoid.exponent (primaryComponent G p.val) := by
   classical
   rw [AddMonoid.exponent_eq_of_addEquiv
       ((primaryComponentDirectSumEquiv G).symm.trans (DirectSum.addEquivProd _)),
     AddMonoid.exponent_pi]
   have hpair : Pairwise fun p q : (Nat.card G).primeFactors ↦
-      Nat.Coprime (AddMonoid.exponent (primaryComponent G p.1))
-        (AddMonoid.exponent (primaryComponent G q.1)) := fun p q hpq ↦ by
-    have hp := Nat.prime_of_mem_primeFactors p.2; have hq := Nat.prime_of_mem_primeFactors q.2
+      Nat.Coprime (AddMonoid.exponent (primaryComponent G p.val))
+        (AddMonoid.exponent (primaryComponent G q.val)) := fun p q hpq ↦ by
+    have hp := Nat.prime_of_mem_primeFactors p.property; have hq :=
+        Nat.prime_of_mem_primeFactors q.property
     exact ((((Nat.coprime_primes hp hq).mpr (Subtype.ext_iff.not.mp hpq)).pow _ _).coprime_dvd_left
       (TauCeti.AddCommGroup.natCard_primaryComponent G hp ▸
         AddGroup.exponent_dvd_nat_card)).coprime_dvd_right
@@ -515,22 +519,22 @@ theorem exists_isCompl_of_isAddCyclic_card_eq_exponent {C : AddSubgroup G} (hC :
       (hpair.directSumAddSubgroupOrderIso.symm_apply_apply _).symm).trans
         (directSumSubgroupEquiv hpair Cf)
   have hC_prod : ∏ p : (Nat.card G).primeFactors, Nat.card (Cf p) =
-      ∏ p : (Nat.card G).primeFactors, AddMonoid.exponent (primaryComponent G p.1) := by
+      ∏ p : (Nat.card G).primeFactors, AddMonoid.exponent (primaryComponent G p.val) := by
     rw [← exponent_directSum_primaryComponent G, ← hcard,
       Nat.card_congr (eC_ds.trans (DirectSum.addEquivProd _)).toEquiv, Nat.card_pi]
   have hCf_cyc (p : (Nat.card G).primeFactors) : IsAddCyclic (Cf p) :=
     isAddCyclic_of_injective (eC_ds.symm.toAddMonoidHom.comp (DirectSum.of (fun q ↦ Cf q) p))
       (eC_ds.symm.injective.comp (DirectSum.of_injective p))
   have hCf_le (p : (Nat.card G).primeFactors) :
-      Nat.card (Cf p) ≤ AddMonoid.exponent (primaryComponent G p.1) := by
+      Nat.card (Cf p) ≤ AddMonoid.exponent (primaryComponent G p.val) := by
     have : IsAddCyclic (Cf p) := hCf_cyc p
     rw [← IsAddCyclic.exponent_eq_card]
     exact Nat.le_of_dvd
       (AddMonoid.exponent_pos_of_exists (Nat.card _) Nat.card_pos fun _ ↦ card_nsmul_eq_zero')
       (AddMonoid.exponent_dvd_of_addMonoidHom (Cf p).subtype (Cf p).subtype_injective)
   choose Kf hKf using fun p : (Nat.card G).primeFactors ↦
-    exists_isCompl_of_isAddPGroup (Nat.prime_of_mem_primeFactors p.2)
-      (fun x ↦ (mem_primaryComponent.mp x.2).elim fun k hk ↦ ⟨k, Subtype.ext hk⟩) (hCf_cyc p)
+    exists_isCompl_of_isAddPGroup (Nat.prime_of_mem_primeFactors p.property)
+      (fun x ↦ (mem_primaryComponent.mp x.property).elim fun k hk ↦ ⟨k, Subtype.ext hk⟩) (hCf_cyc p)
       (eq_of_le_of_prod_eq (fun _ ↦ Nat.card_pos) hCf_le hC_prod p)
   exact ⟨o.symm Kf, (isCompl_map_iff o).mp
     (by rw [o.apply_symm_apply]; exact Pi.isCompl_iff.mpr hKf)⟩
@@ -653,7 +657,7 @@ theorem mem_nsmulKerSubgroup_iff {d : ℕ} {x : G} : x ∈ nsmulKerSubgroup G d 
 
 /-- The exponent of the $d$-torsion subgroup $G[d]$ divides $d$. -/
 theorem exponent_nsmulKerSubgroup_dvd (d : ℕ) : AddMonoid.exponent (nsmulKerSubgroup G d) ∣ d :=
-  AddMonoid.exponent_dvd_of_forall_nsmul_eq_zero fun x ↦ Subtype.ext x.2
+  AddMonoid.exponent_dvd_of_forall_nsmul_eq_zero fun x ↦ Subtype.ext x.property
 
 end NsmulKerSubgroup
 
@@ -667,21 +671,21 @@ variable {G H : Type*} [AddCommGroup G] [AddCommGroup H]
 
 /-- An additive equivalence $G \simeq_+ H$ restricts to $G[d] \simeq_+ H[d]$ for every $d$. -/
 def nsmulKerSubgroupCongr (e : G ≃+ H) (d : ℕ) : nsmulKerSubgroup G d ≃+ nsmulKerSubgroup H d where
-  toFun x := ⟨e x.1, mem_nsmulKerSubgroup_iff.mpr <| by
-    rw [← map_nsmul, mem_nsmulKerSubgroup_iff.mp x.2, map_zero]⟩
-  invFun x := ⟨e.symm x.1, mem_nsmulKerSubgroup_iff.mpr <| by
-    rw [← map_nsmul, mem_nsmulKerSubgroup_iff.mp x.2, map_zero]⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv x := Subtype.ext (e.apply_symm_apply x.1)
-  map_add' x y := Subtype.ext (map_add e x.1 y.1)
+  toFun x := ⟨e x.val, mem_nsmulKerSubgroup_iff.mpr <| by
+    rw [← map_nsmul, mem_nsmulKerSubgroup_iff.mp x.property, map_zero]⟩
+  invFun x := ⟨e.symm x.val, mem_nsmulKerSubgroup_iff.mpr <| by
+    rw [← map_nsmul, mem_nsmulKerSubgroup_iff.mp x.property, map_zero]⟩
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv x := Subtype.ext (e.apply_symm_apply x.val)
+  map_add' x y := Subtype.ext (map_add e x.val y.val)
 
 /-- Forward evaluation of `AddEquiv.nsmulKerSubgroupCongr` on the underlying element. -/
 @[simp] theorem nsmulKerSubgroupCongr_apply_coe (e : G ≃+ H) (d : ℕ) (x : nsmulKerSubgroup G d) :
-    (e.nsmulKerSubgroupCongr d x : H) = e x.1 := (rfl)
+    (e.nsmulKerSubgroupCongr d x : H) = e x.val := (rfl)
 
 /-- Inverse evaluation of `AddEquiv.nsmulKerSubgroupCongr` on the underlying element. -/
 @[simp] theorem nsmulKerSubgroupCongr_symm_apply_coe (e : G ≃+ H) (d : ℕ)
-    (x : nsmulKerSubgroup H d) : ((e.nsmulKerSubgroupCongr d).symm x : G) = e.symm x.1 := (rfl)
+    (x : nsmulKerSubgroup H d) : ((e.nsmulKerSubgroupCongr d).symm x : G) = e.symm x.val := (rfl)
 
 end AddEquiv
 
@@ -691,8 +695,8 @@ section BoundedExponentDivisor
 
 private def nsmulKerSubgroupPiEquiv {ι : Type*} (A : ι → Type*) [∀ i, AddCommGroup (A i)]
     (d : ℕ) : nsmulKerSubgroup (∀ i, A i) d ≃+ ∀ i, nsmulKerSubgroup (A i) d where
-  toFun x i := ⟨x.1 i, congrFun x.2 i⟩
-  invFun f := ⟨fun i ↦ (f i).1, funext fun i ↦ (f i).2⟩
+  toFun x i := ⟨x.val i, congrFun x.property i⟩
+  invFun f := ⟨fun i ↦ (f i).val, funext fun i ↦ (f i).property⟩
   left_inv _ := rfl; right_inv _ := rfl; map_add' _ _ := rfl
 
 private lemma card_nsmulKerSubgroup_zmod_prime_pow {p a b : ℕ} (hp : p.Prime) :
@@ -711,21 +715,22 @@ private lemma exists_zmodPow_in_nsmulKerSubgroup_pi {ι : Type*} [Fintype ι] {p
   let S := Finset.univ.filter fun i : ι ↦ a ≤ e i
   obtain ⟨emb⟩ := Function.Embedding.nonempty_of_card_le (show Fintype.card (Fin M) ≤ Fintype.card S
     by rw [Fintype.card_fin, Fintype.card_coe]; exact hM)
-  let φ (j : Fin M) : ZMod (p ^ a) ≃+ nsmulKerSubgroup (ZMod (p ^ e (emb j).1)) (p ^ a) :=
-    let K := nsmulKerSubgroup (ZMod (p ^ e (emb j).1)) (p ^ a)
+  let φ (j : Fin M) : ZMod (p ^ a) ≃+ nsmulKerSubgroup (ZMod (p ^ e (emb j).val)) (p ^ a) :=
+    let K := nsmulKerSubgroup (ZMod (p ^ e (emb j).val)) (p ^ a)
     (ZMod.ringEquivCongr (show p ^ a = Nat.card K by
       rw [card_nsmulKerSubgroup_zmod_prime_pow hp, min_eq_left
-        (Finset.mem_filter.mp (emb j).2).2])).toAddEquiv.trans
+        (Finset.mem_filter.mp (emb j).property).2])).toAddEquiv.trans
       (zmodAddCyclicAddEquiv (isAddCyclic_of_injective K.subtype K.subtype_injective))
   let Φ : (Fin M → ZMod (p ^ a)) →+ ∀ i : ι, nsmulKerSubgroup (ZMod (p ^ e i)) (p ^ a) :=
     { toFun := fun x ↦ ∑ j : Fin M,
-        Pi.single (M := fun i : ι ↦ nsmulKerSubgroup (ZMod (p ^ e i)) (p ^ a)) (emb j).1 (φ j (x j))
+        Pi.single (M :=
+            fun i : ι ↦ nsmulKerSubgroup (ZMod (p ^ e i)) (p ^ a)) (emb j).val (φ j (x j))
       map_zero' := by simp
       map_add' := fun x y ↦ by simp [Pi.single_add, Finset.sum_add_distrib] }
   have hΦ_inj : Function.Injective Φ := fun x y hxy ↦ funext fun j ↦ (φ j).injective <| by
-    have h := congrFun hxy (emb j).1
+    have h := congrFun hxy (emb j).val
     simp only [Φ, AddMonoidHom.coe_mk, ZeroHom.coe_mk, Finset.sum_apply] at h
-    have hne (k : Fin M) (hkj : k ≠ j) : (emb j).1 ≠ (emb k).1 :=
+    have hne (k : Fin M) (hkj : k ≠ j) : (emb j).val ≠ (emb k).val :=
       fun heq ↦ hkj (emb.injective (Subtype.ext heq.symm))
     rwa [Finset.sum_eq_single j (fun k _ hkj ↦ Pi.single_eq_of_ne (hne k hkj) _) (by simp),
       Finset.sum_eq_single j (fun k _ hkj ↦ Pi.single_eq_of_ne (hne k hkj) _) (by simp),
@@ -803,19 +808,22 @@ private def primaryComponentNsmulKerEquiv {G : Type*} [AddCommGroup G] {p d : �
     (hp : p.Prime) (hd : 0 < d) :
     primaryComponent (nsmulKerSubgroup G d) p ≃+
       nsmulKerSubgroup (primaryComponent G p) (p ^ d.factorization p) where
-  toFun x := ⟨⟨x.1.1, (mem_primaryComponent.mp x.2).elim fun k hk ↦
+  toFun x := ⟨⟨x.val.val, (mem_primaryComponent.mp x.property).elim fun k hk ↦
     mem_primaryComponent.mpr ⟨k, congrArg Subtype.val hk⟩⟩, Subtype.ext <|
-    TauCeti.AddCommGroup.pow_nsmul_eq_zero_of_mem_primaryComponent (Nat.coprime_ordCompl hp hd.ne')
-      (by rw [Nat.ordProj_mul_ordCompl_eq_self]; exact x.1.2)
-      ((mem_primaryComponent.mp x.2).elim fun k hk ↦
+    TauCeti.AddCommMonoid.pow_nsmul_eq_zero_of_mem_primaryComponent
+      (Nat.coprime_ordCompl hp hd.ne')
+      (by rw [Nat.ordProj_mul_ordCompl_eq_self]; exact x.val.property)
+      ((mem_primaryComponent.mp x.property).elim fun k hk ↦
         mem_primaryComponent.mpr ⟨k, congrArg Subtype.val hk⟩)⟩
-  invFun y := ⟨⟨y.1.1, by
+  invFun y := ⟨⟨y.val.val, by
     obtain ⟨m, hm⟩ := Nat.ordProj_dvd d p
-    have hy2 : p ^ d.factorization p • (y.1.1 : G) = 0 :=
-      congrArg (fun z : primaryComponent G p ↦ z.1) y.2
-    rw [mem_nsmulKerSubgroup_iff, show d • (y.1.1 : G) = (p ^ d.factorization p * m) • y.1.1 from
-      congrArg (· • y.1.1) hm, mul_comm, mul_nsmul', hy2, nsmul_zero]⟩,
-    (mem_primaryComponent.mp y.1.2).elim fun k hk ↦ mem_primaryComponent.mpr ⟨k, Subtype.ext hk⟩⟩
+    have hy2 : p ^ d.factorization p • (y.val.val : G) = 0 :=
+      congrArg (fun z : primaryComponent G p ↦ z.val) y.property
+    rw [mem_nsmulKerSubgroup_iff, show d • (y.val.val : G) =
+        (p ^ d.factorization p * m) • y.val.val from
+      congrArg (· • y.val.val) hm, mul_comm, mul_nsmul', hy2, nsmul_zero]⟩,
+    (mem_primaryComponent.mp y.val.property).elim fun k hk ↦ mem_primaryComponent.mpr ⟨k,
+        Subtype.ext hk⟩⟩
   left_inv _ := rfl; right_inv _ := rfl; map_add' _ _ := rfl
 
 private lemma card_eq_prod_primaryComponent_of_subset (G : Type*) [AddCommGroup G] [Finite G]
@@ -851,10 +859,11 @@ theorem exists_divisor_nsmulKerSubgroup_card_bound (G : Type*) [AddCommGroup G] 
       by rw [htop, AddSubgroup.card_top]; simp,
       by rw [htop]; exact AddMonoid.exponent_eq_of_addEquiv AddSubgroup.topEquiv⟩
   choose a ha_le ha_pos ha_card using fun p : n.primeFactors ↦
-    exists_pow_nsmulKerSubgroup_card_bound_pGroup (Nat.prime_of_mem_primeFactors p.2) hM fun x ↦
-      Subtype.ext <| TauCeti.AddCommGroup.pow_nsmul_eq_zero_of_mem_primaryComponent
-        (Nat.coprime_ordCompl (Nat.prime_of_mem_primeFactors p.2) hn.ne')
-        (by rw [Nat.ordProj_mul_ordCompl_eq_self]; exact hG x.1) x.2
+    exists_pow_nsmulKerSubgroup_card_bound_pGroup
+        (Nat.prime_of_mem_primeFactors p.property) hM fun x : primaryComponent G p.val ↦
+      Subtype.ext <| TauCeti.AddCommMonoid.pow_nsmul_eq_zero_of_mem_primaryComponent
+        (Nat.coprime_ordCompl (Nat.prime_of_mem_primeFactors p.property) hn.ne')
+        (by rw [Nat.ordProj_mul_ordCompl_eq_self]; exact hG x.val) x.property
   let a' (p : ℕ) : ℕ := if hp : p ∈ n.primeFactors then a ⟨p, hp⟩ else 0
   let d : ℕ := ∏ p ∈ n.primeFactors, p ^ a' p
   have hn_prod : ∏ p ∈ n.primeFactors, p ^ n.factorization p = n :=
@@ -865,7 +874,7 @@ theorem exists_divisor_nsmulKerSubgroup_card_bound (G : Type*) [AddCommGroup G] 
   have hd_fac (p : ℕ) (hp : p ∈ n.primeFactors) : d.factorization p = a ⟨p, hp⟩ := by
     rw [show d = ∏ q ∈ n.primeFactors, q ^ a' q from rfl,
       Nat.factorization_prod fun q hq ↦ pow_ne_zero _ (Nat.prime_of_mem_primeFactors hq).ne_zero,
-      Finset.sum_apply', Finset.sum_eq_single p]
+      sum_apply, Finset.sum_eq_single p]
     · rw [(Nat.prime_of_mem_primeFactors hp).factorization_pow, Finsupp.single_eq_same]
       dsimp only [a']; split_ifs; rfl
     · intro q hq hqp
@@ -883,7 +892,7 @@ theorem exists_divisor_nsmulKerSubgroup_card_bound (G : Type*) [AddCommGroup G] 
     rw [card_eq_prod_primaryComponent_of_subset G hS_prime
         (primeFactors_card_subset_of_forall_nsmul_eq_zero hn hG),
       card_eq_prod_primaryComponent_of_subset (nsmulKerSubgroup G d) hS_prime
-        (primeFactors_card_subset_of_forall_nsmul_eq_zero hn fun x ↦ Subtype.ext (hG x.1)),
+        (primeFactors_card_subset_of_forall_nsmul_eq_zero hn fun x ↦ Subtype.ext (hG x.val)),
       show n ^ (M - 1) = ∏ p ∈ n.primeFactors, (p ^ n.factorization p) ^ (M - 1) by
         rw [Finset.prod_pow, hn_prod], ← Finset.prod_mul_distrib]
     refine Finset.prod_le_prod fun p hp ↦ ?_

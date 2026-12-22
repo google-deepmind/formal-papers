@@ -45,6 +45,12 @@ Al-Refai and Luchko 2023):
   `MeasureTheory.leftGFDCaputo_leftGFI`, `MeasureTheory.rightGFDCaputo_rightGFI`,
   `MeasureTheory.leftGFI_leftGFDCaputo`, `MeasureTheory.rightGFI_rightGFDCaputo`,
   `MeasureTheory.leftGFI_leftGFDRL`, `MeasureTheory.rightGFI_rightGFDRL`.
+
+## References
+
+* Vasily E. Tarasov, *Parametric General Fractional Calculus: Nonlocal Operators Acting on
+  Function with Respect to Another Function*, arXiv:2509.12218 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

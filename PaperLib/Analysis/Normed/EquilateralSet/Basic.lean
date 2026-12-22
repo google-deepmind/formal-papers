@@ -42,6 +42,8 @@ injectivity in metric spaces, and concrete domain-authentic witnesses:
   Proc. Amer. Math. Soc. 142 (2014), 205–212, DOI `10.1090/s0002-9939-2013-11746-6`.
 - J. Heinonen, *Lectures on Analysis on Metric Spaces*, Universitext, Springer, New York, 2001,
   DOI `10.1007/978-1-4613-0131-8`.
+* Mathieu Helfter, *Sets with arbitrary Hausdorff and packing scales in infinite dimensional
+  Banach spaces*, arXiv:2502.09643 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

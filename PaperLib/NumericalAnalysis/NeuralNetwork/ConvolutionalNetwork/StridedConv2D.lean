@@ -76,6 +76,8 @@ and establishes exact bidirectional bridges to `PaperLib.NeuralNetwork.Conv2DLay
   **48** (2019), 787–794, `doi:10.1016/j.acha.2019.06.004`.
 - C. F. Higham and D. J. Higham, *Deep Learning: An Introduction for Applied Mathematicians*,
   SIAM Review (2019), `doi:10.1137/18m1165748`.
+* Ali Vaziri, Huazhen Fang, *Optimal Inferential Control of Convolutional Neural Networks*,
+  arXiv:2410.09663 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -124,8 +126,8 @@ def eval (L : StridedConv2DLayer inCh outCh inH inW kH kW padH padW strideH stri
   fun o ↦ Matrix.of fun i j ↦
     (∑ c : Fin inCh, ∑ u : Fin kH, ∑ v : Fin kW,
       L.weight o c u v *
-        intZeroPad2D (x c) ((strideH : ℤ) * (i.1 : ℤ) + (u.1 : ℤ) - (padH : ℤ))
-          ((strideW : ℤ) * (j.1 : ℤ) + (v.1 : ℤ) - (padW : ℤ))) + L.bias o
+        intZeroPad2D (x c) ((strideH : ℤ) * (i.val : ℤ) + (u.val : ℤ) - (padH : ℤ))
+          ((strideW : ℤ) * (j.val : ℤ) + (v.val : ℤ) - (padW : ℤ))) + L.bias o
 
 lemma eval_def
     (L : StridedConv2DLayer inCh outCh inH inW kH kW padH padW strideH strideW outH outW)
@@ -133,8 +135,8 @@ lemma eval_def
     L.eval x = fun o ↦ Matrix.of fun i j ↦
       (∑ c : Fin inCh, ∑ u : Fin kH, ∑ v : Fin kW,
         L.weight o c u v *
-          intZeroPad2D (x c) ((strideH : ℤ) * (i.1 : ℤ) + (u.1 : ℤ) - (padH : ℤ))
-            ((strideW : ℤ) * (j.1 : ℤ) + (v.1 : ℤ) - (padW : ℤ))) + L.bias o := by rfl
+          intZeroPad2D (x c) ((strideH : ℤ) * (i.val : ℤ) + (u.val : ℤ) - (padH : ℤ))
+            ((strideW : ℤ) * (j.val : ℤ) + (v.val : ℤ) - (padW : ℤ))) + L.bias o := by rfl
 
 @[simp, grind =]
 lemma eval_apply
@@ -144,8 +146,8 @@ lemma eval_apply
     L.eval x o i j =
       (∑ c : Fin inCh, ∑ u : Fin kH, ∑ v : Fin kW,
         L.weight o c u v *
-          intZeroPad2D (x c) ((strideH : ℤ) * (i.1 : ℤ) + (u.1 : ℤ) - (padH : ℤ))
-            ((strideW : ℤ) * (j.1 : ℤ) + (v.1 : ℤ) - (padW : ℤ))) + L.bias o := by rfl
+          intZeroPad2D (x c) ((strideH : ℤ) * (i.val : ℤ) + (u.val : ℤ) - (padH : ℤ))
+            ((strideW : ℤ) * (j.val : ℤ) + (v.val : ℤ) - (padW : ℤ))) + L.bias o := by rfl
 
 /-- When `L.bias = 0`, `L.eval` maps the zero feature tensor to `0`. -/
 theorem eval_zero_of_bias_zero
@@ -184,8 +186,8 @@ theorem continuous_eval
   change Continuous fun x : Fin inCh → Matrix (Fin inH) (Fin inW) ℝ ↦
     (∑ c : Fin inCh, ∑ u : Fin kH, ∑ v : Fin kW,
       L.weight o c u v *
-        intZeroPad2D (x c) ((strideH : ℤ) * (i.1 : ℤ) + (u.1 : ℤ) - (padH : ℤ))
-          ((strideW : ℤ) * (j.1 : ℤ) + (v.1 : ℤ) - (padW : ℤ))) + L.bias o
+        intZeroPad2D (x c) ((strideH : ℤ) * (i.val : ℤ) + (u.val : ℤ) - (padH : ℤ))
+          ((strideW : ℤ) * (j.val : ℤ) + (v.val : ℤ) - (padW : ℤ))) + L.bias o
   refine (continuous_finsetSum _ fun c _ ↦
     continuous_finsetSum _ fun u _ ↦ continuous_finsetSum _ fun v _ ↦ ?_).add continuous_const
   exact continuous_const.mul ((continuous_intZeroPad2D _ _).comp (continuous_apply c))
@@ -197,11 +199,11 @@ theorem eval_constFeature2D_of_inBounds
     (L : StridedConv2DLayer inCh outCh inH inW kH kW padH padW strideH strideW outH outW)
     (val : Fin inCh → ℝ) (o : Fin outCh) {i : Fin outH} {j : Fin outW}
     (hi : ∀ u : Fin kH,
-      0 ≤ (strideH : ℤ) * (i.1 : ℤ) + (u.1 : ℤ) - (padH : ℤ) ∧
-      (strideH : ℤ) * (i.1 : ℤ) + (u.1 : ℤ) - (padH : ℤ) < (inH : ℤ))
+      0 ≤ (strideH : ℤ) * (i.val : ℤ) + (u.val : ℤ) - (padH : ℤ) ∧
+      (strideH : ℤ) * (i.val : ℤ) + (u.val : ℤ) - (padH : ℤ) < (inH : ℤ))
     (hj : ∀ v : Fin kW,
-      0 ≤ (strideW : ℤ) * (j.1 : ℤ) + (v.1 : ℤ) - (padW : ℤ) ∧
-      (strideW : ℤ) * (j.1 : ℤ) + (v.1 : ℤ) - (padW : ℤ) < (inW : ℤ)) :
+      0 ≤ (strideW : ℤ) * (j.val : ℤ) + (v.val : ℤ) - (padW : ℤ) ∧
+      (strideW : ℤ) * (j.val : ℤ) + (v.val : ℤ) - (padW : ℤ) < (inW : ℤ)) :
     L.eval (constFeature2D inH inW val) o i j =
       (∑ c : Fin inCh, val c * ∑ u : Fin kH, ∑ v : Fin kW, L.weight o c u v) + L.bias o := by
   rw [eval_apply]
@@ -223,11 +225,11 @@ theorem eval_constFeature2D_eq_zero_of_sum_zero
     (hsum : ∀ c : Fin inCh, (∑ u : Fin kH, ∑ v : Fin kW, L.weight o c u v) = 0)
     (hbias : L.bias o = 0)
     (hi : ∀ u : Fin kH,
-      0 ≤ (strideH : ℤ) * (i.1 : ℤ) + (u.1 : ℤ) - (padH : ℤ) ∧
-      (strideH : ℤ) * (i.1 : ℤ) + (u.1 : ℤ) - (padH : ℤ) < (inH : ℤ))
+      0 ≤ (strideH : ℤ) * (i.val : ℤ) + (u.val : ℤ) - (padH : ℤ) ∧
+      (strideH : ℤ) * (i.val : ℤ) + (u.val : ℤ) - (padH : ℤ) < (inH : ℤ))
     (hj : ∀ v : Fin kW,
-      0 ≤ (strideW : ℤ) * (j.1 : ℤ) + (v.1 : ℤ) - (padW : ℤ) ∧
-      (strideW : ℤ) * (j.1 : ℤ) + (v.1 : ℤ) - (padW : ℤ) < (inW : ℤ)) :
+      0 ≤ (strideW : ℤ) * (j.val : ℤ) + (v.val : ℤ) - (padW : ℤ) ∧
+      (strideW : ℤ) * (j.val : ℤ) + (v.val : ℤ) - (padW : ℤ) < (inW : ℤ)) :
     L.eval (constFeature2D inH inW val) o i j = 0 := by
   rw [L.eval_constFeature2D_of_inBounds val o hi hj, hbias]
   simp [hsum]
@@ -242,10 +244,10 @@ theorem eval_shiftFeature2D_apply {inCh outCh inH inW kH kW padH padW outH outW 
     (L : StridedConv2DLayer inCh outCh inH inW kH kW padH padW 1 1 outH outW)
     {δr δc : ℤ} {x : Fin inCh → Matrix (Fin inH) (Fin inW) ℝ}
     (hsupp : ∀ (c : Fin inCh) (i₀ : Fin inH) (j₀ : Fin inW), x c i₀ j₀ ≠ 0 →
-      0 ≤ (i₀.1 : ℤ) + δr ∧ (i₀.1 : ℤ) + δr < (inH : ℤ) ∧
-      0 ≤ (j₀.1 : ℤ) + δc ∧ (j₀.1 : ℤ) + δc < (inW : ℤ))
+      0 ≤ (i₀.val : ℤ) + δr ∧ (i₀.val : ℤ) + δr < (inH : ℤ) ∧
+      0 ≤ (j₀.val : ℤ) + δc ∧ (j₀.val : ℤ) + δc < (inW : ℤ))
     (o : Fin outCh) {i i' : Fin outH} {j j' : Fin outW}
-    (hi : (i'.1 : ℤ) = (i.1 : ℤ) + δr) (hj : (j'.1 : ℤ) = (j.1 : ℤ) + δc) :
+    (hi : (i'.val : ℤ) = (i.val : ℤ) + δr) (hj : (j'.val : ℤ) = (j.val : ℤ) + δc) :
     L.eval (shiftFeature2D δr δc x) o i' j' = L.eval x o i j := by
   simp only [eval_apply]
   congr 1
@@ -261,18 +263,18 @@ theorem eval_shiftFeature2D_eq {inCh outCh H W kH kW padH padW : ℕ}
     {L : StridedConv2DLayer inCh outCh H W kH kW padH padW 1 1 H W}
     (hb : L.bias = 0) {δr δc : ℤ} {x : Fin inCh → Matrix (Fin H) (Fin W) ℝ}
     (hsupp : ∀ (c : Fin inCh) (i₀ : Fin H) (j₀ : Fin W), x c i₀ j₀ ≠ 0 →
-      0 ≤ (i₀.1 : ℤ) + δr ∧ (i₀.1 : ℤ) + δr < (H : ℤ) ∧
-      0 ≤ (j₀.1 : ℤ) + δc ∧ (j₀.1 : ℤ) + δc < (W : ℤ))
+      0 ≤ (i₀.val : ℤ) + δr ∧ (i₀.val : ℤ) + δr < (H : ℤ) ∧
+      0 ≤ (j₀.val : ℤ) + δc ∧ (j₀.val : ℤ) + δc < (W : ℤ))
     (hmargin : ∀ (c : Fin inCh) (i₀ : Fin H) (j₀ : Fin W), x c i₀ j₀ ≠ 0 →
       ∀ (u : Fin kH) (v : Fin kW),
-        0 ≤ (i₀.1 : ℤ) + (padH : ℤ) - (u.1 : ℤ) ∧
-        (i₀.1 : ℤ) + (padH : ℤ) - (u.1 : ℤ) < (H : ℤ) ∧
-        0 ≤ (j₀.1 : ℤ) + (padW : ℤ) - (v.1 : ℤ) ∧
-        (j₀.1 : ℤ) + (padW : ℤ) - (v.1 : ℤ) < (W : ℤ)) :
+        0 ≤ (i₀.val : ℤ) + (padH : ℤ) - (u.val : ℤ) ∧
+        (i₀.val : ℤ) + (padH : ℤ) - (u.val : ℤ) < (H : ℤ) ∧
+        0 ≤ (j₀.val : ℤ) + (padW : ℤ) - (v.val : ℤ) ∧
+        (j₀.val : ℤ) + (padW : ℤ) - (v.val : ℤ) < (W : ℤ)) :
     L.eval (shiftFeature2D δr δc x) = shiftFeature2D δr δc (L.eval x) := by
   ext o i' j'
-  by_cases hin : 0 ≤ (i'.1 : ℤ) - δr ∧ (i'.1 : ℤ) - δr < (H : ℤ) ∧
-      0 ≤ (j'.1 : ℤ) - δc ∧ (j'.1 : ℤ) - δc < (W : ℤ)
+  by_cases hin : 0 ≤ (i'.val : ℤ) - δr ∧ (i'.val : ℤ) - δr < (H : ℤ) ∧
+      0 ≤ (j'.val : ℤ) - δc ∧ (j'.val : ℤ) - δc < (W : ℤ)
   · rcases hin with ⟨hr₀, hr₁, hs₀, hs₁⟩
     rw [shiftFeature2D_apply, intZeroPad2D_of_inBounds _ hr₀ hr₁ hs₀ hs₁]
     exact L.eval_shiftFeature2D_apply hsupp o (by dsimp only; omega) (by dsimp only; omega)
@@ -282,8 +284,8 @@ theorem eval_shiftFeature2D_eq {inCh outCh H W kH kW padH padW : ℕ}
       Finset.sum_eq_zero fun u _ ↦ Finset.sum_eq_zero fun v _ ↦ ?_
     rw [intZeroPad2D_shiftFeature2D hsupp]
     simp only [Nat.cast_one, one_mul]
-    set R := (i'.1 : ℤ) + (u.1 : ℤ) - (padH : ℤ) - δr
-    set S := (j'.1 : ℤ) + (v.1 : ℤ) - (padW : ℤ) - δc
+    set R := (i'.val : ℤ) + (u.val : ℤ) - (padH : ℤ) - δr
+    set S := (j'.val : ℤ) + (v.val : ℤ) - (padW : ℤ) - δc
     suffices hz : intZeroPad2D (x c) R S = 0 by rw [hz, mul_zero]
     by_cases hRS : 0 ≤ R ∧ R < (H : ℤ) ∧ 0 ≤ S ∧ S < (W : ℤ)
     · rcases hRS with ⟨hR₀, hR₁, hS₀, hS₁⟩
@@ -295,31 +297,31 @@ theorem eval_shiftFeature2D_eq {inCh outCh H W kH kW padH padW : ℕ}
     · exact intZeroPad2D_of_outOfBounds _ hRS
 
 /-- Unit-stride specialization of `eval_constFeature2D_of_inBounds` at interior nodes satisfying
-`padH ≤ i.1`, `i.1 + kH ≤ inH + padH`, `padW ≤ j.1`, and `j.1 + kW ≤ inW + padW`. -/
+`padH ≤ i.val`, `i.val + kH ≤ inH + padH`, `padW ≤ j.val`, and `j.val + kW ≤ inW + padW`. -/
 theorem eval_constFeature2D_unit_stride {inCh outCh inH inW kH kW padH padW outH outW : ℕ}
     (L : StridedConv2DLayer inCh outCh inH inW kH kW padH padW 1 1 outH outW)
     (val : Fin inCh → ℝ) (o : Fin outCh) {i : Fin outH} {j : Fin outW}
-    (hi₀ : padH ≤ i.1) (hi₁ : i.1 + kH ≤ inH + padH)
-    (hj₀ : padW ≤ j.1) (hj₁ : j.1 + kW ≤ inW + padW) :
+    (hi₀ : padH ≤ i.val) (hi₁ : i.val + kH ≤ inH + padH)
+    (hj₀ : padW ≤ j.val) (hj₁ : j.val + kW ≤ inW + padW) :
     L.eval (constFeature2D inH inW val) o i j =
       (∑ c : Fin inCh, val c * ∑ u : Fin kH, ∑ v : Fin kW, L.weight o c u v) + L.bias o :=
   L.eval_constFeature2D_of_inBounds val o
-    (fun u ↦ ⟨by have := u.2; omega, by have := u.2; omega⟩)
-    (fun v ↦ ⟨by have := v.2; omega, by have := v.2; omega⟩)
+    (fun u ↦ ⟨by have := u.isLt; omega, by have := u.isLt; omega⟩)
+    (fun v ↦ ⟨by have := v.isLt; omega, by have := v.isLt; omega⟩)
 
 /-! #### Block-Toeplitz Flattened `AffineLayer` Representation -/
 
 private lemma sum_ite_eq_intZeroPad2D {H W : ℕ} (M : Matrix (Fin H) (Fin W) ℝ)
     (w : ℝ) (R S : ℤ) :
     (∑ r : Fin H, ∑ s : Fin W,
-      if R = (r.1 : ℤ) ∧ S = (s.1 : ℤ) then w * M r s else 0) =
+      if R = (r.val : ℤ) ∧ S = (s.val : ℤ) then w * M r s else 0) =
     w * intZeroPad2D M R S := by
   by_cases h : 0 ≤ R ∧ R < (H : ℤ) ∧ 0 ≤ S ∧ S < (W : ℤ)
   · rcases h with ⟨hR₀, hR₁, hS₀, hS₁⟩
     set r₀ : Fin H := ⟨R.toNat, by omega⟩
     set s₀ : Fin W := ⟨S.toNat, by omega⟩
-    have hr₀_val : (r₀.1 : ℤ) = R := Int.toNat_of_nonneg hR₀
-    have hs₀_val : (s₀.1 : ℤ) = S := Int.toNat_of_nonneg hS₀
+    have hr₀_val : (r₀.val : ℤ) = R := Int.toNat_of_nonneg hR₀
+    have hs₀_val : (s₀.val : ℤ) = S := Int.toNat_of_nonneg hS₀
     rw [intZeroPad2D_of_inBounds M hR₀ hR₁ hS₀ hS₁,
       Fintype.sum_eq_single r₀ (fun r hr ↦ Finset.sum_eq_zero fun s _ ↦
         ite_eq_right fun ⟨hR, _⟩ ↦ hr (Fin.ext (Int.ofNat.inj (hr₀_val.trans hR).symm))),
@@ -344,8 +346,8 @@ def toAffineLayer
     let outIdx := (feature2DIndexEquiv outCh outH outW).symm p
     let inIdx := (feature2DIndexEquiv inCh inH inW).symm q
     ∑ u : Fin kH, ∑ v : Fin kW,
-      if (strideH : ℤ) * (outIdx.2.1.1 : ℤ) + (u.1 : ℤ) - (padH : ℤ) = (inIdx.2.1.1 : ℤ) ∧
-          (strideW : ℤ) * (outIdx.2.2.1 : ℤ) + (v.1 : ℤ) - (padW : ℤ) = (inIdx.2.2.1 : ℤ) then
+      if (strideH : ℤ) * (outIdx.2.1.val : ℤ) + (u.val : ℤ) - (padH : ℤ) = (inIdx.2.1.val : ℤ) ∧
+          (strideW : ℤ) * (outIdx.2.2.val : ℤ) + (v.val : ℤ) - (padW : ℤ) = (inIdx.2.2.val : ℤ) then
         L.weight outIdx.1 inIdx.1 u v
       else 0
   bias p := L.bias ((feature2DIndexEquiv outCh outH outW).symm p).1
@@ -357,10 +359,10 @@ lemma toAffineLayer_def
           let outIdx := (feature2DIndexEquiv outCh outH outW).symm p
           let inIdx := (feature2DIndexEquiv inCh inH inW).symm q
           ∑ u : Fin kH, ∑ v : Fin kW,
-            if (strideH : ℤ) * (outIdx.2.1.1 : ℤ) + (u.1 : ℤ) - (padH : ℤ) =
-                  (inIdx.2.1.1 : ℤ) ∧
-                (strideW : ℤ) * (outIdx.2.2.1 : ℤ) + (v.1 : ℤ) - (padW : ℤ) =
-                  (inIdx.2.2.1 : ℤ) then
+            if (strideH : ℤ) * (outIdx.2.1.val : ℤ) + (u.val : ℤ) - (padH : ℤ) =
+                  (inIdx.2.1.val : ℤ) ∧
+                (strideW : ℤ) * (outIdx.2.2.val : ℤ) + (v.val : ℤ) - (padW : ℤ) =
+                  (inIdx.2.2.val : ℤ) then
               L.weight outIdx.1 inIdx.1 u v
             else 0
         bias := fun p ↦ L.bias ((feature2DIndexEquiv outCh outH outW).symm p).1 } := by rfl
@@ -386,13 +388,13 @@ theorem toAffineLayer_eval
   calc
     (∑ r : Fin inH, ∑ s : Fin inW,
         (∑ u : Fin kH, ∑ v : Fin kW,
-          if (strideH : ℤ) * (i.1 : ℤ) + (u.1 : ℤ) - (padH : ℤ) = (r.1 : ℤ) ∧
-              (strideW : ℤ) * (j.1 : ℤ) + (v.1 : ℤ) - (padW : ℤ) = (s.1 : ℤ) then
+          if (strideH : ℤ) * (i.val : ℤ) + (u.val : ℤ) - (padH : ℤ) = (r.val : ℤ) ∧
+              (strideW : ℤ) * (j.val : ℤ) + (v.val : ℤ) - (padW : ℤ) = (s.val : ℤ) then
             L.weight o c u v
           else 0) * x c r s)
       = ∑ r : Fin inH, ∑ s : Fin inW, ∑ u : Fin kH, ∑ v : Fin kW,
-          if (strideH : ℤ) * (i.1 : ℤ) + (u.1 : ℤ) - (padH : ℤ) = (r.1 : ℤ) ∧
-              (strideW : ℤ) * (j.1 : ℤ) + (v.1 : ℤ) - (padW : ℤ) = (s.1 : ℤ) then
+          if (strideH : ℤ) * (i.val : ℤ) + (u.val : ℤ) - (padH : ℤ) = (r.val : ℤ) ∧
+              (strideW : ℤ) * (j.val : ℤ) + (v.val : ℤ) - (padW : ℤ) = (s.val : ℤ) then
             L.weight o c u v * x c r s
           else 0 := by
         refine Finset.sum_congr rfl fun r _ ↦ Finset.sum_congr rfl fun s _ ↦ ?_
@@ -402,8 +404,8 @@ theorem toAffineLayer_eval
         refine Finset.sum_congr rfl fun v _ ↦ ?_
         split_ifs <;> ring
     _ = ∑ u : Fin kH, ∑ v : Fin kW, ∑ r : Fin inH, ∑ s : Fin inW,
-          if (strideH : ℤ) * (i.1 : ℤ) + (u.1 : ℤ) - (padH : ℤ) = (r.1 : ℤ) ∧
-              (strideW : ℤ) * (j.1 : ℤ) + (v.1 : ℤ) - (padW : ℤ) = (s.1 : ℤ) then
+          if (strideH : ℤ) * (i.val : ℤ) + (u.val : ℤ) - (padH : ℤ) = (r.val : ℤ) ∧
+              (strideW : ℤ) * (j.val : ℤ) + (v.val : ℤ) - (padW : ℤ) = (s.val : ℤ) then
             L.weight o c u v * x c r s
           else 0 := by
         exact (Finset.sum_congr rfl fun r _ ↦ Finset.sum_comm).trans
@@ -411,8 +413,8 @@ theorem toAffineLayer_eval
             (Finset.sum_congr rfl fun r _ ↦ Finset.sum_comm).trans Finset.sum_comm))
     _ = ∑ u : Fin kH, ∑ v : Fin kW,
           L.weight o c u v *
-            intZeroPad2D (x c) ((strideH : ℤ) * (i.1 : ℤ) + (u.1 : ℤ) - (padH : ℤ))
-              ((strideW : ℤ) * (j.1 : ℤ) + (v.1 : ℤ) - (padW : ℤ)) := by
+            intZeroPad2D (x c) ((strideH : ℤ) * (i.val : ℤ) + (u.val : ℤ) - (padH : ℤ))
+              ((strideW : ℤ) * (j.val : ℤ) + (v.val : ℤ) - (padW : ℤ)) := by
         refine Finset.sum_congr rfl fun u _ ↦ Finset.sum_congr rfl fun v _ ↦ ?_
         exact sum_ite_eq_intZeroPad2D (x c) (L.weight o c u v) _ _
 
@@ -557,11 +559,11 @@ theorem Conv2DLayer.validEval_eq_stridedEval {inCh outCh kH kW inH inW : ℕ}
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun kw _ ↦ Finset.sum_congr rfl fun c _ ↦ ?_
   simp only [Conv2DLayer.toStridedLayer_weight, Nat.cast_one, one_mul, Nat.cast_zero, sub_zero]
-  have hr : r.1 < inH + 1 - kH := by rw [← validOutDim_def]; exact r.2
-  have hs : s.1 < inW + 1 - kW := by rw [← validOutDim_def]; exact s.2
-  have hkh := kh.2; have hkw := kw.2
-  have hzin : 0 ≤ (r.1 : ℤ) + (kh.1 : ℤ) ∧ (r.1 : ℤ) + (kh.1 : ℤ) < (inH : ℤ) ∧
-      0 ≤ (s.1 : ℤ) + (kw.1 : ℤ) ∧ (s.1 : ℤ) + (kw.1 : ℤ) < (inW : ℤ) := by omega
+  have hr : r.val < inH + 1 - kH := by rw [← validOutDim_def]; exact r.isLt
+  have hs : s.val < inW + 1 - kW := by rw [← validOutDim_def]; exact s.isLt
+  have hkh := kh.isLt; have hkw := kw.isLt
+  have hzin : 0 ≤ (r.val : ℤ) + (kh.val : ℤ) ∧ (r.val : ℤ) + (kh.val : ℤ) < (inH : ℤ) ∧
+      0 ≤ (s.val : ℤ) + (kw.val : ℤ) ∧ (s.val : ℤ) + (kw.val : ℤ) < (inW : ℤ) := by omega
   rw [intZeroPad2D_of_inBounds (x c) hzin.1 hzin.2.1 hzin.2.2.1 hzin.2.2.2,
     feature2DPixelEquiv_apply]
   congr 2
@@ -595,8 +597,8 @@ theorem Conv2DLayer.sameEval_odd_eq_stridedEval {inCh outCh padH padW inH inW : 
     (x : Fin inCh → Matrix (Fin inH) (Fin inW) ℝ)
     (r : Fin inH) (s : Fin inW) :
     L.sameEval (feature2DPixelEquiv inCh inH inW x)
-        ⟨r.1, by simp⟩
-        ⟨s.1, by simp⟩ =
+        ⟨r.val, by simp⟩
+        ⟨s.val, by simp⟩ =
       feature2DPixelEquiv outCh inH inW
         ((L.toStridedLayer inH inW padH padW 1 1 inH inW).eval x) r s := by
   ext o

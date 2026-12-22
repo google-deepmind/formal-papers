@@ -66,6 +66,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   preprint (2024).
 * S. Lang, *Algebra*, 3rd ed., Graduate Texts in Mathematics, Springer, 2002, Ch. V–VI,
   doi:10.1007/978-1-4613-0041-0, ISBN 978-0-387-95385-4.
+* Xiang-dong Hou, Shujun Zhao, *On a Conjecture About the Sum-Freedom of the Binary
+  Multiplicative Inverse Function*, arXiv:2504.21805 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -236,7 +238,7 @@ theorem isZeroSumSubspace_map_ringEquiv {K L : Type*} [Field K] [Field L] [Finit
         Submodule (ZMod 2) L) : Set L)).toFinset = S_E.image e := by
     ext y
     simp only [S_E, Set.Finite.mem_toFinset, SetLike.mem_coe, Submodule.mem_map,
-      Finset.mem_image, LinearEquiv.coe_coe, zmodLinearEquiv_apply]
+      Finset.mem_image, LinearEquiv.coe_toLinearMap, zmodLinearEquiv_apply]
   rw [isZeroSumSubspace_iff, isZeroSumSubspace_iff, himg,
     Finset.sum_image (fun _ _ _ _ h ↦ e.injective h)]
   have hsum_eq : ∑ x ∈ S_E, (e x)⁻¹ = e (∑ x ∈ S_E, x⁻¹) := by
@@ -263,7 +265,7 @@ private lemma subspacePolynomial_eq_prod_toFinset
   let _ : Fintype E := Fintype.ofFinite E
   rw [Submodule.subspacePolynomial_eq_prod]
   refine Finset.prod_bij (fun u _ ↦ (u : K))
-    (fun u _ ↦ (Set.Finite.mem_toFinset _).mpr u.2)
+    (fun u _ ↦ (Set.Finite.mem_toFinset _).mpr u.property)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun u hu ↦ ⟨⟨u, (Set.Finite.mem_toFinset _).mp hu⟩, Finset.mem_univ _, rfl⟩)
     (fun _ _ ↦ rfl)
@@ -497,7 +499,7 @@ theorem not_isZeroSumSubspace_of_finrank_eq_one
         rw [one_smul] at hc'
         exact hc'.symm
     · rintro rfl
-      exact ⟨(b 0).2, hu_ne⟩
+      exact ⟨(b 0).property, hu_ne⟩
   rw [hS₀, Finset.sum_singleton]
   exact inv_ne_zero hu_ne
 

@@ -54,6 +54,11 @@ laws, and sesquilinear Cayley transform duality.
   `LinearMap.exists_nontrivial_sesqAdjoint_witnesses_finTwo`: nontrivial endomorphism witnesses on
   `Fin 2 → ℂ` for the definite and indefinite Hermitian forms `LinearMap.stdHermitianFinTwo` and
   `LinearMap.lorentzHermitianFinTwo`.
+
+## References
+
+* A. C. M. Ran, *A note on the structure of expansive matrices in indefinite inner product
+  spaces*, arXiv:2205.10630 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

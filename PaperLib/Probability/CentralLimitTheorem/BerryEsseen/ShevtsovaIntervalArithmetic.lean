@@ -591,7 +591,7 @@ lemma exp_neg_le_expNegHi {x : ℕ} {u : ℝ} (hux : sc x ≤ u) :
   have h5 := hsq (sq_nonneg _) (hsq (sq_nonneg _) (hsq (sq_nonneg _)
     (hsq (sq_nonneg _) (hsq (Real.exp_pos _).le hr0))))
   have hexp32 : Real.exp (-(32 * sc y)) = (((((Real.exp (-sc y) ^ 2) ^ 2) ^ 2) ^ 2) ^ 2) := by
-    simp only [← Real.exp_nat_mul]; congr 1; push_cast; ring
+    simp only [← Real.exp_natCast_mul]; congr 1; push_cast; ring
   have h32 : Real.exp (-sc x) ≤ Real.exp (-(32 * sc y)) :=
     Real.exp_le_exp.mpr (by linarith)
   rw [sc_min, sc_fpScale]
@@ -628,7 +628,7 @@ lemma expNegLo_le_exp_neg {x : ℕ} {u : ℝ} (hux : u ≤ sc x) :
       (mulLo_le _ _).trans (by simpa [sq] using pow_le_pow_left₀ (sc_nonneg _) hm 2)
     have h5 := hsq (hsq (hsq (hsq (hsq hr0))))
     have hexp32 : Real.exp (-sc y) ^ 32 = Real.exp (-(32 * sc y)) := by
-      simp only [← Real.exp_nat_mul]; congr 1; push_cast; ring
+      simp only [← Real.exp_natCast_mul]; congr 1; push_cast; ring
     refine h5.trans ?_
     rw [show (((((Real.exp (-sc y) ^ 2) ^ 2) ^ 2) ^ 2) ^ 2) = Real.exp (-sc y) ^ 32 by ring,
       hexp32]
@@ -674,7 +674,7 @@ lemma exp_pos_le_expPosHi {x : ℕ} {u : ℝ} (hux : u ≤ sc x)
   have h16 := hsq (sq_nonneg _) (hsq (sq_nonneg _) (hsq (sq_nonneg _)
     (hsq (Real.exp_pos _).le hr0)))
   have hexp16 : Real.exp (16 * sc y) = ((((Real.exp (sc y) ^ 2) ^ 2) ^ 2) ^ 2) := by
-    simp only [← Real.exp_nat_mul]; congr 1; push_cast; ring
+    simp only [← Real.exp_natCast_mul]; congr 1; push_cast; ring
   have hsc_le : sc x ≤ 16 * sc y := by linarith
   refine (Real.exp_le_exp.mpr hsc_le).trans ?_
   rw [hexp16]; exact h16

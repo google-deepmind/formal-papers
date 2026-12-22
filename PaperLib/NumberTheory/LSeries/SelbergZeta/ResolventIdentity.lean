@@ -42,6 +42,8 @@ where the right-hand side is understood at `z = w` via its continuous diagonal e
 * D. A. Hejhal, *The Selberg Trace Formula for `PSL(2, ℝ)`*, Vol. 1, LNM **548**, Springer (1976),
   Ch. 1–2.
 * H. Iwaniec, *Spectral Methods of Automorphic Forms*, 2nd ed., GSM **53**, AMS (2002), §1.8–1.9.
+* Shin-ya Koyama, Nobushige Kurokawa, *Functional equations for Selberg zeta functions with Tate
+  motives*, arXiv:2011.08429 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -538,7 +540,7 @@ private theorem integral_greenKernel_dist_mul_im_rpow_from {a : ℝ} (ha : 1 < a
         have h := (isometry_smul ℍ (UpperHalfPlane.toPoint ζ)).dist_eq UpperHalfPlane.I u
         rwa [UpperHalfPlane.toPoint_smul_I] at h
       rw [hdist, toPoint_smul_im, Complex.ofReal_mul,
-        Complex.mul_cpow_ofReal_nonneg ζ.im_pos.le u.im_pos.le, ← mul_assoc,
+        Complex.ofReal_mul_cpow ζ.im_pos.le, ← mul_assoc,
         mul_comm ((greenKernel a (dist UpperHalfPlane.I u) : ℂ)), mul_assoc, norm_mul,
         Complex.norm_cpow_eq_rpow_re_of_pos ζ.im_pos,
         ENNReal.ofReal_mul (rpow_nonneg ζ.im_pos.le _)]
@@ -594,7 +596,7 @@ private theorem integral_greenKernel_dist_mul_im_rpow_from {a : ℝ} (ha : 1 < a
     rw [hdist, upperHalfPlaneOfProd_im hy, upperHalfPlaneOfProd_im hy']
     have hy_eq : (y : ℂ) = (ζ.im : ℂ) * ((y / ζ.im : ℝ) : ℂ) := by
       rw [← Complex.ofReal_mul, mul_div_cancel₀ _ ζ.im_pos.ne']
-    rw [hy_eq, Complex.mul_cpow_ofReal_nonneg ζ.im_pos.le hy'.le]
+    rw [hy_eq, Complex.ofReal_mul_cpow ζ.im_pos.le]
     simp only [Complex.real_smul, Complex.ofReal_inv, Complex.ofReal_pow, Complex.ofReal_div]
     have hζne : (ζ.im : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 ζ.im_pos.ne'
     have hyne : (y : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hy.ne'

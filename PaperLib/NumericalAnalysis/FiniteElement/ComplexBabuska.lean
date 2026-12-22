@@ -452,8 +452,8 @@ theorem existsUnique_galerkin_of_infSup (hγ : (sesqRestrict W A).SatisfiesSesqI
   let : CompleteSpace W := FiniteDimensional.completeSpace 𝕜 W
   obtain ⟨uW, huW, huniq⟩ := existsUnique_forall_sesq_eq_of_infSup hγ
     (isSesqAdjointNondegenerate_sesqRestrict_of_finiteDimensional W hγ) (conjDualRestrict W φ)
-  refine ⟨uW.1, ⟨uW.2, fun v_h hv_h ↦ huW ⟨v_h, hv_h⟩⟩, fun y ⟨hyW, hy⟩ ↦ ?_⟩
-  exact congrArg Subtype.val (huniq ⟨y, hyW⟩ fun v ↦ hy v.1 v.2)
+  refine ⟨uW.val, ⟨uW.property, fun v_h hv_h ↦ huW ⟨v_h, hv_h⟩⟩, fun y ⟨hyW, hy⟩ ↦ ?_⟩
+  exact congrArg Subtype.val (huniq ⟨y, hyW⟩ fun v ↦ hy v.val v.property)
 
 /-- **Finite-Dimensional Galerkin Projection Operator.** Maps `u : V` to the unique `u_h ∈ W`
 satisfying `A u_h v_h = A u v_h` for all `v_h ∈ W`. -/
@@ -499,8 +499,8 @@ theorem eq_galerkinProjectorOfInfSup (hγ : (sesqRestrict W A).SatisfiesSesqInfS
   have hdiff : sesqRestrict W A ⟨u_h - A.galerkinProjectorOfInfSup W hγ u,
       W.sub_mem hu_h (A.galerkinProjectorOfInfSup_mem W hγ u)⟩ = 0 := by
     ext v
-    rw [sesqRestrict_apply, zero_apply, map_sub, sub_apply, hgal v.1 v.2,
-      apply_galerkinProjectorOfInfSup_eq A W hγ u v.2, sub_self]
+    rw [sesqRestrict_apply, zero_apply, map_sub, sub_apply, hgal v.val v.property,
+      apply_galerkinProjectorOfInfSup_eq A W hγ u v.property, sub_self]
   exact sub_eq_zero.mp (congrArg Subtype.val (hγ.injective (hdiff.trans (map_zero _).symm)))
 
 @[simp]
@@ -522,8 +522,8 @@ theorem norm_galerkinProjectorOfInfSup_le_of_bound {M : ℝ} (hM : 0 ≤ M)
   let p : W := ⟨A.galerkinProjectorOfInfSup W hγ z, A.galerkinProjectorOfInfSup_mem W hγ z⟩
   have h2 : ‖sesqRestrict W A p‖ ≤ M * ‖z‖ :=
     opNorm_le_bound _ (mul_nonneg hM (norm_nonneg z)) fun v ↦ by
-      rw [sesqRestrict_apply, apply_galerkinProjectorOfInfSup_eq A W hγ z v.2]
-      exact hM_bound z v.1
+      rw [sesqRestrict_apply, apply_galerkinProjectorOfInfSup_eq A W hγ z v.property]
+      exact hM_bound z v.val
   rw [div_mul_eq_mul_div, le_div_iff₀' hγ.pos]
   exact (hγ.mul_norm_le p).trans h2
 
@@ -560,9 +560,10 @@ theorem norm_sub_le_one_add_div_mul_norm_sub_of_bound (hM : 0 ≤ M)
   let d : W := ⟨u_h - w_h, W.sub_mem hu_h hw_h⟩
   have hbound : ‖sesqRestrict W A d‖ ≤ M * ‖u - w_h‖ := by
     refine opNorm_le_bound _ (mul_nonneg hM (norm_nonneg (u - w_h))) fun v ↦ ?_
-    have heq : A (u_h - w_h) v.1 = A (u - w_h) v.1 := by
-      rw [(by abel : u_h - w_h = (u - w_h) - (u - u_h)), map_sub, sub_apply, hgal v.1 v.2, sub_zero]
-    rw [sesqRestrict_apply, heq]; exact hM_bound (u - w_h) v.1
+    have heq : A (u_h - w_h) v.val = A (u - w_h) v.val := by
+      rw [(by abel : u_h - w_h =
+          (u - w_h) - (u - u_h)), map_sub, sub_apply, hgal v.val v.property, sub_zero]
+    rw [sesqRestrict_apply, heq]; exact hM_bound (u - w_h) v.val
   have hd : ‖u_h - w_h‖ ≤ (M / γ) * ‖u - w_h‖ := by
     rw [div_mul_eq_mul_div, le_div_iff₀' hγ.pos]; exact (hγ.mul_norm_le d).trans hbound
   have hdecomp : u - u_h = (u - w_h) - (u_h - w_h) := by abel
@@ -707,7 +708,7 @@ theorem norm_sub_le_div_mul_infDist_of_op {A : V →L[𝕜] V →L⋆[𝕜] 𝕜
   have hMpos : 0 < M / γ := by
     obtain ⟨w, hwW, hw0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hW
     have h2 : ‖sesqRestrict W A ⟨w, hwW⟩‖ ≤ M * ‖w‖ :=
-      opNorm_le_bound _ (mul_nonneg hM (norm_nonneg w)) fun v ↦ hM_bound w v.1
+      opNorm_le_bound _ (mul_nonneg hM (norm_nonneg w)) fun v ↦ hM_bound w v.val
     have hγM : γ ≤ M := le_of_mul_le_mul_right ((hγ.mul_norm_le ⟨w, hwW⟩).trans h2)
       (norm_pos_iff.mpr (by simpa using hw0 : (⟨w, hwW⟩ : W) ≠ 0))
     exact div_pos (lt_of_lt_of_le hγ.pos hγM) hγ.pos
@@ -740,10 +741,11 @@ theorem satisfiesSesqInfSupWith_sesqRestrict_of_garding_absorption
     (habs : ∀ w ∈ W, β * ‖J w‖ ^ 2 ≤ θ * C₀ * ‖w‖ ^ 2) :
     (sesqRestrict W A).SatisfiesSesqInfSupWith ((1 - θ) * C₀) := by
   refine ⟨mul_pos (sub_pos.mpr hθ) hC₀, fun u ↦ ?_⟩
-  have hcoer : (1 - θ) * C₀ * ‖u‖ ^ 2 ≤ RCLike.re (A u.1 u.1) := by
-    have h1 := hA u.1; have h2 := habs u.1 u.2; rw [Submodule.norm_coe] at h1 h2; nlinarith
-  have hre : RCLike.re (A u.1 u.1) ≤ ‖sesqRestrict W A u‖ * ‖u‖ :=
-    (le_abs_self _).trans <| (RCLike.abs_re_le_norm (A u.1 u.1)).trans <|
+  have hcoer : (1 - θ) * C₀ * ‖u‖ ^ 2 ≤ RCLike.re (A u.val u.val) := by
+    have h1 := hA u.val; have h2 :=
+        habs u.val u.property; rw [Submodule.norm_coe] at h1 h2; nlinarith
+  have hre : RCLike.re (A u.val u.val) ≤ ‖sesqRestrict W A u‖ * ‖u‖ :=
+    (le_abs_self _).trans <| (RCLike.abs_re_le_norm (A u.val u.val)).trans <|
       (sesqRestrict W A u).le_opNorm u
   by_cases hu : ‖u‖ = 0
   · rw [hu, mul_zero]; exact norm_nonneg _
@@ -837,48 +839,50 @@ theorem satisfiesSesqInfSupWith_sesqRestrict_of_garding_and_adjoint_op
   by_cases hu0 : ‖u‖ = 0
   · rw [hu0, mul_zero]; exact norm_nonneg _
   · have hupos : 0 < ‖u‖ := lt_of_le_of_ne (norm_nonneg u) (Ne.symm hu0)
-    obtain ⟨w_h, hw_h, hdist⟩ := happrox u.1 u.2
-    set z : V := Sstar (J u.1)
-    set v_h : W := ⟨u.1 + (β : 𝕜) • w_h, W.add_mem u.2 (W.smul_mem (β : 𝕜) hw_h)⟩
-    have hA_uz : RCLike.re (A u.1 (u.1 + (β : 𝕜) • z)) =
-        RCLike.re (A u.1 u.1) + β * ‖J u.1‖ ^ 2 := by
-      rw [map_add, map_smulₛₗ, RCLike.conj_ofReal, smul_eq_mul, hSstar (J u.1) u.1,
+    obtain ⟨w_h, hw_h, hdist⟩ := happrox u.val u.property
+    set z : V := Sstar (J u.val)
+    set v_h : W := ⟨u.val + (β : 𝕜) • w_h, W.add_mem u.property (W.smul_mem (β : 𝕜) hw_h)⟩
+    have hA_uz : RCLike.re (A u.val (u.val + (β : 𝕜) • z)) =
+        RCLike.re (A u.val u.val) + β * ‖J u.val‖ ^ 2 := by
+      rw [map_add, map_smulₛₗ, RCLike.conj_ofReal, smul_eq_mul, hSstar (J u.val) u.val,
         map_add, RCLike.re_ofReal_mul, inner_self_eq_norm_sq]
-    have hre_lower : (C₀ - M * β * η) * ‖u.1‖ ^ 2 ≤ RCLike.re (A u.1 v_h.1) := by
-      have hv_decomp : v_h.1 = (u.1 + (β : 𝕜) • z) - (β : 𝕜) • (z - w_h) := by
+    have hre_lower : (C₀ - M * β * η) * ‖u.val‖ ^ 2 ≤ RCLike.re (A u.val v_h.val) := by
+      have hv_decomp : v_h.val = (u.val + (β : 𝕜) • z) - (β : 𝕜) • (z - w_h) := by
         simp only [v_h, smul_sub]; abel
-      have hA_vh : A u.1 v_h.1 = A u.1 (u.1 + (β : 𝕜) • z) - (β : 𝕜) * A u.1 (z - w_h) := by
+      have hA_vh : A u.val v_h.val =
+          A u.val (u.val + (β : 𝕜) • z) - (β : 𝕜) * A u.val (z - w_h) := by
         rw [hv_decomp, map_sub, map_smulₛₗ, RCLike.conj_ofReal, smul_eq_mul]
-      have hrem : RCLike.re ((β : 𝕜) * A u.1 (z - w_h)) ≤ M * β * η * ‖u.1‖ ^ 2 := by
+      have hrem : RCLike.re ((β : 𝕜) * A u.val (z - w_h)) ≤ M * β * η * ‖u.val‖ ^ 2 := by
         rw [RCLike.re_ofReal_mul]
-        calc β * RCLike.re (A u.1 (z - w_h))
-            ≤ β * ‖A u.1 (z - w_h)‖ :=
+        calc β * RCLike.re (A u.val (z - w_h))
+            ≤ β * ‖A u.val (z - w_h)‖ :=
               mul_le_mul_of_nonneg_left ((le_abs_self _).trans (RCLike.abs_re_le_norm _)) hβ
-          _ ≤ β * (M * ‖u.1‖ * ‖z - w_h‖) := mul_le_mul_of_nonneg_left (hM_bound u.1 (z - w_h)) hβ
-          _ ≤ β * (M * ‖u.1‖ * (η * ‖u.1‖)) := by gcongr
-          _ = M * β * η * ‖u.1‖ ^ 2 := by ring
-      rw [hA_vh, map_sub, hA_uz]; have hAu := hA u.1; nlinarith
-    have hv_norm : ‖v_h‖ ≤ denom * ‖u.1‖ := by
-      have hz_norm : ‖z‖ ≤ ‖Sstar‖ * ‖J‖ * ‖u.1‖ :=
-        (Sstar.le_opNorm (J u.1)).trans <|
-          (mul_le_mul_of_nonneg_left (J.le_opNorm u.1) (norm_nonneg Sstar)).trans_eq
+          _ ≤ β * (M * ‖u.val‖ * ‖z - w_h‖) :=
+              mul_le_mul_of_nonneg_left (hM_bound u.val (z - w_h)) hβ
+          _ ≤ β * (M * ‖u.val‖ * (η * ‖u.val‖)) := by gcongr
+          _ = M * β * η * ‖u.val‖ ^ 2 := by ring
+      rw [hA_vh, map_sub, hA_uz]; have hAu := hA u.val; nlinarith
+    have hv_norm : ‖v_h‖ ≤ denom * ‖u.val‖ := by
+      have hz_norm : ‖z‖ ≤ ‖Sstar‖ * ‖J‖ * ‖u.val‖ :=
+        (Sstar.le_opNorm (J u.val)).trans <|
+          (mul_le_mul_of_nonneg_left (J.le_opNorm u.val) (norm_nonneg Sstar)).trans_eq
             (mul_assoc _ _ _).symm
-      have hw_norm : ‖w_h‖ ≤ (‖Sstar‖ * ‖J‖ + η) * ‖u.1‖ := by
+      have hw_norm : ‖w_h‖ ≤ (‖Sstar‖ * ‖J‖ + η) * ‖u.val‖ := by
         have htri : ‖w_h‖ ≤ ‖z‖ + ‖z - w_h‖ := by
           simpa [sub_sub_cancel] using norm_sub_le z (z - w_h)
         nlinarith
-      have hβw : ‖(β : 𝕜) • w_h‖ ≤ β * ((‖Sstar‖ * ‖J‖ + η) * ‖u.1‖) := by
+      have hβw : ‖(β : 𝕜) • w_h‖ ≤ β * ((‖Sstar‖ * ‖J‖ + η) * ‖u.val‖) := by
         rw [norm_smul, RCLike.norm_ofReal, abs_of_nonneg hβ]
         exact mul_le_mul_of_nonneg_left hw_norm hβ
-      have hadd : ‖v_h‖ ≤ ‖u.1‖ + ‖(β : 𝕜) • w_h‖ := norm_add_le _ _
-      have : ‖u.1‖ + β * ((‖Sstar‖ * ‖J‖ + η) * ‖u.1‖) = denom * ‖u.1‖ := by
+      have hadd : ‖v_h‖ ≤ ‖u.val‖ + ‖(β : 𝕜) • w_h‖ := norm_add_le _ _
+      have : ‖u.val‖ + β * ((‖Sstar‖ * ‖J‖ + η) * ‖u.val‖) = denom * ‖u.val‖ := by
         simp only [denom]; ring
       linarith
-    have hupper : RCLike.re (A u.1 v_h.1) ≤ ‖sesqRestrict W A u‖ * (denom * ‖u.1‖) :=
+    have hupper : RCLike.re (A u.val v_h.val) ≤ ‖sesqRestrict W A u‖ * (denom * ‖u.val‖) :=
       (le_abs_self _).trans <| (RCLike.abs_re_le_norm _).trans <|
         ((sesqRestrict W A u).le_opNorm v_h).trans <|
           mul_le_mul_of_nonneg_left hv_norm (norm_nonneg _)
-    have hunorm : ‖u.1‖ = ‖u‖ := rfl
+    have hunorm : ‖u.val‖ = ‖u‖ := rfl
     rw [hunorm] at hre_lower hupper
     have hcancel : (C₀ - M * β * η) * ‖u‖ ≤ ‖sesqRestrict W A u‖ * denom :=
       le_of_mul_le_mul_right (by nlinarith [hre_lower.trans hupper]) hupos
@@ -1227,14 +1231,14 @@ theorem exists_complex_galerkin_quasiOptimal_witness :
   intro e₀ e₁ W u
   have hγ : (sesqRestrict W indefiniteComplexSesqWitness).SatisfiesSesqInfSupWith 1 := by
     refine ⟨zero_lt_one, fun w ↦ ?_⟩
-    rw [one_mul]; rcases Submodule.mem_span_singleton.mp w.2 with ⟨c, hc⟩
-    have hw0 : w.1 0 = c := by
+    rw [one_mul]; rcases Submodule.mem_span_singleton.mp w.property with ⟨c, hc⟩
+    have hw0 : w.val 0 = c := by
       simpa [e₀] using (congrFun (congrArg WithLp.ofLp hc) (0 : Fin 2)).symm
-    have hw1 : w.1 1 = 0 := by
+    have hw1 : w.val 1 = 0 := by
       simpa [e₀] using (congrFun (congrArg WithLp.ofLp hc) (1 : Fin 2)).symm
     have hwnorm : ‖w‖ = ‖c‖ := by
       have hsq : ‖w‖ ^ 2 = ‖c‖ ^ 2 := by
-        change ‖w.1‖ ^ 2 = ‖c‖ ^ 2
+        change ‖w.val‖ ^ 2 = ‖c‖ ^ 2
         rw [norm_sq_euclidean_fin2, hw0, hw1, norm_zero, zero_pow two_ne_zero, add_zero]
       nlinarith [norm_nonneg w, norm_nonneg c, sq_nonneg (‖w‖ - ‖c‖)]
     have hdiag : sesqRestrict W indefiniteComplexSesqWitness w w = ((‖c‖ ^ 2 : ℝ) : ℂ) := by

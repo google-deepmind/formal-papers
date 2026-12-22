@@ -148,18 +148,18 @@ private lemma norm_sq_sum_Iic_zsmul_eq_sum_gsoVec (b : Fin d → E) (i : Fin d) 
     simp [hz'j, hsum0]
 
 private lemma exists_int_prefix_gso_coeff_aux (b : Fin d → E) (i : Fin d) (m : ℕ)
-    (hm : m ≤ i.1) :
+    (hm : m ≤ i.val) :
     ∃ x : Fin d → ℤ,
       (∀ j : Fin d, i ≤ j → x j = 0) ∧
-      (∀ j : Fin d, i.1 - m ≤ j.1 → j < i →
+      (∀ j : Fin d, i.val - m ≤ j.val → j < i →
         |(x j : ℝ) + gsoMu b i j + ∑ k ∈ Finset.Ioo j i, (x k : ℝ) * gsoMu b k j| ≤ 1 / 2) := by
   induction m with
   | zero =>
     exact ⟨0, fun _ _ ↦ rfl, fun j hj hji ↦ absurd (hj.trans_lt hji) (by omega)⟩
   | succ m ih =>
     obtain ⟨x, hx_ge, hx_mid⟩ := ih (Nat.le_of_succ_le hm)
-    let j₀ : Fin d := ⟨i.1 - (m + 1), by omega⟩
-    have hj₀_lt : j₀ < i := by change i.1 - (m + 1) < i.1; omega
+    let j₀ : Fin d := ⟨i.val - (m + 1), by omega⟩
+    have hj₀_lt : j₀ < i := by change i.val - (m + 1) < i.val; omega
     let t : ℝ := gsoMu b i j₀ + ∑ k ∈ Finset.Ioo j₀ i, (x k : ℝ) * gsoMu b k j₀
     let x' : Fin d → ℤ := Function.update x j₀ (-round t)
     refine ⟨x', fun j hij ↦ ?_, fun j hj hji ↦ ?_⟩
@@ -169,7 +169,8 @@ private lemma exists_int_prefix_gso_coeff_aux (b : Fin d → E) (i : Fin d) (m :
           ∑ k ∈ Finset.Ioo j i, (x k : ℝ) * gsoMu b k j :=
         Finset.sum_congr rfl fun k hk ↦ by
           have hk_gt : j < k := (Finset.mem_Ioo.mp hk).1
-          have hne : k ≠ j₀ := Fin.ne_of_val_ne (by dsimp [j₀]; have : j.1 < k.1 := hk_gt; omega)
+          have hne : k ≠ j₀ :=
+            Fin.ne_of_val_ne (by dsimp [j₀]; have : j.val < k.val := hk_gt; omega)
           simp [x', hne]
       rw [hsum_eq]
       by_cases hjj₀ : j = j₀
@@ -180,8 +181,8 @@ private lemma exists_int_prefix_gso_coeff_aux (b : Fin d → E) (i : Fin d) (m :
           dsimp [t]; ring
         rw [heq]
         exact abs_sub_round t
-      · have hj_val_ne : j.1 ≠ i.1 - (m + 1) := fun h ↦ hjj₀ (Fin.ext h)
-        have hj' : i.1 - m ≤ j.1 := by omega
+      · have hj_val_ne : j.val ≠ i.val - (m + 1) := fun h ↦ hjj₀ (Fin.ext h)
+        have hj' : i.val - m ≤ j.val := by omega
         simpa [x', hjj₀] using hx_mid j hj' hji
 
 private lemma exists_int_prefix_gso_coeff_abs_le_half (b : Fin d → E) (i : Fin d) :
@@ -191,7 +192,7 @@ private lemma exists_int_prefix_gso_coeff_abs_le_half (b : Fin d → E) (i : Fin
         |(x j : ℝ) + gsoMu b i j + ∑ k ∈ Finset.Ioo j i, (x k : ℝ) * gsoMu b k j| ≤ 1 / 2) ∧
       ‖b i + ∑ j ∈ Finset.Iio i, x j • b j‖ ^ 2 ≤
         ‖gsoVec b i‖ ^ 2 + ∑ j ∈ Finset.Iio i, (1 / 4 : ℝ) * ‖gsoVec b j‖ ^ 2 := by
-  obtain ⟨x, hx_ge, hx_mid⟩ := exists_int_prefix_gso_coeff_aux b i i.1 le_rfl
+  obtain ⟨x, hx_ge, hx_mid⟩ := exists_int_prefix_gso_coeff_aux b i i.val le_rfl
   have hx_le : ∀ j < i,
       |(x j : ℝ) + gsoMu b i j + ∑ k ∈ Finset.Ioo j i, (x k : ℝ) * gsoMu b k j| ≤ 1 / 2 :=
     fun j hji ↦ hx_mid j (by omega) hji
@@ -530,16 +531,16 @@ theorem exists_basis_norm_le_sqrt_mul_successiveMin
   let d : ℕ := Module.finrank ℝ E
   let lam : Fin d → ℝ := successiveMin L (ConvexBody.closedUnitBall E)
   have hd_ge : (1 : ℝ) ≤ d := by
-    have hi : 1 ≤ Module.finrank ℝ E := Nat.lt_of_le_of_lt (Nat.zero_le i.1) i.isLt
+    have hi : 1 ≤ Module.finrank ℝ E := Nat.lt_of_le_of_lt (Nat.zero_le i.val) i.isLt
     exact_mod_cast hi
-  have hi_le : (i.1 : ℝ) ≤ (d : ℝ) - 1 := by
-    have hi : i.1 + 1 ≤ d := i.isLt
-    have hiR : (i.1 : ℝ) + 1 ≤ d := by exact_mod_cast hi
+  have hi_le : (i.val : ℝ) ≤ (d : ℝ) - 1 := by
+    have hi : i.val + 1 ≤ d := i.isLt
+    have hiR : (i.val : ℝ) + 1 ≤ d := by exact_mod_cast hi
     linarith
   have hmono : Monotone lam := monotone_successiveMin L (zero_mem_interior_closedUnitBall (E := E))
   have hnonneg : ∀ k, 0 ≤ lam k := fun k ↦ successiveMin_nonneg L (ConvexBody.closedUnitBall E) k
   have hsum_le : ∑ j ∈ Finset.Iio i, (1 / 4 : ℝ) * lam j ^ 2 ≤
-      (i.1 : ℝ) * ((1 / 4 : ℝ) * lam i ^ 2) := by
+      (i.val : ℝ) * ((1 / 4 : ℝ) * lam i ^ 2) := by
     calc ∑ j ∈ Finset.Iio i, (1 / 4 : ℝ) * lam j ^ 2
         ≤ ∑ _ ∈ Finset.Iio i, (1 / 4 : ℝ) * lam i ^ 2 := by
           refine Finset.sum_le_sum fun j hj ↦ ?_
@@ -547,14 +548,14 @@ theorem exists_basis_norm_le_sqrt_mul_successiveMin
           have hle : lam j ≤ lam i := hmono hji
           have hsq : lam j ^ 2 ≤ lam i ^ 2 := pow_le_pow_left₀ (hnonneg j) hle 2
           gcongr
-      _ = (i.1 : ℝ) * ((1 / 4 : ℝ) * lam i ^ 2) := by
+      _ = (i.val : ℝ) * ((1 / 4 : ℝ) * lam i ^ 2) := by
           rw [Finset.sum_const, Fin.card_Iio, nsmul_eq_mul]
-  have hcoeff : 1 + (i.1 : ℝ) / 4 ≤ d := by linarith
+  have hcoeff : 1 + (i.val : ℝ) / 4 ≤ d := by linarith
   have hsq : ‖(b i : E)‖ ^ 2 ≤ (Real.sqrt d * lam i) ^ 2 := by
     calc ‖(b i : E)‖ ^ 2
         ≤ lam i ^ 2 + ∑ j ∈ Finset.Iio i, (1 / 4 : ℝ) * lam j ^ 2 := hb i
-      _ ≤ lam i ^ 2 + (i.1 : ℝ) * ((1 / 4 : ℝ) * lam i ^ 2) := by linarith
-      _ = (1 + (i.1 : ℝ) / 4) * lam i ^ 2 := by ring
+      _ ≤ lam i ^ 2 + (i.val : ℝ) * ((1 / 4 : ℝ) * lam i ^ 2) := by linarith
+      _ = (1 + (i.val : ℝ) / 4) * lam i ^ 2 := by ring
       _ ≤ (d : ℝ) * lam i ^ 2 := mul_le_mul_of_nonneg_right hcoeff (sq_nonneg _)
       _ = (Real.sqrt d * lam i) ^ 2 := by rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg d)]
   have hrhs_nonneg : 0 ≤ Real.sqrt d * lam i :=
@@ -701,7 +702,7 @@ theorem exists_basis_euclideanSpace_prod_norm_le {d : ℕ} (hd : 0 < d)
     ∃ b : Module.Basis (Fin d) ℤ L,
       (∀ i : Fin d,
         ‖(b i : EuclideanSpace ℝ (Fin d))‖ ≤
-          Real.sqrt d * successiveMin L (ConvexBody.euclideanUnitBall d) ⟨i.1, by simp⟩) ∧
+          Real.sqrt d * successiveMin L (ConvexBody.euclideanUnitBall d) ⟨i.val, by simp⟩) ∧
       ∏ i : Fin d, ‖(b i : EuclideanSpace ℝ (Fin d))‖ ≤
         (d : ℝ) ^ d * covolume L volume := by
   let E := EuclideanSpace ℝ (Fin d)
@@ -711,9 +712,9 @@ theorem exists_basis_euclideanSpace_prod_norm_le {d : ℕ} (hd : 0 < d)
   let b : Module.Basis (Fin d) ℤ L := b'.reindex e
   have hb_len : ∀ i : Fin d,
       ‖(b i : E)‖ ≤ Real.sqrt d *
-        successiveMin L (ConvexBody.euclideanUnitBall d) ⟨i.1, by simp⟩ := by
+        successiveMin L (ConvexBody.euclideanUnitBall d) ⟨i.val, by simp⟩ := by
     intro i
-    have hidx : e.symm i = (⟨i.1, hdim.symm ▸ i.2⟩ : Fin (Module.finrank ℝ E)) := Fin.ext rfl
+    have hidx : e.symm i = (⟨i.val, hdim.symm ▸ i.isLt⟩ : Fin (Module.finrank ℝ E)) := Fin.ext rfl
     have hbi : (b i : E) = (b' (e.symm i) : E) := congrArg Subtype.val (b'.reindex_apply e i)
     have hsqrt_eq : Real.sqrt (Module.finrank ℝ E) = Real.sqrt d := by rw [hdim]
     rw [hbi, ← hidx, ← closedUnitBall_euclideanSpace_eq d, ← hsqrt_eq]
@@ -721,10 +722,10 @@ theorem exists_basis_euclideanSpace_prod_norm_le {d : ℕ} (hd : 0 < d)
   refine ⟨b, hb_len, ?_⟩
   have hprod_le : ∏ j : Fin d, ‖(b j : E)‖ ≤
       ∏ j : Fin d, (Real.sqrt d *
-        successiveMin L (ConvexBody.euclideanUnitBall d) ⟨j.1, by simp⟩) :=
+        successiveMin L (ConvexBody.euclideanUnitBall d) ⟨j.val, by simp⟩) :=
     Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun j _ ↦ hb_len j
   have hprod_eq : ∏ j : Fin d, (Real.sqrt d *
-        successiveMin L (ConvexBody.euclideanUnitBall d) ⟨j.1, by simp⟩) =
+        successiveMin L (ConvexBody.euclideanUnitBall d) ⟨j.val, by simp⟩) =
       (Real.sqrt d) ^ d *
         ∏ k : Fin (Module.finrank ℝ E), successiveMin L (ConvexBody.euclideanUnitBall d) k := by
     rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ,
@@ -753,7 +754,7 @@ theorem exists_basis_euclideanSpace_repr_bound {d : ℕ} (hd : 0 < d)
     ∃ b : Module.Basis (Fin d) ℤ L,
       (∀ i : Fin d,
         ‖(b i : EuclideanSpace ℝ (Fin d))‖ ≤
-          Real.sqrt d * successiveMin L (ConvexBody.euclideanUnitBall d) ⟨i.1, by simp⟩) ∧
+          Real.sqrt d * successiveMin L (ConvexBody.euclideanUnitBall d) ⟨i.val, by simp⟩) ∧
       ∀ (x : L) (i : Fin d),
         |((b.repr x i : ℤ) : ℝ)| * ‖(b i : EuclideanSpace ℝ (Fin d))‖ ≤
           (d : ℝ) ^ d * ‖(x : EuclideanSpace ℝ (Fin d))‖ := by

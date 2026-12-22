@@ -32,6 +32,12 @@ supersolutions, and subsolutions on a finite-dimensional real inner product spac
   and the supersolution/subsolution properties.
 * `MeasureTheory.isFractionalAlmostMinimalOn_iff_supersol_and_subsol`: equivalence of almost
   minimality with simultaneous supersolution and subsolution properties.
+
+## References
+
+* Serena Dipierro, Enrico Valdinoci, Riccardo Villa, *On non-local almost minimal sets and an
+  application to the non-local Massari's Problem*, arXiv:2411.07727 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -399,7 +405,7 @@ private theorem setLIntegral_ball_rpow_neg_lt_top {s r : ℝ} (hs : s < 1) (hr :
         ∫⁻ ρ in Ioo 0 r, ENNReal.ofReal (ρ ^ (Module.finrank ℝ E - 1)) *
           ENNReal.ofReal ((r - ρ) ^ (-s)) := by
     intro u
-    have hu : ‖(u : E)‖ = 1 := mem_sphere_zero_iff_norm.mp u.2
+    have hu : ‖(u : E)‖ = 1 := mem_sphere_zero_iff_norm.mp u.property
     rw [← lintegral_indicator measurableSet_Ioo, ← lintegral_indicator measurableSet_Ioi]
     refine lintegral_congr fun ρ ↦ ?_
     by_cases hρ : ρ ∈ Ioi (0 : ℝ)

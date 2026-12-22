@@ -1,5 +1,7 @@
 module
 
+
+public import TauCeti.Analysis.Matrix.Spectrum
 public import PaperLib.Probability.Concentration.SubGamma
 public import Mathlib.Analysis.Matrix.Spectrum
 public import TauCeti.Analysis.Matrix.Frobenius
@@ -46,6 +48,8 @@ $$\mathbb{P}\!\left[\mathrm{Re}\bigl(X^* C X + 2 X^* c\bigr) >
 * S. Ma, M. Hong, E. Song, X. Wang, and D. Sun, *Outage constrained robust secure transmission
   for MISO wiretap channels*, IEEE Trans. Wireless Commun. **13** (2014), no. 10, 5558–5570,
   Lemma 1.
+* Jiale Bai, Hui-Ming Wang, Peng Liu, *Robust IRS-aided Secrecy Transmission with Location
+  Optimization*, arXiv:2207.14575 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -111,21 +115,6 @@ theorem IsHermitian.maxEigenvaluePosPart_zero :
       congrFun ((isHermitian_zero (n := ι) (α := ℂ)).eigenvalues_eq_zero_iff.mpr rfl) i
     simp [heig]
 
-/-- The real part of the trace of a complex Hermitian matrix equals the sum of its eigenvalues. -/
-theorem IsHermitian.re_trace_eq_sum_eigenvalues {C : Matrix ι ι ℂ} (hC : C.IsHermitian) :
-    C.trace.re = ∑ i : ι, hC.eigenvalues i := by
-  have hspec := hC.spectral_theorem
-  let U : Matrix ι ι ℂ := (hC.eigenvectorUnitary : Matrix ι ι ℂ)
-  have hU_left : Uᴴ * U = 1 := by
-    simpa [U, Matrix.star_eq_conjTranspose] using Unitary.coe_star_mul_self hC.eigenvectorUnitary
-  have htr : C.trace = (Matrix.diagonal (RCLike.ofReal ∘ hC.eigenvalues)).trace := by
-    conv_lhs => rw [hspec]
-    rw [Unitary.conjStarAlgAut_apply]
-    change (U * Matrix.diagonal (RCLike.ofReal ∘ hC.eigenvalues) * Uᴴ).trace = _
-    rw [trace_mul_cycle, hU_left, one_mul]
-  rw [htr, trace_diagonal]
-  simp
-
 /-- The sum of squared entry norms of a complex Hermitian matrix equals the sum of its squared
 eigenvalues. -/
 theorem IsHermitian.sum_norm_sq_eq_sum_eigenvalues_sq {C : Matrix ι ι ℂ} (hC : C.IsHermitian) :
@@ -139,7 +128,7 @@ theorem IsHermitian.sum_norm_sq_eq_sum_eigenvalues_sq {C : Matrix ι ι ℂ} (hC
   have hdiag : Uᴴ * C * U = Matrix.diagonal (RCLike.ofReal ∘ hC.eigenvalues) := by
     simpa [U, Unitary.conjStarAlgAut_apply, Matrix.star_eq_conjTranspose] using
       hC.conjStarAlgAut_star_eigenvectorUnitary
-  rw [← frobenius_norm_sq_conj_unitary U C hC.eigenvectorUnitary.2, hdiag,
+  rw [← frobenius_norm_sq_conj_unitary U C hC.eigenvectorUnitary.property, hdiag,
     frobenius_norm_sq_eq_sum_normSq]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Finset.sum_eq_single i]
@@ -479,7 +468,7 @@ theorem HasLaw.hasSubGammaMGF_quadForm_add_two_re_dotProduct_sub_trace
       fun ω ↦ (star (X ω) ⬝ᵥ (C *ᵥ X ω) + 2 * (star (X ω) ⬝ᵥ c)).re - C.trace.re := by
     ext ω
     rw [re_quadForm_add_two_re_dotProduct_eq_sum_eigenbasis hC c (X ω),
-      hC.re_trace_eq_sum_eigenvalues]
+      ← RCLike.re_eq_complex_re, hC.re_trace_eq_sum_eigenvalues]
     simp only [Fintype.sum_sum_type, Y, α, β, Sum.elim_inl, Sum.elim_inr,
       ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun k _ ↦ ?_

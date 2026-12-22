@@ -42,6 +42,11 @@ canonical classes (unique-base, loopy, free, uniform, partition), and the graphi
   `Matroid.unif_isStronglyBaseOrderable`, `Matroid.partitionMatroid_isStronglyBaseOrderable`.
 - `Matroid.not_isBaseOrderable_cycleMatroid_completeFour`,
   `Matroid.not_isStronglyBaseOrderable_cycleMatroid_completeFour`.
+
+## References
+
+* Bence Garami, *A note on the list chromatic number of two matroids*, arXiv:2610.07318 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -97,11 +102,11 @@ private lemma extendEquiv_apply {S T : Set α} (ψ : S ≃ T) {x : α} (hx : x �
     extendEquiv S ψ x = (ψ ⟨x, hx⟩ : α) := by simp [extendEquiv, hx]
 
 private lemma extendEquiv_bijOn {S T : Set α} (ψ : S ≃ T) : Set.BijOn (extendEquiv S ψ) S T :=
-  ⟨fun _ ha ↦ (extendEquiv_apply ψ ha).symm ▸ (ψ ⟨_, ha⟩).2,
+  ⟨fun _ ha ↦ (extendEquiv_apply ψ ha).symm ▸ (ψ ⟨_, ha⟩).property,
     fun _ ha _ hb hab ↦ by
       rw [extendEquiv_apply ψ ha, extendEquiv_apply ψ hb] at hab
       exact congrArg Subtype.val (ψ.injective (Subtype.ext hab)),
-    fun b hb ↦ ⟨(ψ.symm ⟨b, hb⟩).1, (ψ.symm ⟨b, hb⟩).2, (extendEquiv_apply ψ _).trans
+    fun b hb ↦ ⟨(ψ.symm ⟨b, hb⟩).val, (ψ.symm ⟨b, hb⟩).property, (extendEquiv_apply ψ _).trans
       (congrArg Subtype.val (ψ.apply_symm_apply ⟨b, hb⟩))⟩⟩
 
 private lemma extendEquiv_sdiff_bijOn {B₁ B₂ : Set α} (ψ : ↑(B₁ \ B₂) ≃ ↑(B₂ \ B₁)) :
@@ -126,7 +131,7 @@ theorem isBaseOrderable_iff_equiv (M : Matroid α) :
       ∃ φ : B₁ ≃ B₂, ∀ x : B₁, M.IsBase (insert (φ x : α) (B₁ \ {(x : α)})) ∧
         M.IsBase (insert (x : α) (B₂ \ {(φ x : α)})) := by
   refine ⟨fun hM _ _ hB₁ hB₂ ↦
-      let ⟨φ, hbij, hex⟩ := hM hB₁ hB₂; ⟨hbij.equiv φ, fun x ↦ hex x.1 x.2⟩,
+      let ⟨φ, hbij, hex⟩ := hM hB₁ hB₂; ⟨hbij.equiv φ, fun x ↦ hex x.val x.property⟩,
     fun hM _ _ hB₁ hB₂ ↦ ?_⟩
   obtain ⟨ψ, hψ⟩ := hM hB₁ hB₂
   exact ⟨extendEquiv _ ψ, extendEquiv_bijOn ψ, fun x hx ↦ by
@@ -140,16 +145,16 @@ theorem isStronglyBaseOrderable_iff_equiv (M : Matroid α) :
   refine ⟨fun hM B₁ B₂ hB₁ hB₂ ↦ ?_, fun hM B₁ B₂ hB₁ hB₂ ↦ ?_⟩
   · obtain ⟨φ, hbij, hstrong⟩ := hM hB₁ hB₂; refine ⟨hbij.equiv φ, fun X ↦ ?_⟩
     have himg : (↑) '' ((hbij.equiv φ) '' X) = φ '' ((↑) '' X) := by
-      ext b; exact ⟨by rintro ⟨_, ⟨x, hx, rfl⟩, rfl⟩; exact ⟨x.1, ⟨x, hx, rfl⟩, rfl⟩,
+      ext b; exact ⟨by rintro ⟨_, ⟨x, hx, rfl⟩, rfl⟩; exact ⟨x.val, ⟨x, hx, rfl⟩, rfl⟩,
         by rintro ⟨_, ⟨x, hx, rfl⟩, rfl⟩; exact ⟨hbij.equiv φ x, ⟨x, hx, rfl⟩, rfl⟩⟩
-    rw [himg]; exact hstrong ((↑) '' X) (by rintro _ ⟨x, -, rfl⟩; exact x.2)
+    rw [himg]; exact hstrong ((↑) '' X) (by rintro _ ⟨x, -, rfl⟩; exact x.property)
   · obtain ⟨ψ, hψ⟩ := hM hB₁ hB₂; refine ⟨extendEquiv B₁ ψ, extendEquiv_bijOn ψ, fun X hX ↦ ?_⟩
     have hcoe : (↑) '' (B₁ ↓∩ X) = X := by
       ext x; simp only [mem_image, mem_preimage, Subtype.exists, exists_and_right, exists_eq_right]
       exact ⟨fun ⟨_, hx⟩ ↦ hx, fun hx ↦ ⟨hX hx, hx⟩⟩
     have himg : extendEquiv B₁ ψ '' X = (↑) '' (ψ '' (B₁ ↓∩ X)) := by
       ext b; simp only [mem_image, mem_preimage, Subtype.exists]
-      exact ⟨fun ⟨a, haX, hab⟩ ↦ ⟨_, (ψ ⟨a, hX haX⟩).2, ⟨a, hX haX, haX, rfl⟩,
+      exact ⟨fun ⟨a, haX, hab⟩ ↦ ⟨_, (ψ ⟨a, hX haX⟩).property, ⟨a, hX haX, haX, rfl⟩,
           (extendEquiv_apply ψ (hX haX)).symm.trans hab⟩,
         fun ⟨_, _, ⟨a, haB₁, haX, hψ⟩, hab⟩ ↦ ⟨a, haX,
           (extendEquiv_apply ψ haB₁).trans ((congrArg Subtype.val hψ).trans hab)⟩⟩
@@ -272,10 +277,10 @@ private lemma mapEquiv_symm_cancel (M : Matroid α) (f : α ≃ β) :
     (M.mapEquiv f).mapEquiv f.symm = M := ext_indep (by simp) fun I _ ↦ by simp [Set.image_image]
 
 private noncomputable def restrictSubtypeFwd (ψ : M.E → M.E) (a : α) : α := by
-  classical exact if ha : a ∈ M.E then (ψ ⟨a, ha⟩).1 else a
+  classical exact if ha : a ∈ M.E then (ψ ⟨a, ha⟩).val else a
 
 private lemma restrictSubtypeFwd_apply (ψ : M.E → M.E) (x : M.E) :
-    restrictSubtypeFwd ψ x.1 = (ψ x).1 := by simp [restrictSubtypeFwd]
+    restrictSubtypeFwd ψ x.val = (ψ x).val := by simp [restrictSubtypeFwd]
 
 private lemma restrictSubtypeFwd_bijOn {B₁ B₂ : Set M.E} {ψ : M.E → M.E}
     (hbij : Set.BijOn ψ B₁ B₂) : Set.BijOn (restrictSubtypeFwd ψ) ((↑) '' B₁) ((↑) '' B₂) :=
@@ -284,14 +289,14 @@ private lemma restrictSubtypeFwd_bijOn {B₁ B₂ : Set M.E} {ψ : M.E → M.E}
        exact congrArg Subtype.val (hbij.injOn hx hy (Subtype.ext
          (by simpa only [restrictSubtypeFwd_apply] using hxy))),
     by rintro _ ⟨y, hy, rfl⟩; obtain ⟨x, hx, hxy⟩ := hbij.surjOn hy
-       exact ⟨x.1, ⟨x, hx, rfl⟩, (restrictSubtypeFwd_apply ψ x).trans (congrArg Subtype.val hxy)⟩⟩
+       exact ⟨x.val, ⟨x, hx, rfl⟩, (restrictSubtypeFwd_apply ψ x).trans (congrArg Subtype.val hxy)⟩⟩
 
 private noncomputable def restrictSubtypeBwd (M : Matroid α) (φ : α → α) (x : M.E) : M.E := by
-  classical exact if hx : φ x.1 ∈ M.E then ⟨φ x.1, hx⟩ else x
+  classical exact if hx : φ x.val ∈ M.E then ⟨φ x.val, hx⟩ else x
 
 private lemma restrictSubtypeBwd_apply {B₁ B₂ : Set M.E} (hB₂ : M.IsBase ((↑) '' B₂))
     {φ : α → α} (hbij : Set.BijOn φ ((↑) '' B₁) ((↑) '' B₂)) {x : M.E} (hx : x ∈ B₁) :
-    (restrictSubtypeBwd M φ x).1 = φ x.1 := by
+    (restrictSubtypeBwd M φ x).val = φ x.val := by
   simp [restrictSubtypeBwd, hB₂.subset_ground (hbij.mapsTo ⟨x, hx, rfl⟩)]
 
 private lemma restrictSubtypeBwd_bijOn {B₁ B₂ : Set M.E} (hB₂ : M.IsBase ((↑) '' B₂))
@@ -328,7 +333,7 @@ private lemma restrictSubtype_ground_isBaseOrderable_iff (M : Matroid α) :
     rw [restrictSubtype_ground_isBase_iff, restrictSubtype_ground_isBase_iff,
       image_insert_eq, Set.image_sdiff Subtype.val_injective, image_singleton,
       image_insert_eq, Set.image_sdiff Subtype.val_injective, image_singleton]
-    simp_rw [restrictSubtypeBwd_apply hB₂ hbij hx]; exact hex x.1 ⟨x, hx, rfl⟩
+    simp_rw [restrictSubtypeBwd_apply hB₂ hbij hx]; exact hex x.val ⟨x, hx, rfl⟩
 
 private lemma restrictSubtype_ground_isStronglyBaseOrderable_iff (M : Matroid α) :
     (M.restrictSubtype M.E).IsStronglyBaseOrderable ↔ M.IsStronglyBaseOrderable := by
@@ -345,7 +350,7 @@ private lemma restrictSubtype_ground_isStronglyBaseOrderable_iff (M : Matroid α
       ext b; simp only [mem_image, mem_preimage, Subtype.exists]
       exact ⟨fun ⟨_, _, ⟨a, haM, haX, hψ⟩, rfl⟩ ↦
           ⟨a, haX, (restrictSubtypeFwd_apply ψ ⟨a, haM⟩).trans (congrArg Subtype.val hψ)⟩,
-        fun ⟨a, haX, hab⟩ ↦ ⟨_, (ψ ⟨a, hX_sub haX⟩).2, ⟨a, hX_sub haX, haX, rfl⟩,
+        fun ⟨a, haX, hab⟩ ↦ ⟨_, (ψ ⟨a, hX_sub haX⟩).property, ⟨a, hX_sub haX, haX, rfl⟩,
           (restrictSubtypeFwd_apply ψ ⟨a, hX_sub haX⟩).symm.trans hab⟩⟩
     rwa [himg] at hres
   · rw [restrictSubtype_ground_isBase_iff] at hB₁ hB₂
@@ -353,7 +358,7 @@ private lemma restrictSubtype_ground_isStronglyBaseOrderable_iff (M : Matroid α
     refine ⟨restrictSubtypeBwd M φ, restrictSubtypeBwd_bijOn hB₂ hbij, fun X hX ↦ ?_⟩
     rw [restrictSubtype_ground_isBase_iff, image_union, Set.image_sdiff Subtype.val_injective]
     have himg : (↑) '' (restrictSubtypeBwd M φ '' X) = φ '' ((↑) '' X) := by
-      ext b; exact ⟨by rintro ⟨_, ⟨a, haX, rfl⟩, rfl⟩; exact ⟨a.1, ⟨a, haX, rfl⟩,
+      ext b; exact ⟨by rintro ⟨_, ⟨a, haX, rfl⟩, rfl⟩; exact ⟨a.val, ⟨a, haX, rfl⟩,
           (restrictSubtypeBwd_apply hB₂ hbij (hX haX)).symm⟩,
         by rintro ⟨_, ⟨a, haX, rfl⟩, rfl⟩; exact ⟨restrictSubtypeBwd M φ a, ⟨a, haX, rfl⟩,
           restrictSubtypeBwd_apply hB₂ hbij (hX haX)⟩⟩
@@ -579,10 +584,11 @@ private lemma dual_exchange_setup {E B₁' B₂' : Set α} (hB₁' : B₁' ⊆ E
   let ψ := extendEquiv (B₁' \ B₂') e
   obtain ⟨hψbij, hψid⟩ := extendEquiv_sdiff_bijOn e
   have hψ_mem : ∀ x ∈ B₁' \ B₂', ψ x ∈ (E \ B₁') \ (E \ B₂') ∧ φ (ψ x) = x := fun x hx ↦ by
-    have he2 : φ (e ⟨x, hx⟩).1 = x :=
+    have he2 : φ (e ⟨x, hx⟩).val = x :=
       congrArg Subtype.val ((hbij_diff.equiv φ).apply_symm_apply ⟨x, hx⟩)
-    rw [show ψ x = (e ⟨x, hx⟩).1 from extendEquiv_apply e hx]
-    exact ⟨⟨⟨hB₂' (e ⟨x, hx⟩).2.1, (e ⟨x, hx⟩).2.2⟩, fun h ↦ h.2 (e ⟨x, hx⟩).2.1⟩, he2⟩
+    rw [show ψ x = (e ⟨x, hx⟩).val from extendEquiv_apply e hx]
+    exact ⟨⟨⟨hB₂' (e ⟨x, hx⟩).property.1, (e ⟨x, hx⟩).property.2⟩, fun h ↦ h.2
+        (e ⟨x, hx⟩).property.1⟩, he2⟩
   refine ⟨ψ, hψbij, hψid, hψ_mem, fun X hX ↦ ?_⟩
   dsimp only; let Y := ψ '' (X \ B₂')
   have hYsub : Y ⊆ E \ B₁' := by rintro _ ⟨a, ha, rfl⟩; exact (hψ_mem a ⟨hX ha.1, ha.2⟩).1.1

@@ -30,6 +30,12 @@ non-normable `β = 1 / 2` witnesses under standard Lean axioms.
   `valLinearEquiv`, `valHomeomorph`, `NormedAddCommGroup`, `CompleteSpace`,
   `isBetaHomogeneousFNorm_betaPowerSpace`, `not_normedSpace_betaPowerSpace`, and concrete
   `β = 1 / 2` witnesses on `ℂ` and `Fin 2 → ℂ`.
+
+## References
+
+* Abderrahman Baza, Mohamed Rossafi, Arul Joseph Gnanaprakasam, *Stability of quadratic
+  functional equation in modular spaces*, arXiv:2505.07822 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section

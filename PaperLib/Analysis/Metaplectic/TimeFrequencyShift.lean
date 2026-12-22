@@ -7,7 +7,7 @@ module
 
 public import PaperLib.Analysis.Metaplectic.SchwartzKernel
 public import Mathlib.LinearAlgebra.SymplecticGroup
-public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 
@@ -42,6 +42,11 @@ spaces `𝓢(E, ℂ)`, Lebesgue spaces `Lp ℂ p volume` (`1 ≤ p ≤ ∞`), an
 - Tensor factorization & witness (`Metaplectic`): `phaseSpaceTensorPerm`,
   `measurable_phaseSpaceTensorPerm`, `symplecticForm_phaseSpaceTensorPerm`,
   `tfShiftSchwartz_phaseSpaceTensorPerm_sumTensor`, `exists_noncommuting_tfShiftSchwartz`.
+
+## References
+
+* Karlheinz Gröchenig, Irina Shafkulovska, *A Characterization of Metaplectic Time-Frequency
+  Representations*, arXiv:2505.03218 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1006,10 +1011,11 @@ theorem toLp_translateSchwartz (p : ℝ≥0∞) [Fact (1 ≤ p)] (x : E) (f : �
     (translateSchwartz x f).toLp p (volume : Measure E) =
       translateLp p x (f.toLp p (volume : Measure E)) :=
   Lp.ext <| by
-    filter_upwards [(translateSchwartz x f).coeFn_toLp p volume,
+    have hp : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
+    filter_upwards [(translateSchwartz x f).coeFn_toLp hp volume,
       coeFn_translateLp p x (f.toLp p volume),
       (measurePreserving_sub_right volume x).quasiMeasurePreserving.ae_eq_comp
-        (f.coeFn_toLp p volume)] with t h1 h2 h3
+        (f.coeFn_toLp hp volume)] with t h1 h2 h3
     simp only [Function.comp_apply] at h3; rw [h1, h2, h3, translateSchwartz_apply]
 
 /-- `SchwartzMap.toLp` intertwines `modulateSchwartz` and `modulateLp`. -/
@@ -1017,8 +1023,9 @@ theorem toLp_modulateSchwartz (p : ℝ≥0∞) [Fact (1 ≤ p)] (ω : E) (f : �
     (modulateSchwartz ω f).toLp p (volume : Measure E) =
       modulateLp p ω (f.toLp p (volume : Measure E)) :=
   Lp.ext <| by
-    filter_upwards [(modulateSchwartz ω f).coeFn_toLp p volume,
-      coeFn_modulateLp p ω (f.toLp p volume), f.coeFn_toLp p volume] with t h1 h2 h3
+    have hp : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
+    filter_upwards [(modulateSchwartz ω f).coeFn_toLp hp volume,
+      coeFn_modulateLp p ω (f.toLp p volume), f.coeFn_toLp hp volume] with t h1 h2 h3
     rw [h1, h2, h3, modulateSchwartz_apply]
 
 /-- `SchwartzMap.toLp` intertwines `symmTFShiftSchwartz` and `symmTFShiftLp`. -/

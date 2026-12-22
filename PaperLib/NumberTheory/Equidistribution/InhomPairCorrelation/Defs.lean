@@ -87,6 +87,11 @@ asymptotic distributions and densities on $[0, 1]$, and $1$-periodic fractional-
   $1$-periodic fractional-part extensions.
 - `Real.inhomPairCorrelationCount_const`, `Real.not_hasInhomPoissonianPairCorrelations_const`,
   `Real.lowerPairCorrelation_const_zero`: constant-sequence benchmark checks.
+
+## References
+
+* Manuel Hauke, Agamemnon Zafeiropoulos, *On inhomogeneous Poissonian pair correlations*,
+  arXiv:2404.16542 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -45,6 +45,11 @@ standard Lean axioms.
 ## Formalization notes
 
 None.
+
+## References
+
+* Stephen P. Humphries, Nathan L. Nicholson, *Difference sets disjoint from a subgroup II:
+  groups of order $4p^2$*, arXiv:2103.09892 (2021) (source licensed under CC BY 4.0).
 -/
 public section
 

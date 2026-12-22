@@ -22,6 +22,11 @@ such that `W = facClass k M` via minimal left `W`-approximations of the indecomp
 * `ModuleCat.exists_basicTauTiltingPair_of_isFunctoriallyFiniteTorsionClass`: every functorially
   finite torsion class `W` in `mod(Λ)` has the form `facClass k M` for a basic $\tau$-tilting pair
   `(M, Q)`.
+
+## References
+
+* Peigen Cao, *Modules determined by their Newton polytopes*, arXiv:2501.07310 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -117,7 +122,7 @@ private lemma isTauRigidPair_of_additiveClosure_la {M₀ P₀ M P : ModuleCat.{u
   exact ⟨projective_of_additiveClosure_la hP, isTauRigid_of_additiveClosure_la h0.2.1 hM,
     subsingleton_hom_of_additiveClosure_la h0.2.2 hP hM⟩
 
-/-- **Surjectivity of the Adachi–Iyama–Reiten bijection** (`\label{thm:tt-left-approximation}`):
+/-- **Surjectivity of the Adachi–Iyama–Reiten bijection**:
 every functorially finite torsion class `W` in `mod(Λ)` has the form `facClass k M` for some basic
 $\tau$-tilting pair `(M, Q)`. -/
 theorem exists_basicTauTiltingPair_of_isFunctoriallyFiniteTorsionClass
@@ -189,15 +194,18 @@ theorem exists_basicTauTiltingPair_of_isFunctoriallyFiniteTorsionClass
     rw [isTauRigid_iff]
     exact (subsingleton_hom_arTranslate_iff_isExtOneSplit_fac (k := k) M M).mpr fun Y hY ↦
       hMsplitW Y (hW_eq_M ▸ hY)
-  let Q₀ : ModuleCat.{u} Λ := biproduct (fun t : {t : Fin m // IsZero (T t)} ↦ P t.1)
-  have hQ₀fin : FiniteDimensional k Q₀ := finiteDimensional_biproduct_la (k := k) fun t ↦ hPfin t.1
-  have hQ₀proj : Projective Q₀ := projective_biproduct_la fun t ↦ hPproj t.1
+  let Q₀ : ModuleCat.{u} Λ := biproduct (fun t : {t : Fin m // IsZero (T t)} ↦ P t.val)
+  have hQ₀fin : FiniteDimensional k Q₀ := finiteDimensional_biproduct_la (k :=
+      k) fun t ↦ hPfin t.val
+  have hQ₀proj : Projective Q₀ := projective_biproduct_la fun t ↦ hPproj t.val
   have hQ₀homU : Subsingleton (Q₀ ⟶ U) := ⟨fun a b ↦ biproduct.hom_ext' _ _ fun t ↦ by
-    have ha := happrox t.1 U hWU (biproduct.ι (fun t : {t : Fin m // IsZero (T t)} ↦ P t.1) t ≫ a)
-    have hb := happrox t.1 U hWU (biproduct.ι (fun t : {t : Fin m // IsZero (T t)} ↦ P t.1) t ≫ b)
+    have ha := happrox t.val U hWU (biproduct.ι (fun t : {t : Fin m // IsZero
+        (T t)} ↦ P t.val) t ≫ a)
+    have hb := happrox t.val U hWU (biproduct.ι (fun t : {t : Fin m // IsZero
+        (T t)} ↦ P t.val) t ≫ b)
     obtain ⟨ha', hha⟩ := ha
     obtain ⟨hb', hhb⟩ := hb
-    exact hha.symm.trans ((congrArg (f t.1 ≫ ·) (t.2.eq_of_src ha' hb')).trans hhb)⟩
+    exact hha.symm.trans ((congrArg (f t.val ≫ ·) (t.property.eq_of_src ha' hb')).trans hhb)⟩
   have hQ₀homM : Subsingleton (Q₀ ⟶ M) := by
     obtain ⟨d, ⟨r⟩⟩ := TauCeti.additiveClosure_iff.mp (hMadd.symm ▸ TauCeti.additiveClosure_self M)
     refine ⟨fun a b ↦ ?_⟩
@@ -219,16 +227,16 @@ theorem exists_basicTauTiltingPair_of_isFunctoriallyFiniteTorsionClass
       numIndecSummands (ModuleCat.of Λ Λ) :=
     numIndecSummands_add_le_regular_of_isTauRigidPair hMQ_rigid
   let I₀ := { t : Fin m // ¬ IsZero (T t) }
-  let Pnz : ModuleCat.{u} Λ := biproduct (fun t : I₀ ↦ P t.1)
+  let Pnz : ModuleCat.{u} Λ := biproduct (fun t : I₀ ↦ P t.val)
   have hPnz_fin : FiniteDimensional k Pnz :=
-    finiteDimensional_biproduct_la (k := k) fun t ↦ hPfin t.1
+    finiteDimensional_biproduct_la (k := k) fun t ↦ hPfin t.val
   have hΛ_le : numIndecSummands (ModuleCat.of Λ Λ) ≤
       numIndecSummands Pnz + numIndecSummands Q := by
     let ePart : Fin m ≃ I₀ ⊕ { t : Fin m // IsZero (T t) } :=
       (Equiv.sumCompl (fun t : Fin m ↦ IsZero (T t))).symm.trans (Equiv.sumComm _ _)
     let Psum : I₀ ⊕ { t : Fin m // IsZero (T t) } → ModuleCat.{u} Λ := fun x ↦ match x with
-      | Sum.inl t => P t.1
-      | Sum.inr t => P t.1
+      | Sum.inl t => P t.val
+      | Sum.inr t => P t.val
     let hInl : biproduct Psum ⟶ Pnz := biproduct.lift fun s : I₀ ↦ biproduct.π Psum (Sum.inl s)
     let hInr : biproduct Psum ⟶ Q₀ :=
       biproduct.lift fun s : {s : Fin m // IsZero (T s)} ↦ biproduct.π Psum (Sum.inr s)
@@ -236,7 +244,7 @@ theorem exists_basicTauTiltingPair_of_isFunctoriallyFiniteTorsionClass
     let iInr : Q₀ ⟶ biproduct Psum :=
       biproduct.desc fun s : {s : Fin m // IsZero (T s)} ↦ biproduct.ι Psum (Sum.inr s)
     have h1Inl : ∀ t : I₀, biproduct.ι Psum (Sum.inl t) ≫ biprod.lift hInl hInr =
-        biproduct.ι (fun s : I₀ ↦ P s.1) t ≫ biprod.inl := fun t ↦ by
+        biproduct.ι (fun s : I₀ ↦ P s.val) t ≫ biprod.inl := fun t ↦ by
       apply biprod.hom_ext
       · simp only [Category.assoc, biprod.lift_fst]
         apply biproduct.hom_ext; intro s
@@ -253,7 +261,7 @@ theorem exists_basicTauTiltingPair_of_isFunctoriallyFiniteTorsionClass
         rw [biprod.inl_snd_assoc, zero_comp, comp_zero, biproduct.ι_π_ne _ Sum.inl_ne_inr]
     have h1Inr : ∀ t : {s : Fin m // IsZero (T s)},
         biproduct.ι Psum (Sum.inr t) ≫ biprod.lift hInl hInr =
-        biproduct.ι (fun s : {s : Fin m // IsZero (T s)} ↦ P s.1) t ≫ biprod.inr := fun t ↦ by
+        biproduct.ι (fun s : {s : Fin m // IsZero (T s)} ↦ P s.val) t ≫ biprod.inr := fun t ↦ by
       apply biprod.hom_ext
       · simp only [Category.assoc, biprod.lift_fst]
         apply biproduct.hom_ext; intro s
@@ -274,21 +282,21 @@ theorem exists_basicTauTiltingPair_of_isFunctoriallyFiniteTorsionClass
         hom_inv_id := by
           apply biproduct.hom_ext'; rintro (t | t)
           · rw [← Category.assoc, h1Inl t, Category.assoc, biprod.inl_desc,
-              biproduct.ι_desc (f := fun s : I₀ ↦ P s.1), Category.comp_id]
+              biproduct.ι_desc (f := fun s : I₀ ↦ P s.val), Category.comp_id]
           · rw [← Category.assoc, h1Inr t, Category.assoc, biprod.inr_desc,
-              biproduct.ι_desc (f := fun s : {s : Fin m // IsZero (T s)} ↦ P s.1),
+              biproduct.ι_desc (f := fun s : {s : Fin m // IsZero (T s)} ↦ P s.val),
               Category.comp_id]
         inv_hom_id := by
           apply biprod.hom_ext'
           · apply biproduct.hom_ext'; intro t
-            have h2 : biproduct.ι (fun s : I₀ ↦ P s.1) t ≫ iInl =
+            have h2 : biproduct.ι (fun s : I₀ ↦ P s.val) t ≫ iInl =
                 biproduct.ι Psum (Sum.inl t) :=
-              biproduct.ι_desc (f := fun s : I₀ ↦ P s.1) _ t
+              biproduct.ι_desc (f := fun s : I₀ ↦ P s.val) _ t
             rw [biprod.inl_desc_assoc, ← Category.assoc, h2, h1Inl t, Category.comp_id]
           · apply biproduct.hom_ext'; intro t
-            have h2 : biproduct.ι (fun s : {s : Fin m // IsZero (T s)} ↦ P s.1) t ≫ iInr =
+            have h2 : biproduct.ι (fun s : {s : Fin m // IsZero (T s)} ↦ P s.val) t ≫ iInr =
                 biproduct.ι Psum (Sum.inr t) :=
-              biproduct.ι_desc (f := fun s : {s : Fin m // IsZero (T s)} ↦ P s.1) _ t
+              biproduct.ι_desc (f := fun s : {s : Fin m // IsZero (T s)} ↦ P s.val) _ t
             rw [biprod.inr_desc_assoc, ← Category.assoc, h2, h1Inr t, Category.comp_id] }
     let eSum : biproduct P ≅ Pnz ⊞ Q₀ :=
       (biproduct.whiskerEquiv ePart fun i ↦ eqToIso (by
@@ -309,22 +317,22 @@ theorem exists_basicTauTiltingPair_of_isFunctoriallyFiniteTorsionClass
         r := ePnzBas.hom ≫ biproduct.π P₀ a, retract := by simp }
       (hPnzBas_add ▸ TauCeti.additiveClosure_self PnzBas)
   have hP₀proj : ∀ a, Projective (P₀ a) := fun a ↦
-    have : Projective Pnz := projective_biproduct_la fun t ↦ hPproj t.1
+    have : Projective Pnz := projective_biproduct_la fun t ↦ hPproj t.val
     projective_of_additiveClosure_la (hP₀add_nz a)
   have hP₀_homU : ∀ a, ¬ Subsingleton (P₀ a ⟶ U) := fun a hsub ↦ by
     obtain ⟨d, ⟨rRet⟩⟩ := TauCeti.additiveClosure_iff.mp (hP₀add_nz a)
     let _ := Fintype.ofFinite I₀
-    let F : Fin d × I₀ → ModuleCat.{u} Λ := fun p ↦ P p.2.1
+    let F : Fin d × I₀ → ModuleCat.{u} Λ := fun p ↦ P p.2.val
     let eProd : (⨁ fun _ : Fin d ↦ Pnz) ≅ biproduct F :=
       { hom := biproduct.lift fun p ↦
-          biproduct.π (fun _ : Fin d ↦ Pnz) p.1 ≫ biproduct.π (fun t : I₀ ↦ P t.1) p.2
+          biproduct.π (fun _ : Fin d ↦ Pnz) p.1 ≫ biproduct.π (fun t : I₀ ↦ P t.val) p.2
         inv := biproduct.desc fun p : Fin d × I₀ ↦
-          biproduct.ι (fun t : I₀ ↦ P t.1) p.2 ≫ biproduct.ι (fun _ : Fin d ↦ Pnz) p.1
+          biproduct.ι (fun t : I₀ ↦ P t.val) p.2 ≫ biproduct.ι (fun _ : Fin d ↦ Pnz) p.1
         hom_inv_id := by
           have hi_hom : ∀ (j : Fin d) (t : I₀),
-              biproduct.ι (fun t : I₀ ↦ P t.1) t ≫ biproduct.ι (fun _ : Fin d ↦ Pnz) j ≫
+              biproduct.ι (fun t : I₀ ↦ P t.val) t ≫ biproduct.ι (fun _ : Fin d ↦ Pnz) j ≫
                 (biproduct.lift fun p : Fin d × I₀ ↦
-                  biproduct.π (fun _ : Fin d ↦ Pnz) p.1 ≫ biproduct.π (fun t : I₀ ↦ P t.1) p.2) =
+                  biproduct.π (fun _ : Fin d ↦ Pnz) p.1 ≫ biproduct.π (fun t : I₀ ↦ P t.val) p.2) =
               biproduct.ι F (j, t) := fun j t ↦ by
             apply biproduct.hom_ext; rintro ⟨j', t'⟩
             simp only [Category.assoc, biproduct.lift_π]
@@ -340,7 +348,7 @@ theorem exists_basicTauTiltingPair_of_isFunctoriallyFiniteTorsionClass
               simp
           apply biproduct.hom_ext'; intro j; apply biproduct.hom_ext'; intro t
           rw [← Category.assoc (biproduct.ι (fun _ : Fin d ↦ Pnz) j),
-            ← Category.assoc (biproduct.ι (fun t : I₀ ↦ P t.1) t),
+            ← Category.assoc (biproduct.ι (fun t : I₀ ↦ P t.val) t),
             hi_hom, biproduct.ι_desc, Category.comp_id]
         inv_hom_id := by
           apply biproduct.hom_ext'; rintro ⟨j, t⟩
@@ -368,15 +376,15 @@ theorem exists_basicTauTiltingPair_of_isFunctoriallyFiniteTorsionClass
       (fun m ↦ hPind _) (hP₀ind a) (rF.i ≫ eFinF.hom) (eFinF.inv ≫ rF.r)
       (by rw [Category.assoc, Iso.hom_inv_id_assoc, rF.retract])
     let p := (Fintype.equivFin (Fin d × I₀)).symm idx
-    have hPt_sub : Subsingleton (P p.2.1 ⟶ U) := ⟨fun g₁ g₂ ↦ by
+    have hPt_sub : Subsingleton (P p.2.val ⟶ U) := ⟨fun g₁ g₂ ↦ by
       have h := hsub.elim (ePt.hom ≫ g₁) (ePt.hom ≫ g₂)
       simpa [Category.assoc] using congrArg (ePt.inv ≫ ·) h⟩
-    have hf0 : f p.2.1 = 0 := by
-      have hWTp : W (T p.2.1) := hWT p.2.1
+    have hf0 : f p.2.val = 0 := by
+      have hWTp : W (T p.2.val) := hWT p.2.val
       rw [hWfacT] at hWTp
       obtain ⟨⟨dT, πT, _⟩, _⟩ := hWTp
-      have : Projective (P p.2.1) := hPproj p.2.1
-      let g := Projective.factorThru (f p.2.1) πT
+      have : Projective (P p.2.val) := hPproj p.2.val
+      let g := Projective.factorThru (f p.2.val) πT
       have hg0 : g = 0 := by
         apply biproduct.hom_ext; intro j
         apply biproduct.hom_ext; intro s
@@ -385,13 +393,13 @@ theorem exists_basicTauTiltingPair_of_isFunctoriallyFiniteTorsionClass
             biproduct.ι T s ≫ biprod.inl) 0
         have h2 := congrArg (· ≫ biprod.fst ≫ biproduct.π T s) h1
         simpa [Category.assoc] using h2
-      rw [← Projective.factorThru_comp (f p.2.1) πT]
+      rw [← Projective.factorThru_comp (f p.2.val) πT]
       change g ≫ πT = 0
       rw [hg0, zero_comp]
-    have hIsoZero : IsIso (0 : T p.2.1 ⟶ T p.2.1) :=
-      hmin p.2.1 0 (by rw [hf0, zero_comp])
-    exact p.2.2 ((IsZero.iff_id_eq_zero _).mpr
-      ((cancel_epi (0 : T p.2.1 ⟶ T p.2.1)).mp (by simp)))
+    have hIsoZero : IsIso (0 : T p.2.val ⟶ T p.2.val) :=
+      hmin p.2.val 0 (by rw [hf0, zero_comp])
+    exact p.2.property ((IsZero.iff_id_eq_zero _).mpr
+      ((cancel_epi (0 : T p.2.val ⟶ T p.2.val)).mp (by simp)))
   have hr_le_M : r ≤ numIndecSummands M :=
     numIndecSummands_le_of_faithful_quotient hWU hW_eq_U hW_eq_M (hMbasic inferInstance)
       hMadd f hPfin hPproj hPind hWT
@@ -406,7 +414,8 @@ theorem exists_basicTauTiltingPair_of_isFunctoriallyFiniteTorsionClass
       happrox hP₀fin hP₀proj hP₀ind hP₀neq hP₀add_nz hP₀_homU
   refine ⟨M, Q, hMfin, hQfin, ?_, hW_eq_M⟩
   dsimp only
-  refine ⟨⟨hMQ_rigid, ?_⟩, hMbasic inferInstance, hQbasic inferInstance⟩
+  refine (isBasicTauTiltingPair_iff k M Q).mpr
+    ⟨⟨hMQ_rigid, ?_⟩, hMbasic inferInstance, hQbasic inferInstance⟩
   rw [← hPnzBas_num, numIndecSummands_of_iso ePnzBas,
     numIndecSummands_biproduct_eq (k := k) P₀ hP₀fin hP₀ind hP₀neq] at hΛ_le
   omega

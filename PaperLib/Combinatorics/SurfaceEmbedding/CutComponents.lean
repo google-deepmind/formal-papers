@@ -103,8 +103,8 @@ theorem faceSumEdges_eq_empty_iff (Ψ : Set Φ.Face) :
             ⟨(S.outgoing c₁ : G.Dart).edge_mem, c₂, c₁, heq.symm, rfl, hm, hm1⟩
           rw [hempty] at hmem; exact hmem
       have hsame_link : ∀ (v : V) (d₁ d₂ : (S.vertexLink v).V) (c₁ c₂ : S.Corner),
-          (S.outgoing c₁ : G.Dart).edge = d₁.1.edge →
-          (S.outgoing c₂ : G.Dart).edge = d₂.1.edge →
+          (S.outgoing c₁ : G.Dart).edge = d₁.val.edge →
+          (S.outgoing c₂ : G.Dart).edge = d₂.val.edge →
           (c₁.1 ∈ Ψ ↔ c₂.1 ∈ Ψ) := by
         intro v d₁ d₂
         obtain ⟨-, hconn, -⟩ := (S.hasSurfaceLink_iff v).mp (Φ.hasSurfaceLink v)
@@ -117,29 +117,29 @@ theorem faceSumEdges_eq_empty_iff (Ψ : Set Φ.Face) :
         | @cons a b q e ih =>
           intro c₁ c₂ h1 h2
           obtain ⟨⟨⟨c, hc⟩, s⟩, hsrc, htgt⟩ := e
-          have he_a : (S.outgoing (cond s c (S.prevCorner c)) : G.Dart).edge = a.1.edge := by
+          have he_a : (S.outgoing (cond s c (S.prevCorner c)) : G.Dart).edge = a.val.edge := by
             cases s
-            · have h0 : (S.incoming c : G.Dart).symm = a.1 :=
+            · have h0 : (S.incoming c : G.Dart).symm = a.val :=
                 (S.vertexLink_src_false ⟨c, hc⟩).symm.trans (congrArg Subtype.val hsrc)
               let di : G.Dart := S.incoming c
               have hinc : (S.outgoing (S.prevCorner c) : G.Dart) = di :=
                 (S.incoming_eq_outgoing_prevCorner c).symm
-              change (S.outgoing (S.prevCorner c) : G.Dart).edge = a.1.edge
+              change (S.outgoing (S.prevCorner c) : G.Dart).edge = a.val.edge
               rw [hinc, ← di.edge_symm]; exact congrArg Dart.edge h0
             · exact congrArg Dart.edge
                 ((S.vertexLink_src_true ⟨c, hc⟩).symm.trans (congrArg Subtype.val hsrc))
-          have he_b : (S.outgoing (cond s (S.prevCorner c) c) : G.Dart).edge = b.1.edge := by
+          have he_b : (S.outgoing (cond s (S.prevCorner c) c) : G.Dart).edge = b.val.edge := by
             cases s
             · have hsrc' : (S.vertexLink v).src (⟨c, hc⟩, true) = b := htgt
               exact congrArg Dart.edge
                 ((S.vertexLink_src_true ⟨c, hc⟩).symm.trans (congrArg Subtype.val hsrc'))
             · have hsrc' : (S.vertexLink v).src (⟨c, hc⟩, false) = b := htgt
-              have h0 : (S.incoming c : G.Dart).symm = b.1 :=
+              have h0 : (S.incoming c : G.Dart).symm = b.val :=
                 (S.vertexLink_src_false ⟨c, hc⟩).symm.trans (congrArg Subtype.val hsrc')
               let di : G.Dart := S.incoming c
               have hinc : (S.outgoing (S.prevCorner c) : G.Dart) = di :=
                 (S.incoming_eq_outgoing_prevCorner c).symm
-              change (S.outgoing (S.prevCorner c) : G.Dart).edge = b.1.edge
+              change (S.outgoing (S.prevCorner c) : G.Dart).edge = b.val.edge
               rw [hinc, ← di.edge_symm]; exact congrArg Dart.edge h0
           have hface_eq : (cond s c (S.prevCorner c)).1 = (cond s (S.prevCorner c) c).1 := by
             cases s
@@ -186,18 +186,19 @@ theorem faceSumEdges_eq_empty_iff (Ψ : Set Φ.Face) :
           | nil => exact fun ca cb ha hb ↦ hsame_vert _ ca cb ha hb
           | @cons m n q' d ih =>
             intro ca cn ha hn
-            obtain ⟨c, hc | hc⟩ := S.exists_outgoing_eq d.1
+            obtain ⟨c, hc | hc⟩ := S.exists_outgoing_eq d.val
             · have hm : S.cornerVertex c = m :=
                 (S.src_outgoing c).symm.trans
-                  ((congrArg (fun x : G.Dart ↦ x.fst) hc).trans d.2.1)
+                  ((congrArg (fun x : G.Dart ↦ x.fst) hc).trans d.property.1)
               have hstep : c.1 ∈ Ψ ↔ cn.1 ∈ Ψ :=
-                hsame_dart d.1 c cn (hm.trans d.2.1.symm) (hn.trans d.2.2.symm)
+                hsame_dart d.val c cn (hm.trans d.property.1.symm) (hn.trans d.property.2.symm)
               exact (ih ca c ha hm).trans hstep
             · have hm : S.cornerVertex (S.nextCorner c) = m :=
                 (S.tgt_outgoing c).symm.trans
-                  ((congrArg (fun x : G.Dart ↦ x.snd) hc).trans d.2.1)
+                  ((congrArg (fun x : G.Dart ↦ x.snd) hc).trans d.property.1)
               have hstep : (S.nextCorner c).1 ∈ Ψ ↔ cn.1 ∈ Ψ :=
-                hsame_dart d.1 (S.nextCorner c) cn (hm.trans d.2.1.symm) (hn.trans d.2.2.symm)
+                hsame_dart d.val (S.nextCorner c) cn (hm.trans d.property.1.symm)
+                    (hn.trans d.property.2.symm)
               exact (ih ca (S.nextCorner c) ha hm).trans hstep
         exact hpath p c₁ c₂ rfl rfl
       ext f
@@ -235,8 +236,8 @@ def cutCompSetoid : Setoid K.cutGraph.V where
          induction q with
          | nil => exact Quiver.Path.nil
          | @cons m n _ e ih =>
-           exact (Quiver.Hom.toPath (⟨K.cutGraph.rev e.1, e.2.2,
-             by rw [K.cutGraph.tgt_rev]; exact e.2.1⟩ : Quiver.Hom n m)).comp ih
+           exact (Quiver.Hom.toPath (⟨K.cutGraph.rev e.val, e.property.2,
+             by rw [K.cutGraph.tgt_rev]; exact e.property.1⟩ : Quiver.Hom n m)).comp ih
        exact ⟨hrev p⟩,
      fun ⟨p⟩ ⟨q⟩ ↦ ⟨p.comp q⟩⟩
 
@@ -292,34 +293,35 @@ theorem compOfFace_side (f : K.capComplex.Face) (k : Fin (K.capComplex.sides f))
       exact ih x
   have hn : 0 < K.capComplex.sides f := K.capComplex.sides_pos f
   have h1 : ∀ (m : ℕ) (x : Fin (K.capComplex.sides f)),
-      (((finRotate (K.capComplex.sides f)) ^ m) x : ℕ) = (x.1 + m) % K.capComplex.sides f := by
+      (((finRotate (K.capComplex.sides f)) ^ m) x : ℕ) = (x.val + m) % K.capComplex.sides f := by
     intro m; induction m with
-    | zero => intro x; simp [Nat.mod_eq_of_lt x.2]
+    | zero => intro x; simp [Nat.mod_eq_of_lt x.isLt]
     | succ m ih =>
       intro x; rw [pow_succ', Equiv.Perm.mul_apply]
       have _ : NeZero (K.capComplex.sides f) := ⟨hn.ne'⟩
       have hfin : ∀ y : Fin (K.capComplex.sides f),
-          (finRotate (K.capComplex.sides f) y : ℕ) = (y.1 + 1) % K.capComplex.sides f := fun y ↦ by
+          (finRotate (K.capComplex.sides f) y : ℕ) = (y.val + 1) % K.capComplex.sides f :=
+              fun y ↦ by
         rw [finRotate_apply, Fin.val_add, Fin.val_one', Nat.add_mod_mod]
       rw [hfin, ih x, Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, add_assoc]
-  have hrot : ((finRotate (K.capComplex.sides f)) ^ k.1) ⟨0, hn⟩ = k := by
-    ext; rw [h1, zero_add, Nat.mod_eq_of_lt k.2]
-  rw [← hrot, hstep k.1 ⟨0, hn⟩]; rfl
+  have hrot : ((finRotate (K.capComplex.sides f)) ^ k.val) ⟨0, hn⟩ = k := by
+    ext; rw [h1, zero_add, Nat.mod_eq_of_lt k.isLt]
+  rw [← hrot, hstep k.val ⟨0, hn⟩]; rfl
 
 /-- The connected one-skeleton of component `c : K.CutComp`. -/
 @[expose] noncomputable def compGraph (c : K.CutComp) : SerreGraph.{u, max u w} where
   V := {u : K.cutGraph.V // K.compOfV u = c}
   E := {e : K.cutGraph.E // K.compOfV (K.cutGraph.src e) = c}
-  src e := ⟨K.cutGraph.src e.1, e.2⟩
-  rev e := ⟨K.cutGraph.rev e.1, (K.compOfV_src_eq_tgt e.1).symm.trans e.2⟩
-  rev_rev e := Subtype.ext (K.cutGraph.rev_rev e.1)
-  rev_ne e h := K.cutGraph.rev_ne e.1 (congrArg Subtype.val h)
+  src e := ⟨K.cutGraph.src e.val, e.property⟩
+  rev e := ⟨K.cutGraph.rev e.val, (K.compOfV_src_eq_tgt e.val).symm.trans e.property⟩
+  rev_rev e := Subtype.ext (K.cutGraph.rev_rev e.val)
+  rev_ne e h := K.cutGraph.rev_ne e.val (congrArg Subtype.val h)
 
 private lemma compGraph_connected (c : K.CutComp) : (K.compGraph c).Connected := by
   obtain ⟨u₀, rfl⟩ := Quotient.exists_rep c
   refine (K.compGraph (K.compOfV u₀)).connected_iff.mpr ⟨⟨⟨u₀, rfl⟩⟩, ?_⟩
   refine (K.compGraph (K.compOfV u₀)).preconnected_iff.mpr fun a b ↦ ?_
-  obtain ⟨p⟩ := K.compOfV_eq_iff.mp (a.2.trans b.2.symm)
+  obtain ⟨p⟩ := K.compOfV_eq_iff.mp (a.property.trans b.property.symm)
   have hlift : ∀ {x y : K.cutGraph.V} (q : K.cutGraph.Path x y)
       (hx : K.compOfV x = K.compOfV u₀) (hy : K.compOfV y = K.compOfV u₀),
       Nonempty ((K.compGraph (K.compOfV u₀)).Path ⟨x, hx⟩ ⟨y, hy⟩) := by
@@ -329,29 +331,29 @@ private lemma compGraph_connected (c : K.CutComp) : (K.compGraph c).Connected :=
     | @cons m n q d ih =>
       intro hx hy
       have hm' : K.compOfV m = K.compOfV u₀ := by
-        have hd := K.compOfV_src_eq_tgt d.1
-        rw [d.2.1, d.2.2] at hd
+        have hd := K.compOfV_src_eq_tgt d.val
+        rw [d.property.1, d.property.2] at hd
         exact hd.trans hy
       obtain ⟨pq⟩ := ih hx hm'
-      refine ⟨pq.comp (Quiver.Hom.toPath (⟨⟨d.1, by rw [d.2.1]; exact hm'⟩,
-        Subtype.ext d.2.1, Subtype.ext d.2.2⟩))⟩
-  exact hlift p a.2 b.2
+      refine ⟨pq.comp (Quiver.Hom.toPath (⟨⟨d.val, by rw [d.property.1]; exact hm'⟩,
+        Subtype.ext d.property.1, Subtype.ext d.property.2⟩))⟩
+  exact hlift p a.property b.property
 
 /-- The restricted polygonal complex of component `c : K.CutComp`. -/
 @[expose] noncomputable def compComplex (c : K.CutComp) : PolygonalComplex.{u, max u w, w} where
   graph := K.compGraph c
   Face := {f : K.capComplex.Face // K.compOfFace f = c}
-  sides f := K.capComplex.sides f.1
-  sides_pos f := K.capComplex.sides_pos f.1
-  side f k := ⟨K.capComplex.side f.1 k, (K.compOfFace_side f.1 k).trans f.2⟩
-  tgt_side f k := Subtype.ext (K.capComplex.tgt_side f.1 k)
+  sides f := K.capComplex.sides f.val
+  sides_pos f := K.capComplex.sides_pos f.val
+  side f k := ⟨K.capComplex.side f.val k, (K.compOfFace_side f.val k).trans f.property⟩
+  tgt_side f k := Subtype.ext (K.capComplex.tgt_side f.val k)
 
 private lemma compComplex_sideCount_eq (c : K.CutComp) (e : (K.compComplex c).graph.E) :
-    (K.compComplex c).sideCount e = K.capComplex.sideCount e.1 := by
+    (K.compComplex c).sideCount e = K.capComplex.sideCount e.val := by
   let CC := K.compComplex c
   let Cap := K.capComplex
-  change CC.sideCount e = Cap.sideCount e.1
-  rw [CC.sideCount_def e, Cap.sideCount_def e.1]
+  change CC.sideCount e = Cap.sideCount e.val
+  rw [CC.sideCount_def e, Cap.sideCount_def e.val]
   refine Nat.card_congr
     { toFun := fun ⟨⟨⟨f, hf⟩, k⟩, hk⟩ ↦
         ⟨⟨f, k⟩, (Cap.outgoing_def ⟨f, k⟩).trans
@@ -359,7 +361,7 @@ private lemma compComplex_sideCount_eq (c : K.CutComp) (e : (K.compComplex c).gr
       invFun := fun ⟨⟨f, k⟩, hk⟩ ↦
         have hfk : K.compOfFace f = c :=
           (K.compOfFace_side f k).symm.trans ((congrArg (fun d ↦ K.compOfV (K.cutGraph.src d))
-            ((Cap.outgoing_def ⟨f, k⟩).symm.trans hk)).trans e.2)
+            ((Cap.outgoing_def ⟨f, k⟩).symm.trans hk)).trans e.property)
         ⟨⟨⟨f, hfk⟩, k⟩,
           (CC.outgoing_def ⟨⟨f, hfk⟩, k⟩).trans
             (Subtype.ext ((Cap.outgoing_def ⟨f, k⟩).symm.trans hk))⟩
@@ -372,22 +374,22 @@ private lemma compComplex_hasSurfaceLink (c : K.CutComp) (u : (K.compComplex c).
   let Cap := K.capComplex
   have _ : Finite CC.Face := inferInstanceAs (Finite {f : Cap.Face // K.compOfFace f = c})
   have _ : Finite CC.Corner := inferInstance
-  have hlinkDeg : ∀ e : CC.graph.E, CC.linkDegree e = Cap.linkDegree e.1 := fun e ↦ by
+  have hlinkDeg : ∀ e : CC.graph.E, CC.linkDegree e = Cap.linkDegree e.val := fun e ↦ by
     rw [CC.linkDegree_eq_sideCount_rev_add_sideCount e,
-      Cap.linkDegree_eq_sideCount_rev_add_sideCount e.1]
+      Cap.linkDegree_eq_sideCount_rev_add_sideCount e.val]
     exact congrArg₂ (· + ·) (compComplex_sideCount_eq K c (CC.graph.rev e))
       (compComplex_sideCount_eq K c e)
-  obtain ⟨_, hconn, hdeg⟩ := (Cap.hasSurfaceLink_iff u.1).mp (K.capComplex_hasSurfaceLink u.1)
+  obtain ⟨_, hconn, hdeg⟩ := (Cap.hasSurfaceLink_iff u.val).mp (K.capComplex_hasSurfaceLink u.val)
   have _ : Finite (CC.vertexLink u).E :=
     inferInstanceAs (Finite ({x : CC.Corner // CC.cornerVertex x = u} × Bool))
   refine (CC.hasSurfaceLink_iff u).mpr ⟨inferInstance, ?_, ?_⟩
   · let hfk_fn : ∀ (f : Cap.Face) (k : Fin (Cap.sides f)),
-        Cap.cornerVertex ⟨f, k⟩ = u.1 → K.compOfFace f = c := fun f k hc ↦ by
-      have hsrc : K.cutGraph.src (Cap.side f k) = u.1 :=
+        Cap.cornerVertex ⟨f, k⟩ = u.val → K.compOfFace f = c := fun f k hc ↦ by
+      have hsrc : K.cutGraph.src (Cap.side f k) = u.val :=
         (congrArg K.cutGraph.src (Cap.outgoing_def ⟨f, k⟩).symm).trans
           ((Cap.src_outgoing ⟨f, k⟩).trans hc)
-      exact (K.compOfFace_side f k).symm.trans ((congrArg K.compOfV hsrc).trans u.2)
-    let hcv_fn : ∀ (f : Cap.Face) (k : Fin (Cap.sides f)) (hc : Cap.cornerVertex ⟨f, k⟩ = u.1),
+      exact (K.compOfFace_side f k).symm.trans ((congrArg K.compOfV hsrc).trans u.property)
+    let hcv_fn : ∀ (f : Cap.Face) (k : Fin (Cap.sides f)) (hc : Cap.cornerVertex ⟨f, k⟩ = u.val),
         CC.cornerVertex ⟨⟨f, hfk_fn f k hc⟩, k⟩ = u := fun f k hc ↦ by
       apply Subtype.ext
       have h1 : CC.cornerVertex ⟨⟨f, hfk_fn f k hc⟩, k⟩ =
@@ -398,21 +400,21 @@ private lemma compComplex_hasSurfaceLink (c : K.CutComp) (u : (K.compComplex c).
         (Cap.src_outgoing ⟨f, k⟩).symm.trans
           (congrArg Cap.graph.src (Cap.outgoing_def ⟨f, k⟩))
       exact (congrArg Subtype.val h1).trans (h2.symm.trans hc)
-    let hom : (Cap.vertexLink u.1).Hom (CC.vertexLink u) :=
-      { mapV := fun ⟨e, he⟩ ↦ ⟨⟨e, (congrArg K.compOfV he).trans u.2⟩, Subtype.ext he⟩
+    let hom : (Cap.vertexLink u.val).Hom (CC.vertexLink u) :=
+      { mapV := fun ⟨e, he⟩ ↦ ⟨⟨e, (congrArg K.compOfV he).trans u.property⟩, Subtype.ext he⟩
         mapE := fun ⟨⟨⟨f, k⟩, hc⟩, b⟩ ↦ (⟨⟨⟨f, hfk_fn f k hc⟩, k⟩, hcv_fn f k hc⟩, b)
         map_src := fun ⟨⟨⟨f, k⟩, hc⟩, b⟩ ↦ by
           apply Subtype.ext; apply Subtype.ext
           cases b
           · have h1 := CC.vertexLink_src_false ⟨⟨⟨f, hfk_fn f k hc⟩, k⟩, hcv_fn f k hc⟩
             have h2 := Cap.vertexLink_src_false ⟨⟨f, k⟩, hc⟩
-            have hinc : (CC.incoming ⟨⟨f, hfk_fn f k hc⟩, k⟩).1 = Cap.incoming ⟨f, k⟩ := by
+            have hinc : (CC.incoming ⟨⟨f, hfk_fn f k hc⟩, k⟩).val = Cap.incoming ⟨f, k⟩ := by
               rw [CC.incoming_def, Cap.incoming_def]; rfl
             exact (congrArg Subtype.val h1).trans
               ((congrArg K.cutGraph.rev hinc).trans h2.symm)
           · have h1 := CC.vertexLink_src_true ⟨⟨⟨f, hfk_fn f k hc⟩, k⟩, hcv_fn f k hc⟩
             have h2 := Cap.vertexLink_src_true ⟨⟨f, k⟩, hc⟩
-            have hout : (CC.outgoing ⟨⟨f, hfk_fn f k hc⟩, k⟩).1 = Cap.outgoing ⟨f, k⟩ := by
+            have hout : (CC.outgoing ⟨⟨f, hfk_fn f k hc⟩, k⟩).val = Cap.outgoing ⟨f, k⟩ := by
               rw [CC.outgoing_def, Cap.outgoing_def]; rfl
             exact (congrArg Subtype.val h1).trans (hout.trans h2.symm)
         map_rev := fun _ ↦ rfl }
@@ -421,13 +423,13 @@ private lemma compComplex_hasSurfaceLink (c : K.CutComp) (u : (K.compComplex c).
       exact ⟨⟨e, congrArg Subtype.val he_u⟩, rfl⟩
     exact hom.connected_of_surjective hsurj hconn
   · rcases hdeg with hcirc | ⟨e₁, e₂, hne, hs₁, hs₂, h1, h2, hrest⟩
-    · exact .inl fun e he ↦ (hlinkDeg e).trans (hcirc e.1 (congrArg Subtype.val he))
-    · exact .inr ⟨⟨e₁, (congrArg K.compOfV hs₁).trans u.2⟩,
-        ⟨e₂, (congrArg K.compOfV hs₂).trans u.2⟩,
+    · exact .inl fun e he ↦ (hlinkDeg e).trans (hcirc e.val (congrArg Subtype.val he))
+    · exact .inr ⟨⟨e₁, (congrArg K.compOfV hs₁).trans u.property⟩,
+        ⟨e₂, (congrArg K.compOfV hs₂).trans u.property⟩,
         fun h ↦ hne (congrArg Subtype.val h), Subtype.ext hs₁, Subtype.ext hs₂,
         (hlinkDeg _).trans h1, (hlinkDeg _).trans h2,
         fun e he hne1 hne2 ↦ (hlinkDeg e).trans
-          (hrest e.1 (congrArg Subtype.val he) (fun h ↦ hne1 (Subtype.ext h))
+          (hrest e.val (congrArg Subtype.val he) (fun h ↦ hne1 (Subtype.ext h))
             (fun h ↦ hne2 (Subtype.ext h)))⟩
 
 /-- Each connected component `c : K.CutComp` of the cut-and-cap complex forms a closed
@@ -444,7 +446,7 @@ theorem compModel_isClosed (c : K.CutComp) : (K.compModel c).IsClosed :=
       (K.compComplex c).sideCount e = 2
     rw [compComplex_sideCount_eq K c ((K.compComplex c).graph.rev e),
       compComplex_sideCount_eq K c e]
-    exact K.capComplex_sideCount_eq_two e.1
+    exact K.capComplex_sideCount_eq_two e.val
 
 /-- **Component Euler-characteristic inequality for cut-and-cap complexes**:
 `Φ.eulerChar + Nat.card K.BComp ≤ 2 * Nat.card K.CutComp`. -/
@@ -486,9 +488,10 @@ theorem eulerChar_add_natCard_BComp_le_two_mul_natCard_CutComp :
     refine Finset.sum_congr rfl fun c _ ↦ ?_
     let CG := K.compGraph c
     let toF_raw : CG.E → {x : K.cutGraph.GeomEdge // compOfG x = c} := fun e ↦
-      ⟨K.cutGraph.toGeomEdge e.1, (SerreGraph.GeomEdge.lift_toGeomEdge _ _ _ e.1).trans e.2⟩
+      ⟨K.cutGraph.toGeomEdge e.val,
+          (SerreGraph.GeomEdge.lift_toGeomEdge _ _ _ e.val).trans e.property⟩
     let toF : CG.GeomEdge → {x : K.cutGraph.GeomEdge // compOfG x = c} :=
-      SerreGraph.GeomEdge.lift CG toF_raw (fun e ↦ Subtype.ext (K.cutGraph.toGeomEdge_rev e.1))
+      SerreGraph.GeomEdge.lift CG toF_raw (fun e ↦ Subtype.ext (K.cutGraph.toGeomEdge_rev e.val))
     have htoF : ∀ e : CG.E, toF (CG.toGeomEdge e) = toF_raw e := fun e ↦
       SerreGraph.GeomEdge.lift_toGeomEdge CG toF_raw _ e
     have htoF_bij : Function.Bijective toF := by
@@ -497,7 +500,7 @@ theorem eulerChar_add_natCard_BComp_le_two_mul_natCard_CutComp :
         obtain ⟨e₁, rfl⟩ := CG.toGeomEdge_surjective y₁
         obtain ⟨e₂, rfl⟩ := CG.toGeomEdge_surjective y₂
         rw [htoF, htoF] at h
-        have hge : K.cutGraph.toGeomEdge e₁.1 = K.cutGraph.toGeomEdge e₂.1 :=
+        have hge : K.cutGraph.toGeomEdge e₁.val = K.cutGraph.toGeomEdge e₂.val :=
           congrArg Subtype.val h
         apply CG.toGeomEdge_eq_toGeomEdge_iff.mpr
         rcases K.cutGraph.toGeomEdge_eq_toGeomEdge_iff.mp hge with heq | heq
@@ -575,7 +578,7 @@ theorem card_le_two_sub_eulerChar_of_shared_face_nonseparating
       · rw [← hk_cyc, h, K.cycOfB_bRev]
   -- Step 1: `c₀` contains at least `Fintype.card ι` boundary components (one per `i : ι`).
   have hc₀_ge : Fintype.card ι ≤ Nat.card {q : K.BComp // compOfB q = c₀} := by
-    have hex_q : ∀ i : ι, ∃ q : {q : K.BComp // compOfB q = c₀}, cycOfBComp q.1 = i := by
+    have hex_q : ∀ i : ι, ∃ q : {q : K.BComp // compOfB q = c₀}, cycOfBComp q.val = i := by
       intro i
       obtain ⟨e, he_cyc, he_F₀⟩ := htouch i
       obtain ⟨k, hk⟩ := Φ.mem_faceEdges_iff.mp he_F₀
@@ -604,7 +607,7 @@ theorem card_le_two_sub_eulerChar_of_shared_face_nonseparating
       have h1 := (hex_q i₁).choose_spec
       have h2 := (hex_q i₂).choose_spec
       exact h1.symm.trans
-        ((congrArg (fun x : {q : K.BComp // compOfB q = c₀} ↦ cycOfBComp x.1) h).trans h2)
+        ((congrArg (fun x : {q : K.BComp // compOfB q = c₀} ↦ cycOfBComp x.val) h).trans h2)
     rw [Nat.card_eq_fintype_card]
     exact Fintype.card_le_of_injective f hf_inj
   -- Step 2: Every other component `c ≠ c₀` contains at least `2` boundary components.
@@ -788,7 +791,7 @@ theorem card_le_two_sub_eulerChar_of_shared_face_nonseparating
         rcases (Φ.faceSumEdges_eq_empty_iff Ψ).mp h with h | h
         · exact hΨ_ne.ne_empty h
         · exact hF₀_not (h ▸ trivial)
-      obtain ⟨e, he⟩ := Set.nonempty_iff_ne_empty.mpr hne_empty
+      obtain ⟨e, he⟩ := Set.ne_empty_iff_nonempty.mp hne_empty
       rw [hsum_eq] at he
       obtain ⟨i, hi, _⟩ := mem_cycleFamilyEdges_iff.mp he
       exact ⟨i, hi⟩
@@ -800,7 +803,8 @@ theorem card_le_two_sub_eulerChar_of_shared_face_nonseparating
       exact hnonsep i₁ ((Φ.isSurfaceSeparating_iff base cyc {i₁}).mpr
         ⟨Set.singleton_nonempty i₁, Ψ, hS_eq ▸ hsum_eq⟩)
     obtain ⟨i₂, hi₂, hi₂_ne⟩ := hex_i₂
-    have hex_q_of_mem : ∀ i ∈ S_sep, ∃ q : {q : K.BComp // compOfB q = c}, cycOfBComp q.1 = i := by
+    have hex_q_of_mem : ∀ i ∈ S_sep, ∃ q : {q : K.BComp // compOfB q = c}, cycOfBComp q.val =
+        i := by
       intro i ⟨e, he_cyc, he_sum⟩
       obtain ⟨_, c₁, _, h1, _, hΨ1, _⟩ := (Φ.mem_faceSumEdges_iff_exists_corners).mp he_sum
       have hce : (S.outgoing c₁).edge ∈ K.ce :=
@@ -822,7 +826,7 @@ theorem card_le_two_sub_eulerChar_of_shared_face_nonseparating
     obtain ⟨q₁, hq₁⟩ := hex_q_of_mem i₁ hi₁
     obtain ⟨q₂, hq₂⟩ := hex_q_of_mem i₂ hi₂
     have hq_ne : q₁ ≠ q₂ := fun h ↦
-      hi₂_ne (hq₂.symm.trans ((congrArg (fun x ↦ cycOfBComp x.1) h.symm).trans hq₁))
+      hi₂_ne (hq₂.symm.trans ((congrArg (fun x ↦ cycOfBComp x.val) h.symm).trans hq₁))
     let _ : Fintype {q : K.BComp // compOfB q = c} := Fintype.ofFinite _
     rw [Nat.card_eq_fintype_card]
     have hpair : ({q₁, q₂} : Finset {q : K.BComp // compOfB q = c}).card = 2 :=

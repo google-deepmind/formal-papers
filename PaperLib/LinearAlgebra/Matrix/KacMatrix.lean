@@ -8,11 +8,11 @@ module
 public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import PaperLib.LinearAlgebra.Determinant.UpperHessenberg
 
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 
-import all Mathlib.Tactic.Hessenberg.Charpoly
 
 /-!
 # Kac–Clement–Sylvester Tridiagonal Matrices, Differential Realization, and Exact Spectrum
@@ -89,6 +89,8 @@ their principal submatrices (`Matrix.leadingKacSubmatrix`, `Matrix.trailingKacSu
   (1991), 341–360. DOI: `10.1016/0024-3795(91)90179-z`.
 * R. A. Horn and C. R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge University Press, 2013.
   ISBN `978-0-521-54823-6`, DOI: `10.1017/cbo9781139020411`.
+* Jang Soo Kim, Victor Reiner, Laura Schoenzeit, *Note on adjacency spectra for twice punctured
+  hypercubes*, arXiv:2608.27887 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -399,33 +401,15 @@ theorem charpoly_tridiagonalMatrix_add_two (a b c : ℕ → R) (k : ℕ) :
     (tridiagonalMatrix a b c (k + 2)).charpoly =
       (X - C (b (k + 1))) * (tridiagonalMatrix a b c (k + 1)).charpoly -
         C (a k * c k) * (tridiagonalMatrix a b c k).charpoly := by
-  rw [Mathlib.Tactic.Hessenberg.charpoly_isUpperHessenberg _
-      (isUpperHessenberg_tridiagonalMatrix a b c (k + 2))]
-  have hlead : ∀ {m : ℕ} (h : m ≤ k + 2),
-      (tridiagonalMatrix a b c (k + 2)).leadingBlock h = tridiagonalMatrix a b c m := by
-    intro m h; ext i j; simp [Matrix.leadingBlock_apply]
-  have hdiag : tridiagonalMatrix a b c (k + 2) (Fin.last (k + 1)) (Fin.last (k + 1)) = b (k + 1) :=
-    by rw [tridiagonalMatrix_apply]; simp
-  rw [hdiag, hlead (k + 1).le_succ]
-  congr 1
-  rw [Fintype.sum_eq_single (Fin.last k)]
-  · rw [hlead (Fin.last k).castSucc.isLt.le]
-    congr 2
-    have hsup : tridiagonalMatrix a b c (k + 2) (Fin.last k).castSucc (Fin.last (k + 1)) = c k := by
-      rw [tridiagonalMatrix_apply]; simp
-    have hici : (Ici (Fin.last k) : Finset (Fin (k + 1))) = {Fin.last k} := by
-      ext j; simp only [mem_Ici, mem_singleton]
-      exact ⟨fun h ↦ le_antisymm (Fin.le_last j) h, fun h ↦ h ▸ le_rfl⟩
-    have hsub : tridiagonalMatrix a b c (k + 2) (Fin.last k).succ (Fin.last k).castSucc = a k := by
-      rw [tridiagonalMatrix_apply]; simp only [Fin.val_succ, Fin.val_castSucc, Fin.val_last]
-      split_ifs <;> first | rfl | omega
-    rw [hsup, hici, prod_singleton, hsub, mul_comm]
-  · intro t ht
-    have hlt : (t : ℕ) < k := Nat.lt_of_le_of_ne (Fin.le_last t) (Fin.val_ne_of_ne ht)
-    have hzero : tridiagonalMatrix a b c (k + 2) t.castSucc (Fin.last (k + 1)) = 0 := by
-      rw [tridiagonalMatrix_apply]; simp only [Fin.val_castSucc, Fin.val_last]
-      split_ifs <;> first | rfl | omega
-    rw [hzero, zero_mul, map_zero, zero_mul]
+  have hcm : ∀ m, (tridiagonalMatrix a b c m).charmatrix =
+      tridiagonalMatrix (fun i ↦ -C (a i)) (fun i ↦ X - C (b i)) (fun i ↦ -C (c i)) m := by
+    intro m; ext i j : 1
+    by_cases hij : i = j
+    · subst hij; simp [Matrix.charmatrix, tridiagonalMatrix_apply]
+    · have hval : (i : ℕ) ≠ (j : ℕ) := Fin.val_ne_of_ne hij
+      rw [Matrix.charmatrix_apply_ne _ _ _ hij, tridiagonalMatrix_apply, tridiagonalMatrix_apply]
+      split_ifs <;> simp_all
+  simp only [Matrix.charpoly, hcm, det_tridiagonalMatrix_add_two, map_mul, neg_mul_neg]
 
 /-- Base case `k = 0` for the characteristic polynomial of `Matrix.leadingKacSubmatrix`. -/
 theorem charpoly_leadingKacSubmatrix_zero (n : ℕ) :
@@ -486,7 +470,7 @@ theorem coe_monomialBasisDegreeLE_apply {R : Type*} [Semiring R] {n : ℕ} (j : 
     rw [Module.Basis.repr_self, Finsupp.single_apply] at hrepr
     change ((monomialBasisDegreeLE R n j : Polynomial.degreeLE R n) : R[X]).coeff ik = _
     rw [← hrepr, coeff_X_pow]; simp [ik, Fin.ext_iff, eq_comm]
-  · have hdeg := mem_degreeLE.mp (monomialBasisDegreeLE R n j).2
+  · have hdeg := mem_degreeLE.mp (monomialBasisDegreeLE R n j).property
     have hlt : (n : WithBot ℕ) < (k : WithBot ℕ) := Nat.cast_lt.mpr (by omega)
     have hcoeff0 : ((monomialBasisDegreeLE R n j : Polynomial.degreeLE R n) : R[X]).coeff k = 0 :=
       coeff_eq_zero_of_degree_lt (lt_of_le_of_lt hdeg hlt)

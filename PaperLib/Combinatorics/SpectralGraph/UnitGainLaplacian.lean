@@ -58,6 +58,11 @@ signless Laplacian spectral radius dominance.
   `SimpleGraph.UnitGain.completeGraph_fin_three_neg_one_minLapEigenvalue_pos`,
   `SimpleGraph.UnitGain.completeGraph_fin_three_maxLapEigenvalue_lt_four`,
   `SimpleGraph.UnitGain.completeGraph_fin_three_maxLapEigenvalue_neg_one`.
+
+## References
+
+* M. Rajesh Kannan, Navish Kumar, Shivaramakrishna Pragada, *Bounds for the extremal eigenvalues
+  of gain Laplacian matrices*, arXiv:2102.07560 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -740,7 +745,7 @@ theorem Connected.maxLapEigenvalue_eq_signlessLapSpectralRadius_iff (hG : G.Conn
         rw [G.signlessLapMatrix_mulVec_apply, Pi.smul_apply, smul_eq_mul] at hrow
         by_contra huy
         have huy0 : y u = 0 := le_antisymm (not_lt.mp huy) (norm_nonneg _)
-        rw [huy0, mul_zero, mul_zero, zero_add] at hrow
+        simp only [huy0, zero_add, mul_zero] at hrow
         have h0 := (Finset.sum_eq_zero_iff_of_nonneg (s := G.neighborFinset u) (f := y)
             fun z _ ↦ norm_nonneg (x z)).mp hrow v ((G.mem_neighborFinset u v).mpr huv)
         exact hvy.ne' h0

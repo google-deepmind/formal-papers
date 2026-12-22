@@ -403,7 +403,7 @@ private lemma horiz_log9019_and_th2_bounds :
       have h27 : (27 / 10 : ℝ) ≤ Real.exp 1 := by linarith [Real.exp_one_gt_d9]
       calc (38 : ℝ) ≤ (27 / 10 : ℝ) ^ 4 := by norm_num
         _ ≤ (Real.exp 1) ^ 4 := pow_le_pow_left₀ (by norm_num) h27 4
-        _ = Real.exp 4 := by rw [← Real.exp_nat_mul]; norm_num
+        _ = Real.exp 4 := by rw [← Real.exp_natCast_mul]; norm_num
     calc Real.log X9019 ≤ Real.log (Real.exp 4) :=
           Real.log_le_log (by linarith [hX_bd.1]) (hX_bd.2.1.trans he4)
       _ = 4 := Real.log_exp 4
@@ -546,7 +546,7 @@ private lemma horiz_w0_ang_bounds {n lk : ℕ} (hn75 : n < 75)
       have h2 : (27 / 10 : ℝ) ^ 4 * (27 / 10 : ℝ) ^ (1 / 2 : ℝ) ≤ Real.exp (45 / 10 : ℝ) := by
         have ha : (27 / 10 : ℝ) ^ 4 ≤ Real.exp 4 := by
           calc (27 / 10 : ℝ) ^ 4 ≤ (Real.exp 1) ^ 4 := pow_le_pow_left₀ (by norm_num) h27 4
-            _ = Real.exp 4 := by rw [← Real.exp_nat_mul]; norm_num
+            _ = Real.exp 4 := by rw [← Real.exp_natCast_mul]; norm_num
         have hb : (27 / 10 : ℝ) ^ (1 / 2 : ℝ) ≤ Real.exp (1 / 2 : ℝ) := by
           rw [show Real.exp (1 / 2 : ℝ) = (Real.exp 1) ^ (1 / 2 : ℝ) by
             rw [← Real.exp_mul, one_mul]]
@@ -1127,7 +1127,7 @@ private lemma horizErrorBound_9019_le :
   have h2e_lo : (2 : ℝ) ≤ Real.exp 1 := by linarith only [he_lo]
   have hexp_nat : ∀ k : ℕ, Real.exp (k : ℝ) = (Real.exp 1) ^ k := fun k ↦ by
     calc Real.exp (k : ℝ) = Real.exp ((k : ℝ) * 1) := by rw [mul_one]
-      _ = (Real.exp 1) ^ k := Real.exp_nat_mul 1 k
+      _ = (Real.exp 1) ^ k := Real.exp_natCast_mul k 1
   set X : ℝ := Real.sqrt (9019 / (2 * π))
   have hX_pos : 0 < X := Real.sqrt_pos.mpr (by positivity)
   have hX_hi : X ≤ (3789 / 100 : ℝ) := by
@@ -1247,7 +1247,7 @@ private lemma horizErrorBound_9019_le :
             ≤ (Real.exp (-(7 / 10 : ℝ))) ^ 10 :=
               pow_le_pow_left₀ (Real.exp_pos _).le (Real.exp_le_exp.mpr hδ0_le) 10
           _ = Real.exp (-((7 : ℕ) : ℝ)) := by
-              rw [← Real.exp_nat_mul]; congr 1; norm_num
+              rw [← Real.exp_natCast_mul]; congr 1; norm_num
           _ = (Real.exp 1)⁻¹ ^ 7 := by rw [Real.exp_neg, hexp_nat 7, inv_pow]
           _ ≤ (1000 / 2718 : ℝ) ^ 7 := by
               gcongr; rw [inv_eq_one_div, div_le_iff₀ (Real.exp_pos 1)]; nlinarith only [he_lo]

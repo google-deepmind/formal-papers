@@ -55,6 +55,8 @@ standard Lean axioms) of the **Brause–Geißer $\chi$-binding reduction theorem
 - C. Brause and M. Geißer, *On graphs without an induced path on 5 vertices and without an
   induced dart or kite*, Extended Abstracts of EUROCOMB 2021, *Trends in Mathematics* **14**,
   Birkhäuser (2021), 311–317, doi:10.1007/978-3-030-83823-2_49.
+* Shenwei Huang, Yiao Ju, T. Karthick, *Coloring ($P_5$, kite)-free graphs*, arXiv:2204.08631
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -280,10 +282,10 @@ private lemma exists_pathGraph_four_embedding_of_not_isSimplicial {I : Type*}
     exact ConnectedComponent.exact (hu_eq.trans hv_eq.symm)
   obtain ⟨w⟩ := hreach
   have hex : ∃ p q : N, p ∈ C ∧ q ∈ C ∧ (Qᶜ.induce N).Adj p q ∧
-      ((Q.Adj x p.1 ∧ ¬ Q.Adj x q.1) ∨ (¬ Q.Adj x p.1 ∧ Q.Adj x q.1)) := by
+      ((Q.Adj x p.val ∧ ¬ Q.Adj x q.val) ∨ (¬ Q.Adj x p.val ∧ Q.Adj x q.val)) := by
     have walk_sep : ∀ {s t : N}, (Qᶜ.induce N).Walk s t →
-        s ∈ C → ¬ (Q.Adj x s.1 ↔ Q.Adj x t.1) →
-        ∃ p q : N, p ∈ C ∧ q ∈ C ∧ (Qᶜ.induce N).Adj p q ∧ ¬ (Q.Adj x p.1 ↔ Q.Adj x q.1) := by
+        s ∈ C → ¬ (Q.Adj x s.val ↔ Q.Adj x t.val) →
+        ∃ p q : N, p ∈ C ∧ q ∈ C ∧ (Qᶜ.induce N).Adj p q ∧ ¬ (Q.Adj x p.val ↔ Q.Adj x q.val) := by
       intro s t wk hs hst
       induction wk with
       | nil => exact (hst Iff.rfl).elim
@@ -292,12 +294,12 @@ private lemma exists_pathGraph_four_embedding_of_not_isSimplicial {I : Type*}
         have hz_eq : (Qᶜ.induce N).connectedComponentMk z = c₀ :=
           (ConnectedComponent.eq.mpr hyz.reachable).symm.trans hy_eq
         have hzC : z ∈ C := by simpa [C] using hz_eq
-        by_cases hyz_sep : Q.Adj x y.1 ↔ Q.Adj x z.1
+        by_cases hyz_sep : Q.Adj x y.val ↔ Q.Adj x z.val
         · exact ih hzC fun hz_sep ↦ hst (hyz_sep.trans hz_sep)
         · exact ⟨y, z, hs, hzC, hyz, hyz_sep⟩
     obtain ⟨p, q, hp, hq, hpq, hnot⟩ := walk_sep w hu'C hsep
-    have hor : (Q.Adj x p.1 ∧ ¬ Q.Adj x q.1) ∨ (¬ Q.Adj x p.1 ∧ Q.Adj x q.1) := by
-      by_cases hp' : Q.Adj x p.1 <;> by_cases hq' : Q.Adj x q.1
+    have hor : (Q.Adj x p.val ∧ ¬ Q.Adj x q.val) ∨ (¬ Q.Adj x p.val ∧ Q.Adj x q.val) := by
+      by_cases hp' : Q.Adj x p.val <;> by_cases hq' : Q.Adj x q.val
       · exact (hnot ⟨fun _ ↦ hq', fun _ ↦ hp'⟩).elim
       · exact Or.inl ⟨hp', hq'⟩
       · exact Or.inr ⟨hp', hq'⟩
@@ -305,10 +307,10 @@ private lemma exists_pathGraph_four_embedding_of_not_isSimplicial {I : Type*}
     exact ⟨p, q, hp, hq, hpq, hor⟩
   obtain ⟨p, q, hpC, hqC, hpq, hor⟩ := hex
   have build_p4 : ∀ {u₁ v₁ : N}, u₁ ∈ C → v₁ ∈ C → (Qᶜ.induce N).Adj u₁ v₁ →
-      Q.Adj x u₁.1 → ¬ Q.Adj x v₁.1 → ∃ e : pathGraph 4 ↪g Q, e 1 = i := by
+      Q.Adj x u₁.val → ¬ Q.Adj x v₁.val → ∃ e : pathGraph 4 ↪g Q, e 1 = i := by
     intro u₁ v₁ _ hv₁C huv hx_u hx_v
-    have hxi : x ≠ i := fun h ↦ hx_v (h ▸ v₁.2)
-    have hx_ne_v : x ≠ v₁.1 := fun h ↦ hxM ⟨v₁, hv₁C, h.symm⟩
+    have hxi : x ≠ i := fun h ↦ hx_v (h ▸ v₁.property)
+    have hx_ne_v : x ≠ v₁.val := fun h ↦ hxM ⟨v₁, hv₁C, h.symm⟩
     have hnx_i : ¬ Q.Adj i x := by
       intro hix
       apply hxM
@@ -318,25 +320,25 @@ private lemma exists_pathGraph_four_embedding_of_not_isSimplicial {I : Type*}
       have hx_eq : (Qᶜ.induce N).connectedComponentMk ⟨x, hix⟩ = c₀ :=
         (ConnectedComponent.eq.mpr hadj_xv.reachable).trans hv_eq
       simpa [C] using hx_eq
-    have hne_uv : u₁.1 ≠ v₁.1 := huv.1
-    have hnuv : ¬ Q.Adj u₁.1 v₁.1 := huv.2
+    have hne_uv : u₁.val ≠ v₁.val := huv.1
+    have hnuv : ¬ Q.Adj u₁.val v₁.val := huv.2
     let g : Fin 4 → I
-      | 0 => v₁.1
+      | 0 => v₁.val
       | 1 => i
-      | 2 => u₁.1
+      | 2 => u₁.val
       | 3 => x
     refine ⟨{
       toFun := g
       inj' := fun a b hab ↦ by
         fin_cases a <;> fin_cases b <;> try rfl
-        · exact absurd hab (Q.ne_of_adj v₁.2).symm
+        · exact absurd hab (Q.ne_of_adj v₁.property).symm
         · exact absurd hab hne_uv.symm
         · exact absurd hab hx_ne_v.symm
-        · exact absurd hab (Q.ne_of_adj v₁.2)
-        · exact absurd hab (Q.ne_of_adj u₁.2)
+        · exact absurd hab (Q.ne_of_adj v₁.property)
+        · exact absurd hab (Q.ne_of_adj u₁.property)
         · exact absurd hab hxi.symm
         · exact absurd hab hne_uv
-        · exact absurd hab (Q.ne_of_adj u₁.2).symm
+        · exact absurd hab (Q.ne_of_adj u₁.property).symm
         · exact absurd hab (Q.ne_of_adj hx_u).symm
         · exact absurd hab hx_ne_v
         · exact absurd hab hxi
@@ -344,15 +346,15 @@ private lemma exists_pathGraph_four_embedding_of_not_isSimplicial {I : Type*}
       map_rel_iff' := fun {a b} ↦ by
         fin_cases a <;> fin_cases b <;> simp only [pathGraph_adj, g]
         · exact iff_of_false (Q.loopless.irrefl _) (by decide)
-        · exact iff_of_true v₁.2.symm (by decide)
+        · exact iff_of_true v₁.property.symm (by decide)
         · exact iff_of_false (fun h ↦ hnuv h.symm) (by decide)
         · exact iff_of_false (fun h ↦ hx_v h.symm) (by decide)
-        · exact iff_of_true v₁.2 (by decide)
+        · exact iff_of_true v₁.property (by decide)
         · exact iff_of_false (Q.loopless.irrefl _) (by decide)
-        · exact iff_of_true u₁.2 (by decide)
+        · exact iff_of_true u₁.property (by decide)
         · exact iff_of_false hnx_i (by decide)
         · exact iff_of_false hnuv (by decide)
-        · exact iff_of_true u₁.2.symm (by decide)
+        · exact iff_of_true u₁.property.symm (by decide)
         · exact iff_of_false (Q.loopless.irrefl _) (by decide)
         · exact iff_of_true hx_u.symm (by decide)
         · exact iff_of_false hx_v (by decide)
@@ -407,10 +409,10 @@ private lemma exists_perm_map_on_fin {S : Type*} [Finite S] {c : ℕ}
   let σ : Equiv.Perm (Fin c) :=
     { toFun := fun a ↦
         if ha : a ∈ sB then f (Finset.mem_image.mp ha).choose
-        else (eOut ⟨a, Finset.mem_sdiff.mpr ⟨Finset.mem_univ a, ha⟩⟩).1
+        else (eOut ⟨a, Finset.mem_sdiff.mpr ⟨Finset.mem_univ a, ha⟩⟩).val
       invFun := fun b ↦
         if hb : b ∈ sA then g (Finset.mem_image.mp hb).choose
-        else (eOut.symm ⟨b, Finset.mem_sdiff.mpr ⟨Finset.mem_univ b, hb⟩⟩).1
+        else (eOut.symm ⟨b, Finset.mem_sdiff.mpr ⟨Finset.mem_univ b, hb⟩⟩).val
       left_inv := fun a ↦ by
         by_cases ha : a ∈ sB
         · simp only [ha, ↓reduceDIte]
@@ -422,9 +424,9 @@ private lemma exists_perm_map_on_fin {S : Type*} [Finite S] {c : ℕ}
             f.injective (Finset.mem_image.mp hmem).choose_spec.2
           rw [hchoose, hs]
         · simp only [ha, ↓reduceDIte]
-          have hna : (eOut ⟨a, Finset.mem_sdiff.mpr ⟨Finset.mem_univ a, ha⟩⟩).1 ∉ sA :=
+          have hna : (eOut ⟨a, Finset.mem_sdiff.mpr ⟨Finset.mem_univ a, ha⟩⟩).val ∉ sA :=
             (Finset.mem_sdiff.mp
-              (eOut ⟨a, Finset.mem_sdiff.mpr ⟨Finset.mem_univ a, ha⟩⟩).2).2
+              (eOut ⟨a, Finset.mem_sdiff.mpr ⟨Finset.mem_univ a, ha⟩⟩).property).2
           simp only [hna, ↓reduceDIte, Subtype.coe_eta, Equiv.symm_apply_apply]
       right_inv := fun b ↦ by
         by_cases hb : b ∈ sA
@@ -437,9 +439,9 @@ private lemma exists_perm_map_on_fin {S : Type*} [Finite S] {c : ℕ}
             g.injective (Finset.mem_image.mp hmem).choose_spec.2
           rw [hchoose, hs]
         · simp only [hb, ↓reduceDIte]
-          have hnb : (eOut.symm ⟨b, Finset.mem_sdiff.mpr ⟨Finset.mem_univ b, hb⟩⟩).1 ∉ sB :=
+          have hnb : (eOut.symm ⟨b, Finset.mem_sdiff.mpr ⟨Finset.mem_univ b, hb⟩⟩).val ∉ sB :=
             (Finset.mem_sdiff.mp
-              (eOut.symm ⟨b, Finset.mem_sdiff.mpr ⟨Finset.mem_univ b, hb⟩⟩).2).2
+              (eOut.symm ⟨b, Finset.mem_sdiff.mpr ⟨Finset.mem_univ b, hb⟩⟩).property).2
           simp only [hnb, ↓reduceDIte, Subtype.coe_eta, Equiv.apply_symm_apply] }
   refine ⟨σ, fun s ↦ ?_⟩
   have hmem : g s ∈ sB := Finset.mem_image_of_mem _ (Finset.mem_univ s)
@@ -455,17 +457,17 @@ private lemma colorable_of_clique_separator {V : Type*} [Finite V] {G : SimpleGr
   obtain ⟨cA⟩ := hA
   obtain ⟨cB⟩ := hB
   let f : ↥(A ∩ B) ↪ Fin c :=
-    { toFun := fun s ↦ cA ⟨s.1, s.2.1⟩
+    { toFun := fun s ↦ cA ⟨s.val, s.property.1⟩
       inj' := fun s₁ s₂ heq ↦ by
         by_contra hne
-        exact cA.valid (show (G.induce A).Adj ⟨s₁.1, s₁.2.1⟩ ⟨s₂.1, s₂.2.1⟩ from
-          hcliq s₁.2 s₂.2 (Subtype.coe_ne_coe.mpr hne)) heq }
+        exact cA.valid (show (G.induce A).Adj ⟨s₁.val, s₁.property.1⟩ ⟨s₂.val, s₂.property.1⟩ from
+          hcliq s₁.property s₂.property (Subtype.coe_ne_coe.mpr hne)) heq }
   let g : ↥(A ∩ B) ↪ Fin c :=
-    { toFun := fun s ↦ cB ⟨s.1, s.2.2⟩
+    { toFun := fun s ↦ cB ⟨s.val, s.property.2⟩
       inj' := fun s₁ s₂ heq ↦ by
         by_contra hne
-        exact cB.valid (show (G.induce B).Adj ⟨s₁.1, s₁.2.2⟩ ⟨s₂.1, s₂.2.2⟩ from
-          hcliq s₁.2 s₂.2 (Subtype.coe_ne_coe.mpr hne)) heq }
+        exact cB.valid (show (G.induce B).Adj ⟨s₁.val, s₁.property.2⟩ ⟨s₂.val, s₂.property.2⟩ from
+          hcliq s₁.property s₂.property (Subtype.coe_ne_coe.mpr hne)) heq }
   obtain ⟨σ, hσ⟩ := exists_perm_map_on_fin f g
   let col : V → Fin c := fun v ↦
     if hv : v ∈ A then cA ⟨v, hv⟩
@@ -654,7 +656,7 @@ private lemma exists_reducedP5Kite_cliqueNum_le_chromaticNumber_fin :
             · rw [cliqueNum_of_isEmpty]; exact Nat.zero_le _
             · have hcol0 : (G.induce (⋃ i ∈ (∅ : Finset I), P i)).Colorable 0 :=
                 ⟨Coloring.mk (fun ⟨_, hx⟩ ↦ by simp at hx) fun {u _} _ ↦ by
-                  have := u.2; simp at this⟩
+                  have := u.property; simp at this⟩
               exact hcol0.chromaticNumber_le.trans (by simp)
           | succ k ihk =>
             intro S hSk
@@ -692,24 +694,24 @@ private lemma exists_reducedP5Kite_cliqueNum_le_chromaticNumber_fin :
               exact (hP.modularQuotient_adj_iff_forall hne).mp hadjQ u huj v hv
             let hiso : (G.induce U₁).join (G.induce U₂) ≃g G.induce (⋃ j ∈ S, P j) :=
               { toFun := fun
-                  | .inl a => ⟨a.1, hunion ▸ Or.inl a.2⟩
-                  | .inr b => ⟨b.1, hunion ▸ Or.inr b.2⟩
+                  | .inl a => ⟨a.val, hunion ▸ Or.inl a.property⟩
+                  | .inr b => ⟨b.val, hunion ▸ Or.inr b.property⟩
                 invFun := fun x ↦
-                  if hx : x.1 ∈ U₁ then .inl ⟨x.1, hx⟩
-                  else .inr ⟨x.1, ((hunion ▸ x.2 : x.1 ∈ U₁ ∪ U₂)).resolve_left hx⟩
+                  if hx : x.val ∈ U₁ then .inl ⟨x.val, hx⟩
+                  else .inr ⟨x.val, ((hunion ▸ x.property : x.val ∈ U₁ ∪ U₂)).resolve_left hx⟩
                 left_inv := fun
-                  | .inl a => by simp [a.2]
+                  | .inl a => by simp [a.property]
                   | .inr b => by
-                    have hnb : b.1 ∉ U₁ := fun h ↦ hdisj.le_bot ⟨h, b.2⟩
+                    have hnb : b.val ∉ U₁ := fun h ↦ hdisj.le_bot ⟨h, b.property⟩
                     simp [hnb]
-                right_inv := fun x ↦ by by_cases hx : x.1 ∈ U₁ <;> simp [hx]
+                right_inv := fun x ↦ by by_cases hx : x.val ∈ U₁ <;> simp [hx]
                 map_rel_iff' := fun {a b} ↦ by
                   rcases a with a | a <;> rcases b with b | b
                   · simp [join_adj_inl]
                   · simp only [join_adj_inl_inr]
-                    exact iff_of_true (hall_adj a.1 a.2 b.1 b.2) trivial
+                    exact iff_of_true (hall_adj a.val a.property b.val b.property) trivial
                   · simp only [join_adj_inr_inl]
-                    exact iff_of_true (hall_adj b.1 b.2 a.1 a.2).symm trivial
+                    exact iff_of_true (hall_adj b.val b.property a.val a.property).symm trivial
                   · simp [join_adj_inr] }
             refine ⟨W₁ ⊕ W₂, inferInstance, H₁.join H₂,
               reducedP5KiteGraphClass_join h1m h2m, ?_, ?_⟩
@@ -724,7 +726,7 @@ private lemma exists_reducedP5Kite_cliqueNum_le_chromaticNumber_fin :
           simpa using hx
         let hisoG : G ≃g G.induce (⋃ i ∈ (Finset.univ : Finset I), P i) :=
           { toFun := fun x ↦ ⟨x, huniv ▸ Set.mem_univ x⟩
-            invFun := fun x ↦ x.1
+            invFun := fun x ↦ x.val
             left_inv := fun _ ↦ rfl
             right_inv := fun _ ↦ rfl
             map_rel_iff' := Iff.rfl }

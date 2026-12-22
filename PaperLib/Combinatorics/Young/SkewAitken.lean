@@ -19,6 +19,11 @@ import TauCeti.Combinatorics.Young.Diagram
 Establishes the Jacobi–Trudi–Aitken determinantal formula for `YoungDiagram.skewStandardCount`,
 column-drop invariance (`YoungDiagram.dropCols`), and canonical linear-extension bijections for
 `TauCeti.SkewStandardYoungTableau` and `TauCeti.StandardYoungTableau` under standard Lean axioms.
+
+## References
+
+* Albin Jaldevik, Jan Snellman, *Poset probability in two-row partition posets*,
+  arXiv:2501.11073 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -237,9 +242,9 @@ private theorem dropCols_add_mem {μ lam : YoungDiagram} {k : ℕ}
 private noncomputable def skewCellsDropColsEquiv {μ lam : YoungDiagram} {k : ℕ}
     (hk : ∀ i < lam.colLen 0, k ≤ μ.rowLen i) :
     ↥(lam.cells \ μ.cells) ≃ ↥((lam.dropCols k).cells \ (μ.dropCols k).cells) where
-  toFun c := ⟨(c.1.1, c.1.2 - k), (dropCols_sdiff_mem hk c.2).2⟩
-  invFun c := ⟨(c.1.1, c.1.2 + k), dropCols_add_mem c.2⟩
-  left_inv c := Subtype.ext (Prod.ext rfl (Nat.sub_add_cancel (dropCols_sdiff_mem hk c.2).1))
+  toFun c := ⟨(c.val.1, c.val.2 - k), (dropCols_sdiff_mem hk c.property).2⟩
+  invFun c := ⟨(c.val.1, c.val.2 + k), dropCols_add_mem c.property⟩
+  left_inv c := Subtype.ext (Prod.ext rfl (Nat.sub_add_cancel (dropCols_sdiff_mem hk c.property).1))
   right_inv _ := Subtype.ext (Prod.ext rfl (Nat.add_sub_cancel _ _))
 
 private theorem card_sdiff_dropCols {μ lam : YoungDiagram} (h : μ ≤ lam) {k : ℕ}
@@ -268,9 +273,9 @@ noncomputable def skewStandardYoungTableauDropColsEquiv {μ lam : YoungDiagram} 
       labeling := (skewCellsDropColsEquiv hk).trans
         (T.labeling.trans (finCongr (card_sdiff_dropCols h hk)))
       row_strict' := fun a b hi hj ↦ by
-        have hka := (dropCols_sdiff_mem hk a.2).1
+        have hka := (dropCols_sdiff_mem hk a.property).1
         exact T.row_strict (skewCellsDropColsEquiv hk a) (skewCellsDropColsEquiv hk b) hi
-          (by change a.1.2 - k < b.1.2 - k; omega)
+          (by change a.val.2 - k < b.val.2 - k; omega)
       col_strict' := fun a b hj hi ↦ T.col_strict (skewCellsDropColsEquiv hk a)
         (skewCellsDropColsEquiv hk b) (congrArg (· - k) hj) hi }
   left_inv T := TauCeti.SkewStandardYoungTableau.ext fun c ↦ Fin.ext <|
@@ -285,9 +290,9 @@ theorem skewStandardYoungTableauDropColsEquiv_apply_val {μ lam : YoungDiagram} 
     (T : TauCeti.SkewStandardYoungTableau μ lam)
     (c : ↥((lam.dropCols k).cells \ (μ.dropCols k).cells)) :
     (skewStandardYoungTableauDropColsEquiv h hk T c).val =
-      (T ⟨(c.1.1, c.1.2 + k), Finset.mem_sdiff.mpr
-        ⟨(mem_cells _).mpr (mem_dropCols.mp ((mem_cells _).mp (Finset.mem_sdiff.mp c.2).1)),
-         fun hm ↦ (Finset.mem_sdiff.mp c.2).2
+      (T ⟨(c.val.1, c.val.2 + k), Finset.mem_sdiff.mpr
+        ⟨(mem_cells _).mpr (mem_dropCols.mp ((mem_cells _).mp (Finset.mem_sdiff.mp c.property).1)),
+         fun hm ↦ (Finset.mem_sdiff.mp c.property).2
            ((mem_cells _).mpr (mem_dropCols.mpr ((mem_cells _).mpr hm)))⟩⟩).val := by
   unfold skewStandardYoungTableauDropColsEquiv; rfl
 
@@ -298,10 +303,10 @@ theorem skewStandardYoungTableauDropColsEquiv_symm_apply_val {μ lam : YoungDiag
     (T : TauCeti.SkewStandardYoungTableau (μ.dropCols k) (lam.dropCols k))
     (c : ↥(lam.cells \ μ.cells)) :
     ((skewStandardYoungTableauDropColsEquiv h hk).symm T c).val =
-      (T ⟨(c.1.1, c.1.2 - k), by
-        have hlam : c.1 ∈ lam := (mem_cells _).mp (Finset.mem_sdiff.mp c.2).1
-        have hnotμ : c.1 ∉ μ := fun hm ↦ (Finset.mem_sdiff.mp c.2).2 ((mem_cells _).mpr hm)
-        have hkj : k ≤ c.1.2 := le_trans (hk c.1.1 (lt_colLen_zero_of_mem hlam))
+      (T ⟨(c.val.1, c.val.2 - k), by
+        have hlam : c.val ∈ lam := (mem_cells _).mp (Finset.mem_sdiff.mp c.property).1
+        have hnotμ : c.val ∉ μ := fun hm ↦ (Finset.mem_sdiff.mp c.property).2 ((mem_cells _).mpr hm)
+        have hkj : k ≤ c.val.2 := le_trans (hk c.val.1 (lt_colLen_zero_of_mem hlam))
           (not_lt.mp fun hlt ↦ hnotμ (mem_iff_lt_rowLen.mpr hlt))
         refine Finset.mem_sdiff.mpr ⟨(mem_cells _).mpr ?_, fun hm ↦ hnotμ ?_⟩
         · rw [mem_dropCols, Nat.sub_add_cancel hkj]; exact hlam
@@ -352,17 +357,17 @@ def skewStandardYoungTableauEquivSkewSYT {μ lam : YoungDiagram} (h : μ ≤ lam
     { toEquiv := T.labeling.trans (finCongr (card_skewCell_eq_sub h).symm)
       strictMono := strictMono_of_row_col_strict Subtype.val Subtype.val_injective
         (fun _ _ ↦ Iff.rfl)
-        (fun a b hab ↦ ⟨⟨(a.1.1, b.1.2), Finset.mem_sdiff.mpr
-          ⟨lam.up_left_mem hab.1.1 le_rfl (Finset.mem_sdiff.mp b.2).1,
-           fun hm ↦ (Finset.mem_sdiff.mp a.2).2 (μ.up_left_mem le_rfl hab.1.2 hm)⟩⟩, rfl⟩)
+        (fun a b hab ↦ ⟨⟨(a.val.1, b.val.2), Finset.mem_sdiff.mpr
+          ⟨lam.up_left_mem hab.1.1 le_rfl (Finset.mem_sdiff.mp b.property).1,
+           fun hm ↦ (Finset.mem_sdiff.mp a.property).2 (μ.up_left_mem le_rfl hab.1.2 hm)⟩⟩, rfl⟩)
         _ T.row_strict T.col_strict }
   invFun S :=
     { le := h
       labeling := S.toEquiv.trans (finCongr (card_skewCell_eq_sub h))
       row_strict' := fun _ _ hi hj ↦ S.strictMono (lt_of_le_of_ne ⟨hi.le, hj.le⟩
-        fun heq ↦ hj.ne (congrArg (fun x : SkewCell μ lam ↦ x.1.2) heq))
+        fun heq ↦ hj.ne (congrArg (fun x : SkewCell μ lam ↦ x.val.2) heq))
       col_strict' := fun _ _ hj hi ↦ S.strictMono (lt_of_le_of_ne ⟨hi.le, hj.le⟩
-        fun heq ↦ hi.ne (congrArg (fun x : SkewCell μ lam ↦ x.1.1) heq)) }
+        fun heq ↦ hi.ne (congrArg (fun x : SkewCell μ lam ↦ x.val.1) heq)) }
   left_inv _ := TauCeti.SkewStandardYoungTableau.ext fun _ ↦ Fin.ext rfl
   right_inv _ := SkewSYT.ext (Equiv.ext fun _ ↦ Fin.ext rfl)
 
@@ -390,28 +395,30 @@ def standardYoungTableauEquivLinearExtension (lam : YoungDiagram) :
     ⟨(T.toTableau.trans (finCongr (Fintype.card_coe lam.cells).symm)).symm,
       Equiv.isLinearExtension_iff_strictMono_symm.mpr
         (strictMono_of_row_col_strict Subtype.val Subtype.val_injective (fun _ _ ↦ Iff.rfl)
-          (fun a b hab ↦ ⟨⟨(a.1.1, b.1.2), lam.up_left_mem hab.1.1 le_rfl b.2⟩, rfl⟩)
+          (fun a b hab ↦ ⟨⟨(a.val.1, b.val.2), lam.up_left_mem hab.1.1 le_rfl b.property⟩, rfl⟩)
           (fun c ↦ (T.toTableau.trans (finCongr (Fintype.card_coe lam.cells).symm)) c)
           (fun a b hi hj ↦ (Subtype.ext (Prod.ext hi rfl) :
-            a = ⟨(b.1.1, a.1.2), lam.up_left_mem le_rfl hj.le b.2⟩) ▸ T.row_strict hj b.2)
+            a = ⟨(b.val.1, a.val.2), lam.up_left_mem le_rfl hj.le b.property⟩) ▸
+              T.row_strict hj b.property)
           (fun a b hj hi ↦ (Subtype.ext (Prod.ext rfl hj) :
-            a = ⟨(a.1.1, b.1.2), lam.up_left_mem hi.le le_rfl b.2⟩) ▸ T.col_strict hi b.2))⟩
+            a = ⟨(a.val.1, b.val.2), lam.up_left_mem hi.le le_rfl b.property⟩) ▸
+              T.col_strict hi b.property))⟩
   invFun e :=
-    { toTableau := e.1.symm.trans (finCongr (Fintype.card_coe lam.cells))
+    { toTableau := e.val.symm.trans (finCongr (Fintype.card_coe lam.cells))
       row_strict' := fun {_ _ _} hj _ ↦
-        (Equiv.isLinearExtension_iff_strictMono_symm.mp e.2) (lt_of_le_of_ne ⟨le_rfl, hj.le⟩
-          fun heq ↦ hj.ne (congrArg (fun x : ↥lam.cells ↦ x.1.2) heq))
+        (Equiv.isLinearExtension_iff_strictMono_symm.mp e.property) (lt_of_le_of_ne ⟨le_rfl, hj.le⟩
+          fun heq ↦ hj.ne (congrArg (fun x : ↥lam.cells ↦ x.val.2) heq))
       col_strict' := fun {_ _ _} hi _ ↦
-        (Equiv.isLinearExtension_iff_strictMono_symm.mp e.2) (lt_of_le_of_ne ⟨hi.le, le_rfl⟩
-          fun heq ↦ hi.ne (congrArg (fun x : ↥lam.cells ↦ x.1.1) heq)) }
+        (Equiv.isLinearExtension_iff_strictMono_symm.mp e.property) (lt_of_le_of_ne ⟨hi.le, le_rfl⟩
+          fun heq ↦ hi.ne (congrArg (fun x : ↥lam.cells ↦ x.val.1) heq)) }
   left_inv _ := TauCeti.StandardYoungTableau.ext fun _ ↦ Fin.ext rfl
-  right_inv e := Subtype.ext (Equiv.ext fun _ ↦ congrArg e.1 (Fin.ext rfl))
+  right_inv e := Subtype.ext (Equiv.ext fun _ ↦ congrArg e.val (Fin.ext rfl))
 
 /-- Value formula for the inverse of `YoungDiagram.standardYoungTableauEquivLinearExtension`. -/
 @[simp]
 theorem standardYoungTableauEquivLinearExtension_apply_symm (lam : YoungDiagram)
     (T : TauCeti.StandardYoungTableau lam) (c : ↥lam.cells) :
-    (standardYoungTableauEquivLinearExtension lam T).1.symm c =
+    (standardYoungTableauEquivLinearExtension lam T).val.symm c =
       finCongr (Fintype.card_coe lam.cells).symm (T c) := by
   unfold standardYoungTableauEquivLinearExtension; rfl
 
@@ -432,7 +439,7 @@ section Witness
 
 private theorem le_ofRowLens {w₁ w₂ : List ℕ} {hw₁ : w₁.SortedGE} {hw₂ : w₂.SortedGE}
     (hlen : w₁.length ≤ w₂.length)
-    (hrows : ∀ i : Fin w₁.length, w₁[i.1] ≤ w₂[i.1]'(lt_of_lt_of_le i.2 hlen)) :
+    (hrows : ∀ i : Fin w₁.length, w₁[i.val] ≤ w₂[i.val]'(lt_of_lt_of_le i.isLt hlen)) :
     ofRowLens w₁ hw₁ ≤ ofRowLens w₂ hw₂ := fun ⟨_, _⟩ hij ↦
   mem_ofRowLens.mpr ⟨lt_of_lt_of_le (mem_ofRowLens.mp hij).1 hlen,
     lt_of_lt_of_le (mem_ofRowLens.mp hij).2 (hrows ⟨_, (mem_ofRowLens.mp hij).1⟩)⟩

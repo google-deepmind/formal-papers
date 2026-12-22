@@ -39,6 +39,12 @@ bounds, and the canonical $C_k$ lower bound $k^{-k} \le \beta(k)$.
   `SimpleGraph.weightedCopySum_cycleGraph_le_cycleWeightSup_mul_pow`,
   `SimpleGraph.inv_pow_le_cycleWeightSup`: normalization bounds, scaling, and the canonical $C_k$
   lower bound $k^{-k} \le \beta(k)$.
+
+## References
+
+* Zequn Lv, Ervin Győri, Zhen He, Nika Salia, Casey Tompkins, et al., *The maximum number of
+  copies of an even cycle in a planar graph*, arXiv:2205.15810 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -129,9 +135,8 @@ theorem weightedCopySum_one [Fintype V] (G : SimpleGraph V) (H : SimpleGraph W) 
   classical
   rw [weightedCopySum_def, copyCount]
   simp only [subgraphEdgeProd_one, Finset.sum_const, nsmul_eq_mul, mul_one, Nat.cast_inj]
-  congr 1
-  ext H'
-  simp [Finset.mem_filter]
+  rw [Set.toFinite_toFinset, Set.toFinset_card]
+  exact Fintype.card_congr (Equiv.refl _)
 
 @[simp]
 theorem weightedCopySum_bot_of_ne_bot [Finite V] {H : SimpleGraph W} (hH : H ≠ ⊥)
@@ -192,25 +197,25 @@ private lemma subgraph_iso_cycleGraph_card_edges [Finite V] {G : SimpleGraph V}
     rw [← Set.ncard_eq_toFinset_card, ← Set.ncard_eq_toFinset_card, Set.ncard_def, Set.ncard_def]
     symm
     let f : (cycleGraph k).edgeSet ≃ H'.edgeSet :=
-      { toFun := fun ⟨x, hx⟩ ↦ ⟨Sym2.map Subtype.val (e.mapEdgeSet ⟨x, hx⟩).1, by
+      { toFun := fun ⟨x, hx⟩ ↦ ⟨Sym2.map Subtype.val (e.mapEdgeSet ⟨x, hx⟩).val, by
           rw [← H'.image_coe_edgeSet_coe]
-          exact ⟨_, (e.mapEdgeSet ⟨x, hx⟩).2, rfl⟩⟩
+          exact ⟨_, (e.mapEdgeSet ⟨x, hx⟩).property, rfl⟩⟩
         invFun := fun ⟨y, hy⟩ ↦ by
           have hy' : y ∈ Sym2.map Subtype.val '' H'.coe.edgeSet := by
             rwa [H'.image_coe_edgeSet_coe]
           let x' : H'.coe.edgeSet := ⟨Classical.choose hy', (Classical.choose_spec hy').1⟩
-          exact ⟨(e.mapEdgeSet.symm x').1, (e.mapEdgeSet.symm x').2⟩
+          exact ⟨(e.mapEdgeSet.symm x').val, (e.mapEdgeSet.symm x').property⟩
         left_inv := fun ⟨x, hx⟩ ↦ by
           apply Subtype.ext
-          have hy' : Sym2.map Subtype.val (e.mapEdgeSet ⟨x, hx⟩).1 ∈
+          have hy' : Sym2.map Subtype.val (e.mapEdgeSet ⟨x, hx⟩).val ∈
               Sym2.map Subtype.val '' H'.coe.edgeSet :=
-            ⟨_, (e.mapEdgeSet ⟨x, hx⟩).2, rfl⟩
+            ⟨_, (e.mapEdgeSet ⟨x, hx⟩).property, rfl⟩
           have hspec := Classical.choose_spec hy'
           have hinj : Sym2.map (Subtype.val : H'.verts → V) (Classical.choose hy') =
-              Sym2.map Subtype.val (e.mapEdgeSet ⟨x, hx⟩).1 := hspec.2
+              Sym2.map Subtype.val (e.mapEdgeSet ⟨x, hx⟩).val := hspec.2
           have hceq : (⟨Classical.choose hy', hspec.1⟩ : H'.coe.edgeSet) = e.mapEdgeSet ⟨x, hx⟩ :=
             Subtype.ext (Sym2.map.injective Subtype.val_injective hinj)
-          change (e.mapEdgeSet.symm ⟨Classical.choose hy', hspec.1⟩).1 = x
+          change (e.mapEdgeSet.symm ⟨Classical.choose hy', hspec.1⟩).val = x
           rw [hceq]
           exact congrArg Subtype.val (e.mapEdgeSet.symm_apply_apply ⟨x, hx⟩)
         right_inv := fun ⟨y, hy⟩ ↦ by
@@ -219,10 +224,12 @@ private lemma subgraph_iso_cycleGraph_card_edges [Finite V] {G : SimpleGraph V}
             rwa [H'.image_coe_edgeSet_coe]
           let x' : H'.coe.edgeSet := ⟨Classical.choose hy', (Classical.choose_spec hy').1⟩
           have hspec := Classical.choose_spec hy'
-          have hmap_eq : e.mapEdgeSet ⟨(e.mapEdgeSet.symm x').1, (e.mapEdgeSet.symm x').2⟩ = x' :=
+          have hmap_eq : e.mapEdgeSet ⟨(e.mapEdgeSet.symm x').val,
+            (e.mapEdgeSet.symm x').property⟩ =
+            x' :=
             e.mapEdgeSet.apply_symm_apply x'
           change Sym2.map Subtype.val
-            (e.mapEdgeSet ⟨(e.mapEdgeSet.symm x').1, (e.mapEdgeSet.symm x').2⟩).1 = y
+            (e.mapEdgeSet ⟨(e.mapEdgeSet.symm x').val, (e.mapEdgeSet.symm x').property⟩).val = y
           rw [hmap_eq]
           exact hspec.2 }
     exact Nat.card_congr f
@@ -239,7 +246,7 @@ private lemma mem_verts_iff_exists_mem_edgeSet_of_iso_cycleGraph {G : SimpleGrap
     have hadj' : H'.coe.Adj ⟨v, hv⟩ (e (i + 1)) := by
       have hmap := e.map_rel_iff.mpr hadj
       simpa [i] using hmap
-    exact ⟨s(v, (e (i + 1)).1), hadj', Sym2.mem_mk_left _ _⟩
+    exact ⟨s(v, (e (i + 1)).val), hadj', Sym2.mem_mk_left _ _⟩
   · induction e using Sym2.ind with | _ a b =>
     rcases Sym2.mem_iff.mp hve with rfl | rfl
     · exact H'.edge_vert he
@@ -265,7 +272,7 @@ private lemma sum_powersetCard_prod_le_pow {α : Type*} (E : Finset α)
   have hpow : (∑ e ∈ E, w e) ^ k = ∑ g ∈ P, ∏ i : Fin k, w (g i) := by
     rw [Finset.sum_pow']
   let φ : {T : Finset α // T ∈ E.powersetCard k} → (Fin k → α) := fun T i ↦
-    ((T.1.equivFinOfCardEq (Finset.mem_powersetCard.mp T.2).2).symm i).1
+    ((T.val.equivFinOfCardEq (Finset.mem_powersetCard.mp T.property).2).symm i).val
   have hinj : Injective φ := by
     rintro ⟨T₁, hT₁⟩ ⟨T₂, hT₂⟩ h
     apply Subtype.ext
@@ -279,25 +286,25 @@ private lemma sum_powersetCard_prod_le_pow {α : Type*} (E : Finset α)
       have hi2 := congrFun h i
       rw [hi] at hi2
       rw [hi2]
-      exact ((T₂.equivFinOfCardEq h2).symm i).2
+      exact ((T₂.equivFinOfCardEq h2).symm i).property
     · intro hx
       let i := T₂.equivFinOfCardEq h2 ⟨x, hx⟩
       have hi : φ ⟨T₂, hT₂⟩ i = x := by simp [φ, i]
       have hi1 := congrFun h i
       rw [hi] at hi1
       rw [← hi1]
-      exact ((T₁.equivFinOfCardEq h1).symm i).2
+      exact ((T₁.equivFinOfCardEq h1).symm i).property
   have hmemP : ∀ T : {T : Finset α // T ∈ E.powersetCard k}, φ T ∈ P := by
     rintro ⟨T, hT⟩
     rw [Fintype.mem_piFinset]
     intro i
-    exact (Finset.mem_powersetCard.mp hT).1 ((T.equivFinOfCardEq _).symm i).2
+    exact (Finset.mem_powersetCard.mp hT).1 ((T.equivFinOfCardEq _).symm i).property
   have hprod : ∀ T : {T : Finset α // T ∈ E.powersetCard k},
-      ∏ i : Fin k, w (φ T i) = ∏ e ∈ T.1, w e := by
+      ∏ i : Fin k, w (φ T i) = ∏ e ∈ T.val, w e := by
     rintro ⟨T, hT⟩
     let hcard : T.card = k := (Finset.mem_powersetCard.mp hT).2
-    refine Finset.prod_bij (fun i _ ↦ ((T.equivFinOfCardEq hcard).symm i).1)
-      (fun i _ ↦ ((T.equivFinOfCardEq hcard).symm i).2)
+    refine Finset.prod_bij (fun i _ ↦ ((T.equivFinOfCardEq hcard).symm i).val)
+      (fun i _ ↦ ((T.equivFinOfCardEq hcard).symm i).property)
       (fun _ _ _ _ h ↦ (T.equivFinOfCardEq hcard).symm.injective (Subtype.ext h))
       (fun e he ↦ ⟨T.equivFinOfCardEq hcard ⟨e, he⟩, Finset.mem_univ _, by simp⟩)
       (fun _ _ ↦ rfl)
@@ -473,10 +480,10 @@ theorem weightedCopySum_cycleGraph_le_cycleWeightSup [Finite V] {G : SimpleGraph
           simp only [Subgraph.coe_adj, Subgraph.map_adj]
           constructor
           · rintro ⟨x, y, hxy, hx, hy⟩
-            have hax : x = a.1 := hfTop_inj hx
-            have hby : y = b.1 := hfTop_inj hy
+            have hax : x = a.val := hfTop_inj hx
+            have hby : y = b.val := hfTop_inj hy
             rwa [← hax, ← hby]
-          · intro hxy; exact ⟨a.1, b.1, hxy, rfl, rfl⟩ }
+          · intro hxy; exact ⟨a.val, b.val, hxy, rfl, rfl⟩ }
     exact ⟨isoMap.comp φ⟩
   have hinjSG : Set.InjOn mapSG SG_G := by
     intro H₁ _ H₂ _ hEq

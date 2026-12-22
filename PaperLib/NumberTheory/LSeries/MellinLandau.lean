@@ -27,7 +27,7 @@ This module proves two analytic tools under standard Lean axioms:
    axis-aligned rectangle $R = \{z \in \mathbb{C} \mid a < \mathrm{Re} z < b,\;
    c < \mathrm{Im} z < d\}$ admits a holomorphic primitive on $R$ taking any prescribed
    value at a chosen base point $z_0 \in R$.
-2. **Integral Landau's theorem (half-plane / real-ray continuation form)**: if $h : \mathbb{R} \to
+2. **Integral Landau's theorem (half-plane / real-ray continuation form)**: if $h: \mathbb{R} \to
    \mathbb{R}$ is measurable and nonnegative on $(X_1, \infty)$ ($X_1 \ge 1$) with Mellin integral
    $I(s) = \int_{X_1}^\infty h(t)\,t^{-s}\,dt$ converging for $\mathrm{Re} s > 1$, and $I$
    extends holomorphically to an open horizontal strip around the real interval $(b, 2)$ ($b < 1$),
@@ -45,10 +45,10 @@ This module proves two analytic tools under standard Lean axioms:
   extending absolute convergence and holomorphy of $\int_{X_1}^\infty h(t)\,t^{-s}\,dt$ to the
   half-plane $\mathrm{Re} s > b$.
 
--, Section (`\label{sec:ls-mellin-landau}`):
-  - `\label{lem:ls-rect-primitive}`: `PaperLib.LSeries.exists_hasDerivAt_on_rect`.
-  - `\label{lem:ls-mellin-deriv}`: `PaperLib.LSeries.hasDerivAt_integral_log_pow_mul_cpow_neg`.
-  - `\label{thm:ls-mellin-landau}`:
+-, Section:
+  - `PaperLib.LSeries.exists_hasDerivAt_on_rect`.
+  - `PaperLib.LSeries.hasDerivAt_integral_log_pow_mul_cpow_neg`.
+  -
     `PaperLib.LSeries.integrableOn_and_differentiableOn_mellin_of_nonneg`.
 
 ## References

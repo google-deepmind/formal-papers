@@ -13,20 +13,25 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 
 Develops scalar invariant-domain and discrete entropy theory for directional finite-volume Riemann
 averages and Godlewski–Raviart three-point monotone conservative schemes with flux
-`f : ℝ → EuclideanSpace ℝ (Fin d)` (`d : ℕ`):
+`f: ℝ → EuclideanSpace ℝ (Fin d)` (`d: ℕ`):
 
 1. **Harten–Lax–van Leer / Lax–Friedrichs Riemann-fan averages**
-   (`\label{sre-sec-riemann-fan}`): `riemannFanAvg`, extremum/domain preservation
+: `riemannFanAvg`, extremum/domain preservation
    (`riemannFanAvg_mem_uIcc`, `riemannFanAvg_mem_Icc`), Kružkov inequalities
    (`riemannFanAvg_kruzkov_le`), and convex entropy inequalities (`riemannFanAvg_entropy_le_of_*`).
-2. **Godlewski–Raviart 3-point monotone conservative schemes** (`\label{sre-sec-three-point}`):
+2. **Godlewski–Raviart 3-point monotone conservative schemes**:
    `IsMonotoneConservativeFlux` (`L₁, L₂` Lipschitz bounds, duality `neg`, `continuousOn_diag`),
    `threePointStep`, sharp-CFL monotonicity and invariant domains under `L₁ + L₂ ≤ 2 * α`,
    `kruzkovNumericalFlux` (`threePointStep_kruzkov_le`), and `numericalEntropyFlux` for $C^2$
    convex entropies (`threePointStep_entropy_le`).
-3. **Directional Godunov / Rusanov bridges and sharpness witnesses** (`\label{sre-sec-examples}`):
+3. **Directional Godunov / Rusanov bridges and sharpness witnesses**:
    `godunovDirFlux`, `rusanovDirFlux`, `threePointStep_rusanovDirFlux_eq`, 2D Burgers dissipation
    witness, and CFL-violation counterexamples.
+
+## References
+
+* Florent Renac, *Maximum principle preserving time implicit DGSEM for nonlinear scalar
+  conservation laws*, arXiv:2406.14317 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

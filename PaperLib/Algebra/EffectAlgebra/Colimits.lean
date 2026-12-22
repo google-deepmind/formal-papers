@@ -29,6 +29,11 @@ cocompleteness of `Order.EffectCat.{u}` (`Order.EffectCat.instHasCoequalizers`,
   `Order.EffectCat.isColimitCoequalizerCofork`, `Order.EffectCat.instHasCoequalizers`,
   `Order.EffectCat.instHasColimits`: categorical coequalizer coforks, existence of all
   coequalizers, and small cocompleteness of `Order.EffectCat.{u}`.
+
+## References
+
+* Dominik Lachman, *Tensor Product in the Category of Effect Algebras*, arXiv:2503.01365 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -110,7 +115,7 @@ private abbrev QRep {E : Type u} {F : Type v} [EffectAlgebra E] [EffectAlgebra F
 private def Rel {E : Type u} {F : Type v} [EffectAlgebra E] [EffectAlgebra F]
     (f g : EffectAlgebraHom E F) (x y : QRep f g) : Prop :=
   ∀ (G : Type v) [EffectAlgebra G] (k : EffectAlgebraHom F G),
-    k.comp f = k.comp g → evalList k x.1 = evalList k y.1
+    k.comp f = k.comp g → evalList k x.val = evalList k y.val
 
 private lemma rel_equivalence {E : Type u} {F : Type v} [EffectAlgebra E] [EffectAlgebra F]
     (f g : EffectAlgebraHom E F) : Equivalence (Rel f g) where
@@ -147,14 +152,14 @@ private lemma evalList_append_of_isDefined {F : Type v} {H : Type w}
 private noncomputable def oaddAuxQ {E : Type u} {F : Type v} [EffectAlgebra E] [EffectAlgebra F]
     {f g : EffectAlgebraHom E F} (q₁ q₂ : Q f g) : Option (Q f g) :=
   Quotient.liftOn₂ q₁ q₂
-    (fun x y ↦ @dite (Option (Q f g)) (IsDefined f g (x.1 ++ y.1)) (Classical.propDecidable _)
-      (fun h ↦ some (Quotient.mk (qSetoid f g) ⟨x.1 ++ y.1, h⟩)) (fun _ ↦ none))
+    (fun x y ↦ @dite (Option (Q f g)) (IsDefined f g (x.val ++ y.val)) (Classical.propDecidable _)
+      (fun h ↦ some (Quotient.mk (qSetoid f g) ⟨x.val ++ y.val, h⟩)) (fun _ ↦ none))
     fun x₁ y₁ x₂ y₂ hx hy ↦ by
       classical
       have heq : ∀ (G : Type v) [EffectAlgebra G] (k : EffectAlgebraHom F G),
-          k.comp f = k.comp g → evalList k (x₁.1 ++ y₁.1) = evalList k (x₂.1 ++ y₂.1) :=
+          k.comp f = k.comp g → evalList k (x₁.val ++ y₁.val) = evalList k (x₂.val ++ y₂.val) :=
         fun G _ k hk ↦ by rw [evalList_append, evalList_append, hx G k hk, hy G k hk]
-      have hiff : IsDefined f g (x₁.1 ++ y₁.1) ↔ IsDefined f g (x₂.1 ++ y₂.1) :=
+      have hiff : IsDefined f g (x₁.val ++ y₁.val) ↔ IsDefined f g (x₂.val ++ y₂.val) :=
         ⟨fun h G _ k hk ↦ heq G k hk ▸ h G k hk, fun h G _ k hk ↦ heq G k hk ▸ h G k hk⟩
       split_ifs with h₁ h₂ h₂
       · exact congrArg some (Quotient.sound fun G _ k hk ↦ heq G k hk)
@@ -165,14 +170,14 @@ private noncomputable def oaddAuxQ {E : Type u} {F : Type v} [EffectAlgebra E] [
 private lemma oaddAuxQ_mk {E : Type u} {F : Type v} [EffectAlgebra E] [EffectAlgebra F]
     {f g : EffectAlgebraHom E F} (x y : QRep f g) :
     oaddAuxQ (Quotient.mk (qSetoid f g) x) (Quotient.mk (qSetoid f g) y) =
-      @dite (Option (Q f g)) (IsDefined f g (x.1 ++ y.1)) (Classical.propDecidable _)
-        (fun h ↦ some (Quotient.mk (qSetoid f g) ⟨x.1 ++ y.1, h⟩)) (fun _ ↦ none) := rfl
+      @dite (Option (Q f g)) (IsDefined f g (x.val ++ y.val)) (Classical.propDecidable _)
+        (fun h ↦ some (Quotient.mk (qSetoid f g) ⟨x.val ++ y.val, h⟩)) (fun _ ↦ none) := rfl
 
 private lemma oaddAuxQ_mk_eq_some_iff {E : Type u} {F : Type v}
     [EffectAlgebra E] [EffectAlgebra F] {f g : EffectAlgebraHom E F} (x y z : QRep f g) :
     oaddAuxQ (Quotient.mk (qSetoid f g) x) (Quotient.mk (qSetoid f g) y) =
       some (Quotient.mk (qSetoid f g) z) ↔
-      ∃ h : IsDefined f g (x.1 ++ y.1), Rel f g ⟨x.1 ++ y.1, h⟩ z := by
+      ∃ h : IsDefined f g (x.val ++ y.val), Rel f g ⟨x.val ++ y.val, h⟩ z := by
   classical
   rw [oaddAuxQ_mk]
   split_ifs with h
@@ -191,11 +196,11 @@ private noncomputable instance instGeneralizedEffectAlgebraQ
   oadd?_comm q₁ q₂ := Quotient.inductionOn₂ q₁ q₂ fun x y ↦ by
     classical
     have heq : ∀ (G : Type v) [EffectAlgebra G] (k : EffectAlgebraHom F G),
-        k.comp f = k.comp g → evalList k (x.1 ++ y.1) = evalList k (y.1 ++ x.1) :=
+        k.comp f = k.comp g → evalList k (x.val ++ y.val) = evalList k (y.val ++ x.val) :=
       fun G _ k hk ↦ by
-        rw [evalList_append_of_isDefined k (x.2 G k hk) (y.2 G k hk),
-          evalList_append_of_isDefined k (y.2 G k hk) (x.2 G k hk), oadd?_comm]
-    have hiff : IsDefined f g (x.1 ++ y.1) ↔ IsDefined f g (y.1 ++ x.1) :=
+        rw [evalList_append_of_isDefined k (x.property G k hk) (y.property G k hk),
+          evalList_append_of_isDefined k (y.property G k hk) (x.property G k hk), oadd?_comm]
+    have hiff : IsDefined f g (x.val ++ y.val) ↔ IsDefined f g (y.val ++ x.val) :=
       ⟨fun h G _ k hk ↦ heq G k hk ▸ h G k hk, fun h G _ k hk ↦ heq G k hk ▸ h G k hk⟩
     change oaddAuxQ (Quotient.mk (qSetoid f g) x) (Quotient.mk (qSetoid f g) y) =
       oaddAuxQ (Quotient.mk (qSetoid f g) y) (Quotient.mk (qSetoid f g) x)
@@ -209,19 +214,20 @@ private noncomputable instance instGeneralizedEffectAlgebraQ
     classical
     have heq : ∀ (G : Type v) [EffectAlgebra G] (k : EffectAlgebraHom F G),
         k.comp f = k.comp g →
-          evalList k ((x.1 ++ y.1) ++ z.1) = evalList k (x.1 ++ (y.1 ++ z.1)) :=
+          evalList k ((x.val ++ y.val) ++ z.val) = evalList k (x.val ++ (y.val ++ z.val)) :=
       fun G _ k _ ↦ by rw [List.append_assoc]
-    have hL_def : IsDefined f g ((x.1 ++ y.1) ++ z.1) → IsDefined f g (x.1 ++ y.1) :=
+    have hL_def : IsDefined f g ((x.val ++ y.val) ++ z.val) → IsDefined f g (x.val ++ y.val) :=
       fun h G _ k hk ↦ by
         have hb := h G k hk; rw [evalList_append] at hb; exact isSome_of_bind_isSome hb
-    have hR_def : IsDefined f g (x.1 ++ (y.1 ++ z.1)) → IsDefined f g (y.1 ++ z.1) :=
+    have hR_def : IsDefined f g (x.val ++ (y.val ++ z.val)) → IsDefined f g (y.val ++ z.val) :=
       fun h G _ k hk ↦ by
         have hb := h G k hk; rw [evalList_append] at hb
         obtain ⟨s, hs⟩ := Option.isSome_iff_exists.mp hb
         obtain ⟨_, _, hrest⟩ := Option.bind_eq_some_iff.mp hs
         obtain ⟨s₂, hs₂, _⟩ := Option.bind_eq_some_iff.mp hrest
         exact Option.isSome_iff_exists.mpr ⟨s₂, hs₂⟩
-    have hiff : IsDefined f g ((x.1 ++ y.1) ++ z.1) ↔ IsDefined f g (x.1 ++ (y.1 ++ z.1)) :=
+    have hiff : IsDefined f g ((x.val ++ y.val) ++ z.val) ↔
+        IsDefined f g (x.val ++ (y.val ++ z.val)) :=
       ⟨fun h G _ k hk ↦ heq G k hk ▸ h G k hk, fun h G _ k hk ↦ heq G k hk ▸ h G k hk⟩
     change (oaddAuxQ (Quotient.mk (qSetoid f g) x) (Quotient.mk (qSetoid f g) y)).bind
         (fun ab ↦ oaddAuxQ ab (Quotient.mk (qSetoid f g) z)) =
@@ -251,7 +257,7 @@ private noncomputable instance instGeneralizedEffectAlgebraQ
     rw [oaddAuxQ_mk]
     split_ifs with h
     · exact congrArg some (Quotient.sound fun G _ k _ ↦ rfl)
-    · exact absurd x.2 h
+    · exact absurd x.property h
   oadd?_cancel {q₁ q₂ q₃ q₄} h12 h13 := by
     induction q₁ using Quotient.inductionOn with | h x =>
     induction q₂ using Quotient.inductionOn with | h y =>
@@ -261,10 +267,10 @@ private noncomputable instance instGeneralizedEffectAlgebraQ
     obtain ⟨_, hrel13⟩ := (oaddAuxQ_mk_eq_some_iff x z s).mp h13
     apply Quotient.sound
     intro G _ k hk
-    obtain ⟨u, hu⟩ := Option.isSome_iff_exists.mp (x.2 G k hk)
-    obtain ⟨v, hv⟩ := Option.isSome_iff_exists.mp (y.2 G k hk)
-    obtain ⟨w, hw⟩ := Option.isSome_iff_exists.mp (z.2 G k hk)
-    obtain ⟨t, ht⟩ := Option.isSome_iff_exists.mp (s.2 G k hk)
+    obtain ⟨u, hu⟩ := Option.isSome_iff_exists.mp (x.property G k hk)
+    obtain ⟨v, hv⟩ := Option.isSome_iff_exists.mp (y.property G k hk)
+    obtain ⟨w, hw⟩ := Option.isSome_iff_exists.mp (z.property G k hk)
+    obtain ⟨t, ht⟩ := Option.isSome_iff_exists.mp (s.property G k hk)
     have h12G : oadd? u v = some t := by
       have h := hrel12 G k hk
       rw [evalList_append, hu, hv, Option.bind_some, Option.bind_some, ht] at h
@@ -280,8 +286,8 @@ private noncomputable instance instGeneralizedEffectAlgebraQ
     obtain ⟨_, hrel⟩ := (oaddAuxQ_mk_eq_some_iff x y ⟨[], isDefined_nil f g⟩).mp h
     apply Quotient.sound
     intro G _ k hk
-    obtain ⟨u, hu⟩ := Option.isSome_iff_exists.mp (x.2 G k hk)
-    obtain ⟨v, hv⟩ := Option.isSome_iff_exists.mp (y.2 G k hk)
+    obtain ⟨u, hu⟩ := Option.isSome_iff_exists.mp (x.property G k hk)
+    obtain ⟨v, hv⟩ := Option.isSome_iff_exists.mp (y.property G k hk)
     have hG : oadd? u v = some 0 := by
       have h0 := hrel G k hk
       rw [evalList_append, hu, hv, Option.bind_some, Option.bind_some, evalList_nil] at h0
@@ -532,11 +538,11 @@ theorem exists_listOrthoSum_hom {f g : EffectAlgebraHom E F} (y : EffectCoequali
     ∃ bs : List F, ListOrthoSum (bs.map (hom f g)) y := by
   obtain ⟨x, hx⟩ := Quotient.exists_rep (valQ y)
   obtain ⟨z, hz⟩ := Option.isSome_iff_exists.mp
-    (x.2 (EffectCoequalizer f g) (hom f g) (condition f g))
-  obtain ⟨_, hval_z⟩ := evalList_hom_eq_some x.1 z hz
+    (x.property (EffectCoequalizer f g) (hom f g) (condition f g))
+  obtain ⟨_, hval_z⟩ := evalList_hom_eq_some x.val z hz
   have hyz : z = y := effectCoequalizer_ext (hval_z.trans hx)
   subst hyz
-  exact ⟨x.1, (evalList_eq_some_iff (hom f g) x.1 z).mp hz⟩
+  exact ⟨x.val, (evalList_eq_some_iff (hom f g) x.val z).mp hz⟩
 
 /-- If the codomain `F` is subsingleton, then `Order.EffectCoequalizer f g` is subsingleton. -/
 theorem subsingleton_of_subsingleton_codomain (f g : EffectAlgebraHom E F) [Subsingleton F] :
@@ -710,14 +716,15 @@ private lemma isDefined_forall {f g : EffectAlgebraHom E F} {bs : List F}
 
 private lemma rel_forall {f g : EffectAlgebraHom E F} {x y : QRep f g}
     (h : Rel f g x y) {k : EffectAlgebraHom F T} (hk : k.comp f = k.comp g) :
-    evalList k x.1 = evalList k y.1 := by
+    evalList k x.val = evalList k y.val := by
   let _ := instEffectAlgebraTermQuot k
-  rw [evalList_eq_map_termEval k x.1, evalList_eq_map_termEval k y.1]
+  rw [evalList_eq_map_termEval k x.val, evalList_eq_map_termEval k y.val]
   exact congrArg (Option.map (termEval k)) (h (TermQuot k) (termHom k) (termHom_comp_eq hk))
 
 private noncomputable def evalQ {f g : EffectAlgebraHom E F} {k : EffectAlgebraHom F T}
     (hk : k.comp f = k.comp g) : GEAHom (Q f g) T where
-  toFun := Quotient.lift (fun x : QRep f g ↦ (evalList k x.1).get (isDefined_forall x.2 hk))
+  toFun := Quotient.lift (fun x : QRep f g ↦ (evalList k x.val).get
+      (isDefined_forall x.property hk))
     fun x y h ↦ by
       apply Option.some.inj; rw [Option.some_get, Option.some_get]; exact rel_forall h hk
   map_oadd?_some' {q₁ q₂ q₃} h := by
@@ -725,17 +732,17 @@ private noncomputable def evalQ {f g : EffectAlgebraHom E F} {k : EffectAlgebraH
     induction q₂ using Quotient.inductionOn with | h y =>
     induction q₃ using Quotient.inductionOn with | h z =>
     obtain ⟨_, hrel⟩ := (oaddAuxQ_mk_eq_some_iff x y z).mp h
-    have hx := Option.some_get (isDefined_forall x.2 hk)
-    have hy := Option.some_get (isDefined_forall y.2 hk)
-    have hz := Option.some_get (isDefined_forall z.2 hk)
-    have hev : evalList k (x.1 ++ y.1) = evalList k z.1 := rel_forall hrel hk
+    have hx := Option.some_get (isDefined_forall x.property hk)
+    have hy := Option.some_get (isDefined_forall y.property hk)
+    have hz := Option.some_get (isDefined_forall z.property hk)
+    have hev : evalList k (x.val ++ y.val) = evalList k z.val := rel_forall hrel hk
     rw [evalList_append, ← hx, ← hy, Option.bind_some, Option.bind_some, ← hz] at hev
     exact hev
 
 private lemma evalQ_mk {f g : EffectAlgebraHom E F} {k : EffectAlgebraHom F T}
     (hk : k.comp f = k.comp g) (x : QRep f g) :
-    some (evalQ hk (Quotient.mk (qSetoid f g) x)) = evalList k x.1 :=
-  Option.some_get (isDefined_forall x.2 hk)
+    some (evalQ hk (Quotient.mk (qSetoid f g) x)) = evalList k x.val :=
+  Option.some_get (isDefined_forall x.property hk)
 
 end TermModel
 
@@ -810,19 +817,19 @@ noncomputable def homEquiv (f g : EffectAlgebraHom E F) (T : Type w) [EffectAlge
     rw [EffectAlgebraHom.comp_apply, EffectAlgebraHom.comp_apply,
       EffectAlgebraHom.comp_apply, EffectAlgebraHom.comp_apply, hom_apply, hom_apply,
       π_comp_eq f g a]⟩
-  invFun k := lift f g k.1 k.2
+  invFun k := lift f g k.val k.property
   left_inv h := (lift_unique f g _ _ h rfl).symm
-  right_inv k := Subtype.ext (lift_comp f g k.1 k.2)
+  right_inv k := Subtype.ext (lift_comp f g k.val k.property)
 
 @[simp, grind =]
 theorem homEquiv_apply (f g : EffectAlgebraHom E F) (T : Type w) [EffectAlgebra T]
     (h : EffectAlgebraHom (EffectCoequalizer f g) T) :
-    (homEquiv f g T h).1 = h.comp (hom f g) := by rfl
+    (homEquiv f g T h).val = h.comp (hom f g) := by rfl
 
 @[simp, grind =]
 theorem homEquiv_symm_apply (f g : EffectAlgebraHom E F) (T : Type w) [EffectAlgebra T]
     (k : { k : EffectAlgebraHom F T // k.comp f = k.comp g }) :
-    (homEquiv f g T).symm k = lift f g k.1 k.2 := by rfl
+    (homEquiv f g T).symm k = lift f g k.val k.property := by rfl
 
 /-- When `f = g`, `Order.EffectCoequalizer f g` is canonically isomorphic to `F`. -/
 noncomputable def isoOfEq {f g : EffectAlgebraHom E F} (hfg : f = g) :

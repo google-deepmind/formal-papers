@@ -890,13 +890,13 @@ theorem isChartHausdorffNull_iUnion {ι : Sort*} [Countable ι] {s : ι → Set 
 theorem isChartHausdorffNull_of_forall_exists_nhds [SecondCountableTopology M] {s : Set M}
     (hloc : ∀ x ∈ s, ∃ U ∈ 𝓝 x, IsChartHausdorffNull E d (s ∩ U)) :
     IsChartHausdorffNull E d s := by
-  have hopen (p : s) : ∃ V, IsOpen V ∧ p.1 ∈ V ∧ IsChartHausdorffNull E d (s ∩ V) := by
-    obtain ⟨U, hU, hnull⟩ := hloc p.1 p.2; obtain ⟨V, hVU, hVo, hpV⟩ := mem_nhds_iff.1 hU
+  have hopen (p : s) : ∃ V, IsOpen V ∧ p.val ∈ V ∧ IsChartHausdorffNull E d (s ∩ V) := by
+    obtain ⟨U, hU, hnull⟩ := hloc p.val p.property; obtain ⟨V, hVU, hVo, hpV⟩ := mem_nhds_iff.1 hU
     exact ⟨V, hVo, hpV, hnull.mono (inter_subset_inter_right s hVU)⟩
   choose V hVo hpV hVnull using hopen
   obtain ⟨c, hcc, hcov⟩ := TopologicalSpace.isOpen_iUnion_countable V hVo
   have := hcc.to_subtype
-  refine (isChartHausdorffNull_iUnion fun p : c ↦ hVnull p.1).mono fun y hys ↦ ?_
+  refine (isChartHausdorffNull_iUnion fun p : c ↦ hVnull p.val).mono fun y hys ↦ ?_
   have hyU : y ∈ ⋃ p : s, V p := mem_iUnion.2 ⟨⟨y, hys⟩, hpV ⟨y, hys⟩⟩
   rw [← hcov] at hyU; obtain ⟨p, hpc, hyp⟩ := mem_iUnion₂.1 hyU
   exact mem_iUnion.2 ⟨⟨p, hpc⟩, hys, hyp⟩
@@ -908,9 +908,9 @@ private theorem hausdorffMeasure_image_eq_zero_of_mem_maximalAtlas {E : Type*}
     {d : ℝ} (hd : 0 ≤ d) {s : Set M} {ψ : OpenPartialHomeomorph M E}
     (hψ : ψ ∈ maximalAtlas 𝓘(ℝ, E) 1 M)
     (hcov_null : ∀ p : ψ.source, ∃ φ ∈ maximalAtlas 𝓘(ℝ, E) 1 M,
-      p.1 ∈ φ.source ∧ μH[d] (φ '' (s ∩ φ.source)) = 0) : μH[d] (ψ '' (s ∩ ψ.source)) = 0 := by
+      p.val ∈ φ.source ∧ μH[d] (φ '' (s ∩ φ.source)) = 0) : μH[d] (ψ '' (s ∩ ψ.source)) = 0 := by
   choose φ hφ hpφ hφnull using hcov_null
-  let pt (z : ψ.target) : ψ.source := ⟨ψ.symm z.1, ψ.map_target z.2⟩
+  let pt (z : ψ.target) : ψ.source := ⟨ψ.symm z.val, ψ.map_target z.property⟩
   let T (z : ψ.target) : Set E := ψ.target ∩ ψ.symm ⁻¹' (φ (pt z)).source
   have hTo (z : ψ.target) : IsOpen (T z) :=
     ψ.continuousOn_symm.isOpen_inter_preimage ψ.open_target (φ (pt z)).open_source
@@ -945,7 +945,7 @@ theorem isChartHausdorffNull_iff_forall_mem_maximalAtlas {E : Type*} [NormedAddC
       ∀ ψ ∈ maximalAtlas 𝓘(ℝ, E) 1 M, μH[d] (ψ '' (s ∩ ψ.source)) = 0 := by
   rw [isChartHausdorffNull_def]
   refine ⟨fun hs ψ hψ ↦ hausdorffMeasure_image_eq_zero_of_mem_maximalAtlas hd hψ
-    fun p ↦ ⟨chartAt E p.1, chart_mem_maximalAtlas p.1, mem_chart_source E p.1, hs p.1⟩,
+    fun p ↦ ⟨chartAt E p.val, chart_mem_maximalAtlas p.val, mem_chart_source E p.val, hs p.val⟩,
     fun h x ↦ h (chartAt E x) (chart_mem_maximalAtlas x)⟩
 
 /-- **Atlas reduction for chart Hausdorff nullity.** On a finite-dimensional real `C¹` manifold
@@ -960,8 +960,8 @@ theorem isChartHausdorffNull_iff_forall_mem_atlas {E : Type*} [NormedAddCommGrou
     (IsManifold.subset_maximalAtlas hψ), fun h ↦ ?_⟩
   rw [isChartHausdorffNull_def]
   exact fun x ↦ hausdorffMeasure_image_eq_zero_of_mem_maximalAtlas hd (chart_mem_maximalAtlas x)
-    fun p ↦ ⟨chartAt E p.1, chart_mem_maximalAtlas p.1, mem_chart_source E p.1,
-      h (chartAt E p.1) (chart_mem_atlas E p.1)⟩
+    fun p ↦ ⟨chartAt E p.val, chart_mem_maximalAtlas p.val, mem_chart_source E p.val,
+      h (chartAt E p.val) (chart_mem_atlas E p.val)⟩
 
 /-- **`C¹` image of a Hausdorff-null set.** If `Z ⊆ V ⊆ F` satisfies `μH[d] Z = 0` (`d ≥ 0`) and
 `Φ : F → M` is `C¹` on `V`, then `Φ '' Z` is chart `d`-Hausdorff null in `M`. -/
@@ -1047,7 +1047,7 @@ private theorem hausdorffMeasure_prod_Icc_eq_zero {X : Type*} [MetricSpace X]
         obtain ⟨x, hx, -⟩ := ediam_pos_iff.1 hpos_ed; rw [ciSup_pos ⟨x, hx⟩]; exact le_self_add
     let N (j : ℕ) : ℕ := ⌊(2 * L) / s j⌋₊ + 1
     let u (idx : Σ j : ℕ, Fin (N j)) : Set (X × ℝ) :=
-      t idx.1 ×ˢ Icc (-L + idx.2.1 * s idx.1) (-L + (idx.2.1 + 1 : ℝ) * s idx.1)
+      t idx.1 ×ˢ Icc (-L + idx.2.val * s idx.1) (-L + (idx.2.val + 1 : ℝ) * s idx.1)
     have hu_diam (idx : Σ j : ℕ, Fin (N j)) : ediam (u idx) ≤ ENNReal.ofReal (s idx.1) := by
       rcases idx with ⟨j, k⟩
       refine ediam_le fun ⟨p₁, q₁⟩ hp₁ ⟨p₂, q₂⟩ hp₂ ↦ max_le
@@ -1225,18 +1225,18 @@ theorem AnalyticOnNhd.volume_setOf_eq_zero :
       have hdall := AnalyticOnNhd.subset_closure_sdiff_setOf_eq_zero hV hVconn hf hne
       choose! rad hrad_pos hball_sub using fun x (hx : x ∈ V) ↦ Metric.isOpen_iff.1 hV x hx
       obtain ⟨c_set, hcc, hcov⟩ := TopologicalSpace.isOpen_iUnion_countable
-        (fun x : V ↦ ball x.1 (rad x.1)) (fun _ ↦ isOpen_ball)
+        (fun x : V ↦ ball x.val (rad x.val)) (fun _ ↦ isOpen_ball)
       have hZsub : {z ∈ V | f z = 0} ⊆
-          ⋃ x ∈ c_set, {z ∈ ball x.1 (rad x.1) | f z = 0} := fun z ⟨hzV, hfz⟩ ↦ by
-        have hmem : z ∈ ⋃ x : V, ball x.1 (rad x.1) :=
+          ⋃ x ∈ c_set, {z ∈ ball x.val (rad x.val) | f z = 0} := fun z ⟨hzV, hfz⟩ ↦ by
+        have hmem : z ∈ ⋃ x : V, ball x.val (rad x.val) :=
           mem_iUnion.2 ⟨⟨z, hzV⟩, mem_ball_self (hrad_pos z hzV)⟩
         rw [← hcov] at hmem; obtain ⟨x, hxc, hzx⟩ := mem_iUnion₂.1 hmem
         exact mem_biUnion hxc ⟨hzx, hfz⟩
       refine measure_mono_null hZsub ((measure_biUnion_null_iff hcc).2 fun x _ ↦ ?_)
-      set c := x.1; set r := rad c
-      have hr : 0 < r := hrad_pos c x.2; have hsubV : ball c r ⊆ V := hball_sub c x.2
+      set c := x.val; set r := rad c
+      have hr : 0 < r := hrad_pos c x.property; have hsubV : ball c r ⊆ V := hball_sub c x.property
       obtain ⟨p₀, hp₀_ball, _, hp₀_ne⟩ :=
-        _root_.mem_closure_iff.1 (hdall x.2) _ isOpen_ball (mem_ball_self hr)
+        _root_.mem_closure_iff.1 (hdall x.property) _ isOpen_ball (mem_ball_self hr)
       have hp₀_nz : f p₀ ≠ 0 := fun h0 ↦ hp₀_ne ⟨hsubV hp₀_ball, h0⟩
       let Δ : Set ℂ := ball (c 0) r; let P : Set (Fin k → ℂ) := ball (Fin.tail c) r
       let e_pi := MeasurableEquiv.piFinSuccAbove (fun _ : Fin (k + 1) ↦ ℂ) 0
@@ -1398,16 +1398,16 @@ theorem IsMAnalyticSubmanifold.subset_or_closure_sdiff_and_isChartHausdorffNull
     have hΨW₁ : Ψ u ∈ W₁ := (hball hu).2.1.1
     simpa only [α, mem_inter_iff, mem_preimage, mem_ofPred_eq, hΨW₁, and_true] using
       Set.ext_iff.1 hBW₁ (Ψ u)
-  let V_sub : Set S := {x : S | ∃ O : Set M, IsOpen O ∧ x.1 ∈ O ∧ S ∩ O ⊆ B}
+  let V_sub : Set S := {x : S | ∃ O : Set M, IsOpen O ∧ x.val ∈ O ∧ S ∩ O ⊆ B}
   have hVo : IsOpen V_sub := isOpen_iff_forall_mem_open.2 fun x ⟨O, hO, hxO, hSOB⟩ ↦
     ⟨Subtype.val ⁻¹' O, fun _ hyO ↦ ⟨O, hO, hyO, hSOB⟩, isOpen_induced hO, hxO⟩
   have hVc : IsClosed V_sub := by
     rw [← closure_subset_iff_isClosed]; intro x hxcl
     obtain ⟨Op, u₀, r, α, m, g, hOp, hxp, _, _, hα_smooth, hα_maps, hα_surj, hg, hαB⟩ :=
-      hlocal x.1 x.2
+      hlocal x.val x.property
     obtain ⟨y, hyOp, O_y, hOy, hyOy, hSOy⟩ :=
       _root_.mem_closure_iff.1 hxcl (Subtype.val ⁻¹' Op) (isOpen_induced hOp) hxp
-    obtain ⟨u₁, hu₁D, hαu₁⟩ := hα_surj ⟨y.2, hyOp⟩
+    obtain ⟨u₁, hu₁D, hαu₁⟩ := hα_surj ⟨y.property, hyOp⟩
     have hD' : ball u₀ r ∩ α ⁻¹' O_y ∈ 𝓝 u₁ :=
       inter_mem (isOpen_ball.mem_nhds hu₁D)
         ((hα_smooth.continuousOn.continuousAt (isOpen_ball.mem_nhds hu₁D)).preimage_mem_nhds

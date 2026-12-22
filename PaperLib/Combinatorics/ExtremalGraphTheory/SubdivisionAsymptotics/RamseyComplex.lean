@@ -29,6 +29,11 @@ theorem (`SubdivisionAsymptotics`):
 * `SimpleGraph.le_hypergraphRamsey₂`
 * `SimpleGraph.exists_good_parts_of_regular`
 * `SimpleGraph.extract_polyad_and_count`
+
+## References
+
+* Dheer Noal Desai, *Spectral Turán problems for intersecting even cycles*, arXiv:2303.15635
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -273,30 +278,30 @@ theorem exists_good_parts_of_regular {V' : Type*} [Fintype V'] [DecidableEq V'] 
   let eU : Fin T₁ ≃ U := (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hUT₁])).symm
   let col : {e : Finset (Fin T₁) // e.card = r} → Fin 2 := fun e ↦
     if (η / 2) * (s₀ : ℝ) ^ r ≤
-        (#(H_light.edges ∩ partCrossEdges (e.1.image fun i ↦ (eU i).1) r) : ℝ) then 0 else 1
+        (#(H_light.edges ∩ partCrossEdges (e.val.image fun i ↦ (eU i).val) r) : ℝ) then 0 else 1
   rcases Finset.isHypergraphRamsey₂_iff.mp
       (hT₁ ▸ Finset.isHypergraphRamsey₂_hypergraphRamsey₂ r v M) col with
     ⟨V₀, hV₀c, hV₀mono⟩ | ⟨W₀, hW₀c, hW₀mono⟩
   · let eV₀ : Fin v ≃ V₀ := (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hV₀c])).symm
-    let P : Fin v → Finset V' := fun i ↦ (eU (eV₀ i).1).1
+    let P : Fin v → Finset V' := fun i ↦ (eU (eV₀ i).val).val
     have hP_inj : Function.Injective P := fun i₁ i₂ hEq ↦
       eV₀.injective (Subtype.ext (eU.injective (Subtype.ext hEq)))
-    have hP_parts : ∀ i, P i ∈ P₁.parts := fun i ↦ hS_sub (hUS (eU (eV₀ i).1).2)
-    have hP_U : ∀ i, P i ∈ U := fun i ↦ (eU (eV₀ i).1).2
+    have hP_parts : ∀ i, P i ∈ P₁.parts := fun i ↦ hS_sub (hUS (eU (eV₀ i).val).property)
+    have hP_U : ∀ i, P i ∈ U := fun i ↦ (eU (eV₀ i).val).property
     refine ⟨s₀, P, hs₀_ge, hP_parts, hP_inj,
       fun i₁ i₂ hne ↦ P₁.disjoint (hP_parts i₁) (hP_parts i₂) (fun h ↦ hne (hP_inj h)),
       fun i ↦ hS_size (P i) (hUS (hP_U i)),
       fun I hI ↦ hU_irreg I (Finset.powersetCard_mono
         (Finset.image_subset_iff.mpr fun i _ ↦ hP_U i) hI), ?_⟩
     intro I hI; rcases Finset.mem_powersetCard.mp hI with ⟨hIP, hIr⟩
-    let E₀ := V₀.filter fun x ↦ (eU x).1 ∈ I
-    have hE₀_img : E₀.image (fun x ↦ (eU x).1) = I := by
+    let E₀ := V₀.filter fun x ↦ (eU x).val ∈ I
+    have hE₀_img : E₀.image (fun x ↦ (eU x).val) = I := by
       ext A; simp only [E₀, Finset.mem_image, Finset.mem_filter]
       refine ⟨?_, fun hAI ↦ ?_⟩
       · rintro ⟨_, ⟨_, hA⟩, rfl⟩; exact hA
       · rcases Finset.mem_image.mp (hIP hAI) with ⟨i, _, hi⟩
-        have hi' : (eU (eV₀ i).1).1 = A := hi
-        exact ⟨(eV₀ i).1, ⟨(eV₀ i).2, hi' ▸ hAI⟩, hi'⟩
+        have hi' : (eU (eV₀ i).val).val = A := hi
+        exact ⟨(eV₀ i).val, ⟨(eV₀ i).property, hi' ▸ hAI⟩, hi'⟩
     have hE₀_card : #E₀ = r := by
       rw [← Finset.card_image_of_injOn (fun x₁ _ x₂ _ h ↦ eU.injective (Subtype.ext h)),
         hE₀_img, hIr]
@@ -306,11 +311,11 @@ theorem exists_good_parts_of_regular {V' : Type*} [Fintype V'] [DecidableEq V'] 
     dsimp only [col] at hc0'; rw [hE₀_img] at hc0'
     by_contra! hlt; simp only [hlt.not_ge, ↓reduceIte] at hc0'; exact absurd hc0' (by decide)
   · exfalso
-    let W := W₀.image fun i ↦ (eU i).1
-    have hW_inj : Function.Injective (fun i ↦ (eU i).1) :=
+    let W := W₀.image fun i ↦ (eU i).val
+    have hW_inj : Function.Injective (fun i ↦ (eU i).val) :=
       fun i₁ i₂ h ↦ eU.injective (Subtype.ext h)
     have hW_card : #W = M := by rw [Finset.card_image_of_injective _ hW_inj, hW₀c]
-    have hW_U : W ⊆ U := Finset.image_subset_iff.mpr fun i _ ↦ (eU i).2
+    have hW_U : W ⊆ U := Finset.image_subset_iff.mpr fun i _ ↦ (eU i).property
     have hW_disj : (W : Set (Finset V')).PairwiseDisjoint id := fun A hA B hB hne ↦
       P₁.disjoint (hS_sub (hUS (hW_U hA))) (hS_sub (hUS (hW_U hB))) hne
     let Z : Finset V' := W.biUnion id
@@ -398,9 +403,9 @@ theorem exists_good_parts_of_regular {V' : Type*} [Fintype V'] [DecidableEq V'] 
       have hterm : ∀ I ∈ W.powersetCard r, (#(H_light.edges ∩ partCrossEdges I r) : ℝ) <
           (η / 2) * (s₀ : ℝ) ^ r := fun I hI ↦ by
         rcases Finset.mem_powersetCard.mp hI with ⟨hIW, hIr⟩
-        let E₀ := W₀.filter fun i ↦ (eU i).1 ∈ I
-        have hE₀_img : E₀.image (fun i ↦ (eU i).1) = I :=
-          filter_image_eq_of_subset_image (fun i ↦ (eU i).1) W₀ hIW
+        let E₀ := W₀.filter fun i ↦ (eU i).val ∈ I
+        have hE₀_img : E₀.image (fun i ↦ (eU i).val) = I :=
+          filter_image_eq_of_subset_image (fun i ↦ (eU i).val) W₀ hIW
         have hE₀_c : #E₀ = r := by
           rw [← Finset.card_image_of_injOn (fun x _ y _ h ↦ hW_inj h), hE₀_img, hIr]
         have hc1 := hW₀mono

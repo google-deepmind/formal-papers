@@ -5,7 +5,8 @@ public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.Convex.Gauge
 public import Mathlib.Probability.Distributions.Exponential
 public import Mathlib.Probability.Moments.Variance
-public import TauCeti.Probability.Moments.Covariance
+public import TauCeti.Probability.Moments.Covariance.Basic
+public import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.InnerProductSpace.Spectrum
@@ -17,7 +18,9 @@ import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.Distributions.Exponential.Basic
 import TauCeti.Probability.Distributions.Gaussian.Density
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
@@ -60,6 +63,11 @@ stochastic-localization gauge comparison estimates.
   `MeasureTheory.hasAnisotropicThinShellBound_of_hMinusOne_and_steinKernel`,
   `MeasureTheory.not_hasAnisotropicThinShellBound_of_lt_eight`,
   `MeasureTheory.HasStochasticLocGaugeComparison`.
+
+## References
+
+* Jinshuo Dong, Weijie J. Su, Linjun Zhang, *A Central Limit Theorem for Differentially Private
+  Query Answering*, arXiv:2103.08721 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -809,7 +817,7 @@ theorem IsSteinKernel.hMinusOneNormSq_coord_le {μ : Measure E} {τ : E → E �
     let b := stdOrthonormalBasis ℝ E
     have hdf : fderiv ℝ F x = (fderiv ℝ g x).smulRight v := by
       simpa [F] using ((hg.differentiable (by simp) x).hasFDerivAt.smul_const v).fderiv
-    rw [LinearMap.trace_adjoint_comp_eq_sum_inner (τ x) _ b]
+    rw [LinearMap.trace_adjoint_comp_eq_sum_inner b (τ x)]
     have hterm (i : Fin (Module.finrank ℝ E)) :
         ⟪τ x (b i), (fderiv ℝ F x).toLinearMap (b i)⟫ =
           ⟪b i, gradient g x⟫ * ⟪b i, LinearMap.adjoint (τ x) v⟫ := by
@@ -965,7 +973,7 @@ theorem isSteinKernel_id_stdGaussian (E : Type*) [NormedAddCommGroup E]
     have hsupp_comp : HasCompactSupport (F ∘ φ) := hφ_eq ▸ hsupp.comp_homeomorph hφ_homeo
     have htr_fn : (fun x : E ↦ LinearMap.trace ℝ E (LinearMap.adjoint (LinearMap.id : E →ₗ[ℝ] E) ∘ₗ
         (fderiv ℝ F x).toLinearMap)) = fun x ↦ ∑ i, ⟪b i, fderiv ℝ F x (b i)⟫ := by
-      ext x; rw [LinearMap.trace_adjoint_comp_eq_sum_inner LinearMap.id _ b]; simp
+      ext x; rw [LinearMap.trace_adjoint_comp_eq_sum_inner b LinearMap.id]; simp
     have hcont_df (i : Fin (m + 1)) : Continuous (fun y ↦ ⟪b i, fderiv ℝ F (φ y) (b i)⟫) :=
       continuous_const.inner
         (((hF.continuous_fderiv (by simp)).comp hφ_cont).clm_apply continuous_const)

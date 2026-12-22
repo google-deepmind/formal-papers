@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.MeasureTheory.Group.Circle
 public import TauCeti.Analysis.Complex.Poisson.Integral
 
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
@@ -41,6 +42,11 @@ Develops the radial-limit Hardy algebra $H^\infty_{\mathrm{r}}(\mathbb{D})$ on
    `not_memDiskRadial_ballIndicator`, `not_memDiskRadial_invOneSub`), strict inclusion
    $A(\mathbb{D}) \subsetneq H^\infty_{\mathrm{r}}(\mathbb{D})$ via `Complex.cayleyExpSingular`,
    and an infinite $\ell^2$ sum-of-squares witness (`Complex.tsum_norm_sq_halfPowMulPow_le`).
+
+## References
+
+* Aleksei Aleksandrov, Vladimir Peller, *Analytic Schur multipliers*, arXiv:2506.15173 (2025)
+  (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -65,11 +71,11 @@ lemma coe_circleToClosedDisk (ζ : Circle) : (circleToClosedDisk ζ : ℂ) = (ζ
 
 @[continuity, fun_prop]
 lemma continuous_circleToClosedDisk : Continuous circleToClosedDisk :=
-  continuous_subtype_val.subtype_mk _
+  continuous_subtypeVal.subtype_mk _
 
 /-- `Complex.circleToClosedDisk` is injective. -/
 theorem circleToClosedDisk_injective : Function.Injective circleToClosedDisk :=
-  fun _ _ h ↦ Circle.ext (congrArg (fun z : closedUnitDisk ↦ z.1) h)
+  fun _ _ h ↦ Circle.ext (congrArg (fun z : closedUnitDisk ↦ z.val) h)
 
 /-- Membership lemma for clamped radial points in `Complex.closedUnitDisk`. -/
 lemma clamp_unit_mem_closedDisk (r : ℝ) (ζ : Circle) :
@@ -131,10 +137,10 @@ lemma closedDiskZeroExtend_of_notMem (f : closedUnitDisk → ℂ) {z : ℂ} (hz 
 
 @[grind =]
 lemma closedDiskZeroExtend_coe (f : closedUnitDisk → ℂ) (z : closedUnitDisk) :
-    closedDiskZeroExtend f z.1 = f z := closedDiskZeroExtend_of_mem f z.2
+    closedDiskZeroExtend f z.val = f z := closedDiskZeroExtend_of_mem f z.property
 
 lemma closedDiskZeroExtend_coe_diskAlgebra (f : DiskAlgebra) (z : ℂ) :
-    closedDiskZeroExtend (fun w : closedUnitDisk ↦ f.1 w) z = diskZeroExtend f.1 z := by
+    closedDiskZeroExtend (fun w : closedUnitDisk ↦ f.val w) z = diskZeroExtend f.val z := by
   by_cases hz : z ∈ closedUnitDisk
   · rw [closedDiskZeroExtend_of_mem _ hz, diskZeroExtend_of_mem _ hz]; rfl
   · rw [closedDiskZeroExtend_of_notMem _ hz, diskZeroExtend_of_notMem _ hz]
@@ -233,17 +239,17 @@ lemma MemDiskRadial.tendsto_radial_zeroExtend {f : closedUnitDisk → ℂ} (hf :
 `Complex.MemDiskRadial`. -/
 theorem MemDiskRadial.tendsto_radial_closedDisk {f : closedUnitDisk → ℂ} (hf : MemDiskRadial f)
     (z : closedUnitDisk) :
-    Tendsto (fun r : ℝ ↦ closedDiskZeroExtend f ((r : ℂ) * z.1)) (𝓝[<] (1 : ℝ)) (𝓝 (f z)) := by
-  rcases lt_or_eq_of_le (mem_closedBall_zero_iff.mp z.2) with hz | hz
-  · have hcont : ContinuousAt (closedDiskZeroExtend f) z.1 :=
+    Tendsto (fun r : ℝ ↦ closedDiskZeroExtend f ((r : ℂ) * z.val)) (𝓝[<] (1 : ℝ)) (𝓝 (f z)) := by
+  rcases lt_or_eq_of_le (mem_closedBall_zero_iff.mp z.property) with hz | hz
+  · have hcont : ContinuousAt (closedDiskZeroExtend f) z.val :=
       hf.differentiableOn.continuousOn.continuousAt
         (isOpen_ball.mem_nhds (mem_ball_zero_iff.mpr hz))
-    have hpath : Tendsto (fun r : ℝ ↦ (r : ℂ) * z.1) (𝓝[<] (1 : ℝ)) (𝓝 z.1) := by
+    have hpath : Tendsto (fun r : ℝ ↦ (r : ℂ) * z.val) (𝓝[<] (1 : ℝ)) (𝓝 z.val) := by
       simpa only [Complex.ofReal_one, one_mul] using
-        ((Complex.continuous_ofReal.mul_const z.1).tendsto 1).mono_left nhdsWithin_le_nhds
+        ((Complex.continuous_ofReal.mul_const z.val).tendsto 1).mono_left nhdsWithin_le_nhds
     rw [← closedDiskZeroExtend_coe f z]
     exact hcont.tendsto.comp hpath
-  · let ζ : Circle := ⟨z.1, mem_sphere_zero_iff_norm.mpr hz⟩
+  · let ζ : Circle := ⟨z.val, mem_sphere_zero_iff_norm.mpr hz⟩
     have hz_eq : z = circleToClosedDisk ζ := Subtype.ext rfl
     rw [hz_eq]; exact hf.tendsto_radial_zeroExtend ζ
 
@@ -274,7 +280,7 @@ theorem memDiskRadial_iff_ite {f : closedUnitDisk → ℂ} :
               classical
               exact if hr : r ∈ Set.Ico (0 : ℝ) 1 then
                 f ⟨(r : ℂ) * (ζ : ℂ), ball_subset_closedBall
-                  (ofReal_mul_mem_ball_closedUnitDisk hr (circleToClosedDisk ζ).2)⟩
+                  (ofReal_mul_mem_ball_closedUnitDisk hr (circleToClosedDisk ζ).property)⟩
               else 0)
             (𝓝[<] (1 : ℝ)) (𝓝 (f (circleToClosedDisk ζ))) := by
   classical
@@ -355,14 +361,15 @@ theorem memDiskRadial_of_continuous {f : closedUnitDisk → ℂ} (hcont : Contin
 of `lp (fun _ : closedUnitDisk ↦ ℂ) ∞`. -/
 noncomputable def DiskRadialAlg : Subalgebra ℂ (lp (fun _ : closedUnitDisk ↦ ℂ) ∞) where
   carrier := {f | MemDiskRadial ⇑f}
-  mul_mem' {f g} hf hg := by change MemDiskRadial ⇑(f * g); rw [lp.infty_coeFn_mul]; exact hf.mul hg
+  mul_mem' {f g} hf hg := by change MemDiskRadial ⇑(f * g); rw [FunLike.coe_mul]; exact hf.mul hg
   one_mem' := by
-    change MemDiskRadial ⇑(1 : lp _ ∞); rw [lp.infty_coeFn_one]; exact memDiskRadial_one
-  add_mem' {f g} hf hg := by change MemDiskRadial ⇑(f + g); rw [lp.coeFn_add]; exact hf.add hg
-  zero_mem' := by change MemDiskRadial ⇑(0 : lp _ ∞); rw [lp.coeFn_zero]; exact memDiskRadial_zero
+    change MemDiskRadial ⇑(1 : lp _ ∞); rw [FunLike.coe_one]; exact memDiskRadial_one
+  add_mem' {f g} hf hg := by change MemDiskRadial ⇑(f + g); rw [FunLike.coe_add]; exact hf.add hg
+  zero_mem' := by
+    change MemDiskRadial ⇑(0 : lp _ ∞); rw [FunLike.coe_zero]; exact memDiskRadial_zero
   algebraMap_mem' c := by
     change MemDiskRadial ⇑(algebraMap ℂ (lp (fun _ : closedUnitDisk ↦ ℂ) ∞) c)
-    rw [Algebra.algebraMap_eq_smul_one, lp.coeFn_smul, lp.infty_coeFn_one]
+    rw [Algebra.algebraMap_eq_smul_one, FunLike.coe_smul, FunLike.coe_one]
     exact memDiskRadial_one.smul c
 
 /-- Definitional carrier formula for `Complex.DiskRadialAlg`. -/
@@ -380,11 +387,11 @@ noncomputable def toDiskRadialAlg {f : closedUnitDisk → ℂ} (hf : MemDiskRadi
 
 @[simp, grind =]
 lemma coe_toDiskRadialAlg_apply {f : closedUnitDisk → ℂ} (hf : MemDiskRadial f)
-    (z : closedUnitDisk) : (toDiskRadialAlg hf).1 z = f z := by rfl
+    (z : closedUnitDisk) : (toDiskRadialAlg hf).val z = f z := by rfl
 
 /-- Pointwise evaluation bound `‖f.1 z‖ ≤ ‖f‖` on `Complex.DiskRadialAlg`. -/
-lemma norm_diskRadialAlg_apply_le (f : DiskRadialAlg) (z : closedUnitDisk) : ‖f.1 z‖ ≤ ‖f‖ :=
-  lp.norm_apply_le_norm ENNReal.top_ne_zero f.1 z
+lemma norm_diskRadialAlg_apply_le (f : DiskRadialAlg) (z : closedUnitDisk) : ‖f.val z‖ ≤ ‖f‖ :=
+  lp.norm_apply_le_norm ENNReal.top_ne_zero f.val z
 
 /-- `Complex.DiskRadialAlg` is norm-closed in `lp (fun _ : closedUnitDisk ↦ ℂ) ∞`. -/
 theorem isClosed_diskRadialAlg :
@@ -392,7 +399,7 @@ theorem isClosed_diskRadialAlg :
   rw [← isSeqClosed_iff_isClosed]
   intro F f hF hlim
   change MemDiskRadial ⇑f
-  refine ⟨f.property.bddAbove, ?_, fun ζ ↦ ?_⟩
+  refine ⟨f.memℓp.bddAbove, ?_, fun ζ ↦ ?_⟩
   · have hunif : TendstoUniformlyOn (fun n ↦ closedDiskZeroExtend ⇑(F n))
         (closedDiskZeroExtend ⇑f) atTop (Metric.ball (0 : ℂ) 1) := by
       rw [Metric.tendstoUniformlyOn_iff]
@@ -432,48 +439,50 @@ instance instCompleteSpaceDiskRadialAlg : CompleteSpace DiskRadialAlg :=
 lemma norm_one_diskRadialAlg : ‖(1 : DiskRadialAlg)‖ = 1 := by
   have h1 : (0 : ℂ) ∈ closedUnitDisk := mem_closedBall_self zero_le_one
   refine le_antisymm (lp.norm_le_of_forall_le zero_le_one fun _ ↦ by simp) ?_
-  calc (1 : ℝ) = ‖(1 : DiskRadialAlg).1 ⟨0, h1⟩‖ := by simp
+  calc (1 : ℝ) = ‖(1 : DiskRadialAlg).val ⟨0, h1⟩‖ := by simp
     _ ≤ ‖(1 : DiskRadialAlg)‖ := norm_diskRadialAlg_apply_le 1 ⟨0, h1⟩
 
 /-- Two elements of `Complex.DiskRadialAlg` agreeing on `Metric.ball (0 : ℂ) 1` are equal on all
 of `Complex.closedUnitDisk`. -/
 theorem eq_of_eqOn_ball_diskRadialAlg {f g : DiskRadialAlg}
     (h : ∀ z : Metric.ball (0 : ℂ) 1,
-      f.1 ⟨z.1, ball_subset_closedBall z.2⟩ = g.1 ⟨z.1, ball_subset_closedBall z.2⟩) : f = g := by
+      f.val ⟨z.val, ball_subset_closedBall z.property⟩ =
+          g.val ⟨z.val, ball_subset_closedBall z.property⟩) : f = g := by
   apply Subtype.ext; apply lp.ext; funext z
-  rcases lt_or_eq_of_le (mem_closedBall_zero_iff.mp z.2) with hz | hz
-  · exact h ⟨z.1, mem_ball_zero_iff.mpr hz⟩
-  · let ζ : Circle := ⟨z.1, mem_sphere_zero_iff_norm.mpr hz⟩
+  rcases lt_or_eq_of_le (mem_closedBall_zero_iff.mp z.property) with hz | hz
+  · exact h ⟨z.val, mem_ball_zero_iff.mpr hz⟩
+  · let ζ : Circle := ⟨z.val, mem_sphere_zero_iff_norm.mpr hz⟩
     have hz_eq : z = circleToClosedDisk ζ := Subtype.ext rfl
     rw [hz_eq]
-    refine tendsto_nhds_unique (f.2.tendsto_radial ζ) ((g.2.tendsto_radial ζ).congr' ?_)
+    refine tendsto_nhds_unique (f.property.tendsto_radial ζ)
+        ((g.property.tendsto_radial ζ).congr' ?_)
     filter_upwards [Ico_mem_nhdsLT zero_lt_one] with r hr
     have hmem : (radialClosedDiskPoint r ζ : ℂ) ∈ Metric.ball (0 : ℂ) 1 := by
       rw [radialClosedDiskPoint_of_mem_Icc ⟨hr.1, hr.2.le⟩]
-      exact ofReal_mul_mem_ball_closedUnitDisk hr (circleToClosedDisk ζ).2
+      exact ofReal_mul_mem_ball_closedUnitDisk hr (circleToClosedDisk ζ).property
     exact (h ⟨_, hmem⟩).symm
 
 /-- Canonical isometric $\mathbb{C}$-algebra embedding `Complex.DiskAlgebra →ₐ[ℂ] DiskRadialAlg`. -/
 noncomputable def diskAlgebraToDiskRadial : DiskAlgebra →ₐ[ℂ] DiskRadialAlg where
-  toFun f := toDiskRadialAlg (memDiskRadial_of_continuous f.1.continuous
-    (f.2.congr fun z _ ↦ by rw [closedDiskZeroExtend_coe_diskAlgebra f z]))
+  toFun f := toDiskRadialAlg (memDiskRadial_of_continuous f.val.continuous
+    (f.property.congr fun z _ ↦ by rw [closedDiskZeroExtend_coe_diskAlgebra f z]))
   map_one' := by apply Subtype.ext; apply lp.ext; funext z; rfl
   map_mul' _ _ := by apply Subtype.ext; apply lp.ext; funext z; rfl
   map_zero' := by apply Subtype.ext; apply lp.ext; funext z; rfl
   map_add' _ _ := by apply Subtype.ext; apply lp.ext; funext z; rfl
   commutes' c := by
     apply Subtype.ext; apply lp.ext; funext z
-    change (algebraMap ℂ C(closedBall (0 : ℂ) 1, ℂ) c) ⟨z.1, closedUnitDisk_def ▸ z.2⟩ =
+    change (algebraMap ℂ C(closedBall (0 : ℂ) 1, ℂ) c) ⟨z.val, closedUnitDisk_def ▸ z.property⟩ =
       (algebraMap ℂ (lp (fun _ : closedUnitDisk ↦ ℂ) ∞) c) z
     simp [Algebra.algebraMap_eq_smul_one]
 
 /-- Definitional formula for `Complex.diskAlgebraToDiskRadial`. -/
 lemma diskAlgebraToDiskRadial_def (f : DiskAlgebra) (z : closedUnitDisk) :
-    (diskAlgebraToDiskRadial f).1 z = f.1 z := by rfl
+    (diskAlgebraToDiskRadial f).val z = f.val z := by rfl
 
 @[simp, grind =]
 lemma coe_diskAlgebraToDiskRadial_apply (f : DiskAlgebra) (z : closedUnitDisk) :
-    (diskAlgebraToDiskRadial f).1 z = f.1 z := by rfl
+    (diskAlgebraToDiskRadial f).val z = f.val z := by rfl
 
 /-- `Complex.diskAlgebraToDiskRadial` preserves the supremum norm. -/
 theorem norm_diskAlgebraToDiskRadial (f : DiskAlgebra) :
@@ -481,7 +490,7 @@ theorem norm_diskAlgebraToDiskRadial (f : DiskAlgebra) :
   refine le_antisymm
     (lp.norm_le_of_forall_le (norm_nonneg f) fun z ↦ norm_diskAlgebra_apply_le f z) ?_
   refine (ContinuousMap.norm_le _ (norm_nonneg _)).mpr fun z ↦ ?_
-  change ‖f.1 z‖ ≤ ‖diskAlgebraToDiskRadial f‖
+  change ‖f.val z‖ ≤ ‖diskAlgebraToDiskRadial f‖
   rw [← coe_diskAlgebraToDiskRadial_apply f z]
   exact norm_diskRadialAlg_apply_le (diskAlgebraToDiskRadial f) z
 
@@ -503,82 +512,82 @@ theorem isClosed_range_diskAlgebraToDiskRadial :
 noncomputable def diskRadialToHInfty :
     DiskRadialAlg →ₐ[ℂ] HInftyBanachAlg (Metric.ball (0 : ℂ) 1) where
   toFun f :=
-    toHInftyBanachAlg (f := closedDiskZeroExtend (fun w : closedUnitDisk ↦ f.1 w))
-      ⟨f.2.differentiableOn, ‖f‖, norm_nonneg f, fun z _ ↦ by
+    toHInftyBanachAlg (f := closedDiskZeroExtend (fun w : closedUnitDisk ↦ f.val w))
+      ⟨f.property.differentiableOn, ‖f‖, norm_nonneg f, fun z _ ↦ by
         by_cases hz : z ∈ closedUnitDisk
         · rw [closedDiskZeroExtend_of_mem _ hz]; exact norm_diskRadialAlg_apply_le f ⟨z, hz⟩
         · rw [closedDiskZeroExtend_of_notMem _ hz, norm_zero]; exact norm_nonneg f⟩
   map_one' := by
     apply Subtype.ext; ext z
-    change closedDiskZeroExtend (fun w : closedUnitDisk ↦ (1 : DiskRadialAlg).1 w) z.1 = 1
-    rw [closedDiskZeroExtend_of_mem _ (ball_subset_closedBall z.2)]
+    change closedDiskZeroExtend (fun w : closedUnitDisk ↦ (1 : DiskRadialAlg).val w) z.val = 1
+    rw [closedDiskZeroExtend_of_mem _ (ball_subset_closedBall z.property)]
     simp
   map_mul' f g := by
     apply Subtype.ext; ext z
-    change closedDiskZeroExtend (fun w : closedUnitDisk ↦ (f * g).1 w) z.1 =
-      closedDiskZeroExtend (fun w : closedUnitDisk ↦ f.1 w) z.1 *
-        closedDiskZeroExtend (fun w : closedUnitDisk ↦ g.1 w) z.1
-    rw [closedDiskZeroExtend_of_mem _ (ball_subset_closedBall z.2),
-      closedDiskZeroExtend_of_mem _ (ball_subset_closedBall z.2),
-      closedDiskZeroExtend_of_mem _ (ball_subset_closedBall z.2)]
+    change closedDiskZeroExtend (fun w : closedUnitDisk ↦ (f * g).val w) z.val =
+      closedDiskZeroExtend (fun w : closedUnitDisk ↦ f.val w) z.val *
+        closedDiskZeroExtend (fun w : closedUnitDisk ↦ g.val w) z.val
+    rw [closedDiskZeroExtend_of_mem _ (ball_subset_closedBall z.property),
+      closedDiskZeroExtend_of_mem _ (ball_subset_closedBall z.property),
+      closedDiskZeroExtend_of_mem _ (ball_subset_closedBall z.property)]
     rfl
   map_zero' := by
     apply Subtype.ext; ext z
-    change closedDiskZeroExtend (fun w : closedUnitDisk ↦ (0 : DiskRadialAlg).1 w) z.1 = 0
-    rw [closedDiskZeroExtend_of_mem _ (ball_subset_closedBall z.2)]
+    change closedDiskZeroExtend (fun w : closedUnitDisk ↦ (0 : DiskRadialAlg).val w) z.val = 0
+    rw [closedDiskZeroExtend_of_mem _ (ball_subset_closedBall z.property)]
     simp
   map_add' f g := by
     apply Subtype.ext; ext z
-    change closedDiskZeroExtend (fun w : closedUnitDisk ↦ (f + g).1 w) z.1 =
-      closedDiskZeroExtend (fun w : closedUnitDisk ↦ f.1 w) z.1 +
-        closedDiskZeroExtend (fun w : closedUnitDisk ↦ g.1 w) z.1
-    rw [closedDiskZeroExtend_of_mem _ (ball_subset_closedBall z.2),
-      closedDiskZeroExtend_of_mem _ (ball_subset_closedBall z.2),
-      closedDiskZeroExtend_of_mem _ (ball_subset_closedBall z.2)]
+    change closedDiskZeroExtend (fun w : closedUnitDisk ↦ (f + g).val w) z.val =
+      closedDiskZeroExtend (fun w : closedUnitDisk ↦ f.val w) z.val +
+        closedDiskZeroExtend (fun w : closedUnitDisk ↦ g.val w) z.val
+    rw [closedDiskZeroExtend_of_mem _ (ball_subset_closedBall z.property),
+      closedDiskZeroExtend_of_mem _ (ball_subset_closedBall z.property),
+      closedDiskZeroExtend_of_mem _ (ball_subset_closedBall z.property)]
     rfl
   commutes' c := by
     apply Subtype.ext; ext z
     change closedDiskZeroExtend
-        (fun w : closedUnitDisk ↦ (algebraMap ℂ DiskRadialAlg c).1 w) z.1 =
-      (algebraMap ℂ (HInftyBanachAlg (Metric.ball (0 : ℂ) 1)) c).1 z
-    rw [closedDiskZeroExtend_of_mem _ (ball_subset_closedBall z.2),
+        (fun w : closedUnitDisk ↦ (algebraMap ℂ DiskRadialAlg c).val w) z.val =
+      (algebraMap ℂ (HInftyBanachAlg (Metric.ball (0 : ℂ) 1)) c).val z
+    rw [closedDiskZeroExtend_of_mem _ (ball_subset_closedBall z.property),
       Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one]
     simp
 
 /-- Definitional formula for `Complex.diskRadialToHInfty`. -/
 lemma diskRadialToHInfty_def (f : DiskRadialAlg) (z : Metric.ball (0 : ℂ) 1) :
-    (diskRadialToHInfty f).1 z = f.1 ⟨z.1, ball_subset_closedBall z.2⟩ := by
-  change closedDiskZeroExtend (fun w : closedUnitDisk ↦ f.1 w) z.1 =
-    f.1 ⟨z.1, ball_subset_closedBall z.2⟩
-  exact closedDiskZeroExtend_of_mem _ (ball_subset_closedBall z.2)
+    (diskRadialToHInfty f).val z = f.val ⟨z.val, ball_subset_closedBall z.property⟩ := by
+  change closedDiskZeroExtend (fun w : closedUnitDisk ↦ f.val w) z.val =
+    f.val ⟨z.val, ball_subset_closedBall z.property⟩
+  exact closedDiskZeroExtend_of_mem _ (ball_subset_closedBall z.property)
 
 @[simp, grind =]
 lemma coe_diskRadialToHInfty_apply (f : DiskRadialAlg) (z : Metric.ball (0 : ℂ) 1) :
-    (diskRadialToHInfty f).1 z = f.1 ⟨z.1, ball_subset_closedBall z.2⟩ :=
+    (diskRadialToHInfty f).val z = f.val ⟨z.val, ball_subset_closedBall z.property⟩ :=
   diskRadialToHInfty_def f z
 
 /-- `Complex.diskRadialToHInfty` preserves the supremum norm. -/
 theorem norm_diskRadialToHInfty (f : DiskRadialAlg) : ‖diskRadialToHInfty f‖ = ‖f‖ := by
   refine le_antisymm ((BoundedContinuousFunction.norm_le (norm_nonneg f)).mpr fun z ↦ by
-    change ‖(diskRadialToHInfty f).1 z‖ ≤ ‖f‖
+    change ‖(diskRadialToHInfty f).val z‖ ≤ ‖f‖
     rw [coe_diskRadialToHInfty_apply]; exact norm_diskRadialAlg_apply_le f _) ?_
   refine lp.norm_le_of_forall_le (norm_nonneg _) fun z ↦ ?_
-  rcases lt_or_eq_of_le (mem_closedBall_zero_iff.mp z.2) with hz | hz
-  · have hmem : z.1 ∈ Metric.ball (0 : ℂ) 1 := mem_ball_zero_iff.mpr hz
-    change ‖f.1 z‖ ≤ ‖diskRadialToHInfty f‖
-    rw [← coe_diskRadialToHInfty_apply f ⟨z.1, hmem⟩]
-    exact BoundedContinuousFunction.norm_coe_le_norm (diskRadialToHInfty f).1 _
-  · let ζ : Circle := ⟨z.1, mem_sphere_zero_iff_norm.mpr hz⟩
+  rcases lt_or_eq_of_le (mem_closedBall_zero_iff.mp z.property) with hz | hz
+  · have hmem : z.val ∈ Metric.ball (0 : ℂ) 1 := mem_ball_zero_iff.mpr hz
+    change ‖f.val z‖ ≤ ‖diskRadialToHInfty f‖
+    rw [← coe_diskRadialToHInfty_apply f ⟨z.val, hmem⟩]
+    exact BoundedContinuousFunction.norm_coe_le_norm (diskRadialToHInfty f).val _
+  · let ζ : Circle := ⟨z.val, mem_sphere_zero_iff_norm.mpr hz⟩
     have hz_eq : z = circleToClosedDisk ζ := Subtype.ext rfl
     rw [hz_eq]
-    refine le_of_tendsto (f.2.tendsto_radial ζ).norm ?_
+    refine le_of_tendsto (f.property.tendsto_radial ζ).norm ?_
     filter_upwards [Ico_mem_nhdsLT zero_lt_one] with r hr
     have hmem : (radialClosedDiskPoint r ζ : ℂ) ∈ Metric.ball (0 : ℂ) 1 := by
       rw [radialClosedDiskPoint_of_mem_Icc ⟨hr.1, hr.2.le⟩]
-      exact ofReal_mul_mem_ball_closedUnitDisk hr (circleToClosedDisk ζ).2
-    have heq : f.1 (radialClosedDiskPoint r ζ) = (diskRadialToHInfty f).1 ⟨_, hmem⟩ :=
+      exact ofReal_mul_mem_ball_closedUnitDisk hr (circleToClosedDisk ζ).property
+    have heq : f.val (radialClosedDiskPoint r ζ) = (diskRadialToHInfty f).val ⟨_, hmem⟩ :=
       (coe_diskRadialToHInfty_apply f ⟨_, hmem⟩).symm
-    rw [heq]; exact BoundedContinuousFunction.norm_coe_le_norm (diskRadialToHInfty f).1 _
+    rw [heq]; exact BoundedContinuousFunction.norm_coe_le_norm (diskRadialToHInfty f).val _
 
 /-- `Complex.diskRadialToHInfty` is an isometry. -/
 theorem isometry_diskRadialToHInfty : Isometry diskRadialToHInfty :=
@@ -605,9 +614,9 @@ theorem measurable_restrict_of_memDiskRadial {f : closedUnitDisk → ℂ} (hf : 
   refine measurable_of_tendsto_metrizable (f := fun n (ζ : Circle) ↦
     closedDiskZeroExtend f ((radialSeq n : ℂ) * (ζ : ℂ))) (fun n ↦ ?_) (tendsto_pi_nhds.mpr ?_)
   · have hcont : Continuous (fun ζ : Circle ↦ ((radialSeq n : ℂ) * (ζ : ℂ))) :=
-      continuous_const.mul continuous_subtype_val
+      continuous_const.mul continuous_subtypeVal
     refine (hf.differentiableOn.continuousOn.comp_continuous hcont fun ζ ↦ ?_).measurable
-    exact ofReal_mul_mem_ball_closedUnitDisk (radialSeq_mem_Ico n) (circleToClosedDisk ζ).2
+    exact ofReal_mul_mem_ball_closedUnitDisk (radialSeq_mem_Ico n) (circleToClosedDisk ζ).property
   · intro ζ; exact (hf.tendsto_radial_zeroExtend ζ).comp tendsto_radialSeq
 
 private lemma exists_norm_le_of_memDiskRadial {f : closedUnitDisk → ℂ} (hf : MemDiskRadial f) :
@@ -868,11 +877,11 @@ theorem norm_le_of_forall_circle_norm_le_diskRadial {f : closedUnitDisk → ℂ}
     {M : ℝ} (hcircle : ∀ ζ : Circle, ‖f (circleToClosedDisk ζ)‖ ≤ M) :
     ∀ z : closedUnitDisk, ‖f z‖ ≤ M := by
   intro z
-  rcases lt_or_eq_of_le (mem_closedBall_zero_iff.mp z.2) with hz | hz
-  · have hw : z.1 ∈ Metric.ball (0 : ℂ) 1 := mem_ball_zero_iff.mpr hz
+  rcases lt_or_eq_of_le (mem_closedBall_zero_iff.mp z.property) with hz | hz
+  · have hw : z.val ∈ Metric.ball (0 : ℂ) 1 := mem_ball_zero_iff.mpr hz
     have hmono :
-        Real.circleAverage (fun ζ : ℂ ↦ poissonKernel 0 z.1 ζ * ‖closedDiskZeroExtend f ζ‖) 0 1 ≤
-          Real.circleAverage (fun ζ : ℂ ↦ poissonKernel 0 z.1 ζ * M) 0 1 := by
+        Real.circleAverage (fun ζ : ℂ ↦ poissonKernel 0 z.val ζ * ‖closedDiskZeroExtend f ζ‖) 0 1 ≤
+          Real.circleAverage (fun ζ : ℂ ↦ poissonKernel 0 z.val ζ * M) 0 1 := by
       refine Real.circleAverage_mono (circleIntegrable_poissonKernel_mul_norm hf hw)
         (circleIntegrable_poissonKernel_mul_const hw M) fun ζ hζ ↦ ?_
       rw [abs_one] at hζ
@@ -881,18 +890,18 @@ theorem norm_le_of_forall_circle_norm_le_diskRadial {f : closedUnitDisk → ℂ}
       exact hcircle ⟨ζ, hζ⟩
     exact ((norm_le_circleAverage_poissonKernel_mul_norm hf hw).trans hmono).trans_eq
       (circleAverage_poissonKernel_mul_const hw M)
-  · exact hcircle ⟨z.1, mem_sphere_zero_iff_norm.mpr hz⟩
+  · exact hcircle ⟨z.val, mem_sphere_zero_iff_norm.mpr hz⟩
 
 /-- **Boundary supremum norm identity** on `Complex.DiskRadialAlg`: the `lp ∞` norm on
 `Complex.closedUnitDisk` equals the supremum over `Circle`. -/
 theorem norm_diskRadialAlg_eq_ciSup_circle (f : DiskRadialAlg) :
-    ‖f‖ = ⨆ ζ : Circle, ‖f.1 (circleToClosedDisk ζ)‖ := by
-  have hbdd : BddAbove (Set.range fun ζ : Circle ↦ ‖f.1 (circleToClosedDisk ζ)‖) :=
+    ‖f‖ = ⨆ ζ : Circle, ‖f.val (circleToClosedDisk ζ)‖ := by
+  have hbdd : BddAbove (Set.range fun ζ : Circle ↦ ‖f.val (circleToClosedDisk ζ)‖) :=
     ⟨‖f‖, by rintro _ ⟨ζ, rfl⟩; exact norm_diskRadialAlg_apply_le f _⟩
   refine le_antisymm ?_ (ciSup_le fun ζ ↦ norm_diskRadialAlg_apply_le f _)
   have : Nonempty closedUnitDisk := ⟨⟨0, mem_closedBall_self zero_le_one⟩⟩
-  refine lp.norm_le_of_forall_le' (⨆ ζ : Circle, ‖f.1 (circleToClosedDisk ζ)‖) ?_
-  exact norm_le_of_forall_circle_norm_le_diskRadial f.2 fun ζ ↦ le_ciSup hbdd ζ
+  refine lp.norm_le_of_forall_le' (⨆ ζ : Circle, ‖f.val (circleToClosedDisk ζ)‖) ?_
+  exact norm_le_of_forall_circle_norm_le_diskRadial f.property fun ζ ↦ le_ciSup hbdd ζ
 
 /-- Quadratic Poisson inequality: for `f` in $H^\infty_{\mathrm{r}}(\mathbb{D})$ and
 `w ∈ Metric.ball (0 : ℂ) 1`, `‖f w‖ ^ 2` is bounded by the Poisson average of `‖f‖ ^ 2` on
@@ -945,34 +954,35 @@ theorem sum_norm_sq_le_of_forall_circle_diskRadial {ι : Type*} {f : ι → clos
     (hcircle : ∀ ζ : Circle, ∑ i ∈ s, ‖f i (circleToClosedDisk ζ)‖ ^ 2 ≤ C) :
     ∀ z : closedUnitDisk, ∑ i ∈ s, ‖f i z‖ ^ 2 ≤ C := by
   intro z
-  rcases lt_or_eq_of_le (mem_closedBall_zero_iff.mp z.2) with hz | hz
-  · have hw : z.1 ∈ Metric.ball (0 : ℂ) 1 := mem_ball_zero_iff.mpr hz
+  rcases lt_or_eq_of_le (mem_closedBall_zero_iff.mp z.property) with hz | hz
+  · have hw : z.val ∈ Metric.ball (0 : ℂ) 1 := mem_ball_zero_iff.mpr hz
     have hsum_le : ∑ i ∈ s, ‖f i z‖ ^ 2 ≤
         ∑ i ∈ s, Real.circleAverage
-          (fun ζ : ℂ ↦ poissonKernel 0 z.1 ζ * ‖closedDiskZeroExtend (f i) ζ‖ ^ 2) 0 1 :=
+          (fun ζ : ℂ ↦ poissonKernel 0 z.val ζ * ‖closedDiskZeroExtend (f i) ζ‖ ^ 2) 0 1 :=
       Finset.sum_le_sum fun i _ ↦ norm_sq_le_circleAverage_poissonKernel_of_memDiskRadial (hf i) hw
     have havg_sum :
         (∑ i ∈ s, Real.circleAverage
-          (fun ζ : ℂ ↦ poissonKernel 0 z.1 ζ * ‖closedDiskZeroExtend (f i) ζ‖ ^ 2) 0 1) =
+          (fun ζ : ℂ ↦ poissonKernel 0 z.val ζ * ‖closedDiskZeroExtend (f i) ζ‖ ^ 2) 0 1) =
         Real.circleAverage
-          (fun ζ : ℂ ↦ poissonKernel 0 z.1 ζ * ∑ i ∈ s, ‖closedDiskZeroExtend (f i) ζ‖ ^ 2)
+          (fun ζ : ℂ ↦ poissonKernel 0 z.val ζ * ∑ i ∈ s, ‖closedDiskZeroExtend (f i) ζ‖ ^ 2)
           0 1 := by
       rw [← Real.circleAverage_fun_sum fun i _ ↦
         circleIntegrable_poissonKernel_mul_norm_sq (hf i) hw]
       congr 1; funext ζ; rw [Finset.mul_sum]
     have hint_sum : CircleIntegrable
-        (fun ζ : ℂ ↦ poissonKernel 0 z.1 ζ * ∑ i ∈ s, ‖closedDiskZeroExtend (f i) ζ‖ ^ 2) 0 1 := by
+        (fun ζ : ℂ ↦ poissonKernel 0 z.val ζ * ∑ i ∈ s, ‖closedDiskZeroExtend
+            (f i) ζ‖ ^ 2) 0 1 := by
       have heq :
-          (fun ζ : ℂ ↦ poissonKernel 0 z.1 ζ * ∑ i ∈ s, ‖closedDiskZeroExtend (f i) ζ‖ ^ 2) =
-          fun ζ : ℂ ↦ ∑ i ∈ s, poissonKernel 0 z.1 ζ * ‖closedDiskZeroExtend (f i) ζ‖ ^ 2 := by
+          (fun ζ : ℂ ↦ poissonKernel 0 z.val ζ * ∑ i ∈ s, ‖closedDiskZeroExtend (f i) ζ‖ ^ 2) =
+          fun ζ : ℂ ↦ ∑ i ∈ s, poissonKernel 0 z.val ζ * ‖closedDiskZeroExtend (f i) ζ‖ ^ 2 := by
         funext ζ; rw [Finset.mul_sum]
       rw [heq]
       exact circleIntegrable_finsetSum s fun i _ ↦
         circleIntegrable_poissonKernel_mul_norm_sq (hf i) hw
     have hmono :
         Real.circleAverage
-          (fun ζ : ℂ ↦ poissonKernel 0 z.1 ζ * ∑ i ∈ s, ‖closedDiskZeroExtend (f i) ζ‖ ^ 2) 0 1 ≤
-        Real.circleAverage (fun ζ : ℂ ↦ poissonKernel 0 z.1 ζ * C) 0 1 := by
+          (fun ζ : ℂ ↦ poissonKernel 0 z.val ζ * ∑ i ∈ s, ‖closedDiskZeroExtend (f i) ζ‖ ^ 2) 0 1 ≤
+        Real.circleAverage (fun ζ : ℂ ↦ poissonKernel 0 z.val ζ * C) 0 1 := by
       refine Real.circleAverage_mono hint_sum (circleIntegrable_poissonKernel_mul_const hw C)
         fun ζ hζ ↦ ?_
       rw [abs_one] at hζ
@@ -984,7 +994,7 @@ theorem sum_norm_sq_le_of_forall_circle_diskRadial {ι : Type*} {f : ι → clos
       rw [htr]; exact hcircle ⟨ζ, hζ⟩
     exact ((hsum_le.trans_eq havg_sum).trans hmono).trans_eq
       (circleAverage_poissonKernel_mul_const hw C)
-  · exact hcircle ⟨z.1, mem_sphere_zero_iff_norm.mpr hz⟩
+  · exact hcircle ⟨z.val, mem_sphere_zero_iff_norm.mpr hz⟩
 
 /-- **Infinite sum-of-squares Poisson inequality**: if a sequence of functions in
 `Complex.MemDiskRadial` has `∑' n, ‖f n ζ‖ ^ 2 ≤ M ^ 2` at every `ζ : Circle`, then
@@ -1017,7 +1027,7 @@ section BoundaryEmbeddingsAndClosedness
 noncomputable def diskRadialToCircleLp :
     DiskRadialAlg →ₐ[ℂ] lp (fun _ : Circle ↦ ℂ) ∞ where
   toFun f :=
-    ⟨fun ζ : Circle ↦ f.1 (circleToClosedDisk ζ), memℓp_infty_iff.mpr
+    ⟨fun ζ : Circle ↦ f.val (circleToClosedDisk ζ), memℓp_infty_iff.mpr
       ⟨‖f‖, by rintro _ ⟨ζ, rfl⟩; exact norm_diskRadialAlg_apply_le f _⟩⟩
   map_one' := by apply lp.ext; funext ζ; rfl
   map_mul' _ _ := by apply lp.ext; funext ζ; rfl
@@ -1027,11 +1037,11 @@ noncomputable def diskRadialToCircleLp :
 
 /-- Definitional formula for `Complex.diskRadialToCircleLp`. -/
 lemma diskRadialToCircleLp_def (f : DiskRadialAlg) (ζ : Circle) :
-    diskRadialToCircleLp f ζ = f.1 (circleToClosedDisk ζ) := by rfl
+    diskRadialToCircleLp f ζ = f.val (circleToClosedDisk ζ) := by rfl
 
 @[simp, grind =]
 lemma coe_diskRadialToCircleLp_apply (f : DiskRadialAlg) (ζ : Circle) :
-    diskRadialToCircleLp f ζ = f.1 (circleToClosedDisk ζ) := by rfl
+    diskRadialToCircleLp f ζ = f.val (circleToClosedDisk ζ) := by rfl
 
 /-- `Complex.diskRadialToCircleLp` preserves the `lp ∞` norm. -/
 theorem norm_diskRadialToCircleLp (f : DiskRadialAlg) : ‖diskRadialToCircleLp f‖ = ‖f‖ := by
@@ -1053,18 +1063,19 @@ theorem isClosed_range_diskRadialToCircleLp : IsClosed (Set.range diskRadialToCi
 /-- Uniform convergence of boundary traces on `Circle` of a sequence in `Complex.DiskRadialAlg`
 yields a norm-convergent limit in `Complex.DiskRadialAlg` with the prescribed boundary trace. -/
 theorem isClosed_memDiskRadial_circle {F : ℕ → DiskRadialAlg} {g : Circle → ℂ}
-    (hlim : TendstoUniformly (fun n ζ ↦ (F n).1 (circleToClosedDisk ζ)) g atTop) :
+    (hlim : TendstoUniformly (fun n ζ ↦ (F n).val (circleToClosedDisk ζ)) g atTop) :
     ∃ f : DiskRadialAlg, Tendsto F atTop (𝓝 f) ∧
-      ∀ ζ : Circle, f.1 (circleToClosedDisk ζ) = g ζ := by
+      ∀ ζ : Circle, f.val (circleToClosedDisk ζ) = g ζ := by
   obtain ⟨N, hN⟩ := eventually_atTop.mp (Metric.tendstoUniformly_iff.mp hlim 1 one_pos)
   have hg_mem : Memℓp g ∞ := by
     refine memℓp_infty_iff.mpr ⟨‖F N‖ + 1, ?_⟩
     rintro _ ⟨ζ, rfl⟩
-    have hd : dist (g ζ) ((F N).1 (circleToClosedDisk ζ)) < 1 := hN N le_rfl ζ
+    have hd : dist (g ζ) ((F N).val (circleToClosedDisk ζ)) < 1 := hN N le_rfl ζ
     rw [dist_eq_norm] at hd
     calc ‖g ζ‖
-        = ‖(g ζ - (F N).1 (circleToClosedDisk ζ)) + (F N).1 (circleToClosedDisk ζ)‖ := by ring_nf
-      _ ≤ ‖g ζ - (F N).1 (circleToClosedDisk ζ)‖ + ‖(F N).1 (circleToClosedDisk ζ)‖ :=
+        = ‖(g ζ - (F N).val (circleToClosedDisk ζ)) + (F N).val (circleToClosedDisk ζ)‖ := by
+            ring_nf
+      _ ≤ ‖g ζ - (F N).val (circleToClosedDisk ζ)‖ + ‖(F N).val (circleToClosedDisk ζ)‖ :=
           norm_add_le _ _
       _ ≤ 1 + ‖F N‖ := add_le_add hd.le (norm_diskRadialAlg_apply_le (F N) _)
       _ = ‖F N‖ + 1 := add_comm _ _
@@ -1085,8 +1096,8 @@ theorem isClosed_memDiskRadial_circle {F : ℕ → DiskRadialAlg} {g : Circle �
 /-- Canonical isometric $\mathbb{C}$-algebra restriction
 `Complex.DiskAlgebra →ₐ[ℂ] C(Circle, ℂ)`. -/
 noncomputable def diskAlgebraToCircle : DiskAlgebra →ₐ[ℂ] C(Circle, ℂ) where
-  toFun f := ⟨fun ζ : Circle ↦ f.1 (circleToClosedDisk ζ),
-    f.1.continuous.comp continuous_circleToClosedDisk⟩
+  toFun f := ⟨fun ζ : Circle ↦ f.val (circleToClosedDisk ζ),
+    f.val.continuous.comp continuous_circleToClosedDisk⟩
   map_one' := by ext ζ; rfl
   map_mul' _ _ := by ext ζ; rfl
   map_zero' := by ext ζ; rfl
@@ -1094,17 +1105,17 @@ noncomputable def diskAlgebraToCircle : DiskAlgebra →ₐ[ℂ] C(Circle, ℂ) w
   commutes' c := by
     ext ζ
     change (algebraMap ℂ C(closedBall (0 : ℂ) 1, ℂ) c)
-        ⟨ζ.1, mem_closedBall_zero_iff.mpr ζ.norm_coe.le⟩ =
+        ⟨ζ.val, mem_closedBall_zero_iff.mpr ζ.norm_coe.le⟩ =
       (algebraMap ℂ C(Circle, ℂ) c) ζ
     simp
 
 /-- Definitional formula for `Complex.diskAlgebraToCircle`. -/
 lemma diskAlgebraToCircle_def (f : DiskAlgebra) (ζ : Circle) :
-    diskAlgebraToCircle f ζ = f.1 (circleToClosedDisk ζ) := by rfl
+    diskAlgebraToCircle f ζ = f.val (circleToClosedDisk ζ) := by rfl
 
 @[simp, grind =]
 lemma coe_diskAlgebraToCircle_apply (f : DiskAlgebra) (ζ : Circle) :
-    diskAlgebraToCircle f ζ = f.1 (circleToClosedDisk ζ) := by rfl
+    diskAlgebraToCircle f ζ = f.val (circleToClosedDisk ζ) := by rfl
 
 /-- `Complex.diskAlgebraToCircle` preserves the supremum norm. -/
 theorem norm_diskAlgebraToCircle (f : DiskAlgebra) : ‖diskAlgebraToCircle f‖ = ‖f‖ := by
@@ -1113,8 +1124,8 @@ theorem norm_diskAlgebraToCircle (f : DiskAlgebra) : ‖diskAlgebraToCircle f‖
       norm_diskAlgebra_apply_le f (circleToClosedDisk ζ)) ?_
   refine norm_le_of_forall_sphere_norm_le_diskAlgebra (norm_nonneg (diskAlgebraToCircle f))
     fun z hz ↦ ?_
-  let ζ : Circle := ⟨z.1, mem_sphere_zero_iff_norm.mpr hz⟩
-  have hcoe : (diskAlgebraToCircle f) ζ = f.1 z := rfl
+  let ζ : Circle := ⟨z.val, mem_sphere_zero_iff_norm.mpr hz⟩
+  have hcoe : (diskAlgebraToCircle f) ζ = f.val z := rfl
   rw [← hcoe]; exact ContinuousMap.norm_coe_le_norm (diskAlgebraToCircle f) ζ
 
 /-- `Complex.diskAlgebraToCircle` is an isometry. -/
@@ -1136,9 +1147,9 @@ theorem isClosed_range_diskAlgebraToCircle : IsClosed (Set.range diskAlgebraToCi
 /-- Uniform boundary traces of `Complex.DiskAlgebra` form a closed subspace of `C(Circle, ℂ)`. -/
 theorem isClosed_range_restrict_diskAlgebra :
     IsClosed {g : C(Circle, ℂ) |
-      ∃ f : DiskAlgebra, ∀ ζ : Circle, f.1 (circleToClosedDisk ζ) = g ζ} := by
+      ∃ f : DiskAlgebra, ∀ ζ : Circle, f.val (circleToClosedDisk ζ) = g ζ} := by
   have heq :
-      {g : C(Circle, ℂ) | ∃ f : DiskAlgebra, ∀ ζ : Circle, f.1 (circleToClosedDisk ζ) = g ζ} =
+      {g : C(Circle, ℂ) | ∃ f : DiskAlgebra, ∀ ζ : Circle, f.val (circleToClosedDisk ζ) = g ζ} =
         Set.range diskAlgebraToCircle := by
     ext g; simp [Set.mem_range, ContinuousMap.ext_iff, coe_diskAlgebraToCircle_apply]
   rw [heq]; exact isClosed_range_diskAlgebraToCircle
@@ -1152,7 +1163,7 @@ noncomputable def diskRadialCoord : DiskRadialAlg :=
   diskAlgebraToDiskRadial diskCoord
 
 @[simp, grind =]
-lemma coe_diskRadialCoord_apply (z : closedUnitDisk) : diskRadialCoord.1 z = z.1 := by rfl
+lemma coe_diskRadialCoord_apply (z : closedUnitDisk) : diskRadialCoord.val z = z.val := by rfl
 
 /-- `Complex.diskRadialCoord` has supremum norm `1`. -/
 theorem norm_diskRadialCoord : ‖diskRadialCoord‖ = 1 := by
@@ -1164,11 +1175,11 @@ lemma diskAlgebraToDiskRadial_diskCoord :
 /-- Negative witness: $z \mapsto \bar{z}$ is bounded and has radial limits on `Circle`, yet fails
 `Complex.MemDiskRadial` because it is not complex-differentiable on `Metric.ball (0 : ℂ) 1`. -/
 theorem not_memDiskRadial_conj :
-    ¬ MemDiskRadial (fun z : closedUnitDisk ↦ star z.1) := by
+    ¬ MemDiskRadial (fun z : closedUnitDisk ↦ star z.val) := by
   intro hf
-  have hdiff : DifferentiableAt ℂ (closedDiskZeroExtend (fun z : closedUnitDisk ↦ star z.1)) 0 :=
+  have hdiff : DifferentiableAt ℂ (closedDiskZeroExtend (fun z : closedUnitDisk ↦ star z.val)) 0 :=
     hf.differentiableOn.differentiableAt (isOpen_ball.mem_nhds (mem_ball_self zero_lt_one))
-  have hev : closedDiskZeroExtend (fun z : closedUnitDisk ↦ star z.1) =ᶠ[𝓝 0] star := by
+  have hev : closedDiskZeroExtend (fun z : closedUnitDisk ↦ star z.val) =ᶠ[𝓝 0] star := by
     filter_upwards [isOpen_ball.mem_nhds (mem_ball_self zero_lt_one)] with z hz
     rw [closedDiskZeroExtend_of_mem _ (ball_subset_closedBall hz)]
   have hstar : DifferentiableAt ℂ (star : ℂ → ℂ) 0 := hdiff.congr_of_eventuallyEq hev.symm
@@ -1211,7 +1222,7 @@ bounded and holomorphic on `Metric.ball (0 : ℂ) 1`, yet fails the radial-limit
 `Complex.MemDiskRadial`. -/
 theorem not_memDiskRadial_ballIndicator :
     ¬ MemDiskRadial (fun z : closedUnitDisk ↦
-      by classical exact if z.1 ∈ Metric.ball (0 : ℂ) 1 then (1 : ℂ) else 0) := by
+      by classical exact if z.val ∈ Metric.ball (0 : ℂ) 1 then (1 : ℂ) else 0) := by
   classical
   intro hf
   have hlim := hf.tendsto_radial (1 : Circle)
@@ -1232,7 +1243,7 @@ theorem not_memDiskRadial_ballIndicator :
 condition of `Complex.MemDiskRadial`. -/
 theorem not_memDiskRadial_invOneSub :
     ¬ MemDiskRadial (fun z : closedUnitDisk ↦
-      by classical exact if z.1 ∈ Metric.ball (0 : ℂ) 1 then (1 - z.1)⁻¹ else 0) := by
+      by classical exact if z.val ∈ Metric.ball (0 : ℂ) 1 then (1 - z.val)⁻¹ else 0) := by
   classical
   intro hf
   obtain ⟨M, _, hM⟩ := exists_norm_le_of_memDiskRadial hf
@@ -1250,14 +1261,14 @@ theorem not_memDiskRadial_invOneSub :
 /-- The singular inner function $\exp\bigl(-(1 + z)/(1 - z)\bigr)$ extended by $0$ at $z = 1$,
 separating $H^\infty_{\mathrm{r}}(\mathbb{D})$ from $A(\mathbb{D})$. -/
 noncomputable def cayleyExpSingular (z : closedUnitDisk) : ℂ :=
-  by classical exact if z.1 = 1 then 0 else Complex.exp (-((1 + z.1) / (1 - z.1)))
+  by classical exact if z.val = 1 then 0 else Complex.exp (-((1 + z.val) / (1 - z.val)))
 
 @[simp]
 private lemma cayleyExpSingular_one : cayleyExpSingular (circleToClosedDisk 1) = 0 := by
   classical simp [cayleyExpSingular]
 
-private lemma cayleyExpSingular_of_ne {z : closedUnitDisk} (hz : z.1 ≠ 1) :
-    cayleyExpSingular z = Complex.exp (-((1 + z.1) / (1 - z.1))) := by
+private lemma cayleyExpSingular_of_ne {z : closedUnitDisk} (hz : z.val ≠ 1) :
+    cayleyExpSingular z = Complex.exp (-((1 + z.val) / (1 - z.val))) := by
   classical simp [cayleyExpSingular, hz]
 
 private lemma cayley_re_nonneg_of_mem_closedBall {z : ℂ} (hz : z ∈ closedUnitDisk) (hz1 : z ≠ 1) :
@@ -1283,10 +1294,10 @@ private lemma cayley_re_eq_zero_of_circle (ζ : Circle) :
 
 private lemma norm_cayleyExpSingular_le_one (z : closedUnitDisk) :
     ‖cayleyExpSingular z‖ ≤ 1 := by
-  by_cases hz1 : z.1 = 1
+  by_cases hz1 : z.val = 1
   · classical simp [cayleyExpSingular, hz1]
   · rw [cayleyExpSingular_of_ne hz1, Complex.norm_exp, Complex.neg_re, Real.exp_le_one_iff]
-    exact neg_nonpos.mpr (cayley_re_nonneg_of_mem_closedBall z.2 hz1)
+    exact neg_nonpos.mpr (cayley_re_nonneg_of_mem_closedBall z.property hz1)
 
 /-- `Complex.cayleyExpSingular` belongs to `Complex.MemDiskRadial`. -/
 theorem memDiskRadial_cayleyExpSingular : MemDiskRadial cayleyExpSingular := by
@@ -1340,7 +1351,7 @@ theorem memDiskRadial_cayleyExpSingular : MemDiskRadial cayleyExpSingular := by
           (continuousAt_const.sub continuousAt_id) (sub_ne_zero.mpr hζ_ne.symm)).neg.cexp
       have hpath : Tendsto (fun r : ℝ ↦ (radialClosedDiskPoint r ζ : ℂ)) (𝓝[<] (1 : ℝ))
           (𝓝 (ζ : ℂ)) := by
-        have ht := (continuous_subtype_val.comp (continuous_radialClosedDiskPoint ζ)).tendsto 1
+        have ht := (continuous_subtypeVal.comp (continuous_radialClosedDiskPoint ζ)).tendsto 1
         rw [Function.comp_apply, radialClosedDiskPoint_one, coe_circleToClosedDisk] at ht
         exact ht.mono_left nhdsWithin_le_nhds
       rw [cayleyExpSingular_of_ne hζ_ne]
@@ -1360,7 +1371,7 @@ theorem norm_toDiskRadialAlg_cayleyExpSingular :
     (lp.norm_le_of_forall_le zero_le_one fun z ↦ norm_cayleyExpSingular_le_one z) ?_
   have hne : ((-1 : Circle) : ℂ) ≠ 1 := by norm_num
   have hn :
-      ‖(toDiskRadialAlg memDiskRadial_cayleyExpSingular).1 (circleToClosedDisk (-1))‖ = 1 := by
+      ‖(toDiskRadialAlg memDiskRadial_cayleyExpSingular).val (circleToClosedDisk (-1))‖ = 1 := by
     rw [coe_toDiskRadialAlg_apply, cayleyExpSingular_of_ne hne, Complex.norm_exp, Complex.neg_re,
       coe_circleToClosedDisk, cayley_re_eq_zero_of_circle (-1), neg_zero, Real.exp_zero]
   rw [← hn]; exact norm_diskRadialAlg_apply_le _ _
@@ -1373,9 +1384,9 @@ theorem not_mem_range_diskAlgebraToDiskRadial_cayleyExpSingular :
   rintro ⟨f, hf⟩
   have hcont : Continuous (fun ζ : Circle ↦ cayleyExpSingular (circleToClosedDisk ζ)) := by
     have heq : (fun ζ : Circle ↦ cayleyExpSingular (circleToClosedDisk ζ)) =
-        fun ζ : Circle ↦ f.1 (circleToClosedDisk ζ) := by
-      funext ζ; exact (congrArg (fun g : DiskRadialAlg ↦ g.1 (circleToClosedDisk ζ)) hf).symm
-    rw [heq]; exact f.1.continuous.comp continuous_circleToClosedDisk
+        fun ζ : Circle ↦ f.val (circleToClosedDisk ζ) := by
+      funext ζ; exact (congrArg (fun g : DiskRadialAlg ↦ g.val (circleToClosedDisk ζ)) hf).symm
+    rw [heq]; exact f.val.continuous.comp continuous_circleToClosedDisk
   have hseq_lim : Tendsto (fun n : ℕ ↦ Circle.exp (1 / ((n : ℝ) + 2))) atTop (𝓝 (1 : Circle)) := by
     have h0 : Tendsto (fun n : ℕ ↦ (1 : ℝ) / ((n : ℝ) + 2)) atTop (𝓝 0) :=
       tendsto_const_nhds.div_atTop
@@ -1409,16 +1420,16 @@ theorem not_mem_range_diskAlgebraToDiskRadial_cayleyExpSingular :
 /-- Positive witness for `Complex.MemDiskRadial` on scaled monomials
 $z \mapsto 2^{-(n+1)} z^n$. -/
 theorem memDiskRadial_halfPowMulPow (n : ℕ) :
-    MemDiskRadial (fun z : closedUnitDisk ↦ ((1 / 2 : ℂ) ^ (n + 1)) * z.1 ^ n) := by
-  refine memDiskRadial_of_continuous (continuous_const.mul (continuous_subtype_val.pow n)) ?_
+    MemDiskRadial (fun z : closedUnitDisk ↦ ((1 / 2 : ℂ) ^ (n + 1)) * z.val ^ n) := by
+  refine memDiskRadial_of_continuous (continuous_const.mul (continuous_subtypeVal.pow n)) ?_
   exact ((differentiableOn_const _).mul (differentiableOn_id.pow n)).congr fun z hz ↦
     closedDiskZeroExtend_of_mem _ (ball_subset_closedBall hz)
 
 /-- Non-vacuous infinite $\ell^2$ witness for
 `Complex.tsum_norm_sq_le_of_forall_circle_diskRadial`. -/
 theorem tsum_norm_sq_halfPowMulPow_le (z : closedUnitDisk) :
-    Summable (fun n : ℕ ↦ ‖((1 / 2 : ℂ) ^ (n + 1)) * z.1 ^ n‖ ^ 2) ∧
-      ∑' n : ℕ, ‖((1 / 2 : ℂ) ^ (n + 1)) * z.1 ^ n‖ ^ 2 ≤ (1 : ℝ) ^ 2 := by
+    Summable (fun n : ℕ ↦ ‖((1 / 2 : ℂ) ^ (n + 1)) * z.val ^ n‖ ^ 2) ∧
+      ∑' n : ℕ, ‖((1 / 2 : ℂ) ^ (n + 1)) * z.val ^ n‖ ^ 2 ≤ (1 : ℝ) ^ 2 := by
   refine tsum_norm_sq_le_of_forall_circle_diskRadial memDiskRadial_halfPowMulPow (M := 1)
     (fun ζ ↦ ?_) z
   have hterm : ∀ n : ℕ, ‖((1 / 2 : ℂ) ^ (n + 1)) * (circleToClosedDisk ζ : ℂ) ^ n‖ ^ 2 =

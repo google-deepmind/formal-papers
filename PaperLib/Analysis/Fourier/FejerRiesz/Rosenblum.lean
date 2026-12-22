@@ -10,18 +10,18 @@ import TauCeti.Analysis.InnerProductSpace.Polar.Bounded
 # Rosenblum's Operator Fejér–Riesz Spectral Factorization Theorem
 
 This module proves **Rosenblum's Operator Fejér–Riesz Theorem** (Lowdenslager 1963, Rosenblum 1968,
-Dritschel 2004; `\label{thm:fr-rosenblum-operator}`) on **arbitrary** complete complex Hilbert
+Dritschel 2004; ) on **arbitrary** complete complex Hilbert
 spaces `H` (without finite-dimensionality or separability assumptions):
 
-Given `n : ℕ` and an operator-valued Laurent polynomial `p : (H →L[ℂ] H)[T;T⁻¹]` supported in
-`[-n, n]` (`∀ k : ℤ, n < |k| → p.coeff k = 0`) that is pointwise positive on the unit circle
-(`∀ z : ℂ, ‖z‖ = 1 → 0 ≤ PaperLib.LaurentPolynomial.unitCircleEval p z`, equivalently
-`0 ≤ PaperLib.LaurentPolynomial.toeplitzSeqOp p` on `lp (fun _ : ℕ ↦ H) 2`), there exist an
-analytic operator polynomial `q : (H →L[ℂ] H)[X]` of degree at most `n` and a closed subspace
-`G : Submodule ℂ H` such that:
+Given `n: ℕ` and an operator-valued Laurent polynomial `p: (H →L[ℂ] H)[T;T⁻¹]` supported in
+`[-n, n]` (`∀ k: ℤ, n < |k| → p.coeff k = 0`) that is pointwise positive on the unit circle
+(`∀ z: ℂ, ‖z‖ = 1 → 0 ≤ PaperLib.LaurentPolynomial.unitCircleEval p z`, equivalently
+`0 ≤ PaperLib.LaurentPolynomial.toeplitzSeqOp p` on `lp (fun _: ℕ ↦ H) 2`), there exist an
+analytic operator polynomial `q: (H →L[ℂ] H)[X]` of degree at most `n` and a closed subspace
+`G: Submodule ℂ H` such that:
 
 1. `PaperLib.LaurentPolynomial.IsOuterOpPolynomial q G`: `G` is closed, `range (q.coeff k) ≤ G`
-   for all `k : ℕ`, and
+   for all `k: ℕ`, and
    `(PaperLib.LaurentPolynomial.toeplitzSeqOp q.toLaurent).range.topologicalClosure = lpSubspace G`;
 2. `star q.toLaurent * q.toLaurent = p` in `(H →L[ℂ] H)[T;T⁻¹]` (hence
    `(unitCircleEval q.toLaurent z)† ∘L unitCircleEval q.toLaurent z = unitCircleEval p z` for all
@@ -54,7 +54,12 @@ via `ContinuousLinearMap.polarFactor`.
 * `PaperLib.ContinuousLinearMap.wanderingSubspace_vecBilateralShift_eq_bot`,
   `PaperLib.ContinuousLinearMap.iInf_range_pow_vecBilateralShift_eq_top`,
   `PaperLib.ContinuousLinearMap.not_isPureIsometry_vecBilateralShift`: Wold pure-isometry sharpness
-  for the bilateral right shift `PaperLib.lp.vecBilateralShift H` on `lp (fun _ : ℤ ↦ H) 2`.
+  for the bilateral right shift `PaperLib.lp.vecBilateralShift H` on `lp (fun _: ℤ ↦ H) 2`.
+
+## References
+
+* Yurii Savchuk, Konrad Schmüdgen, *A noncommutative version of the Fejér-Riesz theorem*,
+  arXiv:0908.3805 (2009) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -142,7 +147,7 @@ instance instHasOrthogonalProjectionLpSubspace (G : Submodule ℂ H) [G.HasOrtho
     intro η hη
     rw [lp.inner_eq_tsum]
     have hzero (m : ℕ) : ⟪η m, (ξ - P_lp ξ) m⟫_ℂ = 0 := by
-      rw [lp.coeFn_sub, Pi.sub_apply, show P_lp ξ m = G.starProjection (ξ m) by simp [P_lp],
+      rw [FunLike.coe_sub, Pi.sub_apply, show P_lp ξ m = G.starProjection (ξ m) by simp [P_lp],
         ← inner_conj_symm, G.starProjection_inner_eq_zero (ξ m) (η m) (hη m), map_zero]
     simp_rw [hzero]
     exact tsum_zero
@@ -161,7 +166,7 @@ theorem starProjection_lpSubspace_apply (G : Submodule ℂ H) [G.HasOrthogonalPr
     refine Submodule.eq_starProjection_of_mem_of_inner_eq_zero hmem fun η hη ↦ ?_
     rw [lp.inner_eq_tsum]
     have hzero (k : ℕ) : ⟪(ξ - P_lp ξ) k, η k⟫_ℂ = 0 := by
-      rw [lp.coeFn_sub, Pi.sub_apply, show P_lp ξ k = G.starProjection (ξ k) by simp [P_lp]]
+      rw [FunLike.coe_sub, Pi.sub_apply, show P_lp ξ k = G.starProjection (ξ k) by simp [P_lp]]
       exact G.starProjection_inner_eq_zero (ξ k) (η k) (hη k)
     simp_rw [hzero]
     exact tsum_zero
@@ -247,7 +252,7 @@ private lemma coeff_toLaurent_natCast {R : Type*} [Semiring R] (q : R[X]) (k : �
     q.toLaurent.coeff (k : ℤ) = q.coeff k := by
   induction q using Polynomial.induction_on' with
   | add p₁ p₂ h₁ h₂ =>
-    rw [map_add, AddMonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply, h₁, h₂,
+    rw [map_add, AddMonoidAlgebra.coeff_add, FunLike.coe_add, Pi.add_apply, h₁, h₂,
       Polynomial.coeff_add]
   | monomial m a =>
     rw [Polynomial.toLaurent_C_mul_T, ← single_eq_C_mul_T, AddMonoidAlgebra.coeff_single,
@@ -258,7 +263,7 @@ private lemma coeff_toLaurent_of_neg {R : Type*} [Semiring R] (q : R[X]) {d : �
     q.toLaurent.coeff d = 0 := by
   induction q using Polynomial.induction_on' with
   | add p₁ p₂ h₁ h₂ =>
-    rw [map_add, AddMonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply, h₁, h₂, add_zero]
+    rw [map_add, AddMonoidAlgebra.coeff_add, FunLike.coe_add, Pi.add_apply, h₁, h₂, add_zero]
   | monomial m a =>
     rw [Polynomial.toLaurent_C_mul_T, ← single_eq_C_mul_T, AddMonoidAlgebra.coeff_single,
       Finsupp.single_apply]
@@ -507,7 +512,7 @@ private theorem exists_outer_of_energy_model (n : ℕ) {p : (H →L[ℂ] H)[T;T�
     · have hshift : lp.single (E := fun _ : ℕ ↦ H) 2 (m + 1) v = S (lp.single 2 m v) :=
         (InnerProductSpace.lpRightShift_single m v).symm
       rw [hshift, ← hVE]
-      exact mem_wanderingSubspace_iff.mp w.2 _
+      exact mem_wanderingSubspace_iff.mp w.property _
   let Φ : ↥W →L[ℂ] H := ((Y 0)†).polarFactor
   have hΦ_norm (w : ↥W) : ‖Φ w‖ = ‖w‖ :=
     ((Y 0)†).norm_polarFactor_apply_of_injective hinj w
@@ -599,10 +604,10 @@ section RosenblumTheorem
 variable {H : Type u} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
 /-- **Rosenblum's Operator Fejér–Riesz Theorem (Toeplitz positivity form,
-`\label{thm:fr-rosenblum-operator}`).**
-If `p : (H →L[ℂ] H)[T;T⁻¹]` is supported in `[-n, n]` and satisfies `0 ≤ toeplitzSeqOp p` on
-`lp (fun _ : ℕ ↦ H) 2`, then there exist an operator polynomial `q : (H →L[ℂ] H)[X]` with
-`q.natDegree ≤ n` and a closed subspace `G : Submodule ℂ H` such that `IsOuterOpPolynomial q G`
+ ).**
+If `p: (H →L[ℂ] H)[T;T⁻¹]` is supported in `[-n, n]` and satisfies `0 ≤ toeplitzSeqOp p` on
+`lp (fun _: ℕ ↦ H) 2`, then there exist an operator polynomial `q: (H →L[ℂ] H)[X]` with
+`q.natDegree ≤ n` and a closed subspace `G: Submodule ℂ H` such that `IsOuterOpPolynomial q G`
 and `star q.toLaurent * q.toLaurent = p`. -/
 theorem exists_outer_operator_fejerRiesz_of_toeplitzSeqOp_nonneg (n : ℕ)
     {p : (H →L[ℂ] H)[T;T⁻¹]} (hsupp : ∀ k : ℤ, (n : ℤ) < |k| → p.coeff k = 0)
@@ -614,11 +619,11 @@ theorem exists_outer_operator_fejerRiesz_of_toeplitzSeqOp_nonneg (n : ℕ)
     (ContinuousLinearMap.denseRange_energyEmbedding (toeplitzSeqOp p))
     (ContinuousLinearMap.inner_energyEmbedding hT)
 
-/-- **Rosenblum's Operator Fejér–Riesz Theorem (`\label{thm:fr-rosenblum-operator}`).**
-For any complete complex Hilbert space `H`, degree bound `n : ℕ`, and operator-valued Laurent
-polynomial `p : (H →L[ℂ] H)[T;T⁻¹]` supported in `[-n, n]` with `0 ≤ unitCircleEval p z` for all
-`z : ℂ` on the unit circle (`‖z‖ = 1`), there exist `q : (H →L[ℂ] H)[X]` with `q.natDegree ≤ n`
-and a closed subspace `G : Submodule ℂ H` such that `IsOuterOpPolynomial q G` and
+/-- **Rosenblum's Operator Fejér–Riesz Theorem.**
+For any complete complex Hilbert space `H`, degree bound `n: ℕ`, and operator-valued Laurent
+polynomial `p: (H →L[ℂ] H)[T;T⁻¹]` supported in `[-n, n]` with `0 ≤ unitCircleEval p z` for all
+`z: ℂ` on the unit circle (`‖z‖ = 1`), there exist `q: (H →L[ℂ] H)[X]` with `q.natDegree ≤ n`
+and a closed subspace `G: Submodule ℂ H` such that `IsOuterOpPolynomial q G` and
 `star q.toLaurent * q.toLaurent = p`. -/
 theorem exists_outer_operator_fejerRiesz (n : ℕ) {p : (H →L[ℂ] H)[T;T⁻¹]}
     (hsupp : ∀ k : ℤ, (n : ℤ) < |k| → p.coeff k = 0)
@@ -839,10 +844,10 @@ theorem iInf_range_pow_vecBilateralShift_eq_top (H : Type u)
   intro k
   exact hsurj k ξ
 
-/-- **Bilateral-shift sharpness witness (`\label{thm:fr-wold-pure-isometry}`).**
+/-- **Bilateral-shift sharpness witness.**
 On any nontrivial complex inner product space `H`, the bilateral right shift
 `(PaperLib.lp.vecBilateralShift H).toLinearIsometry.toContinuousLinearMap` on
-`lp (fun _ : ℤ ↦ H) 2` is not a pure isometry. -/
+`lp (fun _: ℤ ↦ H) 2` is not a pure isometry. -/
 theorem not_isPureIsometry_vecBilateralShift (H : Type u)
     [NormedAddCommGroup H] [InnerProductSpace ℂ H] [Nontrivial H] :
     ¬ IsPureIsometry

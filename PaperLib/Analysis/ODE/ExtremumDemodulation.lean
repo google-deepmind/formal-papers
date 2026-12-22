@@ -48,6 +48,11 @@ two-parameter asymptotic order bridged to `Asymptotics.IsBigO`; (6) positive and
   `ODE.exists_hasGuardedLimsupAbsLe_witness`, `ODE.limsup_abs_id_eq_zero`,
   `ODE.not_hasGuardedLimsupAbsLe_id`, `ODE.exists_hasGuardedAsymptoticOrderTwo_witness`,
   `ODE.not_hasGuardedAsymptoticOrderTwo_id`, `ODE.demodulation_averaging_witness`.
+
+## References
+
+* Mauricio Linhares Galvao, Tiago Roux Oliveira, Miroslav Krstic, *Extremum Seeking for Stefan
+  PDE with Moving Boundary*, arXiv:2311.06680 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

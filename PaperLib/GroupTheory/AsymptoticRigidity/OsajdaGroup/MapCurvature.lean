@@ -50,15 +50,12 @@ noncomputable def vertDeg (M : CombMap) (v : Quotient (orbitSetoid M.σ)) : ℕ 
 @[simp] theorem vertDeg_eq_cycleLen (M : CombMap) (d : M.Dart) :
     vertDeg M (vertOf M d) = cycleLen M.σ d := by
   classical
-  unfold vertDeg
-  exact (cycleLen_eq_card_orbit M.σ d).symm
+  unfold vertDeg; exact (cycleLen_eq_card_orbit M.σ d).symm
 
 /-- Every vertex in a combinatorial map has positive degree. -/
-theorem vertDeg_pos (M : CombMap) (v : Quotient (orbitSetoid M.σ)) : 0 < vertDeg M v := by
-  refine Quotient.inductionOn v fun d ↦ ?_
-  change 0 < vertDeg M (vertOf M d)
-  rw [vertDeg_eq_cycleLen M d]
-  exact cycleLen_pos M.σ d
+theorem vertDeg_pos (M : CombMap) (v : Quotient (orbitSetoid M.σ)) : 0 < vertDeg M v :=
+  Quotient.inductionOn v fun d ↦ by
+    change 0 < vertDeg M (vertOf M d); rw [vertDeg_eq_cycleLen]; exact cycleLen_pos M.σ d
 
 /-- If `M.σ d ≠ d`, then `vertOf M d` has degree at least `2`. -/
 theorem two_le_vertDeg_of_σ_ne (M : CombMap) (d : M.Dart) (h : M.σ d ≠ d) :
@@ -258,7 +255,7 @@ with no cut strictly inside any arc and pairwise disjoint coverage of the full o
 private lemma cycle_cut_partition {α : Type*} [Finite α] (p : Equiv.Perm α) (d₀ : α)
     (isCut : α → Prop) [DecidablePred isCut] :
     let L := cycleLen p d₀
-    let S := (Finset.univ : Finset (Fin L)).filter (fun i ↦ isCut ((p ^ i.1) d₀))
+    let S := (Finset.univ : Finset (Fin L)).filter (fun i ↦ isCut ((p ^ i.val) d₀))
     S.Nonempty →
     ∃ (starts : Fin S.card → ℕ) (lens : Fin S.card → ℕ),
       (∀ r, starts r < L) ∧
@@ -270,52 +267,52 @@ private lemma cycle_cut_partition {α : Type*} [Finite α] (p : Equiv.Perm α) (
         (p ^ j₁) ((p ^ starts r₁) d₀) = (p ^ j₂) ((p ^ starts r₂) d₀) →
         r₁ = r₂ ∧ j₁ = j₂) ∧
       (∀ i : Fin L, ∃ (r : Fin S.card) (j : ℕ), j < lens r ∧
-        (p ^ j) ((p ^ starts r) d₀) = (p ^ i.1) d₀) := by
+        (p ^ j) ((p ^ starts r) d₀) = (p ^ i.val) d₀) := by
   intro L S hSne
   let k := S.card
   have hk_pos : 0 < k := Finset.card_pos.mpr hSne
   let e : Fin k ↪o Fin L := S.orderEmbOfFin rfl
-  let starts : Fin k → ℕ := fun r ↦ (e r).1
+  let starts : Fin k → ℕ := fun r ↦ (e r).val
   let lens : Fin k → ℕ := fun r ↦
-    if h : r.1 + 1 < k then (e ⟨r.1 + 1, h⟩).1 - (e r).1
-    else L - (e r).1 + (e ⟨0, hk_pos⟩).1
-  have hstarts_lt : ∀ r, starts r < L := fun r ↦ (e r).2
+    if h : r.val + 1 < k then (e ⟨r.val + 1, h⟩).val - (e r).val
+    else L - (e r).val + (e ⟨0, hk_pos⟩).val
+  have hstarts_lt : ∀ r, starts r < L := fun r ↦ (e r).isLt
   have hlen_pos : ∀ r, 1 ≤ lens r := fun r ↦ by
     dsimp only [lens]; split_ifs with h
-    · have hlt : (e r).1 < (e ⟨r.1 + 1, h⟩).1 := e.strictMono (by simp [Fin.lt_def])
+    · have hlt : (e r).val < (e ⟨r.val + 1, h⟩).val := e.strictMono (by simp [Fin.lt_def])
       omega
-    · have := (e r).2; omega
+    · have := (e r).isLt; omega
   have hsum : ∑ r : Fin k, lens r = L := by
     have hpart : ∀ (m : ℕ) (hm : m < k),
-        ∑ r ∈ Finset.univ.filter (fun x : Fin k ↦ x.1 < m), lens r =
-          (e ⟨m, hm⟩).1 - (e ⟨0, hk_pos⟩).1 := by
+        ∑ r ∈ Finset.univ.filter (fun x : Fin k ↦ x.val < m), lens r =
+          (e ⟨m, hm⟩).val - (e ⟨0, hk_pos⟩).val := by
       intro m; induction m with
       | zero => intro _; simp [Finset.filter_false]
       | succ m ih =>
         intro hm
-        have hflt : Finset.univ.filter (fun x : Fin k ↦ x.1 < m + 1) =
-            insert ⟨m, by omega⟩ (Finset.univ.filter (fun x : Fin k ↦ x.1 < m)) := by
+        have hflt : Finset.univ.filter (fun x : Fin k ↦ x.val < m + 1) =
+            insert ⟨m, by omega⟩ (Finset.univ.filter (fun x : Fin k ↦ x.val < m)) := by
           ext x; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
             Fin.ext_iff]; omega
         rw [hflt, Finset.sum_insert (by simp), ih (by omega)]
-        have hlm : lens ⟨m, by omega⟩ = (e ⟨m + 1, hm⟩).1 - (e ⟨m, by omega⟩).1 := by
+        have hlm : lens ⟨m, by omega⟩ = (e ⟨m + 1, hm⟩).val - (e ⟨m, by omega⟩).val := by
           dsimp only [lens]; simp only [hm, ↓reduceDIte]
-        have hle1 : (e ⟨0, hk_pos⟩).1 ≤ (e ⟨m, by omega⟩).1 :=
+        have hle1 : (e ⟨0, hk_pos⟩).val ≤ (e ⟨m, by omega⟩).val :=
           e.monotone (by simp [Fin.le_def])
-        have hle2 : (e ⟨m, by omega⟩).1 ≤ (e ⟨m + 1, hm⟩).1 :=
+        have hle2 : (e ⟨m, by omega⟩).val ≤ (e ⟨m + 1, hm⟩).val :=
           e.monotone (by simp [Fin.le_def])
         rw [hlm]; omega
     have hsplit : (Finset.univ : Finset (Fin k)) =
-        insert ⟨k - 1, by omega⟩ (Finset.univ.filter (fun x : Fin k ↦ x.1 < k - 1)) := by
+        insert ⟨k - 1, by omega⟩ (Finset.univ.filter (fun x : Fin k ↦ x.val < k - 1)) := by
       ext x; simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_filter, true_and,
         Fin.ext_iff, true_iff]; omega
     rw [hsplit, Finset.sum_insert (by simp), hpart (k - 1) (by omega)]
     have hlast : lens ⟨k - 1, by omega⟩ =
-        L - (e ⟨k - 1, by omega⟩).1 + (e ⟨0, hk_pos⟩).1 := by
+        L - (e ⟨k - 1, by omega⟩).val + (e ⟨0, hk_pos⟩).val := by
       dsimp only [lens]; simp only [show ¬ (k - 1 + 1 < k) by omega, ↓reduceDIte]
-    have hle1 : (e ⟨0, hk_pos⟩).1 ≤ (e ⟨k - 1, by omega⟩).1 :=
+    have hle1 : (e ⟨0, hk_pos⟩).val ≤ (e ⟨k - 1, by omega⟩).val :=
       e.monotone (by simp [Fin.le_def])
-    have hlt2 : (e ⟨k - 1, by omega⟩).1 < L := (e ⟨k - 1, by omega⟩).2
+    have hlt2 : (e ⟨k - 1, by omega⟩).val < L := (e ⟨k - 1, by omega⟩).isLt
     rw [hlast]; omega
   have hpow_add : ∀ a b : ℕ, (p ^ b) ((p ^ a) d₀) = (p ^ ((a + b) % L)) d₀ := fun a b ↦ by
     rw [← Equiv.Perm.mul_apply, ← pow_add, Nat.add_comm, pow_mod_cycleLen]
@@ -328,58 +325,58 @@ private lemma cycle_cut_partition {α : Type*} [Finite α] (p : Equiv.Perm α) (
       rw [Finset.range_orderEmbOfFin S rfl]
       exact Finset.mem_filter.mpr ⟨Finset.mem_univ idx, hcut⟩
     rcases hrng with ⟨m, hm⟩
-    have hval : (e m).1 = (starts r + j) % L := congrArg Fin.val hm
+    have hval : (e m).val = (starts r + j) % L := congrArg Fin.val hm
     dsimp only [lens, starts] at hj hval
-    by_cases hr : r.1 + 1 < k
+    by_cases hr : r.val + 1 < k
     · simp only [hr, ↓reduceDIte] at hj
-      have hltL : (e r).1 + j < L := by have := (e ⟨r.1 + 1, hr⟩).2; omega
+      have hltL : (e r).val + j < L := by have := (e ⟨r.val + 1, hr⟩).isLt; omega
       rw [Nat.mod_eq_of_lt hltL] at hval
-      have h1 : r < m := e.lt_iff_lt.mp (by change (e r).1 < (e m).1; omega)
-      have h2 : m < ⟨r.1 + 1, hr⟩ :=
-        e.lt_iff_lt.mp (by change (e m).1 < (e ⟨r.1 + 1, hr⟩).1; omega)
-      have : r.1 < m.1 ∧ m.1 < r.1 + 1 := ⟨h1, h2⟩; omega
+      have h1 : r < m := e.lt_iff_lt.mp (by change (e r).val < (e m).val; omega)
+      have h2 : m < ⟨r.val + 1, hr⟩ :=
+        e.lt_iff_lt.mp (by change (e m).val < (e ⟨r.val + 1, hr⟩).val; omega)
+      have : r.val < m.val ∧ m.val < r.val + 1 := ⟨h1, h2⟩; omega
     · simp only [hr, ↓reduceDIte] at hj
-      have hrmax : r = ⟨k - 1, by omega⟩ := Fin.ext (by dsimp only; have := r.2; omega)
-      have hm_le : (e m).1 ≤ (e r).1 :=
-        e.monotone (by rw [hrmax]; simp [Fin.le_def]; have := m.2; omega)
-      have hm_ge : (e ⟨0, hk_pos⟩).1 ≤ (e m).1 := e.monotone (by simp [Fin.le_def])
-      by_cases hltL : (e r).1 + j < L
+      have hrmax : r = ⟨k - 1, by omega⟩ := Fin.ext (by dsimp only; have := r.isLt; omega)
+      have hm_le : (e m).val ≤ (e r).val :=
+        e.monotone (by rw [hrmax]; simp [Fin.le_def]; have := m.isLt; omega)
+      have hm_ge : (e ⟨0, hk_pos⟩).val ≤ (e m).val := e.monotone (by simp [Fin.le_def])
+      by_cases hltL : (e r).val + j < L
       · rw [Nat.mod_eq_of_lt hltL] at hval; omega
-      · have hlt2L : (e r).1 + j < 2 * L := by
-          have := (e r).2; have := (e ⟨0, hk_pos⟩).2; omega
+      · have hlt2L : (e r).val + j < 2 * L := by
+          have := (e r).isLt; have := (e ⟨0, hk_pos⟩).isLt; omega
         rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)] at hval
-        have := (e r).2; omega
+        have := (e r).isLt; omega
   have hmod_spec : ∀ (r : Fin k) (j : ℕ), j < lens r →
-      (∃ hr : r.1 + 1 < k, (starts r + j) % L = starts r + j ∧
-        starts r ≤ starts r + j ∧ starts r + j < (e ⟨r.1 + 1, hr⟩).1) ∨
-      (r.1 + 1 = k ∧
+      (∃ hr : r.val + 1 < k, (starts r + j) % L = starts r + j ∧
+        starts r ≤ starts r + j ∧ starts r + j < (e ⟨r.val + 1, hr⟩).val) ∨
+      (r.val + 1 = k ∧
         ((starts r ≤ (starts r + j) % L ∧ (starts r + j) % L < L) ∨
-         ((starts r + j) % L < (e ⟨0, hk_pos⟩).1))) := by
+         ((starts r + j) % L < (e ⟨0, hk_pos⟩).val))) := by
     intro r j hj
     dsimp only [lens, starts] at hj ⊢
-    by_cases hr : r.1 + 1 < k
+    by_cases hr : r.val + 1 < k
     · simp only [hr, ↓reduceDIte] at hj
-      have hltL : (e r).1 + j < L := by have := (e ⟨r.1 + 1, hr⟩).2; omega
+      have hltL : (e r).val + j < L := by have := (e ⟨r.val + 1, hr⟩).isLt; omega
       exact Or.inl ⟨hr, Nat.mod_eq_of_lt hltL, by omega, by omega⟩
     · simp only [hr, ↓reduceDIte] at hj
-      right; refine ⟨by have := r.2; omega, ?_⟩
-      by_cases hltL : (e r).1 + j < L
+      right; refine ⟨by have := r.isLt; omega, ?_⟩
+      by_cases hltL : (e r).val + j < L
       · left; rw [Nat.mod_eq_of_lt hltL]; omega
       · right
-        have hlt2L : (e r).1 + j < 2 * L := by
-          have := (e r).2; have := (e ⟨0, hk_pos⟩).2; omega
+        have hlt2L : (e r).val + j < 2 * L := by
+          have := (e r).isLt; have := (e ⟨0, hk_pos⟩).isLt; omega
         rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]; omega
   have hlt_disj : ∀ (r₁ r₂ : Fin k) (j₁ j₂ : ℕ), r₁ < r₂ → j₁ < lens r₁ →
       j₂ < lens r₂ → (starts r₁ + j₁) % L ≠ (starts r₂ + j₂) % L := by
     intro r₁ r₂ j₁ j₂ hlt hj₁ hj₂ hmod_eq
-    have hr1 : r₁.1 + 1 < k := by have := r₂.2; have : r₁.1 < r₂.1 := hlt; omega
+    have hr1 : r₁.val + 1 < k := by have := r₂.isLt; have : r₁.val < r₂.val := hlt; omega
     rcases (hmod_spec r₁ j₁ hj₁).resolve_right (by omega) with ⟨_, hm1, hge1, hlt1⟩
-    have hle_next : (e ⟨r₁.1 + 1, hr1⟩).1 ≤ (e r₂).1 :=
-      e.monotone (by simp [Fin.le_def]; have : r₁.1 < r₂.1 := hlt; omega)
+    have hle_next : (e ⟨r₁.val + 1, hr1⟩).val ≤ (e r₂).val :=
+      e.monotone (by simp [Fin.le_def]; have : r₁.val < r₂.val := hlt; omega)
     rcases hmod_spec r₂ j₂ hj₂ with ⟨_, hm2, hge2, _⟩ | ⟨_, h2 | h2⟩
     · dsimp only [starts] at hm1 hge1 hlt1 hm2 hge2 hmod_eq; omega
     · dsimp only [starts] at hm1 hge1 hlt1 h2 hmod_eq; omega
-    · have h0 : (e ⟨0, hk_pos⟩).1 ≤ (e r₁).1 := e.monotone (by simp [Fin.le_def])
+    · have h0 : (e ⟨0, hk_pos⟩).val ≤ (e r₁).val := e.monotone (by simp [Fin.le_def])
       dsimp only [starts] at hm1 hge1 hlt1 h2 hmod_eq; omega
   have hinj : ∀ r₁ r₂ j₁ j₂, j₁ < lens r₁ → j₂ < lens r₂ →
       (p ^ j₁) ((p ^ starts r₁) d₀) = (p ^ j₂) ((p ^ starts r₂) d₀) →
@@ -404,28 +401,28 @@ private lemma cycle_cut_partition {α : Type*} [Finite α] (p : Equiv.Perm α) (
       · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
     rw [hstep_mod _ hlt1, hstep_mod _ hlt2] at hmod_eq; split_ifs at hmod_eq <;> omega
   have hcov : ∀ i : Fin L, ∃ (r : Fin k) (j : ℕ), j < lens r ∧
-      (p ^ j) ((p ^ starts r) d₀) = (p ^ i.1) d₀ := fun i ↦ by
-    by_cases hlt0 : i.1 < (e ⟨0, hk_pos⟩).1
-    · refine ⟨⟨k - 1, by omega⟩, L - (e ⟨k - 1, by omega⟩).1 + i.1, ?_, ?_⟩
+      (p ^ j) ((p ^ starts r) d₀) = (p ^ i.val) d₀ := fun i ↦ by
+    by_cases hlt0 : i.val < (e ⟨0, hk_pos⟩).val
+    · refine ⟨⟨k - 1, by omega⟩, L - (e ⟨k - 1, by omega⟩).val + i.val, ?_, ?_⟩
       · dsimp only [lens]; simp only [show ¬ (k - 1 + 1 < k) by omega, ↓reduceDIte]; omega
       · rw [hpow_add]; dsimp only [starts]
-        have hltL := (e ⟨k - 1, by omega⟩).2
-        have hadd : (e ⟨k - 1, by omega⟩).1 + (L - (e ⟨k - 1, by omega⟩).1 + i.1) =
-            L + i.1 := by omega
-        rw [hadd, Nat.add_mod_left, Nat.mod_eq_of_lt i.2]
-    · let T := Finset.univ.filter (fun r : Fin k ↦ (e r).1 ≤ i.1)
+        have hltL := (e ⟨k - 1, by omega⟩).isLt
+        have hadd : (e ⟨k - 1, by omega⟩).val + (L - (e ⟨k - 1, by omega⟩).val + i.val) =
+            L + i.val := by omega
+        rw [hadd, Nat.add_mod_left, Nat.mod_eq_of_lt i.isLt]
+    · let T := Finset.univ.filter (fun r : Fin k ↦ (e r).val ≤ i.val)
       have hTne : T.Nonempty :=
         ⟨⟨0, hk_pos⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by omega⟩⟩
       let r := T.max' hTne
-      have hr_le : (e r).1 ≤ i.1 := (Finset.mem_filter.mp (T.max'_mem hTne)).2
-      refine ⟨r, i.1 - (e r).1, ?_, ?_⟩
+      have hr_le : (e r).val ≤ i.val := (Finset.mem_filter.mp (T.max'_mem hTne)).2
+      refine ⟨r, i.val - (e r).val, ?_, ?_⟩
       · dsimp only [lens]; split_ifs with hr
-        · have hnot : ⟨r.1 + 1, hr⟩ ∉ T := fun h ↦ by
-            have hle := T.le_max' ⟨r.1 + 1, hr⟩ h; change r.1 + 1 ≤ r.1 at hle; omega
+        · have hnot : ⟨r.val + 1, hr⟩ ∉ T := fun h ↦ by
+            have hle := T.le_max' ⟨r.val + 1, hr⟩ h; change r.val + 1 ≤ r.val at hle; omega
           simp only [T, Finset.mem_filter, Finset.mem_univ, true_and, not_le] at hnot; omega
-        · have := i.2; omega
+        · have := i.isLt; omega
       · rw [hpow_add]; dsimp only [starts]
-        rw [show (e r).1 + (i.1 - (e r).1) = i.1 by omega, Nat.mod_eq_of_lt i.2]
+        rw [show (e r).val + (i.val - (e r).val) = i.val by omega, Nat.mod_eq_of_lt i.isLt]
   exact ⟨starts, lens, hstarts_lt, hlen_pos, hsum, hnot_cut, hinj, hcov⟩
 
 end CycleCutPartition
@@ -622,8 +619,8 @@ private lemma arc_small_canc_generic {r₁ r₂ : P.Rel} {L : ℕ} (hL : 1 ≤ L
     (hw₁ : IsGraphWalk (P.adj r₁) p₁) (hw₂ : IsGraphWalk (P.adj r₂) p₂)
     (hr₁ : IsReducedWalk p₁) (hr₂ : IsReducedWalk p₂)
     (hlbl : ∀ k : Fin L, P.lbl r₂ (p₂ k.castSucc) (p₂ k.succ) =
-      flipLetter (P.lbl r₁ (p₁ (⟨L - 1 - k.1, by omega⟩ : Fin L).castSucc)
-        (p₁ (⟨L - 1 - k.1, by omega⟩ : Fin L).succ)))
+      flipLetter (P.lbl r₁ (p₁ (⟨L - 1 - k.val, by omega⟩ : Fin L).castSucc)
+        (p₁ (⟨L - 1 - k.val, by omega⟩ : Fin L).succ)))
     (hno_match : ∀ (hr : r₁ = r₂) (τ : P.Deck r₁),
       hr ▸ p₂ ⟨L - 1, by omega⟩ ≠ P.act r₁ τ (p₁ ⟨1, by omega⟩)) :
     P.smallCancFactor * L < P.girth r₁ := by
@@ -677,19 +674,19 @@ private lemma rel_match_transport {M : CombMap} {fExt : Quotient (orbitSetoid M.
 private lemma bubble_face_walk (B : InteriorBubble P) (f : Quotient (orbitSetoid B.M.φ))
     (hf : f ≠ B.fExt) (a : B.M.Dart) (ha : faceOf B.M a = f) (L : ℕ) :
     let p : Fin (L + 1) → P.V (B.rel f hf) :=
-      fun t ↦ B.vMap f hf ((B.M.φ ^ t.1) a) ((faceOf_pow_φ B.M t.1 a).trans ha)
+      fun t ↦ B.vMap f hf ((B.M.φ ^ t.val) a) ((faceOf_pow_φ B.M t.val a).trans ha)
     IsGraphWalk (P.adj (B.rel f hf)) p ∧
-    (∀ i : Fin L, P.lbl (B.rel f hf) (p i.castSucc) (p i.succ) = B.lbl ((B.M.φ ^ i.1) a)) ∧
+    (∀ i : Fin L, P.lbl (B.rel f hf) (p i.castSucc) (p i.succ) = B.lbl ((B.M.φ ^ i.val) a)) ∧
     IsReducedWalk p := by
   intro p
   have hnext : ∀ i : Fin L,
-      B.vMap f hf (B.M.φ ((B.M.φ ^ i.1) a))
-        ((faceOf_φ B.M _).trans ((faceOf_pow_φ B.M i.1 a).trans ha)) = p i.succ := fun i ↦
+      B.vMap f hf (B.M.φ ((B.M.φ ^ i.val) a))
+        ((faceOf_φ B.M _).trans ((faceOf_pow_φ B.M i.val a).trans ha)) = p i.succ := fun i ↦
     dep_dart_congr (B.vMap f hf) (by rw [← Equiv.Perm.mul_apply, ← pow_succ']; rfl) _ _
   have hw : IsGraphWalk (P.adj (B.rel f hf)) p := fun i ↦ by
     rw [← hnext i]; exact B.vMap_adj f hf _ _
   have hlbl : ∀ i : Fin L, P.lbl (B.rel f hf) (p i.castSucc) (p i.succ) =
-      B.lbl ((B.M.φ ^ i.1) a) := fun i ↦ by
+      B.lbl ((B.M.φ ^ i.val) a) := fun i ↦ by
     rw [← hnext i]; exact B.vMap_lbl f hf _ _
   have hr : IsReducedWalk p := by
     rw [P.isReducedWalk_iff_isReducedWord hw, isReducedWord_def]
@@ -702,7 +699,7 @@ private lemma bubble_face_walk (B : InteriorBubble P) (f : Quotient (orbitSetoid
 
 /-- `M.σ.SameCycle` descends to `(M.deleteEdge d).σ.SameCycle`. -/
 private lemma deleteEdge_σ_sameCycle (M : CombMap) (d : M.Dart) (x y : (M.deleteEdge d).Dart)
-    (h : M.σ.SameCycle x.1.1 y.1.1) : (M.deleteEdge d).σ.SameCycle x y := by
+    (h : M.σ.SameCycle x.val.val y.val.val) : (M.deleteEdge d).σ.SameCycle x y := by
   let ad : {w : M.Dart // w ≠ d} := ⟨M.α d, M.α_no_fix d⟩
   let e : (M.deleteEdge d).Dart ≃ {z : {w : M.Dart // w ≠ d} // z ≠ ad} :=
     Equiv.subtypeEquivRight fun _ ↦
@@ -729,7 +726,7 @@ private lemma deleteEdge_sameFace_two_comps (M : CombMap) (hiso : IsEmpty M.Iso)
     ∃ (hφ1 : M.φ d₀ ≠ d₀ ∧ M.φ d₀ ≠ M.α d₀)
       (hφ2 : M.φ (M.α d₀) ≠ d₀ ∧ M.φ (M.α d₀) ≠ M.α d₀),
       IsEmpty M₁.Iso ∧ M₁.numComps = 2 ∧ M₁.eulerChar = 4 ∧
-      (∀ x y : M₁.Dart, M.σ.SameCycle x.1.1 y.1.1 → M₁.compSetoid.r x y) ∧
+      (∀ x y : M₁.Dart, M.σ.SameCycle x.val.val y.val.val → M₁.compSetoid.r x y) ∧
       (∀ x : M₁.Dart, M₁.compSetoid.r x ⟨⟨M.φ d₀, hφ1.1⟩, hφ1.2⟩ ∨
         M₁.compSetoid.r x ⟨⟨M.φ (M.α d₀), hφ2.1⟩, hφ2.2⟩) ∧
       ¬ M₁.compSetoid.r ⟨⟨M.φ d₀, hφ1.1⟩, hφ1.2⟩
@@ -753,7 +750,7 @@ private lemma deleteEdge_sameFace_two_comps (M : CombMap) (hiso : IsEmpty M.Iso)
   have h2c : M₁.numComps = 2 := by change (M.deleteEdge d₀).numComps = 2; rw [hdel.1, hconn]
   have hχ₁ : M₁.eulerChar = 4 := by
     change (M.deleteEdge d₀).eulerChar = 4; rw [hdel.2, hdel.1, hconn]; norm_num
-  have hM₁_σ : ∀ x y : M₁.Dart, M.σ.SameCycle x.1.1 y.1.1 → M₁.compSetoid.r x y := by
+  have hM₁_σ : ∀ x y : M₁.Dart, M.σ.SameCycle x.val.val y.val.val → M₁.compSetoid.r x y := by
     intro x y hsc_σ
     have hsc' := deleteEdge_σ_sameCycle M d₀ x y hsc_σ
     rcases (sameCycle_iff_exists_nat_pow M₁.σ x y).mp hsc' with ⟨k, rfl⟩
@@ -827,10 +824,11 @@ private lemma deleteEdge_sameFace_two_comps (M : CombMap) (hiso : IsEmpty M.Iso)
     | trans _ _ _ _ _ ih1 ih2 => exact ih1.trans ih2
   have hcover : ∀ x : M₁.Dart,
       M₁.compSetoid.r x p₁ ∨ M₁.compSetoid.r x p₂ := fun x ↦ by
-    have hx := (hQ_inv d₀ x.1.1 (compSetoid_all M hiso hconn d₀ x.1.1)).mp (Or.inl (Or.inl rfl))
+    have hx := (hQ_inv d₀ x.val.val (compSetoid_all M hiso hconn d₀ x.val.val)).mp (Or.inl
+        (Or.inl rfl))
     rcases hx with (h | h) | ⟨_, h⟩
-    · exact False.elim (x.1.2 h)
-    · exact False.elim (x.2 h)
+    · exact False.elim (x.val.property h)
+    · exact False.elim (x.property h)
     · exact h
   have hsep : ¬ M₁.compSetoid.r p₁ p₂ := fun hsame ↦ by
     have htop1 : ∀ z : M₁.Dart, M₁.compSetoid.r z p₁ := fun z ↦
@@ -904,30 +902,30 @@ private lemma shrink_interiorBubble (M : CombMap) (hiso : IsEmpty M.Iso) (hconn 
     have hφe_ne : M.φ e ≠ e ∧ M.φ e ≠ M.α e := (hαe_in (M.φ e)).mp he_ne
     have hφae_ne : M.φ (M.α e) ≠ e ∧ M.φ (M.α e) ≠ M.α e :=
       (hαe_in (M.φ (M.α e))).mp hae_ne
-    have hdel_φ_ne : ∀ x : M₁.Dart, M.φ x.1.1 ≠ e → M.φ x.1.1 ≠ M.α e →
-        (M₁.φ x).1.1 = M.φ x.1.1 := fun x h1 h2 ↦ by
+    have hdel_φ_ne : ∀ x : M₁.Dart, M.φ x.val.val ≠ e → M.φ x.val.val ≠ M.α e →
+        (M₁.φ x).val.val = M.φ x.val.val := fun x h1 h2 ↦ by
       rcases he_set with he | he
       · rw [he] at h1 h2; exact deleteEdge_φ_eq_of_ne M d₀ x h1 h2
       · rw [he, M.α_involution] at h2; rw [he] at h1
         exact deleteEdge_φ_eq_of_ne M d₀ x h2 h1
-    have hdel_φ_ae : ∀ x : M₁.Dart, M.φ x.1.1 = M.α e →
-        (M₁.φ x).1.1 = M.φ e := fun x h ↦ by
+    have hdel_φ_ae : ∀ x : M₁.Dart, M.φ x.val.val = M.α e →
+        (M₁.φ x).val.val = M.φ e := fun x h ↦ by
       rcases he_set with he | he
       · have hne1 : M.φ d₀ ≠ d₀ := by rw [← he]; exact hφe_ne.1
         rw [he] at h ⊢; exact deleteEdge_φ_of_eq_ad M d₀ x h hne1
       · rw [he, M.α_involution] at h; rw [he]
         exact deleteEdge_φ_of_eq_d M d₀ x h (by rw [he] at hφe_ne; exact hφe_ne.1)
-    have hx_not_e : ∀ x : C.Dart, M.φ x.1.1.1 ≠ e := fun x hx ↦ by
-      have hαx : M.σ (M.α x.1.1.1) = e := by rwa [CombMap.φ_apply] at hx
-      have hsc_q1 : M.σ.SameCycle (M.α x.1.1.1) q₁.1.1 := by
-        have h1 : M.σ.SameCycle (M.α x.1.1.1) (M.σ (M.σ (M.α x.1.1.1))) :=
+    have hx_not_e : ∀ x : C.Dart, M.φ x.val.val.val ≠ e := fun x hx ↦ by
+      have hαx : M.σ (M.α x.val.val.val) = e := by rwa [CombMap.φ_apply] at hx
+      have hsc_q1 : M.σ.SameCycle (M.α x.val.val.val) q₁.val.val := by
+        have h1 : M.σ.SameCycle (M.α x.val.val.val) (M.σ (M.σ (M.α x.val.val.val))) :=
           (sameCycle_iff_exists_nat_pow M.σ _ _).mpr ⟨2, by rw [pow_succ', pow_one]; rfl⟩
         rw [hαx, ← M.α_involution e, ← CombMap.φ_apply] at h1; exact h1
-      exact hp_sep (Relation.EqvGen.trans _ _ _ (Relation.EqvGen.symm _ _ x.2)
-        (Relation.EqvGen.trans _ _ _ (Relation.EqvGen.rel x.1 (M₁.α x.1) (Or.inl rfl))
-          (hM₁_σ (M₁.α x.1) q₁ hsc_q1)))
-    have hx_not_ext : ∀ x : C.Dart, faceOf M x.1.1.1 ≠ fExt := fun x hx ↦ by
-      have hφ_pow : ∀ k : ℕ, ((M₁.φ ^ k) dExt₁).1.1 = (M.φ ^ k) dExt := fun k ↦ by
+      exact hp_sep (Relation.EqvGen.trans _ _ _ (Relation.EqvGen.symm _ _ x.property)
+        (Relation.EqvGen.trans _ _ _ (Relation.EqvGen.rel x.val (M₁.α x.val) (Or.inl rfl))
+          (hM₁_σ (M₁.α x.val) q₁ hsc_q1)))
+    have hx_not_ext : ∀ x : C.Dart, faceOf M x.val.val.val ≠ fExt := fun x hx ↦ by
+      have hφ_pow : ∀ k : ℕ, ((M₁.φ ^ k) dExt₁).val.val = (M.φ ^ k) dExt := fun k ↦ by
         induction k with
         | zero => rfl
         | succ k ih =>
@@ -936,12 +934,12 @@ private lemma shrink_interiorBubble (M : CombMap) (hiso : IsEmpty M.Iso) (hconn 
             (fun h ↦ hfe (by rw [← h, faceOf_φ, ih, faceOf_pow_φ]; exact hdExt))
             (fun h ↦ hfe (hself_e.symm.trans
               (by rw [← h, faceOf_φ, ih, faceOf_pow_φ]; exact hdExt)))
-      rcases (sameCycle_iff_exists_nat_pow M.φ dExt x.1.1.1).mp
-          ((faceOf_eq_iff M dExt x.1.1.1).mp (hdExt.trans hx.symm)) with ⟨k, hk⟩
-      have hsc_ext : M₁.φ.SameCycle x.1 dExt₁ :=
-        ((sameCycle_iff_exists_nat_pow M₁.φ dExt₁ x.1).mpr
+      rcases (sameCycle_iff_exists_nat_pow M.φ dExt x.val.val.val).mp
+          ((faceOf_eq_iff M dExt x.val.val.val).mp (hdExt.trans hx.symm)) with ⟨k, hk⟩
+      have hsc_ext : M₁.φ.SameCycle x.val dExt₁ :=
+        ((sameCycle_iff_exists_nat_pow M₁.φ dExt₁ x.val).mpr
           ⟨k, Subtype.ext (Subtype.ext ((hφ_pow k).trans hk))⟩).symm
-      exact hp_sep (Relation.EqvGen.trans _ _ _ (Relation.EqvGen.symm _ _ x.2)
+      exact hp_sep (Relation.EqvGen.trans _ _ _ (Relation.EqvGen.symm _ _ x.property)
         (Relation.EqvGen.trans _ _ _ (comp_of_sameCycle_φ' M₁ hsc_ext) hExt_other))
     let yVal := M.φ⁻¹ (M.α e)
     have hy_φ : M.φ yVal = M.α e := M.φ.apply_symm_apply (M.α e)
@@ -950,24 +948,26 @@ private lemma shrink_interiorBubble (M : CombMap) (hiso : IsEmpty M.Iso) (hconn 
     let y₁ : M₁.Dart := ⟨⟨yVal, hy_ne.1⟩, hy_ne.2⟩
     have hy_in : M₁.compSetoid.r y₁ q₀ := by
       have hαy : M.σ (M.α yVal) = M.α e := by rwa [← CombMap.φ_apply]
-      have hsc_q0 : M.σ.SameCycle (M.α yVal) q₀.1.1 := by
+      have hsc_q0 : M.σ.SameCycle (M.α yVal) q₀.val.val := by
         have h1 : M.σ.SameCycle (M.α yVal) (M.σ (M.σ (M.α yVal))) :=
           (sameCycle_iff_exists_nat_pow M.σ _ _).mpr ⟨2, by rw [pow_succ', pow_one]; rfl⟩
         rwa [hαy, ← CombMap.φ_apply] at h1
       exact Relation.EqvGen.trans _ _ _ (Relation.EqvGen.rel y₁ (M₁.α y₁) (Or.inl rfl))
         (hM₁_σ (M₁.α y₁) q₀ hsc_q0)
     let xBad : C.Dart := ⟨y₁, hy_in⟩
-    have hCxBad : (C.φ xBad).1 = q₀ := Subtype.ext (Subtype.ext (hdel_φ_ae y₁ hy_φ))
-    have hCφ_ne : ∀ x : C.Dart, x ≠ xBad → (C.φ x).1.1.1 = M.φ x.1.1.1 := fun x hx ↦
-      hdel_φ_ne x.1 (hx_not_e x) fun heq ↦
+    have hCxBad : (C.φ xBad).val = q₀ := Subtype.ext (Subtype.ext (hdel_φ_ae y₁ hy_φ))
+    have hCφ_ne : ∀ x : C.Dart, x ≠ xBad → (C.φ x).val.val.val = M.φ x.val.val.val := fun x hx ↦
+      hdel_φ_ne x.val (hx_not_e x) fun heq ↦
         hx (Subtype.ext (Subtype.ext (Subtype.ext (M.φ.injective (heq.trans hy_φ.symm)))))
-    have hCφ_face : ∀ x : C.Dart, faceOf M (C.φ x).1.1.1 = faceOf M x.1.1.1 := fun x ↦ by
+    have hCφ_face : ∀ x : C.Dart, faceOf M (C.φ x).val.val.val = faceOf M x.val.val.val :=
+        fun x ↦ by
       by_cases hx : x = xBad
       · subst hx; rw [hCxBad]
         have h1 : faceOf M yVal = faceOf M (M.α e) := by rw [← faceOf_φ M yVal, hy_φ]
         exact (faceOf_φ M e).trans (hself_e.symm.trans h1.symm)
-      · rw [hCφ_ne x hx]; exact faceOf_φ M x.1.1.1
-    have hCsc_imp : ∀ x y : C.Dart, C.φ.SameCycle x y → faceOf M x.1.1.1 = faceOf M y.1.1.1 :=
+      · rw [hCφ_ne x hx]; exact faceOf_φ M x.val.val.val
+    have hCsc_imp : ∀ x y : C.Dart, C.φ.SameCycle x y →
+        faceOf M x.val.val.val = faceOf M y.val.val.val :=
       fun x y hxy ↦ by
         rcases (sameCycle_iff_exists_nat_pow C.φ x y).mp hxy with ⟨k, rfl⟩
         clear hxy
@@ -975,21 +975,21 @@ private lemma shrink_interiorBubble (M : CombMap) (hiso : IsEmpty M.Iso) (hconn 
         | zero => rfl
         | succ k ih => rw [pow_succ', Equiv.Perm.mul_apply, hCφ_face, ih]
     let fExtC := faceOf C xBad
-    have hfExtC_iff : ∀ x : C.Dart, faceOf C x = fExtC ↔ faceOf M x.1.1.1 = faceOf M e := by
+    have hfExtC_iff : ∀ x : C.Dart, faceOf C x = fExtC ↔ faceOf M x.val.val.val = faceOf M e := by
       have hy_face : faceOf M yVal = faceOf M e := by
         rw [← faceOf_φ M yVal, hy_φ]; exact hself_e
       intro x; constructor
       · intro hx; exact (hCsc_imp x xBad ((faceOf_eq_iff C x xBad).mp hx)).trans hy_face
       · intro hx
-        rcases (sameCycle_iff_exists_nat_pow M.φ x.1.1.1 yVal).mp
-            ((faceOf_eq_iff M x.1.1.1 yVal).mp (hx.trans hy_face.symm)) with ⟨k, hk⟩
+        rcases (sameCycle_iff_exists_nat_pow M.φ x.val.val.val yVal).mp
+            ((faceOf_eq_iff M x.val.val.val yVal).mp (hx.trans hy_face.symm)) with ⟨k, hk⟩
         have hex : ∃ n ≤ k, (C.φ ^ n) x = xBad := by
           induction k with
           | zero => exact ⟨0, le_rfl, Subtype.ext (Subtype.ext (Subtype.ext hk))⟩
           | succ k _ =>
             by_cases hhit : ∃ n ≤ k, (C.φ ^ n) x = xBad
             · rcases hhit with ⟨n, hn, hEq⟩; exact ⟨n, by omega, hEq⟩
-            · have hpow : ∀ n ≤ k + 1, ((C.φ ^ n) x).1.1.1 = (M.φ ^ n) x.1.1.1 := by
+            · have hpow : ∀ n ≤ k + 1, ((C.φ ^ n) x).val.val.val = (M.φ ^ n) x.val.val.val := by
                 intro n; induction n with
                 | zero => intro _; rfl
                 | succ n ihn =>
@@ -1002,56 +1002,56 @@ private lemma shrink_interiorBubble (M : CombMap) (hiso : IsEmpty M.Iso) (hconn 
         rcases hex with ⟨n, _, hn⟩
         exact Quotient.sound ((sameCycle_iff_exists_nat_pow C.φ x xBad).mpr ⟨n, hn⟩)
     let projF : Quotient (orbitSetoid C.φ) → Quotient (orbitSetoid M.φ) :=
-      Quotient.lift (fun x : C.Dart ↦ faceOf M x.1.1.1) hCsc_imp
+      Quotient.lift (fun x : C.Dart ↦ faceOf M x.val.val.val) hCsc_imp
     have hproj_ne : ∀ f, f ≠ fExtC → projF f ≠ fExt ∧ projF f ≠ faceOf M e :=
       fun f hf ↦ Quotient.inductionOn f
         (fun x hfx ↦ ⟨hx_not_ext x, fun heq ↦ hfx ((hfExtC_iff x).mpr heq)⟩) hf
     have hCdeg : ∀ x : C.Dart, vertOf C x ≠ vertOf C (C.φ xBad) → C.σ x ≠ x := by
       intro x hx hfix
-      have hne_q0 : ¬ M.σ.SameCycle x.1.1.1 (M.α e) := fun hsc_ae ↦ by
-        have hsc_q0 : M.σ.SameCycle x.1.1.1 q₀.1.1 := hsc_ae.trans
+      have hne_q0 : ¬ M.σ.SameCycle x.val.val.val (M.α e) := fun hsc_ae ↦ by
+        have hsc_q0 : M.σ.SameCycle x.val.val.val q₀.val.val := hsc_ae.trans
           ((sameCycle_iff_exists_nat_pow M.σ (M.α e) _).mpr ⟨1, by rw [pow_one]; rfl⟩)
-        have h1 : (M.deleteEdge d₀).σ.SameCycle x.1 (C.φ xBad).1 := by
-          rw [hCxBad]; exact deleteEdge_σ_sameCycle M d₀ x.1 q₀ hsc_q0
-        rcases (sameCycle_iff_exists_nat_pow M₁.σ x.1 (C.φ xBad).1).mp h1 with ⟨k, hk⟩
-        have hpow : ∀ n : ℕ, ((C.σ ^ n) x).1 = (M₁.σ ^ n) x.1 := fun n ↦ by
+        have h1 : (M.deleteEdge d₀).σ.SameCycle x.val (C.φ xBad).val := by
+          rw [hCxBad]; exact deleteEdge_σ_sameCycle M d₀ x.val q₀ hsc_q0
+        rcases (sameCycle_iff_exists_nat_pow M₁.σ x.val (C.φ xBad).val).mp h1 with ⟨k, hk⟩
+        have hpow : ∀ n : ℕ, ((C.σ ^ n) x).val = (M₁.σ ^ n) x.val := fun n ↦ by
           induction n with
           | zero => rfl
           | succ n ihn =>
             rw [pow_succ', Equiv.Perm.mul_apply, pow_succ', Equiv.Perm.mul_apply, ← ihn]; rfl
         exact hx (Quotient.sound ((sameCycle_iff_exists_nat_pow C.σ x (C.φ xBad)).mpr
           ⟨k, Subtype.ext ((hpow k).trans hk)⟩))
-      have hne_e : ¬ M.σ.SameCycle x.1.1.1 e := fun hsc_e ↦
-        hp_sep (Relation.EqvGen.trans _ _ _ (Relation.EqvGen.symm _ _ x.2)
-          (hM₁_σ x.1 q₁ (hsc_e.trans ((sameCycle_iff_exists_nat_pow M.σ e _).mpr
+      have hne_e : ¬ M.σ.SameCycle x.val.val.val e := fun hsc_e ↦
+        hp_sep (Relation.EqvGen.trans _ _ _ (Relation.EqvGen.symm _ _ x.property)
+          (hM₁_σ x.val q₁ (hsc_e.trans ((sameCycle_iff_exists_nat_pow M.σ e _).mpr
             ⟨1, by rw [pow_one]; change M.σ e = M.φ (M.α e)
                    rw [CombMap.φ_apply, M.α_involution]⟩))))
-      have hσ_ne_d : M.σ x.1.1.1 ≠ d₀ ∧ M.σ x.1.1.1 ≠ M.α d₀ := (hαe_in _).mpr
-        ⟨fun h ↦ hne_e ((sameCycle_iff_exists_nat_pow M.σ x.1.1.1 e).mpr
+      have hσ_ne_d : M.σ x.val.val.val ≠ d₀ ∧ M.σ x.val.val.val ≠ M.α d₀ := (hαe_in _).mpr
+        ⟨fun h ↦ hne_e ((sameCycle_iff_exists_nat_pow M.σ x.val.val.val e).mpr
            ⟨1, by rw [pow_one]; exact h⟩),
-         fun h ↦ hne_q0 ((sameCycle_iff_exists_nat_pow M.σ x.1.1.1 (M.α e)).mpr
+         fun h ↦ hne_q0 ((sameCycle_iff_exists_nat_pow M.σ x.val.val.val (M.α e)).mpr
            ⟨1, by rw [pow_one]; exact h⟩)⟩
-      have hCσ_val : (C.σ x).1.1.1 = M.σ x.1.1.1 := by
-        change ((M.deleteEdge d₀).σ x.1).1.1 = M.σ x.1.1.1
+      have hCσ_val : (C.σ x).val.val.val = M.σ x.val.val.val := by
+        change ((M.deleteEdge d₀).σ x.val).val.val = M.σ x.val.val.val
         rw [deleteEdge_σ_val]; dsimp only
         simp only [hσ_ne_d.1, hσ_ne_d.2, ↓reduceIte]
-      exact hσ_of_int (M.α x.1.1.1) (hx_not_ext (C.α x)) (by
+      exact hσ_of_int (M.α x.val.val.val) (hx_not_ext (C.α x)) (by
         rw [M.α_involution]
-        exact hCσ_val.symm.trans (congrArg (fun z : C.Dart ↦ z.1.1.1) hfix))
+        exact hCσ_val.symm.trans (congrArg (fun z : C.Dart ↦ z.val.val.val) hfix))
     have hvMap_next : ∀ (f : Quotient (orbitSetoid C.φ)) (hf : f ≠ fExtC) (x : C.Dart)
         (hx : faceOf C x = f),
-        vMap (projF f) (hproj_ne f hf).1 (C.φ x).1.1.1
+        vMap (projF f) (hproj_ne f hf).1 (C.φ x).val.val.val
             (by rw [← (faceOf_φ C x).trans hx]; rfl) =
-          vMap (projF f) (hproj_ne f hf).1 (M.φ x.1.1.1)
-            ((faceOf_φ M x.1.1.1).trans (by rw [← hx]; rfl)) := fun f hf x hx ↦
+          vMap (projF f) (hproj_ne f hf).1 (M.φ x.val.val.val)
+            ((faceOf_φ M x.val.val.val).trans (by rw [← hx]; rfl)) := fun f hf x hx ↦
       dep_dart_congr (vMap (projF f) (hproj_ne f hf).1)
         (hCφ_ne x fun h ↦ hf (hx.symm.trans (by rw [h]))) _ _
     have hvExt_next : ∀ (x : C.Dart) (hx : faceOf C x = fExtC),
         (if x = xBad then vMap (faceOf M e) hfe (M.α e) hself_e
-         else vMap (faceOf M e) hfe (C.φ x).1.1.1
+         else vMap (faceOf M e) hfe (C.φ x).val.val.val
            ((hfExtC_iff _).mp ((faceOf_φ C x).trans hx))) =
-        vMap (faceOf M e) hfe (M.φ x.1.1.1)
-          ((faceOf_φ M x.1.1.1).trans ((hfExtC_iff x).mp hx)) := fun x hx ↦ by
+        vMap (faceOf M e) hfe (M.φ x.val.val.val)
+          ((faceOf_φ M x.val.val.val).trans ((hfExtC_iff x).mp hx)) := fun x hx ↦ by
       by_cases hxb : x = xBad
       · subst hxb; simp only [↓reduceIte]
         exact dep_dart_congr (vMap (faceOf M e) hfe) hy_φ.symm _ _
@@ -1059,63 +1059,66 @@ private lemma shrink_interiorBubble (M : CombMap) (hiso : IsEmpty M.Iso) (hconn 
         exact dep_dart_congr (vMap (faceOf M e) hfe) (hCφ_ne x hxb) _ _
     refine ⟨{
       M := C, hiso := M₁.restrictComp_isEmpty_iso q₀, hconn := M₁.restrictComp_numComps q₀
-      hpl := hrc.1, fExt := fExtC, lbl := fun x ↦ lbl x.1.1.1, lbl_α := fun x ↦ lbl_α x.1.1.1
+      hpl := hrc.1, fExt := fExtC, lbl := fun x ↦ lbl x.val.val.val, lbl_α :=
+          fun x ↦ lbl_α x.val.val.val
       rel := fun f hf ↦ rel (projF f) (hproj_ne f hf).1
-      vMap := fun f hf x hx ↦ vMap (projF f) (hproj_ne f hf).1 x.1.1.1 (by rw [← hx]; rfl)
+      vMap := fun f hf x hx ↦ vMap (projF f) (hproj_ne f hf).1 x.val.val.val (by rw [← hx]; rfl)
       vMap_adj := fun f hf x hx ↦ by
-        rw [hvMap_next f hf x hx]; exact vMap_adj (projF f) (hproj_ne f hf).1 x.1.1.1 _
+        rw [hvMap_next f hf x hx]; exact vMap_adj (projF f) (hproj_ne f hf).1 x.val.val.val _
       vMap_lbl := fun f hf x hx ↦ by
-        rw [hvMap_next f hf x hx]; exact vMap_lbl (projF f) (hproj_ne f hf).1 x.1.1.1 _
+        rw [hvMap_next f hf x hx]; exact vMap_lbl (projF f) (hproj_ne f hf).1 x.val.val.val _
       hnb := fun x hx ↦ by
-        rw [hCφ_ne x fun h ↦ hx (by rw [h])]; exact hnb x.1.1.1 (hx_not_ext x)
+        rw [hCφ_ne x fun h ↦ hx (by rw [h])]; exact hnb x.val.val.val (hx_not_ext x)
       hnm := fun x hf₁ hf₂ hne hr τ hmatch ↦ by
-        have hneM : faceOf M x.1.1.1 ≠ faceOf M (M.α x.1.1.1) := fun heq ↦
+        have hneM : faceOf M x.val.val.val ≠ faceOf M (M.α x.val.val.val) := fun heq ↦
           hne (Quotient.sound ((M₁.restrictComp_φ_sameCycle q₀ x (C.α x)).mpr (by
-            have hne_fe : faceOf M x.1.1.1 ≠ faceOf M e := (hproj_ne (faceOf C x) hf₁).2
-            have hφ_pow : ∀ k : ℕ, ((M₁.φ ^ k) x.1).1.1 = (M.φ ^ k) x.1.1.1 := fun k ↦ by
+            have hne_fe : faceOf M x.val.val.val ≠ faceOf M e := (hproj_ne (faceOf C x) hf₁).2
+            have hφ_pow : ∀ k : ℕ, ((M₁.φ ^ k) x.val).val.val = (M.φ ^ k) x.val.val.val :=
+                fun k ↦ by
               induction k with
               | zero => rfl
               | succ k ih =>
                 rw [pow_succ', Equiv.Perm.mul_apply, pow_succ', Equiv.Perm.mul_apply, ← ih]
                 exact hdel_φ_ne _ (fun h ↦ hne_fe (by rw [← h, faceOf_φ, ih, faceOf_pow_φ]))
                   (fun h ↦ hne_fe (by rw [← hself_e, ← h, faceOf_φ, ih, faceOf_pow_φ]))
-            rcases (sameCycle_iff_exists_nat_pow M.φ x.1.1.1 (M.α x.1.1.1)).mp
+            rcases (sameCycle_iff_exists_nat_pow M.φ x.val.val.val (M.α x.val.val.val)).mp
                 ((faceOf_eq_iff M _ _).mp heq) with ⟨k, hk⟩
-            exact (sameCycle_iff_exists_nat_pow M₁.φ x.1 (C.α x).1).mpr
+            exact (sameCycle_iff_exists_nat_pow M₁.φ x.val (C.α x).val).mpr
               ⟨k, Subtype.ext (Subtype.ext ((hφ_pow k).trans hk))⟩)))
-        exact hnm x.1.1.1 (hx_not_ext x) (hx_not_ext (C.α x)) hneM hr τ (by
-          rw [← dep_dart_congr (vMap (faceOf M x.1.1.1) (hx_not_ext x))
-            (hCφ_ne x fun h ↦ hf₁ (by rw [h])) (by rw [hCφ_face x]) (faceOf_φ M x.1.1.1)]
+        exact hnm x.val.val.val (hx_not_ext x) (hx_not_ext (C.α x)) hneM hr τ (by
+          rw [← dep_dart_congr (vMap (faceOf M x.val.val.val) (hx_not_ext x))
+            (hCφ_ne x fun h ↦ hf₁ (by rw [h])) (by rw [hCφ_face x]) (faceOf_φ M x.val.val.val)]
           exact hmatch)
       xBad := xBad, hxBad_mem := rfl, hdeg := hCdeg
       rExt := rel (faceOf M e) hfe
-      vExt := fun x hx ↦ vMap (faceOf M e) hfe x.1.1.1 ((hfExtC_iff x).mp hx)
+      vExt := fun x hx ↦ vMap (faceOf M e) hfe x.val.val.val ((hfExtC_iff x).mp hx)
       vExtEnd := vMap (faceOf M e) hfe (M.α e) hself_e
       vExt_adj := fun x hx ↦ by
-        rw [hvExt_next x hx]; exact vMap_adj (faceOf M e) hfe x.1.1.1 ((hfExtC_iff x).mp hx)
+        rw [hvExt_next x hx]; exact vMap_adj (faceOf M e) hfe x.val.val.val ((hfExtC_iff x).mp hx)
       vExt_lbl := fun x hx ↦ by
-        rw [hvExt_next x hx]; exact vMap_lbl (faceOf M e) hfe x.1.1.1 ((hfExtC_iff x).mp hx)
-      hnb_ext := fun x _ hxb ↦ by rw [hCφ_ne x hxb]; exact hnb x.1.1.1 (hx_not_ext x)
+        rw [hvExt_next x hx]; exact vMap_lbl (faceOf M e) hfe x.val.val.val ((hfExtC_iff x).mp hx)
+      hnb_ext := fun x _ hxb ↦ by rw [hCφ_ne x hxb]; exact hnb x.val.val.val (hx_not_ext x)
       hnm_ext := fun x hf₁ hf₂ hr τ hmatch ↦ by
-        have hfe_eq : faceOf M (M.α x.1.1.1) = faceOf M e := (hfExtC_iff (C.α x)).mp hf₂
-        have hneM : faceOf M x.1.1.1 ≠ faceOf M (M.α x.1.1.1) := by
+        have hfe_eq : faceOf M (M.α x.val.val.val) = faceOf M e := (hfExtC_iff (C.α x)).mp hf₂
+        have hneM : faceOf M x.val.val.val ≠ faceOf M (M.α x.val.val.val) := by
           rw [hfe_eq]; exact (hproj_ne (faceOf C x) hf₁).2
-        have hstep : vMap (faceOf M x.1.1.1) (hx_not_ext x) (C.φ x).1.1.1
+        have hstep : vMap (faceOf M x.val.val.val) (hx_not_ext x) (C.φ x).val.val.val
             (by rw [hCφ_face x]) =
-            vMap (faceOf M x.1.1.1) (hx_not_ext x) (M.φ x.1.1.1) (faceOf_φ M x.1.1.1) :=
-          dep_dart_congr (vMap (faceOf M x.1.1.1) (hx_not_ext x))
-            (hCφ_ne x fun h ↦ hf₁ (by rw [h])) _ (faceOf_φ M x.1.1.1)
+            vMap (faceOf M x.val.val.val) (hx_not_ext x) (M.φ x.val.val.val)
+                (faceOf_φ M x.val.val.val) :=
+          dep_dart_congr (vMap (faceOf M x.val.val.val) (hx_not_ext x))
+            (hCφ_ne x fun h ↦ hf₁ (by rw [h])) _ (faceOf_φ M x.val.val.val)
         have htr : ∀ {g₁ g₂ : Quotient (orbitSetoid M.φ)} (hg : g₁ = g₂)
-            (h1 : g₁ ≠ fExt) (h2 : g₂ ≠ fExt) (hd1 : faceOf M (M.α x.1.1.1) = g₁)
-            (hd2 : faceOf M (M.α x.1.1.1) = g₂)
-            (hr1 : rel (faceOf M x.1.1.1) (hx_not_ext x) = rel g₁ h1) {w},
-            hr1 ▸ vMap g₁ h1 (M.α x.1.1.1) hd1 = w →
-            ∃ hr2 : rel (faceOf M x.1.1.1) (hx_not_ext x) = rel g₂ h2,
-              hr2 ▸ vMap g₂ h2 (M.α x.1.1.1) hd2 = w := by
+            (h1 : g₁ ≠ fExt) (h2 : g₂ ≠ fExt) (hd1 : faceOf M (M.α x.val.val.val) = g₁)
+            (hd2 : faceOf M (M.α x.val.val.val) = g₂)
+            (hr1 : rel (faceOf M x.val.val.val) (hx_not_ext x) = rel g₁ h1) {w},
+            hr1 ▸ vMap g₁ h1 (M.α x.val.val.val) hd1 = w →
+            ∃ hr2 : rel (faceOf M x.val.val.val) (hx_not_ext x) = rel g₂ h2,
+              hr2 ▸ vMap g₂ h2 (M.α x.val.val.val) hd2 = w := by
           rintro _ _ rfl _ _ _ _ hr1 _ hm; exact ⟨hr1, hm⟩
         obtain ⟨hr2, hmatch2⟩ := htr hfe_eq.symm hfe (hx_not_ext (C.α x)) hfe_eq rfl hr
           (hmatch.trans (congrArg _ hstep))
-        exact hnm x.1.1.1 (hx_not_ext x) (hx_not_ext (C.α x)) hneM hr2 τ hmatch2 }, hcard_lt⟩
+        exact hnm x.val.val.val (hx_not_ext x) (hx_not_ext (C.α x)) hneM hr2 τ hmatch2 }, hcard_lt⟩
   rcases hcover dExt₁ with h1 | h2
   · have hφ1' : M.φ (M.α (M.α d₀)) ≠ d₀ ∧ M.φ (M.α (M.α d₀)) ≠ M.α d₀ := by
       rw [M.α_involution]; exact hφ1
@@ -1152,7 +1155,7 @@ private lemma not_interiorBubble (hK : 6 ≤ P.smallCancFactor) :
       fun x hx hfix ↦ B.hnb x (hx.symm ▸ hg) (by rw [CombMap.φ_apply, hfix, B.lbl_α])
     let isCut : B.M.Dart → Prop :=
       fun d ↦ 3 ≤ vertDeg B.M (vertOf B.M d) ∨ d = B.M.α B.xBad
-    let S : Finset (Fin L) := Finset.univ.filter (fun i ↦ isCut ((B.M.φ ^ i.1) d₀))
+    let S : Finset (Fin L) := Finset.univ.filter (fun i ↦ isCut ((B.M.φ ^ i.val) d₀))
     have hSne : S.Nonempty := by
       by_contra hempty
       rw [Finset.not_nonempty_iff_eq_empty] at hempty
@@ -1183,17 +1186,17 @@ private lemma not_interiorBubble (hK : 6 ≤ P.smallCancFactor) :
       exact hno_cut (B.M.α B.xBad) ((h2f.1 B.xBad hxBad_opp).trans hd₀) (Or.inr rfl)
     have hScard : S.card ≤ 6 := by
       let S₁ : Finset (Fin L) :=
-        Finset.univ.filter (fun i ↦ 3 ≤ vertDeg B.M (vertOf B.M ((B.M.φ ^ i.1) d₀)))
+        Finset.univ.filter (fun i ↦ 3 ≤ vertDeg B.M (vertOf B.M ((B.M.φ ^ i.val) d₀)))
       let S₂ : Finset (Fin L) :=
-        Finset.univ.filter (fun i ↦ (B.M.φ ^ i.1) d₀ = B.M.α B.xBad)
+        Finset.univ.filter (fun i ↦ (B.M.φ ^ i.val) d₀ = B.M.α B.xBad)
       have hsub : S ⊆ S₁ ∪ S₂ := fun i hi ↦ by
         simp only [S, S₁, S₂, Finset.mem_filter, Finset.mem_univ, true_and,
           Finset.mem_union] at hi ⊢; exact hi
       have hS₁ : S₁.card ≤ branchCard B.M g := by
         unfold branchCard
-        exact Finset.card_le_card_of_injOn (fun i : Fin L ↦ (B.M.φ ^ i.1) d₀)
+        exact Finset.card_le_card_of_injOn (fun i : Fin L ↦ (B.M.φ ^ i.val) d₀)
           (fun i hi ↦ Finset.mem_filter.mpr
-            ⟨Finset.mem_univ _, (faceOf_pow_φ B.M i.1 d₀).trans hd₀,
+            ⟨Finset.mem_univ _, (faceOf_pow_φ B.M i.val d₀).trans hd₀,
               (Finset.mem_filter.mp hi).2⟩)
           (fun i _ j _ heq ↦ pow_injOn_fin_cycleLen B.M.φ d₀ heq)
       have hS₂ : S₂.card ≤ 1 := Finset.card_le_one.mpr fun i hi j hj ↦
@@ -1240,34 +1243,34 @@ private lemma not_interiorBubble (hK : 6 ≤ P.smallCancFactor) :
             exact hnot_cut r (lens r - 1 - k) (by omega) (by omega)
               (Or.inr (by rw [← hEq, B.M.α_involution]))
         let p₂ : Fin (lens r + 1) → P.V B.rExt := fun t ↦
-          if ht : t.1 < lens r then
-            B.vExt ((B.M.φ ^ t.1) e₀) ((faceOf_pow_φ B.M t.1 e₀).trans (he₀_face.trans hfe))
+          if ht : t.val < lens r then
+            B.vExt ((B.M.φ ^ t.val) e₀) ((faceOf_pow_φ B.M t.val e₀).trans (he₀_face.trans hfe))
           else
             if B.M.α a = B.xBad then B.vExtEnd
             else B.vExt (B.M.φ (B.M.α a)) ((faceOf_φ B.M _).trans hfe)
         have hp₂_step : ∀ k : Fin (lens r), P.adj B.rExt (p₂ k.castSucc) (p₂ k.succ) ∧
             P.lbl B.rExt (p₂ k.castSucc) (p₂ k.succ) =
-              B.lbl ((B.M.φ ^ k.1) e₀) := fun k ↦ by
-          have h1 := B.vExt_adj ((B.M.φ ^ k.1) e₀)
-            ((faceOf_pow_φ B.M k.1 e₀).trans (he₀_face.trans hfe))
-          have h2 := B.vExt_lbl ((B.M.φ ^ k.1) e₀)
-            ((faceOf_pow_φ B.M k.1 e₀).trans (he₀_face.trans hfe))
-          have hp1 : p₂ k.castSucc = B.vExt ((B.M.φ ^ k.1) e₀)
-              ((faceOf_pow_φ B.M k.1 e₀).trans (he₀_face.trans hfe)) := by
-            dsimp only [p₂]; simp only [Fin.val_castSucc, k.2, ↓reduceDIte]
-          by_cases hlast : k.1 + 1 < lens r
-          · simp only [hne_bad k.1 hlast, ↓reduceIte] at h1 h2
-            have hp2 : p₂ k.succ = B.vExt (B.M.φ ((B.M.φ ^ k.1) e₀))
-                ((faceOf_φ B.M _).trans ((faceOf_pow_φ B.M k.1 e₀).trans
+              B.lbl ((B.M.φ ^ k.val) e₀) := fun k ↦ by
+          have h1 := B.vExt_adj ((B.M.φ ^ k.val) e₀)
+            ((faceOf_pow_φ B.M k.val e₀).trans (he₀_face.trans hfe))
+          have h2 := B.vExt_lbl ((B.M.φ ^ k.val) e₀)
+            ((faceOf_pow_φ B.M k.val e₀).trans (he₀_face.trans hfe))
+          have hp1 : p₂ k.castSucc = B.vExt ((B.M.φ ^ k.val) e₀)
+              ((faceOf_pow_φ B.M k.val e₀).trans (he₀_face.trans hfe)) := by
+            dsimp only [p₂]; simp only [Fin.val_castSucc, k.isLt, ↓reduceDIte]
+          by_cases hlast : k.val + 1 < lens r
+          · simp only [hne_bad k.val hlast, ↓reduceIte] at h1 h2
+            have hp2 : p₂ k.succ = B.vExt (B.M.φ ((B.M.φ ^ k.val) e₀))
+                ((faceOf_φ B.M _).trans ((faceOf_pow_φ B.M k.val e₀).trans
                   (he₀_face.trans hfe))) := by
               dsimp only [p₂]; simp only [Fin.val_succ, hlast, ↓reduceDIte]
               exact dep_dart_congr B.vExt (by rw [pow_succ', Equiv.Perm.mul_apply]) _ _
             rw [hp1, hp2]; exact ⟨h1, h2⟩
-          · have hek : (B.M.φ ^ k.1) e₀ = B.M.α a := by
-              rw [hopp.2.1 k.1 k.2, show lens r - 1 - k.1 = 0 by omega]; simp
-            have hp2 : p₂ k.succ = if (B.M.φ ^ k.1) e₀ = B.xBad then B.vExtEnd
-                else B.vExt (B.M.φ ((B.M.φ ^ k.1) e₀))
-                  ((faceOf_φ B.M _).trans ((faceOf_pow_φ B.M k.1 e₀).trans
+          · have hek : (B.M.φ ^ k.val) e₀ = B.M.α a := by
+              rw [hopp.2.1 k.val k.isLt, show lens r - 1 - k.val = 0 by omega]; simp
+            have hp2 : p₂ k.succ = if (B.M.φ ^ k.val) e₀ = B.xBad then B.vExtEnd
+                else B.vExt (B.M.φ ((B.M.φ ^ k.val) e₀))
+                  ((faceOf_φ B.M _).trans ((faceOf_pow_φ B.M k.val e₀).trans
                     (he₀_face.trans hfe))) := by
               dsimp only [p₂]; simp only [Fin.val_succ, hlast, ↓reduceDIte]
               by_cases hb : B.M.α a = B.xBad <;> simp only [hb, hek, ↓reduceIte]
@@ -1284,8 +1287,8 @@ private lemma not_interiorBubble (hK : 6 ≤ P.smallCancFactor) :
         exact lt_of_lt_of_le (arc_small_canc_generic (hlen_pos r) _ p₂ hp₁.1
           (fun k ↦ (hp₂_step k).1) hp₁.2.2 hp₂_r
           (fun k ↦ by
-            rw [(hp₂_step k).2, hp₁.2.1 ⟨lens r - 1 - k.1, by omega⟩,
-              hopp.2.1 k.1 k.2, B.lbl_α])
+            rw [(hp₂_step k).2, hp₁.2.1 ⟨lens r - 1 - k.val, by omega⟩,
+              hopp.2.1 k.val k.isLt, B.lbl_α])
           (fun hr τ hmatch ↦ by
             have hlast : p₂ ⟨lens r - 1, by omega⟩ = B.vExt (B.M.α a) hfe := by
               dsimp only [p₂]
@@ -1303,7 +1306,7 @@ private lemma not_interiorBubble (hK : 6 ≤ P.smallCancFactor) :
         have hp₂ := bubble_face_walk B f' hfe e₀ he₀_face (lens r)
         exact lt_of_lt_of_le (arc_small_canc_generic (hlen_pos r) _ _ hp₁.1 hp₂.1 hp₁.2.2
           hp₂.2.2 (fun k ↦ by
-            rw [hp₂.2.1 k, hp₁.2.1 ⟨lens r - 1 - k.1, by omega⟩, hopp.2.1 k.1 k.2,
+            rw [hp₂.2.1 k, hp₁.2.1 ⟨lens r - 1 - k.val, by omega⟩, hopp.2.1 k.val k.isLt,
               B.lbl_α])
           (fun hr τ hmatch ↦ by
             dsimp only at hmatch
@@ -1383,11 +1386,11 @@ private def mk_pureArc (D : ThetaDiagram P) (hred : D.IsReduced) (hns : D.NoSpur
   have hlbl_fw : ∀ (g : Quotient (orbitSetoid D.M.φ)) (hg : g ≠ D.fExt) (x : D.M.Dart)
       (hx : faceOf D.M x = g) (i : Fin L),
       P.lbl (D.rel g hg) (D.faceWalk g hg x hx L i.castSucc) (D.faceWalk g hg x hx L i.succ) =
-        D.lbl ((D.M.φ ^ i.1) x) := fun g hg x hx i ↦ by
+        D.lbl ((D.M.φ ^ i.val) x) := fun g hg x hx i ↦ by
     have h1 := D.walkWord_faceWalk g hg x hx L
     have hget :
-        (walkWord (P.lbl (D.rel g hg)) (D.faceWalk g hg x hx L))[i.1]'(by simp) =
-          ((List.finRange L).map fun j ↦ D.lbl ((D.M.φ ^ j.1) x))[i.1]'(by simp) := by
+        (walkWord (P.lbl (D.rel g hg)) (D.faceWalk g hg x hx L))[i.val]'(by simp) =
+          ((List.finRange L).map fun j ↦ D.lbl ((D.M.φ ^ j.val) x))[i.val]'(by simp) := by
       simp [h1]
     simpa [walkWord_def] using hget
   let p₁ := D.faceWalk f hf a ha L
@@ -1396,8 +1399,8 @@ private def mk_pureArc (D : ThetaDiagram P) (hred : D.IsReduced) (hns : D.NoSpur
     (D.isGraphWalk_faceWalk f' hfe e₀ he₀ L) (D.isReducedWalk_faceWalk hred.1 f hf a ha L)
     (D.isReducedWalk_faceWalk hred.1 f' hfe e₀ he₀ L)
     (fun k ↦ by
-      rw [hlbl_fw f' hfe e₀ he₀ k, hlbl_fw f hf a ha ⟨L - 1 - k.1, by omega⟩,
-        hopp.2.1 k.1 k.2, D.lbl_α])
+      rw [hlbl_fw f' hfe e₀ he₀ k, hlbl_fw f hf a ha ⟨L - 1 - k.val, by omega⟩,
+        hopp.2.1 k.val k.isLt, D.lbl_α])
     (fun hr τ hmatch ↦ by
       have hlast : p₂ ⟨L - 1, by omega⟩ = D.vMap f' hfe (D.M.α a) rfl := by
         change D.vMap f' hfe ((D.M.φ ^ (L - 1)) e₀) _ = _
@@ -1434,14 +1437,14 @@ theorem exists_greendlinger_pure_arcs (D : ThetaDiagram P) (hred : D.IsReduced)
   have hL_eq : D.faceLen f = L := by rw [← hd₀, D.faceLen_eq_cycleLen d₀]
   have hL_pos : 0 < L := cycleLen_pos D.M.φ d₀
   let isBranch : D.M.Dart → Prop := fun d ↦ 3 ≤ vertDeg D.M (vertOf D.M d)
-  let S : Finset (Fin L) := Finset.univ.filter (fun i ↦ isBranch ((D.M.φ ^ i.1) d₀))
+  let S : Finset (Fin L) := Finset.univ.filter (fun i ↦ isBranch ((D.M.φ ^ i.val) d₀))
   have hScard : S.card = branchCard D.M f := by
     unfold branchCard
-    refine Finset.card_bij (fun i _ ↦ (D.M.φ ^ i.1) d₀) (fun i hi ↦ ?_)
+    refine Finset.card_bij (fun i _ ↦ (D.M.φ ^ i.val) d₀) (fun i hi ↦ ?_)
       (fun i _ j _ heq ↦ pow_injOn_fin_cycleLen D.M.φ d₀ heq) (fun d hd ↦ ?_)
     · simp only [S, isBranch, Finset.mem_filter, Finset.mem_univ, true_and] at hi
       exact Finset.mem_filter.mpr
-        ⟨Finset.mem_univ _, (faceOf_pow_φ D.M i.1 d₀).trans hd₀, hi⟩
+        ⟨Finset.mem_univ _, (faceOf_pow_φ D.M i.val d₀).trans hd₀, hi⟩
     · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hd
       rcases (sameCycle_iff_exists_nat_pow D.M.φ d₀ d).mp
           ((faceOf_eq_iff D.M d₀ d).mp (hd₀.trans hd.1.symm)) with ⟨k, hk⟩
@@ -1476,18 +1479,15 @@ theorem exists_greendlinger_pure_arcs (D : ThetaDiagram P) (hred : D.IsReduced)
       omega
     let arc₀ : PureArc D f hf := mk_pureArc D hred hns hK f hf d₀ hd₀ L hL_pos hdeg2
     refine ⟨f, hf, 1, fun _ ↦ arc₀, le_rfl, by omega, ?_, ?_, ?_⟩
-    · simp only [Finset.univ_unique, Fin.default_eq_zero, Finset.sum_singleton]
-      exact hL_eq.symm
+    · simp only [Finset.univ_unique, Fin.default_eq_zero, Finset.sum_singleton]; exact hL_eq.symm
     · intro r₁ r₂ j₁ j₂ hj₁ hj₂ heq
-      refine ⟨Subsingleton.elim r₁ r₂, ?_⟩
-      exact congrArg Fin.val
-        (@pow_injOn_fin_cycleLen _ _ D.M.φ d₀ ⟨j₁, hj₁⟩ ⟨j₂, hj₂⟩ heq)
+      exact ⟨Subsingleton.elim r₁ r₂,
+        congrArg Fin.val (@pow_injOn_fin_cycleLen _ _ D.M.φ d₀ ⟨j₁, hj₁⟩ ⟨j₂, hj₂⟩ heq)⟩
     · intro d hd
       rcases (sameCycle_iff_exists_nat_pow D.M.φ d₀ d).mp
           ((faceOf_eq_iff D.M d₀ d).mp (hd₀.trans hd.symm)) with ⟨k, hk⟩
-      refine ⟨0, k % L, Nat.mod_lt k hL_pos, ?_⟩
-      change (D.M.φ ^ (k % L)) d₀ = d
-      rw [pow_mod_cycleLen, hk]
+      exact ⟨0, k % L, Nat.mod_lt k hL_pos, by
+        change (D.M.φ ^ (k % L)) d₀ = d; rw [pow_mod_cycleLen, hk]⟩
 
 end PureArcGreendlinger
 

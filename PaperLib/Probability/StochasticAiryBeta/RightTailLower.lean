@@ -29,6 +29,11 @@ Birnbaum's Gaussian tail lower bound from `MillsRatio`.
 * `ProbabilityTheory.twBetaLaw_Ioi_pos`: strict positivity `(twBetaLaw β).real (Ioi a) > 0`.
 * `ProbabilityTheory.eventually_le_rpow_neg_three_halves_mul_log_twBetaLaw_Ioi`: asymptotic
   right-tail lower bound `-(2 / 3) * β - ε ≤ a ^ (-3 / 2) * log ((twBetaLaw β).real (Ioi a))`.
+
+## References
+
+* Virginia Pedreira, *Stochastic comparisons of Tracy-Widom β distributions*, arXiv:2209.09386
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -383,7 +388,7 @@ private lemma canonicalWienerMeasure_hasLaw_wienerAiryQuadIntegral_zero {L : ℝ
     have hind_dW : iIndepFun dW μ := by
       simpa [τ, dW, t] using iIndepFun_increments_Ioc hL N
     have hdW_law (j : Fin (N + 1)) :
-        HasLaw (dW j) (gaussianReal 0 (nndist (τ N (j.val + 1) : ℝ) (τ N j.val : ℝ))) μ :=
+        HasLaw (dW j) (gaussianReal 0 (nnDist (τ N (j.val + 1) : ℝ) (τ N j.val : ℝ))) μ :=
       hW.hasLaw_sub (τ N (j.val + 1)) (τ N j.val)
     have hvec_gauss : HasGaussianLaw (fun (γ : C(ℝ≥0, ℝ)) j ↦ dW j γ) μ :=
       hind_dW.hasGaussianLaw fun j ↦ (hdW_law j).hasGaussianLaw
@@ -428,7 +433,7 @@ private lemma canonicalWienerMeasure_hasLaw_wienerAiryQuadIntegral_zero {L : ℝ
             w j ^ 2 * (t N (j.val + 1) - t N j.val) := by
         rw [covariance_self (hmem2 j).aemeasurable,
           variance_const_mul, (hdW_law j).variance_eq, variance_id_gaussianReal,
-          coe_nndist, Real.dist_eq, hτ_coe, hτ_coe,
+          coe_nnDist, Real.dist_eq, hτ_coe, hτ_coe,
           abs_of_nonneg (sub_nonneg.mpr (ht_lt N j).le)]
       have hsum1 : ∑ j₁ : Fin (N + 1), ∑ j₂ : Fin (N + 1),
           cov[fun γ ↦ w j₁ * dW j₁ γ, fun γ ↦ w j₂ * dW j₂ γ; μ] =
@@ -742,7 +747,7 @@ private lemma solitonID_pos {R : ℝ} (hR : 0 < R) : 0 < solitonID R := by
 private lemma solitonID_le (R : ℝ) (hR : 0 < R) : solitonID R ≤ 2 / 3 := by
   rw [solitonID_eq]
   have hpow : Real.tanh R ^ 3 ≤ 1 :=
-    pow_le_one₀ (Real.tanh_nonneg hR.le) (Real.tanh_lt_one R).le
+    pow_le_one₀ (Real.tanh_nonneg_iff.mpr hR.le) (Real.tanh_lt_one R).le
   linarith
 
 private lemma solitonShape_continuous (R : ℝ) : Continuous (solitonShape R) := by

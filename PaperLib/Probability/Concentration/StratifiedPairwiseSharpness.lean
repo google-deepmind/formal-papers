@@ -31,6 +31,11 @@ McDiarmid/covering-number PAC bounds in `StratifiedPairwisePAC`:
   `ProbabilityTheory.measureReal_unitPairwiseScore_abs_sub_ge_ge`,
   `ProbabilityTheory.measureReal_unitPairwiseScore_abs_sub_ge_ge_one_twelfth`,
   `ProbabilityTheory.measureReal_sSup_unitMeasurablePairwiseClass_ge_one_eq_one`
+
+## References
+
+* Jesse Friedbaum, Sudarshan Adiga, Ravi Tandon, *Fine-Grained Uncertainty Quantification via
+  Collisions*, arXiv:2411.12127 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -248,12 +253,15 @@ private lemma moments_iid_fin {β : Type*} [MeasurableSpace β] (ν : Measure β
         Integrable.of_bound (hS_meas.pow_const d).aestronglyMeasurable ((n : ℝ) ^ d)
           (ae_of_all P_n fun w ↦ by
             rw [Real.norm_eq_abs, abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hS_bdd w) d)
+      have hS_succ_int : ∀ d : ℕ,
+          Integrable (fun x : Fin (n + 1) → β ↦ S_succ x ^ d) (Measure.pi fun _ ↦ ν) := fun d ↦
+        Integrable.of_bound (hS_meas.pow_const d).aestronglyMeasurable (((n + 1 : ℕ) : ℝ) ^ d)
+          (ae_of_all _ fun x ↦ by
+            rw [Real.norm_eq_abs, abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hS_bdd x) d)
       have hpeel : ∀ d : ℕ, ∫ x, S_succ x ^ d ∂Measure.pi (fun _ : Fin (n + 1) ↦ ν) =
           ∫ w, ∫ a, (g a + S_n w) ^ d ∂ν ∂P_n := fun d ↦ by
-        rw [MeasureTheory.Measure.integral_pi_fin_succ_eq_integral_integral_finCons ν
-          (fun x ↦ S_succ x ^ d) (MeasureTheory.Measure.integrable_comp_finCons_of_abs_le ν
-            (K := ((n + 1 : ℕ) : ℝ) ^ d) (hS_meas.pow_const d) fun x ↦
-              (abs_pow _ d).trans_le (pow_le_pow_left₀ (abs_nonneg _) (hS_bdd x) d))]
+        rw [TauCeti.integral_pi_fin_succ_eq_integral_integral_finCons
+          (fun _ : Fin (n + 1) ↦ ν) (hS_succ_int d)]
         simp_rw [show ∀ (a : β) (w : Fin n → β), S_succ (Fin.cons a w) = g a + S_n w from
           fun a w ↦ by simp [S_succ, S_n, Fin.sum_univ_succ]]; rfl
       have hg1_int : Integrable g ν := by simpa using hg_int 1

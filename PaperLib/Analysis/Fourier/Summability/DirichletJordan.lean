@@ -40,6 +40,12 @@ necessity of continuity for uniform convergence.
   `FourierSeries.tendsto_realFourierPartialSum_of_boundedVariationOn`: bridge identity to
   `AddCircle T` and uniform/pointwise Dirichlet–Jordan convergence for arbitrary-period real
   trigonometric Fourier series `FourierSeries.realFourierPartialSum`.
+
+## References
+
+* E. Athanasiadou, C. Papachristodoulos, *Remarks and improvement regarding the theorem of
+  continuous dependence of solutions of F.D.E., using some new results for continuous
+  convergences*, arXiv:1703.10014 (2017) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -488,9 +494,10 @@ theorem realFourierPartialSum_eq_re_circlePartialSum {T : ℝ} [hT : Fact (0 < T
     AddCircle.circlePartialSum_apply]
   congr 1
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  have hk : fourierCoeff g k = fourierCoeffOn hT.out (fun s : ℝ ↦ (f s : ℂ)) k := by
+  have hk : AddCircle.fourierCoeff g k =
+      AddCircle.fourierCoeffOn hT.out (fun s : ℝ ↦ (f s : ℂ)) k := by
     rw [TauCeti.fourierCoeff_eq_fourierCoeffOn (T := T) 0 g k]
-    simp only [fourierCoeffOn_eq_integral, zero_add, sub_zero]
+    simp only [AddCircle.fourierCoeffOn_eq_integral, zero_add, sub_zero]
     rfl
   rw [hk, smul_eq_mul, mul_comm]
 

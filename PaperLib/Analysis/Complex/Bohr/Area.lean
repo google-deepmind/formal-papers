@@ -58,6 +58,11 @@ used in improved and half-plane Bohr / Bohr–Rogosinski theory:
   `Complex.re_halfPlaneExtremal_le_one`, `Complex.hasSum_halfPlaneExtremal`,
   `Complex.taylorCoeffZero_halfPlaneExtremal`, `Complex.norm_taylorCoeffZero_halfPlaneExtremal`,
   `Complex.norm_halfPlaneExtremal_neg_ofReal_sub`.
+
+## References
+
+* Raju Biswas, Rajib Mandal, *The Bohr's Phenomenon for the class of K-quasiconformal harmonic
+  mappings*, arXiv:2411.03352 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -27,6 +27,12 @@ axioms.
 * `MeasureTheory.lintegral_rpow_mul_le_of_isLocallyAbsContOnIoo`
 * `MeasureTheory.hardySobolevSupFunctional_le_of_lintegral_rpow_mul_le`
 * `MeasureTheory.integral_rpow_mul_le_of_isLocallyAbsContOnIoo_two`
+
+## References
+
+* Carlos Alberto Reyes Peña, Olimpio Hiroshi Miyagaki, Rodrigo da Silva Rodrigues, *Nonexistence
+  results for a degenerate Goursat type Problem*, arXiv:2411.03970 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -709,7 +715,7 @@ theorem integral_rpow_mul_le_of_isLocallyAbsContOnIoo_two {a b : ℝ} (hab : a <
           (by linarith [hx.2])).continuousOn
     exact (hsub.continuousAt (mem_nhds_iff.mpr ⟨Ioo ((a + x) / 2) ((x + b) / 2),
       Ioo_subset_Icc_self, isOpen_Ioo, ⟨by linarith [hx.1], by linarith [hx.2]⟩⟩)).comp
-      continuousAt_subtype_val
+      continuousAt_subtypeVal
   have hLHS_nn : ∀ᵐ x ∂(volume.restrict (Ioo a b)), 0 ≤ |φ x| ^ 2 * w x :=
     (ae_restrict_of_ae_restrict_of_subset Ioo_subset_Icc_self hw.2).mono fun _ h ↦
       mul_nonneg (sq_nonneg _) h.le

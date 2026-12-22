@@ -96,8 +96,8 @@ theorem entersLike_witness_at {S : Type*} [TopologicalSpace S] [T2Space S]
   obtain ⟨σNew, hσNew, hβNew⟩ := terminal_entry_from_any_time hR F
     (fun t ht => hFinside t ht) hw β hs hs' σ hσr hβhom
   let j : (r ∪ {v} : Set S) → S := Subtype.val
-  let p := (F.subpath s' 1).map (show Continuous j from continuous_subtype_val)
-  let q := β.map (show Continuous j from continuous_subtype_val)
+  let p := (F.subpath s' 1).map (show Continuous j from continuous_subtypeVal)
+  let q := β.map (show Continuous j from continuous_subtypeVal)
   have hp : ∀ t : unitInterval, p t = f (hNew + t.val * (c - hNew)) := by
     intro t
     change (F (Icc.convexComb s' 1 t)).val = _
@@ -108,8 +108,8 @@ theorem entersLike_witness_at {S : Type*} [TopologicalSpace S] [T2Space S]
     ring
   have hentryNew := isEntryCurve_trans p q hp hβinj hβint
   let ξNew : Curve S := (((F.subpath s' 1).trans β).map
-    (show Continuous j from continuous_subtype_val)).toContinuousMap
-  let ρNew : Curve S := (σNew.map (show Continuous j from continuous_subtype_val)).toContinuousMap
+    (show Continuous j from continuous_subtypeVal)).toContinuousMap
+  let ρNew : Curve S := (σNew.map (show Continuous j from continuous_subtypeVal)).toContinuousMap
   refine ⟨ξNew, ρNew, ?_, ?_, ?_⟩
   · dsimp only [ξNew]
     rw [Path.map_trans]

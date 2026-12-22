@@ -52,6 +52,12 @@ This module develops two classical distance-based graph invariants on finite sim
   `SimpleGraph.PathMaxWienerSubTotalEccentricityConjecture`,
   `SimpleGraph.pathMaxWienerSubTotalEccentricityConjecture_def`,
   `SimpleGraph.pathMaxWienerSubTotalEccentricityConjecture_iff`.
+
+## References
+
+* Hamid Darabi, Yaser Alizadeh, Sandi Klavžar, Kinkar Chandra Das, *On the Relation Between
+  Wiener Index and Eccentricity of a Graph*, arXiv:2103.02307 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -260,7 +266,7 @@ theorem eccentricConnectivity_top [Fintype V] [DecidableRel (⊤ : SimpleGraph V
       simp [h1]
   · rw [eccentricConnectivity_def]
     have hdeg : ∀ v : V, (⊤ : SimpleGraph V).degree v = Fintype.card V - 1 := fun v ↦
-      degree_eq_card_sub_one_iff_isUniversal.mpr fun _ hne ↦ hne
+      (degree_eq_card_sub_one ⊤ v).mpr fun _ hne ↦ hne
     have hecc : ∀ v : V, ((⊤ : SimpleGraph V).eccent v).toNat = 1 := fun v ↦ by
       rw [IsUniversal.eccent_eq_one (fun _ hne ↦ hne), ENat.toNat_one]
     simp only [hdeg, hecc, mul_one, Finset.sum_const, Finset.card_univ, smul_eq_mul]
@@ -304,7 +310,7 @@ section BuckleyLineGraph
 variable {V : Type*} {G : SimpleGraph V}
 
 private lemma exists_edge_endpoints (e : G.edgeSet) :
-    ∃ p : V × V, s(p.1, p.2) = e.1 ∧ G.Adj p.1 p.2 := by
+    ∃ p : V × V, s(p.1, p.2) = e.val ∧ G.Adj p.1 p.2 := by
   rcases e with ⟨e, he⟩
   induction e using Sym2.ind with | _ a b => exact ⟨(a, b), rfl, he⟩
 
@@ -312,15 +318,16 @@ private noncomputable def edgeEndpoints (e : G.edgeSet) : {p : V × V // G.Adj p
   ⟨(exists_edge_endpoints e).choose, (exists_edge_endpoints e).choose_spec.2⟩
 
 private lemma edgeEndpoints_eq (e : G.edgeSet) :
-    s((edgeEndpoints e).1.1, (edgeEndpoints e).1.2) = e.1 :=
+    s((edgeEndpoints e).val.1, (edgeEndpoints e).val.2) = e.val :=
   (exists_edge_endpoints e).choose_spec.1
 
-private lemma edgeEndpoints_fst_mem (e : G.edgeSet) : (edgeEndpoints e).1.1 ∈ (e.1 : Sym2 V) := by
+private lemma edgeEndpoints_fst_mem (e : G.edgeSet) : (edgeEndpoints e).val.1 ∈
+    (e.val : Sym2 V) := by
   rw [← edgeEndpoints_eq e]; exact Sym2.mem_mk_left _ _
 
 private lemma exists_lineGraph_walk_of_walk :
     ∀ {a b : V} (p : G.Walk a b) (f₁ f₂ : G.edgeSet),
-      a ∈ (f₁.1 : Sym2 V) → b ∈ (f₂.1 : Sym2 V) →
+      a ∈ (f₁.val : Sym2 V) → b ∈ (f₂.val : Sym2 V) →
       ∃ q : G.lineGraph.Walk f₁ f₂, q.length ≤ p.length + 1
   | a, _, .nil, f₁, f₂, ha, hb => by
     by_cases hEq : f₁ = f₂
@@ -339,7 +346,7 @@ private lemma exists_lineGraph_walk_of_walk :
 private lemma lineGraph_connected_of_connected (hG : G.Connected) [Nonempty G.edgeSet] :
     G.lineGraph.Connected := by
   refine (connected_iff _).mpr ⟨fun f₁ f₂ ↦ ?_, inferInstance⟩
-  obtain ⟨p⟩ := hG (edgeEndpoints f₁).1.1 (edgeEndpoints f₂).1.1
+  obtain ⟨p⟩ := hG (edgeEndpoints f₁).val.1 (edgeEndpoints f₂).val.1
   obtain ⟨q, _⟩ :=
     exists_lineGraph_walk_of_walk p f₁ f₂ (edgeEndpoints_fst_mem f₁) (edgeEndpoints_fst_mem f₂)
   exact ⟨q⟩
@@ -347,7 +354,7 @@ private lemma lineGraph_connected_of_connected (hG : G.Connected) [Nonempty G.ed
 private lemma exists_walk_le_of_lineGraph_walk :
     ∀ {f₁ f₂ : G.edgeSet} (q : G.lineGraph.Walk f₁ f₂),
       f₁ ≠ f₂ →
-      ∃ (a b : V) (p : G.Walk a b), a ∈ (f₁.1 : Sym2 V) ∧ b ∈ (f₂.1 : Sym2 V) ∧
+      ∃ (a b : V) (p : G.Walk a b), a ∈ (f₁.val : Sym2 V) ∧ b ∈ (f₂.val : Sym2 V) ∧
         p.length + 1 ≤ q.length
   | _, _, .nil, hne => (hne rfl).elim
   | f₁, f₂, .cons (v := g) hadj q, _ => by
@@ -360,9 +367,9 @@ private lemma exists_walk_le_of_lineGraph_walk :
       · refine ⟨x, b, p, hxf₁, hbf₂, ?_⟩
         rw [Walk.length_cons]
         omega
-      · have hga : g.1 = s(x, a) := (Sym2.mem_and_mem_iff hne).mp ⟨hxg, hag⟩
+      · have hga : g.val = s(x, a) := (Sym2.mem_and_mem_iff hne).mp ⟨hxg, hag⟩
         have hadjG : G.Adj x a := by
-          rw [← mem_edgeSet, ← hga]; exact g.2
+          rw [← mem_edgeSet, ← hga]; exact g.property
         refine ⟨x, b, .cons hadjG p, hxf₁, hbf₂, ?_⟩
         rw [Walk.length_cons, Walk.length_cons]
         omega
@@ -372,11 +379,11 @@ between two distinct edges `e₁ ≠ e₂` in `G.lineGraph` equals `1` plus the 
 between an endpoint of `e₁` and an endpoint of `e₂`. -/
 theorem Connected.dist_lineGraph_eq (hG : G.Connected) {e₁ e₂ : G.edgeSet} (hne : e₁ ≠ e₂) :
     G.lineGraph.dist e₁ e₂ =
-      1 + sInf {d : ℕ | ∃ a ∈ (e₁.1 : Sym2 V), ∃ b ∈ (e₂.1 : Sym2 V), G.dist a b = d} := by
-  let S : Set ℕ := {d : ℕ | ∃ a ∈ (e₁.1 : Sym2 V), ∃ b ∈ (e₂.1 : Sym2 V), G.dist a b = d}
-  have hSne : S.Nonempty := ⟨G.dist (edgeEndpoints e₁).1.1 (edgeEndpoints e₂).1.1,
-    (edgeEndpoints e₁).1.1, edgeEndpoints_fst_mem e₁,
-    (edgeEndpoints e₂).1.1, edgeEndpoints_fst_mem e₂, rfl⟩
+      1 + sInf {d : ℕ | ∃ a ∈ (e₁.val : Sym2 V), ∃ b ∈ (e₂.val : Sym2 V), G.dist a b = d} := by
+  let S : Set ℕ := {d : ℕ | ∃ a ∈ (e₁.val : Sym2 V), ∃ b ∈ (e₂.val : Sym2 V), G.dist a b = d}
+  have hSne : S.Nonempty := ⟨G.dist (edgeEndpoints e₁).val.1 (edgeEndpoints e₂).val.1,
+    (edgeEndpoints e₁).val.1, edgeEndpoints_fst_mem e₁,
+    (edgeEndpoints e₂).val.1, edgeEndpoints_fst_mem e₂, rfl⟩
   have hconnL : G.lineGraph.Connected := by
     have : Nonempty G.edgeSet := ⟨e₁⟩
     exact lineGraph_connected_of_connected hG
@@ -460,7 +467,7 @@ private lemma IsTree.dist_lineGraph_leafEdge_eq {T : SimpleGraph V} (hT : T.IsTr
 
 private lemma IsTree.sum_min_dist_edgeSet_eq_transmission [Fintype V] {T : SimpleGraph V}
     (hT : T.IsTree) [Fintype T.edgeSet] (o : V) :
-    (∑ e : T.edgeSet, sInf {d : ℕ | ∃ a ∈ (e.1 : Sym2 V), T.dist o a = d}) +
+    (∑ e : T.edgeSet, sInf {d : ℕ | ∃ a ∈ (e.val : Sym2 V), T.dist o a = d}) +
       Fintype.card T.edgeSet = T.transmission o := by
   classical
   have hmin_child : ∀ {p c : V} (hpc : hT.IsChild o p c),
@@ -479,28 +486,29 @@ private lemma IsTree.sum_min_dist_edgeSet_eq_transmission [Fintype V] {T : Simpl
   let childEquiv : {v : V // v ≠ o} ≃ T.edgeSet :=
     { toFun := fun ⟨v, hv⟩ ↦ ⟨s(hT.treeParent o v, v), hT.adj_treeParent hv⟩
       invFun := fun e ↦
-        if h : hT.IsChild o (edgeEndpoints e).1.1 (edgeEndpoints e).1.2 then
-          ⟨(edgeEndpoints e).1.2, fun heq ↦ by
+        if h : hT.IsChild o (edgeEndpoints e).val.1 (edgeEndpoints e).val.2 then
+          ⟨(edgeEndpoints e).val.2, fun heq ↦ by
             have hd := (hT.isChild_iff_adj_and_dist_eq.mp h).2
             rw [heq, dist_self] at hd; omega⟩
         else
-          ⟨(edgeEndpoints e).1.1, fun heq ↦ by
-            rcases (hT.adj_iff_isChild_or_isChild (o := o)).mp (edgeEndpoints e).2 with hc1 | hc2
+          ⟨(edgeEndpoints e).val.1, fun heq ↦ by
+            rcases (hT.adj_iff_isChild_or_isChild (o :=
+                o)).mp (edgeEndpoints e).property with hc1 | hc2
             · exact h hc1
             · have hd := (hT.isChild_iff_adj_and_dist_eq.mp hc2).2
               rw [heq, dist_self] at hd; omega⟩
       left_inv := fun ⟨v, hv⟩ ↦ by
         have hc : hT.IsChild o (hT.treeParent o v) v := hT.isChild_treeParent hv
         set e : T.edgeSet := ⟨s(hT.treeParent o v, v), hc.1⟩
-        have hout : s((edgeEndpoints e).1.1, (edgeEndpoints e).1.2) = s(hT.treeParent o v, v) :=
+        have hout : s((edgeEndpoints e).val.1, (edgeEndpoints e).val.2) = s(hT.treeParent o v, v) :=
           edgeEndpoints_eq e
         rcases Sym2.eq_iff.mp hout with ⟨h1, h2⟩ | ⟨h1, h2⟩
-        · have hc' : hT.IsChild o (edgeEndpoints e).1.1 (edgeEndpoints e).1.2 := by rwa [h1, h2]
+        · have hc' : hT.IsChild o (edgeEndpoints e).val.1 (edgeEndpoints e).val.2 := by rwa [h1, h2]
           dsimp only
           split_ifs with h_if
           · exact Subtype.ext h2
           · exact (h_if hc').elim
-        · have hc' : ¬ hT.IsChild o (edgeEndpoints e).1.1 (edgeEndpoints e).1.2 := by
+        · have hc' : ¬ hT.IsChild o (edgeEndpoints e).val.1 (edgeEndpoints e).val.2 := by
             rw [h1, h2]; intro hrev
             have hd1 := (hT.isChild_iff_adj_and_dist_eq.mp hc).2
             have hd2 := (hT.isChild_iff_adj_and_dist_eq.mp hrev).2
@@ -510,8 +518,8 @@ private lemma IsTree.sum_min_dist_edgeSet_eq_transmission [Fintype V] {T : Simpl
           · exact (hc' h_if).elim
           · exact Subtype.ext h1
       right_inv := fun e ↦ by
-        rcases (hT.adj_iff_isChild_or_isChild (o := o)).mp (edgeEndpoints e).2 with hc1 | hc2
-        · have hc1_ne : (edgeEndpoints e).1.2 ≠ o := fun heq ↦ by
+        rcases (hT.adj_iff_isChild_or_isChild (o := o)).mp (edgeEndpoints e).property with hc1 | hc2
+        · have hc1_ne : (edgeEndpoints e).val.2 ≠ o := fun heq ↦ by
             have hd := (hT.isChild_iff_adj_and_dist_eq.mp hc1).2
             rw [heq, dist_self] at hd; omega
           dsimp only
@@ -519,12 +527,12 @@ private lemma IsTree.sum_min_dist_edgeSet_eq_transmission [Fintype V] {T : Simpl
           apply Subtype.ext
           dsimp only
           rw [(hT.treeParent_eq_iff (o := o) hc1_ne).mpr hc1, edgeEndpoints_eq e]
-        · have hnc1 : ¬ hT.IsChild o (edgeEndpoints e).1.1 (edgeEndpoints e).1.2 := by
+        · have hnc1 : ¬ hT.IsChild o (edgeEndpoints e).val.1 (edgeEndpoints e).val.2 := by
             intro hrev
             have hd1 := (hT.isChild_iff_adj_and_dist_eq.mp hc2).2
             have hd2 := (hT.isChild_iff_adj_and_dist_eq.mp hrev).2
             omega
-          have hc2_ne : (edgeEndpoints e).1.1 ≠ o := fun heq ↦ by
+          have hc2_ne : (edgeEndpoints e).val.1 ≠ o := fun heq ↦ by
             have hd := (hT.isChild_iff_adj_and_dist_eq.mp hc2).2
             rw [heq, dist_self] at hd; omega
           dsimp only
@@ -534,20 +542,20 @@ private lemma IsTree.sum_min_dist_edgeSet_eq_transmission [Fintype V] {T : Simpl
           rw [(hT.treeParent_eq_iff (o := o) hc2_ne).mpr hc2, Sym2.eq_swap,
             edgeEndpoints_eq e] }
   have hsum_eq :
-      (∑ e : T.edgeSet, sInf {d : ℕ | ∃ a ∈ (e.1 : Sym2 V), T.dist o a = d}) +
+      (∑ e : T.edgeSet, sInf {d : ℕ | ∃ a ∈ (e.val : Sym2 V), T.dist o a = d}) +
         Fintype.card T.edgeSet =
-      ∑ x : {v : V // v ≠ o}, T.dist o x.1 := by
+      ∑ x : {v : V // v ≠ o}, T.dist o x.val := by
     have hcard_sum : Fintype.card {v : V // v ≠ o} = ∑ _x : {v : V // v ≠ o}, 1 := by simp
     rw [← Fintype.sum_equiv childEquiv
-      (fun x ↦ sInf {d : ℕ | ∃ a ∈ ((childEquiv x).1 : Sym2 V), T.dist o a = d})
-      (fun e ↦ sInf {d : ℕ | ∃ a ∈ (e.1 : Sym2 V), T.dist o a = d}) (fun _ ↦ rfl),
+      (fun x ↦ sInf {d : ℕ | ∃ a ∈ ((childEquiv x).val : Sym2 V), T.dist o a = d})
+      (fun e ↦ sInf {d : ℕ | ∃ a ∈ (e.val : Sym2 V), T.dist o a = d}) (fun _ ↦ rfl),
       ← Fintype.card_congr childEquiv, hcard_sum, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun ⟨v, hv⟩ _ ↦ ?_
     exact hmin_child (hT.isChild_treeParent hv)
   rw [hsum_eq, transmission_def, ← Finset.add_sum_erase Finset.univ (fun v ↦ T.dist o v)
     (Finset.mem_univ o), dist_self, zero_add]
-  refine Finset.sum_bij (fun (x : {v : V // v ≠ o}) _ ↦ x.1)
-    (fun x _ ↦ Finset.mem_erase.mpr ⟨x.2, Finset.mem_univ x.1⟩)
+  refine Finset.sum_bij (fun (x : {v : V // v ≠ o}) _ ↦ x.val)
+    (fun x _ ↦ Finset.mem_erase.mpr ⟨x.property, Finset.mem_univ x.val⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun v hv ↦ ⟨⟨v, (Finset.mem_erase.mp hv).1⟩, Finset.mem_univ _, rfl⟩)
     (fun _ _ ↦ rfl)
@@ -671,22 +679,22 @@ private lemma IsTree.wienerIndex_eq_wienerIndex_lineGraph_add_choose_aux :
       change Fintype.card {x : V // ¬ x = ℓ} = m + 2
       omega
     let u' : V' := ⟨u, Set.mem_compl_singleton_iff.mpr hu_ne_ℓ⟩
-    have hdist_T' : ∀ x y : V', T'.dist x y = T.dist x.1 y.1 := by
+    have hdist_T' : ∀ x y : V', T'.dist x y = T.dist x.val y.val := by
       intro x y
-      have hx : x.1 ∈ T.bridgeReachSet u ℓ := by rw [hbr_compl]; exact x.2
-      have hy : y.1 ∈ T.bridgeReachSet u ℓ := by rw [hbr_compl]; exact y.2
+      have hx : x.val ∈ T.bridgeReachSet u ℓ := by rw [hbr_compl]; exact x.property
+      have hy : y.val ∈ T.bridgeReachSet u ℓ := by rw [hbr_compl]; exact y.property
       have hbr' : T.IsBridge s(u, ℓ) := by rwa [Sym2.eq_swap]
       let hiso : T.induce (T.bridgeReachSet u ℓ) ≃g T' :=
         { toEquiv := Equiv.subtypeEquivRight fun z ↦ by rw [hbr_compl]
           map_rel_iff' := Iff.rfl }
-      have hx_eq : x = hiso ⟨x.1, hx⟩ := by ext; rfl
-      have hy_eq : y = hiso ⟨y.1, hy⟩ := by ext; rfl
-      calc T'.dist x y = T'.dist (hiso ⟨x.1, hx⟩) (hiso ⟨y.1, hy⟩) := by rw [← hx_eq, ← hy_eq]
-        _ = (T.induce (T.bridgeReachSet u ℓ)).dist ⟨x.1, hx⟩ ⟨y.1, hy⟩ := hiso.dist_eq _ _
-        _ = T.dist x.1 y.1 := hbr'.dist_induce_bridgeReachSet ⟨x.1, hx⟩ ⟨y.1, hy⟩
-    have hdist_ℓ : ∀ x : V', T.dist ℓ x.1 = 1 + T'.dist u' x := by
+      have hx_eq : x = hiso ⟨x.val, hx⟩ := by ext; rfl
+      have hy_eq : y = hiso ⟨y.val, hy⟩ := by ext; rfl
+      calc T'.dist x y = T'.dist (hiso ⟨x.val, hx⟩) (hiso ⟨y.val, hy⟩) := by rw [← hx_eq, ← hy_eq]
+        _ = (T.induce (T.bridgeReachSet u ℓ)).dist ⟨x.val, hx⟩ ⟨y.val, hy⟩ := hiso.dist_eq _ _
+        _ = T.dist x.val y.val := hbr'.dist_induce_bridgeReachSet ⟨x.val, hx⟩ ⟨y.val, hy⟩
+    have hdist_ℓ : ∀ x : V', T.dist ℓ x.val = 1 + T'.dist u' x := by
       intro x
-      have hx : x.1 ∈ T.bridgeReachSet u ℓ := by rw [hbr_compl]; exact x.2
+      have hx : x.val ∈ T.bridgeReachSet u ℓ := by rw [hbr_compl]; exact x.property
       have hd := hbr.dist_eq_add_one_add_of_adj hℓu (T.self_mem_bridgeReachSet ℓ u) hx
       rw [dist_self, zero_add] at hd
       rw [hd, hdist_T']
@@ -700,20 +708,20 @@ private lemma IsTree.wienerIndex_eq_wienerIndex_lineGraph_add_choose_aux :
           refine Finset.sum_bij (fun (v : V) (hv : v ∈ Finset.univ.erase ℓ) ↦
               (⟨v, (Finset.mem_erase.mp hv).1⟩ : V'))
             (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-            (fun x _ ↦ ⟨x.1, Finset.mem_erase.mpr ⟨x.2, Finset.mem_univ x.1⟩, rfl⟩)
+            (fun x _ ↦ ⟨x.val, Finset.mem_erase.mpr ⟨x.property, Finset.mem_univ x.val⟩, rfl⟩)
             (fun v hv ↦ hdist_ℓ ⟨v, (Finset.mem_erase.mp hv).1⟩)
         rw [hsum_c, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, hcard',
           smul_eq_mul, mul_one, ← transmission_def]
-      have htr_other : ∀ x : V', T.transmission x.1 = T'.transmission x + (1 + T'.dist u' x) := by
+      have htr_other : ∀ x : V', T.transmission x.val = T'.transmission x + (1 + T'.dist u' x) := by
         intro x
-        rw [transmission_def, ← Finset.add_sum_erase Finset.univ (fun v ↦ T.dist x.1 v)
+        rw [transmission_def, ← Finset.add_sum_erase Finset.univ (fun v ↦ T.dist x.val v)
           (Finset.mem_univ ℓ), dist_comm, hdist_ℓ x, add_comm]
         congr 1
         rw [transmission_def]
         refine Finset.sum_bij (fun (v : V) (hv : v ∈ Finset.univ.erase ℓ) ↦
             (⟨v, (Finset.mem_erase.mp hv).1⟩ : V'))
           (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-          (fun y _ ↦ ⟨y.1, Finset.mem_erase.mpr ⟨y.2, Finset.mem_univ y.1⟩, rfl⟩)
+          (fun y _ ↦ ⟨y.val, Finset.mem_erase.mpr ⟨y.property, Finset.mem_univ y.val⟩, rfl⟩)
           (fun v hv ↦ (hdist_T' x ⟨v, (Finset.mem_erase.mp hv).1⟩).symm)
       have h2T : 2 * T.wienerIndex = 2 * T'.wienerIndex + 2 * (m + 2) + 2 * T'.transmission u' := by
         rw [T.two_mul_wienerIndex, ← Finset.add_sum_erase Finset.univ T.transmission
@@ -723,7 +731,7 @@ private lemma IsTree.wienerIndex_eq_wienerIndex_lineGraph_add_choose_aux :
           refine Finset.sum_bij (fun (v : V) (hv : v ∈ Finset.univ.erase ℓ) ↦
               (⟨v, (Finset.mem_erase.mp hv).1⟩ : V'))
             (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-            (fun x _ ↦ ⟨x.1, Finset.mem_erase.mpr ⟨x.2, Finset.mem_univ x.1⟩, rfl⟩)
+            (fun x _ ↦ ⟨x.val, Finset.mem_erase.mpr ⟨x.property, Finset.mem_univ x.val⟩, rfl⟩)
             (fun v hv ↦ htr_other ⟨v, (Finset.mem_erase.mp hv).1⟩)
         rw [hsum_tr, Finset.sum_add_distrib, Finset.sum_add_distrib, ← T'.two_mul_wienerIndex,
           Finset.sum_const, Finset.card_univ, hcard', smul_eq_mul, mul_one, ← transmission_def]
@@ -732,7 +740,7 @@ private lemma IsTree.wienerIndex_eq_wienerIndex_lineGraph_add_choose_aux :
     -- Step 2: Edge equivalence `Option T'.edgeSet ≃ T.edgeSet` and line-graph distance preservation
     let eℓ : T.edgeSet := ⟨s(ℓ, u), hℓu⟩
     let embEdge : T'.edgeSet → T.edgeSet := fun f ↦
-      ⟨Sym2.map Subtype.val f.1, by
+      ⟨Sym2.map Subtype.val f.val, by
         rcases f with ⟨e, hxy⟩
         induction e using Sym2.ind with | _ x y => exact hxy⟩
     have hemb_ne : ∀ f : T'.edgeSet, embEdge f ≠ eℓ := by
@@ -740,21 +748,21 @@ private lemma IsTree.wienerIndex_eq_wienerIndex_lineGraph_add_choose_aux :
       induction e using Sym2.ind with | _ x y =>
         have hval := congrArg Subtype.val heq
         rcases Sym2.eq_iff.mp hval with ⟨hx, _⟩ | ⟨_, hy⟩
-        · exact x.2 hx
-        · exact y.2 hy
+        · exact x.property hx
+        · exact y.property hy
     let edgeEquiv : Option T'.edgeSet ≃ T.edgeSet :=
       { toFun := fun o ↦ Option.elim o eℓ embEdge
         invFun := fun e ↦
           if h : e = eℓ then none
-          else some ⟨s(⟨(edgeEndpoints e).1.1, fun h1 ↦ by
-              have h2 : (edgeEndpoints e).1.2 = u :=
-                huniq_u (edgeEndpoints e).1.2 (h1 ▸ (edgeEndpoints e).2)
+          else some ⟨s(⟨(edgeEndpoints e).val.1, fun h1 ↦ by
+              have h2 : (edgeEndpoints e).val.2 = u :=
+                huniq_u (edgeEndpoints e).val.2 (h1 ▸ (edgeEndpoints e).property)
               apply h; ext; rw [← edgeEndpoints_eq e, h1, h2]⟩,
-            ⟨(edgeEndpoints e).1.2, fun h2 ↦ by
-              have h1 : (edgeEndpoints e).1.1 = u :=
-                huniq_u (edgeEndpoints e).1.1 (h2 ▸ (edgeEndpoints e).2.symm)
+            ⟨(edgeEndpoints e).val.2, fun h2 ↦ by
+              have h1 : (edgeEndpoints e).val.1 = u :=
+                huniq_u (edgeEndpoints e).val.1 (h2 ▸ (edgeEndpoints e).property.symm)
               apply h; ext; rw [← edgeEndpoints_eq e, h1, h2, Sym2.eq_swap]⟩),
-            (edgeEndpoints e).2⟩
+            (edgeEndpoints e).property⟩
         left_inv := fun x ↦ by
           cases x with
           | none => simp [eℓ]
@@ -766,7 +774,7 @@ private lemma IsTree.wienerIndex_eq_wienerIndex_lineGraph_add_choose_aux :
               rcases f with ⟨e, hab⟩
               induction e using Sym2.ind with | _ a b =>
                 let ep := edgeEndpoints (embEdge ⟨s(a, b), hab⟩)
-                have hout : s(ep.1.1, ep.1.2) = s(a.1, b.1) :=
+                have hout : s(ep.val.1, ep.val.2) = s(a.val, b.val) :=
                   edgeEndpoints_eq (embEdge ⟨s(a, b), hab⟩)
                 rcases Sym2.eq_iff.mp hout with ⟨h1, h2⟩ | ⟨h1, h2⟩
                 · apply Subtype.ext
@@ -806,13 +814,13 @@ private lemma IsTree.wienerIndex_eq_wienerIndex_lineGraph_add_choose_aux :
           exists_eq_left, hdist_T']
     have hline_dist_leaf : ∀ f : T'.edgeSet,
         T.lineGraph.dist eℓ (embEdge f) =
-          1 + sInf {d : ℕ | ∃ a ∈ (f.1 : Sym2 V'), T'.dist u' a = d} := by
+          1 + sInf {d : ℕ | ∃ a ∈ (f.val : Sym2 V'), T'.dist u' a = d} := by
       intro f
       rcases f with ⟨e, hxy⟩
       induction e using Sym2.ind with | _ x y =>
         have hd : T.lineGraph.dist eℓ (embEdge ⟨s(x, y), hxy⟩) =
-            1 + min (T.dist u x.1) (T.dist u y.1) :=
-          hT.dist_lineGraph_leafEdge_eq hℓu huniq_u hxy x.2 y.2
+            1 + min (T.dist u x.val) (T.dist u y.val) :=
+          hT.dist_lineGraph_leafEdge_eq hℓu huniq_u hxy x.property y.property
         rw [hd]
         congr 1
         rw [← hdist_T' u' x, ← hdist_T' u' y]
@@ -841,10 +849,10 @@ private lemma IsTree.wienerIndex_eq_wienerIndex_lineGraph_add_choose_aux :
         simp only [edgeEquiv, Equiv.coe_fn_mk, Option.elim_none, dist_self, zero_add,
           Option.elim_some]
         calc ∑ f : T'.edgeSet, T.lineGraph.dist eℓ (embEdge f)
-            = ∑ f : T'.edgeSet, (1 + sInf {d : ℕ | ∃ a ∈ (f.1 : Sym2 V'), T'.dist u' a = d}) :=
+            = ∑ f : T'.edgeSet, (1 + sInf {d : ℕ | ∃ a ∈ (f.val : Sym2 V'), T'.dist u' a = d}) :=
               Finset.sum_congr rfl fun f _ ↦ hline_dist_leaf f
           _ = Fintype.card T'.edgeSet +
-                ∑ f : T'.edgeSet, sInf {d : ℕ | ∃ a ∈ (f.1 : Sym2 V'), T'.dist u' a = d} := by
+                ∑ f : T'.edgeSet, sInf {d : ℕ | ∃ a ∈ (f.val : Sym2 V'), T'.dist u' a = d} := by
               rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_one]
           _ = T'.transmission u' := by
               rw [add_comm]
@@ -925,30 +933,30 @@ universe u
 difference `W(G) - ε(G)`. -/
 def EdgeContractionDiffConjecture : Prop :=
   ∀ {V : Type u} [Fintype V] (G : SimpleGraph V) (e : G.edgeSet)
-    [Fintype (Quotient (edgeSetoid e.1))],
+    [Fintype (Quotient (edgeSetoid e.val))],
     G.Connected → 3 ≤ Fintype.card V →
-      ((G.contractEdge e.1).wienerIndex : ℤ) -
-        ((G.contractEdge e.1).totalEccentricity : ℤ) ≤
+      ((G.contractEdge e.val).wienerIndex : ℤ) -
+        ((G.contractEdge e.val).totalEccentricity : ℤ) ≤
       (G.wienerIndex : ℤ) - (G.totalEccentricity : ℤ)
 
 /-- Definitional unfolding of `SimpleGraph.EdgeContractionDiffConjecture`. -/
 theorem edgeContractionDiffConjecture_def :
     EdgeContractionDiffConjecture.{u} =
       ∀ {V : Type u} [Fintype V] (G : SimpleGraph V) (e : G.edgeSet)
-        [Fintype (Quotient (edgeSetoid e.1))],
+        [Fintype (Quotient (edgeSetoid e.val))],
         G.Connected → 3 ≤ Fintype.card V →
-          ((G.contractEdge e.1).wienerIndex : ℤ) -
-            ((G.contractEdge e.1).totalEccentricity : ℤ) ≤
+          ((G.contractEdge e.val).wienerIndex : ℤ) -
+            ((G.contractEdge e.val).totalEccentricity : ℤ) ≤
           (G.wienerIndex : ℤ) - (G.totalEccentricity : ℤ) := by rfl
 
 @[simp, grind =]
 theorem edgeContractionDiffConjecture_iff :
     EdgeContractionDiffConjecture.{u} ↔
       ∀ {V : Type u} [Fintype V] (G : SimpleGraph V) (e : G.edgeSet)
-        [Fintype (Quotient (edgeSetoid e.1))],
+        [Fintype (Quotient (edgeSetoid e.val))],
         G.Connected → 3 ≤ Fintype.card V →
-          ((G.contractEdge e.1).wienerIndex : ℤ) -
-            ((G.contractEdge e.1).totalEccentricity : ℤ) ≤
+          ((G.contractEdge e.val).wienerIndex : ℤ) -
+            ((G.contractEdge e.val).totalEccentricity : ℤ) ≤
           (G.wienerIndex : ℤ) - (G.totalEccentricity : ℤ) := by rfl
 
 /-- **Path-maximality conjecture for `W(G) - ε(G)`**: among all finite connected simple graphs `G`

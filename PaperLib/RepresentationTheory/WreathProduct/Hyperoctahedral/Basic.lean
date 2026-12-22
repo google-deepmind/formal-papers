@@ -47,6 +47,8 @@ wreath-product carrier
   1995, DOI `10.1093/oso/9780198534891.001.0001`, ISBN `9780198534891`.
 - Victor Reiner, *Descents and one-dimensional characters for classical Weyl groups*,
   Discrete Mathematics **140** (1995), 129--140, DOI `10.1016/0012-365x(93)e0179-8`.
+* Evgeny Kozik, *Combinatorial summation of Feynman diagrams: Equation of state of the 2D SU(N)
+  Hubbard model*, arXiv:2309.13774 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -200,9 +202,9 @@ theorem inclPerm_mem_permSubgroup {n : ℕ} (σ : Equiv.Perm (Fin n)) :
 /-- Explicit multiplicative isomorphism `Equiv.Perm (Fin n) ≃* permSubgroup n`. -/
 def permSubgroupEquiv (n : ℕ) : Equiv.Perm (Fin n) ≃* permSubgroup n where
   toFun σ := ⟨inclPerm n σ, inclPerm_mem_permSubgroup σ⟩
-  invFun x := x.1.right
+  invFun x := x.val.right
   left_inv _ := rfl
-  right_inv x := Subtype.ext (SemidirectProduct.ext (mem_permSubgroup_iff.mp x.2).symm rfl)
+  right_inv x := Subtype.ext (SemidirectProduct.ext (mem_permSubgroup_iff.mp x.property).symm rfl)
   map_mul' _ _ := rfl
 
 theorem permSubgroupEquiv_def (n : ℕ) (σ : Equiv.Perm (Fin n)) :
@@ -212,7 +214,7 @@ theorem permSubgroupEquiv_def (n : ℕ) (σ : Equiv.Perm (Fin n)) :
     (permSubgroupEquiv n σ : Hyperoctahedral n) = inclPerm n σ := (rfl)
 
 @[simp, grind =] theorem permSubgroupEquiv_symm_apply {n : ℕ} (x : permSubgroup n) :
-    (permSubgroupEquiv n).symm x = x.1.right := (rfl)
+    (permSubgroupEquiv n).symm x = x.val.right := (rfl)
 
 /-- The cardinality of `permSubgroup n` is $n!$. -/
 theorem natCard_permSubgroup (n : ℕ) : Nat.card (permSubgroup n) = n.factorial := by
@@ -269,9 +271,9 @@ instance baseSubgroup_normal (n : ℕ) : (baseSubgroup n).Normal :=
 /-- Explicit multiplicative isomorphism `(Fin n → Equiv.Perm Bool) ≃* baseSubgroup n`. -/
 def baseSubgroupEquiv (n : ℕ) : (Fin n → Equiv.Perm Bool) ≃* baseSubgroup n where
   toFun f := ⟨inclBase n f, inclBase_mem_baseSubgroup f⟩
-  invFun x := x.1.left
+  invFun x := x.val.left
   left_inv _ := rfl
-  right_inv x := Subtype.ext (SemidirectProduct.ext rfl (mem_baseSubgroup_iff.mp x.2).symm)
+  right_inv x := Subtype.ext (SemidirectProduct.ext rfl (mem_baseSubgroup_iff.mp x.property).symm)
   map_mul' _ _ := rfl
 
 theorem baseSubgroupEquiv_def (n : ℕ) (f : Fin n → Equiv.Perm Bool) :
@@ -281,7 +283,7 @@ theorem baseSubgroupEquiv_def (n : ℕ) (f : Fin n → Equiv.Perm Bool) :
     (baseSubgroupEquiv n f : Hyperoctahedral n) = inclBase n f := (rfl)
 
 @[simp, grind =] theorem baseSubgroupEquiv_symm_apply {n : ℕ} (x : baseSubgroup n) :
-    (baseSubgroupEquiv n).symm x = x.1.left := (rfl)
+    (baseSubgroupEquiv n).symm x = x.val.left := (rfl)
 
 /-- The cardinality of `baseSubgroup n` is $2^n$. -/
 theorem natCard_baseSubgroup (n : ℕ) : Nat.card (baseSubgroup n) = 2 ^ n := by
@@ -562,20 +564,20 @@ theorem blockSubgroup_inf_permSubgroup (a b : ℕ) :
 `↥(blockSubgroup a b ⊓ permSubgroup (a + b))`. -/
 def blockInfPermSubgroupEquiv (a b : ℕ) :
     Equiv.Perm.finBlockSubgroup a b ≃* ↥(blockSubgroup a b ⊓ permSubgroup (a + b)) where
-  toFun σ := ⟨inclPerm (a + b) σ.1, mem_blockSubgroup_iff_right.mpr σ.2,
-    inclPerm_mem_permSubgroup σ.1⟩
-  invFun x := ⟨x.1.right, mem_blockSubgroup_iff_right.mp x.2.1⟩
+  toFun σ := ⟨inclPerm (a + b) σ.val, mem_blockSubgroup_iff_right.mpr σ.property,
+    inclPerm_mem_permSubgroup σ.val⟩
+  invFun x := ⟨x.val.right, mem_blockSubgroup_iff_right.mp x.property.1⟩
   left_inv _ := rfl
-  right_inv x := Subtype.ext (SemidirectProduct.ext (mem_permSubgroup_iff.mp x.2.2).symm rfl)
+  right_inv x := Subtype.ext (SemidirectProduct.ext (mem_permSubgroup_iff.mp x.property.2).symm rfl)
   map_mul' _ _ := rfl
 
 @[simp, grind =] theorem coe_blockInfPermSubgroupEquiv_apply {a b : ℕ}
     (σ : Equiv.Perm.finBlockSubgroup a b) :
-    (blockInfPermSubgroupEquiv a b σ : Hyperoctahedral (a + b)) = inclPerm (a + b) σ.1 := (rfl)
+    (blockInfPermSubgroupEquiv a b σ : Hyperoctahedral (a + b)) = inclPerm (a + b) σ.val := (rfl)
 
 @[simp, grind =] theorem coe_blockInfPermSubgroupEquiv_symm_apply {a b : ℕ}
     (x : ↥(blockSubgroup a b ⊓ permSubgroup (a + b))) :
-    ((blockInfPermSubgroupEquiv a b).symm x : Equiv.Perm (Fin (a + b))) = x.1.right := (rfl)
+    ((blockInfPermSubgroupEquiv a b).symm x : Equiv.Perm (Fin (a + b))) = x.val.right := (rfl)
 
 /-- Mixed block embedding `Equiv.Perm (Fin a) × Hyperoctahedral b →* Hyperoctahedral (a + b)`,
 acting without sign flips on the first `a` coordinates and as `Hyperoctahedral b` on the last `b`.
@@ -744,7 +746,7 @@ instance simple_signRep (n : ℕ) : Simple (signRep n) := FDRep.simple_ofLinearC
 `i.1 < k` and equal to `Equiv.Perm.sign` on coordinates `k ≤ i.1` (zero index casts). -/
 def baseSplitCharOn (n k : ℕ) : (Fin n → Equiv.Perm Bool) →* ℂˣ where
   toFun f := ∏ i : Fin n,
-    if i.1 < k then 1 else Units.map (Int.castRingHom ℂ : ℤ →* ℂ) (Equiv.Perm.sign (f i))
+    if i.val < k then 1 else Units.map (Int.castRingHom ℂ : ℤ →* ℂ) (Equiv.Perm.sign (f i))
   map_one' := by simp
   map_mul' f g := by
     rw [← Finset.prod_mul_distrib]; refine Finset.prod_congr rfl fun i _ ↦ ?_; split_ifs <;> simp
@@ -752,12 +754,12 @@ def baseSplitCharOn (n k : ℕ) : (Fin n → Equiv.Perm Bool) →* ℂˣ where
 /-- Defining product formula for `Hyperoctahedral.baseSplitCharOn`. -/
 @[grind =] theorem baseSplitCharOn_apply {n k : ℕ} (f : Fin n → Equiv.Perm Bool) :
     baseSplitCharOn n k f = ∏ i : Fin n,
-      if i.1 < k then 1 else
+      if i.val < k then 1 else
         Units.map (Int.castRingHom ℂ : ℤ →* ℂ) (Equiv.Perm.sign (f i)) := (rfl)
 
 private lemma coe_baseSplitCharOn_apply {n k : ℕ} (f : Fin n → Equiv.Perm Bool) :
     (baseSplitCharOn n k f : ℂ) = ∏ i : Fin n,
-      if i.1 < k then (1 : ℂ) else ((Equiv.Perm.sign (f i) : ℤ) : ℂ) := by
+      if i.val < k then (1 : ℂ) else ((Equiv.Perm.sign (f i) : ℤ) : ℂ) := by
   rw [baseSplitCharOn_apply, Units.coe_prod]
   refine Finset.prod_congr rfl fun i _ ↦ ?_; split_ifs <;> rfl
 
@@ -775,11 +777,11 @@ theorem baseSplitChar_apply {a b : ℕ} (f : Fin (a + b) → Equiv.Perm Bool) :
       Units.map (Int.castRingHom ℂ : ℤ →* ℂ) (Equiv.Perm.sign (f (Fin.natAdd a j))) := by
   rw [baseSplitChar_eq_baseSplitCharOn, baseSplitCharOn_apply, Fin.prod_univ_add]
   have hleft : (∏ i : Fin a,
-      if (Fin.castAdd b i).1 < a then (1 : ℂˣ)
+      if (Fin.castAdd b i).val < a then (1 : ℂˣ)
       else Units.map (Int.castRingHom ℂ : ℤ →* ℂ) (Equiv.Perm.sign (f (Fin.castAdd b i)))) = 1 :=
     Finset.prod_eq_one fun i _ ↦ ite_eq_left_iff.mpr fun h ↦ absurd i.isLt h
   have hright : (∏ j : Fin b,
-      if (Fin.natAdd a j).1 < a then (1 : ℂˣ)
+      if (Fin.natAdd a j).val < a then (1 : ℂˣ)
       else Units.map (Int.castRingHom ℂ : ℤ →* ℂ) (Equiv.Perm.sign (f (Fin.natAdd a j)))) =
       ∏ j : Fin b,
         Units.map (Int.castRingHom ℂ : ℤ →* ℂ) (Equiv.Perm.sign (f (Fin.natAdd a j))) :=
@@ -811,10 +813,10 @@ cutoffs `k₁ k₂ : ℕ`. -/
 theorem sum_baseSplitCharOn_mul_star_comp_inv {n : ℕ} (k₁ k₂ : ℕ) (w : Equiv.Perm (Fin n)) :
     (∑ f : Fin n → Equiv.Perm Bool,
         (baseSplitCharOn n k₁ f : ℂ) * star (baseSplitCharOn n k₂ (f ∘ ⇑w⁻¹) : ℂ)) =
-      if ∀ i : Fin n, i.1 < k₁ ↔ (w i).1 < k₂ then (2 ^ n : ℂ) else 0 := by
+      if ∀ i : Fin n, i.val < k₁ ↔ (w i).val < k₂ then (2 ^ n : ℂ) else 0 := by
   have hreindex (f : Fin n → Equiv.Perm Bool) :
       (baseSplitCharOn n k₂ (f ∘ ⇑w⁻¹) : ℂ) =
-        ∏ i : Fin n, if (w i).1 < k₂ then (1 : ℂ) else ((Equiv.Perm.sign (f i) : ℤ) : ℂ) := by
+        ∏ i : Fin n, if (w i).val < k₂ then (1 : ℂ) else ((Equiv.Perm.sign (f i) : ℤ) : ℂ) := by
     rw [coe_baseSplitCharOn_apply, ← Equiv.prod_comp (w : Fin n ≃ Fin n)]
     refine Finset.prod_congr rfl fun i _ ↦ ?_
     have hw : (w⁻¹ : Equiv.Perm (Fin n)) (w i) = i := w.symm_apply_apply i
@@ -822,15 +824,15 @@ theorem sum_baseSplitCharOn_mul_star_comp_inv {n : ℕ} (k₁ k₂ : ℕ) (w : E
   have hterm (f : Fin n → Equiv.Perm Bool) :
       (baseSplitCharOn n k₁ f : ℂ) * star (baseSplitCharOn n k₂ (f ∘ ⇑w⁻¹) : ℂ) =
         ∏ i : Fin n,
-          ((if i.1 < k₁ then (1 : ℂ) else ((Equiv.Perm.sign (f i) : ℤ) : ℂ)) *
-            star (if (w i).1 < k₂ then (1 : ℂ) else ((Equiv.Perm.sign (f i) : ℤ) : ℂ))) := by
+          ((if i.val < k₁ then (1 : ℂ) else ((Equiv.Perm.sign (f i) : ℤ) : ℂ)) *
+            star (if (w i).val < k₂ then (1 : ℂ) else ((Equiv.Perm.sign (f i) : ℤ) : ℂ))) := by
     rw [hreindex, coe_baseSplitCharOn_apply, star_prod, ← Finset.prod_mul_distrib]
   simp_rw [hterm]
   rw [← Fintype.prod_sum (f := fun (i : Fin n) (e : Equiv.Perm Bool) ↦
-    (if i.1 < k₁ then (1 : ℂ) else ((Equiv.Perm.sign e : ℤ) : ℂ)) *
-      star (if (w i).1 < k₂ then (1 : ℂ) else ((Equiv.Perm.sign e : ℤ) : ℂ)))]
+    (if i.val < k₁ then (1 : ℂ) else ((Equiv.Perm.sign e : ℤ) : ℂ)) *
+      star (if (w i).val < k₂ then (1 : ℂ) else ((Equiv.Perm.sign e : ℤ) : ℂ)))]
   simp_rw [single_coord_split_sum]
-  by_cases hall : ∀ i : Fin n, i.1 < k₁ ↔ (w i).1 < k₂
+  by_cases hall : ∀ i : Fin n, i.val < k₁ ↔ (w i).val < k₂
   · rw [ite_eq_left_iff.mpr fun h ↦ absurd hall h,
       Finset.prod_congr rfl fun i _ ↦ ite_eq_left_iff.mpr fun h ↦ absurd (hall i) h,
       Finset.prod_const, Finset.card_univ, Fintype.card_fin]
@@ -839,12 +841,12 @@ theorem sum_baseSplitCharOn_mul_star_comp_inv {n : ℕ} (k₁ k₂ : ℕ) (w : E
     exact Finset.prod_eq_zero (Finset.mem_univ i) (ite_eq_right_iff.mpr fun h ↦ absurd h hi)
 
 private lemma card_filter_val_lt {n k : ℕ} (hk : k ≤ n) :
-    (Finset.univ.filter (fun i : Fin n ↦ i.1 < k)).card = k := by
-  have heq : Finset.univ.filter (fun i : Fin n ↦ i.1 < k) =
+    (Finset.univ.filter (fun i : Fin n ↦ i.val < k)).card = k := by
+  have heq : Finset.univ.filter (fun i : Fin n ↦ i.val < k) =
       Finset.univ.map (Fin.castLEEmb hk) := by
     ext i
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map, Fin.castLEEmb_apply]
-    exact ⟨fun hi ↦ ⟨⟨i.1, hi⟩, rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.isLt⟩
+    exact ⟨fun hi ↦ ⟨⟨i.val, hi⟩, rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.isLt⟩
   rw [heq, Finset.card_map, Finset.card_univ, Fintype.card_fin]
 
 /-- For cutoffs `a₁ ≤ n` and `a₂ ≤ n` and any permutation `w : Equiv.Perm (Fin n)`, the
@@ -854,13 +856,13 @@ theorem sum_baseSplitCharOn_mul_star_of_le {n a₁ a₂ : ℕ} (ha₁ : a₁ ≤
     (w : Equiv.Perm (Fin n)) :
     (∑ f : Fin n → Equiv.Perm Bool,
         (baseSplitCharOn n a₁ f : ℂ) * star (baseSplitCharOn n a₂ (f ∘ ⇑w⁻¹) : ℂ)) =
-      if a₁ = a₂ ∧ ∀ i : Fin n, i.1 < a₁ ↔ (w i).1 < a₁ then (2 ^ n : ℂ) else 0 := by
+      if a₁ = a₂ ∧ ∀ i : Fin n, i.val < a₁ ↔ (w i).val < a₁ then (2 ^ n : ℂ) else 0 := by
   rw [sum_baseSplitCharOn_mul_star_comp_inv]
-  have hiff : (∀ i : Fin n, i.1 < a₁ ↔ (w i).1 < a₂) ↔
-      (a₁ = a₂ ∧ ∀ i : Fin n, i.1 < a₁ ↔ (w i).1 < a₁) := by
+  have hiff : (∀ i : Fin n, i.val < a₁ ↔ (w i).val < a₂) ↔
+      (a₁ = a₂ ∧ ∀ i : Fin n, i.val < a₁ ↔ (w i).val < a₁) := by
     refine ⟨fun h ↦ ?_, fun ⟨heq, h⟩ ↦ heq ▸ h⟩
-    have hmap : (Finset.univ.filter (fun i : Fin n ↦ i.1 < a₁)).map w.toEmbedding =
-        Finset.univ.filter (fun j : Fin n ↦ j.1 < a₂) := by
+    have hmap : (Finset.univ.filter (fun i : Fin n ↦ i.val < a₁)).map w.toEmbedding =
+        Finset.univ.filter (fun j : Fin n ↦ j.val < a₂) := by
       ext j
       simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and,
         Equiv.coe_toEmbedding]
@@ -869,7 +871,7 @@ theorem sum_baseSplitCharOn_mul_star_of_le {n a₁ a₂ : ℕ} (ha₁ : a₁ ≤
     have hcard := congrArg Finset.card hmap
     rw [Finset.card_map, card_filter_val_lt ha₁, card_filter_val_lt ha₂] at hcard
     exact ⟨hcard, hcard ▸ h⟩
-  by_cases h : ∀ i : Fin n, i.1 < a₁ ↔ (w i).1 < a₂
+  by_cases h : ∀ i : Fin n, i.val < a₁ ↔ (w i).val < a₂
   · rw [ite_eq_left_iff.mpr fun hn ↦ absurd h hn,
       ite_eq_left_iff.mpr fun hn ↦ absurd (hiff.mp h) hn]
   · rw [ite_eq_right_iff.mpr fun hp ↦ absurd hp h,
@@ -883,7 +885,7 @@ theorem sum_baseSplitCharOn_mul_star {n a₁ b₁ a₂ b₂ : ℕ} (ha₁ : a₁
     (w : Equiv.Perm (Fin n)) :
     (∑ f : Fin n → Equiv.Perm Bool,
         (baseSplitCharOn n a₁ f : ℂ) * star (baseSplitCharOn n a₂ (f ∘ ⇑w⁻¹) : ℂ)) =
-      if a₁ = a₂ ∧ ∀ i : Fin n, i.1 < a₁ ↔ (w i).1 < a₁ then (2 ^ n : ℂ) else 0 :=
+      if a₁ = a₂ ∧ ∀ i : Fin n, i.val < a₁ ↔ (w i).val < a₁ then (2 ^ n : ℂ) else 0 :=
   sum_baseSplitCharOn_mul_star_of_le (Nat.le.intro ha₁) (Nat.le.intro ha₂) w
 
 /-! ### Non-vacuity and strict subgroup separation witnesses in rank `2` -/

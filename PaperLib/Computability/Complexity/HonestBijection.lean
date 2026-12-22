@@ -4,12 +4,13 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Cslib.Computability.Machines.Turing.SingleTape.Deterministic
 public import Mathlib.Algebra.Polynomial.Eval.Defs
+public import PaperLib.Computability.Complexity.PolynomialTime.Defs
 
-import Cslib.Foundations.Data.Polynomial.Monotone
 import Mathlib.Algebra.Polynomial.Eval.Irreducible
 import Mathlib.Data.Nat.Log
+import PaperLib.Computability.Complexity.PolynomialTime.Basic
+import PaperLib.Computability.Complexity.PolynomialTime.Composition
 
 /-!
 # Polynomially Honest Functions and Two-Way Bijections
@@ -36,8 +37,8 @@ deterministic polynomial-time single-tape Turing machines), polynomial honesty o
   terms of output word length (polynomial honesty).
 - `PaperLib.Computability.IsTwoWayBijectionWrt`: bijections `f : List α → List α` such that both
   `f` and `f⁻¹` are polynomially honest and belong to a function class `InClass`.
-- `PaperLib.Computability.IsSingleTapeTwoWayBijection`: two-way bijections on `List Symbol` with
-  respect to `Cslib.Turing.SingleTapeTM.PolyTimeComputable`.
+- `PaperLib.Computability.IsPolyTimeTwoWayBijection`: two-way bijections on `List Symbol` with
+  respect to `Computability.ComputableInPolyTime (id : List Symbol → List Symbol) id`.
 
 ## Main results
 
@@ -58,8 +59,8 @@ deterministic polynomial-time single-tape Turing machines), polynomial honesty o
   `PaperLib.Computability.IsTwoWayBijectionWrt.of_inverse`,
   `PaperLib.Computability.IsTwoWayBijectionWrt.comp`: group closure of two-way bijections under
   identity, inversion, and composition.
-- `PaperLib.Computability.isSingleTapeTwoWayBijection_iff`: characterization of single-tape
-  polynomial-time two-way bijections via two-sided polynomial-time computability.
+- `PaperLib.Computability.isPolyTimeTwoWayBijection_iff`: characterization of polynomial-time
+  two-way bijections via two-sided polynomial-time computability.
 
 ## References
 
@@ -108,7 +109,7 @@ theorem IsPolyLengthBounded.comp {g : List β → List γ} {f : List α → List
   rcases hf with ⟨pf, hpf⟩
   refine ⟨pg.comp pf, fun x ↦ ?_⟩
   rw [Function.comp_apply, eval_comp]
-  exact (hpg (f x)).trans (pg.monotone_eval (hpf x))
+  exact (hpg (f x)).trans (pg.monotone_eval_nat (hpf x))
 
 /-- Any constant word function is polynomially length-bounded. -/
 @[simp]
@@ -116,19 +117,12 @@ theorem IsPolyLengthBounded.const (w : List β) :
     IsPolyLengthBounded (fun _ : List α ↦ w) :=
   ⟨C w.length, fun _ ↦ by simp⟩
 
-/-- Every single-tape polynomial-time computable word function is polynomially length-bounded,
-since a `t`-step single-tape Turing machine writes at most `max 1 |x| + t` symbols. -/
-theorem IsPolyLengthBounded.of_polyTimeComputable {Symbol : Type} [Inhabited Symbol]
-    [Fintype Symbol] {f : List Symbol → List Symbol}
-    (hf : Nonempty (Cslib.Turing.SingleTapeTM.PolyTimeComputable f)) :
-    IsPolyLengthBounded f := by
-  rcases hf with ⟨M⟩
-  refine ⟨1 + X + M.poly, fun x ↦ ?_⟩
-  have hlen := Cslib.Turing.SingleTapeTM.output_length_le_input_length_add_time
-    M.tm x (f x) (M.timeBound x.length) (M.outputsFunInTime x)
-  have hb := M.bounds x.length
-  simp only [eval_add, eval_one, eval_X]
-  omega
+/-- Every polynomial-time computable word function is polynomially length-bounded. -/
+theorem IsPolyLengthBounded.of_polyTimeComputable {Symbol : Type}
+    {f : List Symbol → List Symbol}
+    (hf : Computability.ComputableInPolyTime (_root_.id : List Symbol → List Symbol) _root_.id f) :
+    IsPolyLengthBounded f :=
+  hf.exists_output_length_poly
 
 /-- A word function `f : List α → List β` is *polynomially honest* if there exists a polynomial
 `q : Polynomial ℕ` such that `x.length ≤ q.eval (f x).length` for every input word `x`, so `f`
@@ -156,7 +150,7 @@ theorem IsPolynomiallyHonest.comp {g : List β → List γ} {f : List α → Lis
   rcases hg with ⟨qg, hqg⟩
   refine ⟨qf.comp qg, fun x ↦ ?_⟩
   rw [Function.comp_apply, eval_comp]
-  exact (hqf x).trans (qf.monotone_eval (hqg (f x)))
+  exact (hqf x).trans (qf.monotone_eval_nat (hqg (f x)))
 
 /-- If `f` admits a left inverse `g` that is polynomially length-bounded, then `f` is
 automatically polynomially honest. -/
@@ -287,43 +281,42 @@ theorem IsTwoWayBijectionWrt.comp {InClass : (List α → List α) → Prop}
     hHonG.comp hHonF, hHonFinv.comp hHonGinv,
     hcomp hgC hfC, hcomp hfinvC hginvC⟩
 
-/-- Two-way bijections on `List Symbol` with respect to single-tape polynomial-time Turing machine
-computability (`Cslib.Turing.SingleTapeTM.PolyTimeComputable`). -/
+/-- Two-way bijections on `List Symbol` with respect to polynomial-time Turing machine
+computability (`Computability.ComputableInPolyTime`). -/
 @[expose]
-def IsSingleTapeTwoWayBijection {Symbol : Type} [Inhabited Symbol] [Fintype Symbol]
-    (f : List Symbol → List Symbol) : Prop :=
+def IsPolyTimeTwoWayBijection {Symbol : Type} (f : List Symbol → List Symbol) : Prop :=
   IsTwoWayBijectionWrt
-    (fun h ↦ Nonempty (Cslib.Turing.SingleTapeTM.PolyTimeComputable h)) f
+    (Computability.ComputableInPolyTime (id : List Symbol → List Symbol) id) f
 
-/-- Characterization of single-tape polynomial-time two-way bijections: polynomial honesty of both
-`f` and `f⁻¹` follows automatically from two-sided polynomial-time computability. -/
-theorem isSingleTapeTwoWayBijection_iff {Symbol : Type} [Inhabited Symbol] [Fintype Symbol]
-    {f : List Symbol → List Symbol} :
-    IsSingleTapeTwoWayBijection f ↔
+/-- Characterization of polynomial-time two-way bijections: polynomial honesty of both `f` and
+`f⁻¹` follows automatically from two-sided polynomial-time computability. -/
+theorem isPolyTimeTwoWayBijection_iff {Symbol : Type} {f : List Symbol → List Symbol} :
+    IsPolyTimeTwoWayBijection f ↔
       ∃ g : List Symbol → List Symbol,
         LeftInverse g f ∧ RightInverse g f ∧
-          Nonempty (Cslib.Turing.SingleTapeTM.PolyTimeComputable f) ∧
-          Nonempty (Cslib.Turing.SingleTapeTM.PolyTimeComputable g) :=
+          Computability.ComputableInPolyTime (id : List Symbol → List Symbol) id f ∧
+          Computability.ComputableInPolyTime (id : List Symbol → List Symbol) id g :=
   isTwoWayBijectionWrt_iff_inClass (fun _ ↦ IsPolyLengthBounded.of_polyTimeComputable)
 
-/-- The identity on `List Symbol` is a single-tape two-way bijection. -/
-theorem IsSingleTapeTwoWayBijection.id {Symbol : Type} [Inhabited Symbol] [Fintype Symbol] :
-    IsSingleTapeTwoWayBijection (fun x : List Symbol ↦ x) :=
-  IsTwoWayBijectionWrt.id ⟨Cslib.Turing.SingleTapeTM.PolyTimeComputable.id⟩
+/-- The identity on `List Symbol` is a polynomial-time two-way bijection. -/
+theorem IsPolyTimeTwoWayBijection.id {Symbol : Type} [Finite Symbol] :
+    IsPolyTimeTwoWayBijection (fun x : List Symbol ↦ x) :=
+  IsTwoWayBijectionWrt.id
+    (Computability.computableInPolyTime_id (_root_.id : List Symbol → List Symbol))
 
-/-- Single-tape two-way bijections are closed under two-sided inversion. -/
-theorem IsSingleTapeTwoWayBijection.of_inverse {Symbol : Type} [Inhabited Symbol]
-    [Fintype Symbol] {f g : List Symbol → List Symbol}
-    (hf : IsSingleTapeTwoWayBijection f) (hL : LeftInverse g f) (hR : RightInverse g f) :
-    IsSingleTapeTwoWayBijection g :=
+/-- Polynomial-time two-way bijections are closed under two-sided inversion. -/
+theorem IsPolyTimeTwoWayBijection.of_inverse {Symbol : Type}
+    {f g : List Symbol → List Symbol}
+    (hf : IsPolyTimeTwoWayBijection f) (hL : LeftInverse g f) (hR : RightInverse g f) :
+    IsPolyTimeTwoWayBijection g :=
   IsTwoWayBijectionWrt.of_inverse hf hL hR
 
-/-- Single-tape two-way bijections are closed under composition. -/
-theorem IsSingleTapeTwoWayBijection.comp {Symbol : Type} [Inhabited Symbol] [Fintype Symbol]
+/-- Polynomial-time two-way bijections are closed under composition. -/
+theorem IsPolyTimeTwoWayBijection.comp {Symbol : Type}
     {g f : List Symbol → List Symbol}
-    (hg : IsSingleTapeTwoWayBijection g) (hf : IsSingleTapeTwoWayBijection f) :
-    IsSingleTapeTwoWayBijection (g ∘ f) :=
-  IsTwoWayBijectionWrt.comp (fun ⟨h1⟩ ⟨h2⟩ ↦ ⟨h2.comp h1⟩) hg hf
+    (hg : IsPolyTimeTwoWayBijection g) (hf : IsPolyTimeTwoWayBijection f) :
+    IsPolyTimeTwoWayBijection (g ∘ f) :=
+  IsTwoWayBijectionWrt.comp (fun h1 h2 ↦ h2.comp h1) hg hf
 
 /-! ### Private Non-Vacuity and Sharpness Checks -/
 
@@ -334,28 +327,36 @@ private def flipFirstBit : List Bool → List Bool
 private theorem flipFirstBit_involutive : Involutive flipFirstBit := by
   rintro (_ | ⟨b, bs⟩) <;> simp [flipFirstBit]
 
-private def flipFirstBitTM : Cslib.Turing.SingleTapeTM Bool where
-  State := Unit
-  q₀ := ()
-  tr _ sym :=
-    match sym with
-    | none => ⟨⟨none, none⟩, none⟩
-    | some b => ⟨⟨some (!b), none⟩, none⟩
+private def flipFirstBitProg : Unit → Turing.TM2.Stmt (fun _ : Unit ↦ Bool) Unit (Option Bool)
+  | () =>
+    .pop () (fun _ o ↦ o)
+      (.branch Option.isSome
+        (.push () (fun o ↦ !(o.getD false)) (.load (fun _ ↦ none) .halt))
+        (.load (fun _ ↦ none) .halt))
 
-private theorem isSingleTapeTwoWayBijection_flipFirstBit :
-    IsSingleTapeTwoWayBijection flipFirstBit := by
-  rw [isSingleTapeTwoWayBijection_iff]
-  have hpoly : Nonempty (Cslib.Turing.SingleTapeTM.PolyTimeComputable flipFirstBit) := by
-    refine ⟨{
-      tm := flipFirstBitTM
-      timeBound := fun _ ↦ 1
-      outputsFunInTime := fun w ↦ ⟨1, le_rfl, ?_⟩
-      poly := 1
-      bounds := fun _ ↦ by simp
+private theorem isPolyTimeTwoWayBijection_flipFirstBit :
+    IsPolyTimeTwoWayBijection flipFirstBit := by
+  rw [isPolyTimeTwoWayBijection_iff]
+  have hpoly :
+      Computability.ComputableInPolyTime (_root_.id : List Bool → List Bool) _root_.id
+        flipFirstBit := by
+    refine Computability.computableInPolyTime_iff.mpr ⟨{
+      tm :=
+        { K := Unit, k₀ := (), k₁ := (), Γ := fun _ ↦ Bool, Λ := Unit, main := (),
+          σ := Option Bool, initialState := none, m := flipFirstBitProg }
+      inputAlphabet := Equiv.refl Bool
+      outputAlphabet := Equiv.refl Bool
+      time := Polynomial.C 1
+      outputsFun := fun w ↦ by
+        refine ⟨⟨1, ?_⟩, by simp⟩
+        cases w with
+        | nil =>
+          change some _ = some _
+          congr 1
+        | cons b bs =>
+          change some _ = some _
+          congr 1
     }⟩
-    cases w with
-    | nil => exact Relation.RelatesInSteps.single rfl
-    | cons b bs => exact Relation.RelatesInSteps.single rfl
   exact ⟨flipFirstBit, flipFirstBit_involutive, flipFirstBit_involutive, hpoly, hpoly⟩
 
 private theorem not_isPolynomiallyHonest_logShrink :

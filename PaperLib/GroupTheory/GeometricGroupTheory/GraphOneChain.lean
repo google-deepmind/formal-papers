@@ -99,7 +99,7 @@ theorem zeroChainL1Norm_add_le (b₁ b₂ : V →₀ ℚ) :
     zeroChainL1Norm_eq_sum_of_subset b₁ Finset.subset_union_left,
     zeroChainL1Norm_eq_sum_of_subset b₂ Finset.subset_union_right, ← Finset.sum_add_distrib]
   exact Finset.sum_le_sum fun v _ ↦ by
-    simpa only [Finsupp.add_apply, Rat.cast_add] using abs_add_le (b₁ v : ℝ) (b₂ v : ℝ)
+    simpa only [add_apply, Rat.cast_add] using abs_add_le (b₁ v : ℝ) (b₂ v : ℝ)
 
 /-- Augmentation lower bound `(zeroChainAugmentation b : ℝ) ≤ zeroChainL1Norm b`. -/
 theorem zeroChainAugmentation_le_zeroChainL1Norm (b : V →₀ ℚ) :
@@ -144,12 +144,12 @@ namespace RatOneChain
 variable {X : SimpleGraph V}
 
 /-- Signed rational coefficient $a_d \in \mathbb{Q}$ of a $1$-chain `a` at an oriented dart `d`. -/
-def signedCoeff (a : X.RatOneChain) (d : X.Dart) : ℚ := a.1 d
+def signedCoeff (a : X.RatOneChain) (d : X.Dart) : ℚ := a.val d
 
-lemma signedCoeff_def (a : X.RatOneChain) (d : X.Dart) : a.signedCoeff d = a.1 d := rfl
+lemma signedCoeff_def (a : X.RatOneChain) (d : X.Dart) : a.signedCoeff d = a.val d := rfl
 
 @[simp, grind =] theorem signedCoeff_symm (a : X.RatOneChain) (d : X.Dart) :
-    a.signedCoeff d.symm = -a.signedCoeff d := a.2 d
+    a.signedCoeff d.symm = -a.signedCoeff d := a.property d
 
 /-- Extensionality of rational $1$-chains via `signedCoeff`. -/
 @[ext] theorem ext {a b : X.RatOneChain} (h : ∀ d : X.Dart, a.signedCoeff d = b.signedCoeff d) :
@@ -163,40 +163,42 @@ noncomputable instance instInhabited : Inhabited X.RatOneChain := ⟨0⟩
 
 /-- Addition of rational $1$-chains on `X`. -/
 noncomputable instance instAdd : Add X.RatOneChain :=
-  ⟨fun a b ↦ ⟨a.1 + b.1, fun d ↦ by simp [a.2 d, b.2 d, add_comm]⟩⟩
+  ⟨fun a b ↦ ⟨a.val + b.val, fun d ↦ by simp [a.property d, b.property d, add_comm]⟩⟩
 
 /-- Negation of rational $1$-chains on `X`. -/
-noncomputable instance instNeg : Neg X.RatOneChain := ⟨fun a ↦ ⟨-a.1, fun d ↦ by simp [a.2 d]⟩⟩
+noncomputable instance instNeg : Neg X.RatOneChain :=
+    ⟨fun a ↦ ⟨-a.val, fun d ↦ by simp [a.property d]⟩⟩
 
 /-- Subtraction of rational $1$-chains on `X`. -/
 noncomputable instance instSub : Sub X.RatOneChain :=
-  ⟨fun a b ↦ ⟨a.1 - b.1, fun d ↦ by simp [a.2 d, b.2 d, sub_eq_add_neg, add_comm]⟩⟩
+  ⟨fun a b ↦ ⟨a.val -
+      b.val, fun d ↦ by simp [a.property d, b.property d, sub_eq_add_neg, add_comm]⟩⟩
 
 /-- Natural-number scalar multiplication on `X.RatOneChain`. -/
 noncomputable instance instSMulNat : SMul ℕ X.RatOneChain :=
-  ⟨fun n a ↦ ⟨n • a.1, fun d ↦ by simp [a.2 d]⟩⟩
+  ⟨fun n a ↦ ⟨n • a.val, fun d ↦ by simp [a.property d]⟩⟩
 
 /-- Integer scalar multiplication on `X.RatOneChain`. -/
 noncomputable instance instSMulInt : SMul ℤ X.RatOneChain :=
-  ⟨fun z a ↦ ⟨z • a.1, fun d ↦ by simp [a.2 d]⟩⟩
+  ⟨fun z a ↦ ⟨z • a.val, fun d ↦ by simp [a.property d]⟩⟩
 
 /-- Rational scalar multiplication on `X.RatOneChain`. -/
 noncomputable instance instSMulRat : SMul ℚ X.RatOneChain :=
-  ⟨fun q a ↦ ⟨q • a.1, fun d ↦ by simp [a.2 d]⟩⟩
+  ⟨fun q a ↦ ⟨q • a.val, fun d ↦ by simp [a.property d]⟩⟩
 
-@[simp, grind =] lemma val_zero : (0 : X.RatOneChain).1 = 0 := rfl
+@[simp, grind =] lemma val_zero : (0 : X.RatOneChain).val = 0 := rfl
 
-@[simp, grind =] lemma val_add (a b : X.RatOneChain) : (a + b).1 = a.1 + b.1 := rfl
+@[simp, grind =] lemma val_add (a b : X.RatOneChain) : (a + b).val = a.val + b.val := rfl
 
-@[simp, grind =] lemma val_neg (a : X.RatOneChain) : (-a).1 = -a.1 := rfl
+@[simp, grind =] lemma val_neg (a : X.RatOneChain) : (-a).val = -a.val := rfl
 
-@[simp, grind =] lemma val_sub (a b : X.RatOneChain) : (a - b).1 = a.1 - b.1 := rfl
+@[simp, grind =] lemma val_sub (a b : X.RatOneChain) : (a - b).val = a.val - b.val := rfl
 
-@[simp, grind =] lemma val_nsmul (n : ℕ) (a : X.RatOneChain) : (n • a).1 = n • a.1 := rfl
+@[simp, grind =] lemma val_nsmul (n : ℕ) (a : X.RatOneChain) : (n • a).val = n • a.val := rfl
 
-@[simp, grind =] lemma val_zsmul (z : ℤ) (a : X.RatOneChain) : (z • a).1 = z • a.1 := rfl
+@[simp, grind =] lemma val_zsmul (z : ℤ) (a : X.RatOneChain) : (z • a).val = z • a.val := rfl
 
-@[simp, grind =] lemma val_smul (q : ℚ) (a : X.RatOneChain) : (q • a).1 = q • a.1 := rfl
+@[simp, grind =] lemma val_smul (q : ℚ) (a : X.RatOneChain) : (q • a).val = q • a.val := rfl
 
 /-- Abelian group structure on `X.RatOneChain`. -/
 noncomputable instance instAddCommGroup : AddCommGroup X.RatOneChain :=
@@ -246,10 +248,10 @@ theorem posCoeff_nonneg (a : X.RatOneChain) (d : X.Dart) : 0 ≤ a.posCoeff d :=
 
 /-- Oriented support $\mathrm{supp}(a) = \{ d \in X^1 \mid a_d > 0 \}$ of a rational $1$-chain. -/
 noncomputable def orientedSupport (a : X.RatOneChain) : Finset X.Dart :=
-  a.1.support.filter fun d ↦ 0 < a.signedCoeff d
+  a.val.support.filter fun d ↦ 0 < a.signedCoeff d
 
 lemma orientedSupport_def (a : X.RatOneChain) :
-    a.orientedSupport = a.1.support.filter fun d ↦ 0 < a.signedCoeff d := rfl
+    a.orientedSupport = a.val.support.filter fun d ↦ 0 < a.signedCoeff d := rfl
 
 /-- Membership in `a.orientedSupport` holds iff `0 < a.signedCoeff d`. -/
 @[simp, grind =] theorem mem_orientedSupport_iff {a : X.RatOneChain} {d : X.Dart} :
@@ -350,14 +352,14 @@ lemma unorientedSupport_add_subset [DecidableEq (Sym2 V)] (a b : X.RatOneChain) 
 noncomputable def singleDart (d : X.Dart) : X.RatOneChain :=
   ⟨Finsupp.single d 1 - Finsupp.single d.symm 1, fun d' ↦ by
     classical
-    simp only [Finsupp.coe_sub, Pi.sub_apply, Finsupp.single_apply]
-    have h1 : (d = d'.symm) ↔ (d.symm = d') :=
-      ⟨fun h ↦ by rw [h, Dart.symm_symm], fun h ↦ by rw [← h, Dart.symm_symm]⟩
-    have h2 : (d.symm = d'.symm) ↔ (d = d') := Dart.symm_involutive.injective.eq_iff
+    simp only [FunLike.coe_sub, Pi.sub_apply, Finsupp.single_apply]
+    have h1 : (d'.symm = d) ↔ (d' = d.symm) :=
+      ⟨fun h ↦ by rw [← h, Dart.symm_symm], fun h ↦ by rw [h, Dart.symm_symm]⟩
+    have h2 : (d'.symm = d.symm) ↔ (d' = d) := Dart.symm_involutive.injective.eq_iff
     simp only [h1, h2]; split_ifs <;> ring⟩
 
 lemma singleDart_def (d : X.Dart) :
-    (singleDart d).1 = Finsupp.single d 1 - Finsupp.single d.symm 1 := rfl
+    (singleDart d).val = Finsupp.single d 1 - Finsupp.single d.symm 1 := rfl
 
 @[simp, grind =] theorem signedCoeff_singleDart_self (d : X.Dart) :
     (singleDart d).signedCoeff d = 1 := by
@@ -477,9 +479,9 @@ theorem unorientedSupport_walkChain_subset {u v : V} (p : X.Walk u v) :
 -/
 noncomputable def restrictUnoriented (a : X.RatOneChain) (E : Set (Sym2 V)) : X.RatOneChain := by
   classical
-  exact ⟨a.1.filter fun d ↦ d.edge ∈ E, fun d ↦ by
+  exact ⟨a.val.filter fun d ↦ d.edge ∈ E, fun d ↦ by
     simp only [Finsupp.filter_apply, Dart.edge_symm]; split_ifs with h
-    · exact a.2 d
+    · exact a.property d
     · simp⟩
 
 lemma signedCoeff_restrictUnoriented (a : X.RatOneChain) (E : Set (Sym2 V)) [DecidablePred (· ∈ E)]
@@ -546,11 +548,11 @@ theorem restrictUnoriented_eq_self_of_subset {a : X.RatOneChain} {E : Set (Sym2 
 noncomputable def mapIso {Y : SimpleGraph W} (f : X ≃g Y) (a : X.RatOneChain) : Y.RatOneChain :=
   ⟨Finsupp.equivMapDomain
     { toFun := f.toHom.mapDart, invFun := f.symm.toHom.mapDart
-      left_inv := fun d ↦ by ext <;> simp, right_inv := fun d ↦ by ext <;> simp } a.1,
+      left_inv := fun d ↦ by ext <;> simp, right_inv := fun d ↦ by ext <;> simp } a.val,
     fun d ↦ by
-      change a.1 (f.symm.toHom.mapDart d.symm) = -a.1 (f.symm.toHom.mapDart d)
+      change a.val (f.symm.toHom.mapDart d.symm) = -a.val (f.symm.toHom.mapDart d)
       have hsymm : f.symm.toHom.mapDart d.symm = (f.symm.toHom.mapDart d).symm := by ext <;> rfl
-      rw [hsymm, a.2]⟩
+      rw [hsymm, a.property]⟩
 
 @[simp, grind =] theorem signedCoeff_mapIso {Y : SimpleGraph W} (f : X ≃g Y) (a : X.RatOneChain)
     (d : Y.Dart) : (a.mapIso f).signedCoeff d = a.signedCoeff (f.symm.toHom.mapDart d) := rfl
@@ -656,14 +658,14 @@ lemma l1Norm_def (a : X.RatOneChain) : a.l1Norm = ∑ d ∈ a.orientedSupport, (
 
 /-- Half-sum formula `a.l1Norm = (1 / 2) * ∑ d ∈ a.1.support, |(a.signedCoeff d : ℝ)|`. -/
 theorem l1Norm_eq_half_sum_abs (a : X.RatOneChain) :
-    a.l1Norm = (1 / 2 : ℝ) * ∑ d ∈ a.1.support, |(a.signedCoeff d : ℝ)| := by
+    a.l1Norm = (1 / 2 : ℝ) * ∑ d ∈ a.val.support, |(a.signedCoeff d : ℝ)| := by
   classical
   let symmEmb : X.Dart ↪ X.Dart := ⟨Dart.symm, Dart.symm_involutive.injective⟩
   let posSet := a.orientedSupport; let negSet := posSet.map symmEmb
   have hdisj : Disjoint posSet negSet := by
     rw [Finset.disjoint_left]; intro d hd hneg
     obtain ⟨d', hd', rfl⟩ := Finset.mem_map.mp hneg; exact symm_notMem_orientedSupport hd' hd
-  have hunion : a.1.support = posSet ∪ negSet := by
+  have hunion : a.val.support = posSet ∪ negSet := by
     ext d; rw [Finsupp.mem_support_iff, ← signedCoeff_def, Finset.mem_union]
     refine ⟨fun hne ↦ ?_, fun h ↦ ?_⟩
     · rcases lt_or_gt_of_ne hne with hlt | hgt
@@ -685,7 +687,7 @@ theorem l1Norm_eq_half_sum_abs (a : X.RatOneChain) :
   rw [hpos_eq, hneg_eq]; ring
 
 lemma l1Norm_eq_half_sum_abs_of_subset (a : X.RatOneChain) {S : Finset X.Dart}
-    (hS : a.1.support ⊆ S) : a.l1Norm = (1 / 2 : ℝ) * ∑ d ∈ S, |(a.signedCoeff d : ℝ)| := by
+    (hS : a.val.support ⊆ S) : a.l1Norm = (1 / 2 : ℝ) * ∑ d ∈ S, |(a.signedCoeff d : ℝ)| := by
   rw [l1Norm_eq_half_sum_abs]; congr 1
   exact Finset.sum_subset hS fun d _ hd ↦ by
     have : a.signedCoeff d = 0 := Finsupp.notMem_support_iff.mp hd; simp [this]
@@ -700,7 +702,7 @@ theorem l1Norm_nonneg (a : X.RatOneChain) : 0 ≤ a.l1Norm :=
 theorem l1Norm_eq_zero_iff {a : X.RatOneChain} : a.l1Norm = 0 ↔ a = 0 := by
   refine ⟨fun h ↦ ext fun d ↦ ?_, fun h ↦ by subst h; exact l1Norm_zero⟩
   rw [l1Norm_eq_half_sum_abs] at h
-  have hsum : ∑ d' ∈ a.1.support, |(a.signedCoeff d' : ℝ)| = 0 := by linarith
+  have hsum : ∑ d' ∈ a.val.support, |(a.signedCoeff d' : ℝ)| = 0 := by linarith
   have hall := (Finset.sum_eq_zero_iff_of_nonneg (fun _ _ ↦ abs_nonneg _)).mp hsum
   by_contra hne
   have habs := hall d (Finsupp.mem_support_iff.mpr hne)
@@ -727,8 +729,8 @@ theorem orientedSupport_nonempty_iff_l1Norm_pos {a : X.RatOneChain} :
     (q • a).l1Norm = |(q : ℝ)| * a.l1Norm := by
   classical
   rw [l1Norm_eq_half_sum_abs_of_subset (q • a) Finsupp.support_smul, l1Norm_eq_half_sum_abs a]
-  have hsum : ∑ d ∈ a.1.support, |((q • a).signedCoeff d : ℝ)| =
-      |(q : ℝ)| * ∑ d ∈ a.1.support, |(a.signedCoeff d : ℝ)| := by
+  have hsum : ∑ d ∈ a.val.support, |((q • a).signedCoeff d : ℝ)| =
+      |(q : ℝ)| * ∑ d ∈ a.val.support, |(a.signedCoeff d : ℝ)| := by
     rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ ↦ by simp [abs_mul]
   rw [hsum]; ring
 
@@ -892,20 +894,20 @@ theorem exists_mem_orientedSupport_l1Norm_le_card_mul_posCoeff {a : X.RatOneChai
 $\partial(d) = d_+ - d_-$ (`Finsupp.single d.snd 1 - Finsupp.single d.fst 1`) for every oriented
 dart $d = (d_-, d_+)$. -/
 noncomputable def boundary : X.RatOneChain →ₗ[ℚ] (V →₀ ℚ) where
-  toFun a := a.1.sum fun d q ↦ (q / 2) • (Finsupp.single d.snd 1 - Finsupp.single d.fst 1)
+  toFun a := a.val.sum fun d q ↦ (q / 2) • (Finsupp.single d.snd 1 - Finsupp.single d.fst 1)
   map_add' a b := by
-    change (a.1 + b.1).sum _ = a.1.sum _ + b.1.sum _
+    change (a.val + b.val).sum _ = a.val.sum _ + b.val.sum _
     exact Finsupp.sum_add_index' (fun _ ↦ by simp) fun _ _ _ ↦ by rw [add_div, add_smul]
   map_smul' r a := by
-    dsimp only [RingHom.id_apply]; change (r • a.1).sum _ = r • a.1.sum _
+    dsimp only [RingHom.id_apply]; change (r • a.val).sum _ = r • a.val.sum _
     rw [Finsupp.sum_smul_index' (fun _ ↦ by simp), Finsupp.smul_sum]
     refine Finset.sum_congr rfl fun _ _ ↦ ?_
     ext v
-    simp only [Finsupp.coe_smul, Finsupp.coe_sub, Pi.smul_apply, Pi.sub_apply, smul_eq_mul]; ring
+    simp only [FunLike.coe_smul, FunLike.coe_sub, Pi.smul_apply, Pi.sub_apply, smul_eq_mul]; ring
 
 lemma boundary_def (a : X.RatOneChain) :
     boundary a =
-      a.1.sum fun d q ↦ (q / 2) • (Finsupp.single d.snd 1 - Finsupp.single d.fst 1) := rfl
+      a.val.sum fun d q ↦ (q / 2) • (Finsupp.single d.snd 1 - Finsupp.single d.fst 1) := rfl
 
 /-- On an elementary dart chain `singleDart d`, `boundary` evaluates to `d_+ - d_-`. -/
 @[simp, grind =] theorem boundary_singleDart (d : X.Dart) :
@@ -913,12 +915,12 @@ lemma boundary_def (a : X.RatOneChain) :
   classical
   let f : X.Dart → ℚ → (V →₀ ℚ) :=
     fun d' q ↦ (q / 2) • (Finsupp.single d'.snd 1 - Finsupp.single d'.fst 1)
-  have hsub : (singleDart d).1.support ⊆ {d, d.symm} := fun d' hd' ↦ by
+  have hsub : (singleDart d).val.support ⊆ {d, d.symm} := fun d' hd' ↦ by
     rw [singleDart_def] at hd'
     rcases Finset.mem_union.mp (Finsupp.support_sub hd') with h1 | h2
     · simp [Finset.mem_singleton.mp (Finsupp.support_single_subset h1)]
     · simp [Finset.mem_singleton.mp (Finsupp.support_single_subset h2)]
-  rw [boundary_def, Finsupp.sum_of_support_subset (singleDart d).1 hsub f (fun _ _ ↦ by simp [f]),
+  rw [boundary_def, Finsupp.sum_of_support_subset (singleDart d).val hsub f (fun _ _ ↦ by simp [f]),
     Finset.sum_pair d.symm_ne.symm]
   change f d ((singleDart d).signedCoeff d) + f d.symm ((singleDart d).signedCoeff d.symm) = _
   rw [signedCoeff_singleDart_self, signedCoeff_singleDart_symm]; ext v
@@ -948,14 +950,14 @@ theorem mem_support_boundary_imp_exists_unorientedSupport {a : X.RatOneChain} {v
     (hv : v ∈ (boundary a).support) : ∃ e ∈ a.unorientedSupport, v ∈ e := by
   classical
   rw [boundary_eq_sum_orientedSupport, Finsupp.mem_support_iff] at hv
-  let evalAt : (V →₀ ℚ) →ₗ[ℚ] ℚ := Finsupp.lapply v
+  let evalAt : (V →₀ ℚ) →ₗ[ℚ] ℚ := FunLike.evalLinearMap ℚ (V →₀ ℚ) v
   have hsum : ∑ d ∈ a.orientedSupport,
       evalAt (a.posCoeff d • (Finsupp.single d.snd (1 : ℚ) - Finsupp.single d.fst 1)) ≠ 0 := by
     rwa [← map_sum]
   obtain ⟨d, hd, hdv⟩ := Finset.exists_ne_zero_of_sum_ne_zero hsum
   refine ⟨d.edge, mem_unorientedSupport_iff.mpr ⟨d, rfl, (mem_orientedSupport_iff.mp hd).ne'⟩, ?_⟩
-  rw [Finsupp.lapply_apply] at hdv
-  simp only [Finsupp.coe_smul, Finsupp.coe_sub, Pi.smul_apply, Pi.sub_apply, smul_eq_mul] at hdv
+  rw [FunLike.evalLinearMap_apply] at hdv
+  simp only [FunLike.coe_smul, FunLike.coe_sub, Pi.smul_apply, Pi.sub_apply, smul_eq_mul] at hdv
   by_contra hnot
   have h1 : v ≠ d.fst := fun h ↦ hnot (by rw [h]; exact Sym2.mem_mk_left d.fst d.snd)
   have h2 : v ≠ d.snd := fun h ↦ hnot (by rw [h]; exact Sym2.mem_mk_right d.fst d.snd)

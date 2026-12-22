@@ -31,6 +31,11 @@ is essential.
 - `sabachShtern_sharpness_n_one`: sharpness counterexample showing that for $N = 1$, $J = 2$,
   $\gamma = 1$, $L = 1$, $c_n = 1$, $s_0 = 1$, $s_1 = \frac{5}{6}$, and $s_n = 0$ ($n \ge 2$),
   the recurrence holds yet $s_1 = \frac{5}{6} > \frac{2}{3} = \frac{J L}{\gamma (1 + J)}$.
+
+## References
+
+* Paulo Firmino, Laurentiu Leustean, *Quantitative results on a generalized viscosity
+  approximation method*, arXiv:2512.09968 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

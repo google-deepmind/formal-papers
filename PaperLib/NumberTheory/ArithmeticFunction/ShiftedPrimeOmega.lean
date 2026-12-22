@@ -40,6 +40,11 @@ the canonical statement of the open Murty–Murty conjecture (`Nat.MurtyOmegaSta
 - `Nat.MurtyOmegaStarConjecture`, `Nat.MurtyOmegaStarConjecture.isTheta`: open conjecture of
   R. M. Murty and V. K. Murty (2021) asserting $\sum_{n \le x} \omega^*(n)^2 \sim C x \log x$ for
   some $C > 0$, together with its $\Theta(x \log x)$ consequence.
+
+## References
+
+* Yuchen Ding, *On a conjecture of R. M. Murty and V. K. Murty*, arXiv:2208.06704 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

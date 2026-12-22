@@ -30,6 +30,12 @@ compiler (`microSimCircuit`) from uniform finite-stack micro-machines
   `MicroCompiled.decodeCtrl`, `MicroCompiled.ctrlTemplate`, `MicroCompiled.cellTemplate`,
   `MicroCompiled.acceptTemplate`, `microSimCircuit`, `microSimCircuit_numInputs`,
   `microSimCircuit_eval`.
+
+## References
+
+* Christian Ikenmeyer, Igor Pak, Greta Panova, *Positivity of the Symmetric Group Characters Is
+  as Hard as the Polynomial Time Hierarchy*, arXiv:2207.05423 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

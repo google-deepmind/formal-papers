@@ -538,12 +538,12 @@ variable {d : ℕ}
 /-- Finite integer digit sets $B, B' \subset \mathbb{Z}^d$ are *congruent modulo $R\mathbb{Z}^d$*
 if there is a bijection $e : B \simeq B'$ with $e(b) - b \in R\mathbb{Z}^d$ for all $b \in B$. -/
 def CongruentModIntMatrix (R : Matrix (Fin d) (Fin d) ℤ) (B B' : Finset (Fin d → ℤ)) : Prop :=
-  ∃ e : B ≃ B', ∀ b : B, ∃ k : Fin d → ℤ, (e b : Fin d → ℤ) - b.1 = R.mulVec k
+  ∃ e : B ≃ B', ∀ b : B, ∃ k : Fin d → ℤ, (e b : Fin d → ℤ) - b.val = R.mulVec k
 
 @[simp, grind =] lemma congruentModIntMatrix_iff {R : Matrix (Fin d) (Fin d) ℤ}
     {B B' : Finset (Fin d → ℤ)} :
     CongruentModIntMatrix R B B' ↔
-      ∃ e : B ≃ B', ∀ b : B, ∃ k : Fin d → ℤ, (e b : Fin d → ℤ) - b.1 = R.mulVec k := Iff.rfl
+      ∃ e : B ≃ B', ∀ b : B, ∃ k : Fin d → ℤ, (e b : Fin d → ℤ) - b.val = R.mulVec k := Iff.rfl
 
 /-- Congruent finite digit sets have equal cardinalities. -/
 theorem CongruentModIntMatrix.card_eq {R : Matrix (Fin d) (Fin d) ℤ} {B B' : Finset (Fin d → ℤ)}
@@ -575,9 +575,10 @@ theorem congruentModIntMatrix_singleton_mulVec (R : Matrix (Fin d) (Fin d) ℤ) 
     CongruentModIntMatrix R {0} {R.mulVec k} := by
   refine ⟨{ toFun := fun _ ↦ ⟨R.mulVec k, Finset.mem_singleton_self _⟩
             invFun := fun _ ↦ ⟨0, Finset.mem_singleton_self _⟩
-            left_inv := fun b ↦ Subtype.ext (Finset.mem_singleton.mp b.2).symm
-            right_inv := fun b ↦ Subtype.ext (Finset.mem_singleton.mp b.2).symm }, fun b ↦ ⟨k, ?_⟩⟩
-  simp [Finset.mem_singleton.mp b.2]
+            left_inv := fun b ↦ Subtype.ext (Finset.mem_singleton.mp b.property).symm
+            right_inv := fun b ↦ Subtype.ext
+                (Finset.mem_singleton.mp b.property).symm }, fun b ↦ ⟨k, ?_⟩⟩
+  simp [Finset.mem_singleton.mp b.property]
 
 /-- Negative witness: for $d \ge 1$, $\{0\}$ and $\{e_0\}$ are incongruent modulo $2 I_d$. -/
 theorem not_congruentModIntMatrix_two_smul_one (d : ℕ) [NeZero d] :
@@ -585,7 +586,7 @@ theorem not_congruentModIntMatrix_two_smul_one (d : ℕ) [NeZero d] :
       {0} {Pi.single (0 : Fin d) (1 : ℤ)} := by
   rintro ⟨e, he⟩; obtain ⟨k, hk⟩ := he ⟨0, Finset.mem_singleton_self 0⟩
   have heb : (e ⟨0, Finset.mem_singleton_self 0⟩ : Fin d → ℤ) = Pi.single (0 : Fin d) (1 : ℤ) :=
-    Finset.mem_singleton.mp (e ⟨0, Finset.mem_singleton_self 0⟩).2
+    Finset.mem_singleton.mp (e ⟨0, Finset.mem_singleton_self 0⟩).property
   rw [heb, sub_zero, smul_mulVec, one_mulVec] at hk
   have h0 := congrFun hk 0; simp only [Pi.single_eq_same, Pi.smul_apply, smul_eq_mul] at h0; omega
 
@@ -666,10 +667,10 @@ theorem congruentModIntMatrix_image_reduceModIntMatrix (hR : R.det ≠ 0) {B : F
     CongruentModIntMatrix R B (B.image (reduceModIntMatrix R)) := by
   have hinj := injOn_reduceModIntMatrix hR hdist
   refine ⟨Equiv.ofBijective
-    (fun b : B ↦ ⟨reduceModIntMatrix R b.1, Finset.mem_image_of_mem _ b.2⟩) ?_, fun b ↦ ?_⟩
-  · refine ⟨fun b₁ b₂ h ↦ Subtype.ext (hinj b₁.2 b₂.2 (congrArg Subtype.val h)), ?_⟩
+    (fun b : B ↦ ⟨reduceModIntMatrix R b.val, Finset.mem_image_of_mem _ b.property⟩) ?_, fun b ↦ ?_⟩
+  · refine ⟨fun b₁ b₂ h ↦ Subtype.ext (hinj b₁.property b₂.property (congrArg Subtype.val h)), ?_⟩
     rintro ⟨y, hy⟩; obtain ⟨b, hb, rfl⟩ := Finset.mem_image.mp hy; exact ⟨⟨b, hb⟩, rfl⟩
-  · exact ⟨_, reduceModIntMatrix_sub_eq_mulVec R b.1⟩
+  · exact ⟨_, reduceModIntMatrix_sub_eq_mulVec R b.val⟩
 end ReduceModAPI
 
 end LatticeCongruences

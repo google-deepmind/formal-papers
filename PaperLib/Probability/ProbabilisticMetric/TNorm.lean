@@ -36,6 +36,11 @@ automatic joint continuity from the zero-identity law, and the strictness condit
 * `ProbabilityTheory.SatisfiesLS`, `ProbabilityTheory.SatisfiesLCS`,
   `ProbabilityTheory.SatisfiesLS.satisfiesLCS`: strict and conditionally strict monotonicity
   conditions `(LS)` and `(LCS)`.
+
+## References
+
+* Hongliang Lai, Mengyu Luo, Jie Zhang, *When is the operation $τ_{T,L}$ a triangle function on
+  $\Delta^+$?*, arXiv:2510.26439 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -186,8 +191,8 @@ private def mkScaleSeq (x : I) (n : ℕ) : I :=
   ⟨(x : ℝ) * (1 - 1 / ((n : ℝ) + 2)), by
     have hn : (0 : ℝ) < (n : ℝ) + 2 := by positivity
     have h1 : 1 / ((n : ℝ) + 2) ≤ 1 := (div_le_one hn).mpr (by linarith)
-    exact ⟨mul_nonneg x.2.1 (by linarith),
-      (mul_le_of_le_one_right x.2.1 (by linarith [div_pos one_pos hn])).trans x.2.2⟩⟩
+    exact ⟨mul_nonneg x.property.1 (by linarith),
+      (mul_le_of_le_one_right x.property.1 (by linarith [div_pos one_pos hn])).trans x.property.2⟩⟩
 
 private lemma tendsto_one_div_add_const (k : ℕ) :
     Tendsto (fun n : ℕ ↦ (1 : ℝ) / ((n : ℝ) + ((k : ℝ) + 1))) atTop (𝓝 0) := by
@@ -247,7 +252,7 @@ theorem IsTNormPreOp.isLeftContinuousOp_of_continuous {T : I → I → I}
       (le_iSup₂_of_le (mkScaleSeq x n) (mkScaleSeq_lt hx n)
         (le_iSup₂_of_le (mkScaleSeq y n) (mkScaleSeq_lt hy n) le_rfl))
   exact Subtype.coe_le_coe.mp
-    (le_of_tendsto ((continuous_subtype_val.tendsto _).comp hT_tend) (Eventually.of_forall hT_le))
+    (le_of_tendsto ((continuous_subtypeVal.tendsto _).comp hT_tend) (Eventually.of_forall hT_le))
 
 /-- Every left-continuous class `𝒯` operation is weakly left-continuous. -/
 theorem IsTNormPreOp.isWeaklyLeftContinuousOp_of_isLeftContinuousOp {T : I → I → I}
@@ -301,11 +306,11 @@ theorem isLeftContinuousOp_nilpotentMin : IsLeftContinuousOp ⇑TNorm.nilpotentM
     set δ : ℝ := min (((x : ℝ) + (y : ℝ) - 1) / 3) ((min (x : ℝ) (y : ℝ) - (S : ℝ)) / 2)
     have hδ_pos : 0 < δ := lt_min (by linarith) (by linarith)
     have hδ2 : δ ≤ (min (x : ℝ) (y : ℝ) - (S : ℝ)) / 2 := min_le_right _ _
-    have hδ_lt_min : δ < min (x : ℝ) (y : ℝ) := by linarith [S.2.1]
+    have hδ_lt_min : δ < min (x : ℝ) (y : ℝ) := by linarith [S.property.1]
     have hδ_x : δ < (x : ℝ) := hδ_lt_min.trans_le (min_le_left _ _)
     have hδ_y : δ < (y : ℝ) := hδ_lt_min.trans_le (min_le_right _ _)
-    let u : I := ⟨(x : ℝ) - δ, by linarith, by linarith [x.2.2]⟩
-    let v : I := ⟨(y : ℝ) - δ, by linarith, by linarith [y.2.2]⟩
+    let u : I := ⟨(x : ℝ) - δ, by linarith, by linarith [x.property.2]⟩
+    let v : I := ⟨(y : ℝ) - δ, by linarith, by linarith [y.property.2]⟩
     have hu : u < x := Subtype.coe_lt_coe.mp (by change (x : ℝ) - δ < (x : ℝ); linarith)
     have hv : v < y := Subtype.coe_lt_coe.mp (by change (y : ℝ) - δ < (y : ℝ); linarith)
     have huv : (1 : ℝ) < (u : ℝ) + (v : ℝ) := by
@@ -370,11 +375,11 @@ theorem tnormClosedNilpotentMin_of_lt_one {x y : I} (h : (x : ℝ) + (y : ℝ) <
 
 @[simp]
 theorem tnormClosedNilpotentMin_one_right (x : I) : tnormClosedNilpotentMin x 1 = x := by
-  rw [tnormClosedNilpotentMin_of_one_le (by simp [x.2.1]), min_eq_left unitInterval.le_one']
+  rw [tnormClosedNilpotentMin_of_one_le (by simp [x.property.1]), min_eq_left unitInterval.le_one']
 
 @[simp]
 theorem tnormClosedNilpotentMin_one_left (x : I) : tnormClosedNilpotentMin 1 x = x := by
-  rw [tnormClosedNilpotentMin_of_one_le (by simp [x.2.1]), min_eq_right unitInterval.le_one']
+  rw [tnormClosedNilpotentMin_of_one_le (by simp [x.property.1]), min_eq_right unitInterval.le_one']
 
 /-- `tnormClosedNilpotentMin` is a t-norm on `unitInterval`. -/
 theorem isTNorm_tnormClosedNilpotentMin : IsTNorm tnormClosedNilpotentMin := by

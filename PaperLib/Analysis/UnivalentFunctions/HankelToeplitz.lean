@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Analysis.UnivalentFunctions.LogarithmicHankel
 public import PaperLib.Analysis.UnivalentFunctions.SchwarzCoeff
 public import PaperLib.Analysis.UnivalentFunctions.Starlike
 
@@ -8,24 +9,27 @@ import Mathlib.Analysis.Complex.RemovableSingularity
 /-!
 # Sequence and Taylor Hankel and Symmetric Toeplitz Determinants
 
-This module defines Hankel matrices and determinants (`Matrix.seqHankelMatrix`,
-`Matrix.seqHankelDet`) and symmetric Toeplitz matrices and determinants
-(`Matrix.seqSymmToeplitzMatrix`, `Matrix.seqSymmToeplitzDet`) associated to sequences, specializes
-them to origin Taylor coefficients of complex functions (`Complex.taylorHankelMatrix`,
-`Complex.taylorSeqHankelDet`, `Complex.taylorSymmToeplitzMatrix`,
-`Complex.taylorSeqSymmToeplitzDet`),
+This module defines symmetric Toeplitz matrices and determinants
+(`Matrix.seqSymmToeplitzMatrix`, `Matrix.seqSymmToeplitzDet`) and their origin Taylor-coefficient
+specializations (`Complex.taylorSymmToeplitzMatrix`, `Complex.taylorSeqSymmToeplitzDet`),
+factors the sequence and Taylor Hankel matrices and determinants (`Matrix.seqHankelMatrix`,
+`Matrix.seqHankelDet`, `Complex.taylorHankelMatrix`, `Complex.taylorSeqHankelDet`) onto the
+canonical carriers `Complex.coeffHankelMatrix`, `Complex.coeffHankelDet`, and
+`Complex.taylorHankelDet` from `PaperLib.Analysis.UnivalentFunctions.LogarithmicHankel`,
 establishes low-order closed-form determinant identities and rotational scaling equivariance, and
 proves sharp classical coefficient, Hankel, and symmetric Toeplitz bounds on the starlike class
 `Complex.IsStarlikeOfOrder 0` together with identity and Koebe benchmarks.
 
 ## Main declarations
 
-- `Matrix.seqHankelMatrix`, `Matrix.seqHankelDet`, `Matrix.seqSymmToeplitzMatrix`,
-  `Matrix.seqSymmToeplitzDet`: sequence Hankel and symmetric Toeplitz matrices and determinants,
-  symmetry properties, and explicit formulas for orders `0`, `1`, `2`, and `3`.
-- `Complex.taylorHankelMatrix`, `Complex.taylorSeqHankelDet`, `Complex.taylorSymmToeplitzMatrix`,
-  `Complex.taylorSeqSymmToeplitzDet`: Taylor-coefficient Hankel and symmetric Toeplitz matrices and
-  determinants, unit-disc congruence, and normalized low-order closed-form identities.
+- `Matrix.seqSymmToeplitzMatrix`, `Matrix.seqSymmToeplitzDet`, `Matrix.seqHankelMatrix`,
+  `Matrix.seqHankelDet`: sequence symmetric Toeplitz matrices/determinants and canonical-factored
+  sequence Hankel matrices/determinants, symmetry properties, and explicit formulas for orders
+  `0`, `1`, `2`, and `3`.
+- `Complex.taylorSymmToeplitzMatrix`, `Complex.taylorSeqSymmToeplitzDet`,
+  `Complex.taylorHankelMatrix`, `Complex.taylorSeqHankelDet`: Taylor-coefficient symmetric
+  Toeplitz and canonical-factored Hankel matrices and determinants, unit-disc congruence, and
+  normalized low-order closed-form identities.
 - `Complex.taylorCoeffZero_inv_mul_comp_mul`, `Complex.taylorSeqHankelDet_inv_mul_comp_mul`,
   `Complex.norm_taylorSeqHankelDet_inv_mul_comp_mul`: rotational scaling equivariance of Taylor
   coefficients and Hankel determinants on `Metric.ball (0 : ℂ) 1`.
@@ -40,6 +44,11 @@ proves sharp classical coefficient, Hankel, and symmetric Toeplitz bounds on the
   `Complex.IsStarlikeOfOrder.norm_taylorSeqSymmToeplitzDet_one_three_le`: Cayley–Schwarz
   parameterization and sharp bounds on `Complex.IsStarlikeOfOrder 0`, with evaluations on `id`,
   `Complex.koebeFun`, and `Complex.rotatedKoebeFun`.
+
+## References
+
+* Ming Li, Ao-Li Zhu, *Coefficient estimates for the class of q-starlike functions*,
+  arXiv:2508.03223 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -56,25 +65,32 @@ section Defs
 variable {α : Type*}
 
 /-- The `k × k` Hankel matrix `(a_{n + i + j})_{0 ≤ i, j < k}` associated to a sequence
-`a : ℕ → α` starting at index `n`. -/
+`a : ℕ → α` starting at index `n`, factored onto `Complex.coeffHankelMatrix`. -/
+@[expose]
 def seqHankelMatrix (a : ℕ → α) (n k : ℕ) : Matrix (Fin k) (Fin k) α :=
-  Matrix.of fun i j ↦ a (n + (i : ℕ) + (j : ℕ))
+  Complex.coeffHankelMatrix a k n
+
+/-- Identification of `Matrix.seqHankelMatrix` with `Complex.coeffHankelMatrix`. -/
+theorem seqHankelMatrix_eq_coeffHankelMatrix (a : ℕ → α) (n k : ℕ) :
+    seqHankelMatrix a n k = Complex.coeffHankelMatrix a k n := rfl
 
 /-- Definitional formula for `Matrix.seqHankelMatrix`. -/
 theorem seqHankelMatrix_def (a : ℕ → α) (n k : ℕ) :
-    seqHankelMatrix a n k = Matrix.of fun i j : Fin k ↦ a (n + (i : ℕ) + (j : ℕ)) := by rfl
+    seqHankelMatrix a n k = Matrix.of fun i j : Fin k ↦ a (n + (i : ℕ) + (j : ℕ)) :=
+  Complex.coeffHankelMatrix_def a k n
 
 @[simp, grind =] theorem seqHankelMatrix_apply (a : ℕ → α) (n k : ℕ) (i j : Fin k) :
-    seqHankelMatrix a n k i j = a (n + (i : ℕ) + (j : ℕ)) := by rfl
+    seqHankelMatrix a n k i j = a (n + (i : ℕ) + (j : ℕ)) :=
+  Complex.coeffHankelMatrix_apply a k n i j
 
 /-- Every sequence Hankel matrix equals its transpose. -/
 @[simp] theorem transpose_seqHankelMatrix (a : ℕ → α) (n k : ℕ) :
-    (seqHankelMatrix a n k)ᵀ = seqHankelMatrix a n k := by
-  ext i j; simp only [transpose_apply, seqHankelMatrix_apply]; congr 1; omega
+    (seqHankelMatrix a n k)ᵀ = seqHankelMatrix a n k :=
+  Complex.transpose_coeffHankelMatrix a k n
 
 /-- Every sequence Hankel matrix is symmetric (`Matrix.IsSymm`). -/
 theorem isSymm_seqHankelMatrix (a : ℕ → α) (n k : ℕ) : (seqHankelMatrix a n k).IsSymm :=
-  transpose_seqHankelMatrix a n k
+  Complex.isSymm_coeffHankelMatrix a k n
 
 /-- The `k × k` symmetric Toeplitz matrix `(a_{n + |i - j|})_{0 ≤ i, j < k}` associated to a
 sequence `a : ℕ → α` starting at index `n`. -/
@@ -120,39 +136,39 @@ section Det
 variable {R : Type*} [CommRing R]
 
 /-- The `k`-th Hankel determinant $H_n^{(k)}(a) = \det(a_{n + i + j})_{0 \le i, j < k}$ of a
-sequence `a : ℕ → R` starting at index `n`. -/
-def seqHankelDet (a : ℕ → R) (n k : ℕ) : R := (seqHankelMatrix a n k).det
+sequence `a : ℕ → R` starting at index `n`, factored onto `Complex.coeffHankelDet`. -/
+@[expose]
+def seqHankelDet (a : ℕ → R) (n k : ℕ) : R := Complex.coeffHankelDet a k n
+
+/-- Identification of `Matrix.seqHankelDet` with `Complex.coeffHankelDet`. -/
+theorem seqHankelDet_eq_coeffHankelDet (a : ℕ → R) (n k : ℕ) :
+    seqHankelDet a n k = Complex.coeffHankelDet a k n := rfl
 
 /-- Definitional formula for `Matrix.seqHankelDet`. -/
 theorem seqHankelDet_def (a : ℕ → R) (n k : ℕ) :
-    seqHankelDet a n k = (seqHankelMatrix a n k).det := by rfl
+    seqHankelDet a n k = (seqHankelMatrix a n k).det :=
+  Complex.coeffHankelDet_def a k n
 
 /-- Order-`0` Hankel determinant: `seqHankelDet a n 0 = 1`. -/
-@[simp, grind =] theorem seqHankelDet_zero (a : ℕ → R) (n : ℕ) : seqHankelDet a n 0 = 1 := by
-  rw [seqHankelDet_def, det_fin_zero]
+@[simp, grind =] theorem seqHankelDet_zero (a : ℕ → R) (n : ℕ) : seqHankelDet a n 0 = 1 :=
+  Complex.coeffHankelDet_zero a n
 
 /-- Order-`1` Hankel determinant: `seqHankelDet a n 1 = a n`. -/
-@[simp, grind =] theorem seqHankelDet_one (a : ℕ → R) (n : ℕ) : seqHankelDet a n 1 = a n := by
-  rw [seqHankelDet_def, det_fin_one]; simp
+@[simp, grind =] theorem seqHankelDet_one (a : ℕ → R) (n : ℕ) : seqHankelDet a n 1 = a n :=
+  Complex.coeffHankelDet_one a n
 
 /-- Closed-form formula for the `2 × 2` Hankel determinant `seqHankelDet a n 2`. -/
 theorem seqHankelDet_two (a : ℕ → R) (n : ℕ) :
-    seqHankelDet a n 2 = a n * a (n + 2) - a (n + 1) ^ 2 := by
-  rw [seqHankelDet_def, det_fin_two]
-  simp only [seqHankelMatrix_apply, Fin.val_zero, Fin.val_one, add_zero]
-  rw [show n + 1 + 1 = n + 2 by omega]; ring
+    seqHankelDet a n 2 = a n * a (n + 2) - a (n + 1) ^ 2 :=
+  Complex.coeffHankelDet_two a n
 
 /-- Closed-form cofactor expansion for the `3 × 3` Hankel determinant `seqHankelDet a n 3`. -/
 theorem seqHankelDet_three (a : ℕ → R) (n : ℕ) :
     seqHankelDet a n 3 =
       a n * (a (n + 2) * a (n + 4) - a (n + 3) ^ 2) -
         a (n + 1) * (a (n + 1) * a (n + 4) - a (n + 2) * a (n + 3)) +
-        a (n + 2) * (a (n + 1) * a (n + 3) - a (n + 2) ^ 2) := by
-  rw [seqHankelDet_def, det_fin_three]
-  simp only [seqHankelMatrix_apply, Fin.val_zero, Fin.val_one, Fin.val_two, add_zero]
-  rw [show n + 1 + 1 = n + 2 by omega, show n + 1 + 2 = n + 3 by omega,
-    show n + 2 + 1 = n + 3 by omega, show n + 2 + 2 = n + 4 by omega]
-  ring
+        a (n + 2) * (a (n + 1) * a (n + 3) - a (n + 2) ^ 2) :=
+  Complex.coeffHankelDet_three a n
 
 /-- The `k`-th symmetric Toeplitz determinant
 $T_n^{(k)}(a) = \det(a_{n + |i - j|})_{0 \le i, j < k}$ of a sequence `a : ℕ → R` starting at
@@ -207,51 +223,62 @@ namespace Complex
 section TaylorDefsAndLowOrder
 
 /-- The `k × k` Hankel matrix of origin Taylor coefficients `Complex.taylorCoeffZero f` starting
-at index `n`. -/
+at index `n`, factored onto `Complex.coeffHankelMatrix`. -/
+@[expose]
 noncomputable def taylorHankelMatrix (f : ℂ → ℂ) (n k : ℕ) : Matrix (Fin k) (Fin k) ℂ :=
-  Matrix.seqHankelMatrix (taylorCoeffZero f) n k
+  coeffHankelMatrix (taylorCoeffZero f) k n
+
+/-- Identification of `Complex.taylorHankelMatrix` with `Complex.coeffHankelMatrix`. -/
+theorem taylorHankelMatrix_eq_coeffHankelMatrix (f : ℂ → ℂ) (n k : ℕ) :
+    taylorHankelMatrix f n k = coeffHankelMatrix (taylorCoeffZero f) k n := rfl
 
 /-- Definitional formula for `Complex.taylorHankelMatrix`. -/
 theorem taylorHankelMatrix_def (f : ℂ → ℂ) (n k : ℕ) :
     taylorHankelMatrix f n k = Matrix.seqHankelMatrix (taylorCoeffZero f) n k := by rfl
 
 @[simp, grind =] theorem taylorHankelMatrix_apply (f : ℂ → ℂ) (n k : ℕ) (i j : Fin k) :
-    taylorHankelMatrix f n k i j = taylorCoeffZero f (n + (i : ℕ) + (j : ℕ)) := by
-  rw [taylorHankelMatrix_def, Matrix.seqHankelMatrix_apply]
+    taylorHankelMatrix f n k i j = taylorCoeffZero f (n + (i : ℕ) + (j : ℕ)) :=
+  coeffHankelMatrix_apply (taylorCoeffZero f) k n i j
 
 /-- Every Taylor Hankel matrix equals its transpose. -/
 @[simp] theorem transpose_taylorHankelMatrix (f : ℂ → ℂ) (n k : ℕ) :
     (taylorHankelMatrix f n k)ᵀ = taylorHankelMatrix f n k :=
-  Matrix.transpose_seqHankelMatrix (taylorCoeffZero f) n k
+  transpose_coeffHankelMatrix (taylorCoeffZero f) k n
 
 /-- Every Taylor Hankel matrix is symmetric (`Matrix.IsSymm`). -/
 theorem isSymm_taylorHankelMatrix (f : ℂ → ℂ) (n k : ℕ) : (taylorHankelMatrix f n k).IsSymm :=
-  Matrix.isSymm_seqHankelMatrix (taylorCoeffZero f) n k
+  isSymm_coeffHankelMatrix (taylorCoeffZero f) k n
 
 /-- The `k`-th Hankel determinant $H_n^{(k)}(f)$ of the origin Taylor coefficients of `f`
-starting at index `n`. -/
+starting at index `n`, factored onto `Complex.taylorHankelDet`. -/
+@[expose]
 noncomputable def taylorSeqHankelDet (f : ℂ → ℂ) (n k : ℕ) : ℂ :=
-  Matrix.seqHankelDet (taylorCoeffZero f) n k
+  taylorHankelDet f k n
+
+/-- Identification of `Complex.taylorSeqHankelDet` with `Complex.taylorHankelDet`. -/
+theorem taylorSeqHankelDet_eq_taylorHankelDet (f : ℂ → ℂ) (n k : ℕ) :
+    taylorSeqHankelDet f n k = taylorHankelDet f k n := rfl
 
 /-- Definitional formula for `Complex.taylorSeqHankelDet`. -/
 theorem taylorSeqHankelDet_def (f : ℂ → ℂ) (n k : ℕ) :
-    taylorSeqHankelDet f n k = Matrix.seqHankelDet (taylorCoeffZero f) n k := by rfl
+    taylorSeqHankelDet f n k = Matrix.seqHankelDet (taylorCoeffZero f) n k :=
+  taylorHankelDet_def f k n
 
 /-- Order-`0` Taylor Hankel determinant: `taylorSeqHankelDet f n 0 = 1`. -/
 @[simp, grind =] theorem taylorSeqHankelDet_zero (f : ℂ → ℂ) (n : ℕ) :
     taylorSeqHankelDet f n 0 = 1 :=
-  Matrix.seqHankelDet_zero (taylorCoeffZero f) n
+  taylorHankelDet_zero f n
 
 /-- Order-`1` Taylor Hankel determinant: `taylorSeqHankelDet f n 1 = taylorCoeffZero f n`. -/
 @[simp, grind =] theorem taylorSeqHankelDet_one (f : ℂ → ℂ) (n : ℕ) :
     taylorSeqHankelDet f n 1 = taylorCoeffZero f n :=
-  Matrix.seqHankelDet_one (taylorCoeffZero f) n
+  taylorHankelDet_one f n
 
 /-- General `2 × 2` Taylor Hankel determinant formula. -/
 theorem taylorSeqHankelDet_two (f : ℂ → ℂ) (n : ℕ) :
     taylorSeqHankelDet f n 2 =
       taylorCoeffZero f n * taylorCoeffZero f (n + 2) - taylorCoeffZero f (n + 1) ^ 2 :=
-  Matrix.seqHankelDet_two (taylorCoeffZero f) n
+  taylorHankelDet_two f n
 
 /-- General `3 × 3` Taylor Hankel determinant formula. -/
 theorem taylorSeqHankelDet_three (f : ℂ → ℂ) (n : ℕ) :
@@ -265,7 +292,7 @@ theorem taylorSeqHankelDet_three (f : ℂ → ℂ) (n : ℕ) :
         taylorCoeffZero f (n + 2) *
           (taylorCoeffZero f (n + 1) * taylorCoeffZero f (n + 3) -
             taylorCoeffZero f (n + 2) ^ 2) :=
-  Matrix.seqHankelDet_three (taylorCoeffZero f) n
+  taylorHankelDet_three f n
 
 /-- The `k × k` symmetric Toeplitz matrix of origin Taylor coefficients `Complex.taylorCoeffZero f`
 starting at index `n`. -/
@@ -333,13 +360,15 @@ theorem taylorCoeffZero_eq_of_eqOn_ball {f g : ℂ → ℂ} (heq : Set.EqOn f g 
 
 /-- Congruence of `Complex.taylorHankelMatrix` under agreement on `Metric.ball (0 : ℂ) 1`. -/
 theorem taylorHankelMatrix_congr {f g : ℂ → ℂ} (heq : Set.EqOn f g (Metric.ball 0 1)) (n k : ℕ) :
-    taylorHankelMatrix f n k = taylorHankelMatrix g n k := by
-  rw [taylorHankelMatrix_def, taylorHankelMatrix_def, funext (taylorCoeffZero_eq_of_eqOn_ball heq)]
+    taylorHankelMatrix f n k = taylorHankelMatrix g n k :=
+  coeffHankelMatrix_congr_ge fun m _ ↦ taylorCoeffZero_eq_of_eqOn_ball heq m
 
 /-- Congruence of `Complex.taylorSeqHankelDet` under agreement on `Metric.ball (0 : ℂ) 1`. -/
 theorem taylorSeqHankelDet_congr {f g : ℂ → ℂ} (heq : Set.EqOn f g (Metric.ball 0 1)) (n k : ℕ) :
     taylorSeqHankelDet f n k = taylorSeqHankelDet g n k := by
-  rw [taylorSeqHankelDet_def, taylorSeqHankelDet_def, funext (taylorCoeffZero_eq_of_eqOn_ball heq)]
+  rw [taylorSeqHankelDet_eq_taylorHankelDet, taylorSeqHankelDet_eq_taylorHankelDet,
+    taylorHankelDet_def, taylorHankelDet_def]
+  exact coeffHankelDet_congr_ge fun m _ ↦ taylorCoeffZero_eq_of_eqOn_ball heq m
 
 /-- Congruence of `Complex.taylorSymmToeplitzMatrix` under agreement on `Metric.ball (0 : ℂ) 1`. -/
 theorem taylorSymmToeplitzMatrix_congr {f g : ℂ → ℂ} (heq : Set.EqOn f g (Metric.ball 0 1))
@@ -364,14 +393,14 @@ theorem IsNormalizedAnalytic.taylorCoeffZero_one {f : ℂ → ℂ} (hf : IsNorma
 /-- First second-order Hankel determinant $H_1^{(2)}(f) = a_3 - a_2^2$ for normalized analytic
 `f`. -/
 theorem IsNormalizedAnalytic.taylorSeqHankelDet_one_two {f : ℂ → ℂ} (hf : IsNormalizedAnalytic f) :
-    taylorSeqHankelDet f 1 2 = taylorCoeffZero f 3 - taylorCoeffZero f 2 ^ 2 := by
-  rw [taylorSeqHankelDet_two, hf.taylorCoeffZero_one, one_mul]
+    taylorSeqHankelDet f 1 2 = taylorCoeffZero f 3 - taylorCoeffZero f 2 ^ 2 :=
+  hf.taylorHankelDet_two_one
 
 /-- Second second-order Hankel determinant $H_2^{(2)}(f) = a_2 a_4 - a_3^2$. -/
 theorem taylorSeqHankelDet_two_two (f : ℂ → ℂ) :
     taylorSeqHankelDet f 2 2 =
       taylorCoeffZero f 2 * taylorCoeffZero f 4 - taylorCoeffZero f 3 ^ 2 :=
-  taylorSeqHankelDet_two f 2
+  taylorHankelDet_two f 2
 
 /-- First second-order symmetric Toeplitz determinant $T_1^{(2)}(f) = 1 - a_2^2$ for normalized
 analytic `f`. -/
@@ -466,16 +495,6 @@ theorem taylorCoeffZero_inv_mul_comp_mul {f : ℂ → ℂ}
     ← taylorCoeffZero_def, taylorCoeffZero_comp_mul_disc hf u m, hpow, ← mul_assoc, ← mul_assoc,
     inv_mul_cancel₀ hu, one_mul]
 
-private lemma two_mul_sum_fin_eq (k : ℕ) : 2 * ∑ i : Fin k, (i : ℕ) = k * (k - 1) := by
-  rw [Fin.sum_univ_eq_sum_range (fun i : ℕ ↦ i)]
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [Finset.sum_range_succ, mul_add, ih]
-    cases k with
-    | zero => simp
-    | succ d => simp; ring
-
 /-- Exact scaling formula for `Complex.taylorSeqHankelDet` under `z ↦ u⁻¹ * f (u * z)` when `u ≠ 0`
 and `1 ≤ n`. -/
 theorem taylorSeqHankelDet_inv_mul_comp_mul {f : ℂ → ℂ}
@@ -483,32 +502,10 @@ theorem taylorSeqHankelDet_inv_mul_comp_mul {f : ℂ → ℂ}
     (k : ℕ) :
     taylorSeqHankelDet (fun z ↦ u⁻¹ * f (u * z)) n k =
       u ^ (k * (n - 1) + k * (k - 1)) * taylorSeqHankelDet f n k := by
-  have hmat : taylorHankelMatrix (fun z ↦ u⁻¹ * f (u * z)) n k =
-      Matrix.diagonal (fun i : Fin k ↦ u ^ (n - 1 + (i : ℕ))) *
-        taylorHankelMatrix f n k *
-        Matrix.diagonal (fun j : Fin k ↦ u ^ (j : ℕ)) := by
-    ext i j
-    rw [Matrix.mul_diagonal, Matrix.diagonal_mul, taylorHankelMatrix_apply,
-      taylorHankelMatrix_apply,
-      taylorCoeffZero_inv_mul_comp_mul hf hu (by omega : 1 ≤ n + (i : ℕ) + (j : ℕ)),
-      show n + (i : ℕ) + (j : ℕ) - 1 = (n - 1 + (i : ℕ)) + (j : ℕ) by omega, pow_add]
-    ring
-  have hdet : (taylorHankelMatrix (fun z ↦ u⁻¹ * f (u * z)) n k).det =
-      u ^ (k * (n - 1) + k * (k - 1)) * (taylorHankelMatrix f n k).det := by
-    rw [hmat, Matrix.det_mul, Matrix.det_mul, Matrix.det_diagonal, Matrix.det_diagonal]
-    have hp : (∏ i : Fin k, u ^ (n - 1 + (i : ℕ))) * (∏ j : Fin k, u ^ (j : ℕ)) =
-        u ^ (k * (n - 1) + k * (k - 1)) := by
-      rw [← Finset.prod_mul_distrib]
-      have hterm : (∏ i : Fin k, u ^ (n - 1 + (i : ℕ)) * u ^ (i : ℕ)) =
-          ∏ i : Fin k, u ^ (n - 1 + 2 * (i : ℕ)) :=
-        Finset.prod_congr rfl fun i _ ↦ by rw [← pow_add]; congr 1; omega
-      rw [hterm, Finset.prod_pow_eq_pow_sum]; congr 1
-      rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-        smul_eq_mul, ← Finset.mul_sum, two_mul_sum_fin_eq]
-    linear_combination (taylorHankelMatrix f n k).det * hp
-  rw [taylorSeqHankelDet_def, taylorSeqHankelDet_def, Matrix.seqHankelDet_def,
-    Matrix.seqHankelDet_def, ← taylorHankelMatrix_def, ← taylorHankelMatrix_def]
-  exact hdet
+  rw [taylorSeqHankelDet_eq_taylorHankelDet, taylorSeqHankelDet_eq_taylorHankelDet,
+    taylorHankelDet_def, taylorHankelDet_def,
+    coeffHankelDet_congr_ge fun m hm ↦ taylorCoeffZero_inv_mul_comp_mul hf hu (hn.trans hm),
+    coeffHankelDet_pow_mul _ u k hn]
 
 /-- Rotational modulus invariance of `Complex.taylorSeqHankelDet` for `‖u‖ = 1` and `1 ≤ n`. -/
 theorem norm_taylorSeqHankelDet_inv_mul_comp_mul {f : ℂ → ℂ}
@@ -528,18 +525,11 @@ theorem IsStarlikeOfOrder.inv_mul_comp_mul {α : ℝ} {f : ℂ → ℂ} (hf : Is
   obtain ⟨hf_norm, hne, hre⟩ := isStarlikeOfOrder_iff.mp hf
   have hfA : IsNormalizedAnalytic f := isNormalizedHolomorphicOn_ball_iff.mp hf_norm
   let g : ℂ → ℂ := fun z ↦ u⁻¹ * f (u * z)
-  have hg_diff : DifferentiableOn ℂ g (Metric.ball 0 1) :=
-    (differentiableOn_const u⁻¹).mul
-      (hfA.differentiableOn.comp ((differentiableOn_const u).mul differentiableOn_id) hmaps)
-  have hg0 : g 0 = 0 := by simp [g, hfA.map_zero]
-  have hg_deriv0 : deriv g 0 = 1 := by
-    rw [← Complex.taylorCoeffZero_one]
-    simpa [g, hfA.taylorCoeffZero_one] using
-      taylorCoeffZero_inv_mul_comp_mul hfA.differentiableOn hu0 (le_rfl : 1 ≤ 1)
+  have hgA : IsNormalizedAnalytic g := hfA.conj_unit hu
   have hd_eq : ∀ z : ℂ, dslope g 0 z = dslope f 0 (u * z) := fun z ↦ by
     by_cases hz : z = 0
-    · subst hz; rw [dslope_same, hg_deriv0, mul_zero, hfA.dslope_zero]
-    · rw [dslope_of_ne _ hz, slope_def_field, hg0, sub_zero, sub_zero,
+    · subst hz; rw [dslope_same, hgA.deriv_zero, mul_zero, hfA.dslope_zero]
+    · rw [dslope_of_ne _ hz, slope_def_field, hgA.map_zero, sub_zero, sub_zero,
         hfA.dslope_eq_div (mul_ne_zero hu0 hz)]
       dsimp only [g]; field_simp [hu0, hz]
   have hlog_eq : ∀ z ∈ Metric.ball (0 : ℂ) 1,
@@ -550,7 +540,7 @@ theorem IsStarlikeOfOrder.inv_mul_comp_mul {α : ℝ} {f : ℂ → ℂ} (hf : Is
     have hd_g : deriv (dslope g 0) z = deriv (dslope f 0) (u * z) * u := by
       rw [funext hd_eq]; exact (hd_f.comp z hlin).deriv
     rw [logDerivNormalized_def, logDerivNormalized_def, hd_eq z, hd_g]; congr 1; ring
-  refine isStarlikeOfOrder_iff.mpr ⟨⟨hg_diff, hg0, hg_deriv0⟩,
+  refine isStarlikeOfOrder_iff.mpr ⟨isNormalizedHolomorphicOn_ball_iff.mpr hgA,
     fun z hz ↦ by rw [hd_eq z]; exact hne (u * z) (hmaps hz),
     fun z hz ↦ by rw [hlog_eq z hz]; exact hre (u * z) (hmaps hz)⟩
 

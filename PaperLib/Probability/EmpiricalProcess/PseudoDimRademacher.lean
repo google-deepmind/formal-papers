@@ -32,6 +32,12 @@ population Rademacher complexities.
   `ProbabilityTheory.HasPseudoDimLe.populationRademacherComplexity_le_of_le`: vanishing
   Rademacher complexity at pseudo-dimension $0$ and $3 B \sqrt{d \log(e n / d) / n}$ upper
   bounds for bounded classes of finite pseudo-dimension.
+
+## References
+
+* Jianan Yang, Yiran Wang, Shuai Li, Fujun Cao, Xuefei Yan, et al., *From Simple to Complex:
+  Curriculum-Guided Physics-Informed Neural Networks via Gaussian Mixture Models*,
+  arXiv:2605.19263 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

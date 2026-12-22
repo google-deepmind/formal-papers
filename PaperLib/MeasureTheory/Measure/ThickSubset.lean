@@ -185,13 +185,13 @@ theorem IsEmbeddedMeasureSubspace.refl (lam : Measure Y) :
     IsEmbeddedMeasureSubspace (univ : Set Y) lam
       (lam.comap (fun x : (univ : Set Y) ↦ (x : Y))) := by
   refine ⟨rfl, fun C _ ↦ ?_⟩
-  rw [comap_subtype_coe_apply MeasurableSet.univ, Subtype.image_preimage_coe, univ_inter]
+  rw [comap_subtypeVal_apply MeasurableSet.univ, Subtype.image_preimage_coe, univ_inter]
 
 /-- Pushforward of an embedded subspace measure along `Subtype.val` recovers the ambient measure. -/
 theorem IsEmbeddedMeasureSubspace.map_val {X : Set Y} {lam : Measure Y}
     {μ : @Measure X Subtype.instMeasurableSpace} (h : IsEmbeddedMeasureSubspace X lam μ) :
     μ.map ((↑) : X → Y) = lam := by
-  ext C hC; rw [Measure.map_apply measurable_subtype_coe hC, h.measure_preimage hC]
+  ext C hC; rw [Measure.map_apply measurable_subtypeVal hC, h.measure_preimage hC]
 
 /-- Transitivity of embedded measure subspaces along nested inclusions `X ⊆ Z ⊆ Y`. -/
 theorem IsEmbeddedMeasureSubspace.trans {X Z : Set Y} (hXZ : X ⊆ Z) {lam : Measure Y}
@@ -201,7 +201,7 @@ theorem IsEmbeddedMeasureSubspace.trans {X Z : Set Y} (hXZ : X ⊆ Z) {lam : Mea
     IsEmbeddedMeasureSubspace X lam μ := by
   refine ⟨rfl, fun C hC ↦ ?_⟩
   have hpre : ((↑) : X → Y) ⁻¹' C = inclusion hXZ ⁻¹' (((↑) : Z → Y) ⁻¹' C) := rfl
-  rw [hpre, hX _ (measurable_subtype_coe hC), hZ.measure_preimage hC]
+  rw [hpre, hX _ (measurable_subtypeVal hC), hZ.measure_preimage hC]
 
 end EmbeddedSubspace
 
@@ -364,7 +364,7 @@ noncomputable def IsThickSubset.inducedMeasure {lam : Measure Y} {X : Set Y}
 theorem IsThickSubset.inducedMeasure_preimage {lam : Measure Y} {X : Set Y}
     (hX : IsThickSubset lam X) {C : Set Y} (hC : MeasurableSet C) :
     hX.inducedMeasure (((↑) : X → Y) ⁻¹' C) = lam C := by
-  have hs : MeasurableSet (((↑) : X → Y) ⁻¹' C) := measurable_subtype_coe hC
+  have hs : MeasurableSet (((↑) : X → Y) ⁻¹' C) := measurable_subtypeVal hC
   rw [IsThickSubset.inducedMeasure, Measure.ofMeasurable_apply _ hs]
   have hspec := Classical.choose_spec (MeasurableSpace.measurableSet_comap.mp hs)
   exact hX.measure_eq_of_preimage_eq hspec.1 hC hspec.2

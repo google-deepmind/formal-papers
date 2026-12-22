@@ -11,8 +11,7 @@ import PaperLib.NumberTheory.LSeries.Dilate
 import Mathlib.NumberTheory.LSeries.Dirichlet
 import Mathlib.NumberTheory.LSeries.Linearity
 import TauCeti.NumberTheory.LSeries.Deriv
-
-import all TauCeti.NumberTheory.LSeries.Convergence
+import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
 # Conditional Convergence, Stolz Sectors, Abel Limits, and Mertens Convolution
@@ -53,6 +52,11 @@ Dirichlet series on top of `TauCeti.LSeriesConverges` and `TauCeti.LSeries.absci
   `LSeries.orderedSum_convolution_of_summable_of_converges`,
   `TauCeti.LSeries.abscissaOfConv_convolution_le_max_abscissaOfAbsConv_left`,
   `TauCeti.LSeries.abscissaOfConv_convolution_le_max_abscissaOfAbsConv_right`
+
+## References
+
+* Marco Aymone, Winston Heap, Jing Zhao, *Sign changes of the partial sums of a random
+  multiplicative function*, arXiv:2103.05413 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -64,48 +68,36 @@ namespace LSeries
 
 /-! ### Ordered Dirichlet sum, linearity, closed Stolz sectors, and witnesses -/
 
-/-- Explicit existential limit characterization of `TauCeti.LSeriesConverges`. -/
-theorem _root_.TauCeti.lSeriesConverges_iff {f : ℕ → ℂ} {s : ℂ} :
-    TauCeti.LSeriesConverges f s ↔
-      ∃ L : ℂ, Tendsto (fun N ↦ ∑ n ∈ Finset.range N, LSeries.term f s n) atTop (𝓝 L) := by
-  rfl
-
 /-- The ordered Dirichlet sum $L_{\mathrm{ord}}(f, s)$ of $f : \mathbb{N} \to \mathbb{C}$ at
-$s \in \mathbb{C}$: the limit of the natural-order partial sums $\sum_{n < N} t_f(s, n)$ when
-$L(f, s)$ converges ordinarily, and $0$ otherwise. -/
+$s \in \mathbb{C}$: the conditional sum $\sum_{n = 0}^{\infty} t_f(s, n)$ (limit of the
+natural-order partial sums $\sum_{n < N} t_f(s, n)$ when $L(f, s)$ converges ordinarily, and $0$
+otherwise). -/
 noncomputable def orderedSum (f : ℕ → ℂ) (s : ℂ) : ℂ :=
-  have := Classical.propDecidable (TauCeti.LSeriesConverges f s)
-  if h : TauCeti.LSeriesConverges f s then h.choose else 0
+  ∑'[SummationFilter.conditional ℕ] n, LSeries.term f s n
 
 /-- Definitional unfolding of `LSeries.orderedSum`. -/
 theorem orderedSum_def (f : ℕ → ℂ) (s : ℂ) :
-    orderedSum f s =
-      have := Classical.propDecidable (TauCeti.LSeriesConverges f s)
-      if h : TauCeti.LSeriesConverges f s then
-        (TauCeti.lSeriesConverges_iff.mp h).choose
-      else 0 := by
+    orderedSum f s = ∑'[SummationFilter.conditional ℕ] n, LSeries.term f s n := by
   rfl
 
 /-- When $L(f, s)$ converges ordinarily, its partial sums tend to `LSeries.orderedSum f s`. -/
 theorem _root_.TauCeti.LSeriesConverges.tendsto_sum_term_orderedSum {f : ℕ → ℂ} {s : ℂ}
     (h : TauCeti.LSeriesConverges f s) :
     Tendsto (fun N ↦ ∑ n ∈ Finset.range N, LSeries.term f s n) atTop
-      (𝓝 (LSeries.orderedSum f s)) := by
-  rw [orderedSum_def, dite_eq_left_of_eq_true (eq_true h)]
-  exact (TauCeti.lSeriesConverges_iff.mp h).choose_spec
+      (𝓝 (LSeries.orderedSum f s)) :=
+  TauCeti.hasSum_conditional_nat_iff.mp (TauCeti.LSeriesConverges_iff_summable.mp h).hasSum
 
 /-- If the ordered partial sums of $L(f, s)$ tend to $L$, then `LSeries.orderedSum f s = L`. -/
 theorem orderedSum_eq_of_tendsto {f : ℕ → ℂ} {s L : ℂ}
     (h : Tendsto (fun N ↦ ∑ n ∈ Finset.range N, LSeries.term f s n) atTop (𝓝 L)) :
-    LSeries.orderedSum f s = L := by
-  have hconv : TauCeti.LSeriesConverges f s := ⟨L, h⟩
-  exact tendsto_nhds_unique hconv.tendsto_sum_term_orderedSum h
+    LSeries.orderedSum f s = L :=
+  (TauCeti.hasSum_conditional_nat_iff.mpr h).tsum_eq
 
 /-- Outside the domain of ordinary convergence, `LSeries.orderedSum` takes value $0$. -/
 theorem orderedSum_of_not_converges {f : ℕ → ℂ} {s : ℂ}
     (h : ¬ TauCeti.LSeriesConverges f s) :
-    LSeries.orderedSum f s = 0 := by
-  rw [orderedSum_def, dite_eq_right_of_eq_false (eq_false h)]
+    LSeries.orderedSum f s = 0 :=
+  tsum_eq_zero_of_not_summable (mt TauCeti.LSeriesConverges_iff_summable.mpr h)
 
 /-- Wherever $L(f, s)$ is unconditionally summable, `LSeries.orderedSum f s` agrees with
 `LSeries f s`. -/
@@ -139,7 +131,7 @@ theorem _root_.TauCeti.LSeriesConverges_delta (s : ℂ) : TauCeti.LSeriesConverg
 theorem _root_.TauCeti.LSeriesConverges.add {f g : ℕ → ℂ} {s : ℂ}
     (hf : TauCeti.LSeriesConverges f s) (hg : TauCeti.LSeriesConverges g s) :
     TauCeti.LSeriesConverges (f + g) s :=
-  ⟨orderedSum f s + orderedSum g s, by
+  TauCeti.LSeriesConverges_iff_tendsto.mpr ⟨orderedSum f s + orderedSum g s, by
     simpa only [LSeries.term_add_apply, Finset.sum_add_distrib] using
       hf.tendsto_sum_term_orderedSum.add hg.tendsto_sum_term_orderedSum⟩
 
@@ -147,7 +139,7 @@ theorem _root_.TauCeti.LSeriesConverges.add {f g : ℕ → ℂ} {s : ℂ}
 theorem _root_.TauCeti.LSeriesConverges.neg {f : ℕ → ℂ} {s : ℂ}
     (hf : TauCeti.LSeriesConverges f s) :
     TauCeti.LSeriesConverges (-f) s :=
-  ⟨-orderedSum f s, by
+  TauCeti.LSeriesConverges_iff_tendsto.mpr ⟨-orderedSum f s, by
     simpa only [LSeries.term_neg_apply, Finset.sum_neg_distrib] using
       hf.tendsto_sum_term_orderedSum.neg⟩
 
@@ -167,7 +159,7 @@ theorem _root_.TauCeti.LSeriesConverges.sub {f g : ℕ → ℂ} {s : ℂ}
 theorem _root_.TauCeti.LSeriesConverges.smul {f : ℕ → ℂ} (c : ℂ) {s : ℂ}
     (hf : TauCeti.LSeriesConverges f s) :
     TauCeti.LSeriesConverges (c • f) s :=
-  ⟨c * orderedSum f s, by
+  TauCeti.LSeriesConverges_iff_tendsto.mpr ⟨c * orderedSum f s, by
     simpa only [LSeries.term_smul_apply, ← Finset.mul_sum] using
       hf.tendsto_sum_term_orderedSum.const_mul c⟩
 
@@ -691,7 +683,8 @@ theorem abscissaOfConv_logMul (f : ℕ → ℂ) :
     abscissaOfConv (LSeries.logMul f) = abscissaOfConv f := by
   apply le_antisymm
   · exact abscissaOfConv_le_of_forall_lt_LSeriesConverges fun y hy ↦
-      ⟨_, LSeries.tendsto_sum_term_logMul_and_deriv (s := y) (by simpa using hy)⟩
+      TauCeti.LSeriesConverges_iff_tendsto.mpr
+        ⟨_, LSeries.tendsto_sum_term_logMul_and_deriv (s := y) (by simpa using hy)⟩
   · refine abscissaOfConv_le_of_forall_lt_LSeriesConverges fun y hy ↦ ?_
     have hlog : TauCeti.LSeriesConverges (LSeries.logMul f) y :=
       TauCeti.LSeriesConverges_of_abscissaOfConv_lt_re (s := y) (by simpa using hy)
@@ -755,7 +748,8 @@ theorem abscissaOfConv_logMul (f : ℕ → ℂ) :
       · rw [norm_sub_rev]; exact hrec hm hmn
       · exact hrec hn hnm
     obtain ⟨L_tail, hL_tail⟩ := cauchySeq_tendsto_of_complete hcauchy_tail
-    refine ⟨LSeries.term f y 1 + L_tail, (tendsto_const_nhds.add hL_tail).congr' ?_⟩
+    refine TauCeti.LSeriesConverges_iff_tendsto.mpr
+      ⟨LSeries.term f y 1 + L_tail, (tendsto_const_nhds.add hL_tail).congr' ?_⟩
     filter_upwards [eventually_ge_atTop 2] with N hN
     rw [← Nat.Ico_zero_eq_range, ← Finset.sum_Ico_consecutive _ (by omega : 0 ≤ 2) hN,
       show Finset.Ico 0 2 = {0, 1} by decide, Finset.sum_pair zero_ne_one, LSeries.term_zero,
@@ -889,7 +883,8 @@ ordinarily. -/
 theorem TauCeti.LSeriesConverges.convolution_of_LSeriesSummable {f g : ℕ → ℂ} {s : ℂ}
     (hf : LSeriesSummable f s) (hg : TauCeti.LSeriesConverges g s) :
     TauCeti.LSeriesConverges (f ⍟ g) s :=
-  ⟨_, LSeries.tendsto_sum_term_convolution_of_summable_of_converges hf hg⟩
+  TauCeti.LSeriesConverges_iff_tendsto.mpr
+    ⟨_, LSeries.tendsto_sum_term_convolution_of_summable_of_converges hf hg⟩
 
 /-- Symmetric form of Mertens's theorem when the right factor is unconditionally summable. -/
 theorem TauCeti.LSeriesConverges.convolution_of_LSeriesSummable_right {f g : ℕ → ℂ} {s : ℂ}

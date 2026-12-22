@@ -3,6 +3,7 @@ module
 public import PaperLib.Geometry.GeometricFlowsMinMax.DeTurckSpaces
 
 import Mathlib.Analysis.Normed.Ring.Units
+import TauCeti.Analysis.PDE.Parabolic.Holder.Solvability
 
 /-!
 # Linearized Parabolic Operator `L₀` and Uniform Right Inverse on `TensorX`/`TensorY`
@@ -102,8 +103,9 @@ private theorem ofCompactSupportSmooth_derivs {n : ℕ} {T : ℝ} (hT : 0 < T)
       funext τ; simp [ParabolicC2HolderSpace.timeExtension_def, wC2]
     have hd := wC2.hasTimeDerivWithinAt z t
     rw [hf] at hd
-    exact (hd.derivWithin (uniqueDiffOn_Icc hT _ t.2)).symm.trans
-      ((hasDerivWithinAt_const (t : ℝ) (Icc 0 T) (w z)).derivWithin (uniqueDiffOn_Icc hT _ t.2))
+    exact (hd.derivWithin (uniqueDiffOn_Icc hT _ t.property)).symm.trans
+      ((hasDerivWithinAt_const (t : ℝ) (Icc 0 T) (w z)).derivWithin
+          (uniqueDiffOn_Icc hT _ t.property))
   have hfd_all : ∀ y, ParabolicC2HolderSpace.spatialFDerivL wC2 (slabMk y t) = fderiv ℝ w y := by
     intro y
     have hf : (fun x ↦ wC2 (slabMk x t)) = w := funext fun x ↦ by simp [wC2]
@@ -235,9 +237,9 @@ theorem recX_symm {T : ℝ} (hT : 0 < T) {u : A.AmbX hT}
   rw [A.weight_symm, hsym r c a]
 
 theorem L0Amb_mem_tensorYSub {T : ℝ} (hT : 0 < T) (u : A.TensorX hT) :
-    A.L0Amb hT u.1 ∈ A.TensorYSub hT := by
+    A.L0Amb hT u.val ∈ A.TensorYSub hT := by
   refine A.glueYRaw_mem_tensorYSub hT fun r j k ↦ ?_
-  change A.chartOpAmbL hT (A.recX hT u.1) r j k = A.chartOpAmbL hT (A.recX hT u.1) r k j
+  change A.chartOpAmbL hT (A.recX hT u.val) r j k = A.chartOpAmbL hT (A.recX hT u.val) r k j
   rw [A.chartOpAmbL_apply, A.chartOpAmbL_apply, A.recX_symm hT u.symm r j k]
 
 /-- Global linearized parabolic operator `L0 : TensorX →L[ℝ] TensorY`. -/
@@ -246,7 +248,7 @@ def L0 {T : ℝ} (hT : 0 < T) : A.TensorX hT →L[ℝ] A.TensorY hT :=
     (fun u ↦ A.L0Amb_mem_tensorYSub hT u)
 
 theorem L0_apply_val {T : ℝ} (hT : 0 < T) (u : A.TensorX hT) :
-    (A.L0 hT u).1 = A.glueYRaw hT (A.chartOpAmbL hT (A.recX hT u.1)) := by rfl
+    (A.L0 hT u).val = A.glueYRaw hT (A.chartOpAmbL hT (A.recX hT u.val)) := by rfl
 
 /-- Uniform ellipticity constant of `a0` across all charts. -/
 def a0EllipConst : ℝ := Classical.choose A.exists_a0_elliptic
@@ -258,14 +260,25 @@ theorem a0_elliptic (r : Fin A.N) (z ξ : EuclideanSpace ℝ (Fin A.n)) :
     A.a0EllipConst * ‖ξ‖ ^ 2 ≤ (Matrix.of fun p q ↦ A.a0 r p q z).toQuadraticForm' ξ :=
   (Classical.choose_spec A.exists_a0_elliptic).2 r z ξ
 
+private theorem a0Slab_elliptic {T : ℝ} (hT : 0 < T) (r : Fin A.N)
+    (p : slab (E := EuclideanSpace ℝ (Fin A.n)) 0 (⟨T, hT.le⟩ : ℝ≥0))
+    (ξ : EuclideanSpace ℝ (Fin A.n)) :
+    A.a0EllipConst * ‖ξ‖ ^ 2 ≤
+      (Matrix.of fun i j ↦ A.a0Slab hT r i j p).toQuadraticForm' ξ := by
+  have h : (fun i j ↦ A.a0Slab hT r i j p) =
+      fun i j ↦ A.a0 r i j (p : ParabolicSpaceTime _).space := by
+    ext i j
+    exact A.a0Slab_apply hT r i j p
+  simpa only [h] using A.a0_elliptic r (p : ParabolicSpaceTime _).space ξ
+
 /-- Global Cauchy isomorphism on chart `r` for `a0Slab hT r`. -/
 def cauchyCLE {T : ℝ} (hT : 0 < T) (r : Fin A.N) :
     ParabolicC2HolderSpace dtAlpha (EuclideanSpace ℝ (Fin A.n)) ℝ hT ≃L[ℝ]
       HolderSpace dtAlpha (slab (E := EuclideanSpace ℝ (Fin A.n)) 0 T) ℝ ×
         CkHolderSpace 2 dtAlpha (EuclideanSpace ℝ (Fin A.n)) ℝ :=
-  ParabolicC2HolderSpace.euclideanCauchyDataCLE hT dtAlpha_pos dtAlpha_lt_one
-    (A.a0Slab hT r) 0 0 A.a0EllipConst_pos (fun p ξ ↦ by
-      simpa only [a0Slab_apply] using A.a0_elliptic r (p : ParabolicSpaceTime _).space ξ)
+  ParabolicC2HolderSpace.euclideanInitialDataCLE (T := (⟨T, hT.le⟩ : ℝ≥0)) dtAlpha_pos
+    dtAlpha_lt_one hT (A.a0Slab hT r) 0 0
+    ⟨A.a0EllipConst, A.a0EllipConst_pos, A.a0Slab_elliptic hT r⟩
 
 /-- Zero-initial-trace chartwise Cauchy solver `f ↦ (chartOpL r, trace₀)⁻¹ (f, 0)`. -/
 def solveChartL {T : ℝ} (hT : 0 < T) (r : Fin A.N) :
@@ -276,22 +289,18 @@ def solveChartL {T : ℝ} (hT : 0 < T) (r : Fin A.N) :
 theorem chartOpL_solveChartL {T : ℝ} (hT : 0 < T) (r : Fin A.N)
     (f : HolderSpace dtAlpha (slab (E := EuclideanSpace ℝ (Fin A.n)) 0 T) ℝ) :
     A.chartOpL hT r (A.solveChartL hT r f) = f := by
-  have h := (ParabolicC2HolderSpace.euclideanCauchyDataCLE_symm_eq_iff hT dtAlpha_pos
-    dtAlpha_lt_one (A.a0Slab hT r) 0 0 A.a0EllipConst_pos
-    (fun p ξ ↦ by
-      simpa only [a0Slab_apply] using A.a0_elliptic r (p : ParabolicSpaceTime _).space ξ)
-    f 0 (A.solveChartL hT r f)).mp rfl
-  exact h.1
+  exact ParabolicC2HolderSpace.euclideanParabolicOperatorL_euclideanInitialDataCLE_symm_apply
+    (T := (⟨T, hT.le⟩ : ℝ≥0)) (hα₀ := dtAlpha_pos) (hα₁ := dtAlpha_lt_one) (hT := hT)
+    (a := A.a0Slab hT r) (b := 0) (c := 0)
+    (ha := ⟨A.a0EllipConst, A.a0EllipConst_pos, A.a0Slab_elliptic hT r⟩) (f, 0)
 
 theorem spatialTrace_solveChartL {T : ℝ} (hT : 0 < T) (r : Fin A.N)
     (f : HolderSpace dtAlpha (slab (E := EuclideanSpace ℝ (Fin A.n)) 0 T) ℝ) :
-    (A.solveChartL hT r f).spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ = 0 := by
-  have h := (ParabolicC2HolderSpace.euclideanCauchyDataCLE_symm_eq_iff hT dtAlpha_pos
-    dtAlpha_lt_one (A.a0Slab hT r) 0 0 A.a0EllipConst_pos
-    (fun p ξ ↦ by
-      simpa only [a0Slab_apply] using A.a0_elliptic r (p : ParabolicSpaceTime _).space ξ)
-    f 0 (A.solveChartL hT r f)).mp rfl
-  exact h.2
+    ParabolicC2HolderSpace.spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ (A.solveChartL hT r f) = 0 := by
+  exact ParabolicC2HolderSpace.spatialTraceL_euclideanInitialDataCLE_symm_apply
+    (T := (⟨T, hT.le⟩ : ℝ≥0)) (hα₀ := dtAlpha_pos) (hα₁ := dtAlpha_lt_one) (hT := hT)
+    (a := A.a0Slab hT r) (b := 0) (c := 0)
+    (ha := ⟨A.a0EllipConst, A.a0EllipConst_pos, A.a0Slab_elliptic hT r⟩) (f, 0)
 
 theorem solveChartL_apply_zero {T : ℝ} (hT : 0 < T) (r : Fin A.N)
     (f : HolderSpace dtAlpha (slab (E := EuclideanSpace ℝ (Fin A.n)) 0 T) ℝ)
@@ -299,78 +308,53 @@ theorem solveChartL_apply_zero {T : ℝ} (hT : 0 < T) (r : Fin A.N)
     A.solveChartL hT r f (slabMk z ⟨0, left_mem_Icc.2 hT.le⟩) = 0 := by
   have h := congrArg (fun g : CkHolderSpace 2 dtAlpha (EuclideanSpace ℝ (Fin A.n)) ℝ ↦ g z)
     (A.spatialTrace_solveChartL hT r f)
-  simpa [ParabolicC2HolderSpace.spatialTrace_apply] using h
+  simpa [ParabolicC2HolderSpace.spatialTraceL_apply] using h
+
+theorem exists_norm_solveChartL_le :
+    ∃ C > 0, ∀ {T : ℝ} (hT : 0 < T), T ≤ 1 → ∀ r : Fin A.N, ‖A.solveChartL hT r‖ ≤ C := by
+  let Ma : ℝ≥0 := ∑ r : Fin A.N, ∑ p : Fin A.n, ∑ q : Fin A.n, ‖A.a0Holder r p q‖₊
+  obtain ⟨Cpar, hCpar0, hCpar⟩ :=
+    ParabolicC2HolderSpace.exists_norm_euclideanInitialDataCLE_symm_le
+      (ι := Fin A.n) dtAlpha_pos dtAlpha_lt_one A.a0EllipConst_pos Ma 1
+  refine ⟨Cpar + 1, by linarith, fun {T} hT hT1 r ↦ ?_⟩
+  have ha_n : ∀ p q, ‖A.a0Slab hT r p q‖ ≤ (Ma : ℝ) := fun p q ↦ by
+    have h1 : ‖A.a0Slab hT r p q‖ ≤ ‖A.a0Holder r p q‖ :=
+      HolderSpace.norm_compSlabSpaceL_apply_le _
+    have h2 : ‖A.a0Holder r p q‖₊ ≤ Ma :=
+      (Finset.single_le_sum (f := fun q' ↦ ‖A.a0Holder r p q'‖₊)
+        (fun _ _ ↦ zero_le) (Finset.mem_univ q)).trans <|
+      (Finset.single_le_sum (f := fun p' ↦ ∑ q', ‖A.a0Holder r p' q'‖₊)
+        (fun _ _ ↦ zero_le) (Finset.mem_univ p)).trans <|
+      Finset.single_le_sum (f := fun r' ↦ ∑ p', ∑ q', ‖A.a0Holder r' p' q'‖₊)
+        (fun _ _ ↦ zero_le) (Finset.mem_univ r)
+    exact h1.trans (by exact_mod_cast h2)
+  have hspec := hCpar ⟨T, hT.le⟩ hT (show (⟨T, hT.le⟩ : ℝ≥0) ≤ 1 from hT1) (A.a0Slab hT r) 0 0
+    (A.a0Slab_elliptic hT r) ha_n (fun _ ↦ by simp) (by simp)
+  have hinl : ‖ContinuousLinearMap.inl ℝ
+      (HolderSpace dtAlpha (slab (E := EuclideanSpace ℝ (Fin A.n)) 0 T) ℝ)
+      (CkHolderSpace 2 dtAlpha (EuclideanSpace ℝ (Fin A.n)) ℝ)‖ ≤ 1 := by
+    refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun f ↦ ?_
+    simp [Prod.norm_def]
+  have hcomp : ‖A.solveChartL hT r‖ ≤ Cpar := by
+    calc ‖A.solveChartL hT r‖
+        = ‖(A.cauchyCLE hT r).symm.toContinuousLinearMap.comp
+            (ContinuousLinearMap.inl ℝ _ _)‖ := rfl
+      _ ≤ ‖(A.cauchyCLE hT r).symm.toContinuousLinearMap‖ *
+            ‖ContinuousLinearMap.inl ℝ
+              (HolderSpace dtAlpha (slab (E := EuclideanSpace ℝ (Fin A.n)) 0 T) ℝ)
+              (CkHolderSpace 2 dtAlpha (EuclideanSpace ℝ (Fin A.n)) ℝ)‖ :=
+          ContinuousLinearMap.opNorm_comp_le _ _
+      _ ≤ Cpar * 1 := mul_le_mul hspec hinl (norm_nonneg _) hCpar0
+      _ = Cpar := mul_one _
+  exact hcomp.trans (le_add_of_nonneg_right zero_le_one)
 
 theorem exists_norm_solveChartL_apply_le :
     ∃ C > 0, ∀ {T : ℝ} (hT : 0 < T), T ≤ 1 → ∀ (r : Fin A.N)
       (f : HolderSpace dtAlpha (slab (E := EuclideanSpace ℝ (Fin A.n)) 0 T) ℝ),
       ‖A.solveChartL hT r f‖ ≤ C * ‖f‖ := by
-  let Ma : ℝ := ∑ r : Fin A.N, ∑ p : Fin A.n, ∑ q : Fin A.n, ‖A.a0Holder r p q‖
-  have hMa0 : 0 ≤ Ma := Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦
-    Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
-  obtain ⟨Cpar, hCpar_pos, hCpar⟩ :=
-    ParabolicC2HolderSpace.exists_norm_euclideanCauchyDataCLE_symm_le_of_norm_le
-      (ι := Fin A.n) dtAlpha_pos dtAlpha_lt_one A.a0EllipConst_pos hMa0 zero_le_one
-  refine ⟨Cpar, hCpar_pos, fun {T} hT hT1 r f ↦ ?_⟩
-  have ha_n : ∀ p q, ‖A.a0Slab hT r p q‖ ≤ Ma := fun p q ↦ by
-    have h1 : ‖A.a0Slab hT r p q‖ ≤ ‖A.a0Holder r p q‖ :=
-      HolderSpace.norm_compSlabSpaceL_apply_le_stationary _
-    have h2 : ‖A.a0Holder r p q‖ ≤ Ma :=
-      (Finset.single_le_sum (fun q' _ ↦ norm_nonneg _) (Finset.mem_univ q)).trans <|
-      (Finset.single_le_sum (fun p' _ ↦ Finset.sum_nonneg fun q' _ ↦ norm_nonneg _)
-        (Finset.mem_univ p)).trans <|
-      Finset.single_le_sum (fun r' _ ↦ Finset.sum_nonneg fun p' _ ↦
-        Finset.sum_nonneg fun q' _ ↦ norm_nonneg _) (Finset.mem_univ r)
-    exact h1.trans h2
-  have hspec := (hCpar hT (by linarith) (A.a0Slab hT r) 0 0
-    (fun p ξ ↦ by
-      simpa only [a0Slab_apply] using A.a0_elliptic r (p : ParabolicSpaceTime _).space ξ)
-    ha_n (fun _ ↦ by simpa using hMa0) (by simpa using hMa0)).1
-  have heq : A.solveChartL hT r f = (ParabolicC2HolderSpace.euclideanCauchyDataCLE hT dtAlpha_pos
-      dtAlpha_lt_one (A.a0Slab hT r) 0 0 A.a0EllipConst_pos
-      (fun p ξ ↦ by
-        simpa only [a0Slab_apply] using A.a0_elliptic r (p : ParabolicSpaceTime _).space ξ)).symm
-      (f, 0) := by
-    simp [solveChartL, cauchyCLE]
-  rw [heq]
-  have hbound := hspec f 0
-  rw [norm_zero, add_zero] at hbound
-  exact hbound
-
-theorem exists_norm_solveChartL_le :
-    ∃ C > 0, ∀ {T : ℝ} (hT : 0 < T), T ≤ 1 → ∀ r : Fin A.N, ‖A.solveChartL hT r‖ ≤ C := by
-  let Ma : ℝ := ∑ r : Fin A.N, ∑ p : Fin A.n, ∑ q : Fin A.n, ‖A.a0Holder r p q‖
-  have hMa0 : 0 ≤ Ma := Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦
-    Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
-  obtain ⟨Cpar, hCpar_pos, hCpar⟩ :=
-    ParabolicC2HolderSpace.exists_norm_euclideanCauchyDataCLE_symm_le_of_norm_le
-      (ι := Fin A.n) dtAlpha_pos dtAlpha_lt_one A.a0EllipConst_pos hMa0 zero_le_one
-  refine ⟨Cpar, hCpar_pos, fun {T} hT hT1 r ↦ ?_⟩
-  have ha_n : ∀ p q, ‖A.a0Slab hT r p q‖ ≤ Ma := fun p q ↦ by
-    have h1 : ‖A.a0Slab hT r p q‖ ≤ ‖A.a0Holder r p q‖ :=
-      HolderSpace.norm_compSlabSpaceL_apply_le_stationary _
-    have h2 : ‖A.a0Holder r p q‖ ≤ Ma :=
-      (Finset.single_le_sum (fun q' _ ↦ norm_nonneg _) (Finset.mem_univ q)).trans <|
-      (Finset.single_le_sum (fun p' _ ↦ Finset.sum_nonneg fun q' _ ↦ norm_nonneg _)
-        (Finset.mem_univ p)).trans <|
-      Finset.single_le_sum (fun r' _ ↦ Finset.sum_nonneg fun p' _ ↦
-        Finset.sum_nonneg fun q' _ ↦ norm_nonneg _) (Finset.mem_univ r)
-    exact h1.trans h2
-  have hspec := (hCpar hT (by linarith) (A.a0Slab hT r) 0 0
-    (fun p ξ ↦ by
-      simpa only [a0Slab_apply] using A.a0_elliptic r (p : ParabolicSpaceTime _).space ξ)
-    ha_n (fun _ ↦ by simpa using hMa0) (by simpa using hMa0)).1
-  refine ContinuousLinearMap.opNorm_le_bound _ hCpar_pos.le fun f ↦ ?_
-  have heq : A.solveChartL hT r f = (ParabolicC2HolderSpace.euclideanCauchyDataCLE hT dtAlpha_pos
-      dtAlpha_lt_one (A.a0Slab hT r) 0 0 A.a0EllipConst_pos
-      (fun p ξ ↦ by
-        simpa only [a0Slab_apply] using A.a0_elliptic r (p : ParabolicSpaceTime _).space ξ)).symm
-      (f, 0) := by
-    simp [solveChartL, cauchyCLE]
-  rw [heq]
-  have hbound := hspec f 0
-  rw [norm_zero, add_zero] at hbound
-  exact hbound
+  obtain ⟨C, hCpos, hC⟩ := A.exists_norm_solveChartL_le
+  refine ⟨C, hCpos, fun hT hT1 r f ↦ ?_⟩
+  convert (A.solveChartL hT r).le_of_opNorm_le (hC hT hT1 r) f
 
 /-- Componentwise Cauchy solver `AmbY →L[ℝ] AmbX`. -/
 def solveAmbL {T : ℝ} (hT : 0 < T) : A.AmbY hT →L[ℝ] A.AmbX hT :=
@@ -399,15 +383,15 @@ def R {T : ℝ} (hT : 0 < T) : A.TensorY hT →L[ℝ] A.TensorX hT :=
   ((A.glueXRaw hT).comp ((A.solveAmbL hT).comp (A.TensorYSub hT).subtypeL)).codRestrict
     (A.TensorXSub hT) fun f ↦ A.glueXRaw_mem_tensorXSub hT
       (fun r j k ↦ by
-        change A.solveAmbL hT f.1 r j k = A.solveAmbL hT f.1 r k j
+        change A.solveAmbL hT f.val r j k = A.solveAmbL hT f.val r k j
         rw [A.solveAmbL_apply, A.solveAmbL_apply, DeTurckAtlas.TensorY.symm A f r j k])
       (fun r j k z ↦ by
-        change A.solveAmbL hT f.1 r j k (slabMk z ⟨0, left_mem_Icc.2 hT.le⟩) = 0
+        change A.solveAmbL hT f.val r j k (slabMk z ⟨0, left_mem_Icc.2 hT.le⟩) = 0
         rw [A.solveAmbL_apply]
         exact A.solveChartL_apply_zero hT r _ z)
 
 theorem R_apply_val {T : ℝ} (hT : 0 < T) (f : A.TensorY hT) :
-    (A.R hT f).1 = A.glueXRaw hT (A.solveAmbL hT f.1) := by rfl
+    (A.R hT f).val = A.glueXRaw hT (A.solveAmbL hT f.val) := by rfl
 
 theorem exists_norm_R_le :
     ∃ C > 0, ∀ {T : ℝ} (hT : 0 < T), T ≤ 1 → ‖A.R hT‖ ≤ C := by
@@ -679,7 +663,7 @@ theorem exists_norm_errAmbL_le :
             norm_mul_le _ _
         _ ≤ ‖A.errC0Holder m r a c j k‖ *
               (Cp r m * ‖ParabolicC2HolderSpace.valueHolderL dtAlpha_le_one (v r a c)‖) :=
-            mul_le_mul (HolderSpace.norm_compSlabSpaceL_apply_le_stationary _)
+            mul_le_mul (HolderSpace.norm_compSlabSpaceL_apply_le _)
               ((A.pullbackYL hT r m).le_of_opNorm_le (hCp r m hT) _)
               (norm_nonneg _) (norm_nonneg _)
         _ = _ := by ring
@@ -709,7 +693,7 @@ theorem exists_norm_errAmbL_le :
             norm_mul_le _ _
         _ ≤ ‖A.errC1Holder m r a c j k α‖ *
               (Cp r m * ‖ParabolicC2HolderSpace.spatialFDerivHolderL dtAlpha_le_one (v r a c)‖) :=
-            mul_le_mul (HolderSpace.norm_compSlabSpaceL_apply_le_stationary _)
+            mul_le_mul (HolderSpace.norm_compSlabSpaceL_apply_le _)
               (((A.pullbackYL hT r m).le_of_opNorm_le (hCp r m hT) _).trans
                 (mul_le_mul_of_nonneg_left hcompL (hCp0 r m)))
               (norm_nonneg _) (norm_nonneg _)
@@ -1081,10 +1065,10 @@ theorem K₀_subset_interior_ζ_inter_V (m : Fin A.N) :
 
 /-- Exact error representation `(L0 (R f) - f).1 = - glueYRaw (errAmbL (solveAmbL f.1))`. -/
 theorem L0_R_sub_self_val {T : ℝ} (hT : 0 < T) (f : A.TensorY hT) :
-    (A.L0 hT (A.R hT f) - f).1 = - A.glueYRaw hT (A.errAmbL hT (A.solveAmbL hT f.1)) := by
-  let v := A.solveAmbL hT f.1
-  have hsub : (A.L0 hT (A.R hT f) - f).1 =
-      A.glueYRaw hT (A.chartOpAmbL hT (A.recX hT (A.glueXRaw hT v)) - A.recY hT f.1) := by
+    (A.L0 hT (A.R hT f) - f).val = - A.glueYRaw hT (A.errAmbL hT (A.solveAmbL hT f.val)) := by
+  let v := A.solveAmbL hT f.val
+  have hsub : (A.L0 hT (A.R hT f) - f).val =
+      A.glueYRaw hT (A.chartOpAmbL hT (A.recX hT (A.glueXRaw hT v)) - A.recY hT f.val) := by
     rw [AddSubgroupClass.coe_sub, A.L0_apply_val hT, A.R_apply_val hT, map_sub,
       A.glueYRaw_recY_eq hT f]
   rw [hsub, ← map_neg]
@@ -1093,7 +1077,7 @@ theorem L0_R_sub_self_val {T : ℝ} (hT : 0 < T) (f : A.TensorY hT) :
     {q | (q : ParabolicSpaceTime _).space ∈ interior (A.ζ m ⁻¹' {1}) ∩ A.V m}
   have hS_open : IsOpen S :=
     (isOpen_interior.inter (A.isOpen_V m)).preimage
-      (ParabolicSpaceTime.continuous_space.comp continuous_subtype_val)
+      (ParabolicSpaceTime.continuous_space.comp continuous_subtypeVal)
   have hpS : slabMk z t ∈ S := by
     simpa [S, space_slabMk] using A.K₀_subset_interior_ζ_inter_V m hz
   have hEqOn : EqOn (A.recX hT (A.glueXRaw hT v) m j k) (A.recX hT v m j k) S := by
@@ -1113,14 +1097,14 @@ theorem L0_R_sub_self_val {T : ℝ} (hT : 0 < T) (f : A.TensorY hT) :
       (∑ x ∈ s, g x) (slabMk z t) = ∑ x ∈ s, g x (slabMk z t) := by
     simpa only [HolderSpace.evalA_apply] using map_sum (HolderSpace.evalA (slabMk z t)) g s
   have hexp : A.chartOpL hT m (A.recX hT v m j k) (slabMk z t) =
-      A.recY hT f.1 m j k (slabMk z t) - A.errAmbL hT v m j k (slabMk z t) := by
+      A.recY hT f.val m j k (slabMk z t) - A.errAmbL hT v m j k (slabMk z t) := by
     rw [A.recX_eq_sum, map_sum, hev]
     have hsum1 : ∑ r : Fin A.N, A.chartOpL hT m (∑ a : Fin A.n, ∑ c : Fin A.n,
           mulSmoothC2L (hab := hT) dtAlpha_le_one (A.contDiff_weight m r a c j k)
             (A.hasCompactSupport_weight m r a c j k) (A.pullbackC2L hT r m (v r a c)))
           (slabMk z t) =
         ∑ r : Fin A.N, ∑ a : Fin A.n, ∑ c : Fin A.n,
-          (A.weight m r a c j k z * f.1 r a c (slabSpaceMap (A.ΦExt r m) (slabMk z t)) -
+          (A.weight m r a c j k z * f.val r a c (slabSpaceMap (A.ΦExt r m) (slabMk z t)) -
             A.errTermL hT m r a c j k (v r a c) (slabMk z t)) := by
       refine Finset.sum_congr rfl fun r _ ↦ ?_
       rw [map_sum, hev]
@@ -1155,23 +1139,23 @@ theorem exists_norm_paramError_le_half :
   have hT1 : T ≤ 1 := hT0.trans (min_le_left 1 δ)
   have hTδ : T - 0 ≤ δ := by linarith [hT0.trans (min_le_right 1 δ)]
   refine ContinuousLinearMap.opNorm_le_bound _ (by norm_num) fun f ↦ ?_
-  let v := A.solveAmbL hT f.1
+  let v := A.solveAmbL hT f.val
   have hv_le (r : Fin A.N) (a c : Fin A.n) : ‖v r a c‖ ≤ Cs * ‖f‖ := by
     dsimp only [v]
     rw [A.solveAmbL_apply]
-    have hf_le : ‖f.1 r a c‖ ≤ ‖f‖ := by
+    have hf_le : ‖f.val r a c‖ ≤ ‖f‖ := by
       rw [← Submodule.norm_coe f]
-      exact ((norm_le_pi_norm (f.1 r a) c).trans (norm_le_pi_norm (f.1 r) a)).trans
-        (norm_le_pi_norm f.1 r)
-    exact (hCs hT hT1 r (f.1 r a c)).trans (mul_le_mul_of_nonneg_left hf_le hCs_pos.le)
+      exact ((norm_le_pi_norm (f.val r a) c).trans (norm_le_pi_norm (f.val r) a)).trans
+        (norm_le_pi_norm f.val r)
+    exact (hCs hT hT1 r (f.val r a c)).trans (mul_le_mul_of_nonneg_left hf_le hCs_pos.le)
   have hlo (r : Fin A.N) (a c : Fin A.n) :
       ‖ParabolicC2HolderSpace.valueHolderL dtAlpha_le_one (v r a c)‖ +
         ‖ParabolicC2HolderSpace.spatialFDerivHolderL dtAlpha_le_one (v r a c)‖ ≤
       (1 / (2 * K)) * (Cs * ‖f‖) := by
-    have htr : (v r a c).spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ = 0 := by
+    have htr : ParabolicC2HolderSpace.spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ (v r a c) = 0 := by
       dsimp only [v]
       rw [A.solveAmbL_apply]
-      exact A.spatialTrace_solveChartL hT r (f.1 r a c)
+      exact A.spatialTrace_solveChartL hT r (f.val r a c)
     exact (hδ hTδ (v r a c) htr).trans (mul_le_mul_of_nonneg_left (hv_le r a c) (by positivity))
   have hsum_lo : ∑ r : Fin A.N, ∑ a : Fin A.n, ∑ c : Fin A.n,
       (‖ParabolicC2HolderSpace.valueHolderL dtAlpha_le_one (v r a c)‖ +
@@ -1188,7 +1172,7 @@ theorem exists_norm_paramError_le_half :
     ring
   have hnorm_eq : ‖A.paramError hT f‖ = ‖A.glueYRaw hT (A.errAmbL hT v)‖ := by
     rw [← Submodule.norm_coe (A.paramError hT f)]
-    have hpe : (A.paramError hT f).1 = (A.L0 hT (A.R hT f) - f).1 := by
+    have hpe : (A.paramError hT f).val = (A.L0 hT (A.R hT f) - f).val := by
       simp [paramError]
     rw [hpe, A.L0_R_sub_self_val hT f, norm_neg]
   rw [hnorm_eq]

@@ -24,6 +24,12 @@ integration-by-parts curvature orthogonality identity against functions vanishin
   `DirichletCurvature.isNaturalCubicSpline_two_endpoint_iff`.
 * Curvature orthogonality (`lem:dc-spline-orthogonality`):
   `DirichletCurvature.integral_deriv2_mul_eq_zero_of_isNaturalCubicSpline`.
+
+## References
+
+* Patricia Díaz de Alba, Luisa Fermo, Federica Pes, Giuseppe Rodriguez, *Regularized
+  minimal-norm solution of an overdetermined system of first kind integral equations*,
+  arXiv:2201.12054 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public noncomputable section

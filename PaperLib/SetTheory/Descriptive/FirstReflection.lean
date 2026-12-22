@@ -39,6 +39,11 @@ $\boldsymbol{\Sigma}^1_1$ families of subsets, and Kechris's First Reflection Th
 - `Descriptive.isPi11OnSigma11_subsingleton`, `Descriptive.isPi11OnSigma11_subsingleton_real`,
   `Descriptive.not_isPi11OnSigma11_mem_zero_baire`: positive and negative witnesses on Polish
   spaces, `ℝ`, and Baire space `ℕ → ℕ`.
+
+## References
+
+* Tonatiuh Matos-Wiederhold, *A Concise Proof of the $L_0$ Dichotomy*, arXiv:2604.02589 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -239,7 +244,7 @@ private lemma treeEmbedLe_iff_isWellFounded_and_rank_le {S T : Descriptive.tree 
         intro hua
         obtain ⟨_, _, hgT⟩ := hstep u a hua
         exact hgT
-    let φ : S → T := fun u ↦ ⟨g u.1, hmem u.1 u.2⟩
+    let φ : S → T := fun u ↦ ⟨g u.val, hmem u.val u.property⟩
     have hS : Descriptive.Tree.IsWellFounded S := by
       rw [Descriptive.Tree.isWellFounded_iff]
       rw [Descriptive.Tree.isWellFounded_iff] at hT
@@ -247,26 +252,27 @@ private lemma treeEmbedLe_iff_isWellFounded_and_rank_le {S T : Descriptive.tree 
       rintro v u hv
       rw [Descriptive.Tree.childRel_iff] at hv
       obtain ⟨a, hva⟩ := hv
-      have hua : u.1 ++ [a] ∈ S := hva ▸ v.2
-      obtain ⟨b, hgb, _⟩ := hstep u.1 a hua
+      have hua : u.val ++ [a] ∈ S := hva ▸ v.property
+      obtain ⟨b, hgb, _⟩ := hstep u.val a hua
       exact Descriptive.Tree.childRel_iff.mpr ⟨b, by simp [φ, hva, hgb]⟩
     refine ⟨hS, ?_⟩
     by_cases hnilS : [] ∈ S
     · have hnode : ∀ u : S,
-          Descriptive.Tree.rank (Descriptive.Tree.subAt S u.1) ≤
-            Descriptive.Tree.rank (Descriptive.Tree.subAt T (g u.1)) := by
+          Descriptive.Tree.rank (Descriptive.Tree.subAt S u.val) ≤
+            Descriptive.Tree.rank (Descriptive.Tree.subAt T (g u.val)) := by
         intro u
         induction u using (Descriptive.Tree.isWellFounded_iff.mp hS).induction with
         | h u ih =>
-          rw [hS.rank_subAt_eq_succ_iSup u.2, hT.rank_subAt_eq_succ_iSup (hmem u.1 u.2)]
+          rw [hS.rank_subAt_eq_succ_iSup u.property, hT.rank_subAt_eq_succ_iSup
+              (hmem u.val u.property)]
           refine Order.succ_le_succ (Ordinal.iSup_le fun a ↦ ?_)
-          by_cases hua : u.1 ++ [a] ∈ S
-          · have hchild : Descriptive.Tree.ChildRel S ⟨u.1 ++ [a], hua⟩ u :=
+          by_cases hua : u.val ++ [a] ∈ S
+          · have hchild : Descriptive.Tree.ChildRel S ⟨u.val ++ [a], hua⟩ u :=
               Descriptive.Tree.childRel_iff.mpr ⟨a, rfl⟩
-            obtain ⟨b, hgb, _⟩ := hstep u.1 a hua
-            exact (ih ⟨u.1 ++ [a], hua⟩ hchild).trans
+            obtain ⟨b, hgb, _⟩ := hstep u.val a hua
+            exact (ih ⟨u.val ++ [a], hua⟩ hchild).trans
               (hgb ▸ Ordinal.le_iSup
-                (fun b' : ℕ ↦ Descriptive.Tree.rank (Descriptive.Tree.subAt T (g u.1 ++ [b']))) b)
+                (fun b' : ℕ ↦ Descriptive.Tree.rank (Descriptive.Tree.subAt T (g u.val ++ [b']))) b)
           · rw [Descriptive.Tree.rank_subAt_eq_zero_of_notMem hua]
             exact zero_le
       simpa [hnil] using hnode ⟨[], hnilS⟩
@@ -511,7 +517,7 @@ theorem IsProjectivePi.exists_isGammaNorm {X : Type u} [TopologicalSpace X] [Pol
     have hwf_iff : ∀ z : X, Descriptive.Tree.IsWellFounded (lusinTree f z) ↔ z ∈ C := by
       intro z
       rw [isWellFounded_lusinTree_iff hf_cont, hf_range, mem_compl_iff, not_not]
-    let φ : OrdinalNorm.{u, 0} C := fun x ↦ Descriptive.Tree.rank (lusinTree f x.1)
+    let φ : OrdinalNorm.{u, 0} C := fun x ↦ Descriptive.Tree.rank (lusinTree f x.val)
     let R_le : Set (X × X) :=
       {p : X × X |
         TreeEmbedLe (lusinTree f p.2) (Descriptive.Tree.subAt (lusinTree f p.1) [])}

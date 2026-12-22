@@ -62,6 +62,11 @@ optimization (following Pichler and Xu, 2018), built directly on
   `Optimization.isCompact_empiricalWassersteinBallProb`.
 - `Optimization.empiricalWassersteinBallProb_fin2_witness`,
   `Optimization.not_isClosed_wassersteinAmbiguityBallProb_Ioo_witness`.
+
+## References
+
+* Yining Gu, Yanjun Wang, *Distributionally Robust Joint Chance-Constrained Programming with
+  Wasserstein Metric*, arXiv:2103.04790 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

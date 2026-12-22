@@ -30,6 +30,11 @@ initial data $(1, 0)$ and $(0, 1)$, proving entireness under standard Lean axiom
 `Classical.choice`, `Quot.sound`), Schwarz reflection, real- and imaginary-axis reality, the
 modified Mathieu ODE $f''(u) + (-c + 2 q + 4 q \sinh^2 u) f(u) = 0$, unit Wronskians, linear
 independence, solution-space basis theorems, and $q = 0$ closed-form reductions.
+
+## References
+
+* Yu-Qi Chen, Zhao-Feng Ge, *A Regularized $(XP)^2$ Model*, arXiv:2308.11648 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

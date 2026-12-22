@@ -62,6 +62,9 @@ Lean axioms:
   2019, `doi:10.1142/11386`.
 - R. A. Horn and C. R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge University Press, 2013,
   `doi:10.1017/cbo9781139020411`, ISBN `978-0-521-54823-6`.
+* Soobin Choi, Valentina Cepeda, Andres Gomez, Shaoning Han, *Rank-one convexification for
+  quadratic optimization problems with step function penalties*, arXiv:2504.16330 (2025) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 

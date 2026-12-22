@@ -430,7 +430,7 @@ theorem IsLamanSparse.simple (hG : G.IsLamanSparse) : G.Simple :=
 theorem eq_empty_of_isKLSparseSet_of_two_mul_le (hℓ : 2 * k ≤ ℓ) (hF : G.IsKLSparseSet k ℓ F) :
     F = ∅ := by
   by_contra hne
-  obtain ⟨e, heF⟩ := nonempty_iff_ne_empty.mpr hne
+  obtain ⟨e, heF⟩ := ne_empty_iff_nonempty.mp hne
   have hle := hF.ncard_add_le (singleton_subset_iff.mpr heF) (singleton_nonempty e)
   have hb := (G.ncard_edgeVertexSpan_singleton_bounds (hF.subset_edgeSet heF)).2
   have hmul := Nat.mul_le_mul_left k hb
@@ -877,7 +877,7 @@ private lemma isKLSparseSet_one_one_iff_isForest [Finite E(G)] {F : Set β} (hFE
         mem_edgeVertexSpan_iff.mpr ⟨hxy.left_mem, e, heF', hxy.inc_left⟩,
         mem_edgeVertexSpan_iff.mpr ⟨hxy.right_mem, e, heF', hxy.inc_right⟩⟩
     obtain ⟨x₀, _, hx₀⟩ := G.exists_isLink_of_mem_edgeSet (hFE (hF' he₀))
-    have hVH_ne : V(H) ≠ ∅ := nonempty_iff_ne_empty.mp
+    have hVH_ne : V(H) ≠ ∅ := ne_empty_iff_nonempty.mpr
       ⟨x₀, mem_edgeVertexSpan_iff.mpr ⟨hx₀.left_mem, e₀, he₀, hx₀.inc_left⟩⟩
     have hc_ne : H.componentCount ≠ 0 :=
       (@componentCount_eq_zero_iff _ _ H (by infer_instance)).not.mpr hVH_ne
@@ -960,11 +960,11 @@ private lemma simple_ncard_add_three_le_of_span_le_three {α β : Type*} {G : Gr
       mem_edgeVertexSpan_iff.mpr ⟨hxy.right_mem, e, he, hxy.inc_right⟩⟩
   have hVHfin : Finite V(H) := hWfin.to_subtype
   have hEHfin : E(H).Finite := by
-    choose u w huw using fun e : E(H) ↦ H.exists_isLink_of_mem_edgeSet e.2
+    choose u w huw using fun e : E(H) ↦ H.exists_isLink_of_mem_edgeSet e.property
     let g : E(H) → V(H) × V(H) := fun e ↦ (⟨u e, (huw e).left_mem⟩, ⟨w e, (huw e).right_mem⟩)
     have hg : Function.Injective g := fun e₁ e₂ h12 ↦ Subtype.ext (hHsimple.eq_of_isLink (huw e₁)
-      ((congrArg (fun p ↦ p.1.1) h12 : u e₁ = u e₂) ▸
-        (congrArg (fun p ↦ p.2.1) h12 : w e₁ = w e₂) ▸ huw e₂))
+      ((congrArg (fun p ↦ p.1.val) h12 : u e₁ = u e₂) ▸
+        (congrArg (fun p ↦ p.2.val) h12 : w e₁ = w e₂) ▸ huw e₂))
     exact Set.finite_coe_iff.mp (Finite.of_injective g hg)
   have hdeg_le : ∀ v ∈ V(H), H.degree v ≤ (G.edgeVertexSpan F').ncard - 1 := fun v hv ↦ by
     rw [H.degree_eq_incidenceCount, H.incidenceCount_def]
@@ -972,9 +972,9 @@ private lemma simple_ncard_add_three_le_of_span_le_three {α β : Type*} {G : Gr
     change (V(H) \ {v}).ncard + 1 = (G.edgeVertexSpan F').ncard at hstep
     have hsubW : (V(H) \ {v}).ncard = (G.edgeVertexSpan F').ncard - 1 := by omega
     rw [← hsubW]
-    have hinj : ∀ e : ↑(H.incidenceSet v), ∃ y ∈ V(H) \ {v}, H.IsLink e.1 v y := fun e ↦
-      let ⟨y, hy⟩ := e.2
-      ⟨y, ⟨hy.right_mem, fun hyv ↦ hHl.not_isLoopAt e.1 v (mem_singleton_iff.mp hyv ▸ hy)⟩, hy⟩
+    have hinj : ∀ e : ↑(H.incidenceSet v), ∃ y ∈ V(H) \ {v}, H.IsLink e.val v y := fun e ↦
+      let ⟨y, hy⟩ := e.property
+      ⟨y, ⟨hy.right_mem, fun hyv ↦ hHl.not_isLoopAt e.val v (mem_singleton_iff.mp hyv ▸ hy)⟩, hy⟩
     choose f hf_mem hf_link using hinj
     have hf_inj : Function.Injective f := fun e₁ e₂ h12 ↦ Subtype.ext
       (hHsimple.eq_of_isLink (hf_link e₁) (h12 ▸ hf_link e₂))

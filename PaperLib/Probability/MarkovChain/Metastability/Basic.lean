@@ -53,6 +53,11 @@ and deduce their mutual exclusivity.
   `ProbabilityTheory.Kernel.hasHittingCutoffSeq_iff_hittingAfter_one`,
   `ProbabilityTheory.Kernel.not_isMetastableSeq_and_hasHittingCutoffSeq`: Markov-kernel entrance
   time specializations.
+
+## References
+
+* S. Gallo, G. Iacobelli, G. Ost, D. Y. Takahashi, *Self-Switching Markov Chains: Emerging
+  dominance phenomena*, arXiv:2010.13279 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -241,7 +246,7 @@ theorem IsAsymptoticallyExponential.tendstoInDistribution_expMeasure {ι : Type*
     TendstoInDistribution (fun i ω ↦ (τ i ω).toReal / m i) l id P μ' := by
   refine ⟨fun i ↦ (ENNReal.measurable_toReal.comp_aemeasurable (hτ i)).div_const (m i),
     aemeasurable_id, ?_⟩
-  have hid : (⟨μ'.map id, inferInstance⟩ : ProbabilityMeasure ℝ) =
+  have hid : (μ'.map id).toProbabilityMeasure =
       (⟨expMeasure 1, isProbabilityMeasure_expMeasure zero_lt_one⟩ : ProbabilityMeasure ℝ) :=
     ProbabilityMeasure.toMeasure_injective (by simp [hμ'])
   rw [hid]
@@ -510,7 +515,7 @@ def IsMetastableSeq {S : ℕ → Type*} [∀ N, MeasurableSpace (S N)]
     (x₀ : ∀ N, S N) (T : ∀ N, Set (S N)) : Prop :=
   IsAsymptoticallyExponential
     (fun N ↦ markovChainLaw (Measure.dirac (x₀ N)) (κ N))
-    (fun N ω ↦ ENat.toENNReal (hittingAfter (fun k w ↦ w k) (T N) 0 ω))
+    (fun N ω ↦ ENat.toENNReal (Function.hittingAfter ω (T N) 0))
     (fun N ↦ ((κ N).meanSetHittingTime (T N) (x₀ N)).toReal)
     atTop
 
@@ -522,7 +527,7 @@ theorem isMetastableSeq_def {S : ℕ → Type*} [∀ N, MeasurableSpace (S N)]
     IsMetastableSeq κ x₀ T =
       IsAsymptoticallyExponential
         (fun N ↦ markovChainLaw (Measure.dirac (x₀ N)) (κ N))
-        (fun N ω ↦ ENat.toENNReal (hittingAfter (fun k w ↦ w k) (T N) 0 ω))
+        (fun N ω ↦ ENat.toENNReal (Function.hittingAfter ω (T N) 0))
         (fun N ↦ ((κ N).meanSetHittingTime (T N) (x₀ N)).toReal)
         atTop := by rfl
 
@@ -535,7 +540,7 @@ theorem isMetastableSeq_iff {S : ℕ → Type*} [∀ N, MeasurableSpace (S N)]
         Tendsto
           (fun N ↦ (markovChainLaw (Measure.dirac (x₀ N)) (κ N)).real
             {ω | ENNReal.ofReal (t * ((κ N).meanSetHittingTime (T N) (x₀ N)).toReal) <
-              ENat.toENNReal (hittingAfter (fun k w ↦ w k) (T N) 0 ω)})
+              ENat.toENNReal (Function.hittingAfter ω (T N) 0)})
           atTop (𝓝 (Real.exp (-t))) := by rfl
 
 /-- A sequence of discrete-time homogeneous Markov kernels `κ N` with starting states `x₀ N` and
@@ -548,7 +553,7 @@ def HasHittingCutoffSeq {S : ℕ → Type*} [∀ N, MeasurableSpace (S N)]
     (x₀ : ∀ N, S N) (T : ∀ N, Set (S N)) : Prop :=
   HasAsymptoticCutoff
     (fun N ↦ markovChainLaw (Measure.dirac (x₀ N)) (κ N))
-    (fun N ω ↦ ENat.toENNReal (hittingAfter (fun k w ↦ w k) (T N) 0 ω))
+    (fun N ω ↦ ENat.toENNReal (Function.hittingAfter ω (T N) 0))
     (fun N ↦ ((κ N).meanSetHittingTime (T N) (x₀ N)).toReal)
     atTop
 
@@ -560,7 +565,7 @@ theorem hasHittingCutoffSeq_def {S : ℕ → Type*} [∀ N, MeasurableSpace (S N
     HasHittingCutoffSeq κ x₀ T =
       HasAsymptoticCutoff
         (fun N ↦ markovChainLaw (Measure.dirac (x₀ N)) (κ N))
-        (fun N ω ↦ ENat.toENNReal (hittingAfter (fun k w ↦ w k) (T N) 0 ω))
+        (fun N ω ↦ ENat.toENNReal (Function.hittingAfter ω (T N) 0))
         (fun N ↦ ((κ N).meanSetHittingTime (T N) (x₀ N)).toReal)
         atTop := by rfl
 
@@ -573,17 +578,17 @@ theorem hasHittingCutoffSeq_iff {S : ℕ → Type*} [∀ N, MeasurableSpace (S N
         Tendsto
           (fun N ↦ (markovChainLaw (Measure.dirac (x₀ N)) (κ N)).real
             {ω | ENNReal.ofReal (c₁ * ((κ N).meanSetHittingTime (T N) (x₀ N)).toReal) <
-                ENat.toENNReal (hittingAfter (fun k w ↦ w k) (T N) 0 ω) ∧
-              ENat.toENNReal (hittingAfter (fun k w ↦ w k) (T N) 0 ω) <
+                ENat.toENNReal (Function.hittingAfter ω (T N) 0) ∧
+              ENat.toENNReal (Function.hittingAfter ω (T N) 0) <
                 ENNReal.ofReal (c₂ * ((κ N).meanSetHittingTime (T N) (x₀ N)).toReal)})
           atTop (𝓝 1) := by rfl
 
 private lemma hittingAfter_zero_eq_one_of_notMem {α : Type*} {A : Set α} {ω : ℕ → α}
     (hω : ω 0 ∉ A) :
-    hittingAfter (fun k w ↦ w k) A 0 ω = hittingAfter (fun k w ↦ w k) A 1 ω := by
+    Function.hittingAfter ω A 0 = Function.hittingAfter ω A 1 := by
   apply WithTop.eq_of_forall_le_coe_iff
   intro m
-  rw [hittingAfter_le_iff (i := m), hittingAfter_le_iff (i := m)]
+  rw [Function.hittingAfter_le_iff (t := m), Function.hittingAfter_le_iff (t := m)]
   exact ⟨fun ⟨j, ⟨_, hjm⟩, hjA⟩ ↦ by
       rcases eq_or_ne j 0 with rfl | hj0
       · exact absurd hjA hω
@@ -599,7 +604,7 @@ theorem isMetastableSeq_iff_hittingAfter_one {S : ℕ → Type*} [∀ N, Measura
     IsMetastableSeq κ x₀ T ↔
       IsAsymptoticallyExponential
         (fun N ↦ markovChainLaw (Measure.dirac (x₀ N)) (κ N))
-        (fun N ω ↦ ENat.toENNReal (hittingAfter (fun k w ↦ w k) (T N) 1 ω))
+        (fun N ω ↦ ENat.toENNReal (Function.hittingAfter ω (T N) 1))
         (fun N ↦ ((κ N).meanSetHittingTime (T N) (x₀ N)).toReal)
         atTop := by
   rw [isMetastableSeq_def, isAsymptoticallyExponential_iff, isAsymptoticallyExponential_iff]
@@ -618,7 +623,7 @@ theorem hasHittingCutoffSeq_iff_hittingAfter_one {S : ℕ → Type*} [∀ N, Mea
     HasHittingCutoffSeq κ x₀ T ↔
       HasAsymptoticCutoff
         (fun N ↦ markovChainLaw (Measure.dirac (x₀ N)) (κ N))
-        (fun N ω ↦ ENat.toENNReal (hittingAfter (fun k w ↦ w k) (T N) 1 ω))
+        (fun N ω ↦ ENat.toENNReal (Function.hittingAfter ω (T N) 1))
         (fun N ↦ ((κ N).meanSetHittingTime (T N) (x₀ N)).toReal)
         atTop := by
   rw [hasHittingCutoffSeq_def, hasAsymptoticCutoff_iff, hasAsymptoticCutoff_iff]

@@ -7,6 +7,7 @@ public import PaperLib.LinearAlgebra.Charpoly.SylvesterResultant.Splits
 
 import PaperLib.Analysis.Matrix.TridiagonalSpectrum
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Schur's Diagonal Majorization, Kronecker-Sum Spectra, and Adjugate Trace Identities
@@ -60,6 +61,11 @@ spectral and majorization results building on `PaperLib.Analysis.Convex.Majoriza
 - `Matrix.exists_schurMajorization_strict_witness_fin_two`,
   `Matrix.kroneckerSum_eigenvalues_fin_two_witness`,
   `Matrix.adjugate_trace_prod_det_ne_zero_sharpness_fin_two`.
+
+## References
+
+* K. V. Chelpanov, *Alternative proof of upper bound for spanning trees in a graph*,
+  arXiv:2103.00310 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -397,7 +403,7 @@ Hermitian, and its smallest eigenvalue `hA.eigenvaluesInc ⟨0, Fintype.card_pos
 theorem IsHermitian.adjugate_trace_eq_prod_of_eigenvaluesInc_zero [Nonempty V] {A : Matrix V V ℝ}
     (hA : A.IsHermitian) (h0 : hA.eigenvaluesInc ⟨0, Fintype.card_pos⟩ = 0) :
     A.adjugate.trace =
-      ∏ k : Fin (Fintype.card V - 1), hA.eigenvaluesInc ⟨k.1 + 1, by omega⟩ := by
+      ∏ k : Fin (Fintype.card V - 1), hA.eigenvaluesInc ⟨k.val + 1, by omega⟩ := by
   let i₀ : Fin (Fintype.card V) := ⟨0, Fintype.card_pos⟩
   rw [hA.adjugate_trace_eq_sum_prod_erase_eigenvaluesInc,
     ← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ i₀)]
@@ -409,12 +415,12 @@ theorem IsHermitian.adjugate_trace_eq_prod_of_eigenvaluesInc_zero [Nonempty V] {
   rw [hrest, add_zero]
   refine (Finset.prod_bij
     (fun (k : Fin (Fintype.card V - 1)) _ ↦
-      (⟨k.1 + 1, Nat.add_lt_of_lt_sub k.2⟩ : Fin (Fintype.card V)))
+      (⟨k.val + 1, Nat.add_lt_of_lt_sub k.isLt⟩ : Fin (Fintype.card V)))
     (fun k _ ↦ Finset.mem_erase.mpr ⟨Fin.ext_iff.not.mpr (by simp [i₀]), Finset.mem_univ _⟩)
     (fun _ _ _ _ hab ↦ Fin.ext (Nat.succ.inj (Fin.mk.inj hab)))
     (fun j hj ↦ ?_) (fun _ _ ↦ rfl)).symm
-  have hj0 : 0 < j.1 := Nat.pos_of_ne_zero fun h ↦ (Finset.mem_erase.mp hj).1 (Fin.ext h)
-  exact ⟨⟨j.1 - 1, by omega⟩, Finset.mem_univ _, Fin.ext (Nat.sub_add_cancel hj0)⟩
+  have hj0 : 0 < j.val := Nat.pos_of_ne_zero fun h ↦ (Finset.mem_erase.mp hj).1 (Fin.ext h)
+  exact ⟨⟨j.val - 1, by omega⟩, Finset.mem_univ _, Fin.ext (Nat.sub_add_cancel hj0)⟩
 
 /-- **Singular PSD adjugate cofactor product**: if `V` is nonempty, `A : Matrix V V ℝ` is positive
 semidefinite (`hA : A.PosSemidef`), and `A.det = 0`, then `A.adjugate.trace` equals the product of
@@ -423,7 +429,7 @@ the `|V| - 1` largest eigenvalues `∏ k : Fin (Fintype.card V - 1), hA.isHermit
 theorem PosSemidef.adjugate_trace_eq_prod_of_det_eq_zero [Nonempty V] {A : Matrix V V ℝ}
     (hA : A.PosSemidef) (hdet : A.det = 0) :
     A.adjugate.trace =
-      ∏ k : Fin (Fintype.card V - 1), hA.isHermitian.eigenvaluesInc ⟨k.1 + 1, by omega⟩ := by
+      ∏ k : Fin (Fintype.card V - 1), hA.isHermitian.eigenvaluesInc ⟨k.val + 1, by omega⟩ := by
   have hprod : ∏ k : Fin (Fintype.card V), hA.isHermitian.eigenvaluesInc k = 0 := by
     have hdet_eig : A.det = ∏ k : Fin (Fintype.card V), hA.isHermitian.eigenvaluesInc k := by
       rw [hA.isHermitian.det_eq_prod_eigenvalues,
@@ -525,8 +531,8 @@ theorem exists_schurMajorization_strict_witness_fin_two :
       congr 1
     rw [hprod, Fintype.prod_equiv (finCongr hcard1) _ (fun _ ↦ (2 : ℝ)) fun k ↦ ?_,
       Fin.prod_univ_one]
-    have hk : k.1 = 0 := by
-      have := k.2
+    have hk : k.val = 0 := by
+      have := k.isLt
       omega
     rw [← hidx]
     congr 1
@@ -604,7 +610,7 @@ theorem adjugate_trace_prod_det_ne_zero_sharpness_fin_two :
       hA.eigenvaluesInc ⟨1, by rw [Fintype.card_fin]; omega⟩ = 2 ∧
       A.adjugate.trace ≠
         ∏ k : Fin (Fintype.card (Fin 2) - 1),
-          hA.eigenvaluesInc ⟨k.1 + 1, Nat.add_lt_of_lt_sub k.2⟩ := by
+          hA.eigenvaluesInc ⟨k.val + 1, Nat.add_lt_of_lt_sub k.isLt⟩ := by
   dsimp only
   set A : Matrix (Fin 2) (Fin 2) ℝ := Matrix.diagonal ![1, 2]
   have hAsymm : A.IsSymm := by
@@ -637,13 +643,13 @@ theorem adjugate_trace_prod_det_ne_zero_sharpness_fin_two :
     norm_num
   have hprod :
       ∏ k : Fin (Fintype.card (Fin 2) - 1),
-          hA.eigenvaluesInc ⟨k.1 + 1, Nat.add_lt_of_lt_sub k.2⟩ = 2 := by
+          hA.eigenvaluesInc ⟨k.val + 1, Nat.add_lt_of_lt_sub k.isLt⟩ = 2 := by
     have hcard2 : Fintype.card (Fin 2) = 2 := Fintype.card_fin 2
     have hcard1 : Fintype.card (Fin 2) - 1 = 1 := by omega
     rw [Fintype.prod_equiv (finCongr hcard1) _ (fun _ ↦ (2 : ℝ)) fun k ↦ ?_,
       Fin.prod_univ_one]
-    have hk : k.1 = 0 := by
-      have := k.2
+    have hk : k.val = 0 := by
+      have := k.isLt
       omega
     rw [← heig1]
     congr 1

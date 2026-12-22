@@ -291,8 +291,8 @@ theorem transversalityDefectAt_congr_of_eventuallyEq {f g : M → N} {Z : Set N}
 derivative at every point of `U`. -/
 private theorem range_mfderiv_comp_opens_subtypeVal {U : TopologicalSpace.Opens M} {f : M → N}
     (x : U) :
-    LinearMap.range (mfderiv I J (fun y : U ↦ f y.1) x).toLinearMap =
-      LinearMap.range (mfderiv I J f x.1).toLinearMap := by
+    LinearMap.range (mfderiv I J (fun y : U ↦ f y.val) x).toLinearMap =
+      LinearMap.range (mfderiv I J f x.val).toLinearMap := by
   ext w
   constructor
   · rintro ⟨v, rfl⟩
@@ -303,23 +303,23 @@ private theorem range_mfderiv_comp_opens_subtypeVal {U : TopologicalSpace.Opens 
 /-- Restricting a map to an open subset preserves transversality at every point of that subset. -/
 theorem isTransverseToSubmanifoldAt_comp_subtypeVal_iff {U : TopologicalSpace.Opens M}
     {f : M → N} {Z : Set N} (x : U) :
-    IsTransverseToSubmanifoldAt I J (fun y : U ↦ f y.1) Z x ↔
-      IsTransverseToSubmanifoldAt I J f Z x.1 := by
+    IsTransverseToSubmanifoldAt I J (fun y : U ↦ f y.val) Z x ↔
+      IsTransverseToSubmanifoldAt I J f Z x.val := by
   rw [isTransverseToSubmanifoldAt_def, isTransverseToSubmanifoldAt_def,
     range_mfderiv_comp_opens_subtypeVal]
 
 /-- Restricting a transverse map to an open subset yields a transverse map. -/
 theorem IsTransverseToSubmanifold.comp_subtypeVal {U : TopologicalSpace.Opens M} {f : M → N}
     {Z : Set N} (hf : IsTransverseToSubmanifold I J f Z) :
-    IsTransverseToSubmanifold I J (fun y : U ↦ f y.1) Z :=
-  fun x ↦ (isTransverseToSubmanifoldAt_comp_subtypeVal_iff x).2 (hf x.1)
+    IsTransverseToSubmanifold I J (fun y : U ↦ f y.val) Z :=
+  fun x ↦ (isTransverseToSubmanifoldAt_comp_subtypeVal_iff x).2 (hf x.val)
 
 /-- Restricting a map to an open subset preserves its pointwise transversality defect. -/
 @[simp]
 theorem transversalityDefectAt_comp_subtypeVal {U : TopologicalSpace.Opens M} {f : M → N}
     {Z : Set N} (x : U) :
-    transversalityDefectAt I J (fun y : U ↦ f y.1) Z x =
-      transversalityDefectAt I J f Z x.1 := by
+    transversalityDefectAt I J (fun y : U ↦ f y.val) Z x =
+      transversalityDefectAt I J f Z x.val := by
   rw [transversalityDefectAt_def, transversalityDefectAt_def, range_mfderiv_comp_opens_subtypeVal]
 
 /-- The pointwise transversality defect never exceeds the ambient target dimension `finrank ℝ F`. -/
@@ -394,7 +394,7 @@ theorem transversalityDefect_le_iff {f : M → N} {Z : Set N} {k : ℕ} :
     · have hempty : {m : ℕ | ∃ x : M, transversalityDefectAt I J f Z x = m} = ∅ := by
         ext m
         simp
-      rw [hempty, csSup_empty]
+      rw [hempty, sSup_empty]
       exact Nat.zero_le k
     · obtain ⟨x₀⟩ := hNE
       refine csSup_le ⟨transversalityDefectAt I J f Z x₀, ⟨x₀, rfl⟩⟩ ?_
@@ -612,7 +612,8 @@ theorem IsEmbeddedSubmanifold.exists_inducedManifold_isSmoothEmbedding {r : ℕ�
       IsSmoothEmbedding 𝓘(ℝ, Fin d → ℝ) I r (Subtype.val : Z → M) := by
   classical
   have hr0 : r ≠ 0 := ENat.one_le_iff_ne_zero_withTop.mp hr
-  choose e hcover hslice hs hi using fun z : Z ↦ ((isEmbeddedSubmanifold_def I r d Z).1 hZ).2 z z.2
+  choose e hcover hslice hs hi using fun z : Z ↦
+      ((isEmbeddedSubmanifold_def I r d Z).1 hZ).2 z z.property
   let C : ChartedSpace (Fin d → ℝ) Z := TauCeti.linearSliceChartedSpace e hslice hcover
   have hman : IsManifold 𝓘(ℝ, Fin d → ℝ) r Z :=
     TauCeti.isManifold_linearSliceChartedSpace e hslice
@@ -625,11 +626,11 @@ theorem IsEmbeddedSubmanifold.exists_inducedManifold_isSmoothEmbedding {r : ℕ�
     intro z
     have : IsManifold 𝓘(ℝ, Fin d → ℝ) 1 Z := .of_le hr
     let p : M → (Fin d → ℝ) := fun y ↦ (e z y).1
-    have hp_mdiff : MDifferentiableAt I 𝓘(ℝ, Fin d → ℝ) p z.1 := by
-      have hp_cd : ContMDiffAt I 𝓘(ℝ, Fin d → ℝ) r p z.1 :=
+    have hp_mdiff : MDifferentiableAt I 𝓘(ℝ, Fin d → ℝ) p z.val := by
+      have hp_cd : ContMDiffAt I 𝓘(ℝ, Fin d → ℝ) r p z.val :=
         (ContinuousLinearMap.fst ℝ (Fin d → ℝ)
           (Fin (Module.finrank ℝ E - d) → ℝ)).contDiff.contMDiff.contMDiffAt.comp
-          z.1 ((hs z).contMDiffAt ((e z).open_source.mem_nhds (hcover z)))
+          z.val ((hs z).contMDiffAt ((e z).open_source.mem_nhds (hcover z)))
       exact hp_cd.mdifferentiableAt hr0
     have hval_mdiff : MDifferentiableAt 𝓘(ℝ, Fin d → ℝ) I (Subtype.val : Z → M) z :=
       (hcont z).mdifferentiableAt hr0
@@ -641,14 +642,14 @@ theorem IsEmbeddedSubmanifold.exists_inducedManifold_isSmoothEmbedding {r : ℕ�
       simp only [Function.comp_apply, p, extChartAt_coe, modelWithCornersSelf_coe, id_eq,
         C, TauCeti.linearSliceChartedSpace_chartAt, TauCeti.linearSliceChart_apply]
     have hmf_comp : mfderiv 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, Fin d → ℝ) (p ∘ (Subtype.val : Z → M)) z =
-        (mfderiv I 𝓘(ℝ, Fin d → ℝ) p z.1).comp
+        (mfderiv I 𝓘(ℝ, Fin d → ℝ) p z.val).comp
           (mfderiv 𝓘(ℝ, Fin d → ℝ) I (Subtype.val : Z → M) z) :=
       mfderiv_comp z hp_mdiff hval_mdiff
     have hmf_eq := hcomp_eq.mfderiv_eq (I := 𝓘(ℝ, Fin d → ℝ)) (I' := 𝓘(ℝ, Fin d → ℝ))
     have hinv := isInvertible_mfderiv_extChartAt (I := 𝓘(ℝ, Fin d → ℝ)) (x := z)
       (mem_extChartAt_source z)
     have hsurj_comp : Injective
-        ((mfderiv I 𝓘(ℝ, Fin d → ℝ) p z.1) ∘
+        ((mfderiv I 𝓘(ℝ, Fin d → ℝ) p z.val) ∘
           (mfderiv 𝓘(ℝ, Fin d → ℝ) I (Subtype.val : Z → M) z)) := by
       rw [← ContinuousLinearMap.coe_comp, ← hmf_comp, hmf_eq]
       exact hinv.injective
@@ -668,21 +669,21 @@ theorem range_mfderiv_subtypeVal_eq_submanifoldTangentSubspace
     (hEmb : IsSmoothEmbedding I_Z I r (Subtype.val : Z → M))
     (hdim : Module.finrank ℝ E_Z = d) (z : Z) :
     LinearMap.range (mfderiv I_Z I (Subtype.val : Z → M) z).toLinearMap =
-      submanifoldTangentSubspace I Z z.1 := by
+      submanifoldTangentSubspace I Z z.val := by
   have hr0 : r ≠ 0 := ENat.one_le_iff_ne_zero_withTop.mp hr
-  obtain ⟨U, g, hU, hzU, hg, hZU, -, hker⟩ := hZ.exists_local_submersion hr z.2
-  have hev : ∀ᶠ w in 𝓝 z, g w.1 = 0 := by
+  obtain ⟨U, g, hU, hzU, hg, hZU, -, hker⟩ := hZ.exists_local_submersion hr z.property
+  have hev : ∀ᶠ w in 𝓝 z, g w.val = 0 := by
     filter_upwards [hEmb.contMDiff.continuous.continuousAt.preimage_mem_nhds (hU.mem_nhds hzU)]
       with w hw
-    exact (hZU ▸ ⟨w.2, hw⟩ : w.1 ∈ {y ∈ U | g y = 0}).2
+    exact (hZU ▸ ⟨w.property, hw⟩ : w.val ∈ {y ∈ U | g y = 0}).2
   have hle : LinearMap.range (mfderiv I_Z I (Subtype.val : Z → M) z).toLinearMap ≤
-      submanifoldTangentSubspace I Z z.1 := by
+      submanifoldTangentSubspace I Z z.val := by
     rw [← hker]
     exact TauCeti.range_mfderiv_le_ker_mfderiv_of_eventually_eq hev
   refine Submodule.eq_of_le_of_finrank_eq hle ?_
   have hinj : Injective (mfderiv I_Z I (Subtype.val : Z → M) z) :=
     hEmb.isImmersion.mfderiv_injective hr0 z
-  rw [LinearMap.finrank_range_of_inj hinj, hZ.finrank_submanifoldTangentSubspace hr z.2]
+  rw [LinearMap.finrank_range_of_inj hinj, hZ.finrank_submanifoldTangentSubspace hr z.property]
   exact hdim
 
 end TransversePreimage
@@ -708,17 +709,17 @@ theorem isChartHausdorffMeasureZero_opens_subtypeVal_image_iff
     rw [isChartHausdorffMeasureZero_iff]
     intro x
     have hset : extChartAt I x '' (S ∩ (extChartAt I x).source) ⊆
-        extChartAt I x.1 '' ((Subtype.val '' S) ∩ (extChartAt I x.1).source) := by
+        extChartAt I x.val '' ((Subtype.val '' S) ∩ (extChartAt I x.val).source) := by
       rintro _ ⟨z, ⟨hzS, hzsrc⟩, rfl⟩
-      have hzsrc' : z.1 ∈ (extChartAt I x.1).source := by
+      have hzsrc' : z.val ∈ (extChartAt I x.val).source := by
         rw [extChartAt_source] at hzsrc ⊢
         simpa only [TopologicalSpace.Opens.chartAt_eq, OpenPartialHomeomorph.subtypeRestr_source,
           mem_preimage] using hzsrc
-      refine ⟨z.1, ⟨⟨z, hzS, rfl⟩, hzsrc'⟩, ?_⟩
+      refine ⟨z.val, ⟨⟨z, hzS, rfl⟩, hzsrc'⟩, ?_⟩
       rfl
-    exact measure_mono_null hset (hS.chartwise x.1)
+    exact measure_mono_null hset (hS.chartwise x.val)
   · intro hS
-    exact hS.image_of_contMDiff contMDiff_subtype_val
+    exact hS.image_of_contMDiff contMDiff_subtypeVal
 
 /-- For an open subset `U : Opens M` of a finite-dimensional boundaryless `C¹` manifold, a subset
 `S ⊆ U` is chartwise Haar-null (`TauCeti.IsNullSet`) in `U` if and only if `Subtype.val '' S` is

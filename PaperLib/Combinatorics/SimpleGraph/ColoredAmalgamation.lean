@@ -24,6 +24,11 @@ demonstrating the necessity of anchor-color separation.
   `SimpleGraph.ColoredGraph.familyAmalgamate`, `SimpleGraph.ColoredGraph.fiberGraphHom`,
   `SimpleGraph.ColoredGraph.familyAmalgamate_aut_permutes_blocks`.
 - `SimpleGraph.ColoredGraph.exists_amalgamate_aut_swap_without_anchor_sep`.
+
+## References
+
+* Christopher Hojny, Cédric Roy, *A Framework for Handling and Exploiting Symmetry in Benders
+  Decomposition*, arXiv:2511.22251 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

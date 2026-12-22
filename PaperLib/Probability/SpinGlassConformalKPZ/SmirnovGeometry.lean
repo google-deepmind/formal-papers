@@ -531,7 +531,7 @@ theorem jordan_exterior_crossing_inter {J : Set ℂ} {p t₁ t₂ t₃ t₄ : �
   have hbdry_pt : ∀ {r : ℝ} {z : ℂ}, z = (γ (r : AddCircle p) : ℂ) →
       inv (E.symm z) = (γ' (r : AddCircle p) : ℂ) := fun {r z} hz ↦ by
     rw [hz, ← hγ'_apply]
-    exact hinv_sphere (γ' (r : AddCircle p)).2
+    exact hinv_sphere (γ' (r : AddCircle p)).property
   obtain ⟨s, hs, t, ht, heq⟩ :=
     jordan_crossing_inter h12 h23 h34 h41 γ' hα'c hβ'c hα'F hβ'F
     (let ⟨r, hr, h⟩ := hα0; ⟨r, hr, hbdry_pt h⟩)

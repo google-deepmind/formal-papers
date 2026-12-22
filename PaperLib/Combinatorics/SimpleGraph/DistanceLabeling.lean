@@ -62,6 +62,11 @@ infinite).
   `SimpleGraph.lambdaNumber_pathGraph_two`, `SimpleGraph.lambdaNumber_pathGraph_three`,
   `SimpleGraph.lambdaNumber_pathGraph_four`, `SimpleGraph.lambdaNumber_pathGraph_five`,
   `SimpleGraph.not_isLpqLabeling_of_le_sharpness`.
+
+## References
+
+* Irena Hrastnik Ladinek, *Optimal $L(2,1)$-labeling of certain strong graph bundles cycles over
+  cycles*, arXiv:2411.18992 (2024) (source licensed under CC BY 4.0).
 -/
 
 namespace SimpleGraph

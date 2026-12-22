@@ -34,6 +34,11 @@ and `antiDivMat`. All results are proved under standard Lean axioms.
   `PeriodicPDE.exists_stationary_phase_antiDivMat_re`,
   `PeriodicPDE.exists_stationary_phase_antiDivMat_entry_re`,
   `PeriodicPDE.exists_stationary_phase_antiDivMat_real`.
+
+## References
+
+* Tao Tao, Liqun Zhang, *On The Continuous Periodic Weak Solutions Of Boussinesq Equations*,
+  arXiv:1511.03448 (2015) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -500,9 +505,9 @@ private lemma exists_ibp_flux_and_rem_bounds (m : ℕ) {α : ℝ} (hα0 : 0 < α
       (j := r + 1) (m := m) (by omega) hrm hα0 hα1
     exact ⟨Cr, hCr, fun {R} hR c hc ↦ by simpa [Nat.add_sub_cancel] using h hR c hc⟩
   choose Cr hCr_pos hCr_bd using hflux_r
-  let Csum : ℝ := ∑ r ∈ (Finset.range m).attach, 3 * Cr r.1 r.2
+  let Csum : ℝ := ∑ r ∈ (Finset.range m).attach, 3 * Cr r.val r.property
   refine ⟨Csum + 1, by
-    have hnn : 0 ≤ Csum := Finset.sum_nonneg fun r _ ↦ by linarith [hCr_pos r.1 r.2]
+    have hnn : 0 ≤ Csum := Finset.sum_nonneg fun r _ ↦ by linarith [hCr_pos r.val r.property]
     linarith, fun k hk lam hlam c hc ↦ ?_⟩
   intro n R η F rem
   have hlam_ge : (1 : ℝ) ≤ (lam : ℝ) := by exact_mod_cast hlam
@@ -562,7 +567,7 @@ private lemma exists_ibp_flux_and_rem_bounds (m : ℕ) {α : ℝ} (hα0 : 0 < α
           fun y ↦ (dirDeriv (unitDir k))^[r] c y * oscExp n y) ≤
         Csum * (supNorm c / R ^ (1 - α) + derivSeminorm m c / R ^ ((m : ℝ) - α)) := by
       rw [← Finset.sum_attach (Finset.range m), Finset.sum_mul]
-      exact Finset.sum_le_sum fun r _ ↦ hterm_le r.1 r.2
+      exact Finset.sum_le_sum fun r _ ↦ hterm_le r.val r.property
     have hbase_nn : 0 ≤ supNorm c / R ^ (1 - α) + derivSeminorm m c / R ^ ((m : ℝ) - α) :=
       add_nonneg (div_nonneg (supNorm_nonneg c) (Real.rpow_pos_of_pos hR_pos _).le)
         (div_nonneg (derivSeminorm_nonneg m c) (Real.rpow_pos_of_pos hR_pos _).le)

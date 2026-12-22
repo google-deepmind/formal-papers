@@ -53,6 +53,11 @@ as scalar multiples `c * Real.shannonInfo1D x` under four progressively weaker h
   in `(0, 1)` together with the logarithmic representation.
 - `Real.eq_mul_shannonInfo1D_of_aestronglyMeasurable`: classification under almost-everywhere
   strong measurability on `(0, 1)` together with the logarithmic representation.
+
+## References
+
+* Eszter Gselmann, *On the modified entropy equation*, arXiv:1307.0655 (2013) (source licensed
+  under CC BY 3.0).
 -/
 
 @[expose] public section

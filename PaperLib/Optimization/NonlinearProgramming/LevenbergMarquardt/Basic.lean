@@ -60,6 +60,9 @@ stochastic LM updates with Loewner dominance.
   Lecture Notes in Mathematics 630, Springer (1978), 105–116, `doi:10.1007/bfb0067700`.
 - J. Nocedal and S. J. Wright, *Numerical Optimization*, 2nd ed.,
   Springer (2006), `doi:10.1007/978-0-387-40065-5`.
+* Muhammad Luthfi Shahab, Fidya Almira Suheri, Rudy Kusdiantara, Hadi Susanto, *Physics-informed
+  neural networks for high-dimensional solutions and snaking bifurcations in nonlinear
+  lattices*, arXiv:2507.09782 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -534,7 +537,7 @@ lemma subsampledMatrix_def (J : Matrix m n ℝ) (S : Finset m) :
     subsampledMatrix J S = J.submatrix Subtype.val id := rfl
 
 @[simp, grind =] lemma subsampledMatrix_apply (J : Matrix m n ℝ) (S : Finset m) (i : S) (j : n) :
-    subsampledMatrix J S i j = J i.1 j := rfl
+    subsampledMatrix J S i j = J i.val j := rfl
 
 /-- Row-subsampled residual vector `r ∘ Subtype.val` restricted to `S : Finset m`. -/
 @[expose] def subsampledVec (r : m → ℝ) (S : Finset m) : S → ℝ := r ∘ Subtype.val
@@ -542,7 +545,7 @@ lemma subsampledMatrix_def (J : Matrix m n ℝ) (S : Finset m) :
 lemma subsampledVec_def (r : m → ℝ) (S : Finset m) : subsampledVec r S = r ∘ Subtype.val := rfl
 
 @[simp, grind =] lemma subsampledVec_apply (r : m → ℝ) (S : Finset m) (i : S) :
-    subsampledVec r S i = r i.1 := rfl
+    subsampledVec r S i = r i.val := rfl
 
 @[simp, grind =] lemma subsampledVec_zero (S : Finset m) : subsampledVec (0 : m → ℝ) S = 0 := rfl
 
@@ -724,7 +727,7 @@ theorem half_norm_sq_subsampled_stochasticLMStep_lt [Fintype m] [Fintype n] [Dec
       LinearMap.toMatrix (EuclideanSpace.basisFun n ℝ).toBasis
         (EuclideanSpace.basisFun S ℝ).toBasis (P.comp f').toLinearMap := by
     ext i j
-    have hf_entry : (f' (EuclideanSpace.basisFun n ℝ j)).ofLp i.1 = J i.1 j := by
+    have hf_entry : (f' (EuclideanSpace.basisFun n ℝ j)).ofLp i.val = J i.val j := by
       rw [hJ, LinearMap.toMatrix_apply]; rfl
     rw [LinearMap.toMatrix_apply, EuclideanSpace.basisFun_toBasis, PiLp.basisFun_repr]
     exact hf_entry.symm

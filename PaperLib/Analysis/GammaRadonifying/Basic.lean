@@ -42,6 +42,11 @@ into a complex Banach space `X`.
 * `TauCeti.GammaRadonifying.hilbertSchmidtEquiv`: isometric identification with Hilbert--Schmidt
   operators for complex Hilbert targets.
 * `TauCeti.GammaRadonifying.bochnerRankOne`: universal Bochner rank-one integral.
+
+## References
+
+* R. Shahmurov, V. Shahmurov, *$γ$-Valued Stein--Tomas Restriction for Schatten Classes*,
+  arXiv:2610.40044 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -472,7 +477,7 @@ variable (H X : Type*)
 def gammaInftyGauge : OperatorGauge ℂ H X where
   toFun T :=
     ⨆ (n : ℕ) (e : {f : Fin n → H // Orthonormal ℂ f}),
-      ENNReal.ofReal (complexGaussianSecondMoment fun i ↦ T (e.1 i))
+      ENNReal.ofReal (complexGaussianSecondMoment fun i ↦ T (e.val i))
   map_add_le' S T := iSup_le fun n ↦ iSup_le fun e ↦
     (ENNReal.ofReal_le_ofReal (complexGaussianSecondMoment_add_le _ _)).trans <| by
       rw [ENNReal.ofReal_add (complexGaussianSecondMoment_nonneg _)
@@ -505,7 +510,7 @@ variable {H X}
 theorem gammaInftyGauge_def (T : H →L[ℂ] X) :
     gammaInftyGauge H X T =
       ⨆ (n : ℕ) (e : {f : Fin n → H // Orthonormal ℂ f}),
-        ENNReal.ofReal (complexGaussianSecondMoment fun i ↦ T (e.1 i)) := (rfl)
+        ENNReal.ofReal (complexGaussianSecondMoment fun i ↦ T (e.val i)) := (rfl)
 
 /-- Two-sided ideal inequality for `gammaInftyGauge`. -/
 theorem gammaInftyGauge_comp_le {H₀ Y : Type*}
@@ -513,8 +518,8 @@ theorem gammaInftyGauge_comp_le {H₀ Y : Type*}
     (B : X →L[ℂ] Y) (T : H →L[ℂ] X) (A : H₀ →L[ℂ] H) :
     gammaInftyGauge H₀ Y (B ∘L T ∘L A) ≤ ‖B‖ₑ * gammaInftyGauge H X T * ‖A‖ₑ := by
   refine iSup_le fun n ↦ iSup_le fun f ↦ ?_
-  obtain ⟨d, e, he, hA⟩ := complexGaussianSecondMoment_apply_comp_orthonormal_le T A f.2
-  calc ENNReal.ofReal (complexGaussianSecondMoment fun i ↦ (B ∘L T ∘L A) (f.1 i))
+  obtain ⟨d, e, he, hA⟩ := complexGaussianSecondMoment_apply_comp_orthonormal_le T A f.property
+  calc ENNReal.ofReal (complexGaussianSecondMoment fun i ↦ (B ∘L T ∘L A) (f.val i))
       ≤ ENNReal.ofReal (‖B‖ * complexGaussianSecondMoment (fun i ↦ T (e i)) * ‖A‖) :=
         ENNReal.ofReal_le_ofReal (((B.complexGaussianSecondMoment_comp_le _).trans
           (mul_le_mul_of_nonneg_left hA (norm_nonneg B))).trans_eq (by ring))
@@ -531,8 +536,8 @@ theorem gammaInftyGauge_sum_smulRight_orthonormal {ι : Type*} [Fintype ι]
   set T : H →L[ℂ] X := ∑ i : ι, (innerSL ℂ (e i)).smulRight (v i)
   refine le_antisymm ?_ ?_
   · refine iSup_le fun n ↦ iSup_le fun f ↦ ENNReal.ofReal_le_ofReal ?_
-    have hTf (j : Fin n) : T (f.1 j) = ∑ i, ⟪e i, f.1 j⟫_ℂ • v i := by simp [T]
-    simp_rw [hTf]; exact complexGaussianSecondMoment_apply_orthonormal_le he v f.2
+    have hTf (j : Fin n) : T (f.val j) = ∑ i, ⟪e i, f.val j⟫_ℂ • v i := by simp [T]
+    simp_rw [hTf]; exact complexGaussianSecondMoment_apply_orthonormal_le he v f.property
   · let σ := (Fintype.equivFin ι).symm
     let e' : Fin (Fintype.card ι) → H := e ∘ σ
     have hTe' (k : Fin (Fintype.card ι)) : T (e' k) = v (σ k) := by
@@ -572,28 +577,30 @@ theorem gammaInftyGauge_smulRight (h : H) (v : X) :
 theorem lowerSemicontinuous_gammaInftyGauge : LowerSemicontinuous (gammaInftyGauge H X) := by
   have hcont (n : ℕ) (e : {f : Fin n → H // Orthonormal ℂ f}) :
       Continuous fun T : H →L[ℂ] X ↦
-        ENNReal.ofReal (complexGaussianSecondMoment fun i ↦ T (e.1 i)) := by
+        ENNReal.ofReal (complexGaussianSecondMoment fun i ↦ T (e.val i)) := by
     refine ENNReal.continuous_ofReal.comp
       (LipschitzWith.continuous (K := (n : NNReal)) fun S T ↦ ?_)
     rw [edist_dist, edist_dist, Real.dist_eq, ← ENNReal.ofReal_coe_nnreal,
       ← ENNReal.ofReal_mul (NNReal.coe_nonneg _)]
     refine ENNReal.ofReal_le_ofReal ?_
     have hlip (A B : H →L[ℂ] X) :
-        complexGaussianSecondMoment (fun i ↦ A (e.1 i)) -
-          complexGaussianSecondMoment (fun i ↦ B (e.1 i)) ≤ (n : ℝ) * ‖A - B‖ := by
-      have h1 := (show (fun i ↦ A (e.1 i)) = (fun i ↦ (A - B) (e.1 i)) + (fun i ↦ B (e.1 i)) by
+        complexGaussianSecondMoment (fun i ↦ A (e.val i)) -
+          complexGaussianSecondMoment (fun i ↦ B (e.val i)) ≤ (n : ℝ) * ‖A - B‖ := by
+      have h1 := (show (fun i ↦ A (e.val i)) =
+        (fun i ↦ (A - B) (e.val i)) + (fun i ↦ B (e.val i)) by
         ext i; simp) ▸ complexGaussianSecondMoment_add_le
-          (fun i ↦ (A - B) (e.1 i)) (fun i ↦ B (e.1 i))
-      have h2 : complexGaussianSecondMoment (fun i ↦ (A - B) (e.1 i)) ≤ (n : ℝ) * ‖A - B‖ :=
+          (fun i ↦ (A - B) (e.val i)) (fun i ↦ B (e.val i))
+      have h2 : complexGaussianSecondMoment (fun i ↦ (A - B) (e.val i)) ≤ (n : ℝ) * ‖A - B‖ :=
         (complexGaussianSecondMoment_le_sum_norm _).trans <|
-          (Finset.sum_le_sum fun i _ ↦ by simpa [e.2.1 i] using (A - B).le_opNorm (e.1 i)).trans
+          (Finset.sum_le_sum fun i _ ↦ by
+            simpa [e.property.1 i] using (A - B).le_opNorm (e.val i)).trans
             (by simp)
       linarith
     rw [abs_sub_le_iff, dist_eq_norm]
     exact ⟨hlip S T, by simpa [norm_sub_rev] using hlip T S⟩
   change LowerSemicontinuous fun T : H →L[ℂ] X ↦
     ⨆ (n : ℕ) (e : {f : Fin n → H // Orthonormal ℂ f}),
-      ENNReal.ofReal (complexGaussianSecondMoment fun i ↦ T (e.1 i))
+      ENNReal.ofReal (complexGaussianSecondMoment fun i ↦ T (e.val i))
   exact lowerSemicontinuous_iSup fun n ↦
     lowerSemicontinuous_iSup fun e ↦ (hcont n e).lowerSemicontinuous
 
@@ -1083,19 +1090,19 @@ theorem gammaInftyGauge_eq_hilbertSchmidt :
   refine le_antisymm ?_ ?_
   · refine iSup_le fun n ↦ iSup_le fun e ↦ ?_
     rw [complexGaussianSecondMoment_innerProductSpace]
-    have hsq : ENNReal.ofReal (∑ i : Fin n, ‖T (e.1 i)‖ ^ 2) ≤ T.hilbertSchmidtEnergy b := by
+    have hsq : ENNReal.ofReal (∑ i : Fin n, ‖T (e.val i)‖ ^ 2) ≤ T.hilbertSchmidtEnergy b := by
       rw [ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ sq_nonneg _]
       simp_rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
-      calc ∑ i : Fin n, ‖T (e.1 i)‖ₑ ^ 2
-          = ∑' i : Fin n, ∑' j, ‖⟪c j, T (e.1 i)⟫_ℂ‖ₑ ^ 2 := by
-              rw [tsum_fintype]; simp_rw [c.tsum_enorm_sq_inner]
-        _ = ∑' j, ∑ i : Fin n, ‖⟪c j, T (e.1 i)⟫_ℂ‖ₑ ^ 2 := by
+      calc ∑ i : Fin n, ‖T (e.val i)‖ₑ ^ 2
+          = ∑' i : Fin n, ∑' j, ‖⟪c j, T (e.val i)⟫_ℂ‖ₑ ^ 2 := by
+              rw [tsum_fintype]; simp_rw [c.tsum_eNorm_inner_sq]
+        _ = ∑' j, ∑ i : Fin n, ‖⟪c j, T (e.val i)⟫_ℂ‖ₑ ^ 2 := by
               rw [tsum_comm]; simp_rw [tsum_fintype]
         _ ≤ ∑' j, ‖ContinuousLinearMap.adjoint T (c j)‖ₑ ^ 2 := _root_.tsum_le_tsum fun j ↦ by
-              have hb := e.2.sum_inner_products_le (s := Finset.univ)
+              have hb := e.property.sum_inner_products_le (s := Finset.univ)
                 (ContinuousLinearMap.adjoint T (c j))
-              have hi (i : Fin n) : ‖⟪c j, T (e.1 i)⟫_ℂ‖ₑ ^ 2 =
-                  ENNReal.ofReal (‖⟪e.1 i, ContinuousLinearMap.adjoint T (c j)⟫_ℂ‖ ^ 2) := by
+              have hi (i : Fin n) : ‖⟪c j, T (e.val i)⟫_ℂ‖ₑ ^ 2 =
+                  ENNReal.ofReal (‖⟪e.val i, ContinuousLinearMap.adjoint T (c j)⟫_ℂ‖ ^ 2) := by
                 rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm,
                   ← ContinuousLinearMap.adjoint_inner_left, ← ofReal_norm, ← ofReal_norm,
                   norm_inner_symm]
@@ -1105,16 +1112,16 @@ theorem gammaInftyGauge_eq_hilbertSchmidt :
         _ = (ContinuousLinearMap.adjoint T).hilbertSchmidtEnergy c :=
               (ContinuousLinearMap.hilbertSchmidtEnergy_def _ c).symm
         _ = T.hilbertSchmidtEnergy b := T.hilbertSchmidtEnergy_adjoint b c
-    calc ENNReal.ofReal √(∑ i : Fin n, ‖T (e.1 i)‖ ^ 2)
-        = ENNReal.ofReal (∑ i : Fin n, ‖T (e.1 i)‖ ^ 2) ^ (1 / 2 : ℝ) := by
+    calc ENNReal.ofReal √(∑ i : Fin n, ‖T (e.val i)‖ ^ 2)
+        = ENNReal.ofReal (∑ i : Fin n, ‖T (e.val i)‖ ^ 2) ^ (1 / 2 : ℝ) := by
             rw [Real.sqrt_eq_rpow, ENNReal.ofReal_rpow_of_nonneg
               (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _) (by norm_num)]
       _ ≤ T.hilbertSchmidtEnergy b ^ (1 / 2 : ℝ) := by gcongr
   · have hsq : T.hilbertSchmidtEnergy b ≤ gammaInftyGauge H K T ^ 2 := by
       rw [ContinuousLinearMap.hilbertSchmidtEnergy_def, tsum_eq_iSup_sum]
       refine iSup_le fun s ↦ ?_
-      let e : Fin s.card → H := fun k ↦ b ((s.equivFin.symm k).1)
-      have he : Orthonormal ℂ e := b.orthonormal.comp (fun k ↦ (s.equivFin.symm k).1)
+      let e : Fin s.card → H := fun k ↦ b ((s.equivFin.symm k).val)
+      have he : Orthonormal ℂ e := b.orthonormal.comp (fun k ↦ (s.equivFin.symm k).val)
         fun _ _ h ↦ s.equivFin.symm.injective (Subtype.ext h)
       have hsum : ∑ i ∈ s, ‖T (b i)‖ₑ ^ 2 =
           ENNReal.ofReal (complexGaussianSecondMoment (fun k ↦ T (e k))) ^ 2 := by
@@ -1124,8 +1131,8 @@ theorem gammaInftyGauge_eq_hilbertSchmidt :
           ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ sq_nonneg _]
         simp_rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
         rw [← Finset.sum_coe_sort s]
-        exact (Equiv.sum_comp s.equivFin.symm fun x : s ↦ ‖T (b x.1)‖ₑ ^ 2).symm
-      rw [hsum]; exact pow_le_pow_left' (le_iSup₂_of_le s.card ⟨e, he⟩ le_rfl :
+        exact (Equiv.sum_comp s.equivFin.symm fun x : s ↦ ‖T (b x.val)‖ₑ ^ 2).symm
+      rw [hsum]; exact pow_le_pow_left (le_iSup₂_of_le s.card ⟨e, he⟩ le_rfl :
         ENNReal.ofReal (complexGaussianSecondMoment (fun k ↦ T (e k))) ≤ gammaInftyGauge H K T) 2
     calc T.hilbertSchmidtEnergy b ^ (1 / 2 : ℝ)
         ≤ (gammaInftyGauge H K T ^ 2) ^ (1 / 2 : ℝ) := by gcongr
@@ -1175,7 +1182,7 @@ def GammaRadonifying.hilbertSchmidtEquiv :
       OperatorGauge.Carrier.toContinuousLinearMap_sub]
     change (gammaInftyGauge H K (S.toContinuousLinearMap - R.toContinuousLinearMap)).toReal < ε
     rw [hgauge, OperatorIdealFamily.toReal_gauge_hilbertSchmidt, hRop,
-      ← b.columnOperator_mk S.toContinuousLinearMap f.2, ← map_sub,
+      ← b.columnOperator_mk S.toContinuousLinearMap f.memℓp, ← map_sub,
       b.hilbertSchmidtNorm_columnOperator, ← dist_eq_norm, dist_comm]
     exact hs s le_rfl
   exact

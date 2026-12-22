@@ -40,6 +40,12 @@ arbitrary time scale `𝕋 : TimeScale`:
 `TimeScale.diamondAlphaIntegral_nonneg`, `TimeScale.diamondAlphaIntegral_mono`,
 `TimeScale.diamondAlphaIntegral_real_eq`, `TimeScale.diamondAlphaIntegral_int_eq`,
 `TimeScale.diamondAlphaIntegral_quantum_eq`.
+
+## References
+
+* Nimai Sarkar, Gobinda Ghosh, *Kernel-Type Fractional Extensions of Reverse Callebaut, Rogers
+  Hölder and Cauchy Schwarz Inequalities on Time Scales*, arXiv:2607.22670 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -57,24 +63,26 @@ section Definitions
 placing point masses `𝕋.mu t` at all right-scattered points `t ∈ 𝕋.rightScatteredSet`. -/
 @[expose] noncomputable def deltaMeasure (𝕋 : TimeScale) : Measure ℝ :=
   volume.restrict (𝕋 : Set ℝ) +
-    Measure.sum (fun t : 𝕋.rightScatteredSet ↦ ENNReal.ofReal (𝕋.mu t.1) • Measure.dirac t.1)
+    Measure.sum (fun t : 𝕋.rightScatteredSet ↦ ENNReal.ofReal (𝕋.mu t.val) • Measure.dirac t.val)
 
 /-- The Lebesgue $\nabla$-measure on `𝕋`, given by restricting Lebesgue measure to `𝕋` and
 placing point masses `𝕋.nu t` at all left-scattered points `t ∈ 𝕋.leftScatteredSet`. -/
 @[expose] noncomputable def nablaMeasure (𝕋 : TimeScale) : Measure ℝ :=
   volume.restrict (𝕋 : Set ℝ) +
-    Measure.sum (fun t : 𝕋.leftScatteredSet ↦ ENNReal.ofReal (𝕋.nu t.1) • Measure.dirac t.1)
+    Measure.sum (fun t : 𝕋.leftScatteredSet ↦ ENNReal.ofReal (𝕋.nu t.val) • Measure.dirac t.val)
 
 /-- Definitional expansion of `TimeScale.deltaMeasure`. -/
 theorem deltaMeasure_def (𝕋 : TimeScale) :
     𝕋.deltaMeasure = volume.restrict (𝕋 : Set ℝ) +
-      Measure.sum (fun t : 𝕋.rightScatteredSet ↦ ENNReal.ofReal (𝕋.mu t.1) • Measure.dirac t.1) :=
+      Measure.sum (fun t : 𝕋.rightScatteredSet ↦ ENNReal.ofReal
+          (𝕋.mu t.val) • Measure.dirac t.val) :=
   rfl
 
 /-- Definitional expansion of `TimeScale.nablaMeasure`. -/
 theorem nablaMeasure_def (𝕋 : TimeScale) :
     𝕋.nablaMeasure = volume.restrict (𝕋 : Set ℝ) +
-      Measure.sum (fun t : 𝕋.leftScatteredSet ↦ ENNReal.ofReal (𝕋.nu t.1) • Measure.dirac t.1) :=
+      Measure.sum (fun t : 𝕋.leftScatteredSet ↦ ENNReal.ofReal
+          (𝕋.nu t.val) • Measure.dirac t.val) :=
   rfl
 
 /-- `f : ℝ → ℝ` is $\Delta$-integrable on `[a, b]_𝕋` when it is integrable on `𝕋.Ico a b` with
@@ -162,47 +170,47 @@ private lemma Ioc_subset_Icc_ts (𝕋 : TimeScale) (a b : ℝ) : 𝕋.Ioc a b �
 
 private lemma tsum_indicator_rightScattered (𝕋 : TimeScale) (s : Set ℝ) :
     (∑' t : 𝕋.rightScatteredSet,
-      ENNReal.ofReal (𝕋.mu t.1) * Measure.dirac t.1 s) =
-      ∑' t : ↥(𝕋.rightScatteredSet ∩ s), ENNReal.ofReal (𝕋.mu t.1) := by
+      ENNReal.ofReal (𝕋.mu t.val) * Measure.dirac t.val s) =
+      ∑' t : ↥(𝕋.rightScatteredSet ∩ s), ENNReal.ofReal (𝕋.mu t.val) := by
   classical
   have h1 : (∑' t : 𝕋.rightScatteredSet,
-      ENNReal.ofReal (𝕋.mu t.1) * Measure.dirac t.1 s) =
+      ENNReal.ofReal (𝕋.mu t.val) * Measure.dirac t.val s) =
       ∑' t : 𝕋.rightScatteredSet,
-        ({t : 𝕋.rightScatteredSet | t.1 ∈ s}.indicator
-          (fun t ↦ ENNReal.ofReal (𝕋.mu t.1))) t := by
+        ({t : 𝕋.rightScatteredSet | t.val ∈ s}.indicator
+          (fun t ↦ ENNReal.ofReal (𝕋.mu t.val))) t := by
     refine tsum_congr fun t ↦ ?_
-    by_cases ht : t.1 ∈ s <;> simp [Measure.dirac_apply, ht]
-  have hsub := tsum_subtype {t : 𝕋.rightScatteredSet | t.1 ∈ s}
-    (fun t : 𝕋.rightScatteredSet ↦ ENNReal.ofReal (𝕋.mu t.1))
+    by_cases ht : t.val ∈ s <;> simp [Measure.dirac_apply, ht]
+  have hsub := tsum_subtype {t : 𝕋.rightScatteredSet | t.val ∈ s}
+    (fun t : 𝕋.rightScatteredSet ↦ ENNReal.ofReal (𝕋.mu t.val))
   rw [h1, ← hsub]
-  let e : {t : 𝕋.rightScatteredSet | t.1 ∈ s} ≃ ↥(𝕋.rightScatteredSet ∩ s) :=
-    { toFun := fun t ↦ ⟨t.1.1, ⟨t.1.2, t.2⟩⟩
-      invFun := fun t ↦ ⟨⟨t.1, t.2.1⟩, t.2.2⟩
+  let e : {t : 𝕋.rightScatteredSet | t.val ∈ s} ≃ ↥(𝕋.rightScatteredSet ∩ s) :=
+    { toFun := fun t ↦ ⟨t.val.val, ⟨t.val.property, t.property⟩⟩
+      invFun := fun t ↦ ⟨⟨t.val, t.property.1⟩, t.property.2⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
-  exact e.tsum_eq fun t ↦ ENNReal.ofReal (𝕋.mu t.1)
+  exact e.tsum_eq fun t ↦ ENNReal.ofReal (𝕋.mu t.val)
 
 private lemma tsum_indicator_leftScattered (𝕋 : TimeScale) (s : Set ℝ) :
     (∑' t : 𝕋.leftScatteredSet,
-      ENNReal.ofReal (𝕋.nu t.1) * Measure.dirac t.1 s) =
-      ∑' t : ↥(𝕋.leftScatteredSet ∩ s), ENNReal.ofReal (𝕋.nu t.1) := by
+      ENNReal.ofReal (𝕋.nu t.val) * Measure.dirac t.val s) =
+      ∑' t : ↥(𝕋.leftScatteredSet ∩ s), ENNReal.ofReal (𝕋.nu t.val) := by
   classical
   have h1 : (∑' t : 𝕋.leftScatteredSet,
-      ENNReal.ofReal (𝕋.nu t.1) * Measure.dirac t.1 s) =
+      ENNReal.ofReal (𝕋.nu t.val) * Measure.dirac t.val s) =
       ∑' t : 𝕋.leftScatteredSet,
-        ({t : 𝕋.leftScatteredSet | t.1 ∈ s}.indicator
-          (fun t ↦ ENNReal.ofReal (𝕋.nu t.1))) t := by
+        ({t : 𝕋.leftScatteredSet | t.val ∈ s}.indicator
+          (fun t ↦ ENNReal.ofReal (𝕋.nu t.val))) t := by
     refine tsum_congr fun t ↦ ?_
-    by_cases ht : t.1 ∈ s <;> simp [Measure.dirac_apply, ht]
-  have hsub := tsum_subtype {t : 𝕋.leftScatteredSet | t.1 ∈ s}
-    (fun t : 𝕋.leftScatteredSet ↦ ENNReal.ofReal (𝕋.nu t.1))
+    by_cases ht : t.val ∈ s <;> simp [Measure.dirac_apply, ht]
+  have hsub := tsum_subtype {t : 𝕋.leftScatteredSet | t.val ∈ s}
+    (fun t : 𝕋.leftScatteredSet ↦ ENNReal.ofReal (𝕋.nu t.val))
   rw [h1, ← hsub]
-  let e : {t : 𝕋.leftScatteredSet | t.1 ∈ s} ≃ ↥(𝕋.leftScatteredSet ∩ s) :=
-    { toFun := fun t ↦ ⟨t.1.1, ⟨t.1.2, t.2⟩⟩
-      invFun := fun t ↦ ⟨⟨t.1, t.2.1⟩, t.2.2⟩
+  let e : {t : 𝕋.leftScatteredSet | t.val ∈ s} ≃ ↥(𝕋.leftScatteredSet ∩ s) :=
+    { toFun := fun t ↦ ⟨t.val.val, ⟨t.val.property, t.property⟩⟩
+      invFun := fun t ↦ ⟨⟨t.val, t.property.1⟩, t.property.2⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
-  exact e.tsum_eq fun t ↦ ENNReal.ofReal (𝕋.nu t.1)
+  exact e.tsum_eq fun t ↦ ENNReal.ofReal (𝕋.nu t.val)
 
 /-- For `a, b ∈ 𝕋`, the $\Delta$-measure of `𝕋.Ico a b` equals `ENNReal.ofReal (b - a)`. -/
 theorem deltaMeasure_Ico_eq {𝕋 : TimeScale} {a b : ℝ} (ha : a ∈ 𝕋) (hb : b ∈ 𝕋) :
@@ -212,7 +220,7 @@ theorem deltaMeasure_Ico_eq {𝕋 : TimeScale} {a b : ℝ} (ha : a ∈ 𝕋) (hb
   have h_inter : 𝕋.Ico a b ∩ (𝕋 : Set ℝ) = Set.Ico a b ∩ (𝕋 : Set ℝ) := by
     rw [Ico_def, Set.inter_assoc, Set.inter_self]
   have h_sum : (∑' t : 𝕋.rightScatteredSet,
-      (ENNReal.ofReal (𝕋.mu t.1) • Measure.dirac t.1) (𝕋.Ico a b)) =
+      (ENNReal.ofReal (𝕋.mu t.val) • Measure.dirac t.val) (𝕋.Ico a b)) =
       volume (Set.Ico a b \ (𝕋 : Set ℝ)) := by
     simp only [smul_apply, smul_eq_mul]
     rw [tsum_indicator_rightScattered]
@@ -240,7 +248,7 @@ theorem nablaMeasure_Ioc_eq {𝕋 : TimeScale} {a b : ℝ} (ha : a ∈ 𝕋) (hb
   have h_inter : 𝕋.Ioc a b ∩ (𝕋 : Set ℝ) = Set.Ioc a b ∩ (𝕋 : Set ℝ) := by
     rw [Ioc_def, Set.inter_assoc, Set.inter_self]
   have h_sum : (∑' t : 𝕋.leftScatteredSet,
-      (ENNReal.ofReal (𝕋.nu t.1) • Measure.dirac t.1) (𝕋.Ioc a b)) =
+      (ENNReal.ofReal (𝕋.nu t.val) • Measure.dirac t.val) (𝕋.Ioc a b)) =
       volume (Set.Ioc a b \ (𝕋 : Set ℝ)) := by
     simp only [smul_apply, smul_eq_mul]
     rw [tsum_indicator_leftScattered]
@@ -565,12 +573,12 @@ theorem deltaIntegral_int_eq (m n : ℤ) (f : ℝ → ℝ) :
   rw [deltaIntegral_def, deltaMeasure_def, Measure.restrict_eq_zero.mpr hvol, zero_add]
   let e : ℤ ≃ TimeScale.int.rightScatteredSet :=
     { toFun := fun k ↦ ⟨(k : ℝ), by rw [int_rightScatteredSet]; exact ⟨k, rfl⟩⟩
-      invFun := fun t ↦ Classical.choose ((mem_int_iff).mp t.2.1)
+      invFun := fun t ↦ Classical.choose ((mem_int_iff).mp t.property.1)
       left_inv := fun k ↦ Int.cast_injective
         (Classical.choose_spec ((mem_int_iff).mp (⟨k, rfl⟩ : (k : ℝ) ∈ TimeScale.int)))
-      right_inv := fun t ↦ Subtype.ext (Classical.choose_spec ((mem_int_iff).mp t.2.1)) }
+      right_inv := fun t ↦ Subtype.ext (Classical.choose_spec ((mem_int_iff).mp t.property.1)) }
   have hsum : Measure.sum (fun t : TimeScale.int.rightScatteredSet ↦
-      ENNReal.ofReal (TimeScale.int.mu t.1) • Measure.dirac t.1) =
+      ENNReal.ofReal (TimeScale.int.mu t.val) • Measure.dirac t.val) =
       Measure.sum (fun k : ℤ ↦ ENNReal.ofReal 1 • Measure.dirac (k : ℝ)) := by
     rw [← measure_sum_equiv e]
     congr 1
@@ -597,12 +605,12 @@ theorem nablaIntegral_int_eq (m n : ℤ) (f : ℝ → ℝ) :
   rw [nablaIntegral_def, nablaMeasure_def, Measure.restrict_eq_zero.mpr hvol, zero_add]
   let e : ℤ ≃ TimeScale.int.leftScatteredSet :=
     { toFun := fun k ↦ ⟨(k : ℝ), by rw [int_leftScatteredSet]; exact ⟨k, rfl⟩⟩
-      invFun := fun t ↦ Classical.choose ((mem_int_iff).mp t.2.1)
+      invFun := fun t ↦ Classical.choose ((mem_int_iff).mp t.property.1)
       left_inv := fun k ↦ Int.cast_injective
         (Classical.choose_spec ((mem_int_iff).mp (⟨k, rfl⟩ : (k : ℝ) ∈ TimeScale.int)))
-      right_inv := fun t ↦ Subtype.ext (Classical.choose_spec ((mem_int_iff).mp t.2.1)) }
+      right_inv := fun t ↦ Subtype.ext (Classical.choose_spec ((mem_int_iff).mp t.property.1)) }
   have hsum : Measure.sum (fun t : TimeScale.int.leftScatteredSet ↦
-      ENNReal.ofReal (TimeScale.int.nu t.1) • Measure.dirac t.1) =
+      ENNReal.ofReal (TimeScale.int.nu t.val) • Measure.dirac t.val) =
       Measure.sum (fun k : ℤ ↦ ENNReal.ofReal 1 • Measure.dirac (k : ℝ)) := by
     rw [← measure_sum_equiv e]
     congr 1
@@ -636,12 +644,13 @@ theorem deltaIntegral_quantum_eq {q : ℝ} (hq : 1 < q) (m n : ℕ) (f : ℝ →
     (pow_right_strictMono₀ hq).injective
   let e : ℕ ≃ (TimeScale.quantum q hq).rightScatteredSet :=
     { toFun := fun k ↦ ⟨q ^ k, by rw [quantum_rightScatteredSet]; exact pow_mem_quantum hq k⟩
-      invFun := fun t ↦ Classical.choose ((mem_quantum_iff hq).mp t.2.1)
+      invFun := fun t ↦ Classical.choose ((mem_quantum_iff hq).mp t.property.1)
       left_inv := fun k ↦ hinj (Classical.choose_spec
         ((mem_quantum_iff hq).mp (pow_mem_quantum hq k)))
-      right_inv := fun t ↦ Subtype.ext (Classical.choose_spec ((mem_quantum_iff hq).mp t.2.1)) }
+      right_inv := fun t ↦ Subtype.ext (Classical.choose_spec
+          ((mem_quantum_iff hq).mp t.property.1)) }
   have hsum : Measure.sum (fun t : (TimeScale.quantum q hq).rightScatteredSet ↦
-      ENNReal.ofReal ((TimeScale.quantum q hq).mu t.1) • Measure.dirac t.1) =
+      ENNReal.ofReal ((TimeScale.quantum q hq).mu t.val) • Measure.dirac t.val) =
       Measure.sum (fun k : ℕ ↦ ENNReal.ofReal ((q - 1) * q ^ k) • Measure.dirac (q ^ k)) := by
     rw [← measure_sum_equiv e]
     congr 1
@@ -670,7 +679,7 @@ theorem nablaIntegral_quantum_eq {q : ℝ} (hq : 1 < q) (m n : ℕ) (f : ℝ →
     { toFun := fun k ↦ ⟨q ^ (k + 1), by
         rw [quantum_leftScatteredSet]
         exact ⟨pow_mem_quantum hq (k + 1), (pow_lt_pow_right₀ hq (Nat.succ_pos k)).ne'⟩⟩
-      invFun := fun t ↦ Classical.choose ((mem_quantum_iff hq).mp t.2.1) - 1
+      invFun := fun t ↦ Classical.choose ((mem_quantum_iff hq).mp t.property.1) - 1
       left_inv := fun k ↦ by
         dsimp only
         have hm := Classical.choose_spec ((mem_quantum_iff hq).mp (pow_mem_quantum hq (k + 1)))
@@ -681,19 +690,19 @@ theorem nablaIntegral_quantum_eq {q : ℝ} (hq : 1 < q) (m n : ℕ) (f : ℝ →
       right_inv := fun t ↦ by
         ext
         dsimp only
-        have hm := Classical.choose_spec ((mem_quantum_iff hq).mp t.2.1)
-        have hne0 : Classical.choose ((mem_quantum_iff hq).mp t.2.1) ≠ 0 := by
+        have hm := Classical.choose_spec ((mem_quantum_iff hq).mp t.property.1)
+        have hne0 : Classical.choose ((mem_quantum_iff hq).mp t.property.1) ≠ 0 := by
           intro h0
-          have ht1 : t.1 = 1 := by rw [← hm, h0, pow_zero]
-          have hrho := t.2.2
+          have ht1 : t.val = 1 := by rw [← hm, h0, pow_zero]
+          have hrho := t.property.2
           rw [ht1, quantum_rho_one hq] at hrho
           exact lt_irrefl 1 hrho
-        have hsucc : Classical.choose ((mem_quantum_iff hq).mp t.2.1) - 1 + 1 =
-            Classical.choose ((mem_quantum_iff hq).mp t.2.1) :=
+        have hsucc : Classical.choose ((mem_quantum_iff hq).mp t.property.1) - 1 + 1 =
+            Classical.choose ((mem_quantum_iff hq).mp t.property.1) :=
           Nat.sub_add_cancel (Nat.pos_of_ne_zero hne0)
         rw [hsucc, hm] }
   have hsum : Measure.sum (fun t : (TimeScale.quantum q hq).leftScatteredSet ↦
-      ENNReal.ofReal ((TimeScale.quantum q hq).nu t.1) • Measure.dirac t.1) =
+      ENNReal.ofReal ((TimeScale.quantum q hq).nu t.val) • Measure.dirac t.val) =
       Measure.sum (fun k : ℕ ↦ ENNReal.ofReal ((q - 1) * q ^ k) • Measure.dirac (q ^ (k + 1))) := by
     rw [← measure_sum_equiv e]
     congr 1

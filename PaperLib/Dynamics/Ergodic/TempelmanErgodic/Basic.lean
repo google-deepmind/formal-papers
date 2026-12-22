@@ -73,6 +73,9 @@ $\gamma : G \to \Omega \to \Omega$ on probability spaces $(\Omega, \mathcal{F}, 
 - A. Tempelman, *Ergodic Theorems for Group Actions*, Kluwer Academic Publishers, 1992.
 - U. Krengel, *Ergodic Theorems*, Walter de Gruyter, Berlin, 1985.
 - E. Lindenstrauss, *Pointwise theorems for amenable groups*, Invent. Math. **146** (2001), 259–295.
+* Sebastian Andres, Xin Chen, Martin Slowik, Kun Yin, *Anchored Nash inequalities and heat
+  kernel bounds for a class of random conductance models with long-range jumps*,
+  arXiv:2607.14718 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -337,7 +340,8 @@ theorem IsWideSenseErgodicAddAction.condExp_ae_eq_integral [IsProbabilityMeasure
     P[f | addActionInvariantSigma γ P] =ᵐ[P] fun _ ↦ ∫ ω, f ω ∂P := by
   have hm := addActionInvariantSigma_le γ P
   have hce_lp : MemLp (P[f | addActionInvariantSigma γ P]) 2 P :=
-    memLp_iff.mpr ((eLpNorm_condExp_le_eLpNorm f one_le_two).trans_lt hf.eLpNorm_lt_top)
+    (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).mpr
+      ((eLpNorm_condExp_le_eLpNorm f one_le_two).trans_lt hf.eLpNorm_lt_top)
   obtain ⟨c, hc⟩ := hwse hce_lp (condExp_addActionInvariantSigma_comp_ae_eq γ P f)
   have hint : ∫ ω, P[f | addActionInvariantSigma γ P] ω ∂P = c := by rw [integral_congr_ae hc]; simp
   rwa [← hint, integral_condExp hm] at hc
@@ -367,7 +371,7 @@ theorem isErgodicAddAction_iff_isWideSenseErgodicAddAction [IsProbabilityMeasure
   · right
     have hc1 : c = 1 := by
       have hne : (s ∩ {ω | s.indicator (1 : Ω → ℝ) ω = c}).Nonempty := by
-        rw [nonempty_iff_ne_empty]; intro hemp
+        rw [← ne_empty_iff_nonempty]; intro hemp
         refine hs0 (measure_mono_null ?_ (ae_iff.mp hc))
         intro ω hω heq; exact eq_empty_iff_forall_notMem.mp hemp ω ⟨hω, heq⟩
       obtain ⟨ω, hωs, hωc⟩ := hne
@@ -606,7 +610,7 @@ theorem eLpNorm_two_addActionMeasureAvg_le [IsProbabilityMeasure ν] [SFinite P]
 theorem memLp_two_addActionMeasureAvg [IsProbabilityMeasure ν] [SFinite P]
     (hγ : IsMeasurePreservingAddAction γ P) {f : Ω → ℝ} (hf : MemLp f 2 P) :
     MemLp (addActionMeasureAvg ν γ f) 2 P :=
-  memLp_iff.mpr
+  (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).mpr
     ((eLpNorm_two_addActionMeasureAvg_le hγ hf.aestronglyMeasurable).trans_lt hf.eLpNorm_lt_top)
 
 /-- Every `addActionInvariantSigma γ P`-$P$-a.e. strongly measurable observable is fixed $P$-a.e.
@@ -1381,7 +1385,7 @@ theorem isErgodicAddAction_finTwoFlip :
     IsErgodicAddAction finTwoFlipAction finTwoFlipProb := by
   rw [isErgodicAddAction_iff]; intro s _ hinv
   have h_empty : s ∆ (finTwoFlipAction 1 ⁻¹' s) = ∅ := by
-    by_contra hne; obtain ⟨x, hx⟩ := nonempty_iff_ne_empty.mpr hne
+    by_contra hne; obtain ⟨x, hx⟩ := ne_empty_iff_nonempty.mp hne
     have hpos : 0 < finTwoFlipProb (s ∆ (finTwoFlipAction 1 ⁻¹' s)) :=
       lt_of_lt_of_le (by simp [finTwoFlipProb]) (measure_mono (singleton_subset_iff.mpr hx))
     exact hpos.ne' (hinv 1)

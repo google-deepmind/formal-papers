@@ -8,26 +8,21 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 
 import PaperLib.Probability.Concentration.EntropyMethod
 import PaperLib.Probability.Concentration.VectorBernstein
-import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Probability.Moments.SubGaussian
 import TauCeti.MeasureTheory.Integral.Pi
+import TauCeti.Probability.Concentration.EntropyMethod.Herbst
 
 /-!
 # Rademacher Euclidean-Norm Concentration and Without-Replacement Vector Bernstein
 
-This module develops three reusable concentration tools on top of functional entropy tensorization
-(`PaperLib.Probability.LogSobolev.Entropy`), the one-coordinate modified log-Sobolev inequality
-(`PaperLib.Probability.Concentration.EntropyMethod`), Pinelis–Gross vector Bernstein bounds
-(`PaperLib.Probability.Concentration.VectorBernstein`), and Hoeffding's finite-population convex
-comparison (`PaperLib.Probability.Concentration.MatrixBernstein.HoeffdingComparison`):
+This module develops two reusable concentration tools on top of functional entropy tensorization
+(`TauCeti.MeasureTheory.Integral.Entropy.Pi`), Herbst's sub-Gaussian argument
+(`TauCeti.Probability.Concentration.EntropyMethod.Herbst`), the one-coordinate modified log-Sobolev
+inequality (`PaperLib.Probability.Concentration.EntropyMethod`), Pinelis–Gross vector Bernstein
+bounds (`PaperLib.Probability.Concentration.VectorBernstein`), and Hoeffding's finite-population
+convex comparison (`PaperLib.Probability.Concentration.MatrixBernstein.HoeffdingComparison`):
 
-1. **Herbst sub-Gaussian concentration**: any bounded measurable real random variable `Z` satisfying
-   the quadratic exponential entropy bound
-   `P.entropy (exp (lam * Z)) ≤ (v / 2) * lam ^ 2 * ∫ exp (lam * Z) ∂P` for all `lam > 0` has
-   centered MGF bounded by `exp (v * lam ^ 2 / 2)` for all `lam ≥ 0` and Gaussian upper tail
-   `P.real {ω | t ≤ Z ω - ∫ Z ∂P} ≤ exp (-t ^ 2 / (2 * v))` for all `v > 0` and `t ≥ 0`.
-2. **Rademacher Euclidean-norm concentration**: for any finite index type `ι`, real inner product
+1. **Rademacher Euclidean-norm concentration**: for any finite index type `ι`, real inner product
    space `E`, and bounded linear operator `T : EuclideanSpace ℝ ι →L[ℝ] E` with `‖T‖ ≤ L`, the
    norm `‖T (rademacherVec x)‖` under the uniform product Rademacher measure
    `rademacherPiMeasure ι` satisfies the deterministic positive-increment bound
@@ -36,19 +31,16 @@ comparison (`PaperLib.Probability.Concentration.MatrixBernstein.HoeffdingCompari
    the quadratic entropy bound with variance factor `4 * ‖T‖ ^ 2`, exact second moment
    `∫ ‖T (rademacherVec x)‖ ^ 2 = ∑ i, ‖T (EuclideanSpace.single i 1)‖ ^ 2`, and sharp Gaussian tail
    bounds with exact constant `exp (-t ^ 2 / 8)` around both the mean and the `L²` norm.
-3. **Without-replacement Pinelis–Gross vector Bernstein inequality**: combining Hoeffding's convex
+2. **Without-replacement Pinelis–Gross vector Bernstein inequality**: combining Hoeffding's convex
    comparison on `v ↦ exp (lam * ‖v‖)` with the independent Pinelis–Gross MGF and `L²` bounds yields
    dimension-free Hilbert-space tail concentration `exp (-τ ^ 2 / (4 * σ ^ 2))` for uniform
    without-replacement sample sums and scaled sample-mean deviations.
-4. **Non-vacuity witnesses**: concrete `[Nontrivial]` witnesses on `Fin 2` and
+3. **Non-vacuity witnesses**: concrete `[Nontrivial]` witnesses on `Fin 2` and
    `EuclideanSpace ℝ (Fin 2)` for both Rademacher norm concentration and without-replacement vector
    Bernstein.
 
 ## Main declarations
 
-- Herbst sub-Gaussian concentration:
-  `ProbabilityTheory.integral_exp_mul_sub_integral_le_of_entropy_exp_le`,
-  `ProbabilityTheory.measureReal_sub_integral_ge_le_of_entropy_exp_le`.
 - Rademacher vectors, product measure, and Euclidean-norm concentration:
   `ProbabilityTheory.rademacherVec`, `ProbabilityTheory.rademacherVec_def`,
   `ProbabilityTheory.rademacherVec_apply`, `ProbabilityTheory.rademacherVec_eq_sum`,
@@ -74,123 +66,11 @@ comparison (`PaperLib.Probability.Concentration.MatrixBernstein.HoeffdingCompari
 public section
 
 open Filter Finset MeasureTheory Set
-open scoped BigOperators ENNReal RealInnerProductSpace Topology
+open scoped BigOperators ENNReal NNReal RealInnerProductSpace Topology
 
 namespace ProbabilityTheory
 
-/-! ### 1. Herbst sub-Gaussian concentration from quadratic exponential entropy bound -/
-
-section HerbstSubGaussian
-
-variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
-
-/-- **Herbst's argument (MGF bound)**: if a bounded measurable random variable `Z : Ω → ℝ` on a
-probability space satisfies the quadratic exponential entropy inequality
-`P.entropy (fun ω ↦ exp (lam * Z ω)) ≤ (v / 2) * lam ^ 2 * ∫ ω, exp (lam * Z ω) ∂P` for all
-`lam > 0`, then its centered exponential moment satisfies
-`∫ ω, exp (lam * (Z ω - ∫ y, Z y ∂P)) ∂P ≤ exp (v * lam ^ 2 / 2)` for all `lam ≥ 0`. -/
-theorem integral_exp_mul_sub_integral_le_of_entropy_exp_le
-    {Z : Ω → ℝ} {M v : ℝ} (hZ : Measurable Z) (hM : ∀ ω, |Z ω| ≤ M)
-    (hent : ∀ lam : ℝ, 0 < lam →
-      P.entropy (fun ω ↦ Real.exp (lam * Z ω)) ≤
-        (v / 2) * lam ^ 2 * ∫ ω, Real.exp (lam * Z ω) ∂P)
-    {lam : ℝ} (hlam : 0 ≤ lam) :
-    ∫ ω, Real.exp (lam * (Z ω - ∫ y, Z y ∂P)) ∂P ≤ Real.exp (v * lam ^ 2 / 2) := by
-  set μZ : ℝ := ∫ y, Z y ∂P
-  rcases hlam.eq_or_lt with rfl | hlam_pos
-  · simp
-  have hE_int : ∀ s : ℝ, Integrable (fun ω ↦ Real.exp (s * Z ω)) P := fun s ↦
-    integrable_exp_mul_of_mem_Icc (a := -M) (b := M) hZ.aemeasurable
-      (ae_of_all _ fun ω ↦ abs_le.mp (hM ω))
-  let φ : ℝ → ℝ := fun s ↦ ∫ ω, Real.exp (s * Z ω) ∂P
-  let F : ℝ → ℝ := fun s ↦ Real.log (φ s)
-  have hφ_pos : ∀ s : ℝ, 0 < φ s := fun s ↦ integral_exp_pos (hE_int s)
-  have hF_deriv : ∀ s : ℝ, HasDerivAt F ((∫ ω, Z ω * Real.exp (s * Z ω) ∂P) / φ s) s :=
-    fun s ↦ (hasDerivAt_mgf (by simp [integrableExpSet, hE_int])).log (hφ_pos s).ne'
-  let g : ℝ → ℝ := fun s ↦ F s / s - (v / 2) * s
-  have hg_deriv : ∀ s ∈ Ioi (0 : ℝ),
-      HasDerivAt g (((∫ ω, Z ω * Real.exp (s * Z ω) ∂P) / φ s * s - F s * 1) / s ^ 2 -
-        v / 2) s := fun s hs ↦
-    ((hF_deriv s).div (hasDerivAt_id s) (ne_of_gt hs)).sub
-      (by simpa using (hasDerivAt_id s).const_mul (v / 2))
-  have hg_deriv_nonpos : ∀ s ∈ Ioi (0 : ℝ), deriv g s ≤ 0 := fun s hs ↦ by
-    rw [(hg_deriv s hs).deriv]
-    have hent_s := hent s hs
-    rw [Measure.entropy_def] at hent_s
-    simp_rw [show ∀ ω, Real.exp (s * Z ω) * Real.log (Real.exp (s * Z ω)) =
-      s * (Z ω * Real.exp (s * Z ω)) from fun ω ↦ by rw [Real.log_exp]; ring] at hent_s
-    rw [integral_const_mul] at hent_s
-    set I : ℝ := ∫ ω, Z ω * Real.exp (s * Z ω) ∂P
-    rw [show (I / φ s * s - F s * 1) / s ^ 2 - v / 2 =
-        (s * I - φ s * F s - (v / 2) * s ^ 2 * φ s) / (s ^ 2 * φ s) by
-      field_simp [(ne_of_gt hs), (hφ_pos s).ne']]
-    exact div_nonpos_of_nonpos_of_nonneg (by linarith) (mul_nonneg (sq_nonneg _) (hφ_pos s).le)
-  have hg_anti : AntitoneOn g (Ioi 0) :=
-    antitoneOn_of_deriv_nonpos (convex_Ioi 0)
-      (fun s hs ↦ (hg_deriv s hs).continuousAt.continuousWithinAt)
-      (fun s hs ↦ (hg_deriv s (interior_subset hs)).differentiableAt.differentiableWithinAt)
-      (fun s hs ↦ hg_deriv_nonpos s (interior_subset hs))
-  have hF0 : F 0 = 0 := by simp [F, φ]
-  have hderiv0 : HasDerivAt F μZ 0 := by simpa [φ, μZ] using hF_deriv 0
-  have hdiv_tend : Tendsto (fun s ↦ F s / s) (𝓝[>] 0) (𝓝 μZ) :=
-    ((hasDerivAt_iff_tendsto_slope.mp hderiv0).mono_left (nhdsWithin_mono (0 : ℝ)
-      fun _ hs ↦ ne_of_gt hs)).congr fun s ↦ by simp [slope_def_field, hF0]
-  have hg_tend : Tendsto g (𝓝[>] 0) (𝓝 μZ) := by
-    have hvs : Tendsto (fun s : ℝ ↦ (v / 2) * s) (𝓝[>] 0) (𝓝 0) := by
-      have hc : ContinuousAt (fun s : ℝ ↦ (v / 2) * s) 0 :=
-        (continuous_const.mul continuous_id).continuousAt
-      simpa using hc.tendsto.mono_left (nhdsWithin_le_nhds (s := Ioi (0 : ℝ)))
-    simpa using hdiv_tend.sub hvs
-  have hglam_le : g lam ≤ μZ := ge_of_tendsto hg_tend <|
-    eventually_of_mem (Ioo_mem_nhdsGT hlam_pos) fun s hs ↦ hg_anti hs.1 hlam_pos hs.2.le
-  have hFlam_le : F lam - lam * μZ ≤ v * lam ^ 2 / 2 := by
-    have hmul := mul_le_mul_of_nonneg_left hglam_le hlam_pos.le
-    rw [show lam * g lam = F lam - (v / 2) * lam ^ 2 by
-      dsimp only [g]; field_simp [hlam_pos.ne']] at hmul
-    linarith
-  have hexp_shift : (fun ω ↦ Real.exp (lam * (Z ω - μZ))) =
-      fun ω ↦ Real.exp (-(lam * μZ)) * Real.exp (lam * Z ω) :=
-    funext fun ω ↦ by rw [← Real.exp_add]; congr 1; ring
-  rw [hexp_shift, integral_const_mul,
-    show Real.exp (-(lam * μZ)) * φ lam = Real.exp (F lam - lam * μZ) by
-      rw [Real.exp_sub, Real.exp_log (hφ_pos lam), Real.exp_neg, div_eq_inv_mul]]
-  exact Real.exp_le_exp.mpr hFlam_le
-
-/-- **Herbst's argument (Gaussian upper-tail bound)**: under the quadratic exponential entropy
-bound with variance proxy `v > 0`, for every `t ≥ 0`,
-`P.real {ω | t ≤ Z ω - ∫ y, Z y ∂P} ≤ exp (-(t ^ 2) / (2 * v))`. -/
-theorem measureReal_sub_integral_ge_le_of_entropy_exp_le
-    {Z : Ω → ℝ} {M v t : ℝ} (hZ : Measurable Z) (hM : ∀ ω, |Z ω| ≤ M)
-    (hv : 0 < v) (ht : 0 ≤ t)
-    (hent : ∀ lam : ℝ, 0 < lam →
-      P.entropy (fun ω ↦ Real.exp (lam * Z ω)) ≤
-        (v / 2) * lam ^ 2 * ∫ ω, Real.exp (lam * Z ω) ∂P) :
-    P.real {ω | t ≤ Z ω - ∫ y, Z y ∂P} ≤ Real.exp (-(t ^ 2) / (2 * v)) := by
-  set μZ : ℝ := ∫ y, Z y ∂P
-  set Y : Ω → ℝ := fun ω ↦ Z ω - μZ
-  set lam : ℝ := t / v
-  have hlam : 0 ≤ lam := div_nonneg ht hv.le
-  have hY_int : Integrable (fun ω ↦ Real.exp (lam * Y ω)) P := by
-    have hE_int : Integrable (fun ω ↦ Real.exp (lam * Z ω)) P :=
-      integrable_exp_mul_of_mem_Icc (a := -M) (b := M) hZ.aemeasurable
-        (ae_of_all _ fun ω ↦ abs_le.mp (hM ω))
-    rw [show (fun ω ↦ Real.exp (lam * Y ω)) =
-        fun ω ↦ Real.exp (-(lam * μZ)) * Real.exp (lam * Z ω) by
-      ext ω; rw [← Real.exp_add]; congr 1; dsimp [Y]; ring]
-    exact hE_int.const_mul _
-  have hmgf : mgf Y P lam ≤ Real.exp (v * lam ^ 2 / 2) :=
-    integral_exp_mul_sub_integral_le_of_entropy_exp_le hZ hM hent hlam
-  calc
-    P.real {ω | t ≤ Y ω} ≤ Real.exp (-lam * t) * mgf Y P lam :=
-      measure_ge_le_exp_mul_mgf t hlam hY_int
-    _ ≤ Real.exp (-lam * t) * Real.exp (v * lam ^ 2 / 2) :=
-      mul_le_mul_of_nonneg_left hmgf (Real.exp_pos _).le
-    _ = Real.exp (-(t ^ 2) / (2 * v)) := by
-      rw [← Real.exp_add]; congr 1; dsimp [lam]; field_simp [hv.ne']; ring
-
-end HerbstSubGaussian
-
-/-! ### 2. Rademacher Euclidean-norm concentration -/
+/-! ### 1. Rademacher Euclidean-norm concentration -/
 
 section RademacherNorm
 
@@ -385,30 +265,27 @@ theorem entropy_exp_mul_norm_rademacherVec_le {ι E : Type*} [Fintype ι]
       simp [Real.norm_eq_abs]
     exact (T.le_opNorm _).trans_eq (by rw [hr_norm])
   have hslice : ∀ i : ι,
-      ∫ x, Measure.fairCoinBool.entropy
-          (fun y ↦ Real.exp (lam * Z (Function.update x i y))) ∂P ≤
+      ∫ x, TauCeti.entropyAlong (fun _ : ι ↦ Measure.fairCoinBool)
+          (fun x ↦ Real.exp (lam * Z x)) i x ∂P ≤
         lam ^ 2 * ∫ x, Real.exp (lam * Z x) *
           ((max (Z x - Z (Function.update x i (!x i))) 0) ^ 2 / 2) ∂P := fun i ↦ by
     let hfn : (ι → Bool) → ℝ := fun x ↦
       Real.exp (lam * Z x) *
         (∫ y', (max (Z x - Z (Function.update x i y')) 0) ^ 2 ∂Measure.fairCoinBool)
     let H : (ι → Bool) × Bool → ℝ := fun p ↦ hfn (Function.update p.1 i p.2)
-    have hmp := TauCeti.measurePreserving_update_prod_pi (fun _ : ι ↦ Measure.fairCoinBool) i
-    have hpt : ∀ x, Measure.fairCoinBool.entropy
-        (fun y ↦ Real.exp (lam * Z (Function.update x i y))) ≤
-        lam ^ 2 * ∫ y, H (x, y) ∂Measure.fairCoinBool := fun x ↦ by
+    have hpt : ∀ x,
+        TauCeti.entropyAlong (fun _ : ι ↦ Measure.fairCoinBool)
+          (fun x ↦ Real.exp (lam * Z x)) i x ≤
+          lam ^ 2 * ∫ y, H (x, y) ∂Measure.fairCoinBool := fun x ↦ by
+      rw [TauCeti.entropyAlong_def]
       simpa only [H, hfn, Function.update_idem] using
         PaperLib.ProbabilityTheory.entropy_exp_le_sq_posPart_sub (μ := Measure.fairCoinBool)
           (Z := fun y ↦ Z (Function.update x i y))
           (M := ‖T‖ * Real.sqrt (Fintype.card ι : ℝ))
           (measurable_of_finite _) (fun y ↦ hZ_bdd _) hlam
-    have hrhs_eq : ∫ x, (∫ y, H (x, y) ∂Measure.fairCoinBool) ∂P = ∫ x, hfn x ∂P := by
-      rw [← integral_prod _ Integrable.of_finite]
-      have hmap : ∫ x, hfn x ∂((P.prod Measure.fairCoinBool).map
-          (fun p ↦ Function.update p.1 i p.2)) = ∫ p, H p ∂(P.prod Measure.fairCoinBool) :=
-        integral_map (measurable_of_finite _).aemeasurable
-          (measurable_of_finite _).aestronglyMeasurable
-      rw [← hmap, show P = Measure.pi (fun _ : ι ↦ Measure.fairCoinBool) from rfl, hmp.map_eq]
+    have hrhs_eq : ∫ x, (∫ y, H (x, y) ∂Measure.fairCoinBool) ∂P = ∫ x, hfn x ∂P :=
+      TauCeti.integral_integral_update_pi (fun _ : ι ↦ Measure.fairCoinBool) i (h := hfn)
+        Integrable.of_finite
     have hfn_eq : ∀ x, hfn x =
         Real.exp (lam * Z x) * ((max (Z x - Z (Function.update x i (!x i))) 0) ^ 2 / 2) :=
       fun x ↦ by
@@ -417,8 +294,8 @@ theorem entropy_exp_mul_norm_rademacherVec_le {ι E : Type*} [Fintype ι]
         simpa only [Function.update_eq_self] using
           integral_fairCoinBool_sq_posPart_sub (fun y ↦ Z (Function.update x i y)) (x i)
     calc
-      ∫ x, Measure.fairCoinBool.entropy
-          (fun y ↦ Real.exp (lam * Z (Function.update x i y))) ∂P
+      ∫ x, TauCeti.entropyAlong (fun _ : ι ↦ Measure.fairCoinBool)
+          (fun x ↦ Real.exp (lam * Z x)) i x ∂P
           ≤ ∫ x, lam ^ 2 * (∫ y, H (x, y) ∂Measure.fairCoinBool) ∂P :=
             integral_mono Integrable.of_finite Integrable.of_finite hpt
       _ = lam ^ 2 * ∫ x, hfn x ∂P := by rw [integral_const_mul, hrhs_eq]
@@ -426,10 +303,11 @@ theorem entropy_exp_mul_norm_rademacherVec_le {ι E : Type*} [Fintype ι]
             ((max (Z x - Z (Function.update x i (!x i))) 0) ^ 2 / 2) ∂P := by simp_rw [hfn_eq]
   calc
     P.entropy (fun x ↦ Real.exp (lam * Z x))
-        ≤ ∑ i : ι, ∫ x, Measure.fairCoinBool.entropy
-            (fun y ↦ Real.exp (lam * Z (Function.update x i y))) ∂P :=
-          Measure.entropy_pi_le (fun _ : ι ↦ Measure.fairCoinBool)
-            (fun _ ↦ (Real.exp_pos _).le) Integrable.of_finite Integrable.of_finite
+        ≤ ∑ i : ι, ∫ x, TauCeti.entropyAlong (fun _ : ι ↦ Measure.fairCoinBool)
+            (fun x ↦ Real.exp (lam * Z x)) i x ∂P :=
+          TauCeti.entropy_pi_le_sum_integral (fun _ : ι ↦ Measure.fairCoinBool)
+            (ae_of_all _ fun _ ↦ (Real.exp_pos _).le)
+            (measurable_of_finite _).aestronglyMeasurable Integrable.of_finite
     _ ≤ ∑ i : ι, lam ^ 2 * ∫ x, Real.exp (lam * Z x) *
           ((max (Z x - Z (Function.update x i (!x i))) 0) ^ 2 / 2) ∂P :=
           Finset.sum_le_sum fun i _ ↦ hslice i
@@ -458,28 +336,23 @@ theorem measureReal_norm_rademacherVec_sub_integral_ge_le {ι E : Type*} [Fintyp
         {x | t * L ≤ ‖T (rademacherVec x)‖ -
           ∫ y, ‖T (rademacherVec y)‖ ∂rademacherPiMeasure ι} ≤
       Real.exp (-(t ^ 2) / 8) := by
-  have hZ_bdd : ∀ x : ι → Bool,
-      |‖T (rademacherVec x)‖| ≤ ‖T‖ * Real.sqrt (Fintype.card ι : ℝ) := fun x ↦ by
-    rw [abs_of_nonneg (norm_nonneg _)]
-    have hr_norm : ‖rademacherVec x‖ = Real.sqrt (Fintype.card ι : ℝ) := by
-      rw [EuclideanSpace.norm_eq]; simp [Real.norm_eq_abs]
-    exact (T.le_opNorm _).trans_eq (by rw [hr_norm])
-  have hent : ∀ lam : ℝ, 0 < lam →
-      (rademacherPiMeasure ι).entropy (fun x ↦ Real.exp (lam * ‖T (rademacherVec x)‖)) ≤
-        (4 * L ^ 2 / 2) * lam ^ 2 *
-          ∫ x, Real.exp (lam * ‖T (rademacherVec x)‖) ∂rademacherPiMeasure ι := fun lam hlam ↦ by
-    refine (entropy_exp_mul_norm_rademacherVec_le T hlam.le).trans ?_
-    have hint_nn : 0 ≤ ∫ x, Real.exp (lam * ‖T (rademacherVec x)‖) ∂rademacherPiMeasure ι :=
-      integral_nonneg fun _ ↦ Real.exp_nonneg _
-    have hsq : ‖T‖ ^ 2 ≤ L ^ 2 := pow_le_pow_left₀ (norm_nonneg T) hT 2
-    have hcoeff : 2 * ‖T‖ ^ 2 * lam ^ 2 ≤ (4 * L ^ 2 / 2) * lam ^ 2 := by nlinarith [sq_nonneg lam]
-    exact mul_le_mul_of_nonneg_right hcoeff hint_nn
-  have htail := measureReal_sub_integral_ge_le_of_entropy_exp_le
-    (P := rademacherPiMeasure ι) (Z := fun x ↦ ‖T (rademacherVec x)‖)
-    (v := 4 * L ^ 2) (t := t * L) (measurable_of_finite _) hZ_bdd (by positivity)
-    (mul_nonneg ht hL.le) hent
-  refine htail.trans_eq ?_
+  let v : ℝ≥0 := ⟨4 * L ^ 2, by positivity⟩
+  have hsg : TauCeti.HasSubgammaMGF
+      (fun x ↦ ‖T (rademacherVec x)‖ - ∫ y, ‖T (rademacherVec y)‖ ∂rademacherPiMeasure ι)
+      v 0 (rademacherPiMeasure ι) :=
+    TauCeti.hasSubgammaMGF_zero_of_entropy_le Integrable.of_finite
+      (fun _ _ ↦ Integrable.of_finite) fun lam hlam ↦ by
+        refine (entropy_exp_mul_norm_rademacherVec_le T hlam.le).trans ?_
+        have hint_nn : 0 ≤ ∫ x, Real.exp (lam * ‖T (rademacherVec x)‖) ∂rademacherPiMeasure ι :=
+          integral_nonneg fun _ ↦ Real.exp_nonneg _
+        have hsq : ‖T‖ ^ 2 ≤ L ^ 2 := pow_le_pow_left₀ (norm_nonneg T) hT 2
+        have hcoeff : 2 * ‖T‖ ^ 2 * lam ^ 2 ≤ lam ^ 2 * (v : ℝ) / 2 := by
+          change 2 * ‖T‖ ^ 2 * lam ^ 2 ≤ lam ^ 2 * (4 * L ^ 2) / 2
+          nlinarith [sq_nonneg lam]
+        exact mul_le_mul_of_nonneg_right hcoeff hint_nn
+  refine (hsg.measureReal_ge_le (mul_nonneg ht hL.le)).trans_eq ?_
   congr 1
+  change -((t * L) ^ 2 / (2 * (4 * L ^ 2 + 0 * (t * L)))) = -(t ^ 2) / 8
   field_simp [hL.ne']
   ring
 
@@ -591,7 +464,7 @@ theorem measureReal_norm_rademacherVec_gt_sqrt_add_le {ι E : Type*} [Fintype ι
 
 end RademacherNorm
 
-/-! ### 3. Without-replacement Pinelis–Gross vector Bernstein inequality -/
+/-! ### 2. Without-replacement Pinelis–Gross vector Bernstein inequality -/
 
 section WithoutReplacementVectorBernstein
 
@@ -805,7 +678,7 @@ theorem IsUniformFintype.measureReal_norm_scaled_sum_sub_sum_ge_le
 
 end WithoutReplacementVectorBernstein
 
-/-! ### 4. Non-vacuity witnesses on `Fin 2` -/
+/-! ### 3. Non-vacuity witnesses on `Fin 2` -/
 
 section NonVacuityWitnesses
 

@@ -83,6 +83,12 @@ This module develops the foundational combinatorial and spectral theory of orien
   `SignedIncidenceHypergraph.not_isIncidenceSimple_multiArrowWitness`,
   `SignedIncidenceHypergraph.multiArrowWitness_incMatrix`,
   `SignedIncidenceHypergraph.multiArrowWitness_laplacian`.
+
+## References
+
+* Blake Dvarishkis, Josephine Reynes, Lucas J. Rusnak, *Oriented hypergraphs and generalizing
+  the Harary-Sachs theorem to integer matrices*, arXiv:2506.12271 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1328,8 +1334,8 @@ def diamondWitness : SignedIncidenceHypergraph (Fin 4) (Fin 5) (Fin 10) where
   port i := match i with
     | 0 => 0 | 1 => 1 | 2 => 0 | 3 => 2 | 4 => 1
     | 5 => 2 | 6 => 1 | 7 => 3 | 8 => 2 | 9 => 3
-  attach i := ⟨i.1 / 2, by omega⟩
-  sign i := if i.1 % 2 = 0 then 1 else -1
+  attach i := ⟨i.val / 2, by omega⟩
+  sign i := if i.val % 2 = 0 then 1 else -1
 
 /-- `diamondWitness` is bidirected (every edge has size `2`). -/
 theorem diamondWitness_isBidirected : diamondWitness.IsBidirected := by

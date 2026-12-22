@@ -119,7 +119,7 @@ theorem restrictSubmodule (hB : IsCoercive B) (W : Submodule ℝ V) :
   obtain ⟨α, hα, hcoer⟩ := hB
   refine ⟨α, hα, fun w ↦ ?_⟩
   change α * ‖(w : V)‖ * ‖(w : V)‖ ≤ (B.bilinearComp W.subtypeL W.subtypeL) w w
-  simpa only [ContinuousLinearMap.bilinearComp_apply, Submodule.subtypeL_apply] using hcoer w.1
+  simpa only [ContinuousLinearMap.bilinearComp_apply, Submodule.subtypeL_apply] using hcoer w.val
 
 /-- The transposed continuous bilinear form `B.flip` of a coercive bilinear form `B` is coercive
 with the same coercivity constant. -/
@@ -197,14 +197,14 @@ theorem eq_galerkinSolution (hB : IsCoercive B) (W : Submodule ℝ V) [CompleteS
   rw [galerkinSolution_def]
   refine (hB.restrictSubmodule W).eq_solutionOfFunctional fun w ↦ ?_
   simpa only [ContinuousLinearMap.bilinearComp_apply, Submodule.subtypeL_apply,
-    ContinuousLinearMap.comp_apply] using hu w.1 w.2
+    ContinuousLinearMap.comp_apply] using hu w.val w.property
 
 /-- Existence and uniqueness of the discrete Galerkin solution `u_W ∈ W` solving `B u_W w = ℓ w`
 for all `w ∈ W`. -/
 theorem existsUnique_mem_forall_eq (hB : IsCoercive B) (W : Submodule ℝ V) [CompleteSpace W]
     (ℓ : StrongDual ℝ V) :
     ∃! u_W : V, u_W ∈ W ∧ ∀ w ∈ W, B u_W w = ℓ w := by
-  refine ⟨hB.galerkinSolution W ℓ, ⟨(hB.galerkinSolution W ℓ).2,
+  refine ⟨hB.galerkinSolution W ℓ, ⟨(hB.galerkinSolution W ℓ).property,
     fun w hw ↦ hB.apply_galerkinSolution_eq W ℓ hw⟩, ?_⟩
   rintro v ⟨hvW, hv⟩
   exact congrArg Subtype.val (hB.eq_galerkinSolution W (u_W := ⟨v, hvW⟩) hv)
@@ -226,7 +226,7 @@ theorem galerkinProjector_def (hB : IsCoercive B) (W : Submodule ℝ V) [Complet
 @[simp]
 theorem galerkinProjector_mem (hB : IsCoercive B) (W : Submodule ℝ V) [CompleteSpace W] (u : V) :
     hB.galerkinProjector W u ∈ W :=
-  (hB.galerkinSolution W (B u)).2
+  (hB.galerkinSolution W (B u)).property
 
 /-- Defining variational identity `B (P_W u) w = B u w` for all `w ∈ W`. -/
 @[simp, grind =]
@@ -257,7 +257,7 @@ with the Galerkin projection `P_W u` of the exact Lax–Milgram solution
 theorem coe_galerkinSolution_eq_galerkinProjector [CompleteSpace V] (hB : IsCoercive B)
     (W : Submodule ℝ V) [CompleteSpace W] (ℓ : StrongDual ℝ V) :
     (hB.galerkinSolution W ℓ : V) = hB.galerkinProjector W (hB.solutionOfFunctional ℓ) := by
-  refine hB.eq_galerkinProjector W (hB.galerkinSolution W ℓ).2 fun w hw ↦ ?_
+  refine hB.eq_galerkinProjector W (hB.galerkinSolution W ℓ).property fun w hw ↦ ?_
   rw [hB.apply_galerkinSolution_eq W ℓ hw, hB.apply_solutionOfFunctional_eq]
 
 /-- **Galerkin orthogonality** between the exact Lax–Milgram solution and the discrete Galerkin
@@ -331,7 +331,7 @@ theorem dirichletEnergy_sub_galerkinSolution (hB : IsCoercive B) (W : Submodule 
       (1 / 2 : ℝ) * B (w - hB.galerkinSolution W ℓ) (w - hB.galerkinSolution W ℓ) := by
   let u_W : V := (hB.galerkinSolution W ℓ : V)
   let z : V := w - u_W
-  have hzW : z ∈ W := W.sub_mem hw (hB.galerkinSolution W ℓ).2
+  have hzW : z ∈ W := W.sub_mem hw (hB.galerkinSolution W ℓ).property
   have hw_eq : w = u_W + z := (add_sub_cancel u_W w).symm
   have hvar : B u_W z = ℓ z := hB.apply_galerkinSolution_eq W ℓ hzW
   have hsym : B z u_W = B u_W z := hSymm z u_W

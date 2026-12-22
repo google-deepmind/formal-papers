@@ -41,6 +41,12 @@ multivalued Picard and strong retraction-displacement (`Ψ`-MP) operators, quasi
   `Metric.IsMultivaluedCiricWith.retraction_displacement`,
   `Metric.IsMultivaluedCiricWith.isPsiMultivaluedPicard`: Ćirić fixed-point, iteration, and
   retraction-displacement theorems, plus positive and negative witnesses on $\mathbb{R}$.
+
+## References
+
+* Cristina Gheorghe, *Admissible perturbations of a multivalued Picard operator: Ćirić
+  contraction condition; fixed point and stability results*, arXiv:2510.26896 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -232,7 +238,7 @@ theorem Convex.isAdmissiblePerturbMap_affine {V : Type*} [AddCommGroup V] [Modul
     {C : Set V} (hC : Convex ℝ C) {lam : ℝ} (hlam0 : 0 ≤ lam) (hlam1 : lam < 1) :
     Function.IsAdmissiblePerturbMap (fun x y : C ↦
       (⟨lam • (x : V) + (1 - lam) • (y : V),
-        hC x.2 y.2 hlam0 (sub_nonneg.mpr hlam1.le) (add_sub_cancel lam 1)⟩ : C)) := by
+        hC x.property y.property hlam0 (sub_nonneg.mpr hlam1.le) (add_sub_cancel lam 1)⟩ : C)) := by
   refine ⟨fun x ↦ Subtype.ext ?_, fun x y hxy ↦ Subtype.ext ?_⟩
   · dsimp only
     rw [← add_smul, add_sub_cancel, one_smul]
@@ -913,7 +919,7 @@ private lemma hausdorffDist_ciricSqWitnessMap (x y : Set.Icc (-5 / 9 : ℝ) (5 /
     · push Not at hxy
       set z : ℝ := min ((y : ℝ) ^ 2) (max (-(y : ℝ) ^ 2) (u : ℝ))
       have hz_mem : z ∈ Set.Icc (-5 / 9 : ℝ) (5 / 9) := by
-        have hysq : (y : ℝ) ^ 2 ≤ 5 / 9 := sq_le_five_ninths y.2
+        have hysq : (y : ℝ) ^ 2 ≤ 5 / 9 := sq_le_five_ninths y.property
         constructor
         · exact le_min (by linarith [sq_nonneg (y : ℝ)]) (le_max_of_le_left (by linarith))
         · exact min_le_of_left_le hysq
@@ -940,7 +946,7 @@ private lemma hausdorffDist_ciricSqWitnessMap (x y : Set.Icc (-5 / 9 : ℝ) (5 /
     · push Not at hyx
       set z : ℝ := min ((x : ℝ) ^ 2) (max (-(x : ℝ) ^ 2) (v : ℝ))
       have hz_mem : z ∈ Set.Icc (-5 / 9 : ℝ) (5 / 9) := by
-        have hxsq : (x : ℝ) ^ 2 ≤ 5 / 9 := sq_le_five_ninths x.2
+        have hxsq : (x : ℝ) ^ 2 ≤ 5 / 9 := sq_le_five_ninths x.property
         exact ⟨le_min (by linarith [sq_nonneg (x : ℝ)]) (le_max_of_le_left (by linarith)),
           min_le_of_left_le hxsq⟩
       refine ⟨⟨z, hz_mem⟩, ⟨le_min (by linarith [sq_nonneg (x : ℝ)]) (le_max_left _ _),
@@ -974,7 +980,7 @@ private lemma ciricSqWitnessMap_ineq_ordered {x y : Set.Icc (-5 / 9 : ℝ) (5 / 
   set u : ℝ := |(x : ℝ)|
   set v : ℝ := |(y : ℝ)|
   have hv0 : 0 ≤ v := abs_nonneg _
-  have hu_le : u ≤ 5 / 9 := abs_le.mpr ⟨by linarith [x.2.1], x.2.2⟩
+  have hu_le : u ≤ 5 / 9 := abs_le.mpr ⟨by linarith [x.property.1], x.property.2⟩
   have huv_sq : (y : ℝ) ^ 2 ≤ (x : ℝ) ^ 2 := by
     simpa [u, v, sq_abs] using pow_le_pow_left₀ hv0 hxy 2
   have hH : hausdorffDist (ciricSqWitnessMap x) (ciricSqWitnessMap y) ≤ u ^ 2 - v ^ 2 := by

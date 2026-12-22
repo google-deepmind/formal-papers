@@ -13,7 +13,8 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.NumberTheory.LSeries.Dirichlet
-import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDerivNearOne
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Basic
+import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.NearOne
 
 /-!
 # Right-Vertical-Line Dirichlet Series Integral Bound for Gonek–Landau
@@ -32,6 +33,8 @@ extracting the main term `-(T / (2 * π)) * Λ(x)` with error
 
 * S. M. Gonek, *An explicit formula of Landau and its applications to the theory of the
   zeta-function*, Contemporary Mathematics **143** (1993), 395–413, Theorem 1.
+* Peng Gao, *Sharp lower bounds for moments of $\zeta'(\rho)$*, arXiv:2106.03057 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -337,7 +340,7 @@ private lemma off_diag_tsum_bound {C_L C_H x T d : ℝ} (hC_L : 0 < C_L) (hC_H :
       rw [← tsum_subtype_eq_of_support_subset (f := fun n ↦ if n ∈ S_near then 0 else g n)
         (s := (S_near : Set ℕ)ᶜ)]
       · refine tsum_congr fun n ↦ ?_
-        have hn : (n : ℕ) ∉ S_near := n.2
+        have hn : (n : ℕ) ∉ S_near := n.property
         simp [hn]
       · intro n hn; simp only [Function.mem_support, ne_eq] at hn
         by_contra hmem; simp only [Set.mem_compl_iff, Finset.mem_coe, not_not] at hmem
@@ -847,7 +850,7 @@ theorem exists_gonek_landau_right_line_bound :
       have hpow : (Real.exp 1) ^ 3 ≤ 27 :=
         calc (Real.exp 1) ^ 3 ≤ (3 : ℝ) ^ 3 := pow_le_pow_left₀ (Real.exp_pos 1).le he 3
           _ = 27 := by norm_num
-      rw [← Real.exp_nat_mul] at hpow; norm_num at hpow; exact hpow
+      rw [← Real.exp_natCast_mul] at hpow; norm_num at hpow; exact hpow
     by_cases hx2 : 2 ≤ x
     · have hlog40 : (3 : ℝ) ≤ Real.log (2 * x * T) := by
         simpa [Real.log_exp] using Real.log_le_log (Real.exp_pos 3) (by nlinarith)

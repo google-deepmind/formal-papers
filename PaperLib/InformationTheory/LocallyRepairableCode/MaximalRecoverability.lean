@@ -54,6 +54,11 @@ concrete positive and negative witnesses over $\mathbb{F}_3$ and $\mathbb{F}_2$.
 * `CodingTheory.exists_isBlockMRLRC_zmod3`, `CodingTheory.exists_isMRLRC_zmod3`,
   `CodingTheory.exists_not_isBlockMRLRC_zmod2`: positive MR-LRC witness over $\mathbb{F}_3$ and
   negative witness over $\mathbb{F}_2$.
+
+## References
+
+* Manik Dhar, Sivakanth Gopi, *A construction of Maximally Recoverable LRCs for small number of
+  local groups*, arXiv:2212.12123 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -534,10 +539,10 @@ private theorem linearIndependent_col_submatrix_iff_isUnit
     {F ρ σ ι : Type*} [Field F] [Fintype σ] [DecidableEq σ]
     (H : Matrix ρ ι F) {E : Finset ι} (eRow : ρ ≃ σ) (eCol : σ ≃ E) :
     LinearIndependent F (fun x : E ↦ H.col x) ↔
-      IsUnit (H.submatrix eRow.symm (fun k ↦ (eCol k).1)) := by
+      IsUnit (H.submatrix eRow.symm (fun k ↦ (eCol k).val)) := by
   rw [← Matrix.linearIndependent_col_iff_isUnit, ← linearIndependent_equiv eCol]
-  have hcol : (H.submatrix eRow.symm (fun k ↦ (eCol k).1)).col =
-      fun k : σ ↦ (H.col (eCol k).1) ∘ eRow.symm := by
+  have hcol : (H.submatrix eRow.symm (fun k ↦ (eCol k).val)).col =
+      fun k : σ ↦ (H.col (eCol k).val) ∘ eRow.symm := by
     funext k r
     rfl
   rw [hcol, Fintype.linearIndependent_iff, Fintype.linearIndependent_iff]
@@ -556,7 +561,7 @@ theorem linearIndependent_col_lrcParityCheckMatrix_iff_isUnit
     {E : Finset (Fin g × Fin r)} (e : Fin (g * a + h) ≃ E) :
     LinearIndependent F (fun x : E ↦ (lrcParityCheckMatrix A B).col x) ↔
       IsUnit ((lrcParityCheckMatrix A B).submatrix
-        (lrcRowEquiv g a h).symm (fun k ↦ (e k).1)) :=
+        (lrcRowEquiv g a h).symm (fun k ↦ (e k).val)) :=
   linearIndependent_col_submatrix_iff_isUnit (lrcParityCheckMatrix A B) (lrcRowEquiv g a h) e
 
 /-- Determinant characterization of column independence on a `(g * a + h)`-set enumerated by
@@ -568,7 +573,7 @@ theorem linearIndependent_col_lrcParityCheckMatrix_iff_det_ne_zero
     {E : Finset (Fin g × Fin r)} (e : Fin (g * a + h) ≃ E) :
     LinearIndependent F (fun x : E ↦ (lrcParityCheckMatrix A B).col x) ↔
       ((lrcParityCheckMatrix A B).submatrix
-        (lrcRowEquiv g a h).symm (fun k ↦ (e k).1)).det ≠ 0 := by
+        (lrcRowEquiv g a h).symm (fun k ↦ (e k).val)).det ≠ 0 := by
   rw [linearIndependent_col_lrcParityCheckMatrix_iff_isUnit, Matrix.isUnit_iff_isUnit_det,
     isUnit_iff_ne_zero]
 
@@ -580,7 +585,7 @@ theorem linearIndependent_col_lrcParityCheckMatrix_iff_isUnit_id
     (B : Fin g → Matrix (Fin h) (Fin r) F)
     {E : Finset (Fin g × Fin r)} (e : (Fin g × Fin a) ⊕ Fin h ≃ E) :
     LinearIndependent F (fun x : E ↦ (lrcParityCheckMatrix A B).col x) ↔
-      IsUnit ((lrcParityCheckMatrix A B).submatrix id (fun k ↦ (e k).1)) :=
+      IsUnit ((lrcParityCheckMatrix A B).submatrix id (fun k ↦ (e k).val)) :=
   linearIndependent_col_submatrix_iff_isUnit (lrcParityCheckMatrix A B) (Equiv.refl _) e
 
 /-- Square-submatrix invertibility characterization of `IsBlockMRLRC`. -/
@@ -589,11 +594,11 @@ theorem isBlockMRLRC_iff_isUnit_submatrix {F : Type*} [Field F] {g r a h : ℕ}
     (B : Fin g → Matrix (Fin h) (Fin r) F) :
     IsBlockMRLRC A B ↔
       (∀ i : Fin g, ∀ S : Finset (Fin r), ∀ eS : Fin a ≃ S,
-        IsUnit ((A i).submatrix id (fun l ↦ (eS l).1))) ∧
+        IsUnit ((A i).submatrix id (fun l ↦ (eS l).val))) ∧
       (∀ E : Finset (Fin g × Fin r), IsLocalErasureFinset g r a h E →
         ∀ e : Fin (g * a + h) ≃ E,
           IsUnit ((lrcParityCheckMatrix A B).submatrix
-            (lrcRowEquiv g a h).symm (fun k ↦ (e k).1))) := by
+            (lrcRowEquiv g a h).symm (fun k ↦ (e k).val))) := by
   rw [isBlockMRLRC_iff_finset]
   refine and_congr ?_ ?_
   · refine forall_congr' fun i ↦ ⟨fun hA S eS ↦ ?_, fun hA S hS ↦ ?_⟩
@@ -622,13 +627,11 @@ private lemma rank_eq_of_forall_card_eq_linearIndependent
         Module.finrank F ↥(Submodule.span F (Set.range fun j : S ↦ M.col j)) := by
       rw [linearIndependent_iff_card_eq_finrank_span.mp hli, Set.finrank]
     rw [Fintype.card_coe, hScard] at hcard
-    rw [← Matrix.rank_transpose, Matrix.rank_eq_finrank_span_row]
+    rw [← Matrix.finrank_span_range_col]
     refine hcard.trans_le (Submodule.finrank_mono (R := F) (Submodule.span_le.mpr ?_))
     rintro _ ⟨j, rfl⟩
-    exact Submodule.subset_span ⟨j.1, rfl⟩
-  have hhigh : M.rank ≤ a := by
-    have h1 := Submodule.finrank_le (LinearMap.range M.mulVecLin)
-    simpa [Matrix.rank, Module.finrank_fintype_fun_eq_card] using h1
+    exact Submodule.subset_span ⟨j.val, rfl⟩
+  have hhigh : M.rank ≤ a := M.rank_le_height
   omega
 
 /-- When `1 ≤ a` and `a < r`, `a`-wise column independence of `A i` implies that `(A i).checkedBy`
@@ -819,8 +822,8 @@ private lemma le_hammingMinDist_local_checkedBy
   have hT_le : T.card ≤ a := by omega
   have hle_univ : a ≤ (Finset.univ : Finset (Fin r)).card := by simp [har.le]
   obtain ⟨S, hTS, hScard⟩ := Finset.exists_superset_card_eq hT_le hle_univ
-  exact (hM S hScard).comp (fun x : T ↦ ⟨x.1, hTS x.2⟩)
-    fun _ _ hxy ↦ Subtype.ext (congrArg (fun z : S ↦ z.1) hxy)
+  exact (hM S hScard).comp (fun x : T ↦ ⟨x.val, hTS x.property⟩)
+    fun _ _ hxy ↦ Subtype.ext (congrArg (fun z : S ↦ z.val) hxy)
 
 private lemma le_hammingMinDist_puncture_lrcCode
     {F : Type*} [Field F] [DecidableEq F] {g r a h : ℕ}
@@ -869,7 +872,7 @@ private lemma le_hammingMinDist_puncture_lrcCode
     let eS : Fin r ≃ ↥(S_i : Set (Fin g × Fin r)) :=
       { toFun := fun j ↦
           ⟨(i, j), Finset.mem_coe.mpr (Finset.mem_image_of_mem _ (Finset.mem_univ j))⟩
-        invFun := fun p ↦ p.1.2
+        invFun := fun p ↦ p.val.2
         left_inv := fun _ ↦ rfl
         right_inv := fun ⟨p, hp⟩ ↦ by
           rcases Finset.mem_image.mp (Finset.mem_coe.mp hp) with ⟨j, _, rfl⟩
@@ -878,9 +881,9 @@ private lemma le_hammingMinDist_puncture_lrcCode
     refine Finset.card_bij (fun p _ ↦ eS.symm p) ?_ ?_ ?_
     · intro p hp
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp ⊢
-      change c (i, p.1.2) ≠ 0
-      rcases Finset.mem_image.mp (Finset.mem_coe.mp p.2) with ⟨j, _, hj⟩
-      have h1 : (i, p.1.2) = p.1 := by rw [← hj]
+      change c (i, p.val.2) ≠ 0
+      rcases Finset.mem_image.mp (Finset.mem_coe.mp p.property) with ⟨j, _, hj⟩
+      have h1 : (i, p.val.2) = p.val := by rw [← hj]
       rw [h1, hcy p]
       exact hp
     · intro _ _ _ _ hEq
@@ -934,7 +937,7 @@ theorem forall_card_eq_linearIndependent_of_forall_isLocalErasureFinset
   intro i S hS
   have hcardS : Fintype.card (Fin a) = Fintype.card S := by simp [hS]
   let eS : Fin a ≃ S := Fintype.equivOfCardEq hcardS
-  let P : Matrix (Fin a) (Fin a) F := (A i).submatrix id (fun l ↦ (eS l).1)
+  let P : Matrix (Fin a) (Fin a) F := (A i).submatrix id (fun l ↦ (eS l).val)
   rw [linearIndependent_col_submatrix_iff_isUnit (A i) (Equiv.refl _) eS,
     ← Matrix.linearIndependent_row_iff_isUnit]
   by_contra hdepP
@@ -943,7 +946,7 @@ theorem forall_card_eq_linearIndependent_of_forall_isLocalErasureFinset
   have huS : ∀ j ∈ S, ∑ l : Fin a, u l * A i l j = 0 := by
     intro j hj
     let l_idx : Fin a := eS.symm ⟨j, hj⟩
-    have hl_eq : (eS l_idx).1 = j := congrArg Subtype.val (eS.apply_symm_apply ⟨j, hj⟩)
+    have hl_eq : (eS l_idx).val = j := congrArg Subtype.val (eS.apply_symm_apply ⟨j, hj⟩)
     have h0 := congrFun hu_sum l_idx
     simp only [Finset.sum_apply, Pi.smul_apply, Matrix.row_apply, smul_eq_mul, Pi.zero_apply,
       Matrix.submatrix_apply, hl_eq] at h0
@@ -953,7 +956,7 @@ theorem forall_card_eq_linearIndependent_of_forall_isLocalErasureFinset
     simp [hE.1]
   let eE : (Fin g × Fin a) ⊕ Fin h ≃ E := Fintype.equivOfCardEq hcardE
   let M : Matrix ((Fin g × Fin a) ⊕ Fin h) ((Fin g × Fin a) ⊕ Fin h) F :=
-    (lrcParityCheckMatrix A B).submatrix id (fun x ↦ (eE x).1)
+    (lrcParityCheckMatrix A B).submatrix id (fun x ↦ (eE x).val)
   have hM_row : LinearIndependent F M.row := by
     rw [Matrix.linearIndependent_row_iff_isUnit]
     exact (linearIndependent_col_lrcParityCheckMatrix_iff_isUnit_id A B eE).mp (hGlob E hE)
@@ -966,8 +969,8 @@ theorem forall_card_eq_linearIndependent_of_forall_isLocalErasureFinset
     simp only [Finset.sum_apply, Pi.smul_apply, Matrix.row_apply, smul_eq_mul, Pi.zero_apply,
       M, Matrix.submatrix_apply, id_eq, Fintype.sum_sum_type, w, zero_mul, Finset.sum_const_zero,
       add_zero, Fintype.sum_prod_type]
-    let p : Fin g × Fin r := (eE x).1
-    have hpE : p ∈ E := (eE x).2
+    let p : Fin g × Fin r := (eE x).val
+    have hpE : p ∈ E := (eE x).property
     change ∑ i' : Fin g, ∑ l : Fin a,
       (if i' = i then u l else 0) * lrcParityCheckMatrix A B (Sum.inl (i', l)) p = 0
     rw [Finset.sum_eq_single i]
@@ -1061,7 +1064,7 @@ theorem puncture_lrcCode_ne_bot_of_isBlockMRLRC
   have hp₀_mem : (i, j₀) ∈ (S_i : Set (Fin g × Fin r)) :=
     Finset.mem_coe.mpr (Finset.mem_image_of_mem _ (Finset.mem_univ j₀))
   intro hbot
-  let y : ↥(S_i : Set (Fin g × Fin r)) → F := fun p ↦ c p.1
+  let y : ↥(S_i : Set (Fin g × Fin r)) → F := fun p ↦ c p.val
   have hy_mem : y ∈ puncture (lrcCode A B) (S_i : Set (Fin g × Fin r)) :=
     mem_puncture.mpr ⟨c, hc_mem, fun _ ↦ rfl⟩
   rw [hbot, Submodule.mem_bot] at hy_mem
@@ -1129,13 +1132,12 @@ theorem finrank_lrcCode_of_isBlockMRLRC
           (lrcParityCheckMatrix A B).col x)) := by
       rw [linearIndependent_iff_card_eq_finrank_span.mp hli, Set.finrank]
     rw [Fintype.card_coe, hE.1] at hcard
-    rw [hcard, ← Matrix.rank_transpose, Matrix.rank_eq_finrank_span_row]
+    rw [hcard, ← Matrix.finrank_span_range_col]
     refine Submodule.finrank_mono (R := F) (Submodule.span_le.mpr ?_)
     rintro _ ⟨x, rfl⟩
-    exact Submodule.subset_span ⟨x.1, rfl⟩
+    exact Submodule.subset_span ⟨x.val, rfl⟩
   have hhigh : (lrcParityCheckMatrix A B).rank ≤ g * a + h := by
-    have h1 := Submodule.finrank_le (LinearMap.range (lrcParityCheckMatrix A B).mulVecLin)
-    simpa [Matrix.rank, Module.finrank_fintype_fun_eq_card] using h1
+    simpa using (lrcParityCheckMatrix A B).rank_le_card_height
   have hrk : (lrcParityCheckMatrix A B).rank = g * a + h := by omega
   rw [lrcCode_def, Matrix.finrank_checkedBy, Fintype.card_prod, Fintype.card_fin, Fintype.card_fin,
     hrk]

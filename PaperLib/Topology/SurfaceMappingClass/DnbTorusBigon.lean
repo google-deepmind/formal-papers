@@ -54,13 +54,15 @@ private lemma range_reparamRealIcc {a b : ℝ} (hab : a < b) (flip : Bool) :
   ext t; simp only [mem_range, mem_Icc, reparamRealIcc]
   split_ifs
   · constructor
-    · rintro ⟨s, rfl⟩; exact ⟨by nlinarith [s.2.1, s.2.2], by nlinarith [s.2.1, s.2.2]⟩
+    · rintro ⟨s, rfl⟩; exact ⟨by nlinarith [s.property.1, s.property.2], by nlinarith
+        [s.property.1, s.property.2]⟩
     · rintro ⟨h1, h2⟩
       refine ⟨⟨(b - t) / (b - a), div_nonneg (by linarith) (by linarith),
         (div_le_one (by linarith)).mpr (by linarith)⟩, ?_⟩
       dsimp only; field_simp [(sub_pos.mpr hab).ne']; ring
   · constructor
-    · rintro ⟨s, rfl⟩; exact ⟨by nlinarith [s.2.1, s.2.2], by nlinarith [s.2.1, s.2.2]⟩
+    · rintro ⟨s, rfl⟩; exact ⟨by nlinarith [s.property.1, s.property.2], by nlinarith
+        [s.property.1, s.property.2]⟩
     · rintro ⟨h1, h2⟩
       refine ⟨⟨(t - a) / (b - a), div_nonneg (by linarith) (by linarith),
         (div_le_one (by linarith)).mpr (by linarith)⟩, ?_⟩
@@ -166,7 +168,7 @@ private lemma exists_vertTorus_bigon_step {x₀ : ℝ} {γ : ℝ → ℂ} (hγ :
         _ = δ := add_halves δ
     exact hthick (mem_thickening_iff.mpr ⟨u, hu, hdist⟩) ⟨v, hv, rfl⟩
   choose d_lat hd_lat_pos hd_lat_disj using hlat_gap
-  let d_lat_set : Finset ℝ := insert 1 (nearLat.attach.image fun p ↦ d_lat p.1 p.2)
+  let d_lat_set : Finset ℝ := insert 1 (nearLat.attach.image fun p ↦ d_lat p.val p.property)
   let δ_lat : ℝ := d_lat_set.min' (Finset.insert_nonempty _ _)
   have hδ_lat_pos : 0 < δ_lat := by
     rw [Finset.lt_min'_iff]; intro r hr

@@ -60,6 +60,11 @@ invariance, and a convex non-$\varphi$-concave cubic witness exceeding the unifo
   `InformationTheory.fMutualInfo_cubic_finTwo_counterexample`:
   specializations to total variation, KL mutual information, Pearson $\chi^2$ invariance, and the
   non-concave cubic counterexample on `Fin 2`.
+
+## References
+
+* Zachary Robertson, Sanmi Koyejo, *Let's Measure Information Step-by-Step: AI-Based Evaluation
+  Beyond Vibes*, arXiv:2508.05469 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

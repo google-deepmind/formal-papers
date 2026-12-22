@@ -64,6 +64,11 @@ Mathlib's `GenContFract.of`, `Real.convergent`, `Real.partialQuotient`, and
   `Real.irrationalityExponent_ofContFract_one_one`,
   `GenContFract.not_exists_tendsto_ofSeq_convs_zero_tail`,
   `Real.two_pow_div_two_le_contDen_sharp`.
+
+## References
+
+* Alex Meiburg, *Bounds on Irrationality Measures and the Flint-Hills Series*, arXiv:2208.13356
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -83,16 +83,16 @@ private lemma exists_common_aligned_subseq {R r : ℕ} (hr : 1 ≤ r) :
           (if dLast then StrictMono (bLast ∘ gLast) else StrictAnti (bLast ∘ gLast)) := by
         rcases exists_strictMono_or_strictAnti_subseq_of_injective hbLast_inj with
             ⟨g, hg_sm, hinc⟩ | ⟨g, hg_sm, hdec⟩
-        · let g' : Fin M → Fin N := fun x ↦ g ⟨x.1, by omega⟩
+        · let g' : Fin M → Fin N := fun x ↦ g ⟨x.val, by omega⟩
           refine ⟨g', true, fun x y hxy ↦ hg_sm hxy, ?_⟩
           simp only [↓reduceIte]
           exact fun x y hxy ↦
-            hinc (show (⟨x.1, by omega⟩ : Fin (M - 1 + 1)) < ⟨y.1, by omega⟩ from hxy)
-        · let g' : Fin M → Fin N := fun x ↦ g ⟨x.1, by omega⟩
+            hinc (show (⟨x.val, by omega⟩ : Fin (M - 1 + 1)) < ⟨y.val, by omega⟩ from hxy)
+        · let g' : Fin M → Fin N := fun x ↦ g ⟨x.val, by omega⟩
           refine ⟨g', false, fun x y hxy ↦ hg_sm hxy, ?_⟩
           simp only [Bool.false_eq_true, ↓reduceIte]
           exact fun x y hxy ↦
-            hdec (show (⟨x.1, by omega⟩ : Fin (M - 1 + 1)) < ⟨y.1, by omega⟩ from hxy)
+            hdec (show (⟨x.val, by omega⟩ : Fin (M - 1 + 1)) < ⟨y.val, by omega⟩ from hxy)
       obtain ⟨gLast, dLast, hgLast_sm, hgLast_mono⟩ := hes
       have hcomp_inj : Function.Injective (bLast ∘ gLast) := hbLast_inj.comp hgLast_sm.injective
       let T' : Finset (Fin R) := Finset.univ.image (bLast ∘ gLast)
@@ -181,21 +181,21 @@ private lemma exists_common_aligned_subseq {R r : ℕ} (hr : 1 ≤ r) :
           · have hgt := hgLast_mono hlt'
             exact lt_asymm hf_lt hgt
       let dir : Fin (m + 1) → Bool := fun j ↦
-        if hj : j.1 < m then dir' ⟨j.1, hj⟩ else dLast
+        if hj : j.val < m then dir' ⟨j.val, hj⟩ else dLast
       let pos : Fin (m + 1) → Fin r → Fin N := fun j i ↦
-        if hj : j.1 < m then eSub ⟨j.1, hj⟩ (pos' ⟨j.1, hj⟩ i) else gLast (qLast i)
+        if hj : j.val < m then eSub ⟨j.val, hj⟩ (pos' ⟨j.val, hj⟩ i) else gLast (qLast i)
       refine ⟨f, dir, pos, hf_sm, fun i ↦ hT'_sub (hf_mem i), ?_, ?_⟩
       · intro j i₁ i₂ hlt
         dsimp only [pos]
         split_ifs with hj
-        · exact (eSub ⟨j.1, hj⟩).strictMono (hpos'_sm ⟨j.1, hj⟩ hlt)
+        · exact (eSub ⟨j.val, hj⟩).strictMono (hpos'_sm ⟨j.val, hj⟩ hlt)
         · exact hgLast_sm (hqLast_sm hlt)
       · intro j i
         dsimp only [dir, pos]
-        by_cases hj : j.1 < m
+        by_cases hj : j.val < m
         · simp only [hj, ↓reduceDIte]
-          have hj_eq : (⟨j.1, hj⟩ : Fin m).castSucc = j := Fin.ext rfl
-          simpa only [b', hj_eq] using hb'_eq ⟨j.1, hj⟩ i
+          have hj_eq : (⟨j.val, hj⟩ : Fin m).castSucc = j := Fin.ext rfl
+          simpa only [b', hj_eq] using hb'_eq ⟨j.val, hj⟩ i
         · simp only [hj, ↓reduceDIte]
           have hlast : j = Fin.last m := Fin.ext (by dsimp only [Fin.val_last]; omega)
           rw [hlast]
@@ -216,7 +216,7 @@ private theorem isMinor_rectGridGraph_of_alignedChains
     (hP_path : ∀ i, (P i).IsPath)
     (hP_disj : Pairwise fun i₁ i₂ ↦ (P i₁).support.Disjoint (P i₂).support)
     (hab : ∀ i j, a i j ≤ b i j ∧ b i j ≤ (P i).length)
-    (hord : ∀ (i j : Fin r) (hj : j.1 + 1 < r), b i j < a i ⟨j.1 + 1, hj⟩)
+    (hord : ∀ (i j : Fin r) (hj : j.val + 1 < r), b i j < a i ⟨j.val + 1, hj⟩)
     (hmem : ∀ (i j : Fin r) (idx : ℕ), idx ≤ (P i).length →
       ((P i).getVert idx ∈ C j ↔ a i j ≤ idx ∧ idx ≤ b i j))
     (hC_disj : Pairwise fun j₁ j₂ ↦ Disjoint (C j₁) (C j₂))
@@ -225,32 +225,33 @@ private theorem isMinor_rectGridGraph_of_alignedChains
     (hVB_conn : ∀ i j, (H.induce (VBlock i j : Set V)).Connected)
     (hVB_cov : ∀ (i j : Fin r) (idx : ℕ), a i j ≤ idx → idx ≤ b i j →
       (P i).getVert idx ∈ VBlock i j)
-    (hVB_adj : ∀ (i j : Fin r) (hi : i.1 + 1 < r),
-      ∃ u ∈ VBlock i j, ∃ v ∈ VBlock ⟨i.1 + 1, hi⟩ j, H.Adj u v) :
+    (hVB_adj : ∀ (i j : Fin r) (hi : i.val + 1 < r),
+      ∃ u ∈ VBlock i j, ∃ v ∈ VBlock ⟨i.val + 1, hi⟩ j, H.Adj u v) :
     IsMinor (Combinatorics.Grid.rectGridGraph r r) H := by
   have ha_lt : ∀ (i : Fin r) {j₁ j₂ : Fin r}, j₁ < j₂ → b i j₁ < a i j₂ := by
     intro i j₁ j₂ hlt
-    have hstep : ∀ d : ℕ, ∀ (k : Fin r) (hk : k.1 + d + 1 < r),
-        b i k < a i ⟨k.1 + d + 1, hk⟩ := by
+    have hstep : ∀ d : ℕ, ∀ (k : Fin r) (hk : k.val + d + 1 < r),
+        b i k < a i ⟨k.val + d + 1, hk⟩ := by
       intro d
       induction d with
       | zero => intro k hk; exact hord i k hk
       | succ d ih =>
           intro k hk
           have h1 := ih k (by omega)
-          have h2 := hab i ⟨k.1 + d + 1, by omega⟩
-          have h3 := hord i ⟨k.1 + d + 1, by omega⟩ (by dsimp only; omega)
-          have hfeq : (⟨(⟨k.1 + d + 1, by omega⟩ : Fin r).1 + 1, by dsimp only; omega⟩ : Fin r) =
-              ⟨k.1 + (d + 1) + 1, hk⟩ := Fin.ext (by dsimp only; omega)
+          have h2 := hab i ⟨k.val + d + 1, by omega⟩
+          have h3 := hord i ⟨k.val + d + 1, by omega⟩ (by dsimp only; omega)
+          have hfeq : (⟨(⟨k.val + d + 1, by omega⟩ : Fin r).val +
+              1, by dsimp only; omega⟩ : Fin r) =
+              ⟨k.val + (d + 1) + 1, hk⟩ := Fin.ext (by dsimp only; omega)
           rw [hfeq] at h3
           omega
-    have hlt_val : j₁.1 < j₂.1 := hlt
-    have h := hstep (j₂.1 - j₁.1 - 1) j₁ (by omega)
-    have hfin : (⟨j₁.1 + (j₂.1 - j₁.1 - 1) + 1, by omega⟩ : Fin r) = j₂ :=
+    have hlt_val : j₁.val < j₂.val := hlt
+    have h := hstep (j₂.val - j₁.val - 1) j₁ (by omega)
+    have hfin : (⟨j₁.val + (j₂.val - j₁.val - 1) + 1, by omega⟩ : Fin r) = j₂ :=
       Fin.ext (by dsimp only; omega)
     rwa [hfin] at h
   let hEnd : Fin r → Fin r → ℕ := fun i j ↦
-    if hj : j.1 + 1 < r then a i ⟨j.1 + 1, hj⟩ - 1 else b i j
+    if hj : j.val + 1 < r then a i ⟨j.val + 1, hj⟩ - 1 else b i j
   have ha_le_hEnd : ∀ i j, a i j ≤ hEnd i j := by
     intro i j; dsimp only [hEnd]
     split_ifs with hj
@@ -264,17 +265,17 @@ private theorem isMinor_rectGridGraph_of_alignedChains
   have hEnd_le_len : ∀ i j, hEnd i j ≤ (P i).length := by
     intro i j; dsimp only [hEnd]
     split_ifs with hj
-    · have := hab i ⟨j.1 + 1, hj⟩; omega
+    · have := hab i ⟨j.val + 1, hj⟩; omega
     · exact (hab i j).2
   have hEnd_lt_a : ∀ (i : Fin r) {j₁ j₂ : Fin r}, j₁ < j₂ → hEnd i j₁ < a i j₂ := by
     intro i j₁ j₂ hlt
-    have hj1 : j₁.1 + 1 < r := lt_of_le_of_lt hlt j₂.isLt
-    have h1 : hEnd i j₁ = a i ⟨j₁.1 + 1, hj1⟩ - 1 := by simp [hEnd, hj1]
-    have hpos : b i j₁ < a i ⟨j₁.1 + 1, hj1⟩ := hord i j₁ hj1
-    have h2 : a i ⟨j₁.1 + 1, hj1⟩ ≤ a i j₂ := by
-      rcases eq_or_lt_of_le (show (⟨j₁.1 + 1, hj1⟩ : Fin r) ≤ j₂ from hlt) with heq | hlt'
+    have hj1 : j₁.val + 1 < r := lt_of_le_of_lt hlt j₂.isLt
+    have h1 : hEnd i j₁ = a i ⟨j₁.val + 1, hj1⟩ - 1 := by simp [hEnd, hj1]
+    have hpos : b i j₁ < a i ⟨j₁.val + 1, hj1⟩ := hord i j₁ hj1
+    have h2 : a i ⟨j₁.val + 1, hj1⟩ ≤ a i j₂ := by
+      rcases eq_or_lt_of_le (show (⟨j₁.val + 1, hj1⟩ : Fin r) ≤ j₂ from hlt) with heq | hlt'
       · subst heq; exact le_rfl
-      · have := hab i ⟨j₁.1 + 1, hj1⟩
+      · have := hab i ⟨j₁.val + 1, hj1⟩
         have := ha_lt i hlt'
         omega
     omega
@@ -351,17 +352,17 @@ private theorem isMinor_rectGridGraph_of_alignedChains
     rw [Combinatorics.Grid.rectGridGraph_adj, Combinatorics.Grid.rectGridDist_def] at hadj
     dsimp only at hadj
     have hcases :
-        (i₁ = i₂ ∧ (j₁.1 + 1 = j₂.1 ∨ j₂.1 + 1 = j₁.1)) ∨
-        (j₁ = j₂ ∧ (i₁.1 + 1 = i₂.1 ∨ i₂.1 + 1 = i₁.1)) := by
-      have habs1 : (i₁.1 : ℤ) - (i₂.1 : ℤ) = 0 ∨
-          Int.natAbs ((i₁.1 : ℤ) - (i₂.1 : ℤ)) = 1 := by omega
+        (i₁ = i₂ ∧ (j₁.val + 1 = j₂.val ∨ j₂.val + 1 = j₁.val)) ∨
+        (j₁ = j₂ ∧ (i₁.val + 1 = i₂.val ∨ i₂.val + 1 = i₁.val)) := by
+      have habs1 : (i₁.val : ℤ) - (i₂.val : ℤ) = 0 ∨
+          Int.natAbs ((i₁.val : ℤ) - (i₂.val : ℤ)) = 1 := by omega
       rcases habs1 with h0 | h1
       · exact Or.inl ⟨Fin.ext (by omega), by omega⟩
       · exact Or.inr ⟨Fin.ext (by omega), by omega⟩
-    have hedge_right (i j₁ j₂ : Fin r) (hsucc : j₁.1 + 1 = j₂.1) :
+    have hedge_right (i j₁ j₂ : Fin r) (hsucc : j₁.val + 1 = j₂.val) :
         ∃ x ∈ Branch (i, j₁), ∃ y ∈ Branch (i, j₂), H.Adj x y := by
-      have hj1 : j₁.1 + 1 < r := hsucc ▸ j₂.isLt
-      have hj2_eq : (⟨j₁.1 + 1, hj1⟩ : Fin r) = j₂ := Fin.ext hsucc
+      have hj1 : j₁.val + 1 < r := hsucc ▸ j₂.isLt
+      have hj2_eq : (⟨j₁.val + 1, hj1⟩ : Fin r) = j₂ := Fin.ext hsucc
       have hEnd_eq : hEnd i j₁ = a i j₂ - 1 := by simp [hEnd, hj1, hj2_eq]
       have hpos : b i j₁ < a i j₂ := hj2_eq ▸ hord i j₁ hj1
       have hlt_len : hEnd i j₁ < (P i).length := by
@@ -370,10 +371,10 @@ private theorem isMinor_rectGridGraph_of_alignedChains
       refine ⟨(P i).getVert (hEnd i j₁), Or.inl ⟨hEnd i j₁, ha_le_hEnd i j₁, le_rfl, rfl⟩,
         (P i).getVert (a i j₂), Or.inl ⟨a i j₂, le_rfl, ha_le_hEnd i j₂, rfl⟩, ?_⟩
       simpa only [hnext] using (P i).adj_getVert_succ hlt_len
-    have hedge_down (j i₁ i₂ : Fin r) (hsucc : i₁.1 + 1 = i₂.1) :
+    have hedge_down (j i₁ i₂ : Fin r) (hsucc : i₁.val + 1 = i₂.val) :
         ∃ x ∈ Branch (i₁, j), ∃ y ∈ Branch (i₂, j), H.Adj x y := by
-      have hi1 : i₁.1 + 1 < r := hsucc ▸ i₂.isLt
-      have hi2_eq : (⟨i₁.1 + 1, hi1⟩ : Fin r) = i₂ := Fin.ext hsucc
+      have hi1 : i₁.val + 1 < r := hsucc ▸ i₂.isLt
+      have hi2_eq : (⟨i₁.val + 1, hi1⟩ : Fin r) = i₂ := Fin.ext hsucc
       obtain ⟨u, hu, v, hv, huv⟩ := hVB_adj i₁ j hi1
       exact ⟨u, Or.inr (Finset.mem_coe.mpr hu), v, Or.inr (Finset.mem_coe.mpr (hi2_eq ▸ hv)), huv⟩
     rcases hcases with ⟨rfl, h | h⟩ | ⟨rfl, h | h⟩
@@ -420,7 +421,7 @@ theorem isMinor_rectGridGraph_of_orderedHorizontalPaths
     (hP_disj : Pairwise fun i₁ i₂ ↦ (P i₁).support.Disjoint (P i₂).support)
     (hab : ∀ i j, a i j ≤ b i j ∧ b i j ≤ (P i).length)
     (hord : ∀ (i : Fin (combPathsNeeded r)) (j : Fin (combClustersNeeded r))
-      (hj : j.1 + 1 < combClustersNeeded r), b i j < a i ⟨j.1 + 1, hj⟩)
+      (hj : j.val + 1 < combClustersNeeded r), b i j < a i ⟨j.val + 1, hj⟩)
     (hmem : ∀ (i : Fin (combPathsNeeded r)) (j : Fin (combClustersNeeded r)) (idx : ℕ),
       idx ≤ (P i).length → ((P i).getVert idx ∈ C j ↔ a i j ≤ idx ∧ idx ≤ b i j)) :
     IsMinor (Combinatorics.Grid.rectGridGraph r r) H := by
@@ -440,12 +441,13 @@ theorem isMinor_rectGridGraph_of_orderedHorizontalPaths
     intro j S hS
     let iso : (H.induce (C j : Set V)).induce (S : Set (C j)) →g
         H.induce ((S.image Subtype.val : Finset V) : Set V) :=
-      { toFun := fun x ↦ ⟨x.1.1, Finset.mem_coe.mpr (Finset.mem_image.mpr ⟨x.1, x.2, rfl⟩)⟩
+      { toFun := fun x ↦ ⟨x.val.val, Finset.mem_coe.mpr
+          (Finset.mem_image.mpr ⟨x.val, x.property, rfl⟩)⟩
         map_rel' := fun h ↦ h }
     obtain ⟨x₀⟩ := hS.nonempty
     refine (connected_iff _).mpr ⟨fun u v ↦ ?_, ⟨iso x₀⟩⟩
-    obtain ⟨xu, hxuS, hxu_eq⟩ := Finset.mem_image.mp (Finset.mem_coe.mp u.2)
-    obtain ⟨xv, hxvS, hxv_eq⟩ := Finset.mem_image.mp (Finset.mem_coe.mp v.2)
+    obtain ⟨xu, hxuS, hxu_eq⟩ := Finset.mem_image.mp (Finset.mem_coe.mp u.property)
+    obtain ⟨xv, hxvS, hxv_eq⟩ := Finset.mem_image.mp (Finset.mem_coe.mp v.property)
     have hreach := (hS.preconnected ⟨xu, hxuS⟩ ⟨xv, hxvS⟩).map iso
     have hu_eq : iso ⟨xu, hxuS⟩ = u := Subtype.ext hxu_eq
     have hv_eq : iso ⟨xv, hxvS⟩ = v := Subtype.ext hxv_eq
@@ -462,19 +464,19 @@ theorem isMinor_rectGridGraph_of_orderedHorizontalPaths
         (Pairwise fun m₁ m₂ : Fin R₁ ↦ Disjoint (B_c m₁) (B_c m₂)) ∧
         (∀ m, (H.induce (B_c m : Set V)).Connected) ∧
         (∀ m idx, a (b_c m) j ≤ idx → idx ≤ b (b_c m) j → (P (b_c m)).getVert idx ∈ B_c m) ∧
-        (∀ (m : Fin R₁) (hm : m.1 + 1 < R₁),
-          ∃ u ∈ B_c m, ∃ v ∈ B_c ⟨m.1 + 1, hm⟩, H.Adj u v)) := by
+        (∀ (m : Fin R₁) (hm : m.val + 1 < R₁),
+          ∃ u ∈ B_c m, ∃ v ∈ B_c ⟨m.val + 1, hm⟩, H.Adj u v)) := by
     intro j
     let Gj := H.induce (C j : Set V)
-    let Ij : Fin R → Finset (C j) := fun i ↦ Finset.univ.filter fun x : C j ↦ x.1 ∈ (P i).support
+    let Ij : Fin R → Finset (C j) := fun i ↦ Finset.univ.filter fun x : C j ↦ x.val ∈ (P i).support
     have hIj_mem : ∀ (i : Fin R) (x : C j), x ∈ Ij i ↔
-        ∃ idx, a i j ≤ idx ∧ idx ≤ b i j ∧ (P i).getVert idx = x.1 := by
+        ∃ idx, a i j ≤ idx ∧ idx ≤ b i j ∧ (P i).getVert idx = x.val := by
       intro i x
       simp only [Ij, Finset.mem_filter, Finset.mem_univ, true_and]
       constructor
       · intro hx
         obtain ⟨idx, hget, hle⟩ := Walk.mem_support_iff_exists_getVert.mp hx
-        have hC : (P i).getVert idx ∈ C j := hget.symm ▸ x.2
+        have hC : (P i).getVert idx ∈ C j := hget.symm ▸ x.property
         obtain ⟨h1, h2⟩ := (hmem i j idx hle).mp hC
         exact ⟨idx, h1, h2, hget⟩
       · rintro ⟨idx, _, h2, hget⟩
@@ -491,18 +493,18 @@ theorem isMinor_rectGridGraph_of_orderedHorizontalPaths
       let lift : H.induce {x : V | ∃ idx, a i j ≤ idx ∧ idx ≤ b i j ∧ (P i).getVert idx = x} →g
           Gj.induce (Ij i : Set (C j)) :=
         { toFun := fun z ↦
-            ⟨⟨z.1, by
-              obtain ⟨idx, h1, h2, hget⟩ := z.2
+            ⟨⟨z.val, by
+              obtain ⟨idx, h1, h2, hget⟩ := z.property
               exact hget ▸ (hmem i j idx (h2.trans (hab i j).2)).mpr ⟨h1, h2⟩⟩,
-              Finset.mem_coe.mpr ((hIj_mem i _).mpr z.2)⟩
+              Finset.mem_coe.mpr ((hIj_mem i _).mpr z.property)⟩
           map_rel' := fun h ↦ h }
       obtain ⟨z₀⟩ := hseg.nonempty
       refine (connected_iff _).mpr ⟨fun x y ↦ ?_, ⟨lift z₀⟩⟩
-      have hx2 := (hIj_mem i x.1).mp (Finset.mem_coe.mp x.2)
-      have hy2 := (hIj_mem i y.1).mp (Finset.mem_coe.mp y.2)
-      have hreach := (hseg.preconnected ⟨x.1.1, hx2⟩ ⟨y.1.1, hy2⟩).map lift
-      have hxeq : lift ⟨x.1.1, hx2⟩ = x := Subtype.ext (Subtype.ext rfl)
-      have hyeq : lift ⟨y.1.1, hy2⟩ = y := Subtype.ext (Subtype.ext rfl)
+      have hx2 := (hIj_mem i x.val).mp (Finset.mem_coe.mp x.property)
+      have hy2 := (hIj_mem i y.val).mp (Finset.mem_coe.mp y.property)
+      have hreach := (hseg.preconnected ⟨x.val.val, hx2⟩ ⟨y.val.val, hy2⟩).map lift
+      have hxeq : lift ⟨x.val.val, hx2⟩ = x := Subtype.ext (Subtype.ext rfl)
+      have hyeq : lift ⟨y.val.val, hy2⟩ = y := Subtype.ext (Subtype.ext rfl)
       rwa [hxeq, hyeq] at hreach
     have hIj_disj : Pairwise fun i₁ i₂ : Fin R ↦ Disjoint (Ij i₁) (Ij i₂) := by
       intro i₁ i₂ hne
@@ -520,7 +522,7 @@ theorem isMinor_rectGridGraph_of_orderedHorizontalPaths
       · rw [Finset.card_image_of_injective _ ha_inj, Finset.card_univ, Fintype.card_fin]
       · intro v hv
         obtain ⟨x, -, rfl⟩ := Finset.mem_image.mp hv
-        exact x.2
+        exact x.property
       · intro i hi v hvK hvP
         obtain ⟨s', -, rfl⟩ := Finset.mem_image.mp hi
         obtain ⟨x, hxK, rfl⟩ := Finset.mem_image.mp hvK
@@ -529,11 +531,11 @@ theorem isMinor_rectGridGraph_of_orderedHorizontalPaths
       · intro i hi
         obtain ⟨s', -, rfl⟩ := Finset.mem_image.mp hi
         obtain ⟨u, huK, v, hvI, huv⟩ := hKs_adj s'
-        exact ⟨u.1, Finset.mem_image.mpr ⟨u, huK, rfl⟩,
-          v.1, (Finset.mem_filter.mp hvI).2, huv⟩
+        exact ⟨u.val, Finset.mem_image.mpr ⟨u, huK, rfl⟩,
+          v.val, (Finset.mem_filter.mp hvI).2, huv⟩
     · right
       refine ⟨b_c, fun m ↦ (B_s m).image Subtype.val, hb_inj,
-        fun m v hv ↦ by obtain ⟨x, -, rfl⟩ := Finset.mem_image.mp hv; exact x.2,
+        fun m v hv ↦ by obtain ⟨x, -, rfl⟩ := Finset.mem_image.mp hv; exact x.property,
         fun m₁ m₂ hne ↦ Finset.disjoint_left.mpr fun v hv1 hv2 ↦ by
           obtain ⟨x₁, hx₁, rfl⟩ := Finset.mem_image.mp hv1
           obtain ⟨x₂, hx₂, heq⟩ := Finset.mem_image.mp hv2
@@ -548,8 +550,8 @@ theorem isMinor_rectGridGraph_of_orderedHorizontalPaths
         have hxI : x ∈ Ij (b_c m) := (hIj_mem (b_c m) x).mpr ⟨idx, h1, h2, rfl⟩
         exact Finset.mem_image.mpr ⟨x, hBs_cov m hxI, rfl⟩
       · obtain ⟨u, hu, v, hv, huv⟩ := hBs_adj m hm
-        exact ⟨u.1, Finset.mem_image.mpr ⟨u, hu, rfl⟩,
-          v.1, Finset.mem_image.mpr ⟨v, hv, rfl⟩, huv⟩
+        exact ⟨u.val, Finset.mem_image.mpr ⟨u, hu, rfl⟩,
+          v.val, Finset.mem_image.mpr ⟨v, hv, rfl⟩, huv⟩
   -- Partition `Fin L` into star clusters and chain clusters.
   let isStar : Fin L → Prop := fun j ↦
     ∃ (S : Finset (Fin R)) (K : Finset V),
@@ -623,8 +625,8 @@ theorem isMinor_rectGridGraph_of_orderedHorizontalPaths
           (Pairwise fun m₁ m₂ : Fin R₁ ↦ Disjoint (B_c m₁) (B_c m₂)) ∧
           (∀ m, (H.induce (B_c m : Set V)).Connected) ∧
           (∀ m idx, a (b_c m) j ≤ idx → idx ≤ b (b_c m) j → (P (b_c m)).getVert idx ∈ B_c m) ∧
-          (∀ (m : Fin R₁) (hm : m.1 + 1 < R₁),
-            ∃ u ∈ B_c m, ∃ v ∈ B_c ⟨m.1 + 1, hm⟩, H.Adj u v) := fun j ↦ by
+          (∀ (m : Fin R₁) (hm : m.val + 1 < R₁),
+            ∃ u ∈ B_c m, ∃ v ∈ B_c ⟨m.val + 1, hm⟩, H.Adj u v) := fun j ↦ by
       by_cases h : isStar j
       · exact ⟨fun _ ↦ ⟨0, by omega⟩, fun _ ↦ ∅, fun hn ↦ (hn h).elim⟩
       · rcases hcluster j with hst | ⟨bc, Bc, hspec⟩
@@ -698,47 +700,47 @@ theorem isMinor_rectGridGraph_of_orderedHorizontalPaths
         exact (hBc _ (hgCh_mem j).1).2.2.2.2.1 m.rev idx h1 h2
       · simp only [hd, ↓reduceIte] at h1 h2 ⊢
         exact (hBc _ (hgCh_mem j).1).2.2.2.2.1 m idx h1 h2
-    have hBdir_adj : ∀ (j : Fin r) (m : Fin R₁) (hm : m.1 + 1 < R₁),
-        ∃ u ∈ Bdir j m, ∃ v ∈ Bdir j ⟨m.1 + 1, hm⟩, H.Adj u v := by
+    have hBdir_adj : ∀ (j : Fin r) (m : Fin R₁) (hm : m.val + 1 < R₁),
+        ∃ u ∈ Bdir j m, ∃ v ∈ Bdir j ⟨m.val + 1, hm⟩, H.Adj u v := by
       intro j m hm
       dsimp only [Bdir]
       split_ifs
       · exact (hBc _ (hgCh_mem j).1).2.2.2.2.2 m hm
-      · let m' : Fin R₁ := (⟨m.1 + 1, hm⟩ : Fin R₁).rev
-        have hm' : m'.1 + 1 < R₁ := by
+      · let m' : Fin R₁ := (⟨m.val + 1, hm⟩ : Fin R₁).rev
+        have hm' : m'.val + 1 < R₁ := by
           dsimp only [m', Fin.val_rev]; omega
-        have heq : (⟨m'.1 + 1, hm'⟩ : Fin R₁) = m.rev := by
+        have heq : (⟨m'.val + 1, hm'⟩ : Fin R₁) = m.rev := by
           apply Fin.ext; dsimp only [m', Fin.val_rev]; omega
         obtain ⟨u, hu, v, hv, huv⟩ := (hBc _ (hgCh_mem j).1).2.2.2.2.2 m' hm'
         exact ⟨v, heq ▸ hv, u, hu, huv.symm⟩
     -- Coarsen each re-oriented `R₁`-chain into `r` vertical blocks along `pdir j`.
-    let lo : Fin r → Fin r → ℕ := fun i j ↦ (pdir j i).1
+    let lo : Fin r → Fin r → ℕ := fun i j ↦ (pdir j i).val
     let hi : Fin r → Fin r → ℕ := fun i j ↦
-      if hi' : i.1 + 1 < r then (pdir j ⟨i.1 + 1, hi'⟩).1 - 1 else (pdir j i).1
+      if hi' : i.val + 1 < r then (pdir j ⟨i.val + 1, hi'⟩).val - 1 else (pdir j i).val
     have hlo_le_hi : ∀ i j, lo i j ≤ hi i j := by
       intro i j; dsimp only [lo, hi]
       split_ifs with hi'
-      · have hlt : (pdir j i).1 < (pdir j ⟨i.1 + 1, hi'⟩).1 :=
-          hpdir_sm j (show i < ⟨i.1 + 1, hi'⟩ from Nat.lt_succ_self i.1)
+      · have hlt : (pdir j i).val < (pdir j ⟨i.val + 1, hi'⟩).val :=
+          hpdir_sm j (show i < ⟨i.val + 1, hi'⟩ from Nat.lt_succ_self i.val)
         omega
       · exact le_rfl
     have hhi_lt_R1 : ∀ i j, hi i j < R₁ := by
       intro i j; dsimp only [hi]
       split_ifs with hi'
-      · have := (pdir j ⟨i.1 + 1, hi'⟩).isLt; omega
+      · have := (pdir j ⟨i.val + 1, hi'⟩).isLt; omega
       · exact (pdir j i).isLt
     have hhi_lt_lo : ∀ {i₁ i₂ : Fin r} (j : Fin r), i₁ < i₂ → hi i₁ j < lo i₂ j := by
       intro i₁ i₂ j hlt
-      have hi1 : i₁.1 + 1 < r := lt_of_le_of_lt hlt i₂.isLt
-      have h1 : hi i₁ j = (pdir j ⟨i₁.1 + 1, hi1⟩).1 - 1 := by simp [hi, hi1]
-      have hpos : (pdir j i₁).1 < (pdir j ⟨i₁.1 + 1, hi1⟩).1 :=
-        hpdir_sm j (show i₁ < ⟨i₁.1 + 1, hi1⟩ from Nat.lt_succ_self i₁.1)
-      have h2 : (pdir j ⟨i₁.1 + 1, hi1⟩).1 ≤ (pdir j i₂).1 :=
+      have hi1 : i₁.val + 1 < r := lt_of_le_of_lt hlt i₂.isLt
+      have h1 : hi i₁ j = (pdir j ⟨i₁.val + 1, hi1⟩).val - 1 := by simp [hi, hi1]
+      have hpos : (pdir j i₁).val < (pdir j ⟨i₁.val + 1, hi1⟩).val :=
+        hpdir_sm j (show i₁ < ⟨i₁.val + 1, hi1⟩ from Nat.lt_succ_self i₁.val)
+      have h2 : (pdir j ⟨i₁.val + 1, hi1⟩).val ≤ (pdir j i₂).val :=
         (hpdir_sm j).monotone hlt
       dsimp only [lo]
       omega
     let VBlock : Fin r → Fin r → Finset V := fun i j ↦
-      (Finset.univ.filter fun m : Fin R₁ ↦ lo i j ≤ m.1 ∧ m.1 ≤ hi i j).biUnion (Bdir j)
+      (Finset.univ.filter fun m : Fin R₁ ↦ lo i j ≤ m.val ∧ m.val ≤ hi i j).biUnion (Bdir j)
     -- Apply Section 4 to the aligned `r` paths and `r` clusters.
     refine isMinor_rectGridGraph_of_alignedChains
       (fun i ↦ P (f i)) (fun i j ↦ a (f i) (gCh j)) (fun i j ↦ b (f i) (gCh j))
@@ -755,26 +757,28 @@ theorem isMinor_rectGridGraph_of_orderedHorizontalPaths
       (fun i j idx h1 h2 ↦ ?_)
       (fun i j hi' ↦ ?_)
     · -- Strict ordering of `C (gCh j)` along `P (f i)`.
-      have hlt_g : gCh j < gCh ⟨j.1 + 1, hj⟩ :=
-        gCh.strictMono (show j < ⟨j.1 + 1, hj⟩ from Nat.lt_succ_self j.1)
-      have hstep : ∀ d : ℕ, ∀ (k : Fin L) (hk : k.1 + d + 1 < L),
-          b (f i) k < a (f i) ⟨k.1 + d + 1, hk⟩ := by
+      have hlt_g : gCh j < gCh ⟨j.val + 1, hj⟩ :=
+        gCh.strictMono (show j < ⟨j.val + 1, hj⟩ from Nat.lt_succ_self j.val)
+      have hstep : ∀ d : ℕ, ∀ (k : Fin L) (hk : k.val + d + 1 < L),
+          b (f i) k < a (f i) ⟨k.val + d + 1, hk⟩ := by
         intro d
         induction d with
         | zero => intro k hk; exact hord (f i) k hk
         | succ d ih =>
             intro k hk
             have h1 := ih k (by omega)
-            have h2 := hab (f i) ⟨k.1 + d + 1, by omega⟩
-            have h3 := hord (f i) ⟨k.1 + d + 1, by omega⟩ (by dsimp only; omega)
-            have hfeq : (⟨(⟨k.1 + d + 1, by omega⟩ : Fin L).1 + 1, by dsimp only; omega⟩ : Fin L) =
-                ⟨k.1 + (d + 1) + 1, hk⟩ := Fin.ext (by dsimp only; omega)
+            have h2 := hab (f i) ⟨k.val + d + 1, by omega⟩
+            have h3 := hord (f i) ⟨k.val + d + 1, by omega⟩ (by dsimp only; omega)
+            have hfeq : (⟨(⟨k.val + d + 1, by omega⟩ : Fin L).val +
+                1, by dsimp only; omega⟩ : Fin L) =
+                ⟨k.val + (d + 1) + 1, hk⟩ := Fin.ext (by dsimp only; omega)
             rw [hfeq] at h3
             omega
-      have hlt_v : (gCh j).1 < (gCh ⟨j.1 + 1, hj⟩).1 := hlt_g
-      have h := hstep ((gCh ⟨j.1 + 1, hj⟩).1 - (gCh j).1 - 1) (gCh j) (by omega)
-      have hfin : (⟨(gCh j).1 + ((gCh ⟨j.1 + 1, hj⟩).1 - (gCh j).1 - 1) + 1, by omega⟩ : Fin L) =
-          gCh ⟨j.1 + 1, hj⟩ := Fin.ext (by dsimp only; omega)
+      have hlt_v : (gCh j).val < (gCh ⟨j.val + 1, hj⟩).val := hlt_g
+      have h := hstep ((gCh ⟨j.val + 1, hj⟩).val - (gCh j).val - 1) (gCh j) (by omega)
+      have hfin : (⟨(gCh j).val + ((gCh ⟨j.val + 1, hj⟩).val - (gCh j).val - 1) +
+          1, by omega⟩ : Fin L) =
+          gCh ⟨j.val + 1, hj⟩ := Fin.ext (by dsimp only; omega)
       rwa [hfin] at h
     · obtain ⟨m, -, hvm⟩ := Finset.mem_biUnion.mp hv
       exact hBdir_sub j m hvm
@@ -792,43 +796,43 @@ theorem isMinor_rectGridGraph_of_orderedHorizontalPaths
     · let len := hi i j - lo i j
       have hle := hlo_le_hi i j
       have hltR := hhi_lt_R1 i j
-      let Bseg : Fin (len + 1) → Set V := fun d ↦ (Bdir j ⟨lo i j + d.1, by omega⟩ : Set V)
+      let Bseg : Fin (len + 1) → Set V := fun d ↦ (Bdir j ⟨lo i j + d.val, by omega⟩ : Set V)
       have heq : (VBlock i j : Set V) = ⋃ d : Fin (len + 1), Bseg d := by
         ext v
         simp only [VBlock, Finset.mem_coe, Finset.mem_biUnion, Finset.mem_filter, Finset.mem_univ,
           true_and, Set.mem_iUnion, Bseg]
         constructor
         · rintro ⟨m, ⟨h1, h2⟩, hvm⟩
-          refine ⟨⟨m.1 - lo i j, by omega⟩, ?_⟩
-          have hmeq : (⟨lo i j + (m.1 - lo i j), by omega⟩ : Fin R₁) = m :=
+          refine ⟨⟨m.val - lo i j, by omega⟩, ?_⟩
+          have hmeq : (⟨lo i j + (m.val - lo i j), by omega⟩ : Fin R₁) = m :=
             Fin.ext (by dsimp only; omega)
           rwa [hmeq]
         · rintro ⟨d, hvd⟩
-          exact ⟨⟨lo i j + d.1, by omega⟩, ⟨by dsimp only; omega, by dsimp only; omega⟩, hvd⟩
+          exact ⟨⟨lo i j + d.val, by omega⟩, ⟨by dsimp only; omega, by dsimp only; omega⟩, hvd⟩
       rw [heq]
       refine connected_induce_biUnion_chain Bseg (fun d ↦ hBdir_conn j _) (fun d hd ↦ ?_)
-      obtain ⟨u, hu, v, hv, huv⟩ := hBdir_adj j ⟨lo i j + d.1, by omega⟩ (by dsimp only; omega)
-      have hnext : (⟨lo i j + d.1 + 1, by omega⟩ : Fin R₁) =
-          ⟨lo i j + (d.1 + 1), by omega⟩ := Fin.ext (by dsimp only; omega)
-      exact ⟨u, hu, v, show v ∈ (Bdir j ⟨lo i j + (d.1 + 1), by omega⟩ : Set V) from
+      obtain ⟨u, hu, v, hv, huv⟩ := hBdir_adj j ⟨lo i j + d.val, by omega⟩ (by dsimp only; omega)
+      have hnext : (⟨lo i j + d.val + 1, by omega⟩ : Fin R₁) =
+          ⟨lo i j + (d.val + 1), by omega⟩ := Fin.ext (by dsimp only; omega)
+      exact ⟨u, hu, v, show v ∈ (Bdir j ⟨lo i j + (d.val + 1), by omega⟩ : Set V) from
         Finset.mem_coe.mpr (hnext ▸ hv), huv⟩
     · refine Finset.mem_biUnion.mpr ⟨pdir j i, Finset.mem_filter.mpr
         ⟨Finset.mem_univ _, le_rfl, hlo_le_hi i j⟩, ?_⟩
       have hcov := hBdir_cov j (pdir j i) idx
       rw [hbdir_eq j i] at hcov
       exact hcov h1 h2
-    · have hhi_eq : hi i j = (pdir j ⟨i.1 + 1, hi'⟩).1 - 1 := by simp [hi, hi']
-      have hlt_p : (pdir j i).1 < (pdir j ⟨i.1 + 1, hi'⟩).1 :=
-        hpdir_sm j (show i < ⟨i.1 + 1, hi'⟩ from Nat.lt_succ_self i.1)
+    · have hhi_eq : hi i j = (pdir j ⟨i.val + 1, hi'⟩).val - 1 := by simp [hi, hi']
+      have hlt_p : (pdir j i).val < (pdir j ⟨i.val + 1, hi'⟩).val :=
+        hpdir_sm j (show i < ⟨i.val + 1, hi'⟩ from Nat.lt_succ_self i.val)
       have hhi_lt := hhi_lt_R1 i j
-      have hsucc : hi i j + 1 = lo ⟨i.1 + 1, hi'⟩ j := by dsimp only [lo]; omega
+      have hsucc : hi i j + 1 = lo ⟨i.val + 1, hi'⟩ j := by dsimp only [lo]; omega
       obtain ⟨u, hu, v, hv, huv⟩ := hBdir_adj j ⟨hi i j, hhi_lt⟩ (by
-        dsimp only; have := (pdir j ⟨i.1 + 1, hi'⟩).isLt; omega)
+        dsimp only; have := (pdir j ⟨i.val + 1, hi'⟩).isLt; omega)
       refine ⟨u, Finset.mem_biUnion.mpr ⟨⟨hi i j, hhi_lt⟩,
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlo_le_hi i j, le_rfl⟩, hu⟩,
         v, Finset.mem_biUnion.mpr ⟨⟨hi i j + 1, by omega⟩,
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp only; omega, by
-            dsimp only; have := hlo_le_hi ⟨i.1 + 1, hi'⟩ j; omega⟩, hv⟩, huv⟩
+            dsimp only; have := hlo_le_hi ⟨i.val + 1, hi'⟩ j; omega⟩, hv⟩, huv⟩
 
 end MainStage5
 

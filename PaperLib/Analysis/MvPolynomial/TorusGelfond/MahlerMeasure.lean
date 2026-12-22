@@ -91,9 +91,9 @@ theorem mahlerMeasure_eq_exp_logMahlerMeasure {P : MvPolynomial σ ℂ} (hP : P 
 @[simp, grind =] theorem logMahlerMeasure_monomial (α : σ →₀ ℕ) (c : ℂ) :
     (monomial α c).logMahlerMeasure = log ‖c‖ := by
   have hnorm (θ : UnitAddTorus σ) : ‖toUnitAddTorus σ (monomial α c) θ‖ = ‖c‖ := by
-    rw [toUnitAddTorus_monomial, ContinuousMap.coe_smul, Pi.smul_apply, norm_smul, mFourier,
+    rw [toUnitAddTorus_monomial, FunLike.coe_smul, Pi.smul_apply, norm_smul, mFourier,
       ContinuousMap.coe_mk, norm_prod,
-      Finset.prod_eq_one fun _ _ ↦ by rw [fourier_apply, Circle.norm_coe], mul_one]
+      Finset.prod_eq_one fun _ _ ↦ by rw [AddCircle.fourier_apply, Circle.norm_coe], mul_one]
   rw [logMahlerMeasure]; simp_rw [hnorm]; simp
 
 /-- The multivariate Mahler measure of the zero polynomial is `0`. -/
@@ -141,25 +141,27 @@ theorem logMahlerMeasure_eq_log_mahlerMeasure (P : MvPolynomial σ ℂ) :
 end BasicMahler
 
 private lemma fourier_one_coe_eq_circleMap (x : ℝ) :
-    fourier 1 (x : UnitAddCircle) = circleMap 0 1 (2 * π * x) := by
-  rw [fourier_coe_apply, circleMap]
+    AddCircle.fourier 1 (x : UnitAddCircle) = circleMap 0 1 (2 * π * x) := by
+  rw [AddCircle.fourier_coe_apply, circleMap]
   simp only [Int.cast_one, mul_one, Complex.ofReal_one, div_one, zero_add, one_mul,
     Complex.ofReal_mul, Complex.ofReal_ofNat]
   congr 1; ring_nf
 
 private lemma integral_unitAddCircle_eq_circleAverage {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] (f : ℂ → E) :
-    ∫ θ : UnitAddCircle, f (fourier 1 θ) = circleAverage f 0 1 := by
-  have h1 := AddCircle.intervalIntegral_preimage 1 0 (fun θ : UnitAddCircle ↦ f (fourier 1 θ))
+    ∫ θ : UnitAddCircle, f (AddCircle.fourier 1 θ) = circleAverage f 0 1 := by
+  have h1 :=
+    AddCircle.intervalIntegral_preimage 1 0 (fun θ : UnitAddCircle ↦ f (AddCircle.fourier 1 θ))
   have h2 := intervalIntegral.integral_comp_mul_left
     (fun x : ℝ ↦ f (circleMap 0 1 x)) Real.two_pi_pos.ne' (a := 0) (b := 1)
   simp only [zero_add, mul_zero, mul_one] at h1 h2
   rw [← h1, circleAverage_def, ← h2]; congr 1 with x; rw [fourier_one_coe_eq_circleMap]
 
 private lemma integrable_log_norm_eval_unitAddCircle (p : Polynomial ℂ) :
-    Integrable (fun θ : UnitAddCircle ↦ log ‖p.eval (fourier 1 θ)‖) volume := by
+    Integrable (fun θ : UnitAddCircle ↦ log ‖p.eval (AddCircle.fourier 1 θ)‖) volume := by
   refine ⟨(Real.measurable_log.comp
-    (p.continuous.comp (fourier 1).continuous).norm.measurable).aestronglyMeasurable, ?_⟩
+    (p.continuous.comp (AddCircle.fourier 1).continuous).norm.measurable).aestronglyMeasurable,
+    ?_⟩
   rw [hasFiniteIntegral_def, ← UnitAddCircle.lintegral_preimage 0, zero_add]
   have hint := p.intervalIntegrable_mahlerMeasure.comp_mul_left (c := 2 * π)
     eNorm_ne_top eNorm_ne_top
@@ -171,8 +173,8 @@ private lemma toUnitAddTorus_piFinSuccAbove_symm (n : ℕ) (P : MvPolynomial (Fi
     (θ₀ : UnitAddCircle) (θ' : UnitAddTorus (Fin n)) :
     toUnitAddTorus (Fin (n + 1)) P
         ((MeasurableEquiv.piFinSuccAbove (fun _ : Fin (n + 1) ↦ UnitAddCircle) 0).symm (θ₀, θ')) =
-      (Polynomial.map (eval fun j ↦ fourier 1 (θ' j)) (finSuccEquiv ℂ n P)).eval
-        (fourier 1 θ₀) := by
+      (Polynomial.map (eval fun j ↦ AddCircle.fourier 1 (θ' j)) (finSuccEquiv ℂ n P)).eval
+        (AddCircle.fourier 1 θ₀) := by
   rw [toUnitAddTorus_apply, ← eval_eq_eval_mv_eval']; congr 2; ext i
   refine Fin.cases ?_ ?_ i <;>
     simp [MeasurableEquiv.piFinSuccAbove_symm_apply, Fin.insertNthEquiv]
@@ -183,11 +185,14 @@ private lemma integral_log_norm_toUnitAddTorus_piFinSuccAbove_symm (n : ℕ)
       log ‖toUnitAddTorus (Fin (n + 1)) P
         ((MeasurableEquiv.piFinSuccAbove (fun _ : Fin (n + 1) ↦ UnitAddCircle) 0).symm
           (θ₀, θ'))‖) =
-      (Polynomial.map (eval fun j ↦ fourier 1 (θ' j)) (finSuccEquiv ℂ n P)).logMahlerMeasure := by
-  let q : Polynomial ℂ := Polynomial.map (eval fun j ↦ fourier 1 (θ' j)) (finSuccEquiv ℂ n P)
+      (Polynomial.map (eval fun j ↦ AddCircle.fourier 1 (θ' j))
+        (finSuccEquiv ℂ n P)).logMahlerMeasure := by
+  let q : Polynomial ℂ :=
+    Polynomial.map (eval fun j ↦ AddCircle.fourier 1 (θ' j)) (finSuccEquiv ℂ n P)
   simp_rw [show ∀ θ₀, toUnitAddTorus (Fin (n + 1)) P
     ((MeasurableEquiv.piFinSuccAbove (fun _ : Fin (n + 1) ↦ UnitAddCircle) 0).symm (θ₀, θ')) =
-      q.eval (fourier 1 θ₀) from fun θ₀ ↦ toUnitAddTorus_piFinSuccAbove_symm n P θ₀ θ']
+      q.eval (AddCircle.fourier 1 θ₀) from
+    fun θ₀ ↦ toUnitAddTorus_piFinSuccAbove_symm n P θ₀ θ']
   rw [integral_unitAddCircle_eq_circleAverage (fun z ↦ log ‖q.eval z‖),
     ← Polynomial.logMahlerMeasure_def]
 
@@ -260,7 +265,7 @@ p.logMahlerMeasure`. -/
   rw [← hmp.integral_comp']
   have heval (θ : UnitAddCircle) :
       log ‖toUnitAddTorus Unit (Polynomial.aeval (X () : MvPolynomial Unit ℂ) p) (eu θ)‖ =
-        (fun z : ℂ ↦ log ‖p.eval z‖) (fourier 1 θ) := by
+        (fun z : ℂ ↦ log ‖p.eval z‖) (AddCircle.fourier 1 θ) := by
     rw [toUnitAddTorus_apply]; change log ‖MvPolynomial.eval _ (p.toMvPolynomial ())‖ = _
     rw [MvPolynomial.eval_toMvPolynomial]; rfl
   simp_rw [heval]
@@ -284,22 +289,23 @@ p.mahlerMeasure`. -/
 theorem volume_setOfPred_toUnitAddTorus_eq_zero {σ : Type*} [Fintype σ]
     {P : MvPolynomial σ ℂ} (hP : P ≠ 0) :
     volume {θ : UnitAddTorus σ | toUnitAddTorus σ P θ = 0} = 0 := by
-  let μ : Measure ℂ := Measure.map (fourier 1) (volume : Measure UnitAddCircle)
+  let μ : Measure ℂ := Measure.map (AddCircle.fourier 1) (volume : Measure UnitAddCircle)
   have hprob : IsProbabilityMeasure μ :=
-    ⟨by rw [Measure.map_apply (fourier 1).continuous.measurable MeasurableSet.univ]; simp⟩
+    ⟨by rw [Measure.map_apply (AddCircle.fourier 1).continuous.measurable MeasurableSet.univ]; simp⟩
   have hnull_sing : NullSingletonClass μ := ⟨fun z ↦ by
-    rw [Measure.map_apply (fourier 1).continuous.measurable (measurableSet_singleton z)]
-    rcases Set.eq_empty_or_nonempty ((fourier 1 : UnitAddCircle → ℂ) ⁻¹' {z}) with he | ⟨θ₀, hθ₀⟩
+    rw [Measure.map_apply (AddCircle.fourier 1).continuous.measurable (measurableSet_singleton z)]
+    rcases Set.eq_empty_or_nonempty ((AddCircle.fourier 1 : UnitAddCircle → ℂ) ⁻¹' {z}) with
+      he | ⟨θ₀, hθ₀⟩
     · simp [he]
     · refine nonpos_iff_eq_zero.mp ((measure_mono (t := Metric.closedBall θ₀ 0) fun θ hθ ↦ ?_
         ).trans_eq (by simp))
       simp only [Set.mem_preimage, Set.mem_singleton_iff] at hθ hθ₀
       simp [AddCircle.injective_toCircle one_ne_zero
-        (Subtype.ext (by simpa [fourier_one] using hθ.trans hθ₀.symm))]⟩
+        (Subtype.ext (by simpa [AddCircle.fourier_one] using hθ.trans hθ₀.symm))]⟩
   have hpi := MvPolynomial.measure_pi_setOfPred_eval_eq_zero (fun _ : σ ↦ μ) P hP
-  have hmp : MeasurePreserving (fun (θ : UnitAddTorus σ) (i : σ) ↦ fourier 1 (θ i))
+  have hmp : MeasurePreserving (fun (θ : UnitAddTorus σ) (i : σ) ↦ AddCircle.fourier 1 (θ i))
       volume (Measure.pi fun _ : σ ↦ μ) :=
-    measurePreserving_pi _ _ fun _ ↦ ⟨(fourier 1).continuous.measurable, rfl⟩
+    measurePreserving_pi _ _ fun _ ↦ ⟨(AddCircle.fourier 1).continuous.measurable, rfl⟩
   rw [← hmp.measure_preimage (measurableSet_setOfPred_eval_eq_zero P).nullMeasurableSet] at hpi
   convert hpi using 2; ext θ; simp
 
@@ -348,23 +354,26 @@ private lemma integrable_log_norm_toUnitAddTorus_fin :
       filter_upwards [compl_mem_ae_iff.mpr (volume_setOfPred_toUnitAddTorus_eq_zero hA_ne)]
         with θ' hθ'
       simp only [Set.mem_compl_iff, Set.mem_ofPred_eq] at hθ'
-      let q : Polynomial ℂ := Polynomial.map (eval fun j ↦ fourier 1 (θ' j)) Q
-      simp_rw [show ∀ θ₀, toUnitAddTorus (Fin (n + 1)) P (e (θ₀, θ')) = q.eval (fourier 1 θ₀) from
+      let q : Polynomial ℂ := Polynomial.map (eval fun j ↦ AddCircle.fourier 1 (θ' j)) Q
+      simp_rw [show ∀ θ₀, toUnitAddTorus (Fin (n + 1)) P (e (θ₀, θ')) =
+          q.eval (AddCircle.fourier 1 θ₀) from
         fun θ₀ ↦ toUnitAddTorus_piFinSuccAbove_symm n P θ₀ θ']
       have hq_lc : q.leadingCoeff = toUnitAddTorus (Fin n) Q.leadingCoeff θ' := by
         rw [toUnitAddTorus_apply]
         exact Polynomial.leadingCoeff_map_of_leadingCoeff_ne_zero _
           (by rwa [← toUnitAddTorus_apply])
-      have hq_pos : Integrable (fun θ₀ : UnitAddCircle ↦ log⁺ ‖q.eval (fourier 1 θ₀)‖) volume :=
+      have hq_pos :
+          Integrable (fun θ₀ : UnitAddCircle ↦ log⁺ ‖q.eval (AddCircle.fourier 1 θ₀)‖) volume :=
         (continuous_posLog.comp
-          (q.continuous.comp (fourier 1).continuous).norm).integrable_of_hasCompactSupport
+          (q.continuous.comp (AddCircle.fourier 1).continuous).norm).integrable_of_hasCompactSupport
           (HasCompactSupport.of_compactSpace _)
       have hq_log := integrable_log_norm_eval_unitAddCircle q
       have hnonneg (θ₀ : UnitAddCircle) :
-          0 ≤ log⁺ ‖q.eval (fourier 1 θ₀)‖ - log ‖q.eval (fourier 1 θ₀)‖ :=
+          0 ≤ log⁺ ‖q.eval (AddCircle.fourier 1 θ₀)‖ - log ‖q.eval (AddCircle.fourier 1 θ₀)‖ :=
         sub_nonneg.mpr (le_max_right 0 _)
       have hq_sub : Integrable
-          (fun θ₀ : UnitAddCircle ↦ log⁺ ‖q.eval (fourier 1 θ₀)‖ - log ‖q.eval (fourier 1 θ₀)‖)
+          (fun θ₀ : UnitAddCircle ↦
+            log⁺ ‖q.eval (AddCircle.fourier 1 θ₀)‖ - log ‖q.eval (AddCircle.fourier 1 θ₀)‖)
           volume := hq_pos.sub hq_log
       rw [lintegral_congr fun θ₀ ↦ Real.eNorm_eq_ofReal (hnonneg θ₀),
         ← ofReal_integral_eq_lintegral_ofReal hq_sub (Filter.Eventually.of_forall hnonneg),
@@ -418,7 +427,8 @@ for any nonzero polynomial `P` in `n + 1` variables. -/
 theorem integrable_logMahlerMeasure_map_finSuccEquiv {n : ℕ} {P : MvPolynomial (Fin (n + 1)) ℂ}
     (hP : P ≠ 0) :
     Integrable (fun θ' : UnitAddTorus (Fin n) ↦
-      (Polynomial.map (eval fun j ↦ fourier 1 (θ' j)) (finSuccEquiv ℂ n P)).logMahlerMeasure)
+      (Polynomial.map (eval fun j ↦ AddCircle.fourier 1 (θ' j))
+        (finSuccEquiv ℂ n P)).logMahlerMeasure)
       volume :=
   (integrable_log_norm_toUnitAddTorus_prod hP).integral_prod_right.congr
     (Filter.Eventually.of_forall fun θ' ↦
@@ -431,7 +441,8 @@ theorem logMahlerMeasure_eq_integral_finSuccEquiv {n : ℕ} {P : MvPolynomial (F
     (hP : P ≠ 0) :
     P.logMahlerMeasure =
       ∫ θ' : UnitAddTorus (Fin n),
-        (Polynomial.map (eval fun j ↦ fourier 1 (θ' j)) (finSuccEquiv ℂ n P)).logMahlerMeasure := by
+        (Polynomial.map (eval fun j ↦ AddCircle.fourier 1 (θ' j))
+          (finSuccEquiv ℂ n P)).logMahlerMeasure := by
   have hmp : MeasurePreserving
       (MeasurableEquiv.piFinSuccAbove (fun _ : Fin (n + 1) ↦ UnitAddCircle) 0).symm
       ((volume : Measure UnitAddCircle).prod (volume : Measure (UnitAddTorus (Fin n))))
@@ -452,7 +463,7 @@ theorem logMahlerMeasure_mul {σ : Type*} [Fintype σ] {P Q : MvPolynomial σ �
   filter_upwards [compl_mem_ae_iff.mpr (volume_setOfPred_toUnitAddTorus_eq_zero hP),
     compl_mem_ae_iff.mpr (volume_setOfPred_toUnitAddTorus_eq_zero hQ)] with θ hθP hθQ
   simp only [Set.mem_compl_iff, Set.mem_ofPred_eq] at hθP hθQ
-  rw [map_mul, ContinuousMap.mul_apply, norm_mul,
+  rw [map_mul, mul_apply, norm_mul,
     Real.log_mul (norm_ne_zero_iff.mpr hθP) (norm_ne_zero_iff.mpr hθQ)]
 
 /-- **Multiplicativity of multivariate Mahler measure**: `M(P * Q) = M(P) * M(Q)`. -/

@@ -5,10 +5,12 @@ public import Mathlib.Analysis.Complex.Basic
 
 import PaperLib.Dynamics.Complex.KoenigsLinearization
 import PaperLib.Dynamics.LocalHolomorphicDynamics.Boettcher
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.Deriv.Star
 import Mathlib.Analysis.Calculus.IteratedDeriv.FaaDiBruno
-import Mathlib.Analysis.Complex.CauchyIntegral
 import TauCeti.Analysis.Analytic.Complexification.Basic
 import TauCeti.Analysis.Analytic.Inverse
+import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 
 /-!
 # Real-Analytic Local Normal Forms and Parabolic Obstructions
@@ -24,10 +26,9 @@ $x \mapsto x - x^3$ (and their iterates) to real Möbius maps.
 
 ## Main declarations
 
-- **Complexification & Schwarz reflection**: `Dynamics.analyticAt_star_comp_star`,
-  `Dynamics.deriv_star_comp_star`, `Dynamics.analyticAt_conj_star`,
-  `Dynamics.eventuallyEq_of_eventually_real_univariate`, `Dynamics.exists_complexification_real`,
-  `Dynamics.deriv_complexification_eq`, `Dynamics.analyticOrderAt_eq_of_eventuallyEq_ofReal`,
+- **Complexification**: `Dynamics.eventuallyEq_of_eventually_real_univariate`,
+  `Dynamics.exists_complexification_real`, `Dynamics.deriv_complexification_eq`,
+  `Dynamics.analyticOrderAt_eq_of_eventuallyEq_ofReal`,
   `Dynamics.analyticOrderAt_complexification_eq`, `Dynamics.analyticAt_re_ofReal_of_analyticAt`.
 - **Real Koenigs linearization**: `Dynamics.IsRealKoenigsLinearizer`,
   `Dynamics.IsRealKoenigsLinearizer.eventuallyEq`, `Dynamics.exists_isRealKoenigsLinearizer`,
@@ -69,50 +70,6 @@ section ComplexificationAndReflection
 
 private lemma star_tendsto_star (z₀ : ℂ) : Tendsto star (𝓝 (star z₀)) (𝓝 z₀) := by
   simpa using continuous_star.tendsto (star z₀)
-
-private lemma hasDerivAt_star_comp_star {φ : ℂ → ℂ} {c z₀ : ℂ} (h : HasDerivAt φ c z₀) :
-    HasDerivAt (fun z : ℂ ↦ star (φ (star z))) (star c) (star z₀) := by
-  rw [hasDerivAt_iff_tendsto] at h ⊢
-  refine (h.comp (star_tendsto_star z₀)).congr fun z ↦ ?_
-  simp only [Function.comp_apply, smul_eq_mul]
-  have h1 : ‖star z - z₀‖ = ‖z - star z₀‖ := by
-    rw [show star z - z₀ = star (z - star z₀) by simp, norm_star]
-  have h2 : ‖φ (star z) - φ z₀ - (star z - z₀) * c‖ =
-      ‖star (φ (star z)) - star (φ (star (star z₀))) - (z - star z₀) * star c‖ := by
-    rw [star_star, ← norm_star (φ (star z) - φ z₀ - (star z - z₀) * c)]
-    congr 1; simp [mul_comm]
-  rw [h1, h2]
-
-/-- Schwarz reflection preserves complex analyticity: if $\varphi \colon \mathbb{C} \to \mathbb{C}$
-is analytic at $z_0$, then $z \mapsto \overline{\varphi(\bar{z})}$ is analytic at $\overline{z_0}$.
--/
-theorem analyticAt_star_comp_star {φ : ℂ → ℂ} {z₀ : ℂ} (hφ : AnalyticAt ℂ φ z₀) :
-    AnalyticAt ℂ (fun z : ℂ ↦ star (φ (star z))) (star z₀) := by
-  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp (isOpen_analyticAt ℂ φ) z₀ hφ
-  have hopen : IsOpen (star ⁻¹' Metric.ball z₀ r) := isOpen_ball.preimage continuous_star
-  have hmem : star z₀ ∈ star ⁻¹' Metric.ball z₀ r := by simpa [Metric.mem_ball] using hr
-  have hdiff : DifferentiableOn ℂ (fun z : ℂ ↦ star (φ (star z))) (star ⁻¹' Metric.ball z₀ r) := by
-    intro z hz
-    have hd := hasDerivAt_star_comp_star (hball hz).differentiableAt.hasDerivAt
-    rw [star_star] at hd
-    exact hd.differentiableAt.differentiableWithinAt
-  exact (hdiff.analyticOnNhd hopen) _ hmem
-
-/-- Schwarz reflection conjugates the complex derivative: if $\varphi$ is complex differentiable at
-$z_0$, then the derivative of $z \mapsto \overline{\varphi(\bar{z})}$ at $\overline{z_0}$ is
-$\overline{\varphi'(z_0)}$. -/
-theorem deriv_star_comp_star {φ : ℂ → ℂ} {z₀ : ℂ} (hφ : DifferentiableAt ℂ φ z₀) :
-    deriv (fun z : ℂ ↦ star (φ (star z))) (star z₀) = star (deriv φ z₀) :=
-  (hasDerivAt_star_comp_star hφ.hasDerivAt).deriv
-
-/-- At a real base point $(x_0 : \mathbb{C})$, Schwarz reflection $z \mapsto
-\overline{\varphi(\bar{z})}$ preserves complex analyticity and conjugates the derivative. -/
-theorem analyticAt_conj_star {φ : ℂ → ℂ} {x₀ : ℝ} (hφ : AnalyticAt ℂ φ (x₀ : ℂ)) :
-    AnalyticAt ℂ (fun z : ℂ ↦ star (φ (star z))) (x₀ : ℂ) ∧
-      deriv (fun z : ℂ ↦ star (φ (star z))) (x₀ : ℂ) = star (deriv φ (x₀ : ℂ)) := by
-  have hx₀ : star (x₀ : ℂ) = (x₀ : ℂ) := by simp
-  refine ⟨hx₀ ▸ analyticAt_star_comp_star hφ, ?_⟩
-  simpa [hx₀] using deriv_star_comp_star hφ.differentiableAt
 
 /-- Univariate identity theorem on the real axis: two complex-analytic germs at $(x_0 : \mathbb{C})$
 that agree on a real neighborhood of $x_0$ agree on a complex neighborhood of $(x_0 : \mathbb{C})$.
@@ -358,8 +315,11 @@ private lemma isKoenigsLinearizer_star_comp_star {F Φ : ℂ → ℂ} {x₀ : �
     (hF_deriv_real : star (deriv F (x₀ : ℂ)) = deriv F (x₀ : ℂ))
     (hΦ : IsKoenigsLinearizer F Φ (x₀ : ℂ)) :
     IsKoenigsLinearizer F (fun z : ℂ ↦ star (Φ (star z))) (x₀ : ℂ) := by
-  obtain ⟨hΨ_an, hΨ_d⟩ := analyticAt_conj_star hΦ.analyticAt
   have hx₀ : star (x₀ : ℂ) = (x₀ : ℂ) := by simp
+  have hΨ_an : AnalyticAt ℂ (fun z : ℂ ↦ star (Φ (star z))) (x₀ : ℂ) := by
+    simpa [hx₀, Function.comp_def] using hΦ.analyticAt.star_star
+  have hΨ_d : deriv (fun z : ℂ ↦ star (Φ (star z))) (x₀ : ℂ) = star (deriv Φ (x₀ : ℂ)) := by
+    simpa [Function.comp_def, Complex.star_def] using congrFun (deriv_star_conj (f := Φ)) (x₀ : ℂ)
   refine ⟨hΨ_an, by simp [hx₀, hΦ.map_eq_zero], by rw [hΨ_d, hΦ.deriv_eq_one, star_one], ?_⟩
   have hst : Tendsto star (𝓝 (x₀ : ℂ)) (𝓝 (x₀ : ℂ)) := by
     simpa [hx₀] using star_tendsto_star (x₀ : ℂ)
@@ -612,7 +572,7 @@ private lemma signTwistRoot_pow_sub_one {σ : ℝ} (hσ : σ = 1 ∨ σ = -1) {d
   · have hne : ((d - 1 : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
     have hneg : (-1 : ℝ) ≠ 1 := by norm_num
     simp only [signTwistRoot, hneg, ↓reduceIte, Complex.ofReal_neg, Complex.ofReal_one]
-    rw [← Complex.exp_nat_mul, mul_div_cancel₀ _ hne, Complex.exp_pi_mul_I]
+    rw [← Complex.exp_natCast_mul, mul_div_cancel₀ _ hne, Complex.exp_pi_mul_I]
 
 private lemma signTwistRoot_pow {σ : ℝ} (hσ : σ = 1 ∨ σ = -1) {d : ℕ} (hd : 2 ≤ d) :
     signTwistRoot σ d ^ d = (σ : ℂ) * signTwistRoot σ d := by
@@ -681,7 +641,11 @@ theorem exists_isRealBoettcherCoord_of_cofactor {f g : ℝ → ℝ} {x₀ σ : �
       _ = (σ : ℂ) * (ω⁻¹ * ω) * Φt z ^ d := by rw [mul_pow, hω_pow]; ring
       _ = (σ : ℂ) * Φt z ^ d := by rw [inv_mul_cancel₀ hω_ne, mul_one]
   let Ψ : ℂ → ℂ := fun z ↦ ω * star (Φt (star z))
-  obtain ⟨hΦt_conj_an, hΦt_conj_d⟩ := analyticAt_conj_star hΦt_an
+  have hΦt_conj_an : AnalyticAt ℂ (fun z : ℂ ↦ star (Φt (star z))) (x₀ : ℂ) := by
+    simpa [Function.comp_def] using hΦt_an.star_star
+  have hΦt_conj_d :
+      deriv (fun z : ℂ ↦ star (Φt (star z))) (x₀ : ℂ) = star (deriv Φt (x₀ : ℂ)) := by
+    simpa [Function.comp_def, Complex.star_def] using congrFun (deriv_star_conj (f := Φt)) (x₀ : ℂ)
   have hΨ_an : AnalyticAt ℂ Ψ (x₀ : ℂ) := analyticAt_const.mul hΦt_conj_an
   have hΨ_d : deriv Ψ (x₀ : ℂ) = (r : ℂ) * ω := by
     have h1 := (hΦt_conj_an.differentiableAt.hasDerivAt.const_mul ω).deriv

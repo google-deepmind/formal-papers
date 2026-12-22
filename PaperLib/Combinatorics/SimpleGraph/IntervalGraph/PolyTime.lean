@@ -62,6 +62,11 @@ algorithms on `SimpleGraph.FinGraph` using the strictly finite-alphabet combinat
 - `PaperLib.Combinatorics.IntervalGraph.IsIntervalGraph.isComparabilityGraph_compl`,
   `PaperLib.Combinatorics.IntervalGraph.IsIntervalGraph.not_nonempty_cycleGraph_four_embedding`,
   `PaperLib.Combinatorics.IntervalGraph.IsIntervalGraph.intervalRep_correct`.
+
+## References
+
+* Rain Jiang, Kai Jiang, Minghui Jiang, *Partitioning an interval graph into subgraphs with
+  small claws*, arXiv:2109.11498 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -146,14 +151,14 @@ private lemma getElem?_flatMap_const {α β : Type*} {f : α → List β} {m : �
     exact getElem?_flatMap_const hf as k j hj
 
 private lemma getD_encodeFinGraph_eq_decide (I : FinGraph) (i j : Fin I.1) :
-    (encodeFinGraph I).getD (i.1 * I.1 + j.1) false =
+    (encodeFinGraph I).getD (i.val * I.1 + j.val) false =
       let _ := Classical.decRel I.2.Adj; decide (I.2.Adj i j) := by
   rw [List.getD_eq_getElem?_getD, encodeFinGraph_def]
-  rw [getElem?_flatMap_const (m := I.1) (fun _ ↦ by simp) _ i.1 j.1 j.2]
-  simp [i.2, j.2]
+  rw [getElem?_flatMap_const (m := I.1) (fun _ ↦ by simp) _ i.val j.val j.isLt]
+  simp [i.isLt, j.isLt]
 
 private lemma getD_encodeFinGraph_iff (I : FinGraph) (i j : Fin I.1) :
-    (encodeFinGraph I).getD (i.1 * I.1 + j.1) false = true ↔ I.2.Adj i j := by
+    (encodeFinGraph I).getD (i.val * I.1 + j.val) false = true ↔ I.2.Adj i j := by
   rw [getD_encodeFinGraph_eq_decide]
   let _ := Classical.decRel I.2.Adj
   exact decide_eq_true_iff
@@ -323,33 +328,33 @@ theorem computableInPolyTime_implicationClassBits :
 entry `(p, q)` of `implicationClassBits n E u.1 v.1` is `true` iff
 `(p, q) ∈ ImplicationClass H (u, v)`. -/
 theorem getD_implicationClassBits_iff {n : ℕ} {H : SimpleGraph (Fin n)} {E : List Bool}
-    (hE : ∀ i j : Fin n, E.getD (i.1 * n + j.1) false = true ↔ H.Adj i j)
+    (hE : ∀ i j : Fin n, E.getD (i.val * n + j.val) false = true ↔ H.Adj i j)
     (u v p q : Fin n) :
-    (implicationClassBits n E u.1 v.1).getD (p.1 * n + q.1) false = true ↔
+    (implicationClassBits n E u.val v.val).getD (p.val * n + q.val) false = true ↔
       (p, q) ∈ ImplicationClass H (u, v) := by
   let step : (((ℕ × List Bool) × (ℕ × ℕ)) × ℕ) × List Bool → List Bool :=
     fun r ↦ implicationClassStep r.1 r.2
   let init : (ℕ × List Bool) × (ℕ × ℕ) → List Bool :=
     fun x ↦ implicationClassInit x.1.1 x.2.1 x.2.2
-  let x₀ : (ℕ × List Bool) × (ℕ × ℕ) := ((n, E), (u.1, v.1))
+  let x₀ : (ℕ × List Bool) × (ℕ × ℕ) := ((n, E), (u.val, v.val))
   let T (t : ℕ) : List Bool := iterUnary step init x₀ t
   have hlen : ∀ t, (T t).length = n * n := fun t ↦
-    length_iterUnary_implicationClassStep n E u.1 v.1 t
-  have hpos : 0 < n := Nat.lt_of_le_of_lt (Nat.zero_le _) u.2
-  have hE_false : ∀ i j : Fin n, E.getD (i.1 * n + j.1) false = false ↔ ¬ H.Adj i j :=
+    length_iterUnary_implicationClassStep n E u.val v.val t
+  have hpos : 0 < n := Nat.lt_of_le_of_lt (Nat.zero_le _) u.isLt
+  have hE_false : ∀ i j : Fin n, E.getD (i.val * n + j.val) false = false ↔ ¬ H.Adj i j :=
     fun i j ↦ by rw [← Bool.not_eq_true, not_iff_not]; exact hE i j
   have hT_succ : ∀ t (a b : Fin n),
-      (T (t + 1)).getD (a.1 * n + b.1) false = true ↔
-        (T t).getD (a.1 * n + b.1) false = true ∨
+      (T (t + 1)).getD (a.val * n + b.val) false = true ↔
+        (T t).getD (a.val * n + b.val) false = true ∨
         ∃ w : Fin n,
-          ((T t).getD (a.1 * n + w.1) false = true ∧ H.Adj a w ∧ H.Adj a b ∧ ¬ H.Adj w b) ∨
-          ((T t).getD (w.1 * n + b.1) false = true ∧ H.Adj w b ∧ H.Adj a b ∧ ¬ H.Adj a w) := by
+          ((T t).getD (a.val * n + w.val) false = true ∧ H.Adj a w ∧ H.Adj a b ∧ ¬ H.Adj w b) ∨
+          ((T t).getD (w.val * n + b.val) false = true ∧ H.Adj w b ∧ H.Adj a b ∧ ¬ H.Adj a w) := by
     intro t a b
-    have hab_lt : a.1 * n + b.1 < n * n := by nlinarith [a.2, b.2]
+    have hab_lt : a.val * n + b.val < n * n := by nlinarith [a.isLt, b.isLt]
     have hsucc : T (t + 1) = implicationClassStep (x₀, t) (T t) := iterUnary_succ step init x₀ t
     rw [hsucc]
     dsimp only [implicationClassStep, x₀]
-    rw [getD_map_range _ hab_lt, mul_add_div_eq hpos b.2, mul_add_mod_eq b.2]
+    rw [getD_map_range _ hab_lt, mul_add_div_eq hpos b.isLt, mul_add_mod_eq b.isLt]
     simp only [Bool.or_eq_true, Bool.and_eq_true, Bool.not_eq_true', List.any_eq_true,
       List.mem_range]
     refine or_congr_right ⟨?_, ?_⟩
@@ -359,11 +364,11 @@ theorem getD_implicationClassBits_iff {n : ℕ} {H : SimpleGraph (Fin n)} {E : L
       · exact ⟨⟨w, hw⟩, Or.inr ⟨hSw, (hE ⟨w, hw⟩ b).mp hEw, (hE a b).mp hEab,
           (hE_false a ⟨w, hw⟩).mp hEaw⟩⟩
     · rintro ⟨w, ⟨hSw, h1, h2, h3⟩ | ⟨hSw, h1, h2, h3⟩⟩
-      · exact ⟨w.1, w.2, Or.inl ⟨⟨⟨hSw, (hE a w).mpr h1⟩, (hE a b).mpr h2⟩,
+      · exact ⟨w.val, w.isLt, Or.inl ⟨⟨⟨hSw, (hE a w).mpr h1⟩, (hE a b).mpr h2⟩,
           (hE_false w b).mpr h3⟩⟩
-      · exact ⟨w.1, w.2, Or.inr ⟨⟨⟨hSw, (hE w b).mpr h1⟩, (hE a b).mpr h2⟩,
+      · exact ⟨w.val, w.isLt, Or.inr ⟨⟨⟨hSw, (hE w b).mpr h1⟩, (hE a b).mpr h2⟩,
           (hE_false a w).mpr h3⟩⟩
-  have hsound : ∀ t (a b : Fin n), (T t).getD (a.1 * n + b.1) false = true →
+  have hsound : ∀ t (a b : Fin n), (T t).getD (a.val * n + b.val) false = true →
       (a, b) ∈ ImplicationClass H (u, v) := by
     intro t
     induction t with
@@ -372,8 +377,8 @@ theorem getD_implicationClassBits_iff {n : ℕ} {H : SimpleGraph (Fin n)} {E : L
       dsimp only [T] at h
       rw [iterUnary_zero] at h
       dsimp only [init, implicationClassInit, x₀] at h
-      have hab_lt : a.1 * n + b.1 < n * n := by nlinarith [a.2, b.2]
-      rw [getD_map_range _ hab_lt, mul_add_div_eq hpos b.2, mul_add_mod_eq b.2] at h
+      have hab_lt : a.val * n + b.val < n * n := by nlinarith [a.isLt, b.isLt]
+      rw [getD_map_range _ hab_lt, mul_add_div_eq hpos b.isLt, mul_add_mod_eq b.isLt] at h
       simp only [Bool.and_eq_true, decide_eq_true_eq] at h
       have ha : a = u := Fin.ext h.1
       have hb : b = v := Fin.ext h.2
@@ -388,7 +393,7 @@ theorem getD_implicationClassBits_iff {n : ℕ} {H : SimpleGraph (Fin n)} {E : L
       · exact mem_implicationClass_trans (ih w b hSw)
           (Relation.ReflTransGen.single ⟨h1, h2, Or.inr ⟨rfl, fun hwa ↦ h3 hwa.symm⟩⟩)
   let setAt (t : ℕ) : Finset (Fin n × Fin n) :=
-    Finset.univ.filter fun pq ↦ (T t).getD (pq.1.1 * n + pq.2.1) false = true
+    Finset.univ.filter fun pq ↦ (T t).getD (pq.1.val * n + pq.2.val) false = true
   have hmono_set : ∀ t, setAt t ⊆ setAt (t + 1) := by
     intro t ⟨a, b⟩ h
     simp only [setAt, Finset.mem_filter, Finset.mem_univ, true_and] at h ⊢
@@ -397,7 +402,8 @@ theorem getD_implicationClassBits_iff {n : ℕ} {H : SimpleGraph (Fin n)} {E : L
     simp only [setAt, Finset.mem_filter, Finset.mem_univ, true_and, T]
     rw [iterUnary_zero]
     dsimp only [init, implicationClassInit, x₀]
-    rw [getD_map_range _ (by nlinarith [u.2, v.2]), mul_add_div_eq hpos v.2, mul_add_mod_eq v.2]
+    rw [getD_map_range _
+        (by nlinarith [u.isLt, v.isLt]), mul_add_div_eq hpos v.isLt, mul_add_mod_eq v.isLt]
     simp
   have hstab : ∃ t < n * n, setAt t = setAt (t + 1) := by
     by_contra hnot
@@ -421,7 +427,7 @@ theorem getD_implicationClassBits_iff {n : ℕ} {H : SimpleGraph (Fin n)} {E : L
     have hk_nn : k < n * n := by rw [← hlen t]; exact hk2
     let a : Fin n := ⟨k / n, Nat.div_lt_of_lt_mul hk_nn⟩
     let b : Fin n := ⟨k % n, Nat.mod_lt k hpos⟩
-    have hmul : a.1 * n + b.1 = k := div_add_mod_eq n k
+    have hmul : a.val * n + b.val = k := div_add_mod_eq n k
     have hset : (a, b) ∈ setAt (t + 1) ↔ (a, b) ∈ setAt t := by rw [hfix]
     simp only [setAt, Finset.mem_filter, Finset.mem_univ, true_and, hmul] at hset
     rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hk1, Option.getD_some,
@@ -442,7 +448,7 @@ theorem getD_implicationClassBits_iff {n : ℕ} {H : SimpleGraph (Fin n)} {E : L
   have hT_end : T (n * n) = T t := by
     rw [show n * n = t + (n * n - t) by omega]
     exact hT_add (n * n - t)
-  have himp_eq : implicationClassBits n E u.1 v.1 = T (n * n) := rfl
+  have himp_eq : implicationClassBits n E u.val v.val = T (n * n) := rfl
   refine ⟨fun h ↦ hsound (n * n) p q (by rwa [← himp_eq]), fun hpq ↦ ?_⟩
   have hcl : ∀ a b : Fin n, (a, b) ∈ ImplicationClass H (u, v) → (a, b) ∈ setAt t := by
     intro a b hab
@@ -628,25 +634,25 @@ theorem orientComparabilityBits_isTransitiveOrientation (G : FinGraph)
     (hG : G.2.IsComparabilityGraph) :
     IsTransitiveOrientation G.2
       (fun u v : Fin G.1 ↦
-        (orientComparabilityBits G).getD (u.1 * G.1 + v.1) false = true) := by
+        (orientComparabilityBits G).getD (u.val * G.1 + v.val) false = true) := by
   let st (t : ℕ) : List Bool := iterUnary orientStep2 orientInit G t
   let Inv (t : ℕ) : Prop :=
     ∃ H : SimpleGraph (Fin G.1),
-      (∀ i j : Fin G.1, H.Adj i j ↔ (st t).getD (i.1 * G.1 + j.1) false = true) ∧
+      (∀ i j : Fin G.1, H.Adj i j ↔ (st t).getD (i.val * G.1 + j.val) false = true) ∧
       H.IsComparabilityGraph ∧
       (∀ Frem : Fin G.1 → Fin G.1 → Prop, IsTransitiveOrientation H Frem →
         IsTransitiveOrientation G.2
-          (fun u v ↦ Frem u v ∨ (st t).getD (G.1 * G.1 + u.1 * G.1 + v.1) false = true)) ∧
+          (fun u v ↦ Frem u v ∨ (st t).getD (G.1 * G.1 + u.val * G.1 + v.val) false = true)) ∧
       (∀ m < t, (st t).getD m false = false)
   have hInv : ∀ t ≤ G.1 * G.1, Inv t := by
     intro t ht
     induction t with
     | zero =>
       refine ⟨G.2, fun i j ↦ ?_, hG, fun Frem hFrem ↦ ?_, fun m hm ↦ (Nat.not_lt_zero _ hm).elim⟩
-      · have hij : i.1 * G.1 + j.1 < (encodeFinGraph G).length := by
-          rw [length_encodeFinGraph]; nlinarith [i.2, j.2]
-        have hget : (st 0).getD (i.1 * G.1 + j.1) false =
-            (encodeFinGraph G).getD (i.1 * G.1 + j.1) false := by
+      · have hij : i.val * G.1 + j.val < (encodeFinGraph G).length := by
+          rw [length_encodeFinGraph]; nlinarith [i.isLt, j.isLt]
+        have hget : (st 0).getD (i.val * G.1 + j.val) false =
+            (encodeFinGraph G).getD (i.val * G.1 + j.val) false := by
           dsimp only [st]
           rw [iterUnary_zero]
           dsimp only [orientInit]
@@ -655,13 +661,13 @@ theorem orientComparabilityBits_isTransitiveOrientation (G : FinGraph)
         rw [hget]
         exact (getD_encodeFinGraph_iff G i j).symm
       · have hrep : ∀ u v : Fin G.1,
-            (st 0).getD (G.1 * G.1 + u.1 * G.1 + v.1) false = false := fun u v ↦ by
-          have hle : (encodeFinGraph G).length ≤ G.1 * G.1 + u.1 * G.1 + v.1 := by
+            (st 0).getD (G.1 * G.1 + u.val * G.1 + v.val) false = false := fun u v ↦ by
+          have hle : (encodeFinGraph G).length ≤ G.1 * G.1 + u.val * G.1 + v.val := by
             rw [length_encodeFinGraph]; omega
-          have hidx : G.1 * G.1 + u.1 * G.1 + v.1 - (encodeFinGraph G).length =
-              u.1 * G.1 + v.1 := by
+          have hidx : G.1 * G.1 + u.val * G.1 + v.val - (encodeFinGraph G).length =
+              u.val * G.1 + v.val := by
             rw [length_encodeFinGraph]; omega
-          have hlt : u.1 * G.1 + v.1 < G.1 * G.1 := by nlinarith [u.2, v.2]
+          have hlt : u.val * G.1 + v.val < G.1 * G.1 := by nlinarith [u.isLt, v.isLt]
           dsimp only [st]
           rw [iterUnary_zero]
           dsimp only [orientInit]
@@ -691,7 +697,7 @@ theorem orientComparabilityBits_isTransitiveOrientation (G : FinGraph)
       · have hbt : (st t).getD t false = true := Bool.eq_true_of_not_eq_false hbit
         let u₀ : Fin G.1 := ⟨t / G.1, Nat.div_lt_of_lt_mul ht_lt⟩
         let v₀ : Fin G.1 := ⟨t % G.1, Nat.mod_lt t hpos⟩
-        have hmul_t : u₀.1 * G.1 + v₀.1 = t := div_add_mod_eq G.1 t
+        have hmul_t : u₀.val * G.1 + v₀.val = t := div_add_mod_eq G.1 t
         have Huv₀ : H.Adj u₀ v₀ := (hH_adj u₀ v₀).mpr (by rwa [hmul_t])
         obtain ⟨F₀, hF₀⟩ := isComparabilityGraph_iff_exists_isTransitiveOrientation.mp hH_comp
         have hF_exists :
@@ -701,10 +707,11 @@ theorem orientComparabilityBits_isTransitiveOrientation (G : FinGraph)
           · exact ⟨fun a b ↦ F₀ b a, hF₀.flip, h⟩
         obtain ⟨F, hF, hFuv⟩ := hF_exists
         let B := ImplicationClass H (u₀, v₀)
-        let Bbits := implicationClassBits G.1 (st t) u₀.1 v₀.1
-        have hB : ∀ p q : Fin G.1, Bbits.getD (p.1 * G.1 + q.1) false = true ↔ (p, q) ∈ B :=
+        let Bbits := implicationClassBits G.1 (st t) u₀.val v₀.val
+        have hB : ∀ p q : Fin G.1, Bbits.getD (p.val * G.1 + q.val) false = true ↔ (p, q) ∈ B :=
           fun p q ↦ getD_implicationClassBits_iff (fun i j ↦ (hH_adj i j).symm) u₀ v₀ p q
-        have hB_false : ∀ p q : Fin G.1, Bbits.getD (p.1 * G.1 + q.1) false = false ↔ (p, q) ∉ B :=
+        have hB_false : ∀ p q : Fin G.1, Bbits.getD (p.val * G.1 + q.val) false = false ↔
+            (p, q) ∉ B :=
           fun p q ↦ by rw [← Bool.not_eq_true, not_iff_not]; exact hB p q
         have hst_succ : st (t + 1) = (List.range (2 * (G.1 * G.1))).map fun idx ↦
             if idx < G.1 * G.1 then
@@ -720,19 +727,19 @@ theorem orientComparabilityBits_isTransitiveOrientation (G : FinGraph)
           rfl
         refine ⟨remGraph H B, fun i j ↦ ?_, isComparabilityGraph_remGraph hF hFuv,
             fun Frem hFrem ↦ ?_, fun m hm ↦ ?_⟩
-        · have hij_lt : i.1 * G.1 + j.1 < G.1 * G.1 := by nlinarith [i.2, j.2]
-          have hij_2 : i.1 * G.1 + j.1 < 2 * (G.1 * G.1) := by omega
+        · have hij_lt : i.val * G.1 + j.val < G.1 * G.1 := by nlinarith [i.isLt, j.isLt]
+          have hij_2 : i.val * G.1 + j.val < 2 * (G.1 * G.1) := by omega
           rw [hst_succ, getD_map_range _ hij_2]
-          simp only [hij_lt, ↓reduceIte, mul_add_mod_eq j.2, mul_add_div_eq hpos j.2,
+          simp only [hij_lt, ↓reduceIte, mul_add_mod_eq j.isLt, mul_add_div_eq hpos j.isLt,
             Bool.and_eq_true, Bool.not_eq_true', remGraph_adj, hH_adj i j, hB_false i j,
             hB_false j i, and_assoc]
         · have hext := hH_ext (fun x y ↦ Frem x y ∨ (x, y) ∈ B)
             (isTransitiveOrientation_union_implicationClass hF hFuv hFrem)
           refine isTransitiveOrientation_congr (fun x y ↦ ?_) hext
-          have hxy_lt : x.1 * G.1 + y.1 < G.1 * G.1 := by nlinarith [x.2, y.2]
-          have hidx_lt : G.1 * G.1 + x.1 * G.1 + y.1 < 2 * (G.1 * G.1) := by omega
-          have hnot : ¬ (G.1 * G.1 + x.1 * G.1 + y.1 < G.1 * G.1) := by omega
-          have hsub : G.1 * G.1 + x.1 * G.1 + y.1 - G.1 * G.1 = x.1 * G.1 + y.1 := by omega
+          have hxy_lt : x.val * G.1 + y.val < G.1 * G.1 := by nlinarith [x.isLt, y.isLt]
+          have hidx_lt : G.1 * G.1 + x.val * G.1 + y.val < 2 * (G.1 * G.1) := by omega
+          have hnot : ¬ (G.1 * G.1 + x.val * G.1 + y.val < G.1 * G.1) := by omega
+          have hsub : G.1 * G.1 + x.val * G.1 + y.val - G.1 * G.1 = x.val * G.1 + y.val := by omega
           rw [hst_succ, getD_map_range _ hidx_lt]
           simp only [hnot, ↓reduceIte, hsub, Bool.or_eq_true, hB x y]
           tauto
@@ -747,12 +754,12 @@ theorem orientComparabilityBits_isTransitiveOrientation (G : FinGraph)
   have hH_bot : H = ⊥ := by
     ext i j
     simp only [bot_adj, iff_false]
-    rw [hH_adj i j, hH_pref (i.1 * G.1 + j.1) (by nlinarith [i.2, j.2])]
+    rw [hH_adj i j, hH_pref (i.val * G.1 + j.val) (by nlinarith [i.isLt, j.isLt])]
     decide
   have hbot : IsTransitiveOrientation H (fun _ _ ↦ False) := by
     rw [hH_bot]; exact bot_isTransitiveOrientation (Fin G.1)
   refine isTransitiveOrientation_congr (fun u v ↦ ?_) (hH_ext _ hbot)
-  have huv_lt : u.1 * G.1 + v.1 < G.1 * G.1 := by nlinarith [u.2, v.2]
+  have huv_lt : u.val * G.1 + v.val < G.1 * G.1 := by nlinarith [u.isLt, v.isLt]
   rw [orientComparabilityBits_eq_priv]
   simp only [false_or, getD_map_range _ huv_lt, ← add_assoc, st]
 
@@ -784,7 +791,7 @@ theorem computableInPolyTime_complFinGraphBits :
   have hposG : 0 < n := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hk_nn
   let u : Fin n := ⟨k / n, Nat.div_lt_of_lt_mul hk_nn⟩
   let v : Fin n := ⟨k % n, Nat.mod_lt k hposG⟩
-  have hmul : u.1 * n + v.1 = k := div_add_mod_eq n k
+  have hmul : u.val * n + v.val = k := div_add_mod_eq n k
   have hgetC := getD_encodeFinGraph_eq_decide ⟨n, Gadjᶜ⟩ u v
   have hgetG := getD_encodeFinGraph_eq_decide ⟨n, Gadj⟩ u v
   dsimp only at hgetC hgetG
@@ -913,17 +920,17 @@ theorem computableInPolyTime_intervalRepRight :
     fun _ ↦ rfl
 
 private lemma intervalRepLeft_eq_fishburnLeft (G : FinGraph) (x : Fin G.1) :
-    intervalRepLeft G x.1 =
+    intervalRepLeft G x.val =
       fishburnLeft (fun u v : Fin G.1 ↦
-        (orientComparabilityBits (complFinGraphBits G)).getD (u.1 * G.1 + v.1) false) x := by
+        (orientComparabilityBits (complFinGraphBits G)).getD (u.val * G.1 + v.val) false) x := by
   rw [intervalRepLeft_def, fishburnLeft_def]
   congr 1
   exact List.filter_congr fun z hz ↦ by simp [List.mem_range.mp hz]
 
 private lemma intervalRepRight_eq_fishburnRight (G : FinGraph) (x : Fin G.1) :
-    intervalRepRight G x.1 =
+    intervalRepRight G x.val =
       fishburnRight (fun u v : Fin G.1 ↦
-        (orientComparabilityBits (complFinGraphBits G)).getD (u.1 * G.1 + v.1) false) x := by
+        (orientComparabilityBits (complFinGraphBits G)).getD (u.val * G.1 + v.val) false) x := by
   rw [intervalRepRight_def, fishburnRight_def]
   dsimp only
   congr 1
@@ -939,14 +946,14 @@ complement `G.2ᶜ` and no induced `4`-cycle, then `intervalRepLeft G` and `inte
 define a valid integer interval representation of `G.2`. -/
 theorem intervalRep_correct (G : FinGraph) (hComp : G.2ᶜ.IsComparabilityGraph)
     (hC4 : ¬ Nonempty (cycleGraph 4 ↪g G.2)) :
-    (∀ x : Fin G.1, intervalRepLeft G x.1 < intervalRepRight G x.1) ∧
+    (∀ x : Fin G.1, intervalRepLeft G x.val < intervalRepRight G x.val) ∧
     (∀ x y : Fin G.1, G.2.Adj x y ↔
-      x ≠ y ∧ intervalRepLeft G x.1 < intervalRepRight G y.1 ∧
-        intervalRepLeft G y.1 < intervalRepRight G x.1) := by
+      x ≠ y ∧ intervalRepLeft G x.val < intervalRepRight G y.val ∧
+        intervalRepLeft G y.val < intervalRepRight G x.val) := by
   rcases G with ⟨n, Gadj⟩
   dsimp only at hComp hC4 ⊢
   let F : Fin n → Fin n → Bool := fun u v ↦
-    (orientComparabilityBits (complFinGraphBits ⟨n, Gadj⟩)).getD (u.1 * n + v.1) false
+    (orientComparabilityBits (complFinGraphBits ⟨n, Gadj⟩)).getD (u.val * n + v.val) false
   have hF : IsTransitiveOrientation Gadjᶜ (fun u v ↦ F u v = true) := by
     have h0 := orientComparabilityBits_isTransitiveOrientation ⟨n, Gadjᶜ⟩ hComp
     rwa [← complFinGraphBits_def ⟨n, Gadj⟩] at h0
@@ -962,10 +969,10 @@ theorem intervalRep_correct (G : FinGraph) (hComp : G.2ᶜ.IsComparabilityGraph)
 /-- Non-vacuity witness: `intervalRep_correct` applies nontrivially to `⟨4, pathGraph 4⟩`. -/
 theorem intervalRep_correct_pathGraph_four :
     let G : FinGraph := ⟨4, pathGraph 4⟩
-    (∀ x : Fin 4, intervalRepLeft G x.1 < intervalRepRight G x.1) ∧
+    (∀ x : Fin 4, intervalRepLeft G x.val < intervalRepRight G x.val) ∧
     (∀ x y : Fin 4, (pathGraph 4).Adj x y ↔
-      x ≠ y ∧ intervalRepLeft G x.1 < intervalRepRight G y.1 ∧
-        intervalRepLeft G y.1 < intervalRepRight G x.1) :=
+      x ≠ y ∧ intervalRepLeft G x.val < intervalRepRight G y.val ∧
+        intervalRepLeft G y.val < intervalRepRight G x.val) :=
   intervalRep_correct ⟨4, pathGraph 4⟩ isComparabilityGraph_compl_pathGraph_four
     not_nonempty_cycleGraph_four_embedding_pathGraph_four
 
@@ -1024,10 +1031,10 @@ theorem IsIntervalGraph.not_nonempty_cycleGraph_four_embedding {V : Type*} {G : 
 Fishburn endpoints `intervalRepLeft G` and `intervalRepRight G` reconstruct `G.2` as an
 integer-endpoint open-interval graph. -/
 theorem IsIntervalGraph.intervalRep_correct (G : FinGraph) (hG : IsIntervalGraph G.2) :
-    (∀ x : Fin G.1, intervalRepLeft G x.1 < intervalRepRight G x.1) ∧
+    (∀ x : Fin G.1, intervalRepLeft G x.val < intervalRepRight G x.val) ∧
     (∀ x y : Fin G.1, G.2.Adj x y ↔
-      x ≠ y ∧ intervalRepLeft G x.1 < intervalRepRight G y.1 ∧
-        intervalRepLeft G y.1 < intervalRepRight G x.1) :=
+      x ≠ y ∧ intervalRepLeft G x.val < intervalRepRight G y.val ∧
+        intervalRepLeft G y.val < intervalRepRight G x.val) :=
   PaperLib.Combinatorics.IntervalGraph.intervalRep_correct G hG.isComparabilityGraph_compl
     hG.not_nonempty_cycleGraph_four_embedding
 

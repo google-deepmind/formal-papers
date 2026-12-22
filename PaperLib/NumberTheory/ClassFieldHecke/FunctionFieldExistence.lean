@@ -211,7 +211,7 @@ private theorem isUnramified_constLayer (hK : IsFunctionField Fq K)
     ((algebraMap Fq (SeparableClosure K)).codRestrict kE.toSubring
       (algebraMap_mem_constSubfield hm)).toAlgebra
   let _ : Algebra kE E' :=
-    (kE.subtype.codRestrict E'.toSubring fun x ↦ hkE_le x.2).toAlgebra
+    (kE.subtype.codRestrict E'.toSubring fun x ↦ hkE_le x.property).toAlgebra
   have _ : IsScalarTower Fq kE E' := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
   have _ : FiniteDimensional Fq kE := Module.Finite.of_finite
   have _ : Algebra.IsSeparable Fq kE := inferInstance
@@ -273,7 +273,7 @@ private theorem hasEnoughRootsOfUnity_constLayer (hK : IsFunctionField Fq K)
   have _ : HasEnoughRootsOfUnity k' p := ⟨⟨(ζ : k'), hprim⟩, rootsOfUnity.isCyclic k' p⟩
   let ι : k' →+* fixedField W'.toSubgroup :=
     k'.subtype.codRestrict (fixedField W'.toSubgroup).toSubring fun x ↦
-      constSubfield_constDeg_le_fixedField hK W' x.2
+      constSubfield_constDeg_le_fixedField hK W' x.property
   exact hasEnoughRootsOfUnity_of_ringHom ι
 
 end ConstantLayerDescent
@@ -856,7 +856,7 @@ private theorem isUnramifiedIn_normalClosure_fixedField (hK : IsFunctionField Fq
   have hnc_top : IntermediateField.normalClosure K E' M = ⊤ := by
     rw [eq_top_iff]
     intro x _
-    have hxM : x.1 ∈ (IntermediateField.normalClosure K E' M).map M.val := by
+    have hxM : x.val ∈ (IntermediateField.normalClosure K E' M).map M.val := by
       have hle : M ≤ (IntermediateField.normalClosure K E' M).map M.val := by
         refine hM_eq.le.trans ?_
         rw [normalClosure_le_iff]
@@ -870,7 +870,7 @@ private theorem isUnramifiedIn_normalClosure_fixedField (hK : IsFunctionField Fq
         change f ((IntermediateField.restrictAlgEquiv hEM).symm
           (IntermediateField.restrictAlgEquiv hEM y)) = f y
         rw [(IntermediateField.restrictAlgEquiv hEM).symm_apply_apply]
-      exact hle x.2
+      exact hle x.property
     obtain ⟨z, hz, hzx⟩ := hxM
     exact (Subtype.ext hzx : z = x) ▸ hz
   have _ : IsScalarTower Fq Fq (IntermediateField.normalClosure K E' M) :=

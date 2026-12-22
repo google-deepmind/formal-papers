@@ -78,6 +78,12 @@ together with single-level strong-duality reformulations of parametric bilevel m
   `LinearProgramming.exists_mixedLP_weak_duality_violation_of_neg_dualIneq_fin2`,
   `LinearProgramming.exists_mixedLP_weak_duality_violation_of_neg_dualIneq_fin2_rat`,
   `LinearProgramming.exists_mixedLP_weak_duality_violation_of_neg_dualIneq_fin2_real`.
+
+## References
+
+* Dongwei Zhao, Vladimir Dvorkin, Stefanos Delikaraoglou, Alberto J. Lamadrid L., Audun
+  Botterud, *Uncertainty-Informed Renewable Energy Scheduling: A Scalable Bilevel Framework*,
+  arXiv:2312.03868 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

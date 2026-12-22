@@ -49,6 +49,11 @@ axioms.
 - `ConvexBody.continuous_measureReal_convexBody`, `ConvexBody.continuous_planarMixedVolume`,
   `ConvexBody.continuous_cauchyPerimeter`: Hausdorff continuity of planar area, mixed area, and
   Cauchy perimeter.
+
+## References
+
+* Daoji Huang, June Huh, Daniel Soskin, Botong Wang, *Bounded ratios for Lorentzian matrices*,
+  arXiv:2510.25030 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

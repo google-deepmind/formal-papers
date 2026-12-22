@@ -40,6 +40,12 @@ simple graphs `G : SimpleGraph V`:
   `SimpleGraph.nonempty_iso_starGraph_of_forall_adj_degree_one_card_sub_one`,
   `SimpleGraph.edgeDegreeSum_le_star_of_deng_condition`,
   `SimpleGraph.edgeDegreeSum_eq_star_of_deng_condition_iff`.
+
+## References
+
+* Abeer M. Albalahi, Shibsankar Das, Akbar Ali, Jayjit Barman, Amjad E. Hamza, *On the
+  Hyperbolic Sombor Index and Its Counterpart*, arXiv:2510.24809 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -273,20 +279,20 @@ theorem Connected.edgeDegreeSum_eq_bidLinear_add_sum {V : Type*} [Fintype V]
   simp_rw [← Nat.cast_sum]
   rw [G.sum_edgeDegreePairCount_eq_card_edgeFinset hB]; ring
 
-private lemma edgeDegreePairCount_min_max_pos {V : Type*} [Fintype V] {G : SimpleGraph V}
+private lemma edgeDegreeCount_min_max_pos {V : Type*} [Fintype V] {G : SimpleGraph V}
     [DecidableRel G.Adj] {u v : V} (huv : G.Adj u v) :
-    0 < G.edgeDegreePairCount (min (G.degree u) (G.degree v))
+    0 < PaperLib.SimpleGraph.edgeDegreeCount G (min (G.degree u) (G.degree v))
       (max (G.degree u) (G.degree v)) := by
-  rw [edgeDegreePairCount_pos_iff_exists_adj]
+  rw [PaperLib.SimpleGraph.edgeDegreeCount_pos_iff_exists_adj]
   rcases le_total (G.degree u) (G.degree v) with h | h
   exacts [⟨u, v, huv, by simp [h], by simp [h]⟩, ⟨v, u, huv.symm, by simp [h], by simp [h]⟩]
 
 private lemma degree_pathGraph_le_two (n : ℕ) (i : Fin n) : (pathGraph n).degree i ≤ 2 := by
   rcases le_or_gt n 1 with hn | hn
   · rw [degree_pathGraph_of_le_one hn i]; omega
-  · by_cases hi0 : i.1 = 0
+  · by_cases hi0 : i.val = 0
     · rw [show i = ⟨0, by omega⟩ from Fin.ext hi0, degree_pathGraph_zero hn]; omega
-    · by_cases hin : i.1 + 1 = n
+    · by_cases hin : i.val + 1 = n
       · rw [show i = ⟨n - 1, by omega⟩ from Fin.ext (by dsimp; omega), degree_pathGraph_last hn]
         omega
       · rw [degree_pathGraph_of_interior (by omega) (by omega)]
@@ -297,18 +303,18 @@ private lemma degree_cycleGraph_le_two (n : ℕ) (v : Fin n) : (cycleGraph n).de
   · obtain ⟨m, hm⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
     subst hm; rw [cycleGraph_degree_three_le]
 
-private lemma connected_edgeDegreePairCount_eq_zero_iff_path_or_cycle {V : Type*} [Fintype V]
+private lemma connected_edgeDegreeCount_eq_zero_iff_path_or_cycle {V : Type*} [Fintype V]
     {G : SimpleGraph V} [DecidableRel G.Adj] (hconn : G.Connected) :
     (∀ i ∈ Finset.Icc 1 (Fintype.card V - 1), ∀ j ∈ Finset.Icc i (Fintype.card V - 1),
       ¬ ((i, j) = (1, 1) ∨ (i, j) = (1, 2) ∨ (i, j) = (2, 2)) →
-      G.edgeDegreePairCount i j = 0) ↔
+      PaperLib.SimpleGraph.edgeDegreeCount G i j = 0) ↔
       Nonempty (G ≃g pathGraph (Fintype.card V)) ∨
         Nonempty (G ≃g cycleGraph (Fintype.card V)) := by
   have hof_deg : ∀ {H : SimpleGraph (Fin (Fintype.card V))} [DecidableRel H.Adj],
       (∀ x, H.degree x ≤ 2) → Nonempty (G ≃g H) →
       ∀ i ∈ Finset.Icc 1 (Fintype.card V - 1), ∀ j ∈ Finset.Icc i (Fintype.card V - 1),
         ¬ ((i, j) = (1, 1) ∨ (i, j) = (1, 2) ∨ (i, j) = (2, 2)) →
-        G.edgeDegreePairCount i j = 0 := by
+        PaperLib.SimpleGraph.edgeDegreeCount G i j = 0 := by
     intro H _ hH ⟨e⟩ i hi j hj hnot
     have hmax : G.maxDegree ≤ 2 :=
       G.maxDegree_le_of_forall_degree_le 2 fun v ↦ (e.degree_eq v) ▸ hH (e v)
@@ -317,7 +323,7 @@ private lemma connected_edgeDegreePairCount_eq_zero_iff_path_or_cycle {V : Type*
       by_contra! hj2; apply hnot
       have : i = 1 ∧ j = 1 ∨ i = 1 ∧ j = 2 ∨ i = 2 ∧ j = 2 := by omega
       rcases this with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp
-    exact G.edgeDegreePairCount_eq_zero_of_maxDegree_lt_right (by omega)
+    exact PaperLib.SimpleGraph.edgeDegreeCount_eq_zero_of_maxDegree_lt_right G i (by omega)
   refine ⟨fun hzero ↦ ?_, fun h ↦ h.elim (hof_deg (degree_pathGraph_le_two _))
     (hof_deg (degree_cycleGraph_le_two _))⟩
   have hdeg : ∀ v : V, G.degree v ≤ 2 := fun v ↦ by
@@ -325,7 +331,7 @@ private lemma connected_edgeDegreePairCount_eq_zero_iff_path_or_cycle {V : Type*
     obtain ⟨u, hu⟩ := (G.degree_pos_iff_exists_adj v).mp (by omega)
     have hu1 := (G.degree_pos_iff_exists_adj u).mpr ⟨v, hu.symm⟩
     have := G.degree_lt_card_verts u; have := G.degree_lt_card_verts v
-    have hmpos := edgeDegreePairCount_min_max_pos hu.symm
+    have hmpos := edgeDegreeCount_min_max_pos hu.symm
     have hmnz := hzero (min (G.degree u) (G.degree v)) (Finset.mem_Icc.mpr ⟨by omega, by omega⟩)
       (max (G.degree u) (G.degree v)) (Finset.mem_Icc.mpr ⟨by omega, by omega⟩)
       (by rintro (h | h | h) <;> obtain ⟨_, hj⟩ := Prod.mk.inj h <;> omega)
@@ -339,7 +345,7 @@ private lemma sum_bidLinear_nonneg {V : Type*} [Fintype V] (G : SimpleGraph V)
       (i, j) ≠ (1, 1) → (i, j) ≠ (1, 2) → (i, j) ≠ (2, 2) → 0 < c i j) :
     ∀ i ∈ Finset.Icc 1 (Fintype.card V - 1), ∀ j ∈ Finset.Icc i (Fintype.card V - 1),
       0 ≤ (if (i, j) = (1, 1) ∨ (i, j) = (1, 2) ∨ (i, j) = (2, 2) then 0
-        else (G.edgeDegreePairCount i j : ℝ) * c i j) := fun i hi j hj ↦ by
+        else (PaperLib.SimpleGraph.edgeDegreeCount G i j : ℝ) * c i j) := fun i hi j hj ↦ by
   split_ifs with hij
   · exact le_rfl
   · push Not at hij
@@ -352,12 +358,12 @@ private lemma sum_bidLinear_eq_zero_iff_of_pos {V : Type*} [Fintype V] {G : Simp
       (i, j) ≠ (1, 1) → (i, j) ≠ (1, 2) → (i, j) ≠ (2, 2) → 0 < c i j) :
     (∑ i ∈ Finset.Icc 1 (Fintype.card V - 1), ∑ j ∈ Finset.Icc i (Fintype.card V - 1),
         (if (i, j) = (1, 1) ∨ (i, j) = (1, 2) ∨ (i, j) = (2, 2) then 0
-        else (G.edgeDegreePairCount i j : ℝ) * c i j)) = 0 ↔
+        else (PaperLib.SimpleGraph.edgeDegreeCount G i j : ℝ) * c i j)) = 0 ↔
       Nonempty (G ≃g pathGraph (Fintype.card V)) ∨
         Nonempty (G ≃g cycleGraph (Fintype.card V)) := by
   have hnn := sum_bidLinear_nonneg G c hpos
   rw [Finset.sum_eq_zero_iff_of_nonneg fun i hi ↦ Finset.sum_nonneg (hnn i hi),
-    ← connected_edgeDegreePairCount_eq_zero_iff_path_or_cycle hconn]
+    ← connected_edgeDegreeCount_eq_zero_iff_path_or_cycle hconn]
   refine ⟨fun hsum i hi j hj hnot ↦ ?_, fun hzero i hi ↦ Finset.sum_eq_zero fun j hj ↦ ?_⟩
   · have hj0 := (Finset.sum_eq_zero_iff_of_nonneg (hnn i hi)).mp (hsum i hi) j hj
     simp only [hnot, ↓reduceIte, mul_eq_zero, Nat.cast_eq_zero] at hj0; push Not at hnot
@@ -375,6 +381,7 @@ theorem Connected.edgeDegreeSum_ge_of_bidLinearPhi_pos {V : Type*} [Fintype V]
     2 * (w 1 2 - w 2 2) * (Fintype.card V : ℝ) +
         (3 * w 2 2 - 2 * w 1 2) * (#G.edgeFinset : ℝ) ≤ G.edgeDegreeSum w hw := by
   rw [hconn.edgeDegreeSum_eq_bidLinear_add_sum hn w hw]
+  simp_rw [G.edgeDegreePairCount_eq_edgeDegreeCount]
   exact le_add_of_nonneg_right (Finset.sum_nonneg fun i hi ↦
     Finset.sum_nonneg fun j hj ↦ sum_bidLinear_nonneg G (bidLinearPhi w) hpos i hi j hj)
 
@@ -391,6 +398,7 @@ theorem Connected.edgeDegreeSum_eq_of_bidLinearPhi_pos_iff {V : Type*} [Fintype 
       Nonempty (G ≃g pathGraph (Fintype.card V)) ∨
         Nonempty (G ≃g cycleGraph (Fintype.card V)) := by
   rw [hconn.edgeDegreeSum_eq_bidLinear_add_sum hn w hw, add_eq_left]
+  simp_rw [G.edgeDegreePairCount_eq_edgeDegreeCount]
   exact sum_bidLinear_eq_zero_iff_of_pos hconn (bidLinearPhi w) hpos
 
 private lemma bidLinearPhi_neg_weight (w : ℕ → ℕ → ℝ) (i j : ℕ) :
@@ -538,8 +546,9 @@ theorem nonempty_iso_starGraph_of_forall_adj_degree_one_card_sub_one {V : Type*}
 private lemma sum_deng_bound_eq {V : Type*} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
     (hn : 3 ≤ Fintype.card V) (hdeg : ∀ v, 1 ≤ G.degree v) (c : ℝ) :
     (∑ i ∈ Finset.Icc 1 (Fintype.card V - 1), ∑ j ∈ Finset.Icc i (Fintype.card V - 1),
-      (G.edgeDegreePairCount i j : ℝ) * (((Fintype.card V - 1 : ℝ) / (Fintype.card V : ℝ)) *
-        ((1 : ℝ) / (i : ℝ) + (1 : ℝ) / (j : ℝ)) * c)) =
+      (PaperLib.SimpleGraph.edgeDegreeCount G i j : ℝ) *
+        (((Fintype.card V - 1 : ℝ) / (Fintype.card V : ℝ)) *
+          ((1 : ℝ) / (i : ℝ) + (1 : ℝ) / (j : ℝ)) * c)) =
       ((Fintype.card V - 1 : ℕ) : ℝ) * c := by
   let B := Fintype.card V - 1
   have hB : G.maxDegree ≤ B :=
@@ -552,18 +561,21 @@ private lemma sum_deng_bound_eq {V : Type*} [Fintype V] {G : SimpleGraph V} [Dec
   have hsum := G.sum_degreeCount_eq_card hB
   rw [hrange, Finset.sum_insert (by simp), hdeg0, zero_add] at hsum
   have hrecip : ∑ i ∈ Finset.Icc 1 B, ∑ j ∈ Finset.Icc i B,
-      ((1 : ℝ) / (i : ℝ) + (1 : ℝ) / (j : ℝ)) * (G.edgeDegreePairCount i j : ℝ) =
+      ((1 : ℝ) / (i : ℝ) + (1 : ℝ) / (j : ℝ)) *
+        (PaperLib.SimpleGraph.edgeDegreeCount G i j : ℝ) =
       (Fintype.card V : ℝ) := by
-    rw [G.sum_inv_add_inv_mul_edgeDegreePairCount_eq_sum_degreeCount hB, ← Nat.cast_sum, hsum]
+    rw [G.sum_reciprocal_edgeDegreeCount_eq_sum_degreeCount hB, ← Nat.cast_sum, hsum]
   have hn0 : (Fintype.card V : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   have hcastB : ((Fintype.card V - 1 : ℕ) : ℝ) = (Fintype.card V : ℝ) - 1 := by
     rw [Nat.cast_sub (by omega : 1 ≤ Fintype.card V), Nat.cast_one]
   have hpull : (∑ i ∈ Finset.Icc 1 B, ∑ j ∈ Finset.Icc i B,
-      (G.edgeDegreePairCount i j : ℝ) * (((Fintype.card V - 1 : ℝ) / (Fintype.card V : ℝ)) *
-        ((1 : ℝ) / (i : ℝ) + (1 : ℝ) / (j : ℝ)) * c)) =
+      (PaperLib.SimpleGraph.edgeDegreeCount G i j : ℝ) *
+        (((Fintype.card V - 1 : ℝ) / (Fintype.card V : ℝ)) *
+          ((1 : ℝ) / (i : ℝ) + (1 : ℝ) / (j : ℝ)) * c)) =
       (((Fintype.card V : ℝ) - 1) / (Fintype.card V : ℝ) * c) *
         (∑ i ∈ Finset.Icc 1 B, ∑ j ∈ Finset.Icc i B,
-          ((1 : ℝ) / (i : ℝ) + (1 : ℝ) / (j : ℝ)) * (G.edgeDegreePairCount i j : ℝ)) := by
+          ((1 : ℝ) / (i : ℝ) + (1 : ℝ) / (j : ℝ)) *
+            (PaperLib.SimpleGraph.edgeDegreeCount G i j : ℝ)) := by
     simp_rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl
       fun _ _ ↦ by ring
   rw [hpull, hrecip, ← hcastB]; field_simp [hn0]
@@ -596,7 +608,7 @@ theorem edgeDegreeSum_le_star_of_deng_condition {V : Type*} [Fintype V] {G : Sim
     G.edgeDegreeSum w hw ≤ ((Fintype.card V - 1 : ℕ) : ℝ) * w 1 (Fintype.card V - 1) := by
   have hB : G.maxDegree ≤ Fintype.card V - 1 :=
     G.maxDegree_le_of_forall_degree_le _ fun v ↦ Nat.le_sub_one_of_lt (G.degree_lt_card_verts v)
-  rw [G.edgeDegreeSum_eq_sum_edgeDegreePairCount hB w hw,
+  rw [PaperLib.SimpleGraph.edgeDegreeSum_eq_sum_Icc_edgeDegreeCount G hB w hw,
     ← sum_deng_bound_eq hn hdeg (w 1 (Fintype.card V - 1))]
   exact Finset.sum_le_sum fun i hi ↦ Finset.sum_le_sum fun j hj ↦
     mul_le_mul_of_nonneg_left (deng_weight_le_bound hn w hdeng hi hj) (Nat.cast_nonneg _)
@@ -618,24 +630,26 @@ theorem edgeDegreeSum_eq_star_of_deng_condition_iff {V : Type*} [Fintype V] {G :
       ((1 : ℝ) / (i : ℝ) + (1 : ℝ) / (j : ℝ)) * w 1 (Fintype.card V - 1)
     have hdiff : (∑ i ∈ Finset.Icc 1 (Fintype.card V - 1),
         ∑ j ∈ Finset.Icc i (Fintype.card V - 1),
-          (G.edgeDegreePairCount i j : ℝ) * (f i j - w i j)) = 0 := by
+          (PaperLib.SimpleGraph.edgeDegreeCount G i j : ℝ) * (f i j - w i j)) = 0 := by
       simp_rw [mul_sub, Finset.sum_sub_distrib]
       rw [sum_deng_bound_eq hn hdeg (w 1 (Fintype.card V - 1)),
-        ← G.edgeDegreeSum_eq_sum_edgeDegreePairCount hB w hw, heq, sub_self]
+        ← PaperLib.SimpleGraph.edgeDegreeSum_eq_sum_Icc_edgeDegreeCount G hB w hw, heq, sub_self]
     have hnn : ∀ i ∈ Finset.Icc 1 (Fintype.card V - 1), ∀ j ∈ Finset.Icc i (Fintype.card V - 1),
-        0 ≤ (G.edgeDegreePairCount i j : ℝ) * (f i j - w i j) := fun i hi j hj ↦
-      mul_nonneg (Nat.cast_nonneg _) (sub_nonneg.mpr (deng_weight_le_bound hn w hdeng hi hj))
+        0 ≤ (PaperLib.SimpleGraph.edgeDegreeCount G i j : ℝ) * (f i j - w i j) :=
+      fun i hi j hj ↦
+        mul_nonneg (Nat.cast_nonneg _) (sub_nonneg.mpr (deng_weight_le_bound hn w hdeng hi hj))
     have hzero : ∀ i ∈ Finset.Icc 1 (Fintype.card V - 1), ∀ j ∈ Finset.Icc i (Fintype.card V - 1),
-        (G.edgeDegreePairCount i j : ℝ) * (f i j - w i j) = 0 := fun i hi j hj ↦
-      (Finset.sum_eq_zero_iff_of_nonneg fun j' hj' ↦ hnn i hi j' hj').mp
-        ((Finset.sum_eq_zero_iff_of_nonneg fun i' hi' ↦
-          Finset.sum_nonneg fun j' hj' ↦ hnn i' hi' j' hj').mp hdiff i hi) j hj
+        (PaperLib.SimpleGraph.edgeDegreeCount G i j : ℝ) * (f i j - w i j) = 0 :=
+      fun i hi j hj ↦
+        (Finset.sum_eq_zero_iff_of_nonneg fun j' hj' ↦ hnn i hi j' hj').mp
+          ((Finset.sum_eq_zero_iff_of_nonneg fun i' hi' ↦
+            Finset.sum_nonneg fun j' hj' ↦ hnn i' hi' j' hj').mp hdiff i hi) j hj
     refine nonempty_iso_starGraph_of_forall_adj_degree_one_card_sub_one hn hdeg fun u v huv ↦ ?_
     have hu1 := hdeg u; have hv1 := hdeg v
     have huB := Nat.le_sub_one_of_lt (G.degree_lt_card_verts u)
     have hvB := Nat.le_sub_one_of_lt (G.degree_lt_card_verts v)
     let i := min (G.degree u) (G.degree v); let j := max (G.degree u) (G.degree v)
-    have hmpos : 0 < G.edgeDegreePairCount i j := edgeDegreePairCount_min_max_pos huv
+    have hmpos : 0 < PaperLib.SimpleGraph.edgeDegreeCount G i j := edgeDegreeCount_min_max_pos huv
     have hij_eq : i = 1 ∧ j = Fintype.card V - 1 := by
       by_contra hnot
       have hz := hzero i (Finset.mem_Icc.mpr ⟨by omega, by omega⟩)

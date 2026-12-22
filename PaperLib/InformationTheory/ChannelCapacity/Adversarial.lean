@@ -49,6 +49,8 @@ Ravagnani (2018):
 
 * F. R. Kschischang and A. Ravagnani, "Adversarial Network Coding", IEEE Transactions on
   Information Theory, vol. 65, no. 1, pp. 198–219, 2018 (Definitions 1, 7, 10, 14; Proposition 12).
+* Giuseppe Cotardo, Gretchen L. Matthews, Alberto Ravagnani, Julia Shapiro, *Multishot
+  Adversarial Network Decoding*, arXiv:2307.08839 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

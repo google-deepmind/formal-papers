@@ -53,6 +53,11 @@ matching-extraction bound `SimpleGraph.matchingCliqueBound` ($f^{(r)}_k(u)$):
   `SimpleGraph.cliqueUnion_two_isContained_of_not_cliqueUnion_compl`,
   `SimpleGraph.cliqueUnion_two_isContained_induce_of_not_cliqueUnion_compl`
 - `SimpleGraph.exists_nontrivial_cliqueMatching_witness`
+
+## References
+
+* Krit Kanopthamakun, Panupong Vichitkunakorn, *Ramsey numbers of connected 4-clique matchings*,
+  arXiv:2306.08412 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -70,11 +75,11 @@ theorem indepNum_cliqueUnion_const {s r : ℕ} (hr : 1 ≤ r) :
   let G := cliqueUnion (fun _ : Fin s ↦ r)
   refine le_antisymm ?_ ?_
   · obtain ⟨I, hI⟩ := G.exists_isNIndepSet_indepNum
-    let φ : I → Fin s := fun x ↦ x.1.1
+    let φ : I → Fin s := fun x ↦ x.val.1
     have hφ_inj : Function.Injective φ := fun x y hxy ↦ by
       by_contra hne
-      have hx_ne : x.1 ≠ y.1 := fun h ↦ hne (Subtype.ext h)
-      exact hI.isIndepSet x.2 y.2 hx_ne (cliqueUnion_adj.mpr ⟨hx_ne, hxy⟩)
+      have hx_ne : x.val ≠ y.val := fun h ↦ hne (Subtype.ext h)
+      exact hI.isIndepSet x.property y.property hx_ne (cliqueUnion_adj.mpr ⟨hx_ne, hxy⟩)
     have hcard := Fintype.card_le_of_injective φ hφ_inj
     rw [Fintype.card_coe, Fintype.card_fin] at hcard; rw [← hI.card_eq]; exact hcard
   · let f : Fin s → Σ _ : Fin s, Fin r := fun i ↦ ⟨i, ⟨0, hr⟩⟩
@@ -283,19 +288,19 @@ theorem edgeRamseyNumber₂_cliqueUnion_two_cliqueUnion_const {m s r : ℕ}
         rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq]))).trans
         (Fintype.equivFin C.supp).symm
     let fH : (Σ _ : Fin s, Fin r) → (Sᶜ : Set (Fin N)) := fun u ↦
-      (ψ (φ (u.1, u.2)).1 (φ (u.1, u.2)).2).1
-    let f : (Σ _ : Fin s, Fin r) → Fin N := fun u ↦ (fH u).1
+      (ψ (φ (u.1, u.2)).1 (φ (u.1, u.2)).2).val
+    let f : (Σ _ : Fin s, Fin r) → Fin N := fun u ↦ (fH u).val
     have hf_inj : Function.Injective f := fun ⟨j₁, a₁⟩ ⟨j₂, a₂⟩ hEq ↦ by
-      have hsub0 : (ψ (φ (j₁, a₁)).1 (φ (j₁, a₁)).2).1 =
-          (ψ (φ (j₂, a₂)).1 (φ (j₂, a₂)).2).1 := Subtype.ext hEq
-      have h1 := (ψ (φ (j₁, a₁)).1 (φ (j₁, a₁)).2).2
-      have h2 := (ψ (φ (j₂, a₂)).1 (φ (j₂, a₂)).2).2
+      have hsub0 : (ψ (φ (j₁, a₁)).1 (φ (j₁, a₁)).2).val =
+          (ψ (φ (j₂, a₂)).1 (φ (j₂, a₂)).2).val := Subtype.ext hEq
+      have h1 := (ψ (φ (j₁, a₁)).1 (φ (j₁, a₁)).2).property
+      have h2 := (ψ (φ (j₂, a₂)).1 (φ (j₂, a₂)).2).property
       have hcomp : (φ (j₁, a₁)).1 = (φ (j₂, a₂)).1 :=
         ConnectedComponent.eq_of_common_vertex h1 (hsub0 ▸ h2)
       rcases hq1 : φ (j₁, a₁) with ⟨C₁, x₁⟩; rcases hq2 : φ (j₂, a₂) with ⟨C₂, x₂⟩
       have hC : C₁ = C₂ := by simpa only [hq1, hq2] using hcomp
       subst hC
-      have hsub' : (ψ C₁ x₁).1 = (ψ C₁ x₂).1 := Subtype.ext (by
+      have hsub' : (ψ C₁ x₁).val = (ψ C₁ x₂).val := Subtype.ext (by
         change f ⟨j₁, a₁⟩ = f ⟨j₂, a₂⟩ at hEq
         dsimp only [f, fH] at hEq; rw [hq1, hq2] at hEq; exact hEq)
       have hx : x₁ = x₂ := (ψ C₁).injective (Subtype.ext hsub')
@@ -306,9 +311,9 @@ theorem edgeRamseyNumber₂_cliqueUnion_two_cliqueUnion_const {m s r : ℕ}
     refine (F.compl_adj (f ⟨j₁, a₁⟩) (f ⟨j₁, a₂⟩)).mpr ⟨hf_inj.ne hne, fun hadjF ↦ ?_⟩
     have hadjH : H.Adj (fH ⟨j₁, a₁⟩) (fH ⟨j₁, a₂⟩) := hadjF
     have hmk1 : H.connectedComponentMk (fH ⟨j₁, a₁⟩) = (φ (j₁, a₁)).1 :=
-      (ConnectedComponent.mem_supp_iff _ _).mp (ψ (φ (j₁, a₁)).1 (φ (j₁, a₁)).2).2
+      (ConnectedComponent.mem_supp_iff _ _).mp (ψ (φ (j₁, a₁)).1 (φ (j₁, a₁)).2).property
     have hmk2 : H.connectedComponentMk (fH ⟨j₁, a₂⟩) = (φ (j₁, a₂)).1 :=
-      (ConnectedComponent.mem_supp_iff _ _).mp (ψ (φ (j₁, a₂)).1 (φ (j₁, a₂)).2).2
+      (ConnectedComponent.mem_supp_iff _ _).mp (ψ (φ (j₁, a₂)).1 (φ (j₁, a₂)).2).property
     exact hφ_diff j₁ a₁ a₂ ha_ne (hmk1.symm.trans ((ConnectedComponent.sound hadjH.reachable).trans
       hmk2))
 

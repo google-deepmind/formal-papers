@@ -47,6 +47,12 @@ enumeration of $F$-linear maps $F^m \to E$ of prescribed rank:
 ## Verification status
 
 All declarations in this module are proved without `sorry` under standard Lean axioms.
+
+## References
+
+* Matteo Bertuzzo, Alberto Ravagnani, Eitan Yaakobi, *The DNA Coverage Depth Problem: Duality,
+  Weight Distributions, and Applications*, arXiv:2603.06489 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -215,13 +221,13 @@ theorem hammingNorm_affineLinear {F E : Type*} [Field F] [Fintype F] [Field E]
     have hzero_card : #{v : Fin m → F | b₀ + L v = 0} =
         Fintype.card F ^ (m - Module.finrank F (LinearMap.range L)) := by
       let eKer : LinearMap.ker L ≃ {v : Fin m → F // b₀ + L v = 0} :=
-        { toFun := fun w ↦ ⟨w.1 + v₀, by
-            rw [map_add, LinearMap.mem_ker.mp w.2, hv₀, zero_add, add_neg_cancel]⟩
-          invFun := fun v ↦ ⟨v.1 - v₀, LinearMap.mem_ker.mpr <| by
-            have hv := eq_neg_of_add_eq_zero_right v.2
+        { toFun := fun w ↦ ⟨w.val + v₀, by
+            rw [map_add, LinearMap.mem_ker.mp w.property, hv₀, zero_add, add_neg_cancel]⟩
+          invFun := fun v ↦ ⟨v.val - v₀, LinearMap.mem_ker.mpr <| by
+            have hv := eq_neg_of_add_eq_zero_right v.property
             rw [map_sub, hv, hv₀, sub_self]⟩
-          left_inv := fun w ↦ Subtype.ext (add_sub_cancel_right w.1 v₀)
-          right_inv := fun v ↦ Subtype.ext (sub_add_cancel v.1 v₀) }
+          left_inv := fun w ↦ Subtype.ext (add_sub_cancel_right w.val v₀)
+          right_inv := fun v ↦ Subtype.ext (sub_add_cancel v.val v₀) }
       have hcard_ker : Fintype.card (LinearMap.ker L) =
           Fintype.card F ^ (m - Module.finrank F (LinearMap.range L)) := by
         rw [Module.card_eq_pow_finrank (K := F) (V := LinearMap.ker L), hker_dim]
@@ -363,22 +369,23 @@ theorem int_natCard_linearIndependent_fin {F V : Type*} [Field F] [Fintype F]
       symm
       exact Finset.prod_eq_zero (Finset.mem_range.mpr (Nat.lt_succ_of_le hrt)) (sub_self _)
     · let S := {u : Fin t → V // LinearIndependent F u}
-      let eCons : (Σ u : S, {x : V // x ∉ Submodule.span F (Set.range u.1)}) ≃
+      let eCons : (Σ u : S, {x : V // x ∉ Submodule.span F (Set.range u.val)}) ≃
           {v : Fin (t + 1) → V // LinearIndependent F v} :=
-        { toFun := fun ⟨u, x⟩ ↦ ⟨Fin.cons x.1 u.1,
-            (linearIndependent_fin_cons_iff x.1 u.1).mpr ⟨u.2, x.2⟩⟩
+        { toFun := fun ⟨u, x⟩ ↦ ⟨Fin.cons x.val u.val,
+            (linearIndependent_fin_cons_iff x.val u.val).mpr ⟨u.property, x.property⟩⟩
           invFun := fun v ↦
-            have hv := (linearIndependent_fin_cons_iff (v.1 0) (Fin.tail v.1)).mp
-              (by simpa [Fin.cons_self_tail] using v.2)
-            ⟨⟨Fin.tail v.1, hv.1⟩, ⟨v.1 0, hv.2⟩⟩
+            have hv := (linearIndependent_fin_cons_iff (v.val 0) (Fin.tail v.val)).mp
+              (by simpa [Fin.cons_self_tail] using v.property)
+            ⟨⟨Fin.tail v.val, hv.1⟩, ⟨v.val 0, hv.2⟩⟩
           left_inv := fun ⟨u, x⟩ ↦ by ext <;> simp
-          right_inv := fun v ↦ Subtype.ext (Fin.cons_self_tail v.1) }
+          right_inv := fun v ↦ Subtype.ext (Fin.cons_self_tail v.val) }
       rw [← Nat.card_congr eCons, Nat.card_eq_fintype_card, Fintype.card_sigma]
-      have hfib : ∀ u : S, Fintype.card {x : V // x ∉ Submodule.span F (Set.range u.1)} =
+      have hfib : ∀ u : S, Fintype.card {x : V // x ∉ Submodule.span F (Set.range u.val)} =
           Fintype.card F ^ r - Fintype.card F ^ t := by
         intro u
-        let W := Submodule.span F (Set.range u.1)
-        have hWdim : Module.finrank F W = t := by rw [finrank_span_eq_card u.2, Fintype.card_fin]
+        let W := Submodule.span F (Set.range u.val)
+        have hWdim : Module.finrank F W = t := by
+            rw [finrank_span_eq_card u.property, Fintype.card_fin]
         have hWcard : Fintype.card W = Fintype.card F ^ t := by
           rw [Module.card_eq_pow_finrank (K := F) (V := W), hWdim]
         have hVcard : Fintype.card V = Fintype.card F ^ r :=
@@ -407,27 +414,27 @@ theorem int_natCard_linearMap_finrank_range_eq {F E : Type*} [Field F] [Fintype 
   have _ : Finite (V →ₗ[F] E) := Finite.of_injective _ DFunLike.coe_injective
   let _ : Fintype (V →ₗ[F] E) := Fintype.ofFinite _
   have _ : Finite Base := Finite.of_injective
-    (fun K : Base ↦ (K.1 : Set V)) (SetLike.coe_injective.comp Subtype.val_injective)
+    (fun K : Base ↦ (K.val : Set V)) (SetLike.coe_injective.comp Subtype.val_injective)
   let _ : Fintype Base := Fintype.ofFinite _
   have hrn : ∀ L : V →ₗ[F] E,
       Module.finrank F (LinearMap.range L) = t ↔ Module.finrank F (LinearMap.ker L) = m - t := by
     intro L; have h := L.finrank_range_add_finrank_ker; rw [Module.finrank_fin_fun] at h; omega
-  let eSigma : (Σ K : Base, {L : V →ₗ[F] E // LinearMap.ker L = K.1}) ≃
+  let eSigma : (Σ K : Base, {L : V →ₗ[F] E // LinearMap.ker L = K.val}) ≃
       {L : V →ₗ[F] E // Module.finrank F (LinearMap.range L) = t} :=
-    { toFun := fun ⟨K, L⟩ ↦ ⟨L.1, (hrn L.1).mpr (by rw [L.2, K.2])⟩
-      invFun := fun L ↦ ⟨⟨LinearMap.ker L.1, (hrn L.1).mp L.2⟩, ⟨L.1, rfl⟩⟩
+    { toFun := fun ⟨K, L⟩ ↦ ⟨L.val, (hrn L.val).mpr (by rw [L.property, K.property])⟩
+      invFun := fun L ↦ ⟨⟨LinearMap.ker L.val, (hrn L.val).mp L.property⟩, ⟨L.val, rfl⟩⟩
       left_inv := fun ⟨⟨_, _⟩, ⟨_, rfl⟩⟩ ↦ rfl
       right_inv := fun _ ↦ rfl }
   have hfib : ∀ K : Base,
-      Fintype.card {L : V →ₗ[F] E // LinearMap.ker L = K.1} =
+      Fintype.card {L : V →ₗ[F] E // LinearMap.ker L = K.val} =
         Nat.card {u : Fin t → E // LinearIndependent F u} := by
     intro K
-    have hQdim : Module.finrank F (V ⧸ K.1) = t := by
-      have h := Submodule.finrank_quotient_add_finrank K.1
-      rw [Module.finrank_fin_fun, K.2] at h; omega
-    let bQ : Module.Basis (Fin t) F (V ⧸ K.1) :=
-      (Module.finBasis F (V ⧸ K.1)).reindex (finCongr hQdim)
-    let buildMap : (Fin t → E) → (V ⧸ K.1) →ₗ[F] E := fun u ↦
+    have hQdim : Module.finrank F (V ⧸ K.val) = t := by
+      have h := Submodule.finrank_quotient_add_finrank K.val
+      rw [Module.finrank_fin_fun, K.property] at h; omega
+    let bQ : Module.Basis (Fin t) F (V ⧸ K.val) :=
+      (Module.finBasis F (V ⧸ K.val)).reindex (finCongr hQdim)
+    let buildMap : (Fin t → E) → (V ⧸ K.val) →ₗ[F] E := fun u ↦
       { toFun := fun q ↦ ∑ i : Fin t, bQ.repr q i • u i
         map_add' := fun q₁ q₂ ↦ by simp [Finset.sum_add_distrib, add_smul]
         map_smul' := fun c q ↦ by simp [Finset.smul_sum, smul_smul] }
@@ -435,42 +442,43 @@ theorem int_natCard_linearMap_finrank_range_eq {F E : Type*} [Field F] [Fintype 
       change ∑ j : Fin t, bQ.repr (bQ i) j • u j = u i
       simp [Finsupp.single_apply]
     let eK : {u : Fin t → E // LinearIndependent F u} ≃
-        {L : V →ₗ[F] E // LinearMap.ker L = K.1} :=
-      { toFun := fun u ↦ ⟨(buildMap u.1).comp K.1.mkQ, by
+        {L : V →ₗ[F] E // LinearMap.ker L = K.val} :=
+      { toFun := fun u ↦ ⟨(buildMap u.val).comp K.val.mkQ, by
           ext v
           simp only [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply]
           constructor
           · intro hv0
             have hrep0 : bQ.repr (Submodule.Quotient.mk v) = 0 := by
-              ext i; exact Fintype.linearIndependent_iff.mp u.2 _ hv0 i
-            exact (Submodule.Quotient.mk_eq_zero K.1).mp (bQ.repr.injective (by simpa using hrep0))
+              ext i; exact Fintype.linearIndependent_iff.mp u.property _ hv0 i
+            exact (Submodule.Quotient.mk_eq_zero K.val).mp (bQ.repr.injective
+                (by simpa using hrep0))
           · intro hvK
-            rw [(Submodule.Quotient.mk_eq_zero K.1).mpr hvK, map_zero]⟩
+            rw [(Submodule.Quotient.mk_eq_zero K.val).mpr hvK, map_zero]⟩
         invFun := fun L ↦
-          let L' : (V ⧸ K.1) →ₗ[F] E := K.1.liftQ L.1 L.2.ge
+          let L' : (V ⧸ K.val) →ₗ[F] E := K.val.liftQ L.val L.property.ge
           ⟨fun i ↦ L' (bQ i), by
             rw [Fintype.linearIndependent_iff]
             intro g hg
             have hq0 : L' (∑ i : Fin t, g i • bQ i) = 0 := by
               rw [map_sum]; simpa [map_smul] using hg
-            obtain ⟨v, hv⟩ := K.1.mkQ_surjective (∑ i : Fin t, g i • bQ i)
+            obtain ⟨v, hv⟩ := K.val.mkQ_surjective (∑ i : Fin t, g i • bQ i)
             rw [← hv, Submodule.mkQ_apply, Submodule.liftQ_apply] at hq0
-            have hvK : v ∈ K.1 := L.2 ▸ LinearMap.mem_ker.mpr hq0
+            have hvK : v ∈ K.val := L.property ▸ LinearMap.mem_ker.mpr hq0
             have hsum0 : ∑ i : Fin t, g i • bQ i = 0 := by
-              rw [← hv, Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero K.1).mpr hvK]
+              rw [← hv, Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero K.val).mpr hvK]
             exact Fintype.linearIndependent_iff.mp bQ.linearIndependent g hsum0⟩
         left_inv := fun u ↦ by
           ext i
-          obtain ⟨v, hv⟩ := K.1.mkQ_surjective (bQ i)
-          change K.1.liftQ ((buildMap u.1).comp K.1.mkQ) _ (bQ i) = u.1 i
+          obtain ⟨v, hv⟩ := K.val.mkQ_surjective (bQ i)
+          change K.val.liftQ ((buildMap u.val).comp K.val.mkQ) _ (bQ i) = u.val i
           rw [← hv, Submodule.mkQ_apply, Submodule.liftQ_apply, LinearMap.comp_apply, hv,
             hbuild_basis]
         right_inv := fun L ↦ by
           refine Subtype.ext (LinearMap.ext fun v ↦ ?_)
-          let L' : (V ⧸ K.1) →ₗ[F] E := K.1.liftQ L.1 L.2.ge
-          change ∑ i : Fin t, bQ.repr (K.1.mkQ v) i • L' (bQ i) = L.1 v
-          have hL' : ∑ i : Fin t, bQ.repr (K.1.mkQ v) i • L' (bQ i) =
-              L' (∑ i : Fin t, bQ.repr (K.1.mkQ v) i • bQ i) := by
+          let L' : (V ⧸ K.val) →ₗ[F] E := K.val.liftQ L.val L.property.ge
+          change ∑ i : Fin t, bQ.repr (K.val.mkQ v) i • L' (bQ i) = L.val v
+          have hL' : ∑ i : Fin t, bQ.repr (K.val.mkQ v) i • L' (bQ i) =
+              L' (∑ i : Fin t, bQ.repr (K.val.mkQ v) i • bQ i) := by
             rw [map_sum]; exact Finset.sum_congr rfl fun i _ ↦ (map_smul L' _ _).symm
           rw [hL', bQ.sum_repr, Submodule.mkQ_apply, Submodule.liftQ_apply] }
     rw [Fintype.card_eq_nat_card]

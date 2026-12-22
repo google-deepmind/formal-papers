@@ -53,6 +53,11 @@ exponential escape on $\mathbb{C} \setminus \Delta$, and quantitative growth bou
   `Complex.seven_pow_sub_two_div_three_le_norm_chebyshevA2`: sharp inscribed and circumscribed
   discs, complete invariance of $\Delta$, exterior non-vanishing and escape, and quantitative
   bounds.
+
+## References
+
+* Nurgül Gökgöz, *Generalized Chebyshev acceleration on the unit disc*, arXiv:2512.18848 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -440,11 +445,11 @@ theorem chebyshevA2Bivar_a2Cosine (m : ℕ) (θ : ℂ × ℂ) :
     rw [hexp0, exp_zero]
   rw [chebyshevA2Bivar_eq_power_sum m h₁ h₂ h₃, a2Cosine_def]
   have hu : u ^ m = exp (2 * Real.pi * I * ((m : ℂ) * θ.1)) := by
-    dsimp [u]; rw [← exp_nat_mul]; congr 1; ring
+    dsimp [u]; rw [← exp_natCast_mul]; congr 1; ring
   have hv : v ^ m = exp (-2 * Real.pi * I * ((m : ℂ) * θ.2)) := by
-    dsimp [v]; rw [← exp_nat_mul]; congr 1; ring
+    dsimp [v]; rw [← exp_natCast_mul]; congr 1; ring
   have hw : w ^ m = exp (2 * Real.pi * I * ((m : ℂ) * θ.2 - (m : ℂ) * θ.1)) := by
-    dsimp [w]; rw [← exp_nat_mul]; congr 1; ring
+    dsimp [w]; rw [← exp_natCast_mul]; congr 1; ring
   rw [hu, hv, hw]
 
 /-- Real torus functional equation $f_m(\varphi_1(\theta_1, \theta_2)) =
@@ -513,7 +518,7 @@ private lemma cubic_monic_and_natDegree (a b : ℂ) :
     dsimp [p]
     have hk3 : k ≠ 3 := by omega
     have hk2 : k ≠ 2 := by omega
-    have hk1 : 1 ≠ k := by omega
+    have hk1 : k ≠ 1 := by omega
     have hk0 : k ≠ 0 := by omega
     simp [Polynomial.coeff_one, Polynomial.coeff_X, hk3, hk2, hk1, hk0]
   have hmonic : p.Monic := by

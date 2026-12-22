@@ -15,6 +15,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Smoo
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.VectorSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongCurve.PrescribedValue
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Translate
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
@@ -43,6 +44,11 @@ variations, flat model-space specialization, and Euclidean and spherical witness
 * `TauCeti.Manifold.geodesicIndexForm_model_space`,
   `TauCeti.Manifold.exists_geodesicIndexForm_pos_euclideanSpace`,
   `TauCeti.Manifold.exists_geodesicIndexForm_neg_sphere`.
+
+## References
+
+* Zavier Li, *Optimization Geometrodynamics: Variational Reduction and Interaction Curvature*,
+  arXiv:2607.06723 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -647,23 +653,6 @@ end IndexForm
 /-! ### 3. Flat model-space formula and Euclidean/spherical witnesses -/
 
 section Witnesses
-
-private theorem alongCurveWithin_leviCivitaConnection_model_space
-    {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
-    (γ : ℝ → F) (V : ∀ t, TangentSpace 𝓘(ℝ, F) (γ t)) (s : Set ℝ) (t : ℝ) :
-    NormedSpace.fromTangentSpace (γ t)
-      (alongCurveWithin (leviCivitaConnection 𝓘(ℝ, F) F) γ V s t) =
-      derivWithin (fun r ↦ NormedSpace.fromTangentSpace (γ r) (V r)) s t := by
-  have hcoord : sectionCoord ℝ (F := F) γ V (γ t) =
-      fun r ↦ NormedSpace.fromTangentSpace (γ r) (V r) := by
-    ext r
-    rw [sectionCoord_apply,
-      Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _ (by simp),
-      trivializationAt_model_space_apply]
-    rfl
-  rw [alongCurveWithin_apply, symmL_trivializationAt_self, alongCurveInChartWithin_apply,
-    christoffelMap_leviCivita_model_space, zero_apply, zero_apply, add_zero, hcoord]
-  rfl
 
 /-- In a finite-dimensional real inner-product space `F` equipped with its standard flat Riemannian
 metric, the curvature term vanishes and `geodesicIndexForm` reduces to the `L²` inner product of

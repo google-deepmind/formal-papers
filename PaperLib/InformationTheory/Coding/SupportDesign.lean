@@ -45,6 +45,11 @@ $t$-designs under standard Lean axioms:
   `Submodule.coordPermSemilinearAut`, `Submodule.coordPermMonomialAut_euclideanDual`,
   `Submodule.supportBlocks_isTDesign_of_isTHomogeneous`,
   `Submodule.supportBlocks_isTDesign_of_isMultiplyPretransitive`.
+
+## References
+
+* Cunsheng Ding, Zhonghua Sun, Qianqian Yan, *The Support Designs of Several Families of Lifted
+  Linear Codes*, arXiv:2407.15104 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -276,7 +281,7 @@ theorem Submodule.card_supportBlocks_mul_pred_card_eq_weightDistribution
     have hinj : Function.Injective (fun u : Fˣ ↦ (u : F) • c₀) := by
       intro u₁ u₂ hu
       obtain ⟨j, hj⟩ : (Function.hammingSupport c₀).Nonempty := by
-        rw [Finset.nonempty_iff_ne_empty]
+        rw [← Finset.ne_empty_iff_nonempty]
         exact Function.hammingSupport_eq_empty_iff.not.mpr hc₀_ne
       have hcj : c₀ j ≠ 0 := Function.mem_hammingSupport.mp hj
       have huj := congrFun hu j
@@ -604,9 +609,9 @@ theorem Subgroup.isTHomogeneous_of_isMultiplyPretransitive {t : ℕ}
   let f₁ : Fin t ↪ ι := e₁.toEmbedding.trans (Function.Embedding.subtype _)
   let f₂ : Fin t ↪ ι := e₂.toEmbedding.trans (Function.Embedding.subtype _)
   obtain ⟨g, hgf⟩ := hH f₁ f₂
-  have hgf' (j : Fin t) : g.1 (f₁ j) = f₂ j := by
+  have hgf' (j : Fin t) : g.val (f₁ j) = f₂ j := by
     simpa [Subgroup.smul_def, Equiv.Perm.smul_def] using DFunLike.congr_fun hgf j
-  refine ⟨g.1, g.2, ?_⟩
+  refine ⟨g.val, g.property, ?_⟩
   ext x
   rw [Finset.mem_map]
   constructor
@@ -614,11 +619,11 @@ theorem Subgroup.isTHomogeneous_of_isMultiplyPretransitive {t : ℕ}
     obtain ⟨j, hj⟩ := e₁.surjective ⟨y, hy⟩
     have hjval : f₁ j = y := congrArg Subtype.val hj
     simp only [Equiv.coe_toEmbedding, ← hjval, hgf' j]
-    exact (e₂ j).2
+    exact (e₂ j).property
   · intro hx
     obtain ⟨j, hj⟩ := e₂.surjective ⟨x, hx⟩
     have hjval : f₂ j = x := congrArg Subtype.val hj
-    refine ⟨f₁ j, (e₁ j).2, ?_⟩
+    refine ⟨f₁ j, (e₁ j).property, ?_⟩
     simpa only [Equiv.coe_toEmbedding] using (hgf' j).trans hjval
 
 /-- The subgroup of `Equiv.Perm ι` consisting of coordinate permutations preserving
@@ -839,7 +844,7 @@ theorem Submodule.supportBlocks_isTDesign_of_isTHomogeneous
   have hk : ∀ β ∈ (C : Set (ι → R)).supportBlocks i, #β = i :=
     fun _ hβ ↦ Set.card_of_mem_supportBlocks hβ
   have himg : ∀ (g : H) (S : Finset ι),
-      S.image (g • ·) = S.map g.1.toEmbedding := by
+      S.image (g • ·) = S.map g.val.toEmbedding := by
     intro g S
     ext x
     simp only [Finset.mem_image, Finset.mem_map, Equiv.coe_toEmbedding, Subgroup.smul_def,
@@ -848,7 +853,7 @@ theorem Submodule.supportBlocks_isTDesign_of_isTHomogeneous
       β.image (g • ·) ∈ (C : Set (ι → R)).supportBlocks i := by
     intro g β hβ
     rw [himg g β]
-    exact Submodule.map_mem_supportBlocks_of_mem_coordPermSemilinearAut (hHC g.2) hβ
+    exact Submodule.map_mem_supportBlocks_of_mem_coordPermSemilinearAut (hHC g.property) hβ
   have hhom : ∀ S₁ S₂ : Finset ι, #S₁ = t → #S₂ = t →
       ∃ g : H, S₁.image (g • ·) = S₂ := by
     intro S₁ S₂ hS₁ hS₂

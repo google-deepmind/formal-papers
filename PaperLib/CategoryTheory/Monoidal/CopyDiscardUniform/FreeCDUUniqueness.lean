@@ -121,11 +121,11 @@ theorem wordIso_tensorUnit_hom :
       Functor.OplaxMonoidal.η F ≫ Functor.LaxMonoidal.ε G := by
   refine (FreeMonoidal.wordIso_tensorUnit_hom (S := cduSig S)
     (quotientFunctor S ⋙ F) (quotientFunctor S ⋙ G) e).trans ?_
-  simp only [Functor.OplaxMonoidal.comp_η, Functor.LaxMonoidal.comp_ε,
-    Quotient.functor_η, Quotient.functor_ε, Functor.map_id]
+  simp only [Functor.OplaxMonoidal.comp_η, Functor.LaxMonoidal.comp_ε, Quotient.functor_η,
+    Quotient.functor_ε, CategoryTheory.Functor.map_id, Category.comp_id]
   change (𝟙 (F.obj (𝟙_ (FreeCDU S))) ≫ Functor.OplaxMonoidal.η F) ≫
-      Functor.LaxMonoidal.ε G ≫ 𝟙 (G.obj (𝟙_ (FreeCDU S))) = _
-  rw [Category.id_comp, Category.comp_id]
+      Functor.LaxMonoidal.ε G = _
+  rw [Category.id_comp]
 
 @[simp]
 theorem wordIso_tensor_hom (X Y : (cduSig S).FreeMonoidal) :
@@ -135,14 +135,13 @@ theorem wordIso_tensor_hom (X Y : (cduSig S).FreeMonoidal) :
         Functor.LaxMonoidal.μ G ((quotientFunctor S).obj X) ((quotientFunctor S).obj Y) := by
   refine (FreeMonoidal.wordIso_tensor_hom (S := cduSig S)
     (quotientFunctor S ⋙ F) (quotientFunctor S ⋙ G) e X Y).trans ?_
-  simp only [Functor.OplaxMonoidal.comp_δ, Functor.LaxMonoidal.comp_μ,
-    Quotient.functor_δ, Quotient.functor_μ, Functor.map_id]
+  simp only [Functor.OplaxMonoidal.comp_δ, Functor.LaxMonoidal.comp_μ, Quotient.functor_δ,
+    Quotient.functor_μ, CategoryTheory.Functor.map_id, Category.comp_id]
   change (𝟙 (F.obj ((quotientFunctor S).obj X ⊗ (quotientFunctor S).obj Y)) ≫
       Functor.OplaxMonoidal.δ F ((quotientFunctor S).obj X) ((quotientFunctor S).obj Y)) ≫
       ((wordIso F G e X.as).hom ⊗ₘ (wordIso F G e Y.as).hom) ≫
-      Functor.LaxMonoidal.μ G ((quotientFunctor S).obj X) ((quotientFunctor S).obj Y) ≫
-      𝟙 (G.obj ((quotientFunctor S).obj X ⊗ (quotientFunctor S).obj Y)) = _
-  rw [Category.id_comp, Category.comp_id]
+      Functor.LaxMonoidal.μ G ((quotientFunctor S).obj X) ((quotientFunctor S).obj Y) = _
+  rw [Category.id_comp]
 
 /-- Word morphism between `F.obj ((quotientFunctor S).obj ⟨X⟩)` and
 `G.obj ((quotientFunctor S).obj ⟨X⟩)` induced by generator morphisms `α` (not necessarily
@@ -221,25 +220,24 @@ private lemma fmWordHom_eq_wordHom
   | unit =>
     change Functor.OplaxMonoidal.η (quotientFunctor S ⋙ F) ≫
         Functor.LaxMonoidal.ε (quotientFunctor S ⋙ G) = _
-    simp only [Functor.OplaxMonoidal.comp_η, Functor.LaxMonoidal.comp_ε,
-      Quotient.functor_η, Quotient.functor_ε, Functor.map_id]
+    simp only [Functor.OplaxMonoidal.comp_η, Functor.LaxMonoidal.comp_ε, Quotient.functor_η,
+      Quotient.functor_ε, CategoryTheory.Functor.map_id, Category.comp_id]
     change (𝟙 (F.obj (𝟙_ (FreeCDU S))) ≫ Functor.OplaxMonoidal.η F) ≫
-        Functor.LaxMonoidal.ε G ≫ 𝟙 (G.obj (𝟙_ (FreeCDU S))) = _
-    rw [Category.id_comp, Category.comp_id]; rfl
+        Functor.LaxMonoidal.ε G = _
+    rw [Category.id_comp]; rfl
   | tensor X₁ X₂ ih₁ ih₂ =>
     change Functor.OplaxMonoidal.δ (quotientFunctor S ⋙ F) ⟨X₁⟩ ⟨X₂⟩ ≫
         (fmWordHom (quotientFunctor S ⋙ F) (quotientFunctor S ⋙ G) α X₁ ⊗ₘ
           fmWordHom (quotientFunctor S ⋙ F) (quotientFunctor S ⋙ G) α X₂) ≫
         Functor.LaxMonoidal.μ (quotientFunctor S ⋙ G) ⟨X₁⟩ ⟨X₂⟩ = _
     rw [ih₁, ih₂]
-    simp only [Functor.OplaxMonoidal.comp_δ, Functor.LaxMonoidal.comp_μ,
-      Quotient.functor_δ, Quotient.functor_μ, Functor.map_id]
+    simp only [Functor.OplaxMonoidal.comp_δ, Functor.LaxMonoidal.comp_μ, Quotient.functor_δ,
+      Quotient.functor_μ, CategoryTheory.Functor.map_id, Category.comp_id]
     change (𝟙 (F.obj ((quotientFunctor S).obj ⟨X₁⟩ ⊗ (quotientFunctor S).obj ⟨X₂⟩)) ≫
         Functor.OplaxMonoidal.δ F ((quotientFunctor S).obj ⟨X₁⟩) ((quotientFunctor S).obj ⟨X₂⟩)) ≫
         (wordHom F G α X₁ ⊗ₘ wordHom F G α X₂) ≫
-        Functor.LaxMonoidal.μ G ((quotientFunctor S).obj ⟨X₁⟩) ((quotientFunctor S).obj ⟨X₂⟩) ≫
-        𝟙 (G.obj ((quotientFunctor S).obj ⟨X₁⟩ ⊗ (quotientFunctor S).obj ⟨X₂⟩)) = _
-    rw [Category.id_comp, Category.comp_id]; rfl
+        Functor.LaxMonoidal.μ G ((quotientFunctor S).obj ⟨X₁⟩) ((quotientFunctor S).obj ⟨X₂⟩) = _
+    rw [Category.id_comp]; rfl
 
 end WordIso
 
@@ -482,7 +480,7 @@ def AvoidsCoupon (P : S.Coupon → Prop) {X Y : FreeCDU S} (f : X ⟶ Y) : Prop 
     (quotientFunctor S).map (FreeMonoidal.homMk r) = f ∧ RawHomAvoids P r
 
 @[simp] theorem avoidsCoupon_id (P : S.Coupon → Prop) (X : FreeCDU S) : AvoidsCoupon P (𝟙 X) :=
-  ⟨FreeMonoidal.Hom.id X.as.as, by rw [FreeMonoidal.homMk_id, Functor.map_id]; rfl,
+  ⟨FreeMonoidal.Hom.id X.as.as, by rw [FreeMonoidal.homMk_id, CategoryTheory.Functor.map_id]; rfl,
     by simp [RawHomAvoids]⟩
 
 @[simp] theorem avoidsCoupon_α_hom (P : S.Coupon → Prop) (X Y Z : FreeCDU S) :
@@ -710,7 +708,7 @@ private theorem map_comp_wordHom_raw {F G : FreeCDU S ⥤ D} [CDUFunctor F] [CDU
       F'.obj (FreeMonoidal.of a) ⟶ G'.obj (FreeMonoidal.of a) := α
   revert hr
   induction r with
-  | id Z => intro _; rw [FreeMonoidal.homMk_id ⟨Z⟩, Functor.map_id]; simp
+  | id Z => intro _; rw [FreeMonoidal.homMk_id ⟨Z⟩, CategoryTheory.Functor.map_id]; simp
   | α_hom X₁ X₂ X₃ =>
     intro _; rw [FreeMonoidal.homMk_α_hom, ← fmWordHom_eq_wordHom, ← fmWordHom_eq_wordHom]
     let A₁ : (cduSig S).FreeMonoidal := ⟨X₁⟩

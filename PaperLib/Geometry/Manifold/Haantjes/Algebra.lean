@@ -2,11 +2,16 @@ module
 
 public import PaperLib.Geometry.Manifold.Haantjes.Diagonal
 public import PaperLib.Geometry.Manifold.Haantjes.Torsion
-public import TauCeti.Geometry.Manifold.DifferentialForm.Closed
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.CechClass
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.CechDeRham
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.ModPresheaf
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.ShortExact
+public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
 public import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
 public import TauCeti.Geometry.Manifold.Distribution
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
-public import TauCeti.Geometry.Symplectic.StandardCompatible
+public import TauCeti.Geometry.Symplectic.Standard.Compatible
 import Mathlib.LinearAlgebra.Dimension.Finrank
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 import TauCeti.Geometry.Manifold.DifferentialForm.Squared
@@ -49,6 +54,11 @@ associated invariant codistribution and annihilator distribution under standard 
   `def:haantjes-algebra-chain`, `thm:haantjes-algebra-codistribution-invariant`.
 * Reyes, E., Tempesta, P. and Tondo, G. (2023), *Journal of Nonlinear Science* **33**, 66:
   `def:haantjes-algebra-algebra`.
+
+## References
+
+* Ondřej Kubů, Piergiulio Tempesta, *Stäckel and Eisenhart lifts, Haantjes geometry and
+  Gravitation*, arXiv:2509.19950 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -232,9 +242,8 @@ theorem IsGeneratedByBasis.exists_unique_sum {ℋ : HaantjesAlgebra I M} {ι : T
       induction s using Finset.induction_on with
       | empty => simp
       | insert a s ha ih =>
-        rw [Finset.sum_insert ha, Finsupp.add_apply, Finsupp.smul_apply, Module.Basis.repr_self,
+        rw [Finset.sum_insert ha, add_apply, smul_apply, Module.Basis.repr_self,
           Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero, ih, Finset.sum_insert ha]
-        simp [eq_comm]
     have hr := congrArg (fun f : ι →₀ C^∞⟮I, M; ℝ⟯ ↦ f i) (congrArg b.repr hcoeff.symm)
     rw [map_sum] at hr
     simp_rw [map_smul] at hr
@@ -765,7 +774,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 `(K^T α)_x(v) = α_x(K_x v)`. -/
 def OperatorField.transposeOneForm (K : OperatorField I M)
     (α : TauCeti.SmoothForm I M ℝ 1) : TauCeti.SmoothForm I M ℝ 1 :=
-  ⟨fun x ↦ (α.1 x).compContinuousLinearMap (K x), by
+  ⟨fun x ↦ (α.val x).compContinuousLinearMap (K x), by
     rw [TauCeti.mem_smoothBundleForms, TauCeti.isSmoothBundleForm_def]
     intro x
     rw [contMDiffAt_continuousAlternatingMap_bundle]
@@ -781,7 +790,7 @@ def OperatorField.transposeOneForm (K : OperatorField I M)
         (mem_baseSet_trivializationAt E (TangentSpace I) x)
     filter_upwards [hmem] with y hy
     have h := ContinuousAlternatingMap.inCoordinates_compContinuousLinearMap
-      (F₁ := E) (F₂ := E) (F₃ := ℝ) (x₀ := x) (z₀ := x) (α.1 y) (K y) hy
+      (F₁ := E) (F₂ := E) (F₃ := ℝ) (x₀ := x) (z₀ := x) (α.val y) (K y) hy
     ext v
     simpa only [Function.comp_apply, ContinuousAlternatingMap.compContinuousLinearMapCLM_apply,
       ContinuousAlternatingMap.inCoordinates, OperatorField.toSection_apply,
@@ -794,13 +803,13 @@ def OperatorField.transposeOneForm (K : OperatorField I M)
 @[simp]
 theorem OperatorField.transposeOneForm_apply (K : OperatorField I M)
     (α : TauCeti.SmoothForm I M ℝ 1) (x : M) (v : Fin 1 → TangentSpace I x) :
-    (K.transposeOneForm α).1 x v = α.1 x (fun i ↦ K x (v i)) := by rfl
+    (K.transposeOneForm α).val x v = α.val x (fun i ↦ K x (v i)) := by rfl
 
 @[simp]
 theorem OperatorField.transposeOneForm_zero_op (α : TauCeti.SmoothForm I M ℝ 1) :
     (0 : OperatorField I M).transposeOneForm α = 0 := by
   ext x v
-  rw [transposeOneForm_apply, (α.1 x).map_coord_zero 0 (by simp [OperatorField.zero_apply])]
+  rw [transposeOneForm_apply, (α.val x).map_coord_zero 0 (by simp [OperatorField.zero_apply])]
   rfl
 
 @[simp]
@@ -816,7 +825,7 @@ theorem OperatorField.transposeOneForm_add_op (K₁ K₂ : OperatorField I M)
   ext x v
   rw [oneForm_eq_of_fin1 v]
   simp only [transposeOneForm_apply, add_apply, _root_.add_apply]
-  rw [fin1_update_eq (K₁ x (v 0)) (K₁ x (v 0) + K₂ x (v 0)), (α.1 x).map_update_add,
+  rw [fin1_update_eq (K₁ x (v 0)) (K₁ x (v 0) + K₂ x (v 0)), (α.val x).map_update_add,
     ← fin1_update_eq, ← fin1_update_eq]
   rfl
 
@@ -826,7 +835,7 @@ theorem OperatorField.transposeOneForm_smul_op (c : ℝ) (K : OperatorField I M)
   ext x v
   rw [oneForm_eq_of_fin1 v]
   simp only [transposeOneForm_apply, smul_apply, _root_.smul_apply]
-  rw [fin1_update_eq (K x (v 0)) (c • K x (v 0)), (α.1 x).map_update_smul, ← fin1_update_eq]
+  rw [fin1_update_eq (K x (v 0)) (c • K x (v 0)), (α.val x).map_update_smul, ← fin1_update_eq]
   rfl
 
 theorem OperatorField.transposeOneForm_smul_contMDiffMap_op (f : C^∞⟮I, M; ℝ⟯)
@@ -836,8 +845,7 @@ theorem OperatorField.transposeOneForm_smul_contMDiffMap_op (f : C^∞⟮I, M; �
   rw [oneForm_eq_of_fin1 v]
   simp only [transposeOneForm_apply, smul_contMDiffMap_apply, _root_.smul_apply,
     TauCeti.SmoothForm.coe_funSMulₗ]
-  rw [fin1_update_eq (K x (v 0)) (f x • K x (v 0)), (α.1 x).map_update_smul, ← fin1_update_eq]
-  rfl
+  rw [fin1_update_eq (K x (v 0)) (f x • K x (v 0)), (α.val x).map_update_smul, ← fin1_update_eq]
 
 theorem OperatorField.transposeOneForm_mul_op (K₁ K₂ : OperatorField I M)
     (α : TauCeti.SmoothForm I M ℝ 1) :
@@ -855,56 +863,15 @@ theorem OperatorField.transposeOneForm_smul (K : OperatorField I M) (c : ℝ)
     (α : TauCeti.SmoothForm I M ℝ 1) :
     K.transposeOneForm (c • α) = c • K.transposeOneForm α := by ext x v; simp
 
-/-- The continuous linear covector on `TangentSpace I x` associated with a smooth one-form `α`
-at `x`. -/
-def oneFormCovector (α : TauCeti.SmoothForm I M ℝ 1) (x : M) : TangentSpace I x →L[ℝ] ℝ where
-  toFun v := α.1 x ![v]
-  map_add' u v := by
-    have h : ![u + v] = Function.update (![u] : Fin 1 → TangentSpace I x) 0 (u + v) := by
-      ext i; fin_cases i; rfl
-    have h1 : Function.update (![u] : Fin 1 → TangentSpace I x) 0 u = ![u] := by
-      ext i; fin_cases i; rfl
-    have h2 : Function.update (![u] : Fin 1 → TangentSpace I x) 0 v = ![v] := by
-      ext i; fin_cases i; rfl
-    rw [h, (α.1 x).map_update_add, h1, h2]
-  map_smul' c v := by
-    have h : ![c • v] = Function.update (![v] : Fin 1 → TangentSpace I x) 0 (c • v) := by
-      ext i; fin_cases i; rfl
-    have h1 : Function.update (![v] : Fin 1 → TangentSpace I x) 0 v = ![v] := by
-      ext i; fin_cases i; rfl
-    rw [h, (α.1 x).map_update_smul, h1]; rfl
-  cont := by
-    have heq : (fun v : TangentSpace I x ↦ α.1 x ![v]) = fun v ↦ α.1 x (fun _ ↦ v) := by
-      funext v; exact congrArg (α.1 x) (by ext i; fin_cases i; rfl)
-    rw [heq]
-    exact (α.1 x).cont.comp (continuous_pi fun _ ↦ continuous_id)
-
 @[simp]
-theorem oneFormCovector_apply (α : TauCeti.SmoothForm I M ℝ 1) (x : M) (v : TangentSpace I x) :
-    oneFormCovector α x v = α.1 x ![v] := by rfl
-
-@[simp]
-theorem oneFormCovector_add (α β : TauCeti.SmoothForm I M ℝ 1) (x : M) :
-    oneFormCovector (α + β) x = oneFormCovector α x + oneFormCovector β x := by ext v; simp
-
-@[simp]
-theorem oneFormCovector_smul (c : ℝ) (α : TauCeti.SmoothForm I M ℝ 1) (x : M) :
-    oneFormCovector (c • α) x = c • oneFormCovector α x := by ext v; simp
-
-@[simp]
-theorem oneFormCovector_funSMulₗ (f : C^∞⟮I, M; ℝ⟯) (α : TauCeti.SmoothForm I M ℝ 1) (x : M) :
-    oneFormCovector (TauCeti.SmoothForm.funSMulₗ f α) x = f x • oneFormCovector α x := by
-  ext v; simp
-
-@[simp]
-theorem oneFormCovector_transposeOneForm (K : OperatorField I M)
+theorem OperatorField.degreeOneEquiv_transposeOneForm (K : OperatorField I M)
     (α : TauCeti.SmoothForm I M ℝ 1) (x : M) :
-    oneFormCovector (K.transposeOneForm α) x =
-      ContinuousLinearMap.precomp ℝ (K x) (oneFormCovector α x) := by
+    TauCeti.SmoothForm.degreeOneEquiv (K.transposeOneForm α) x =
+      ContinuousLinearMap.precomp ℝ (K x) (TauCeti.SmoothForm.degreeOneEquiv α x) := by
   ext v
-  simp only [oneFormCovector_apply, OperatorField.transposeOneForm_apply,
-    ContinuousLinearMap.precomp_apply]
-  exact congrArg (α.1 x) (by ext i; fin_cases i; rfl)
+  rw [TauCeti.SmoothForm.degreeOneEquiv_apply_apply, OperatorField.transposeOneForm_apply,
+    ContinuousLinearMap.precomp_apply, ContinuousLinearMap.comp_apply,
+    TauCeti.SmoothForm.degreeOneEquiv_apply_apply]
 
 private theorem transposeOneForm_sum_smul {ι : Type*} (s : Finset ι)
     (c : ι → C^∞⟮I, M; ℝ⟯) (K : ι → OperatorField I M) (α : TauCeti.SmoothForm I M ℝ 1) :
@@ -917,13 +884,16 @@ private theorem transposeOneForm_sum_smul {ι : Type*} (s : Finset ι)
     rw [Finset.sum_insert ha, OperatorField.transposeOneForm_add_op,
       OperatorField.transposeOneForm_smul_contMDiffMap_op, ih, Finset.sum_insert ha]
 
-private theorem oneFormCovector_sum {ι : Type*} (s : Finset ι)
+private theorem degreeOneEquiv_sum_apply {ι : Type*} (s : Finset ι)
     (α : ι → TauCeti.SmoothForm I M ℝ 1) (x : M) :
-    oneFormCovector (∑ i ∈ s, α i) x = ∑ i ∈ s, oneFormCovector (α i) x := by
+    TauCeti.SmoothForm.degreeOneEquiv (∑ i ∈ s, α i) x =
+      ∑ i ∈ s, TauCeti.SmoothForm.degreeOneEquiv (α i) x := by
   classical
   induction s using Finset.induction_on with
-  | empty => ext v; simp
-  | insert a s ha ih => rw [Finset.sum_insert ha, oneFormCovector_add, ih, Finset.sum_insert ha]
+  | empty => simp [ContMDiffSection.coe_zero]
+  | insert a s ha ih =>
+    rw [Finset.sum_insert ha, map_add, ContMDiffSection.coe_add, Pi.add_apply, ih,
+      Finset.sum_insert ha]
 
 /-- A smooth function `H` generates a Haantjes chain of length `m` for a Haantjes algebra `ℋ` if
 there exists a `C^∞(M)`-basis `{K₀, ..., K_{m-1}}` of `ℋ` such that each one-form `K_α^T dH` is
@@ -936,7 +906,7 @@ def GeneratesHaantjesChain [CompleteSpace E] (ℋ : HaantjesAlgebra I M) (m : �
       TauCeti.mextDerivₗ I 1
         ((K α).transposeOneForm (TauCeti.mextDerivₗ I 0 (TauCeti.SmoothForm.ofFunction H))) = 0) ∧
     (∀ x : M, LinearIndependent ℝ (fun α : Fin m ↦
-      oneFormCovector
+      TauCeti.SmoothForm.degreeOneEquiv
         ((K α).transposeOneForm (TauCeti.mextDerivₗ I 0 (TauCeti.SmoothForm.ofFunction H))) x))
 
 /-- Unfolding characterization of `GeneratesHaantjesChain`. -/
@@ -950,7 +920,7 @@ theorem generatesHaantjesChain_iff [CompleteSpace E] (ℋ : HaantjesAlgebra I M)
             ((K α).transposeOneForm
               (TauCeti.mextDerivₗ I 0 (TauCeti.SmoothForm.ofFunction H))) = 0) ∧
         (∀ x : M, LinearIndependent ℝ (fun α : Fin m ↦
-          oneFormCovector
+          TauCeti.SmoothForm.degreeOneEquiv
             ((K α).transposeOneForm
               (TauCeti.mextDerivₗ I 0 (TauCeti.SmoothForm.ofFunction H))) x)) :=
   Iff.rfl
@@ -960,7 +930,7 @@ the Haantjes algebra `ℋ`. -/
 def haantjesCodistribution [CompleteSpace E] (ℋ : HaantjesAlgebra I M) (H : C^∞⟮I, M; ℝ⟯)
     (x : M) : Submodule ℝ (TangentSpace I x →L[ℝ] ℝ) :=
   Submodule.span ℝ
-    { φ | ∃ K ∈ ℋ, φ = oneFormCovector
+    { φ | ∃ K ∈ ℋ, φ = TauCeti.SmoothForm.degreeOneEquiv
       (K.transposeOneForm (TauCeti.mextDerivₗ I 0 (TauCeti.SmoothForm.ofFunction H))) x }
 
 /-- Independence of basis: for any generating family `K` of `ℋ` over `C^∞(M)`, the Haantjes
@@ -970,7 +940,7 @@ theorem haantjesCodistribution_eq_span_basis [CompleteSpace E] (ℋ : HaantjesAl
     (hK : ℋ.IsGeneratedByBasis K) (x : M) :
     haantjesCodistribution ℋ H x =
       Submodule.span ℝ (Set.range fun α : ι ↦
-        oneFormCovector
+        TauCeti.SmoothForm.degreeOneEquiv
           ((K α).transposeOneForm (TauCeti.mextDerivₗ I 0 (TauCeti.SmoothForm.ofFunction H)))
           x) := by
   classical
@@ -980,9 +950,10 @@ theorem haantjesCodistribution_eq_span_basis [CompleteSpace E] (ℋ : HaantjesAl
     obtain ⟨c, hc, -⟩ := hK.exists_unique_sum hL
     let dH := TauCeti.mextDerivₗ I 0 (TauCeti.SmoothForm.ofFunction H)
     rw [hc, show TauCeti.mextDerivₗ I 0 (TauCeti.SmoothForm.ofFunction H) = dH from rfl,
-      transposeOneForm_sum_smul, oneFormCovector_sum]
+      transposeOneForm_sum_smul, degreeOneEquiv_sum_apply]
     refine Submodule.sum_mem _ fun α _ ↦ ?_
-    rw [oneFormCovector_funSMulₗ]
+    rw [TauCeti.SmoothForm.degreeOneEquiv_eq_smul
+      (congrFun (TauCeti.SmoothForm.coe_funSMulₗ (c α) ((K α).transposeOneForm dH)) x)]
     exact Submodule.smul_mem _ (c α x) (Submodule.subset_span (Set.mem_range_self α))
   · rintro _ ⟨α, rfl⟩; exact Submodule.subset_span ⟨K α, hK.mem α, rfl⟩
 
@@ -1010,7 +981,7 @@ theorem haantjesCodistribution_map_precomp_le [CompleteSpace E] (ℋ : HaantjesA
   rw [Submodule.map_le_iff_le_comap, haantjesCodistribution, Submodule.span_le]
   rintro _ ⟨L, hL, rfl⟩
   rw [SetLike.mem_coe, Submodule.mem_comap, ContinuousLinearMap.coe_coe,
-    ← oneFormCovector_transposeOneForm, ← OperatorField.transposeOneForm_mul_op]
+    ← OperatorField.degreeOneEquiv_transposeOneForm, ← OperatorField.transposeOneForm_mul_op]
   exact Submodule.subset_span ⟨L * K, ℋ.mul_mem hL hK, rfl⟩
 
 /-- A function generating a Haantjes chain satisfies the codistribution invariance condition. -/
@@ -1134,14 +1105,17 @@ private theorem phaseSpacePairBasis_apply_fst_snd (n : ℕ) (α : Fin n)
 /-- The rank-`n` Abelian Haantjes algebra on the standard symplectic phase space
 `EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)` generated by coordinate projections onto the
 `n` canonical conjugate pairs `(q_α, p_α)`. -/
-def phaseSpaceHaantjesAlgebra (n : ℕ) :
+@[expose] def phaseSpaceHaantjesAlgebra (n : ℕ) :
     HaantjesAlgebra 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))
       (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) where
   toSubalgebra :=
     { carrier := { K | ∃ lam : Fin n →
         C^∞⟮𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)),
           EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n); ℝ⟯,
-        K = diagonalOperator (phaseSpaceBasis n) (Sum.elim lam lam) }
+        K = diagonalOperator
+          ((EuclideanSpace.basisFun (Fin n) ℝ).toBasis.prod
+            (EuclideanSpace.basisFun (Fin n) ℝ).toBasis)
+          (Sum.elim lam lam) }
       mul_mem' := by
         rintro _ _ ⟨lam₁, rfl⟩ ⟨lam₂, rfl⟩
         refine ⟨lam₁ * lam₂, ?_⟩
@@ -1153,14 +1127,18 @@ def phaseSpaceHaantjesAlgebra (n : ℕ) :
         rintro _ _ ⟨lam₁, rfl⟩ ⟨lam₂, rfl⟩
         refine ⟨lam₁ + lam₂, ?_⟩
         rw [diagonalOperator_add]; congr 1; ext j; rcases j with j | j <;> rfl
-      zero_mem' := ⟨0, operatorField_ext_basis (phaseSpaceBasis n) fun x j ↦ by
+      zero_mem' := by
+        refine ⟨0, operatorField_ext_basis (phaseSpaceBasis n) fun x j ↦ ?_⟩
+        dsimp only [phaseSpaceBasis]
         rw [OperatorField.zero_apply, zero_apply, diagonalOperator_apply_ts]
-        rcases j with j | j <;> simp⟩
-      algebraMap_mem' := fun f ↦ ⟨fun _ ↦ f, operatorField_ext_basis (phaseSpaceBasis n)
-          fun x j ↦ by
+        rcases j with j | j <;> simp
+      algebraMap_mem' := by
+        intro f
+        refine ⟨fun _ ↦ f, operatorField_ext_basis (phaseSpaceBasis n) fun x j ↦ ?_⟩
+        dsimp only [phaseSpaceBasis]
         rw [Algebra.algebraMap_eq_smul_one, OperatorField.smul_contMDiffMap_apply, smul_apply,
           OperatorField.one_apply, ContinuousLinearMap.id_apply, diagonalOperator_apply_ts]
-        rcases j with j | j <;> rfl⟩ }
+        rcases j with j | j <;> rfl }
   isHaantjesOperator_mem' := by
     rintro K ⟨lam, rfl⟩
     exact isHaantjesOperator_diagonalOperator (phaseSpaceBasis n) (Sum.elim lam lam)
@@ -1313,6 +1291,7 @@ private theorem phaseSpaceHaantjesAlgebra_isGeneratedByBasis (n : ℕ) :
         · simp
         · intro α _ hαj; simp [hαj.symm]
         · intro hj; exact absurd (Finset.mem_univ j) hj
+    change diagonalOperator (phaseSpaceBasis n) (Sum.elim lam lam) ∈ _
     rw [hsum]
     exact Submodule.sum_mem _ fun α _ ↦
       Submodule.smul_mem _ (lam α) (Submodule.subset_span (Set.mem_range_self α))
@@ -1407,15 +1386,17 @@ theorem exists_generatesHaantjesChain_phaseSpace (n : ℕ) :
     intro c hc α
     let vα : TangentSpace I₀ z :=
       (NormedSpace.fromTangentSpace (𝕜 := ℝ) z).symm (0, EuclideanSpace.single α (1 : ℝ))
-    have h0 : ∑ β : Fin n, c β * oneFormCovector ((phaseSpacePairBasis n β).transposeOneForm
-          (TauCeti.mextDerivₗ I₀ 0 (TauCeti.SmoothForm.ofFunction H))) z vα = 0 := by
+    have h0 : ∑ β : Fin n, c β * TauCeti.SmoothForm.degreeOneEquiv
+          ((phaseSpacePairBasis n β).transposeOneForm
+            (TauCeti.mextDerivₗ I₀ 0 (TauCeti.SmoothForm.ofFunction H))) z vα = 0 := by
       have hcongr := congrArg (fun f : TangentSpace I₀ z →L[ℝ] ℝ ↦ f vα) hc
       simpa only [sum_apply, smul_apply, smul_eq_mul, zero_apply] using hcongr
     have hval (β : Fin n) :
-        oneFormCovector ((phaseSpacePairBasis n β).transposeOneForm
+        TauCeti.SmoothForm.degreeOneEquiv ((phaseSpacePairBasis n β).transposeOneForm
           (TauCeti.mextDerivₗ I₀ 0 (TauCeti.SmoothForm.ofFunction H))) z vα =
           if α = β then 1 else 0 := by
-      rw [hchain_eq β, oneFormCovector_apply, TauCeti.mextDerivₗ_zero_apply]
+      rw [hchain_eq β, TauCeti.SmoothForm.degreeOneEquiv_apply_apply_vec,
+        TauCeti.mextDerivₗ_zero_apply]
       dsimp only [I₀]
       simp only [TauCeti.SmoothForm.ofFunction_apply_zero, TauCeti.mvfderiv_eq_fderiv_apply]
       rw [(hpart_deriv β z).fderiv]

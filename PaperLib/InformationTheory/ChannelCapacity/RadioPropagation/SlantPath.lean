@@ -134,6 +134,9 @@ radio links, formalized under standard Lean axioms:
   357–360, `doi:10.1109/lwc.2015.2417559`.
 - M. Haenggi, *Stochastic Geometry for Wireless Networks*, Cambridge University Press, 2012,
   `doi:10.1017/cbo9781139043816`.
+* Yunchou Xing, Theodore S. Rappaport, *Terahertz Wireless Communications: Co-sharing for
+  Terrestrial and Satellite Systems above 100 GHz*, arXiv:2103.00604 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

@@ -6,31 +6,26 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Geometry.ComplexGeometricAnalysis.KahlerEllipticPde
-public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.BoundarylessStokes
-public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Positivity
-public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
-public import TauCeti.Geometry.Manifold.Riemannian.Poisson
-public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm
+public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.TopForm
+import TauCeti.Geometry.Manifold.DeRham.Wedge
+import TauCeti.Geometry.Manifold.DifferentialForm.Integration.BoundarylessStokes
+import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Positivity
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
-import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Assoc
+import TauCeti.Geometry.Manifold.Riemannian.Poisson
+import TauCeti.Geometry.Manifold.Riemannian.VolumeForm
+import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Measure
 
 /-!
-# Kähler Volume Integration, Smooth Poisson Solver, and Global `∂∂̄`-Lemma
+# Kähler Smooth Poisson Solver and Global `∂∂̄`-Lemma
 
 Connects top-form integration against the Kähler volume form `σⁿ` with the Riemannian volume
-measure `riemannianVolume`, deduces a global smooth solver for `Δ_{g_σ} u = f` when
-`∫ f σⁿ = 0`, and proves the global `i∂∂̄`-lemma under standard Lean axioms for smooth `d`-exact
-`J`-invariant
-two-forms on compact connected Kähler manifolds.
+measure `riemannianVolume` via `TauCeti.integralTopForm_smul_riemannianVolumeForm`, deduces a
+global smooth solver for `Δ_{g_σ} u = f` when `∫ f σⁿ = 0`, and proves the global `i∂∂̄`-lemma
+under standard Lean axioms for smooth `d`-exact `J`-invariant two-forms on compact connected
+Kähler manifolds.
 
 ## Main declarations
 
-- `TauCeti.SmoothTwoForm.IsKahler.integralTopForm_smul_riemannianVolumeForm`:
-  `∫_M f dV_o = ∫ x, f x ∂riemannianVolume`.
-- `TauCeti.SmoothTwoForm.IsKahler.wedgePow_eq_factorial_smul_riemannianVolumeForm`:
-  `(σ^n)_x = n! • dV_{g_σ}(x)`.
-- `TauCeti.SmoothTwoForm.IsKahler.integralTopForm_funSMul_wedgePow_eq`:
-  `∫_M f σⁿ = n! ∫_M f dV_{g_σ}`.
 - `TauCeti.SmoothTwoForm.IsKahler.exists_smooth_kahlerLaplacian_eq`:
   global smooth Poisson solver for `Δ_{g_σ} u = f` when `∫ f σⁿ = 0`.
 - `TauCeti.SmoothTwoForm.IsKahler.exists_eq_realIDelDelBar_of_exact`: proved in Lean with standard
@@ -49,191 +44,7 @@ open scoped ComplexOrder ContDiff ENNReal InnerProductSpace Manifold Matrix
 namespace TauCeti
 namespace SmoothTwoForm.IsKahler
 
-/-! ### Part 1: Top-form integration vs. Riemannian volume measure and Kähler volume form -/
-
-section VolumeBridge
-
-/-- Reindexing a finite basis preserves its normalized Haar measure. -/
-private lemma addHaar_basis_reindex {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {ι ι' : Type*}
-    [Fintype ι] [Fintype ι'] (b : Basis ι ℝ E) (e : ι ≃ ι') :
-    (b.reindex e).addHaar = b.addHaar := by
-  have h1 := b.addHaar_eq_iff (b.reindex e).addHaar
-  refine (h1.2 ?_).symm
-  have hpar : (parallelepiped (b.reindex e) : Set E) = parallelepiped b := by
-    ext x
-    simp only [parallelepiped, mem_image, mem_Icc]
-    constructor
-    · rintro ⟨t, ⟨ht0, ht1⟩, rfl⟩
-      refine ⟨t ∘ e, ⟨fun i ↦ ht0 (e i), fun i ↦ ht1 (e i)⟩, ?_⟩
-      change ∑ i, t (e i) • b i = ∑ j, t j • (b.reindex e) j
-      rw [← Equiv.sum_comp e]
-      simp [Basis.reindex_apply]
-    · rintro ⟨t, ⟨ht0, ht1⟩, rfl⟩
-      refine ⟨t ∘ e.symm, ⟨fun i ↦ ht0 (e.symm i), fun i ↦ ht1 (e.symm i)⟩, ?_⟩
-      change ∑ j, t (e.symm j) • (b.reindex e) j = ∑ i, t i • b i
-      rw [← Equiv.sum_comp e]
-      simp [Basis.reindex_apply]
-  change (b.reindex e).addHaar (parallelepiped b) = 1
-  rw [← hpar]
-  exact (b.reindex e).addHaar_self
-
-/-- On an oriented compact smooth Riemannian manifold of positive dimension, integrating
-`f • dV_o` as a top form equals the Bochner integral of `f` against `riemannianVolume`. -/
-theorem integralTopForm_smul_riemannianVolumeForm
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-    {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [CompactSpace M] [IsManifold I 1 M]
-    [MeasurableSpace M] [BorelSpace M]
-    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-    [IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x)]
-    {k : ℕ} (o : Manifold.Orientation I M (Fin k))
-    {f : M → ℝ} (hf : Continuous f) :
-    let _ : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
-      IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 0)
-    integralTopForm o (fun x ↦ f x • riemannianVolumeForm o x) =
-      ∫ x, f x ∂riemannianVolume I M := by
-  let _ : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 0)
-  let _ : MeasurableSpace E := borel E
-  let _ : BorelSpace E := ⟨rfl⟩
-  obtain ⟨l, rfl⟩ := o.exists_lift
-  set o' := Manifold.Orientation.mk l
-  have hm : Module.finrank ℝ E = k := by simpa using l.card_eq.symm
-  let σe : Fin (Module.finrank ℝ E) ≃ Fin k := finCongr hm
-  let b : Basis (Fin k) ℝ E := (Module.finBasis ℝ E).reindex σe
-  have hb_haar : b.addHaar = (Module.finBasis ℝ E).addHaar := addHaar_basis_reindex _ σe
-  -- Pointwise signed chart integrand of `f • dV` equals `ρ * f` on every chart source.
-  have hpt (α : M) {x : M} (hx : x ∈ (extChartAt I α).source) :
-      (Orientation.signBasis l.modelOrientation b : ℝ) *
-        (RoughForm.signedInChartAt (fun z ↦ f z • riemannianVolumeForm o' z)
-          b α (fun z ↦ l.signAt α z) (extChartAt I α x)) =
-        chartVolumeDensity (I := I) α x * f x := by
-    have hα : x ∈ (chartAt H α).source := by rwa [← extChartAt_source (I := I)]
-    have hx_base : x ∈ (trivializationAt E (TangentSpace I) α).baseSet := by
-      simpa [TangentBundle.trivializationAt_baseSet] using hα
-    set e := trivializationAt E (TangentSpace I) α
-    have hframe : (fun i : Fin k ↦
-        mfderivWithin 𝓘(ℝ, E) I (extChartAt I α).symm (range I) (extChartAt I α x) (b i)) =
-        e.basisAt b hx_base := by
-      funext i
-      have h1 : e.basisAt b hx_base i = chartLocalFrame (I := I) α (σe.symm i) x :=
-        congrFun (coe_basisAt_reindex_eq_chartLocalFrame σe α hx_base) i
-      rw [h1, chartLocalFrame_eq_symmL, TangentBundle.symmL_trivializationAt hα]
-      simp only [b, Basis.reindex_apply]
-      rfl
-    have hin : (RoughForm.inChartAt (fun z ↦ f z • riemannianVolumeForm o' z)
-        α (extChartAt I α x)) b = f x * riemannianVolumeForm o' x (e.basisAt b hx_base) := by
-      rw [RoughForm.inChartAt_apply]
-      have hleft : (extChartAt I α).symm (extChartAt I α x) = x := (extChartAt I α).left_inv hx
-      let v : Fin k → E := fun i ↦
-        mfderivWithin 𝓘(ℝ, E) I (extChartAt I α).symm (range I) (extChartAt I α x) (b i)
-      have hcast : ∀ (y : M), y = x →
-          (f y • riemannianVolumeForm o' y) v = f x * riemannianVolumeForm o' x v := by
-        intro y hy; subst hy
-        exact (riemannianVolumeForm o' y).smul_apply (f y) v
-      change (f ((extChartAt I α).symm (extChartAt I α x)) •
-          riemannianVolumeForm o' ((extChartAt I α).symm (extChartAt I α x))) v = _
-      rw [hcast _ hleft]
-      congr 1
-      exact congrArg (riemannianVolumeForm o' x) hframe
-    -- Evaluate `riemannianVolumeForm o' x (e.basisAt b hx_base)` via the Gram determinant and sign.
-    let _ := o'.fact_finrank_tangentSpace x
-    have hdet : (Matrix.gram ℝ (e.basisAt b hx_base)).det =
-        (chartGramMatrix (I := I) α x).det := by
-      rw [gram_basisAt_finBasis_reindex σe α hx_base, Matrix.det_submatrix_equiv_self]
-    have hor_iff : (e.basisAt b hx_base).orientation = o'.orientationAt x ↔
-        b.orientation = e.mapOrientation (Fin k) hx_base (o'.orientationAt x) := by
-      rw [Trivialization.basisAt, Module.Basis.orientation_map, Trivialization.mapOrientation_apply,
-        ← _root_.Orientation.map_symm, Equiv.symm_apply_eq]
-    have hmap_or : e.mapOrientation (Fin k) hx_base (o'.orientationAt x) =
-        l.chartOrientation α ⟨x, hα⟩ := by
-      simpa [o', e] using l.mapOrientation_orientationAt hα
-    have hsign_eq :
-        (Orientation.signBasis l.modelOrientation b : ℝ) * (l.signAt α x : ℝ) *
-          riemannianVolumeForm o' x (e.basisAt b hx_base) =
-        chartVolumeDensity (I := I) α x := by
-      rw [riemannianVolumeForm_apply, chartVolumeDensity_def, ← hdet]
-      have hsign : (Orientation.signBasis (l.chartOrientation α ⟨x, hα⟩) b : ℝ) =
-          (Orientation.signBasis l.modelOrientation b : ℝ) * (l.signAt α x : ℝ) := by
-        rw [l.chartOrientation_eq_ite α ⟨x, hα⟩, l.signAt_of_mem hα]
-        rcases Int.units_eq_one_or (l.sign α ⟨x, hα⟩) with hs | hs <;>
-          simp [hs, _root_.Orientation.signBasis_neg]
-      rw [← hsign]
-      rcases b.orientation_eq_or_eq_neg (l.chartOrientation α ⟨x, hα⟩) with hor_eq | hor_eq
-      · have hor : (e.basisAt b hx_base).orientation = o'.orientationAt x :=
-          hor_iff.2 (by rw [hmap_or, hor_eq])
-        rw [hor_eq, Orientation.signBasis_orientation, Units.val_one, Int.cast_one, one_mul,
-          (o'.orientationAt x).volumeForm_apply_eq_sqrt_det_gram _ hor]
-      · have hor : (e.basisAt b hx_base).orientation ≠ o'.orientationAt x := by
-          intro h
-          have h2 := hor_iff.1 h
-          rw [hmap_or, hor_eq] at h2
-          exact Module.Ray.ne_neg_self b.orientation h2
-        rw [hor_eq, Orientation.signBasis_neg, Orientation.signBasis_orientation,
-          Units.val_neg, Units.val_one, Int.cast_neg, Int.cast_one,
-          (o'.orientationAt x).volumeForm_apply_eq_neg_sqrt_det_gram _ hor]
-        ring
-    rw [RoughForm.signedInChartAt_apply_of_mem_source _ _ _ _ hx, hin]
-    have hmul : (Orientation.signBasis l.modelOrientation b : ℝ) *
-        ((l.signAt α x : ℝ) * (f x * riemannianVolumeForm o' x (e.basisAt b hx_base))) =
-        ((Orientation.signBasis l.modelOrientation b : ℝ) * (l.signAt α x : ℝ) *
-          riemannianVolumeForm o' x (e.basisAt b hx_base)) * f x := by ring
-    rw [hmul, hsign_eq]
-  -- Cover compact `M` by finitely many preferred chart sources and sum over `disjointed`.
-  have hsmooth : IsSmoothForm I 0 (fun x ↦ f x • riemannianVolumeForm o' x) := by
-    have : IsManifold I ((0 : WithTop ℕ∞) + 1) M := by
-      simpa using (inferInstance : IsManifold I 1 M)
-    have hvol0 : IsSmoothForm I 0 (riemannianVolumeForm o') :=
-      isSmoothForm_riemannianVolumeForm (n := 0) o'
-    have hf0 : ContMDiff I 𝓘(ℝ, ℝ) 0 f := contMDiff_zero_iff.mpr hf
-    exact hvol0.fun_smul hf0
-  have hint_top : IntegrableTopForm (fun x ↦ f x • riemannianVolumeForm o' x) :=
-    hsmooth.integrableTopForm (isClosed_tsupport _).isCompact b
-  obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover
-    (fun x : M ↦ (extChartAt I x).source) (fun x ↦ isOpen_extChartAt_source x)
-    fun x _ ↦ mem_iUnion.2 ⟨x, mem_extChartAt_source x⟩
-  let e_t : Fin t.card ≃ t := t.equivFin.symm
-  let α : Fin t.card → M := fun i ↦ (e_t i).1
-  let u : Fin t.card → Set M := fun i ↦ (extChartAt I (α i)).source
-  have hu_open : ∀ i, IsOpen (u i) := fun i ↦ isOpen_extChartAt_source (α i)
-  have hdisj_meas : ∀ i : Fin t.card, MeasurableSet (disjointed u i) := fun i ↦ by
-    rw [disjointed_eq_inter_compl]
-    exact (hu_open i).measurableSet.inter
-      (MeasurableSet.biInter (Set.to_countable _) fun j _ ↦ (hu_open j).measurableSet.compl)
-  have hu_cover : (⋃ i, u i) = univ := by
-    refine Subset.antisymm (subset_univ _) fun x _ ↦ ?_
-    obtain ⟨p, hp, hxp⟩ := mem_iUnion₂.1 (ht (mem_univ x))
-    exact mem_iUnion.2 ⟨e_t.symm ⟨p, hp⟩, by simpa [u, α] using hxp⟩
-  rw [integralTopForm_eq_sum_disjointed_chart_integrals l _ hint_top b α u hu_open
-      (fun _ ↦ Subset.rfl) (by rw [hu_cover]; exact subset_univ _), Finset.mul_sum]
-  have hterm (i : Fin t.card) :
-      (Orientation.signBasis l.modelOrientation b : ℝ) *
-        ∫ y in (extChartAt I (α i)) '' disjointed u i,
-          RoughForm.signedInChartAt (fun z ↦ f z • riemannianVolumeForm o' z)
-            b (α i) (fun x ↦ l.signAt (α i) x) y ∂b.addHaar =
-        ∫ x in disjointed u i, f x ∂riemannianVolume I M := by
-    rw [← integral_const_mul, hb_haar]
-    have hdisj_sub : disjointed u i ⊆ (chartAt H (α i)).source := by
-      rw [← extChartAt_source (I := I)]
-      exact disjointed_subset u i
-    rw [setIntegral_riemannianVolume_of_subset hdisj_sub (hdisj_meas i) f]
-    have himg_meas : MeasurableSet ((extChartAt I (α i)) '' disjointed u i) :=
-      (hdisj_meas i).image_extChartAt (α i) (disjointed_subset u i)
-    refine setIntegral_congr_fun himg_meas ?_
-    rintro y ⟨x, hx, rfl⟩
-    have hx_src : x ∈ (extChartAt I (α i)).source := disjointed_subset u i hx
-    dsimp only
-    rw [hpt (α i) hx_src, (extChartAt I (α i)).left_inv hx_src, smul_eq_mul]
-  simp_rw [hterm]
-  rw [← integral_biUnion_finset Finset.univ
-    (fun i _ ↦ hdisj_meas i)
-    (fun i _ j _ hij ↦ disjoint_disjointed (f := u) hij)
-    (fun i _ ↦ (hf.integrable_of_hasCompactSupport
-      (HasCompactSupport.of_compactSpace _)).integrableOn)]
-  have hbiu : (⋃ i ∈ (Finset.univ : Finset (Fin t.card)), disjointed u i) = univ := by
-    simp [iUnion_disjointed, hu_cover]
-  rw [hbiu, Measure.restrict_univ]
+/-! ### Part 1: Kähler volume form bridge and smooth Poisson solver for `Δ_{g_σ} u = f` -/
 
 section KahlerVolumeForm
 
@@ -284,20 +95,19 @@ private lemma exists_unitary_basis_of_tames {n : ℕ} (hn : Module.finrank ℂ E
 
 /-- Pointwise taming inequality for a Kähler form evaluated on `E`. -/
 private lemma kahler_tames_apply {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
-    (x : M) {v : E} (hv : v ≠ 0) : 0 < (σ.1 x) ![v, Complex.I • v] := by
+    (x : M) {v : E} (hv : v ≠ 0) : 0 < (σ.val x) ![v, Complex.I • v] := by
   let v' : TangentSpace 𝓘(ℝ, E) x := v
   have h := SmoothTwoForm.tames_iff.mp hσ.tames x v' hv
   have hL : σ.eval₂ x v' (SmoothAlmostComplexStructure.ofComplexManifold E M x v') =
-      (σ.1 x) ![v, Complex.I • v] := by
+      (σ.val x) ![v, Complex.I • v] := by
     rw [SmoothBundleForm.eval₂_apply σ x]
     congr 1; ext i; fin_cases i
     · rfl
     · exact SmoothAlmostComplexStructure.ofComplexManifold_apply (E := E) x v
   exact hL ▸ h
 
-/-- **Pointwise Kähler volume-form identity**: with `g_σ` installed as the Riemannian metric on
-`M` and `o` the canonical complex orientation, `(σ^n)_x = n! • dV_{g_σ}(x)` at every `x : M`. -/
-theorem wedgePow_eq_factorial_smul_riemannianVolumeForm
+/-- Pointwise Kähler volume-form identity: `(σ^n)_x = n! • dV_{g_σ}(x)` at every `x : M`. -/
+private lemma wedgePow_eq_factorial_smul_riemannianVolumeForm
     {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) {n : ℕ}
     (hn : Module.finrank ℂ E = n) (x : M) :
     let _ : FiniteDimensional ℝ E := .trans ℝ ℂ E
@@ -305,13 +115,13 @@ theorem wedgePow_eq_factorial_smul_riemannianVolumeForm
     let _ : RiemannianBundle (fun y : M ↦ TangentSpace 𝓘(ℝ, E) y) :=
       ⟨g.toRiemannianMetric⟩
     let o := (complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn))
-    (σ.wedgePow n).1 x = (n.factorial : ℝ) • riemannianVolumeForm o x := by
+    (σ.wedgePow n).val x = (n.factorial : ℝ) • riemannianVolumeForm o x := by
   dsimp only
   let _ : FiniteDimensional ℝ E := .trans ℝ ℂ E
   let g := hσ.toContMDiffRiemannianMetric
   let _ : RiemannianBundle (fun y : M ↦ TangentSpace 𝓘(ℝ, E) y) := ⟨g.toRiemannianMetric⟩
   let o := (complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn))
-  let σx : E [⋀^Fin 2]→L[ℝ] ℝ := σ.1 x
+  let σx : E [⋀^Fin 2]→L[ℝ] ℝ := σ.val x
   obtain ⟨b, hσ_eq⟩ := exists_unitary_basis_of_tames hn (η := σx)
     (eval_I_smul_eq_of_invariant hσ.invariant x) (fun v hv ↦ kahler_tames_apply hσ x hv)
   -- Build the reindexed real basis `br` of `TangentSpace 𝓘(ℝ, E) x = E`.
@@ -394,8 +204,8 @@ theorem wedgePow_eq_factorial_smul_riemannianVolumeForm
     exact b.complexOrientation_eq_reindex hn.symm
   -- Evaluate `(n!)⁻¹ • (σ^n)_x` on `ob` to get `1`.
   have hfact_pos : (0 : ℝ) < (n.factorial : ℝ) := by positivity
-  have heval : ((n.factorial : ℝ)⁻¹ • (σ.wedgePow n).1 x) ob = 1 := by
-    let ωx : E [⋀^Fin (2 * n)]→L[ℝ] ℝ := (σ.wedgePow n).1 x
+  have heval : ((n.factorial : ℝ)⁻¹ • (σ.wedgePow n).val x) ob = 1 := by
+    let ωx : E [⋀^Fin (2 * n)]→L[ℝ] ℝ := (σ.wedgePow n).val x
     let obE : Fin (2 * n) → E := ob
     have hpow : ωx = (stdFormOfBasis b (fun _ ↦ 1)).wedgePow n := by
       rw [show ωx = σx.wedgePow n from SmoothForm.wedgePow_apply σ n x, hσ_eq]
@@ -418,14 +228,14 @@ theorem wedgePow_eq_factorial_smul_riemannianVolumeForm
     change (n.factorial : ℝ)⁻¹ * ωx obE = 1
     rw [hpow, hval_b, inv_mul_cancel₀ hfact_pos.ne']
   have hEq := eq_riemannianVolumeForm_of_apply_orthonormal o x
-    ((n.factorial : ℝ)⁻¹ • (σ.wedgePow n).1 x) ob hob_or heval
+    ((n.factorial : ℝ)⁻¹ • (σ.wedgePow n).val x) ob hob_or heval
   rw [← hEq, smul_smul, mul_inv_cancel₀ hfact_pos.ne', one_smul]
 
-/-- **Kähler top-form integration equals `n!` times Riemannian volume integration** for any
+/-- Kähler top-form integration equals `n!` times Riemannian volume integration for any
 continuous function `f : M → ℝ`. -/
-theorem integralTopForm_funSMul_wedgePow_eq [CompactSpace M]
+private lemma integralTopForm_funSMul_wedgePow_eq [CompactSpace M]
     {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) {n : ℕ}
-    (hn : Module.finrank ℂ E = n) (hn1 : 1 ≤ n) {f : M → ℝ} (hf : Continuous f) :
+    (hn : Module.finrank ℂ E = n) {f : M → ℝ} (hf : Continuous f) :
     let _ : FiniteDimensional ℝ E := .trans ℝ ℂ E
     let _ : MeasurableSpace M := borel M
     let _ : BorelSpace M := ⟨rfl⟩
@@ -438,7 +248,7 @@ theorem integralTopForm_funSMul_wedgePow_eq [CompactSpace M]
     let _ : IsContinuousRiemannianBundle E (fun y : M ↦ TangentSpace 𝓘(ℝ, E) y) :=
       IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, E)) (n := ∞)
     let o := (complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn))
-    integralTopForm o (fun x ↦ f x • (σ.wedgePow n).1 x) =
+    integralTopForm o (fun x ↦ f x • (σ.wedgePow n).val x) =
       (n.factorial : ℝ) * ∫ x, f x ∂riemannianVolume 𝓘(ℝ, E) M := by
   dsimp only
   let _ : FiniteDimensional ℝ E := .trans ℝ ℂ E
@@ -449,33 +259,30 @@ theorem integralTopForm_funSMul_wedgePow_eq [CompactSpace M]
   let _ : IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E
       (fun y : M ↦ TangentSpace 𝓘(ℝ, E) y) :=
     Bundle.instIsContMDiffRiemannianBundle g
-  let _ : IsContMDiffRiemannianBundle 𝓘(ℝ, E) 0 E
-      (fun y : M ↦ TangentSpace 𝓘(ℝ, E) y) :=
-    IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
   let _ : IsContinuousRiemannianBundle E (fun y : M ↦ TangentSpace 𝓘(ℝ, E) y) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, E)) (n := ∞)
+  have : IsManifold 𝓘(ℝ, E) 1 M := IsManifold.of_le (m := 1) (n := ∞) (by simp)
   let o := (complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn))
-  have : NeZero (2 * n) := ⟨by omega⟩
-  have hfun : (fun x : M ↦ f x • (σ.wedgePow n).1 x) =
+  have hfun : (fun x : M ↦ f x • (σ.wedgePow n).val x) =
       fun x : M ↦ ((n.factorial : ℝ) * f x) • riemannianVolumeForm o x := by
     funext x
     have hw := wedgePow_eq_factorial_smul_riemannianVolumeForm hσ hn x
     dsimp only at hw
     rw [hw, smul_smul, mul_comm (f x)]
-  have hbridge := integralTopForm_smul_riemannianVolumeForm o
+  have hbridge := TauCeti.integralTopForm_smul_riemannianVolumeForm o
     (f := fun x ↦ (n.factorial : ℝ) * f x) (continuous_const.mul hf)
-  dsimp only at hbridge
+    (HasCompactSupport.of_compactSpace _)
   rw [hfun, hbridge, integral_const_mul]
 
 /-- **Global smooth Poisson solver for `Δ_{g_σ} u = f`**: if `∫_M f σⁿ = 0` on a compact
 connected Kähler manifold, there exists a smooth `u : M → ℝ` with `Δ_{g_σ} u = f`. -/
 theorem exists_smooth_kahlerLaplacian_eq [T2Space M] [CompactSpace M] [ConnectedSpace M]
     {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) {n : ℕ}
-    (hn : Module.finrank ℂ E = n) (hn1 : 1 ≤ n)
+    (hn : Module.finrank ℂ E = n) (_hn1 : 1 ≤ n)
     (f : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯)
     (hf : integralTopForm
       ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-      (fun x ↦ f x • (σ.wedgePow n).1 x) = 0) :
+      (fun x ↦ f x • (σ.wedgePow n).val x) = 0) :
     ∃ u : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯,
       ∀ x : M, hσ.kahlerLaplacian u x = f x := by
   let _ : FiniteDimensional ℝ E := .trans ℝ ℂ E
@@ -489,7 +296,7 @@ theorem exists_smooth_kahlerLaplacian_eq [T2Space M] [CompactSpace M] [Connected
   let _ : IsContinuousRiemannianBundle E (fun y : M ↦ TangentSpace 𝓘(ℝ, E) y) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, E)) (n := ∞)
   have hint_zero : ∫ x, f x ∂riemannianVolume 𝓘(ℝ, E) M = 0 := by
-    have hbridge := integralTopForm_funSMul_wedgePow_eq hσ hn hn1 (map_continuous f)
+    have hbridge := integralTopForm_funSMul_wedgePow_eq hσ hn (map_continuous f)
     dsimp only at hbridge
     rw [hf] at hbridge
     have hfact : (n.factorial : ℝ) ≠ 0 := by positivity
@@ -499,9 +306,9 @@ theorem exists_smooth_kahlerLaplacian_eq [T2Space M] [CompactSpace M] [Connected
   let negf : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯ :=
     ⟨fun x ↦ -(f x), f.contMDiff.neg⟩
   let flp : Lp ℝ 2 (riemannianVolume 𝓘(ℝ, E) M) :=
-    ContinuousMap.toLp 2 (riemannianVolume 𝓘(ℝ, E) M) ℝ (negf : C(M, ℝ))
+    ContinuousMap.toLp 2 (riemannianVolume 𝓘(ℝ, E) M) ℝ negf.toContinuousMap
   have hflp_ae : flp =ᵐ[riemannianVolume 𝓘(ℝ, E) M] negf :=
-    ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℝ) _ _
+    ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℝ) _ negf.toContinuousMap
   have hflp_int : ∫ x, flp x ∂riemannianVolume 𝓘(ℝ, E) M = 0 := by
     rw [integral_congr_ae hflp_ae]
     change ∫ x, -(f x) ∂riemannianVolume 𝓘(ℝ, E) M = 0
@@ -527,8 +334,6 @@ theorem exists_smooth_kahlerLaplacian_eq [T2Space M] [CompactSpace M] [Connected
 
 end KahlerVolumeForm
 
-end VolumeBridge
-
 /-! ### Part 2: standard Lean axioms Global `∂∂̄`-Lemma -/
 
 section GlobalDDbarLemma
@@ -538,46 +343,24 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensi
   [T2Space M] [CompactSpace M] [ConnectedSpace M]
 
 omit [FiniteDimensional ℂ E] [T2Space M] [CompactSpace M] [ConnectedSpace M] in
-/-- Evaluation of the smooth wedge equals the pointwise `realWedge` on `E`. -/
-private lemma smoothWedge_apply_eq_realWedge {k l : ℕ}
+/-- Evaluation of the smooth real wedge equals the pointwise `ContinuousAlternatingMap.wedge`
+on `E`. -/
+private lemma smoothWedge_apply_eq_wedge {k l : ℕ}
     (φ : SmoothForm 𝓘(ℝ, E) M ℝ k) (ψ : SmoothForm 𝓘(ℝ, E) M ℝ l) (x : M) :
-    ((φ.wedge ψ).1 x : E [⋀^Fin (k + l)]→L[ℝ] ℝ) = realWedge (E := E) (φ.1 x) (ψ.1 x) := by
-  refine ContinuousAlternatingMap.ext fun (v : Fin (k + l) → E) ↦ ?_
-  let φx : E [⋀^Fin k]→L[ℝ] ℝ := φ.1 x
-  let ψx : E [⋀^Fin l]→L[ℝ] ℝ := ψ.1 x
-  let v' : Fin (k + l) → TangentSpace 𝓘(ℝ, E) x := v
-  have hL : ((φ.wedge ψ).1 x) v' =
-      (↑k.factorial * ↑l.factorial : ℝ)⁻¹ •
-        ∑ p : Equiv.Perm (Fin (k + l)), Equiv.Perm.sign p •
-          ((ContinuousLinearMap.mul ℝ ℝ) ((φ.1 x) fun i ↦ v' (p (Fin.castAdd l i))))
-            ((ψ.1 x) fun j ↦ v' (p (Fin.natAdd k j))) := by
-    rw [SmoothForm.coe_wedge, RoughForm.wedge_def, RoughForm.wedgeWith_apply]
-  change ((φ.wedge ψ).1 x) v' = (realWedge (E := E) φx ψx) v
-  rw [hL, realWedge_apply]
-  rfl
-
-omit [FiniteDimensional ℂ E] [T2Space M] [CompactSpace M] [ConnectedSpace M] in
-/-- Every wedge power of a closed smooth two-form is closed (`mextDeriv (σ^k) = 0`). -/
-private lemma mextDeriv_wedgePow_eq_zero {σ : SmoothTwoForm 𝓘(ℝ, E) M}
-    (hclosed : mextDeriv σ.1 = 0) :
-    ∀ k : ℕ, mextDeriv (σ.wedgePow k).1 = 0
-  | 0 => by
-    ext x v
-    have h0 : (σ.wedgePow 0).1 = RoughForm.ofFunction 𝓘(ℝ, E) (fun _ : M ↦ (1 : ℝ)) := by
-      ext y w
-      rw [SmoothForm.wedgePow_apply, RoughForm.ofFunction_apply,
-        ContinuousAlternatingMap.wedgePow_zero_apply]
-    have hv : v = ![v 0] := by ext i; fin_cases i; rfl
-    rw [h0, hv, mextDeriv_ofFunction_apply]
-    have hmf : mfderiv 𝓘(ℝ, E) 𝓘(ℝ, ℝ) (fun _ : M ↦ (1 : ℝ)) x = 0 := mfderiv_const
-    simp [hmf]
-    rfl
-  | k + 1 => by
-    have ih := mextDeriv_wedgePow_eq_zero hclosed k
-    ext x v
-    rw [SmoothForm.wedgePow_succ, SmoothForm.coe_wedge, SmoothForm.mextDeriv_wedge_apply,
-      ih, hclosed, RoughForm.wedge_zero_left, RoughForm.wedge_zero_right]
-    simp
+    ((φ.wedge ψ).val x : E [⋀^Fin (k + l)]→L[ℝ] ℝ) =
+      ContinuousAlternatingMap.wedge (E := E) (φ.val x) (ψ.val x) := by
+  ext v
+  let φx : E [⋀^Fin k]→L[ℝ] ℝ := φ.val x
+  let ψx : E [⋀^Fin l]→L[ℝ] ℝ := ψ.val x
+  let vE : Fin (k + l) → E := v
+  have hL := SmoothForm.wedge_apply φ ψ x v
+  have hR : (φx.wedge ψx) vE =
+      (((k.factorial : ℝ) * (l.factorial : ℝ))⁻¹) •
+        ∑ σ : Equiv.Perm (Fin (k + l)), Equiv.Perm.sign σ •
+          (φx (fun i ↦ vE (σ (Fin.castAdd l i))) * ψx (fun j ↦ vE (σ (Fin.natAdd k j)))) := by
+    rw [ContinuousAlternatingMap.wedge_def, ContinuousAlternatingMap.pairedWedge_apply]
+    simp only [ContinuousLinearMap.mul_apply']
+  exact hL.trans hR.symm
 
 /-- **Under standard Lean axioms, global `∂∂̄`-lemma** on a compact connected Kähler manifold:
 every smooth
@@ -585,7 +368,7 @@ every smooth
 `F : M → ℝ`. -/
 theorem exists_eq_realIDelDelBar_of_exact {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {η : SmoothTwoForm 𝓘(ℝ, E) M}
-    (hη_exact : ∃ α : SmoothForm 𝓘(ℝ, E) M ℝ 1, mextDeriv α.1 = η.1)
+    (hη_exact : ∃ α : SmoothForm 𝓘(ℝ, E) M ℝ 1, mextDeriv α.val = η.val)
     (hη_inv : η.Invariant (SmoothAlmostComplexStructure.ofComplexManifold E M)) :
     ∃ F : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯, η = realIDelDelBar E F := by
   rcases Nat.eq_zero_or_pos (Module.finrank ℂ E) with hn0 | hn_pos
@@ -595,8 +378,8 @@ theorem exists_eq_realIDelDelBar_of_exact {σ : SmoothTwoForm 𝓘(ℝ, E) M} (h
     let _ : Subsingleton (TangentSpace 𝓘(ℝ, E) x) := hsub
     have hv0 : v 0 = v 1 := Subsingleton.elim _ _
     let z0 : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯ := 0
-    rw [(η.1 x).map_eq_zero_of_eq v hv0 (by decide : (0 : Fin 2) ≠ 1),
-      ((realIDelDelBar E z0).1 x).map_eq_zero_of_eq v hv0 (by decide : (0 : Fin 2) ≠ 1)]
+    rw [(η.val x).map_eq_zero_of_eq v hv0 (by decide : (0 : Fin 2) ≠ 1),
+      ((realIDelDelBar E z0).val x).map_eq_zero_of_eq v hv0 (by decide : (0 : Fin 2) ≠ 1)]
   · obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero hn_pos.ne'
     have hn : Module.finrank ℂ E = k + 1 := hk
     have hn1 : 1 ≤ k + 1 := Nat.succ_le_succ (Nat.zero_le k)
@@ -608,20 +391,20 @@ theorem exists_eq_realIDelDelBar_of_exact {σ : SmoothTwoForm 𝓘(ℝ, E) M} (h
       (_root_.finrank_real_of_complex E).trans (congrArg (2 * ·) hn)
     -- Pointwise `J`-invariance and taming predicates on `E`.
     have hσ_inv (x : M) := eval_I_smul_eq_of_invariant hσ.invariant x
-    have hσ_tame (x : M) (v : E) (hv : v ≠ 0) : 0 < σ.1 x ![v, Complex.I • v] :=
+    have hσ_tame (x : M) (v : E) (hv : v ≠ 0) : 0 < σ.val x ![v, Complex.I • v] :=
       kahler_tames_apply hσ x hv
     have hη_inv' (x : M) := eval_I_smul_eq_of_invariant hη_inv x
     -- Define the trace function `tr_η(x) = Re(tr(H_σ(x)⁻¹ H_η(x)))`.
     let trη : M → ℝ := fun x ↦
-      (((hermMatrixOfForm b (σ.1 x))⁻¹ * hermMatrixOfForm b (η.1 x)).trace).re
+      (((hermMatrixOfForm b (σ.val x))⁻¹ * hermMatrixOfForm b (η.val x)).trace).re
     -- Pointwise wedge identity: `(k + 1) • (σ^k ∧ η) = trη • σ^{k+1}`.
     let ω_top : SmoothForm 𝓘(ℝ, E) M ℝ (2 * k + 2) := (σ.wedgePow k).wedge η
     have hwedge_pt (x : M) :
-        ((k + 1 : ℕ) : ℝ) • ω_top.1 x = trη x • (σ.wedgePow (k + 1)).1 x := by
+        ((k + 1 : ℕ) : ℝ) • ω_top.val x = trη x • (σ.wedgePow (k + 1)).val x := by
       have h := pairedWedge_wedgePow_eq_trace_smul b (hσ_inv x) (hσ_tame x) (hη_inv' x)
-      change ((k + 1 : ℕ) : ℝ) • (((σ.wedgePow k).wedge η).1 x : E [⋀^Fin (2 * k + 2)]→L[ℝ] ℝ) =
-        trη x • ((σ.wedgePow (k + 1)).1 x : E [⋀^Fin (2 * (k + 1))]→L[ℝ] ℝ)
-      rw [smoothWedge_apply_eq_realWedge, SmoothForm.wedgePow_apply, SmoothForm.wedgePow_apply]
+      change ((k + 1 : ℕ) : ℝ) • (((σ.wedgePow k).wedge η).val x : E [⋀^Fin (2 * k + 2)]→L[ℝ] ℝ) =
+        trη x • ((σ.wedgePow (k + 1)).val x : E [⋀^Fin (2 * (k + 1))]→L[ℝ] ℝ)
+      rw [smoothWedge_apply_eq_wedge, SmoothForm.wedgePow_apply, SmoothForm.wedgePow_apply]
       exact h
     -- Smoothness of `trη`: locally express `trη` as a ratio of top-form chart coefficients.
     have htrη_cd : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ trη := by
@@ -632,8 +415,8 @@ theorem exists_eq_realIDelDelBar_of_exact {σ : SmoothTwoForm 𝓘(ℝ, E) M} (h
       let ev : (E [⋀^Fin (2 * k + 2)]→L[ℝ] ℝ) →L[ℝ] ℝ :=
         (ContinuousMultilinearMap.apply ℝ (fun _ : Fin (2 * k + 2) ↦ E) ℝ bR).comp
           (ContinuousAlternatingMap.toContinuousMultilinearMapCLM ℝ)
-      let num : E → ℝ := fun z ↦ RoughForm.inChartAt (I := 𝓘(ℝ, E)) ω_top.1 x₀ z bR
-      let den : E → ℝ := fun z ↦ RoughForm.inChartAt (I := 𝓘(ℝ, E)) (σ.wedgePow (k + 1)).1 x₀ z bR
+      let num : E → ℝ := fun z ↦ RoughForm.inChartAt (I := 𝓘(ℝ, E)) ω_top.val x₀ z bR
+      let den : E → ℝ := fun z ↦ RoughForm.inChartAt (I := 𝓘(ℝ, E)) (σ.wedgePow (k + 1)).val x₀ z bR
       have hnum_cd : ContDiffOn ℝ ∞ num (extChartAt 𝓘(ℝ, E) x₀).target := by
         have hform := ω_top.isSmoothForm.contDiffOn_inChartAt_interior_target x₀
         rw [(isOpen_extChartAt_target x₀).interior_eq] at hform
@@ -643,12 +426,12 @@ theorem exists_eq_realIDelDelBar_of_exact {σ : SmoothTwoForm 𝓘(ℝ, E) M} (h
         rw [(isOpen_extChartAt_target x₀).interior_eq] at hform
         exact ev.contDiff.comp_contDiffOn hform
       have hden_ne : den (extChartAt 𝓘(ℝ, E) x₀ x₀) ≠ 0 := by
-        have hne_form : ((σ.wedgePow (k + 1)).1 x₀ : E [⋀^Fin (2 * (k + 1))]→L[ℝ] ℝ) ≠ 0 := by
+        have hne_form : ((σ.wedgePow (k + 1)).val x₀ : E [⋀^Fin (2 * (k + 1))]→L[ℝ] ℝ) ≠ 0 := by
           obtain ⟨b0, hσ0⟩ := exists_unitary_basis_of_tames hn (hσ_inv x₀) (hσ_tame x₀)
           intro h0
           have hev := stdFormOfBasis_one_wedgePow_apply_finProdFinEquiv b0
           dsimp only at hev
-          have hpow : ((σ.wedgePow (k + 1)).1 x₀ : E [⋀^Fin (2 * (k + 1))]→L[ℝ] ℝ) =
+          have hpow : ((σ.wedgePow (k + 1)).val x₀ : E [⋀^Fin (2 * (k + 1))]→L[ℝ] ℝ) =
               (stdFormOfBasis b0 (fun _ ↦ 1)).wedgePow (k + 1) := by
             rw [SmoothForm.wedgePow_apply, hσ0]
             rfl
@@ -658,9 +441,9 @@ theorem exists_eq_realIDelDelBar_of_exact {σ : SmoothTwoForm 𝓘(ℝ, E) M} (h
           exact (Nat.cast_pos.mpr (Nat.factorial_pos (k + 1))).ne this
         intro hzero
         apply hne_form
-        let ω₀ : E [⋀^Fin (2 * (k + 1))]→L[ℝ] ℝ := (σ.wedgePow (k + 1)).1 x₀
+        let ω₀ : E [⋀^Fin (2 * (k + 1))]→L[ℝ] ℝ := (σ.wedgePow (k + 1)).val x₀
         have h2 : ω₀ bR = 0 := by
-          change RoughForm.inChartAt (I := 𝓘(ℝ, E)) (σ.wedgePow (k + 1)).1 x₀
+          change RoughForm.inChartAt (I := 𝓘(ℝ, E)) (σ.wedgePow (k + 1)).val x₀
             (extChartAt 𝓘(ℝ, E) x₀ x₀) bR = 0 at hzero
           rwa [RoughForm.inChartAt_extChartAt_self] at hzero
         refine ContinuousAlternatingMap.ext fun (v : Fin (2 * (k + 1)) → E) ↦ ?_
@@ -690,19 +473,19 @@ theorem exists_eq_realIDelDelBar_of_exact {σ : SmoothTwoForm 𝓘(ℝ, E) M} (h
           let u : Fin (2 * k + 2) → E := fun i ↦
             mfderivWithin 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) x₀).symm (range 𝓘(ℝ, E))
               (extChartAt 𝓘(ℝ, E) x₀ y) (bR i)
-          have hcast1 : ∀ (y' : M), y' = y → ω_top.1 y' u = ω_top.1 y u := by
+          have hcast1 : ∀ (y' : M), y' = y → ω_top.val y' u = ω_top.val y u := by
             intro y' hy'; subst hy'; rfl
           have hcast2 : ∀ (y' : M), y' = y →
-              (σ.wedgePow (k + 1)).1 y' u = (σ.wedgePow (k + 1)).1 y u := by
+              (σ.wedgePow (k + 1)).val y' u = (σ.wedgePow (k + 1)).val y u := by
             intro y' hy'; subst hy'; rfl
           change ((k + 1 : ℕ) : ℝ) *
-              ω_top.1 ((extChartAt 𝓘(ℝ, E) x₀).symm (extChartAt 𝓘(ℝ, E) x₀ y)) u =
-            trη y * (σ.wedgePow (k + 1)).1
+              ω_top.val ((extChartAt 𝓘(ℝ, E) x₀).symm (extChartAt 𝓘(ℝ, E) x₀ y)) u =
+            trη y * (σ.wedgePow (k + 1)).val
               ((extChartAt 𝓘(ℝ, E) x₀).symm (extChartAt 𝓘(ℝ, E) x₀ y)) u
           rw [hcast1 _ ((extChartAt 𝓘(ℝ, E) x₀).left_inv hy),
             hcast2 _ ((extChartAt 𝓘(ℝ, E) x₀).left_inv hy)]
-          let ωy : E [⋀^Fin (2 * k + 2)]→L[ℝ] ℝ := ω_top.1 y
-          let σy : E [⋀^Fin (2 * k + 2)]→L[ℝ] ℝ := (σ.wedgePow (k + 1)).1 y
+          let ωy : E [⋀^Fin (2 * k + 2)]→L[ℝ] ℝ := ω_top.val y
+          let σy : E [⋀^Fin (2 * k + 2)]→L[ℝ] ℝ := (σ.wedgePow (k + 1)).val y
           have h := congrArg (fun A : E [⋀^Fin (2 * k + 2)]→L[ℝ] ℝ ↦ A u)
             (show ((k + 1 : ℕ) : ℝ) • ωy = trη y • σy from hwedge_pt y)
           exact h
@@ -711,11 +494,14 @@ theorem exists_eq_realIDelDelBar_of_exact {σ : SmoothTwoForm 𝓘(ℝ, E) M} (h
         (contMDiffAt_extChartAt (I := 𝓘(ℝ, E)))).congr_of_eventuallyEq heq_ev
     -- Step 1: `∫ trη σ^{k+1} = 0` by Stokes' theorem on `σ^k ∧ η = d(σ^k ∧ α)`.
     obtain ⟨α, hα⟩ := hη_exact
-    have hσ_closed : mextDeriv σ.1 = 0 := (SmoothForm.isClosed_def _).mp hσ.isClosed
-    have hω_exact : mextDeriv ((σ.wedgePow k).wedge α).1 = ω_top.1 := by
-      have hclosed_pow : mextDeriv (σ.wedgePow k).1 = 0 := mextDeriv_wedgePow_eq_zero hσ_closed k
+    have hσ_closed : mextDeriv σ.val = 0 := (SmoothForm.isClosed_def _).mp hσ.isClosed
+    have hclosed_pow (j : ℕ) : mextDeriv (σ.wedgePow j).val = 0 := by
+      have : IsManifold 𝓘(ℝ, E) 2 M := IsManifold.of_le (m := 2) (n := ∞) (by simp)
+      exact (mem_closedForms 𝓘(ℝ, E) _).mp
+        (SmoothForm.wedgePow_mem_closedForms ((mem_closedForms 𝓘(ℝ, E) σ).mpr hσ_closed) j)
+    have hω_exact : mextDeriv ((σ.wedgePow k).wedge α).val = ω_top.val := by
       ext x v
-      rw [SmoothForm.coe_wedge, SmoothForm.mextDeriv_wedge_apply, hclosed_pow, hα,
+      rw [SmoothForm.coe_wedge, SmoothForm.mextDeriv_wedge_apply, hclosed_pow k, hα,
         RoughForm.wedge_zero_left]
       have hzero_l : (0 : RoughForm 𝓘(ℝ, E) M ℝ (2 * k + 1 + 1)) x
           (v ∘ Fin.cast (show 2 * k + 1 + 1 = 2 * k + 1 + 1 by omega)) = 0 := rfl
@@ -724,14 +510,14 @@ theorem exists_eq_realIDelDelBar_of_exact {σ : SmoothTwoForm 𝓘(ℝ, E) M} (h
       have hcast_v : v ∘ Fin.cast (show 2 * k + (1 + 1) = 2 * k + 1 + 1 by omega) = v := by
         funext i; exact congrArg v (Fin.ext rfl)
       rw [hcast_v, ← SmoothForm.coe_wedge]
-    have hint_ω : integralTopForm o ω_top.1 = 0 := by
+    have hint_ω : integralTopForm o ω_top.val = 0 := by
       rw [← hω_exact]
       exact integralTopForm_mextDeriv_eq_zero o (((σ.wedgePow k).wedge α).isSmoothForm.of_le
         (by simp)) (isClosed_tsupport _).isCompact
     have hint_trη :
-        integralTopForm o (fun x ↦ (2 * trη x) • (σ.wedgePow (k + 1)).1 x) = 0 := by
-      have hfun : (fun x : M ↦ (2 * trη x) • (σ.wedgePow (k + 1)).1 x) =
-          (2 * ((k + 1 : ℕ) : ℝ)) • ω_top.1 := by
+        integralTopForm o (fun x ↦ (2 * trη x) • (σ.wedgePow (k + 1)).val x) = 0 := by
+      have hfun : (fun x : M ↦ (2 * trη x) • (σ.wedgePow (k + 1)).val x) =
+          (2 * ((k + 1 : ℕ) : ℝ)) • ω_top.val := by
         funext x
         rw [Pi.smul_apply, mul_smul, ← hwedge_pt x, smul_smul]
       rw [hfun, integralTopForm_smul, hint_ω, mul_zero]
@@ -741,33 +527,33 @@ theorem exists_eq_realIDelDelBar_of_exact {σ : SmoothTwoForm 𝓘(ℝ, E) M} (h
     obtain ⟨F, hF⟩ := exists_smooth_kahlerLaplacian_eq hσ hn hn1 f_rhs hint_trη
     -- Step 3: Set `β = η - realIDelDelBar E F`; it is `d`-exact, `J`-invariant, `tr_σ β = 0`.
     let β : SmoothTwoForm 𝓘(ℝ, E) M := η - realIDelDelBar E F
-    have hβ_exact : mextDeriv (α - realHalfDC E F).1 = β.1 := by
+    have hβ_exact : mextDeriv (α - realHalfDC E F).val = β.val := by
       have hlin := map_sub (mextDerivₗ 𝓘(ℝ, E) 1) α (realHalfDC E F)
       have h1 := congrArg Subtype.val hlin
       simp only [mextDerivₗ_apply, Submodule.coe_sub] at h1
-      rw [show (α - realHalfDC E F).1 = α.1 - (realHalfDC E F).1 from rfl,
+      rw [show (α - realHalfDC E F).val = α.val - (realHalfDC E F).val from rfl,
         h1, hα, ← mextDerivₗ_apply, ← realIDelDelBar_def]
       rfl
     have hβ_inv (x : M) (u v : E) :
-        β.1 x ![Complex.I • u, Complex.I • v] = β.1 x ![u, v] := by
+        β.val x ![Complex.I • u, Complex.I • v] = β.val x ![u, v] := by
       have h1 := hη_inv' x u v
       have h2 := eval_I_smul_eq_of_invariant (invariant_realIDelDelBar F) x u v
-      change η.1 x ![Complex.I • u, Complex.I • v] -
-          (realIDelDelBar E F).1 x ![Complex.I • u, Complex.I • v] =
-        η.1 x ![u, v] - (realIDelDelBar E F).1 x ![u, v]
+      change η.val x ![Complex.I • u, Complex.I • v] -
+          (realIDelDelBar E F).val x ![Complex.I • u, Complex.I • v] =
+        η.val x ![u, v] - (realIDelDelBar E F).val x ![u, v]
       rw [h1, h2]
     have hβ_tr (x : M) :
-        (((hermMatrixOfForm b (σ.1 x))⁻¹ * hermMatrixOfForm b (β.1 x)).trace).re = 0 := by
+        (((hermMatrixOfForm b (σ.val x))⁻¹ * hermMatrixOfForm b (β.val x)).trace).re = 0 := by
       have hF_tr := kahlerLaplacian_eq_two_mul_trace b hσ F x (mem_extChartAt_source x)
       dsimp only at hF_tr
       rw [chartHerm_self b σ x, chartHerm_self b (realIDelDelBar E F) x] at hF_tr
       have hFx := hF x
       dsimp only [f_rhs, ContMDiffMap.coeFn_mk] at hFx
-      have hH_sub : hermMatrixOfForm b (β.1 x) =
-          hermMatrixOfForm b (η.1 x) - hermMatrixOfForm b ((realIDelDelBar E F).1 x) := by
-        let βx : E [⋀^Fin 2]→L[ℝ] ℝ := β.1 x
-        let ηx : E [⋀^Fin 2]→L[ℝ] ℝ := η.1 x
-        let fx : E [⋀^Fin 2]→L[ℝ] ℝ := (realIDelDelBar E F).1 x
+      have hH_sub : hermMatrixOfForm b (β.val x) =
+          hermMatrixOfForm b (η.val x) - hermMatrixOfForm b ((realIDelDelBar E F).val x) := by
+        let βx : E [⋀^Fin 2]→L[ℝ] ℝ := β.val x
+        let ηx : E [⋀^Fin 2]→L[ℝ] ℝ := η.val x
+        let fx : E [⋀^Fin 2]→L[ℝ] ℝ := (realIDelDelBar E F).val x
         change hermMatrixOfForm b βx = hermMatrixOfForm b ηx - hermMatrixOfForm b fx
         ext i j
         rw [Matrix.sub_apply, hermMatrixOfForm_apply, hermMatrixOfForm_apply,
@@ -777,8 +563,8 @@ theorem exists_eq_realIDelDelBar_of_exact {σ : SmoothTwoForm 𝓘(ℝ, E) M} (h
         push_cast
         ring
       rw [hH_sub, Matrix.mul_sub, Matrix.trace_sub, Complex.sub_re]
-      have htr_F : (((hermMatrixOfForm b (σ.1 x))⁻¹ *
-          hermMatrixOfForm b ((realIDelDelBar E F).1 x)).trace).re = trη x := by
+      have htr_F : (((hermMatrixOfForm b (σ.val x))⁻¹ *
+          hermMatrixOfForm b ((realIDelDelBar E F).val x)).trace).re = trη x := by
         linarith
       rw [htr_F]
       exact sub_self _
@@ -788,8 +574,8 @@ theorem exists_eq_realIDelDelBar_of_exact {σ : SmoothTwoForm 𝓘(ℝ, E) M} (h
       | zero =>
         refine Subtype.ext (funext fun x ↦ ?_)
         -- In complex dimension 1, `1 × 1` trace zero with `H_σ > 0` gives `H_β = 0`.
-        let σx : E [⋀^Fin 2]→L[ℝ] ℝ := σ.1 x
-        let βx : E [⋀^Fin 2]→L[ℝ] ℝ := β.1 x
+        let σx : E [⋀^Fin 2]→L[ℝ] ℝ := σ.val x
+        let βx : E [⋀^Fin 2]→L[ℝ] ℝ := β.val x
         have htr0 : (((hermMatrixOfForm b σx)⁻¹ * hermMatrixOfForm b βx).trace).re = 0 := hβ_tr x
         have hHσ_pos : 0 < (hermMatrixOfForm b σx 0 0).re := by
           have h := hσ_tame x (b 0) (b.ne_zero 0)
@@ -853,15 +639,14 @@ theorem exists_eq_realIDelDelBar_of_exact {σ : SmoothTwoForm 𝓘(ℝ, E) M} (h
         -- Complex dimension `m + 2 ≥ 2`: primitive Hodge–Riemann inequality + Stokes.
         let ψ_top : SmoothForm 𝓘(ℝ, E) M ℝ (2 * (m + 2)) :=
           ((σ.wedgePow m).wedge β).wedge β
-        have hψ_exact : mextDeriv (((σ.wedgePow m).wedge β).wedge (α - realHalfDC E F)).1 =
-            ψ_top.1 := by
-          have hβ_closed : mextDeriv β.1 = 0 := by
+        have hψ_exact : mextDeriv (((σ.wedgePow m).wedge β).wedge (α - realHalfDC E F)).val =
+            ψ_top.val := by
+          have hβ_closed : mextDeriv β.val = 0 := by
             rw [← hβ_exact]
             exact SmoothForm.mextDeriv_mextDeriv (α - realHalfDC E F)
-          have hclosed_left : mextDeriv ((σ.wedgePow m).wedge β).1 = 0 := by
-            have hσm_cl : mextDeriv (σ.wedgePow m).1 = 0 := mextDeriv_wedgePow_eq_zero hσ_closed m
+          have hclosed_left : mextDeriv ((σ.wedgePow m).wedge β).val = 0 := by
             ext x v
-            rw [SmoothForm.coe_wedge, SmoothForm.mextDeriv_wedge_apply, hσm_cl, hβ_closed,
+            rw [SmoothForm.coe_wedge, SmoothForm.mextDeriv_wedge_apply, hclosed_pow m, hβ_closed,
               RoughForm.wedge_zero_left, RoughForm.wedge_zero_right]
             simp
           ext x v
@@ -876,56 +661,57 @@ theorem exists_eq_realIDelDelBar_of_exact {σ : SmoothTwoForm 𝓘(ℝ, E) M} (h
               v ∘ Fin.cast (show 2 * m + 2 + (1 + 1) = 2 * m + 2 + 1 + 1 by omega) = v := by
             funext i; exact congrArg v (Fin.ext rfl)
           rw [hcast_v, ← SmoothForm.coe_wedge]
-        have hint_ψ : integralTopForm o ψ_top.1 = 0 := by
+        have hint_ψ : integralTopForm o ψ_top.val = 0 := by
           rw [← hψ_exact]
           exact integralTopForm_mextDeriv_eq_zero o
             ((((σ.wedgePow m).wedge β).wedge (α - realHalfDC E F)).isSmoothForm.of_le (by simp))
             (isClosed_tsupport _).isCompact
-        have hint_neg : integralTopForm o (-ψ_top.1) = 0 := by
-          have hneg : (-ψ_top.1 : RoughForm 𝓘(ℝ, E) M ℝ (2 * (m + 2))) = (-1 : ℝ) • ψ_top.1 := by
+        have hint_neg : integralTopForm o (-ψ_top.val) = 0 := by
+          have hneg : (-ψ_top.val : RoughForm 𝓘(ℝ, E) M ℝ (2 * (m + 2))) =
+              (-1 : ℝ) • ψ_top.val := by
             ext x v; simp
           rw [hneg, integralTopForm_smul, hint_ψ, mul_zero]
         -- Pointwise nonpositivity of `ψ_top` relative to `σ^{m+2}`.
-        have hpt_hr (x : M) : ∃ c : ℝ, c ≤ 0 ∧ (c = 0 ↔ β.1 x = 0) ∧
-            (((m + 2 : ℕ) : ℝ) * ((m + 1 : ℕ) : ℝ)) • ψ_top.1 x =
-              c • (σ.wedgePow (m + 2)).1 x := by
+        have hpt_hr (x : M) : ∃ c : ℝ, c ≤ 0 ∧ (c = 0 ↔ β.val x = 0) ∧
+            (((m + 2 : ℕ) : ℝ) * ((m + 1 : ℕ) : ℝ)) • ψ_top.val x =
+              c • (σ.wedgePow (m + 2)).val x := by
           obtain ⟨c, hceq, hcond⟩ :=
             pairedWedge_pairedWedge_wedgePow_eq_smul b (hσ_inv x) (hσ_tame x) (hβ_inv x)
           obtain ⟨hle, hiff⟩ := hcond (hβ_tr x)
           refine ⟨c, hle, hiff, ?_⟩
           change (((m + 2 : ℕ) : ℝ) * ((m + 1 : ℕ) : ℝ)) •
-            ((((σ.wedgePow m).wedge β).wedge β).1 x : E [⋀^Fin (2 * (m + 2))]→L[ℝ] ℝ) =
-            c • ((σ.wedgePow (m + 2)).1 x : E [⋀^Fin (2 * (m + 2))]→L[ℝ] ℝ)
-          rw [smoothWedge_apply_eq_realWedge, smoothWedge_apply_eq_realWedge,
+            ((((σ.wedgePow m).wedge β).wedge β).val x : E [⋀^Fin (2 * (m + 2))]→L[ℝ] ℝ) =
+            c • ((σ.wedgePow (m + 2)).val x : E [⋀^Fin (2 * (m + 2))]→L[ℝ] ℝ)
+          rw [smoothWedge_apply_eq_wedge, smoothWedge_apply_eq_wedge,
             SmoothForm.wedgePow_apply, SmoothForm.wedgePow_apply]
           exact hceq
         have hpos_vol (x : M) (cB : Basis (Fin (2 * (m + 2))) ℝ (TangentSpace 𝓘(ℝ, E) x))
-            (hcB : cB.orientation = o.orientationAt x) : 0 < (σ.wedgePow (m + 2)).1 x cB := by
+            (hcB : cB.orientation = o.orientationAt x) : 0 < (σ.wedgePow (m + 2)).val x cB := by
           let g := hσ.toContMDiffRiemannianMetric
           let _ : RiemannianBundle (fun y : M ↦ TangentSpace 𝓘(ℝ, E) y) := ⟨g.toRiemannianMetric⟩
           let _ := o.fact_finrank_tangentSpace x
           have hw := wedgePow_eq_factorial_smul_riemannianVolumeForm hσ hn x
           dsimp only at hw
-          rw [hw, ContinuousAlternatingMap.smul_apply, smul_eq_mul, riemannianVolumeForm_apply,
+          rw [hw, smul_apply, smul_eq_mul, riemannianVolumeForm_apply,
             (o.orientationAt x).volumeForm_apply_eq_sqrt_det_gram cB hcB]
           have hfact : (0 : ℝ) < ((m + 2).factorial : ℝ) := by positivity
           have hgram_pos : (Matrix.gram ℝ cB).PosDef :=
             Matrix.posDef_gram_iff_linearIndependent.mpr cB.linearIndependent
           exact mul_pos hfact (Real.sqrt_pos.mpr hgram_pos.det_pos)
         have hnn (x : M) (cB : Basis (Fin (2 * (m + 2))) ℝ (TangentSpace 𝓘(ℝ, E) x))
-            (hcB : cB.orientation = o.orientationAt x) : 0 ≤ (-ψ_top.1) x cB := by
+            (hcB : cB.orientation = o.orientationAt x) : 0 ≤ (-ψ_top.val) x cB := by
           obtain ⟨c, hc_le, -, hceq⟩ := hpt_hr x
           have hcoeff_pos : (0 : ℝ) < ((m + 2 : ℕ) : ℝ) * ((m + 1 : ℕ) : ℝ) := by
             positivity
           have hev := congrArg
             (fun A : TangentSpace 𝓘(ℝ, E) x [⋀^Fin (2 * (m + 2))]→L[ℝ] ℝ ↦ A cB) hceq
-          simp only [ContinuousAlternatingMap.smul_apply, smul_eq_mul] at hev
-          have hψ_le : ψ_top.1 x cB ≤ 0 := by
-            have hmul : (((m + 2 : ℕ) : ℝ) * ((m + 1 : ℕ) : ℝ)) * ψ_top.1 x cB ≤ 0 := by
+          simp only [smul_apply, smul_eq_mul] at hev
+          have hψ_le : ψ_top.val x cB ≤ 0 := by
+            have hmul : (((m + 2 : ℕ) : ℝ) * ((m + 1 : ℕ) : ℝ)) * ψ_top.val x cB ≤ 0 := by
               rw [hev]
               exact mul_nonpos_of_nonpos_of_nonneg hc_le (hpos_vol x cB hcB).le
             exact nonpos_of_mul_nonpos_right hmul hcoeff_pos
-          change -(ψ_top.1 x cB) ≥ 0
+          change -(ψ_top.val x cB) ≥ 0
           linarith
         refine Subtype.ext (funext fun x₀ ↦ ?_)
         by_contra hne
@@ -935,18 +721,18 @@ theorem exists_eq_realIDelDelBar_of_exact {σ : SmoothTwoForm 𝓘(ℝ, E) M} (h
         let b₀ : Basis (Fin (2 * (m + 2))) ℝ (TangentSpace 𝓘(ℝ, E) x₀) :=
           bE.adjustToOrientation (o.orientationAt x₀)
         have hb₀ : b₀.orientation = o.orientationAt x₀ := bE.orientation_adjustToOrientation _
-        have hpos₀ : 0 < (-ψ_top.1) x₀ b₀ := by
+        have hpos₀ : 0 < (-ψ_top.val) x₀ b₀ := by
           have hcoeff_pos : (0 : ℝ) < ((m + 2 : ℕ) : ℝ) * ((m + 1 : ℕ) : ℝ) := by
             positivity
           have hev := congrArg
             (fun A : TangentSpace 𝓘(ℝ, E) x₀ [⋀^Fin (2 * (m + 2))]→L[ℝ] ℝ ↦ A b₀)
             hceq₀
-          simp only [ContinuousAlternatingMap.smul_apply, smul_eq_mul] at hev
-          have hmul : (((m + 2 : ℕ) : ℝ) * ((m + 1 : ℕ) : ℝ)) * ψ_top.1 x₀ b₀ < 0 := by
+          simp only [smul_apply, smul_eq_mul] at hev
+          have hmul : (((m + 2 : ℕ) : ℝ) * ((m + 1 : ℕ) : ℝ)) * ψ_top.val x₀ b₀ < 0 := by
             rw [hev]
             exact mul_neg_of_neg_of_pos hc₀_neg (hpos_vol x₀ b₀ hb₀)
-          have hψ_neg : ψ_top.1 x₀ b₀ < 0 := neg_of_mul_neg_right hmul hcoeff_pos.le
-          change 0 < -(ψ_top.1 x₀ b₀)
+          have hψ_neg : ψ_top.val x₀ b₀ < 0 := neg_of_mul_neg_right hmul hcoeff_pos.le
+          change 0 < -(ψ_top.val x₀ b₀)
           linarith
         have hstrict := integralTopForm_pos o (ψ_top.isSmoothForm.neg.of_le bot_le)
           (isClosed_tsupport _).isCompact hnn ⟨x₀, b₀, hb₀, hpos₀⟩

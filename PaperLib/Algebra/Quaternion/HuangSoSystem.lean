@@ -11,8 +11,8 @@ This module develops negative-parameter ordered-field and real division quaterni
 `ℍ[K,α,β] = QuaternionAlgebra K α 0 β` (`α < 0`, `β < 0`) together with the Huang–So auxiliary
 cubic and coupled real polynomial system over `ℝ`:
 
-1. **Negative-parameter division quaternion algebras**: positive-definiteness of `normForm α 0 β`
-   for `α < 0`, `β < 0`, totalized norm-inversion `QuaternionAlgebra.normInv`, unit criteria,
+1. **Negative-parameter division quaternion algebras**: totalized norm-inversion
+   `QuaternionAlgebra.normInv`, unit criteria (via `QuaternionAlgebra.posDef_normForm_of_neg`),
    explicit `ℝ`-algebra isomorphism `QuaternionAlgebra.realDivEquiv : ℍ[ℝ,α,β] ≃ₐ[ℝ] ℍ[ℝ]`
    (and agreement with `TauCeti`'s generator-rescaling equivalences), split zero-norm witnesses
    for `0 < α` or `0 < β`, and non-commutativity when `(2 : R) ≠ 0`.
@@ -24,11 +24,10 @@ cubic and coupled real polynomial system over `ℝ`:
 
 ## Main declarations
 
-* `QuaternionAlgebra.normForm_nonneg_of_neg`, `QuaternionAlgebra.normForm_eq_zero_iff_of_neg`,
-  `QuaternionAlgebra.normForm_pos_of_ne_zero_of_neg`, `QuaternionAlgebra.isUnit_of_ne_zero_of_neg`,
-  `QuaternionAlgebra.isUnit_iff_ne_zero_of_neg`, `QuaternionAlgebra.normInv`,
-  `QuaternionAlgebra.mul_normInv_of_ne_zero`, `QuaternionAlgebra.normInv_mul_of_ne_zero`,
-  `QuaternionAlgebra.realDivEquiv`, `QuaternionAlgebra.realDivEquiv_eq_rescale`,
+* `QuaternionAlgebra.isUnit_of_ne_zero_of_neg`, `QuaternionAlgebra.isUnit_iff_ne_zero_of_neg`,
+  `QuaternionAlgebra.normInv`, `QuaternionAlgebra.mul_normInv_of_ne_zero`,
+  `QuaternionAlgebra.normInv_mul_of_ne_zero`, `QuaternionAlgebra.realDivEquiv`,
+  `QuaternionAlgebra.realDivEquiv_eq_rescale`,
   `QuaternionAlgebra.exists_ne_zero_normForm_eq_zero_of_pos_left`,
   `QuaternionAlgebra.exists_ne_zero_normForm_eq_zero_of_pos_right`,
   `QuaternionAlgebra.exists_mul_ne_comm`
@@ -41,6 +40,12 @@ cubic and coupled real polynomial system over `ℝ`:
   `QuaternionAlgebra.isHuangSoSystemSol_and_nonneg_iff`,
   `QuaternionAlgebra.ncard_isHuangSoSystemSol_le_two`,
   `QuaternionAlgebra.finite_isHuangSoSystemSol`
+
+## References
+
+* Geanina Zaharia, Diana-Rodica Munteanu, *A Method for Solving quadratic Equations in Real
+  Quaternion Algebra by using Scilab software*, arXiv:2304.08930 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -51,44 +56,6 @@ open scoped Quaternion
 namespace QuaternionAlgebra
 
 /-! ### 1. Negative-parameter division quaternion algebras -/
-
-section OrderedDivision
-
-variable {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
-
-/-- When `α < 0` and `β < 0`, the reduced norm `normForm α 0 β q` is non-negative. -/
-theorem normForm_nonneg_of_neg {α β : R} (hα : α < 0) (hβ : β < 0) (q : ℍ[R,α,β]) :
-    0 ≤ normForm α 0 β q := by
-  rw [normForm_apply_coordinates]
-  have h1 : 0 ≤ q.re ^ 2 := sq_nonneg q.re
-  have h2 : 0 ≤ (-α) * q.imI ^ 2 := mul_nonneg (neg_pos.mpr hα).le (sq_nonneg q.imI)
-  have h3 : 0 ≤ (-β) * q.imJ ^ 2 := mul_nonneg (neg_pos.mpr hβ).le (sq_nonneg q.imJ)
-  have h4 : 0 ≤ (α * β) * q.imK ^ 2 := mul_nonneg (mul_pos_of_neg_of_neg hα hβ).le (sq_nonneg q.imK)
-  linarith
-
-/-- When `α < 0` and `β < 0`, `normForm α 0 β q = 0 ↔ q = 0`. -/
-theorem normForm_eq_zero_iff_of_neg {α β : R} (hα : α < 0) (hβ : β < 0) (q : ℍ[R,α,β]) :
-    normForm α 0 β q = 0 ↔ q = 0 := by
-  refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
-  rw [normForm_apply_coordinates] at h
-  have h0 : 0 ≤ q.re ^ 2 := sq_nonneg q.re
-  have h1 : 0 ≤ (-α) * q.imI ^ 2 := mul_nonneg (neg_pos.mpr hα).le (sq_nonneg q.imI)
-  have h2 : 0 ≤ (-β) * q.imJ ^ 2 := mul_nonneg (neg_pos.mpr hβ).le (sq_nonneg q.imJ)
-  have h3 : 0 ≤ (α * β) * q.imK ^ 2 := mul_nonneg (mul_pos_of_neg_of_neg hα hβ).le (sq_nonneg q.imK)
-  exact QuaternionAlgebra.ext (sq_eq_zero_iff.mp (by linarith))
-    (sq_eq_zero_iff.mp ((mul_eq_zero.mp (by linarith)).resolve_left (neg_pos.mpr hα).ne'))
-    (sq_eq_zero_iff.mp ((mul_eq_zero.mp (by linarith)).resolve_left (neg_pos.mpr hβ).ne'))
-    (sq_eq_zero_iff.mp
-      ((mul_eq_zero.mp (by linarith)).resolve_left (mul_pos_of_neg_of_neg hα hβ).ne'))
-
-/-- When `α < 0` and `β < 0`, every nonzero quaternion in `ℍ[R,α,β]` has strictly positive
-reduced norm. -/
-theorem normForm_pos_of_ne_zero_of_neg {α β : R} (hα : α < 0) (hβ : β < 0) {q : ℍ[R,α,β]}
-    (hq : q ≠ 0) : 0 < normForm α 0 β q :=
-  lt_of_le_of_ne (normForm_nonneg_of_neg hα hβ q)
-    (Ne.symm (mt (normForm_eq_zero_iff_of_neg hα hβ q).mp hq))
-
-end OrderedDivision
 
 section FieldNormInv
 
@@ -148,7 +115,7 @@ in `ℍ[K,α,β]` is a unit. -/
 theorem isUnit_of_ne_zero_of_neg {α β : K} (hα : α < 0) (hβ : β < 0) {q : ℍ[K,α,β]}
     (hq : q ≠ 0) : IsUnit q := by
   rw [isUnit_iff_normForm_isUnit, isUnit_iff_ne_zero]
-  exact (normForm_pos_of_ne_zero_of_neg hα hβ hq).ne'
+  exact (posDef_normForm_of_neg hα hβ q hq).ne'
 
 /-- Over a strict linearly ordered field with `α < 0` and `β < 0`, `q` is a unit if and only if
 `q ≠ 0`. -/
@@ -160,13 +127,13 @@ theorem isUnit_iff_ne_zero_of_neg {α β : K} (hα : α < 0) (hβ : β < 0) (q :
 every nonzero quaternion `q`. -/
 theorem mul_normInv_of_neg {α β : K} (hα : α < 0) (hβ : β < 0) {q : ℍ[K,α,β]}
     (hq : q ≠ 0) : q * normInv α β q = 1 :=
-  mul_normInv_of_ne_zero (normForm_pos_of_ne_zero_of_neg hα hβ hq).ne'
+  mul_normInv_of_ne_zero (posDef_normForm_of_neg hα hβ q hq).ne'
 
 /-- Over a strict linearly ordered field with `α < 0` and `β < 0`, `normInv α β q * q = 1` for
 every nonzero quaternion `q`. -/
 theorem normInv_mul_of_neg {α β : K} (hα : α < 0) (hβ : β < 0) {q : ℍ[K,α,β]}
     (hq : q ≠ 0) : normInv α β q * q = 1 :=
-  normInv_mul_of_ne_zero (normForm_pos_of_ne_zero_of_neg hα hβ hq).ne'
+  normInv_mul_of_ne_zero (posDef_normForm_of_neg hα hβ q hq).ne'
 
 end OrderedFieldDivision
 
@@ -193,7 +160,7 @@ noncomputable def realDivEquiv (α β : ℝ) (hα : α < 0) (hβ : β < 0) :
     have hsb : Real.sqrt (-β) ^ 2 = -β := Real.sq_sqrt (neg_pos.mpr hβ).le
     ext <;> simp <;> ring_nf <;> simp only [hsa, hsb] <;> ring
   map_add' _ _ := by ext <;> simp <;> ring
-  commutes' r := by ext <;> simp [algebraMap_eq]
+  map_smul' r q := by ext <;> simp <;> ring
 
 /-- Coordinate evaluation formula for `QuaternionAlgebra.realDivEquiv`. -/
 theorem realDivEquiv_apply (α β : ℝ) (hα : α < 0) (hβ : β < 0) (q : ℍ[ℝ,α,β]) :

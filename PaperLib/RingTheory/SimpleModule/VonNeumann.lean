@@ -75,6 +75,11 @@ Jacobson radicals in commutative hereditary rings, and concrete finite-ring witn
   `Ideal.isMaximal_span_two_zmod_four`, `Module.isSimpleModule_quotient_span_two_zmod_four`,
   `Module.singularSubmodule_quotient_span_two_zmod_four_eq_top`,
   `Module.not_injective_quotient_span_two_zmod_four`.
+
+## References
+
+* Rameez Raja, Shariefuddin Pirzada, *Essential ideals represented by mod-annihilators of
+  modules*, arXiv:2203.02463 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -186,7 +191,7 @@ private lemma baer_quotient_of_isMaximal_of_apply_eq_zero {R : Type*} [CommRing 
   intro I g
   by_cases hIm : I ≤ m
   · exact ⟨0, fun x hx ↦ (hkill I g x hx (hIm hx)).symm⟩
-  · obtain ⟨b, hbI, hbm⟩ := IsConcreteLE.not_le_iff_exists.mp hIm
+  · obtain ⟨b, hbI, hbm⟩ := not_le_iff_exists_mem_notMem.mp hIm
     obtain ⟨r, m₀, hm₀, hrm⟩ := hm.exists_inv hbm
     have hrbI : r * b ∈ I := I.mul_mem_left r hbI
     refine ⟨LinearMap.toSpanSingleton R (R ⧸ m) (g ⟨r * b, hrbI⟩), fun x hxI ↦ ?_⟩
@@ -388,16 +393,16 @@ private noncomputable def disjointSupEquiv {R : Type*} [Ring R] {M : Type*} [Add
     (I × J) ≃ₗ[R] ↥(I ⊔ J) :=
   LinearEquiv.ofBijective
     ((I.subtype.coprod J.subtype).codRestrict (I ⊔ J) fun p ↦
-      add_mem (Submodule.mem_sup_left p.1.2) (Submodule.mem_sup_right p.2.2))
+      add_mem (Submodule.mem_sup_left p.1.property) (Submodule.mem_sup_right p.2.property))
     ⟨fun ⟨a₁, b₁⟩ ⟨a₂, b₂⟩ hab ↦ by
       have hsum : (a₁ : M) + (b₁ : M) = (a₂ : M) + (b₂ : M) := congrArg Subtype.val hab
       have ha_mem : (a₁ : M) - (a₂ : M) ∈ I ⊓ J :=
-        ⟨sub_mem a₁.2 a₂.2, by
+        ⟨sub_mem a₁.property a₂.property, by
           have heq : (a₁ : M) - (a₂ : M) = (b₂ : M) - (b₁ : M) := by
             rw [sub_eq_sub_iff_add_eq_add, add_comm (b₂ : M)]
             exact hsum
           rw [heq]
-          exact sub_mem b₂.2 b₁.2⟩
+          exact sub_mem b₂.property b₁.property⟩
       have ha0 : a₁ = a₂ := Subtype.ext (sub_eq_zero.mp ((Submodule.mem_bot R).mp (hIJ ▸ ha_mem)))
       subst ha0
       exact Prod.ext rfl (Subtype.ext (add_left_cancel hsum)),
@@ -407,7 +412,7 @@ private noncomputable def disjointSupEquiv {R : Type*} [Ring R] {M : Type*} [Add
 
 private lemma disjointSupEquiv_inl {R : Type*} [Ring R] {M : Type*} [AddCommGroup M]
     [Module R M] {I J : Submodule R M} (hIJ : I ⊓ J = ⊥) (x : I) :
-    disjointSupEquiv hIJ (x, 0) = ⟨(x : M), Submodule.mem_sup_left x.2⟩ := by
+    disjointSupEquiv hIJ (x, 0) = ⟨(x : M), Submodule.mem_sup_left x.property⟩ := by
   ext
   change (x : M) + 0 = (x : M)
   exact add_zero (x : M)
@@ -451,7 +456,7 @@ theorem Ring.isVonNeumannRegular_iff_isLeftNonsingular_and_forall_isEssential_ja
         simp [g₁, hsymm]
       have hg₁_surj : Function.Surjective g₁ := fun s ↦ by
         obtain ⟨x, rfl⟩ := hg_surj s
-        exact ⟨⟨x.1, Submodule.mem_sup_left x.2⟩, hg₁_I x.1 x.2⟩
+        exact ⟨⟨x.val, Submodule.mem_sup_left x.property⟩, hg₁_I x.val x.property⟩
       let K : Ideal R := Submodule.map (I ⊔ J).subtype (LinearMap.ker g₁)
       have hmem_K_iff : ∀ z : ↥(I ⊔ J), (z : R) ∈ K ↔ z ∈ LinearMap.ker g₁ := fun z ↦
         ⟨fun ⟨w, hw, hwz⟩ ↦ (I ⊔ J).injective_subtype hwz ▸ hw, fun hz ↦ ⟨z, hz, rfl⟩⟩
@@ -465,17 +470,17 @@ theorem Ring.isVonNeumannRegular_iff_isLeftNonsingular_and_forall_isEssential_ja
             rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
             intro m hm
             have hmK : (m : R) ∈ K :=
-              (hmem_K_iff ⟨m.1, m.2.1⟩).mpr (LinearMap.mem_ker.mp hm)
-            have hm0 : (m : R) ∈ K ⊓ L := ⟨hmK, m.2.2⟩
+              (hmem_K_iff ⟨m.val, m.property.1⟩).mpr (LinearMap.mem_ker.mp hm)
+            have hm0 : (m : R) ∈ K ⊓ L := ⟨hmK, m.property.2⟩
             exact Subtype.ext ((Submodule.mem_bot R).mp (hKL ▸ hm0))
           exact ((Ring.isLeftNonsingular_iff R).mp hns).singularSubmodule_ne_top_of_ne_bot hne
             (Module.singularSubmodule_eq_top_of_injective hres_inj hsing)
         exact TauCeti.isEssential_iff.mp hIJ_ess L hM₀_bot
       let N : Submodule R (R ⧸ K) := Submodule.map K.mkQ (I ⊔ J)
       let qN : ↥(I ⊔ J) →ₗ[R] N :=
-        (K.mkQ ∘ₗ (I ⊔ J).subtype).codRestrict N fun z ↦ Submodule.mem_map_of_mem z.2
+        (K.mkQ ∘ₗ (I ⊔ J).subtype).codRestrict N fun z ↦ Submodule.mem_map_of_mem z.property
       have hqN_surj : Function.Surjective qN := fun y ↦ by
-        rcases Submodule.mem_map.mp y.2 with ⟨r, hr, hry⟩
+        rcases Submodule.mem_map.mp y.property with ⟨r, hr, hry⟩
         exact ⟨⟨r, hr⟩, Subtype.ext hry⟩
       have hker_eq : LinearMap.ker qN = LinearMap.ker g₁ := by
         ext z
@@ -530,7 +535,7 @@ theorem Ring.isVonNeumannRegular_iff_isLeftNonsingular_and_forall_isEssential_ja
       have hproj : N.projectionOnto MR hNM_compl (K.mkQ x) = ⟨K.mkQ x, hxN⟩ :=
         Submodule.projectionOnto_apply_left hNM_compl ⟨K.mkQ x, hxN⟩
       have hqNx : (⟨K.mkQ x, hxN⟩ : N) = qN ⟨x, Submodule.mem_sup_left hx⟩ := rfl
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, hproj, hqNx, LinearEquiv.coe_coe,
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, hproj, hqNx, LinearEquiv.coe_toLinearMap,
         heNS_apply, hg₁_I x hx]
 
 end EssentialQuotientJacobson

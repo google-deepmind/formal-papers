@@ -13,7 +13,7 @@ import PaperLib.Analysis.ODE.RouthHurwitz
 import PaperLib.Optimization.Control.Controllability.Gramian
 import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Analysis.Matrix.L2OpNorm
-import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.Probability.Distributions.Gaussian.Continuity
 
 /-!
@@ -64,6 +64,12 @@ convergence, and weak convergence of Gaussian laws on arbitrary finite index typ
   `Matrix.posDef_infiniteControllabilityGramian_hurwitzControllable`,
   `Matrix.infiniteControllabilityGramian_hurwitzUncontrollable_eq`,
   `Matrix.not_posDef_infiniteControllabilityGramian_hurwitzUncontrollable`.
+
+## References
+
+* Junaid Majeed Bhat, Gaëtan Cane, Cédric Bernardin, Abhishek Dhar, *Heat Transport in an
+  Ordered Harmonic Chain in Presence of a Uniform Magnetic Field*, arXiv:2106.12069 (2021)
+  (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -1026,7 +1032,7 @@ private lemma tendsto_multivariateGaussian_of_tendsto
   classical
   let S_sub : ℝ → {M : Matrix n n ℝ // M.PosSemidef} := fun t ↦
     if ht : (S t).PosSemidef then ⟨S t, ht⟩ else ⟨S₀, hS₀_psd⟩
-  have hcov_val : Tendsto (fun t ↦ (S_sub t).1) atTop (𝓝 S₀) :=
+  have hcov_val : Tendsto (fun t ↦ (S_sub t).val) atTop (𝓝 S₀) :=
     hS.congr' <| by
       filter_upwards [hS_psd] with t ht
       dsimp only [S_sub]
@@ -1036,7 +1042,7 @@ private lemma tendsto_multivariateGaussian_of_tendsto
   have hlim :
       Tendsto
         (fun t ↦
-          (ProbabilityTheory.multivariateGaussian (m_vec t) (S_sub t).1).toProbabilityMeasure)
+          (ProbabilityTheory.multivariateGaussian (m_vec t) (S_sub t).val).toProbabilityMeasure)
         atTop (𝓝 (ProbabilityTheory.multivariateGaussian m₀ S₀).toProbabilityMeasure) := by
     simpa only [Function.comp_def] using
       ((TauCeti.Probability.continuous_multivariateGaussian (ι := n)).tendsto

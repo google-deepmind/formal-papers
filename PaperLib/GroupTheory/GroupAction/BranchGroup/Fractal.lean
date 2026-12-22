@@ -58,6 +58,11 @@ weakly regular branch groups, and fractal groups with Albizuri's first-level cri
   `TreeAut.isFractal_and_isLevelTransitive_of_actsTransitivelyOnLevel_one`,
   `TreeAut.isFractal_top`, `TreeAut.isBranch_top`, `TreeAut.Fin2.isFractal_zpowers_odometer`,
   `TreeAut.Fin2.not_isWeaklyBranch_zpowers_odometer`
+
+## References
+
+* Sagar Saha, K. V. Krishna, *A Branch Group in a Class of Non-Contracting Weakly Regular Branch
+  Groups*, arXiv:2311.06393 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -340,9 +345,9 @@ normal subgroup inside $G$. -/
 instance instNormalLevelRigidStabilizerSubgroupOf (G : Subgroup (TreeAut X)) (n : ℕ) :
     ((levelRigidStabilizer G n).subgroupOf G).Normal where
   conj_mem x hx h := by
-    change h.1 * x.1 * h.1⁻¹ ∈ levelRigidStabilizer G n
-    rw [← levelRigidStabilizer_map_conj h.2 n]
-    exact ⟨x.1, hx, rfl⟩
+    change h.val * x.val * h.val⁻¹ ∈ levelRigidStabilizer G n
+    rw [← levelRigidStabilizer_map_conj h.property n]
+    exact ⟨x.val, hx, rfl⟩
 
 /-- The full level-$n$ rigid stabilizer $\mathrm{Rist}_{\mathrm{Aut}(X^*)}(n)$ is normal in
 $\mathrm{Aut}(X^*)$. -/
@@ -450,31 +455,31 @@ $\mathrm{Rist}_G(n) \xrightarrow{\sim} \prod_{v \in X^n} S_G(v)$ sending
 $g \mapsto (v \mapsto g|_v)$. -/
 def levelRigidStabilizerMulEquiv [Finite X] (G : Subgroup (TreeAut X)) (n : ℕ) :
     levelRigidStabilizer G n ≃* (∀ v : List.Vector X n, rigidSectionSubgroup G v.toList) where
-  toFun g v := ⟨g.1.restrict v.toList, (mem_levelRigidStabilizer_iff.mp g.2).2 v⟩
-  invFun f := ⟨geometricProductLift n (fun v ↦ (f v).1),
+  toFun g v := ⟨g.val.restrict v.toList, (mem_levelRigidStabilizer_iff.mp g.property).2 v⟩
+  invFun f := ⟨geometricProductLift n (fun v ↦ (f v).val),
     mem_levelRigidStabilizer_iff.mpr ⟨geometricProductLift_mem_levelStabilizer n _,
-      fun v ↦ by rw [restrict_geometricProductLift]; exact (f v).2⟩⟩
+      fun v ↦ by rw [restrict_geometricProductLift]; exact (f v).property⟩⟩
   left_inv g := Subtype.ext
-    (geometricProductLift_restrict_eq (mem_levelRigidStabilizer_iff.mp g.2).1)
-  right_inv f := funext fun v ↦ Subtype.ext (restrict_geometricProductLift n (fun u ↦ (f u).1) v)
+    (geometricProductLift_restrict_eq (mem_levelRigidStabilizer_iff.mp g.property).1)
+  right_inv f := funext fun v ↦ Subtype.ext (restrict_geometricProductLift n (fun u ↦ (f u).val) v)
   map_mul' g₁ g₂ := funext fun v ↦ Subtype.ext <| by
-    change (g₁.1 * g₂.1).restrict v.toList = g₁.1.restrict v.toList * g₂.1.restrict v.toList
+    change (g₁.val * g₂.val).restrict v.toList = g₁.val.restrict v.toList * g₂.val.restrict v.toList
     rw [restrict_mul,
-      fix_vector_of_mem_levelStabilizer_top (mem_levelRigidStabilizer_iff.mp g₂.2).1 v]
+      fix_vector_of_mem_levelStabilizer_top (mem_levelRigidStabilizer_iff.mp g₂.property).1 v]
 
 /-- Forward evaluation of `levelRigidStabilizerMulEquiv G n` at coordinate `v : List.Vector X n`. -/
 @[simp, grind =]
 theorem levelRigidStabilizerMulEquiv_apply_coe [Finite X] (G : Subgroup (TreeAut X)) (n : ℕ)
     (g : levelRigidStabilizer G n) (v : List.Vector X n) :
     ((levelRigidStabilizerMulEquiv G n g v : rigidSectionSubgroup G v.toList) : TreeAut X) =
-      g.1.restrict v.toList := rfl
+      g.val.restrict v.toList := rfl
 
 /-- Inverse evaluation of `levelRigidStabilizerMulEquiv G n` has section `(f v).1` at `v`. -/
 @[simp, grind =]
 theorem restrict_levelRigidStabilizerMulEquiv_symm [Finite X] (G : Subgroup (TreeAut X)) (n : ℕ)
     (f : ∀ v : List.Vector X n, rigidSectionSubgroup G v.toList) (v : List.Vector X n) :
-    ((levelRigidStabilizerMulEquiv G n).symm f : TreeAut X).restrict v.toList = (f v).1 :=
-  restrict_geometricProductLift n (fun u ↦ (f u).1) v
+    ((levelRigidStabilizerMulEquiv G n).symm f : TreeAut X).restrict v.toList = (f v).val :=
+  restrict_geometricProductLift n (fun u ↦ (f u).val) v
 
 /-- Over a finite alphabet $X$, if $S_G(v) = K$ for every $v \in X^n$, then
 $\mathrm{Rist}_G(n) = K_n$ (`geometricProduct K n`). -/
@@ -814,7 +819,7 @@ private theorem relIndex_geometricProduct_succ_ne_zero [Finite X] {K : Subgroup 
     rw [Subgroup.mem_comap, Subgroup.mem_pi, Subgroup.mem_subgroupOf,
       geometricProduct_add K m 1, geometricProduct_one_eq_branchingProduct,
       mem_geometricProduct_iff]
-    exact ⟨fun h ↦ ⟨g.2.1, fun v ↦ h v (Set.mem_univ v)⟩, fun h v _ ↦ h.2 v⟩
+    exact ⟨fun h ↦ ⟨g.property.1, fun v ↦ h v (Set.mem_univ v)⟩, fun h v _ ↦ h.2 v⟩
   let q : Km ⧸ (geometricProduct K (m + 1)).subgroupOf Km → (List.Vector X m → K ⧸ B) :=
     Quotient.lift (fun g v ↦ QuotientGroup.mk (e g v)) fun g₁ g₂ hrel ↦ funext fun v ↦ by
       have hrel' : g₁⁻¹ * g₂ ∈ (geometricProduct K (m + 1)).subgroupOf Km :=

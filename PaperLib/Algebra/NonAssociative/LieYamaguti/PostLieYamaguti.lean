@@ -4,7 +4,6 @@ public import PaperLib.Algebra.NonAssociative.LieYamaguti.RelativeRotaBaxter
 
 /-!
 # Post-Lie–Yamaguti Algebras, Sub-Adjacent Algebras, and Relative Rota–Baxter Descent
-
 This module defines post-Lie–Yamaguti algebras over an arbitrary commutative ring `R`, constructs
 their sub-adjacent Lie–Yamaguti algebras and canonical weight-`1` relative Rota–Baxter identity
 operators, and establishes the converse construction of a post-Lie–Yamaguti algebra and descent
@@ -33,7 +32,11 @@ Lie–Yamaguti algebra from any weight-`1` relative Rota–Baxter operator.
   `LieYamaguti.RBOEquiv.toDescentEquiv`: post-Lie–Yamaguti and descent Lie–Yamaguti algebras of a
   weight-`1` relative Rota–Baxter operator, exact round-trip recovery, intertwining homomorphism
   into `G`, and functoriality.
--/
+
+## References
+
+* Jia Zhao, Senrong Xu, Yu Qiao, *Post Lie-Yamaguti algebras, relative Rota-Baxter operators of
+  nonzero weights, and their deformations*, arXiv:2304.06324 (2023) (CC BY 4.0). -/
 
 public section
 
@@ -605,7 +608,7 @@ def ofIsAbelian {LY : Algebra R A} (hLY : LY.IsAbelian)
 product `postMul` satisfying the derivation law `x * [y, z] = [x * y, z] + [y, x * z]` and the
 associator identity `(y, x, z)_* - (x, y, z)_* = [x, y] * z`) is a `PostAlgebra R A` with
 `postTriple = 0`. -/
-def ofPostLie {LY : Algebra R A} (h_tr : ∀ x y z : A, LY.triple x y z = 0)
+@[expose] def ofPostLie {LY : Algebra R A} (h_tr : ∀ x y z : A, LY.triple x y z = 0)
     (postMul : A →ₗ[R] A →ₗ[R] A)
     (hderiv : ∀ x y z : A,
       postMul x (LY.bracket y z) = LY.bracket (postMul x y) z + LY.bracket y (postMul x z))
@@ -635,7 +638,7 @@ def ofPostLie {LY : Algebra R A} (h_tr : ∀ x y z : A, LY.triple x y z = 0)
 
 /-- Any Lie algebra (`LY.triple = 0`) carries a canonical post-Lie structure `x * y = -[x, y]`
 (without any centrality assumption on `LY`). -/
-def ofLieNegBracket {LY : Algebra R A} (h_tr : ∀ x y z : A, LY.triple x y z = 0) :
+@[expose] def ofLieNegBracket {LY : Algebra R A} (h_tr : ∀ x y z : A, LY.triple x y z = 0) :
     PostAlgebra R A :=
   ofPostLie h_tr (-LY.bracket)
     (fun x y z ↦ by

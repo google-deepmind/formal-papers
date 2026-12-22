@@ -82,6 +82,11 @@ sharpness constructions, and the multigraph-to-simple-graph reduction:
   `PaperLib.Graph.hasRainbowCycle_iff_toSimpleGraph`,
   `PaperLib.Graph.Walk.foldr_symmDiff_edgeEnds`,
   `PaperLib.Graph.Walk.foldr_symmDiff_edgeEnds_closed`
+
+## References
+
+* Omar Alrabiah, Venkatesan Guruswami, *Near-Tight Bounds for 3-Query Locally Correctable Binary
+  Linear Codes via Rainbow Cycles*, arXiv:2404.05864 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -671,14 +676,14 @@ theorem hasRainbowCycle_iff_toSimpleGraph [G.Simple] (c : E(G) → α) :
       rwa [hcomp]
     exact ⟨⟨u, hu⟩, p', hnnil', hpR'⟩
   · rintro ⟨u, p, hnnil, hpR⟩
-    let q : G.Walk u.1 u.1 := p.liftToGraph
+    let q : G.Walk u.val u.val := p.liftToGraph
     have hnnil' : ¬ q.Nil := by
       rw [← _root_.Graph.Walk.length_eq_zero_iff, _root_.SimpleGraph.Walk.length_liftToGraph]
       exact mt _root_.SimpleGraph.Walk.length_eq_zero_iff.mp hnnil
     have hqR : Walk.IsRainbow q c := by
       rw [Walk.isRainbow_iff, liftToGraph_edgesAttach, List.map_map]
       exact hpR
-    exact ⟨u.1, q, hnnil', hqR⟩
+    exact ⟨u.val, q, hnnil', hqR⟩
 
 /-- The $2$-edge parallel digon `Graph.banana (0 : Fin 2) 1 ({0, 1} : Set (Fin 2))` contains a
 rainbow $2$-cycle under every proper edge coloring. -/

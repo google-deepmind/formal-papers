@@ -10,6 +10,7 @@ import PaperLib.NumberTheory.ArithmeticGeometry.HasseWeilZeta
 import PaperLib.NumberTheory.ExponentialSum.WeightedKummerCover
 import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.RingTheory.Trace.Basic
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Radical
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 import TauCeti.FieldTheory.Kummer.Cyclic
@@ -41,6 +42,12 @@ fields, weighted Kummer covers, and Artin--Schreier $L$-series factorizations.
   `ZMod.counterexample_weighted_orderOf_dvd_mod_five`: concrete sextic-character witnesses modulo
   $7$ (both coprime and non-coprime exponent families) and sharpness counterexamples for each
   hypothesis.
+
+## References
+
+* Zhixiong Chen, Ana I. Gómez, Domingo Gómez-Pérez, Andrew Tirkel, *Correlation, Linear
+  Complexity, Maximum order Complexity on Families of binary Sequences*, arXiv:2107.11840 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -117,6 +124,124 @@ private lemma norm_le_sqrt_of_eval_zetaPoly {L : Type*} [Field L] [Algebra (ZMod
   have hnorm := norm_eq_inv_sqrt_of_aeval_zetaPolynomial_eq_zero hL hexL
     (by rw [aeval_def, ← eval_map]; exact h0)
   rw [Nat.card_zmod, norm_inv, inv_inj] at hnorm; exact hnorm.le
+
+private lemma norm_coeff_one_le_of_roots_bound {P : ℂ[X]} {M : ℕ} {B : ℝ} (hB : 0 ≤ B)
+    (hc0 : P.coeff 0 = 1) (hdeg : P.natDegree ≤ M)
+    (hroots : ∀ ω : ℂ, ω ≠ 0 → P.eval ω⁻¹ = 0 → ‖ω‖ ≤ B) :
+    ‖P.coeff 1‖ ≤ (M : ℝ) * B := by
+  obtain ⟨R, hR_card, hR_ne, hR_prod⟩ := exists_multiset_one_sub_mul_X_eq hc0
+  have hcoeff01 : ∀ S : Multiset ℂ,
+      ((S.map fun α ↦ 1 - C α * X).prod).coeff 0 = 1 ∧
+      ((S.map fun α ↦ 1 - C α * X).prod).coeff 1 = -S.sum := fun S ↦ by
+    induction S using Multiset.induction with
+    | empty => simp [coeff_one]
+    | cons a s ih =>
+      rw [Multiset.map_cons, Multiset.prod_cons, Multiset.sum_cons]
+      refine ⟨by simp [mul_coeff_zero, ih.1], ?_⟩
+      rw [sub_mul, one_mul, mul_assoc, coeff_sub, coeff_C_mul, coeff_X_mul, ih.1, ih.2]; ring
+  have hsum : ‖R.sum‖ ≤ (R.map norm).sum := Multiset.induction_on R (by simp) fun z s ih ↦ by
+    simpa only [Multiset.sum_cons, Multiset.map_cons] using
+      (norm_add_le z s.sum).trans (add_le_add le_rfl ih)
+  have hle : (R.map norm).sum ≤ (R.card : ℝ) * B := by
+    have hmem : ∀ x ∈ R.map norm, x ≤ B := fun x hx ↦ by
+      obtain ⟨ω, hω, rfl⟩ := Multiset.mem_map.mp hx
+      refine hroots ω (hR_ne ω hω) ?_
+      rw [hR_prod, eval_multiset_prod, Multiset.prod_eq_zero_iff]
+      exact Multiset.mem_map.mpr ⟨1 - C ω * X, Multiset.mem_map_of_mem _ hω,
+        by simp [mul_inv_cancel₀ (hR_ne ω hω)]⟩
+    calc (R.map norm).sum ≤ (R.map norm).card • B := Multiset.sum_le_card_nsmul _ B hmem
+      _ = (R.card : ℝ) * B := by rw [Multiset.card_map, nsmul_eq_mul]
+  rw [show P.coeff 1 = -R.sum by rw [hR_prod, (hcoeff01 R).2], norm_neg]
+  exact hsum.trans (hle.trans
+    (mul_le_mul_of_nonneg_right (by exact_mod_cast hR_card.trans_le hdeg) hB))
+
+private lemma map_ratCast_seqZeta (c : ℕ → ℚ) :
+    PowerSeries.map (Rat.castHom ℂ) (PowerSeries.seqZeta c) =
+      PowerSeries.seqZeta (fun n ↦ (c n : ℂ)) := by
+  have hc1 : PowerSeries.constantCoeff
+      (PowerSeries.map (Rat.castHom ℂ) (PowerSeries.seqZeta c)) = 1 := by
+    rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_map,
+      PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.constantCoeff_seqZeta, map_one]
+  refine (PowerSeries.logOf_inj hc1 (PowerSeries.constantCoeff_seqZeta _)).mp ?_
+  rw [PowerSeries.logOf_seqZeta, PowerSeries.logOf_eq_mk_iff hc1]
+  have hode := congrArg (PowerSeries.map (Rat.castHom ℂ)) (PowerSeries.mk_succ_mul_seqZeta c)
+  rw [map_mul,
+    show PowerSeries.map (Rat.castHom ℂ) (PowerSeries.derivative (PowerSeries.seqZeta c)) =
+      PowerSeries.derivative (PowerSeries.map (Rat.castHom ℂ) (PowerSeries.seqZeta c)) by
+      ext k; simp [PowerSeries.coeff_derivative],
+    show PowerSeries.map (Rat.castHom ℂ) (PowerSeries.mk fun n ↦ c (n + 1)) =
+      PowerSeries.mk fun n ↦ (c (n + 1) : ℂ) by ext k; simp] at hode
+  exact hode
+
+private lemma lSeries_eq_seqZeta {w : (ZMod p)[X] → ℂ}
+    (hw : TauCeti.Polynomial.IsMonicMultiplicative w) :
+    TauCeti.Polynomial.lSeries w = PowerSeries.seqZeta (TauCeti.Polynomial.lSeriesPowerSum w) := by
+  set L := TauCeti.Polynomial.lSeries w
+  set s := TauCeti.Polynomial.lSeriesPowerSum w
+  have hL0 : PowerSeries.constantCoeff L = 1 :=
+    TauCeti.Polynomial.constantCoeff_lSeries_of_isMonicMultiplicative hw
+  refine (PowerSeries.logOf_inj hL0 (PowerSeries.constantCoeff_seqZeta s)).mp ?_
+  rw [PowerSeries.logOf_seqZeta, PowerSeries.logOf_eq_mk_iff hL0]
+  have hXmk : PowerSeries.X * PowerSeries.mk (fun n ↦ s (n + 1)) = PowerSeries.mk s := by
+    ext n; cases n with
+    | zero => simp [s, TauCeti.Polynomial.lSeriesPowerSum_zero]
+    | succ k => simp [PowerSeries.coeff_succ_X_mul]
+  have hX : PowerSeries.X * (PowerSeries.mk (fun n ↦ s (n + 1)) * L) =
+      PowerSeries.X * PowerSeries.derivative L := by
+    rw [← mul_assoc, hXmk, ← TauCeti.Polynomial.X_mul_derivative_lSeries_mul_inv hw, mul_assoc,
+      PowerSeries.inv_mul_cancel L (by rw [hL0]; exact one_ne_zero), mul_one]
+  ext n
+  simpa only [PowerSeries.coeff_succ_X_mul] using congrArg (PowerSeries.coeff (n + 1)) hX
+
+private noncomputable abbrev addNextCoeffWeight (c : ZMod p) (g : (ZMod p)[X]) : ℂ :=
+  (stdAddChar (c * -g.nextCoeff) : ℂ)
+
+private lemma isMonicMultiplicative_addNextCoeffWeight (c : ZMod p) :
+    TauCeti.Polynomial.IsMonicMultiplicative (addNextCoeffWeight c) :=
+  TauCeti.Polynomial.isMonicMultiplicative_iff.mpr
+    ⟨by simp [addNextCoeffWeight, nextCoeff], fun _ _ h₁ h₂ ↦ by
+      simp [addNextCoeffWeight, h₁.nextCoeff_mul h₂, mul_add, AddChar.map_add_eq_mul, mul_comm]⟩
+
+private lemma lSeries_addNextCoeffWeight_zero_mul :
+    TauCeti.Polynomial.lSeries (addNextCoeffWeight (p := p) 0) *
+      (1 - PowerSeries.C (p : ℂ) * PowerSeries.X) = 1 := by
+  have hL : TauCeti.Polynomial.lSeries (addNextCoeffWeight (p := p) 0) =
+      PowerSeries.mk fun n ↦ (p : ℂ) ^ n := by
+    ext n
+    rw [TauCeti.Polynomial.coeff_lSeries, PowerSeries.coeff_mk]
+    simp [addNextCoeffWeight, TauCeti.Polynomial.card_monicsOfDegree]
+  rw [hL, mul_sub, mul_one]
+  ext n; cases n with
+  | zero => simp
+  | succ k =>
+    rw [map_sub, PowerSeries.coeff_mk, PowerSeries.coeff_one,
+      ite_eq_right (fun h ↦ absurd h (Nat.succ_ne_zero k)),
+      show (PowerSeries.mk fun n ↦ (p : ℂ) ^ n) * (PowerSeries.C (p : ℂ) * PowerSeries.X) =
+        PowerSeries.X * (PowerSeries.C (p : ℂ) * PowerSeries.mk fun n ↦ (p : ℂ) ^ n) by ring,
+      PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_C_mul, PowerSeries.coeff_mk,
+      pow_succ', sub_self]
+
+private lemma lSeries_addNextCoeffWeight_ne_zero {c : ZMod p} (hc : c ≠ 0) :
+    TauCeti.Polynomial.lSeries (addNextCoeffWeight c) = 1 := by
+  ext n; cases n with
+  | zero =>
+    rw [PowerSeries.coeff_zero_eq_constantCoeff,
+      TauCeti.Polynomial.constantCoeff_lSeries_of_isMonicMultiplicative
+        (isMonicMultiplicative_addNextCoeffWeight c),
+      map_one]
+  | succ m =>
+    rw [TauCeti.Polynomial.coeff_lSeries_eq_sum_monicOfCoeff, PowerSeries.coeff_one,
+      ite_eq_right (fun h ↦ absurd h (Nat.succ_ne_zero m))]
+    let e := Fin.snocEquiv (fun _ : Fin (m + 1) ↦ ZMod p)
+    rw [← Equiv.sum_comp e, Fintype.sum_prod_type_right]
+    refine sum_eq_zero fun g _ ↦ ?_
+    have hnext : ∀ a : ZMod p, (TauCeti.Polynomial.monicOfCoeff (e (a, g))).nextCoeff = a :=
+      fun a ↦ by
+        rw [nextCoeff_of_natDegree_pos (by rw [TauCeti.Polynomial.natDegree_monicOfCoeff]; omega),
+          TauCeti.Polynomial.natDegree_monicOfCoeff, Nat.add_sub_cancel]
+        simpa [e] using TauCeti.Polynomial.coeff_monicOfCoeff (e (a, g)) (Fin.last m)
+    simp_rw [addNextCoeffWeight, hnext, show ∀ a : ZMod p, c * -a = (-c) * a from fun _ ↦ by ring]
+    rw [sum_stdAddChar_mul (-c), ite_eq_right (fun h ↦ absurd h (neg_ne_zero.mpr hc))]
 
 end Helpers
 
@@ -255,8 +380,9 @@ private lemma weighted_kummer_bounds_of_coprime {χ : MulChar (ZMod p) ℂ} (hχ
   refine ⟨?_, fun b hb ↦ ?_⟩
   · have hseq_eq : ∀ {n : ℕ}, 0 < n → (placeDegreeDivSum (ZMod p) K n : ℂ) =
         (∑ Q ∈ Sinf, if Q.degree ∣ n then (Q.degree : ℂ) else 0) +
-          (monicTraceSum (trivWeight (p := p) 0) n +
-            (∑ j ∈ Ico 1 d, monicTraceSum (weightedMixedWeight (χ ^ j) A e 0) n) +
+          (TauCeti.Polynomial.lSeriesPowerSum (addNextCoeffWeight (p := p) 0) n +
+            (∑ j ∈ Ico 1 d,
+              TauCeti.Polynomial.lSeriesPowerSum (weightedMixedWeight (χ ^ j) A e 0) n) +
             ∑ a₀ ∈ A, ∑ r ∈ Ico 1 (Nat.gcd d (e a₀)),
               (weightedKummerRamRoot χ A e 0 a₀ r) ^ n) := fun {n} hn ↦ by
       classical
@@ -278,14 +404,19 @@ private lemma weighted_kummer_bounds_of_coprime {χ : MulChar (ZMod p) ℂ} (hχ
           · simp [hdvd]),
         show (∑ Q ∈ Finset.filter (· ∉ Sinf) (Place.finite_setOf_degree_le hK n).toFinset,
             if Q.degree ∣ n then (Q.degree : ℂ) else 0) =
-          monicTraceSum (trivWeight (p := p) 0) n +
-            (∑ j ∈ Ico 1 d, monicTraceSum (weightedMixedWeight (χ ^ j) A e 0) n) +
+          TauCeti.Polynomial.lSeriesPowerSum (addNextCoeffWeight (p := p) 0) n +
+            (∑ j ∈ Ico 1 d,
+              TauCeti.Polynomial.lSeriesPowerSum (weightedMixedWeight (χ ^ j) A e 0) n) +
             ∑ a₀ ∈ A, ∑ r ∈ Ico 1 (Nat.gcd d (e a₀)), (weightedKummerRamRoot χ A e 0 a₀ r) ^ n by
           rw [← kummer_weighted_finite_place_trace_sum he_pos hcov 0 hn]
-          exact sum_congr rfl fun _ _ ↦ by
-            simp [zero_mul, map_zero, placeTraceEval_zero, AddChar.map_zero_eq_one]]
+          refine sum_congr rfl fun Q _ ↦ ?_
+          change (if Q.degree ∣ n then (Q.degree : ℂ) else 0) =
+            if Q.degree ∣ n then (Q.degree : ℂ) * (stdAddChar (((n / Q.degree : ℕ) : ZMod p) *
+              placeTraceEval Q (algebraMap F K (RatFunc.C 0 * RatFunc.X))) : ℂ) else 0
+          simp [placeTraceEval_zero]]
     have hZ_K : PowerSeries.map (Int.castRingHom ℂ) (zetaSeries (ZMod p) K) =
-        (∏ Q ∈ Sinf, PowerSeries.eulerFactor ℂ Q.degree) * monicLSeries (trivWeight (p := p) 0) *
+        (∏ Q ∈ Sinf, PowerSeries.eulerFactor ℂ Q.degree) *
+          TauCeti.Polynomial.lSeries (addNextCoeffWeight (p := p) 0) *
           (∏ j ∈ Ico 1 d, weightedMixedLSeries (χ ^ j) A e 0) *
           PowerSeries.seqZeta (fun n ↦ ∑ a₀ ∈ A, ∑ r ∈ Ico 1 (Nat.gcd d (e a₀)),
             (weightedKummerRamRoot χ A e 0 a₀ r) ^ n) := by
@@ -300,7 +431,7 @@ private lemma weighted_kummer_bounds_of_coprime {χ : MulChar (ZMod p) ℂ} (hχ
               PowerSeries.eulerFactor ℂ Q.degree by ext k; simp [PowerSeries.coeff_eulerFactor],
             PowerSeries.eulerFactor_eq_seqZeta (hS_pos Q hQ), map_ratCast_seqZeta]
           exact PowerSeries.seqZeta_congr fun _ _ ↦ by split_ifs <;> simp,
-        monicLSeries_eq_seqZeta (trivWeight_one 0) (fun _ _ h₁ h₂ ↦ trivWeight_mul 0 h₁ h₂)]
+        lSeries_eq_seqZeta (isMonicMultiplicative_addNextCoeffWeight (p := p) 0)]
       simp_rw [weightedMixedLSeries_eq_seqZeta]
       rw [← PowerSeries.seqZeta_sum, ← PowerSeries.seqZeta_add_apply,
         ← PowerSeries.seqZeta_add_apply, ← PowerSeries.seqZeta_add_apply]
@@ -331,14 +462,15 @@ private lemma weighted_kummer_bounds_of_coprime {χ : MulChar (ZMod p) ℂ} (hχ
       calc _ = (1 - PowerSeries.X) *
               ((∏ Q ∈ Sinf, PowerSeries.eulerFactor ℂ Q.degree) *
                 ∏ Q ∈ Sinf, (1 - PowerSeries.X ^ Q.degree)) *
-              (monicLSeries (trivWeight (p := p) 0) * (1 - PowerSeries.C (p : ℂ) * PowerSeries.X)) *
+              (TauCeti.Polynomial.lSeries (addNextCoeffWeight (p := p) 0) *
+                (1 - PowerSeries.C (p : ℂ) * PowerSeries.X)) *
               (((ramClearingPoly χ A e 0 : ℂ[X]) : PowerSeries ℂ) *
                 PowerSeries.seqZeta (fun n ↦ ∑ a₀ ∈ A, ∑ r ∈ Ico 1 (Nat.gcd d (e a₀)),
                   (weightedKummerRamRoot χ A e 0 a₀ r) ^ n)) *
               ∏ j ∈ Ico 1 d, weightedMixedLSeries (χ ^ j) A e 0 := by ring
         _ = _ := by
             rw [PowerSeries.prod_eulerFactor_mul_prod ℂ Sinf Place.degree hS_pos,
-              monicLSeries_trivWeight_zero_mul, coe_ramClearingPoly_mul_seqZeta,
+              lSeries_addNextCoeffWeight_zero_mul, coe_ramClearingPoly_mul_seqZeta,
               mul_one, mul_one, mul_one]
     set P := weightedMixedLPoly χ A e 0 (A.card - 1)
     have hP_dvd : P ∣ (zetaPolynomial (ZMod p) K).map (Int.castRingHom ℂ) *
@@ -423,8 +555,9 @@ private lemma weighted_kummer_bounds_of_coprime {χ : MulChar (ZMod p) ℂ} (hχ
         ∏ j ∈ Ico 1 d, weightedMixedLSeries (χ ^ j) A e (a * b) := by
       intro a ha; classical
       have htrace_eq : ∀ n, n ≠ 0 → artinSchreierTraceSum Sinf x_K a n =
-          monicTraceSum (trivWeight (a * b)) n +
-            (∑ j ∈ Ico 1 d, monicTraceSum (weightedMixedWeight (χ ^ j) A e (a * b)) n) +
+          TauCeti.Polynomial.lSeriesPowerSum (addNextCoeffWeight (a * b)) n +
+            (∑ j ∈ Ico 1 d,
+              TauCeti.Polynomial.lSeriesPowerSum (weightedMixedWeight (χ ^ j) A e (a * b)) n) +
             ∑ a₀ ∈ A, ∑ r ∈ Ico 1 (Nat.gcd d (e a₀)),
               (weightedKummerRamRoot χ A e (a * b) a₀ r) ^ n := fun n hn0 ↦ by
         have hn : 0 < n := Nat.pos_of_ne_zero hn0
@@ -441,6 +574,10 @@ private lemma weighted_kummer_bounds_of_coprime {χ : MulChar (ZMod p) ℂ} (hχ
           ← kummer_weighted_finite_place_trace_sum he_pos hcov (a * b) hn]
         refine sum_congr rfl fun Q hQ ↦ ?_
         have hQnot : Q ∉ Sinf := (mem_filter.mp hQ).2
+        change (if Q ∉ Sinf ∧ Q.degree ∣ n then (Q.degree : ℂ) *
+            (stdAddChar (a * ((n / Q.degree : ℕ) : ZMod p) * placeTraceEval Q x_K) : ℂ) else 0) =
+          if Q.degree ∣ n then (Q.degree : ℂ) * (stdAddChar (((n / Q.degree : ℕ) : ZMod p) *
+            placeTraceEval Q (algebraMap F K (RatFunc.C (a * b) * RatFunc.X))) : ℂ) else 0
         simp only [hQnot, not_false_eq_true, true_and]; split_ifs with hdvd
         · congr 2
           have hCa := DFunLike.congr_fun (RatFunc.algebraMap_eq_C (K := ZMod p)) a
@@ -456,9 +593,8 @@ private lemma weighted_kummer_bounds_of_coprime {χ : MulChar (ZMod p) ℂ} (hχ
         PowerSeries.seqZeta_sum, mul_assoc,
         mul_comm (PowerSeries.seqZeta fun n ↦ ∑ a₀ ∈ A, _),
         coe_ramClearingPoly_mul_seqZeta, mul_one,
-        ← monicLSeries_eq_seqZeta (trivWeight_one (a * b))
-          (fun _ _ h₁ h₂ ↦ trivWeight_mul _ h₁ h₂),
-        monicLSeries_trivWeight_ne_zero (mul_ne_zero ha hb), one_mul]
+        ← lSeries_eq_seqZeta (isMonicMultiplicative_addNextCoeffWeight (a * b)),
+        lSeries_addNextCoeffWeight_ne_zero (mul_ne_zero ha hb), one_mul]
       simp_rw [weightedMixedLSeries_eq_seqZeta]
     have hpoly_ps :
         (((zetaPolynomial (ZMod p) E).map (Int.castRingHom ℂ) *

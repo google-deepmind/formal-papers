@@ -26,6 +26,11 @@ antidiagonal summation identity over arbitrary commutative rings.
   function `∑' (n, p), T_n(α) T_p(β) w^(n + p)`.
 * `Polynomial.Chebyshev.sum_antidiagonal_T_mul_T` — algebraic Binet identity for antidiagonal
   sums `∑_{n + p = r} T_n(α) T_p(β)` over any commutative ring.
+
+## References
+
+* Robert Reynolds, Allan Stauffer, *A Double Chebyshev Series: Derivation And Evaluation*,
+  arXiv:2210.15485 (2022) (source licensed under CC BY 4.0).
 -/
 
 noncomputable section

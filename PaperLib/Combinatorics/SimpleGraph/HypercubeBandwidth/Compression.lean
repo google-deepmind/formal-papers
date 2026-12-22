@@ -33,6 +33,8 @@ segments of the simplicial order minimize closed neighborhoods and exterior vert
   (1966), 385–393. DOI: `10.1016/s0021-9800(66)80059-5`.
 * L. H. Harper, *Global Methods for Combinatorial Isoperimetric Problems*, Cambridge University
   Press, 2004. DOI: `10.1017/cbo9780511616679`.
+* Simone Costa, Stefano Della Fiore, *A bandwidth refinement of the Erdős distinct subset sums
+  bound*, arXiv:2609.27941 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -418,7 +420,7 @@ private theorem consecutive_complementary_even {n : ℕ}
     rw [simplicialLt_def] at huv_lt
     rcases huv_lt with hlt | ⟨_, j, hpre, huj, _⟩
     · omega
-    · rcases Nat.eq_zero_or_pos j.1 with hj0 | hj_pos
+    · rcases Nat.eq_zero_or_pos j.val with hj0 | hj_pos
       · rwa [← (Fin.ext hj0 : j = i0)]
       · have heq0 := hpre i0 hj_pos
         simp [hcomp i0] at heq0
@@ -484,7 +486,7 @@ private theorem consecutive_complementary_even {n : ℕ}
             rw [simplicialLt_def] at hx'_gt_v
             rcases hx'_gt_v with hlt | ⟨_, j, hpre, hvj, _⟩
             · omega
-            · rcases Nat.eq_zero_or_pos j.1 with hj0 | hj_pos
+            · rcases Nat.eq_zero_or_pos j.val with hj0 | hj_pos
               · rw [(Fin.ext hj0 : j = i0), hv0] at hvj
                 exact Bool.false_ne_true hvj
               · have hpre0 := hpre i0 hj_pos

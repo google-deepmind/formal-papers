@@ -54,6 +54,11 @@ structures, centers (`Order.ThreeValuedLukasiewiczAlgebra.IsCenter`,
   `DeMorganDiamond.isEmpty_threeValuedLukasiewiczAlgebra`,
   `Order.ThreeValuedLukasiewiczAlgebra.exists_deMorganAlgebra_not_threeValuedLukasiewiczAlgebra`:
   Boolean, three-element chain, and De Morgan diamond models.
+
+## References
+
+* Luisa Iturrioz, *Rough sets and three-valued structures*, arXiv:1905.09926 (2019) (source
+  licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -382,9 +387,9 @@ namespace NablaInvariant
 variable {L : Type*} [ThreeValuedLukasiewiczAlgebra L]
 
 /-- Underlying element in $L$ of a $\nabla$-invariant element. -/
-@[coe] def val (x : NablaInvariant L) : L := x.1
+@[coe] def val (x : NablaInvariant L) : L := Subtype.val x
 
-theorem val_def (x : NablaInvariant L) : val x = x.1 := rfl
+theorem val_def (x : NablaInvariant L) : val x = Subtype.val x := rfl
 
 /-- Coercion from `NablaInvariant L` to `L`. -/
 instance instCoeOut : CoeOut (NablaInvariant L) L := ⟨val⟩
@@ -414,26 +419,30 @@ instance instBooleanAlgebra : BooleanAlgebra (NablaInvariant L) :=
   { instPartialOrder with
     top := ⟨⊤, nabla_top⟩
     bot := ⟨⊥, nabla_bot⟩
-    sup x y := ⟨x.1 ⊔ y.1, by rw [nabla_sup, x.2, y.2]⟩
-    inf x y := ⟨x.1 ⊓ y.1, by rw [nabla_inf, x.2, y.2]⟩
-    compl x := ⟨inv x.1, by rw [← inv_delta, ← x.2, delta_nabla, x.2]⟩
-    sdiff x y := ⟨x.1 ⊓ inv y.1, by
-      rw [nabla_inf, x.2, ← inv_delta, ← y.2, delta_nabla, y.2]⟩
-    himp x y := ⟨inv x.1 ⊔ y.1, by
-      rw [nabla_sup, ← inv_delta, ← x.2, delta_nabla, x.2, y.2]⟩
+    sup x y := ⟨Subtype.val x ⊔ Subtype.val y, by rw [nabla_sup, x.property, y.property]⟩
+    inf x y := ⟨Subtype.val x ⊓ Subtype.val y, by rw [nabla_inf, x.property, y.property]⟩
+    compl x := ⟨inv (Subtype.val x), by rw [← inv_delta, ← x.property, delta_nabla, x.property]⟩
+    sdiff x y := ⟨Subtype.val x ⊓ inv (Subtype.val y), by
+      rw [nabla_inf, x.property, ← inv_delta, ← y.property, delta_nabla, y.property]⟩
+    himp x y := ⟨inv (Subtype.val x) ⊔ Subtype.val y, by
+      rw [nabla_sup, ← inv_delta, ← x.property, delta_nabla, x.property, y.property]⟩
     le_sup_left _ _ := le_sup_left
     le_sup_right _ _ := le_sup_right
     sup_le _ _ _ := sup_le
     inf_le_left _ _ := inf_le_left
     inf_le_right _ _ := inf_le_right
     le_inf _ _ _ := le_inf
-    le_sup_inf x y z := le_sup_inf (x := x.1) (y := y.1) (z := z.1)
-    le_top x := le_top (a := x.1)
-    bot_le x := bot_le (a := x.1)
-    inf_compl_le_bot x := by change x.1 ⊓ inv x.1 ≤ ⊥; rw [← x.2, nabla_inf_inv_nabla]
-    top_le_sup_compl x := by change ⊤ ≤ x.1 ⊔ inv x.1; rw [← x.2, sup_inv_nabla]
+    le_sup_inf x y z := le_sup_inf (x := Subtype.val x) (y := Subtype.val y) (z := Subtype.val z)
+    le_top x := le_top (a := Subtype.val x)
+    bot_le x := bot_le (a := Subtype.val x)
+    inf_compl_le_bot x := by
+      change Subtype.val x ⊓ inv (Subtype.val x) ≤ ⊥
+      rw [← x.property, nabla_inf_inv_nabla]
+    top_le_sup_compl x := by
+      change ⊤ ≤ Subtype.val x ⊔ inv (Subtype.val x)
+      rw [← x.property, sup_inv_nabla]
     sdiff_eq _ _ := rfl
-    himp_eq x y := ext (sup_comm (inv x.1) y.1) }
+    himp_eq x y := ext (sup_comm (inv (Subtype.val x)) (Subtype.val y)) }
 
 @[simp, norm_cast] theorem val_top : ((⊤ : NablaInvariant L) : L) = ⊤ := rfl
 

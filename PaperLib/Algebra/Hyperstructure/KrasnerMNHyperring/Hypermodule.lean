@@ -57,6 +57,8 @@ operation, $m$-ary canonical hypergroup, and Krasner $(m, n)$-hyperring infrastr
   Combinatorics **31** (2010), no. 3, 790–802.
 - B. Davvaz and V. Leoreanu-Fotea, *Hyperring Theory and Applications*, International Academic
   Press, Palm Harbor, FL, 2007, ISBN 978-1-57485-064-2.
+* Mahdi Anbarloei, *On weakly S-primary hyyperideals*, arXiv:2408.01758 (2024) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 

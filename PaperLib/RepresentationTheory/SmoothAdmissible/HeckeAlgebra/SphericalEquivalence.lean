@@ -51,7 +51,7 @@ section AveragingAndZornAux
 private theorem sum_quotient_fiber {K₀ : Type*} [Group K₀] {N H : Subgroup K₀} [N.Normal]
     (hNH : N ≤ H) [Fintype (K₀ ⧸ N)] [Fintype (K₀ ⧸ H)]
     {V : Type*} [AddCommGroup V] (φ : K₀ → V)
-    (hφ : ∀ (x : K₀) (h : H), φ (x * h.1) = φ x) :
+    (hφ : ∀ (x : K₀) (h : H), φ (x * h.val) = φ x) :
     ∃ d : ℕ, 0 < d ∧ Fintype.card (K₀ ⧸ N) = Fintype.card (K₀ ⧸ H) * d ∧
       ∑ q : K₀ ⧸ N, φ q.out = d • ∑ i : K₀ ⧸ H, φ i.out := by
   classical
@@ -72,14 +72,14 @@ private theorem sum_quotient_fiber {K₀ : Type*} [Group K₀] {N H : Subgroup K
     have hx₀ : (QuotientGroup.mk x₀ : K₀ ⧸ H) = i := QuotientGroup.out_eq' i
     let q₀ : K₀ ⧸ N := QuotientGroup.mk x₀
     refine Fintype.card_congr
-      { toFun := fun q ↦ ⟨q₀⁻¹ * q.1, ?_⟩
-        invFun := fun m ↦ ⟨q₀ * m.1, ?_⟩
-        left_inv := fun q ↦ Subtype.ext (mul_inv_cancel_left q₀ q.1)
-        right_inv := fun m ↦ Subtype.ext (inv_mul_cancel_left q₀ m.1) }
-    · let y : K₀ := q.1.out
-      have hy_mk : (QuotientGroup.mk y : K₀ ⧸ N) = q.1 := QuotientGroup.out_eq' q.1
+      { toFun := fun q ↦ ⟨q₀⁻¹ * q.val, ?_⟩
+        invFun := fun m ↦ ⟨q₀ * m.val, ?_⟩
+        left_inv := fun q ↦ Subtype.ext (mul_inv_cancel_left q₀ q.val)
+        right_inv := fun m ↦ Subtype.ext (inv_mul_cancel_left q₀ m.val) }
+    · let y : K₀ := q.val.out
+      have hy_mk : (QuotientGroup.mk y : K₀ ⧸ N) = q.val := QuotientGroup.out_eq' q.val
       have hy : (QuotientGroup.mk y : K₀ ⧸ H) = QuotientGroup.mk x₀ := by
-        rw [← hπ_mk y, hy_mk, q.2, hx₀]
+        rw [← hπ_mk y, hy_mk, q.property, hx₀]
       refine ⟨x₀⁻¹ * y, QuotientGroup.eq.mp hy.symm, ?_⟩
       simp only [QuotientGroup.mk'_apply, QuotientGroup.mk_mul, QuotientGroup.mk_inv, hy_mk, q₀]
     · rcases m with ⟨_, ⟨h, hh, rfl⟩⟩
@@ -94,8 +94,8 @@ private theorem sum_quotient_fiber {K₀ : Type*} [Group K₀] {N H : Subgroup K
   · simp_rw [hterm]
     rw [(Fintype.sum_fiberwise π (fun q : K₀ ⧸ N ↦ φ (π q).out)).symm, Finset.smul_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have hconst : ∀ x : {q : K₀ ⧸ N // π q = i}, φ (π x.1).out = φ i.out :=
-      fun x ↦ congrArg (fun j : K₀ ⧸ H ↦ φ j.out) x.2
+    have hconst : ∀ x : {q : K₀ ⧸ N // π q = i}, φ (π x.val).out = φ i.out :=
+      fun x ↦ congrArg (fun j : K₀ ⧸ H ↦ φ j.out) x.property
     simp only [hconst, Finset.sum_const, Finset.card_univ, hcard]
 
 private def subrepComap {k G V W : Type*} [Semiring k] [Monoid G] [AddCommMonoid V] [Module k V]
@@ -184,7 +184,7 @@ theorem coe_hecke_single_smul_eq_card_smul_smoothAverage {V : Type*} [AddCommGro
       (HeckeCoset.mk K.toSubgroup K.toSubgroup ⟨g, Submonoid.mem_top g⟩) 1 • v :
         invariants (ρ.comp K.toSubgroup.subtype)) : V) =
       (Nat.card (DoubleCoset.DecompQuotient K.toSubgroup K.toSubgroup g) : k) •
-        smoothAverage ρ hρ K hK (ρ g v.1) := by
+        smoothAverage ρ hρ K hK (ρ g v.val) := by
   classical
   let gΔ : (⊤ : Submonoid G) := ⟨g, Submonoid.mem_top g⟩
   let D : HeckeCoset (⊤ : Submonoid G) K.toSubgroup K.toSubgroup :=
@@ -207,23 +207,23 @@ theorem coe_hecke_single_smul_eq_card_smul_smoothAverage {V : Type*} [AddCommGro
     isOpen_normalCore_of_isOpen_subgroup hK H hHopen
   have : N.FiniteIndex := finiteIndex_of_isOpen_subgroup hK N hNopen
   let _ : Fintype (K.toSubgroup ⧸ N) := Fintype.ofFinite (K.toSubgroup ⧸ N)
-  have hfixH : ∀ h : H, ρ h.1.1 (ρ g v.1) = ρ g v.1 := fun h ↦ by
-    have hconj : g⁻¹ * h.1.1 * g ∈ K.toSubgroup := DoubleCoset.conj_mem_of_stabilizer g h
-    have hEq : h.1.1 * g = g * (g⁻¹ * h.1.1 * g) := by rw [← mul_assoc, mul_inv_cancel_left]
+  have hfixH : ∀ h : H, ρ h.val.val (ρ g v.val) = ρ g v.val := fun h ↦ by
+    have hconj : g⁻¹ * h.val.val * g ∈ K.toSubgroup := DoubleCoset.conj_mem_of_stabilizer g h
+    have hEq : h.val.val * g = g * (g⁻¹ * h.val.val * g) := by rw [← mul_assoc, mul_inv_cancel_left]
     calc
-      ρ h.1.1 (ρ g v.1) = ρ (h.1.1 * g) v.1 := by rw [map_mul, mul_apply_eq_comp]
-      _ = ρ g (ρ (g⁻¹ * h.1.1 * g) v.1) := by rw [hEq, map_mul, mul_apply_eq_comp]
-      _ = ρ g v.1 := congrArg (ρ g) (v.2 ⟨_, hconj⟩)
-  have hvN : ρ g v.1 ∈ invariants ((ρ.comp K.toSubgroup.subtype).comp N.subtype) :=
-    fun n ↦ hfixH ⟨n.1, H.normalCore_le n.2⟩
+      ρ h.val.val (ρ g v.val) = ρ (h.val.val * g) v.val := by rw [map_mul, mul_apply_eq_comp]
+      _ = ρ g (ρ (g⁻¹ * h.val.val * g) v.val) := by rw [hEq, map_mul, mul_apply_eq_comp]
+      _ = ρ g v.val := congrArg (ρ g) (v.property ⟨_, hconj⟩)
+  have hvN : ρ g v.val ∈ invariants ((ρ.comp K.toSubgroup.subtype).comp N.subtype) :=
+    fun n ↦ hfixH ⟨n.val, H.normalCore_le n.property⟩
   obtain ⟨d, hd_pos, hcard_eq, hsum_eq⟩ :=
     @sum_quotient_fiber K.toSubgroup _ N H _ H.normalCore_le _ fH V _
-      (fun x : K.toSubgroup ↦ ρ x.1 (ρ g v.1)) fun x h ↦ by
+      (fun x : K.toSubgroup ↦ ρ x.val (ρ g v.val)) fun x h ↦ by
         rw [Subgroup.coe_mul, map_mul, mul_apply_eq_comp, hfixH h]
   have havg_sum : ∀ q : K.toSubgroup ⧸ N,
-      ((quotientToInvariants (ρ.comp K.toSubgroup.subtype) N q ⟨ρ g v.1, hvN⟩ :
+      ((quotientToInvariants (ρ.comp K.toSubgroup.subtype) N q ⟨ρ g v.val, hvN⟩ :
         invariants ((ρ.comp K.toSubgroup.subtype).comp N.subtype)) : V) =
-      ρ q.out.1 (ρ g v.1) := fun q ↦ by
+      ρ q.out.val (ρ g v.val) := fun q ↦ by
     conv_lhs => rw [← QuotientGroup.out_eq' q]
     rfl
   have hnat_card : Nat.card (DoubleCoset.DecompQuotient K.toSubgroup K.toSubgroup g) =
@@ -248,10 +248,10 @@ theorem coe_hecke_single_smul_eq_card_smul_smoothAverage {V : Type*} [AddCommGro
   have huniv : @Finset.univ (K.toSubgroup ⧸ H) _ = @Finset.univ (K.toSubgroup ⧸ H) fH :=
     congrArg (@Finset.univ _) (Subsingleton.elim _ _)
   rw [huniv]; refine Finset.sum_congr rfl fun i _ ↦ ?_; dsimp only
-  have hrep := leftCosetHomEquiv_symm_single_mk ρ v ⟨1 * i.out.1 * g, Submonoid.mem_top _⟩ 1
+  have hrep := leftCosetHomEquiv_symm_single_mk ρ v ⟨1 * i.out.val * g, Submonoid.mem_top _⟩ 1
   simp only [leftCosetHomEquiv_symm_apply, Finsupp.linearCombination_single, one_smul] at hrep
   rw [hrep]
-  change ρ (1 * i.out.1 * g) v.1 = _; rw [one_mul, map_mul, mul_apply_eq_comp]
+  change ρ (1 * i.out.val * g) v.val = _; rw [one_mul, map_mul, mul_apply_eq_comp]
 
 /-- Reversed characteristic-zero averaging formula expressing `smoothAverage ρ hρ K hK (ρ g v)` as
 a rational multiple of the double-coset Hecke action `[K g K] • v`. -/
@@ -259,8 +259,8 @@ theorem smoothAverage_apply_eq_inv_card_smul_hecke_single {V : Type*} [AddCommGr
     {ρ : Representation k G V} (hρ : ρ.IsSmooth) (K : OpenSubgroup G) (hK : IsCompact (K : Set G))
     [IsHeckeTriple ⊤ K.toSubgroup K.toSubgroup] (g : G)
     (v : invariants (ρ.comp K.toSubgroup.subtype)) :
-    (⟨smoothAverage ρ hρ K hK (ρ g v.1),
-      smoothAverage_mem_invariants ρ hρ K hK (ρ g v.1)⟩ :
+    (⟨smoothAverage ρ hρ K hK (ρ g v.val),
+      smoothAverage_mem_invariants ρ hρ K hK (ρ g v.val)⟩ :
         invariants (ρ.comp K.toSubgroup.subtype)) =
       (Nat.card (DoubleCoset.DecompQuotient K.toSubgroup K.toSubgroup g) : k)⁻¹ •
         (HeckeCosetModule.single k
@@ -288,14 +288,14 @@ private theorem invariantsAvg_asAlgebraHom_mem_hecke_submodule
     (K : OpenSubgroup G) (hK : IsCompact (K : Set G)) [IsHeckeTriple ⊤ K.toSubgroup K.toSubgroup]
     (W : Submodule (𝕋 (⊤ : Submonoid G) K.toSubgroup k) (invariants (ρ.comp K.toSubgroup.subtype)))
     (r : k[G]) {w : invariants (ρ.comp K.toSubgroup.subtype)} (hw : w ∈ W) :
-    invariantsAvg ρ hρ K hK (ρ.asAlgebraHom r w.1) ∈ W := by
+    invariantsAvg ρ hρ K hK (ρ.asAlgebraHom r w.val) ∈ W := by
   induction r using MonoidAlgebra.induction_linear with
   | zero => simp only [map_zero, LinearMap.zero_apply, W.zero_mem]
   | add r₁ r₂ hr₁ hr₂ =>
     simpa only [map_add, LinearMap.add_apply] using W.add_mem hr₁ hr₂
   | single g c =>
     rw [asAlgebraHom_single, LinearMap.smul_apply, map_smul]
-    change c • (⟨smoothAverage ρ hρ K hK (ρ g w.1), _⟩ :
+    change c • (⟨smoothAverage ρ hρ K hK (ρ g w.val), _⟩ :
       invariants (ρ.comp K.toSubgroup.subtype)) ∈ W
     rw [smoothAverage_apply_eq_inv_card_smul_hecke_single hρ K hK g w]
     exact Submodule.smul_of_tower_mem W c (Submodule.smul_of_tower_mem W _ (W.smul_mem _ hw))
@@ -312,19 +312,19 @@ theorem isSimpleModule_hecke_invariants {V : Type*} [AddCommGroup V] [Module k V
   rw [isSimpleModule_iff_toSpanSingleton_surjective]
   refine ⟨hV, fun w hw v ↦ ?_⟩
   have hw0 : (w : V) ≠ 0 := fun h0 ↦ hw (Subtype.ext h0)
-  have hw_mod : ρ.asModuleEquiv.symm w.1 ≠ 0 := fun h0 ↦
+  have hw_mod : ρ.asModuleEquiv.symm w.val ≠ 0 := fun h0 ↦
     hw0 (by simpa only [LinearEquiv.apply_symm_apply, map_zero] using congrArg ρ.asModuleEquiv h0)
   obtain ⟨r, hr⟩ := IsSimpleModule.toSpanSingleton_surjective k[G] hw_mod
-    (ρ.asModuleEquiv.symm v.1)
-  have hrv : ρ.asAlgebraHom r w.1 = v.1 := by
+    (ρ.asModuleEquiv.symm v.val)
+  have hrv : ρ.asAlgebraHom r w.val = v.val := by
     simpa only [LinearMap.toSpanSingleton_apply, asModuleEquiv_map_smul,
       LinearEquiv.apply_symm_apply] using congrArg ρ.asModuleEquiv hr
   let W := LinearMap.range
     (LinearMap.toSpanSingleton (𝕋 (⊤ : Submonoid G) K.toSubgroup k)
       (invariants (ρ.comp K.toSubgroup.subtype)) w)
   have hmem := invariantsAvg_asAlgebraHom_mem_hecke_submodule hρ K hK W r ⟨1, one_smul _ w⟩
-  have hv_eq : invariantsAvg ρ hρ K hK (ρ.asAlgebraHom r w.1) = v :=
-    Subtype.ext (hrv.symm ▸ smoothAverage_eq_self_of_mem ρ hρ K hK v.2)
+  have hv_eq : invariantsAvg ρ hρ K hK (ρ.asAlgebraHom r w.val) = v :=
+    Subtype.ext (hrv.symm ▸ smoothAverage_eq_self_of_mem ρ hρ K hK v.property)
   rwa [hv_eq] at hmem
 
 /-- Two smooth irreducible `k`-linear representations `ρ₁`, `ρ₂` in characteristic zero, where
@@ -347,16 +347,13 @@ theorem nonempty_equiv_iff_nonempty_invariants_heckeLinearEquiv {V₁ V₂ : Typ
   have hv₁_val : (v₁ : V₁) ≠ 0 := fun h0 ↦ hv₁ (Subtype.ext h0)
   have hv₂_val : (v₂ : V₂) ≠ 0 := fun h0 ↦ hv₂ (Subtype.ext h0)
   let σ := ρ₁.prod ρ₂
-  have hσ : σ.IsSmooth := by
-    rw [isSmooth_iff]; rintro ⟨x₁, x₂⟩
-    obtain ⟨U₁, hU₁⟩ := isSmooth_iff.mp hρ₁ x₁; obtain ⟨U₂, hU₂⟩ := isSmooth_iff.mp hρ₂ x₂
-    exact ⟨U₁ ⊓ U₂, fun g hg ↦ Prod.ext (hU₁ g hg.1) (hU₂ g hg.2)⟩
-  let z₀ : σ.asModule := σ.asModuleEquiv.symm (v₁.1, v₂.1)
+  have hσ : σ.IsSmooth := by have := hρ₁; have := hρ₂; infer_instance
+  let z₀ : σ.asModule := σ.asModuleEquiv.symm (v₁.val, v₂.val)
   let U : Subrepresentation σ := Subrepresentation.ofSubmodule' (Submodule.span k[G] {z₀})
-  have hz₀U : (v₁.1, v₂.1) ∈ U := Submodule.mem_span_singleton_self z₀
+  have hz₀U : (v₁.val, v₂.val) ∈ U := Submodule.mem_span_singleton_self z₀
   have havg_alg : ∀ r : k[G],
-      φ (invariantsAvg ρ₁ hρ₁ K hK (ρ₁.asAlgebraHom r v₁.1)) =
-        invariantsAvg ρ₂ hρ₂ K hK (ρ₂.asAlgebraHom r v₂.1) := fun r ↦ by
+      φ (invariantsAvg ρ₁ hρ₁ K hK (ρ₁.asAlgebraHom r v₁.val)) =
+        invariantsAvg ρ₂ hρ₂ K hK (ρ₂.asAlgebraHom r v₂.val) := fun r ↦ by
     induction r using MonoidAlgebra.induction_linear with
     | zero => simp only [map_zero, LinearMap.zero_apply]
     | add a b ha hb => simp only [map_add, LinearMap.add_apply, ha, hb]
@@ -365,13 +362,13 @@ theorem nonempty_equiv_iff_nonempty_invariants_heckeLinearEquiv {V₁ V₂ : Typ
         c • (Nat.card (DoubleCoset.DecompQuotient K.toSubgroup K.toSubgroup g) : k)⁻¹ •
           HeckeCosetModule.single k
             (HeckeCoset.mk K.toSubgroup K.toSubgroup ⟨g, Submonoid.mem_top g⟩) 1
-      have h1 : invariantsAvg ρ₁ hρ₁ K hK (ρ₁.asAlgebraHom (MonoidAlgebra.single g c) v₁.1) =
+      have h1 : invariantsAvg ρ₁ hρ₁ K hK (ρ₁.asAlgebraHom (MonoidAlgebra.single g c) v₁.val) =
           t • v₁ := by
         rw [asAlgebraHom_single, LinearMap.smul_apply, map_smul]
         exact (congrArg (c • ·)
           (smoothAverage_apply_eq_inv_card_smul_hecke_single hρ₁ K hK g v₁)).trans
           (by simp only [t, smul_assoc])
-      have h2 : invariantsAvg ρ₂ hρ₂ K hK (ρ₂.asAlgebraHom (MonoidAlgebra.single g c) v₂.1) =
+      have h2 : invariantsAvg ρ₂ hρ₂ K hK (ρ₂.asAlgebraHom (MonoidAlgebra.single g c) v₂.val) =
           t • v₂ := by
         rw [asAlgebraHom_single, LinearMap.smul_apply, map_smul]
         exact (congrArg (c • ·)
@@ -379,14 +376,15 @@ theorem nonempty_equiv_iff_nonempty_invariants_heckeLinearEquiv {V₁ V₂ : Typ
           (by simp only [t, smul_assoc])
       rw [h1, h2, map_smul]
   have havg_graph : ∀ u ∈ U, ∃ w : invariants (ρ₁.comp K.toSubgroup.subtype),
-      smoothAverage σ hσ K hK u = (w.1, (φ w).1) := fun u hu ↦ by
+      smoothAverage σ hσ K hK u = (w.val, (φ w).val) := fun u hu ↦ by
     obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.mp (show σ.asModuleEquiv.symm u ∈ _ from hu)
-    have hru : u = (ρ₁.asAlgebraHom r v₁.1, ρ₂.asAlgebraHom r v₂.1) := by
+    have hru : u = (ρ₁.asAlgebraHom r v₁.val, ρ₂.asAlgebraHom r v₂.val) := by
       have hr1 := congrArg σ.asModuleEquiv hr.symm
       rw [LinearEquiv.apply_symm_apply, asModuleEquiv_map_smul, LinearEquiv.apply_symm_apply] at hr1
-      exact hr1.trans (Prod.ext ((IntertwiningMap.fst k ρ₁ ρ₂).apply_asAlgebraHom r (v₁.1, v₂.1))
-        ((IntertwiningMap.snd k ρ₁ ρ₂).apply_asAlgebraHom r (v₁.1, v₂.1)))
-    refine ⟨invariantsAvg ρ₁ hρ₁ K hK (ρ₁.asAlgebraHom r v₁.1), Prod.ext ?_ ?_⟩
+      exact hr1.trans (Prod.ext ((IntertwiningMap.fst k ρ₁ ρ₂).apply_asAlgebraHom r
+          (v₁.val, v₂.val))
+        ((IntertwiningMap.snd k ρ₁ ρ₂).apply_asAlgebraHom r (v₁.val, v₂.val)))
+    refine ⟨invariantsAvg ρ₁ hρ₁ K hK (ρ₁.asAlgebraHom r v₁.val), Prod.ext ?_ ?_⟩
     · change (IntertwiningMap.fst k ρ₁ ρ₂) (smoothAverage σ hσ K hK u) = _
       rw [(IntertwiningMap.fst k ρ₁ ρ₂).map_smoothAverage hσ hρ₁ K hK u, hru]; rfl
     · change (IntertwiningMap.snd k ρ₁ ρ₂) (smoothAverage σ hσ K hK u) = _
@@ -396,21 +394,21 @@ theorem nonempty_equiv_iff_nonempty_invariants_heckeLinearEquiv {V₁ V₂ : Typ
   have hpr₁_ne : pr₁ ≠ 0 := fun h0 ↦ hv₁_val (by
     simpa only [pr₁, IntertwiningMap.comp_apply, Subrepresentation.coe_subtype,
       IntertwiningMap.fst_apply, IntertwiningMap.coe_zero, Pi.zero_apply] using
-        DFunLike.congr_fun h0 ⟨(v₁.1, v₂.1), hz₀U⟩)
+        DFunLike.congr_fun h0 ⟨(v₁.val, v₂.val), hz₀U⟩)
   have hpr₂_ne : pr₂ ≠ 0 := fun h0 ↦ hv₂_val (by
     simpa only [pr₂, IntertwiningMap.comp_apply, Subrepresentation.coe_subtype,
       IntertwiningMap.snd_apply, IntertwiningMap.coe_zero, Pi.zero_apply] using
-        DFunLike.congr_fun h0 ⟨(v₁.1, v₂.1), hz₀U⟩)
+        DFunLike.congr_fun h0 ⟨(v₁.val, v₂.val), hz₀U⟩)
   have hpr₁_surj : Function.Surjective pr₁ :=
     (IsIrreducible.surjective_or_eq_zero pr₁).resolve_right hpr₁_ne
   have hpr₁_inj : Function.Injective pr₁ := by
     have hbot : subrepComap (IntertwiningMap.inr k ρ₁ ρ₂) U = ⊥ :=
       (eq_bot_or_eq_top _).resolve_right fun htop ↦ by
-        have h0v₂ : ((0 : V₁), v₂.1) ∈ U :=
-          show v₂.1 ∈ subrepComap (IntertwiningMap.inr k ρ₁ ρ₂) U from htop ▸ Submodule.mem_top
-        have hinv0 : ((0 : V₁), v₂.1) ∈ invariants (σ.comp K.toSubgroup.subtype) :=
-          fun x ↦ Prod.ext (map_zero (ρ₁ x.1)) (v₂.2 x)
-        obtain ⟨w, hw⟩ := havg_graph ((0 : V₁), v₂.1) h0v₂
+        have h0v₂ : ((0 : V₁), v₂.val) ∈ U :=
+          show v₂.val ∈ subrepComap (IntertwiningMap.inr k ρ₁ ρ₂) U from htop ▸ Submodule.mem_top
+        have hinv0 : ((0 : V₁), v₂.val) ∈ invariants (σ.comp K.toSubgroup.subtype) :=
+          fun x ↦ Prod.ext (map_zero (ρ₁ x.val)) (v₂.property x)
+        obtain ⟨w, hw⟩ := havg_graph ((0 : V₁), v₂.val) h0v₂
         rw [smoothAverage_eq_self_of_mem σ hσ K hK hinv0] at hw
         have hw0 : w = 0 := Subtype.ext (Prod.mk.inj hw).1.symm
         exact hv₂_val (by rw [(Prod.mk.inj hw).2, hw0, map_zero, ZeroMemClass.coe_zero])
@@ -470,7 +468,8 @@ theorem exists_maximal_subrepresentation_invariants_quotient (K : OpenSubgroup G
     obtain ⟨a, ha, ha_eq⟩ := Submodule.mem_map.mp hmem
     exact hcoat_𝔪.1 (Ideal.eq_top_of_isUnit_mem 𝔪 (eH.injective ha_eq ▸ ha) isUnit_one)
   let S₀ : Set ρ₀.asModule :=
-    (fun w : invariants (ρ₀.comp K.toSubgroup.subtype) ↦ ρ₀.asModuleEquiv.symm w.1) '' (I𝔪 : Set _)
+    (fun w : invariants (ρ₀.comp K.toSubgroup.subtype) ↦ ρ₀.asModuleEquiv.symm w.val) ''
+        (I𝔪 : Set _)
   let U₀ : Submodule k[G] ρ₀.asModule := Submodule.span k[G] S₀
   let avgMod : ρ₀.asModule →ₗ[k] invariants (ρ₀.comp K.toSubgroup.subtype) :=
     (invariantsAvg ρ₀ hρ₀ K hK).comp ρ₀.asModuleEquiv.toLinearMap
@@ -482,7 +481,7 @@ theorem exists_maximal_subrepresentation_invariants_quotient (K : OpenSubgroup G
       smul_mem' := fun c x hx r ↦ by simpa only [smul_smul] using hx (r * c) }
   have hU₀_le_P₀ : U₀ ≤ P₀ := by
     rw [Submodule.span_le]; rintro _ ⟨w, hw, rfl⟩ r
-    change invariantsAvg ρ₀ hρ₀ K hK (ρ₀.asModuleEquiv (r • ρ₀.asModuleEquiv.symm w.1)) ∈ I𝔪
+    change invariantsAvg ρ₀ hρ₀ K hK (ρ₀.asModuleEquiv (r • ρ₀.asModuleEquiv.symm w.val)) ∈ I𝔪
     rw [asModuleEquiv_map_smul, LinearEquiv.apply_symm_apply]
     exact invariantsAvg_asAlgebraHom_mem_hecke_submodule hρ₀ K hK I𝔪 r hw
   let x₁ : ρ₀.asModule := ρ₀.asModuleEquiv.symm (Finsupp.single 1 1)
@@ -493,7 +492,7 @@ theorem exists_maximal_subrepresentation_invariants_quotient (K : OpenSubgroup G
       rw [coe_leftCosetSingleOneInvariant]
       change smoothAverage ρ₀ hρ₀ K hK (ρ₀.asModuleEquiv x₁) = Finsupp.single 1 1
       rw [LinearEquiv.apply_symm_apply, ← coe_leftCosetSingleOneInvariant]
-      exact smoothAverage_eq_self_of_mem ρ₀ hρ₀ K hK leftCosetSingleOneInvariant.2
+      exact smoothAverage_eq_self_of_mem ρ₀ hρ₀ K hK leftCosetSingleOneInvariant.property
     exact h1_not_I (heq1 ▸ havg1)
   obtain ⟨N₀, hU₀N₀, hN₀_coat⟩ := exists_isCoatom_submodule_ge_of_span_singleton_eq_top
     (span_asModule_single_one_leftCosetRep K.toSubgroup k) U₀ hx₁_not_U₀
@@ -515,7 +514,7 @@ theorem exists_maximal_subrepresentation_invariants_quotient (K : OpenSubgroup G
   have hI_le_ker : I𝔪 ≤ LinearMap.ker πH := fun w hw ↦ by
     rw [LinearMap.mem_ker]; apply Subtype.ext
     rw [IntertwiningMap.coe_invariantsHeckeLinearMap_apply]
-    change M.toSubmodule.mkQ w.1 = 0
+    change M.toSubmodule.mkQ w.val = 0
     rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
     exact hU₀N₀ (Submodule.subset_span ⟨w, hw, rfl⟩)
   have hker_ne_top : LinearMap.ker πH ≠ ⊤ := fun htop ↦ by
@@ -645,11 +644,11 @@ theorem exists_nontrivial_spherical_hecke_witness :
       (heckeOpAlgEquivEnd (G := ℤˣ) (K := K₀.toSubgroup) (k := ℚ)).toEquiv.nontrivial
     exact MulOpposite.opEquiv.nontrivial
   refine ⟨K₀, K₁, hK₀, hK₁, intUnitsSignRep, hHecke, hEnd,
-    isSmooth_of_discreteTopology intUnitsSignRep,
+    inferInstance,
     isIrreducible_of_finrank_eq_one intUnitsSignRep (Module.finrank_self ℚ), ?_, ?_, ?_⟩
   · refine ⟨0, ⟨1, fun x ↦ ?_⟩, fun h0 ↦ zero_ne_one (congrArg Subtype.val h0)⟩
-    have hx1 : x.1 = 1 := Subgroup.mem_bot.mp x.2
-    change (((x.1 : ℤˣ) : ℤ) : ℚ) * (1 : ℚ) = 1
+    have hx1 : x.val = 1 := Subgroup.mem_bot.mp x.property
+    change (((x.val : ℤˣ) : ℤ) : ℚ) * (1 : ℚ) = 1
     rw [hx1]; norm_num
   · have hzero : ∀ z : ℚ, -z = z → z = 0 := fun z hz ↦
       (mul_eq_zero.mp (show (2 : ℚ) * z = 0 by

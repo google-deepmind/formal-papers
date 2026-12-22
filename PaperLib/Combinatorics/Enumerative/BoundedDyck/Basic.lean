@@ -42,6 +42,8 @@ General combinatorial theory of height-bounded Dyck words on top of Mathlib's `D
   Mathematics 27 (2001), 510–530. DOI: `10.1006/aama.2001.0747`.
 - R. P. Stanley, *Enumerative Combinatorics*, Vol. 2, Cambridge University Press, 1999.
   DOI: `10.1017/cbo9780511609589`.
+* Ewa J. Infeld, *Counting Restricted Dyck Paths Through Random Walks*, arXiv:1510.05627 (2015)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -382,18 +384,18 @@ decreasing_by exact semilength_outsidePart_lt h0
 
 /-- Number of Dyck words of semilength `k` whose prefix height never exceeds `n`. -/
 def boundedDyckCount (n k : ℕ) : ℕ :=
-  #{d : {d : DyckWord // d.semilength = k} | HeightBounded n d.1}
+  #{d : {d : DyckWord // d.semilength = k} | HeightBounded n d.val}
 
 /-- Definitional formula for `PaperLib.DyckWord.boundedDyckCount`. -/
 theorem boundedDyckCount_def (n k : ℕ) :
-    boundedDyckCount n k = #{d : {d : DyckWord // d.semilength = k} | HeightBounded n d.1} := by
+    boundedDyckCount n k = #{d : {d : DyckWord // d.semilength = k} | HeightBounded n d.val} := by
   rfl
 
 /-- `boundedDyckCount n k` as the cardinality of the `Fintype` of height-bounded Dyck words of
 semilength `k`. -/
 theorem boundedDyckCount_eq_card (n k : ℕ) :
     boundedDyckCount n k =
-      Fintype.card {d : {d : DyckWord // d.semilength = k} // HeightBounded n d.1} := by
+      Fintype.card {d : {d : DyckWord // d.semilength = k} // HeightBounded n d.val} := by
   rw [boundedDyckCount_def, Fintype.card_subtype]
 
 /-- There is a unique height-bounded Dyck word of semilength `0` for every `n : ℕ`. -/
@@ -606,15 +608,15 @@ theorem heightBounded_heightTwoOfBoolVec {k : ℕ} (v : Fin k → Bool) :
 `v j = true` and height `2` if `v j = false`. -/
 @[simp, grind =]
 theorem height_two_mul_succ_heightTwoOfBoolVec {k : ℕ} (v : Fin k → Bool) (j : Fin k) :
-    (heightTwoOfBoolVec v).height (2 * (j.1 + 1)) = if v j then 0 else 2 := by
-  have hj : j.1 < (List.ofFn v).length := by rw [List.length_ofFn]; exact j.isLt
+    (heightTwoOfBoolVec v).height (2 * (j.val + 1)) = if v j then 0 else 2 := by
+  have hj : j.val < (List.ofFn v).length := by rw [List.length_ofFn]; exact j.isLt
   have hlen : ([U] ++ midSteps (List.ofFn v)).length = 2 * (List.ofFn v).length + 1 := by
     simp [length_midSteps]
-  have htake : (heightTwoOfBoolVec v).toList.take (2 * (j.1 + 1)) =
-      U :: (midSteps (List.ofFn v)).take (2 * j.1 + 1) := by
-    change ([U] ++ midSteps (List.ofFn v) ++ [D]).take (2 * (j.1 + 1)) = _
+  have htake : (heightTwoOfBoolVec v).toList.take (2 * (j.val + 1)) =
+      U :: (midSteps (List.ofFn v)).take (2 * j.val + 1) := by
+    change ([U] ++ midSteps (List.ofFn v) ++ [D]).take (2 * (j.val + 1)) = _
     rw [List.take_append_of_le_length (by omega), List.singleton_append,
-      show 2 * (j.1 + 1) = (2 * j.1 + 1) + 1 by omega, List.take_succ_cons]
+      show 2 * (j.val + 1) = (2 * j.val + 1) + 1 by omega, List.take_succ_cons]
   obtain ⟨hU, hD⟩ := count_take_midSteps_two_mul_add_one (List.ofFn v) hj
   rw [List.getElem_ofFn] at hU hD
   rw [height_def, htake]
@@ -625,32 +627,34 @@ theorem height_two_mul_succ_heightTwoOfBoolVec {k : ℕ} (v : Fin k → Bool) (j
 explicitly with boolean vectors `Fin k → Bool`, where `j ↦ true` records that the path touches
 ground (`height (2 * (j + 1)) = 0`) at the `j`-th interior even step. -/
 def heightTwoEquivFinBool (k : ℕ) :
-    {d : {d : DyckWord // d.semilength = k + 1} // HeightBounded 2 d.1} ≃ (Fin k → Bool) where
-  toFun d j := decide (d.1.1.height (2 * (j.1 + 1)) = 0)
+    {d : {d : DyckWord // d.semilength = k + 1} // HeightBounded 2 d.val} ≃ (Fin k → Bool) where
+  toFun d j := decide (d.val.val.height (2 * (j.val + 1)) = 0)
   invFun v :=
     ⟨⟨heightTwoOfBoolVec v, semilength_heightTwoOfBoolVec v⟩, heightBounded_heightTwoOfBoolVec v⟩
   left_inv d := by
     apply Subtype.ext; apply Subtype.ext
-    set v : Fin k → Bool := fun j ↦ decide (d.1.1.height (2 * (j.1 + 1)) = 0)
+    set v : Fin k → Bool := fun j ↦ decide (d.val.val.height (2 * (j.val + 1)) = 0)
     set d' := heightTwoOfBoolVec v
     have hd'_semi : d'.semilength = k + 1 := semilength_heightTwoOfBoolVec v
-    have hsemi : d'.semilength = d.1.1.semilength := hd'_semi.trans d.1.2.symm
-    have hht : ∀ t : ℕ, d'.height t = d.1.1.height t := fun t ↦ by
+    have hsemi : d'.semilength = d.val.val.semilength := hd'_semi.trans d.val.property.symm
+    have hht : ∀ t : ℕ, d'.height t = d.val.val.height t := fun t ↦ by
       by_cases ht : 2 * (k + 1) ≤ t
-      · rw [height_eq_zero_of_ge d' (by omega), height_eq_zero_of_ge d.1.1 (by rw [d.1.2]; omega)]
+      · rw [height_eq_zero_of_ge d' (by omega), height_eq_zero_of_ge d.val.val
+          (by rw [d.val.property]; omega)]
       · push Not at ht
         rcases Nat.even_or_odd' t with ⟨r, rfl | rfl⟩
         · rcases r with _ | j
           · simp
           · have hj : j < k := by omega
             have h1 := height_two_mul_succ_heightTwoOfBoolVec v ⟨j, hj⟩
-            have h2 := height_two_mul_of_heightBounded_two d.2 (r := j + 1) (by rw [d.1.2]; omega)
+            have h2 := height_two_mul_of_heightBounded_two d.property (r :=
+                j + 1) (by rw [d.val.property]; omega)
             rcases h2 with h0 | h2
             · simp [d', v, h1, h0]
             · simp [d', v, h1, h2]
         · rw [height_two_mul_add_one_of_heightBounded_two (heightBounded_heightTwoOfBoolVec v)
               (by rw [hd'_semi]; omega),
-            height_two_mul_add_one_of_heightBounded_two d.2 (by rw [d.1.2]; omega)]
+            height_two_mul_add_one_of_heightBounded_two d.property (by rw [d.val.property]; omega)]
     exact heightLe_antisymm
       ((heightLe_def _ _).mpr ⟨hsemi, fun t ↦ (hht t).le⟩)
       ((heightLe_def _ _).mpr ⟨hsemi.symm, fun t ↦ (hht t).ge⟩)
@@ -663,18 +667,18 @@ def heightTwoEquivFinBool (k : ℕ) :
 /-- Forward evaluation of `heightTwoEquivFinBool`. -/
 @[simp, grind =]
 theorem heightTwoEquivFinBool_apply (k : ℕ)
-    (d : {d : {d : DyckWord // d.semilength = k + 1} // HeightBounded 2 d.1}) (j : Fin k) :
-    heightTwoEquivFinBool k d j = decide (d.1.1.height (2 * (j.1 + 1)) = 0) := by rfl
+    (d : {d : {d : DyckWord // d.semilength = k + 1} // HeightBounded 2 d.val}) (j : Fin k) :
+    heightTwoEquivFinBool k d j = decide (d.val.val.height (2 * (j.val + 1)) = 0) := by rfl
 
 /-- Underlying Dyck word of `(heightTwoEquivFinBool k).symm v`. -/
 theorem val_heightTwoEquivFinBool_symm (k : ℕ) (v : Fin k → Bool) :
-    ((heightTwoEquivFinBool k).symm v).1.1 = heightTwoOfBoolVec v := by rfl
+    ((heightTwoEquivFinBool k).symm v).val.val = heightTwoOfBoolVec v := by rfl
 
 /-- At each interior even index `2 * (j + 1)`, the Dyck word `(heightTwoEquivFinBool k).symm v`
 has height `0` if `v j = true` and `2` if `v j = false`. -/
 @[simp, grind =]
 theorem height_heightTwoEquivFinBool_symm (k : ℕ) (v : Fin k → Bool) (j : Fin k) :
-    ((heightTwoEquivFinBool k).symm v).1.1.height (2 * (j.1 + 1)) = if v j then 0 else 2 :=
+    ((heightTwoEquivFinBool k).symm v).val.val.height (2 * (j.val + 1)) = if v j then 0 else 2 :=
   height_two_mul_succ_heightTwoOfBoolVec v j
 
 /-- Enumeration of Dyck words of semilength `k` and height at most `2`: `1` for `k = 0`, and
@@ -698,14 +702,15 @@ is height-bounded, so `boundedDyckCount n k = catalan k`. -/
 theorem boundedDyckCount_eq_catalan_of_le {n k : ℕ} (h : k ≤ n) :
     boundedDyckCount n k = catalan k := by
   rw [boundedDyckCount_def, ← card_dyckWord_semilength_eq_catalan k,
-    Finset.filter_eq_self.mpr (fun d _ ↦ heightBounded_of_semilength_le (d.2.le.trans h)),
+    Finset.filter_eq_self.mpr (fun d _ ↦ heightBounded_of_semilength_le (d.property.le.trans h)),
     Finset.card_univ]
 
 private theorem boundedDyckSigma_ext {n k : ℕ}
     {s₁ s₂ : Σ i : Fin (k + 1),
-      {d₁ : {d : DyckWord // d.semilength = i.1} // HeightBounded n d₁.1} ×
-      {d₂ : {d : DyckWord // d.semilength = k - i.1} // HeightBounded (n + 1) d₂.1}}
-    (hi : s₁.1 = s₂.1) (h1 : s₁.2.1.1.1 = s₂.2.1.1.1) (h2 : s₁.2.2.1.1 = s₂.2.2.1.1) :
+      {d₁ : {d : DyckWord // d.semilength = i.val} // HeightBounded n d₁.val} ×
+      {d₂ : {d : DyckWord // d.semilength = k - i.val} // HeightBounded (n + 1) d₂.val}}
+    (hi : s₁.1 = s₂.1) (h1 : s₁.2.1.val.val = s₂.2.1.val.val) (h2 : s₁.2.2.val.val =
+        s₂.2.2.val.val) :
     s₁ = s₂ := by
   rcases s₁ with ⟨i₁, ⟨⟨d₁, hd₁⟩, hb₁⟩, ⟨⟨e₁, he₁⟩, hc₁⟩⟩
   rcases s₂ with ⟨i₂, ⟨⟨d₂, hd₂⟩, hb₂⟩, ⟨⟨e₂, he₂⟩, hc₂⟩⟩
@@ -718,39 +723,39 @@ semilength `k + 1` with height at most `n + 1` decomposes uniquely via `d = d₁
 the inside part `d₁` of semilength `i < k + 1` with height at most `n` and the outside part `d₂`
 of semilength `k - i` with height at most `n + 1`. -/
 def boundedDyckFirstReturnEquiv (n k : ℕ) :
-    {d : {d : DyckWord // d.semilength = k + 1} // HeightBounded (n + 1) d.1} ≃
+    {d : {d : DyckWord // d.semilength = k + 1} // HeightBounded (n + 1) d.val} ≃
       Σ i : Fin (k + 1),
-        {d₁ : {d : DyckWord // d.semilength = i.1} // HeightBounded n d₁.1} ×
-        {d₂ : {d : DyckWord // d.semilength = k - i.1} // HeightBounded (n + 1) d₂.1} where
+        {d₁ : {d : DyckWord // d.semilength = i.val} // HeightBounded n d₁.val} ×
+        {d₂ : {d : DyckWord // d.semilength = k - i.val} // HeightBounded (n + 1) d₂.val} where
   toFun d :=
-    have hd0 : d.1.1 ≠ 0 := fun h0 ↦ by
-      have h := d.1.2; rw [h0, semilength_zero] at h; omega
+    have hd0 : d.val.val ≠ 0 := fun h0 ↦ by
+      have h := d.val.property; rw [h0, semilength_zero] at h; omega
     have hsum := semilength_insidePart_add_semilength_outsidePart_add_one hd0
-    have hbd : HeightBounded (n + 1) d.1.1.insidePart.nest ∧
-        HeightBounded (n + 1) d.1.1.outsidePart := by
+    have hbd : HeightBounded (n + 1) d.val.val.insidePart.nest ∧
+        HeightBounded (n + 1) d.val.val.outsidePart := by
       rw [← heightBounded_add_iff (n + 1), nest_insidePart_add_outsidePart hd0]
-      exact d.2
-    let i : Fin (k + 1) := ⟨d.1.1.insidePart.semilength, by have := d.1.2; omega⟩
+      exact d.property
+    let i : Fin (k + 1) := ⟨d.val.val.insidePart.semilength, by have := d.val.property; omega⟩
     ⟨i,
-      ⟨⟨d.1.1.insidePart, rfl⟩, (heightBounded_nest_iff n _).mp hbd.1⟩,
-      ⟨⟨d.1.1.outsidePart, by
-        change d.1.1.outsidePart.semilength = k - d.1.1.insidePart.semilength
-        have := d.1.2; omega⟩, hbd.2⟩⟩
+      ⟨⟨d.val.val.insidePart, rfl⟩, (heightBounded_nest_iff n _).mp hbd.1⟩,
+      ⟨⟨d.val.val.outsidePart, by
+        change d.val.val.outsidePart.semilength = k - d.val.val.insidePart.semilength
+        have := d.val.property; omega⟩, hbd.2⟩⟩
   invFun s :=
-    ⟨⟨s.2.1.1.1.nest + s.2.2.1.1, by
-      rw [semilength_add, semilength_nest, s.2.1.1.2, s.2.2.1.2]
+    ⟨⟨s.2.1.val.val.nest + s.2.2.val.val, by
+      rw [semilength_add, semilength_nest, s.2.1.val.property, s.2.2.val.property]
       have hi := s.1.isLt; omega⟩,
       (heightBounded_add_iff (n + 1) _ _).mpr
-        ⟨(heightBounded_nest_iff n _).mpr s.2.1.2, s.2.2.2⟩⟩
+        ⟨(heightBounded_nest_iff n _).mpr s.2.1.property, s.2.2.property⟩⟩
   left_inv d := by
     apply Subtype.ext; apply Subtype.ext
-    have hd0 : d.1.1 ≠ 0 := fun h0 ↦ by
-      have h := d.1.2; rw [h0, semilength_zero] at h; omega
+    have hd0 : d.val.val ≠ 0 := fun h0 ↦ by
+      have h := d.val.property; rw [h0, semilength_zero] at h; omega
     exact nest_insidePart_add_outsidePart hd0
   right_inv s := by
     refine boundedDyckSigma_ext ?_ ?_ ?_
     · ext; dsimp only
-      rw [insidePart_add nest_ne_zero, insidePart_nest, s.2.1.1.2]
+      rw [insidePart_add nest_ne_zero, insidePart_nest, s.2.1.val.property]
     · dsimp only
       rw [insidePart_add nest_ne_zero, insidePart_nest]
     · dsimp only
@@ -759,28 +764,29 @@ def boundedDyckFirstReturnEquiv (n k : ℕ) :
 /-- Semilength index of `boundedDyckFirstReturnEquiv` is `d.1.1.insidePart.semilength`. -/
 @[simp]
 theorem val_boundedDyckFirstReturnEquiv_fst (n k : ℕ)
-    (d : {d : {d : DyckWord // d.semilength = k + 1} // HeightBounded (n + 1) d.1}) :
-    ((boundedDyckFirstReturnEquiv n k d).1 : ℕ) = d.1.1.insidePart.semilength := by rfl
+    (d : {d : {d : DyckWord // d.semilength = k + 1} // HeightBounded (n + 1) d.val}) :
+    ((boundedDyckFirstReturnEquiv n k d).1 : ℕ) = d.val.val.insidePart.semilength := by rfl
 
 /-- Inside component of `boundedDyckFirstReturnEquiv` is `d.1.1.insidePart`. -/
 @[simp]
 theorem val_boundedDyckFirstReturnEquiv_snd_fst (n k : ℕ)
-    (d : {d : {d : DyckWord // d.semilength = k + 1} // HeightBounded (n + 1) d.1}) :
-    (boundedDyckFirstReturnEquiv n k d).2.1.1.1 = d.1.1.insidePart := by rfl
+    (d : {d : {d : DyckWord // d.semilength = k + 1} // HeightBounded (n + 1) d.val}) :
+    (boundedDyckFirstReturnEquiv n k d).2.1.val.val = d.val.val.insidePart := by rfl
 
 /-- Outside component of `boundedDyckFirstReturnEquiv` is `d.1.1.outsidePart`. -/
 @[simp]
 theorem val_boundedDyckFirstReturnEquiv_snd_snd (n k : ℕ)
-    (d : {d : {d : DyckWord // d.semilength = k + 1} // HeightBounded (n + 1) d.1}) :
-    (boundedDyckFirstReturnEquiv n k d).2.2.1.1 = d.1.1.outsidePart := by rfl
+    (d : {d : {d : DyckWord // d.semilength = k + 1} // HeightBounded (n + 1) d.val}) :
+    (boundedDyckFirstReturnEquiv n k d).2.2.val.val = d.val.val.outsidePart := by rfl
 
 /-- Reconstruction under `(boundedDyckFirstReturnEquiv n k).symm` is `d₁.nest + d₂`. -/
 @[simp]
 theorem val_boundedDyckFirstReturnEquiv_symm (n k : ℕ)
     (s : Σ i : Fin (k + 1),
-      {d₁ : {d : DyckWord // d.semilength = i.1} // HeightBounded n d₁.1} ×
-      {d₂ : {d : DyckWord // d.semilength = k - i.1} // HeightBounded (n + 1) d₂.1}) :
-    ((boundedDyckFirstReturnEquiv n k).symm s).1.1 = s.2.1.1.1.nest + s.2.2.1.1 := by rfl
+      {d₁ : {d : DyckWord // d.semilength = i.val} // HeightBounded n d₁.val} ×
+      {d₂ : {d : DyckWord // d.semilength = k - i.val} // HeightBounded (n + 1) d₂.val}) :
+    ((boundedDyckFirstReturnEquiv n k).symm s).val.val = s.2.1.val.val.nest + s.2.2.val.val := by
+        rfl
 
 /-- **First-return recurrence for height-bounded Dyck words**:
 `boundedDyckCount (n + 1) (k + 1) = ∑ i ∈ range (k + 1), boundedDyckCount n i *

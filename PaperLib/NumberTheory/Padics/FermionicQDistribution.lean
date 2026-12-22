@@ -10,7 +10,8 @@ public import PaperLib.NumberTheory.Padics.QVolkenborn
 public import Mathlib.NumberTheory.Padics.Complex
 
 import TauCeti.NumberTheory.Padics.Basic
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import Mathlib.NumberTheory.Padics.PadicIntegers
 
 /-!
 # Odd-$d$ $q$-Fermionic $p$-adic Distribution Law and Analytic $q$-Power Scaling
@@ -51,6 +52,11 @@ $q$-bracket scaling inside the $p$-adic exponential convergence disc `Padic.expR
   `Padic.qBracket_natCast_mul_qPow`, `Padic.norm_div_natCast_add_padicInt_mul_lt`,
   `Padic.norm_one_add_qPow_eq_one`, `Padic.one_add_qPow_ne_zero`: analytic $q$-power and
   $q$-bracket scaling inside `Padic.expRadius p`.
+
+## References
+
+* E. Cetin, M. Acikgoz, I. N. Cangul, S. Araci, *A note on the (h,q)-Zeta type function with
+  weight alpha*, arXiv:1206.5299 (2012) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

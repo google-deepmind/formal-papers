@@ -47,6 +47,11 @@ Cantor-matrix set `PaperLib.Descriptive.eventuallyFalseMatrix` is $\boldsymbol{\
   `PaperLib.Descriptive.not_isBoldfaceSigma0Hard_empty`,
   `PaperLib.Descriptive.isBoldfaceSigma0Complete_three_compl_eventuallyFalseMatrix`,
   `PaperLib.Descriptive.not_isBoldfacePi0_three_compl_eventuallyFalseMatrix`).
+
+## References
+
+* Riccardo Camerlo, Carla Massaza, *Reducibility by polynomial functions*, arXiv:2301.12771
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -100,7 +105,7 @@ lemma WadgeReducible.compl {X Y : Type*} [TopologicalSpace X] [TopologicalSpace 
 `B`. -/
 theorem wadgeReducible_preimage_subtype_val {X : Type*} [TopologicalSpace X] (S B : Set X) :
     WadgeReducible ((Subtype.val : S → X) ⁻¹' B) B :=
-  ⟨Subtype.val, continuous_subtype_val, rfl⟩
+  ⟨Subtype.val, continuous_subtypeVal, rfl⟩
 
 end Wadge
 
@@ -121,15 +126,15 @@ private lemma natWordDecode_surjective : Function.Surjective natWordDecode :=
 
 /-- Basic clopen word cylinder `N_w ⊆ (ℕ → ℕ)` determined by a finite word `w : List ℕ`. -/
 private def baireWordCylinder (w : List ℕ) : Set (ℕ → ℕ) :=
-  {α : ℕ → ℕ | ∀ i : Fin w.length, α i.1 = w[i.1]}
+  {α : ℕ → ℕ | ∀ i : Fin w.length, α i.val = w[i.val]}
 
 private lemma isOpen_baireWordCylinder (w : List ℕ) : IsOpen (baireWordCylinder w) := by
   have heq : baireWordCylinder w =
-      ⋂ i : Fin w.length, (fun α : ℕ → ℕ ↦ α i.1) ⁻¹' ({w[i.1]} : Set ℕ) := by
+      ⋂ i : Fin w.length, (fun α : ℕ → ℕ ↦ α i.val) ⁻¹' ({w[i.val]} : Set ℕ) := by
     ext α
     simp [baireWordCylinder]
   rw [heq]
-  exact isOpen_iInter_of_finite fun i ↦ (isOpen_discrete _).preimage (continuous_apply i.1)
+  exact isOpen_iInter_of_finite fun i ↦ (isOpen_discrete _).preimage (continuous_apply i.val)
 
 private lemma exists_baireWordCylinder_subset_of_mem_open {V : Set (ℕ → ℕ)} (hV : IsOpen V)
     {α : ℕ → ℕ} (hα : α ∈ V) :
@@ -137,7 +142,7 @@ private lemma exists_baireWordCylinder_subset_of_mem_open {V : Set (ℕ → ℕ)
   rw [isOpen_pi_iff] at hV
   obtain ⟨I, u, hIu, hsub⟩ := hV α hα
   let N : ℕ := I.sup Nat.succ
-  let w : List ℕ := List.ofFn (fun i : Fin N ↦ α i.1)
+  let w : List ℕ := List.ofFn (fun i : Fin N ↦ α i.val)
   refine ⟨w, fun i ↦ by simp [w], fun β hβ ↦ hsub fun i hi ↦ ?_⟩
   have hiN : i < N := Nat.lt_of_lt_of_le (Nat.lt_succ_self i) (Finset.le_sup (f := Nat.succ) hi)
   have hβi : β i = w[i]'(by simpa [w] using hiN) := hβ ⟨i, by simpa [w] using hiN⟩
@@ -589,7 +594,8 @@ private def triMatrixAllExistsAll : Set (ℕ → ℕ → ℕ → Bool) :=
 private noncomputable def codeToTriMatrix (h : ℕ → ℕ → ℕ → Bool) (α : ℕ → ℕ)
     (k m r : ℕ) : Bool := by
   classical
-  exact decide (h k m r = true ∧ ∀ i : Fin (natWordDecode r).length, α i.1 = (natWordDecode r)[i.1])
+  exact decide (h k m r = true ∧
+      ∀ i : Fin (natWordDecode r).length, α i.val = (natWordDecode r)[i.val])
 
 private lemma continuous_codeToTriMatrix (h : ℕ → ℕ → ℕ → Bool) :
     Continuous (codeToTriMatrix h) := by
@@ -600,16 +606,16 @@ private lemma continuous_codeToTriMatrix (h : ℕ → ℕ → ℕ → Bool) :
   rw [isOpen_iff_forall_mem_open]
   intro α₀ hα₀
   let w : List ℕ := natWordDecode r
-  let U : Set (ℕ → ℕ) := baireWordCylinder (List.ofFn fun i : Fin w.length ↦ α₀ i.1)
+  let U : Set (ℕ → ℕ) := baireWordCylinder (List.ofFn fun i : Fin w.length ↦ α₀ i.val)
   refine ⟨U, fun α hα ↦ ?_, isOpen_baireWordCylinder _, fun i ↦ by simp⟩
-  have hpref : ∀ i : Fin w.length, α i.1 = α₀ i.1 := fun i ↦ by
-    have hi : i.1 < (List.ofFn fun j : Fin w.length ↦ α₀ j.1).length := by simp
-    have hmem := hα ⟨i.1, hi⟩
+  have hpref : ∀ i : Fin w.length, α i.val = α₀ i.val := fun i ↦ by
+    have hi : i.val < (List.ofFn fun j : Fin w.length ↦ α₀ j.val).length := by simp
+    have hmem := hα ⟨i.val, hi⟩
     simpa using hmem
   have heq : codeToTriMatrix h α k m r = codeToTriMatrix h α₀ k m r := by
     simp only [codeToTriMatrix]
     have hpref' :
-        (∀ i : Fin w.length, α i.1 = w[i.1]) ↔ (∀ i : Fin w.length, α₀ i.1 = w[i.1]) :=
+        (∀ i : Fin w.length, α i.val = w[i.val]) ↔ (∀ i : Fin w.length, α₀ i.val = w[i.val]) :=
       forall_congr' fun i ↦ by rw [hpref i]
     exact decide_eq_decide.mpr (and_congr Iff.rfl hpref')
   rw [Set.mem_preimage, heq]
@@ -674,7 +680,7 @@ private lemma injuryWitness_congr {x y : ℕ → ℕ → ℕ → Bool} {k bound 
     (hxy : ∀ m ≤ bound, ∀ r ≤ bound, x k m r = y k m r) :
     injuryWitness x k bound = injuryWitness y k bound := by
   simp only [injuryWitness]
-  refine List.find?_congr fun m hm ↦ ?_
+  refine List.find?_congr rfl fun m hm ↦ ?_
   have hm_le : m ≤ bound := Nat.lt_succ_iff.mp (List.mem_range.mp hm)
   have hall : (List.range (bound + 1)).all (fun r ↦ !x k m r) =
       (List.range (bound + 1)).all (fun r ↦ !y k m r) := by

@@ -80,6 +80,8 @@ placing `v ∈ D.sinkStageVerts i` for all `i`. On empty `V`, `D` is vacuously a
   876–877, doi:10.1080/00029890.1971.11992886.
 * R. P. Dilworth, *A Decomposition Theorem for Partially Ordered Sets*, Ann. of Math. 51 (1950),
   161–166, doi:10.2307/1969503.
+* Ji-Hwan Jung, Suh-Ryung Kim, Hyesun Yoon, *On competition indices and periods of multipartite
+  tournaments*, arXiv:2012.08147 (2020) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -136,7 +138,7 @@ lemma sinkStageDigraph_def (D : Digraph V) (i : ℕ) :
 
 /-- Adjacency characterization for `Digraph.sinkStageDigraph`. -/
 @[simp, grind =] theorem sinkStageDigraph_adj (D : Digraph V) (i : ℕ) (u v : D.sinkStageVerts i) :
-    (D.sinkStageDigraph i).Adj u v ↔ D.Adj u.1 v.1 := induce_adj
+    (D.sinkStageDigraph i).Adj u v ↔ D.Adj u.val v.val := induce_adj
 
 /-- `v ∈ D.sinkLayer i` iff `v ∈ D.sinkStageVerts i` and `v` is a sink of
 `D.induce (D.sinkStageVerts i)`. -/
@@ -144,15 +146,15 @@ theorem mem_sinkLayer_iff_isSink_induce {D : Digraph V} {i : ℕ} {v : V} :
     v ∈ D.sinkLayer i ↔
       ∃ hv : v ∈ D.sinkStageVerts i, (D.induce (D.sinkStageVerts i)).IsSink ⟨v, hv⟩ := by
   rw [mem_sinkLayer_iff]
-  exact ⟨fun ⟨hv, hw⟩ ↦ ⟨hv, fun w hadj ↦ hw w.1 w.2 (induce_adj.mp hadj)⟩,
+  exact ⟨fun ⟨hv, hw⟩ ↦ ⟨hv, fun w hadj ↦ hw w.val w.property (induce_adj.mp hadj)⟩,
     fun ⟨hv, hsink⟩ ↦ ⟨hv, fun w hw hadj ↦ hsink ⟨w, hw⟩ (induce_adj.mpr hadj)⟩⟩
 
 /-- A stage vertex `v : D.sinkStageVerts i` is a sink of `D.sinkStageDigraph i` iff
 `v.1 ∈ D.sinkLayer i`. -/
 theorem isSink_sinkStageDigraph_iff {D : Digraph V} {i : ℕ} {v : D.sinkStageVerts i} :
-    (D.sinkStageDigraph i).IsSink v ↔ v.1 ∈ D.sinkLayer i := by
+    (D.sinkStageDigraph i).IsSink v ↔ v.val ∈ D.sinkLayer i := by
   rw [sinkStageDigraph_def, mem_sinkLayer_iff_isSink_induce]
-  exact ⟨fun h ↦ ⟨v.2, h⟩, fun ⟨_, h⟩ ↦ h⟩
+  exact ⟨fun h ↦ ⟨v.property, h⟩, fun ⟨_, h⟩ ↦ h⟩
 
 /-- A vertex belongs to `D.sinkLayer 0` if and only if it is a sink of `D`. -/
 theorem mem_sinkLayer_zero_iff {D : Digraph V} {v : V} : v ∈ D.sinkLayer 0 ↔ D.IsSink v := by
@@ -441,10 +443,10 @@ private lemma sinkStageVerts_ncard_add_le_of_lt_stop [Finite V] [Nonempty V] {D 
     obtain ⟨hnsink, hne⟩ := hstop j hi
     have hsub : D.sinkLayer j ⊆ D.sinkStageVerts j := sinkLayer_subset_sinkStageVerts D j
     have hne_succ : (D.sinkStageVerts (j + 1)).Nonempty := by
-      rw [sinkStageVerts_succ, Set.nonempty_iff_ne_empty]
+      rw [sinkStageVerts_succ, ← Set.ne_empty_iff_nonempty]
       exact fun hdiff ↦ hnsink (Set.Subset.antisymm hsub (Set.sdiff_eq_empty.mp hdiff))
     have hpos : 0 < (D.sinkLayer j).ncard :=
-      (Set.ncard_pos (Set.toFinite _)).mpr (Set.nonempty_iff_ne_empty.mpr hne)
+      (Set.ncard_pos (Set.toFinite _)).mpr (Set.ne_empty_iff_nonempty.mp hne)
     have heq : (D.sinkStageVerts (j + 1)).ncard + (D.sinkLayer j).ncard =
         (D.sinkStageVerts j).ncard := by
       rw [sinkStageVerts_succ]
@@ -460,7 +462,7 @@ theorem exists_sinkSequence_stop [Finite V] (D : Digraph V) :
   · by_contra h
     push Not at h
     have ⟨hne, hcard⟩ := sinkStageVerts_ncard_add_le_of_lt_stop (D := D)
-      (fun j _ ↦ ⟨(h j).1, Set.nonempty_iff_ne_empty.mp (h j).2⟩)
+      (fun j _ ↦ ⟨(h j).1, Set.ne_empty_iff_nonempty.mpr (h j).2⟩)
       (le_rfl : (Set.univ : Set V).ncard ≤ (Set.univ : Set V).ncard)
     have hpos : 0 < (D.sinkStageVerts (Set.univ : Set V).ncard).ncard :=
       (Set.ncard_pos (Set.toFinite _)).mpr hne
@@ -582,7 +584,8 @@ theorem not_isSink_induce_sinkStageVerts_of_not_isAcyclic [Finite V] {D : Digrap
     D.sinkElimIndex_spec.resolve_left
       (sinkLayer_ne_sinkStageVerts_of_not_isAcyclic h D.sinkElimIndex)
   intro hsink
-  have hv : v.1 ∈ D.sinkLayer D.sinkElimIndex := mem_sinkLayer_iff_isSink_induce.mpr ⟨v.2, hsink⟩
+  have hv : v.val ∈ D.sinkLayer D.sinkElimIndex :=
+      mem_sinkLayer_iff_isSink_induce.mpr ⟨v.property, hsink⟩
   rw [hempty] at hv
   exact hv
 
@@ -616,9 +619,9 @@ private theorem isAcyclic_induce_of_subset_iUnion_sinkLayer {D : Digraph V} {S :
     refine ⟨by rw [ι.length_mapArrowWalk]; exact hc.1, ?_⟩
     rw [ι.vertices_mapArrowWalk, ← List.map_tail]
     exact hc.2.map Subtype.val_injective
-  obtain ⟨i, hi⟩ := hS v.1 v.2
+  obtain ⟨i, hi⟩ := hS v.val v.property
   exact not_mem_sinkLayer_of_isCycle hc' i
-    (@Quiver.Path.start_mem_vertices V ⟨D.AdjHom⟩ v.1 v.1 (ι.mapArrowWalk c)) hi
+    (@Quiver.Path.start_mem_vertices V ⟨D.AdjHom⟩ v.val v.val (ι.mapArrowWalk c)) hi
 
 /-- The subdigraph induced on `⋃ i : ℕ, D.sinkLayer i` is always acyclic. -/
 theorem isAcyclic_induce_iUnion_sinkLayer (D : Digraph V) :
@@ -664,9 +667,10 @@ theorem isAcyclic_tfae_sinkSequence [Finite V] [Nonempty V] (D : Digraph V) :
     have : Nonempty (D.sinkStageVerts D.sinkElimIndex) :=
       (sinkStageVerts_nonempty_of_le_sinkElimIndex le_rfl).to_subtype
     obtain ⟨v, hv⟩ := (h.induce (D.sinkStageVerts D.sinkElimIndex)).exists_isSink
-    have hv_mem : v.1 ∈ D.sinkLayer D.sinkElimIndex := mem_sinkLayer_iff_isSink_induce.mpr ⟨v.2, hv⟩
-    have hne : D.sinkLayer D.sinkElimIndex ≠ ∅ := Set.nonempty_iff_ne_empty.mp ⟨v.1, hv_mem⟩
-    exact ⟨D.sinkElimIndex_spec.resolve_right hne, ⟨v.1, hv_mem⟩⟩
+    have hv_mem : v.val ∈ D.sinkLayer D.sinkElimIndex :=
+        mem_sinkLayer_iff_isSink_induce.mpr ⟨v.property, hv⟩
+    have hne : D.sinkLayer D.sinkElimIndex ≠ ∅ := Set.ne_empty_iff_nonempty.mpr ⟨v.val, hv_mem⟩
+    exact ⟨D.sinkElimIndex_spec.resolve_right hne, ⟨v.val, hv_mem⟩⟩
   tfae_have 2 → 3 := fun ⟨heq, _⟩ ↦ by
     ext v
     simp only [Set.mem_univ, iff_true, Set.mem_iUnion, exists_prop]
@@ -745,7 +749,7 @@ theorem exists_fin_three_path_sinkSequence :
     ∃ D : Digraph (Fin 3), D.IsAcyclic ∧ D.sinkElimIndex = 2 ∧
       D.sinkLayer 0 = {2} ∧ D.sinkLayer 1 = {1} ∧ D.sinkLayer 2 = {0} ∧
       D.sinkLayer 2 = D.sinkStageVerts 2 := by
-  let D : Digraph (Fin 3) := ⟨fun u v ↦ u.1 + 1 = v.1⟩
+  let D : Digraph (Fin 3) := ⟨fun u v ↦ u.val + 1 = v.val⟩
   have hacyc : D.IsAcyclic :=
     isAcyclic_iff_exists_linearOrder.mpr ⟨inferInstance, fun _ _ h ↦ Fin.lt_def.mpr (by omega)⟩
   have hV0 : D.sinkStageVerts 0 = Set.univ := rfl
@@ -772,9 +776,11 @@ theorem exists_fin_three_path_sinkSequence :
     refine sinkElimIndex_eq_iff.mpr ⟨.inl (hW2.trans hV2.symm), fun j hj ↦ ?_⟩
     interval_cases j
     · rw [hW0, hV0]
-      exact ⟨fun h ↦ by have h0 := Set.ext_iff.mp h 0; simp at h0, Set.singleton_ne_empty 2⟩
+      exact ⟨fun h ↦ by have h0 := Set.ext_iff.mp h 0; simp at h0,
+        (Set.singleton_nonempty 2).ne_empty⟩
     · rw [hW1, hV1]
-      exact ⟨fun h ↦ by have h0 := Set.ext_iff.mp h 0; simp at h0, Set.singleton_ne_empty 1⟩
+      exact ⟨fun h ↦ by have h0 := Set.ext_iff.mp h 0; simp at h0,
+        (Set.singleton_nonempty 1).ne_empty⟩
   exact ⟨D, hacyc, hzeta, hW0, hW1, hW2, hW2.trans hV2.symm⟩
 
 /-- Non-vacuity witness on `Fin 3`: the directed 3-cycle `0 → 1 → 2 → 0` is non-acyclic with
@@ -827,7 +833,8 @@ theorem exists_fin_four_cycle_with_sink_sinkSequence :
     refine sinkElimIndex_eq_iff.mpr ⟨.inr hW1, fun j hj ↦ ?_⟩
     interval_cases j
     rw [hW0, hV0]
-    exact ⟨fun h ↦ by have h0 := Set.ext_iff.mp h 0; simp at h0, Set.singleton_ne_empty 3⟩
+    exact ⟨fun h ↦ by have h0 := Set.ext_iff.mp h 0; simp at h0,
+      (Set.singleton_nonempty 3).ne_empty⟩
   exact ⟨D, horient, hnot, hzeta, hW0, hV1, hW1⟩
 
 end Witnesses

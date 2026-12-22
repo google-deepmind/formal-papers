@@ -36,13 +36,13 @@ variable {V : Type*}
 private lemma mem_support_map_induce {G : SimpleGraph V} {s : Set V} {u v : s}
     (w : (G.induce s).Walk u v) {z : V}
     (hz : z ∈ (w.map (Embedding.induce s).toHom).support) :
-    ∃ x ∈ w.support, x.1 = z := by
+    ∃ x ∈ w.support, x.val = z := by
   rw [Walk.support_map, List.mem_map] at hz
   exact hz
 
 private lemma mem_support_of_mem_induce {G : SimpleGraph V} {s : Set V} {u v : V}
     {w : G.Walk u v} {hw : ∀ x ∈ w.support, x ∈ s} {c : s}
-    (hc : c ∈ (w.induce s hw).support) : c.1 ∈ w.support := by
+    (hc : c ∈ (w.induce s hw).support) : c.val ∈ w.support := by
   induction w with
   | nil =>
     simp only [Walk.induce_nil, Walk.support_nil, List.mem_singleton] at hc ⊢
@@ -283,10 +283,10 @@ theorem IsCircuitGraph.of_isVertexConnected_three [Finite V] {G : SimpleGraph V}
   refine ⟨w, hwC, hwx, hwy, p, ?_, ?_⟩
   · intro hxmem
     obtain ⟨u, -, hu⟩ := mem_support_map_induce q hxmem
-    exact u.2 (by simp [hu])
+    exact u.property (by simp [hu])
   · intro hymem
     obtain ⟨u, -, hu⟩ := mem_support_map_induce q hymem
-    exact u.2 (by simp [hu])
+    exact u.property (by simp [hu])
 
 /-- **Planar no-reentry lemma**: if `B` is bounded by `C_B = pTop ∪ pBot` with
 `pTop.support = C_in` a suffix of the outer cycle `C = C_out ++ C_in`, and `G[V \ B]` is
@@ -355,7 +355,7 @@ theorem IsOuterCycleDrawing.planar_no_reentry {G : SimpleGraph V} {ν : V → �
       let q_ux : G.Walk u x := q0.map (Embedding.induce (Bᶜ : Set V)).toHom
       have hq_ux_out : ∀ z ∈ q_ux.support, z ∉ B := fun z hz ↦ by
         obtain ⟨w, -, rfl⟩ := mem_support_map_induce q0 hz
-        exact w.2
+        exact w.property
       let q_ur : G.Walk u r := q_ux.concat hxr
       have hC0 : C[0]'(by omega) = u := by
         rw [← List.head_eq_getElem_zero (by intro h0; rw [h0] at hClen; simp at hClen; omega)]
@@ -401,12 +401,12 @@ theorem IsCircuitGraph.of_outerBlock {G : SimpleGraph V} {ν : V → ℂ}
       isSimpleCycle_map_val_of_induce hOCD.cycle
     have hcurve : cycleCurve (ν ∘ Subtype.val) (fun _ _ huv ↦ γ huv) C_D =
         cycleCurve ν γ (C_D.map Subtype.val) := cycleCurve_induce_eq C_D
-    have hzx' : z.1 ≠ x.1 := fun hEq ↦ hzx (Subtype.ext hEq)
-    have hzy' : z.1 ≠ y.1 := fun hEq ↦ hzy (Subtype.ext hEq)
-    obtain ⟨w0, hw0C, hw0x, hw0y, p, hpx, hpy⟩ := h.noInnerTwoCut x.1 y.1 z.1 hzx' hzy'
+    have hzx' : z.val ≠ x.val := fun hEq ↦ hzx (Subtype.ext hEq)
+    have hzy' : z.val ≠ y.val := fun hEq ↦ hzy (Subtype.ext hEq)
+    obtain ⟨w0, hw0C, hw0x, hw0y, p, hpx, hpy⟩ := h.noInnerTwoCut x.val y.val z.val hzx' hzy'
     classical
     have haux : ∀ {a b : V} (q : G.Walk a b) (ha : a ∈ D), b ∈ C →
-        x.1 ∉ q.support → y.1 ∉ q.support →
+        x.val ∉ q.support → y.val ∉ q.support →
         ∃ w : D, w ∈ C_D ∧ w ≠ x ∧ w ≠ y ∧
           ∃ r : (G.induce D).Walk ⟨a, ha⟩ w, x ∉ r.support ∧ y ∉ r.support := by
       intro a b q ha hb hqx hqy
@@ -419,19 +419,19 @@ theorem IsCircuitGraph.of_outerBlock {G : SimpleGraph V} {ν : V → ℂ}
         obtain ⟨w, hw, hwu⟩ := hmem
         have hwu' : w = ⟨u0, ha⟩ := Subtype.ext hwu
         rw [hwu'] at hw
-        have hux : u0 ≠ x.1 := fun hEq ↦ hqx (by simp [hEq])
-        have huy : u0 ≠ y.1 := fun hEq ↦ hqy (by simp [hEq])
+        have hux : u0 ≠ x.val := fun hEq ↦ hqx (by simp [hEq])
+        have huy : u0 ≠ y.val := fun hEq ↦ hqy (by simp [hEq])
         refine ⟨⟨u0, ha⟩, hw, fun hEq ↦ hux (congrArg Subtype.val hEq),
           fun hEq ↦ huy (congrArg Subtype.val hEq), Walk.nil, ?_, ?_⟩ <;>
           simp only [Walk.support_nil, List.mem_singleton]
         · exact fun hEq ↦ hux (congrArg Subtype.val hEq).symm
         · exact fun hEq ↦ huy (congrArg Subtype.val hEq).symm
       | @cons u v c huv q' ih =>
-        have hux : u ≠ x.1 := fun hEq ↦ hqx (by simp [hEq])
-        have huy : u ≠ y.1 := fun hEq ↦ hqy (by simp [hEq])
+        have hux : u ≠ x.val := fun hEq ↦ hqx (by simp [hEq])
+        have huy : u ≠ y.val := fun hEq ↦ hqy (by simp [hEq])
         by_cases hvD : v ∈ D
-        · have hqx' : x.1 ∉ q'.support := fun hm ↦ hqx (List.mem_cons_of_mem u hm)
-          have hqy' : y.1 ∉ q'.support := fun hm ↦ hqy (List.mem_cons_of_mem u hm)
+        · have hqx' : x.val ∉ q'.support := fun hm ↦ hqx (List.mem_cons_of_mem u hm)
+          have hqy' : y.val ∉ q'.support := fun hm ↦ hqy (List.mem_cons_of_mem u hm)
           obtain ⟨w, hw, hwx, hwy, r, hrx, hry⟩ := ih hvD hb hqx' hqy'
           have huvD : (G.induce D).Adj ⟨u, ha⟩ ⟨v, hvD⟩ := huv
           refine ⟨w, hw, hwx, hwy, Walk.cons huvD r, ?_, ?_⟩
@@ -452,7 +452,7 @@ theorem IsCircuitGraph.of_outerBlock {G : SimpleGraph V} {ν : V → ℂ}
             simp only [Walk.support_nil, List.mem_singleton]
           · exact fun hEq ↦ hux (congrArg Subtype.val hEq).symm
           · exact fun hEq ↦ huy (congrArg Subtype.val hEq).symm
-    exact haux p z.2 hw0C hpx hpy
+    exact haux p z.property hw0C hpx hpy
 
 end Basic
 
@@ -524,12 +524,12 @@ lemma deleteOuter_cutVertex_dichotomy {G : SimpleGraph V} {ν : V → ℂ}
     (h : IsCircuitGraph G ν γ C) {a : V} {P : List V} (hC : C = a :: P)
     {c : ({w : V | w ≠ a} : Set V)} (hc : (G.induce ({w : V | w ≠ a} : Set V)).IsCutVertex c) :
     ∃ (k : ℕ) (hk0 : 0 < k) (hk1 : k + 1 < P.length),
-      P[k]'(by omega) = c.1 ∧
-      (∀ z : V, z ≠ a → z ≠ c.1 →
-        (∃ p : G.Walk z (P[0]'(by omega)), a ∉ p.support ∧ c.1 ∉ p.support) ∨
-        (∃ p : G.Walk z (P[P.length - 1]'(by omega)), a ∉ p.support ∧ c.1 ∉ p.support)) ∧
+      P[k]'(by omega) = c.val ∧
+      (∀ z : V, z ≠ a → z ≠ c.val →
+        (∃ p : G.Walk z (P[0]'(by omega)), a ∉ p.support ∧ c.val ∉ p.support) ∨
+        (∃ p : G.Walk z (P[P.length - 1]'(by omega)), a ∉ p.support ∧ c.val ∉ p.support)) ∧
       (∀ p : G.Walk (P[0]'(by omega)) (P[P.length - 1]'(by omega)),
-        a ∈ p.support ∨ c.1 ∈ p.support) := by
+        a ∈ p.support ∨ c.val ∈ p.support) := by
   have hnodup : (a :: P).Nodup := hC ▸ h.outer.cycle.1
   rw [List.nodup_cons] at hnodup
   obtain ⟨ha_notP, hP_nodup⟩ := hnodup
@@ -540,12 +540,12 @@ lemma deleteOuter_cutVertex_dichotomy {G : SimpleGraph V} {ν : V → ℂ}
   have hP_ne_a : ∀ i (hi : i < P.length), P[i]'hi ≠ a := fun i hi heq ↦
     ha_notP (heq ▸ List.getElem_mem hi)
   have hinjP := List.nodup_iff_injective_getElem.mp hP_nodup
-  have hc_int : ∃ (k : ℕ) (_ : 0 < k) (_ : k + 1 < P.length), P[k]'(by omega) = c.1 := by
+  have hc_int : ∃ (k : ℕ) (_ : 0 < k) (_ : k + 1 < P.length), P[k]'(by omega) = c.val := by
     by_contra hnot
     push Not at hnot
     have hreach_P : ∀ i j (hi : i < P.length) (hj : j < P.length),
-        P[i]'hi ≠ c.1 → P[j]'hj ≠ c.1 →
-        ∃ p : G.Walk (P[i]'hi) (P[j]'hj), a ∉ p.support ∧ c.1 ∉ p.support := by
+        P[i]'hi ≠ c.val → P[j]'hj ≠ c.val →
+        ∃ p : G.Walk (P[i]'hi) (P[j]'hj), a ∉ p.support ∧ c.val ∉ p.support := by
       intro i j hi hj hi_ne hj_ne
       obtain ⟨p, hp⟩ := exists_walk_subslice hP_ch hi hj
       refine ⟨p, ?_, ?_⟩
@@ -553,7 +553,7 @@ lemma deleteOuter_cutVertex_dichotomy {G : SimpleGraph V} {ν : V → ℂ}
         obtain ⟨m, -, -, hm, hma⟩ := hp a ha_m
         exact hP_ne_a m hm hma
       · intro hc_m
-        obtain ⟨m, hm1, hm2, hm, hmc⟩ := hp c.1 hc_m
+        obtain ⟨m, hm1, hm2, hm, hmc⟩ := hp c.val hc_m
         by_cases hm0 : m = 0
         · subst hm0
           have : i = 0 ∨ j = 0 := by omega
@@ -569,15 +569,15 @@ lemma deleteOuter_cutVertex_dichotomy {G : SimpleGraph V} {ν : V → ℂ}
             · exact hj_ne (by simpa [hml'] using hmc)
     rw [isCutVertex_iff_exists_forall_walk_mem_support] at hc
     obtain ⟨u, w, huc, hwc, -, hall⟩ := hc
-    have huc' : u.1 ≠ c.1 := fun hEq ↦ huc (Subtype.ext hEq)
-    have hwc' : w.1 ≠ c.1 := fun hEq ↦ hwc (Subtype.ext hEq)
-    obtain ⟨w1, hw1C, hw1a, hw1c, p1, hp1a, hp1c⟩ := h.noInnerTwoCut a c.1 u.1 u.2 huc'
-    obtain ⟨w2, hw2C, hw2a, hw2c, p2, hp2a, hp2c⟩ := h.noInnerTwoCut a c.1 w.1 w.2 hwc'
+    have huc' : u.val ≠ c.val := fun hEq ↦ huc (Subtype.ext hEq)
+    have hwc' : w.val ≠ c.val := fun hEq ↦ hwc (Subtype.ext hEq)
+    obtain ⟨w1, hw1C, hw1a, hw1c, p1, hp1a, hp1c⟩ := h.noInnerTwoCut a c.val u.val u.property huc'
+    obtain ⟨w2, hw2C, hw2a, hw2c, p2, hp2a, hp2c⟩ := h.noInnerTwoCut a c.val w.val w.property hwc'
     rw [hC, List.mem_cons] at hw1C hw2C
     obtain ⟨i1, hi1, rfl⟩ := List.mem_iff_getElem.mp (hw1C.resolve_left hw1a)
     obtain ⟨i2, hi2, rfl⟩ := List.mem_iff_getElem.mp (hw2C.resolve_left hw2a)
     obtain ⟨pm, hpma, hpmc⟩ := hreach_P i1 i2 hi1 hi2 hw1c hw2c
-    let q : G.Walk u.1 w.1 := (p1.append pm).append p2.reverse
+    let q : G.Walk u.val w.val := (p1.append pm).append p2.reverse
     have hqa : a ∉ q.support := by
       intro hm
       rcases (Walk.mem_support_append_iff _ _).mp hm with hm1 | hm2
@@ -585,7 +585,7 @@ lemma deleteOuter_cutVertex_dichotomy {G : SimpleGraph V} {ν : V → ℂ}
         · exact hp1a h1
         · exact hpma h2
       · rw [Walk.support_reverse, List.mem_reverse] at hm2; exact hp2a hm2
-    have hqc : c.1 ∉ q.support := by
+    have hqc : c.val ∉ q.support := by
       intro hm
       rcases (Walk.mem_support_append_iff _ _).mp hm with hm1 | hm2
       · rcases (Walk.mem_support_append_iff _ _).mp hm1 with h1 | h2
@@ -596,11 +596,11 @@ lemma deleteOuter_cutVertex_dichotomy {G : SimpleGraph V} {ν : V → ℂ}
       q.induce ({w : V | w ≠ a} : Set V) fun x hx hEq ↦ hqa (hEq ▸ hx)
     exact hqc (mem_support_of_mem_induce (hall q'))
   obtain ⟨k, hk0, hk1, hPk⟩ := hc_int
-  have hreach_sides : ∀ z : V, z ≠ a → z ≠ c.1 →
-      (∃ p : G.Walk z (P[0]'(by omega)), a ∉ p.support ∧ c.1 ∉ p.support) ∨
-      (∃ p : G.Walk z (P[P.length - 1]'(by omega)), a ∉ p.support ∧ c.1 ∉ p.support) := by
+  have hreach_sides : ∀ z : V, z ≠ a → z ≠ c.val →
+      (∃ p : G.Walk z (P[0]'(by omega)), a ∉ p.support ∧ c.val ∉ p.support) ∨
+      (∃ p : G.Walk z (P[P.length - 1]'(by omega)), a ∉ p.support ∧ c.val ∉ p.support) := by
     intro z hza hzc
-    obtain ⟨w, hwC, hwa, hwc, p, hpa, hpc⟩ := h.noInnerTwoCut a c.1 z hza hzc
+    obtain ⟨w, hwC, hwa, hwc, p, hpa, hpc⟩ := h.noInnerTwoCut a c.val z hza hzc
     rw [hC, List.mem_cons] at hwC
     obtain ⟨m, hm, rfl⟩ := List.mem_iff_getElem.mp (hwC.resolve_left hwa)
     have hmk : m ≠ k := fun hEq ↦ hwc (hEq ▸ hPk)
@@ -616,7 +616,7 @@ lemma deleteOuter_cutVertex_dichotomy {G : SimpleGraph V} {ν : V → ℂ}
       · intro hm'
         rcases (Walk.mem_support_append_iff p q).mp hm' with h1 | h2
         · exact hpc h1
-        · obtain ⟨r, -, hr2, hr, hrc⟩ := hq c.1 h2
+        · obtain ⟨r, -, hr2, hr, hrc⟩ := hq c.val h2
           have hrk : r = k := congrArg Fin.val (hinjP (hrc.trans hPk.symm) :
             (⟨r, hr⟩ : Fin P.length) = ⟨k, by omega⟩)
           omega
@@ -631,7 +631,7 @@ lemma deleteOuter_cutVertex_dichotomy {G : SimpleGraph V} {ν : V → ℂ}
       · intro hm'
         rcases (Walk.mem_support_append_iff p q).mp hm' with h1 | h2
         · exact hpc h1
-        · obtain ⟨r, hr1, -, hr, hrc⟩ := hq c.1 h2
+        · obtain ⟨r, hr1, -, hr, hrc⟩ := hq c.val h2
           have hrk : r = k := congrArg Fin.val (hinjP (hrc.trans hPk.symm) :
             (⟨r, hr⟩ : Fin P.length) = ⟨k, by omega⟩)
           omega
@@ -642,10 +642,10 @@ lemma deleteOuter_cutVertex_dichotomy {G : SimpleGraph V} {ν : V → ℂ}
   obtain ⟨hp0a, hp0c⟩ := hnot
   rw [isCutVertex_iff_exists_forall_walk_mem_support] at hc
   obtain ⟨u, w, huc, hwc, -, hall⟩ := hc
-  have huc' : u.1 ≠ c.1 := fun hEq ↦ huc (Subtype.ext hEq)
-  have hwc' : w.1 ≠ c.1 := fun hEq ↦ hwc (Subtype.ext hEq)
-  have hu0 : ∃ q : G.Walk u.1 (P[0]'(by omega)), a ∉ q.support ∧ c.1 ∉ q.support := by
-    rcases hreach_sides u.1 u.2 huc' with hL | ⟨q, hqa, hqc⟩
+  have huc' : u.val ≠ c.val := fun hEq ↦ huc (Subtype.ext hEq)
+  have hwc' : w.val ≠ c.val := fun hEq ↦ hwc (Subtype.ext hEq)
+  have hu0 : ∃ q : G.Walk u.val (P[0]'(by omega)), a ∉ q.support ∧ c.val ∉ q.support := by
+    rcases hreach_sides u.val u.property huc' with hL | ⟨q, hqa, hqc⟩
     · exact hL
     · refine ⟨q.append p0.reverse, ?_, ?_⟩
       · intro hm; rcases (Walk.mem_support_append_iff _ _).mp hm with h1 | h2
@@ -654,8 +654,8 @@ lemma deleteOuter_cutVertex_dichotomy {G : SimpleGraph V} {ν : V → ℂ}
       · intro hm; rcases (Walk.mem_support_append_iff _ _).mp hm with h1 | h2
         · exact hqc h1
         · rw [Walk.support_reverse, List.mem_reverse] at h2; exact hp0c h2
-  have hw0 : ∃ q : G.Walk w.1 (P[0]'(by omega)), a ∉ q.support ∧ c.1 ∉ q.support := by
-    rcases hreach_sides w.1 w.2 hwc' with hL | ⟨q, hqa, hqc⟩
+  have hw0 : ∃ q : G.Walk w.val (P[0]'(by omega)), a ∉ q.support ∧ c.val ∉ q.support := by
+    rcases hreach_sides w.val w.property hwc' with hL | ⟨q, hqa, hqc⟩
     · exact hL
     · refine ⟨q.append p0.reverse, ?_, ?_⟩
       · intro hm; rcases (Walk.mem_support_append_iff _ _).mp hm with h1 | h2
@@ -666,12 +666,12 @@ lemma deleteOuter_cutVertex_dichotomy {G : SimpleGraph V} {ν : V → ℂ}
         · rw [Walk.support_reverse, List.mem_reverse] at h2; exact hp0c h2
   obtain ⟨q1, hq1a, hq1c⟩ := hu0
   obtain ⟨q2, hq2a, hq2c⟩ := hw0
-  let q : G.Walk u.1 w.1 := q1.append q2.reverse
+  let q : G.Walk u.val w.val := q1.append q2.reverse
   have hqa : a ∉ q.support := fun hm ↦ by
     rcases (Walk.mem_support_append_iff _ _).mp hm with h1 | h2
     · exact hq1a h1
     · rw [Walk.support_reverse, List.mem_reverse] at h2; exact hq2a h2
-  have hqc : c.1 ∉ q.support := fun hm ↦ by
+  have hqc : c.val ∉ q.support := fun hm ↦ by
     rcases (Walk.mem_support_append_iff _ _).mp hm with h1 | h2
     · exact hq1c h1
     · rw [Walk.support_reverse, List.mem_reverse] at h2; exact hq2c h2
@@ -688,11 +688,11 @@ theorem deleteOuter_cutSplit {G : SimpleGraph V} {ν : V → ℂ}
     (h : IsCircuitGraph G ν γ C) {a : V} {P : List V} (hC : C = a :: P)
     {v : ({w : V | w ≠ a} : Set V)} (hv : (G.induce ({w : V | w ≠ a} : Set V)).IsCutVertex v) :
     ∃ (k : ℕ) (hk0 : 0 < k) (hk1 : k + 1 < P.length) (L R : Set V),
-      P[k]'(by omega) = v.1 ∧
+      P[k]'(by omega) = v.val ∧
       Disjoint L R ∧
-      (∀ z : V, z ≠ a → z ≠ v.1 → z ∈ L ∨ z ∈ R) ∧
-      (∀ z ∈ L, z ≠ a ∧ z ≠ v.1) ∧
-      (∀ z ∈ R, z ≠ a ∧ z ≠ v.1) ∧
+      (∀ z : V, z ≠ a → z ≠ v.val → z ∈ L ∨ z ∈ R) ∧
+      (∀ z ∈ L, z ≠ a ∧ z ≠ v.val) ∧
+      (∀ z ∈ R, z ≠ a ∧ z ≠ v.val) ∧
       (∀ x ∈ L, ∀ y ∈ R, ¬ G.Adj x y) ∧
       (∀ i (hi : i < P.length), i < k → P[i]'hi ∈ L) ∧
       (∀ i (hi : i < P.length), k < i → P[i]'hi ∈ R) ∧
@@ -707,10 +707,10 @@ theorem deleteOuter_cutSplit {G : SimpleGraph V} {ν : V → ℂ}
   have hP_ne_a : ∀ i (hi : i < P.length), P[i]'hi ≠ a := fun i hi heq ↦
     ha_notP (heq ▸ List.getElem_mem hi)
   have hinjP := List.nodup_iff_injective_getElem.mp hP_nodup
-  let L : Set V := {z : V | z ≠ a ∧ z ≠ v.1 ∧
-    ∃ p : G.Walk z (P[0]'(by omega)), a ∉ p.support ∧ v.1 ∉ p.support}
-  let R : Set V := {z : V | z ≠ a ∧ z ≠ v.1 ∧
-    ∃ p : G.Walk z (P[P.length - 1]'(by omega)), a ∉ p.support ∧ v.1 ∉ p.support}
+  let L : Set V := {z : V | z ≠ a ∧ z ≠ v.val ∧
+    ∃ p : G.Walk z (P[0]'(by omega)), a ∉ p.support ∧ v.val ∉ p.support}
+  let R : Set V := {z : V | z ≠ a ∧ z ≠ v.val ∧
+    ∃ p : G.Walk z (P[P.length - 1]'(by omega)), a ∉ p.support ∧ v.val ∉ p.support}
   have hdisj : Disjoint L R := Set.disjoint_left.mpr fun z hzL hzR ↦ by
     obtain ⟨-, -, pL, hpLa, hpLv⟩ := hzL
     obtain ⟨-, -, pR, hpRa, hpRv⟩ := hzR
@@ -735,26 +735,26 @@ theorem deleteOuter_cutSplit {G : SimpleGraph V} {ν : V → ℂ}
       by simp [hyR1.symm, hpLa], by simp [hyR2.symm, hpLv]⟩
     exact Set.disjoint_left.mp hdisj hyL hyR'
   · intro i hi hik
-    have hne_v : P[i]'hi ≠ v.1 := fun hEq ↦ by
+    have hne_v : P[i]'hi ≠ v.val := fun hEq ↦ by
       have : i = k := congrArg Fin.val (hinjP (hEq.trans hPk.symm) :
         (⟨i, hi⟩ : Fin P.length) = ⟨k, by omega⟩)
       omega
     obtain ⟨p, hp⟩ := exists_walk_subslice hP_ch hi (by omega : 0 < P.length)
     refine ⟨hP_ne_a i hi, hne_v, p, ?_, ?_⟩
     · intro hm; obtain ⟨m, -, -, hm', hma⟩ := hp a hm; exact hP_ne_a m hm' hma
-    · intro hm; obtain ⟨m, -, hm2, hm', hmv⟩ := hp v.1 hm
+    · intro hm; obtain ⟨m, -, hm2, hm', hmv⟩ := hp v.val hm
       have hmk : m = k := congrArg Fin.val (hinjP (hmv.trans hPk.symm) :
         (⟨m, hm'⟩ : Fin P.length) = ⟨k, by omega⟩)
       omega
   · intro i hi hki
-    have hne_v : P[i]'hi ≠ v.1 := fun hEq ↦ by
+    have hne_v : P[i]'hi ≠ v.val := fun hEq ↦ by
       have : i = k := congrArg Fin.val (hinjP (hEq.trans hPk.symm) :
         (⟨i, hi⟩ : Fin P.length) = ⟨k, by omega⟩)
       omega
     obtain ⟨p, hp⟩ := exists_walk_subslice hP_ch hi (by omega : P.length - 1 < P.length)
     refine ⟨hP_ne_a i hi, hne_v, p, ?_, ?_⟩
     · intro hm; obtain ⟨m, -, -, hm', hma⟩ := hp a hm; exact hP_ne_a m hm' hma
-    · intro hm; obtain ⟨m, hm1, -, hm', hmv⟩ := hp v.1 hm
+    · intro hm; obtain ⟨m, hm1, -, hm', hmv⟩ := hp v.val hm
       have hmk : m = k := congrArg Fin.val (hinjP (hmv.trans hPk.symm) :
         (⟨m, hm'⟩ : Fin P.length) = ⟨k, by omega⟩)
       omega
@@ -795,7 +795,7 @@ theorem deleteOuter_uniqueBlock [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
       (∀ z : V, z ≠ a → z ∈ L ∨ z ∈ D ∨ z ∈ R) ∧
       P[iv]'hiv ∈ D ∧ P[i1]'(by omega) ∈ D ∧ P[i2]'hi2_lt ∈ D ∧
       (G.induce ({w : V | w ≠ a} : Set V)).IsBlock
-        {x : ({w : V | w ≠ a} : Set V) | x.1 ∈ D} ∧
+        {x : ({w : V | w ≠ a} : Set V) | x.val ∈ D} ∧
       (∀ i (hi : i < P.length), i < i1 → P[i]'hi ∈ L) ∧
       (∀ i (hi : i < P.length), i1 ≤ i → i ≤ i2 → P[i]'hi ∈ D) ∧
       (∀ i (hi : i < P.length), i2 < i → P[i]'hi ∈ R) ∧
@@ -826,33 +826,33 @@ theorem deleteOuter_uniqueBlock [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
   have hv'_ncut : ¬ H.IsCutVertex v' := hncut
   have hH_conn : H.Connected :=
     @SimpleGraph.Connected.mk Va H (fun x y ↦ by
-      obtain ⟨p, hpa⟩ := h.exists_walk_notMem x.2 y.2
+      obtain ⟨p, hpa⟩ := h.exists_walk_notMem x.property y.property
       exact ⟨p.induce Va fun z hz hEq ↦ hpa (hEq ▸ hz)⟩) ⟨v'⟩
   obtain ⟨B, ⟨hB, hvB⟩, hB_uniq⟩ := (not_isCutVertex_iff_existsUnique_isBlock_mem.mp hncut)
   let D : Set V := {z : V | ∃ hz : z ≠ a, (⟨z, hz⟩ : Va) ∈ B}
   have hD_ne_a : ∀ z ∈ D, z ≠ a := fun z hz ↦ hz.1
-  have hB_eq : {x : Va | x.1 ∈ D} = B :=
-    Set.ext fun x ↦ ⟨fun ⟨_, hx⟩ ↦ hx, fun hx ↦ ⟨x.2, hx⟩⟩
+  have hB_eq : {x : Va | x.val ∈ D} = B :=
+    Set.ext fun x ↦ ⟨fun ⟨_, hx⟩ ↦ hx, fun hx ↦ ⟨x.property, hx⟩⟩
   have hcut_side : ∀ (c : Va), c ∈ B → H.IsCutVertex c →
       ∃ (k : ℕ) (hk0 : 0 < k) (hk1 : k + 1 < P.length),
-        P[k]'(by omega) = c.1 ∧
+        P[k]'(by omega) = c.val ∧
         ((k < iv ∧ ∀ x ∈ B, x ≠ c →
-            ∃ p : G.Walk x.1 (P[P.length - 1]'(by omega)),
-              a ∉ p.support ∧ c.1 ∉ p.support) ∨
+            ∃ p : G.Walk x.val (P[P.length - 1]'(by omega)),
+              a ∉ p.support ∧ c.val ∉ p.support) ∨
          (iv < k ∧ ∀ x ∈ B, x ≠ c →
-            ∃ p : G.Walk x.1 (P[0]'(by omega)),
-              a ∉ p.support ∧ c.1 ∉ p.support)) := by
+            ∃ p : G.Walk x.val (P[0]'(by omega)),
+              a ∉ p.support ∧ c.val ∉ p.support)) := by
     intro c hcB hcut
     obtain ⟨k, hk0, hk1, hPk, hreach, hsep⟩ := deleteOuter_cutVertex_dichotomy h hC hcut
     have hc_ne_v : c ≠ v' := fun hEq ↦ hv'_ncut (hEq ▸ hcut)
     have hkv : k ≠ iv := fun hEq ↦ hc_ne_v (Subtype.ext (by simpa [hEq] using hPk.symm))
     have hconn_v : ∀ x ∈ B, x ≠ c →
-        ∃ q : G.Walk x.1 v'.1, a ∉ q.support ∧ c.1 ∉ q.support := by
+        ∃ q : G.Walk x.val v'.val, a ∉ q.support ∧ c.val ∉ q.support := by
       intro x hxB hxc
       obtain ⟨r, hr⟩ := exists_walk_forall_mem_support_mem_and_ne
         hB.connected hB.not_isCutVertex hxB hvB hxc hc_ne_v.symm
       refine ⟨r.map (Embedding.induce Va).toHom, ?_, ?_⟩
-      · intro hm; obtain ⟨z, -, hza⟩ := mem_support_map_induce r hm; exact z.2 hza
+      · intro hm; obtain ⟨z, -, hza⟩ := mem_support_map_induce r hm; exact z.property hza
       · intro hm; obtain ⟨z, hz, hzc⟩ := mem_support_map_induce r hm
         exact (hr z hz).2 (Subtype.ext hzc)
     rcases lt_or_gt_of_ne hkv with hlt | hgt
@@ -865,7 +865,7 @@ theorem deleteOuter_uniqueBlock [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
         · obtain ⟨m, -, -, hm', hma⟩ := hq2 a h2; exact hP_ne_a m hm' hma
       · intro hm; rcases (Walk.mem_support_append_iff _ _).mp hm with h1 | h2
         · exact hq1c h1
-        · obtain ⟨m, hm1, -, hm', hmc⟩ := hq2 c.1 h2
+        · obtain ⟨m, hm1, -, hm', hmc⟩ := hq2 c.val h2
           have hmk : m = k := hidx_eq hm' (by omega) (hmc.trans hPk.symm)
           omega
     · refine ⟨k, hk0, hk1, hPk, Or.inr ⟨hgt, fun x hxB hxc ↦ ?_⟩⟩
@@ -877,20 +877,20 @@ theorem deleteOuter_uniqueBlock [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
         · obtain ⟨m, -, -, hm', hma⟩ := hq2 a h2; exact hP_ne_a m hm' hma
       · intro hm; rcases (Walk.mem_support_append_iff _ _).mp hm with h1 | h2
         · exact hq1c h1
-        · obtain ⟨m, -, hm2, hm', hmc⟩ := hq2 c.1 h2
+        · obtain ⟨m, -, hm2, hm', hmc⟩ := hq2 c.val h2
           have hmk : m = k := hidx_eq hm' (by omega) (hmc.trans hPk.symm)
           omega
   have huniq_left : ∀ c1 c2 : Va, c1 ∈ B → c2 ∈ B →
       H.IsCutVertex c1 → H.IsCutVertex c2 →
       ∀ k1 k2 (hk1 : k1 < P.length) (hk2 : k2 < P.length),
-        P[k1]'hk1 = c1.1 → P[k2]'hk2 = c2.1 → k1 < iv → k2 < iv → c1 = c2 := by
+        P[k1]'hk1 = c1.val → P[k2]'hk2 = c2.val → k1 < iv → k2 < iv → c1 = c2 := by
     intro c1 c2 hc1B hc2B hcut1 hcut2 k1 k2 hk1 hk2 hP1 hP2 hk1v hk2v
     by_contra hne
     have hk_ne : k1 ≠ k2 := fun hEq ↦
       hne (Subtype.ext (hP1.symm.trans (by simpa [hEq] using hP2)))
     suffices haux : ∀ (ca cb : Va), ca ∈ B → cb ∈ B → H.IsCutVertex cb →
         ∀ ka kb (hka : ka < P.length) (hkb : kb < P.length),
-          P[ka]'hka = ca.1 → P[kb]'hkb = cb.1 → ka < kb → kb < iv → False by
+          P[ka]'hka = ca.val → P[kb]'hkb = cb.val → ka < kb → kb < iv → False by
       rcases lt_or_gt_of_ne hk_ne with hlt | hgt
       · exact haux c1 c2 hc1B hc2B hcut2 k1 k2 hk1 hk2 hP1 hP2 hlt hk2v
       · exact haux c2 c1 hc2B hc1B hcut1 k2 k1 hk2 hk1 hP2 hP1 hgt hk1v
@@ -912,21 +912,21 @@ theorem deleteOuter_uniqueBlock [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
       · obtain ⟨m, -, -, hm, hma⟩ := hpL a h1; exact hP_ne_a m hm hma
       · rw [Walk.support_copy] at h2; exact hpRa h2
     · rcases (Walk.mem_support_append_iff _ _).mp hb_m with h1 | h2
-      · obtain ⟨m, -, hm2, hm, hmb⟩ := hpL cb.1 h1
+      · obtain ⟨m, -, hm2, hm, hmb⟩ := hpL cb.val h1
         have hmk : m = kb := hidx_eq hm hkb (hmb.trans hPb.symm)
         omega
       · rw [Walk.support_copy] at h2; exact hpRb h2
   have huniq_right : ∀ c1 c2 : Va, c1 ∈ B → c2 ∈ B →
       H.IsCutVertex c1 → H.IsCutVertex c2 →
       ∀ k1 k2 (hk1 : k1 < P.length) (hk2 : k2 < P.length),
-        P[k1]'hk1 = c1.1 → P[k2]'hk2 = c2.1 → iv < k1 → iv < k2 → c1 = c2 := by
+        P[k1]'hk1 = c1.val → P[k2]'hk2 = c2.val → iv < k1 → iv < k2 → c1 = c2 := by
     intro c1 c2 hc1B hc2B hcut1 hcut2 k1 k2 hk1 hk2 hP1 hP2 hk1v hk2v
     by_contra hne
     have hk_ne : k1 ≠ k2 := fun hEq ↦
       hne (Subtype.ext (hP1.symm.trans (by simpa [hEq] using hP2)))
     suffices haux : ∀ (ca cb : Va), ca ∈ B → cb ∈ B → H.IsCutVertex cb →
         ∀ ka kb (hka : ka < P.length) (hkb : kb < P.length),
-          P[ka]'hka = ca.1 → P[kb]'hkb = cb.1 → iv < kb → kb < ka → False by
+          P[ka]'hka = ca.val → P[kb]'hkb = cb.val → iv < kb → kb < ka → False by
       rcases lt_or_gt_of_ne hk_ne with hlt | hgt
       · exact haux c2 c1 hc2B hc1B hcut1 k2 k1 hk2 hk1 hP2 hP1 hk1v hlt
       · exact haux c1 c2 hc1B hc2B hcut2 k1 k2 hk1 hk2 hP1 hP2 hk2v hgt
@@ -949,13 +949,13 @@ theorem deleteOuter_uniqueBlock [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
       · obtain ⟨m, -, -, hm, hma⟩ := hpR a h2; exact hP_ne_a m hm hma
     · rcases (Walk.mem_support_append_iff _ _).mp hb_m with h1 | h2
       · rw [Walk.support_reverse, List.mem_reverse, Walk.support_copy] at h1; exact hpLb h1
-      · obtain ⟨m, hm1, -, hm, hmb⟩ := hpR cb.1 h2
+      · obtain ⟨m, hm1, -, hm, hmb⟩ := hpR cb.val h2
         have hmk : m = kb := hidx_eq hm hkb (hmb.trans hPb.symm)
         omega
   have hattach : ∀ x : Va, x ∉ B →
       ∃ c ∈ B, H.IsCutVertex c ∧
-        ∃ p : G.Walk x.1 c.1, a ∉ p.support ∧ (∀ z ∈ p.support, z ≠ c.1 → z ∉ D) ∧
-          (∀ q : G.Walk x.1 v'.1, a ∈ q.support ∨ c.1 ∈ q.support) := by
+        ∃ p : G.Walk x.val c.val, a ∉ p.support ∧ (∀ z ∈ p.support, z ≠ c.val → z ∉ D) ∧
+          (∀ q : G.Walk x.val v'.val, a ∈ q.support ∨ c.val ∈ q.support) := by
     intro x hxB
     obtain ⟨w⟩ := hH_conn x v'
     have hfirst : ∀ {u w0 : Va} (p : H.Walk u w0), u ∉ B → w0 ∈ B →
@@ -979,7 +979,8 @@ theorem deleteOuter_uniqueBlock [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
     have hB'ne : B' ≠ B := fun hEq ↦ hyB (hEq ▸ hycB' (by simp))
     have hcut : H.IsCutVertex c := hB'.isCutVertex_of_ne hB hB'ne (hycB' (by simp)) hcB
     refine ⟨c, hcB, hcut, (p1.concat hyc).map (Embedding.induce Va).toHom, ?_, ?_, ?_⟩
-    · intro hm; obtain ⟨z, -, hza⟩ := mem_support_map_induce (p1.concat hyc) hm; exact z.2 hza
+    · intro hm; obtain ⟨z, -, hza⟩ :=
+        mem_support_map_induce (p1.concat hyc) hm; exact z.property hza
     · intro z hz hzc hzD
       obtain ⟨u, hu, rfl⟩ := mem_support_map_induce (p1.concat hyc) hz
       rw [Walk.support_concat, List.mem_append, List.mem_singleton] at hu
@@ -999,9 +1000,9 @@ theorem deleteOuter_uniqueBlock [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
         exact hp1 c h1 hcB
       · exact hqc (mem_support_of_mem_induce h2)
   let PL : Prop := ∃ c ∈ B, H.IsCutVertex c ∧
-    ∃ (k : ℕ) (hk : k < P.length), 0 < k ∧ k < iv ∧ P[k]'hk = c.1
+    ∃ (k : ℕ) (hk : k < P.length), 0 < k ∧ k < iv ∧ P[k]'hk = c.val
   let PR : Prop := ∃ c ∈ B, H.IsCutVertex c ∧
-    ∃ (k : ℕ) (hk : k < P.length), iv < k ∧ k + 1 < P.length ∧ P[k]'hk = c.1
+    ∃ (k : ℕ) (hk : k < P.length), iv < k ∧ k + 1 < P.length ∧ P[k]'hk = c.val
   let i1 : ℕ := if hL : PL then Classical.choose (Classical.choose_spec hL).2.2 else 0
   let i2 : ℕ := if hR : PR then Classical.choose (Classical.choose_spec hR).2.2 else P.length - 1
   have hi1_le : i1 ≤ iv := by
@@ -1069,10 +1070,10 @@ theorem deleteOuter_uniqueBlock [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
         obtain ⟨hc1B, hcut1, hi1v⟩ := hPi1_cut hi1_ne0
         have hc_eq : c = ⟨P[i1]'(by omega), hP_ne_a i1 (by omega)⟩ :=
           huniq_left c _ hcB hc1B hcut hcut1 k i1 (by omega) (by omega) hPk rfl hk_lt hi1v
-        have hzc : z ≠ c.1 := fun hEq ↦
+        have hzc : z ≠ c.val := fun hEq ↦
           hzB ((Subtype.ext hEq : (⟨z, hza⟩ : Va) = c) ▸ hcB)
         refine ⟨hza, hzD, hi1_ne0, ?_⟩
-        rw [show P[i1]'(by omega) = c.1 from (congrArg Subtype.val hc_eq).symm]
+        rw [show P[i1]'(by omega) = c.val from (congrArg Subtype.val hc_eq).symm]
         rcases hreach_c z hza hzc with hreachL | ⟨pR, hpRa, hpRc⟩
         · exact hreachL
         · exfalso
@@ -1095,10 +1096,10 @@ theorem deleteOuter_uniqueBlock [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
         obtain ⟨hc2B, hcut2, hi2v⟩ := hPi2_cut hi2_nel
         have hc_eq : c = ⟨P[i2]'hi2_lt, hP_ne_a i2 hi2_lt⟩ :=
           huniq_right c _ hcB hc2B hcut hcut2 k i2 (by omega) hi2_lt hPk rfl hk_gt hi2v
-        have hzc : z ≠ c.1 := fun hEq ↦
+        have hzc : z ≠ c.val := fun hEq ↦
           hzB ((Subtype.ext hEq : (⟨z, hza⟩ : Va) = c) ▸ hcB)
         refine ⟨hza, hzD, hi2_nel, ?_⟩
-        rw [show P[i2]'hi2_lt = c.1 from (congrArg Subtype.val hc_eq).symm]
+        rw [show P[i2]'hi2_lt = c.val from (congrArg Subtype.val hc_eq).symm]
         rcases hreach_c z hza hzc with ⟨pL, hpLa, hpLc⟩ | hreachR
         · exfalso
           have hv_ne_c : v' ≠ c := fun hEq ↦ hv'_ncut (hEq.symm ▸ hcut)

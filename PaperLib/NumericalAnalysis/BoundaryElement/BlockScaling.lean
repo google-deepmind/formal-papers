@@ -37,6 +37,12 @@ operator norm.
   `BoundaryElement.HasBlockScaling3.blockDiag3`,
   `BoundaryElement.HasBlockScaling3.tendsto_zero_of_pos`,
   `BoundaryElement.HasBlockScaling3.tendsto_of_pos`.
+
+## References
+
+* Chien V. Le, Kristof Cools, *Suppressing Low-Frequency Cancellation Errors in Far-Field
+  Computation with the MFIE, Müller, and Multitrace Müller Integral Equations*, arXiv:2608.08314
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

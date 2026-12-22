@@ -328,9 +328,9 @@ theorem samePart_zero_left_iff_eq_zero {C : _root_.PointedCone R E}
 /-- The Birkhoff–Thompson equivalence relation bundled as a `Setoid` on the subtype $C$. -/
 @[expose]
 def partSetoid (C : _root_.PointedCone R E) : Setoid C where
-  r x y := SamePart C x.1 y.1
+  r x y := SamePart C x.val y.val
   iseqv := {
-    refl := fun x ↦ SamePart.refl x.2
+    refl := fun x ↦ SamePart.refl x.property
     symm := fun h ↦ h.symm
     trans := fun h₁ h₂ ↦ h₁.trans h₂
   }
@@ -338,7 +338,7 @@ def partSetoid (C : _root_.PointedCone R E) : Setoid C where
 /-- Characterization of the setoid relation `PaperLib.PointedCone.partSetoid` on $C$. -/
 @[simp, grind =]
 theorem partSetoid_r_iff (C : _root_.PointedCone R E) (x y : C) :
-    (partSetoid C).r x y ↔ SamePart C x.1 y.1 :=
+    (partSetoid C).r x y ↔ SamePart C x.val y.val :=
   Iff.rfl
 
 /-- The quotient type $\mathrm{Part}(C)$ of Birkhoff–Thompson parts (Archimedean components) of a
@@ -475,14 +475,16 @@ $R$-linear map $f : E \to F$ satisfying $f(C) \subseteq D$. -/
 @[expose]
 def Part.map {C : _root_.PointedCone R E} {D : _root_.PointedCone R F} (f : E →ₗ[R] F)
     (hf : C.map f ≤ D) : Part C → Part D :=
-  Quotient.map' (fun x : C ↦ ⟨f x.1, hf (_root_.PointedCone.mem_map.mpr ⟨x.1, x.2, rfl⟩)⟩)
+  Quotient.map' (fun x : C ↦ ⟨f x.val, hf (_root_.PointedCone.mem_map.mpr ⟨x.val, x.property,
+    rfl⟩)⟩)
     fun _ _ hxy ↦ hxy.map hf
 
 /-- Definitional equality for `PaperLib.PointedCone.Part.map`. -/
 theorem Part.map_def {C : _root_.PointedCone R E} {D : _root_.PointedCone R F} (f : E →ₗ[R] F)
     (hf : C.map f ≤ D) :
     Part.map f hf =
-      (Quotient.map' (fun x : C ↦ ⟨f x.1, hf (_root_.PointedCone.mem_map.mpr ⟨x.1, x.2, rfl⟩)⟩)
+      (Quotient.map' (fun x : C ↦ ⟨f x.val, hf (_root_.PointedCone.mem_map.mpr ⟨x.val, x.property,
+        rfl⟩)⟩)
         (fun _ _ hxy ↦ hxy.map hf) : Part C → Part D) :=
   rfl
 
@@ -491,7 +493,7 @@ theorem Part.map_def {C : _root_.PointedCone R E} {D : _root_.PointedCone R F} (
 theorem Part.map_toPart {C : _root_.PointedCone R E} {D : _root_.PointedCone R F} (f : E →ₗ[R] F)
     (hf : C.map f ≤ D) (x : C) :
     Part.map f hf (toPart C x) =
-      toPart D ⟨f x.1, hf (_root_.PointedCone.mem_map.mpr ⟨x.1, x.2, rfl⟩)⟩ :=
+      toPart D ⟨f x.val, hf (_root_.PointedCone.mem_map.mpr ⟨x.val, x.property, rfl⟩)⟩ :=
   rfl
 
 /-- Identity functoriality of `PaperLib.PointedCone.Part.map`: $\mathrm{Part}(\mathrm{id}_E) =

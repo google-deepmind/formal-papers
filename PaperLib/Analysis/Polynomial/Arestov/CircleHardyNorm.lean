@@ -30,6 +30,12 @@ in $q \ge 0$, and proves right-continuity at $q = 0$.
   `Polynomial.circleHardyNorm_one_add_X_pos`,
   `Polynomial.tendsto_circleLpNorm_nhdsWithin_zero`,
   `Polynomial.continuousWithinAt_circleHardyNorm_zero`.
+
+## References
+
+* Nisar. A. Rather, Suhail Gulzar, K. A. Thakur, *Zygmund-type inequalities for an operator
+  preserving inequalities between polynomials*, arXiv:1304.0444 (2013) (source licensed under
+  CC-PDDC).
 -/
 
 @[expose] public section

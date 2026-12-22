@@ -29,6 +29,11 @@ construction, auxiliary density multipliers, and Condition `(I)`.
   `MeasureTheory.isKolodziejWeight_youngOfProfile`,
   `MeasureTheory.exists_weaker_kolodziej_profile`, `MeasureTheory.IsKolodziejWeight.exists_weaker`.
 * `MeasureTheory.exists_weak_density_multiplier`, `MeasureTheory.SatisfiesConditionI`.
+
+## References
+
+* Gerhard Schindl, *On Orlicz classes defined in terms of associated weight functions*,
+  arXiv:2301.11594 (2023) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section

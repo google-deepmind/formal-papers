@@ -60,6 +60,8 @@ axioms:
   Sections 2.7 and 3.5.
 * H. Cohn and A. Kumar, *Universally optimal distribution of points on spheres*, J. Amer. Math.
   Soc. **20** (2007), no. 1, 99–148, Sections 3 and 5.
+* Sergiy Borodachov, *Min-Max Polarization for Certain Classes of Sharp Configurations on the
+  Sphere*, arXiv:2203.13756 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -106,7 +108,7 @@ theorem twoPassNodalBasis_of_le {m : ℕ} (hm : 1 ≤ m) (t : Fin m → ℝ) {r 
       ∏ i : Fin r, (Polynomial.X - Polynomial.C (t (Fin.castLE hr i))) := by
   rw [twoPassNodalBasis, ← Fin.prod_univ_eq_prod_range]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
-  have hmod : i.1 % m = i.1 := Nat.mod_eq_of_lt (lt_of_lt_of_le i.isLt hr)
+  have hmod : i.val % m = i.val := Nat.mod_eq_of_lt (lt_of_lt_of_le i.isLt hr)
   congr 3; ext; exact hmod
 
 /-- Shifting the index by $m$ multiplies by the full nodal polynomial $B_m$. -/
@@ -605,11 +607,11 @@ theorem exists_strictMono_fin_of_card_eq {S : Finset ℝ} {m : ℕ} (hcard : S.c
   let l := S.sort (· ≤ ·)
   have hl_len : l.length = m := (Finset.length_sort (· ≤ ·)).trans hcard
   have hl_pw : l.Pairwise (· < ·) := pairwise_lt_sort S
-  let t : Fin m → ℝ := fun i ↦ l.get ⟨i.1, hl_len.symm ▸ i.isLt⟩
+  let t : Fin m → ℝ := fun i ↦ l.get ⟨i.val, hl_len.symm ▸ i.isLt⟩
   refine ⟨t, fun i j hij ↦ ?_, fun i ↦ ?_⟩
-  · exact List.pairwise_iff_get.mp hl_pw ⟨i.1, hl_len.symm ▸ i.isLt⟩
-      ⟨j.1, hl_len.symm ▸ j.isLt⟩ hij
-  · exact (Finset.mem_sort (· ≤ ·)).mp (List.get_mem l ⟨i.1, hl_len.symm ▸ i.isLt⟩)
+  · exact List.pairwise_iff_get.mp hl_pw ⟨i.val, hl_len.symm ▸ i.isLt⟩
+      ⟨j.val, hl_len.symm ▸ j.isLt⟩ hij
+  · exact (Finset.mem_sort (· ≤ ·)).mp (List.get_mem l ⟨i.val, hl_len.symm ▸ i.isLt⟩)
 
 /-- For $f$ completely monotone on $(0, 4]$, the within-derivative of $u \mapsto f(2 - 2u)$ on
 $[-1, 1)$ is nonnegative at every point of $[-1, 1)$. -/

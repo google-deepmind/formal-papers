@@ -29,6 +29,11 @@ CDU functors and monoidal natural transformations, together with the abstract de
   transformations.
 - `CategoryTheory.CopyDiscardCategory.IsTwoComb`: predicate for a `2`-comb `A₁ ⊗ A₂ ⟶ B₁ ⊗ B₂`
   factoring upon discarding `B₂`.
+
+## References
+
+* Bart Jacobs, Aleks Kissinger, Fabio Zanasi, *Causal Inference by String Diagram Surgery*,
+  arXiv:1811.08338 (2018) (source licensed under CC BY 4.0).
 -/
 
 public section

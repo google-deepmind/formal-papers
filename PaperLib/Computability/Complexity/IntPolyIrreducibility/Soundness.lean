@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Computability.Complexity.IntPolyIrreducibility.Cert
 public import Mathlib.Algebra.Polynomial.CoeffList
+public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.Polynomial.Content
 
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -698,7 +699,7 @@ private lemma dvd_mod_pow_of_hensel {P h q r s t w A B : ℤ[X]} {p k : ℕ}
   have hz_eq : C (p : ℤ) * z = 1 - (u * h + v * B) := by
     ext i
     rw [coeff_C_mul, show z.coeff i = (lcoeff ℤ i) z from rfl, map_sum]
-    simp only [lcoeff_apply, coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq']
+    simp only [lcoeff_apply, coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq]
     split_ifs with hi
     · exact Int.mul_ediv_cancel' (hdvd_p i)
     · rw [mul_zero]; exact (notMem_support_iff.mp hi).symm
@@ -737,7 +738,7 @@ private lemma mem_lattice_of_dvd_mod_pow {hk : List ℤ} {A : ℤ[X]} {d l p k :
     (hdvd : (ofCoeffList hk).map (Int.castRingHom (ZMod (p ^ k))) ∣
       A.map (Int.castRingHom (ZMod (p ^ k)))) :
     ∃ c : Fin d → ℤ, ∀ j : Fin d,
-      A.coeff j.1 = ∑ i : Fin d, c i * b0Entry l ((p : ℤ) ^ k) hk i.1 j.1 := by
+      A.coeff j.val = ∑ i : Fin d, c i * b0Entry l ((p : ℤ) ^ k) hk i.val j.val := by
   have hpk_gt1 : 1 < p ^ k := one_lt_pow₀ (by omega) (by omega)
   let _ : Fact (1 < p ^ k) := ⟨hpk_gt1⟩
   set h := ofCoeffList hk
@@ -798,22 +799,22 @@ private lemma mem_lattice_of_dvd_mod_pow {hk : List ℤ} {A : ℤ[X]} {d l p k :
     have := (ZMod.intCast_zmod_eq_zero_iff_dvd (R.coeff i) (p ^ k)).mp hc
     simpa [Nat.cast_pow] using this
   let c : Fin d → ℤ := fun i ↦
-    if i.1 < l then R.coeff i.1 / (p : ℤ) ^ k else Q.coeff (i.1 - l)
+    if i.val < l then R.coeff i.val / (p : ℤ) ^ k else Q.coeff (i.val - l)
   refine ⟨c, fun j ↦ ?_⟩
   rw [← hdivMod, coeff_add, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-    (fun a b ↦ h.coeff a * Q.coeff b) j.1]
-  have hsum_split : ∑ i : Fin d, c i * b0Entry l ((p : ℤ) ^ k) hk i.1 j.1 =
-      (∑ i ∈ Finset.range l, (R.coeff i / (p : ℤ) ^ k) * b0Entry l ((p : ℤ) ^ k) hk i j.1) +
-      (∑ i ∈ Finset.Ico l d, Q.coeff (i - l) * b0Entry l ((p : ℤ) ^ k) hk i j.1) := by
+    (fun a b ↦ h.coeff a * Q.coeff b) j.val]
+  have hsum_split : ∑ i : Fin d, c i * b0Entry l ((p : ℤ) ^ k) hk i.val j.val =
+      (∑ i ∈ Finset.range l, (R.coeff i / (p : ℤ) ^ k) * b0Entry l ((p : ℤ) ^ k) hk i j.val) +
+      (∑ i ∈ Finset.Ico l d, Q.coeff (i - l) * b0Entry l ((p : ℤ) ^ k) hk i j.val) := by
     have hpart : Finset.range d = Finset.range l ∪ Finset.Ico l d := by
       ext x; simp only [Finset.mem_range, Finset.mem_union, Finset.mem_Ico]; omega
     have hdisj : Disjoint (Finset.range l) (Finset.Ico l d) := by
       rw [Finset.disjoint_left]; intro x hx1 hx2
       simp only [Finset.mem_range, Finset.mem_Ico] at hx1 hx2; omega
-    have h1 : ∑ i : Fin d, c i * b0Entry l ((p : ℤ) ^ k) hk i.1 j.1 =
+    have h1 : ∑ i : Fin d, c i * b0Entry l ((p : ℤ) ^ k) hk i.val j.val =
         ∑ i ∈ Finset.range d,
           (if i < l then R.coeff i / (p : ℤ) ^ k else Q.coeff (i - l)) *
-            b0Entry l ((p : ℤ) ^ k) hk i j.1 := by
+            b0Entry l ((p : ℤ) ^ k) hk i j.val := by
       rw [← Fin.sum_univ_eq_sum_range]
     rw [h1, hpart, Finset.sum_union hdisj]
     congr 1
@@ -824,57 +825,57 @@ private lemma mem_lattice_of_dvd_mod_pow {hk : List ℤ} {A : ℤ[X]} {d l p k :
       simp [hnot]
   rw [hsum_split]
   congr 1
-  · by_cases hjl : j.1 < l
-    · rw [Finset.sum_eq_single j.1]
+  · by_cases hjl : j.val < l
+    · rw [Finset.sum_eq_single j.val]
       · simp only [b0Entry_of_lt hjl, ↓reduceIte]
-        exact (Int.ediv_mul_cancel (hRdvd j.1)).symm
+        exact (Int.ediv_mul_cancel (hRdvd j.val)).symm
       · intro i hi hij
         simp only [b0Entry_of_lt (Finset.mem_range.mp hi), hij, ↓reduceIte, mul_zero]
       · intro hj; exact absurd (Finset.mem_range.mpr hjl) hj
-    · rw [hRnat j.1 (by omega)]
+    · rw [hRnat j.val (by omega)]
       symm
       refine Finset.sum_eq_zero fun i hi ↦ ?_
       have hilt : i < l := Finset.mem_range.mp hi
-      have hne : i ≠ j.1 := by omega
+      have hne : i ≠ j.val := by omega
       simp [b0Entry_of_lt hilt, hne]
-  · have hshift : ∑ i ∈ Finset.Ico l d, Q.coeff (i - l) * b0Entry l ((p : ℤ) ^ k) hk i j.1 =
+  · have hshift : ∑ i ∈ Finset.Ico l d, Q.coeff (i - l) * b0Entry l ((p : ℤ) ^ k) hk i j.val =
         ∑ m ∈ Finset.range (d - l),
-          Q.coeff m * (if m ≤ j.1 then hk.getD (j.1 - m) 0 else 0) := by
+          Q.coeff m * (if m ≤ j.val then hk.getD (j.val - m) 0 else 0) := by
       rw [Finset.sum_Ico_eq_sum_range]
       refine Finset.sum_congr rfl fun m _ ↦ ?_
       simp
     rw [hshift]
-    have hreidx : ∑ a ∈ Finset.range (j.1 + 1), h.coeff a * Q.coeff (j.1 - a) =
-        ∑ m ∈ Finset.range (j.1 + 1), Q.coeff m * h.coeff (j.1 - m) := by
-      rw [← Finset.sum_range_reflect (fun m ↦ Q.coeff m * h.coeff (j.1 - m)) (j.1 + 1)]
+    have hreidx : ∑ a ∈ Finset.range (j.val + 1), h.coeff a * Q.coeff (j.val - a) =
+        ∑ m ∈ Finset.range (j.val + 1), Q.coeff m * h.coeff (j.val - m) := by
+      rw [← Finset.sum_range_reflect (fun m ↦ Q.coeff m * h.coeff (j.val - m)) (j.val + 1)]
       refine Finset.sum_congr rfl fun a ha ↦ ?_
-      have haj : a ≤ j.1 := Nat.lt_succ_iff.mp (Finset.mem_range.mp ha)
-      have hsub : j.1 + 1 - 1 - a = j.1 - a := by omega
-      have hsub2 : j.1 - (j.1 - a) = a := by omega
+      have haj : a ≤ j.val := Nat.lt_succ_iff.mp (Finset.mem_range.mp ha)
+      have hsub : j.val + 1 - 1 - a = j.val - a := by omega
+      have hsub2 : j.val - (j.val - a) = a := by omega
       rw [hsub, hsub2, mul_comm]
     rw [hreidx]
     symm
-    calc ∑ m ∈ Finset.range (d - l), Q.coeff m * (if m ≤ j.1 then hk.getD (j.1 - m) 0 else 0)
-        = ∑ m ∈ Finset.range (max (d - l) (j.1 + 1)),
-            Q.coeff m * (if m ≤ j.1 then hk.getD (j.1 - m) 0 else 0) := by
+    calc ∑ m ∈ Finset.range (d - l), Q.coeff m * (if m ≤ j.val then hk.getD (j.val - m) 0 else 0)
+        = ∑ m ∈ Finset.range (max (d - l) (j.val + 1)),
+            Q.coeff m * (if m ≤ j.val then hk.getD (j.val - m) 0 else 0) := by
           refine Finset.sum_subset (Finset.range_mono (le_max_left _ _)) fun m _ hm ↦ ?_
           rw [Finset.mem_range] at hm
           rw [hQnat m (by omega), zero_mul]
-      _ = ∑ m ∈ Finset.range (j.1 + 1),
-            Q.coeff m * (if m ≤ j.1 then hk.getD (j.1 - m) 0 else 0) := by
+      _ = ∑ m ∈ Finset.range (j.val + 1),
+            Q.coeff m * (if m ≤ j.val then hk.getD (j.val - m) 0 else 0) := by
           symm
           refine Finset.sum_subset (Finset.range_mono (le_max_right _ _)) fun m _ hm ↦ ?_
           rw [Finset.mem_range] at hm
-          simp only [show ¬ m ≤ j.1 by omega, ↓reduceIte, mul_zero]
-      _ = ∑ m ∈ Finset.range (j.1 + 1), Q.coeff m * h.coeff (j.1 - m) := by
+          simp only [show ¬ m ≤ j.val by omega, ↓reduceIte, mul_zero]
+      _ = ∑ m ∈ Finset.range (j.val + 1), Q.coeff m * h.coeff (j.val - m) := by
           refine Finset.sum_congr rfl fun m hm ↦ ?_
           rw [Finset.mem_range] at hm
-          simp only [show m ≤ j.1 by omega, ↓reduceIte, h, coeff_ofCoeffList]
+          simp only [show m ≤ j.val by omega, ↓reduceIte, h, coeff_ofCoeffList]
 
 private lemma lattice_lower_bound_sound {d l : ℕ} {pk Msq : ℤ} {hk : List ℤ} {lat : LatticePart}
     (hlat : checkLattice d l pk Msq hk lat = true) (_hMsq : 0 ≤ Msq)
     {v : Fin d → ℤ} (hv_ne : ∃ j : Fin d, v j ≠ 0)
-    (hv_span : ∃ c : Fin d → ℤ, ∀ j : Fin d, v j = ∑ i : Fin d, c i * b0Entry l pk hk i.1 j.1) :
+    (hv_span : ∃ c : Fin d → ℤ, ∀ j : Fin d, v j = ∑ i : Fin d, c i * b0Entry l pk hk i.val j.val) :
     Msq < ∑ j : Fin d, (v j) ^ 2 := by
   rw [checkLattice_def] at hlat
   simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range] at hlat
@@ -892,20 +893,20 @@ private lemma lattice_lower_bound_sound {d l : ℕ} {pk Msq : ℤ} {hk : List �
     rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega), Option.getD_some]
     exact hQrow _ (List.getElem_mem (by omega))
   have hVB : ∀ i j : Fin d,
-      b0Entry l pk hk i.1 j.1 =
-        ∑ r : Fin d, (V.getD i.1 []).getD r.1 0 * (B.getD r.1 []).getD j.1 0 := fun i j ↦ by
-    have hcell := hmul i.1 i.2 j.1 j.2
-    rw [dotProd_eq_sum, hV_len i.1 i.2] at hcell
+      b0Entry l pk hk i.val j.val =
+        ∑ r : Fin d, (V.getD i.val []).getD r.val 0 * (B.getD r.val []).getD j.val 0 := fun i j ↦ by
+    have hcell := hmul i.val i.isLt j.val j.isLt
+    rw [dotProd_eq_sum, hV_len i.val i.isLt] at hcell
     rw [← hcell, Fin.sum_univ_eq_sum_range
-      (fun r ↦ (V.getD i.1 []).getD r 0 * (B.getD r []).getD j.1 0)]
+      (fun r ↦ (V.getD i.val []).getD r 0 * (B.getD r []).getD j.val 0)]
     refine Finset.sum_congr rfl fun r hr ↦ ?_
     have hrl : r < B.length := by have := Finset.mem_range.mp hr; omega
     congr 1
     simp only [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_eq_getElem hrl,
       Option.map_some, Option.getD_some]
   rcases hv_span with ⟨c, hc⟩
-  let y : Fin d → ℤ := fun r ↦ ∑ i : Fin d, c i * (V.getD i.1 []).getD r.1 0
-  have hv_y : ∀ j : Fin d, v j = ∑ r : Fin d, y r * (B.getD r.1 []).getD j.1 0 := fun j ↦ by
+  let y : Fin d → ℤ := fun r ↦ ∑ i : Fin d, c i * (V.getD i.val []).getD r.val 0
+  have hv_y : ∀ j : Fin d, v j = ∑ r : Fin d, y r * (B.getD r.val []).getD j.val 0 := fun j ↦ by
     rw [hc j]
     simp_rw [hVB, Finset.mul_sum]
     rw [Finset.sum_comm]
@@ -930,60 +931,60 @@ private lemma lattice_lower_bound_sound {d l : ℕ} {pk Msq : ℤ} {hk : List �
     by_contra hne
     have hmem : r ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ r, hne⟩
     exact not_lt_of_ge (Finset.le_max' S r hmem) hr
-  have hdot_vQt : ∑ j : Fin d, v j * (Q.getD t.1 []).getD j.1 0 =
-      y t * dotProd (B.getD t.1 []) (Q.getD t.1 []) := by
+  have hdot_vQt : ∑ j : Fin d, v j * (Q.getD t.val []).getD j.val 0 =
+      y t * dotProd (B.getD t.val []) (Q.getD t.val []) := by
     simp_rw [hv_y, Finset.sum_mul]
     rw [Finset.sum_comm]
     have hterm : ∀ r : Fin d,
-        ∑ j : Fin d, y r * (B.getD r.1 []).getD j.1 0 * (Q.getD t.1 []).getD j.1 0 =
-          y r * dotProd (B.getD r.1 []) (Q.getD t.1 []) := fun r ↦ by
+        ∑ j : Fin d, y r * (B.getD r.val []).getD j.val 0 * (Q.getD t.val []).getD j.val 0 =
+          y r * dotProd (B.getD r.val []) (Q.getD t.val []) := fun r ↦ by
       simp_rw [mul_assoc, ← Finset.mul_sum]
       congr 1
-      rw [dotProd_eq_sum, hB_len r.1 r.2, Fin.sum_univ_eq_sum_range
-        (fun i ↦ (B.getD r.1 []).getD i 0 * (Q.getD t.1 []).getD i 0)]
+      rw [dotProd_eq_sum, hB_len r.val r.isLt, Fin.sum_univ_eq_sum_range
+        (fun i ↦ (B.getD r.val []).getD i 0 * (Q.getD t.val []).getD i 0)]
     simp_rw [hterm]
     rw [Finset.sum_eq_single t]
     · intro r _ hrt
       rcases lt_or_gt_of_ne hrt with hlt | hgt
-      · rw [horth t.1 t.2 r.1 hlt, mul_zero]
+      · rw [horth t.val t.isLt r.val hlt, mul_zero]
       · rw [hy_gt r hgt, zero_mul]
     · intro ht; exact absurd (Finset.mem_univ t) ht
-  have hCS : (∑ j : Fin d, v j * (Q.getD t.1 []).getD j.1 0) ^ 2 ≤
-      (∑ j : Fin d, (v j) ^ 2) * (∑ j : Fin d, ((Q.getD t.1 []).getD j.1 0) ^ 2) :=
-    Finset.sum_mul_sq_le_sq_mul_sq Finset.univ v (fun j ↦ (Q.getD t.1 []).getD j.1 0)
-  have hQt_sq : ∑ j : Fin d, ((Q.getD t.1 []).getD j.1 0) ^ 2 =
-      dotProd (Q.getD t.1 []) (Q.getD t.1 []) := by
-    rw [dotProd_eq_sum, hQ_len t.1 t.2, Fin.sum_univ_eq_sum_range
-      (fun j ↦ ((Q.getD t.1 []).getD j 0) ^ 2)]
+  have hCS : (∑ j : Fin d, v j * (Q.getD t.val []).getD j.val 0) ^ 2 ≤
+      (∑ j : Fin d, (v j) ^ 2) * (∑ j : Fin d, ((Q.getD t.val []).getD j.val 0) ^ 2) :=
+    Finset.sum_mul_sq_le_sq_mul_sq Finset.univ v (fun j ↦ (Q.getD t.val []).getD j.val 0)
+  have hQt_sq : ∑ j : Fin d, ((Q.getD t.val []).getD j.val 0) ^ 2 =
+      dotProd (Q.getD t.val []) (Q.getD t.val []) := by
+    rw [dotProd_eq_sum, hQ_len t.val t.isLt, Fin.sum_univ_eq_sum_range
+      (fun j ↦ ((Q.getD t.val []).getD j 0) ^ 2)]
     refine Finset.sum_congr rfl fun j _ ↦ by ring
-  have hstrict := hnorm t.1 t.2
+  have hstrict := hnorm t.val t.isLt
   have hyt_sq : (1 : ℤ) ≤ (y t) ^ 2 := by
     rcases lt_or_gt_of_ne hyt_ne with hlt | hgt <;> nlinarith
-  have hdot_sq_ge : (dotProd (B.getD t.1 []) (Q.getD t.1 [])) *
-        (dotProd (B.getD t.1 []) (Q.getD t.1 [])) ≤
-      (y t * dotProd (B.getD t.1 []) (Q.getD t.1 [])) ^ 2 := by
-    have h1 : (y t * dotProd (B.getD t.1 []) (Q.getD t.1 [])) ^ 2 =
-        (y t) ^ 2 * (dotProd (B.getD t.1 []) (Q.getD t.1 []) *
-          dotProd (B.getD t.1 []) (Q.getD t.1 [])) := by ring
+  have hdot_sq_ge : (dotProd (B.getD t.val []) (Q.getD t.val [])) *
+        (dotProd (B.getD t.val []) (Q.getD t.val [])) ≤
+      (y t * dotProd (B.getD t.val []) (Q.getD t.val [])) ^ 2 := by
+    have h1 : (y t * dotProd (B.getD t.val []) (Q.getD t.val [])) ^ 2 =
+        (y t) ^ 2 * (dotProd (B.getD t.val []) (Q.getD t.val []) *
+          dotProd (B.getD t.val []) (Q.getD t.val [])) := by ring
     rw [h1]
-    nlinarith [mul_self_nonneg (dotProd (B.getD t.1 []) (Q.getD t.1 []))]
-  have hQt_nonneg : 0 ≤ dotProd (Q.getD t.1 []) (Q.getD t.1 []) := by
+    nlinarith [mul_self_nonneg (dotProd (B.getD t.val []) (Q.getD t.val []))]
+  have hQt_nonneg : 0 ≤ dotProd (Q.getD t.val []) (Q.getD t.val []) := by
     rw [← hQt_sq]; exact Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
-  have hQt_pos : 0 < dotProd (Q.getD t.1 []) (Q.getD t.1 []) := by
+  have hQt_pos : 0 < dotProd (Q.getD t.val []) (Q.getD t.val []) := by
     by_contra hle
-    have h0' : dotProd (Q.getD t.1 []) (Q.getD t.1 []) = 0 := by omega
-    have h0 : ∑ j : Fin d, ((Q.getD t.1 []).getD j.1 0) ^ 2 = 0 := by rwa [hQt_sq]
-    have hall0 : ∀ j : Fin d, (Q.getD t.1 []).getD j.1 0 = 0 := fun j ↦ by
-      have hsq0 : ((Q.getD t.1 []).getD j.1 0) ^ 2 = 0 := by
-        have hle' : ((Q.getD t.1 []).getD j.1 0) ^ 2 ≤
-            ∑ i : Fin d, ((Q.getD t.1 []).getD i.1 0) ^ 2 :=
-          Finset.single_le_sum (f := fun i : Fin d ↦ ((Q.getD t.1 []).getD i.1 0) ^ 2)
+    have h0' : dotProd (Q.getD t.val []) (Q.getD t.val []) = 0 := by omega
+    have h0 : ∑ j : Fin d, ((Q.getD t.val []).getD j.val 0) ^ 2 = 0 := by rwa [hQt_sq]
+    have hall0 : ∀ j : Fin d, (Q.getD t.val []).getD j.val 0 = 0 := fun j ↦ by
+      have hsq0 : ((Q.getD t.val []).getD j.val 0) ^ 2 = 0 := by
+        have hle' : ((Q.getD t.val []).getD j.val 0) ^ 2 ≤
+            ∑ i : Fin d, ((Q.getD t.val []).getD i.val 0) ^ 2 :=
+          Finset.single_le_sum (f := fun i : Fin d ↦ ((Q.getD t.val []).getD i.val 0) ^ 2)
             (fun _ _ ↦ sq_nonneg _) (Finset.mem_univ j)
-        nlinarith [sq_nonneg ((Q.getD t.1 []).getD j.1 0)]
+        nlinarith [sq_nonneg ((Q.getD t.val []).getD j.val 0)]
       exact sq_eq_zero_iff.mp hsq0
-    have hdbq0 : dotProd (B.getD t.1 []) (Q.getD t.1 []) = 0 := by
-      rw [dotProd_eq_sum, hB_len t.1 t.2, ← Fin.sum_univ_eq_sum_range
-        (fun j ↦ (B.getD t.1 []).getD j 0 * (Q.getD t.1 []).getD j 0)]
+    have hdbq0 : dotProd (B.getD t.val []) (Q.getD t.val []) = 0 := by
+      rw [dotProd_eq_sum, hB_len t.val t.isLt, ← Fin.sum_univ_eq_sum_range
+        (fun j ↦ (B.getD t.val []).getD j 0 * (Q.getD t.val []).getD j 0)]
       exact Finset.sum_eq_zero fun j _ ↦ by rw [hall0 j, mul_zero]
     rw [h0', hdbq0] at hstrict
     simp at hstrict
@@ -1086,7 +1087,7 @@ theorem checkIrredCert_sound (cs : List ℤ) (cert : IrredCert)
       have hdvd_pk := dvd_mod_pow_of_hensel hp hk1 hP_eq hbez_eq hFG hIrr_bar hFdiv
       have hmem := mem_lattice_of_dvd_mod_pow hp.two_le hk1 (by omega : 1 ≤ l) (by omega : l < d)
         (by omega : hk.length = l + 1) hhk_mon hFdeg hdvd_pk
-      have hF_vec_ne : ∃ j : Fin d, F.coeff j.1 ≠ 0 :=
+      have hF_vec_ne : ∃ j : Fin d, F.coeff j.val ≠ 0 :=
         ⟨⟨F.natDegree, hFdeg⟩, leadingCoeff_ne_zero.mpr hFne⟩
       have hgt := lattice_lower_bound_sound hlat hMsq_nonneg hF_vec_ne hmem
       have hle : ∑ i ∈ Finset.range d, (F.coeff i) ^ 2 ≤ (heightBound cs + 1) ^ (2 * d) :=

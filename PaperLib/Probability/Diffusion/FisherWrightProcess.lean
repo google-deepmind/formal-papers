@@ -59,6 +59,11 @@ initial distribution `ν₀ : ProbabilityMeasure unitInterval`, building on
   `ProbabilityTheory.ae_fwProcess_zero_diff_eq_const`,
   `ProbabilityTheory.integral_sq_sub_fwProcess_half_pos`,
   `ProbabilityTheory.not_ae_fwProcess_half_eq_const`.
+
+## References
+
+* Siva Athreya, Frank den Hollander, Adrian Röllin, *The Moran model with random resampling
+  rates*, arXiv:2402.01333 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -93,7 +98,7 @@ private lemma measure_ext_of_integral_continuous {X : Type*} [MetricSpace X] [Co
 
 private lemma measurable_fwKernel_toMeasure {D : ℝ} (hD : 0 ≤ D) (δ : ℝ≥0) :
     Measurable (fun s : unitInterval ↦ (fwKernel hD δ s : Measure unitInterval)) :=
-  measurable_subtype_coe.comp
+  measurable_subtypeVal.comp
     (by fun_prop : Continuous (fwKernel hD δ)).measurable_probabilityMeasure
 
 private lemma continuous_finSnoc {m : ℕ} :
@@ -162,7 +167,7 @@ private lemma measurable_fwSnoc_toMeasure {D : ℝ} (hD : 0 ≤ D) {m : ℕ} (δ
       (continuous_integral_fwSnoc hD δ F).congr fun xs ↦
         (integral_map (continuous_finSnoc_right xs).aemeasurable
           F.continuous.aestronglyMeasurable).symm
-  exact measurable_subtype_coe.comp hc.measurable_probabilityMeasure
+  exact measurable_subtypeVal.comp hc.measurable_probabilityMeasure
 
 /-- **Finite-dimensional Fisher–Wright Markov chain law** on `Fin m → unitInterval` with diffusion
 parameter `D ≥ 0`, initial distribution `ν₀ : ProbabilityMeasure unitInterval`, and time grid
@@ -515,7 +520,7 @@ private lemma fwProjectiveFamily_insert {D : ℝ} (hD : 0 ≤ D)
   let eK : Fin K.card ≃o K := K.orderIsoOfFin rfl
   let p : Fin (K.card + 1) := eS.symm ⟨a, Finset.mem_insert_self a K⟩
   have hmem (i : Fin K.card) : (eS (p.succAbove i) : ℝ≥0) ∈ K := by
-    rcases Finset.mem_insert.mp (eS (p.succAbove i)).2 with heq | hK
+    rcases Finset.mem_insert.mp (eS (p.succAbove i)).property with heq | hK
     · exfalso
       have : eS (p.succAbove i) = ⟨a, Finset.mem_insert_self a K⟩ := Subtype.ext heq
       exact Fin.succAbove_ne p i (eS.symm_apply_eq.mpr this.symm).symm
@@ -534,7 +539,7 @@ private lemma fwProjectiveFamily_insert {D : ℝ} (hD : 0 ≤ D)
     obtain ⟨i, rfl⟩ := eK.surjective j
     rw [Function.comp_apply, Function.comp_apply, piCongrLeft_orderIso_apply eK _ i]
     dsimp only [Finset.restrict₂_def]
-    have hsub : (⟨(eK i : ℝ≥0), Finset.subset_insert a K (eK i).2⟩ : ↥(insert a K)) =
+    have hsub : (⟨(eK i : ℝ≥0), Finset.subset_insert a K (eK i).property⟩ : ↥(insert a K)) =
         eS (p.succAbove i) := Subtype.ext (congrFun hemb_eq i).symm
     rw [hsub]
     exact piCongrLeft_orderIso_apply eS z (p.succAbove i)
@@ -689,10 +694,11 @@ theorem integral_past_mul_fwPathLaw_step {D : ℝ} (hD : 0 ≤ D)
     let eJ : Fin (k + 2) ≃o J := J.orderIsoOfFin hJ_card
     have hc_resS : Continuous (Finset.restrict₂ (π := fun _ : ℝ≥0 ↦ unitInterval)
         (Finset.subset_insert s S)) :=
-      continuous_pi fun r ↦ continuous_apply (⟨r.1, Finset.subset_insert s S r.2⟩ : S')
+      continuous_pi fun r ↦ continuous_apply (⟨r.val, Finset.subset_insert s S r.property⟩ : S')
     have hc_resJ : Continuous (Finset.restrict₂ (π := fun _ : ℝ≥0 ↦ unitInterval)
         (Finset.subset_insert (s + u) S')) :=
-      continuous_pi fun r ↦ continuous_apply (⟨r.1, Finset.subset_insert (s + u) S' r.2⟩ : J)
+      continuous_pi fun r ↦
+        continuous_apply (⟨r.val, Finset.subset_insert (s + u) S' r.property⟩ : J)
     let H' : C(∀ _ : S', unitInterval, ℝ) :=
       ⟨fun x ↦ H (Finset.restrict₂ (π := fun _ : ℝ≥0 ↦ unitInterval)
         (Finset.subset_insert s S) x), (H.continuous.comp hc_resS).congr fun _ ↦ rfl⟩
@@ -733,7 +739,7 @@ theorem integral_past_mul_fwPathLaw_step {D : ℝ} (hD : 0 ≤ D)
       obtain ⟨i, rfl⟩ := eS'.surjective r
       dsimp only [eqJ, eqS', Finset.restrict₂_def]
       rw [piCongrLeft_orderIso_apply eS' xs i]
-      have hsub : (⟨(eS' i : ℝ≥0), Finset.subset_insert (s + u) S' (eS' i).2⟩ : J) =
+      have hsub : (⟨(eS' i : ℝ≥0), Finset.subset_insert (s + u) S' (eS' i).property⟩ : J) =
           eJ i.castSucc := Subtype.ext (congrFun hinitJ i).symm
       rw [hsub, piCongrLeft_orderIso_apply eJ _ i.castSucc, Fin.snoc_castSucc]
     have hsu_eval (y : unitInterval) :
@@ -885,14 +891,15 @@ theorem integral_pow_four_sub_fwPathLaw_le {D : ℝ} (hD : 0 ≤ D)
     have hint_mon (j k : ℕ) : Integrable (fun ω : ℝ≥0 → unitInterval ↦
         (ω a : ℝ) ^ j * (ω b : ℝ) ^ k) (fwPathLaw hD ν₀) := by
       have hm : Measurable (fun ω : ℝ≥0 → unitInterval ↦ (ω a : ℝ) ^ j * (ω b : ℝ) ^ k) :=
-        (((continuous_subtype_val.pow j).measurable.comp (measurable_pi_apply a)).mul
-          ((continuous_subtype_val.pow k).measurable.comp (measurable_pi_apply b)))
+        (((continuous_subtypeVal.pow j).measurable.comp (measurable_pi_apply a)).mul
+          ((continuous_subtypeVal.pow k).measurable.comp (measurable_pi_apply b)))
       refine Integrable.of_bound hm.aestronglyMeasurable 1 (.of_forall fun ω ↦ ?_)
-      rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (pow_nonneg (ω a).2.1 j)
-        (pow_nonneg (ω b).2.1 k))]
+      rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (pow_nonneg (ω a).property.1 j)
+        (pow_nonneg (ω b).property.1 k))]
       calc (ω a : ℝ) ^ j * (ω b : ℝ) ^ k
-          ≤ 1 * 1 := mul_le_mul (pow_le_one₀ (ω a).2.1 (ω a).2.2)
-            (pow_le_one₀ (ω b).2.1 (ω b).2.2) (pow_nonneg (ω b).2.1 k) zero_le_one
+          ≤ 1 * 1 := mul_le_mul (pow_le_one₀ (ω a).property.1 (ω a).property.2)
+            (pow_le_one₀ (ω b).property.1 (ω b).property.2) (pow_nonneg (ω b).property.1 k)
+            zero_le_one
         _ = 1 := mul_one 1
     have hint_fw (j k : ℕ) : Integrable (fun ω : ℝ≥0 → unitInterval ↦
         (ω a : ℝ) ^ j * fwPolyMoment D (b - a) k (ω a : ℝ)) (fwPathLaw hD ν₀) := by
@@ -903,7 +910,7 @@ theorem integral_pow_four_sub_fwPathLaw_le {D : ℝ} (hD : 0 ≤ D)
         rwa [Function.comp_def] at h1
       have hc : Continuous (fun x : unitInterval ↦
           (x : ℝ) ^ j * fwPolyMoment D (b - a) k (x : ℝ)) :=
-        (continuous_subtype_val.pow j).mul hfw
+        (continuous_subtypeVal.pow j).mul hfw
       obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn hc.continuousOn
       have hm := hc.measurable.comp (measurable_pi_apply (X := fun _ : ℝ≥0 ↦ unitInterval) a)
       rw [Function.comp_def] at hm
@@ -927,7 +934,7 @@ theorem integral_pow_four_sub_fwPathLaw_le {D : ℝ} (hD : 0 ≤ D)
       (integrable_const ((3 / 4 : ℝ) * D ^ 2 * ((b : ℝ) - (a : ℝ)) ^ 2)) fun ω ↦ ?_).trans_eq ?_
     · rw [Fin.sum_univ_five]; dsimp [c, degA, degB]
       rw [fwPolyMoment_deg_zero]
-      have hb := fwPolyMoment_centered_four_le hD (b - a) (ω a).2
+      have hb := fwPolyMoment_centered_four_le hD (b - a) (ω a).property
       rw [NNReal.coe_sub hab] at hb
       linarith
     · rw [integral_const, Measure.real, measure_univ, ENNReal.toReal_one, one_smul]
@@ -960,9 +967,9 @@ theorem isKolmogorovProcess_fwPathLaw {D : ℝ} (hD : 0 ≤ D)
         _ = ((ω t : ℝ) - (ω s : ℝ)) ^ 4 := by ring
     simp_rw [hed]
     have hm : Measurable (fun ω : ℝ≥0 → unitInterval ↦ ((ω t : ℝ) - (ω s : ℝ)) ^ 4) := by
-      have hmt := continuous_subtype_val.measurable.comp
+      have hmt := continuous_subtypeVal.measurable.comp
         (measurable_pi_apply (X := fun _ : ℝ≥0 ↦ unitInterval) t)
-      have hms := continuous_subtype_val.measurable.comp
+      have hms := continuous_subtypeVal.measurable.comp
         (measurable_pi_apply (X := fun _ : ℝ≥0 ↦ unitInterval) s)
       rw [Function.comp_def] at hmt hms
       exact (hmt.sub hms).pow_const 4
@@ -970,7 +977,9 @@ theorem isKolmogorovProcess_fwPathLaw {D : ℝ} (hD : 0 ≤ D)
         (fwPathLaw hD ν₀) := by
       refine Integrable.of_bound hm.aestronglyMeasurable 1 (.of_forall fun ω ↦ ?_)
       have hle : |(ω t : ℝ) - (ω s : ℝ)| ≤ 1 := by
-        rw [abs_le]; constructor <;> linarith [(ω t).2.1, (ω t).2.2, (ω s).2.1, (ω s).2.2]
+        rw [abs_le]
+        constructor <;> linarith [(ω t).property.1, (ω t).property.2,
+          (ω s).property.1, (ω s).property.2]
       rw [Real.norm_eq_abs, abs_of_nonneg (by positivity),
         show ((ω t : ℝ) - (ω s : ℝ)) ^ 4 = |(ω t : ℝ) - (ω s : ℝ)| ^ 4 by
           calc ((ω t : ℝ) - (ω s : ℝ)) ^ 4 = (((ω t : ℝ) - (ω s : ℝ)) ^ 2) ^ 2 := by ring
@@ -1002,7 +1011,7 @@ theorem isAEKolmogorovProcess_fwPathLaw {D : ℝ} (hD : 0 ≤ D)
 `Set.Icc (0 : ℝ≥0) K` satisfies `IsAEKolmogorovProcess` with `p = 4`, `q = 2`. -/
 theorem isAEKolmogorovProcess_fwPathLaw_Icc {D : ℝ} (hD : 0 ≤ D)
     (ν₀ : ProbabilityMeasure unitInterval) (K : ℝ≥0) :
-    IsAEKolmogorovProcess (fun (t : Set.Icc (0 : ℝ≥0) K) (ω : ℝ≥0 → unitInterval) ↦ ω t.1)
+    IsAEKolmogorovProcess (fun (t : Set.Icc (0 : ℝ≥0) K) (ω : ℝ≥0 → unitInterval) ↦ ω t.val)
       (fwPathLaw hD ν₀) 4 2 ⟨(3 / 4) * D ^ 2, by positivity⟩ :=
   (isAEKolmogorovProcess_fwPathLaw hD ν₀).restrict (Set.Icc 0 K)
 
@@ -1320,9 +1329,9 @@ theorem integral_sq_sub_fwProcess_diracProba {D : ℝ} (hD : 0 ≤ D) (s₀ : un
       Measure.dirac s₀ from rfl, integral_dirac, fwOp_apply]
   let μ : Measure unitInterval := (fwKernel hD t s₀ : Measure unitInterval)
   have hi₂ : Integrable (fun z : unitInterval ↦ (z : ℝ) ^ 2) μ :=
-    integrable_of_continuous_compact (continuous_subtype_val.pow 2) μ
+    integrable_of_continuous_compact (continuous_subtypeVal.pow 2) μ
   have hi₁ : Integrable (fun z : unitInterval ↦ 2 * (s₀ : ℝ) * (z : ℝ)) μ :=
-    integrable_of_continuous_compact (continuous_const.mul continuous_subtype_val) μ
+    integrable_of_continuous_compact (continuous_const.mul continuous_subtypeVal) μ
   have hi_diff : Integrable (fun z : unitInterval ↦ (z : ℝ) ^ 2 - 2 * (s₀ : ℝ) * (z : ℝ)) μ :=
     hi₂.sub hi₁
   simp_rw [show ∀ z, f z = ((z : ℝ) ^ 2 - 2 * (s₀ : ℝ) * (z : ℝ)) + (s₀ : ℝ) ^ 2 from fun z ↦ by
@@ -1358,7 +1367,9 @@ theorem ae_fwProcess_zero_diff_eq_const (s₀ : unitInterval) :
     have hint : Integrable (fun ω : ℝ≥0 → unitInterval ↦ ((X t ω : ℝ) - (s₀ : ℝ)) ^ 2) P := by
       refine Integrable.of_bound hm.aestronglyMeasurable 1 (.of_forall fun ω ↦ ?_)
       have hle : |(X t ω : ℝ) - (s₀ : ℝ)| ≤ 1 := by
-        rw [abs_le]; constructor <;> linarith [(X t ω).2.1, (X t ω).2.2, s₀.2.1, s₀.2.2]
+        rw [abs_le]
+        constructor <;> linarith [(X t ω).property.1, (X t ω).property.2,
+          s₀.property.1, s₀.property.2]
       rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _), ← sq_abs]
       exact pow_le_one₀ (abs_nonneg _) hle
     have hzero : ∫ ω, ((X t ω : ℝ) - (s₀ : ℝ)) ^ 2 ∂P = 0 := by

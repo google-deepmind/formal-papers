@@ -1,29 +1,35 @@
 module
 
+public import PaperLib.Analysis.OrthogonalPolynomials.GenLaguerre
 public import Mathlib.Algebra.Polynomial.Degree.Defs
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 
+import PaperLib.Analysis.OrthogonalPolynomials.Laguerre.HilbertBasis
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.Probability.Distributions.Gamma.Basic
 
 /-!
 # Associated Laguerre Polynomials, Orthonormality, and Christoffel--Darboux Kernel
 
-This module develops the (under standard Lean axioms) algebraic, differential, integrability, and
-`L²(0, ∞)`
-orthonormality theory of the associated Laguerre polynomials `L_k^{(d)}(x)`, their orthonormal
-functions `φ_k`, the half-shifted functions `ψ_k`, and the Christoffel--Darboux kernel
-`K_N^{(d)}(x, y)`.
+This module specializes the generalized Laguerre polynomials `Polynomial.genLaguerre` and
+`Polynomial.orthonormalLaguerrePoly` to integer parameter `d : ℕ`, developing the (under standard
+Lean axioms) algebraic, differential, integrability, and `L²(0, ∞)` orthonormality theory of the
+associated Laguerre polynomials `L_k^{(d)}(x)`, their orthonormal functions `φ_k`, the half-shifted
+functions `ψ_k`, and the Christoffel--Darboux kernel `K_N^{(d)}(x, y)`.
 
 ## Main declarations
 
-* `ProbabilityTheory.laguerrePoly`, `ProbabilityTheory.laguerrePolynomial`: canonical associated
-  Laguerre polynomials `L_k^{(d)}` of degree `k` and leading coefficient `(-1)^k / k!`.
+* `ProbabilityTheory.laguerrePoly`, `ProbabilityTheory.laguerrePolynomial`: associated Laguerre
+  polynomials `L_k^{(d)}` of degree `k` and leading coefficient `(-1)^k / k!`, defined as
+  specializations of `Polynomial.genLaguerre ℝ (d : ℝ) k`.
+* `Polynomial.genLaguerre_natCast_eq_laguerrePolynomial`: bridge to `Polynomial.genLaguerre`.
 * `ProbabilityTheory.laguerrePhi`, `ProbabilityTheory.laguerrePsi`,
   `ProbabilityTheory.laguerreCDKernel`, `ProbabilityTheory.laguerreRecCoeff`: orthonormal
   Laguerre functions, half-shifted functions, Christoffel--Darboux kernel, and recurrence
@@ -48,87 +54,79 @@ namespace ProbabilityTheory
 
 /-! ### Canonical Associated Laguerre Polynomials and Functions -/
 
-/-- Canonical associated Laguerre polynomial `L_k^{(d)}(x)` evaluated at `x : ℝ`. -/
-def laguerrePoly (d k : ℕ) (x : ℝ) : ℝ :=
-  ∑ j ∈ Finset.range (k + 1),
-    (-1 : ℝ) ^ j * (Nat.choose (k + d) (k - j) : ℝ) * x ^ j / (j.factorial : ℝ)
-
-/-- Definitional expansion of `ProbabilityTheory.laguerrePoly`. -/
-theorem laguerrePoly_def (d k : ℕ) (x : ℝ) :
-    laguerrePoly d k x =
-      ∑ j ∈ Finset.range (k + 1),
-        (-1 : ℝ) ^ j * (Nat.choose (k + d) (k - j) : ℝ) * x ^ j / (j.factorial : ℝ) := (rfl)
-
-/-- The zeroth associated Laguerre polynomial is identically `1`. -/
-@[simp]
-theorem laguerrePoly_zero (d : ℕ) (x : ℝ) : laguerrePoly d 0 x = 1 := by
-  simp [laguerrePoly_def]
-
-/-- The first associated Laguerre polynomial is `d + 1 - x`. -/
-theorem laguerrePoly_one (d : ℕ) (x : ℝ) : laguerrePoly d 1 x = (d : ℝ) + 1 - x := by
-  simp only [laguerrePoly_def, Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty,
-    zero_add]
-  norm_num [Nat.choose_one_right]; ring
-
-/-- Polynomial-ring representation of the associated Laguerre polynomial `L_k^{(d)}`. -/
+/-- Polynomial-ring representation of the associated Laguerre polynomial `L_k^{(d)}`,
+defined as `Polynomial.genLaguerre ℝ (d : ℝ) k`. -/
 def laguerrePolynomial (d k : ℕ) : Polynomial ℝ :=
-  ∑ j ∈ Finset.range (k + 1),
-    Polynomial.C ((-1 : ℝ) ^ j * (Nat.choose (k + d) (k - j) : ℝ) / (j.factorial : ℝ)) *
-      Polynomial.X ^ j
+  Polynomial.genLaguerre ℝ (d : ℝ) k
 
 /-- Definitional expansion of `ProbabilityTheory.laguerrePolynomial`. -/
 theorem laguerrePolynomial_def (d k : ℕ) :
     laguerrePolynomial d k =
       ∑ j ∈ Finset.range (k + 1),
         Polynomial.C ((-1 : ℝ) ^ j * (Nat.choose (k + d) (k - j) : ℝ) / (j.factorial : ℝ)) *
-          Polynomial.X ^ j := (rfl)
+          Polynomial.X ^ j := by
+  rw [laguerrePolynomial, Polynomial.genLaguerre_def]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [show (d : ℝ) + (k : ℝ) = ((k + d : ℕ) : ℝ) by push_cast; ring, Ring.choose_natCast]
 
 /-- The zeroth associated Laguerre polynomial in `Polynomial ℝ` is `1`. -/
 @[simp]
 theorem laguerrePolynomial_zero (d : ℕ) : laguerrePolynomial d 0 = 1 := by
-  simp [laguerrePolynomial_def]
+  simp [laguerrePolynomial]
+
+/-- Canonical associated Laguerre polynomial `L_k^{(d)}(x)` evaluated at `x : ℝ`. -/
+def laguerrePoly (d k : ℕ) (x : ℝ) : ℝ :=
+  (Polynomial.genLaguerre ℝ (d : ℝ) k).eval x
+
+/-- Definitional expansion of `ProbabilityTheory.laguerrePoly`. -/
+theorem laguerrePoly_def (d k : ℕ) (x : ℝ) :
+    laguerrePoly d k x =
+      ∑ j ∈ Finset.range (k + 1),
+        (-1 : ℝ) ^ j * (Nat.choose (k + d) (k - j) : ℝ) * x ^ j / (j.factorial : ℝ) := by
+  rw [laguerrePoly, ← laguerrePolynomial, laguerrePolynomial_def]
+  simp only [Polynomial.eval_finsetSum, Polynomial.eval_mul, Polynomial.eval_C,
+    Polynomial.eval_pow, Polynomial.eval_X]
+  exact Finset.sum_congr rfl fun j _ ↦ by ring
+
+/-- The zeroth associated Laguerre polynomial is identically `1`. -/
+@[simp]
+theorem laguerrePoly_zero (d : ℕ) (x : ℝ) : laguerrePoly d 0 x = 1 := by
+  simp [laguerrePoly]
+
+/-- The first associated Laguerre polynomial is `d + 1 - x`. -/
+theorem laguerrePoly_one (d : ℕ) (x : ℝ) : laguerrePoly d 1 x = (d : ℝ) + 1 - x := by
+  simp [laguerrePoly, Polynomial.genLaguerre_one]
 
 /-- Evaluation of `laguerrePolynomial d k` agrees with `laguerrePoly d k`. -/
 @[simp]
 theorem eval_laguerrePolynomial (d k : ℕ) (x : ℝ) :
-    (laguerrePolynomial d k).eval x = laguerrePoly d k x := by
-  simp only [laguerrePolynomial_def, laguerrePoly_def, Polynomial.eval_finsetSum,
-    Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X]
-  exact Finset.sum_congr rfl fun j _ ↦ by ring
+    (laguerrePolynomial d k).eval x = laguerrePoly d k x := by rfl
 
 /-- Exact coefficient formula for `laguerrePolynomial d k`. -/
 theorem coeff_laguerrePolynomial (d k j : ℕ) :
     (laguerrePolynomial d k).coeff j =
       if j ≤ k then (-1 : ℝ) ^ j * (Nat.choose (k + d) (k - j) : ℝ) / (j.factorial : ℝ)
       else 0 := by
-  simp only [laguerrePolynomial_def, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul,
-    Polynomial.coeff_X_pow]
-  by_cases hj : j ≤ k
-  · simp only [hj, ↓reduceIte]
-    rw [Finset.sum_eq_single j]
-    · simp
-    · intro i _ hij; simp [hij.symm]
-    · intro hnot; exact absurd (Finset.mem_range.mpr (Nat.lt_succ_of_le hj)) hnot
-  · simp only [hj, ↓reduceIte]
-    exact Finset.sum_eq_zero fun i hi ↦ by
-      have : i ≠ j := by have := Finset.mem_range.mp hi; omega
-      simp [this.symm]
+  rw [laguerrePolynomial, Polynomial.coeff_genLaguerre,
+    show (d : ℝ) + (k : ℝ) = ((k + d : ℕ) : ℝ) by push_cast; ring, Ring.choose_natCast]
 
 /-- `laguerrePolynomial d k` has degree `k`. -/
 @[simp]
 theorem natDegree_laguerrePolynomial (d k : ℕ) : (laguerrePolynomial d k).natDegree = k := by
-  apply Polynomial.natDegree_eq_of_le_of_coeff_ne_zero
-  · rw [Polynomial.natDegree_le_iff_coeff_eq_zero]
-    exact fun n hn ↦ by simp [coeff_laguerrePolynomial, not_le.mpr hn]
-  · simp only [coeff_laguerrePolynomial, le_rfl, ↓reduceIte, Nat.sub_self, Nat.choose_zero_right,
-      Nat.cast_one, mul_one]
-    exact div_ne_zero (pow_ne_zero k (by norm_num)) (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero k))
+  simp [laguerrePolynomial]
 
 /-- `laguerrePolynomial d k` has leading coefficient `(-1)^k / k!`. -/
 @[simp]
 theorem leadingCoeff_laguerrePolynomial (d k : ℕ) :
     (laguerrePolynomial d k).leadingCoeff = (-1 : ℝ) ^ k / (k.factorial : ℝ) := by
-  simp [Polynomial.leadingCoeff, natDegree_laguerrePolynomial, coeff_laguerrePolynomial]
+  simp [laguerrePolynomial]
+
+/-- Bridge to integer-parameter associated Laguerre polynomials
+`ProbabilityTheory.laguerrePolynomial`:
+`genLaguerre ℝ (d : ℝ) n = ProbabilityTheory.laguerrePolynomial d n`. -/
+theorem _root_.Polynomial.genLaguerre_natCast_eq_laguerrePolynomial (d n : ℕ) :
+    Polynomial.genLaguerre ℝ (d : ℝ) n = laguerrePolynomial d n := by
+  rfl
 
 /-- Recurrence coefficient `a_k = √(k (k + d))` for associated Laguerre functions. -/
 def laguerreRecCoeff (d k : ℕ) : ℝ :=
@@ -249,72 +247,21 @@ private lemma mul_rpow_self {x p : ℝ} (hx : 0 < x) : x * x ^ p = x ^ (p + 1) :
     _ = x ^ (1 + p) := (Real.rpow_add hx 1 p).symm
     _ = x ^ (p + 1) := by congr 1; ring
 
-private lemma choose_mul_sub_eq (k d j : ℕ) (hj : j ≤ k) :
-    ((k + 1 + d : ℕ) : ℝ) * (Nat.choose (k + d) (k - j) : ℝ) =
-      ((k + 1 - j : ℕ) : ℝ) * (Nat.choose (k + 1 + d) (k + 1 - j) : ℝ) := by
-  have hnat : (k + 1 + d) * Nat.choose (k + d) (k - j) =
-      (k + 1 - j) * Nat.choose (k + 1 + d) (k + 1 - j) := by
-    have h1 := Nat.add_one_mul_choose_eq (k + d) (k - j)
-    rw [show k + d + 1 = k + 1 + d by omega, show k - j + 1 = k + 1 - j by omega] at h1
-    linarith
-  exact_mod_cast hnat
-
-private lemma choose_mul_add_eq (k d j : ℕ) (hj1 : 1 ≤ j) (hjk : j ≤ k) :
-    ((d + j : ℕ) : ℝ) * (Nat.choose (k + d) (k - j) : ℝ) =
-      ((k + 1 - j : ℕ) : ℝ) * (Nat.choose (k + d) (k + 1 - j) : ℝ) := by
-  have hnat : (d + j) * Nat.choose (k + d) (k - j) =
-      (k + 1 - j) * Nat.choose (k + d) (k + 1 - j) := by
-    have h1 := Nat.choose_mul_factorial_mul_factorial (show k - j ≤ k + d by omega)
-    have h2 := Nat.choose_mul_factorial_mul_factorial (show k + 1 - j ≤ k + d by omega)
-    rw [show k + d - (k - j) = d + j by omega] at h1
-    rw [show k + d - (k + 1 - j) = d + j - 1 by omega] at h2
-    have hs3 : (k + 1 - j).factorial = (k + 1 - j) * (k - j).factorial := by
-      rw [show k + 1 - j = (k - j) + 1 by omega, Nat.factorial_succ]
-    have hs4 : (d + j).factorial = (d + j) * (d + j - 1).factorial := by
-      have hd : d + j = (d + j - 1) + 1 := by omega
-      conv_lhs => rw [hd]
-      rw [Nat.factorial_succ, ← hd]
-    rw [hs4] at h1; rw [hs3] at h2
-    have hpos : 0 < (k - j).factorial * (d + j - 1).factorial :=
-      mul_pos (Nat.factorial_pos (k - j)) (Nat.factorial_pos (d + j - 1))
-    refine Nat.eq_of_mul_eq_mul_right hpos ?_
-    have h1' : (d + j) * Nat.choose (k + d) (k - j) *
-        ((k - j).factorial * (d + j - 1).factorial) = (k + d).factorial := by
-      rw [← h1]; ring
-    have h2' : (k + 1 - j) * Nat.choose (k + d) (k + 1 - j) *
-        ((k - j).factorial * (d + j - 1).factorial) = (k + d).factorial := by
-      rw [← h2]; ring
-    omega
-  exact_mod_cast hnat
-
 /-- Exact derivative of the associated Laguerre polynomial:
 `d/dx L_k^{(d)}(x) = -L_{k-1}^{(d+1)}(x)` for `k ≥ 1`, and `0` for `k = 0`. -/
 theorem hasDerivAt_laguerrePoly (d k : ℕ) (x : ℝ) :
     HasDerivAt (laguerrePoly d k) (if k = 0 then 0 else -laguerrePoly (d + 1) (k - 1) x) x := by
+  have hd : HasDerivAt (fun t ↦ (laguerrePolynomial d k).eval t)
+      ((laguerrePolynomial d k).derivative.eval x) x :=
+    (laguerrePolynomial d k).hasDerivAt x
+  have hfun : (fun t ↦ (laguerrePolynomial d k).eval t) = laguerrePoly d k := rfl
+  rw [hfun] at hd
   cases k with
-  | zero =>
-    simp only [↓reduceIte]
-    rw [show laguerrePoly d 0 = fun _ ↦ (1 : ℝ) from funext (laguerrePoly_zero d)]
-    exact hasDerivAt_const x (1 : ℝ)
+  | zero => simpa [laguerrePolynomial_zero] using hd
   | succ k =>
-    simp only [Nat.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel]
-    have hsum : HasDerivAt (fun x ↦ laguerrePoly d (k + 1) x)
-        (∑ j ∈ Finset.range (k + 2),
-          (-1 : ℝ) ^ j * (Nat.choose (k + 1 + d) (k + 1 - j) : ℝ) *
-            ((j : ℝ) * x ^ (j - 1)) / (j.factorial : ℝ)) x := by
-      simp only [laguerrePoly_def]
-      exact HasDerivAt.fun_sum fun j _ ↦
-        ((hasDerivAt_pow j x).const_mul
-          ((-1 : ℝ) ^ j * (Nat.choose (k + 1 + d) (k + 1 - j) : ℝ))).div_const (j.factorial : ℝ)
-    convert hsum using 1
-    rw [Finset.sum_range_succ', Nat.cast_zero, zero_mul, mul_zero, zero_div, add_zero,
-      laguerrePoly_def, ← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [show k + 1 - (j + 1) = k - j by omega, show k + 1 + d = k + (d + 1) by omega,
-      Nat.add_sub_cancel, pow_succ, Nat.factorial_succ, Nat.cast_mul]
-    have hj : ((j + 1 : ℕ) : ℝ) ≠ 0 := by positivity
-    have hfac : (j.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero j)
-    field_simp [hj, hfac]
+    simp only [Nat.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel, laguerrePoly, Nat.cast_add,
+      Nat.cast_one]
+    simpa [laguerrePolynomial, Polynomial.derivative_genLaguerre_succ] using hd
 
 /-- Exact differential-shift identity:
 `x * (-L_k^{(d+1)}(x)) = (k + 1) L_{k+1}^{(d)}(x) - (k + 1 + d) L_k^{(d)}(x)`. -/
@@ -322,47 +269,14 @@ theorem mul_neg_laguerrePoly_succ (d k : ℕ) (x : ℝ) :
     x * (-laguerrePoly (d + 1) k x) =
       ((k + 1 : ℕ) : ℝ) * laguerrePoly d (k + 1) x -
         ((k + 1 + d : ℕ) : ℝ) * laguerrePoly d k x := by
-  have hpoly : (Polynomial.X * (-laguerrePolynomial (d + 1) k) : Polynomial ℝ) =
-      Polynomial.C ((k + 1 : ℕ) : ℝ) * laguerrePolynomial d (k + 1) -
-        Polynomial.C ((k + 1 + d : ℕ) : ℝ) * laguerrePolynomial d k := by
-    ext j
-    simp only [Polynomial.coeff_sub, Polynomial.coeff_C_mul]
-    cases j with
-    | zero =>
-      simp only [Polynomial.coeff_X_mul_zero, coeff_laguerrePolynomial, Nat.zero_le, ↓reduceIte,
-        Nat.sub_zero, pow_zero, one_mul, Nat.factorial_zero, Nat.cast_one, div_one]
-      have h0 := choose_mul_sub_eq k d 0 (Nat.zero_le k)
-      simp only [Nat.sub_zero] at h0; linarith
-    | succ j =>
-      simp only [Polynomial.coeff_X_mul, Polynomial.coeff_neg, coeff_laguerrePolynomial]
-      by_cases hj : j ≤ k
-      · have hj' : j + 1 ≤ k + 1 := Nat.succ_le_succ hj
-        simp only [hj, hj', ↓reduceIte]
-        by_cases hlt : j + 1 ≤ k
-        · simp only [hlt, ↓reduceIte]
-          have h1 := choose_mul_sub_eq k d (j + 1) hlt
-          rw [Nat.cast_sub hj', show k + 1 - (j + 1) = k - j by omega,
-            show k + 1 + d = k + d + 1 by omega] at h1
-          rw [show k + 1 - (j + 1) = k - j by omega, show k + 1 + d = k + d + 1 by omega,
-            show k + (d + 1) = k + d + 1 by omega, pow_succ, Nat.factorial_succ, Nat.cast_mul]
-          have hj1 : ((j + 1 : ℕ) : ℝ) ≠ 0 := by positivity
-          have hfac : (j.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero j)
-          field_simp [hj1, hfac]
-          push_cast at h1 ⊢
-          linear_combination -h1
-        · simp only [hlt, ↓reduceIte]
-          have hjk : j = k := by omega
-          subst hjk
-          simp only [Nat.sub_self, Nat.choose_zero_right, Nat.cast_one, mul_one, mul_zero,
-            sub_zero, pow_succ, Nat.factorial_succ, Nat.cast_mul]
-          have hj1 : ((j + 1 : ℕ) : ℝ) ≠ 0 := by positivity
-          have hfac : (j.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero j)
-          field_simp [hj1, hfac]
-      · simp [hj, show ¬(j + 1 ≤ k + 1) by omega, show ¬(j + 1 ≤ k) by omega]
-  have hev := congrArg (Polynomial.eval x) hpoly
+  have h := congrArg (Polynomial.eval x)
+    (Polynomial.X_mul_derivative_genLaguerre_succ ℝ (d : ℝ) k)
+  rw [Polynomial.derivative_genLaguerre_succ] at h
   simp only [Polynomial.eval_mul, Polynomial.eval_X, Polynomial.eval_neg, Polynomial.eval_sub,
-    Polynomial.eval_C, eval_laguerrePolynomial] at hev
-  exact hev
+    Polynomial.eval_C] at h
+  simp only [laguerrePoly]
+  push_cast
+  linear_combination h
 
 /-- Exact three-term recurrence for associated Laguerre polynomials `L_k^{(d)}(x)`. -/
 theorem laguerrePoly_recurrence (d k : ℕ) (x : ℝ) :
@@ -370,86 +284,11 @@ theorem laguerrePoly_recurrence (d k : ℕ) (x : ℝ) :
       ((2 * (k + 1) + d + 1 : ℕ) : ℝ) * laguerrePoly d (k + 1) x -
         x * laguerrePoly d (k + 1) x -
         ((k + 1 + d : ℕ) : ℝ) * laguerrePoly d k x := by
-  have hpoly : Polynomial.C ((k + 2 : ℕ) : ℝ) * laguerrePolynomial d (k + 2) =
-      Polynomial.C ((2 * (k + 1) + d + 1 : ℕ) : ℝ) * laguerrePolynomial d (k + 1) -
-        Polynomial.X * laguerrePolynomial d (k + 1) -
-        Polynomial.C ((k + 1 + d : ℕ) : ℝ) * laguerrePolynomial d k := by
-    ext j
-    simp only [Polynomial.coeff_sub, Polynomial.coeff_C_mul]
-    cases j with
-    | zero =>
-      simp only [Polynomial.coeff_X_mul_zero, coeff_laguerrePolynomial, Nat.zero_le, ↓reduceIte,
-        Nat.sub_zero, pow_zero, one_mul, Nat.factorial_zero, Nat.cast_one, div_one, sub_zero]
-      have h1 := choose_mul_sub_eq (k + 1) d 0 (Nat.zero_le _)
-      have h2 := choose_mul_sub_eq k d 0 (Nat.zero_le _)
-      simp only [Nat.sub_zero] at h1 h2; push_cast at h1 h2 ⊢; linarith
-    | succ j =>
-      simp only [Polynomial.coeff_X_mul, coeff_laguerrePolynomial]
-      by_cases hj : j + 1 ≤ k + 2
-      · simp only [hj, ↓reduceIte]
-        by_cases hj1 : j + 1 ≤ k + 1
-        · have hjle : j ≤ k + 1 := by omega
-          simp only [hj1, hjle, ↓reduceIte]
-          by_cases hj0 : j + 1 ≤ k
-          · simp only [hj0, ↓reduceIte]
-            have hA := choose_mul_sub_eq (k + 1) d (j + 1) hj1
-            have hB := choose_mul_add_eq (k + 1) d (j + 1) (Nat.succ_pos j) hj1
-            have hC := choose_mul_sub_eq k d (j + 1) hj0
-            have hsub1 : k + 1 + 1 - (j + 1) = k + 2 - (j + 1) := by omega
-            have hsub2 : k + 1 + 1 + d = k + 2 + d := by omega
-            have hsub3 : k + 1 - j = k + 2 - (j + 1) := by omega
-            rw [hsub1, hsub2] at hA; rw [hsub1] at hB
-            have hfac : (j.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero j)
-            have hjpos : ((j + 1 : ℕ) : ℝ) ≠ 0 := by positivity
-            have hksub : ((k + 2 - (j + 1) : ℕ) : ℝ) ≠ 0 := by
-              exact_mod_cast (show 0 < k + 2 - (j + 1) by omega).ne'
-            have hscale : ((k + 2 - (j + 1) : ℕ) : ℝ) *
-                (((k + 2 : ℕ) : ℝ) * (Nat.choose (k + 2 + d) (k + 2 - (j + 1)) : ℝ)) =
-                ((k + 2 - (j + 1) : ℕ) : ℝ) *
-                (((2 * (k + 1) + d + 1 : ℕ) : ℝ) * (Nat.choose (k + 1 + d) (k + 1 - (j + 1)) : ℝ) +
-                  ((j + 1 : ℕ) : ℝ) * (Nat.choose (k + 1 + d) (k + 2 - (j + 1)) : ℝ) -
-                  ((k + 1 + d : ℕ) : ℝ) * (Nat.choose (k + d) (k - (j + 1)) : ℝ)) := by
-              have hB' : ((k + 2 - (j + 1) : ℕ) : ℝ) = ((k + 2 : ℕ) : ℝ) - ((j + 1 : ℕ) : ℝ) :=
-                Nat.cast_sub hj
-              have hC' : ((k + 1 - (j + 1) : ℕ) : ℝ) = ((k + 1 : ℕ) : ℝ) - ((j + 1 : ℕ) : ℝ) :=
-                Nat.cast_sub hj1
-              rw [hB'] at hA hB ⊢; rw [hC'] at hC
-              push_cast at hA hB hC ⊢
-              linear_combination -((k : ℝ) + 2) * hA + ((j : ℝ) + 1) * hB +
-                (((k : ℝ) + 2 - ((j : ℝ) + 1)) * hC)
-            have hmain := mul_left_cancel₀ hksub hscale
-            rw [pow_succ, Nat.factorial_succ, Nat.cast_mul, hsub3]
-            field_simp [hfac, hjpos]
-            push_cast at hmain ⊢
-            linear_combination -hmain
-          · simp only [hj0, ↓reduceIte]
-            have hjk : j = k := by omega
-            subst hjk
-            simp only [Nat.sub_self, Nat.choose_zero_right, Nat.cast_one, mul_one, mul_zero,
-              sub_zero]
-            rw [show j + 2 - (j + 1) = 1 by omega, show j + 1 - j = 1 by omega,
-              Nat.choose_one_right, Nat.choose_one_right, pow_succ, Nat.factorial_succ,
-              Nat.cast_mul]
-            have hfac : (j.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero j)
-            have hjpos : ((j + 1 : ℕ) : ℝ) ≠ 0 := by positivity
-            field_simp [hfac, hjpos]; push_cast; ring
-        · have hjle : j ≤ k + 1 := by omega
-          have hj0 : ¬ (j + 1 ≤ k) := by omega
-          simp only [hj1, hjle, hj0, ↓reduceIte]
-          have hjk : j = k + 1 := by omega
-          subst hjk
-          simp only [Nat.sub_self, Nat.choose_zero_right, Nat.cast_one, mul_one, mul_zero,
-            zero_sub, sub_zero, pow_succ, Nat.factorial_succ, Nat.cast_mul]
-          have hfac : ((k + 1).factorial : ℝ) ≠ 0 :=
-            Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-          have hk2 : ((k + 2 : ℕ) : ℝ) ≠ 0 := by positivity
-          field_simp [hfac, hk2]
-      · simp [hj, show ¬(j + 1 ≤ k + 1) by omega, show ¬(j ≤ k + 1) by omega,
-          show ¬(j + 1 ≤ k) by omega]
-  have hev := congrArg (Polynomial.eval x) hpoly
-  simp only [Polynomial.eval_sub, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X,
-    eval_laguerrePolynomial] at hev
-  exact hev
+  have h := congrArg (Polynomial.eval x) (Polynomial.genLaguerre_mul_add_two ℝ (d : ℝ) k)
+  simp only [Polynomial.eval_mul, Polynomial.eval_sub, Polynomial.eval_C, Polynomial.eval_X] at h
+  simp only [laguerrePoly]
+  push_cast
+  linear_combination h
 
 private lemma sqrt_fac_ratio_succ (d k : ℕ) :
     laguerreRecCoeff d (k + 1) *
@@ -585,14 +424,6 @@ private lemma integrableOn_rpow_mul_exp_neg_Ioi {p c : ℝ} (hp : -1 < p) (hc : 
   rw [Real.mul_rpow hc.le hx0.le, ← mul_assoc, ← mul_assoc, ← Real.rpow_add hc, neg_add_cancel,
     Real.rpow_zero, one_mul, neg_mul]
 
-private lemma integral_Ioi_pow_mul_exp_neg (n : ℕ) :
-    ∫ x in Set.Ioi (0 : ℝ), x ^ n * Real.exp (-x) = (n.factorial : ℝ) := by
-  have h := Real.Gamma_eq_integral (s := (n : ℝ) + 1) (by positivity)
-  rw [Real.Gamma_nat_eq_factorial] at h
-  rw [h]
-  exact setIntegral_congr_fun measurableSet_Ioi fun _ _ ↦ by
-    rw [add_sub_cancel_right, Real.rpow_natCast, mul_comm]
-
 /-- `laguerrePsi d k` is integrable on `(0, ∞)` for every `d ≥ 1` and `k : ℕ`. -/
 theorem integrableOn_laguerrePsi_Ioi {d : ℕ} (hd : 1 ≤ d) (k : ℕ) :
     IntegrableOn (laguerrePsi d k) (Set.Ioi (0 : ℝ)) volume := by
@@ -727,173 +558,84 @@ theorem tendsto_mul_laguerrePsi_atTop (d k : ℕ) :
 /-- **`L²(0, ∞)` orthonormality of the associated Laguerre functions `laguerrePhi`**. -/
 theorem integral_laguerrePhi_mul_Ioi (d j k : ℕ) :
     ∫ x in Set.Ioi (0 : ℝ), laguerrePhi d j x * laguerrePhi d k x = if j = k then 1 else 0 := by
-  have hbase (r : ℕ) :
-      ∫ x in Set.Ioi (0 : ℝ), laguerrePhi d r x * laguerrePhi d 0 x = if r = 0 then 1 else 0 := by
-    have hterm : ∀ x ∈ Set.Ioi (0 : ℝ),
-        laguerrePhi d r x * laguerrePhi d 0 x =
-          ∑ l ∈ Finset.range (r + 1),
-            (Real.sqrt ((r.factorial : ℝ) / ((r + d).factorial : ℝ)) *
-              Real.sqrt ((1 : ℝ) / (d.factorial : ℝ)) *
-              ((-1 : ℝ) ^ l * (Nat.choose (r + d) (r - l) : ℝ) / (l.factorial : ℝ))) *
-              (x ^ (l + d) * Real.exp (-x)) := by
-      intro x hx
-      have hx0 : 0 < x := hx
-      rw [laguerrePhi_def, laguerrePhi_def, laguerrePoly_zero, laguerrePoly_def]
-      simp only [Nat.factorial_zero, Nat.cast_one, Nat.zero_add, mul_one, Finset.mul_sum,
-        Finset.sum_mul]
-      refine Finset.sum_congr rfl fun l _ ↦ ?_
-      have hexp : Real.exp (-x / 2) * Real.exp (-x / 2) = Real.exp (-x) := by
-        rw [← Real.exp_add]; congr 1; ring
-      have hxd : x ^ ((d : ℝ) / 2) * x ^ ((d : ℝ) / 2) = x ^ d := by
-        rw [← Real.rpow_add hx0, add_halves, Real.rpow_natCast]
-      rw [pow_add, ← hxd, ← hexp]; ring
-    have hint_l (l : ℕ) : IntegrableOn (fun x : ℝ ↦
-        (Real.sqrt ((r.factorial : ℝ) / ((r + d).factorial : ℝ)) *
-          Real.sqrt ((1 : ℝ) / (d.factorial : ℝ)) *
-          ((-1 : ℝ) ^ l * (Nat.choose (r + d) (r - l) : ℝ) / (l.factorial : ℝ))) *
-          (x ^ (l + d) * Real.exp (-x))) (Set.Ioi (0 : ℝ)) volume := by
-      have h0 : IntegrableOn (fun x : ℝ ↦ x ^ ((l + d : ℕ) : ℝ) * Real.exp (-(1 : ℝ) * x))
-          (Set.Ioi (0 : ℝ)) volume :=
-        integrableOn_rpow_mul_exp_neg_Ioi (by linarith [Nat.cast_nonneg (α := ℝ) (l + d)])
-          zero_lt_one
-      exact IntegrableOn.congr_fun (h0.const_mul _)
-        (fun x _ ↦ by rw [Real.rpow_natCast]; congr 2; ring_nf) measurableSet_Ioi
-    rw [setIntegral_congr_fun measurableSet_Ioi hterm, integral_finsetSum _ fun l _ ↦ hint_l l]
-    have hsum_eval :
-        ∑ l ∈ Finset.range (r + 1), ∫ x in Set.Ioi (0 : ℝ),
-          (Real.sqrt ((r.factorial : ℝ) / ((r + d).factorial : ℝ)) *
-            Real.sqrt (1 / (d.factorial : ℝ)) *
-            ((-1 : ℝ) ^ l * (Nat.choose (r + d) (r - l) : ℝ) / (l.factorial : ℝ))) *
-            (x ^ (l + d) * Real.exp (-x)) =
-        Real.sqrt ((r.factorial : ℝ) / ((r + d).factorial : ℝ)) *
-          Real.sqrt (1 / (d.factorial : ℝ)) *
-          (((r + d).factorial : ℝ) / (r.factorial : ℝ)) *
-          ∑ l ∈ Finset.range (r + 1), (-1 : ℝ) ^ l * (Nat.choose r l : ℝ) := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun l hl ↦ ?_
-      rw [integral_const_mul, integral_Ioi_pow_mul_exp_neg (l + d)]
-      have hl' : l ≤ r := Nat.lt_succ_iff.mp (Finset.mem_range.mp hl)
-      have h1 : Nat.choose (r + d) (r - l) * (r - l).factorial * (l + d).factorial =
-          (r + d).factorial := by
-        have := Nat.choose_mul_factorial_mul_factorial (show r - l ≤ r + d by omega)
-        rwa [show r + d - (r - l) = l + d by omega] at this
-      have h2 : Nat.choose r l * l.factorial * (r - l).factorial = r.factorial :=
-        Nat.choose_mul_factorial_mul_factorial hl'
-      have h1' : (Nat.choose (r + d) (r - l) : ℝ) * ((r - l).factorial : ℝ) *
-          ((l + d).factorial : ℝ) = ((r + d).factorial : ℝ) := by exact_mod_cast h1
-      have h2' : (Nat.choose r l : ℝ) * (l.factorial : ℝ) * ((r - l).factorial : ℝ) =
-          (r.factorial : ℝ) := by exact_mod_cast h2
-      have hf1 : ((r - l).factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-      have hf2 : (l.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-      have hf3 : (r.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-      have hbin : (Nat.choose (r + d) (r - l) : ℝ) * ((l + d).factorial : ℝ) / (l.factorial : ℝ) =
-          (((r + d).factorial : ℝ) / (r.factorial : ℝ)) * (Nat.choose r l : ℝ) := by
-        field_simp [hf2, hf3]
-        exact mul_right_cancel₀ hf1 (by linear_combination (r.factorial : ℝ) * h1' -
-          ((r + d).factorial : ℝ) * h2')
-      linear_combination
-        (Real.sqrt ((r.factorial : ℝ) / ((r + d).factorial : ℝ)) *
-          Real.sqrt (1 / (d.factorial : ℝ)) * (-1 : ℝ) ^ l) * hbin
-    rw [hsum_eval]
-    have halt : ∑ l ∈ Finset.range (r + 1), (-1 : ℝ) ^ l * (Nat.choose r l : ℝ) =
-        ((-1 : ℝ) + 1) ^ r := by
-      rw [add_pow]; exact Finset.sum_congr rfl fun l _ ↦ by rw [one_pow, mul_one]
-    rw [halt, neg_add_cancel]
-    cases r with
-    | zero =>
-      simp only [↓reduceIte, pow_zero, mul_one, Nat.factorial_zero, Nat.cast_one, Nat.zero_add,
-        div_one]
-      rw [Real.mul_self_sqrt (by positivity), one_div,
-        inv_mul_cancel₀ (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero d))]
-    | succ r => simp [zero_pow (Nat.succ_ne_zero r)]
-  suffices hmain : ∀ k : ℕ, ∀ r ≤ k, ∀ j : ℕ,
-      ∫ x in Set.Ioi (0 : ℝ), laguerrePhi d j x * laguerrePhi d r x = if j = r then 1 else 0 from
-    hmain k k le_rfl j
-  intro k
-  induction k with
-  | zero => intro r hr j; rw [Nat.le_zero.mp hr]; exact hbase j
-  | succ k ih =>
-    intro r hr j
-    rcases hr.eq_or_lt with rfl | hlt
-    · have ha_pos : 0 < laguerreRecCoeff d (k + 1) := laguerreRecCoeff_pos (Nat.succ_pos k)
-      have hint1 := integrableOn_laguerrePhi_mul_Ioi d j k
-      have hint2 : IntegrableOn (fun x ↦ x * (laguerrePhi d j x * laguerrePhi d k x))
-          (Set.Ioi 0) volume := by simpa using integrableOn_pow_mul_laguerrePhi_mul_Ioi d j k 1
-      have hint3 := integrableOn_laguerrePhi_mul_Ioi d j (k - 1)
-      have hint4 := integrableOn_laguerrePhi_mul_Ioi d (j + 1) k
-      have hint5 := integrableOn_laguerrePhi_mul_Ioi d (j - 1) k
-      have hstep1 : laguerreRecCoeff d (k + 1) *
-            ∫ x in Set.Ioi (0 : ℝ), laguerrePhi d j x * laguerrePhi d (k + 1) x =
-          ((2 * k + d + 1 : ℕ) : ℝ) *
-            (∫ x in Set.Ioi (0 : ℝ), laguerrePhi d j x * laguerrePhi d k x) -
-          (∫ x in Set.Ioi (0 : ℝ), x * (laguerrePhi d j x * laguerrePhi d k x)) -
-          laguerreRecCoeff d k *
-            (∫ x in Set.Ioi (0 : ℝ), laguerrePhi d j x * laguerrePhi d (k - 1) x) := by
-        rw [← integral_const_mul]
-        have h1 : ∀ x : ℝ, laguerreRecCoeff d (k + 1) *
-              (laguerrePhi d j x * laguerrePhi d (k + 1) x) =
-            (((2 * k + d + 1 : ℕ) : ℝ) * (laguerrePhi d j x * laguerrePhi d k x) -
-              x * (laguerrePhi d j x * laguerrePhi d k x)) -
-            laguerreRecCoeff d k * (laguerrePhi d j x * laguerrePhi d (k - 1) x) :=
-          fun x ↦ by linear_combination laguerrePhi d j x * laguerrePhi_recurrence d k x
-        have hint12 : IntegrableOn (fun x ↦
-            ((2 * k + d + 1 : ℕ) : ℝ) * (laguerrePhi d j x * laguerrePhi d k x) -
-              x * (laguerrePhi d j x * laguerrePhi d k x)) (Set.Ioi 0) volume :=
-          (hint1.const_mul _).sub hint2
-        rw [setIntegral_congr_fun measurableSet_Ioi fun x _ ↦ h1 x,
-          integral_sub hint12 (hint3.const_mul _),
-          integral_sub (hint1.const_mul _) hint2, integral_const_mul, integral_const_mul]
-      have hstep2 : ∫ x in Set.Ioi (0 : ℝ), x * (laguerrePhi d j x * laguerrePhi d k x) =
-          ((2 * j + d + 1 : ℕ) : ℝ) *
-            (∫ x in Set.Ioi (0 : ℝ), laguerrePhi d j x * laguerrePhi d k x) -
-          laguerreRecCoeff d (j + 1) *
-            (∫ x in Set.Ioi (0 : ℝ), laguerrePhi d (j + 1) x * laguerrePhi d k x) -
-          laguerreRecCoeff d j *
-            (∫ x in Set.Ioi (0 : ℝ), laguerrePhi d (j - 1) x * laguerrePhi d k x) := by
-        have h2 : ∀ x : ℝ, x * (laguerrePhi d j x * laguerrePhi d k x) =
-            (((2 * j + d + 1 : ℕ) : ℝ) * (laguerrePhi d j x * laguerrePhi d k x) -
-              laguerreRecCoeff d (j + 1) * (laguerrePhi d (j + 1) x * laguerrePhi d k x)) -
-            laguerreRecCoeff d j * (laguerrePhi d (j - 1) x * laguerrePhi d k x) :=
-          fun x ↦ by linear_combination laguerrePhi d k x * laguerrePhi_recurrence d j x
-        have hint14 : IntegrableOn (fun x ↦
-            ((2 * j + d + 1 : ℕ) : ℝ) * (laguerrePhi d j x * laguerrePhi d k x) -
-              laguerreRecCoeff d (j + 1) * (laguerrePhi d (j + 1) x * laguerrePhi d k x))
-            (Set.Ioi 0) volume := (hint1.const_mul _).sub (hint4.const_mul _)
-        rw [setIntegral_congr_fun measurableSet_Ioi fun x _ ↦ h2 x,
-          integral_sub hint14 (hint5.const_mul _),
-          integral_sub (hint1.const_mul _) (hint4.const_mul _),
-          integral_const_mul, integral_const_mul, integral_const_mul]
-      rw [hstep2, ih k le_rfl j, ih k le_rfl (j + 1), ih k le_rfl (j - 1),
-        ih (k - 1) (Nat.sub_le k 1) j] at hstep1
-      have hrhs : ((2 * k + d + 1 : ℕ) : ℝ) * (if j = k then (1 : ℝ) else 0) -
-            (((2 * j + d + 1 : ℕ) : ℝ) * (if j = k then 1 else 0) -
-              laguerreRecCoeff d (j + 1) * (if j + 1 = k then 1 else 0) -
-              laguerreRecCoeff d j * (if j - 1 = k then 1 else 0)) -
-            laguerreRecCoeff d k * (if j = k - 1 then 1 else 0) =
-          laguerreRecCoeff d (k + 1) * (if j = k + 1 then 1 else 0) := by
-        by_cases h1 : j = k
-        · subst h1
-          cases j with
-          | zero => simp [laguerreRecCoeff_zero]
-          | succ m => simp
-        · by_cases h2 : j = k + 1
-          · subst h2
-            simp [show ¬(k + 1 + 1 = k) by omega, show k + 1 - 1 = k by omega,
-              show ¬(k + 1 = k - 1) by omega]
-          · by_cases h3 : j + 1 = k
-            · subst h3
-              simp [h2, show ¬(j - 1 = j + 1) by omega]
-            · cases k with
-              | zero =>
-                have hj2 : 2 ≤ j := by omega
-                simp [h1, h2, laguerreRecCoeff_zero, show ¬(j - 1 = 0) by omega]
-              | succ m =>
-                have hjm1 : ¬ (j - 1 = m + 1) := by omega
-                have hjm2 : ¬ (j = m) := by omega
-                simp [h1, h2, hjm1, hjm2]
-      rw [hrhs] at hstep1
-      exact mul_left_cancel₀ ha_pos.ne' hstep1
-    · exact ih r (Nat.lt_succ_iff.mp hlt) j
+  have hr : (0 : ℝ) < (d : ℝ) + 1 := by positivity
+  have hgam := Polynomial.integral_orthonormalLaguerrePoly_mul_gammaMeasure hr one_pos j k
+  rw [TauCeti.Probability.integral_gammaMeasure_eq_integral_Ioi hr one_pos] at hgam
+  have hfac_d : Real.Gamma ((d : ℝ) + 1) = (d.factorial : ℝ) := Real.Gamma_nat_eq_factorial d
+  have hcoef (n : ℕ) :
+      ((-1 : ℝ) ^ n / Real.sqrt (Ring.choose ((n : ℝ) + ((d : ℝ) + 1) - 1) n)) =
+        (-1 : ℝ) ^ n * Real.sqrt (d.factorial : ℝ) *
+          Real.sqrt ((n.factorial : ℝ) / ((n + d).factorial : ℝ)) := by
+    have hch : Ring.choose ((n : ℝ) + ((d : ℝ) + 1) - 1) n = (Nat.choose (n + d) n : ℝ) := by
+      rw [show (n : ℝ) + ((d : ℝ) + 1) - 1 = ((n + d : ℕ) : ℝ) by push_cast; ring,
+        Ring.choose_natCast]
+    have hbin : (Nat.choose (n + d) n : ℝ) =
+        ((n + d).factorial : ℝ) / ((n.factorial : ℝ) * (d.factorial : ℝ)) := by
+      have h := Nat.choose_mul_factorial_mul_factorial (show n ≤ n + d by omega)
+      rw [show n + d - n = d by omega] at h
+      have h' : (Nat.choose (n + d) n : ℝ) * (n.factorial : ℝ) * (d.factorial : ℝ) =
+          ((n + d).factorial : ℝ) := by exact_mod_cast h
+      have hf1 : (n.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
+      have hf2 : (d.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero d)
+      field_simp [hf1, hf2]
+      linarith
+    rw [hch, hbin, Real.sqrt_div (by positivity), Real.sqrt_div (by positivity),
+      Real.sqrt_mul (by positivity)]
+    have hfd : Real.sqrt (d.factorial : ℝ) ≠ 0 :=
+      (Real.sqrt_pos.mpr (by positivity)).ne'
+    have hfn : Real.sqrt (n.factorial : ℝ) ≠ 0 :=
+      (Real.sqrt_pos.mpr (by positivity)).ne'
+    have hfnd : Real.sqrt ((n + d).factorial : ℝ) ≠ 0 :=
+      (Real.sqrt_pos.mpr (by positivity)).ne'
+    field_simp [hfd, hfn, hfnd]
+  have hintegrand : ∀ x ∈ Set.Ioi (0 : ℝ),
+      (1 ^ ((d : ℝ) + 1) / Real.Gamma ((d : ℝ) + 1) * x ^ ((d : ℝ) + 1 - 1) *
+          Real.exp (-(1 * x))) •
+        ((Polynomial.orthonormalLaguerrePoly ((d : ℝ) + 1) 1 j).eval x *
+          (Polynomial.orthonormalLaguerrePoly ((d : ℝ) + 1) 1 k).eval x) =
+      ((-1 : ℝ) ^ j * (-1 : ℝ) ^ k) * (laguerrePhi d j x * laguerrePhi d k x) := by
+    intro x hx
+    have hx0 : 0 < x := hx
+    simp only [smul_eq_mul, Real.one_rpow, one_div, one_mul, add_sub_cancel_right, hfac_d,
+      Polynomial.orthonormalLaguerrePoly_def, Polynomial.eval_mul, Polynomial.eval_C,
+      Polynomial.eval_comp, Polynomial.eval_X, hcoef]
+    rw [laguerrePhi_def, laguerrePhi_def, laguerrePoly, laguerrePoly]
+    have hxd : x ^ (d : ℝ) = x ^ ((d : ℝ) / 2) * x ^ ((d : ℝ) / 2) := by
+      rw [← Real.rpow_add hx0, add_halves]
+    have hexp : Real.exp (-x) = Real.exp (-x / 2) * Real.exp (-x / 2) := by
+      rw [← Real.exp_add]; congr 1; ring
+    have hdsq : Real.sqrt (d.factorial : ℝ) * Real.sqrt (d.factorial : ℝ) = (d.factorial : ℝ) :=
+      Real.mul_self_sqrt (by positivity)
+    have hfd : (d.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero d)
+    set pj : ℝ := (Polynomial.genLaguerre ℝ (d : ℝ) j).eval x
+    set pk : ℝ := (Polynomial.genLaguerre ℝ (d : ℝ) k).eval x
+    calc (d.factorial : ℝ)⁻¹ * x ^ (d : ℝ) * Real.exp (-x) *
+          (((-1 : ℝ) ^ j * Real.sqrt (d.factorial : ℝ) *
+              Real.sqrt ((j.factorial : ℝ) / ((j + d).factorial : ℝ)) * pj) *
+            ((-1 : ℝ) ^ k * Real.sqrt (d.factorial : ℝ) *
+              Real.sqrt ((k.factorial : ℝ) / ((k + d).factorial : ℝ)) * pk))
+        = ((d.factorial : ℝ)⁻¹ * (Real.sqrt (d.factorial : ℝ) * Real.sqrt (d.factorial : ℝ))) *
+            ((-1 : ℝ) ^ j * (-1 : ℝ) ^ k) *
+            (Real.sqrt ((j.factorial : ℝ) / ((j + d).factorial : ℝ)) * x ^ ((d : ℝ) / 2) *
+              Real.exp (-x / 2) * pj *
+            (Real.sqrt ((k.factorial : ℝ) / ((k + d).factorial : ℝ)) * x ^ ((d : ℝ) / 2) *
+              Real.exp (-x / 2) * pk)) := by
+          rw [hxd, hexp]; ring
+      _ = ((-1 : ℝ) ^ j * (-1 : ℝ) ^ k) *
+            ((Real.sqrt ((j.factorial : ℝ) / ((j + d).factorial : ℝ)) * x ^ ((d : ℝ) / 2) *
+                Real.exp (-x / 2) * pj) *
+              (Real.sqrt ((k.factorial : ℝ) / ((k + d).factorial : ℝ)) * x ^ ((d : ℝ) / 2) *
+                Real.exp (-x / 2) * pk)) := by
+          rw [hdsq, inv_mul_cancel₀ hfd, one_mul]
+  rw [setIntegral_congr_fun measurableSet_Ioi hintegrand, integral_const_mul] at hgam
+  by_cases hjk : j = k
+  · subst hjk
+    have hsign : (-1 : ℝ) ^ j * (-1 : ℝ) ^ j = 1 := by
+      rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
+    simpa [hsign] using hgam
+  · simp only [hjk, ↓reduceIte] at hgam ⊢
+    exact (mul_eq_zero.mp hgam).resolve_left
+      (mul_ne_zero (pow_ne_zero _ (by norm_num)) (pow_ne_zero _ (by norm_num)))
 
 /-! ### Christoffel--Darboux Identities -/
 

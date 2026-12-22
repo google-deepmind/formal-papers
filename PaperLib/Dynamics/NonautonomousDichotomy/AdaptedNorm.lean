@@ -690,10 +690,10 @@ lemma aestronglyMeasurable_of_rightContinuous {f : ℝ → X} {S : Set ℝ}
 lemma exists_opNorm_bound_evol [CompleteSpace X] {I : Set ℝ} (hI_up : IsUpperSet I)
     {T : ℝ → ℝ → X →L[ℝ] X} (hT : IsEvolutionFamilyOn I T) {s₀ t₁ : ℝ} (hs₀ : s₀ ∈ I) :
     ∃ M ≥ 0, ∀ t ∈ Icc s₀ t₁, ‖T t s₀‖ ≤ M := by
-  obtain ⟨C, hC⟩ := banach_steinhaus (g := fun t : Icc s₀ t₁ ↦ T t.1 s₀) fun x ↦ by
+  obtain ⟨C, hC⟩ := banach_steinhaus (g := fun t : Icc s₀ t₁ ↦ T t.val s₀) fun x ↦ by
     obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn
       ((hT.continuousOn hs₀ x).mono fun t (ht : t ∈ Icc s₀ t₁) ↦ ⟨hI_up ht.1 hs₀, ht.1⟩)
-    exact ⟨M, fun t ↦ hM t.1 t.2⟩
+    exact ⟨M, fun t ↦ hM t.val t.property⟩
   exact ⟨max C 0, le_max_right C 0, fun t ht ↦ (hC ⟨t, ht⟩).trans (le_max_left C 0)⟩
 
 lemma continuousOn_evol_apply [CompleteSpace X] {I : Set ℝ} (hI_up : IsUpperSet I)

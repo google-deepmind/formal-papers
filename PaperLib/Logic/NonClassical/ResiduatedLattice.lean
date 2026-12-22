@@ -31,6 +31,13 @@ Dedekind–MacNeille completion of commutative residuated lattices into commutat
 - `Multiplicative.instCommResiduatedLatticeInt`, `Multiplicative.exists_mul_self_ne_int`,
   `Multiplicative.bot_ne_top_normalDeductiveFilter`,
   `ResiduatedLattice.exists_nontrivial_commResiduatedLattice_and_nonresiduated`.
+
+## References
+
+* Willem J. Blok and Don Pigozzi (1989), Algebraizable Logics (Memoirs of the AMS 396),
+  referenced only in prose without citation details.
+* Morgan Ward and R. P. Dilworth (1939), Residuated lattices, Transactions of the AMS 45(3),
+  335-354, missing classical origin citation for residuated lattices.
 -/
 
 public section

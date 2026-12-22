@@ -193,31 +193,31 @@ private lemma crossing_rot_sq {V : Type u} [Finite V]
       G.EdgesCross ν e₁ e₂ ∧ G.EdgesCross ν e₁ e₃ ∧ G.EdgesCross ν e₂ e₃)
     (hfin : Finite (arrangementVertexSet G ν))
     (hP : (arrangementGraph G ν).IsStraightLinePlanarDrawing Subtype.val)
-    (d : (arrangementGraph G ν).Dart) (hx : d.fst.1 ∈ crossingPointSet G ν) :
+    (d : (arrangementGraph G ν).Dart) (hx : d.fst.val ∈ crossingPointSet G ν) :
     let R := geomCCWRotationScheme (arrangementGraph G ν) Subtype.val hP
-    d.fst.1 ∈ openSegment ℝ d.snd.1 (R.rot (R.rot d)).snd.1 ∧
-      0 < (((R.rot d).snd.1 - d.fst.1) * starRingEnd ℂ (d.snd.1 - d.fst.1)).im := by
+    d.fst.val ∈ openSegment ℝ d.snd.val (R.rot (R.rot d)).snd.val ∧
+      0 < (((R.rot d).snd.val - d.fst.val) * starRingEnd ℂ (d.snd.val - d.fst.val)).im := by
   let _ := hfin; intro R
   obtain ⟨a₁, b₁, a₂, b₂, _, _, _, _, _, _, hnbr, hopp₁, hopp₂, hnc, _⟩ :=
     arrangementGraph_crossing_neighbors hD hno3 d.fst hx
   have hcase : ∀ {p q r s : arrangementVertexSet G ν},
       d.snd = p →
       (∀ t, (arrangementGraph G ν).Adj d.fst t ↔ t = p ∨ t = q ∨ t = r ∨ t = s) →
-      d.fst.1 ∈ openSegment ℝ p.1 q.1 → d.fst.1 ∈ openSegment ℝ r.1 s.1 →
-      ((q.1 - p.1) * starRingEnd ℂ (r.1 - p.1)).im ≠ 0 →
-      d.fst.1 ∈ openSegment ℝ d.snd.1 (R.rot (R.rot d)).snd.1 ∧
-        0 < (((R.rot d).snd.1 - d.fst.1) * starRingEnd ℂ (d.snd.1 - d.fst.1)).im := by
+      d.fst.val ∈ openSegment ℝ p.val q.val → d.fst.val ∈ openSegment ℝ r.val s.val →
+      ((q.val - p.val) * starRingEnd ℂ (r.val - p.val)).im ≠ 0 →
+      d.fst.val ∈ openSegment ℝ d.snd.val (R.rot (R.rot d)).snd.val ∧
+        0 < (((R.rot d).snd.val - d.fst.val) * starRingEnd ℂ (d.snd.val - d.fst.val)).im := by
     intro p q r s h hnbr' hpq hrs hnc'
     have hcf := geomCCWRotationScheme_crossing_four hP hnbr' hpq hrs hnc'
     have hd : d = ⟨(d.fst, p), (hnbr' p).mpr (Or.inl rfl)⟩ := dart_ext rfl h
     rw [hd, hcf.1]; exact ⟨hpq, hcf.2⟩
   rcases (hnbr d.snd).mp d.adj with h | h | h | h
   · exact hcase h hnbr hopp₁ hopp₂ hnc
-  · exact hcase h (fun t ↦ by rw [hnbr t]; tauto) (openSegment_symm ℝ a₁.1 b₁.1 ▸ hopp₁) hopp₂
+  · exact hcase h (fun t ↦ by rw [hnbr t]; tauto) (openSegment_symm ℝ a₁.val b₁.val ▸ hopp₁) hopp₂
       (im_mul_conj_swap_endpoints hnc)
   · exact hcase h (fun t ↦ by rw [hnbr t]; tauto) hopp₂ hopp₁
       (im_mul_conj_swap_segments hopp₁ hopp₂ hnc)
-  · exact hcase h (fun t ↦ by rw [hnbr t]; tauto) (openSegment_symm ℝ a₂.1 b₂.1 ▸ hopp₂) hopp₁
+  · exact hcase h (fun t ↦ by rw [hnbr t]; tauto) (openSegment_symm ℝ a₂.val b₂.val ▸ hopp₂) hopp₁
       (im_mul_conj_swap_endpoints (im_mul_conj_swap_segments hopp₁ hopp₂ hnc))
 
 private lemma facePerm_inv_eq {W : Type u} {H : SimpleGraph W}
@@ -429,7 +429,7 @@ private lemma arrangementGraph_degree_crossing [Finite V] (hD : G.IsGeneralPosit
     (hno3 : ¬ ∃ e₁ e₂ e₃ : Sym2 V,
       G.EdgesCross ν e₁ e₂ ∧ G.EdgesCross ν e₁ e₃ ∧ G.EdgesCross ν e₂ e₃)
     [Fintype (arrangementVertexSet G ν)] [DecidableRel (arrangementGraph G ν).Adj]
-    (x : arrangementVertexSet G ν) (hx : x.1 ∈ crossingPointSet G ν) :
+    (x : arrangementVertexSet G ν) (hx : x.val ∈ crossingPointSet G ν) :
     (arrangementGraph G ν).degree x = 4 := by
   rw [SimpleGraph.degree, ← Set.ncard_coe_finset]
   convert arrangementGraph_ncard_neighborSet_crossing hD hno3 x hx using 2
@@ -442,9 +442,9 @@ private lemma arrangementGraph_two_le_degree [Fintype V] (hD : G.IsGeneralPositi
     [DecidableRel G.Adj] (hdeg : ∀ v : V, 2 ≤ G.degree v)
     (w : arrangementVertexSet G ν) :
     2 ≤ (arrangementGraph G ν).degree w := by
-  by_cases hx : w.1 ∈ crossingPointSet G ν
+  by_cases hx : w.val ∈ crossingPointSet G ν
   · rw [arrangementGraph_degree_crossing hD hno3 w hx]; omega
-  · rcases mem_arrangementVertexSet_iff.mp w.2 with ⟨v, hv⟩ | hx'
+  · rcases mem_arrangementVertexSet_iff.mp w.property with ⟨v, hv⟩ | hx'
     · have hw : w = ⟨planarToComplex (ν v), planarToComplex_mem_arrangementVertexSet G ν v⟩ :=
         Subtype.ext hv.symm
       rw [hw, arrangementGraph_degree_original hD v]; exact hdeg v
@@ -528,36 +528,40 @@ private lemma card_darts_pred {W : Type u} [Fintype W] (H : SimpleGraph W)
 
 private lemma card_orig_darts [Finite V] (hD : G.IsGeneralPositionDrawing ν)
     [Fintype (arrangementGraph G ν).Dart]
-    [DecidablePred (fun d : (arrangementGraph G ν).Dart ↦ d.fst.1 ∉ crossingPointSet G ν)] :
+    [DecidablePred (fun d : (arrangementGraph G ν).Dart ↦ d.fst.val ∉ crossingPointSet G ν)] :
     (Finset.univ.filter (fun d : (arrangementGraph G ν).Dart ↦
-      d.fst.1 ∉ crossingPointSet G ν)).card = 2 * G.edgeSet.ncard := by
+      d.fst.val ∉ crossingPointSet G ν)).card = 2 * G.edgeSet.ncard := by
   classical
   let _ : Fintype V := Fintype.ofFinite V
   have : Finite (arrangementVertexSet G ν) := (finite_arrangementVertexSet hD).to_subtype
   let _ : Fintype (arrangementVertexSet G ν) := Fintype.ofFinite _
   rw [show (Finset.univ.filter (fun d : (arrangementGraph G ν).Dart ↦
-      d.fst.1 ∉ crossingPointSet G ν)).card = _ by
-    convert card_darts_pred (arrangementGraph G ν) (fun w ↦ w.1 ∉ crossingPointSet G ν)]
+      d.fst.val ∉ crossingPointSet G ν)).card = _ by
+    convert card_darts_pred (arrangementGraph G ν) (fun w ↦ w.val ∉ crossingPointSet G ν)]
   rw [show ∑ w ∈ Finset.univ.filter (fun w : arrangementVertexSet G ν ↦
-      w.1 ∉ crossingPointSet G ν), (arrangementGraph G ν).degree w = ∑ v : V, G.degree v from by
+      w.val ∉ crossingPointSet G ν), (arrangementGraph G ν).degree w = ∑ v : V, G.degree v from by
     refine Finset.sum_bij (fun w hw ↦
-      ((mem_arrangementVertexSet_iff.mp w.2).resolve_right (Finset.mem_filter.mp hw).2).choose)
+      ((mem_arrangementVertexSet_iff.mp w.property).resolve_right
+          (Finset.mem_filter.mp hw).2).choose)
       (fun _ _ ↦ Finset.mem_univ _) ?_ ?_ ?_
     · intro w₁ hw₁ w₂ hw₂ heq
-      have h1 := (mem_arrangementVertexSet_iff.mp w₁.2).resolve_right (Finset.mem_filter.mp hw₁).2
-      have h2 := (mem_arrangementVertexSet_iff.mp w₂.2).resolve_right (Finset.mem_filter.mp hw₂).2
+      have h1 := (mem_arrangementVertexSet_iff.mp w₁.property).resolve_right
+          (Finset.mem_filter.mp hw₁).2
+      have h2 := (mem_arrangementVertexSet_iff.mp w₂.property).resolve_right
+          (Finset.mem_filter.mp hw₂).2
       exact Subtype.ext (by rw [← h1.choose_spec, ← h2.choose_spec]; exact congrArg _ heq)
     · intro v _
       let w : arrangementVertexSet G ν :=
         ⟨planarToComplex (ν v), planarToComplex_mem_arrangementVertexSet G ν v⟩
       have hw : w ∈ Finset.univ.filter (fun w : arrangementVertexSet G ν ↦
-          w.1 ∉ crossingPointSet G ν) := Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+          w.val ∉ crossingPointSet G ν) := Finset.mem_filter.mpr ⟨Finset.mem_univ _,
         Set.disjoint_left.mp (disjoint_range_crossingPointSet hD) ⟨v, rfl⟩⟩
       refine ⟨w, hw, hD.injective_vertex (planarToComplex_injective
-        ((mem_arrangementVertexSet_iff.mp w.2).resolve_right
+        ((mem_arrangementVertexSet_iff.mp w.property).resolve_right
           (Finset.mem_filter.mp hw).2).choose_spec)⟩
     · intro w hw
-      have h1 := (mem_arrangementVertexSet_iff.mp w.2).resolve_right (Finset.mem_filter.mp hw).2
+      have h1 := (mem_arrangementVertexSet_iff.mp w.property).resolve_right
+          (Finset.mem_filter.mp hw).2
       have hweq : w = ⟨planarToComplex (ν h1.choose),
           planarToComplex_mem_arrangementVertexSet G ν h1.choose⟩ := Subtype.ext h1.choose_spec.symm
       conv_lhs => rw [hweq]
@@ -568,22 +572,22 @@ private lemma card_cross_darts [Finite V] (hD : G.IsGeneralPositionDrawing ν)
     (hno3 : ¬ ∃ e₁ e₂ e₃ : Sym2 V,
       G.EdgesCross ν e₁ e₂ ∧ G.EdgesCross ν e₁ e₃ ∧ G.EdgesCross ν e₂ e₃)
     [Fintype (arrangementGraph G ν).Dart]
-    [DecidablePred (fun d : (arrangementGraph G ν).Dart ↦ d.fst.1 ∈ crossingPointSet G ν)] :
+    [DecidablePred (fun d : (arrangementGraph G ν).Dart ↦ d.fst.val ∈ crossingPointSet G ν)] :
     (Finset.univ.filter (fun d : (arrangementGraph G ν).Dart ↦
-      d.fst.1 ∈ crossingPointSet G ν)).card = 4 * (crossingPointSet G ν).ncard := by
+      d.fst.val ∈ crossingPointSet G ν)).card = 4 * (crossingPointSet G ν).ncard := by
   classical
   have : Finite (arrangementVertexSet G ν) := (finite_arrangementVertexSet hD).to_subtype
   let _ : Fintype (arrangementVertexSet G ν) := Fintype.ofFinite _
   rw [show (Finset.univ.filter (fun d : (arrangementGraph G ν).Dart ↦
-      d.fst.1 ∈ crossingPointSet G ν)).card = _ by
-    convert card_darts_pred (arrangementGraph G ν) (fun w ↦ w.1 ∈ crossingPointSet G ν)]
+      d.fst.val ∈ crossingPointSet G ν)).card = _ by
+    convert card_darts_pred (arrangementGraph G ν) (fun w ↦ w.val ∈ crossingPointSet G ν)]
   rw [Finset.sum_congr rfl fun w hw ↦
       arrangementGraph_degree_crossing hD hno3 w (Finset.mem_filter.mp hw).2,
     Finset.sum_const, smul_eq_mul, mul_comm]
   congr 1
   have hbij : Set.BijOn (Subtype.val : arrangementVertexSet G ν → ℂ)
       (↑(Finset.univ.filter (fun w : arrangementVertexSet G ν ↦
-        w.1 ∈ crossingPointSet G ν)) : Set (arrangementVertexSet G ν))
+        w.val ∈ crossingPointSet G ν)) : Set (arrangementVertexSet G ν))
       (crossingPointSet G ν) :=
     ⟨fun _ hw ↦ by simpa using hw, Subtype.val_injective.injOn,
       fun z hz ↦ ⟨⟨z, mem_arrangementVertexSet_iff.mpr (Or.inr hz)⟩, by simpa using hz, rfl⟩⟩
@@ -595,12 +599,12 @@ private noncomputable def orbitOrigDarts [Fintype (arrangementGraph G ν).Dart]
     (R : (arrangementGraph G ν).RotationScheme) (O : FaceOrbit R) :
     Finset (arrangementGraph G ν).Dart :=
   @Finset.filter _ (fun d : (arrangementGraph G ν).Dart ↦
-    d.fst.1 ∉ crossingPointSet G ν) (Classical.decPred _) (orbitDarts R O)
+    d.fst.val ∉ crossingPointSet G ν) (Classical.decPred _) (orbitDarts R O)
 
 private lemma mem_orbitOrigDarts_iff [Fintype (arrangementGraph G ν).Dart]
     (R : (arrangementGraph G ν).RotationScheme) {O : FaceOrbit R}
     {d : (arrangementGraph G ν).Dart} :
-    d ∈ orbitOrigDarts R O ↔ d ∈ orbitDarts R O ∧ d.fst.1 ∉ crossingPointSet G ν := by
+    d ∈ orbitOrigDarts R O ↔ d ∈ orbitDarts R O ∧ d.fst.val ∉ crossingPointSet G ν := by
   simp [orbitOrigDarts]
 
 private noncomputable def orbitVCount [Fintype (arrangementGraph G ν).Dart]
@@ -610,7 +614,7 @@ private noncomputable def orbitVCount [Fintype (arrangementGraph G ν).Dart]
 private noncomputable def orbitCCount [Fintype (arrangementGraph G ν).Dart]
     (R : (arrangementGraph G ν).RotationScheme) (O : FaceOrbit R) : ℕ :=
   (@Finset.filter _ (fun d : (arrangementGraph G ν).Dart ↦
-    d.fst.1 ∈ crossingPointSet G ν) (Classical.decPred _) (orbitDarts R O)).card
+    d.fst.val ∈ crossingPointSet G ν) (Classical.decPred _) (orbitDarts R O)).card
 
 private noncomputable def orbitCharge [Fintype (arrangementGraph G ν).Dart]
     (R : (arrangementGraph G ν).RotationScheme) (O : FaceOrbit R) : ℤ :=
@@ -642,13 +646,13 @@ private lemma tunnelStep_injective {W : Type u} {H : SimpleGraph W} (R : H.Rotat
 private def IsTunnelDart (R : (arrangementGraph G ν).RotationScheme)
     (v u₁ u₂ : ℂ) (d : (arrangementGraph G ν).Dart) : Prop :=
   (u₂ * starRingEnd ℂ u₁).im ≠ 0 ∧
-    d.fst.1 ∈ crossingPointSet G ν ∧ d.snd.1 ∈ crossingPointSet G ν ∧
-    (∃ t₁ : ℝ, 0 < t₁ ∧ d.snd.1 = v + (t₁ : ℂ) * u₁) ∧
-    (∃ t₂ : ℝ, 0 < t₂ ∧ d.fst.1 = v + (t₂ : ℂ) * u₂) ∧
-    (∃ s₁ : ℝ, (∀ t₁ : ℝ, d.snd.1 = v + (t₁ : ℂ) * u₁ → t₁ < s₁) ∧
-      (R.facePerm d).snd.1 = v + (s₁ : ℂ) * u₁) ∧
-    (∃ s₂ : ℝ, (∀ t₂ : ℝ, d.fst.1 = v + (t₂ : ℂ) * u₂ → t₂ < s₂) ∧
-      (R.facePerm⁻¹ d).fst.1 = v + (s₂ : ℂ) * u₂)
+    d.fst.val ∈ crossingPointSet G ν ∧ d.snd.val ∈ crossingPointSet G ν ∧
+    (∃ t₁ : ℝ, 0 < t₁ ∧ d.snd.val = v + (t₁ : ℂ) * u₁) ∧
+    (∃ t₂ : ℝ, 0 < t₂ ∧ d.fst.val = v + (t₂ : ℂ) * u₂) ∧
+    (∃ s₁ : ℝ, (∀ t₁ : ℝ, d.snd.val = v + (t₁ : ℂ) * u₁ → t₁ < s₁) ∧
+      (R.facePerm d).snd.val = v + (s₁ : ℂ) * u₁) ∧
+    (∃ s₂ : ℝ, (∀ t₂ : ℝ, d.fst.val = v + (t₂ : ℂ) * u₂ → t₂ < s₂) ∧
+      (R.facePerm⁻¹ d).fst.val = v + (s₂ : ℂ) * u₂)
 
 private lemma orbitVCount_add_orbitCCount [Fintype (arrangementGraph G ν).Dart]
     (R : (arrangementGraph G ν).RotationScheme) (O : FaceOrbit R) :
@@ -656,7 +660,7 @@ private lemma orbitVCount_add_orbitCCount [Fintype (arrangementGraph G ν).Dart]
   classical
   rw [orbitVCount, orbitOrigDarts, orbitCCount, add_comm]
   convert Finset.card_filter_add_card_filter_not (s := orbitDarts R O)
-    (fun d : (arrangementGraph G ν).Dart ↦ d.fst.1 ∈ crossingPointSet G ν)
+    (fun d : (arrangementGraph G ν).Dart ↦ d.fst.val ∈ crossingPointSet G ν)
 
 private lemma not_zero_vCount_three_cCount [Fintype V] (hD : G.IsGeneralPositionDrawing ν)
     (hno3 : ¬ ∃ e₁ e₂ e₃ : Sym2 V,
@@ -678,7 +682,7 @@ private lemma not_zero_vCount_three_cCount [Fintype V] (hD : G.IsGeneralPosition
   set d₂ := R.facePerm d₁; set d₃ := R.facePerm d₂
   have hd₂ := mem_orbitDarts_facePerm R hd₁
   have hd₃ := mem_orbitDarts_facePerm R hd₂
-  have hall : ∀ d ∈ orbitDarts R O, d.fst.1 ∈ crossingPointSet G ν := by
+  have hall : ∀ d ∈ orbitDarts R O, d.fst.val ∈ crossingPointSet G ν := by
     intro d hd; by_contra hnot
     have hpos : 0 < orbitVCount R O :=
       Finset.card_pos.mpr ⟨d, (mem_orbitOrigDarts_iff R).mpr ⟨hd, hnot⟩⟩
@@ -716,7 +720,7 @@ private lemma exists_start_tunnelDart_of_isOneVtxTri [Fintype V] (hD : G.IsGener
   set e₂ := R.facePerm e₁; set e₃ := R.facePerm e₂
   have he₂ := mem_orbitDarts_facePerm R he₁
   have he₃ := mem_orbitDarts_facePerm R he₂
-  have hcross_of_ne : ∀ d ∈ orbitDarts R O, d ≠ e₁ → d.fst.1 ∈ crossingPointSet G ν := by
+  have hcross_of_ne : ∀ d ∈ orbitDarts R O, d ≠ e₁ → d.fst.val ∈ crossingPointSet G ν := by
     intro d hd hne; by_contra hnot
     have hsub : ({e₁, d} : Finset (arrangementGraph G ν).Dart) ⊆ orbitOrigDarts R O := by
       intro x hx; simp only [Finset.mem_insert, Finset.mem_singleton] at hx
@@ -724,8 +728,9 @@ private lemma exists_start_tunnelDart_of_isOneVtxTri [Fintype V] (hD : G.IsGener
       · exact he₁_filt
       · exact (mem_orbitOrigDarts_iff R).mpr ⟨hd, hnot⟩
     have hle := Finset.card_le_card hsub; rw [Finset.card_pair hne.symm] at hle; omega
-  have hx₁ : e₂.fst.1 ∈ crossingPointSet G ν := hcross_of_ne e₂ he₂ (facePerm_ne_self R e₁)
-  have hx₂ : e₃.fst.1 ∈ crossingPointSet G ν := hcross_of_ne e₃ he₃ (facePerm_sq_ne_self R hdegH e₁)
+  have hx₁ : e₂.fst.val ∈ crossingPointSet G ν := hcross_of_ne e₂ he₂ (facePerm_ne_self R e₁)
+  have hx₂ : e₃.fst.val ∈ crossingPointSet G ν :=
+      hcross_of_ne e₃ he₃ (facePerm_sq_ne_self R hdegH e₁)
   let d₀ : (arrangementGraph G ν).Dart := e₂.symm
   have hd₀_symm : Quotient.mk (Equiv.Perm.SameCycle.setoid R.facePerm) d₀.symm = O :=
     (mem_orbitDarts_iff R).mp he₂
@@ -737,14 +742,14 @@ private lemma exists_start_tunnelDart_of_isOneVtxTri [Fintype V] (hD : G.IsGener
   have hcr₁ := crossing_rot_sq hD hno3 hfin hP e₁.symm (by rwa [he₁_symm_fst])
   have hrot_e₁ : R.rot e₁.symm = e₂ := (R.facePerm_apply e₁).symm
   have hfp_d₀ : R.facePerm d₀ = R.rot (R.rot e₁.symm) := by rw [R.facePerm_apply, hrot_e₁]; rfl
-  let v : ℂ := e₁.fst.1; let u₁ : ℂ := d₀.snd.1 - v; let u₂ : ℂ := d₀.fst.1 - v
+  let v : ℂ := e₁.fst.val; let u₁ : ℂ := d₀.snd.val - v; let u₂ : ℂ := d₀.fst.val - v
   have him_neg : 0 < -((u₂ * starRingEnd ℂ u₁).im) := by
     have h2 := hcr₁.2; rw [hrot_e₁, he₁_symm_fst] at h2
-    change 0 < ((d₀.fst.1 - d₀.snd.1) * starRingEnd ℂ (v - d₀.snd.1)).im at h2
+    change 0 < ((d₀.fst.val - d₀.snd.val) * starRingEnd ℂ (v - d₀.snd.val)).im at h2
     rwa [← im_sub_mul_conj_sub_eq_neg]
   have him_ne : (u₂ * starRingEnd ℂ u₁).im ≠ 0 := by linarith
   obtain ⟨hu₁_ne, hu₂_ne⟩ := ne_zero_of_im_mul_conj_ne_zero him_ne
-  have hseg₁ : d₀.snd.1 ∈ openSegment ℝ v (R.facePerm d₀).snd.1 := by
+  have hseg₁ : d₀.snd.val ∈ openSegment ℝ v (R.facePerm d₀).snd.val := by
     have h1 := hcr₁.1; rw [← hfp_d₀, he₁_symm_fst] at h1; exact h1
   obtain ⟨s₁, hs₁_gt, hs₁_eq⟩ := ray_advance_of_mem_openSegment (v := v) (u := u₁) (t := 0) (s := 1)
     (by simp) (by simp [u₁]) zero_lt_one hseg₁
@@ -752,10 +757,10 @@ private lemma exists_start_tunnelDart_of_isOneVtxTri [Fintype V] (hD : G.IsGener
     rw [fst_rot_inv, hd₀_fst_eq]; exact hx₂)
   have hrot_inv2 : R.rot (R.rot (R.rot⁻¹ d₀)) = e₃ := by
     rw [perm_apply_inv]; exact (R.facePerm_apply e₂).symm
-  have hseg₂ : d₀.fst.1 ∈ openSegment ℝ v (R.facePerm⁻¹ d₀).fst.1 := by
+  have hseg₂ : d₀.fst.val ∈ openSegment ℝ v (R.facePerm⁻¹ d₀).fst.val := by
     have h2 := hcr₂.1
     rw [fst_rot_inv, hrot_inv2, he₃_snd, ← fst_facePerm_inv R d₀] at h2
-    exact openSegment_symm ℝ (R.facePerm⁻¹ d₀).fst.1 v ▸ h2
+    exact openSegment_symm ℝ (R.facePerm⁻¹ d₀).fst.val v ▸ h2
   obtain ⟨s₂, hs₂_gt, hs₂_eq⟩ := ray_advance_of_mem_openSegment (v := v) (u := u₂) (t := 0) (s := 1)
     (by simp) (by simp [u₂]) zero_lt_one hseg₂
   refine ⟨d₀, hd₀_symm, v, u₁, u₂, him_ne, hd₀_fst_eq.symm ▸ hx₂, hx₁,
@@ -782,8 +787,8 @@ private lemma four_le_card_of_isTunnelDart [Fintype V] (hD : G.IsGeneralPosition
   have hcard : (orbitDarts R (Quotient.mk _ d)).card = 3 := by omega
   obtain ⟨_, hinv⟩ := orbitDarts_card_eq_three_props R hdegH (d := d)
     ((mem_orbitDarts_iff R).mpr rfl) hcard
-  have heq : (R.facePerm d).snd.1 = (R.facePerm⁻¹ d).fst.1 := by
-    have hfst := congrArg (fun e : (arrangementGraph G ν).Dart ↦ e.fst.1) hinv
+  have heq : (R.facePerm d).snd.val = (R.facePerm⁻¹ d).fst.val := by
+    have hfst := congrArg (fun e : (arrangementGraph G ν).Dart ↦ e.fst.val) hinv
     rwa [R.fst_facePerm] at hfst
   obtain ⟨him, _, _, _, ⟨t₂, ht₂, hpt₂⟩, ⟨s₁, _, hps₁⟩, ⟨s₂, hs₂, hps₂⟩⟩ := ht
   exact ray_disjoint_of_im_mul_conj_ne_zero him (lt_trans ht₂ (hs₂ t₂ hpt₂))
@@ -801,7 +806,7 @@ private lemma isTunnelDart_tunnelStep_and_lt [Fintype V] (hD : G.IsGeneralPositi
       (Quotient.mk _ d)) :
     let R := geomCCWRotationScheme (arrangementGraph G ν) Subtype.val hP
     IsTunnelDart R v u₁ u₂ (tunnelStep R d) ∧
-      rayParam v u₁ d.snd.1 < rayParam v u₁ (tunnelStep R d).snd.1 := by
+      rayParam v u₁ d.snd.val < rayParam v u₁ (tunnelStep R d).snd.val := by
   classical
   let _ : Fintype (arrangementVertexSet G ν) := Fintype.ofFinite _
   let R := geomCCWRotationScheme (arrangementGraph G ν) Subtype.val hP
@@ -811,7 +816,7 @@ private lemma isTunnelDart_tunnelStep_and_lt [Fintype V] (hD : G.IsGeneralPositi
     rw [← orbitVCount_add_orbitCCount R, hquad.1, hquad.2]
   obtain ⟨hfp3, hd2_mem, hd3_mem⟩ := orbitDarts_card_eq_four_props R hdegH
     ((mem_orbitDarts_iff R).mpr rfl) hcard
-  have hall : ∀ e ∈ orbitDarts R (Quotient.mk _ d), e.fst.1 ∈ crossingPointSet G ν := by
+  have hall : ∀ e ∈ orbitDarts R (Quotient.mk _ d), e.fst.val ∈ crossingPointSet G ν := by
     intro e he; by_contra hnot
     have hpos : 0 < orbitVCount R (Quotient.mk _ d) :=
       Finset.card_pos.mpr ⟨e, (mem_orbitOrigDarts_iff R).mpr ⟨he, hnot⟩⟩
@@ -824,18 +829,18 @@ private lemma isTunnelDart_tunnelStep_and_lt [Fintype V] (hD : G.IsGeneralPositi
     have := congrArg (fun e : (arrangementGraph G ν).Dart ↦ e.fst) hfp3
     rwa [R.fst_facePerm] at this
   have hd'_snd : d'.snd = d₁.snd := R.fst_facePerm d₁
-  have hd'_fst_cross : d'.fst.1 ∈ crossingPointSet G ν := hd'_fst ▸ hall d₃ hd3_mem
-  have hd'_snd_cross : d'.snd.1 ∈ crossingPointSet G ν := hall d₂ hd2_mem
+  have hd'_fst_cross : d'.fst.val ∈ crossingPointSet G ν := hd'_fst ▸ hall d₃ hd3_mem
+  have hd'_snd_cross : d'.snd.val ∈ crossingPointSet G ν := hall d₂ hd2_mem
   obtain ⟨him, _, _, ⟨t₁, ht₁, hpt₁⟩, ⟨t₂, ht₂, hpt₂⟩, ⟨s₁, hs₁, hps₁⟩, ⟨s₂, hs₂, hps₂⟩⟩ := ht
   obtain ⟨hu₁_ne, hu₂_ne⟩ := ne_zero_of_im_mul_conj_ne_zero him
   have ht₁s₁ : t₁ < s₁ := hs₁ t₁ hpt₁
   have ht₂s₂ : t₂ < s₂ := hs₂ t₂ hpt₂
   have hcr₁ := crossing_rot_sq hD hno3 hfin hP d₁.symm (by
-    change d₁.snd.1 ∈ crossingPointSet G ν; rwa [← hd'_snd])
+    change d₁.snd.val ∈ crossingPointSet G ν; rwa [← hd'_snd])
   have hfp_d' : R.facePerm d' = R.rot (R.rot d₁.symm) := by
     rw [R.facePerm_apply, show d'.symm = d₂ by simp [d', tunnelStep, d₂, d₁]]
     exact congrArg R.rot (R.facePerm_apply d₁)
-  have hseg₁ : d'.snd.1 ∈ openSegment ℝ d.snd.1 (R.facePerm d').snd.1 := by
+  have hseg₁ : d'.snd.val ∈ openSegment ℝ d.snd.val (R.facePerm d').snd.val := by
     have h1 := hcr₁.1; rw [← hfp_d'] at h1
     have hf1 : d₁.symm.fst = d'.snd := hd'_snd.symm
     have hs1 : d₁.symm.snd = d.snd := R.fst_facePerm d
@@ -849,10 +854,10 @@ private lemma isTunnelDart_tunnelStep_and_lt [Fintype V] (hD : G.IsGeneralPositi
   have hd₃_snd : d₃.snd = d.fst := by
     have := congrArg (fun e : (arrangementGraph G ν).Dart ↦ e.fst) (perm_apply_inv R.facePerm d)
     rwa [R.fst_facePerm] at this
-  have hseg₂ : d'.fst.1 ∈ openSegment ℝ d.fst.1 (R.facePerm⁻¹ d').fst.1 := by
+  have hseg₂ : d'.fst.val ∈ openSegment ℝ d.fst.val (R.facePerm⁻¹ d').fst.val := by
     have h2 := hcr₂.1
     rw [fst_rot_inv, hrot_inv2, hd₃_snd, ← fst_facePerm_inv R d'] at h2
-    exact openSegment_symm ℝ (R.facePerm⁻¹ d').fst.1 d.fst.1 ▸ h2
+    exact openSegment_symm ℝ (R.facePerm⁻¹ d').fst.val d.fst.val ▸ h2
   obtain ⟨s₂', hs₂'_gt, hs₂'_eq⟩ := ray_advance_of_mem_openSegment hpt₂
     (hd'_fst.symm ▸ hps₂) ht₂s₂ hseg₂
   refine ⟨⟨him, hd'_fst_cross, hd'_snd_cross,
@@ -876,7 +881,7 @@ private lemma exists_terminal_of_isTunnelDart [Fintype V] (hD : G.IsGeneralPosit
     ∃ k : ℕ,
       (∀ j < k, IsZeroQuad R (Quotient.mk _ ((tunnelStep R)^[j] d₀))) ∧
       IsTerminal R (Quotient.mk _ ((tunnelStep R)^[k] d₀)) ∧
-      ((tunnelStep R)^[k] d₀).fst.1 ∈ crossingPointSet G ν := by
+      ((tunnelStep R)^[k] d₀).fst.val ∈ crossingPointSet G ν := by
   classical
   let R := geomCCWRotationScheme (arrangementGraph G ν) Subtype.val hP
   have hex : ∃ k : ℕ, ¬ IsZeroQuad R (Quotient.mk _ ((tunnelStep R)^[k] d₀)) := by
@@ -887,12 +892,12 @@ private lemma exists_terminal_of_isTunnelDart [Fintype V] (hD : G.IsGeneralPosit
       | succ n ih =>
         rw [Function.iterate_succ_apply']
         exact (isTunnelDart_tunnelStep_and_lt hD hno3 hdeg hP ih (hall n)).1
-    have hmono : StrictMono (fun k : ℕ ↦ rayParam v u₁ ((tunnelStep R)^[k] d₀).snd.1) :=
+    have hmono : StrictMono (fun k : ℕ ↦ rayParam v u₁ ((tunnelStep R)^[k] d₀).snd.val) :=
       strictMono_nat_of_lt_succ fun k ↦ by
         rw [Function.iterate_succ_apply']
         exact (isTunnelDart_tunnelStep_and_lt hD hno3 hdeg hP (ht_all k) (hall k)).2
     exact not_injective_infinite_finite (fun k : ℕ ↦ (tunnelStep R)^[k] d₀) fun a b hab ↦
-      hmono.injective (congrArg (fun d : (arrangementGraph G ν).Dart ↦ rayParam v u₁ d.snd.1) hab)
+      hmono.injective (congrArg (fun d : (arrangementGraph G ν).Dart ↦ rayParam v u₁ d.snd.val) hab)
   let k := Nat.find hex
   have hk_not := Nat.find_spec hex
   have hk_prev : ∀ j < k, IsZeroQuad R (Quotient.mk _ ((tunnelStep R)^[j] d₀)) :=
@@ -961,13 +966,13 @@ private lemma zero_le_sum_orbitCharge [Fintype V] (hD : G.IsGeneralPositionDrawi
   let S_tri : Finset (FaceOrbit R) := Finset.univ.filter (IsOneVtxTri R)
   let S_term : Finset (FaceOrbit R) := Finset.univ.filter (IsTerminal R)
   let D_term : Finset (arrangementGraph G ν).Dart :=
-    Finset.univ.filter (fun d ↦ IsTerminal R (Quotient.mk _ d) ∧ d.fst.1 ∈ crossingPointSet G ν)
+    Finset.univ.filter (fun d ↦ IsTerminal R (Quotient.mk _ d) ∧ d.fst.val ∈ crossingPointSet G ν)
   have hex_tunnel : ∀ O : FaceOrbit R, IsOneVtxTri R O →
       ∃ d₀ : (arrangementGraph G ν).Dart, ∃ k : ℕ,
         Quotient.mk (Equiv.Perm.SameCycle.setoid R.facePerm) d₀.symm = O ∧
         (∀ j < k, IsZeroQuad R (Quotient.mk _ ((tunnelStep R)^[j] d₀))) ∧
         IsTerminal R (Quotient.mk _ ((tunnelStep R)^[k] d₀)) ∧
-        ((tunnelStep R)^[k] d₀).fst.1 ∈ crossingPointSet G ν := fun O hO ↦ by
+        ((tunnelStep R)^[k] d₀).fst.val ∈ crossingPointSet G ν := fun O hO ↦ by
     obtain ⟨d₀, hd₀, _, _, _, ht₀⟩ := exists_start_tunnelDart_of_isOneVtxTri hD hno3 hdeg hP hO
     obtain ⟨k, hprev, hterm, hcross⟩ := exists_terminal_of_isTunnelDart hD hno3 hdeg hP ht₀
     exact ⟨d₀, k, hd₀, hprev, hterm, hcross⟩
@@ -1104,7 +1109,7 @@ private lemma edgesCross_induce_map {V : Type u} {G : SimpleGraph V}
     G.EdgesCross ν (e₁.map Subtype.val) (e₂.map Subtype.val) := by
   rcases h with ⟨he₁, he₂, hne, u₁, v₁, u₂, v₂, rfl, rfl, hint⟩
   exact ⟨he₁, he₂, fun h ↦ hne (Sym2.map.injective Subtype.val_injective h),
-    u₁.1, v₁.1, u₂.1, v₂.1, rfl, rfl, hint⟩
+    u₁.val, v₁.val, u₂.val, v₂.val, rfl, rfl, hint⟩
 
 private lemma ncard_edgeSet_le_induce_compl_add_degree {V : Type u} [Fintype V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (v : V) :

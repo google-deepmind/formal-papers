@@ -63,6 +63,11 @@ degenerate witnesses over $\mathrm{Spec}\,\mathbb{Z}$.
   `AlgebraicGeometry.isEmpty_blowup_bot_specInt`,
   `AlgebraicGeometry.not_isBlowupAlong_bot_id_specInt`: arithmetic and degenerate witnesses on
   $\mathrm{Spec}\,\mathbb{Z}$.
+
+## References
+
+* A. Mayeux, *Projective blowups: a formal and multicentered proof*, arXiv:2609.28489 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -178,7 +183,9 @@ instance instIsBlowupAlongToSpecZeroReesAlgebra {R : Type u} [CommRing R] (J : I
       (Scheme.IdealSheafData.ofIdealTop (J.map (Scheme.ΓSpecIso (.of R)).inv.hom))
       (Proj.toSpecZero (reesAlgebra.grade J) ≫
         Spec.map (reesAlgebra.gradeZeroEquiv J).toCommRingCatIso.hom) where
-  isEffectiveCartier_comap := isEffectiveCartier_comap_toSpecZero_reesAlgebra J
+  isEffectiveCartier_comap := by
+    rw [← affineBlowupExceptionalIdeal_eq_comap_toSpecZero]
+    exact isEffectiveCartier_affineBlowupExceptionalIdeal J
   existsUnique_lift _ _ hf := existsUnique_comp_toSpecZero_reesAlgebra_eq_of_isEffectiveCartier hf
 
 /-- For every commutative ring `R` and ideal `J : Ideal R`, the affine Rees `Proj` coefficient
@@ -587,7 +594,7 @@ theorem nonempty_blowup_iff_ne_bot {X : Scheme.{u}} [IsIntegral X] (I : X.IdealS
       exact hI (I.support_eq_top_iff.mp (SetLike.ext' huniv))
     obtain ⟨x, hx⟩ := Set.nonempty_compl.mpr hsupp_ne
     obtain ⟨y, -⟩ := (I.blowupToBase ∣_ I.support.compl).surjective ⟨x, hx⟩
-    exact ⟨y.1⟩
+    exact ⟨y.val⟩
 
 /-- **Integral permanence of blowups (Stacks Lemma `085S(2)`)**: if `X` is an integral scheme and
 `I : X.IdealSheafData` is nonzero (`I ≠ ⊥`), then `I.blowup` is an integral scheme. -/

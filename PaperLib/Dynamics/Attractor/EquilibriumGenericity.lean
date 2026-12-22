@@ -297,7 +297,7 @@ private theorem frameCoord_comp_symm_eq_coordVF (x : M)
   have hy : (extChartAt I x).symm u ∈ (extChartAt I x).source := (extChartAt I x).map_target hu
   have hinv : extChartAt I x ((extChartAt I x).symm u) = u := (extChartAt I x).right_inv hu
   rw [Function.comp_apply, Trivialization.frameCoordinates_apply, hval,
-    TangentBundle.trivializationAt_apply_tangentCoordChange,
+    TangentBundle.trivializationAt_snd_eq_tangentCoordChange,
     ← coordVF_eq_tangentCoordChange x X hy, hinv]
 
 /-- Joint continuity of the chart coordinate representation `(X, u) ↦ coordVF I x X u` in
@@ -305,7 +305,7 @@ private theorem frameCoord_comp_symm_eq_coordVF (x : M)
 private theorem continuous_coordVF_joint (x : M) :
     let _ := smoothVectorFieldTopology I M
     Continuous (fun p : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯ × (extChartAt I x).target ↦
-      coordVF I x p.1 p.2.1) := by
+      coordVF I x p.1 p.2.val) := by
   let _ := smoothVectorFieldTopology I M
   let x' : trivBaseOpen I x :=
     ⟨x, FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) x⟩
@@ -324,8 +324,8 @@ private theorem continuous_coordVF_joint (x : M) :
   let _ : LocallyCompactSpace (extChartAt I x').target :=
     (isOpen_extChartAt_target x').locallyCompactSpace
   let toT' : (extChartAt I x).target → (extChartAt I x').target :=
-    fun u ↦ ⟨u.1, hT.symm ▸ u.2⟩
-  have htoT' : Continuous toT' := continuous_subtype_val.subtype_mk _
+    fun u ↦ ⟨u.val, hT.symm ▸ u.property⟩
+  have htoT' : Continuous toT' := continuous_subtypeVal.subtype_mk _
   have heval : Continuous (fun p :
       Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯ × (extChartAt I x).target ↦
       (ContMDiffMap.chartIteratedFDeriv
@@ -346,14 +346,14 @@ private theorem continuous_coordVF_joint (x : M) :
       (U := trivBaseOpen I x) Set.Subset.rfl X)
     x' 0 (by simp) (toT' u)
   rw [h0, iteratedFDerivWithin_zero_apply]
-  exact frameCoord_comp_symm_eq_coordVF (I := I) x X u.2
+  exact frameCoord_comp_symm_eq_coordVF (I := I) x X u.property
 
 /-- Joint continuity of the coordinate derivative `(X, u) ↦ fderiv ℝ (coordVF I x X) u` in
 `smoothVectorFieldTopology I M`. -/
 private theorem continuous_fderiv_coordVF_joint (x : M) :
     let _ := smoothVectorFieldTopology I M
     Continuous (fun p : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯ × (extChartAt I x).target ↦
-      fderiv ℝ (coordVF I x p.1) p.2.1) := by
+      fderiv ℝ (coordVF I x p.1) p.2.val) := by
   let _ := smoothVectorFieldTopology I M
   let x' : trivBaseOpen I x :=
     ⟨x, FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) x⟩
@@ -372,8 +372,8 @@ private theorem continuous_fderiv_coordVF_joint (x : M) :
   let _ : LocallyCompactSpace (extChartAt I x').target :=
     (isOpen_extChartAt_target x').locallyCompactSpace
   let toT' : (extChartAt I x).target → (extChartAt I x').target :=
-    fun u ↦ ⟨u.1, hT.symm ▸ u.2⟩
-  have htoT' : Continuous toT' := continuous_subtype_val.subtype_mk _
+    fun u ↦ ⟨u.val, hT.symm ▸ u.property⟩
+  have htoT' : Continuous toT' := continuous_subtypeVal.subtype_mk _
   have heval : Continuous (fun p :
       Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯ × (extChartAt I x).target ↦
       continuousMultilinearCurryFin1 ℝ E E
@@ -396,27 +396,28 @@ private theorem continuous_fderiv_coordVF_joint (x : M) :
     x' 1 (by simp) (toT' u)
   rw [h1]
   have heq : (((trivializationAt E (TangentSpace I) x).frameCoordinates
-      (U := trivBaseOpen I x) Set.Subset.rfl X) ∘ (extChartAt I x').symm) =ᶠ[𝓝 u.1]
+      (U := trivBaseOpen I x) Set.Subset.rfl X) ∘ (extChartAt I x').symm) =ᶠ[𝓝 u.val]
       coordVF I x X := by
-    filter_upwards [(isOpen_extChartAt_target x).mem_nhds u.2] with v hv
+    filter_upwards [(isOpen_extChartAt_target x).mem_nhds u.property] with v hv
     exact frameCoord_comp_symm_eq_coordVF (I := I) x X hv
   have hcd : ContDiffAt ℝ 1
       ((((trivializationAt E (TangentSpace I) x).frameCoordinates
-        (U := trivBaseOpen I x) Set.Subset.rfl X) ∘ (extChartAt I x').symm)) u.1 := by
-    have hf := (contDiffOn_coordVF x X).contDiffAt ((isOpen_extChartAt_target x).mem_nhds u.2)
+        (U := trivBaseOpen I x) Set.Subset.rfl X) ∘ (extChartAt I x').symm)) u.val := by
+    have hf := (contDiffOn_coordVF x X).contDiffAt
+      ((isOpen_extChartAt_target x).mem_nhds u.property)
     exact (hf.congr_of_eventuallyEq heq).of_le (by simp)
-  have hu' : u.1 ∈ (extChartAt I x').target := hT.symm ▸ u.2
+  have hu' : u.val ∈ (extChartAt I x').target := hT.symm ▸ u.property
   have hwithin : iteratedFDerivWithin ℝ 1
       ((((trivializationAt E (TangentSpace I) x).frameCoordinates
         (U := trivBaseOpen I x) Set.Subset.rfl X) ∘ (extChartAt I x').symm))
-      (extChartAt I x').target u.1 =
+      (extChartAt I x').target u.val =
       iteratedFDeriv ℝ 1
         ((((trivializationAt E (TangentSpace I) x).frameCoordinates
-          (U := trivBaseOpen I x) Set.Subset.rfl X) ∘ (extChartAt I x').symm)) u.1 :=
+          (U := trivBaseOpen I x) Set.Subset.rfl X) ∘ (extChartAt I x').symm)) u.val :=
     iteratedFDerivWithin_eq_iteratedFDeriv (uniqueDiffOn_extChartAt_target x') hcd hu'
   change (continuousMultilinearCurryFin1 ℝ E E)
-      (iteratedFDerivWithin ℝ 1 _ (extChartAt I x').target u.1) =
-      fderiv ℝ (coordVF I x X) u.1
+      (iteratedFDerivWithin ℝ 1 _ (extChartAt I x').target u.val) =
+      fderiv ℝ (coordVF I x X) u.val
   rw [hwithin]
   ext v
   simp only [continuousMultilinearCurryFin1_apply, iteratedFDeriv_one_apply]
@@ -454,11 +455,11 @@ private theorem exists_uniform_isolated_zero_nhds
     rw [inv_mul_le_iff₀ (by positivity)]
     exact h1
   let Ω : Set (Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯ × (extChartAt I p).target) :=
-    {q | ‖fderiv ℝ (coordVF I p q.1) q.2.1 - L₀‖ < c / 2}
+    {q | ‖fderiv ℝ (coordVF I p q.1) q.2.val - L₀‖ < c / 2}
   have hΩ_open : IsOpen Ω := by
     have hcont : Continuous (fun q :
         Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯ × (extChartAt I p).target ↦
-        ‖fderiv ℝ (coordVF I p q.1) q.2.1 - L₀‖) :=
+        ‖fderiv ℝ (coordVF I p q.1) q.2.val - L₀‖) :=
       ((continuous_fderiv_coordVF_joint p).sub continuous_const).norm
     exact isOpen_lt hcont continuous_const
   have hΩ_mem : (X, ⟨u₀, hu₀⟩) ∈ Ω := by
@@ -467,7 +468,7 @@ private theorem exists_uniform_isolated_zero_nhds
   obtain ⟨N, V, hN_open, hV_open, hXN, hu₀V, hNV⟩ :=
     isOpen_prod_iff.mp hΩ_open X ⟨u₀, hu₀⟩ hΩ_mem
   have hV_sub_open : IsOpen ((Subtype.val : (extChartAt I p).target → E) '' V) :=
-    (isOpen_extChartAt_target p).isOpenMap_subtype_val V hV_open
+    (isOpen_extChartAt_target p).isOpenMap_subtypeVal V hV_open
   have hu₀_img : u₀ ∈ (Subtype.val : (extChartAt I p).target → E) '' V := ⟨⟨u₀, hu₀⟩, hu₀V, rfl⟩
   obtain ⟨r, hr_pos, hr_sub⟩ := Metric.isOpen_iff.mp hV_sub_open u₀ hu₀_img
   have hr_target : ball u₀ r ⊆ (extChartAt I p).target := by
@@ -538,8 +539,8 @@ private theorem isOpen_nondegenerateOn_compact (x : M) {K : Set M}
     exact (IsInducing.subtypeVal (t := (extChartAt I x).target)).isCompact_preimage'
       himg (by rwa [Subtype.range_coe])
   let Ω : Set (Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯ × (extChartAt I x).target) :=
-    {q | coordVF I x q.1 q.2.1 ≠ 0} ∪
-    {q | Function.Bijective (fderiv ℝ (coordVF I x q.1) q.2.1)}
+    {q | coordVF I x q.1 q.2.val ≠ 0} ∪
+    {q | Function.Bijective (fderiv ℝ (coordVF I x q.1) q.2.val)}
   have hΩ_open : IsOpen Ω :=
     (isOpen_ne.preimage (continuous_coordVF_joint x)).union
       (isOpen_bijective_clm.preimage (continuous_fderiv_coordVF_joint x))
@@ -581,7 +582,7 @@ private theorem isOpen_nonzeroOn_compact (x : M) {K : Set M}
     exact (IsInducing.subtypeVal (t := (extChartAt I x).target)).isCompact_preimage'
       himg (by rwa [Subtype.range_coe])
   let Ω : Set (Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯ × (extChartAt I x).target) :=
-    {q | coordVF I x q.1 q.2.1 ≠ 0}
+    {q | coordVF I x q.1 q.2.val ≠ 0}
   have hΩ_open : IsOpen Ω :=
     isOpen_ne.preimage (continuous_coordVF_joint x)
   have hopen := isOpen_forall_mem_of_isCompact hC_compact hΩ_open
@@ -664,7 +665,7 @@ theorem finite_equilibria_of_isNondegenerateEquilibria
     (fun p hp ↦ (hB_open p hp).mem_nhds (hpB p hp))
   refine (t.finite_toSet.image Subtype.val).subset fun y hy ↦ ?_
   obtain ⟨p, hp_mem, hyB⟩ := mem_iUnion₂.mp (ht_sub hy)
-  have hyp : y = p.1 := hB_uniq p.1 p.2 y hyB hy
+  have hyp : y = p.val := hB_uniq p.val p.property y hyB hy
   exact ⟨p, hp_mem, hyp.symm⟩
 
 /-- The set of smooth vector fields with nondegenerate equilibria is open in
@@ -848,12 +849,12 @@ private theorem exists_nhds_eq_zeroSet_of_isNondegenerateEquilibria
       ∀ Y ∈ W_Z, (∀ q ∈ Z, Y q = 0) → ∀ y : M, Y y = 0 → y ∈ Z := by
   let _ := smoothVectorFieldTopology I M
   have hisol : ∀ q : Z, ∃ (B : Set M) (N : Set Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯),
-      IsOpen B ∧ q.1 ∈ B ∧ IsOpen N ∧ X ∈ N ∧
-      ∀ Y ∈ N, Y q.1 = 0 → ∀ y ∈ B, Y y = 0 → y = q.1 := by
+      IsOpen B ∧ q.val ∈ B ∧ IsOpen N ∧ X ∈ N ∧
+      ∀ Y ∈ N, Y q.val = 0 → ∀ y ∈ B, Y y = 0 → y = q.val := by
     intro q
-    have hXq : X q.1 = 0 := (hZ q.1).mp q.2
+    have hXq : X q.val = 0 := (hZ q.val).mp q.property
     obtain ⟨B, N, hB_open, hqB, _, hN_open, hXN, huniq⟩ :=
-      exists_uniform_isolated_zero_nhds X (hX q.1 hXq)
+      exists_uniform_isolated_zero_nhds X (hX q.val hXq)
     exact ⟨B, N, hB_open, hqB, hN_open, hXN, huniq⟩
   choose B N hB_open hqB hN_open hXN huniq using hisol
   let U_all : Set M := ⋃ q : Z, B q
@@ -872,8 +873,8 @@ private theorem exists_nhds_eq_zeroSet_of_isNondegenerateEquilibria
   intro Y ⟨hYN_out, hYN⟩ hYZ y hYy
   by_cases hyU : y ∈ U_all
   · obtain ⟨q, hyB⟩ := mem_iUnion.mp hyU
-    have hyq : y = q.1 := huniq q Y (mem_iInter.mp hYN q) (hYZ q.1 q.2) y hyB hYy
-    exact hyq ▸ q.2
+    have hyq : y = q.val := huniq q Y (mem_iInter.mp hYN q) (hYZ q.val q.property) y hyB hYy
+    exact hyq ▸ q.property
   · exact (hYN_out y hyU hYy).elim
 
 /-- Smooth vector fields with nondegenerate, finite equilibria admitting cyclic covectors are
@@ -887,7 +888,7 @@ theorem dense_finite_cyclic_equilibria :
         ∃ α : E →L[ℝ] ℝ,
           Function.Injective (fun v : E ↦ fun m : Fin (Module.finrank ℝ E) ↦
             α (((fderiv ℝ (VectorField.mpullback 𝓘(ℝ, E) I (extChartAt I p).symm X)
-              (extChartAt I p p)) ^ m.1) v))} := by
+              (extChartAt I p p)) ^ m.val) v))} := by
   classical
   let _ := smoothVectorFieldTopology I M
   let _ : IsTopologicalAddGroup Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯ :=
@@ -908,7 +909,7 @@ theorem dense_finite_cyclic_equilibria :
   let IsCyclicAt (X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯) (p : M) : Prop :=
     ∃ α : E →L[ℝ] ℝ,
       Function.Injective (fun v : E ↦ fun m : Fin (Module.finrank ℝ E) ↦
-        α (((fderiv ℝ (coordVF I p X) (extChartAt I p p)) ^ m.1) v))
+        α (((fderiv ℝ (coordVF I p X) (extChartAt I p p)) ^ m.val) v))
   have hind : ∀ S : Finset M, S ⊆ Z →
       ∃ X ∈ W₁, (∀ p : M, p ∈ Z ↔ X p = 0) ∧ ∀ p ∈ S, IsCyclicAt X p := by
     intro S
@@ -928,8 +929,8 @@ theorem dense_finite_cyclic_equilibria :
       have hXW' : X ∈ W' := ⟨hXW₁, hXW_Z⟩
       -- Separate `p` from every `q ∈ Z.erase p` by disjoint open neighborhoods.
       have hsep : ∀ q : Z.erase p, ∃ (A B : Set M),
-          IsOpen A ∧ IsOpen B ∧ p ∈ A ∧ q.1 ∈ B ∧ Disjoint A B :=
-        fun q ↦ t2_separation (Finset.ne_of_mem_erase q.2).symm
+          IsOpen A ∧ IsOpen B ∧ p ∈ A ∧ q.val ∈ B ∧ Disjoint A B :=
+        fun q ↦ t2_separation (Finset.ne_of_mem_erase q.property).symm
       choose A B hA_open hB_open hpA hqB hAB_disj using hsep
       let U_p : Set M := ⋂ q : Z.erase p, A q
       have hU_p_open : IsOpen U_p := isOpen_iInter_of_finite hA_open

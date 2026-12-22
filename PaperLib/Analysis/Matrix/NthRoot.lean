@@ -60,6 +60,12 @@ positive definite $m$-th roots (Horn & Johnson, *Matrix Analysis*, Theorem 7.2.6
   $M_n(\mathbb{K})$ (`[RCLike 𝕜]`, `[Nontrivial n]`) and sharpness counterexamples for dropping
   positive semidefiniteness and for $m = 0$ over `[Nonempty n]`, together with their concrete
   $2 \times 2$ real specializations.
+
+## References
+
+* Timir Karmakar, Amrita Mandal, *Intelligent backpropagated neural networks application on
+  Couette-Poiseuille flow of variable viscosity in a composite porous channel filled with an
+  anisotropic porous layer*, arXiv:2510.08745 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

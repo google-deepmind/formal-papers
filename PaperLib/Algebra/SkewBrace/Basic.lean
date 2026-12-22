@@ -55,6 +55,11 @@ This module builds the core algebraic toolkit for skew left braces (`SkewLeftBra
 - `PaperLib.SkewLeftBrace.exists_nontrivial_star_eq_zero`,
   `PaperLib.SkewLeftBrace.exists_nontrivial_star_ne_zero`: nontrivial positive and negative
   witnesses for the star product.
+
+## References
+
+* Nishant, *Extensions and Well's type exact sequence of skew braces*, arXiv:2112.10343 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

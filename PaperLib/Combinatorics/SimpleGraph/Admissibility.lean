@@ -66,6 +66,11 @@ hierarchy witness.
   `SimpleGraph.weakColoringNumber_pathGraph_four_two`,
   `SimpleGraph.admissibility_witness_completeGraph_four`,
   `SimpleGraph.admissibility_hierarchy_witness_fin_six`
+
+## References
+
+* Christine Awofeso, Patrick Greaves, Oded Lachish, Felix Reidl, *A practical algorithm for
+  2-admissibility*, arXiv:2505.03419 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

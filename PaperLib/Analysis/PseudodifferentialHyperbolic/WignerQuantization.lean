@@ -673,7 +673,7 @@ theorem quadTau_half_one_self {n : ℕ} (u : 𝓢(CoordinateSpace n, ℂ)) :
     integral_ofReal
   rw [← hof]
   refine integral_congr_ae ?_
-  filter_upwards [u.coeFn_toLp 2 volume] with x hx
+  filter_upwards [u.coeFn_toLp (p := 2) (by norm_num) volume] with x hx
   rw [hx, mul_comm, Complex.conj_mul', Complex.ofReal_pow]
 
 end WignerTau

@@ -31,6 +31,11 @@ Grassmannian `TauCeti.finiteGrassmannian`.
   \mathbb{P}(V)$, $\mathrm{Gr}_F(k, W) \simeq
   \mathrm{Module.Grassmannian}\,F\,W\,(\dim_F W - k)$, and
   $\mathrm{Gr}_F(r, F^N) \simeq \mathrm{TauCeti.finiteGrassmannian}\,F\,r\,N$.
+
+## References
+
+* C. Durán, D. Otero, *The projective symplectic geometry of higher order variational problems:
+  minimality conditions*, arXiv:1510.02762 (2015) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -291,23 +296,23 @@ variable {K : Type*} [DivisionRing K] {k : ℕ} {V : Type*} [AddCommGroup V] [Mo
 
 /-- The underlying $k$-dimensional submodule of a point $U \in \mathrm{Gr}_K(k, V)$. -/
 def submodule (U : Grassmannian K k V) : Submodule K V :=
-  U.1
+  U.val
 
 /-- Definitional unfolding of `Grassmannian.submodule`. -/
 theorem submodule_def (U : Grassmannian K k V) :
-    U.submodule = U.1 :=
+    U.submodule = U.val :=
   rfl
 
 /-- Every point $U \in \mathrm{Gr}_K(k, V)$ has a finite-dimensional underlying submodule. -/
 instance instFiniteDimensionalSubmodule (U : Grassmannian K k V) :
     FiniteDimensional K U.submodule :=
-  U.2.1
+  U.property.1
 
 /-- The dimension (`Module.finrank`) of `Grassmannian.submodule` over $K$ is $k$. -/
 @[simp]
 theorem finrank_submodule (U : Grassmannian K k V) :
     Module.finrank K U.submodule = k :=
-  U.2.2
+  U.property.2
 
 grind_pattern finrank_submodule => U.submodule
 
@@ -659,7 +664,7 @@ as the identity on underlying submodules. -/
 def equivFiniteGrassmannian (F : Type*) [Field F] (r N : ℕ) :
     Grassmannian F r (Fin N → F) ≃ TauCeti.finiteGrassmannian F r N where
   toFun U := ⟨U.submodule, U.finrank_submodule⟩
-  invFun V := ⟨V.1, inferInstance, V.2⟩
+  invFun V := ⟨V.val, inferInstance, V.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -672,14 +677,14 @@ theorem equivFiniteGrassmannian_def (F : Type*) [Field F] (r N : ℕ)
 /-- Definitional inverse evaluation of `Grassmannian.equivFiniteGrassmannian`. -/
 theorem equivFiniteGrassmannian_symm_def (F : Type*) [Field F] (r N : ℕ)
     (V : TauCeti.finiteGrassmannian F r N) :
-    (equivFiniteGrassmannian F r N).symm V = ⟨V.1, inferInstance, V.2⟩ :=
+    (equivFiniteGrassmannian F r N).symm V = ⟨V.val, inferInstance, V.property⟩ :=
   rfl
 
 /-- Evaluating `Grassmannian.equivFiniteGrassmannian` preserves the underlying submodule. -/
 @[simp, grind =]
 theorem coe_equivFiniteGrassmannian_apply {F : Type*} [Field F] {r N : ℕ}
     (U : Grassmannian F r (Fin N → F)) :
-    (equivFiniteGrassmannian F r N U).1 = U.submodule :=
+    (equivFiniteGrassmannian F r N U).val = U.submodule :=
   rfl
 
 /-- Evaluating `(Grassmannian.equivFiniteGrassmannian F r N).symm` preserves the underlying
@@ -687,7 +692,7 @@ submodule. -/
 @[simp, grind =]
 theorem submodule_equivFiniteGrassmannian_symm_apply {F : Type*} [Field F] {r N : ℕ}
     (V : TauCeti.finiteGrassmannian F r N) :
-    ((equivFiniteGrassmannian F r N).symm V).submodule = V.1 :=
+    ((equivFiniteGrassmannian F r N).symm V).submodule = V.val :=
   rfl
 
 /-- Naturality of `Grassmannian.equivFiniteGrassmannian` with respect to pushforward
@@ -696,8 +701,8 @@ submodule of the pushed-forward point is `Submodule.map f` of the underlying sub
 theorem coe_equivFiniteGrassmannian_map {F : Type*} [Field F] {r M N : ℕ}
     (f : (Fin M → F) →ₗ[F] (Fin N → F)) (hf : Function.Injective f)
     (U : Grassmannian F r (Fin M → F)) :
-    (equivFiniteGrassmannian F r N (U.map f hf)).1 =
-      (equivFiniteGrassmannian F r M U).1.map f :=
+    (equivFiniteGrassmannian F r N (U.map f hf)).val =
+      (equivFiniteGrassmannian F r M U).val.map f :=
   rfl
 
 /-- Naturality of `(Grassmannian.equivFiniteGrassmannian F r M).symm` under pushforward
@@ -705,8 +710,8 @@ theorem coe_equivFiniteGrassmannian_map {F : Type*} [Field F] {r M N : ℕ}
 theorem coe_equivFiniteGrassmannian_map_symm {F : Type*} [Field F] {r M N : ℕ}
     (f : (Fin M → F) →ₗ[F] (Fin N → F)) (hf : Function.Injective f)
     (V : TauCeti.finiteGrassmannian F r M) :
-    (equivFiniteGrassmannian F r N (((equivFiniteGrassmannian F r M).symm V).map f hf)).1 =
-      V.1.map f :=
+    (equivFiniteGrassmannian F r N (((equivFiniteGrassmannian F r M).symm V).map f hf)).val =
+      V.val.map f :=
   rfl
 
 /-- Compatibility of `Grassmannian.equivFiniteGrassmannian` with Layer 2's

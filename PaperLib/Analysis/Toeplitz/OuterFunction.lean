@@ -53,6 +53,9 @@ and the dual $\varphi^{-1}$ theorem.
   DOI `10.1007/0-387-49763-3`.
 - Marvin Rosenblum and James Rovnyak, *Topics in Hardy Classes and Univalent Functions*,
   Birkhäuser (1994), DOI `10.1007/978-3-0348-8520-1`.
+* Safari, Mukeru, Mmboniseni P, Mulaudzi, *On the inverse problem of fractional Brownian motion
+  and the inverse of infinite Toeplitz matrices*, arXiv:2107.03805 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -326,7 +329,7 @@ theorem hasSum_szegoLogPotential {φ : ℝ → ℝ}
   let b : ℕ → ℝ → ℝ := fun m t ↦ |Real.log (φ t)| * ‖z‖ ^ m
   have hexp_pow (k : ℕ) (t : ℝ) : (z / unitCircleExp t) ^ (k + 1) =
       Complex.exp (-2 * Real.pi * Complex.I * ((k + 1 : ℕ) : ℂ) * t) * z ^ (k + 1) := by
-    rw [div_pow, div_eq_mul_inv, mul_comm, ← inv_pow, ← Complex.exp_neg, ← Complex.exp_nat_mul]
+    rw [div_pow, div_eq_mul_inv, mul_comm, ← inv_pow, ← Complex.exp_neg, ← exp_natCast_mul]
     congr 2; change ↑(k + 1) * -(2 * ↑Real.pi * Complex.I * ↑t) = _; ring
   have hpt (t : ℝ) : HasSum (fun m ↦ g m t)
       (-(1 / 2 : ℂ) * (((unitCircleExp t + z) / (unitCircleExp t - z)) *
@@ -637,7 +640,7 @@ private lemma measurePreserving_equivIoc_unit :
     MeasurePreserving (fun s : UnitAddCircle ↦ (AddCircle.equivIoc 1 0 s : ℝ))
       volume (volume.restrict (Set.Ioc (0 : ℝ) 1)) := by
   simpa only [Function.comp_def, zero_add] using
-    (measurePreserving_subtype_coe (μa := (volume : Measure ℝ)) measurableSet_Ioc).comp
+    (measurePreserving_subtypeVal (μa := (volume : Measure ℝ)) measurableSet_Ioc).comp
       (AddCircle.measurePreserving_equivIoc 1 (a := 0))
 private lemma integral_pk_unit {w : ℂ} (hw : w ∈ Metric.ball (0 : ℂ) 1) :
     ∫ s : UnitAddCircle, poissonKernel 0 w (toC s) ∂volume = 1 := by
@@ -655,7 +658,7 @@ private lemma cont_pk_unit {w : ℂ} (hw : w ∈ Metric.ball (0 : ℂ) 1) :
     Continuous fun s : UnitAddCircle ↦ poissonKernel 0 w (toC s) :=
   (TauCeti.continuousOn_poissonKernel (c := 0) (w := w) (s := sphere 0 1) fun h ↦
     (mem_ball_zero_iff.mp hw).ne (mem_sphere_zero_iff_norm.mp h)).comp_continuous
-    (continuous_subtype_val.comp AddCircle.continuous_toCircle) fun _ ↦ by
+    (continuous_subtypeVal.comp AddCircle.continuous_toCircle) fun _ ↦ by
       rw [mem_sphere_zero_iff_norm, Circle.norm_coe]
 private lemma pk_unit_nonneg {w : ℂ} (hw : ‖w‖ ≤ 1) (s : UnitAddCircle) :
     0 ≤ poissonKernel 0 w (toC s) :=
@@ -783,44 +786,52 @@ private lemma sum_range_norm_szegoCoeff_mul_pow_le {φ : ℝ → ℝ}
     (hφ : MeasureTheory.IsSzegoWeight φ) (N : ℕ) {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) :
     ∑ n ∈ Finset.range N, ‖szegoCoeff φ n‖ ^ 2 * r ^ (2 * n) ≤ ∫ t in (0 : ℝ)..1, φ t := by
   have hsum_abs := summable_norm_szegoCoeff_mul_of_lt_one hφ.integrableOn_log hr0.le hr1
-  let g_n : ℕ → C(UnitAddCircle, ℂ) := fun n ↦ (szegoCoeff φ n * (r : ℂ) ^ n) • fourier (n : ℤ)
+  let g_n : ℕ → C(UnitAddCircle, ℂ) :=
+      fun n ↦ (szegoCoeff φ n * (r : ℂ) ^ n) • AddCircle.fourier (n : ℤ)
   have hg_sum : Summable g_n := Summable.of_norm_bounded hsum_abs fun n ↦ by
-    rw [norm_smul, fourier_norm, mul_one, norm_mul, norm_pow, Complex.norm_of_nonneg hr0.le]
-  let u_n : ℕ → L2T := fun n ↦ (szegoCoeff φ n * (r : ℂ) ^ n) • fourierBasis (T := 1) (n : ℤ)
+    rw [norm_smul, AddCircle.fourier_norm, mul_one, norm_mul, norm_pow, Complex.norm_of_nonneg
+        hr0.le]
+  let u_n : ℕ → L2T := fun n ↦ (szegoCoeff φ n * (r : ℂ) ^ n) • AddCircle.fourierBasis (T :=
+      1) (n : ℤ)
   have hu_sum : Summable u_n := Summable.of_norm_bounded hsum_abs fun n ↦ by
-    rw [norm_smul, (fourierBasis (T := 1)).orthonormal.1 (n : ℤ), mul_one, norm_mul, norm_pow,
+    rw [norm_smul, (AddCircle.fourierBasis (T :=
+        1)).orthonormal.1 (n : ℤ), mul_one, norm_mul, norm_pow,
       Complex.norm_of_nonneg hr0.le]
   let Fr : C(UnitAddCircle, ℂ) := ∑' n, g_n n
   have hFr_eval (s : UnitAddCircle) : Fr s = szegoOuter φ ((r : ℂ) * toC s) := by
-    rw [(ContinuousMap.tsum_apply hg_sum s).symm,
+    rw [tsum_apply hg_sum s,
       ← (hasSum_szegoCoeff hφ.integrableOn_log (z := (r : ℂ) * toC s) (by
         rw [norm_mul, Circle.norm_coe, mul_one, Complex.norm_of_nonneg hr0.le]; exact hr1)).tsum_eq]
     refine tsum_congr fun n ↦ ?_
-    simp only [g_n, ContinuousMap.smul_apply, smul_eq_mul, fourier_apply, natCast_zsmul,
+    simp only [g_n, smul_apply, smul_eq_mul, AddCircle.fourier_apply, natCast_zsmul,
       AddCircle.toCircle_nsmul, Circle.coe_pow, toC]; ring
   let Fr_L2 : L2T := ContinuousMap.toLp 2 μT ℂ Fr
   have hFr_tsum : Fr_L2 = ∑' n, u_n n := by
     rw [show Fr_L2 = ContinuousMap.toLp 2 μT ℂ (∑' n, g_n n) from rfl,
       (ContinuousMap.toLp 2 μT ℂ).map_tsum hg_sum]
-    exact tsum_congr fun n ↦ by simp [g_n, u_n, coe_fourierBasis]
+    exact tsum_congr fun n ↦ by simp [g_n, u_n, AddCircle.coe_fourierBasis]
   have hrepr (n : ℕ) :
-      (fourierBasis (T := 1)).repr Fr_L2 (n : ℤ) = szegoCoeff φ n * (r : ℂ) ^ n := by
+      (AddCircle.fourierBasis (T := 1)).repr Fr_L2 (n : ℤ) = szegoCoeff φ n * (r : ℂ) ^ n := by
     rw [HilbertBasis.repr_apply_apply, hFr_tsum, ← innerSL_apply_apply ℂ,
       ContinuousLinearMap.map_tsum _ hu_sum, tsum_eq_single n fun m hm ↦ by
         dsimp only [u_n]; rw [innerSL_apply_apply, inner_smul_right (𝕜 := ℂ),
-          (orthonormal_iff_ite.mp (fourierBasis (T := 1)).orthonormal (n : ℤ) (m : ℤ)).trans
+          (orthonormal_iff_ite.mp (AddCircle.fourierBasis (T :=
+              1)).orthonormal (n : ℤ) (m : ℤ)).trans
             (ite_eq_right (by omega)), mul_zero]]
     dsimp only [u_n]; rw [innerSL_apply_apply, inner_smul_right (𝕜 := ℂ),
-      inner_self_eq_one_of_norm_eq_one ((fourierBasis (T := 1)).orthonormal.1 (n : ℤ)), mul_one]
-  have hsum_repr : Summable fun k : ℤ ↦ ‖(fourierBasis (T := 1)).repr Fr_L2 k‖ ^ 2 := by
+      inner_self_eq_one_of_norm_eq_one ((AddCircle.fourierBasis (T :=
+          1)).orthonormal.1 (n : ℤ)), mul_one]
+  have hsum_repr : Summable fun k : ℤ ↦ ‖(AddCircle.fourierBasis (T := 1)).repr Fr_L2 k‖ ^ 2 := by
     simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using
-      (lp.memℓp ((fourierBasis (T := 1)).repr Fr_L2)).summable (by norm_num)
-  have htsum_eq : ∑' k : ℤ, ‖(fourierBasis (T := 1)).repr Fr_L2 k‖ ^ 2 = ‖Fr_L2‖ ^ 2 := by
-    have h := lp.norm_rpow_eq_tsum (p := 2) (by norm_num) ((fourierBasis (T := 1)).repr Fr_L2)
+      (lp.memℓp ((AddCircle.fourierBasis (T := 1)).repr Fr_L2)).summable (by norm_num)
+  have htsum_eq : ∑' k : ℤ, ‖(AddCircle.fourierBasis (T := 1)).repr Fr_L2 k‖ ^ 2 = ‖Fr_L2‖ ^ 2 := by
+    have h := lp.norm_rpow_eq_tsum (p := 2) (by norm_num) ((AddCircle.fourierBasis (T :=
+        1)).repr Fr_L2)
     simpa only [ENNReal.toReal_ofNat, Real.rpow_two, LinearIsometryEquiv.norm_map] using h.symm
   have hpart_le : ∑ n ∈ Finset.range N, ‖szegoCoeff φ n‖ ^ 2 * r ^ (2 * n) ≤ ‖Fr_L2‖ ^ 2 := by
     rw [← htsum_eq, show ∑ n ∈ Finset.range N, ‖szegoCoeff φ n‖ ^ 2 * r ^ (2 * n) =
-        ∑ k ∈ (Finset.range N).image Int.ofNat, ‖(fourierBasis (T := 1)).repr Fr_L2 k‖ ^ 2 by
+        ∑ k ∈ (Finset.range N).image Int.ofNat, ‖(AddCircle.fourierBasis (T :=
+            1)).repr Fr_L2 k‖ ^ 2 by
       rw [Finset.sum_image (fun _ _ _ _ h ↦ Int.ofNat.inj h)]
       refine Finset.sum_congr rfl fun n _ ↦ ?_
       rw [Int.ofNat_eq_natCast, hrepr n, norm_mul, norm_pow, Complex.norm_of_nonneg hr0.le,
@@ -838,7 +849,7 @@ private lemma sum_range_norm_szegoCoeff_mul_pow_le {φ : ℝ → ℝ}
     have hc : Continuous fun p : UnitAddCircle × ℝ ↦
         (1 - r ^ 2) / ‖unitCircleExp p.2 - (r : ℂ) * toC p.1‖ ^ 2 :=
       continuous_const.div (((continuous_unitCircleExp.comp continuous_snd).sub
-        (continuous_const.mul (continuous_subtype_val.comp
+        (continuous_const.mul (continuous_subtypeVal.comp
           (AddCircle.continuous_toCircle.comp continuous_fst)))).norm.pow 2) fun p ↦ by
             have htri := norm_sub_norm_le (unitCircleExp p.2) ((r : ℂ) * toC p.1)
             rw [norm_unitCircleExp, norm_mul, Circle.norm_coe, mul_one,
@@ -1107,9 +1118,9 @@ theorem szegoHardy_def (φ : ℝ → ℝ) (hφ : MeasureTheory.IsSzegoWeight φ)
         Complex.summable_norm_szegoCoeff_sq hφ)⟩ := (rfl)
 @[simp, grind =]
 theorem fourierCoeff_szegoHardy_nat (φ : ℝ → ℝ) (hφ : MeasureTheory.IsSzegoWeight φ) (n : ℕ) :
-    fourierCoeff (szegoHardy φ hφ : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) (n : ℤ) =
+    AddCircle.fourierCoeff (szegoHardy φ hφ : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) (n : ℤ) =
       Complex.szegoCoeff φ n := by
-  rw [← hardyBasis_repr, szegoHardy_def, LinearIsometryEquiv.apply_symm_apply]
+  rw [← hardyBasis_repr, szegoHardy_def, LinearIsometryEquiv.apply_symm_apply, lp.coe_mk]
 /-- The holomorphic disk function of `TauCeti.szegoHardy φ hφ` agrees on `B(0, 1)` with
 `Complex.szegoOuter φ`. -/
 theorem diskFunction_szegoHardy (φ : ℝ → ℝ) (hφ : MeasureTheory.IsSzegoWeight φ) {z : ℂ}
@@ -1214,13 +1225,15 @@ private lemma diskFunction_zero_sq_le_exp_add_eps {φ : ℝ → ℝ} (hφ : Meas
     memLp_top_of_bound (Lp.aestronglyMeasurable _) (Real.sqrt (ε⁻¹)) hqε_bd
   let ψε : LinfT := hmem_inf.toLp (qε : UnitAddCircle → ℂ)
   have hψε_mult : ψε ∈ hardyMultiplierAlgebra := (mem_hardyMultiplierAlgebra_iff ψε).mpr fun m hm ↦
-    (congrFun (fourierCoeff_congr_ae hmem_inf.coeFn_toLp) m).trans (qε.fourierCoeff_eq_zero hm)
+    (congrFun (AddCircle.fourierCoeff_congr_ae hmem_inf.coeFn_toLp) m).trans
+        (qε.fourierCoeff_eq_zero hm)
   have hψε_e0 : toeplitz ψε (hardyBasis 0) = qε := by
     apply Subtype.ext; apply Lp.ext
     rw [coe_toeplitz_apply_of_mem_hardyMultiplierAlgebra hψε_mult]
     filter_upwards [Lp.multiplicationOperator_ae ψε ((hardyBasis 0 : HardySpace) : L2T),
-      coeFn_fourierLp (T := 1) 2 0, hmem_inf.coeFn_toLp] with u hmul h0 hto
-    rw [hmul, coe_hardyBasis, coe_fourierBasis, Nat.cast_zero, h0, fourier_zero, smul_eq_mul,
+      AddCircle.coeFn_fourierLp (T := 1) 2 0, hmem_inf.coeFn_toLp] with u hmul h0 hto
+    rw [hmul, coe_hardyBasis, AddCircle.coe_fourierBasis, Nat.cast_zero, h0,
+        AddCircle.fourier_zero, smul_eq_mul,
       mul_one, hto]
   let hε_vec : HardySpace := toeplitz ψε g
   have hh0 : hε_vec.diskFunction 0 =
@@ -1364,9 +1377,7 @@ theorem isOuterHardy_szegoHardy {φ : ℝ → ℝ} (hφ : MeasureTheory.IsSzegoW
     rw [HardySpace.diskFunction_def, tsum_eq_single 0 fun n hn ↦ by
       obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
       rw [← hardyBasis_repr, hs0_succ k, zero_mul]]
-    rw [pow_zero, mul_one, ← hardyBasis_repr]
-    change (hardyBasis.repr s0 0 : ℂ) = (u : ℂ)
-    rw [hardyBasis_repr, Nat.cast_zero, ← HardySpace.diskFunction_apply_zero]
+    rw [pow_zero, mul_one, Nat.cast_zero, ← HardySpace.diskFunction_apply_zero]
   rw [hs0_const, show ((u : ℂ) • (1 : LinfT)) = algebraMap ℂ LinfT (u : ℂ) from
     (Algebra.algebraMap_eq_smul_one (u : ℂ)).symm, toeplitz_algebraMap, smul_apply,
     ContinuousLinearMap.id_apply, HardySpace.diskFunction_smul, HardySpace.diskFunction_hardyBasis,
@@ -1398,7 +1409,8 @@ theorem hasSum_conj_szegoCoeff_mul {φ : ℝ → ℝ} (hφ : MeasureTheory.IsSze
       (TauCeti.hardyBasis.repr f)
     rw [LinearIsometryEquiv.inner_map_map] at hl2
     have hl2' : HasSum (fun r : ℕ ↦
-        starRingEnd ℂ (if k ≤ r then szegoCoeff φ (r - k) else 0) * fourierCoeff (f : L2T) (r : ℤ))
+        starRingEnd ℂ (if k ≤
+            r then szegoCoeff φ (r - k) else 0) * AddCircle.fourierCoeff (f : L2T) (r : ℤ))
         ⟪(TauCeti.hardyShift ^ k) f, f⟫_ℂ := hl2.congr_fun fun r ↦ by
       change _ = ⟪TauCeti.hardyBasis.repr ((TauCeti.hardyShift ^ k) f) r,
         TauCeti.hardyBasis.repr f r⟫_ℂ
@@ -1416,14 +1428,15 @@ theorem hasSum_conj_szegoCoeff_mul {φ : ℝ → ℝ} (hφ : MeasureTheory.IsSze
   have hint_eq : ∫ s : UnitAddCircle,
       inner ℂ (((TauCeti.hardyShift ^ k) f : L2T) s) ((f : L2T) s) ∂μT =
       ∫ s : UnitAddCircle,
-        starRingEnd ℂ (fourier (T := 1) (k : ℤ) s) * (φ (AddCircle.equivIoc 1 0 s) : ℂ) ∂μT := by
+        starRingEnd ℂ (AddCircle.fourier (T :=
+            1) (k : ℤ) s) * (φ (AddCircle.equivIoc 1 0 s) : ℂ) ∂μT := by
     refine integral_congr_ae ?_
     have hshift_coe : ((TauCeti.hardyShift ^ k) f : L2T) =
-        Lp.multiplicationOperator (fourierLp (T := 1) ∞ (k : ℤ)) (f : L2T) := by
+        Lp.multiplicationOperator (AddCircle.fourierLp (T := 1) ∞ (k : ℤ)) (f : L2T) := by
       rw [TauCeti.hardyShift_pow, TauCeti.coe_toeplitz_fourierLp_natCast_apply,
         Lp.multiplicationOperator_apply]
-    filter_upwards [Lp.multiplicationOperator_ae (fourierLp (T := 1) ∞ (k : ℤ)) (f : L2T),
-      coeFn_fourierLp (T := 1) ∞ (k : ℤ), MeasureTheory.ae_norm_szegoHardy_sq hφ] with
+    filter_upwards [Lp.multiplicationOperator_ae (AddCircle.fourierLp (T := 1) ∞ (k : ℤ)) (f : L2T),
+      AddCircle.coeFn_fourierLp (T := 1) ∞ (k : ℤ), MeasureTheory.ae_norm_szegoHardy_sq hφ] with
       s hmul hfour hmod
     rw [hshift_coe, RCLike.inner_apply, hmul, smul_eq_mul, map_mul, hfour, mul_comm ((f : L2T) s),
       mul_assoc, show starRingEnd ℂ ((f : L2T) s) * (f : L2T) s =
@@ -1431,9 +1444,9 @@ theorem hasSum_conj_szegoCoeff_mul {φ : ℝ → ℝ} (hφ : MeasureTheory.IsSze
       Complex.mul_conj', ← ofReal_pow, hmod]
   rw [hL2, hint_eq, ← haar_vol]
   have hint1 := (AddCircle.intervalIntegral_preimage 1 0 fun s : UnitAddCircle ↦
-    starRingEnd ℂ (fourier (T := 1) (k : ℤ) s) * (φ (AddCircle.equivIoc 1 0 s) : ℂ)).symm
+    starRingEnd ℂ (AddCircle.fourier (T := 1) (k : ℤ) s) * (φ (AddCircle.equivIoc 1 0 s) : ℂ)).symm
   have hcongr : (∫ t in (0 : ℝ)..0 + 1,
-        starRingEnd ℂ (fourier (T := 1) (k : ℤ) (t : UnitAddCircle)) *
+        starRingEnd ℂ (AddCircle.fourier (T := 1) (k : ℤ) (t : UnitAddCircle)) *
           (φ (AddCircle.equivIoc 1 0 (t : UnitAddCircle)) : ℂ)) =
       ∫ t in (0 : ℝ)..0 + 1,
         Complex.exp (-2 * Real.pi * Complex.I * (k : ℂ) * t) * (φ t : ℂ) := by
@@ -1441,7 +1454,7 @@ theorem hasSum_conj_szegoCoeff_mul {φ : ℝ → ℝ} (hφ : MeasureTheory.IsSze
     rw [Set.uIoc_of_le (by linarith)] at ht
     have heq : (AddCircle.equivIoc 1 0 (t : UnitAddCircle) : ℝ) = t := by
       rw [AddCircle.equivIoc_coe_eq ht]
-    rw [heq, fourier_coe_apply, ofReal_one, div_one, ← Complex.exp_conj]
+    rw [heq, AddCircle.fourier_coe_apply, ofReal_one, div_one, ← Complex.exp_conj]
     congr 2; simp only [map_mul, map_ofNat, Complex.conj_ofReal, Complex.conj_I, map_intCast]
     push_cast; ring
   rw [hint1, hcongr, zero_add]

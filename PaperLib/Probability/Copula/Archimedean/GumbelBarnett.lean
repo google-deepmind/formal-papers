@@ -329,13 +329,13 @@ theorem gumbelBarnett_def (θ : ℝ) (hθ₀ : 0 < θ) (hθ₁ : θ ≤ 1) :
     {u v : unitInterval} (hu : 0 < (u : ℝ)) (hv : 0 < (v : ℝ)) :
     gumbelBarnett θ hθ₀ hθ₁ u v = (u : ℝ) * v * Real.exp (-θ * Real.log u * Real.log v) := by
   have hgen := isStrictLaplaceGenerator_gumbelBarnettGen hθ₀ hθ₁
-  have hlu : Real.log (u : ℝ) ≤ 0 := Real.log_nonpos hu.le u.2.2
-  have hlv : Real.log (v : ℝ) ≤ 0 := Real.log_nonpos hv.le v.2.2
+  have hlu : Real.log (u : ℝ) ≤ 0 := Real.log_nonpos hu.le u.property.2
+  have hlv : Real.log (v : ℝ) ≤ 0 := Real.log_nonpos hv.le v.property.2
   have hau : 0 < 1 - θ * Real.log (u : ℝ) := by nlinarith
   have hav : 0 < 1 - θ * Real.log (v : ℝ) := by nlinarith
   rw [gumbelBarnett_def, ofStrictLaplace_apply_of_pos hgen hu hv,
-    strictLaplaceInv_gumbelBarnettGen hθ₀ hθ₁ ⟨hu, u.2.2⟩,
-    strictLaplaceInv_gumbelBarnettGen hθ₀ hθ₁ ⟨hv, v.2.2⟩,
+    strictLaplaceInv_gumbelBarnettGen hθ₀ hθ₁ ⟨hu, u.property.2⟩,
+    strictLaplaceInv_gumbelBarnettGen hθ₀ hθ₁ ⟨hv, v.property.2⟩,
     gumbelBarnettGen_apply, Real.exp_add, Real.exp_log hau, Real.exp_log hav]
   have hexp_eq :
       (1 - (1 - θ * Real.log (u : ℝ)) * (1 - θ * Real.log (v : ℝ))) / θ =
@@ -365,7 +365,8 @@ theorem gumbelBarnett_lt_indep {θ : ℝ} (hθ₀ : 0 < θ) (hθ₁ : θ ≤ 1) 
     · rw [show v = 0 from Subtype.ext hv0.symm]; simp
     rw [gumbelBarnett_apply_of_pos hθ₀ hθ₁ hu hv, indep_apply]
     have hprod_nn : 0 ≤ Real.log (u : ℝ) * Real.log (v : ℝ) :=
-      mul_nonneg_of_nonpos_of_nonpos (Real.log_nonpos hu.le u.2.2) (Real.log_nonpos hv.le v.2.2)
+      mul_nonneg_of_nonpos_of_nonpos (Real.log_nonpos hu.le u.property.2)
+          (Real.log_nonpos hv.le v.property.2)
     have hexp_le : Real.exp (-θ * Real.log (u : ℝ) * Real.log (v : ℝ)) ≤ 1 :=
       Real.exp_le_one_iff.mpr (by nlinarith)
     nlinarith [mul_pos hu hv]
@@ -406,7 +407,8 @@ theorem gumbelBarnett_strictAnti {θ₁ θ₂ : ℝ} (hθ₁ : 0 < θ₁) (hθ�
       · rw [show v = 0 from Subtype.ext hv0.symm]; simp
       rw [gumbelBarnett_apply_of_pos hθ₂₀ hθ₂ hu hv, gumbelBarnett_apply_of_pos hθ₁ hθ₁₁ hu hv]
       have hprod_nn : 0 ≤ Real.log (u : ℝ) * Real.log (v : ℝ) :=
-        mul_nonneg_of_nonpos_of_nonpos (Real.log_nonpos hu.le u.2.2) (Real.log_nonpos hv.le v.2.2)
+        mul_nonneg_of_nonpos_of_nonpos (Real.log_nonpos hu.le u.property.2)
+            (Real.log_nonpos hv.le v.property.2)
       have hexp_le : Real.exp (-θ₂ * Real.log (u : ℝ) * Real.log (v : ℝ)) ≤
           Real.exp (-θ₁ * Real.log (u : ℝ) * Real.log (v : ℝ)) :=
         Real.exp_le_exp.mpr (by nlinarith)
@@ -425,7 +427,7 @@ theorem gumbelBarnett_strictAnti {θ₁ θ₂ : ℝ} (hθ₁ : 0 < θ₁) (hθ�
 
 /-- Pointwise convergence of the Gumbel–Barnett copula to the independence copula as `θ → 0⁺`. -/
 theorem tendsto_gumbelBarnett_nhdsGT_zero (u v : unitInterval) :
-    Tendsto (fun θ : Set.Ioc (0 : ℝ) 1 ↦ gumbelBarnett θ.1 θ.2.1 θ.2.2 u v)
+    Tendsto (fun θ : Set.Ioc (0 : ℝ) 1 ↦ gumbelBarnett θ.val θ.property.1 θ.property.2 u v)
       (Filter.comap Subtype.val (𝓝[>] 0)) (𝓝 (indep u v)) := by
   rcases eq_or_lt_of_le (unitInterval.nonneg u) with hu0 | hu
   · rw [show u = 0 from Subtype.ext hu0.symm]
@@ -441,7 +443,7 @@ theorem tendsto_gumbelBarnett_nhdsGT_zero (u v : unitInterval) :
     simpa [indep_apply] using
       (hcont.continuousAt (x := (0 : ℝ))).tendsto.mono_left nhdsWithin_le_nhds
   refine (htend.comp tendsto_comap).congr fun θ ↦ ?_
-  exact (gumbelBarnett_apply_of_pos θ.2.1 θ.2.2 hu hv).symm
+  exact (gumbelBarnett_apply_of_pos θ.property.1 θ.property.2 hu hv).symm
 
 /-- Mixed second partial derivative (copula density) of `(Copula.gumbelBarnett θ hθ₀ hθ₁).cdf` on
 `(0, 1)²` in `HasDerivAt` form:

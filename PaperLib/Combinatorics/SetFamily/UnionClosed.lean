@@ -96,6 +96,8 @@ counterexamples.
   `doi:10.1007/978-3-642-17364-6`.
 * D. Gerbner and B. Patkós, *Extremal Finite Set Theory*, Chapman and Hall/CRC, 2018,
   `doi:10.1201/9780429440809`.
+* Samuel Ewing, G. Stacey Staples, *Zeon and Idem-Clifford Formulations of Hypergraph Problems*,
+  arXiv:2201.05895 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -428,16 +430,16 @@ theorem isSimplyRooted_iff_compl_isUnionClosed [Fintype α] (ℱ : Finset (Finse
       obtain ⟨C, hiC, hCA, hCnF⟩ := hnot i hiA
       exact ⟨C, mem_sdiff.mpr ⟨mem_univ C, hCnF⟩, singleton_subset_iff.mp hiC, hCA⟩
     choose C hC_compl hiC hCA using hmem
-    have hsup_eq : A.attach.sup (fun i ↦ C i.1 i.2) = A := by
+    have hsup_eq : A.attach.sup (fun i ↦ C i.val i.property) = A := by
       apply Subset.antisymm
-      · exact Finset.sup_le fun i _ ↦ hCA i.1 i.2
+      · exact Finset.sup_le fun i _ ↦ hCA i.val i.property
       · intro x hx
         exact mem_sup.mpr ⟨⟨x, hx⟩, mem_attach A ⟨x, hx⟩, hiC x hx⟩
     have hattach_ne : A.attach.Nonempty := by
       obtain ⟨a, ha⟩ := hAne
       exact ⟨⟨a, ha⟩, mem_attach A ⟨a, ha⟩⟩
-    have hsup_compl : A.attach.sup (fun i ↦ C i.1 i.2) ∈ Finset.univ \ ℱ :=
-      hcomp.sup_mem hattach_ne fun i _ ↦ hC_compl i.1 i.2
+    have hsup_compl : A.attach.sup (fun i ↦ C i.val i.property) ∈ Finset.univ \ ℱ :=
+      hcomp.sup_mem hattach_ne fun i _ ↦ hC_compl i.val i.property
     rw [hsup_eq, mem_sdiff] at hsup_compl
     exact hsup_compl.2 hA
 
@@ -854,7 +856,7 @@ theorem franklUnionClosedConjecture_iff_empty_notMem :
     FranklUnionClosedConjecture ↔
       ∀ (n : ℕ) (ℱ : Finset (Finset (Fin n))),
         IsUnionClosed ℱ → ℱ.Nonempty → ∅ ∉ ℱ → HasAbundantElement ℱ := by
-  refine ⟨fun h n ℱ huc ⟨A, hA⟩ hemp ↦ h n ℱ huc ⟨A, hA, nonempty_iff_ne_empty.mpr fun h0 ↦
+  refine ⟨fun h n ℱ huc ⟨A, hA⟩ hemp ↦ h n ℱ huc ⟨A, hA, ne_empty_iff_nonempty.mp fun h0 ↦
     hemp (h0 ▸ hA)⟩, fun h ↦ ?_⟩
   have h_type : ∀ {β : Type} [DecidableEq β] (𝒢 : Finset (Finset β)),
       IsUnionClosed 𝒢 → 𝒢.Nonempty → ∅ ∉ 𝒢 → HasAbundantElement 𝒢 := fun 𝒢 huc hne hemp ↦ by
@@ -877,7 +879,7 @@ theorem franklUnionClosedConjecture_iff_forall_empty_notMem.{u} :
       ∀ {α : Type u} [DecidableEq α] (ℱ : Finset (Finset α)),
         IsUnionClosed ℱ → ℱ.Nonempty → ∅ ∉ ℱ → HasAbundantElement ℱ := by
   refine ⟨fun h {α} _ ℱ huc ⟨A, hA⟩ hemp ↦
-    h.hasAbundantElement huc ⟨A, hA, nonempty_iff_ne_empty.mpr fun h0 ↦ hemp (h0 ▸ hA)⟩,
+    h.hasAbundantElement huc ⟨A, hA, ne_empty_iff_nonempty.mp fun h0 ↦ hemp (h0 ▸ hA)⟩,
     fun h ↦ franklUnionClosedConjecture_iff_empty_notMem.mpr fun n ℱ huc hne hemp ↦ ?_⟩
   let e : Fin n ↪ ULift.{u} (Fin n) := Equiv.ulift.symm.toEmbedding
   refine (hasAbundantElement_map_iff e).mp (h (ℱ.image (Finset.map e)) (huc.map e)
@@ -913,7 +915,7 @@ theorem franklUnionClosedConjectureAt_iff_infClosed (n : ℕ) :
       rw [← compl_inter]
       exact mem_image_of_mem _ (hinf hB₁ hB₂)
     have hℱ_ne : ∃ A ∈ 𝒢.image compl, A.Nonempty := ⟨B₀ᶜ, mem_image_of_mem _ hB₀,
-      nonempty_iff_ne_empty.mpr fun h0 ↦ hB₀ne (by rw [← compl_compl B₀, h0, compl_empty])⟩
+      ne_empty_iff_nonempty.mp fun h0 ↦ hB₀ne (by rw [← compl_compl B₀, h0, compl_empty])⟩
     obtain ⟨x, _, hx⟩ := h (𝒢.image compl) hℱ_uc hℱ_ne
     rw [card_image_of_injective _ compl_involutive.injective] at hx
     have hsum := memberFreq_image_compl_add 𝒢 x
@@ -1030,7 +1032,7 @@ theorem franklUnionClosedFor_of_card_le_four (hcard : #ℱ ≤ 4) : FranklUnionC
       · rw [erase_eq_of_notMem hemp]; omega
     obtain ⟨B, hB⟩ := card_pos.mp hpos
     obtain ⟨hB0, hBU, hBℱ⟩ : B ≠ ∅ ∧ B ≠ U ∧ B ∈ ℱ := by simpa [mem_erase, and_assoc] using hB
-    obtain ⟨y, hyB⟩ := nonempty_iff_ne_empty.mpr hB0
+    obtain ⟨y, hyB⟩ := ne_empty_iff_nonempty.mp hB0
     have hyU : y ∈ U := mem_biUnion.mpr ⟨B, hBℱ, hyB⟩
     have h2 : 2 ≤ memberFreq ℱ y :=
       one_lt_card.mpr ⟨B, mem_filter.mpr ⟨hBℱ, hyB⟩, U, mem_filter.mpr ⟨hU, hyU⟩, hBU⟩

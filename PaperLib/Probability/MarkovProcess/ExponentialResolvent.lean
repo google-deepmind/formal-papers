@@ -75,6 +75,12 @@ spaces, and the asymptotic stationarity theorem for exponentially-switched Marko
   `ProbabilityTheory.semigroupResolventFun_resetSemigroup`,
   `ProbabilityTheory.switchedSemigroupExpectation_resetSemigroup_bool`,
   `ProbabilityTheory.laplaceResolventScalar_const_of_nonpos`.
+
+## References
+
+* Jorge M. Ramirez, Juan M. Restrepo, Valerio Lucarini, David Weston, *Probabilistic Measures
+  for Biological Adaptation and Resilience*, arXiv:2307.06974 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

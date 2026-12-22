@@ -214,7 +214,7 @@ private lemma tendsto_shift_airyKernel_atTop (x y : ℝ) :
       have hsq : Real.airyAi (x + L) ^ 2 ≤ C₁ ^ 2 * Real.exp (-(2 * (x + L))) := by
         have hsq1 := pow_le_pow_left₀ (abs_nonneg _)
           (hAi (x + L) (by simp only [min_self]; linarith)) 2
-        rw [sq_abs, mul_pow, ← Real.exp_nat_mul,
+        rw [sq_abs, mul_pow, ← Real.exp_natCast_mul,
           show ((2 : ℕ) : ℝ) * (-1 * (x + L)) = -(2 * (x + L)) by push_cast; ring] at hsq1
         exact hsq1
       rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg hxL0, abs_of_nonneg (sq_nonneg _)]
@@ -782,7 +782,7 @@ private lemma airyContour_zero_eq {η : ℝ} (hη : 0 < η) :
       have h0 : rayIntegrand 0 (Real.pi / 6) r =
           Complex.exp (Complex.I * (Real.pi / 6 : ℝ)) * (Real.exp (-(r ^ 3 / 3)) : ℂ) := by
         dsimp only [rayIntegrand, rayZ]
-        rw [Complex.ofReal_zero, mul_zero, add_zero, mul_pow, ← Complex.exp_nat_mul,
+        rw [Complex.ofReal_zero, mul_zero, add_zero, mul_pow, ← Complex.exp_natCast_mul,
           show (3 : ℕ) * (Complex.I * ((Real.pi / 6 : ℝ) : ℂ)) = (Real.pi / 2 : ℂ) * Complex.I by
             push_cast; ring, Complex.exp_pi_div_two_mul_I, Complex.ofReal_exp, mul_comm]
         congr 2; ring_nf; rw [Complex.I_sq]; push_cast; ring
@@ -1161,7 +1161,7 @@ private lemma memLp_and_integral_norm_sq_fourierInv {g : ℝ → ℂ}
       (hφ_cs.comp_left Complex.ofReal_zero).toSchwartzMap (Complex.ofRealCLM.contDiff.comp hφ_sm)
     have hH_int : Integrable (fun x : ℝ ↦ ψ x * H x) := by
       have hψ2 := (memLp_two_iff_integrable_sq_norm ψ.continuous.aestronglyMeasurable).mp
-        (ψ.memLp 2 volume)
+        (ψ.memLp 2 (by norm_num) volume)
       have hH2 := (memLp_two_iff_integrable_sq_norm (Lp.aestronglyMeasurable H)).mp (Lp.memLp H)
       refine ((hψ2.add hH2).div_const 2).mono'
         (ψ.continuous.aestronglyMeasurable.mul (Lp.aestronglyMeasurable H))
@@ -1432,7 +1432,7 @@ private lemma integrableOn_exp_neg_mul_abs_of_memLp {s : ℝ} {f : ℝ → ℝ}
     IntegrableOn (fun y : ℝ ↦ Real.exp (-y) * |f y|) (Set.Ioi s) := by
   have hexp2 : IntegrableOn (fun y : ℝ ↦ Real.exp (-y) ^ 2) (Set.Ioi s) :=
     (integrableOn_exp_mul_Ioi (a := -2) (by norm_num) s).congr
-      (Eventually.of_forall fun y ↦ by dsimp only; rw [← Real.exp_nat_mul]; congr 1; ring)
+      (Eventually.of_forall fun y ↦ by dsimp only; rw [← Real.exp_natCast_mul]; congr 1; ring)
   have hmeas : AEStronglyMeasurable (fun y : ℝ ↦ Real.exp (-y) * |f y|)
       (volume.restrict (Set.Ioi s)) :=
     (by fun_prop : Continuous fun y : ℝ ↦ Real.exp (-y)).aestronglyMeasurable.mul

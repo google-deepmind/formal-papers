@@ -3,7 +3,11 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Measure.MeasureSpaceDef
-public import TauCeti.Probability.Distributions.Uniform.Finite
+public import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+public import TauCeti.Probability.Distributions.Uniform.Finite.Hoeffding
+public import TauCeti.Probability.Distributions.Uniform.Finite.Inclusion
+public import TauCeti.Probability.Distributions.Uniform.Finite.Moments
+public import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 
 import Mathlib.Analysis.Complex.Exponential
 import Mathlib.Analysis.MeanInequalities
@@ -55,6 +59,11 @@ Reusable combinatorial-probability foundations for the classical coupon collecto
   `ProbabilityTheory.exists_couponSampleMeasure_real_surjective_lt`,
   `ProbabilityTheory.exists_nontrivial_couponCollector_witness`: monotonicity, Erdős–Rényi /
   Motwani–Raghavan Gumbel limit theorems, sub-threshold vanishing, and a concrete witness.
+
+## References
+
+* Dan Alistarh, Peter Davies, *Collecting Coupons is Faster with Friends*, arXiv:2112.05830
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -119,9 +128,9 @@ theorem choose_le_mul_exp_div_pow (a b : ℕ) (hb : 0 < b) :
       calc
         (1 + (b : ℝ) / a) ^ a ≤ (Real.exp ((b : ℝ) / a)) ^ a :=
           pow_le_pow_left₀ (by positivity) h1 a
-        _ = Real.exp (((b : ℝ) / a) * a) := by rw [← Real.exp_nat_mul]; ring_nf
+        _ = Real.exp (((b : ℝ) / a) * a) := by rw [← Real.exp_natCast_mul]; ring_nf
         _ = Real.exp (b : ℝ) := by field_simp
-        _ = (Real.exp 1) ^ b := by rw [← Real.exp_nat_mul]; ring_nf
+        _ = (Real.exp 1) ^ b := by rw [← Real.exp_natCast_mul]; ring_nf
     have hcomb : ((b : ℝ) / a) ^ b * (a.choose b : ℝ) ≤ (Real.exp 1) ^ b :=
       hbinom.trans hexp
     have hpos_pow : 0 < ((b : ℝ) / a) ^ b := by positivity
@@ -163,8 +172,8 @@ private lemma card_filter_forall_notMem (α : Type*) [Fintype α] [DecidableEq �
     #(Finset.univ.filter fun ω : Fin r → α ↦ ∀ t : Fin r, ω t ∉ S) =
       (Fintype.card α - S.card) ^ r := by
   let e : {ω : Fin r → α // ∀ t : Fin r, ω t ∉ S} ≃ (Fin r → {a : α // a ∉ S}) :=
-    { toFun := fun ω t ↦ ⟨ω.1 t, ω.2 t⟩
-      invFun := fun f ↦ ⟨fun t ↦ (f t).1, fun t ↦ (f t).2⟩
+    { toFun := fun ω t ↦ ⟨ω.val t, ω.property t⟩
+      invFun := fun f ↦ ⟨fun t ↦ (f t).val, fun t ↦ (f t).property⟩
       left_inv := fun ω ↦ by ext t; rfl
       right_inv := fun f ↦ by ext t; rfl }
   have h1 : #(Finset.univ.filter fun ω : Fin r → α ↦ ∀ t : Fin r, ω t ∉ S) =
@@ -245,7 +254,7 @@ theorem couponSampleMeasure_real_not_surjective_le_exp {α : Type*} [Fintype α]
           gcongr
     _ = (Fintype.card α : ℝ) * Real.exp (-(r : ℝ) / Fintype.card α) := by
           congr 1
-          rw [← Real.exp_nat_mul]
+          rw [← Real.exp_natCast_mul]
           congr 1
           ring
 
@@ -509,10 +518,10 @@ theorem couponSampleMeasure_real_surjective_mono {α : Type*} [Fintype α] [None
       let e : {ω : Fin r₂ → α // proj ω ∈ S} ≃
           {ω : Fin r₁ → α // ω ∈ S} × (Fin (r₂ - r₁) → α) :=
         { toFun := fun ω ↦
-            (⟨proj ω.1, ω.2⟩, fun s ↦ ω.1 ⟨r₁ + s.1, by omega⟩)
+            (⟨proj ω.val, ω.property⟩, fun s ↦ ω.val ⟨r₁ + s.val, by omega⟩)
           invFun := fun p ↦
-            ⟨fun t ↦ if h : (t : ℕ) < r₁ then p.1.1 ⟨t, h⟩ else p.2 ⟨(t : ℕ) - r₁, by omega⟩, by
-              convert p.1.2 using 1
+            ⟨fun t ↦ if h : (t : ℕ) < r₁ then p.1.val ⟨t, h⟩ else p.2 ⟨(t : ℕ) - r₁, by omega⟩, by
+              convert p.1.property using 1
               ext t
               simp [proj, t.isLt]⟩
           left_inv := fun ω ↦ by
@@ -520,12 +529,12 @@ theorem couponSampleMeasure_real_surjective_mono {α : Type*} [Fintype α] [None
             by_cases h : (t : ℕ) < r₁
             · simp [proj, h]
             · simp only [h, ↓reduceDIte]
-              exact congrArg ω.1 (Fin.ext (Nat.add_sub_of_le (Nat.not_lt.mp h)))
+              exact congrArg ω.val (Fin.ext (Nat.add_sub_of_le (Nat.not_lt.mp h)))
           right_inv := fun p ↦ by
             ext
             · simp [proj]
             · next s =>
-              have hnot : ¬ (r₁ + s.1 < r₁) := by omega
+              have hnot : ¬ (r₁ + s.val < r₁) := by omega
               simp [hnot] }
       have hcard1 : F₂.card = Fintype.card {ω : Fin r₂ → α // proj ω ∈ S} := by
         simp [F₂, Fintype.card_subtype]
@@ -844,7 +853,7 @@ private lemma tendsto_term_k (k : ℕ) (hk : 1 ≤ k) (c : ℝ) {r : ℕ → ℕ
       (nhds ((Real.exp (-c)) ^ k)) := by
     have hcont := (Real.continuous_exp.tendsto (-(k : ℝ) * c)).comp hexp_arg
     have hlim_eq : Real.exp (-(k : ℝ) * c) = (Real.exp (-c)) ^ k := by
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       congr 1
       ring
     rw [hlim_eq] at hcont
@@ -857,8 +866,8 @@ private lemma tendsto_term_k (k : ℕ) (hk : 1 ≤ k) (c : ℝ) {r : ℕ → ℕ
         rw [sub_pos, div_lt_one hn_pos]
         have : (2 * k + 1 : ℝ) ≤ n := by exact_mod_cast hn
         linarith
-      rw [Real.exp_add, Real.exp_nat_mul, Real.exp_log hn_pos,
-        Real.exp_nat_mul, Real.exp_log h1y_pos]
+      rw [Real.exp_add, Real.exp_natCast_mul, Real.exp_log hn_pos,
+        Real.exp_natCast_mul, Real.exp_log h1y_pos]
     exact hcont.congr' hev
   have hprod := h1.mul h2
   have hev_prod : (fun n : ℕ ↦

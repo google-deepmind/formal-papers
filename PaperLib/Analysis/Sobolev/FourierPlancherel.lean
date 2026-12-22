@@ -72,6 +72,11 @@ and `TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian`, we establish:
   `TauCeti.W1p.integral_norm_sq_mul_exp_neg_sq`,
   `TauCeti.W1p.memLp_two_indicator_Ioo`, `TauCeti.W1p.not_exists_w1p_value_ae_indicator_Ioo`,
   `TauCeti.W1p.exists_memLp_two_not_exists_w1p_value_ae`
+
+## References
+
+* Ryo Ikehata, Xiaoyan Li, *$L^2$-growth property for wave equations with higher derivative
+  terms*, arXiv:2307.13329 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -97,17 +102,7 @@ theorem W1p.inner_eq_setIntegral (u v : W1p mu Omega 2) :
     ⟪u, v⟫_ℝ =
       (∫ x in Omega, W1p.value u x * W1p.value v x ∂mu) +
         ∫ x in Omega, ⟪W1p.gradient u x, W1p.gradient v x⟫_ℝ ∂mu := by
-  rw [Submodule.coe_inner, L2.inner_def]
-  have hint₁ : Integrable (fun x ↦ W1p.value u x * W1p.value v x) (mu.restrict Omega) :=
-    (Lp.memLp (W1p.value u)).integrable_mul (Lp.memLp (W1p.value v))
-  have hint₂ : Integrable (fun x ↦ ⟪W1p.gradient u x, W1p.gradient v x⟫_ℝ) (mu.restrict Omega) :=
-    L2.integrable_inner (W1p.gradient u) (W1p.gradient v)
-  rw [← integral_add hint₁ hint₂]
-  refine integral_congr_ae ?_
-  filter_upwards [W1p.coe_ae_eq_toLp_value_gradient u,
-    W1p.coe_ae_eq_toLp_value_gradient v] with x hu hv
-  rw [hu, hv, WithLp.prod_inner_apply]
-  simp [RCLike.inner_apply, mul_comm]
+  rw [W1p.inner_eq_inner_value_add_inner_gradient, W1p.inner_value_eq_setIntegral, L2.inner_def]
 
 end InnerProduct
 
@@ -148,7 +143,7 @@ def W1p.toComplexLpL :
   (Complex.ofRealCLM.compLpL 2 (volume : Measure E)).comp
     ((castLpₗᵢ (𝕜 := ℝ) (E := ℝ) (p := 2)
       (restrict_top_volume_eq (E := E))).toLinearIsometry.toContinuousLinearMap.comp
-      W1p.valueL)
+      W1p.value)
 
 /-- Definitional unfolding of `TauCeti.W1p.toComplexLpL`. -/
 theorem W1p.toComplexLpL_def :
@@ -158,7 +153,7 @@ theorem W1p.toComplexLpL_def :
           (by rw [Opens.coe_top, Measure.restrict_univ] :
             (volume : Measure E).restrict ((⊤ : Opens E) : Set E) = (volume : Measure E))
           ).toLinearIsometry.toContinuousLinearMap.comp
-          W1p.valueL) := by
+          W1p.value) := by
   unfold W1p.toComplexLpL
   rfl
 
@@ -208,8 +203,7 @@ theorem W1p.toComplexLp_smul (c : ℝ) (u : W1p (volume : Measure E) ⊤ 2) :
 theorem W1p.coeFn_toComplexLp_ae (u : W1p (volume : Measure E) ⊤ 2) :
     (⇑(W1p.toComplexLp u) : E → ℂ) =ᵐ[volume] fun x ↦ (W1p.value u x : ℂ) := by
   rw [W1p.toComplexLp_def, W1p.toComplexLpL_def, comp_apply, comp_apply,
-    LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry,
-    W1p.valueL_apply]
+    LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry]
   filter_upwards [Complex.ofRealCLM.coeFn_compLpL
     (castLpₗᵢ (𝕜 := ℝ) (E := ℝ) (p := 2) (restrict_top_volume_eq (E := E)) (W1p.value u))]
     with x hx
@@ -245,7 +239,7 @@ def W1p.dirDerivComplexLpL (v : E) :
   ((Complex.ofRealCLM.comp (innerSL ℝ v)).compLpL 2 (volume : Measure E)).comp
     ((castLpₗᵢ (𝕜 := ℝ) (E := E) (p := 2)
       (restrict_top_volume_eq (E := E))).toLinearIsometry.toContinuousLinearMap.comp
-      W1p.gradientL)
+      W1p.gradient)
 
 /-- Definitional unfolding of `TauCeti.W1p.dirDerivComplexLpL`. -/
 theorem W1p.dirDerivComplexLpL_def (v : E) :
@@ -255,7 +249,7 @@ theorem W1p.dirDerivComplexLpL_def (v : E) :
           (by rw [Opens.coe_top, Measure.restrict_univ] :
             (volume : Measure E).restrict ((⊤ : Opens E) : Set E) = (volume : Measure E))
           ).toLinearIsometry.toContinuousLinearMap.comp
-          W1p.gradientL) := by
+          W1p.gradient) := by
   unfold W1p.dirDerivComplexLpL
   rfl
 
@@ -284,8 +278,7 @@ theorem W1p.coeFn_dirDerivComplexLp_ae (u : W1p (volume : Measure E) ⊤ 2) (v :
     (⇑(W1p.dirDerivComplexLp u v) : E → ℂ) =ᵐ[volume]
       fun x ↦ (⟪v, W1p.gradient u x⟫_ℝ : ℂ) := by
   rw [W1p.dirDerivComplexLp_def, W1p.dirDerivComplexLpL_def, comp_apply, comp_apply,
-    LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry,
-    W1p.gradientL_apply]
+    LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry]
   filter_upwards [(Complex.ofRealCLM.comp (innerSL ℝ v)).coeFn_compLpL
     (castLpₗᵢ (𝕜 := ℝ) (E := E) (p := 2) (restrict_top_volume_eq (E := E)) (W1p.gradient u))]
     with x hx
@@ -332,8 +325,8 @@ private lemma toComplexLp_ofTestFunction_eq (φ : 𝓓((⊤ : Opens E), ℝ)) :
   apply Lp.ext
   filter_upwards [W1p.coeFn_toComplexLp_ae (W1p.ofTestFunctionₗ volume ⊤ 2 φ),
     (W1p.value_ofTestFunctionₗ_top_ae (mu := (volume : Measure E)) (p := 2) φ),
-    ((φ.hasCompactSupport.toSchwartzMap φ.contDiff).postcompCLM Complex.ofRealCLM).coeFn_toLp 2
-      volume] with x h1 h2 h3
+    ((φ.hasCompactSupport.toSchwartzMap φ.contDiff).postcompCLM
+      Complex.ofRealCLM).coeFn_toLp (p := 2) (by simp) volume] with x h1 h2 h3
   rw [h1, h2, h3, SchwartzMap.postcompCLM_apply, Complex.ofRealCLM_apply,
     HasCompactSupport.toSchwartzMap_toFun]
 
@@ -345,7 +338,7 @@ private lemma dirDerivComplexLp_ofTestFunction_eq (φ : 𝓓((⊤ : Opens E), �
   filter_upwards [W1p.coeFn_dirDerivComplexLp_ae (W1p.ofTestFunctionₗ volume ⊤ 2 φ) v,
     (W1p.gradient_ofTestFunctionₗ_top_ae (mu := (volume : Measure E)) (p := 2) φ),
     (∂_{v} ((φ.hasCompactSupport.toSchwartzMap φ.contDiff).postcompCLM
-      Complex.ofRealCLM)).coeFn_toLp 2 volume] with x h1 h2 h3
+      Complex.ofRealCLM)).coeFn_toLp (p := 2) (by simp) volume] with x h1 h2 h3
   rw [h1, h2, h3, SchwartzMap.lineDerivOp_apply_eq_fderiv]
   have hfun : ⇑((φ.hasCompactSupport.toSchwartzMap φ.contDiff).postcompCLM Complex.ofRealCLM) =
       Complex.ofRealCLM ∘ (φ.hasCompactSupport.toSchwartzMap φ.contDiff) :=
@@ -814,9 +807,10 @@ private lemma realToSobolev1JetLp_apply_ae (f : 𝓢(E, ℝ)) :
     (L₂.compLpL 2 _ (realToGradMap f))).filter_mono (ae_mono hμ)
   have hL1 := (L₁.coeFn_compLpL (realToValMap f)).filter_mono (ae_mono hμ)
   have hL2 := (L₂.coeFn_compLpL (realToGradMap f)).filter_mono (ae_mono hμ)
-  have hf := f.coeFn_toLp 2 (volume : Measure E)
+  have hf := f.coeFn_toLp (p := 2) (by simp) (volume : Measure E)
   have hg := (((fderivCLM ℝ E ℝ f).postcompCLM
-    ((InnerProductSpace.toDual ℝ E).symm.toContinuousLinearMap))).coeFn_toLp 2 (volume : Measure E)
+    ((InnerProductSpace.toDual ℝ E).symm.toContinuousLinearMap))).coeFn_toLp (p := 2) (by simp)
+    (volume : Measure E)
   filter_upwards [hadd, hL1, hL2, hf, hg] with x ha h1 h2 hfx hgx
   change (L₁.compLpL 2 _ (realToValMap f) + L₂.compLpL 2 _ (realToGradMap f)) x = _
   rw [ha, Pi.add_apply, h1, h2]
@@ -882,7 +876,7 @@ theorem value_realToW1p (f : 𝓢(E, ℝ)) :
     restrict_top_volume_eq'.le
   have h1 := TauCeti.W1p.value_apply_ae (realToW1p f)
   filter_upwards [h1, (realToSobolev1JetLp_apply_ae f).filter_mono (ae_mono hμ),
-    (f.coeFn_toLp 2 volume).filter_mono (ae_mono hμ)] with x hx1 hx2 hf
+    (f.coeFn_toLp (p := 2) (by simp) volume).filter_mono (ae_mono hμ)] with x hx1 hx2 hf
   rw [hx1]
   change ((realToSobolev1JetLp f : TauCeti.Sobolev1JetLp (volume : Measure E) ⊤ 2) x).fst = _
   rw [hx2, WithLp.toLp_fst, TauCeti.coeFn_castLpₗᵢ, hf]
@@ -901,7 +895,8 @@ theorem gradient_realToW1p (f : 𝓢(E, ℝ)) :
     restrict_top_volume_eq'.le
   have h1 := TauCeti.W1p.gradient_apply_ae (realToW1p f)
   have hg := (((fderivCLM ℝ E ℝ f).postcompCLM
-    ((InnerProductSpace.toDual ℝ E).symm.toContinuousLinearMap))).coeFn_toLp 2 volume
+    ((InnerProductSpace.toDual ℝ E).symm.toContinuousLinearMap))).coeFn_toLp (p := 2) (by simp)
+    volume
   filter_upwards [h1, (realToSobolev1JetLp_apply_ae f).filter_mono (ae_mono hμ),
     hg.filter_mono (ae_mono hμ)] with x hx1 hx2 hgx
   rw [hx1]
@@ -969,9 +964,10 @@ private lemma exists_schwartz_bochnerFourier_eq (ψ : 𝓢(E, ℂ)) :
       rw [smul_neg, neg_smul]
     rw [hneg]
     rfl
-  have hGtoLp : G.toLp 2 volume = (G.memLp 2 volume).toLp G := rfl
-  filter_upwards [G.integrable.coeFn_bochnerPlancherelEquiv_toLp (G.memLp 2 volume),
-    ψ.coeFn_toLp 2 volume] with x hx1 hx2
+  have hGtoLp : G.toLp 2 volume = (G.memLp 2 (by simp) volume).toLp G := by
+    simp [SchwartzMap.toLp]
+  filter_upwards [G.integrable.coeFn_bochnerPlancherelEquiv_toLp (G.memLp 2 (by simp) volume),
+    ψ.coeFn_toLp (p := 2) (by simp) volume] with x hx1 hx2
   rw [hGtoLp, hx1, hx2, hG_eq]
   exact Lp.bochnerFourier_bochnerFourier_neg_schwartz ψ x
 
@@ -1040,7 +1036,8 @@ theorem W1p.bochnerPlancherelEquiv_eq_mul_of_forall_inner_eq_gradient
         filter_upwards [Lp.coeFn_add (W1p.toComplexLp φ₁) (Complex.I • W1p.toComplexLp φ₂),
           Lp.coeFn_smul Complex.I (W1p.toComplexLp φ₂),
           SchwartzMap.toComplexLp_realToW1p_ae G_re,
-          SchwartzMap.toComplexLp_realToW1p_ae G_im, G.coeFn_toLp 2 volume]
+          SchwartzMap.toComplexLp_realToW1p_ae G_im,
+          G.coeFn_toLp (p := 2) (by simp) volume]
           with x ha hs hre him hGx
         rw [ha, Pi.add_apply, hs, Pi.smul_apply, smul_eq_mul, hre, him, hGx]
         simp only [G_re, G_im, SchwartzMap.postcompCLM_apply, Complex.reCLM_apply,
@@ -1053,7 +1050,7 @@ theorem W1p.bochnerPlancherelEquiv_eq_mul_of_forall_inner_eq_gradient
       rw [hpre, hG]
     have hΦ_ae : (fun ξ : E ↦ Φ₁ ξ + Complex.I * Φ₂ ξ) =ᵐ[volume] fun ξ : E ↦ (f ξ : ℂ) := by
       filter_upwards [Lp.coeFn_add Φ₁ (Complex.I • Φ₂), Lp.coeFn_smul Complex.I Φ₂,
-        ψ.coeFn_toLp 2 volume] with ξ ha hs hψ
+        ψ.coeFn_toLp (p := 2) (by simp) volume] with ξ ha hs hψ
       have hcombξ := congrFun (congrArg (fun q : Lp ℂ 2 (volume : Measure E) ↦ (q : E → ℂ))
         hcomb) ξ
       rw [ha, Pi.add_apply, hs, Pi.smul_apply, smul_eq_mul] at hcombξ
@@ -1128,7 +1125,7 @@ theorem W1p.coeFn_gradient_gaussianReal_ae :
 theorem W1p.gaussianReal_ne_zero : W1p.gaussianReal ≠ 0 := by
   intro hzero
   have hval0 : (⇑(W1p.value W1p.gaussianReal) : ℝ → ℝ) =ᵐ[volume] (0 : ℝ → ℝ) := by
-    rw [hzero, ← W1p.valueL_apply, map_zero]
+    rw [hzero, map_zero]
     have hz := Lp.coeFn_zero ℝ 2 ((volume : Measure ℝ).restrict ((⊤ : Opens ℝ) : Set ℝ))
     simpa only [Opens.coe_top, Measure.restrict_univ] using hz
   have hae : (fun x : ℝ ↦ Real.exp (-x ^ 2 / 2)) =ᵐ[volume] (0 : ℝ → ℝ) :=
@@ -1173,7 +1170,7 @@ theorem W1p.bochnerPlancherelEquiv_toComplexLp_gaussianReal_ae :
       refine h1.congr (.of_forall fun x ↦ ?_)
       dsimp only [f]
       rw [Complex.real_smul, mul_one, Complex.norm_real, Real.norm_of_nonneg (Real.exp_nonneg _),
-        ← Real.exp_nat_mul]
+        ← Real.exp_natCast_mul]
       congr 1
       ring
     exact (memLp_two_iff_integrable_sq_norm hf_int.aestronglyMeasurable).mpr hsq
@@ -1266,9 +1263,10 @@ theorem W1p.not_exists_w1p_value_ae_indicator_Ioo :
     change (0 : ℝ) ∉ tsupport (b : ℝ → ℝ)
     rw [b.tsupport_eq, Metric.mem_closedBall, dist_eq_norm, zero_sub, norm_neg, norm_one]
     exact not_le.mpr hr_lt
-  have hweak := (mem_w1pSubmodule_iff (u : Sobolev1JetLp (volume : Measure ℝ) ⊤ 2)).mp u.2 φ 1
+  have hweak := (mem_w1pSubmodule_iff (u : Sobolev1JetLp
+      (volume : Measure ℝ) ⊤ 2)).mp u.property φ 1
   simp only [Opens.coe_top, setIntegral_univ, Sobolev1JetLp.candidateWeakFDeriv_apply,
-    ← W1p.value_coe, ← W1p.gradient_coe] at hweak
+    ← W1p.value_coe u, ← W1p.gradient_coe u] at hweak
   have hcongr :
       (fun x : ℝ ↦ lineDeriv ℝ (φ : ℝ → ℝ) x 1 * W1p.value u x +
         φ x * ⟪(1 : ℝ), W1p.gradient u x⟫_ℝ) =ᵐ[volume]

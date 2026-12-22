@@ -4,6 +4,7 @@ public import PaperLib.LinearAlgebra.TensorProduct.Rank
 
 import PaperLib.Analysis.Matrix.SingularSubspacePerturbation
 import PaperLib.NumericalAnalysis.LinearAlgebra.LeastSquares
+import TauCeti.LinearAlgebra.Matrix.Rank.Closed
 
 /-!
 # Sequential Heterogeneous Tensor-Train SVD and Quasi-Optimality
@@ -28,6 +29,11 @@ dimensions `n : Fin (d + 1) → ℕ` and bond-rank profile `r : Fin d → ℕ` i
 * `Matrix.ttSvdApprox_eq_self_of_hasTTRankAtMost`, `Matrix.ghzTensor222`,
   `Matrix.frobeniusNorm_sub_ttSvdApprox_ghzTensor222_pos`: exactness and `2 × 2 × 2` strict-error
   witness.
+
+## References
+
+* Alexander V. Mamonov, Maxim A. Olshanskii, *Interpolatory tensorial reduced order models for
+  parametric dynamical systems*, arXiv:2111.00649 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -110,7 +116,7 @@ private theorem frobenius_norm_transpose_sq {α : Type*} [Fintype α] (M : Matri
 
 private def topLeftIdx (m k : ℕ) (j : Fin (min k m)) :
     Fin (Module.finrank ℝ (EuclideanSpace ℝ (Fin m))) :=
-  ⟨j.1, lt_of_lt_of_le j.2 (by rw [finrank_euclideanSpace_fin]; exact min_le_right k m)⟩
+  ⟨j.val, lt_of_lt_of_le j.isLt (by rw [finrank_euclideanSpace_fin]; exact min_le_right k m)⟩
 
 private noncomputable def topLeftBasis (M : Matrix (Fin m) β ℝ) (k : ℕ) :
     Matrix (Fin m) (Fin (min k m)) ℝ :=
@@ -139,7 +145,7 @@ private theorem topLeftBasis_proj_mul (M : Matrix (Fin m) β ℝ) (k : ℕ) :
     fun j ↦ by ext i; simp [U, topLeftBasis, b, toLpLin_apply]
   have hS : {i : Fin (Module.finrank ℝ (EuclideanSpace ℝ (Fin m))) | (i : ℕ) < min k m} =
       {i : Fin (Module.finrank ℝ (EuclideanSpace ℝ (Fin m))) | (i : ℕ) < k} := by
-    ext i; have hi : (i : ℕ) < m := by simpa [finrank_euclideanSpace_fin] using i.2
+    ext i; have hi : (i : ℕ) < m := by simpa [finrank_euclideanSpace_fin] using i.isLt
     simp [hi]
   have hrange : LinearMap.range U.toEuclideanLin = b.spanIndices {i | (i : ℕ) < k} := by
     rw [← hS]; refine le_antisymm ?_ ?_
@@ -147,9 +153,9 @@ private theorem topLeftBasis_proj_mul (M : Matrix (Fin m) β ℝ) (k : ℕ) :
       rw [show y = ∑ j, y.ofLp j • EuclideanSpace.single j (1 : ℝ) by
         ext t; simp [Finset.sum_apply, Pi.single_apply], map_sum]
       exact Submodule.sum_mem _ fun j _ ↦ by
-        rw [map_smul, hUcol j]; exact Submodule.smul_mem _ _ (b.mem_spanIndices_of_mem j.2)
+        rw [map_smul, hUcol j]; exact Submodule.smul_mem _ _ (b.mem_spanIndices_of_mem j.isLt)
     · rw [b.spanIndices_eq_span, Submodule.span_le]
-      rintro _ ⟨i, hi, rfl⟩; exact ⟨EuclideanSpace.single ⟨i.1, hi⟩ 1, hUcol ⟨i.1, hi⟩⟩
+      rintro _ ⟨i, hi, rfl⟩; exact ⟨EuclideanSpace.single ⟨i.val, hi⟩ 1, hUcol ⟨i.val, hi⟩⟩
   apply transpose_injective; rw [transpose_transpose, transpose_mul, transpose_mul,
     transpose_transpose]
   apply Matrix.toEuclideanLin.injective
@@ -349,10 +355,10 @@ private theorem rank_modeUnfold_zero_liftMode0_le (U : Matrix (Fin (n 0)) (Fin q
   exact (rank_mul_le_left U Rmat).trans ((U.rank_le_card_width).trans_eq (Fintype.card_fin q))
 
 private abbrev RestRow (n : Fin (d + 2) → ℕ) (m' : Fin d) : Type :=
-  Fin (n (Fin.succ 0)) × ((t : {t : Fin d // t.succ.val ≤ m'.val}) → Fin (n t.1.succ.succ))
+  Fin (n (Fin.succ 0)) × ((t : {t : Fin d // t.succ.val ≤ m'.val}) → Fin (n t.val.succ.succ))
 
 private abbrev RestCol (n : Fin (d + 2) → ℕ) (m' : Fin d) : Type :=
-  (t : {t : Fin d // ¬ t.succ.val ≤ m'.val}) → Fin (n t.1.succ.succ)
+  (t : {t : Fin d // ¬ t.succ.val ≤ m'.val}) → Fin (n t.val.succ.succ)
 
 private def rowEquivSucc (n : Fin (d + 2) → ℕ) (m' : Fin d) :
     (Fin (n 0) × RestRow n m') ≃ ((j : {j : Fin (d + 2) // j.val ≤ m'.succ.val}) → Fin (n j)) where
@@ -665,27 +671,13 @@ theorem frobeniusNorm_sub_ttSvdApprox_le_sqrt_mul {A B : ((k : Fin (d + 1)) → 
   rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg d)]
   exact sq_frobeniusNorm_sub_ttSvdApprox_le_mul hB
 
-open scoped Matrix.Norms.Frobenius in
-private theorem isClosed_rank_le {α β : Type*} [Finite α] [Fintype β] (k : ℕ) :
-    IsClosed {M : Matrix α β ℝ | M.rank ≤ k} := by
-  classical
-  cases nonempty_fintype α
-  have hset : {M : Matrix α β ℝ | M.rank ≤ k} =
-      (fun M : Matrix α β ℝ ↦ M.singularValue k) ⁻¹' {0} := by
-    ext M; simp [singularValue_eq_zero_iff]
-  rw [hset]
-  refine isClosed_singleton.preimage (continuous_iff_continuousAt.mpr fun M₀ ↦ ?_)
-  exact Metric.continuousAt_iff.mpr fun ε hε ↦ ⟨ε, hε, fun {M} hM ↦ by
-    rw [Real.dist_eq]; rw [dist_eq_norm] at hM
-    exact lt_of_le_of_lt (abs_singularValue_sub_le_frobenius_norm M M₀ k) hM⟩
-
 private theorem isClosed_hasTTRankAtMost (r : Fin d → ℕ) :
     IsClosed {B : ((k : Fin (d + 1)) → Fin (n k)) → ℝ | HasTTRankAtMost B r} := by
   have hEq : {B : ((k : Fin (d + 1)) → Fin (n k)) → ℝ | HasTTRankAtMost B r} =
       ⋂ m : Fin d, (bipartitionUnfold (fun k : Fin (d + 1) ↦ k.val ≤ m.val)) ⁻¹'
         {M | M.rank ≤ r m} := by ext B; simp [HasTTRankAtMost]
   rw [hEq]
-  refine isClosed_iInter fun m ↦ (isClosed_rank_le (r m)).preimage ?_
+  refine isClosed_iInter fun m ↦ (isClosed_setOfPred_rank_le (r m)).preimage ?_
   refine continuous_pi fun i₁ ↦ continuous_pi fun i₂ ↦ ?_
   let idx : (j : Fin (d + 1)) → Fin (n j) :=
     fun j ↦ if h : j.val ≤ m.val then i₁ ⟨j, h⟩ else i₂ ⟨j, h⟩

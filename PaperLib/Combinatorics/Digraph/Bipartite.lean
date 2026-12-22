@@ -21,7 +21,7 @@ bridges them to `SimpleGraph.IsBipartiteWith`, `SimpleGraph.Coloring`, `IsCompl`
 automorphism product `Digraph.disjointUnionAutHom`, and provides `Fin 2` / `Fin 3` separation
 witnesses.
 
-### Boundary regimes (`\label{rem:digraph_bipartite_boundary}`)
+### Boundary regimes
 Self-loops are excluded (`IsBipartiteWith.isLoopless`), so bridging `D.IsBipartiteWith U W` to
 `D.toSimpleGraphInclusive.IsBipartiteWith U W` requires `D.IsLoopless` alongside `IsCompl U W`
 (equivalently `U ∪ W = Set.univ`). On `V`, `D.toSimpleGraphInclusive.Connected` supplies
@@ -51,6 +51,11 @@ Self-loops are excluded (`IsBipartiteWith.isLoopless`), so bridging `D.IsBiparti
 - `Digraph.botEquivPerm`, `Digraph.botEquivPerm_toMonoidHom`, `Digraph.symmEdgeFinTwo`,
   `Digraph.dirEdgeFinTwo`, `Digraph.index_colorPreservingAut_{symmEdgeFinTwo, dirEdgeFinTwo}`,
   `Digraph.two_lt_index_colorPreservingAut_bot_finThree`
+
+## References
+
+* Annachiara Korchmaros, *Automorphisms and quotients of 2-colored quasi best match graphs*,
+  arXiv:2502.18944 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -160,7 +165,7 @@ theorem not_adj_of_mem_right (h : D.IsBipartiteWith U W) {u v : V} (hu : u ∈ W
 theorem induce (h : D.IsBipartiteWith U W) (S : Set V) :
     (D.induce S).IsBipartiteWith (Subtype.val ⁻¹' U) (Subtype.val ⁻¹' W) where
   disjoint := Set.disjoint_left.mpr fun _ hxU hxW ↦ h.not_mem_right_of_mem_left hxU hxW
-  union_eq := by ext x; simpa using h.mem_or_mem x.1
+  union_eq := by ext x; simpa using h.mem_or_mem x.val
   mem_of_adj _ _ hadj := h.mem_of_adj (induce_adj.mp hadj)
 
 /-- Bipartiteness with fixed parts `(U, W)` is downward closed under `D₁ ≤ D₂`. -/
@@ -749,10 +754,11 @@ noncomputable def disjointUnionAutHom (D : Digraph V) (S : ι → Set V)
           have hsv : e.symm v = ⟨j, ⟨v, hv⟩⟩ := e.symm_apply_eq.mpr rfl
           change D.Adj (e ((Equiv.sigmaCongrRight fun k ↦ (f k).toEquiv) (e.symm u)))
               (e ((Equiv.sigmaCongrRight fun k ↦ (f k).toEquiv) (e.symm v))) ↔ D.Adj u v
-          rw [hsu, hsv]; change D.Adj (f i ⟨u, hu⟩).1 (f j ⟨v, hv⟩).1 ↔ D.Adj u v
+          rw [hsu, hsv]; change D.Adj (f i ⟨u, hu⟩).val (f j ⟨v, hv⟩).val ↔ D.Adj u v
           by_cases hij : i = j
           · subst hij; simpa [induce_adj] using (f i).map_rel_iff (a := ⟨u, hu⟩) (b := ⟨v, hv⟩)
-          · exact iff_of_false (hno hij (f i ⟨u, hu⟩).2 (f j ⟨v, hv⟩).2) (hno hij hu hv) }
+          · exact iff_of_false (hno hij (f i ⟨u, hu⟩).property (f j ⟨v, hv⟩).property)
+              (hno hij hu hv) }
     map_one' := by
       ext v; obtain ⟨i, hv, _⟩ := existsUnique_mem_of_pairwise_disjoint_iUnion hdisj hcov v
       have hsv : e.symm v = ⟨i, ⟨v, hv⟩⟩ := e.symm_apply_eq.mpr rfl
@@ -762,12 +768,12 @@ noncomputable def disjointUnionAutHom (D : Digraph V) (S : ι → Set V)
     map_mul' := fun f g ↦ by
       ext v; obtain ⟨i, hv, _⟩ := existsUnique_mem_of_pairwise_disjoint_iUnion hdisj hcov v
       have hsv : e.symm v = ⟨i, ⟨v, hv⟩⟩ := e.symm_apply_eq.mpr rfl
-      have hsgv : e.symm (g i ⟨v, hv⟩).1 = ⟨i, g i ⟨v, hv⟩⟩ := e.symm_apply_eq.mpr rfl
+      have hsgv : e.symm (g i ⟨v, hv⟩).val = ⟨i, g i ⟨v, hv⟩⟩ := e.symm_apply_eq.mpr rfl
       change e ((Equiv.sigmaCongrRight fun k ↦ ((f * g) k).toEquiv) (e.symm v)) =
         e ((Equiv.sigmaCongrRight fun k ↦ (f k).toEquiv)
           (e.symm (e ((Equiv.sigmaCongrRight fun k ↦ (g k).toEquiv) (e.symm v)))))
-      rw [hsv]; change (f i (g i ⟨v, hv⟩)).1 = e ((Equiv.sigmaCongrRight fun k ↦ (f k).toEquiv)
-        (e.symm (g i ⟨v, hv⟩).1)); rw [hsgv]; rfl }
+      rw [hsv]; change (f i (g i ⟨v, hv⟩)).val = e ((Equiv.sigmaCongrRight fun k ↦ (f k).toEquiv)
+        (e.symm (g i ⟨v, hv⟩).val)); rw [hsgv]; rfl }
 
 lemma disjointUnionAutHom_def (D : Digraph V) (S : ι → Set V) (hdisj : Pairwise (Disjoint on S))
     (hcov : ⋃ i, S i = Set.univ)
@@ -782,10 +788,10 @@ theorem disjointUnionAutHom_apply_of_mem (D : Digraph V) (S : ι → Set V)
     (hdisj : Pairwise (Disjoint on S)) (hcov : ⋃ i, S i = Set.univ)
     (hno : ∀ ⦃i j : ι⦄, i ≠ j → ∀ ⦃u v : V⦄, u ∈ S i → v ∈ S j → ¬ D.Adj u v)
     (f : (i : ι) → (D.induce (S i)).Iso (D.induce (S i))) {i : ι} {v : V} (hv : v ∈ S i) :
-    D.disjointUnionAutHom S hdisj hcov hno f v = (f i ⟨v, hv⟩).1 := by
+    D.disjointUnionAutHom S hdisj hcov hno f v = (f i ⟨v, hv⟩).val := by
   let e := Set.sigmaEquiv S (existsUnique_mem_of_pairwise_disjoint_iUnion hdisj hcov)
   have hsymm : e.symm v = ⟨i, ⟨v, hv⟩⟩ := e.symm_apply_eq.mpr rfl
-  change e ((Equiv.sigmaCongrRight fun j ↦ (f j).toEquiv) (e.symm v)) = (f i ⟨v, hv⟩).1
+  change e ((Equiv.sigmaCongrRight fun j ↦ (f j).toEquiv) (e.symm v)) = (f i ⟨v, hv⟩).val
   rw [hsymm]; rfl
 
 /-- On `v ∈ S i`, `(D.disjointUnionAutHom S hdisj hcov hno f).symm` acts by `(f i).symm`. -/
@@ -793,8 +799,8 @@ theorem disjointUnionAutHom_symm_apply_of_mem (D : Digraph V) (S : ι → Set V)
     (hdisj : Pairwise (Disjoint on S)) (hcov : ⋃ i, S i = Set.univ)
     (hno : ∀ ⦃i j : ι⦄, i ≠ j → ∀ ⦃u v : V⦄, u ∈ S i → v ∈ S j → ¬ D.Adj u v)
     (f : (i : ι) → (D.induce (S i)).Iso (D.induce (S i))) {i : ι} {v : V} (hv : v ∈ S i) :
-    (D.disjointUnionAutHom S hdisj hcov hno f).symm v = ((f i).symm ⟨v, hv⟩).1 := by
-  change (D.disjointUnionAutHom S hdisj hcov hno f)⁻¹ v = ((f i)⁻¹ ⟨v, hv⟩).1
+    (D.disjointUnionAutHom S hdisj hcov hno f).symm v = ((f i).symm ⟨v, hv⟩).val := by
+  change (D.disjointUnionAutHom S hdisj hcov hno f)⁻¹ v = ((f i)⁻¹ ⟨v, hv⟩).val
   rw [← map_inv]; exact D.disjointUnionAutHom_apply_of_mem S hdisj hcov hno f⁻¹ hv
 
 @[simp] theorem mem_disjointUnionAutHom_iff (D : Digraph V) (S : ι → Set V)
@@ -803,12 +809,12 @@ theorem disjointUnionAutHom_symm_apply_of_mem (D : Digraph V) (S : ι → Set V)
     (f : (i : ι) → (D.induce (S i)).Iso (D.induce (S i))) (i : ι) (v : V) :
     D.disjointUnionAutHom S hdisj hcov hno f v ∈ S i ↔ v ∈ S i := by
   refine ⟨fun hfv ↦ ?_, fun hv ↦
-    (D.disjointUnionAutHom_apply_of_mem S hdisj hcov hno f hv).symm ▸ (f i ⟨v, hv⟩).2⟩
+    (D.disjointUnionAutHom_apply_of_mem S hdisj hcov hno f hv).symm ▸ (f i ⟨v, hv⟩).property⟩
   obtain ⟨j, hvj, _⟩ := existsUnique_mem_of_pairwise_disjoint_iUnion hdisj hcov v
   rw [D.disjointUnionAutHom_apply_of_mem S hdisj hcov hno f hvj] at hfv
   by_cases hij : j = i
   · exact hij ▸ hvj
-  · exact (Set.disjoint_left.mp (hdisj hij) (f j ⟨v, hvj⟩).2 hfv).elim
+  · exact (Set.disjoint_left.mp (hdisj hij) (f j ⟨v, hvj⟩).property hfv).elim
 
 /-- The componentwise gluing homomorphism `Digraph.disjointUnionAutHom` is injective. -/
 theorem injective_disjointUnionAutHom (D : Digraph V) (S : ι → Set V)

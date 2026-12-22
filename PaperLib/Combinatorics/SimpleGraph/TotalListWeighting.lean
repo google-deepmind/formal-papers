@@ -37,6 +37,11 @@ finite simple graphs, proved in Lean under standard Lean axioms.
 - **Induced list restriction & isolated-edge non-isomorphism**:
   `SimpleGraph.restrictVertexLists`, `SimpleGraph.restrictEdgeLists`,
   `SimpleGraph.HasNoIsolatedEdge.not_nonempty_iso_top_fin_two`.
+
+## References
+
+* Marcin Stawiski, *A note on the 1-2-3 Theorem for infinite graphs*, arXiv:2304.10208 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -112,18 +117,18 @@ def glueComponents (ωc : ∀ c : G.ConnectedComponent, (G.induce c.supp).TotalW
 theorem glueComponents_vertex
     (ωc : ∀ c : G.ConnectedComponent, (G.induce c.supp).TotalWeighting M)
     (c : G.ConnectedComponent) (x : c.supp) :
-    (ωc c).vertex x = (glueComponents ωc).vertex x.1 := by
+    (ωc c).vertex x = (glueComponents ωc).vertex x.val := by
   have hcast : ∀ {c₁ c₂ : G.ConnectedComponent}, c₁ = c₂ → ∀ {a : V}
       (ha₁ : a ∈ c₁.supp) (ha₂ : a ∈ c₂.supp),
       (ωc c₁).vertex ⟨a, ha₁⟩ = (ωc c₂).vertex ⟨a, ha₂⟩ := by
     rintro _ _ rfl _ _ _; rfl
-  exact hcast ((c.mem_supp_iff x.1).mp x.2).symm x.2 rfl
+  exact hcast ((c.mem_supp_iff x.val).mp x.property).symm x.property rfl
 
 /-- Evaluating `TotalWeighting.glueComponents` on an edge inside component `c`. -/
 theorem glueComponents_edge_get
     (ωc : ∀ c : G.ConnectedComponent, (G.induce c.supp).TotalWeighting M)
-    (c : G.ConnectedComponent) (x y : c.supp) (h : G.Adj x.1 y.1) :
-    (ωc c).edge.get x y h = (glueComponents ωc).edge.get x.1 y.1 h := by
+    (c : G.ConnectedComponent) (x y : c.supp) (h : G.Adj x.val y.val) :
+    (ωc c).edge.get x y h = (glueComponents ωc).edge.get x.val y.val h := by
   have hcast : ∀ {c₁ c₂ : G.ConnectedComponent}, c₁ = c₂ → ∀ {a b : V}
       (ha₁ : a ∈ c₁.supp) (hb₁ : b ∈ c₁.supp) (ha₂ : a ∈ c₂.supp) (hb₂ : b ∈ c₂.supp)
       (hadj : G.Adj a b), (ωc c₁).edge.get ⟨a, ha₁⟩ ⟨b, hb₁⟩ hadj =
@@ -254,7 +259,7 @@ theorem IsFromLists.mono {ω : G.TotalWeighting M} {L_V L_V' : V → Finset M}
 from `(L_V, L_E)`. -/
 theorem glueComponents_isFromLists {L_V : V → Finset M} {L_E : G.edgeSet → Finset M}
     (ωc : ∀ c : G.ConnectedComponent, (G.induce c.supp).TotalWeighting M)
-    (hc : ∀ c, (ωc c).IsFromLists (fun v ↦ L_V v.1)
+    (hc : ∀ c, (ωc c).IsFromLists (fun v ↦ L_V v.val)
       (fun e ↦ L_E ((Embedding.induce c.supp).toHom.mapEdgeSet e))) :
     (glueComponents ωc).IsFromLists L_V L_E := by
   refine ⟨fun x ↦ (hc _).1 _, fun ⟨e, he⟩ ↦ ?_⟩
@@ -323,8 +328,8 @@ theorem hasTotalListWeighting_bot [Finite V] [AddCommMonoid M]
   let _ : Fintype V := Fintype.ofFinite V
   let _ : DecidableRel (⊥ : SimpleGraph V).Adj := Classical.decRel _
   exact hasTotalListWeighting_iff.mpr
-    ⟨⟨fun v ↦ (hV v).choose, fun e ↦ False.elim (by simpa using e.2)⟩,
-      ⟨fun v ↦ (hV v).choose_spec, fun e ↦ False.elim (by simpa using e.2)⟩,
+    ⟨⟨fun v ↦ (hV v).choose, fun e ↦ False.elim (by simpa using e.property)⟩,
+      ⟨fun v ↦ (hV v).choose_spec, fun e ↦ False.elim (by simpa using e.property)⟩,
       TotalWeighting.isVertexColoring_bot _⟩
 
 /-- Graph isomorphisms preserve and reflect `HasTotalListWeighting`. -/
@@ -367,27 +372,29 @@ theorem HasTotalListWeighting.of_hasVertexColoringWeighting {G : SimpleGraph V} 
 private lemma totalWeighting_induce_component_weightedDegree {G : SimpleGraph V}
     [Fintype V] [DecidableRel G.Adj] [AddCommMonoid M] (c : G.ConnectedComponent)
     [Fintype c.supp] (ω₁ : G.TotalWeighting M) (ω₂ : (G.induce c.supp).TotalWeighting M)
-    (hvert : ∀ x : c.supp, ω₂.vertex x = ω₁.vertex x.1)
-    (hedge : ∀ x y : c.supp, ∀ h : G.Adj x.1 y.1, ω₂.edge.get x y h = ω₁.edge.get x.1 y.1 h)
-    (x : c.supp) : ω₂.weightedDegree x = ω₁.weightedDegree x.1 := by
+    (hvert : ∀ x : c.supp, ω₂.vertex x = ω₁.vertex x.val)
+    (hedge : ∀ x y : c.supp, ∀ h : G.Adj x.val y.val, ω₂.edge.get x y h = ω₁.edge.get x.val y.val h)
+    (x : c.supp) : ω₂.weightedDegree x = ω₁.weightedDegree x.val := by
   rw [TotalWeighting.weightedDegree_def, TotalWeighting.weightedDegree_def, hvert x]
   congr 1; rw [EdgeLabeling.weightedDegree_def, EdgeLabeling.weightedDegree_def]
   refine Finset.sum_bij
-    (fun y _ ↦ ⟨y.1.1, (G.mem_neighborFinset x.1 y.1.1).mpr
-      (((G.induce c.supp).mem_neighborFinset x y.1).mp y.2)⟩)
+    (fun y _ ↦ ⟨y.val.val, (G.mem_neighborFinset x.val y.val.val).mpr
+      (((G.induce c.supp).mem_neighborFinset x y.val).mp y.property)⟩)
     (fun _ _ ↦ Finset.mem_attach _ _)
     (fun _ _ _ _ h ↦ by simp only [Subtype.ext_iff] at h ⊢; exact h)
-    (fun w _ ↦ ⟨⟨⟨w.1, c.mem_supp_of_adj_mem_supp x.2 ((G.mem_neighborFinset x.1 w.1).mp w.2)⟩,
-        ((G.induce c.supp).mem_neighborFinset x _).mpr ((G.mem_neighborFinset x.1 w.1).mp w.2)⟩,
+    (fun w _ ↦ ⟨⟨⟨w.val, c.mem_supp_of_adj_mem_supp x.property
+        ((G.mem_neighborFinset x.val w.val).mp w.property)⟩,
+        ((G.induce c.supp).mem_neighborFinset x _).mpr
+            ((G.mem_neighborFinset x.val w.val).mp w.property)⟩,
       Finset.mem_attach _ _, Subtype.ext rfl⟩)
-    (fun y _ ↦ hedge x y.1 (((G.induce c.supp).mem_neighborFinset x y.1).mp y.2))
+    (fun y _ ↦ hedge x y.val (((G.induce c.supp).mem_neighborFinset x y.val).mp y.property))
 
 /-- A finite simple graph admits a total list weighting iff each connected component does. -/
 theorem hasTotalListWeighting_iff_forall_connectedComponent (G : SimpleGraph V) [Finite V]
     [AddCommMonoid M] (L_V : V → Finset M) (L_E : G.edgeSet → Finset M) :
     G.HasTotalListWeighting L_V L_E ↔
       ∀ c : G.ConnectedComponent,
-        (G.induce c.supp).HasTotalListWeighting (fun v ↦ L_V v.1)
+        (G.induce c.supp).HasTotalListWeighting (fun v ↦ L_V v.val)
           (fun e ↦ L_E ((Embedding.induce c.supp).toHom.mapEdgeSet e)) := by
   classical
   let _ : Fintype V := Fintype.ofFinite V
@@ -395,14 +402,14 @@ theorem hasTotalListWeighting_iff_forall_connectedComponent (G : SimpleGraph V) 
   · obtain ⟨ω, hlists, hcol⟩ := hasTotalListWeighting_iff.mp hG
     let _ : Fintype c.supp := Fintype.ofFinite c.supp
     let ωc := ω.pullback (Embedding.induce c.supp).toHom
-    refine hasTotalListWeighting_iff.mpr ⟨ωc, ⟨fun x ↦ hlists.1 x.1, fun e ↦ hlists.2 _⟩,
+    refine hasTotalListWeighting_iff.mpr ⟨ωc, ⟨fun x ↦ hlists.1 x.val, fun e ↦ hlists.2 _⟩,
       fun x y hxy ↦ ?_⟩
     rw [totalWeighting_induce_component_weightedDegree c ω ωc (fun _ ↦ rfl) (fun _ _ _ ↦ rfl) x,
       totalWeighting_induce_component_weightedDegree c ω ωc (fun _ ↦ rfl) (fun _ _ _ ↦ rfl) y]
     exact hcol hxy
   · have hcomp_ex : ∀ c : G.ConnectedComponent, let _ : Fintype c.supp := Fintype.ofFinite c.supp
         ∃ ωc : (G.induce c.supp).TotalWeighting M,
-          ωc.IsFromLists (fun v ↦ L_V v.1)
+          ωc.IsFromLists (fun v ↦ L_V v.val)
             (fun e ↦ L_E ((Embedding.induce c.supp).toHom.mapEdgeSet e)) ∧
             ωc.IsVertexColoring := fun c ↦ by
       let _ : Fintype c.supp := Fintype.ofFinite c.supp
@@ -503,15 +510,15 @@ variable {V M : Type*}
 
 /-- Restrict a vertex-list assignment `L_V` to an induced vertex subset `S`. -/
 def restrictVertexLists (L_V : V → Finset M) (S : Set V) : S → Finset M :=
-  fun v ↦ L_V v.1
+  fun v ↦ L_V v.val
 
 lemma restrictVertexLists_def (L_V : V → Finset M) (S : Set V) :
-    restrictVertexLists L_V S = fun v ↦ L_V v.1 :=
+    restrictVertexLists L_V S = fun v ↦ L_V v.val :=
   rfl
 
 @[simp, grind =]
 lemma restrictVertexLists_apply (L_V : V → Finset M) (S : Set V) (v : S) :
-    restrictVertexLists L_V S v = L_V v.1 :=
+    restrictVertexLists L_V S v = L_V v.val :=
   rfl
 
 /-- Restrict an edge-list assignment `L_E` on `G` to the induced subgraph `G.induce S`. -/
@@ -536,9 +543,9 @@ theorem HasNoIsolatedEdge.not_nonempty_iso_top_fin_two {G : SimpleGraph V}
   rintro ⟨φ⟩
   have hfin : ∀ {i : Fin 2} {w : V}, w ≠ φ.symm i → (⊤ : SimpleGraph (Fin 2)).Adj (1 - i) (φ w) →
       False := fun {i w} hne hadj ↦ by
-    have h0 : (φ w).1 ≠ i.1 := fun heq ↦
+    have h0 : (φ w).val ≠ i.val := fun heq ↦
       hne (φ.injective ((Fin.ext heq).trans (φ.apply_symm_apply i).symm))
-    have h1 : (φ w).1 ≠ (1 - i).1 := fun heq ↦ hadj.ne' (Fin.ext heq)
+    have h1 : (φ w).val ≠ (1 - i).val := fun heq ↦ hadj.ne' (Fin.ext heq)
     have hlt := (φ w).isLt
     fin_cases i <;> simp at h0 h1 <;> omega
   rcases h (φ.symm 0) (φ.symm 1) (φ.symm.map_adj_iff.mpr (by decide)) with

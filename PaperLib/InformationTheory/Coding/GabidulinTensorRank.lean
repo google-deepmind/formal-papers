@@ -29,10 +29,10 @@ Byrne--Cotardo 2024):
    endomorphism submodules `S ≤ E →ₗ[F] E` and for `genGabidulinCode F E b s k` in terms of spans of
    rank-one trace endomorphisms `traceRankOneEnd F E (α r) (β r)`.
 2. **Ring-isomorphism and index-equivalence invariance**: semilinear matrix-entry transport
-   `RankMetric.matrixMapSemilinear` along `φ : F ≃+* F'` and matrix reindexing along `e : m ≃ m'`,
-   preserving `codeTensorRank`, `minRankDist`, `Module.finrank`, and `IsMTR`, together with
-   invariance of `codeTensorRank` and `IsMTR` across generalized Gabidulin codes over finite
-   fields of equal cardinality and extensions of equal degree.
+   `LinearMap.mapMatrix (φ : F →+* F').toSemilinearMap` along `φ : F ≃+* F'` and matrix reindexing
+   along `e : m ≃ m'`, preserving `codeTensorRank`, `minRankDist`, `Module.finrank`, and `IsMTR`,
+   together with invariance of `codeTensorRank` and `IsMTR` across generalized Gabidulin codes over
+   finite fields of equal cardinality and extensions of equal degree.
 3. **Byrne--Neri--Ravagnani--Sheekey upper and exact bounds (`G_{1,s}` and `G_{k,s}`)**: when
    $2 n - 2 \le q$, `codeTensorRank (genGabidulinCode F E b s 1) = 2 * n - 1` and
    `codeTensorRank (genGabidulinCode F E b s k) ≤ min (n ^ 2) (k * (2 * n - 1))`.
@@ -49,10 +49,9 @@ Byrne--Cotardo 2024):
   `RankMetric.codeTensorRank_map_toMatrix_le_of_span_traceRankOneEnd`,
   `RankMetric.codeTensorRank_genGabidulinCode_le_iff`,
   `RankMetric.codeTensorRank_genGabidulinCode_eq_iff`
-* `RankMetric.matrixMapSemilinear`, `RankMetric.codeTensorRank_map_ringEquiv`,
-  `RankMetric.minRankDist_coe_map_ringEquiv`, `RankMetric.finrank_map_ringEquiv`,
-  `RankMetric.isMTR_map_ringEquiv_iff`, `RankMetric.codeTensorRank_map_reindex`,
-  `RankMetric.codeTensorRank_genGabidulinCode_card_eq`,
+* `RankMetric.codeTensorRank_map_ringEquiv`, `RankMetric.minRankDist_coe_map_ringEquiv`,
+  `RankMetric.finrank_map_ringEquiv`, `RankMetric.isMTR_map_ringEquiv_iff`,
+  `RankMetric.codeTensorRank_map_reindex`, `RankMetric.codeTensorRank_genGabidulinCode_card_eq`,
   `RankMetric.codeTensorRank_genGabidulinCode_ringEquiv`,
   `RankMetric.isMTR_genGabidulinCode_ringEquiv_iff`
 * `RankMetric.genGabidulinEval_one_apply`, `RankMetric.genGabidulinCode_one_indep_s`,
@@ -62,6 +61,11 @@ Byrne--Cotardo 2024):
 * `RankMetric.codeTensorRank_genGabidulinCode_sub_one`, `RankMetric.isMTR_genGabidulinCode_sub_one`
 * `RankMetric.codeTensorRank_genGabidulinCode_galoisField_two_two_one`,
   `RankMetric.codeTensorRank_genGabidulinCode_galoisField_two_three_two`
+
+## References
+
+* Daniele Bartoli, Giovanni Zini, Ferdinando Zullo, *Non-minimum tensor rank Gabidulin codes*,
+  arXiv:2201.08242 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -128,8 +132,8 @@ theorem codeTensorRank_map_toMatrix_le_of_span_traceRankOneEnd
   classical
   let s : Finset (Fin R) := Finset.univ.filter fun r ↦ α r ≠ 0 ∧ β r ≠ 0
   let e : Fin s.card ≃ s := (Finset.equivFin s).symm
-  let α' : Fin s.card → E := fun i ↦ α (e i).1
-  let β' : Fin s.card → E := fun i ↦ β (e i).1
+  let α' : Fin s.card → E := fun i ↦ α (e i).val
+  let β' : Fin s.card → E := fun i ↦ β (e i).val
   have hle : S ≤ Submodule.span F (Set.range fun i ↦ traceRankOneEnd F E (α' i) (β' i)) := by
     refine hspan.trans (Submodule.span_le.mpr ?_)
     rintro _ ⟨r, rfl⟩
@@ -141,7 +145,7 @@ theorem codeTensorRank_map_toMatrix_le_of_span_traceRankOneEnd
       dsimp only; rw [hz]; exact Submodule.zero_mem _
   have hcard : s.card ≤ R := (Finset.card_filter_le _ _).trans_eq (Fintype.card_fin R)
   refine ((codeTensorRank_map_toMatrix_le_iff_exists_traceRankOneEnd_span b).mpr
-    ⟨α', β', fun i ↦ (Finset.mem_filter.mp (e i).2).2, hle⟩).trans hcard
+    ⟨α', β', fun i ↦ (Finset.mem_filter.mp (e i).property).2, hle⟩).trans hcard
 
 /-- Spanning characterization of `codeTensorRank (genGabidulinCode F E b s k) ≤ R` in terms of
 nonzero `traceRankOneEnd` maps. -/
@@ -175,39 +179,20 @@ end TraceRankOneSpan
 
 section RingEquivInvariance
 
-/-- Entrywise $\varphi$-semilinear map on matrices induced by a ring isomorphism
-`φ : F ≃+* F'`. -/
-def matrixMapSemilinear {F : Type v} {F' : Type v'} [Semiring F] [Semiring F']
-    (m : Type u) (n : Type u') (φ : F ≃+* F') :
-    Matrix m n F →ₛₗ[(φ : F →+* F')] Matrix m n F' where
-  toFun A := A.map φ
-  map_add' A B := by ext i j; simp
-  map_smul' c A := by ext i j; simp
-
-/-- Unfolding characterization of `RankMetric.matrixMapSemilinear`. -/
-theorem matrixMapSemilinear_def {F : Type v} {F' : Type v'} [Semiring F] [Semiring F']
-    (m : Type u) (n : Type u') (φ : F ≃+* F') :
-    ⇑(matrixMapSemilinear m n φ) = fun A : Matrix m n F ↦ A.map φ := by rfl
-
-/-- Evaluation formula for `RankMetric.matrixMapSemilinear`. -/
-@[simp, grind =]
-theorem matrixMapSemilinear_apply {F : Type v} {F' : Type v'} [Semiring F] [Semiring F']
-    (m : Type u) (n : Type u') (φ : F ≃+* F') (A : Matrix m n F) :
-    matrixMapSemilinear m n φ A = A.map φ := by rfl
-
-private lemma map_matrixMapSemilinear_symm {F : Type v} {F' : Type v'} [Semiring F] [Semiring F']
+private lemma map_mapMatrix_symm {F : Type v} {F' : Type v'} [Semiring F] [Semiring F']
     {m n : Type*} (φ : F ≃+* F') (C : Submodule F (Matrix m n F)) :
-    (C.map (matrixMapSemilinear m n φ)).map (matrixMapSemilinear m n φ.symm) = C := by
+    (C.map (φ : F →+* F').toSemilinearMap.mapMatrix).map
+      (φ.symm : F' →+* F).toSemilinearMap.mapMatrix = C := by
   ext A
-  simp only [Submodule.mem_map, matrixMapSemilinear_apply]
-  refine ⟨?_, fun hA ↦ ⟨A.map φ, ⟨A, hA, rfl⟩, by ext i j; simp⟩⟩
+  simp only [Submodule.mem_map, LinearMap.mapMatrix_apply, RingHom.coe_toSemilinearMap]
+  refine ⟨?_, fun hA ↦ ⟨A.map (φ : F →+* F'), ⟨A, hA, rfl⟩, by ext i j; simp⟩⟩
   rintro ⟨_, ⟨B, hB, rfl⟩, rfl⟩
-  have hBB : (B.map φ).map φ.symm = B := by ext i j; simp
+  have hBB : (B.map (φ : F →+* F')).map (φ.symm : F' →+* F) = B := by ext i j; simp
   rwa [hBB]
 
 private lemma codeTensorRank_map_ringEquiv_le {F : Type v} {F' : Type v'} [Field F] [Field F']
     {m n : Type u} [Fintype m] [Fintype n] (φ : F ≃+* F') (C : Submodule F (Matrix m n F)) :
-    codeTensorRank (C.map (matrixMapSemilinear m n φ)) ≤ codeTensorRank C := by
+    codeTensorRank (C.map (φ : F →+* F').toSemilinearMap.mapMatrix) ≤ codeTensorRank C := by
   by_cases hbot : C = ⊥
   · simp [hbot]
   · obtain ⟨M₀, _, hne₀⟩ := C.exists_mem_ne_zero_of_ne_bot hbot
@@ -218,62 +203,54 @@ private lemma codeTensorRank_map_ringEquiv_le {F : Type v} {F' : Type v'} [Field
     refine codeTensorRank_le_iff_exists_rank_one_span.mpr
       ⟨fun r ↦ (A r).map (φ : F →+* F'), fun r ↦ by rw [Matrix.rank_map, hArank r], ?_⟩
     rintro _ ⟨M, hM, rfl⟩
-    have hmap := Submodule.mem_map_of_mem (f := matrixMapSemilinear m n φ) (hCA hM)
+    have hmap := Submodule.mem_map_of_mem (f := (φ : F →+* F').toSemilinearMap.mapMatrix) (hCA hM)
     rwa [Submodule.map_span, ← Set.range_comp] at hmap
 
 /-- Entrywise scalar-field isomorphism preserves `RankMetric.codeTensorRank`. -/
 theorem codeTensorRank_map_ringEquiv {F : Type v} {F' : Type v'} [Field F] [Field F']
     {m n : Type u} [Fintype m] [Fintype n] (φ : F ≃+* F') (C : Submodule F (Matrix m n F)) :
-    codeTensorRank (C.map (matrixMapSemilinear m n φ)) = codeTensorRank C := by
+    codeTensorRank (C.map (φ : F →+* F').toSemilinearMap.mapMatrix) = codeTensorRank C := by
   refine le_antisymm (codeTensorRank_map_ringEquiv_le φ C) ?_
-  have hsymm := codeTensorRank_map_ringEquiv_le φ.symm (C.map (matrixMapSemilinear m n φ))
-  rwa [map_matrixMapSemilinear_symm] at hsymm
+  have hsymm :=
+    codeTensorRank_map_ringEquiv_le φ.symm (C.map (φ : F →+* F').toSemilinearMap.mapMatrix)
+  rwa [map_mapMatrix_symm] at hsymm
 
 /-- Entrywise scalar-field isomorphism preserves `RankMetric.minRankDist`. -/
 theorem minRankDist_coe_map_ringEquiv {F : Type v} {F' : Type v'} [Field F] [Field F']
-    {m : Type u} {n : Type u'} [Finite m] [Fintype n] (φ : F ≃+* F')
+    {m : Type u} {n : Type u'} [Finite m] [Finite n] (φ : F ≃+* F')
     (C : Submodule F (Matrix m n F)) :
-    minRankDist ((C.map (matrixMapSemilinear m n φ) : Submodule F' (Matrix m n F')) :
-      Set (Matrix m n F')) = minRankDist (C : Set (Matrix m n F)) := by
+    minRankDist ((C.map (φ : F →+* F').toSemilinearMap.mapMatrix :
+      Submodule F' (Matrix m n F')) : Set (Matrix m n F')) =
+      minRankDist (C : Set (Matrix m n F)) := by
   rw [minRankDist_coe_submodule, minRankDist_coe_submodule]
   congr 1; ext r; constructor
   · rintro ⟨_, ⟨A, hA, rfl⟩, hne, rfl⟩
     refine ⟨A, hA, fun h0 ↦ hne ?_, (Matrix.rank_map A (φ : F →+* F')).symm⟩
     simp [h0]
   · rintro ⟨A, hA, hne, rfl⟩
-    refine ⟨matrixMapSemilinear m n φ A, ⟨A, hA, rfl⟩, fun h0 ↦ hne ?_,
+    refine ⟨(φ : F →+* F').toSemilinearMap.mapMatrix A, ⟨A, hA, rfl⟩, fun h0 ↦ hne ?_,
       Matrix.rank_map A (φ : F →+* F')⟩
     ext i j
     have hij := congrFun (congrFun h0 i) j
-    simp only [matrixMapSemilinear_apply, Matrix.map_apply, Matrix.zero_apply] at hij
+    simp only [LinearMap.mapMatrix_apply, Matrix.map_apply, RingHom.coe_toSemilinearMap,
+      Matrix.zero_apply] at hij
     exact φ.map_eq_zero_iff.mp hij
 
 /-- Entrywise scalar-field isomorphism preserves `Module.finrank`. -/
 theorem finrank_map_ringEquiv {F : Type v} {F' : Type v'} [Field F] [Field F']
     {m : Type u} {n : Type u'} (φ : F ≃+* F') (C : Submodule F (Matrix m n F)) :
-    Module.finrank F' (C.map (matrixMapSemilinear m n φ)) = Module.finrank F C := by
+    Module.finrank F' (C.map (φ : F →+* F').toSemilinearMap.mapMatrix) = Module.finrank F C := by
   let _ : RingHomInvPair (φ : F →+* F') (φ.symm : F' →+* F) := RingHomInvPair.of_ringEquiv φ
   let _ : RingHomInvPair (φ.symm : F' →+* F) (φ : F →+* F') := RingHomInvPair.of_ringEquiv_symm φ
-  let e : C ≃ₛₗ[(φ : F →+* F')] C.map (matrixMapSemilinear m n φ) :=
-    { toFun := fun ⟨A, hA⟩ ↦ ⟨matrixMapSemilinear m n φ A, ⟨A, hA, rfl⟩⟩
-      map_add' := fun _ _ ↦ Subtype.ext (map_add _ _ _)
-      map_smul' := fun c ⟨A, _⟩ ↦ Subtype.ext (map_smulₛₗ _ c A)
-      invFun := fun ⟨B, hB⟩ ↦ ⟨matrixMapSemilinear m n φ.symm B, by
-        rcases hB with ⟨A, hA, rfl⟩
-        have h : matrixMapSemilinear m n φ.symm (matrixMapSemilinear m n φ A) = A := by
-          ext i j; simp
-        rwa [h]⟩
-      left_inv := fun ⟨A, _⟩ ↦ Subtype.ext (by ext i j; simp)
-      right_inv := fun ⟨B, _⟩ ↦ Subtype.ext (by ext i j; simp) }
-  exact (LinearEquiv.finrank_eqₛₗ e).symm
+  exact (LinearEquiv.finrank_eqₛₗ (φ.toSemilinearEquiv.mapMatrix.submoduleMap C)).symm
 
 /-- Entrywise scalar-field isomorphism preserves `RankMetric.IsMTR`. -/
 theorem isMTR_map_ringEquiv_iff {F : Type v} {F' : Type v'} [Field F] [Field F']
     {m n : Type u} [Fintype m] [Fintype n] (φ : F ≃+* F') (C : Submodule F (Matrix m n F)) :
-    IsMTR (C.map (matrixMapSemilinear m n φ)) ↔ IsMTR C := by
-  have hbot : C.map (matrixMapSemilinear m n φ) ≠ ⊥ ↔ C ≠ ⊥ := by
+    IsMTR (C.map (φ : F →+* F').toSemilinearMap.mapMatrix) ↔ IsMTR C := by
+  have hbot : C.map (φ : F →+* F').toSemilinearMap.mapMatrix ≠ ⊥ ↔ C ≠ ⊥ := by
     refine not_congr ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
-    rw [← map_matrixMapSemilinear_symm φ C, h, Submodule.map_bot]
+    rw [← map_mapMatrix_symm φ C, h, Submodule.map_bot]
   rw [isMTR_iff, isMTR_iff, hbot, codeTensorRank_map_ringEquiv, finrank_map_ringEquiv,
     minRankDist_coe_map_ringEquiv]
 
@@ -316,7 +293,7 @@ theorem codeTensorRank_map_reindex {F : Type v} [Field F]
 
 /-- Matrix row/column reindexing preserves `RankMetric.minRankDist`. -/
 theorem minRankDist_coe_map_reindex {F : Type v} [Field F]
-    {m n : Type u} {m' n' : Type u'} [Fintype n] [Fintype n']
+    {m n : Type u} {m' n' : Type u'}
     (em : m ≃ m') (en : n ≃ n') (C : Submodule F (Matrix m n F)) :
     minRankDist ((C.map (Matrix.reindexLinearEquiv F F em en).toLinearMap :
       Submodule F (Matrix m' n' F)) : Set (Matrix m' n' F)) =
@@ -402,7 +379,7 @@ private lemma genGabidulinCode_map_ringEquiv_basis
     (s k : ℕ) :
     ∃ (φ : F ≃+* F') (b'' : Module.Basis ι F' E'),
       genGabidulinCode F' E' b'' s k =
-        (genGabidulinCode F E b s k).map (matrixMapSemilinear ι ι φ) := by
+        (genGabidulinCode F E b s k).map (φ : F →+* F').toSemilinearMap.mapMatrix := by
   have : Finite F := Finite.of_fintype F
   have : FiniteDimensional F E := Module.Finite.of_basis b
   have : Finite F' := Finite.of_fintype F'
@@ -423,22 +400,24 @@ private lemma genGabidulinCode_map_ringEquiv_basis
   have hrepr : ∀ (y : E) (i : ι), b''.repr (ψ y) i = φ (b.repr y i) := fun y i ↦ by
     have hsem : b.semilinearMap (φ : F →+* F') b'' = ψSemi.toLinearMap :=
       b.ext fun j ↦ by
-        simp only [Module.Basis.semilinearMap_apply_self, LinearEquiv.coe_coe, b'',
+        simp only [Module.Basis.semilinearMap_apply_self, LinearEquiv.coe_toLinearMap, b'',
           Module.Basis.mapₛₗ_apply]
     have := Module.Basis.repr_semilinearMap_apply (φ : F →+* F') b b'' y i
     rwa [hsem] at this
   have hinter : ∀ a : Fin k → E,
       LinearMap.toMatrix b'' b'' (genGabidulinEval F' E' s k (ψ ∘ a)) =
-        matrixMapSemilinear ι ι φ (LinearMap.toMatrix b b (genGabidulinEval F E s k a)) := by
+        (φ : F →+* F').toSemilinearMap.mapMatrix
+          (LinearMap.toMatrix b b (genGabidulinEval F E s k a)) := by
     intro a; ext i j
-    simp only [LinearMap.toMatrix_apply, matrixMapSemilinear_apply, Matrix.map_apply]
+    simp only [LinearMap.toMatrix_apply, LinearMap.mapMatrix_apply, Matrix.map_apply,
+      RingHom.coe_toSemilinearMap]
     have hb'' : b'' j = ψ (b j) := Module.Basis.mapₛₗ_apply b ψSemi j
     have heval : genGabidulinEval F' E' s k (ψ ∘ a) (b'' j) =
         ψ (genGabidulinEval F E s k a (b j)) := by
       rw [hb'', genGabidulinEval_apply, genGabidulinEval_apply, map_sum]
       refine Finset.sum_congr rfl fun l _ ↦ ?_
       rw [map_mul, map_pow, hcardF, hdim]; rfl
-    rw [heval, hrepr]
+    rw [heval, hrepr]; rfl
   refine ⟨φ, b'', le_antisymm ?_ ?_⟩
   · intro A hA
     rw [mem_genGabidulinCode_iff] at hA
@@ -645,11 +624,11 @@ theorem codeTensorRank_genGabidulinCode_one_le
     let P : E →ₗ[F] F[X] :=
       { toFun := fun y ↦ ∑ i : Fin pb.dim, Polynomial.C (pb.basis.repr y i) * Polynomial.X ^ i.val
         map_add' := fun y₁ y₂ ↦ by
-          simp only [map_add, Finsupp.coe_add, Pi.add_apply, add_mul, Finset.sum_add_distrib]
+          simp only [map_add, FunLike.coe_add, Pi.add_apply, add_mul, Finset.sum_add_distrib]
         map_smul' := fun r y ↦ by
           simp only [RingHom.id_apply, Finset.smul_sum, Polynomial.smul_eq_C_mul]
           refine Finset.sum_congr rfl fun i _ ↦ ?_
-          rw [map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, Polynomial.C_mul,
+          rw [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, Polynomial.C_mul,
             mul_assoc] }
     have haeval_P : ∀ y : E, Polynomial.aeval pb.gen (P y) = y := fun y ↦ by
       simp only [P, LinearMap.coe_mk, AddHom.coe_mk, map_sum, map_mul, map_pow]
@@ -670,7 +649,7 @@ theorem codeTensorRank_genGabidulinCode_one_le
       rw [Polynomial.lcoeff_apply, Polynomial.coeff_C_mul_X_pow]
       exact ite_eq_right_iff.mpr fun h ↦ by have := i.isLt; omega
     let lastIdx : Fin pb.dim := ⟨n - 1, by omega⟩
-    let topCoeff : E →ₗ[F] F := (Finsupp.lapply lastIdx).comp pb.basis.repr.toLinearMap
+    let topCoeff : E →ₗ[F] F := pb.basis.coord lastIdx
     have htopCoeff_eq : ∀ y : E, topCoeff y = (P y).coeff (n - 1) := fun y ↦
       (hcoeff_P_lt y lastIdx).symm
     have hlag : ∀ a x : E, P a * P x =
@@ -1097,12 +1076,12 @@ private lemma lineSubmodule_eq_span_traceRankOneEnd
     rintro _ ⟨β, hβ, rfl⟩
     dsimp only [W]
     rw [SetLike.mem_coe, Submodule.mem_comap]
-    dsimp only [Φ, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.proj_apply]
+    dsimp only [Φ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.proj_apply]
     rw [frobCoeffEquiv_symm_traceRankOneEnd, inv_mul_cancel₀ (pow_ne_zero _ hβ)]
     exact Submodule.subset_span (Set.mem_singleton 1)
   refine le_antisymm ?_ hS_le_W
   by_contra hnot
-  rw [IsConcreteLE.not_le_iff_exists] at hnot
+  rw [not_le_iff_exists_mem_notMem] at hnot
   rcases hnot with ⟨w₀, hw₀W, hw₀S⟩
   have : Module.Projective F ((E →ₗ[F] E) ⧸ S) := Module.Projective.of_free
   obtain ⟨ℓ, hℓw₀, hℓS⟩ := Submodule.exists_dual_map_eq_bot_of_notMem hw₀S this
@@ -1136,7 +1115,7 @@ private lemma lineSubmodule_eq_span_traceRankOneEnd
       rwa [hℓS, Submodule.mem_bot] at hm
     have hℓV_fβ : ℓV ((frobCoeffEquiv F E).symm fβ) = 0 := by
       dsimp only [ℓV]
-      rw [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+      rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
       exact hℓfβ
     rw [hℓV_eq] at hℓV_fβ
     have halg0 := congrArg (algebraMap F E) hℓV_fβ
@@ -1235,7 +1214,7 @@ private lemma lineSubmodule_eq_span_traceRankOneEnd
   have hw₀_eval : ℓ w₀ = 0 := by
     have hℓw₀_eq : ℓ w₀ = ℓV ((frobCoeffEquiv F E).symm w₀) := by
       dsimp only [ℓV]
-      rw [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+      rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
     rw [hℓw₀_eq, hℓV_eq, ← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ iStar)]
     obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.mp hw₀W
     have ht1 : Algebra.trace F E (u iStar * (frobCoeffEquiv F E).symm w₀ iStar) = 0 := by
@@ -1259,24 +1238,24 @@ private lemma finrank_lineSubmodule
   have hΦ_surj : Function.Surjective Φ := fun y ↦
     ⟨frobCoeffEquiv F E (Pi.single iStar y), by
       dsimp only [Φ]
-      rw [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply,
+      rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
         LinearMap.proj_apply, Pi.single_eq_same]⟩
   have hrngΦ : LinearMap.range Φ = ⊤ := LinearMap.range_eq_top.mpr hΦ_surj
   have hnullΦ := LinearMap.finrank_range_add_finrank_ker Φ
   rw [hrngΦ, finrank_top, Module.finrank_linearMap, ← sq] at hnullΦ
   let ψ : W →ₗ[F] (F ∙ (1 : E)) :=
-    { toFun := fun w ↦ ⟨Φ w.1, w.2⟩
+    { toFun := fun w ↦ ⟨Φ w.val, w.property⟩
       map_add' := fun _ _ ↦ Subtype.ext (map_add _ _ _)
       map_smul' := fun _ _ ↦ Subtype.ext (map_smul _ _ _) }
   have hψ_surj : Function.Surjective ψ := fun ⟨y, hy⟩ ↦
     ⟨⟨frobCoeffEquiv F E (Pi.single iStar y), by
       change Φ (frobCoeffEquiv F E (Pi.single iStar y)) ∈ F ∙ (1 : E)
       dsimp only [Φ]
-      rw [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply,
+      rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
         LinearMap.proj_apply, Pi.single_eq_same]
       exact hy⟩, Subtype.ext <| by
         dsimp only [ψ, Φ, LinearMap.coe_mk, AddHom.coe_mk]
-        rw [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply,
+        rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
           LinearMap.proj_apply, Pi.single_eq_same]⟩
   let eKer : LinearMap.ker ψ ≃ₗ[F] LinearMap.ker Φ :=
     { toFun := fun ⟨⟨f, _⟩, hf⟩ ↦ ⟨f, by

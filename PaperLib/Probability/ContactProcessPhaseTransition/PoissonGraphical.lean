@@ -473,8 +473,11 @@ private theorem measurePreserving_consStream :
           rcases Finset.mem_erase.mp hn with ⟨hn0, hns⟩
           obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn0
           exact ⟨k, Finset.mem_preimage.mpr hns, rfl⟩) (fun _ _ ↦ rfl)
-    rw [Measure.map_apply measurable_consStream (MeasurableSet.pi s.countable_toSet fun i _ ↦ ht i),
-      hpre, Measure.prod_prod, Measure.infinitePi_pi _ fun k _ ↦ ht (k + 1), hprod]
+    rw [Measure.map_apply measurable_consStream
+          (MeasurableSet.pi s.countable_toSet fun i hi ↦ ht i hi),
+      hpre, Measure.prod_prod,
+      Measure.infinitePi_pi _ (s := s') fun k hk ↦
+        ht (k + 1) (show Nat.succ k ∈ s from Finset.mem_preimage.mp hk), hprod]
     split_ifs with h0
     · exact Finset.mul_prod_erase s (fun n ↦ expMeasure 1 (t n)) h0
     · rw [measure_univ, one_mul, Finset.erase_eq_of_notMem h0]
@@ -509,7 +512,7 @@ private theorem measurePreserving_prependFinset {ι : Type*} [Finite ι] [Decida
     rw [Measure.infinitePi_eq_pi]; refine (Measure.pi_eq fun t ht ↦ ?_).symm
     let c : ℝ × (ℕ → ℝ) → ℕ → ℝ := fun q ↦ consStream q.1 q.2
     let A : Set ((↥S → ℝ) × (ι → ℕ → ℝ)) := (fun p ↦ prependFinset S p.1 p.2) ⁻¹' Set.univ.pi t
-    let g (i : ↥S) (a : ℝ) : ℝ≥0∞ := poissonStreamMeasure (Prod.mk a ⁻¹' (c ⁻¹' t i.1))
+    let g (i : ↥S) (a : ℝ) : ℝ≥0∞ := poissonStreamMeasure (Prod.mk a ⁻¹' (c ⁻¹' t i.val))
     rw [Measure.map_apply (measurable_prependFinset S) (MeasurableSet.univ_pi ht),
       Measure.prod_apply ((MeasurableSet.univ_pi ht).preimage (measurable_prependFinset S))]
     have hsec (x : ↥S → ℝ) : (Measure.pi fun _ : ι ↦ poissonStreamMeasure) (Prod.mk x ⁻¹' A) =
@@ -520,10 +523,10 @@ private theorem measurePreserving_prependFinset {ι : Type*} [Finite ι] [Decida
               prependFinset, c]
             exact forall_congr' fun i ↦ by split_ifs with hi <;> rfl,
         Measure.pi_pi, ← Finset.prod_mul_prod_compl S]; congr 1
-      · rw [← Finset.prod_coe_sort S]; exact Finset.prod_congr rfl fun i _ ↦ by simp [i.2, g]
+      · rw [← Finset.prod_coe_sort S]; exact Finset.prod_congr rfl fun i _ ↦ by simp [i.property, g]
       · exact Finset.prod_congr rfl fun i hi ↦ by simp [Finset.mem_compl.mp hi]
     have hmi (i : ↥S) : Measurable (g i) := measurable_measure_prodMk_left
-      (ν := poissonStreamMeasure) ((ht i.1).preimage measurable_consStream)
+      (ν := poissonStreamMeasure) ((ht i.val).preimage measurable_consStream)
     have hmeas_prod : Measurable fun a : ↥S → ℝ ↦ ∏ i : ↥S, g i (a i) :=
       Finset.measurable_prod _ fun i _ ↦ (hmi i).comp (measurable_pi_apply i)
     have hindep : iIndepFun (fun (i : ↥S) (x : ↥S → ℝ) ↦ g i (x i))
@@ -533,23 +536,25 @@ private theorem measurePreserving_prependFinset {ι : Type*} [Finite ι] [Decida
       lintegral_prod_eq_prod_lintegral_of_indepFun Finset.univ _ hindep
         fun i ↦ (hmi i).comp (measurable_pi_apply i)]
     simp_rw [show ∀ i : ↥S, ∫⁻ x : ↥S → ℝ, g i (x i) ∂(Measure.pi fun _ : ↥S ↦ expMeasure 1) =
-        poissonStreamMeasure (t i.1) from fun i ↦ by
+        poissonStreamMeasure (t i.val) from fun i ↦ by
       rw [← Measure.infinitePi_eq_pi, ← lintegral_map (hmi i) (measurable_pi_apply i),
-        Measure.infinitePi_map_eval, ← Measure.prod_apply ((ht i.1).preimage measurable_consStream),
-        ← Measure.map_apply measurable_consStream (ht i.1), measurePreserving_consStream.map_eq]]
+        Measure.infinitePi_map_eval, ← Measure.prod_apply
+            ((ht i.val).preimage measurable_consStream),
+        ← Measure.map_apply measurable_consStream (ht i.val), measurePreserving_consStream.map_eq]]
     rw [Finset.prod_coe_sort S fun i ↦ poissonStreamMeasure (t i), Finset.prod_mul_prod_compl]
 
 private def insertAt {ι : Type*} [DecidableEq ι] {I : Finset ι} (i₀ : ι)
     (a : ℝ) (x : ↥(I.erase i₀) → ℝ) (j : ↥I) : ℝ :=
-  if hj : j.1 = i₀ then a else x ⟨j.1, Finset.mem_erase.mpr ⟨hj, j.2⟩⟩
+  if hj : j.val = i₀ then a else x ⟨j.val, Finset.mem_erase.mpr ⟨hj, j.property⟩⟩
 
 private theorem measurable_insertAt {ι : Type*} [DecidableEq ι] {I : Finset ι} (i₀ : ι) :
     Measurable fun p : ℝ × (↥(I.erase i₀) → ℝ) ↦ insertAt (I := I) i₀ p.1 p.2 :=
   measurable_pi_iff.mpr fun j ↦ by
-    by_cases hj : j.1 = i₀
+    by_cases hj : j.val = i₀
     · simp only [insertAt, hj, ↓reduceDIte]; exact measurable_fst
     · simp only [insertAt, hj, ↓reduceDIte]
-      exact (measurable_pi_apply (⟨j.1, Finset.mem_erase.mpr ⟨hj, j.2⟩⟩ : ↥(I.erase i₀))).comp
+      exact (measurable_pi_apply
+          (⟨j.val, Finset.mem_erase.mpr ⟨hj, j.property⟩⟩ : ↥(I.erase i₀))).comp
         measurable_snd
 
 private theorem measurePreserving_insertAt {ι : Type*} [DecidableEq ι] {I : Finset ι}
@@ -563,21 +568,25 @@ private theorem measurePreserving_insertAt {ι : Type*} [DecidableEq ι] {I : Fi
     refine (Measure.pi_eq fun s hs ↦ ?_).symm
     have hpre : (fun p : ℝ × (↥(I.erase i₀) → ℝ) ↦ insertAt (I := I) i₀ p.1 p.2) ⁻¹'
         Set.univ.pi s = s ⟨i₀, hi₀⟩ ×ˢ Set.univ.pi fun j : ↥(I.erase i₀) ↦
-          s ⟨j.1, Finset.mem_of_mem_erase j.2⟩ := by
+          s ⟨j.val, Finset.mem_of_mem_erase j.property⟩ := by
       ext ⟨a, x⟩; simp only [Set.mem_preimage, Set.mem_pi, Set.mem_univ, forall_const,
         Set.mem_prod, insertAt]
       refine ⟨fun h ↦ ⟨by simpa using h ⟨i₀, hi₀⟩, fun j ↦ by
-        simpa [(Finset.mem_erase.mp j.2).1] using h ⟨j.1, Finset.mem_of_mem_erase j.2⟩⟩,
+        simpa [(Finset.mem_erase.mp j.property).1] using h ⟨j.val, Finset.mem_of_mem_erase
+            j.property⟩⟩,
         fun ⟨ha, hx⟩ ⟨j, hj⟩ ↦ by split_ifs with hji; · subst hji; exact ha
                                   · exact hx ⟨j, Finset.mem_erase.mpr ⟨hji, hj⟩⟩⟩
-    have hprod : (∏ i : ↥(I.erase i₀), expMeasure 1 (s ⟨i.1, Finset.mem_of_mem_erase i.2⟩)) =
+    have hprod : (∏ i : ↥(I.erase i₀), expMeasure 1
+        (s ⟨i.val, Finset.mem_of_mem_erase i.property⟩)) =
         ∏ i ∈ (Finset.univ : Finset ↥I).erase ⟨i₀, hi₀⟩, expMeasure 1 (s i) :=
-      Finset.prod_bij (fun (j : ↥(I.erase i₀)) _ ↦ (⟨j.1, Finset.mem_of_mem_erase j.2⟩ : ↥I))
+      Finset.prod_bij (fun (j : ↥(I.erase i₀)) _ ↦
+          (⟨j.val, Finset.mem_of_mem_erase j.property⟩ : ↥I))
         (fun j _ ↦ Finset.mem_erase.mpr
-          ⟨fun h ↦ (Finset.mem_erase.mp j.2).1 (congrArg Subtype.val h), Finset.mem_univ _⟩)
+          ⟨fun h ↦ (Finset.mem_erase.mp j.property).1 (congrArg Subtype.val h), Finset.mem_univ _⟩)
         (fun _ _ _ _ h ↦ Subtype.ext (congrArg (Subtype.val : ↥I → ι) h))
-        (fun j hj ↦ ⟨⟨j.1, Finset.mem_erase.mpr ⟨fun h ↦ (Finset.mem_erase.mp hj).1 (Subtype.ext h),
-          j.2⟩⟩, Finset.mem_univ _, rfl⟩) (fun _ _ ↦ rfl)
+        (fun j hj ↦ ⟨⟨j.val, Finset.mem_erase.mpr ⟨fun h ↦ (Finset.mem_erase.mp hj).1
+            (Subtype.ext h),
+          j.property⟩⟩, Finset.mem_univ _, rfl⟩) (fun _ _ ↦ rfl)
     rw [Measure.map_apply (measurable_insertAt i₀) (MeasurableSet.univ_pi hs), hpre,
       Measure.prod_prod, Measure.pi_pi, hprod,
       Finset.mul_prod_erase Finset.univ (fun j : ↥I ↦ expMeasure 1 (s j)) (Finset.mem_univ _)]
@@ -771,16 +780,16 @@ private theorem infectedFinset_first_mark {W : Type*} [Fintype W] [DecidableEq W
     (H : SimpleGraph W) [DecidableRel H.Adj] (rate : ℝ) (ξ : Finset W)
     {i₀ : ContactStreamIndex W} (hi₀ : i₀ ∈ activeClocks H rate) {s t : ℝ} (hs : 0 < s)
     (hst : s < t) {x' : ↥((activeClocks H rate).erase i₀) → ℝ} {y : ContactGraphicalSample W}
-    (hx' : ∀ j : ↥((activeClocks H rate).erase i₀), clockRate rate j.1 * s < x' j)
+    (hx' : ∀ j : ↥((activeClocks H rate).erase i₀), clockRate rate j.val * s < x' j)
     (hy : ∀ i ∈ activeClocks H rate, ∀ k : ℕ, 0 < y i k) :
     infectedFinset H rate ξ t (prependFinset (activeClocks H rate)
         (insertAt (I := activeClocks H rate) i₀ (clockRate rate i₀ * s) x') y) =
       infectedFinset H rate (clockJump H i₀ ξ) (t - s) (prependFinset
-        ((activeClocks H rate).erase i₀) (fun j ↦ x' j - clockRate rate j.1 * s) y) := by
+        ((activeClocks H rate).erase i₀) (fun j ↦ x' j - clockRate rate j.val * s) y) := by
   let I := activeClocks H rate; let J := I.erase i₀
   let r : ContactStreamIndex W → ℝ := clockRate rate
   let ω := prependFinset I (insertAt (I := I) i₀ (r i₀ * s) x') y
-  let ω' := prependFinset J (fun j ↦ x' j - r j.1 * s) y
+  let ω' := prependFinset J (fun j ↦ x' j - r j.val * s) y
   let E := canonicalHarrisEnv rate ω; let E' := canonicalHarrisEnv rate ω'
   have hr₀ : 0 < r i₀ := clockRate_pos H hi₀; have hi₀I : i₀ ∈ I := hi₀
   have hω_i₀ : ω i₀ = consStream (r i₀ * s) (y i₀) := by simp [ω, prependFinset, hi₀I, insertAt]
@@ -986,15 +995,16 @@ private theorem intervalIntegrable_of_abs_le {g : ℝ → ℝ} {a b : ℝ} (hg :
 private def firstMarkEvent {W : Type*} [Fintype W] [DecidableEq W] (H : SimpleGraph W)
     [DecidableRel H.Adj] (rate t : ℝ) (i₀ : ↥(activeClocks H rate)) :
     Set (↥(activeClocks H rate) → ℝ) :=
-  {x | 0 < x i₀ ∧ x i₀ < clockRate rate i₀.1 * t ∧
-    ∀ j : ↥(activeClocks H rate), j ≠ i₀ → x i₀ / clockRate rate i₀.1 < x j / clockRate rate j.1}
+  {x | 0 < x i₀ ∧ x i₀ < clockRate rate i₀.val * t ∧
+    ∀ j : ↥(activeClocks H rate), j ≠ i₀ →
+        x i₀ / clockRate rate i₀.val < x j / clockRate rate j.val}
 
 private theorem measurableSet_firstMarkEvent {W : Type*} [Fintype W] [DecidableEq W]
     (H : SimpleGraph W) [DecidableRel H.Adj] (rate t : ℝ) (i₀ : ↥(activeClocks H rate)) :
     MeasurableSet (firstMarkEvent H rate t i₀) := by
-  rw [show firstMarkEvent H rate t i₀ = {x | 0 < x i₀} ∩ {x | x i₀ < clockRate rate i₀.1 * t} ∩
+  rw [show firstMarkEvent H rate t i₀ = {x | 0 < x i₀} ∩ {x | x i₀ < clockRate rate i₀.val * t} ∩
       ⋂ (j : ↥(activeClocks H rate)) (_ : j ≠ i₀),
-        {x | x i₀ / clockRate rate i₀.1 < x j / clockRate rate j.1} from by
+        {x | x i₀ / clockRate rate i₀.val < x j / clockRate rate j.val} from by
           ext; simp [firstMarkEvent, and_assoc]]
   exact ((measurableSet_lt measurable_const (measurable_pi_apply i₀)).inter
     (measurableSet_lt (measurable_pi_apply i₀) measurable_const)).inter
@@ -1006,7 +1016,7 @@ private theorem ae_cover_firstMark {W : Type*} [Fintype W] [DecidableEq W]
     (H : SimpleGraph W) [DecidableRel H.Adj] (rate t : ℝ) :
     let I := activeClocks H rate
     ∀ᵐ x ∂(Measure.pi fun _ : ↥I ↦ expMeasure 1),
-      x ∈ (Set.univ.pi fun i : ↥I ↦ Set.Ioi (clockRate rate i.1 * t)) ∪
+      x ∈ (Set.univ.pi fun i : ↥I ↦ Set.Ioi (clockRate rate i.val * t)) ∪
         ⋃ i₀ : ↥I, firstMarkEvent H rate t i₀ := by
   intro I; let _ : IsProbabilityMeasure (expMeasure 1) := isProbabilityMeasure_expMeasure one_pos
   let μ_I : Measure (↥I → ℝ) := Measure.pi fun _ : ↥I ↦ expMeasure 1
@@ -1014,36 +1024,38 @@ private theorem ae_cover_firstMark {W : Type*} [Fintype W] [DecidableEq W]
     (Measure.infinitePi_eq_pi _).symm
   have hpos : ∀ᵐ x ∂μ_I, ∀ i : ↥I, 0 < x i := ae_all_iff.mpr fun i ↦ ae_pos_of_hasLaw_expMeasure
     ⟨(measurable_pi_apply i).aemeasurable, by rw [hμ_inf, Measure.infinitePi_map_eval]⟩
-  have hnet : ∀ᵐ x ∂μ_I, ∀ i : ↥I, x i ≠ clockRate rate i.1 * t := ae_all_iff.mpr fun i ↦ by
-    rw [ae_iff, show {x : ↥I → ℝ | ¬ x i ≠ clockRate rate i.1 * t} =
-        (fun x : ↥I → ℝ ↦ x i) ⁻¹' {clockRate rate i.1 * t} from by ext; simp,
+  have hnet : ∀ᵐ x ∂μ_I, ∀ i : ↥I, x i ≠ clockRate rate i.val * t := ae_all_iff.mpr fun i ↦ by
+    rw [ae_iff, show {x : ↥I → ℝ | ¬ x i ≠ clockRate rate i.val * t} =
+        (fun x : ↥I → ℝ ↦ x i) ⁻¹' {clockRate rate i.val * t} from by ext; simp,
       ← Measure.map_apply (measurable_pi_apply i) (measurableSet_singleton _), hμ_inf,
       Measure.infinitePi_map_eval]; exact measure_singleton _
   have hnepair : ∀ᵐ x ∂μ_I, ∀ i₁ i₂ : ↥I, i₁ ≠ i₂ →
-      x i₁ / clockRate rate i₁.1 ≠ x i₂ / clockRate rate i₂.1 :=
+      x i₁ / clockRate rate i₁.val ≠ x i₂ / clockRate rate i₂.val :=
     ae_all_iff.mpr fun i₁ ↦ ae_all_iff.mpr fun i₂ ↦ by
       by_cases hne : i₁ = i₂
       · exact ae_of_all _ fun _ h ↦ absurd hne h
-      · have hr2 := clockRate_pos H i₂.2; rw [hμ_inf]
+      · have hr2 := clockRate_pos H i₂.property; rw [hμ_inf]
         filter_upwards [ae_ne_of_infinitePi_null (μ := expMeasure 1) hne
-          (measurable_id.div_const (clockRate rate i₁.1))
-          (measurable_id.div_const (clockRate rate i₂.1)) fun c ↦ by
-            rw [show {a : ℝ | id a / clockRate rate i₂.1 = c} = {c * clockRate rate i₂.1} from by
+          (measurable_id.div_const (clockRate rate i₁.val))
+          (measurable_id.div_const (clockRate rate i₂.val)) fun c ↦ by
+            rw [show {a : ℝ | id a / clockRate rate i₂.val = c} =
+                {c * clockRate rate i₂.val} from by
               ext; simp [div_eq_iff hr2.ne']]; exact measure_singleton _] with x hx _; exact hx
   filter_upwards [hpos, hnet, hnepair] with x hxpos hxnet hxpair
-  by_cases hx0 : x ∈ Set.univ.pi fun i : ↥I ↦ Set.Ioi (clockRate rate i.1 * t)
+  by_cases hx0 : x ∈ Set.univ.pi fun i : ↥I ↦ Set.Ioi (clockRate rate i.val * t)
   · exact .inl hx0
   · right
-    have ⟨i_le, hi_le⟩ : ∃ i : ↥I, x i ≤ clockRate rate i.1 * t := by
+    have ⟨i_le, hi_le⟩ : ∃ i : ↥I, x i ≤ clockRate rate i.val * t := by
       simpa only [Set.mem_pi, Set.mem_univ, Set.mem_Ioi, forall_true_left, not_forall, not_lt]
         using hx0
     obtain ⟨i₀, _, hi₀min⟩ := Finset.exists_min_image Finset.univ
-      (fun i : ↥I ↦ x i / clockRate rate i.1) ⟨i_le, Finset.mem_univ _⟩
+      (fun i : ↥I ↦ x i / clockRate rate i.val) ⟨i_le, Finset.mem_univ _⟩
     refine Set.mem_iUnion.mpr ⟨i₀, hxpos i₀, ?_, fun j hj ↦
       lt_of_le_of_ne (hi₀min j (Finset.mem_univ _)) (hxpair i₀ j hj.symm)⟩
-    have hle_t : x i₀ / clockRate rate i₀.1 ≤ t := (hi₀min i_le (Finset.mem_univ _)).trans
-      ((div_le_iff₀ (clockRate_pos H i_le.2)).mpr (by linarith))
-    exact lt_of_le_of_ne (by linarith [(div_le_iff₀ (clockRate_pos H i₀.2)).mp hle_t]) (hxnet i₀)
+    have hle_t : x i₀ / clockRate rate i₀.val ≤ t := (hi₀min i_le (Finset.mem_univ _)).trans
+      ((div_le_iff₀ (clockRate_pos H i_le.property)).mpr (by linarith))
+    exact lt_of_le_of_ne (by linarith [(div_le_iff₀ (clockRate_pos H i₀.property)).mp hle_t])
+        (hxnet i₀)
 
 private theorem integral_firstMark_branch {W : Type*} [Fintype W] [DecidableEq W]
     (H : SimpleGraph W) [DecidableRel H.Adj] (rate : ℝ) (f : Finset W → ℝ) (ξ : Finset W)
@@ -1053,21 +1065,21 @@ private theorem integral_firstMark_branch {W : Type*} [Fintype W] [DecidableEq W
         Set.indicator (firstMarkEvent H rate t i₀ ×ˢ Set.univ)
           (fun p ↦ f (infectedFinset H rate ξ t (prependFinset I p.1 p.2))) p
         ∂((Measure.pi fun _ : ↥I ↦ expMeasure 1).prod (contactGraphicalMeasure W)) =
-      ∫ s in (0 : ℝ)..t, clockRate rate i₀.1 * Real.exp (-Λ * s) *
-        ∫ ω, f (infectedFinset H rate (clockJump H i₀.1 ξ) (t - s) ω)
+      ∫ s in (0 : ℝ)..t, clockRate rate i₀.val * Real.exp (-Λ * s) *
+        ∫ ω, f (infectedFinset H rate (clockJump H i₀.val ξ) (t - s) ω)
           ∂(contactGraphicalMeasure W) := by
   intro I Λ; let _ : IsProbabilityMeasure (expMeasure 1) := isProbabilityMeasure_expMeasure one_pos
   let μ_I : Measure (↥I → ℝ) := Measure.pi fun _ : ↥I ↦ expMeasure 1
-  let μ_Ω := contactGraphicalMeasure W; let J := I.erase i₀.1
+  let μ_Ω := contactGraphicalMeasure W; let J := I.erase i₀.val
   let μ_J : Measure (↥J → ℝ) := Measure.pi fun _ : ↥J ↦ expMeasure 1
-  let r₀ : ℝ := clockRate rate i₀.1; have hr₀ : 0 < r₀ := clockRate_pos H i₀.2
+  let r₀ : ℝ := clockRate rate i₀.val; have hr₀ : 0 < r₀ := clockRate_pos H i₀.property
   let E₁ := firstMarkEvent H rate t i₀
   let G : (↥I → ℝ) × ContactGraphicalSample W → ℝ :=
     fun p ↦ f (infectedFinset H rate ξ t (prependFinset I p.1 p.2))
   let ψ : ℝ × ((↥J → ℝ) × ContactGraphicalSample W) → (↥I → ℝ) × ContactGraphicalSample W :=
-    fun q ↦ (insertAt (I := I) i₀.1 q.1 q.2.1, q.2.2)
+    fun q ↦ (insertAt (I := I) i₀.val q.1 q.2.1, q.2.2)
   have hmp_ψ : MeasurePreserving ψ ((expMeasure 1).prod (μ_J.prod μ_Ω)) (μ_I.prod μ_Ω) :=
-    ((measurePreserving_insertAt i₀.1 i₀.2).prod (MeasurePreserving.id μ_Ω)).comp
+    ((measurePreserving_insertAt i₀.val i₀.property).prod (MeasurePreserving.id μ_Ω)).comp
       (measurePreserving_prodAssoc (expMeasure 1) μ_J μ_Ω).symm
   have hind_int : Integrable (Set.indicator (E₁ ×ˢ Set.univ) G) (μ_I.prod μ_Ω) :=
     (integrable_prepend_infectedFinset H rate f ξ t I).indicator
@@ -1090,33 +1102,34 @@ private theorem integral_firstMark_branch {W : Type*} [Fintype W] [DecidableEq W
   have hinner (a : ℝ) (ha : a ∈ Set.Ioo 0 (r₀ * t)) :
       (∫ q : (↥J → ℝ) × ContactGraphicalSample W,
           Set.indicator (E₁ ×ˢ Set.univ) G (ψ (a, q)) ∂(μ_J.prod μ_Ω)) =
-        Real.exp (-(∑ j : ↥J, clockRate rate j.1 * (a / r₀))) *
-          ∫ ω, f (infectedFinset H rate (clockJump H i₀.1 ξ) (t - a / r₀) ω) ∂μ_Ω := by
+        Real.exp (-(∑ j : ↥J, clockRate rate j.val * (a / r₀))) *
+          ∫ ω, f (infectedFinset H rate (clockJump H i₀.val ξ) (t - a / r₀) ω) ∂μ_Ω := by
     let s : ℝ := a / r₀; have hs : 0 < s := div_pos ha.1 hr₀
     have hst : s < t := (div_lt_iff₀ hr₀).mpr (by linarith [ha.2])
-    let B : Set (↥J → ℝ) := Set.univ.pi fun j : ↥J ↦ Set.Ioi (clockRate rate j.1 * s)
+    let B : Set (↥J → ℝ) := Set.univ.pi fun j : ↥J ↦ Set.Ioi (clockRate rate j.val * s)
     have hmem_iff (q : (↥J → ℝ) × ContactGraphicalSample W) :
         ψ (a, q) ∈ E₁ ×ˢ Set.univ ↔ q.1 ∈ B := by
       simp only [Set.mem_prod, Set.mem_univ, and_true, E₁, firstMarkEvent, B, Set.mem_ofPred_eq,
-        Set.mem_pi, Set.mem_Ioi, ψ, show insertAt (I := I) i₀.1 a q.1 i₀ = a by simp [insertAt]]
-      have ha2 : a < clockRate rate i₀.1 * t := ha.2; simp only [ha.1, ha2, true_and]
+        Set.mem_pi, Set.mem_Ioi, ψ, show insertAt (I := I) i₀.val a q.1 i₀ = a by simp [insertAt]]
+      have ha2 : a < clockRate rate i₀.val * t := ha.2; simp only [ha.1, ha2, true_and]
       refine ⟨fun h j _ ↦ ?_, fun h j hj ↦ ?_⟩
-      · have hne := (Finset.mem_erase.mp j.2).1; have hjI := Finset.mem_of_mem_erase j.2
-        have hlt := h ⟨j.1, hjI⟩ (fun heq ↦ hne (congrArg Subtype.val heq))
-        rw [show insertAt (I := I) i₀.1 a q.1 ⟨j.1, hjI⟩ = q.1 j by simp [insertAt, hne]] at hlt
+      · have hne := (Finset.mem_erase.mp j.property).1; have hjI :=
+          Finset.mem_of_mem_erase j.property
+        have hlt := h ⟨j.val, hjI⟩ (fun heq ↦ hne (congrArg Subtype.val heq))
+        rw [show insertAt (I := I) i₀.val a q.1 ⟨j.val, hjI⟩ = q.1 j by simp [insertAt, hne]] at hlt
         dsimp only [s, r₀] at *; linarith [(lt_div_iff₀ (clockRate_pos H hjI)).mp hlt]
-      · have hne : j.1 ≠ i₀.1 := fun heq ↦ hj (Subtype.ext heq)
-        have hjJ : j.1 ∈ J := Finset.mem_erase.mpr ⟨hne, j.2⟩
-        rw [show insertAt (I := I) i₀.1 a q.1 j = q.1 ⟨j.1, hjJ⟩ by simp [insertAt, hne]]
-        exact (lt_div_iff₀ (clockRate_pos H j.2)).mpr (by
-          have hlt : clockRate rate j.1 * (a / clockRate rate i₀.1) < q.1 ⟨j.1, hjJ⟩ :=
-            h ⟨j.1, hjJ⟩ trivial
+      · have hne : j.val ≠ i₀.val := fun heq ↦ hj (Subtype.ext heq)
+        have hjJ : j.val ∈ J := Finset.mem_erase.mpr ⟨hne, j.property⟩
+        rw [show insertAt (I := I) i₀.val a q.1 j = q.1 ⟨j.val, hjJ⟩ by simp [insertAt, hne]]
+        exact (lt_div_iff₀ (clockRate_pos H j.property)).mpr (by
+          have hlt : clockRate rate j.val * (a / clockRate rate i₀.val) < q.1 ⟨j.val, hjJ⟩ :=
+            h ⟨j.val, hjJ⟩ trivial
           linarith)
-    let shift : (↥J → ℝ) → (↥J → ℝ) := fun x' j ↦ x' j - clockRate rate j.1 * s
+    let shift : (↥J → ℝ) → (↥J → ℝ) := fun x' j ↦ x' j - clockRate rate j.val * s
     have hshift : Measurable shift :=
       measurable_pi_iff.mpr fun j ↦ (measurable_pi_apply j).sub measurable_const
     let F : (↥J → ℝ) × ContactGraphicalSample W → ℝ :=
-      fun q ↦ f (infectedFinset H rate (clockJump H i₀.1 ξ) (t - s) (prependFinset J q.1 q.2))
+      fun q ↦ f (infectedFinset H rate (clockJump H i₀.val ξ) (t - s) (prependFinset J q.1 q.2))
     have hcongr_ae : (fun q : (↥J → ℝ) × ContactGraphicalSample W ↦
         Set.indicator (E₁ ×ˢ Set.univ) G (ψ (a, q))) =ᵐ[μ_J.prod μ_Ω]
         Set.indicator (B ×ˢ Set.univ) (fun q ↦ F (Prod.map shift id q)) := by
@@ -1126,7 +1139,7 @@ private theorem integral_firstMark_branch {W : Type*} [Fintype W] [DecidableEq W
           Set.indicator_of_mem (s := B ×ˢ Set.univ) ⟨hx', Set.mem_univ _⟩]
         dsimp only [G, F, ψ, shift, Prod.map, id]
         rw [show a = r₀ * s from (mul_div_cancel₀ a hr₀.ne').symm]
-        exact congrArg f (infectedFinset_first_mark H rate ξ i₀.2 hs hst
+        exact congrArg f (infectedFinset_first_mark H rate ξ i₀.property hs hst
           (fun j ↦ hx' j (Set.mem_univ _)) hy)
       · rw [Set.indicator_of_notMem (fun h ↦ hx' ((hmem_iff (x', y)).mp h)),
           Set.indicator_of_notMem (s := B ×ˢ Set.univ) (fun h ↦ hx' h.1)]
@@ -1137,19 +1150,19 @@ private theorem integral_firstMark_branch {W : Type*} [Fintype W] [DecidableEq W
         (measurable_comp_infectedFinset H rate f _ (measurable_prependFinset J)
           measurable_const).aestronglyMeasurable,
       ← Measure.map_prod_map _ _ hshift measurable_id, Measure.map_id,
-      map_sub_restrict_pi_expMeasure_one (fun j : ↥J ↦ clockRate rate j.1 * s)
-        (fun j ↦ mul_nonneg (clockRate_pos H (Finset.mem_of_mem_erase j.2)).le hs.le),
+      map_sub_restrict_pi_expMeasure_one (fun j : ↥J ↦ clockRate rate j.val * s)
+        (fun j ↦ mul_nonneg (clockRate_pos H (Finset.mem_of_mem_erase j.property)).le hs.le),
       Measure.prod_smul_left, integral_smul_measure, ENNReal.toReal_ofReal (Real.exp_nonneg _),
-      smul_eq_mul, integral_prepend_infectedFinset H rate f (clockJump H i₀.1 ξ) (t - s) J]
+      smul_eq_mul, integral_prepend_infectedFinset H rate f (clockJump H i₀.val ξ) (t - s) J]
   have hcongr_Ioo : Set.EqOn
       (fun a ↦ Real.exp (-a) * ∫ q : (↥J → ℝ) × ContactGraphicalSample W,
         Set.indicator (E₁ ×ˢ Set.univ) G (ψ (a, q)) ∂(μ_J.prod μ_Ω))
       (fun a ↦ Real.exp (-Λ * (a / r₀)) *
-        ∫ ω, f (infectedFinset H rate (clockJump H i₀.1 ξ) (t - a / r₀) ω) ∂μ_Ω)
+        ∫ ω, f (infectedFinset H rate (clockJump H i₀.val ξ) (t - a / r₀) ω) ∂μ_Ω)
       (Set.Ioo 0 (r₀ * t)) := fun a ha ↦ by
     dsimp only; rw [hinner a ha, ← mul_assoc, ← Real.exp_add]; congr 2
     have hsplit : r₀ + ∑ j ∈ J, clockRate rate j = Λ :=
-      Finset.add_sum_erase I (fun j ↦ clockRate rate j) i₀.2
+      Finset.add_sum_erase I (fun j ↦ clockRate rate j) i₀.property
     rw [← Finset.sum_mul, Finset.sum_coe_sort J (fun j ↦ clockRate rate j)]
     linear_combination (mul_div_cancel₀ a hr₀.ne') - (a / r₀) * hsplit
   rw [setIntegral_eq_of_subset_of_ae_sdiff_eq_zero (s := Set.Ioo 0 (r₀ * t))
@@ -1159,12 +1172,12 @@ private theorem integral_firstMark_branch {W : Type*} [Fintype W] [DecidableEq W
       have h0 (q : (↥J → ℝ) × ContactGraphicalSample W) :
           Set.indicator (E₁ ×ˢ Set.univ) G (ψ (a, q)) = 0 := Set.indicator_of_notMem (fun h ↦ by
         have hlt := h.1.2.1; dsimp only [ψ] at hlt
-        rw [show insertAt (I := I) i₀.1 a q.1 i₀ = a by simp [insertAt]] at hlt; linarith) _
+        rw [show insertAt (I := I) i₀.val a q.1 i₀ = a by simp [insertAt]] at hlt; linarith) _
       simp_rw [h0]; rw [integral_zero, mul_zero]),
     setIntegral_congr_fun measurableSet_Ioo hcongr_Ioo,
     ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le (mul_nonneg hr₀.le ht)]
   have hsub := intervalIntegral.integral_comp_mul_left (f := fun a ↦ Real.exp (-Λ * (a / r₀)) *
-      ∫ ω, f (infectedFinset H rate (clockJump H i₀.1 ξ) (t - a / r₀) ω) ∂μ_Ω)
+      ∫ ω, f (infectedFinset H rate (clockJump H i₀.val ξ) (t - a / r₀) ω) ∂μ_Ω)
     (a := 0) (b := t) hr₀.ne'
   simp only [mul_zero, mul_div_cancel_left₀ _ hr₀.ne', smul_eq_mul] at hsub
   have hmul := congrArg (r₀ * ·) hsub
@@ -1183,7 +1196,7 @@ private theorem graphicalExpect_integral_eq {W : Type*} [Fintype W] [DecidableEq
   let _ : IsProbabilityMeasure (expMeasure 1) := isProbabilityMeasure_expMeasure one_pos
   let μ_I : Measure (↥I → ℝ) := Measure.pi fun _ : ↥I ↦ expMeasure 1
   let μ_Ω := contactGraphicalMeasure W
-  let E₀ := Set.univ.pi fun i : ↥I ↦ Set.Ioi (clockRate rate i.1 * t)
+  let E₀ := Set.univ.pi fun i : ↥I ↦ Set.Ioi (clockRate rate i.val * t)
   let G : (↥I → ℝ) × ContactGraphicalSample W → ℝ :=
     fun p ↦ f (infectedFinset H rate ξ t (prependFinset I p.1 p.2))
   have hG_int : Integrable G (μ_I.prod μ_Ω) := integrable_prepend_infectedFinset H rate f ξ t I
@@ -1218,10 +1231,10 @@ private theorem graphicalExpect_integral_eq {W : Type*} [Fintype W] [DecidableEq
         · rw [Set.indicator_of_notMem h, Set.indicator_of_notMem h],
       integral_indicator (hE₀_meas.prod MeasurableSet.univ), setIntegral_const, smul_eq_mul,
       measureReal_def, Measure.prod_prod, measure_univ, mul_one, Measure.pi_pi]
-    simp_rw [show ∀ i : ↥I, expMeasure 1 (Set.Ioi (clockRate rate i.1 * t)) =
-      ENNReal.ofReal (Real.exp (-(clockRate rate i.1 * t))) from fun i ↦ by
+    simp_rw [show ∀ i : ↥I, expMeasure 1 (Set.Ioi (clockRate rate i.val * t)) =
+      ENNReal.ofReal (Real.exp (-(clockRate rate i.val * t))) from fun i ↦ by
         rw [measure_Ioi_expMeasure one_pos,
-          ite_eq_left (mul_nonneg (clockRate_pos H i.2).le ht), one_mul]]
+          ite_eq_left (mul_nonneg (clockRate_pos H i.property).le ht), one_mul]]
     rw [← ENNReal.ofReal_prod_of_nonneg (fun _ _ ↦ Real.exp_nonneg _), ← Real.exp_sum,
       ENNReal.toReal_ofReal (Real.exp_nonneg _), Finset.sum_neg_distrib, ← Finset.sum_mul,
       Finset.sum_coe_sort I fun i ↦ clockRate rate i, neg_mul]
@@ -1239,12 +1252,12 @@ private theorem graphicalExpect_integral_eq {W : Type*} [Fintype W] [DecidableEq
           simpa only [Finset.sum_apply] using integral_finsetSum Finset.univ fun i₀ _ ↦ hE₁_int i₀,
       hterm0, Finset.sum_congr rfl fun i₀ _ ↦ integral_firstMark_branch H rate f ξ ht i₀]; congr 1
     rw [← intervalIntegral.integral_finsetSum fun i₀ _ ↦
-      ((show IntervalIntegrable (fun s ↦ u (t - s) (clockJump H i₀.1 ξ)) volume 0 t by
+      ((show IntervalIntegrable (fun s ↦ u (t - s) (clockJump H i₀.val ξ)) volume 0 t by
         simpa using ((intervalIntegrable_of_abs_le (a := 0) (b := t)
-          (stronglyMeasurable_graphicalExpect H rate f (clockJump H i₀.1 ξ))
+          (stronglyMeasurable_graphicalExpect H rate f (clockJump H i₀.val ξ))
           (∑ ζ : Finset W, |f ζ|)
           (ae_of_all _ (abs_graphicalExpect_le H rate f _))).comp_sub_left t).symm).continuousOn_mul
-        (show Continuous fun s : ℝ ↦ clockRate rate i₀.1 * Real.exp (-Λ * s) by
+        (show Continuous fun s : ℝ ↦ clockRate rate i₀.val * Real.exp (-Λ * s) by
           fun_prop).continuousOn)]
     congr 1; funext s
     rw [← Finset.sum_coe_sort I fun i ↦ clockRate rate i * u (t - s) (clockJump H i ξ),
@@ -1450,9 +1463,10 @@ theorem contactGraphicalMeasure_real_nonempty_infectedSet_eq_exhaustionSurvProb 
       have hex : ∀ x ∈ F₀, ∃ n : ℕ, x ∈ F n := fun x _ ↦ by
         obtain ⟨k, rfl⟩ := hg x; exact ⟨k + 1, Finset.mem_union_right _
           (Finset.mem_image.mpr ⟨k, Finset.mem_range.mpr (Nat.lt_succ_self k), rfl⟩)⟩
-      choose idx hidx using hex; let N : ℕ := F₀.attach.sup fun x ↦ idx x.1 x.2
+      choose idx hidx using hex; let N : ℕ := F₀.attach.sup fun x ↦ idx x.val x.property
       have hF₀N : F₀ ⊆ F N := fun x hx ↦
-        hF_mono (Finset.le_sup (f := fun z : ↥F₀ ↦ idx z.1 z.2) (Finset.mem_attach F₀ ⟨x, hx⟩))
+        hF_mono (Finset.le_sup (f :=
+            fun z : ↥F₀ ↦ idx z.val z.property) (Finset.mem_attach F₀ ⟨x, hx⟩))
           (hidx x hx)
       let _ : Fintype ↥(F₀ : Set V) := F₀.fintypeCoeSort
       exact Set.mem_iUnion.mpr ⟨N, hE_fin_mono hF₀N ⟨⟨v, hv₀⟩, ⟨u, hu₀⟩,

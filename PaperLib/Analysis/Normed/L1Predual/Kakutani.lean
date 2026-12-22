@@ -37,6 +37,8 @@ isometric to `Lp ℝ 1 μ` for a Borel measure `μ` on a disjoint union of copie
 - Joram Lindenstrauss and Lior Tzafriri, *Classical Banach Spaces II: Function Spaces*,
   Ergebnisse der Mathematik und ihrer Grenzgebiete, vol. 97, Springer, Berlin–Heidelberg (1979),
   Theorem 1.b.2, DOI: `10.1007/978-3-642-66557-8`.
+* Abraham Rueda Zoca, *A characterisation of $L_1$-preduals in terms of extending Lipschitz
+  maps*, arXiv:2104.06738 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -106,10 +108,10 @@ private lemma comp_eq_of_clopen_eq {p q : A.Comp} (h : A.clopen p = A.clopen q) 
   apply A.kakutaniEquiv.injective
   ext φ
   rw [A.kakutaniEquiv_apply_comp, A.kakutaniEquiv_apply_comp]
-  have hiff : φ.1 p = true ↔ φ.1 q = true := by
+  have hiff : φ.val p = true ↔ φ.val q = true := by
     change φ ∈ A.clopen p ↔ φ ∈ A.clopen q
     rw [h]
-  by_cases hp : φ.1 p = true
+  by_cases hp : φ.val p = true
   · rw [ite_eq_left hp, ite_eq_left (hiff.mp hp)]
   · rw [ite_eq_right fun h' ↦ (hp h').elim, ite_eq_right fun h' ↦ (hp (hiff.mpr h')).elim]
 
@@ -690,7 +692,7 @@ private lemma norm_lProj_bandLi {f : E} (hf : A.IsPos f) (p : A.Comp)
     refine integral_congr_ae ?_
     filter_upwards [hmem.coeFn_toLp] with φ hφ
     rw [hφ, A.kakutaniEquiv_mProj]
-    by_cases h1 : φ.1 p = true
+    by_cases h1 : φ.val p = true
     · have h2 : φ ∈ A.clopen p := h1
       rw [ite_eq_left h1, indicator_of_mem h2]
     · have h2 : φ ∉ A.clopen p := h1
@@ -721,7 +723,8 @@ private lemma exists_rnDeriv_decomp {f g : E} (hf : A.IsPos f) (hg : A.IsPos g) 
       exact ENNReal.ofReal_toReal_le
     exact (lintegral_mono hle).trans_lt (Measure.lintegral_rnDeriv_lt_top μg μf)
   have hr : MemLp r 1 μf := by
-    rw [memLp_iff, eLpNorm_one_eq_lintegral_eNorm hr_meas.aestronglyMeasurable]
+    rw [memLp_iff_eLpNorm_of_ne_zero one_ne_zero,
+      eLpNorm_one_eq_lintegral_eNorm hr_meas.aestronglyMeasurable]
     exact hr_fin
   let g_ac : E := A.bandLi hf (hr.toLp r)
   have hdual_ac : ∀ u : StrongDual ℝ E,
@@ -871,7 +874,7 @@ private lemma norm_finset_sum_bandLi {ι : Type*} {f : ι → E} (hf : ∀ i, A.
       intro i hi
       have hne : a ≠ i := fun heq ↦ ha (heq ▸ hi)
       exact hmut hne
-    choose T hT_meas hT_a hT_i using fun i : s ↦ hsep_each i.1 i.2
+    choose T hT_meas hT_a hT_i using fun i : s ↦ hsep_each i.val i.property
     let S : Set A.StoneSpace := ⋂ i : s, (T i)ᶜ
     have hS_meas : MeasurableSet S := MeasurableSet.iInter fun i ↦ (hT_meas i).compl
     have hSa : A.posMeasure (hf a) Sᶜ = 0 := by
@@ -1055,7 +1058,7 @@ theorem dualAMSpace_isL1Predual (A : DualAMSpace E) :
       Nonempty (E ≃ₗᵢ[ℝ] Lp ℝ 1 μ) := by
   let PosNZ := { f : E // A.IsPos f ∧ f ≠ 0 }
   let IsMutSing : Set PosNZ → Prop :=
-    fun S ↦ S.Pairwise fun x y ↦ A.posMeasure x.2.1 ⟂ₘ A.posMeasure y.2.1
+    fun S ↦ S.Pairwise fun x y ↦ A.posMeasure x.property.1 ⟂ₘ A.posMeasure y.property.1
   have hzorn : ∃ M : Set PosNZ, Maximal IsMutSing M := by
     refine zorn_subset { S : Set PosNZ | IsMutSing S } fun c hc_sub hc_chain ↦ ?_
     refine ⟨⋃₀ c, ?_, fun S hS ↦ subset_sUnion_of_mem hS⟩
@@ -1067,11 +1070,11 @@ theorem dualAMSpace_isL1Predual (A : DualAMSpace E) :
     · exact hc_sub hS₁c hxS₁ (h21 hyS₂) hne
   obtain ⟨M, hM_max⟩ := hzorn
   let I : Type u := M
-  let f : I → E := fun i ↦ i.1.1
-  have hf : ∀ i : I, A.IsPos (f i) := fun i ↦ i.1.2.1
+  let f : I → E := fun i ↦ i.val.val
+  have hf : ∀ i : I, A.IsPos (f i) := fun i ↦ i.val.property.1
   let μ_i : I → Measure A.StoneSpace := fun i ↦ A.posMeasure (hf i)
   have hmut : Pairwise fun i j : I ↦ μ_i i ⟂ₘ μ_i j := fun i j hij ↦
-    hM_max.prop i.2 j.2 (fun h ↦ hij (Subtype.ext h))
+    hM_max.prop i.property j.property (fun h ↦ hij (Subtype.ext h))
   let α : Type u := Σ _ : I, A.StoneSpace
   let ν_map : I → Measure α :=
     fun i ↦ (μ_i i).map (Sigma.mk (β := fun _ : I ↦ A.StoneSpace) i)
@@ -1086,7 +1089,7 @@ theorem dualAMSpace_isL1Predual (A : DualAMSpace E) :
     intro H i
     have haesm : AEStronglyMeasurable (fun φ ↦ (H : α → ℝ) ⟨i, φ⟩) (μ_i i) :=
       (Lp.aestronglyMeasurable H).comp_quasiMeasurePreserving (hqmp i)
-    rw [memLp_iff, eLpNorm_one_eq_lintegral_eNorm haesm]
+    rw [memLp_iff_eLpNorm_of_ne_zero one_ne_zero, eLpNorm_one_eq_lintegral_eNorm haesm]
     have hmap : ∫⁻ φ, ‖(H : α → ℝ) ⟨i, φ⟩‖ₑ ∂(μ_i i) =
         ∫⁻ x, ‖(H : α → ℝ) x‖ₑ ∂(ν_map i) :=
       (lintegral_map' ((Lp.aestronglyMeasurable H).eNorm.mono_ac
@@ -1263,13 +1266,14 @@ theorem dualAMSpace_isL1Predual (A : DualAMSpace E) :
       linarith [norm_nonneg (g - ∑ i ∈ F, g_ac i)]
     have hsummable_h : Summable (fun i : I ↦ ‖h_i i‖) :=
       summable_of_sum_le (fun _ ↦ norm_nonneg _) hsum_h_le
-    let H_fun : α → ℝ := fun x ↦ r x.1 x.2
+    let H_fun : α → ℝ := fun x ↦ r x.fst x.snd
     have hH_meas : Measurable H_fun := by
       intro s hs
       refine MeasurableSpace.measurableSet_iInf.mpr fun i ↦ ?_
       exact (Measure.measurable_rnDeriv μg (μ_i i)).ennreal_toReal hs
     have hH_memLp : MemLp H_fun 1 μ := by
-      rw [memLp_iff, eLpNorm_one_eq_lintegral_eNorm hH_meas.aestronglyMeasurable]
+      rw [memLp_iff_eLpNorm_of_ne_zero one_ne_zero,
+        eLpNorm_one_eq_lintegral_eNorm hH_meas.aestronglyMeasurable]
       dsimp only [μ]
       rw [lintegral_sum_measure]
       have hterm : ∀ i : I,

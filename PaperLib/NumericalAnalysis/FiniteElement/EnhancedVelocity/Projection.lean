@@ -33,6 +33,12 @@ for all $w \in W_h$, and proves the optimal $O(h)$ $L^2(\Omega)$ interpolation e
 * `PaperLib.FiniteElement.piStar_sub_norm_sq_le`, `PaperLib.FiniteElement.piStar_sub_norm_le`:
   global $L^2(\Omega)$ interpolation error bounds
   $\|\mathbf{q} - \Pi^* \mathbf{q}\|_{L^2(\Omega)} \le 4 h \|\nabla \mathbf{q}\|_{L^2(\Omega)}$.
+
+## References
+
+* Yerlan Amanbek, Mary F. Wheeler, *A priori error analysis for transient problems using
+  Enhanced Velocity approach in the discrete-time setting*, arXiv:1812.04809 (2018) (source
+  licensed under CC0 1.0).
 -/
 
 public section

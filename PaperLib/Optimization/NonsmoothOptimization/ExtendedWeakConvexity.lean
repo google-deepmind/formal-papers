@@ -11,7 +11,6 @@ public import PaperLib.Optimization.VariationalAnalysis.ProximalAverage
 
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import TauCeti.Analysis.Convex.EffectiveDomain
 import TauCeti.Analysis.InnerProductSpace.CompleteSquare
 
 /-!
@@ -61,6 +60,12 @@ extended-real functionals `f : H → EReal` on real inner product and Hilbert sp
   `NonsmoothOptimization.moreauEnvelope_eq_moreauEnvelope_add_div_of_yosida`,
   `NonsmoothOptimization.convexOn_moreauEnvelope_of_convexOn_moreauEnvelope`,
   `NonsmoothOptimization.convexOn_of_monotone_gradient`.
+
+## References
+
+* Valdines Leite de Sousa Junior, Lucas Vidal de Meireles, Samara Costa Lima, Gilson do
+  Nascimento Silva, *Local convergence of an inexact proximal algorithm for weakly convex
+  functions*, arXiv:2308.02014 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1049,46 +1054,6 @@ end ExtendedWeakMoreau
 section SemigroupAndConvexity
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
-
-/-- First-order gradient supporting inequality for a differentiable function convex on `s`:
-if `ConvexOn ℝ s g`, `x ∈ s`, `y ∈ s`, and `HasGradientAt g gx x`, then `⟪gx, y - x⟫ ≤ g y - g x`.
--/
-theorem ConvexOn.inner_gradient_sub_le {s : Set H} {g : H → ℝ} (hg : ConvexOn ℝ s g)
-    {x y : H} (hx : x ∈ s) (hy : y ∈ s) {gx : H} (hgrad : HasGradientAt g gx x) :
-    ⟪gx, y - x⟫ ≤ g y - g x := by
-  let φ : ℝ → ℝ := fun t ↦ g (x + t • (y - x))
-  have hline : HasDerivAt (fun t : ℝ ↦ x + t • (y - x)) (y - x) 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const (y - x)).const_add x
-  have hgrad0 : HasFDerivAt g (InnerProductSpace.toDual ℝ H gx) (x + (0 : ℝ) • (y - x)) := by
-    simpa only [zero_smul, add_zero] using hgrad.hasFDerivAt
-  have hderiv : HasDerivWithinAt φ ⟪gx, y - x⟫ (Ioi 0) 0 := by
-    have h0 : HasDerivWithinAt (g ∘ fun t : ℝ ↦ x + t • (y - x)) ⟪gx, y - x⟫ (Ioi 0) 0 := by
-      simpa [InnerProductSpace.toDual_apply_apply] using
-        (hgrad0.comp_hasDerivAt 0 hline).hasDerivWithinAt (s := Ioi 0)
-    exact h0.congr_of_eventuallyEq (Eventually.of_forall fun _ ↦ rfl) (by simp [φ])
-  rw [hasDerivWithinAt_iff_tendsto_slope, Set.sdiff_singleton_eq_self (by simp)] at hderiv
-  have hle_ev : ∀ᶠ t in 𝓝[>] (0 : ℝ), slope φ 0 t ≤ g y - g x := by
-    filter_upwards [Ioo_mem_nhdsGT (by norm_num : (0 : ℝ) < 1)] with t ht
-    have hmem : x + t • (y - x) ∈ s := by
-      have hcomb := hg.1 hx hy (sub_nonneg.2 ht.2.le) ht.1.le (sub_add_cancel 1 t)
-      rwa [show (1 - t) • x + t • y = x + t • (y - x) by module] at hcomb
-    have hconv := hg.2 hx hy (sub_nonneg.2 ht.2.le) ht.1.le (sub_add_cancel 1 t)
-    rw [show (1 - t) • x + t • y = x + t • (y - x) by module] at hconv
-    simp only [smul_eq_mul, slope_def_field, φ, zero_smul, add_zero, sub_zero] at hconv ⊢
-    rw [div_le_iff₀ ht.1]
-    linarith
-  exact le_of_tendsto hderiv hle_ev
-
-/-- Monotonicity of gradients of a convex function on a convex set `s`. -/
-theorem ConvexOn.inner_gradient_sub_gradient_nonneg {s : Set H} {g : H → ℝ} (hg : ConvexOn ℝ s g)
-    {x y : H} (hx : x ∈ s) (hy : y ∈ s) {gx gy : H}
-    (hx_grad : HasGradientAt g gx x) (hy_grad : HasGradientAt g gy y) :
-    0 ≤ ⟪gx - gy, x - y⟫ := by
-  have h1 := ConvexOn.inner_gradient_sub_le hg hx hy hx_grad
-  have h2 := ConvexOn.inner_gradient_sub_le hg hy hx hy_grad
-  rw [show y - x = -(x - y) by abel, inner_neg_right] at h1
-  rw [inner_sub_left]
-  linarith
 
 /-- Differentiable functions on a convex set `U` with monotone gradient are convex on `U`. -/
 theorem convexOn_of_monotone_gradient {U : Set H} {g : H → ℝ} {G : H → H}

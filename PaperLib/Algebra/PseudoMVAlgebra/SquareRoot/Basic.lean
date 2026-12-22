@@ -42,6 +42,12 @@ isomorphisms, binary products, and dependent products.
   `PseudoMVEquiv.conjSquareRoot`, `Prod.isSquareRoot_prod_iff`, `Pi.isSquareRoot_pi_iff`:
   intertwining criterion, surjective homomorphism descent (covering all normal-ideal quotients and
   projections), isomorphism conjugation, and binary/dependent product characterizations.
+
+## References
+
+* Anatolij Dvurečenskij, Omid Zahiri, *Representation and Embedding of Pseudo MV-algebras with
+  Square Roots I. Strict Square Roots*, arXiv:2306.04623 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

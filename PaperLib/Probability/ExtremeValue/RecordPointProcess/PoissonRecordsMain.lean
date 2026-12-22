@@ -50,6 +50,11 @@ negative witness.
 - `ProbabilityTheory.probReal_recordValueMeasureLoc_Ioc_gt_eq_gammaMeasure`,
   `ProbabilityTheory.not_isPoissonRandomMeasure_recordValueMeasureLoc_finiteHorizon`:
   Poisson–Gamma tail bridge for record counts and finite-horizon negative witness.
+
+## References
+
+* Boyuan Zhao, *On record behaviours of returns for interval maps*, arXiv:2610.39928 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -225,11 +230,11 @@ theorem isPoissonRandomMeasure_recordValueMeasureLoc_canonical {Ω : Type*} [Mea
               have := hgrid.monotone (not_lt.mp hnot)
               simpa [grid] using this
             linarith
-          have hr_lt_k : r_max.1 < k := by
-            have h1 : r_max.1 < (e.symm ⟨d i, hd_mem⟩).1 := hr_le_d
-            have h2 : (e.symm ⟨d i, hd_mem⟩).1 < k + 1 := (e.symm ⟨d i, hd_mem⟩).2
+          have hr_lt_k : r_max.val < k := by
+            have h1 : r_max.val < (e.symm ⟨d i, hd_mem⟩).val := hr_le_d
+            have h2 : (e.symm ⟨d i, hd_mem⟩).val < k + 1 := (e.symm ⟨d i, hd_mem⟩).isLt
             omega
-          let j : Fin k := ⟨r_max.1, hr_lt_k⟩
+          let j : Fin k := ⟨r_max.val, hr_lt_k⟩
           have hj_cast : j.castSucc = r_max := Fin.ext rfl
           have hle_c : c i ≤ grid j.castSucc := by
             rw [hj_cast]
@@ -237,7 +242,7 @@ theorem isPoissonRandomMeasure_recordValueMeasureLoc_canonical {Ω : Type*} [Mea
             have := hgrid.monotone (Finset.le_max' below _ hmem_c)
             simpa [grid] using this
           have hj_succ_le : j.succ ≤ e.symm ⟨d i, hd_mem⟩ := by
-            change r_max.1 + 1 ≤ (e.symm ⟨d i, hd_mem⟩).1
+            change r_max.val + 1 ≤ (e.symm ⟨d i, hd_mem⟩).val
             exact hr_le_d
           have hle_d : grid j.succ ≤ d i := by
             have := hgrid.monotone hj_succ_le
@@ -246,7 +251,7 @@ theorem isPoissonRandomMeasure_recordValueMeasureLoc_canonical {Ω : Type*} [Mea
             by_contra hnot
             have hmem_s : j.succ ∈ below := by simp [below, not_le.mp hnot]
             have hle_max := Finset.le_max' below j.succ hmem_s
-            have : r_max.1 + 1 ≤ r_max.1 := hle_max
+            have : r_max.val + 1 ≤ r_max.val := hle_max
             omega
           exact ⟨j, ⟨hle_c, hle_d⟩, by rw [hj_cast]; exact hr_lt, hx_le⟩
         · rintro ⟨j, ⟨hcj, hjd⟩, hgj, hxj⟩
@@ -394,7 +399,7 @@ theorem isPoissonRandomMeasure_recordValueMeasureLoc_canonical {Ω : Type*} [Mea
             rw [← measure_union hdisj_SW (hS.inter hW_meas), ← union_inter_distrib_right,
               compl_union_self, univ_inter]
           have hfinS : (ξ : Measure ℝ) (S ∩ W) ≠ ∞ :=
-            ne_top_of_le_ne_top (ξ.2 M).ne (measure_mono inter_subset_right)
+            ne_top_of_le_ne_top (ξ.property M).ne (measure_mono inter_subset_right)
           exact ENNReal.eq_sub_of_add_eq hfinS hadd
         rw [hrew]
         have hW_m : Measurable[m₀] (fun ξ : L ↦ (ξ : Measure ℝ) W) := by
@@ -442,7 +447,7 @@ theorem isPoissonRandomMeasure_recordValueMeasureLoc_canonical {Ω : Type*} [Mea
         ext ξ; simp
       rw [heq]
       refine MeasurableSet.iInter fun i ↦ ?_
-      exact ((Measure.measurable_coe measurableSet_Ioc).comp measurable_subtype_coe) (hS i)
+      exact ((Measure.measurable_coe measurableSet_Ioc).comp measurable_subtypeVal) (hS i)
   -- Restrict `μ₁` and `μ₂` to `L` via `Measure.comap Subtype.val` and apply π-λ!
   let Cyl : Set (Set L) :=
     {E | ∃ (m : ℕ) (q₁ q₂ : Fin m → ℚ) (S : Fin m → Set ℝ≥0∞),
@@ -453,18 +458,18 @@ theorem isPoissonRandomMeasure_recordValueMeasureLoc_canonical {Ω : Type*} [Mea
   let ν₂ : Measure L := Measure.comap (Subtype.val : L → Measure ℝ) μ₂
   have hν_map (μ : Measure (Measure ℝ)) (hL_ae : ∀ᵐ ξ ∂μ, ξ ∈ L) :
       (Measure.comap (Subtype.val : L → Measure ℝ) μ).map Subtype.val = μ := by
-    have hmc := (MeasurableEmbedding.subtype_coe hL_meas).map_comap μ
+    have hmc := (MeasurableEmbedding.subtypeVal hL_meas).map_comap μ
     rw [Subtype.range_coe] at hmc
     exact hmc.trans (Measure.restrict_eq_self_of_ae_mem hL_ae)
   let : IsProbabilityMeasure ν₁ := ⟨by
     have h1 := congrArg (fun m : Measure (Measure ℝ) ↦ m univ) (hν_map μ₁ hL_ae₁)
     change (ν₁.map Subtype.val) univ = μ₁ univ at h1
-    rw [Measure.map_apply measurable_subtype_coe MeasurableSet.univ, preimage_univ] at h1
+    rw [Measure.map_apply measurable_subtypeVal MeasurableSet.univ, preimage_univ] at h1
     exact h1.trans (measure_univ (μ := μ₁))⟩
   let : IsProbabilityMeasure ν₂ := ⟨by
     have h2 := congrArg (fun m : Measure (Measure ℝ) ↦ m univ) (hν_map μ₂ hL_ae₂)
     change (ν₂.map Subtype.val) univ = μ₂ univ at h2
-    rw [Measure.map_apply measurable_subtype_coe MeasurableSet.univ, preimage_univ] at h2
+    rw [Measure.map_apply measurable_subtypeVal MeasurableSet.univ, preimage_univ] at h2
     exact h2.trans (measure_univ (μ := μ₂))⟩
   have hν_eq : ν₁ = ν₂ := by
     refine ext_of_generate_finite Cyl hCyl_gen hCyl_pi ?_ (by simp)
@@ -479,7 +484,7 @@ theorem isPoissonRandomMeasure_recordValueMeasureLoc_canonical {Ω : Type*} [Mea
         ν {ξ : L | ∀ i : Fin m, (ξ : Measure ℝ) (Ioc (q₁ i : ℝ) (q₂ i : ℝ)) ∈ S i} =
           (μ.map evalQ) prodS := by
       rw [Measure.map_apply hevalQ_meas hprodS_meas, ← hmap,
-        Measure.map_apply measurable_subtype_coe (hevalQ_meas hprodS_meas)]
+        Measure.map_apply measurable_subtypeVal (hevalQ_meas hprodS_meas)]
       congr 1; ext ξ; simp [evalQ, prodS]
     rw [hpre ν₁ μ₁ (hν_map μ₁ hL_ae₁), hpre ν₂ μ₂ (hν_map μ₂ hL_ae₂),
       hIoc_eq m (fun i ↦ (q₁ i : ℝ)) (fun i ↦ (q₂ i : ℝ))]
@@ -615,8 +620,8 @@ instance instIsFiniteMeasureOnCompactsInvTimeMeasure : IsFiniteMeasureOnCompacts
     · simp
     · obtain ⟨a, _, ha_min⟩ := hK.exists_isLeast hKne
       obtain ⟨b, _, hb_max⟩ := hK.exists_isGreatest hKne
-      have hsub : K ⊆ Ioc (⟨(a : ℝ) / 2, half_pos a.2⟩ : Set.Ioi (0 : ℝ)) b := fun t ht ↦ by
-        have ha_pos : 0 < (a : ℝ) := a.2
+      have hsub : K ⊆ Ioc (⟨(a : ℝ) / 2, half_pos a.property⟩ : Set.Ioi (0 : ℝ)) b := fun t ht ↦ by
+        have ha_pos : 0 < (a : ℝ) := a.property
         have hat : (a : ℝ) ≤ (t : ℝ) := ha_min ht
         exact ⟨show (a : ℝ) / 2 < (t : ℝ) by linarith, hb_max ht⟩
       refine (measure_mono hsub).trans_lt ?_
@@ -695,16 +700,18 @@ theorem hasLaw_recordTimeMeasureLoc_Ioc_canonical {Ω : Type*} [MeasurableSpace 
     {a b : Set.Ioi (0 : ℝ)} (hab : a ≤ b) :
     HasLaw (fun ω ↦ recordTimeMeasureLoc (N ω) (Ioc a b))
       ((poissonMeasure ⟨Real.log ((b : ℝ) / (a : ℝ)),
-        Real.log_nonneg ((one_le_div a.2).mpr hab)⟩).map (Nat.cast : ℕ → ℝ≥0∞)) P := by
+        Real.log_nonneg ((one_le_div a.property).mpr hab)⟩).map (Nat.cast : ℕ → ℝ≥0∞)) P := by
   have hT := isPoissonRandomMeasure_recordTimeMeasureLoc_canonical hN
   have hfin : invTimeMeasure (Ioc a b) < ∞ := by
     rw [invTimeMeasure_Ioc]; exact ENNReal.ofReal_lt_top
   have hlaw := hT.hasLaw measurableSet_Ioc hfin
   have hrate : (invTimeMeasure (Ioc a b)).toNNReal =
-      (⟨Real.log ((b : ℝ) / (a : ℝ)), Real.log_nonneg ((one_le_div a.2).mpr hab)⟩ : ℝ≥0) := by
+      (⟨Real.log ((b : ℝ) / (a : ℝ)), Real.log_nonneg
+          ((one_le_div a.property).mpr hab)⟩ : ℝ≥0) := by
     ext
     change (invTimeMeasure (Ioc a b)).toReal = Real.log ((b : ℝ) / (a : ℝ))
-    rw [invTimeMeasure_Ioc, ENNReal.toReal_ofReal (Real.log_nonneg ((one_le_div a.2).mpr hab))]
+    rw [invTimeMeasure_Ioc, ENNReal.toReal_ofReal (Real.log_nonneg
+        ((one_le_div a.property).mpr hab))]
   rwa [hrate] at hlaw
 
 /-- For `c ≠ ∞`, `c • canonicalRecordIntensity` is finite on compacts. -/
@@ -733,12 +740,13 @@ private lemma map_scale_time_smul_canonicalRecordIntensity {c : ℝ≥0∞} (hc0
     (hctop : c ≠ ∞) :
     (c • canonicalRecordIntensity).map
       (Prod.map (fun t : Set.Ioi (0 : ℝ) ↦
-        (⟨c.toReal * (t : ℝ), mul_pos (ENNReal.toReal_pos hc0 hctop) t.2⟩ : Set.Ioi (0 : ℝ))) id) =
+        (⟨c.toReal * (t : ℝ), mul_pos (ENNReal.toReal_pos hc0 hctop) t.property⟩ : Set.Ioi
+            (0 : ℝ))) id) =
       canonicalRecordIntensity := by
   have hc_pos : 0 < c.toReal := ENNReal.toReal_pos hc0 hctop
   let scaleT : Set.Ioi (0 : ℝ) → Set.Ioi (0 : ℝ) :=
-    fun t ↦ ⟨c.toReal * (t : ℝ), mul_pos hc_pos t.2⟩
-  have hscale_meas : Measurable scaleT := (measurable_const.mul measurable_subtype_coe).subtype_mk
+    fun t ↦ ⟨c.toReal * (t : ℝ), mul_pos hc_pos t.property⟩
+  have hscale_meas : Measurable scaleT := (measurable_const.mul measurable_subtypeVal).subtype_mk
   let : SigmaFinite (c • timeLebesgue) := by
     let := locallyCompactSpace_Ioi_zero
     let := sigmaCompactSpace_Ioi_zero
@@ -770,9 +778,9 @@ theorem isPoissonRandomMeasure_recordValueMeasureLoc_smul {Ω : Type*} [Measurab
   let := isLocallyFiniteMeasure_smul_canonicalRecordIntensity hctop
   have hc_pos : 0 < c.toReal := ENNReal.toReal_pos hc0 hctop
   let scaleT : Set.Ioi (0 : ℝ) → Set.Ioi (0 : ℝ) :=
-    fun t ↦ ⟨c.toReal * (t : ℝ), mul_pos hc_pos t.2⟩
+    fun t ↦ ⟨c.toReal * (t : ℝ), mul_pos hc_pos t.property⟩
   have hscale_strict : StrictMono scaleT := fun t₁ t₂ ht ↦ mul_lt_mul_of_pos_left ht hc_pos
-  have hscale_meas : Measurable scaleT := (measurable_const.mul measurable_subtype_coe).subtype_mk
+  have hscale_meas : Measurable scaleT := (measurable_const.mul measurable_subtypeVal).subtype_mk
   have hN_can : IsPoissonRandomMeasure P (fun ω ↦ (N ω).map (Prod.map scaleT id))
       canonicalRecordIntensity := by
     have h := hN.map (hscale_meas.prodMap measurable_id)
@@ -815,13 +823,13 @@ theorem isPoissonRandomMeasure_recordTimeMeasureLoc_smul {Ω : Type*} [Measurabl
   let := isLocallyFiniteMeasure_smul_canonicalRecordIntensity hctop
   have hc_pos : 0 < c.toReal := ENNReal.toReal_pos hc0 hctop
   let scaleT : Set.Ioi (0 : ℝ) → Set.Ioi (0 : ℝ) :=
-    fun t ↦ ⟨c.toReal * (t : ℝ), mul_pos hc_pos t.2⟩
+    fun t ↦ ⟨c.toReal * (t : ℝ), mul_pos hc_pos t.property⟩
   let invScaleT : Set.Ioi (0 : ℝ) → Set.Ioi (0 : ℝ) :=
-    fun t ↦ ⟨c.toReal⁻¹ * (t : ℝ), mul_pos (inv_pos.mpr hc_pos) t.2⟩
+    fun t ↦ ⟨c.toReal⁻¹ * (t : ℝ), mul_pos (inv_pos.mpr hc_pos) t.property⟩
   have hscale_strict : StrictMono scaleT := fun t₁ t₂ ht ↦ mul_lt_mul_of_pos_left ht hc_pos
-  have hscale_meas : Measurable scaleT := (measurable_const.mul measurable_subtype_coe).subtype_mk
+  have hscale_meas : Measurable scaleT := (measurable_const.mul measurable_subtypeVal).subtype_mk
   have hinvScale_meas : Measurable invScaleT :=
-    (measurable_const.mul measurable_subtype_coe).subtype_mk
+    (measurable_const.mul measurable_subtypeVal).subtype_mk
   have hN_can : IsPoissonRandomMeasure P (fun ω ↦ (N ω).map (Prod.map scaleT id))
       canonicalRecordIntensity := by
     have h := hN.map (hscale_meas.prodMap measurable_id)
@@ -914,7 +922,7 @@ theorem not_isPoissonRandomMeasure_recordValueMeasureLoc_finiteHorizon
   let := hP_T.isProbabilityMeasure
   -- Pick `a : ℝ` large enough so that `(T : ℝ) * Real.exp (-a) < 1`.
   let a : ℝ := Real.log ((T : ℝ) + 1)
-  have hT_pos : 0 < (T : ℝ) := T.2
+  have hT_pos : 0 < (T : ℝ) := T.property
   have hTa_lt_one : (T : ℝ) * Real.exp (-a) < 1 := by
     have hpos : 0 < (T : ℝ) + 1 := by linarith
     rw [Real.exp_neg, Real.exp_log hpos, ← div_eq_mul_inv, div_lt_one hpos]

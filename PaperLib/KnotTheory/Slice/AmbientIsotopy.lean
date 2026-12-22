@@ -57,6 +57,12 @@ on top of `TauCeti.KnotTheory.Slice` and `PaperLib.KnotTheory.Concordance.Connec
   `TauCeti.SmoothEmbedding.Concordant.topologicallyConcordant`,
   `TauCeti.SmoothEmbedding.Concordant.isTopologicallySlice_iff`,
   `SmoothCircleEmbedding.exists_smoothAmbientIsotopic_isSmoothlySlice_connectedSum_reverseMirror`.
+
+## References
+
+* Sang-hyun Kim, Nicolás Matte Bon, Mikael de la Salle, Michele Triestino, *Subexponential
+  growth and $C^1$ actions on one-manifolds*, arXiv:2410.02614 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -270,7 +276,7 @@ theorem iInf_forgetOrientation_eq {α : Type*} [CompleteLattice α]
     (f : SmoothCircleEmbedding I M → α) (hf : ∀ K, f K.reverse = f K)
     (K₀ : SmoothCircleEmbedding I M) :
     (⨅ K : {K : SmoothCircleEmbedding I M // K.forgetOrientation = K₀.forgetOrientation},
-      f K.1) = f K₀ := by
+      f K.val) = f K₀ := by
   refine le_antisymm
     (iInf_le _ (⟨K₀, rfl⟩ : {L // L.forgetOrientation = K₀.forgetOrientation}))
     (le_iInf fun ⟨L, hL⟩ ↦ ?_)
@@ -285,8 +291,8 @@ theorem iInf_forgetOrientation_congr_range {α : Type*} [CompleteLattice α]
     (f : SmoothCircleEmbedding I M → α)
     (hrange : ∀ {K₁ K₂ : SmoothCircleEmbedding I M}, Set.range K₁ = Set.range K₂ → f K₁ = f K₂)
     {u₁ u₂ : UnorientedSmoothCircleEmbedding I M} (h : u₁.range = u₂.range) :
-    (⨅ K : {K // K.forgetOrientation = u₁}, f K.1) =
-      (⨅ K : {K // K.forgetOrientation = u₂}, f K.1) := by
+    (⨅ K : {K // K.forgetOrientation = u₁}, f K.val) =
+      (⨅ K : {K // K.forgetOrientation = u₂}, f K.val) := by
   revert h
   refine u₁.inductionOn fun K₁ ↦ u₂.inductionOn fun K₂ h ↦ ?_
   rw [range_forgetOrientation, range_forgetOrientation] at h
@@ -391,13 +397,13 @@ theorem isTopologicallySlice_congr_range
 /-- The **smooth slice genus** of an unoriented smooth knot in `Sⁿ`. -/
 def sliceGenus (u : UnorientedSmoothCircleEmbedding (𝓡 n) (sphere (0 : E) 1)) : ℕ∞ :=
   ⨅ K : {K : SmoothCircleEmbedding (𝓡 n) (sphere (0 : E) 1) // K.forgetOrientation = u},
-    TauCeti.sliceGenus K.1
+    TauCeti.sliceGenus K.val
 
 /-- Unfolding formula for `UnorientedSmoothCircleEmbedding.sliceGenus`. -/
 theorem sliceGenus_def (u : UnorientedSmoothCircleEmbedding (𝓡 n) (sphere (0 : E) 1)) :
     u.sliceGenus =
       ⨅ K : {K : SmoothCircleEmbedding (𝓡 n) (sphere (0 : E) 1) // K.forgetOrientation = u},
-        TauCeti.sliceGenus K.1 :=
+        TauCeti.sliceGenus K.val :=
   rfl
 
 /-- The smooth slice genus of `K.forgetOrientation` equals the smooth slice genus of `K`. -/
@@ -415,14 +421,14 @@ theorem sliceGenus_congr_range
 /-- The **topological slice genus** of an unoriented smooth knot in `Sⁿ`. -/
 def topologicalSliceGenus (u : UnorientedSmoothCircleEmbedding (𝓡 n) (sphere (0 : E) 1)) : ℕ∞ :=
   ⨅ K : {K : SmoothCircleEmbedding (𝓡 n) (sphere (0 : E) 1) // K.forgetOrientation = u},
-    TauCeti.topologicalSliceGenus K.1
+    TauCeti.topologicalSliceGenus K.val
 
 /-- Unfolding formula for `UnorientedSmoothCircleEmbedding.topologicalSliceGenus`. -/
 theorem topologicalSliceGenus_def
     (u : UnorientedSmoothCircleEmbedding (𝓡 n) (sphere (0 : E) 1)) :
     u.topologicalSliceGenus =
       ⨅ K : {K : SmoothCircleEmbedding (𝓡 n) (sphere (0 : E) 1) // K.forgetOrientation = u},
-        TauCeti.topologicalSliceGenus K.1 :=
+        TauCeti.topologicalSliceGenus K.val :=
   rfl
 
 /-- The topological slice genus of `K.forgetOrientation` equals the topological slice genus of
@@ -510,11 +516,11 @@ def ballCollarDiffeomorph (k : ℕ∞ω) :
   toFun q := ⟨ballCollar q, by
     rw [mem_puncturedClosedBall, coe_ballCollar]
     exact smul_ne_zero (Real.exp_pos _).ne' (ne_zero_of_mem_unit_sphere q.1)⟩
-  invFun y := ballCollarInv y.1 (mem_puncturedClosedBall.1 y.2)
+  invFun y := ballCollarInv y.val (mem_puncturedClosedBall.1 y.property)
   left_inv q := ballCollarInv_ballCollar q <| by
     rw [coe_ballCollar]
     exact smul_ne_zero (Real.exp_pos _).ne' (ne_zero_of_mem_unit_sphere q.1)
-  right_inv y := Subtype.ext (ballCollar_ballCollarInv y.1 (mem_puncturedClosedBall.1 y.2))
+  right_inv y := Subtype.ext (ballCollar_ballCollarInv y.val (mem_puncturedClosedBall.1 y.property))
   contMDiff_toFun :=
     (ContMDiff.subtypeVal_comp_iff (puncturedClosedBall E) _).1 contMDiff_ballCollar
   contMDiff_invFun := contMDiff_ballCollarInv
@@ -527,7 +533,7 @@ def ballCollarDiffeomorph (k : ℕ∞ω) :
 /-- Explicit characterization of the inverse map of `ballCollarDiffeomorph`. -/
 @[simp, grind =] theorem ballCollarDiffeomorph_symm_apply (k : ℕ∞ω) (y : puncturedClosedBall E) :
     (ballCollarDiffeomorph (n := n) k).symm y =
-      ballCollarInv y.1 (mem_puncturedClosedBall.1 y.2) := rfl
+      ballCollarInv y.val (mem_puncturedClosedBall.1 y.property) := rfl
 
 /-- The radial collar `ballCollar : sphere (0 : E) 1 × EuclideanHalfSpace 1 → closedBall (0 : E) 1`
 is a `C^k` local diffeomorphism of manifolds with boundary. -/
@@ -569,12 +575,12 @@ private theorem collarCutoff_eq_zero_of_ge {s : ℝ} (hs : 2 ≤ s) : collarCuto
 
 private def dampedCollar (Φ : Diffeotopy (𝓡 n) ∞ (sphere (0 : E) 1))
     (q : sphere (0 : E) 1 × EuclideanHalfSpace 1) : sphere (0 : E) 1 × EuclideanHalfSpace 1 :=
-  (Φ (collarCutoff (q.2.1 0), q.1), q.2)
+  (Φ (collarCutoff (q.2.val 0), q.1), q.2)
 
 private theorem contMDiff_dampedCollar (Φ : Diffeotopy (𝓡 n) ∞ (sphere (0 : E) 1)) :
     ContMDiff ((𝓡 n).prod (𝓡∂ 1)) ((𝓡 n).prod (𝓡∂ 1)) ∞ (dampedCollar Φ) := by
   have hs : ContMDiff ((𝓡 n).prod (𝓡∂ 1)) (𝓡∂ 1) ∞
-      (fun q : sphere (0 : E) 1 × EuclideanHalfSpace 1 ↦ collarCutoff (q.2.1 0)) :=
+      (fun q : sphere (0 : E) 1 × EuclideanHalfSpace 1 ↦ collarCutoff (q.2.val 0)) :=
     contMDiff_collarCutoff.comp ((EuclideanSpace.proj (0 : Fin 1)).contDiff.contMDiff.comp
       ((𝓡∂ 1).contMDiff.comp contMDiff_snd))
   exact (Φ.contMDiff.comp (hs.prodMk contMDiff_fst)).prodMk contMDiff_snd
@@ -583,7 +589,7 @@ private theorem dampedCollar_symm_apply (Φ : Diffeotopy (𝓡 n) ∞ (sphere (0
     (q : sphere (0 : E) 1 × EuclideanHalfSpace 1) : dampedCollar Φ.symm (dampedCollar Φ q) = q := by
   refine Prod.ext ?_ rfl
   simp only [dampedCollar, ← Φ.symm_timeSlice_apply, ← Φ.timeSlice_apply]
-  exact (Φ.timeSlice (collarCutoff (q.2.1 0))).symm_apply_apply q.1
+  exact (Φ.timeSlice (collarCutoff (q.2.val 0))).symm_apply_apply q.1
 
 private def closedBallFun (Φ : Diffeotopy (𝓡 n) ∞ (sphere (0 : E) 1))
     (y : closedBall (0 : E) 1) : closedBall (0 : E) 1 := by
@@ -603,7 +609,7 @@ private theorem norm_closedBallFun (Φ : Diffeotopy (𝓡 n) ∞ (sphere (0 : E)
   · obtain rfl : y = 0 := Subtype.ext hy; rw [closedBallFun_zero]
   · rw [closedBallFun_of_ne_zero Φ hy]
     have hnorm (q : sphere (0 : E) 1 × EuclideanHalfSpace 1) :
-        ‖(ballCollar q : E)‖ = Real.exp (-q.2.1 0) := by
+        ‖(ballCollar q : E)‖ = Real.exp (-q.2.val 0) := by
       rw [coe_ballCollar, norm_smul, norm_eq_of_mem_sphere, mul_one,
         Real.norm_of_nonneg (Real.exp_pos _).le]
     rw [hnorm, show (dampedCollar Φ (ballCollarInv y hy)).2 = (ballCollarInv y hy).2 from rfl,
@@ -615,7 +621,7 @@ private theorem closedBallFun_eq_self_of_norm_le (Φ : Diffeotopy (𝓡 n) ∞ (
   · obtain rfl : y = 0 := Subtype.ext hy0; exact closedBallFun_zero Φ
   · rw [closedBallFun_of_ne_zero Φ hy0]
     have hlog : Real.log ‖(y : E)‖ ≤ -2 := by simpa using Real.log_le_log (norm_pos_iff.2 hy0) hy
-    have hs : 2 ≤ (ballCollarInv y hy0).2.1 0 := by
+    have hs : 2 ≤ (ballCollarInv y hy0).2.val 0 := by
       rw [ballCollarInv_snd, EuclideanHalfSpace.normalRay_coe_apply]
       exact (by linarith : 2 ≤ -Real.log ‖(y : E)‖).trans (le_max_left _ _)
     have hdamp : dampedCollar Φ (ballCollarInv y hy0) = ballCollarInv y hy0 :=
@@ -638,7 +644,7 @@ private theorem contMDiff_closedBallFun (Φ : Diffeotopy (𝓡 n) ∞ (sphere (0
     ContMDiff (𝓡∂ (n + 1)) (𝓡∂ (n + 1)) ∞ (closedBallFun Φ) := fun y ↦ by
   by_cases hy : (y : E) = 0
   · have hopen : IsOpen {z : closedBall (0 : E) 1 | ‖(z : E)‖ < Real.exp (-2)} :=
-      isOpen_lt (continuous_norm.comp continuous_subtype_val) continuous_const
+      isOpen_lt (continuous_norm.comp continuous_subtypeVal) continuous_const
     refine contMDiffAt_id.congr_of_eventuallyEq ?_
     filter_upwards [hopen.mem_nhds (by simpa [hy] using Real.exp_pos (-2))] with z hz
     exact closedBallFun_eq_self_of_norm_le Φ (le_of_lt hz)
@@ -648,7 +654,7 @@ private theorem contMDiff_closedBallFun (Φ : Diffeotopy (𝓡 n) ∞ (sphere (0
         ((contMDiff_dampedCollar Φ).comp contMDiff_ballCollarInv)).contMDiffAt
         (x := y')).congr_of_eventuallyEq
       (Filter.Eventually.of_forall fun z ↦
-        closedBallFun_of_ne_zero Φ (mem_puncturedClosedBall.1 z.2))
+        closedBallFun_of_ne_zero Φ (mem_puncturedClosedBall.1 z.property))
 
 /-- Extend a smooth diffeotopy `Φ` of `sphere (0 : E) 1` radially across the inward collar of
 `closedBall (0 : E) 1` via `τ(s) = smoothTransition (2 - s)` to obtain a global smooth
@@ -686,13 +692,13 @@ theorem closedBallDiffeomorph_eq_self_of_norm_le (Φ : Diffeotopy (𝓡 n) ∞ (
 /-- On the boundary sphere `sphere (0 : E) 1`, `Φ.closedBallDiffeomorph` evaluates to `Φ.final`. -/
 @[simp, grind =] theorem coe_closedBallDiffeomorph_sphere
     (Φ : Diffeotopy (𝓡 n) ∞ (sphere (0 : E) 1)) (x : sphere (0 : E) 1) :
-    (Φ.closedBallDiffeomorph ⟨x, sphere_subset_closedBall x.2⟩ : E) = Φ.final x := by
-  let y : closedBall (0 : E) 1 := ⟨x, sphere_subset_closedBall x.2⟩
+    (Φ.closedBallDiffeomorph ⟨x, sphere_subset_closedBall x.property⟩ : E) = Φ.final x := by
+  let y : closedBall (0 : E) 1 := ⟨x, sphere_subset_closedBall x.property⟩
   have hy : (y : E) ≠ 0 := ne_zero_of_mem_unit_sphere x
   change (closedBallFun Φ y : E) = Φ.final x
   rw [closedBallFun_of_ne_zero Φ hy]
   have hnorm : ‖(y : E)‖ = 1 := norm_eq_of_mem_sphere x
-  have hs0 : (ballCollarInv y hy).2.1 0 = 0 := by
+  have hs0 : (ballCollarInv y hy).2.val 0 = 0 := by
     rw [ballCollarInv_snd, hnorm, Real.log_one, neg_zero, EuclideanHalfSpace.normalRay_coe_apply,
       max_self]
   have hfst : (ballCollarInv y hy).1 = x :=
@@ -739,7 +745,7 @@ theorem IsSmoothSliceDisc.mapDiffeotopy {Ψ : closedBall (0 : ℂ) 1 → closedB
   preimage_boundary := Set.ext fun x ↦ by simpa [boundary_closedBall] using hΨ.norm_eq_one_iff x
   apply_inclusion z := by
     rw [Function.comp_apply, show Ψ (Set.inclusion sphere_subset_closedBall z) =
-      ⟨K z, sphere_subset_closedBall (K z).2⟩ from Subtype.ext (hΨ.apply_inclusion z),
+      ⟨K z, sphere_subset_closedBall (K z).property⟩ from Subtype.ext (hΨ.apply_inclusion z),
       Φ.coe_closedBallDiffeomorph_sphere, hK']
 
 /-- Transport a locally flat topological slice disc for `K` along the damped ball extension of a
@@ -754,7 +760,7 @@ theorem IsTopologicalSliceDisc.mapDiffeotopy {Ψ : closedBall (0 : ℂ) 1 → cl
   norm_eq_one_iff x := by rw [Function.comp_apply, Φ.norm_closedBallDiffeomorph, hΨ.norm_eq_one_iff]
   apply_inclusion z := by
     rw [Function.comp_apply, show Ψ (Set.inclusion sphere_subset_closedBall z) =
-      ⟨K z, sphere_subset_closedBall (K z).2⟩ from Subtype.ext (hΨ.apply_inclusion z),
+      ⟨K z, sphere_subset_closedBall (K z).property⟩ from Subtype.ext (hΨ.apply_inclusion z),
       Φ.coe_closedBallDiffeomorph_sphere, hK']
 
 /-- Transport `SliceSurfaceData` for `K` along the damped ball extension of a sphere diffeotopy
@@ -773,13 +779,15 @@ theorem IsTopologicalSliceDisc.mapDiffeotopy {Ψ : closedBall (0 : ℂ) 1 → cl
       obtain ⟨_, ⟨z, rfl⟩, hxz⟩ : (S.toFun x : E) ∈ Subtype.val '' Set.range K :=
         S.image_boundary ▸ Set.mem_image_of_mem (Subtype.val ∘ S.toFun) hx
       refine ⟨K' z, Set.mem_range_self z, ?_⟩
-      simp [Function.comp_apply, show S.toFun x = ⟨K z, sphere_subset_closedBall (K z).2⟩ from
+      simp [Function.comp_apply, show S.toFun x =
+          ⟨K z, sphere_subset_closedBall (K z).property⟩ from
         Subtype.ext hxz.symm, hK' z]
     · rintro ⟨_, ⟨z, rfl⟩, rfl⟩
       obtain ⟨x, hx, hxz⟩ : (K z : E) ∈ (Subtype.val ∘ S.toFun) '' (𝓡∂ 2).boundary S.carrier :=
         S.image_boundary.symm ▸ ⟨K z, Set.mem_range_self z, rfl⟩
       refine ⟨x, hx, ?_⟩
-      simp [Function.comp_apply, show S.toFun x = ⟨K z, sphere_subset_closedBall (K z).2⟩ from
+      simp [Function.comp_apply, show S.toFun x =
+          ⟨K z, sphere_subset_closedBall (K z).property⟩ from
         Subtype.ext hxz, hK' z]
 
 /-- Transporting `SliceSurfaceData` along a sphere diffeotopy preserves its carrier surface. -/

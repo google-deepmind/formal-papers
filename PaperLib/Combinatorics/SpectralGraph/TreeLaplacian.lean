@@ -58,6 +58,11 @@ provide star-tree sharpness witnesses alongside the connected cyclic counterexam
   `SimpleGraph.card_leaves_starGraph`, `SimpleGraph.laplacianMultiplicity_starGraph_one`,
   `SimpleGraph.laplacianMultiplicity_clawGraph_one`,
   `SimpleGraph.grone_merris_sunder_counterexample_top_fin_three`.
+
+## References
+
+* Vinayak Gupta, Gargi Lather, R. Balaji, *Trees with extremal Laplacian eigenvalue
+  multiplicity*, arXiv:2507.15472 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -118,13 +123,15 @@ end FiniteGraph
 private lemma degree_pathGraph_le_two (n : ℕ) (i : Fin n) :
     (pathGraph n).degree i ≤ 2 := by
   let f : {j : Fin n // j ∈ (pathGraph n).neighborFinset i} → Fin 2 :=
-    fun j ↦ if j.1 < i then 0 else 1
+    fun j ↦ if j.val < i then 0 else 1
   have hinj : Function.Injective f := by
     intro j₁ j₂ h
-    have h₁ : (pathGraph n).Adj i j₁.1 := ((pathGraph n).mem_neighborFinset i j₁.1).mp j₁.2
-    have h₂ : (pathGraph n).Adj i j₂.1 := ((pathGraph n).mem_neighborFinset i j₂.1).mp j₂.2
+    have h₁ : (pathGraph n).Adj i j₁.val :=
+        ((pathGraph n).mem_neighborFinset i j₁.val).mp j₁.property
+    have h₂ : (pathGraph n).Adj i j₂.val :=
+        ((pathGraph n).mem_neighborFinset i j₂.val).mp j₂.property
     rw [pathGraph_adj] at h₁ h₂
-    by_cases hc₁ : j₁.1 < i <;> by_cases hc₂ : j₂.1 < i
+    by_cases hc₁ : j₁.val < i <;> by_cases hc₂ : j₂.val < i
     · rw [Fin.lt_def] at hc₁ hc₂
       exact Subtype.ext (Fin.ext (by omega))
     · simp only [f, hc₁, hc₂, ↓reduceIte] at h
@@ -251,23 +258,25 @@ onto `SimpleGraph.pathGraph (T.dist u v + 1)`, sending `w` to `T.dist u w.1` and
 `k` to `(hT.uniquePath u v).getVert k.val`. -/
 @[expose] noncomputable def IsTree.uniquePathGraphIso (hT : T.IsTree) (u v : V) :
     T.induce {w : V | w ∈ (hT.uniquePath u v).support} ≃g pathGraph (T.dist u v + 1) where
-  toFun w := ⟨T.dist u w.1,
-    Nat.lt_succ_of_le (by have := (hT.mem_uniquePath_iff_dist_add_dist_eq u v w.1).mp w.2; omega)⟩
+  toFun w := ⟨T.dist u w.val,
+    Nat.lt_succ_of_le (by have :=
+        (hT.mem_uniquePath_iff_dist_add_dist_eq u v w.val).mp w.property; omega)⟩
   invFun k := ⟨(hT.uniquePath u v).getVert k.val, (hT.uniquePath u v).getVert_mem_support k.val⟩
-  left_inv w := Subtype.ext (hT.getVert_dist_uniquePath w.2)
+  left_inv w := Subtype.ext (hT.getVert_dist_uniquePath w.property)
   right_inv k := Fin.ext (hT.dist_left_getVert_uniquePath u v (Nat.le_of_lt_succ k.isLt))
   map_rel_iff' := by
     intro a b
-    change (pathGraph (T.dist u v + 1)).Adj ⟨T.dist u a.1, _⟩ ⟨T.dist u b.1, _⟩ ↔ T.Adj a.1 b.1
+    change (pathGraph (T.dist u v + 1)).Adj ⟨T.dist u a.val, _⟩ ⟨T.dist u b.val, _⟩ ↔
+        T.Adj a.val b.val
     rw [pathGraph_adj, ← dist_eq_one_iff_adj]
     dsimp only
-    have ha_le : T.dist u a.1 ≤ T.dist u v := by
-      have := (hT.mem_uniquePath_iff_dist_add_dist_eq u v a.1).mp a.2; omega
-    have hb_le : T.dist u b.1 ≤ T.dist u v := by
-      have := (hT.mem_uniquePath_iff_dist_add_dist_eq u v b.1).mp b.2; omega
-    have ha_eq := (hT.getVert_dist_uniquePath a.2).symm
-    have hb_eq := (hT.getVert_dist_uniquePath b.2).symm
-    rcases le_total (T.dist u a.1) (T.dist u b.1) with hle | hle
+    have ha_le : T.dist u a.val ≤ T.dist u v := by
+      have := (hT.mem_uniquePath_iff_dist_add_dist_eq u v a.val).mp a.property; omega
+    have hb_le : T.dist u b.val ≤ T.dist u v := by
+      have := (hT.mem_uniquePath_iff_dist_add_dist_eq u v b.val).mp b.property; omega
+    have ha_eq := (hT.getVert_dist_uniquePath a.property).symm
+    have hb_eq := (hT.getVert_dist_uniquePath b.property).symm
+    rcases le_total (T.dist u a.val) (T.dist u b.val) with hle | hle
     · have hd := dist_getVert_uniquePath hT u v hle hb_le
       rw [← ha_eq, ← hb_eq] at hd
       rw [hd]; omega
@@ -282,7 +291,7 @@ theorem IsTree.uniquePathGraphIso_apply_coe (hT : T.IsTree) (u v : V)
     (@DFunLike.coe _ {x : V // x ∈ (hT.uniquePath u v).support}
       (fun _ ↦ Fin (T.dist u v + 1))
       (@RelIso.instFunLike {x : V // x ∈ (hT.uniquePath u v).support} _ _ _)
-      (hT.uniquePathGraphIso u v) w : ℕ) = T.dist u w.1 := rfl
+      (hT.uniquePathGraphIso u v) w : ℕ) = T.dist u w.val := rfl
 
 /-- Underlying vertex of the inverse of `SimpleGraph.IsTree.uniquePathGraphIso`. -/
 @[simp, grind =]
@@ -517,7 +526,7 @@ theorem IsTree.isFinitePathGraph_iff_majorVertices_eq_empty (hT : T.IsTree) :
 /-- A finite tree is not a finite path graph if and only if it has at least one major vertex. -/
 theorem IsTree.not_isFinitePathGraph_iff_majorVertices_nonempty (hT : T.IsTree) :
     ¬ T.IsFinitePathGraph ↔ T.majorVertices.Nonempty := by
-  rw [hT.isFinitePathGraph_iff_majorVertices_eq_empty, Finset.nonempty_iff_ne_empty]
+  rw [hT.isFinitePathGraph_iff_majorVertices_eq_empty, ← Finset.ne_empty_iff_nonempty]
 
 /-- Every finite tree with at least one major vertex has at least three leaves. -/
 theorem IsTree.three_le_card_leaves_of_majorVertices_nonempty (hT : T.IsTree)
@@ -684,37 +693,38 @@ produces a Laplacian `μ`-eigenvector of the induced path subgraph. -/
 theorem IsTree.induce_uniquePath_mem_laplacianEigenspace_of_leaves_eq_zero (hT : T.IsTree)
     {u₁ u₂ : V} {μ : ℝ} {x : V → ℝ} (hx : x ∈ T.laplacianEigenspace μ)
     (hleaves : ∀ u ∈ T.leaves, u ≠ u₁ → u ≠ u₂ → x u = 0) :
-    (fun w : {w : V // w ∈ (hT.uniquePath u₁ u₂).support} ↦ x w.1) ∈
+    (fun w : {w : V // w ∈ (hT.uniquePath u₁ u₂).support} ↦ x w.val) ∈
       (T.induce {w : V | w ∈ (hT.uniquePath u₁ u₂).support}).laplacianEigenspace μ := by
   let S : Set V := {w : V | w ∈ (hT.uniquePath u₁ u₂).support}
   let H := T.induce S
-  let y : S → ℝ := fun w ↦ x w.1
+  let y : S → ℝ := fun w ↦ x w.val
   rw [mem_laplacianEigenspace_iff]
   ext w
   rw [H.lapMatrix_mulVec_apply', Pi.smul_apply, smul_eq_mul]
   have hbij : ∑ q ∈ H.neighborFinset w, (y w - y q) =
-      ∑ z ∈ (T.neighborFinset w.1).filter (· ∈ (hT.uniquePath u₁ u₂).support), (x w.1 - x z) := by
-    refine Finset.sum_bij (fun q _ ↦ q.1) ?_ ?_ ?_ ?_
+      ∑ z ∈ (T.neighborFinset w.val).filter (· ∈ (hT.uniquePath u₁ u₂).support), (x w.val -
+          x z) := by
+    refine Finset.sum_bij (fun q _ ↦ q.val) ?_ ?_ ?_ ?_
     · intro q hq
-      exact Finset.mem_filter.mpr ⟨(T.mem_neighborFinset w.1 q.1).mpr
-        ((H.mem_neighborFinset w q).mp hq), q.2⟩
+      exact Finset.mem_filter.mpr ⟨(T.mem_neighborFinset w.val q.val).mpr
+        ((H.mem_neighborFinset w q).mp hq), q.property⟩
     · intro _ _ _ _ h
       exact Subtype.ext h
     · intro z hz
       obtain ⟨hz_nb, hzS⟩ := Finset.mem_filter.mp hz
       exact ⟨⟨z, hzS⟩, (H.mem_neighborFinset w ⟨z, hzS⟩).mpr
-        ((T.mem_neighborFinset w.1 z).mp hz_nb), rfl⟩
+        ((T.mem_neighborFinset w.val z).mp hz_nb), rfl⟩
     · intro _ _
       rfl
-  have hsub : ∑ z ∈ (T.neighborFinset w.1).filter (· ∈ (hT.uniquePath u₁ u₂).support),
-        (x w.1 - x z) =
-      ∑ z ∈ T.neighborFinset w.1, (x w.1 - x z) := by
+  have hsub : ∑ z ∈ (T.neighborFinset w.val).filter (· ∈ (hT.uniquePath u₁ u₂).support),
+        (x w.val - x z) =
+      ∑ z ∈ T.neighborFinset w.val, (x w.val - x z) := by
     refine Finset.sum_subset (Finset.filter_subset _ _) fun z hz_nb hz_not ↦ ?_
     have hzP : z ∉ (hT.uniquePath u₁ u₂).support := fun h ↦
       hz_not (Finset.mem_filter.mpr ⟨hz_nb, h⟩)
-    have hadj : T.Adj w.1 z := (T.mem_neighborFinset w.1 z).mp hz_nb
-    have hxw : x w.1 = 0 :=
-      hT.eq_zero_of_adj_outside_uniquePath_of_leaves_eq_zero hx hleaves w.2 hzP hadj
+    have hadj : T.Adj w.val z := (T.mem_neighborFinset w.val z).mp hz_nb
+    have hxw : x w.val = 0 :=
+      hT.eq_zero_of_adj_outside_uniquePath_of_leaves_eq_zero hx hleaves w.property hzP hadj
     have hxz : x z = 0 :=
       hT.eq_zero_outside_uniquePath_of_leaves_eq_zero hx hleaves hzP
     rw [hxw, hxz, sub_self]
@@ -726,7 +736,7 @@ its restriction to `(hT.uniquePath u₁ u₂).support` is nonzero. -/
 theorem IsTree.induce_uniquePath_ne_zero_of_leaves_eq_zero (hT : T.IsTree) {u₁ u₂ : V} {μ : ℝ}
     {x : V → ℝ} (hx : x ∈ T.laplacianEigenspace μ)
     (hleaves : ∀ u ∈ T.leaves, u ≠ u₁ → u ≠ u₂ → x u = 0) (hx_ne : x ≠ 0) :
-    (fun w : {w : V // w ∈ (hT.uniquePath u₁ u₂).support} ↦ x w.1) ≠ 0 := by
+    (fun w : {w : V // w ∈ (hT.uniquePath u₁ u₂).support} ↦ x w.val) ≠ 0 := by
   intro hy0
   refine hx_ne (funext fun v ↦ ?_)
   by_cases hv : v ∈ (hT.uniquePath u₁ u₂).support
@@ -739,7 +749,7 @@ private lemma left_endpoint_ne_zero_of_leaves_eq_zero (hT : T.IsTree) {u₁ u₂
     x u₁ ≠ 0 := by
   let n := T.dist u₁ u₂ + 1
   let e := hT.uniquePathGraphIso u₁ u₂
-  let xP : {w : V | w ∈ (hT.uniquePath u₁ u₂).support} → ℝ := fun w ↦ x w.1
+  let xP : {w : V | w ∈ (hT.uniquePath u₁ u₂).support} → ℝ := fun w ↦ x w.val
   have hxP_mem := hT.induce_uniquePath_mem_laplacianEigenspace_of_leaves_eq_zero hx hleaves
   have hxP_ne := hT.induce_uniquePath_ne_zero_of_leaves_eq_zero hx hleaves hx_ne
   let y : Fin n → ℝ := xP ∘ e.symm
@@ -753,7 +763,7 @@ private lemma left_endpoint_ne_zero_of_leaves_eq_zero (hT : T.IsTree) {u₁ u₂
   obtain ⟨c, hc⟩ := (mem_laplacianEigenspace_pathGraph_iff_exists_smul n j y).mp hy_mem
   have hc_ne : c ≠ 0 := fun hc0 ↦ hy_ne (by simp [hc, hc0])
   have hy0_eq : y ⟨0, Nat.succ_pos _⟩ = x u₁ := by
-    change x ((e.symm ⟨0, Nat.succ_pos _⟩).1) = x u₁
+    change x ((e.symm ⟨0, Nat.succ_pos _⟩).val) = x u₁
     rw [hT.uniquePathGraphIso_symm_apply_coe, Walk.getVert_zero]
   rw [← hy0_eq, hc, Pi.smul_apply, smul_eq_mul]
   refine mul_ne_zero hc_ne ?_

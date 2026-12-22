@@ -40,8 +40,7 @@ semigroup generators.
 
 ## Main declarations
 
-* `LinearPMap.eq_of_le_of_smul_sub_surjective_of_injective_feller`,
-  `TauCeti.Semigroups.StronglyContinuousSemigroup.generator_eq_of_le_of_surjective`,
+* `TauCeti.Semigroups.StronglyContinuousSemigroup.generator_eq_of_le_of_surjective`,
   `TauCeti.Semigroups.ContractionSemigroup.generator_eq_of_le_of_surjective`.
 * `Semigroups.SatisfiesPositiveMaxPrinciple`,
   `Semigroups.IsPositiveSemigroup`,
@@ -66,6 +65,11 @@ semigroup generators.
   `Semigroups.id_not_isFellerGenerator`,
   `Semigroups.exists_dense_surjective_not_isFellerGenerator`,
   `Semigroups.negSwap_not_isPositiveSemigroup`.
+
+## References
+
+* Adam Bobrowski, Elżbieta Ratajczyk, *From snapping out Brownian motions to Walsh's spider
+  processes on star-like graphs*, arXiv:2406.16800 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -76,26 +80,6 @@ open Filter Set
 open scoped NNReal Topology
 
 /-! ### Generator maximality from containment and surjectivity -/
-
-namespace LinearPMap
-
-/-- **Algebraic maximality of shifted operators**: if `A ≤ B` as partial linear maps on an
-`R`-module `X`, `lam • I - A` maps `A.domain` onto `X`, and `lam • I - B` is injective on
-`B.domain`, then `A = B`. -/
-theorem eq_of_le_of_smul_sub_surjective_of_injective_feller
-    {R X : Type*} [Ring R] [AddCommGroup X] [Module R X]
-    {A B : X →ₗ.[R] X} {lam : R} (hAB : A ≤ B)
-    (hsurj : Function.Surjective fun x : A.domain ↦ lam • (x : X) - A x)
-    (hinj : Function.Injective fun x : B.domain ↦ lam • (x : X) - B x) :
-    A = B := by
-  refine LinearPMap.eq_of_le_of_domain_eq hAB (le_antisymm hAB.1 fun y hy ↦ ?_)
-  obtain ⟨x, hx⟩ := hsurj (lam • y - B ⟨y, hy⟩)
-  obtain ⟨x', hx'coe, hx'val⟩ := LinearPMap.exists_of_le hAB x
-  have hxy : x' = ⟨y, hy⟩ := hinj (by simpa only [← hx'coe, ← hx'val] using hx)
-  have hcoe : (x : X) = y := by rw [hx'coe, hxy]
-  exact hcoe ▸ x.2
-
-end LinearPMap
 
 namespace TauCeti.Semigroups
 
@@ -111,7 +95,7 @@ theorem StronglyContinuousSemigroup.generator_eq_of_le_of_surjective
     (hAB : A ≤ S.generator)
     (hsurj : Function.Surjective fun x : A.domain ↦ lam • (x : X) - A x) :
     A = S.generator :=
-  LinearPMap.eq_of_le_of_smul_sub_surjective_of_injective_feller hAB hsurj
+  LinearPMap.eq_of_le_of_smul_sub_surjective_of_injective hAB hsurj
     (S.smul_sub_generator_bijective hb hlam).injective
 
 /-- **Generator maximality for contraction semigroups**: if `0 < lam`, `A ≤ S.generator`, and
@@ -170,7 +154,7 @@ theorem SatisfiesPositiveMaxPrinciple.smul {A : C(K, ℝ) →ₗ.[ℝ] C(K, ℝ)
     (hA : SatisfiesPositiveMaxPrinciple A) {c : ℝ} (hc : 0 ≤ c) :
     SatisfiesPositiveMaxPrinciple (c • A) := by
   intro f x₀ hfx₀ hmax
-  rw [LinearPMap.smul_apply, ContinuousMap.coe_smul, Pi.smul_apply, smul_eq_mul]
+  rw [LinearPMap.smul_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
   exact mul_nonpos_of_nonneg_of_nonpos hc (hA f x₀ hfx₀ hmax)
 
 /-- The zero operator on `C(K, ℝ)` satisfies the positive maximum principle. -/
@@ -212,7 +196,7 @@ theorem IsPositiveSemigroup.mono {S : StronglyContinuousSemigroup C(K, ℝ)}
     (hS : IsPositiveSemigroup S) (t : ℝ≥0) {f g : C(K, ℝ)} (hfg : ∀ x : K, f x ≤ g x) (x : K) :
     S t f x ≤ S t g x := by
   have hdiff : 0 ≤ S t (g - f) x := hS t (g - f) (fun y ↦ sub_nonneg.mpr (hfg y)) x
-  rwa [map_sub, ContinuousMap.coe_sub, Pi.sub_apply, sub_nonneg] at hdiff
+  rwa [map_sub, FunLike.coe_sub, Pi.sub_apply, sub_nonneg] at hdiff
 
 /-- Real-time characterization of positivity for a `C₀`-semigroup on `C(K, ℝ)`. -/
 theorem isPositiveSemigroup_iff_realOperator {S : StronglyContinuousSemigroup C(K, ℝ)} :
@@ -227,7 +211,7 @@ theorem IsPositiveSemigroup.generator_nonneg_of_eq_zero {S : StronglyContinuousS
     (hS : IsPositiveSemigroup S) (f : S.generator.domain) {x₀ : K}
     (hf : ∀ x : K, 0 ≤ (f : C(K, ℝ)) x) (hfx₀ : (f : C(K, ℝ)) x₀ = 0) :
     0 ≤ S.generator f x₀ := by
-  have hdom : (f : C(K, ℝ)) ∈ S.domain := by rw [← S.generator_domain]; exact f.2
+  have hdom : (f : C(K, ℝ)) ∈ S.domain := by rw [← S.generator_domain]; exact f.property
   have hlim : Tendsto
       (fun t : ℝ ↦ ((1 / t) • (S.realOperator t (f : C(K, ℝ)) - (f : C(K, ℝ)))) x₀)
       (𝓝[>] 0) (𝓝 (S.generator f x₀)) :=
@@ -235,7 +219,7 @@ theorem IsPositiveSemigroup.generator_nonneg_of_eq_zero {S : StronglyContinuousS
       (S.generator_tendsto ⟨(f : C(K, ℝ)), hdom⟩)
   refine ge_of_tendsto hlim ?_
   filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
-  rw [ContinuousMap.coe_smul, Pi.smul_apply, smul_eq_mul, ContinuousMap.coe_sub, Pi.sub_apply,
+  rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, FunLike.coe_sub, Pi.sub_apply,
     hfx₀, sub_zero]
   exact mul_nonneg (one_div_nonneg.mpr ht.le)
     ((isPositiveSemigroup_iff_realOperator.mp hS) t (f : C(K, ℝ)) hf x₀)
@@ -370,16 +354,16 @@ theorem SatisfiesPositiveMaxPrinciple.nonneg_of_smul_sub_nonneg
       change -((f : C(K, ℝ)) y) ≤ -((f : C(K, ℝ)) x₀)
       exact hx₀max (mem_univ y)
   have hAf : 0 ≤ A f x₀ := by
-    rwa [LinearPMap.map_neg, ContinuousMap.coe_neg, Pi.neg_apply, neg_nonpos] at hpmp
+    rwa [LinearPMap.map_neg, FunLike.coe_neg, Pi.neg_apply, neg_nonpos] at hpmp
   have hg₀ : 0 ≤ lam * (f : C(K, ℝ)) x₀ - A f x₀ := by simpa using hfg x₀
   nlinarith
 
 /-- **Resolvent positivity from the positive maximum principle**: if `A` satisfies the positive
-maximum principle on `C(K, ℝ)` (`K` compact) and `0 < lam` lies in `A.resolventSet`, then
+maximum principle on `C(K, ℝ)` (`K` compact) and `0 < lam` lies in `A.continuousResolventSet`, then
 `R(lam, A)` maps nonnegative continuous functions to nonnegative continuous functions. -/
 theorem SatisfiesPositiveMaxPrinciple.resolvent_nonneg {A : C(K, ℝ) →ₗ.[ℝ] C(K, ℝ)}
     (hA : SatisfiesPositiveMaxPrinciple A) {lam : ℝ} (hlam0 : 0 < lam)
-    (hlam : lam ∈ LinearPMap.resolventSet A) {g : C(K, ℝ)} (hg : ∀ x : K, 0 ≤ g x) :
+    (hlam : lam ∈ LinearPMap.continuousResolventSet A) {g : C(K, ℝ)} (hg : ∀ x : K, 0 ≤ g x) :
     ∀ x : K, 0 ≤ LinearPMap.resolvent A lam g x := by
   let f : A.domain := ⟨LinearPMap.resolvent A lam g, LinearPMap.resolvent_mem_domain hlam g⟩
   refine hA.nonneg_of_smul_sub_nonneg hlam0 (f := f) fun x ↦ ?_
@@ -420,7 +404,7 @@ theorem SatisfiesPositiveMaxPrinciple.isFellerGenerator_of_dense_surjective
     refine (S.toStronglyContinuousSemigroup.mapsTo_convexCone_iff_forall_gt_mapsTo_resolvent
       S.hasGrowthBound hPclosed).mpr fun mu hmu g hg ↦ ?_
     rw [hgen]
-    exact hA.resolvent_nonneg hmu (hm.mem_resolventSet hmu) hg
+    exact hA.resolvent_nonneg hmu (hm.mem_continuousResolventSet hmu) hg
   exact ⟨S, fun t f hf x ↦ hmaps t hf x, hgen⟩
 
 /-- **Converse of the Feller generation theorem**: every Feller generator on `C(K, ℝ)` (`K`
@@ -430,7 +414,7 @@ theorem IsFellerGenerator.satisfiesPositiveMaxPrinciple {A : C(K, ℝ) →ₗ.[�
   obtain ⟨S, hpos, rfl⟩ := hA
   intro f x₀ hfx₀ hmax
   have hdom : (f : C(K, ℝ)) ∈ S.toStronglyContinuousSemigroup.domain := by
-    rw [← S.toStronglyContinuousSemigroup.generator_domain]; exact f.2
+    rw [← S.toStronglyContinuousSemigroup.generator_domain]; exact f.property
   have hlim : Tendsto
       (fun t : ℝ ↦ ((1 / t) • (S.toStronglyContinuousSemigroup.realOperator t (f : C(K, ℝ)) -
         (f : C(K, ℝ)))) x₀)
@@ -440,7 +424,7 @@ theorem IsFellerGenerator.satisfiesPositiveMaxPrinciple {A : C(K, ℝ) →ₗ.[�
       (S.toStronglyContinuousSemigroup.generator_tendsto ⟨(f : C(K, ℝ)), hdom⟩)
   refine le_of_tendsto hlim ?_
   filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
-  rw [ContinuousMap.coe_smul, Pi.smul_apply, smul_eq_mul, ContinuousMap.coe_sub, Pi.sub_apply]
+  rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, FunLike.coe_sub, Pi.sub_apply]
   refine mul_nonpos_of_nonneg_of_nonpos (one_div_nonneg.mpr ht.le) ?_
   let g : C(K, ℝ) := ContinuousMap.const K ((f : C(K, ℝ)) x₀)
   have hmono : S.toStronglyContinuousSemigroup.realOperator t (f : C(K, ℝ)) x₀ ≤
@@ -545,7 +529,7 @@ theorem twoStateFlipGenerator_isFellerGenerator :
     ⟨fun b : Bool ↦ (2 * g b + g (!b)) / 3, continuous_of_discreteTopology⟩
   refine ⟨⟨f, trivial⟩, ?_⟩
   ext b
-  simp only [one_smul, ContinuousMap.coe_sub, Pi.sub_apply, twoStateFlipGenerator_apply, f,
+  simp only [one_smul, FunLike.coe_sub, Pi.sub_apply, twoStateFlipGenerator_apply, f,
     ContinuousMap.coe_mk, Bool.not_not]
   ring
 

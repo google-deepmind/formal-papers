@@ -4,6 +4,8 @@ public import PaperLib.Analysis.ODE.LyapunovComparison
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import TauCeti.Analysis.ODE.Gronwall
 
 /-!
 # Perturbed-System Ultimate Boundedness and Coupled Small-Gain Quadratic Lyapunov Functions
@@ -38,6 +40,12 @@ spaces, building on `PaperLib.Analysis.ODE.LyapunovComparison`:
   small-gain quadratic Lyapunov certificate and exponential convergence for coupled subsystems.
 * `ODE.scalar_perturbed_linear_ultimate_bound_witness`, `ODE.coupled_smallGain_witness`:
   concrete non-vacuity and sharpness witnesses.
+
+## References
+
+* Gehui Xu, Guanpu Chen, Hongsheng Qi, Yiguang Hong, *Efficient algorithm for approximating Nash
+  equilibrium of distributed aggregative games*, arXiv:2108.12142 (2021) (source licensed under
+  CC0 1.0).
 -/
 
 @[expose] public section
@@ -571,8 +579,9 @@ theorem perturbed_lyapunov_ultimate_bound {E : Type*} [NormedAddCommGroup E] [No
       have hu_ge : t₀ ≤ u := by
         have hpos_term : 0 ≤ (1 / (2 * ω)) * Real.log (V (z t₀) / b) := by positivity
         dsimp [u]; linarith
-      have hVu := le_mul_exp_of_hasDerivWithinAt_le_neg_mul hV_cont hV_deriv
-        (fun s hs ↦ hV_dec s hs (hall s hs).le) hu_ge
+      have hVu : (V ∘ z) u ≤ (V ∘ z) t₀ * Real.exp (-(2 * ω) * (u - t₀)) := by
+        simpa only [neg_mul] using TauCeti.le_mul_exp_of_hasDerivWithinAt_le_neg_mul hV_cont
+          hV_deriv (fun s hs ↦ hV_dec s hs (hall s hs).le) hu_ge
       have hexp_lt : Real.exp (-(2 * ω) * (u - t₀)) < b / V (z t₀) := by
         have harg : -(2 * ω) * (u - t₀) < -Real.log (V (z t₀) / b) := by
           dsimp [u]; field_simp [hω_pos.ne']; linarith
@@ -605,7 +614,7 @@ theorem perturbed_lyapunov_ultimate_bound {E : Type*} [NormedAddCommGroup E] [No
           (a₂ / a₁) * ‖z t₀ - zStar‖ ^ 2 * Real.exp (-(2 * ω * (t - t₀))) := by
         rw [div_mul_eq_mul_div, div_mul_eq_mul_div, le_div_iff₀ ha₁]; linarith
       have hsq_exp : (Real.exp (-ω * (t - t₀))) ^ 2 = Real.exp (-(2 * ω * (t - t₀))) := by
-        rw [← Real.exp_nat_mul]; congr 1; ring
+        rw [← Real.exp_natCast_mul]; congr 1; ring
       calc ‖z t - zStar‖ ^ 2 ≤ (a₂ / a₁) * ‖z t₀ - zStar‖ ^ 2 * Real.exp (-(2 * ω * (t - t₀))) := h2
         _ = (Real.sqrt (a₂ / a₁) * Real.exp (-ω * (t - t₀)) * ‖z t₀ - zStar‖) ^ 2 := by
             rw [mul_pow, mul_pow, Real.sq_sqrt (div_pos ha₂ ha₁).le, hsq_exp]; ring

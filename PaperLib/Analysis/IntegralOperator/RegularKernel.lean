@@ -48,24 +48,29 @@ $(\mathbb{R}, \mathrm{volume})$.
 
 ## Source correspondence
 
-- `\label{def:io-kernel-operators}`: `scalarKernelCLM`, `coeFn_scalarKernelCLM`,
+- `scalarKernelCLM`, `coeFn_scalarKernelCLM`,
   `ae_integrable_scalarKernel_mul`, `scalarKernelCLM_eq_iff`, `norm_scalarKernelCLM_le`,
   `norm_scalarKernelCLM_le_max`, `ae_lintegral_enorm_le_of_essSup_le`,
   `ae_lintegral_enorm_le_of_essSup_integral_norm_le`.
-- `\label{thm:io-hille-tamarkin-rank-one}`: `IsHilleTamarkinKernel`,
+- `IsHilleTamarkinKernel`,
   `isHilleTamarkinKernel_of_integrable_rpow`, `eLpNorm_lintegral_mul_le_hilleTamarkin`,
   `hilleTamarkinCLM`, `coeFn_hilleTamarkinCLM`, `ae_integrable_hilleTamarkin_mul`,
   `norm_hilleTamarkinCLM_le`, `rankOneKernelCLM`, `coeFn_rankOneKernelCLM`,
   `ae_integrable_rankOne_mul`, `norm_rankOneKernelCLM_le`.
-- `\label{def:io-iterated-regular-kernel}`, `\label{prop:io-iterated-rank-one-restriction}`:
+-:
   `iteratedKernel`, `iteratedKernel_indicator_right`, `iteratedKernel_mul`, `IsRegularKernelLp`,
   `isRegularKernelLp_of_schur`, `isRegularKernelLp_of_hilleTamarkin`, `isRegularKernelLp_of_mul`,
   `isRegularKernelLp_indicator_right`, `isRegularKernelLp_of_continuousOn_compact`,
   `regularKernelCLM`.
-- `\label{thm:io-regular-kernel-powers}`: `IsRegularKernelLp.aestronglyMeasurable_iteratedKernel`,
+- `IsRegularKernelLp.aestronglyMeasurable_iteratedKernel`,
   `IsRegularKernelLp.enorm_iteratedKernel_le`, `IsRegularKernelLp.isRegularKernelLp_iteratedKernel`,
   `IsRegularKernelLp.ae_integrable_iteratedKernel_mul`,
   `IsRegularKernelLp.coeFn_pow_succ_ae_eq_iteratedKernel`.
+
+## References
+
+* Hayato Chiba, Georgi S. Medvedev, *Stability and bifurcation of mixing in the Kuramoto model
+  with inertia*, arXiv:2106.07784 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -122,9 +127,10 @@ include hK hbound
 private theorem ae_integrable_mul_of_bound (hp : p ≠ 0) {u : β → 𝕜} (hu : MemLp u p ν) :
     ∀ᵐ x ∂μ, Integrable (fun y ↦ K x y * u y) ν := by
   have hmem : MemLp (fun x ↦ ∫⁻ y, ‖K x y‖ₑ * ‖u y‖ₑ ∂ν) p μ :=
-    (hbound _ hu.aestronglyMeasurable.eNorm).trans_lt <| by
-      rw [eLpNorm_eNorm _ hu.aestronglyMeasurable]
-      exact ENNReal.mul_lt_top ENNReal.coe_lt_top hu.eLpNorm_lt_top
+    (memLp_iff_eLpNorm_of_ne_zero hp).mpr <|
+      (hbound _ hu.aestronglyMeasurable.eNorm).trans_lt <| by
+        rw [eLpNorm_eNorm _ hu.aestronglyMeasurable]
+        exact ENNReal.mul_lt_top ENNReal.coe_lt_top hu.eLpNorm_lt_top
   filter_upwards [hmem.ae_enorm_lt_top hp,
     (hK.mul hu.aestronglyMeasurable.comp_snd).prodMk_left] with x hfin hmeas
   exact ⟨hmeas, by simpa only [hasFiniteIntegral_iff_eNorm, eNorm_mul, eNorm_eq_self] using hfin⟩
@@ -137,14 +143,16 @@ private theorem eLpNorm_integral_mul_le_of_bound {u : β → 𝕜} (hu : AEStron
       (lintegral_congr fun _ ↦ eNorm_mul _ _)).trans <|
     (hbound _ hu.eNorm).trans_eq (by rw [eLpNorm_eNorm _ hu])
 
-private theorem memLp_integral_mul_of_bound {u : β → 𝕜} (hu : MemLp u p ν) :
+private theorem memLp_integral_mul_of_bound (hp : p ≠ 0) {u : β → 𝕜} (hu : MemLp u p ν) :
     MemLp (fun x ↦ ∫ y, K x y * u y ∂ν) p μ :=
-  (eLpNorm_integral_mul_le_of_bound hK hbound hu.aestronglyMeasurable).trans_lt
-    (ENNReal.mul_lt_top ENNReal.coe_lt_top hu.eLpNorm_lt_top)
+  (memLp_iff_eLpNorm_of_ne_zero hp).mpr <|
+    (eLpNorm_integral_mul_le_of_bound hK hbound hu.aestronglyMeasurable).trans_lt
+      (ENNReal.mul_lt_top ENNReal.coe_lt_top hu.eLpNorm_lt_top)
 
 private def kernelCLMOfBound [Fact (1 ≤ p)] : Lp 𝕜 p ν →L[𝕜] Lp 𝕜 p μ :=
   LinearMap.mkContinuous
-    { toFun u := (memLp_integral_mul_of_bound hK hbound (Lp.memLp u)).toLp
+    { toFun u := (memLp_integral_mul_of_bound hK hbound (zero_lt_one.trans_le Fact.out).ne'
+        (Lp.memLp u)).toLp
       map_add' u v := by
         have hp0 : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
         rw [← MemLp.toLp_add]
@@ -161,7 +169,8 @@ private def kernelCLMOfBound [Fact (1 ≤ p)] : Lp 𝕜 p ν →L[𝕜] Lp 𝕜 
         exact integral_congr_ae ((Lp.coeFn_smul c u).mono fun _ hy ↦ by
           dsimp only; rw [hy, Pi.smul_apply, smul_eq_mul]; ring) }
     C fun u ↦ by
-      refine (Lp.norm_toLp _ (memLp_integral_mul_of_bound hK hbound (Lp.memLp u))).trans_le
+      refine (Lp.norm_toLp _ (memLp_integral_mul_of_bound hK hbound
+        (zero_lt_one.trans_le Fact.out).ne' (Lp.memLp u))).trans_le
         (ENNReal.toReal_le_of_le_ofReal (by positivity) ?_)
       rw [ENNReal.ofReal_mul NNReal.zero_le_coe, ENNReal.ofReal_coe_nnreal,
         ofReal_norm, MeasureTheory.Lp.eNorm_def]
@@ -405,7 +414,8 @@ theorem coeFn_hilleTamarkinCLM [Fact (1 ≤ ENNReal.ofReal p)]
     (hK : IsHilleTamarkinKernel μ ν p q K) (u : Lp 𝕜 (ENNReal.ofReal p) ν) :
     hilleTamarkinCLM K hK u =ᵐ[μ] fun x ↦ ∫ y, K x y * u y ∂ν :=
   MemLp.coeFn_toLp (memLp_integral_mul_of_bound hK.aestronglyMeasurable
-    (fun _ hg ↦ hilleTamarkin_nnreal_bound hK hg) (Lp.memLp u))
+    (fun _ hg ↦ hilleTamarkin_nnreal_bound hK hg) (zero_lt_one.trans_le Fact.out).ne'
+    (Lp.memLp u))
 
 /-- Equality characterization for `hilleTamarkinCLM`. -/
 theorem hilleTamarkinCLM_eq_iff [Fact (1 ≤ ENNReal.ofReal p)]
@@ -724,7 +734,7 @@ def regularKernelCLM (K : Ω → Ω → 𝕜) (p : ℝ≥0∞) [Fact (1 ≤ p)] 
 theorem coeFn_regularKernelCLM [Fact (1 ≤ p)] (hK : IsRegularKernelLp μ p K) (u : Lp 𝕜 p μ) :
     regularKernelCLM K p hK u =ᵐ[μ] fun t ↦ ∫ s, K t s * u s ∂μ :=
   MemLp.coeFn_toLp (memLp_integral_mul_of_bound hK.aestronglyMeasurable
-    hK.exists_bound.choose_spec (Lp.memLp u))
+    hK.exists_bound.choose_spec (zero_lt_one.trans_le Fact.out).ne' (Lp.memLp u))
 
 /-- Equality characterization for `regularKernelCLM`. -/
 theorem regularKernelCLM_eq_iff [Fact (1 ≤ p)] (hK : IsRegularKernelLp μ p K) {u v : Lp 𝕜 p μ} :
@@ -845,13 +855,15 @@ theorem IsRegularKernelLp.coeFn_pow_succ_ae_eq_iteratedKernel [Fact (1 ≤ p)]
     have hprod : AEMeasurable (uncurry fun τ s ↦ ‖iteratedKernel μ K m τ s‖ₑ * ‖u s‖ₑ)
         (μ.prod μ) := hKm.eNorm.mul hu_m.eNorm.comp_snd
     have h_inner : MemLp (fun τ ↦ ∫⁻ s, ‖iteratedKernel μ K m τ s‖ₑ * ‖u s‖ₑ ∂μ) p μ :=
-      (hK.eLpNorm_lintegral_iteratedKernel_le hC m hu_m.eNorm).trans_lt <| by
-        rw [eLpNorm_eNorm _ hu_m]
-        exact ENNReal.mul_lt_top ENNReal.coe_lt_top (Lp.memLp u).eLpNorm_lt_top
+      (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le Fact.out).ne').mpr <|
+        (hK.eLpNorm_lintegral_iteratedKernel_le hC m hu_m.eNorm).trans_lt <| by
+          rw [eLpNorm_eNorm _ hu_m]
+          exact ENNReal.mul_lt_top ENNReal.coe_lt_top (Lp.memLp u).eLpNorm_lt_top
     have h_outer : MemLp
         (fun t ↦ ∫⁻ τ, ‖K t τ‖ₑ * ∫⁻ s, ‖iteratedKernel μ K m τ s‖ₑ * ‖u s‖ₑ ∂μ ∂μ) p μ :=
-      (hC _ hprod.lintegral_prod_right').trans_lt
-        (ENNReal.mul_lt_top ENNReal.coe_lt_top h_inner.eLpNorm_lt_top)
+      (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le Fact.out).ne').mpr <|
+        (hC _ hprod.lintegral_prod_right').trans_lt
+          (ENNReal.mul_lt_top ENNReal.coe_lt_top h_inner.eLpNorm_lt_top)
     filter_upwards [hA ((A ^ (m + 1)) u), hK.aestronglyMeasurable.prodMk_left,
       h_outer.ae_enorm_lt_top (zero_lt_one.trans_le Fact.out).ne'] with t htA hkt hfin
     rw [show (A ^ (m + 2)) u = A ((A ^ (m + 1)) u) by rw [pow_succ']; rfl, htA,

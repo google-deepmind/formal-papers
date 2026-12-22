@@ -42,6 +42,12 @@ partitions on `α × α` via `Sym2 α`, and self-dual matching-orthogonal partit
   `Nat.selfDualOrthogonalCount_succ_zero`, `Nat.selfDualOrthogonalCount_succ_succ`,
   `Nat.selfDualOrthogonalCount_eq`: self-dual matching-orthogonal partitions (OEIS A075497).
 - `PartialFinpartition.partialPartition_witnesses`: concrete non-vacuity and sharpness witnesses.
+
+## References
+
+* IGOR DOLINKA, D. G. FITZGERALD, JAMES D. MITCHELL, *Semirigidity and the enumeration of
+  nilpotent semigroups of index three*, arXiv:2411.00466 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -108,7 +114,7 @@ theorem ne_empty {b : Finset α} (hb : b ∈ P.parts) : b ≠ ∅ :=
 
 /-- Every block of a partial finite partition is `Finset.Nonempty`. -/
 theorem nonempty_of_mem_parts {b : Finset α} (hb : b ∈ P.parts) : b.Nonempty :=
-  Finset.nonempty_iff_ne_empty.2 (P.ne_empty hb)
+  Finset.ne_empty_iff_nonempty.1 (P.ne_empty hb)
 
 @[simp]
 theorem empty_notMem_parts : ∅ ∉ P.parts := P.bot_notMem
@@ -243,7 +249,7 @@ def equivPointedFinpartition (s : Finset α) :
           · exact Or.inl ⟨has, hsup⟩
       bot_notMem := by
         rw [Finset.bot_eq_empty, Finset.mem_insert]; rintro (hemp | himg)
-        · exact Finset.insert_ne_empty _ _ hemp.symm
+        · exact (Finset.insert_nonempty _ _).ne_empty hemp.symm
         · obtain ⟨B, hB, hBe⟩ := Finset.mem_image.1 himg
           obtain ⟨a, ha⟩ := P.nonempty_of_mem_parts hB
           exact Finset.notMem_empty (some a) (hBe ▸ Finset.mem_image_of_mem some ha) }
@@ -353,7 +359,8 @@ theorem card_parts_equivPointedFinpartition_symm (s : Finset α)
 @[simp]
 theorem equivPointedFinpartition_empty (s : Finset α) :
     equivPointedFinpartition s (PartialFinpartition.empty s) = ⊤ := by
-  ext C; rw [parts_equivPointedFinpartition, Finpartition.parts_top (Finset.insert_ne_empty _ _),
+  ext C; rw [parts_equivPointedFinpartition,
+    Finpartition.parts_top (Finset.insert_nonempty _ _).ne_empty,
     empty_parts, Finset.sup_empty, Finset.bot_eq_empty, Finset.sdiff_empty, Finset.image_empty]
   simp
 
@@ -515,7 +522,7 @@ def symmEquivSym2 :
     {P : PartialFinpartition (Finset.univ : Finset (α × α)) // P.IsSymm} ≃
       PartialFinpartition (Finset.univ : Finset (Sym2 α)) where
   toFun P :=
-    { parts := P.1.parts.image (Finset.image Sym2.mk.uncurry)
+    { parts := P.val.parts.image (Finset.image Sym2.mk.uncurry)
       supIndep := by
         rw [Finset.supIndep_iff_pairwiseDisjoint]; intro C₁ hC₁ C₂ hC₂ hne
         obtain ⟨B₁, hB₁, rfl⟩ := Finset.mem_image.1 (Finset.mem_coe.1 hC₁)
@@ -525,13 +532,13 @@ def symmEquivSym2 :
             s(p.1, p.2) ∈ B₁.image Sym2.mk.uncurry := Finset.mem_filter.2 ⟨Finset.mem_univ _, hz₁⟩
         have h₂ : (x, y) ∈ Finset.univ.filter fun p : α × α ↦
             s(p.1, p.2) ∈ B₂.image Sym2.mk.uncurry := Finset.mem_filter.2 ⟨Finset.mem_univ _, hz₂⟩
-        rw [filter_sym2_image_mk (P.2 B₁ hB₁)] at h₁
-        rw [filter_sym2_image_mk (P.2 B₂ hB₂)] at h₂
-        rw [P.1.eq_of_mem_parts hB₁ hB₂ h₁ h₂]
+        rw [filter_sym2_image_mk (P.property B₁ hB₁)] at h₁
+        rw [filter_sym2_image_mk (P.property B₂ hB₂)] at h₂
+        rw [P.val.eq_of_mem_parts hB₁ hB₂ h₁ h₂]
       sup_le := Finset.subset_univ _
       bot_notMem := by
         rw [Finset.bot_eq_empty, Finset.mem_image]; rintro ⟨B, hB, hBe⟩
-        obtain ⟨p, hp⟩ := P.1.nonempty_of_mem_parts hB
+        obtain ⟨p, hp⟩ := P.val.nonempty_of_mem_parts hB
         exact Finset.notMem_empty s(p.1, p.2) (hBe ▸ Finset.mem_image_of_mem Sym2.mk.uncurry hp) }
   invFun Q :=
     ⟨{ parts := Q.parts.image fun C ↦ Finset.univ.filter fun p : α × α ↦ s(p.1, p.2) ∈ C
@@ -558,8 +565,8 @@ def symmEquivSym2 :
     exact ⟨fun ⟨A, hA, hAB⟩ ↦ by
         change (Finset.univ.filter fun p : α × α ↦ s(p.1, p.2) ∈ A.image Sym2.mk.uncurry) = B
           at hAB
-        rwa [← hAB, filter_sym2_image_mk (P.2 A hA)],
-      fun hB ↦ ⟨B, hB, filter_sym2_image_mk (P.2 B hB)⟩⟩
+        rwa [← hAB, filter_sym2_image_mk (P.property A hA)],
+      fun hB ↦ ⟨B, hB, filter_sym2_image_mk (P.property B hB)⟩⟩
   right_inv Q := ext_parts fun C ↦ by
     dsimp only; rw [Finset.image_image]
     simp only [Finset.mem_image, Function.comp_apply, image_mk_filter_sym2]
@@ -568,24 +575,24 @@ def symmEquivSym2 :
 @[simp]
 theorem parts_symmEquivSym2
     (P : {P : PartialFinpartition (Finset.univ : Finset (α × α)) // P.IsSymm}) :
-    (symmEquivSym2 P).parts = P.1.parts.image (Finset.image Sym2.mk.uncurry) := rfl
+    (symmEquivSym2 P).parts = P.val.parts.image (Finset.image Sym2.mk.uncurry) := rfl
 
 @[simp]
 theorem parts_symmEquivSym2_symm (Q : PartialFinpartition (Finset.univ : Finset (Sym2 α))) :
-    ((symmEquivSym2 (α := α)).symm Q).1.parts =
+    ((symmEquivSym2 (α := α)).symm Q).val.parts =
       Q.parts.image fun C ↦ Finset.univ.filter fun p : α × α ↦ s(p.1, p.2) ∈ C := rfl
 
 /-- `symmEquivSym2` preserves the number of blocks. -/
 theorem card_parts_symmEquivSym2
     (P : {P : PartialFinpartition (Finset.univ : Finset (α × α)) // P.IsSymm}) :
-    #(symmEquivSym2 P).parts = #P.1.parts := by
+    #(symmEquivSym2 P).parts = #P.val.parts := by
   rw [parts_symmEquivSym2]; refine Finset.card_image_of_injOn fun B₁ hB₁ B₂ hB₂ hEq ↦ ?_
   have h := congrArg (fun C ↦ Finset.univ.filter fun p : α × α ↦ s(p.1, p.2) ∈ C) hEq
-  rwa [filter_sym2_image_mk (P.2 B₁ hB₁), filter_sym2_image_mk (P.2 B₂ hB₂)] at h
+  rwa [filter_sym2_image_mk (P.property B₁ hB₁), filter_sym2_image_mk (P.property B₂ hB₂)] at h
 
 /-- `(symmEquivSym2).symm` preserves the number of blocks. -/
 theorem card_parts_symmEquivSym2_symm (Q : PartialFinpartition (Finset.univ : Finset (Sym2 α))) :
-    #((symmEquivSym2 (α := α)).symm Q).1.parts = #Q.parts := by
+    #((symmEquivSym2 (α := α)).symm Q).val.parts = #Q.parts := by
   have h := card_parts_symmEquivSym2 ((symmEquivSym2 (α := α)).symm Q)
   rw [(symmEquivSym2 (α := α)).apply_symm_apply] at h; exact h.symm
 
@@ -607,9 +614,9 @@ theorem card_filter_isSymm_card_parts_eq (k : ℕ) :
     fun Q hQ ↦ ?_
   · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hP ⊢
     rw [card_parts_symmEquivSym2, hP.2]
-  · refine ⟨((symmEquivSym2 (α := α)).symm Q).1, ?_, (symmEquivSym2 (α := α)).apply_symm_apply Q⟩
+  · refine ⟨((symmEquivSym2 (α := α)).symm Q).val, ?_, (symmEquivSym2 (α := α)).apply_symm_apply Q⟩
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hQ ⊢
-    exact ⟨((symmEquivSym2 (α := α)).symm Q).2, (card_parts_symmEquivSym2_symm Q).trans hQ⟩
+    exact ⟨((symmEquivSym2 (α := α)).symm Q).property, (card_parts_symmEquivSym2_symm Q).trans hQ⟩
 
 /-- For a finite type `α` of cardinality `r`, the total number of swap-symmetric partial partitions
 of `Finset.univ : Finset (α × α)` equals `(r * (r + 1) / 2 + 1).bell`. -/
@@ -789,50 +796,52 @@ private lemma card_parts_eq_two_mul_projBase
   rw [Finset.sum_congr rfl hfib, Finset.sum_const, smul_eq_mul, mul_comm]
 
 private noncomputable def blockRep (Q : Finpartition (Finset.univ : Finset α)) (A : Q.parts) : α :=
-  (Q.nonempty_of_mem_parts A.2).choose
+  (Q.nonempty_of_mem_parts A.property).choose
 
 private lemma blockRep_mem (Q : Finpartition (Finset.univ : Finset α)) (A : Q.parts) :
-    blockRep Q A ∈ A.1 := (Q.nonempty_of_mem_parts A.2).choose_spec
+    blockRep Q A ∈ A.val := (Q.nonempty_of_mem_parts A.property).choose_spec
 
 private noncomputable def liftSDOPart (Q : Finpartition (Finset.univ : Finset α))
-    (f : ∀ A : Q.parts, A.1.erase (blockRep Q A) → Bool) :
+    (f : ∀ A : Q.parts, A.val.erase (blockRep Q A) → Bool) :
     Finpartition (Finset.univ : Finset (α × Bool)) where
   parts := (Q.parts.attach ×ˢ Finset.univ).image fun p ↦
-    orientBlock p.1.1 (blockRep Q p.1) (f p.1) p.2
+    orientBlock p.1.val (blockRep Q p.1) (f p.1) p.2
   supIndep := by
     rw [Finset.supIndep_iff_pairwiseDisjoint]; intro B₁ hB₁ B₂ hB₂ hne
     obtain ⟨⟨A₁, s₁⟩, -, rfl⟩ := Finset.mem_image.1 (Finset.mem_coe.1 hB₁)
     obtain ⟨⟨A₂, s₂⟩, -, rfl⟩ := Finset.mem_image.1 (Finset.mem_coe.1 hB₂)
     refine Finset.disjoint_left.2 fun ⟨a, b⟩ hp₁ hp₂ ↦ hne ?_
-    have hA : A₁ = A₂ := Subtype.ext (Q.eq_of_mem_parts A₁.2 A₂.2
-      (image_fst_orientBlock A₁.1 (blockRep Q A₁) (f A₁) s₁ ▸ Finset.mem_image_of_mem Prod.fst hp₁)
-      (image_fst_orientBlock A₂.1 (blockRep Q A₂) (f A₂) s₂ ▸ Finset.mem_image_of_mem Prod.fst hp₂))
+    have hA : A₁ = A₂ := Subtype.ext (Q.eq_of_mem_parts A₁.property A₂.property
+      (image_fst_orientBlock A₁.val (blockRep Q A₁)
+          (f A₁) s₁ ▸ Finset.mem_image_of_mem Prod.fst hp₁)
+      (image_fst_orientBlock A₂.val (blockRep Q A₂)
+          (f A₂) s₂ ▸ Finset.mem_image_of_mem Prod.fst hp₂))
     subst hA
     have h12 := (mem_orientBlock.1 hp₁).2.symm.trans (mem_orientBlock.1 hp₂).2
     dsimp only at h12
     have hs : s₁ = s₂ := by
-      cases s₁ <;> cases s₂ <;> cases hex : extBool A₁.1 (blockRep Q A₁) (f A₁) a <;>
+      cases s₁ <;> cases s₂ <;> cases hex : extBool A₁.val (blockRep Q A₁) (f A₁) a <;>
         simp only [hex, Bool.false_xor, Bool.true_xor] at h12 <;> first | rfl | cases h12
     subst hs; rfl
   sup_parts := by
     ext ⟨a, b⟩; simp only [Finset.sup_image, Finset.mem_sup, Finset.mem_product, Finset.mem_attach,
       Finset.mem_univ, true_and, and_true, Prod.exists, iff_true]
     obtain ⟨A, hA, haA⟩ := Q.exists_mem (Finset.mem_univ a); let A' : Q.parts := ⟨A, hA⟩
-    refine ⟨A', xor b (extBool A'.1 (blockRep Q A') (f A') a), ?_⟩
+    refine ⟨A', xor b (extBool A'.val (blockRep Q A') (f A') a), ?_⟩
     dsimp only [Function.comp_apply, id_eq]; rw [mem_orientBlock]; refine ⟨haA, ?_⟩
-    cases b <;> cases extBool A'.1 (blockRep Q A') (f A') a <;> rfl
+    cases b <;> cases extBool A'.val (blockRep Q A') (f A') a <;> rfl
   bot_notMem := by
     rw [Finset.bot_eq_empty, Finset.mem_image]; rintro ⟨⟨A, s⟩, -, hBe⟩
     have hfst := congrArg (Finset.image Prod.fst) hBe
-    rw [image_fst_orientBlock, Finset.image_empty] at hfst; exact Q.ne_empty A.2 hfst
+    rw [image_fst_orientBlock, Finset.image_empty] at hfst; exact Q.ne_empty A.property hfst
 
 private lemma mem_parts_liftSDOPart (Q : Finpartition (Finset.univ : Finset α))
-    (f : ∀ A : Q.parts, A.1.erase (blockRep Q A) → Bool) (A : Q.parts) (s : Bool) :
-    orientBlock A.1 (blockRep Q A) (f A) s ∈ (liftSDOPart Q f).parts :=
+    (f : ∀ A : Q.parts, A.val.erase (blockRep Q A) → Bool) (A : Q.parts) (s : Bool) :
+    orientBlock A.val (blockRep Q A) (f A) s ∈ (liftSDOPart Q f).parts :=
   Finset.mem_image.2 ⟨(A, s), Finset.mem_product.2 ⟨Finset.mem_attach _ _, Finset.mem_univ _⟩, rfl⟩
 
 private lemma liftSDOPart_isSDO (Q : Finpartition (Finset.univ : Finset α))
-    (f : ∀ A : Q.parts, A.1.erase (blockRep Q A) → Bool) :
+    (f : ∀ A : Q.parts, A.val.erase (blockRep Q A) → Bool) :
     (liftSDOPart Q f).IsSelfDualOrthogonal := by
   refine ⟨fun B hB ↦ ?_, fun B hB a ⟨hfalse, htrue⟩ ↦ ?_⟩
   · obtain ⟨⟨A, s⟩, -, rfl⟩ := Finset.mem_image.1 hB
@@ -841,12 +850,12 @@ private lemma liftSDOPart_isSDO (Q : Finpartition (Finset.univ : Finset α))
     exact absurd ((mem_orientBlock.1 hfalse).2.trans (mem_orientBlock.1 htrue).2.symm) (by decide)
 
 private lemma projBase_liftSDOPart (Q : Finpartition (Finset.univ : Finset α))
-    (f : ∀ A : Q.parts, A.1.erase (blockRep Q A) → Bool) :
+    (f : ∀ A : Q.parts, A.val.erase (blockRep Q A) → Bool) :
     projBase (liftSDOPart_isSDO Q f) = Q := by
   ext A; simp only [projBase, Finset.mem_image]
   refine ⟨?_, fun hA ↦ ⟨_, mem_parts_liftSDOPart Q f ⟨A, hA⟩ false, image_fst_orientBlock _ _ _ _⟩⟩
   rintro ⟨B, hB, rfl⟩; obtain ⟨⟨A', s⟩, -, rfl⟩ := Finset.mem_image.1 hB
-  rw [image_fst_orientBlock]; exact A'.2
+  rw [image_fst_orientBlock]; exact A'.property
 
 private lemma mem_sdo_block_iff
     {P : Finpartition (Finset.univ : Finset (α × Bool))} (hP : P.IsSelfDualOrthogonal)
@@ -868,47 +877,47 @@ private lemma mem_sdo_block_iff
 private noncomputable def sdoFiberEquiv (Q : Finpartition (Finset.univ : Finset α)) :
     {P : Finpartition (Finset.univ : Finset (α × Bool)) //
         ∃ hP : P.IsSelfDualOrthogonal, projBase hP = Q} ≃
-      (∀ A : Q.parts, A.1.erase (blockRep Q A) → Bool) where
-  toFun P A x := decide ((x.1, true) ∈ P.1.part (blockRep Q A, false))
+      (∀ A : Q.parts, A.val.erase (blockRep Q A) → Bool) where
+  toFun P A x := decide ((x.val, true) ∈ P.val.part (blockRep Q A, false))
   invFun f := ⟨liftSDOPart Q f, liftSDOPart_isSDO Q f, projBase_liftSDOPart Q f⟩
   left_inv P := Subtype.ext <| Finpartition.ext_of_part fun ⟨a, b⟩ _ ↦ by
-    obtain ⟨hP, hPQ⟩ := P.2
+    obtain ⟨hP, hPQ⟩ := P.property
     let A : Q.parts := ⟨Q.part a, Q.part_mem.2 (Finset.mem_univ a)⟩
-    let r := blockRep Q A; have haA : a ∈ A.1 := Q.mem_part (Finset.mem_univ a)
-    let B₀ := P.1.part (r, false)
-    have hB₀_mem : B₀ ∈ P.1.parts := P.1.part_mem.2 (Finset.mem_univ (r, false))
-    have hr_false : (r, false) ∈ B₀ := P.1.mem_part (Finset.mem_univ (r, false))
-    have hB₀_fst : B₀.image Prod.fst = A.1 :=
-      Q.eq_of_mem_parts (hPQ ▸ Finset.mem_image_of_mem _ hB₀_mem) A.2
+    let r := blockRep Q A; have haA : a ∈ A.val := Q.mem_part (Finset.mem_univ a)
+    let B₀ := P.val.part (r, false)
+    have hB₀_mem : B₀ ∈ P.val.parts := P.val.part_mem.2 (Finset.mem_univ (r, false))
+    have hr_false : (r, false) ∈ B₀ := P.val.mem_part (Finset.mem_univ (r, false))
+    have hB₀_fst : B₀.image Prod.fst = A.val :=
+      Q.eq_of_mem_parts (hPQ ▸ Finset.mem_image_of_mem _ hB₀_mem) A.property
         (Finset.mem_image_of_mem Prod.fst hr_false) (blockRep_mem Q A)
-    let f : A.1.erase r → Bool := fun x ↦ decide ((x.1, true) ∈ B₀)
-    have hB₀_eq : B₀ = orientBlock A.1 r f false := by
+    let f : A.val.erase r → Bool := fun x ↦ decide ((x.val, true) ∈ B₀)
+    have hB₀_eq : B₀ = orientBlock A.val r f false := by
       ext ⟨x, y⟩; rw [mem_sdo_block_iff hP hB₀_mem hB₀_fst, mem_orientBlock]
       refine and_congr_right fun hxA ↦ ?_
       by_cases hxr : x = r
       · rw [hxr]; have hnt : (r, true) ∉ B₀ := fun ht ↦ hP.2 B₀ hB₀_mem r ⟨hr_false, ht⟩
         simp [extBool_self, hnt]
       · simp [extBool_of_mem_erase f (Finset.mem_erase.2 ⟨hxr, hxA⟩), f]
-    have hB₁_eq : B₀.image (Prod.map id not) = orientBlock A.1 r f true := by
+    have hB₁_eq : B₀.image (Prod.map id not) = orientBlock A.val r f true := by
       rw [hB₀_eq, image_dual_orientBlock]; rfl
-    let L := liftSDOPart Q (fun A' x' ↦ decide ((x'.1, true) ∈ P.1.part (blockRep Q A', false)))
-    by_cases hb : b = xor false (extBool A.1 r f a)
-    · have hab1 : (a, b) ∈ orientBlock A.1 r f false := mem_orientBlock.2 ⟨haA, hb⟩
+    let L := liftSDOPart Q (fun A' x' ↦ decide ((x'.val, true) ∈ P.val.part (blockRep Q A', false)))
+    by_cases hb : b = xor false (extBool A.val r f a)
+    · have hab1 : (a, b) ∈ orientBlock A.val r f false := mem_orientBlock.2 ⟨haA, hb⟩
       rw [Finpartition.part_eq_of_mem L (mem_parts_liftSDOPart Q _ A false) hab1,
-        Finpartition.part_eq_of_mem (a := (a, b)) P.1 hB₀_mem (hB₀_eq ▸ hab1), hB₀_eq]
-    · have hb' : b = xor true (extBool A.1 r f a) := by
-        cases b <;> cases hx : extBool A.1 r f a <;> simp [hx] at hb ⊢
-      have hab1 : (a, b) ∈ orientBlock A.1 r f true := mem_orientBlock.2 ⟨haA, hb'⟩
+        Finpartition.part_eq_of_mem (a := (a, b)) P.val hB₀_mem (hB₀_eq ▸ hab1), hB₀_eq]
+    · have hb' : b = xor true (extBool A.val r f a) := by
+        cases b <;> cases hx : extBool A.val r f a <;> simp [hx] at hb ⊢
+      have hab1 : (a, b) ∈ orientBlock A.val r f true := mem_orientBlock.2 ⟨haA, hb'⟩
       rw [Finpartition.part_eq_of_mem L (mem_parts_liftSDOPart Q _ A true) hab1,
-        Finpartition.part_eq_of_mem (a := (a, b)) P.1 (hP.1 B₀ hB₀_mem) (hB₁_eq ▸ hab1), hB₁_eq]
+        Finpartition.part_eq_of_mem (a := (a, b)) P.val (hP.1 B₀ hB₀_mem) (hB₁_eq ▸ hab1), hB₁_eq]
   right_inv f := funext fun A ↦ funext fun x ↦ by
-    have hr_mem : (blockRep Q A, false) ∈ orientBlock A.1 (blockRep Q A) (f A) false :=
+    have hr_mem : (blockRep Q A, false) ∈ orientBlock A.val (blockRep Q A) (f A) false :=
       mem_orientBlock.2 ⟨blockRep_mem Q A, by rw [extBool_self]; rfl⟩
     have hpart : (liftSDOPart Q f).part (blockRep Q A, false) =
-        orientBlock A.1 (blockRep Q A) (f A) false :=
+        orientBlock A.val (blockRep Q A) (f A) false :=
       Finpartition.part_eq_of_mem (liftSDOPart Q f) (mem_parts_liftSDOPart Q f A false) hr_mem
-    have hxA : x.1 ∈ A.1 := (Finset.mem_erase.1 x.2).2
-    simp only [hpart, mem_orientBlock, hxA, extBool_of_mem_erase (f A) x.2, true_and]
+    have hxA : x.val ∈ A.val := (Finset.mem_erase.1 x.property).2
+    simp only [hpart, mem_orientBlock, hxA, extBool_of_mem_erase (f A) x.property, true_and]
     cases hfx : f A x <;> decide
 
 /-- For any finite type `α` of cardinality `p` and any `q : ℕ`, the number of self-dual
@@ -943,29 +952,29 @@ theorem card_filter_isSelfDualOrthogonal_card_parts_eq (q : ℕ) :
         { toFun := fun ⟨P, hP⟩ ↦ ⟨P, by
             have h1 := Finset.mem_filter.1 hP; have h2 := (Finset.mem_filter.1 h1.1).2
             have hproj := h1.2; simp only [proj, h2.1, ↓reduceDIte] at hproj; exact ⟨h2.1, hproj⟩⟩
-          invFun := fun p ↦ ⟨p.1, by
-            obtain ⟨hSDO, hproj⟩ := p.2
+          invFun := fun p ↦ ⟨p.val, by
+            obtain ⟨hSDO, hproj⟩ := p.property
             refine Finset.mem_filter.2 ⟨Finset.mem_filter.2 ⟨Finset.mem_univ _, hSDO, ?_⟩, ?_⟩
             · rw [card_parts_eq_two_mul_projBase hSDO, hproj, hQcard]
             · simp only [proj, hSDO, ↓reduceDIte, hproj]⟩
           left_inv := fun ⟨_, _⟩ ↦ rfl, right_inv := fun ⟨_, _⟩ ↦ rfl }
     rw [heq_sub, Fintype.card_congr (sdoFiberEquiv Q), Fintype.card_pi]
     have hterm : ∀ A : Q.parts,
-        Fintype.card (A.1.erase (blockRep Q A) → Bool) = 2 ^ (#A.1 - 1) := fun A ↦ by
+        Fintype.card (A.val.erase (blockRep Q A) → Bool) = 2 ^ (#A.val - 1) := fun A ↦ by
       rw [Fintype.card_fun, Fintype.card_bool, Fintype.card_coe,
         Finset.card_erase_of_mem (blockRep_mem Q A)]
     simp_rw [hterm, Finset.prod_pow_eq_pow_sum]
-    have hsum_add : (∑ A : Q.parts, (#A.1 - 1)) + #Q.parts = Fintype.card α := by
-      calc (∑ A : Q.parts, (#A.1 - 1)) + #Q.parts
-          = ∑ A : Q.parts, (#A.1 - 1 + 1) := by
+    have hsum_add : (∑ A : Q.parts, (#A.val - 1)) + #Q.parts = Fintype.card α := by
+      calc (∑ A : Q.parts, (#A.val - 1)) + #Q.parts
+          = ∑ A : Q.parts, (#A.val - 1 + 1) := by
             rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_coe,
               smul_eq_mul, mul_one]
-        _ = ∑ A : Q.parts, #A.1 := Finset.sum_congr rfl fun A _ ↦
-            Nat.sub_add_cancel (Q.nonempty_of_mem_parts A.2).card_pos
+        _ = ∑ A : Q.parts, #A.val := Finset.sum_congr rfl fun A _ ↦
+            Nat.sub_add_cancel (Q.nonempty_of_mem_parts A.property).card_pos
         _ = ∑ A ∈ Q.parts, #A := Finset.sum_coe_sort Q.parts (fun A ↦ #A)
         _ = Fintype.card α := by rw [Q.sum_card_parts, Finset.card_univ]
     rw [hQcard] at hsum_add
-    rw [show ∑ A : Q.parts, (#A.1 - 1) = Fintype.card α - q by omega]
+    rw [show ∑ A : Q.parts, (#A.val - 1) = Fintype.card α - q by omega]
   rw [Finset.sum_congr rfl hfib, Finset.sum_const, mul_comm, smul_eq_mul]
   congr 1; simpa [T] using Finpartition.card_filter_card_parts_eq (Finset.univ : Finset α) q
 

@@ -604,7 +604,8 @@ theorem AbsolutelyContinuousOnInterval.hasLuzinNPropertyOn {f : ℝ → ℝ} {a 
           (fun _ _ ↦ hg.intervalIntegrable) 0).continuousWithinAt }
   have hfg : ∀ ⦃x y : ℝ⦄, x ∈ uIcc a b → y ∈ uIcc a b → x ≤ y → dist (f x) (f y) ≤ G y - G x := by
     intro x y hx hy hxy; have hxy_sub : uIcc x y ⊆ uIcc a b := uIcc_subset_uIcc hx hy
-    dsimp [G]; rw [Real.dist_eq, abs_sub_comm,
+    have hG_apply : ∀ z : ℝ, G z = ∫ t in (0 : ℝ)..z, g t := fun _ ↦ rfl
+    rw [hG_apply, hG_apply, Real.dist_eq, abs_sub_comm,
       ← (AbsolutelyContinuousOnInterval.mono hf hxy_sub).integral_deriv_eq_sub, hG_sub]
     calc |∫ t in x..y, deriv f t| ≤ ∫ t in x..y, |deriv f t| :=
           intervalIntegral.abs_integral_le_integral_abs hxy
@@ -644,7 +645,8 @@ theorem AbsolutelyContinuousOnInterval.hasLuzinNPropertyOn {f : ℝ → ℝ} {a 
     refine Measure.ext_of_Ioc _ _ fun c d hcd ↦ ?_
     rw [toMeasure_apply _ _ measurableSet_Ioc, G.outer_Ioc,
       withDensity_apply _ measurableSet_Ioc]
-    dsimp [G]; rw [hG_sub, intervalIntegral.integral_of_le hcd.le,
+    rw [show G d = ∫ t in (0 : ℝ)..d, g t from rfl, show G c = ∫ t in (0 : ℝ)..c, g t from rfl,
+      hG_sub, intervalIntegral.integral_of_le hcd.le,
       MeasureTheory.ofReal_integral_eq_lintegral_ofReal hg.integrableOn (Eventually.of_forall hgnn)]
   rw [hG_eq, withDensity_absolutelyContinuous volume _ hN0, nonpos_iff_eq_zero] at hmeas
   exact hmeas
@@ -873,7 +875,7 @@ theorem cantorBinarySurjection_of_notMem {x : ℝ} (hx : x ∉ cantorSet) :
 theorem cantorBinarySurjection_mem_Icc (x : ℝ) :
     cantorBinarySurjection x ∈ Icc (0 : ℝ) 1 := by
   by_cases hx : x ∈ cantorSet
-  · rw [cantorBinarySurjection_of_mem hx]; exact (Real.fromBinary _).2
+  · rw [cantorBinarySurjection_of_mem hx]; exact (Real.fromBinary _).property
   · rw [cantorBinarySurjection_of_notMem hx]; exact ⟨le_rfl, zero_le_one⟩
 
 /-- `cantorBinarySurjection` maps the ternary Cantor set surjectively onto $[0, 1]$. -/

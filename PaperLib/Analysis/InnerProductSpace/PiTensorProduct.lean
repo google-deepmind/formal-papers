@@ -40,6 +40,12 @@ are scoped (`open scoped PiTensorProduct` and `open scoped OrthonormalBasis`).
   dimensionality of the factors.
 * `Orthonormal.piTensorProduct`, `OrthonormalBasis.piTensorProduct`: induced orthonormal basis of
   `⨂[𝕜] i, E i` from factorwise finite orthonormal bases.
+
+## References
+
+* Abrar Ahmed Naqash, Fardeen Ahmad Sofi, Mohammad Haris Khan, Sundus Abdi, *Solving a Nonlinear
+  Eigenvalue Equation in Quantum Information Theory: A Hybrid Approach to Entanglement
+  Quantification*, arXiv:2511.11300 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -262,7 +268,7 @@ private theorem piInner_pos_def :
               · refine Finset.prod_bij (fun i hi ↦ ⟨i, Finset.ne_of_mem_erase hi⟩)
                   (fun _ _ ↦ Finset.mem_univ _)
                   (fun _ _ _ _ h ↦ Subtype.ext_iff.mp h)
-                  (fun k _ ↦ ⟨k.1, Finset.mem_erase.mpr ⟨k.2, Finset.mem_univ _⟩,
+                  (fun k _ ↦ ⟨k.val, Finset.mem_erase.mpr ⟨k.property, Finset.mem_univ _⟩,
                     Subtype.ext rfl⟩)
                   (fun i hi ↦ ?_)
                 simp [Function.subtypeNeLift_compl_of_ne j _ _ i (Finset.ne_of_mem_erase hi)]
@@ -378,7 +384,7 @@ def singleSlotInsertIsometry [DecidableEq ι] (j : ι) :
             · refine Finset.prod_bij (fun i hi ↦ ⟨i, Finset.ne_of_mem_erase hi⟩)
                 (fun _ _ ↦ Finset.mem_univ _)
                 (fun _ _ _ _ h ↦ Subtype.ext_iff.mp h)
-                (fun k _ ↦ ⟨k.1, Finset.mem_erase.mpr ⟨k.2, Finset.mem_univ _⟩,
+                (fun k _ ↦ ⟨k.val, Finset.mem_erase.mpr ⟨k.property, Finset.mem_univ _⟩,
                   Subtype.ext rfl⟩)
                 (fun i hi ↦ ?_)
               simp [Function.subtypeNeLift_compl_of_ne j _ _ i (Finset.ne_of_mem_erase hi)]
@@ -491,7 +497,7 @@ theorem inner_slotContract [DecidableEq ι] (j : ι) (φ : ∀ i : ({j}ᶜ : Set
       refine Finset.prod_bij (fun i hi ↦ ⟨i, Finset.ne_of_mem_erase hi⟩)
         (fun _ _ ↦ Finset.mem_univ _)
         (fun _ _ _ _ h ↦ Subtype.ext_iff.mp h)
-        (fun k _ ↦ ⟨k.1, Finset.mem_erase.mpr ⟨k.2, Finset.mem_univ _⟩, Subtype.ext rfl⟩)
+        (fun k _ ↦ ⟨k.val, Finset.mem_erase.mpr ⟨k.property, Finset.mem_univ _⟩, Subtype.ext rfl⟩)
         (fun i hi ↦ ?_)
       simp [Function.subtypeNeLift_compl_of_ne j φ ξ i (Finset.ne_of_mem_erase hi)]
   | add ψ₁ ψ₂ ih₁ ih₂ =>
@@ -533,7 +539,8 @@ theorem norm_slotContract_le [DecidableEq ι] (j : ι) (φ : ∀ i : ({j}ᶜ : S
           · refine Finset.prod_bij (fun i hi ↦ ⟨i, Finset.ne_of_mem_erase hi⟩)
               (fun _ _ ↦ Finset.mem_univ _)
               (fun _ _ _ _ h ↦ Subtype.ext_iff.mp h)
-              (fun k _ ↦ ⟨k.1, Finset.mem_erase.mpr ⟨k.2, Finset.mem_univ _⟩, Subtype.ext rfl⟩)
+              (fun k _ ↦ ⟨k.val, Finset.mem_erase.mpr ⟨k.property, Finset.mem_univ _⟩, Subtype.ext
+                  rfl⟩)
               (fun i hi ↦ ?_)
             simp [Function.subtypeNeLift_compl_of_ne j φ v i (Finset.ne_of_mem_erase hi)]
         _ = ‖v‖ * ((∏ i : ({j}ᶜ : Set ι), ‖φ i‖) * ‖ψ‖) := mul_assoc _ _ _

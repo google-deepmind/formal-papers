@@ -78,6 +78,11 @@ universal $\mathbb{N}$-gradable formal vertex module `inducedModule hgr Z` gener
   `TauCeti.FormalVertexAxioms.inducedModuleLift_mem_grad`.
 - `TauCeti.FormalVertexAxioms.nontrivial_inducedModule_zero_derivation_complex`,
   `TauCeti.FormalVertexAxioms.inducedModule_euler_polynomial_complex_witness`.
+
+## References
+
+* Masahiko Miyamoto, *Rationality of holomorphic vertex operator algebras*, arXiv:2303.12268
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1226,7 +1231,7 @@ theorem zhuActionHom_inducedModuleTopEquiv (x : VertexAlgebra.ZhuAlgebra hgr) (z
     ((VertexAlgebra.zhuActionHom (inducedModule hgr Z) hgr x
         ⟨(inducedModuleTopEquiv hgr Z z : InducedModule hgr Z),
           inducedModuleGrad_zero_le_singularSubmodule hgr Z
-            (inducedModuleTopEquiv hgr Z z).2⟩ :
+            (inducedModuleTopEquiv hgr Z z).property⟩ :
         VertexAlgebra.singularSubmodule (inducedModule hgr Z) weight) : InducedModule hgr Z) =
       (inducedModuleTopEquiv hgr Z (x • z) : InducedModule hgr Z) :=
   zhuActionHom_inducedModuleTopIncl hgr Z x z

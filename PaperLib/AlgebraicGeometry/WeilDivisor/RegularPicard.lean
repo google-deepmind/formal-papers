@@ -8,9 +8,8 @@ public import PaperLib.AlgebraicGeometry.Divisor.WeilCartier.Hartogs
 public import PaperLib.AlgebraicGeometry.Divisor.WeilCartier.Localization
 public import PaperLib.AlgebraicGeometry.RegularLocus.Basic
 
-import PaperLib.AlgebraicGeometry.Picard.Affine
-import PaperLib.RingTheory.RegularLocalRing.UniqueFactorization
-import Mathlib.GroupTheory.MonoidLocalization.UniqueFactorization
+import Mathlib.RingTheory.Ideal.UFD
+import TauCeti.RingTheory.RegularLocalRing.UniqueFactorization
 
 /-!
 # Regular Schemes, Smooth-Locus Picard Comparison, and the Klein–Nagata Criterion
@@ -49,7 +48,6 @@ theory:
   `TauCeti.AlgebraicGeometry.Spec.isPrincipal_map_localization_of_isLocallyPrincipal_ofPoint`,
   `Spec.uniqueFactorizationMonoid_iff_isIntegrallyClosed_and_subsingleton_classGroup`,
   `Spec.uniqueFactorizationMonoid_iff_isNormalScheme_and_subsingleton_classGroup`,
-  `TauCeti.AlgebraicGeometry.Spec.instIsRegularSpecOfIsPrincipalIdealRing`,
   `TauCeti.AlgebraicGeometry.Spec.exists_spec_int_regular_ufd_witness`
 -/
 
@@ -67,7 +65,7 @@ namespace TauCeti.AlgebraicGeometry
 /-- Every stalk `𝒪_{X,x}` of a regular scheme `X` of arbitrary dimension is factorial. -/
 theorem IsRegular.uniqueFactorizationMonoid_stalk_of_isRegular (X : Scheme.{u}) [IsRegular X]
     (x : X) : UniqueFactorizationMonoid (X.presheaf.stalk x) :=
-  IsRegularLocalRing.uniqueFactorizationMonoid (X.presheaf.stalk x)
+  TauCeti.IsRegularLocalRing.uniqueFactorizationMonoid
 
 namespace SchemeWeilDivisor
 
@@ -213,7 +211,7 @@ theorem mem_regularLocus_of_coheight_le_one {x : X} (hx : coheight x ≤ 1) :
 
 /-- Every codimension-one point of a locally Noetherian normal scheme lies in `X.regularLocus`. -/
 theorem CodimensionOnePoint.mem_regularLocus_of_isNormalScheme (y : CodimensionOnePoint X) :
-    (y : X) ∈ X.regularLocus := mem_regularLocus_of_coheight_le_one y.2.le
+    (y : X) ∈ X.regularLocus := mem_regularLocus_of_coheight_le_one y.property.le
 
 /-- Singular points of a locally Noetherian normal scheme have `coheight > 1`. -/
 theorem one_lt_coheight_of_notMem_regularLocus {x : X} (hx : x ∉ X.regularLocus) :
@@ -235,14 +233,17 @@ section OpenSubsetRegularLocus
     [AlgebraicGeometry.IsNoetherian X] (U : X.Opens) [Nonempty U] (D : Scheme.CartierDivisor X) :
     restrictOpen U D.toWeilDivisor = (Scheme.CartierDivisor.pullback U.ι D).toWeilDivisor := by
   ext z; rw [coeff_restrictOpen]
-  obtain ⟨f, hf⟩ := D.exists_isLocalEquationAt (U.ι z.1)
+  obtain ⟨f, hf⟩ := D.exists_isLocalEquationAt (U.ι z.val)
   obtain ⟨V, hzV, hV⟩ := Scheme.CartierDivisor.isLocalEquationAt_iff.mp hf
   obtain ⟨W, hzW, hW⟩ := Scheme.CartierDivisor.isLocalEquationAt_iff.mp (hf.pullback U.ι)
-  have : Nonempty V := ⟨⟨U.ι z.1, hzV⟩⟩
-  have : Nonempty W := ⟨⟨z.1, hzW⟩⟩
-  rw [Scheme.CartierDivisor.coeff_toWeilDivisor_eq_ord D (openCodimensionOneInclusion U z) hzV f hV,
-    Scheme.CartierDivisor.coeff_toWeilDivisor_eq_ord _ z hzW _ hW]
-  exact (Scheme.ord_functionFieldMap U.ι (f : X.functionField) z.1).symm
+  have : Nonempty V := ⟨⟨U.ι z.val, hzV⟩⟩
+  have : Nonempty W := ⟨⟨z.val, hzW⟩⟩
+  rw [Scheme.CartierDivisor.coeff_toWeilDivisor_eq_ord D
+      (CodimensionOnePoint.mapOfIsOpenImmersion U.ι z)
+      (by rwa [CodimensionOnePoint.coe_mapOfIsOpenImmersion]) f hV,
+    Scheme.CartierDivisor.coeff_toWeilDivisor_eq_ord _ z hzW _ hW,
+    CodimensionOnePoint.coe_mapOfIsOpenImmersion]
+  exact (Scheme.ord_functionFieldMap U.ι (f : X.functionField) z.val).symm
 
 /-- Any open subscheme `U ⊆ X` of a locally Noetherian scheme inside `X.regularLocus` is regular. -/
 theorem isRegular_toScheme_of_subset_regularLocus {X : Scheme.{u}} [IsLocallyNoetherian X]
@@ -369,18 +370,18 @@ variable (R : Type u) [CommRing R]
 /-- Bijection between codimension-one points of `Spec R` and height-one prime ideals of `R`. -/
 @[expose] def codimensionOneEquivHeightOne :
     CodimensionOnePoint (Spec (.of R)) ≃ {p : PrimeSpectrum R // p.asIdeal.height = 1} where
-  toFun y := ⟨y.1, (idealHeight_eq_coheight (.of R) y.1).trans y.2⟩
-  invFun p := ⟨(p.1 : Spec (.of R)),
-    (idealHeight_eq_coheight (.of R) (p.1 : Spec (.of R))).symm.trans p.2⟩
+  toFun y := ⟨y.val, (idealHeight_eq_coheight (.of R) y.val).trans y.property⟩
+  invFun p := ⟨(p.val : Spec (.of R)),
+    (idealHeight_eq_coheight (.of R) (p.val : Spec (.of R))).symm.trans p.property⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := Subtype.ext rfl
 
 /-- Definitional unfolding of `Spec.codimensionOneEquivHeightOne`. -/
 theorem codimensionOneEquivHeightOne_def :
     codimensionOneEquivHeightOne R =
-      { toFun := fun y ↦ ⟨y.1, (idealHeight_eq_coheight (.of R) y.1).trans y.2⟩
-        invFun := fun p ↦ ⟨(p.1 : Spec (.of R)),
-          (idealHeight_eq_coheight (.of R) (p.1 : Spec (.of R))).symm.trans p.2⟩
+      { toFun := fun y ↦ ⟨y.val, (idealHeight_eq_coheight (.of R) y.val).trans y.property⟩
+        invFun := fun p ↦ ⟨(p.val : Spec (.of R)),
+          (idealHeight_eq_coheight (.of R) (p.val : Spec (.of R))).symm.trans p.property⟩
         left_inv := fun _ ↦ Subtype.ext rfl
         right_inv := fun _ ↦ Subtype.ext rfl } := rfl
 
@@ -388,14 +389,14 @@ theorem codimensionOneEquivHeightOne_def :
 spectrum point. -/
 @[simp, grind =] lemma coe_codimensionOneEquivHeightOne_apply
     (y : CodimensionOnePoint (Spec (.of R))) :
-    ((codimensionOneEquivHeightOne R y).1 : PrimeSpectrum R) = y.1 := rfl
+    ((codimensionOneEquivHeightOne R y).val : PrimeSpectrum R) = y.val := rfl
 
 /-- Inverse coercion of `Spec.codimensionOneEquivHeightOne` preserves the underlying prime
 spectrum point. -/
 @[simp, grind =] lemma coe_codimensionOneEquivHeightOne_symm_apply
     (p : {p : PrimeSpectrum R // p.asIdeal.height = 1}) :
-    (((codimensionOneEquivHeightOne R).symm p : CodimensionOnePoint (Spec (.of R))).1 :
-      PrimeSpectrum R) = p.1 := rfl
+    (((codimensionOneEquivHeightOne R).symm p : CodimensionOnePoint (Spec (.of R))).val :
+      PrimeSpectrum R) = p.val := rfl
 
 /-- Canonical ring homomorphism from an integral domain `R` into `(Spec (.of R)).functionField`. -/
 @[expose] noncomputable def toFunctionField [IsDomain R] : R →+* (Spec (.of R)).functionField :=
@@ -431,33 +432,33 @@ theorem toFunctionField_eq_algebraMap_stalk (x : Spec (.of R)) (r : R) :
 codimension-one point `z` of `Spec R` if and only if `r ∉ z.asIdeal`. -/
 theorem ord_toFunctionField_eq_zero_iff [IsNoetherianRing R]
     (z : CodimensionOnePoint (Spec (.of R))) {r : R} (hr0 : r ≠ 0) :
-    (Spec (.of R)).ord (toFunctionField R r) z.1 = 0 ↔ r ∉ (z.1 : PrimeSpectrum R).asIdeal := by
-  have : (z.1 : PrimeSpectrum R).asIdeal.IsPrime := (z.1 : PrimeSpectrum R).isPrime
-  let _ : Algebra R ((Spec (.of R)).presheaf.stalk z.1) := StructureSheaf.stalkAlgebra R z.1
-  have : IsLocalization.AtPrime ((Spec (.of R)).presheaf.stalk z.1)
-      (z.1 : PrimeSpectrum R).asIdeal := StructureSheaf.IsLocalization.to_stalk R z.1
-  have hz0 : StructureSheaf.toStalk R z.1 r ≠ 0 :=
-    (map_ne_zero_iff _ (IsLocalization.injective ((Spec (.of R)).presheaf.stalk z.1)
-      (z.1 : PrimeSpectrum R).asIdeal.primeCompl_le_nonZeroDivisors)).mpr hr0
-  rw [toFunctionField_eq_algebraMap_stalk z.1 r,
-    Scheme.ord_algebraMap_stalk_eq_zero_iff z.2 specializes_rfl hz0,
+    (Spec (.of R)).ord (toFunctionField R r) z.val = 0 ↔ r ∉ (z.val : PrimeSpectrum R).asIdeal := by
+  have : (z.val : PrimeSpectrum R).asIdeal.IsPrime := (z.val : PrimeSpectrum R).isPrime
+  let _ : Algebra R ((Spec (.of R)).presheaf.stalk z.val) := StructureSheaf.stalkAlgebra R z.val
+  have : IsLocalization.AtPrime ((Spec (.of R)).presheaf.stalk z.val)
+      (z.val : PrimeSpectrum R).asIdeal := StructureSheaf.IsLocalization.to_stalk R z.val
+  have hz0 : StructureSheaf.toStalk R z.val r ≠ 0 :=
+    (map_ne_zero_iff _ (IsLocalization.injective ((Spec (.of R)).presheaf.stalk z.val)
+      (z.val : PrimeSpectrum R).asIdeal.primeCompl_le_nonZeroDivisors)).mpr hr0
+  rw [toFunctionField_eq_algebraMap_stalk z.val r,
+    Scheme.ord_algebraMap_stalk_eq_zero_iff z.property specializes_rfl hz0,
     TopCat.Presheaf.stalkSpecializes_refl, CommRingCat.hom_id, Ideal.comap_id]
   exact not_congr (IsLocalization.AtPrime.to_map_mem_maximal_iff
-    ((Spec (.of R)).presheaf.stalk z.1) (z.1 : PrimeSpectrum R).asIdeal r)
+    ((Spec (.of R)).presheaf.stalk z.val) (z.val : PrimeSpectrum R).asIdeal r)
 
 private lemma ord_nonneg_quotient_of_mem_of_ord_eq_ofPoint [IsNoetherianRing R]
     {y : CodimensionOnePoint (Spec (.of R))} {U : (Spec (.of R)).Opens}
     {g : (Spec (.of R)).functionField} (hg0 : g ≠ 0)
     (hg : ∀ z : CodimensionOnePoint (Spec (.of R)), (z : Spec (.of R)) ∈ U →
-      (Spec (.of R)).ord g z.1 = WeilDivisor.coeff (WeilDivisor.ofPoint y) z)
-    {r : R} (hr0 : r ≠ 0) (hr : r ∈ (y.1 : PrimeSpectrum R).asIdeal)
+      (Spec (.of R)).ord g z.val = WeilDivisor.coeff (WeilDivisor.ofPoint y) z)
+    {r : R} (hr0 : r ≠ 0) (hr : r ∈ (y.val : PrimeSpectrum R).asIdeal)
     (z : CodimensionOnePoint (Spec (.of R))) (hzU : (z : Spec (.of R)) ∈ U) :
     0 ≤ (Spec (.of R)).ord (toFunctionField R r * g⁻¹) z := by
   have hfr : toFunctionField R r ≠ 0 := (map_ne_zero_iff _ toFunctionField_injective).mpr hr0
   rw [(Spec (.of R)).ord_mul hfr (inv_ne_zero hg0), Scheme.ord_inv, hg z hzU]
-  have hnn : 0 ≤ (Spec (.of R)).ord (toFunctionField R r) z.1 := by
-    rw [toFunctionField_eq_algebraMap_stalk z.1 r]
-    exact Scheme.ord_algebraMap_stalk_nonneg z.2 specializes_rfl _
+  have hnn : 0 ≤ (Spec (.of R)).ord (toFunctionField R r) z.val := by
+    rw [toFunctionField_eq_algebraMap_stalk z.val r]
+    exact Scheme.ord_algebraMap_stalk_nonneg z.property specializes_rfl _
   by_cases hzy : z = y
   · subst hzy; rw [WeilDivisor.coeff_ofPoint_self]
     have hne0 := mt (ord_toFunctionField_eq_zero_iff z hr0).mp (not_not.mpr hr); omega
@@ -472,13 +473,13 @@ variable {R : Type u} [CommRing R] [IsDomain R] [IsNoetherianRing R] [IsIntegral
 iff `[y]` is a principal Weil divisor on `Spec R`. -/
 theorem isPrincipal_asIdeal_iff_ofPoint_mem_principalSubgroup
     (y : CodimensionOnePoint (Spec (.of R))) :
-    (y.1 : PrimeSpectrum R).asIdeal.IsPrincipal ↔
+    (y.val : PrimeSpectrum R).asIdeal.IsPrincipal ↔
       WeilDivisor.ofPoint y ∈
         (WeilDivisor.OrderSystem.ofScheme (Spec (.of R))).principalSubgroup := by
-  have : (y.1 : PrimeSpectrum R).asIdeal.IsPrime := (y.1 : PrimeSpectrum R).isPrime
-  have hht : (y.1 : PrimeSpectrum R).asIdeal.height = 1 :=
-    (idealHeight_eq_coheight (.of R) y.1).trans y.2
-  have hne_bot : (y.1 : PrimeSpectrum R).asIdeal ≠ ⊥ := fun hbot ↦
+  have : (y.val : PrimeSpectrum R).asIdeal.IsPrime := (y.val : PrimeSpectrum R).isPrime
+  have hht : (y.val : PrimeSpectrum R).asIdeal.height = 1 :=
+    (idealHeight_eq_coheight (.of R) y.val).trans y.property
+  have hne_bot : (y.val : PrimeSpectrum R).asIdeal ≠ ⊥ := fun hbot ↦
     zero_ne_one ((Ideal.height_bot (R := R)).symm.trans (hbot ▸ hht))
   constructor
   · rintro ⟨a, ha⟩
@@ -488,30 +489,30 @@ theorem isPrincipal_asIdeal_iff_ofPoint_mem_principalSubgroup
       WeilDivisor.ext fun z ↦ ?_⟩
     rw [WeilDivisor.OrderSystem.coeff_principalDivisor, WeilDivisor.OrderSystem.ofScheme_ord,
       SchemeWeilDivisor.orderAt_apply]
-    change (Spec (.of R)).ord (toFunctionField R a) z.1 =
+    change (Spec (.of R)).ord (toFunctionField R a) z.val =
       WeilDivisor.coeff (WeilDivisor.ofPoint y) z
     by_cases hzy : z = y
-    · subst hzy; rw [WeilDivisor.coeff_ofPoint_self, toFunctionField_eq_algebraMap_stalk z.1 a]
-      let _ : Algebra R ((Spec (.of R)).presheaf.stalk z.1) := StructureSheaf.stalkAlgebra R z.1
-      have : IsLocalization.AtPrime ((Spec (.of R)).presheaf.stalk z.1)
-          (z.1 : PrimeSpectrum R).asIdeal := StructureSheaf.IsLocalization.to_stalk R z.1
-      apply Scheme.ord_algebraMap_stalk_eq_one z.2 specializes_rfl
+    · subst hzy; rw [WeilDivisor.coeff_ofPoint_self, toFunctionField_eq_algebraMap_stalk z.val a]
+      let _ : Algebra R ((Spec (.of R)).presheaf.stalk z.val) := StructureSheaf.stalkAlgebra R z.val
+      have : IsLocalization.AtPrime ((Spec (.of R)).presheaf.stalk z.val)
+          (z.val : PrimeSpectrum R).asIdeal := StructureSheaf.IsLocalization.to_stalk R z.val
+      apply Scheme.ord_algebraMap_stalk_eq_one z.property specializes_rfl
       rw [TopCat.Presheaf.stalkSpecializes_refl, CommRingCat.hom_id, Ideal.comap_id,
-        ← IsLocalization.AtPrime.map_eq_maximalIdeal (z.1 : PrimeSpectrum R).asIdeal
-          ((Spec (.of R)).presheaf.stalk z.1), ha, Ideal.map_span, Set.image_singleton]; rfl
+        ← IsLocalization.AtPrime.map_eq_maximalIdeal (z.val : PrimeSpectrum R).asIdeal
+          ((Spec (.of R)).presheaf.stalk z.val), ha, Ideal.map_span, Set.image_singleton]; rfl
     · rw [WeilDivisor.coeff_ofPoint_of_ne hzy, ord_toFunctionField_eq_zero_iff z ha0]
       intro hmem
-      have : (z.1 : PrimeSpectrum R).asIdeal.IsPrime := (z.1 : PrimeSpectrum R).isPrime
-      have hle : (y.1 : PrimeSpectrum R).asIdeal ≤ (z.1 : PrimeSpectrum R).asIdeal := by
+      have : (z.val : PrimeSpectrum R).asIdeal.IsPrime := (z.val : PrimeSpectrum R).isPrime
+      have hle : (y.val : PrimeSpectrum R).asIdeal ≤ (z.val : PrimeSpectrum R).asIdeal := by
         rw [ha, Ideal.span_singleton_le_iff_mem]; exact hmem
       rcases lt_or_eq_of_le hle with hlt | heq
       · have hgt := Ideal.height_add_one_le_of_lt_of_isPrime hlt
-        rw [hht, (idealHeight_eq_coheight (.of R) z.1).trans z.2] at hgt; norm_num at hgt
+        rw [hht, (idealHeight_eq_coheight (.of R) z.val).trans z.property] at hgt; norm_num at hgt
       · exact hzy (Subtype.ext (PrimeSpectrum.ext heq.symm))
   · rw [WeilDivisor.OrderSystem.mem_principalSubgroup]; rintro ⟨g, hg⟩
     have hord_g : ∀ z : CodimensionOnePoint (Spec (.of R)),
         (Spec (.of R)).ord ((Additive.toMul g : (Spec (.of R)).functionFieldˣ) :
-          (Spec (.of R)).functionField) z.1 = WeilDivisor.coeff (WeilDivisor.ofPoint y) z :=
+          (Spec (.of R)).functionField) z.val = WeilDivisor.coeff (WeilDivisor.ofPoint y) z :=
       fun z ↦ by
         simpa [WeilDivisor.OrderSystem.coeff_principalDivisor] using
           congrArg (fun D : SchemeWeilDivisor (Spec (.of R)) ↦ WeilDivisor.coeff D z) hg
@@ -544,7 +545,7 @@ theorem isPrincipal_asIdeal_iff_ofPoint_mem_principalSubgroup
 /-- Divisor-class form of `Spec.isPrincipal_asIdeal_iff_ofPoint_mem_principalSubgroup`. -/
 theorem isPrincipal_asIdeal_iff_divisorClass_ofPoint_eq_zero
     (y : CodimensionOnePoint (Spec (.of R))) :
-    (y.1 : PrimeSpectrum R).asIdeal.IsPrincipal ↔
+    (y.val : PrimeSpectrum R).asIdeal.IsPrincipal ↔
       (WeilDivisor.OrderSystem.ofScheme (Spec (.of R))).divisorClass
         (WeilDivisor.ofPoint y) = 0 := by
   rw [isPrincipal_asIdeal_iff_ofPoint_mem_principalSubgroup,
@@ -554,17 +555,17 @@ theorem isPrincipal_asIdeal_iff_divisorClass_ofPoint_eq_zero
 theorem isPrincipal_map_localization_of_isLocallyPrincipal_ofPoint
     (y : CodimensionOnePoint (Spec (.of R))) (x : PrimeSpectrum R)
     (hloc : SchemeWeilDivisor.IsLocallyPrincipal (WeilDivisor.ofPoint y)) :
-    ((y.1 : PrimeSpectrum R).asIdeal.map
+    ((y.val : PrimeSpectrum R).asIdeal.map
       (algebraMap R (Localization.AtPrime x.asIdeal))).IsPrincipal := by
   have : x.asIdeal.IsPrime := x.isPrime
-  have : (y.1 : PrimeSpectrum R).asIdeal.IsPrime := (y.1 : PrimeSpectrum R).isPrime
+  have : (y.val : PrimeSpectrum R).asIdeal.IsPrime := (y.val : PrimeSpectrum R).isPrime
   let xS : Spec (.of R) := x
-  by_cases hsub : (y.1 : PrimeSpectrum R).asIdeal ≤ x.asIdeal
+  by_cases hsub : (y.val : PrimeSpectrum R).asIdeal ≤ x.asIdeal
   · obtain ⟨U, hxU, g, hg⟩ := SchemeWeilDivisor.isLocallyPrincipal_iff.mp hloc xS
     have : Nonempty U := ⟨⟨xS, hxU⟩⟩
     have hord_U : ∀ z : CodimensionOnePoint (Spec (.of R)), (z : Spec (.of R)) ∈ U →
         (Spec (.of R)).ord ((Additive.toMul g : (Spec (.of R)).functionFieldˣ) :
-          (Spec (.of R)).functionField) z.1 = WeilDivisor.coeff (WeilDivisor.ofPoint y) z :=
+          (Spec (.of R)).functionField) z.val = WeilDivisor.coeff (WeilDivisor.ofPoint y) z :=
       fun z hzU ↦ by simpa using (hg z hzU).symm
     obtain ⟨sU, hsU⟩ := Scheme.exists_germToFunctionField_eq_of_ord_nonneg_of_isNormalScheme_hartogs
       (X := Spec (.of R)) (U := U) fun z hzU ↦ (hord_U z hzU).symm ▸
@@ -580,7 +581,7 @@ theorem isPrincipal_map_localization_of_isLocallyPrincipal_ofPoint
     let eStalk : (Spec (.of R)).presheaf.stalk xS ≃ₐ[R] Localization.AtPrime x.asIdeal :=
       IsLocalization.algEquiv x.asIdeal.primeCompl _ _
     let jS : R →+* (Spec (.of R)).presheaf.stalk xS := algebraMap R _
-    suffices hspan : (y.1 : PrimeSpectrum R).asIdeal.map jS = Ideal.span {a} by
+    suffices hspan : (y.val : PrimeSpectrum R).asIdeal.map jS = Ideal.span {a} by
       refine ⟨⟨eStalk a, ?_⟩⟩
       rw [show algebraMap R (Localization.AtPrime x.asIdeal) = eStalk.toRingHom.comp jS from
         RingHom.ext fun r ↦ (eStalk.commutes r).symm, ← Ideal.map_map, hspan, Ideal.map_span,
@@ -604,34 +605,37 @@ theorem isPrincipal_map_localization_of_isLocallyPrincipal_ofPoint
       rw [← toFunctionField_eq_algebraMap_stalk xS r, mul_comm, mul_assoc,
         inv_mul_cancel₀ (Units.ne_zero _), mul_one]
     · rw [Ideal.span_singleton_le_iff_mem]
-      have hspec : y.1 ⤳ xS := (PrimeSpectrum.le_iff_specializes (y.1 : PrimeSpectrum R) x).mp hsub
-      have hord1 : (Spec (.of R)).ord (algebraMap _ _ a) y.1 = 1 := by
+      have hspec : y.val ⤳ xS :=
+          (PrimeSpectrum.le_iff_specializes (y.val : PrimeSpectrum R) x).mp hsub
+      have hord1 : (Spec (.of R)).ord (algebraMap _ _ a) y.val = 1 := by
         rw [ha_ff, hord_U y (hspec.mem_open U.isOpen hxU), WeilDivisor.coeff_ofPoint_self]
-      have ha_mem : a ∈ (IsLocalRing.maximalIdeal ((Spec (.of R)).presheaf.stalk y.1)).comap
+      have ha_mem : a ∈ (IsLocalRing.maximalIdeal ((Spec (.of R)).presheaf.stalk y.val)).comap
           ((Spec (.of R)).presheaf.stalkSpecializes hspec).hom := by
         by_contra hnot
         exact zero_ne_one
-          (((Scheme.ord_algebraMap_stalk_eq_zero_iff y.2 hspec ha0).mpr hnot).symm.trans hord1)
+          (((Scheme.ord_algebraMap_stalk_eq_zero_iff y.property hspec ha0).mpr hnot).symm.trans
+              hord1)
       obtain ⟨⟨r, s⟩, hrs⟩ := IsLocalization.surj x.asIdeal.primeCompl a
-      have hr_mem : r ∈ (y.1 : PrimeSpectrum R).asIdeal := by
-        let _ : Algebra R ((Spec (.of R)).presheaf.stalk y.1) := StructureSheaf.stalkAlgebra R y.1
-        have : IsLocalization.AtPrime ((Spec (.of R)).presheaf.stalk y.1)
-            (y.1 : PrimeSpectrum R).asIdeal := StructureSheaf.IsLocalization.to_stalk R y.1
+      have hr_mem : r ∈ (y.val : PrimeSpectrum R).asIdeal := by
+        let _ : Algebra R ((Spec (.of R)).presheaf.stalk y.val) :=
+            StructureSheaf.stalkAlgebra R y.val
+        have : IsLocalization.AtPrime ((Spec (.of R)).presheaf.stalk y.val)
+            (y.val : PrimeSpectrum R).asIdeal := StructureSheaf.IsLocalization.to_stalk R y.val
         have hcomm : ((Spec (.of R)).presheaf.stalkSpecializes hspec).hom (jS r) =
-            StructureSheaf.toStalk R y.1 r := by
+            StructureSheaf.toStalk R y.val r := by
           change ((Spec (.of R)).presheaf.stalkSpecializes hspec).hom
             (StructureSheaf.toStalk R x r) = _
           rw [← StructureSheaf.algebraMap_germ_apply ⊤ x trivial r,
-            ← StructureSheaf.algebraMap_germ_apply ⊤ y.1 trivial r]
+            ← StructureSheaf.algebraMap_germ_apply ⊤ y.val trivial r]
           exact ConcreteCategory.congr_hom ((Spec (.of R)).presheaf.germ_stalkSpecializes (U := ⊤)
             (trivial : xS ∈ (⊤ : (Spec (.of R)).Opens)) hspec) _
         have hprod : ((Spec (.of R)).presheaf.stalkSpecializes hspec).hom (a * jS s) ∈
-            IsLocalRing.maximalIdeal ((Spec (.of R)).presheaf.stalk y.1) :=
+            IsLocalRing.maximalIdeal ((Spec (.of R)).presheaf.stalk y.val) :=
           Ideal.mul_mem_right _ _ ha_mem
         have hrs' : a * jS s = jS r := hrs
         rw [hrs', hcomm] at hprod
         exact (IsLocalization.AtPrime.to_map_mem_maximal_iff
-          ((Spec (.of R)).presheaf.stalk y.1) (y.1 : PrimeSpectrum R).asIdeal r).mp hprod
+          ((Spec (.of R)).presheaf.stalk y.val) (y.val : PrimeSpectrum R).asIdeal r).mp hprod
       obtain ⟨u, hu⟩ := IsLocalization.map_units ((Spec (.of R)).presheaf.stalk xS) s
       have hrs' : a * jS s = jS r := hrs
       rw [show a = jS r * ↑u⁻¹ by rw [← hrs', ← hu, mul_assoc, Units.mul_inv, mul_one]]
@@ -651,21 +655,13 @@ closed and `Cl(Spec R)` is trivial. -/
 theorem uniqueFactorizationMonoid_iff_isIntegrallyClosed_and_subsingleton_classGroup :
     UniqueFactorizationMonoid R ↔
       IsIntegrallyClosed R ∧
-        Subsingleton ((WeilDivisor.OrderSystem.ofScheme (Spec (.of R))).ClassGroup) := by
-  refine ⟨fun hufd ↦ ⟨@UniqueFactorizationMonoid.instIsIntegrallyClosed R _ _ hufd, ?_⟩,
+        Subsingleton ((WeilDivisor.OrderSystem.ofScheme (Spec (.of R))).ClassGroup) :=
+  ⟨fun hufd ↦ ⟨@UniqueFactorizationMonoid.instIsIntegrallyClosed R _ _ hufd,
+      @SchemeWeilDivisor.subsingleton_classGroup_of_uniqueFactorizationMonoid
+        (.of R) _ _ hufd⟩,
     fun ⟨_, _⟩ ↦ UniqueFactorizationMonoid.of_forall_isPrincipal_of_height_eq_one fun p hp hht ↦
       (isPrincipal_asIdeal_iff_divisorClass_ofPoint_eq_zero
         ((codimensionOneEquivHeightOne R).symm ⟨⟨p, hp⟩, hht⟩)).mpr (Subsingleton.elim _ _)⟩
-  have : ∀ x : Spec (.of R), UniqueFactorizationMonoid ((Spec (.of R)).presheaf.stalk x) :=
-    fun x ↦ by
-      have : (x : PrimeSpectrum R).asIdeal.IsPrime := (x : PrimeSpectrum R).isPrime
-      let _ : Algebra R ((Spec (.of R)).presheaf.stalk x) := StructureSheaf.stalkAlgebra R x
-      have : IsLocalization.AtPrime ((Spec (.of R)).presheaf.stalk x)
-          (x : PrimeSpectrum R).asIdeal := StructureSheaf.IsLocalization.to_stalk R x
-      exact UniqueFactorizationMonoid.of_isLocalization (x : PrimeSpectrum R).asIdeal.primeCompl _
-  have : Subsingleton (LineBundleClass (Spec (.of R))) := inferInstance
-  exact (Scheme.CartierDivisor.weilClassGroupEquivLineBundleClass (Spec (.of R)))
-    |>.toEquiv.subsingleton
 
 /-- Scheme-phrased Klein–Nagata criterion: `UniqueFactorizationMonoid R` iff `Spec R` is normal and
 `Cl(Spec R)` is trivial. -/
@@ -680,22 +676,6 @@ end KleinNagataTheorem
 
 section RegularWitness
 
-/-- For any principal ideal domain `R`, the affine scheme `Spec R` is regular. -/
-instance instIsRegularSpecOfIsPrincipalIdealRing (R : Type u) [CommRing R] [IsDomain R]
-    [IsPrincipalIdealRing R] : IsRegular (Spec (.of R)) := by
-  rw [← Scheme.regularLocus_eq_univ_iff, Set.eq_univ_iff_forall]
-  intro x
-  refine mem_regularLocus_of_coheight_le_one ?_
-  rw [← idealHeight_eq_coheight (.of R) x]
-  have hp : (x : PrimeSpectrum R).asIdeal.IsPrime := (x : PrimeSpectrum R).isPrime
-  obtain ⟨a, ha⟩ := IsPrincipalIdealRing.principal (x : PrimeSpectrum R).asIdeal
-  rcases eq_or_ne a 0 with rfl | ha0
-  · rw [ha, Submodule.span_zero_singleton, Ideal.height_bot]; exact zero_le_one
-  · have hnu : ¬ IsUnit a := fun hu ↦
-      hp.ne_top (ha ▸ Ideal.span_singleton_eq_top.mpr hu)
-    rw [ha, Ideal.height_span_singleton_eq_one_of_mem_nonZeroDivisors
-      (mem_nonZeroDivisors_of_ne_zero ha0) hnu]
-
 private def intPrimeCodimOnePoint (p : ℤ) (hp : Prime p) : CodimensionOnePoint (Spec (.of ℤ)) :=
   (codimensionOneEquivHeightOne ℤ).symm
     ⟨⟨Ideal.span {p}, (Ideal.span_singleton_prime hp.ne_zero).mpr hp⟩,
@@ -707,7 +687,7 @@ scoped instance instNontrivialCodimensionOnePointSpecInt :
     Nontrivial (CodimensionOnePoint (Spec (.of ℤ))) :=
   ⟨intPrimeCodimOnePoint 2 Int.prime_two, intPrimeCodimOnePoint 3 Int.prime_three, fun h ↦ by
     have hid : Ideal.span {(2 : ℤ)} = Ideal.span {(3 : ℤ)} :=
-      congrArg (fun z : CodimensionOnePoint (Spec (.of ℤ)) ↦ (z.1 : PrimeSpectrum ℤ).asIdeal) h
+      congrArg (fun z : CodimensionOnePoint (Spec (.of ℤ)) ↦ (z.val : PrimeSpectrum ℤ).asIdeal) h
     have hmem : (2 : ℤ) ∈ Ideal.span {(3 : ℤ)} := hid ▸ Ideal.mem_span_singleton_self (2 : ℤ)
     obtain ⟨k, hk⟩ := Ideal.mem_span_singleton.mp hmem
     omega⟩
@@ -722,12 +702,6 @@ scoped instance instNontrivialSchemeWeilDivisorSpecInt :
 scoped instance instNontrivialCartierDivisorSpecInt :
     Nontrivial (Scheme.CartierDivisor (Spec (.of ℤ))) :=
   (Scheme.CartierDivisor.equivWeilDivisorOfRegular (Spec (.of ℤ))).toEquiv.nontrivial
-
-/-- By the Klein–Nagata criterion, `Cl(Spec ℤ)` is trivial. -/
-instance instSubsingletonWeilClassGroupSpecInt :
-    Subsingleton ((WeilDivisor.OrderSystem.ofScheme (Spec (.of ℤ))).ClassGroup) :=
-  ((uniqueFactorizationMonoid_iff_isIntegrallyClosed_and_subsingleton_classGroup
-    (R := ℤ)).mp inferInstance).2
 
 /-- Concrete non-vacuity witness on `Spec ℤ`: `Spec ℤ` is regular with nontrivial Cartier and Weil
 divisor groups, every Weil divisor is locally principal, and `Cl(Spec ℤ)` is trivial. -/

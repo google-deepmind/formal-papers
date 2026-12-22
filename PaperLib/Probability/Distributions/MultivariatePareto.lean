@@ -62,6 +62,12 @@ Gamma–exponential scale-mixture representation.
   `ProbabilityTheory.map_sum_mul_multivariateParetoMeasure`,
   `ProbabilityTheory.HasLaw.sum_mul_multivariateParetoMeasure`:
   linear conditional regression, moments, equicorrelation `1 / m`, and beta-prime weighted-sum law.
+
+## References
+
+* Akbar Asgharzadeh, Éric Marchand, Ali Saadati Nik, *Bayesian prediction regions and density
+  estimation with type-2 censored data*, arXiv:2403.06718 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -805,7 +811,7 @@ theorem map_div_gammaMeasure_multivariateParetoMeasure (hm : 0 < m) (hh : ∀ i,
     dsimp only [K]; rw [Measure.map_apply hgθ hs]; rfl
   rw [hbind, Measure.bind_eq_withDensity_of_ae_eq (gammaMeasure m 1) volume
       (f := fun θ z ↦ ENNReal.ofReal (expProductComponent h θ z))
-      (measurable_uncurry_expProductComponent h).ennreal_ofReal ?_,
+      ((measurable_uncurry_expProductComponent h).ennreal_ofReal).aemeasurable ?_,
     multivariateParetoMeasure_of_pos hm hh]
   · congr 1; funext z; exact lintegral_expProductComponent_gammaMeasure hm hh z
   · filter_upwards [TauCeti.Probability.ae_pos_gammaMeasure m 1] with θ hθ

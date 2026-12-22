@@ -31,6 +31,11 @@ isomorphism invariance, even-ground-size corollaries, and non-vacuity witnesses.
   `IsBinaryTernaryObstruction.isIso_t12PrimeMatroid_of_ncard_eq_twelve`,
   `IsBinaryTernaryObstruction.isIso_ag32Prime_or_t12Prime_of_even`, and
   `exists_isBinaryTernaryObstruction_and_not`.
+
+## References
+
+* Suyoung Choi, Mathieu Vallée, *Complement minimally non-totally unimodular matrices*,
+  arXiv:2608.08334 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -53,14 +58,14 @@ lemma disjoint_mapEmbedding_inl_inr {α β : Type*} (M : Matroid α) (N : Matroi
 private noncomputable def isoMapEmbeddingSelf {α β : Type*} (M : Matroid α) (f : α ↪ β) :
     M.Iso (M.mapEmbedding f) :=
   let g : M.E ≃ (M.mapEmbedding f).E :=
-    { toFun := fun x ↦ ⟨f x.1, mem_image_of_mem f x.2⟩
-      invFun := fun y ↦ ⟨y.2.choose, y.2.choose_spec.1⟩
-      left_inv := fun x ↦ Subtype.ext (f.injective (mem_image_of_mem f x.2).choose_spec.2)
-      right_inv := fun y ↦ Subtype.ext y.2.choose_spec.2 }
+    { toFun := fun x ↦ ⟨f x.val, mem_image_of_mem f x.property⟩
+      invFun := fun y ↦ ⟨y.property.choose, y.property.choose_spec.1⟩
+      left_inv := fun x ↦ Subtype.ext (f.injective (mem_image_of_mem f x.property).choose_spec.2)
+      right_inv := fun y ↦ Subtype.ext y.property.choose_spec.2 }
   Iso.ofForallIndep g fun I ↦ by
     rw [show ((↑) '' (g '' I) : Set β) = f '' ((↑) '' I) by
       ext y
-      exact ⟨fun ⟨_, ⟨x, hx, h1⟩, h2⟩ ↦ ⟨x.1, ⟨x, hx, rfl⟩, h2 ▸ h1 ▸ rfl⟩,
+      exact ⟨fun ⟨_, ⟨x, hx, h1⟩, h2⟩ ↦ ⟨x.val, ⟨x, hx, rfl⟩, h2 ▸ h1 ▸ rfl⟩,
         fun ⟨_, ⟨x, hx, h1⟩, h2⟩ ↦ ⟨g x, ⟨x, hx, rfl⟩, h2 ▸ h1 ▸ rfl⟩⟩,
       mapEmbedding_indep_iff, preimage_image_eq _ f.injective,
       and_iff_left (image_subset_range _ _)]
@@ -189,28 +194,28 @@ private lemma linearIndependent_sdiff_of_equiv_option {α K V : Type*} {m : ℕ}
     [DivisionRing K] [AddCommGroup V] [Module K V]
     {S : Set α} {e : α} (he : e ∈ S) (eS : Option (Fin m) ≃ S) (v : α → V)
     (hzero : ∀ d : Option (Fin m) → K, d (eS.symm ⟨e, he⟩) = 0 →
-      d none • v (eS none).1 + ∑ i : Fin m, d (some i) • v (eS (some i)).1 = 0 →
+      d none • v (eS none).val + ∑ i : Fin m, d (some i) • v (eS (some i)).val = 0 →
       ∀ o, d o = 0) :
-    LinearIndependent K (fun x : (S \ {e} : Set α) ↦ v x.1) := by
+    LinearIndependent K (fun x : (S \ {e} : Set α) ↦ v x.val) := by
   let o₀ : Option (Fin m) := eS.symm ⟨e, he⟩
   let f : {o : Option (Fin m) // o ≠ o₀} ≃ (S \ {e} : Set α) :=
-    { toFun := fun ⟨o, ho⟩ ↦ ⟨(eS o).1, (eS o).2, fun hEq ↦ ho <| by
+    { toFun := fun ⟨o, ho⟩ ↦ ⟨(eS o).val, (eS o).property, fun hEq ↦ ho <| by
         apply eS.injective; exact Subtype.ext (by simpa [o₀] using hEq)⟩
       invFun := fun ⟨x, hxS, hxe⟩ ↦ ⟨eS.symm ⟨x, hxS⟩, fun hEq ↦ hxe <| by
-        have := congr_arg (fun o ↦ (eS o).1) hEq; simpa [o₀] using this⟩
+        have := congr_arg (fun o ↦ (eS o).val) hEq; simpa [o₀] using this⟩
       left_inv := fun ⟨o, _⟩ ↦ Subtype.ext (eS.symm_apply_apply o)
       right_inv := fun ⟨_, _, _⟩ ↦ Subtype.ext (by simp) }
   rw [← linearIndependent_equiv f]
   refine Fintype.linearIndependent_iff.mpr fun c hsum ⟨o, ho⟩ ↦ ?_
   let d : Option (Fin m) → K := fun o' ↦ if h : o' = o₀ then 0 else c ⟨o', h⟩
-  have hd_sum : d none • v (eS none).1 + ∑ i : Fin m, d (some i) • v (eS (some i)).1 = 0 := by
-    have h1 : ∑ o' : Option (Fin m), d o' • v (eS o').1 = 0 := by
+  have hd_sum : d none • v (eS none).val + ∑ i : Fin m, d (some i) • v (eS (some i)).val = 0 := by
+    have h1 : ∑ o' : Option (Fin m), d o' • v (eS o').val = 0 := by
       rw [← hsum, (Finset.sum_subset (Finset.erase_subset o₀ _) fun o' _ ho' ↦ by
         have heq : o' = o₀ := by simpa using ho'
         simp [d, heq]).symm]
       exact Finset.sum_bij (fun o' ho' ↦ ⟨o', (Finset.mem_erase.mp ho').1⟩)
         (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congr_arg Subtype.val h)
-        (fun y _ ↦ ⟨y.1, Finset.mem_erase.mpr ⟨y.2, Finset.mem_univ _⟩, rfl⟩)
+        (fun y _ ↦ ⟨y.val, Finset.mem_erase.mpr ⟨y.property, Finset.mem_univ _⟩, rfl⟩)
         (fun o' ho' ↦ by simp [d, f, (Finset.mem_erase.mp ho').1])
     simpa [Fintype.sum_option] using h1
   simpa [d, ho] using hzero d (by simp [d, o₀]) hd_sum o
@@ -275,7 +280,7 @@ theorem not_isTernary_unif_two_five : ¬ (unif 2 5).IsTernary := fun hT ↦ by
   have hxne : x₁ ≠ x₂ := fun h ↦ hjne (Sum.inr.inj (congr_arg Subtype.val h))
   let g : ({Sum.inr j₁, Sum.inr j₂} : Set (Fin 2 ⊕ Fin 3)) → ZMod 3 :=
     fun x ↦ if x = x₁ then A 0 j₂ else -A 0 j₁
-  have hsum : ∑ x ∈ ({x₁, x₂} : Finset _), g x • A.reducedCols.col x.1 = 0 := by
+  have hsum : ∑ x ∈ ({x₁, x₂} : Finset _), g x • A.reducedCols.col x.val = 0 := by
     rw [Finset.sum_pair hxne]; ext i
     simp only [g, ↓reduceIte, hxne.symm, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
       Matrix.col_apply, Pi.zero_apply]
@@ -544,28 +549,28 @@ noncomputable def twoSumSumIso {α β α' β' : Type*}
     (he₂ : e₂.toEquiv ⟨p₂, hp₂.mem_ground⟩ = ⟨p₂', hp₂'.mem_ground⟩) :
     (twoSumSum M₁ M₂ p₁ p₂).Iso (twoSumSum M₁' M₂' p₁' p₂') :=
   let g : (twoSumSum M₁ M₂ p₁ p₂).E ≃ (twoSumSum M₁' M₂' p₁' p₂').E :=
-    { toFun := fun z ↦ match h : z.1 with
+    { toFun := fun z ↦ match h : z.val with
         | Sum.inl x =>
-          let hx := mem_twoSumSum_ground_inl.mp (h ▸ z.2)
-          ⟨Sum.inl (e₁.toEquiv ⟨x, hx.1⟩).1, mem_twoSumSum_ground_inl.mpr
-            ⟨(e₁.toEquiv ⟨x, hx.1⟩).2, fun hEq ↦ hx.2 <| congr_arg Subtype.val <|
+          let hx := mem_twoSumSum_ground_inl.mp (h ▸ z.property)
+          ⟨Sum.inl (e₁.toEquiv ⟨x, hx.1⟩).val, mem_twoSumSum_ground_inl.mpr
+            ⟨(e₁.toEquiv ⟨x, hx.1⟩).property, fun hEq ↦ hx.2 <| congr_arg Subtype.val <|
               e₁.toEquiv.injective (Subtype.ext hEq |>.trans he₁.symm)⟩⟩
         | Sum.inr y =>
-          let hy := mem_twoSumSum_ground_inr.mp (h ▸ z.2)
-          ⟨Sum.inr (e₂.toEquiv ⟨y, hy.1⟩).1, mem_twoSumSum_ground_inr.mpr
-            ⟨(e₂.toEquiv ⟨y, hy.1⟩).2, fun hEq ↦ hy.2 <| congr_arg Subtype.val <|
+          let hy := mem_twoSumSum_ground_inr.mp (h ▸ z.property)
+          ⟨Sum.inr (e₂.toEquiv ⟨y, hy.1⟩).val, mem_twoSumSum_ground_inr.mpr
+            ⟨(e₂.toEquiv ⟨y, hy.1⟩).property, fun hEq ↦ hy.2 <| congr_arg Subtype.val <|
               e₂.toEquiv.injective (Subtype.ext hEq |>.trans he₂.symm)⟩⟩
-      invFun := fun z ↦ match h : z.1 with
+      invFun := fun z ↦ match h : z.val with
         | Sum.inl x =>
-          let hx := mem_twoSumSum_ground_inl.mp (h ▸ z.2)
-          ⟨Sum.inl (e₁.toEquiv.symm ⟨x, hx.1⟩).1, mem_twoSumSum_ground_inl.mpr
-            ⟨(e₁.toEquiv.symm ⟨x, hx.1⟩).2, fun hEq ↦ hx.2 <| congr_arg Subtype.val <|
+          let hx := mem_twoSumSum_ground_inl.mp (h ▸ z.property)
+          ⟨Sum.inl (e₁.toEquiv.symm ⟨x, hx.1⟩).val, mem_twoSumSum_ground_inl.mpr
+            ⟨(e₁.toEquiv.symm ⟨x, hx.1⟩).property, fun hEq ↦ hx.2 <| congr_arg Subtype.val <|
               (e₁.toEquiv.apply_symm_apply ⟨x, hx.1⟩).symm.trans <|
                 (congr_arg e₁.toEquiv (Subtype.ext hEq)).trans he₁⟩⟩
         | Sum.inr y =>
-          let hy := mem_twoSumSum_ground_inr.mp (h ▸ z.2)
-          ⟨Sum.inr (e₂.toEquiv.symm ⟨y, hy.1⟩).1, mem_twoSumSum_ground_inr.mpr
-            ⟨(e₂.toEquiv.symm ⟨y, hy.1⟩).2, fun hEq ↦ hy.2 <| congr_arg Subtype.val <|
+          let hy := mem_twoSumSum_ground_inr.mp (h ▸ z.property)
+          ⟨Sum.inr (e₂.toEquiv.symm ⟨y, hy.1⟩).val, mem_twoSumSum_ground_inr.mpr
+            ⟨(e₂.toEquiv.symm ⟨y, hy.1⟩).property, fun hEq ↦ hy.2 <| congr_arg Subtype.val <|
               (e₂.toEquiv.apply_symm_apply ⟨y, hy.1⟩).symm.trans <|
                 (congr_arg e₂.toEquiv (Subtype.ext hEq)).trans he₂⟩⟩
       left_inv := fun ⟨z, hz⟩ ↦ by cases z <;> exact Subtype.ext (by simp)
@@ -573,8 +578,8 @@ noncomputable def twoSumSumIso {α β α' β' : Type*}
   Iso.ofForallIndep g fun S ↦ by
     set I : Set (α ⊕ β) := (↑) '' S
     set I' : Set (α' ⊕ β') := (↑) '' (g '' S)
-    have hIE : I ⊆ (twoSumSum M₁ M₂ p₁ p₂).E := fun _ ⟨z, _, h⟩ ↦ h ▸ z.2
-    have hI'E : I' ⊆ (twoSumSum M₁' M₂' p₁' p₂').E := fun _ ⟨z, _, h⟩ ↦ h ▸ z.2
+    have hIE : I ⊆ (twoSumSum M₁ M₂ p₁ p₂).E := fun _ ⟨z, _, h⟩ ↦ h ▸ z.property
+    have hI'E : I' ⊆ (twoSumSum M₁' M₂' p₁' p₂').E := fun _ ⟨z, _, h⟩ ↦ h ▸ z.property
     have hI₁ : Sum.inl ⁻¹' I ⊆ M₁.E := fun _ hx ↦ (mem_twoSumSum_ground_inl.mp (hIE hx)).1
     have hI₂ : Sum.inr ⁻¹' I ⊆ M₂.E := fun _ hy ↦ (mem_twoSumSum_ground_inr.mp (hIE hy)).1
     have himg₁ : Sum.inl ⁻¹' I' = e₁.image (Sum.inl ⁻¹' I) := by
@@ -620,7 +625,7 @@ def unifSwapIso (k n : ℕ) (p q : Fin n) : (unif k n).Iso (unif k n) :=
   Iso.ofForallIndep g fun I ↦ by
     have himg : ((↑) '' (g '' I) : Set (Fin n)) = Equiv.swap p q '' ((↑) '' I) := by
       ext x; constructor
-      · rintro ⟨_, ⟨a, haI, rfl⟩, rfl⟩; exact ⟨a.1, ⟨a, haI, rfl⟩, rfl⟩
+      · rintro ⟨_, ⟨a, haI, rfl⟩, rfl⟩; exact ⟨a.val, ⟨a, haI, rfl⟩, rfl⟩
       · rintro ⟨_, ⟨a, haI, rfl⟩, rfl⟩; exact ⟨g a, ⟨a, haI, rfl⟩, rfl⟩
     rw [himg, unif_indep_iff, unif_indep_iff, (Equiv.swap p q).injective.encard_image]
 
@@ -664,7 +669,7 @@ private noncomputable def fanoCycleIso : fanoMatroid.Iso fanoMatroid :=
       and_iff_right (subset_univ _), and_iff_right (subset_univ _)]
     have himg : ((↑) '' (g '' I) : Set (Fin 7)) = fanoCyclePerm '' ((↑) '' I) := by
       ext x; constructor
-      · rintro ⟨_, ⟨a, haI, rfl⟩, rfl⟩; exact ⟨a.1, ⟨a, haI, rfl⟩, rfl⟩
+      · rintro ⟨_, ⟨a, haI, rfl⟩, rfl⟩; exact ⟨a.val, ⟨a, haI, rfl⟩, rfl⟩
       · rintro ⟨_, ⟨a, haI, rfl⟩, rfl⟩; exact ⟨g a, ⟨a, haI, rfl⟩, rfl⟩
     let eI : ((↑) '' I : Set (Fin 7)) ≃ ((↑) '' (g '' I) : Set (Fin 7)) :=
       { toFun := fun ⟨x, hx⟩ ↦ ⟨fanoCyclePerm x, himg ▸ mem_image_of_mem _ hx⟩
@@ -673,8 +678,8 @@ private noncomputable def fanoCycleIso : fanoMatroid.Iso fanoMatroid :=
         left_inv := fun ⟨x, _⟩ ↦ Subtype.ext (fanoCyclePerm.symm_apply_apply x)
         right_inv := fun ⟨y, _⟩ ↦ Subtype.ext (fanoCyclePerm.apply_symm_apply y) }
     have hcomp : (fanoCycleLinEquiv.toLinearMap ∘ fun x : ((↑) '' I : Set (Fin 7)) ↦
-        fanoVec x.1) = (fun y : ((↑) '' (g '' I) : Set (Fin 7)) ↦ fanoVec y.1) ∘ eI := by
-      ext x j; exact congr_fun (fanoCycleLinEquiv_fanoVec x.1) j
+        fanoVec x.val) = (fun y : ((↑) '' (g '' I) : Set (Fin 7)) ↦ fanoVec y.val) ∘ eI := by
+      ext x j; exact congr_fun (fanoCycleLinEquiv_fanoVec x.val) j
     rw [← fanoCycleLinEquiv.toLinearMap.linearIndependent_iff_of_injOn
       fanoCycleLinEquiv.injective.injOn, hcomp, linearIndependent_equiv eI]
 

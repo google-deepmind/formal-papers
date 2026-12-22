@@ -57,6 +57,11 @@ coefficients `β (k + 1) > 0` for all `k : ℕ`:
 * `Polynomial.monicThreeTerm_const_zero_one_two_witness`,
   `Polynomial.roots_monicThreeTerm_zero_neg_one_two`,
   `Polynomial.not_splits_monicThreeTerm_zero_neg_one_two`: non-vacuity and sharpness witnesses.
+
+## References
+
+* Luc Vinet, Alexei Zhedanov, *Morse momentum wavefunctions and rational functions*,
+  arXiv:2606.24401 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

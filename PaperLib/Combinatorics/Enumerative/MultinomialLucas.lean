@@ -46,6 +46,12 @@ modulo-$2$ characterizations, radix-$2^k$ splitting, and exact counting formulas
 - Non-vacuity and sharpness witnesses: `Nat.multinomialOf_lucas_witness`,
   `Nat.multinomial_carry_vanishing_witness`, `Nat.carrylessAddLe_witness`,
   `Nat.not_carrylessAddLe_carry_witness`.
+
+## References
+
+* Haihua Deng, Hexiang Huang, Guobiao Weng, Qing Xiang, *The BCH Family of Storage Codes on
+  Triangle-Free Graphs is of Unit Rate*, arXiv:2310.04820 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

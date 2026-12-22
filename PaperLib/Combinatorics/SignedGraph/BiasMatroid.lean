@@ -78,6 +78,11 @@ This module develops Zaslavsky's structural and matroidal foundations for signed
   `SignedGraph.SignedBidirectedGraph.biasMatroid_eq_of_orient`,
   `SignedGraph.SignedBidirectedGraph.biasMatroid_eq_signedMatroid`,
   `SignedGraph.SignedBidirectedGraph.biasMatroid_switchVertices`.
+
+## References
+
+* Eleon Bach, Matthias Beck, Sophie Rehberg, *Acyclotopes and Tocyclotopes*, arXiv:2409.15227
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -222,14 +227,14 @@ theorem minorGcd_fromBlocks_zero [StrongNormalizedGCDMonoid R] {r₁ r₂ c₁ c
       let σ : Equiv.Perm (r₁ ⊕ r₂) :=
         (Equiv.sumCongr φ₁ φ₂).trans (Equiv.sumCompl (fun y : r₁ ⊕ r₂ ↦ (e y).isLeft))
       have hexL : ∀ a : r₁, ∃ c : c₁, e (σ (.inl a)) = .inl c := fun a ↦ by
-        have ha : (e (φ₁ a).1).isLeft = true := (φ₁ a).2
-        have hσ : σ (.inl a) = (φ₁ a).1 := rfl
+        have ha : (e (φ₁ a).val).isLeft = true := (φ₁ a).property
+        have hσ : σ (.inl a) = (φ₁ a).val := rfl
         cases he : e (σ (.inl a))
         · exact ⟨_, rfl⟩
         · rw [← hσ, he] at ha; simp at ha
       have hexR : ∀ b : r₂, ∃ d : c₂, e (σ (.inr b)) = .inr d := fun b ↦ by
-        have hb : ¬ (e (φ₂ b).1).isLeft = true := (φ₂ b).2
-        have hσ : σ (.inr b) = (φ₂ b).1 := rfl
+        have hb : ¬ (e (φ₂ b).val).isLeft = true := (φ₂ b).property
+        have hσ : σ (.inr b) = (φ₂ b).val := rfl
         cases he : e (σ (.inr b))
         · rw [← hσ, he] at hb; simp at hb
         · exact ⟨_, rfl⟩
@@ -272,57 +277,58 @@ theorem minorGcd_sigma_block [StrongNormalizedGCDMonoid R] {ι : Type*} [Fintype
     (hblock : ∀ ⦃i j : ι⦄ (a : α i) (b : β j), i ≠ j → M ⟨i, a⟩ ⟨j, b⟩ = 0) :
     M.minorGcd = ∏ i : ι, (M.submatrix (fun a ↦ ⟨i, a⟩) (fun b ↦ ⟨i, b⟩)).minorGcd := by
   classical
-  let subM : ∀ s : Finset ι, Matrix (Σ i : ↥s, α i.1) (Σ i : ↥s, β i.1) R :=
-    fun s ↦ M.submatrix (fun p ↦ ⟨p.1.1, p.2⟩) (fun q ↦ ⟨q.1.1, q.2⟩)
+  let subM : ∀ s : Finset ι, Matrix (Σ i : ↥s, α i.val) (Σ i : ↥s, β i.val) R :=
+    fun s ↦ M.submatrix (fun p ↦ ⟨p.1.val, p.2⟩) (fun q ↦ ⟨q.1.val, q.2⟩)
   have hrec : ∀ s : Finset ι, (subM s).minorGcd =
       ∏ i ∈ s, (M.submatrix (fun a ↦ ⟨i, a⟩) (fun b ↦ ⟨i, b⟩)).minorGcd := by
     intro s
     induction s using Finset.induction_on with
     | empty =>
       rw [Finset.prod_empty]
-      have : IsEmpty (Σ i : ↥(∅ : Finset ι), α i.1) := ⟨fun p ↦ Finset.notMem_empty p.1.1 p.1.2⟩
+      have : IsEmpty (Σ i : ↥(∅ : Finset ι), α i.val) :=
+          ⟨fun p ↦ Finset.notMem_empty p.1.val p.1.property⟩
       exact minorGcd_isEmpty (subM ∅)
     | @insert i s his ih =>
       rw [Finset.prod_insert his, ← ih]
-      let eR : α i ⊕ (Σ j : ↥s, α j.1) ≃ (Σ j : ↥(insert i s), α j.1) :=
+      let eR : α i ⊕ (Σ j : ↥s, α j.val) ≃ (Σ j : ↥(insert i s), α j.val) :=
         { toFun := Sum.elim (fun a ↦ ⟨⟨i, Finset.mem_insert_self i s⟩, a⟩)
-            (fun p ↦ ⟨⟨p.1.1, Finset.mem_insert_of_mem p.1.2⟩, p.2⟩)
-          invFun := fun p ↦ if h : p.1.1 = i then Sum.inl (h ▸ p.2)
-            else Sum.inr ⟨⟨p.1.1, (Finset.mem_insert.mp p.1.2).resolve_left h⟩, p.2⟩
+            (fun p ↦ ⟨⟨p.1.val, Finset.mem_insert_of_mem p.1.property⟩, p.2⟩)
+          invFun := fun p ↦ if h : p.1.val = i then Sum.inl (h ▸ p.2)
+            else Sum.inr ⟨⟨p.1.val, (Finset.mem_insert.mp p.1.property).resolve_left h⟩, p.2⟩
           left_inv := fun x ↦ by
             cases x with
             | inl a => simp
-            | inr p => simp [show p.1.1 ≠ i from fun h ↦ his (h ▸ p.1.2)]
+            | inr p => simp [show p.1.val ≠ i from fun h ↦ his (h ▸ p.1.property)]
           right_inv := fun p ↦ by
-            by_cases h : p.1.1 = i
+            by_cases h : p.1.val = i
             · rcases p with ⟨⟨j, hj⟩, x⟩; dsimp only at h; subst h; simp
             · simp [h] }
-      let eC : β i ⊕ (Σ j : ↥s, β j.1) ≃ (Σ j : ↥(insert i s), β j.1) :=
+      let eC : β i ⊕ (Σ j : ↥s, β j.val) ≃ (Σ j : ↥(insert i s), β j.val) :=
         { toFun := Sum.elim (fun b ↦ ⟨⟨i, Finset.mem_insert_self i s⟩, b⟩)
-            (fun q ↦ ⟨⟨q.1.1, Finset.mem_insert_of_mem q.1.2⟩, q.2⟩)
-          invFun := fun q ↦ if h : q.1.1 = i then Sum.inl (h ▸ q.2)
-            else Sum.inr ⟨⟨q.1.1, (Finset.mem_insert.mp q.1.2).resolve_left h⟩, q.2⟩
+            (fun q ↦ ⟨⟨q.1.val, Finset.mem_insert_of_mem q.1.property⟩, q.2⟩)
+          invFun := fun q ↦ if h : q.1.val = i then Sum.inl (h ▸ q.2)
+            else Sum.inr ⟨⟨q.1.val, (Finset.mem_insert.mp q.1.property).resolve_left h⟩, q.2⟩
           left_inv := fun x ↦ by
             cases x with
             | inl b => simp
-            | inr q => simp [show q.1.1 ≠ i from fun h ↦ his (h ▸ q.1.2)]
+            | inr q => simp [show q.1.val ≠ i from fun h ↦ his (h ▸ q.1.property)]
           right_inv := fun q ↦ by
-            by_cases h : q.1.1 = i
+            by_cases h : q.1.val = i
             · rcases q with ⟨⟨j, hj⟩, y⟩; dsimp only at h; subst h; simp
             · simp [h] }
       have hfrom : (subM (insert i s)).submatrix eR eC =
           fromBlocks (M.submatrix (fun a ↦ ⟨i, a⟩) (fun b ↦ ⟨i, b⟩)) 0 0 (subM s) := by
         ext (a | p) (b | q)
         · rfl
-        · exact hblock a q.2 fun h ↦ his (h ▸ q.1.2)
-        · exact hblock p.2 b fun h ↦ his (h ▸ p.1.2)
+        · exact hblock a q.2 fun h ↦ his (h ▸ q.1.property)
+        · exact hblock p.2 b fun h ↦ his (h ▸ p.1.property)
         · rfl
       rw [← minorGcd_submatrix_equiv eR eC (subM (insert i s)), hfrom, minorGcd_fromBlocks_zero]
-  let eU₁ : (Σ i : ↥(Finset.univ : Finset ι), α i.1) ≃ Σ i : ι, α i :=
-    ⟨fun p ↦ ⟨p.1.1, p.2⟩, fun p ↦ ⟨⟨p.1, Finset.mem_univ p.1⟩, p.2⟩,
+  let eU₁ : (Σ i : ↥(Finset.univ : Finset ι), α i.val) ≃ Σ i : ι, α i :=
+    ⟨fun p ↦ ⟨p.1.val, p.2⟩, fun p ↦ ⟨⟨p.1, Finset.mem_univ p.1⟩, p.2⟩,
       fun ⟨⟨_, _⟩, _⟩ ↦ rfl, fun ⟨_, _⟩ ↦ rfl⟩
-  let eU₂ : (Σ i : ↥(Finset.univ : Finset ι), β i.1) ≃ Σ i : ι, β i :=
-    ⟨fun q ↦ ⟨q.1.1, q.2⟩, fun q ↦ ⟨⟨q.1, Finset.mem_univ q.1⟩, q.2⟩,
+  let eU₂ : (Σ i : ↥(Finset.univ : Finset ι), β i.val) ≃ Σ i : ι, β i :=
+    ⟨fun q ↦ ⟨q.1.val, q.2⟩, fun q ↦ ⟨⟨q.1, Finset.mem_univ q.1⟩, q.2⟩,
       fun ⟨⟨_, _⟩, _⟩ ↦ rfl, fun ⟨_, _⟩ ↦ rfl⟩
   have hU : subM Finset.univ = M.submatrix eU₁ eU₂ := rfl
   rw [← hrec Finset.univ, hU, minorGcd_submatrix_equiv]
@@ -839,17 +845,17 @@ variable {V E : Type*}
 /-- The set of edges of `Γ` whose incident vertices all belong to the connected component `K` of
 `Γ.toLinkGraph`. -/
 def compEdges (Γ : SignedBidirectedGraph V E) (K : Γ.toLinkGraph.ConnectedComponent) : Set E :=
-  {e : E | ∀ x : V, (Γ.edge e).IsIncident x → x ∈ V(K.1)}
+  {e : E | ∀ x : V, (Γ.edge e).IsIncident x → x ∈ V(K.val)}
 
 /-- Definitional unfolding of `SignedBidirectedGraph.compEdges`. -/
 theorem compEdges_def (Γ : SignedBidirectedGraph V E) (K : Γ.toLinkGraph.ConnectedComponent) :
-    Γ.compEdges K = {e : E | ∀ x : V, (Γ.edge e).IsIncident x → x ∈ V(K.1)} := rfl
+    Γ.compEdges K = {e : E | ∀ x : V, (Γ.edge e).IsIncident x → x ∈ V(K.val)} := rfl
 
 /-- An edge `e` belongs to `Γ.compEdges K` if and only if its canonical incident vertex
 `(Γ.edge e).incVertex` belongs to `V(K.1)`. -/
 @[simp] theorem mem_compEdges_iff_incVertex_mem (Γ : SignedBidirectedGraph V E)
     (K : Γ.toLinkGraph.ConnectedComponent) (e : E) :
-    e ∈ Γ.compEdges K ↔ (Γ.edge e).incVertex ∈ V(K.1) := by
+    e ∈ Γ.compEdges K ↔ (Γ.edge e).incVertex ∈ V(K.val) := by
   refine ⟨fun h ↦ h _ (Γ.edge e).incVertex_isIncident, fun h x hx ↦ ?_⟩
   have hreach : Γ.toLinkGraph.Reachable (Γ.edge e).incVertex x := by
     rcases he : Γ.edge e with ⟨u, v⟩ | ⟨u, v⟩ | ⟨v⟩ | ⟨v⟩ <;> rw [he] at hx
@@ -881,7 +887,7 @@ theorem compEdges_disjoint (Γ : SignedBidirectedGraph V E)
 /-- Bijection between `(Σ K, Γ.compEdges K)` and `E`. -/
 noncomputable def compEdgeSigmaEquiv (Γ : SignedBidirectedGraph V E) :
     (Σ K : Γ.toLinkGraph.ConnectedComponent, Γ.compEdges K) ≃ E where
-  toFun p := p.2.1
+  toFun p := p.2.val
   invFun e := ⟨Γ.toLinkGraph.connectedComponentOf (Γ.edge e).incVertex (Set.mem_univ _),
     ⟨e, (Γ.mem_compEdges_iff_incVertex_mem _ e).mpr
       (Graph.mem_vertexSet_connectedComponentOf_self _)⟩⟩
@@ -896,8 +902,8 @@ noncomputable def compEdgeSigmaEquiv (Γ : SignedBidirectedGraph V E) :
 
 /-- Bijection between `(Σ K, V(K.1))` and `V`. -/
 noncomputable def compVertexSigmaEquiv (Γ : SignedBidirectedGraph V E) :
-    (Σ K : Γ.toLinkGraph.ConnectedComponent, V(K.1)) ≃ V where
-  toFun p := p.2.1
+    (Σ K : Γ.toLinkGraph.ConnectedComponent, V(K.val)) ≃ V where
+  toFun p := p.2.val
   invFun v := ⟨Γ.toLinkGraph.connectedComponentOf v (Set.mem_univ _),
     ⟨v, Graph.mem_vertexSet_connectedComponentOf_self _⟩⟩
   left_inv p := by
@@ -911,15 +917,15 @@ noncomputable def compVertexSigmaEquiv (Γ : SignedBidirectedGraph V E) :
 /-- Signed bidirected subgraph induced on a connected component `K` of `Γ.toLinkGraph`. -/
 def induceComponent (Γ : SignedBidirectedGraph V E)
     (K : Γ.toLinkGraph.ConnectedComponent) :
-    SignedBidirectedGraph V(K.1) (Γ.compEdges K) where
+    SignedBidirectedGraph V(K.val) (Γ.compEdges K) where
   edge e :=
-    match h : Γ.edge e.1 with
-    | .posLink u v => .posLink ⟨u, e.2 u (by rw [h]; exact Or.inl rfl)⟩
-        ⟨v, e.2 v (by rw [h]; exact Or.inr rfl)⟩
-    | .negLink u v => .negLink ⟨u, e.2 u (by rw [h]; exact Or.inl rfl)⟩
-        ⟨v, e.2 v (by rw [h]; exact Or.inr rfl)⟩
-    | .negLoop v => .negLoop ⟨v, e.2 v (by rw [h]; rfl)⟩
-    | .halfedge v => .halfedge ⟨v, e.2 v (by rw [h]; rfl)⟩
+    match h : Γ.edge e.val with
+    | .posLink u v => .posLink ⟨u, e.property u (by rw [h]; exact Or.inl rfl)⟩
+        ⟨v, e.property v (by rw [h]; exact Or.inr rfl)⟩
+    | .negLink u v => .negLink ⟨u, e.property u (by rw [h]; exact Or.inl rfl)⟩
+        ⟨v, e.property v (by rw [h]; exact Or.inr rfl)⟩
+    | .negLoop v => .negLoop ⟨v, e.property v (by rw [h]; rfl)⟩
+    | .halfedge v => .halfedge ⟨v, e.property v (by rw [h]; rfl)⟩
 
 /-- Inducing on a connected component preserves `IsLooplessLinks`. -/
 instance instIsLooplessLinksInduceComponent (Γ : SignedBidirectedGraph V E)
@@ -932,16 +938,16 @@ instance instIsLooplessLinksInduceComponent (Γ : SignedBidirectedGraph V E)
 
 private lemma induceComponent_edge_spec (Γ : SignedBidirectedGraph V E)
     (K : Γ.toLinkGraph.ConnectedComponent) (e : Γ.compEdges K) :
-    ((Γ.induceComponent K).edge e).isHalfedge = (Γ.edge e.1).isHalfedge ∧
-      ((Γ.induceComponent K).edge e).isNegLoop = (Γ.edge e.1).isNegLoop ∧
-      ((Γ.induceComponent K).edge e).isLink = (Γ.edge e.1).isLink := by
+    ((Γ.induceComponent K).edge e).isHalfedge = (Γ.edge e.val).isHalfedge ∧
+      ((Γ.induceComponent K).edge e).isNegLoop = (Γ.edge e.val).isNegLoop ∧
+      ((Γ.induceComponent K).edge e).isLink = (Γ.edge e.val).isLink := by
   dsimp [induceComponent]
   split <;> rename_i h <;> exact ⟨(congrArg SignedEdgeSpec.isHalfedge h).symm,
     (congrArg SignedEdgeSpec.isNegLoop h).symm, (congrArg SignedEdgeSpec.isLink h).symm⟩
 
 private lemma induceComponent_isLink_iff (Γ : SignedBidirectedGraph V E)
-    (K : Γ.toLinkGraph.ConnectedComponent) (e : Γ.compEdges K) (x y : V(K.1)) :
-    (Γ.induceComponent K).toLinkGraph.IsLink e x y ↔ Γ.toLinkGraph.IsLink e.1 x.1 y.1 := by
+    (K : Γ.toLinkGraph.ConnectedComponent) (e : Γ.compEdges K) (x y : V(K.val)) :
+    (Γ.induceComponent K).toLinkGraph.IsLink e x y ↔ Γ.toLinkGraph.IsLink e.val x.val y.val := by
   simp only [toLinkGraph_isLink]
   dsimp [induceComponent]
   split <;> simp_all [Subtype.ext_iff]
@@ -989,7 +995,7 @@ theorem induceComponent_toLinkGraph_connected (Γ : SignedBidirectedGraph V E)
   induction p with
   | nil => exact Graph.Reachable.refl (Set.mem_univ _)
   | @cons x y z e hab _ ih =>
-    have hyK : y ∈ V(K.1) := hab.right_mem
+    have hyK : y ∈ V(K.val) := hab.right_mem
     have hgl : Γ.toLinkGraph.IsLink e x y :=
       (K.property.isClosedSubgraph.isLink_congr (e := e) (x := x) (y := y) ha).mp hab
     have heK : e ∈ Γ.compEdges K := by
@@ -1001,11 +1007,11 @@ theorem induceComponent_toLinkGraph_connected (Γ : SignedBidirectedGraph V E)
     exact hlink'.reachable.trans (ih hyK hb hyK)
 
 private def liftCompWalk (Γ : SignedBidirectedGraph V E) (K : Γ.toLinkGraph.ConnectedComponent) :
-    ∀ {a b : V} (ha : a ∈ V(K.1)), K.1.Walk a b →
-      PSigma fun (hb : b ∈ V(K.1)) ↦ (Γ.induceComponent K).toLinkGraph.Walk ⟨a, ha⟩ ⟨b, hb⟩
+    ∀ {a b : V} (ha : a ∈ V(K.val)), K.val.Walk a b →
+      PSigma fun (hb : b ∈ V(K.val)) ↦ (Γ.induceComponent K).toLinkGraph.Walk ⟨a, ha⟩ ⟨b, hb⟩
   | _, _, ha, .nil => ⟨ha, .nil⟩
   | a, _, ha, .cons e h q => by
-    have hbK : _ ∈ V(K.1) := h.right_mem
+    have hbK : _ ∈ V(K.val) := h.right_mem
     have hgl : Γ.toLinkGraph.IsLink e a _ := (K.property.isClosedSubgraph.isLink_congr ha).mp h
     have heK : e ∈ Γ.compEdges K := by
       rw [mem_compEdges_iff_incVertex_mem]
@@ -1017,9 +1023,9 @@ private def liftCompWalk (Γ : SignedBidirectedGraph V E) (K : Γ.toLinkGraph.Co
 
 private lemma embWalk_liftCompWalk (Γ : SignedBidirectedGraph V E)
     (K : Γ.toLinkGraph.ConnectedComponent)
-    (hlink : ∀ (e : Γ.compEdges K) (x y : V(K.1)),
-      (Γ.induceComponent K).toLinkGraph.IsLink e x y → K.1.IsLink e.1 x.1 y.1) :
-    ∀ {a b : V} (ha : a ∈ V(K.1)) (q : K.1.Walk a b),
+    (hlink : ∀ (e : Γ.compEdges K) (x y : V(K.val)),
+      (Γ.induceComponent K).toLinkGraph.IsLink e x y → K.val.IsLink e.val x.val y.val) :
+    ∀ {a b : V} (ha : a ∈ V(K.val)) (q : K.val.Walk a b),
       embWalk Subtype.val Subtype.val hlink (liftCompWalk Γ K ha q).2 = q
   | _, _, _, .nil => rfl
   | _, _, ha, .cons _ h q => by
@@ -1028,16 +1034,17 @@ private lemma embWalk_liftCompWalk (Γ : SignedBidirectedGraph V E)
 /-- Forestness of `(Γ.induceComponent K).toLinkGraph` agrees with forestness of `K.1`. -/
 theorem induceComponent_toLinkGraph_isForest_iff (Γ : SignedBidirectedGraph V E)
     (K : Γ.toLinkGraph.ConnectedComponent) :
-    (Γ.induceComponent K).toLinkGraph.IsForest ↔ K.1.IsForest := by
-  have hlink : ∀ (e : Γ.compEdges K) (x y : V(K.1)),
-      (Γ.induceComponent K).toLinkGraph.IsLink e x y → K.1.IsLink e.1 x.1 y.1 := fun e x y h ↦
-    (K.property.isClosedSubgraph.isLink_congr x.2).mpr
+    (Γ.induceComponent K).toLinkGraph.IsForest ↔ K.val.IsForest := by
+  have hlink : ∀ (e : Γ.compEdges K) (x y : V(K.val)),
+      (Γ.induceComponent K).toLinkGraph.IsLink e x y → K.val.IsLink e.val x.val y.val :=
+          fun e x y h ↦
+    (K.property.isClosedSubgraph.isLink_congr x.property).mpr
       ((induceComponent_isLink_iff Γ K e x y).mp h)
   rw [Graph.isForest_def, Graph.isForest_def]
   refine ⟨fun hF u p hp ↦ ?_, fun hF u p hp ↦
     hF (embWalk Subtype.val Subtype.val hlink p)
       ((embWalk_isCycle Subtype.val_injective Subtype.val_injective hlink p).mpr hp)⟩
-  have huK : u ∈ V(K.1) :=
+  have huK : u ∈ V(K.val) :=
     p.support_subset_vertexSet_of_pos (Nat.pos_of_ne_zero fun h0 ↦
       hp.not_nil (Graph.Walk.length_eq_zero_iff.mp h0)) u p.start_mem_support
   have hp_eq : embWalk Subtype.val Subtype.val hlink (liftCompWalk Γ K huK p).2 = p :=
@@ -1081,7 +1088,7 @@ private def liftDelWalk (Γ : SignedBidirectedGraph V E) (e : E) :
 
 private lemma embWalk_liftDelWalk (Γ : SignedBidirectedGraph V E) (e : E)
     (hproj : ∀ (f : ({e}ᶜ : Set E)) (u v : V),
-      (Γ.restrictEdges {e}ᶜ).toLinkGraph.IsLink f u v → Γ.toLinkGraph.IsLink f.1 u v) :
+      (Γ.restrictEdges {e}ᶜ).toLinkGraph.IsLink f u v → Γ.toLinkGraph.IsLink f.val u v) :
     ∀ {a b : V} (w : Γ.toLinkGraph.Walk a b) (hw : ∀ f ∈ w.edges, f ≠ e),
       embWalk id Subtype.val hproj (liftDelWalk Γ e w hw) = w
   | _, _, .nil, _ => rfl
@@ -1103,7 +1110,7 @@ theorem isSignedPseudoTree_iff_exists_circle_deleteEdges_isTree
       ext <;> simp [and_comm]
     rw [heq]
   have hproj_link : ∀ (e : E) (f : ({e}ᶜ : Set E)) (u v : V),
-      (Γ.restrictEdges {e}ᶜ).toLinkGraph.IsLink f u v → Γ.toLinkGraph.IsLink f.1 u v :=
+      (Γ.restrictEdges {e}ᶜ).toLinkGraph.IsLink f u v → Γ.toLinkGraph.IsLink f.val u v :=
     fun e f u v h ↦ (Γ.toLinkGraph_restrictEdges_isLink {e}ᶜ f u v).mp h
   have hdel_isCircle : ∀ (e : E) (C' : Set E), Γ.toLinkGraph.IsCircle C' → e ∉ C' →
       ¬ (Γ.restrictEdges {e}ᶜ).toLinkGraph.IsTree := by
@@ -1128,7 +1135,7 @@ theorem isSignedPseudoTree_iff_exists_circle_deleteEdges_isTree
       have he_mem : e ∈ {f | f ∈ (embWalk id Subtype.val (hproj_link e) p).edges} :=
         (huniq _ hqC).symm ▸ heC
       rw [Set.mem_ofPred_eq, embWalk_edges, List.mem_map] at he_mem
-      obtain ⟨f, -, hfe⟩ := he_mem; exact f.2 hfe
+      obtain ⟨f, -, hfe⟩ := he_mem; exact f.property hfe
   · rintro ⟨hnoH, hnoL, C, hCu, htree⟩
     obtain ⟨e₀, he₀C⟩ := hCu.1.nonempty
     have huniqC : ∀ C', Γ.toLinkGraph.IsCircle C' → C' = C := fun C' hC' ↦
@@ -1247,7 +1254,7 @@ private lemma isSignedPseudoTree_card_edge_eq [Fintype V] [Fintype E]
   obtain ⟨e₀, he₀C⟩ := hCu.1.nonempty
   have hT₀ := htree e₀ he₀C
   have hcard := isSignedTree_card_edge_add_one ⟨hT₀.connected, hT₀.isForest,
-    fun ⟨e, he⟩ ↦ hnoH ⟨e.1, he⟩, fun ⟨e, he⟩ ↦ hnoL ⟨e.1, he⟩⟩
+    fun ⟨e, he⟩ ↦ hnoH ⟨e.val, he⟩, fun ⟨e, he⟩ ↦ hnoL ⟨e.val, he⟩⟩
   have hEpos : 0 < Fintype.card E := Fintype.card_pos_iff.mpr ⟨e₀⟩
   have hsub : Fintype.card (({e₀}ᶜ : Set E)) + 1 = Fintype.card E := by
     rw [Fintype.card_compl_set]; simp; omega
@@ -1267,11 +1274,11 @@ theorem card_eq_sub_treeCompCount [Fintype V]
       ∑ K : Γ'.toLinkGraph.ConnectedComponent, Fintype.card (Γ'.compEdges K) := by
     rw [← Fintype.card_sigma]; exact Fintype.card_congr Γ'.compEdgeSigmaEquiv.symm
   have hV : Fintype.card V =
-      ∑ K : Γ'.toLinkGraph.ConnectedComponent, Fintype.card V(K.1) := by
+      ∑ K : Γ'.toLinkGraph.ConnectedComponent, Fintype.card V(K.val) := by
     rw [← Fintype.card_sigma]; exact Fintype.card_congr Γ'.compVertexSigmaEquiv.symm
   have hcomp : ∀ K : Γ'.toLinkGraph.ConnectedComponent,
       Fintype.card (Γ'.compEdges K) + (if (Γ'.induceComponent K).IsSignedTree then 1 else 0) =
-        Fintype.card V(K.1) := fun K ↦ by
+        Fintype.card V(K.val) := fun K ↦ by
     rcases hPF K with hT | hH | hL | hP
     · split_ifs with hT' <;> [exact isSignedTree_card_edge_add_one hT; exact absurd hT hT']
     · split_ifs with hT'
@@ -1300,11 +1307,11 @@ component of `Γ.toLinkGraph` contains only unbalanced components of `Γ.restric
 def IsSignedSpanning (Γ : SignedBidirectedGraph V E) (F : Set E) : Prop :=
   (∀ K : (Γ.restrictEdges F).toLinkGraph.ConnectedComponent,
     ((Γ.restrictEdges F).induceComponent K).IsBalanced →
-      ∃ K' : Γ.toLinkGraph.ConnectedComponent, V(K.1) = V(K'.1)) ∧
+      ∃ K' : Γ.toLinkGraph.ConnectedComponent, V(K.val) = V(K'.val)) ∧
   (∀ K' : Γ.toLinkGraph.ConnectedComponent,
     ¬ (Γ.induceComponent K').IsBalanced →
       ∀ K : (Γ.restrictEdges F).toLinkGraph.ConnectedComponent,
-        V(K.1) ⊆ V(K'.1) → ¬ ((Γ.restrictEdges F).induceComponent K).IsBalanced)
+        V(K.val) ⊆ V(K'.val) → ¬ ((Γ.restrictEdges F).induceComponent K).IsBalanced)
 
 /-- Set of vertices incident to at least one edge of `F : Set E`. -/
 def figureVertexSet (Γ : SignedBidirectedGraph V E) (F : Set E) : Set V :=
@@ -1386,18 +1393,18 @@ theorem biasMatroid_eq_of_orient (Γ : SignedBidirectedGraph V E) [IsLooplessLin
       by_cases hva : v = a <;> cases hτ : τ e <;> cases hτ' : τ' e <;> simp [ε, hτ, hτ', hva]
   have hε_ne : ∀ e : E, ε e ≠ 0 := fun e ↦ by dsimp [ε]; split_ifs <;> norm_num
   refine ⟨fun h s g hsum i hi ↦ ?_, fun h s g hsum i hi ↦ ?_⟩
-  · have hsum' : ∑ j ∈ s, (g j * ε j.1) • (fun v : V ↦ (Γ.incidenceCol τ j.1 v : ℚ)) = 0 := by
+  · have hsum' : ∑ j ∈ s, (g j * ε j.val) • (fun v : V ↦ (Γ.incidenceCol τ j.val v : ℚ)) = 0 := by
       ext v; have hv := congrFun hsum v
       simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hv ⊢
       simpa only [hcol, mul_assoc] using hv
-    exact (mul_eq_zero.mp (h s (fun j ↦ g j * ε j.1) hsum' i hi)).resolve_right (hε_ne i.1)
-  · have hsum' : ∑ j ∈ s, (g j * ε j.1) • (fun v : V ↦ (Γ.incidenceCol τ' j.1 v : ℚ)) = 0 := by
+    exact (mul_eq_zero.mp (h s (fun j ↦ g j * ε j.val) hsum' i hi)).resolve_right (hε_ne i.val)
+  · have hsum' : ∑ j ∈ s, (g j * ε j.val) • (fun v : V ↦ (Γ.incidenceCol τ' j.val v : ℚ)) = 0 := by
       ext v; have hv := congrFun hsum v
       simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hv ⊢
-      have hmul : ∀ j : I, g j * ε j.1 * (ε j.1 * (Γ.incidenceCol τ j.1 v : ℚ)) =
-          g j * (Γ.incidenceCol τ j.1 v : ℚ) := fun j ↦ by dsimp [ε]; split_ifs <;> ring
+      have hmul : ∀ j : I, g j * ε j.val * (ε j.val * (Γ.incidenceCol τ j.val v : ℚ)) =
+          g j * (Γ.incidenceCol τ j.val v : ℚ) := fun j ↦ by dsimp [ε]; split_ifs <;> ring
       simpa only [hcol, hmul] using hv
-    exact (mul_eq_zero.mp (h s (fun j ↦ g j * ε j.1) hsum' i hi)).resolve_right (hε_ne i.1)
+    exact (mul_eq_zero.mp (h s (fun j ↦ g j * ε j.val) hsum' i hi)).resolve_right (hε_ne i.val)
 
 /-- Every biorientation `τ` yields the canonical `signedMatroid Γ`. -/
 @[simp] theorem biasMatroid_eq_signedMatroid (Γ : SignedBidirectedGraph V E) [IsLooplessLinks Γ]
@@ -1414,16 +1421,16 @@ theorem biasMatroid_switchVertices (Γ : SignedBidirectedGraph V E) [IsLooplessL
   have hdiag_ne : ∀ v : V, ((@ite ℤ (v ∈ S) (Classical.propDecidable _) (-1) 1) : ℚ) ≠ 0 :=
     fun v ↦ by split_ifs <;> norm_num
   have hsum_iff : ∀ (s : Finset I) (g : I → ℚ),
-      (∑ j ∈ s, g j • (fun v : V ↦ ((Γ.switchVertices S).incidenceCol τ j.1 v : ℚ))) = 0 ↔
-        (∑ j ∈ s, g j • (fun v : V ↦ (Γ.incidenceCol (Γ.switchOrient S τ) j.1 v : ℚ))) = 0 := by
+      (∑ j ∈ s, g j • (fun v : V ↦ ((Γ.switchVertices S).incidenceCol τ j.val v : ℚ))) = 0 ↔
+        (∑ j ∈ s, g j • (fun v : V ↦ (Γ.incidenceCol (Γ.switchOrient S τ) j.val v : ℚ))) = 0 := by
     intro s g
     simp only [funext_iff, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply,
       incidenceCol_switchVertices, Int.cast_mul]
     refine forall_congr' fun v ↦ ?_
     have hmul : (∑ x ∈ s, g x * (((@ite ℤ (v ∈ S) (Classical.propDecidable _) (-1) 1) : ℚ) *
-          (Γ.incidenceCol (Γ.switchOrient S τ) x.1 v : ℚ))) =
+          (Γ.incidenceCol (Γ.switchOrient S τ) x.val v : ℚ))) =
         ((@ite ℤ (v ∈ S) (Classical.propDecidable _) (-1) 1) : ℚ) *
-          (∑ x ∈ s, g x * (Γ.incidenceCol (Γ.switchOrient S τ) x.1 v : ℚ)) := by
+          (∑ x ∈ s, g x * (Γ.incidenceCol (Γ.switchOrient S τ) x.val v : ℚ)) := by
       rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun x _ ↦ by ring
     rw [hmul, mul_eq_zero, or_iff_right_of_imp fun h ↦ absurd h (hdiag_ne v)]
   simp only [hsum_iff]

@@ -182,8 +182,8 @@ private lemma isMinor_connectedComponent_of_connected {P : SimpleGraph W} {G : S
   · intro w
     let iso : G.induce (B w) ≃g K.toSimpleGraph.induce (Subtype.val ⁻¹' B w) :=
       { toEquiv :=
-          { toFun := fun z ↦ ⟨⟨z.1, hsub w z.1 z.2⟩, z.2⟩
-            invFun := fun z ↦ ⟨z.1.1, z.2⟩
+          { toFun := fun z ↦ ⟨⟨z.val, hsub w z.val z.property⟩, z.property⟩
+            invFun := fun z ↦ ⟨z.val.val, z.property⟩
             left_inv := fun _ ↦ rfl
             right_inv := fun _ ↦ rfl }
         map_rel_iff' := Iff.rfl }
@@ -243,15 +243,15 @@ theorem isOuterplanar_sum_iff {G : SimpleGraph V} {H : SimpleGraph W} :
       exact walk_inl p ⟨v, rfl⟩
     let emb : K.toSimpleGraph ↪g G :=
       { toEmbedding :=
-          { toFun := fun x ↦ (hsub x.2).choose
+          { toFun := fun x ↦ (hsub x.property).choose
             inj' := fun x₁ x₂ heq ↦ Subtype.ext <| by
-              have h₁ := (hsub x₁.2).choose_spec
-              have h₂ := (hsub x₂.2).choose_spec
+              have h₁ := (hsub x₁.property).choose_spec
+              have h₂ := (hsub x₂.property).choose_spec
               exact h₁.symm.trans ((congrArg Sum.inl heq).trans h₂) }
         map_rel_iff' := @fun x₁ x₂ ↦ by
-          have h₁ := (hsub x₁.2).choose_spec
-          have h₂ := (hsub x₂.2).choose_spec
-          change G.Adj _ _ ↔ (G.sum H).Adj x₁.1 x₂.1
+          have h₁ := (hsub x₁.property).choose_spec
+          have h₂ := (hsub x₂.property).choose_spec
+          change G.Adj _ _ ↔ (G.sum H).Adj x₁.val x₂.val
           rw [← h₁, ← h₂]; simp [SimpleGraph.sum] }
     exact emb.isOuterplanar hG
   · have hsub : K.supp ⊆ Set.range Sum.inr := fun y hy ↦ by
@@ -260,15 +260,15 @@ theorem isOuterplanar_sum_iff {G : SimpleGraph V} {H : SimpleGraph W} :
       exact walk_inr p ⟨w, rfl⟩
     let emb : K.toSimpleGraph ↪g H :=
       { toEmbedding :=
-          { toFun := fun x ↦ (hsub x.2).choose
+          { toFun := fun x ↦ (hsub x.property).choose
             inj' := fun x₁ x₂ heq ↦ Subtype.ext <| by
-              have h₁ := (hsub x₁.2).choose_spec
-              have h₂ := (hsub x₂.2).choose_spec
+              have h₁ := (hsub x₁.property).choose_spec
+              have h₂ := (hsub x₂.property).choose_spec
               exact h₁.symm.trans ((congrArg Sum.inr heq).trans h₂) }
         map_rel_iff' := @fun x₁ x₂ ↦ by
-          have h₁ := (hsub x₁.2).choose_spec
-          have h₂ := (hsub x₂.2).choose_spec
-          change H.Adj _ _ ↔ (G.sum H).Adj x₁.1 x₂.1
+          have h₁ := (hsub x₁.property).choose_spec
+          have h₂ := (hsub x₂.property).choose_spec
+          change H.Adj _ _ ↔ (G.sum H).Adj x₁.val x₂.val
           rw [← h₁, ← h₂]; simp [SimpleGraph.sum] }
     exact emb.isOuterplanar hH
 
@@ -436,12 +436,12 @@ private lemma restrict_minorModel_avoiding_apex {W : Type*} {P : SimpleGraph W}
     let iso : G.induce (Sum.inl ⁻¹' B w) ≃g
         (G.join (⊥ : SimpleGraph Unit)).induce (B w) :=
       { toEquiv :=
-          { toFun := fun x ↦ ⟨Sum.inl x.1, x.2⟩
-            invFun := fun z ↦ ⟨(hsub w z.2).choose, by
-              rw [Set.mem_preimage, (hsub w z.2).choose_spec]
-              exact z.2⟩
-            left_inv := fun x ↦ Subtype.ext (Sum.inl_injective (hsub w x.2).choose_spec)
-            right_inv := fun z ↦ Subtype.ext (hsub w z.2).choose_spec }
+          { toFun := fun x ↦ ⟨Sum.inl x.val, x.property⟩
+            invFun := fun z ↦ ⟨(hsub w z.property).choose, by
+              rw [Set.mem_preimage, (hsub w z.property).choose_spec]
+              exact z.property⟩
+            left_inv := fun x ↦ Subtype.ext (Sum.inl_injective (hsub w x.property).choose_spec)
+            right_inv := fun z ↦ Subtype.ext (hsub w z.property).choose_spec }
         map_rel_iff' := @fun _ _ ↦ by simp }
     exact iso.symm.connected_iff.mp (hB.connected w)
   · intro u v huv

@@ -33,6 +33,20 @@ and deduces the converse characterization on `[0, 1]` (`BLAlgebra.isTNorm_mul_un
 - `BLAlgebra.isTNorm_mul_unitInterval`, `BLAlgebra.toTNormUnitInterval`,
   `BLAlgebra.continuous_mul_unitInterval`: every BL-algebra on `unitInterval` compatible with the
   standard order has endpoints `0` and `1` and multiplication given by a continuous triangular norm.
+
+## References
+
+* Petr Hájek (1998), Metamathematics of Fuzzy Logic, Trends in Logic vol. 4, Kluwer — standard
+  monograph exposition of Basic Logic, BL-algebras, and continuous t-norm algebras (alluded to
+  anonymously in annotations).
+* Roberto Cignoli, Francesc Esteva, Lluís Godo, Antoni Torrens (2000), Basic Fuzzy Logic is the
+  Logic of Continuous t-Norms and Their Residua, Soft Computing 4(2), 106–112 — primary
+  reference for the Esteva–Godo continuity theorem (`BLAlgebra.continuous_mul_of_total`) and
+  characterization on [0, 1].
+* Petr Hájek (1998) / F. Esteva and L. Godo (2001), standard literature on the three fundamental
+  continuous t-norms (Łukasiewicz, Gödel, product) and their residua.
+* Ana Cruz, Alexandre Madeira, LuÂ-Ã-s Soares Barbosa, *Paraconsistent Transition Systems*,
+  arXiv:2303.13254 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

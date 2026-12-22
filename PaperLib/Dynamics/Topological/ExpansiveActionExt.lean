@@ -51,6 +51,11 @@ expansive `ℤ^2`-action on the infinite-dimensional torus `UnitAddTorus ℕ`.
   `UnitAddTorus.isExpansiveAddAction_shiZhouAddAction`,
   `UnitAddTorus.exists_expansive_z2_addAction_nat`: Shi–Zhou's continuous expansive `ℤ^2`-action on
   `ℤ → UnitAddTorus (Fin 2)` and its transport to `UnitAddTorus ℕ`.
+
+## References
+
+* Enhui Shi, Hui Xu, *A dynamical argument for a Ramsey property*, arXiv:2104.02358 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -811,7 +816,7 @@ theorem isExpansiveAddAction_shiZhouSeqAddAction :
 `Dynamics.intNatEquiv.symm` on the quotient. -/
 def natEquivIntProdFinTwo : ℕ ≃ ℤ × Fin 2 where
   toFun n := (Dynamics.intNatEquiv.symm (n / 2), ⟨n % 2, Nat.mod_lt n zero_lt_two⟩)
-  invFun p := 2 * Dynamics.intNatEquiv p.1 + p.2.1
+  invFun p := 2 * Dynamics.intNatEquiv p.1 + p.2.val
   left_inv n := by dsimp only; rw [Equiv.apply_symm_apply]; omega
   right_inv := fun ⟨m, ⟨r, hr⟩⟩ ↦ by
     have hdiv : (2 * Dynamics.intNatEquiv m + r) / 2 = Dynamics.intNatEquiv m := by omega
@@ -829,7 +834,7 @@ lemma natEquivIntProdFinTwo_apply (n : ℕ) :
 /-- Inverse evaluation of `UnitAddTorus.natEquivIntProdFinTwo`. -/
 @[simp, grind =]
 lemma natEquivIntProdFinTwo_symm_apply (p : ℤ × Fin 2) :
-    natEquivIntProdFinTwo.symm p = 2 * Dynamics.intNatEquiv p.1 + p.2.1 := rfl
+    natEquivIntProdFinTwo.symm p = 2 * Dynamics.intNatEquiv p.1 + p.2.val := rfl
 
 /-- Topological additive group isomorphism `UnitAddTorus ℕ ≃ₜ+ (ℤ → UnitAddTorus (Fin 2))`
 reindexing coordinates along `UnitAddTorus.natEquivIntProdFinTwo`. -/

@@ -48,6 +48,11 @@ finitely supported functions `(Fin N → ℤ) →₀ ℝ` under the discrete for
   `DiscreteSobolev.LatticeD1p.abs_edgeDiff_le_norm`: dense
   embedding of $C_c(\mathbb{Z}^N)$, canonical forward and symmetric edge gradients on
   `LatticeD1p`, pointwise gradient bounds, and a concrete non-vacuity witness at `N = 3, p = 2`.
+
+## References
+
+* Chao Ji, Kai Sheng, *Sharp Born--Infeld Sobolev inequality and extremal functions on the
+  lattice graph $\mathbb Z^N$*, arXiv:2609.18142 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -338,7 +343,7 @@ theorem norm_lp_le_of_le_exponent {ι : Type*} {r s : ℝ} (hr : 1 ≤ r) (hrs :
     (huv : ∀ i, v i = u i) : ‖v‖ ≤ ‖u‖ := by
   have hr0 : ENNReal.ofReal r ≠ 0 :=
     (ENNReal.ofReal_pos.mpr (zero_lt_one.trans_le hr)).ne'
-  exact lp.norm_le_norm_of_exponent_le hr0 (ENNReal.ofReal_le_ofReal hrs) huv
+  exact lp.norm_le_norm_of_exponent_le hr0 (ENNReal.ofReal_le_ofReal hrs) fun i ↦ by rw [huv i]
 
 end DiscreteLpHelpers
 
@@ -419,12 +424,12 @@ noncomputable def latticeFwdDiffCc (N : ℕ) (p : ℝ) (_hp : 1 ≤ p) :
     memℓp_fwdDiff_of_finsupp N p φ⟩
   map_add' φ ψ := by
     ext ⟨x, i⟩
-    simp only [lp.coeFn_add, Pi.add_apply, PaperLib.DiscreteBox.fwdDiff_def, Finsupp.coe_add]
+    simp only [FunLike.coe_add, Pi.add_apply, lp.coe_mk, PaperLib.DiscreteBox.fwdDiff_def]
     ring
   map_smul' c φ := by
     ext ⟨x, i⟩
-    simp only [RingHom.id_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
-      PaperLib.DiscreteBox.fwdDiff_def, Finsupp.coe_smul]
+    simp only [RingHom.id_apply, FunLike.coe_smul, Pi.smul_apply, lp.coe_mk, smul_eq_mul,
+      PaperLib.DiscreteBox.fwdDiff_def]
     ring
 
 /-- Definitional unfolding of `DiscreteSobolev.latticeFwdDiffCc` at a pair `(x, i)`. -/
@@ -533,7 +538,7 @@ instance (priority := 50) instCompleteSpaceLatticeD1p (N : ℕ) (p : ℝ) (hp : 
   obtain ⟨x, hx⟩ := cauchySeq_tendsto_of_complete hF'
   have hx_mem : x ∈ LatticeD1p N p hp :=
     (@ClosedSubmodule.isClosed _ _ _ _ _ _ (latticeD1pSubmodule N p hp)).mem_of_tendsto hx
-      (Filter.Eventually.of_forall fun n ↦ (F n).2)
+      (Filter.Eventually.of_forall fun n ↦ (F n).property)
   refine ⟨⟨x, hx_mem⟩, ?_⟩
   rw [Metric.tendsto_atTop] at hx ⊢
   exact hx
@@ -541,10 +546,10 @@ instance (priority := 50) instCompleteSpaceLatticeD1p (N : ℕ) (p : ℝ) (hp : 
 /-- Transport from `lp ... (ENNReal.ofReal 2)` to `lp ... 2` via `ENNReal.ofReal 2 = 2`. -/
 private lemma norm_toLpTwo {N : ℕ}
     (f : lp (fun _ : (Fin N → ℤ) × Fin N ↦ ℝ) (ENNReal.ofReal 2)) :
-    ‖(⟨f, by simpa only [ENNReal.ofReal_ofNat] using f.2⟩ :
+    ‖(⟨f, by simpa only [ENNReal.ofReal_ofNat] using f.memℓp⟩ :
         lp (fun _ : (Fin N → ℤ) × Fin N ↦ ℝ) 2)‖ = ‖f‖ := by
   rw [lp.norm_eq_tsum_rpow (by simp), lp.norm_eq_tsum_rpow (by simp)]
-  simp only [ENNReal.toReal_ofNat, ENNReal.toReal_ofReal (by norm_num : (0 : ℝ) ≤ 2)]
+  simp only [lp.coe_mk, ENNReal.toReal_ofNat, ENNReal.toReal_ofReal (by norm_num : (0 : ℝ) ≤ 2)]
 
 /-- Inner product space (hence Hilbert space) structure on `LatticeD1p N 2 _` via
 `ENNReal.ofReal 2 = 2`. -/
@@ -553,27 +558,27 @@ noncomputable instance (priority := 50) instInnerProductSpaceLatticeD1p (N : ℕ
   toNormedSpace := instNormedSpaceLatticeD1p N 2 (by norm_num)
   inner u v :=
     (lp.instInnerProductSpace (𝕜 := ℝ) (G := fun _ : (Fin N → ℤ) × Fin N ↦ ℝ)).inner
-      ⟨u.1, by simpa only [ENNReal.ofReal_ofNat] using u.1.2⟩
-      ⟨v.1, by simpa only [ENNReal.ofReal_ofNat] using v.1.2⟩
+      ⟨u.val, by simpa only [ENNReal.ofReal_ofNat] using u.val.memℓp⟩
+      ⟨v.val, by simpa only [ENNReal.ofReal_ofNat] using v.val.memℓp⟩
   norm_sq_eq_re_inner u := by
-    have h : ‖u‖ = ‖(⟨u.1, by simpa only [ENNReal.ofReal_ofNat] using u.1.2⟩ :
-        lp (fun _ : (Fin N → ℤ) × Fin N ↦ ℝ) 2)‖ := (norm_toLpTwo u.1).symm
+    have h : ‖u‖ = ‖(⟨u.val, by simpa only [ENNReal.ofReal_ofNat] using u.val.memℓp⟩ :
+        lp (fun _ : (Fin N → ℤ) × Fin N ↦ ℝ) 2)‖ := (norm_toLpTwo u.val).symm
     rw [h]
     exact (lp.instInnerProductSpace (𝕜 := ℝ)
       (G := fun _ : (Fin N → ℤ) × Fin N ↦ ℝ)).norm_sq_eq_re_inner _
   conj_inner_symm u v := (lp.instInnerProductSpace (𝕜 := ℝ)
     (G := fun _ : (Fin N → ℤ) × Fin N ↦ ℝ)).conj_inner_symm
-      ⟨u.1, by simpa only [ENNReal.ofReal_ofNat] using u.1.2⟩
-      ⟨v.1, by simpa only [ENNReal.ofReal_ofNat] using v.1.2⟩
+      ⟨u.val, by simpa only [ENNReal.ofReal_ofNat] using u.val.memℓp⟩
+      ⟨v.val, by simpa only [ENNReal.ofReal_ofNat] using v.val.memℓp⟩
   add_left u v w := (lp.instInnerProductSpace (𝕜 := ℝ)
     (G := fun _ : (Fin N → ℤ) × Fin N ↦ ℝ)).add_left
-      ⟨u.1, by simpa only [ENNReal.ofReal_ofNat] using u.1.2⟩
-      ⟨v.1, by simpa only [ENNReal.ofReal_ofNat] using v.1.2⟩
-      ⟨w.1, by simpa only [ENNReal.ofReal_ofNat] using w.1.2⟩
+      ⟨u.val, by simpa only [ENNReal.ofReal_ofNat] using u.val.memℓp⟩
+      ⟨v.val, by simpa only [ENNReal.ofReal_ofNat] using v.val.memℓp⟩
+      ⟨w.val, by simpa only [ENNReal.ofReal_ofNat] using w.val.memℓp⟩
   smul_left u v r := (lp.instInnerProductSpace (𝕜 := ℝ)
     (G := fun _ : (Fin N → ℤ) × Fin N ↦ ℝ)).smul_left
-      ⟨u.1, by simpa only [ENNReal.ofReal_ofNat] using u.1.2⟩
-      ⟨v.1, by simpa only [ENNReal.ofReal_ofNat] using v.1.2⟩ r
+      ⟨u.val, by simpa only [ENNReal.ofReal_ofNat] using u.val.memℓp⟩
+      ⟨v.val, by simpa only [ENNReal.ofReal_ofNat] using v.val.memℓp⟩ r
 
 /-- For `1 < p`, the homogeneous discrete Sobolev space `LatticeD1p N p hp` is reflexive
 (inherited from `lp` via Hahn–Banach extension `Submodule.surjective_inclusionInDoubleDual`). -/
@@ -636,7 +641,7 @@ private lemma LatticeD1p.mem_closure_range {N : ℕ} {p : ℝ} {hp : 1 ≤ p}
     (u : lp (fun _ : (Fin N → ℤ) × Fin N ↦ ℝ) (ENNReal.ofReal p)) ∈
       closure (LinearMap.range (latticeFwdDiffCc N p hp) :
         Set (lp (fun _ : (Fin N → ℤ) × Fin N ↦ ℝ) (ENNReal.ofReal p))) :=
-  u.2
+  u.property
 
 /-- Finitely supported functions have dense image in `LatticeD1p N p hp`. -/
 theorem LatticeD1p.denseRange_ofCc (N : ℕ) (p : ℝ) (hp : 1 ≤ p) :
@@ -874,7 +879,7 @@ theorem LatticeD1p.norm_rpow_eq_latticeEdgeEnergySum {N : ℕ} {p : ℝ} {hp : 1
       |LatticeD1p.edgeDiff u q.1 (q.1 + Pi.single q.2 (1 : ℤ))| ^ p := by
     simp only [LatticeD1p.edgeDiff_add_single, LatticeD1p.fwdVal_def]
     exact (memℓp_iff_summable_rpow (zero_lt_one.trans_le hp) _).mp
-      (u : lp (fun _ : (Fin N → ℤ) × Fin N ↦ ℝ) (ENNReal.ofReal p)).2
+      (u : lp (fun _ : (Fin N → ℤ) × Fin N ↦ ℝ) (ENNReal.ofReal p)).memℓp
   refine ⟨(summable_latticeEdgeEnergy_iff_fwd
     (fun _ _ ↦ Real.rpow_nonneg (abs_nonneg _) _) hsym).mpr hfwd, ?_⟩
   rw [latticeEdgeEnergySum_eq_tsum_fwd (fun _ _ ↦ Real.rpow_nonneg (abs_nonneg _) _) hsym]

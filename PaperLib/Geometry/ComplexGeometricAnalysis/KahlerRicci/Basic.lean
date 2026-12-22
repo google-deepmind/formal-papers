@@ -7,7 +7,12 @@ module
 
 public import PaperLib.Geometry.HyperkahlerHarmonicMorphisms.Kahler
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Basic
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Bounds
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Family
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.OperatorTrace
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.RicciBounds
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Trace
 
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Curvature
 import TauCeti.Geometry.Manifold.Riemannian.Scaling
@@ -36,6 +41,11 @@ and biholomorphic naturality.
 - `TauCeti.SmoothTwoForm.IsKahler.ricciTensor`, `TauCeti.SmoothTwoForm.IsKahler.ricciForm`,
   `TauCeti.SmoothTwoForm.IsKahler.ricciClass`, `TauCeti.SmoothTwoForm.IsKahler.firstChernClass`,
   `TauCeti.SmoothTwoForm.IsKahler.ricciForm_mpullback`.
+
+## References
+
+* Barry Minemyer, *Curvature Operators on K\"{a}hler Manifolds*, arXiv:2401.17101 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -408,7 +418,7 @@ private lemma sum_inner_derivCurvatureTensor_apply_J (hJ : J.IsKahlerStructure) 
 
 private lemma mextDeriv_ricciForm_eq (hJ : J.IsKahlerStructure) (x : M)
     (u v w : TangentSpace I x) :
-    mextDeriv hJ.ricciForm.1 x ![u, v, w] =
+    mextDeriv hJ.ricciForm.val x ![u, v, w] =
       (leviCivitaConnection I M).derivRicciTensor x (J x v) w u +
         (leviCivitaConnection I M).derivRicciTensor x (J x w) u v +
         (leviCivitaConnection I M).derivRicciTensor x (J x u) v w := by
@@ -422,7 +432,7 @@ private lemma mextDeriv_ricciForm_eq (hJ : J.IsKahlerStructure) (x : M)
   have hWd := hW.mdifferentiableAt (x := x) (by simp)
   have hd := mextDeriv_apply_two (hJ.ricciForm.mdifferentiableAt x) hUd hVd hWd
   have he (A B : Π y : M, TangentSpace I y) :
-      (fun y ↦ hJ.ricciForm.1 y ![A y, B y]) = fun y ↦ cov.ricciTensor y (J y (A y)) (B y) :=
+      (fun y ↦ hJ.ricciForm.val y ![A y, B y]) = fun y ↦ cov.ricciTensor y (J y (A y)) (B y) :=
     funext fun y ↦ (SmoothBundleForm.eval₂_apply hJ.ricciForm y (A y) (B y)).symm.trans
       (hJ.ricciForm_eval₂ y (A y) (B y))
   rw [he, he, he, ← SmoothBundleForm.eval₂_apply, ← SmoothBundleForm.eval₂_apply,
@@ -459,7 +469,7 @@ theorem isClosed_ricciForm (hJ : J.IsKahlerStructure) : hJ.ricciForm.IsClosed :=
   refine (SmoothForm.isClosed_iff_forall_mextDeriv_apply_eq_zero _).mpr fun x ↦ ?_
   ext v
   have hv : v = ![v 0, v 1, v 2] := (FinVec.etaExpand_eq v).symm
-  rw [hv, ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
+  rw [hv, FunLike.coe_zero, Pi.zero_apply]
   let b := stdOrthonormalBasis ℝ (TangentSpace I x)
   have hcyc : ∑ i, (⟪cov.derivCurvatureTensor cov x (v 0) (v 1) (v 2) (b i), J x (b i)⟫ +
       ⟪cov.derivCurvatureTensor cov x (v 1) (v 2) (v 0) (b i), J x (b i)⟫ +

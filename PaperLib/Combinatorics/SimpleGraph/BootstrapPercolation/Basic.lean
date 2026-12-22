@@ -45,6 +45,11 @@ This module formalizes the $H$-bootstrap percolation process (weak saturation dy
   `SimpleGraph.exists_bootstrapTime_eq_maxBootstrapTime`, `SimpleGraph.maxBootstrapTime_le_iff`,
   `SimpleGraph.le_maxBootstrapTime_iff`, `SimpleGraph.bootstrapTime_sum_bot`,
   `SimpleGraph.maxBootstrapTime_mono_of_two_le_minDegree`
+
+## References
+
+* David Fabian, Patrick Morris, Tibor Szabó, *Slow graph bootstrap percolation II: Accelerating
+  properties*, arXiv:2311.18786 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -112,7 +117,7 @@ private lemma pushSubgraph_injective {G G' : SimpleGraph V} (hle : G ≤ G') :
 
 private lemma copyCount_eq_ncard [Fintype V] (G : SimpleGraph V) (H : SimpleGraph W) :
     G.copyCount H = ({K : G.Subgraph | Nonempty (H ≃g K.coe)} : Set G.Subgraph).ncard := by
-  classical rw [copyCount, ← Set.ncard_coe_finset]; congr 1; ext K; simp
+  classical rw [copyCount, ← Nat.card_eq_fintype_card]; rfl
 
 /-- A missing pair `{u, v}` is added by `G.bootstrapStep H` on a finite vertex type iff
 inserting `{u, v}` strictly increases `G.copyCount H`. -/
@@ -154,7 +159,7 @@ theorem bootstrapStep_adj_iff_copyCount_lt [Fintype V] {G : SimpleGraph V} {H : 
     have hKuv : K'.Adj u v := by
       rcases Sym2.eq_iff.mp hpair with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> [exact hKxy; exact hKxy.symm]
     let a := e.symm ⟨u, K'.edge_vert hKuv⟩; let b := e.symm ⟨v, K'.edge_vert hKuv.symm⟩
-    let φ : W ↪ V := ⟨fun w ↦ (e w).1, Subtype.val_injective.comp e.injective⟩
+    let φ : W ↪ V := ⟨fun w ↦ (e w).val, Subtype.val_injective.comp e.injective⟩
     refine .inr ⟨a, b, e.symm.map_rel_iff.mpr hKuv, φ, by simp [φ, a], by simp [φ, b],
       fun x y hxy hne ↦ ?_⟩
     have hadj := K'.adj_sub (e.map_rel_iff.mpr hxy); rw [sup_adj, fromEdgeSet_adj] at hadj

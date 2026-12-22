@@ -5,11 +5,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import PaperLib.Statistics.Estimation.QuantileLoss
+public import PaperLib.Statistics.Robust.HuberLoss
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Probability.ProbabilityMassFunction.Constructions
 public import TauCeti.Probability.Quantile
 
-import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Convex.Deriv
 import TauCeti.Probability.Quantile.Finite
@@ -19,11 +19,14 @@ import TauCeti.Probability.Quantile.Finite
 
 This module develops the analytical, convex-optimization, and measure-theoretic foundations of
 quantile regression, asymmetric Huber smoothing, and uniform mid-quantile $1$-Wasserstein
-approximation in `ProbabilityTheory` on top of `PaperLib.Statistics.quantileLoss`:
+approximation in `ProbabilityTheory` on top of `PaperLib.Statistics.quantileLoss` and the canonical
+Huber carrier `ProbabilityTheory.AdaptiveHuber.huberLoss` / `huberDeriv` from
+`PaperLib.Statistics.Robust.HuberLoss` (built on `Optimization.huber` / `Optimization.huberDeriv`):
 
-1. **Loss functions and discrete quantile carriers**: symmetric Huber loss (`huberLoss`), clipped
-   linear Huber score (`huberDeriv`), asymmetric quantile weight (`quantileWeight`), asymmetric
-   quantile Huber loss (`quantileHuberLoss`), bridge identities for
+1. **Loss functions and discrete quantile carriers**: symmetric Huber loss (`huberLoss`, directly
+   wrapping `AdaptiveHuber.huberLoss`), clipped linear Huber score (`huberDeriv`, wrapping
+   `AdaptiveHuber.huberDeriv` on `0 ≤ κ`), asymmetric quantile weight (`quantileWeight`),
+   asymmetric quantile Huber loss (`quantileHuberLoss`), bridge identities for
    `PaperLib.Statistics.quantileLoss`, mid-quantile grid levels (`midQuantileLevel`), and uniform
    discrete quantile mixtures (`uniformQuantilePMF`), together with symmetry, nonnegativity,
    envelope, scaling, and expectation identities (`integral_uniformQuantilePMF_id`).
@@ -49,7 +52,8 @@ approximation in `ProbabilityTheory` on top of `PaperLib.Statistics.quantileLoss
 
 ## Main declarations
 
-* `ProbabilityTheory.huberLoss`, `ProbabilityTheory.huberDeriv`,
+* `ProbabilityTheory.huberLoss`, `ProbabilityTheory.huberLoss_eq_adaptiveHuber`,
+  `ProbabilityTheory.huberDeriv`, `ProbabilityTheory.huberDeriv_eq_adaptiveHuber`,
   `ProbabilityTheory.quantileWeight`, `ProbabilityTheory.quantileHuberLoss`,
   `ProbabilityTheory.quantileLoss_eq_quantileWeight_mul_abs`, `ProbabilityTheory.midQuantileLevel`,
   `ProbabilityTheory.uniformQuantilePMF`, `ProbabilityTheory.integral_uniformQuantilePMF_id`.
@@ -69,9 +73,23 @@ approximation in `ProbabilityTheory` on top of `PaperLib.Statistics.quantileLoss
   `ProbabilityTheory.isMinOn_integral_quantileHuberLoss_asymmetricTwoPointLaw`,
   `ProbabilityTheory.not_differentiableAt_quantileLoss_one_half_zero`,
   `ProbabilityTheory.differentiable_quantileHuberLoss_one_half_one`.
+
+## References
+
+* P. J. Huber, *Robust Estimation of a Location Parameter*,
+  Ann. Math. Statist. 35 (1964), 73–101, doi:10.1214/aoms/1177703732.
+* R. Koenker and G. Bassett, *Regression Quantiles*,
+  Econometrica 46 (1978), 33–50, doi:10.2307/1913643.
+* R. Koenker, *Quantile Regression*,
+  Cambridge University Press, 2005, doi:10.1017/cbo9780511754098.
+* P. J. Huber and E. M. Ronchetti, *Robust Statistics*, 2nd ed.,
+  John Wiley & Sons, 2009, doi:10.1002/9780470434697.
+* Paulo da Costa, Peter Verleijsdonk, Simon Voorberg, Alp Akcay, Stella Kapodistria, et al.,
+  *Policies for the Dynamic Traveling Maintainer Problem with Alerts*, arXiv:2105.15119 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -85,124 +103,144 @@ namespace ProbabilityTheory
 section LossDefs
 
 /-- Symmetric Huber loss with quadratic-to-linear threshold `κ` at residual `ν`:
-`(1 / 2) * ν ^ 2` when `|ν| ≤ κ` and `κ * (|ν| - (1 / 2) * κ)` when `κ < |ν|`. -/
+`(1 / 2) * ν ^ 2` when `|ν| ≤ κ` and `κ * (|ν| - (1 / 2) * κ)` when `κ < |ν|`, defined directly
+as `ProbabilityTheory.AdaptiveHuber.huberLoss` (i.e. `Optimization.huber`). -/
+@[expose]
 def huberLoss (κ ν : ℝ) : ℝ :=
-  if |ν| ≤ κ then (1 / 2) * ν ^ 2 else κ * (|ν| - (1 / 2) * κ)
+  AdaptiveHuber.huberLoss κ ν
+
+/-- Bridge identifying `ProbabilityTheory.huberLoss` with
+`ProbabilityTheory.AdaptiveHuber.huberLoss`. -/
+theorem huberLoss_eq_adaptiveHuber (κ ν : ℝ) :
+    huberLoss κ ν = AdaptiveHuber.huberLoss κ ν := rfl
 
 /-- Definitional unfolding of `ProbabilityTheory.huberLoss`. -/
 theorem huberLoss_def (κ ν : ℝ) :
-    huberLoss κ ν = if |ν| ≤ κ then (1 / 2) * ν ^ 2 else κ * (|ν| - (1 / 2) * κ) := (rfl)
+    huberLoss κ ν = if |ν| ≤ κ then (1 / 2) * ν ^ 2 else κ * (|ν| - (1 / 2) * κ) := by
+  dsimp only [huberLoss]
+  rw [AdaptiveHuber.huberLoss_def]
+  split_ifs <;> ring
 
 @[simp, grind =] theorem huberLoss_of_abs_le {κ ν : ℝ} (h : |ν| ≤ κ) :
-    huberLoss κ ν = (1 / 2) * ν ^ 2 := by simp only [huberLoss_def, h, ↓reduceIte]
+    huberLoss κ ν = (1 / 2) * ν ^ 2 := by
+  dsimp only [huberLoss]
+  rw [AdaptiveHuber.huberLoss_of_abs_le h]; ring
 
 @[grind =] theorem huberLoss_of_lt_abs {κ ν : ℝ} (h : κ < |ν|) :
     huberLoss κ ν = κ * (|ν| - (1 / 2) * κ) := by
-  simp only [huberLoss_def, not_le.mpr h, ↓reduceIte]
+  dsimp only [huberLoss]
+  rw [AdaptiveHuber.huberLoss_of_lt_abs h]; ring
 
-@[simp] theorem huberLoss_zero_left (ν : ℝ) : huberLoss 0 ν = 0 := by
-  rcases le_or_gt |ν| 0 with h | h
-  · rw [huberLoss_of_abs_le h, abs_eq_zero.mp (le_antisymm h (abs_nonneg ν))]; ring
-  · rw [huberLoss_of_lt_abs h]; ring
+@[simp] theorem huberLoss_zero_left (ν : ℝ) : huberLoss 0 ν = 0 :=
+  AdaptiveHuber.huberLoss_zero_left ν
 
 /-- At residual `0`, `huberLoss κ 0 = 0` whenever `0 ≤ κ`. -/
-theorem huberLoss_zero_right {κ : ℝ} (hκ : 0 ≤ κ) : huberLoss κ 0 = 0 := by
-  rw [huberLoss_of_abs_le (by simpa using hκ)]; ring
+theorem huberLoss_zero_right {κ : ℝ} (hκ : 0 ≤ κ) : huberLoss κ 0 = 0 :=
+  AdaptiveHuber.huberLoss_zero hκ
 
-@[simp] theorem huberLoss_neg (κ ν : ℝ) : huberLoss κ (-ν) = huberLoss κ ν := by
-  simp [huberLoss_def]
+@[simp] theorem huberLoss_neg (κ ν : ℝ) : huberLoss κ (-ν) = huberLoss κ ν :=
+  AdaptiveHuber.huberLoss_neg κ ν
 
-@[simp] theorem huberLoss_abs (κ ν : ℝ) : huberLoss κ |ν| = huberLoss κ ν := by
-  simp [huberLoss_def]
+@[simp] theorem huberLoss_abs (κ ν : ℝ) : huberLoss κ |ν| = huberLoss κ ν :=
+  AdaptiveHuber.huberLoss_abs κ ν
 
 /-- For `0 ≤ κ`, `huberLoss κ ν` is nonnegative for all `ν`. -/
-theorem huberLoss_nonneg {κ : ℝ} (hκ : 0 ≤ κ) (ν : ℝ) : 0 ≤ huberLoss κ ν := by
-  rcases le_or_gt |ν| κ with h | h
-  · rw [huberLoss_of_abs_le h]; positivity
-  · rw [huberLoss_of_lt_abs h]; exact mul_nonneg hκ (by linarith)
+theorem huberLoss_nonneg {κ : ℝ} (hκ : 0 ≤ κ) (ν : ℝ) : 0 ≤ huberLoss κ ν :=
+  AdaptiveHuber.huberLoss_nonneg hκ ν
 
 /-- `huberLoss κ ν` is bounded above by the pure quadratic loss `(1 / 2) * ν ^ 2`. -/
 theorem huberLoss_le_half_sq (κ ν : ℝ) : huberLoss κ ν ≤ (1 / 2) * ν ^ 2 := by
-  rcases le_or_gt |ν| κ with h | h
-  · rw [huberLoss_of_abs_le h]
-  · rw [huberLoss_of_lt_abs h]
-    linarith [sq_nonneg (|ν| - κ), sq_abs ν]
+  dsimp only [huberLoss]
+  linarith [AdaptiveHuber.huberLoss_le_sq_div_two κ ν]
 
 /-- For `0 ≤ κ`, `huberLoss κ ν` has linear envelope `huberLoss κ ν ≤ κ * |ν|`. -/
-theorem huberLoss_le_mul_abs {κ : ℝ} (hκ : 0 ≤ κ) (ν : ℝ) : huberLoss κ ν ≤ κ * |ν| := by
-  rcases le_or_gt |ν| κ with h | h
-  · rw [huberLoss_of_abs_le h]
-    nlinarith [abs_nonneg ν, sq_abs ν]
-  · rw [huberLoss_of_lt_abs h]; nlinarith
+theorem huberLoss_le_mul_abs {κ : ℝ} (hκ : 0 ≤ κ) (ν : ℝ) : huberLoss κ ν ≤ κ * |ν| :=
+  AdaptiveHuber.huberLoss_le_mul_abs hκ ν
 
 /-- For `0 < κ`, `huberLoss κ ν` vanishes if and only if `ν = 0`. -/
-theorem huberLoss_eq_zero_iff {κ : ℝ} (hκ : 0 < κ) {ν : ℝ} : huberLoss κ ν = 0 ↔ ν = 0 := by
-  refine ⟨fun h0 ↦ ?_, fun hν ↦ hν ▸ huberLoss_zero_right hκ.le⟩
-  rcases le_or_gt |ν| κ with h | h
-  · rw [huberLoss_of_abs_le h] at h0; nlinarith
-  · rw [huberLoss_of_lt_abs h] at h0
-    rcases mul_eq_zero.mp h0 with hκ0 | hsub <;> linarith
+theorem huberLoss_eq_zero_iff {κ : ℝ} (hκ : 0 < κ) {ν : ℝ} : huberLoss κ ν = 0 ↔ ν = 0 :=
+  AdaptiveHuber.huberLoss_eq_zero_iff hκ
 
 /-- Quadratic homogeneity of `huberLoss` under nonnegative joint rescaling of `(κ, ν)`. -/
 theorem huberLoss_mul {c : ℝ} (hc : 0 ≤ c) (κ ν : ℝ) :
-    huberLoss (c * κ) (c * ν) = c ^ 2 * huberLoss κ ν := by
-  rcases hc.eq_or_lt with rfl | hc_pos
-  · simp
-  · simp only [huberLoss_def, abs_mul, abs_of_pos hc_pos, mul_le_mul_iff_right₀ hc_pos]
-    split_ifs <;> ring
+    huberLoss (c * κ) (c * ν) = c ^ 2 * huberLoss κ ν :=
+  AdaptiveHuber.huberLoss_mul hc κ ν
 
-/-- Clipped linear Huber derivative `min κ (max (-κ) ν)`. -/
-def huberDeriv (κ ν : ℝ) : ℝ := min κ (max (-κ) ν)
+/-- Clipped linear Huber derivative `min κ (max (-κ) ν)`, delegating to
+`ProbabilityTheory.AdaptiveHuber.huberDeriv` on the nonnegative threshold domain `0 ≤ κ`. -/
+@[expose]
+def huberDeriv (κ ν : ℝ) : ℝ :=
+  if 0 ≤ κ then AdaptiveHuber.huberDeriv κ ν else κ
+
+/-- Bridge identifying `ProbabilityTheory.huberDeriv` with
+`ProbabilityTheory.AdaptiveHuber.huberDeriv` for all `0 ≤ κ`. -/
+theorem huberDeriv_eq_adaptiveHuber {κ : ℝ} (hκ : 0 ≤ κ) (ν : ℝ) :
+    huberDeriv κ ν = AdaptiveHuber.huberDeriv κ ν :=
+  ite_eq_left hκ
 
 /-- Definitional unfolding of `ProbabilityTheory.huberDeriv`. -/
-theorem huberDeriv_def (κ ν : ℝ) : huberDeriv κ ν = min κ (max (-κ) ν) := (rfl)
+theorem huberDeriv_def (κ ν : ℝ) : huberDeriv κ ν = min κ (max (-κ) ν) := by
+  by_cases hκ : 0 ≤ κ
+  · rw [huberDeriv_eq_adaptiveHuber hκ, AdaptiveHuber.huberDeriv_def, max_min_distrib_left,
+      max_eq_right (by linarith : -κ ≤ κ)]
+  · rw [huberDeriv, ite_eq_right hκ]
+    have hlt : κ < 0 := lt_of_not_ge hκ
+    exact (min_eq_left (le_max_of_le_left (by linarith))).symm
 
 @[simp] theorem huberDeriv_zero_left (ν : ℝ) : huberDeriv 0 ν = 0 := by
-  rw [huberDeriv_def, neg_zero]
-  rcases le_total 0 ν with h | h
-  · rw [max_eq_right h, min_eq_left h]
-  · rw [max_eq_left h, min_self]
+  rw [huberDeriv_eq_adaptiveHuber le_rfl]
+  exact AdaptiveHuber.huberDeriv_zero_left ν
 
 /-- At residual `0`, `huberDeriv κ 0 = 0` whenever `0 ≤ κ`. -/
 theorem huberDeriv_zero_right {κ : ℝ} (hκ : 0 ≤ κ) : huberDeriv κ 0 = 0 := by
-  rw [huberDeriv_def, max_eq_right (neg_nonpos.mpr hκ), min_eq_right hκ]
+  rw [huberDeriv_eq_adaptiveHuber hκ]
+  exact AdaptiveHuber.huberDeriv_zero hκ
 
 @[simp, grind =] theorem huberDeriv_of_abs_le {κ ν : ℝ} (h : |ν| ≤ κ) : huberDeriv κ ν = ν := by
-  obtain ⟨h₁, h₂⟩ := abs_le.mp h
-  rw [huberDeriv_def, max_eq_right h₁, min_eq_right h₂]
+  rw [huberDeriv_eq_adaptiveHuber ((abs_nonneg ν).trans h)]
+  exact AdaptiveHuber.huberDeriv_of_abs_le h
 
 theorem huberDeriv_of_le_neg {κ ν : ℝ} (hκ : 0 ≤ κ) (h : ν ≤ -κ) : huberDeriv κ ν = -κ := by
-  rw [huberDeriv_def, max_eq_left h, min_eq_right (by linarith)]
+  rw [huberDeriv_eq_adaptiveHuber hκ]
+  exact AdaptiveHuber.huberDeriv_of_le_neg hκ h
 
 theorem huberDeriv_of_le {κ ν : ℝ} (hκ : 0 ≤ κ) (h : κ ≤ ν) : huberDeriv κ ν = κ := by
-  rw [huberDeriv_def, max_eq_right (by linarith), min_eq_left h]
+  rw [huberDeriv_eq_adaptiveHuber hκ]
+  exact AdaptiveHuber.huberDeriv_of_le hκ h
 
 /-- Odd symmetry of `huberDeriv κ` for `0 ≤ κ`. -/
 theorem huberDeriv_neg {κ : ℝ} (hκ : 0 ≤ κ) (ν : ℝ) :
     huberDeriv κ (-ν) = -huberDeriv κ ν := by
-  rcases lt_trichotomy ν (-κ) with hlt | rfl | hgt
-  · rw [huberDeriv_of_le_neg hκ hlt.le, huberDeriv_of_le hκ (by linarith), neg_neg]
-  · rw [neg_neg, huberDeriv_of_le hκ le_rfl, huberDeriv_of_le_neg hκ le_rfl, neg_neg]
-  · rcases le_or_gt ν κ with hle | hgt'
-    · have habs : |ν| ≤ κ := abs_le.mpr ⟨hgt.le, hle⟩
-      rw [huberDeriv_of_abs_le (by simpa using habs), huberDeriv_of_abs_le habs]
-    · rw [huberDeriv_of_le hκ hgt'.le, huberDeriv_of_le_neg hκ (by linarith)]
+  simp only [huberDeriv_eq_adaptiveHuber hκ]
+  exact AdaptiveHuber.huberDeriv_neg hκ ν
 
 /-- Magnitude bound `|huberDeriv κ ν| ≤ κ` for `0 ≤ κ`. -/
 theorem abs_huberDeriv_le {κ : ℝ} (hκ : 0 ≤ κ) (ν : ℝ) : |huberDeriv κ ν| ≤ κ := by
-  rw [huberDeriv_def, abs_le]; exact ⟨le_min (by linarith) (le_max_left _ _), min_le_left _ _⟩
+  rw [huberDeriv_eq_adaptiveHuber hκ]
+  exact AdaptiveHuber.abs_huberDeriv_le hκ ν
 
 /-- Positive homogeneity of `huberDeriv` for `0 ≤ c`. -/
 theorem huberDeriv_mul {c : ℝ} (hc : 0 ≤ c) (κ ν : ℝ) :
     huberDeriv (c * κ) (c * ν) = c * huberDeriv κ ν := by
-  rw [huberDeriv_def, huberDeriv_def, ← mul_neg, ← mul_max_of_nonneg _ _ hc,
-    ← mul_min_of_nonneg _ _ hc]
+  by_cases hκ : 0 ≤ κ
+  · rw [huberDeriv_eq_adaptiveHuber (mul_nonneg hc hκ), huberDeriv_eq_adaptiveHuber hκ]
+    exact AdaptiveHuber.huberDeriv_mul hc κ ν
+  · rcases hc.eq_or_lt with rfl | hc_pos
+    · simp
+    · have hneg : ¬ (0 ≤ c * κ) := not_le.mpr (mul_neg_of_pos_of_neg hc_pos (lt_of_not_ge hκ))
+      simp [huberDeriv, hκ, hneg]
 
 /-- `huberDeriv κ` is monotone nondecreasing on `ℝ` for every `κ : ℝ`. -/
-theorem monotone_huberDeriv (κ : ℝ) : Monotone (huberDeriv κ) :=
-  fun _ _ hxy ↦ min_le_min_left κ (max_le_max_left (-κ) hxy)
+theorem monotone_huberDeriv (κ : ℝ) : Monotone (huberDeriv κ) := by
+  by_cases hκ : 0 ≤ κ
+  · intro x y hxy
+    simp only [huberDeriv_eq_adaptiveHuber hκ]
+    exact AdaptiveHuber.monotone_huberDeriv κ hxy
+  · intro x y _
+    simp only [huberDeriv, hκ, ↓reduceIte, le_rfl]
 
 /-- Asymmetric quantile step weight `|τ - 1_{ν < 0}|`. -/
+@[expose]
 def quantileWeight (τ ν : ℝ) : ℝ := |τ - if ν < 0 then (1 : ℝ) else 0|
 
 /-- Definitional unfolding of `ProbabilityTheory.quantileWeight`. -/
@@ -258,6 +296,7 @@ theorem quantileWeight_mul_pos {c : ℝ} (hc : 0 < c) (τ ν : ℝ) :
   · rw [quantileWeight_of_nonneg (mul_nonneg hc.le h), quantileWeight_of_nonneg h]
 
 /-- Asymmetric quantile Huber loss `quantileWeight τ ν * huberLoss κ ν`. -/
+@[expose]
 def quantileHuberLoss (τ κ ν : ℝ) : ℝ := quantileWeight τ ν * huberLoss κ ν
 
 /-- Definitional unfolding of `ProbabilityTheory.quantileHuberLoss`. -/
@@ -345,6 +384,7 @@ end LossDefs
 section DiscreteQuantileDefs
 
 /-- Mid-quantile grid level `(2 * i + 1) / (2 * N)` at bin `i : Fin N`. -/
+@[expose]
 def midQuantileLevel (N : ℕ) (i : Fin N) : ℝ := (2 * (i : ℝ) + 1) / (2 * (N : ℝ))
 
 /-- Definitional unfolding of `ProbabilityTheory.midQuantileLevel`. -/
@@ -398,6 +438,7 @@ theorem strictMono_midQuantileLevel (N : ℕ) : StrictMono (midQuantileLevel N) 
 
 /-- Uniform discrete quantile probability mass function pushing the uniform distribution on
 `Fin N` forward along the quantile support vector `ψ : Fin N → ℝ`. -/
+@[expose]
 def uniformQuantilePMF {N : ℕ} [NeZero N] (ψ : Fin N → ℝ) : PMF ℝ :=
   (PMF.ofFintype (fun _ : Fin N ↦ (N : ℝ≥0∞)⁻¹)
     (by simp [ENNReal.mul_inv_cancel (Nat.cast_ne_zero.mpr (NeZero.ne N))
@@ -448,81 +489,28 @@ section AnalyticAndConvexity
 
 /-- `huberDeriv κ` is continuous on `ℝ` for every `κ : ℝ`. -/
 @[fun_prop]
-theorem continuous_huberDeriv (κ : ℝ) : Continuous (huberDeriv κ) :=
-  continuous_const.min (continuous_const.max continuous_id)
-
-private lemma hasDerivAt_huberLoss_pos_kappa {κ : ℝ} (hκ : 0 < κ) :
-    HasDerivAt (huberLoss κ) κ κ := by
-  have hleft : HasDerivWithinAt (huberLoss κ) κ (Iic κ) κ := by
-    have hquad : HasDerivWithinAt (fun x : ℝ ↦ (1 / 2) * x ^ 2) κ (Iic κ) κ := by
-      have hd := (hasDerivAt_pow 2 κ).const_mul (1 / 2)
-      convert hd.hasDerivWithinAt using 1; ring
-    refine hquad.congr_of_eventuallyEq ?_ (by rw [huberLoss_of_abs_le (by rw [abs_of_pos hκ])])
-    filter_upwards [nhdsWithin_le_nhds (Ioi_mem_nhds (neg_lt_self hκ)), self_mem_nhdsWithin]
-      with x (hx_gt : -κ < x) (hx_le : x ≤ κ)
-    exact huberLoss_of_abs_le (abs_le.mpr ⟨hx_gt.le, hx_le⟩)
-  have hright : HasDerivWithinAt (huberLoss κ) κ (Ici κ) κ := by
-    have hlin : HasDerivWithinAt (fun x : ℝ ↦ κ * (x - (1 / 2) * κ)) κ (Ici κ) κ := by
-      simpa using (((hasDerivAt_id κ).sub_const ((1 / 2) * κ)).const_mul κ).hasDerivWithinAt
-    refine hlin.congr (fun x (hx : κ ≤ x) ↦ ?_)
-      (by rw [huberLoss_of_abs_le (by rw [abs_of_pos hκ])]; ring)
-    rcases hx.eq_or_lt with rfl | hlt
-    · rw [huberLoss_of_abs_le (by rw [abs_of_pos hκ])]; ring
-    · have habs : |x| = x := abs_of_pos (hκ.trans hlt)
-      rw [huberLoss_of_lt_abs (habs.symm ▸ hlt), habs]
-  rw [← hasDerivWithinAt_univ, ← Iic_union_Ici]
-  exact hleft.union hright
+theorem continuous_huberDeriv (κ : ℝ) : Continuous (huberDeriv κ) := by
+  by_cases hκ : 0 ≤ κ
+  · simpa only [show huberDeriv κ = AdaptiveHuber.huberDeriv κ from
+        funext (huberDeriv_eq_adaptiveHuber hκ)] using AdaptiveHuber.continuous_huberDeriv κ
+  · simpa only [show huberDeriv κ = fun _ ↦ κ from
+        funext fun _ ↦ ite_eq_right hκ] using continuous_const
 
 /-- For `0 ≤ κ`, `huberLoss κ` has derivative `huberDeriv κ ν` at every `ν : ℝ`. -/
 theorem hasDerivAt_huberLoss {κ : ℝ} (hκ : 0 ≤ κ) (ν : ℝ) :
     HasDerivAt (huberLoss κ) (huberDeriv κ ν) ν := by
-  rcases hκ.eq_or_lt with rfl | hκ_pos
-  · have hzero : huberLoss 0 = fun _ ↦ (0 : ℝ) := funext huberLoss_zero_left
-    rw [hzero, huberDeriv_zero_left]; exact hasDerivAt_const ν 0
-  · rcases lt_trichotomy |ν| κ with hlt | heq | hgt
-    · rw [huberDeriv_of_abs_le hlt.le]
-      have hquad : HasDerivAt (fun x : ℝ ↦ (1 / 2) * x ^ 2) ν ν := by
-        convert (hasDerivAt_pow 2 ν).const_mul (1 / 2) using 1; ring
-      obtain ⟨h₁, h₂⟩ := abs_lt.mp hlt
-      refine hquad.congr_of_eventuallyEq ?_
-      filter_upwards [Ioo_mem_nhds h₁ h₂] with x hx
-      exact huberLoss_of_abs_le (abs_le.mpr ⟨hx.1.le, hx.2.le⟩)
-    · rcases (abs_eq hκ_pos.le).mp heq with rfl | rfl
-      · rw [huberDeriv_of_le hκ_pos.le le_rfl]; exact hasDerivAt_huberLoss_pos_kappa hκ_pos
-      · rw [huberDeriv_of_le_neg hκ_pos.le le_rfl]
-        have hpos_neg : HasDerivAt (huberLoss κ) κ (- -κ) := by
-          simpa using hasDerivAt_huberLoss_pos_kappa hκ_pos
-        have hcomp := hpos_neg.comp (-κ) (hasDerivAt_neg (-κ))
-        have hfun : (huberLoss κ ∘ Neg.neg) = huberLoss κ := funext (huberLoss_neg κ)
-        rw [hfun, mul_neg_one] at hcomp; exact hcomp
-    · rcases lt_or_gt_of_ne (fun h0 : ν = 0 ↦ by simp [h0, hκ_pos.not_gt] at hgt) with hneg | hpos
-      · have hνκ : ν < -κ := by rw [abs_of_neg hneg] at hgt; linarith
-        rw [huberDeriv_of_le_neg hκ_pos.le hνκ.le]
-        have hlin : HasDerivAt (fun x : ℝ ↦ κ * (-x - (1 / 2) * κ)) (-κ) ν := by
-          convert ((hasDerivAt_neg ν).sub_const ((1 / 2) * κ)).const_mul κ using 1; ring
-        refine hlin.congr_of_eventuallyEq ?_
-        filter_upwards [Iio_mem_nhds hνκ] with x (hx : x < -κ)
-        have hxneg : x < 0 := hx.trans (neg_neg_of_pos hκ_pos)
-        have hxabs : κ < |x| := by rw [abs_of_neg hxneg]; linarith
-        rw [huberLoss_of_lt_abs hxabs, abs_of_neg hxneg]
-      · have hκν : κ < ν := by rwa [abs_of_pos hpos] at hgt
-        rw [huberDeriv_of_le hκ_pos.le hκν.le]
-        have hlin : HasDerivAt (fun x : ℝ ↦ κ * (x - (1 / 2) * κ)) κ ν := by
-          simpa using ((hasDerivAt_id ν).sub_const ((1 / 2) * κ)).const_mul κ
-        refine hlin.congr_of_eventuallyEq ?_
-        filter_upwards [Ioi_mem_nhds hκν] with x (hx : κ < x)
-        have hxpos : 0 < x := hκ_pos.trans hx
-        have hxabs : κ < |x| := by rwa [abs_of_pos hxpos]
-        rw [huberLoss_of_lt_abs hxabs, abs_of_pos hxpos]
+  rw [huberDeriv_eq_adaptiveHuber hκ]
+  exact AdaptiveHuber.hasDerivAt_huberLoss hκ ν
 
 /-- `huberLoss κ` is everywhere differentiable on `ℝ` for `0 ≤ κ`. -/
 theorem differentiable_huberLoss {κ : ℝ} (hκ : 0 ≤ κ) : Differentiable ℝ (huberLoss κ) :=
-  fun ν ↦ (hasDerivAt_huberLoss hκ ν).differentiableAt
+  AdaptiveHuber.differentiable_huberLoss hκ
 
 @[simp]
 theorem deriv_huberLoss {κ : ℝ} (hκ : 0 ≤ κ) (ν : ℝ) :
-    deriv (huberLoss κ) ν = huberDeriv κ ν :=
-  (hasDerivAt_huberLoss hκ ν).deriv
+    deriv (huberLoss κ) ν = huberDeriv κ ν := by
+  rw [huberDeriv_eq_adaptiveHuber hκ]
+  exact AdaptiveHuber.deriv_huberLoss hκ ν
 
 /-- Continuity of `ν ↦ quantileWeight τ ν * huberDeriv κ ν` on `ℝ` for `0 ≤ κ` and `τ ∈ [0, 1]`. -/
 theorem continuous_quantileWeight_mul_huberDeriv {τ κ : ℝ} (hκ : 0 ≤ κ) (hτ₀ : 0 ≤ τ)
@@ -620,10 +608,8 @@ theorem not_differentiableAt_quantileLoss_zero (τ : ℝ) :
   linarith
 
 /-- For `0 ≤ κ`, `huberLoss κ` is convex on `ℝ`. -/
-theorem convexOn_huberLoss {κ : ℝ} (hκ : 0 ≤ κ) : ConvexOn ℝ univ (huberLoss κ) := by
-  refine Monotone.convexOn_univ_of_deriv (differentiable_huberLoss hκ) ?_
-  rw [funext (deriv_huberLoss hκ)]
-  exact monotone_huberDeriv κ
+theorem convexOn_huberLoss {κ : ℝ} (hκ : 0 ≤ κ) : ConvexOn ℝ univ (huberLoss κ) :=
+  AdaptiveHuber.convexOn_huberLoss hκ
 
 /-- `PaperLib.Statistics.quantileLoss τ` is convex on `ℝ` for every `τ : ℝ`. -/
 theorem convexOn_quantileLoss (τ : ℝ) : ConvexOn ℝ univ (quantileLoss τ) := by
@@ -1181,6 +1167,7 @@ theorem not_differentiableAt_quantileLoss_and_differentiable_quantileHuberLoss :
 
 /-- Non-degenerate asymmetric probability mass function on `Fin 2` assigning weight `1 / 3` to `0`
 and weight `2 / 3` to `1`. -/
+@[expose]
 def asymmetricTwoPointPMF : PMF (Fin 2) :=
   PMF.ofFintype (fun i : Fin 2 ↦ if i = 0 then (1 / 3 : ℝ≥0∞) else 2 / 3) (by
     have h10 : (1 : Fin 2) ≠ 0 := by decide
@@ -1206,6 +1193,7 @@ theorem asymmetricTwoPointPMF_def :
         exact ENNReal.div_self h30 h3t) := (rfl)
 
 /-- Concrete asymmetric two-atom real probability law `(1 / 3) • δ_0 + (2 / 3) • δ_3`. -/
+@[expose]
 def asymmetricTwoPointLaw : Measure ℝ :=
   (asymmetricTwoPointPMF.map (fun i : Fin 2 ↦ if i = 0 then (0 : ℝ) else 3)).toMeasure
 
@@ -1273,7 +1261,7 @@ theorem asymmetricTwoPointLaw_quantile_midQuantileLevel_zero :
     rw [asymmetricTwoPointLaw_def,
       PMF.toMeasure_map label asymmetricTwoPointPMF (measurable_of_finite label)]
   have hmid : midQuantileLevel 2 0 = 1 / 4 := by rw [midQuantileLevel_def]; norm_num
-  have hu : (1 / 4 : ℝ) ∈ Ioo (0 : ℝ) 1 := by constructor <;> norm_num
+  have hu : (1 / 4 : ℝ) ∈ Ioc (0 : ℝ) 1 := by constructor <;> norm_num
   rw [hmap, hmid, Measure.quantile_map_finite_eq_iff asymmetricTwoPointPMF.toMeasure label hu]
   have hpre_lt : label ⁻¹' Iio (0 : ℝ) = ∅ := by ext i; fin_cases i <;> simp [label]
   have hpre_le : label ⁻¹' Iic (0 : ℝ) = {(0 : Fin 2)} := by ext i; fin_cases i <;> simp [label]
@@ -1289,7 +1277,7 @@ theorem asymmetricTwoPointLaw_quantile_midQuantileLevel_one :
     rw [asymmetricTwoPointLaw_def,
       PMF.toMeasure_map label asymmetricTwoPointPMF (measurable_of_finite label)]
   have hmid : midQuantileLevel 2 1 = 3 / 4 := by rw [midQuantileLevel_def]; norm_num
-  have hu : (3 / 4 : ℝ) ∈ Ioo (0 : ℝ) 1 := by constructor <;> norm_num
+  have hu : (3 / 4 : ℝ) ∈ Ioc (0 : ℝ) 1 := by constructor <;> norm_num
   rw [hmap, hmid, Measure.quantile_map_finite_eq_iff asymmetricTwoPointPMF.toMeasure label hu]
   have hpre_lt : label ⁻¹' Iio (3 : ℝ) = {(0 : Fin 2)} := by ext i; fin_cases i <;> simp [label]
   have hpre_le : label ⁻¹' Iic (3 : ℝ) = univ := by ext i; fin_cases i <;> simp [label]

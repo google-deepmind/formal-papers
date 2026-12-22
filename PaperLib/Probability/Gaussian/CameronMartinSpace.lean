@@ -43,6 +43,11 @@ establishes piecewise-linear approximation and density, computes the dual charac
   `ProbabilityTheory.rieszDual_cameronMartinEmb_evalCLM_one`,
   `ProbabilityTheory.stdWienerZeroMeasure_paleyWienerIso_witness`: Abstract Wiener Space theorem for
   classical Wiener measure on `C₀([0, 1], ℝ)` and concrete Paley–Wiener / Cameron–Martin witness.
+
+## References
+
+* Rémi Lassalle, *Contraction criteria for Brownian filtrations samplings*, arXiv:2103.12093
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -260,11 +265,11 @@ private lemma setIntegral_Ioc_sub (h : CameronMartinSpace) {s t : unitInterval} 
       ∫ u in Set.Ioc (s : ℝ) (t : ℝ), h.deriv u := by
   have hint := integrableOn_deriv_Icc h
   have h1 : IntegrableOn (h.deriv : ℝ → ℝ) (Set.Ioc (0 : ℝ) (s : ℝ)) volume :=
-    hint.mono_set fun u hu ↦ ⟨hu.1.le, hu.2.trans s.2.2⟩
+    hint.mono_set fun u hu ↦ ⟨hu.1.le, hu.2.trans s.property.2⟩
   have h2 : IntegrableOn (h.deriv : ℝ → ℝ) (Set.Ioc (s : ℝ) (t : ℝ)) volume :=
-    hint.mono_set fun u hu ↦ ⟨s.2.1.trans hu.1.le, hu.2.trans t.2.2⟩
+    hint.mono_set fun u hu ↦ ⟨s.property.1.trans hu.1.le, hu.2.trans t.property.2⟩
   have hunion : Set.Ioc (0 : ℝ) (t : ℝ) = Set.Ioc (0 : ℝ) (s : ℝ) ∪ Set.Ioc (s : ℝ) (t : ℝ) :=
-    (Set.Ioc_union_Ioc_eq_Ioc s.2.1 (Subtype.coe_le_coe.2 hst)).symm
+    (Set.Ioc_union_Ioc_eq_Ioc s.property.1 (Subtype.coe_le_coe.2 hst)).symm
   have hdisj : Disjoint (Set.Ioc (0 : ℝ) (s : ℝ)) (Set.Ioc (s : ℝ) (t : ℝ)) :=
     Set.Ioc_disjoint_Ioc_of_le le_rfl
   rw [hunion, setIntegral_union hdisj measurableSet_Ioc h1 h2, add_sub_cancel_left]
@@ -274,10 +279,10 @@ private lemma abs_setIntegral_Ioc_sub_le (h : CameronMartinSpace) (s t : unitInt
       Real.sqrt |(t : ℝ) - (s : ℝ)| * ‖h‖ := by
   rcases le_total s t with hst | hts
   · rw [setIntegral_Ioc_sub h hst, abs_of_nonneg (sub_nonneg.2 (Subtype.coe_le_coe.2 hst))]
-    exact abs_setIntegral_Ioc_deriv_le h s.2.1 (Subtype.coe_le_coe.2 hst) t.2.2
+    exact abs_setIntegral_Ioc_deriv_le h s.property.1 (Subtype.coe_le_coe.2 hst) t.property.2
   · rw [abs_sub_comm, setIntegral_Ioc_sub h hts, abs_sub_comm,
       abs_of_nonneg (sub_nonneg.2 (Subtype.coe_le_coe.2 hts))]
-    exact abs_setIntegral_Ioc_deriv_le h t.2.1 (Subtype.coe_le_coe.2 hts) s.2.2
+    exact abs_setIntegral_Ioc_deriv_le h t.property.1 (Subtype.coe_le_coe.2 hts) s.property.2
 
 private lemma continuous_setIntegral_Ioc_deriv (h : CameronMartinSpace) :
     Continuous (fun t : unitInterval ↦ ∫ u in Set.Ioc (0 : ℝ) (t : ℝ), h.deriv u) := by
@@ -309,16 +314,16 @@ noncomputable def cameronMartinEmb : CameronMartinSpace →L[ℝ] ZeroPathUnitIn
         change (∫ s in Set.Ioc (0 : ℝ) (t : ℝ), (h₁ + h₂).deriv s) =
           (∫ s in Set.Ioc (0 : ℝ) (t : ℝ), h₁.deriv s) +
             (∫ s in Set.Ioc (0 : ℝ) (t : ℝ), h₂.deriv s)
-        rw [← inner_unitIntervalIndLp le_rfl t.2.2,
-          ← inner_unitIntervalIndLp le_rfl t.2.2,
-          ← inner_unitIntervalIndLp le_rfl t.2.2,
+        rw [← inner_unitIntervalIndLp le_rfl t.property.2,
+          ← inner_unitIntervalIndLp le_rfl t.property.2,
+          ← inner_unitIntervalIndLp le_rfl t.property.2,
           CameronMartinSpace.add_deriv, inner_add_right]
        map_smul' := fun c h ↦ by
         ext t
         change (∫ s in Set.Ioc (0 : ℝ) (t : ℝ), (c • h).deriv s) =
           c * (∫ s in Set.Ioc (0 : ℝ) (t : ℝ), h.deriv s)
-        rw [← inner_unitIntervalIndLp le_rfl t.2.2,
-          ← inner_unitIntervalIndLp le_rfl t.2.2,
+        rw [← inner_unitIntervalIndLp le_rfl t.property.2,
+          ← inner_unitIntervalIndLp le_rfl t.property.2,
           CameronMartinSpace.smul_deriv, inner_smul_right] } :
       CameronMartinSpace →ₗ[ℝ] ZeroPathUnitInterval)
     1
@@ -328,10 +333,11 @@ noncomputable def cameronMartinEmb : CameronMartinSpace →L[ℝ] ZeroPathUnitIn
       change |∫ s in Set.Ioc (0 : ℝ) (t : ℝ), h.deriv s| ≤ ‖h‖
       calc
         |∫ s in Set.Ioc (0 : ℝ) (t : ℝ), h.deriv s|
-          ≤ Real.sqrt ((t : ℝ) - 0) * ‖h‖ := abs_setIntegral_Ioc_deriv_le h le_rfl t.2.1 t.2.2
+          ≤ Real.sqrt ((t : ℝ) - 0) * ‖h‖ :=
+              abs_setIntegral_Ioc_deriv_le h le_rfl t.property.1 t.property.2
         _ ≤ Real.sqrt 1 * ‖h‖ := by
             gcongr
-            linarith [t.2.2]
+            linarith [t.property.2]
         _ = ‖h‖ := by simp)
 
 /-- Pointwise evaluation formula for `cameronMartinEmb`. -/
@@ -361,8 +367,9 @@ theorem norm_cameronMartinEmb_le (h : CameronMartinSpace) : ‖cameronMartinEmb 
   rw [Real.norm_eq_abs, cameronMartinEmb_apply]
   calc
     |∫ s in Set.Ioc (0 : ℝ) (t : ℝ), h.deriv s|
-      ≤ Real.sqrt ((t : ℝ) - 0) * ‖h‖ := abs_setIntegral_Ioc_deriv_le h le_rfl t.2.1 t.2.2
-    _ ≤ Real.sqrt 1 * ‖h‖ := by gcongr; linarith [t.2.2]
+      ≤ Real.sqrt ((t : ℝ) - 0) * ‖h‖ :=
+          abs_setIntegral_Ioc_deriv_le h le_rfl t.property.1 t.property.2
+    _ ≤ Real.sqrt 1 * ‖h‖ := by gcongr; linarith [t.property.2]
     _ = ‖h‖ := by simp
 
 private lemma restrict_Icc_eq_restrict_Ioc :
@@ -453,7 +460,7 @@ theorem mem_range_cameronMartinEmb_iff (γ : ZeroPathUnitInterval) :
     ext t
     rw [cameronMartinEmb_apply, hγ t]
     have hsub : Set.Ioc (0 : ℝ) (t : ℝ) ⊆ Set.Icc (0 : ℝ) 1 :=
-      fun s hs ↦ ⟨hs.1.le, hs.2.trans t.2.2⟩
+      fun s hs ↦ ⟨hs.1.le, hs.2.trans t.property.2⟩
     exact integral_congr_ae (ae_restrict_of_ae_restrict_of_subset hsub hg.coeFn_toLp)
 
 end CameronMartinSpace
@@ -514,11 +521,11 @@ theorem cameronMartinEmb_cameronMartinHat (n k : ℕ) (t : unitInterval) :
     have hna : (n : ℝ) * a = (k : ℝ) := by dsimp only [a]; field_simp [hn_pos.ne']
     have hnb : (n : ℝ) * b = (k : ℝ) + 1 := by
       dsimp only [b]; push_cast; field_simp [hn_pos.ne']
-    rw [cameronMartinEmb_apply, ← inner_unitIntervalIndLp le_rfl t.2.2]
+    rw [cameronMartinEmb_apply, ← inner_unitIntervalIndLp le_rfl t.property.2]
     change ⟪unitIntervalIndLp 0 (t : ℝ), (n : ℝ) • unitIntervalIndLp a b⟫ = _
-    rw [inner_smul_right, inner_unitIntervalIndLp le_rfl t.2.2]
+    rw [inner_smul_right, inner_unitIntervalIndLp le_rfl t.property.2]
     have hsub_t : Set.Ioc (0 : ℝ) (t : ℝ) ⊆ Set.Icc (0 : ℝ) 1 :=
-      fun s hs ↦ ⟨hs.1.le, hs.2.trans t.2.2⟩
+      fun s hs ↦ ⟨hs.1.le, hs.2.trans t.property.2⟩
     have h_ae :
         (unitIntervalIndLp a b : ℝ → ℝ) =ᵐ[volume.restrict (Set.Ioc (0 : ℝ) (t : ℝ))]
           (Set.Ioc a b).indicator (fun _ ↦ (1 : ℝ)) :=
@@ -653,7 +660,7 @@ private lemma zeroPathPiecewiseLinear_eval_eq (n : ℕ) (hn : 1 ≤ n) (ω : Zer
   have hm_lt : m < n := by have : m ≤ n - 1 := min_le_right _ _; omega
   have hmt_le : (m : ℝ) ≤ (n : ℝ) * (t : ℝ) :=
     (Nat.cast_le.2 (min_le_left _ _)).trans
-      (Nat.floor_le (mul_nonneg (Nat.cast_nonneg n) t.2.1))
+      (Nat.floor_le (mul_nonneg (Nat.cast_nonneg n) t.property.1))
   have ht_le_m1 : (n : ℝ) * (t : ℝ) ≤ ((m + 1 : ℕ) : ℝ) := by
     by_cases hlt : Nat.floor ((n : ℝ) * (t : ℝ)) ≤ n - 1
     · rw [show m = Nat.floor ((n : ℝ) * (t : ℝ)) from min_eq_left hlt]
@@ -661,7 +668,7 @@ private lemma zeroPathPiecewiseLinear_eval_eq (n : ℕ) (hn : 1 ≤ n) (ω : Zer
     · push Not at hlt
       have hm1 : m + 1 = n := by have : m = n - 1 := min_eq_right hlt.le; omega
       rw [hm1]
-      nlinarith [t.2.2]
+      nlinarith [t.property.2]
   have hα0 : 0 ≤ α := sub_nonneg.2 hmt_le
   have hα1 : α ≤ 1 := by
     have : (n : ℝ) * (t : ℝ) ≤ (m : ℝ) + 1 := by simpa [Nat.cast_add, Nat.cast_one] using ht_le_m1
@@ -676,10 +683,10 @@ private lemma zeroPathPiecewiseLinear_eval_eq (n : ℕ) (hn : 1 ≤ n) (ω : Zer
         ((ω : C(unitInterval, ℝ)) (gridPoint n (k + 1)) -
           (ω : C(unitInterval, ℝ)) (gridPoint n k)) *
           max 0 (min 1 ((n : ℝ) * (t : ℝ) - k)) := by
-    rw [← ZeroPath.coeCLM_apply, zeroPathPiecewiseLinear_apply, map_sum, ContinuousMap.coe_sum,
+    rw [← ZeroPath.coeCLM_apply, zeroPathPiecewiseLinear_apply, map_sum, FunLike.coe_sum,
       Finset.sum_apply]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [map_smul, ContinuousMap.coe_smul, Pi.smul_apply, smul_eq_mul, ZeroPath.coeCLM_apply,
+    rw [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, ZeroPath.coeCLM_apply,
       cameronMartinEmb_cameronMartinHat]
     rfl
   rw [heval]
@@ -860,12 +867,13 @@ private lemma integral_cexp_zeroPathPiecewiseLinear (l : StrongDual ℝ ZeroPath
     let g₁ : ℝ → ℂ := fun x ↦ Complex.exp (((c m * x : ℝ) : ℂ) * Complex.I)
     let g₂ : (J → ℝ) → ℂ := fun v ↦
       Complex.exp (((∑ k ∈ (Finset.range m).attach,
-        c k.1 * (v ⟨gridPoint n (k.1 + 1),
-          Finset.mem_image.2 ⟨k.1 + 1,
-            Finset.mem_range.2 (Nat.succ_lt_succ (Finset.mem_range.1 k.2)), rfl⟩⟩ -
-        v ⟨gridPoint n k.1,
-          Finset.mem_image.2 ⟨k.1,
-            Finset.mem_range.2 ((Finset.mem_range.1 k.2).trans (Nat.lt_succ_self m)), rfl⟩⟩) :
+        c k.val * (v ⟨gridPoint n (k.val + 1),
+          Finset.mem_image.2 ⟨k.val + 1,
+            Finset.mem_range.2 (Nat.succ_lt_succ (Finset.mem_range.1 k.property)), rfl⟩⟩ -
+        v ⟨gridPoint n k.val,
+          Finset.mem_image.2 ⟨k.val,
+            Finset.mem_range.2 ((Finset.mem_range.1 k.property).trans
+                (Nat.lt_succ_self m)), rfl⟩⟩) :
           ℝ) : ℂ) * Complex.I)
     have hg₁ : Measurable g₁ :=
       (Complex.continuous_exp.comp

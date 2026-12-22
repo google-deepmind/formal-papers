@@ -44,6 +44,11 @@ star discrepancy expectation and McDiarmid tail bounds.
   unconditional rational right-continuity supremum reduction for arbitrary finite Borel measures
   on `Fin d → ℝ` and log-free $O(\sqrt{d / |\kappa|})$ expected lower-orthant star discrepancy for
   all dimensions $d \in \mathbb{N}$.
+
+## References
+
+* Gleb Smirnov, Roman Vershynin, *Random sets are close to low-discrepancy sets*,
+  arXiv:2607.12263 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -102,7 +107,7 @@ private lemma nat_le_eight_exp_div_sq_pow {K d : ℕ} {ε : ℝ} (hK : 2 ≤ K) 
     have hu_pos : 0 < u := Real.exp_pos s
     have hu_pow : u ^ (2 * d) = (K : ℝ) := by
       dsimp only [u, s]
-      rw [← Real.exp_nat_mul, Nat.cast_mul, Nat.cast_ofNat,
+      rw [← exp_natCast_mul, Nat.cast_mul, Nat.cast_ofNat,
         mul_div_cancel₀ _ (mul_ne_zero two_ne_zero hd_pos.ne'), Real.exp_log hK_pos]
     have hu2_pow : (u ^ 2) ^ d ≤ ((8 * Real.exp 1 / ε ^ 2) * u) ^ d := by
       rw [← pow_mul, hu_pow]
@@ -147,16 +152,17 @@ theorem HasVCDimLe.ncard_le_of_isSeparated_empiricalL2 {α κ : Type*} [Fintype 
     exact ((Nat.cast_le.mpr hK1).trans_eq Nat.cast_one).trans (one_le_pow₀ hbase)
   · let F : Finset (EmpiricalL2 x) := hCfin.toFinset
     have hF_card : F.card = K := (Set.ncard_eq_toFinset_card C hCfin).symm
-    choose rep hrep_mem hrep_eq using fun u : F ↦ hCsub (hCfin.mem_toFinset.mp u.2)
+    choose rep hrep_mem hrep_eq using fun u : F ↦ hCsub (hCfin.mem_toFinset.mp u.property)
     let agree : F → F → Finset κ := fun u v ↦
       Finset.univ.filter fun i : κ ↦ (x i ∈ rep u) ↔ (x i ∈ rep v)
     have hcard_pos : (0 : ℝ) < Fintype.card κ := Nat.cast_pos.mpr Fintype.card_pos
     have hagree_lt : ∀ u v : F, u ≠ v →
         ((agree u v).card : ℝ) < (Fintype.card κ : ℝ) * (1 - ε ^ 2) := fun u v huv ↦ by
-      have hed : ((Real.toNNReal ε : ℝ≥0) : ℝ≥0∞) < edist u.1 v.1 :=
-        hCsep (hCfin.mem_toFinset.mp u.2) (hCfin.mem_toFinset.mp v.2) (Subtype.coe_ne_coe.mpr huv)
-      rw [edist_nndist, ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe, Real.coe_toNNReal ε hε0.le,
-        coe_nndist, ← hrep_eq u, ← hrep_eq v, dist_toEmpiricalL2] at hed
+      have hed : ((Real.toNNReal ε : ℝ≥0) : ℝ≥0∞) < edist u.val v.val :=
+        hCsep (hCfin.mem_toFinset.mp u.property) (hCfin.mem_toFinset.mp v.property)
+            (Subtype.coe_ne_coe.mpr huv)
+      rw [eDist_nnDist, ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe, Real.coe_toNNReal ε hε0.le,
+        coe_nnDist, ← hrep_eq u, ← hrep_eq v, dist_toEmpiricalL2] at hed
       have hsq := (sq_lt_sq₀ hε0.le (empiricalL2Dist_nonneg _ _ _)).mpr hed
       rw [empiricalL2Dist_sq, empiricalExpectation_def] at hsq
       have hsum_eq : ∑ i : κ,
@@ -186,7 +192,7 @@ theorem HasVCDimLe.ncard_le_of_isSeparated_empiricalL2 {α κ : Type*} [Fintype 
       have h1_nn : 0 ≤ 1 - ε ^ 2 := sub_nonneg.mpr ((sq_le_one_iff₀ hε0.le).mpr hε1)
       have hle_exp : 1 - ε ^ 2 ≤ Real.exp (-ε ^ 2) := by linarith [Real.add_one_le_exp (-ε ^ 2)]
       have ha : (1 - ε ^ 2) ^ m ≤ Real.exp (-(m : ℝ) * ε ^ 2) :=
-        (pow_le_pow_left₀ h1_nn hle_exp m).trans_eq (by rw [← Real.exp_nat_mul]; ring_nf)
+        (pow_le_pow_left₀ h1_nn hle_exp m).trans_eq (by rw [← exp_natCast_mul]; ring_nf)
       have hceil : 2 * Real.log (K : ℝ) ≤ (m : ℝ) * ε ^ 2 := (div_le_iff₀ (sq_pos_of_pos hε0)).mp
         ((Nat.le_ceil _).trans (by exact_mod_cast le_max_right d _))
       have hexp_le : Real.exp (-(m : ℝ) * ε ^ 2) ≤ Real.exp (-2 * Real.log (K : ℝ)) :=
@@ -360,7 +366,7 @@ theorem HasVCDimLe.absEmpiricalRademacherComplexity_indicatorClass_le_vcDudleyCo
       (vcDudleyConst / 2) * √((d : ℝ) / Fintype.card κ) := by
   classical
   let 𝒞_fin : Finset (Set α) :=
-    (tupleTrace 𝒞 x).attach.image fun s ↦ Classical.choose (mem_tupleTrace_iff.mp s.2)
+    (tupleTrace 𝒞 x).attach.image fun s ↦ Classical.choose (mem_tupleTrace_iff.mp s.property)
   let ℱx : Finset (α → ℝ) := insert 0 (𝒞_fin.image fun A ↦ A.indicator (1 : α → ℝ))
   have h0 : (0 : α → ℝ) ∈ ℱx := Finset.mem_insert_self 0 _
   have hle_fin : absEmpiricalRademacherComplexity (indicatorClass 𝒞) x ≤
@@ -405,7 +411,8 @@ theorem HasVCDimLe.absEmpiricalRademacherComplexity_indicatorClass_le_vcDudleyCo
     rcases Finset.mem_insert.mp hf with rfl | hf'; · exact Set.mem_insert 0 _
     obtain ⟨A, hA_fin, rfl⟩ := Finset.mem_image.mp hf'
     obtain ⟨s, _, rfl⟩ := Finset.mem_image.mp hA_fin
-    exact Set.mem_insert_of_mem _ ⟨_, (Classical.choose_spec (mem_tupleTrace_iff.mp s.2)).1, rfl⟩
+    exact Set.mem_insert_of_mem _ ⟨_, (Classical.choose_spec
+        (mem_tupleTrace_iff.mp s.property)).1, rfl⟩
   let B : ℝ := 2 * √(2 * Real.log (128 * Real.exp 1)) * √(d : ℝ)
   have hstep : ∀ K : ℕ, ∫ ω, S.sup' hS (fun u ↦ |Z u ω - Z 0 ω|)
       ∂(Measure.pi fun _ : κ ↦ TauCeti.Probability.rademacherMeasure) ≤

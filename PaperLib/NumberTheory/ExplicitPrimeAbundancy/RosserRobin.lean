@@ -19,7 +19,7 @@ and Robin (1983) on the distinct-prime-divisor counting function $\omega(n)$:
   the parameterized distinct-prime-factor predicate `Nat.HasRobinPrimeFactorBound`, and Robin's
   canonical five-decimal bound `Nat.RobinPrimeFactorUpperBound`
   ($\omega(n) \le \frac{138402}{100000}\frac{\log n}{\log \log n}$ for $n \ge 3$);
-* architectural context (`\label{rem:epa-rosser-robin-arch}`): proving the sharp threshold $n \ge 6$
+* architectural context: proving the sharp threshold $n \ge 6$
   in $p_{n - 1} \le n(\log n + \log \log n)$ and the global maximum of
   $\omega(n)\frac{\log \log n}{\log n}$ at the ninth primorial $N_9 = 223{,}092{,}870$ rests on
   the explicit Backlund–Riemann–von Mangoldt zero-counting formula, certified isolation of tens of
@@ -171,7 +171,7 @@ theorem prod_nth_prime_le_prod_primeFactors {b k : ℕ}
     rw [← hmapk]
     exact prod_le_prod_of_subset_of_one_le (subset_univ _) fun i _ _ ↦ (hpS i).one_le
   rw [← Fin.prod_univ_eq_prod_range (fun j ↦ Nat.nth Nat.Prime j) k, hprod_S]
-  exact (prod_le_prod fun j _ ↦ hemb_ge j.1 (j.2.trans_le hk)).trans hsub_le
+  exact (prod_le_prod fun j _ ↦ hemb_ge j.val (j.isLt.trans_le hk)).trans hsub_le
 
 /-- Unconditional primorial radical lower bound: for every $b, k \in \mathbb{N}$ with
 $k \le \omega(b)$, $\prod_{i = 0}^{k - 1} p_i \le \mathrm{rad}(b)$. -/

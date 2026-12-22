@@ -70,6 +70,11 @@ All results in this module are proved under standard Lean axioms.
 * `Matrix.isOpen_strictMonoCone`, `Matrix.strictMonoCone` (`coe_strictMonoCone`,
   `mem_strictMonoCone_iff`), `convex_strictMonoCone`, `mem_strictMonoCone_iff_forall_succ`,
   `strictMonoCone_subset_monotoneCone`.
+
+## References
+
+* Elodie Maignant, Xavier Pennec, Alain Trouvé, Anna Calissano, *Barycentric subspace analysis
+  of network-valued data*, arXiv:2507.23559 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -192,7 +197,7 @@ theorem eigenvaluesInc_conj_unitary {A : Matrix ι ι 𝕜} (hA : A.IsHermitian)
     (hA.conj_unitary U).eigenvaluesInc = hA.eigenvaluesInc := by
   rw [eigenvaluesInc_eq_iff_charpoly_eq]
   have hU : (U : Matrix ι ι 𝕜)ᴴ * (U : Matrix ι ι 𝕜) = 1 := by
-    simpa [star_eq_conjTranspose] using (mem_unitaryGroup_iff'.mp U.2)
+    simpa [star_eq_conjTranspose] using (mem_unitaryGroup_iff'.mp U.property)
   rw [charpoly_mul_comm, ← Matrix.mul_assoc, hU, one_mul]
 
 /-- Conjugating a Hermitian matrix by the adjoint of a unitary matrix leaves `eigenvaluesInc`
@@ -202,14 +207,14 @@ theorem eigenvaluesInc_conj_unitary' {A : Matrix ι ι 𝕜} (hA : A.IsHermitian
     (hA.conj_unitary' U).eigenvaluesInc = hA.eigenvaluesInc := by
   rw [eigenvaluesInc_eq_iff_charpoly_eq]
   have hU : (U : Matrix ι ι 𝕜) * (U : Matrix ι ι 𝕜)ᴴ = 1 := by
-    simpa [star_eq_conjTranspose] using (mem_unitaryGroup_iff.mp U.2)
+    simpa [star_eq_conjTranspose] using (mem_unitaryGroup_iff.mp U.property)
   rw [charpoly_mul_comm, ← Matrix.mul_assoc, hU, one_mul]
 
 /-- The ascending eigenvalue tuple `A.2.eigenvaluesInc` depends continuously on the Hermitian
 matrix `A`. -/
 @[fun_prop]
 theorem continuous_eigenvaluesInc :
-    Continuous (fun A : {A : Matrix ι ι 𝕜 // A.IsHermitian} ↦ A.2.eigenvaluesInc) :=
+    Continuous (fun A : {A : Matrix ι ι 𝕜 // A.IsHermitian} ↦ A.property.eigenvaluesInc) :=
   continuous_pi fun i ↦ (continuous_apply i.rev).comp continuous_eigenvalues₀
 
 end General
@@ -296,7 +301,7 @@ theorem IsSymm.exists_orthogonalGroup_eq_conj_diagonal_eigenvaluesInc {n : ℕ}
   have hU_orth : (U : Matrix (Fin n) (Fin n) ℝ) ∈ orthogonalGroup (Fin n) ℝ := by
     rw [mem_orthogonalGroup_iff]
     simpa [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] using
-      (mem_unitaryGroup_iff.mp U.2)
+      (mem_unitaryGroup_iff.mp U.property)
   refine ⟨⟨U, hU_orth⟩, ?_⟩
   simpa [conjTranspose_eq_transpose_of_trivial] using hU
 
@@ -348,7 +353,7 @@ def conjOrthogonal {n : ℕ} (Q : Matrix.orthogonalGroup (Fin n) ℝ) :
               selfAdjoint.transpose_coe, Matrix.mul_assoc]⟩
       left_inv X := by
         have hQ : (Q : Matrix (Fin n) (Fin n) ℝ) * (Q : Matrix (Fin n) (Fin n) ℝ)ᵀ = 1 :=
-          (Matrix.mem_orthogonalGroup_iff (Fin n) ℝ).mp Q.2
+          (Matrix.mem_orthogonalGroup_iff (Fin n) ℝ).mp Q.property
         ext i j
         have h : (Q : Matrix (Fin n) (Fin n) ℝ) *
             ((Q : Matrix (Fin n) (Fin n) ℝ)ᵀ * (X : Matrix (Fin n) (Fin n) ℝ) * Q) *
@@ -358,7 +363,7 @@ def conjOrthogonal {n : ℕ} (Q : Matrix.orthogonalGroup (Fin n) ℝ) :
         simpa using congrArg (fun M : Matrix (Fin n) (Fin n) ℝ ↦ M i j) h
       right_inv X := by
         have hQ : (Q : Matrix (Fin n) (Fin n) ℝ)ᵀ * (Q : Matrix (Fin n) (Fin n) ℝ) = 1 :=
-          (Matrix.mem_orthogonalGroup_iff' (Fin n) ℝ).mp Q.2
+          (Matrix.mem_orthogonalGroup_iff' (Fin n) ℝ).mp Q.property
         ext i j
         have h : (Q : Matrix (Fin n) (Fin n) ℝ)ᵀ *
             ((Q : Matrix (Fin n) (Fin n) ℝ) * (X : Matrix (Fin n) (Fin n) ℝ) *
@@ -495,7 +500,7 @@ theorem symmEigAsc_conjOrthogonal {n : ℕ} (Q : orthogonalGroup (Fin n) ℝ)
     symmEigAsc n (selfAdjoint.conjOrthogonal Q X) = symmEigAsc n X := by
   rw [symmEigAsc_eq_iff_charpoly_eq, selfAdjoint.coe_conjOrthogonal]
   have hQ : (Q : Matrix (Fin n) (Fin n) ℝ) * (Q : Matrix (Fin n) (Fin n) ℝ)ᵀ = 1 :=
-    (mem_orthogonalGroup_iff (Fin n) ℝ).mp Q.2
+    (mem_orthogonalGroup_iff (Fin n) ℝ).mp Q.property
   rw [charpoly_mul_comm, ← Matrix.mul_assoc, hQ, one_mul]
 
 /-- The ascending eigenvalues of `selfAdjoint.diagonal d` for a monotone vector `d` equal
@@ -591,7 +596,7 @@ theorem isClosed_monotoneCone (n : ℕ) : IsClosed (monotoneCone n) := by
   have heq :
       monotoneCone n =
         ⋂ p : {p : Fin n × Fin n // p.1 ≤ p.2},
-          {μ : EuclideanSpace ℝ (Fin n) | μ p.1.1 ≤ μ p.1.2} := by
+          {μ : EuclideanSpace ℝ (Fin n) | μ p.val.1 ≤ μ p.val.2} := by
     ext μ
     simp only [mem_monotoneCone_iff, Set.mem_iInter, Set.mem_ofPred_eq, Subtype.forall,
       Prod.forall]
@@ -604,7 +609,7 @@ theorem isClosed_monotoneCone (n : ℕ) : IsClosed (monotoneCone n) := by
 satisfy `μ r ≤ μ (r + 1)`. -/
 theorem mem_monotoneCone_iff_forall_succ (n : ℕ) (μ : EuclideanSpace ℝ (Fin n)) :
     μ ∈ monotoneCone n ↔
-      ∀ r : Fin (n - 1), μ ⟨r.1, by omega⟩ ≤ μ ⟨r.1 + 1, by omega⟩ := by
+      ∀ r : Fin (n - 1), μ ⟨r.val, by omega⟩ ≤ μ ⟨r.val + 1, by omega⟩ := by
   rw [mem_monotoneCone_iff]
   cases n with
   | zero =>
@@ -640,7 +645,7 @@ theorem isOpen_strictMonoCone (n : ℕ) :
   have heq :
       {μ : EuclideanSpace ℝ (Fin n) | StrictMono μ} =
         ⋂ p : {p : Fin n × Fin n // p.1 < p.2},
-          {μ : EuclideanSpace ℝ (Fin n) | μ p.1.1 < μ p.1.2} := by
+          {μ : EuclideanSpace ℝ (Fin n) | μ p.val.1 < μ p.val.2} := by
     ext μ
     simp only [Set.mem_ofPred_eq, Set.mem_iInter, Subtype.forall, Prod.forall]
     exact ⟨fun h _ _ hij ↦ h hij, fun h _ _ hij ↦ h _ _ hij⟩
@@ -679,7 +684,7 @@ theorem convex_strictMonoCone (n : ℕ) :
 for every adjacent pair. -/
 theorem mem_strictMonoCone_iff_forall_succ (n : ℕ) (μ : EuclideanSpace ℝ (Fin n)) :
     μ ∈ strictMonoCone n ↔
-      ∀ r : Fin (n - 1), μ ⟨r.1, by omega⟩ < μ ⟨r.1 + 1, by omega⟩ := by
+      ∀ r : Fin (n - 1), μ ⟨r.val, by omega⟩ < μ ⟨r.val + 1, by omega⟩ := by
   rw [mem_strictMonoCone_iff]
   cases n with
   | zero =>

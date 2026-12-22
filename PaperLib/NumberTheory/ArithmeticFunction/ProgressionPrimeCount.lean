@@ -3,12 +3,13 @@ module
 public import PaperLib.NumberTheory.Sieve.BrunTitchmarsh
 public import PaperLib.NumberTheory.Sieve.FullBombieriVinogradov
 public import Mathlib.NumberTheory.ArithmeticFunction.Defs
-public import TauCeti.Analysis.SpecialFunctions.LogIntegral
+public import TauCeti.Analysis.SpecialFunctions.LogIntegral.Basic
 
 import PaperLib.NumberTheory.Sieve.ProgressionAsymptotic
 import PaperLib.NumberTheory.Sieve.TypeIIPerron
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.NumberTheory.AbelSummation
+import TauCeti.Analysis.SpecialFunctions.Integrals.InvLog
 
 /-!
 # Bombieri–Vinogradov Transfer for Progression Prime Counts
@@ -35,6 +36,11 @@ moduli $1 \le q \le Q \le \sqrt{x} / (\log x)^B$ under standard Lean axioms.
 - `ArithmeticFunction.maxPiModError_le_four_mul_maxPsiModErrorInterval_add`.
 - `ArithmeticFunction.exists_bombieri_vinogradov_maxPiModError`,
   `ArithmeticFunction.exists_bombieri_vinogradov_primeCountingMod`.
+
+## References
+
+* Sudhir Pujahari, Punya Plaban Satpathy, *Erdős-Kac type theorem for the number of scattering
+  geodesics on modular surface*, arXiv:2506.07474 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

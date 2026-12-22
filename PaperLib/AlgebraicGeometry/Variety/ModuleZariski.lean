@@ -57,6 +57,11 @@ machinery (`TauCeti.RingTheory.MvPolynomial.Dominant`), this module develops:
 * Positive and negative witnesses on `Fin 2 → ℚ` (`isOpen_zariski_coordZero_ne_zero_finTwo_rat`,
   `nonempty_coordZero_ne_zero_finTwo_rat`, `dense_zariski_coordZero_ne_zero_finTwo_rat`,
   `not_isOpen_zariski_singleton_zero_finTwo_rat`).
+
+## References
+
+* Hua-Lin Huang, Huajun Lu, Yu Ye, Chi Zhang, *Centers of Multilinear Forms and Applications*,
+  arXiv:2110.07915 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -434,9 +439,9 @@ private lemma iSupIndep_three_and_disjoint_ker_iff_linearIndependent_concat
     set x₀ : V := ∑ i, c (Sum.inl i) • (b₀ i : V)
     set x₁ : V := ∑ i, c (Sum.inr (Sum.inl i)) • (b₁ i : V)
     set x₂ : V := ∑ i, c (Sum.inr (Sum.inr i)) • (b₂ i : V)
-    have hx₀ : x₀ ∈ W₀ := Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (b₀ i).2
-    have hx₁ : x₁ ∈ W₁ := Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (b₁ i).2
-    have hx₂ : x₂ ∈ W₂ := Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (b₂ i).2
+    have hx₀ : x₀ ∈ W₀ := Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (b₀ i).property
+    have hx₁ : x₁ ∈ W₁ := Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (b₁ i).property
+    have hx₂ : x₂ ∈ W₂ := Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (b₂ i).property
     have hfx₂ : f x₂ ∈ W₂.map f := Submodule.mem_map_of_mem hx₂
     have hsum : x₀ + x₁ + f x₂ = 0 := by
       simpa [v, x₀, x₁, x₂, map_sum, map_smul, add_assoc] using hc

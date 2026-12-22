@@ -61,6 +61,12 @@ separation witnesses.
   `Matrix.realToeplitzSymbol_two_indefinite_witness`,
   `Matrix.realToeplitzSymbol_two_periodic_annihilation_witness`: concrete `2 × 2` sharpness and
   obstruction witnesses.
+
+## References
+
+* M. Bogoya, S. M. Grudsky, S. Serra-Capizzano, C. Tablino-Possio, *Fine spectral estimates with
+  applications to the optimally fast solution of large FDE linear systems*, arXiv:2112.02681
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -96,7 +102,7 @@ private lemma intervalIntegral_exp_int_mul_I_neg_pi_pi (k : ℤ) :
     rw [h]
     have hpos : Complex.exp ((k : ℂ) * (Complex.I * Real.pi)) = (-1 : ℂ) ^ k := by
       rw [show (k : ℂ) * (Complex.I * Real.pi) = (k : ℂ) * (Real.pi * Complex.I) by ring,
-        Complex.exp_int_mul, Complex.exp_pi_mul_I]
+        exp_intCast_mul, Complex.exp_pi_mul_I]
     have hneg : Complex.exp ((k : ℂ) * (Complex.I * (-Real.pi : ℝ))) =
         (Complex.exp ((k : ℂ) * (Complex.I * Real.pi)))⁻¹ := by
       rw [← Complex.exp_neg]
@@ -163,13 +169,13 @@ theorem toeplitzSymbol_apply (N : ℕ) (b : ℝ → ℂ) (i j : Fin N) :
 `fourierCoeffOn` on `[-π, π]` at frequency `(i : ℤ) - (j : ℤ)`. -/
 theorem toeplitzSymbol_eq_fourierCoeffOn (N : ℕ) (b : ℝ → ℂ) (i j : Fin N) :
     toeplitzSymbol N b i j =
-      fourierCoeffOn (neg_lt_self Real.pi_pos) b ((i : ℤ) - (j : ℤ)) := by
-  rw [toeplitzSymbol_apply, fourierCoeffOn_eq_integral, Complex.real_smul]
+      AddCircle.fourierCoeffOn (neg_lt_self Real.pi_pos) b ((i : ℤ) - (j : ℤ)) := by
+  rw [toeplitzSymbol_apply, AddCircle.fourierCoeffOn_eq_integral, Complex.real_smul]
   have hpi : Real.pi - -Real.pi = 2 * Real.pi := by ring
   rw [hpi, one_div, Complex.ofReal_inv, Complex.ofReal_mul, Complex.ofReal_ofNat]
   congr 1
   refine intervalIntegral.integral_congr fun θ _ ↦ ?_
-  rw [smul_eq_mul, fourier_coe_apply]
+  rw [smul_eq_mul, AddCircle.fourier_coe_apply]
   have hpow : (2 : ℂ) * (Real.pi : ℂ) * Complex.I * ((-((i : ℤ) - (j : ℤ)) : ℤ) : ℂ) * θ /
       ((2 * Real.pi : ℝ) : ℂ) = -((i : ℂ) - (j : ℂ)) * Complex.I * θ := by
     have h2pi := two_pi_ne_zero_complex
@@ -874,7 +880,7 @@ private lemma exists_mem_Ioo_trigPoly_ne_zero {N : ℕ} {w : Fin N → ℝ} (hw 
       Polynomial.eval₂_mul, Polynomial.eval₂_C, Polynomial.eval₂_pow, Polynomial.eval₂_X,
       RingHom.id_apply]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [← Complex.exp_nat_mul]
+    rw [← exp_natCast_mul]
     congr 2
     ring
   rwa [← heval]
@@ -1035,14 +1041,14 @@ theorem toeplitzSymbol_comp_nat_mul_eq_zero (N : ℕ) {p : ℝ → ℂ}
       refine intervalIntegral.integral_congr fun x _ ↦ ?_
       have hpm : p (x + (m : ℝ) * (2 * Real.pi)) = p x := by
         simpa [nsmul_eq_mul] using hp.nat_mul m x
-      simp only [g, hpm, ζ, ← Complex.exp_nat_mul]
+      simp only [g, hpm, ζ, ← exp_natCast_mul]
       rw [mul_left_comm (Complex.exp _), ← Complex.exp_add]
       congr 2
       push_cast
       ring
     simp_rw [hterm, ← Finset.sum_mul]
     have hζ_pow : ζ ^ N = 1 := by
-      rw [← Complex.exp_nat_mul]
+      rw [← exp_natCast_mul]
       have harg : (N : ℂ) * (-(k : ℂ) * Complex.I * ((2 * (Real.pi : ℂ)) / (N : ℂ))) =
           ((-k : ℤ) : ℂ) * (2 * Real.pi * Complex.I) := by
         push_cast
@@ -1066,8 +1072,8 @@ theorem toeplitzSymbol_comp_nat_mul_eq_zero (N : ℕ) {p : ℝ → ℂ}
           rw [← hratio]
           field_simp [hNC]
         exact Int.cast_injective hc
-      have hi_lt : (i : ℤ) < N := Int.ofNat_lt.mpr i.2
-      have hj_lt : (j : ℤ) < N := Int.ofNat_lt.mpr j.2
+      have hi_lt : (i : ℤ) < N := Int.ofNat_lt.mpr i.isLt
+      have hj_lt : (j : ℤ) < N := Int.ofNat_lt.mpr j.isLt
       have hi0 : 0 ≤ (i : ℤ) := Int.natCast_nonneg _
       have hj0 : 0 ≤ (j : ℤ) := Int.natCast_nonneg _
       have hN_int : (0 : ℤ) < N := Int.natCast_pos.mpr hN
@@ -1167,7 +1173,7 @@ is the symmetric tridiagonal matrix with diagonal `c₀` and sub- and super-diag
 theorem realToeplitzSymbol_const_add_mul_cos (N : ℕ) (c₀ c₁ : ℝ) (i j : Fin N) :
     realToeplitzSymbol N (fun θ ↦ c₀ + c₁ * Real.cos θ) i j =
       if i = j then c₀
-      else if i.1 + 1 = j.1 ∨ j.1 + 1 = i.1 then c₁ / 2
+      else if i.val + 1 = j.val ∨ j.val + 1 = i.val then c₁ / 2
       else 0 := by
   have hsplit : (fun θ ↦ c₀ + c₁ * Real.cos θ) = (fun _ ↦ c₀) + (c₁ • Real.cos) := rfl
   have hcos_int : IntervalIntegrable (c₁ • Real.cos) volume (-Real.pi) Real.pi := by
@@ -1177,7 +1183,7 @@ theorem realToeplitzSymbol_const_add_mul_cos (N : ℕ) (c₀ c₁ : ℝ) (i j : 
     Matrix.add_apply, realToeplitzSymbol_const, realToeplitzSymbol_smul, Matrix.smul_apply,
     Matrix.smul_apply, Matrix.one_apply, smul_eq_mul, smul_eq_mul]
   have hcos_entry : realToeplitzSymbol N Real.cos i j =
-      if i.1 + 1 = j.1 ∨ j.1 + 1 = i.1 then 1 / 2 else 0 := by
+      if i.val + 1 = j.val ∨ j.val + 1 = i.val then 1 / 2 else 0 := by
     rw [realToeplitzSymbol_apply]
     set k : ℤ := (i : ℤ) - (j : ℤ)
     have hk_cast : (k : ℝ) = (i : ℝ) - (j : ℝ) := by push_cast [k]; rfl
@@ -1198,10 +1204,10 @@ theorem realToeplitzSymbol_const_add_mul_cos (N : ℕ) (c₀ c₁ : ℝ) (i j : 
     rw [hprod, intervalIntegral.integral_const_mul, intervalIntegral.integral_add hc1 hc2,
       intervalIntegral_cos_int_mul_neg_pi_pi (k + 1),
       intervalIntegral_cos_int_mul_neg_pi_pi (k - 1)]
-    have hk_p1 : k + 1 = 0 ↔ i.1 + 1 = j.1 := by simp [k]; omega
-    have hk_m1 : k - 1 = 0 ↔ j.1 + 1 = i.1 := by simp [k]; omega
-    by_cases h1 : i.1 + 1 = j.1
-    · have h2 : ¬ j.1 + 1 = i.1 := by omega
+    have hk_p1 : k + 1 = 0 ↔ i.val + 1 = j.val := by simp [k]; omega
+    have hk_m1 : k - 1 = 0 ↔ j.val + 1 = i.val := by simp [k]; omega
+    by_cases h1 : i.val + 1 = j.val
+    · have h2 : ¬ j.val + 1 = i.val := by omega
       have h1' := hk_p1.mpr h1
       have h2' := mt hk_m1.mp h2
       rw [ite_eq_left_iff.mpr fun h ↦ (h (Or.inl h1)).elim,
@@ -1209,7 +1215,7 @@ theorem realToeplitzSymbol_const_add_mul_cos (N : ℕ) (c₀ c₁ : ℝ) (i j : 
         ite_eq_right_iff.mpr fun h ↦ (h2' h).elim]
       field_simp [two_pi_ne_zero_real]
       ring
-    · by_cases h2 : j.1 + 1 = i.1
+    · by_cases h2 : j.val + 1 = i.val
       · have h1' := mt hk_p1.mp h1
         have h2' := hk_m1.mpr h2
         rw [ite_eq_left_iff.mpr fun h ↦ (h (Or.inr h2)).elim,
@@ -1225,7 +1231,7 @@ theorem realToeplitzSymbol_const_add_mul_cos (N : ℕ) (c₀ c₁ : ℝ) (i j : 
         ring
   rw [hcos_entry]
   by_cases hij : i = j
-  · have hnot : ¬ (i.1 + 1 = j.1 ∨ j.1 + 1 = i.1) := by subst hij; omega
+  · have hnot : ¬ (i.val + 1 = j.val ∨ j.val + 1 = i.val) := by subst hij; omega
     rw [ite_eq_left_iff.mpr fun h ↦ (h hij).elim,
       ite_eq_left_iff.mpr fun h ↦ (h hij).elim,
       ite_eq_right_iff.mpr fun h ↦ (hnot h).elim]
@@ -1239,7 +1245,7 @@ is the symmetric tridiagonal matrix with diagonal `2` and sub- and super-diagona
 theorem realToeplitzSymbol_four_mul_sin_sq_half (N : ℕ) (i j : Fin N) :
     realToeplitzSymbol N (fun θ ↦ 4 * Real.sin (θ / 2) ^ 2) i j =
       if i = j then 2
-      else if i.1 + 1 = j.1 ∨ j.1 + 1 = i.1 then -1
+      else if i.val + 1 = j.val ∨ j.val + 1 = i.val then -1
       else 0 := by
   have heq : (fun θ : ℝ ↦ 4 * Real.sin (θ / 2) ^ 2) = fun θ : ℝ ↦ 2 + (-2) * Real.cos θ := by
     ext θ

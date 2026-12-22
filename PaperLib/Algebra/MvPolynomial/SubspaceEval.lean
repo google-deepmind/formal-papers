@@ -75,6 +75,8 @@ established unconditionally under standard Lean axioms (`propext`, `Classical.ch
 * N. Jacobson, *Basic Algebra. I*, W. H. Freeman and Co., 1974.
 * S. Lang, *Algebra*, Springer, 2002, `doi:10.1007/978-1-4613-0041-0`, `ISBN 978-0-387-95385-4`.
 * Liu and Zhao, *J. Algebra* (2015), Lemma 2.3.
+* Vyacheslav Futorny, Santanu Tantubay, *Representations of Hamiltonian Lie algebras*,
+  arXiv:2503.00749 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -129,7 +131,7 @@ theorem finsupp_apply_mem_of_forall_eval_mem_infinite {c : ℕ →₀ V} {S : Se
   intro k
   let d : ℕ := (insert k c.support).sup id + 1
   let e : ℕ ↪ S := hS.natEmbedding S
-  let x : Fin d → K := fun i ↦ (e i).1
+  let x : Fin d → K := fun i ↦ (e i).val
   have hx : Function.Injective x := fun i j hij ↦
     Fin.ext (e.injective (Subtype.ext hij))
   have hsub : c.support ⊆ Finset.range d := fun m hm ↦ by
@@ -144,7 +146,7 @@ theorem finsupp_apply_mem_of_forall_eval_mem_infinite {c : ℕ →₀ V} {S : Se
       exact (Finset.sum_subset hsub fun m _ hm ↦ by
         simp [Finsupp.notMem_support_iff.mp hm]).symm
     rw [hsum]
-    exact h (x i) (e i).2
+    exact h (x i) (e i).property
   exact coeff_mem_of_forall_vandermonde_mem hx hval ⟨k, hkd⟩
 
 /-- **Univariate integer-lattice subspace extraction**: over a field `K` of characteristic zero, if
@@ -195,7 +197,7 @@ theorem vecEval_add (c₁ c₂ : (σ →₀ ℕ) →₀ V) (x : σ → K) :
 theorem vecEval_smul (r : K) (c : (σ →₀ ℕ) →₀ V) (x : σ → K) :
     vecEval (r • c) x = r • vecEval c x := by
   classical
-  simp only [vecEval, Finsupp.sum, Finset.smul_sum, Finsupp.coe_smul, Pi.smul_apply]
+  simp only [vecEval, Finsupp.sum, Finset.smul_sum, FunLike.coe_smul, Pi.smul_apply]
   refine (Finset.sum_subset Finsupp.support_smul fun a _ ha ↦ ?_).trans ?_
   · have h0 : r • c a = 0 := Finsupp.notMem_support_iff.mp ha
     rw [h0, smul_zero]
@@ -521,7 +523,7 @@ private lemma polyWeightedVec_apply {ι : Type*} (s : Finset ι)
   induction s using Finset.induction_on with
   | empty => simp [polyWeightedVec]
   | @insert i t hit iht =>
-    rw [polyWeightedVec, Finset.sum_insert hit, Finsupp.add_apply, Finsupp.mapRange_apply,
+    rw [polyWeightedVec, Finset.sum_insert hit, add_apply, Finsupp.mapRange_apply,
       ← polyWeightedVec, iht, Finset.sum_insert hit]
 
 omit [CharZero K] in
@@ -585,8 +587,8 @@ theorem exists_nonzero_zmod_two_forall_eval_eq_zero :
   refine ⟨Finsupp.single 2 (1 : ZMod 2) + Finsupp.single 1 (1 : ZMod 2), ?_, ?_⟩
   · intro hc
     have h1 := congrArg (fun f : ℕ →₀ ZMod 2 ↦ f 1) hc
-    rw [Finsupp.add_apply, Finsupp.single_eq_of_ne (by decide), Finsupp.single_eq_same, zero_add,
-      Finsupp.zero_apply] at h1
+    rw [add_apply, Finsupp.single_eq_of_ne (by decide), Finsupp.single_eq_same, zero_add,
+      zero_apply] at h1
     exact one_ne_zero h1
   · intro x
     rw [Finsupp.sum_add_index' (fun _ ↦ smul_zero _) (fun _ _ _ ↦ smul_add _ _ _),

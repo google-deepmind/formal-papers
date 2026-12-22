@@ -51,6 +51,12 @@ quaternionic bilinear sums, space-form model curvature tensors, and flat-space c
   `PaperLib.not_hasQuaternionicSectionalCurvatureGe_flatLeftQuat`,
   `PaperLib.not_hasQuaternionicOrthogonalRicciGe_flatLeftQuat`: flat complex and quaternionic
   space-form curvature lemmas.
+
+## References
+
+* Umair Ali Wani, Mehraj Ahmad Lone, *Chen and Casorati curvature inequalities for the
+  submanifolds of Quaternionic Kaehler manifolds endowed with Ricci quarter-symmetric metric
+  connection*, arXiv:2011.08582 (2020) (source licensed under CC BY 4.0).
 -/
 
 noncomputable section

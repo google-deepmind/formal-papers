@@ -28,6 +28,8 @@ public import TauCeti.RingTheory.FiniteType.FaithfullyFlatPoints
 public import TauCeti.Topology.Constructible.Basic
 public import PaperLib.AlgebraicGeometry.SphericalFlagVariety.PopovBorel
 
+import TauCeti.LinearAlgebra.Matrix.Rank
+
 /-!
 # Kähler Differentials and Infinitesimal Dominance for Smooth Affine Groups
 
@@ -423,71 +425,6 @@ end CounitPreserving
 
 section GenericSmoothness
 
-/-- Over a field `M`, an `m × n` matrix whose `mulVecLin` is injective has a nonzero `n × n`
-minor. -/
-private theorem exists_submatrix_det_ne_zero_of_injective_mulVecLin
-    {M : Type*} [Field M] {dA dB : ℕ} (N : Matrix (Fin dB) (Fin dA) M)
-    (hinj : Function.Injective N.mulVecLin) :
-    ∃ σ : Fin dA → Fin dB, (N.submatrix σ id).det ≠ 0 := by
-  have hrank : N.rank = dA := by
-    rw [Matrix.rank, LinearMap.finrank_range_of_inj hinj, Module.finrank_fin_fun]
-  have hspan_rows : Submodule.span M (Set.range N) = ⊤ := by
-    apply Submodule.eq_top_of_finrank_eq
-    have h1 : Module.finrank M (Submodule.span M (Set.range N)) = Nᵀ.rank := by
-      rw [Matrix.rank_eq_finrank_span_cols]
-      congr 1
-    rw [h1, Matrix.rank_transpose, hrank, Module.finrank_fin_fun]
-  obtain ⟨s, hs_sub, hspan_s, hli_s⟩ := exists_linearIndependent M (Set.range N)
-  rw [hspan_rows] at hspan_s
-  let b : Module.Basis s M (Fin dA → M) :=
-    Module.Basis.mk hli_s (by rw [Subtype.range_coe_subtype]; exact hspan_s.ge)
-  have hfin : Finite s := Module.Finite.finite_basis b
-  let _ : Fintype s := Fintype.ofFinite s
-  have hcard : Fintype.card s = dA := by
-    rw [← Module.finrank_eq_card_basis b, Module.finrank_fin_fun]
-  let e : Fin dA ≃ s := (Fintype.equivFinOfCardEq hcard).symm
-  have hmem (i : Fin dA) : ∃ j : Fin dB, N j = (e i : Fin dA → M) := hs_sub (e i).2
-  choose σ hσ using hmem
-  refine ⟨σ, ?_⟩
-  let A : Matrix (Fin dA) (Fin dA) M := N.submatrix σ id
-  have hA_rows : ∀ i : Fin dA, A i = b (e i) := fun i ↦ by
-    ext j
-    rw [Module.Basis.mk_apply]
-    exact congrFun (hσ i) j
-  have hA_li : LinearIndependent M (fun i : Fin dA ↦ A i) := by
-    have hcomp : (fun i : Fin dA ↦ A i) = b ∘ e := funext hA_rows
-    rw [hcomp]
-    exact b.linearIndependent.comp e e.injective
-  intro hdet
-  have hker : ¬ Function.Injective Aᵀ.mulVecLin := by
-    intro hAinj
-    have hdetT : Aᵀ.det = 0 := by rwa [Matrix.det_transpose]
-    have hbi : Function.Bijective Aᵀ.mulVecLin :=
-      ⟨hAinj, LinearMap.injective_iff_surjective.mp hAinj⟩
-    let eqv : (Fin dA → M) ≃ₗ[M] (Fin dA → M) := LinearEquiv.ofBijective Aᵀ.mulVecLin hbi
-    let B : Matrix (Fin dA) (Fin dA) M := LinearMap.toMatrix' eqv.symm.toLinearMap
-    have hBM : B * Aᵀ = 1 := by
-      apply Matrix.toLin'.injective
-      rw [Matrix.toLin'_mul, Matrix.toLin'_one, Matrix.toLin'_toMatrix']
-      apply LinearMap.ext
-      intro v
-      exact eqv.symm_apply_apply v
-    have hdet1 : B.det * Aᵀ.det = 1 := by
-      rw [← Matrix.det_mul, hBM, Matrix.det_one]
-    rw [hdetT, mul_zero] at hdet1
-    exact zero_ne_one hdet1
-  apply hker
-  rw [injective_iff_map_eq_zero]
-  intro v hv
-  have hlin : ∑ i : Fin dA, v i • A i = 0 := by
-    ext j
-    have hvj := congrFun hv j
-    simp only [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, Matrix.transpose_apply,
-      Pi.zero_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at hvj ⊢
-    simpa [mul_comm] using hvj
-  ext i
-  exact (Fintype.linearIndependent_iff.mp hA_li) v hlin i
-
 /-- **Direction 1 (Generic Smoothness)**: if `φ : A →ₐ[K] B` is an injective `K`-algebra
 homomorphism between finite-type connected commutative Hopf algebras over an algebraically closed
 field `K` of characteristic zero, then there exists a rational point `y : WithConv (B →ₐ[K] K)`
@@ -568,7 +505,7 @@ theorem exists_point_injective_cotangent_of_injective
             rw [KaehlerDifferential.span_range_derivation]; trivial
           refine Submodule.span_induction ?_ ?_ ?_ ?_ hω
           · rintro _ ⟨a, rfl⟩
-            simp only [LinearMap.comp_apply, LinearMap.baseChange_tmul, LinearEquiv.coe_coe,
+            simp only [LinearMap.comp_apply, LinearMap.baseChange_tmul, LinearEquiv.coe_toLinearMap,
               LinearEquiv.trans_apply, LinearEquiv.baseChange_tmul, LinearEquiv.apply_symm_apply,
               Mφ, eqSrc, eqTgt, KaehlerDifferential.mapBaseChange_tmul, KaehlerDifferential.map_D,
               TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul,
@@ -600,7 +537,7 @@ theorem exists_point_injective_cotangent_of_injective
     have h1 := congrArg eqTgt hx
     have hc1 := LinearMap.congr_fun hcomm x₁
     have hc2 := LinearMap.congr_fun hcomm x₂
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hc1 hc2
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hc1 hc2
     rw [← hc1, ← hc2, h1]
   -- Step 2: Choose finite `K`-bases of `Cot_A` and `Cot_B` and extract a nonzero minor `Δ ∈ B`.
   let dA := Module.finrank K (Bialgebra.CotangentSpace K A)
@@ -622,15 +559,15 @@ theorem exists_point_injective_cotangent_of_injective
         (bBB.sum_repr (Mφ (bAB j))).symm
       conv_lhs => rw [h1]
       rw [TensorProduct.tmul_sum, map_sum]
-      change (Finsupp.lapply i : (Fin dB →₀ M) →ₗ[M] M) _ = _
+      change (FunLike.evalLinearMap M (Fin dB →₀ M) i) _ = _
       rw [map_sum]
       have hterm (k : Fin dB) :
-          (Finsupp.lapply i : (Fin dB →₀ M) →ₗ[M] M)
+          (FunLike.evalLinearMap M (Fin dB →₀ M) i)
             ((bBB.baseChange M).repr ((1 : M) ⊗ₜ[B] ((bBB.repr (Mφ (bAB j)) k) • bBB k))) =
-            if k = i then algebraMap B M (bBB.repr (Mφ (bAB j)) k) else 0 := by
-        rw [Finsupp.lapply_apply, TensorProduct.tmul_smul, ← algebraMap_smul M, map_smul,
+            if i = k then algebraMap B M (bBB.repr (Mφ (bAB j)) k) else 0 := by
+        rw [FunLike.evalLinearMap_apply, TensorProduct.tmul_smul, ← algebraMap_smul M, map_smul,
           ← Module.Basis.baseChange_apply M bBB k, Module.Basis.repr_self,
-          Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero]
+          smul_apply, Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero]
       simp_rw [hterm]
       simp
     rw [← hmat_eq]
@@ -648,7 +585,11 @@ theorem exists_point_injective_cotangent_of_injective
       rw [← h1, ← h2, heq1, heq2]
       exact congrFun hv i
     exact bAM.equivFun.symm.injective hw
-  obtain ⟨σ, hσ⟩ := exists_submatrix_det_ne_zero_of_injective_mulVecLin _ hMatM_inj
+  have hcol : LinearIndependent M (Mat.map (algebraMap B M))ᵀ.row := by
+    rw [Matrix.row_transpose]
+    exact Matrix.mulVec_injective_iff.mp hMatM_inj
+  obtain ⟨σ, hσ⟩ := Matrix.linearIndependent_row_iff_exists_det_submatrix_ne_zero.mp hcol
+  rw [← Matrix.det_transpose, Matrix.transpose_submatrix, Matrix.transpose_transpose] at hσ
   let Δ : B := (Mat.submatrix σ id).det
   have hΔ_ne : Δ ≠ 0 := by
     intro h0
@@ -674,7 +615,7 @@ theorem exists_point_injective_cotangent_of_injective
       induction w using TensorProduct.inductionOn with
       | tmul b' c =>
         simp only [evB, TensorProduct.smul_tmul', smul_eq_mul, LinearMap.comp_apply,
-          LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, LinearEquiv.coe_coe,
+          LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, LinearEquiv.coe_toLinearMap,
           TensorProduct.lid_tmul, map_mul, mul_smul]
       | add w₁ w₂ h1 h2 => simp only [smul_add, map_add, h1, h2]
     have hevB_Mφ (v : Bialgebra.CotangentSpace K A) :
@@ -714,7 +655,7 @@ theorem exists_point_injective_cotangent_of_injective
               rfl
             | add z₁ z₂ hz₁ hz₂ => simp only [map_add, TensorProduct.tmul_add, hz₁, hz₂]
           rw [hgeneral, LinearEquiv.symm_apply_apply]
-        simp only [Mφ, LinearMap.comp_apply, LinearEquiv.coe_coe, hbase,
+        simp only [Mφ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hbase,
           KaehlerDifferential.mapBaseChange_tmul, one_smul, KaehlerDifferential.map_D]
         rfl
       have hRHS_eq : evB (eB (KaehlerDifferential.D K B (φ a'))) =
@@ -729,7 +670,7 @@ theorem exists_point_injective_cotangent_of_injective
           have h1 : φ r ⊗ₜ[K] c = φ r • ((1 : B) ⊗ₜ[K] c) := by
             rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
           simp only [LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, h1, map_smul, hevB_smul,
-            evA, LinearMap.comp_apply, LinearEquiv.coe_coe, TensorProduct.lid_tmul,
+            evA, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.lid_tmul,
             TensorProduct.tmul_smul]
           rw [← algebraMap_smul B (x.ofConv r), map_smul, hevB_smul, y0.commutes]
           rfl
@@ -753,14 +694,14 @@ theorem exists_point_injective_cotangent_of_injective
         evB ((bBB.repr (Mφ (bAB j)) k) • bBB k) = y0 (bBB.repr (Mφ (bAB j)) k) • bB k := by
       rw [hevB_smul]
       simp only [evB, bBB, Module.Basis.baseChange_apply, LinearMap.comp_apply,
-        LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, map_one, LinearEquiv.coe_coe,
+        LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, map_one, LinearEquiv.coe_toLinearMap,
         TensorProduct.lid_tmul, one_smul]
     simp_rw [hterm] at hev
-    have hcoeff := congrArg (fun w ↦ (Finsupp.lapply i : (Fin dB →₀ K) →ₗ[K] K) (bB.repr w))
-      hev.symm
+    have hcoeff := congrArg
+      (fun w ↦ FunLike.evalLinearMap K (Fin dB →₀ K) i (bB.repr w)) hev.symm
     rw [map_sum, map_sum] at hcoeff
-    simp only [map_smul, Module.Basis.repr_self, Finsupp.lapply_apply,
-      Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
+    simp only [map_smul, Module.Basis.repr_self, FunLike.evalLinearMap_apply,
+      Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq,
       Finset.mem_univ, ↓reduceIte] at hcoeff
     exact hcoeff
   -- Since `((Mat.map y0).submatrix σ id).det = y0 Δ ≠ 0`, `cotY` is injective.
@@ -867,7 +808,7 @@ private theorem isWeaklyRegular_of_linearIndependent_cotangent :
       · rintro ⟨r, rfl⟩
         refine ⟨r • (⟨s, hs_mem⟩ : IsLocalRing.maximalIdeal S),
           ⟨Ideal.mul_mem_left I r (Ideal.subset_span (Set.mem_singleton s)),
-            (r • (⟨s, hs_mem⟩ : IsLocalRing.maximalIdeal S)).2⟩, map_smul _ r _⟩
+            (r • (⟨s, hs_mem⟩ : IsLocalRing.maximalIdeal S)).property⟩, map_smul _ r _⟩
     -- Residue fields of `S` and `S'` are isomorphic along `π`.
     let gRes : S →+* IsLocalRing.ResidueField S' :=
       (Ideal.Quotient.mk (IsLocalRing.maximalIdeal S')).comp π
@@ -899,13 +840,13 @@ private theorem isWeaklyRegular_of_linearIndependent_cotangent :
       rw [Fintype.linearIndependent_iff]
       intro c hc
       let cS : Fin ts.length → IsLocalRing.ResidueField S :=
-        fun i ↦ eRes.symm (c ⟨i.1, by simp [i.2]⟩)
+        fun i ↦ eRes.symm (c ⟨i.val, by simp [i.isLt]⟩)
       have hq_sum : q (∑ i : Fin ts.length, cS i •
           (IsLocalRing.maximalIdeal S).toCotangent
             ⟨ts[i], hmem _ (List.mem_cons_of_mem s (List.getElem_mem _))⟩) = 0 := by
         rw [map_sum]
         simp_rw [hq_smul, cS, RingEquiv.apply_symm_apply]
-        have hsum_eq : ∑ i : Fin ts.length, c ⟨i.1, by simp [i.2]⟩ •
+        have hsum_eq : ∑ i : Fin ts.length, c ⟨i.val, by simp [i.isLt]⟩ •
             q ((IsLocalRing.maximalIdeal S).toCotangent
               ⟨ts[i], hmem _ (List.mem_cons_of_mem s (List.getElem_mem _))⟩) =
             ∑ i : Fin (ts.map π).length, c i •
@@ -913,7 +854,7 @@ private theorem isWeaklyRegular_of_linearIndependent_cotangent :
                 ⟨(ts.map π)[i], hts_mem _ (List.getElem_mem _)⟩ := by
           refine Fintype.sum_equiv
             (Fin.castOrderIso (List.length_map π).symm).toEquiv _ _ fun i ↦ ?_
-          refine congrArg (c ⟨i.1, by simp [i.2]⟩ • ·) ?_
+          refine congrArg (c ⟨i.val, by simp [i.isLt]⟩ • ·) ?_
           dsimp only [q]
           rw [Ideal.mapCotangent_toCotangent]
           congr 1
@@ -931,17 +872,17 @@ private theorem isWeaklyRegular_of_linearIndependent_cotangent :
           r0' • (IsLocalRing.maximalIdeal S).toCotangent ⟨s, hs_mem⟩ := rfl
       rw [hr0'] at hr0
       let d : Fin (s :: ts).length → IsLocalRing.ResidueField S :=
-        fun j ↦ if hj : j.1 = 0 then -r0' else cS ⟨j.1 - 1, by
-          have hlt := j.2; simp only [List.length_cons] at hlt; omega⟩
+        fun j ↦ if hj : j.val = 0 then -r0' else cS ⟨j.val - 1, by
+          have hlt := j.isLt; simp only [List.length_cons] at hlt; omega⟩
       have hd_sum : ∑ j : Fin (s :: ts).length, d j •
           (IsLocalRing.maximalIdeal S).toCotangent
             ⟨(s :: ts)[j], hmem _ (List.getElem_mem _)⟩ = 0 := by
         have hcast : ∑ j : Fin (s :: ts).length, d j •
             (IsLocalRing.maximalIdeal S).toCotangent
               ⟨(s :: ts)[j], hmem _ (List.getElem_mem _)⟩ =
-            ∑ j : Fin (ts.length + 1), d ⟨j.1, by simp [j.2]⟩ •
+            ∑ j : Fin (ts.length + 1), d ⟨j.val, by simp [j.isLt]⟩ •
               (IsLocalRing.maximalIdeal S).toCotangent
-                ⟨(s :: ts)[j.1]'(by simp [j.2]), hmem _ (List.getElem_mem _)⟩ :=
+                ⟨(s :: ts)[j.val]'(by simp [j.isLt]), hmem _ (List.getElem_mem _)⟩ :=
           Fintype.sum_equiv (Fin.castOrderIso (List.length_cons (a := s) (as := ts))).toEquiv
             _ _ fun _ ↦ rfl
         rw [hcast, Fin.sum_univ_succ]
@@ -950,9 +891,9 @@ private theorem isWeaklyRegular_of_linearIndependent_cotangent :
         have hhead : (IsLocalRing.maximalIdeal S).toCotangent
             ⟨(s :: ts)[0]'(by simp), hmem _ (List.getElem_mem _)⟩ =
             (IsLocalRing.maximalIdeal S).toCotangent ⟨s, hs_mem⟩ := rfl
-        have htail : ∑ x : Fin ts.length, cS ⟨x.1, x.2⟩ •
+        have htail : ∑ x : Fin ts.length, cS ⟨x.val, x.isLt⟩ •
             (IsLocalRing.maximalIdeal S).toCotangent
-              ⟨(s :: ts)[x.1 + 1]'(by simp [x.2]), hmem _ (List.getElem_mem _)⟩ =
+              ⟨(s :: ts)[x.val + 1]'(by simp [x.isLt]), hmem _ (List.getElem_mem _)⟩ =
             ∑ i : Fin ts.length, cS i •
               (IsLocalRing.maximalIdeal S).toCotangent
                 ⟨ts[i], hmem _ (List.mem_cons_of_mem s (List.getElem_mem _))⟩ :=
@@ -960,8 +901,8 @@ private theorem isWeaklyRegular_of_linearIndependent_cotangent :
         rw [hhead, htail, ← hr0, neg_add_cancel]
       have hd0 := Fintype.linearIndependent_iff.mp hli d hd_sum
       intro i
-      have hi0 := hd0 ⟨i.1 + 1, by
-        have hlt := i.2; simp only [List.length_map] at hlt; simp only [List.length_cons]; omega⟩
+      have hi0 := hd0 ⟨i.val + 1, by
+        have hlt := i.isLt; simp only [List.length_map] at hlt; simp only [List.length_cons]; omega⟩
       simp only [d, Nat.succ_ne_zero, ↓reduceDIte, Nat.add_sub_cancel, cS] at hi0
       exact eRes.symm.injective (hi0.trans (map_zero eRes.symm).symm)
     have hreg_ts : RingTheory.Sequence.IsWeaklyRegular S' (ts.map π) :=
@@ -1040,7 +981,7 @@ theorem injective_of_injective_cotangent
     rw [Ideal.ofList, Ideal.span_le]
     intro r hr
     obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hr
-    exact (IsLocalization.AtPrime.to_map_mem_maximal_iff R mA _).mpr (aElem i).2
+    exact (IsLocalization.AtPrime.to_map_mem_maximal_iff R mA _).mpr (aElem i).property
   have hrs_eq : Ideal.ofList rs = IsLocalRing.maximalIdeal R := by
     apply le_antisymm hrs_le
     -- `m_R ≤ Ideal.ofList rs ⊔ m_R • m_R` because `aElem` spans `mA / mA² ≃ m_R / m_R²`.
@@ -1065,7 +1006,7 @@ theorem injective_of_injective_cotangent
           have hy_sub : (⟨y, hy_mem_max⟩ : IsLocalRing.maximalIdeal R) =
               ∑ i : Fin d, (algebraMap A R (algebraMap K A (bA.repr v i)) : R) •
                 (⟨algebraMap A R (aElem i : A),
-                  (IsLocalization.AtPrime.to_map_mem_maximal_iff R mA _).mpr (aElem i).2⟩ :
+                  (IsLocalization.AtPrime.to_map_mem_maximal_iff R mA _).mpr (aElem i).property⟩ :
                   IsLocalRing.maximalIdeal R) := by
             ext
             simp only [y, Submodule.coe_sum, SetLike.val_smul, smul_eq_mul]
@@ -1124,21 +1065,21 @@ theorem injective_of_injective_cotangent
         c i • (IsLocalRing.maximalIdeal S).toCotangent
             ⟨(rs.map f)[i], hmap_mem _ (List.getElem_mem _)⟩ =
           eLocB (eKS.symm (c i) •
-            cotangentMapOfCounitPreserving φ hφ (bA ⟨i.1, hlen_map ▸ i.2⟩)) := by
-      have hidx : i.1 < d := hlen_map ▸ i.2
-      have hget : (rs.map f)[i.1] = algebraMap B S (φ (aElem ⟨i.1, hidx⟩ : A)) := by
+            cotangentMapOfCounitPreserving φ hφ (bA ⟨i.val, hlen_map ▸ i.isLt⟩)) := by
+      have hidx : i.val < d := hlen_map ▸ i.isLt
+      have hget : (rs.map f)[i.val] = algebraMap B S (φ (aElem ⟨i.val, hidx⟩ : A)) := by
         rw [List.getElem_map]
         simp only [rs, List.getElem_ofFn]
         exact Localization.localRingHom_to_map mA mB φ.toRingHom hcomap.symm _
       have hcot_eq : (IsLocalRing.maximalIdeal S).toCotangent
             ⟨(rs.map f)[i], hmap_mem _ (List.getElem_mem _)⟩ =
-          eLocB (cotangentMapOfCounitPreserving φ hφ (bA ⟨i.1, hidx⟩)) := by
-        rw [← haElem ⟨i.1, hidx⟩, cotangentMapOfCounitPreserving, Ideal.mapCotangent_toCotangent,
+          eLocB (cotangentMapOfCounitPreserving φ hφ (bA ⟨i.val, hidx⟩)) := by
+        rw [← haElem ⟨i.val, hidx⟩, cotangentMapOfCounitPreserving, Ideal.mapCotangent_toCotangent,
           Ideal.cotangentLocalizationEquiv_toCotangent]
         congr 1; ext; exact hget
       rw [hcot_eq]
-      have hsmul_K : eKS.symm (c i) • cotangentMapOfCounitPreserving φ hφ (bA ⟨i.1, hidx⟩) =
-          eKB (eKS.symm (c i)) • cotangentMapOfCounitPreserving φ hφ (bA ⟨i.1, hidx⟩) := by
+      have hsmul_K : eKS.symm (c i) • cotangentMapOfCounitPreserving φ hφ (bA ⟨i.val, hidx⟩) =
+          eKB (eKS.symm (c i)) • cotangentMapOfCounitPreserving φ hφ (bA ⟨i.val, hidx⟩) := by
         have hmk : eKB (eKS.symm (c i)) =
             Ideal.Quotient.mk mB (algebraMap K B (eKS.symm (c i))) := by
           apply eKB.symm.injective
@@ -1154,20 +1095,20 @@ theorem injective_of_injective_cotangent
       exact (eKS.apply_symm_apply (c i)).symm
     simp_rw [hterm, ← map_sum] at hc
     have hsum0 : ∑ i : Fin (rs.map f).length, eKS.symm (c i) •
-        cotangentMapOfCounitPreserving φ hφ (bA ⟨i.1, hlen_map ▸ i.2⟩) = 0 :=
+        cotangentMapOfCounitPreserving φ hφ (bA ⟨i.val, hlen_map ▸ i.isLt⟩) = 0 :=
       eLocB.injective (hc.trans (map_zero eLocB).symm)
     simp_rw [← map_smul] at hsum0
     rw [← map_sum, ← map_zero (cotangentMapOfCounitPreserving φ hφ)] at hsum0
     have hsum_A : ∑ i : Fin (rs.map f).length, eKS.symm (c i) •
-        bA ⟨i.1, hlen_map ▸ i.2⟩ = 0 := hcot hsum0
+        bA ⟨i.val, hlen_map ▸ i.isLt⟩ = 0 := hcot hsum0
     have hsum_d : ∑ i : Fin d,
-        eKS.symm (c ⟨i.1, hlen_map.symm ▸ i.2⟩) • bA i = 0 := by
+        eKS.symm (c ⟨i.val, hlen_map.symm ▸ i.isLt⟩) • bA i = 0 := by
       refine (Fintype.sum_equiv (Fin.castOrderIso hlen_map.symm).toEquiv _ _ fun i ↦ ?_).trans
         hsum_A
       rfl
     have hc0 := Fintype.linearIndependent_iff.mp bA.linearIndependent _ hsum_d
     intro i
-    have hi := hc0 ⟨i.1, hlen_map ▸ i.2⟩
+    have hi := hc0 ⟨i.val, hlen_map ▸ i.isLt⟩
     exact eKS.symm.injective (hi.trans (map_zero eKS.symm).symm)
   have hreg : RingTheory.Sequence.IsWeaklyRegular S (rs.map f) :=
     isWeaklyRegular_of_linearIndependent_cotangent (rs.map f).length (rs.map f) rfl hmap_mem hmap_li

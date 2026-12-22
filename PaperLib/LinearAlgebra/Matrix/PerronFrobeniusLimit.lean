@@ -42,7 +42,6 @@ concrete `Fin 2` primitive and non-primitive witnesses.
 * Quantitative exponential convergence and power limit:
   `Matrix.IsPrimitive.exists_norm_pow_sub_le_of_lt`,
   `Matrix.IsPrimitive.exists_norm_pow_sub_vecMulVec_le`,
-  `Matrix.IsPrimitive.tendsto_pow_smul_vecMulVec`,
   `Matrix.IsPrimitive.exists_perronProjection_exp_bound`,
   `Matrix.IsPrimitive.tendsto_pow_perronRoot_inv_smul`.
 * Concrete `Fin 2` witnesses:
@@ -53,6 +52,11 @@ concrete `Fin 2` primitive and non-primitive witnesses.
   `Matrix.not_isPrimitive_fin_two_swap`,
   `Matrix.not_tendsto_pow_fin_two_swap`,
   `Matrix.not_exists_rank_one_limit_fin_two_swap`.
+
+## References
+
+* Pavel V. Khrapov, *Disorder solutions for the free energy of the Ising-like models*,
+  arXiv:2103.08425 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -352,9 +356,9 @@ theorem IsPrimitive.perronRoot_deflation_lt_of_lt [Nonempty n] {A : Matrix n n �
     perronRoot (r⁻¹ • A - vecMulVec v w) < ρ := by
   set Q := r⁻¹ • A - vecMulVec v w
   let ρnn : ℝ≥0 := ⟨ρ, hρ.le⟩
-  have hQspec : ∀ μ ∈ spectrum ℂ (Q.map Complex.ofReal), ‖μ‖₊ < ρnn := by
+  have hQspec : ∀ μ ∈ spectrum ℂ (Q.map Complex.ofReal), ‖μ‖ₑ < (ρnn : ℝ≥0∞) := by
     intro μ hμ
-    rw [← NNReal.coe_lt_coe, coe_nnNorm]
+    rw [eNorm_eq_nnNorm, ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe, coe_nnNorm]
     change ‖μ‖ < ρ
     by_cases hμ0 : μ = 0
     · simpa [hμ0] using hρ
@@ -485,16 +489,6 @@ theorem IsPrimitive.exists_norm_pow_sub_vecMulVec_le {A : Matrix n n ℝ} (hA : 
       hlim0
   simpa only [sub_add_cancel, zero_add] using hsub0.add (tendsto_const_nhds (x := P))
 
-/-- **Power limit for specific normalized Perron eigenvectors**: for any primitive real matrix `A`
-and any positive right and left `r`-eigenvectors `v, w` (`r > 0`) normalized by `w ⬝ᵥ v = 1`,
-`(r⁻¹ • A) ^ k` converges to `vecMulVec v w` as `k → ∞`. -/
-theorem IsPrimitive.tendsto_pow_smul_vecMulVec {A : Matrix n n ℝ} (hA : A.IsPrimitive)
-    {r : ℝ} (hr : 0 < r) {v w : n → ℝ}
-    (hv : ∀ i, 0 < v i) (hAv : A *ᵥ v = r • v) (hAw : Aᵀ *ᵥ w = r • w) (hwv : w ⬝ᵥ v = 1) :
-    Tendsto (fun k ↦ (r⁻¹ • A) ^ k) atTop (𝓝 (vecMulVec v w)) :=
-  let ⟨_, _, _, _, _, hlim⟩ := hA.exists_norm_pow_sub_vecMulVec_le hr hv hAv hAw hwv
-  hlim
-
 /-- **Quantitative Perron–Frobenius Power Convergence Theorem**: for any primitive real matrix `A`
 on a nonempty finite index type, there exist `r = A.perronRoot > 0`, strictly positive right and
 left eigenvectors `v, w : n → ℝ` with `w ⬝ᵥ v = 1`, a contraction rate `ρ ∈ (0, 1)`, and a constant
@@ -534,7 +528,8 @@ theorem IsPrimitive.tendsto_pow_perronRoot_inv_smul {A : Matrix n n ℝ} (hA : A
   have hP : vecMulVec v w = hA.isIrreducible.perronProjection :=
     hA.isIrreducible.vecMulVec_eq_perronProjection hv hw hAv hAw hwv
   rw [← hr_eq, ← hP]
-  exact hA.tendsto_pow_smul_vecMulVec hr hv hAv hAw hwv
+  obtain ⟨_, _, _, _, _, hlim⟩ := hA.exists_norm_pow_sub_vecMulVec_le hr hv hAv hAw hwv
+  exact hlim
 
 end Convergence
 

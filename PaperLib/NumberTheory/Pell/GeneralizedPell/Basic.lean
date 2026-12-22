@@ -1,8 +1,10 @@
 module
 
 public import Mathlib.Analysis.Real.Sqrt
+public import Mathlib.Data.Int.ModEq
 public import Mathlib.NumberTheory.Pell
 
+import Mathlib.Tactic.IntervalCases
 import PaperLib.NumberTheory.Zsqrtd.SignedPell
 
 /-!
@@ -11,8 +13,9 @@ import PaperLib.NumberTheory.Zsqrtd.SignedPell
 This module develops the foundational arithmetic of generalized Pell equations $X^2 - D Y^2 = N$
 over $\mathbb{Z}$, the bundled solution carrier `PaperLib.NumberTheory.Pell.GenSolution D N` with
 its `Pell.Solution₁ D`-action, real radical power propagation and second-order linear recurrences,
-square-divisor reduction $k = c^2 k'$, unit-norm parity laws, and the canonical fundamental
-solution `PaperLib.NumberTheory.Pell.fundOneSol D` and parity-preserving step
+positive-orbit monotonicity and fundamental-domain descent, square-divisor reduction $k = c^2 k'$,
+unit-norm parity laws, and the canonical fundamental solution
+`PaperLib.NumberTheory.Pell.fundOneSol D` and parity-preserving step
 `PaperLib.NumberTheory.Pell.parityStepSol D`.
 
 ## Main declarations
@@ -23,10 +26,14 @@ solution `PaperLib.NumberTheory.Pell.fundOneSol D` and parity-preserving step
   `PaperLib.NumberTheory.Pell.instDecidableIsGeneralizedSol`,
   `PaperLib.NumberTheory.Pell.IsGeneralizedSol.neg_left`,
   `PaperLib.NumberTheory.Pell.IsGeneralizedSol.neg_right`,
+  `PaperLib.NumberTheory.Pell.IsGeneralizedSol.abs`,
+  `PaperLib.NumberTheory.Pell.IsGeneralizedSol.mul`,
   `PaperLib.NumberTheory.Pell.IsGeneralizedSol.mul_solution₁`,
+  `PaperLib.NumberTheory.Pell.isGeneralizedSol_iff_norm_eq`,
   `PaperLib.NumberTheory.Pell.exists_isGeneralizedSol`,
   `PaperLib.NumberTheory.Pell.exists_not_isGeneralizedSol`: integer solution predicate
-  for $X^2 - D Y^2 = N$ with symmetries, action of `Pell.Solution₁ D`, and domain witnesses.
+  for $X^2 - D Y^2 = N$ with symmetries, multiplicative closure, norm bridge, action of
+  `Pell.Solution₁ D`, and domain witnesses.
 - `PaperLib.NumberTheory.Pell.GenSolution`, `PaperLib.NumberTheory.Pell.GenSolution.x`,
   `PaperLib.NumberTheory.Pell.GenSolution.y`, `PaperLib.NumberTheory.Pell.GenSolution.prop`,
   `PaperLib.NumberTheory.Pell.GenSolution.mk`, `PaperLib.NumberTheory.Pell.GenSolution.conj`,
@@ -39,8 +46,20 @@ solution `PaperLib.NumberTheory.Pell.fundOneSol D` and parity-preserving step
   `PaperLib.NumberTheory.Pell.GenSolution.x_sq_smul`,
   `PaperLib.NumberTheory.Pell.GenSolution.y_sq_smul`,
   `PaperLib.NumberTheory.Pell.Solution₁.x_zpow_eq_radical`,
-  `PaperLib.NumberTheory.Pell.Solution₁.y_zpow_eq_radical`:
-  real radical power expansions and second-order linear recurrences along `Pell.Solution₁ D`-orbits.
+  `PaperLib.NumberTheory.Pell.Solution₁.y_zpow_eq_radical`: real radical power expansions and
+  second-order linear recurrences along `Pell.Solution₁ D`-orbits.
+- `PaperLib.NumberTheory.Pell.GenSolution.one_le_x_pow_smul`,
+  `PaperLib.NumberTheory.Pell.GenSolution.one_le_y_pow_smul`,
+  `PaperLib.NumberTheory.Pell.GenSolution.x_pow_smul_strictMono`,
+  `PaperLib.NumberTheory.Pell.GenSolution.y_pow_smul_strictMono`,
+  `PaperLib.NumberTheory.Pell.GenSolution.exists_minimal_pos_of_pos`,
+  `PaperLib.NumberTheory.Pell.GenSolution.exists_minimal_pos_of_neg`,
+  `PaperLib.NumberTheory.Pell.GenSolution.exists_minimal_pos`,
+  `PaperLib.NumberTheory.Pell.GenSolution.isGeneralizedSol_pos_iff_exists_pow_smul`,
+  `PaperLib.NumberTheory.Pell.GenSolution.pow_smul_modEq_add`,
+  `PaperLib.NumberTheory.Pell.GenSolution.pow_smul_modEq_mod`:
+  positive-orbit positivity, strict monotonicity, fundamental-domain descent, positive-solution
+  parameterization, and modular periodicity along `Pell.Solution₁ D`-orbits.
 - `PaperLib.NumberTheory.Pell.isGeneralizedSol_mul_sq_iff`,
   `PaperLib.NumberTheory.Pell.solution₁_mul_sq_iff`,
   `PaperLib.NumberTheory.Pell.exists_pos_pow_dvd_y_of_sq_mul`,
@@ -73,6 +92,8 @@ solution `PaperLib.NumberTheory.Pell.fundOneSol D` and parity-preserving step
   (`doi:10.1007/978-0-387-84923-2`).
 - G. H. Hardy and E. M. Wright, *An Introduction to the Theory of Numbers*, 6th ed.,
   Oxford University Press, 2008 (`doi:10.1093/oso/9780199219858.001.0001`).
+* Vladimir Pletser, *Triangular Numbers Multiple of Triangular Numbers and Solutions of Pell
+  Equations*, arXiv:2102.13494 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -132,6 +153,28 @@ lemma IsGeneralizedSol.mul_solution₁ {D N X Y : ℤ} (h : IsGeneralizedSol D N
   have hid : (X * a.x + D * Y * a.y) ^ 2 - D * (X * a.y + Y * a.x) ^ 2 =
       (X ^ 2 - D * Y ^ 2) * (a.x ^ 2 - D * a.y ^ 2) := by ring
   rw [hid, h, a.prop, mul_one]
+
+/-- Taking absolute values of both coordinates preserves
+`PaperLib.NumberTheory.Pell.IsGeneralizedSol`. -/
+lemma IsGeneralizedSol.abs {D N X Y : ℤ} (h : IsGeneralizedSol D N X Y) :
+    IsGeneralizedSol D N |X| |Y| := by
+  simpa [isGeneralizedSol_iff, sq_abs] using h
+
+/-- Multiplicative closure of `PaperLib.NumberTheory.Pell.IsGeneralizedSol` under
+$\mathbb{Z}[\sqrt{D}]$-product, multiplying norm constants $N_1$ and $N_2$. -/
+lemma IsGeneralizedSol.mul {D N₁ N₂ X₁ Y₁ X₂ Y₂ : ℤ}
+    (h₁ : IsGeneralizedSol D N₁ X₁ Y₁) (h₂ : IsGeneralizedSol D N₂ X₂ Y₂) :
+    IsGeneralizedSol D (N₁ * N₂)
+      (X₁ * X₂ + D * Y₁ * Y₂) (X₁ * Y₂ + Y₁ * X₂) := by
+  rw [isGeneralizedSol_iff] at h₁ h₂ ⊢
+  linear_combination (X₂ ^ 2 - D * Y₂ ^ 2) * h₁ + N₁ * h₂
+
+/-- An element $z \in \mathbb{Z}[\sqrt{D}]$ has algebraic norm $N$ iff $(z_{\mathrm{re}},
+z_{\mathrm{im}})$ solves `PaperLib.NumberTheory.Pell.IsGeneralizedSol D N`. -/
+theorem isGeneralizedSol_iff_norm_eq {D N : ℤ} {z : ℤ√D} :
+    IsGeneralizedSol D N z.re z.im ↔ z.norm = N := by
+  rw [isGeneralizedSol_iff, Zsqrtd.norm_def]
+  exact ⟨fun h ↦ by linear_combination h, fun h ↦ by linear_combination h⟩
 
 end GeneralizedSol
 
@@ -321,8 +364,10 @@ $(a^n \cdot s)_x + (a^n \cdot s)_y \sqrt{D} = (s_x + s_y \sqrt{D})(a_x + a_y \sq
 theorem re_add_im_sqrt_zpow_smul {D N : ℤ} (hD : 0 ≤ D) (a : Solution₁ D)
     (s : GenSolution D N) (n : ℤ) :
     ((a ^ n • s).x : ℝ) + ((a ^ n • s).y : ℝ) * Real.sqrt D =
-      ((s.x : ℝ) + (s.y : ℝ) * Real.sqrt D) * ((a.x : ℝ) + (a.y : ℝ) * Real.sqrt D) ^ n := by
-  let φ : ℤ√D →+* ℝ := Zsqrtd.lift ⟨Real.sqrt D, by rw [← sq, Real.sq_sqrt (by exact_mod_cast hD)]⟩
+      ((s.x : ℝ) + (s.y : ℝ) * Real.sqrt D) *
+        ((a.x : ℝ) + (a.y : ℝ) * Real.sqrt D) ^ n := by
+  let φ : ℤ√D →+* ℝ :=
+    Zsqrtd.lift ⟨Real.sqrt D, by rw [← sq, Real.sq_sqrt (by exact_mod_cast hD)]⟩
   have hφ_def : ∀ z : ℤ√D, φ z = (z.re : ℝ) + (z.im : ℝ) * Real.sqrt D := fun z ↦ rfl
   have hφ_inv : φ ((a⁻¹ : Solution₁ D) : ℤ√D) = (φ (a : ℤ√D))⁻¹ := by
     refine eq_inv_of_mul_eq_one_left ?_
@@ -343,7 +388,8 @@ theorem re_add_im_sqrt_zpow_smul {D N : ℤ} (hD : 0 ≤ D) (a : Solution₁ D)
     _ = φ (((a ^ n : Solution₁ D) : ℤ√D) * (s : ℤ√D)) := by rw [coe_smul]
     _ = φ ((a ^ n : Solution₁ D) : ℤ√D) * φ (s : ℤ√D) := map_mul φ _ _
     _ = φ (s : ℤ√D) * (φ (a : ℤ√D)) ^ n := by rw [hφ_pow, mul_comm]
-    _ = ((s.x : ℝ) + (s.y : ℝ) * Real.sqrt D) * ((a.x : ℝ) + (a.y : ℝ) * Real.sqrt D) ^ n := rfl
+    _ = ((s.x : ℝ) + (s.y : ℝ) * Real.sqrt D) *
+          ((a.x : ℝ) + (a.y : ℝ) * Real.sqrt D) ^ n := rfl
 
 private lemma coe_sq_solution₁ {D : ℤ} (a : Solution₁ D) :
     (a : ℤ√D) ^ 2 = ((2 * a.x : ℤ) : ℤ√D) * (a : ℤ√D) - 1 := by
@@ -461,6 +507,255 @@ end Solution₁
 
 end BranchAndRecurrence
 
+section PositiveOrbitDescent
+
+namespace GenSolution
+
+/-- Forward step recurrence for `(a ^ (n + 1) • s).x`. -/
+lemma x_pow_smul_succ {D N : ℤ} (a : Solution₁ D) (s : GenSolution D N) (n : ℕ) :
+    (a ^ (n + 1) • s).x = a.x * (a ^ n • s).x + D * a.y * (a ^ n • s).y := by
+  rw [pow_succ', mul_smul, x_smul]
+
+/-- Forward step recurrence for `(a ^ (n + 1) • s).y`. -/
+lemma y_pow_smul_succ {D N : ℤ} (a : Solution₁ D) (s : GenSolution D N) (n : ℕ) :
+    (a ^ (n + 1) • s).y = a.y * (a ^ n • s).x + a.x * (a ^ n • s).y := by
+  rw [pow_succ', mul_smul, y_smul, add_comm]
+
+/-- Addition law for `(a ^ (m + n) • s).x`. -/
+lemma x_pow_smul_add {D N : ℤ} (a : Solution₁ D) (s : GenSolution D N) (m n : ℕ) :
+    (a ^ (m + n) • s).x = (a ^ m).x * (a ^ n • s).x + D * (a ^ m).y * (a ^ n • s).y := by
+  rw [pow_add, mul_smul, x_smul]
+
+/-- Addition law for `(a ^ (m + n) • s).y`. -/
+lemma y_pow_smul_add {D N : ℤ} (a : Solution₁ D) (s : GenSolution D N) (m n : ℕ) :
+    (a ^ (m + n) • s).y = (a ^ m).y * (a ^ n • s).x + (a ^ m).x * (a ^ n • s).y := by
+  rw [pow_add, mul_smul, y_smul, add_comm]
+
+private lemma one_le_x_and_y_pow_smul {D N : ℤ} (hD : 0 ≤ D) {a : Solution₁ D}
+    (hax : 1 ≤ a.x) (hay : 0 ≤ a.y) {s : GenSolution D N} (hsx : 1 ≤ s.x) (hsy : 1 ≤ s.y) :
+    ∀ n : ℕ, 1 ≤ (a ^ n • s).x ∧ 1 ≤ (a ^ n • s).y
+  | 0 => by simpa using ⟨hsx, hsy⟩
+  | n + 1 => by
+    obtain ⟨hx, hy⟩ := one_le_x_and_y_pow_smul hD hax hay hsx hsy n
+    have hday : 0 ≤ D * a.y := mul_nonneg hD hay
+    rw [x_pow_smul_succ, y_pow_smul_succ]
+    exact ⟨by nlinarith, by nlinarith⟩
+
+/-- Positivity of `(a ^ n • s).x` for $D \ge 0$, $a_x \ge 1$, $a_y \ge 0$, $s_x \ge 1$, and
+$s_y \ge 1$. -/
+theorem one_le_x_pow_smul {D N : ℤ} (hD : 0 ≤ D) {a : Solution₁ D} (hax : 1 ≤ a.x)
+    (hay : 0 ≤ a.y) {s : GenSolution D N} (hsx : 1 ≤ s.x) (hsy : 1 ≤ s.y) (n : ℕ) :
+    1 ≤ (a ^ n • s).x :=
+  (one_le_x_and_y_pow_smul hD hax hay hsx hsy n).1
+
+/-- Positivity of `(a ^ n • s).y` for $D \ge 0$, $a_x \ge 1$, $a_y \ge 0$, $s_x \ge 1$, and
+$s_y \ge 1$. -/
+theorem one_le_y_pow_smul {D N : ℤ} (hD : 0 ≤ D) {a : Solution₁ D} (hax : 1 ≤ a.x)
+    (hay : 0 ≤ a.y) {s : GenSolution D N} (hsx : 1 ≤ s.x) (hsy : 1 ≤ s.y) (n : ℕ) :
+    1 ≤ (a ^ n • s).y :=
+  (one_le_x_and_y_pow_smul hD hax hay hsx hsy n).2
+
+/-- Strict monotonicity of $n \mapsto (a^n \cdot s)_x$ on $\mathbb{N}$ for $D \ge 2$ and
+$a_x, a_y, s_x, s_y \ge 1$. -/
+theorem x_pow_smul_strictMono {D N : ℤ} (hD : 2 ≤ D) {a : Solution₁ D} (hax : 1 ≤ a.x)
+    (hay : 1 ≤ a.y) {s : GenSolution D N} (hsx : 1 ≤ s.x) (hsy : 1 ≤ s.y) :
+    StrictMono fun n : ℕ ↦ (a ^ n • s).x :=
+  strictMono_nat_of_lt_succ fun n ↦ by
+    have hx := one_le_x_pow_smul (by omega : 0 ≤ D) hax (by omega : 0 ≤ a.y) hsx hsy n
+    have hy := one_le_y_pow_smul (by omega : 0 ≤ D) hax (by omega : 0 ≤ a.y) hsx hsy n
+    have hday : 2 ≤ D * a.y := by nlinarith
+    rw [x_pow_smul_succ]
+    nlinarith
+
+/-- Strict monotonicity of $n \mapsto (a^n \cdot s)_y$ on $\mathbb{N}$ for $D \ge 2$ and
+$a_x, a_y, s_x, s_y \ge 1$. -/
+theorem y_pow_smul_strictMono {D N : ℤ} (hD : 2 ≤ D) {a : Solution₁ D} (hax : 1 ≤ a.x)
+    (hay : 1 ≤ a.y) {s : GenSolution D N} (hsx : 1 ≤ s.x) (hsy : 1 ≤ s.y) :
+    StrictMono fun n : ℕ ↦ (a ^ n • s).y :=
+  strictMono_nat_of_lt_succ fun n ↦ by
+    have hx := one_le_x_pow_smul (by omega : 0 ≤ D) hax (by omega : 0 ≤ a.y) hsx hsy n
+    have hy := one_le_y_pow_smul (by omega : 0 ≤ D) hax (by omega : 0 ≤ a.y) hsx hsy n
+    rw [y_pow_smul_succ]
+    nlinarith
+
+private lemma descent_pos_aux {D N : ℤ} {a : Solution₁ D} (hax : 2 ≤ a.x) (hay : 1 ≤ a.y) :
+    ∀ m : ℕ, ∀ s : GenSolution D N, s.y.toNat = m → 1 ≤ s.x → 1 ≤ s.y →
+      ∃ s₀ : GenSolution D N, ∃ n : ℕ, 1 ≤ s₀.x ∧ 1 ≤ s₀.y ∧
+        (a.x * s₀.x - D * a.y * s₀.y ≤ 0 ∨ a.x * s₀.y - a.y * s₀.x ≤ 0) ∧
+        a ^ n • s₀ = s := by
+  intro m
+  induction m using Nat.strong_induction_on with | ind m ih =>
+  intro s hm hsx hsy
+  let s' : GenSolution D N := a⁻¹ • s
+  have hs'x : s'.x = a.x * s.x - D * a.y * s.y := by
+    simp only [s', x_smul, Solution₁.x_inv, Solution₁.y_inv]; ring
+  have hs'y : s'.y = a.x * s.y - a.y * s.x := by
+    simp only [s', y_smul, Solution₁.x_inv, Solution₁.y_inv]; ring
+  by_cases hpos : 1 ≤ s'.x ∧ 1 ≤ s'.y
+  · obtain ⟨hx', hy'⟩ := hpos
+    have hy'_lt : s'.y < s.y := by
+      have hstep : s = a • s' := by simp [s']
+      have hsy_eq : s.y = a.y * s'.x + a.x * s'.y := by
+        have := congrArg GenSolution.y hstep
+        rw [y_smul] at this
+        linarith
+      have h2y' : 2 * s'.y ≤ a.x * s'.y := by nlinarith
+      have hayx' : 1 ≤ a.y * s'.x := by nlinarith
+      linarith
+    have hlt_nat : s'.y.toNat < m := by omega
+    obtain ⟨s₀, n, hx₀, hy₀, hbd, heq⟩ := ih s'.y.toNat hlt_nat s' rfl hx' hy'
+    refine ⟨s₀, n + 1, hx₀, hy₀, hbd, ?_⟩
+    rw [pow_succ', mul_smul, heq]
+    simp [s']
+  · refine ⟨s, 0, hsx, hsy, ?_, by simp⟩
+    rw [hs'x, hs'y] at hpos
+    omega
+
+/-- **Fundamental-domain descent for $N > 0$**: for $D \ge 2$ and $a \in \mathrm{Solution₁}(D)$
+with $a_x \ge 2$ and $a_y \ge 1$, every positive $s \in \mathrm{GenSolution}(D, N)$ equals
+$a^n \cdot s_0$ for some $n \in \mathbb{N}$ and positive $s_0 \in \mathrm{GenSolution}(D, N)$
+satisfying $s_{0,y}^2 \le N a_y^2$. -/
+theorem exists_minimal_pos_of_pos {D N : ℤ} (hD : 2 ≤ D) {a : Solution₁ D} (hax : 2 ≤ a.x)
+    (hay : 1 ≤ a.y) {s : GenSolution D N} (hsx : 1 ≤ s.x) (hsy : 1 ≤ s.y) (hN : 0 < N) :
+    ∃ s₀ : GenSolution D N, ∃ n : ℕ, 1 ≤ s₀.x ∧ 1 ≤ s₀.y ∧
+      s₀.y ^ 2 ≤ N * a.y ^ 2 ∧ a ^ n • s₀ = s := by
+  obtain ⟨s₀, n, hx₀, hy₀, hbd, heq⟩ := descent_pos_aux hax hay s.y.toNat s rfl hsx hsy
+  have ha_prop := a.prop
+  have hs₀_prop := s₀.prop
+  refine ⟨s₀, n, hx₀, hy₀, ?_, heq⟩
+  rcases hbd with hx'le | hy'le
+  · exfalso
+    have hux : a.x * s₀.x ≤ D * a.y * s₀.y := by omega
+    have hsq : (a.x * s₀.x) ^ 2 ≤ (D * a.y * s₀.y) ^ 2 :=
+      pow_le_pow_left₀ (by nlinarith) hux 2
+    have hid : (a.x * s₀.x) ^ 2 - (D * a.y * s₀.y) ^ 2 =
+        D * a.y ^ 2 * N + D * s₀.y ^ 2 + N := by
+      linear_combination s₀.x ^ 2 * ha_prop + (D * a.y ^ 2 + 1) * hs₀_prop
+    have hdvN : 0 ≤ D * a.y ^ 2 * N :=
+      mul_nonneg (mul_nonneg (by omega) (sq_nonneg a.y)) hN.le
+    have hpos : 0 < D * a.y ^ 2 * N + D * s₀.y ^ 2 + N := by nlinarith
+    omega
+  · have huy : a.x * s₀.y ≤ a.y * s₀.x := by omega
+    have hsq : (a.x * s₀.y) ^ 2 ≤ (a.y * s₀.x) ^ 2 :=
+      pow_le_pow_left₀ (by nlinarith) huy 2
+    have hid : s₀.y ^ 2 - N * a.y ^ 2 = (a.x * s₀.y) ^ 2 - (a.y * s₀.x) ^ 2 := by
+      linear_combination -s₀.y ^ 2 * ha_prop + a.y ^ 2 * hs₀_prop
+    omega
+
+/-- **Fundamental-domain descent for $N < 0$**: for $D \ge 2$ and $a \in \mathrm{Solution₁}(D)$
+with $a_x \ge 2$ and $a_y \ge 1$, every positive $s \in \mathrm{GenSolution}(D, N)$ equals
+$a^n \cdot s_0$ for some $n \in \mathbb{N}$ and positive $s_0 \in \mathrm{GenSolution}(D, N)$
+satisfying $D s_{0,y}^2 \le (-N) a_x^2$. -/
+theorem exists_minimal_pos_of_neg {D N : ℤ} (_hD : 2 ≤ D) {a : Solution₁ D} (hax : 2 ≤ a.x)
+    (hay : 1 ≤ a.y) {s : GenSolution D N} (hsx : 1 ≤ s.x) (hsy : 1 ≤ s.y) (hN : N < 0) :
+    ∃ s₀ : GenSolution D N, ∃ n : ℕ, 1 ≤ s₀.x ∧ 1 ≤ s₀.y ∧
+      D * s₀.y ^ 2 ≤ (-N) * a.x ^ 2 ∧ a ^ n • s₀ = s := by
+  obtain ⟨s₀, n, hx₀, hy₀, hbd, heq⟩ := descent_pos_aux hax hay s.y.toNat s rfl hsx hsy
+  have ha_prop := a.prop
+  have hs₀_prop := s₀.prop
+  refine ⟨s₀, n, hx₀, hy₀, ?_, heq⟩
+  rcases hbd with hx'le | hy'le
+  · have hux : a.x * s₀.x ≤ D * a.y * s₀.y := by omega
+    have hdv_nonneg : 0 ≤ D * a.y * s₀.y :=
+      mul_nonneg (mul_nonneg (by omega : 0 ≤ D) (by omega : 0 ≤ a.y)) (by omega : 0 ≤ s₀.y)
+    have hsq : (a.x * s₀.x) ^ 2 ≤ (D * a.y * s₀.y) ^ 2 := by
+      simpa only [sq] using mul_le_mul hux hux (by nlinarith) hdv_nonneg
+    have hid : D * s₀.y ^ 2 - (-N) * a.x ^ 2 = (a.x * s₀.x) ^ 2 - (D * a.y * s₀.y) ^ 2 := by
+      linear_combination -D * s₀.y ^ 2 * ha_prop - a.x ^ 2 * hs₀_prop
+    omega
+  · exfalso
+    have huy : a.x * s₀.y ≤ a.y * s₀.x := by omega
+    have hsq : (a.x * s₀.y) ^ 2 ≤ (a.y * s₀.x) ^ 2 :=
+      pow_le_pow_left₀ (by nlinarith) huy 2
+    have hid : s₀.y ^ 2 - N * a.y ^ 2 = (a.x * s₀.y) ^ 2 - (a.y * s₀.x) ^ 2 := by
+      linear_combination -s₀.y ^ 2 * ha_prop + a.y ^ 2 * hs₀_prop
+    have hneg : N * a.y ^ 2 < 0 := by nlinarith [sq_pos_of_pos (by omega : 0 < a.y)]
+    have hy0sq : 1 ≤ s₀.y ^ 2 := by nlinarith
+    omega
+
+/-- **Unified fundamental-domain descent for $N \ne 0$**: for $D \ge 2$ and
+$a \in \mathrm{Solution₁}(D)$ with $a_x \ge 2$ and $a_y \ge 1$, every positive
+$s \in \mathrm{GenSolution}(D, N)$ equals $a^n \cdot s_0$ for some $n \in \mathbb{N}$ and
+positive $s_0 \in \mathrm{GenSolution}(D, N)$ satisfying $D s_{0,y}^2 \le |N| a_x^2$. -/
+theorem exists_minimal_pos {D N : ℤ} (hD : 2 ≤ D) {a : Solution₁ D} (hax : 2 ≤ a.x)
+    (hay : 1 ≤ a.y) {s : GenSolution D N} (hsx : 1 ≤ s.x) (hsy : 1 ≤ s.y) (hN : N ≠ 0) :
+    ∃ s₀ : GenSolution D N, ∃ n : ℕ, 1 ≤ s₀.x ∧ 1 ≤ s₀.y ∧
+      D * s₀.y ^ 2 ≤ |N| * a.x ^ 2 ∧ a ^ n • s₀ = s := by
+  rcases lt_or_gt_of_ne hN with hN_neg | hN_pos
+  · obtain ⟨s₀, n, hx₀, hy₀, hbound, rfl⟩ :=
+      exists_minimal_pos_of_neg hD hax hay hsx hsy hN_neg
+    refine ⟨s₀, n, hx₀, hy₀, ?_, rfl⟩
+    rwa [abs_of_neg hN_neg]
+  · obtain ⟨s₀, n, hx₀, hy₀, hbound, rfl⟩ :=
+      exists_minimal_pos_of_pos hD hax hay hsx hsy hN_pos
+    refine ⟨s₀, n, hx₀, hy₀, ?_, rfl⟩
+    rw [abs_of_pos hN_pos]
+    have hdv : D * a.y ^ 2 ≤ a.x ^ 2 := by nlinarith [a.prop]
+    nlinarith
+
+/-- **Complete positive-solution parameterization for $N \ne 0$**: for $D \ge 2$,
+$a \in \mathrm{Solution₁}(D)$ with $a_x \ge 2$, $a_y \ge 1$, and $N \ne 0$, a pair $(X, Y)$ is a
+positive generalized Pell solution iff $(X, Y) = ((a^n \cdot s_0)_x, (a^n \cdot s_0)_y)$ for some
+$n \in \mathbb{N}$ and positive $s_0 \in \mathrm{GenSolution}(D, N)$ with
+$D s_{0,y}^2 \le |N| a_x^2$. -/
+theorem isGeneralizedSol_pos_iff_exists_pow_smul {D N X Y : ℤ} (hD : 2 ≤ D)
+    {a : Solution₁ D} (hax : 2 ≤ a.x) (hay : 1 ≤ a.y) (hN : N ≠ 0) :
+    (1 ≤ X ∧ 1 ≤ Y ∧ IsGeneralizedSol D N X Y) ↔
+      ∃ s₀ : GenSolution D N, ∃ n : ℕ, 1 ≤ s₀.x ∧ 1 ≤ s₀.y ∧
+        D * s₀.y ^ 2 ≤ |N| * a.x ^ 2 ∧ X = (a ^ n • s₀).x ∧ Y = (a ^ n • s₀).y := by
+  refine ⟨fun ⟨hx, hy, hsol⟩ ↦ ?_, ?_⟩
+  · obtain ⟨s₀, n, hx₀, hy₀, hbd, heq⟩ :=
+      exists_minimal_pos hD hax hay (s := mk X Y hsol) hx hy hN
+    exact ⟨s₀, n, hx₀, hy₀, hbd,
+      congrArg GenSolution.x heq.symm, congrArg GenSolution.y heq.symm⟩
+  · rintro ⟨s₀, n, hx₀, hy₀, -, rfl, rfl⟩
+    exact ⟨one_le_x_pow_smul (by omega) (by omega) (by omega) hx₀ hy₀ n,
+      one_le_y_pow_smul (by omega) (by omega) (by omega) hx₀ hy₀ n,
+      (a ^ n • s₀).isGeneralizedSol⟩
+
+/-- If $(a^P \cdot s)_x \equiv s_x \pmod m$ and $(a^P \cdot s)_y \equiv s_y \pmod m$, then
+shifting any $n \in \mathbb{N}$ by $P$ preserves both coordinates modulo $m$. -/
+theorem pow_smul_modEq_add {D N m : ℤ} {P : ℕ} (a : Solution₁ D) (s : GenSolution D N)
+    (hX : (a ^ P • s).x ≡ s.x [ZMOD m]) (hY : (a ^ P • s).y ≡ s.y [ZMOD m]) :
+    ∀ n : ℕ, (a ^ (n + P) • s).x ≡ (a ^ n • s).x [ZMOD m] ∧
+      (a ^ (n + P) • s).y ≡ (a ^ n • s).y [ZMOD m] := by
+  intro n
+  have hx_add : ∀ t : GenSolution D N,
+      (a ^ n • t).x = (a ^ n).x * t.x + D * (a ^ n).y * t.y := fun t ↦ by rw [x_smul]
+  have hy_add : ∀ t : GenSolution D N,
+      (a ^ n • t).y = (a ^ n).y * t.x + (a ^ n).x * t.y := fun t ↦ by
+    rw [y_smul, add_comm]
+  rw [pow_add, mul_smul, hx_add (a ^ P • s), hx_add s, hy_add (a ^ P • s), hy_add s]
+  exact ⟨(Int.ModEq.rfl.mul hX).add (Int.ModEq.rfl.mul hY),
+    (Int.ModEq.rfl.mul hX).add (Int.ModEq.rfl.mul hY)⟩
+
+/-- If $P > 0$, $(a^P \cdot s)_x \equiv s_x \pmod m$, and $(a^P \cdot s)_y \equiv s_y \pmod m$,
+then every $(a^n \cdot s)$ is congruent modulo $m$ to $(a^{n \bmod P} \cdot s)$. -/
+theorem pow_smul_modEq_mod {D N m : ℤ} {P : ℕ} (hP : 0 < P) (a : Solution₁ D)
+    (s : GenSolution D N) (hX : (a ^ P • s).x ≡ s.x [ZMOD m])
+    (hY : (a ^ P • s).y ≡ s.y [ZMOD m]) :
+    ∀ n : ℕ, (a ^ n • s).x ≡ (a ^ (n % P) • s).x [ZMOD m] ∧
+      (a ^ n • s).y ≡ (a ^ (n % P) • s).y [ZMOD m] := by
+  intro n
+  induction n using Nat.strong_induction_on with | ind n ih =>
+  by_cases hlt : n < P
+  · rw [Nat.mod_eq_of_lt hlt]
+    exact ⟨Int.ModEq.rfl, Int.ModEq.rfl⟩
+  · have hle : P ≤ n := Nat.le_of_not_lt hlt
+    have hn_pos : 0 < n := lt_of_lt_of_le hP hle
+    have hsub_lt : n - P < n := Nat.sub_lt hn_pos hP
+    obtain ⟨ihX, ihY⟩ := ih (n - P) hsub_lt
+    obtain ⟨haddX, haddY⟩ := pow_smul_modEq_add a s hX hY (n - P)
+    have hmod : (n - P) % P = n % P := (Nat.mod_eq_sub_mod hle).symm
+    have hadd : n - P + P = n := Nat.sub_add_cancel hle
+    rw [hadd] at haddX haddY
+    rw [hmod] at ihX ihY
+    exact ⟨haddX.trans ihX, haddY.trans ihY⟩
+
+end GenSolution
+
+end PositiveOrbitDescent
+
 section SquareDivisorReduction
 
 /-- Square-divisor reduction equivalence for `PaperLib.NumberTheory.Pell.IsGeneralizedSol`:
@@ -510,7 +805,8 @@ $k = c^2 k'$ with $c \ge 1$, $k' \ge 2$ nonsquare, and $a' \in \mathrm{Solution�
 fundamental. -/
 theorem exists_min_pos_pow_dvd_y_of_sq_mul {k c k' : ℤ} (hk : k = c ^ 2 * k') (hc : 1 ≤ c)
     (hk' : 2 ≤ k') (hsq : ¬ IsSquare k') {a' : Solution₁ k'} (ha' : IsFundamental a') :
-    ∃ m : ℕ, 1 ≤ m ∧ c ∣ (a' ^ m).y ∧ ∀ m' : ℕ, 1 ≤ m' → c ∣ (a' ^ m').y → m ≤ m' := by
+    ∃ m : ℕ, 1 ≤ m ∧ c ∣ (a' ^ m).y ∧
+      ∀ m' : ℕ, 1 ≤ m' → c ∣ (a' ^ m').y → m ≤ m' := by
   classical
   have hex := exists_pos_pow_dvd_y_of_sq_mul hk hc hk' hsq ha'
   exact ⟨Nat.find hex, (Nat.find_spec hex).1, (Nat.find_spec hex).2,
@@ -537,8 +833,8 @@ theorem isFundamental_of_sq_mul {k c k' : ℤ} (hk : k = c ^ 2 * k') (hc : 1 ≤
   refine ⟨hprop, hax_gt_one, hydiv_pos, fun {b} hb ↦ ?_⟩
   simp only [Solution₁.x_mk]
   have hby_ne : b.y ≠ 0 := Solution₁.y_ne_zero_of_one_lt_x hb
-  let b' : Solution₁ k' :=
-    Solution₁.mk b.x (c * |b.y|) (solution₁_mul_sq_iff.mp (by rw [← hk, sq_abs]; exact b.prop))
+  let b' : Solution₁ k' := Solution₁.mk b.x (c * |b.y|)
+    (solution₁_mul_sq_iff.mp (by rw [← hk, sq_abs]; exact b.prop))
   have hb'x : 0 < b'.x := by simp only [b', Solution₁.x_mk]; omega
   have hb'y : 0 < b'.y := by
     simp only [b', Solution₁.y_mk]; exact mul_pos (by omega) (abs_pos.mpr hby_ne)
@@ -553,15 +849,18 @@ theorem isFundamental_of_sq_mul {k c k' : ℤ} (hk : k = c ^ 2 * k') (hc : 1 ≤
     simpa [zpow_natCast] using ha'.y_strictMono.monotone (by exact_mod_cast hmn : (m : ℤ) ≤ n)
   have hnx_pos : 0 < (a' ^ n).x := Solution₁.x_pow_pos ha'.x_pos n
   have hysq : (a' ^ m).y ^ 2 ≤ (a' ^ n).y ^ 2 := sq_le_sq' (by linarith) hy_le
-  have hky : k' * (a' ^ m).y ^ 2 ≤ k' * (a' ^ n).y ^ 2 := mul_le_mul_of_nonneg_left hysq hk'_pos.le
+  have hky : k' * (a' ^ m).y ^ 2 ≤ k' * (a' ^ n).y ^ 2 :=
+    mul_le_mul_of_nonneg_left hysq hk'_pos.le
   have hx_le : (a' ^ m).x ≤ (a' ^ n).x := by nlinarith [(a' ^ m).prop_x, (a' ^ n).prop_x]
   simpa [b', ← hn] using hx_le
 
 /-- Combined existence and construction of a fundamental solution to `Pell.Solution₁ k` from
-$k = c^2 k'$ ($c \ge 1$, $k' \ge 2$ nonsquare) and a fundamental $a' \in \mathrm{Solution₁}(k')$. -/
+$k = c^2 k'$ ($c \ge 1$, $k' \ge 2$ nonsquare) and a fundamental
+$a' \in \mathrm{Solution₁}(k')$. -/
 theorem exists_isFundamental_of_sq_mul {k c k' : ℤ} (hk : k = c ^ 2 * k') (hc : 1 ≤ c)
     (hk' : 2 ≤ k') (hsq : ¬ IsSquare k') {a' : Solution₁ k'} (ha' : IsFundamental a') :
-    ∃ m : ℕ, 1 ≤ m ∧ c ∣ (a' ^ m).y ∧ (∀ m' : ℕ, 1 ≤ m' → c ∣ (a' ^ m').y → m ≤ m') ∧
+    ∃ m : ℕ, 1 ≤ m ∧ c ∣ (a' ^ m).y ∧
+      (∀ m' : ℕ, 1 ≤ m' → c ∣ (a' ^ m').y → m ≤ m') ∧
       ∃ h : (a' ^ m).x ^ 2 - k * ((a' ^ m).y / c) ^ 2 = 1,
         IsFundamental (Solution₁.mk (a' ^ m).x ((a' ^ m).y / c) h) := by
   obtain ⟨m, hm, hdvd, hmin⟩ := exists_min_pos_pow_dvd_y_of_sq_mul hk hc hk' hsq ha'
@@ -610,7 +909,8 @@ theorem not_odd_x_and_odd_y_of_smul {D N : ℤ} {a : Solution₁ D}
     (ha : ¬ (Odd a.x ∧ Odd a.y)) (s : GenSolution D N) :
     (Odd (a • s).x ∧ Odd (a • s).y) ↔ (Odd s.x ∧ Odd s.y) := by
   rcases Int.even_or_odd a.y with hay | hay
-  · have hax : Odd a.x := Int.not_even_iff_odd.mp fun hev ↦ not_even_x_and_even_y a.prop ⟨hev, hay⟩
+  · have hax : Odd a.x :=
+      Int.not_even_iff_odd.mp fun hev ↦ not_even_x_and_even_y a.prop ⟨hev, hay⟩
     have hx_iff : Odd (a • s).x ↔ Odd s.x := by
       simp only [GenSolution.x_smul, Int.odd_iff]
       rw [Int.add_emod, Int.mul_emod a.x, Int.odd_iff.mp hax, one_mul,
@@ -832,7 +1132,8 @@ theorem exists_pow_of_not_odd_and_odd {D : ℤ} {a : Solution₁ D} (hax : 1 < a
           ((fundOneSol D ^ 2) ^ m • s₀).y = a.y := by
         have hpow : (fundOneSol D ^ 2) ^ m * fundOneSol D = a := by
           rw [← pow_mul, ← pow_succ, hk]
-        have hcoe : (((((fundOneSol D ^ 2) ^ m • s₀ : GenSolution D 1) : ℤ√D))) = (a : ℤ√D) := by
+        have hcoe :
+            (((fundOneSol D ^ 2) ^ m • s₀ : GenSolution D 1) : ℤ√D) = (a : ℤ√D) := by
           rw [GenSolution.coe_smul, coe_pow_solution₁]
           have hpow' : ((fundOneSol D ^ 2 : Solution₁ D) : ℤ√D) ^ m *
               ((fundOneSol D : Solution₁ D) : ℤ√D) = (a : ℤ√D) := by
@@ -888,7 +1189,8 @@ theorem parityStepX_le_of_not_odd_and_odd {D : ℤ} {a : Solution₁ D} (hax : 1
 
 /-- Lower bound `parityStepY D ≤ a.y` for any $a \in \mathrm{Solution₁}(D)$ with $a_x > 1$,
 $a_y > 0$, and $\neg(\mathrm{Odd}\,a_x \land \mathrm{Odd}\,a_y)$. -/
-theorem parityStepY_le_of_not_odd_and_odd {D : ℤ} {a : Solution₁ D} (hax : 1 < a.x) (hay : 0 < a.y)
+theorem parityStepY_le_of_not_odd_and_odd {D : ℤ} {a : Solution₁ D}
+    (hax : 1 < a.x) (hay : 0 < a.y)
     (hpar : ¬ (Odd a.x ∧ Odd a.y)) : parityStepY D ≤ a.y := by
   have hD_pos : 0 < D := Solution₁.d_pos_of_one_lt_x hax
   have hsq : ¬ IsSquare D := Solution₁.d_nonsquare_of_one_lt_x hax

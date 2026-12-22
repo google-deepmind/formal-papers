@@ -8,7 +8,7 @@ public import PaperLib.Combinatorics.Digraph.Tournament
 This module develops vertex orderings maximizing forward arcs (equivalently, minimizing feedback
 arcs) in directed graphs (`Digraph V`), building on `PaperLib.Combinatorics.Digraph.Tournament`:
 1. Forward/backward counts (`Digraph.enumForwardArcCount`, `Digraph.enumBackwardArcCount`,
-   `Digraph.IsMaxForwardOrdering`) along `e : Fin m ≃ V`.
+   `Digraph.IsMaxForwardOrdering`) along `e: Fin m ≃ V`.
 2. Algebra, monotonicity, `D.reverse`/`Fin.revPerm` duality, `D.arcCount`/`m.choose 2` bounds,
    tournament partition, `Digraph.Iso` invariance, and `Digraph.exists_isMaxForwardOrdering`.
 3. `Digraph.moveToEnd`, exact shift formula (`Digraph.enumForwardArcCount_moveToEnd_trans`), and
@@ -18,9 +18,9 @@ arcs) in directed graphs (`Digraph V`), building on `PaperLib.Combinatorics.Digr
    prefix extraction, and `ncard_sdiff_prefixSet_le_two_mul_outDegree`.
 5. `[Nontrivial]` witnesses on `Fin 3` (`Digraph.cycTournamentFinThree` and transitive tournament).
 
-### Boundary regimes (`\label{rem:digraph_feedback_ordering_boundaries}`)
-All definitions and shift formulas hold for arbitrary `D : Digraph V` (allowing loops and bidirected
-pairs) and every `m : ℕ` (including `m = 0, 1`, where counts are `0` and every ordering is maximal).
+### Boundary regimes
+All definitions and shift formulas hold for arbitrary `D: Digraph V` (allowing loops and bidirected
+pairs) and every `m: ℕ` (including `m = 0, 1`, where counts are `0` and every ordering is maximal).
 On bidirected digraphs `enumForwardArcCount + enumBackwardArcCount` may exceed `m.choose 2`
 (`≤ D.arcCount` on finite `V`); tournaments partition all `m.choose 2` pairs into forward and
 backward arcs.
@@ -42,6 +42,11 @@ backward arcs.
 - `Digraph.isMaxForwardOrdering_cycTournamentFinThree_refl`,
   `Digraph.not_isMaxForwardOrdering_cycTournamentFinThree_swap`,
   `Digraph.exists_fin_three_feedbackOrdering_witness`
+
+## References
+
+* António Girão, Freddie Illingworth, Lukas Michel, Michael Savery, Alex Scott, *Flashes and
+  rainbows in tournaments*, arXiv:2305.13422 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -129,12 +134,12 @@ private lemma card_fin_prod_lt (m : ℕ) : #{p : Fin m × Fin m | p.1 < p.2} = m
         simp only [mem_sigma, mem_univ, mem_filter, true_and] at hq
         exact ⟨(q.2, q.1), by simp [hq], rfl⟩)
   rw [hsigma, Finset.card_sigma]
-  have hcard : ∀ j : Fin m, #{i : Fin m | i < j} = j.1 := fun j ↦ by
-    rw [← Finset.card_range j.1]
-    exact Finset.card_bij (fun i _ ↦ i.1)
+  have hcard : ∀ j : Fin m, #{i : Fin m | i < j} = j.val := fun j ↦ by
+    rw [← Finset.card_range j.val]
+    exact Finset.card_bij (fun i _ ↦ i.val)
       (fun i hi ↦ Finset.mem_range.mpr (Finset.mem_filter.mp hi).2)
       (fun _ _ _ _ h ↦ Fin.ext h)
-      (fun k hk ↦ ⟨⟨k, lt_trans (Finset.mem_range.mp hk) j.2⟩,
+      (fun k hk ↦ ⟨⟨k, lt_trans (Finset.mem_range.mp hk) j.isLt⟩,
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.mem_range.mp hk⟩, rfl⟩)
   simp_rw [hcard]
   rw [Fin.sum_univ_eq_sum_range (fun k : ℕ ↦ k) m, Finset.sum_range_id, Nat.choose_two_right]
@@ -631,14 +636,14 @@ forward arcs in `D.induce S` for a tournament `D`, then for all `i ≤ k`,
 theorem IsMaxForwardOrdering.card_gt_le_two_mul_ncard_inter {D : Digraph V} (hD : D.IsTournament)
     {S : Set V} {m : ℕ} {e : Fin m ≃ S} (he : (D.induce S).IsMaxForwardOrdering e)
     {i k : Fin m} (hik : i ≤ k) :
-    #{j : Fin m | k < j} ≤ 2 * (D.outNeighborSet (e i).1 ∩ S).ncard := by
+    #{j : Fin m | k < j} ≤ 2 * (D.outNeighborSet (e i).val ∩ S).ncard := by
   have hsuff := he.card_gt_le_two_mul_suffix_ncard (hD.induce S) hik
   have hinj : ({j : Fin m | i < j ∧ (D.induce S).Adj (e i) (e j)} : Set (Fin m)).ncard ≤
-      (D.outNeighborSet (e i).1 ∩ S).ncard := by
+      (D.outNeighborSet (e i).val ∩ S).ncard := by
     rw [← Set.ncard_image_of_injective _ (Subtype.val_injective.comp e.injective)]
     refine Set.ncard_le_ncard (fun v ⟨j, hj, hv⟩ ↦ ?_)
       ((Set.finite_coe_iff.mp (Finite.of_equiv (Fin m) e)).subset Set.inter_subset_right)
-    exact hv ▸ ⟨mem_outNeighborSet_iff.mpr (induce_adj.mp hj.2), (e j).2⟩
+    exact hv ▸ ⟨mem_outNeighborSet_iff.mpr (induce_adj.mp hj.2), (e j).property⟩
   exact le_trans hsuff (Nat.mul_le_mul_left 2 hinj)
 
 /-- **Tournament suffix out-degree bound**: in a finite tournament `D`, if `e : Fin m ≃ V` maximizes
@@ -660,22 +665,22 @@ for all `i ≤ k`. -/
 theorem IsMaxForwardOrdering.card_gt_le_two_mul_outDegree_induce [Fintype V] {D : Digraph V}
     (hD : D.IsTournament) {S : Set V} {m : ℕ} {e : Fin m ≃ S}
     (he : (D.induce S).IsMaxForwardOrdering e) {i k : Fin m} (hik : i ≤ k) :
-    #{j : Fin m | k < j} ≤ 2 * D.outDegree (e i).1 := by
-  have hle : (D.outNeighborSet (e i).1 ∩ S).ncard ≤ D.outDegree (e i).1 := by
+    #{j : Fin m | k < j} ≤ 2 * D.outDegree (e i).val := by
+  have hle : (D.outNeighborSet (e i).val ∩ S).ncard ≤ D.outDegree (e i).val := by
     rw [outDegree_def]; exact Set.ncard_le_ncard Set.inter_subset_left (Set.toFinite _)
   exact le_trans (he.card_gt_le_two_mul_ncard_inter hD hik) (Nat.mul_le_mul_left 2 hle)
 
 /-- The initial segment of length `min t m` of `e : Fin m ≃ W` (`e j` with `j.1 < t`). -/
 def initSegment {W : Type*} {m : ℕ} (e : Fin m ≃ W) (t : ℕ) : Finset W :=
-  (Finset.univ.filter fun j : Fin m ↦ j.1 < t).map e.toEmbedding
+  (Finset.univ.filter fun j : Fin m ↦ j.val < t).map e.toEmbedding
 
 /-- Definitional unfolding of `Digraph.initSegment`. -/
 lemma initSegment_def {W : Type*} {m : ℕ} (e : Fin m ≃ W) (t : ℕ) :
-    initSegment e t = (Finset.univ.filter fun j : Fin m ↦ j.1 < t).map e.toEmbedding := rfl
+    initSegment e t = (Finset.univ.filter fun j : Fin m ↦ j.val < t).map e.toEmbedding := rfl
 
 /-- Membership in `initSegment e t` holds if and only if `(e.symm w).1 < t`. -/
 @[simp, grind =] theorem mem_initSegment_iff {W : Type*} {m : ℕ} (e : Fin m ≃ W) (t : ℕ)
-    (w : W) : w ∈ initSegment e t ↔ (e.symm w).1 < t := by
+    (w : W) : w ∈ initSegment e t ↔ (e.symm w).val < t := by
   simp only [initSegment, mem_map, mem_filter, mem_univ, Equiv.toEmbedding_apply, true_and]
   exact ⟨fun ⟨j, hj, hje⟩ ↦ hje ▸ by simpa using hj, fun h ↦ ⟨e.symm w, h, e.apply_symm_apply w⟩⟩
 
@@ -686,19 +691,19 @@ lemma initSegment_def {W : Type*} {m : ℕ} (e : Fin m ≃ W) (t : ℕ) :
 /-- When `m ≤ t`, every element of `W` belongs to `initSegment e t`. -/
 @[simp] theorem coe_initSegment_of_le {W : Type*} {m : ℕ} (e : Fin m ≃ W) {t : ℕ} (ht : m ≤ t) :
     (initSegment e t : Set W) = Set.univ := by
-  ext w; simp [lt_of_lt_of_le (e.symm w).2 ht]
+  ext w; simp [lt_of_lt_of_le (e.symm w).isLt ht]
 
 /-- When `W` is finite and `m ≤ t`, `initSegment e t = Finset.univ`. -/
 @[simp] theorem initSegment_eq_univ {W : Type*} [Fintype W] {m : ℕ} (e : Fin m ≃ W) {t : ℕ}
     (ht : m ≤ t) : initSegment e t = Finset.univ := by
-  ext w; simp [lt_of_lt_of_le (e.symm w).2 ht]
+  ext w; simp [lt_of_lt_of_le (e.symm w).isLt ht]
 
 /-- The cardinality of `initSegment e t` equals `min t m`. -/
 @[simp] theorem card_initSegment {W : Type*} {m : ℕ} (e : Fin m ≃ W) (t : ℕ) :
     #(initSegment e t) = min t m := by
   rw [initSegment, Finset.card_map, ← Finset.card_range (min t m)]
-  refine Finset.card_bij (fun j _ ↦ j.1)
-    (fun j hj ↦ Finset.mem_range.mpr (lt_min (Finset.mem_filter.mp hj).2 j.2))
+  refine Finset.card_bij (fun j _ ↦ j.val)
+    (fun j hj ↦ Finset.mem_range.mpr (lt_min (Finset.mem_filter.mp hj).2 j.isLt))
     (fun _ _ _ _ h ↦ Fin.ext h)
     (fun k hk ↦ ⟨⟨k, lt_of_lt_of_le (Finset.mem_range.mp hk) (min_le_right t m)⟩,
       Finset.mem_filter.mpr ⟨Finset.mem_univ _,
@@ -725,10 +730,10 @@ theorem initSegment_succ {W : Type*} [DecidableEq W] {m : ℕ} (e : Fin m ≃ W)
   rw [← e.apply_symm_apply w]; congr 1; exact Fin.ext h
 
 /-- The number of indices `j : Fin m` strictly exceeding `k` equals `m - (k.1 + 1)`. -/
-theorem card_gt_eq_sub {m : ℕ} (k : Fin m) : #{j : Fin m | k < j} = m - (k.1 + 1) := by
-  have hbij : #{j : Fin m | k < j} = #(Finset.Ico (k.1 + 1) m) :=
-    Finset.card_bij (fun j _ ↦ j.1)
-      (fun j hj ↦ Finset.mem_Ico.mpr ⟨(Finset.mem_filter.mp hj).2, j.2⟩)
+theorem card_gt_eq_sub {m : ℕ} (k : Fin m) : #{j : Fin m | k < j} = m - (k.val + 1) := by
+  have hbij : #{j : Fin m | k < j} = #(Finset.Ico (k.val + 1) m) :=
+    Finset.card_bij (fun j _ ↦ j.val)
+      (fun j hj ↦ Finset.mem_Ico.mpr ⟨(Finset.mem_filter.mp hj).2, j.isLt⟩)
       (fun _ _ _ _ h ↦ Fin.ext h)
       (fun a ha ↦ ⟨⟨a, (Finset.mem_Ico.mp ha).2⟩,
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_Ico.mp ha).1⟩, rfl⟩)
@@ -766,7 +771,7 @@ lemma prefixSet_def {S : Set V} {m : ℕ} (e : Fin m ≃ S) (t : ℕ) :
 
 /-- Membership characterization for `Digraph.prefixSet`. -/
 @[simp, grind =] theorem mem_prefixSet_iff {S : Set V} {m : ℕ} (e : Fin m ≃ S) (t : ℕ) (v : V) :
-    v ∈ prefixSet e t ↔ ∃ j : Fin m, j.1 < t ∧ (e j).1 = v := by
+    v ∈ prefixSet e t ↔ ∃ j : Fin m, j.val < t ∧ (e j).val = v := by
   simp only [prefixSet, Set.mem_image, Finset.mem_coe, mem_initSegment_iff]
   exact ⟨fun ⟨u, hu, h⟩ ↦ ⟨e.symm u, hu, by simp [h]⟩,
     fun ⟨j, hj, h⟩ ↦ ⟨e j, by simpa using hj, h⟩⟩
@@ -782,7 +787,7 @@ lemma prefixSet_def {S : Set V} {m : ℕ} (e : Fin m ≃ S) (t : ℕ) :
 
 /-- Every `prefixSet e t` is contained in `S`. -/
 theorem prefixSet_subset {S : Set V} {m : ℕ} (e : Fin m ≃ S) (t : ℕ) : prefixSet e t ⊆ S :=
-  fun _ ⟨u, _, h⟩ ↦ h ▸ u.2
+  fun _ ⟨u, _, h⟩ ↦ h ▸ u.property
 
 /-- Prefix sets are monotone in the prefix length `t`. -/
 theorem prefixSet_mono {S : Set V} {m : ℕ} (e : Fin m ≃ S) {t₁ t₂ : ℕ} (h : t₁ ≤ t₂) :
@@ -821,7 +826,7 @@ theorem exists_minimal_prefixSet_pos {S : Set V} {m : ℕ} (e : Fin m ≃ S) (P 
   exists_minimal_initSegment_pos e (fun A ↦ P (Subtype.val '' (A : Set S)))
     (by simpa using h0) (by simpa [prefixSet_def, coe_initSegment_of_le e le_rfl] using hS)
 
-private lemma sub_le_two_mul_of_gt {m t b : ℕ} {i : Fin m} (hi : i.1 < t)
+private lemma sub_le_two_mul_of_gt {m t b : ℕ} {i : Fin m} (hi : i.val < t)
     (h : ∀ k : Fin m, i ≤ k → #{j : Fin m | k < j} ≤ 2 * b) : m - t ≤ 2 * b := by
   by_cases htm : t ≤ m
   · have hgt := h ⟨t - 1, by omega⟩ (Fin.le_iff_val_le_val.mpr (by dsimp; omega))
@@ -832,23 +837,23 @@ private lemma sub_le_two_mul_of_gt {m t b : ℕ} {i : Fin m} (hi : i.1 < t)
 `D` and `i.1 < t`, then `m - t ≤ 2 * D.outDegree (e i)`. -/
 theorem IsMaxForwardOrdering.sub_le_two_mul_outDegree [Fintype V] {D : Digraph V}
     (hD : D.IsTournament) {m : ℕ} {e : Fin m ≃ V} (he : D.IsMaxForwardOrdering e)
-    {t : ℕ} {i : Fin m} (hi : i.1 < t) : m - t ≤ 2 * D.outDegree (e i) :=
+    {t : ℕ} {i : Fin m} (hi : i.val < t) : m - t ≤ 2 * D.outDegree (e i) :=
   sub_le_two_mul_of_gt hi fun _ hik ↦ he.card_gt_le_two_mul_outDegree hD hik
 
 /-- Induced suffix-size out-degree bound: if `e : Fin m ≃ S` maximizes forward arcs in `D.induce S`
 for a finite tournament `D` and `i.1 < t`, then `m - t ≤ 2 * D.outDegree (e i).1`. -/
 theorem IsMaxForwardOrdering.sub_le_two_mul_outDegree_induce [Fintype V] {D : Digraph V}
     (hD : D.IsTournament) {S : Set V} {m : ℕ} {e : Fin m ≃ S}
-    (he : (D.induce S).IsMaxForwardOrdering e) {t : ℕ} {i : Fin m} (hi : i.1 < t) :
-    m - t ≤ 2 * D.outDegree (e i).1 :=
+    (he : (D.induce S).IsMaxForwardOrdering e) {t : ℕ} {i : Fin m} (hi : i.val < t) :
+    m - t ≤ 2 * D.outDegree (e i).val :=
   sub_le_two_mul_of_gt hi fun _ hik ↦ he.card_gt_le_two_mul_outDegree_induce hD hik
 
 /-- Additive induced cardinality bound: if `e : Fin m ≃ S` maximizes forward arcs in `D.induce S`
 for a finite tournament `D` and `i.1 < t`, then `m ≤ t + 2 * D.outDegree (e i).1`. -/
 theorem IsMaxForwardOrdering.card_le_add_two_mul_outDegree_induce [Fintype V] {D : Digraph V}
     (hD : D.IsTournament) {S : Set V} {m : ℕ} {e : Fin m ≃ S}
-    (he : (D.induce S).IsMaxForwardOrdering e) {t : ℕ} {i : Fin m} (hi : i.1 < t) :
-    m ≤ t + 2 * D.outDegree (e i).1 :=
+    (he : (D.induce S).IsMaxForwardOrdering e) {t : ℕ} {i : Fin m} (hi : i.val < t) :
+    m ≤ t + 2 * D.outDegree (e i).val :=
   Nat.sub_le_iff_le_add'.mp (he.sub_le_two_mul_outDegree_induce hD hi)
 
 /-- Prefix complement bound: for `v ∈ prefixSet e t` (`t ≤ m`),

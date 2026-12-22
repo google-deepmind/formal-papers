@@ -42,6 +42,11 @@ closure of Gabidulin codes under Euclidean duality over finite field extensions 
   closure of Gabidulin codes under Euclidean duality.
 * `RankMetric.exists_gabidulinCode_euclideanDual_witness_zmod_two`: concrete $[3, 1]$ Gabidulin
   code and $[3, 2]$ Euclidean dual witness over $\mathbb{F}_8 / \mathbb{F}_2$.
+
+## References
+
+* Wenshuo Guo, Fang-Wei Fu, *Polynomial-Time Key Recovery Attack on the Lau-Tan Cryptosystem
+  Based on Gabidulin Codes*, arXiv:2112.15466 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -121,19 +126,19 @@ theorem rankWeight_le_card_support [Finite ι] (v : ι → E) :
   classical
   let _ := Fintype.ofFinite ι
   let S : Finset ι := Finset.univ.filter fun i ↦ v i ≠ 0
-  have hsub : colSupport F E v ≤ Submodule.span F (Set.range fun i : S ↦ v i.1) := by
+  have hsub : colSupport F E v ≤ Submodule.span F (Set.range fun i : S ↦ v i.val) := by
     rw [colSupport_def, Submodule.span_le]
     rintro _ ⟨i, rfl⟩
     by_cases hi : v i = 0
     · rw [hi]; exact Submodule.zero_mem _
     · exact Submodule.subset_span ⟨⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩⟩, rfl⟩
-  have _ : Module.Finite F (Submodule.span F (Set.range fun i : S ↦ v i.1)) :=
+  have _ : Module.Finite F (Submodule.span F (Set.range fun i : S ↦ v i.val)) :=
     Module.Finite.span_of_finite F (Set.finite_range _)
   have hS : S.card = (Function.support v).ncard := by
     have hcoe : (S : Set ι) = Function.support v := by ext i; simp [S]
     rw [← hcoe, Set.ncard_coe_finset]
   calc rankWeight F E v
-      ≤ Module.finrank F (Submodule.span F (Set.range fun i : S ↦ v i.1)) :=
+      ≤ Module.finrank F (Submodule.span F (Set.range fun i : S ↦ v i.val)) :=
         Submodule.finrank_mono hsub
     _ ≤ Fintype.card S := finrank_range_le_card (R := F) _
     _ = S.card := Fintype.card_coe S
@@ -198,28 +203,28 @@ theorem finrank_add_rankMinDist_le [Fintype ι] {C : TauCeti.LinearCode E ι} (h
     exact Nat.sub_le _ _
   obtain ⟨s, -, hs_card⟩ := Finset.exists_subset_card_eq hsub_le
   let res : C →ₗ[E] (s → E) :=
-    { toFun := fun c i ↦ c.1 i.1
+    { toFun := fun c i ↦ c.val i.val
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   have hres_inj : Function.Injective res := by
     rw [injective_iff_map_eq_zero]
     intro c hc_res
     by_contra hc_ne
-    have hc1_ne : c.1 ≠ 0 := fun h ↦ hc_ne (Subtype.ext h)
-    have hsupp_sub : Function.support c.1 ⊆ (s : Set ι)ᶜ := by
+    have hc1_ne : c.val ≠ 0 := fun h ↦ hc_ne (Subtype.ext h)
+    have hsupp_sub : Function.support c.val ⊆ (s : Set ι)ᶜ := by
       intro i hi hmem
       have hi0 : res c ⟨i, hmem⟩ = 0 := congrFun hc_res ⟨i, hmem⟩
       exact hi hi0
     have hcompl_card : ((s : Set ι)ᶜ).ncard = d - 1 := by
       rw [Set.ncard_compl, Nat.card_eq_fintype_card, Set.ncard_coe_finset, hs_card]
       omega
-    have hwt_lt : rankWeight F E c.1 < d := by
-      calc rankWeight F E c.1
-          ≤ (Function.support c.1).ncard := rankWeight_le_card_support F c.1
+    have hwt_lt : rankWeight F E c.val < d := by
+      calc rankWeight F E c.val
+          ≤ (Function.support c.val).ncard := rankWeight_le_card_support F c.val
         _ ≤ ((s : Set ι)ᶜ).ncard := Set.ncard_le_ncard hsupp_sub
         _ = d - 1 := hcompl_card
         _ < d := Nat.sub_lt hd_pos zero_lt_one
-    exact hwt_lt.not_ge (rankMinDist_le_rankWeight F E c.2 hc1_ne)
+    exact hwt_lt.not_ge (rankMinDist_le_rankWeight F E c.property hc1_ne)
   have hfin_le : Module.finrank E C ≤ Fintype.card ι - (d - 1) := by
     calc Module.finrank E C
         ≤ Module.finrank E (s → E) := LinearMap.finrank_le_finrank_of_injective hres_inj
@@ -622,7 +627,7 @@ theorem exists_padRightZero_mul_unit_of_rankWeight_eq (F : Type*) [Field F] {E :
           rw [map_add, hr_inv, map_sum, Finset.sum_eq_zero]
           · exact add_zero w
           · intro t _
-            rw [map_smul, LinearMap.mem_ker.mp (bK t).2, smul_zero]
+            rw [map_smul, LinearMap.mem_ker.mp (bK t).property, smul_zero]
         apply Prod.ext
         · exact hψ_ker
         · have heq : (⟨(r w + ∑ t : Fin (n - l), z t • (bK t : Fin n → F)) -
@@ -651,10 +656,10 @@ theorem exists_padRightZero_mul_unit_of_rankWeight_eq (F : Type*) [Field F] {E :
     { toFun := fun p (i : Fin n) ↦
         if hi : (i : ℕ) < l then p.1 ⟨i, hi⟩ else p.2 ⟨(i : ℕ) - l, by omega⟩
       invFun := fun v ↦
-        (fun s ↦ v ⟨s, s.2.trans_le hl⟩, fun t ↦ v ⟨l + t, by omega⟩)
+        (fun s ↦ v ⟨s, s.isLt.trans_le hl⟩, fun t ↦ v ⟨l + t, by omega⟩)
       left_inv := fun ⟨w, z⟩ ↦ by
         ext s
-        · simp [s.2]
+        · simp [s.isLt]
         · have hge : ¬ l + (s : ℕ) < l := by omega
           simp [hge]
       right_inv := fun v ↦ by
@@ -697,10 +702,10 @@ theorem exists_padRightZero_mul_unit_of_rankWeight_eq (F : Type*) [Field F] {E :
       by_cases hi : (i : ℕ) < l
       · simp [g, hi, Algebra.smul_def, mul_comm]
       · simp [g, hi, Nat.le_of_not_lt hi]
-    have hsum_fin : (∑ i : Fin n, g i) = ∑ s : Fin l, Q ⟨s, s.2.trans_le hl⟩ j • a' s := by
+    have hsum_fin : (∑ i : Fin n, g i) = ∑ s : Fin l, Q ⟨s, s.isLt.trans_le hl⟩ j • a' s := by
       rw [← Equiv.sum_comp e g, Fin.sum_univ_add]
       have hfst : (∑ s : Fin l, g (e (Fin.castAdd (n - l) s))) =
-          ∑ s : Fin l, Q ⟨s, s.2.trans_le hl⟩ j • a' s := by
+          ∑ s : Fin l, Q ⟨s, s.isLt.trans_le hl⟩ j • a' s := by
         refine Finset.sum_congr rfl fun s _ ↦ ?_
         have hs : ((e (Fin.castAdd (n - l) s) : Fin n) : ℕ) < l := by
           simp [e]
@@ -713,18 +718,18 @@ theorem exists_padRightZero_mul_unit_of_rankWeight_eq (F : Type*) [Field F] {E :
         exact dite_eq_right ht
       rw [hfst, hsnd, add_zero]
     have hQ_col : ∀ s : Fin l,
-        Q ⟨s, s.2.trans_le hl⟩ j = b.equivFun ⟨a j, Submodule.subset_span ⟨j, rfl⟩⟩ s := by
+        Q ⟨s, s.isLt.trans_le hl⟩ j = b.equivFun ⟨a j, Submodule.subset_span ⟨j, rfl⟩⟩ s := by
       intro s
-      have hL_eval : L (Pi.single j 1) ⟨s, s.2.trans_le hl⟩ =
+      have hL_eval : L (Pi.single j 1) ⟨s, s.isLt.trans_le hl⟩ =
           (E₁.symm (Pi.single j 1)).1 s := by
-        change splitEquiv (E₁.symm (Pi.single j 1)) ⟨s, s.2.trans_le hl⟩ = _
+        change splitEquiv (E₁.symm (Pi.single j 1)) ⟨s, s.isLt.trans_le hl⟩ = _
         change (if h : (s : ℕ) < l then (E₁.symm (Pi.single j 1)).1 ⟨s, h⟩ else _) = _
-        rw [dite_eq_left s.2]
+        rw [dite_eq_left s.isLt]
       have hE₁ : (E₁.symm (Pi.single j 1)).1 = ψ (Pi.single j 1) := rfl
       have hφ_eval : φ₀ (Pi.single j 1) = ⟨a j, Submodule.subset_span ⟨j, rfl⟩⟩ := by
         apply Subtype.ext
         simp [φ₀, Pi.single_apply]
-      have hQ_apply : Q ⟨s, s.2.trans_le hl⟩ j = L (Pi.single j 1) ⟨s, s.2.trans_le hl⟩ := rfl
+      have hQ_apply : Q ⟨s, s.isLt.trans_le hl⟩ j = L (Pi.single j 1) ⟨s, s.isLt.trans_le hl⟩ := rfl
       rw [hQ_apply, hL_eval, hE₁]
       simp [ψ, hφ_eval]
     have hrepr := congrArg Subtype.val (b.sum_repr ⟨a j, Submodule.subset_span ⟨j, rfl⟩⟩)
@@ -733,7 +738,7 @@ theorem exists_padRightZero_mul_unit_of_rankWeight_eq (F : Type*) [Field F] {E :
     calc a j
         = ∑ s : Fin l, (b.equivFun ⟨a j, Submodule.subset_span ⟨j, rfl⟩⟩ s) • (b s : E) :=
             hrepr.symm
-      _ = ∑ s : Fin l, Q ⟨s, s.2.trans_le hl⟩ j • a' s := by
+      _ = ∑ s : Fin l, Q ⟨s, s.isLt.trans_le hl⟩ j • a' s := by
             refine Finset.sum_congr rfl fun s _ ↦ ?_
             rw [hQ_col s]
       _ = ∑ i : Fin n, g i := hsum_fin.symm
@@ -884,7 +889,7 @@ theorem le_rankWeight_of_mem_gabidulinCode [Fintype ι] {k : ℕ} {a : ι → E}
     ext t
     have hbt := congrFun hlam_b (emb t)
     have hge : rankWeight F E ce ≤ ((emb t : Fin n) : ℕ) := by
-      have : l ≤ ((emb t : Fin n) : ℕ) := Nat.le_add_right l t.1
+      have : l ≤ ((emb t : Fin n) : ℕ) := Nat.le_add_right l t.val
       omega
     rw [padRightZero_apply_ge n c' hge] at hbt
     simpa [Matrix.vecMul_eq_sum, FiniteField.mooreMatrix_apply, emb] using hbt

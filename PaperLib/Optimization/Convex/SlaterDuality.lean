@@ -38,6 +38,11 @@ concave maximization formulation and strict duality-gap sharpness witnesses.
 * `Optimization.exists_slater_strong_duality_real`, `Optimization.slater_strict_duality_gap_real`:
   concrete real witnesses for Slater strong duality (including unattained primal infimum) and a
   strict duality gap when Slater's condition fails.
+
+## References
+
+* Gokberk Yaylali, Dionysios S. Kalogerias, *Stochastic Resource Allocation via Dual Tail
+  Waterfilling*, arXiv:2312.01251 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

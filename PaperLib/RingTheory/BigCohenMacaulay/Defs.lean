@@ -32,8 +32,8 @@ Cohen–Macaulayness with respect to every system of parameters.
 
 We also prove invariance under `R`-linear equivalences across module universes and `ModuleCat`
 isomorphisms, stability of balanced big Cohen–Macaulayness under permutations and positive powers
-of systems of parameters, concatenation splitting of regular sequences
-(`RingTheory.Sequence.isRegular_append_iff`), descent of big Cohen–Macaulayness modulo the initial
+of systems of parameters, quotient-ring concatenation splitting of regular sequences
+(`RingTheory.Sequence.isRegular_append_iff'`), descent of big Cohen–Macaulayness modulo the initial
 parameter (`Module.IsBigCohenMacaulay.quotSMulTop`), direct-sum (`M × N`) stability for weakly
 regular sequences, regular sequences, big Cohen–Macaulay modules, balanced big Cohen–Macaulay
 modules, and maximal-depth modules via the computable quotient isomorphism `QuotSMulTop.prodEquiv`,
@@ -59,7 +59,7 @@ and `Localization.AtPrime (Ideal.span {(2 : ℤ)})`.
 * `Module.IsBalancedBigCohenMacaulay.isBigCohenMacaulay_of_perm`,
   `Module.IsBalancedBigCohenMacaulay.isBigCohenMacaulay_map_pow`: permutation and positive-power
   stability of parameter sequences on balanced big Cohen–Macaulay modules.
-* `RingTheory.Sequence.isRegular_append_iff`,
+* `RingTheory.Sequence.isRegular_append_iff'`,
   `IsLocalRing.IsListSystemOfParameters.map_quotientMk_of_cons`,
   `Module.IsBigCohenMacaulay.quotSMulTop`, `Module.IsBigCohenMacaulay.isRegular_take`,
   `Module.IsBigCohenMacaulay.isRegular_quot_of_append`: prefix and quotient stability of regular
@@ -420,24 +420,6 @@ end EquivInvariance
 /-! ### Permutation, power, concatenation, quotient, and direct-sum stability -/
 
 section AppendAndQuotient
-
-/-- A concatenation `rs₁ ++ rs₂` is `M`-regular if and only if `rs₁` is `M`-regular and `rs₂` is
-regular on `M ⧸ (Ideal.ofList rs₁ • ⊤)`. -/
-theorem RingTheory.Sequence.isRegular_append_iff {R : Type u} [CommRing R] (M : Type v)
-    [AddCommGroup M] [Module R M] (rs₁ rs₂ : List R) :
-    RingTheory.Sequence.IsRegular M (rs₁ ++ rs₂) ↔
-      RingTheory.Sequence.IsRegular M rs₁ ∧
-        RingTheory.Sequence.IsRegular (M ⧸ (Ideal.ofList rs₁ • ⊤ : Submodule R M)) rs₂ := by
-  induction rs₁ generalizing M with
-  | nil =>
-    let e : (M ⧸ (Ideal.ofList ([] : List R) • ⊤ : Submodule R M)) ≃ₗ[R] M :=
-      Submodule.quotEquivOfEqBot _ (by rw [Ideal.ofList_nil, Submodule.bot_smul])
-    rw [List.nil_append, e.isRegular_congr rs₂]
-    exact ⟨fun h ↦ ⟨have := h.nontrivial; RingTheory.Sequence.IsRegular.nil R M, h⟩, fun h ↦ h.2⟩
-  | cons r rs₁ ih =>
-    let e := Submodule.quotOfListConsSMulTopEquivQuotSMulTopInner M r rs₁
-    rw [List.cons_append, RingTheory.Sequence.isRegular_cons_iff,
-      RingTheory.Sequence.isRegular_cons_iff, ih, ← and_assoc, ← e.isRegular_congr rs₂]
 
 /-- Quotient-ring form of `RingTheory.Sequence.isRegular_append_iff`: `rs₁ ++ rs₂` is `M`-regular if
 and only if `rs₁` is `M`-regular and the image of `rs₂` in `R ⧸ Ideal.ofList rs₁` is regular on

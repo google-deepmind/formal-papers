@@ -34,6 +34,11 @@ alphabet `A`.
 * `SymbolicDynamics.FullShift.zdUniformMeasure`,
   `SymbolicDynamics.FullShift.eq_zdUniformMeasure_of_zdMeasureEntropy_eq_log_card` — uniform
   Bernoulli product measure and uniqueness of the measure of maximal entropy on the full shift.
+
+## References
+
+* J. -R. Chazottes, T. Kucherenko, A. Quas, *Freezing Phase Transitions for Lattice Systems and
+  Higher-Dimensional Subshifts*, arXiv:2504.20881 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -312,16 +317,16 @@ variable {A : Type*} {d : ℕ}
 
 /-- The set of `Λ`-patterns appearing in configurations of `S ⊆ A^(ℤ^d)`. -/
 def zdBoxPatterns (S : Set ((Fin d → ℤ) → A)) (Λ : Finset (Fin d → ℤ)) : Set (Λ → A) :=
-  (fun x (j : Λ) ↦ x j.1) '' S
+  (fun x (j : Λ) ↦ x j.val) '' S
 
 /-- Definitional unfolding of `zdBoxPatterns`. -/
 lemma zdBoxPatterns_def (S : Set ((Fin d → ℤ) → A)) (Λ : Finset (Fin d → ℤ)) :
-    zdBoxPatterns S Λ = (fun x (j : Λ) ↦ x j.1) '' S := by rfl
+    zdBoxPatterns S Λ = (fun x (j : Λ) ↦ x j.val) '' S := by rfl
 
 /-- Membership characterization for `zdBoxPatterns`. -/
 @[simp]
 lemma mem_zdBoxPatterns {S : Set ((Fin d → ℤ) → A)} {Λ : Finset (Fin d → ℤ)} {w : Λ → A} :
-    w ∈ zdBoxPatterns S Λ ↔ ∃ x ∈ S, ∀ j : Λ, x j.1 = w j := by
+    w ∈ zdBoxPatterns S Λ ↔ ∃ x ∈ S, ∀ j : Λ, x j.val = w j := by
   simp [zdBoxPatterns_def, funext_iff]
 
 /-- Monotonicity of `zdBoxPatterns` in the configuration set. -/
@@ -341,7 +346,7 @@ lemma zdBoxPatterns_univ [Nonempty A] (Λ : Finset (Fin d → ℤ)) :
   ext w
   simp only [mem_zdBoxPatterns, Set.mem_univ, true_and, iff_true]
   refine ⟨fun j ↦ if hj : j ∈ Λ then w ⟨j, hj⟩ else Classical.arbitrary A, fun j ↦ ?_⟩
-  simp [j.2]
+  simp [j.property]
 
 /-- Shift invariance of `zdBoxPatterns` cardinality for a shift-invariant set. -/
 lemma card_zdBoxPatterns_image_add {S : Set ((Fin d → ℤ) → A)}
@@ -351,22 +356,23 @@ lemma card_zdBoxPatterns_image_add {S : Set ((Fin d → ℤ) → A)}
   classical
   refine Nat.card_congr
     { toFun := fun ⟨w, hw⟩ ↦
-        ⟨fun j ↦ w ⟨j.1 + v, Finset.mem_image_of_mem (· + v) j.2⟩, by
+        ⟨fun j ↦ w ⟨j.val + v, Finset.mem_image_of_mem (· + v) j.property⟩, by
           obtain ⟨x, hx, hxw⟩ := mem_zdBoxPatterns.mp hw
           refine mem_zdBoxPatterns.mpr ⟨shift v x, hinv v hx, fun j ↦ ?_⟩
-          simpa [shift_apply, add_comm] using hxw ⟨j.1 + v, Finset.mem_image_of_mem _ j.2⟩⟩
+          simpa [shift_apply, add_comm] using
+            hxw ⟨j.val + v, Finset.mem_image_of_mem _ j.property⟩⟩
       invFun := fun ⟨w, hw⟩ ↦
-        ⟨fun k ↦ w ⟨k.1 - v, by
-          obtain ⟨j, hj, hjk⟩ := Finset.mem_image.mp k.2
-          have : k.1 - v = j := by rw [← hjk, add_sub_cancel_right]
+        ⟨fun k ↦ w ⟨k.val - v, by
+          obtain ⟨j, hj, hjk⟩ := Finset.mem_image.mp k.property
+          have : k.val - v = j := by rw [← hjk, add_sub_cancel_right]
           rwa [this]⟩, by
           obtain ⟨x, hx, hxw⟩ := mem_zdBoxPatterns.mp hw
           refine mem_zdBoxPatterns.mpr ⟨shift (-v) x, hinv (-v) hx, fun k ↦ ?_⟩
-          have hk : k.1 - v ∈ Λ := by
-            obtain ⟨j, hj, hjk⟩ := Finset.mem_image.mp k.2
-            have : k.1 - v = j := by rw [← hjk, add_sub_cancel_right]
+          have hk : k.val - v ∈ Λ := by
+            obtain ⟨j, hj, hjk⟩ := Finset.mem_image.mp k.property
+            have : k.val - v = j := by rw [← hjk, add_sub_cancel_right]
             rwa [this]
-          simpa [shift_apply, sub_eq_add_neg, add_comm] using hxw ⟨k.1 - v, hk⟩⟩
+          simpa [shift_apply, sub_eq_add_neg, add_comm] using hxw ⟨k.val - v, hk⟩⟩
       left_inv := by
         rintro ⟨w, hw⟩
         ext k
@@ -384,12 +390,14 @@ lemma card_zdBoxPatterns_union_le [Finite A] (S : Set ((Fin d → ℤ) → A))
   classical
   let f : zdBoxPatterns S (Λ₁ ∪ Λ₂) → zdBoxPatterns S Λ₁ × zdBoxPatterns S Λ₂ :=
     fun ⟨w, hw⟩ ↦
-      (⟨fun j ↦ w ⟨j.1, Finset.mem_union_left Λ₂ j.2⟩, by
+      (⟨fun j ↦ w ⟨j.val, Finset.mem_union_left Λ₂ j.property⟩, by
           obtain ⟨x, hx, hxw⟩ := mem_zdBoxPatterns.mp hw
-          exact mem_zdBoxPatterns.mpr ⟨x, hx, fun j ↦ hxw ⟨j.1, Finset.mem_union_left Λ₂ j.2⟩⟩⟩,
-       ⟨fun j ↦ w ⟨j.1, Finset.mem_union_right Λ₁ j.2⟩, by
+          exact mem_zdBoxPatterns.mpr
+            ⟨x, hx, fun j ↦ hxw ⟨j.val, Finset.mem_union_left Λ₂ j.property⟩⟩⟩,
+       ⟨fun j ↦ w ⟨j.val, Finset.mem_union_right Λ₁ j.property⟩, by
           obtain ⟨x, hx, hxw⟩ := mem_zdBoxPatterns.mp hw
-          exact mem_zdBoxPatterns.mpr ⟨x, hx, fun j ↦ hxw ⟨j.1, Finset.mem_union_right Λ₁ j.2⟩⟩⟩)
+          exact mem_zdBoxPatterns.mpr
+            ⟨x, hx, fun j ↦ hxw ⟨j.val, Finset.mem_union_right Λ₁ j.property⟩⟩⟩)
   have hinj : Function.Injective f := by
     rintro ⟨w₁, hw₁⟩ ⟨w₂, hw₂⟩ h
     ext ⟨j, hj⟩
@@ -525,7 +533,7 @@ theorem tendsto_log_zdLanguageCard_div_zdTopEntropy [Finite A] [TopologicalSpace
     have hcard : Nat.card (zdBoxPatterns X₀.carrier ∅) = 1 := by
       obtain ⟨x, hx⟩ := hX₀
       have : Unique (zdBoxPatterns X₀.carrier ∅) :=
-        ⟨⟨⟨fun j ↦ x j.1, mem_zdBoxPatterns.mpr ⟨x, hx, fun _ ↦ rfl⟩⟩⟩, fun ⟨w, _⟩ ↦ by
+        ⟨⟨⟨fun j ↦ x j.val, mem_zdBoxPatterns.mpr ⟨x, hx, fun _ ↦ rfl⟩⟩⟩, fun ⟨w, _⟩ ↦ by
           ext ⟨j, hj⟩
           exact absurd hj (Finset.notMem_empty j)⟩
       exact Nat.card_unique
@@ -581,7 +589,7 @@ theorem zdTopEntropy_lt_log_card_of_ne_top [Fintype A] [TopologicalSpace A]
   have hk1 : 1 ≤ k := by omega
   let shiftVec : Fin d → ℤ := fun _ ↦ -(M : ℤ)
   let x₁ : (Fin d → ℤ) → A := shift shiftVec x₀
-  let w₀ : ergBox d k → A := fun j ↦ x₁ j.1
+  let w₀ : ergBox d k → A := fun j ↦ x₁ j.val
   have hw₀_notMem : w₀ ∉ zdBoxPatterns X₀.carrier (ergBox d k) := by
     intro hw₀
     obtain ⟨y, hyX₀, hyw⟩ := mem_zdBoxPatterns.mp hw₀
@@ -640,16 +648,16 @@ variable {A : Type*} {d : ℕ}
 
 /-- The cylinder set of configurations restricting to `w : Λ → A` on `Λ`. -/
 def boxCylinder (Λ : Finset (Fin d → ℤ)) (w : Λ → A) : Set ((Fin d → ℤ) → A) :=
-  {x | ∀ j : Λ, x j.1 = w j}
+  {x | ∀ j : Λ, x j.val = w j}
 
 /-- Definitional unfolding of `boxCylinder`. -/
 lemma boxCylinder_def (Λ : Finset (Fin d → ℤ)) (w : Λ → A) :
-    boxCylinder Λ w = {x | ∀ j : Λ, x j.1 = w j} := by rfl
+    boxCylinder Λ w = {x | ∀ j : Λ, x j.val = w j} := by rfl
 
 /-- Membership characterization for `boxCylinder`. -/
 @[simp]
 lemma mem_boxCylinder {Λ : Finset (Fin d → ℤ)} {w : Λ → A} {x : (Fin d → ℤ) → A} :
-    x ∈ boxCylinder Λ w ↔ ∀ j : Λ, x j.1 = w j := by rfl
+    x ∈ boxCylinder Λ w ↔ ∀ j : Λ, x j.val = w j := by rfl
 
 /-- `boxCylinder Λ w` equals a finite `Set.pi` of singletons. -/
 lemma boxCylinder_eq_set_pi (Λ : Finset (Fin d → ℤ)) (w : Λ → A) :
@@ -692,7 +700,7 @@ lemma boxCylinder_injective [Nonempty A] (Λ : Finset (Fin d → ℤ)) :
   classical
   intro w₁ w₂ h
   let x : (Fin d → ℤ) → A := fun j ↦ if hj : j ∈ Λ then w₁ ⟨j, hj⟩ else Classical.arbitrary A
-  have hx₁ : x ∈ boxCylinder Λ w₁ := fun j ↦ by simp [x, j.2]
+  have hx₁ : x ∈ boxCylinder Λ w₁ := fun j ↦ by simp [x, j.property]
   have hx₂ : x ∈ boxCylinder Λ w₂ := h ▸ hx₁
   ext j
   exact (hx₁ j).symm.trans (hx₂ j)
@@ -727,7 +735,7 @@ theorem isMeasurablePartition_boxPartition [Fintype A] [MeasurableSpace A]
     exact disjoint_boxCylinder fun h ↦ hne (congrArg (boxCylinder Λ) h)
   · ext x
     simp only [Set.mem_iUnion, exists_prop, Set.mem_univ, iff_true, mem_boxPartition]
-    exact ⟨boxCylinder Λ (fun j ↦ x j.1), ⟨fun j ↦ x j.1, rfl⟩, fun _ ↦ rfl⟩
+    exact ⟨boxCylinder Λ (fun j ↦ x j.val), ⟨fun j ↦ x j.val, rfl⟩, fun _ ↦ rfl⟩
 
 /-- `setFamilyEntropy` of `boxPartition A d Λ` expressed as a sum over all patterns `w : Λ → A`. -/
 theorem setFamilyEntropy_boxPartition [Fintype A] [Nonempty A] [MeasurableSpace A]
@@ -756,7 +764,7 @@ theorem setFamilyEntropy_boxPartition_union_le [Fintype A] [Nonempty A] [Measura
     obtain ⟨w₂, rfl⟩ := mem_boxPartition.mp hC₂
     by_cases hne : (boxCylinder Λ₁ w₁ ∩ boxCylinder Λ₂ w₂).Nonempty
     · obtain ⟨x, hx₁, hx₂⟩ := hne
-      refine ⟨boxCylinder (Λ₁ ∪ Λ₂) (fun j ↦ x j.1), mem_boxPartition.mpr ⟨_, rfl⟩, ?_⟩
+      refine ⟨boxCylinder (Λ₁ ∪ Λ₂) (fun j ↦ x j.val), mem_boxPartition.mpr ⟨_, rfl⟩, ?_⟩
       intro y ⟨hy₁, hy₂⟩ ⟨j, hj⟩
       rcases Finset.mem_union.mp hj with hj1 | hj2
       · exact (hy₁ ⟨j, hj1⟩).trans (hx₁ ⟨j, hj1⟩).symm
@@ -789,10 +797,10 @@ theorem setFamilyEntropy_boxPartition_image_add [Fintype A] [Nonempty A] [Measur
   classical
   rw [setFamilyEntropy_boxPartition, setFamilyEntropy_boxPartition]
   let e : (Λ.image (· + v) → A) ≃ (Λ → A) :=
-    { toFun := fun w j ↦ w ⟨j.1 + v, Finset.mem_image_of_mem (· + v) j.2⟩
-      invFun := fun w k ↦ w ⟨k.1 - v, by
-        obtain ⟨j, hj, hjk⟩ := Finset.mem_image.mp k.2
-        have : k.1 - v = j := by rw [← hjk, add_sub_cancel_right]
+    { toFun := fun w j ↦ w ⟨j.val + v, Finset.mem_image_of_mem (· + v) j.property⟩
+      invFun := fun w k ↦ w ⟨k.val - v, by
+        obtain ⟨j, hj, hjk⟩ := Finset.mem_image.mp k.property
+        have : k.val - v = j := by rw [← hjk, add_sub_cancel_right]
         rwa [this]⟩
       left_inv := fun w ↦ by ext k; simp
       right_inv := fun w ↦ by ext j; simp }
@@ -1169,30 +1177,30 @@ theorem isZdShiftInvariant_zdUniformMeasure (A : Type*) [Fintype A] [Nonempty A]
     have hcyl_meas :
         MeasurableSet (MeasureTheory.cylinder (α := fun _ : Fin d → ℤ ↦ A) Λ S) := by
       rw [MeasureTheory.cylinder]
-      exact hS.preimage (Measurable.of_eval fun j ↦ measurable_pi_apply j.1)
+      exact hS.preimage (Measurable.of_eval fun j ↦ measurable_pi_apply j.val)
     rw [Measure.map_apply hmeas hcyl_meas]
     have hpre : shift v ⁻¹' MeasureTheory.cylinder Λ S =
         MeasureTheory.cylinder (Λ.image (· + v))
           ((fun (f : Λ.image (· + v) → A) (j : Λ) ↦
-            f ⟨j.1 + v, Finset.mem_image_of_mem (· + v) j.2⟩) ⁻¹' S) := by
+            f ⟨j.val + v, Finset.mem_image_of_mem (· + v) j.property⟩) ⁻¹' S) := by
       ext x
       simp only [Set.mem_preimage, MeasureTheory.mem_cylinder]
       have hfn : Λ.restrict (shift v x) =
           fun j ↦ (Λ.image (· + v)).restrict x
-            ⟨j.1 + v, Finset.mem_image_of_mem (· + v) j.2⟩ := by
+            ⟨j.val + v, Finset.mem_image_of_mem (· + v) j.property⟩ := by
         ext j; simp [Finset.restrict, shift_apply, add_comm]
       rw [hfn]
     have hS' : MeasurableSet ((fun (f : Λ.image (· + v) → A) (j : Λ) ↦
-        f ⟨j.1 + v, Finset.mem_image_of_mem (· + v) j.2⟩) ⁻¹' S) :=
+        f ⟨j.val + v, Finset.mem_image_of_mem (· + v) j.property⟩) ⁻¹' S) :=
       hS.preimage (Measurable.of_eval fun j ↦ measurable_pi_apply _)
     rw [hpre, zdUniformMeasure_def,
       Measure.infinitePi_cylinder (fun _ ↦ uniformAlphabetMeasure A) hS',
       Measure.infinitePi_cylinder (fun _ ↦ uniformAlphabetMeasure A) hS]
     let idx : Λ ≃ Λ.image (· + v) :=
-      { toFun := fun j ↦ ⟨j.1 + v, Finset.mem_image_of_mem (· + v) j.2⟩
-        invFun := fun k ↦ ⟨k.1 - v, by
-          obtain ⟨j, hj, hjk⟩ := Finset.mem_image.mp k.2
-          have : k.1 - v = j := by rw [← hjk, add_sub_cancel_right]
+      { toFun := fun j ↦ ⟨j.val + v, Finset.mem_image_of_mem (· + v) j.property⟩
+        invFun := fun k ↦ ⟨k.val - v, by
+          obtain ⟨j, hj, hjk⟩ := Finset.mem_image.mp k.property
+          have : k.val - v = j := by rw [← hjk, add_sub_cancel_right]
           rwa [this]⟩
         left_inv := fun j ↦ by ext; simp
         right_inv := fun k ↦ by ext; simp }
@@ -1200,7 +1208,7 @@ theorem isZdShiftInvariant_zdUniformMeasure (A : Type*) [Fintype A] [Nonempty A]
       (fun _ : Λ ↦ uniformAlphabetMeasure A) idx.symm
     have hfun : ⇑(MeasurableEquiv.piCongrLeft (fun _ : Λ ↦ A) idx.symm) =
         fun (f : Λ.image (· + v) → A) (j : Λ) ↦
-          f ⟨j.1 + v, Finset.mem_image_of_mem (· + v) j.2⟩ := by
+          f ⟨j.val + v, Finset.mem_image_of_mem (· + v) j.property⟩ := by
       ext f j
       simp [MeasurableEquiv.piCongrLeft, Equiv.piCongrLeft, idx]
     rw [← hfun]
@@ -1366,9 +1374,9 @@ theorem eq_zdUniformMeasure_of_zdMeasureEntropy_eq_log_card {A : Type*} [Fintype
       intro i
       have := (mem_statBox.mp (hM v hv)) i
       simp only [Pi.add_apply, shiftV, n]; omega
-    let w' : Λ' → A := fun u ↦ w ⟨u.1 - shiftV, by
-      obtain ⟨v, hv, hvu⟩ := Finset.mem_image.mp u.2
-      have : u.1 - shiftV = v := by rw [← hvu, add_sub_cancel_right]
+    let w' : Λ' → A := fun u ↦ w ⟨u.val - shiftV, by
+      obtain ⟨v, hv, hvu⟩ := Finset.mem_image.mp u.property
+      have : u.val - shiftV = v := by rw [← hvu, add_sub_cancel_right]
       rwa [this]⟩
     have hpre : shift (-shiftV) ⁻¹' boxCylinder Λ' w' = boxCylinder Λ w := by
       ext x
@@ -1391,13 +1399,13 @@ theorem eq_zdUniformMeasure_of_zdMeasureEntropy_eq_log_card {A : Type*} [Fintype
         (hν (-shiftV)).measure_preimage (measurableSet_boxCylinder Λ' w').nullMeasurableSet]
     rw [hshift_eq μ hμ, hshift_eq (zdUniformMeasure A d) (isZdShiftInvariant_zdUniformMeasure A d)]
     let extSet : Finset (ergBox d n → A) :=
-      Finset.univ.filter fun u ↦ ∀ j : Λ', u ⟨j.1, hΛ'sub j.2⟩ = w' j
+      Finset.univ.filter fun u ↦ ∀ j : Λ', u ⟨j.val, hΛ'sub j.property⟩ = w' j
     have hdecomp : boxCylinder Λ' w' = ⋃ u ∈ extSet, boxCylinder (ergBox d n) u := by
       ext x
       simp only [mem_boxCylinder, Set.mem_iUnion, exists_prop, Finset.mem_filter, Finset.mem_univ,
         true_and, extSet]
-      exact ⟨fun hx ↦ ⟨fun j ↦ x j.1, fun j ↦ hx j, fun _ ↦ rfl⟩,
-        fun ⟨u, hu, hxu⟩ j ↦ (hxu ⟨j.1, hΛ'sub j.2⟩).trans (hu j)⟩
+      exact ⟨fun hx ↦ ⟨fun j ↦ x j.val, fun j ↦ hx j, fun _ ↦ rfl⟩,
+        fun ⟨u, hu, hxu⟩ j ↦ (hxu ⟨j.val, hΛ'sub j.property⟩).trans (hu j)⟩
     have hdisj : (extSet : Set (ergBox d n → A)).PairwiseDisjoint (boxCylinder (ergBox d n)) :=
       fun _ _ _ _ hne ↦ disjoint_boxCylinder hne
     rw [hdecomp, measure_biUnion_finset hdisj (fun u _ ↦ measurableSet_boxCylinder _ u),
@@ -1414,7 +1422,7 @@ theorem eq_zdUniformMeasure_of_zdMeasureEntropy_eq_log_card {A : Type*} [Fintype
     ext x
     simp only [MeasureTheory.mem_cylinder, Set.mem_iUnion, exists_prop, Finset.mem_filter,
       Finset.mem_univ, true_and, mem_boxCylinder, Sf]
-    exact ⟨fun hx ↦ ⟨fun j ↦ x j.1, hx, fun _ ↦ rfl⟩,
+    exact ⟨fun hx ↦ ⟨fun j ↦ x j.val, hx, fun _ ↦ rfl⟩,
       fun ⟨w, hw, hxw⟩ ↦ by convert hw; ext j; exact hxw j⟩
   have hdisj : (Sf : Set (Λ → A)).PairwiseDisjoint (boxCylinder Λ) :=
     fun _ _ _ _ hne ↦ disjoint_boxCylinder hne

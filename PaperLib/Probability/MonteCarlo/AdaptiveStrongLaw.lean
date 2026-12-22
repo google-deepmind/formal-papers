@@ -38,6 +38,12 @@ martingale-difference strong laws.
 * `ProbabilityTheory.exists_adaptiveMarkov_slln_bool_witness`,
   `ProbabilityTheory.exists_cesaro_diverge_when_harmonic_tv_diverges`: nontrivial positive and
   sharpness witnesses on `Bool`.
+
+## References
+
+* Isambi S. Mbalawata, Simo Särkkä, Matti Vihola, Heikki Haario, *Adaptive Metropolis Algorithm
+  Using Variational Bayesian Adaptive Kalman Filter*, arXiv:1308.5875 (2013) (source licensed
+  under CC BY 3.0).
 -/
 
 public section

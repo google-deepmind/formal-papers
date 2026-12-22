@@ -37,6 +37,11 @@ game on canonical `SimpleGraph` carriers, proved in Lean with standard axioms on
   `SimpleGraph.mbdOutcome_of_unique`, `SimpleGraph.mbd_bot_fin_one`,
   `SimpleGraph.mbdSecondNumber_pathGraph_two`, `SimpleGraph.mbdNumber_pathGraph_two`,
   `SimpleGraph.mbdOutcome_pathGraph_two`, `SimpleGraph.mbdOutcome_sum_bot_fin_one`.
+
+## References
+
+* Pakanun Dokyeesun, *Maker-Breaker domination game on Cartesian products of graphs*,
+  arXiv:2310.04103 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -386,17 +391,17 @@ private lemma sum_decomp_inl_step [Finite V] {G : SimpleGraph V} {H : SimpleGrap
         have hUne : (Finset.univ : Finset U).Nonempty :=
           ⟨⟨s₁₀, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hs₁₀⟩⟩, Finset.mem_univ _⟩
         have hex : ∀ u : U, ∃ ab : ℕ × ℕ, ab.1 + ab.2 = k ∧
-            G.DominatorWinsIn ab.1 (insert d₁ (Sum.inl ⁻¹' X)) (insert u.1 (Sum.inl ⁻¹' Y)) ∧
+            G.DominatorWinsIn ab.1 (insert d₁ (Sum.inl ⁻¹' X)) (insert u.val (Sum.inl ⁻¹' Y)) ∧
             H.DominatorWinsIn ab.2 (Sum.inr ⁻¹' X) (Sum.inr ⁻¹' Y) := fun u ↦ by
-          have hu_p := (Finset.mem_filter.mp u.2).2
-          have hu_un : Sum.inl u.1 ∉ insert (.inl d₁) X ∪ Y := by
+          have hu_p := (Finset.mem_filter.mp u.property).2
+          have hu_un : Sum.inl u.val ∉ insert (.inl d₁) X ∪ Y := by
             rintro ((h | hx) | hy)
             · exact hu_p (Or.inl (Or.inl (Sum.inl.inj h)))
             · exact hu_p (Or.inl (Or.inr hx))
             · exact hu_p (Or.inr hy)
           obtain ⟨a, b, hab, ha, hb⟩ := ih
             (Set.disjoint_insert_right.mpr ⟨fun hm ↦ hu_un (Or.inl hm), hXY_d⟩)
-            (hall (.inl u.1) hu_un)
+            (hall (.inl u.val) hu_un)
           rw [preimage_inl_insert_inl, preimage_inl_insert_inl] at ha
           rw [preimage_inr_insert_inl, preimage_inr_insert_inl] at hb
           exact ⟨(a, b), hab, ha, hb⟩
@@ -662,7 +667,7 @@ theorem mbdOutcome_sigmaGraph_eq_D {ι : Type*} [Finite ι] {W : ι → Type*}
     {G : ∀ i, SimpleGraph (W i)}
     (h : ∀ i, (G i).mbdOutcome = .D) : (sigmaGraph G).mbdOutcome = .D := by
   cases nonempty_fintype ι; classical
-  have hsub : ∀ s : Finset ι, (sigmaGraph (fun x : s ↦ G x.1)).mbdOutcome = .D := fun s ↦ by
+  have hsub : ∀ s : Finset ι, (sigmaGraph (fun x : s ↦ G x.val)).mbdOutcome = .D := fun s ↦ by
     induction s using Finset.induction_on with
     | empty =>
       exact ((sigmaGraph _).mbdOutcome_eq_D_iff_sGame).mpr
@@ -670,20 +675,21 @@ theorem mbdOutcome_sigmaGraph_eq_D {ι : Type*} [Finite ι] {W : ι → Type*}
     | insert a s ha ih =>
       let eqv : Option s ≃ ↑(insert a s) :=
         { toFun := fun o ↦ o.elim ⟨a, Finset.mem_insert_self a s⟩
-            fun x ↦ ⟨x.1, Finset.mem_insert_of_mem x.2⟩
-          invFun := fun y ↦ if hy : y.1 = a then none
-            else some ⟨y.1, (Finset.mem_insert.mp y.2).resolve_left hy⟩
+            fun x ↦ ⟨x.val, Finset.mem_insert_of_mem x.property⟩
+          invFun := fun y ↦ if hy : y.val = a then none
+            else some ⟨y.val, (Finset.mem_insert.mp y.property).resolve_left hy⟩
           left_inv := fun o ↦ by cases o with
             | none => simp
-            | some x => simp [ne_of_mem_of_not_mem x.2 ha]
+            | some x => simp [ne_of_mem_of_not_mem x.property ha]
           right_inv := fun y ↦ by
             dsimp only; split_ifs with hy
             · exact Subtype.ext hy.symm
             · rfl }
-      let iso₁ : sigmaGraph (fun x : ↑(insert a s) ↦ G x.1) ≃g
-          sigmaGraph (fun o : Option s ↦ G (eqv o).1) :=
+      let iso₁ : sigmaGraph (fun x : ↑(insert a s) ↦ G x.val) ≃g
+          sigmaGraph (fun o : Option s ↦ G (eqv o).val) :=
         (sigmaGraphCongrIso eqv fun _ ↦ Iso.refl).symm
-      rw [iso₁.mbdOutcome_eq, (sigmaGraphOptionIso (fun o : Option s ↦ G (eqv o).1)).mbdOutcome_eq]
+      rw [iso₁.mbdOutcome_eq,
+        (sigmaGraphOptionIso (fun o : Option s ↦ G (eqv o).val)).mbdOutcome_eq]
       exact mbdOutcome_sum_eq_D (h a) ih
   let eqvUniv : (Finset.univ : Finset ι) ≃ ι :=
     { toFun := Subtype.val, invFun := fun i ↦ ⟨i, Finset.mem_univ i⟩,
@@ -921,7 +927,9 @@ theorem mbd_bot_fin_one :
 
 /-- Complete outcome benchmark $o(K_1 \oplus K_1) = \mathcal{S}$. -/
 theorem mbdOutcome_sum_bot_fin_one :
-    ((⊥ : SimpleGraph (Fin 1)) ⊕g (⊥ : SimpleGraph (Fin 1))).mbdOutcome = .S := by simp
+    ((⊥ : SimpleGraph (Fin 1)) ⊕g (⊥ : SimpleGraph (Fin 1))).mbdOutcome = .S := by
+  rw [mbdOutcome_sum]
+  simp
 
 end BoxProdAndBenchmarks
 

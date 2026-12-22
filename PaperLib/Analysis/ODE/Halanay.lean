@@ -56,6 +56,12 @@ at the infimum of `{t ∈ [0, T] | w t > 0}`).
   `ODE.halanay_zero_delay_tight_witness`, `ODE.halanay_supercritical_counterexample`,
   `ODE.halanay_critical_perturbed_counterexample`, `ODE.halanay_large_delay_witness`,
   `ODE.halanay_neg_bound_counterexample`.
+
+## References
+
+* Nguyen Khoa Son, Nguyen Thi Hong, *Absolute exponential stability criteria of delay
+  time-varying systems with sector-bounded nonlinearity: a comparison approach*,
+  arXiv:2205.08796 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

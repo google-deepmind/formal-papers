@@ -44,6 +44,12 @@ Fredman--Khachiyan (1996) quasi-polynomial hypergraph dualization algorithm on f
 - `Finset.fkBound`, `Finset.one_le_fkBound`, `Finset.fkBound_mono`,
   `Finset.fkBound_rec_case_half`, `Finset.fkBound_rec_case_freq`: quasi-polynomial recursion bound
   and recurrence inequalities.
+
+## References
+
+* Lhouari Nourine, Simon Vilmin, *Hierarchical decompositions of implicational bases for the
+  enumeration of meet-irreducible elements*, arXiv:2202.05536 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -113,7 +119,7 @@ theorem minSets_eq_empty_iff {H : Finset (Finset V)} : H.minSets = ∅ ↔ H = �
   constructor
   · intro h
     by_contra hne
-    obtain ⟨A, hA⟩ := Finset.nonempty_iff_ne_empty.mpr hne
+    obtain ⟨A, hA⟩ := Finset.ne_empty_iff_nonempty.mp hne
     obtain ⟨B, hB, _⟩ := exists_mem_minSets_subset hA
     rw [h] at hB
     exact Finset.notMem_empty B hB
@@ -558,7 +564,7 @@ theorem badWeight_empty_univ_lt_of_no_frequent {F G : Finset (Finset V)}
     push Not at hle
     have hsum := pigeonhole_freq_of_mutuallyIntersecting hinter hA
     have hbound : k * A.sum (fun x ↦ (G.filter (x ∈ ·)).card) < A.card * G.card := by
-      have hAne : A.Nonempty := Finset.nonempty_iff_ne_empty.mpr (fun h ↦ hFne (h ▸ hA))
+      have hAne : A.Nonempty := Finset.ne_empty_iff_nonempty.mp (fun h ↦ hFne (h ▸ hA))
       rw [Finset.mul_sum]
       calc
         A.sum (fun x ↦ k * (G.filter (x ∈ ·)).card)
@@ -575,7 +581,7 @@ theorem badWeight_empty_univ_lt_of_no_frequent {F G : Finset (Finset V)}
     push Not at hle
     have hsum := pigeonhole_freq_of_mutuallyIntersecting hinter.symm hB
     have hbound : k * B.sum (fun x ↦ (F.filter (x ∈ ·)).card) < B.card * F.card := by
-      have hBne : B.Nonempty := Finset.nonempty_iff_ne_empty.mpr (fun h ↦ hGne (h ▸ hB))
+      have hBne : B.Nonempty := Finset.ne_empty_iff_nonempty.mp (fun h ↦ hGne (h ▸ hB))
       rw [Finset.mul_sum]
       calc
         B.sum (fun x ↦ k * (F.filter (x ∈ ·)).card)

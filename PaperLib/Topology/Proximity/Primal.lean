@@ -34,6 +34,11 @@ $\tau^\diamond$, and `[Nontrivial]` separation witnesses on $\mathbb{R}$.
   `Primal.uncountableCompl_ne_bot_real`, `Primal.uncountableCompl_ne_infiniteCompl_real`,
   `Primal.topology_infiniteCompl_eq_of_t1Space`, `Primal.topology_uncountableCompl_lt_real`:
   separation and strict-refinement witnesses on $\mathbb{R}$.
+
+## References
+
+* Ahmad Al-Omari, Murad Ozcog, Santanu Acharjee, *Primal-Proximity Spaces*, arXiv:2306.07977
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -437,7 +442,7 @@ topological closure: $A^\diamond(\mathrm{proper}) = \overline{A}$. -/
 lemma localFun_proper_eq_closure (A : Set X) :
     (proper X).localFun A = _root_.closure A := by
   ext x
-  simp only [mem_localFun_iff, mem_proper_iff, ne_eq, compl_univ_iff, ← Set.nonempty_iff_ne_empty,
+  simp only [mem_localFun_iff, mem_proper_iff, ne_eq, compl_univ_iff, ← Set.ne_empty_iff_nonempty,
     _root_.mem_closure_iff]
 
 /-- The **primal closure operator** $\mathrm{cl}^*(A) = A \cup A^\diamond(P)$ induced by a primal
@@ -604,7 +609,7 @@ theorem infiniteCompl_ne_proper_real : infiniteCompl ℝ ≠ proper ℝ := by
   intro h
   have hmem : ({0} : Set ℝ)ᶜ ∈ proper ℝ := by
     rw [mem_proper_iff, ne_eq, compl_univ_iff]
-    exact singleton_ne_empty 0
+    exact (singleton_nonempty 0).ne_empty
   rw [← h, mem_infiniteCompl_iff, compl_compl] at hmem
   exact hmem (finite_singleton 0)
 

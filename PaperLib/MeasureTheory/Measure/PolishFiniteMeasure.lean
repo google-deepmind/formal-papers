@@ -66,6 +66,12 @@ continuous nonnegative functions and the Giry subtype `MeasurableSpace`, extendi
   `MeasureTheory.FiniteMeasure.instNontrivialProbabilityMeasure`,
   `MeasureTheory.FiniteMeasure.nontrivial_probabilityMeasure_finiteMeasure_real`:
   polar homeomorphism on nonzero finite measures and non-vacuity witnesses.
+
+## References
+
+* Jasper Hoeksema, Oliver Tse, *Generalized gradient structures for measure-valued population
+  dynamics and their large-population limit*, arXiv:2207.00853 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -189,8 +195,8 @@ instance Sum.instHasOuterApproxClosed [TopologicalSpace X] [HasOuterApproxClosed
         dsimp only [ContinuousMap.coe_mk]
         have h1 : (g n z₁ : ℝ) ≤ 1 := mod_cast hg_le n z₁
         have h2 : (g n z₂ : ℝ) ≤ 1 := mod_cast hg_le n z₂
-        have h3 : (0 : ℝ) ≤ g n z₁ := (g n z₁).2
-        have h4 : (0 : ℝ) ≤ g n z₂ := (g n z₂).2
+        have h3 : (0 : ℝ) ≤ g n z₁ := (g n z₁).val_nonneg
+        have h4 : (0 : ℝ) ≤ g n z₂ := (g n z₂).val_nonneg
         exact abs_sub_le_iff.mpr ⟨by linarith, by linarith⟩
   refine ⟨fseq, hg_le, ?_, ?_⟩
   · rintro n (x | y) hz
@@ -335,7 +341,7 @@ theorem measurable_mass : Measurable (mass : FiniteMeasure X → ℝ≥0) := by
   have heq : (mass : FiniteMeasure X → ℝ≥0) =
       fun μ : FiniteMeasure X ↦ ((μ : Measure X) Set.univ).toNNReal := rfl
   rw [heq]
-  exact ((Measure.measurable_coe MeasurableSet.univ).comp measurable_subtype_coe).ennreal_toNNReal
+  exact ((Measure.measurable_coe MeasurableSet.univ).comp measurable_subtypeVal).ennreal_toNNReal
 
 /-- Giry measurability of `augmentedProbability` on any measurable space `X`. -/
 @[fun_prop]
@@ -356,7 +362,7 @@ theorem measurable_augmentedProbability :
   refine Measurable.mul ?_ ?_
   · exact ENNReal.continuous_coe.measurable.comp
       ((measurable_const.add measurable_mass).inv)
-  · exact ((Measure.measurable_coe hC'.1).comp measurable_subtype_coe).add measurable_const
+  · exact ((Measure.measurable_coe hC'.1).comp measurable_subtypeVal).add measurable_const
 
 /-- Giry measurability of `toMassAugmentedProbability` on any measurable space `X`. -/
 @[fun_prop]
@@ -461,7 +467,7 @@ private def extendZeroInr (f : X →ᵇ ℝ≥0) : (X ⊕ Unit) →ᵇ ℝ≥0 :
             abs_of_nonneg (NNReal.coe_nonneg (f x))] at hd
           exact hd
         · exact dist_nonneg
-      have hnn : ∀ z : X ⊕ Unit, (0 : ℝ) ≤ g z := fun z ↦ (g z).2
+      have hnn : ∀ z : X ⊕ Unit, (0 : ℝ) ≤ g z := fun z ↦ (g z).val_nonneg
       rw [NNReal.dist_eq]
       dsimp only [ContinuousMap.coe_mk]
       exact abs_sub_le_iff.mpr ⟨by linarith [hle z₁, hnn z₂], by linarith [hle z₂, hnn z₁]⟩
@@ -473,7 +479,7 @@ private def inrIndicatorBCNN : (X ⊕ Unit) →ᵇ ℝ≥0 :=
     1 fun z₁ z₂ ↦ by
       have hle : ∀ z : X ⊕ Unit, (g z : ℝ) ≤ 1 := by
         rintro (_ | _) <;> simp [g]
-      have hnn : ∀ z : X ⊕ Unit, (0 : ℝ) ≤ g z := fun z ↦ (g z).2
+      have hnn : ∀ z : X ⊕ Unit, (0 : ℝ) ≤ g z := fun z ↦ (g z).val_nonneg
       rw [NNReal.dist_eq]
       dsimp only [ContinuousMap.coe_mk]
       exact abs_sub_le_iff.mpr ⟨by linarith [hle z₁, hnn z₂], by linarith [hle z₂, hnn z₁]⟩
@@ -627,7 +633,7 @@ theorem _root_.Continuous.measurable_finiteMeasure {X α : Type*}
     exact FiniteMeasure.toMeasure_apply_eq_of_augmentedProbability (g a) hs
   rw [heq]
   exact (ENNReal.continuous_coe.measurable.comp (measurable_const.add hmass)).mul
-    ((Measure.measurable_coe hs.inl_image).comp hm.subtype_val)
+    ((Measure.measurable_coe hs.inl_image).comp hm.subtypeVal)
 
 /-- **Open sets are measurable in a hereditarily Lindelöf space of finite measures.** If
 `g : α → FiniteMeasure X` is a Giry-measurable topological inducing map and `α` is hereditarily
@@ -645,12 +651,12 @@ theorem _root_.Topology.IsInducing.opensMeasurableSpace_finiteMeasure {X α : Ty
     simp only [Φ, FiniteMeasure.toWeakDualBCNN_apply]
     exact ((Measure.measurable_lintegral
       (ENNReal.continuous_coe.measurable.comp f.continuous.measurable)).comp
-        hgm.subtype_val).ennreal_toNNReal
+        hgm.subtypeVal).ennreal_toNNReal
   refine ⟨MeasurableSpace.generateFrom_le fun U hU ↦ ?_⟩
   obtain ⟨W, hW, rfl⟩ := hΦ.isOpen_iff.1 hU
   have hcyl : ∀ a : Φ ⁻¹' W, ∃ V : Set α, IsOpen V ∧ MeasurableSet V ∧ (a : α) ∈ V ∧
       V ⊆ Φ ⁻¹' W := fun a ↦ by
-    obtain ⟨I, u, hu, hsub⟩ := isOpen_pi_iff.1 hW _ a.2
+    obtain ⟨I, u, hu, hsub⟩ := isOpen_pi_iff.1 hW _ a.property
     refine ⟨Φ ⁻¹' (I : Set (X →ᵇ ℝ≥0)).pi u, ?_, ?_, fun f hf ↦ (hu f hf).2,
       preimage_mono hsub⟩
     · exact (isOpen_set_pi I.finite_toSet fun f hf ↦ (hu f hf).1).preimage hΦ.continuous
@@ -756,7 +762,7 @@ measurable set `C ⊆ X`. -/
 theorem measurable_iff_forall_measurableSet_apply {T X : Type*} [MeasurableSpace T]
     [MeasurableSpace X] {f : T → FiniteMeasure X} :
     Measurable f ↔ ∀ C : Set X, MeasurableSet C → Measurable (fun t ↦ (f t : Measure X) C) :=
-  ⟨fun hf _ hC ↦ (Measure.measurable_coe hC).comp hf.subtype_val,
+  ⟨fun hf _ hC ↦ (Measure.measurable_coe hC).comp hf.subtypeVal,
     fun h ↦ (Measure.measurable_of_measurable_coe (fun t ↦ (f t : Measure X)) h).subtype_mk⟩
 
 /-- On a second-countable pseudometrizable Borel space `X`, a map `f : T → FiniteMeasure X` is
@@ -793,23 +799,23 @@ private lemma mass_smul_toFiniteMeasure {X : Type*} [MeasurableSpace X]
 
 private def neZeroNormalize (X : Type*) [MeasurableSpace X]
     (μ : {μ : FiniteMeasure X // μ ≠ 0}) : ProbabilityMeasure X :=
-  ⟨μ.1.mass⁻¹ • (μ.1 : Measure X), ⟨by
-    have hm : μ.1.mass ≠ 0 := μ.1.mass_ne_zero_iff.mpr μ.2
+  ⟨μ.val.mass⁻¹ • (μ.val : Measure X), ⟨by
+    have hm : μ.val.mass ≠ 0 := μ.val.mass_ne_zero_iff.mpr μ.property
     rw [smul_apply, Measure.nnreal_smul_coe_apply, ENNReal.coe_inv hm, ennreal_mass]
-    have hm' : (μ.1 : Measure X) Set.univ ≠ 0 := by
+    have hm' : (μ.val : Measure X) Set.univ ≠ 0 := by
       rwa [← ennreal_mass, ENNReal.coe_ne_zero]
     exact ENNReal.inv_mul_cancel hm' (measure_ne_top _ _)⟩⟩
 
 private def polarToFun (X : Type*) [MeasurableSpace X]
     (μ : {μ : FiniteMeasure X // μ ≠ 0}) : ProbabilityMeasure X × Set.Ioi (0 : ℝ≥0) :=
-  (neZeroNormalize X μ, ⟨μ.1.mass,
-    mem_Ioi.mpr (lt_of_le_of_ne zero_le (μ.1.mass_ne_zero_iff.mpr μ.2).symm)⟩)
+  (neZeroNormalize X μ, ⟨μ.val.mass,
+    mem_Ioi.mpr (lt_of_le_of_ne zero_le (μ.val.mass_ne_zero_iff.mpr μ.property).symm)⟩)
 
 private def polarInvFun (X : Type*) [MeasurableSpace X]
     (pm : ProbabilityMeasure X × Set.Ioi (0 : ℝ≥0)) : {μ : FiniteMeasure X // μ ≠ 0} :=
   ⟨(pm.2 : ℝ≥0) • pm.1.toFiniteMeasure, by
     rw [← mass_ne_zero_iff, mass_smul_toFiniteMeasure]
-    exact (mem_Ioi.mp pm.2.2).ne'⟩
+    exact (mem_Ioi.mp pm.2.property).ne'⟩
 
 /-- On any topological space `X` with measurable open sets, the nonzero finite measures
 `{μ : FiniteMeasure X // μ ≠ 0}` are homeomorphic via mass normalization to
@@ -820,39 +826,39 @@ def neZeroHomeomorphProbabilityMeasureProdIoi (X : Type*) [TopologicalSpace X]
   toFun := polarToFun X
   invFun := polarInvFun X
   left_inv μ := by
-    have hm : μ.1.mass ≠ 0 := μ.1.mass_ne_zero_iff.mpr μ.2
+    have hm : μ.val.mass ≠ 0 := μ.val.mass_ne_zero_iff.mpr μ.property
     ext1
     ext s hs
-    change (μ.1.mass • (μ.1.mass⁻¹ • (μ.1 : Measure X))) s = (μ.1 : Measure X) s
+    change (μ.val.mass • (μ.val.mass⁻¹ • (μ.val : Measure X))) s = (μ.val : Measure X) s
     rw [smul_smul, mul_inv_cancel₀ hm, one_smul]
   right_inv pm := by
-    have hm_ne : (pm.2 : ℝ≥0) ≠ 0 := (mem_Ioi.mp pm.2.2).ne'
+    have hm_ne : (pm.2 : ℝ≥0) ≠ 0 := (mem_Ioi.mp pm.2.property).ne'
     refine Prod.ext ?_ (Subtype.ext (mass_smul_toFiniteMeasure pm.1 pm.2))
     ext s hs
     change ((((pm.2 : ℝ≥0) • pm.1.toFiniteMeasure).mass⁻¹ •
       ((pm.2 : ℝ≥0) • (pm.1 : Measure X))) : Measure X) s = (pm.1 : Measure X) s
     rw [mass_smul_toFiniteMeasure, smul_smul, inv_mul_cancel₀ hm_ne, one_smul]
   continuous_toFun := by
-    refine Continuous.prodMk ?_ ((continuous_mass.comp continuous_subtype_val).subtype_mk _)
+    refine Continuous.prodMk ?_ ((continuous_mass.comp continuous_subtypeVal).subtype_mk _)
     rw [ProbabilityMeasure.continuous_iff_forall_continuous_lintegral]
     intro f
     have heq : (fun μ : {μ : FiniteMeasure X // μ ≠ 0} ↦
         ∫⁻ x, f x ∂(neZeroNormalize X μ : Measure X)) =
         fun μ : {μ : FiniteMeasure X // μ ≠ 0} ↦
-          (((μ.1.mass⁻¹ * μ.1.testAgainstNN f : ℝ≥0) : ℝ≥0∞)) := by
+          (((μ.val.mass⁻¹ * μ.val.testAgainstNN f : ℝ≥0) : ℝ≥0∞)) := by
       ext μ
-      change ∫⁻ x, f x ∂(μ.1.mass⁻¹ • (μ.1 : Measure X)) = _
+      change ∫⁻ x, f x ∂(μ.val.mass⁻¹ • (μ.val : Measure X)) = _
       rw [lintegral_smul_measure, ENNReal.smul_def, smul_eq_mul, ENNReal.coe_mul,
         testAgainstNN_coe_eq]
     rw [heq]
     refine ENNReal.continuous_coe.comp ?_
-    have hmass_ne : ∀ μ : {μ : FiniteMeasure X // μ ≠ 0}, μ.1.mass ≠ 0 :=
-      fun μ ↦ μ.1.mass_ne_zero_iff.mpr μ.2
-    exact ((continuous_mass.comp continuous_subtype_val).inv₀ hmass_ne).mul
-      ((continuous_testAgainstNN_eval f).comp continuous_subtype_val)
+    have hmass_ne : ∀ μ : {μ : FiniteMeasure X // μ ≠ 0}, μ.val.mass ≠ 0 :=
+      fun μ ↦ μ.val.mass_ne_zero_iff.mpr μ.property
+    exact ((continuous_mass.comp continuous_subtypeVal).inv₀ hmass_ne).mul
+      ((continuous_testAgainstNN_eval f).comp continuous_subtypeVal)
   continuous_invFun := by
     refine Continuous.subtype_mk ?_ _
-    exact (continuous_subtype_val.comp continuous_snd).smul
+    exact (continuous_subtypeVal.comp continuous_snd).smul
       (ProbabilityMeasure.toFiniteMeasure_continuous.comp continuous_fst)
 
 /-- Underlying `Measure X` of the normalized probability component of
@@ -861,7 +867,7 @@ theorem neZeroHomeomorphProbabilityMeasureProdIoi_apply_fst_toMeasure {X : Type*
     [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
     (μ : {μ : FiniteMeasure X // μ ≠ 0}) :
     ((neZeroHomeomorphProbabilityMeasureProdIoi X μ).1 : Measure X) =
-      μ.1.mass⁻¹ • (μ.1 : Measure X) := by
+      μ.val.mass⁻¹ • (μ.val : Measure X) := by
   rfl
 
 /-- First projection of `neZeroHomeomorphProbabilityMeasureProdIoi X μ`, equal to `μ.1.normalize`
@@ -870,16 +876,16 @@ when `X` is nonempty. -/
 theorem neZeroHomeomorphProbabilityMeasureProdIoi_apply_fst {X : Type*} [TopologicalSpace X]
     [Nonempty X] [MeasurableSpace X] [OpensMeasurableSpace X]
     (μ : {μ : FiniteMeasure X // μ ≠ 0}) :
-    (neZeroHomeomorphProbabilityMeasureProdIoi X μ).1 = μ.1.normalize := by
+    (neZeroHomeomorphProbabilityMeasureProdIoi X μ).1 = μ.val.normalize := by
   ext s hs
   rw [neZeroHomeomorphProbabilityMeasureProdIoi_apply_fst_toMeasure,
-    μ.1.toMeasure_normalize_eq_of_ne_zero μ.2]
+    μ.val.toMeasure_normalize_eq_of_ne_zero μ.property]
 
 /-- Second projection of `neZeroHomeomorphProbabilityMeasureProdIoi X μ`, equal to `μ.1.mass`. -/
 @[simp, grind =]
 theorem neZeroHomeomorphProbabilityMeasureProdIoi_apply_snd_coe {X : Type*} [TopologicalSpace X]
     [MeasurableSpace X] [OpensMeasurableSpace X] (μ : {μ : FiniteMeasure X // μ ≠ 0}) :
-    ((neZeroHomeomorphProbabilityMeasureProdIoi X μ).2 : ℝ≥0) = μ.1.mass := by
+    ((neZeroHomeomorphProbabilityMeasureProdIoi X μ).2 : ℝ≥0) = μ.val.mass := by
   rfl
 
 /-- Inverse evaluation of `neZeroHomeomorphProbabilityMeasureProdIoi X`, scaling `pm.1` by `pm.2`.

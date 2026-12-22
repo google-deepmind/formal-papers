@@ -77,7 +77,7 @@ private theorem path_trans_lt_one {X : Type*} [TopologicalSpace X] {x y z : X}
       ∃ v : unitInterval, (v : ℝ) = 2 * (u : ℝ) - 1 ∧ (v : ℝ) < 1 ∧ (α.trans β) u = β v) := by
   by_cases hlt : (u : ℝ) < 1 / 2
   · left
-    refine ⟨hlt, ⟨2 * (u : ℝ), by linarith [u.2.1], by linarith⟩, rfl, by linarith, ?_⟩
+    refine ⟨hlt, ⟨2 * (u : ℝ), by linarith [u.property.1], by linarith⟩, rfl, by linarith, ?_⟩
     rw [Path.trans_apply, dite_eq_left hlt.le]
   · push Not at hlt
     right
@@ -85,7 +85,7 @@ private theorem path_trans_lt_one {X : Type*} [TopologicalSpace X] {x y z : X}
     rw [Path.trans_apply]
     by_cases heq : (u : ℝ) = 1 / 2
     · rw [dite_eq_left heq.le]
-      have h1 : (⟨2 * (u : ℝ), by linarith [u.2.1], by linarith⟩ : unitInterval) = 1 :=
+      have h1 : (⟨2 * (u : ℝ), by linarith [u.property.1], by linarith⟩ : unitInterval) = 1 :=
         Subtype.ext (by dsimp; linarith)
       have h0 : (⟨2 * (u : ℝ) - 1, by linarith, by linarith⟩ : unitInterval) = 0 :=
         Subtype.ext (by dsimp; linarith)
@@ -273,7 +273,7 @@ private def handleCornerDecode {g : ℕ} (hg : 2 ≤ g) (j : Fin g) (u : unitInt
       {w : unitInterval // (w : ℝ) < 1} :=
   if h1 : (u : ℝ) < 1 / 2 then
     (handleDual hg j, ⟨4 * j.val + 1, by omega, by omega⟩,
-      ⟨⟨2 * (u : ℝ), by linarith [u.2.1], by linarith⟩, by dsimp; linarith⟩)
+      ⟨⟨2 * (u : ℝ), by linarith [u.property.1], by linarith⟩, by dsimp; linarith⟩)
   else if h2 : (u : ℝ) < 3 / 4 then
     (handleDual hg j * (handleCuff hg j)⁻¹, ⟨4 * j.val + 2, by omega, by omega⟩,
       ⟨⟨4 * (u : ℝ) - 2, by linarith, by linarith⟩, by dsimp; linarith⟩)
@@ -286,9 +286,9 @@ private theorem handleCornerDecode_spec {g : ℕ} (hg : 2 ≤ g) (j : Fin g) {ε
     (hε0 : 0 < ε) (hε1 : ε < 1 / 2) (u : unitInterval) (hu : (u : ℝ) < 1) :
     sepHandleCornerPath hg j ε hε0 hε1 u =
       ((handleCornerDecode hg j u hu).1 : PSL(2, ℝ)) •
-        diskToH hg (diskChord (4 * g) (((handleCornerDecode hg j u hu).2.1.1 : ℝ) + ε)
-          (((handleCornerDecode hg j u hu).2.1.1 : ℝ) - ε)
-          (handleCornerDecode hg j u hu).2.2.1) := by
+        diskToH hg (diskChord (4 * g) (((handleCornerDecode hg j u hu).2.1.val : ℝ) + ε)
+          (((handleCornerDecode hg j u hu).2.1.val : ℝ) - ε)
+          (handleCornerDecode hg j u hu).2.2.val) := by
   dsimp only [sepHandleCornerPath, handleCornerDecode]
   rcases path_trans_lt_one (X := ℍ) _ _ u hu with ⟨h1, v, hv, -, hval⟩ | ⟨h1, u', hu', hu'1, hval⟩
   · rw [dite_eq_left h1, hval, Path.cast_coe, smulPath_apply, diskChordPath_apply]
@@ -315,8 +315,8 @@ private theorem handleCornerDecode_spec {g : ℕ} (hg : 2 ≤ g) (j : Fin g) {ε
 
 private theorem handleCornerDecode_unique {g : ℕ} (hg : 2 ≤ g) (j : Fin g)
     (u₁ : unitInterval) (hu₁ : (u₁ : ℝ) < 1) (u₂ : unitInterval) (hu₂ : (u₂ : ℝ) < 1)
-    (hv : (handleCornerDecode hg j u₁ hu₁).2.1.1 = (handleCornerDecode hg j u₂ hu₂).2.1.1)
-    (hw : (handleCornerDecode hg j u₁ hu₁).2.2.1 = (handleCornerDecode hg j u₂ hu₂).2.2.1) :
+    (hv : (handleCornerDecode hg j u₁ hu₁).2.1.val = (handleCornerDecode hg j u₂ hu₂).2.1.val)
+    (hw : (handleCornerDecode hg j u₁ hu₁).2.2.val = (handleCornerDecode hg j u₂ hu₂).2.2.val) :
     u₁ = u₂ ∧ (handleCornerDecode hg j u₁ hu₁).1 = (handleCornerDecode hg j u₂ hu₂).1 := by
   dsimp only [handleCornerDecode] at hv hw ⊢
   split_ifs at hv hw ⊢ <;> dsimp only at hv
@@ -339,29 +339,30 @@ private def blockCornerDecode {g : ℕ} (hg : 2 ≤ g) (a : ℕ) :
     if hlt : a < b then
       if h1 : (u : ℝ) < 1 / 2 then
         let d := handleCornerDecode hg ⟨b, by omega⟩
-          ⟨2 * (u : ℝ), by linarith [u.2.1], by linarith⟩ (by dsimp; linarith)
-        (d.1, ⟨d.2.1.1, by have := d.2.1.2.1; dsimp at this; omega,
-          by have := d.2.1.2.2; dsimp at this; omega⟩, d.2.2)
+          ⟨2 * (u : ℝ), by linarith [u.property.1], by linarith⟩ (by dsimp; linarith)
+        (d.1, ⟨d.2.1.val, by have := d.2.1.property.1; dsimp at this; omega,
+          by have := d.2.1.property.2; dsimp at this; omega⟩, d.2.2)
       else if h2 : (u : ℝ) < 3 / 4 then
         (handleNeck hg ⟨b, by omega⟩, ⟨4 * b, by omega, by omega⟩,
           ⟨⟨4 * (u : ℝ) - 2, by linarith, by linarith⟩, by dsimp; linarith⟩)
       else
         let d := blockCornerDecode hg a b hlt (by omega)
           ⟨4 * (u : ℝ) - 3, by linarith, by linarith⟩ (by dsimp; linarith)
-        (handleNeck hg ⟨b, by omega⟩ * d.1, ⟨d.2.1.1, d.2.1.2.1, by have := d.2.1.2.2; omega⟩,
+        (handleNeck hg ⟨b, by omega⟩ * d.1,
+          ⟨d.2.1.val, d.2.1.property.1, by have := d.2.1.property.2; omega⟩,
           d.2.2)
     else
       let d := handleCornerDecode hg ⟨b, by omega⟩ u hu
-      (d.1, ⟨d.2.1.1, by have := d.2.1.2.1; dsimp at this; omega,
-        by have := d.2.1.2.2; dsimp at this; omega⟩, d.2.2)
+      (d.1, ⟨d.2.1.val, by have := d.2.1.property.1; dsimp at this; omega,
+        by have := d.2.1.property.2; dsimp at this; omega⟩, d.2.2)
 
 private theorem blockCornerDecode_spec {g : ℕ} (hg : 2 ≤ g) (a b : ℕ) (hab : a < b) (hb : b ≤ g)
     {ε : ℝ} (hε0 : 0 < ε) (hε1 : ε < 1 / 2) (u : unitInterval) (hu : (u : ℝ) < 1) :
     sepBlockCornerPath hg a b hab hb ε hε0 hε1 u =
       ((blockCornerDecode hg a b hab hb u hu).1 : PSL(2, ℝ)) •
-        diskToH hg (diskChord (4 * g) (((blockCornerDecode hg a b hab hb u hu).2.1.1 : ℝ) + ε)
-          (((blockCornerDecode hg a b hab hb u hu).2.1.1 : ℝ) - ε)
-          (blockCornerDecode hg a b hab hb u hu).2.2.1) := by
+        diskToH hg (diskChord (4 * g) (((blockCornerDecode hg a b hab hb u hu).2.1.val : ℝ) + ε)
+          (((blockCornerDecode hg a b hab hb u hu).2.1.val : ℝ) - ε)
+          (blockCornerDecode hg a b hab hb u hu).2.2.val) := by
   induction b generalizing u with
   | zero => exact absurd hab (Nat.not_lt_zero _)
   | succ b ih =>
@@ -371,7 +372,7 @@ private theorem blockCornerDecode_spec {g : ℕ} (hg : 2 ≤ g) (a b : ℕ) (hab
       rcases path_trans_lt_one (X := ℍ) _ _ u hu with
         ⟨h1, u₁, hu₁, hu₁1, hval⟩ | ⟨h1, u', hu', hu'1, hval⟩
       · rw [dite_eq_left h1, hval, Path.cast_coe]
-        have heq : u₁ = ⟨2 * (u : ℝ), by linarith [u.2.1], by linarith⟩ := Subtype.ext hu₁
+        have heq : u₁ = ⟨2 * (u : ℝ), by linarith [u.property.1], by linarith⟩ := Subtype.ext hu₁
         rw [heq]; exact handleCornerDecode_spec hg ⟨b, by omega⟩ hε0 hε1 _ _
       · rw [dite_eq_right (not_lt.2 h1), hval]
         rcases path_trans_lt_one (X := ℍ) _ _ u' hu'1 with
@@ -392,10 +393,10 @@ private theorem blockCornerDecode_spec {g : ℕ} (hg : 2 ≤ g) (a b : ℕ) (hab
 
 private theorem blockCornerDecode_unique {g : ℕ} (hg : 2 ≤ g) (a b : ℕ) (hab : a < b) (hb : b ≤ g)
     (u₁ : unitInterval) (hu₁ : (u₁ : ℝ) < 1) (u₂ : unitInterval) (hu₂ : (u₂ : ℝ) < 1)
-    (hv : (blockCornerDecode hg a b hab hb u₁ hu₁).2.1.1 =
-      (blockCornerDecode hg a b hab hb u₂ hu₂).2.1.1)
-    (hw : (blockCornerDecode hg a b hab hb u₁ hu₁).2.2.1 =
-      (blockCornerDecode hg a b hab hb u₂ hu₂).2.2.1) :
+    (hv : (blockCornerDecode hg a b hab hb u₁ hu₁).2.1.val =
+      (blockCornerDecode hg a b hab hb u₂ hu₂).2.1.val)
+    (hw : (blockCornerDecode hg a b hab hb u₁ hu₁).2.2.val =
+      (blockCornerDecode hg a b hab hb u₂ hu₂).2.2.val) :
     u₁ = u₂ ∧ (blockCornerDecode hg a b hab hb u₁ hu₁).1 =
       (blockCornerDecode hg a b hab hb u₂ hu₂).1 := by
   induction b generalizing u₁ u₂ with
@@ -411,23 +412,25 @@ private theorem blockCornerDecode_unique {g : ℕ} (hg : 2 ≤ g) (a b : ℕ) (h
         exact ⟨Subtype.ext (by linarith), hγ⟩
       · simp only [h11, h21, ↓reduceDIte] at hv
         have hgt := (handleCornerDecode hg ⟨b, by omega⟩
-          ⟨2 * (u₁ : ℝ), by linarith [u₁.2.1], by linarith⟩ (by dsimp; linarith)).2.1.2.1
+          ⟨2 * (u₁ : ℝ), by linarith [u₁.property.1], by linarith⟩
+              (by dsimp; linarith)).2.1.property.1
         dsimp at hgt
         split_ifs at hv with h22
         · dsimp only at hv; omega
         · have hlt2 := (blockCornerDecode hg a b hlt (by omega)
             ⟨4 * (u₂ : ℝ) - 3, by linarith [not_lt.1 h22], by linarith⟩
-            (by dsimp; linarith)).2.1.2.2
+            (by dsimp; linarith)).2.1.property.2
           dsimp only at hv; omega
       · simp only [h11, h21, ↓reduceDIte] at hv
         have hgt := (handleCornerDecode hg ⟨b, by omega⟩
-          ⟨2 * (u₂ : ℝ), by linarith [u₂.2.1], by linarith⟩ (by dsimp; linarith)).2.1.2.1
+          ⟨2 * (u₂ : ℝ), by linarith [u₂.property.1], by linarith⟩
+              (by dsimp; linarith)).2.1.property.1
         dsimp at hgt
         split_ifs at hv with h12
         · dsimp only at hv; omega
         · have hlt1 := (blockCornerDecode hg a b hlt (by omega)
             ⟨4 * (u₁ : ℝ) - 3, by linarith [not_lt.1 h12], by linarith⟩
-            (by dsimp; linarith)).2.1.2.2
+            (by dsimp; linarith)).2.1.property.2
           dsimp only at hv; omega
       · simp only [h11, h21, ↓reduceDIte] at hv hw ⊢
         by_cases h12 : (u₁ : ℝ) < 3 / 4 <;> by_cases h22 : (u₂ : ℝ) < 3 / 4
@@ -437,12 +440,12 @@ private theorem blockCornerDecode_unique {g : ℕ} (hg : 2 ≤ g) (a b : ℕ) (h
         · simp only [h12, h22, ↓reduceDIte] at hv
           have hlt2 := (blockCornerDecode hg a b hlt (by omega)
             ⟨4 * (u₂ : ℝ) - 3, by linarith [not_lt.1 h22], by linarith⟩
-            (by dsimp; linarith)).2.1.2.2
+            (by dsimp; linarith)).2.1.property.2
           omega
         · simp only [h12, h22, ↓reduceDIte] at hv
           have hlt1 := (blockCornerDecode hg a b hlt (by omega)
             ⟨4 * (u₁ : ℝ) - 3, by linarith [not_lt.1 h12], by linarith⟩
-            (by dsimp; linarith)).2.1.2.2
+            (by dsimp; linarith)).2.1.property.2
           omega
         · simp only [h12, h22, ↓reduceDIte] at hv hw ⊢
           obtain ⟨hu, hγ⟩ := ih hlt (by omega) _ _ _ _ hv hw
@@ -463,7 +466,7 @@ private theorem sepSpanCurve_decomp {g : ℕ} (hg : 2 ≤ g) (a b : ℕ) (hab : 
        (∃ (hs_ge : 1 / 2 ≤ (s : ℝ)), 4 * a < idx ∧ idx < 4 * b ∧
           let d := blockCornerDecode hg a b hab hb
             ⟨2 * (s : ℝ) - 1, by linarith, by linarith⟩ (by dsimp; linarith)
-          idx = d.2.1.1 ∧ w = d.2.2.1 ∧ γ = d.1 ∧
+          idx = d.2.1.val ∧ w = d.2.2.val ∧ γ = d.1 ∧
           x = diskChord (4 * g) ((idx : ℝ) + ε) ((idx : ℝ) - ε) w)) := by
   let n : ℤ := ⌊t⌋
   have hs1_raw : t - (n : ℝ) < 1 := sub_lt_iff_lt_add.2 (by linarith [Int.lt_floor_add_one t])
@@ -487,12 +490,14 @@ private theorem sepSpanCurve_decomp {g : ℕ} (hg : 2 ≤ g) (a b : ℕ) (hab : 
     have hu1 : (u : ℝ) < 1 := by dsimp [u]; linarith
     have hu'eq : u' = u := Subtype.ext hu'
     let d := blockCornerDecode hg a b hab hb u hu1
-    refine ⟨n, s, hs1, d.1, d.2.1.1, d.2.2.1,
-      diskChord (4 * g) ((d.2.1.1 : ℝ) + ε) ((d.2.1.1 : ℝ) - ε) d.2.2.1,
-      hts, d.2.2.2, ?_, ?_, Or.inr ⟨hs_ge, d.2.1.2.1, d.2.1.2.2, rfl, rfl, rfl, rfl⟩⟩
+    refine ⟨n, s, hs1, d.1, d.2.1.val, d.2.2.val,
+      diskChord (4 * g) ((d.2.1.val : ℝ) + ε) ((d.2.1.val : ℝ) - ε) d.2.2.val,
+      hts, d.2.2.property, ?_, ?_, Or.inr ⟨hs_ge, d.2.1.property.1, d.2.1.property.2, rfl, rfl,
+          rfl, rfl⟩⟩
     · rw [mem_blockFootprint_iff_chord]
       right
-      exact ⟨d.2.1.1, d.2.1.2.1, d.2.1.2.2, flipUnit d.2.2.1, by rw [diskChord_flipUnit]⟩
+      exact ⟨d.2.1.val, d.2.1.property.1, d.2.1.property.2, flipUnit d.2.2.val, by rw
+          [diskChord_flipUnit]⟩
     · rw [heq_t, hval, hu'eq, blockCornerDecode_spec hg a b hab hb hε0 hε1 u hu1,
         Subgroup.coe_mul, mul_smul]
 
@@ -550,7 +555,7 @@ theorem sepSpanCurve_injective {g : ℕ} (hg : 2 ≤ g) (a b : ℕ) (hab : a < b
       have hw0 : (w : ℝ) = 0 := by
         by_contra hw_ne
         have hball : (diskChord (4 * g) p q w : ℂ) ∈ ball (0 : ℂ) 1 :=
-          diskChord_mem_ball hne_pq (lt_of_le_of_ne w.2.1 (Ne.symm hw_ne)) hw1
+          diskChord_mem_ball hne_pq (lt_of_le_of_ne w.property.1 (Ne.symm hw_ne)) hw1
         rw [← hx, mem_ball_zero_iff, hnorm1] at hball
         exact lt_irrefl _ hball
       have hxb : x = diskBoundaryPt (4 * g) ((m : ℝ) + ε) := by

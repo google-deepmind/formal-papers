@@ -179,7 +179,7 @@ theorem sum_cot_mul_cot_eq_four_mul_dedekindSum {p : ℕ} (hp : 0 < p) (q : ℤ)
     ∑ j ∈ Finset.Ioo 0 p,
       Real.cot (Real.pi * (j : ℝ) / (p : ℝ)) *
         Real.cot (Real.pi * (q : ℝ) * (j : ℝ) / (p : ℝ)) =
-      4 * (p : ℝ) * (dedekindSum q (p : ℤ) : ℝ) := by
+      4 * (p : ℝ) * (TauCeti.dedekindSum q (p : ℤ) : ℝ) := by
   have h := zagierDedekindSum_two_eq_neg_four_mul_dedekindSum hp q
   rw [zagierDedekindSum_def] at h
   have hprod : ∀ j ∈ Finset.Ioo 0 p,
@@ -200,7 +200,7 @@ theorem one_div_mul_sum_cot_mul_cot_eq_four_mul_dedekindSum {p : ℕ} (hp : 0 < 
     (1 / (p : ℝ)) * ∑ j ∈ Finset.Ioo 0 p,
       Real.cot (Real.pi * (j : ℝ) / (p : ℝ)) *
         Real.cot (Real.pi * (q : ℝ) * (j : ℝ) / (p : ℝ)) =
-      4 * (dedekindSum q (p : ℤ) : ℝ) := by
+      4 * (TauCeti.dedekindSum q (p : ℤ) : ℝ) := by
   have hpR : (p : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hp.ne'
   rw [sum_cot_mul_cot_eq_four_mul_dedekindSum hp q]
   field_simp [hpR]
@@ -213,7 +213,7 @@ theorem sum_cot_sq_Ioo {p : ℕ} (hp : 0 < p) :
   have hpR : (p : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hp.ne'
   have h := sum_cot_mul_cot_eq_four_mul_dedekindSum hp 1
   simp only [Int.cast_one, mul_one, ← sq] at h
-  rw [h, dedekindSum_one_left hp]
+  rw [h, TauCeti.dedekindSum_one_left (Nat.cast_nonneg p)]
   push_cast
   field_simp [hpR]
   ring
@@ -433,7 +433,7 @@ private lemma exp_I_pow_ne_one_of_sin_ne_zero {N : ℕ} {x : ℝ}
     (hxN : Real.sin ((N : ℝ) * x / 2) ≠ 0) :
     Complex.exp ((x : ℂ) * Complex.I) ^ N ≠ 1 := by
   intro h1
-  rw [← Complex.exp_nat_mul] at h1
+  rw [← Complex.exp_natCast_mul] at h1
   obtain ⟨m, hm⟩ := Complex.exp_eq_one_iff.mp h1
   have hI : Complex.I ≠ 0 := Complex.I_ne_zero
   have hC : (N : ℂ) * (x : ℂ) = 2 * (m : ℂ) * (Real.pi : ℂ) :=
@@ -499,7 +499,7 @@ theorem sum_cot_add_pi_div_mul_cot_add_pi_div {N : ℕ} (hN : 0 < N) {r s : ℝ}
     have hζk : ∀ x : ℝ, ζ ^ k * Complex.exp ((x : ℂ) * Complex.I) =
         Complex.exp (((x + 2 * Real.pi * (k : ℝ) / (N : ℝ) : ℝ) : ℂ) * Complex.I) := fun x ↦ by
       dsimp [ζ]
-      rw [← Complex.exp_nat_mul, ← Complex.exp_add]
+      rw [← Complex.exp_natCast_mul, ← Complex.exp_add]
       congr 1; push_cast; ring
     have harg1 : (r + 2 * Real.pi * (k : ℝ) / (N : ℝ)) / 2 =
         r / 2 + Real.pi * (k : ℝ) / (N : ℝ) := by ring
@@ -524,7 +524,7 @@ theorem sum_cot_add_pi_div_mul_cot_add_pi_div {N : ℕ} (hN : 0 < N) {r s : ℝ}
       (Complex.exp ((x : ℂ) * Complex.I) ^ N + 1) /
         (Complex.exp ((x : ℂ) * Complex.I) ^ N - 1) =
         -Complex.I * (Real.cot ((N : ℝ) * x / 2) : ℂ) := fun {x} hxN ↦ by
-    rw [← Complex.exp_nat_mul, show (N : ℂ) * ((x : ℂ) * Complex.I) =
+    rw [← Complex.exp_natCast_mul, show (N : ℂ) * ((x : ℂ) * Complex.I) =
         (((N : ℝ) * x : ℝ) : ℂ) * Complex.I by push_cast; ring]
     exact exp_add_one_div_exp_sub_one_eq_neg_I_mul_cot hxN
   rw [hLHS, hratio_diff, hpow_cot hrN, hpow_cot hsN] at hsum

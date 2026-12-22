@@ -3,8 +3,8 @@ module
 public import PaperLib.Analysis.PDE.ParabolicCapacity.Cutoffs
 public import PaperLib.Analysis.PDE.ParabolicCapacity.Estimate
 
-import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
-import TauCeti.MeasureTheory.Constructions.HaarToSphere
+import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Integral
 
 /-!
 # Positive and Negative Global Weak-Solution Witnesses for Semilinear Heat Equations
@@ -14,9 +14,7 @@ equation
 $$\partial_t u - \Delta_x u = |u|^p + w(x) \qquad \text{in } (0, \infty) \times E$$
 on a finite-dimensional real inner product space `E`:
 
-1. **Divergence-free Laplacian integral**: for every $\psi \in C_c^2(E)$,
-   $\int_E \Delta \psi(x)\,dx = 0$.
-2. **Positive steady witnesses**:
+1. **Positive steady witnesses**:
    * the trivial solution $(w, u) = (0, 0)$ for $p > 1$;
    * constant negative forcings $w \equiv -c$ ($c \ge 0$) with steady solutions
      $u \equiv \pm c^{1/p}$;
@@ -27,15 +25,13 @@ on a finite-dimensional real inner product space `E`:
      continuous integrable positive-mass forcings $w_\varepsilon = \varepsilon(-\Delta v_0) -
      |\varepsilon v_0|^p$ ($\int_E w_\varepsilon > 0$ for small $\varepsilon > 0$) admitting global
      weak solutions $u_\varepsilon(t, x) = \varepsilon v_0(x)$.
-3. **Negative witnesses**:
+2. **Negative witnesses**:
    * for $w \equiv 0$, the constant $u \equiv 1$ is not a global weak solution for any $p > 1$;
    * for any $w \in L^1_{\mathrm{loc}}(E)$ with $w \ge 0$ a.e. and $w \not\equiv 0$ a.e. (in
      particular $w \equiv c > 0$), $u \equiv 0$ is not a global weak solution for any $p > 1$.
 
 ## Main declarations
 
-* `TauCeti.PDE.integral_laplacian_eq_zero_of_hasCompactSupport`: vanishing of $\int_E \Delta\psi$
-  for $\psi \in C_c^2(E)$.
 * `TauCeti.PDE.isGlobalWeakSemilinearHeat_zero`,
   `TauCeti.PDE.isGlobalWeakSemilinearHeat_const_neg_pos`,
   `TauCeti.PDE.isGlobalWeakSemilinearHeat_const_neg_neg`: trivial and constant negative forcing
@@ -46,7 +42,6 @@ on a finite-dimensional real inner product space `E`:
   steady forcing and global weak solution.
 * `TauCeti.PDE.supercriticalSteadyProfile`, `TauCeti.PDE.supercriticalSteadyForcing`,
   `TauCeti.PDE.laplacian_supercriticalSteadyProfile`,
-  `TauCeti.PDE.integrable_one_add_norm_sq_rpow_neg`,
   `TauCeti.PDE.integral_supercriticalSteadyForcing_pos`,
   `TauCeti.PDE.isGlobalWeakSemilinearHeat_supercriticalSteadyForcing`,
   `TauCeti.PDE.exists_supercritical_positiveMass_globalWeakSemilinearHeat`: supercritical steady
@@ -55,6 +50,11 @@ on a finite-dimensional real inner product space `E`:
   `TauCeti.PDE.not_isGlobalWeakSemilinearHeat_zero_of_ae_nonneg_of_not_ae_zero`,
   `TauCeti.PDE.not_isGlobalWeakSemilinearHeat_zero_const_pos`: negative global weak-solution
   witnesses.
+
+## References
+
+* Mohamed Jleli, Bessem Samet, *On the Zero-Mass Problem of Bandle, Levine, and Zhang*,
+  arXiv:2609.22458 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -74,13 +74,6 @@ section LaplacianAndConstWitnesses
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
-
-/-- The integral of the Laplacian of any compactly supported `C^2` function on `E` vanishes. -/
-theorem integral_laplacian_eq_zero_of_hasCompactSupport {ψ : E → ℝ} (hψ : ContDiff ℝ 2 ψ)
-    (hψ_cs : HasCompactSupport ψ) : ∫ x : E, Δ ψ x = 0 := by
-  have h := integral_mul_laplacian_eq_integral_laplacian_mul
-    (contDiff_const (c := (1 : ℝ))) hψ hψ_cs
-  simpa [laplacian_const] using h
 
 /-- For any `p > 1`, `u ≡ 0` is a global weak solution of `∂_t u - Δ u = |u|^p + 0`. -/
 theorem isGlobalWeakSemilinearHeat_zero {p : ℝ} (hp : 1 < p) :
@@ -298,108 +291,6 @@ theorem supercriticalSteadyProfile_pos (x : E) : 0 < supercriticalSteadyProfile 
 
 end SupercriticalProfileNormed
 
-section SupercriticalIntegrability
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E]
-
-/-- For every `δ > 0`, `(1 + ‖x‖^2)^(-(N + δ)/2)` belongs to `L^1(E, μ)` for any additive Haar
-measure `μ`, where `N = finrank ℝ E`. -/
-theorem integrable_one_add_norm_sq_rpow_neg {μ : Measure E} [μ.IsAddHaarMeasure]
-    {δ : ℝ} (hδ : 0 < δ) :
-    Integrable (fun x : E ↦ (1 + ‖x‖ ^ 2) ^ (-(((Module.finrank ℝ E : ℝ) + δ) / 2))) μ := by
-  set N := Module.finrank ℝ E
-  let f : E → ℝ := fun x ↦ (1 + ‖x‖ ^ 2) ^ (-(((N : ℝ) + δ) / 2))
-  have hf_cont : Continuous f :=
-    (continuous_const.add (continuous_norm.pow 2)).rpow_const fun x ↦
-      Or.inl (by positivity : (0 : ℝ) < 1 + ‖x‖ ^ 2).ne'
-  have hf_nonneg : ∀ x : E, 0 ≤ f x := fun x ↦ Real.rpow_nonneg (by positivity) _
-  rcases subsingleton_or_nontrivial E with _ | _
-  · exact integrableOn_univ.mp
-      (hf_cont.continuousOn.integrableOn_compact Set.finite_univ.isCompact)
-  · have hN1 : 1 ≤ N := Module.finrank_pos
-    let φ : ℝ → ℝ := fun r ↦ r ^ (N - 1) * (1 + r ^ 2) ^ (-(((N : ℝ) + δ) / 2))
-    have hφ_cont : Continuous φ :=
-      (continuous_id.pow (N - 1)).mul
-        ((continuous_const.add (continuous_id.pow 2)).rpow_const fun r ↦
-          Or.inl (by positivity : (0 : ℝ) < 1 + r ^ 2).ne')
-    have hφ_Ioc : IntegrableOn φ (Set.Ioc (0 : ℝ) 1) :=
-      hφ_cont.continuousOn.integrableOn_Icc.mono_set Ioc_subset_Icc_self
-    have hpow_int : IntegrableOn (fun r : ℝ ↦ r ^ (-1 - δ)) (Set.Ioi (1 : ℝ)) :=
-      integrableOn_Ioi_rpow_of_lt (by linarith) zero_lt_one
-    have hφ_Ioi1 : IntegrableOn φ (Set.Ioi (1 : ℝ)) := by
-      refine hpow_int.mono' hφ_cont.aestronglyMeasurable.restrict ?_
-      filter_upwards [ae_restrict_mem measurableSet_Ioi] with r hr
-      have hr1 : 1 < r := hr
-      have hr0 : 0 < r := zero_lt_one.trans hr1
-      have hφ_nn : 0 ≤ φ r := mul_nonneg (pow_nonneg hr0.le _) (Real.rpow_nonneg (by positivity) _)
-      rw [Real.norm_of_nonneg hφ_nn]
-      have hexp_neg : -(((N : ℝ) + δ) / 2) ≤ 0 := by
-        have hN_nonneg : (0 : ℝ) ≤ N := Nat.cast_nonneg N
-        linarith
-      have hsq_le : (1 + r ^ 2) ^ (-(((N : ℝ) + δ) / 2)) ≤
-          (r ^ 2) ^ (-(((N : ℝ) + δ) / 2)) :=
-        Real.rpow_le_rpow_of_nonpos (sq_pos_of_pos hr0) (by linarith) hexp_neg
-      have hr2 : (r ^ 2) ^ (-(((N : ℝ) + δ) / 2)) = r ^ (-((N : ℝ) + δ)) := by
-        rw [← Real.rpow_natCast r 2, ← Real.rpow_mul hr0.le, Nat.cast_ofNat]
-        congr 1
-        ring
-      have hr_pre : r ^ (N - 1) = r ^ ((N : ℝ) - 1) := by
-        rw [← Real.rpow_natCast r (N - 1), Nat.cast_sub hN1, Nat.cast_one]
-      calc
-        φ r ≤ r ^ (N - 1) * (r ^ 2) ^ (-(((N : ℝ) + δ) / 2)) :=
-          mul_le_mul_of_nonneg_left hsq_le (pow_nonneg hr0.le _)
-        _ = r ^ ((N : ℝ) - 1) * r ^ (-((N : ℝ) + δ)) := by rw [hr2, hr_pre]
-        _ = r ^ (-1 - δ) := by
-          rw [← Real.rpow_add hr0]
-          congr 1
-          ring
-    have hIoi_eq : Set.Ioi (0 : ℝ) = Set.Ioc (0 : ℝ) 1 ∪ Set.Ioi (1 : ℝ) := by
-      ext r
-      simp only [mem_Ioi, mem_union, mem_Ioc]
-      constructor
-      · intro h
-        rcases le_or_gt r 1 with hle | hgt
-        · exact Or.inl ⟨h, hle⟩
-        · exact Or.inr hgt
-      · intro h
-        exact h.elim And.left zero_lt_one.trans
-    have hφ_Ioi : IntegrableOn φ (Set.Ioi (0 : ℝ)) := by
-      rw [hIoi_eq]
-      exact hφ_Ioc.union hφ_Ioi1
-    have hφ_lint : (∫⁻ r in Set.Ioi (0 : ℝ), ENNReal.ofReal (φ r)) < ⊤ := by
-      have hfin := hφ_Ioi.hasFiniteIntegral
-      refine lt_of_le_of_lt (lintegral_mono_ae ?_) hfin
-      filter_upwards [ae_restrict_mem measurableSet_Ioi] with r hr
-      have hr0 : 0 < r := hr
-      have hφ_nn : 0 ≤ φ r := mul_nonneg (pow_nonneg hr0.le _) (Real.rpow_nonneg (by positivity) _)
-      rw [Real.eNorm_eq_ofReal_abs, abs_of_nonneg hφ_nn]
-    have hg_meas : Measurable (fun x : E ↦ ENNReal.ofReal (f x)) :=
-      ENNReal.continuous_ofReal.measurable.comp hf_cont.measurable
-    have hpol := TauCeti.lintegral_eq_lintegral_toSphere_lintegral_Ioi (μ := μ) hg_meas
-    have hray : ∀ u : sphere (0 : E) 1,
-        (∫⁻ r in Set.Ioi (0 : ℝ),
-          ENNReal.ofReal (r ^ (N - 1)) * ENNReal.ofReal (f (r • (u : E)))) =
-        ∫⁻ r in Set.Ioi (0 : ℝ), ENNReal.ofReal (φ r) := by
-      intro u
-      refine setLIntegral_congr_fun measurableSet_Ioi fun r hr ↦ ?_
-      have hr0 : 0 < r := hr
-      have hnorm : ‖r • (u : E)‖ = r := by
-        rw [norm_smul, norm_eq_of_mem_sphere u, mul_one, Real.norm_of_nonneg hr0.le]
-      rw [← ENNReal.ofReal_mul (pow_nonneg hr0.le _)]
-      dsimp only [f, φ]
-      rw [hnorm]
-    have hlint_lt : (∫⁻ x : E, ENNReal.ofReal (f x) ∂μ) < ⊤ := by
-      rw [hpol, lintegral_congr fun u ↦ hray u, lintegral_const]
-      exact ENNReal.mul_lt_top hφ_lint (measure_lt_top _ _)
-    refine ⟨hf_cont.aestronglyMeasurable, ?_⟩
-    rw [hasFiniteIntegral_iff_eNorm]
-    convert hlint_lt using 2
-    ext x
-    rw [Real.eNorm_eq_ofReal_abs, abs_of_nonneg (hf_nonneg x)]
-
-end SupercriticalIntegrability
-
 section SupercriticalProfileInner
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
@@ -483,7 +374,7 @@ theorem laplacian_supercriticalSteadyProfile (x : E) :
       (1 + ‖x‖ ^ 2) * (1 + ‖x‖ ^ 2) ^ (-((N + 2) / 2)) := by
     conv_lhs => rw [show -(N / 2) = 1 + -((N + 2) / 2) by ring, Real.rpow_add hbase_pos,
       Real.rpow_one]
-  rw [hprof_eq, hρ_cd.laplacian_comp_norm_sq x, hd1_val, hd2_val, hexp1, hexp2, hpow_rel]
+  rw [hprof_eq, hρ_cd.contDiffAt.laplacian_comp_norm_sq, hd1_val, hd2_val, hexp1, hexp2, hpow_rel]
   dsimp [α]
   ring
 
@@ -502,12 +393,13 @@ theorem integrable_neg_laplacian_supercriticalSteadyProfile :
     Integrable (fun x : E ↦ -Δ (supercriticalSteadyProfile E) x) := by
   have heq : (fun x : E ↦ -Δ (supercriticalSteadyProfile E) x) =
       fun x : E ↦ ((Module.finrank ℝ E : ℝ) * ((Module.finrank ℝ E : ℝ) - 2)) *
-        (1 + ‖x‖ ^ 2) ^ (-(((Module.finrank ℝ E : ℝ) + 2) / 2)) := by
+        (1 + ‖x‖ ^ 2) ^ (-((Module.finrank ℝ E : ℝ) + 2) / 2) := by
     ext x
     rw [laplacian_supercriticalSteadyProfile x]
     ring
   rw [heq]
-  exact (integrable_one_add_norm_sq_rpow_neg (E := E) (δ := 2) zero_lt_two).const_mul _
+  exact (integrable_rpow_neg_one_add_norm_sq (E := E)
+    (r := (Module.finrank ℝ E : ℝ) + 2) (by linarith)).const_mul _
 
 /-- When `3 ≤ finrank ℝ E`, `0 < ∫ x : E, -Δ (supercriticalSteadyProfile E) x`. -/
 theorem integral_neg_laplacian_supercriticalSteadyProfile_pos (hN : 3 ≤ Module.finrank ℝ E) :
@@ -527,17 +419,15 @@ theorem integrable_supercriticalSteadyProfile_rpow (hN : 3 ≤ Module.finrank �
   have hN3 : (3 : ℝ) ≤ N := Nat.ofNat_le_cast.mpr hN
   have hN2 : 0 < N - 2 := by linarith
   have hNp : N < p * (N - 2) := (div_lt_iff₀ hN2).mp hp
-  set δ : ℝ := p * (N - 2) - N
-  have hδ : 0 < δ := sub_pos.mpr hNp
   have heq : (fun x : E ↦ supercriticalSteadyProfile E x ^ p) =
-      fun x : E ↦ (1 + ‖x‖ ^ 2) ^ (-((N + δ) / 2)) := by
+      fun x : E ↦ (1 + ‖x‖ ^ 2) ^ (-(p * (N - 2)) / 2) := by
     ext x
     rw [supercriticalSteadyProfile_apply, ← Real.rpow_mul (by positivity)]
     congr 1
-    dsimp [N, δ]
+    dsimp [N]
     ring
   rw [heq]
-  exact integrable_one_add_norm_sq_rpow_neg (E := E) hδ
+  exact integrable_rpow_neg_one_add_norm_sq (E := E) hNp
 
 /-- When `N ≥ 3` and `p > N / (N - 2)`, `0 < ∫ x : E, supercriticalSteadyProfile E x ^ p`. -/
 theorem integral_supercriticalSteadyProfile_rpow_pos (hN : 3 ≤ Module.finrank ℝ E)

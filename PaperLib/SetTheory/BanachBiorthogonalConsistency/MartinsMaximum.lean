@@ -71,7 +71,7 @@ def IsForcingClubName {P : Type u} [Preorder P]
   (∀ α : Set.Iio (Ordinal.omega 1 : Ordinal.{u}), IsLowerSet (C α)) ∧
     (∀ α : Set.Iio (Ordinal.omega 1 : Ordinal.{u}),
       IsDense (⋃ (β : Set.Iio (Ordinal.omega 1 : Ordinal.{u})) (_ : α ≤ β), C β)) ∧
-    (∀ α : Set.Iio (Ordinal.omega 1 : Ordinal.{u}), Order.IsSuccLimit α.1 → ∀ p : P,
+    (∀ α : Set.Iio (Ordinal.omega 1 : Ordinal.{u}), Order.IsSuccLimit α.val → ∀ p : P,
       (∀ β : Set.Iio (Ordinal.omega 1 : Ordinal.{u}), β < α →
         IsDenseBelow p
           (⋃ (γ : Set.Iio (Ordinal.omega 1 : Ordinal.{u})) (_ : β ≤ γ ∧ γ < α), C γ))
@@ -84,7 +84,7 @@ theorem isForcingClubName_def {P : Type u} [Preorder P]
       ((∀ α : Set.Iio (Ordinal.omega 1 : Ordinal.{u}), IsLowerSet (C α)) ∧
         (∀ α : Set.Iio (Ordinal.omega 1 : Ordinal.{u}),
           IsDense (⋃ (β : Set.Iio (Ordinal.omega 1 : Ordinal.{u})) (_ : α ≤ β), C β)) ∧
-        (∀ α : Set.Iio (Ordinal.omega 1 : Ordinal.{u}), Order.IsSuccLimit α.1 → ∀ p : P,
+        (∀ α : Set.Iio (Ordinal.omega 1 : Ordinal.{u}), Order.IsSuccLimit α.val → ∀ p : P,
           (∀ β : Set.Iio (Ordinal.omega 1 : Ordinal.{u}), β < α →
             IsDenseBelow p
               (⋃ (γ : Set.Iio (Ordinal.omega 1 : Ordinal.{u})) (_ : β ≤ γ ∧ γ < α), C γ))
@@ -98,7 +98,7 @@ theorem isForcingClubName_iff {P : Type u} [Preorder P]
       (∀ α : Set.Iio (Ordinal.omega 1 : Ordinal.{u}), IsLowerSet (C α)) ∧
         (∀ α : Set.Iio (Ordinal.omega 1 : Ordinal.{u}),
           IsDense (⋃ (β : Set.Iio (Ordinal.omega 1 : Ordinal.{u})) (_ : α ≤ β), C β)) ∧
-        (∀ α : Set.Iio (Ordinal.omega 1 : Ordinal.{u}), Order.IsSuccLimit α.1 → ∀ p : P,
+        (∀ α : Set.Iio (Ordinal.omega 1 : Ordinal.{u}), Order.IsSuccLimit α.val → ∀ p : P,
           (∀ β : Set.Iio (Ordinal.omega 1 : Ordinal.{u}), β < α →
             IsDenseBelow p
               (⋃ (γ : Set.Iio (Ordinal.omega 1 : Ordinal.{u})) (_ : β ≤ γ ∧ γ < α), C γ))
@@ -134,25 +134,26 @@ private lemma isSuccLimit_omega_one : Order.IsSuccLimit (Ordinal.omega 1 : Ordin
 private lemma zero_lt_omega_one : (0 : Ordinal.{u}) < ω₁ := isSuccLimit_omega_one.bot_lt
 
 private noncomputable def succOmegaOne (α : Set.Iio (Ordinal.omega 1 : Ordinal.{u})) :
-    Set.Iio (Ordinal.omega 1 : Ordinal.{u}) := ⟨Order.succ α.1, isSuccLimit_omega_one.succ_lt α.2⟩
+    Set.Iio (Ordinal.omega 1 : Ordinal.{u}) :=
+        ⟨Order.succ α.val, isSuccLimit_omega_one.succ_lt α.property⟩
 
 private lemma lt_succOmegaOne (α : Set.Iio (Ordinal.omega 1 : Ordinal.{u})) :
-    α < succOmegaOne α := Subtype.mk_lt_mk.mpr (Order.lt_succ α.1)
+    α < succOmegaOne α := Subtype.mk_lt_mk.mpr (Order.lt_succ α.val)
 
 private lemma countable_Iio_omegaOne (α : Set.Iio (Ordinal.omega 1 : Ordinal.{u})) :
     (Set.Iio α : Set (Set.Iio (Ordinal.omega 1 : Ordinal.{u}))).Countable := by
-  have hle : α.1.card ≤ ℵ₀ := Cardinal.lt_aleph_one_iff.mp <|
-    Cardinal.lt_ord.mp ((Cardinal.ord_aleph 1).symm ▸ α.2)
-  have hinj : Function.Injective (fun x : Set.Iio α ↦ (⟨x.1.1, x.2⟩ : Set.Iio α.1)) :=
-    fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (Subtype.val : Set.Iio α.1 → Ordinal.{u}) h))
+  have hle : α.val.card ≤ ℵ₀ := Cardinal.lt_aleph_one_iff.mp <|
+    Cardinal.lt_ord.mp ((Cardinal.ord_aleph 1).symm ▸ α.property)
+  have hinj : Function.Injective (fun x : Set.Iio α ↦ (⟨x.val.val, x.property⟩ : Set.Iio α.val)) :=
+    fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (Subtype.val : Set.Iio α.val → Ordinal.{u}) h))
   refine Cardinal.le_aleph0_iff_set_countable.mp ?_
-  calc #(Set.Iio α) ≤ #(Set.Iio α.1) := Cardinal.mk_le_of_injective hinj
-    _ = Cardinal.lift.{u + 1} α.1.card := Ordinal.cardinalMk_Iio α.1
+  calc #(Set.Iio α) ≤ #(Set.Iio α.val) := Cardinal.mk_le_of_injective hinj
+    _ = Cardinal.lift.{u + 1} α.val.card := Ordinal.cardinalMk_Iio α.val
     _ ≤ Cardinal.lift.{u + 1} ℵ₀ := Cardinal.lift_le.mpr hle
     _ = ℵ₀ := Cardinal.lift_aleph0
 
 private lemma iSup_lt_omega_one_nat (f : ℕ → Set.Iio (Ordinal.omega 1 : Ordinal.{u})) :
-    (⨆ n : ℕ, (f n).1) < Ordinal.omega 1 := Ordinal.iSup_lt_omega_one fun n ↦ (f n).2
+    (⨆ n : ℕ, (f n).val) < Ordinal.omega 1 := Ordinal.iSup_lt_omega_one fun n ↦ (f n).property
 
 private lemma exists_upperBound_countable_omegaOne
     {A : Set (Set.Iio (Ordinal.omega 1 : Ordinal.{u}))} (hA : A.Countable) :
@@ -160,19 +161,19 @@ private lemma exists_upperBound_countable_omegaOne
   rcases A.eq_empty_or_nonempty with rfl | hne
   · exact ⟨⟨0, zero_lt_omega_one⟩, fun _ h ↦ False.elim h⟩
   · obtain ⟨e, he⟩ := hA.exists_eq_range hne
-    refine ⟨⟨⨆ n : ℕ, (e n).1, iSup_lt_omega_one_nat e⟩, fun α hα ↦ ?_⟩
+    refine ⟨⟨⨆ n : ℕ, (e n).val, iSup_lt_omega_one_nat e⟩, fun α hα ↦ ?_⟩
     obtain ⟨n, rfl⟩ : α ∈ Set.range e := he ▸ hα
-    exact Subtype.mk_le_mk.mpr (Ordinal.le_iSup (fun k ↦ (e k).1) n)
+    exact Subtype.mk_le_mk.mpr (Ordinal.le_iSup (fun k ↦ (e k).val) n)
 
 private lemma isSuccLimit_val_of_isLUB_notMem
     {t : Set (Set.Iio (Ordinal.omega 1 : Ordinal.{u}))}
     {δ : Set.Iio (Ordinal.omega 1 : Ordinal.{u})}
-    (htne : t.Nonempty) (hδ : IsLUB t δ) (hδt : δ ∉ t) : Order.IsSuccLimit δ.1 := by
+    (htne : t.Nonempty) (hδ : IsLUB t δ) (hδt : δ ∉ t) : Order.IsSuccLimit δ.val := by
   obtain ⟨x₀, hx₀⟩ := htne
-  have hx₀_coe : x₀.1 < δ.1 :=
+  have hx₀_coe : x₀.val < δ.val :=
     Subtype.coe_lt_coe.mpr (lt_of_le_of_ne (hδ.1 hx₀) fun h ↦ hδt (h ▸ hx₀))
   refine ⟨fun hmin ↦ hx₀_coe.not_ge (hmin hx₀_coe.le), fun γ hγ ↦ ?_⟩
-  have hnot_ub : ¬ (⟨γ, hγ.1.trans δ.2⟩ : Set.Iio (Ordinal.omega 1 : Ordinal.{u})) ∈
+  have hnot_ub : ¬ (⟨γ, hγ.1.trans δ.property⟩ : Set.Iio (Ordinal.omega 1 : Ordinal.{u})) ∈
       upperBounds t := fun hub ↦ (Subtype.mk_lt_mk.mpr hγ.1).not_ge (hδ.2 hub)
   rw [mem_upperBounds] at hnot_ub; push Not at hnot_ub
   obtain ⟨x, hxt, hγx⟩ := hnot_ub
@@ -195,38 +196,38 @@ private lemma lift_omega_one :
 private noncomputable def liftOmegaOneOrderIso :
     Set.Iio (Ordinal.omega 1 : Ordinal.{u}) ≃o
       Set.Iio (Ordinal.omega 1 : Ordinal.{max u v}) where
-  toFun α := ⟨Ordinal.lift.{v, u} α.1, lift_omega_one.{u, v} ▸ Ordinal.lift_lt.mpr α.2⟩
+  toFun α := ⟨Ordinal.lift.{v, u} α.val, lift_omega_one.{u, v} ▸ Ordinal.lift_lt.mpr α.property⟩
   invFun β :=
-    have hlt : β.1 < Ordinal.lift.{v, u} (Ordinal.omega 1 : Ordinal.{u}) :=
-      lift_omega_one.{u, v}.symm ▸ β.2
-    have hmem : β.1 ∈ Set.range Ordinal.lift.{v, u} := Ordinal.mem_range_lift_of_le hlt.le
+    have hlt : β.val < Ordinal.lift.{v, u} (Ordinal.omega 1 : Ordinal.{u}) :=
+      lift_omega_one.{u, v}.symm ▸ β.property
+    have hmem : β.val ∈ Set.range Ordinal.lift.{v, u} := Ordinal.mem_range_lift_of_le hlt.le
     ⟨Classical.choose hmem,
       Ordinal.lift_lt.{v, u}.mp (by rw [Classical.choose_spec hmem]; exact hlt)⟩
   left_inv α := Subtype.ext <| Ordinal.lift_inj.mp <| Classical.choose_spec
-    (Ordinal.mem_range_lift_of_le (Ordinal.lift_lt.mpr α.2).le)
+    (Ordinal.mem_range_lift_of_le (Ordinal.lift_lt.mpr α.property).le)
   right_inv β := by
-    have hlt : β.1 < Ordinal.lift.{v, u} (Ordinal.omega 1 : Ordinal.{u}) :=
-      lift_omega_one.{u, v}.symm ▸ β.2
+    have hlt : β.val < Ordinal.lift.{v, u} (Ordinal.omega 1 : Ordinal.{u}) :=
+      lift_omega_one.{u, v}.symm ▸ β.property
     exact Subtype.ext (Classical.choose_spec (Ordinal.mem_range_lift_of_le hlt.le))
   map_rel_iff' := Ordinal.lift_le
 
 private lemma isClub_isSuccLimit_omegaOne :
-    IsClub {δ : Set.Iio (Ordinal.omega 1 : Ordinal.{u}) | Order.IsSuccLimit δ.1} := by
+    IsClub {δ : Set.Iio (Ordinal.omega 1 : Ordinal.{u}) | Order.IsSuccLimit δ.val} := by
   refine ⟨dirSupClosed_iff_of_linearOrder.mpr fun t ht htne δ hδ ↦ ?_, fun α ↦ ?_⟩
   · by_cases hδt : δ ∈ t
     · exact ht hδt
     · exact isSuccLimit_val_of_isLUB_notMem htne hδ hδt
-  · have hlt : α.1 + Ordinal.omega0 < Ordinal.omega 1 :=
+  · have hlt : α.val + Ordinal.omega0 < Ordinal.omega 1 :=
       lt_of_lt_of_eq (Cardinal.lt_ord.mpr (by
         rw [Ordinal.card_add]
         exact Cardinal.add_lt_of_lt (Cardinal.aleph0_le_aleph 1)
-          (Cardinal.lt_ord.mp ((Cardinal.ord_aleph 1).symm ▸ α.2)) (by simp)))
+          (Cardinal.lt_ord.mp ((Cardinal.ord_aleph 1).symm ▸ α.property)) (by simp)))
         (Cardinal.ord_aleph 1)
-    exact ⟨⟨α.1 + Ordinal.omega0, hlt⟩, Ordinal.isSuccLimit_add α.1 Ordinal.isSuccLimit_omega0,
+    exact ⟨⟨α.val + Ordinal.omega0, hlt⟩, Ordinal.isSuccLimit_add α.val Ordinal.isSuccLimit_omega0,
       Subtype.mk_le_mk.mpr le_self_add⟩
 
 private lemma exists_cofinal_strictMono_Iio_omegaOne
-    {lam : Set.Iio (Ordinal.omega 1 : Ordinal.{u})} (hlim : Order.IsSuccLimit lam.1) :
+    {lam : Set.Iio (Ordinal.omega 1 : Ordinal.{u})} (hlim : Order.IsSuccLimit lam.val) :
     ∃ seq : ℕ → Set.Iio lam, StrictMono seq ∧ ∀ η : Set.Iio lam, ∃ n : ℕ, η < seq n := by
   have hne : (Set.Iio lam : Set (Set.Iio (Ordinal.omega 1 : Ordinal.{u}))).Nonempty :=
     ⟨⟨0, zero_lt_omega_one⟩, show (⟨0, zero_lt_omega_one⟩ :
@@ -235,16 +236,16 @@ private lemma exists_cofinal_strictMono_Iio_omegaOne
   have he_lt : ∀ n : ℕ, e n < lam := fun n ↦
     show e n ∈ Set.Iio lam from he.symm ▸ Set.mem_range_self n
   let step : Set.Iio lam → Set.Iio lam := fun x ↦
-    ⟨succOmegaOne x.1, show succOmegaOne x.1 < lam from
-      Subtype.coe_lt_coe.mp (hlim.succ_lt (Subtype.coe_lt_coe.mpr x.2))⟩
+    ⟨succOmegaOne x.val, show succOmegaOne x.val < lam from
+      Subtype.coe_lt_coe.mp (hlim.succ_lt (Subtype.coe_lt_coe.mpr x.property))⟩
   have hstep_gt : ∀ x : Set.Iio lam, x < step x := fun x ↦
-    Subtype.mk_lt_mk.mpr (lt_succOmegaOne x.1)
+    Subtype.mk_lt_mk.mpr (lt_succOmegaOne x.val)
   let seq : ℕ → Set.Iio lam :=
     Nat.rec ⟨e 0, he_lt 0⟩ fun n cur ↦ step (max cur ⟨e (n + 1), he_lt (n + 1)⟩)
   have hstrict : StrictMono seq :=
     strictMono_nat_of_lt_succ fun n ↦ lt_of_le_of_lt (le_max_left _ _) (hstep_gt _)
   refine ⟨seq, hstrict, fun η ↦ ?_⟩
-  obtain ⟨n, hn⟩ : η.1 ∈ Set.range e := he ▸ η.2
+  obtain ⟨n, hn⟩ : η.val ∈ Set.range e := he ▸ η.property
   cases n with
   | zero => exact ⟨1, (Subtype.ext hn.symm : η = seq 0) ▸ hstrict Nat.zero_lt_one⟩
   | succ m => exact ⟨m + 1, lt_of_le_of_lt
@@ -306,7 +307,7 @@ private lemma exists_maxAntichain_subset_of_isDense {P : Type*} [Preorder P] {D 
 private lemma isClub_closedUnder_omegaOne
     (f : Set.Iio (Ordinal.omega 1 : Ordinal.{u}) → Set.Iio (Ordinal.omega 1 : Ordinal.{u})) :
     IsClub {δ : Set.Iio (Ordinal.omega 1 : Ordinal.{u}) |
-      Order.IsSuccLimit δ.1 ∧ ∀ α < δ, f α < δ} := by
+      Order.IsSuccLimit δ.val ∧ ∀ α < δ, f α < δ} := by
   let Ω₁ := Set.Iio (Ordinal.omega 1 : Ordinal.{u})
   refine ⟨dirSupClosed_iff_of_linearOrder.mpr fun t ht htne δ hδ ↦ ?_, fun α₀ ↦ ?_⟩
   · by_cases hδt : δ ∈ t
@@ -326,9 +327,9 @@ private lemma isClub_closedUnder_omegaOne
     choose step hstep_gt hstep_bound using hstep_ex
     let g : ℕ → Ω₁ := Nat.rec α₀ fun _ cur ↦ step cur
     have hg_strict : StrictMono g := strictMono_nat_of_lt_succ fun n ↦ hstep_gt (g n)
-    let δ : Ω₁ := ⟨⨆ n : ℕ, (g n).1, iSup_lt_omega_one_nat g⟩
+    let δ : Ω₁ := ⟨⨆ n : ℕ, (g n).val, iSup_lt_omega_one_nat g⟩
     have hg_le : ∀ n : ℕ, g n ≤ δ := fun n ↦
-      Subtype.mk_le_mk.mpr (Ordinal.le_iSup (fun k ↦ (g k).1) n)
+      Subtype.mk_le_mk.mpr (Ordinal.le_iSup (fun k ↦ (g k).val) n)
     have hδ_lub : IsLUB (Set.range g) δ :=
       ⟨by rintro _ ⟨n, rfl⟩; exact hg_le n,
        fun u hu ↦ Subtype.mk_le_mk.mpr (Ordinal.iSup_le fun n ↦ hu (Set.mem_range_self n))⟩
@@ -356,8 +357,8 @@ theorem _root_.Order.HasCountableChainCondition.preservesStationaryOmegaOne
         Order.incompatible_iff.mpr fun hcomp ↦ isAntichain_compat_iff.mp (hA_anti α) ha hb hab
           (compat_iff.mpr (Order.compatible_iff.mp hcomp))
     choose βwit hβ_ge hβ_mem using
-      fun (α : Ω₁) (a : A α) ↦ show ∃ β : Ω₁, α ≤ β ∧ a.1 ∈ C β by
-        simpa only [Set.mem_iUnion, exists_prop] using hA_sub α a.2
+      fun (α : Ω₁) (a : A α) ↦ show ∃ β : Ω₁, α ≤ β ∧ a.val ∈ C β by
+        simpa only [Set.mem_iUnion, exists_prop] using hA_sub α a.property
     have hf_ex : ∀ α : Ω₁, ∃ γ : Ω₁, ∀ a : A α, βwit α a < γ := fun α ↦ by
       have : Countable (A α) := (hA_cnt α).to_subtype
       obtain ⟨u, hu⟩ := exists_upperBound_countable_omegaOne (Set.countable_range (βwit α))
@@ -384,7 +385,7 @@ instance instPreservesStationaryOmegaOneOfCCC {P : Type u} [Preorder P]
 private lemma isClub_range_of_strictMono_continuous
     {α : Set.Iio (Ordinal.omega 1 : Ordinal.{u}) → Set.Iio (Ordinal.omega 1 : Ordinal.{u})}
     (hstrict : StrictMono α)
-    (hcont : ∀ lam : Set.Iio (Ordinal.omega 1 : Ordinal.{u}), Order.IsSuccLimit lam.1 →
+    (hcont : ∀ lam : Set.Iio (Ordinal.omega 1 : Ordinal.{u}), Order.IsSuccLimit lam.val →
       IsLUB (α '' Set.Iio lam) (α lam)) : IsClub (Set.range α) := by
   let Ω₁ := Set.Iio (Ordinal.omega 1 : Ordinal.{u})
   refine ⟨dirSupClosed_iff_of_linearOrder.mpr fun t ht htne δ hδ ↦ ?_,
@@ -397,11 +398,11 @@ private lemma isClub_range_of_strictMono_continuous
     have hU_cnt : U.Countable := (countable_Iio_omegaOne δ).mono fun ξ hξU ↦
       lt_of_le_of_lt (hstrict.id_le ξ) (lt_of_le_of_ne (hδ.1 hξU) fun h ↦ hδt (h ▸ hξU))
     obtain ⟨e, he⟩ := hU_cnt.exists_eq_range hU_ne
-    let lam : Ω₁ := ⟨⨆ n : ℕ, (e n).1, iSup_lt_omega_one_nat e⟩
+    let lam : Ω₁ := ⟨⨆ n : ℕ, (e n).val, iSup_lt_omega_one_nat e⟩
     have hlam_lub : IsLUB U lam :=
       ⟨fun ξ hξU ↦ by
          obtain ⟨n, rfl⟩ : ξ ∈ Set.range e := he ▸ hξU
-         exact Subtype.mk_le_mk.mpr (Ordinal.le_iSup (fun k ↦ (e k).1) n),
+         exact Subtype.mk_le_mk.mpr (Ordinal.le_iSup (fun k ↦ (e k).val) n),
        fun u hu ↦ Subtype.mk_le_mk.mpr
          (Ordinal.iSup_le fun n ↦ hu (he.symm ▸ Set.mem_range_self n))⟩
     have hlam_notMem : lam ∉ U := fun hlamU ↦ by
@@ -420,38 +421,42 @@ private lemma isClub_range_of_strictMono_continuous
 
 private lemma exists_limit_step_of_isOmegaClosed {P : Type u} [Preorder P] [hP : IsOmegaClosed P]
     {C : Set.Iio (Ordinal.omega 1 : Ordinal.{u}) → Set P} (hC : IsForcingClubName C)
-    {ξ : Set.Iio (Ordinal.omega 1 : Ordinal.{u})} (hlim : Order.IsSuccLimit ξ.1)
+    {ξ : Set.Iio (Ordinal.omega 1 : Ordinal.{u})} (hlim : Order.IsSuccLimit ξ.val)
     (prev : ∀ η < ξ, P × Set.Iio (Ordinal.omega 1 : Ordinal.{u}))
-    (hanti : ∀ (η₁ η₂ : Set.Iio ξ), η₁ ≤ η₂ → (prev η₂.1 η₂.2).1 ≤ (prev η₁.1 η₁.2).1)
-    (hstrict : ∀ (η₁ η₂ : Set.Iio ξ), η₁ < η₂ → (prev η₁.1 η₁.2).2 < (prev η₂.1 η₂.2).2)
-    (hmem : ∀ η : Set.Iio ξ, (prev η.1 η.2).1 ∈ C (prev η.1 η.2).2) :
+    (hanti : ∀ (η₁ η₂ : Set.Iio ξ), η₁ ≤ η₂ →
+        (prev η₂.val η₂.property).1 ≤ (prev η₁.val η₁.property).1)
+    (hstrict : ∀ (η₁ η₂ : Set.Iio ξ), η₁ < η₂ →
+        (prev η₁.val η₁.property).2 < (prev η₂.val η₂.property).2)
+    (hmem : ∀ η : Set.Iio ξ, (prev η.val η.property).1 ∈ C (prev η.val η.property).2) :
     ∃ (q : P) (αξ : Set.Iio (Ordinal.omega 1 : Ordinal.{u})),
-      (∀ η : Set.Iio ξ, q ≤ (prev η.1 η.2).1) ∧ (∀ η : Set.Iio ξ, (prev η.1 η.2).2 < αξ) ∧
-      q ∈ C αξ ∧ IsLUB (Set.range fun η : Set.Iio ξ ↦ (prev η.1 η.2).2) αξ := by
+      (∀ η : Set.Iio ξ, q ≤ (prev η.val η.property).1) ∧
+          (∀ η : Set.Iio ξ, (prev η.val η.property).2 < αξ) ∧
+      q ∈ C αξ ∧ IsLUB (Set.range fun η : Set.Iio ξ ↦ (prev η.val η.property).2) αξ := by
   classical
   obtain ⟨seq, hseq_strict, hseq_cof⟩ := exists_cofinal_strictMono_Iio_omegaOne hlim
-  obtain ⟨q₀, hq₀⟩ := hP.exists_lowerBound_nat (fun n ↦ (prev (seq n).1 (seq n).2).1)
+  obtain ⟨q₀, hq₀⟩ := hP.exists_lowerBound_nat (fun n ↦ (prev (seq n).val (seq n).property).1)
     fun _ _ hmn ↦ hanti _ _ (hseq_strict.monotone hmn)
-  have hq₀_le : ∀ η : Set.Iio ξ, q₀ ≤ (prev η.1 η.2).1 := fun η ↦
+  have hq₀_le : ∀ η : Set.Iio ξ, q₀ ≤ (prev η.val η.property).1 := fun η ↦
     let ⟨n, hn⟩ := hseq_cof η; (hq₀ n).trans (hanti η (seq n) hn.le)
   let αξ : Set.Iio (Ordinal.omega 1 : Ordinal.{u}) :=
-    ⟨⨆ n : ℕ, ((prev (seq n).1 (seq n).2).2).1, iSup_lt_omega_one_nat _⟩
-  have hα_lt_seq : ∀ n : ℕ, (prev (seq n).1 (seq n).2).2 < αξ := fun n ↦
+    ⟨⨆ n : ℕ, ((prev (seq n).val (seq n).property).2).val, iSup_lt_omega_one_nat _⟩
+  have hα_lt_seq : ∀ n : ℕ, (prev (seq n).val (seq n).property).2 < αξ := fun n ↦
     lt_of_lt_of_le (hstrict _ _ (hseq_strict (Nat.lt_succ_self n)))
-      (Subtype.mk_le_mk.mpr (Ordinal.le_iSup (fun k ↦ ((prev (seq k).1 (seq k).2).2).1) (n + 1)))
-  have hα_lub_seq : IsLUB (Set.range fun n : ℕ ↦ (prev (seq n).1 (seq n).2).2) αξ :=
+      (Subtype.mk_le_mk.mpr (Ordinal.le_iSup (fun k ↦ ((prev (seq k).val
+          (seq k).property).2).val) (n + 1)))
+  have hα_lub_seq : IsLUB (Set.range fun n : ℕ ↦ (prev (seq n).val (seq n).property).2) αξ :=
     ⟨by rintro _ ⟨n, rfl⟩; exact (hα_lt_seq n).le,
      fun u hu ↦ Subtype.mk_le_mk.mpr (Ordinal.iSup_le fun n ↦ hu (Set.mem_range_self n))⟩
-  have hα_lim : Order.IsSuccLimit αξ.1 := isSuccLimit_val_of_isLUB_notMem (Set.range_nonempty _)
+  have hα_lim : Order.IsSuccLimit αξ.val := isSuccLimit_val_of_isLUB_notMem (Set.range_nonempty _)
     hα_lub_seq (by rintro ⟨n, hn⟩; exact (hα_lt_seq n).ne hn)
   have hdense : IsDenseBelow q₀ (C αξ) := by
     refine hC.2.2 αξ hα_lim q₀ fun β hβα ↦ isDenseBelow_iff.mpr fun r hrq₀ ↦ ?_
-    obtain ⟨n, hn⟩ : ∃ n : ℕ, β ≤ (prev (seq n).1 (seq n).2).2 := by
+    obtain ⟨n, hn⟩ : ∃ n : ℕ, β ≤ (prev (seq n).val (seq n).property).2 := by
       by_contra! hall; exact hβα.not_ge (hα_lub_seq.2 (by rintro _ ⟨n, rfl⟩; exact (hall n).le))
     exact ⟨r, le_rfl, Set.mem_iUnion₂.mpr ⟨_, ⟨hn, hα_lt_seq n⟩,
       hC.1 _ (hrq₀.trans (hq₀_le (seq n))) (hmem (seq n))⟩⟩
   obtain ⟨q, hqq₀, hqC⟩ := isDenseBelow_iff.mp hdense q₀ le_rfl
-  have hα_lt_all : ∀ η : Set.Iio ξ, (prev η.1 η.2).2 < αξ := fun η ↦
+  have hα_lt_all : ∀ η : Set.Iio ξ, (prev η.val η.property).2 < αξ := fun η ↦
     let ⟨n, hn⟩ := hseq_cof η; (hstrict η (seq n) hn).trans (hα_lt_seq n)
   exact ⟨q, αξ, fun η ↦ hqq₀.trans (hq₀_le η), hα_lt_all, hqC,
     ⟨by rintro _ ⟨η, rfl⟩; exact (hα_lt_all η).le,
@@ -469,28 +474,30 @@ theorem IsOmegaClosed.preservesStationaryOmegaOne {P : Type u} [Preorder P] [IsO
       let ⟨q, hqp, hqU⟩ := isDense_iff.mp (hC.2.1 γ) p
       let ⟨β, hγβ, hqC⟩ := Set.mem_iUnion₂.mp hqU; ⟨q, hqp, β, hγβ, hqC⟩
     let stepFn : ∀ ξ : Ω₁, (∀ η < ξ, P × Ω₁) → P × Ω₁ := fun ξ prev ↦
-      if h0 : ξ.1 = 0 then let h := hstep_dense p₀ zeroΩ; (h.choose, h.choose_spec.2.choose)
-      else if hs : ∃ η : Ω₁, ξ.1 = Order.succ η.1 then
+      if h0 : ξ.val = 0 then let h := hstep_dense p₀ zeroΩ; (h.choose, h.choose_spec.2.choose)
+      else if hs : ∃ η : Ω₁, ξ.val = Order.succ η.val then
         have hηξ : hs.choose < ξ :=
           Subtype.mk_lt_mk.mpr ((Order.lt_succ _).trans_eq hs.choose_spec.symm)
         let h := hstep_dense (prev hs.choose hηξ).1 (succOmegaOne (prev hs.choose hηξ).2)
         (h.choose, h.choose_spec.2.choose)
-      else if hinv : Order.IsSuccLimit ξ.1 ∧
-          (∀ (η₁ η₂ : Set.Iio ξ), η₁ ≤ η₂ → (prev η₂.1 η₂.2).1 ≤ (prev η₁.1 η₁.2).1) ∧
-          (∀ (η₁ η₂ : Set.Iio ξ), η₁ < η₂ → (prev η₁.1 η₁.2).2 < (prev η₂.1 η₂.2).2) ∧
-          (∀ η : Set.Iio ξ, (prev η.1 η.2).1 ∈ C (prev η.1 η.2).2) then
+      else if hinv : Order.IsSuccLimit ξ.val ∧
+          (∀ (η₁ η₂ : Set.Iio ξ), η₁ ≤ η₂ →
+              (prev η₂.val η₂.property).1 ≤ (prev η₁.val η₁.property).1) ∧
+          (∀ (η₁ η₂ : Set.Iio ξ), η₁ < η₂ →
+              (prev η₁.val η₁.property).2 < (prev η₂.val η₂.property).2) ∧
+          (∀ η : Set.Iio ξ, (prev η.val η.property).1 ∈ C (prev η.val η.property).2) then
         let hex := exists_limit_step_of_isOmegaClosed hC hinv.1 prev hinv.2.1 hinv.2.2.1 hinv.2.2.2
         (hex.choose, hex.choose_spec.choose)
       else (p₀, ξ)
     let F : Ω₁ → P × Ω₁ := WellFoundedLT.fix stepFn
     have hF_prop : ∀ ξ : Ω₁,
         (∀ η < ξ, (F ξ).1 ≤ (F η).1 ∧ (F η).2 < (F ξ).2) ∧ (F ξ).1 ≤ p₀ ∧ (F ξ).1 ∈ C (F ξ).2 ∧
-        (Order.IsSuccLimit ξ.1 → IsLUB ((fun η : Ω₁ ↦ (F η).2) '' Set.Iio ξ) (F ξ).2) := by
+        (Order.IsSuccLimit ξ.val → IsLUB ((fun η : Ω₁ ↦ (F η).2) '' Set.Iio ξ) (F ξ).2) := by
       intro ξ
       induction ξ using WellFoundedLT.induction with
       | ind ξ ih =>
         have hfix : F ξ = stepFn ξ fun η _ ↦ F η := WellFoundedLT.fix_eq stepFn ξ
-        by_cases h0 : ξ.1 = 0
+        by_cases h0 : ξ.val = 0
         · have hF : F ξ = ((hstep_dense p₀ zeroΩ).choose,
               (hstep_dense p₀ zeroΩ).choose_spec.2.choose) := by
             rw [hfix]; dsimp only [stepFn]; split_ifs; rfl
@@ -498,10 +505,10 @@ theorem IsOmegaClosed.preservesStationaryOmegaOne {P : Type u} [Preorder P] [IsO
             (hstep_dense p₀ zeroΩ).choose_spec.1,
             (hstep_dense p₀ zeroΩ).choose_spec.2.choose_spec.2,
             fun hlim ↦ False.elim (hlim.ne_bot h0)⟩
-        · by_cases hs : ∃ η : Ω₁, ξ.1 = Order.succ η.1
+        · by_cases hs : ∃ η : Ω₁, ξ.val = Order.succ η.val
           · let η : Ω₁ := hs.choose
-            have hη_eq : ξ.1 = Order.succ η.1 := hs.choose_spec
-            have hηξ : η < ξ := Subtype.mk_lt_mk.mpr ((Order.lt_succ η.1).trans_eq hη_eq.symm)
+            have hη_eq : ξ.val = Order.succ η.val := hs.choose_spec
+            have hηξ : η < ξ := Subtype.mk_lt_mk.mpr ((Order.lt_succ η.val).trans_eq hη_eq.symm)
             let h := hstep_dense (F η).1 (succOmegaOne (F η).2)
             have hF : F ξ = (h.choose, h.choose_spec.2.choose) := by
               rw [hfix]; dsimp only [stepFn]; split_ifs; rfl
@@ -510,22 +517,24 @@ theorem IsOmegaClosed.preservesStationaryOmegaOne {P : Type u} [Preorder P] [IsO
               hF ▸ lt_of_lt_of_le (lt_succOmegaOne (F η).2) h.choose_spec.2.choose_spec.1
             refine ⟨fun ζ hζξ ↦ ?_, hq_le_η.trans (ih η hηξ).2.1,
               hF ▸ h.choose_spec.2.choose_spec.2,
-              fun hlim ↦ False.elim (Order.not_isSuccLimit_succ η.1 (hη_eq ▸ hlim))⟩
+              fun hlim ↦ False.elim (Order.not_isSuccLimit_succ η.val (hη_eq ▸ hlim))⟩
             have hζη : ζ ≤ η := Subtype.coe_le_coe.mp
               (Order.le_of_lt_succ (hη_eq ▸ Subtype.coe_lt_coe.mpr hζξ))
             exact (eq_or_lt_of_le hζη).elim (fun h ↦ h ▸ ⟨hq_le_η, hα_gt_η⟩) fun hlt ↦
               ⟨hq_le_η.trans ((ih η hηξ).1 ζ hlt).1, ((ih η hηξ).1 ζ hlt).2.trans hα_gt_η⟩
-          · have hlim : Order.IsSuccLimit ξ.1 :=
+          · have hlim : Order.IsSuccLimit ξ.val :=
               ⟨fun hmin ↦ h0 (le_antisymm (hmin zero_le) zero_le), fun γ hγ ↦ hs
-                ⟨⟨γ, hγ.1.trans ξ.2⟩, le_antisymm (not_lt.mp fun hlt ↦ hγ.2 (Order.lt_succ γ) hlt)
+                ⟨⟨γ, hγ.1.trans ξ.property⟩, le_antisymm (not_lt.mp fun hlt ↦ hγ.2
+                    (Order.lt_succ γ) hlt)
                   (Order.succ_le_of_lt hγ.1)⟩⟩
-            have hinv : Order.IsSuccLimit ξ.1 ∧
-                (∀ (η₁ η₂ : Set.Iio ξ), η₁ ≤ η₂ → (F η₂.1).1 ≤ (F η₁.1).1) ∧
-                (∀ (η₁ η₂ : Set.Iio ξ), η₁ < η₂ → (F η₁.1).2 < (F η₂.1).2) ∧
-                (∀ η : Set.Iio ξ, (F η.1).1 ∈ C (F η.1).2) :=
+            have hinv : Order.IsSuccLimit ξ.val ∧
+                (∀ (η₁ η₂ : Set.Iio ξ), η₁ ≤ η₂ → (F η₂.val).1 ≤ (F η₁.val).1) ∧
+                (∀ (η₁ η₂ : Set.Iio ξ), η₁ < η₂ → (F η₁.val).2 < (F η₂.val).2) ∧
+                (∀ η : Set.Iio ξ, (F η.val).1 ∈ C (F η.val).2) :=
               ⟨hlim, fun η₁ η₂ hle ↦ (eq_or_lt_of_le hle).elim (fun h ↦ h ▸ le_rfl)
-                fun hlt ↦ ((ih η₂.1 η₂.2).1 η₁.1 hlt).1,
-               fun η₁ η₂ hlt ↦ ((ih η₂.1 η₂.2).1 η₁.1 hlt).2, fun η ↦ (ih η.1 η.2).2.2.1⟩
+                fun hlt ↦ ((ih η₂.val η₂.property).1 η₁.val hlt).1,
+               fun η₁ η₂ hlt ↦ ((ih η₂.val η₂.property).1 η₁.val hlt).2, fun η ↦
+                   (ih η.val η.property).2.2.1⟩
             let hex := exists_limit_step_of_isOmegaClosed hC hinv.1 (fun η _ ↦ F η)
               hinv.2.1 hinv.2.2.1 hinv.2.2.2
             have hF : F ξ = (hex.choose, hex.choose_spec.choose) := by
@@ -536,7 +545,7 @@ theorem IsOmegaClosed.preservesStationaryOmegaOne {P : Type u} [Preorder P] [IsO
               (by rw [hF]; exact hspec.1 ⟨zeroΩ, hzero_lt⟩ : (F ξ).1 ≤ (F zeroΩ).1).trans
                 (ih zeroΩ hzero_lt).2.1, hF ▸ hspec.2.2.1, fun _ ↦
               (show ((fun η : Ω₁ ↦ (F η).2) '' Set.Iio ξ) =
-                Set.range (fun η : Set.Iio ξ ↦ (F η.1).2) by ext y; simp [Subtype.exists]).symm ▸
+                Set.range (fun η : Set.Iio ξ ↦ (F η.val).2) by ext y; simp [Subtype.exists]).symm ▸
                 hF ▸ hspec.2.2.2⟩
     obtain ⟨δ, hδS, ξ, hαξ⟩ := hS (isClub_range_of_strictMono_continuous
       (fun η ξ hηξ ↦ ((hF_prop ξ).1 η hηξ).2) (fun lam hlim ↦ (hF_prop lam).2.2.2 hlim))
@@ -592,9 +601,9 @@ private lemma extendFinPartialFunNat_le {X : Type*} (p : Order.FinPartialFun ℕ
 private lemma isForcingClubName_levyCollapse :
     let e := liftOmegaOneOrderIso.{u, u + 1}
     IsForcingClubName (P := Order.FinPartialFun ℕ (Set.Iio (Ordinal.omega 1 : Ordinal.{u})))
-      fun α ↦ {p | ∃ (n : ℕ) (hcov : ∀ k : Fin (n + 1), (p.toFun k.1).isSome),
+      fun α ↦ {p | ∃ (n : ℕ) (hcov : ∀ k : Fin (n + 1), (p.toFun k.val).isSome),
         succOmegaOne (Finset.univ.sup' Finset.univ_nonempty
-          (fun k : Fin (n + 1) ↦ e ((p.toFun k.1).get (hcov k)))) = α} := by
+          (fun k : Fin (n + 1) ↦ e ((p.toFun k.val).get (hcov k)))) = α} := by
   classical
   let X := Set.Iio (Ordinal.omega 1 : Ordinal.{u})
   let Ω₁' := Set.Iio (Ordinal.omega 1 : Ordinal.{u + 1})
@@ -602,25 +611,25 @@ private lemma isForcingClubName_levyCollapse :
   let zeroΩ : Ω₁' := ⟨0, zero_lt_omega_one⟩
   refine isForcingClubName_iff.mpr ⟨fun α p q hqp ⟨n, hcov, hp_eq⟩ ↦ ?_, fun α ↦ ?_,
     fun δ hδ_lim p hdense ↦ ?_⟩
-  · have hq_eq : ∀ k : Fin (n + 1), q.toFun k.1 = some ((p.toFun k.1).get (hcov k)) := fun k ↦
-      Order.FinPartialFun.le_iff.mp hqp k.1 _ (Option.some_get (hcov k)).symm
-    have hcov_q : ∀ k : Fin (n + 1), (q.toFun k.1).isSome := fun k ↦ by rw [hq_eq k]; rfl
+  · have hq_eq : ∀ k : Fin (n + 1), q.toFun k.val = some ((p.toFun k.val).get (hcov k)) := fun k ↦
+      Order.FinPartialFun.le_iff.mp hqp k.val _ (Option.some_get (hcov k)).symm
+    have hcov_q : ∀ k : Fin (n + 1), (q.toFun k.val).isSome := fun k ↦ by rw [hq_eq k]; rfl
     refine ⟨n, hcov_q, ?_⟩
     convert hp_eq using 2; congr 1; ext k; simp [hq_eq k]
   · refine isDense_iff.mpr fun p ↦ ?_
     let N := finPartialFunDomBound p
     let q := extendFinPartialFunNat p N (e.symm zeroΩ) (e.symm α)
-    have hcov_q : ∀ k : Fin (N + 1), (q.toFun k.1).isSome := fun k ↦ by
+    have hcov_q : ∀ k : Fin (N + 1), (q.toFun k.val).isSome := fun k ↦ by
       dsimp only [q, extendFinPartialFunNat]
-      cases p.toFun k.1 with
+      cases p.toFun k.val with
       | some _ => rfl
-      | none => rcases Nat.lt_succ_iff_lt_or_eq.mp k.2 with h | h <;> simp [h]
+      | none => rcases Nat.lt_succ_iff_lt_or_eq.mp k.isLt with h | h <;> simp [h]
     have hqN : q.toFun N = some (e.symm α) := by
       dsimp only [q, extendFinPartialFunNat]; simp [N, finPartialFun_apply_domBound p]
     let m : Ω₁' := Finset.univ.sup' Finset.univ_nonempty
-      (fun k : Fin (N + 1) ↦ e ((q.toFun k.1).get (hcov_q k)))
+      (fun k : Fin (N + 1) ↦ e ((q.toFun k.val).get (hcov_q k)))
     have hle : α ≤ m := by
-      have h := Finset.le_sup' (f := fun k : Fin (N + 1) ↦ e ((q.toFun k.1).get (hcov_q k)))
+      have h := Finset.le_sup' (f := fun k : Fin (N + 1) ↦ e ((q.toFun k.val).get (hcov_q k)))
         (Finset.mem_univ (Fin.last N))
       simpa [hqN] using h
     exact ⟨q, extendFinPartialFunNat_le p N _ _,
@@ -648,33 +657,34 @@ private lemma isForcingClubName_levyCollapse :
     have hqp : q ≤ p := extendFinPartialFunNat_le p N _ _
     obtain ⟨r, hrq, hrU⟩ := isDenseBelow_iff.mp (hdense _ hβ_lt) q hqp
     obtain ⟨γ, ⟨hβγ, hγδ⟩, n, hcov_r, hr_eq⟩ := Set.mem_iUnion₂.mp hrU
-    have hcontra_ge : ∀ k : Fin (n + 1), δ ≤ e ((r.toFun k.1).get (hcov_r k)) → False := fun k hk ↦
+    have hcontra_ge : ∀ k : Fin (n + 1), δ ≤ e ((r.toFun k.val).get (hcov_r k)) → False :=
+        fun k hk ↦
       hγδ.not_gt <| hr_eq ▸ lt_of_le_of_lt (hk.trans (Finset.le_sup'
-        (f := fun j : Fin (n + 1) ↦ e ((r.toFun j.1).get (hcov_r j))) (Finset.mem_univ k)))
+        (f := fun j : Fin (n + 1) ↦ e ((r.toFun j.val).get (hcov_r j))) (Finset.mem_univ k)))
         (lt_succOmegaOne _)
     by_cases hNn : N ≤ n
     · have hrN : r.toFun N = some (e.symm δ) := Order.FinPartialFun.le_iff.mp hrq N _ <| by
         dsimp only [q, extendFinPartialFunNat]; simp [N, finPartialFun_apply_domBound p]
       exact hcontra_ge ⟨N, Nat.lt_succ_of_le hNn⟩ (by simp [hrN])
-    · by_cases hbig : ∃ k : Fin (n + 1), δ ≤ e ((r.toFun k.1).get (hcov_r k))
+    · by_cases hbig : ∃ k : Fin (n + 1), δ ≤ e ((r.toFun k.val).get (hcov_r k))
       · exact let ⟨k, hk⟩ := hbig; hcontra_ge k hk
       · push Not at hbig
         have hm_le_s : Finset.univ.sup' Finset.univ_nonempty
-            (fun k : Fin (n + 1) ↦ e ((r.toFun k.1).get (hcov_r k))) ≤ s := by
+            (fun k : Fin (n + 1) ↦ e ((r.toFun k.val).get (hcov_r k))) ≤ s := by
           refine Finset.sup'_le _ _ fun k _ ↦ ?_
-          have hkN : k.1 < N := lt_of_le_of_lt (Nat.le_of_lt_succ k.2) (Nat.lt_of_not_ge hNn)
+          have hkN : k.val < N := lt_of_le_of_lt (Nat.le_of_lt_succ k.isLt) (Nat.lt_of_not_ge hNn)
           refine le_trans ?_
             (Finset.le_sup' valBelow (Finset.mem_range.mpr (Nat.lt_succ_of_lt hkN)))
-          cases hp : p.toFun k.1 with
+          cases hp : p.toFun k.val with
           | some x =>
-            have hrk := Order.FinPartialFun.le_iff.mp (hrq.trans hqp) k.1 x hp
-            have hget : (r.toFun k.1).get (hcov_r k) = x := by simp [hrk]
+            have hrk := Order.FinPartialFun.le_iff.mp (hrq.trans hqp) k.val x hp
+            have hget : (r.toFun k.val).get (hcov_r k) = x := by simp [hrk]
             have hlt : e x < δ := by simpa [hget] using hbig k
             simp [valBelow, hp, hlt, hget]
           | none =>
-            have hqk : q.toFun k.1 = some (e.symm zeroΩ) := by
+            have hqk : q.toFun k.val = some (e.symm zeroΩ) := by
               dsimp only [q, extendFinPartialFunNat]; simp [hp, hkN]
-            have hrk := Order.FinPartialFun.le_iff.mp hrq k.1 _ hqk
+            have hrk := Order.FinPartialFun.le_iff.mp hrq k.val _ hqk
             simp [valBelow, hp, hrk]
         have hγ_le : γ ≤ succOmegaOne s :=
           hr_eq ▸ Subtype.mk_le_mk.mpr (Order.succ_le_succ (Subtype.coe_le_coe.mpr hm_le_s))
@@ -690,11 +700,11 @@ theorem not_preservesStationaryOmegaOne_finPartialFun_nat_omega_one :
   intro hpres
   have : Nonempty (Set.Iio (Ordinal.omega 1 : Ordinal.{u + 1})) := ⟨⟨0, zero_lt_omega_one⟩⟩
   have hS_stat : IsStationary
-      {δ : Set.Iio (Ordinal.omega 1 : Ordinal.{u + 1}) | Order.IsSuccLimit δ.1} :=
+      {δ : Set.Iio (Ordinal.omega 1 : Ordinal.{u + 1}) | Order.IsSuccLimit δ.val} :=
     isClub_isSuccLimit_omegaOne.isStationary cof_omegaOne_ne_aleph0
   obtain ⟨r, -, δ, hδ_lim, n, hcov, hδ_eq⟩ := hpres.preserves_stationary _ hS_stat _
     isForcingClubName_levyCollapse.{u} Order.FinPartialFun.empty
-  have hlim : Order.IsSuccLimit δ.1 := hδ_lim
+  have hlim : Order.IsSuccLimit δ.val := hδ_lim
   exact Order.not_isSuccLimit_succ _ (congrArg Subtype.val hδ_eq ▸ hlim)
 
 end StationaryPreservation

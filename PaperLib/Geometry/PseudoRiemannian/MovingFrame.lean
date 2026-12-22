@@ -61,6 +61,11 @@ moving frames along nondegenerate submanifolds $M^n \subset E_s^{n+k}$:
   `PseudoEuclidean.unweightedLaplacian`,
   `PseudoEuclidean.pseudoLaplacian_eq_unweightedLaplacian_of_riemannian`,
   `PseudoEuclidean.exists_pseudoLaplacian_ne_unweightedLaplacian_lorentzian`
+
+## References
+
+* Soley Ersoy, Murat Tosun, Hiroo Matsuda, *Generalized Mannheim Curves in Minkowski space-time
+  $E_1^4$*, arXiv:1006.4470 (2010) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

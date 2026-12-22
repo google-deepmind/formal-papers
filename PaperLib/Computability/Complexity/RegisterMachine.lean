@@ -76,6 +76,11 @@ predicates, nontrivial linear-time algorithms, and an $\Omega(n)$ cell-probe low
   `PaperLib.Computability.not_exists_sublinear_hasZero`,
   `PaperLib.Computability.not_decidesInTime_hasZero_of_exists_lt`: time-bounded RAM complexity
   classes, concrete $O(n)$ witnesses, and sublinear impossibility.
+
+## References
+
+* Manuel Bichler, Michael Morak, Stefan Woltran, *selp: A Single-Shot Epistemic Logic Program
+  Solver*, arXiv:2001.01089 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

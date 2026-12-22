@@ -741,7 +741,7 @@ theorem gibbsStationaryVec_mul_prod_doobTransitionMatrix (hM : M.IsIrreducible) 
     simp only [Fin.succ_castSucc]
     have hpre := ih (fun k ↦ w k.castSucc) fun k ↦ by
       simpa only [Fin.succ_castSucc] using hw k.castSucc
-    simp only [Fin.castSucc_zero'] at hpre
+    simp only [Fin.castSucc_zero] at hpre
     rw [hpre, doobTransitionMatrix_apply, ruelleMatrix_apply, hw (Fin.last m), one_mul,
       ← exp_spectralPressure, Fin.sum_univ_castSucc]
     simp only [Fin.succ_castSucc, Fin.succ_last]

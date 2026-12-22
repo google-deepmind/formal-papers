@@ -52,6 +52,12 @@ left-circulant matrix.
 4. **Non-vacuity and sharpness witnesses**:
    - Concrete witnesses over `ZMod 7` (`X ^ 3 - 1`, `X ^ 2 + 1`, `X ^ 2 - 1`, `X ^ 7 - 1`,
      `X ^ 2 - X + C 3`) and a sharpness witness `X ^ 2 - X` with `f.eval 0 = 0`.
+
+## References
+
+* V. A. Artamonov, Sucheta Chakrabarti, Sharwan K. Tiwari, V. T. Markov, *Algebraic Properties
+  of Subquasigroups and Construction of Cryptographically Suitable Finite Quasigroups*,
+  arXiv:2112.05516 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

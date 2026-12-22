@@ -28,6 +28,12 @@ Hénon layers.
   `Dynamics.exists_henonComp_eq_ridgeHamiltonianFlow_on_closedBall`: global decomposition of any
   ridge Hamiltonian flow into at most `11` smooth upper/lower potential shears and exact realization
   on `Metric.closedBall 0 R` by at most `11` compactly supported smooth four-fold Hénon layers.
+
+## References
+
+* Yongsheng Chen, Wei Guo, Qi Tang, Xinghui Zhong, *Reduced-order modeling of Hamiltonian
+  dynamics based on symplectic neural networks*, arXiv:2508.11911 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

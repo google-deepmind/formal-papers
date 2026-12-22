@@ -11,7 +11,7 @@ their algebraic unification under complexification `ℝ × ℝ → ℂ × ℂ`, 
 exterior reflections into interior reflections, and horizontal mirror reflection witnesses,
 following Glutsyuk and Plakhov:
 
-- **Planar orthogonal reflections (`\label{thm:planar-bisector-complex-reflection}`)**:
+- **Planar orthogonal reflections**:
   unnormalized polynomial reflection `Dynamics.planarReflVec` ($R_\tau(v) =
   2\langle v, \tau\rangle \tau - \|\tau\|^2 v$) and normalized orthogonal reflection
   `Dynamics.planarNormRefl` ($\sigma_\tau(v) = \|\tau\|^{-2} R_\tau(v)$), bundled linear maps and
@@ -21,23 +21,23 @@ following Glutsyuk and Plakhov:
   `Dynamics.planarReflVec_planarReflVec`, `Dynamics.planarNormSq_planarNormRefl`,
   `Dynamics.planarNorm_planarNormRefl`, `Dynamics.planarNormRefl_planarNormRefl`).
 - **Exterior vs. interior angle bisectors and unoriented line symmetry
-  (`\label{thm:planar-bisector-complex-reflection}`)**: `Dynamics.SatisfiesExteriorBisector`,
+**: `Dynamics.SatisfiesExteriorBisector`,
   `Dynamics.SatisfiesInteriorBisector`, and `Dynamics.SatisfiesUnorientedLineSymmetry`, mutual
   exclusivity `Dynamics.not_satisfiesExteriorBisector_and_satisfiesInteriorBisector`, and exact
   equivalence `Dynamics.satisfiesUnorientedLineSymmetry_iff_exterior_or_interior`.
-- **Complexification identity (`\label{thm:planar-bisector-complex-reflection}`)**: real-to-complex
+- **Complexification identity**: real-to-complex
   embedding `Dynamics.planarComplexify`, complex quadratic form `Dynamics.complexQuadForm`,
   complex $2 \times 2$ determinant `Dynamics.complexDet2`, complex polynomial reflection
   `Dynamics.complexReflVec`, complex non-isotropic line symmetry
   `Dynamics.SatisfiesComplexLineSymmetry`, and exact equivalence
   `Dynamics.satisfiesUnorientedLineSymmetry_iff_complexLineSymmetry`.
-- **Terminal-vertex closing (`\label{thm:planar-bisector-complex-reflection}`)**: conversion of
+- **Terminal-vertex closing**: conversion of
   exterior angle bisector reflection into interior angle bisector reflection upon reversing an
   incoming or outgoing ray direction by $-c v$ ($c > 0$)
   (`Dynamics.satisfiesInteriorBisector_of_exterior_left_neg_smul`,
   `Dynamics.satisfiesInteriorBisector_of_exterior_right_neg_smul`).
 - **Horizontal mirror reflection witnesses
-  (`\label{prop:planar-reflection-invisibility-witnesses}`)**: explicit separation of exterior,
+**: explicit separation of exterior,
   interior, unoriented real, and complex line symmetry on `ℝ × ℝ` and `ℂ × ℂ`.
 
 ## Main declarations
@@ -60,6 +60,11 @@ following Glutsyuk and Plakhov:
   symmetry.
 - `Dynamics.satisfiesInteriorBisector_of_exterior_left_neg_smul`,
   `Dynamics.satisfiesInteriorBisector_of_exterior_right_neg_smul`: terminal-vertex closing laws.
+
+## References
+
+* Grigoriy Yakovlev, *Mathematical Billiards*, arXiv:2608.07603 (2026) (source licensed under
+  CC0 1.0).
 -/
 
 @[expose] public section

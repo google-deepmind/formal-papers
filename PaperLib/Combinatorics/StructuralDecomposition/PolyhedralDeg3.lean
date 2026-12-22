@@ -127,7 +127,7 @@ theorem dartVertEquivOfMap_mk {X Y : Type} (σ : Perm X) (f : X → Y)
 
 /-- The `i`-th outgoing dart around `M.vertOf d₀` (`i : Fin 3`). -/
 def deg3Dart {D : Type} [Fintype D] (M : PolyhedralMap D) (d₀ : D) (i : Fin 3) : D :=
-  (M.rot ^ i.1) d₀
+  (M.rot ^ i.val) d₀
 
 /-- The opposite dart `M.inv (deg3Dart M d₀ i)` at the `i`-th neighbor of `M.vertOf d₀`. -/
 def deg3Opp {D : Type} [Fintype D] (M : PolyhedralMap D) (d₀ : D) (i : Fin 3) : D :=
@@ -637,7 +637,7 @@ theorem deg3Nbr_not_incident_outerFace (h12 : 12 < Fintype.card D)
       · intro w hw; exact hw
       · intro q₁ q₂ _ _ h₁ h₂ w hw; exact h₁ _ (h₂ w hw)
       · intro q _ hq w hw
-        have hbij : Function.Bijective (fun s : S12 ↦ (⟨q s.1, hq s.1 s.2⟩ : S12)) :=
+        have hbij : Function.Bijective (fun s : S12 ↦ (⟨q s.val, hq s.val s.property⟩ : S12)) :=
           Finite.injective_iff_bijective.mp fun s₁ s₂ hEq ↦
             Subtype.ext (q.injective (congrArg Subtype.val hEq))
         obtain ⟨⟨w', hw'⟩, hEq⟩ := hbij.2 ⟨w, hw⟩
@@ -919,25 +919,25 @@ theorem deg3RotFun_right_inv (hdeg : M.degree (M.vertOf d₀) = 3) {e : D}
 
 /-- The dart-reuse involution on the kept dart subtype `{e : D // deg3Keep M d₀ e}`. -/
 def deg3Inv (hdeg : M.degree (M.vertOf d₀) = 3) : Perm {e : D // deg3Keep M d₀ e} where
-  toFun e := ⟨deg3InvFun M d₀ e.1, deg3InvFun_keep M d₀ hdeg e.2⟩
-  invFun e := ⟨deg3InvFun M d₀ e.1, deg3InvFun_keep M d₀ hdeg e.2⟩
-  left_inv e := Subtype.ext (deg3InvFun_involutive M d₀ hdeg e.1)
-  right_inv e := Subtype.ext (deg3InvFun_involutive M d₀ hdeg e.1)
+  toFun e := ⟨deg3InvFun M d₀ e.val, deg3InvFun_keep M d₀ hdeg e.property⟩
+  invFun e := ⟨deg3InvFun M d₀ e.val, deg3InvFun_keep M d₀ hdeg e.property⟩
+  left_inv e := Subtype.ext (deg3InvFun_involutive M d₀ hdeg e.val)
+  right_inv e := Subtype.ext (deg3InvFun_involutive M d₀ hdeg e.val)
 
 /-- The dart-reuse vertex rotation on the kept dart subtype `{e : D // deg3Keep M d₀ e}`. -/
 def deg3Rot (hdeg : M.degree (M.vertOf d₀) = 3) : Perm {e : D // deg3Keep M d₀ e} where
-  toFun e := ⟨deg3RotFun M d₀ e.1, deg3RotFun_keep M d₀ hdeg e.1⟩
-  invFun e := ⟨deg3RotInvFun M d₀ e.1, deg3RotInvFun_keep M d₀ hdeg e.1⟩
-  left_inv e := Subtype.ext (deg3RotFun_left_inv M d₀ hdeg e.2)
-  right_inv e := Subtype.ext (deg3RotFun_right_inv M d₀ hdeg e.2)
+  toFun e := ⟨deg3RotFun M d₀ e.val, deg3RotFun_keep M d₀ hdeg e.val⟩
+  invFun e := ⟨deg3RotInvFun M d₀ e.val, deg3RotInvFun_keep M d₀ hdeg e.val⟩
+  left_inv e := Subtype.ext (deg3RotFun_left_inv M d₀ hdeg e.property)
+  right_inv e := Subtype.ext (deg3RotFun_right_inv M d₀ hdeg e.property)
 
 @[simp]
 theorem deg3Inv_val (hdeg : M.degree (M.vertOf d₀) = 3) (e : {e : D // deg3Keep M d₀ e}) :
-    (deg3Inv M d₀ hdeg e).1 = deg3InvFun M d₀ e.1 := rfl
+    (deg3Inv M d₀ hdeg e).val = deg3InvFun M d₀ e.val := rfl
 
 @[simp]
 theorem deg3Rot_val (hdeg : M.degree (M.vertOf d₀) = 3) (e : {e : D // deg3Keep M d₀ e}) :
-    (deg3Rot M d₀ hdeg e).1 = deg3RotFun M d₀ e.1 := rfl
+    (deg3Rot M d₀ hdeg e).val = deg3RotFun M d₀ e.val := rfl
 
 /-- The `i`-th triangle dart `t i` of the new triangular face `w` in the reduced map. -/
 def deg3TriDart (hdeg : M.degree (M.vertOf d₀) = 3) (i : Fin 3) :
@@ -969,10 +969,10 @@ noncomputable def deg3VertEquiv (hdeg : M.degree (M.vertOf d₀) = 3) :
     dartVert (deg3Rot M d₀ hdeg) ≃ {z : M.Vert // z ≠ M.vertOf d₀} :=
   let rot' := deg3Rot M d₀ hdeg
   let πV : {e : D // deg3Keep M d₀ e} → {z : M.Vert // z ≠ M.vertOf d₀} :=
-    fun e ↦ ⟨deg3VertVal M d₀ e.1, deg3VertVal_ne_center M d₀ hdeg e.1⟩
+    fun e ↦ ⟨deg3VertVal M d₀ e.val, deg3VertVal_ne_center M d₀ hdeg e.val⟩
   have hπV_rot : ∀ e, πV (rot' e) = πV e := fun e ↦ by
-    apply Subtype.ext; change deg3VertVal M d₀ (deg3RotFun M d₀ e.1) = deg3VertVal M d₀ e.1
-    by_cases hx : ∃ i : Fin 3, e.1 = deg3Prev M d₀ i
+    apply Subtype.ext; change deg3VertVal M d₀ (deg3RotFun M d₀ e.val) = deg3VertVal M d₀ e.val
+    by_cases hx : ∃ i : Fin 3, e.val = deg3Prev M d₀ i
     · rcases hx with ⟨i, hi⟩
       rw [hi, deg3RotFun_prev M d₀ hdeg,
         deg3VertVal_nd M d₀ _ (fun j ↦ (deg3Dart_ne_prev M d₀ j i).symm), deg3Prev_vertOf]
@@ -981,23 +981,23 @@ noncomputable def deg3VertEquiv (hdeg : M.degree (M.vertOf d₀) = 3) :
       · rw [deg3VertVal_nd M d₀ _ (fun j ↦ (deg3Dart_ne_opp M d₀ j i).symm)]
       · rw [deg3VertVal_nd M d₀ _ (fun j ↦ (deg3Dart_ne_next M d₀ j i).symm),
           deg3Next_vertOf]
-    · by_cases hd : ∃ i : Fin 3, e.1 = deg3Dart M d₀ i
+    · by_cases hd : ∃ i : Fin 3, e.val = deg3Dart M d₀ i
       · rcases hd with ⟨i, hi⟩
         rw [hi, deg3RotFun_dart M d₀ hdeg, deg3VertVal_dart M d₀ hdeg]
         split_ifs
         · rw [deg3VertVal_nd M d₀ _ (fun j ↦ (deg3Dart_ne_opp M d₀ j i).symm)]
         · rw [deg3VertVal_nd M d₀ _ (fun j ↦ (deg3Dart_ne_next M d₀ j i).symm),
             deg3Next_vertOf]
-      · by_cases ha : ∃ i : Fin 3, e.1 = deg3Opp M d₀ i
+      · by_cases ha : ∃ i : Fin 3, e.val = deg3Opp M d₀ i
         · rcases ha with ⟨i, hi⟩
           rw [hi, deg3RotFun_opp M d₀ hdeg,
             deg3VertVal_nd M d₀ _ (fun j ↦ (deg3Dart_ne_next M d₀ j i).symm), deg3Next_vertOf,
             deg3VertVal_nd M d₀ _ (fun j ↦ (deg3Dart_ne_opp M d₀ j i).symm)]
-        · have ho : ∀ i : Fin 3, e.1 ≠ deg3Prev M d₀ i ∧ e.1 ≠ deg3Dart M d₀ i ∧
-              e.1 ≠ deg3Opp M d₀ i := fun i ↦
+        · have ho : ∀ i : Fin 3, e.val ≠ deg3Prev M d₀ i ∧ e.val ≠ deg3Dart M d₀ i ∧
+              e.val ≠ deg3Opp M d₀ i := fun i ↦
             ⟨fun h ↦ hx ⟨i, h⟩, fun h ↦ hd ⟨i, h⟩, fun h ↦ ha ⟨i, h⟩⟩
-          rw [deg3RotFun_other M d₀ e.1 ho, deg3VertVal_nd M d₀ (M.rot e.1), M.vertOf_rot,
-            deg3VertVal_nd M d₀ e.1 (fun i ↦ (ho i).2.1)]
+          rw [deg3RotFun_other M d₀ e.val ho, deg3VertVal_nd M d₀ (M.rot e.val), M.vertOf_rot,
+            deg3VertVal_nd M d₀ e.val (fun i ↦ (ho i).2.1)]
           intro i h; exact (ho (i + 2)).2.1 (M.rot.injective
             (h.trans (by rw [deg3Dart_rot M d₀ hdeg, fin3_add2_add1])))
   have hπV_surj : Function.Surjective πV := fun ⟨z, hzv⟩ ↦ by
@@ -1017,74 +1017,74 @@ noncomputable def deg3VertEquiv (hdeg : M.degree (M.vertOf d₀) = 3) :
       change deg3VertVal M d₀ e = z; rw [deg3VertVal_nd M d₀ e hnd]; exact he'
   have hπV_fib : ∀ e₁ e₂, πV e₁ = πV e₂ → rot'.SameCycle e₁ e₂ := by
     have hreach_y : ∀ (i : Fin 3) (e : {e : D // deg3Keep M d₀ e}),
-        deg3VertVal M d₀ e.1 = M.vertOf (deg3Opp M d₀ i) →
+        deg3VertVal M d₀ e.val = M.vertOf (deg3Opp M d₀ i) →
         rot'.SameCycle e ⟨deg3Next M d₀ i, deg3Keep_next M d₀ hdeg i⟩ := fun i e he ↦ by
-      by_cases hx : e.1 = deg3Prev M d₀ i
+      by_cases hx : e.val = deg3Prev M d₀ i
       · have h1 : rot'.SameCycle e (rot' e) := ⟨1, rfl⟩
         have h2 : rot'.SameCycle (rot' e) (rot' (rot' e)) := ⟨1, rfl⟩
         have h3 : rot'.SameCycle (rot' (rot' e)) (rot' (rot' (rot' e))) := ⟨1, rfl⟩
         cases hc1 : deg3Cut M d₀ i <;> cases hc2 : deg3Cut M d₀ (i + 2)
-        · have hre : (rot' e).1 = deg3Dart M d₀ i := by
-            change deg3RotFun M d₀ e.1 = _; rw [hx, deg3RotFun_prev M d₀ hdeg]; simp [hc1]
-          have hr2 : (rot' (rot' e)).1 = deg3Opp M d₀ i := by
-            change deg3RotFun M d₀ (rot' e).1 = _
+        · have hre : (rot' e).val = deg3Dart M d₀ i := by
+            change deg3RotFun M d₀ e.val = _; rw [hx, deg3RotFun_prev M d₀ hdeg]; simp [hc1]
+          have hr2 : (rot' (rot' e)).val = deg3Opp M d₀ i := by
+            change deg3RotFun M d₀ (rot' e).val = _
             rw [hre, deg3RotFun_dart M d₀ hdeg]; simp [hc2]
           have hr3 : rot' (rot' (rot' e)) = ⟨deg3Next M d₀ i, deg3Keep_next M d₀ hdeg i⟩ :=
             Subtype.ext (by
-              change deg3RotFun M d₀ (rot' (rot' e)).1 = _; rw [hr2, deg3RotFun_opp M d₀ hdeg])
+              change deg3RotFun M d₀ (rot' (rot' e)).val = _; rw [hr2, deg3RotFun_opp M d₀ hdeg])
           exact (h1.trans h2).trans (hr3 ▸ h3)
-        · have hre : (rot' e).1 = deg3Dart M d₀ i := by
-            change deg3RotFun M d₀ e.1 = _; rw [hx, deg3RotFun_prev M d₀ hdeg]; simp [hc1]
+        · have hre : (rot' e).val = deg3Dart M d₀ i := by
+            change deg3RotFun M d₀ e.val = _; rw [hx, deg3RotFun_prev M d₀ hdeg]; simp [hc1]
           have hr2 : rot' (rot' e) = ⟨deg3Next M d₀ i, deg3Keep_next M d₀ hdeg i⟩ :=
             Subtype.ext (by
-              change deg3RotFun M d₀ (rot' e).1 = _
+              change deg3RotFun M d₀ (rot' e).val = _
               rw [hre, deg3RotFun_dart M d₀ hdeg]; simp [hc2])
           exact h1.trans (hr2 ▸ h2)
-        · have hre : (rot' e).1 = deg3Opp M d₀ i := by
-            change deg3RotFun M d₀ e.1 = _; rw [hx, deg3RotFun_prev M d₀ hdeg]; simp [hc1, hc2]
+        · have hre : (rot' e).val = deg3Opp M d₀ i := by
+            change deg3RotFun M d₀ e.val = _; rw [hx, deg3RotFun_prev M d₀ hdeg]; simp [hc1, hc2]
           have hr2 : rot' (rot' e) = ⟨deg3Next M d₀ i, deg3Keep_next M d₀ hdeg i⟩ :=
             Subtype.ext (by
-              change deg3RotFun M d₀ (rot' e).1 = _; rw [hre, deg3RotFun_opp M d₀ hdeg])
+              change deg3RotFun M d₀ (rot' e).val = _; rw [hre, deg3RotFun_opp M d₀ hdeg])
           exact h1.trans (hr2 ▸ h2)
         · have hr1 : rot' e = ⟨deg3Next M d₀ i, deg3Keep_next M d₀ hdeg i⟩ :=
             Subtype.ext (by
-              change deg3RotFun M d₀ e.1 = _
+              change deg3RotFun M d₀ e.val = _
               rw [hx, deg3RotFun_prev M d₀ hdeg]; simp [hc1, hc2])
           exact hr1 ▸ h1
-      · by_cases hd : e.1 = deg3Dart M d₀ i
+      · by_cases hd : e.val = deg3Dart M d₀ i
         · have h1 : rot'.SameCycle e (rot' e) := ⟨1, rfl⟩
           have h2 : rot'.SameCycle (rot' e) (rot' (rot' e)) := ⟨1, rfl⟩
           cases hc2 : deg3Cut M d₀ (i + 2)
-          · have hre : (rot' e).1 = deg3Opp M d₀ i := by
-              change deg3RotFun M d₀ e.1 = _; rw [hd, deg3RotFun_dart M d₀ hdeg]; simp [hc2]
+          · have hre : (rot' e).val = deg3Opp M d₀ i := by
+              change deg3RotFun M d₀ e.val = _; rw [hd, deg3RotFun_dart M d₀ hdeg]; simp [hc2]
             have hr2 : rot' (rot' e) = ⟨deg3Next M d₀ i, deg3Keep_next M d₀ hdeg i⟩ :=
               Subtype.ext (by
-                change deg3RotFun M d₀ (rot' e).1 = _; rw [hre, deg3RotFun_opp M d₀ hdeg])
+                change deg3RotFun M d₀ (rot' e).val = _; rw [hre, deg3RotFun_opp M d₀ hdeg])
             exact h1.trans (hr2 ▸ h2)
           · have hr1 : rot' e = ⟨deg3Next M d₀ i, deg3Keep_next M d₀ hdeg i⟩ :=
               Subtype.ext (by
-                change deg3RotFun M d₀ e.1 = _; rw [hd, deg3RotFun_dart M d₀ hdeg]; simp [hc2])
+                change deg3RotFun M d₀ e.val = _; rw [hd, deg3RotFun_dart M d₀ hdeg]; simp [hc2])
             exact hr1 ▸ h1
-        · by_cases ha : e.1 = deg3Opp M d₀ i
+        · by_cases ha : e.val = deg3Opp M d₀ i
           · have hr1 : rot' e = ⟨deg3Next M d₀ i, deg3Keep_next M d₀ hdeg i⟩ :=
-              Subtype.ext (by change deg3RotFun M d₀ e.1 = _; rw [ha, deg3RotFun_opp M d₀ hdeg])
+              Subtype.ext (by change deg3RotFun M d₀ e.val = _; rw [ha, deg3RotFun_opp M d₀ hdeg])
             exact hr1 ▸ (⟨1, rfl⟩ : rot'.SameCycle e (rot' e))
-          · have hnd : ∀ j : Fin 3, e.1 ≠ deg3Dart M d₀ j := fun j h ↦ by
+          · have hnd : ∀ j : Fin 3, e.val ≠ deg3Dart M d₀ j := fun j h ↦ by
               have hij : j = i := deg3Nbr_injective M d₀ hdeg
                 (show M.vertOf (deg3Opp M d₀ j) = M.vertOf (deg3Opp M d₀ i) by
                   rw [← deg3VertVal_dart M d₀ hdeg j, ← h, he])
               exact hd (hij ▸ h)
-            have hev : M.vertOf e.1 = M.vertOf (deg3Opp M d₀ i) :=
-              (deg3VertVal_nd M d₀ e.1 hnd).symm.trans he
-            have hsc : M.rot.SameCycle (deg3Next M d₀ i) e.1 :=
+            have hev : M.vertOf e.val = M.vertOf (deg3Opp M d₀ i) :=
+              (deg3VertVal_nd M d₀ e.val hnd).symm.trans he
+            have hsc : M.rot.SameCycle (deg3Next M d₀ i) e.val :=
               M.vertOf_eq_iff.mp ((deg3Next_vertOf M d₀ i).trans hev.symm)
             obtain ⟨k, hk⟩ := sameCycle_iff_exists_nat_pow.mp hsc
-            let P : ℕ → Prop := fun m ↦ (M.rot ^ m) (deg3Next M d₀ i) = e.1
+            let P : ℕ → Prop := fun m ↦ (M.rot ^ m) (deg3Next M d₀ i) = e.val
             have hP : ∃ m, P m := ⟨k, hk⟩
             let m₀ := Nat.find hP
-            have hm₀ : (M.rot ^ m₀) (deg3Next M d₀ i) = e.1 := Nat.find_spec hP
+            have hm₀ : (M.rot ^ m₀) (deg3Next M d₀ i) = e.val := Nat.find_spec hP
             have hstep : ∀ n ≤ m₀,
-                ((rot' ^ n) ⟨deg3Next M d₀ i, deg3Keep_next M d₀ hdeg i⟩).1 =
+                ((rot' ^ n) ⟨deg3Next M d₀ i, deg3Keep_next M d₀ hdeg i⟩).val =
                   (M.rot ^ n) (deg3Next M d₀ i) := by
               intro n hn
               induction n with
@@ -1092,7 +1092,7 @@ noncomputable def deg3VertEquiv (hdeg : M.degree (M.vertOf d₀) = 3) :
               | succ n ih =>
                 rw [pow_succ', Perm.mul_apply, pow_succ', Perm.mul_apply]
                 have hprev := ih (Nat.le_of_lt hn)
-                change deg3RotFun M d₀ ((rot' ^ n) _).1 = _; rw [hprev]
+                change deg3RotFun M d₀ ((rot' ^ n) _).val = _; rw [hprev]
                 have hv_cur : M.vertOf ((M.rot ^ n) (deg3Next M d₀ i)) =
                     M.vertOf (deg3Opp M d₀ i) := by
                   have : M.rot.SameCycle (deg3Next M d₀ i) ((M.rot ^ n) (deg3Next M d₀ i)) :=
@@ -1102,7 +1102,7 @@ noncomputable def deg3VertEquiv (hdeg : M.degree (M.vertOf d₀) = 3) :
                   have hcyc : (M.rot ^ (n + 1)) (deg3Next M d₀ i) = deg3Next M d₀ i := by
                     rw [pow_succ', Perm.mul_apply, hEq]; rfl
                   have hlt : m₀ - (n + 1) < m₀ := by omega
-                  have hsh : (M.rot ^ (m₀ - (n + 1))) (deg3Next M d₀ i) = e.1 := by
+                  have hsh : (M.rot ^ (m₀ - (n + 1))) (deg3Next M d₀ i) = e.val := by
                     rw [← hcyc, ← Perm.mul_apply, ← pow_add, Nat.sub_add_cancel hn, hm₀]
                   exact Nat.find_min hP hlt hsh
                 have hne_x : (M.rot ^ n) (deg3Next M d₀ i) ≠ deg3Prev M d₀ i := fun hEq ↦ by
@@ -1114,7 +1114,7 @@ noncomputable def deg3VertEquiv (hdeg : M.degree (M.vertOf d₀) = 3) :
                       rw [pow_succ', Perm.mul_apply, h1]; rfl
                     have hle2 : n + 2 ≤ m₀ := by omega
                     have hlt : m₀ - (n + 2) < m₀ := by omega
-                    have hsh : (M.rot ^ (m₀ - (n + 2))) (deg3Next M d₀ i) = e.1 := by
+                    have hsh : (M.rot ^ (m₀ - (n + 2))) (deg3Next M d₀ i) = e.val := by
                       rw [← h2, ← Perm.mul_apply, ← pow_add, Nat.sub_add_cancel hle2, hm₀]
                     exact Nat.find_min hP hlt hsh
                 have ho : ∀ j : Fin 3, (M.rot ^ n) (deg3Next M d₀ i) ≠ deg3Prev M d₀ j ∧
@@ -1133,34 +1133,34 @@ noncomputable def deg3VertEquiv (hdeg : M.degree (M.vertOf d₀) = 3) :
             exact Perm.SameCycle.symm ⟨(m₀ : ℤ), Subtype.ext (by
               rw [zpow_natCast]; exact (hstep m₀ le_rfl).trans hm₀)⟩
     intro e₁ e₂ hEq
-    have hVal : deg3VertVal M d₀ e₁.1 = deg3VertVal M d₀ e₂.1 := congrArg Subtype.val hEq
-    by_cases hu' : ∃ i : Fin 3, deg3VertVal M d₀ e₁.1 = M.vertOf (deg3Opp M d₀ i)
+    have hVal : deg3VertVal M d₀ e₁.val = deg3VertVal M d₀ e₂.val := congrArg Subtype.val hEq
+    by_cases hu' : ∃ i : Fin 3, deg3VertVal M d₀ e₁.val = M.vertOf (deg3Opp M d₀ i)
     · rcases hu' with ⟨i, hi⟩
       exact (hreach_y i e₁ hi).trans (hreach_y i e₂ (hVal.symm.trans hi)).symm
-    · have hnd1 : ∀ i : Fin 3, e₁.1 ≠ deg3Dart M d₀ i := fun i h ↦
+    · have hnd1 : ∀ i : Fin 3, e₁.val ≠ deg3Dart M d₀ i := fun i h ↦
         hu' ⟨i, by rw [h, deg3VertVal_dart M d₀ hdeg]⟩
-      have hnd2 : ∀ i : Fin 3, e₂.1 ≠ deg3Dart M d₀ i := fun i h ↦
+      have hnd2 : ∀ i : Fin 3, e₂.val ≠ deg3Dart M d₀ i := fun i h ↦
         hu' ⟨i, by rw [hVal, h, deg3VertVal_dart M d₀ hdeg]⟩
-      have hv1 : M.vertOf e₁.1 = deg3VertVal M d₀ e₁.1 :=
-        (deg3VertVal_nd M d₀ e₁.1 hnd1).symm
-      have hv2 : M.vertOf e₂.1 = deg3VertVal M d₀ e₁.1 :=
-        (deg3VertVal_nd M d₀ e₂.1 hnd2).symm.trans hVal.symm
+      have hv1 : M.vertOf e₁.val = deg3VertVal M d₀ e₁.val :=
+        (deg3VertVal_nd M d₀ e₁.val hnd1).symm
+      have hv2 : M.vertOf e₂.val = deg3VertVal M d₀ e₁.val :=
+        (deg3VertVal_nd M d₀ e₂.val hnd2).symm.trans hVal.symm
       obtain ⟨k, hk⟩ := sameCycle_iff_exists_nat_pow.mp
         (M.vertOf_eq_iff.mp (hv1.trans hv2.symm))
-      have hpow : ∀ n : ℕ, ((rot' ^ n) e₁).1 = (M.rot ^ n) e₁.1 := fun n ↦ by
+      have hpow : ∀ n : ℕ, ((rot' ^ n) e₁).val = (M.rot ^ n) e₁.val := fun n ↦ by
         induction n with
         | zero => rfl
         | succ n ih =>
           rw [pow_succ', Perm.mul_apply, pow_succ', Perm.mul_apply]
-          change deg3RotFun M d₀ ((rot' ^ n) e₁).1 = _; rw [ih]
-          have hv_n : M.vertOf ((M.rot ^ n) e₁.1) = deg3VertVal M d₀ e₁.1 := by
-            have : M.rot.SameCycle e₁.1 ((M.rot ^ n) e₁.1) := ⟨n, by simp⟩
+          change deg3RotFun M d₀ ((rot' ^ n) e₁).val = _; rw [ih]
+          have hv_n : M.vertOf ((M.rot ^ n) e₁.val) = deg3VertVal M d₀ e₁.val := by
+            have : M.rot.SameCycle e₁.val ((M.rot ^ n) e₁.val) := ⟨n, by simp⟩
             exact (M.vertOf_eq_iff.mpr this.symm).trans hv1
-          have ho : ∀ i : Fin 3, (M.rot ^ n) e₁.1 ≠ deg3Prev M d₀ i ∧
-              (M.rot ^ n) e₁.1 ≠ deg3Dart M d₀ i ∧
-              (M.rot ^ n) e₁.1 ≠ deg3Opp M d₀ i := fun i ↦
+          have ho : ∀ i : Fin 3, (M.rot ^ n) e₁.val ≠ deg3Prev M d₀ i ∧
+              (M.rot ^ n) e₁.val ≠ deg3Dart M d₀ i ∧
+              (M.rot ^ n) e₁.val ≠ deg3Opp M d₀ i := fun i ↦
             ⟨fun h ↦ hu' ⟨i, hv_n.symm.trans (h ▸ deg3Prev_vertOf M d₀ i)⟩,
-             fun h ↦ deg3VertVal_ne_center M d₀ hdeg e₁.1
+             fun h ↦ deg3VertVal_ne_center M d₀ hdeg e₁.val
                (hv_n.symm.trans (h ▸ deg3Dart_vertOf M d₀ i)),
              fun h ↦ hu' ⟨i, hv_n.symm.trans (by rw [h])⟩⟩
           exact deg3RotFun_other M d₀ _ ho
@@ -1170,11 +1170,11 @@ noncomputable def deg3VertEquiv (hdeg : M.degree (M.vertOf d₀) = 3) :
 @[simp]
 theorem deg3VertEquiv_mk (hdeg : M.degree (M.vertOf d₀) = 3)
     (e : {e : D // deg3Keep M d₀ e}) :
-    (deg3VertEquiv M d₀ hdeg (dartVertMk (deg3Rot M d₀ hdeg) e)).1 =
-      deg3VertVal M d₀ e.1 := rfl
+    (deg3VertEquiv M d₀ hdeg (dartVertMk (deg3Rot M d₀ hdeg) e)).val =
+      deg3VertVal M d₀ e.val := rfl
 
 theorem deg3TriDart_vert (hdeg : M.degree (M.vertOf d₀) = 3) (i : Fin 3) :
-    (deg3VertEquiv M d₀ hdeg (dartVertMk (deg3Rot M d₀ hdeg) (deg3TriDart M d₀ hdeg i))).1 =
+    (deg3VertEquiv M d₀ hdeg (dartVertMk (deg3Rot M d₀ hdeg) (deg3TriDart M d₀ hdeg i))).val =
       M.vertOf (deg3Opp M d₀ i) := by
   rw [deg3VertEquiv_mk]; dsimp only [deg3TriDart]
   split_ifs
@@ -1183,7 +1183,7 @@ theorem deg3TriDart_vert (hdeg : M.degree (M.vertOf d₀) = 3) (i : Fin 3) :
 
 theorem deg3TriDart_inv_vert (hdeg : M.degree (M.vertOf d₀) = 3) (i : Fin 3) :
     (deg3VertEquiv M d₀ hdeg
-      (dartVertMk (deg3Rot M d₀ hdeg) (deg3Inv M d₀ hdeg (deg3TriDart M d₀ hdeg i)))).1 =
+      (dartVertMk (deg3Rot M d₀ hdeg) (deg3Inv M d₀ hdeg (deg3TriDart M d₀ hdeg i)))).val =
       M.vertOf (deg3Opp M d₀ (i + 1)) := by
   rw [deg3VertEquiv_mk, deg3Inv_val]; dsimp only [deg3TriDart]
   split_ifs with h
@@ -1198,53 +1198,53 @@ theorem deg3TriDart_inv_vert (hdeg : M.degree (M.vertOf d₀) = 3) (i : Fin 3) :
 
 theorem deg3_no_loops (hdeg : M.degree (M.vertOf d₀) = 3) (e : {e : D // deg3Keep M d₀ e}) :
     ¬ (deg3Rot M d₀ hdeg).SameCycle e (deg3Inv M d₀ hdeg e) := fun hsc ↦ by
-  have hEq : deg3VertVal M d₀ e.1 = deg3VertVal M d₀ (deg3InvFun M d₀ e.1) := by
-    have h1 := congrArg (fun q ↦ (deg3VertEquiv M d₀ hdeg q).1) (dartVertMk_eq_iff.mpr hsc)
+  have hEq : deg3VertVal M d₀ e.val = deg3VertVal M d₀ (deg3InvFun M d₀ e.val) := by
+    have h1 := congrArg (fun q ↦ (deg3VertEquiv M d₀ hdeg q).val) (dartVertMk_eq_iff.mpr hsc)
     simpa using h1
-  by_cases hd : ∃ i : Fin 3, e.1 = deg3Dart M d₀ i
+  by_cases hd : ∃ i : Fin 3, e.val = deg3Dart M d₀ i
   · rcases hd with ⟨i, hi⟩
     rw [hi, deg3InvFun_dart M d₀ hdeg, deg3VertVal_dart M d₀ hdeg,
       deg3VertVal_nd M d₀ _ (fun j ↦ (deg3Dart_ne_opp M d₀ j (i + 1)).symm)] at hEq
     exact fin3_ne_add1 i (deg3Nbr_injective M d₀ hdeg hEq)
-  · by_cases ha : ∃ i : Fin 3, e.1 = deg3Opp M d₀ (i + 1)
+  · by_cases ha : ∃ i : Fin 3, e.val = deg3Opp M d₀ (i + 1)
     · rcases ha with ⟨i, hi⟩
       rw [hi, deg3InvFun_opp M d₀ hdeg, deg3VertVal_dart M d₀ hdeg,
         deg3VertVal_nd M d₀ _ (fun j ↦ (deg3Dart_ne_opp M d₀ j (i + 1)).symm)] at hEq
       exact fin3_ne_add1 i (deg3Nbr_injective M d₀ hdeg hEq.symm)
-    · have ho : ∀ i : Fin 3, e.1 ≠ deg3Dart M d₀ i ∧ e.1 ≠ deg3Opp M d₀ i := fun i ↦
+    · have ho : ∀ i : Fin 3, e.val ≠ deg3Dart M d₀ i ∧ e.val ≠ deg3Opp M d₀ i := fun i ↦
         ⟨fun h ↦ hd ⟨i, h⟩, fun h ↦ ha ⟨i + 2, by rwa [fin3_add2_add1]⟩⟩
-      have ho_inv : ∀ i : Fin 3, M.inv e.1 ≠ deg3Dart M d₀ i := fun i h ↦
-        (ho i).2 (by rw [← M.inv_inv e.1, h]; rfl)
-      rw [deg3InvFun_other M d₀ e.1 ho, deg3VertVal_nd M d₀ e.1 (fun i ↦ (ho i).1),
-        deg3VertVal_nd M d₀ (M.inv e.1) ho_inv] at hEq
-      exact M.vertOf_inv_ne e.1 hEq.symm
+      have ho_inv : ∀ i : Fin 3, M.inv e.val ≠ deg3Dart M d₀ i := fun i h ↦
+        (ho i).2 (by rw [← M.inv_inv e.val, h]; rfl)
+      rw [deg3InvFun_other M d₀ e.val ho, deg3VertVal_nd M d₀ e.val (fun i ↦ (ho i).1),
+        deg3VertVal_nd M d₀ (M.inv e.val) ho_inv] at hEq
+      exact M.vertOf_inv_ne e.val hEq.symm
 
 theorem deg3_no_parallel (hdeg : M.degree (M.vertOf d₀) = 3)
     (e₁ e₂ : {e : D // deg3Keep M d₀ e})
     (h1 : (deg3Rot M d₀ hdeg).SameCycle e₁ e₂)
     (h2 : (deg3Rot M d₀ hdeg).SameCycle (deg3Inv M d₀ hdeg e₁) (deg3Inv M d₀ hdeg e₂)) :
     e₁ = e₂ := by
-  have hv1 : deg3VertVal M d₀ e₁.1 = deg3VertVal M d₀ e₂.1 := by
-    have := congrArg (fun q ↦ (deg3VertEquiv M d₀ hdeg q).1) (dartVertMk_eq_iff.mpr h1)
+  have hv1 : deg3VertVal M d₀ e₁.val = deg3VertVal M d₀ e₂.val := by
+    have := congrArg (fun q ↦ (deg3VertEquiv M d₀ hdeg q).val) (dartVertMk_eq_iff.mpr h1)
     simpa using this
-  have hv2 : deg3VertVal M d₀ (deg3InvFun M d₀ e₁.1) =
-      deg3VertVal M d₀ (deg3InvFun M d₀ e₂.1) := by
-    have := congrArg (fun q ↦ (deg3VertEquiv M d₀ hdeg q).1) (dartVertMk_eq_iff.mpr h2)
+  have hv2 : deg3VertVal M d₀ (deg3InvFun M d₀ e₁.val) =
+      deg3VertVal M d₀ (deg3InvFun M d₀ e₂.val) := by
+    have := congrArg (fun q ↦ (deg3VertEquiv M d₀ hdeg q).val) (dartVertMk_eq_iff.mpr h2)
     simpa using this
   have hcase : ∀ e : {e : D // deg3Keep M d₀ e},
-      (∃ i : Fin 3, e.1 = deg3Dart M d₀ i ∧ deg3Cut M d₀ i = false) ∨
-      (∃ i : Fin 3, e.1 = deg3Opp M d₀ (i + 1) ∧ deg3Cut M d₀ i = false) ∨
-      (∀ i : Fin 3, e.1 ≠ deg3Dart M d₀ i ∧ e.1 ≠ deg3Opp M d₀ i) := fun e ↦ by
-    by_cases hd : ∃ i : Fin 3, e.1 = deg3Dart M d₀ i
+      (∃ i : Fin 3, e.val = deg3Dart M d₀ i ∧ deg3Cut M d₀ i = false) ∨
+      (∃ i : Fin 3, e.val = deg3Opp M d₀ (i + 1) ∧ deg3Cut M d₀ i = false) ∨
+      (∀ i : Fin 3, e.val ≠ deg3Dart M d₀ i ∧ e.val ≠ deg3Opp M d₀ i) := fun e ↦ by
+    by_cases hd : ∃ i : Fin 3, e.val = deg3Dart M d₀ i
     · rcases hd with ⟨i, hi⟩
       cases hci : deg3Cut M d₀ i
       · exact Or.inl ⟨i, hi, hci⟩
-      · exact absurd hi (e.2 i hci).1
-    · by_cases ha : ∃ i : Fin 3, e.1 = deg3Opp M d₀ (i + 1)
+      · exact absurd hi (e.property i hci).1
+    · by_cases ha : ∃ i : Fin 3, e.val = deg3Opp M d₀ (i + 1)
       · rcases ha with ⟨i, hi⟩
         cases hci : deg3Cut M d₀ i
         · exact Or.inr (Or.inl ⟨i, hi, hci⟩)
-        · exact absurd hi (e.2 i hci).2
+        · exact absurd hi (e.property i hci).2
       · exact Or.inr (Or.inr fun i ↦
           ⟨fun h ↦ hd ⟨i, h⟩, fun h ↦ ha ⟨i + 2, by rwa [fin3_add2_add1]⟩⟩)
   have hu_inj := deg3Nbr_injective M d₀ hdeg
@@ -1278,11 +1278,11 @@ theorem deg3_no_parallel (hdeg : M.degree (M.vertOf d₀) = 3)
       deg3VertVal_dart M d₀ hdeg,
       deg3VertVal_nd M d₀ _ (fun k ↦ (deg3Dart_ne_opp M d₀ k (i + 1)).symm)] at hv2
     exact False.elim (hno_cross i j (hu_inj hv1) (hu_inj hv2))
-  · rw [hi, deg3VertVal_dart M d₀ hdeg, (hval_o e₂.1 ho2).1] at hv1
+  · rw [hi, deg3VertVal_dart M d₀ hdeg, (hval_o e₂.val ho2).1] at hv1
     rw [hi, deg3InvFun_dart M d₀ hdeg,
       deg3VertVal_nd M d₀ _ (fun k ↦ (deg3Dart_ne_opp M d₀ k (i + 1)).symm),
-      (hval_o e₂.1 ho2).2] at hv2
-    exact False.elim (hno_other i e₂.1 hci (Or.inl ⟨hv1.symm, hv2.symm⟩))
+      (hval_o e₂.val ho2).2] at hv2
+    exact False.elim (hno_other i e₂.val hci (Or.inl ⟨hv1.symm, hv2.symm⟩))
   · rw [hi, hj, deg3VertVal_dart M d₀ hdeg,
       deg3VertVal_nd M d₀ _ (fun k ↦ (deg3Dart_ne_opp M d₀ k (i + 1)).symm)] at hv1
     rw [hi, hj, deg3InvFun_opp M d₀ hdeg, deg3InvFun_dart M d₀ hdeg,
@@ -1293,21 +1293,21 @@ theorem deg3_no_parallel (hdeg : M.degree (M.vertOf d₀) = 3)
       deg3VertVal_nd M d₀ _ (fun k ↦ (deg3Dart_ne_opp M d₀ k (j + 1)).symm)] at hv1
     rw [hi, hj, hu_inj hv1]
   · rw [hi, deg3VertVal_nd M d₀ _ (fun k ↦ (deg3Dart_ne_opp M d₀ k (i + 1)).symm),
-      (hval_o e₂.1 ho2).1] at hv1
-    rw [hi, deg3InvFun_opp M d₀ hdeg, deg3VertVal_dart M d₀ hdeg, (hval_o e₂.1 ho2).2] at hv2
-    exact False.elim (hno_other i e₂.1 hci (Or.inr ⟨hv1.symm, hv2.symm⟩))
-  · rw [hj, deg3VertVal_dart M d₀ hdeg, (hval_o e₁.1 ho1).1] at hv1
+      (hval_o e₂.val ho2).1] at hv1
+    rw [hi, deg3InvFun_opp M d₀ hdeg, deg3VertVal_dart M d₀ hdeg, (hval_o e₂.val ho2).2] at hv2
+    exact False.elim (hno_other i e₂.val hci (Or.inr ⟨hv1.symm, hv2.symm⟩))
+  · rw [hj, deg3VertVal_dart M d₀ hdeg, (hval_o e₁.val ho1).1] at hv1
     rw [hj, deg3InvFun_dart M d₀ hdeg,
       deg3VertVal_nd M d₀ _ (fun k ↦ (deg3Dart_ne_opp M d₀ k (j + 1)).symm),
-      (hval_o e₁.1 ho1).2] at hv2
-    exact False.elim (hno_other j e₁.1 hcj (Or.inl ⟨hv1, hv2⟩))
+      (hval_o e₁.val ho1).2] at hv2
+    exact False.elim (hno_other j e₁.val hcj (Or.inl ⟨hv1, hv2⟩))
   · rw [hj, deg3VertVal_nd M d₀ _ (fun k ↦ (deg3Dart_ne_opp M d₀ k (j + 1)).symm),
-      (hval_o e₁.1 ho1).1] at hv1
-    rw [hj, deg3InvFun_opp M d₀ hdeg, deg3VertVal_dart M d₀ hdeg, (hval_o e₁.1 ho1).2] at hv2
-    exact False.elim (hno_other j e₁.1 hcj (Or.inr ⟨hv1, hv2⟩))
-  · rw [(hval_o e₁.1 ho1).1, (hval_o e₂.1 ho2).1] at hv1
-    rw [(hval_o e₁.1 ho1).2, (hval_o e₂.1 ho2).2] at hv2
-    exact M.no_parallel e₁.1 e₂.1 (M.vertOf_eq_iff.mp hv1) (M.vertOf_eq_iff.mp hv2)
+      (hval_o e₁.val ho1).1] at hv1
+    rw [hj, deg3InvFun_opp M d₀ hdeg, deg3VertVal_dart M d₀ hdeg, (hval_o e₁.val ho1).2] at hv2
+    exact False.elim (hno_other j e₁.val hcj (Or.inr ⟨hv1, hv2⟩))
+  · rw [(hval_o e₁.val ho1).1, (hval_o e₂.val ho2).1] at hv1
+    rw [(hval_o e₁.val ho1).2, (hval_o e₂.val ho2).2] at hv2
+    exact M.no_parallel e₁.val e₂.val (M.vertOf_eq_iff.mp hv1) (M.vertOf_eq_iff.mp hv2)
 
 theorem deg3_vertexConnected_three (h12 : 12 < Fintype.card D)
     (hdeg : M.degree (M.vertOf d₀) = 3) :
@@ -1320,7 +1320,7 @@ theorem deg3_vertexConnected_three (h12 : 12 < Fintype.card D)
   let v := M.vertOf d₀
   let u := fun i : Fin 3 ↦ M.vertOf (deg3Opp M d₀ i)
   have hinv'_invol : Function.Involutive inv' := fun e ↦
-    Subtype.ext (deg3InvFun_involutive M d₀ hdeg e.1)
+    Subtype.ext (deg3InvFun_involutive M d₀ hdeg e.val)
   have hG'_tri : ∀ i j : Fin 3, i ≠ j →
       G'.Adj (eV.symm ⟨u i, deg3Nbr_ne_center M d₀ i⟩)
         (eV.symm ⟨u j, deg3Nbr_ne_center M d₀ j⟩) := fun i j hij ↦ by
@@ -1340,12 +1340,12 @@ theorem deg3_vertexConnected_three (h12 : 12 < Fintype.card D)
     · exact hadj_step i
     · have := (hadj_step (i + 2)).symm; rwa [fin3_add2_add1] at this
   have hG'_sub : ∀ {p q : {z : M.Vert // z ≠ v}},
-      M.graph.Adj p.1 q.1 → G'.Adj (eV.symm p) (eV.symm q) := by
+      M.graph.Adj p.val q.val → G'.Adj (eV.symm p) (eV.symm q) := by
     intro p q hadj
     obtain ⟨hne, e, hep, heq⟩ := M.graph_adj_iff.mp hadj
     have ho : ∀ i : Fin 3, e ≠ deg3Dart M d₀ i ∧ e ≠ deg3Opp M d₀ i := fun i ↦
-      ⟨fun h ↦ p.2 (hep.symm.trans (h ▸ deg3Dart_vertOf M d₀ i)),
-       fun h ↦ q.2 (heq.symm.trans (by rw [h, deg3Opp, M.inv_inv, deg3Dart_vertOf]))⟩
+      ⟨fun h ↦ p.property (hep.symm.trans (h ▸ deg3Dart_vertOf M d₀ i)),
+       fun h ↦ q.property (heq.symm.trans (by rw [h, deg3Opp, M.inv_inv, deg3Dart_vertOf]))⟩
     have ho_inv : ∀ i : Fin 3, M.inv e ≠ deg3Dart M d₀ i := fun i h ↦
       (ho i).2 (by rw [← M.inv_inv e, h]; rfl)
     rw [dartGraph_adj_iff hinv'_invol]
@@ -1369,20 +1369,20 @@ theorem deg3_vertexConnected_three (h12 : 12 < Fintype.card D)
     change 3 + 1 ≤ Fintype.card (dartVert rot')
     rw [Nat.card_eq_fintype_card] at h5; omega
   · intro S' hS'
-    let S : Set M.Vert := (fun z : {z : M.Vert // z ≠ v} ↦ z.1) '' (eV '' S')
+    let S : Set M.Vert := (fun z : {z : M.Vert // z ≠ v} ↦ z.val) '' (eV '' S')
     have hS_card : S.encard < 3 := by
       rw [Function.Injective.encard_image Subtype.val_injective,
         Function.Injective.encard_image eV.injective]
       exact hS'
     have hpre := (isVertexConnected_iff.mp M.vertexConnected_three).2 hS_card
-    have hmemS : ∀ z : {z : M.Vert // z ≠ v}, z.1 ∉ S → eV.symm z ∉ S' := fun z hz hIn ↦
+    have hmemS : ∀ z : {z : M.Vert // z ≠ v}, z.val ∉ S → eV.symm z ∉ S' := fun z hz hIn ↦
       hz ⟨z, ⟨eV.symm z, hIn, eV.apply_symm_apply z⟩, rfl⟩
     have hshortcut : ∀ (n : ℕ) (p q : {x : M.Vert // x ∈ Sᶜ})
         (W : (M.graph.induce Sᶜ).Walk p q), W.length ≤ n →
-        ∀ (hp : p.1 ≠ v) (hq : q.1 ≠ v),
+        ∀ (hp : p.val ≠ v) (hq : q.val ≠ v),
         (G'.induce (S')ᶜ).Reachable
-          ⟨eV.symm ⟨p.1, hp⟩, hmemS ⟨p.1, hp⟩ p.2⟩
-          ⟨eV.symm ⟨q.1, hq⟩, hmemS ⟨q.1, hq⟩ q.2⟩ := by
+          ⟨eV.symm ⟨p.val, hp⟩, hmemS ⟨p.val, hp⟩ p.property⟩
+          ⟨eV.symm ⟨q.val, hq⟩, hmemS ⟨q.val, hq⟩ q.property⟩ := by
       intro n
       induction n with
       | zero =>
@@ -1395,61 +1395,61 @@ theorem deg3_vertexConnected_three (h12 : 12 < Fintype.card D)
         cases W with
         | nil => rfl
         | @cons _ m _ hadj W' =>
-          by_cases hm : m.1 = v
+          by_cases hm : m.val = v
           · cases W' with
             | nil => exact absurd hm hq
             | @cons _ m₂ _ hadj₂ W'' =>
-              have hm2 : m₂.1 ≠ v := fun hEq ↦ by
-                have h1 : M.graph.Adj m.1 m₂.1 := hadj₂
+              have hm2 : m₂.val ≠ v := fun hEq ↦ by
+                have h1 : M.graph.Adj m.val m₂.val := hadj₂
                 rw [hm, hEq] at h1
                 exact M.graph.loopless.irrefl v h1
               have hrec := ih m₂ q W'' (by simp at hlen; omega) hm2 hq
-              by_cases hpm2 : p.1 = m₂.1
-              · have hEq : (⟨eV.symm ⟨p.1, hp⟩, hmemS ⟨p.1, hp⟩ p.2⟩ :
+              by_cases hpm2 : p.val = m₂.val
+              · have hEq : (⟨eV.symm ⟨p.val, hp⟩, hmemS ⟨p.val, hp⟩ p.property⟩ :
                     {x // x ∈ (S')ᶜ}) =
-                    ⟨eV.symm ⟨m₂.1, hm2⟩, hmemS ⟨m₂.1, hm2⟩ m₂.2⟩ :=
+                    ⟨eV.symm ⟨m₂.val, hm2⟩, hmemS ⟨m₂.val, hm2⟩ m₂.property⟩ :=
                   Subtype.ext (congrArg eV.symm (Subtype.ext hpm2))
                 rwa [hEq]
-              · have hadj1 : M.graph.Adj v p.1 := by
-                  have h1 : M.graph.Adj m.1 p.1 := hadj.symm; rwa [hm] at h1
-                have hadj2 : M.graph.Adj v m₂.1 := by
-                  have h1 : M.graph.Adj m.1 m₂.1 := hadj₂; rwa [hm] at h1
+              · have hadj1 : M.graph.Adj v p.val := by
+                  have h1 : M.graph.Adj m.val p.val := hadj.symm; rwa [hm] at h1
+                have hadj2 : M.graph.Adj v m₂.val := by
+                  have h1 : M.graph.Adj m.val m₂.val := hadj₂; rwa [hm] at h1
                 obtain ⟨_, dp, hdp1, hdp2⟩ := M.graph_adj_iff.mp hadj1
                 obtain ⟨i, rfl⟩ := (vertOf_eq_deg3_iff M d₀ hdeg dp).mp hdp1
                 obtain ⟨_, dm, hdm1, hdm2⟩ := M.graph_adj_iff.mp hadj2
                 obtain ⟨j, rfl⟩ := (vertOf_eq_deg3_iff M d₀ hdeg dm).mp hdm1
                 have hij : i ≠ j := fun h ↦ hpm2 (hdp2.symm.trans (h ▸ hdm2))
                 have hadj' : (G'.induce (S')ᶜ).Adj
-                    ⟨eV.symm ⟨p.1, hp⟩, hmemS ⟨p.1, hp⟩ p.2⟩
-                    ⟨eV.symm ⟨m₂.1, hm2⟩, hmemS ⟨m₂.1, hm2⟩ m₂.2⟩ := by
-                  have hp_eq : (⟨p.1, hp⟩ : {z : M.Vert // z ≠ v}) =
+                    ⟨eV.symm ⟨p.val, hp⟩, hmemS ⟨p.val, hp⟩ p.property⟩
+                    ⟨eV.symm ⟨m₂.val, hm2⟩, hmemS ⟨m₂.val, hm2⟩ m₂.property⟩ := by
+                  have hp_eq : (⟨p.val, hp⟩ : {z : M.Vert // z ≠ v}) =
                       ⟨u i, deg3Nbr_ne_center M d₀ i⟩ := Subtype.ext hdp2.symm
-                  have hm2_eq : (⟨m₂.1, hm2⟩ : {z : M.Vert // z ≠ v}) =
+                  have hm2_eq : (⟨m₂.val, hm2⟩ : {z : M.Vert // z ≠ v}) =
                       ⟨u j, deg3Nbr_ne_center M d₀ j⟩ := Subtype.ext hdm2.symm
-                  change G'.Adj (eV.symm ⟨p.1, hp⟩) (eV.symm ⟨m₂.1, hm2⟩)
+                  change G'.Adj (eV.symm ⟨p.val, hp⟩) (eV.symm ⟨m₂.val, hm2⟩)
                   rw [hp_eq, hm2_eq]; exact hG'_tri i j hij
                 exact (SimpleGraph.Adj.reachable hadj').trans hrec
           · have hrec := ih m q W' (by simp at hlen; omega) hm hq
             have hadj' : (G'.induce (S')ᶜ).Adj
-                ⟨eV.symm ⟨p.1, hp⟩, hmemS ⟨p.1, hp⟩ p.2⟩
-                ⟨eV.symm ⟨m.1, hm⟩, hmemS ⟨m.1, hm⟩ m.2⟩ := hG'_sub hadj
+                ⟨eV.symm ⟨p.val, hp⟩, hmemS ⟨p.val, hp⟩ p.property⟩
+                ⟨eV.symm ⟨m.val, hm⟩, hmemS ⟨m.val, hm⟩ m.property⟩ := hG'_sub hadj
             exact (SimpleGraph.Adj.reachable hadj').trans hrec
     intro p' q'
-    have hpS : (eV p'.1).1 ∈ Sᶜ := fun hIn ↦ by
+    have hpS : (eV p'.val).val ∈ Sᶜ := fun hIn ↦ by
       rcases hIn with ⟨z, ⟨r, hrS', hrz⟩, hEq⟩
-      exact p'.2 (eV.injective (hrz.trans (Subtype.ext hEq)) ▸ hrS')
-    have hqS : (eV q'.1).1 ∈ Sᶜ := fun hIn ↦ by
+      exact p'.property (eV.injective (hrz.trans (Subtype.ext hEq)) ▸ hrS')
+    have hqS : (eV q'.val).val ∈ Sᶜ := fun hIn ↦ by
       rcases hIn with ⟨z, ⟨r, hrS', hrz⟩, hEq⟩
-      exact q'.2 (eV.injective (hrz.trans (Subtype.ext hEq)) ▸ hrS')
-    obtain ⟨W⟩ := hpre ⟨(eV p'.1).1, hpS⟩ ⟨(eV q'.1).1, hqS⟩
-    have hr := hshortcut W.length ⟨(eV p'.1).1, hpS⟩ ⟨(eV q'.1).1, hqS⟩ W le_rfl
-      (eV p'.1).2 (eV q'.1).2
-    have hp_eq : (⟨eV.symm ⟨(eV p'.1).1, (eV p'.1).2⟩,
-        hmemS ⟨(eV p'.1).1, (eV p'.1).2⟩ hpS⟩ : {x // x ∈ (S')ᶜ}) = p' :=
-      Subtype.ext (eV.symm_apply_apply p'.1)
-    have hq_eq : (⟨eV.symm ⟨(eV q'.1).1, (eV q'.1).2⟩,
-        hmemS ⟨(eV q'.1).1, (eV q'.1).2⟩ hqS⟩ : {x // x ∈ (S')ᶜ}) = q' :=
-      Subtype.ext (eV.symm_apply_apply q'.1)
+      exact q'.property (eV.injective (hrz.trans (Subtype.ext hEq)) ▸ hrS')
+    obtain ⟨W⟩ := hpre ⟨(eV p'.val).val, hpS⟩ ⟨(eV q'.val).val, hqS⟩
+    have hr := hshortcut W.length ⟨(eV p'.val).val, hpS⟩ ⟨(eV q'.val).val, hqS⟩ W le_rfl
+      (eV p'.val).property (eV q'.val).property
+    have hp_eq : (⟨eV.symm ⟨(eV p'.val).val, (eV p'.val).property⟩,
+        hmemS ⟨(eV p'.val).val, (eV p'.val).property⟩ hpS⟩ : {x // x ∈ (S')ᶜ}) = p' :=
+      Subtype.ext (eV.symm_apply_apply p'.val)
+    have hq_eq : (⟨eV.symm ⟨(eV q'.val).val, (eV q'.val).property⟩,
+        hmemS ⟨(eV q'.val).val, (eV q'.val).property⟩ hqS⟩ : {x // x ∈ (S')ᶜ}) = q' :=
+      Subtype.ext (eV.symm_apply_apply q'.val)
     rwa [hp_eq, hq_eq] at hr
 
 end StarDec

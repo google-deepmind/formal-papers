@@ -55,6 +55,11 @@ $k_2 = \sqrt{2} - 1$.
   `PaperLib.EllipticIntegral.psi_degree_five`,
   `PaperLib.EllipticIntegral.legendreK_degree_five`,
   `PaperLib.EllipticIntegral.legendreEc_degree_five`.
+
+## References
+
+* Wadim Zudilin, *A supercongruence fantasy on Fibonacci and Lucas (after Guillera)*,
+  arXiv:2602.06679 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

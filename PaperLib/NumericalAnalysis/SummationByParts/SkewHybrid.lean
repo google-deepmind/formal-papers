@@ -12,23 +12,23 @@ Reusable matrix infrastructure for skew-hybridized summation-by-parts (SBP) oper
 combining volume and surface quadrature nodes on a reference element (Chan 2019; Thomas & Lombard
 1979; Kopriva 2006), directly on canonical Mathlib matrix and function types:
 
-1. **Quadrature mass matrix and projection** (`\label{def:sbp-skew-hybrid-proj}`,
-   `\label{lem:sbp-skew-hybrid-proj}`): `volumeMassMatrix` (`isSymm_volumeMassMatrix`,
+1. **Quadrature mass matrix and projection** (
+ ): `volumeMassMatrix` (`isSymm_volumeMassMatrix`,
    `posSemidef_volumeMassMatrix`, `posDef_volumeMassMatrix`, `isUnit_volumeMassMatrix`), `quadProj`
    with `quadProj_mul_vandermonde` ($P^v V^v = I$), `faceExtrapolate`, `volumeIntDiff`,
    `combinedVandermonde`, and `surfaceNormalQuad`.
-2. **Skew-hybridized SBP operator and IBP** (`\label{def:sbp-skew-hybrid-op}`,
-   `\label{lem:sbp-skew-hybrid-ibp}`): `skewHybridSBP`, `skewHybridSBPOp`, unconditional SBP
+2. **Skew-hybridized SBP operator and IBP** (
+ ): `skewHybridSBP`, `skewHybridSBPOp`, unconditional SBP
    identities `skewHybridSBP_add_transpose` and `skewHybridSBPOp_add_transpose`
    ($Q + Q^T = \mathrm{diag}(0, B^f)$), and discrete IBP (`discrete_ibp_skewHybrid`,
    `combinedVandermonde_transpose_mul_skewHybridSBP_add_transpose`, `discrete_ibp_skewHybridSBPOp`).
-3. **Exactness for constants and discrete GCL** (`\label{def:sbp-skew-hybrid-gcl}`,
-   `\label{prop:sbp-skew-hybrid-gcl}`): `IsExactForConstants`,
+3. **Exactness for constants and discrete GCL** (
+ ): `IsExactForConstants`,
    `isExactForConstants_skewHybridSBP_iff`, `isExactForConstants_skewHybridSBP_of`,
    `metricBlockDiag`, `IsDiscreteGCL` (`isDiscreteGCL_iff_diagonal_mulVec`,
    `isDiscreteGCL_skewHybrid_iff_metricBlockDiag`), `isDiscreteGCL_const`, and
    `consistentFaceMetric_extrapolate`.
-4. **Non-vacuity and sharpness witnesses** (`\label{ex:sbp-skew-hybrid-midpoint}`): 2-node
+4. **Non-vacuity and sharpness witnesses**: 2-node
    under-integrated midpoint-like operator on $[-1, 1]$ (`midpointSkewHybridOp`) verifying
    $M^v > 0$, $P^v V^v = I$, generalized SBP, exactness for constants, and inexactness on
    $\xi^2$, plus negative sharpness witness `not_skewHybridSBP_sbp_of_nonSymm`.
@@ -54,6 +54,13 @@ combining volume and surface quadrature nodes on a reference element (Chan 2019;
   `posDef_midpoint_volumeMassMatrix`, `midpoint_quadProj_mul_vandermonde`,
   `midpoint_skewHybridSBPOp_add_transpose`, `isExactForConstants_midpointSkewHybridOp`,
   `midpoint_quadrature_inexact_sq`, `not_skewHybridSBP_sbp_of_nonSymm`.
+
+## References
+
+* Maciej Waruszewski, Jeremy E. Kozdon, Lucas C. Wilcox, Thomas H. Gibson, Francis X. Giraldo,
+  *Entropy Stable Discontinuous Galerkin Methods for Balance Laws in Non-Conservative Form:
+  Applications to the Euler Equations with Gravity*, arXiv:2110.15920 (2021) (source licensed
+  under CC0 1.0).
 -/
 
 @[expose] public section

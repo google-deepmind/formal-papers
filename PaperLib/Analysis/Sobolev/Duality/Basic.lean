@@ -1,6 +1,7 @@
 module
 
-public import Mathlib.Analysis.Convex.Uniform
+public import Mathlib.Analysis.Convex.Uniform.Function
+public import Mathlib.Analysis.Convex.Uniform.Space
 public import Mathlib.Analysis.LocallyConvex.WeakSpace
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import TauCeti.Analysis.Sobolev.D1p0.Basic
@@ -157,12 +158,12 @@ variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpa
 /-- Continuous linear weak-gradient projection `W^{1,p}_0(Ω, μ) →L[ℝ] L^p(Ω, μ; E)`. -/
 def W1p0.gradientL {p : ℝ≥0∞} [Fact (1 ≤ p)] :
     W1p0 mu Omega p →L[ℝ] Lp E p (mu.restrict Omega) :=
-  W1p.gradientL.comp (w1p0Submodule mu Omega p).toSubmodule.subtypeL
+  W1p.gradient.comp (w1p0Submodule mu Omega p).toSubmodule.subtypeL
 
 /-- Explicit composition formula for `W1p0.gradientL`. -/
 theorem W1p0.gradientL_def {p : ℝ≥0∞} [Fact (1 ≤ p)] :
     W1p0.gradientL (mu := mu) (Omega := Omega) (p := p) =
-      W1p.gradientL.comp (w1p0Submodule mu Omega p).toSubmodule.subtypeL := by
+      W1p.gradient.comp (w1p0Submodule mu Omega p).toSubmodule.subtypeL := by
   rfl
 
 /-- Evaluation formula for `W1p0.gradientL` as the weak gradient of the coerced `W^{1,p}` element.
@@ -170,8 +171,7 @@ theorem W1p0.gradientL_def {p : ℝ≥0∞} [Fact (1 ≤ p)] :
 @[simp, grind =]
 theorem W1p0.gradientL_apply {p : ℝ≥0∞} [Fact (1 ≤ p)] (u : W1p0 mu Omega p) :
     W1p0.gradientL u = W1p.gradient (u : W1p mu Omega p) := by
-  rw [W1p0.gradientL_def, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
-    W1p.gradientL_apply]
+  rw [W1p0.gradientL_def, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply]
 
 /-- `W1p0.gradientL` is a norm contraction (`‖W1p0.gradientL‖ ≤ 1`). -/
 theorem W1p0.norm_gradientL_le {p : ℝ≥0∞} [Fact (1 ≤ p)] :

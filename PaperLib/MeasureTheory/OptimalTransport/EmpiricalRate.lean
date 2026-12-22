@@ -59,6 +59,9 @@ the $d$-dimensional $\ell^1$ torus `PiLp 1 (fun _ : Fin d ↦ AddCircle L)` of p
   **338**, Springer-Verlag, Berlin (2009), doi:10.1007/978-3-540-71050-9, ISBN 978-3-540-71049-3.
 - G. Peyré and M. Cuturi, *Computational Optimal Transport*, now Publishers Inc. (2019),
   doi:10.1561/9781680835519, ISBN 978-1-68083-550-2.
+* Anderson Melchor Hernandez, Davide Pastorello, Giacomo De Palma, *Mean-field limit from
+  general mixtures of experts to quantum neural networks*, arXiv:2501.14660 (2025) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -317,7 +320,7 @@ private lemma measurableSet_torusDyadicCell {d : ℕ} {L : ℝ} [Fact (0 < L)] (
   refine MeasurableSet.iInter fun j ↦ ?_
   have hm : Measurable fun x : PiLp 1 (fun _ : Fin d ↦ AddCircle L) ↦
       (AddCircle.equivIco L 0 (WithLp.ofLp x j) : ℝ) :=
-    measurable_subtype_coe.comp ((AddCircle.measurableEquivIco (T := L) 0).measurable.comp
+    measurable_subtypeVal.comp ((AddCircle.measurableEquivIco (T := L) 0).measurable.comp
       ((measurable_pi_apply j).comp (WithLp.measurable_ofLp 1 _)))
   exact hm measurableSet_Ico
 
@@ -348,7 +351,7 @@ private lemma pairwise_disjoint_torusDyadicCell {d : ℕ} {L : ℝ} [hL : Fact (
 private lemma exists_mem_circleDyadicCell {L : ℝ} [hL : Fact (0 < L)] (k : ℕ) (z : AddCircle L) :
     ∃ m : Fin (2 ^ k), z ∈ circleDyadicCell L k m := by
   let u : ℝ := (AddCircle.equivIco L 0 z : ℝ)
-  have hu_mem := (AddCircle.equivIco L 0 z).2
+  have hu_mem := (AddCircle.equivIco L 0 z).property
   have hu0 : 0 ≤ u := hu_mem.1
   have huL : u < L := by simpa using hu_mem.2
   have hL_pos : 0 < L := hL.out

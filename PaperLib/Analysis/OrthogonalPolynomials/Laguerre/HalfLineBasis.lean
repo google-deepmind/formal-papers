@@ -38,6 +38,11 @@ between `Lp 𝕜 2 (laguerreMeasure α)` and `Lp 𝕜 2 (volume.restrict (Set.Io
   `Real.coeFn_laguerreFunHilbertBasis`.
 * `Real.laguerreFunHilbertBasis_repr_apply`, `Real.hasSum_laguerreFunLp_expansion`,
   `Real.tsum_inner_mul_inner_laguerreFunLp`, `Real.tsum_norm_sq_inner_laguerreFunLp`.
+
+## References
+
+* Kevin Hernández, *Completeness of the Klein-Gordon oscillator eigenfunctions via Hermite and
+  Laguerre polynomials*, arXiv:2605.21791 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -252,7 +257,7 @@ private lemma orthogonal_span_range_laguerreFunLp_eq_bot (𝕜 : Type*) [RCLike 
     exact (mul_eq_zero.mp hk).resolve_left hsign
   exact b.repr.injective (by
     ext k
-    rw [HilbertBasis.repr_apply_apply, hbf k, map_zero, lp.coeFn_zero, Pi.zero_apply])
+    rw [HilbertBasis.repr_apply_apply, hbf k, map_zero, FunLike.coe_zero, Pi.zero_apply])
 
 /-- **Complete orthonormal Laguerre function Hilbert basis** of
 `Lp 𝕜 2 (volume.restrict (Set.Ioi 0))` for any `-1 < α` and `[RCLike 𝕜]`. -/
@@ -299,6 +304,6 @@ theorem tsum_inner_mul_inner_laguerreFunLp (𝕜 : Type*) [RCLike 𝕜] {α : �
 theorem tsum_norm_sq_inner_laguerreFunLp (𝕜 : Type*) [RCLike 𝕜] {α : ℝ} (hα : -1 < α)
     (f : Lp 𝕜 2 (volume.restrict (Ioi (0 : ℝ)))) :
     ∑' k : ℕ, ‖inner 𝕜 (laguerreFunLp 𝕜 hα k) f‖ ^ 2 = ‖f‖ ^ 2 := by
-  simpa using (laguerreFunHilbertBasis 𝕜 hα).tsum_norm_sq_inner f
+  simpa using (laguerreFunHilbertBasis 𝕜 hα).tsum_norm_inner_sq f
 
 end Real

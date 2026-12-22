@@ -45,6 +45,11 @@ fibrations (`TauCeti.IsHurewiczFibration`), and topological homotopy pullbacks (
   complexity, Hurewicz fibration of free-path endpoints, sandwich bounds, contractibility criterion,
   Farber--Lupton--Scherer theorem for path-connected topological groups, and explicit values
   $\mathrm{TC}(\mathbb{R}) = 0$ and $\mathrm{TC}(S^1) = 1$.
+
+## References
+
+* Seyed Abolfazl Aghili, Hanieh Mirebrahimi, Ameneh Babaee, *On the Targeted Complexity of a
+  Map*, arXiv:2209.06494 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -85,8 +90,8 @@ theorem HasHomotopySectionOn.mono {p : C(E, B)} {U V : Set B} (h : p.HasHomotopy
 
 /-- The empty subset `∅ ⊆ B` always admits a homotopy section of any `p : C(E, B)`. -/
 theorem hasHomotopySectionOn_empty (p : C(E, B)) : p.HasHomotopySectionOn (∅ : Set B) := by
-  let s : C((∅ : Set B), E) := ⟨fun x ↦ False.elim x.2, continuous_of_discreteTopology⟩
-  exact HasHomotopySectionOn.of_comp_eq s (ContinuousMap.ext fun x ↦ False.elim x.2)
+  let s : C((∅ : Set B), E) := ⟨fun x ↦ False.elim x.property, continuous_of_discreteTopology⟩
+  exact HasHomotopySectionOn.of_comp_eq s (ContinuousMap.ext fun x ↦ False.elim x.property)
 
 /-- Factoring the total space `E' → E → B`: any homotopy section of `p.comp g` pushes forward to a
 homotopy section of `p`. -/
@@ -223,7 +228,7 @@ theorem nonempty_sectionalCover_of_sectionalCategoryCount_eq {p : C(E, B)} {A : 
   | inl _ => simp at h
   | inr _ =>
     obtain ⟨⟨k, hk⟩, hk'⟩ :=
-      ENat.exists_eq_iInf fun k : {k // Nonempty (SectionalCover p A k)} ↦ (k.1 : ℕ∞)
+      ENat.exists_eq_iInf fun k : {k // Nonempty (SectionalCover p A k)} ↦ (k.val : ℕ∞)
     rwa [← Nat.cast_inj.mp (hk'.trans h)]
 
 /-- `sectionalCategoryCount p A ≤ n` holds if and only if `A` admits a sectional cover of
@@ -257,7 +262,7 @@ theorem sectionalCategoryCount_le_iff {p : C(E, B)} {A : Set B} {n : ℕ} :
 /-- `sectionalCategoryCount p A` is strictly positive if and only if `A` is nonempty. -/
 theorem sectionalCategoryCount_pos_iff {p : C(E, B)} {A : Set B} :
     0 < sectionalCategoryCount p A ↔ A.Nonempty := by
-  rw [pos_iff_ne_zero, Ne, sectionalCategoryCount_eq_zero_iff, nonempty_iff_ne_empty]
+  exact pos_iff_ne_zero.trans (sectionalCategoryCount_eq_zero_iff.not.trans ne_empty_iff_nonempty)
 
 /-- `sectionalCategoryCount p A = ⊤` holds if and only if `A` admits no finite sectional cover. -/
 theorem sectionalCategoryCount_eq_top_iff {p : C(E, B)} {A : Set B} :
@@ -372,7 +377,7 @@ theorem sectionalCategoryCount_homotopyPullback_le (f : C(B', B)) (p : C(E, B)) 
       subset_iUnion := fun b' hb' ↦ by simpa using c.subset_iUnion hb'
       hasHomotopySection := fun i ↦ ?_ }
   obtain ⟨s, ⟨H⟩⟩ := c.hasHomotopySection i
-  let fU : C(Opens.comap f (c.opens i), c.opens i) := ⟨fun v ↦ ⟨f v.1, v.2⟩, by fun_prop⟩
+  let fU : C(Opens.comap f (c.opens i), c.opens i) := ⟨fun v ↦ ⟨f v.val, v.property⟩, by fun_prop⟩
   exact ContinuousMap.HasHomotopySectionOn.of_comp_eq
     (HomotopyPullback.lift (subtypeVal (Opens.comap f (c.opens i) : Set B')) (s.comp fU)
       (H.symm.compContinuousMap fU))
@@ -395,7 +400,7 @@ private lemma sectionalCategoryCount_univ_le_of_homotopyEquiv {p : C(E, B)} {p' 
       hasHomotopySection := fun i ↦ ?_ }
   obtain ⟨s', hs'⟩ := c'.hasHomotopySection i
   let fU : C(Opens.comap eB.toFun (c'.opens i), c'.opens i) :=
-    ⟨fun u ↦ ⟨eB.toFun u.1, u.2⟩, by fun_prop⟩
+    ⟨fun u ↦ ⟨eB.toFun u.val, u.property⟩, by fun_prop⟩
   let s : C(Opens.comap eB.toFun (c'.opens i), E) := eE.invFun.comp (s'.comp fU)
   refine ⟨s, ?_⟩
   have h1 : (p.comp s).Homotopic ((eB.invFun.comp eB.toFun).comp (p.comp s)) := by
@@ -483,19 +488,20 @@ continuous map `f : C(B', B)`. -/
 theorem IsHurewiczFibration.sectionalCategoryCount_pullback_le {p : C(E, B)}
     (hp : IsHurewiczFibration.{v} p) (f : C(B', B)) (A : Set B) :
     sectionalCategoryCount
-        (⟨fun q : {q : B' × E // f q.1 = p q.2} ↦ q.1.1,
-          continuous_fst.comp continuous_subtype_val⟩)
+        (⟨fun q : {q : B' × E // f q.1 = p q.2} ↦ q.val.1,
+          continuous_fst.comp continuous_subtypeVal⟩)
         (f ⁻¹' A) ≤
       sectionalCategoryCount p A := by
   let pr₁ : C({q : B' × E // f q.1 = p q.2}, B') :=
-    ⟨fun q ↦ q.1.1, continuous_fst.comp continuous_subtype_val⟩
+    ⟨fun q ↦ q.val.1, continuous_fst.comp continuous_subtypeVal⟩
   refine le_iInf₂ fun n ⟨c⟩ ↦ SectionalCover.sectionalCategoryCount_le
     { opens := fun i ↦ Opens.comap f (c.opens i)
       subset_iUnion := fun b' hb' ↦ by simpa using c.subset_iUnion hb'
       hasHomotopySection := fun i ↦ ?_ }
   obtain ⟨s, hs⟩ := (hp.hasHomotopySectionOn_iff (c.opens i : Set B)).mp (c.hasHomotopySection i)
   let secMap : C(Opens.comap f (c.opens i), {q : B' × E // f q.1 = p q.2}) :=
-    ⟨fun v ↦ ⟨(v.1, s ⟨f v.1, v.2⟩), (ContinuousMap.congr_fun hs ⟨f v.1, v.2⟩).symm⟩, by fun_prop⟩
+    ⟨fun v ↦ ⟨(v.val, s ⟨f v.val, v.property⟩),
+        (ContinuousMap.congr_fun hs ⟨f v.val, v.property⟩).symm⟩, by fun_prop⟩
   exact ContinuousMap.HasHomotopySectionOn.of_comp_eq (p := pr₁) secMap
     (ContinuousMap.ext fun _ ↦ rfl)
 
@@ -503,8 +509,8 @@ theorem IsHurewiczFibration.sectionalCategoryCount_pullback_le {p : C(E, B)}
 theorem IsHurewiczFibration.sectionalCategory_pullback_le {p : C(E, B)}
     (hp : IsHurewiczFibration.{v} p) (f : C(B', B)) :
     sectionalCategory
-        (⟨fun q : {q : B' × E // f q.1 = p q.2} ↦ q.1.1,
-          continuous_fst.comp continuous_subtype_val⟩) ≤
+        (⟨fun q : {q : B' × E // f q.1 = p q.2} ↦ q.val.1,
+          continuous_fst.comp continuous_subtypeVal⟩) ≤
       sectionalCategory p := by
   have h := hp.sectionalCategoryCount_pullback_le f univ
   rw [preimage_univ] at h
@@ -688,7 +694,7 @@ homotopy section of `freePathEndpoints X` if and only if it admits a strict cont
 planner `s : C(U, C(I, X))` satisfying `s q 0 = q.1.1` and `s q 1 = q.1.2`. -/
 theorem hasHomotopySectionOn_freePathEndpoints_iff {U : Set (X × X)} :
     (freePathEndpoints X).HasHomotopySectionOn U ↔
-      ∃ s : C(U, C(I, X)), ∀ q : U, s q 0 = q.1.1 ∧ s q 1 = q.1.2 := by
+      ∃ s : C(U, C(I, X)), ∀ q : U, s q 0 = q.val.1 ∧ s q 1 = q.val.2 := by
   rw [(isHurewiczFibration_freePathEndpoints.{u} X).hasHomotopySectionOn_iff U]
   refine exists_congr fun s ↦ ⟨fun hs q ↦ ?_, fun hs ↦ ?_⟩
   · have hq := ContinuousMap.congr_fun hs q
@@ -780,7 +786,7 @@ theorem lsCategoryCount_univ_le_topologicalComplexityCount :
         nullhomotopic := fun i ↦ ?_ }
     obtain ⟨s, hs⟩ := hasHomotopySectionOn_freePathEndpoints_iff.mp (c.hasHomotopySection i)
     let V := Opens.comap ins₀ (c.opens i)
-    let insV : C(V, c.opens i) := ⟨fun v ↦ ⟨(v.1, x₀), v.2⟩, by fun_prop⟩
+    let insV : C(V, c.opens i) := ⟨fun v ↦ ⟨(v.val, x₀), v.property⟩, by fun_prop⟩
     refine ⟨x₀, ⟨{
       toFun := fun p ↦ s (insV p.2) p.1
       continuous_toFun :=
@@ -850,22 +856,22 @@ theorem topologicalComplexityCount_eq_lsCategoryCount_of_isTopologicalGroup (G :
   obtain ⟨g₀, ⟨H⟩⟩ := c.nullhomotopic i
   let α : Path g₀ (1 : G) := PathConnectedSpace.somePath g₀ 1
   let W := Opens.comap μ (c.opens i)
-  let μW : C(W, c.opens i) := ⟨fun w ↦ ⟨w.1.1⁻¹ * w.1.2, w.2⟩, by fun_prop⟩
+  let μW : C(W, c.opens i) := ⟨fun w ↦ ⟨w.val.1⁻¹ * w.val.2, w.property⟩, by fun_prop⟩
   let Fhom := (H.compContinuousMap μW).trans α.toHomotopyConst
   let rawSec : C(W × I, G) :=
-    ⟨fun p ↦ p.1.1.1 * Fhom (unitInterval.symm p.2, p.1),
-      (continuous_fst.comp (continuous_subtype_val.comp continuous_fst)).mul
+    ⟨fun p ↦ p.1.val.1 * Fhom (unitInterval.symm p.2, p.1),
+      (continuous_fst.comp (continuous_subtypeVal.comp continuous_fst)).mul
         (Fhom.continuous.comp
           ((unitInterval.continuous_symm.comp continuous_snd).prodMk continuous_fst))⟩
   refine ⟨rawSec.curry, fun w ↦ ⟨?_, ?_⟩⟩
   · rw [ContinuousMap.curry_apply]
-    change w.1.1 * Fhom (unitInterval.symm 0, w) = w.1.1
+    change w.val.1 * Fhom (unitInterval.symm 0, w) = w.val.1
     rw [unitInterval.symm_zero, Fhom.apply_one]
-    exact mul_one w.1.1
+    exact mul_one w.val.1
   · rw [ContinuousMap.curry_apply]
-    change w.1.1 * Fhom (unitInterval.symm 1, w) = w.1.2
+    change w.val.1 * Fhom (unitInterval.symm 1, w) = w.val.2
     rw [unitInterval.symm_one, Fhom.apply_zero]
-    exact mul_inv_cancel_left w.1.1 w.1.2
+    exact mul_inv_cancel_left w.val.1 w.val.2
 
 /-- **Farber--Lupton--Scherer theorem (normalized)**: for a path-connected topological group `G`,
 `topologicalComplexity G = normalizedLSCategory G`. -/

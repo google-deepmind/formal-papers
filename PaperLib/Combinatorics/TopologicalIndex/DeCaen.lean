@@ -7,7 +7,9 @@ module
 public import PaperLib.Combinatorics.TopologicalIndex.Degree
 public import Mathlib.Combinatorics.SimpleGraph.Star
 
-import PaperLib.Combinatorics.TopologicalIndex.Irregularity
+import Mathlib.Data.Nat.Choose.Cast
+import TauCeti.Combinatorics.SimpleGraph.Finite
+import TauCeti.Combinatorics.SimpleGraph.Maps
 
 /-!
 # De Caen's Upper Bound for the First Zagreb Index
@@ -50,6 +52,11 @@ Proof under standard Lean axioms of de Caen's upper bound on the first Zagreb in
   `SimpleGraph.firstZagrebIndex_pathGraph_four`,
   `SimpleGraph.firstZagrebIndex_pathGraph_four_lt_deCaen`,
   `SimpleGraph.firstZagrebIndex_compl_starGraph_fin_four`.
+
+## References
+
+* Slobodan Filipovski, *A partial proof of the Brouwer's conjecture*, arXiv:2412.12952 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -61,15 +68,6 @@ namespace SimpleGraph
 /-! ### 1. De Caen Slack and Structural Identities -/
 
 section DeCaenSlack
-
-private lemma cast_choose_two (n : ℕ) : ((n.choose 2 : ℕ) : ℝ) = (n : ℝ) * ((n : ℝ) - 1) / 2 := by
-  rcases n with _ | k
-  · simp
-  · have hmul : 2 * (k + 1).choose 2 = (k + 1) * k := by
-      rw [Nat.choose_two_right, Nat.add_sub_cancel, Nat.mul_comm (k + 1) k]
-      exact Nat.mul_div_cancel' (Nat.even_mul_succ_self k).two_dvd
-    have hmulr : (2 : ℝ) * ((k + 1).choose 2 : ℝ) = ((k + 1 : ℕ) : ℝ) * (k : ℝ) := mod_cast hmul
-    push_cast at hmulr ⊢; linarith
 
 private lemma card_edgeFinset_compl {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] :
@@ -86,7 +84,7 @@ private lemma card_edgeFinset_compl_cast {V : Type*} [Fintype V] [DecidableEq V]
       (Fintype.card V : ℝ) * ((Fintype.card V : ℝ) - 1) / 2 - (#G.edgeFinset : ℝ) := by
   have hsum : (#G.edgeFinset : ℝ) + (#Gᶜ.edgeFinset : ℝ) = ((Fintype.card V).choose 2 : ℝ) :=
     mod_cast G.card_edgeFinset_compl
-  rw [cast_choose_two] at hsum; linarith
+  rw [Nat.cast_choose_two] at hsum; linarith
 
 private lemma firstZagrebIndex_compl {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
     (G : SimpleGraph V) [DecidableRel G.Adj] :
@@ -160,7 +158,7 @@ theorem deCaenSlack_top {V : Type*} [Fintype V] [DecidableEq V] :
     (⊤ : SimpleGraph V).deCaenSlack = 0 := by
   rw [deCaenSlack_def, card_edgeFinset_top_eq_card_choose_two, firstZagrebIndex_top]
   cases isEmpty_or_nonempty V <;>
-    [simp; (rw [cast_choose_two, Nat.cast_sub Fintype.card_pos, Nat.cast_one]; ring)]
+    [simp; (rw [Nat.cast_choose_two, Nat.cast_sub Fintype.card_pos, Nat.cast_one]; ring)]
 
 /-- Every star graph `starGraph r` has zero de Caen slack. -/
 @[simp, grind =]
@@ -183,25 +181,20 @@ end DeCaenSlack
 
 section VertexDeletion
 
-private lemma degree_induce_compl_singleton {V : Type*} [Fintype V] [DecidableEq V]
+private lemma degree_induce_compl_singleton_cast {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (v : V) (u : ↑({v}ᶜ : Set V)) :
     ((G.induce ({v}ᶜ : Set V)).degree u : ℝ) =
-      (G.degree u.1 : ℝ) - if G.Adj v u.1 then 1 else 0 := by
-  have hcard : (G.induce ({v}ᶜ : Set V)).degree u = ((G.neighborFinset u.1).erase v).card := by
-    rw [← card_neighborFinset_eq_degree, ← Finset.card_map (.subtype (· ∈ ({v}ᶜ : Set V))),
-      map_neighborFinset_induce]
-    congr 1; ext w; simp [Finset.mem_erase, G.mem_neighborFinset, and_comm]
-  rw [hcard]
-  by_cases hadj : G.Adj v u.1
-  · rw [Finset.card_erase_of_mem ((G.mem_neighborFinset u.1 v).mpr hadj.symm),
-      G.card_neighborFinset_eq_degree, Nat.cast_sub hadj.symm.degree_pos_left, Nat.cast_one]
-    simp [hadj]
-  · have hnot : v ∉ G.neighborFinset u.1 := fun h ↦ hadj ((G.mem_neighborFinset u.1 v).mp h).symm
-    rw [Finset.erase_eq_of_notMem hnot, G.card_neighborFinset_eq_degree]; simp [hadj]
+      (G.degree u.val : ℝ) - if G.Adj v u.val then 1 else 0 := by
+  rw [G.degree_induce_compl_singleton u]
+  by_cases hadj : G.Adj v u.val
+  · simp only [hadj, hadj.symm, ↓reduceIte]
+    rw [Nat.cast_sub hadj.symm.degree_pos_left, Nat.cast_one]
+  · have hadj' : ¬ G.Adj u.val v := fun h ↦ hadj h.symm
+    simp [hadj, hadj']
 
 private lemma sum_compl_singleton_coe {V : Type*} [Fintype V] [DecidableEq V] (v : V) (f : V → ℝ) :
-    ∑ u : ↑({v}ᶜ : Set V), f u.1 = (∑ w : V, f w) - f v := by
-  have hsub : ∑ w ∈ ({v} : Finset V)ᶜ, f w = ∑ u : ↑({v}ᶜ : Set V), f u.1 :=
+    ∑ u : ↑({v}ᶜ : Set V), f u.val = (∑ w : V, f w) - f v := by
+  have hsub : ∑ w ∈ ({v} : Finset V)ᶜ, f w = ∑ u : ↑({v}ᶜ : Set V), f u.val :=
     Finset.sum_subtype ({v} : Finset V)ᶜ (fun _ ↦ by simp) f
   linarith [Fintype.sum_eq_add_sum_compl v f]
 
@@ -240,7 +233,7 @@ theorem sum_firstZagrebIndex_induce_compl_singleton {V : Type*} [Fintype V] [Dec
       G.firstZagrebIndex - 2 * ∑ w : V, (G.degree w : ℝ) * a v w +
         (G.degree v : ℝ) - (G.degree v : ℝ) ^ 2 := fun v ↦ by
     rw [firstZagrebIndex_eq_sum_degree_sq,
-      Finset.sum_congr rfl (fun u _ ↦ by rw [degree_induce_compl_singleton]),
+      Finset.sum_congr rfl (fun u _ ↦ by rw [degree_induce_compl_singleton_cast]),
       sum_compl_singleton_coe v (fun w ↦ ((G.degree w : ℝ) - a v w) ^ 2),
       Finset.sum_congr rfl (fun w _ ↦ by rw [sub_sq, mul_assoc, ha_sq]),
       Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum, ha_sum v,
@@ -284,10 +277,6 @@ end VertexDeletion
 /-! ### 3. De Caen's Inequality and Complete Equality Classification -/
 
 section DeCaenBound
-
-private lemma induce_compl {V : Type*} (G : SimpleGraph V) (u : V) :
-    Gᶜ.induce ({u}ᶜ : Set V) = (G.induce ({u}ᶜ : Set V))ᶜ := by
-  ext x y; simp [compl_adj, Subtype.ext_iff]
 
 private lemma eq_bot_or_top_of_card_two {V : Type*} [Fintype V] (G : SimpleGraph V)
     (hcard : Fintype.card V = 2) : G = ⊥ ∨ G = ⊤ := by
@@ -558,14 +547,14 @@ private lemma not_degree_zero_and_one_in_extremal {W : Type*} [Fintype W]
 
 private lemma induce_eq_starGraph_adj {V : Type*} {G : SimpleGraph V} {u : V}
     {t : ↑({u}ᶜ : Set V)} (ht : G.induce ({u}ᶜ : Set V) = starGraph t)
-    {x y : V} (hx : x ≠ u) (hy : y ≠ u) : G.Adj x y ↔ x ≠ y ∧ (x = t.1 ∨ y = t.1) :=
+    {x y : V} (hx : x ≠ u) (hy : y ≠ u) : G.Adj x y ↔ x ≠ y ∧ (x = t.val ∨ y = t.val) :=
   by simpa [starGraph_adj, Subtype.ext_iff] using
     (by rw [ht] : (G.induce ({u}ᶜ : Set V)).Adj ⟨x, hx⟩ ⟨y, hy⟩ ↔
       (starGraph t).Adj ⟨x, hx⟩ ⟨y, hy⟩)
 
 private lemma induce_compl_eq_starGraph_adj {V : Type*} {G : SimpleGraph V} {u : V}
     {t : ↑({u}ᶜ : Set V)} (ht : (G.induce ({u}ᶜ : Set V))ᶜ = starGraph t)
-    {x y : V} (hx : x ≠ u) (hy : y ≠ u) (hxy : x ≠ y) : ¬ G.Adj x y ↔ x = t.1 ∨ y = t.1 := by
+    {x y : V} (hx : x ≠ u) (hy : y ≠ u) (hxy : x ≠ y) : ¬ G.Adj x y ↔ x = t.val ∨ y = t.val := by
   have h1 : (G.induce ({u}ᶜ : Set V))ᶜ.Adj ⟨x, hx⟩ ⟨y, hy⟩ ↔
       (starGraph t).Adj ⟨x, hx⟩ ⟨y, hy⟩ := by rw [ht]
   simp only [compl_adj, induce_adj, starGraph_adj, ne_eq, Subtype.ext_iff] at h1
@@ -599,8 +588,8 @@ private lemma eq_of_induce_compl_singleton_bot {V : Type*} [Fintype V]
     · exfalso
       have hdeg_del : ∀ u x (hx : x ≠ u), ¬ G.Adj u x →
           (G.induce ({u}ᶜ : Set V)).degree ⟨x, hx⟩ = G.degree x := fun u x hx hna ↦ by
-        have h := degree_induce_compl_singleton G u ⟨x, hx⟩
-        simp only [hna, ↓reduceIte, sub_zero, Nat.cast_inj] at h; exact h
+        have hna' : ¬ G.Adj x u := fun h ↦ hna h.symm
+        simpa [hna'] using G.degree_induce_compl_singleton (v := u) ⟨x, hx⟩
       have hdeg_zero : ∀ x : V, x ≠ v → ¬ G.Adj v x → G.degree x = 0 := fun x hxv hna ↦ by
         rw [G.degree_eq_zero]; intro z hxz
         by_cases hzv : z = v
@@ -648,7 +637,7 @@ private lemma false_of_induce_compl_singleton_star {V : Type*} [Fintype V]
       (∃ r, Gu = starGraph r) ∨ (∃ r, Guᶜ = starGraph r))
     {v : V} {r : ↑({v}ᶜ : Set V)} (hv : G.induce ({v}ᶜ : Set V) = starGraph r) : False := by
   classical
-  let r₀ : V := r.1; have hr₀v : r₀ ≠ v := r.2
+  let r₀ : V := r.val; have hr₀v : r₀ ≠ v := r.property
   have hcard3 : 3 ≤ (Finset.univ \ {v, r₀} : Finset V).card := by
     rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ,
       Finset.card_pair hr₀v.symm]; omega
@@ -677,18 +666,19 @@ private lemma false_of_induce_compl_singleton_star {V : Type*} [Fintype V]
       · rcases (induce_compl_eq_starGraph_adj hs har₀ hcr₀ hac).mp hnac with has' | hcs' <;>
           [exact hab (has'.trans hbs.symm); exact hbc (hbs.trans hcs'.symm)]
   obtain ⟨s, hs⟩ := hGr₀_star
-  have hsv : s.1 = v := by
-    by_contra hsvne; by_cases hsa : s.1 = a
-    · exact hnab (hsa ▸ (induce_eq_starGraph_adj hs s.2 hbr₀).mpr ⟨hsa ▸ hab, Or.inl rfl⟩)
-    · have hsa' : G.Adj s.1 a := (induce_eq_starGraph_adj hs s.2 har₀).mpr ⟨hsa, Or.inl rfl⟩
+  have hsv : s.val = v := by
+    by_contra hsvne; by_cases hsa : s.val = a
+    · exact hnab (hsa ▸ (induce_eq_starGraph_adj hs s.property hbr₀).mpr ⟨hsa ▸ hab, Or.inl rfl⟩)
+    · have hsa' : G.Adj s.val a :=
+        (induce_eq_starGraph_adj hs s.property har₀).mpr ⟨hsa, Or.inl rfl⟩
       rcases (induce_eq_starGraph_adj hv hsvne hav).mp hsa' with ⟨_, hsr | har⟩ <;>
-        [exact s.2 hsr; exact har₀ har]
+        [exact s.property hsr; exact har₀ har]
   have hvb : G.Adj v b :=
     (induce_eq_starGraph_adj hs hr₀v.symm hbr₀).mpr ⟨hbv.symm, Or.inl hsv.symm⟩
   have hvc : G.Adj v c :=
     (induce_eq_starGraph_adj hs hr₀v.symm hcr₀).mpr ⟨hcv.symm, Or.inl hsv.symm⟩
   rcases hStars a with ⟨t, ht⟩ | ⟨t, ht⟩
-  · have hcenter : ∀ {z : V}, z ≠ a → G.Adj z b → G.Adj z c → z = t.1 := by
+  · have hcenter : ∀ {z : V}, z ≠ a → G.Adj z b → G.Adj z c → z = t.val := by
       intro z hz hzb hzc; by_contra hzt
       exact hbc ((((induce_eq_starGraph_adj ht hz hab.symm).mp hzb).2.resolve_left hzt).trans
         (((induce_eq_starGraph_adj ht hz hac.symm).mp hzc).2.resolve_left hzt).symm)
@@ -755,7 +745,7 @@ private lemma deCaenSlack_eq_zero_aux : ∀ n : ℕ, 2 ≤ n → ∀ {V : Type*}
                 rcases hStars v with ⟨r, hr⟩ | ⟨r, hr⟩
                 · exact absurd ⟨v, r, hr⟩ hStar1
                 · exact False.elim (false_of_induce_compl_singleton_star Gᶜ (hcard ▸ hn5) hStars_c
-                    ((induce_compl G v).trans hr))
+                    ((G.induce_compl ({v}ᶜ : Set V)).trans hr))
 
 /-- Complete equality classification for de Caen's inequality on $n \ge 2$ vertices:
 $\Delta_{\mathrm{dC}}(G) = 0$ if and only if $G$ is $\bot$, $\top$, a star graph, or the complement
@@ -870,7 +860,12 @@ theorem firstZagrebIndex_compl_starGraph_fin_four :
           2 * (#(starGraph (0 : Fin 4))ᶜ.edgeFinset : ℝ) := by
   have h2 := ((starGraph (0 : Fin 4))ᶜ.firstZagrebIndex_eq_deCaen_iff (by decide)).mpr
     (Or.inr (Or.inr (Or.inr ⟨0, compl_compl (starGraph (0 : Fin 4))⟩)))
-  refine ⟨not_connected_compl_starGraph_fin_four,
+  have hnc : ¬ ((starGraph (0 : Fin 4))ᶜ).Connected := fun hconn ↦ by
+    have hmin := hconn.preconnected.minDegree_pos_of_nontrivial
+    have hle := ((starGraph (0 : Fin 4))ᶜ).minDegree_le_degree 0
+    have h0 : ((starGraph (0 : Fin 4))ᶜ).degree 0 = 0 := by decide
+    omega
+  refine ⟨hnc,
     by rw [h2, (by decide : #(starGraph (0 : Fin 4))ᶜ.edgeFinset = 3)]; norm_num, h2⟩
 
 end Witnesses

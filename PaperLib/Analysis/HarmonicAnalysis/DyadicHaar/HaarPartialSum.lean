@@ -32,6 +32,12 @@ functions on $[0, 1]$.
   `PaperLib.MeasureTheory.tendsto_riemannLiouvilleIntegral_haarPartialSum1D`: 1D Haar partial sums
   as dyadic averages, $C^1$ coefficient decay, $O(2^{-h})$ approximation, and fractional-integral
   convergence.
+
+## References
+
+* Narendra Kumar, Lok Nath Kannaujiya, Amit K. Verma, *Uniform Haar Wavelet Solutions for
+  Fractional Regular $\beta$-Singular BVPs Modeling Human Head Heat Conduction under Febrifuge
+  Effects*, arXiv:2408.10212 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

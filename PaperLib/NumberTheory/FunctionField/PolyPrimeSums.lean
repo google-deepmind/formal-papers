@@ -44,6 +44,12 @@ field $F$ ($q = |F|$), together with exact enumeration of squarefree monic polyn
      $\sum_{k=0}^{\lfloor n/2 \rfloor} q^k |\mathcal{H}_{n-2k}| = q^n$ and the exact counts
      $|\mathcal{H}_0| = 1$, $|\mathcal{H}_1| = q$, and $|\mathcal{H}_n| = q^{n-1}(q - 1)$ for
      $n \ge 2$.
+
+## References
+
+* Allysa Lumley, *Complex Moments and the distribution of Values of $L(1,\chi_D)$ over Function
+  Fields with Applications to Class Numbers*, arXiv:1804.09847 (2018) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -123,8 +129,8 @@ theorem piPoly_one : piPoly F 1 = Nat.card F := by
       ⟨monic_X_sub_C a, irreducible_X_sub_C a, natDegree_X_sub_C a⟩⟩
   refine (Nat.card_congr (Equiv.ofBijective f ⟨fun a b hab ↦ ?_, fun g ↦ ?_⟩)).symm
   · simpa [f] using congrArg (fun p : F[X] ↦ p.coeff 0) (congrArg Subtype.val hab)
-  · obtain ⟨hmon, -, hdeg⟩ := (mem_monicIrredPolysOfNatDegree 1).mp g.2
-    refine ⟨-g.1.coeff 0, Subtype.ext ?_⟩
+  · obtain ⟨hmon, -, hdeg⟩ := (mem_monicIrredPolysOfNatDegree 1).mp g.property
+    refine ⟨-g.val.coeff 0, Subtype.ext ?_⟩
     simpa [f, C_neg, sub_neg_eq_add] using (hmon.eq_X_add_C hdeg).symm
 
 /-- `PiPoly F 0 = 0`. -/
@@ -173,28 +179,28 @@ theorem piPoly_eq_closedPointCount {n : ℕ} (hn : 2 ≤ n) :
   rw [piPoly_def, TauCeti.closedPointCount_def, ← Fintype.card_coe, ← Nat.card_eq_fintype_card]
   let f : {q : F[X] // q ∈ monicIrredPolysOfNatDegree F n} →
       {P : TauCeti.Place F (RatFunc F) // P.degree = n} := fun q ↦
-    ⟨TauCeti.Place.adicOfIrreducible ((mem_monicIrredPolysOfNatDegree n).mp q.2).2.1, by
+    ⟨TauCeti.Place.adicOfIrreducible ((mem_monicIrredPolysOfNatDegree n).mp q.property).2.1, by
       rw [TauCeti.Place.degree_adicOfIrreducible]
-      exact ((mem_monicIrredPolysOfNatDegree n).mp q.2).2.2⟩
+      exact ((mem_monicIrredPolysOfNatDegree n).mp q.property).2.2⟩
   refine Nat.card_congr (Equiv.ofBijective f ⟨fun q₁ q₂ h ↦ ?_, fun P ↦ ?_⟩)
-  · have h₁ := (mem_monicIrredPolysOfNatDegree n).mp q₁.2
-    have h₂ := (mem_monicIrredPolysOfNatDegree n).mp q₂.2
-    have hassoc : Associated q₁.1 q₂.1 :=
+  · have h₁ := (mem_monicIrredPolysOfNatDegree n).mp q₁.property
+    have h₂ := (mem_monicIrredPolysOfNatDegree n).mp q₂.property
+    have hassoc : Associated q₁.val q₂.val :=
       (TauCeti.Place.adicOfIrreducible_eq_adicOfIrreducible_iff h₁.2.1 h₂.2.1).mp
         (congrArg Subtype.val h)
     exact Subtype.ext (eq_of_monic_of_associated h₁.1 h₂.1 hassoc)
-  · rcases hopt : (TauCeti.Place.ratFuncEquivMonicIrreducible F).symm P.1 with _ | q
+  · rcases hopt : (TauCeti.Place.ratFuncEquivMonicIrreducible F).symm P.val with _ | q
     · exfalso
-      have hinf : TauCeti.Place.infty F = P.1 := by
+      have hinf : TauCeti.Place.infty F = P.val := by
         simpa using (congrArg (TauCeti.Place.ratFuncEquivMonicIrreducible F) hopt).symm
-      have hdeg := P.2
+      have hdeg := P.property
       rw [← hinf, TauCeti.Place.degree_infty] at hdeg
       omega
-    · have hP : TauCeti.Place.adicOfIrreducible q.2.2 = P.1 := by
+    · have hP : TauCeti.Place.adicOfIrreducible q.property.2 = P.val := by
         simpa using (congrArg (TauCeti.Place.ratFuncEquivMonicIrreducible F) hopt).symm
-      have hdeg : q.1.natDegree = n := by
-        rw [← TauCeti.Place.degree_adicOfIrreducible q.2.2, hP, P.2]
-      exact ⟨⟨q.1, (mem_monicIrredPolysOfNatDegree n).mpr ⟨q.2.1, q.2.2, hdeg⟩⟩,
+      have hdeg : q.val.natDegree = n := by
+        rw [← TauCeti.Place.degree_adicOfIrreducible q.property.2, hP, P.property]
+      exact ⟨⟨q.val, (mem_monicIrredPolysOfNatDegree n).mpr ⟨q.property.1, q.property.2, hdeg⟩⟩,
         Subtype.ext hP⟩
 
 /-- Unified closed-point formula on `RatFunc F` for all `n ≥ 1`. -/

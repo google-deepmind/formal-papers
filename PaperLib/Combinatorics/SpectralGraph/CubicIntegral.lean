@@ -11,8 +11,8 @@ public import TauCeti.Combinatorics.SimpleGraph.Sum
 
 import PaperLib.Combinatorics.SpectralGraph.BipartiteSpectrum
 import PaperLib.Combinatorics.SpectralGraph.CanonicalGraphSpectra
-import PaperLib.Combinatorics.SpectralGraph.FourCycleTrace
-import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Spectrum
+import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 
 /-!
 # Integral Cubic Graphs and the Bussemaker–Cvetković Order Theorem
@@ -51,6 +51,11 @@ most `12` when non-bipartite).
   `SimpleGraph.connected_four_regular_isIntegral_hypercubeGraph_four_notMem`,
   `SimpleGraph.cubic_isIntegral_not_connected_sum_hypercubeGraph_three_notMem`,
   `SimpleGraph.connected_cubic_not_isIntegral_boxProd_top_fin_two_cycleGraph_seven`.
+
+## References
+
+* Qianfen Liao, Weijun Liu, Peng-Li Zhang, *Some properties of generalized Cayley graphs*,
+  arXiv:2310.19370 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -108,6 +113,188 @@ theorem IsIntegral.twelve_dvd_trace_adjMatrix_pow_four_sub_sq
   rw [Int.cast_injective hreal]
   exact Finset.dvd_sum fun i _ ↦ twelve_dvd_pow_four_sub_sq (z i)
 
+private lemma sq_eq_add_two_mul_choose_two (c : ℕ) : c ^ 2 = c + 2 * c.choose 2 := by
+  rw [Nat.choose_two_right, Nat.mul_div_cancel' (Nat.even_mul_pred_self c).two_dvd]
+  rcases c with _ | c
+  · rfl
+  · simp only [Nat.add_sub_cancel]; ring
+
+private lemma card_sigma_erase {α : Type*} [DecidableEq α] (S : Finset α) :
+    Fintype.card (Σ x : S, (S.erase x : Finset α)) = 2 * (#S).choose 2 := by
+  rw [Fintype.card_sigma, Nat.choose_two_right,
+    Nat.mul_div_cancel' (Nat.even_mul_pred_self #S).two_dvd]
+  have hterm : ∀ x : S, Fintype.card (S.erase x : Finset α) = #S - 1 := fun x ↦ by
+    rw [Fintype.card_coe, Finset.card_erase_of_mem x.property]
+  simp_rw [hterm, Finset.sum_const, Finset.card_univ, Fintype.card_coe, smul_eq_mul]
+
+private lemma card_commonNeighbors_eq_card_inter {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] (u v : V) :
+    Fintype.card (G.commonNeighbors u v) = #(G.neighborFinset u ∩ G.neighborFinset v) := by
+  rw [← Set.toFinset_card]
+  congr 1; ext w; simp [mem_commonNeighbors, mem_neighborFinset]
+
+private lemma sum_offDiag_card_commonNeighbors_eq {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] :
+    ∑ u : V, ∑ v ∈ Finset.univ.erase u, #(G.neighborFinset u ∩ G.neighborFinset v) =
+      2 * ∑ w : V, (G.degree w).choose 2 := by
+  have h_er : ∀ u : V,
+      ∑ v ∈ Finset.univ.erase u, #(G.neighborFinset u ∩ G.neighborFinset v) =
+        ∑ v : V, ∑ w : V, if v ≠ u ∧ G.Adj w u ∧ G.Adj w v then 1 else 0 := fun u ↦ by
+    have hf : Finset.univ.erase u = Finset.univ.filter (fun v : V ↦ v ≠ u) := by ext v; simp
+    rw [hf, Finset.sum_filter]
+    refine Finset.sum_congr rfl fun v _ ↦ ?_
+    by_cases hvu : v = u
+    · simp [hvu]
+    · simp only [ne_eq, hvu, not_false_eq_true, true_and, ↓reduceIte, Finset.sum_boole, Nat.cast_id]
+      congr 1; ext w; simp [adj_comm]
+  simp_rw [h_er]
+  rw [Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm, Finset.sum_comm, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun w _ ↦ ?_
+  have hdeg : ∑ u : V, ∑ v : V, (if v ≠ u ∧ G.Adj w u ∧ G.Adj w v then 1 else 0) =
+      ∑ u ∈ G.neighborFinset w, #((G.neighborFinset w).erase u) := by
+    have hf : G.neighborFinset w = Finset.univ.filter (fun u : V ↦ G.Adj w u) := by ext u; simp
+    rw [hf, Finset.sum_filter]
+    refine Finset.sum_congr rfl fun u _ ↦ ?_
+    by_cases hwu : G.Adj w u
+    · simp only [hwu, true_and, ↓reduceIte, Finset.sum_boole, Nat.cast_id]
+      congr 1; ext v; simp
+    · simp [hwu]
+  rw [hdeg]
+  have hconst : ∀ u ∈ G.neighborFinset w, #((G.neighborFinset w).erase u) = G.degree w - 1 :=
+    fun u hu ↦ by rw [Finset.card_erase_of_mem hu, G.card_neighborFinset_eq_degree]
+  rw [Finset.sum_congr rfl hconst, Finset.sum_const, G.card_neighborFinset_eq_degree, smul_eq_mul,
+    Nat.choose_two_right, Nat.mul_div_cancel' (Nat.even_mul_pred_self _).two_dvd]
+
+private lemma isCycle_four_walk {V : Type*} {G : SimpleGraph V} {u x v y : V}
+    (hux : G.Adj u x) (hxv : G.Adj x v) (hvy : G.Adj v y) (hyu : G.Adj y u)
+    (huv : u ≠ v) (hxy : x ≠ y) :
+    (Walk.cons hux (Walk.cons hxv (Walk.cons hvy (Walk.cons hyu .nil)))).IsCycle := by
+  rw [Walk.cons_isCycle_iff]
+  refine ⟨Walk.IsPath.mk' ?_, ?_⟩
+  · simp [hxv.ne, hxy, hux.ne.symm, hvy.ne, huv.symm, hyu.ne]
+  · simp only [Walk.edges_cons, Walk.edges_nil, List.mem_cons, List.not_mem_nil, or_false,
+      Sym2.eq_iff]
+    rintro ((⟨h1, _⟩ | ⟨h1, _⟩) | (⟨h1, _⟩ | ⟨_, h2⟩) | (⟨h1, _⟩ | ⟨_, h2⟩))
+    · exact hux.ne h1
+    · exact huv h1
+    · exact huv h1
+    · exact hxv.ne h2
+    · exact hyu.ne.symm h1
+    · exact hxy h2
+
+private lemma eight_mul_cycleCount_four_eq_two_mul_sum_choose_two {V : Type*} [Fintype V]
+    [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj] :
+    8 * G.cycleCount 4 =
+      2 * ∑ u : V, ∑ v ∈ Finset.univ.erase u,
+        (#(G.neighborFinset u ∩ G.neighborFinset v)).choose 2 := by
+  let S := Σ (u : V) (v : (Finset.univ.erase u : Finset V))
+    (x : (G.neighborFinset u ∩ G.neighborFinset v.val : Finset V)),
+    ((G.neighborFinset u ∩ G.neighborFinset v.val).erase x.val : Finset V)
+  let toWalk : S → {z : Σ u : V, {w : G.Walk u u // w.length = 4} // z.snd.val.IsCycle} :=
+    fun ⟨u, ⟨v, hv⟩, ⟨x, hx⟩, ⟨y, hy⟩⟩ ↦
+      have hux : G.Adj u x := (G.mem_neighborFinset u x).mp (Finset.mem_inter.mp hx).1
+      have hxv : G.Adj x v := ((G.mem_neighborFinset v x).mp (Finset.mem_inter.mp hx).2).symm
+      have hvy : G.Adj v y :=
+        (G.mem_neighborFinset v y).mp (Finset.mem_inter.mp (Finset.mem_erase.mp hy).2).2
+      have hyu : G.Adj y u :=
+        ((G.mem_neighborFinset u y).mp (Finset.mem_inter.mp (Finset.mem_erase.mp hy).2).1).symm
+      have huv : u ≠ v := (Finset.mem_erase.mp hv).1.symm
+      have hxy : x ≠ y := (Finset.mem_erase.mp hy).1.symm
+      ⟨⟨u, ⟨Walk.cons hux (Walk.cons hxv (Walk.cons hvy (Walk.cons hyu .nil))), rfl⟩⟩,
+        isCycle_four_walk hux hxv hvy hyu huv hxy⟩
+  have hbij : Function.Bijective toWalk := by
+    refine ⟨?_, ?_⟩
+    · rintro ⟨u₁, ⟨v₁, hv₁⟩, ⟨x₁, hx₁⟩, ⟨y₁, hy₁⟩⟩ ⟨u₂, ⟨v₂, hv₂⟩, ⟨x₂, hx₂⟩, ⟨y₂, hy₂⟩⟩ heq
+      have hu : u₁ = u₂ := congrArg (fun z ↦ z.val.fst) heq
+      subst hu
+      have hw := (Sigma.ext_iff.mp (Subtype.ext_iff.mp heq)).2
+      simp only [toWalk, heq_eq_eq, Subtype.ext_iff, Walk.cons.injEq] at hw
+      obtain ⟨rfl, hw'⟩ := hw
+      simp only [heq_eq_eq, Walk.cons.injEq] at hw'
+      obtain ⟨rfl, hw''⟩ := hw'
+      simp only [heq_eq_eq, Walk.cons.injEq] at hw''
+      obtain ⟨rfl, _⟩ := hw''
+      rfl
+    · rintro ⟨⟨u, ⟨w, hlen⟩⟩, hc⟩
+      rcases w with _ | ⟨hux, w₁⟩; · simp at hlen
+      rcases w₁ with _ | ⟨hxv, w₂⟩; · simp at hlen
+      rcases w₂ with _ | ⟨hvy, w₃⟩; · simp at hlen
+      rcases w₃ with _ | ⟨hyu, w₄⟩; · simp at hlen
+      rcases w₄ with _ | ⟨_, _⟩
+      · have hnd := hc.support_nodup
+        simp only [Walk.support_cons, Walk.support_nil, List.tail_cons, List.nodup_cons,
+          List.mem_cons, List.not_mem_nil, or_false, not_or] at hnd
+        refine ⟨⟨u, ⟨_, Finset.mem_erase.mpr ⟨hnd.2.1.2, Finset.mem_univ _⟩⟩,
+          ⟨_, Finset.mem_inter.mpr
+            ⟨(G.mem_neighborFinset u _).mpr hux, (G.mem_neighborFinset _ _).mpr hxv.symm⟩⟩,
+          ⟨_, Finset.mem_erase.mpr ⟨Ne.symm hnd.1.2.1, Finset.mem_inter.mpr
+            ⟨(G.mem_neighborFinset u _).mpr hyu.symm,
+              (G.mem_neighborFinset _ _).mpr hvy⟩⟩⟩⟩, rfl⟩
+      · simp at hlen
+  have hcard : Nat.card S = 8 * G.cycleCount 4 := by
+    rw [Nat.card_congr (Equiv.ofBijective toWalk hbij), G.card_isCycle_closedWalks_eq_two_mul 4]
+  rw [← hcard, Nat.card_eq_fintype_card]
+  dsimp only [S]
+  rw [Fintype.card_sigma, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun u _ ↦ ?_
+  rw [Fintype.card_sigma]
+  simp_rw [card_sigma_erase, ← Finset.mul_sum]
+  congr 1
+  exact Finset.sum_coe_sort (Finset.univ.erase u)
+    (fun v ↦ (#(G.neighborFinset u ∩ G.neighborFinset v)).choose 2)
+
+private lemma trace_adjMatrix_pow_four_eq_local {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] :
+    (G.adjMatrix ℝ ^ 4).trace =
+      8 * (G.cycleCount 4 : ℝ) + 2 * (#G.edgeFinset : ℝ) +
+        4 * ∑ v : V, ((G.degree v).choose 2 : ℝ) := by
+  have hpow : G.adjMatrix ℝ ^ 4 = G.adjMatrix ℝ ^ 2 * G.adjMatrix ℝ ^ 2 := by rw [← pow_add]
+  have htr : (G.adjMatrix ℝ ^ 4).trace =
+      ((∑ u : V, ∑ v : V, #(G.neighborFinset u ∩ G.neighborFinset v) ^ 2 : ℕ) : ℝ) := by
+    rw [hpow, Matrix.trace, Nat.cast_sum]
+    refine Finset.sum_congr rfl fun u _ ↦ ?_
+    rw [Matrix.diag_apply, Matrix.mul_apply, Nat.cast_sum]
+    refine Finset.sum_congr rfl fun v _ ↦ ?_
+    rw [G.adjMatrix_sq_apply u v, G.adjMatrix_sq_apply v u, card_commonNeighbors_eq_card_inter,
+      card_commonNeighbors_eq_card_inter, Finset.inter_comm (G.neighborFinset v)]
+    push_cast; ring
+  have hsum_deg_sq : ∑ u : V, G.degree u ^ 2 =
+      2 * #G.edgeFinset + 2 * ∑ v : V, (G.degree v).choose 2 := by
+    simp_rw [sq_eq_add_two_mul_choose_two, Finset.sum_add_distrib, ← Finset.mul_sum,
+      G.sum_degrees_eq_twice_card_edges]
+  have hnat : ∑ u : V, ∑ v : V, #(G.neighborFinset u ∩ G.neighborFinset v) ^ 2 =
+      8 * G.cycleCount 4 + 2 * #G.edgeFinset + 4 * ∑ v : V, (G.degree v).choose 2 := by
+    have hsplit : ∀ u : V, ∑ v : V, #(G.neighborFinset u ∩ G.neighborFinset v) ^ 2 =
+        G.degree u ^ 2 +
+          ∑ v ∈ Finset.univ.erase u, #(G.neighborFinset u ∩ G.neighborFinset v) ^ 2 := fun u ↦ by
+      rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ u), Finset.inter_self,
+        G.card_neighborFinset_eq_degree]
+    have h_inner : ∀ u : V,
+        ∑ v ∈ Finset.univ.erase u, #(G.neighborFinset u ∩ G.neighborFinset v) ^ 2 =
+          (∑ v ∈ Finset.univ.erase u, #(G.neighborFinset u ∩ G.neighborFinset v)) +
+            2 * ∑ v ∈ Finset.univ.erase u,
+              (#(G.neighborFinset u ∩ G.neighborFinset v)).choose 2 := fun u ↦ by
+      simp_rw [sq_eq_add_two_mul_choose_two, Finset.sum_add_distrib, ← Finset.mul_sum]
+    simp_rw [hsplit, h_inner, Finset.sum_add_distrib, ← Finset.mul_sum]
+    rw [hsum_deg_sq, sum_offDiag_card_commonNeighbors_eq,
+      ← eight_mul_cycleCount_four_eq_two_mul_sum_choose_two]
+    omega
+  rw [htr, hnat]; push_cast; ring
+
+private lemma sum_adjEigenvalues_pow_four_eq_local {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] :
+    ∑ i : Fin (Fintype.card V), G.adjEigenvalues i ^ 4 =
+      8 * (G.cycleCount 4 : ℝ) + 2 * ∑ v : V, (G.degree v : ℝ) ^ 2 - 2 * (#G.edgeFinset : ℝ) := by
+  have hdeg : ∑ v : V, (G.degree v : ℝ) ^ 2 =
+      2 * (#G.edgeFinset : ℝ) + 2 * ∑ v : V, ((G.degree v).choose 2 : ℝ) := by
+    have hnat : ∑ v : V, G.degree v ^ 2 =
+        2 * #G.edgeFinset + 2 * ∑ v : V, (G.degree v).choose 2 := by
+      simp_rw [sq_eq_add_two_mul_choose_two, Finset.sum_add_distrib, ← Finset.mul_sum,
+        G.sum_degrees_eq_twice_card_edges]
+    exact_mod_cast hnat
+  rw [← G.trace_adjMatrix_pow_eq_sum_adjEigenvalues_pow 4, trace_adjMatrix_pow_four_eq_local]
+  linarith
+
 /-- Combinatorial form of `SimpleGraph.IsIntegral.twelve_dvd_trace_adjMatrix_pow_four_sub_sq`: for
 every integral finite simple graph `G`, `3` divides
 `2 * G.cycleCount 4 + ∑ v, (G.degree v).choose 2`. -/
@@ -119,7 +306,7 @@ theorem IsIntegral.three_dvd_two_mul_cycleCount_four_add_sum_choose_two
   have hreal : (((G.adjMatrix ℤ ^ 4).trace - (G.adjMatrix ℤ ^ 2).trace : ℤ) : ℝ) =
       ((4 * (2 * G.cycleCount 4 + ∑ v : V, (G.degree v).choose 2) : ℕ) : ℝ) := by
     rw [Int.cast_sub, G.intCast_trace_adjMatrix_pow 4, G.intCast_trace_adjMatrix_pow 2,
-      G.trace_adjMatrix_pow_four_eq, G.trace_adjMatrix_sq_eq_two_mul_card_edgeFinset]
+      trace_adjMatrix_pow_four_eq_local, G.trace_adjMatrix_sq_eq_two_mul_card_edgeFinset]
     push_cast; ring
   have hint := Int.cast_injective (hreal.trans (Int.cast_natCast _).symm)
   rw [hq] at hint
@@ -418,8 +605,8 @@ private lemma bijective_palindromeWalk {V : Type*} (G : SimpleGraph V) :
     ∀ (k : ℕ) (u : V),
       Function.Bijective
         (fun (p : Σ x : V, {p : G.Walk u x // p.length = k}) ↦
-          (⟨p.2.1.append p.2.1.reverse,
-            by rw [Walk.length_append, Walk.length_reverse, p.2.2]; omega,
+          (⟨p.2.val.append p.2.val.reverse,
+            by rw [Walk.length_append, Walk.length_reverse, p.2.property]; omega,
             by rw [Walk.reverse_append, Walk.reverse_reverse]⟩ :
             {w : G.Walk u u // w.length = 2 * k ∧ w.reverse = w}))
   | 0, u => ⟨fun ⟨_, ⟨p₁, hp₁⟩⟩ ⟨_, ⟨p₂, hp₂⟩⟩ _ ↦ by
@@ -657,7 +844,7 @@ private lemma three_mul_card_le_forty_five_mul_of_connected_cubic_isIntegral
     have hr := G.sum_adjEigenvalues_sq_eq_two_mul_card_edgeFinset
     exact Int.cast_injective (α := ℝ) (by push_cast; simp_rw [← hz]; linarith)
   have hsum4 : 15 * (Fintype.card V : ℤ) ≤ ∑ i : Fin (Fintype.card V), z i ^ 4 := by
-    have hr := G.sum_adjEigenvalues_pow_four_eq
+    have hr := sum_adjEigenvalues_pow_four_eq_local G
     have hdeg_sq : ∑ v : V, (G.degree v : ℝ) ^ 2 = 9 * (Fintype.card V : ℝ) := by
       simp_rw [hReg.degree_eq, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]; ring
     have hc4_nn : (0 : ℝ) ≤ 8 * (G.cycleCount 4 : ℝ) := by positivity

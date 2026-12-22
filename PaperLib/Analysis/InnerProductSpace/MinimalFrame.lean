@@ -175,7 +175,7 @@ theorem IsRieszSequence.isMinimalFamily {v : ι → H} {A B : ℝ} (hr : IsRiesz
   intro i hmem
   have hdist : ∀ x ∈ Submodule.span 𝕜 (v '' {j : ι | j ≠ i}), √A ≤ dist (v i) x := by
     intro x hx
-    have hrng : Set.range (fun j : {j : ι // j ≠ i} ↦ v j.1) = v '' {j : ι | j ≠ i} := by
+    have hrng : Set.range (fun j : {j : ι // j ≠ i} ↦ v j.val) = v '' {j : ι | j ≠ i} := by
       ext y; simp
     rw [← hrng] at hx
     obtain ⟨c₀, hc₀⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp hx
@@ -189,10 +189,10 @@ theorem IsRieszSequence.isMinimalFamily {v : ι → H} {A B : ℝ} (hr : IsRiesz
       rw [Finset.sum_insert hiF, ← hc₀, Finsupp.sum]
       simp only [d, ↓reduceDIte, one_smul]
       have hrest : ∑ j ∈ F, (if hj : j = i then (1 : 𝕜) else -c₀ ⟨j, hj⟩) • v j =
-          -(∑ j ∈ c₀.support, c₀ j • v j.1) := by
+          -(∑ j ∈ c₀.support, c₀ j • v j.val) := by
         rw [Finset.sum_map, ← Finset.sum_neg_distrib]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
-        simp [j.2]
+        simp [j.property]
       rw [hrest, sub_eq_add_neg]
     have hlow := hr.le_norm_sum_sq (insert i F) d
     rw [← hvx] at hlow

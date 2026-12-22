@@ -79,6 +79,9 @@ duality over arbitrary finite index types `ι`:
   DOI:10.1287/opre.1030.0065.
 - A. Ben-Tal, L. El Ghaoui, and A. Nemirovski, *Robust Optimization*, Princeton University
   Press, 2009, DOI:10.1515/9781400831050.
+* Xiaotong Guo, Baichuan Mo, Haris N. Koutsopoulos, Shenhao Wang, Jinhua Zhao, *Transit
+  Frequency Setting Problem with Demand Uncertainty*, arXiv:2204.12666 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

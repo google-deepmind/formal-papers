@@ -33,6 +33,11 @@ Degasperis–Procesi system, proved under standard Lean axioms.
 * `riccati_bootstrap_on_Icc`, `apriori_w1Infty_add_linfty_le_Icc`,
   `apriori_w1Infty_add_linfty_le_Ico`, `apriori_u_linfty_le_of_u0_zero_Icc`: Riccati bootstrap
   and uniform `W^{1,∞} × L^∞` / quadratic `L^∞` a priori estimates.
+
+## References
+
+* Jinlu Li, Min Li, Weipeng Zhu, *Ill-posedness for the two component Degasperis-Procesi
+  equation in critical Besov space*, arXiv:2204.14151 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

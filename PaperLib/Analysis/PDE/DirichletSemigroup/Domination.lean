@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.PDE.DirichletSemigroup.Basic
 public import TauCeti.Analysis.PDE.HeatKernel.Semigroup
+public import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
 public import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
 public import TauCeti.MeasureTheory.Function.Lp.Restriction
 
@@ -11,6 +12,7 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.Integral
 import TauCeti.Analysis.PDE.HeatKernel.Generator
 import TauCeti.Analysis.Sobolev.W1p.Translation
 import TauCeti.Analysis.Sobolev.W1p.Truncation
+import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 
 /-!
 # Heat-Kernel Domination and $L^1$-Ultracontractivity for the Dirichlet Laplacian Semigroup
@@ -23,7 +25,7 @@ bounded open domains to a positive, $L^1$/$L^\infty$-contractive, ultracontracti
 
 ## Main declarations
 
-* `TauCeti.PDE.topCastLp`, `TauCeti.PDE.extendZeroLp`, `TauCeti.PDE.restrictLp`
+* `TauCeti.PDE.LpToLpRestrictCLM_mono`, `TauCeti.PDE.extendByZeroRestrict_mono`
 * `TauCeti.PDE.dirichletResolventL2_top_eq_heatSemigroup_resolvent`,
   `TauCeti.PDE.dirichletSemigroupL2_top_eq_heatSemigroup`
 * `TauCeti.PDE.dirichletResolventL2_le_heatSemigroup_resolvent`,
@@ -52,120 +54,46 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 /-! ### Section 1: Whole-space heat semigroup identification and Euclidean heat-kernel domination -/
 
-/-- Canonical isometric equivalence `L^p(⊤) ≃ₗᵢ L^p(E)` induced by `volume.restrict ⊤ = volume`. -/
-def topCastLp (p : ℝ≥0∞) [Fact (1 ≤ p)] :
-    Lp ℝ p ((volume : Measure E).restrict ((⊤ : Opens E) : Set E)) ≃ₗᵢ[ℝ]
-      Lp ℝ p (volume : Measure E) :=
-  castLpₗᵢ (𝕜 := ℝ) (E := ℝ) (p := p) (by simp)
-
-/-- Definitional expansion of `topCastLp` via `castLpₗᵢ`. -/
-theorem topCastLp_def (p : ℝ≥0∞) [Fact (1 ≤ p)] :
-    topCastLp (E := E) p = castLpₗᵢ (𝕜 := ℝ) (E := ℝ) (p := p) (by simp) := by
-  rfl
-
-private theorem coeFn_topCastLp (p : ℝ≥0∞) [Fact (1 ≤ p)]
-    (f : Lp ℝ p ((volume : Measure E).restrict ((⊤ : Opens E) : Set E))) (x : E) :
-    (topCastLp p f : E → ℝ) x = f x :=
-  coeFn_castLpₗᵢ (𝕜 := ℝ) (E := ℝ) (p := p) (by simp) f x
-
-private theorem coeFn_topCastLp_symm (p : ℝ≥0∞) [Fact (1 ≤ p)]
-    (f : Lp ℝ p (volume : Measure E)) (x : E) :
-    ((topCastLp p).symm f : E → ℝ) x = f x := by
-  have h := coeFn_topCastLp p ((topCastLp p).symm f) x
-  rw [LinearIsometryEquiv.apply_symm_apply] at h; exact h.symm
-
-private theorem topCastLp_nonneg_iff (p : ℝ≥0∞) [Fact (1 ≤ p)]
-    (f : Lp ℝ p ((volume : Measure E).restrict ((⊤ : Opens E) : Set E))) :
-    0 ≤ topCastLp p f ↔ 0 ≤ f := by
+omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] in
+private theorem castLpₗᵢ_nonneg_iff {μ ν : Measure E} (h : μ = ν) (p : ℝ≥0∞) [Fact (1 ≤ p)]
+    (f : Lp ℝ p μ) :
+    0 ≤ castLpₗᵢ (𝕜 := ℝ) h f ↔ 0 ≤ f := by
+  subst h
   rw [← Lp.coeFn_nonneg, ← Lp.coeFn_nonneg]
-  have h : (ae ((volume : Measure E).restrict ((⊤ : Opens E) : Set E))) = ae volume := by simp
-  rw [h]
   constructor <;> intro hf <;> filter_upwards [hf] with x hx
-  · rw [Pi.zero_apply, ← coeFn_topCastLp p f x]; exact hx
-  · rw [Pi.zero_apply, coeFn_topCastLp p f x]; exact hx
+  · rw [Pi.zero_apply, ← coeFn_castLpₗᵢ (𝕜 := ℝ) rfl f x]; exact hx
+  · rw [Pi.zero_apply, coeFn_castLpₗᵢ (𝕜 := ℝ) rfl f x]; exact hx
 
-/-- Zero-extension `L^p(Ω) →L[ℝ] L^p(E)` for an open set `Ω ⊆ E`. -/
-def extendZeroLp (Ω : Opens E) (p : ℝ≥0∞) [Fact (1 ≤ p)] :
-    Lp ℝ p (volume.restrict (Ω : Set E)) →L[ℝ] Lp ℝ p (volume : Measure E) :=
-  (topCastLp (E := E) p).toLinearIsometry.toContinuousLinearMap.comp
-    (extendByZeroLpₗᵢ ℝ (volume : Measure E) Ω.isOpen.nullMeasurableSet
-      (SetLike.coe_subset_coe.mpr (le_top : Ω ≤ ⊤))).toContinuousLinearMap
-
-/-- Definitional expansion of `extendZeroLp` via `topCastLp` and `extendByZeroLpₗᵢ`. -/
-theorem extendZeroLp_def (Ω : Opens E) (p : ℝ≥0∞) [Fact (1 ≤ p)] :
-    extendZeroLp Ω p =
-      (topCastLp (E := E) p).toLinearIsometry.toContinuousLinearMap.comp
-        (extendByZeroLpₗᵢ ℝ (volume : Measure E) Ω.isOpen.nullMeasurableSet
-          (SetLike.coe_subset_coe.mpr (le_top : Ω ≤ ⊤))).toContinuousLinearMap := by
-  rfl
-
-/-- Almost-everywhere representative of `extendZeroLp Ω p f` is the indicator of `Ω`. -/
-theorem coeFn_extendZeroLp (Ω : Opens E) (p : ℝ≥0∞) [Fact (1 ≤ p)]
-    (f : Lp ℝ p (volume.restrict (Ω : Set E))) :
-    (extendZeroLp Ω p f : E → ℝ) =ᵐ[volume] (Ω : Set E).indicator (f : E → ℝ) := by
-  have h1 := coeFn_extendByZeroLpₗᵢ ℝ Ω.isOpen.nullMeasurableSet
-    (SetLike.coe_subset_coe.mpr (le_top : Ω ≤ ⊤)) f
-  simp only [Opens.coe_top, Measure.restrict_univ] at h1
-  exact h1.mono fun x hx ↦ (coeFn_topCastLp p _ x).trans hx
-
-/-- `extendZeroLp Ω p` preserves the `L^p` norm. -/
-theorem norm_extendZeroLp (Ω : Opens E) (p : ℝ≥0∞) [Fact (1 ≤ p)]
-    (f : Lp ℝ p (volume.restrict (Ω : Set E))) : ‖extendZeroLp Ω p f‖ = ‖f‖ := by
-  change ‖topCastLp p (extendByZeroLpₗᵢ ℝ (volume : Measure E) Ω.isOpen.nullMeasurableSet
-    (SetLike.coe_subset_coe.mpr (le_top : Ω ≤ ⊤)) f)‖ = ‖f‖
-  rw [(topCastLp p).norm_map, LinearIsometry.norm_map]
-
-/-- Restriction `L^p(E) →L[ℝ] L^p(Ω)` for an open set `Ω ⊆ E`. -/
-def restrictLp (Ω : Opens E) (p : ℝ≥0∞) [Fact (1 ≤ p)] :
-    Lp ℝ p (volume : Measure E) →L[ℝ] Lp ℝ p (volume.restrict (Ω : Set E)) :=
-  Lp.LpToLpOfMeasureLeSMul (c := 1) (by simp) (by simpa using Measure.restrict_le_self)
-
-/-- Definitional expansion of `restrictLp` via `Lp.LpToLpOfMeasureLeSMul`. -/
-theorem restrictLp_def (Ω : Opens E) (p : ℝ≥0∞) [Fact (1 ≤ p)] :
-    restrictLp Ω p =
-      Lp.LpToLpOfMeasureLeSMul (c := 1) (by simp) (by simpa using Measure.restrict_le_self) := by
-  rfl
-
-/-- Almost-everywhere representative of `restrictLp Ω p f` on `Ω` is `f`. -/
-theorem coeFn_restrictLp (Ω : Opens E) (p : ℝ≥0∞) [Fact (1 ≤ p)]
-    (f : Lp ℝ p (volume : Measure E)) :
-    (restrictLp Ω p f : E → ℝ) =ᵐ[volume.restrict (Ω : Set E)] (f : E → ℝ) :=
-  Lp.coeFn_LpToLpOfMeasureLeSMul (by simp) (by simpa using Measure.restrict_le_self) f
-
-/-- Restricting the zero-extension recovers the original `L^p(Ω)` element. -/
-@[simp] theorem restrictLp_extendZeroLp (Ω : Opens E) (p : ℝ≥0∞) [Fact (1 ≤ p)]
-    (f : Lp ℝ p (volume.restrict (Ω : Set E))) : restrictLp Ω p (extendZeroLp Ω p f) = f := by
-  refine Lp.ext ((coeFn_restrictLp Ω p _).trans ?_)
-  exact ((coeFn_extendZeroLp Ω p f).filter_mono (ae_mono Measure.restrict_le_self)).trans
-    (indicator_ae_eq_restrict Ω.isOpen.measurableSet.nullMeasurableSet)
-
-/-- `restrictLp Ω p` is monotone. -/
-theorem restrictLp_mono (Ω : Opens E) (p : ℝ≥0∞) [Fact (1 ≤ p)]
+/-- `MeasureTheory.LpToLpRestrictCLM` is monotone on real `L^p`. -/
+theorem LpToLpRestrictCLM_mono (s : Set E) (p : ℝ≥0∞) [Fact (1 ≤ p)]
     {f g : Lp ℝ p (volume : Measure E)} (hfg : f ≤ g) :
-    restrictLp Ω p f ≤ restrictLp Ω p g := by
+    LpToLpRestrictCLM E ℝ ℝ (volume : Measure E) p s f ≤
+      LpToLpRestrictCLM E ℝ ℝ (volume : Measure E) p s g := by
   rw [← Lp.coeFn_le] at hfg ⊢
-  filter_upwards [coeFn_restrictLp Ω p f, coeFn_restrictLp Ω p g,
+  filter_upwards [LpToLpRestrictCLM_coeFn ℝ s f, LpToLpRestrictCLM_coeFn ℝ s g,
     hfg.filter_mono (ae_mono Measure.restrict_le_self)] with x h1 h2 h3; rwa [h1, h2]
 
-/-- `extendZeroLp Ω p` is monotone. -/
-theorem extendZeroLp_mono (Ω : Opens E) (p : ℝ≥0∞) [Fact (1 ≤ p)]
-    {f g : Lp ℝ p (volume.restrict (Ω : Set E))} (hfg : f ≤ g) :
-    extendZeroLp Ω p f ≤ extendZeroLp Ω p g := by
+/-- `TauCeti.extendByZeroRestrict` is monotone on real `L^p`. -/
+theorem extendByZeroRestrict_mono {s : Set E} (hs : NullMeasurableSet s (volume : Measure E))
+    (p : ℝ≥0∞) [Fact (1 ≤ p)] {f g : Lp ℝ p (volume.restrict s)} (hfg : f ≤ g) :
+    extendByZeroRestrict ℝ (volume : Measure E) hs f ≤
+      extendByZeroRestrict ℝ (volume : Measure E) hs g := by
   rw [← Lp.coeFn_le] at hfg ⊢
-  have hfg' : ∀ᵐ x ∂volume, x ∈ (Ω : Set E) → f x ≤ g x :=
-    (ae_restrict_iff' Ω.isOpen.measurableSet).mp hfg
-  filter_upwards [coeFn_extendZeroLp Ω p f, coeFn_extendZeroLp Ω p g, hfg'] with x h1 h2 h3
-  rw [h1, h2]; by_cases hx : x ∈ (Ω : Set E)
+  have hfg' : ∀ᵐ x ∂volume, x ∈ s → f x ≤ g x := (ae_restrict_iff'₀ hs).mp hfg
+  filter_upwards [coeFn_extendByZeroRestrict ℝ hs f, coeFn_extendByZeroRestrict ℝ hs g, hfg']
+    with x h1 h2 h3
+  rw [h1, h2]; by_cases hx : x ∈ s
   · simp [Set.indicator_of_mem hx, h3 hx]
   · simp [Set.indicator_of_notMem hx]
 
-private theorem topCastLp_value_ofTestFunctionₗ (phi : 𝓓((⊤ : Opens E), ℝ)) :
-    topCastLp 2 (W1p.value (W1p.ofTestFunctionₗ volume ⊤ 2 phi)) =
+private theorem castLp_top_value_ofTestFunctionₗ (phi : 𝓓((⊤ : Opens E), ℝ)) :
+    castLpₗᵢ (𝕜 := ℝ) (E := ℝ) (p := 2) Measure.restrict_univ
+        (W1p.value (W1p.ofTestFunctionₗ volume ⊤ 2 phi)) =
       (phi.contDiff.continuous.memLp_of_hasCompactSupport phi.hasCompactSupport).toLp
         (phi : E → ℝ) := by
-  have h1 : (topCastLp 2 (W1p.value (W1p.ofTestFunctionₗ volume ⊤ 2 phi)) : E → ℝ) =ᵐ[volume]
-      (phi : E → ℝ) :=
-    (W1p.value_ofTestFunctionₗ_top_ae phi).mono fun x hx ↦ (coeFn_topCastLp 2 _ x).trans hx
+  have h1 : (castLpₗᵢ (𝕜 := ℝ) (E := ℝ) (p := 2) Measure.restrict_univ
+      (W1p.value (W1p.ofTestFunctionₗ volume ⊤ 2 phi)) : E → ℝ) =ᵐ[volume] (phi : E → ℝ) :=
+    (W1p.value_ofTestFunctionₗ_top_ae phi).mono fun x hx ↦ (coeFn_castLpₗᵢ _ _ x).trans hx
   exact Lp.ext (h1.trans (phi.contDiff.continuous.memLp_of_hasCompactSupport
     phi.hasCompactSupport).coeFn_toLp.symm)
 
@@ -176,33 +104,34 @@ private theorem dirichletResolventL2_top_testFunction {lam : ℝ} (hlam : 0 < la
     let hΔ2 : MemLp (Δ (phi : E → ℝ)) 2 volume :=
       (phi.contDiff.of_le (by simp)).continuous_laplacian.memLp_of_hasCompactSupport
         phi.hasCompactSupport.laplacian
+    let c := castLpₗᵢ (𝕜 := ℝ) (E := ℝ) (p := 2)
+      (Measure.restrict_univ : (volume : Measure E).restrict ((⊤ : Opens E) : Set E) = volume)
     dirichletResolventL2 (⊤ : Opens E) hlam
-      ((topCastLp 2).symm (lam • hφ2.toLp (phi : E → ℝ) - hΔ2.toLp (Δ (phi : E → ℝ)))) =
-      (topCastLp 2).symm (hφ2.toLp (phi : E → ℝ)) := by
-  intro hφ2 hΔ2; set c := topCastLp (E := E) 2
+      (c.symm (lam • hφ2.toLp (phi : E → ℝ) - hΔ2.toLp (Δ (phi : E → ℝ)))) =
+      c.symm (hφ2.toLp (phi : E → ℝ)) := by
+  intro hφ2 hΔ2 c
   set u0 : W1p0 volume (⊤ : Opens E) 2 :=
     ⟨W1p.ofTestFunctionₗ volume ⊤ 2 phi, W1p.ofTestFunctionₗ_mem_w1p0Submodule phi⟩
   have hu0_cast : c (W1p.value (u0 : W1p volume ⊤ 2)) = hφ2.toLp (phi : E → ℝ) :=
-    topCastLp_value_ofTestFunctionₗ phi
+    castLp_top_value_ofTestFunctionₗ phi
   have hW : u0 = dirichletResolventW1p0 ⊤ hlam
       (c.symm (lam • hφ2.toLp (phi : E → ℝ) - hΔ2.toLp (Δ (phi : E → ℝ)))) := by
     refine eq_dirichletResolventW1p0 ⊤ hlam fun v ↦ ?_
     have hclosed : IsClosed {w : W1p volume ⊤ 2 |
-        ⟪W1p.gradient (u0 : W1p volume ⊤ 2), W1p.gradientL w⟫_ℝ +
-          lam * ⟪W1p.value (u0 : W1p volume ⊤ 2), W1p.valueL w⟫_ℝ =
+        ⟪W1p.gradient (u0 : W1p volume ⊤ 2), W1p.gradient w⟫_ℝ +
+          lam * ⟪W1p.value (u0 : W1p volume ⊤ 2), W1p.value w⟫_ℝ =
           ⟪c.symm (lam • hφ2.toLp (phi : E → ℝ) - hΔ2.toLp (Δ (phi : E → ℝ))),
-            W1p.valueL w⟫_ℝ} :=
-      isClosed_eq ((continuous_const.inner W1p.gradientL.continuous).add
-        (continuous_const.mul (continuous_const.inner W1p.valueL.continuous)))
-        (continuous_const.inner W1p.valueL.continuous)
-    have hmem := w1p0Submodule_subset_of_isClosed hclosed (fun psi ↦ ?_) v.2
-    · simpa only [Set.mem_ofPred_eq, dirichletForm_apply, W1p.gradientL_apply,
-        W1p.valueL_apply] using hmem
-    · simp only [Set.mem_ofPred_eq, W1p.gradientL_apply, W1p.valueL_apply]
+            W1p.value w⟫_ℝ} :=
+      isClosed_eq ((continuous_const.inner W1p.gradient.continuous).add
+        (continuous_const.mul (continuous_const.inner W1p.value.continuous)))
+        (continuous_const.inner W1p.value.continuous)
+    have hmem := w1p0Submodule_subset_of_isClosed hclosed (fun psi ↦ ?_) v.property
+    · simpa only [Set.mem_ofPred_eq, dirichletForm_apply] using hmem
+    · simp only [Set.mem_ofPred_eq]
       have hψ2 : MemLp (psi : E → ℝ) 2 volume :=
         psi.contDiff.continuous.memLp_of_hasCompactSupport psi.hasCompactSupport
       have hψ_cast : c (W1p.value (W1p.ofTestFunctionₗ volume ⊤ 2 psi)) =
-          hψ2.toLp (psi : E → ℝ) := topCastLp_value_ofTestFunctionₗ psi
+          hψ2.toLp (psi : E → ℝ) := castLp_top_value_ofTestFunctionₗ psi
       rw [← c.inner_map_map (c.symm _), LinearIsometryEquiv.apply_symm_apply, hψ_cast,
         inner_sub_left, inner_smul_left]; simp only [conj_trivial]
       have hval_eq : ⟪W1p.value (u0 : W1p volume ⊤ 2),
@@ -227,62 +156,65 @@ private theorem dirichletResolventL2_top_testFunction {lam : ℝ} (hlam : 0 < la
             simp [RCLike.inner_apply, h1, h2])
         rw [hL, hR]
         exact integral_inner_gradient_eq_neg_integral_mul_laplacian
-          (phi.contDiff.of_le (by simp)) (psi.contDiff.of_le (by simp)) psi.hasCompactSupport
+          (fun _ _ ↦ (phi.contDiff.of_le (by simp)).contDiffAt)
+          (psi.contDiff.of_le (by simp)) psi.hasCompactSupport
       rw [hval_eq, hgrad_eq]; ring
   rw [dirichletResolventL2_apply, ← hW, ← hu0_cast, LinearIsometryEquiv.symm_apply_apply]
 
 private theorem dirichletResolventL2_top_translate {lam : ℝ} (hlam : 0 < lam)
     (y : E) (g : Lp ℝ 2 (volume : Measure E)) :
-    topCastLp 2 (dirichletResolventL2 (⊤ : Opens E) hlam
-      ((topCastLp 2).symm (volume.translateLp 2 y g))) =
-      volume.translateLp 2 y (topCastLp 2 (dirichletResolventL2 (⊤ : Opens E) hlam
-        ((topCastLp 2).symm g))) := by
-  set c := topCastLp (E := E) 2; set u := dirichletResolventW1p0 (⊤ : Opens E) hlam (c.symm g)
+    let c := castLpₗᵢ (𝕜 := ℝ) (E := ℝ) (p := 2)
+      (Measure.restrict_univ : (volume : Measure E).restrict ((⊤ : Opens E) : Set E) = volume)
+    c (dirichletResolventL2 (⊤ : Opens E) hlam (c.symm (volume.translateLp 2 y g))) =
+      volume.translateLp 2 y (c (dirichletResolventL2 (⊤ : Opens E) hlam (c.symm g))) := by
+  intro c
+  set u := dirichletResolventW1p0 (⊤ : Opens E) hlam (c.symm g)
   have hmaps : ∀ a : E, MapsTo (· + a) ((⊤ : Opens E) : Set E) ((⊤ : Opens E) : Set E) :=
     fun _ _ _ ↦ trivial
   let uTy : W1p0 volume (⊤ : Opens E) 2 :=
     ⟨W1p.translate (hmaps y) (u : W1p volume ⊤ 2),
-      W1p.translate_mem_w1p0Submodule (hmaps y) (fun _ _ ↦ trivial) u.2⟩
+      W1p.translate_mem_w1p0Submodule (hmaps y) (fun _ _ ↦ trivial) u.property⟩
   have huTy : uTy = dirichletResolventW1p0 ⊤ hlam (c.symm (volume.translateLp 2 y g)) := by
     refine eq_dirichletResolventW1p0 ⊤ hlam fun v ↦ ?_
     let vTy : W1p0 volume (⊤ : Opens E) 2 :=
       ⟨W1p.translate (hmaps (-y)) (v : W1p volume ⊤ 2),
-        W1p.translate_mem_w1p0Submodule (hmaps (-y)) (fun _ _ ↦ trivial) v.2⟩
+        W1p.translate_mem_w1p0Submodule (hmaps (-y)) (fun _ _ ↦ trivial) v.property⟩
     have hv_eq := dirichletForm_dirichletResolventW1p0 ⊤ hlam (c.symm g) vTy
     rw [dirichletForm_apply] at hv_eq ⊢
-    have h1 : ⟪W1p.gradient (uTy.1 : W1p volume ⊤ 2), W1p.gradient (v.1 : W1p volume ⊤ 2)⟫_ℝ =
-        ⟪W1p.gradient (u.1 : W1p volume ⊤ 2), W1p.gradient (vTy.1 : W1p volume ⊤ 2)⟫_ℝ := by
-      have hgu := W1p.gradient_translate_ae (hmaps y) (u.1 : W1p volume ⊤ 2)
-      have hgv := W1p.gradient_translate_ae (hmaps (-y)) (v.1 : W1p volume ⊤ 2)
+    have h1 : ⟪W1p.gradient (uTy.val : W1p volume ⊤ 2), W1p.gradient (v.val : W1p volume ⊤ 2)⟫_ℝ =
+        ⟪W1p.gradient (u.val : W1p volume ⊤ 2), W1p.gradient (vTy.val : W1p volume ⊤ 2)⟫_ℝ := by
+      have hgu := W1p.gradient_translate_ae (hmaps y) (u.val : W1p volume ⊤ 2)
+      have hgv := W1p.gradient_translate_ae (hmaps (-y)) (v.val : W1p volume ⊤ 2)
       simp only [Opens.coe_top, Measure.restrict_univ] at hgu hgv
       rw [L2.inner_def, L2.inner_def]; simp only [Opens.coe_top, Measure.restrict_univ]
-      rw [integral_congr_ae (hgu.mono fun x hx ↦ show ⟪W1p.gradient uTy.1 x, _⟫_ℝ = _ by rw [hx]),
-        integral_congr_ae (hgv.mono fun x hx ↦ show ⟪_, W1p.gradient vTy.1 x⟫_ℝ = _ by rw [hx]),
+      rw [integral_congr_ae (hgu.mono fun x hx ↦ show ⟪W1p.gradient uTy.val x, _⟫_ℝ = _ by rw [hx]),
+        integral_congr_ae (hgv.mono fun x hx ↦ show ⟪_, W1p.gradient vTy.val x⟫_ℝ = _ by rw [hx]),
         ← integral_add_right_eq_self _ (-y)]
       simp
-    have h2 : ⟪W1p.value (uTy.1 : W1p volume ⊤ 2), W1p.value (v.1 : W1p volume ⊤ 2)⟫_ℝ =
-        ⟪W1p.value (u.1 : W1p volume ⊤ 2), W1p.value (vTy.1 : W1p volume ⊤ 2)⟫_ℝ := by
-      have hvu := W1p.value_translate_ae (hmaps y) (u.1 : W1p volume ⊤ 2)
-      have hvv := W1p.value_translate_ae (hmaps (-y)) (v.1 : W1p volume ⊤ 2)
+    have h2 : ⟪W1p.value (uTy.val : W1p volume ⊤ 2), W1p.value (v.val : W1p volume ⊤ 2)⟫_ℝ =
+        ⟪W1p.value (u.val : W1p volume ⊤ 2), W1p.value (vTy.val : W1p volume ⊤ 2)⟫_ℝ := by
+      have hvu := W1p.value_translate_ae (hmaps y) (u.val : W1p volume ⊤ 2)
+      have hvv := W1p.value_translate_ae (hmaps (-y)) (v.val : W1p volume ⊤ 2)
       simp only [Opens.coe_top, Measure.restrict_univ] at hvu hvv
       rw [L2.inner_def, L2.inner_def]; simp only [Opens.coe_top, Measure.restrict_univ]
-      rw [integral_congr_ae (hvu.mono fun x hx ↦ show ⟪W1p.value uTy.1 x, _⟫_ℝ = _ by rw [hx]),
-        integral_congr_ae (hvv.mono fun x hx ↦ show ⟪_, W1p.value vTy.1 x⟫_ℝ = _ by rw [hx]),
+      rw [integral_congr_ae (hvu.mono fun x hx ↦ show ⟪W1p.value uTy.val x, _⟫_ℝ = _ by rw [hx]),
+        integral_congr_ae (hvv.mono fun x hx ↦ show ⟪_, W1p.value vTy.val x⟫_ℝ = _ by rw [hx]),
         ← integral_add_right_eq_self _ (-y)]
       simp
-    have h3 : ⟪c.symm (volume.translateLp 2 y g), W1p.value (v.1 : W1p volume ⊤ 2)⟫_ℝ =
-        ⟪c.symm g, W1p.value (vTy.1 : W1p volume ⊤ 2)⟫_ℝ := by
-      have hvv := W1p.value_translate_ae (hmaps (-y)) (v.1 : W1p volume ⊤ 2)
+    have h3 : ⟪c.symm (volume.translateLp 2 y g), W1p.value (v.val : W1p volume ⊤ 2)⟫_ℝ =
+        ⟪c.symm g, W1p.value (vTy.val : W1p volume ⊤ 2)⟫_ℝ := by
+      have hvv := W1p.value_translate_ae (hmaps (-y)) (v.val : W1p volume ⊤ 2)
       simp only [Opens.coe_top, Measure.restrict_univ] at hvv
       rw [L2.inner_def, L2.inner_def]; simp only [Opens.coe_top, Measure.restrict_univ]
       have hL : (fun x ↦ ⟪(c.symm (volume.translateLp 2 y g) : E → ℝ) x,
-          W1p.value (v.1 : W1p volume ⊤ 2) x⟫_ℝ) =ᵐ[volume]
-          fun x ↦ ⟪g (x + y), W1p.value (v.1 : W1p volume ⊤ 2) x⟫_ℝ :=
+          W1p.value (v.val : W1p volume ⊤ 2) x⟫_ℝ) =ᵐ[volume]
+          fun x ↦ ⟪g (x + y), W1p.value (v.val : W1p volume ⊤ 2) x⟫_ℝ :=
         (Measure.coeFn_translateLp (mu := volume) y g).mono fun x hx ↦ by
-          dsimp only [c]; rw [coeFn_topCastLp_symm, hx]; rfl
-      have hR : (fun x ↦ ⟪(c.symm g : E → ℝ) x, W1p.value (vTy.1 : W1p volume ⊤ 2) x⟫_ℝ) =ᵐ[volume]
-          fun x ↦ ⟪g x, W1p.value (v.1 : W1p volume ⊤ 2) (x + -y)⟫_ℝ :=
-        hvv.mono fun x hx ↦ by dsimp only [c]; rw [coeFn_topCastLp_symm, hx]
+          dsimp only [c]; rw [castLpₗᵢ_symm, coeFn_castLpₗᵢ, hx]; rfl
+      have hR : (fun x ↦ ⟪(c.symm g : E →
+          ℝ) x, W1p.value (vTy.val : W1p volume ⊤ 2) x⟫_ℝ) =ᵐ[volume]
+          fun x ↦ ⟪g x, W1p.value (v.val : W1p volume ⊤ 2) (x + -y)⟫_ℝ :=
+        hvv.mono fun x hx ↦ by dsimp only [c]; rw [castLpₗᵢ_symm, coeFn_castLpₗᵢ, hx]
       rw [integral_congr_ae hL, integral_congr_ae hR, ← integral_add_right_eq_self _ (-y)]; simp
     rw [h1, h2, h3]; exact hv_eq
   rw [dirichletResolventL2_apply, ← huTy, dirichletResolventL2_apply]
@@ -292,19 +224,21 @@ private theorem dirichletResolventL2_top_translate {lam : ℝ} (hlam : 0 < lam)
   filter_upwards [h1,
     Measure.coeFn_translateLp (mu := volume) y (c (W1p.value (u : W1p volume ⊤ 2)))]
     with x hx1 hx2
-  rw [coeFn_topCastLp, hx1, hx2]; exact (coeFn_topCastLp 2 _ _).symm
+  rw [coeFn_castLpₗᵢ, hx1, hx2]; exact (coeFn_castLpₗᵢ _ _ _).symm
 
 private theorem dirichletResolventL2_top_comm_heatSemigroup {lam : ℝ} (hlam : 0 < lam)
     (t : ℝ≥0) (g : Lp ℝ 2 (volume : Measure E)) :
-    topCastLp 2 (dirichletResolventL2 (⊤ : Opens E) hlam
-      ((topCastLp 2).symm (TauCeti.heatSemigroup (E := E) (F := ℝ) (p := 2)
+    let c := castLpₗᵢ (𝕜 := ℝ) (E := ℝ) (p := 2)
+      (Measure.restrict_univ : (volume : Measure E).restrict ((⊤ : Opens E) : Set E) = volume)
+    c (dirichletResolventL2 (⊤ : Opens E) hlam
+      (c.symm (TauCeti.heatSemigroup (E := E) (F := ℝ) (p := 2)
         ENNReal.ofNat_ne_top t g))) =
       TauCeti.heatSemigroup (E := E) (F := ℝ) (p := 2) ENNReal.ofNat_ne_top t
-        (topCastLp 2 (dirichletResolventL2 (⊤ : Opens E) hlam ((topCastLp 2).symm g))) := by
+        (c (dirichletResolventL2 (⊤ : Opens E) hlam (c.symm g))) := by
+  intro c
   set R : Lp ℝ 2 (volume : Measure E) →L[ℝ] Lp ℝ 2 (volume : Measure E) :=
-    (topCastLp 2).toLinearIsometry.toContinuousLinearMap.comp
-      ((dirichletResolventL2 ⊤ hlam).comp
-        (topCastLp 2).symm.toLinearIsometry.toContinuousLinearMap)
+    c.toLinearIsometry.toContinuousLinearMap.comp
+      ((dirichletResolventL2 ⊤ hlam).comp c.symm.toLinearIsometry.toContinuousLinearMap)
   rcases eq_or_ne t 0 with rfl | ht0
   · simp [TauCeti.heatSemigroup_zero]
   have ht : 0 < (t : ℝ) := NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr ht0)
@@ -327,14 +261,14 @@ private theorem dirichletResolventL2_top_eq_heatSemigroup_resolvent_testFunction
     (hlam : 0 < lam) (phi : 𝓓((⊤ : Opens E), ℝ)) :
     let hφ2 : MemLp (phi : E → ℝ) 2 volume :=
       phi.contDiff.continuous.memLp_of_hasCompactSupport phi.hasCompactSupport
-    topCastLp 2 (dirichletResolventL2 (⊤ : Opens E) hlam
-      ((topCastLp 2).symm (hφ2.toLp (phi : E → ℝ)))) =
+    let c := castLpₗᵢ (𝕜 := ℝ) (E := ℝ) (p := 2)
+      (Measure.restrict_univ : (volume : Measure E).restrict ((⊤ : Opens E) : Set E) = volume)
+    c (dirichletResolventL2 (⊤ : Opens E) hlam (c.symm (hφ2.toLp (phi : E → ℝ)))) =
       (TauCeti.heatSemigroup (E := E) (F := ℝ) (p := 2) ENNReal.ofNat_ne_top).resolvent lam hlam
         (hφ2.toLp (phi : E → ℝ)) := by
-  intro hφ2
+  intro hφ2 c
   set H : ContractionSemigroup (Lp ℝ 2 (volume : Measure E)) :=
     TauCeti.heatSemigroup (E := E) (F := ℝ) (p := 2) ENNReal.ofNat_ne_top
-  set c := topCastLp (E := E) 2
   set R : Lp ℝ 2 (volume : Measure E) →L[ℝ] Lp ℝ 2 (volume : Measure E) :=
     c.toLinearIsometry.toContinuousLinearMap.comp
       ((dirichletResolventL2 ⊤ hlam).comp c.symm.toLinearIsometry.toContinuousLinearMap)
@@ -368,42 +302,48 @@ private theorem dirichletResolventL2_top_eq_heatSemigroup_resolvent_testFunction
 
 private theorem dirichletResolventL2_top_eq_heatSemigroup_resolvent_w1p0 {lam : ℝ} (hlam : 0 < lam)
     (w : W1p0 volume (⊤ : Opens E) 2) :
-    topCastLp 2 (dirichletResolventL2 (⊤ : Opens E) hlam (W1p.value (w : W1p volume ⊤ 2))) =
+    castLpₗᵢ (𝕜 := ℝ) (E := ℝ) (p := 2) Measure.restrict_univ
+        (dirichletResolventL2 (⊤ : Opens E) hlam (W1p.value (w : W1p volume ⊤ 2))) =
       (TauCeti.heatSemigroup (E := E) (F := ℝ) (p := 2) ENNReal.ofNat_ne_top).resolvent lam hlam
-        (topCastLp 2 (W1p.value (w : W1p volume ⊤ 2))) := by
+        (castLpₗᵢ (𝕜 := ℝ) (E := ℝ) (p := 2) Measure.restrict_univ
+          (W1p.value (w : W1p volume ⊤ 2))) := by
+  set c := castLpₗᵢ (𝕜 := ℝ) (E := ℝ) (p := 2)
+    (Measure.restrict_univ : (volume : Measure E).restrict ((⊤ : Opens E) : Set E) = volume)
   let S : Set (W1p volume (⊤ : Opens E) 2) := {z |
-    topCastLp 2 (dirichletResolventL2 ⊤ hlam (W1p.valueL z)) =
+    c (dirichletResolventL2 ⊤ hlam (W1p.value z)) =
       (TauCeti.heatSemigroup (E := E) (F := ℝ) (p := 2) ENNReal.ofNat_ne_top).resolvent lam hlam
-        (topCastLp 2 (W1p.valueL z))}
+        (c (W1p.value z))}
   have hclW : IsClosed S :=
     isClosed_eq
-      (((topCastLp 2).continuous.comp (dirichletResolventL2 ⊤ hlam).continuous).comp
-        W1p.valueL.continuous)
+      ((c.continuous.comp (dirichletResolventL2 ⊤ hlam).continuous).comp W1p.value.continuous)
       ((((TauCeti.heatSemigroup (E := E) (F := ℝ) (p := 2) ENNReal.ofNat_ne_top).resolvent
-        lam hlam).continuous.comp (topCastLp 2).continuous).comp W1p.valueL.continuous)
+        lam hlam).continuous.comp c.continuous).comp W1p.value.continuous)
   have hmem := w1p0Submodule_subset_of_isClosed (s := S) hclW (fun phi ↦ by
-    simp only [S, Set.mem_ofPred_eq, W1p.valueL_apply]
-    have hcast := topCastLp_value_ofTestFunctionₗ phi
-    have hval : W1p.value (W1p.ofTestFunctionₗ volume ⊤ 2 phi) = (topCastLp 2).symm _ :=
-      (LinearIsometryEquiv.eq_symm_apply (topCastLp 2)).mpr hcast
+    simp only [S, Set.mem_ofPred_eq]
+    have hcast := castLp_top_value_ofTestFunctionₗ phi
+    have hval : W1p.value (W1p.ofTestFunctionₗ volume ⊤ 2 phi) = c.symm _ :=
+      (LinearIsometryEquiv.eq_symm_apply c).mpr hcast
     rw [hcast, hval]
-    exact dirichletResolventL2_top_eq_heatSemigroup_resolvent_testFunction hlam phi) w.2
-  simpa only [S, Set.mem_ofPred_eq, W1p.valueL_apply] using hmem
+    exact dirichletResolventL2_top_eq_heatSemigroup_resolvent_testFunction hlam phi) w.property
+  simpa only [S, Set.mem_ofPred_eq] using hmem
 
 /-- On the whole space `Ω = ⊤`, `dirichletResolventL2 ⊤` agrees with the resolvent of
-`TauCeti.heatSemigroup ENNReal.ofNat_ne_top` under the canonical measure cast. -/
+`TauCeti.heatSemigroup ENNReal.ofNat_ne_top` under `TauCeti.castLpₗᵢ`. -/
 theorem dirichletResolventL2_top_eq_heatSemigroup_resolvent {lam : ℝ} (hlam : 0 < lam)
     (f : Lp ℝ 2 ((volume : Measure E).restrict ((⊤ : Opens E) : Set E))) :
-    topCastLp 2 (dirichletResolventL2 (⊤ : Opens E) hlam f) =
+    castLpₗᵢ (𝕜 := ℝ) (E := ℝ) (p := 2) Measure.restrict_univ
+        (dirichletResolventL2 (⊤ : Opens E) hlam f) =
       (TauCeti.heatSemigroup (E := E) (F := ℝ) (p := 2) ENNReal.ofNat_ne_top).resolvent lam hlam
-        (topCastLp 2 f) := by
+        (castLpₗᵢ (𝕜 := ℝ) (E := ℝ) (p := 2) Measure.restrict_univ f) := by
+  set c := castLpₗᵢ (𝕜 := ℝ) (E := ℝ) (p := 2)
+    (Measure.restrict_univ : (volume : Measure E).restrict ((⊤ : Opens E) : Set E) = volume)
   have hcl : IsClosed {y : Lp ℝ 2 ((volume : Measure E).restrict ((⊤ : Opens E) : Set E)) |
-      topCastLp 2 (dirichletResolventL2 ⊤ hlam y) =
+      c (dirichletResolventL2 ⊤ hlam y) =
         (TauCeti.heatSemigroup (E := E) (F := ℝ) (p := 2) ENNReal.ofNat_ne_top).resolvent lam hlam
-          (topCastLp 2 y)} :=
-    isClosed_eq ((topCastLp 2).continuous.comp (dirichletResolventL2 ⊤ hlam).continuous)
+          (c y)} :=
+    isClosed_eq (c.continuous.comp (dirichletResolventL2 ⊤ hlam).continuous)
       (((TauCeti.heatSemigroup (E := E) (F := ℝ) (p := 2) ENNReal.ofNat_ne_top).resolvent
-        lam hlam).continuous.comp (topCastLp 2).continuous)
+        lam hlam).continuous.comp c.continuous)
   exact hcl.closure_subset_iff.mpr
     (by
       rintro _ ⟨w, rfl⟩
@@ -412,14 +352,17 @@ theorem dirichletResolventL2_top_eq_heatSemigroup_resolvent {lam : ℝ} (hlam : 
     (W1p0.denseRange_valueL_two (mu := volume) (Omega := (⊤ : Opens E)) f)
 
 /-- Identification of the whole-space Dirichlet semigroup `dirichletSemigroupL2 ⊤` with
-`TauCeti.heatSemigroup ENNReal.ofNat_ne_top` under the canonical measure cast. -/
+`TauCeti.heatSemigroup ENNReal.ofNat_ne_top` under `TauCeti.castLpₗᵢ`. -/
 theorem dirichletSemigroupL2_top_eq_heatSemigroup (t : ℝ≥0)
     (f : Lp ℝ 2 ((volume : Measure E).restrict ((⊤ : Opens E) : Set E))) :
-    topCastLp 2 (dirichletSemigroupL2 (⊤ : Opens E) t f) =
-      TauCeti.heatSemigroup (E := E) (F := ℝ) (p := 2) ENNReal.ofNat_ne_top t (topCastLp 2 f) := by
+    castLpₗᵢ (𝕜 := ℝ) (E := ℝ) (p := 2) Measure.restrict_univ
+        (dirichletSemigroupL2 (⊤ : Opens E) t f) =
+      TauCeti.heatSemigroup (E := E) (F := ℝ) (p := 2) ENNReal.ofNat_ne_top t
+        (castLpₗᵢ (𝕜 := ℝ) (E := ℝ) (p := 2) Measure.restrict_univ f) := by
   set H : ContractionSemigroup (Lp ℝ 2 (volume : Measure E)) :=
     TauCeti.heatSemigroup (E := E) (F := ℝ) (p := 2) ENNReal.ofNat_ne_top
-  set c := topCastLp (E := E) 2
+  set c := castLpₗᵢ (𝕜 := ℝ) (E := ℝ) (p := 2)
+    (Measure.restrict_univ : (volume : Measure E).restrict ((⊤ : Opens E) : Set E) = volume)
   have hlim1 : Tendsto (fun lam : ℝ ↦
       c (exp ((t : ℝ) • LinearPMap.yosidaApproximation (dirichletLaplacianL2 ⊤) lam) f))
       atTop (𝓝 (c (dirichletSemigroupL2 (⊤ : Opens E) t f))) :=
@@ -465,7 +408,7 @@ private theorem posPart_sub_mem_w1p0Submodule_of_nonneg (Ω : Opens E)
     (w1p0Submodule (volume : Measure E) Ω 2).isClosed.preimage
       ((W1p.continuous_posPart (p := 2) ENNReal.ofNat_ne_top).comp
         (continuous_id.sub continuous_const))
-  refine w1p0Submodule_subset_of_isClosed hclosed (fun phi ↦ ?_) u.2
+  refine w1p0Submodule_subset_of_isClosed hclosed (fun phi ↦ ?_) u.property
   change W1p.posPart ENNReal.ofNat_ne_top (W1p.ofTestFunctionₗ volume Ω 2 phi - v) ∈
     w1p0Submodule (volume : Measure E) Ω 2
   refine W1p.mem_w1p0Submodule_of_isCompact ENNReal.ofNat_ne_top phi.hasCompactSupport
@@ -518,15 +461,18 @@ private theorem dirichletForm_top_extendByZero (Ω : Opens E) (lam : ℝ)
 
 private theorem inner_top_extendByZero (Ω : Opens E)
     (f : Lp ℝ 2 (volume.restrict (Ω : Set E))) (w : W1p0 volume Ω 2) :
-    ⟪(topCastLp 2).symm (extendZeroLp Ω 2 f),
+    ⟪(castLpₗᵢ (𝕜 := ℝ) (E := ℝ) (p := 2)
+        (Measure.restrict_univ :
+          (volume : Measure E).restrict ((⊤ : Opens E) : Set E) = volume)).symm
+        (extendByZeroRestrict ℝ (volume : Measure E) Ω.isOpen.nullMeasurableSet f),
         W1p.value ((W1p0.extendByZeroL (le_top : Ω ≤ ⊤) w : W1p0 volume ⊤ 2) : W1p volume ⊤ 2)⟫_ℝ =
       ⟪f, W1p.value (w : W1p volume Ω 2)⟫_ℝ := by
   rw [W1p0.value_extendByZeroL]
   refine inner_extendByZero_eq_restrict Ω _ f ?_ _
-  have h1 := ((coeFn_extendZeroLp Ω 2 f).filter_mono
+  have h1 := ((coeFn_extendByZeroRestrict ℝ Ω.isOpen.nullMeasurableSet f).filter_mono
     (ae_mono (Measure.restrict_le_self : volume.restrict (Ω : Set E) ≤ volume))).trans
     (indicator_ae_eq_restrict Ω.isOpen.measurableSet.nullMeasurableSet)
-  exact h1.symm.mono fun x hx ↦ hx.trans (coeFn_topCastLp_symm 2 _ x).symm
+  exact h1.symm.mono fun x hx ↦ hx.trans (by rw [castLpₗᵢ_symm, coeFn_castLpₗᵢ])
 
 private theorem posPart_sub_eq_zero_of_dirichletForm_eq (Ω : Opens E) {lam : ℝ} (hlam : 0 < lam)
     (u : W1p0 volume Ω 2) (v : W1p volume Ω 2)
@@ -554,10 +500,7 @@ private theorem posPart_sub_eq_zero_of_dirichletForm_eq (Ω : Opens E) {lam : �
     rw [← heq]; refine integral_congr_ae ?_
     have hsubg : (W1p.gradient ((u : W1p volume Ω 2) - v) : E → E) =ᵐ[μ]
         fun x ↦ W1p.gradient (u : W1p volume Ω 2) x - W1p.gradient v x := by
-      have heq' : W1p.gradient ((u : W1p volume Ω 2) - v) =
-          W1p.gradient (u : W1p volume Ω 2) - W1p.gradient v := by
-        rw [← W1p.gradientL_apply, map_sub, W1p.gradientL_apply, W1p.gradientL_apply]
-      rw [heq']; exact Lp.coeFn_sub _ _
+      rw [map_sub]; exact Lp.coeFn_sub _ _
     filter_upwards [Lp.coeFn_posPart (W1p.value ((u : W1p volume Ω 2) - v)),
       W1p.gradient_posPart_ae ENNReal.ofNat_ne_top ((u : W1p volume Ω 2) - v),
       W1p.value_sub_ae (u : W1p volume Ω 2) v, hsubg] with x hvp hgp hsv hsg
@@ -579,21 +522,25 @@ private theorem posPart_sub_eq_zero_of_dirichletForm_eq (Ω : Opens E) {lam : �
     nlinarith [sq_nonneg ‖W1p.gradient wW‖, sq_nonneg ‖W1p.value wW‖]
 
 /-- **Resolvent domination by the Euclidean heat resolvent.** For `λ > 0` and `0 ≤ f` in `L²(Ω)`,
-`R₂(λ) f ≤ restrictLp Ω 2 (heatSemigroup.resolvent λ (extendZeroLp Ω 2 f))`. -/
+`R₂(λ) f` is bounded above by the restriction to `Ω` of `heatSemigroup.resolvent λ` applied to the
+zero-extension of `f`. -/
 theorem dirichletResolventL2_le_heatSemigroup_resolvent (Ω : Opens E) {lam : ℝ} (hlam : 0 < lam)
     {f : Lp ℝ 2 (volume.restrict (Ω : Set E))} (hf : 0 ≤ f) :
     dirichletResolventL2 Ω hlam f ≤
-      restrictLp Ω 2
+      LpToLpRestrictCLM E ℝ ℝ (volume : Measure E) 2 (Ω : Set E)
         ((TauCeti.heatSemigroup (E := E) (F := ℝ) (p := 2) ENNReal.ofNat_ne_top).resolvent
-          lam hlam (extendZeroLp Ω 2 f)) := by
-  let F_top : Lp ℝ 2 ((volume : Measure E).restrict ((⊤ : Opens E) : Set E)) :=
-    (topCastLp 2).symm (extendZeroLp Ω 2 f)
+          lam hlam (extendByZeroRestrict ℝ (volume : Measure E) Ω.isOpen.nullMeasurableSet f)) := by
+  let c := castLpₗᵢ (𝕜 := ℝ) (E := ℝ) (p := 2)
+    (Measure.restrict_univ : (volume : Measure E).restrict ((⊤ : Opens E) : Set E) = volume)
+  let ef := extendByZeroRestrict ℝ (volume : Measure E) Ω.isOpen.nullMeasurableSet f
+  let F_top : Lp ℝ 2 ((volume : Measure E).restrict ((⊤ : Opens E) : Set E)) := c.symm ef
   let u : W1p0 volume Ω 2 := dirichletResolventW1p0 Ω hlam f
   let V : W1p0 volume (⊤ : Opens E) 2 := dirichletResolventW1p0 ⊤ hlam F_top
   let vΩ : W1p volume Ω 2 := W1p.restrictL (le_top : Ω ≤ ⊤) (V : W1p volume ⊤ 2)
-  have hF_nn : 0 ≤ F_top := (topCastLp_nonneg_iff 2 F_top).mp (by
-    change 0 ≤ topCastLp 2 ((topCastLp 2).symm (extendZeroLp Ω 2 f))
-    rw [LinearIsometryEquiv.apply_symm_apply]; simpa only [map_zero] using extendZeroLp_mono Ω 2 hf)
+  have hF_nn : 0 ≤ F_top := (castLpₗᵢ_nonneg_iff Measure.restrict_univ 2 F_top).mp (by
+    change 0 ≤ c (c.symm ef)
+    rw [LinearIsometryEquiv.apply_symm_apply]
+    simpa only [map_zero] using extendByZeroRestrict_mono Ω.isOpen.nullMeasurableSet 2 hf)
   have hV_nn : 0 ≤ dirichletResolventL2 ⊤ hlam F_top := dirichletResolventL2_nonneg ⊤ hlam hF_nn
   have hvΩ_nn : ∀ᵐ x ∂volume.restrict (Ω : Set E), 0 ≤ W1p.value vΩ x := by
     have hV_ae : ∀ᵐ x ∂volume.restrict ((⊤ : Opens E) : Set E),
@@ -626,14 +573,17 @@ theorem dirichletResolventL2_le_heatSemigroup_resolvent (Ω : Opens E) {lam : �
     rw [← hvp] at this
     rw [hsv, Pi.sub_apply] at this; linarith
   have hres_eq : (TauCeti.heatSemigroup (E := E) (F := ℝ) (p := 2) ENNReal.ofNat_ne_top).resolvent
-      lam hlam (extendZeroLp Ω 2 f) = topCastLp 2 (dirichletResolventL2 ⊤ hlam F_top) := by
+      lam hlam ef = c (dirichletResolventL2 ⊤ hlam F_top) := by
     rw [dirichletResolventL2_top_eq_heatSemigroup_resolvent hlam F_top]
-    exact congrArg _ (LinearIsometryEquiv.apply_symm_apply (topCastLp 2) _).symm
-  have hv_eq : W1p.value vΩ = restrictLp Ω 2 (topCastLp 2 (dirichletResolventL2 ⊤ hlam F_top)) :=
+    exact congrArg _ (LinearIsometryEquiv.apply_symm_apply c _).symm
+  have hv_eq : W1p.value vΩ =
+      LpToLpRestrictCLM E ℝ ℝ (volume : Measure E) 2 (Ω : Set E)
+        (c (dirichletResolventL2 ⊤ hlam F_top)) :=
     Lp.ext <| by
       filter_upwards [W1p.value_restrictL_ae (le_top : Ω ≤ ⊤) (V : W1p volume ⊤ 2),
-        coeFn_restrictLp Ω 2 (topCastLp 2 (dirichletResolventL2 ⊤ hlam F_top))] with x hvres hrest
-      rw [hvres, hrest, coeFn_topCastLp, dirichletResolventL2_apply]
+        LpToLpRestrictCLM_coeFn ℝ (Ω : Set E) (c (dirichletResolventL2 ⊤ hlam F_top))]
+        with x hvres hrest
+      rw [hvres, hrest, coeFn_castLpₗᵢ, dirichletResolventL2_apply]
   rw [hres_eq, dirichletResolventL2_apply, ← hv_eq]
   exact hu_le_v
 
@@ -644,27 +594,34 @@ private theorem clm_pow_nonneg {X : Type*} [NormedAddCommGroup X] [NormedSpace �
     (fun _ ih ↦ by rw [pow_succ', mul_apply_eq_comp]; exact hT _ ih) k
 
 /-- **Semigroup domination by the Euclidean heat semigroup.** For `0 ≤ f` in `L²(Ω)` and `t ≥ 0`,
-`dirichletSemigroupL2 Ω t f ≤ restrictLp Ω 2 (heatSemigroup two_ne_top t (extendZeroLp Ω 2 f))`. -/
+`dirichletSemigroupL2 Ω t f` is bounded above by the restriction to `Ω` of
+`heatSemigroup ENNReal.ofNat_ne_top t` applied to the zero-extension of `f`. -/
 theorem dirichletSemigroupL2_le_heatSemigroup (Ω : Opens E) (t : ℝ≥0)
     {f : Lp ℝ 2 (volume.restrict (Ω : Set E))} (hf : 0 ≤ f) :
     dirichletSemigroupL2 Ω t f ≤
-      restrictLp Ω 2
+      LpToLpRestrictCLM E ℝ ℝ (volume : Measure E) 2 (Ω : Set E)
         (TauCeti.heatSemigroup (E := E) (F := ℝ) (p := 2) ENNReal.ofNat_ne_top t
-          (extendZeroLp Ω 2 f)) := by
+          (extendByZeroRestrict ℝ (volume : Measure E) Ω.isOpen.nullMeasurableSet f)) := by
   set H : ContractionSemigroup (Lp ℝ 2 (volume : Measure E)) :=
     TauCeti.heatSemigroup (E := E) (F := ℝ) (p := 2) ENNReal.ofNat_ne_top
   let μ := volume.restrict (Ω : Set E)
+  let c := castLpₗᵢ (𝕜 := ℝ) (E := ℝ) (p := 2)
+    (Measure.restrict_univ : (volume : Measure E).restrict ((⊤ : Opens E) : Set E) = volume)
+  let ext : Lp ℝ 2 μ →ₗᵢ[ℝ] Lp ℝ 2 (volume : Measure E) :=
+    extendByZeroRestrict ℝ (volume : Measure E) Ω.isOpen.nullMeasurableSet
+  let rest : Lp ℝ 2 (volume : Measure E) →L[ℝ] Lp ℝ 2 μ :=
+    LpToLpRestrictCLM E ℝ ℝ (volume : Measure E) 2 (Ω : Set E)
   have hlim1 := tendsto_exp_yosidaApproximation_dirichletSemigroupL2 Ω t f
   have hlim2 : Tendsto (fun lam : ℝ ↦
-      restrictLp Ω 2 (exp ((t : ℝ) •
+      rest (exp ((t : ℝ) •
         LinearPMap.yosidaApproximation H.toStronglyContinuousSemigroup.generator lam)
-        (extendZeroLp Ω 2 f)))
-      atTop (𝓝 (restrictLp Ω 2 (H t (extendZeroLp Ω 2 f)))) := by
+        (ext f)))
+      atTop (𝓝 (rest (H t (ext f)))) := by
     have h := (H.toStronglyContinuousSemigroup.tendstoUniformlyOn_exp_yosidaApproximation_generator
-      (extendZeroLp Ω 2 f) (t : ℝ)).tendsto_at (right_mem_Icc.mpr t.coe_nonneg)
+      (ext f) (t : ℝ)).tendsto_at (right_mem_Icc.mpr t.coe_nonneg)
     rw [H.toStronglyContinuousSemigroup.realOperator_def,
       ContractionSemigroup.toStronglyContinuousSemigroup_apply, Real.toNNReal_coe] at h
-    exact ((restrictLp Ω 2).continuous.tendsto _).comp h
+    exact (rest.continuous.tendsto _).comp h
   rw [← sub_nonneg]
   refine (isClosed_nonneg_Lp (p := 2) (μ := μ)).mem_of_tendsto (hlim2.sub hlim1) ?_
   filter_upwards [eventually_gt_atTop (0 : ℝ)] with lam hlam
@@ -675,26 +632,29 @@ theorem dirichletSemigroupL2_le_heatSemigroup (Ω : Opens E) (t : ℝ≥0)
   have hSH_res : LinearPMap.resolvent H.toStronglyContinuousSemigroup.generator lam =
       H.resolvent lam hlam := H.generator_resolvent_eq hlam
   have hSH_nonneg : ∀ g : Lp ℝ 2 (volume : Measure E), 0 ≤ g → 0 ≤ S_H g := fun g hg ↦ by
-    have hg_top : 0 ≤ (topCastLp 2).symm g := (topCastLp_nonneg_iff 2 _).mp (by
+    have hg_top : 0 ≤ c.symm g := (castLpₗᵢ_nonneg_iff Measure.restrict_univ 2 _).mp (by
       rwa [LinearIsometryEquiv.apply_symm_apply])
     have hres_nn := dirichletResolventL2_nonneg ⊤ hlam hg_top
     rw [show S_H g = lam • H.resolvent lam hlam g by rw [← hSH_res]; rfl,
-      show H.resolvent lam hlam g = topCastLp 2 (dirichletResolventL2 ⊤ hlam ((topCastLp 2).symm g))
+      show H.resolvent lam hlam g = c (dirichletResolventL2 ⊤ hlam (c.symm g))
         by rw [dirichletResolventL2_top_eq_heatSemigroup_resolvent hlam,
           LinearIsometryEquiv.apply_symm_apply]]
-    exact smul_nonneg hlam.le ((topCastLp_nonneg_iff 2 _).mpr hres_nn)
+    exact smul_nonneg hlam.le ((castLpₗᵢ_nonneg_iff Measure.restrict_univ 2 _).mpr hres_nn)
   have hSH_mono : ∀ a b : Lp ℝ 2 (volume : Measure E), a ≤ b → S_H a ≤ S_H b := fun a b hab ↦ by
     have := hSH_nonneg (b - a) (sub_nonneg.mpr hab); rwa [map_sub, sub_nonneg] at this
-  have hstep : ∀ g : Lp ℝ 2 μ, 0 ≤ g → S_D g ≤ restrictLp Ω 2 (S_H (extendZeroLp Ω 2 g)) := by
+  have hstep : ∀ g : Lp ℝ 2 μ, 0 ≤ g → S_D g ≤ rest (S_H (ext g)) := by
     intro g hg; have h1 := dirichletResolventL2_le_heatSemigroup_resolvent Ω hlam hg
     rw [← hSH_res] at h1; rw [hSD_eq]
-    change lam • dirichletResolventL2 Ω hlam g ≤ restrictLp Ω 2 (lam • _)
+    change lam • dirichletResolventL2 Ω hlam g ≤ rest (lam • _)
     rw [map_smul]; exact smul_le_smul_of_nonneg_left h1 hlam.le
-  have hpow : ∀ k : ℕ, 0 ≤ (S_D ^ k) f ∧
-      (S_D ^ k) f ≤ restrictLp Ω 2 ((S_H ^ k) (extendZeroLp Ω 2 f)) := fun k ↦ by
+  have hpow : ∀ k : ℕ, 0 ≤ (S_D ^ k) f ∧ (S_D ^ k) f ≤ rest ((S_H ^ k) (ext f)) := fun k ↦ by
     induction k with
-    | zero => refine ⟨by simpa [ContinuousLinearMap.one_def] using hf, by
-        simp [ContinuousLinearMap.one_def]⟩
+    | zero =>
+      refine ⟨by simpa [ContinuousLinearMap.one_def] using hf, ?_⟩
+      simp only [pow_zero, ContinuousLinearMap.one_def, ContinuousLinearMap.id_apply]
+      exact (show rest (ext f) = f by
+        dsimp only [rest, ext]
+        rw [extendByZeroRestrict_apply, LpToLpRestrictCLM_castLpₗᵢ_extendByZeroLpₗᵢ]).symm.le
     | succ k ih =>
       have hnn : 0 ≤ (S_D ^ (k + 1)) f := by
         rw [pow_succ', mul_apply_eq_comp, show S_D ((S_D ^ k) f) =
@@ -702,29 +662,31 @@ theorem dirichletSemigroupL2_le_heatSemigroup (Ω : Opens E) (t : ℝ≥0)
         exact smul_nonneg hlam.le (dirichletResolventL2_nonneg Ω hlam ih.1)
       refine ⟨hnn, ?_⟩
       rw [pow_succ', pow_succ', mul_apply_eq_comp, mul_apply_eq_comp]
-      have h2 : extendZeroLp Ω 2 ((S_D ^ k) f) ≤ (S_H ^ k) (extendZeroLp Ω 2 f) := by
-        have hpos_H : 0 ≤ (S_H ^ k) (extendZeroLp Ω 2 f) :=
-          clm_pow_nonneg hSH_nonneg k (by simpa only [map_zero] using extendZeroLp_mono Ω 2 hf)
+      have h2 : ext ((S_D ^ k) f) ≤ (S_H ^ k) (ext f) := by
+        have hpos_H : 0 ≤ (S_H ^ k) (ext f) := clm_pow_nonneg hSH_nonneg k (by
+          simpa only [map_zero] using extendByZeroRestrict_mono Ω.isOpen.nullMeasurableSet 2 hf)
         rw [← Lp.coeFn_le]
         have hle_Ω : ∀ᵐ x ∂volume, x ∈ (Ω : Set E) →
-            ((S_D ^ k) f : E → ℝ) x ≤ ((S_H ^ k) (extendZeroLp Ω 2 f) : E → ℝ) x := by
+            ((S_D ^ k) f : E → ℝ) x ≤ ((S_H ^ k) (ext f) : E → ℝ) x := by
           rw [← ae_restrict_iff' Ω.isOpen.measurableSet]
           filter_upwards [(Lp.coeFn_le _ _).2 ih.2,
-            coeFn_restrictLp Ω 2 ((S_H ^ k) (extendZeroLp Ω 2 f))] with x h1x h2x; rwa [← h2x]
-        filter_upwards [coeFn_extendZeroLp Ω 2 ((S_D ^ k) f), hle_Ω,
-          (Lp.coeFn_nonneg _).2 hpos_H] with x hext hΩ hnnx
+            LpToLpRestrictCLM_coeFn ℝ (Ω : Set E) ((S_H ^ k) (ext f))] with x h1x h2x
+          rwa [← h2x]
+        filter_upwards [coeFn_extendByZeroRestrict ℝ Ω.isOpen.nullMeasurableSet ((S_D ^ k) f),
+          hle_Ω, (Lp.coeFn_nonneg _).2 hpos_H] with x hext hΩ hnnx
         rw [hext]; by_cases hx : x ∈ (Ω : Set E)
         · rw [Set.indicator_of_mem hx]; exact hΩ hx
         · rw [Set.indicator_of_notMem hx]; exact hnnx
-      exact (hstep ((S_D ^ k) f) ih.1).trans (restrictLp_mono Ω 2 (hSH_mono _ _ h2))
+      exact (hstep ((S_D ^ k) f) ih.1).trans
+        (LpToLpRestrictCLM_mono (Ω : Set E) 2 (hSH_mono _ _ h2))
   have hsum_D := hasSum_exp_yosida (dirichletLaplacianL2 Ω) lam t f
   have hsum_H : HasSum (fun k : ℕ ↦ (Real.exp (-((t : ℝ) * lam)) * ((t : ℝ) * lam) ^ k /
-      (k.factorial : ℝ)) • restrictLp Ω 2 ((S_H ^ k) (extendZeroLp Ω 2 f)))
-      (restrictLp Ω 2 (exp ((t : ℝ) •
+      (k.factorial : ℝ)) • rest ((S_H ^ k) (ext f)))
+      (rest (exp ((t : ℝ) •
         LinearPMap.yosidaApproximation H.toStronglyContinuousSemigroup.generator lam)
-        (extendZeroLp Ω 2 f))) := by
+        (ext f))) := by
     simpa only [map_smul] using
-      (restrictLp Ω 2).hasSum (hasSum_exp_yosida H.toStronglyContinuousSemigroup.generator lam t _)
+      rest.hasSum (hasSum_exp_yosida H.toStronglyContinuousSemigroup.generator lam t _)
   refine (isClosed_nonneg_Lp (p := 2) (μ := μ)).mem_of_tendsto
     (hsum_H.tendsto_sum_nat.sub hsum_D.tendsto_sum_nat) (Eventually.of_forall fun N ↦ ?_)
   exact sub_nonneg.mpr (Finset.sum_le_sum fun k _ ↦
@@ -740,6 +702,8 @@ theorem abs_dirichletSemigroupL2_le_heatKernel_integral (Ω : Opens E) {t : ℝ�
   let μ := volume.restrict (Ω : Set E)
   have habs_m : MemLp (fun x ↦ |f x|) 2 μ := (Lp.memLp f).abs
   set absf : Lp ℝ 2 μ := habs_m.toLp _
+  let ext_absf : Lp ℝ 2 (volume : Measure E) :=
+    extendByZeroRestrict ℝ (volume : Measure E) Ω.isOpen.nullMeasurableSet absf
   have habsf_nn : 0 ≤ absf := (Lp.coeFn_nonneg absf).1
     (habs_m.coeFn_toLp.mono fun _ hx ↦ by rw [Pi.zero_apply, hx]; exact abs_nonneg _)
   have hf_le : f ≤ absf :=
@@ -752,19 +716,19 @@ theorem abs_dirichletSemigroupL2_le_heatKernel_integral (Ω : Opens E) {t : ℝ�
   have hdom := (Lp.coeFn_le _ _).2 (dirichletSemigroupL2_le_heatSemigroup Ω t habsf_nn)
   have ht0 : t ≠ 0 := by intro h0; subst h0; simp at ht
   have hconv : ((TauCeti.heatSemigroup (E := E) (F := ℝ) (p := 2) ENNReal.ofNat_ne_top t
-      (extendZeroLp Ω 2 absf) : Lp ℝ 2 volume) : E → ℝ) =ᵐ[μ]
-      TauCeti.heatKernel (t : ℝ) ⋆ (extendZeroLp Ω 2 absf : E → ℝ) :=
+      ext_absf : Lp ℝ 2 volume) : E → ℝ) =ᵐ[μ]
+      TauCeti.heatKernel (t : ℝ) ⋆ (ext_absf : E → ℝ) :=
     (TauCeti.heatSemigroup_ae_eq_convolution_coeFn (E := E) (F := ℝ) (p := 2)
-      ENNReal.ofNat_ne_top ht0 (extendZeroLp Ω 2 absf)).filter_mono
+      ENNReal.ofNat_ne_top ht0 ext_absf).filter_mono
         (ae_mono (Measure.restrict_le_self : μ ≤ volume))
   have hconv_eq : ∀ x : E,
-      (TauCeti.heatKernel (t : ℝ) ⋆ (extendZeroLp Ω 2 absf : E → ℝ)) x =
+      (TauCeti.heatKernel (t : ℝ) ⋆ (ext_absf : E → ℝ)) x =
         ∫ y in (Ω : Set E), TauCeti.heatKernel (t : ℝ) (x - y) * |f y| := fun x ↦ by
     rw [convolution_lsmul_swap]
-    have hae : (fun y ↦ TauCeti.heatKernel (t : ℝ) (x - y) • (extendZeroLp Ω 2 absf : E → ℝ) y)
+    have hae : (fun y ↦ TauCeti.heatKernel (t : ℝ) (x - y) • (ext_absf : E → ℝ) y)
         =ᵐ[volume] (Ω : Set E).indicator (fun y ↦ TauCeti.heatKernel (t : ℝ) (x - y) * |f y|) := by
-      have h1 : (extendZeroLp Ω 2 absf : E → ℝ) =ᵐ[volume] (Ω : Set E).indicator (fun y ↦ |f y|) :=
-        (coeFn_extendZeroLp Ω 2 absf).trans <| by
+      have h1 : (ext_absf : E → ℝ) =ᵐ[volume] (Ω : Set E).indicator (fun y ↦ |f y|) :=
+        (coeFn_extendByZeroRestrict ℝ Ω.isOpen.nullMeasurableSet absf).trans <| by
           have habs_ae : ∀ᵐ y ∂volume, y ∈ (Ω : Set E) → (absf : E → ℝ) y = |f y| :=
             (ae_restrict_iff' Ω.isOpen.measurableSet).mp habs_m.coeFn_toLp
           filter_upwards [habs_ae] with y hy
@@ -777,7 +741,9 @@ theorem abs_dirichletSemigroupL2_le_heatKernel_integral (Ω : Opens E) {t : ℝ�
       · simp [Set.indicator_of_notMem hmem]
     rw [integral_congr_ae hae, integral_indicator Ω.isOpen.measurableSet]
   filter_upwards [h1, h2, Lp.coeFn_neg (dirichletSemigroupL2 Ω t f), hdom,
-    coeFn_restrictLp Ω 2 _, hconv] with x h1x h2x hnx hdx hrx hcx
+    LpToLpRestrictCLM_coeFn ℝ (Ω : Set E)
+      (TauCeti.heatSemigroup (E := E) (F := ℝ) (p := 2) ENNReal.ofNat_ne_top t ext_absf),
+    hconv] with x h1x h2x hnx hdx hrx hcx
   rw [map_neg, hnx, Pi.neg_apply] at h2x
   exact (abs_le.mpr ⟨by linarith, h1x⟩).trans (hdx.trans_eq (hrx.trans (hcx.trans (hconv_eq x))))
 
@@ -799,13 +765,15 @@ theorem eLpNorm_one_dirichletSemigroupL2_le {Ω : Opens E} (hΩ : Bornology.IsBo
 private def dirichletSemigroupL1Op {Ω : Opens E} (hΩ : Bornology.IsBounded (Ω : Set E))
     (t : ℝ≥0) :
     Lp ℝ 1 (volume.restrict (Ω : Set E)) →L[ℝ] Lp ℝ 1 (volume.restrict (Ω : Set E)) :=
-  ContinuousLinearMap.strongTypeExtension (dirichletSemigroupL2 Ω t) 1
-    (eLpNorm_one_dirichletSemigroupL2_le hΩ t) ENNReal.one_ne_top
+  LinearMap.strongTypeExtension (dirichletSemigroupL2 Ω t).toLinearMap 1
+    (eLpNorm_one_dirichletSemigroupL2_le hΩ t)
 
 private theorem dirichletSemigroupL1Op_zero {Ω : Opens E} (hΩ : Bornology.IsBounded (Ω : Set E)) :
     dirichletSemigroupL1Op hΩ 0 = ContinuousLinearMap.id ℝ _ := by
-  symm; refine ContinuousLinearMap.strongTypeExtension_unique_of_ae _ _ _ _ _ fun f hf ↦ ?_
-  rw [ContinuousLinearMap.id_apply, ← ContractionSemigroup.toStronglyContinuousSemigroup_apply,
+  symm
+  refine LinearMap.strongTypeExtension_unique_of_ae _ _ _ ENNReal.one_ne_top _ fun f hf ↦ ?_
+  rw [ContinuousLinearMap.id_apply, ContinuousLinearMap.coe_coe,
+    ← ContractionSemigroup.toStronglyContinuousSemigroup_apply,
     (dirichletSemigroupL2 Ω).toStronglyContinuousSemigroup.map_zero, ContinuousLinearMap.id_apply]
   exact hf.coeFn_toLp
 
@@ -815,12 +783,16 @@ def dirichletSemigroupL1 {Ω : Opens E} (hΩ : Bornology.IsBounded (Ω : Set E))
   toFun := dirichletSemigroupL1Op hΩ
   map_zero' := dirichletSemigroupL1Op_zero hΩ
   map_add' s t := by
-    symm; refine ContinuousLinearMap.strongTypeExtension_unique_of_ae _ _ _ _ _ fun f hf ↦ ?_
-    have hTf := ContinuousLinearMap.memLp_apply_of_eLpNorm_le (dirichletSemigroupL2 Ω t) 1
-      (eLpNorm_one_dirichletSemigroupL2_le hΩ t) f hf
-    have h1 := ContinuousLinearMap.strongTypeExtension_apply_of_memLp (dirichletSemigroupL2 Ω t) 1
+    symm
+    refine LinearMap.strongTypeExtension_unique_of_ae _ _ _ ENNReal.one_ne_top _ fun f hf ↦ ?_
+    have hTf : MemLp (dirichletSemigroupL2 Ω t f) 1 (volume.restrict (Ω : Set E)) :=
+      (memLp_iff_eLpNorm_of_ne_zero one_ne_zero).mpr <|
+        (eLpNorm_one_dirichletSemigroupL2_le hΩ t f hf).trans_lt
+          (ENNReal.mul_lt_top ENNReal.one_ne_top.lt_top hf.eLpNorm_lt_top)
+    have h1 := LinearMap.strongTypeExtension_apply_of_memLp
+      (dirichletSemigroupL2 Ω t).toLinearMap 1
       (eLpNorm_one_dirichletSemigroupL2_le hΩ t) ENNReal.one_ne_top f hf
-    rw [ContinuousLinearMap.comp_apply,
+    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_coe,
       show dirichletSemigroupL1Op hΩ t (hf.toLp f) = hTf.toLp (dirichletSemigroupL2 Ω t f) from
         Lp.ext (h1.trans hTf.coeFn_toLp.symm),
       show dirichletSemigroupL2 Ω (s + t) f =
@@ -828,9 +800,9 @@ def dirichletSemigroupL1 {Ω : Opens E} (hΩ : Bornology.IsBounded (Ω : Set E))
         rw [← ContractionSemigroup.toStronglyContinuousSemigroup_apply,
           (dirichletSemigroupL2 Ω).toStronglyContinuousSemigroup.map_add,
           ContinuousLinearMap.comp_apply]; rfl]
-    exact ContinuousLinearMap.strongTypeExtension_apply_of_memLp
-      (dirichletSemigroupL2 Ω s) 1 (eLpNorm_one_dirichletSemigroupL2_le hΩ s) ENNReal.one_ne_top
-      _ hTf
+    exact LinearMap.strongTypeExtension_apply_of_memLp
+      (dirichletSemigroupL2 Ω s).toLinearMap 1 (eLpNorm_one_dirichletSemigroupL2_le hΩ s)
+      ENNReal.one_ne_top _ hTf
   continuousAt_zero' x := by
     let μ := volume.restrict (Ω : Set E)
     have hfin : volume (Ω : Set E) ≠ ∞ := hΩ.measure_lt_top.ne
@@ -839,9 +811,9 @@ def dirichletSemigroupL1 {Ω : Opens E} (hΩ : Bornology.IsBounded (Ω : Set E))
       Metric.tendsto_nhds]
     intro ε hε
     obtain ⟨g, hg2, hgx⟩ := Metric.mem_closure_iff.mp
-      (dense_lpTwoSubmodule (E := ℝ) (p := 1) (μ := μ) ENNReal.one_ne_top x)
+      (Lp.dense_setOf_memLp (E := ℝ) (p := 1) (μ := μ) ENNReal.one_ne_top 2 x)
       (ε / 3) (by positivity)
-    have hg2' : MemLp (g : E → ℝ) 2 μ := (mem_lpTwoSubmodule g).mp hg2
+    have hg2' : MemLp (g : E → ℝ) 2 μ := hg2
     set g2 : Lp ℝ 2 μ := hg2'.toLp g
     have hg21 : MemLp g2 1 μ := (Lp.memLp g).ae_eq hg2'.coeFn_toLp.symm
     have hg_eq : hg21.toLp g2 = g := Lp.ext (hg21.coeFn_toLp.trans hg2'.coeFn_toLp)
@@ -855,8 +827,8 @@ def dirichletSemigroupL1 {Ω : Opens E} (hΩ : Bornology.IsBounded (Ω : Set E))
       have hdiff_ae : ((dirichletSemigroupL1Op hΩ t g - g : Lp ℝ 1 μ) : E → ℝ) =ᵐ[μ]
           (dirichletSemigroupL2 Ω t g2 - g2 : Lp ℝ 2 μ) := by
         have hst : (dirichletSemigroupL1Op hΩ t g : E → ℝ) =ᵐ[μ] dirichletSemigroupL2 Ω t g2 := by
-          have h := ContinuousLinearMap.strongTypeExtension_apply_of_memLp
-            (dirichletSemigroupL2 Ω t) 1 (eLpNorm_one_dirichletSemigroupL2_le hΩ t)
+          have h := LinearMap.strongTypeExtension_apply_of_memLp
+            (dirichletSemigroupL2 Ω t).toLinearMap 1 (eLpNorm_one_dirichletSemigroupL2_le hΩ t)
             ENNReal.one_ne_top g2 hg21
           rwa [hg_eq] at h
         filter_upwards [Lp.coeFn_sub (dirichletSemigroupL1Op hΩ t g) g, hst, hg2'.coeFn_toLp,
@@ -876,8 +848,8 @@ def dirichletSemigroupL1 {Ω : Opens E} (hΩ : Bornology.IsBounded (Ω : Set E))
     filter_upwards [Metric.tendsto_nhds.mp ht1 (ε / 3) (by positivity)] with t ht
     rw [dist_eq_norm] at hgx ht ⊢
     have hnorm : ‖dirichletSemigroupL1Op hΩ t‖ ≤ 1 := by
-      simpa [dirichletSemigroupL1Op] using ContinuousLinearMap.norm_strongTypeExtension_le
-        (dirichletSemigroupL2 Ω t) 1 (eLpNorm_one_dirichletSemigroupL2_le hΩ t) ENNReal.one_ne_top
+      simpa [dirichletSemigroupL1Op] using LinearMap.norm_strongTypeExtension_le
+        (dirichletSemigroupL2 Ω t).toLinearMap 1 (eLpNorm_one_dirichletSemigroupL2_le hΩ t)
     have hT_le : ‖dirichletSemigroupL1Op hΩ t (x - g)‖ ≤ ‖x - g‖ := by
       simpa only [one_mul] using ((dirichletSemigroupL1Op hΩ t).le_opNorm _).trans
         (mul_le_mul_of_nonneg_right hnorm (norm_nonneg _))
@@ -887,15 +859,15 @@ def dirichletSemigroupL1 {Ω : Opens E} (hΩ : Bornology.IsBounded (Ω : Set E))
       (dirichletSemigroupL1Op hΩ t g - g) + (g - x) by rw [map_sub]; abel_nf]
     rw [norm_sub_rev g x] at htri; linarith
   contracting t := by
-    simpa [dirichletSemigroupL1Op] using ContinuousLinearMap.norm_strongTypeExtension_le
-      (dirichletSemigroupL2 Ω t) 1 (eLpNorm_one_dirichletSemigroupL2_le hΩ t) ENNReal.one_ne_top
+    simpa [dirichletSemigroupL1Op] using LinearMap.norm_strongTypeExtension_le
+      (dirichletSemigroupL2 Ω t).toLinearMap 1 (eLpNorm_one_dirichletSemigroupL2_le hΩ t)
 
 /-- Definitional expansion of `dirichletSemigroupL1 hΩ t` as the strong-type `L¹` extension of
 `dirichletSemigroupL2 Ω t`. -/
 theorem dirichletSemigroupL1_def {Ω : Opens E} (hΩ : Bornology.IsBounded (Ω : Set E)) (t : ℝ≥0) :
     dirichletSemigroupL1 hΩ t =
-      ContinuousLinearMap.strongTypeExtension (dirichletSemigroupL2 Ω t) 1
-        (eLpNorm_one_dirichletSemigroupL2_le hΩ t) ENNReal.one_ne_top := by
+      LinearMap.strongTypeExtension (dirichletSemigroupL2 Ω t).toLinearMap 1
+        (eLpNorm_one_dirichletSemigroupL2_le hΩ t) := by
   rfl
 
 /-- Consistency of `dirichletSemigroupL1` with `dirichletSemigroupL2` on `L²(Ω)`. -/
@@ -906,8 +878,8 @@ theorem dirichletSemigroupL1_apply_of_memLp_two {Ω : Opens E}
       dirichletSemigroupL2 Ω t (hf2.toLp f) := by
   have hf21 : MemLp (hf2.toLp f) 1 (volume.restrict (Ω : Set E)) :=
     (Lp.memLp f).ae_eq hf2.coeFn_toLp.symm
-  have hst := ContinuousLinearMap.strongTypeExtension_apply_of_memLp
-    (dirichletSemigroupL2 Ω t) 1 (eLpNorm_one_dirichletSemigroupL2_le hΩ t)
+  have hst := LinearMap.strongTypeExtension_apply_of_memLp
+    (dirichletSemigroupL2 Ω t).toLinearMap 1 (eLpNorm_one_dirichletSemigroupL2_le hΩ t)
     ENNReal.one_ne_top (hf2.toLp f) hf21
   rwa [show hf21.toLp (hf2.toLp f) = f from Lp.ext (hf21.coeFn_toLp.trans hf2.coeFn_toLp)] at hst
 
@@ -920,10 +892,10 @@ theorem dirichletSemigroupL1_nonneg {Ω : Opens E} (hΩ : Bornology.IsBounded (�
   refine ((isClosed_nonneg_Lp (p := 1) (μ := μ)).preimage
     ((dirichletSemigroupL1 hΩ t).continuous.comp
       (continuous_id.sup continuous_const))).closure_subset_iff.mpr (fun g hg2 ↦ ?_)
-    (dense_lpTwoSubmodule (E := ℝ) (p := 1) (μ := μ) ENNReal.one_ne_top f)
+    (Lp.dense_setOf_memLp (E := ℝ) (p := 1) (μ := μ) ENNReal.one_ne_top 2 f)
   change 0 ≤ dirichletSemigroupL1 hΩ t (g ⊔ 0)
   have hsup2 : MemLp ((g ⊔ 0 : Lp ℝ 1 μ) : E → ℝ) 2 μ :=
-    (((mem_lpTwoSubmodule g).mp hg2).sup MemLp.zero).ae_eq (by
+    (hg2.sup MemLp.zero).ae_eq (by
       filter_upwards [Lp.coeFn_sup g 0, Lp.coeFn_zero ℝ 1 μ] with x h1 h2
       simp only [h1, h2, Pi.sup_apply, Pi.zero_apply])
   have hg2_nn : 0 ≤ hsup2.toLp (g ⊔ 0 : Lp ℝ 1 μ) := (Lp.coeFn_nonneg _).1 (by
@@ -968,7 +940,7 @@ theorem abs_dirichletSemigroupL1_le_heatKernel_integral {Ω : Opens E}
   let μ := volume.restrict (Ω : Set E)
   have : IsFiniteMeasure μ := isFiniteMeasure_restrict.mpr hΩ.measure_lt_top.ne
   obtain ⟨g, hg_mem, hg_lim⟩ := mem_closure_iff_seq_limit.mp
-    (dense_lpTwoSubmodule (E := ℝ) (p := 1) (μ := μ) ENNReal.one_ne_top f)
+    (Lp.dense_setOf_memLp (E := ℝ) (p := 1) (μ := μ) ENNReal.one_ne_top 2 f)
   have hTg_lim : Tendsto (fun n ↦ dirichletSemigroupL1 hΩ t (g n)) atTop
       (𝓝 (dirichletSemigroupL1 hΩ t f)) :=
     ((dirichletSemigroupL1 hΩ t).continuous.tendsto f).comp hg_lim
@@ -976,7 +948,7 @@ theorem abs_dirichletSemigroupL1_le_heatKernel_integral {Ω : Opens E}
   have hbound : ∀ n : ℕ, ∀ᵐ x ∂μ,
       |dirichletSemigroupL1 hΩ t (g n) x| ≤
         ∫ y in (Ω : Set E), TauCeti.heatKernel (t : ℝ) (x - y) * |g n y| := fun n ↦ by
-    have hg2 : MemLp (g n : E → ℝ) 2 μ := (mem_lpTwoSubmodule (g n)).mp (hg_mem n)
+    have hg2 : MemLp (g n : E → ℝ) 2 μ := hg_mem n
     filter_upwards [dirichletSemigroupL1_apply_of_memLp_two hΩ t (g n) hg2,
       abs_dirichletSemigroupL2_le_heatKernel_integral Ω ht (hg2.toLp (g n))] with x h1 h2
     rw [h1]

@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Topology.BMetricSpace.Basic
+public import PaperLib.Topology.MetricSpace.SMetricSpace.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 import Mathlib.Analysis.MeanInequalitiesPow
@@ -15,10 +16,11 @@ bidirectional bridges with Bakhtin–Czerwik $b$-metric spaces, the general $p$-
 construction, and concrete separating and sharpness witnesses:
 
 1. **Core $S_b$-metric, $S$-metric, and symmetry predicates**: `PaperLib.SbMetric.IsSbMetric`,
-   `PaperLib.SbMetric.IsSMetric`, `PaperLib.SbMetric.IsSymmetric`, equivalence
-   `PaperLib.SbMetric.isSMetric_iff_isSbMetric_one` at $b = 1$, unconditional symmetry
-   `PaperLib.SbMetric.IsSMetric.symm` of $S$-metrics, monotonicity in $b$, injective pullback
-   invariance, and non-existence of identically zero $S_b$-metrics on nontrivial carriers.
+   `PaperLib.SbMetric.IsSMetric` (abbreviating `PaperLib.SMetric.IsSMetric`),
+   `PaperLib.SbMetric.IsSymmetric`, equivalence `PaperLib.SbMetric.isSMetric_iff_isSbMetric_one`
+   at $b = 1$, unconditional symmetry `PaperLib.SbMetric.IsSMetric.symm` of $S$-metrics,
+   monotonicity in $b$, injective pullback invariance, and non-existence of identically zero
+   $S_b$-metrics on nontrivial carriers.
 2. **Bridges with $b$-metrics and ordinary metrics**: the constant-preserving bridge
    `PaperLib.SbMetric.ofBMetric` (`d x z + d y z`) from $b$-metrics to symmetric $S_b$-metrics,
    and the diagonal $b$-metric `PaperLib.SbMetric.inducedBMetric` (`S x x y`) satisfying
@@ -74,6 +76,8 @@ construction, and concrete separating and sharpness witnesses:
   doi:10.1007/978-0-387-21593-8.
 - J. R. Munkres, *Topology*, 2nd ed., Prentice Hall, Upper Saddle River, NJ, 2000,
   ISBN:0-13-181629-2.
+* Hülya Aytimur, Nihal Taş, *A Geometric Interpretation to Fixed-Point Theory on $S_{b}$-Metric
+  Spaces*, arXiv:2108.03516 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -205,27 +209,28 @@ theorem not_isSbMetric_const_zero [Nontrivial X] (b : ℝ) :
 
 /-- A function $S : X^3 \to \mathbb{R}$ is an *$S$-metric* if it is nonnegative, vanishes exactly
 on the full diagonal $x = y = z$, and satisfies
-$S(x, y, z) \le S(x, x, a) + S(y, y, a) + S(z, z, a)$ for all $x, y, z, a \in X$. -/
-@[expose]
-def IsSMetric (S : X → X → X → ℝ) : Prop :=
-  (∀ x y z, 0 ≤ S x y z) ∧ (∀ x y z, S x y z = 0 ↔ x = y ∧ y = z) ∧
-    ∀ x y z a, S x y z ≤ S x x a + S y y a + S z z a
+$S(x, y, z) \le S(x, x, a) + S(y, y, a) + S(z, z, a)$ for all $x, y, z, a \in X$
+(abbreviating `PaperLib.SMetric.IsSMetric`). -/
+abbrev IsSMetric (S : X → X → X → ℝ) : Prop :=
+  SMetric.IsSMetric S
 
 /-- Definitional unfolding of `PaperLib.SbMetric.IsSMetric`. -/
 lemma isSMetric_def (S : X → X → X → ℝ) :
     IsSMetric S =
       ((∀ x y z, 0 ≤ S x y z) ∧ (∀ x y z, S x y z = 0 ↔ x = y ∧ y = z) ∧
-        ∀ x y z a, S x y z ≤ S x x a + S y y a + S z z a) := rfl
+        ∀ x y z a, S x y z ≤ S x x a + S y y a + S z z a) :=
+  SMetric.isSMetric_def S
 
 /-- Unfolding characterization of `PaperLib.SbMetric.IsSMetric`. -/
 @[grind =]
 lemma isSMetric_iff {S : X → X → X → ℝ} :
     IsSMetric S ↔
       (∀ x y z, 0 ≤ S x y z) ∧ (∀ x y z, S x y z = 0 ↔ x = y ∧ y = z) ∧
-        ∀ x y z a, S x y z ≤ S x x a + S y y a + S z z a := Iff.rfl
+        ∀ x y z a, S x y z ≤ S x x a + S y y a + S z z a :=
+  SMetric.isSMetric_iff
 
-/-- A function $S : X^3 \to \mathbb{R}$ is an $S$-metric if and only if it is an $S_b$-metric with
-constant $b = 1$. -/
+/-- A function $S : X^3 \to \mathbb{R}$ is an $S$-metric (`PaperLib.SMetric.IsSMetric`) if and
+only if it is an $S_b$-metric with constant $b = 1$. -/
 theorem isSMetric_iff_isSbMetric_one {S : X → X → X → ℝ} :
     IsSMetric S ↔ IsSbMetric 1 S := by
   simp [isSMetric_iff, isSbMetric_iff]
@@ -236,45 +241,43 @@ lemma IsSMetric.isSbMetric {S : X → X → X → ℝ} (hS : IsSMetric S) : IsSb
 
 /-- Every $S$-metric takes nonnegative values. -/
 lemma IsSMetric.nonneg {S : X → X → X → ℝ} (hS : IsSMetric S) (x y z : X) : 0 ≤ S x y z :=
-  hS.1 x y z
+  SMetric.IsSMetric.nonneg hS x y z
 
 /-- An $S$-metric vanishes if and only if all three arguments coincide. -/
 lemma IsSMetric.eq_zero_iff {S : X → X → X → ℝ} (hS : IsSMetric S) {x y z : X} :
     S x y z = 0 ↔ x = y ∧ y = z :=
-  hS.2.1 x y z
+  SMetric.IsSMetric.eq_zero_iff hS
 
 /-- Every triple $(x, x, x)$ has zero $S$-distance. -/
 lemma IsSMetric.self {S : X → X → X → ℝ} (hS : IsSMetric S) (x : X) : S x x x = 0 :=
-  hS.eq_zero_iff.mpr ⟨rfl, rfl⟩
+  SMetric.IsSMetric.self hS x
 
 /-- If $x \ne y$ or $y \ne z$, then $S(x, y, z) > 0$ in any $S$-metric space. -/
 lemma IsSMetric.pos_of_ne {S : X → X → X → ℝ} (hS : IsSMetric S) {x y z : X}
     (hne : x ≠ y ∨ y ≠ z) : 0 < S x y z :=
-  hS.isSbMetric.pos_of_ne hne
+  SMetric.IsSMetric.pos_of_ne hS fun ⟨h1, h2⟩ ↦ hne.elim (· h1) (· h2)
 
 /-- Distinct points have strictly positive diagonal $S$-distance $S(x, x, y) > 0$. -/
 lemma IsSMetric.pos_diag_of_ne {S : X → X → X → ℝ} (hS : IsSMetric S) {x y : X} (hxy : x ≠ y) :
     0 < S x x y :=
-  hS.isSbMetric.pos_diag_of_ne hxy
+  SMetric.IsSMetric.pos_of_pair_ne hS hxy
 
 /-- Triangle inequality of an $S$-metric. -/
 lemma IsSMetric.triangle {S : X → X → X → ℝ} (hS : IsSMetric S) (x y z a : X) :
     S x y z ≤ S x x a + S y y a + S z z a :=
-  hS.2.2 x y z a
+  SMetric.IsSMetric.triangle hS x y z a
 
 /-- Every $S$-metric satisfies the diagonal symmetry identity $S(x, x, y) = S(y, y, x)$
 unconditionally. -/
 theorem IsSMetric.symm {S : X → X → X → ℝ} (hS : IsSMetric S) (x y : X) :
-    S x x y = S y y x := by
-  have h1 : S x x y ≤ S y y x := by simpa using hS.isSbMetric.symm_le x y
-  have h2 : S y y x ≤ S x x y := by simpa using hS.isSbMetric.symm_le y x
-  exact le_antisymm h1 h2
+    S x x y = S y y x :=
+  SMetric.IsSMetric.symm_self hS x y
 
 /-- Pullback along an injective map preserves `PaperLib.SbMetric.IsSMetric`. -/
 theorem IsSMetric.comp_injective {Y : Type*} {S : X → X → X → ℝ} (hS : IsSMetric S)
     {f : Y → X} (hf : Function.Injective f) :
     IsSMetric (fun x y z ↦ S (f x) (f y) (f z)) :=
-  isSMetric_iff_isSbMetric_one.mpr (hS.isSbMetric.comp_injective hf)
+  SMetric.IsSMetric.restrict hS hf
 
 /-- A function $S : X^3 \to \mathbb{R}$ is *diagonally symmetric* (`IsSymmetric S`) if
 $S(x, x, y) = S(y, y, x)$ for all $x, y \in X$. -/

@@ -38,6 +38,11 @@ inscribed-ball upper bound on the principal Courant–Fischer variational Dirich
   `DirichletLaplacian.inradius_unitSquareDomain`,
   `DirichletLaplacian.two_mul_pi_sq_le_besselJOrderZero_zero_one_div_half_sq`: concrete
   one-dimensional sharpness and two-dimensional unit-square witnesses.
+
+## References
+
+* Kei Funano, *Some universal inequalities for Dirichlet eigenvalues of the Laplacian on a
+  Euclidean convex domain*, arXiv:2604.11114 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

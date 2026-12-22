@@ -54,6 +54,8 @@ Mathlib's `MeasureTheory` and `IsLocalMax`.
   746–762, doi:10.1198/jasa.2011.r10138.
 - T. Fissler and J. F. Ziegel, *Higher order elicitability and Osband's principle*,
   Ann. Statist. 44 (2016), no. 4, 1680–1707, doi:10.1214/16-aos1439.
+* Claudio Heinrich-Mertsching, Tobias Fissler, *Is the mode elicitable relative to unimodal
+  distributions?*, arXiv:2109.00464 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

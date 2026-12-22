@@ -44,6 +44,11 @@ geometry machinery, proved strictly under standard Lean axioms.
   centered progression of controlled cardinality.
 * `ProbabilityTheory.exists_long_range_proper_gap`:
   continuous long-range inverse Freiman theorem in $\mathbb{R}^d$.
+
+## References
+
+* Friedrich Götze, Andrei Yu. Zaitsev, *Improved applications of Arak's inequalities to the
+  Littlewood--Offord problem*, arXiv:2304.02268 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

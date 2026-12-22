@@ -8,6 +8,7 @@ import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Calculus.SmoothSeries
 import Mathlib.Analysis.Complex.Convex
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 
 /-!
 # Raising Operator, Rodrigues Formula, and Recurrences for Associated Legendre Functions
@@ -35,6 +36,11 @@ derivative identities for `Polynomial.legendre`.
   `Real.assocLegendreFirst_order_recurrence`: three-term degree and order recurrences.
 * `Polynomial.derivative_legendre_succ_sub_pred`,
   `Polynomial.mul_iterate_derivative_legendre_sub_pred`: Legendre polynomial derivative identities.
+
+## References
+
+* Howard S. Cohl, *Fourier expansions for a logarithmic fundamental solution of the polyharmonic
+  equation*, arXiv:1202.1811 (2012) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section
@@ -114,8 +120,9 @@ theorem hasSum_deriv_regularizedGaussHGFun_arg (a b c : ℂ) {w : ℂ} (hw : ‖
   have hsum_q := summable_pow_mul_geometric_of_norm_lt_one 1 hq
   let M0 : ℝ := ∑' k : ℕ, (k : ℝ) ^ 1 * (R / r) ^ k
   have hsum_bd : Summable fun m : ℕ ↦ ‖C m‖ * ((m : ℝ) * R ^ (m - 1)) := by
-    have hs := ((hasSum_regularizedGaussHGFun a b c (w := (r : ℂ))
-      (by simpa [Complex.norm_real, abs_of_nonneg hr0] using hr1)).summable).norm.mul_left
+    have hs := (((Complex.hasSum_regularizedGaussHGFun a b c (z := (r : ℂ))
+      (by simpa [Complex.norm_real, abs_of_nonneg hr0] using hr1)).congr_fun fun m ↦ by
+        rw [coeff_regularizedGaussHGFunSeries]).summable).norm.mul_left
       (M0 * R⁻¹)
     refine hs.of_nonneg_of_le (fun m ↦ by positivity) fun m ↦ ?_
     rw [norm_mul, norm_pow, Complex.norm_real, Real.norm_of_nonneg hr0]
@@ -139,14 +146,16 @@ theorem hasSum_deriv_regularizedGaussHGFun_arg (a b c : ℂ) {w : ℂ} (hw : ‖
     calc (m : ℝ) * ‖C m‖ * ‖z‖ ^ (m - 1) ≤ (m : ℝ) * ‖C m‖ * R ^ (m - 1) := by gcongr
       _ = ‖C m‖ * ((m : ℝ) * R ^ (m - 1)) := by ring
   have hg0 : Summable (fun m ↦ g m 0) :=
-    (hasSum_regularizedGaussHGFun a b c (w := (0 : ℂ)) (by simp)).summable
+    ((Complex.hasSum_regularizedGaussHGFun a b c (z := (0 : ℂ)) (by simp)).congr_fun fun m ↦ by
+      rw [coeff_regularizedGaussHGFunSeries]).summable
   have hd := hasDerivAt_tsum_of_isPreconnected (t := Metric.ball (0 : ℂ) R) (y₀ := 0) hsum_bd
     Metric.isOpen_ball (convex_ball (0 : ℂ) R).isPreconnected hg_deriv hg_bound
     (Metric.mem_ball_self hR0) hg0 hwR
   have hd' : HasDerivAt (regularizedGaussHGFun a b c) (∑' m, g' m w) w :=
     hd.congr_of_eventuallyEq (Filter.eventually_of_mem (Metric.isOpen_ball.mem_nhds hwR)
-      fun z hz ↦ (hasSum_regularizedGaussHGFun a b c (lt_trans
-        (by simpa [Metric.mem_ball, dist_zero_right] using hz) hR1)).tsum_eq.symm)
+      fun z hz ↦ ((Complex.hasSum_regularizedGaussHGFun a b c (lt_trans
+        (by simpa [Metric.mem_ball, dist_zero_right] using hz) hR1)).congr_fun fun m ↦ by
+          rw [coeff_regularizedGaussHGFunSeries]).tsum_eq.symm)
   have hsumm_g' : Summable (fun m ↦ g' m w) :=
     Summable.of_norm_bounded hsum_bd (fun m ↦ hg_bound m w hwR)
   have hhas : HasSum (fun n : ℕ ↦ g' (n + 1) w) (∑' m : ℕ, g' m w) := by
@@ -174,15 +183,6 @@ theorem hasDerivAt_regularizedGaussHGFun_arg (a b c : ℂ) {w : ℂ} (hw : ‖w�
     ).differentiableAt
   rw [hs.tsum_eq]
   exact han.hasDerivAt
-
-private lemma regularizedGaussHGFun_zero (a b c : ℂ) :
-    regularizedGaussHGFun a b c 0 = (Gamma c)⁻¹ := by
-  have h := hasSum_regularizedGaussHGFun a b c (w := (0 : ℂ)) (by simp)
-  have huniq := h.unique (hasSum_single (0 : ℕ) fun n hn ↦ by
-    cases n with
-    | zero => exact absurd rfl hn
-    | succ n => simp)
-  simpa using huniq
 
 private lemma order_add_one_coeff (ν μ : ℂ) (n : ℕ) :
     (-μ + (n + 1 : ℂ)) * (((ascPochhammer ℂ (n + 1)).eval (-ν) *
@@ -224,9 +224,11 @@ private lemma regularizedGaussHGFun_order_add_one (ν μ : ℂ) {w : ℂ} (hw : 
   let d : ℕ → ℂ := fun n ↦
     ((ascPochhammer ℂ n).eval (-ν) * (ascPochhammer ℂ n).eval (-ν - (μ + 1))) /
       (n ! * Gamma (1 - (μ + 1) + n))
-  have hF := hasSum_regularizedGaussHGFun (-ν) (-ν - μ) (1 - μ) hw
+  have hF := (Complex.hasSum_regularizedGaussHGFun (-ν) (-ν - μ) (1 - μ) hw).congr_fun fun n ↦ by
+    rw [coeff_regularizedGaussHGFunSeries]
   have hF' := hasSum_deriv_regularizedGaussHGFun_arg (-ν) (-ν - μ) (1 - μ) hw
-  have hR := hasSum_regularizedGaussHGFun (-ν) (-ν - (μ + 1)) (1 - (μ + 1)) hw
+  have hR := (Complex.hasSum_regularizedGaussHGFun (-ν) (-ν - (μ + 1)) (1 - (μ + 1)) hw).congr_fun
+    fun n ↦ by rw [coeff_regularizedGaussHGFunSeries]
   have h1 : HasSum (fun n : ℕ ↦ (-μ * c (n + 1)) * w ^ (n + 1))
       (-μ * regularizedGaussHGFun (-ν) (-ν - μ) (1 - μ) w - (-μ * c 0)) := by
     have hshift := (hasSum_nat_add_iff' 1).mpr (hF.mul_left (-μ))
@@ -936,11 +938,14 @@ theorem three_term_assocLegendreFirst (ν μ : ℂ) {z : ℂ} (hz : 0 < z.re) :
     let cm1 : ℕ → ℂ := fun n ↦ ((ascPochhammer ℂ n).eval (-(ν - 1)) *
       (ascPochhammer ℂ n).eval (-(ν - 1) - μ)) / (n ! * Gamma (1 - μ + n))
     have hs1 : HasSum (fun n ↦ c1 n * w ^ n) F1 :=
-      hasSum_regularizedGaussHGFun (-(ν + 1)) (-(ν + 1) - μ) (1 - μ) hw
+      (Complex.hasSum_regularizedGaussHGFun (-(ν + 1)) (-(ν + 1) - μ) (1 - μ) hw).congr_fun
+        fun n ↦ by rw [coeff_regularizedGaussHGFunSeries]
     have hs0 : HasSum (fun n ↦ c0 n * w ^ n) F0 :=
-      hasSum_regularizedGaussHGFun (-ν) (-ν - μ) (1 - μ) hw
+      (Complex.hasSum_regularizedGaussHGFun (-ν) (-ν - μ) (1 - μ) hw).congr_fun
+        fun n ↦ by rw [coeff_regularizedGaussHGFunSeries]
     have hsm1 : HasSum (fun n ↦ cm1 n * w ^ n) Fm1 :=
-      hasSum_regularizedGaussHGFun (-(ν - 1)) (-(ν - 1) - μ) (1 - μ) hw
+      (Complex.hasSum_regularizedGaussHGFun (-(ν - 1)) (-(ν - 1) - μ) (1 - μ) hw).congr_fun
+        fun n ↦ by rw [coeff_regularizedGaussHGFunSeries]
     have hwF0 : HasSum (fun n : ℕ ↦ (if n = 0 then 0 else c0 (n - 1)) * w ^ n) (w * F0) := by
       rw [← hasSum_nat_add_iff' 1]
       simp only [Finset.sum_range_one, ↓reduceIte, zero_mul, sub_zero]
@@ -1159,13 +1164,17 @@ theorem assocLegendreFirst_order_recurrence (ν μ : ℝ) {x : ℝ} (hx : 1 < x)
       (ascPochhammer ℂ n).eval (-(ν : ℂ) - ((μ : ℂ) - 1))) /
       (n ! * Complex.Gamma (1 - ((μ : ℂ) - 1) + n))
     have hs1 : HasSum (fun n ↦ c1 n * w ^ n) Fp1 :=
-      Complex.hasSum_regularizedGaussHGFun (-(ν : ℂ)) (-(ν : ℂ) - ((μ : ℂ) + 1))
-        (1 - ((μ : ℂ) + 1)) hw
+      (Complex.hasSum_regularizedGaussHGFun (-(ν : ℂ)) (-(ν : ℂ) - ((μ : ℂ) + 1))
+        (1 - ((μ : ℂ) + 1)) hw).congr_fun fun n ↦ by
+          rw [Complex.coeff_regularizedGaussHGFunSeries]
     have hs0 : HasSum (fun n ↦ c0 n * w ^ n) F0 :=
-      Complex.hasSum_regularizedGaussHGFun (-(ν : ℂ)) (-(ν : ℂ) - (μ : ℂ)) (1 - (μ : ℂ)) hw
+      (Complex.hasSum_regularizedGaussHGFun (-(ν : ℂ)) (-(ν : ℂ) - (μ : ℂ))
+        (1 - (μ : ℂ)) hw).congr_fun fun n ↦ by
+          rw [Complex.coeff_regularizedGaussHGFunSeries]
     have hsm1 : HasSum (fun n ↦ cm1 n * w ^ n) Fm1 :=
-      Complex.hasSum_regularizedGaussHGFun (-(ν : ℂ)) (-(ν : ℂ) - ((μ : ℂ) - 1))
-        (1 - ((μ : ℂ) - 1)) hw
+      (Complex.hasSum_regularizedGaussHGFun (-(ν : ℂ)) (-(ν : ℂ) - ((μ : ℂ) - 1))
+        (1 - ((μ : ℂ) - 1)) hw).congr_fun fun n ↦ by
+          rw [Complex.coeff_regularizedGaussHGFunSeries]
     have hwF0 : HasSum (fun n : ℕ ↦ (if n = 0 then 0 else c0 (n - 1)) * w ^ n) (w * F0) := by
       rw [← hasSum_nat_add_iff' 1]
       simp only [Finset.sum_range_one, ↓reduceIte, zero_mul, sub_zero]

@@ -132,7 +132,7 @@ theorem exists_continuousAddEquiv_quotient_discrete {E : Type*} [NormedAddCommGr
   let eQuot := quotientProdOfIsCompl Λ V W hVW Submodule.subset_span
   let ΛV : AddSubgroup V := Λ.comap V.subtype.toAddMonoidHom
   have _ : DiscreteTopology ΛV :=
-    DiscreteTopology.preimage_of_continuous_injective (Λ : Set E) continuous_subtype_val
+    DiscreteTopology.preimage_of_continuous_injective (Λ : Set E) continuous_subtypeVal
       V.injective_subtype
   have hspan_mem : ∀ x : E, x ∈ Submodule.span ℝ (Λ : Set E) →
       ∀ hxV : x ∈ V, (⟨x, hxV⟩ : V) ∈ Submodule.span ℝ (ΛV : Set V) := fun x hx ↦
@@ -150,7 +150,7 @@ theorem exists_continuousAddEquiv_quotient_discrete {E : Type*} [NormedAddCommGr
         exact hsm ▸ Submodule.smul_mem _ r (ih hy))
       hx
   have hspan_V : Submodule.span ℝ (ΛV : Set V) = ⊤ :=
-    eq_top_iff.mpr fun v _ ↦ hspan_mem v.1 v.2 v.2
+    eq_top_iff.mpr fun v _ ↦ hspan_mem v.val v.property v.property
   have _ : IsZLattice ℝ ΛV.toIntSubmodule :=
     { span_top := by simpa [AddSubgroup.coe_toIntSubmodule] using hspan_V }
   have _ : Module.Free ℤ ΛV.toIntSubmodule := ZLattice.module_free ℝ ΛV.toIntSubmodule
@@ -243,7 +243,7 @@ private def splitContinuousMulEquivOfRightInverse {G Q : Type*} [CommGroup G] [T
   have hmem : ∀ g : G, g * (s (π g))⁻¹ ∈ π.toMonoidHom.ker := fun g ↦ by
     change π (g * (s (π g))⁻¹) = 1; rw [map_mul, map_inv, hπs, mul_inv_cancel]
   { toFun := fun g ↦ (π g, ⟨g * (s (π g))⁻¹, hmem g⟩)
-    invFun := fun p ↦ s p.1 * p.2.1
+    invFun := fun p ↦ s p.1 * p.2.val
     left_inv := fun g ↦ by simp [mul_comm (s (π g))]
     right_inv := fun ⟨x, k, hk⟩ ↦ by
       have hπk : π k = 1 := hk
@@ -259,7 +259,7 @@ private def splitContinuousMulEquivOfRightInverse {G Q : Type*} [CommGroup G] [T
       π.continuous.prodMk
         ((continuous_id.mul (continuous_inv.comp (s.continuous.comp π.continuous))).subtype_mk _)
     continuous_invFun :=
-      (s.continuous.comp continuous_fst).mul (continuous_subtype_val.comp continuous_snd) }
+      (s.continuous.comp continuous_fst).mul (continuous_subtypeVal.comp continuous_snd) }
 
 /-- Every continuous, open, surjective homomorphism `π : G →* Q` between topological groups with
 compact kernel `CompactSpace π.ker` is a proper map (`IsProperMap π`). -/
@@ -377,35 +377,35 @@ private lemma exists_section_of_lie_surjective {L : Type u} [CommGroup L] [Topol
       (show IsPreconnected (L₀ : Set L) from
         congrArg SetLike.coe hL₀_eq ▸ isPreconnected_connectedComponent)
   obtain ⟨a, b, ⟨eL₀⟩⟩ := (hL_lie.openSubgroup L₀).exists_continuousMulEquiv_euclidean_prod_torus
-  have hq_torus : ∀ z : Fin b → Circle, q (eL₀.symm (1, z)).1 = 1 := fun z ↦ by
-    suffices h0 : Multiplicative.toAdd (q (eL₀.symm (1, z)).1) = 0 from
+  have hq_torus : ∀ z : Fin b → Circle, q (eL₀.symm (1, z)).val = 1 := fun z ↦ by
+    suffices h0 : Multiplicative.toAdd (q (eL₀.symm (1, z)).val) = 0 from
       Multiplicative.toAdd.injective h0
     ext i; by_contra hne
-    have hpos : 0 < |(Multiplicative.toAdd (q (eL₀.symm (1, z)).1)) i| := abs_pos.mpr hne
-    let φT : (Fin b → Circle) → ℝ := fun w ↦ (Multiplicative.toAdd (q (eL₀.symm (1, w)).1)) i
+    have hpos : 0 < |(Multiplicative.toAdd (q (eL₀.symm (1, z)).val)) i| := abs_pos.mpr hne
+    let φT : (Fin b → Circle) → ℝ := fun w ↦ (Multiplicative.toAdd (q (eL₀.symm (1, w)).val)) i
     have hφT_cont : Continuous φT := (continuous_apply i).comp (continuous_toAdd.comp
-      (q.continuous.comp (continuous_subtype_val.comp
+      (q.continuous.comp (continuous_subtypeVal.comp
         (eL₀.symm.continuous.comp (continuous_const.prodMk continuous_id)))))
     obtain ⟨R, hR⟩ := (isCompact_range hφT_cont).isBounded.subset_closedBall 0
     obtain ⟨k, hk⟩ := exists_nat_gt ((|R| + 1) / |φT z|)
     have hzk : φT (z ^ k) = (k : ℝ) * φT z := by
       have hpair : ((1 : Multiplicative (Fin a → ℝ)), z ^ k) = (1, z) ^ k := by simp
-      change (Multiplicative.toAdd (q ((eL₀.symm (1, z ^ k)).1))) i = _
+      change (Multiplicative.toAdd (q ((eL₀.symm (1, z ^ k)).val))) i = _
       rw [hpair, map_pow, Subgroup.coe_pow, map_pow, toAdd_pow, Pi.smul_apply, nsmul_eq_mul]
     have hmem : φT (z ^ k) ∈ Metric.closedBall (0 : ℝ) R := hR ⟨z ^ k, rfl⟩
     rw [Metric.mem_closedBall, dist_zero_right, Real.norm_eq_abs, hzk, abs_mul,
       abs_of_nonneg (Nat.cast_nonneg k)] at hmem
     linarith [(div_lt_iff₀ hpos).mp hk, le_abs_self R]
   let ψ : (Fin a → ℝ) →+ (Fin n → ℝ) :=
-    { toFun := fun w ↦ Multiplicative.toAdd (q (eL₀.symm (Multiplicative.ofAdd w, 1)).1)
+    { toFun := fun w ↦ Multiplicative.toAdd (q (eL₀.symm (Multiplicative.ofAdd w, 1)).val)
       map_zero' := by simp [hq_torus 1]
       map_add' := fun w₁ w₂ ↦ by
         have hp : (Multiplicative.ofAdd (w₁ + w₂), (1 : Fin b → Circle)) =
             (Multiplicative.ofAdd w₁, 1) * (Multiplicative.ofAdd w₂, 1) := by simp [ofAdd_add]
-        change Multiplicative.toAdd (q (eL₀.symm (Multiplicative.ofAdd (w₁ + w₂), 1)).1) = _
+        change Multiplicative.toAdd (q (eL₀.symm (Multiplicative.ofAdd (w₁ + w₂), 1)).val) = _
         rw [hp, map_mul, Subgroup.coe_mul, map_mul, toAdd_mul] }
   have hψ_cont : Continuous ψ := continuous_toAdd.comp (q.continuous.comp
-    (continuous_subtype_val.comp
+    (continuous_subtypeVal.comp
       (eL₀.symm.continuous.comp (continuous_ofAdd.prodMk continuous_const))))
   have hψ_surj : Surjective ψ := fun v ↦ by
     obtain ⟨l, hl⟩ := hq_surj (Multiplicative.ofAdd ((1 / (mL : ℝ)) • v))
@@ -414,23 +414,24 @@ private lemma exists_section_of_lie_surjective {L : Type u} [CommGroup L] [Topol
       rw [← QuotientGroup.eq_one_iff, QuotientGroup.mk_pow]; exact pow_card_eq_one
     let p₀ := eL₀ ⟨l ^ mL, hl_L₀⟩
     refine ⟨Multiplicative.toAdd p₀.1, ?_⟩
-    have hsymm : (eL₀.symm (p₀.1, 1)).1 * (eL₀.symm (1, p₀.2)).1 = l ^ mL := by
+    have hsymm : (eL₀.symm (p₀.1, 1)).val * (eL₀.symm (1, p₀.2)).val = l ^ mL := by
       have h1 : eL₀.symm (p₀.1, 1) * eL₀.symm (1, p₀.2) = ⟨l ^ mL, hl_L₀⟩ := by
         rw [← map_mul, show (p₀.1, (1 : Fin b → Circle)) * (1, p₀.2) = p₀ by simp]
         exact eL₀.symm_apply_apply _
       exact congrArg Subtype.val h1
-    have hq_eq : q (eL₀.symm (p₀.1, 1)).1 = q (l ^ mL) := by
-      calc q (eL₀.symm (p₀.1, 1)).1
-          = q (eL₀.symm (p₀.1, 1)).1 * q (eL₀.symm (1, p₀.2)).1 := by rw [hq_torus p₀.2, mul_one]
-        _ = q ((eL₀.symm (p₀.1, 1)).1 * (eL₀.symm (1, p₀.2)).1) := (map_mul q _ _).symm
+    have hq_eq : q (eL₀.symm (p₀.1, 1)).val = q (l ^ mL) := by
+      calc q (eL₀.symm (p₀.1, 1)).val
+          = q (eL₀.symm (p₀.1, 1)).val * q (eL₀.symm (1, p₀.2)).val := by
+              rw [hq_torus p₀.2, mul_one]
+        _ = q ((eL₀.symm (p₀.1, 1)).val * (eL₀.symm (1, p₀.2)).val) := (map_mul q _ _).symm
         _ = q (l ^ mL) := by rw [hsymm]
-    change Multiplicative.toAdd (q (eL₀.symm (p₀.1, 1)).1) = v
+    change Multiplicative.toAdd (q (eL₀.symm (p₀.1, 1)).val) = v
     rw [hq_eq, map_pow, hl, toAdd_pow, toAdd_ofAdd, ← Nat.cast_smul_eq_nsmul ℝ,
       smul_smul, mul_one_div_cancel hmL_pos.ne', one_smul]
   obtain ⟨σ, hσ⟩ := (ψ.toRealLinearMap hψ_cont).exists_rightInverse_of_surjective
     (LinearMap.range_eq_top.mpr hψ_surj)
   refine ⟨{
-    toFun := fun x ↦ (eL₀.symm (Multiplicative.ofAdd (σ (Multiplicative.toAdd x)), 1)).1
+    toFun := fun x ↦ (eL₀.symm (Multiplicative.ofAdd (σ (Multiplicative.toAdd x)), 1)).val
     map_one' := by simp
     map_mul' := fun x y ↦ by
       rw [toAdd_mul, map_add, ofAdd_add]
@@ -439,7 +440,7 @@ private lemma exists_section_of_lie_surjective {L : Type u} [CommGroup L] [Topol
           (Multiplicative.ofAdd (σ (Multiplicative.toAdd x)), 1) *
           (Multiplicative.ofAdd (σ (Multiplicative.toAdd y)), 1) := by simp
       rw [hp, map_mul, Subgroup.coe_mul]
-    continuous_toFun := continuous_subtype_val.comp (eL₀.symm.continuous.comp
+    continuous_toFun := continuous_subtypeVal.comp (eL₀.symm.continuous.comp
       ((continuous_ofAdd.comp (σ.continuous.comp continuous_toAdd)).prodMk continuous_const)) },
     fun x ↦ Multiplicative.toAdd.injective (DFunLike.congr_fun hσ (Multiplicative.toAdd x))⟩
 
@@ -475,14 +476,15 @@ theorem exists_continuousMonoidHom_section_of_compact_ker {G : Type u} [CommGrou
       have hKcoset_comp : IsCompact Kcoset := hK_comp.image (continuous_const_mul g₀)
       let cType := {E : (Subgroup G)ᵒᵈ // E ∈ 𝒞}
       have _ : Nonempty cType := ⟨⟨E₀, hE₀⟩⟩
-      let F : cType → Set G := fun i ↦ ((OrderDual.ofDual i.1 : Subgroup G) : Set G) ∩ Kcoset
+      let F : cType → Set G := fun i ↦ ((OrderDual.ofDual i.val : Subgroup G) : Set G) ∩ Kcoset
       have hF_nonempty : ∀ i : cType, (F i).Nonempty := fun i ↦ by
-        obtain ⟨e, heE, heπ⟩ := (h𝒞 i.2).2 (π g₀)
+        obtain ⟨e, heE, heπ⟩ := (h𝒞 i.property).2 (π g₀)
         refine ⟨e, heE, g₀⁻¹ * e, ?_, mul_inv_cancel_left g₀ e⟩
         change π (g₀⁻¹ * e) = 1; rw [map_mul, map_inv, heπ, inv_mul_cancel]
-      have hF_comp : ∀ i : cType, IsCompact (F i) := fun i ↦ hKcoset_comp.inter_left (h𝒞 i.2).1
+      have hF_comp : ∀ i : cType, IsCompact (F i) :=
+          fun i ↦ hKcoset_comp.inter_left (h𝒞 i.property).1
       have hF_dir : Directed (· ⊇ ·) F := fun i j ↦ by
-        rcases hchain.total i.2 j.2 with hij | hji
+        rcases hchain.total i.property j.property with hij | hji
         · exact ⟨j, inter_subset_inter_left Kcoset (SetLike.coe_subset_coe.mpr hij), fun _ h ↦ h⟩
         · exact ⟨i, fun _ h ↦ h, inter_subset_inter_left Kcoset (SetLike.coe_subset_coe.mpr hji)⟩
       obtain ⟨e, he⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed
@@ -496,7 +498,7 @@ theorem exists_continuousMonoidHom_section_of_compact_ker {G : Type u} [CommGrou
   have hE_mem : E ∈ 𝒮 := hE_max.prop
   have hE_closed : IsClosed (E : Set G) := hE_mem.1
   have _ : LocallyCompactSpace E := hE_closed.locallyCompactSpace
-  let πE : E →ₜ* Multiplicative (Fin n → ℝ) := π.comp ⟨E.subtype, continuous_subtype_val⟩
+  let πE : E →ₜ* Multiplicative (Fin n → ℝ) := π.comp ⟨E.subtype, continuous_subtypeVal⟩
   have hπE_surj : Surjective πE := fun x ↦ let ⟨e, heE, heπ⟩ := hE_mem.2 x; ⟨⟨e, heE⟩, heπ⟩
   have hπE_closed : IsClosedMap πE :=
     hπ_proper.isClosedMap.comp hE_closed.isClosedEmbedding_subtypeVal.isClosedMap
@@ -575,11 +577,11 @@ theorem exists_continuousMonoidHom_section_of_compact_ker {G : Type u} [CommGrou
         (hsL_closed.preimage QuotientGroup.continuous_mk)
     have hE₁_mem : OrderDual.toDual E₁ ∈ 𝒮od := ⟨hE₁_closed, fun x ↦ by
       obtain ⟨e, he_mk⟩ := QuotientGroup.mk_surjective (sL x)
-      refine ⟨e.1, ⟨e, ?_, rfl⟩, by change q (QuotientGroup.mk e) = x; rw [he_mk, hq_sL]⟩
+      refine ⟨e.val, ⟨e, ?_, rfl⟩, by change q (QuotientGroup.mk e) = x; rw [he_mk, hq_sL]⟩
       change (QuotientGroup.mk e : L) ∈ sL.toMonoidHom.range; rw [he_mk]; exact ⟨x, rfl⟩⟩
     have hE_le_E₁ : E ≤ E₁ :=
-      hE_max.le_of_ge hE₁_mem (show Eod ≤ OrderDual.toDual E₁ from fun _ ⟨e, _, h⟩ ↦ h ▸ e.2)
-    obtain ⟨e', he'_mem, he'_eq⟩ := hE_le_E₁ e₀.2
+      hE_max.le_of_ge hE₁_mem (show Eod ≤ OrderDual.toDual E₁ from fun _ ⟨e, _, h⟩ ↦ h ▸ e.property)
+    obtain ⟨e', he'_mem, he'_eq⟩ := hE_le_E₁ e₀.property
     rw [show e' = e₀ from Subtype.ext he'_eq] at he'_mem
     obtain ⟨x₀, hx₀⟩ : (QuotientGroup.mk e₀ : L) ∈ sL.toMonoidHom.range := he'_mem
     have hx₀_one : x₀ = 1 := (hq_sL x₀).symm.trans ((congrArg q hx₀).trans he₀_ker)
@@ -596,8 +598,8 @@ theorem exists_continuousMonoidHom_section_of_compact_ker {G : Type u} [CommGrou
         have hcompl : (eBij.toEquiv '' U)ᶜ = πE '' Uᶜ :=
           (Set.image_compl_eq eBij.bijective).symm
         exact hcompl ▸ hπE_closed _ hU.isClosed_compl }
-  let eSymmHom : Multiplicative (Fin n → ℝ) →ₜ* E := (eHomeo.symm : _ →ₜ* _)
-  refine ⟨(⟨E.subtype, continuous_subtype_val⟩ : E →ₜ* G).comp eSymmHom,
+  let eSymmHom : Multiplicative (Fin n → ℝ) →ₜ* E := eHomeo.symm.toContinuousMonoidHom
+  refine ⟨(⟨E.subtype, continuous_subtypeVal⟩ : E →ₜ* G).comp eSymmHom,
     ContinuousMonoidHom.ext fun x ↦ ?_⟩
   change πE (eHomeo.symm x) = x
   exact eHomeo.apply_symm_apply x
@@ -662,22 +664,25 @@ theorem exists_vectorSplitting (G : Type u) [CommGroup G] [TopologicalSpace G]
         rintro _ _ ⟨u₁, hu₁, rfl⟩ ⟨u₂, hu₂, rfl⟩
         exact ⟨u₁ * u₂, U₁_in_U.mul_mem hu₁ hu₂, rfl⟩
       inv_mem' := by rintro _ ⟨u, hu, rfl⟩; exact ⟨u⁻¹, U₁_in_U.inv_mem hu, rfl⟩
-      isOpen' := U.isOpen.isOpenMap_subtype_val _ U₁_in_U.isOpen }
+      isOpen' := U.isOpen.isOpenMap_subtypeVal _ U₁_in_U.isOpen }
   have _ : LocallyCompactSpace U₁ := U₁.isOpen.locallyCompactSpace
-  have hmem_U : ∀ x : U₁, x.1 ∈ U := fun x ↦ by obtain ⟨u, _, hux⟩ := x.2; exact hux ▸ u.2
-  have hmem_U₁ : ∀ x : U₁, (⟨x.1, hmem_U x⟩ : U) ∈ U₁_in_U := fun x ↦ by
-    obtain ⟨u, hu, hux⟩ := x.2
-    have heq : u = ⟨x.1, hmem_U x⟩ := Subtype.ext hux
+  have hmem_U : ∀ x : U₁, x.val ∈ U := fun x ↦ by
+    obtain ⟨u, _, hux⟩ := x.property
+    exact hux ▸ u.property
+  have hmem_U₁ : ∀ x : U₁, (⟨x.val, hmem_U x⟩ : U) ∈ U₁_in_U := fun x ↦ by
+    obtain ⟨u, hu, hux⟩ := x.property
+    have heq : u = ⟨x.val, hmem_U x⟩ := Subtype.ext hux
     exact heq ▸ hu
   let eU₁ : U₁ ≃ₜ* U₁_in_U :=
-    { toFun := fun x ↦ ⟨⟨x.1, hmem_U x⟩, hmem_U₁ x⟩
-      invFun := fun u ↦ ⟨u.1.1, ⟨u.1, u.2, rfl⟩⟩
+    { toFun := fun x ↦ ⟨⟨x.val, hmem_U x⟩, hmem_U₁ x⟩
+      invFun := fun u ↦ ⟨u.val.val, ⟨u.val, u.property, rfl⟩⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, map_mul' := fun _ _ ↦ rfl
-      continuous_toFun := (continuous_subtype_val.subtype_mk _).subtype_mk _
-      continuous_invFun := (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _ }
+      continuous_toFun := (continuous_subtypeVal.subtype_mk _).subtype_mk _
+      continuous_invFun := (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _ }
   let qL₀ : U₁_in_U →ₜ* L₀ :=
-    { toFun := fun u ↦ ⟨QuotientGroup.mk u.1, u.2⟩, map_one' := rfl, map_mul' := fun _ _ ↦ rfl,
-      continuous_toFun := (QuotientGroup.continuous_mk.comp continuous_subtype_val).subtype_mk _ }
+    { toFun := fun u ↦ ⟨QuotientGroup.mk u.val, u.property⟩, map_one' := rfl, map_mul' :=
+        fun _ _ ↦ rfl,
+      continuous_toFun := (QuotientGroup.continuous_mk.comp continuous_subtypeVal).subtype_mk _ }
   have hqL₀_surj : Surjective qL₀ := fun ⟨l, hl⟩ ↦ by
     obtain ⟨u, hu⟩ := QuotientGroup.mk_surjective l
     have hu_mem : u ∈ U₁_in_U := by change (QuotientGroup.mk u : L) ∈ L₀; rw [hu]; exact hl
@@ -685,22 +690,22 @@ theorem exists_vectorSplitting (G : Type u) [CommGroup G] [TopologicalSpace G]
   have hqL₀_open : IsOpenMap qL₀ := by
     intro V hV
     have hV_L : IsOpen ((QuotientGroup.mk : U → L) '' ((Subtype.val : U₁_in_U → U) '' V)) :=
-      QuotientGroup.isOpenMap_coe _ (U₁_in_U.isOpen.isOpenMap_subtype_val V hV)
+      QuotientGroup.isOpenMap_coe _ (U₁_in_U.isOpen.isOpenMap_subtypeVal V hV)
     have hpre : qL₀ '' V = (Subtype.val : L₀ → L) ⁻¹'
         ((QuotientGroup.mk : U → L) '' ((Subtype.val : U₁_in_U → U) '' V)) := by
       ext ⟨l, _⟩
-      exact ⟨fun ⟨u, huV, hu_eq⟩ ↦ ⟨u.1, ⟨u, huV, rfl⟩, congrArg Subtype.val hu_eq⟩,
+      exact ⟨fun ⟨u, huV, hu_eq⟩ ↦ ⟨u.val, ⟨u, huV, rfl⟩, congrArg Subtype.val hu_eq⟩,
         fun ⟨_, ⟨u', hu'V, rfl⟩, hmk⟩ ↦ ⟨u', hu'V, Subtype.ext hmk⟩⟩
-    exact hpre ▸ hV_L.preimage continuous_subtype_val
+    exact hpre ▸ hV_L.preimage continuous_subtypeVal
   have hqL₀_ker_comp : CompactSpace qL₀.toMonoidHom.ker := by
-    have hM_sub : ∀ m : M, m.1 ∈ U₁_in_U := fun m ↦ by
-      change (QuotientGroup.mk m.1 : L) ∈ L₀
-      rw [(QuotientGroup.eq_one_iff m.1).mpr m.2]; exact L₀.one_mem
+    have hM_sub : ∀ m : M, m.val ∈ U₁_in_U := fun m ↦ by
+      change (QuotientGroup.mk m.val : L) ∈ L₀
+      rw [(QuotientGroup.eq_one_iff m.val).mpr m.property]; exact L₀.one_mem
     let fM : M → qL₀.toMonoidHom.ker := fun m ↦
-      ⟨⟨m.1, hM_sub m⟩, Subtype.ext ((QuotientGroup.eq_one_iff m.1).mpr m.2)⟩
+      ⟨⟨m.val, hM_sub m⟩, Subtype.ext ((QuotientGroup.eq_one_iff m.val).mpr m.property)⟩
     have hfM_surj : Surjective fM := fun ⟨⟨u, _⟩, hker⟩ ↦
       ⟨⟨u, (QuotientGroup.eq_one_iff u).mp (congrArg Subtype.val hker)⟩, rfl⟩
-    exact hfM_surj.compactSpace ((continuous_subtype_val.subtype_mk _).subtype_mk _)
+    exact hfM_surj.compactSpace ((continuous_subtypeVal.subtype_mk _).subtype_mk _)
   have hqL₀_proper : IsProperMap qL₀ :=
     isProperMap_of_isOpenMap_compact_ker qL₀.toMonoidHom qL₀.continuous hqL₀_open hqL₀_surj
       hqL₀_ker_comp
@@ -708,7 +713,7 @@ theorem exists_vectorSplitting (G : Type u) [CommGroup G] [TopologicalSpace G]
     { toFun := Prod.fst, map_one' := rfl, map_mul' := fun _ _ ↦ rfl,
       continuous_toFun := continuous_fst }
   let π₁ : U₁ →ₜ* Multiplicative (Fin n → ℝ) :=
-    fstHom.comp ((eL₀ : L₀ →ₜ* _).comp (qL₀.comp (eU₁ : U₁ →ₜ* _)))
+    fstHom.comp (eL₀.toContinuousMonoidHom.comp (qL₀.comp eU₁.toContinuousMonoidHom))
   have hπ₁_open : IsOpenMap π₁ :=
     isOpenMap_fst.comp (eL₀.toHomeomorph.isOpenMap.comp
       (hqL₀_open.comp eU₁.toHomeomorph.isOpenMap))
@@ -732,7 +737,7 @@ theorem exists_vectorSplitting (G : Type u) [CommGroup G] [TopologicalSpace G]
     { toFun := fun u ↦ Multiplicative.toAdd (π₁ (Additive.toMul u)), map_zero' := by simp,
       map_add' := fun u₁ u₂ ↦ by rw [toMul_add, map_mul, toAdd_mul] }
   let ιAdd : Additive U₁ →+ Additive G :=
-    { toFun := fun u ↦ Additive.ofMul (Additive.toMul u).1,
+    { toFun := fun u ↦ Additive.ofMul (Additive.toMul u).val,
       map_zero' := rfl, map_add' := fun _ _ ↦ rfl }
   have hι_inj : Injective ιAdd := fun _ _ hab ↦
     Additive.toMul.injective (Subtype.ext (Additive.ofMul.injective hab))
@@ -740,7 +745,7 @@ theorem exists_vectorSplitting (G : Type u) [CommGroup G] [TopologicalSpace G]
   let ρMon : G →* Multiplicative (Fin n → ℝ) :=
     { toFun := fun g ↦ Multiplicative.ofAdd (ρAdd (Additive.ofMul g)), map_one' := by simp,
       map_mul' := fun g₁ g₂ ↦ by rw [ofMul_mul, map_add, ofAdd_add] }
-  have hρ_U₁ : ∀ u : U₁, ρMon u.1 = π₁ u := fun u ↦ by
+  have hρ_U₁ : ∀ u : U₁, ρMon u.val = π₁ u := fun u ↦ by
     simpa [ρMon, π₁Add, ιAdd] using
       congrArg Multiplicative.ofAdd (DFunLike.congr_fun hρAdd_comp (Additive.ofMul u))
   have hρ_cont_one : ContinuousAt ρMon 1 := by
@@ -749,23 +754,26 @@ theorem exists_vectorSplitting (G : Type u) [CommGroup G] [TopologicalSpace G]
     obtain ⟨V, hV_sub, hV_open, h1V⟩ :=
       mem_nhds_iff.mp (π₁.continuous.continuousAt (by rwa [map_one] : W ∈ 𝓝 (π₁ 1)))
     refine mem_map.mpr (Filter.mem_of_superset
-      ((U₁.isOpen.isOpenMap_subtype_val V hV_open).mem_nhds ⟨1, h1V, rfl⟩) ?_)
-    rintro _ ⟨u, huV, rfl⟩; change ρMon u.1 ∈ W; rw [hρ_U₁ u]; exact hV_sub huV
+      ((U₁.isOpen.isOpenMap_subtypeVal V hV_open).mem_nhds ⟨1, h1V, rfl⟩) ?_)
+    rintro _ ⟨u, huV, rfl⟩; change ρMon u.val ∈ W; rw [hρ_U₁ u]; exact hV_sub huV
   let ρ : G →ₜ* Multiplicative (Fin n → ℝ) :=
     ⟨ρMon, continuous_of_continuousAt_one ρMon hρ_cont_one⟩
   let s : Multiplicative (Fin n → ℝ) →ₜ* G :=
-    (⟨U₁.toSubgroup.subtype, continuous_subtype_val⟩ : U₁ →ₜ* G).comp s₁
+    (⟨U₁.toSubgroup.subtype, continuous_subtypeVal⟩ : U₁ →ₜ* G).comp s₁
   have hρs : ∀ x : Multiplicative (Fin n → ℝ), ρ (s x) = x := fun x ↦
     (hρ_U₁ (s₁ x)).trans (DFunLike.congr_fun hs₁ x)
   let H : Subgroup G := ρ.toMonoidHom.ker
-  let K : OpenSubgroup H := U₁.comap H.subtype continuous_subtype_val
+  let K : OpenSubgroup H := U₁.comap H.subtype continuous_subtypeVal
   have hK_comp : CompactSpace K := by
     let fK : π₁.toMonoidHom.ker → K := fun u ↦
-      ⟨⟨u.1.1, by change ρMon u.1.1 = 1; rw [hρ_U₁ u.1]; exact u.2⟩, u.1.2⟩
+      ⟨⟨u.val.val, by
+        change ρMon u.val.val = 1
+        rw [hρ_U₁ u.val]
+        exact u.property⟩, u.val.property⟩
     have hfK_surj : Surjective fK := fun ⟨⟨g, hgH⟩, hgK⟩ ↦
       ⟨⟨⟨g, hgK⟩, (hρ_U₁ ⟨g, hgK⟩).symm.trans hgH⟩, rfl⟩
     exact hfK_surj.compactSpace
-      (((continuous_subtype_val.comp continuous_subtype_val).subtype_mk _).subtype_mk _)
+      (((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _).subtype_mk _)
   exact ⟨n, H, K, isClosed_singleton.preimage ρ.continuous, hK_comp,
     ⟨splitContinuousMulEquivOfRightInverse ρ s hρs⟩⟩
 
@@ -780,7 +788,7 @@ theorem exists_vectorSplitting_compact_connectedComponent (G : Type u) [CommGrou
         Nonempty (G ≃ₜ* Multiplicative (Fin n → ℝ) × H) := by
   obtain ⟨n, H, K, hH_closed, hK_comp, ⟨e⟩⟩ := exists_vectorSplitting G
   have hK_set : IsCompact (K : Set H) := Subtype.range_coe (s := (K : Set H)) ▸
-    (@isCompact_range _ _ _ _ hK_comp _ continuous_subtype_val)
+    (@isCompact_range _ _ _ _ hK_comp _ continuous_subtypeVal)
   exact ⟨n, H, hH_closed, hK_set.of_isClosed_subset isClosed_connectedComponent
     (IsClopen.connectedComponent_subset ⟨K.isClosed, K.isOpen⟩ K.one_mem), ⟨e⟩⟩
 
@@ -800,7 +808,7 @@ theorem exists_vectorSplitting_of_connectedSpace (G : Type u) [CommGroup G] [Top
     (fun h ↦ Set.notMem_empty (1 : C) (h ▸ K.one_mem))
   have hrng : Set.range (Subtype.val : K → C) = (K : Set C) := Subtype.range_coe
   exact ⟨n, C, hC_closed,
-    isCompact_univ_iff.mp (hK_univ ▸ hrng ▸ isCompact_range continuous_subtype_val), hC_conn, ⟨e⟩⟩
+    isCompact_univ_iff.mp (hK_univ ▸ hrng ▸ isCompact_range continuous_subtypeVal), hC_conn, ⟨e⟩⟩
 
 /-- **Compact-free connected locally compact abelian groups are Euclidean**: every connected
 locally compact Hausdorff abelian group `G` with no nontrivial compact subgroups is topologically
@@ -812,7 +820,8 @@ theorem exists_continuousMulEquiv_euclidean_of_connectedSpace {G : Type u} [Comm
   obtain ⟨n, C, _, hC_comp, _, ⟨e⟩⟩ := exists_vectorSplitting_of_connectedSpace G
   have hC_bot : C = ⊥ := hK C hC_comp
   have _ : Subsingleton C := ⟨fun a b ↦ Subtype.ext <|
-    (show (a : G) = 1 from hC_bot ▸ a.2).trans (show (b : G) = 1 from hC_bot ▸ b.2).symm⟩
+    (show (a : G) = 1 from hC_bot ▸ a.property).trans (show (b : G) =
+        1 from hC_bot ▸ b.property).symm⟩
   exact ⟨n, ⟨e.trans
     { toFun := Prod.fst, invFun := fun x ↦ (x, 1),
       left_inv := fun ⟨_, c⟩ ↦ Prod.ext rfl (Subsingleton.elim 1 c), right_inv := fun _ ↦ rfl,
@@ -830,7 +839,7 @@ private lemma compactSpace_of_connectedSpace_openAddSubgroup {C : Type*} [AddGro
     (isClopen_iff.mp ⟨K.isClosed, K.isOpen⟩).resolve_left
       (fun h ↦ Set.notMem_empty (0 : C) (h ▸ K.zero_mem))
   have hrng : Set.range (Subtype.val : K → C) = (K : Set C) := Subtype.range_coe
-  exact isCompact_univ_iff.mp (hK_univ ▸ hrng ▸ isCompact_range continuous_subtype_val)
+  exact isCompact_univ_iff.mp (hK_univ ▸ hrng ▸ isCompact_range continuous_subtypeVal)
 
 /-- **Pontryagin–van Kampen vector splitting theorem** (additive form): every locally compact
 Hausdorff topological abelian group `A` decomposes as a topological direct product
@@ -850,24 +859,24 @@ theorem exists_vectorSplitting (A : Type u) [AddCommGroup A] [TopologicalSpace A
       zero_mem' := Hmul.one_mem, add_mem' := fun ha hb ↦ Hmul.mul_mem ha hb,
       neg_mem' := fun ha ↦ Hmul.inv_mem ha }
   let eH : H ≃ₜ Additive Hmul :=
-    { toFun := fun h ↦ Additive.ofMul ⟨Multiplicative.ofAdd h.1, h.2⟩
-      invFun := fun x ↦ ⟨Multiplicative.toAdd (Additive.toMul x).1, (Additive.toMul x).2⟩
+    { toFun := fun h ↦ Additive.ofMul ⟨Multiplicative.ofAdd h.val, h.property⟩
+      invFun := fun x ↦ ⟨Multiplicative.toAdd (Additive.toMul x).val, (Additive.toMul x).property⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl
       continuous_toFun :=
-        continuous_ofMul.comp ((continuous_ofAdd.comp continuous_subtype_val).subtype_mk _)
+        continuous_ofMul.comp ((continuous_ofAdd.comp continuous_subtypeVal).subtype_mk _)
       continuous_invFun :=
-        (continuous_toAdd.comp (continuous_subtype_val.comp continuous_toMul)).subtype_mk _ }
+        (continuous_toAdd.comp (continuous_subtypeVal.comp continuous_toMul)).subtype_mk _ }
   let K : OpenAddSubgroup H :=
     { carrier := eH ⁻¹' (Additive.ofMul ⁻¹' (Kmul : Set Hmul))
       zero_mem' := Kmul.one_mem, add_mem' := fun ha hb ↦ Kmul.mul_mem ha hb,
       neg_mem' := fun ha ↦ Kmul.inv_mem ha,
       isOpen' := (Kmul.isOpen.preimage continuous_toMul).preimage eH.continuous }
   have hK_add_comp : CompactSpace K := by
-    let fK : Kmul → K := fun k ↦ ⟨eH.symm (Additive.ofMul k.1), k.2⟩
+    let fK : Kmul → K := fun k ↦ ⟨eH.symm (Additive.ofMul k.val), k.property⟩
     have hfK_surj : Surjective fK := fun ⟨h, hh⟩ ↦
       ⟨⟨Additive.toMul (eH h), hh⟩, Subtype.ext (eH.symm_apply_apply h)⟩
     exact hfK_surj.compactSpace
-      ((eH.symm.continuous.comp (continuous_ofMul.comp continuous_subtype_val)).subtype_mk _)
+      ((eH.symm.continuous.comp (continuous_ofMul.comp continuous_subtypeVal)).subtype_mk _)
   exact ⟨n, H, K, hH_closed.preimage continuous_ofAdd, hK_add_comp, ⟨{
     toFun := fun a ↦
       let p := e (Multiplicative.ofAdd a)
@@ -897,7 +906,7 @@ theorem exists_vectorSplitting_compact_connectedComponent (A : Type u) [AddCommG
         Nonempty (A ≃ₜ+ (Fin n → ℝ) × H) := by
   obtain ⟨n, H, K, hH_closed, hK_comp, ⟨e⟩⟩ := exists_vectorSplitting A
   have hK_set : IsCompact (K : Set H) := Subtype.range_coe (s := (K : Set H)) ▸
-    (@isCompact_range _ _ _ _ hK_comp _ continuous_subtype_val)
+    (@isCompact_range _ _ _ _ hK_comp _ continuous_subtypeVal)
   exact ⟨n, H, hH_closed, hK_set.of_isClosed_subset isClosed_connectedComponent
     (IsClopen.connectedComponent_subset ⟨K.isClosed, K.isOpen⟩ K.zero_mem), ⟨e⟩⟩
 
@@ -923,8 +932,8 @@ theorem exists_continuousAddEquiv_euclidean_of_connectedSpace {A : Type u} [AddC
     ∃ n : ℕ, Nonempty (A ≃ₜ+ (Fin n → ℝ)) := by
   obtain ⟨n, C, _, hC_comp, _, ⟨e⟩⟩ := exists_vectorSplitting_of_connectedSpace A
   have _ : Subsingleton C := ⟨fun a b ↦ Subtype.ext <|
-    (show (a : A) = 0 from hK C hC_comp ▸ a.2).trans
-      (show (b : A) = 0 from hK C hC_comp ▸ b.2).symm⟩
+    (show (a : A) = 0 from hK C hC_comp ▸ a.property).trans
+      (show (b : A) = 0 from hK C hC_comp ▸ b.property).symm⟩
   exact ⟨n, ⟨e.trans
     { toFun := Prod.fst, invFun := fun x ↦ (x, 0),
       left_inv := fun ⟨_, c⟩ ↦ Prod.ext rfl (Subsingleton.elim 0 c), right_inv := fun _ ↦ rfl,

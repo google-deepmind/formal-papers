@@ -9,13 +9,14 @@ public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.Algebra.Polynomial.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 import Mathlib.Algebra.MvPolynomial.Equiv
-import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.RingTheory.Localization.Integer
+import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 import Mathlib.RingTheory.Polynomial.GaussLemma
+import TauCeti.Algebra.MvPolynomial.Funext
 
 /-!
 # Fundamental Forms and Minors on Surfaces in `ℙ³`
@@ -41,78 +42,12 @@ namespace Projectivization
 
 section HypersurfaceNullstellensatz
 
-private lemma exists_eval_ne_zero_of_ne_zero {n : ℕ} {K : Type*} [Field K] [Infinite K]
-    {f : MvPolynomial (Fin n) K} (hf : f ≠ 0) :
-    ∃ a : Fin n → K, MvPolynomial.eval a f ≠ 0 := by
-  by_contra h
-  push Not at h
-  apply hf
-  rw [MvPolynomial.funext_iff]
-  intro x
-  rw [map_zero]
-  exact h x
-
-private lemma isHomogeneous_pderiv {n d : ℕ} {K : Type*} [Field K]
-    {f : MvPolynomial (Fin n) K} (hf : f.IsHomogeneous d) (i : Fin n) :
-    (MvPolynomial.pderiv i f).IsHomogeneous (d - 1) := by
-  classical
-  rw [f.as_sum, map_sum]
-  refine MvPolynomial.IsHomogeneous.sum _ _ _ fun s hs ↦ ?_
-  rw [MvPolynomial.pderiv_monomial]
-  by_cases hsi : s i = 0
-  · simp [hsi, MvPolynomial.isHomogeneous_zero]
-  · refine MvPolynomial.isHomogeneous_monomial _ ?_
-    have hsum : ∑ j : Fin n, s j = d := by
-      by_contra hne
-      exact MvPolynomial.mem_support_iff.mp hs (hf.coeff_eq_zero (by
-        change s.sum (fun _ k ↦ k) ≠ d
-        rwa [Finsupp.sum_fintype _ _ (fun _ ↦ rfl)]))
-    change (s - Finsupp.single i 1).sum (fun _ k ↦ k) = d - 1
-    rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl)]
-    let s' : Fin n →₀ ℕ := s - Finsupp.single i 1
-    have hsub : ∑ j : Fin n, s' j = (∑ j : Fin n, s j) - 1 := by
-      have hsplit : ∀ j : Fin n, s' j + (if i = j then 1 else 0) = s j := fun j ↦ by
-        simp only [s', Finsupp.tsub_apply, Finsupp.single_apply]
-        split_ifs with hij
-        · subst hij; omega
-        · omega
-      have htot := Finset.sum_congr (s₁ := Finset.univ) rfl (fun j _ ↦ hsplit j)
-      rw [Finset.sum_add_distrib, Finset.sum_ite_eq] at htot
-      simp only [Finset.mem_univ, ↓reduceIte] at htot
-      exact Nat.eq_sub_of_add_eq htot
-    exact hsub.trans (by rw [hsum])
-
 /-- Euler's homogeneous function identity `∑ i, X_i * ∂_i f = d • f`. -/
 public lemma sum_X_mul_pderiv_eq {n d : ℕ} {K : Type*} [Field K]
     {f : MvPolynomial (Fin n) K} (hf : f.IsHomogeneous d) :
     ∑ i : Fin n, MvPolynomial.X i * MvPolynomial.pderiv i f =
       (d : MvPolynomial (Fin n) K) * f := by
-  classical
-  rw [f.as_sum, Finset.mul_sum]
-  simp_rw [map_sum, Finset.mul_sum]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun s hs ↦ ?_
-  have hdeg : ∑ i : Fin n, s i = d := by
-    by_contra hne
-    exact MvPolynomial.mem_support_iff.mp hs (hf.coeff_eq_zero (by
-      change s.sum (fun _ k ↦ k) ≠ d
-      rwa [Finsupp.sum_fintype _ _ (fun _ ↦ rfl)]))
-  have hterm : ∀ i : Fin n,
-      MvPolynomial.X i * MvPolynomial.pderiv i (MvPolynomial.monomial s (f.coeff s)) =
-        MvPolynomial.monomial s (f.coeff s * (s i : K)) := fun i ↦ by
-    rw [MvPolynomial.pderiv_monomial]
-    by_cases hsi : s i = 0
-    · simp [hsi]
-    · rw [MvPolynomial.X, MvPolynomial.monomial_mul_monomial, one_mul]
-      refine congrArg (fun m ↦ MvPolynomial.monomial m (f.coeff s * (s i : K))) ?_
-      ext j
-      rw [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
-      split_ifs with hj
-      · subst hj; omega
-      · omega
-  simp_rw [hterm, ← map_sum, ← Finset.mul_sum, ← Nat.cast_sum, hdeg]
-  rw [show (d : MvPolynomial (Fin n) K) = MvPolynomial.C (d : K) by simp,
-    MvPolynomial.C_mul_monomial, mul_comm]
+  rw [hf.sum_X_mul_pderiv, nsmul_eq_mul]
 
 /-- A nonzero homogeneous polynomial of degree `e` (`1 ≤ e`, `p = 0 ∨ e < p`) has at least one
 nonzero partial derivative. -/
@@ -122,7 +57,8 @@ public lemma exists_pderiv_ne_zero {n e : ℕ} {K : Type*} [Field K] {p : ℕ} [
     ∃ i : Fin n, MvPolynomial.pderiv i f ≠ 0 := by
   by_contra hall
   push Not at hall
-  have hsum := sum_X_mul_pderiv_eq hf_hom
+  have hsum := hf_hom.sum_X_mul_pderiv
+  rw [nsmul_eq_mul] at hsum
   simp only [hall, mul_zero, Finset.sum_const_zero] at hsum
   have heK : (e : K) ≠ 0 := by
     intro h0
@@ -220,7 +156,7 @@ private lemma finSuccEquiv_hom_top {e : ℕ} {K : Type*} [Field K]
     have hvec : (Pi.single (0 : Fin 4) (1 : K)) = ![1, 0, 0, 0] := by
       ext i; fin_cases i <;> simp
     rw [hvec]
-  · simp only [Ne.symm ht, ↓reduceIte]
+  · simp only [ht, ↓reduceIte]
     apply hg.coeff_eq_zero
     have hpos : 0 < ∑ i : Fin 3, t i := by
       have hex : ∃ j : Fin 3, t j ≠ 0 := by
@@ -244,7 +180,7 @@ public theorem vanishes_on_zeroSet_imp_dvd {K : Type*} [Field K] [IsAlgClosed K]
     (hvan : ∀ v : Fin 4 → K, MvPolynomial.eval v g = 0 → MvPolynomial.eval v F = 0) :
     g ∣ F := by
   classical
-  obtain ⟨a, ha⟩ := exists_eval_ne_zero_of_ne_zero hg_irr.ne_zero
+  obtain ⟨a, ha⟩ := MvPolynomial.exists_eval_ne_zero hg_irr.ne_zero
   have ha_ne : a ≠ 0 := by
     intro h0
     have hzero : MvPolynomial.eval (0 : Fin 4 → K) g = 0 := by
@@ -386,7 +322,7 @@ public theorem vanishes_on_zeroSet_imp_dvd {K : Type*} [Field K] [IsAlgClosed K]
         = Polynomial.C (ι r) * (U * p₀.map ι + V * q.map ι) := by ring
       _ = Polynomial.C (ι r) * 1 := by rw [hUV]
       _ = Polynomial.C (ι r) := mul_one _
-  obtain ⟨b, hb⟩ := exists_eval_ne_zero_of_ne_zero hr_ne
+  obtain ⟨b, hb⟩ := MvPolynomial.exists_eval_ne_zero hr_ne
   let ev : R →+* K := MvPolynomial.eval b
   have hp₀_b_monic : (p₀.map ev).Monic := hp₀_monic.map ev
   have hp₀_b_deg : (p₀.map ev).degree ≠ 0 := by
@@ -705,20 +641,8 @@ public lemma lineTaylor_linearSubst {K B : Type*} [CommRing K] [CommRing B]
 public lemma eval₂_hom_smul {n e : ℕ} {K R : Type*} [CommRing K] [CommRing R]
     (ι : K →+* R) {f : MvPolynomial (Fin n) K} (hf : f.IsHomogeneous e)
     (p : R) (y : Fin n → R) :
-    MvPolynomial.eval₂ ι (fun i ↦ p * y i) f = p ^ e * MvPolynomial.eval₂ ι y f := by
-  classical
-  rw [f.as_sum, MvPolynomial.eval₂_sum, MvPolynomial.eval₂_sum, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun s hs ↦ ?_
-  rw [MvPolynomial.eval₂_monomial, MvPolynomial.eval₂_monomial]
-  have hdeg : s.sum (fun _ k ↦ k) = e := by
-    by_contra hne
-    exact MvPolynomial.mem_support_iff.mp hs (hf.coeff_eq_zero hne)
-  have hprod : (s.prod fun i k ↦ (p * y i) ^ k) =
-      p ^ (s.sum fun _ k ↦ k) * s.prod (fun i k ↦ y i ^ k) := by
-    simp_rw [mul_pow]
-    rw [Finsupp.prod_mul, Finsupp.prod, Finsupp.sum, Finset.prod_pow_eq_pow_sum]
-  rw [hprod, hdeg]
-  ring
+    MvPolynomial.eval₂ ι (fun i ↦ p * y i) f = p ^ e * MvPolynomial.eval₂ ι y f :=
+  hf.eval₂_const_mul ι y p
 
 public lemma coeff_zero_lineTaylor {K B : Type*} [CommRing K] [CommRing B]
     (ι : K →+* B) (x w : Fin 4 → B) (f : MvPolynomial (Fin 4) K) :
@@ -938,15 +862,15 @@ private lemma biHom_taylorMap {K : Type*} [Field K] {e d : ℕ}
   classical
   have htan1 : ∀ i, (tanVec1 g i).IsHomogeneous (e - 1) := fun i ↦ by
     fin_cases i
-    · exact isHomogeneous_pderiv hg 2
+    · exact hg.pderiv
     · exact MvPolynomial.isHomogeneous_zero _ _ _
-    · exact (isHomogeneous_pderiv hg 0).neg
+    · exact hg.pderiv.neg
     · exact MvPolynomial.isHomogeneous_zero _ _ _
   have htan2 : ∀ i, (tanVec2 g i).IsHomogeneous (e - 1) := fun i ↦ by
     fin_cases i
     · exact MvPolynomial.isHomogeneous_zero _ _ _
-    · exact isHomogeneous_pderiv hg 2
-    · exact (isHomogeneous_pderiv hg 1).neg
+    · exact hg.pderiv
+    · exact hg.pderiv.neg
     · exact MvPolynomial.isHomogeneous_zero _ _ _
   have hX : ∀ i : Fin 4, BiHom (e - 1) 1 (taylorMap g (MvPolynomial.X i)) := fun i k ↦ by
     have hw_hom : (MvPolynomial.X (0 : Fin 2) * MvPolynomial.C (tanVec1 g i) +
@@ -963,7 +887,7 @@ private lemma biHom_taylorMap {K : Type*} [Field K] {e d : ℕ}
           MvPolynomial.X (1 : Fin 2) * MvPolynomial.C (tanVec2 g i)).coeff u).IsHomogeneous
           (e - 1) := by
       intro u
-      rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, mul_comm (MvPolynomial.X (0 : Fin 2)),
+      rw [AddMonoidAlgebra.coeff_add, add_apply, mul_comm (MvPolynomial.X (0 : Fin 2)),
         mul_comm (MvPolynomial.X (1 : Fin 2)), MvPolynomial.coeff_C_mul,
         MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X, MvPolynomial.coeff_X]
       refine MvPolynomial.IsHomogeneous.add ?_ ?_
@@ -1172,7 +1096,7 @@ private lemma coeff_C_mul_X_pow_two {R : Type*} [CommRing R] (c : R) (a b : ℕ)
     (MvPolynomial.C c * MvPolynomial.X (0 : Fin 2) ^ a *
       MvPolynomial.X (1 : Fin 2) ^ b).coeff u =
       if u 0 = a ∧ u 1 = b then c else 0 := by
-  have hm_eq : (m2 a b = u) ↔ (u 0 = a ∧ u 1 = b) := by
+  have hm_eq : (u = m2 a b) ↔ (u 0 = a ∧ u 1 = b) := by
     constructor
     · intro h; subst h; simp [m2]
     · rintro ⟨h0, h1⟩; ext i; fin_cases i <;> simp [m2, h0, h1]
@@ -1202,7 +1126,7 @@ public lemma eq_quad_of_isHomogeneous_two {R : Type*} [CommRing R]
   have h02 : (MvPolynomial.C (p.coeff (m2 0 2)) * MvPolynomial.X (1 : Fin 2) ^ 2).coeff u =
       if u 0 = 0 ∧ u 1 = 2 then p.coeff (m2 0 2) else 0 := by
     simpa using coeff_C_mul_X_pow_two (p.coeff (m2 0 2)) 0 2 u
-  simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, h20, h11, h02]
+  simp only [AddMonoidAlgebra.coeff_add, add_apply, h20, h11, h02]
   by_cases hdeg : u 0 + u 1 = 2
   · have hu : (u 0 = 2 ∧ u 1 = 0) ∨ (u 0 = 1 ∧ u 1 = 1) ∨ (u 0 = 0 ∧ u 1 = 2) := by omega
     rcases hu with ⟨h0, h1⟩ | ⟨h0, h1⟩ | ⟨h0, h1⟩
@@ -1238,7 +1162,7 @@ public lemma eq_cubic_of_isHomogeneous_three {R : Type*} [CommRing R]
   have h03 : (MvPolynomial.C (p.coeff (m2 0 3)) * MvPolynomial.X (1 : Fin 2) ^ 3).coeff u =
       if u 0 = 0 ∧ u 1 = 3 then p.coeff (m2 0 3) else 0 := by
     simpa using coeff_C_mul_X_pow_two (p.coeff (m2 0 3)) 0 3 u
-  simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, h30, h21, h12, h03]
+  simp only [AddMonoidAlgebra.coeff_add, add_apply, h30, h21, h12, h03]
   by_cases hdeg : u 0 + u 1 = 3
   · have hu : (u 0 = 3 ∧ u 1 = 0) ∨ (u 0 = 2 ∧ u 1 = 1) ∨
         (u 0 = 1 ∧ u 1 = 2) ∨ (u 0 = 0 ∧ u 1 = 3) := by omega
@@ -1277,7 +1201,7 @@ public lemma map_taylorMap_at_point {K : Type*} [Field K]
 
 private lemma line_dir_eq_tan_comb {K : Type*} [Field K] [Infinite K]
     {g : MvPolynomial (Fin 4) K} {L : ProjLine K} (hL : VanishesOnLine g L)
-    {v w : Fin 4 → K} (hv : v ∈ L.1) (hw : w ∈ L.1) (hw3 : w 3 = 0) :
+    {v w : Fin 4 → K} (hv : v ∈ L.val) (hw : w ∈ L.val) (hw3 : w 3 = 0) :
     (∀ i : Fin 4, MvPolynomial.eval v (MvPolynomial.pderiv 2 g) * w i =
       w 0 * MvPolynomial.eval v (tanVec1 g i) + w 1 * MvPolynomial.eval v (tanVec2 g i)) := by
   classical
@@ -1289,7 +1213,7 @@ private lemma line_dir_eq_tan_comb {K : Type*} [Field K] [Infinite K]
       rw [Finset.mem_coe, Multiset.mem_toFinset, Polynomial.mem_roots hne, Polynomial.IsRoot.def,
         lineTaylor_eval]
       exact (vanishesOnLine_iff.mp hL) (fun i ↦ v i + τ * w i)
-        (L.1.add_mem hv (L.1.smul_mem τ hw))
+        (L.val.add_mem hv (L.val.smul_mem τ hw))
     exact hinf ((lineTaylor (RingHom.id K) v w g).roots.toFinset.finite_toSet.subset hsub)
   have h1 : (lineTaylor (RingHom.id K) v w g).coeff 1 = 0 := by rw [hP0]; simp
   rw [coeff_one_lineTaylor, Fin.sum_univ_four] at h1
@@ -1306,20 +1230,20 @@ private lemma line_dir_eq_tan_comb {K : Type*} [Field K] [Infinite K]
   · simp [tanVec1, tanVec2, hw3]
 
 private lemma exists_line_dir_last_zero {K : Type*} [Field K]
-    {L : ProjLine K} {v : Fin 4 → K} (hv : v ∈ L.1) (hv3 : v 3 ≠ 0) :
-    ∃ w : Fin 4 → K, w ∈ L.1 ∧ w ≠ 0 ∧ w 3 = 0 ∧
-      L.1 = Submodule.span K ({v, w} : Set (Fin 4 → K)) := by
+    {L : ProjLine K} {v : Fin 4 → K} (hv : v ∈ L.val) (hv3 : v 3 ≠ 0) :
+    ∃ w : Fin 4 → K, w ∈ L.val ∧ w ≠ 0 ∧ w 3 = 0 ∧
+      L.val = Submodule.span K ({v, w} : Set (Fin 4 → K)) := by
   have hv_ne : v ≠ 0 := fun h ↦ hv3 (by simp [h])
-  have hnotle : ¬ L.1 ≤ Submodule.span K ({v} : Set (Fin 4 → K)) := by
+  have hnotle : ¬ L.val ≤ Submodule.span K ({v} : Set (Fin 4 → K)) := by
     intro hle
     have hfr := Submodule.finrank_mono hle
-    rw [L.2, finrank_span_singleton hv_ne] at hfr
+    rw [L.property, finrank_span_singleton hv_ne] at hfr
     omega
-  have hex_u : ∃ u ∈ L.1, u ∉ Submodule.span K ({v} : Set (Fin 4 → K)) := by
+  have hex_u : ∃ u ∈ L.val, u ∉ Submodule.span K ({v} : Set (Fin 4 → K)) := by
     by_contra h; push Not at h; exact hnotle h
   obtain ⟨u, huL, hu_not⟩ := hex_u
   let w : Fin 4 → K := u - (u 3 / v 3) • v
-  have hwL : w ∈ L.1 := L.1.sub_mem huL (L.1.smul_mem _ hv)
+  have hwL : w ∈ L.val := L.val.sub_mem huL (L.val.smul_mem _ hv)
   have hw3 : w 3 = 0 := by
     simp only [w, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
     field_simp [hv3]
@@ -1328,7 +1252,7 @@ private lemma exists_line_dir_last_zero {K : Type*} [Field K]
     have hu_eq : u = (u 3 / v 3) • v := sub_eq_zero.mp h0
     rw [hu_eq]
     exact Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_singleton v)))
-  have hspan_le : Submodule.span K ({v, w} : Set (Fin 4 → K)) ≤ L.1 := by
+  have hspan_le : Submodule.span K ({v, w} : Set (Fin 4 → K)) ≤ L.val := by
     rw [Submodule.span_le]
     rintro x (rfl | rfl)
     · exact hv
@@ -1350,15 +1274,15 @@ private lemma exists_line_dir_last_zero {K : Type*} [Field K]
       simp only [Set.mem_range, Fin.exists_fin_two, Matrix.cons_val_zero, Matrix.cons_val_one,
         Set.mem_insert_iff, Set.mem_singleton_iff, eq_comm]
     rw [← hrange, finrank_span_eq_card hli, Fintype.card_fin]
-  have hspan_eq : Submodule.span K ({v, w} : Set (Fin 4 → K)) = L.1 :=
-    Submodule.eq_of_le_of_finrank_eq hspan_le (by rw [hfr, L.2])
+  have hspan_eq : Submodule.span K ({v, w} : Set (Fin 4 → K)) = L.val :=
+    Submodule.eq_of_le_of_finrank_eq hspan_le (by rw [hfr, L.property])
   exact ⟨w, hwL, hw_ne, hw3, hspan_eq.symm⟩
 
 private lemma line_common_roots_of_meets {K : Type*} [Field K] [Infinite K] {e : ℕ}
     {g : MvPolynomial (Fin 4) K} (hg : g.IsHomogeneous e)
     {L₁ L₂ : ProjLine K} (hne : L₁ ≠ L₂) (hL₁ : VanishesOnLine g L₁)
     (hL₂ : VanishesOnLine g L₂)
-    {v : Fin 4 → K} (hv1 : v ∈ L₁.1) (hv2 : v ∈ L₂.1) (hv3 : v 3 ≠ 0)
+    {v : Fin 4 → K} (hv1 : v ∈ L₁.val) (hv2 : v ∈ L₂.val) (hv3 : v 3 ≠ 0)
     (hg2 : MvPolynomial.eval v (MvPolynomial.pderiv 2 g) ≠ 0) :
     ∃ s₁ t₁ s₂ t₂ : K, s₁ * t₂ - s₂ * t₁ ≠ 0 ∧
       MvPolynomial.eval v (surfA g) * s₁ ^ 2 + MvPolynomial.eval v (surfB g) * s₁ * t₁ +
@@ -1376,8 +1300,8 @@ private lemma line_common_roots_of_meets {K : Type*} [Field K] [Infinite K] {e :
   obtain ⟨w₂, hw₂L, hw₂_ne, hw₂3, hL₂_eq⟩ := exists_line_dir_last_zero hv2 hv3
   have hcomb1 := line_dir_eq_tan_comb hL₁ hv1 hw₁L hw₁3
   have hcomb2 := line_dir_eq_tan_comb hL₂ hv2 hw₂L hw₂3
-  have hvan_form : ∀ (L : ProjLine K) (hL : VanishesOnLine g L) (hvL : v ∈ L.1)
-      (w : Fin 4 → K) (hwL : w ∈ L.1)
+  have hvan_form : ∀ (L : ProjLine K) (hL : VanishesOnLine g L) (hvL : v ∈ L.val)
+      (w : Fin 4 → K) (hwL : w ∈ L.val)
       (hcomb : ∀ i, MvPolynomial.eval v (MvPolynomial.pderiv 2 g) * w i =
         w 0 * MvPolynomial.eval v (tanVec1 g i) + w 1 * MvPolynomial.eval v (tanVec2 g i)),
       (MvPolynomial.eval v (surfA g) * w 0 ^ 2 + MvPolynomial.eval v (surfB g) * w 0 * w 1 +
@@ -1401,7 +1325,7 @@ private lemma line_common_roots_of_meets {K : Type*} [Field K] [Infinite K] {e :
             v + (τ * MvPolynomial.eval v (MvPolynomial.pderiv 2 g)) • w := by
           ext i; simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, ← hcomb i]; ring
         rw [heq_vec]
-        exact (vanishesOnLine_iff.mp hL) _ (L.1.add_mem hvL (L.1.smul_mem _ hwL))
+        exact (vanishesOnLine_iff.mp hL) _ (L.val.add_mem hvL (L.val.smul_mem _ hwL))
       exact Set.infinite_univ (Finset.finite_toSet _ |>.subset hsub)
     have h2 : ev (surfP2 g) = 0 := by
       have := congrArg (fun P ↦ P.coeff 2) hP0
@@ -1441,12 +1365,13 @@ private lemma line_common_roots_of_meets {K : Type*} [Field K] [Infinite K] {e :
         rw [mul_sub, hi2, hc0, hc1']
         linear_combination -c * hi1
       exact sub_eq_zero.mp ((mul_eq_zero.mp hmul).resolve_left hg2)
-    have hL2_le : L₂.1 ≤ L₁.1 := by
+    have hL2_le : L₂.val ≤ L₁.val := by
       rw [hL₂_eq, Submodule.span_le]
       rintro x (rfl | rfl)
       · exact hv1
-      · rw [hw2_eq]; exact L₁.1.smul_mem c hw₁L
-    exact hne (Subtype.ext (Submodule.eq_of_le_of_finrank_eq hL2_le (by rw [L₁.2, L₂.2])).symm)
+      · rw [hw2_eq]; exact L₁.val.smul_mem c hw₁L
+    exact hne (Subtype.ext (Submodule.eq_of_le_of_finrank_eq hL2_le
+        (by rw [L₁.property, L₂.property])).symm)
   exact ⟨w₁ 0, w₁ 1, w₂ 0, w₂ 1, hdet, hq1, hq2, hc1, hc2⟩
 
 /-- At any smooth point `v ∈ L₁ ∩ L₂` (`v 3 ≠ 0`, `∂₂ g (v) ≠ 0`) where two distinct
@@ -1455,7 +1380,7 @@ public theorem surfMinors_eval_zero_of_meets {K : Type*} [Field K] [Infinite K] 
     {g : MvPolynomial (Fin 4) K} (hg : g.IsHomogeneous e)
     {L₁ L₂ : ProjLine K} (hne : L₁ ≠ L₂) (hL₁ : VanishesOnLine g L₁)
     (hL₂ : VanishesOnLine g L₂)
-    {v : Fin 4 → K} (hv1 : v ∈ L₁.1) (hv2 : v ∈ L₂.1) (hv3 : v 3 ≠ 0)
+    {v : Fin 4 → K} (hv1 : v ∈ L₁.val) (hv2 : v ∈ L₂.val) (hv3 : v 3 ≠ 0)
     (hg2 : MvPolynomial.eval v (MvPolynomial.pderiv 2 g) ≠ 0) :
     MvPolynomial.eval v (surfMinor0 g) = 0 ∧ MvPolynomial.eval v (surfMinor1 g) = 0 ∧
       MvPolynomial.eval v (surfMinor2 g) = 0 ∧ MvPolynomial.eval v (surfMinor3 g) = 0 := by
@@ -1470,7 +1395,7 @@ public theorem surfABC_eval_zero_of_meets_of_disc_zero {K : Type*} [Field K] [In
     {g : MvPolynomial (Fin 4) K} (hg : g.IsHomogeneous e)
     {L₁ L₂ : ProjLine K} (hne : L₁ ≠ L₂) (hL₁ : VanishesOnLine g L₁)
     (hL₂ : VanishesOnLine g L₂)
-    {v : Fin 4 → K} (hv1 : v ∈ L₁.1) (hv2 : v ∈ L₂.1) (hv3 : v 3 ≠ 0)
+    {v : Fin 4 → K} (hv1 : v ∈ L₁.val) (hv2 : v ∈ L₂.val) (hv3 : v 3 ≠ 0)
     (hg2 : MvPolynomial.eval v (MvPolynomial.pderiv 2 g) ≠ 0)
     (hdisc : MvPolynomial.eval v (surfDisc g) = 0) :
     MvPolynomial.eval v (surfA g) = 0 ∧ MvPolynomial.eval v (surfB g) = 0 ∧

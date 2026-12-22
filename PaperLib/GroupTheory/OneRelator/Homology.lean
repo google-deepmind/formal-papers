@@ -56,6 +56,11 @@ axioms:
 * `PresentedGroup.not_isAddCyclic_H2_surfaceGroupGenusTwo_coprod`,
   `PresentedGroup.not_isOneRelatorGroup_surfaceGroupGenusTwo_coprod`,
   `PresentedGroup.isFinitelyPresented_surfaceGroupGenusTwo_coprod`.
+
+## References
+
+* Robert D. Gray, Nik Ruškuc, *On groups of units of special and one-relator inverse monoids*,
+  arXiv:2103.02995 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -127,8 +132,8 @@ private lemma orderOf_mk_pow_of_support {α : Type u} (P : α → Prop)
         Monoid.Coprod.inl.comp (PresentedGroup.mk ({w₀ ^ n} : Set _)) := by
       apply FreeGroup.ext_hom; intro x
       simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, FreeGroup.map.of]
-      change ψsplit (PresentedGroup.of x.1) = Monoid.Coprod.inl (PresentedGroup.of x)
-      exact equivCoprodFreeGroupOfSupport_of_pos P (by rw [map_pow, hw]) x.2
+      change ψsplit (PresentedGroup.of x.val) = Monoid.Coprod.inl (PresentedGroup.of x)
+      exact equivCoprodFreeGroupOfSupport_of_pos P (by rw [map_pow, hw]) x.property
     simpa only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, hw] using
       DFunLike.congr_fun hcomp w₀
   rw [← orderOf_injective ψsplit.toMonoidHom ψsplit.injective, MulEquiv.coe_toMonoidHom,
@@ -218,7 +223,7 @@ private lemma map_liftIndexedListOrd {α : Type*} {t : α} (lo hi : {x : α // x
     (K : List (({x : α // x ≠ t} × ℤ) × Bool))
     (hK : ∀ p ∈ K, lo p.1.1 ≤ p.1.2 ∧ p.1.2 ≤ hi p.1.1) :
     FreeGroup.map (fun z : Σ x : {x : α // x ≠ t}, {i : ℤ // lo x ≤ i ∧ i ≤ hi x} ↦
-      (z.1, z.2.1)) (liftIndexedListOrd lo hi K hK) = FreeGroup.mk K := by
+      (z.1, z.2.val)) (liftIndexedListOrd lo hi K hK) = FreeGroup.mk K := by
   induction K with
   | nil => rfl
   | cons p K ih =>
@@ -230,11 +235,11 @@ such that `(x₀, lo x₀)` and `(x₀, hi x₀)` occur in `wZ`, embeds `H = ⟨
 extension receiving a homomorphism `PresentedGroup {w ^ n} →* HNNExtension H A B φ` mapping
 `mk w` to `HNNExtension.of (mk wZ)`. -/
 private lemma orderOf_mk_pow_eq_of_rsHNN {k : ℕ} {w : FreeGroup (Fin k)} {n : ℕ} {t : Fin k}
-    (hw0 : FreeGroup.expSum t w = 0) (hn : 1 ≤ n)
+    (hw0 : Multiplicative.toAdd (FreeGroup.expSum w) t = 0) (hn : 1 ≤ n)
     (lo hi : {x : Fin k // x ≠ t} → ℤ) (hle : ∀ x, lo x ≤ hi x)
     (x₀ : {x : Fin k // x ≠ t})
     (wZ : FreeGroup (Σ x : {x : Fin k // x ≠ t}, {i : ℤ // lo x ≤ i ∧ i ≤ hi x}))
-    (hwZ_map : FreeGroup.map (fun z ↦ (z.1, z.2.1)) wZ = FreeGroup.rsRewrite t w)
+    (hwZ_map : FreeGroup.map (fun z ↦ (z.1, z.2.val)) wZ = FreeGroup.rsRewrite t w)
     (hcrZ : FreeGroup.IsCyclicallyReduced wZ.toWord)
     (hz_lo : (⟨x₀, ⟨lo x₀, le_refl _, hle x₀⟩⟩ :
         Σ x : {x : Fin k // x ≠ t}, {i : ℤ // lo x ≤ i ∧ i ≤ hi x}) ∈ wZ.toWord.map Prod.fst)
@@ -243,7 +248,7 @@ private lemma orderOf_mk_pow_eq_of_rsHNN {k : ℕ} {w : FreeGroup (Fin k)} {n : 
     (hordZ : orderOf (PresentedGroup.mk ({wZ ^ n} : Set _) wZ) = n) :
     orderOf (PresentedGroup.mk ({w ^ n} : Set (FreeGroup (Fin k))) w) = n := by
   let Z := Σ x : {x : Fin k // x ≠ t}, {i : ℤ // lo x ≤ i ∧ i ≤ hi x}
-  let emb : Z → {x : Fin k // x ≠ t} × ℤ := fun z ↦ (z.1, z.2.1)
+  let emb : Z → {x : Fin k // x ≠ t} × ℤ := fun z ↦ (z.1, z.2.val)
   have hcrZn : FreeGroup.IsCyclicallyReduced (wZ ^ n).toWord := by
     have hrep := hcrZ.flatten_replicate n
     have heq : FreeGroup.mk (List.replicate n wZ.toWord).flatten = wZ ^ n := by
@@ -261,28 +266,30 @@ private lemma orderOf_mk_pow_eq_of_rsHNN {k : ℕ} {w : FreeGroup (Fin k)} {n : 
   let H := PresentedGroup ({wZ ^ n} : Set (FreeGroup Z))
   let z_lo : Z := ⟨x₀, ⟨lo x₀, le_refl _, hle x₀⟩⟩
   let z_hi : Z := ⟨x₀, ⟨hi x₀, hle x₀, le_refl _⟩⟩
-  let Z_A := {z : Z // z.2.1 < hi z.1}
-  let Z_B := {z : Z // lo z.1 < z.2.1}
-  let fA : FreeGroup Z_A →* H := FreeGroup.lift fun z ↦ PresentedGroup.of z.1
-  let fB : FreeGroup Z_B →* H := FreeGroup.lift fun z ↦ PresentedGroup.of z.1
+  let Z_A := {z : Z // z.2.val < hi z.1}
+  let Z_B := {z : Z // lo z.1 < z.2.val}
+  let fA : FreeGroup Z_A →* H := FreeGroup.lift fun z ↦ PresentedGroup.of z.val
+  let fB : FreeGroup Z_B →* H := FreeGroup.lift fun z ↦ PresentedGroup.of z.val
   have hfA_inj : Function.Injective fA := by
-    let inclA : Z_A → {z : Z // z ≠ z_hi} := fun z ↦ ⟨z.1, fun h ↦ ne_of_lt z.2 (by rw [h])⟩
+    let inclA : Z_A → {z : Z // z ≠ z_hi} :=
+      fun z ↦ ⟨z.val, fun h ↦ ne_of_lt z.property (by rw [h])⟩
     have hcomp : fA = (FreeGroup.lift fun z : {z : Z // z ≠ z_hi} ↦
-        (PresentedGroup.of z.1 : H)).comp (FreeGroup.map inclA) :=
+        (PresentedGroup.of z.val : H)).comp (FreeGroup.map inclA) :=
       FreeGroup.ext_hom _ _ fun z ↦ by simp [fA, inclA]
     rw [hcomp]
     exact (magnus_freiheitssatz hcrZn (hmem_pow z_hi hz_hi)).comp
       (FreeGroup.map_injective fun _ _ h ↦
-        Subtype.ext (congrArg (fun u : {z : Z // z ≠ z_hi} ↦ u.1) h))
+        Subtype.ext (congrArg (fun u : {z : Z // z ≠ z_hi} ↦ u.val) h))
   have hfB_inj : Function.Injective fB := by
-    let inclB : Z_B → {z : Z // z ≠ z_lo} := fun z ↦ ⟨z.1, fun h ↦ ne_of_gt z.2 (by rw [h])⟩
+    let inclB : Z_B → {z : Z // z ≠ z_lo} :=
+      fun z ↦ ⟨z.val, fun h ↦ ne_of_gt z.property (by rw [h])⟩
     have hcomp : fB = (FreeGroup.lift fun z : {z : Z // z ≠ z_lo} ↦
-        (PresentedGroup.of z.1 : H)).comp (FreeGroup.map inclB) :=
+        (PresentedGroup.of z.val : H)).comp (FreeGroup.map inclB) :=
       FreeGroup.ext_hom _ _ fun z ↦ by simp [fB, inclB]
     rw [hcomp]
     exact (magnus_freiheitssatz hcrZn (hmem_pow z_lo hz_lo)).comp
       (FreeGroup.map_injective fun _ _ h ↦
-        Subtype.ext (congrArg (fun u : {z : Z // z ≠ z_lo} ↦ u.1) h))
+        Subtype.ext (congrArg (fun u : {z : Z // z ≠ z_lo} ↦ u.val) h))
   let eA : FreeGroup Z_A ≃* fA.range := MonoidHom.ofInjective hfA_inj
   let eB : FreeGroup Z_B ≃* fB.range := MonoidHom.ofInjective hfB_inj
   let σ : Z_A ≃ Z_B :=
@@ -311,15 +318,15 @@ private lemma orderOf_mk_pow_eq_of_rsHNN {k : ℕ} {w : FreeGroup (Fin k)} {n : 
       HNNExtension.of (PresentedGroup.of ⟨⟨a, h⟩, ⟨lo ⟨a, h⟩, le_refl _, hle ⟨a, h⟩⟩⟩) *
       HNNExtension.t ^ (lo ⟨a, h⟩)
   have hconj_HNN : ∀ z : Z,
-      HNNExtension.t ^ z.2.1 * fG z.1.1 * (HNNExtension.t ^ z.2.1)⁻¹ =
+      HNNExtension.t ^ z.2.val * fG z.1.val * (HNNExtension.t ^ z.2.val)⁻¹ =
         HNNExtension.of (PresentedGroup.of z) := by
     rintro ⟨x, ⟨i, h1, h2⟩⟩
     have hd_eq : i = lo x + ((i - lo x).toNat : ℤ) := by omega
     have hstep : ∀ (d : ℕ) (hd : lo x + (d : ℤ) ≤ hi x),
-        HNNExtension.t ^ (lo x + (d : ℤ)) * fG x.1 * (HNNExtension.t ^ (lo x + (d : ℤ)))⁻¹ =
+        HNNExtension.t ^ (lo x + (d : ℤ)) * fG x.val * (HNNExtension.t ^ (lo x + (d : ℤ)))⁻¹ =
           HNNExtension.of (PresentedGroup.of ⟨x, ⟨lo x + d, by omega, hd⟩⟩) := by
       intro d; induction d with
-      | zero => intro _; simp only [Nat.cast_zero, add_zero, fG, x.2, ↓reduceDIte]; group
+      | zero => intro _; simp only [Nat.cast_zero, add_zero, fG, x.property, ↓reduceDIte]; group
       | succ d ihd =>
         intro hd
         have hd' : lo x + (d : ℤ) < hi x := by omega
@@ -329,9 +336,9 @@ private lemma orderOf_mk_pow_eq_of_rsHNN {k : ℕ} {w : FreeGroup (Fin k)} {n : 
         have hcast : lo x + ((d + 1 : ℕ) : ℤ) = 1 + (lo x + (d : ℤ)) := by push_cast; ring
         have hcast' : lo x + (d : ℤ) + 1 = lo x + ((d + 1 : ℕ) : ℤ) := by push_cast; ring
         calc
-          HNNExtension.t ^ (lo x + ((d + 1 : ℕ) : ℤ)) * fG x.1 *
+          HNNExtension.t ^ (lo x + ((d + 1 : ℕ) : ℤ)) * fG x.val *
               (HNNExtension.t ^ (lo x + ((d + 1 : ℕ) : ℤ)))⁻¹
-              = HNNExtension.t * (HNNExtension.t ^ (lo x + (d : ℤ)) * fG x.1 *
+              = HNNExtension.t * (HNNExtension.t ^ (lo x + (d : ℤ)) * fG x.val *
                   (HNNExtension.t ^ (lo x + (d : ℤ)))⁻¹) * HNNExtension.t⁻¹ := by
                 rw [hcast, zpow_add, zpow_one]; group
           _ = HNNExtension.t *
@@ -386,13 +393,13 @@ non-`t` generator occurring in `rsRewrite t w`, applies the induction hypothesis
 private lemma orderOf_mk_pow_zero_expSum {L : ℕ}
     (ih : ∀ L' < L, ∀ (k : ℕ) (w : FreeGroup (Fin k)) (n : ℕ),
       FreeGroup.IsCyclicallyReduced w.toWord → w.toWord.length = L' →
-      w ≠ 1 → ¬ Group.IsProperPower w → 1 ≤ n →
+      w ≠ 1 → ¬ TauCeti.IsProperPower w → 1 ≤ n →
       orderOf (PresentedGroup.mk ({w ^ n} : Set (FreeGroup (Fin k))) w) = n)
     {k : ℕ} {w : FreeGroup (Fin k)} {n : ℕ} {t : Fin k}
     (hcr : FreeGroup.IsCyclicallyReduced w.toWord)
     (hnon_t : ∃ x ∈ w.toWord.map Prod.fst, x ≠ t)
-    (hw0 : FreeGroup.expSum t w = 0)
-    (hnp : ¬ Group.IsProperPower w) (hn : 1 ≤ n)
+    (hw0 : Multiplicative.toAdd (FreeGroup.expSum w) t = 0)
+    (hnp : ¬ TauCeti.IsProperPower w) (hn : 1 ≤ n)
     (hshort : (FreeGroup.rsRewrite t w).toWord.length < L) :
     orderOf (PresentedGroup.mk ({w ^ n} : Set (FreeGroup (Fin k))) w) = n := by
   set w₁ := FreeGroup.rsRewrite t w
@@ -400,8 +407,8 @@ private lemma orderOf_mk_pow_zero_expSum {L : ℕ}
     FreeGroup.toWord_rsRewrite_of_isCyclicallyReduced t hcr hw0
   have hcr₁ : FreeGroup.IsCyclicallyReduced w₁.toWord := by
     rw [hw₁_tw]; exact FreeGroup.isCyclicallyReduced_rsRewriteList t hcr hw0
-  have hnp₁ : ¬ Group.IsProperPower w₁ := FreeGroup.not_isProperPower_rsRewrite t hw0 hnp
-  have hne₁ : w₁ ≠ 1 := Group.ne_one_of_not_isProperPower hnp₁
+  have hnp₁ : ¬ TauCeti.IsProperPower w₁ := FreeGroup.not_isProperPower_rsRewrite t hw0 hnp
+  have hne₁ : w₁ ≠ 1 := TauCeti.ne_one_of_not_isProperPower hnp₁
   let indicesOf (x : {x : Fin k // x ≠ t}) : Finset ℤ :=
     ((w₁.toWord.filter fun p ↦ decide (p.1.1 = x)).map fun p ↦ p.1.2).toFinset
   have hmem_indices : ∀ {x : {x : Fin k // x ≠ t}} {i : ℤ},
@@ -442,7 +449,7 @@ private lemma orderOf_mk_pow_zero_expSum {L : ℕ}
   have hmem_hi : (x₀, hi x₀) ∈ w₁.toWord.map Prod.fst := by
     simp only [hi, hx₀_ne, ↓reduceDIte]; exact hmem_indices.mp (Finset.max'_mem _ hx₀_ne)
   let Z := Σ x : {x : Fin k // x ≠ t}, {i : ℤ // lo x ≤ i ∧ i ≤ hi x}
-  let emb : Z → {x : Fin k // x ≠ t} × ℤ := fun z ↦ (z.1, z.2.1)
+  let emb : Z → {x : Fin k // x ≠ t} × ℤ := fun z ↦ (z.1, z.2.val)
   have hemb_inj : Function.Injective emb := by
     rintro ⟨x₁, ⟨i₁, _⟩⟩ ⟨x₂, ⟨i₂, _⟩⟩ h
     have hx := congrArg Prod.fst h; have hi' := congrArg Prod.snd h
@@ -458,7 +465,8 @@ private lemma orderOf_mk_pow_zero_expSum {L : ℕ}
     have : wZ.toWord.length = w₁.toWord.length := by rw [htwZ, List.length_map]
     omega
   have hneZ : wZ ≠ 1 := fun h0 ↦ hne₁ (by rw [← hwZ_map, h0, map_one])
-  have hnpZ : ¬ Group.IsProperPower wZ := fun hpp ↦ hnp₁ (hwZ_map ▸ hpp.map (FreeGroup.map emb))
+  have hnpZ : ¬ TauCeti.IsProperPower wZ :=
+    fun hpp ↦ hnp₁ (hwZ_map ▸ hpp.map (FreeGroup.map emb))
   let instFintypeIcc : ∀ x : {x : Fin k // x ≠ t}, Fintype {i : ℤ // lo x ≤ i ∧ i ≤ hi x} :=
     fun x ↦
       have hlo_hi : lo x ≤ hi x := hle x
@@ -499,13 +507,13 @@ via Case 1) using the injective power-substitution embedding
 private lemma orderOf_mk_pow_nonzero_expSum {L : ℕ}
     (ih : ∀ L' < L, ∀ (k : ℕ) (w : FreeGroup (Fin k)) (n : ℕ),
       FreeGroup.IsCyclicallyReduced w.toWord → w.toWord.length = L' →
-      w ≠ 1 → ¬ Group.IsProperPower w → 1 ≤ n →
+      w ≠ 1 → ¬ TauCeti.IsProperPower w → 1 ≤ n →
       orderOf (PresentedGroup.mk ({w ^ n} : Set (FreeGroup (Fin k))) w) = n)
     {k : ℕ} {w : FreeGroup (Fin k)} {n : ℕ}
     (hall : ∀ i : Fin k, i ∈ w.toWord.map Prod.fst)
     (hcr : FreeGroup.IsCyclicallyReduced w.toWord) (hlen : w.toWord.length = L)
-    (hL2 : 2 ≤ L) (hnp : ¬ Group.IsProperPower w) (hn : 1 ≤ n)
-    (hnz : ∀ t : Fin k, FreeGroup.expSum t w ≠ 0) :
+    (hL2 : 2 ≤ L) (hnp : ¬ TauCeti.IsProperPower w) (hn : 1 ≤ n)
+    (hnz : ∀ t : Fin k, Multiplicative.toAdd (FreeGroup.expSum w) t ≠ 0) :
     orderOf (PresentedGroup.mk ({w ^ n} : Set (FreeGroup (Fin k))) w) = n := by
   have hk_pos : 0 < k := by
     cases htw : w.toWord with
@@ -515,14 +523,15 @@ private lemma orderOf_mk_pow_nonzero_expSum {L : ℕ}
   obtain ⟨x, hxy⟩ := exists_ne_of_two_le_length hcr (hlen ▸ hL2) hnp y
   have hpos_step : ∀ (u : FreeGroup (Fin k)),
       FreeGroup.IsCyclicallyReduced u.toWord → u.toWord.length = L →
-      ¬ Group.IsProperPower u → y ∈ u.toWord.map Prod.fst →
-      0 < FreeGroup.expSum x u →
+      ¬ TauCeti.IsProperPower u → y ∈ u.toWord.map Prod.fst →
+      0 < Multiplicative.toAdd (FreeGroup.expSum u) x →
       orderOf (PresentedGroup.mk ({u ^ n} : Set (FreeGroup (Fin k))) u) = n := by
     intro u hcr_u hlen_u hnp_u hy_u hpos_u
-    let m' : ℕ := (FreeGroup.expSum x u).natAbs
+    let m' : ℕ := (Multiplicative.toAdd (FreeGroup.expSum u) x).natAbs
     have hm' : 1 ≤ m' := by omega
-    have hm'_cast : (m' : ℤ) = FreeGroup.expSum x u := Int.natAbs_of_nonneg (le_of_lt hpos_u)
-    let β : ℤ := FreeGroup.expSum y u
+    have hm'_cast : (m' : ℤ) = Multiplicative.toAdd (FreeGroup.expSum u) x :=
+      Int.natAbs_of_nonneg (le_of_lt hpos_u)
+    let β : ℤ := Multiplicative.toAdd (FreeGroup.expSum u) y
     let u_sub := FreeGroup.magnusSubst' x y m' β u
     let u' := FreeGroup.mk (FreeGroup.reduceCyclically u_sub.toWord)
     have hrc_cr := FreeGroup.reduceCyclically.isCyclicallyReduced
@@ -535,19 +544,20 @@ private lemma orderOf_mk_pow_nonzero_expSum {L : ℕ}
       exact FreeGroup.isConj_mk_reduceCyclically u_sub.toWord
     have hx_u : x ∈ u.toWord.map Prod.fst :=
       FreeGroup.mem_map_fst_toWord_of_expSum_ne_zero (by omega)
-    have hnp_sub : ¬ Group.IsProperPower u_sub := by
+    have hnp_sub : ¬ TauCeti.IsProperPower u_sub := by
       refine FreeGroup.not_isProperPower_magnusSubst' hxy hm' β hnp_u ?_
       rw [FreeGroup.reduceCyclically_eq_self hcr_u]; exact ⟨x, hx_u, hxy⟩
-    have hnp_u' : ¬ Group.IsProperPower u' := fun hpp ↦ by
+    have hnp_u' : ¬ TauCeti.IsProperPower u' := fun hpp ↦ by
       obtain ⟨c, hc⟩ := isConj_iff.mp hconj_sub.symm
-      exact hnp_sub (hc ▸ (Group.isProperPower_conj_iff c u').mpr hpp)
+      exact hnp_sub (hc ▸ (TauCeti.isProperPower_conj_iff c u').mpr hpp)
     have hnonY_lt : FreeGroup.nonYCount y u'.toWord < L := by
       rw [htw_u', ← hlen_u]
       exact FreeGroup.nonYCount_reduceCyclically_magnusSubst'_lt hxy m' β hy_u
-    have hexp_y' : FreeGroup.expSum y u' = 0 := by
+    have hexp_y' : Multiplicative.toAdd (FreeGroup.expSum u') y = 0 := by
       rw [← FreeGroup.expSum_eq_of_isConj y hconj_sub]
       exact FreeGroup.expSum_magnusSubst'_eq_zero hxy hm'_cast
-    have hexp_x' : FreeGroup.expSum x u' = FreeGroup.expSum x u := by
+    have hexp_x' : Multiplicative.toAdd (FreeGroup.expSum u') x =
+        Multiplicative.toAdd (FreeGroup.expSum u) x := by
       rw [← FreeGroup.expSum_eq_of_isConj x hconj_sub]
       exact FreeGroup.expSum_magnusSubst'_of_ne hxy m' β u
     have hord_u' : orderOf (PresentedGroup.mk ({u' ^ n} : Set (FreeGroup (Fin k))) u') = n := by
@@ -562,7 +572,7 @@ private lemma orderOf_mk_pow_nonzero_expSum {L : ℕ}
       · have hlen_eq : u'.toWord.length = FreeGroup.nonYCount y u'.toWord :=
           (FreeGroup.nonYCount_eq_length_of_not_mem hy').symm
         exact ih u'.toWord.length (by omega) k u' n hcr_u' rfl
-          (Group.ne_one_of_not_isProperPower hnp_u') hnp_u' hn
+          (TauCeti.ne_one_of_not_isProperPower hnp_u') hnp_u' hn
     let j₁ := PresentedGroup.map (FreeGroup.magnusSubst' x y m' β)
       (show ({u ^ n} : Set (FreeGroup (Fin k))).MapsTo (FreeGroup.magnusSubst' x y m' β)
           ({u_sub ^ n} : Set (FreeGroup (Fin k))) by rintro _ rfl; exact map_pow _ _ _)
@@ -575,7 +585,7 @@ private lemma orderOf_mk_pow_nonzero_expSum {L : ℕ}
       equivOfIsConjSingleton_mk (hconj_sub.pow n) u_sub
     rw [← orderOf_injective ιG hιG_inj, hιG_u,
       orderOf_of_isConj (isConj_map (PresentedGroup.mk ({u' ^ n} : Set _)) hconj_sub), hord_u']
-  rcases lt_trichotomy 0 (FreeGroup.expSum x w) with hpos | hzero | hneg
+  rcases lt_trichotomy 0 (Multiplicative.toAdd (FreeGroup.expSum w) x) with hpos | hzero | hneg
   · exact hpos_step w hcr hlen hnp (hall y) hpos
   · exact (hnz x hzero.symm).elim
   · let w₁ := FreeGroup.flipGenEquiv x w
@@ -595,11 +605,11 @@ private lemma orderOf_mk_pow_nonzero_expSum {L : ℕ}
 `w : FreeGroup (Fin k)` is cyclically reduced, `w ≠ 1`, not a proper power, and `1 ≤ n`. -/
 private lemma orderOf_mk_pow_fin {k : ℕ} {w : FreeGroup (Fin k)} {n : ℕ}
     (hcr : FreeGroup.IsCyclicallyReduced w.toWord)
-    (hne : w ≠ 1) (hnp : ¬ Group.IsProperPower w) (hn : 1 ≤ n) :
+    (hne : w ≠ 1) (hnp : ¬ TauCeti.IsProperPower w) (hn : 1 ≤ n) :
     orderOf (PresentedGroup.mk ({w ^ n} : Set (FreeGroup (Fin k))) w) = n := by
   have hmain : ∀ L : ℕ, ∀ (k : ℕ) (w : FreeGroup (Fin k)) (n : ℕ),
       FreeGroup.IsCyclicallyReduced w.toWord → w.toWord.length = L →
-      w ≠ 1 → ¬ Group.IsProperPower w → 1 ≤ n →
+      w ≠ 1 → ¬ TauCeti.IsProperPower w → 1 ≤ n →
       orderOf (PresentedGroup.mk ({w ^ n} : Set (FreeGroup (Fin k))) w) = n := by
     intro L
     induction L using Nat.strong_induction_on with
@@ -625,16 +635,16 @@ private lemma orderOf_mk_pow_fin {k : ℕ} {w : FreeGroup (Fin k)} {n : ℕ}
       have hne' : w' ≠ 1 := fun h0 ↦ hne <| by
         have h0' : w₀ = 1 := (FreeGroup.freeGroupCongr e).injective (by simpa [w'] using h0)
         rw [← hw₀, h0', map_one]
-      have hnp' : ¬ Group.IsProperPower w' := fun hpp ↦ hnp <| by
+      have hnp' : ¬ TauCeti.IsProperPower w' := fun hpp ↦ hnp <| by
         rw [← hw₀]
-        have hpp0 : Group.IsProperPower w₀ := by
+        have hpp0 : TauCeti.IsProperPower w₀ := by
           rw [← (FreeGroup.freeGroupCongr e).symm_apply_apply w₀]
           exact hpp.map (FreeGroup.freeGroupCongr e).symm.toMonoidHom
         exact hpp0.map (FreeGroup.map Subtype.val)
       have hall' : ∀ j : Fin k', j ∈ w'.toWord.map Prod.fst := by
         intro j
-        have hjP : (e.symm j).1 ∈ (w₀.toWord.map (Prod.map Subtype.val id)).map Prod.fst :=
-          htw₀ ▸ (e.symm j).2
+        have hjP : (e.symm j).val ∈ (w₀.toWord.map (Prod.map Subtype.val id)).map Prod.fst :=
+          htw₀ ▸ (e.symm j).property
         obtain ⟨p, hp, hpf⟩ := List.mem_map.mp hjP
         obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
         rw [htw']
@@ -648,7 +658,7 @@ private lemma orderOf_mk_pow_fin {k : ℕ} {w : FreeGroup (Fin k)} {n : ℕ}
       · rcases L' with _ | L''
         · exact orderOf_mk_pow_length_one hlen'
         · have hL2 : 2 ≤ L'' + 2 := by omega
-          by_cases hex : ∃ t : Fin k', FreeGroup.expSum t w' = 0
+          by_cases hex : ∃ t : Fin k', Multiplicative.toAdd (FreeGroup.expSum w') t = 0
           · obtain ⟨t, htw0⟩ := hex
             obtain ⟨x, hxt⟩ := exists_ne_of_two_le_length hcr' (hlen' ▸ hL2) hnp' t
             have hshort : (FreeGroup.rsRewrite t w').toWord.length < L'' + 2 := by
@@ -926,8 +936,8 @@ namespace PresentedGroup
 
 /-- The genus-two surface relator `[a, b] * [c, d]` is not a proper power in `FreeGroup (Fin 4)`,
 certified by evaluating in the discrete Heisenberg group. -/
-theorem not_isProperPower_surfaceGenusTwoRel : ¬ Group.IsProperPower surfaceGenusTwoRel := by
-  rw [Group.isProperPower_iff]
+theorem not_isProperPower_surfaceGenusTwoRel : ¬ TauCeti.IsProperPower surfaceGenusTwoRel := by
+  rw [TauCeti.isProperPower_iff]
   rintro ⟨u, k, hk, hu⟩
   have hpow : SurfHeis.surfLift u ^ k = ⟨0, 0, 1⟩ := by
     rw [← map_pow, ← hu, SurfHeis.surfLift_rel]
@@ -1033,9 +1043,10 @@ noncomputable def H2SurfaceGroupGenusTwoAddEquiv :
   let N := ⁅(⊤ : Subgroup F), p.ker⁆.subgroupOf K
   let fwdMul : K ⧸ N →* Multiplicative ℤ :=
     QuotientGroup.lift N
-      { toFun := fun x ↦ Multiplicative.ofAdd (SurfHeis.surfLift x.1).c
+      { toFun := fun x ↦ Multiplicative.ofAdd (SurfHeis.surfLift x.val).c
         map_one' := rfl
-        map_mul' := fun x y ↦ by simp [Subgroup.coe_mul, (hab_ker x.1 x.2.1).1, ofAdd_add] }
+        map_mul' := fun x y ↦ by
+          simp [Subgroup.coe_mul, (hab_ker x.val x.property.1).1, ofAdd_add] }
       fun x hx ↦ ofAdd_eq_one.mpr
         (SurfHeis.c_zero_of_mem_mutualCommutator SurfHeis.surfLift hab_ker hx)
   let rK : K :=
@@ -1148,13 +1159,13 @@ noncomputable def H2SurfaceGroupGenusTwoCoprodAddEquiv :
   let N := ⁅(⊤ : Subgroup F), p.ker⁆.subgroupOf K
   let fwdMul : K ⧸ N →* Multiplicative (ℤ × ℤ) :=
     QuotientGroup.lift N
-      { toFun := fun x ↦ Multiplicative.ofAdd ((π₁ x.1).c, (π₂ x.1).c)
+      { toFun := fun x ↦ Multiplicative.ofAdd ((π₁ x.val).c, (π₂ x.val).c)
         map_one' := rfl
         map_mul' := fun x y ↦ by
-          change Multiplicative.ofAdd ((π₁ (x.1 * y.1)).c, (π₂ (x.1 * y.1)).c) =
-            Multiplicative.ofAdd ((π₁ x.1).c, (π₂ x.1).c) *
-              Multiplicative.ofAdd ((π₁ y.1).c, (π₂ y.1).c)
-          rw [← ofAdd_add]; simp [(hab₁ x.1 x.2.1).1, (hab₂ x.1 x.2.1).1] }
+          change Multiplicative.ofAdd ((π₁ (x.val * y.val)).c, (π₂ (x.val * y.val)).c) =
+            Multiplicative.ofAdd ((π₁ x.val).c, (π₂ x.val).c) *
+              Multiplicative.ofAdd ((π₁ y.val).c, (π₂ y.val).c)
+          rw [← ofAdd_add]; simp [(hab₁ x.val x.property.1).1, (hab₂ x.val x.property.1).1] }
       fun x hx ↦ ofAdd_eq_one.mpr (Prod.ext
         (SurfHeis.c_zero_of_mem_mutualCommutator π₁ hab₁ hx)
         (SurfHeis.c_zero_of_mem_mutualCommutator π₂ hab₂ hx))

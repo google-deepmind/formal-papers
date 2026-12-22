@@ -46,6 +46,11 @@ restrictions of `D` to finite-dimensional `D`-stable subspaces via `NormedSpace.
   `Derivation.isotropySubgroup_exp_eq_of_injOn`,
   `Derivation.kerExpSubgroup`, `Derivation.kerExpSubgroup_le_isotropySubgroup`.
 - `MvPolynomial.isotropySubgroup_lt_isotropySubgroup_exp_witness`.
+
+## References
+
+* Luis Cid, Marcelo Veloso, *On isotropy group of locally finite derivations on
+  $\mathbb{K}[X,Y]$*, arXiv:2603.23709 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -80,7 +85,7 @@ private lemma finDimEndEquiv_apply_coord {V : Type*} [AddCommGroup V] [Module �
     ((finDimCoordEquiv V).toLinearMap ∘ₗ T ∘ₗ (finDimCoordEquiv V).symm.toLinearMap))
     (finDimCoordEquiv V v) = _
   rw [LinearMap.coe_toContinuousLinearMap', LinearMap.comp_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
+    LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
 
 private lemma finDimExp_zero {V : Type*} [AddCommGroup V] [Module ℂ V] [Module.Finite ℂ V] :
     finDimExp (0 : Module.End ℂ V) = 1 := by
@@ -124,7 +129,7 @@ private lemma finDimExp_intertwine {V W : Type*} [AddCommGroup V] [Module ℂ V]
     change (LinearMap.toContinuousLinearMap (eW.toLinearMap ∘ₗ f ∘ₗ eV.symm.toLinearMap))
       (eV v) = _
     rw [LinearMap.coe_toContinuousLinearMap', LinearMap.comp_apply, LinearMap.comp_apply,
-      LinearEquiv.coe_coe, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
+      LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
   have hcomp : f'.comp U₁ = U₂.comp f' := by
     ext1 x
     have hx := LinearMap.congr_fun hf (eV.symm x)
@@ -299,7 +304,7 @@ private noncomputable def expAlgHom (D : Derivation ℂ A A) (hD : D.IsLocallyFi
     let m : V ⊗[ℂ] W →ₗ[ℂ] A :=
       TensorProduct.lift
         { toFun := fun v ↦
-            { toFun := fun w ↦ v.1 * w.1
+            { toFun := fun w ↦ v.val * w.val
               map_add' := fun _ _ ↦ by simp [mul_add]
               map_smul' := fun _ _ ↦ by simp }
           map_add' := fun _ _ ↦ by ext; simp [add_mul]
@@ -310,7 +315,7 @@ private noncomputable def expAlgHom (D : Derivation ℂ A A) (hD : D.IsLocallyFi
       rcases hx with ⟨z, rfl⟩
       induction z using TensorProduct.inductionOn with
       | tmul v w =>
-        refine ⟨⟨D v.1, hV v.1 v.2⟩ ⊗ₜ[ℂ] w + v ⊗ₜ[ℂ] ⟨D w.1, hW w.1 w.2⟩, ?_⟩
+        refine ⟨⟨D v.val, hV v.val v.property⟩ ⊗ₜ[ℂ] w + v ⊗ₜ[ℂ] ⟨D w.val, hW w.val w.property⟩, ?_⟩
         simp [m, D.leibniz, smul_eq_mul, add_comm, mul_comm]
       | add _ _ hz₁ hz₂ => rw [map_add, map_add]; exact Submodule.add_mem _ hz₁ hz₂
     let m' : V ⊗[ℂ] W →ₗ[ℂ] U := m.rangeRestrict
@@ -648,8 +653,8 @@ theorem exp_conjAlgEquiv (D : Derivation ℂ A A) (hD : D.IsLocallyFinite) (σ :
     LinearMap.codRestrict _
       (σ.toLinearEquiv.toLinearMap.comp (D.orbitSubmodule (σ.symm a)).subtype)
       fun x ↦ by
-        have hx := (D.orbitSubmoduleAlgEquiv σ (σ.symm a) x).2
-        change σ x.1 ∈ (D.conjAlgEquiv σ).orbitSubmodule (σ (σ.symm a)) at hx
+        have hx := (D.orbitSubmoduleAlgEquiv σ (σ.symm a) x).property
+        change σ x.val ∈ (D.conjAlgEquiv σ).orbitSubmodule (σ (σ.symm a)) at hx
         rwa [σ.apply_symm_apply] at hx
   have hf : f ∘ₗ (D.toLinearMap.restrict hV) =
       ((D.conjAlgEquiv σ).toLinearMap.restrict hW) ∘ₗ f :=
@@ -926,7 +931,7 @@ theorem mem_isotropySubgroup_exp_of_lie_eq_zero {D' D : Derivation ℂ A A}
     exact D'.iterate_mem_orbitSubmodule (D a) n
   let f : D'.orbitSubmodule a →ₗ[ℂ] D'.orbitSubmodule (D a) :=
     LinearMap.codRestrict _ (D.toLinearMap.comp (D'.orbitSubmodule a).subtype)
-      (fun c ↦ hD_mem c.1 c.2)
+      (fun c ↦ hD_mem c.val c.property)
   have hf : f ∘ₗ (D'.toLinearMap.restrict hV) = (D'.toLinearMap.restrict hW) ∘ₗ f := by
     apply LinearMap.ext; rintro ⟨x, _⟩; apply Subtype.ext; exact hD_comm x
   have hinter := congrArg Subtype.val (LinearMap.congr_fun (finDimExp_intertwine f hf)
@@ -1187,7 +1192,7 @@ theorem isotropySubgroup_exp_eq_of_hasEigenvalue_mem {D : Derivation ℂ A A}
         conv_lhs => rw [← hd_sum]
         rw [map_sum]
         refine Finset.sum_congr rfl fun ν _ ↦ ?_
-        exact exp_apply_of_mem_eigenspace _ _ (d ν).2
+        exact exp_apply_of_mem_eigenspace _ _ (d ν).property
       have hRHS : ((D.lfSemisimplePart hD).exp (D.isLocallySemisimple_lfSemisimplePart hD).1) v =
           ∑ ν ∈ d.support, Complex.exp lam • (d ν : A) := by
         rw [exp_apply_of_mem_eigenspace _ _ hv, ← hd_sum, Finset.smul_sum]
@@ -1197,9 +1202,9 @@ theorem isotropySubgroup_exp_eq_of_hasEigenvalue_mem {D : Derivation ℂ A A}
         change DirectSum.coeLinearMap Es_eig (DirectSum.lof ℂ ℂ (fun κ ↦ Es_eig κ) ν x) = _
         simp
       have hcomp_eq : e (∑ ν ∈ d.support, DirectSum.lof ℂ ℂ (fun κ ↦ Es_eig κ) ν
-          ⟨Complex.exp ν • (d ν : A), Submodule.smul_mem _ _ (d ν).2⟩) =
+          ⟨Complex.exp ν • (d ν : A), Submodule.smul_mem _ _ (d ν).property⟩) =
           e (∑ ν ∈ d.support, DirectSum.lof ℂ ℂ (fun κ ↦ Es_eig κ) ν
-          ⟨Complex.exp lam • (d ν : A), Submodule.smul_mem _ _ (d ν).2⟩) := by
+          ⟨Complex.exp lam • (d ν : A), Submodule.smul_mem _ _ (d ν).property⟩) := by
         rw [map_sum, map_sum]
         simp only [hcoe_lof]
         exact hexp_eq_v
@@ -1208,7 +1213,7 @@ theorem isotropySubgroup_exp_eq_of_hasEigenvalue_mem {D : Derivation ℂ A A}
       simp only [DirectSum.sum_apply, DirectSum.lof_eq_of, Submodule.coe_sum] at hcoeff
       have hfin : ∀ g : ℂ → ℂ,
           (∑ x ∈ d.support, ((DirectSum.of (fun κ ↦ ↥(Es_eig κ)) x)
-            ⟨g x • (d x : A), Submodule.smul_mem _ _ (d x).2⟩ μ : A)) =
+            ⟨g x • (d x : A), Submodule.smul_mem _ _ (d x).property⟩ μ : A)) =
           g μ • (d μ : A) := fun g ↦ by
         rw [Finset.sum_eq_single μ]
         · simp
@@ -1226,7 +1231,7 @@ theorem isotropySubgroup_exp_eq_of_hasEigenvalue_mem {D : Derivation ℂ A A}
         intro hbot
         apply fun h0 ↦ DFinsupp.mem_support_iff.mp hμ (Subtype.ext h0)
         have hmem_Es : (d μ : A) ∈ Module.End.eigenspace (E.lfSemisimplePart hE).toLinearMap μ :=
-          (d μ).2
+          (d μ).property
         rw [hEs_conj, Module.End.mem_eigenspace_iff] at hmem_Es
         change ((D.lfSemisimplePart hD).conjAlgEquiv φ) (d μ : A) = μ • (d μ : A) at hmem_Es
         rw [conjAlgEquiv_apply] at hmem_Es
@@ -1242,7 +1247,7 @@ theorem isotropySubgroup_exp_eq_of_hasEigenvalue_mem {D : Derivation ℂ A A}
     have hv_eig : v ∈ Module.End.eigenspace (E.lfSemisimplePart hE).toLinearMap lam := by
       rw [← hd_sum]
       refine Submodule.sum_mem _ fun μ hμ ↦ ?_
-      exact hμ_eq μ hμ ▸ (d μ).2
+      exact hμ_eq μ hμ ▸ (d μ).property
     have h1 := Module.End.mem_eigenspace_iff.mp hv_eig
     have h2 := Module.End.mem_eigenspace_iff.mp hv
     exact h1.trans h2.symm
@@ -1402,8 +1407,8 @@ theorem isotropySubgroup_lt_isotropySubgroup_exp_witness :
   have hD1 : D (X 1) = 0 := by simp [D]
   rw [hD0, map_smul, hsw0, hD1] at h0
   have h0' := congrArg (fun p : MvPolynomial (Fin 2) ℂ ↦ p.coeff (Finsupp.single 1 1)) h0
-  simp only [coeff_smul, coeff_X, ite_true, smul_eq_mul, mul_one,
-    AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at h0'
+  simp only [AddMonoidAlgebra.coeff_smul, smul_apply, coeff_X, ↓reduceIte, smul_eq_mul,
+    mul_one, AddMonoidAlgebra.coeff_zero, zero_apply] at h0'
   have hpi : (2 * Real.pi * Complex.I : ℂ) ≠ 0 :=
     mul_ne_zero (mul_ne_zero two_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero))
       Complex.I_ne_zero

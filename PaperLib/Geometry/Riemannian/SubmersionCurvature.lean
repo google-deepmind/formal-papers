@@ -101,12 +101,6 @@ theorem linearIndependent_horizontalLift (x : M) {u v : TangentSpace J (f x)}
   exact LinearMap.linearIndependent_iff (h.horizontalLift x).toLinearMap
     (LinearMap.ker_eq_bot.mpr (h.horizontalLift x).injective) |>.mpr huv
 
-/-- Horizontal lifting preserves the $2 \times 2$ Gram matrix of a pair of tangent vectors. -/
-@[simp]
-theorem gram_horizontalLift (x : M) (u v : TangentSpace J (f x)) :
-    Matrix.gram ℝ ![h.horizontalLift x u, h.horizontalLift x v] = Matrix.gram ℝ ![u, v] := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [(h.horizontalLift x).inner_map_map]
-
 end HorizontalLiftGeometry
 
 /-! ### 2. Covariant derivative decomposition and O'Neill's horizontal curvature equation -/
@@ -440,8 +434,7 @@ theorem sectionalCurvature_eq_add_three_mul_norm_sq_div_det_gram
           (h.horizontalLift x u) (h.horizontalLift x v) +
         3 * ‖h.oneillA x (h.horizontalLift x u) (h.horizontalLift x v)‖ ^ 2 /
           (Matrix.gram ℝ ![u, v]).det := by
-  rw [sectionalCurvature_apply, sectionalCurvature_apply, h.gram_horizontalLift,
-    h.inner_curvatureTensor_eq_add_three_mul_norm_sq_horizontalLift, add_div]
+  exact h.sectionalCurvature_eq_horizontalLift_add_div u v
 
 /-- **General Gray–O'Neill sectional curvature formula.** For any linearly independent pair
 $u, v \in T_{f(x)} N$ (so $\|u\|^2 \|v\|^2 - \langle u, v \rangle^2 > 0$),

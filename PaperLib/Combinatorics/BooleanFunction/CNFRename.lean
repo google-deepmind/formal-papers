@@ -71,6 +71,8 @@ exclusive-or, and flag-guarded conditional equality:
   `doi:10.1017/cbo9781139814782`.
 - N. Alon and J. H. Spencer, *The Probabilistic Method*, John Wiley & Sons, 2008,
   `doi:10.1002/9780470277331`.
+* Zhenjun Liu, Leroy Chew, Marijn J. H. Heule, *Avoiding Monochromatic Rectangles Using Shift
+  Patterns*, arXiv:2012.12582 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

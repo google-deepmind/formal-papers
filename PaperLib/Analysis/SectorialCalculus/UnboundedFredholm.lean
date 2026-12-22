@@ -7,7 +7,8 @@ public import Mathlib.Topology.Compactification.OnePoint.Basic
 
 import Mathlib.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.Fredholm.ClosedRange
-import TauCeti.Analysis.Normed.Operator.Resolvent.Spectrum
+import TauCeti.Analysis.Normed.Operator.Resolvent.Spectrum.Basic
+import TauCeti.Analysis.Normed.Operator.Resolvent.Spectrum.Parts
 import TauCeti.Analysis.Normed.Operator.Resolvent.Unbounded
 import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Characterization
 import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.SpectralMapping
@@ -55,6 +56,12 @@ normalized-resolvent reduction $(z I - A) R(\zeta, A) = (z - \zeta) R(\zeta, A) 
   `LinearPMap.infty_mem_extendedEssentialSpectrum_iff_extendedSpectrum`.
 - **Non-vacuity witnesses**: `LinearPMap.infty_notMem_extendedSpectrum_diagOneTwoPMap`,
   `LinearPMap.isFredholmShift_idPMap`, `LinearPMap.not_isFredholmShift_zero_of_zeroPMap`.
+
+## References
+
+* Avinash Khare, Ayhan Duzgun, Avadh Saxena, *Explicit Kink Solutions in Several One-Parameter
+  Family of Higher Order Field Theory Models*, arXiv:2103.05145 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -74,38 +81,38 @@ variable {θ : ℝ}
 \widetilde{H}^\infty_0(\Sigma_\theta)$, namely $c$. -/
 noncomputable def extendedHInftyLimitAtInfty (hθ : θ < Real.pi)
     (f : extendedHInftySubalg θ hθ) : ℂ :=
-  (mem_extendedHInftySubalg_iff.mp f.2).choose_spec.2.choose
+  (mem_extendedHInftySubalg_iff.mp f.property).choose_spec.2.choose
 
 /-- Definitional unfolding of `extendedHInftyLimitAtInfty`. -/
 lemma extendedHInftyLimitAtInfty_def (hθ : θ < Real.pi) (f : extendedHInftySubalg θ hθ) :
     extendedHInftyLimitAtInfty hθ f =
-      (mem_extendedHInftySubalg_iff.mp f.2).choose_spec.2.choose := by rfl
+      (mem_extendedHInftySubalg_iff.mp f.property).choose_spec.2.choose := by rfl
 
 /-- The limit at $0^+$ of $f = f_0 + c \cdot 1 + d \cdot R_{-1} \in
 \widetilde{H}^\infty_0(\Sigma_\theta)$, namely $c - d$. -/
 noncomputable def extendedHInftyLimitAtZero (hθ : θ < Real.pi)
     (f : extendedHInftySubalg θ hθ) : ℂ :=
-  let h := mem_extendedHInftySubalg_iff.mp f.2
+  let h := mem_extendedHInftySubalg_iff.mp f.property
   h.choose_spec.2.choose - h.choose_spec.2.choose_spec.choose
 
 /-- Definitional unfolding of `extendedHInftyLimitAtZero`. -/
 lemma extendedHInftyLimitAtZero_def (hθ : θ < Real.pi) (f : extendedHInftySubalg θ hθ) :
     extendedHInftyLimitAtZero hθ f =
-      let h := mem_extendedHInftySubalg_iff.mp f.2
+      let h := mem_extendedHInftySubalg_iff.mp f.property
       h.choose_spec.2.choose - h.choose_spec.2.choose_spec.choose := by rfl
 
 /-- Evaluation of $f \in \widetilde{H}^\infty_0(\Sigma_\theta)$ on `OnePoint ℂ`. -/
 noncomputable def extendedHInftyEval (hθ : θ < Real.pi)
     (f : extendedHInftySubalg θ hθ) : OnePoint ℂ → ℂ
   | ∞ => extendedHInftyLimitAtInfty hθ f
-  | (z : ℂ) => if z = 0 then extendedHInftyLimitAtZero hθ f else bcfZeroExtend f.1.1 z
+  | (z : ℂ) => if z = 0 then extendedHInftyLimitAtZero hθ f else bcfZeroExtend f.val.val z
 
 /-- Definitional unfolding of `extendedHInftyEval`. -/
 lemma extendedHInftyEval_def (hθ : θ < Real.pi) (f : extendedHInftySubalg θ hθ) (z : OnePoint ℂ) :
     extendedHInftyEval hθ f z = match z with
       | ∞ => extendedHInftyLimitAtInfty hθ f
       | (w : ℂ) =>
-        if w = 0 then extendedHInftyLimitAtZero hθ f else bcfZeroExtend f.1.1 w := by rfl
+        if w = 0 then extendedHInftyLimitAtZero hθ f else bcfZeroExtend f.val.val w := by rfl
 
 @[simp, grind =]
 lemma extendedHInftyEval_infty (hθ : θ < Real.pi) (f : extendedHInftySubalg θ hθ) :
@@ -118,13 +125,13 @@ lemma extendedHInftyEval_zero (hθ : θ < Real.pi) (f : extendedHInftySubalg θ 
 
 @[simp, grind =]
 lemma extendedHInftyEval_coe_of_ne_zero (hθ : θ < Real.pi) (f : extendedHInftySubalg θ hθ)
-    {z : ℂ} (hz : z ≠ 0) : extendedHInftyEval hθ f (z : ℂ) = bcfZeroExtend f.1.1 z := by
+    {z : ℂ} (hz : z ≠ 0) : extendedHInftyEval hθ f (z : ℂ) = bcfZeroExtend f.val.val z := by
   simp [extendedHInftyEval_def, hz]
 
 /-- Evaluation of `extendedHInftyEval` on points of `openSector θ`. -/
 lemma extendedHInftyEval_coe_of_mem_openSector (hθ : θ < Real.pi) (f : extendedHInftySubalg θ hθ)
     {z : ℂ} (hz : z ∈ openSector θ) :
-    extendedHInftyEval hθ f (z : ℂ) = bcfZeroExtend f.1.1 z :=
+    extendedHInftyEval hθ f (z : ℂ) = bcfZeroExtend f.val.val z :=
   extendedHInftyEval_coe_of_ne_zero hθ f (mem_openSector_iff.mp hz).1
 
 /-- Recovery of `extendedHInftyLimitAtInfty` from any direct-sum decomposition ($0 < \theta < \pi$).
@@ -132,11 +139,13 @@ lemma extendedHInftyEval_coe_of_mem_openSector (hθ : θ < Real.pi) (f : extende
 theorem extendedHInftyLimitAtInfty_eq_of_decomp (hθ0 : 0 < θ) (hθ : θ < Real.pi)
     (f : extendedHInftySubalg θ hθ) {f₀ : HInftyBanachAlg (openSector θ)}
     (hf₀ : f₀ ∈ HInftyZeroIdeal θ) {c d : ℂ}
-    (heq : f.1 = f₀ + c • (1 : HInftyBanachAlg (openSector θ)) +
+    (heq : f.val = f₀ + c • (1 : HInftyBanachAlg (openSector θ)) +
       d • sectorResolvent θ (neg_one_notMem_closedSector hθ)) :
     extendedHInftyLimitAtInfty hθ f = c :=
-  (extendedHInftySubalg_decomp_unique hθ0 hθ (mem_extendedHInftySubalg_iff.mp f.2).choose_spec.1
-    hf₀ ((mem_extendedHInftySubalg_iff.mp f.2).choose_spec.2.choose_spec.choose_spec.symm.trans
+  (extendedHInftySubalg_decomp_unique hθ0 hθ
+      (mem_extendedHInftySubalg_iff.mp f.property).choose_spec.1
+    hf₀ ((mem_extendedHInftySubalg_iff.mp
+        f.property).choose_spec.2.choose_spec.choose_spec.symm.trans
       heq)).2.1
 
 /-- Recovery of `extendedHInftyLimitAtZero` from any direct-sum decomposition ($0 < \theta < \pi$).
@@ -144,12 +153,13 @@ theorem extendedHInftyLimitAtInfty_eq_of_decomp (hθ0 : 0 < θ) (hθ : θ < Real
 theorem extendedHInftyLimitAtZero_eq_of_decomp (hθ0 : 0 < θ) (hθ : θ < Real.pi)
     (f : extendedHInftySubalg θ hθ) {f₀ : HInftyBanachAlg (openSector θ)}
     (hf₀ : f₀ ∈ HInftyZeroIdeal θ) {c d : ℂ}
-    (heq : f.1 = f₀ + c • (1 : HInftyBanachAlg (openSector θ)) +
+    (heq : f.val = f₀ + c • (1 : HInftyBanachAlg (openSector θ)) +
       d • sectorResolvent θ (neg_one_notMem_closedSector hθ)) :
     extendedHInftyLimitAtZero hθ f = c - d := by
   obtain ⟨_, hc, hd⟩ := extendedHInftySubalg_decomp_unique hθ0 hθ
-    (mem_extendedHInftySubalg_iff.mp f.2).choose_spec.1 hf₀
-    ((mem_extendedHInftySubalg_iff.mp f.2).choose_spec.2.choose_spec.choose_spec.symm.trans heq)
+    (mem_extendedHInftySubalg_iff.mp f.property).choose_spec.1 hf₀
+    ((mem_extendedHInftySubalg_iff.mp f.property).choose_spec.2.choose_spec.choose_spec.symm.trans
+        heq)
   rw [extendedHInftyLimitAtZero_def]; exact congrArg₂ (· - ·) hc hd
 
 /-- Pointwise evaluation of a decomposed element of $\widetilde{H}^\infty_0(\Sigma_\theta)$ on the
@@ -157,23 +167,23 @@ open sector $\Sigma_\theta$. -/
 lemma bcfZeroExtend_decomp_apply (hθ : θ < Real.pi)
     {f₀ : HInftyBanachAlg (openSector θ)} {c d : ℂ} {z : ℂ} (hz : z ∈ openSector θ) :
     bcfZeroExtend (f₀ + c • (1 : HInftyBanachAlg (openSector θ)) +
-        d • sectorResolvent θ (neg_one_notMem_closedSector hθ)).1 z =
-      bcfZeroExtend f₀.1 z + c + d * (-1 - z)⁻¹ := by
+        d • sectorResolvent θ (neg_one_notMem_closedSector hθ)).val z =
+      bcfZeroExtend f₀.val z + c + d * (-1 - z)⁻¹ := by
   rw [bcfZeroExtend_add_of_mem _ _ hz, bcfZeroExtend_add_of_mem _ _ hz,
     bcfZeroExtend_smul_of_mem _ _ hz, bcfZeroExtend_one_of_mem hz,
     bcfZeroExtend_smul_of_mem _ _ hz,
-    bcfZeroExtend_of_mem (sectorResolvent θ (neg_one_notMem_closedSector hθ)).1 hz,
+    bcfZeroExtend_of_mem (sectorResolvent θ (neg_one_notMem_closedSector hθ)).val hz,
     coe_sectorResolvent_apply, mul_one]
 
 /-- Sector-wide limit at $\infty$: $f(z) \to f(\infty)$ as $\|z\| \to \infty$ in $\Sigma_\theta$. -/
 theorem tendsto_openSector_extendedHInftyLimitAtInfty (hθ0 : 0 < θ) (hθ : θ < Real.pi)
     (f : extendedHInftySubalg θ hθ) :
-    Tendsto (bcfZeroExtend f.1.1) (comap norm atTop ⊓ 𝓟 (openSector θ))
+    Tendsto (bcfZeroExtend f.val.val) (comap norm atTop ⊓ 𝓟 (openSector θ))
       (𝓝 (extendedHInftyLimitAtInfty hθ f)) := by
-  obtain ⟨f₀, hf₀, c, d, hf_eq⟩ := mem_extendedHInftySubalg_iff.mp f.2
+  obtain ⟨f₀, hf₀, c, d, hf_eq⟩ := mem_extendedHInftySubalg_iff.mp f.property
   rw [extendedHInftyLimitAtInfty_eq_of_decomp hθ0 hθ f hf₀ hf_eq]
   obtain ⟨s, hs, M, hM, hb⟩ := isSectorDecay_iff_min_rpow.mp (mem_hInftyZeroIdeal_iff.mp hf₀)
-  have hf₀_lim : Tendsto (bcfZeroExtend f₀.1) (comap norm atTop ⊓ 𝓟 (openSector θ)) (𝓝 0) := by
+  have hf₀_lim : Tendsto (bcfZeroExtend f₀.val) (comap norm atTop ⊓ 𝓟 (openSector θ)) (𝓝 0) := by
     rw [tendsto_zero_iff_norm_tendsto_zero]
     refine squeeze_zero' (Eventually.of_forall fun _ ↦ norm_nonneg _)
       (mem_inf_principal.mpr ((eventually_gt_atTop (0 : ℝ)).comap norm |>.mono fun z _ hzo ↦
@@ -190,20 +200,20 @@ theorem tendsto_openSector_extendedHInftyLimitAtInfty (hθ0 : 0 < θ) (hθ : θ 
     rw [norm_inv, show (-1 : ℂ) - z = -(z + 1) by ring, norm_neg]
     exact inv_anti₀ (by change 2 < ‖z‖ at hz; linarith)
       (by have := norm_sub_norm_le z (-1); simpa [sub_neg_eq_add] using this)
-  exact (show Tendsto (fun z : ℂ ↦ bcfZeroExtend f₀.1 z + c + d * (-1 - z)⁻¹) _ (𝓝 c) by
+  exact (show Tendsto (fun z : ℂ ↦ bcfZeroExtend f₀.val z + c + d * (-1 - z)⁻¹) _ (𝓝 c) by
       simpa using (hf₀_lim.add tendsto_const_nhds).add (hR_lim.const_mul d)).congr'
     (mem_inf_of_right fun z hz ↦ (by
-      change bcfZeroExtend f₀.1 z + c + d * (-1 - z)⁻¹ = bcfZeroExtend f.1.1 z
+      change bcfZeroExtend f₀.val z + c + d * (-1 - z)⁻¹ = bcfZeroExtend f.val.val z
       rw [hf_eq, bcfZeroExtend_decomp_apply hθ hz]))
 
 /-- Sector-wide limit at $0$: $f(z) \to f(0)$ as $z \to 0$ in $\Sigma_\theta$. -/
 theorem tendsto_openSector_extendedHInftyLimitAtZero (hθ0 : 0 < θ) (hθ : θ < Real.pi)
     (f : extendedHInftySubalg θ hθ) :
-    Tendsto (bcfZeroExtend f.1.1) (𝓝[openSector θ] 0) (𝓝 (extendedHInftyLimitAtZero hθ f)) := by
-  obtain ⟨f₀, hf₀, c, d, hf_eq⟩ := mem_extendedHInftySubalg_iff.mp f.2
+    Tendsto (bcfZeroExtend f.val.val) (𝓝[openSector θ] 0) (𝓝 (extendedHInftyLimitAtZero hθ f)) := by
+  obtain ⟨f₀, hf₀, c, d, hf_eq⟩ := mem_extendedHInftySubalg_iff.mp f.property
   rw [extendedHInftyLimitAtZero_eq_of_decomp hθ0 hθ f hf₀ hf_eq]
   obtain ⟨s, hs, M, hM, hb⟩ := isSectorDecay_iff_min_rpow.mp (mem_hInftyZeroIdeal_iff.mp hf₀)
-  have hf₀_lim : Tendsto (bcfZeroExtend f₀.1) (𝓝[openSector θ] 0) (𝓝 0) := by
+  have hf₀_lim : Tendsto (bcfZeroExtend f₀.val) (𝓝[openSector θ] 0) (𝓝 0) := by
     rw [tendsto_zero_iff_norm_tendsto_zero]
     have hupper : Tendsto (fun z : ℂ ↦ M * ‖z‖ ^ s) (𝓝[openSector θ] 0) (𝓝 0) := by
       have h0 : Tendsto (fun z : ℂ ↦ M * ‖z‖ ^ s) (𝓝 0) (𝓝 (M * ‖(0 : ℂ)‖ ^ s)) :=
@@ -219,7 +229,7 @@ theorem tendsto_openSector_extendedHInftyLimitAtZero (hθ0 : 0 < θ) (hθ : θ <
     have ht : Tendsto (fun z : ℂ ↦ (-1 - z)⁻¹) (𝓝 0) (𝓝 (-1 : ℂ)) := by
       simpa using hcont.tendsto
     exact ht.mono_left nhdsWithin_le_nhds
-  exact (show Tendsto (fun z : ℂ ↦ bcfZeroExtend f₀.1 z + c + d * (-1 - z)⁻¹) _ (𝓝 (c - d)) by
+  exact (show Tendsto (fun z : ℂ ↦ bcfZeroExtend f₀.val z + c + d * (-1 - z)⁻¹) _ (𝓝 (c - d)) by
       simpa [sub_eq_add_neg] using (hf₀_lim.add tendsto_const_nhds).add (hR_lim.const_mul d)).congr'
     (eventually_nhdsWithin_of_forall fun z hz ↦ by
       rw [hf_eq, bcfZeroExtend_decomp_apply hθ hz])
@@ -227,7 +237,7 @@ theorem tendsto_openSector_extendedHInftyLimitAtZero (hθ0 : 0 < θ) (hθ : θ <
 /-- Radial limit at $+\infty$: $f(t) \to f(\infty)$ as $t \to +\infty$ along $(0, \infty)$. -/
 theorem tendsto_extendedHInftyLimitAtInfty (hθ0 : 0 < θ) (hθ : θ < Real.pi)
     (f : extendedHInftySubalg θ hθ) :
-    Tendsto (fun t : ℝ ↦ bcfZeroExtend f.1.1 (t : ℂ)) atTop
+    Tendsto (fun t : ℝ ↦ bcfZeroExtend f.val.val (t : ℂ)) atTop
       (𝓝 (extendedHInftyLimitAtInfty hθ f)) :=
   (tendsto_openSector_extendedHInftyLimitAtInfty hθ0 hθ f).comp <| tendsto_inf.mpr
     ⟨tendsto_comap_iff.mpr (tendsto_id.congr' ((eventually_gt_atTop (0 : ℝ)).mono fun t ht ↦ by
@@ -238,7 +248,7 @@ theorem tendsto_extendedHInftyLimitAtInfty (hθ0 : 0 < θ) (hθ : θ < Real.pi)
 /-- Radial limit at $0^+$: $f(t) \to f(0)$ as $t \to 0^+$ along $(0, \infty)$. -/
 theorem tendsto_extendedHInftyLimitAtZero (hθ0 : 0 < θ) (hθ : θ < Real.pi)
     (f : extendedHInftySubalg θ hθ) :
-    Tendsto (fun t : ℝ ↦ bcfZeroExtend f.1.1 (t : ℂ)) (𝓝[>] 0)
+    Tendsto (fun t : ℝ ↦ bcfZeroExtend f.val.val (t : ℂ)) (𝓝[>] 0)
       (𝓝 (extendedHInftyLimitAtZero hθ f)) :=
   (tendsto_openSector_extendedHInftyLimitAtZero hθ0 hθ f).comp <| tendsto_nhdsWithin_iff.mpr
     ⟨by
@@ -249,16 +259,16 @@ theorem tendsto_extendedHInftyLimitAtZero (hθ0 : 0 < θ) (hθ : θ < Real.pi)
 
 private lemma lim_ops {l : Filter ℝ} [l.NeBot] (hθ0 : 0 < θ) (hθ : θ < Real.pi)
     {L : extendedHInftySubalg θ hθ → ℂ}
-    (hL : ∀ f, Tendsto (fun t : ℝ ↦ bcfZeroExtend f.1.1 (t : ℂ)) l (𝓝 (L f)))
+    (hL : ∀ f, Tendsto (fun t : ℝ ↦ bcfZeroExtend f.val.val (t : ℂ)) l (𝓝 (L f)))
     (hpos : ∀ᶠ t : ℝ in l, 0 < t) :
     (∀ f g, L (f + g) = L f + L g) ∧ (∀ f g, L (f * g) = L f * L g) ∧
     (∀ (a : ℂ) f, L (a • f) = a * L f) :=
   ⟨fun f g ↦ tendsto_nhds_unique ((hL (f + g)).congr' (hpos.mono fun _ ht ↦
-      bcfZeroExtend_add_of_mem f.1 g.1 (ofReal_mem_openSector ht hθ0))) ((hL f).add (hL g)),
+      bcfZeroExtend_add_of_mem f.val g.val (ofReal_mem_openSector ht hθ0))) ((hL f).add (hL g)),
     fun f g ↦ tendsto_nhds_unique ((hL (f * g)).congr' (hpos.mono fun _ ht ↦
-      bcfZeroExtend_mul_of_mem f.1 g.1 (ofReal_mem_openSector ht hθ0))) ((hL f).mul (hL g)),
+      bcfZeroExtend_mul_of_mem f.val g.val (ofReal_mem_openSector ht hθ0))) ((hL f).mul (hL g)),
     fun a f ↦ tendsto_nhds_unique ((hL (a • f)).congr' (hpos.mono fun _ ht ↦
-      bcfZeroExtend_smul_of_mem a f.1 (ofReal_mem_openSector ht hθ0))) ((hL f).const_mul a)⟩
+      bcfZeroExtend_smul_of_mem a f.val (ofReal_mem_openSector ht hθ0))) ((hL f).const_mul a)⟩
 
 @[simp]
 lemma extendedHInftyLimitAtInfty_one (hθ0 : 0 < θ) (hθ : θ < Real.pi) :
@@ -394,7 +404,7 @@ lemma extendedHInftyEval_zero_arg (hθ0 : 0 < θ) (hθ : θ < Real.pi) (z : OneP
     by_cases hw0 : w = 0
     · subst hw0; simp [hθ0]
     · rw [extendedHInftyEval_coe_of_ne_zero hθ 0 hw0]
-      change bcfZeroExtend (0 : HInftyBanachAlg (openSector θ)).1 w = 0
+      change bcfZeroExtend (0 : HInftyBanachAlg (openSector θ)).val w = 0
       by_cases hw : w ∈ openSector θ
       · rw [bcfZeroExtend_of_mem _ hw]; rfl
       · exact bcfZeroExtend_of_notMem _ hw
@@ -410,7 +420,7 @@ lemma extendedHInftyEval_add (hθ0 : 0 < θ) (hθ : θ < Real.pi)
     · subst hw0; simp [hθ0]
     · simp only [extendedHInftyEval_coe_of_ne_zero hθ _ hw0]
       by_cases hw : w ∈ openSector θ
-      · exact bcfZeroExtend_add_of_mem f.1 g.1 hw
+      · exact bcfZeroExtend_add_of_mem f.val g.val hw
       · simp [bcfZeroExtend_of_notMem _ hw]
 
 /-- Multiplicativity of `extendedHInftyEval` at every point of `OnePoint ℂ`. -/
@@ -424,7 +434,7 @@ lemma extendedHInftyEval_mul (hθ0 : 0 < θ) (hθ : θ < Real.pi)
     · subst hw0; simp [hθ0]
     · simp only [extendedHInftyEval_coe_of_ne_zero hθ _ hw0]
       by_cases hw : w ∈ openSector θ
-      · exact bcfZeroExtend_mul_of_mem f.1 g.1 hw
+      · exact bcfZeroExtend_mul_of_mem f.val g.val hw
       · simp [bcfZeroExtend_of_notMem _ hw]
 
 /-- `ℂ`-linearity of `extendedHInftyEval` under scalar multiplication. -/
@@ -438,7 +448,7 @@ lemma extendedHInftyEval_smul (hθ0 : 0 < θ) (hθ : θ < Real.pi)
     · subst hw0; simp [hθ0]
     · simp only [extendedHInftyEval_coe_of_ne_zero hθ _ hw0]
       by_cases hw : w ∈ openSector θ
-      · exact bcfZeroExtend_smul_of_mem a f.1 hw
+      · exact bcfZeroExtend_smul_of_mem a f.val hw
       · simp [bcfZeroExtend_of_notMem _ hw]
 
 /-- Extended evaluation at any point $z \in \Sigma_\theta \cup \{0, \infty\}$ as a unital
@@ -473,7 +483,7 @@ lemma extendedHInftyEval_sectorResolvent (hθ0 : 0 < θ) (hθ : θ < Real.pi)
   · simp [hθ0]
   · simp [hθ0]
   · rw [extendedHInftyEval_coe_of_mem_openSector hθ _ hw,
-      bcfZeroExtend_of_mem (sectorResolvent θ hζ).1 hw, coe_sectorResolvent_apply]
+      bcfZeroExtend_of_mem (sectorResolvent θ hζ).val hw, coe_sectorResolvent_apply]
 
 end ExtendedEval
 
@@ -504,12 +514,8 @@ lemma shiftLinearMap_apply (A : X →ₗ.[ℂ] X) (z : ℂ) (x : A.domain) :
 
 /-- $z \in \sigma_{\mathrm{p}}(A)$ iff $z I - A : D(A) \to X$ fails to be injective. -/
 lemma mem_pointSpectrum_iff_not_injective_shiftLinearMap (A : X →ₗ.[ℂ] X) (z : ℂ) :
-    z ∈ A.pointSpectrum ↔ ¬ Function.Injective (A.shiftLinearMap z) := by
-  rw [mem_pointSpectrum_iff, ← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]; push Not
-  exact ⟨fun ⟨x, hx0, hAx⟩ ↦ ⟨x, by rw [LinearMap.mem_ker, shiftLinearMap_apply, hAx, sub_self],
-      fun h0 ↦ hx0 (by simpa using congrArg Subtype.val h0)⟩,
-    fun ⟨x, hxker, hx0⟩ ↦ ⟨x, fun h0 ↦ hx0 (Subtype.ext h0),
-      (sub_eq_zero.mp (LinearMap.mem_ker.mp hxker)).symm⟩⟩
+    z ∈ A.pointSpectrum ↔ ¬ Function.Injective (A.shiftLinearMap z) :=
+  LinearPMap.mem_pointSpectrum_iff
 
 /-- An unbounded shift $z I - A : D(A) \to X$ is **Fredholm** if its range is closed in $X$ and
 both its kernel and cokernel are finite-dimensional. -/
@@ -612,26 +618,26 @@ private lemma range_shiftLinearMap_toPMap (T : X →L[ℂ] X) (z : ℂ) :
     refine ⟨-(x : X), ?_⟩
     have hx' : z • (x : X) - T (x : X) = y := hx
     change T (-(x : X)) - z • -(x : X) = y
-    rw [_root_.map_neg, smul_neg, sub_neg_eq_add, add_comm, ← sub_eq_add_neg]; exact hx'
+    rw [_root_.map_neg, _root_.smul_neg, sub_neg_eq_add, add_comm, ← sub_eq_add_neg]; exact hx'
   · rintro ⟨x, hx⟩
     refine ⟨⟨-x, Submodule.mem_top⟩, ?_⟩
     have hx' : T x - z • x = y := hx
     change z • -x - T (-x) = y
-    rw [smul_neg, _root_.map_neg, sub_neg_eq_add, add_comm, ← sub_eq_add_neg]; exact hx'
+    rw [_root_.smul_neg, _root_.map_neg, sub_neg_eq_add, add_comm, ← sub_eq_add_neg]; exact hx'
 
 private def kerShiftToPMapEquiv (T : X →L[ℂ] X) (z : ℂ) :
     LinearMap.ker ((T.toLinearMap.toPMap ⊤).shiftLinearMap z) ≃ₗ[ℂ]
       LinearMap.ker (T - z • (1 : X →L[ℂ] X)).toLinearMap :=
   LinearEquiv.ofLinearMap
-    { toFun := fun x ↦ ⟨(x.1 : X), by
-        have h : z • (x.1 : X) - T (x.1 : X) = 0 := LinearMap.mem_ker.mp x.2
-        change T (x.1 : X) - z • (x.1 : X) = 0
+    { toFun := fun x ↦ ⟨(x.val : X), by
+        have h : z • (x.val : X) - T (x.val : X) = 0 := LinearMap.mem_ker.mp x.property
+        change T (x.val : X) - z • (x.val : X) = 0
         exact sub_eq_zero.mpr (sub_eq_zero.mp h).symm⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
-    { toFun := fun x ↦ ⟨⟨x.1, Submodule.mem_top⟩, by
-        have h : T x.1 - z • x.1 = 0 := LinearMap.mem_ker.mp x.2
-        change z • x.1 - T x.1 = 0
+    { toFun := fun x ↦ ⟨⟨x.val, Submodule.mem_top⟩, by
+        have h : T x.val - z • x.val = 0 := LinearMap.mem_ker.mp x.property
+        change z • x.val - T x.val = 0
         exact sub_eq_zero.mpr (sub_eq_zero.mp h).symm⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
@@ -671,26 +677,7 @@ theorem extendedSpectrum_toPMap_eq (T : X →L[ℂ] X) :
     exact ⟨rfl, T, fun _ ↦ rfl⟩
   | coe z =>
     simp only [coe_mem_extendedSpectrum_iff, Set.mem_image, OnePoint.coe_eq_coe, exists_eq_right,
-      mem_spectrum_iff, spectrum.mem_iff, not_iff_not]
-    refine ⟨fun hres ↦ ?_, fun hu ↦ ?_⟩
-    · refine ⟨⟨z • (1 : X →L[ℂ] X) - T, (T.toLinearMap.toPMap ⊤).resolvent z, ?_, ?_⟩, ?_⟩
-      · ext x; simpa [ContinuousLinearMap.mul_def, ContinuousLinearMap.one_def] using
-          smul_sub_apply_resolvent hres x
-      · ext x; simpa [ContinuousLinearMap.mul_def, ContinuousLinearMap.one_def] using
-          resolvent_smul_sub_apply hres ⟨x, Submodule.mem_top⟩
-      · rw [Algebra.algebraMap_eq_smul_one]
-    · obtain ⟨U, hU⟩ := hu
-      have hU_app : ∀ v : X, (U : X →L[ℂ] X) v = z • v - T v := fun v ↦ by
-        rw [hU, _root_.sub_apply, Algebra.algebraMap_eq_smul_one, _root_.smul_apply,
-          ContinuousLinearMap.one_def, ContinuousLinearMap.id_apply]
-      refine mem_resolventSet_iff.mpr ⟨(↑U⁻¹ : X →L[ℂ] X), fun _ ↦ Submodule.mem_top,
-        fun y ↦ ?_, fun x ↦ ?_⟩
-      · change z • (↑U⁻¹ : X →L[ℂ] X) y - T ((↑U⁻¹ : X →L[ℂ] X) y) = y
-        rw [← hU_app, ← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.mul_def,
-          Units.mul_inv, ContinuousLinearMap.one_def, ContinuousLinearMap.id_apply]
-      · change (↑U⁻¹ : X →L[ℂ] X) (z • (x : X) - T (x : X)) = (x : X)
-        rw [← hU_app, ← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.mul_def,
-          Units.inv_mul, ContinuousLinearMap.one_def, ContinuousLinearMap.id_apply]
+      ContinuousLinearMap.spectrum_toPMap_top]
 
 /-- For a globally defined bounded operator $T \in \mathcal{B}(X)$ on a Banach space $X$, the
 extended essential spectrum agrees with the embedded bounded essential spectrum. -/
@@ -714,30 +701,30 @@ variable {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℂ Y]
 private def domainEquivOfConj {A : X →ₗ.[ℂ] X} {B : Y →ₗ.[ℂ] Y} (e : X ≃L[ℂ] Y)
     (hdom : B.domain = A.domain.map e.toLinearMap) : A.domain ≃ₗ[ℂ] B.domain :=
   LinearEquiv.ofLinearMap
-    { toFun := fun x ↦ ⟨e x.1, hdom ▸ ⟨x.1, x.2, rfl⟩⟩
+    { toFun := fun x ↦ ⟨e x.val, hdom ▸ ⟨x.val, x.property, rfl⟩⟩
       map_add' := fun _ _ ↦ Subtype.ext (_root_.map_add e _ _)
       map_smul' := fun _ _ ↦ Subtype.ext (_root_.map_smul e _ _) }
-    { toFun := fun y ↦ ⟨e.symm y.1, by
-        obtain ⟨x, hx, hxy⟩ := (hdom ▸ y.2 : y.1 ∈ A.domain.map e.toLinearMap)
-        have h : e.symm y.1 = x := by rw [← hxy]; exact e.symm_apply_apply x
+    { toFun := fun y ↦ ⟨e.symm y.val, by
+        obtain ⟨x, hx, hxy⟩ := (hdom ▸ y.property : y.val ∈ A.domain.map e.toLinearMap)
+        have h : e.symm y.val = x := by rw [← hxy]; exact e.symm_apply_apply x
         exact h ▸ hx⟩
       map_add' := fun _ _ ↦ Subtype.ext (_root_.map_add e.symm _ _)
       map_smul' := fun _ _ ↦ Subtype.ext (_root_.map_smul e.symm _ _) }
-    (by ext y; exact e.apply_symm_apply y.1)
-    (by ext x; exact e.symm_apply_apply x.1)
+    (by ext y; exact e.apply_symm_apply y.val)
+    (by ext x; exact e.symm_apply_apply x.val)
 
 private lemma shiftLinearMap_conj {A : X →ₗ.[ℂ] X} {B : Y →ₗ.[ℂ] Y} (e : X ≃L[ℂ] Y)
     (hdom : B.domain = A.domain.map e.toLinearMap)
-    (hconj : ∀ x : A.domain, B ⟨e x.1, hdom ▸ ⟨x.1, x.2, rfl⟩⟩ = e (A x)) (z : ℂ) :
+    (hconj : ∀ x : A.domain, B ⟨e x.val, hdom ▸ ⟨x.val, x.property, rfl⟩⟩ = e (A x)) (z : ℂ) :
     (B.shiftLinearMap z).comp (domainEquivOfConj e hdom).toLinearMap =
       e.toLinearMap.comp (A.shiftLinearMap z) := by
-  ext x; change z • e x.1 - B ⟨e x.1, _⟩ = e (z • x.1 - A x)
+  ext x; change z • e x.val - B ⟨e x.val, _⟩ = e (z • x.val - A x)
   rw [hconj x, _root_.map_sub, _root_.map_smul]
 
 /-- Similarity invariance of the point spectrum under a `ContinuousLinearEquiv`. -/
 theorem pointSpectrum_eq_of_conj {A : X →ₗ.[ℂ] X} {B : Y →ₗ.[ℂ] Y} (e : X ≃L[ℂ] Y)
     (hdom : B.domain = A.domain.map e.toLinearMap)
-    (hconj : ∀ x : A.domain, B ⟨e x.1, hdom ▸ ⟨x.1, x.2, rfl⟩⟩ = e (A x)) :
+    (hconj : ∀ x : A.domain, B ⟨e x.val, hdom ▸ ⟨x.val, x.property, rfl⟩⟩ = e (A x)) :
     B.pointSpectrum = A.pointSpectrum := by
   ext z; rw [mem_pointSpectrum_iff_not_injective_shiftLinearMap,
     mem_pointSpectrum_iff_not_injective_shiftLinearMap, not_iff_not]
@@ -753,7 +740,7 @@ theorem pointSpectrum_eq_of_conj {A : X →ₗ.[ℂ] X} {B : Y →ₗ.[ℂ] Y} (
 
 private lemma range_shiftLinearMap_conj {A : X →ₗ.[ℂ] X} {B : Y →ₗ.[ℂ] Y} (e : X ≃L[ℂ] Y)
     (hdom : B.domain = A.domain.map e.toLinearMap)
-    (hconj : ∀ x : A.domain, B ⟨e x.1, hdom ▸ ⟨x.1, x.2, rfl⟩⟩ = e (A x)) (z : ℂ) :
+    (hconj : ∀ x : A.domain, B ⟨e x.val, hdom ▸ ⟨x.val, x.property, rfl⟩⟩ = e (A x)) (z : ℂ) :
     LinearMap.range (B.shiftLinearMap z) = (LinearMap.range (A.shiftLinearMap z)).map e.toLinearMap
     := by
   rw [← LinearMap.range_comp_of_range_eq_top _ (LinearEquiv.range (domainEquivOfConj e hdom)),
@@ -761,29 +748,29 @@ private lemma range_shiftLinearMap_conj {A : X →ₗ.[ℂ] X} {B : Y →ₗ.[�
 
 private def kerShiftEquivOfConj {A : X →ₗ.[ℂ] X} {B : Y →ₗ.[ℂ] Y} (e : X ≃L[ℂ] Y)
     (hdom : B.domain = A.domain.map e.toLinearMap)
-    (hconj : ∀ x : A.domain, B ⟨e x.1, hdom ▸ ⟨x.1, x.2, rfl⟩⟩ = e (A x)) (z : ℂ) :
+    (hconj : ∀ x : A.domain, B ⟨e x.val, hdom ▸ ⟨x.val, x.property, rfl⟩⟩ = e (A x)) (z : ℂ) :
     LinearMap.ker (A.shiftLinearMap z) ≃ₗ[ℂ] LinearMap.ker (B.shiftLinearMap z) :=
   LinearEquiv.ofLinearMap
-    { toFun := fun x ↦ ⟨domainEquivOfConj e hdom x.1, by
-        have h := LinearMap.congr_fun (shiftLinearMap_conj e hdom hconj z) x.1
-        rw [LinearMap.mem_ker]; change (B.shiftLinearMap z) (domainEquivOfConj e hdom x.1) = 0
+    { toFun := fun x ↦ ⟨domainEquivOfConj e hdom x.val, by
+        have h := LinearMap.congr_fun (shiftLinearMap_conj e hdom hconj z) x.val
+        rw [LinearMap.mem_ker]; change (B.shiftLinearMap z) (domainEquivOfConj e hdom x.val) = 0
         exact h.trans (by
-          change e ((A.shiftLinearMap z) x.1) = 0
-          rw [LinearMap.mem_ker.mp x.2, _root_.map_zero])⟩
+          change e ((A.shiftLinearMap z) x.val) = 0
+          rw [LinearMap.mem_ker.mp x.property, _root_.map_zero])⟩
       map_add' := fun _ _ ↦ Subtype.ext (_root_.map_add (domainEquivOfConj e hdom) _ _)
       map_smul' := fun _ _ ↦ Subtype.ext (_root_.map_smul (domainEquivOfConj e hdom) _ _) }
-    { toFun := fun y ↦ ⟨(domainEquivOfConj e hdom).symm y.1, by
+    { toFun := fun y ↦ ⟨(domainEquivOfConj e hdom).symm y.val, by
         have h := LinearMap.congr_fun (shiftLinearMap_conj e hdom hconj z)
-          ((domainEquivOfConj e hdom).symm y.1)
-        have h' : e ((A.shiftLinearMap z) ((domainEquivOfConj e hdom).symm y.1)) = 0 := by
+          ((domainEquivOfConj e hdom).symm y.val)
+        have h' : e ((A.shiftLinearMap z) ((domainEquivOfConj e hdom).symm y.val)) = 0 := by
           change (e.toLinearMap.comp (A.shiftLinearMap z)) _ = 0
           rw [← h, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
-          exact LinearMap.mem_ker.mp y.2
+          exact LinearMap.mem_ker.mp y.property
         exact LinearMap.mem_ker.mpr (e.injective (h'.trans (_root_.map_zero e).symm))⟩
       map_add' := fun _ _ ↦ Subtype.ext (_root_.map_add (domainEquivOfConj e hdom).symm _ _)
       map_smul' := fun _ _ ↦ Subtype.ext (_root_.map_smul (domainEquivOfConj e hdom).symm _ _) }
-    (by ext y; exact congrArg Subtype.val (LinearEquiv.apply_symm_apply _ y.1))
-    (by ext x; exact congrArg Subtype.val (LinearEquiv.symm_apply_apply _ x.1))
+    (by ext y; exact congrArg Subtype.val (LinearEquiv.apply_symm_apply _ y.val))
+    (by ext x; exact congrArg Subtype.val (LinearEquiv.symm_apply_apply _ x.val))
 
 private def quotientMapEquiv (e : X ≃L[ℂ] Y) (S : Submodule ℂ X) :
     (X ⧸ S) ≃ₗ[ℂ] (Y ⧸ S.map e.toLinearMap) :=
@@ -803,7 +790,7 @@ private def quotientMapEquiv (e : X ≃L[ℂ] Y) (S : Submodule ℂ X) :
 /-- Similarity invariance of Fredholm shifts under a `ContinuousLinearEquiv`. -/
 theorem isFredholmShift_iff_of_conj {A : X →ₗ.[ℂ] X} {B : Y →ₗ.[ℂ] Y} (e : X ≃L[ℂ] Y)
     (hdom : B.domain = A.domain.map e.toLinearMap)
-    (hconj : ∀ x : A.domain, B ⟨e x.1, hdom ▸ ⟨x.1, x.2, rfl⟩⟩ = e (A x)) (z : ℂ) :
+    (hconj : ∀ x : A.domain, B ⟨e x.val, hdom ▸ ⟨x.val, x.property, rfl⟩⟩ = e (A x)) (z : ℂ) :
     B.IsFredholmShift z ↔ A.IsFredholmShift z := by
   rw [isFredholmShift_iff, isFredholmShift_iff, range_shiftLinearMap_conj e hdom hconj z]
   have hcl : _root_.IsClosed (((LinearMap.range (A.shiftLinearMap z)).map e.toLinearMap) : Set Y) ↔
@@ -824,7 +811,7 @@ theorem isFredholmShift_iff_of_conj {A : X →ₗ.[ℂ] X} {B : Y →ₗ.[ℂ] Y
 /-- Similarity invariance of the Fredholm index under a `ContinuousLinearEquiv`. -/
 theorem fredholmIndex_eq_of_conj {A : X →ₗ.[ℂ] X} {B : Y →ₗ.[ℂ] Y} (e : X ≃L[ℂ] Y)
     (hdom : B.domain = A.domain.map e.toLinearMap)
-    (hconj : ∀ x : A.domain, B ⟨e x.1, hdom ▸ ⟨x.1, x.2, rfl⟩⟩ = e (A x)) (z : ℂ) :
+    (hconj : ∀ x : A.domain, B ⟨e x.val, hdom ▸ ⟨x.val, x.property, rfl⟩⟩ = e (A x)) (z : ℂ) :
     B.fredholmIndex z = A.fredholmIndex z := by
   rw [fredholmIndex_def, fredholmIndex_def, range_shiftLinearMap_conj e hdom hconj z,
     (kerShiftEquivOfConj e hdom hconj z).finrank_eq.symm,
@@ -833,7 +820,7 @@ theorem fredholmIndex_eq_of_conj {A : X →ₗ.[ℂ] X} {B : Y →ₗ.[ℂ] Y} (
 /-- Similarity invariance of the essential spectrum under a `ContinuousLinearEquiv`. -/
 theorem essentialSpectrum_eq_of_conj {A : X →ₗ.[ℂ] X} {B : Y →ₗ.[ℂ] Y} (e : X ≃L[ℂ] Y)
     (hdom : B.domain = A.domain.map e.toLinearMap)
-    (hconj : ∀ x : A.domain, B ⟨e x.1, hdom ▸ ⟨x.1, x.2, rfl⟩⟩ = e (A x)) :
+    (hconj : ∀ x : A.domain, B ⟨e x.val, hdom ▸ ⟨x.val, x.property, rfl⟩⟩ = e (A x)) :
     B.essentialSpectrum = A.essentialSpectrum := by
   ext z; rw [mem_essentialSpectrum_iff, mem_essentialSpectrum_iff,
     isFredholmShift_iff_of_conj e hdom hconj z]
@@ -841,7 +828,7 @@ theorem essentialSpectrum_eq_of_conj {A : X →ₗ.[ℂ] X} {B : Y →ₗ.[ℂ] 
 /-- Similarity invariance of the extended spectrum under a `ContinuousLinearEquiv`. -/
 theorem extendedSpectrum_eq_of_conj {A : X →ₗ.[ℂ] X} {B : Y →ₗ.[ℂ] Y} (e : X ≃L[ℂ] Y)
     (hdom : B.domain = A.domain.map e.toLinearMap)
-    (hconj : ∀ x : A.domain, B ⟨e x.1, hdom ▸ ⟨x.1, x.2, rfl⟩⟩ = e (A x)) :
+    (hconj : ∀ x : A.domain, B ⟨e x.val, hdom ▸ ⟨x.val, x.property, rfl⟩⟩ = e (A x)) :
     B.extendedSpectrum = A.extendedSpectrum := by
   ext w; cases w with
   | infty =>
@@ -854,14 +841,14 @@ theorem extendedSpectrum_eq_of_conj {A : X →ₗ.[ℂ] X} {B : Y →ₗ.[ℂ] Y
                  have heq' : e x' = e x := heq
                  exact (e.injective heq') ▸ hx',
         e.symm.toContinuousLinearMap.comp (T.comp e.toContinuousLinearMap), fun x ↦ by
-          change A x = e.symm (T (e x.1))
-          rw [← hT ⟨e x.1, hdom ▸ ⟨x.1, x.2, rfl⟩⟩, hconj x, e.symm_apply_apply]⟩
+          change A x = e.symm (T (e x.val))
+          rw [← hT ⟨e x.val, hdom ▸ ⟨x.val, x.property, rfl⟩⟩, hconj x, e.symm_apply_apply]⟩
     · rintro ⟨hAtop, T, hT⟩
       refine ⟨by rw [hdom, hAtop]; ext y; simp only [Submodule.mem_map, Submodule.mem_top, true_and,
                    Submodule.mem_top, iff_true]; exact ⟨e.symm y, e.apply_symm_apply y⟩,
         e.toContinuousLinearMap.comp (T.comp e.symm.toContinuousLinearMap), fun y ↦ by
-          obtain ⟨x, hx, hxy⟩ := (hdom ▸ y.2 : y.1 ∈ A.domain.map e.toLinearMap)
-          have hxy' : e x = y.1 := hxy
+          obtain ⟨x, hx, hxy⟩ := (hdom ▸ y.property : y.val ∈ A.domain.map e.toLinearMap)
+          have hxy' : e x = y.val := hxy
           have hy_eq : y = ⟨e x, hdom ▸ ⟨x, hx, rfl⟩⟩ := Subtype.ext hxy'.symm
           rw [hy_eq, hconj ⟨x, hx⟩, hT ⟨x, hx⟩]
           change e (T x) = e (T (e.symm (e x)))
@@ -879,12 +866,12 @@ theorem extendedSpectrum_eq_of_conj {A : X →ₗ.[ℂ] X} {B : Y →ₗ.[ℂ] Y
         have hxx'' : e x' = B.resolvent z (e x) := hxx'
         change e.symm (B.resolvent z (e x)) ∈ A.domain
         rw [← hxx'', e.symm_apply_apply]; exact hx'
-      refine mem_resolventSet_iff.mpr ⟨R, hR_mem, fun x ↦ ?_, fun x ↦ ?_⟩
+      refine mem_continuousResolventSet_iff.mpr ⟨R, hR_mem, fun x ↦ ?_, fun x ↦ ?_⟩
       · set v : B.domain := ⟨B.resolvent z (e x), resolvent_mem_domain hB (e x)⟩
-        obtain ⟨x', hx', hxx'⟩ := (hdom ▸ v.2 : v.1 ∈ A.domain.map e.toLinearMap)
-        have hxx'' : e x' = v.1 := hxx'
+        obtain ⟨x', hx', hxx'⟩ := (hdom ▸ v.property : v.val ∈ A.domain.map e.toLinearMap)
+        have hxx'' : e x' = v.val := hxx'
         have hv_eq : v = ⟨e x', hdom ▸ ⟨x', hx', rfl⟩⟩ := Subtype.ext hxx''.symm
-        have h1 : R x = x' := by change e.symm v.1 = x'; rw [← hxx'', e.symm_apply_apply]
+        have h1 : R x = x' := by change e.symm v.val = x'; rw [← hxx'', e.symm_apply_apply]
         have h2 := smul_sub_apply_resolvent hB (e x)
         have h3 : z • x' - A ⟨x', hx'⟩ = x := e.injective (by
           rw [_root_.map_sub, _root_.map_smul, ← hconj ⟨x', hx'⟩, ← hv_eq, hxx'']; exact h2)
@@ -892,9 +879,10 @@ theorem extendedSpectrum_eq_of_conj {A : X →ₗ.[ℂ] X} {B : Y →ₗ.[ℂ] Y
         rw [hsub, h1]; exact h3
       · change e.symm (B.resolvent z (e (z • (x : X) - A x))) = (x : X)
         rw [_root_.map_sub, _root_.map_smul, ← hconj x,
-          resolvent_smul_sub_apply hB ⟨e x.1, hdom ▸ ⟨x.1, x.2, rfl⟩⟩, e.symm_apply_apply]
+          resolvent_smul_sub_apply hB ⟨e x.val, hdom ▸ ⟨x.val, x.property, rfl⟩⟩,
+          e.symm_apply_apply]
     · intro hA
-      refine mem_resolventSet_iff.mpr
+      refine mem_continuousResolventSet_iff.mpr
         ⟨e.toContinuousLinearMap.comp ((A.resolvent z).comp e.symm.toContinuousLinearMap),
           fun y ↦ hdom ▸ ⟨A.resolvent z (e.symm y), resolvent_mem_domain hA (e.symm y), rfl⟩,
           fun y ↦ by
@@ -903,8 +891,8 @@ theorem extendedSpectrum_eq_of_conj {A : X →ₗ.[ℂ] X} {B : Y →ₗ.[ℂ] Y
               ← _root_.map_smul e, ← _root_.map_sub e, smul_sub_apply_resolvent hA (e.symm y),
               e.apply_symm_apply],
           fun y ↦ by
-            obtain ⟨x, hx, hxy⟩ := (hdom ▸ y.2 : y.1 ∈ A.domain.map e.toLinearMap)
-            have hxy' : e x = y.1 := hxy
+            obtain ⟨x, hx, hxy⟩ := (hdom ▸ y.property : y.val ∈ A.domain.map e.toLinearMap)
+            have hxy' : e x = y.val := hxy
             have hy_eq : y = ⟨e x, hdom ▸ ⟨x, hx, rfl⟩⟩ := Subtype.ext hxy'.symm
             rw [hy_eq, hconj ⟨x, hx⟩]
             change e (A.resolvent z (e.symm (z • e x - e (A ⟨x, hx⟩)))) = e x
@@ -914,7 +902,7 @@ theorem extendedSpectrum_eq_of_conj {A : X →ₗ.[ℂ] X} {B : Y →ₗ.[ℂ] Y
 /-- Similarity invariance of the extended essential spectrum under a `ContinuousLinearEquiv`. -/
 theorem extendedEssentialSpectrum_eq_of_conj {A : X →ₗ.[ℂ] X} {B : Y →ₗ.[ℂ] Y} (e : X ≃L[ℂ] Y)
     (hdom : B.domain = A.domain.map e.toLinearMap)
-    (hconj : ∀ x : A.domain, B ⟨e x.1, hdom ▸ ⟨x.1, x.2, rfl⟩⟩ = e (A x)) :
+    (hconj : ∀ x : A.domain, B ⟨e x.val, hdom ▸ ⟨x.val, x.property, rfl⟩⟩ = e (A x)) :
     B.extendedEssentialSpectrum = A.extendedEssentialSpectrum := by
   ext w; cases w with
   | infty =>
@@ -931,7 +919,7 @@ end Similarity
 /-! #### Normalized-resolvent reduction -/
 
 private noncomputable def resolventDomainLinearEquiv {A : X →ₗ.[ℂ] X} {ζ : ℂ}
-    (hζ : ζ ∈ A.resolventSet) : X ≃ₗ[ℂ] A.domain where
+    (hζ : ζ ∈ A.continuousResolventSet) : X ≃ₗ[ℂ] A.domain where
   toFun y := ⟨A.resolvent ζ y, resolvent_mem_domain hζ y⟩
   invFun x := ζ • (x : X) - A x
   left_inv y := smul_sub_apply_resolvent hζ y
@@ -940,7 +928,7 @@ private noncomputable def resolventDomainLinearEquiv {A : X →ₗ.[ℂ] X} {ζ 
   map_smul' c y := Subtype.ext (_root_.map_smul (A.resolvent ζ) c y)
 
 private lemma shiftLinearMap_comp_resolventDomainLinearEquiv {A : X →ₗ.[ℂ] X} {ζ : ℂ}
-    (hζ : ζ ∈ A.resolventSet) (z : ℂ) :
+    (hζ : ζ ∈ A.continuousResolventSet) (z : ℂ) :
     (A.shiftLinearMap z).comp (resolventDomainLinearEquiv hζ).toLinearMap =
       ((z - ζ) • A.resolvent ζ + ContinuousLinearMap.id ℂ X).toLinearMap := by
   ext y; change z • A.resolvent ζ y - A ⟨A.resolvent ζ y, resolvent_mem_domain hζ y⟩ =
@@ -950,35 +938,36 @@ private lemma shiftLinearMap_comp_resolventDomainLinearEquiv {A : X →ₗ.[ℂ]
 
 /-- Range equality: $\mathrm{ran}(z I - A) = \mathrm{ran}((z - \zeta) R(\zeta, A) + I)$. -/
 theorem range_shiftLinearMap_eq_range_normalizedShift {A : X →ₗ.[ℂ] X} {ζ : ℂ}
-    (hζ : ζ ∈ A.resolventSet) (z : ℂ) :
+    (hζ : ζ ∈ A.continuousResolventSet) (z : ℂ) :
     LinearMap.range (A.shiftLinearMap z) =
       LinearMap.range ((z - ζ) • A.resolvent ζ + ContinuousLinearMap.id ℂ X).toLinearMap := by
   rw [← shiftLinearMap_comp_resolventDomainLinearEquiv hζ z,
     LinearMap.range_comp_of_range_eq_top _ (LinearEquiv.range _)]
 
 private noncomputable def kerNormalizedShiftEquivKerShift {A : X →ₗ.[ℂ] X} {ζ : ℂ}
-    (hζ : ζ ∈ A.resolventSet) (z : ℂ) :
+    (hζ : ζ ∈ A.continuousResolventSet) (z : ℂ) :
     LinearMap.ker ((z - ζ) • A.resolvent ζ + ContinuousLinearMap.id ℂ X).toLinearMap ≃ₗ[ℂ]
       LinearMap.ker (A.shiftLinearMap z) :=
   LinearEquiv.ofLinearMap
-    { toFun := fun y ↦ ⟨resolventDomainLinearEquiv hζ y.1,
-        (LinearMap.congr_fun (shiftLinearMap_comp_resolventDomainLinearEquiv hζ z) y.1).trans
-          (LinearMap.mem_ker.mp y.2)⟩
+    { toFun := fun y ↦ ⟨resolventDomainLinearEquiv hζ y.val,
+        (LinearMap.congr_fun (shiftLinearMap_comp_resolventDomainLinearEquiv hζ z) y.val).trans
+          (LinearMap.mem_ker.mp y.property)⟩
       map_add' := fun _ _ ↦ Subtype.ext (_root_.map_add (resolventDomainLinearEquiv hζ) _ _)
       map_smul' := fun _ _ ↦ Subtype.ext (_root_.map_smul (resolventDomainLinearEquiv hζ) _ _) }
-    { toFun := fun x ↦ ⟨(resolventDomainLinearEquiv hζ).symm x.1, by
+    { toFun := fun x ↦ ⟨(resolventDomainLinearEquiv hζ).symm x.val, by
         have h := LinearMap.congr_fun (shiftLinearMap_comp_resolventDomainLinearEquiv hζ z)
-          ((resolventDomainLinearEquiv hζ).symm x.1)
+          ((resolventDomainLinearEquiv hζ).symm x.val)
         rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply] at h
-        exact h.symm.trans (LinearMap.mem_ker.mp x.2)⟩
+        exact h.symm.trans (LinearMap.mem_ker.mp x.property)⟩
       map_add' := fun _ _ ↦ Subtype.ext (_root_.map_add (resolventDomainLinearEquiv hζ).symm _ _)
       map_smul' := fun _ _ ↦
         Subtype.ext (_root_.map_smul (resolventDomainLinearEquiv hζ).symm _ _) }
-    (by ext x; exact congrArg Subtype.val (LinearEquiv.apply_symm_apply _ x.1))
-    (by ext y; exact LinearEquiv.symm_apply_apply _ y.1)
+    (by ext x; exact congrArg Subtype.val (LinearEquiv.apply_symm_apply _ x.val))
+    (by ext y; exact LinearEquiv.symm_apply_apply _ y.val)
 
 /-- Kernel dimension equality $\dim \ker(z I - A) = \dim \ker((z - \zeta) R(\zeta, A) + I)$. -/
-theorem finrank_ker_shiftLinearMap_eq {A : X →ₗ.[ℂ] X} {ζ : ℂ} (hζ : ζ ∈ A.resolventSet) (z : ℂ) :
+theorem finrank_ker_shiftLinearMap_eq {A : X →ₗ.[ℂ] X} {ζ : ℂ}
+    (hζ : ζ ∈ A.continuousResolventSet) (z : ℂ) :
     Module.finrank ℂ (LinearMap.ker (A.shiftLinearMap z)) =
       Module.finrank ℂ
         (LinearMap.ker ((z - ζ) • A.resolvent ζ + ContinuousLinearMap.id ℂ X).toLinearMap) :=
@@ -987,7 +976,7 @@ theorem finrank_ker_shiftLinearMap_eq {A : X →ₗ.[ℂ] X} {ζ : ℂ} (hζ : �
 /-- Cokernel dimension equality $\dim(X / \mathrm{ran}(z I - A)) =
 \dim(X / \mathrm{ran}((z - \zeta) R(\zeta, A) + I))$. -/
 theorem finrank_quotient_range_shiftLinearMap_eq {A : X →ₗ.[ℂ] X} {ζ : ℂ}
-    (hζ : ζ ∈ A.resolventSet) (z : ℂ) :
+    (hζ : ζ ∈ A.continuousResolventSet) (z : ℂ) :
     Module.finrank ℂ (X ⧸ LinearMap.range (A.shiftLinearMap z)) =
       Module.finrank ℂ
         (X ⧸ LinearMap.range ((z - ζ) • A.resolvent ζ + ContinuousLinearMap.id ℂ X).toLinearMap) :=
@@ -995,7 +984,7 @@ theorem finrank_quotient_range_shiftLinearMap_eq {A : X →ₗ.[ℂ] X} {ζ : �
 
 /-- Injectivity equivalence between $z I - A$ and $(z - \zeta) R(\zeta, A) + I$. -/
 theorem injective_shiftLinearMap_iff_normalizedShift {A : X →ₗ.[ℂ] X} {ζ : ℂ}
-    (hζ : ζ ∈ A.resolventSet) (z : ℂ) :
+    (hζ : ζ ∈ A.continuousResolventSet) (z : ℂ) :
     Function.Injective (A.shiftLinearMap z) ↔
       Function.Injective ((z - ζ) • A.resolvent ζ + ContinuousLinearMap.id ℂ X) := by
   have hcomp : ⇑((z - ζ) • A.resolvent ζ + ContinuousLinearMap.id ℂ X) =
@@ -1007,7 +996,7 @@ theorem injective_shiftLinearMap_iff_normalizedShift {A : X →ₗ.[ℂ] X} {ζ 
 
 /-- Surjectivity equivalence between $z I - A$ and $(z - \zeta) R(\zeta, A) + I$. -/
 theorem surjective_shiftLinearMap_iff_normalizedShift {A : X →ₗ.[ℂ] X} {ζ : ℂ}
-    (hζ : ζ ∈ A.resolventSet) (z : ℂ) :
+    (hζ : ζ ∈ A.continuousResolventSet) (z : ℂ) :
     Function.Surjective (A.shiftLinearMap z) ↔
       Function.Surjective ((z - ζ) • A.resolvent ζ + ContinuousLinearMap.id ℂ X) := by
   rw [← LinearMap.range_eq_top, range_shiftLinearMap_eq_range_normalizedShift hζ z,
@@ -1015,7 +1004,7 @@ theorem surjective_shiftLinearMap_iff_normalizedShift {A : X →ₗ.[ℂ] X} {ζ
 
 /-- Exact Fredholm index match between $z I - A$ and $(z - \zeta) R(\zeta, A) + I$. -/
 theorem fredholmIndex_eq_index_normalizedShift {A : X →ₗ.[ℂ] X} {ζ : ℂ}
-    (hζ : ζ ∈ A.resolventSet) (z : ℂ) :
+    (hζ : ζ ∈ A.continuousResolventSet) (z : ℂ) :
     A.fredholmIndex z = ((z - ζ) • A.resolvent ζ + ContinuousLinearMap.id ℂ X).index := by
   rw [fredholmIndex_def, ContinuousLinearMap.index_eq_finrank_sub,
     finrank_ker_shiftLinearMap_eq hζ z, range_shiftLinearMap_eq_range_normalizedShift hζ z]
@@ -1023,7 +1012,7 @@ theorem fredholmIndex_eq_index_normalizedShift {A : X →ₗ.[ℂ] X} {ζ : ℂ}
 /-- Exact Fredholm equivalence on a Banach space: $z I - A$ is Fredholm iff
 $(z - \zeta) R(\zeta, A) + I$ is a bounded Fredholm operator. -/
 theorem isFredholmShift_iff_isFredholm_normalizedShift [CompleteSpace X] {A : X →ₗ.[ℂ] X} {ζ : ℂ}
-    (hζ : ζ ∈ A.resolventSet) (z : ℂ) :
+    (hζ : ζ ∈ A.continuousResolventSet) (z : ℂ) :
     A.IsFredholmShift z ↔ ((z - ζ) • A.resolvent ζ + ContinuousLinearMap.id ℂ X).IsFredholm := by
   rw [isFredholmShift_iff, TauCeti.isFredholm_iff_finite_ker_coker,
     range_shiftLinearMap_eq_range_normalizedShift hζ z]
@@ -1036,7 +1025,7 @@ theorem isFredholmShift_iff_isFredholm_normalizedShift [CompleteSpace X] {A : X 
 $\mu \in \sigma_{\mathrm{ess}}(R(\zeta, A)) \iff \zeta - \mu^{-1} \in \sigma_{\mathrm{ess}}(A)$.
 -/
 theorem mem_essentialSpectrum_resolvent_iff [CompleteSpace X] {A : X →ₗ.[ℂ] X} {ζ : ℂ}
-    (hζ : ζ ∈ A.resolventSet) {μ : ℂ} (hμ : μ ≠ 0) :
+    (hζ : ζ ∈ A.continuousResolventSet) {μ : ℂ} (hμ : μ ≠ 0) :
     μ ∈ ContinuousLinearMap.essentialSpectrum ℂ (A.resolvent ζ) ↔
       ζ - μ⁻¹ ∈ A.essentialSpectrum := by
   rw [ContinuousLinearMap.mem_essentialSpectrum_iff, mem_essentialSpectrum_iff,
@@ -1044,19 +1033,21 @@ theorem mem_essentialSpectrum_resolvent_iff [CompleteSpace X] {A : X →ₗ.[ℂ
     show A.resolvent ζ - μ • (1 : X →L[ℂ] X) =
       (-μ) • (((ζ - μ⁻¹) - ζ) • A.resolvent ζ + ContinuousLinearMap.id ℂ X) by
         rw [sub_sub_cancel_left, smul_add, smul_smul, neg_mul, mul_neg, neg_neg,
-          mul_inv_cancel₀ hμ, one_smul, neg_smul, ContinuousLinearMap.one_def, sub_eq_add_neg]]
+          mul_inv_cancel₀ hμ, one_smul, _root_.neg_smul, ContinuousLinearMap.one_def,
+          sub_eq_add_neg]]
   exact ⟨fun h ↦ by
       have h' := h.smul (inv_ne_zero (neg_ne_zero.mpr hμ))
       rwa [smul_smul, inv_mul_cancel₀ (neg_ne_zero.mpr hμ), one_smul] at h',
     fun h ↦ h.smul (neg_ne_zero.mpr hμ)⟩
 
-private lemma range_resolvent_eq_domain {A : X →ₗ.[ℂ] X} {ζ : ℂ} (hζ : ζ ∈ A.resolventSet) :
+private lemma range_resolvent_eq_domain {A : X →ₗ.[ℂ] X} {ζ : ℂ}
+    (hζ : ζ ∈ A.continuousResolventSet) :
     LinearMap.range (A.resolvent ζ).toLinearMap = A.domain := by
   ext x; simp only [LinearMap.mem_range, ContinuousLinearMap.coe_coe]
   exact ⟨fun ⟨y, hy⟩ ↦ hy ▸ resolvent_mem_domain hζ y,
     fun hx ↦ ⟨ζ • x - A ⟨x, hx⟩, resolvent_smul_sub_apply hζ ⟨x, hx⟩⟩⟩
 
-private lemma injective_resolvent {A : X →ₗ.[ℂ] X} {ζ : ℂ} (hζ : ζ ∈ A.resolventSet) :
+private lemma injective_resolvent {A : X →ₗ.[ℂ] X} {ζ : ℂ} (hζ : ζ ∈ A.continuousResolventSet) :
     Function.Injective (A.resolvent ζ) := fun x y hxy ↦ by
   rw [← smul_sub_apply_resolvent hζ x, ← smul_sub_apply_resolvent hζ y]
   exact congrArg₂ (· - ·) (congrArg (ζ • ·) hxy)
@@ -1082,9 +1073,9 @@ theorem infty_mem_extendedSpectrum_iff_domain_ne_top [CompleteSpace X] {A : X �
 /-- $0 \in \sigma(R(\zeta, A)) \iff \infty \in \tilde{\sigma}(A)$ for any $\zeta \in \rho(A)$ on
 a Banach space. -/
 theorem zero_mem_spectrum_resolvent_iff [CompleteSpace X] {A : X →ₗ.[ℂ] X} {ζ : ℂ}
-    (hζ : ζ ∈ A.resolventSet) :
+    (hζ : ζ ∈ A.continuousResolventSet) :
     (0 : ℂ) ∈ _root_.spectrum ℂ (A.resolvent ζ) ↔ ∞ ∈ A.extendedSpectrum := by
-  rw [infty_mem_extendedSpectrum_iff_domain_ne_top (isClosed_of_mem_resolventSet hζ),
+  rw [infty_mem_extendedSpectrum_iff_domain_ne_top (isClosed_of_mem_continuousResolventSet hζ),
     spectrum.mem_iff, _root_.map_zero, zero_sub, IsUnit.neg_iff,
     ContinuousLinearMap.isUnit_iff_bijective, not_iff_not]
   exact ⟨fun hbij ↦ by rw [← range_resolvent_eq_domain hζ, LinearMap.range_eq_top]; exact hbij.2,
@@ -1094,7 +1085,7 @@ theorem zero_mem_spectrum_resolvent_iff [CompleteSpace X] {A : X →ₗ.[ℂ] X}
 /-- $0 \in \sigma_{\mathrm{ess}}(R(\zeta, A)) \iff \infty \in \tilde{\sigma}_{\mathrm{ess}}(A)$
 for any $\zeta \in \rho(A)$ on a Banach space. -/
 theorem zero_mem_essentialSpectrum_resolvent_iff [CompleteSpace X] {A : X →ₗ.[ℂ] X} {ζ : ℂ}
-    (hζ : ζ ∈ A.resolventSet) :
+    (hζ : ζ ∈ A.continuousResolventSet) :
     (0 : ℂ) ∈ ContinuousLinearMap.essentialSpectrum ℂ (A.resolvent ζ) ↔
       ∞ ∈ A.extendedEssentialSpectrum := by
   rw [ContinuousLinearMap.zero_mem_essentialSpectrum_iff, infty_mem_extendedEssentialSpectrum_iff,
@@ -1105,10 +1096,11 @@ theorem zero_mem_essentialSpectrum_resolvent_iff [CompleteSpace X] {A : X →ₗ
 /-- For a densely defined operator on a Banach space with nonempty resolvent set,
 $\infty \in \tilde{\sigma}_{\mathrm{ess}}(A) \iff \infty \in \tilde{\sigma}(A)$. -/
 theorem infty_mem_extendedEssentialSpectrum_iff_extendedSpectrum [CompleteSpace X] {A : X →ₗ.[ℂ] X}
-    (hAd : Dense (A.domain : Set X)) {ζ : ℂ} (hζ : ζ ∈ A.resolventSet) :
+    (hAd : Dense (A.domain : Set X)) {ζ : ℂ} (hζ : ζ ∈ A.continuousResolventSet) :
     ∞ ∈ A.extendedEssentialSpectrum ↔ ∞ ∈ A.extendedSpectrum := by
   rw [infty_mem_extendedEssentialSpectrum_iff,
-    infty_mem_extendedSpectrum_iff_domain_ne_top (isClosed_of_mem_resolventSet hζ), not_iff_not]
+    infty_mem_extendedSpectrum_iff_domain_ne_top (isClosed_of_mem_continuousResolventSet hζ),
+    not_iff_not]
   refine ⟨fun hfin ↦ ?_, fun hdom ↦ hdom ▸ inferInstance⟩
   have hcl : _root_.IsClosed (A.domain : Set X) := by
     rw [← range_resolvent_eq_domain hζ]
@@ -1150,7 +1142,8 @@ theorem isFredholmShift_idPMap {X : Type*} [NormedAddCommGroup X] [NormedSpace �
        exact ContinuousLinearMap.index_eq_zero_of_bijective _
          (ContinuousLinearMap.isUnit_iff_bijective.mp hunit), ?_⟩
   obtain ⟨x, hx⟩ := exists_ne (0 : X)
-  exact ⟨⟨x, Submodule.mem_top⟩, hx, by simp⟩
+  exact LinearPMap.mem_pointSpectrum_iff_exists.mpr
+    ⟨⟨x, Submodule.mem_top⟩, by simpa [Subtype.ext_iff] using hx, by simp⟩
 
 /-- Negative witness: on an infinite-dimensional complex normed space $X$, the zero operator on $X$
 is not a Fredholm shift at $0$ (its kernel is all of $X$, which is infinite-dimensional). -/
@@ -1165,7 +1158,7 @@ theorem not_isFredholmShift_zero_of_zeroPMap {X : Type*} [NormedAddCommGroup X] 
           rfl⟩
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl }
-      { toFun := fun x ↦ (x.1 : X), map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+      { toFun := fun x ↦ (x.val : X), map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
       (by ext; rfl) (by ext; rfl)
   have _ : FiniteDimensional ℂ (LinearMap.ker (((0 : X →ₗ[ℂ] X).toPMap ⊤).shiftLinearMap 0)) :=
     hfred.2.1

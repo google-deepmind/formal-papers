@@ -329,25 +329,25 @@ section PointGroupBridges
 
 private def addEquivTorsionCongr {G H : Type*} [AddCommGroup G] [AddCommGroup H]
     (e : G ≃+ H) : AddCommGroup.torsion G ≃+ AddCommGroup.torsion H where
-  toFun x := ⟨e x.1, e.toAddMonoidHom.isOfFinAddOrder x.2⟩
-  invFun y := ⟨e.symm y.1, e.symm.toAddMonoidHom.isOfFinAddOrder y.2⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
-  map_add' x y := Subtype.ext (map_add e x.1 y.1)
+  toFun x := ⟨e x.val, e.toAddMonoidHom.isOfFinAddOrder x.property⟩
+  invFun y := ⟨e.symm y.val, e.symm.toAddMonoidHom.isOfFinAddOrder y.property⟩
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
+  map_add' x y := Subtype.ext (map_add e x.val y.val)
 
 private def torsionProdAddEquiv (G H : Type*) [AddCommGroup G] [AddCommGroup H] :
     AddCommGroup.torsion (G × H) ≃+ AddCommGroup.torsion G × AddCommGroup.torsion H where
   toFun x :=
-    (⟨x.1.1, (AddMonoidHom.fst G H).isOfFinAddOrder x.2⟩,
-      ⟨x.1.2, (AddMonoidHom.snd G H).isOfFinAddOrder x.2⟩)
+    (⟨x.val.1, (AddMonoidHom.fst G H).isOfFinAddOrder x.property⟩,
+      ⟨x.val.2, (AddMonoidHom.snd G H).isOfFinAddOrder x.property⟩)
   invFun y :=
-    ⟨(y.1.1, y.2.1), isOfFinAddOrder_iff_nsmul_eq_zero.mpr <| by
-      obtain ⟨m, hm, h1⟩ := isOfFinAddOrder_iff_nsmul_eq_zero.mp y.1.2
-      obtain ⟨n, hn, h2⟩ := isOfFinAddOrder_iff_nsmul_eq_zero.mp y.2.2
+    ⟨(y.1.val, y.2.val), isOfFinAddOrder_iff_nsmul_eq_zero.mpr <| by
+      obtain ⟨m, hm, h1⟩ := isOfFinAddOrder_iff_nsmul_eq_zero.mp y.1.property
+      obtain ⟨n, hn, h2⟩ := isOfFinAddOrder_iff_nsmul_eq_zero.mp y.2.property
       refine ⟨m * n, Nat.mul_pos hm hn, Prod.ext ?_ ?_⟩
-      · change (m * n) • y.1.1 = 0
+      · change (m * n) • y.1.val = 0
         rw [mul_nsmul, h1, smul_zero]
-      · change (m * n) • y.2.1 = 0
+      · change (m * n) • y.2.val = 0
         rw [mul_comm, mul_nsmul, h2, smul_zero]⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := Prod.ext (Subtype.ext rfl) (Subtype.ext rfl)
@@ -468,8 +468,8 @@ noncomputable def curveX3SubXAddOneTorsionAddEquiv :
   toFun _ := 0
   invFun _ := 0
   left_inv x := by
-    have hx : x.1 = 0 :=
-      AddSubgroup.mem_bot.mp (TauCeti.WorkedExamples.torsion_curveX3SubXAddOne_eq_bot ▸ x.2)
+    have hx : x.val = 0 :=
+      AddSubgroup.mem_bot.mp (TauCeti.WorkedExamples.torsion_curveX3SubXAddOne_eq_bot ▸ x.property)
     exact Subtype.ext hx.symm
   right_inv y := Subsingleton.elim _ y
   map_add' _ _ := Subsingleton.elim _ _
@@ -523,9 +523,10 @@ private def congruentNumberCurveZ : WeierstrassCurve ℤ :=
 private instance : congruentNumberCurveZ.IsCharNeTwoNF :=
   ⟨rfl, rfl⟩
 
-private lemma congruentNumberCurveZ_Δ : congruentNumberCurveZ.Δ = 64 := by
-  norm_num [congruentNumberCurveZ, WeierstrassCurve.Δ, WeierstrassCurve.b₂, WeierstrassCurve.b₄,
-    WeierstrassCurve.b₆, WeierstrassCurve.b₈]
+private lemma congruentNumberCurveZ_cubic_discr :
+    (Cubic.mk 1 congruentNumberCurveZ.a₂ congruentNumberCurveZ.a₄
+      congruentNumberCurveZ.a₆).discr = 4 := by
+  norm_num [congruentNumberCurveZ, Cubic.discr]
 
 private lemma congruentNumberCurveZ_baseChange :
     congruentNumberCurveZ.baseChange ℚ = congruentNumberCurve := by
@@ -544,33 +545,25 @@ private lemma nonsingular_congruentNumberCurve {x y : ℚ} (h : y ^ 2 = x ^ 3 - 
     ((equation_congruentNumberCurve_iff x y).mpr h)
 
 private lemma int_coords_congruentNumberCurve {x₀ y₀ : ℤ}
-    (heq : y₀ ^ 2 = x₀ ^ 3 - x₀) (hd : y₀ = 0 ∨ y₀ ^ 2 ∣ 64) :
+    (heq : y₀ ^ 2 = x₀ ^ 3 - x₀) (hd : y₀ = 0 ∨ y₀ ^ 2 ∣ 4) :
     y₀ = 0 ∧ (x₀ = 0 ∨ x₀ = 1 ∨ x₀ = -1) := by
   have hy0 : y₀ = 0 := by
     rcases hd with rfl | hd
     · rfl
-    · have hle : y₀ ^ 2 ≤ 64 := Int.le_of_dvd (by norm_num) hd
+    · have hle : y₀ ^ 2 ≤ 4 := Int.le_of_dvd (by norm_num) hd
       have hxmin : -1 ≤ x₀ := by
         by_contra hlt
         push Not at hlt
         have hx2 : 4 ≤ x₀ ^ 2 := by nlinarith
         have hneg : x₀ ^ 3 - x₀ ≤ -6 := by nlinarith
         nlinarith [sq_nonneg y₀]
-      have hxmax : x₀ ≤ 4 := by
+      have hxmax : x₀ ≤ 2 := by
         by_contra hgt
         push Not at hgt
-        have hx2 : 25 ≤ x₀ ^ 2 := by nlinarith
-        have hbig : 120 ≤ x₀ ^ 3 - x₀ := by nlinarith
+        have hx2 : 9 ≤ x₀ ^ 2 := by nlinarith
+        have hbig : 24 ≤ x₀ ^ 3 - x₀ := by nlinarith
         omega
-      have hymin : -8 ≤ y₀ := by nlinarith
-      have hymax : y₀ ≤ 8 := by nlinarith
-      interval_cases x₀
-      · nlinarith
-      · nlinarith
-      · nlinarith
-      · interval_cases y₀ <;> omega
-      · interval_cases y₀ <;> omega
-      · interval_cases y₀ <;> omega
+      interval_cases x₀ <;> nlinarith
   refine ⟨hy0, ?_⟩
   subst hy0
   have hfac : x₀ * (x₀ - 1) * (x₀ + 1) = 0 := by linear_combination -heq
@@ -590,8 +583,8 @@ private lemma coords_torsion_congruentNumberCurve {x y : ℚ}
     cases congruentNumberCurveZ_baseChange
     exact htor
   obtain ⟨⟨x₀, hx₀⟩, ⟨y₀, hy₀⟩⟩ := WeierstrassCurve.isInteger_of_torsion hns' htor'
-  have hd := WeierstrassCurve.y_eq_zero_or_sq_dvd_Δ_of_torsion hns' htor' hx₀ hy₀
-  rw [congruentNumberCurveZ_Δ] at hd
+  have hd := WeierstrassCurve.y_eq_zero_or_sq_dvd_cubic_discr_of_torsion hns' htor' hx₀ hy₀
+  rw [congruentNumberCurveZ_cubic_discr] at hd
   have heqQ : y ^ 2 = x ^ 3 - x := (equation_congruentNumberCurve_iff x y).mp hns.1
   simp only [algebraMap_int_eq, eq_intCast] at hx₀ hy₀
   subst hx₀ hy₀
@@ -652,26 +645,26 @@ private def congruentNumberCurveTorsionHom :
     (zmodTwoHom ⟨cncP1, cncP1_mem_torsion⟩ (Subtype.ext cncP1_add_self))
 
 private lemma congruentNumberCurveTorsionHom_zero_zero :
-    (congruentNumberCurveTorsionHom (0, 0)).1 = 0 := by
+    (congruentNumberCurveTorsionHom (0, 0)).val = 0 := by
   simp [congruentNumberCurveTorsionHom]
 
 private lemma congruentNumberCurveTorsionHom_one_zero :
-    (congruentNumberCurveTorsionHom (1, 0)).1 = cncP0 := by
+    (congruentNumberCurveTorsionHom (1, 0)).val = cncP0 := by
   simp [congruentNumberCurveTorsionHom, zmodTwoHom]
 
 private lemma congruentNumberCurveTorsionHom_zero_one :
-    (congruentNumberCurveTorsionHom (0, 1)).1 = cncP1 := by
+    (congruentNumberCurveTorsionHom (0, 1)).val = cncP1 := by
   simp [congruentNumberCurveTorsionHom, zmodTwoHom]
 
 private lemma congruentNumberCurveTorsionHom_one_one :
-    (congruentNumberCurveTorsionHom (1, 1)).1 = cncPm1 := by
+    (congruentNumberCurveTorsionHom (1, 1)).val = cncPm1 := by
   simp [congruentNumberCurveTorsionHom, zmodTwoHom, cncP0_add_cncP1]
 
 private lemma congruentNumberCurveTorsionHom_bijective :
     Function.Bijective congruentNumberCurveTorsionHom := by
   refine ⟨(injective_iff_map_eq_zero congruentNumberCurveTorsionHom).mpr ?_, ?_⟩
   · rintro ⟨a, b⟩ h
-    have hval : (congruentNumberCurveTorsionHom (a, b)).1 = 0 := congrArg Subtype.val h
+    have hval : (congruentNumberCurveTorsionHom (a, b)).val = 0 := congrArg Subtype.val h
     have h2 : ∀ x : ZMod 2, x = 0 ∨ x = 1 := by decide
     rcases h2 a with rfl | rfl <;> rcases h2 b with rfl | rfl
     · rfl
@@ -701,21 +694,21 @@ noncomputable def congruentNumberCurveTorsionAddEquiv :
 
 @[simp]
 theorem congruentNumberCurveTorsionAddEquiv_symm_apply_one_zero :
-    (congruentNumberCurveTorsionAddEquiv.symm (1, 0)).1 =
+    (congruentNumberCurveTorsionAddEquiv.symm (1, 0)).val =
       .some 0 0 (WeierstrassCurve.Affine.equation_iff_nonsingular.mp (by
         rw [congruentNumberCurve_def, WeierstrassCurve.Affine.equation_iff]; norm_num)) :=
   congruentNumberCurveTorsionHom_one_zero
 
 @[simp]
 theorem congruentNumberCurveTorsionAddEquiv_symm_apply_zero_one :
-    (congruentNumberCurveTorsionAddEquiv.symm (0, 1)).1 =
+    (congruentNumberCurveTorsionAddEquiv.symm (0, 1)).val =
       .some 1 0 (WeierstrassCurve.Affine.equation_iff_nonsingular.mp (by
         rw [congruentNumberCurve_def, WeierstrassCurve.Affine.equation_iff]; norm_num)) :=
   congruentNumberCurveTorsionHom_zero_one
 
 @[simp]
 theorem congruentNumberCurveTorsionAddEquiv_symm_apply_one_one :
-    (congruentNumberCurveTorsionAddEquiv.symm (1, 1)).1 =
+    (congruentNumberCurveTorsionAddEquiv.symm (1, 1)).val =
       .some (-1) 0 (WeierstrassCurve.Affine.equation_iff_nonsingular.mp (by
         rw [congruentNumberCurve_def, WeierstrassCurve.Affine.equation_iff]; norm_num)) :=
   congruentNumberCurveTorsionHom_one_one
@@ -801,13 +794,13 @@ theorem infinite_torsion_algebraicClosure [DecidableEq (AlgebraicClosure ℚ)]
   obtain ⟨e⟩ := (W.baseChange (AlgebraicClosure ℚ)).torsion_addEquiv_prod N hN
   let f : ZMod N × ZMod N →
       AddCommGroup.torsion (W.baseChange (AlgebraicClosure ℚ)).toAffine.Point :=
-    fun p ↦ ⟨(e.symm p).1,
+    fun p ↦ ⟨(e.symm p).val,
       isOfFinAddOrder_iff_nsmul_eq_zero.mpr ⟨N, hNpos, by
         simpa only [AddSubgroup.coe_nsmul, ZeroMemClass.coe_zero] using
           congrArg Subtype.val (AddSubgroup.torsionBy.nsmul (e.symm p))⟩⟩
   have hf : Function.Injective f := fun p q hpq ↦ by
-    have hval : (e.symm p).1 = (e.symm q).1 :=
-      congrArg (fun x : AddCommGroup.torsion _ ↦ x.1) hpq
+    have hval : (e.symm p).val = (e.symm q).val :=
+      congrArg (fun x : AddCommGroup.torsion _ ↦ x.val) hpq
     exact e.symm.injective (Subtype.ext hval)
   have hle : Nat.card (ZMod N × ZMod N) ≤
       Nat.card (AddCommGroup.torsion (W.baseChange (AlgebraicClosure ℚ)).toAffine.Point) :=

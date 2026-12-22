@@ -15,13 +15,19 @@ $3 \times 3$ complex matrices, together with concrete positive and six-trace sha
 ## Main declarations
 
 - `Matrix.multilinearCayleyHamilton_fin_three` and `Matrix.cayleyHamilton_fin_three`
-  (`\label{lem:an-cayley-hamilton-polar-three}`).
+.
 - `Matrix.exists_mem_unitaryGroup_conj_eq_fin_three_iff`,
   `Matrix.exists_mem_unitaryGroup_conjTranspose_mul_mul_eq_fin_three_iff`, and
-  `Matrix.exists_mem_unitaryGroup_conj_eq_fin_three_iff'` (`\label{thm:an-sibirskii-three}`).
+  `Matrix.exists_mem_unitaryGroup_conj_eq_fin_three_iff'`.
 - `Matrix.exists_mem_unitaryGroup_conj_eq_jordan_fin_three` and
   `Matrix.not_exists_mem_unitaryGroup_conj_eq_weighted_jordan_fin_three` (concrete `Fin 3`
-  positive and six-trace sharpness witnesses, `\label{thm:an-sibirskii-three}`).
+  positive and six-trace sharpness witnesses, ).
+
+## References
+
+* Ryan O'Loughlin, *Describing the Numerical Range and $C$-Numerical Range of Matrices via Their
+  Unitary Orbits and the Joukowsky Transform*, arXiv:2504.05481 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -1177,8 +1183,7 @@ theorem not_exists_mem_unitaryGroup_conj_eq_weighted_jordan_fin_three :
   have h6 : (A ^ 2 * (Aᴴ) ^ 2).trace = (B ^ 2 * (Bᴴ) ^ 2).trace := by
     simp [A, B, Matrix.trace, Fin.sum_univ_three, sq, Matrix.mul_apply, Matrix.conjTranspose_apply]
   have h7 : (A ^ 2 * (Aᴴ) ^ 2 * A * Aᴴ).trace ≠ (B ^ 2 * (Bᴴ) ^ 2 * B * Bᴴ).trace := by
-    simp [A, B, Matrix.trace, Fin.sum_univ_three, sq, Matrix.mul_apply, Matrix.conjTranspose_apply,
-      Complex.conj_ofNat]
+    simp [A, B, Matrix.trace, Fin.sum_univ_three, sq, Matrix.mul_apply, Matrix.conjTranspose_apply]
     norm_num
   refine ⟨⟨h1, h2, h3, h4, h5, h6⟩, h7, ?_⟩
   rw [exists_mem_unitaryGroup_conj_eq_fin_three_iff]

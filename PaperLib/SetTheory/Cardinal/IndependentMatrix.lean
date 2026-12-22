@@ -54,6 +54,11 @@ consequences*, Fund. Math. 57 (1965), Theorem 3):
   `Set.not_isIndependentMatrix_of_row_eq`, `Set.not_isIndependentMatrix_repeat_bool_nat`
 - `Set.exists_isIndependentMatrix`, `Cardinal.exists_isIndependentMatrix`,
   `Set.exists_isIndependentMatrix_nat_continuum`
+
+## References
+
+* Klaas Pieter Hart, *Long chains in the Rudin-Frol\'ik order for uncountable cardinals*,
+  arXiv:2303.14252 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -74,14 +79,14 @@ cardinality `#α`. -/
 def IsIndependentMatrix {α I K : Type*} (A : I → K → Set α) : Prop :=
   (∀ ξ : I, Pairwise (Disjoint on A ξ) ∧ (⋃ η : K, A ξ η) = Set.univ ∧
       ∀ η : K, #(A ξ η : Set α) = #α) ∧
-    ∀ (S : Finset I) (p : S → K), #((⋂ ξ : S, A ξ.1 (p ξ)) : Set α) = #α
+    ∀ (S : Finset I) (p : S → K), #((⋂ ξ : S, A ξ.val (p ξ)) : Set α) = #α
 
 /-- Definitional unfolding of `Set.IsIndependentMatrix`. -/
 theorem isIndependentMatrix_def {α I K : Type*} (A : I → K → Set α) :
     IsIndependentMatrix A =
       ((∀ ξ : I, Pairwise (Disjoint on A ξ) ∧ (⋃ η : K, A ξ η) = Set.univ ∧
           ∀ η : K, #(A ξ η : Set α) = #α) ∧
-        ∀ (S : Finset I) (p : S → K), #((⋂ ξ : S, A ξ.1 (p ξ)) : Set α) = #α) :=
+        ∀ (S : Finset I) (p : S → K), #((⋂ ξ : S, A ξ.val (p ξ)) : Set α) = #α) :=
   rfl
 
 /-- Logical equivalence unfolding `Set.IsIndependentMatrix`. -/
@@ -90,7 +95,7 @@ theorem isIndependentMatrix_iff {α I K : Type*} {A : I → K → Set α} :
     IsIndependentMatrix A ↔
       (∀ ξ : I, Pairwise (Disjoint on A ξ) ∧ (⋃ η : K, A ξ η) = Set.univ ∧
           ∀ η : K, #(A ξ η : Set α) = #α) ∧
-        ∀ (S : Finset I) (p : S → K), #((⋂ ξ : S, A ξ.1 (p ξ)) : Set α) = #α :=
+        ∀ (S : Finset I) (p : S → K), #((⋂ ξ : S, A ξ.val (p ξ)) : Set α) = #α :=
   Iff.rfl
 
 /-- When `K` is nonempty, `Set.IsIndependentMatrix A` is equivalent to replacing `p : S → K`
@@ -102,14 +107,14 @@ theorem isIndependentMatrix_iff_fun {α I K : Type*} [Nonempty K] {A : I → K �
         ∀ (S : Finset I) (p : I → K), #((⋂ ξ ∈ S, A ξ (p ξ)) : Set α) = #α := by
   classical
   refine ⟨fun ⟨hpart, hinter⟩ ↦ ⟨hpart, fun S p ↦ ?_⟩, fun ⟨hpart, hinter⟩ ↦ ⟨hpart, fun S p ↦ ?_⟩⟩
-  · have heq : (⋂ ξ ∈ S, A ξ (p ξ)) = ⋂ ξ : S, A ξ.1 (p ξ.1) := by
+  · have heq : (⋂ ξ ∈ S, A ξ (p ξ)) = ⋂ ξ : S, A ξ.val (p ξ.val) := by
       ext x
       simp
     rw [heq]
-    exact hinter S (fun ξ ↦ p ξ.1)
+    exact hinter S (fun ξ ↦ p ξ.val)
   · obtain ⟨k₀⟩ := ‹Nonempty K›
     let q : I → K := fun ξ ↦ if h : ξ ∈ S then p ⟨ξ, h⟩ else k₀
-    have heq : (⋂ ξ : S, A ξ.1 (p ξ)) = ⋂ ξ ∈ S, A ξ (q ξ) := by
+    have heq : (⋂ ξ : S, A ξ.val (p ξ)) = ⋂ ξ ∈ S, A ξ (q ξ) := by
       ext x
       simp only [mem_iInter, Subtype.forall]
       refine ⟨fun hx ξ hξ ↦ ?_, fun hx ξ hξ ↦ ?_⟩
@@ -145,7 +150,7 @@ theorem IsIndependentMatrix.card_eq {α I K : Type*} {A : I → K → Set α}
 /-- Every finite indexed intersection across an independent matrix has cardinality `#α`. -/
 theorem IsIndependentMatrix.card_iInter_eq {α I K : Type*} {A : I → K → Set α}
     (hA : IsIndependentMatrix A) (S : Finset I) (p : S → K) :
-    #((⋂ ξ : S, A ξ.1 (p ξ)) : Set α) = #α :=
+    #((⋂ ξ : S, A ξ.val (p ξ)) : Set α) = #α :=
   hA.2 S p
 
 /-- Bounded-intersection cardinality across an independent matrix using a total function
@@ -153,11 +158,11 @@ theorem IsIndependentMatrix.card_iInter_eq {α I K : Type*} {A : I → K → Set
 theorem IsIndependentMatrix.card_biInter_eq {α I K : Type*} {A : I → K → Set α}
     (hA : IsIndependentMatrix A) (S : Finset I) (p : I → K) :
     #((⋂ ξ ∈ S, A ξ (p ξ)) : Set α) = #α := by
-  have heq : (⋂ ξ ∈ S, A ξ (p ξ)) = ⋂ ξ : S, A ξ.1 (p ξ.1) := by
+  have heq : (⋂ ξ ∈ S, A ξ (p ξ)) = ⋂ ξ : S, A ξ.val (p ξ.val) := by
     ext x
     simp
   rw [heq]
-  exact hA.card_iInter_eq S (fun ξ ↦ p ξ.1)
+  exact hA.card_iInter_eq S (fun ξ ↦ p ξ.val)
 
 /-- On a nonempty type, every finite intersection across an independent matrix is nonempty. -/
 theorem IsIndependentMatrix.nonempty_biInter {α I K : Type*} [Nonempty α] {A : I → K → Set α}
@@ -185,10 +190,10 @@ theorem IsIndependentMatrix.comp_injective {α I I' K : Type*} {A : I → K → 
   classical
   refine ⟨fun i ↦ hA.1 (f i), fun S p ↦ ?_⟩
   let T : Finset I := S.map ⟨f, hf⟩
-  have hmem : ∀ ξ : T, ∃ i ∈ S, f i = ξ.1 := fun ξ ↦ by
-    simpa [T] using Finset.mem_map.mp ξ.2
+  have hmem : ∀ ξ : T, ∃ i ∈ S, f i = ξ.val := fun ξ ↦ by
+    simpa [T] using Finset.mem_map.mp ξ.property
   let q : T → K := fun ξ ↦ p ⟨(hmem ξ).choose, (hmem ξ).choose_spec.1⟩
-  have heq : (⋂ i : S, A (f i.1) (p i)) = ⋂ ξ : T, A ξ.1 (q ξ) := by
+  have heq : (⋂ i : S, A (f i.val) (p i)) = ⋂ ξ : T, A ξ.val (q ξ) := by
     ext x
     simp only [mem_iInter, Subtype.forall]
     refine ⟨fun hx ξ hξ ↦ ?_, fun hx i hi ↦ ?_⟩
@@ -242,8 +247,8 @@ private lemma isIndependentMatrix_image_equiv {α : Type u} {β : Type v} {I K :
   · rw [← Set.image_iUnion, hA.iUnion_eq_univ ξ, Set.image_univ_of_surjective e.surjective]
   · intro η
     exact mk_image_equiv e (A ξ η) (hA.card_eq ξ η)
-  · have himg : (⋂ ξ : S, e '' A ξ.1 (p ξ)) = e '' ⋂ ξ : S, A ξ.1 (p ξ) :=
-      (Set.image_iInter e.bijective (fun ξ : S ↦ A ξ.1 (p ξ))).symm
+  · have himg : (⋂ ξ : S, e '' A ξ.val (p ξ)) = e '' ⋂ ξ : S, A ξ.val (p ξ) :=
+      (Set.image_iInter e.bijective (fun ξ : S ↦ A ξ.val (p ξ))).symm
     rw [himg]
     exact mk_image_equiv e _ (hA.card_iInter_eq S p)
 
@@ -305,7 +310,7 @@ theorem isIndependentMatrix_unit_nat :
     · exact ⟨true, by simp [h]⟩
     · exact ⟨false, by simp; omega⟩
   · by_cases hmem : () ∈ S
-    · have heq : (⋂ ξ : S, A ξ.1 (p ξ)) = A () (p ⟨(), hmem⟩) := by
+    · have heq : (⋂ ξ : S, A ξ.val (p ξ)) = A () (p ⟨(), hmem⟩) := by
         ext n
         simp only [mem_iInter, Subtype.forall]
         refine ⟨fun h ↦ h () hmem, fun h u hu ↦ ?_⟩
@@ -330,7 +335,7 @@ theorem isIndependentMatrix_bool_nat :
     if i then {n : ℕ | (n / 2) % 2 = if b then 0 else 1}
     else {n : ℕ | n % 2 = if b then 0 else 1}
   have hinter : ∀ (S : Finset Bool) (p : S → Bool),
-      #((⋂ i : S, A i.1 (p i)) : Set ℕ) = #ℕ := by
+      #((⋂ i : S, A i.val (p i)) : Set ℕ) = #ℕ := by
     classical
     intro S p
     let b₀ : Bool := if h : false ∈ S then p ⟨false, h⟩ else true
@@ -370,7 +375,7 @@ theorem isIndependentMatrix_bool_nat :
       · exact ⟨true, by simp [h]⟩
       · exact ⟨false, by simp; omega⟩
   · change #(A i b : Set ℕ) = #ℕ
-    have hsingle : (⋂ j : ({i} : Finset Bool), A j.1 b) = A i b := by
+    have hsingle : (⋂ j : ({i} : Finset Bool), A j.val b) = A i b := by
       ext n
       simp
     rw [← hsingle]
@@ -431,9 +436,9 @@ private lemma exists_finset_sep {α : Type u} (S : Finset (Set α)) :
       X ∩ (F₀ : Set α) = Y ∩ (F₀ : Set α) → X = Y := by
   classical
   refine Finset.induction_on S ⟨∅, by simp⟩ fun X T hXT ⟨F₀, hF₀⟩ ↦ ?_
-  have hdiff : ∀ Y : T, ∃ a : α, ¬ (a ∈ X ↔ a ∈ Y.1) := fun Y ↦ by
+  have hdiff : ∀ Y : T, ∃ a : α, ¬ (a ∈ X ↔ a ∈ Y.val) := fun Y ↦ by
     by_contra! hall
-    exact hXT ((Set.ext hall) ▸ Y.2)
+    exact hXT ((Set.ext hall) ▸ Y.property)
   choose witness hwitness using hdiff
   let F₁ : Finset α := F₀ ∪ Finset.univ.image witness
   refine ⟨F₁, fun A hA B hB hAB ↦ ?_⟩
@@ -474,38 +479,38 @@ theorem exists_isIndependentMatrix (α : Type u) [Infinite α] :
   let B : Set α → α → Set P := fun X η ↦
     {p : P | p.2.2 ⟨p.2.1.filter (· ∈ X), Finset.mem_powerset.mpr (Finset.filter_subset _ _)⟩ = η}
   have hB_inter : ∀ (S : Finset (Set α)) (p : S → α),
-      #((⋂ X : S, B X.1 (p X)) : Set P) = #P := by
+      #((⋂ X : S, B X.val (p X)) : Set P) = #P := by
     intro S p
     refine le_antisymm (Cardinal.mk_set_le _) ?_
     obtain ⟨F₀, hF₀⟩ := exists_finset_sep S
     let h₀ : F₀.powerset → α := fun T ↦
-      if h : ∃ X : S, F₀.filter (· ∈ X.1) = T.1 then p h.choose else Classical.arbitrary α
+      if h : ∃ X : S, F₀.filter (· ∈ X.val) = T.val then p h.choose else Classical.arbitrary α
     have hh₀ : ∀ X : S,
-        h₀ ⟨F₀.filter (· ∈ X.1), Finset.mem_powerset.mpr (Finset.filter_subset _ _)⟩ = p X := by
+        h₀ ⟨F₀.filter (· ∈ X.val), Finset.mem_powerset.mpr (Finset.filter_subset _ _)⟩ = p X := by
       intro X
       let T : F₀.powerset :=
-        ⟨F₀.filter (· ∈ X.1), Finset.mem_powerset.mpr (Finset.filter_subset _ _)⟩
-      have hex : ∃ Y : S, F₀.filter (· ∈ Y.1) = T.1 := ⟨X, rfl⟩
-      change (if h : ∃ Y : S, F₀.filter (· ∈ Y.1) = T.1 then p h.choose else _) = p X
+        ⟨F₀.filter (· ∈ X.val), Finset.mem_powerset.mpr (Finset.filter_subset _ _)⟩
+      have hex : ∃ Y : S, F₀.filter (· ∈ Y.val) = T.val := ⟨X, rfl⟩
+      change (if h : ∃ Y : S, F₀.filter (· ∈ Y.val) = T.val then p h.choose else _) = p X
       rw [dite_eq_left hex]
-      have hfilt : F₀.filter (· ∈ hex.choose.1) = F₀.filter (· ∈ X.1) := hex.choose_spec
-      have hinter_eq : hex.choose.1 ∩ (F₀ : Set α) = X.1 ∩ (F₀ : Set α) := by
+      have hfilt : F₀.filter (· ∈ hex.choose.val) = F₀.filter (· ∈ X.val) := hex.choose_spec
+      have hinter_eq : hex.choose.val ∩ (F₀ : Set α) = X.val ∩ (F₀ : Set α) := by
         ext a
         simp only [mem_inter_iff, Finset.mem_coe]
         refine ⟨fun ⟨ha1, haF⟩ ↦ ⟨?_, haF⟩, fun ⟨ha1, haF⟩ ↦ ⟨?_, haF⟩⟩
-        · have ha : a ∈ F₀.filter (· ∈ hex.choose.1) := Finset.mem_filter.mpr ⟨haF, ha1⟩
+        · have ha : a ∈ F₀.filter (· ∈ hex.choose.val) := Finset.mem_filter.mpr ⟨haF, ha1⟩
           rw [hfilt] at ha
           exact (Finset.mem_filter.mp ha).2
-        · have ha : a ∈ F₀.filter (· ∈ X.1) := Finset.mem_filter.mpr ⟨haF, ha1⟩
+        · have ha : a ∈ F₀.filter (· ∈ X.val) := Finset.mem_filter.mpr ⟨haF, ha1⟩
           rw [← hfilt] at ha
           exact (Finset.mem_filter.mp ha).2
-      have hXeq : hex.choose = X := Subtype.ext (hF₀ _ hex.choose.2 _ X.2 hinter_eq)
+      have hXeq : hex.choose = X := Subtype.ext (hF₀ _ hex.choose.property _ X.property hinter_eq)
       rw [hXeq]
-    let g : α → ((⋂ X : S, B X.1 (p X)) : Set P) := fun u ↦
+    let g : α → ((⋂ X : S, B X.val (p X)) : Set P) := fun u ↦
       ⟨(u, ⟨F₀, h₀⟩), Set.mem_iInter.mpr fun X ↦ hh₀ X⟩
-    have hg_inj : Injective g := fun u₁ u₂ hu ↦ congrArg (fun x ↦ x.1.1) hu
+    have hg_inj : Injective g := fun u₁ u₂ hu ↦ congrArg (fun x ↦ x.val.1) hu
     calc #P = #α := hP_card
-      _ ≤ #((⋂ X : S, B X.1 (p X)) : Set P) := Cardinal.mk_le_of_injective hg_inj
+      _ ≤ #((⋂ X : S, B X.val (p X)) : Set P) := Cardinal.mk_le_of_injective hg_inj
   have hB : IsIndependentMatrix B := by
     refine ⟨fun X ↦ ⟨?_, ?_, ?_⟩, hB_inter⟩
     · intro η₁ η₂ hne
@@ -513,7 +518,7 @@ theorem exists_isIndependentMatrix (α : Type u) [Infinite α] :
     · ext q
       simp [B]
     · intro η
-      have hsingle : (⋂ Y : ({X} : Finset (Set α)), B Y.1 η) = B X η := by
+      have hsingle : (⋂ Y : ({X} : Finset (Set α)), B Y.val η) = B X η := by
         ext q
         simp
       rw [← hsingle]

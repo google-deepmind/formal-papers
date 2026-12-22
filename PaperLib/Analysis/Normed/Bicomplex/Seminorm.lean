@@ -54,6 +54,11 @@ hyperbolic normed $\mathbb{BC}$-modules (`HyperbolicNormedModule`) over `Bicompl
 * `PaperLib.HyperbolicSeminorm.continuous_iff_exists_bound`,
   `PaperLib.HyperbolicSeminorm.countable_subadditive_of_continuous`,
   `PaperLib.Bicomplex.hnorm_eq_hmod`.
+
+## References
+
+* Akshay S. Rane, Mandar Thatte, *Zabreiko's Lemma with Bicomplex and hyperbolic scalars and its
+  applications*, arXiv:2402.06631 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

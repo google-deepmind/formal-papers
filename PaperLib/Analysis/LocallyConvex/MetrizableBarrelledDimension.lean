@@ -43,6 +43,8 @@ locally convex space whose algebraic (Hamel) dimension equals the bounding numbe
   J. London Math. Soc. (2) **51** (1995), 137–147.
 
 All proofs use standard Lean axioms only.
+* Damian Sobota, *A small remark on small-dimensional normed barrelled spaces*, arXiv:2511.13355
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -134,7 +136,7 @@ private lemma locallyConvexSpace_real_submodule_pi_nat (E : Submodule 𝕜 (ℕ 
 /-- Basic neighborhood characterization at `0` in any submodule of `ℕ → 𝕜`. -/
 private lemma exists_nat_pos_subset_of_mem_nhds_zero {E : Submodule 𝕜 (ℕ → 𝕜)}
     {U : Set E} (hU : U ∈ 𝓝 (0 : E)) :
-    ∃ (N : ℕ) (δ : ℝ), 0 < δ ∧ {y : E | ∀ j < N, ‖y.1 j‖ < δ} ⊆ U := by
+    ∃ (N : ℕ) (δ : ℝ), 0 < δ ∧ {y : E | ∀ j < N, ‖y.val j‖ < δ} ⊆ U := by
   classical
   rw [nhds_induced] at hU
   rcases hU with ⟨V, hV, hVU⟩
@@ -145,7 +147,7 @@ private lemma exists_nat_pos_subset_of_mem_nhds_zero {E : Submodule 𝕜 (ℕ �
     intro i _
     exact Metric.mem_nhds_iff.mp (ht i)
   choose r hr_pos hr_sub using hball
-  let δ : ℝ := if hI : I.Nonempty then (I.attach.image (fun i ↦ r i.1 i.2)).min'
+  let δ : ℝ := if hI : I.Nonempty then (I.attach.image (fun i ↦ r i.val i.property)).min'
     (by
       rcases hI with ⟨i, hi⟩
       exact ⟨r i hi, Finset.mem_image.mpr ⟨⟨i, hi⟩, Finset.mem_attach _ _, rfl⟩⟩) else 1
@@ -161,7 +163,7 @@ private lemma exists_nat_pos_subset_of_mem_nhds_zero {E : Submodule 𝕜 (ℕ �
     intro i hi
     dsimp only [δ]
     split_ifs with hI
-    · exact Finset.min'_le (I.attach.image (fun j ↦ r j.1 j.2)) (r i hi)
+    · exact Finset.min'_le (I.attach.image (fun j ↦ r j.val j.property)) (r i hi)
         (Finset.mem_image.mpr ⟨⟨i, hi⟩, Finset.mem_attach _ _, rfl⟩)
     · exact absurd ⟨i, hi⟩ hI
   rcases Finset.exists_nat_subset_range I with ⟨N, hIN⟩
@@ -178,7 +180,7 @@ private lemma exists_nat_pos_subset_of_mem_nhds_zero {E : Submodule 𝕜 (ℕ �
 vectors depends only on finitely many coordinates. -/
 private lemma strongDual_finite_coord {E : Submodule 𝕜 (ℕ → 𝕜)}
     (he : ∀ n : ℕ, stdBasisVec 𝕜 n ∈ E) (φ : StrongDual 𝕜 E) :
-    ∃ N : ℕ, (∀ y : E, φ y = ∑ j ∈ Finset.range N, y.1 j * φ ⟨stdBasisVec 𝕜 j, he j⟩) ∧
+    ∃ N : ℕ, (∀ y : E, φ y = ∑ j ∈ Finset.range N, y.val j * φ ⟨stdBasisVec 𝕜 j, he j⟩) ∧
       (∀ j ≥ N, φ ⟨stdBasisVec 𝕜 j, he j⟩ = 0) := by
   have hnhds : φ ⁻¹' Metric.closedBall (0 : 𝕜) 1 ∈ 𝓝 (0 : E) := by
     have hcont : Filter.Tendsto φ (𝓝 (0 : E)) (𝓝 (0 : 𝕜)) := by
@@ -186,7 +188,7 @@ private lemma strongDual_finite_coord {E : Submodule 𝕜 (ℕ → 𝕜)}
       exact φ.continuous.continuousAt
     exact hcont (Metric.closedBall_mem_nhds 0 one_pos)
   rcases exists_nat_pos_subset_of_mem_nhds_zero hnhds with ⟨N, δ, hδ, hsub⟩
-  have hzero : ∀ z : E, (∀ j < N, z.1 j = 0) → φ z = 0 := by
+  have hzero : ∀ z : E, (∀ j < N, z.val j = 0) → φ z = 0 := by
     intro z hz
     by_contra hne
     have hpos : 0 < ‖φ z‖ := norm_pos_iff.mpr hne
@@ -194,7 +196,7 @@ private lemma strongDual_finite_coord {E : Submodule 𝕜 (ℕ → 𝕜)}
     have hcz : c • z ∈ φ ⁻¹' Metric.closedBall (0 : 𝕜) 1 := by
       apply hsub
       intro j hj
-      change ‖c * z.1 j‖ < δ
+      change ‖c * z.val j‖ < δ
       rw [hz j hj, mul_zero, norm_zero]
       exact hδ
     have hnorm : ‖φ (c • z)‖ ≤ 1 := by
@@ -204,9 +206,9 @@ private lemma strongDual_finite_coord {E : Submodule 𝕜 (ℕ → 𝕜)}
       simp only [c, RCLike.norm_ofReal, abs_of_pos (div_pos two_pos hpos)]
     rw [hc_norm, div_mul_cancel₀ _ (ne_of_gt hpos)] at hnorm
     linarith
-  have hformula : ∀ y : E, φ y = ∑ j ∈ Finset.range N, y.1 j * φ ⟨stdBasisVec 𝕜 j, he j⟩ := by
+  have hformula : ∀ y : E, φ y = ∑ j ∈ Finset.range N, y.val j * φ ⟨stdBasisVec 𝕜 j, he j⟩ := by
     intro y
-    let s : E := ∑ j ∈ Finset.range N, (y.1 j) • (⟨stdBasisVec 𝕜 j, he j⟩ : E)
+    let s : E := ∑ j ∈ Finset.range N, (y.val j) • (⟨stdBasisVec 𝕜 j, he j⟩ : E)
     have hys : φ (y - s) = 0 := by
       apply hzero
       intro i hi
@@ -234,17 +236,17 @@ truncates at `N`. -/
 private lemma strongDual_apply_eq_sum_of_vanish {E : Submodule 𝕜 (ℕ → 𝕜)}
     (he : ∀ n : ℕ, stdBasisVec 𝕜 n ∈ E) (φ : StrongDual 𝕜 E) {N : ℕ}
     (hvan : ∀ j ≥ N, φ ⟨stdBasisVec 𝕜 j, he j⟩ = 0) (y : E) :
-    φ y = ∑ j ∈ Finset.range N, y.1 j * φ ⟨stdBasisVec 𝕜 j, he j⟩ := by
+    φ y = ∑ j ∈ Finset.range N, y.val j * φ ⟨stdBasisVec 𝕜 j, he j⟩ := by
   rcases strongDual_finite_coord he φ with ⟨N₀, hform, hvan₀⟩
   let K := max N N₀
-  have h1 : ∑ j ∈ Finset.range N₀, y.1 j * φ ⟨stdBasisVec 𝕜 j, he j⟩ =
-      ∑ j ∈ Finset.range K, y.1 j * φ ⟨stdBasisVec 𝕜 j, he j⟩ := by
+  have h1 : ∑ j ∈ Finset.range N₀, y.val j * φ ⟨stdBasisVec 𝕜 j, he j⟩ =
+      ∑ j ∈ Finset.range K, y.val j * φ ⟨stdBasisVec 𝕜 j, he j⟩ := by
     apply Finset.sum_subset (Finset.range_mono (le_max_right N N₀))
     intro j _ hj
     have hjge : N₀ ≤ j := Nat.le_of_not_lt (by simpa [Finset.mem_range] using hj)
     rw [hvan₀ j hjge, mul_zero]
-  have h2 : ∑ j ∈ Finset.range N, y.1 j * φ ⟨stdBasisVec 𝕜 j, he j⟩ =
-      ∑ j ∈ Finset.range K, y.1 j * φ ⟨stdBasisVec 𝕜 j, he j⟩ := by
+  have h2 : ∑ j ∈ Finset.range N, y.val j * φ ⟨stdBasisVec 𝕜 j, he j⟩ =
+      ∑ j ∈ Finset.range K, y.val j * φ ⟨stdBasisVec 𝕜 j, he j⟩ := by
     apply Finset.sum_subset (Finset.range_mono (le_max_left N N₀))
     intro j _ hj
     have hjge : N ≤ j := Nat.le_of_not_lt (by simpa [Finset.mem_range] using hj)
@@ -270,7 +272,7 @@ private noncomputable def coordFunctional (E : Submodule 𝕜 (ℕ → 𝕜)) (n
   c • ((ContinuousLinearMap.proj (R := 𝕜) (φ := fun _ : ℕ ↦ 𝕜) n).comp E.subtypeL)
 
 private lemma coordFunctional_apply (E : Submodule 𝕜 (ℕ → 𝕜)) (n : ℕ) (c : 𝕜) (y : E) :
-    coordFunctional E n c y = c * y.1 n := by
+    coordFunctional E n c y = c * y.val n := by
   simp [coordFunctional]
 
 /-- Any barrelled submodule of `ℕ → 𝕜` containing all standard basis vectors has Hamel
@@ -284,7 +286,7 @@ private lemma lift_boundingNumber_le_rank_of_barrelled {E : Submodule 𝕜 (ℕ 
   let ι := Module.Basis.ofVectorSpaceIndex 𝕜 E
   have hrank : #ι = Module.rank 𝕜 E := by
     simpa [ι] using (Module.Basis.mk_eq_rank'' b)
-  let ψ : ι → (ℕ → ℕ) := fun w n ↦ Nat.ceil ‖(b w).1 n‖
+  let ψ : ι → (ℕ → ℕ) := fun w n ↦ Nat.ceil ‖(b w).val n‖
   let 𝒢 : Set (ℕ → ℕ) := Set.range ψ
   have hcard_lt : #𝒢 < Cardinal.boundingNumber := by
     have h1 : Cardinal.lift.{u, 0} #𝒢 ≤ Cardinal.lift.{0, u} #ι := Cardinal.mk_range_le_lift
@@ -311,10 +313,10 @@ private lemma lift_boundingNumber_le_rank_of_barrelled {E : Submodule 𝕜 (ℕ 
             (fun j _ ↦ norm_nonneg _) (Finset.mem_range.mpr hn)
         linarith
       · have hge : N ≤ n := Nat.le_of_not_lt hn
-        have hψ : ‖(b w).1 n‖ ≤ (h n : ℝ) :=
+        have hψ : ‖(b w).val n‖ ≤ (h n : ℝ) :=
           (Nat.le_ceil _).trans (by exact_mod_cast hN n hge)
         have hpos : (0 : ℝ) < (h n : ℝ) + 1 := by positivity
-        have hval : ‖φ n (b w)‖ = ((h n : ℝ) + 1)⁻¹ * ‖(b w).1 n‖ := by
+        have hval : ‖φ n (b w)‖ = ((h n : ℝ) + 1)⁻¹ * ‖(b w).val n‖ := by
           simp only [φ, coordFunctional_apply, norm_mul, RCLike.norm_ofReal,
             abs_of_pos (inv_pos.mpr hpos)]
         have hle1 : ‖φ n (b w)‖ ≤ 1 := by
@@ -369,12 +371,12 @@ the fast-growing sequences `coeSeq 𝕜 f` (`f ∈ ℱ`) is barrelled. -/
 private lemma barrelledSpace_span_unbounded {ℱ : Set (ℕ → ℕ)}
     (hℱ : ¬ Topology.IsEventuallyBoundedSeq ℱ) :
     BarrelledSpace 𝕜
-      (Submodule.span 𝕜 (Set.range (stdBasisVec 𝕜) ∪ Set.range (fun f : ℱ ↦ coeSeq 𝕜 f.1))) := by
+      (Submodule.span 𝕜 (Set.range (stdBasisVec 𝕜) ∪ Set.range (fun f : ℱ ↦ coeSeq 𝕜 f.val))) := by
   let E : Submodule 𝕜 (ℕ → 𝕜) :=
-    Submodule.span 𝕜 (Set.range (stdBasisVec 𝕜) ∪ Set.range (fun f : ℱ ↦ coeSeq 𝕜 f.1))
+    Submodule.span 𝕜 (Set.range (stdBasisVec 𝕜) ∪ Set.range (fun f : ℱ ↦ coeSeq 𝕜 f.val))
   have he : ∀ n : ℕ, stdBasisVec 𝕜 n ∈ E := fun n ↦
     Submodule.subset_span (Or.inl ⟨n, rfl⟩)
-  have hf_mem : ∀ f : ℱ, coeSeq 𝕜 f.1 ∈ E := fun f ↦
+  have hf_mem : ∀ f : ℱ, coeSeq 𝕜 f.val ∈ E := fun f ↦
     Submodule.subset_span (Or.inr ⟨f, rfl⟩)
   have := locallyConvexSpace_real_submodule_pi_nat E
   rw [barrelledSpace_iff_polar_of_pointwise_bddAbove]
@@ -417,18 +419,18 @@ private lemma barrelledSpace_span_unbounded {ℱ : Set (ℕ → ℕ)}
             h0.choose_spec.1, h0.choose_spec.2.choose_spec.2.1,
             h0.choose_spec.2.choose_spec.2.2⟩)
         (fun _ prev ↦ by
-          have hk := hstep (prev.1.1 + 1)
+          have hk := hstep (prev.val.1 + 1)
           exact ⟨(hk.choose_spec.2.choose, hk.choose),
             hk.choose_spec.1, hk.choose_spec.2.choose_spec.2.1,
             hk.choose_spec.2.choose_spec.2.2⟩)
-    let n : ℕ → ℕ := fun k ↦ (pick k).1.1
-    let φs : ℕ → StrongDual 𝕜 E := fun k ↦ (pick k).1.2
-    have hφs_mem : ∀ k, φs k ∈ H := fun k ↦ (pick k).2.1
-    have hφs_ne : ∀ k, φs k ⟨stdBasisVec 𝕜 (n k), he (n k)⟩ ≠ 0 := fun k ↦ (pick k).2.2.1
-    have hφs_van : ∀ k, ∀ j > n k, φs k ⟨stdBasisVec 𝕜 j, he j⟩ = 0 := fun k ↦ (pick k).2.2.2
+    let n : ℕ → ℕ := fun k ↦ (pick k).val.1
+    let φs : ℕ → StrongDual 𝕜 E := fun k ↦ (pick k).val.2
+    have hφs_mem : ∀ k, φs k ∈ H := fun k ↦ (pick k).property.1
+    have hφs_ne : ∀ k, φs k ⟨stdBasisVec 𝕜 (n k), he (n k)⟩ ≠ 0 := fun k ↦ (pick k).property.2.1
+    have hφs_van : ∀ k, ∀ j > n k, φs k ⟨stdBasisVec 𝕜 j, he j⟩ = 0 := fun k ↦ (pick k).property.2.2
     have hn_strict : StrictMono n := by
       refine strictMono_nat_of_lt_succ (fun k ↦ ?_)
-      have hk := hstep ((pick k).1.1 + 1)
+      have hk := hstep ((pick k).val.1 + 1)
       exact Nat.lt_of_succ_le hk.choose_spec.2.choose_spec.1
     have hex_ge : ∀ m : ℕ, ∃ k : ℕ, m ≤ n k := fun m ↦ ⟨m, hn_strict.id_le m⟩
     let g' : ℕ → ℕ := fun k ↦
@@ -521,7 +523,7 @@ private lemma barrelledSpace_span_unbounded {ℱ : Set (ℕ → ℕ)}
     linarith
   rcases hfin_supp with ⟨N, hN⟩
   let r : ℕ → ℝ := fun j ↦ 1 / (((N : ℝ) + 1) * (M j + 1))
-  let U : Set E := ⋂ j ∈ Finset.range N, {y : E | ‖y.1 j‖ < r j}
+  let U : Set E := ⋂ j ∈ Finset.range N, {y : E | ‖y.val j‖ < r j}
   have hU_nhds : U ∈ 𝓝 (0 : E) := by
     rw [Filter.biInter_finset_mem]
     intro j _
@@ -529,9 +531,9 @@ private lemma barrelledSpace_span_unbounded {ℱ : Set (ℕ → ℕ)}
       have := hM_nonneg j
       dsimp only [r]
       positivity
-    have hcont : Continuous (fun y : E ↦ y.1 j) :=
-      (continuous_apply j).comp continuous_subtype_val
-    have hpre : (fun y : E ↦ y.1 j) ⁻¹' Metric.ball (0 : 𝕜) (r j) ∈ 𝓝 (0 : E) := by
+    have hcont : Continuous (fun y : E ↦ y.val j) :=
+      (continuous_apply j).comp continuous_subtypeVal
+    have hpre : (fun y : E ↦ y.val j) ⁻¹' Metric.ball (0 : 𝕜) (r j) ∈ 𝓝 (0 : E) := by
       have h0 := hcont.continuousAt (x := (0 : E))
       exact h0.preimage_mem_nhds (by simpa using Metric.ball_mem_nhds (0 : 𝕜) hr_pos)
     convert hpre using 1
@@ -542,18 +544,18 @@ private lemma barrelledSpace_span_unbounded {ℱ : Set (ℕ → ℕ)}
   rw [StrongDual.mem_polar_iff]
   intro y hy
   rw [strongDual_apply_eq_sum_of_vanish he φ (hN φ hφ) y]
-  calc ‖∑ j ∈ Finset.range N, y.1 j * φ ⟨stdBasisVec 𝕜 j, he j⟩‖
-      ≤ ∑ j ∈ Finset.range N, ‖y.1 j * φ ⟨stdBasisVec 𝕜 j, he j⟩‖ := norm_sum_le _ _
+  calc ‖∑ j ∈ Finset.range N, y.val j * φ ⟨stdBasisVec 𝕜 j, he j⟩‖
+      ≤ ∑ j ∈ Finset.range N, ‖y.val j * φ ⟨stdBasisVec 𝕜 j, he j⟩‖ := norm_sum_le _ _
     _ ≤ ∑ j ∈ Finset.range N, (1 / ((N : ℝ) + 1)) := by
         apply Finset.sum_le_sum
         intro j hj
-        have hyj : ‖y.1 j‖ < r j := by
+        have hyj : ‖y.val j‖ < r j := by
           have := Set.mem_iInter₂.mp hy j hj
           exact this
         have hMj : 0 ≤ M j := hM_nonneg j
         have hφj : ‖φ ⟨stdBasisVec 𝕜 j, he j⟩‖ ≤ M j := hM j φ hφ
         rw [norm_mul]
-        calc ‖y.1 j‖ * ‖φ ⟨stdBasisVec 𝕜 j, he j⟩‖
+        calc ‖y.val j‖ * ‖φ ⟨stdBasisVec 𝕜 j, he j⟩‖
             ≤ r j * M j := mul_le_mul hyj.le hφj (norm_nonneg _) (by dsimp [r]; positivity)
           _ ≤ 1 / ((N : ℝ) + 1) := by
               dsimp only [r]
@@ -580,7 +582,7 @@ theorem exists_metrizable_barrelledSpace_rank_eq_boundingNumber (𝕜 : Type u) 
       Module.rank 𝕜 E = Cardinal.lift.{u, 0} Cardinal.boundingNumber := by
   rcases Cardinal.exists_not_isEventuallyBoundedSeq_card_eq with ⟨ℱ, hℱ_unbdd, hℱ_card⟩
   let E : Submodule 𝕜 (ℕ → 𝕜) :=
-    Submodule.span 𝕜 (Set.range (stdBasisVec 𝕜) ∪ Set.range (fun f : ℱ ↦ coeSeq 𝕜 f.1))
+    Submodule.span 𝕜 (Set.range (stdBasisVec 𝕜) ∪ Set.range (fun f : ℱ ↦ coeSeq 𝕜 f.val))
   have he : ∀ n : ℕ, stdBasisVec 𝕜 n ∈ E := fun n ↦
     Submodule.subset_span (Or.inl ⟨n, rfl⟩)
   have hmet : TopologicalSpace.MetrizableSpace E := metrizableSpace_submodule_pi_nat E
@@ -589,18 +591,18 @@ theorem exists_metrizable_barrelledSpace_rank_eq_boundingNumber (𝕜 : Type u) 
     lift_boundingNumber_le_rank_of_barrelled he
   have hrank_le : Module.rank 𝕜 E ≤ Cardinal.lift.{u, 0} Cardinal.boundingNumber := by
     have h1 : Module.rank 𝕜 E ≤
-        #(Set.range (stdBasisVec 𝕜) ∪ Set.range (fun f : ℱ ↦ coeSeq 𝕜 f.1) : Set (ℕ → 𝕜)) :=
+        #(Set.range (stdBasisVec 𝕜) ∪ Set.range (fun f : ℱ ↦ coeSeq 𝕜 f.val) : Set (ℕ → 𝕜)) :=
       rank_span_le _
-    have h2 : #(Set.range (stdBasisVec 𝕜) ∪ Set.range (fun f : ℱ ↦ coeSeq 𝕜 f.1) : Set (ℕ → 𝕜)) ≤
-        #(Set.range (stdBasisVec 𝕜)) + #(Set.range (fun f : ℱ ↦ coeSeq 𝕜 f.1)) :=
+    have h2 : #(Set.range (stdBasisVec 𝕜) ∪ Set.range (fun f : ℱ ↦ coeSeq 𝕜 f.val) : Set (ℕ → 𝕜)) ≤
+        #(Set.range (stdBasisVec 𝕜)) + #(Set.range (fun f : ℱ ↦ coeSeq 𝕜 f.val)) :=
       Cardinal.mk_union_le _ _
     have h3 : #(Set.range (stdBasisVec 𝕜)) ≤ Cardinal.lift.{u, 0} Cardinal.aleph0 := by
       have hr : Cardinal.lift.{0, u} #(Set.range (stdBasisVec 𝕜)) ≤ Cardinal.lift.{u, 0} #ℕ :=
         Cardinal.mk_range_le_lift
       simpa using hr
-    have h4 : #(Set.range (fun f : ℱ ↦ coeSeq 𝕜 f.1)) ≤
+    have h4 : #(Set.range (fun f : ℱ ↦ coeSeq 𝕜 f.val)) ≤
         Cardinal.lift.{u, 0} Cardinal.boundingNumber := by
-      have hr : Cardinal.lift.{0, u} #(Set.range (fun f : ℱ ↦ coeSeq 𝕜 f.1)) ≤
+      have hr : Cardinal.lift.{0, u} #(Set.range (fun f : ℱ ↦ coeSeq 𝕜 f.val)) ≤
           Cardinal.lift.{u, 0} #ℱ :=
         Cardinal.mk_range_le_lift
       simpa [hℱ_card] using hr
@@ -612,7 +614,7 @@ theorem exists_metrizable_barrelledSpace_rank_eq_boundingNumber (𝕜 : Type u) 
     have hinf : Cardinal.aleph0.{u} ≤ Cardinal.lift.{u, 0} Cardinal.boundingNumber := by
       simpa using haleph_lift
     calc Module.rank 𝕜 E
-        ≤ #(Set.range (stdBasisVec 𝕜)) + #(Set.range (fun f : ℱ ↦ coeSeq 𝕜 f.1)) := h1.trans h2
+        ≤ #(Set.range (stdBasisVec 𝕜)) + #(Set.range (fun f : ℱ ↦ coeSeq 𝕜 f.val)) := h1.trans h2
       _ ≤ Cardinal.lift.{u, 0} Cardinal.boundingNumber +
             Cardinal.lift.{u, 0} Cardinal.boundingNumber :=
           add_le_add (h3.trans haleph_lift) h4
@@ -668,10 +670,10 @@ private lemma not_barrelled_finiteSupport_pi_nat (𝕜 : Type u) [RCLike 𝕜] :
   let H : Set (StrongDual 𝕜 E) := Set.range φ
   have hpt : ∀ y : E, BddAbove ((fun f : StrongDual 𝕜 E ↦ ‖f y‖) '' H) := by
     intro y
-    have hy : y.1 ∈ Submodule.span 𝕜 (Set.range (stdBasisVec 𝕜)) := y.2
+    have hy : y.val ∈ Submodule.span 𝕜 (Set.range (stdBasisVec 𝕜)) := y.property
     rw [Finsupp.mem_span_range_iff_exists_finsupp] at hy
     rcases hy with ⟨c, hc⟩
-    have hzero : ∀ n ∉ c.support, y.1 n = 0 := by
+    have hzero : ∀ n ∉ c.support, y.val n = 0 := by
       intro n hn
       rw [← hc]
       simp only [Finsupp.sum, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, stdBasisVec]

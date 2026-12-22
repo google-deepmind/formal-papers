@@ -44,6 +44,12 @@ set under standard Lean axioms (`namespace TranslatingSoliton`).
   `TranslatingSoliton.nonDivergenceOp_graphMeanCurvature_rotatedGrimReaperFun`: concrete witnesses
   on the flat hyperplane, the vertical grim reaper cylinder, and the non-vertical rotated grim
   reaper.
+
+## References
+
+* John Man Shun Ma, Yuan Shyong Ooi, Juncheol Pyo, *Rigidity results for mean curvature flow
+  graphical translators moving in non-graphical direction*, arXiv:2210.03707 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

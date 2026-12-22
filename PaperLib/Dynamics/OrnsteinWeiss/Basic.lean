@@ -186,10 +186,10 @@ private lemma measurePreserving_dite_of_comap {α β : Type*} [MeasurableSpace �
     (hs : MeasurableSet s) (ht : MeasurableSet t) (hsc : μ sᶜ = 0) (htc : ν tᶜ = 0)
     [DecidablePred (· ∈ s)] (y₀ : β) (Φ : s ≃ᵐ t)
     (hΦ : MeasurePreserving Φ (μ.comap Subtype.val) (ν.comap Subtype.val)) :
-    MeasurePreserving (fun x ↦ if hx : x ∈ s then (Φ ⟨x, hx⟩).1 else y₀) μ ν := by
-  let f : α → β := fun x ↦ if hx : x ∈ s then (Φ ⟨x, hx⟩).1 else y₀
+    MeasurePreserving (fun x ↦ if hx : x ∈ s then (Φ ⟨x, hx⟩).val else y₀) μ ν := by
+  let f : α → β := fun x ↦ if hx : x ∈ s then (Φ ⟨x, hx⟩).val else y₀
   have hf_meas : Measurable f :=
-    Measurable.dite (measurable_subtype_coe.comp Φ.measurable) measurable_const hs
+    Measurable.dite (measurable_subtypeVal.comp Φ.measurable) measurable_const hs
   refine ⟨hf_meas, Measure.ext fun B hB ↦ ?_⟩
   rw [Measure.map_apply hf_meas hB]
   have hae_B : (f ⁻¹' B : Set α) =ᵐ[μ] Subtype.val '' (Φ ⁻¹' (Subtype.val ⁻¹' B)) := by
@@ -201,10 +201,10 @@ private lemma measurePreserving_dite_of_comap {α β : Type*} [MeasurableSpace �
     filter_upwards [mem_ae_iff.mpr htc] with y hy
     exact ⟨fun ⟨⟨_, _⟩, hm, rfl⟩ ↦ hm, fun hm ↦ ⟨⟨y, hy⟩, hm, rfl⟩⟩
   rw [measure_congr hae_B, ← Measure.comap_apply Subtype.val Subtype.coe_injective
-      (fun _ ↦ hs.subtype_image) _ (Φ.measurable (hB.preimage measurable_subtype_coe)),
-    hΦ.measure_preimage (hB.preimage measurable_subtype_coe).nullMeasurableSet,
+      (fun _ ↦ hs.subtype_image) _ (Φ.measurable (hB.preimage measurable_subtypeVal)),
+    hΦ.measure_preimage (hB.preimage measurable_subtypeVal).nullMeasurableSet,
     Measure.comap_apply Subtype.val Subtype.coe_injective
-      (fun _ ↦ ht.subtype_image) _ (hB.preimage measurable_subtype_coe),
+      (fun _ ↦ ht.subtype_image) _ (hB.preimage measurable_subtypeVal),
     measure_congr hae_t]
 
 private lemma exists_invariant_conull_equiv_of_isModZeroConjugate
@@ -219,7 +219,7 @@ private lemma exists_invariant_conull_equiv_of_isModZeroConjugate
         (∀ g : G, ∀ y ∈ Y₀, g • y ∈ Y₀) ∧
         ∃ Φ : X₀ ≃ᵐ Y₀,
           MeasurePreserving Φ (μ.comap Subtype.val) (ν.comap Subtype.val) ∧
-          ∀ (g : G) (x : X₀), (Φ ⟨g • x.1, hX₀_inv g x.1 x.2⟩ : Y) = g • (Φ x : Y) := by
+          ∀ (g : G) (x : X₀), (Φ ⟨g • x.val, hX₀_inv g x.val x.property⟩ : Y) = g • (Φ x : Y) := by
   rcases h with ⟨φ, ψ, hφ, hψ, hleft, hright⟩
   let A₀ : Set X := {x | ψ (φ x) = x} ∩ ⋂ g : G, {x | φ (g • x) = g • φ x}
   let B₀ : Set Y := {y | φ (ψ y) = y} ∩ ⋂ g : G, {y | ψ (g • y) = g • ψ y}
@@ -273,12 +273,12 @@ private lemma exists_invariant_conull_equiv_of_isModZeroConjugate
     rw [Set.mem_preimage, ← Set.mem_iInter.mp hy_one.1.2 h]
     exact (Set.mem_iInter.mp hy h).2
   let Φ : X₀ ≃ᵐ Y₀ :=
-    { toFun := fun x ↦ ⟨φ x.1, hφ_to x.1 x.2⟩
-      invFun := fun y ↦ ⟨ψ y.1, hψ_to y.1 y.2⟩
-      left_inv := fun x ↦ Subtype.ext (by simpa using (mem_iInter.mp x.2 (1 : G)).1.1)
-      right_inv := fun y ↦ Subtype.ext (by simpa using (mem_iInter.mp y.2 (1 : G)).1.1)
-      measurable_toFun := (hφ.1.measurable.comp measurable_subtype_coe).subtype_mk
-      measurable_invFun := (hψ.1.measurable.comp measurable_subtype_coe).subtype_mk }
+    { toFun := fun x ↦ ⟨φ x.val, hφ_to x.val x.property⟩
+      invFun := fun y ↦ ⟨ψ y.val, hψ_to y.val y.property⟩
+      left_inv := fun x ↦ Subtype.ext (by simpa using (mem_iInter.mp x.property (1 : G)).1.1)
+      right_inv := fun y ↦ Subtype.ext (by simpa using (mem_iInter.mp y.property (1 : G)).1.1)
+      measurable_toFun := (hφ.1.measurable.comp measurable_subtypeVal).subtype_mk
+      measurable_invFun := (hψ.1.measurable.comp measurable_subtypeVal).subtype_mk }
   have hΦ_mp : MeasurePreserving Φ (μ.comap Subtype.val) (ν.comap Subtype.val) := by
     refine ⟨Φ.measurable, Measure.ext fun s hs ↦ ?_⟩
     rw [Measure.map_apply Φ.measurable hs,
@@ -298,7 +298,7 @@ private lemma exists_invariant_conull_equiv_of_isModZeroConjugate
       hφ.1.measure_preimage (hY₀_meas.subtype_image hs).nullMeasurableSet]
   refine ⟨X₀, Y₀, hX₀_meas, hY₀_meas, mem_ae_iff.mp hX₀_ae, mem_ae_iff.mp hY₀_ae,
     hX₀_inv, hY₀_inv, Φ, hΦ_mp, fun g x ↦ ?_⟩
-  have hx_one : x.1 ∈ A₁ := by simpa using mem_iInter.mp x.2 1
+  have hx_one : x.val ∈ A₁ := by simpa using mem_iInter.mp x.property 1
   exact mem_iInter.mp hx_one.1.2 g
 
 /-- **Invariant conull realization of mod-zero measurable conjugacy**: for countable `G`-actions on
@@ -319,14 +319,15 @@ theorem isModZeroConjugate_iff_exists_invariant_conull_equiv
           (∀ g : G, ∀ y ∈ Y₀, g • y ∈ Y₀) ∧
           ∃ Φ : X₀ ≃ᵐ Y₀,
             MeasurePreserving Φ (μ.comap Subtype.val) (ν.comap Subtype.val) ∧
-            ∀ (g : G) (x : X₀), (Φ ⟨g • x.1, hX₀_inv g x.1 x.2⟩ : Y) = g • (Φ x : Y) := by
+            ∀ (g : G) (x : X₀), (Φ ⟨g • x.val, hX₀_inv g x.val x.property⟩ : Y) =
+                g • (Φ x : Y) := by
   refine ⟨exists_invariant_conull_equiv_of_isModZeroConjugate, ?_⟩
   rintro ⟨X₀, Y₀, hX₀, hY₀, hX₀c, hY₀c, hX₀_inv, hY₀_inv, Φ, hΦ, hΦ_eq⟩
   classical
   let x_def : X := Classical.choice (nonempty_of_isProbabilityMeasure μ)
   let y_def : Y := Classical.choice (nonempty_of_isProbabilityMeasure ν)
-  let φ : X → Y := fun x ↦ if hx : x ∈ X₀ then (Φ ⟨x, hx⟩).1 else y_def
-  let ψ : Y → X := fun y ↦ if hy : y ∈ Y₀ then (Φ.symm ⟨y, hy⟩).1 else x_def
+  let φ : X → Y := fun x ↦ if hx : x ∈ X₀ then (Φ ⟨x, hx⟩).val else y_def
+  let ψ : Y → X := fun y ↦ if hy : y ∈ Y₀ then (Φ.symm ⟨y, hy⟩).val else x_def
   have hX₀_ae : ∀ᵐ x ∂μ, x ∈ X₀ := mem_ae_iff.mpr hX₀c
   have hY₀_ae : ∀ᵐ y ∂ν, y ∈ Y₀ := mem_ae_iff.mpr hY₀c
   have hφ_mp : MeasurePreserving φ μ ν :=
@@ -342,15 +343,15 @@ theorem isModZeroConjugate_iff_exists_invariant_conull_equiv
     have hgy : g • y ∈ Y₀ := hY₀_inv g y hy
     simp only [ψ, hy, hgy, dite_true]
     let x₀ : X₀ := Φ.symm ⟨y, hy⟩
-    have h1 : Φ ⟨g • x₀.1, hX₀_inv g x₀.1 x₀.2⟩ = ⟨g • y, hgy⟩ := by
+    have h1 : Φ ⟨g • x₀.val, hX₀_inv g x₀.val x₀.property⟩ = ⟨g • y, hgy⟩ := by
       apply Subtype.ext
       have heq := hΦ_eq g x₀
       rwa [congrArg Subtype.val (Φ.apply_symm_apply ⟨y, hy⟩)] at heq
     exact congrArg Subtype.val ((congrArg Φ.symm h1).symm.trans (Φ.symm_apply_apply _))
   · filter_upwards [hX₀_ae] with x hx
-    simp [φ, ψ, hx, (Φ ⟨x, hx⟩).2]
+    simp [φ, ψ, hx, (Φ ⟨x, hx⟩).property]
   · filter_upwards [hY₀_ae] with y hy
-    simp [φ, ψ, hy, (Φ.symm ⟨y, hy⟩).2]
+    simp [φ, ψ, hy, (Φ.symm ⟨y, hy⟩).property]
 
 /-- **Ergodicity passes downward along mod-zero measurable factor maps**: if `(X, μ)` is ergodic
 and `(Y, ν)` carries an invariant measure pushed forward from `μ` via a mod-zero factor map `π`,
@@ -714,16 +715,16 @@ theorem sum_parts_groupRefinement {G Z M : Type*} [Group G] [AddCommMonoid M]
     (R : Finpartition (Set.univ : Set Z)) (F : Finset G)
     (g : Set Z → M) (hg : g ∅ = 0) :
     ∑ B ∈ (R.groupRefinement F).parts, g B =
-      ∑' f : F → R.parts, g (⋂ i : F, (i.1 • ·) ⁻¹' (f i).1) := by
+      ∑' f : F → R.parts, g (⋂ i : F, (i.val • ·) ⁻¹' (f i).val) := by
   classical
   rw [tsum_fintype]
   induction F using Finset.induction_on generalizing g with
   | empty =>
     rw [Finpartition.groupRefinement_empty]
-    let f₀ : (∅ : Finset G) → R.parts := fun i ↦ (Finset.notMem_empty i.1 i.2).elim
+    let f₀ : (∅ : Finset G) → R.parts := fun i ↦ (Finset.notMem_empty i.val i.property).elim
     have huniv_singleton : (Finset.univ : Finset ((∅ : Finset G) → R.parts)) = {f₀} := by
       ext f; simp only [Finset.mem_univ, Finset.mem_singleton, true_iff]
-      exact funext fun i ↦ (Finset.notMem_empty i.1 i.2).elim
+      exact funext fun i ↦ (Finset.notMem_empty i.val i.property).elim
     rw [huniv_singleton, Finset.sum_singleton]
     rcases isEmpty_or_nonempty Z with hZ | ⟨⟨z₀⟩⟩
     · have huniv : (Set.univ : Set Z) = ⊥ := Set.eq_empty_of_isEmpty Set.univ
@@ -732,7 +733,7 @@ theorem sum_parts_groupRefinement {G Z M : Type*} [Group G] [AddCommMonoid M]
           ((Finset.mem_singleton.mp (Finpartition.parts_top_subset _ hB)).trans huniv)
       change ∑ B ∈ (⊤ : Finpartition (Set.univ : Set Z)).parts, g B = _
       rw [hparts, Finset.sum_empty, Set.eq_empty_of_isEmpty (⋂ i : (∅ : Finset G), _), hg]
-    · have huniv : (Set.univ : Set Z) ≠ ⊥ := Set.nonempty_iff_ne_empty.mp ⟨z₀, Set.mem_univ _⟩
+    · have huniv : (Set.univ : Set Z) ≠ ⊥ := Set.ne_empty_iff_nonempty.mpr ⟨z₀, Set.mem_univ _⟩
       change ∑ B ∈ (⊤ : Finpartition (Set.univ : Set Z)).parts, g B = _
       rw [Finpartition.parts_top huniv, Finset.sum_singleton, Set.iInter_of_empty]
   | insert a F ha ih =>
@@ -758,13 +759,15 @@ theorem sum_parts_groupRefinement {G Z M : Type*} [Group G] [AddCommMonoid M]
     rw [← Finset.sum_coe_sort R.parts, ← Fintype.sum_prod_type']
     let e : R.parts × (F → R.parts) ≃ (↥(insert a F) → R.parts) :=
       { toFun := fun ⟨A, f⟩ i ↦
-          if hia : i.1 = a then A else f ⟨i.1, (Finset.mem_insert.mp i.2).resolve_left hia⟩
+          if hia : i.val =
+              a then A else f ⟨i.val, (Finset.mem_insert.mp i.property).resolve_left hia⟩
         invFun := fun f ↦
-          (f ⟨a, Finset.mem_insert_self a F⟩, fun i ↦ f ⟨i.1, Finset.mem_insert_of_mem i.2⟩)
+          (f ⟨a, Finset.mem_insert_self a F⟩, fun i ↦ f ⟨i.val, Finset.mem_insert_of_mem
+              i.property⟩)
         left_inv := fun ⟨A, f⟩ ↦ Prod.ext (by simp)
-          (funext fun i ↦ by simp [show i.1 ≠ a from fun h ↦ ha (h ▸ i.2)])
+          (funext fun i ↦ by simp [show i.val ≠ a from fun h ↦ ha (h ▸ i.property)])
         right_inv := fun f ↦ funext fun i ↦ by
-          by_cases hia : i.1 = a
+          by_cases hia : i.val = a
           · simp [show i = ⟨a, Finset.mem_insert_self a F⟩ from Subtype.ext hia]
           · simp [hia] }
     refine Fintype.sum_equiv e _ _ fun ⟨A, f⟩ ↦ congrArg g ?_
@@ -801,7 +804,7 @@ theorem partitionEntropy_groupRefinement_preimage_eq
   let Qpos : Finset (Set Y) := Q.parts.filter fun B ↦ π ⁻¹' B ≠ ∅
   have hinj : Set.InjOn (fun B : Set Y ↦ π ⁻¹' B) (Qpos : Set (Set Y)) := fun B₁ h₁ B₂ h₂ hpre ↦ by
     dsimp only at hpre; rw [mem_coe, mem_filter] at h₁ h₂; by_contra hne
-    obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.mpr h₁.2
+    obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.mp h₁.2
     have hx₂ : x ∈ π ⁻¹' B₂ := by rwa [← hpre]
     exact Set.disjoint_left.mp (Q.disjoint h₁.1 h₂.1 hne) hx hx₂
   have hparts_eq : (Q.preimage π).parts = Qpos.image (fun B ↦ π ⁻¹' B) := by
@@ -809,57 +812,60 @@ theorem partitionEntropy_groupRefinement_preimage_eq
     exact ⟨fun ⟨hC, B, hB, hBC⟩ ↦ ⟨B, ⟨hB, hBC ▸ hC⟩, hBC⟩,
       fun ⟨B, ⟨hB, hne⟩, hBC⟩ ↦ ⟨hBC ▸ hne, B, hB, hBC⟩⟩
   let ePart : Qpos ≃ (Q.preimage π).parts := Equiv.ofBijective
-    (fun B ↦ ⟨π ⁻¹' B.1, by rw [hparts_eq]; exact Finset.mem_image_of_mem _ B.2⟩)
-    ⟨fun B₁ B₂ h12 ↦ Subtype.ext (hinj B₁.2 B₂.2 (congrArg Subtype.val h12)), fun C ↦ by
-      have hCmem : C.1 ∈ Qpos.image (fun B ↦ π ⁻¹' B) := hparts_eq ▸ C.2
+    (fun B ↦ ⟨π ⁻¹' B.val, by rw [hparts_eq]; exact Finset.mem_image_of_mem _ B.property⟩)
+    ⟨fun B₁ B₂ h12 ↦ Subtype.ext (hinj B₁.property B₂.property
+        (congrArg Subtype.val h12)), fun C ↦ by
+      have hCmem : C.val ∈ Qpos.image (fun B ↦ π ⁻¹' B) := hparts_eq ▸ C.property
       obtain ⟨B, hB, hBC⟩ := Finset.mem_image.mp hCmem; exact ⟨⟨B, hB⟩, Subtype.ext hBC⟩⟩
   let eTuple : (F → Qpos) ≃ (F → (Q.preimage π).parts) :=
     Equiv.arrowCongr (Equiv.refl F) ePart
   rw [← Fintype.sum_equiv eTuple
-    (fun f : F → Qpos ↦ Real.negMulLog (μ.real (⋂ i : F, (i.1 • ·) ⁻¹' (π ⁻¹' (f i).1))))
+    (fun f : F → Qpos ↦ Real.negMulLog (μ.real (⋂ i : F, (i.val • ·) ⁻¹' (π ⁻¹' (f i).val))))
     (fun f : F → (Q.preimage π).parts ↦
-      Real.negMulLog (μ.real (⋂ i : F, (i.1 • ·) ⁻¹' (f i).1)))
+      Real.negMulLog (μ.real (⋂ i : F, (i.val • ·) ⁻¹' (f i).val)))
     (fun f ↦ rfl)]
   let ι : (F → Qpos) → (F → Q.parts) :=
-    fun f i ↦ ⟨(f i).1, (mem_filter.mp (f i).2).1⟩
+    fun f i ↦ ⟨(f i).val, (mem_filter.mp (f i).property).1⟩
   have hι_inj : Function.Injective ι := fun f₁ f₂ h ↦
     funext fun i ↦ Subtype.ext (congrArg (Subtype.val : Q.parts → Set Y) (congrFun h i))
   have hatom_eq (f : F → Q.parts) :
-      μ.real (⋂ i : F, (i.1 • ·) ⁻¹' (π ⁻¹' (f i).1)) =
-        ν.real (⋂ i : F, (i.1 • ·) ⁻¹' (f i).1) := by
-    have hae : (⋂ i : F, (i.1 • ·) ⁻¹' (π ⁻¹' (f i).1) : Set X) =ᵐ[μ]
-        π ⁻¹' (⋂ i : F, (i.1 • ·) ⁻¹' (f i).1) := by
+      μ.real (⋂ i : F, (i.val • ·) ⁻¹' (π ⁻¹' (f i).val)) =
+        ν.real (⋂ i : F, (i.val • ·) ⁻¹' (f i).val) := by
+    have hae : (⋂ i : F, (i.val • ·) ⁻¹' (π ⁻¹' (f i).val) : Set X) =ᵐ[μ]
+        π ⁻¹' (⋂ i : F, (i.val • ·) ⁻¹' (f i).val) := by
       rw [Set.preimage_iInter]
       have h_all : ∀ᵐ x ∂μ, ∀ i : F,
-          x ∈ (i.1 • ·) ⁻¹' (π ⁻¹' (f i).1) ↔ x ∈ π ⁻¹' ((i.1 • ·) ⁻¹' (f i).1) :=
-        ae_all_iff.mpr fun i ↦ (hπ.2 i.1).mono fun x hx ↦ by simp [hx]
+          x ∈ (i.val • ·) ⁻¹' (π ⁻¹' (f i).val) ↔ x ∈ π ⁻¹' ((i.val • ·) ⁻¹' (f i).val) :=
+        ae_all_iff.mpr fun i ↦ (hπ.2 i.val).mono fun x hx ↦ by simp [hx]
       filter_upwards [h_all] with x hx
       exact ⟨fun h ↦ Set.mem_iInter.mpr fun i ↦ (hx i).mp (Set.mem_iInter.mp h i),
         fun h ↦ Set.mem_iInter.mpr fun i ↦ (hx i).mpr (Set.mem_iInter.mp h i)⟩
-    have hmeas_Y : MeasurableSet (⋂ i : F, (i.1 • ·) ⁻¹' (f i).1 : Set Y) :=
-      MeasurableSet.iInter fun i ↦ (hQ (f i).1 (f i).2).preimage (measurable_const_smul i.1)
+    have hmeas_Y : MeasurableSet (⋂ i : F, (i.val • ·) ⁻¹' (f i).val : Set Y) :=
+      MeasurableSet.iInter fun i ↦ (hQ (f i).val (f i).property).preimage
+          (measurable_const_smul i.val)
     rw [Measure.real, Measure.real, measure_congr hae,
       hπ.1.measure_preimage hmeas_Y.nullMeasurableSet]
   have hsum_ι :
-      ∑ f : F → Qpos, Real.negMulLog (μ.real (⋂ i : F, (i.1 • ·) ⁻¹' (π ⁻¹' (f i).1))) =
+      ∑ f : F → Qpos, Real.negMulLog (μ.real (⋂ i : F, (i.val • ·) ⁻¹' (π ⁻¹' (f i).val))) =
         ∑ f ∈ (Finset.univ : Finset (F → Qpos)).image ι,
-          Real.negMulLog (ν.real (⋂ i : F, (i.1 • ·) ⁻¹' (f i).1)) := by
+          Real.negMulLog (ν.real (⋂ i : F, (i.val • ·) ⁻¹' (f i).val)) := by
     rw [Finset.sum_image (fun _ _ _ _ h ↦ hι_inj h)]
     exact Finset.sum_congr rfl fun f _ ↦ congrArg Real.negMulLog (hatom_eq (ι f))
   rw [hsum_ι]
   refine Finset.sum_subset (Finset.subset_univ (Finset.univ.image ι)) fun f _ hfnot ↦ ?_
-  have hex : ∃ i : F, π ⁻¹' (f i).1 = ∅ := by
+  have hex : ∃ i : F, π ⁻¹' (f i).val = ∅ := by
     by_contra hall
     exact hfnot (Finset.mem_image.mpr
-      ⟨fun i ↦ ⟨(f i).1, mem_filter.mpr ⟨(f i).2, fun h0 ↦ hall ⟨i, h0⟩⟩⟩, mem_univ _, rfl⟩)
+      ⟨fun i ↦ ⟨(f i).val, mem_filter.mpr ⟨(f i).property, fun h0 ↦ hall ⟨i, h0⟩⟩⟩, mem_univ _,
+          rfl⟩)
   obtain ⟨i, hi⟩ := hex
-  have hnull : ν (⋂ j : F, (j.1 • ·) ⁻¹' (f j).1) = 0 := by
-    have hgi : ν ((i.1 • ·) ⁻¹' (f i).1) = 0 := by
+  have hnull : ν (⋂ j : F, (j.val • ·) ⁻¹' (f j).val) = 0 := by
+    have hgi : ν ((i.val • ·) ⁻¹' (f i).val) = 0 := by
       rw [← hπ.1.measure_preimage
-        ((hQ (f i).1 (f i).2).preimage (measurable_const_smul i.1)).nullMeasurableSet]
-      have hae_i : (π ⁻¹' ((i.1 • ·) ⁻¹' (f i).1) : Set X) =ᵐ[μ]
-          (i.1 • ·) ⁻¹' (π ⁻¹' (f i).1) := by
-        filter_upwards [hπ.2 i.1] with x hx
+        ((hQ (f i).val (f i).property).preimage (measurable_const_smul i.val)).nullMeasurableSet]
+      have hae_i : (π ⁻¹' ((i.val • ·) ⁻¹' (f i).val) : Set X) =ᵐ[μ]
+          (i.val • ·) ⁻¹' (π ⁻¹' (f i).val) := by
+        filter_upwards [hπ.2 i.val] with x hx
         simp [hx]
       rw [measure_congr hae_i, hi, Set.preimage_empty, measure_empty]
     exact measure_mono_null (Set.iInter_subset _ i) hgi

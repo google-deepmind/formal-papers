@@ -52,6 +52,11 @@ axioms.
 - **Canonical multigraph and signed-graph bridges**:
   `SignedGraph.SignedBidirectedGraph.toLinkGraph`, `SignedGraph.toSignedBidirectedGraph`, and
   their `_def`/`@[simp]` incidence, switching, restriction, and connectedness APIs.
+
+## References
+
+* Eleon Bach, Matthias Beck, Sophie Rehberg, *Acyclotopes and Tocyclotopes*, arXiv:2409.15227
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -264,20 +269,20 @@ theorem incidenceMatrix_flipOrient (Γ : SignedBidirectedGraph V E) [DecidableEq
 
 /-- Restrict `Γ` to an edge subset `F : Set E`. -/
 def restrictEdges (Γ : SignedBidirectedGraph V E) (F : Set E) : SignedBidirectedGraph V F where
-  edge e := Γ.edge e.1
+  edge e := Γ.edge e.val
 
 /-- Definitional unfolding of `SignedBidirectedGraph.restrictEdges`. -/
 theorem restrictEdges_def (Γ : SignedBidirectedGraph V E) (F : Set E) :
-    Γ.restrictEdges F = ⟨fun e : F ↦ Γ.edge e.1⟩ := rfl
+    Γ.restrictEdges F = ⟨fun e : F ↦ Γ.edge e.val⟩ := rfl
 
 /-- Edge specification of `Γ.restrictEdges F` at `e : F`. -/
 @[simp] theorem restrictEdges_edge (Γ : SignedBidirectedGraph V E) (F : Set E) (e : F) :
-    (Γ.restrictEdges F).edge e = Γ.edge e.1 := rfl
+    (Γ.restrictEdges F).edge e = Γ.edge e.val := rfl
 
 /-- Restricting edges preserves `IsLooplessLinks`. -/
 instance instIsLooplessLinksRestrictEdges (Γ : SignedBidirectedGraph V E)
     [IsLooplessLinks Γ] (F : Set E) : IsLooplessLinks (Γ.restrictEdges F) where
-  ne_of_link e u v h := IsLooplessLinks.ne_of_link e.1 u v h
+  ne_of_link e u v h := IsLooplessLinks.ne_of_link e.val u v h
 
 /-- Vertex switching of `Γ` across a vertex subset `S : Set V`, reversing the sign of links
 with exactly one endpoint in `S`. -/
@@ -793,23 +798,24 @@ private lemma cycle_flow_zero [Fintype E] [DecidableEq E] [DecidableEq V]
 private def deleteVertex (Γ : SignedBidirectedGraph V E) (v₀ : V) :
     SignedBidirectedGraph {v : V // v ≠ v₀} {e : E // ¬ (Γ.edge e).IsIncident v₀} where
   edge e :=
-    match h : Γ.edge e.1 with
-    | .posLink u w => .posLink ⟨u, fun hu ↦ e.2 (by simp [h, SignedEdgeSpec.IsIncident, hu])⟩
-        ⟨w, fun hw ↦ e.2 (by simp [h, SignedEdgeSpec.IsIncident, hw])⟩
-    | .negLink u w => .negLink ⟨u, fun hu ↦ e.2 (by simp [h, SignedEdgeSpec.IsIncident, hu])⟩
-        ⟨w, fun hw ↦ e.2 (by simp [h, SignedEdgeSpec.IsIncident, hw])⟩
-    | .negLoop w => .negLoop ⟨w, fun hw ↦ e.2 (by simp [h, SignedEdgeSpec.IsIncident, hw])⟩
-    | .halfedge w => .halfedge ⟨w, fun hw ↦ e.2 (by simp [h, SignedEdgeSpec.IsIncident, hw])⟩
+    match h : Γ.edge e.val with
+    | .posLink u w => .posLink ⟨u, fun hu ↦ e.property (by simp [h, SignedEdgeSpec.IsIncident, hu])⟩
+        ⟨w, fun hw ↦ e.property (by simp [h, SignedEdgeSpec.IsIncident, hw])⟩
+    | .negLink u w => .negLink ⟨u, fun hu ↦ e.property (by simp [h, SignedEdgeSpec.IsIncident, hu])⟩
+        ⟨w, fun hw ↦ e.property (by simp [h, SignedEdgeSpec.IsIncident, hw])⟩
+    | .negLoop w => .negLoop ⟨w, fun hw ↦ e.property (by simp [h, SignedEdgeSpec.IsIncident, hw])⟩
+    | .halfedge w => .halfedge ⟨w, fun hw ↦ e.property (by simp [h, SignedEdgeSpec.IsIncident, hw])⟩
 
 private lemma deleteVertex_edge_spec (Γ : SignedBidirectedGraph V E) (v₀ : V)
     (e : {e : E // ¬ (Γ.edge e).IsIncident v₀}) :
-    (∃ u w hu hw, Γ.edge e.1 = .posLink u w ∧
+    (∃ u w hu hw, Γ.edge e.val = .posLink u w ∧
       (deleteVertex Γ v₀).edge e = .posLink ⟨u, hu⟩ ⟨w, hw⟩) ∨
-    (∃ u w hu hw, Γ.edge e.1 = .negLink u w ∧
+    (∃ u w hu hw, Γ.edge e.val = .negLink u w ∧
       (deleteVertex Γ v₀).edge e = .negLink ⟨u, hu⟩ ⟨w, hw⟩) ∨
-    (∃ w hw, Γ.edge e.1 = .negLoop w ∧ (deleteVertex Γ v₀).edge e = .negLoop ⟨w, hw⟩) ∨
-    (∃ w hw, Γ.edge e.1 = .halfedge w ∧ (deleteVertex Γ v₀).edge e = .halfedge ⟨w, hw⟩) := by
-  have he2 := e.2; dsimp [deleteVertex]; split <;> simp_all [SignedEdgeSpec.IsIncident, ne_comm]
+    (∃ w hw, Γ.edge e.val = .negLoop w ∧ (deleteVertex Γ v₀).edge e = .negLoop ⟨w, hw⟩) ∨
+    (∃ w hw, Γ.edge e.val = .halfedge w ∧ (deleteVertex Γ v₀).edge e = .halfedge ⟨w, hw⟩) := by
+  have he2 := e.property; dsimp [deleteVertex]; split <;> simp_all [SignedEdgeSpec.IsIncident,
+      ne_comm]
 
 private lemma isLooplessLinks_deleteVertex (Γ : SignedBidirectedGraph V E)
     [IsLooplessLinks Γ] (v₀ : V) : IsLooplessLinks (deleteVertex Γ v₀) := ⟨fun e u w h ↦ by
@@ -822,41 +828,42 @@ private lemma isLooplessLinks_deleteVertex (Γ : SignedBidirectedGraph V E)
 private lemma incidenceCol_deleteVertex [DecidableEq V] (Γ : SignedBidirectedGraph V E)
     (v₀ : V) (τ : E → Bool) (e : {e : E // ¬ (Γ.edge e).IsIncident v₀})
     (v' : {v : V // v ≠ v₀}) :
-    (deleteVertex Γ v₀).incidenceCol (fun x ↦ τ x.1) e v' = Γ.incidenceCol τ e.1 v'.1 := by
+    (deleteVertex Γ v₀).incidenceCol (fun x ↦ τ x.val) e v' = Γ.incidenceCol τ e.val v'.val := by
   rcases deleteVertex_edge_spec Γ v₀ e with
     ⟨a, b, _, _, he, hs⟩ | ⟨a, b, _, _, he, hs⟩ | ⟨a, _, he, hs⟩ | ⟨a, _, he, hs⟩ <;>
     simp [incidenceCol, he, hs, Subtype.ext_iff]
 
 private lemma isAcyclic_deleteVertex (Γ : SignedBidirectedGraph V E) (v₀ : V) (τ : E → Bool)
-    (hacyc : Γ.IsAcyclic τ) : (deleteVertex Γ v₀).IsAcyclic (fun x ↦ τ x.1) := by
+    (hacyc : Γ.IsAcyclic τ) : (deleteVertex Γ v₀).IsAcyclic (fun x ↦ τ x.val) := by
   have hStep : ∀ e dir,
-      (((deleteVertex Γ v₀).stepEntry (fun x ↦ τ x.1) e dir).1.1 = (Γ.stepEntry τ e.1 dir).1 ∧
-       ((deleteVertex Γ v₀).stepEntry (fun x ↦ τ x.1) e dir).2 = (Γ.stepEntry τ e.1 dir).2) ∧
-      (((deleteVertex Γ v₀).stepExit (fun x ↦ τ x.1) e dir).1.1 = (Γ.stepExit τ e.1 dir).1 ∧
-       ((deleteVertex Γ v₀).stepExit (fun x ↦ τ x.1) e dir).2 = (Γ.stepExit τ e.1 dir).2) :=
+      (((deleteVertex Γ v₀).stepEntry (fun x ↦ τ x.val) e dir).1.val = (Γ.stepEntry τ e.val dir).1 ∧
+       ((deleteVertex Γ v₀).stepEntry (fun x ↦ τ x.val) e dir).2 = (Γ.stepEntry τ e.val dir).2) ∧
+      (((deleteVertex Γ v₀).stepExit (fun x ↦ τ x.val) e dir).1.val = (Γ.stepExit τ e.val dir).1 ∧
+       ((deleteVertex Γ v₀).stepExit (fun x ↦ τ x.val) e dir).2 = (Γ.stepExit τ e.val dir).2) :=
     fun e dir ↦ by
       rcases deleteVertex_edge_spec Γ v₀ e with
         ⟨a, b, _, _, he, hs⟩ | ⟨a, b, _, _, he, hs⟩ | ⟨a, _, he, hs⟩ | ⟨a, _, he, hs⟩ <;>
         cases dir <;> simp [stepEntry, stepExit, he, hs]
   let rec hChain : ∀ L : List ({e : E // ¬ (Γ.edge e).IsIncident v₀} × Bool),
-      L.IsChain ((deleteVertex Γ v₀).StepMatch (fun x ↦ τ x.1)) →
-      (L.map fun x ↦ (x.1.1, x.2)).IsChain (Γ.StepMatch τ)
+      L.IsChain ((deleteVertex Γ v₀).StepMatch (fun x ↦ τ x.val)) →
+      (L.map fun x ↦ (x.1.val, x.2)).IsChain (Γ.StepMatch τ)
     | [], _ | [_], _ => by simp
     | a :: b :: rest, hc => by
       rw [List.isChain_cons_cons] at hc; simp only [List.map_cons]; rw [List.isChain_cons_cons]
       exact ⟨⟨by rw [← (hStep a.1 a.2).2.1, ← (hStep b.1 b.2).1.1, hc.1.1],
         by rw [← (hStep a.1 a.2).2.2, ← (hStep b.1 b.2).1.2, hc.1.2]⟩, hChain (b :: rest) hc.2⟩
-  have hHalf : ∀ e, ((deleteVertex Γ v₀).edge e).isHalfedge = (Γ.edge e.1).isHalfedge := fun e ↦ by
+  have hHalf : ∀ e, ((deleteVertex Γ v₀).edge e).isHalfedge = (Γ.edge e.val).isHalfedge :=
+      fun e ↦ by
     rcases deleteVertex_edge_spec Γ v₀ e with
       ⟨a, b, _, _, he, hs⟩ | ⟨a, b, _, _, he, hs⟩ | ⟨a, _, he, hs⟩ | ⟨a, _, he, hs⟩ <;>
       rw [he, hs] <;> rfl
   intro L hL; rcases hL with ⟨a, rest, rfl, hno, hch⟩ | ⟨h₁, mid, h₂, rfl, hh₁, hh₂, hno, hch⟩
-  · refine hacyc ((a :: rest).map fun x ↦ (x.1.1, x.2)) (Or.inl ⟨(a.1.1, a.2),
-      rest.map fun x ↦ (x.1.1, x.2), rfl, fun x hx ↦ ?_,
+  · refine hacyc ((a :: rest).map fun x ↦ (x.1.val, x.2)) (Or.inl ⟨(a.1.val, a.2),
+      rest.map fun x ↦ (x.1.val, x.2), rfl, fun x hx ↦ ?_,
       by simpa [List.map_append] using hChain ((a :: rest) ++ [a]) hch⟩)
     rcases List.mem_map.mp hx with ⟨y, hy, rfl⟩; simpa [hHalf] using hno y hy
-  · refine hacyc ((h₁ :: mid ++ [h₂]).map fun x ↦ (x.1.1, x.2))
-      (Or.inr ⟨(h₁.1.1, h₁.2), mid.map fun x ↦ (x.1.1, x.2), (h₂.1.1, h₂.2), by simp,
+  · refine hacyc ((h₁ :: mid ++ [h₂]).map fun x ↦ (x.1.val, x.2))
+      (Or.inr ⟨(h₁.1.val, h₁.2), mid.map fun x ↦ (x.1.val, x.2), (h₂.1.val, h₂.2), by simp,
         by simpa [hHalf] using hh₁, by simpa [hHalf] using hh₂,
         fun x hx ↦ ?_, hChain (h₁ :: mid ++ [h₂]) hch⟩)
     rcases List.mem_map.mp hx with ⟨y, hy, rfl⟩; simpa [hHalf] using hno y hy
@@ -877,19 +884,20 @@ private lemma exists_potential_of_isAcyclic_aux :
       rw [Fintype.card_subtype_compl, hcard]; simp
     have hloop' : IsLooplessLinks (deleteVertex Γ v₀) := isLooplessLinks_deleteVertex Γ v₀
     obtain ⟨φ', hφ'⟩ := exists_potential_of_isAcyclic_aux n (deleteVertex Γ v₀)
-      (fun x ↦ τ x.1) hcardV' (isAcyclic_deleteVertex Γ v₀ τ hacyc)
+      (fun x ↦ τ x.val) hcardV' (isAcyclic_deleteVertex Γ v₀ τ hacyc)
     let M : ℝ := (∑ v' : {v : V // v ≠ v₀}, |φ' v'| * 2) + 1
     let sign0 : ℝ := if Γ.IsSink τ v₀ then M else -M
     let φ : V → ℝ := fun v ↦ if hv : v = v₀ then sign0 else φ' ⟨v, hv⟩
     refine ⟨φ, fun e ↦ ?_⟩
     have hsum_split : (∑ v : V, φ v * (Γ.incidenceCol τ e v : ℝ)) =
         sign0 * (Γ.incidenceCol τ e v₀ : ℝ) +
-          ∑ v' : {v : V // v ≠ v₀}, φ' v' * (Γ.incidenceCol τ e v'.1 : ℝ) := by
+          ∑ v' : {v : V // v ≠ v₀}, φ' v' * (Γ.incidenceCol τ e v'.val : ℝ) := by
       rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ v₀)]
       exact congrArg₂ (· + ·) (by simp [φ]) (Finset.sum_bij
         (fun v hv ↦ ⟨v, (Finset.mem_erase.mp hv).1⟩) (fun _ _ ↦ Finset.mem_univ _)
         (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-        (fun v' _ ↦ ⟨v'.1, Finset.mem_erase.mpr ⟨v'.2, Finset.mem_univ _⟩, Subtype.ext rfl⟩)
+        (fun v' _ ↦ ⟨v'.val, Finset.mem_erase.mpr ⟨v'.property, Finset.mem_univ _⟩, Subtype.ext
+            rfl⟩)
         (fun v hv ↦ by simp [φ, (Finset.mem_erase.mp hv).1]))
     rw [hsum_split]
     by_cases he : (Γ.edge e).IsIncident v₀
@@ -915,13 +923,13 @@ private lemma exists_potential_of_isAcyclic_aux :
             exact_mod_cast (show Γ.incidenceCol τ e v₀ ≤ -1 by have := hsrc e; omega)
           simp only [sign0, hsink, ↓reduceIte]; nlinarith
       have hrest : - (∑ v' : {v : V // v ≠ v₀}, |φ' v'| * 2) ≤
-          ∑ v' : {v : V // v ≠ v₀}, φ' v' * (Γ.incidenceCol τ e v'.1 : ℝ) := by
+          ∑ v' : {v : V // v ≠ v₀}, φ' v' * (Γ.incidenceCol τ e v'.val : ℝ) := by
         rw [← Finset.sum_neg_distrib]; refine Finset.sum_le_sum fun v' _ ↦ ?_
-        have habs : |(Γ.incidenceCol τ e v'.1 : ℝ)| ≤ 2 := by
-          exact_mod_cast Γ.abs_incidenceCol_le_two τ e v'.1
-        have h1 : - (|φ' v'| * 2) ≤ - |φ' v' * (Γ.incidenceCol τ e v'.1 : ℝ)| := by
+        have habs : |(Γ.incidenceCol τ e v'.val : ℝ)| ≤ 2 := by
+          exact_mod_cast Γ.abs_incidenceCol_le_two τ e v'.val
+        have h1 : - (|φ' v'| * 2) ≤ - |φ' v' * (Γ.incidenceCol τ e v'.val : ℝ)| := by
           rw [abs_mul]; have hphi : 0 ≤ |φ' v'| := abs_nonneg _; nlinarith
-        linarith [neg_abs_le (φ' v' * (Γ.incidenceCol τ e v'.1 : ℝ))]
+        linarith [neg_abs_le (φ' v' * (Γ.incidenceCol τ e v'.val : ℝ))]
       dsimp [M] at hterm0; linarith
     · have h0 : (Γ.incidenceCol τ e v₀ : ℝ) = 0 := by
         exact_mod_cast Γ.incidenceCol_eq_zero_of_not_isIncident τ he
@@ -1132,7 +1140,7 @@ theorem toLinkGraph_def (Γ : SignedBidirectedGraph V E) :
 /-- Link equivalence between `(Γ.restrictEdges F).toLinkGraph` and `Γ.toLinkGraph`. -/
 theorem toLinkGraph_restrictEdges_isLink (Γ : SignedBidirectedGraph V E) (F : Set E)
     (e : F) (u v : V) :
-    (Γ.restrictEdges F).toLinkGraph.IsLink e u v ↔ Γ.toLinkGraph.IsLink e.1 u v := by
+    (Γ.restrictEdges F).toLinkGraph.IsLink e u v ↔ Γ.toLinkGraph.IsLink e.val u v := by
   simp [toLinkGraph_isLink]
 
 /-- Adjacency in `(Γ.restrictEdges F).toLinkGraph` coincides with adjacency in
@@ -1140,7 +1148,7 @@ theorem toLinkGraph_restrictEdges_isLink (Γ : SignedBidirectedGraph V E) (F : S
 @[simp] theorem toLinkGraph_restrictEdges (Γ : SignedBidirectedGraph V E) (F : Set E) (u v : V) :
     (Γ.restrictEdges F).toLinkGraph.Adj u v ↔ (Γ.toLinkGraph.restrict F).Adj u v := by
   simp only [Graph.Adj, toLinkGraph_isLink, restrictEdges_edge, Graph.restrict_isLink]
-  exact ⟨fun ⟨e, he⟩ ↦ ⟨e.1, e.2, he⟩, fun ⟨e, heF, he⟩ ↦ ⟨⟨e, heF⟩, he⟩⟩
+  exact ⟨fun ⟨e, he⟩ ↦ ⟨e.val, e.property, he⟩, fun ⟨e, heF, he⟩ ↦ ⟨⟨e, heF⟩, he⟩⟩
 
 /-- Vertex switching preserves the underlying link multigraph `Γ.toLinkGraph`. -/
 @[simp] theorem toLinkGraph_switchVertices (Γ : SignedBidirectedGraph V E) (S : Set V) :
@@ -1181,7 +1189,7 @@ theorem toLinkGraph_restrictEdges_reachable_iff (Γ : SignedBidirectedGraph V E)
     (F : Set E) (u v : V) :
     (Γ.restrictEdges F).toLinkGraph.Reachable u v ↔
       (Γ.toLinkGraph.restrict F).Reachable u v := by
-  refine ⟨reachable_of_isLink_imp (fun x _ ↦ by simp) (fun e a b _ h ↦ ⟨e.1, by simp_all⟩),
+  refine ⟨reachable_of_isLink_imp (fun x _ ↦ by simp) (fun e a b _ h ↦ ⟨e.val, by simp_all⟩),
     reachable_of_isLink_imp (fun x _ ↦ by simp) (fun e a b _ h ↦ ?_)⟩
   rw [Graph.restrict_isLink] at h
   exact ⟨⟨e, h.1⟩, (Γ.toLinkGraph_restrictEdges_isLink F ⟨e, h.1⟩ a b).mpr h.2⟩

@@ -68,6 +68,11 @@ standard Lean axioms:
   `LinearEquiv.toNearVectorSpaceLinearEquiv`, `NearVectorSpaceLinearEquiv.toLinearEquiv`
 * `NearVectorSpace.ratProdSwap`, `NearVectorSpace.ratProdSwap_addAt`,
   `NearVectorSpace.ratProdFst`, `NearVectorSpace.ratProdFst_addAt_at_zero_one`
+
+## References
+
+* Leandro Boonzaaier, Sophie Marques, Daniella Moore, *Distributive decomposition of near-vector
+  spaces*, arXiv:2407.17134 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -629,7 +634,7 @@ theorem ker_subtypeHom [NearVectorSpace F V] (W : NearSubspace F V) : W.subtypeH
 theorem range_subtypeHom (W : NearSubspace F V) : W.subtypeHom.range = W := by
   ext v
   simp only [NearVectorSpaceHom.mem_range, subtypeHom_apply]
-  exact ⟨fun ⟨w, hw⟩ ↦ hw ▸ w.2, fun hv ↦ ⟨⟨v, hv⟩, rfl⟩⟩
+  exact ⟨fun ⟨w, hw⟩ ↦ hw ▸ w.property, fun hv ↦ ⟨⟨v, hv⟩, rfl⟩⟩
 
 variable (F V) in
 /-- Canonical `F`-isomorphism between the top near-subspace `(⊤ : NearSubspace F V)` and `V`. -/

@@ -198,7 +198,7 @@ private lemma spanPressureEntourage_comp_le_log_div_add {T : X → X} {φ : X �
     have hbound1 := spanPartitionSum_le_exp_mul_of_le (U ○ U) hT hm_lb hnq.le
     have hbound2 := spanPartitionSum_mul_le_exp_mul_pow hT hm hosc q
     have hpow : spanPartitionSum T φ F U m ^ q = ENNReal.ofReal (Real.exp ((q : ℝ) * r)) := by
-      rw [hZ_eq, ← ENNReal.ofReal_pow (Real.exp_nonneg r), ← Real.exp_nat_mul]
+      rw [hZ_eq, ← ENNReal.ofReal_pow (Real.exp_nonneg r), ← Real.exp_natCast_mul]
     have hexp_le : (((m * q - n : ℕ) : ℝ) * C) + (((m * q : ℕ) : ℝ) * ε + (q : ℝ) * r) ≤
         β * (n : ℝ) := by
       have hdiff_r : (((m * q - n : ℕ) : ℝ) * C) ≤ (m : ℝ) * C :=

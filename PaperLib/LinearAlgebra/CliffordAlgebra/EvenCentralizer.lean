@@ -130,7 +130,7 @@ theorem IsSymplecticPolarFrame.of_eq_sum_charTwo [CharP R 2] {Q : QuadraticForm 
           ∑ j : Fin m ⊕ Fin m, a j * b.repr y j ^ 2 := by
       rw [← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [map_add, Finsupp.add_apply, CharTwo.add_sq, mul_add]
+      rw [map_add, add_apply, CharTwo.add_sq, mul_add]
     have hcross : ∑ i : Fin m, b.repr (x + y) (.inl i) * b.repr (x + y) (.inr i) =
         ∑ i : Fin m, b.repr x (.inl i) * b.repr x (.inr i) +
           ∑ i : Fin m, b.repr y (.inl i) * b.repr y (.inr i) +
@@ -138,7 +138,7 @@ theorem IsSymplecticPolarFrame.of_eq_sum_charTwo [CharP R 2] {Q : QuadraticForm 
             b.repr y (.inl i) * b.repr x (.inr i)) := by
       rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
-      simp only [map_add, Finsupp.add_apply]
+      simp only [map_add, add_apply]
       ring
     rw [hdiag, hcross]
     ring
@@ -147,9 +147,9 @@ theorem IsSymplecticPolarFrame.of_eq_sum_charTwo [CharP R 2] {Q : QuadraticForm 
     simp only [Module.Basis.repr_self, Finsupp.single_apply, reduceCtorEq, ↓reduceIte,
       Sum.inl.injEq, Sum.inr.injEq, mul_zero, add_zero]
     rw [Finset.sum_eq_single i]
-    · by_cases hij : i = j <;> simp [hij, eq_comm]
+    · simp
     · intro k _ hki
-      simp [hki.symm]
+      simp [hki]
     · intro hi
       exact absurd (Finset.mem_univ i) hi
   · rw [hpolar]
@@ -299,7 +299,7 @@ theorem mem_centralizer_even_iff_exists_eq_add_smul_volume
   · let B := basis Q b
     have hcoord_zero : ∀ s : Finset (Fin n), s ≠ ∅ → s ≠ Finset.univ → B.repr x s = 0 := by
       intro s hs_ne hs_univ
-      obtain ⟨i, hi⟩ := Finset.nonempty_iff_ne_empty.mpr hs_ne
+      obtain ⟨i, hi⟩ := Finset.ne_empty_iff_nonempty.mp hs_ne
       obtain ⟨j, hj⟩ : ∃ j : Fin n, j ∉ s := by
         by_contra! hall
         exact hs_univ (Finset.eq_univ_of_forall hall)
@@ -536,7 +536,7 @@ private lemma mem_even_of_mem_centralizer_even
         else 0 := fun t ↦ had_basis k t
     have had_x : ad_k x = 0 := by
       change (zk : CliffordAlgebra Q) * x - x * zk = 0
-      rw [(Subalgebra.mem_centralizer_iff R).mp hx (zk : CliffordAlgebra Q) zk.2, sub_self]
+      rw [(Subalgebra.mem_centralizer_iff R).mp hx (zk : CliffordAlgebra Q) zk.property, sub_self]
     have hcoord := congrArg (B_basis.coord s) had_x
     conv_lhs at hcoord => rw [← B_basis.sum_repr x]
     rw [map_sum, map_sum, map_zero, Finset.sum_eq_single s] at hcoord
@@ -637,7 +637,8 @@ theorem mem_centralizer_even_iff_exists_eq_add_smul_casimirArf
     have hx_center : (⟨x, hx_even⟩ : even Q) ∈ Subalgebra.center R (even Q) := by
       rw [Subalgebra.mem_center_iff]
       intro y
-      exact Subtype.ext ((Subalgebra.mem_centralizer_iff R).mp hx (y : CliffordAlgebra Q) y.2)
+      exact Subtype.ext ((Subalgebra.mem_centralizer_iff R).mp hx
+          (y : CliffordAlgebra Q) y.property)
     rw [center_even_eq_adjoin_casimirArf' b hb] at hx_center
     obtain ⟨a, c, hac⟩ := adjoin_singleton_quadratic_mem (casimirArf_sq_sub_self hb) hx_center
     exact ⟨a, c, by simpa using congrArg Subtype.val hac⟩

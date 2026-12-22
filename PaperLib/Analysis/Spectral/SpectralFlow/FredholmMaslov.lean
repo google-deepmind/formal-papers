@@ -122,8 +122,8 @@ private lemma rectangle_grid_telescope (φ_h φ_v : ℝ → ℝ → ℝ → ℤ)
     (((div_lt_iff₀ hδ_pos).mp (lt_of_le_of_lt (le_max_left _ _) hM_gt)).trans_eq (mul_comm _ _))
   have hstep_y : (d - c) / (M : ℝ) < δ := (div_lt_iff₀ hM_real).mpr
     (((div_lt_iff₀ hδ_pos).mp (lt_of_le_of_lt (le_max_right _ _) hM_gt)).trans_eq (mul_comm _ _))
-  let x : Fin (M + 1) → ℝ := fun i ↦ a + (i.1 : ℝ) * (b - a) / (M : ℝ)
-  let y : Fin (M + 1) → ℝ := fun j ↦ c + (j.1 : ℝ) * (d - c) / (M : ℝ)
+  let x : Fin (M + 1) → ℝ := fun i ↦ a + (i.val : ℝ) * (b - a) / (M : ℝ)
+  let y : Fin (M + 1) → ℝ := fun j ↦ c + (j.val : ℝ) * (d - c) / (M : ℝ)
   have hx0 : x 0 = a := by simp [x]
   have hy0 : y 0 = c := by simp [y]
   have hxl : x (Fin.last M) = b := by simp only [x, Fin.val_last]; field_simp [hM_real.ne']; ring
@@ -250,104 +250,106 @@ variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace 
   [IsHilbertable ℝ E] {ω : ContinuousSymplecticForm E}
 
 private theorem continuousOn_graphBilinForm_of_mem_chart
-    {L₀ L₁ : HilbertableLagrangianGrassmannian ω} (hL₁ : IsCompl L₀.1 L₁.1)
+    {L₀ L₁ : HilbertableLagrangianGrassmannian ω} (hL₁ : IsCompl L₀.val L₁.val)
     {ℓ : ℝ → FredholmLagrangianGrassmannian ω L₀} {u v : ℝ}
     (hcont : ContinuousOn ℓ (Set.Icc u v))
-    (hmem : ∀ s ∈ Set.Icc u v, IsCompl (ℓ s).1.1 L₁.1) :
-    ContinuousOn (fun s ↦ graphBilinForm L₀ L₁ (ℓ s).1) (Set.Icc u v) := by
+    (hmem : ∀ s ∈ Set.Icc u v, IsCompl (ℓ s).val.val L₁.val) :
+    ContinuousOn (fun s ↦ graphBilinForm L₀ L₁ (ℓ s).val) (Set.Icc u v) := by
   let hChart := graphChartHomeomorph L₀ L₁ hL₁
-  let domMap : Set.Icc u v → graphChartDomain L₁ := fun s ↦ ⟨(ℓ s.1).1, hmem s.1 s.2⟩
+  let domMap : Set.Icc u v → graphChartDomain L₁ := fun s ↦ ⟨(ℓ s.val).val, hmem s.val s.property⟩
   have hdom_cont : Continuous domMap :=
-    (continuous_subtype_val.comp (continuousOn_iff_continuous_domRestrict.mp hcont)).subtype_mk _
+    (continuous_subtypeVal.comp (continuousOn_iff_continuous_domRestrict.mp hcont)).subtype_mk _
   exact continuousOn_iff_continuous_domRestrict.mpr
-    ((continuous_subtype_val.comp (hChart.continuous.comp hdom_cont)).congr fun s ↦
+    ((continuous_subtypeVal.comp (hChart.continuous.comp hdom_cont)).congr fun s ↦
       graphChartHomeomorph_coe L₀ L₁ hL₁ (domMap s))
 
 private theorem isSymm_isFredholm_graphBilinForm
-    {L₀ L₁ : HilbertableLagrangianGrassmannian ω} (hL₁ : IsCompl L₀.1 L₁.1)
-    (L : FredholmLagrangianGrassmannian ω L₀) (hmem : IsCompl L.1.1 L₁.1) :
-    (graphBilinForm L₀ L₁ L.1).toBilinForm.IsSymm ∧ (graphBilinForm L₀ L₁ L.1).IsFredholm :=
+    {L₀ L₁ : HilbertableLagrangianGrassmannian ω} (hL₁ : IsCompl L₀.val L₁.val)
+    (L : FredholmLagrangianGrassmannian ω L₀) (hmem : IsCompl L.val.val L₁.val) :
+    (graphBilinForm L₀ L₁ L.val).toBilinForm.IsSymm ∧ (graphBilinForm L₀ L₁ L.val).IsFredholm :=
   ⟨isSymm_graphBilinForm hL₁ hmem,
-   (FredholmLagrangianGrassmannian.isFredholmPair_iff_isFredholm_graphBilinForm hL₁ hmem).mp L.2⟩
+   (FredholmLagrangianGrassmannian.isFredholmPair_iff_isFredholm_graphBilinForm hL₁ hmem).mp
+     L.property⟩
 
 /-- **Chart-change invariance of local bilinear spectral flow**: if a continuous path in
 `FredholmLagrangianGrassmannian ω L₀` lies in `graphChartDomain L₁ ∩ graphChartDomain L₁'` on
 `[u, v]`, then `bilinSpectralFlow` in the two charts coincides. -/
 theorem bilinSpectralFlow_graphBilinForm_eq_of_isCompl
     {L₀ L₁ L₁' : HilbertableLagrangianGrassmannian ω}
-    (hL₁ : IsCompl L₀.1 L₁.1) (hL₁' : IsCompl L₀.1 L₁'.1)
+    (hL₁ : IsCompl L₀.val L₁.val) (hL₁' : IsCompl L₀.val L₁'.val)
     {ℓ : ℝ → FredholmLagrangianGrassmannian ω L₀} {u v : ℝ} (huv : u ≤ v)
     (hcont : ContinuousOn ℓ (Set.Icc u v))
-    (hmem : ∀ s ∈ Set.Icc u v, IsCompl (ℓ s).1.1 L₁.1 ∧ IsCompl (ℓ s).1.1 L₁'.1) :
-    bilinSpectralFlow (fun s ↦ graphBilinForm L₀ L₁ (ℓ s).1) u v =
-      bilinSpectralFlow (fun s ↦ graphBilinForm L₀ L₁' (ℓ s).1) u v := by
-  let _ : CompleteSpace L₀.1 := L₀.instIsClosedVal.completeSpace_coe
-  let _ : CompleteSpace L₁.1 := L₁.instIsClosedVal.completeSpace_coe
-  let _ : CompleteSpace L₁'.1 := L₁'.instIsClosedVal.completeSpace_coe
+    (hmem : ∀ s ∈ Set.Icc u v, IsCompl (ℓ s).val.val L₁.val ∧ IsCompl (ℓ s).val.val L₁'.val) :
+    bilinSpectralFlow (fun s ↦ graphBilinForm L₀ L₁ (ℓ s).val) u v =
+      bilinSpectralFlow (fun s ↦ graphBilinForm L₀ L₁' (ℓ s).val) u v := by
+  let _ : CompleteSpace L₀.val := L₀.instIsClosedVal.completeSpace_coe
+  let _ : CompleteSpace L₁.val := L₁.instIsClosedVal.completeSpace_coe
+  let _ : CompleteSpace L₁'.val := L₁'.instIsClosedVal.completeSpace_coe
   let hTop₀ := hL₁.isTopCompl_of_isClosed L₀.instIsClosedVal L₁.instIsClosedVal
-  let π₀ : E →L[ℝ] L₀.1 := L₀.1.projectionOntoL L₁.1 hTop₀
-  let π₁ : E →L[ℝ] L₁.1 := L₁.1.projectionOntoL L₀.1 hTop₀.symm
-  let φ₁ : L₁'.1 →L[ℝ] L₁.1 := π₁ ∘L L₁'.1.subtypeL
+  let π₀ : E →L[ℝ] L₀.val := L₀.val.projectionOntoL L₁.val hTop₀
+  let π₁ : E →L[ℝ] L₁.val := L₁.val.projectionOntoL L₀.val hTop₀.symm
+  let φ₁ : L₁'.val →L[ℝ] L₁.val := π₁ ∘L L₁'.val.subtypeL
   have hφ₁_inj : Function.Injective φ₁ :=
     (injective_iff_map_eq_zero φ₁).mpr fun w' hw' ↦ Subtype.ext <| by
-      have hw'L₀ : (w' : E) ∈ L₀.1 := by
+      have hw'L₀ : (w' : E) ∈ L₀.val := by
         have hdecomp := Submodule.projectionL_add_projectionL_eq_self hTop₀ (w' : E)
-        have h1 : (L₁.1.projectionL L₀.1 hTop₀.symm (w' : E) : E) = 0 := congrArg Subtype.val hw'
+        have h1 : (L₁.val.projectionL L₀.val hTop₀.symm (w' : E) : E) = 0 :=
+          congrArg Subtype.val hw'
         rw [h1, add_zero] at hdecomp; rw [← hdecomp]; exact Submodule.projectionL_apply_mem hTop₀ _
-      exact hL₁'.disjoint.le_bot ⟨hw'L₀, w'.2⟩
+      exact hL₁'.disjoint.le_bot ⟨hw'L₀, w'.property⟩
   have hφ₁_surj : Function.Surjective φ₁ := fun w ↦ by
-    have hw_top : (w : E) ∈ L₀.1 ⊔ L₁'.1 := by rw [hL₁'.sup_eq_top]; trivial
+    have hw_top : (w : E) ∈ L₀.val ⊔ L₁'.val := by rw [hL₁'.sup_eq_top]; trivial
     obtain ⟨a, ha, w', hw', hsum⟩ := Submodule.mem_sup.mp hw_top
     refine ⟨⟨w', hw'⟩, ?_⟩
     have hp : π₁ (w : E) = π₁ (a + w') := congrArg π₁ hsum.symm
     rw [Submodule.projectionOntoL_apply_left hTop₀.symm w, map_add,
       Submodule.projectionOntoL_apply_right hTop₀.symm ⟨a, ha⟩, zero_add] at hp
     exact hp.symm
-  let e₁ : L₁'.1 ≃L[ℝ] L₁.1 := ContinuousLinearEquiv.ofBijective φ₁
+  let e₁ : L₁'.val ≃L[ℝ] L₁.val := ContinuousLinearEquiv.ofBijective φ₁
     (LinearMap.ker_eq_bot.mpr hφ₁_inj) (LinearMap.range_eq_top.mpr hφ₁_surj)
-  let C : L₁.1 →L[ℝ] L₀.1 := π₀ ∘L L₁'.1.subtypeL ∘L e₁.symm.toContinuousLinearMap
-  have hdecomp_L₁' (w' : L₁'.1) : (w' : E) = (C (e₁ w') : E) + (e₁ w' : E) := by
+  let C : L₁.val →L[ℝ] L₀.val := π₀ ∘L L₁'.val.subtypeL ∘L e₁.symm.toContinuousLinearMap
+  have hdecomp_L₁' (w' : L₁'.val) : (w' : E) = (C (e₁ w') : E) + (e₁ w' : E) := by
     have hd := Submodule.projectionL_add_projectionL_eq_self hTop₀ (w' : E)
     have hC_eq : (C (e₁ w') : E) = (π₀ (w' : E) : E) := by
-      change (π₀ ((e₁.symm (e₁ w') : L₁'.1) : E) : E) = _; rw [e₁.symm_apply_apply]
+      change (π₀ ((e₁.symm (e₁ w') : L₁'.val) : E) : E) = _; rw [e₁.symm_apply_apply]
     have he_eq : (e₁ w' : E) = (π₁ (w' : E) : E) := rfl
     rw [hC_eq, he_eq]; exact hd.symm
-  let T : ℝ → L₀.1 →L[ℝ] L₁.1 := fun s ↦ graphOp L₀ L₁ (ℓ s).1
-  let T' : ℝ → L₀.1 →L[ℝ] L₁'.1 := fun s ↦ graphOp L₀ L₁' (ℓ s).1
-  let A : ℝ → L₀.1 →L[ℝ] L₀.1 :=
-    fun s ↦ ContinuousLinearMap.id ℝ L₀.1 + C ∘L (e₁ : L₁'.1 →L[ℝ] L₁.1) ∘L T' s
+  let T : ℝ → L₀.val →L[ℝ] L₁.val := fun s ↦ graphOp L₀ L₁ (ℓ s).val
+  let T' : ℝ → L₀.val →L[ℝ] L₁'.val := fun s ↦ graphOp L₀ L₁' (ℓ s).val
+  let A : ℝ → L₀.val →L[ℝ] L₀.val :=
+    fun s ↦ ContinuousLinearMap.id ℝ L₀.val + C ∘L (e₁ : L₁'.val →L[ℝ] L₁.val) ∘L T' s
   have hT_comp_A (s : ℝ) (hs : s ∈ Set.Icc u v) :
-      T s ∘L A s = (e₁ : L₁'.1 →L[ℝ] L₁.1) ∘L T' s := by
+      T s ∘L A s = (e₁ : L₁'.val →L[ℝ] L₁.val) ∘L T' s := by
     refine ContinuousLinearMap.ext fun x ↦ ?_
-    have hmem_L : (x : E) + (T' s x : E) ∈ (ℓ s).1.1 := by
+    have hmem_L : (x : E) + (T' s x : E) ∈ (ℓ s).val.val := by
       rw [← graphSubmodule_graphOp_eq hL₁' (hmem s hs).2]; exact ⟨x, rfl⟩
-    have hmem_G : ((A s x : L₀.1) : E) + ((e₁ (T' s x) : L₁.1) : E) ∈
+    have hmem_G : ((A s x : L₀.val) : E) + ((e₁ (T' s x) : L₁.val) : E) ∈
         CodimGrassmannian.graphSubmodule (T s) := by
       rw [graphSubmodule_graphOp_eq hL₁ (hmem s hs).1]
-      have hAx : ((A s x : L₀.1) : E) = (x : E) + (C (e₁ (T' s x)) : E) := by
+      have hAx : ((A s x : L₀.val) : E) = (x : E) + (C (e₁ (T' s x)) : E) := by
         dsimp only [A]; simp
-      have hL_eq : (x : E) + ((C (e₁ (T' s x)) : E) + (e₁ (T' s x) : E)) ∈ (ℓ s).1.1 := by
+      have hL_eq : (x : E) + ((C (e₁ (T' s x)) : E) + (e₁ (T' s x) : E)) ∈ (ℓ s).val.val := by
         rw [← hdecomp_L₁' (T' s x)]; exact hmem_L
       rw [hAx, add_assoc]; exact hL_eq
     obtain ⟨y, hy⟩ := hmem_G
     have hy' : (y : E) + (T s y : E) = (A s x : E) + (e₁ (T' s x) : E) := hy
     have hy0 : y = A s x := Subtype.ext <| sub_eq_zero.mp <| hL₁.disjoint.le_bot
-      ⟨L₀.1.sub_mem y.2 (A s x).2, by
+      ⟨L₀.val.sub_mem y.property (A s x).property, by
         have hsub : (y : E) - (A s x : E) = (e₁ (T' s x) : E) - (T s y : E) := by
           calc (y : E) - (A s x : E)
               = (y : E) + (T s y : E) - (A s x : E) - (T s y : E) := by abel
             _ = (A s x : E) + (e₁ (T' s x) : E) - (A s x : E) - (T s y : E) := by rw [hy']
             _ = (e₁ (T' s x) : E) - (T s y : E) := by abel
-        rw [hsub]; exact L₁.1.sub_mem (e₁ (T' s x)).2 (T s y).2⟩
-    subst hy0; exact Subtype.ext (add_left_cancel (a := ((A s x : L₀.1) : E)) hy')
+        rw [hsub]; exact L₁.val.sub_mem (e₁ (T' s x)).property (T s y).property⟩
+    subst hy0; exact Subtype.ext (add_left_cancel (a := ((A s x : L₀.val) : E)) hy')
   have hA_inv (s : ℝ) (hs : s ∈ Set.Icc u v) : (A s).IsInvertible := by
-    let B : L₀.1 →L[ℝ] L₀.1 := ContinuousLinearMap.id ℝ L₀.1 - C ∘L T s
-    have hBA : ∀ x : L₀.1, B (A s x) = x := fun x ↦ by
+    let B : L₀.val →L[ℝ] L₀.val := ContinuousLinearMap.id ℝ L₀.val - C ∘L T s
+    have hBA : ∀ x : L₀.val, B (A s x) = x := fun x ↦ by
       have h1 : T s (A s x) = e₁ (T' s x) := DFunLike.congr_fun (hT_comp_A s hs) x
       dsimp only [B, A]; simp only [add_apply, sub_apply, ContinuousLinearMap.id_apply, comp_apply]
       change (x + C (e₁ (T' s x))) - C (T s (A s x)) = x
       rw [h1]; abel
-    have hAB : ∀ y : L₀.1, A s (B y) = y := fun y ↦ by
+    have hAB : ∀ y : L₀.val, A s (B y) = y := fun y ↦ by
       have hmem_G : (y : E) + (T s y : E) ∈ CodimGrassmannian.graphSubmodule (T' s) := by
         rw [graphSubmodule_graphOp_eq hL₁' (hmem s hs).2,
           ← graphSubmodule_graphOp_eq hL₁ (hmem s hs).1]; exact ⟨y, rfl⟩
@@ -365,45 +367,47 @@ theorem bilinSpectralFlow_graphBilinForm_eq_of_isCompl
               _ = ((y : E) + (T s y : E)) - (T s y : E) - (x : E) - (C (e₁ (T' s x)) : E) := by
                     rw [hx']
               _ = (y : E) - (x : E) - (C (e₁ (T' s x)) : E) := by abel
-          rw [hdiff]; exact L₀.1.sub_mem (L₀.1.sub_mem y.2 x.2) (C _).2,
-         L₁.1.sub_mem (e₁ (T' s x)).2 (T s y).2⟩
+          rw [hdiff]; exact L₀.val.sub_mem (L₀.val.sub_mem y.property x.property) (C _).property,
+         L₁.val.sub_mem (e₁ (T' s x)).property (T s y).property⟩
       have h4 : (x : E) + (C (e₁ (T' s x)) : E) = (y : E) := by
         have hx'' : (x : E) + (C (e₁ (T' s x)) : E) + (T s y : E) = (y : E) + (T s y : E) := by
           rw [← hx', h2]
         exact add_right_cancel hx''
       have hx_y : x = B y := Subtype.ext <| sub_eq_zero.mp <| hL₁.disjoint.le_bot
-        ⟨L₀.1.sub_mem x.2 (B y).2, by
+        ⟨L₀.val.sub_mem x.property (B y).property, by
           have h3 : (x : E) - (B y : E) = 0 := by
             dsimp only [B]; simp only [sub_apply, ContinuousLinearMap.id_apply, comp_apply,
               Submodule.coe_sub]
             have h2' : e₁ (T' s x) = T s y := Subtype.ext h2
             rw [← h2', ← h4]; abel
-          rw [h3]; exact L₁.1.zero_mem⟩
+          rw [h3]; exact L₁.val.zero_mem⟩
       rw [← hx_y]; refine Subtype.ext ?_
       change (x : E) + (C (e₁ (T' s x)) : E) = (y : E)
       exact h4
-    exact ⟨ContinuousLinearEquiv.equivOfInverse (A s) B hBA hAB, by ext; rfl⟩
-  have hQ'_eq (s : ℝ) (hs : s ∈ Set.Icc u v) (x y : L₀.1) :
-      graphBilinForm L₀ L₁' (ℓ s).1 x y = graphBilinForm L₀ L₁ (ℓ s).1 (A s x) y := by
-    have hL₀_orth : ω.toSymplecticForm.orthogonal L₀.1 = L₀.1 := eq_orthogonal_of_isLagrangian L₀.2
-    have hω₀ (a b : L₀.1) : ω.toContinuousBilin (a : E) (b : E) = 0 := by
-      have hb : (b : E) ∈ ω.toSymplecticForm.orthogonal L₀.1 := by rw [hL₀_orth]; exact b.2
-      exact (TauCeti.SymplecticForm.mem_orthogonal_iff.mp hb) (a : E) a.2
+    exact ⟨ContinuousLinearEquiv.ofContinuousLinearMap (A s) B (ContinuousLinearMap.ext hAB)
+      (ContinuousLinearMap.ext hBA), by ext; rfl⟩
+  have hQ'_eq (s : ℝ) (hs : s ∈ Set.Icc u v) (x y : L₀.val) :
+      graphBilinForm L₀ L₁' (ℓ s).val x y = graphBilinForm L₀ L₁ (ℓ s).val (A s x) y := by
+    have hL₀_orth : ω.toSymplecticForm.orthogonal L₀.val = L₀.val :=
+      eq_orthogonal_of_isLagrangian L₀.property
+    have hω₀ (a b : L₀.val) : ω.toContinuousBilin (a : E) (b : E) = 0 := by
+      have hb : (b : E) ∈ ω.toSymplecticForm.orthogonal L₀.val := by rw [hL₀_orth]; exact b.property
+      exact (TauCeti.SymplecticForm.mem_orthogonal_iff.mp hb) (a : E) a.property
     have h1 : T s (A s x) = e₁ (T' s x) := DFunLike.congr_fun (hT_comp_A s hs) x
     rw [graphBilinForm_apply, graphBilinForm_apply]
     change ω.toContinuousBilin (T' s x : E) (y : E) = ω.toContinuousBilin (T s (A s x) : E) (y : E)
     rw [hdecomp_L₁' (T' s x), map_add, add_apply, hω₀ (C (e₁ (T' s x))) y, zero_add, h1]
-  let H₀ := HilbertableModel ℝ L₀.1
-  let e₀ : H₀ ≃L[ℝ] L₀.1 := (IsHilbertable.modelEquiv ℝ L₀.1).symm
-  let L_op : ℝ → H₀ →L[ℝ] H₀ := fun s ↦ ((graphBilinForm L₀ L₁ (ℓ s).1).congrBilin e₀).rieszOp
-  let L'_op : ℝ → H₀ →L[ℝ] H₀ := fun s ↦ ((graphBilinForm L₀ L₁' (ℓ s).1).congrBilin e₀).rieszOp
+  let H₀ := HilbertableModel ℝ L₀.val
+  let e₀ : H₀ ≃L[ℝ] L₀.val := (IsHilbertable.modelEquiv ℝ L₀.val).symm
+  let L_op : ℝ → H₀ →L[ℝ] H₀ := fun s ↦ ((graphBilinForm L₀ L₁ (ℓ s).val).congrBilin e₀).rieszOp
+  let L'_op : ℝ → H₀ →L[ℝ] H₀ := fun s ↦ ((graphBilinForm L₀ L₁' (ℓ s).val).congrBilin e₀).rieszOp
   let M_op : ℝ → H₀ →L[ℝ] H₀ := fun s ↦
-    (e₀.symm : L₀.1 →L[ℝ] H₀) ∘L A s ∘L (e₀ : H₀ →L[ℝ] L₀.1)
+    (e₀.symm : L₀.val →L[ℝ] H₀) ∘L A s ∘L (e₀ : H₀ →L[ℝ] L₀.val)
   have hL'_factor (s : ℝ) (hs : s ∈ Set.Icc u v) : L'_op s = L_op s ∘L M_op s := by
     refine ContinuousLinearMap.ext fun a ↦ ext_inner_right ℝ fun b ↦ ?_
     rw [inner_rieszOp_left, comp_apply, inner_rieszOp_left]
-    change graphBilinForm L₀ L₁' (ℓ s).1 (e₀ a) (e₀ b) =
-      graphBilinForm L₀ L₁ (ℓ s).1 (e₀ (M_op s a)) (e₀ b)
+    change graphBilinForm L₀ L₁' (ℓ s).val (e₀ a) (e₀ b) =
+      graphBilinForm L₀ L₁ (ℓ s).val (e₀ (M_op s a)) (e₀ b)
     have hM : e₀ (M_op s a) = A s (e₀ a) := e₀.apply_symm_apply _
     rw [hM]; exact hQ'_eq s hs (e₀ a) (e₀ b)
   have hcont_Q := continuousOn_graphBilinForm_of_mem_chart hL₁ hcont fun s hs ↦ (hmem s hs).1
@@ -427,11 +431,11 @@ theorem bilinSpectralFlow_graphBilinForm_eq_of_isCompl
      (isFredholm_rieszOp_iff _).mpr ((isFredholm_congrBilin_iff e₀ _).mpr (hFred_Q' s hs).2)⟩
   have hcont_T' : ContinuousOn T' (Set.Icc u v) := by
     obtain ⟨ePair', hePair'⟩ := isInvertible_pairingCLM hL₁'
-    have hT'_eq : T' = fun s ↦ (ePair'.symm : StrongDual ℝ L₀.1 →L[ℝ] L₁'.1) ∘L
-        graphBilinForm L₀ L₁' (ℓ s).1 := by
+    have hT'_eq : T' = fun s ↦ (ePair'.symm : StrongDual ℝ L₀.val →L[ℝ] L₁'.val) ∘L
+        graphBilinForm L₀ L₁' (ℓ s).val := by
       funext s
-      have hform : graphBilinForm L₀ L₁' (ℓ s).1 =
-          (ePair' : L₁'.1 →L[ℝ] StrongDual ℝ L₀.1) ∘L T' s := by
+      have hform : graphBilinForm L₀ L₁' (ℓ s).val =
+          (ePair' : L₁'.val →L[ℝ] StrongDual ℝ L₀.val) ∘L T' s := by
         ext x y; rw [comp_apply, graphBilinForm_apply]
         exact (DFunLike.congr_fun (DFunLike.congr_fun hePair' (T' s x)) y).symm
       ext x; rw [comp_apply, hform, comp_apply]
@@ -443,12 +447,12 @@ theorem bilinSpectralFlow_graphBilinForm_eq_of_isCompl
         hcont_T')).clm_comp continuous_const.continuousOn)
   have hInv_M (s : ℝ) (hs : s ∈ Set.Icc u v) : (M_op s).IsInvertible := by
     obtain ⟨eA, heA⟩ := hA_inv s hs
-    refine ⟨(e₀.trans (eA : L₀.1 ≃L[ℝ] L₀.1)).trans e₀.symm, ContinuousLinearMap.ext fun a ↦ ?_⟩
+    refine ⟨(e₀.trans (eA : L₀.val ≃L[ℝ] L₀.val)).trans e₀.symm, ContinuousLinearMap.ext fun a ↦ ?_⟩
     change e₀.symm (eA (e₀ a)) = e₀.symm (A s (e₀ a)); rw [← heA]; rfl
   have hM_ker (s₀ : ℝ) (hs₀ : s₀ ∈ Set.Icc u v) {a : H₀} (ha : a ∈ (L_op s₀).ker) :
       M_op s₀ a = a := by
-    have hQa : ∀ b : H₀, graphBilinForm L₀ L₁ (ℓ s₀).1 (e₀ a) (e₀ b) = 0 := fun b ↦ by
-      have h1 : ⟪L_op s₀ a, b⟫_ℝ = graphBilinForm L₀ L₁ (ℓ s₀).1 (e₀ a) (e₀ b) :=
+    have hQa : ∀ b : H₀, graphBilinForm L₀ L₁ (ℓ s₀).val (e₀ a) (e₀ b) = 0 := fun b ↦ by
+      have h1 : ⟪L_op s₀ a, b⟫_ℝ = graphBilinForm L₀ L₁ (ℓ s₀).val (e₀ a) (e₀ b) :=
         inner_rieszOp_left _ a b
       rw [show L_op s₀ a = 0 from ha, inner_zero_left] at h1; exact h1.symm
     obtain ⟨ePair, hePair⟩ := isInvertible_pairingCLM hL₁
@@ -458,8 +462,8 @@ theorem bilinSpectralFlow_graphBilinForm_eq_of_isCompl
         DFunLike.congr_fun (DFunLike.congr_fun hePair (T s₀ (e₀ a))) y
       rw [h1, pairingCLM_apply, ← graphBilinForm_apply, ← e₀.apply_symm_apply y, hQa (e₀.symm y)]
       rfl
-    have hmem_ea : ((e₀ a : L₀.1) : E) ∈ (ℓ s₀).1.1 := by
-      have h0 : ((e₀ a : L₀.1) : E) + (T s₀ (e₀ a) : E) ∈ (ℓ s₀).1.1 := by
+    have hmem_ea : ((e₀ a : L₀.val) : E) ∈ (ℓ s₀).val.val := by
+      have h0 : ((e₀ a : L₀.val) : E) + (T s₀ (e₀ a) : E) ∈ (ℓ s₀).val.val := by
         rw [← graphSubmodule_graphOp_eq hL₁ (hmem s₀ hs₀).1]; exact ⟨e₀ a, rfl⟩
       rwa [hTa, Submodule.coe_zero, add_zero] at h0
     rw [← graphSubmodule_graphOp_eq hL₁' (hmem s₀ hs₀).2] at hmem_ea
@@ -468,28 +472,30 @@ theorem bilinSpectralFlow_graphBilinForm_eq_of_isCompl
     have hT'z0 : (T' s₀ z : E) = 0 := hL₁'.disjoint.le_bot
       ⟨by
         have hsub : (T' s₀ z : E) = (e₀ a : E) - (z : E) := eq_sub_of_add_eq' hz'
-        rw [hsub]; exact L₀.1.sub_mem (e₀ a).2 z.2, (T' s₀ z).2⟩
+        rw [hsub]; exact L₀.val.sub_mem (e₀ a).property z.property, (T' s₀ z).property⟩
     have hz_eq : z = e₀ a := Subtype.ext (by rw [← hz', hT'z0, add_zero])
     have hT'a : T' s₀ (e₀ a) = 0 := Subtype.ext (hz_eq ▸ hT'z0)
     have hAa : A s₀ (e₀ a) = e₀ a := by
       change e₀ a + C (e₁ (T' s₀ (e₀ a))) = e₀ a
       rw [hT'a, map_zero, map_zero, add_zero]
     change e₀.symm (A s₀ (e₀ a)) = a; rw [hAa, e₀.symm_apply_apply]
-  have hlocal_eq (p : Set.Icc u v) : ∃ U ∈ 𝓝[Set.Icc u v] p.1,
-      let K := (L_op p.1).ker
+  have hlocal_eq (p : Set.Icc u v) : ∃ U ∈ 𝓝[Set.Icc u v] p.val,
+      let K := (L_op p.val).ker
       ∀ s ∈ U, IsAdmissibleSchurSubspace (L_op s) K ∧ IsAdmissibleSchurSubspace (L'_op s) K ∧
         (schurComplementOp (L'_op s) K).negInertia.toNat =
           (schurComplementOp (L_op s) K).negInertia.toNat := by
-    let K := (L_op p.1).ker
-    have hAdm_p := isAdmissibleSchurSubspace_ker (hFred_L p.1 p.2).1 (hFred_L p.1 p.2).2
-    have hker_eq : (L'_op p.1).ker = K := by
-      ext a; simp only [LinearMap.mem_ker, coe_coe, K, hL'_factor p.1 p.2, comp_apply]
-      refine ⟨fun h ↦ ?_, fun h ↦ by rw [hM_ker p.1 p.2 (LinearMap.mem_ker.mpr h), h]⟩
-      have hMa : M_op p.1 a ∈ K := LinearMap.mem_ker.mpr h
-      have hMeq := hM_ker p.1 p.2 hMa
-      rwa [(hInv_M p.1 p.2).injective hMeq] at hMa
-    have hAdm'_p : IsAdmissibleSchurSubspace (L'_op p.1) K :=
-      hker_eq ▸ isAdmissibleSchurSubspace_ker (hFred_L' p.1 p.2).1 (hFred_L' p.1 p.2).2
+    let K := (L_op p.val).ker
+    have hAdm_p :=
+      isAdmissibleSchurSubspace_ker (hFred_L p.val p.property).1 (hFred_L p.val p.property).2
+    have hker_eq : (L'_op p.val).ker = K := by
+      ext a; simp only [LinearMap.mem_ker, coe_coe, K, hL'_factor p.val p.property, comp_apply]
+      refine ⟨fun h ↦ ?_, fun h ↦ by rw [hM_ker p.val p.property (LinearMap.mem_ker.mpr h), h]⟩
+      have hMa : M_op p.val a ∈ K := LinearMap.mem_ker.mpr h
+      have hMeq := hM_ker p.val p.property hMa
+      rwa [(hInv_M p.val p.property).injective hMeq] at hMa
+    have hAdm'_p : IsAdmissibleSchurSubspace (L'_op p.val) K :=
+      hker_eq ▸ isAdmissibleSchurSubspace_ker (hFred_L' p.val p.property).1
+        (hFred_L' p.val p.property).2
     let _ : FiniteDimensional ℝ K := hAdm_p.1
     let _ : CompleteSpace K := FiniteDimensional.completeSpace ℝ K
     let D_op : ℝ → Kᗮ →L[ℝ] Kᗮ := fun s ↦ Kᗮ.orthogonalProjectionOnto ∘L L_op s ∘L Kᗮ.subtypeL
@@ -497,40 +503,43 @@ theorem bilinSpectralFlow_graphBilinForm_eq_of_isCompl
       K.orthogonalProjectionOnto ∘L (M_op s).inverse ∘L
         (K.subtypeL - Kᗮ.subtypeL ∘L (D_op s).inverse ∘L Kᗮ.orthogonalProjectionOnto ∘L
           L_op s ∘L K.subtypeL)
-    have hRp : R_op p.1 = ContinuousLinearMap.id ℝ K := by
+    have hRp : R_op p.val = ContinuousLinearMap.id ℝ K := by
       refine ContinuousLinearMap.ext fun k ↦ Subtype.ext ?_
-      have hLk : L_op p.1 (k : H₀) = 0 := LinearMap.mem_ker.mp k.2
-      have hMk : (M_op p.1).inverse (k : H₀) = (k : H₀) := by
-        have h1 : M_op p.1 (k : H₀) = (k : H₀) := hM_ker p.1 p.2 k.2
+      have hLk : L_op p.val (k : H₀) = 0 := LinearMap.mem_ker.mp k.property
+      have hMk : (M_op p.val).inverse (k : H₀) = (k : H₀) := by
+        have h1 : M_op p.val (k : H₀) = (k : H₀) := hM_ker p.val p.property k.property
         conv_lhs => rw [← h1]
-        exact (hInv_M p.1 p.2).inverse_apply_self _
-      change K.starProjection ((M_op p.1).inverse ((k : H₀) -
-        ((D_op p.1).inverse (Kᗮ.orthogonalProjectionOnto (L_op p.1 (k : H₀))) : H₀))) = (k : H₀)
+        exact (hInv_M p.val p.property).inverse_apply_self _
+      change K.starProjection ((M_op p.val).inverse ((k : H₀) -
+        ((D_op p.val).inverse (Kᗮ.orthogonalProjectionOnto (L_op p.val (k : H₀))) : H₀))) = (k : H₀)
       rw [hLk, map_zero, map_zero, Submodule.coe_zero, sub_zero, hMk,
-        Submodule.starProjection_eq_self_iff.mpr k.2]
-    have hR_cont : ContinuousWithinAt R_op (Set.Icc u v) p.1 := by
-      have hD_cont : ContinuousWithinAt D_op (Set.Icc u v) p.1 :=
+        Submodule.starProjection_eq_self_iff.mpr k.property]
+    have hR_cont : ContinuousWithinAt R_op (Set.Icc u v) p.val := by
+      have hD_cont : ContinuousWithinAt D_op (Set.Icc u v) p.val :=
         (continuous_const.continuousOn.clm_comp
-          (hcont_L.clm_comp continuous_const.continuousOn)) p.1 p.2
+          (hcont_L.clm_comp continuous_const.continuousOn)) p.val p.property
       have hDinv_cont :=
-        (continuousAt_inv_clm (show (D_op p.1).IsInvertible from hAdm_p.2)).comp_continuousWithinAt
+        (continuousAt_inv_clm
+          (show (D_op p.val).IsInvertible from hAdm_p.2)).comp_continuousWithinAt
           hD_cont
-      have hMinv_cont := (continuousAt_inv_clm (hInv_M p.1 p.2)).comp_continuousWithinAt
-        (hcont_M p.1 p.2)
+      have hMinv_cont := (continuousAt_inv_clm (hInv_M p.val p.property)).comp_continuousWithinAt
+        (hcont_M p.val p.property)
       exact (continuous_const.continuousWithinAt.clm_comp (hMinv_cont.clm_comp
         (continuous_const.continuousWithinAt.sub
           (continuous_const.continuousWithinAt.clm_comp (hDinv_cont.clm_comp
             (continuous_const.continuousWithinAt.clm_comp
-              ((hcont_L p.1 p.2).clm_comp continuous_const.continuousWithinAt)))))))
-    have hnorm_nhds : {s : ℝ | ‖ContinuousLinearMap.id ℝ K - R_op s‖ < 1} ∈ 𝓝[Set.Icc u v] p.1 := by
-      have h0 : ‖ContinuousLinearMap.id ℝ K - R_op p.1‖ < 1 := by
+              ((hcont_L p.val p.property).clm_comp continuous_const.continuousWithinAt)))))))
+    have hnorm_nhds : {s : ℝ | ‖ContinuousLinearMap.id ℝ K -
+      R_op s‖ < 1} ∈ 𝓝[Set.Icc u v] p.val := by
+      have h0 : ‖ContinuousLinearMap.id ℝ K - R_op p.val‖ < 1 := by
         rw [hRp, sub_self, norm_zero]; norm_num
       exact ((continuous_const.sub continuous_id).norm.continuousAt.comp_continuousWithinAt
         hR_cont) (Iio_mem_nhds h0)
-    have hadm1_nhds : {s : ℝ | IsAdmissibleSchurSubspace (L_op s) K} ∈ 𝓝[Set.Icc u v] p.1 :=
-      (hcont_L p.1 p.2) ((isOpen_setOf_isAdmissibleSchurSubspace hAdm_p.1).mem_nhds hAdm_p)
-    have hadm2_nhds : {s : ℝ | IsAdmissibleSchurSubspace (L'_op s) K} ∈ 𝓝[Set.Icc u v] p.1 :=
-      (hcont_L' p.1 p.2) ((isOpen_setOf_isAdmissibleSchurSubspace hAdm'_p.1).mem_nhds hAdm'_p)
+    have hadm1_nhds : {s : ℝ | IsAdmissibleSchurSubspace (L_op s) K} ∈ 𝓝[Set.Icc u v] p.val :=
+      (hcont_L p.val p.property) ((isOpen_setOf_isAdmissibleSchurSubspace hAdm_p.1).mem_nhds hAdm_p)
+    have hadm2_nhds : {s : ℝ | IsAdmissibleSchurSubspace (L'_op s) K} ∈ 𝓝[Set.Icc u v] p.val :=
+      (hcont_L' p.val p.property)
+        ((isOpen_setOf_isAdmissibleSchurSubspace hAdm'_p.1).mem_nhds hAdm'_p)
     refine ⟨({s | IsAdmissibleSchurSubspace (L_op s) K} ∩
       ({s | IsAdmissibleSchurSubspace (L'_op s) K} ∩
         {s | ‖ContinuousLinearMap.id ℝ K - R_op s‖ < 1})) ∩ Set.Icc u v,
@@ -567,18 +576,18 @@ theorem bilinSpectralFlow_graphBilinForm_eq_of_isCompl
   choose U hU_nhds hU_prop using hlocal_eq
   choose r hr using fun p : Set.Icc u v ↦ Metric.mem_nhdsWithin_iff.mp (hU_nhds p)
   obtain ⟨δ, hδpos, hδ⟩ := lebesgue_number_lemma_of_metric isCompact_Icc
-    (c := fun p : Set.Icc u v ↦ Metric.ball p.1 (r p)) (fun _ ↦ Metric.isOpen_ball)
+    (c := fun p : Set.Icc u v ↦ Metric.ball p.val (r p)) (fun _ ↦ Metric.isOpen_ball)
     (fun y hy ↦ Set.mem_iUnion.mpr ⟨⟨y, hy⟩, Metric.mem_ball_self (hr ⟨y, hy⟩).1⟩)
   obtain ⟨M, hM⟩ := exists_nat_gt ((v - u) / δ)
   let N : ℕ := M + 1; have hN_pos : (0 : ℝ) < N := Nat.cast_pos.mpr (Nat.succ_pos M)
-  let t : Fin (N + 1) → ℝ := fun j ↦ u + (j.1 : ℝ) / (N : ℝ) * (v - u)
+  let t : Fin (N + 1) → ℝ := fun j ↦ u + (j.val : ℝ) / (N : ℝ) * (v - u)
   have htl : t (Fin.last N) = v := by simp only [t, Fin.val_last]; field_simp [hN_pos.ne']; ring
   have ht_mono : ∀ j : Fin N, t j.castSucc ≤ t j.succ := fun j ↦ by
-    dsimp only [t]; gcongr; exact Nat.le_succ j.1
+    dsimp only [t]; gcongr; exact Nat.le_succ j.val
   have ht_mem (j : Fin (N + 1)) : t j ∈ Set.Icc u v :=
-    ⟨by dsimp only [t]; linarith [mul_nonneg (div_nonneg (Nat.cast_nonneg j.1) hN_pos.le)
+    ⟨by dsimp only [t]; linarith [mul_nonneg (div_nonneg (Nat.cast_nonneg j.val) hN_pos.le)
           (sub_nonneg.mpr huv)],
-     by rw [← htl]; dsimp only [t, Fin.val_last]; gcongr; exact Nat.le_of_lt_succ j.2⟩
+     by rw [← htl]; dsimp only [t, Fin.val_last]; gcongr; exact Nat.le_of_lt_succ j.isLt⟩
   have hstep : (v - u) / (N : ℝ) < δ := by
     rw [div_lt_iff₀ hN_pos]; rw [div_lt_iff₀ hδpos] at hM
     have : (M : ℝ) < (N : ℝ) := Nat.cast_lt.mpr (Nat.lt_succ_self M)
@@ -592,7 +601,7 @@ theorem bilinSpectralFlow_graphBilinForm_eq_of_isCompl
         dsimp only [t, Fin.val_castSucc, Fin.val_succ]; push_cast; ring
       linarith [hs.2]),
       ⟨le_trans (ht_mem j.castSucc).1 hs.1, le_trans hs.2 (ht_mem j.succ).2⟩⟩
-  let K_fam : Fin N → Submodule ℝ H₀ := fun j ↦ (L_op (idx j).1).ker
+  let K_fam : Fin N → Submodule ℝ H₀ := fun j ↦ (L_op (idx j).val).ker
   have hPart1 : IsAdmissibleSchurPartition L_op u v N t K_fam :=
     ⟨by simp [t], htl, ht_mono, fun j s hs ↦ (hU_prop (idx j) s (hsub_U j hs)).1⟩
   have hPart2 : IsAdmissibleSchurPartition L'_op u v N t K_fam :=
@@ -623,8 +632,8 @@ each `L₁ i` is a Lagrangian complement of `L₀` and `ℓ([tᵢ, tᵢ₊₁]) 
     (ℓ : ℝ → FredholmLagrangianGrassmannian ω L₀) (a b : ℝ)
     (N : ℕ) (t : Fin (N + 1) → ℝ) (L₁ : Fin N → HilbertableLagrangianGrassmannian ω) : Prop :=
   t 0 = a ∧ t (Fin.last N) = b ∧ (∀ i : Fin N, t i.castSucc ≤ t i.succ) ∧
-    (∀ i : Fin N, IsCompl L₀.1 (L₁ i).1) ∧
-    ∀ i : Fin N, ∀ s ∈ Set.Icc (t i.castSucc) (t i.succ), IsCompl (ℓ s).1.1 (L₁ i).1
+    (∀ i : Fin N, IsCompl L₀.val (L₁ i).val) ∧
+    ∀ i : Fin N, ∀ s ∈ Set.Icc (t i.castSucc) (t i.succ), IsCompl (ℓ s).val.val (L₁ i).val
 
 omit [CompleteSpace E] [IsHilbertable ℝ E] in
 /-- Definitional unfolding of `SpectralFlow.IsChartCoveredPartition`. -/
@@ -633,8 +642,8 @@ theorem isChartCoveredPartition_def {L₀ : HilbertableLagrangianGrassmannian ω
     {N : ℕ} {t : Fin (N + 1) → ℝ} {L₁ : Fin N → HilbertableLagrangianGrassmannian ω} :
     IsChartCoveredPartition L₀ ℓ a b N t L₁ ↔
       t 0 = a ∧ t (Fin.last N) = b ∧ (∀ i : Fin N, t i.castSucc ≤ t i.succ) ∧
-        (∀ i : Fin N, IsCompl L₀.1 (L₁ i).1) ∧
-        ∀ i : Fin N, ∀ s ∈ Set.Icc (t i.castSucc) (t i.succ), IsCompl (ℓ s).1.1 (L₁ i).1 :=
+        (∀ i : Fin N, IsCompl L₀.val (L₁ i).val) ∧
+        ∀ i : Fin N, ∀ s ∈ Set.Icc (t i.castSucc) (t i.succ), IsCompl (ℓ s).val.val (L₁ i).val :=
   Iff.rfl
 
 omit [CompleteSpace E] in
@@ -646,32 +655,33 @@ private theorem exists_isChartCoveredPartition
       IsChartCoveredPartition L₀ ℓ a b N t L₁ := by
   let L₁_pt (p : Set.Icc a b) : HilbertableLagrangianGrassmannian ω :=
     Classical.choose (FredholmLagrangianGrassmannian.exists_common_isCompl_lagrangian
-      (ℓ p.1).2.1 (ℓ p.1).2.2.1)
+      (ℓ p.val).property.1 (ℓ p.val).property.2.1)
   have hL₁_pt (p : Set.Icc a b) :
-      IsCompl L₀.1 (L₁_pt p).1 ∧ IsCompl (ℓ p.1).1.1 (L₁_pt p).1 :=
+      IsCompl L₀.val (L₁_pt p).val ∧ IsCompl (ℓ p.val).val.val (L₁_pt p).val :=
     Classical.choose_spec
       (FredholmLagrangianGrassmannian.exists_common_isCompl_lagrangian
-        (ℓ p.1).2.1 (ℓ p.1).2.2.1)
-  have hcont_val : ContinuousOn (fun s ↦ (ℓ s).1) (Set.Icc a b) :=
-    continuous_subtype_val.comp_continuousOn hcont
+        (ℓ p.val).property.1 (ℓ p.val).property.2.1)
+  have hcont_val : ContinuousOn (fun s ↦ (ℓ s).val) (Set.Icc a b) :=
+    continuous_subtypeVal.comp_continuousOn hcont
   have hnhds (p : Set.Icc a b) :
-      (fun s ↦ (ℓ s).1) ⁻¹' {L : HilbertableLagrangianGrassmannian ω | IsCompl L.1 (L₁_pt p).1} ∈
-        𝓝[Set.Icc a b] p.1 :=
-    (hcont_val p.1 p.2) ((isOpen_graphChartDomain (L₁_pt p)).mem_nhds (hL₁_pt p).2)
+      (fun s ↦ (ℓ s).val) ⁻¹'
+        {L : HilbertableLagrangianGrassmannian ω | IsCompl L.val (L₁_pt p).val} ∈
+        𝓝[Set.Icc a b] p.val :=
+    (hcont_val p.val p.property) ((isOpen_graphChartDomain (L₁_pt p)).mem_nhds (hL₁_pt p).2)
   choose r hr using fun p : Set.Icc a b ↦ Metric.mem_nhdsWithin_iff.mp (hnhds p)
   obtain ⟨δ, hδpos, hleb⟩ := lebesgue_number_lemma_of_metric isCompact_Icc
-    (c := fun p : Set.Icc a b ↦ Metric.ball p.1 (r p)) (fun _ ↦ Metric.isOpen_ball)
+    (c := fun p : Set.Icc a b ↦ Metric.ball p.val (r p)) (fun _ ↦ Metric.isOpen_ball)
     (fun y hy ↦ Set.mem_iUnion.mpr ⟨⟨y, hy⟩, Metric.mem_ball_self (hr ⟨y, hy⟩).1⟩)
   obtain ⟨M, hM⟩ := exists_nat_gt ((b - a) / δ)
   let N : ℕ := M + 1; have hN_pos : (0 : ℝ) < N := Nat.cast_pos.mpr (Nat.succ_pos M)
-  let t : Fin (N + 1) → ℝ := fun j ↦ a + (j.1 : ℝ) / (N : ℝ) * (b - a)
+  let t : Fin (N + 1) → ℝ := fun j ↦ a + (j.val : ℝ) / (N : ℝ) * (b - a)
   have htl : t (Fin.last N) = b := by simp only [t, Fin.val_last]; field_simp [hN_pos.ne']; ring
   have ht_mono : ∀ j : Fin N, t j.castSucc ≤ t j.succ := fun j ↦ by
-    dsimp only [t]; gcongr; exact Nat.le_succ j.1
+    dsimp only [t]; gcongr; exact Nat.le_succ j.val
   have ht_mem (j : Fin (N + 1)) : t j ∈ Set.Icc a b :=
-    ⟨by dsimp only [t]; linarith [mul_nonneg (div_nonneg (Nat.cast_nonneg j.1) hN_pos.le)
+    ⟨by dsimp only [t]; linarith [mul_nonneg (div_nonneg (Nat.cast_nonneg j.val) hN_pos.le)
           (sub_nonneg.mpr hab)],
-     by rw [← htl]; dsimp only [t, Fin.val_last]; gcongr; exact Nat.le_of_lt_succ j.2⟩
+     by rw [← htl]; dsimp only [t, Fin.val_last]; gcongr; exact Nat.le_of_lt_succ j.isLt⟩
   have hstep : (b - a) / (N : ℝ) < δ := by
     rw [div_lt_iff₀ hN_pos]; rw [div_lt_iff₀ hδpos] at hM
     have : (M : ℝ) < (N : ℝ) := Nat.cast_lt.mpr (Nat.lt_succ_self M)
@@ -686,7 +696,7 @@ private theorem exists_isChartCoveredPartition
       dsimp only [t, Fin.val_castSucc, Fin.val_succ]; push_cast; ring
     linarith [hs.2]),
     ⟨le_trans (ht_mem j.castSucc).1 hs.1, le_trans hs.2 (ht_mem j.succ).2⟩⟩ :
-    IsCompl (ℓ s).1.1 (L₁_pt (idx j)).1)
+    IsCompl (ℓ s).val.val (L₁_pt (idx j)).val)
 
 /-- The **Maslov index** of a continuous path `ℓ : ℝ → FredholmLagrangianGrassmannian ω L₀` on
 `[a, b]` (`a ≤ b`), computed by covering `[a, b]` with graph charts `graphChartDomain (L₁ i)` and
@@ -702,7 +712,7 @@ def maslovIndex (ω : ContinuousSymplecticForm E)
     let t := Classical.choose (Classical.choose_spec hex)
     let L₁ := Classical.choose (Classical.choose_spec (Classical.choose_spec hex))
     ∑ i : Fin N,
-      bilinSpectralFlow (fun s ↦ graphBilinForm L₀ (L₁ i) (ℓ s).1) (t i.castSucc) (t i.succ)
+      bilinSpectralFlow (fun s ↦ graphBilinForm L₀ (L₁ i) (ℓ s).val) (t i.castSucc) (t i.succ)
   else 0
 
 /-- Outside the domain `a ≤ b ∧ ContinuousOn ℓ (Set.Icc a b)`, `SpectralFlow.maslovIndex`
@@ -720,10 +730,10 @@ private lemma fin_sum_bilin_ico {F : Type*} [NormedAddCommGroup F] [NormedSpace 
     {R : ℕ} (v : Fin (R + 1) → ℝ) (hv : Monotone v) (p q : Fin (R + 1)) (hpq : p ≤ q)
     (hcont : ContinuousOn Q (Set.Icc (v p) (v q)))
     (hFred : ∀ s ∈ Set.Icc (v p) (v q), (Q s).toBilinForm.IsSymm ∧ (Q s).IsFredholm) :
-    ∑ j ∈ Finset.univ.filter (fun j : Fin R ↦ p.1 ≤ j.1 ∧ j.1 < q.1),
+    ∑ j ∈ Finset.univ.filter (fun j : Fin R ↦ p.val ≤ j.val ∧ j.val < q.val),
       bilinSpectralFlow Q (v j.castSucc) (v j.succ) = bilinSpectralFlow Q (v p) (v q) := by
-  let m := q.1 - p.1
-  let z : Fin (m + 1) → ℝ := fun k ↦ v ⟨p.1 + k.1, by omega⟩
+  let m := q.val - p.val
+  let z : Fin (m + 1) → ℝ := fun k ↦ v ⟨p.val + k.val, by omega⟩
   have hz_mono : Monotone z := fun _ _ h ↦ hv (Fin.mk_le_mk.mpr (by omega))
   have hz0 : z 0 = v p := congrArg v (Fin.ext (by simp))
   have hzl : z (Fin.last m) = v q := congrArg v (Fin.ext (by simp [m]; omega))
@@ -736,17 +746,17 @@ private lemma fin_sum_bilin_ico {F : Type*} [NormedAddCommGroup F] [NormedSpace 
         exact bilinSpectralFlow_add_adjacent hxc hcy (hcont.mono hsub) fun s hs ↦ hFred s (hsub hs))
       (fun x _ ↦ bilinSpectralFlow_const_zero Q x) le_rfl le_rfl m z hz0 hzl hz_mono
   rw [← hsum_z]
-  refine (Finset.sum_nbij (fun k : Fin m ↦ (⟨p.1 + k.1, by omega⟩ : Fin R))
+  refine (Finset.sum_nbij (fun k : Fin m ↦ (⟨p.val + k.val, by omega⟩ : Fin R))
     (fun k _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, Nat.le_add_right _ _, by
-      change p.1 + k.1 < q.1; omega⟩)
+      change p.val + k.val < q.val; omega⟩)
     (fun k₁ _ k₂ _ h ↦ Fin.ext (by have := congrArg Fin.val h; dsimp at this; omega))
     (fun j hj ↦ by
       have hj' := (Finset.mem_filter.mp hj).2
-      exact ⟨⟨j.1 - p.1, by omega⟩, Finset.mem_univ _, Fin.ext (by dsimp; omega)⟩)
+      exact ⟨⟨j.val - p.val, by omega⟩, Finset.mem_univ _, Fin.ext (by dsimp; omega)⟩)
     (fun k _ ↦ by
-      have hcs : z k.castSucc = v (⟨p.1 + k.1, by omega⟩ : Fin R).castSucc :=
+      have hcs : z k.castSucc = v (⟨p.val + k.val, by omega⟩ : Fin R).castSucc :=
         congrArg v (Fin.ext rfl)
-      have hsc : z k.succ = v (⟨p.1 + k.1, by omega⟩ : Fin R).succ :=
+      have hsc : z k.succ = v (⟨p.val + k.val, by omega⟩ : Fin R).succ :=
         congrArg v (Fin.ext (by simp; omega))
       rw [hcs, hsc])).symm
 
@@ -758,13 +768,14 @@ private lemma exists_chart_refine_to_finset
     (hP : IsChartCoveredPartition L₀ ℓ a b N t L₁)
     {S : Finset ℝ} (hsubS : Finset.univ.image t ⊆ S) (hS_Icc : ∀ x ∈ S, x ∈ Set.Icc a b)
     {R : ℕ} (hR : S.card = R + 1) :
-    let v : Fin (R + 1) → ℝ := fun j ↦ ((S.orderIsoOfFin hR) j).1
+    let v : Fin (R + 1) → ℝ := fun j ↦ ((S.orderIsoOfFin hR) j).val
     ∃ L₁' : Fin R → HilbertableLagrangianGrassmannian ω,
       IsChartCoveredPartition L₀ ℓ a b R v L₁' ∧
       ∑ j : Fin R,
-        bilinSpectralFlow (fun s ↦ graphBilinForm L₀ (L₁' j) (ℓ s).1) (v j.castSucc) (v j.succ) =
+        bilinSpectralFlow (fun s ↦ graphBilinForm L₀ (L₁' j) (ℓ s).val) (v j.castSucc) (v j.succ) =
       ∑ i : Fin N,
-        bilinSpectralFlow (fun s ↦ graphBilinForm L₀ (L₁ i) (ℓ s).1) (t i.castSucc) (t i.succ) := by
+        bilinSpectralFlow (fun s ↦ graphBilinForm L₀ (L₁ i) (ℓ s).val) (t i.castSucc) (t i.succ)
+          := by
   intro v; let eS := S.orderIsoOfFin hR
   have hv_strict : StrictMono v := fun _ _ h ↦ eS.strictMono h
   let idx (k : Fin (N + 1)) : Fin (R + 1) :=
@@ -772,8 +783,9 @@ private lemma exists_chart_refine_to_finset
   have hv_idx (k : Fin (N + 1)) : v (idx k) = t k := congrArg Subtype.val (eS.apply_symm_apply _)
   have hv0 : v 0 = a := le_antisymm
     (by have := hv_strict.monotone (Fin.zero_le (idx 0)); rwa [hv_idx 0, hP.1] at this)
-    (hS_Icc (v 0) (eS 0).2).1
-  have hvl : v (Fin.last R) = b := le_antisymm (hS_Icc (v (Fin.last R)) (eS (Fin.last R)).2).2
+    (hS_Icc (v 0) (eS 0).property).1
+  have hvl : v (Fin.last R) = b :=
+    le_antisymm (hS_Icc (v (Fin.last R)) (eS (Fin.last R)).property).2
     (by have := hv_strict.monotone (Fin.le_last (idx (Fin.last N))); rwa [hv_idx _, hP.2.1] at this)
   have hidx0 : idx 0 = 0 := hv_strict.injective ((hv_idx 0).trans (hP.1.trans hv0.symm))
   have hidxl : idx (Fin.last N) = Fin.last R :=
@@ -788,14 +800,14 @@ private lemma exists_chart_refine_to_finset
       have hAj : Aj.Nonempty := ⟨⟨0, hN0⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
         rw [show (⟨0, hN0⟩ : Fin N).castSucc = 0 from Fin.ext rfl, hidx0]; exact Fin.zero_le _⟩⟩
       let i := Aj.max' hAj; refine ⟨i, (Finset.mem_filter.mp (Finset.max'_mem Aj hAj)).2, ?_⟩
-      by_cases hi1 : i.1 + 1 = N
+      by_cases hi1 : i.val + 1 = N
       · rw [show i.succ = Fin.last N from Fin.ext hi1, hidxl]; exact Fin.le_last _
-      · have hnot : ¬(idx (⟨i.1 + 1, by omega⟩ : Fin N).castSucc ≤ j.castSucc) := fun hle ↦
+      · have hnot : ¬(idx (⟨i.val + 1, by omega⟩ : Fin N).castSucc ≤ j.castSucc) := fun hle ↦
           not_lt_of_ge (Finset.le_max' Aj _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hle⟩))
-            (Fin.mk_lt_mk.mpr (Nat.lt_succ_self i.1))
+            (Fin.mk_lt_mk.mpr (Nat.lt_succ_self i.val))
         exact Fin.mk_le_mk.mpr (Nat.succ_le_of_lt (not_le.mp hnot))
   let I (i : Fin N) : Finset (Fin R) :=
-    Finset.univ.filter (fun j : Fin R ↦ (idx i.castSucc).1 ≤ j.1 ∧ j.1 < (idx i.succ).1)
+    Finset.univ.filter (fun j : Fin R ↦ (idx i.castSucc).val ≤ j.val ∧ j.val < (idx i.succ).val)
   have hpick_eq {i : Fin N} {j : Fin R} (hj : j ∈ I i) : pick j = i := by
     obtain ⟨hj1, hj2⟩ := (Finset.mem_filter.mp hj).2; refine Fin.ext (by_contra fun hne ↦ ?_)
     rcases lt_or_gt_of_ne hne with hlt | hgt
@@ -806,7 +818,7 @@ private lemma exists_chart_refine_to_finset
     · have h1 := Fin.le_iff_val_le_val.mp ((hidx_mono
         (Fin.le_iff_val_le_val.mpr (Nat.succ_le_of_lt hgt) :
           i.succ ≤ (pick j).castSucc)).trans (hpick j).1)
-      change (idx i.succ).1 ≤ j.1 at h1; omega
+      change (idx i.succ).val ≤ j.val at h1; omega
   have hcov : Finset.univ.biUnion I = (Finset.univ : Finset (Fin R)) := by
     ext j; simp only [Finset.mem_biUnion, Finset.mem_univ, true_and, I, Finset.mem_filter]
     refine ⟨fun _ ↦ trivial, fun _ ↦ ⟨pick j, (hpick j).1, ?_⟩⟩
@@ -822,15 +834,15 @@ private lemma exists_chart_refine_to_finset
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   have hterm :
       ∑ j ∈ I i,
-        bilinSpectralFlow (fun s ↦ graphBilinForm L₀ (L₁ (pick j)) (ℓ s).1)
+        bilinSpectralFlow (fun s ↦ graphBilinForm L₀ (L₁ (pick j)) (ℓ s).val)
           (v j.castSucc) (v j.succ) =
       ∑ j ∈ I i,
-        bilinSpectralFlow (fun s ↦ graphBilinForm L₀ (L₁ i) (ℓ s).1)
+        bilinSpectralFlow (fun s ↦ graphBilinForm L₀ (L₁ i) (ℓ s).val)
           (v j.castSucc) (v j.succ) :=
     Finset.sum_congr rfl fun j hj ↦ by rw [hpick_eq hj]
   dsimp only
   rw [hterm,
-    fin_sum_bilin_ico (fun s ↦ graphBilinForm L₀ (L₁ i) (ℓ s).1) v hv_strict.monotone
+    fin_sum_bilin_ico (fun s ↦ graphBilinForm L₀ (L₁ i) (ℓ s).val) v hv_strict.monotone
       (idx i.castSucc) (idx i.succ) (hidx_mono (Fin.castSucc_le_succ i))
       (by
         rw [hv_idx, hv_idx]
@@ -852,7 +864,7 @@ theorem maslovIndex_eq_sum_charts
     {N : ℕ} {t : Fin (N + 1) → ℝ} {L₁ : Fin N → HilbertableLagrangianGrassmannian ω}
     (hPart : IsChartCoveredPartition L₀ ℓ a b N t L₁) :
     maslovIndex ω L₀ ℓ a b = ∑ i : Fin N,
-      bilinSpectralFlow (fun s ↦ graphBilinForm L₀ (L₁ i) (ℓ s).1) (t i.castSucc) (t i.succ) := by
+      bilinSpectralFlow (fun s ↦ graphBilinForm L₀ (L₁ i) (ℓ s).val) (t i.castSucc) (t i.succ) := by
   classical
   have hcond : a ≤ b ∧ ContinuousOn ℓ (Set.Icc a b) := ⟨hab, hcont⟩
   rw [maslovIndex]
@@ -867,7 +879,7 @@ theorem maslovIndex_eq_sum_charts
   · have hzero {M : ℕ} {u : Fin (M + 1) → ℝ} {L₁' : Fin M → HilbertableLagrangianGrassmannian ω}
         (hP : IsChartCoveredPartition L₀ ℓ a a M u L₁') :
         ∑ i : Fin M,
-          bilinSpectralFlow (fun s ↦ graphBilinForm L₀ (L₁' i) (ℓ s).1)
+          bilinSpectralFlow (fun s ↦ graphBilinForm L₀ (L₁' i) (ℓ s).val)
             (u i.castSucc) (u i.succ) = 0 :=
       Finset.sum_eq_zero fun i _ ↦ by
         have h1 : a ≤ u i.castSucc :=
@@ -893,7 +905,7 @@ theorem maslovIndex_eq_sum_charts
       exists_chart_refine_to_finset hlt hcont hPart Finset.subset_union_right hS_Icc hR
     refine hSum₁.symm.trans ((Finset.sum_congr rfl fun j _ ↦ ?_).trans hSum₂)
     have hsub_j := subinterval_subset_Icc
-      (t := fun j ↦ ((S.orderIsoOfFin hR) j).1) hPR₁.1 hPR₁.2.1 hPR₁.2.2.1 j
+      (t := fun j ↦ ((S.orderIsoOfFin hR) j).val) hPR₁.1 hPR₁.2.1 hPR₁.2.2.1 j
     exact bilinSpectralFlow_graphBilinForm_eq_of_isCompl (hPR₁.2.2.2.1 j) (hPR₂.2.2.2.1 j)
       (hPR₁.2.2.1 j) (hcont.mono hsub_j) fun s hs ↦ ⟨hPR₁.2.2.2.2 j s hs, hPR₂.2.2.2.2 j s hs⟩
 
@@ -901,12 +913,12 @@ theorem maslovIndex_eq_sum_charts
 single Lagrangian complement `L₁` of `L₀`, then `maslovIndex ω L₀ ℓ a b` equals
 `ContinuousLinearMap.bilinSpectralFlow (fun s ↦ graphBilinForm L₀ L₁ (ℓ s).1) a b`. -/
 theorem maslovIndex_eq_bilinSpectralFlow_of_mem_chart
-    {L₀ L₁ : HilbertableLagrangianGrassmannian ω} (hL₁ : IsCompl L₀.1 L₁.1)
+    {L₀ L₁ : HilbertableLagrangianGrassmannian ω} (hL₁ : IsCompl L₀.val L₁.val)
     {ℓ : ℝ → FredholmLagrangianGrassmannian ω L₀} {a b : ℝ} (hab : a ≤ b)
     (hcont : ContinuousOn ℓ (Set.Icc a b))
-    (hmem : ∀ s ∈ Set.Icc a b, IsCompl (ℓ s).1.1 L₁.1) :
+    (hmem : ∀ s ∈ Set.Icc a b, IsCompl (ℓ s).val.val L₁.val) :
     maslovIndex ω L₀ ℓ a b =
-      bilinSpectralFlow (fun s ↦ graphBilinForm L₀ L₁ (ℓ s).1) a b := by
+      bilinSpectralFlow (fun s ↦ graphBilinForm L₀ L₁ (ℓ s).val) a b := by
   let t : Fin 2 → ℝ := fun i ↦ if i = 0 then a else b
   have hPart : IsChartCoveredPartition L₀ ℓ a b 1 t (fun _ ↦ L₁) :=
     ⟨rfl, rfl, fun i ↦ by fin_cases i; exact hab, fun _ ↦ hL₁,
@@ -927,17 +939,17 @@ theorem maslovIndex_add_adjacent
   obtain ⟨N₂, t₂, L₁₂, hP₂⟩ :=
     exists_isChartCoveredPartition hcb (hcont.mono (Set.Icc_subset_Icc_left hac))
   let t : Fin (N₁ + N₂ + 1) → ℝ := fun k ↦
-    if hk : k.1 < N₁ then t₁ ⟨k.1, Nat.lt_succ_of_lt hk⟩ else t₂ ⟨k.1 - N₁, by omega⟩
+    if hk : k.val < N₁ then t₁ ⟨k.val, Nat.lt_succ_of_lt hk⟩ else t₂ ⟨k.val - N₁, by omega⟩
   let L₁ : Fin (N₁ + N₂) → HilbertableLagrangianGrassmannian ω := Fin.addCases L₁₁ L₁₂
   have ht_left (i : Fin (N₁ + 1)) : t (Fin.castLE (by omega) i) = t₁ i := by
     dsimp only [t, Fin.castLE]; split_ifs with hi
     · rfl
-    · have hiN : i.1 = N₁ := by omega
+    · have hiN : i.val = N₁ := by omega
       simp only [hiN, Nat.sub_self]
       rw [show (⟨0, Nat.zero_lt_succ N₂⟩ : Fin (N₂ + 1)) = 0 from Fin.ext rfl, hP₂.1, ← hP₁.2.1]
       exact congrArg t₁ (Fin.ext (by simp [hiN]))
   have ht_right (j : Fin (N₂ + 1)) : t (Fin.natAdd N₁ j) = t₂ j := by
-    dsimp only [t, Fin.natAdd]; have hnot : ¬(N₁ + j.1 < N₁) := by omega
+    dsimp only [t, Fin.natAdd]; have hnot : ¬(N₁ + j.val < N₁) := by omega
     simp only [hnot, ↓reduceDIte]; exact congrArg t₂ (Fin.ext (by simp))
   have hcs (i : Fin N₁) :
       t (Fin.castAdd N₂ i).castSucc = t₁ i.castSucc ∧ t (Fin.castAdd N₂ i).succ = t₁ i.succ :=
@@ -976,7 +988,7 @@ theorem maslovIndex_add_adjacent
     maslovIndex ω L₀ (fun _ ↦ L) a b = 0 := by
   by_cases hab : a ≤ b
   · obtain ⟨L₁, hL₁₀, hL₁⟩ :=
-      FredholmLagrangianGrassmannian.exists_common_isCompl_lagrangian L.2.1 L.2.2.1
+      FredholmLagrangianGrassmannian.exists_common_isCompl_lagrangian L.property.1 L.property.2.1
     rw [maslovIndex_eq_bilinSpectralFlow_of_mem_chart hL₁₀ hab continuousOn_const fun _ _ ↦ hL₁,
       bilinSpectralFlow_def]
     exact spectralFlow_const _ a b
@@ -987,7 +999,8 @@ theorem maslovIndex_add_adjacent
     (ℓ : ℝ → FredholmLagrangianGrassmannian ω L₀) (a : ℝ) :
     maslovIndex ω L₀ ℓ a a = 0 := by
   obtain ⟨L₁, hL₁₀, hL₁⟩ :=
-    FredholmLagrangianGrassmannian.exists_common_isCompl_lagrangian (ℓ a).2.1 (ℓ a).2.2.1
+    FredholmLagrangianGrassmannian.exists_common_isCompl_lagrangian (ℓ a).property.1
+      (ℓ a).property.2.1
   rw [maslovIndex_eq_bilinSpectralFlow_of_mem_chart hL₁₀ le_rfl
         (by rw [Set.Icc_self]; exact continuousOn_singleton (f := ℓ) (a := a))
         (fun s hs ↦ by obtain rfl := Set.mem_singleton_iff.mp (Set.Icc_self a ▸ hs); exact hL₁),
@@ -1007,20 +1020,21 @@ theorem maslovIndex_eq_of_homotopy
   let R := Set.Icc (0 : ℝ) 1 ×ˢ Set.Icc a b
   let L₁_pt (p : R) : HilbertableLagrangianGrassmannian ω :=
     Classical.choose (FredholmLagrangianGrassmannian.exists_common_isCompl_lagrangian
-      (H p.1).2.1 (H p.1).2.2.1)
-  have hL₁_pt (p : R) : IsCompl L₀.1 (L₁_pt p).1 ∧ IsCompl (H p.1).1.1 (L₁_pt p).1 :=
+      (H p.val).property.1 (H p.val).property.2.1)
+  have hL₁_pt (p : R) : IsCompl L₀.val (L₁_pt p).val ∧ IsCompl (H p.val).val.val (L₁_pt p).val :=
     Classical.choose_spec
       (FredholmLagrangianGrassmannian.exists_common_isCompl_lagrangian
-        (H p.1).2.1 (H p.1).2.2.1)
-  have hcont_val : ContinuousOn (fun q ↦ (H q).1) R :=
-    continuous_subtype_val.comp_continuousOn hcont
+        (H p.val).property.1 (H p.val).property.2.1)
+  have hcont_val : ContinuousOn (fun q ↦ (H q).val) R :=
+    continuous_subtypeVal.comp_continuousOn hcont
   have hnhds (p : R) :
-      (fun q ↦ (H q).1) ⁻¹' {L : HilbertableLagrangianGrassmannian ω | IsCompl L.1 (L₁_pt p).1} ∈
-        𝓝[R] p.1 :=
-    (hcont_val p.1 p.2) ((isOpen_graphChartDomain (L₁_pt p)).mem_nhds (hL₁_pt p).2)
+      (fun q ↦ (H q).val) ⁻¹'
+        {L : HilbertableLagrangianGrassmannian ω | IsCompl L.val (L₁_pt p).val} ∈
+        𝓝[R] p.val :=
+    (hcont_val p.val p.property) ((isOpen_graphChartDomain (L₁_pt p)).mem_nhds (hL₁_pt p).2)
   choose r hr using fun p : R ↦ Metric.mem_nhdsWithin_iff.mp (hnhds p)
   obtain ⟨δ, hδpos, hleb⟩ := lebesgue_number_lemma_of_metric (isCompact_Icc.prod isCompact_Icc)
-    (c := fun p : R ↦ Metric.ball p.1 (r p)) (fun _ ↦ Metric.isOpen_ball)
+    (c := fun p : R ↦ Metric.ball p.val (r p)) (fun _ ↦ Metric.isOpen_ball)
     (fun q hq ↦ Set.mem_iUnion.mpr ⟨⟨q, hq⟩, Metric.mem_ball_self (hr ⟨q, hq⟩).1⟩)
   have htel := rectangle_grid_telescope
     (fun τ u v ↦ maslovIndex ω L₀ (fun s ↦ H (τ, s)) u v)
@@ -1064,14 +1078,14 @@ theorem maslovIndex_eq_of_homotopy
       obtain ⟨p_idx, hp_ball⟩ := hleb (y₀, x₀)
         (hsub_R ⟨Set.left_mem_Icc.mpr hy₀₁, Set.left_mem_Icc.mpr hx₀₁⟩)
       have hcell_mem : ∀ q ∈ Set.Icc y₀ y₁ ×ˢ Set.Icc x₀ x₁,
-          IsCompl (H q).1.1 (L₁_pt p_idx).1 := fun ⟨τ, s⟩ ⟨hτ, hs⟩ ↦
+          IsCompl (H q).val.val (L₁_pt p_idx).val := fun ⟨τ, s⟩ ⟨hτ, hs⟩ ↦
         (hr p_idx).2 ⟨hp_ball (by
           rw [Metric.mem_ball, Prod.dist_eq, max_lt_iff, Real.dist_eq, Real.dist_eq,
             abs_of_nonneg (sub_nonneg.mpr hτ.1), abs_of_nonneg (sub_nonneg.mpr hs.1)]
           exact ⟨lt_of_le_of_lt (sub_le_sub_right hτ.2 _) hdy,
             lt_of_le_of_lt (sub_le_sub_right hs.2 _) hdx⟩), hsub_R ⟨hτ, hs⟩⟩
       let L₁c := L₁_pt p_idx
-      have hL₁c : IsCompl L₀.1 L₁c.1 := (hL₁_pt p_idx).1
+      have hL₁c : IsCompl L₀.val L₁c.val := (hL₁_pt p_idx).1
       rw [maslovIndex_eq_bilinSpectralFlow_of_mem_chart (ℓ := fun s ↦ H (y₀, s)) hL₁c hx₀₁
             ((hcont.comp (continuous_const.prodMk continuous_id).continuousOn
               fun s hs ↦ ⟨Set.Icc_subset_Icc hcy₀ hy₁d (Set.left_mem_Icc.mpr hy₀₁), hs⟩).mono
@@ -1092,18 +1106,18 @@ theorem maslovIndex_eq_of_homotopy
               fun τ hτ ↦ ⟨hτ, Set.Icc_subset_Icc hax₀ hx₁b (Set.left_mem_Icc.mpr hx₀₁)⟩).mono
               (Set.Icc_subset_Icc hcy₀ hy₁d))
             (fun τ hτ ↦ hcell_mem (τ, x₀) ⟨hτ, Set.left_mem_Icc.mpr hx₀₁⟩)]
-      let e₀ := (IsHilbertable.modelEquiv ℝ L₀.1).symm
-      let F_op : ℝ × ℝ → HilbertableModel ℝ L₀.1 →L[ℝ] HilbertableModel ℝ L₀.1 :=
-        fun q ↦ ((graphBilinForm L₀ L₁c (H q).1).congrBilin e₀).rieszOp
-      have hcont_cell : ContinuousOn (fun q ↦ graphBilinForm L₀ L₁c (H q).1)
+      let e₀ := (IsHilbertable.modelEquiv ℝ L₀.val).symm
+      let F_op : ℝ × ℝ → HilbertableModel ℝ L₀.val →L[ℝ] HilbertableModel ℝ L₀.val :=
+        fun q ↦ ((graphBilinForm L₀ L₁c (H q).val).congrBilin e₀).rieszOp
+      have hcont_cell : ContinuousOn (fun q ↦ graphBilinForm L₀ L₁c (H q).val)
           (Set.Icc y₀ y₁ ×ˢ Set.Icc x₀ x₁) := by
         let domMap : Set.Icc y₀ y₁ ×ˢ Set.Icc x₀ x₁ → graphChartDomain L₁c :=
-          fun q ↦ ⟨(H q.1).1, hcell_mem q.1 q.2⟩
+          fun q ↦ ⟨(H q.val).val, hcell_mem q.val q.property⟩
         have hdom_cont : Continuous domMap :=
-          (continuous_subtype_val.comp
+          (continuous_subtypeVal.comp
             (continuousOn_iff_continuous_domRestrict.mp (hcont.mono hsub_R))).subtype_mk _
         exact continuousOn_iff_continuous_domRestrict.mpr
-          ((continuous_subtype_val.comp
+          ((continuous_subtypeVal.comp
             ((graphChartHomeomorph L₀ L₁c hL₁c).continuous.comp hdom_cont)).congr fun q ↦
             graphChartHomeomorph_coe L₀ L₁c hL₁c (domMap q))
       have hcontF : ContinuousOn F_op (Set.Icc y₀ y₁ ×ˢ Set.Icc x₀ x₁) :=
@@ -1122,7 +1136,7 @@ theorem maslovIndex_eq_of_homotopy
     rw [← maslovIndex_const (H (0, a)) 0 1]
     obtain ⟨L₁a, hL₁a₀, hL₁a⟩ :=
       FredholmLagrangianGrassmannian.exists_common_isCompl_lagrangian
-        (H (0, a)).2.1 (H (0, a)).2.2.1
+        (H (0, a)).property.1 (H (0, a)).property.2.1
     have hc : ContinuousOn (fun τ ↦ H (τ, a)) (Set.Icc 0 1) :=
       hcont.comp (continuous_id.prodMk continuous_const).continuousOn
         fun τ hτ ↦ ⟨hτ, Set.left_mem_Icc.mpr hab⟩
@@ -1136,7 +1150,7 @@ theorem maslovIndex_eq_of_homotopy
     rw [← maslovIndex_const (H (0, b)) 0 1]
     obtain ⟨L₁b, hL₁b₀, hL₁b⟩ :=
       FredholmLagrangianGrassmannian.exists_common_isCompl_lagrangian
-        (H (0, b)).2.1 (H (0, b)).2.2.1
+        (H (0, b)).property.1 (H (0, b)).property.2.1
     have hc : ContinuousOn (fun τ ↦ H (τ, b)) (Set.Icc 0 1) :=
       hcont.comp (continuous_id.prodMk continuous_const).continuousOn
         fun τ hτ ↦ ⟨hτ, Set.right_mem_Icc.mpr hab⟩
@@ -1156,11 +1170,11 @@ theorem maslovIndex_unique {L₀ : HilbertableLagrangianGrassmannian ω}
     (μ : (ℝ → FredholmLagrangianGrassmannian ω L₀) → ℝ → ℝ → ℤ)
     (hadd : ∀ (ℓ : ℝ → FredholmLagrangianGrassmannian ω L₀) {a c b : ℝ},
       a ≤ c → c ≤ b → ContinuousOn ℓ (Set.Icc a b) → μ ℓ a b = μ ℓ a c + μ ℓ c b)
-    (hchart : ∀ (L₁ : HilbertableLagrangianGrassmannian ω), IsCompl L₀.1 L₁.1 →
+    (hchart : ∀ (L₁ : HilbertableLagrangianGrassmannian ω), IsCompl L₀.val L₁.val →
       ∀ (ℓ : ℝ → FredholmLagrangianGrassmannian ω L₀) {a b : ℝ},
       a ≤ b → ContinuousOn ℓ (Set.Icc a b) →
-      (∀ s ∈ Set.Icc a b, IsCompl (ℓ s).1.1 L₁.1) →
-      μ ℓ a b = bilinSpectralFlow (fun s ↦ graphBilinForm L₀ L₁ (ℓ s).1) a b)
+      (∀ s ∈ Set.Icc a b, IsCompl (ℓ s).val.val L₁.val) →
+      μ ℓ a b = bilinSpectralFlow (fun s ↦ graphBilinForm L₀ L₁ (ℓ s).val) a b)
     {ℓ : ℝ → FredholmLagrangianGrassmannian ω L₀} {a b : ℝ} (hab : a ≤ b)
     (hcont : ContinuousOn ℓ (Set.Icc a b)) :
     μ ℓ a b = maslovIndex ω L₀ ℓ a b := by
@@ -1169,7 +1183,7 @@ theorem maslovIndex_unique {L₀ : HilbertableLagrangianGrassmannian ω}
   have hsub := subinterval_subset_Icc hPart.1 hPart.2.1 hPart.2.2.1
   have hterms :
       ∑ i : Fin N,
-        bilinSpectralFlow (fun s ↦ graphBilinForm L₀ (L₁ i) (ℓ s).1) (t i.castSucc) (t i.succ) =
+        bilinSpectralFlow (fun s ↦ graphBilinForm L₀ (L₁ i) (ℓ s).val) (t i.castSucc) (t i.succ) =
       ∑ i : Fin N, μ ℓ (t i.castSucc) (t i.succ) :=
     Finset.sum_congr rfl fun i _ ↦
       (hchart (L₁ i) (hPart.2.2.2.1 i) ℓ (hPart.2.2.1 i) (hcont.mono (hsub i))

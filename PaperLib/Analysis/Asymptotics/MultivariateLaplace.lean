@@ -40,6 +40,12 @@ This module develops leading-order multivariate Laplace asymptotics on `Euclidea
    `ℝ × ℝ` / `ℝ × ℝ × ℝ`.
 4. **Non-vacuity and sharpness witnesses**: concrete positive quadratic witness on
    `EuclideanSpace ℝ (Fin 2)` and sharpness counterexample when uniform tail separation fails.
+
+## References
+
+* Valentinian Lungu, Anish Dhir, Mark van der Wilk, Ioannis Kontoyiannis, *The relative value of
+  interventional and observational samples in Bayesian Causal Linear Gaussian Models*,
+  arXiv:2603.26460 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

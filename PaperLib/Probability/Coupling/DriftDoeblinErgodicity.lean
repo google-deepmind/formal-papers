@@ -51,6 +51,11 @@ spaces under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
 * `ProbabilityTheory.exists_unique_invariant_drift_smallSet_real`,
   `ProbabilityTheory.not_exists_unique_invariant_of_drift_zero_minorization_real`: non-vacuity and
   `η = 0` sharpness witnesses on `ℝ`.
+
+## References
+
+* Georg A. Gottwald, Sebastian Reich, *Localized Schr\"odinger Bridge Sampler*, arXiv:2409.07968
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

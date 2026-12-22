@@ -10,12 +10,15 @@ public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
-public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Schwartz
+public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Schwartz.Basic
+public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Schwartz.Complex
+public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Schwartz.Seminorm
 
 import PaperLib.Analysis.Distribution.SchwartzSpace.Nuclear
 import Mathlib.Data.Finsupp.Encodable
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import Mathlib.Topology.Baire.Lemmas
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
 import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.HilbertBasis
 
@@ -27,10 +30,9 @@ and the `L²(ℝ)` operator factorization of continuous symmetric nonnegative co
 `𝓢(ℝ, ℝ)`:
 
 1. **One-dimensional real Hermite expansion**: real Hermite coefficient functionals
-   `SchwartzMap.realHermiteCoeffCLM`, biorthogonality with `TauCeti.hermiteSchwartzMap`,
-   polynomial seminorm growth of `TauCeti.hermiteSchwartzMap`, rapid coefficient decay controlled
-   by finite suprema of Schwartz seminorms, unconditional convergence of the real Hermite expansion
-   in `𝓢(ℝ, ℝ)`, and separability of `𝓢(ℝ, ℝ)`.
+   `SchwartzMap.realHermiteCoeffCLM`, biorthogonality with `TauCeti.hermiteSchwartzMap`, rapid
+   coefficient decay controlled by finite suprema of Schwartz seminorms, unconditional convergence
+   of the real Hermite expansion in `𝓢(ℝ, ℝ)`, and separability of `𝓢(ℝ, ℝ)`.
 2. **Fréchet bilinear continuity and `L²(ℝ)` factorization**: joint seminorm continuity of
    separately continuous bilinear forms on any real Fréchet space via Baire category, and
    factorization of any continuous symmetric nonnegative operator
@@ -43,13 +45,17 @@ and the `L²(ℝ)` operator factorization of continuous symmetric nonnegative co
 
 - `SchwartzMap.realHermiteCoeffCLM`, `SchwartzMap.realHermiteCoeffCLM_def`,
   `SchwartzMap.realHermiteCoeffCLM_apply`, `SchwartzMap.realHermiteCoeffCLM_hermiteSchwartzMap`,
-  `SchwartzMap.exists_seminorm_hermiteSchwartzMap_le`,
   `SchwartzMap.exists_pow_mul_norm_realHermiteCoeffCLM_le`,
   `SchwartzMap.hasSum_realHermite_expansion`, `SchwartzMap.separableSpace_schwartzMap_real`.
 - `SchwartzMap.exists_seminorm_bound_of_bilin_frechet`,
   `SchwartzMap.exists_factorization_L2_of_symm_nonneg`.
 - `SchwartzMap.l2CovarianceOp`, `SchwartzMap.l2CovarianceOp_apply`,
   `SchwartzMap.l2CovarianceOp_symm`, `SchwartzMap.l2CovarianceOp_nonneg`.
+
+## References
+
+* D. Alpay, P. Cerejeiras, U. Kähler, *Generalized Grassmann algebras and applications to
+  stochastic processes*, arXiv:2103.11449 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -157,46 +163,6 @@ private lemma schwartz_seminorm_real_eq_complex {E : Type*} [NormedAddCommGroup 
   · exact g.seminorm_le_bound ℝ k m (apply_nonneg _ _) fun x ↦ g.le_seminorm ℂ k m x
   · exact g.seminorm_le_bound ℂ k m (apply_nonneg _ _) fun x ↦ g.le_seminorm ℝ k m x
 
-/-- Polynomial growth of every real Schwartz seminorm of `TauCeti.hermiteSchwartzMap n` in
-`1 + n`. -/
-theorem exists_seminorm_hermiteSchwartzMap_le (k m : ℕ) :
-    ∃ C > 0, ∃ N : ℕ, ∀ n : ℕ,
-      SchwartzMap.seminorm ℝ k m (TauCeti.hermiteSchwartzMap n) ≤ C * (1 + (n : ℝ)) ^ N := by
-  have hcont : Continuous
-      ((SchwartzMap.seminorm ℝ k m).comp complexFinOneToRealCLM.toLinearMap) := by
-    change Continuous ((schwartzSeminormFamily ℝ ℝ ℝ (k, m)) ∘ complexFinOneToRealCLM)
-    exact ((schwartz_withSeminorms ℝ ℝ ℝ).continuous_seminorm (k, m)).comp
-      complexFinOneToRealCLM.continuous
-  obtain ⟨s, D, -, hs⟩ := Seminorm.bound_of_continuous
-    (schwartz_withSeminorms ℝ (EuclideanSpace ℝ (Fin 1)) ℂ)
-    ((SchwartzMap.seminorm ℝ k m).comp complexFinOneToRealCLM.toLinearMap) hcont
-  choose Cp hCp Np hpp using fun p : ℕ × ℕ ↦
-    SchwartzMap.exists_seminorm_hermitePiSchwartz_le 1 p.1 p.2
-  let N : ℕ := s.sup Np
-  have hsumC : 0 ≤ ∑ p ∈ s, Cp p := Finset.sum_nonneg fun p _ ↦ (hCp p).le
-  refine ⟨(D : ℝ) * (∑ p ∈ s, Cp p) + 1, by positivity, N, fun n ↦ ?_⟩
-  have hW1 : (1 : ℝ) ≤ 1 + (n : ℝ) := by linarith [Nat.cast_nonneg (α := ℝ) n]
-  have hsup : (s.sup (schwartzSeminormFamily ℝ (EuclideanSpace ℝ (Fin 1)) ℂ))
-      (SchwartzMap.hermitePiSchwartz 1 (fun _ ↦ n)) ≤
-        (∑ p ∈ s, Cp p) * (1 + (n : ℝ)) ^ N := by
-    refine Seminorm.finset_sup_apply_le (mul_nonneg hsumC (by positivity)) fun p hp ↦ ?_
-    change SchwartzMap.seminorm ℝ p.1 p.2 (SchwartzMap.hermitePiSchwartz 1 (fun _ ↦ n)) ≤ _
-    rw [schwartz_seminorm_real_eq_complex]
-    have h1 := hpp p (fun _ ↦ n)
-    simp only [Finset.univ_unique, Fin.default_eq_zero, Finset.sum_singleton] at h1
-    exact h1.trans <| (mul_le_mul_of_nonneg_left
-      (pow_le_pow_right₀ hW1 (Finset.le_sup (f := Np) hp)) (hCp p).le).trans <|
-      mul_le_mul_of_nonneg_right
-        (Finset.single_le_sum (fun q _ ↦ (hCp q).le) hp) (by positivity)
-  have hstep := hs (SchwartzMap.hermitePiSchwartz 1 (fun _ ↦ n))
-  change SchwartzMap.seminorm ℝ k m
-    (complexFinOneToRealCLM (SchwartzMap.hermitePiSchwartz 1 (fun _ ↦ n))) ≤
-    (D : ℝ) * (s.sup (schwartzSeminormFamily ℝ (EuclideanSpace ℝ (Fin 1)) ℂ))
-      (SchwartzMap.hermitePiSchwartz 1 (fun _ ↦ n)) at hstep
-  rw [complexFinOneToRealCLM_hermitePiSchwartz] at hstep
-  nlinarith [hstep.trans (mul_le_mul_of_nonneg_left hsup D.coe_nonneg),
-    one_le_pow₀ hW1 (n := N)]
-
 /-- Rapid decay of real Hermite coefficients of any Schwartz function `f : 𝓢(ℝ, ℝ)`, controlled
 uniformly by a finite supremum of real Schwartz seminorms. -/
 theorem exists_pow_mul_norm_realHermiteCoeffCLM_le (N : ℕ) :
@@ -260,12 +226,12 @@ theorem separableSpace_schwartzMap_real : TopologicalSpace.SeparableSpace 𝓢(�
   have hhas := hasSum_realHermite_expansion f
   rw [HasSum] at hhas
   obtain ⟨s, hs⟩ := (hhas.eventually (hU.mem_nhds hfU)).exists
-  let g : (s → ℝ) → 𝓢(ℝ, ℝ) := fun a ↦ ∑ n : s, a n • TauCeti.hermiteSchwartzMap n.1
+  let g : (s → ℝ) → 𝓢(ℝ, ℝ) := fun a ↦ ∑ n : s, a n • TauCeti.hermiteSchwartzMap n.val
   have hg_cont : Continuous g :=
     continuous_finsetSum _ fun n _ ↦ (continuous_apply n).smul continuous_const
-  let a₀ : s → ℝ := fun n ↦ realHermiteCoeffCLM n.1 f
+  let a₀ : s → ℝ := fun n ↦ realHermiteCoeffCLM n.val f
   have hga₀ : g a₀ ∈ U := by
-    change (∑ n : s, realHermiteCoeffCLM n.1 f • TauCeti.hermiteSchwartzMap n.1) ∈ U
+    change (∑ n : s, realHermiteCoeffCLM n.val f • TauCeti.hermiteSchwartzMap n.val) ∈ U
     rw [Finset.sum_coe_sort s
       (fun n ↦ realHermiteCoeffCLM n f • TauCeti.hermiteSchwartzMap n)]
     exact hs
@@ -532,7 +498,7 @@ private lemma hasSum_extend_sq {ι : Type*} (e : ι → ℕ) (he : Function.Inje
     HasSum (fun n : ℕ ↦ ‖Function.extend e (fun i ↦ x i) 0 n‖ ^ (2 : ℝ≥0∞).toReal)
       (∑' i : ι, ‖x i‖ ^ (2 : ℝ≥0∞).toReal) := by
   have hp : 0 < (2 : ℝ≥0∞).toReal := by norm_num
-  have hx : Summable (fun i : ι ↦ ‖x i‖ ^ (2 : ℝ≥0∞).toReal) := (memℓp_gen_iff hp).1 x.2
+  have hx : Summable (fun i : ι ↦ ‖x i‖ ^ (2 : ℝ≥0∞).toReal) := (memℓp_gen_iff hp).1 x.memℓp
   have hzero : ∀ n ∉ Set.range e,
       ‖Function.extend e (fun i ↦ x i) 0 n‖ ^ (2 : ℝ≥0∞).toReal = 0 := by
     intro n hn
@@ -575,37 +541,6 @@ private noncomputable def lpExtendIsometry {ι : Type*} (e : ι → ℕ) (he : F
     rw [h2, Real.rpow_two, Real.rpow_two] at hsq
     change ‖y‖ = ‖x‖
     nlinarith [norm_nonneg x, norm_nonneg y]
-
-private lemma countable_of_hilbertBasis_separable {H ι : Type*}
-    [NormedAddCommGroup H] [InnerProductSpace ℝ H]
-    [TopologicalSpace.SeparableSpace H] (b : HilbertBasis ι ℝ H) : Countable ι := by
-  classical
-  obtain ⟨D, hD_count, hD_dense⟩ := TopologicalSpace.exists_countable_dense H
-  have _ : Countable D := hD_count.to_subtype
-  have hchoose (i : ι) : ∃ d : D, dist (d : H) (b i) < 1 / 2 := by
-    have hmem : Metric.ball (b i) (1 / 2) ∈ 𝓝 (b i) :=
-      Metric.ball_mem_nhds (b i) (by norm_num)
-    obtain ⟨x, hx_ball, hx_D⟩ := (mem_closure_iff_nhds.1 (hD_dense (b i))) _ hmem
-    exact ⟨⟨x, hx_D⟩, hx_ball⟩
-  choose f hf using hchoose
-  refine Function.Injective.countable (f := f) fun i j hij ↦ ?_
-  by_contra hne
-  have hdist_ij : dist (b i) (b j) = Real.sqrt 2 := by
-    rw [dist_eq_norm]
-    have hsq : ‖b i - b j‖ ^ 2 = 2 := by
-      rw [norm_sub_sq_real, b.orthonormal.1 i, b.orthonormal.1 j,
-        b.orthonormal.2 hne]
-      norm_num
-    rw [← Real.sqrt_sq (norm_nonneg (b i - b j)), hsq]
-  have hlt : dist (b i) (b j) < 1 := by
-    calc dist (b i) (b j) ≤ dist (b i) (f i : H) + dist (f i : H) (b j) := dist_triangle _ _ _
-      _ = dist (f i : H) (b i) + dist (f j : H) (b j) := by rw [dist_comm, hij]
-      _ < 1 / 2 + 1 / 2 := add_lt_add (hf i) (hf j)
-      _ = 1 := by norm_num
-  have hgt : (1 : ℝ) < Real.sqrt 2 := by
-    rw [← Real.sqrt_one]
-    exact Real.sqrt_lt_sqrt zero_le_one (by norm_num)
-  linarith
 
 /-- **Factorization of continuous symmetric nonnegative covariance operators on `𝓢(ℝ, ℝ)` via
 `L²(ℝ)`**: every continuous linear operator `A : 𝓢(ℝ, ℝ) →L[ℝ] StrongDual ℝ 𝓢(ℝ, ℝ)` that is
@@ -652,7 +587,7 @@ theorem exists_factorization_L2_of_symm_nonneg
   have _ : TopologicalSpace.SeparableSpace pA.LocalCompletion :=
     pA.denseRange_toLocalCompletion.separableSpace (pA.continuous_toLocalCompletion hpA_cont)
   obtain ⟨ι, b, -⟩ := exists_hilbertBasis ℝ pA.LocalCompletion
-  have _ : Countable ι := countable_of_hilbertBasis_separable b
+  have _ : Countable ι := b.separableSpace_iff_countable.1 inferInstance
   obtain ⟨e, he⟩ := Countable.exists_injective_nat ι
   let J : pA.LocalCompletion →ₗᵢ[ℝ] Lp ℝ 2 (volume : Measure ℝ) :=
     (TauCeti.hermiteHilbertBasis ℝ).repr.symm.toLinearIsometry.comp
@@ -704,7 +639,8 @@ theorem l2CovarianceOp_apply (s₁ s₂ : 𝓢(ℝ, ℝ)) :
   change ⟪s₁.toLp 2 (volume : Measure ℝ), s₂.toLp 2 (volume : Measure ℝ)⟫_ℝ = _
   rw [L2.inner_def]
   refine integral_congr_ae ?_
-  filter_upwards [s₁.coeFn_toLp 2 volume, s₂.coeFn_toLp 2 volume] with x h1 h2
+  filter_upwards [s₁.coeFn_toLp (p := 2) two_ne_zero volume,
+    s₂.coeFn_toLp (p := 2) two_ne_zero volume] with x h1 h2
   simp only [RCLike.inner_apply, conj_trivial, h1, h2, mul_comm]
 
 /-- Symmetry of `l2CovarianceOp`. -/

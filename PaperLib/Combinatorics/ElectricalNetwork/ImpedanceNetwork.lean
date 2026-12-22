@@ -41,6 +41,12 @@ and nonzero scalar impedance scaling).
   `ElectricalNetwork.ImpedanceNetwork.negImp`, `ImpedanceNetwork.LinearImpedance.negImp`,
   `ElectricalNetwork.ImpedanceNetwork.scaleImp`, `ImpedanceNetwork.LinearImpedance.scaleImp`:
   single-edge networks, impedance negation, and nonzero scalar scaling.
+
+## References
+
+* Andrew Mackay, *Representation of arbitrary rational functions and polynomials by non-Foster
+  resistor-capacitor-inductor networks*, arXiv:2609.06047 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

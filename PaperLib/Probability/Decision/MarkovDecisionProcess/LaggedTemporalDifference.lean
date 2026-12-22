@@ -43,6 +43,12 @@ $\phi : X \to Y$:
   `ProbabilityTheory.abs_tdLagResidual_le`,
   `ProbabilityTheory.condExp_tdLagResidual_eq_zero`
 * `ProbabilityTheory.tdLag_drift_bound`
+
+## References
+
+* Donghao Ying, Yunkai Zhang, Yuhao Ding, Alec Koppel, Javad Lavaei, *Scalable Primal-Dual
+  Actor-Critic Method for Safe Multi-Agent RL with General Utilities*, arXiv:2305.17568 (2023)
+  (source licensed under CC0 1.0).
 -/
 
 public section

@@ -46,7 +46,7 @@ public section
 
 namespace PaperLib.Temporal
 
-open FirstOrder FirstOrder.Language Cslib.Logic PaperLib.ModelTheory PaperLib.UniversalAlgebra
+open FirstOrder FirstOrder.Language PaperLib.ModelTheory PaperLib.UniversalAlgebra
 
 universe u v
 
@@ -364,7 +364,7 @@ private theorem exists_parity_functional {I : Type*} [Finite I]
 private theorem isPolymorphism_parity_of_relX {m N : ℕ} (hm : 1 ≤ m) {f : (Fin m → ℚ) → ℚ}
     (hf : IsPolymorphism f relX) (I : Finset (Fin N)) (hI : I.Nonempty) (A : Finset I) :
     IsPolymorphism f {x : Fin N → ℚ |
-      (∑ i ∈ A, @minIndicator I _ hI.to_subtype (fun j => x j.1) i) = 0} := by
+      (∑ i ∈ A, @minIndicator I _ hI.to_subtype (fun j => x j.val) i) = 0} := by
   classical
   let _ : Nonempty I := hI.to_subtype
   by_cases hA : A.Nonempty
@@ -375,81 +375,83 @@ private theorem isPolymorphism_parity_of_relX {m N : ℕ} (hm : 1 ≤ m) {f : (F
       let eA : Fin A.card ≃ A := A.equivFin.symm
       let eB : Fin B.card ≃ B := B.equivFin.symm
       let idxMap : Fin k → Fin N := fun p =>
-        if h1 : p.1 < A.card then (eA ⟨p.1, h1⟩).1.1
-        else if h2 : p.1 < A.card + B.card then (eB ⟨p.1 - A.card, by omega⟩).1.1
-        else (eB ⟨p.1 - (A.card + B.card), by omega⟩).1.1
+        if h1 : p.val < A.card then (eA ⟨p.val, h1⟩).val.val
+        else if h2 : p.val < A.card + B.card then (eB ⟨p.val - A.card, by omega⟩).val.val
+        else (eB ⟨p.val - (A.card + B.card), by omega⟩).val.val
       have hrel_eq : {x : Fin N → ℚ |
-            (∑ i ∈ A, minIndicator (fun j : I => x j.1) i) = 0} =
+            (∑ i ∈ A, minIndicator (fun j : I => x j.val) i) = 0} =
           {x : Fin N → ℚ | x ∘ idxMap ∈ relEvenMin k} := by
         ext x
         simp only [Set.mem_ofPred_eq, relEvenMin]
-        have hmin_eq : minVal (x ∘ idxMap) = minVal (fun j : I => x j.1) := by
+        have hmin_eq : minVal (x ∘ idxMap) = minVal (fun j : I => x j.val) := by
           apply le_antisymm
-          · obtain ⟨j₀, hj₀⟩ := exists_eq_minVal (fun j : I => x j.1)
+          · obtain ⟨j₀, hj₀⟩ := exists_eq_minVal (fun j : I => x j.val)
             rw [← hj₀]
             by_cases hjA : j₀ ∈ A
-            · let p : Fin k := ⟨(eA.symm ⟨j₀, hjA⟩).1, by have := (eA.symm ⟨j₀, hjA⟩).2; omega⟩
-              have hp : (x ∘ idxMap) p = x j₀.1 := by
+            · let p : Fin k :=
+                ⟨(eA.symm ⟨j₀, hjA⟩).val, by have := (eA.symm ⟨j₀, hjA⟩).isLt; omega⟩
+              have hp : (x ∘ idxMap) p = x j₀.val := by
                 dsimp [idxMap, p]
-                have hlt1 : (eA.symm ⟨j₀, hjA⟩).1 < A.card := (eA.symm ⟨j₀, hjA⟩).2
+                have hlt1 : (eA.symm ⟨j₀, hjA⟩).val < A.card := (eA.symm ⟨j₀, hjA⟩).isLt
                 simp [hlt1]
               exact hp ▸ minVal_le (x ∘ idxMap) p
             · have hjB : j₀ ∈ B := Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hjA⟩
-              let p : Fin k := ⟨A.card + (eB.symm ⟨j₀, hjB⟩).1,
-                by have := (eB.symm ⟨j₀, hjB⟩).2; omega⟩
-              have hp : (x ∘ idxMap) p = x j₀.1 := by
+              let p : Fin k := ⟨A.card + (eB.symm ⟨j₀, hjB⟩).val,
+                by have := (eB.symm ⟨j₀, hjB⟩).isLt; omega⟩
+              have hp : (x ∘ idxMap) p = x j₀.val := by
                 dsimp [idxMap, p]
-                have hnot1 : ¬(A.card + (eB.symm ⟨j₀, hjB⟩).1 < A.card) := by omega
-                have hlt2 : A.card + (eB.symm ⟨j₀, hjB⟩).1 < A.card + B.card := by
-                  have := (eB.symm ⟨j₀, hjB⟩).2; omega
+                have hnot1 : ¬(A.card + (eB.symm ⟨j₀, hjB⟩).val < A.card) := by omega
+                have hlt2 : A.card + (eB.symm ⟨j₀, hjB⟩).val < A.card + B.card := by
+                  have := (eB.symm ⟨j₀, hjB⟩).isLt; omega
                 simp [hnot1, hlt2]
               exact hp ▸ minVal_le (x ∘ idxMap) p
           · refine (Finset.le_inf'_iff Finset.univ_nonempty _).mpr fun p _ => ?_
             dsimp [idxMap]; split_ifs
-            · exact minVal_le (fun j : I => x j.1) (eA ⟨p.1, ‹_›⟩).1
-            · exact minVal_le (fun j : I => x j.1) (eB ⟨p.1 - A.card, by omega⟩).1
-            · exact minVal_le (fun j : I => x j.1) (eB ⟨p.1 - (A.card + B.card), by omega⟩).1
+            · exact minVal_le (fun j : I => x j.val) (eA ⟨p.val, ‹_›⟩).val
+            · exact minVal_le (fun j : I => x j.val) (eB ⟨p.val - A.card, by omega⟩).val
+            · exact minVal_le (fun j : I => x j.val)
+                (eB ⟨p.val - (A.card + B.card), by omega⟩).val
         have hsum_eq : (∑ p : Fin k, minIndicator (x ∘ idxMap) p) =
-            ∑ i ∈ A, minIndicator (fun j : I => x j.1) i := by
+            ∑ i ∈ A, minIndicator (fun j : I => x j.val) i := by
           simp only [minIndicator_eq_ite, hmin_eq]
           let eSplit : (Fin A.card ⊕ (Fin B.card ⊕ Fin B.card)) ≃ Fin k :=
             (Equiv.sumCongr (Equiv.refl _) finSumFinEquiv).trans finSumFinEquiv
           rw [← Equiv.sum_comp eSplit, Fintype.sum_sum_type, Fintype.sum_sum_type]
           have hA_sum : (∑ a : Fin A.card,
-              if (x ∘ idxMap) (eSplit (.inl a)) = minVal (fun j : I => x j.1)
+              if (x ∘ idxMap) (eSplit (.inl a)) = minVal (fun j : I => x j.val)
               then (1 : ZMod 2) else 0) =
-              ∑ i ∈ A, if x i.1 = minVal (fun j : I => x j.1) then 1 else 0 := by
+              ∑ i ∈ A, if x i.val = minVal (fun j : I => x j.val) then 1 else 0 := by
             rw [← Finset.sum_coe_sort A, ← Equiv.sum_comp eA]
             refine Finset.sum_congr rfl fun a _ => ?_
-            have hval : (x ∘ idxMap) (eSplit (.inl a)) = x (eA a).1.1 := by
+            have hval : (x ∘ idxMap) (eSplit (.inl a)) = x (eA a).val.val := by
               dsimp [eSplit, idxMap, finSumFinEquiv]
-              simp [a.2]
+              simp [a.isLt]
             rw [hval]
           have hB_eq : (∑ b : Fin B.card,
-              if (x ∘ idxMap) (eSplit (.inr (.inl b))) = minVal (fun j : I => x j.1)
+              if (x ∘ idxMap) (eSplit (.inr (.inl b))) = minVal (fun j : I => x j.val)
               then (1 : ZMod 2) else 0) =
               ∑ b : Fin B.card,
-                if (x ∘ idxMap) (eSplit (.inr (.inr b))) = minVal (fun j : I => x j.1)
+                if (x ∘ idxMap) (eSplit (.inr (.inr b))) = minVal (fun j : I => x j.val)
                 then (1 : ZMod 2) else 0 := by
             refine Finset.sum_congr rfl fun b _ => ?_
-            have h1 : (x ∘ idxMap) (eSplit (.inr (.inl b))) = x (eB b).1.1 := by
-              have hval : (eSplit (.inr (.inl b))).1 = A.card + b.1 := by
+            have h1 : (x ∘ idxMap) (eSplit (.inr (.inl b))) = x (eB b).val.val := by
+              have hval : (eSplit (.inr (.inl b))).val = A.card + b.val := by
                 simp [eSplit, finSumFinEquiv]
               dsimp only [Function.comp_apply, idxMap]
-              have hnot1 : ¬((eSplit (.inr (.inl b))).1 < A.card) := by omega
-              have hlt2 : (eSplit (.inr (.inl b))).1 < A.card + B.card := by
-                have := b.2; omega
+              have hnot1 : ¬((eSplit (.inr (.inl b))).val < A.card) := by omega
+              have hlt2 : (eSplit (.inr (.inl b))).val < A.card + B.card := by
+                have := b.isLt; omega
               simp only [hnot1, hlt2, ↓reduceDIte]
-              exact congrArg (fun q : Fin B.card => x (eB q).1.1)
+              exact congrArg (fun q : Fin B.card => x (eB q).val.val)
                 (Fin.ext (by dsimp only; omega))
-            have h2 : (x ∘ idxMap) (eSplit (.inr (.inr b))) = x (eB b).1.1 := by
-              have hval : (eSplit (.inr (.inr b))).1 = A.card + (B.card + b.1) := by
+            have h2 : (x ∘ idxMap) (eSplit (.inr (.inr b))) = x (eB b).val.val := by
+              have hval : (eSplit (.inr (.inr b))).val = A.card + (B.card + b.val) := by
                 simp [eSplit, finSumFinEquiv]; omega
               dsimp only [Function.comp_apply, idxMap]
-              have hnot1 : ¬((eSplit (.inr (.inr b))).1 < A.card) := by omega
-              have hnot2 : ¬((eSplit (.inr (.inr b))).1 < A.card + B.card) := by omega
+              have hnot1 : ¬((eSplit (.inr (.inr b))).val < A.card) := by omega
+              have hnot2 : ¬((eSplit (.inr (.inr b))).val < A.card + B.card) := by omega
               simp only [hnot1, hnot2, ↓reduceDIte]
-              exact congrArg (fun q : Fin B.card => x (eB q).1.1)
+              exact congrArg (fun q : Fin B.card => x (eB q).val.val)
                 (Fin.ext (by dsimp only; omega))
             rw [h1, h2]
           have h2z : ∀ s : ZMod 2, s + s = 0 := fun s => by fin_cases s <;> decide
@@ -461,15 +463,15 @@ private theorem isPolymorphism_parity_of_relX {m N : ℕ} (hm : 1 ≤ m) {f : (F
       have hA1 : A.card = 1 := by have := hA.card_pos; omega
       have hB0 : B.card = 0 := by omega
       have hemp : {x : Fin N → ℚ |
-          (∑ i ∈ A, minIndicator (fun j : I => x j.1) i) = 0} = ∅ := by
+          (∑ i ∈ A, minIndicator (fun j : I => x j.val) i) = 0} = ∅ := by
         ext x; simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
         obtain ⟨a, ha⟩ := Finset.card_eq_one.mp hA1
         have hAu : A = Finset.univ := by
           have := Finset.card_eq_zero.mp hB0
           exact Finset.Subset.antisymm (Finset.subset_univ _)
             (Finset.sdiff_eq_empty_iff_subset.mp this)
-        have hm : minVal (fun j : I => x j.1) = x a.1 := by
-          obtain ⟨j₀, hj₀⟩ := exists_eq_minVal (fun j : I => x j.1)
+        have hm : minVal (fun j : I => x j.val) = x a.val := by
+          obtain ⟨j₀, hj₀⟩ := exists_eq_minVal (fun j : I => x j.val)
           have hjA : j₀ ∈ A := hAu ▸ Finset.mem_univ j₀
           rw [ha, Finset.mem_singleton] at hjA
           exact hjA ▸ hj₀.symm
@@ -554,7 +556,7 @@ theorem mem_localClosure_opMx_iff_isPolymorphism_relX {m : ℕ} (f : (Fin m → 
       let N : ℕ := T.card
       let _ : NeZero N := ⟨Nat.ne_of_gt hTne.card_pos⟩
       let eT : Fin N ≃ T := T.equivFin.symm
-      let pts : Fin N → Fin m → ℚ := fun i => (eT i).1
+      let pts : Fin N → Fin m → ℚ := fun i => (eT i).val
       let R : Set (Fin N → ℚ) :=
         {x | ∃ g ∈ cloneGenerated (opWithOrderAut opMx) m, ∀ i : Fin N, x i = g (pts i)}
       have hC := isOpClone_cloneGenerated (opWithOrderAut opMx)
@@ -583,8 +585,8 @@ theorem mem_localClosure_opMx_iff_isPolymorphism_relX {m : ℕ} (f : (Fin m → 
         obtain ⟨A, hAW, hAne⟩ := exists_parity_functional (W I hI) hnotW
         have hpres_A := isPolymorphism_parity_of_relX hm hf I hI A
         have hrowsA : ∀ j : Fin m,
-            (∑ i ∈ A, minIndicator (fun k : I => rows j k.1) i) = 0 := fun j => by
-          have hjW : minIndicator (fun k : I => rows j k.1) ∈ W I hI := by
+            (∑ i ∈ A, minIndicator (fun k : I => rows j k.val) i) = 0 := fun j => by
+          have hjW : minIndicator (fun k : I => rows j k.val) ∈ W I hI := by
             have hj := hrows j; rw [hW] at hj; exact hj I hI
           exact hAW _ hjW
         exact hAne (hpres_A rows hrowsA)
@@ -797,103 +799,106 @@ theorem mx_preserved_temporal_dichotomy (L : Language.{u, v}) [L.IsRelational]
   let _ : Nonempty I := hI.to_subtype
   let a0 := rows 0; let b0 := rows 1
   have ha0R : a0 ∈ R := hrows 0; have hb0R : b0 ∈ R := hrows 1
-  have hfn : (fun i : I => opMin (fun j => rows j i.1)) =
-      fun i : I => min (a0 i.1) (b0 i.1) := funext fun i => opMin_eq _
+  have hfn : (fun i : I => opMin (fun j => rows j i.val)) =
+      fun i : I => min (a0 i.val) (b0 i.val) := funext fun i => opMin_eq _
   rw [hfn] at hnotW
-  have hmin_ab_eq : minVal (fun i : I => a0 i.1) = minVal (fun i : I => b0 i.1) := by
-    rcases lt_trichotomy (minVal (fun i : I => a0 i.1)) (minVal (fun i : I => b0 i.1)) with
+  have hmin_ab_eq : minVal (fun i : I => a0 i.val) = minVal (fun i : I => b0 i.val) := by
+    rcases lt_trichotomy (minVal (fun i : I => a0 i.val)) (minVal (fun i : I => b0 i.val)) with
       hlt | heq | hgt
     · exfalso; apply hnotW
-      have heq_chi : minIndicator (fun i : I => min (a0 i.1) (b0 i.1)) =
-          minIndicator (fun i : I => a0 i.1) := by
-        have hm : minVal (fun i : I => min (a0 i.1) (b0 i.1)) = minVal (fun i : I => a0 i.1) := by
+      have heq_chi : minIndicator (fun i : I => min (a0 i.val) (b0 i.val)) =
+          minIndicator (fun i : I => a0 i.val) := by
+        have hm : minVal (fun i : I => min (a0 i.val) (b0 i.val)) =
+            minVal (fun i : I => a0 i.val) := by
           apply le_antisymm
-          · obtain ⟨i₀, hi₀⟩ := exists_eq_minVal (fun i : I => a0 i.1)
+          · obtain ⟨i₀, hi₀⟩ := exists_eq_minVal (fun i : I => a0 i.val)
             exact (minVal_le _ i₀).trans (min_le_left _ _ |> fun h => h.trans hi₀.le)
           · exact (Finset.le_inf'_iff Finset.univ_nonempty _).mpr fun i _ =>
               le_min (minVal_le _ i) (hlt.le.trans (minVal_le _ i))
         ext i; simp only [minIndicator_eq_ite, hm]
         refine if_congr ⟨fun h => ?_, fun h => ?_⟩ rfl rfl
-        · have hbgt : minVal (fun j : I => a0 j.1) < b0 i.1 := hlt.trans_le (minVal_le _ i)
-          rcases min_cases (a0 i.1) (b0 i.1) with ⟨h1, _⟩ | ⟨h1, _⟩
+        · have hbgt : minVal (fun j : I => a0 j.val) < b0 i.val := hlt.trans_le (minVal_le _ i)
+          rcases min_cases (a0 i.val) (b0 i.val) with ⟨h1, _⟩ | ⟨h1, _⟩
           · exact h1 ▸ h
           · exfalso; linarith
         · rw [h, min_eq_left (hlt.le.trans (minVal_le _ i))]
       rw [heq_chi]; rw [hW] at ha0R; exact ha0R I hI
     · exact heq
     · exfalso; apply hnotW
-      have heq_chi : minIndicator (fun i : I => min (a0 i.1) (b0 i.1)) =
-          minIndicator (fun i : I => b0 i.1) := by
-        have hm : minVal (fun i : I => min (a0 i.1) (b0 i.1)) = minVal (fun i : I => b0 i.1) := by
+      have heq_chi : minIndicator (fun i : I => min (a0 i.val) (b0 i.val)) =
+          minIndicator (fun i : I => b0 i.val) := by
+        have hm : minVal (fun i : I => min (a0 i.val) (b0 i.val)) =
+            minVal (fun i : I => b0 i.val) := by
           apply le_antisymm
-          · obtain ⟨i₀, hi₀⟩ := exists_eq_minVal (fun i : I => b0 i.1)
+          · obtain ⟨i₀, hi₀⟩ := exists_eq_minVal (fun i : I => b0 i.val)
             exact (minVal_le _ i₀).trans (min_le_right _ _ |> fun h => h.trans hi₀.le)
           · exact (Finset.le_inf'_iff Finset.univ_nonempty _).mpr fun i _ =>
               le_min (hgt.le.trans (minVal_le _ i)) (minVal_le _ i)
         ext i; simp only [minIndicator_eq_ite, hm]
         refine if_congr ⟨fun h => ?_, fun h => ?_⟩ rfl rfl
-        · have hagt : minVal (fun j : I => b0 j.1) < a0 i.1 := hgt.trans_le (minVal_le _ i)
-          rcases min_cases (a0 i.1) (b0 i.1) with ⟨h1, _⟩ | ⟨h1, _⟩
+        · have hagt : minVal (fun j : I => b0 j.val) < a0 i.val := hgt.trans_le (minVal_le _ i)
+          rcases min_cases (a0 i.val) (b0 i.val) with ⟨h1, _⟩ | ⟨h1, _⟩
           · exfalso; linarith
           · exact h1 ▸ h
         · rw [h, min_eq_right (hgt.le.trans (minVal_le _ i))]
       rw [heq_chi]; rw [hW] at hb0R; exact hb0R I hI
-  let shift : ℚ ≃o ℚ := OrderIso.addRight (-minVal (fun i : I => a0 i.1))
+  let shift : ℚ ≃o ℚ := OrderIso.addRight (-minVal (fun i : I => a0 i.val))
   let t₁ : Fin k → ℚ := shift ∘ a0
   let t₂ : Fin k → ℚ := shift ∘ b0
   have ht₁R : t₁ ∈ R := hR_temp.map_orderIso shift ha0R
   have ht₂R : t₂ ∈ R := hR_temp.map_orderIso shift hb0R
-  have hmin1 : minVal (fun i : I => t₁ i.1) = 0 := by
+  have hmin1 : minVal (fun i : I => t₁ i.val) = 0 := by
     apply le_antisymm
-    · obtain ⟨i₀, hi₀⟩ := exists_eq_minVal (fun i : I => a0 i.1)
-      have := minVal_le (fun i : I => t₁ i.1) i₀
-      have h0 : t₁ i₀.1 = 0 := by change a0 i₀.1 + (-minVal (fun i : I => a0 i.1)) = 0; linarith
+    · obtain ⟨i₀, hi₀⟩ := exists_eq_minVal (fun i : I => a0 i.val)
+      have := minVal_le (fun i : I => t₁ i.val) i₀
+      have h0 : t₁ i₀.val = 0 := by
+        change a0 i₀.val + (-minVal (fun i : I => a0 i.val)) = 0; linarith
       linarith
     · exact (Finset.le_inf'_iff Finset.univ_nonempty _).mpr fun i _ => by
-        change 0 ≤ a0 i.1 + (-minVal (fun j : I => a0 j.1))
-        linarith [minVal_le (fun j : I => a0 j.1) i]
-  have hmin2 : minVal (fun i : I => t₂ i.1) = 0 := by
+        change 0 ≤ a0 i.val + (-minVal (fun j : I => a0 j.val))
+        linarith [minVal_le (fun j : I => a0 j.val) i]
+  have hmin2 : minVal (fun i : I => t₂ i.val) = 0 := by
     apply le_antisymm
-    · obtain ⟨i₀, hi₀⟩ := exists_eq_minVal (fun i : I => b0 i.1)
-      have := minVal_le (fun i : I => t₂ i.1) i₀
-      have h0 : t₂ i₀.1 = 0 := by
-        change b0 i₀.1 + (-minVal (fun i : I => a0 i.1)) = 0; linarith
+    · obtain ⟨i₀, hi₀⟩ := exists_eq_minVal (fun i : I => b0 i.val)
+      have := minVal_le (fun i : I => t₂ i.val) i₀
+      have h0 : t₂ i₀.val = 0 := by
+        change b0 i₀.val + (-minVal (fun i : I => a0 i.val)) = 0; linarith
       linarith
     · exact (Finset.le_inf'_iff Finset.univ_nonempty _).mpr fun i _ => by
-        change 0 ≤ b0 i.1 + (-minVal (fun j : I => a0 j.1))
-        linarith [minVal_le (fun j : I => b0 j.1) i]
-  have ht₁_ge0 : ∀ i : I, 0 ≤ t₁ i.1 := fun i => hmin1 ▸ minVal_le (fun j : I => t₁ j.1) i
-  have ht₂_ge0 : ∀ i : I, 0 ≤ t₂ i.1 := fun i => hmin2 ▸ minVal_le (fun j : I => t₂ j.1) i
-  let ind (S : Finset (Fin k)) : I → ZMod 2 := fun i => if i.1 ∈ S then 1 else 0
+        change 0 ≤ b0 i.val + (-minVal (fun j : I => a0 j.val))
+        linarith [minVal_le (fun j : I => b0 j.val) i]
+  have ht₁_ge0 : ∀ i : I, 0 ≤ t₁ i.val := fun i => hmin1 ▸ minVal_le (fun j : I => t₁ j.val) i
+  have ht₂_ge0 : ∀ i : I, 0 ≤ t₂ i.val := fun i => hmin2 ▸ minVal_le (fun j : I => t₂ j.val) i
+  let ind (S : Finset (Fin k)) : I → ZMod 2 := fun i => if i.val ∈ S then 1 else 0
   let M₁ : Finset (Fin k) := I.filter fun i => t₁ i = 0
   let M₂ : Finset (Fin k) := I.filter fun i => t₂ i = 0
   have hind1 : ind M₁ ∈ W I hI := by
-    have h1 : minIndicator (fun i : I => t₁ i.1) ∈ W I hI := by rw [hW] at ht₁R; exact ht₁R I hI
-    convert h1 using 1; ext i; simp [ind, M₁, minIndicator_eq_ite, hmin1, i.2]
+    have h1 : minIndicator (fun i : I => t₁ i.val) ∈ W I hI := by rw [hW] at ht₁R; exact ht₁R I hI
+    convert h1 using 1; ext i; simp [ind, M₁, minIndicator_eq_ite, hmin1, i.property]
   have hind2 : ind M₂ ∈ W I hI := by
-    have h2 : minIndicator (fun i : I => t₂ i.1) ∈ W I hI := by rw [hW] at ht₂R; exact ht₂R I hI
-    convert h2 using 1; ext i; simp [ind, M₂, minIndicator_eq_ite, hmin2, i.2]
+    have h2 : minIndicator (fun i : I => t₂ i.val) ∈ W I hI := by rw [hW] at ht₂R; exact ht₂R I hI
+    convert h2 using 1; ext i; simp [ind, M₂, minIndicator_eq_ite, hmin2, i.property]
   have hind_union_not : ind (M₁ ∪ M₂) ∉ W I hI := by
     intro hmem; apply hnotW
     convert hmem using 1
-    have hmin_ab : minVal (fun i : I => min (a0 i.1) (b0 i.1)) =
-        minVal (fun i : I => a0 i.1) := by
+    have hmin_ab : minVal (fun i : I => min (a0 i.val) (b0 i.val)) =
+        minVal (fun i : I => a0 i.val) := by
       apply le_antisymm
-      · obtain ⟨i₀, hi₀⟩ := exists_eq_minVal (fun i : I => a0 i.1)
+      · obtain ⟨i₀, hi₀⟩ := exists_eq_minVal (fun i : I => a0 i.val)
         exact (minVal_le _ i₀).trans ((min_le_left _ _).trans hi₀.le)
       · exact (Finset.le_inf'_iff Finset.univ_nonempty _).mpr fun i _ =>
           le_min (minVal_le _ i) (hmin_ab_eq ▸ minVal_le _ i)
     ext i
     simp only [minIndicator_eq_ite, hmin_ab, ind, Finset.mem_union, M₁, M₂, Finset.mem_filter,
-      i.2, true_and]
+      i.property, true_and]
     refine if_congr ?_ rfl rfl
-    have hle1 : minVal (fun j : I => a0 j.1) ≤ a0 i.1 := minVal_le _ i
-    have hle2 : minVal (fun j : I => a0 j.1) ≤ b0 i.1 := hmin_ab_eq ▸ minVal_le _ i
-    change min (a0 i.1) (b0 i.1) = minVal (fun j : I => a0 j.1) ↔
-      a0 i.1 + (-minVal (fun j : I => a0 j.1)) = 0 ∨
-      b0 i.1 + (-minVal (fun j : I => a0 j.1)) = 0
+    have hle1 : minVal (fun j : I => a0 j.val) ≤ a0 i.val := minVal_le _ i
+    have hle2 : minVal (fun j : I => a0 j.val) ≤ b0 i.val := hmin_ab_eq ▸ minVal_le _ i
+    change min (a0 i.val) (b0 i.val) = minVal (fun j : I => a0 j.val) ↔
+      a0 i.val + (-minVal (fun j : I => a0 j.val)) = 0 ∨
+      b0 i.val + (-minVal (fun j : I => a0 j.val)) = 0
     constructor
-    · intro h; rcases min_cases (a0 i.1) (b0 i.1) with ⟨h1, _⟩ | ⟨h1, _⟩
+    · intro h; rcases min_cases (a0 i.val) (b0 i.val) with ⟨h1, _⟩ | ⟨h1, _⟩
       · left; linarith
       · right; linarith
     · rintro (h | h)
@@ -909,8 +914,8 @@ theorem mx_preserved_temporal_dichotomy (L : Language.{u, v}) [L.IsRelational]
     by_contra hemp; rw [Finset.not_nonempty_iff_eq_empty] at hemp
     have hadd : ind M₁ + ind M₂ = ind (M₁ ∪ M₂) := by
       ext i; simp only [Pi.add_apply, ind, Finset.mem_union]
-      by_cases h1 : i.1 ∈ M₁ <;> by_cases h2 : i.1 ∈ M₂
-      · exfalso; exact Finset.notMem_empty i.1 (hemp ▸ Finset.mem_inter.mpr ⟨h1, h2⟩)
+      by_cases h1 : i.val ∈ M₁ <;> by_cases h2 : i.val ∈ M₂
+      · exfalso; exact Finset.notMem_empty i.val (hemp ▸ Finset.mem_inter.mpr ⟨h1, h2⟩)
       · simp [h1, h2]
       · simp [h1, h2]
       · simp [h1, h2]
@@ -981,8 +986,8 @@ theorem mx_preserved_temporal_dichotomy (L : Language.{u, v}) [L.IsRelational]
     refine Set.Subset.antisymm ?_ ?_
     · rintro u ⟨z, hzR, hz1, hz2, hz3, hz4⟩
       dsimp only [Sum.elim_inl, Sum.elim_inr] at hz1 hz2 hz3 hz4
-      have hzW : minIndicator (fun i : I => z i.1) ∈ W I hI := by rw [hW] at hzR; exact hzR I hI
-      have hmin_z : minVal (fun i : I => z i.1) = min (u 0) (min (u 1) (u 2)) := by
+      have hzW : minIndicator (fun i : I => z i.val) ∈ W I hI := by rw [hW] at hzR; exact hzR I hI
+      have hmin_z : minVal (fun i : I => z i.val) = min (u 0) (min (u 1) (u 2)) := by
         apply le_antisymm
         · obtain ⟨i1, hi1⟩ := hM12_ne
           obtain ⟨i2, hi2⟩ := hM21_ne
@@ -990,36 +995,36 @@ theorem mx_preserved_temporal_dichotomy (L : Language.{u, v}) [L.IsRelational]
           have h1I : i1 ∈ I := (Finset.mem_filter.mp (Finset.mem_sdiff.mp hi1).1).1
           have h2I : i2 ∈ I := (Finset.mem_filter.mp (Finset.mem_sdiff.mp hi2).1).1
           have h3I : i3 ∈ I := (Finset.mem_filter.mp (Finset.mem_inter.mp hi3).1).1
-          have hle1 : minVal (fun i : I => z i.1) ≤ u 0 :=
-            (hz1 i1 (Finset.mem_toList.mpr hi1)) ▸ minVal_le (fun i : I => z i.1) ⟨i1, h1I⟩
-          have hle2 : minVal (fun i : I => z i.1) ≤ u 1 :=
-            (hz2 i2 (Finset.mem_toList.mpr hi2)) ▸ minVal_le (fun i : I => z i.1) ⟨i2, h2I⟩
-          have hle3 : minVal (fun i : I => z i.1) ≤ u 2 :=
-            (hz3 i3 (Finset.mem_toList.mpr hi3)) ▸ minVal_le (fun i : I => z i.1) ⟨i3, h3I⟩
+          have hle1 : minVal (fun i : I => z i.val) ≤ u 0 :=
+            (hz1 i1 (Finset.mem_toList.mpr hi1)) ▸ minVal_le (fun i : I => z i.val) ⟨i1, h1I⟩
+          have hle2 : minVal (fun i : I => z i.val) ≤ u 1 :=
+            (hz2 i2 (Finset.mem_toList.mpr hi2)) ▸ minVal_le (fun i : I => z i.val) ⟨i2, h2I⟩
+          have hle3 : minVal (fun i : I => z i.val) ≤ u 2 :=
+            (hz3 i3 (Finset.mem_toList.mpr hi3)) ▸ minVal_le (fun i : I => z i.val) ⟨i3, h3I⟩
           exact le_min hle1 (le_min hle2 hle3)
         · refine (Finset.le_inf'_iff Finset.univ_nonempty _).mpr fun i _ => ?_
-          by_cases h1 : i.1 ∈ M₁ <;> by_cases h2 : i.1 ∈ M₂
-          · rw [hz3 i.1 (Finset.mem_toList.mpr (Finset.mem_inter.mpr ⟨h1, h2⟩))]
+          by_cases h1 : i.val ∈ M₁ <;> by_cases h2 : i.val ∈ M₂
+          · rw [hz3 i.val (Finset.mem_toList.mpr (Finset.mem_inter.mpr ⟨h1, h2⟩))]
             exact (min_le_right _ _).trans (min_le_right _ _)
-          · rw [hz1 i.1 (Finset.mem_toList.mpr (Finset.mem_sdiff.mpr ⟨h1, h2⟩))]
+          · rw [hz1 i.val (Finset.mem_toList.mpr (Finset.mem_sdiff.mpr ⟨h1, h2⟩))]
             exact min_le_left _ _
-          · rw [hz2 i.1 (Finset.mem_toList.mpr (Finset.mem_sdiff.mpr ⟨h2, h1⟩))]
+          · rw [hz2 i.val (Finset.mem_toList.mpr (Finset.mem_sdiff.mpr ⟨h2, h1⟩))]
             exact (min_le_right _ _).trans (min_le_left _ _)
-          · have h4 := hz4 i.1 (Finset.mem_toList.mpr
-              (Finset.mem_sdiff.mpr ⟨i.2, by simp [h1, h2]⟩))
+          · have h4 := hz4 i.val (Finset.mem_toList.mpr
+              (Finset.mem_sdiff.mpr ⟨i.property, by simp [h1, h2]⟩))
             exact (min_le_left _ _).trans h4.1.le
       have hchi_eq_ind : ∀ (b0 b1 b2 : Bool),
           (b0 = decide (u 0 = min (u 0) (min (u 1) (u 2)))) →
           (b1 = decide (u 1 = min (u 0) (min (u 1) (u 2)))) →
           (b2 = decide (u 2 = min (u 0) (min (u 1) (u 2)))) →
-          minIndicator (fun i : I => z i.1) =
+          minIndicator (fun i : I => z i.val) =
             (if b0 then ind (M₁ \ M₂) else 0) + (if b1 then ind (M₂ \ M₁) else 0) +
             (if b2 then ind (M₁ ∩ M₂) else 0) := by
         intro b0 b1 b2 hb0 hb1 hb2
         ext i
         simp only [minIndicator_eq_ite, hmin_z, Pi.add_apply]
-        by_cases h1 : i.1 ∈ M₁ <;> by_cases h2 : i.1 ∈ M₂
-        · have hz := hz3 i.1 (Finset.mem_toList.mpr (Finset.mem_inter.mpr ⟨h1, h2⟩))
+        by_cases h1 : i.val ∈ M₁ <;> by_cases h2 : i.val ∈ M₂
+        · have hz := hz3 i.val (Finset.mem_toList.mpr (Finset.mem_inter.mpr ⟨h1, h2⟩))
           rw [hz]
           have hi1 : (if b0 then ind (M₁ \ M₂) else 0) i = 0 := by split_ifs <;> simp [ind, h1, h2]
           have hi2 : (if b1 then ind (M₂ \ M₁) else 0) i = 0 := by split_ifs <;> simp [ind, h1, h2]
@@ -1031,7 +1036,7 @@ theorem mx_preserved_temporal_dichotomy (L : Language.{u, v}) [L.IsRelational]
           · have _ := of_decide_eq_true hb2.symm
             simp only [↓reduceIte, ind, Finset.mem_inter, h1, h2, and_self]
             split_ifs; rfl
-        · have hz := hz1 i.1 (Finset.mem_toList.mpr (Finset.mem_sdiff.mpr ⟨h1, h2⟩))
+        · have hz := hz1 i.val (Finset.mem_toList.mpr (Finset.mem_sdiff.mpr ⟨h1, h2⟩))
           rw [hz]
           have hi2 : (if b1 then ind (M₂ \ M₁) else 0) i = 0 := by split_ifs <;> simp [ind, h1, h2]
           have hi3 : (if b2 then ind (M₁ ∩ M₂) else 0) i = 0 := by split_ifs <;> simp [ind, h1, h2]
@@ -1043,7 +1048,7 @@ theorem mx_preserved_temporal_dichotomy (L : Language.{u, v}) [L.IsRelational]
           · have _ := of_decide_eq_true hb0.symm
             simp only [↓reduceIte, ind, Finset.mem_sdiff, h1, h2, not_false_eq_true, and_self]
             split_ifs; rfl
-        · have hz := hz2 i.1 (Finset.mem_toList.mpr (Finset.mem_sdiff.mpr ⟨h2, h1⟩))
+        · have hz := hz2 i.val (Finset.mem_toList.mpr (Finset.mem_sdiff.mpr ⟨h2, h1⟩))
           rw [hz]
           have hi1 : (if b0 then ind (M₁ \ M₂) else 0) i = 0 := by split_ifs <;> simp [ind, h1, h2]
           have hi3 : (if b2 then ind (M₁ ∩ M₂) else 0) i = 0 := by split_ifs <;> simp [ind, h1, h2]
@@ -1055,9 +1060,9 @@ theorem mx_preserved_temporal_dichotomy (L : Language.{u, v}) [L.IsRelational]
           · have _ := of_decide_eq_true hb1.symm
             simp only [↓reduceIte, ind, Finset.mem_sdiff, h1, h2, not_false_eq_true, and_self]
             split_ifs; rfl
-        · have h4 := hz4 i.1 (Finset.mem_toList.mpr
-            (Finset.mem_sdiff.mpr ⟨i.2, by simp [h1, h2]⟩))
-          have hgt : min (u 0) (min (u 1) (u 2)) < z i.1 := (min_le_left _ _).trans_lt h4.1
+        · have h4 := hz4 i.val (Finset.mem_toList.mpr
+            (Finset.mem_sdiff.mpr ⟨i.property, by simp [h1, h2]⟩))
+          have hgt : min (u 0) (min (u 1) (u 2)) < z i.val := (min_le_left _ _).trans_lt h4.1
           simp only [hgt.ne', ↓reduceIte]
           have hi1 : (if b0 then ind (M₁ \ M₂) else 0) i = 0 := by split_ifs <;> simp [ind, h1, h2]
           have hi2 : (if b1 then ind (M₂ \ M₁) else 0) i = 0 := by split_ifs <;> simp [ind, h1, h2]
@@ -1074,7 +1079,7 @@ theorem mx_preserved_temporal_dichotomy (L : Language.{u, v}) [L.IsRelational]
         rw [hch] at hzW
         convert hzW using 1; ext i; simp only [ind, Pi.add_apply, ↓reduceIte, Finset.mem_union,
           Finset.mem_sdiff, Finset.mem_inter]
-        by_cases a1 : i.1 ∈ M₁ <;> by_cases a2 : i.1 ∈ M₂ <;> simp [a1, a2]
+        by_cases a1 : i.val ∈ M₁ <;> by_cases a2 : i.val ∈ M₂ <;> simp [a1, a2]
       · exact Or.inl ⟨h0.trans h1.symm, h1 ▸ lt_of_le_of_ne hle2 (Ne.symm h2)⟩
       · exact Or.inr (Or.inl ⟨h0.trans h2.symm, h2 ▸ lt_of_le_of_ne hle1 (Ne.symm h1)⟩)
       · exfalso; apply hind_union_not
@@ -1084,7 +1089,7 @@ theorem mx_preserved_temporal_dichotomy (L : Language.{u, v}) [L.IsRelational]
         rw [hch] at hzW
         have hadd : ind (M₁ \ M₂) + ind M₂ = ind (M₁ ∪ M₂) := by
           ext i; simp only [ind, Pi.add_apply, Finset.mem_sdiff, Finset.mem_union]
-          by_cases a1 : i.1 ∈ M₁ <;> by_cases a2 : i.1 ∈ M₂ <;> simp [a1, a2]
+          by_cases a1 : i.val ∈ M₁ <;> by_cases a2 : i.val ∈ M₂ <;> simp [a1, a2]
         exact hadd ▸ (W I hI).add_mem hzW hind2
       · exact Or.inr (Or.inr ⟨h1.trans h2.symm, h2 ▸ lt_of_le_of_ne hle0 (Ne.symm h0)⟩)
       · exfalso; apply hind_union_not
@@ -1094,7 +1099,7 @@ theorem mx_preserved_temporal_dichotomy (L : Language.{u, v}) [L.IsRelational]
         rw [hch] at hzW
         have hadd : ind (M₂ \ M₁) + ind M₁ = ind (M₁ ∪ M₂) := by
           ext i; simp only [ind, Pi.add_apply, Finset.mem_sdiff, Finset.mem_union]
-          by_cases a1 : i.1 ∈ M₁ <;> by_cases a2 : i.1 ∈ M₂ <;> simp [a1, a2]
+          by_cases a1 : i.val ∈ M₁ <;> by_cases a2 : i.val ∈ M₂ <;> simp [a1, a2]
         exact hadd ▸ (W I hI).add_mem hzW hind1
       · exfalso; apply hind_union_not
         have hch := hchi_eq_ind false false true
@@ -1103,7 +1108,7 @@ theorem mx_preserved_temporal_dichotomy (L : Language.{u, v}) [L.IsRelational]
         rw [hch] at hzW
         have hadd : ind M₁ + ind M₂ + ind (M₁ ∩ M₂) = ind (M₁ ∪ M₂) := by
           ext i; simp only [ind, Pi.add_apply, Finset.mem_inter, Finset.mem_union]
-          by_cases a1 : i.1 ∈ M₁ <;> by_cases a2 : i.1 ∈ M₂ <;>
+          by_cases a1 : i.val ∈ M₁ <;> by_cases a2 : i.val ∈ M₂ <;>
             simp only [a1, a2, ↓reduceIte, and_self, and_false, false_and, or_self, or_true,
               or_false, add_zero, zero_add]
           decide

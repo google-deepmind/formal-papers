@@ -81,6 +81,11 @@ sharpness witness.
   `Dynamics.abs_deriv_cubicPosSchwarzianWitness_zero_lt_min`,
   `Dynamics.exists_hasNegSchwarzianOn_univ`, `Dynamics.exists_not_hasNegSchwarzianOn_Icc`,
   `Dynamics.exists_not_hasNonposSchwarzianOn_Icc`
+
+## References
+
+* J. -F. Pommaret, *How Many Structure Constants Do Exist in Riemannian Geometry*,
+  arXiv:2105.15126 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

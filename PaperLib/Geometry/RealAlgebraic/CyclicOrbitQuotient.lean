@@ -31,6 +31,12 @@ image.
   orbit separation via `MvPolynomial.funext`, semialgebraicity, and continuity.
 - `TauCeti.fixedLocus`, `TauCeti.isClosed_fixedLocus`, `TauCeti.isSemialgebraic_fixedLocus`,
   `TauCeti.isCoveringMap_orbitMap_free`: fixed-point locus and `p`-sheeted covering map.
+
+## References
+
+* Jaiung Jun, Alex Sistko, *Coefficient Quivers, $\mathbb{F}_1$-Representations, and Euler
+  Characteristics of Quiver Grassmannians*, arXiv:2112.06291 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -63,17 +69,17 @@ theorem finiteCWType_of_isCompact_isSemialgebraic {ι : Type} [Finite ι]
     hS₀comp hS₀sa (k := 0) (T := Fin.elim0) (fun j ↦ Fin.elim0 j) (fun j ↦ Fin.elim0 j)
     (fun j ↦ Fin.elim0 j)
   let eS : S₀ ≃ₜ S :=
-    { toFun := fun x ↦ ⟨eHomeo x.1, x.2⟩
-      invFun := fun y ↦ ⟨eHomeo.symm y.1, by
-        change eHomeo (eHomeo.symm y.1) ∈ S
-        rw [eHomeo.apply_symm_apply]; exact y.2⟩
-      left_inv := fun x ↦ Subtype.ext (eHomeo.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (eHomeo.apply_symm_apply y.1)
-      continuous_toFun := (eHomeo.continuous.comp continuous_subtype_val).subtype_mk _
-      continuous_invFun := (eHomeo.symm.continuous.comp continuous_subtype_val).subtype_mk
+    { toFun := fun x ↦ ⟨eHomeo x.val, x.property⟩
+      invFun := fun y ↦ ⟨eHomeo.symm y.val, by
+        change eHomeo (eHomeo.symm y.val) ∈ S
+        rw [eHomeo.apply_symm_apply]; exact y.property⟩
+      left_inv := fun x ↦ Subtype.ext (eHomeo.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (eHomeo.apply_symm_apply y.val)
+      continuous_toFun := (eHomeo.continuous.comp continuous_subtypeVal).subtype_mk _
+      continuous_invFun := (eHomeo.symm.continuous.comp continuous_subtypeVal).subtype_mk
         (fun y ↦ by
-          change eHomeo (eHomeo.symm y.1) ∈ S
-          rw [eHomeo.apply_symm_apply]; exact y.2) }
+          change eHomeo (eHomeo.symm y.val) ∈ S
+          rw [eHomeo.apply_symm_apply]; exact y.property) }
   exact (Φ.trans eS).symm.finiteCWType
 
 end CompactSemialgebraicCW
@@ -89,9 +95,9 @@ abbrev BoundedMonomial (σ : Type) (d : ℕ) : Type :=
 instance instFintypeBoundedMonomial (σ : Type) [Fintype σ] [DecidableEq σ] (d : ℕ) :
     Fintype (BoundedMonomial σ d) := by
   let f : BoundedMonomial σ d → (σ → Fin (d + 1)) := fun m i ↦
-    ⟨m.1 i, Nat.lt_succ_of_le <| by
-      by_cases hi : i ∈ m.1.support
-      · exact (Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) hi).trans m.2
+    ⟨m.val i, Nat.lt_succ_of_le <| by
+      by_cases hi : i ∈ m.val.support
+      · exact (Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) hi).trans m.property
       · rw [Finsupp.notMem_support_iff.mp hi]; exact Nat.zero_le _⟩
   have hf : Function.Injective f := fun m₁ m₂ h ↦ Subtype.ext <| Finsupp.ext fun i ↦
     congrArg Fin.val (congrFun h i)
@@ -137,19 +143,19 @@ def orbitPolyCoeffs {ι G : Type} [Fintype ι] [Group G] [Fintype G] [DecidableE
     BoundedMonomial (Option ι) (Fintype.card G) → MvPolynomial ι ℝ :=
   let Qtilde : MvPolynomial (Option ι) (MvPolynomial ι ℝ) :=
     ∏ g : G, (X none - ∑ i : ι, C (∑ j : ι, C ((ρ g (Pi.single j 1)) i) * X j) * X (some i))
-  fun m ↦ Qtilde.coeff m.1
+  fun m ↦ Qtilde.coeff m.val
 
 /-- Polynomial orbit-quotient map `π : (ι → ℝ) → (BoundedMonomial (Option ι) |G| → ℝ)`. -/
 def polyOrbitMap {ι G : Type} [Fintype ι] [Group G] [Fintype G]
     (ρ : G →* ((ι → ℝ) →ₗ[ℝ] (ι → ℝ))) (x : ι → ℝ) :
     BoundedMonomial (Option ι) (Fintype.card G) → ℝ :=
-  fun m ↦ (orbitPoly ρ x).coeff m.1
+  fun m ↦ (orbitPoly ρ x).coeff m.val
 
 @[simp]
 theorem orbitMap_apply {ι G : Type} [Fintype ι] [Group G] [Fintype G]
     (ρ : G →* ((ι → ℝ) →ₗ[ℝ] (ι → ℝ))) (x : ι → ℝ)
     (m : BoundedMonomial (Option ι) (Fintype.card G)) :
-    polyOrbitMap ρ x m = (orbitPoly ρ x).coeff m.1 := rfl
+    polyOrbitMap ρ x m = (orbitPoly ρ x).coeff m.val := rfl
 
 theorem orbitMap_eq_eval {ι G : Type} [Fintype ι] [Group G] [Fintype G] [DecidableEq ι]
     (ρ : G →* ((ι → ℝ) →ₗ[ℝ] (ι → ℝ))) (x : ι → ℝ)
@@ -173,7 +179,7 @@ theorem orbitMap_eq_eval {ι G : Type} [Fintype ι] [Group G] [Fintype G] [Decid
       simp only [LinearMap.map_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, mul_comm]
     rw [hl]
     exact Finset.sum_congr rfl fun j _ ↦ by simp
-  change (orbitPoly ρ x).coeff m.1 = MvPolynomial.eval x (Qtilde.coeff m.1)
+  change (orbitPoly ρ x).coeff m.val = MvPolynomial.eval x (Qtilde.coeff m.val)
   rw [← hmap, MvPolynomial.coeff_map]
 
 theorem isSemialgebraicMap_orbitMap {ι G : Type} [Fintype ι] [Group G] [Fintype G]
@@ -195,7 +201,7 @@ theorem continuous_orbitMap {ι G : Type} [Fintype ι] [Group G] [Fintype G]
 theorem polyOrbitMap_smul {ι G : Type} [Fintype ι] [Group G] [Fintype G]
     (ρ : G →* ((ι → ℝ) →ₗ[ℝ] (ι → ℝ))) (g : G) (x : ι → ℝ) :
     polyOrbitMap ρ (ρ g x) = polyOrbitMap ρ x := by
-  ext m; change (orbitPoly ρ (ρ g x)).coeff m.1 = (orbitPoly ρ x).coeff m.1
+  ext m; change (orbitPoly ρ (ρ g x)).coeff m.val = (orbitPoly ρ x).coeff m.val
   congr 2; dsimp only [orbitPoly]
   refine Fintype.prod_equiv (Equiv.mulRight g) _ _ fun h ↦ ?_
   simp [map_mul, mul_apply_eq_comp]
@@ -221,13 +227,13 @@ theorem orbitMap_eq_iff {ι G : Type} [Fintype ι] [Group G] [Fintype G]
       have hc := congrArg (fun p : MvPolynomial ι ℝ ↦ p.coeff (Finsupp.single i₀ 1)) h0
       simp only [AddMonoidAlgebra.coeff_zero, coeff_sum, coeff_C_mul, MvPolynomial.coeff_X] at hc
       have hsum : (∑ i : ι, (y i - (ρ g x) i) *
-          if Finsupp.single i (1 : ℕ) = Finsupp.single i₀ 1 then (1 : ℝ) else 0) =
+          if Finsupp.single i₀ (1 : ℕ) = Finsupp.single i 1 then (1 : ℝ) else 0) =
           y i₀ - (ρ g x) i₀ := by
         rw [Finset.sum_eq_single i₀]
         · simp
         · intro j _ hj
-          have hneq : Finsupp.single j (1 : ℕ) ≠ Finsupp.single i₀ 1 := fun h ↦
-            hj (Finsupp.single_left_injective one_ne_zero h)
+          have hneq : Finsupp.single i₀ (1 : ℕ) ≠ Finsupp.single j 1 := fun h ↦
+            hj (Finsupp.single_left_injective one_ne_zero h.symm)
           simp [hneq]
         · intro hj; exact (hj (Finset.mem_univ _)).elim
       rw [hsum] at hc; exact hi₀ hc
@@ -339,7 +345,7 @@ private lemma isOpen_orbitImage_of_open_free {ι G : Type} [Fintype ι] [Group G
     {O : Set (ι → ℝ)} (hO : IsOpen O) :
     let F := fixedLocus ρ S
     let π := polyOrbitMap ρ
-    IsOpen {b : ↥(π '' S \ π '' F) | b.1 ∈ π '' ((S \ F) ∩ O)} := by
+    IsOpen {b : ↥(π '' S \ π '' F) | b.val ∈ π '' ((S \ F) ∩ O)} := by
   classical
   intro F π
   have hπ_cont : Continuous π := continuous_orbitMap ρ
@@ -372,7 +378,7 @@ private lemma isOpen_orbitImage_of_open_free {ι G : Type} [Fintype ι] [Group G
     rw [hK_eq]; exact hScomp.isClosed.inter hOpen_in_S.isClosed_compl
   have hK_comp : IsCompact K := hScomp.of_isClosed_subset hK_closed sdiff_subset
   have hπK_closed : IsClosed (π '' K) := (hK_comp.image hπ_cont).isClosed
-  have hset_eq : {b : ↥(π '' S \ π '' F) | b.1 ∈ π '' W} =
+  have hset_eq : {b : ↥(π '' S \ π '' F) | b.val ∈ π '' W} =
       Subtype.val ⁻¹' (π '' K)ᶜ := by
     ext b; simp only [mem_ofPred_eq, mem_preimage, mem_compl_iff, mem_image, K]
     constructor
@@ -380,12 +386,12 @@ private lemma isOpen_orbitImage_of_open_free {ι G : Type} [Fintype ι] [Group G
       obtain ⟨g, hgy⟩ := (orbitMap_eq_iff ρ w y).mp (hwb.trans hyb.symm)
       exact hyU (mem_iUnion.mpr ⟨g, w, hwW, hgy⟩)
     · intro hnot
-      obtain ⟨x, hxS, hxb⟩ := b.2.1
+      obtain ⟨x, hxS, hxb⟩ := b.property.1
       have hxU : x ∈ U := by
         by_contra hxK; exact hnot ⟨x, ⟨hxS, hxK⟩, hxb⟩
       obtain ⟨g, w, hwW, rfl⟩ := mem_iUnion.mp hxU
       exact ⟨w, hwW, (polyOrbitMap_smul ρ g w).symm.trans hxb⟩
-  rw [hset_eq]; exact hπK_closed.isOpen_compl.preimage continuous_subtype_val
+  rw [hset_eq]; exact hπK_closed.isOpen_compl.preimage continuous_subtypeVal
 
 /-- Over the free locus `π '' S \ π '' F`, `polyOrbitMap ρ` is a `p`-sheeted covering map
 `S \ F → π '' S \ π '' F`. -/
@@ -395,17 +401,17 @@ theorem isCoveringMap_orbitMap_free {ι G : Type} [Fintype ι] [Group G] [Fintyp
     (hScomp : IsCompact S) (hSinv : ∀ g : G, ∀ x ∈ S, ρ g x ∈ S) :
     let F := fixedLocus ρ S
     let π := polyOrbitMap ρ
-    let q : ↥(S \ F) → ↥(π '' S \ π '' F) := fun x ↦ ⟨π x.1,
-      ⟨x.1, x.2.1, rfl⟩, by
+    let q : ↥(S \ F) → ↥(π '' S \ π '' F) := fun x ↦ ⟨π x.val,
+      ⟨x.val, x.property.1, rfl⟩, by
         rintro ⟨y, hyF, hyx⟩
-        obtain ⟨g, hgy⟩ := (orbitMap_eq_iff ρ y x.1).mp hyx
-        have hxy : y = x.1 := by rw [← hgy, hyF.2 g]
-        exact x.2.2 (hxy ▸ hyF)⟩
+        obtain ⟨g, hgy⟩ := (orbitMap_eq_iff ρ y x.val).mp hyx
+        have hxy : y = x.val := by rw [← hgy, hyF.2 g]
+        exact x.property.2 (hxy ▸ hyF)⟩
     IsCoveringMap q ∧ ∀ b : ↥(π '' S \ π '' F), Nat.card (q ⁻¹' {b}) = p := by
   classical
   intro F π q
   have hπ_cont : Continuous π := continuous_orbitMap ρ
-  have hq_cont : Continuous q := (hπ_cont.comp continuous_subtype_val).subtype_mk _
+  have hq_cont : Continuous q := (hπ_cont.comp continuous_subtypeVal).subtype_mk _
   have hF_inv : ∀ g : G, ∀ x ∈ F, ρ g x ∈ F := fun g x hx ↦
     ⟨hSinv g x hx.1, fun h ↦ by
       rw [← mul_apply_eq_comp, ← map_mul, hx.2 (h * g), hx.2 g]⟩
@@ -414,16 +420,16 @@ theorem isCoveringMap_orbitMap_free {ι G : Type} [Fintype ι] [Group G] [Fintyp
       have h1 := hF_inv g⁻¹ (ρ g x) hgx
       rwa [← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one, one_apply_eq_self] at h1)⟩
   have hq_surj : Function.Surjective q := fun b ↦ by
-    obtain ⟨x₀, hx₀S, hxb⟩ := b.2.1
-    have hx₀F : x₀ ∉ F := fun hF ↦ b.2.2 ⟨x₀, hF, hxb⟩
+    obtain ⟨x₀, hx₀S, hxb⟩ := b.property.1
+    have hx₀F : x₀ ∉ F := fun hF ↦ b.property.2 ⟨x₀, hF, hxb⟩
     exact ⟨⟨x₀, hx₀S, hx₀F⟩, Subtype.ext hxb⟩
   have hq_open : IsOpenMap q := fun U hU ↦ by
     obtain ⟨O, hO, rfl⟩ := isOpen_induced_iff.mp hU
     have himg : q '' (Subtype.val ⁻¹' O) =
-        {b : ↥(π '' S \ π '' F) | b.1 ∈ π '' ((S \ F) ∩ O)} := by
+        {b : ↥(π '' S \ π '' F) | b.val ∈ π '' ((S \ F) ∩ O)} := by
       ext b; simp only [mem_image, mem_preimage, mem_ofPred_eq, q]
       constructor
-      · rintro ⟨x, hxO, rfl⟩; exact ⟨x.1, ⟨x.2, hxO⟩, rfl⟩
+      · rintro ⟨x, hxO, rfl⟩; exact ⟨x.val, ⟨x.property, hxO⟩, rfl⟩
       · rintro ⟨x, ⟨hxSF, hxO⟩, hxb⟩; exact ⟨⟨x, hxSF⟩, hxO, Subtype.ext hxb⟩
     rw [himg]
     exact isOpen_orbitImage_of_open_free ρ hScomp hSinv hO
@@ -431,42 +437,42 @@ theorem isCoveringMap_orbitMap_free {ι G : Type} [Fintype ι] [Group G] [Fintyp
     ({ surjective := hq_surj, continuous := hq_cont, isOpenMap := hq_open } :
       IsOpenQuotientMap q).isQuotientMap
   let _ : MulAction G ↥(S \ F) :=
-    { smul := fun g x ↦ ⟨ρ g x.1, hg_free g x.1 x.2⟩
+    { smul := fun g x ↦ ⟨ρ g x.val, hg_free g x.val x.property⟩
       one_smul := fun x ↦ Subtype.ext (by
-        change ρ 1 x.1 = x.1
+        change ρ 1 x.val = x.val
         rw [map_one, one_apply_eq_self])
       mul_smul := fun g₁ g₂ x ↦ Subtype.ext (by
-        change ρ (g₁ * g₂) x.1 = ρ g₁ (ρ g₂ x.1)
+        change ρ (g₁ * g₂) x.val = ρ g₁ (ρ g₂ x.val)
         rw [map_mul, mul_apply_eq_comp]) }
   have _ : ContinuousConstSMul G ↥(S \ F) :=
     ⟨fun g ↦ ((LinearMap.continuous_of_finiteDimensional (ρ g)).comp
-      continuous_subtype_val).subtype_mk _⟩
+      continuous_subtypeVal).subtype_mk _⟩
   have hqG : ∀ {e₁ e₂ : ↥(S \ F)}, q e₁ = q e₂ ↔ e₁ ∈ MulAction.orbit G e₂ := by
     intro e₁ e₂
     rw [MulAction.mem_orbit_iff]
     refine ⟨fun h ↦ ?_, fun ⟨g, hg⟩ ↦ Subtype.ext ?_⟩
-    · obtain ⟨g, hg⟩ := (orbitMap_eq_iff ρ e₂.1 e₁.1).mp (congrArg Subtype.val h).symm
+    · obtain ⟨g, hg⟩ := (orbitMap_eq_iff ρ e₂.val e₁.val).mp (congrArg Subtype.val h).symm
       exact ⟨g, Subtype.ext hg⟩
-    · have hval : e₁.1 = ρ g e₂.1 := congrArg Subtype.val hg.symm
-      change π e₁.1 = π e₂.1
-      rw [hval]; exact polyOrbitMap_smul ρ g e₂.1
+    · have hval : e₁.val = ρ g e₂.val := congrArg Subtype.val hg.symm
+      change π e₁.val = π e₂.val
+      rw [hval]; exact polyOrbitMap_smul ρ g e₂.val
   have hdisj : ∀ e : ↥(S \ F), ∃ U ∈ 𝓝 e, ∀ g : G, ((g • ·) '' U ∩ U).Nonempty → g • e = e := by
     intro e
-    have hinj := orbit_injective_of_not_mem_fixedLocus hp ρ e.2.1 e.2.2
+    have hinj := orbit_injective_of_not_mem_fixedLocus hp ρ e.property.1 e.property.2
     have hsep : ∀ p : G × G, p.1 ≠ p.2 → ∃ U V : Set (ι → ℝ),
-        IsOpen U ∧ IsOpen V ∧ ρ p.1 e.1 ∈ U ∧ ρ p.2 e.1 ∈ V ∧ Disjoint U V := by
+        IsOpen U ∧ IsOpen V ∧ ρ p.1 e.val ∈ U ∧ ρ p.2 e.val ∈ V ∧ Disjoint U V := by
       intro ⟨g₁, g₂⟩ hne
       obtain ⟨U, V, hUo, hVo, h1, h2, hd⟩ := t2_separation (hinj.ne hne)
       exact ⟨U, V, hUo, hVo, h1, h2, hd⟩
     choose U_sep V_sep hUo hVo h1o h2o hdisj_o using
-      fun p : { p : G × G // p.1 ≠ p.2 } ↦ hsep p.1 p.2
+      fun p : { p : G × G // p.1 ≠ p.2 } ↦ hsep p.val p.property
     let N (g : G) : Set (ι → ℝ) :=
-      (⋂ p : { p : G × G // p.1 ≠ p.2 }, if p.1.1 = g then U_sep p else Set.univ) ∩
-      (⋂ p : { p : G × G // p.1 ≠ p.2 }, if p.1.2 = g then V_sep p else Set.univ)
+      (⋂ p : { p : G × G // p.1 ≠ p.2 }, if p.val.1 = g then U_sep p else Set.univ) ∩
+      (⋂ p : { p : G × G // p.1 ≠ p.2 }, if p.val.2 = g then V_sep p else Set.univ)
     have hN_open (g : G) : IsOpen (N g) :=
       (isOpen_iInter_of_finite fun p ↦ by split_ifs <;> [exact hUo p; exact isOpen_univ]).inter
         (isOpen_iInter_of_finite fun p ↦ by split_ifs <;> [exact hVo p; exact isOpen_univ])
-    have hN_mem (g : G) : ρ g e.1 ∈ N g := by
+    have hN_mem (g : G) : ρ g e.val ∈ N g := by
       refine ⟨mem_iInter.mpr fun p ↦ ?_, mem_iInter.mpr fun p ↦ ?_⟩
       · split_ifs with h
         · exact h ▸ h1o p
@@ -483,18 +489,18 @@ theorem isCoveringMap_orbitMap_free {ι G : Type} [Fintype ι] [Group G] [Fintyp
     let O₀ : Set (ι → ℝ) := ⋂ g : G, ρ g ⁻¹' N g
     have hO₀_open : IsOpen O₀ := isOpen_iInter_of_finite fun g ↦
       (hN_open g).preimage (LinearMap.continuous_of_finiteDimensional (ρ g))
-    have heO₀ : e.1 ∈ O₀ := mem_iInter.mpr fun g ↦ hN_mem g
-    refine ⟨Subtype.val ⁻¹' O₀, (hO₀_open.preimage continuous_subtype_val).mem_nhds heO₀, ?_⟩
+    have heO₀ : e.val ∈ O₀ := mem_iInter.mpr fun g ↦ hN_mem g
+    refine ⟨Subtype.val ⁻¹' O₀, (hO₀_open.preimage continuous_subtypeVal).mem_nhds heO₀, ?_⟩
     rintro g ⟨y, ⟨w, hwO, hwy⟩, hyO⟩
     by_cases hg1 : g = 1
     · rw [hg1, one_smul]
     · exfalso
-      have hy_mem : ρ g w.1 ∈ N 1 := by
+      have hy_mem : ρ g w.val ∈ N 1 := by
         have h1 := mem_iInter.mp hyO 1
         simp only [mem_preimage, map_one, one_apply_eq_self] at h1
-        change y.1 ∈ N 1 at h1
+        change y.val ∈ N 1 at h1
         rwa [← hwy] at h1
-      have hw_g : ρ g w.1 ∈ N g := mem_iInter.mp hwO g
+      have hw_g : ρ g w.val ∈ N g := mem_iInter.mp hwO g
       exact disjoint_left.mp (hN_disj (Ne.symm hg1)) hy_mem hw_g
   have hstab_univ : q '' {e : ↥(S \ F) | MulAction.stabilizer G e = ⊥} = Set.univ := by
     refine Set.eq_univ_of_forall fun b ↦ ?_
@@ -503,9 +509,9 @@ theorem isCoveringMap_orbitMap_free {ι G : Type} [Fintype ι] [Group G] [Fintyp
     change MulAction.stabilizer G e = ⊥
     rw [Subgroup.eq_bot_iff_forall]
     intro g hg
-    have hinj := orbit_injective_of_not_mem_fixedLocus hp ρ e.2.1 e.2.2
+    have hinj := orbit_injective_of_not_mem_fixedLocus hp ρ e.property.1 e.property.2
     refine hinj ?_
-    change ρ g e.1 = ρ 1 e.1
+    change ρ g e.val = ρ 1 e.val
     rw [map_one, one_apply_eq_self]
     exact congrArg Subtype.val hg
   have hcov : IsCoveringMap q :=
@@ -513,15 +519,15 @@ theorem isCoveringMap_orbitMap_free {ι G : Type} [Fintype ι] [Group G] [Fintyp
       rw [← hstab_univ]
       exact hq_quot.isCoveringMapOn_of_smul_disjoint hqG hdisj
   have hcard : ∀ b : ↥(π '' S \ π '' F), Nat.card (q ⁻¹' {b}) = p := fun b ↦ by
-    obtain ⟨x₀, hx₀S, hxb⟩ := b.2.1
-    have hx₀F : x₀ ∉ F := fun hF ↦ b.2.2 ⟨x₀, hF, hxb⟩
+    obtain ⟨x₀, hx₀S, hxb⟩ := b.property.1
+    have hx₀F : x₀ ∉ F := fun hF ↦ b.property.2 ⟨x₀, hF, hxb⟩
     have hinj := orbit_injective_of_not_mem_fixedLocus hp ρ hx₀S hx₀F
     let f : G → q ⁻¹' {b} := fun g ↦
       ⟨⟨ρ g x₀, hg_free g x₀ ⟨hx₀S, hx₀F⟩⟩, Subtype.ext ((polyOrbitMap_smul ρ g x₀).trans hxb)⟩
     have hbij : Function.Bijective f := by
-      refine ⟨fun g₁ g₂ h ↦ hinj (congrArg (fun z : q ⁻¹' {b} ↦ z.1.1) h), fun y ↦ ?_⟩
-      obtain ⟨g, hgy⟩ := (orbitMap_eq_iff ρ x₀ y.1.1).mp
-        (hxb.trans (congrArg Subtype.val y.2).symm)
+      refine ⟨fun g₁ g₂ h ↦ hinj (congrArg (fun z : q ⁻¹' {b} ↦ z.val.val) h), fun y ↦ ?_⟩
+      obtain ⟨g, hgy⟩ := (orbitMap_eq_iff ρ x₀ y.val.val).mp
+        (hxb.trans (congrArg Subtype.val y.property).symm)
       exact ⟨g, Subtype.ext (Subtype.ext hgy)⟩
     exact (Nat.card_congr (Equiv.ofBijective f hbij).symm).trans
       (Nat.card_eq_fintype_card.trans hp)

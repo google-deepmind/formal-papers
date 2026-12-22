@@ -23,6 +23,11 @@ under shared randomness, bridging `ProbabilityTheory.IsProbDist`, `ProbabilityTh
   privacy, $k$-step adjacency chains, query sensitivity, and the exponential mechanism.
 - `InformationTheory.IsReplicable`, `InformationTheory.IsDiscreteCoupling`,
   `InformationTheory.maximalCoupling`: discrete algorithmic replicability and couplings.
+
+## References
+
+* Leonhard Grosse, Sara Saeidian, Tobias Oechtering, *Extremal Mechanisms for Pointwise Maximal
+  Leakage*, arXiv:2310.07381 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -468,7 +468,7 @@ theorem exists_isPrimitiveRoot_dvd_of_pow_eq_one {n : ℕ} (hn : n ≠ 0) :
       ∀ x : R, x ^ n = 1 → ∃ i < d, ζ ^ i = x := by
   have : NeZero n := ⟨hn⟩
   obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := rootsOfUnity n R)
-  obtain ⟨d, hd_ne, hd_dvd, hprim⟩ := isPrimitiveRoot_of_mem_rootsOfUnity g.2
+  obtain ⟨d, hd_ne, hd_dvd, hprim⟩ := isPrimitiveRoot_of_mem_rootsOfUnity g.property
   have : NeZero d := ⟨hd_ne⟩
   have hζ : IsPrimitiveRoot ((g : Rˣ) : R) d := IsPrimitiveRoot.coe_units_iff.mpr hprim
   refine ⟨d, hd_ne, hd_dvd, ((g : Rˣ) : R), hζ, fun x hx ↦ ?_⟩

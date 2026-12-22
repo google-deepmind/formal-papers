@@ -52,6 +52,11 @@ All results are proved under standard Lean axioms.
   `ProbabilityTheory.matrixEulerGrid`, `ProbabilityTheory.matrixEulerCont`,
   `ProbabilityTheory.matrixEulerCont_mesh`, `ProbabilityTheory.matrixEulerCont_zero_diff`:
   multidimensional Euler–Maruyama scheme definitions and basic identities.
+
+## References
+
+* Paweł Przybyłowicz, Michał Sobieraj, *On the randomized Euler scheme for SDEs with
+  integral-form drift*, arXiv:2405.20481 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -441,7 +446,7 @@ private lemma memLp_itoIntegral_and_integral_rpow_le
       have hHsq_ω' : Integrable (fun s ↦ (H s ω) ^ 2) μt := by simpa [hμt_eq] using hHsq_ω
       have hint_p_ω' : Integrable (fun s ↦ |H s ω| ^ p) μt := by simpa [hμt_eq] using hint_p_ω
       have hmem_sq : MemLp (fun s ↦ (H s ω) ^ 2) (ENNReal.ofReal (p / 2)) μt := by
-        rw [MemLp, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top
+        rw [memLp_iff_lintegral_rpow_eNorm_lt_top
           (ENNReal.ofReal_pos.mpr hp2_pos).ne' ENNReal.ofReal_ne_top hHsq_ω'.aestronglyMeasurable,
           ENNReal.toReal_ofReal hp2_pos.le]
         have hcongr : (fun s ↦ ‖(H s ω) ^ 2‖ₑ ^ (p / 2)) =
@@ -760,7 +765,7 @@ private lemma simpleHolding_matrix_bridge {d m : ℕ} {W : Fin m → ℝ≥0 →
     exact (hG_lp k (Finset.mem_range.mp hk)).aestronglyMeasurable.comp_snd.indicator
       (measurableSet_Ioc.prod MeasurableSet.univ)
   have hΦ_lp : MemLp (Function.uncurry Φ) (ENNReal.ofReal p) ((timeMeasure t).prod P) := by
-    rw [MemLp, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp_ne ENNReal.ofReal_ne_top hΦ_aem,
+    rw [memLp_iff_lintegral_rpow_eNorm_lt_top hp_ne ENNReal.ofReal_ne_top hΦ_aem,
       ENNReal.toReal_ofReal hp0.le]
     have hpow_int : Integrable (fun z : ℝ≥0 × Ω ↦ ‖Φ z.1 z.2‖ ^ p) ((timeMeasure t).prod P) := by
       simp_rw [hnorm_eq]

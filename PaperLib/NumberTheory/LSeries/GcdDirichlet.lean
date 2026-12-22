@@ -51,6 +51,11 @@ for positive natural moduli $d \in \mathbb{N}$ ($d \ne 0$):
   `LSeries.deriv_gcdDirichletSeries_left_eq_tsum`,
   `LSeries.deriv_gcdDirichletSeries_right_eq_tsum`: special values, partial derivatives at
   `t₂ = 0`, and termwise partial derivatives on `t₁.re < -1`.
+
+## References
+
+* Kim Klinger-Logan, Ksenia Fedosova, *Shifted convolution sums motivated by string theory*,
+  arXiv:2307.03144 (2023) (source licensed under CC BY 4.0).
 -/
 
 namespace LSeries
@@ -65,7 +70,7 @@ private lemma natCast_pow_cpow {p : ℕ} (hp : p ≠ 0) (n : ℕ) (w : ℂ) :
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [pow_succ, Nat.cast_mul, Complex.natCast_mul_natCast_cpow, ih, Nat.cast_add, Nat.cast_one,
+    rw [pow_succ, Nat.cast_mul, Complex.natCast_mul_cpow, ih, Nat.cast_add, Nat.cast_one,
       add_mul, one_mul, Complex.cpow_add _ _ hp0]
 
 private lemma natCast_prod_cpow {ι : Type*} (s : Finset ι) (f : ι → ℕ) (w : ℂ) :
@@ -75,7 +80,7 @@ private lemma natCast_prod_cpow {ι : Type*} (s : Finset ι) (f : ι → ℕ) (w
   | empty => simp
   | insert a s ha ih =>
     rw [Finset.prod_insert ha, Finset.prod_insert ha, Nat.cast_mul,
-      Complex.natCast_mul_natCast_cpow, ih]
+      Complex.natCast_mul_cpow, ih]
 
 private lemma differentiable_finset_prod {ι : Type*} (s : Finset ι) {f : ι → ℂ → ℂ}
     (hf : ∀ i ∈ s, Differentiable ℂ (f i)) :
@@ -99,7 +104,7 @@ private noncomputable def cpowArith (w : ℂ) : ArithmeticFunction ℂ :=
 private lemma isMultiplicative_cpowArith (w : ℂ) : (cpowArith w).IsMultiplicative := by
   rw [ArithmeticFunction.IsMultiplicative.iff_ne_zero]
   refine ⟨by simp [cpowArith], fun {m n} hm hn _ ↦ ?_⟩
-  simp [cpowArith, hm, hn, mul_ne_zero hm hn, Complex.natCast_mul_natCast_cpow]
+  simp [cpowArith, hm, hn, mul_ne_zero hm hn, Complex.natCast_mul_cpow]
 
 private noncomputable def gcdDivisorArith (s k : ℂ) : ArithmeticFunction ℂ :=
   (ζ : ArithmeticFunction ℂ) * (((μ : ArithmeticFunction ℂ) * cpowArith k).pmul
@@ -310,13 +315,13 @@ theorem gcdEulerProduct_mul_of_coprime {d₁ d₂ : ℕ} (hcop : Nat.Coprime d�
       Nat.factorization_eq_zero_of_not_dvd fun hdvd ↦
         Finset.disjoint_left.mp hcop.disjoint_primeFactors hp
           (Nat.mem_primeFactors.mpr ⟨Nat.prime_of_mem_primeFactors hp, hdvd, hd₂⟩)
-    rw [Nat.factorization_mul hd₁ hd₂, Finsupp.add_apply, hp2, add_zero]
+    rw [Nat.factorization_mul hd₁ hd₂, add_apply, hp2, add_zero]
   · refine Finset.prod_congr rfl fun p hp ↦ ?_
     have hp1 : d₁.factorization p = 0 :=
       Nat.factorization_eq_zero_of_not_dvd fun hdvd ↦
         Finset.disjoint_right.mp hcop.disjoint_primeFactors hp
           (Nat.mem_primeFactors.mpr ⟨Nat.prime_of_mem_primeFactors hp, hdvd, hd₁⟩)
-    rw [Nat.factorization_mul hd₁ hd₂, Finsupp.add_apply, hp1, zero_add]
+    rw [Nat.factorization_mul hd₁ hd₂, add_apply, hp1, zero_add]
 
 /-- Along `s = -k`, `LSeries.gcdEulerProduct d (-k) k` evaluates to `d ^ k` for every `d ≠ 0`. -/
 theorem gcdEulerProduct_neg_left {d : ℕ} (hd : d ≠ 0) (k : ℂ) :

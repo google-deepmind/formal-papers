@@ -39,6 +39,11 @@ This module develops three matrix-factorization primitives inside `namespace Mat
   `Matrix.conjTranspose_piKhatriRao_mul_piKhatriRao`.
 - `Matrix.pinvCurApprox_rankOne_fin_two`, `Matrix.nystromApprox_rankOne_fin_two`,
   `Matrix.pinvCurApprox_one_fin_two_ne`, `Matrix.nystromApprox_one_fin_two_ne`.
+
+## References
+
+* Kaizhao Sun, X. Andy Sun, *A two-level distributed algorithm for nonconvex constrained
+  optimization*, arXiv:1902.07654 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -79,7 +84,7 @@ private lemma submatrix_mul_id {R l m n p q : Type*} [Semiring R] [Fintype m]
 `(A.submatrix I J).rank = A.rank` and `G` is an inner `{1}`-inverse of `A.submatrix I J`, then
 `(A.submatrix id J) * G * (A.submatrix I id) = A`. -/
 theorem pinvCurApprox_eq_self_of_isInnerInverse {K m n p q : Type*} [Field K]
-    [Fintype n] [Fintype p] [Fintype q]
+    [Finite n] [Fintype p] [Fintype q]
     (A : Matrix m n K) (I : p → m) (J : q → n) (G : Matrix q p K)
     (hG : IsInnerInverse (A.submatrix I J) G)
     (hrank : (A.submatrix I J).rank = A.rank) :
@@ -161,7 +166,7 @@ theorem pinvCurApprox_conjTranspose [Fintype p] [Fintype q]
 
 /-- **Exact CUR recovery theorem.** Over a star-ordered field `R` (such as `ℚ`, `ℝ`, or `ℂ`), if
 the sampled submatrix `A.submatrix I J` has the same rank as `A`, then `A.pinvCurApprox I J = A`. -/
-theorem pinvCurApprox_eq_self_of_rank_eq [Fintype n] [Fintype p] [Fintype q]
+theorem pinvCurApprox_eq_self_of_rank_eq [Finite n] [Fintype p] [Fintype q]
     (A : Matrix m n R) (I : p → m) (J : q → n)
     (hrank : (A.submatrix I J).rank = A.rank) :
     A.pinvCurApprox I J = A :=
@@ -278,7 +283,7 @@ theorem nystromApprox_isHermitian [Fintype q] {M : Matrix m m R} (hM : M.IsHermi
 
 /-- **Exact Nyström recovery.** If `M` is Hermitian and `(M.submatrix J J).rank = M.rank`, then
 `M.nystromApprox J = M`. -/
-theorem nystromApprox_eq_self_of_rank_eq [Fintype m] [Fintype q] {M : Matrix m m R}
+theorem nystromApprox_eq_self_of_rank_eq [Finite m] [Fintype q] {M : Matrix m m R}
     (hM : M.IsHermitian) (J : q → m) (hrank : (M.submatrix J J).rank = M.rank) :
     M.nystromApprox J = M := by
   rw [hM.nystromApprox_eq_pinvCurApprox]

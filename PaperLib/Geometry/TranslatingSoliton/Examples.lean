@@ -68,6 +68,12 @@ curvature flow in `ℝ^{n+1}` (`namespace TranslatingSoliton`):
   `TranslatingSoliton.exists_nonAffine_entire_horizontal_translator_fin_nine`,
   `TranslatingSoliton.isConst_of_isEntireGraphicalTranslator_horizontal_fin_one`,
   `TranslatingSoliton.isAffineGraphFun_of_isEntireGraphicalTranslator_horizontal_fin_one`.
+
+## References
+
+* John Man Shun Ma, Yuan Shyong Ooi, Juncheol Pyo, *Rigidity results for mean curvature flow
+  graphical translators moving in non-graphical direction*, arXiv:2210.03707 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -5,7 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.CrossProduct
+public import TauCeti.LinearAlgebra.Matrix.CrossProduct
 public import PaperLib.LinearAlgebra.Quaternion.ComplexAdjoint
 public import PaperLib.LinearAlgebra.Quaternion.RealEmbedding
 
@@ -42,8 +42,8 @@ diagonal-plus-skew Pfaffian determinant formula `Matrix.det_diagPlusSkew4`.
 * `Matrix.quatDieudonneDet`: the quaternionic Dieudonné determinant `Real.sqrt Q.studyDet`.
 * `Matrix.quatColLeftMulLinearMap`, `Matrix.quatRowRightMulLinearMap`: the `ℝ`-linear left
   column-multiplication and right row-multiplication endomorphisms of `n → ℍ[ℝ]`.
-* `Matrix.crossSkew3`, `Matrix.diagPlusSkew4`: the `3 × 3` skew-symmetric cross-product matrix and
-  the `4 × 4` diagonal-plus-skew block matrix over any commutative ring `R`.
+* `Matrix.diagPlusSkew4`: the `4 × 4` diagonal-plus-skew block matrix over any commutative ring `R`
+  whose lower-right block combines `d₁ I₃` with `TauCeti.crossProductMatrix R k`.
 
 ## Main results
 
@@ -68,8 +68,8 @@ diagonal-plus-skew Pfaffian determinant formula `Matrix.det_diagPlusSkew4`.
 * `Matrix.det_quatToReal_eq_sq_studyDet`, `Matrix.det_quatColLeftMulLinearMap`,
   `Matrix.det_quatRowRightMulLinearMap`, `Matrix.exists_studyDet_transpose_ne`: Aslaksen's real
   determinant identities and `2 × 2` transpose non-invariance.
-* `Matrix.transpose_crossSkew3`, `Matrix.crossSkew3_mulVec`, `Matrix.det_diagPlusSkew4`: basic
-  cross-product matrix identities and the `4 × 4` diagonal-plus-skew Pfaffian determinant formula.
+* `Matrix.crossProductMatrix_apply_self`, `Matrix.det_diagPlusSkew4`: diagonal vanishing of
+  `TauCeti.crossProductMatrix` and the `4 × 4` diagonal-plus-skew Pfaffian determinant formula.
 
 ## References
 
@@ -83,6 +83,8 @@ diagonal-plus-skew Pfaffian determinant formula `Matrix.det_diagPlusSkew4`.
   2014, doi:10.23943/princeton/9780691161853.001.0001, ISBN 978-0-691-16185-3.
 * T. Y. Lam, *Lectures on Modules and Rings*, Graduate Texts in Mathematics **189**,
   Springer-Verlag, New York, 1999, doi:10.1007/978-1-4612-0525-8, ISBN 978-0-387-98428-5.
+* Sergey Grigorian, *The two-step spectral locus of the octonionic structure operator*,
+  arXiv:2610.26613 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -389,20 +391,20 @@ private noncomputable def invertibleFinOneQuat {a : ℍ[ℝ]} (ha : a ≠ 0) :
 
 private theorem quatToReal_map_coe {m n : Type*} (M : Matrix m n ℝ) :
     Matrix.reindex (Equiv.prodComm (Fin 4) m) (Equiv.prodComm (Fin 4) n)
-        (M.map Quaternion.coe).quatToReal =
+        (M.map ((↑) : ℝ → ℍ[ℝ])).quatToReal =
       Matrix.blockDiagonal (fun _ : Fin 4 ↦ M) := by
   ext ⟨i, a⟩ ⟨j, b⟩
   fin_cases a <;> fin_cases b <;> simp [Matrix.blockDiagonal_apply]
 
 private theorem det_quatToReal_map_coe {n : Type*} [Fintype n] [DecidableEq n]
     (M : Matrix n n ℝ) :
-    (M.map Quaternion.coe).quatToReal.det = M.det ^ 4 := by
+    (M.map ((↑) : ℝ → ℍ[ℝ])).quatToReal.det = M.det ^ 4 := by
   rw [← Matrix.det_reindex_self (Equiv.prodComm (Fin 4) n), quatToReal_map_coe,
     Matrix.det_blockDiagonal, Finset.prod_const, Finset.card_fin]
 
 private theorem studyDet_map_coe {n : Type*} [Fintype n] [DecidableEq n]
     (M : Matrix n n ℝ) :
-    (M.map Quaternion.coe).studyDet = M.det ^ 2 := by
+    (M.map ((↑) : ℝ → ℍ[ℝ])).studyDet = M.det ^ 2 := by
   apply Complex.ofReal_injective
   rw [← det_quatToComplex_eq_studyDet, quatToComplex_map_coe, Matrix.det_fromBlocks_zero₂₁]
   have hdet : (M.map Complex.ofReal).det = (M.det : ℂ) :=
@@ -464,7 +466,7 @@ private theorem exists_perm_aitken_fin_succ {k : ℕ}
   -- Step 2: swap row `r` to row `0` via a real transposition matrix of unit determinant.
   let σ : Equiv.Perm (Fin (k + 1)) := Equiv.swap 0 r
   let P₀ : Matrix (Fin (k + 1)) (Fin (k + 1)) ℝ := σ.permMatrix ℝ
-  let P : Matrix (Fin (k + 1)) (Fin (k + 1)) ℍ[ℝ] := P₀.map Quaternion.coe
+  let P : Matrix (Fin (k + 1)) (Fin (k + 1)) ℍ[ℝ] := P₀.map ((↑) : ℝ → ℍ[ℝ])
   have hP₀_det_sq : P₀.det ^ 2 = 1 := by
     rw [Matrix.det_permutation]
     rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;> simp [h]
@@ -771,13 +773,13 @@ theorem det_quatColLeftMulLinearMap [DecidableEq n] (M : Matrix n n ℍ[ℝ]) :
   let e : (n → ℍ[ℝ]) ≃ₗ[ℝ] (Fin 4 × n → ℝ) := Quaternion.vecToRealLinearEquiv ℝ n
   have hconj :
       e.toLinearMap ∘ₗ quatColLeftMulLinearMap M ∘ₗ e.symm.toLinearMap =
-        Matrix.toLin' M.quatToReal := by
+        M.quatToReal.mulVecLin := by
     refine LinearMap.ext fun w ↦ ?_
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Matrix.toLin'_apply]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Matrix.mulVecLin_apply]
     change e (M *ᵥ e.symm w) = M.quatToReal *ᵥ w
     rw [Quaternion.vecToRealLinearEquiv_apply, Matrix.vecToReal_mulVec,
       Quaternion.vecToReal_vecToRealLinearEquiv_symm]
-  rw [← LinearMap.det_conj (quatColLeftMulLinearMap M) e, hconj, LinearMap.det_toLin',
+  rw [← LinearMap.det_conj (quatColLeftMulLinearMap M) e, hconj, Matrix.det_mulVecLin,
     det_quatToReal_eq_sq_studyDet]
 
 /-- The $\mathbb{R}$-linear endomorphism $s \mapsto s M$ of $\mathbb{H}^n$ given by right
@@ -917,38 +919,18 @@ theorem exists_studyDet_transpose_ne :
 
 end RealDeterminantAndTranspose
 
-/-! ### Cross-product skew matrix and $4 \times 4$ diagonal-plus-skew Pfaffian determinant -/
+/-! ### $4 \times 4$ diagonal-plus-skew Pfaffian determinant -/
 
 section DiagPlusSkew4
 
 variable {R : Type*} [CommRing R]
 
-/-- The $3 \times 3$ skew-symmetric matrix `[k]_×` representing the cross-product linear map
-$v \mapsto k \times_3 v$ on $R^3$ over a commutative ring $R$. -/
-def crossSkew3 (k : Fin 3 → R) : Matrix (Fin 3) (Fin 3) R :=
-  Matrix.of fun i j ↦ match i, j with
-    | 0, 1 => -k 2 | 0, 2 => k 1 | 1, 0 => k 2 | 1, 2 => -k 0
-    | 2, 0 => -k 1 | 2, 1 => k 0 | _, _ => 0
-
-/-- Defining entry formula for `Matrix.crossSkew3`. -/
-theorem crossSkew3_def (k : Fin 3 → R) :
-    crossSkew3 k = Matrix.of fun i j ↦ match i, j with
-      | 0, 1 => -k 2 | 0, 2 => k 1 | 1, 0 => k 2 | 1, 2 => -k 0
-      | 2, 0 => -k 1 | 2, 1 => k 0 | _, _ => 0 := by
-  rfl
-
+/-- The diagonal entries of `TauCeti.crossProductMatrix R k` vanish. -/
 @[simp, grind =]
-theorem transpose_crossSkew3 (k : Fin 3 → R) : (crossSkew3 k)ᵀ = -crossSkew3 k := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [crossSkew3_def]
-
-@[simp, grind =]
-theorem crossSkew3_apply_self (k : Fin 3 → R) (i : Fin 3) : crossSkew3 k i i = 0 := by
+theorem crossProductMatrix_apply_self (k : Fin 3 → R) (i : Fin 3) :
+    TauCeti.crossProductMatrix R k i i = 0 := by
+  rw [TauCeti.crossProductMatrix_apply]
   fin_cases i <;> rfl
-
-@[simp, grind =]
-theorem crossSkew3_mulVec (k v : Fin 3 → R) : crossSkew3 k *ᵥ v = k ⨯₃ v := by
-  ext i; rw [cross_apply]
-  fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three, crossSkew3_def] <;> ring
 
 /-- The $4 \times 4$ block matrix
 $\begin{pmatrix} d_0 & -w^{\mathsf{T}} \\ w & d_1 I_3 + [k]_\times \end{pmatrix}$
@@ -984,8 +966,10 @@ theorem diagPlusSkew4_succ_zero (d₀ d₁ : R) (w k : Fin 3 → R) (i : Fin 3) 
 
 @[simp, grind =]
 theorem diagPlusSkew4_succ_succ (d₀ d₁ : R) (w k : Fin 3 → R) (i j : Fin 3) :
-    diagPlusSkew4 d₀ d₁ w k i.succ j.succ = (if i = j then d₁ else 0) + crossSkew3 k i j := by
-  fin_cases i <;> fin_cases j <;> simp [diagPlusSkew4, crossSkew3_def]
+    diagPlusSkew4 d₀ d₁ w k i.succ j.succ =
+      (if i = j then d₁ else 0) + TauCeti.crossProductMatrix R k i j := by
+  rw [TauCeti.crossProductMatrix_apply]
+  fin_cases i <;> fin_cases j <;> simp [diagPlusSkew4]
 
 /-- **$4 \times 4$ diagonal-plus-skew Pfaffian determinant formula**: over any commutative ring $R$,
 $\det(\mathrm{diagPlusSkew4}(d_0, d_1, w, k)) =

@@ -83,6 +83,9 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   **1** (1992), 243–286, `doi:10.1017/s0962492900002282`.
 * H. Yoshida, *Construction of higher order symplectic integrators*, Physics Letters A **150**
   (1990), no. 5–7, 262–268, `doi:10.1016/0375-9601(90)90092-3`.
+* Clauson Carvalho da Silva, Christian Lessig, *Variational symplectic diagonally implicit
+  Runge-Kutta methods for isospectral systems*, arXiv:2112.13721 (2022) (source licensed under
+  CC BY 4.0).
 
 ## Tags
 
@@ -294,13 +297,13 @@ variable {s : ℕ} {E : Type*} [AddCommGroup E] [Module ℝ E]
 decomposing an `s`-stage symplectic DIRK step into `s` sequential implicit-midpoint sub-steps. -/
 @[expose] def symplecticDIRKInterm (b : Fin s → ℝ) (f : E → E) (h : ℝ) (y₀ : E) (Y : Fin s → E)
     (k : Fin (s + 1)) : E :=
-  y₀ + h • ∑ j ∈ Finset.univ.filter (fun j : Fin s ↦ j.1 < k.1), b j • f (Y j)
+  y₀ + h • ∑ j ∈ Finset.univ.filter (fun j : Fin s ↦ j.val < k.val), b j • f (Y j)
 
 /-- Definitional unfolding of `symplecticDIRKInterm`. -/
 lemma symplecticDIRKInterm_def (b : Fin s → ℝ) (f : E → E) (h : ℝ) (y₀ : E) (Y : Fin s → E)
     (k : Fin (s + 1)) :
     symplecticDIRKInterm b f h y₀ Y k =
-      y₀ + h • ∑ j ∈ Finset.univ.filter (fun j : Fin s ↦ j.1 < k.1), b j • f (Y j) := rfl
+      y₀ + h • ∑ j ∈ Finset.univ.filter (fun j : Fin s ↦ j.val < k.val), b j • f (Y j) := rfl
 
 /-- Initial intermediate state `symplecticDIRKInterm ... 0 = y₀`. -/
 @[simp, grind =] lemma symplecticDIRKInterm_zero (b : Fin s → ℝ) (f : E → E) (h : ℝ) (y₀ : E)
@@ -313,7 +316,7 @@ stage readout `(symplecticDIRK b).stageOut f h y₀ Y`. -/
     (Y : Fin s → E) :
     symplecticDIRKInterm b f h y₀ Y (Fin.last s) = (symplecticDIRK b).stageOut f h y₀ Y := by
   rw [symplecticDIRKInterm_def, stageOut_apply, symplecticDIRK_weights]
-  have hfilt : Finset.univ.filter (fun j : Fin s ↦ j.1 < (Fin.last s).1) = Finset.univ := by
+  have hfilt : Finset.univ.filter (fun j : Fin s ↦ j.val < (Fin.last s).val) = Finset.univ := by
     ext j
     simp [Fin.val_last]
   rw [hfilt]
@@ -325,18 +328,18 @@ theorem symplecticDIRKInterm_succ (b : Fin s → ℝ) (f : E → E) (h : ℝ) (y
     symplecticDIRKInterm b f h y₀ Y i.succ =
       symplecticDIRKInterm b f h y₀ Y i.castSucc + (h * b i) • f (Y i) := by
   rw [symplecticDIRKInterm_def, symplecticDIRKInterm_def]
-  have hfilt : Finset.univ.filter (fun j : Fin s ↦ j.1 < i.succ.1) =
-      insert i (Finset.univ.filter (fun j : Fin s ↦ j.1 < i.castSucc.1)) := by
+  have hfilt : Finset.univ.filter (fun j : Fin s ↦ j.val < i.succ.val) =
+      insert i (Finset.univ.filter (fun j : Fin s ↦ j.val < i.castSucc.val)) := by
     ext j
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
       Fin.val_succ, Fin.val_castSucc, Nat.lt_succ_iff, le_iff_eq_or_lt, Fin.ext_iff, eq_comm]
-  have hi_not : i ∉ Finset.univ.filter (fun j : Fin s ↦ j.1 < i.castSucc.1) := by
+  have hi_not : i ∉ Finset.univ.filter (fun j : Fin s ↦ j.val < i.castSucc.val) := by
     simp [Fin.val_castSucc]
   rw [hfilt, Finset.sum_insert hi_not, smul_add, smul_smul]
   abel
 
 private lemma filter_lt_castSucc_eq_Iio (i : Fin s) :
-    Finset.univ.filter (fun j : Fin s ↦ j.1 < i.castSucc.1) = Finset.Iio i := by
+    Finset.univ.filter (fun j : Fin s ↦ j.val < i.castSucc.val) = Finset.Iio i := by
   ext j
   simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_Iio, Fin.val_castSucc]
   exact Fin.lt_def.symm
@@ -606,13 +609,13 @@ theorem yoshidaGamma_poly :
 
 /-- Symmetric 3-stage weight vector `(γ, 1 - 2γ, γ)` of Yoshida's 4th-order scheme. -/
 @[expose] noncomputable def yoshidaWeights : Fin 3 → ℝ :=
-  fun i ↦ match i.1 with | 0 => yoshidaGamma | 1 => 1 - 2 * yoshidaGamma | _ => yoshidaGamma
+  fun i ↦ match i.val with | 0 => yoshidaGamma | 1 => 1 - 2 * yoshidaGamma | _ => yoshidaGamma
 
 /-- Definitional unfolding of `yoshidaWeights`. -/
 lemma yoshidaWeights_def :
     yoshidaWeights =
       fun i : Fin 3 ↦
-        match i.1 with | 0 => yoshidaGamma | 1 => 1 - 2 * yoshidaGamma | _ => yoshidaGamma :=
+        match i.val with | 0 => yoshidaGamma | 1 => 1 - 2 * yoshidaGamma | _ => yoshidaGamma :=
   rfl
 
 /-- First weight `yoshidaWeights 0 = yoshidaGamma`. -/

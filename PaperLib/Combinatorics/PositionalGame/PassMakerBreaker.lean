@@ -64,6 +64,11 @@ subsequent turn while unclaimed elements remain, handing Maker two consecutive m
   `Combinatorics.firstTerminalBreakerWins_of_pairing`
 - `Combinatorics.terminalMakerWins_union_of_even_card`,
   `Combinatorics.terminalBreakerWins_union_pair`
+
+## References
+
+* Elliot Krop, Aryan Mittal, Michael C. Wigal, *The Cordiality Game and the Game Cordiality
+  Number*, arXiv:2403.18060 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -366,7 +371,7 @@ theorem terminalMakerWinsAnyPassFrom_false_true_empty_iff (B : Finset X) (ℱ : 
       TerminalMakerWins B ℱ ∧ SecondTerminalMakerWinsPass B ℱ := by
   by_cases hB : B = ∅
   · subst hB; simp [terminalMakerWinsAnyPassFrom_terminal_iff]
-  · have hne : B.Nonempty := Finset.nonempty_iff_ne_empty.mpr hB
+  · have hne : B.Nonempty := Finset.ne_empty_iff_nonempty.mp hB
     rw [terminalMakerWinsAnyPassFrom_false_true_step_iff (by simpa using hne),
       terminalMakerWinsAnyPassFrom_canPass_false_iff,
       secondTerminalMakerWinsPass_nonempty_iff hne, terminalMakerWins_def]
@@ -377,7 +382,7 @@ theorem SecondTerminalMakerWinsPass.secondTerminalMakerWins {B : Finset X} {ℱ 
     (h : SecondTerminalMakerWinsPass B ℱ) : SecondTerminalMakerWins B ℱ := by
   by_cases hB : B = ∅
   · subst hB; simpa using h
-  · have hne : B.Nonempty := Finset.nonempty_iff_ne_empty.mpr hB
+  · have hne : B.Nonempty := Finset.ne_empty_iff_nonempty.mp hB
     rw [secondTerminalMakerWinsPass_nonempty_iff hne] at h
     rw [secondTerminalMakerWins_def, terminalMakerWinsFrom_false_step_iff (by simpa using hne)]
     intro r hr; simp only [Finset.empty_union, Finset.sdiff_empty] at hr
@@ -397,7 +402,7 @@ theorem terminalBreakerWinsFrom_iff_not_makerWinsFrom (B : Finset X) (ℱ : Set 
     intro mt A C hk
     by_cases hEnd : B \ (A ∪ C) = ∅
     · rw [terminalBreakerWinsFrom_terminal_iff hEnd, terminalMakerWinsFrom_terminal_iff hEnd]
-    · have hne : (B \ (A ∪ C)).Nonempty := Finset.nonempty_iff_ne_empty.mpr hEnd
+    · have hne : (B \ (A ∪ C)).Nonempty := Finset.ne_empty_iff_nonempty.mp hEnd
       cases mt
       · rw [terminalBreakerWinsFrom_false_step_iff hne, terminalMakerWinsFrom_false_step_iff hne]
         push Not
@@ -450,7 +455,7 @@ theorem SecondTerminalMakerWinsPass.mono_family {B : Finset X} {ℱ₁ ℱ₂ : 
     (h : SecondTerminalMakerWinsPass B ℱ₁) : SecondTerminalMakerWinsPass B ℱ₂ := by
   by_cases hB : B = ∅
   · subst hB; simpa using hSub (by simpa using h)
-  · have hne : B.Nonempty := Finset.nonempty_iff_ne_empty.mpr hB
+  · have hne : B.Nonempty := Finset.ne_empty_iff_nonempty.mp hB
     rw [secondTerminalMakerWinsPass_nonempty_iff hne] at h ⊢
     exact fun r hr ↦ (h r hr).mono_family hSub
 
@@ -465,7 +470,7 @@ theorem TerminalMakerWinsFrom.of_mem {B : Finset X} {ℱ : Set (Finset X)} (hℱ
     intro mt A C hk hA
     by_cases hEnd : B \ (A ∪ C) = ∅
     · exact TerminalMakerWinsFrom.terminal hEnd hA
-    · have hne : (B \ (A ∪ C)).Nonempty := Finset.nonempty_iff_ne_empty.mpr hEnd
+    · have hne : (B \ (A ∪ C)).Nonempty := Finset.ne_empty_iff_nonempty.mp hEnd
       cases mt
       · exact TerminalMakerWinsFrom.breakerStep hne fun r hr ↦
           ih _ (hk ▸ mb_card_right_lt hr) true A (insert r C) rfl hA
@@ -495,7 +500,7 @@ theorem TerminalMakerWinsFrom.mono_state {B : Finset X} {ℱ : Set (Finset X)} (
     · by_cases hEnd₁ : B \ (A₁ ∪ C₁) = ∅
       · exact TerminalMakerWinsFrom.terminal hEnd₂
           (hℱ hA ((terminalMakerWinsFrom_terminal_iff hEnd₁).mp hWin))
-      · have hne₁ : (B \ (A₁ ∪ C₁)).Nonempty := Finset.nonempty_iff_ne_empty.mpr hEnd₁
+      · have hne₁ : (B \ (A₁ ∪ C₁)).Nonempty := Finset.ne_empty_iff_nonempty.mp hEnd₁
         cases mt
         · obtain ⟨r, hr⟩ := hne₁
           have hC' : C₂ ⊆ A₂ ∪ insert r C₁ :=
@@ -509,7 +514,7 @@ theorem TerminalMakerWinsFrom.mono_state {B : Finset X} {ℱ : Set (Finset X)} (
             A₂ C₂ rfl (Finset.insert_subset_iff.mpr ⟨hMemA₂ m hm (by simp [hEnd₂]), hA⟩) hC hNext
           exact TerminalMakerWinsFrom.terminal hEnd₂
             ((terminalMakerWinsFrom_terminal_iff hEnd₂).mp hW2)
-    · have hne₂ : (B \ (A₂ ∪ C₂)).Nonempty := Finset.nonempty_iff_ne_empty.mpr hEnd₂
+    · have hne₂ : (B \ (A₂ ∪ C₂)).Nonempty := Finset.ne_empty_iff_nonempty.mp hEnd₂
       cases mt
       · refine TerminalMakerWinsFrom.breakerStep hne₂ fun r hr₂ ↦ ?_
         by_cases hr₁ : r ∈ B \ (A₁ ∪ C₁)
@@ -526,7 +531,7 @@ theorem TerminalMakerWinsFrom.mono_state {B : Finset X} {ℱ : Set (Finset X)} (
           by_cases hEnd₁ : B \ (A₁ ∪ C₁) = ∅
           · exact TerminalMakerWinsFrom.of_mem hℱ
               (hℱ hA ((terminalMakerWinsFrom_terminal_iff hEnd₁).mp hWin))
-          · obtain ⟨r', hr'⟩ := Finset.nonempty_iff_ne_empty.mpr hEnd₁
+          · obtain ⟨r', hr'⟩ := Finset.ne_empty_iff_nonempty.mp hEnd₁
             exact ih _ (hk ▸ Nat.add_lt_add (mb_card_right_lt hr') (mb_card_right_lt hr₂)) true A₁
               (insert r' C₁) A₂ (insert r C₂) rfl hA
               ((Finset.insert_subset_iff.mpr ⟨Finset.mem_union_right _ hrC₁, hC⟩).trans
@@ -536,7 +541,7 @@ theorem TerminalMakerWinsFrom.mono_state {B : Finset X} {ℱ : Set (Finset X)} (
         · exact TerminalMakerWinsFrom.of_mem hℱ
             (hℱ hA ((terminalMakerWinsFrom_terminal_iff hEnd₁).mp hWin))
         · obtain ⟨m, hm₁, hNext⟩ :=
-            (terminalMakerWinsFrom_true_step_iff (Finset.nonempty_iff_ne_empty.mpr hEnd₁)).mp hWin
+            (terminalMakerWinsFrom_true_step_iff (Finset.ne_empty_iff_nonempty.mp hEnd₁)).mp hWin
           by_cases hm₂ : m ∈ B \ (A₂ ∪ C₂)
           · exact TerminalMakerWinsFrom.makerStep m hm₂ <|
               ih _ (hk ▸ Nat.add_lt_add (mb_card_left_lt hm₁) (mb_card_left_lt hm₂)) false
@@ -564,7 +569,7 @@ theorem SecondTerminalMakerWins.terminalMakerWins {B : Finset X} {ℱ : Set (Fin
     (h : SecondTerminalMakerWins B ℱ) : TerminalMakerWins B ℱ := by
   by_cases hB : B = ∅
   · subst hB; simpa using h
-  · obtain ⟨m, hm⟩ : (B \ (∅ ∪ ∅)).Nonempty := by simpa using Finset.nonempty_iff_ne_empty.mpr hB
+  · obtain ⟨m, hm⟩ : (B \ (∅ ∪ ∅)).Nonempty := by simpa using Finset.ne_empty_iff_nonempty.mp hB
     exact TerminalMakerWinsFrom.makerStep m hm (h.insert_left hℱ m)
 
 /-! ### Embedding and Bijection Equivariance -/
@@ -607,7 +612,7 @@ theorem terminalMakerWinsAnyPassFrom_map_iff_of_subset (f : X ↪ Y) {B : Finset
         rw [mb_map_sdiff_union, hEnd, Finset.map_empty]
       rw [terminalMakerWinsAnyPassFrom_terminal_iff hEnd',
         terminalMakerWinsAnyPassFrom_terminal_iff hEnd, hℱ A hA]
-    · have hne : (B \ (A ∪ C)).Nonempty := Finset.nonempty_iff_ne_empty.mpr hEnd
+    · have hne : (B \ (A ∪ C)).Nonempty := Finset.ne_empty_iff_nonempty.mp hEnd
       have hne' : (B.map f \ (A.map f ∪ C.map f)).Nonempty := by
         rw [mb_map_sdiff_union]; exact hne.map
       cases mt
@@ -669,7 +674,7 @@ theorem secondTerminalMakerWinsPass_map_iff_of_subset (f : X ↪ Y) {B : Finset 
     SecondTerminalMakerWinsPass (B.map f) ℱ' ↔ SecondTerminalMakerWinsPass B ℱ := by
   by_cases hB : B = ∅
   · subst hB; simpa [Finset.map_empty] using hℱ ∅ (Finset.Subset.refl _)
-  · have hne : B.Nonempty := Finset.nonempty_iff_ne_empty.mpr hB
+  · have hne : B.Nonempty := Finset.ne_empty_iff_nonempty.mp hB
     rw [secondTerminalMakerWinsPass_nonempty_iff hne.map,
       secondTerminalMakerWinsPass_nonempty_iff hne]
     simp only [Finset.mem_map, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
@@ -719,7 +724,7 @@ private lemma terminalMakerWinsFrom_iff_card_aux {B : Finset X} {ℱ : Set (Fins
       subst hk0
       rw [terminalMakerWinsFrom_terminal_iff hEnd, terminalMakerWinsFrom_terminal_iff hEnd]
       cases mt <;> simp [hA]
-    · have hne : (B \ (A ∪ C)).Nonempty := Finset.nonempty_iff_ne_empty.mpr hEnd
+    · have hne : (B \ (A ∪ C)).Nonempty := Finset.ne_empty_iff_nonempty.mp hEnd
       have hkPos : 0 < k := by rw [← hk]; exact Finset.card_pos.mpr hne
       cases mt
       · rw [terminalMakerWinsFrom_false_step_iff hne, terminalMakerWinsFrom_false_step_iff hne]
@@ -769,7 +774,7 @@ private lemma terminalMakerWinsAnyPassFrom_iff_card_aux {B : Finset X} {ℱ : Se
       rw [terminalMakerWinsAnyPassFrom_terminal_iff hEnd,
         terminalMakerWinsAnyPassFrom_terminal_iff hEnd]
       cases mt <;> simp [hA]
-    · have hne : (B \ (A ∪ C)).Nonempty := Finset.nonempty_iff_ne_empty.mpr hEnd
+    · have hne : (B \ (A ∪ C)).Nonempty := Finset.ne_empty_iff_nonempty.mp hEnd
       have hnPos : 0 < n := by rw [← hn]; exact Finset.card_pos.mpr hne
       cases mt
       · rw [terminalMakerWinsAnyPassFrom_false_true_step_iff hne,
@@ -812,7 +817,7 @@ theorem secondTerminalMakerWinsPass_iff_card (B : Finset X) (ℱ : Set (Finset X
         {A | A ⊆ B ∧ (A.card = B.card / 2 ∨ A.card = (B.card + 1) / 2) ∧ A ∈ ℱ} := by
   by_cases hB : B = ∅
   · subst hB; simp
-  · have hne : B.Nonempty := Finset.nonempty_iff_ne_empty.mpr hB
+  · have hne : B.Nonempty := Finset.ne_empty_iff_nonempty.mp hB
     have hPos : 0 < B.card := Finset.card_pos.mpr hne
     rw [secondTerminalMakerWinsPass_nonempty_iff hne, secondTerminalMakerWinsPass_nonempty_iff hne]
     refine forall₂_congr fun r hr ↦ ?_
@@ -853,7 +858,7 @@ theorem terminalBreakerWinsFrom_of_pairing {B : Finset X} {ℱ : Set (Finset X)}
       obtain ⟨p, hpP, _⟩ := hPCov A hWin hAC
       have hLe := Finset.card_le_card (hEnd ▸ hPSub p hpP)
       have := hPCard p hpP; simp only [Finset.card_empty] at hLe; omega
-    · have hne : (B \ (A ∪ C)).Nonempty := Finset.nonempty_iff_ne_empty.mpr hEnd
+    · have hne : (B \ (A ∪ C)).Nonempty := Finset.ne_empty_iff_nonempty.mp hEnd
       cases mt
       · obtain ⟨r, hr⟩ := hne; refine TerminalBreakerWinsFrom.breakerStep r hr ?_
         have hrS := Finset.mem_sdiff.mp hr
@@ -917,7 +922,7 @@ theorem terminalBreakerWinsFrom_of_pairing {B : Finset X} {ℱ : Set (Finset X)}
               rw [mb_sdiff_insert_left]; exact Finset.mem_erase.mpr ⟨hrm, hPSub p₀ hp₀P hrp₀⟩
             exact TerminalBreakerWinsFrom.breakerStep r hrSdiff (hStep r hrSdiff fun p hp hrp hmp ↦
               Finset.disjoint_left.mp (hPDisj hp hp₀P fun hEq ↦ hrp (hEq ▸ hrp₀)) hmp hmp₀)
-          · push Not at hHit; obtain ⟨r, hr⟩ := Finset.nonempty_iff_ne_empty.mpr hEnd'
+          · push Not at hHit; obtain ⟨r, hr⟩ := Finset.ne_empty_iff_nonempty.mp hEnd'
             exact TerminalBreakerWinsFrom.breakerStep r hr (hStep r hr fun p hp _ ↦ hHit p hp)
 
 /-- Hales–Jewett pairing criterion from the empty board (Maker starts). -/
@@ -955,7 +960,7 @@ private lemma terminalMakerWinsFrom_union_exhausted {B₁ B₂ : Finset X} {ℱ 
     by_cases hEnd₂ : B₂ \ (A₂ ∪ C₂) = ∅
     · exact TerminalMakerWinsFrom.terminal (hU.trans hEnd₂)
         (hJoin A₂ hA₂ ((terminalMakerWinsFrom_terminal_iff hEnd₂).mp hW₂))
-    · have hne₂ : (B₂ \ (A₂ ∪ C₂)).Nonempty := Finset.nonempty_iff_ne_empty.mpr hEnd₂
+    · have hne₂ : (B₂ \ (A₂ ∪ C₂)).Nonempty := Finset.ne_empty_iff_nonempty.mp hEnd₂
       cases mt
       · refine TerminalMakerWinsFrom.breakerStep (hU.symm ▸ hne₂) fun r hr ↦ ?_
         have hr₂ : r ∈ B₂ \ (A₂ ∪ C₂) := hU ▸ hr; rw [← Finset.union_insert]
@@ -993,7 +998,7 @@ theorem terminalMakerWins_union_of_even_card {B₁ B₂ : Finset X} {ℱ₁ ℱ�
           (hJoin A₁ hA₁ A₂ hA₂ ((terminalMakerWinsFrom_terminal_iff hEnd.1).mp hW₁)
             ((terminalMakerWinsAnyPassFrom_terminal_iff hEnd.2).mp hW₂))
       · refine TerminalMakerWinsFrom.breakerStep
-          (Finset.nonempty_iff_ne_empty.mpr hEnd) fun r hr ↦ ?_
+          (Finset.ne_empty_iff_nonempty.mp hEnd) fun r hr ↦ ?_
         rw [hU, Finset.mem_union] at hr; rcases hr with hr₁ | hr₂
         · have hW₁' := (terminalMakerWinsFrom_false_step_iff ⟨r, hr₁⟩).mp hW₁ r hr₁
           have hC₁' : insert r C₁ ⊆ B₁ := Finset.insert_subset_iff.mpr
@@ -1010,13 +1015,13 @@ theorem terminalMakerWins_union_of_even_card {B₁ B₂ : Finset X} {ℱ₁ ℱ�
             · have hPass : TerminalMakerWinsFrom B₂ ℱ₂ true A₂ C₂ :=
                 terminalMakerWinsAnyPassFrom_canPass_false_iff.mp
                   ((terminalMakerWinsAnyPassFrom_false_true_step_iff
-                    (Finset.nonempty_iff_ne_empty.mpr hEnd₂)).mp hW₂).1
+                    (Finset.ne_empty_iff_nonempty.mp hEnd₂)).mp hW₂).1
               exact terminalMakerWinsFrom_union_exhausted hDisj hA₁ hC₁' hEnd₁'
                 (fun A₂' hA₂' hWin₂' ↦ hJoin A₁ hA₁ A₂' hA₂' hWin₁ hWin₂')
                 _ true A₂ C₂ rfl hA₂ hC₂ hPass
           · obtain ⟨m₁, hm₁, hW₁''⟩ :=
               (terminalMakerWinsFrom_true_step_iff
-                (Finset.nonempty_iff_ne_empty.mpr hEnd₁')).mp hW₁'
+                (Finset.ne_empty_iff_nonempty.mp hEnd₁')).mp hW₁'
             refine TerminalMakerWinsFrom.makerStep m₁ (by
               rw [mb_sdiff_union_disj hDisj hA₁ hC₁' hA₂ hC₂]; exact Finset.mem_union_left _ hm₁) ?_
             rw [← Finset.insert_union]
@@ -1072,7 +1077,7 @@ private lemma terminalBreakerWinsFrom_union_pair_resolved {B₁ : Finset X} {u v
             rw [mb_inter_left hD hA₁ hA₂]
             exact (terminalBreakerWinsFrom_terminal_iff hEnd₁).mp hB₁)
           (by rw [mb_inter_right hD hA₁ hA₂]; exact hCardA₂)
-    · have hne₁ : (B₁ \ (A₁ ∪ C₁)).Nonempty := Finset.nonempty_iff_ne_empty.mpr hEnd₁
+    · have hne₁ : (B₁ \ (A₁ ∪ C₁)).Nonempty := Finset.ne_empty_iff_nonempty.mp hEnd₁
       refine TerminalBreakerWinsFrom.makerStep (hU.symm ▸ hne₁) fun m hm ↦ ?_
       have hm₁ : m ∈ B₁ \ (A₁ ∪ C₁) := hU ▸ hm
       have hB₁' := (terminalBreakerWinsFrom_true_step_iff hne₁).mp hB₁ m hm₁
@@ -1089,7 +1094,7 @@ private lemma terminalBreakerWinsFrom_union_pair_resolved {B₁ : Finset X} {u v
               exact (terminalBreakerWinsFrom_terminal_iff hEnd₁').mp hB₁')
             (by rw [mb_inter_right hD hA₁' hA₂]; exact hCardA₂)
       · obtain ⟨r, hr₁, hB₁''⟩ :=
-          (terminalBreakerWinsFrom_false_step_iff (Finset.nonempty_iff_ne_empty.mpr hEnd₁')).mp hB₁'
+          (terminalBreakerWinsFrom_false_step_iff (Finset.ne_empty_iff_nonempty.mp hEnd₁')).mp hB₁'
         refine TerminalBreakerWinsFrom.breakerStep r (hU'.symm ▸ hr₁) ?_; rw [← Finset.insert_union]
         exact ih _ (hk ▸ (mb_card_right_lt hr₁).trans (mb_card_left_lt hm₁)) (insert m A₁)
           (insert r C₁) A₂ C₂ rfl hA₁'
@@ -1148,7 +1153,7 @@ theorem terminalBreakerWins_union_pair {B₁ : Finset X} {u v : X} {ℱ₁ ℱ :
               exact (terminalBreakerWinsFrom_terminal_iff hEnd₁').mp hB₁')
           (by rw [mb_inter_right hDisj hA₁' hvSub, Finset.card_singleton])
       · obtain ⟨r, hr₁, hB₁''⟩ :=
-          (terminalBreakerWinsFrom_false_step_iff (Finset.nonempty_iff_ne_empty.mpr hEnd₁')).mp hB₁'
+          (terminalBreakerWinsFrom_false_step_iff (Finset.ne_empty_iff_nonempty.mp hEnd₁')).mp hB₁'
         refine TerminalBreakerWinsFrom.breakerStep r
           (by rw [hU']; exact Finset.mem_union_left _ hr₁) ?_
         exact ih _ (hk ▸ (mb_card_right_lt hr₁).trans (mb_card_left_lt hm₁)) (insert m A₁)

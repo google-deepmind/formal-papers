@@ -19,6 +19,11 @@ This module completes the correspondence between Manin--Schechtman higher Bruhat
 3. **Manin--Schechtman structure theorem**: `HigherBruhat.rMin_le`, `HigherBruhat.le_rMax`,
    `HigherBruhat.covBy_iff_upwardFlip`, `HigherBruhat.MaxChain`, and
    `HigherBruhat.maninSchechtmanMaxChainEquiv`.
+
+## References
+
+* Daniel Hothem, *Extending higher Bruhat orders to non-longest words in $S_n$*,
+  arXiv:2105.15181 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1004,12 +1009,13 @@ theorem singleStep_flip {V : Finset α} {k : ℕ} (hk : 1 ≤ k) (r : HigherBruh
   let toFun : HigherBruhatOrder V k → RealizableSet V (k + 1) :=
     fun r ↦ ⟨invSetQ r, invSetQ_subset r, invSetQ_isRealizable hk r⟩
   let invFun : RealizableSet V (k + 1) → HigherBruhatOrder V k :=
-    fun U ↦ Quotient.mk _ (invSet_surj hk U.2.1 U.2.2).choose
+    fun U ↦ Quotient.mk _ (invSet_surj hk U.property.1 U.property.2).choose
   have hleft : Function.LeftInverse invFun toFun := fun r ↦ invSetQ_injective hk (by
     dsimp only [toFun, invFun]; rw [invSetQ_mk]
     exact (invSet_surj hk (invSetQ_subset r) (invSetQ_isRealizable hk r)).choose_spec)
   have hright : Function.RightInverse invFun toFun := fun U ↦ Subtype.ext (by
-    dsimp only [toFun, invFun]; rw [invSetQ_mk]; exact (invSet_surj hk U.2.1 U.2.2).choose_spec)
+    dsimp only [toFun, invFun]; rw [invSetQ_mk]; exact
+        (invSet_surj hk U.property.1 U.property.2).choose_spec)
   { toFun := toFun
     invFun := invFun
     left_inv := hleft
@@ -1035,8 +1041,8 @@ theorem singleStep_flip {V : Finset α} {k : ℕ} (hk : 1 ≤ k) (r : HigherBruh
             have := congrArg Subtype.val hb
             dsimp only [toFun] at this; rwa [← this]
           have hC' : IsRealizable V (k + 1) (insert X (invSetQ b)) := by
-            have hvb : B.1 = invSetQ b := by simpa [toFun] using congrArg Subtype.val hb
-            rw [← hvb, ← hC]; exact C.2.2
+            have hvb : B.val = invSetQ b := by simpa [toFun] using congrArg Subtype.val hb
+            rw [← hvb, ← hC]; exact C.property.2
           obtain ⟨c, hflip⟩ := singleStep_flip hk b hX hXnot' hC'
           refine ⟨c, Subtype.ext ?_, hab.trans (Relation.ReflTransGen.single ⟨X, hflip⟩)⟩
           dsimp only [toFun]
@@ -1055,7 +1061,7 @@ theorem singleStep_flip {V : Finset α} {k : ℕ} (hk : 1 ≤ k) (r : HigherBruh
 
 @[simp]
 theorem zieglerOrderIso_apply {V : Finset α} {k : ℕ} [NeZero k] (r : HigherBruhatOrder V k) :
-    (zieglerOrderIso r).1 = invSetQ r := rfl
+    (zieglerOrderIso r).val = invSetQ r := rfl
 
 /-- Every realizable `m`-set (`1 ≤ m`) admits an admissible `m`-order having it as a prefix. -/
 theorem isRealizable_iff_exists_admOrder_prefix {V : Finset α} {m : ℕ} (hm : 1 ≤ m)
@@ -1069,14 +1075,14 @@ theorem isRealizable_iff_exists_admOrder_prefix {V : Finset α} {m : ℕ} (hm : 
 
 private lemma bot_singleStepLE {V : Finset α} {m : ℕ} (hm : 1 ≤ m) (U : RealizableSet V m) :
     SingleStepLE ⟨∅, Finset.empty_subset _, empty_isRealizable V m⟩ U := by
-  obtain ⟨ρ, hpref⟩ := (isRealizable_iff_exists_admOrder_prefix hm U.2.1).mp U.2.2
-  exact singleStepLE_of_prefixes (Finset.empty_subset _) U.2.1 ρ
+  obtain ⟨ρ, hpref⟩ := (isRealizable_iff_exists_admOrder_prefix hm U.property.1).mp U.property.2
+  exact singleStepLE_of_prefixes (Finset.empty_subset _) U.property.1 ρ
     (fun _ _ h ↦ by simp at h) hpref
 
 private lemma singleStepLE_top {V : Finset α} {m : ℕ} (hm : 1 ≤ m) (U : RealizableSet V m) :
     SingleStepLE U ⟨V.powersetCard m, Finset.Subset.rfl, powersetCard_isRealizable V m⟩ := by
-  obtain ⟨ρ, hpref⟩ := (isRealizable_iff_exists_admOrder_prefix hm U.2.1).mp U.2.2
-  exact singleStepLE_of_prefixes U.2.1 Finset.Subset.rfl ρ hpref
+  obtain ⟨ρ, hpref⟩ := (isRealizable_iff_exists_admOrder_prefix hm U.property.1).mp U.property.2
+  exact singleStepLE_of_prefixes U.property.1 Finset.Subset.rfl ρ hpref
     (fun _ _ _ h hn ↦ absurd h hn)
 
 private lemma take_card_eq_of_isPrefixOf {S : Finset (Finset α)} (fo : FinsetOrder S)
@@ -1123,11 +1129,13 @@ private lemma isPrefixOf_append_left {S : Finset (Finset α)} {fo : FinsetOrder 
 
 private lemma exists_list_singleStep_of_le {V : Finset α} {m : ℕ} {A B : RealizableSet V m}
     (h : SingleStepLE A B) :
-    ∃ L : List (Finset α), L.Nodup ∧ (∀ x ∈ L, x ∉ A.1) ∧ (∀ x ∈ L, x ∈ B.1) ∧
-      B.1 = A.1 ∪ L.toFinset ∧ ∀ t ≤ L.length, IsRealizable V m (A.1 ∪ (L.take t).toFinset) := by
+    ∃ L : List (Finset α), L.Nodup ∧ (∀ x ∈ L, x ∉ A.val) ∧ (∀ x ∈ L, x ∈ B.val) ∧
+      B.val = A.val ∪ L.toFinset ∧
+          ∀ t ≤ L.length, IsRealizable V m (A.val ∪ (L.take t).toFinset) := by
   classical
   induction h with
-  | refl => exact ⟨[], List.nodup_nil, by simp, by simp, by simp, fun _ _ ↦ by simpa using A.2.2⟩
+  | refl => exact ⟨[], List.nodup_nil, by simp, by simp, by simp, fun _ _ ↦ by simpa using
+      A.property.2⟩
   | @tail C D _ hCD ih =>
     obtain ⟨L, hnd, hnotA, hinC, heqC, hreal⟩ := ih
     obtain ⟨x, _, hxC, heqD⟩ := singleStepCov_iff.mp hCD
@@ -1146,7 +1154,7 @@ private lemma exists_list_singleStep_of_le {V : Finset α} {m : ℕ} {A B : Real
     · rw [List.take_append_of_le_length htL]; exact hreal t htL
     · rw [List.take_of_length_le (by simp), List.toFinset_append, List.toFinset_cons,
         List.toFinset_nil, insert_empty_eq, ← Finset.union_assoc, ← heqC, Finset.union_comm _ {x},
-        Finset.singleton_union, ← heqD]; exact D.2.2
+        Finset.singleton_union, ← heqD]; exact D.property.2
 
 /-- For `1 ≤ m` and realizable `m`-sets `J ⊆ J'`, `J ≤ J'` in `RealizableSet V m` iff
 `J` and `J'` are both prefixes of a common admissible `m`-order. -/
@@ -1276,8 +1284,8 @@ theorem covBy_iff_upwardFlip {V : Finset α} {k : ℕ} [NeZero k]
           U = zieglerOrderIso r') ▸ hstep
       obtain ⟨X, hX, hXnot, heq⟩ := singleStepCov_iff.mp hcov'
       have hreal' : IsRealizable V (k + 1) (insert X (invSetQ r)) := by
-        have h1 : insert X (invSetQ r) = (zieglerOrderIso r').1 := heq.symm
-        rw [h1]; exact (zieglerOrderIso r').2.2
+        have h1 : insert X (invSetQ r) = (zieglerOrderIso r').val := heq.symm
+        rw [h1]; exact (zieglerOrderIso r').property.2
       obtain ⟨r₂, hflip⟩ := singleStep_flip hk r hX hXnot hreal'
       simp only [zieglerOrderIso_apply] at heq
       have hr2 : r₂ = r' := invSetQ_injective hk (by rw [(upwardFlip_invSetQ hk hflip).2.2, ← heq])
@@ -1373,7 +1381,7 @@ private lemma getElem_notMem_take {β : Type*} [DecidableEq β] {l : List β} (h
 
 private lemma invSetQ_zieglerSymm {V : Finset α} {k : ℕ} [NeZero k]
     (U : RealizableSet V (k + 1)) :
-    invSetQ ((zieglerOrderIso (V := V) (k := k)).symm U) = U.1 := by
+    invSetQ ((zieglerOrderIso (V := V) (k := k)).symm U) = U.val := by
   rw [← zieglerOrderIso_apply]
   exact congrArg Subtype.val ((zieglerOrderIso (V := V) (k := k)).apply_symm_apply U)
 
@@ -1382,11 +1390,11 @@ private noncomputable def admOrderToMaxChain {V : Finset α} {k : ℕ} [NeZero k
   have hk : 1 ≤ k := Nat.pos_of_ne_zero (NeZero.ne k)
   let M := (V.powersetCard (k + 1)).card
   have hlen : ρ.toFinsetOrder.toList.length = M := ρ.toFinsetOrder.length_toList
-  let J : Fin (M + 1) → Finset (Finset α) := fun i ↦ (ρ.toFinsetOrder.toList.take i.1).toFinset
+  let J : Fin (M + 1) → Finset (Finset α) := fun i ↦ (ρ.toFinsetOrder.toList.take i.val).toFinset
   have hJsub : ∀ i, J i ⊆ V.powersetCard (k + 1) := fun i x hx ↦
     (ρ.toFinsetOrder.mem_toList_iff x).mp (List.mem_of_mem_take (List.mem_toFinset.mp hx))
   have hJpref : ∀ i, ρ.toFinsetOrder.IsPrefixOf (J i) :=
-    fun i ↦ isPrefixOf_append_left (List.take_append_drop i.1 _).symm
+    fun i ↦ isPrefixOf_append_left (List.take_append_drop i.val _).symm
   let ch : Fin (M + 1) → HigherBruhatOrder V k := fun i ↦
     (zieglerOrderIso (V := V) (k := k)).symm ⟨J i, hJsub i, isRealizable_of_isPrefixOf ρ (hJpref i)⟩
   have hch_inv : ∀ i, invSetQ (ch i) = J i := fun i ↦ invSetQ_zieglerSymm _
@@ -1398,13 +1406,13 @@ private noncomputable def admOrderToMaxChain {V : Finset α} {k : ℕ} [NeZero k
       ext x; exact List.mem_toFinset.trans (ρ.toFinsetOrder.mem_toList_iff x))
     step_cov := fun i ↦ by
       rw [covBy_iff_upwardFlip]
-      have hiL : i.1 < ρ.toFinsetOrder.toList.length := by omega
-      let x := ρ.toFinsetOrder.toList[i.1]
+      have hiL : i.val < ρ.toFinsetOrder.toList.length := by omega
+      let x := ρ.toFinsetOrder.toList[i.val]
       have hxV : x ∈ V.powersetCard (k + 1) :=
         (ρ.toFinsetOrder.mem_toList_iff x).mp (List.getElem_mem hiL)
-      have htake : ρ.toFinsetOrder.toList.take i.succ.1 =
-          ρ.toFinsetOrder.toList.take i.1 ++ [x] := by
-        change ρ.toFinsetOrder.toList.take (i.1 + 1) = _
+      have htake : ρ.toFinsetOrder.toList.take i.succ.val =
+          ρ.toFinsetOrder.toList.take i.val ++ [x] := by
+        change ρ.toFinsetOrder.toList.take (i.val + 1) = _
         rw [List.take_add_one, List.getElem?_eq_getElem hiL, Option.toList_some]
       have hxnot : x ∉ invSetQ (ch i.castSucc) :=
         (hch_inv i.castSucc).symm ▸ getElem_notMem_take ρ.toFinsetOrder.nodup hiL
@@ -1428,7 +1436,7 @@ noncomputable def maninSchechtmanMaxChainEquiv {V : Finset α} {k : ℕ} [NeZero
   left_inv c := by
     ext1; funext i
     exact invSetQ_injective (Nat.pos_of_ne_zero (NeZero.ne k))
-      ((invSetQ_zieglerSymm _).trans (maxChain_take_invSetQ c i.1 (Nat.le_of_lt_succ i.2)).2)
+      ((invSetQ_zieglerSymm _).trans (maxChain_take_invSetQ c i.val (Nat.le_of_lt_succ i.isLt)).2)
   right_inv ρ := by
     ext1; apply FinsetOrder.ext
     refine List.ext_getElem
@@ -1440,16 +1448,17 @@ noncomputable def maninSchechtmanMaxChainEquiv {V : Finset α} {k : ℕ} [NeZero
     obtain ⟨_, hnot1, hins1⟩ :=
       upwardFlip_invSetQ hk (maxChainStepElem_spec (admOrderToMaxChain ρ) ii)
     have hJ : ∀ j : Fin ((V.powersetCard (k + 1)).card + 1),
-        invSetQ ((admOrderToMaxChain ρ).chain j) = (ρ.toFinsetOrder.toList.take j.1).toFinset :=
+        invSetQ ((admOrderToMaxChain ρ).chain j) = (ρ.toFinsetOrder.toList.take j.val).toFinset :=
       fun j ↦ invSetQ_zieglerSymm _
     rw [hJ ii.succ, hJ ii.castSucc] at hins1; rw [hJ ii.castSucc] at hnot1
-    have htake : ρ.toFinsetOrder.toList.take ii.succ.1 =
-        ρ.toFinsetOrder.toList.take ii.1 ++ [ρ.toFinsetOrder.toList[i]] := by
+    have htake : ρ.toFinsetOrder.toList.take ii.succ.val =
+        ρ.toFinsetOrder.toList.take ii.val ++ [ρ.toFinsetOrder.toList[i]] := by
       change ρ.toFinsetOrder.toList.take (i + 1) = _
       rw [List.take_add_one, List.getElem?_eq_getElem hi2, Option.toList_some]
     have heq_ins : insert (maxChainStepElem (admOrderToMaxChain ρ) ii)
-        (ρ.toFinsetOrder.toList.take ii.castSucc.1).toFinset =
-        insert ρ.toFinsetOrder.toList[i] (ρ.toFinsetOrder.toList.take ii.castSucc.1).toFinset := by
+        (ρ.toFinsetOrder.toList.take ii.castSucc.val).toFinset =
+        insert ρ.toFinsetOrder.toList[i]
+            (ρ.toFinsetOrder.toList.take ii.castSucc.val).toFinset := by
       rw [← hins1, htake, List.toFinset_append, List.toFinset_cons, List.toFinset_nil,
         insert_empty_eq]
       ext y; simp only [Finset.mem_union, Finset.mem_singleton, Finset.mem_insert]; tauto

@@ -9,7 +9,7 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Normed.Lp.Basic
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Measure.Haar.EuclideanSpace
@@ -405,8 +405,8 @@ private lemma fourierMultiplierCLM_liftCoord0_schwartz_toLp {n : ℕ}
     filter_upwards [hG_int.coeFn_fourier_toLp hG_mem2,
       Lp.coeFn_lpSMul (r := 2) (liftCoord0Lp n (σ.toLp ∞ volume)) ((𝓕 φ).toLp 2 volume),
       coeFn_liftCoord0Lp n (σ.toLp ∞ volume),
-      (qmp_coord0 n).ae_eq_comp (σ.coeFn_toLp ∞ volume),
-      (𝓕 φ).coeFn_toLp 2 volume] with ξ h1 h2 h3 h4 h5
+      (qmp_coord0 n).ae_eq_comp (σ.coeFn_toLp (p := ∞) ENNReal.top_ne_zero volume),
+      (𝓕 φ).coeFn_toLp (p := 2) (by norm_num) volume] with ξ h1 h2 h3 h4 h5
     simp only [Function.comp_apply] at h4
     rw [h1, hG_fourier ξ, h2, Pi.smul_apply', h3, h4, h5]
   rw [← hLp_eq]
@@ -497,7 +497,8 @@ private lemma ae_slice_fourierMultiplierCLM_liftCoord0_schwartz {n : ℕ}
     have hconv := hmp_swap.quasiMeasurePreserving.ae_eq_comp
       (fourierMultiplierCLM_liftCoord0_schwartz_toLp σ (u k))
     have htoLp := hmp_swap.quasiMeasurePreserving.ae_eq_comp
-      ((u k).coeFn_toLp 2 (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))))
+      ((u k).coeFn_toLp (p := 2) (by norm_num)
+        (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))))
     filter_upwards [ae_slice_memLp_two ((u k).toLp 2 volume), Measure.ae_ae_of_ae_prod hconv,
       Measure.ae_ae_of_ae_prod htoLp] with x' hu' hx1 hx2
     refine ⟨hu', ?_⟩
@@ -560,7 +561,9 @@ private lemma ae_slice_fourierMultiplierCLM_liftCoord0_of_tendsto {n : ℕ}
     (EuclideanSpace.measurePreserving_consEquivL n).comp Measure.measurePreserving_swap
   have ha_toLp : ∀ᵐ ξ : ℝ, Tendsto (fun k ↦ ((σ k).toLp ∞ (volume : Measure ℝ) : ℝ → ℂ) ξ)
       atTop (𝓝 (a ξ)) := by
-    filter_upwards [ha, ae_all_iff.2 fun k ↦ (σ k).coeFn_toLp ∞ (volume : Measure ℝ)] with ξ h1 h2
+    filter_upwards [ha,
+      ae_all_iff.2 fun k ↦ (σ k).coeFn_toLp (p := ∞) ENNReal.top_ne_zero (volume : Measure ℝ)]
+      with ξ h1 h2
     simpa only [h2] using h1
   have hlift_tend : Tendsto (fun k ↦
       Lp.fourierMultiplierCLM F (liftCoord0Lp n ((σ k).toLp ∞ volume)) f)
@@ -703,7 +706,7 @@ private lemma exists_schwartz_approx_halfLineLp (t : ℝ) :
   refine ⟨σ, fun k ↦ ?_, ?_⟩
   · rw [Lp.norm_def, eLpNorm_exponent_top (Lp.aestronglyMeasurable _)]
     refine ENNReal.toReal_le_of_le_ofReal zero_le_one (eLpNormEssSup_le_of_ae_bound ?_)
-    filter_upwards [(σ k).coeFn_toLp ∞ (volume : Measure ℝ)] with ξ hξ
+    filter_upwards [(σ k).coeFn_toLp (p := ∞) ENNReal.top_ne_zero (volume : Measure ℝ)] with ξ hξ
     rw [hξ, HasCompactSupport.toSchwartzMap_toFun]
     simp only [g, norm_mul, Complex.norm_real, Real.norm_eq_abs]
     have h₁ := stdBump1D.nonneg (x := ((2 : ℝ) ^ (k : ℤ))⁻¹ • (ξ - t))
@@ -834,7 +837,8 @@ private lemma coordHomLPLp_zero_eq_lift {n : ℕ} (j : ℤ) :
   apply Lp.ext
   filter_upwards [coeFn_coordHomLPLp (n + 1) 0 j,
     coeFn_liftCoord0Lp n ((homLPSymbol1D j).toLp ∞ volume),
-    (qmp_coord0 n).ae_eq_comp ((homLPSymbol1D j).coeFn_toLp ∞ volume)] with ξ h1 h2 h3
+    (qmp_coord0 n).ae_eq_comp ((homLPSymbol1D j).coeFn_toLp (p := ∞) ENNReal.top_ne_zero volume)]
+    with ξ h1 h2 h3
   simp only [Function.comp_apply] at h3
   rw [h1, h2, h3, homLPSymbol1D_apply]
 

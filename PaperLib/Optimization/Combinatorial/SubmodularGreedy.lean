@@ -296,7 +296,7 @@ theorem nemhauser_wolsey_fisher_greedy_bound {f : Finset E → ℝ} (hf0 : f ∅
       calc
         (1 - 1 / (k : ℝ)) ^ k ≤ (Real.exp (-1 / (k : ℝ))) ^ k :=
           pow_le_pow_left₀ hbase_nonneg hexp_step k
-        _ = Real.exp ((k : ℝ) * (-1 / (k : ℝ))) := (Real.exp_nat_mul (-1 / (k : ℝ)) k).symm
+        _ = Real.exp ((k : ℝ) * (-1 / (k : ℝ))) := (Real.exp_natCast_mul k (-1 / (k : ℝ))).symm
         _ = Real.exp (-1) := by
           congr 1
           field_simp

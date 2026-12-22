@@ -50,6 +50,12 @@ set-valued vector fields $F : E \to \mathcal{P}(E)$ relative to a constraint set
   `ODE.isCompact_convexHull_outerLimitSet`,
   `ODE.krasovskiiRegularization_eq_convexHull_outerLimitSet`,
   `ODE.nonempty_krasovskiiRegularization`, `ODE.isMarchaudMap_krasovskiiRegularization`.
+
+## References
+
+* Maurice Heemels, Aneel Tanwani, *Existence and Completeness of Solutions to Extended Projected
+  Dynamical Systems and Sector-bounded Projection-based Controllers*, arXiv:2303.09362 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -71,6 +71,11 @@ All unconditional theorems in this module hold under standard Lean axioms.
 ## Formalization notes
 
 None.
+
+## References
+
+* Eun-Kyung Cho, Ilkyoo Choi, Hyemin Kwon, Boram Park, *A tight bound for independent domination
+  of cubic graphs without 4‐cycles*, arXiv:2112.11720 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

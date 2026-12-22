@@ -61,6 +61,8 @@ compact intervals.
   **68** (1962), 323–329, DOI `10.1090/s0002-9904-1962-10790-3`.
 - S.-O. Londen, *On a nonlinear Volterra integral equation*, J. Differential Equations **14**
   (1973), 106–120, DOI `10.1016/0022-0396(73)90080-6`.
+* Sachin Bhalekar, Jayvant Patade, *A Novel Third Order Numerical Method for Solving Volterra
+  Integro-Differential Equations*, arXiv:1604.08863 (2016) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -251,12 +253,12 @@ theorem continuousOn_volterraIntegral_Icc {K : ℝ → ℝ → E → E} {u : Set
     (continuousOn_iff_continuous_domRestrict.mp hy).comp continuous_projIcc
   let G : ℝ → ℝ → E := fun τ s ↦ K (proj τ) (proj s) (yext s)
   have hG_map : Continuous (fun p : ℝ × ℝ ↦ (((proj p.1 : ℝ), (proj p.2 : ℝ)), yext p.2)) :=
-    ((continuous_subtype_val.comp continuous_projIcc).comp continuous_fst).prodMk
-      ((continuous_subtype_val.comp continuous_projIcc).comp continuous_snd) |>.prodMk
+    ((continuous_subtypeVal.comp continuous_projIcc).comp continuous_fst).prodMk
+      ((continuous_subtypeVal.comp continuous_projIcc).comp continuous_snd) |>.prodMk
       (hyext_cont.comp continuous_snd)
   have hG_cont : Continuous G.uncurry := by
     refine hK.comp_continuous hG_map fun p ↦ ?_
-    exact ⟨⟨(proj p.1).2, (proj p.2).2⟩, hy_mem _ (proj p.2).2⟩
+    exact ⟨⟨(proj p.1).property, (proj p.2).property⟩, hy_mem _ (proj p.2).property⟩
   have hprim : Continuous (fun τ : ℝ ↦ ∫ s in t₀..τ, G τ s) :=
     intervalIntegral.continuous_parametric_intervalIntegral_of_continuous hG_cont continuous_id
   refine hprim.continuousOn.congr fun τ hτ ↦ ?_

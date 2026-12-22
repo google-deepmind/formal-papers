@@ -40,6 +40,11 @@ witnesses under standard Lean axioms.
   `Real.OMinimalStructure.not_isDefinableRealFamily_intCast`,
   `Real.OMinimalStructure.not_isDefinableRealFamily_singleton_sin`,
   `Real.OMinimalStructure.not_isDefinableRealMapFamily_sin`: positive and negative witnesses.
+
+## References
+
+* Anna Valette, Guillaume Valette, *A remark on $\mathscr{C}^\infty$ definable equivalence*,
+  arXiv:2403.03164 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

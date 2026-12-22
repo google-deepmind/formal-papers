@@ -2,6 +2,8 @@ module
 
 public import PaperLib.Analysis.FoxWright.GeneralFoxH
 
+import Mathlib.Analysis.Analytic.IsolatedZeros
+
 /-!
 # General Univariate Meijer $G$-Function $G_{p,q}^{m,n}$
 
@@ -54,6 +56,12 @@ open vertical convergence strips and an analytic Mellin-strip uniqueness princip
   `Real.hasMellin_sectorialMeijerG`, `Real.mellin_sectorialMeijerG`.
 * `MeasureTheory.analyticOnNhd_mellin_of_mellinConvergent`,
   `Real.sectorialMeijerG_eqOn_Ioi_of_mellin_eqOn_Ioo`.
+
+## References
+
+* Long Kong, Steven Kisseleff, Symeon Chatzinotas, Björn Ottersten, Melike Erol-Kantarci,
+  *Effective Rate of RIS-aided Networks with Location and Phase Estimation Uncertainty*,
+  arXiv:2112.08985 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -658,7 +666,7 @@ theorem sectorialMeijerG_eqOn_Ioi_of_mellin_eqOn_Ioo {m n p q : ℕ} {a : Fin p 
         Real.norm_eq_abs, abs_sub_comm, add_sub_cancel_left, abs_of_pos hδ_pos]
       exact (min_le_left _ _).trans_lt (half_lt_self hr)
   have hU_eq : EqOn (mellin (fun x : ℝ ↦ (f x : ℂ))) (Complex.meijerGKernelReal m n p q a b) U :=
-    hF₁.eqOn_of_preconnected_of_mem_closure hF₂ hU_pre hσ₀_U hclosure
+    AnalyticOnNhd.eqOn_of_preconnected_of_mem_closure hF₁ hF₂ hU_pre hσ₀_U hclosure
   have hσ₀_conv₁ : MellinConvergent (fun x : ℝ ↦ (f x : ℂ)) σ₀ :=
     ha_conv.mono_strip hb_conv (by simpa using (hc.trans_lt hσ₀_Ioo.1).le)
       (by simpa using (hσ₀_Ioo.2.trans_le hd).le)

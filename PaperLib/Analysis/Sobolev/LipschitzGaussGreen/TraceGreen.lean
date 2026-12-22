@@ -38,6 +38,12 @@ standard axioms.
   `isCompactOperator_vecFrontierTraceEuclidL_mixedDirichlet`,
   `isCompactOperator_vecPartialBoundaryTraceL_mixedDirichlet`, `nontrivial_w1p_unitBall_fin_two`,
   `nontrivial_sobolevH1Vec_unitBall_fin_two`, `unitBall_fin_two_trace_green_witness`.
+
+## References
+
+* Yunru Bai, Nicușor Costea, Shengda Zeng, *Existence results for variational-hemivariational
+  inequality systems with nonlinear couplings*, arXiv:2207.07076 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -369,8 +375,8 @@ theorem integral_w1pPartialDerivL_mul_add_eq_surface (j : Fin d) (u v : W1p volu
       ∫ y, euclideanFrontierTraceL hΩ u y * euclideanFrontierTraceL hΩ v y *
           euclideanOuterNormal (Ω : Set _) y j ∂euclideanSurfaceMeasure (Ω : Set _) := by
   let B₁ : W1p volume Ω 2 →L[ℝ] W1p volume Ω 2 →L[ℝ] ℝ :=
-    (realL2InnerBilinL _).bilinearComp (w1pPartialDerivL j) W1p.valueL +
-      (realL2InnerBilinL _).bilinearComp W1p.valueL (w1pPartialDerivL j)
+    (realL2InnerBilinL _).bilinearComp (w1pPartialDerivL j) W1p.value +
+      (realL2InnerBilinL _).bilinearComp W1p.value (w1pPartialDerivL j)
   let B₂ : W1p volume Ω 2 →L[ℝ] W1p volume Ω 2 →L[ℝ] ℝ :=
     (realL2InnerBilinL _).bilinearComp (euclideanFrontierTraceL hΩ)
       ((surfaceNormalMulL (Ω : Set _) j).comp (euclideanFrontierTraceL hΩ))
@@ -380,12 +386,12 @@ theorem integral_w1pPartialDerivL_mul_add_eq_surface (j : Fin d) (u v : W1p volu
   have hB : B₁ = B₂ := DFunLike.coe_injective <|
     hdense.equalizer B₁.continuous B₂.continuous <| funext fun φ ↦ DFunLike.coe_injective <|
       hdense.equalizer (B₁ _).continuous (B₂ _).continuous <| funext fun ψ ↦ by
-        simpa [B₁, B₂, realL2InnerBilinL, W1p.valueL_apply] using
+        simpa [B₁, B₂, realL2InnerBilinL] using
           ibp_restrict_ofTestFunction hΩ j φ ψ
   have huv := congrArg (fun F : W1p volume Ω 2 →L[ℝ] W1p volume Ω 2 →L[ℝ] ℝ ↦ F u v) hB
   simpa only [B₁, B₂, add_apply, ContinuousLinearMap.bilinearComp_apply,
     ContinuousLinearMap.comp_apply, realL2InnerBilinL, LinearMap.mkContinuous₂_apply,
-    LinearMap.coe_mk, AddHom.coe_mk, W1p.valueL_apply, inner_surfaceNormalMulL_eq_integral]
+    LinearMap.coe_mk, AddHom.coe_mk, inner_surfaceNormalMulL_eq_integral]
     using huv
 
 /-- **Vector divergence Green's formula on bounded Lipschitz domains.** -/
@@ -415,7 +421,7 @@ theorem integral_sobolevDivL_eq_surface (u : SobolevH1Vec Ω) :
   let q1 : W1p volume Ω 2 := constOneW1p Ω (isBounded_of_isBoundedLipschitzDomain hΩ)
   have hgreen := inner_sobolevGrad_add_sobolevDiv_eq_surface hΩ q1 u
   have hgrad0 (j : Fin d) : w1pPartialDerivL j q1 = 0 := by
-    rw [w1pPartialDerivL_def, ContinuousLinearMap.comp_apply, W1p.gradientL_apply,
+    rw [w1pPartialDerivL_def, ContinuousLinearMap.comp_apply,
       gradient_constOneW1p, map_zero]
   simp only [hgrad0, inner_zero_left, Finset.sum_const_zero, zero_add] at hgreen
   have hLHS : ⟪W1p.value q1, sobolevDivL u⟫_ℝ = ∫ x in (Ω : Set _), sobolevDivL u x := by
@@ -625,8 +631,7 @@ private lemma inner_coord_unitDisk_diag (i : Fin 2) :
       (volume (ball (0 : EuclideanSpace ℝ (Fin 2)) 1)).toReal := by
   let uConst := constOneW1p unitDiskOpens (isBounded_of_isBoundedLipschitzDomain unitDiskLip)
   have hgrad0 : w1pPartialDerivL i uConst = 0 := by
-    rw [w1pPartialDerivL_def, ContinuousLinearMap.comp_apply, W1p.gradientL_apply,
-      gradient_constOneW1p, map_zero]
+    rw [w1pPartialDerivL_def, ContinuousLinearMap.comp_apply, gradient_constOneW1p, map_zero]
   have hibp := integral_w1pPartialDerivL_mul_add_eq_surface unitDiskLip i (coordW1pBall 1 i) uConst
   rw [hgrad0, inner_zero_right, add_zero] at hibp
   refine hibp.trans ((integral_congr_ae ?_).trans (unitDisk_coord_flux_eq_vol i))
@@ -644,8 +649,7 @@ private lemma unitDisk_traction_symmId :
       2 * (volume (ball (0 : EuclideanSpace ℝ (Fin 2)) 1)).toReal := by
   intro uConst xVec τId
   have hgrad (j : Fin 2) : w1pPartialDerivL j uConst = 0 := by
-    rw [w1pPartialDerivL_def, ContinuousLinearMap.comp_apply, W1p.gradientL_apply,
-      gradient_constOneW1p, map_zero]
+    rw [w1pPartialDerivL_def, ContinuousLinearMap.comp_apply, gradient_constOneW1p, map_zero]
   have hgreen := green_formula_symmTensor_H1 unitDiskLip τId (fun i j ↦ by simp [τId, eq_comm]) xVec
   have hdiv0 (i j : Fin 2) : w1pPartialDerivL j (τId i j) = 0 := by
     by_cases hij : i = j <;> simp [τId, hij, hgrad]
@@ -661,7 +665,7 @@ private lemma unitDisk_traction_symmId :
         exact inner_coord_unitDisk_diag j
       · rw [show τId i j = 0 by simp [τId, Ne.symm hij],
           show (if j = i then (volume (ball (0 : EuclideanSpace ℝ (Fin 2)) 1)).toReal else 0) = 0
-            by simp [hij], ← W1p.valueL_apply, map_zero, inner_zero_left]
+            by simp [hij], map_zero, inner_zero_left]
     simp_rw [hterm, Finset.sum_ite_eq' Finset.univ i]; simp
   refine hgreen.symm.trans ?_
   simp_rw [hdiag, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,

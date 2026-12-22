@@ -39,6 +39,12 @@ and open ambient `C^k` positivity domains, together with their `hirotaCoord` spe
   `HirotaBilinear.hirotaCoord_four_uuuv_div_eq_log_of_contDiffOn`,
   `HirotaBilinear.hirotaCoord_potential_fourth_of_contDiffOn`:
   open-set `ContDiffOn` and coordinate specializations for nonlinear dispersive PDEs.
+
+## References
+
+* Wen-Hui Zhu, Jian-Guo Liu, *Stripe solitons and lump solutions to a generalized (3 +
+  1)-dimensional B-type Kadomtsev-Petviashvili equation with variable coefficients in fluid
+  dynamics*, arXiv:1911.07230 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

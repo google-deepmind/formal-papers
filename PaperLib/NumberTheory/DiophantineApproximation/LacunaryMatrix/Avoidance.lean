@@ -49,6 +49,8 @@ necessity of uniform separation across `k` and of positive initial operator norm
   DOI: `10.1017/S0143385710000374`.
 - Wolfgang M. Schmidt, *Diophantine Approximations and Diophantine Equations*, Lecture Notes in
   Mathematics **1467**, Springer, 1991. DOI: `10.1007/BFb0098246`.
+* Nabh Singh, *Proof of the Finiteness of the Chromatic Number of Two-Dimensional Lacunary
+  Distance Graphs*, arXiv:2606.22539 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -130,7 +132,7 @@ private lemma exists_linearIsometryEquiv_single_zero {n : ℕ} (hn : 0 < n)
     · subst hij
       simp [f, hv]
     · exfalso
-      exact hij (Subtype.ext (i.2.trans j.2.symm))
+      exact hij (Subtype.ext (i.property.trans j.property.symm))
   have hcard : Module.finrank ℝ (EuclideanSpace ℝ (Fin n)) = Fintype.card (Fin n) := by
     simp
   obtain ⟨b, hb⟩ := hon.exists_orthonormalBasis_extension_of_card_eq hcard

@@ -5,7 +5,6 @@ public import PaperLib.NumericalAnalysis.LinearAlgebra.SketchedLeastSquares
 public import PaperLib.NumericalAnalysis.LinearAlgebra.TotalLeastSquares.Basic
 public import Mathlib.Analysis.Convex.Function
 
-import PaperLib.NumericalAnalysis.LinearAlgebra.Sparsity.Frobenius
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Tactic.Positivity
@@ -49,7 +48,7 @@ separation witnesses over `𝕜 ∈ {ℝ, ℂ}` (`[RCLike 𝕜]`):
 - `Matrix.frobenius_norm_sq_eq_norm_pinv_mul_sq_add_norm_sub_sq`,
   `Matrix.frobenius_norm_pinv_mul_le`,
   `Matrix.existsUnique_isMatrixLeastSquaresSol_frobenius_norm_eq`.
-- `Matrix.kronecker_one_mulVec_vec`, `Matrix.norm_toLp_vec`, `Matrix.frobenius_norm_vec_sub_eq`,
+- `Matrix.norm_toLp_vec`, `Matrix.frobenius_norm_vec_sub_eq`,
   `Matrix.kronecker_one_mulVec_vec_sub_norm`, `Matrix.kronecker_one_toEuclideanLin_vec_sub_norm`,
   `Matrix.isMatrixLeastSquaresSol_iff_kronecker_isLeastSquaresSol`.
 - `Matrix.robustLsVectorWorstCase`, `Matrix.isGreatest_robustLsVectorWorstCase`,
@@ -69,6 +68,11 @@ separation witnesses over `𝕜 ∈ {ℝ, ℂ}` (`[RCLike 𝕜]`):
 - `Matrix.exists_kronecker_mul_right_one_mulVec_ne_vec_mul_fin_two`,
   `Matrix.exists_unique_minimizer_separation_robustLsObjective_vs_offset_fin_one`,
   `Matrix.exists_robustLsMatrixWorstCase_strict_lt_opNorm_bound_fin_two`.
+
+## References
+
+* Subhrajit Sinha, Umesh Vaidya, Enoch Yeung, *On Few Shot Learning of Dynamical Systems: A
+  Koopman Operator Theoretic Approach*, arXiv:2103.04221 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -94,15 +98,15 @@ theorem frobenius_norm_sq_eq_norm_pinv_mul_sq_add_norm_sub_sq {A : Matrix m n �
     ‖K‖ ^ 2 = ‖A.pinv * B‖ ^ 2 + ‖K - A.pinv * B‖ ^ 2 := by
   classical
   have hcol := isMatrixLeastSquaresSol_iff_forall_col.mp hK
-  rw [frobenius_norm_sq_eq_sum_col_norm_sq, frobenius_norm_sq_eq_sum_col_norm_sq,
-    frobenius_norm_sq_eq_sum_col_norm_sq, ← Finset.sum_add_distrib]
+  rw [frobenius_norm_sq_eq_sum_norm_col_sq, frobenius_norm_sq_eq_sum_norm_col_sq,
+    frobenius_norm_sq_eq_sum_norm_col_sq, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   have hpinv_col :
-      WithLp.toLp 2 (fun i : n ↦ (A.pinv * B) i j) =
+      WithLp.toLp 2 ((A.pinv * B).col j) =
         A.pinv.toEuclideanLin (WithLp.toLp 2 (B.col j)) :=
     WithLp.ofLp_injective 2 (col_mul_eq_mulVec_col (M := A.pinv) (N := B) (i := j))
   have hsub_col :
-      WithLp.toLp 2 (fun i : n ↦ (K - A.pinv * B) i j) =
+      WithLp.toLp 2 ((K - A.pinv * B).col j) =
         WithLp.toLp 2 (K.col j) - A.pinv.toEuclideanLin (WithLp.toLp 2 (B.col j)) := by
     rw [← hpinv_col]
     exact WithLp.ofLp_injective 2 rfl
@@ -161,13 +165,6 @@ end MinFrobeniusNormLeastSquares
 
 section KroneckerVectorization
 
-/-- **Column-major Kronecker vectorization identity**: over any semiring `R`,
-`((1 : Matrix k k R) ⊗ₖ A) *ᵥ K.vec = (A * K).vec`. -/
-theorem kronecker_one_mulVec_vec {R m n k : Type*} [Semiring R] [Fintype n] [Fintype k]
-    [DecidableEq k] (A : Matrix m n R) (K : Matrix n k R) :
-    ((1 : Matrix k k R) ⊗ₖ A) *ᵥ K.vec = (A * K).vec :=
-  (vec_mul_eq_mulVec A K).symm
-
 section FrobeniusVec
 
 open scoped Matrix.Norms.Frobenius
@@ -183,9 +180,9 @@ theorem norm_toLp_vec (M : Matrix m k 𝕜) :
   have hL : ‖(WithLp.toLp 2 M.vec : EuclideanSpace 𝕜 (k × m))‖ ^ 2 =
       ∑ p : k × m, ‖M.vec p‖ ^ 2 :=
     EuclideanSpace.norm_sq_eq _
-  rw [hL, Fintype.sum_prod_type, frobenius_norm_sq_eq_sum_col_norm_sq]
+  rw [hL, Fintype.sum_prod_type, frobenius_norm_sq_eq_sum_norm_col_sq]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  exact (EuclideanSpace.norm_sq_eq (WithLp.toLp 2 (fun i : m ↦ M i j))).symm
+  exact (EuclideanSpace.norm_sq_eq (WithLp.toLp 2 (M.col j))).symm
 
 /-- Vectorized Euclidean difference norm equals the matrix Frobenius difference norm:
 `‖toLp 2 (M.vec - N.vec)‖_2 = ‖M - N‖_F`. -/
@@ -200,7 +197,7 @@ theorem kronecker_one_mulVec_vec_sub_norm [DecidableEq k] (A : Matrix m n 𝕜) 
     ‖(WithLp.toLp 2 (((1 : Matrix k k 𝕜) ⊗ₖ A) *ᵥ K.vec - B.vec) :
         EuclideanSpace 𝕜 (k × m))‖ =
       ‖A * K - B‖ := by
-  rw [kronecker_one_mulVec_vec, frobenius_norm_vec_sub_eq]
+  rw [← vec_mul_eq_mulVec, frobenius_norm_vec_sub_eq]
 
 /-- **Vectorized matrix least-squares residual identity (`toEuclideanLin` form)**:
 `‖((1 ⊗ₖ A).toEuclideanLin (toLp 2 K.vec)) - toLp 2 B.vec‖_2 = ‖A * K - B‖_F`. -/

@@ -6,21 +6,21 @@ public import PaperLib.Algebra.LieRinehartAlgebra.Basic.Ideal
 public import PaperLib.Algebra.LieRinehartAlgebra.Connection.Curvature
 public import PaperLib.Algebra.LieRinehartAlgebra.Connection.Module
 public import PaperLib.Algebra.LieRinehartAlgebra.Connection.Tensor
-public import PaperLib.LinearAlgebra.Alternating.BaseChange
 public import Mathlib.RingTheory.Kaehler.Basic
 public import TauCeti.Algebra.Lie.Cohomology.ChevalleyEilenberg
+public import TauCeti.LinearAlgebra.Alternating.RestrictScalars
 
 /-!
 # Chevalley–Eilenberg–de Rham Calculus, Cartan Identities, and Cohomology of Lie–Rinehart Algebras
 
-Building on `PaperLib.Algebra.LieRinehartAlgebra.Basic` and
-`PaperLib.Algebra.LieRinehartAlgebra.Connection`, this module develops the graded differential
+Building on `PaperLib.Algebra.LieRinehartAlgebra.Basic`,
+`PaperLib.Algebra.LieRinehartAlgebra.Connection`, and
+`TauCeti.LinearAlgebra.Alternating.RestrictScalars`, this module develops the graded differential
 calculus and cohomology of Lie–Rinehart algebras `(R, A, L)` over arbitrary commutative rings `R`
 and `A` without field, characteristic, or projectivity assumptions:
 
-1. **Scalar restriction of alternating maps and interior contraction**: scalar-tower compatibility
-   and `R`-linear restriction from `M [⋀^ι]→ₗ[A] N` to `M [⋀^ι]→ₗ[R] N`, together with the
-   `A`-bilinear contraction operator `ι_x` on `L [⋀^Fin (n + 1)]→ₗ[A] M`.
+1. **Interior contraction**: the `A`-bilinear contraction operator `ι_x` on
+   `L [⋀^Fin (n + 1)]→ₗ[A] M`, together with `ι_x ∘ ι_x = 0` and anticommutation.
 2. **Covariant Lie derivative and Cartan commutators**: covariant Lie derivatives `L^∇_x` along an
    `(A, L)`-connection `conn`, contraction commutators `[L^∇_x, ι_y] = ι_{⁅x, y⁆}`, `A`-scaling
    identities, and the curvature commutator formula `[L^∇_x, L^∇_y] - L^∇_{⁅x, y⁆} = R_∇(x, y)`.
@@ -38,8 +38,6 @@ and `A` without field, characteristic, or projectivity assumptions:
 
 ## Main declarations
 
-- `AlternatingMap.restrictScalars`,
-  `AlternatingMap.restrictScalarsLinearMap`, `AlternatingMap.restrictScalars_injective`
 - `LieRinehartAlgebra.interiorProd`, `LieRinehartAlgebra.interiorProd_self_eq_zero`,
   `LieRinehartAlgebra.interiorProd_anticomm`
 - `LieRinehartAlgebra.Connection.lieDeriv`, `LieRinehartAlgebra.Connection.curryLeft_lieDeriv`,
@@ -61,78 +59,18 @@ and `A` without field, characteristic, or projectivity assumptions:
   `LieRinehartAlgebra.restrictScalars_deRhamDeriv`, `LieRinehartAlgebra.toChevalleyEilenberg`,
   `LieRinehartAlgebra.cohomologyToLieCohomology`, `LieRinehartAlgebra.pullback`,
   `LieRinehartAlgebra.Equiv.pullbackEquiv`, `LieRinehartAlgebra.kaehlerToOneForm`
+
+## References
+
+* Antonio Maglio, Fabricio Valencia, *Basic sections of LA-groupoids*, arXiv:2511.04289 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
 
 open scoped LieRinehartAlgebra
 
-/-! ### Scalar restriction of alternating maps and interior contraction -/
-
-namespace AlternatingMap
-section RestrictScalarsSemiring
-variable (R : Type*) {A M N ι : Type*} [Semiring R] [Semiring A] [SMul R A]
-  [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M]
-/-- Reinterpret `ω : M [⋀^ι]→ₗ[A] N` as `M [⋀^ι]→ₗ[R] N` along a scalar tower `(R, A)`. -/
-def restrictScalars [AddCommMonoid N] [Module R N] [Module A N] [IsScalarTower R A N]
-    (ω : M [⋀^ι]→ₗ[A] N) : M [⋀^ι]→ₗ[R] N where
-  toMultilinearMap := ω.toMultilinearMap.restrictScalars R
-  map_eq_zero_of_eq' := ω.map_eq_zero_of_eq'
-
-/-- Underlying `MultilinearMap` of `ω.restrictScalars R`. -/
-theorem restrictScalars_def [AddCommMonoid N] [Module R N] [Module A N] [IsScalarTower R A N]
-    (ω : M [⋀^ι]→ₗ[A] N) :
-    (ω.restrictScalars R).toMultilinearMap = ω.toMultilinearMap.restrictScalars R := (rfl)
-
-@[simp, grind =] theorem restrictScalars_apply [AddCommMonoid N] [Module R N] [Module A N]
-    [IsScalarTower R A N] (ω : M [⋀^ι]→ₗ[A] N) (v : ι → M) : ω.restrictScalars R v = ω v := (rfl)
-
-@[simp, grind =] theorem restrictScalars_zero [AddCommMonoid N] [Module R N] [Module A N]
-    [IsScalarTower R A N] : (0 : M [⋀^ι]→ₗ[A] N).restrictScalars R = 0 := (rfl)
-
-@[simp, grind =] theorem restrictScalars_add [AddCommMonoid N] [Module R N] [Module A N]
-    [IsScalarTower R A N] (ω₁ ω₂ : M [⋀^ι]→ₗ[A] N) :
-    (ω₁ + ω₂).restrictScalars R = ω₁.restrictScalars R + ω₂.restrictScalars R := (rfl)
-
-@[simp, grind =] theorem restrictScalars_neg [AddCommGroup N] [Module R N] [Module A N]
-    [IsScalarTower R A N] (ω : M [⋀^ι]→ₗ[A] N) :
-    (-ω).restrictScalars R = -ω.restrictScalars R := (rfl)
-
-@[simp, grind =] theorem restrictScalars_sub [AddCommGroup N] [Module R N] [Module A N]
-    [IsScalarTower R A N] (ω₁ ω₂ : M [⋀^ι]→ₗ[A] N) :
-    (ω₁ - ω₂).restrictScalars R = ω₁.restrictScalars R - ω₂.restrictScalars R := (rfl)
-
-/-- Scalar restriction from `M [⋀^ι]→ₗ[A] N` to `M [⋀^ι]→ₗ[R] N` is injective. -/
-theorem restrictScalars_injective [AddCommMonoid N] [Module R N] [Module A N]
-    [IsScalarTower R A N] :
-    Function.Injective (restrictScalars R : (M [⋀^ι]→ₗ[A] N) → (M [⋀^ι]→ₗ[R] N)) :=
-  fun _ _ h ↦ ext fun v ↦ congr($h v)
-end RestrictScalarsSemiring
-section RestrictScalarsLinear
-variable (R : Type*) {A M N ι : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
-  [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M]
-  [AddCommMonoid N] [Module R N] [Module A N] [IsScalarTower R A N]
-@[simp, grind =] theorem restrictScalars_smul (r : R) (ω : M [⋀^ι]→ₗ[A] N) :
-    (r • ω).restrictScalars R = r • ω.restrictScalars R := (rfl)
-
-@[simp, grind =] theorem curryLeft_restrictScalars {n : ℕ} (ω : M [⋀^Fin (n + 1)]→ₗ[A] N)
-    (x : M) : (ω.restrictScalars R).curryLeft x = (ω.curryLeft x).restrictScalars R := (rfl)
-
-/-- `AlternatingMap.restrictScalars` bundled as `(M [⋀^ι]→ₗ[A] N) →ₗ[R] M [⋀^ι]→ₗ[R] N`. -/
-def restrictScalarsLinearMap : (M [⋀^ι]→ₗ[A] N) →ₗ[R] M [⋀^ι]→ₗ[R] N where
-  toFun := restrictScalars R
-  map_add' := restrictScalars_add R
-  map_smul' := restrictScalars_smul R
-
-@[simp, grind =] theorem restrictScalarsLinearMap_apply (ω : M [⋀^ι]→ₗ[A] N) :
-    restrictScalarsLinearMap R ω = ω.restrictScalars R := (rfl)
-
-/-- The `R`-linear scalar-restriction map `AlternatingMap.restrictScalarsLinearMap` is injective. -/
-theorem restrictScalarsLinearMap_injective :
-    Function.Injective (restrictScalarsLinearMap R : (M [⋀^ι]→ₗ[A] N) →ₗ[R] M [⋀^ι]→ₗ[R] N) :=
-  restrictScalars_injective R
-end RestrictScalarsLinear
-end AlternatingMap
+/-! ### Interior contraction -/
 
 namespace LieRinehartAlgebra
 section InteriorProd
@@ -723,23 +661,23 @@ theorem deRhamDeriv_comp_deRhamDeriv (n : ℕ) :
 /-- `R`-linear equivalence `ker (deRhamDeriv R A L M 0) ≃ₗ[R] invariantsSubmodule R L M`. -/
 def kerDeRhamDerivZeroEquiv :
     LinearMap.ker (deRhamDeriv R A L M 0) ≃ₗ[R] invariantsSubmodule R L M where
-  toFun ω := ⟨ω.1 ![], fun x ↦ by
-    have hx := congr($(LinearMap.mem_ker.mp ω.2) ![x])
+  toFun ω := ⟨ω.val ![], fun x ↦ by
+    have hx := congr($(LinearMap.mem_ker.mp ω.property) ![x])
     rwa [deRhamDeriv_zero_apply, _root_.zero_apply] at hx⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  invFun m := ⟨AlternatingMap.constOfIsEmpty A L (Fin 0) m.1, LinearMap.mem_ker.mpr <| by
-    ext v; rw [deRhamDeriv_zero_apply, _root_.zero_apply]; exact m.2 (v 0)⟩
-  left_inv ω := Subtype.ext <| AlternatingMap.ext fun u ↦ congrArg ω.1 (Subsingleton.elim ![] u)
+  invFun m := ⟨AlternatingMap.constOfIsEmpty A L (Fin 0) m.val, LinearMap.mem_ker.mpr <| by
+    ext v; rw [deRhamDeriv_zero_apply, _root_.zero_apply]; exact m.property (v 0)⟩
+  left_inv ω := Subtype.ext <| AlternatingMap.ext fun u ↦ congrArg ω.val (Subsingleton.elim ![] u)
   right_inv _ := rfl
 
 @[simp, grind =] theorem kerDeRhamDerivZeroEquiv_apply
     (ω : LinearMap.ker (deRhamDeriv R A L M 0)) :
-    (kerDeRhamDerivZeroEquiv R A L M ω : M) = ω.1 ![] := (rfl)
+    (kerDeRhamDerivZeroEquiv R A L M ω : M) = ω.val ![] := (rfl)
 
 @[simp, grind =] theorem kerDeRhamDerivZeroEquiv_symm_apply
     (m : invariantsSubmodule R L M) (u : Fin 0 → L) :
-    ((kerDeRhamDerivZeroEquiv R A L M).symm m : L [⋀^Fin 0]→ₗ[A] M) u = m.1 := (rfl)
+    ((kerDeRhamDerivZeroEquiv R A L M).symm m : L [⋀^Fin 0]→ₗ[A] M) u = m.val := (rfl)
 
 /-- The `ℕ`-indexed Rinehart–de Rham cochain complex of `(R, A, L)` with coefficients in `M`. -/
 @[expose] noncomputable def cochainComplex : CochainComplex (ModuleCat R) ℕ :=
@@ -789,23 +727,30 @@ TauCeti.LieModule.Cohomology.cochainComplex R L M`. -/
 noncomputable def toChevalleyEilenberg :
     cochainComplex R A L M ⟶ TauCeti.LieModule.Cohomology.cochainComplex R L M :=
   CochainComplex.ofHom
-    (fun n ↦ ModuleCat.ofHom (AlternatingMap.restrictScalarsLinearMap (ι := Fin n) R))
+    (fun n ↦ ModuleCat.ofHom (AlternatingMap.restrictScalarsₗ (ι := Fin n) R R))
     fun n ↦ ModuleCat.hom_ext <| LinearMap.ext fun (ω : L [⋀^Fin n]→ₗ[A] M) ↦
       let hd₁ := congrArg ModuleCat.Hom.hom (cochainComplex_d_succ R A L M n)
       let hd₂ := congrArg ModuleCat.Hom.hom
         (TauCeti.LieModule.Cohomology.cochainComplex_d_succ R L M n)
-      (DFunLike.congr_fun hd₂ (ω.restrictScalars R)).trans <|
-        (restrictScalars_deRhamDeriv R A L M n ω).symm.trans <|
-          congrArg (AlternatingMap.restrictScalars R) (DFunLike.congr_fun hd₁ ω).symm
+      (AlternatingMap.restrictScalarsₗ_apply R R
+        (((cochainComplex R A L M).d n (n + 1)).hom ω)).trans <|
+        (congrArg (AlternatingMap.restrictScalars R) (DFunLike.congr_fun hd₁ ω)).trans <|
+          (restrictScalars_deRhamDeriv R A L M n ω).trans <|
+            (DFunLike.congr_fun hd₂ (ω.restrictScalars R)).symm.trans <|
+              congrArg ((TauCeti.LieModule.Cohomology.cochainComplex R L M).d n (n + 1)).hom
+                (AlternatingMap.restrictScalarsₗ_apply R R ω).symm
 
 @[simp, grind =] theorem toChevalleyEilenberg_f (n : ℕ) :
     (toChevalleyEilenberg R A L M).f n =
-      ModuleCat.ofHom (AlternatingMap.restrictScalarsLinearMap R) := (rfl)
+      ModuleCat.ofHom (AlternatingMap.restrictScalarsₗ R R) := (rfl)
 
 /-- Each degree-`n` component of `toChevalleyEilenberg` is injective. -/
 theorem toChevalleyEilenberg_f_injective (n : ℕ) :
     Function.Injective ⇑((toChevalleyEilenberg R A L M).f n).hom :=
-  AlternatingMap.restrictScalarsLinearMap_injective R
+  fun (ω₁ ω₂ : L [⋀^Fin n]→ₗ[A] M) h ↦
+    AlternatingMap.restrictScalars_injective R <|
+      (AlternatingMap.restrictScalarsₗ_apply R R ω₁).symm.trans <|
+        h.trans (AlternatingMap.restrictScalarsₗ_apply R R ω₂)
 
 /-- Each degree-`n` component of `toChevalleyEilenberg` is a monomorphism in `ModuleCat R`. -/
 instance instMonoToChevalleyEilenbergF (n : ℕ) :

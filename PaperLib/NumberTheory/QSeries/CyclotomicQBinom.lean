@@ -43,6 +43,11 @@ $\mathbb{Z}[X]$, $\mathbb{Q}[X]$, and arbitrary commutative rings:
   `QAnalogue.cyclotomic_sq_dvd_polyQBinom_comp_sub`, `QAnalogue.cyclotomic_sq_dvd_polyQBinom_sub`,
   `QAnalogue.cyclotomic_sq_dvd_polyQBinom_one`, `QAnalogue.cyclotomic_sq_dvd_polyQBinom_two`:
   the quadratic $q$-Lucas supercongruence modulo $\Phi_n(X)^2$ and its $b = 1, 2$ specializations.
+
+## References
+
+* Yifan Chen, Chang Xu, Xiaoxia Wang, *Some new results about $q$-trinomial coefficients*,
+  arXiv:2202.09781 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

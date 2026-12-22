@@ -43,6 +43,11 @@ canonical ideals, and Plewik's countable intersection theorem.
   `PaperLib.SetTheory.CantorIdeal.isBoldfacePi0_three_charSeqEquiv_upperDensityZeroIdeal`,
   `PaperLib.SetTheory.CantorIdeal.not_hasCantorBaireProperty_iInter`,
   `PaperLib.SetTheory.CantorIdeal.not_hasCantorBaireProperty_sInter`.
+
+## References
+
+* Rafał Filipów, Jacek Tryba, *Densities for sets of natural numbers vanishing on a given
+  family*, arXiv:2309.00982 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -139,7 +144,7 @@ theorem flipAt_charSeqEquiv (m : ℕ) (A : Set ℕ) :
     rw [Bool.eq_iff_iff]
     rcases eq_or_ne n m with rfl | hne
     · simp [Set.mem_symmDiff]
-    · simp [flipAt_apply_of_ne hne, Set.mem_symmDiff, hne]
+    · simp [Set.mem_symmDiff, hne]
 
 private lemma mem_of_diff_subset_finset {B : Set (ℕ → Bool)}
     (hflip : ∀ m : ℕ, ∀ x ∈ B, flipAt m x ∈ B) :
@@ -160,7 +165,7 @@ private lemma mem_of_diff_subset_finset {B : Set (ℕ → Bool)}
       rw [Set.mem_ofPred_eq] at hm
       rcases eq_or_ne m a with rfl | hma
       · exfalso; cases hx_val : x m <;> cases hy_val : y m <;> simp_all
-      · rw [flipAt_apply_of_ne hma] at hm
+      · rw [coe_flipAt, TauCeti.bitFlip_apply_of_ne hma] at hm
         exact (Finset.mem_insert.mp (hsub hm)).resolve_left hma
 
 /-- **Topological zero–one law for coordinate-flip-invariant sets**: a subset $B \subseteq
@@ -867,21 +872,21 @@ theorem not_hasCantorBaireProperty_iInter {ι : Type*} [Nonempty ι] [Countable 
   intro h𝒦_BP
   obtain ⟨k, hk, hco⟩ := h𝒦.hasCantorBaireProperty_iff_exists_strictMono_Ico.mp h𝒦_BP
   choose Bw hBw_mem Sw hSw_inf hSw_sub hSw_Ico using fun (m : ℕ) (S : {T : Set ℕ // T.Infinite}) ↦
-    exists_coarsened_witness_of_not_hasCantorBaireProperty (hℐ (e m)) (hBP (e m)) hk S.2
+    exists_coarsened_witness_of_not_hasCantorBaireProperty (hℐ (e m)) (hBP (e m)) hk S.property
   let U₀ : {T : Set ℕ // T.Infinite} := ⟨Set.univ, Set.infinite_univ⟩
   let Sseq : ℕ → {T : Set ℕ // T.Infinite} :=
     Nat.rec ⟨Sw 0 U₀, hSw_inf 0 U₀⟩ fun m Sm ↦ ⟨Sw (m + 1) Sm, hSw_inf (m + 1) Sm⟩
   let Bseq : ℕ → Set ℕ := fun m ↦ match m with | 0 => Bw 0 U₀ | m + 1 => Bw (m + 1) (Sseq m)
   have hB_mem : ∀ m, Bseq m ∈ ℐ' m := fun m ↦ by cases m <;> exact hBw_mem _ _
-  have hB_sub : ∀ m, ∀ n ∈ (Sseq m).1, Set.Ico (k n) (k (n + 1)) ⊆ Bseq m := fun m ↦ by
+  have hB_sub : ∀ m, ∀ n ∈ (Sseq m).val, Set.Ico (k n) (k (n + 1)) ⊆ Bseq m := fun m ↦ by
     cases m <;> exact hSw_Ico _ _
-  have hS_anti : Antitone (fun m ↦ (Sseq m).1) :=
+  have hS_anti : Antitone (fun m ↦ (Sseq m).val) :=
     antitone_nat_of_succ_le fun m ↦ hSw_sub (m + 1) (Sseq m)
-  choose next hnext_mem hnext_gt using fun (j : ℕ) (d : ℕ) ↦ (Sseq (j + 1)).2.exists_gt d
-  let diag : ℕ → ℕ := Nat.rec (Classical.choose (Sseq 0).2.nonempty) next
+  choose next hnext_mem hnext_gt using fun (j : ℕ) (d : ℕ) ↦ (Sseq (j + 1)).property.exists_gt d
+  let diag : ℕ → ℕ := Nat.rec (Classical.choose (Sseq 0).property.nonempty) next
   have hdiag_mono : StrictMono diag := strictMono_nat_of_lt_succ fun j ↦ hnext_gt j (diag j)
-  have hdiag_mem : ∀ j, diag j ∈ (Sseq j).1 :=
-    Nat.rec (Classical.choose_spec (Sseq 0).2.nonempty) fun j _ ↦ hnext_mem j (diag j)
+  have hdiag_mem : ∀ j, diag j ∈ (Sseq j).val :=
+    Nat.rec (Classical.choose_spec (Sseq 0).property.nonempty) fun j _ ↦ hnext_mem j (diag j)
   let A : Set ℕ := ⋃ j : ℕ, Set.Ico (k (diag j)) (k (diag j + 1))
   have hA_notMem : A ∉ ⋂ m : ℕ, ℐ' m := by
     refine hco A ((Set.infinite_range_of_injective hdiag_mono.injective).mono ?_)
@@ -909,7 +914,8 @@ theorem not_hasCantorBaireProperty_sInter {ℱ : Set (Set (Set ℕ))} (hℱ_ne :
     ¬ HasCantorBaireProperty (⋂₀ ℱ) := by
   rw [Set.sInter_eq_iInter]
   have := hℱ_ne.to_subtype; have := hℱ_cnt.to_subtype
-  exact not_hasCantorBaireProperty_iInter (fun x ↦ hℐ x.1 x.2) (fun x ↦ hBP x.1 x.2)
+  exact not_hasCantorBaireProperty_iInter (fun x ↦ hℐ x.val x.property)
+      (fun x ↦ hBP x.val x.property)
 
 /-- The intersection of any nonempty countable indexed family of maximal free ideals on
 $\mathbb{N}$ lacks the Cantor Baire property. -/

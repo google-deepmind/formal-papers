@@ -81,6 +81,12 @@ following Nesterov and Scrimali (2011):
   `Optimization.not_isQuasiVariationalInequalitySol_planarMovingBall_two_smul_half_single`,
   `Optimization.not_convex_qviSolSet_planarMovingBall_two_smul`,
   `Optimization.exists_multiple_isQuasiVariationalInequalitySol_movingSet_at_lam_two`.
+
+## References
+
+* Yonghong Yao, Lateef O. Jolaoso, Yekini Shehu, *Linear Convergence Results for Inertial Type
+  Projection Algorithm for Quasi-Variational Inequalities*, arXiv:2404.13912 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

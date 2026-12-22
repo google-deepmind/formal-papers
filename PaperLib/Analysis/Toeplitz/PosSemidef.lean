@@ -5,6 +5,7 @@ public import PaperLib.Analysis.Toeplitz.Basic
 public import PaperLib.Geometry.Riemannian.WeightedStiefel
 
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Unstructured and Banded-Toeplitz Distances to Positive Semidefiniteness
@@ -13,9 +14,9 @@ This module connects Higham's Frobenius projection onto the symmetric positive s
 cone (`PaperLib.Analysis.Matrix.PosSemidefProjection`) to real banded Toeplitz matrices:
 
 - **Symmetric and skew-symmetric splitting & spectral Frobenius identity**: using `Matrix.symPart`
-  and `Matrix.skewPart` from `PaperLib.Geometry.Riemannian.WeightedStiefel`, the spectral Frobenius
-  norm identity `‖M‖_F² = ∑ k, (hM.eigenvalues₀ k)² = ∑ i, (hM.eigenvalues i)²` for real Hermitian
-  `M`, and the eigenvalue-negation law `hB.neg.eigenvalues₀ k = -hB.eigenvalues₀ (Fin.rev k)`.
+  and `Matrix.skewPart` from `PaperLib.Geometry.Riemannian.WeightedStiefel`, and the spectral
+  Frobenius norm identity `‖M‖_F² = ∑ k, (hM.eigenvalues₀ k)² = ∑ i, (hM.eigenvalues i)²` for real
+  Hermitian `M`.
 - **Higham's nearest PSD matrix theorem (`Matrix.psdDist`)**: For any real square matrix `A` with
   symmetric part `B = Matrix.symPart A` and skew-symmetric part `C = Matrix.skewPart A`, the
   spectral positive part `B_+` is the unique closest PSD matrix to `A`, and
@@ -48,6 +49,11 @@ cone (`PaperLib.Analysis.Matrix.PosSemidefProjection`) to real banded Toeplitz m
   `Matrix.psdDist_le_bandedToeplitzPsdDist`,
   `Matrix.bandedToeplitzPsdDist_sq_le_symPart_add_skewPart`,
   `Matrix.psdDist_eq_bandedToeplitzPsdDist_eq_norm_of_eigenvalues_nonpos`.
+
+## References
+
+* Silvia Noschese, Lothar Reichel, *On the banded Toeplitz structured distance to symmetric
+  positive semidefiniteness*, arXiv:2204.05812 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -120,55 +126,6 @@ theorem frobenius_norm_sq_eq_sum_sq_eigenvalues₀ {n : Type*} [Fintype n] [Deci
   let e := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card n))
   exact Fintype.sum_equiv e.symm (fun i ↦ hM.eigenvalues i ^ 2)
     (fun k ↦ hM.eigenvalues₀ k ^ 2) fun i ↦ by simp [IsHermitian.eigenvalues, e]
-
-/-- Reversing the decreasingly ordered eigenvalues of `-B` recovers
-`-hB.eigenvalues₀ (Fin.rev k)`. -/
-private lemma IsHermitian.eigenvalues₀_neg {n : Type*} [Fintype n] [DecidableEq n]
-    {B : Matrix n n ℝ} (hB : B.IsHermitian) (k : Fin (Fintype.card n)) :
-    hB.neg.eigenvalues₀ k = -hB.eigenvalues₀ (Fin.rev k) := by
-  let U : Matrix n n ℝ := hB.eigenvectorUnitary
-  have hUstar : star U * U = 1 := Unitary.coe_star_mul_self hB.eigenvectorUnitary
-  have hspec : -B = U * diagonal (fun i ↦ -hB.eigenvalues i) * star U := by
-    have h : B = U * diagonal hB.eigenvalues * star U := by
-      simpa [U, Unitary.conjStarAlgAut_apply, RCLike.ofReal_real_eq_id, Function.comp_def] using
-        hB.spectral_theorem
-    calc -B = -(U * diagonal hB.eigenvalues * star U) := congrArg Neg.neg h
-      _ = U * (-diagonal hB.eigenvalues) * star U := by rw [← Matrix.neg_mul, ← Matrix.mul_neg]
-      _ = U * diagonal (fun i ↦ -hB.eigenvalues i) * star U := by rw [diagonal_neg]
-  have hchar : (-B).charpoly = ∏ i : n, (Polynomial.X - Polynomial.C (-hB.eigenvalues i)) := by
-    rw [hspec, charpoly_mul_comm, ← Matrix.mul_assoc, hUstar, Matrix.one_mul, charpoly_diagonal]
-  let e := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card n))
-  have hroots : (-B).charpoly.roots =
-      Multiset.map (fun j : Fin (Fintype.card n) ↦ -hB.eigenvalues₀ (Fin.rev j))
-        Finset.univ.val := by
-    rw [hchar, Polynomial.roots_prod _ _ (Finset.prod_ne_zero_iff.mpr fun i _ ↦
-      Polynomial.X_sub_C_ne_zero _)]
-    simp only [Polynomial.roots_X_sub_C, Multiset.bind_singleton]
-    have hfun1 : (fun a : n ↦ -hB.eigenvalues a) =
-        (fun j : Fin (Fintype.card n) ↦ -hB.eigenvalues₀ j) ∘ e.symm := by
-      funext a; simp [IsHermitian.eigenvalues, e]
-    have hmap1 : Multiset.map e.symm (Finset.univ : Finset n).val =
-        (Finset.univ.map e.symm.toEmbedding).val := rfl
-    have hfun2 : (fun j : Fin (Fintype.card n) ↦ -hB.eigenvalues₀ j) =
-        (fun j : Fin (Fintype.card n) ↦ -hB.eigenvalues₀ (Fin.rev j)) ∘ Fin.revPerm := by
-      funext j; simp
-    have hmap2 : Multiset.map Fin.revPerm (Finset.univ : Finset (Fin (Fintype.card n))).val =
-        (Finset.univ.map Fin.revPerm.toEmbedding).val := rfl
-    rw [hfun1, ← Multiset.map_map, hmap1, Finset.map_univ_equiv, hfun2, ← Multiset.map_map,
-      hmap2, Finset.map_univ_equiv]
-  have hanti : Antitone (fun j : Fin (Fintype.card n) ↦ -hB.eigenvalues₀ (Fin.rev j)) := by
-    intro a b hab
-    exact neg_le_neg (hB.eigenvalues₀_antitone (Fin.rev_le_rev.mpr hab))
-  have hlist : List.ofFn hB.neg.eigenvalues₀ =
-      List.ofFn (fun j : Fin (Fintype.card n) ↦ -hB.eigenvalues₀ (Fin.rev j)) := by
-    have hsort := hB.neg.sort_roots_charpoly_eq_eigenvalues₀
-    rw [hroots, Fin.univ_val_map, Multiset.map_coe, List.map_ofFn, Multiset.coe_sort] at hsort
-    simp only [Function.comp_def, RCLike.re_to_real] at hsort
-    rw [← hsort]
-    apply List.mergeSort_of_pairwise
-    simp only [decide_eq_true_eq]
-    exact List.sortedGE_iff_pairwise.mp hanti.sortedGE_ofFn
-  exact congrFun (List.ofFn_injective hlist) k
 
 /-- Exact squared Frobenius energy of the negative spectral part:
 `‖B - B_+‖_F² = ∑_{λ_i(B) < 0} λ_i(B)²`. -/
@@ -300,11 +257,11 @@ theorem psdDist_bandedToeplitz_sq {n k : ℕ} (hk : k ≤ n) (σ : Fin k → ℝ
           (fun j : Fin n ↦
             (isHermitian_bandedToeplitzSymPart σ δ τ).eigenvalues j < 0),
           (isHermitian_bandedToeplitzSymPart σ δ τ).eigenvalues j ^ 2) +
-        ∑ j : Fin k, ((n - (j.1 + 1) : ℕ) : ℝ) / 2 * (σ j - τ j) ^ 2 := by
+        ∑ j : Fin k, ((n - (j.val + 1) : ℕ) : ℝ) / 2 * (σ j - τ j) ^ 2 := by
   have hsym : symPart (bandedToeplitz n k σ δ τ) = bandedToeplitzSymPart n k σ δ τ :=
     symPart_bandedToeplitz σ δ τ
   have hskew : ‖skewPart (bandedToeplitz n k σ δ τ)‖ ^ 2 =
-      ∑ j : Fin k, ((n - (j.1 + 1) : ℕ) : ℝ) / 2 * (σ j - τ j) ^ 2 := by
+      ∑ j : Fin k, ((n - (j.val + 1) : ℕ) : ℝ) / 2 * (σ j - τ j) ^ 2 := by
     rw [skewPart_bandedToeplitz, bandedToeplitzSkewPart_def, bandedToeplitz_sub_smul_one, sub_self,
       frobenius_norm_sq_bandedToeplitz hk, zero_pow two_ne_zero, mul_zero, zero_add]
     refine Finset.sum_congr rfl fun j _ ↦ ?_

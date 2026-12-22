@@ -40,6 +40,11 @@ near-perfect matching theorem under standard Lean axioms:
 ## Formalization notes
 
 None.
+
+## References
+
+* Anish Gupta, *A rate for the average vacancy of uniformly random matchings in linear
+  hypergraphs*, arXiv:2609.26133 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -84,7 +89,7 @@ private lemma exp_neg_three_le_one_eighth : Real.exp (-3 : ℝ) ≤ 1 / 8 := by
   have h2 : (8 : ℝ) ≤ Real.exp 3 := by
     calc (8 : ℝ) = (2 : ℝ) ^ 3 := by norm_num
       _ ≤ (Real.exp 1) ^ 3 := pow_le_pow_left₀ (by norm_num) two_le_exp_one 3
-      _ = Real.exp 3 := by rw [← Real.exp_nat_mul]; norm_num
+      _ = Real.exp 3 := by rw [← Real.exp_natCast_mul]; norm_num
   rw [Real.exp_neg]
   exact inv_le_of_inv_le₀ (by norm_num) (by linarith)
 
@@ -147,14 +152,14 @@ private lemma exp_bound_lll_d {k : ℕ} {D_t L : ℝ} (hk3 : 3 ≤ k) (hL : 100 
     have h2_12 : (4096 : ℝ) ≤ Real.exp 12 := by
       calc (4096 : ℝ) = (2 : ℝ) ^ 12 := by norm_num
         _ ≤ (Real.exp 1) ^ 12 := pow_le_pow_left₀ (by norm_num) two_le_exp_one 12
-        _ = Real.exp 12 := by rw [← Real.exp_nat_mul]; norm_num
+        _ = Real.exp 12 := by rw [← Real.exp_natCast_mul]; norm_num
     have hk5 : (k : ℝ) ^ 5 ≤ Real.exp (5 * (k : ℝ)) := by
       have h1 := pow_le_pow_left₀ (by positivity)
         (by linarith [Real.add_one_le_exp (k : ℝ)] : (k : ℝ) ≤ Real.exp (k : ℝ)) 5
-      rwa [← Real.exp_nat_mul, Nat.cast_ofNat] at h1
+      rwa [← Real.exp_natCast_mul, Nat.cast_ofNat] at h1
     have hDt5 : D_t ^ 5 ≤ Real.exp (5 * L) := by
       have h1 := pow_le_pow_left₀ hDt_pos.le hDt_hi 5
-      rwa [← Real.exp_nat_mul, Nat.cast_ofNat] at h1
+      rwa [← Real.exp_natCast_mul, Nat.cast_ofNat] at h1
     have h12_5k : (12 : ℝ) + 5 * (k : ℝ) ≤ L := by nlinarith
     calc (d : ℝ) + 1
         ≤ 4096 * (k : ℝ) ^ 5 * D_t ^ 5 := hd_poly
@@ -168,7 +173,7 @@ private lemma exp_bound_lll_d {k : ℕ} {D_t L : ℝ} (hk3 : 3 ≤ k) (hL : 100 
     have h48 : (48 : ℝ) ≤ Real.exp 6 := by
       calc (48 : ℝ) ≤ (2 : ℝ) ^ 6 := by norm_num
         _ ≤ (Real.exp 1) ^ 6 := pow_le_pow_left₀ (by norm_num) two_le_exp_one 6
-        _ = Real.exp 6 := by rw [← Real.exp_nat_mul]; norm_num
+        _ = Real.exp 6 := by rw [← Real.exp_natCast_mul]; norm_num
     have harg : 6 + 7 * L - L ^ 2 ≤ -3 := by nlinarith
     calc 16 * ((d : ℝ) + 1) * D_t * p_lll
         = 48 * ((d : ℝ) + 1) * D_t * Real.exp (-L ^ 2) := by dsimp [p_lll]; ring
